@@ -481,3 +481,28 @@ isles. `Lunarch` (`scripts/enemies/lunarch.gd`) is the host of the Royal move ki
 - **Stats:** the Specimen Zero row with HP x `Tuning.LUNARCH_HP_MULT` (3.25 = its 2.5 x 1.3) and strength x1.3; Water blows. Kit numbers: `Tuning.RK_WELL_*`, `RK_TIDE_*`.
 - **Drops:** its `boss` table (Epic or better on the first clear), a **Moon Seal** (`Tuning.MOON_SEAL`, and the `seal_moonwell` flag the citadel reads), one more roll for a broken disk; two unique relics (Tide Glass, Moon Mantle) roll as every boss's. Counters `lunarch`, `disk_broken`.
 - **Check:** unit test `test_step330.gd`; bot `check.sh --region skyreach --at moon` (the bot fights it on the centre isle; it cannot hook the disk, so the disk is covered by the unit test).
+
+## The Zenith Sovereign, part A (step 334, plan row R4-22; the master of the Orrery Citadel)
+`ZenithSovereign` (`scripts/enemies/zenith_sovereign.gd`), phase 1 of the wall: **3x Specimen Zero's HP** (`Tuning.ZS_HP_MULT`
+7.5 on the shared row; `boss_hits -- boss=sovereign` prints x3.00), blows x`ZS_DMG_MULT` 1.6 (about 30% of a Normal player's HP for
+a borrowed beam or pounce, against the Royals' 26-29%). The arena is the citadel's top (`OrreryCitadel.ARENA_CENTER` / `ARENA_RADIUS`,
+R4-21; the boss takes them through `set_arena`, and without it anchors on where it spawns, radius 30).
+- **The rings:** gold Sun, silver Moon, white Star turn at `ZS_RING_SPEED` (0.22, -0.34, 0.5 rad/s). Each carries an emblem of
+  its own shape (diamond, hoop, spike), a north line marks the meridian, and the ring nearest it glows softly all the time. No
+  dice anywhere in the choice (`_aligned_rings(phase)` returns one ring; R4-23 returns two).
+- **The cycle:** an own move (Zenith Lance, Orbit, Crown Pull in turn) -> the chosen ring eases onto the meridian for `ZS_ALIGN`
+  1.4 s with a long light column and its own chime (pitch per ring) -> a signature kit move of that ring's Royal (a ring alternates
+  its two: Sun Corona Beam / Sunfall Pounce, Moon Gravity Well / Tide Ring, Star Starfall / Constellation Lines; called, never
+  copied) -> the **lock**: the ring is tethered to the core for `ZS_LOCK` 3 s, core x1.5 damage, break gauge x2. A pounce leaves it
+  off the dais; after the lock it walks back (a lerp).
+- **Own moves:** Zenith Lance (a pillar on you, then two on where you will be), Orbit (five low spheres circling it, the radius
+  sweeping out; stand in a gap or jump), Crown Pull (the floor turns a quarter, carrying players, lingering hazards and **the rings**,
+  so the next borrowed move is not the one you read).
+- **The crown of three gems:** each gem is `ZS_GEM_SHARE` 3% of its HP and takes blows **only in its own ring's lock** (never
+  on a topple). A Starhook-pulled star takes half the Star gem in the Star lock (`ZS_STAR_GEM`); the Sunlens and ring-anchor routes
+  come with the citadel's fixtures. Broken: that Royal's two moves leave the rotation and its ring goes dark and still. All three
+  broken: its own moves alone, each leaving the bare crown open for 3 s (no gem to hit), and the break gauge (5% of its HP, x1.25
+  each time, a 5 s topple) still topples it.
+- **Part B hook (R4-23):** `_on_phase_start`, `_aligned_rings`; phases 2-3 only roar and shorten the gap for now.
+- **Check:** `test_step334.gd`; `boss_hits -- boss=sovereign`; `anim_sheet enemies zenith_sovereign`. The citadel's bot start (`--at orrery`)
+  joins when R4-21 is on `main`.

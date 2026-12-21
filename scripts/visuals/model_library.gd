@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -1627,6 +1627,44 @@ func _r_specimen_zero() -> void:
 			part(p, "box", Vector3(0.52, 0.48, 0.52), Vector3(0, -0.66, -0.1), metal)
 			part(p, "box", Vector3(0.56, 0.1, 0.56), Vector3(0, -0.44, -0.1), accent)
 			hand(p, Vector3(0, -0.7, -0.1), s))
+
+
+## Zenith Sovereign (step 334, R4-22) — the master of the orrery: a tall robed celestial in white stone and gold (the game scales it
+## x2.4, ZenithSovereign.MODEL_SCALE): a long robe that ends in a hem (short, slow legs), a gold-veined chest with a glowing core, two
+## raised-able arms, a halo behind the head and a crown of three gems (nodes "gem_sun", "gem_moon", "gem_star": each hides when its
+## gem breaks; a diamond, a hoop and a spike like the rings' emblems).
+func _r_zenith_sovereign() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.22, 0.9, 0.04), "legs", func(p: Node3D, _s: float):
+		part(p, "pill", Vector3(0.14, 0.9, 0.14), Vector3(0, -0.45, 0), dark)
+		part(p, "box", Vector3(0.2, 0.1, 0.34), Vector3(0, -0.92, -0.08), metal))
+	var h := hips_at(1.0)
+	part(h, "cone", Vector3(0.95, 1.25, 0.95), Vector3(0, -0.2, 0), main, Vector3(180, 0, 0))   # the robe, wide at the hem
+	part(h, "cyl", Vector3(1.0, 0.1, 1.0), Vector3(0, -0.78, 0), accent)                           # gold hem
+	part(h, "ball", Vector3(0.62, 0.78, 0.4), Vector3(0, 0.62, 0), belly)                          # chest
+	part(h, "box", Vector3(0.7, 0.08, 0.44), Vector3(0, 0.2, 0), accent)                           # sash
+	var core := pivot(h, Vector3(0, 0.66, -0.2), "core")
+	part(core, "ball", Vector3(0.2, 0.2, 0.12), Vector3.ZERO, glow)
+	for side in [1.0, -1.0]:
+		part(h, "ball", Vector3(0.3, 0.2, 0.3), Vector3(0.42 * side, 0.98, 0), accent)         # pauldrons
+	var hd := pivot(h, Vector3(0, 1.12, -0.02), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.3, 0.34, 0.3), Vector3(0, 0.1, 0), main)
+	part(hd, "ball", Vector3(0.22, 0.1, 0.1), Vector3(0, 0.12, -0.14), glow)                      # a band of light for a face
+	part(hd, "cyl", Vector3(1.1, 0.04, 1.1), Vector3(0, 0.3, 0.45), accent, Vector3(90, 0, 0))     # the halo
+	part(hd, "cyl", Vector3(0.5, 0.05, 0.5), Vector3(0, 0.34, 0), metal)                           # the crown's band
+	var gs := pivot(hd, Vector3(0, 0.4, 0), "gems")
+	var gem_sun := pivot(gs, Vector3(-0.2, 0.1, 0), "gem_sun")
+	part(gem_sun, "box", Vector3(0.16, 0.16, 0.16), Vector3.ZERO, glow, Vector3(45, 45, 0))
+	var gem_moon := pivot(gs, Vector3(0, 0.2, 0), "gem_moon")
+	part(gem_moon, "cyl", Vector3(0.22, 0.05, 0.22), Vector3.ZERO, glow, Vector3(90, 0, 0))
+	var gem_star := pivot(gs, Vector3(0.2, 0.1, 0), "gem_star")
+	part(gem_star, "cone", Vector3(0.14, 0.3, 0.14), Vector3.ZERO, glow)
+	limbs(h, Vector3(0.5, 0.92, 0.0), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.14, 0.62, 0.14), Vector3(0, -0.3, 0), main)
+		part(p, "ball", Vector3(0.26, 0.5, 0.26), Vector3(0, -0.2, 0), main)                       # a wide sleeve
+		part(p, "cyl", Vector3(0.28, 0.06, 0.28), Vector3(0, -0.5, 0), accent)
+		hand(p, Vector3(0, -0.68, 0), s))
 
 
 ## Leechling (step 127) — region 2's swarm: a small leech-slug, ribbed and dark, a round toothed

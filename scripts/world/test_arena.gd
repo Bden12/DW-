@@ -1366,6 +1366,12 @@ func _track_enemy(e: Enemy) -> void:
 			e.nodes_moved.connect(func(a):
 				if is_instance_valid(dungeon) and dungeon.has_method("set_arena_angle"):
 					dungeon.set_arena_angle(a))
+		elif e is ZenithSovereign:   # step 334 (R4-22); R4-23 adds the phase 2-3 messages
+			e.phase_changed.connect(func(_ph): _stinger(&"boss_phase"))
+			e.ring_aligned.connect(func(r): hud.message("The %s ring aligns." % ZenithSovereign.RING_NAMES[r], 1.5))
+			e.gem_broken.connect(func(r): hud.message("The %s gem shatters! The %s's moves leave its rotation." % [
+				ZenithSovereign.RING_NAMES[r], ["Solarch", "Lunarch", "Astrarch"][r]], 5.0))
+			e.toppled_now.connect(func(): hud.message("The Sovereign topples! Strike the core.", 4.0))
 		elif e is Lunarch:   # step 330 (R4-18)
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -1425,7 +1431,8 @@ func _on_enemy_died(who: Combatant) -> void:
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
 		(e as Solarch).drop_point() if e is Solarch else (
 		(e as Astrarch).drop_point() if e is Astrarch else (
-		(e as Lunarch).drop_point() if e is Lunarch else e.global_position)))))
+		(e as Lunarch).drop_point() if e is Lunarch else (
+		(e as ZenithSovereign).drop_point() if e is ZenithSovereign else e.global_position))))))
 	match e.kind:
 		"Custodian":
 			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
@@ -1516,6 +1523,16 @@ func _on_enemy_died(who: Combatant) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens.", 6.0)
+		"Zenith Sovereign":
+			# Step 334 (R4-22), part A: the kill and gem counters. R4-23 adds the Zenith Core, its unique and the mode chain.
+			var zs := e as ZenithSovereign
+			progress.add_kill(&"zenith_sovereign")
+			if zs.gems_broken() >= 3:
+				progress.add_kill(&"sovereign_crownless")
+			if dungeon != null and dungeon.has_method("open_portal"):
+				dungeon.open_portal()
+			hud.boss = null
+			hud.message("The Zenith Sovereign falls, and the orrery stills.", 6.0)
 		"Lunarch":
 			# Step 330 (R4-18), as the Royals: its kill and disk counters, the Moon seal (the citadel reads the three),
 			# an Epic or better on the first clear, and one more roll for a broken moon-disk.

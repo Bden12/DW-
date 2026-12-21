@@ -39,6 +39,8 @@ RULES = [
      ["region gloamfen at siege", "region aetherworks at siege"], "the shared gate siege (both regions' sieges)"),
     (r"specimen_zero",
      ["region aetherworks at boss"], "the Crucible's boss Specimen Zero (starts at the lift's landing)"),
+    (r"zenith_sovereign|zenith_lance|orbit_move|crown_pull",
+     ["region skyreach"], "the Zenith Sovereign (part A; its fight is unit/boss-run tested until the citadel's `--at orrery` start exists, R4-21)"),
     (r"astrarch|starfall_move|star_crater|constellation_lines|comet_charge|boss_move",
      ["region skyreach at star"], "the Starfall Sanctum's Royal the Astrarch and the Royal move kit (starts at the sanctum)"),
     (r"patient_nine",

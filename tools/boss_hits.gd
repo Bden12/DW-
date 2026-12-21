@@ -50,6 +50,10 @@ func _initialize() -> void:
 		_lunarch()
 		quit(0)
 		return
+	if OS.get_cmdline_user_args().has("boss=sovereign"):
+		_sovereign()
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("boss=astrarch"):
 		_astrarch()
 		quit(0)
@@ -166,6 +170,48 @@ func _lunarch() -> void:
 ## printed beside Specimen Zero's biggest blows for the same player (the Royals are at least 1.3x Zero).
 const ASTRARCH_MOVES := [["starfall (a ring)", Tuning.RK_STARFALL_BLOW], ["constellation line", Tuning.RK_LINES_BLOW],
 	["comet charge (lane)", Tuning.RK_COMET_BLOW]]
+
+
+## The Zenith Sovereign (step 334, R4-22; `-- boss=sovereign`): blows through ZenithSovereign.move_deal's formula (unblockable,
+## cut by spirit and the element's resistance, x Tuning.ZS_DMG_MULT), staged on the Skyreach entry fixture at the citadel's band,
+## beside Specimen Zero's slam and the Astrarch's biggest blow for the same player. HP is printed against Zero's (3x asked).
+const SOVEREIGN_MOVES := [["zenith lance (a pillar)", Tuning.ZS_LANCE_BLOW, Enums.Element.NEUTRAL], ["orbit (a sphere)", Tuning.ZS_ORBIT_BLOW, Enums.Element.NEUTRAL],
+	["crown pull", Tuning.ZS_PULL_BLOW, Enums.Element.NEUTRAL], ["corona beam (borrowed)", Tuning.RK_CORONA_BLOW, Enums.Element.FIRE],
+	["sunfall pounce (borrowed)", Tuning.RK_POUNCE_BLOW, Enums.Element.FIRE], ["gravity well core (borrowed)", Tuning.RK_WELL_BLOW, Enums.Element.WATER],
+	["tide ring (borrowed)", Tuning.RK_TIDE_BLOW, Enums.Element.WATER], ["starfall (borrowed)", Tuning.RK_STARFALL_BLOW, Enums.Element.THUNDER],
+	["constellation line (borrowed)", Tuning.RK_LINES_BLOW, Enums.Element.THUNDER]]
+
+
+func _sovereign() -> void:
+	var p := SaveService.load_progress("res://tests/fixtures/skyreach_entry.json")
+	if not p:
+		print("(no skyreach entry fixture)")
+		return
+	var band := SkyreachField.CITADEL_BAND
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+		var lv := band.y + Difficulty.mode_shift(band.x, band.y, m)
+		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3
+		var keep := p.level
+		p.level = lv
+		var pc := PlayerController.new()
+		pc.setup(p, SliceContent.form(p.form_id))
+		pc.recompute_stats(true)
+		var boss := ZenithSovereign.new()
+		boss.setup("Zenith Sovereign", boss_lv, Enums.Variant.NORMAL, 7, m)
+		var zero := SpecimenZero.new()
+		zero.setup("Specimen Zero", boss_lv, Enums.Variant.NORMAL, 7, m)
+		var hp: float = pc.stats.hp
+		print("\n== Zenith Sovereign, %s: player Lv %d (HP %d, SPI %d), boss Lv %d (STR %d, dmg x%.2f, HP %d = x%.2f of Specimen Zero's %d)" % [
+			Enums.MODE_NAMES[m], lv, hp, pc.stats.spirit, boss_lv, boss.stats.strength, boss.dmg_mult, boss.max_hp, boss.max_hp / zero.max_hp, zero.max_hp])
+		for mv in SOVEREIGN_MOVES:
+			var d: float = DamageCalc.unblockable(boss.stats.strength * boss.dmg_mult * float(mv[1]) * Tuning.ZS_DMG_MULT, pc.stats.spirit, pc.stats.get_res(mv[2]))
+			print("  %-30s %5.0f  %4.0f%% of max HP" % [mv[0], d, d / hp * 100.0])
+		var zs: float = zero._physical(float(SpecimenZero.BLOWS.slam)).call(pc)
+		print("  (Specimen Zero's slam, same player: %.0f = %.0f%% of max HP)" % [zs, zs / hp * 100.0])
+		boss.free()
+		zero.free()
+		pc.free()
+		p.level = keep
 
 
 func _astrarch() -> void:

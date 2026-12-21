@@ -906,6 +906,11 @@ const BOSSES := {
 		"color": Color(0.42, 0.5, 0.72), "speed": 0.0, "radius": 2.4, "hit": 2.6, "height": 7.0, "reward": 30.0},
 	# Step 330 (R4-18): the Moon Royal over the Moonwell Sanctum; Lunarch drives its wells, rings and Mirror Phase. A
 	# Royal is 1.3x Specimen Zero (Tuning.LUNARCH_HP_MULT on the same HP row; strength x1.3), Water.
+	# Step 334 (R4-22): the master of the Orrery Citadel; ZenithSovereign borrows the Royals' kit moves. Specimen Zero's row, scaled
+	# by Tuning.ZS_* (HP x7.5 = 3x Zero's, blows x1.6).
+	"Zenith Sovereign": {"role": "boss", "element": Enums.Element.NEUTRAL, "boss": "boss",
+		"stats": [3900, 100, 40, 84, 72, 42, 30], "growth": [250, 5, 3.6, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.95, 0.88, 0.62), "speed": 0.0, "radius": 1.1, "hit": 1.15, "height": 7.3, "reward": 60.0},
 	"Lunarch":         {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3900, 100, 47, 84, 72, 42, 30], "growth": [250, 5, 4.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.5, 0.52, 0.78), "speed": 0.0, "radius": 2.4, "hit": 3.4, "height": 5.6, "reward": 40.0},
@@ -929,6 +934,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Solarch": return Solarch.new()
 		"Astrarch": return Astrarch.new()
 		"Lunarch": return Lunarch.new()
+		"Zenith Sovereign": return ZenithSovereign.new()
 		"Spout Pup": return SpoutPup.new()
 	return Enemy.new()
 
