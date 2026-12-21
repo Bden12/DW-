@@ -38,11 +38,12 @@ extends SceneTree
 const FPS := 60   # trailer.sh records at the same rate (--fixed-fps): times below are seconds, never frame counts
 const LEAD := 90   # frames between the setup and the start of the shot (things settle)
 const CAMP_SHOTS := ["camp", "evolve", "portal"]
-const BOSS_SHOTS := ["rise", "storm", "crown", "leviathan", "matriarch", "zero"]
+const BOSS_SHOTS := ["rise", "storm", "crown", "leviathan", "matriarch", "zero", "sovereign"]
 ## Region 2 and 3 shots load that region's entry fixture into a scratch save (as tools/screenshot_zero.gd):
 ## the player arrives at the region's level, never with the player's own save.
 const REGION_SHOTS := {"fen": "gloamfen", "siege": "gloamfen", "matriarch": "gloamfen",
-	"lab": "aetherworks", "robots": "aetherworks", "climb": "aetherworks", "zero": "aetherworks"}
+	"lab": "aetherworks", "robots": "aetherworks", "climb": "aetherworks", "zero": "aetherworks",
+	"sovereign": "skyreach"}
 ## Fight sounds in the trailer: dB off each kind (anything not named: SFX_OTHER), and the least seconds
 ## between two swings or two blows heard. The autopilot never stops swinging, so at game level the
 ## attacks bury the music.
@@ -51,7 +52,7 @@ const SFX_TRIM := {"swing": -26.0, "whoosh": -24.0, "hit": -20.0, "impact": -20.
 	"lev": 0.0, "crystal": -4.0}
 const SFX_OTHER := -8.0
 const SFX_GAP := {"swing": 1.0, "hit": 0.7, "impact": 0.7, "mat": 0.7, "crit": 0.7, "hurt": 1.5, "status": 1.0}
-const DUNGEON_SHOTS := ["matriarch", "climb", "zero"]
+const DUNGEON_SHOTS := ["matriarch", "climb", "zero", "sovereign"]
 
 var arena: Node
 var title: TitleScreen
@@ -84,7 +85,13 @@ func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	if REGION_SHOTS.has(shot):
 		var scratch := "user://trailer_%s_%d.json" % [shot, OS.get_process_id()]
-		SaveService.save(SaveService.load_progress(RegionDef.by_key(REGION_SHOTS[shot]).entry_fixture()), scratch)
+		var prog := SaveService.load_progress(RegionDef.by_key(REGION_SHOTS[shot]).entry_fixture())
+		if shot == "sovereign":   # step 344 (R4-28): the citadel's door open and its waystone attuned, as tools/screenshot_orrery.gd
+			prog.quests_done[OrreryCitadel.ORREY_STONE] = true
+			prog.quests_done[SkyreachField.TRIAL_FLAG] = true
+			for seal in [SkyreachField.SEAL_DAWN, SkyreachField.SEAL_MOONWELL, SkyreachField.SEAL_STARFALL]:
+				prog.quests_done[seal] = true
+		SaveService.save(prog, scratch)
 		arena.save_path = scratch
 	else:
 		arena.use_save = false   # never touch the player's save
@@ -115,6 +122,9 @@ func _process(delta: float) -> bool:
 		_travelled = true
 		if REGION_SHOTS.has(shot):
 			arena.travel_to_region(arena.player, RegionDef.by_key(REGION_SHOTS[shot]).id)
+			if shot == "sovereign":
+				arena.dungeon_key = "citadel"
+				arena.build_dungeon()
 			if shot in DUNGEON_SHOTS:
 				arena.enter_dungeon(arena.player)
 		else:
@@ -166,7 +176,7 @@ func _boss_up() -> bool:
 			if is_instance_valid(e) and e.global_position.x < _siege.heart.x - 12.0 and e.global_position.x > _siege.heart.x - 24.0:
 				return true
 		return false
-	if shot in ["matriarch", "zero"]:
+	if shot in ["matriarch", "zero", "sovereign"]:
 		return _did.has("posed")
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e is SpireLeviathan and e.stage == SpireLeviathan.Stage.SURFACED:
@@ -277,6 +287,10 @@ func _setup(player: PlayerController) -> void:
 		"zero":
 			_room_c = (arena.dungeon as Crucible).layout.room_center("M")
 			at = _room_c + Vector3(2.0, 0, -9.0)
+			_equip(player, "Longblade", Enums.Rarity.LEGENDARY)
+		"sovereign":   # the Orrery Citadel's arena: the player on the Moon ring so the room seals (screenshot_orrery.gd)
+			_room_c = (arena.dungeon as OrreryCitadel).arena_center()
+			at = _room_c + Vector3(0, 0, OrreryCitadel.RING_RADII[1] + 6.0)
 			_equip(player, "Longblade", Enums.Rarity.LEGENDARY)
 		"climb":
 			_climb = (arena.dungeon as Crucible).courses.climb
@@ -668,7 +682,7 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 			_cam(tc, [[0.0, V(0, 1.4, -2.5), 22, 16, 11.5, 44], [7.5, V(0, 1.3, -1), -16, 17, 8.5, 40]], _boss_focus)
 		"climb":
 			_act_climb(player, tc, delta)
-		"matriarch", "zero":
+		"matriarch", "zero", "sovereign":
 			_act_region_boss(player, tc)
 
 
@@ -866,7 +880,7 @@ func _walk(player: PlayerController, p: Vector3) -> void:
 
 func _region_boss() -> Enemy:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
-		if (shot == "matriarch" and e is GloamMatriarch) or (shot == "zero" and e is SpecimenZero):
+		if (shot == "matriarch" and e is GloamMatriarch) or (shot == "zero" and e is SpecimenZero) or (shot == "sovereign" and e is ZenithSovereign):
 			return e
 	return null
 
@@ -879,7 +893,7 @@ func _act_region_boss(player: PlayerController, tc: float) -> void:
 	if b == null:
 		return
 	var focus := player.global_position.lerp(b.global_position, 0.45)
-	focus += V(0, 1.8 if shot != "zero" else (4.4 if (b as SpecimenZero).phase > 1 else 2.8), 0)   # both are tall: the head clears the letterbox
+	focus += V(0, 3.0 if shot == "sovereign" else (1.8 if shot != "zero" else (4.4 if (b as SpecimenZero).phase > 1 else 2.8)), 0)   # both are tall: the head clears the letterbox
 	if not _did.has("posed"):
 		b.set("_attack_timer", 99.0)
 		var to := b.global_position - player.global_position
@@ -888,7 +902,9 @@ func _act_region_boss(player: PlayerController, tc: float) -> void:
 			return
 		_did["posed"] = true
 		b.target = player
-		if shot == "matriarch":
+		if shot == "sovereign":
+			(b as ZenithSovereign)._attack_timer = 0.4
+		elif shot == "matriarch":
 			var gm := b as GloamMatriarch
 			gm.hp = gm.max_hp * 0.5   # phase 2 off camera (the mere), the tide comes on camera
 			gm._check_phase()
@@ -902,7 +918,17 @@ func _act_region_boss(player: PlayerController, tc: float) -> void:
 		return
 	if rec_at < 0 or frames < rec_at - 20:
 		return
-	if shot == "matriarch":
+	if shot == "sovereign":   # phase 1 at the rings, then the master is sent to phase 3 and the orrery shatters on camera
+		var zs := b as ZenithSovereign
+		if tc < 1.5:
+			zs.hp = maxf(zs.hp, zs.max_hp * 0.9)
+		elif zs.phase < 2:
+			zs.hp = zs.max_hp * 0.29
+			zs.phase = 2
+			zs.echoes_called.assign([0])
+			zs._advance_phase()
+		_cam_boss(focus, tc, [[0.0, -20.0, 44.0, 24.0, 46.0], [6.0, -4.0, 40.0, 26.0, 44.0], [12.0, 12.0, 38.0, 28.0, 42.0]])
+	elif shot == "matriarch":
 		var gm := b as GloamMatriarch
 		if tc < 2.8:
 			gm.hp = maxf(gm.hp, gm.max_hp * 0.4)

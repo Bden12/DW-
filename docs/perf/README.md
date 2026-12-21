@@ -331,3 +331,24 @@ Inside run-to-run noise on this GPU. Not measured on integrated graphics or the 
 ## Step 320: all fifteen region 1 monsters redrawn
 Same scene and machine as step 319, two runs: 68 / 75 fps average, 39 / 44 1% low, 3.0 / 2.9 GPU ms, 3,372 / 3,157 draw
 calls, 2.40M / 2.25M triangles. The old models ran at 77 / 72 fps, so the cost stays inside the scene's noise.
+
+## Step 344: region 4 (R4-28, 2026-12-21)
+Three new scenarios in `tools/benchmark.gd`; each opens region 4 for the throwaway profile (the chain of clears, the Starhook
+trial and the three seals), so the citadel's door is open:
+- `skyreach`: the Skyreach field's widest view (cell 40,30; camera 48 m back, pitch 38): isles, cloud sea, star-glass dressing, packs.
+- `citadel`: the Orrery Citadel's arena from the Moon ring, sealed, the Zenith Sovereign awake in phase 1 (rings, dais, inlay).
+- `sovereign3`: the same view with the master sent to phase 3 on the first frame it exists (`tools/screenshot_orrery.gd phase3`):
+  the shattered isles, bridges and anchors, the Royal echoes' ground. Counts depend a little on how far the shatter has run.
+
+llvmpipe, 1600x900, 120 frames, 30 warm-up, one run each (timings are not meaningful here: 1-2 fps).
+
+| Scenario | Draw calls avg | Objects avg | Draw calls max | Triangles avg | Enemies in world |
+|---|---|---|---|---|---|
+| skyreach | 1,086 | 1,381 | 1,494 | 870k | 66 |
+| citadel | 532 | 1,186 | 636 | 278k | 73 |
+| sovereign3 | 618 | 1,288 | 729 | 373k | 63 |
+
+The field sits under the field budget (2,000 / 1.2M); the arena well under the dungeon budget (2,500 / 1.4M) (the
+arena is mostly bare dais and rings). Phase 3 adds about 90 draw calls and 95k
+triangles over phase 1 (the isles and their anchors). No budget change. Re-measure these three after any look or
+pack-size change in region 4; the master's own fight (echoes, shards, beams in flight) is not in the numbers, only its stage.

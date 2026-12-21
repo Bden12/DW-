@@ -10,6 +10,8 @@ extends SceneTree
 ##             swarm is many bodies at once)
 ##   dungeon - an ambush room in the Drowned Spire, sealed with its wave dropped in
 ##   boss    - the Spire's boss arena with the boss awake
+##   skyreach / citadel / sovereign3 - region 4 (step 344): the Skyreach field's widest view, the citadel's sealed
+##             arena (Sovereign in phase 1), the master sent into phase 3 (the shattered isles)
 ## Usage (any renderer; on a real machine leave out xvfb):
 ##   godot --path . --script res://tools/benchmark.gd -- [scenarios,...|all] [frames=600]
 ##       [warmup=120] [out=user://bench.json] [off=ssao,msaa,glow,fog,shadows,ink] [scale=0.5] [ink] [toon]
@@ -18,7 +20,7 @@ extends SceneTree
 ## triangle counts depend only on the scene, not the GPU; the timings only mean something on
 ## real hardware (the software Vulkan driver here is ~100x slower than a GPU).
 
-const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen", "hollow", "aetherworks", "crucible"]
+const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen", "hollow", "aetherworks", "crucible", "skyreach", "citadel", "sovereign3"]
 const CROWD := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Gristlehop",
 	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace",
 	"Gristlehop", "Mirebulb", "Stormwing", "Gristlehop"]   # step 45 C: 12 → 16 (+30% density)
@@ -34,6 +36,7 @@ var out_path := "user://bench.json"
 var off: Array = []
 var scale := 1.0
 
+var _p3 := false     # sovereign3: the master has been sent to phase 3
 var _i := 0             # current scenario
 var _f := 0             # frames into it
 var _last_us := 0
@@ -110,6 +113,18 @@ func _process(_delta: float) -> bool:
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
 			if e.global_position.distance_to(player.global_position) < 20.0:
 				e.wake()
+	if name == "sovereign3" and _f >= 6 and not _p3:   # step 344 (R4-28): the master sent into phase 3 (screenshot_orrery.gd phase3)
+		var d := arena.dungeon as OrreryCitadel
+		for e in arena.get_tree().get_nodes_in_group(d.sovereign_room.group_name()):
+			if e is ZenithSovereign:
+				var zs := e as ZenithSovereign
+				zs.target = player
+				zs.hp = zs.max_hp * 0.29
+				zs.phase = 2
+				zs.echoes_called.assign([0])
+				zs._advance_phase()
+				_p3 = true
+				print("benchmark: sovereign3 pushed to phase 3 at frame %d" % _f)
 	var start := SETTLE + warmup
 	if _f > start:
 		# The camera circles once over the sample.
@@ -143,7 +158,26 @@ func _enter(name: String, player: PlayerController) -> void:
 	if name in ["aetherworks", "crucible"] and not arena.region_open(aw.id):
 		arena.progress.record_clear(fen.unlock_after, 900.0, Enums.Mode.NORMAL)
 		arena.progress.record_clear(aw.unlock_after, 900.0, Enums.Mode.NORMAL)
-	if name in ["aetherworks", "crucible"]:
+	# Region 4 opens after the Crucible's clear (step 344, R4-28): the chain of clears, the trial and the three seals,
+	# so the citadel's door is open and its waystone attuned (the retry entry, as tools/screenshot_orrery.gd does).
+	var sky := RegionDef.by_id(SkyreachField.ID)
+	var in_sky: bool = name in ["skyreach", "citadel", "sovereign3"]
+	if in_sky and not arena.region_open(sky.id):
+		arena.progress.record_clear(fen.unlock_after, 900.0, Enums.Mode.NORMAL)
+		arena.progress.record_clear(aw.unlock_after, 900.0, Enums.Mode.NORMAL)
+		arena.progress.record_clear(sky.unlock_after, 900.0, Enums.Mode.NORMAL)
+		arena.progress.quests_done[OrreryCitadel.ORREY_STONE] = true
+		arena.progress.quests_done[SkyreachField.TRIAL_FLAG] = true
+		for seal in [SkyreachField.SEAL_DAWN, SkyreachField.SEAL_MOONWELL, SkyreachField.SEAL_STARFALL]:
+			arena.progress.quests_done[seal] = true
+	if in_sky:
+		if arena.region != sky.id:
+			arena.travel_to_region(player, sky.id)
+		if name != "skyreach" and not arena.dungeon is OrreryCitadel:
+			arena.dungeon_key = "citadel"
+			arena.build_dungeon()
+			arena.enter_dungeon(player)
+	elif name in ["aetherworks", "crucible"]:
 		if arena.region != aw.id:
 			arena.travel_to_region(player, aw.id)
 	elif name != "camp" and arena.region == &"":
@@ -182,6 +216,18 @@ func _enter(name: String, player: PlayerController) -> void:
 			at = climb.global_position + Vector3(24.0, 0, -12.0)
 			rig.distance = 40.0
 			rig.pitch_degrees = 45.0
+		"skyreach":   # the Skyreach field's widest view (R4-28): the isles, the cloud sea, the star-glass dressing
+			at = l.center(40, 30)
+			rig.distance = 48.0
+			rig.pitch_degrees = 38.0
+		"citadel":   # the Orrery Citadel's arena, sealed, the Sovereign still in phase 1 (R4-28)
+			at = (arena.dungeon as OrreryCitadel).arena_center() + Vector3(0, 0.1, OrreryCitadel.RING_RADII[1] + 6.0)
+			rig.distance = 40.0
+			rig.pitch_degrees = 50.0
+		"sovereign3":   # the master's phase 3: the shattered isles, bridges and anchors (as screenshot_orrery.gd phase3)
+			at = (arena.dungeon as OrreryCitadel).arena_center() + Vector3(0, 0.1, OrreryCitadel.RING_RADII[1] + 6.0)
+			rig.distance = 40.0
+			rig.pitch_degrees = 50.0
 		"boss":
 			var room: AmbushRoom = arena.dungeon.rooms[4]
 			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 3.0)

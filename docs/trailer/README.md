@@ -29,6 +29,12 @@ six bars at beat 108, so its drop lands on the first fight and its silent break 
 the story. The game's own sound is levelled shot by shot well under the music: swings and
 blows are turned down most and thinned out, and their treble is taken off (`tools/trailer_sound.py` checks it band by band).
 
+## Not in the cut yet: `sovereign` (step 344, R4-28)
+A region 4 shot is defined in `tools/trailer.gd` (`sovereign`: the Zenith Sovereign's orrery arena, phase 1 at the rings, then it is
+sent to phase 3 and the orrery shatters on camera). It records in this container (Movie Maker works; ~1 min of wall time per second of
+shot at 1280x720) but is **not in `SHOTS` or `CUT`**: adding it changes the trailer's length and its beat grid, so it is left for a
+recut. Record it alone with `NO_CUT=1 tools/sh/trailer.sh /dev/null sovereign:12`; a cut row would sit between `matriarch` and `leviathan`.
+
 ## Remaking it
 The `trailer` skill (`.claude/skills/trailer/SKILL.md`) has the procedure, the anchors and the lessons.
 ```

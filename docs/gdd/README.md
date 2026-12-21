@@ -39,7 +39,7 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Rarity**: the loot quality of a drop: Common, Rare, Epic, Legendary, Mythic.
 - **Variant**: an enemy spawn rank: Normal, Rare, Elite, Super Elite.
 - **Aether shards**: currency that drops from every enemy, spent at the Shardkeeper (the keeper NPC).
-- **Mode**: a story difficulty: Normal, Hard, Very Hard or Nightmare, each unlocked by clearing the one before (GDD 10). **Overload N** is the endless endgame ladder.
+- **Mode**: a story difficulty: Normal, Hard, Very Hard or Nightmare, each opened by the Zenith Sovereign falling on the one before (before step 341: the Spire Leviathan; old saves keep what they had) (GDD 10). **Overload N** is the endless endgame ladder.
 - **Relic**: a held item tied to a weapon type that adds an effect (a wave, an echo, a chain arc); challenge goals award most of them (GDD 06).
 - **Components**: family parts from dismantling weapons, spent on Prime upgrades (GDD 06).
 - **Sapstones**: leftover siege sap turned into a graft for a chip at the Forge (GDD 19).
@@ -52,7 +52,11 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Aether Core**: an element's rare boss drop, the material of the element trees (GDD 22).
 - **Glass gear**: Hard-and-up chips and perks with a bigger upside and extra damage taken (GDD 06).
 - **Trigger chip**: a chip that holds one rule ("on crit, ...") instead of a stat; weapon and armor lists differ (GDD 06, 22).
-- **Region**: a field plus a dungeon, listed in the Realm Portal (`RegionDef`): Saltmere Flats + the Drowned Spire, then Gloamfen + Blightroot Hollow (GDD 09, 17).
+- **Region**: a field plus a dungeon, listed in the Realm Portal (`RegionDef`): Saltmere Flats + the Drowned Spire, then Gloamfen + Blightroot Hollow, then the Aetherworks Grounds + the Crucible, then the Skyreach Isles + three sanctums and the Orrery Citadel (GDD 09, 17).
+- **Starhook / Sunlens**: region 4's two tools: the Starhook (won in the field's trial) zips, chains and pulls along star anchors; the Sunlens (won from the Sun sanctum) aims a sun beam, reflects off mirrors and shows hidden anchors (GDD 09, 14).
+- **Royal / seal**: the three Royal Celestials (Solarch, Lunarch, Astrarch) each guard a sanctum and drop a seal; all three seals open the Orrery Citadel (GDD 18).
+- **Zenith Sovereign**: the master of the Orrery Citadel, last boss before endgame; it borrows the Royals' moves on rotation, and its fall opens the next mode (GDD 18, 10).
+- **Boss move kit**: boss moves as reusable `BossMove` pieces, so one boss can borrow another's (GDD 18).
 - **Bloom Idol / causeway**: Gloamfen's three idols, each behind a jump course; lighting all three raises the causeway to the Hollow's gate (GDD 09).
 - **Blight Siege**: region 2's Gate Siege, with a flooding lane, burrowing columns and latching leeches (GDD 09, 19).
 - **Poison / Bind**: region 2's statuses: a damage-over-time from spores and pools; being rooted in place for 1.5 s by roots and Rootstalkers (GDD 14).

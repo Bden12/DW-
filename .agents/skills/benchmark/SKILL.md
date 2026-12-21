@@ -16,7 +16,7 @@ Budgets and the baseline: `docs/perf/README.md`.
 
 ## 2. Run it
 ```
-tools/sh/bench.sh                                     # all six scenarios, report /tmp/bench.json (~8 min)
+tools/sh/bench.sh                                     # every scenario (camp, meadow, vista, crowd, flock, dungeon, boss, gloamfen, hollow, aetherworks, crucible, skyreach, citadel, sovereign3), report /tmp/bench.json (~8 min)
 tools/sh/bench.sh crowd,dungeon out=/tmp/after.json   # just the scenarios the change touches
 ```
 - Scenarios:

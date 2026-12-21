@@ -7,6 +7,15 @@ Gloam Matriarch call adds (`BossAdds`), Patient Nine, the Custodian and Specimen
 gates (GDD 18 now allows adds that gate something), reaction bursts, all relic effects tested, Drumroll on axes and
 hammers, tree node prices shown, siege spawns without Sentries, laser telegraphs that fill solid, crash and collision fixes.
 
+**Progress, 21 Dec 2026 (steps 298-344): region 4 is built.** The Skyreach Isles and the Orrery Citadel per [PLAN-region4.md](PLAN-region4.md): the
+Starhook and Sunlens, the Royal move kit, 12 new kinds (three Ascended batches, three Royal guards), sun, moon and star hazard sets,
+the field and its portal entry, three sanctums with the Solarch, Lunarch and Astrarch, the citadel, the Zenith Sovereign (parts A and B:
+borrowed rotation, Conjunction, Royal echoes, shattered-isle phase 3, soft enrage), rewards (Zenith Core, uniques, Blightseed pools,
+goals), sanctum resistance chips and star-mural studies, the **mode chain** (the Sovereign opens each mode; old saves grandfathered),
+the region 4 balance pass (GDD 09), bench scenarios and a trailer shot (step 344). Also since step 294: the Ascended and Royal kits,
+the laser-run kit, the rebuilt camp stalls and signs, and redrawn region 1 and 2 monsters. Left from region 4: the plan's open
+items below, region 4's trailer cut, and the endgame ladder.
+
 **Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),
 two Zelda-style tools (Starhook, Sunlens), three Royal sanctums (Sun, Moon, Star) each with a Royal Celestial boss, and the
 Orrery Citadel's Zenith Sovereign, which borrows the Royals' moves on rotation. Its clear becomes the mode gate (Hard after a
