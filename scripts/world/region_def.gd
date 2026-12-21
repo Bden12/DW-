@@ -251,6 +251,7 @@ static func skyreach() -> RegionDef:
 	d.dungeon("sun").dungeon_script = DawnSanctum   # step 322 (R4-15); the others join as their rows land
 	d.dungeon("moon").dungeon_script = MoonwellSanctum   # step 323 (R4-17)
 	d.dungeon("star").dungeon_script = StarfallSanctum
+	d.dungeon("citadel").dungeon_script = OrreryCitadel   # step 333 (R4-21)
 	return d
 
 

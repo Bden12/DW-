@@ -141,3 +141,7 @@ A region with several dungeons builds one by `TestArena.dungeon_key` (`sun`/`moo
 Model: `starfall_sanctum.gd` (map and checks in `tools/starfall_map.py`, test `test_starfall_sanctum.gd`); bot `check.sh --region skyreach --at star`
 (`_starfall_phase`; it grants both tools in code, the fixture is untouched). A hook waypoint carries `anchor` and `to`;
 a puzzle that counts hooks ignores a repeat of the node just hooked (`ConstellationBoard`).
+
+## The Orrery Citadel (step 333, region 4)
+Model for a long multi-wing dungeon: `orrery_citadel.gd` (map and checks `tools/citadel_map.py`, test `test_orrery_citadel.gd`, bot `check.sh --region skyreach --at citadel`, `_citadel_phase`).
+It reuses the sanctums' pieces (Dawn's mirror room and chasm, Moonwell's veil chasm with a lens-shown anchor, Starfall's board); a third shrine is `shrine3` (checkpoint id `shrine3`, handled in `checkpoint_position`). A dungeon's waystone: `Waystone` with `attuned_prompt`, wired in `TestArena._make_dungeon` (`stone_attuned` makes `arrival_point()` start beside it). Arena contract constants sit at the top of the class for the boss session.

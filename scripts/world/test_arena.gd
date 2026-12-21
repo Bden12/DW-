@@ -840,6 +840,15 @@ func _make_dungeon() -> void:
 		(dungeon as DawnSanctum).lens_granted.connect(func(_p):
 			progress.grant_tool(ToolItem.SUNLENS)
 			hud.message("The Sunlens is yours. Hold the Tool button to aim its light.", 6.0))
+	if dungeon is OrreryCitadel:   # step 333 (R4-21): the waystone at the orrery's door (plan D11): attune it, and it puts you back here
+		var oc := dungeon as OrreryCitadel
+		var attuned := func() -> bool: return progress.quests_done.has(OrreryCitadel.ORREY_STONE)
+		oc.stone_attuned = attuned
+		oc.waystone.is_attuned = attuned
+		oc.waystone.attuned_menu = ask_leave_dungeon
+		oc.waystone.attuned.connect(func(_s, _p):
+			autosave()
+			hud.message("The waystone wakes. Come back through the citadel's door and you will stand here, before the orrery.", 7.0))
 	dungeon.portal_used.connect(_on_portal_used)
 	dungeon.travel_requested.connect(func(p, at, question):
 		if menu.is_open() or p.is_dead():

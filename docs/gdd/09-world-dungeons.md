@@ -592,6 +592,16 @@ Hook sizing is unit-tested (`Starhook.validate` on every chain: gaps <= 14 m, <=
 apart so the lens is required). The bot owns both tools by grant at the moon start (the shared entry fixture has none).
 Rough: the arena's isles are walled rooms joined by tunnel-like bridges (the map's wall rule); R4-18 may restyle its rims.
 
+### The Orrery Citadel (step 333, plan row R4-21)
+The end of region 4 (`OrreryCitadel`, map and checks `tools/citadel_map.py`, test `test_orrery_citadel.gd`, bot `check.sh --region skyreach --at citadel`).
+Entered through the field's citadel door, which holds all three Royal seals. ~30 min, one spine north:
+- **Sun wing:** a glare corridor alone, the Sun hall (glare, beam and flares together, asleep until sealed), a mirror room whose sun-eye, two mirrors and dial open the sun gate, thornglass (Sunlens), then a hook chain across the chasm.
+- **Moon wing:** a well and a tide ring alone, the Moon hall (both together), a fading span walked in its window, then the veil chasm: the Sunlens shows its middle anchor, the Starhook crosses.
+- **Star wing:** falling stars and low lines alone, the hex hall, the constellation board (five hooks in the mural's order) and its gate.
+- **The crown hall:** all three sets at once, three waves; its fall opens the **orrery door**. Beyond it a shrine and the **orrery waystone** (plan D11): attuning it (saved flag `orrery_stone`) makes the next entry start beside the shrine with the door open, and a knock-out sends you back to that shrine.
+- Three secret walls (urn vault, Moon reward room, Star vault), one event spot, three shrines, a Dawn Lion patrol. Both tools are needed on the route.
+- **The arena contract (R4-22 reads these):** the room `O` is a 13 x 13 cell square, empty but for a pale dais. `OrreryCitadel.arena_center()` is its middle; `ARENA_RADIUS` 30 m is the walkable disc, `DAIS_RADIUS` 7, the rings' bands are centred on `RING_RADII` [12, 17, 22] and `RING_WIDTH` 3 (Sun, Moon, Star, inside out), and phase 3's floating isles stand between `ISLE_EDGE` 26 and `ARENA_RADIUS` over the cloud sea. `open_portal()` and `in_boss_arena()` exist; R4-22 adds its own ambush room on `O`.
+
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
 ring of props fits), 6 spots a dungeon, **4 events a run**, never on a spot the route doubles back through
