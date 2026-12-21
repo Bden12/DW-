@@ -372,13 +372,13 @@ func in_boss_arena(p: Vector3) -> bool:
 
 ## The cloud sea under the whole sanctum (the gaps show it) in place of the Spire's water.
 func _cloud_sea() -> void:
-	var bb := layout.bounds().grow(40.0)
+	var bb := layout.bounds().grow(120.0)
 	var m := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = bb.size
 	m.mesh = plane
 	m.material_override = SkyKit.material("void")   # the starry deep (step 349)
-	m.position = Vector3(bb.get_center().x, -6.0, bb.get_center().y)
+	m.position = Vector3(bb.get_center().x, -40.0, bb.get_center().y)
 	add_child(m)
 
 

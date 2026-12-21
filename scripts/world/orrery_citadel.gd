@@ -327,13 +327,13 @@ func _build() -> void:
 	_urns("n")
 	_seal_secrets()
 	rooms = [sun_hall, moon_hall, star_hall, board_room, crown_hall, sovereign_room]
-	var bb := layout.bounds().grow(40.0)
+	var bb := layout.bounds().grow(120.0)
 	var cloud := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = bb.size
 	cloud.mesh = plane
 	cloud.material_override = SkyKit.material("void")   # the starry deep (step 349)
-	cloud.position = Vector3(bb.get_center().x, -8.0, bb.get_center().y)
+	cloud.position = Vector3(bb.get_center().x, -40.0, bb.get_center().y)
 	add_child(cloud)
 	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
 	_sky_dress()

@@ -8,9 +8,9 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 // is a backdrop, so the sun and the haze leave it alone (the approved lighting is untouched).
 #include "res://scripts/visuals/shaders/common.gdshaderinc"
 
-uniform vec3 deep_color : source_color = vec3(0.016, 0.022, 0.06);
-uniform vec3 mid_color : source_color = vec3(0.07, 0.1, 0.22);
-uniform vec3 nebula_a : source_color = vec3(0.07, 0.24, 0.3);
+uniform vec3 deep_color : source_color = vec3(0.012, 0.014, 0.04);
+uniform vec3 mid_color : source_color = vec3(0.04, 0.05, 0.11);
+uniform vec3 nebula_a : source_color = vec3(0.04, 0.19, 0.19);
 uniform vec3 nebula_b : source_color = vec3(0.17, 0.11, 0.3);
 uniform vec3 dust_color : source_color = vec3(0.95, 0.78, 0.45);
 uniform vec3 star_warm : source_color = vec3(1.0, 0.9, 0.7);
@@ -44,8 +44,8 @@ void fragment() {
 	float n1 = fbm(p * 0.006 + drift * 0.002);
 	float n2 = fbm(p * 0.011 - drift * 0.003 + 5.0);
 	vec3 col = mix(deep_color, mid_color, smoothstep(0.25, 0.75, n1));
-	col += nebula_a * smoothstep(0.42, 0.8, n2) * 1.3;
-	col += nebula_b * smoothstep(0.5, 0.85, n1 * 0.6 + n2 * 0.5) * 0.7;
+	col += nebula_a * smoothstep(0.42, 0.8, n2) * 1.1;
+	col += nebula_b * smoothstep(0.5, 0.85, n1 * 0.6 + n2 * 0.5) * 0.55;
 	// A faint river of gold star-dust running diagonally across the deep.
 	float band = exp(-pow((p.x * 0.6 + p.y * 0.8) * 0.012 + (n2 - 0.5) * 1.2, 2.0) * 3.0);
 	col += dust_color * band * fbm(p * 0.05 + 2.0) * 0.28;
