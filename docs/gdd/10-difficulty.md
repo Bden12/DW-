@@ -4,9 +4,11 @@
 | Mode | Unlock | Enemy level | Changes |
 |---|---|---|---|
 | **Normal** | Start | Zone band (e.g. 1–40 across the game) | Base drops. No Mythic |
-| **Hard** | Beat the final boss on Normal | Your level +8 | Hidden rooms, Beta shops, Mythic drops, Prime 1.5%, new enemy mixes |
+| **Hard** | Beat the final boss (the Zenith Sovereign) on Normal | Your level +8 | Hidden rooms, Beta shops, Mythic drops, Prime 1.5%, new enemy mixes |
 | **Very Hard** | Beat the final boss on Hard | Your level +12 | More hidden rooms, Gamma chips drop, Prime 3% |
 | **Nightmare** | Beat the final boss on Very Hard | Your level +16 | Hits ×2.8, Prime 5%, faster siege and Leviathan, harsher floor traps |
+
+**The mode chain (step 341, plan row R4-26, owner's pick: full campaign first):** the modes open only from the Zenith Sovereign, master of the Orrery Citadel (region 4): its fall on Normal opens Hard, on Hard Very Hard, on Very Hard Nightmare (`PlayerProgress.unlock_after_master`, called from its death branch in `TestArena`; the banner, Hard's shop tier and the bag's growth in `TestArena.announce_mode_unlock`). Clearing the Spire, or any other dungeon, opens nothing. The opened modes are saved (`modes_unlocked`, only grows). **Old saves are grandfathered:** a save with no `modes_unlocked` is seeded once on load from the old rule (each mode after a Spire Leviathan clear on the one before), so nobody loses a mode or bag slots they had; from then on the list is written every save and only the Sovereign grows it. The Distortion Engine needs both the mode open and that dungeon cleared on the mode before (`dungeon_mode_cleared`).
 
 Switching mode happens at the hub. Your progress (level, tech, gear, records) is shared across modes, and the story doesn't need replaying to switch.
 
@@ -22,18 +24,18 @@ First numbers (step 276, from the damage formula: Longblade and Bark Plate with 
 ### In the slice (as built)
 - The Drowned Spire's band is 3–17 (step 209; was 1–15), so its floor is 18 on Hard, 33 on Very Hard and 48 on Nightmare. Saltmere Flats is 3–8 on Normal (was 1–6).
 - **Region levels by mode** (steps 201, 209): a region can move its whole bands up by a per-mode number of levels (`RegionDef.level_bonus`, one value per mode; floor and top move together, so widths and mode shifts are unchanged). Gloamfen is +6 on every mode (`Tuning.GLOAMFEN_LEVEL_BONUS`): Normal field 22–27 and Blightroot Hollow 22–36 (bosses on top), Hard floors 28 and 37, and so on up the ladder; the Blight Siege keeps its plain band (16–21 on Normal). See GDD 09 "Balance pass (step 201)" and "Levels (step 209)".
-- **Unlock:** beating the Spire Leviathan on Normal opens Hard at the **Mode Stone** in camp. Switching rebuilds the Spire for the new mode. Level, tech, gear and records are shared.
+- **Unlock:** beating the Zenith Sovereign on Normal opens Hard at the **Mode Stone** in camp (step 341; before it, the Spire Leviathan did, and saves from then keep what it opened). Switching rebuilds the Spire for the new mode. Level, tech, gear and records are shared.
 - **Hard changes:** enemies (bosses and summons included) have **×1.6 HP and ×1.6 damage** (step 31, `Tuning.MODE_ENEMY_HP` / `MODE_ENEMY_DMG`; Very Hard ×2.2, provisional; rewards unchanged), variant odds 6% / 1.5% / 0.2%, one extra enemy in every wave (rotating Hexlantern, Stormwing, Rustcarapace, Mirebulb; bosses untouched), Prime 1.5%, Mythic drops possible, loot grade +1 (up to Delta), the **hidden Elite room** behind a cracked wall in the chest room, and **harsher floor hazards** (step 26: dead windows −20%, damage +50%, three extra hazard cells in the Spire; [14 rule 7](14-hazards.md#rules-every-hazard-follows)).
 - **Glass gear** (step 169): chips and gear perks with a real downside start dropping on Hard (8% of chips and of gear perks; 12% Very Hard, 16% Nightmare). Normal drops none, but the Forge's early corruption can twist any perk into a glass one. See GDD 06.
 - **Shops** stock one tier higher once Hard is open: Beta chips at the Chip Shop, Gamma weapons and armor at the Arms Dealer and Armory. For now no gear shop goes past Gamma, whatever modes are open (step 197, owner's call; `Tuning.SHOP_TOP_GRADE`, also caps the Curio Trader); Delta and up come only from drops.
-- **Very Hard** (P1) opens after the Leviathan falls on Hard: ×2.2 HP and damage, Prime 3%, grade +2, siege walkers ×1.35, a quicker Leviathan with six mires. **Nightmare** (step 106) opens after Very Hard: ×2.8, Prime 5%, grade +3, variants 8%/2.5%/0.5%, affinity 28%, walkers ×1.5, Leviathan gaps ×0.6 with eight mires, trap dead windows ×0.7 and hits ×1.75. Provisional, never balance-run: the Very Hard bot run was already far over (see GDD 09 step 105).
+- **Very Hard** (P1) opens after the Sovereign falls on Hard (the Leviathan before step 341): ×2.2 HP and damage, Prime 3%, grade +2, siege walkers ×1.35, a quicker Leviathan with six mires. **Nightmare** (step 106) opens after Very Hard: ×2.8, Prime 5%, grade +3, variants 8%/2.5%/0.5%, affinity 28%, walkers ×1.5, Leviathan gaps ×0.6 with eight mires, trap dead windows ×0.7 and hits ×1.75. Provisional, never balance-run: the Very Hard bot run was already far over (see GDD 09 step 105).
 
 ## Distorted dungeons (Hard and higher)
 A camp device distorts a cleared dungeon: a shown, rerollable set of modifiers and curses, more Super Elites, boss twists, better rewards and Aether Cores. It sits beside Overload as a second way to raise the stakes, and works on Hard, Very Hard and Nightmare. Rules, modifier list and rewards: [GDD 22](22-builds.md#distorted-dungeons-challenge-system).
 
 ## Overload (endgame, endless)
 Note: Overload comes after a couple more difficulty options are added (Nightmare is the fourth mode); its unlock is not moved yet.
-Unlocked by clearing Very Hard. You choose **Overload N** (1, 2, 3 … no cap) when you enter a dungeon. Overload stacks on Very Hard:
+Opens when the Zenith Sovereign falls on Nightmare (PLAN-region4 D7; not built yet: Overload is not a mode, so a Nightmare kill opens nothing today). You choose **Overload N** (1, 2, 3 … no cap) when you enter a dungeon. Overload stacks on Very Hard:
 
 | Per Overload level N | Formula |
 |---|---|

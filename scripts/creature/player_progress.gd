@@ -32,6 +32,11 @@ var equipment := Equipment.new()
 var gate_return: Dictionary = {}
 ## dungeon id -> {"best_time": float seconds, "best_mode": int}
 var dungeon_records: Dictionary = {}
+## Step 341 (R4-26, the mode chain): the modes opened so far (`Enums.Mode` ints; Normal is always open and never listed).
+## Only grows. The Zenith Sovereign opens them: Hard when it falls on Normal, each later mode when it falls on the one
+## before (`unlock_after_master`). Saves from before this had no list: SaveService seeds it once from the old rule
+## (`seed_modes_from_records`, the Spire's record), so a mode an old save had stays open.
+var modes_unlocked: Array[int] = []
 ## Solved puzzle pieces (step 132; PuzzleSave): "<dungeon>/<piece id>" -> true.
 var puzzles_solved: Dictionary = {}
 ## Forms permanently closed because a sibling branch was chosen.
@@ -123,12 +128,52 @@ func add_kill(counter: StringName, n: int = 1) -> void:
 	kills[counter] = kills.get(counter, 0) + n
 
 
-## Hard opens once the slice boss falls on Normal; Very Hard after Hard (GDD 10, 13).
-func mode_unlocked(m: Enums.Mode, dungeon_id: StringName = &"drowned_spire") -> bool:
+## Story modes chain off the Zenith Sovereign (step 341, R4-26; GDD 10): Normal is always open, the rest from
+## `modes_unlocked`.
+func mode_unlocked(m: Enums.Mode) -> bool:
+	return m == Enums.Mode.NORMAL or int(m) in modes_unlocked
+
+
+## Opens a mode (bag grows with it). Returns true if it was shut.
+func unlock_mode(m: Enums.Mode) -> bool:
+	if mode_unlocked(m) or int(m) < 0 or int(m) >= Enums.MODE_NAMES.size():
+		return false
+	modes_unlocked.append(int(m))
+	modes_unlocked.sort()
+	refresh_bag()
+	return true
+
+
+## The Zenith Sovereign fell on `on_mode`: opens the mode after it. Returns that mode if it was shut, else -1
+## (it was open already, `on_mode` itself is shut, or `on_mode` is the top: Overload, D7, is not a mode yet).
+func unlock_after_master(on_mode: Enums.Mode) -> int:
+	if not mode_unlocked(on_mode):
+		return -1
+	var next := int(on_mode) + 1
+	if next < Enums.MODE_NAMES.size() and unlock_mode(next as Enums.Mode):
+		return next
+	return -1
+
+
+## The old per-dungeon rule, still used by the Distortion Engine: this dungeon was cleared on the mode before `m`.
+func dungeon_mode_cleared(m: Enums.Mode, dungeon_id: StringName) -> bool:
 	if m == Enums.Mode.NORMAL:
 		return true
 	var rec: Dictionary = dungeon_records.get(dungeon_id, {})
-	return not rec.is_empty() and rec.best_mode >= m - 1
+	return not rec.is_empty() and int(rec.best_mode) >= m - 1
+
+
+## What a save from before step 341 had open by the old rule (each mode after a Spire clear on the one before):
+## the seed for a save with no `modes_unlocked`, so no old save loses a mode (grandfathered).
+static func seed_modes_from_records(records: Dictionary) -> Array[int]:
+	var out: Array[int] = []
+	var rec: Dictionary = records.get(&"drowned_spire", {})
+	if rec.is_empty():
+		return out
+	for m in range(1, Enums.MODE_NAMES.size()):
+		if int(rec.best_mode) >= m - 1:
+			out.append(m)
+	return out
 
 
 ## Step 223: the lab's stock opens in the Chip Shop once you have met one of its machines (a robot or experiment).

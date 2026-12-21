@@ -75,6 +75,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"met_hazards": p.met_hazards.keys(),
 		"puzzles_solved": p.puzzles_solved.keys(),
 		"dungeon_records": records,
+		"modes_unlocked": p.modes_unlocked.duplicate(),   # step 341: always written, even empty, so it is never reseeded
 		"gear": gear,
 		"chips": _positive(inv.chip_counts),
 		"chip_defs": _chip_defs_to(inv),
@@ -213,6 +214,17 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		var r: Dictionary = d.dungeon_records[id]
 		var t := float(r.best_time)
 		p.dungeon_records[StringName(id)] = {"best_time": t if t >= 0.0 else INF, "best_mode": int(r.best_mode)}
+	# Step 341 (R4-26): the mode chain. A save without the list predates it: seed it once from the old Spire rule
+	# (grandfathered); a save with the list, even an empty one, is trusted as it is.
+	p.modes_unlocked = []
+	if d.has("modes_unlocked"):
+		for v in d.get("modes_unlocked", []):
+			var m := int(v)
+			if m > 0 and m < Enums.MODE_NAMES.size() and not p.modes_unlocked.has(m):
+				p.modes_unlocked.append(m)
+		p.modes_unlocked.sort()
+	else:
+		p.modes_unlocked = PlayerProgress.seed_modes_from_records(p.dungeon_records)
 	p.refresh_bag()
 	p.curio_visit = maxi(int(d.get("curio_visit", 0)), 0)
 	for i in d.get("curio_sold", []):

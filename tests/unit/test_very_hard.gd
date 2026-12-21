@@ -1,16 +1,17 @@
 extends TestCase
-## P1: Very Hard unlocks after the Leviathan falls on Hard, and every mode-indexed table has 3 entries.
+## P1: Very Hard unlocks after the Zenith Sovereign falls on Hard (step 341; the Leviathan before), and every mode-indexed table has 3 entries.
 
 
 func test_unlock_chain() -> void:
 	var p := PlayerProgress.new()
 	check(not p.mode_unlocked(Enums.Mode.HARD), "Hard locked at the start")
 	check(not p.mode_unlocked(Enums.Mode.VERY_HARD), "Very Hard locked at the start")
-	p.record_clear(&"drowned_spire", 900.0, Enums.Mode.NORMAL)
-	check(p.mode_unlocked(Enums.Mode.HARD), "Hard opens after Normal clear")
-	check(not p.mode_unlocked(Enums.Mode.VERY_HARD), "Very Hard stays locked after Normal")
 	p.record_clear(&"drowned_spire", 900.0, Enums.Mode.HARD)
-	check(p.mode_unlocked(Enums.Mode.VERY_HARD), "Very Hard opens after Hard clear")
+	check(not p.mode_unlocked(Enums.Mode.HARD), "step 341: Spire clears open nothing")
+	eq(p.unlock_after_master(Enums.Mode.NORMAL), Enums.Mode.HARD, "Hard opens after the Sovereign on Normal")
+	check(not p.mode_unlocked(Enums.Mode.VERY_HARD), "Very Hard stays locked after Normal")
+	eq(p.unlock_after_master(Enums.Mode.NORMAL), -1, "a second Normal kill opens nothing new")
+	eq(p.unlock_after_master(Enums.Mode.HARD), Enums.Mode.VERY_HARD, "Very Hard opens after the Sovereign on Hard")
 
 
 func test_tables_have_three_entries() -> void:
@@ -38,10 +39,12 @@ func test_very_hard_steps_up() -> void:
 
 func test_nightmare_unlock_and_step_up() -> void:
 	var p := PlayerProgress.new()
-	p.record_clear(&"drowned_spire", 900.0, Enums.Mode.HARD)
-	check(not p.mode_unlocked(Enums.Mode.NIGHTMARE), "Nightmare needs a Very Hard clear")
-	p.record_clear(&"drowned_spire", 900.0, Enums.Mode.VERY_HARD)
+	p.unlock_after_master(Enums.Mode.NORMAL)
+	p.unlock_after_master(Enums.Mode.HARD)
+	check(not p.mode_unlocked(Enums.Mode.NIGHTMARE), "Nightmare needs the Sovereign on Very Hard")
+	p.unlock_after_master(Enums.Mode.VERY_HARD)
 	check(p.mode_unlocked(Enums.Mode.NIGHTMARE), "Nightmare opens after Very Hard")
+	eq(p.unlock_after_master(Enums.Mode.NIGHTMARE), -1, "Nightmare is the top: Overload is not a mode yet (D7)")
 	var m := Enums.Mode.NIGHTMARE
 	var vh := Enums.Mode.VERY_HARD
 	check(Difficulty.mode_hp_mult(m) > Difficulty.mode_hp_mult(vh), "more HP")

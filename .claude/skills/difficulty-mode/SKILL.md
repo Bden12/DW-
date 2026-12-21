@@ -17,7 +17,7 @@ Rules: GDD 10 (`docs/gdd/10-difficulty.md`); balance targets in GDD 09 Balance p
 | Gate Siege speed | `GateSiege` (`HARD_SPEED`, `VERY_HARD_SPEED`, `NIGHTMARE_SPEED`) |
 | Spire Leviathan pace, mires, pup wind-up | `scripts/enemies/spire_leviathan.gd` (`*_GAP`, `*_MIRES`, `windup_mult`) |
 | Sluiceguard room count | `scripts/world/drowned_spire.gd` with its number in `Tuning` (`test_sluice_room.gd` pins it) |
-| Unlock rule (each mode after clearing the one before) | `PlayerProgress.mode_unlocked()`; the unlock message in `TestArena` (~line 920) |
+| Unlock rule (the mode chain, step 341: the Zenith Sovereign on the mode before) | `PlayerProgress.modes_unlocked` (saved), `mode_unlocked()`, `unlock_after_master()` from the Sovereign's death branch; `TestArena.announce_mode_unlock` (banner, shops, bag); old saves seeded by `seed_modes_from_records` in `SaveService.from_dict`; Distortion: `dungeon_mode_cleared()` |
 | Bag growth | `PlayerProgress.bag_size()` (`Tuning.BAG_PER_MODE` per unlocked mode) |
 | Choosing it | the Mode Stone in camp (`GameMenus._modes_page`) |
 | The book | Compendium modifiers page (`compendium_pages.gd`, `test_compendium.gd: test_every_mode_has_an_entry`) |
@@ -30,7 +30,7 @@ Rules: GDD 10 (`docs/gdd/10-difficulty.md`); balance targets in GDD 09 Balance p
    with the new mode.
 3. Mode-specific code paths (`if m == Enums.Mode.NIGHTMARE`): siege speed, the Leviathan, chip grade. Grep for
    the previous top mode (`grep -rn "NIGHTMARE" scripts`) and give each one a value for the new mode.
-4. The unlock (normally automatic through `best_mode >= m - 1`) and its message, the Mode Stone row and its lock text.
+4. The unlock (automatic: the Sovereign on the mode before opens it via `unlock_after_master`) and its message, the Mode Stone row and its lock text.
 5. The Compendium entry, the patch notes line, GDD 10's table and the glossary in `docs/gdd/README.md`.
 6. **Tests:** copy `tests/unit/test_very_hard.gd` (unlock, tables, siege, Leviathan, bag size).
 7. **Checks:** unit tests, then `tools/sh/check.sh --late` (its Hard phase; `--split` if field or Spire files changed too: `tools/sh/scope.py`), and
@@ -42,4 +42,6 @@ Rules: GDD 10 (`docs/gdd/10-difficulty.md`); balance targets in GDD 09 Balance p
 ## Lessons
 - Very Hard (step 99) and Nightmare (step 106) were each added in one session using this list. The siege and
   Leviathan branches were the ones most often missed.
-- Old saves: `best_mode` only grows, so adding a mode never relocks one. Keep it that way.
+- Old saves: `modes_unlocked` only grows, so adding a mode never relocks one. Keep it that way. It is always written,
+  even empty: a missing key means "older than step 341" and reseeds from the Spire rule (step 341's trap).
+- Tests that need a mode open call `p.unlock_after_master(m - 1)`, not `record_clear` (that opens nothing since step 341).
