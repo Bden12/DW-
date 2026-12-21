@@ -146,7 +146,7 @@ func test_mode_numbers_are_from_tuning() -> void:
 	check("Nightmare" in hard, "Nightmare is listed")
 	var entry: Dictionary = CompendiumPages.modifier_entries(c).filter(func(e): return e.text == "Nightmare")[0]
 	check(entry.desc.contains("×%.1f" % Tuning.MODE_ENEMY_HP[Enums.Mode.NIGHTMARE]), "Nightmare HP multiplier")
-	check(entry.desc.contains("Beat the Spire Leviathan on Very Hard"), "Nightmare unlock condition")
+	check(entry.desc.contains("Beat the Zenith Sovereign on Very Hard"), "Nightmare unlock condition")
 
 
 func test_met_enemies_and_unmet_count() -> void:

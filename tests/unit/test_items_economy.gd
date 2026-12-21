@@ -269,7 +269,7 @@ func test_bag_grows_with_highest_unlocked_mode() -> void:
 	eq(p.bag_size(), 60, "Normal: 60")
 	var want := [60, 75, 90, 105]
 	for m in range(1, Enums.MODE_NAMES.size()):
-		p.record_clear(&"drowned_spire", 100.0, (m - 1) as Enums.Mode)
+		p.unlock_after_master((m - 1) as Enums.Mode)   # step 341: the Sovereign opens each mode
 		eq(p.bag_size(), want[m], "%s unlocked: %d" % [Enums.MODE_NAMES[m], want[m]])
 		eq(p.inventory.capacity, want[m], "inventory capacity follows")
 	# Switching the current mode back never shrinks it.
@@ -282,7 +282,7 @@ func test_old_full_bag_gains_room_on_unlock() -> void:
 	for i in 60:
 		p.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade")))
 	check(p.inventory.is_full(), "full at 60")
-	p.record_clear(&"drowned_spire", 100.0, Enums.Mode.NORMAL)
+	p.unlock_after_master(Enums.Mode.NORMAL)
 	check(not p.inventory.is_full(), "Hard unlocked: room again")
 	var back := SaveService.from_dict(SaveService.to_dict(p))
 	eq(back.inventory.capacity, 75, "capacity restored on load")

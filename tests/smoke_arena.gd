@@ -276,6 +276,7 @@ var autosaved := false
 var save_round_trip := false
 var scene_loaded_save := false
 var hard_unlocked := false
+var hard_shut_after_spire := false
 var hard_shops := false
 var hard_rebuilt := false
 var hard_band_ok := false
@@ -2179,12 +2180,15 @@ func _hard_phase(player: PlayerController) -> void:
 	var d := arena.dungeon as DrownedSpire
 	if phase_frame == 1:
 		_clear_enemies()
+		# Step 341 (R4-26), the mode chain: the Spire's clear no longer opens Hard; the Zenith Sovereign's fall on Normal
+		# does. The bot opens it through the same call the Sovereign's death branch makes.
+		hard_shut_after_spire = player.progress.dungeon_records.has(DrownedSpire.ID) \
+			and not player.progress.mode_unlocked(Enums.Mode.HARD)
+		_normal_wave_size = _wave_total(d.rooms[0].waves[0])
+		arena.announce_mode_unlock(player.progress.unlock_after_master(Enums.Mode.NORMAL))
 		hard_unlocked = player.progress.mode_unlocked(Enums.Mode.HARD)
 		hard_shops = arena.shops[&"chip_shop"].entries.any(func(e): return e.name.ends_with("Beta")) \
 			and arena.shops[&"arms_dealer"].entries.any(func(e): return e.name.ends_with("Gamma"))
-		_normal_wave_size = _wave_total(d.rooms[0].waves[0])
-		if not hard_unlocked:   # SMOKE_START=hard skipped the first clear (the check above still fails)
-			player.progress.record_clear(DrownedSpire.ID, 900.0, Enums.Mode.NORMAL)
 		arena.set_mode(Enums.Mode.HARD)
 		return
 	if phase_frame == 3:
@@ -2395,7 +2399,8 @@ func _report() -> void:
 		"autosaved on the way": autosaved,
 		"save round-trips exactly": save_round_trip,
 		"a fresh scene loads the save": scene_loaded_save,
-		"hard unlocked by the first clear": hard_unlocked,
+		"the Spire's clear leaves Hard shut (mode chain)": hard_shut_after_spire,
+		"the Sovereign's fall on Normal opens Hard": hard_unlocked,
 		"hard stocks Beta chips and Gamma gear": hard_shops,
 		"spire rebuilt for Hard with a hidden room": hard_rebuilt,
 		"hard adds an enemy to each wave": hard_extra_enemy,
@@ -2565,10 +2570,10 @@ const SPIRE_CHECKS := ["run finished through the portal", "first clear recorded"
 ## Every key of the report's `checks` belongs to QUICK_CHECKS, SPIRE_CHECKS, LATE_CHECKS or this list:
 ## `tools/sh/scope.py --test` fails otherwise, so no check silently drops out of every narrow run.
 const FULL_ONLY_CHECKS := ["all 11 kinds + both bosses met", "first clear dropped the Prime Longblade",
-	"hard unlocked by the first clear", "field: fresh on the next trip"]
+	"field: fresh on the next trip"]
 
-## The checks a --late run (the phases after the Spire) can answer. Not "hard unlocked by the first
-## clear" or "first clear dropped the Prime Longblade": --late seeds the clear, so they say nothing;
+## The checks a --late run (the phases after the Spire) can answer. Not "first clear dropped the Prime
+## Longblade": --late seeds the clear, so it says nothing;
 ## not "the bot waded through mire" (the Spire walk's) or "field: fresh on the next trip" (needs the
 ## first field's id).
 const LATE_CHECKS := ["HP disk healed", "gate disk returned to camp", "gate portal leads back, run kept",
@@ -2585,7 +2590,8 @@ const LATE_CHECKS := ["HP disk healed", "gate disk returned to camp", "gate port
 	"+3 used a Spire Core", "prime slash wave hit at range", "evolution-ready hint shown",
 	"dungeon shrine opens the evolution page", "evolved into Pyrefang", "Magmaul closed for good",
 	"new form's stats and spells applied", "autosaved on the way", "save round-trips exactly",
-	"a fresh scene loads the save", "hard stocks Beta chips and Gamma gear", "spire rebuilt for Hard with a hidden room",
+	"a fresh scene loads the save", "the Spire's clear leaves Hard shut (mode chain)",
+	"the Sovereign's fall on Normal opens Hard", "hard stocks Beta chips and Gamma gear", "spire rebuilt for Hard with a hidden room",
 	"hard adds an enemy to each wave", "melee broke the cracked wall", "hidden room had its 4 elites",
 	"hard enemies in the Lv 16-30 band", "hidden room cleared", "both hidden chests opened"]
 

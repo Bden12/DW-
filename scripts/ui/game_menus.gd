@@ -1611,11 +1611,11 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 		var current: bool = scene.mode == m
 		var why := ""
 		if m == Enums.Mode.HARD and not p.mode_unlocked(m):
-			why = "beat the Leviathan"
+			why = "beat the Zenith Sovereign"
 		elif m == Enums.Mode.VERY_HARD and not p.mode_unlocked(m):
-			why = "beat the Leviathan on Hard"
+			why = "beat the Zenith Sovereign on Hard"
 		elif m == Enums.Mode.NIGHTMARE and not p.mode_unlocked(m):
-			why = "beat the Leviathan on Very Hard"
+			why = "beat the Zenith Sovereign on Very Hard"
 		out.append({"text": Enums.MODE_NAMES[m], "tag": why, "icon": "mode" if open else "lock", "badge": "CURRENT" if current else "",
 			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss(), UiStyle.danger()][m],
 			"subtitle": "Enemies: %s" % levels,
@@ -1664,7 +1664,7 @@ static func _distort_page(menu: MenuScreen, player: PlayerController, scene: Nod
 		for m in Enums.Mode.values():
 			if not Distortion.mode_ok(m):
 				continue
-			var open: bool = p.mode_unlocked(m, st.dungeon)
+			var open: bool = p.mode_unlocked(m) and p.dungeon_mode_cleared(m, st.dungeon)   # step 341: the chain and this dungeon
 			out.append({"text": Enums.MODE_NAMES[m], "icon": "mode" if open else "lock",
 				"tag": "" if open else "locked", "disabled": not open,
 				"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss(), UiStyle.danger()][m],

@@ -187,9 +187,9 @@ static func _mode_entry(c: Dictionary, md: Enums.Mode) -> Dictionary:
 	var open := p.mode_unlocked(md)
 	var unlock := "Open from the start."
 	match md:
-		Enums.Mode.HARD: unlock = "Beat the Spire Leviathan on Normal."
-		Enums.Mode.VERY_HARD: unlock = "Beat the Spire Leviathan on Hard."
-		Enums.Mode.NIGHTMARE: unlock = "Beat the Spire Leviathan on Very Hard."
+		Enums.Mode.HARD: unlock = "Beat the Zenith Sovereign (the Orrery Citadel, Skyreach Isles) on Normal."
+		Enums.Mode.VERY_HARD: unlock = "Beat the Zenith Sovereign on Hard."
+		Enums.Mode.NIGHTMARE: unlock = "Beat the Zenith Sovereign on Very Hard."
 	var body := B.table(["", ""], [
 		["Status", ("Unlocked" if open else "Locked: ") + ("" if open else unlock)],
 		["Unlock", unlock],
@@ -932,7 +932,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Shardkeeper", "Bank shards; passive, element and ascendancy trees; chip upgrades and fusion; the Ledger of goals."],
 				["Forge", "Prime upgrades and effect switches, rerolls, corruption, targeted chests."],
 				["Evolution Shrine", "Evolve when you meet a path's requirements; pick a minor trait."],
-				["Mode Stone", "Switch difficulty mode. Harder modes unlock as you clear dungeons."],
+				["Mode Stone", "Switch difficulty mode. Hard opens when the Zenith Sovereign falls; each mode after when it falls on the one before."],
 				["Distortion Engine", "From Hard: arm a Distorted run of a dungeon you have cleared."],
 				["Arms Dealer, Armory", "Plain weapons and armor (no perks, no granted spells)."],
 				["Chip Shop, Disk Shop", "Stat chips and disks."],

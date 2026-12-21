@@ -1277,14 +1277,30 @@ func _on_treasure_dropped(at: Vector3, table: String) -> void:
 		drop_item(at + Vector3(0.8, 0, 0), LootFactory.make(rng, d, _run_mode()))
 
 
+## Step 341 (R4-26): a mode the Zenith Sovereign just opened (`PlayerProgress.unlock_after_master`; -1 = none): the
+## banner, the shops' new tier on Hard, and the bag that grew with it.
+func announce_mode_unlock(m: int) -> void:
+	if m <= Enums.Mode.NORMAL or m >= Enums.MODE_NAMES.size():
+		return
+	var mname: String = Enums.MODE_NAMES[m]
+	var line := "%s is open at the Mode Stone in camp." % mname
+	if m == Enums.Mode.HARD:
+		refresh_shops()
+		line += " The shops now stock Beta chips and Gamma gear."
+	var slots := progress.inventory.capacity
+	get_tree().create_timer(4.5, false).timeout.connect(func():
+		hud.banner("%s mode unlocked" % mname)
+		hud.message(line, 10.0)
+		get_tree().create_timer(4.0, false).timeout.connect(func():
+			hud.banner("")
+			hud.message("Bag expanded to %d slots" % slots, 6.0)))
+
+
 func _on_portal_used(p: PlayerController) -> void:
 	# Whatever still lies in the Spire comes with you (you can step in before you've looted).
 	var left := Pickup.sweep(get_children(), p, dungeon.layout.bounds())
 	if not left.is_empty():
 		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0)
-	var hard_before := progress.mode_unlocked(Enums.Mode.HARD)
-	var vh_before := progress.mode_unlocked(Enums.Mode.VERY_HARD)
-	var nm_before := progress.mode_unlocked(Enums.Mode.NIGHTMARE)
 	var bag_before := progress.inventory.capacity
 	last_result = dungeon.run.finish(progress)
 	if dungeon.distortion:
@@ -1293,22 +1309,6 @@ func _on_portal_used(p: PlayerController) -> void:
 		field.waystone.refresh()
 	if is_instance_valid(camp):
 		camp.apply_progress(progress)
-	if not hard_before and progress.mode_unlocked(Enums.Mode.HARD):
-		refresh_shops()
-		get_tree().create_timer(4.5, false).timeout.connect(func():
-			hud.banner("Hard mode unlocked")
-			hud.message("Hard mode is open at the Mode Stone in camp. The shops now stock Beta chips and Gamma gear.", 10.0)
-			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
-	if not vh_before and progress.mode_unlocked(Enums.Mode.VERY_HARD):
-		get_tree().create_timer(4.5, false).timeout.connect(func():
-			hud.banner("Very Hard mode unlocked")
-			hud.message("Very Hard is open at the Mode Stone in camp.", 10.0)
-			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
-	if not nm_before and progress.mode_unlocked(Enums.Mode.NIGHTMARE):
-		get_tree().create_timer(4.5, false).timeout.connect(func():
-			hud.banner("Nightmare mode unlocked")
-			hud.message("Nightmare is open at the Mode Stone in camp.", 10.0)
-			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
 	if progress.inventory.capacity > bag_before:
 		var slots := progress.inventory.capacity
 		get_tree().create_timer(9.0, false).timeout.connect(func(): hud.message("Bag expanded to %d slots" % slots, 6.0))
@@ -1527,6 +1527,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			# Step 334 (R4-22), part A: the kill and gem counters. R4-23 adds the Zenith Core, its unique and the mode chain.
 			var zs := e as ZenithSovereign
 			progress.add_kill(&"zenith_sovereign")
+			announce_mode_unlock(progress.unlock_after_master(_run_mode()))   # step 341 (R4-26): the mode chain
 			if zs.gems_broken() >= 3:
 				progress.add_kill(&"sovereign_crownless")
 			if dungeon != null and dungeon.has_method("open_portal"):
