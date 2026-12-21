@@ -178,16 +178,6 @@ func _dress(scene: PackedScene) -> void:
 const FUR := Vector3(9.0, 2.2, 6.0)
 const CLOTH := Vector3(8.0, 1.2, 8.0)
 const HIDES := {
-	# Step 337: the player's line (monsters_hero.py): white coat, black fur, leather and brass.
-	&"cindrel": {
-		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f3e6cf"), FUR, 0.5, 0.9, 0.0], "accent": [Color("221d20"), FUR, 0.6, 0.9, 0.0], 
-		"dark": [Color("5c3b26"), CLOTH, 0.7, 0.8, 0.0], "metal": [Color("c9a254"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
-	&"pyrefang": {
-		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f3e6cf"), FUR, 0.5, 0.9, 0.0], "accent": [Color("221d20"), FUR, 0.6, 0.9, 0.0], 
-		"dark": [Color("5c3b26"), CLOTH, 0.7, 0.8, 0.0], "metal": [Color("c9a254"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
-	&"magmaul": {
-		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f3e6cf"), FUR, 0.5, 0.9, 0.0], "accent": [Color("221d20"), FUR, 0.6, 0.9, 0.0], 
-		"dark": [Color("3b302b"), Vector3.ONE * 3.0, 0.9, 0.85, 0.0], "metal": [Color("c9a254"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"gristlehop": {
 		"main": [null, FUR, 0.9, 0.95, 0.0], "belly": [Color("d2c398"), FUR, 0.7, 0.95, 0.0],
 		"dark": [Color("4f4834"), FUR, 1.1, 0.95, 0.0], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},

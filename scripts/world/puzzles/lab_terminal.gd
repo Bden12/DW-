@@ -2,6 +2,7 @@ class_name LabTerminal
 extends Interactable
 ## A lab terminal (step 227, plan row R3-09; PLAN-region3 "Knowledge pays", owner decisions D9). A short lab log:
 ##   {"kind": "study", "target": "<enemy kind>", ...}   studies a robot or experiment (LabStudy: Compendium line, +10% damage)
+##   {"kind": "mural", "target": "<region 4 kind>", ...}   a star mural: the same rule (LabStudy.SKY_KINDS)
 ##   {"kind": "schematic", "target": "<Schematics id>", ...}   unlocks a Forge piece for good (Schematics.unlock)
 ##   {"kind": "hint", ...}   a puzzle hint (a breaker combination, an alarm lesson)
 ## Reading is free and repeatable; the effect lands once (the log says so). Knowledge is optional power, never a gate.
@@ -56,7 +57,7 @@ func interact(p: PlayerController) -> void:
 static func apply(p: PlayerProgress, e: Dictionary) -> String:
 	var text := String(e.get("text", ""))
 	match String(e.get("kind", "hint")):
-		"study":
+		"study", "mural":   # step 336 (R4-25): a star mural studies a region 4 kind the same way
 			var kind := String(e.get("target", ""))
 			if LabStudy.study(p, kind):
 				return "%s Studied: %s (+%d%% damage). %s" % [text, kind, roundi(LabStudy.BONUS * 100.0), LabStudy.line(kind)]
