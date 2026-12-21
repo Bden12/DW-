@@ -432,7 +432,8 @@ is named `*mane*`). Its moves are **kit moves** (`BossMove`, R4-04) so the Zenit
   never a cut), the landing hurts the circle once and leaves a **molten ring** for 4 s (`MoltenRing`, a small tick).
 - **Glare** (`Glare`, its own, not borrowable): the court glows red for 2.5 s with each live pillar's shade drawn blue;
   then everyone in the court outside every shade rect is burnt once. Broken mane: the burn halves.
-- Rotation by phase (`Solarch.ROTATION`), gaps 1.2 / 1.2 / 1.1 / 0.9 s (`Tuning.SOL_GAP`; Hard shortens gaps, never tells).
+- Rotation by phase (`Solarch.ROTATION`), gaps 0.78 / 0.715 / 0.585 s by phase
+  (`Tuning.SOL_GAP`; ×0.65 at step 365, were 1.2 / 1.1 / 0.9; Hard shortens gaps more, and nothing shortens a tell).
 
 ### Break gauge and the corona mane
 - **Break gauge:** 10% of the base HP, ×1.25 each time; full (never mid-move), it topples for 5 s.
@@ -440,18 +441,28 @@ is named `*mane*`). Its moves are **kit moves** (`BossMove`, R4-04) so the Zenit
   reflects, Glare's burn halves, and the kill pays one more `chest` roll and counts `mane_broken`.
 
 ### Phases (1 / 0.65 / 0.3; a roar after the move in hand)
-1. **Dawn:** beam, pounce, Glare.
-2. **Zenith:** the mirrors turn on their own (one a notch every `SOL_TURN_EVERY` 7 s, in turn, only while no beam is lit) and
-   two of the court's flares wake (`DawnSanctum.wake_court_flares`): the sanctum's sunbeam, glare and flares, combined.
+1. **Dawn:** beam, pounce, Glare; two flares.
+2. **Zenith:** the mirrors turn on their own (one a notch every `SOL_TURN_EVERY` 7 s, in turn, only while no beam is lit);
+   four flares and one sun-eye.
 3. **Noon:** the pillars crack and fall one by one (the one nearest you first: a red circle for 1.4 s, then the crash and
-   its shade is gone; `DawnSanctum.fall_pillar`); **the last pillar never falls**, so Glare always has one cool place. The
-   third flare wakes. No adds in any phase.
+   its shade is gone; `DawnSanctum.fall_pillar`); **the last pillar never falls**, so Glare always has one cool place.
+   Six flares and both sun-eyes. Its only adds are the Royals' guards (step 360, above).
 
-### Numbers (≥ 1.3× Specimen Zero, owner)
-`Tuning.SOL_*`: HP ×3 over Specimen Zero's row (3,900 + 250/level), defense ×1.25, every blow ×`SOL_DMG_MULT` 1.7 (Specimen
-Zero's is 1.2). A Fire blow hits `SOL_FIRE_BONUS` 25% harder on a player with no Fire resistance (`Solarch.move_deal`).
-`tools/boss_hits.gd -- boss=solarch` (the Skyreach entry fixture): on Normal (Lv 60 vs 63) the beam costs about 26% of max
-HP, the pounce 29%, Glare 22% (Specimen Zero: 19 / 22 / 16); on Hard 43% / 49% / 35% (30 / 34 / 25).
+### The court fights too (step 365, playtest 4)
+The sanctum's own hazards (GDD 14 "Sun / light") run from the first phase, more of them each phase (`Tuning.SOL_FLARES`
+2 / 4 / 6, `SOL_EYES` 0 / 1 / 2; `DawnSanctum.wake_court`), so the sunbeam, the flares and its own Glare combine:
+- **Flares:** a red ring closes for 1.0 s, then a 2.5 m burst (10% of max HP and Burn). They are staggered.
+- **Sun-eyes** on the rim: a dashed red line for 0.7 s, then a beam (12% and Burn) aimed at a court mirror, so the mirrors
+  that turn in phase 2 decide where it goes on.
+- **Fair by rule:** no flare reaches a pillar's shade; the sun-eyes rest during a Glare; everything rests during a roar and a
+  topple. A hazard that wakes always gives its whole warning first (`SunHazard.wake`).
+
+### Numbers (≥ 1.3× Specimen Zero, owner; blows ×1.8 again at step 365)
+`Tuning.SOL_*`: HP ×4.5 (step 360) over Specimen Zero's row (3,900 + 250/level), defense ×1.25, every blow ×`SOL_DMG_MULT` 3.06 (1.7 × 1.8,
+playtest 4: "much much much harder"; Specimen Zero's is 1.2, so 2.55×). A Fire blow hits `SOL_FIRE_BONUS` 25% harder on a player with no Fire resistance (`Solarch.move_deal`).
+`tools/boss_hits.gd -- boss=solarch` (the Skyreach entry fixture): on Normal (Lv 60 vs 63) the beam costs about 46% of max
+HP, the pounce 52%, Glare 39%, a star-strike 27% (before step 365: 26 / 29 / 22 / 15; Specimen Zero: 19 / 22 / 16); on Hard
+78% / 88% / 65% / 46% (44 / 49 / 36 / 25). The court's flares and sun-eyes are shares of max HP and did not change.
 
 ### Rewards
 **The Sunlens** (`DawnSanctum.grant_sunlens`, which replaces R4-15's debug grant: it still exists as an alias for the Moon

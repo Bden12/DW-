@@ -20,6 +20,7 @@ extends SceneTree
 ##   street — the Market street at the game camera's distance, no menu
 ##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
 ##   weapons — choosing a weapon: a Legendary greatblade focused, compared with the equipped one
+##   masteries — the same page, the card scrolled to its end (step 368)
 ##   baglist / bagtype — a full bag, cursor on the last row / sorted by Type under group headers (step 361)
 ##   bagchips — the chip picker in groups (step 361)
 ##   tree   — step 255: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
@@ -129,7 +130,7 @@ func _process(_delta: float) -> bool:
 				m.push("Equipment", func(): return GameMenus.equipment_page(m, player))
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
-			"root", "bag", "weapons", "baglist", "bagtype", "bagchips", "dismantle", "marklist":   # root: the pause menu's first page (step 354)
+			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -144,7 +145,7 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_bag(m, player, arena)
 				if view != "root":
 					m.push("Equipment", func(): return GameMenus.equipment_page(m, player, arena))
-				if view == "weapons":
+				if view in ["weapons", "masteries"]:
 					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player))
 				if view == "bagchips":   # step 361: the chip picker in groups
 					for f in [ChipDef.Family.WARD, ChipDef.Family.POWER, ChipDef.Family.KEEN]:
@@ -380,9 +381,11 @@ func _process(_delta: float) -> bool:
 				n += 1
 	if frames == 54 and view == "hurt":
 		arena.player.hp = int(arena.player.max_hp * 0.2)
-	if frames == 40 and view == "weapons":
+	if frames == 40 and view in ["weapons", "masteries"]:
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(m._selectable(2, 1)) as Button).grab_focus()
+	if frames == 46 and view == "masteries":
+		arena.menu._detail_scroll.scroll_vertical = 9999
 	if frames == 40 and view == "baglist":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(m._list.get_child_count() - 1) as Button).grab_focus()

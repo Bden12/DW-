@@ -63,8 +63,8 @@ class Arena:
 	func pillars_standing() -> int:
 		return court_live.count(true)
 
-	func wake_court_flares(n: int) -> void:
-		woke = n
+	func wake_court(level: int, _beams: bool = true) -> void:
+		woke = level
 
 
 func _root() -> Node:
@@ -254,7 +254,7 @@ func test_phase_two_turns_mirrors_and_phase_three_drops_pillars_never_the_last()
 	for i in 40:
 		e._physics_process(0.1)
 	eq(e.phase, 2, "below 65% it roars into phase 2")
-	check(arena.woke == 2, "two flares wake")
+	check(arena.woke == 2, "the court's phase 2 hazards wake (step 365)")
 	for i in 200:
 		e._physics_process(0.1)
 	check(e.mirror_turns >= 1, "the mirrors turn on their own (%d)" % e.mirror_turns)

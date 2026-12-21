@@ -57,7 +57,7 @@ Suggested order: start B1, M1, C1, R1 and S1 together; then M2 and S2; then M3; 
 | "hard time understanding where to go after getting the hook in region 4" | R1 | Step 356 |
 | "sundial room in dawn sanctum isn't really apparent as to if you completed the goal" | S1 | Step 355 |
 | "The sundials dont really look like sundials" | S1 | Step 355 |
-| "boss … after getting the starhook should hit much much much harder … cooldowns faster … more going on in the room" | S2 | open |
+| "boss … after getting the starhook should hit much much much harder … cooldowns faster … more going on in the room" | S2 | Step 365 |
 
 ## Prompts
 
