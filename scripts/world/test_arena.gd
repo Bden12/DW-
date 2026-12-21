@@ -255,7 +255,7 @@ func _build_camp() -> void:
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
 func refresh_shops() -> void:
 	var hard := progress.mode_unlocked(Enums.Mode.HARD)
-	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(hard, progress.lab_open()),
+	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(hard, progress.lab_open(), SkyLoot.shop_chips(progress)),
 		&"armory": Shop.armory(hard), &"arms_dealer": Shop.arms_dealer(hard),
 		&"curio": Shop.curio(progress)}
 
@@ -1248,6 +1248,10 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 			best = r
 			best_color = made.color if r > 0 else best_color
 		drop_item(chest.global_position + Vector3(1.2, 0, 0), made)
+	if not in_field:   # step 336 (R4-25): a sanctum's chests may hold its element's resistance chip
+		var sky := SkyLoot.chest_chip(rng, dungeon_records_id(), _run_mode())
+		if not sky.is_empty():
+			drop_item(chest.global_position + Vector3(1.2, 0, 1.0), sky)
 	chest.burst(best, best_color)
 
 
@@ -1454,6 +1458,10 @@ func _on_enemy_died(who: Combatant) -> void:
 			if so.is_mane_broken:
 				progress.add_kill(&"mane_broken")
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+			drop_item(at, {"type": "material", "item": Tuning.SUN_SEAL, "name": "Sun Seal", "color": Color(1.0, 0.8, 0.35)})
+			drop_item(at, {"type": "material", "item": Tuning.SUN_CORE, "name": "Sun Core", "color": Color(1.0, 0.7, 0.3)})
+			if so.is_mane_broken:
+				drop_item(at, {"type": "material", "item": Tuning.SUN_CORE, "name": "Sun Core", "color": Color(1.0, 0.7, 0.3)})
 			var sun_def := current_def().dungeon("sun")
 			if sun_def != null and sun_def.seal_flag != &"":
 				progress.quests_done[sun_def.seal_flag] = true
@@ -1488,6 +1496,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			if DungeonRun.is_first_clear(progress, SkyreachField.STARFALL_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
 			progress.quests_done[SkyreachField.SEAL_STARFALL] = true
+			drop_item(at, {"type": "material", "item": Tuning.STAR_SEAL, "name": "Star Seal", "color": Color(1.0, 0.9, 0.6)})
 			drop_item(at, {"type": "material", "item": Tuning.STAR_CORE, "name": "Star Core",
 				"color": Color(1.0, 0.85, 0.5)})
 			if ar.crown_broken:
@@ -1510,7 +1519,9 @@ func _on_enemy_died(who: Combatant) -> void:
 			progress.quests_done[SkyreachField.SEAL_MOONWELL] = true
 			drop_item(at, {"type": "material", "item": Tuning.MOON_SEAL, "name": "Moon Seal",
 				"color": Color(0.7, 0.8, 1.0)})
+			drop_item(at, {"type": "material", "item": Tuning.MOON_CORE, "name": "Moon Core", "color": Color(0.6, 0.75, 1.0)})
 			if lu.disk_broken:
+				drop_item(at, {"type": "material", "item": Tuning.MOON_CORE, "name": "Moon Core", "color": Color(0.6, 0.75, 1.0)})
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
