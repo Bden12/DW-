@@ -307,8 +307,8 @@ static func cancel_nodes_later(e: Enemy) -> void:
 
 static func _line_ends(c: Dictionary, k: int) -> Array:
 	var pr: Array = c.pairs[k]
-	var a: StarNode = c.nodes[pr[0]]
-	var b: StarNode = c.nodes[pr[1]]
+	var a = c.nodes[pr[0]]   # untyped: a broken node may already be freed
+	var b = c.nodes[pr[1]]
 	if not is_instance_valid(a) or not is_instance_valid(b) or a.is_broken or b.is_broken:
 		return []
 	return [a.tip(), b.tip()]
