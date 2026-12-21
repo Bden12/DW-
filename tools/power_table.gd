@@ -4,7 +4,7 @@ extends SceneTree
 ## trees, chips, perks and relics swings its weapon at a training enemy for SECS game seconds, so combos, crits, triggers,
 ## statuses, echoes and Prime waves all count. All cells fight at once; about half a minute.
 ##
-##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/power_table.gd [-- form=magmaul kind=crit
+##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/power_table.gd [-- form=magmaul kind=crit play=charge
 ##       save=<path to a save> at=skyreach   (adds that save as a row at that stage, tier "save")
 ##       csv=<out.csv>   write=fixtures     (writes tests/fixtures/<region>_entry.json from the expected tier)]
 ##
@@ -12,7 +12,9 @@ extends SceneTree
 ## regular, an Elite of it, and the region's boss (nonstop hitting: a person takes longer); blows = plain blows of the
 ## middle regular you survive (no block, guard or heal). x thin = dps against the thin tier. `!` = outside
 ## BuildStages.TARGETS.
-## Not counted: spells, charged blows, parries, kill triggers (the enemy never dies), and movement.
+## play=charge: every swing is held into a fully charged blow (press, hold, release), what Magmaul's tree is
+## built for (its default; the others default to play=swing).
+## Not counted: spells, parries, kill triggers (the enemy never dies), and movement.
 
 const SECS := 30.0
 const KINDS := {
@@ -24,6 +26,7 @@ const POOL := 1.0e7    # the training enemy's HP: it never dies
 
 var line := &"pyrefang"
 var kind := &"crit"
+var play := "swing"
 var cells: Array = []
 
 
@@ -38,6 +41,7 @@ func _go() -> void:
 		opt[kv[0]] = kv[1] if kv.size() > 1 else ""
 	line = StringName(opt.get("form", "pyrefang"))
 	kind = StringName(opt.get("kind", "crit"))
+	play = opt.get("play", "charge" if line == &"magmaul" else "swing")
 	if opt.get("write", "") == "fixtures":
 		_write_fixtures()
 		quit(0)
@@ -71,8 +75,15 @@ func _go() -> void:
 			pc.global_position = c.at
 			pc.look_at(c.enemy.global_position, Vector3.UP)
 			pc.hp = pc.max_hp
-			if pc._swing_cd <= 0.0:
+			c.hold -= 1.0 / Engine.physics_ticks_per_second
+			if pc._swing_cd > 0.0 or c.hold > 0.0:
+				continue
+			if play == "charge" and c.held:
+				pc.charge_attack()
+			else:
 				pc.attack_once()
+				c.hold = pc.charge_needed() if play == "charge" else 0.0
+			c.held = not c.held
 	_report(opt.get("csv", ""))
 	quit(0)
 
@@ -87,7 +98,7 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	e.global_position = at
 	e.set_physics_process(false)
 	var c := {"stage": s, "tier": tier, "p": p, "enemy": e, "elv": lv, "mid": mid, "hp": e.max_hp, "def": e.stats.defense,
-		"blow": e.stats.strength * e.dmg_mult}
+		"blow": e.stats.strength * e.dmg_mult, "hold": 0.0, "held": false}
 	e.max_hp = POOL
 	e.hp = POOL
 	var pc := PlayerController.new()
@@ -119,7 +130,7 @@ func _middle(region: String, lv: int, mode: int) -> String:
 
 
 func _report(csv: String) -> void:
-	print("\nPOWER TABLE  %s line (%s), %s build, %d s a fight" % [line, BuildStages.WEAPON[line], kind, int(SECS)])
+	print("\nPOWER TABLE  %s line (%s), %s build, play=%s, %d s a fight" % [line, BuildStages.WEAPON[line], kind, play, int(SECS)])
 	print("%-16s %-9s %3s %4s %6s %6s %5s %8s %7s %7s %6s %6s" % ["entering", "tier", "lv", "foe", "HP", "DEF", "atk", "dps", "regular", "elite", "boss", "blows"])
 	var out := ["stage,tier,est,level,enemy_level,middle,hp,def,atk,str,dps,x_thin,regular_s,elite_s,boss_s,blows"]
 	var off := 0
@@ -163,6 +174,7 @@ func _write_fixtures() -> void:
 		p.inventory.gear.clear()
 		p.equipment = Equipment.new()
 		p.fav_weapons = [null, null, null, null]
+		p.modes_unlocked = []   # a player on their first Normal run has no other mode open (step 341)
 		p.tree_nodes.clear()
 		p.ascendancy.clear()
 		BuildStages.equip_kit(p, BuildStages.KITS[key][&"expected"], BuildStages.form_at(key, line), kind, true)

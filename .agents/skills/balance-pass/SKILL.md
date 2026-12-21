@@ -16,6 +16,11 @@ crit). Tune `Tuning.ROLE_HP` / `KIND_HP` / `VARIANT_MULTS` / `Tuning.REGULAR_DMG
 below minimum. Its last two stages are region 2 (the Gloamfen entry fixture vs `Encounter.REGION2_KINDS` at the plain
 and the mode-raised floor). Enemy HP or defence changes need nothing more than this while iterating.
 
+**Is a stage right for the build people bring?** (step 369, GDD 22 "Build progression") `$GODOT --headless --fixed-fps 60 --path . --script res://tools/power_table.gd`
+(35 s; `-- form=magmaul`, `kind=tank`, `save=<file> at=skyreach`) prints kill times and blows survived per stage for a thin, expected and strong build.
+Start there for "too easy / too hard" after region 1, and judge a change on all three tiers, never on one save. The builds are data in `tools/build_stages.gd`; after editing
+`expected`, run it with `-- write=fixtures` (the later regions' bot starts). Numbers in GDD 09 from before step 369 used the starter kit there: don't compare across.
+
 ## 2. Runs (minutes; background; one watcher)
 ```
 . tools/sh/env.sh

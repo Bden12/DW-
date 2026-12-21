@@ -106,7 +106,7 @@ dumps), when hunting a flake, or before a balance run (skill `balance-pass`).
 ## --region <key>: a later region on its own
 - `check.sh --region gloamfen` runs `tests/smoke_arena.gd -- --region gloamfen`: the bot loads
   `RegionDef.entry_fixture()` (`tests/fixtures/<key>_entry.json`, a player as they arrive after the
-  previous region's boss: Lv 11, Spire cleared, region 1's stone and siege done), travels straight
+  previous region's boss: Lv 13, Spire cleared, region 1's stone and siege done), travels straight
   into the region (no camp, no region 1) and reports only that region's checks (`_report_region`).
 - `--at <point>` picks the start (`REGION_STARTS` in the bot: `field`, and `siege` for Gloamfen: the three idols
   lit, the causeway up, the player at its end, about 3 min, 9 checks). A row that adds a
@@ -119,7 +119,7 @@ dumps), when hunting a flake, or before a balance run (skill `balance-pass`).
   `--region` run also has its own cap by start point (`REGION_CAPS`: field 1800, siege 900, dungeon 1500 game s; raise it when a
   route grows) and `check.sh` kills it after 1200 s (900 until step 247: the Crucible route with R3-14 and its boss fight outgrew it; the whole Gloamfen route takes about 8 min). A deliberate unreachable waypoint failed in about 2 min.
 - `--region saltmere` is still region 1's normal run (no fixture).
-- Refresh `gloamfen_entry.json` the way the Spire one is (below) when the player's growth changes.
+- The later regions' fixtures are written from `BuildStages`' expected build (step 369): `tools/power_table.gd -- write=fixtures`, never by hand.
 
 ## Hits to kill: work it out, don't count it
 `$GODOT --headless --path . --script res://tools/hits_table.gd` puts the player's weapon hit

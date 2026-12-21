@@ -11,7 +11,7 @@ func test_gloamfen_fixture_loads_as_a_spire_clear() -> void:
 	check(p != null, "the fixture loads: %s" % d.entry_fixture())
 	check(p.level >= 11, "arrives at about Lv 11")
 	check(p.dungeon_records.has(DrownedSpire.ID), "the Spire is cleared")
-	check(p.mode_unlocked(Enums.Mode.HARD), "Hard is unlocked by that clear")
+	check(not p.mode_unlocked(Enums.Mode.HARD), "Hard is still shut: only the Zenith Sovereign opens it (step 341; the old-save rule has its own test)")
 	check(p.quests_done.has(SaltmereFlats.WAYSTONE_ID) and p.quests_done.has(GateSiege.FLAG), "region 1's stone and siege are done")
 
 

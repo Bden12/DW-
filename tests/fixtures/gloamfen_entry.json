@@ -221,9 +221,7 @@
 
 	},
 	"mode": 0,
-	"modes_unlocked": [
-		1
-	],
+	"modes_unlocked": [],
 	"passive_trees": {
 		"cindrel": {
 			"claw_a": 600,
