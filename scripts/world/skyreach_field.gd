@@ -28,6 +28,13 @@ const SEAL_MOONWELL := &"seal_moonwell"
 const SEAL_STARFALL := &"seal_starfall"
 ## Set by the Starhook trial (the star latch's pull); opens the Dawn Sanctum.
 const TRIAL_FLAG := &"starhook_trial"
+## Step 356 (playtest 4, R1): set the first time the Dawn Sanctum's door is used; ends the star trail and its goal.
+const DAWN_REACHED := &"dawn_reached"
+## The star trail (StarTrail), in cell units: across the trial isle from its gate, over the bridge, through the hub
+## (stepping round the waystone on the road) and up Dawn's spoke to the foot of its hook chain (HOOKS.dawn.from).
+const TRAIL := [Vector2(21, 38), Vector2(24, 39.4), Vector2(27, 40), Vector2(32, 40), Vector2(36, 40),
+	Vector2(39, 38), Vector2(41, 35.5), Vector2(41, 30.5), Vector2(40, 29.4), Vector2(40, 15.4)]
+const TRAIL_STEP := 1.25   # cells between glyphs
 ## Base bands; Tuning.SKYREACH_LEVEL_BONUS lifts them (Normal: field 54-58, Dawn 55-60, Moonwell and
 ## Starfall 58-63, the Citadel 62-68; R4-27's balance pass sets them from the measured arrival level).
 const FIELD_BAND := Vector2i(34, 38)
@@ -177,6 +184,8 @@ var updrafts: Array[StarHazard] = []
 var landing_stone: Waystone
 var progress: PlayerProgress
 var trial_done := false
+var trail: StarTrail
+var celestial: Npc
 var orrery: Node3D
 var _shut := {}                        # Vector2i -> true: a bridge cell shut by a veil, the glass or the trial gate
 var _door_t := 0.0
@@ -261,8 +270,8 @@ func _populate() -> void:
 	var gs := layout.find("g")
 	for i in gs.size():
 		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
-	_npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Aurelle, a Celestial", Color(0.95, 0.85, 0.55),
-		CELESTIAL_LINES, &"scout_wren")
+	celestial = _npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Aurelle, a Celestial",
+		Color(0.95, 0.85, 0.55), CELESTIAL_LINES, &"scout_wren")
 	var tr := Encounter.waves("sky_rockslide", rng, mode, affinity_weights)
 	_trip(&"sky_trip", TRIP_CELL, tr)
 	_trigger(&"sky_drop", DROP_CELL, Encounter.waves("sky_rockslide", rng, mode, affinity_weights))
@@ -280,6 +289,8 @@ const CELESTIAL_LINES: Array[String] = [
 	"With the Sunlens you can fade the veils on the Moon and Star bridges, in either order. Three seals open the Orrery Citadel.",
 	"Mind the cloud sea. If you fall, the sky puts you back where you last stood, and it asks a toll.",
 ]
+## Step 356: what Aurelle says first once the Starhook is won (until the Dawn Sanctum is reached).
+const CELESTIAL_AFTER_TRIAL := "You carry the Starhook now. Follow the star anchors from the trial, through the hub and north up Dawn's spoke: where they end, the hook carries you to the Dawn Sanctum."
 
 
 func _build_doors() -> void:
@@ -296,11 +307,18 @@ func _build_doors() -> void:
 		add_child(d)
 		d.set_lock(dd.shut_text)
 		var k: String = key
-		d.used.connect(func(p): door_used.emit(k, p))
+		d.used.connect(func(p): _on_door(k, p))
 		sanctum_doors[key] = d
 		_keep.append(e)
 	gate_door = sanctum_doors["sun"]
 	_refresh_doors()
+
+
+func _on_door(key: String, p: PlayerController) -> void:
+	if key == "sun" and p != null and p.progress != null and not p.progress.quests_done.has(DAWN_REACHED):
+		p.progress.quests_done[DAWN_REACHED] = true
+		_refresh_guide()
+	door_used.emit(key, p)
 
 
 ## The Dawn door opens with the trial; the others open on Dawn's seal; the cloud and the doors keep the dungeon rule.
@@ -318,6 +336,10 @@ func bind_progress(p: PlayerProgress) -> void:
 	trial_done = p != null and p.quests_done.has(TRIAL_FLAG)
 	if trial_done:
 		_open_trial_gate()
+	# Saves from before step 356 that already won Dawn's seal or cleared it count as having found the way.
+	if p != null and (p.quests_done.has(SEAL_DAWN) or p.dungeon_records.has(DAWN_ID)):
+		p.quests_done[DAWN_REACHED] = true
+	_refresh_guide()
 	for k in veils:
 		var v: ShadowVeil = veils[k]
 		v.store = p.puzzles_solved
@@ -396,7 +418,8 @@ func _on_latch_pulled(p: PlayerController) -> void:
 	if p != null and p.progress != null:
 		p.progress.quests_done[TRIAL_FLAG] = true
 		_refresh_doors()
-	field_event.emit(&"trial", "The star latch comes free. The gate unseals, and the Dawn Sanctum's door answers the hook.", latch.position)
+	_refresh_guide()
+	field_event.emit(&"trial", "The star latch comes free and the gate unseals. Follow the star anchors to the Dawn Sanctum: they lead to its hook chain.", latch.position)
 	trial_won.emit(p)
 
 
@@ -410,6 +433,48 @@ func _open_trial_gate() -> void:
 		latch.pulled = true
 		latch.remove_from_group(ShellPlate.GROUP)
 		latch.visible = false
+
+
+# --- The way to Dawn (step 356, playtest 4 R1) ------------------------------------------------
+
+## The trail's glyph spots in cell units, every TRAIL_STEP cells along TRAIL.
+static func trail_cells() -> Array:
+	var out: Array = [TRAIL[0]]
+	var carry := 0.0
+	for i in range(1, TRAIL.size()):
+		var a: Vector2 = TRAIL[i - 1]
+		var b: Vector2 = TRAIL[i]
+		var seg := a.distance_to(b)
+		var d := TRAIL_STEP - carry
+		while d <= seg:
+			out.append(a.lerp(b, d / seg))
+			d += TRAIL_STEP
+		carry = seg - (d - TRAIL_STEP)
+	return out
+
+
+## Between the trial and the Dawn door: the trail shines and Aurelle leads with the way. Otherwise neither.
+func _refresh_guide() -> void:
+	var on := trial_done and not (progress != null and progress.quests_done.has(DAWN_REACHED))
+	if on and trail == null:
+		trail = StarTrail.new()
+		trail.name = "StarTrail"
+		add_child(trail)
+		var pts: Array = []
+		for c in trail_cells():
+			pts.append(at_cell(c))
+		trail.build(pts)
+	elif not on and trail != null:
+		trail.queue_free()
+		trail = null
+	if celestial:
+		var lines: Array[String] = []
+		if on:
+			lines.append(CELESTIAL_AFTER_TRIAL)
+		lines.append_array(CELESTIAL_LINES)
+		if lines != celestial.lines:
+			celestial.lines = lines
+			celestial._next = 0
 
 
 # --- Veils and the glass ----------------------------------------------------------------------

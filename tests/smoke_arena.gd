@@ -589,7 +589,12 @@ func _camp_phase(player: PlayerController) -> void:
 	gear_boost = player.stats.defense >= def_before + 18 and absf(player.progress.equipment.power() - Tuning.CHIP_VALUES.power[0]) < 0.0001
 	var m: MenuScreen = arena.menu
 	GameMenus.open_bag(m, player)
-	var n := m._list.get_child_count()
+	# Step 354 (M1): the first page leads with Equipment (cursor on it), which holds the build pages.
+	var root_ok: bool = m._entries.size() >= 3 and m._entries[0].text == "Equipment" and m._stack[-1].focus == 0
+	m._entries[0].action.call()
+	var n := m._list.get_child_count() if root_ok and m._stack.size() == 2 else 0
+	m.back()
+	root_ok = root_ok and m._stack.size() == 1 and m._entries[0].text == "Equipment"
 	m.close()
 	GameMenus.open_shop(m, player, arena.shops[&"arms_dealer"])
 	m.close()

@@ -43,7 +43,7 @@ Design and research: `docs/audio/README.md` (§4 Adding a sound). Code: `scripts
    - **Tail:** a short low-passed decay, so it never stops dead.
    - Use the seeded rng and the `j` jitter so the **5 variants** (`VARIANTS`) really differ: pitch, decay, filter, noise.
 3. Play it with `Sfx.play(name, at, volume_db, pitch, own)` **from the moment it belongs to**:
-   - a footstep from `stepped`;
+   - a footstep from `stepped` (`CreatureModel._step` stays quiet in the air past `STEP_COYOTE`; the landing has its own sound);
    - a hit from the contact frame;
    - a swing from the swing key;
    - a guard from the guard pose.
