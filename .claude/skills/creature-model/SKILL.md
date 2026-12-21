@@ -74,7 +74,7 @@ Templates: `tools/blender/monsters.py`, `monsters_wild.py` (feathers, shell, pla
 - `spikes=("dark",)` on `c.sculpt` turns that slot's tips into crisp cones (mane, shell spikes); small tips melt away on the grid. `ribbon(...)` for cloth, ears and leaves; `c.balls` for chains.
 - Concept first: `OUT=<dir> python tools/blender/concepts/designs.py <id> [small|big]` renders kit shapes without Blender (4 s small).
 - Production builders preview the same way: `OUT=<dir> python tools/blender/concepts/preview.py <id ...>` (about 10 s each). Fix shapes there, then build.
-- `paint_hide` merges each joint into one mesh. Parts named `eyes*`, `crown*`, `sac*`, `array*`, `mane*`, `antlers*`, `staff*`, `banner*`, `shield*` stay apart: what breaks off must be its own node, and held things would widen the hitbox audit's body.
+- `paint_hide` merges each joint into one mesh. Parts named `eyes*`, `crown*`, `sac*`, `array*`, `mane*`, `antlers*`, `staff*`, `banner*`, `shield*`, `gem_sun*`/`gem_moon*`/`gem_star*` stay apart: what breaks off must be its own node, and held things would widen the hitbox audit's body.
 - Thin work (grilles, wheels, water) vanishes on a big part's coarse grid: give it its own `c.sculpt` with a small `max_cell`. Big spiky designs need a low `detail` (1.0-1.5) to stay under 25k; caps in `test_step10.gd` are 30k, bosses 35k.
 - All-white slots flatten in the game's sun: keep `main` a real colour and leave white for `belly` or `accent`. Metallic above about .3 on `main` goes black outdoors.
 - Judge in the game's light, not on the sheet: `KINDS="Gristlehop,Mirebulb" tools/sh/render.sh screenshot_field kinds out.png`.

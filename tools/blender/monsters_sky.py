@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 
-from kit import Sculpt, ball, blob, cyl, fur, limb, rbox, ribbon, tip, torus
+from kit import Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, ribbon, tip, torus
 from monsters import BONE, FUR, chain, side
 from monsters_gloam import SKIN, jit, roots, toad_arm, toad_leg
 from monsters_wild import SHELL, V, cs, eyes, feather, sn, tup
@@ -20,7 +20,7 @@ ASC = {"main": ((.52, .5, .54), SKIN), "belly": ((.66, .64, .68), (14, 14, 14)),
 FEATH = {**ASC, "main": ((.56, .56, .62), (26, 5, 26)), "dark": ((.4, .42, .54), (26, 5, 26)), "belly": ((.7, .68, .72), (26, 5, 26))}
 PELT = {**ASC, "main": ((.48, .42, .4), FUR), "belly": ((.64, .6, .58), FUR)}
 TONES = {i: ASC for i in ("starmote", "comet_toad", "voidstalker", "prism_sentry", "cloudmaw", "starshell_sentinel", "zenith_marshal")}
-TONES |= {"dawn_lion": PELT, "solarch": PELT, "starstag": PELT, "astrarch": {**PELT, "main": ((.46, .5, .62), FUR), "belly": ((.78, .76, .72), FUR), "metal": GOLD}, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "lunarch": {**FEATH, "main": ((.5, .48, .62), FUR), "belly": ((.74, .74, .8), (9, 9, 9))}, "aurorawing": FEATH, "skyrake": FEATH}
+TONES |= {"dawn_lion": PELT, "solarch": PELT, "starstag": PELT, "astrarch": {**PELT, "main": ((.46, .5, .62), FUR), "belly": ((.78, .76, .72), FUR), "metal": GOLD}, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "lunarch": {**FEATH, "main": ((.5, .48, .62), FUR), "belly": ((.74, .74, .8), (9, 9, 9))}, "aurorawing": FEATH, "skyrake": FEATH, "zenith_sovereign": {**ASC, "accent": ((.88, .82, .74), (9, 9, 9)), "metal": ((.78, .6, .42), (14, 14, 14)), "main": ((.76, .68, .58), (14, 4, 14)), "dark": ((.4, .42, .6), (14, 4, 14))}}
 
 
 def seam(s, pts, r=.012, core=True):
@@ -30,6 +30,15 @@ def seam(s, pts, r=.012, core=True):
     chain(s, [tup(q) for q in Q], [r*(1 - .5*k/(len(Q) - 1)) for k in range(len(Q))], "metal", .004)
     if core:
         for p in P[1:-1]: s.add(ball(tup(p), r*1.7), "glow", k=.003)
+
+
+def _hit(s, o, d):
+    """The first point of a sculpt's surface from o along d (a mark's place on a folded robe)."""
+    p = V(o, float)
+    for _ in range(80):
+        g = float(s.field(p[None])[0]); p = p + d*max(g, .0)*.8
+        if g < .002: break
+    return p
 
 
 def star(s, at, r, n=(0, 0, 1), pts=4, slot="metal"):
@@ -521,3 +530,124 @@ def skyrake(c):
     for k in range(5): a = (k - 2)*13; feather(t, (.014*(k - 2), .004*(k % 2), .02), (sn(a), 0, cs(a)), (.22, .28, .32, .28, .22)[k], .03, "dark" if k % 2 else "main", .015)
     for s in (1., -1.): t.add(ribbon([(.01*s, .01, .05), (.06*s, .02, .22), (.02*s, .03, .38), (.07*s, .02, .52)], (.01, .016, .013, .003), (0, 1, 0), .008), "belly", k=.004); t.add(blob((.065*s, .022, .5), (.013, .01, .022)), "glow", k=.003)
     c.sculpt("Tail0", "tail", t, .004, 800, max_cell=.0075); c.paint_hide(TONES["skyrake"])
+
+
+def planet(s, at, r, ring=False):
+    """A small gilded world on an orrery ring."""
+    s.add(ball(tup(at), r), "accent", k=.003); s.paint(torus(tup(at), r, r*.24, (12, 0, 20)), "metal")
+    if ring: s.add(torus(tup(at), r*1.7, r*.16, (18, 0, 24)), "metal", k=.002)
+
+
+def zenith_sovereign(c):
+    """The master of the orrery (step 367): a masked celestial monarch, taller than any Royal, in an ivory mantle over a robe of night
+    sky. A gilded armillary turns behind its head, a planet ring girds its waist, a small sun burns in its open breastplate. The crown
+    holds the three Royals' gems (meshes gem_sun, gem_moon, gem_star: each is hidden when it breaks)."""
+    c.detail = 1.0
+    for i in range(2):                                                                    # gilded sabatons under the hem
+        s = side(c, f"Leg{i}"); g = Sculpt("dark"); g.add(limb((0, -.1, 0), (0, -.8, 0), .09, .07)); g.add(blob((0, -.62, -.02), (.09, .2, .09)), "accent", k=.01)
+        g.add(torus((0, -.76, 0), .085, .016), "metal", k=.004); g.add(blob((0, -.85, -.08), (.09, .065, .18)), "accent", k=.02); g.add(tip((0, -.86, -.2), (0, -.85, -.36), .055), "metal", k=.015)
+        g.carve(rbox((0, -1.0, 0), (.4, .1, .6), 0.), k=.005); c.sculpt(f"Leg{i}", "leg", g, .007, 700)
+    b = Sculpt("accent")                                                                  # the torso: marble breastplate round a sun
+    b.add(limb((0, .12, 0), (0, .42, 0), .15, .17), "dark"); b.add(blob((0, .66, .0), (.29, .29, .2)), k=.06); b.add(limb((.36, .87, 0), (-.36, .87, 0), .1), k=.06); b.add(limb((0, .86, 0), (0, 1.1, -.01), .085, .07), "dark", k=.03)
+    b.add(blob((.13, .7, -.1), (.16, .17, .12), (0, -14, 10)), "accent", k=.014, sym=True)
+    b.carve(ball((0, .66, -.24), .125), k=.012, slot="dark"); b.add(ball((0, .66, -.19), .078), "glow", k=.003)
+    b.add(torus((0, .66, -.215), .135, .017, (90, 0, 0)), "metal", k=.004); b.add(torus((0, .66, -.2), .105, .008, (62, 38, 0)), "metal", k=.002)
+    for k in range(12):
+        a = 30*k; d = V((sn(a), cs(a), 0)); L = .1 if k % 3 == 0 else .05; b.add(tip(tup(V((0, .66, -.215)) + d*.14), tup(V((0, .66, -.2)) + d*(.15 + L)), .02), "metal", k=.003)
+    for k in range(4): b.add(limb((.16 - .012*k, .44 - .062*k, -.07), (0, .4 - .062*k, -.185 + .006*k), .017), "metal", k=.005, sym=True)
+    for s in (1., -1.): seam(b, [(.3*s, .84, -.09), (.21*s, .75, -.19), (.23*s, .6, -.19), (.15*s, .48, -.17)], .009)
+    b.add(torus((0, .13, 0), .2, .034), "metal", k=.008); b.add(torus((0, .19, 0), .185, .016), "metal", k=.004); b.add(torus((0, 1.0, -.01), .092, .02), "metal", k=.004)
+    c.sculpt("Hips", "torso", b, .007, 3000, max_cell=.012)
+
+    r = Sculpt("dark")                                                                    # the robe of night sky, opened at the front over pale silk
+    r.add(limb((0, .08, 0), (0, -.62, .02), .17, .33), "dark", k=.03)
+    for k in range(18):
+        a = 20*k + 10; d = V((sn(a), 0, -cs(a))); w = .04*(k % 2); front = cs(a) > .9; back = 1 - .06*cs(a)
+        r.add(ribbon([d*.18 + V((0, .12, 0)), d*(.25 + w) + V((0, -.14, 0)), d*(.36 + w)*back + V((0, -.5, 0)), d*(.53 + w)*back + V((0, -.93, 0))], (.04, .06, .085, .125), tup(d), .02), "belly" if front else "dark", k=.012)
+    r.paint(rbox((0, -.865, 0), (.9, .036, .9), 0.), "metal"); r.paint(rbox((0, -.765, 0), (.9, .013, .9), 0.), "metal")
+    T = Sculpt("metal")                                                  # its gold and the tabard are a fine mesh of their own
+    for s in (1., -1.):                                                                   # constellations down the skirts
+        for n, (az, pts) in enumerate(((62, ((-.1, 0), (-.3, 9), (-.44, -7), (-.62, 6))), (118, ((-.16, 4), (-.34, -8), (-.54, 5), (-.66, -7))))):
+            P = []
+            for y, da in pts: q = _hit(r, V((sn(az + da)*s*1.2, y, -cs(az + da)*1.2)), V((-sn(az + da)*s, 0, cs(az + da)))); P.append(q)
+            for p, q in zip(P, P[1:]): T.add(limb(tup(p), tup(q), .0095), "metal", k=.002)
+            for k, p in enumerate(P): star(T, p, .062 if k % 2 else .042, (sn(az)*s, .15, -cs(az)), 4)
+    for k in range(3):                                                                    # tabard: three tongues of silk, the long one starred
+        x = (k - 1)*.12; L = .98 - .26*abs(k - 1); z = .02*abs(k - 1); P = [V((x*.8, .12, -.215 + z)), V((x*1.05, .12 - L*.45, -.36 + z)), V((x*1.25, .12 - L*.82, -.5 + z*2)), V((x*1.3, .12 - L, -.56 + z*2))]
+        T.add(ribbon(P, (.06, .072, .078, .01), (0, .3, -1), .014), "belly" if k == 1 else "accent", k=.004)
+        for e in (1., -1.): chain(T, [tup(p + V((e*w, 0, -.012))) for p, w in zip(P, (.056, .068, .074, .004))], [.012]*4, "metal", .002)
+    star(T, (0, -.36, -.435), .1, (0, .3, -1), 4)
+    c.sculpt("Hips", "robe", r, .008, 2100, max_cell=.017); c.sculpt("Hips", "tabard", T, .006, 1900, max_cell=.0095)
+
+    m = Sculpt("main")                                                                    # the ivory mantle, split into long tails behind
+    for k in range(9):
+        x = (k - 4)*.1; e = abs(k - 4); L = 1.86 - .075*e + .05*(k % 2); y0 = .95 - .02*e
+        P = [V((x*.72, y0, .1)), V((x*1.0, .45, .27 - .012*e)), V((x*1.25, -.2, .4 - .018*e)), V((x*1.55, y0 - L*.88, .6 - .03*e)), V((x*1.7, y0 - L, .74 - .035*e))]
+        m.add(ribbon(P, (.06, .072, .088, .1, .016), (x*.9, .1, 1), .015), "dark" if k == 4 else "main", k=.004)
+        if k not in (3, 4): chain(m, [tup(p + V((.0, .0, .017))) for p in P], [.011, .011, .012, .012, .006], "metal", .002)
+    for e in (1., -1.): chain(m, [(.06*e, .9, .13), (.066*e, .45, .3), (.082*e, -.2, .425), (.092*e, -.68, .63)], [.014]*4, "metal", .002)
+    for at, tl, R in (((0, .3, .325), (72, 0, 0), .135), ((0, .3, .33), (72, 0, 0), .085)): m.add(torus(at, R, .012, tl), "metal", k=.003)
+    star(m, (0, .3, .335), .115, (0, .25, 1), 4)
+    for y, z, q in ((-.02, .405, .06), (-.28, .455, .05), (-.52, .545, .04)): star(m, (0, y, z), q, (0, .3, 1), 4)
+    c.sculpt("Hips", "mantle", m, .008, 2600, max_cell=.015)
+
+    p = Sculpt("accent")                                                                  # the collar: a sunburst of plates, then a tall ruff of rays
+    for t in range(2):
+        for k in range(16):
+            a = 22.5*k + 11.25*t; f = cs(a)
+            if f > (.72 if t else .8): continue
+            d = V((sn(a)*1.32, 0, -f*.92)); o = V((0, .03*t, .02)); R = .13 - .035*t
+            p.add(ribbon([d*.09 + o + V((0, 1.0, 0)), d*(.27 - .03*t) + o + V((0, .985, 0)), d*(.36 - .05*t) + o + V((0, .9, 0)), d*(.44 - .09*t) + o + V((0, .78 + .05*t, 0))], (.03, .06, .064, .006), (d[0], 1.1, d[2]), .017), "metal" if t and k % 2 else "accent", k=.004)
+    for k in range(9):
+        a = 100 + 20*k; d = V((sn(a), 0, -cs(a))); H = .3 + .09*abs(cs(a)) + .05*(k % 2)
+        p.add(ribbon([d*.12 + V((0, .97, .0)), d*.2 + V((0, 1.0 + H*.55, .02)), d*.3 + V((0, 1.0 + H, .05))], (.032, .042, .005), tup(d), .013), "metal" if k % 2 else "dark", k=.004)
+    c.sculpt("Hips", "collar", p, .007, 1700, max_cell=.0142)
+
+    o = Sculpt("metal"); tl = (13, 0, 9); R = .6                                         # the planet ring round its waist
+    o.add(torus((0, -.02, .0), R, .021, tl), "metal", k=.002); o.add(torus((0, -.02, .0), R - .045, .010, tl), "metal", k=.002)
+    M = _rot(tl)
+    for k, (a, q, ring) in enumerate(((35, .062, False), (150, .05, True), (262, .072, True))): planet(o, V((0, -.02, 0)) + M @ V((sn(a)*R, 0, -cs(a)*R)), q, ring)
+    for k in range(24): a = 15*k; u = M @ V((sn(a), 0, -cs(a))); o.add(limb(tup(V((0, -.02, 0)) + u*(R - .045)), tup(V((0, -.02, 0)) + u*R), .008), "metal", k=.001)
+    c.sculpt("Hips", "orbit", o, .0065, 1700, max_cell=.0108)
+
+    h = Sculpt("accent")                                                                  # a calm marble mask, cracked with gold, under a hood of night
+    h.add(blob((0, .13, -.02), (.112, .15, .125))); h.add(limb((0, .07, -.07), (0, -.02, -.105), .065, .034), k=.03); h.add(limb((0, .17, -.135), (0, .09, -.158), .012, .019), k=.018)
+    h.add(blob((.052, .185, -.118), (.05, .016, .03), (10, -20, 14)), k=.012, sym=True); h.add(blob((.062, .085, -.105), (.035, .03, .025)), k=.02, sym=True)
+    h.carve(blob((.05, .143, -.142), (.032, .017, .03), (0, -18, 12)), k=.006, slot="pupil", sym=True); h.carve(blob((0, .038, -.143), (.03, .0055, .03)), k=.005, slot="pupil"); h.add(blob((0, .022, -.128), (.02, .009, .012)), k=.008)
+    h.paint(limb((0, .3, -.13), (0, .19, -.16), .011), "metal"); seam(h, [(-.03, .25, -.118), (-.075, .19, -.104), (-.068, .1, -.115), (-.088, .04, -.075)], .0055, False)
+    h.add(blob((0, .15, .05), (.135, .17, .13)), "dark", k=.008)
+    for k in range(7): a = 105 + 25*k; d = V((sn(a), 0, -cs(a))); h.add(ribbon([d*.11 + V((0, .22, .03)), d*.15 + V((0, .06, .05)), d*.16 + V((0, -.14, .06))], (.045, .06, .012), tup(d), .015), "dark", k=.008)
+    for s in (1., -1.): chain(h, [(.12*s, .24, -.05), (.135*s, .1, -.055), (.12*s, -.06, -.07)], [.012, .012, .008], "metal", .003); h.add(tip((.12*s, -.05, -.07), (.118*s, -.13, -.075), .018), "metal", k=.004)
+    c.sculpt("Head", "mask", h, .0045, 2600, max_cell=.0085); eyes(c, "Head", [(.05, .143, -.128, .02)], (.12, .5))
+
+    k0 = Sculpt("metal")                                                                  # the crown: a band of spires, three of them claws for the gems
+    k0.add(torus((0, .27, .0), .135, .02), "metal"); k0.add(torus((0, .31, .0), .145, .01), "metal", k=.003); k0.add(ball((0, .275, -.14), .022), "glow", k=.003)
+    for k in range(7):
+        a = 90 + 30*k; d = V((sn(a), 0, -cs(a))); L = .15 + .06*(k % 2); k0.add(tip(tup(d*.14 + V((0, .28, 0))), tup(d*(.19 + .02*(k % 2)) + V((0, .3 + L, 0))), .024), "metal", k=.005)
+    for x, y in ((-.2, .46), (0, .6), (.2, .46)):
+        for e in (1., -1.): chain(k0, [(x*.6 + .02*e, .29, -.1), (x + .085*e, y - .1, -.07), (x + .1*e, y + .0, -.05), (x + .062*e, y + .085, -.05)], [.017, .015, .012, .004], "metal", .005)
+    c.sculpt("Head", "crown", k0, .0045, 1700, max_cell=.008)
+    c.crystals("Head", "gem_sun", [tip((-.2, .46, -.05), (-.2, .46 + e*.1, -.05), .062) for e in (1., -1.)], 4)
+    g = Sculpt("glow"); g.add(torus((0, .6, -.05), .05, .021, (90, 0, 0)), "glow"); g.add(ball((0, .6, -.05), .022), "glow", k=.002); c.sculpt("Head", "gem_moon", g, .006, 350)
+    q = V((.2, .46, -.05)); c.crystals("Head", "gem_star", [tip(tup(q), tup(q + V(d)*L), .034) for d, L in (((0, 1, 0), .125), ((0, -1, 0), .1), ((1, 0, 0), .075), ((-1, 0, 0), .075), ((0, 0, -1), .05), ((0, 0, 1), .05))], 4)
+
+    a0 = Sculpt("metal"); A = V((0, .26, .27))                                            # the armillary behind its head: sun, moon and star rings
+    for R, tl, w in ((.47, (90, 0, 0), .024), (.4, (90, 32, 0), .018), (.33, (62, -20, 0), .016)): a0.add(torus(tup(A), R, w, tl), "metal", k=.002)
+    a0.add(torus(tup(A), .435, .009, (90, 0, 0)), "metal", k=.002)
+    for k in range(16):
+        a = 22.5*k; d = V((sn(a), cs(a), 0)); L = (.15, .05, .085, .05)[k % 4]; a0.add(tip(tup(A + d*.47), tup(A + d*(.47 + L)), .024), "metal", k=.003); a0.add(limb(tup(A + d*.435), tup(A + d*.47), .008), "metal", k=.001)
+        if k % 4 == 2: a0.add(ball(tup(A + d*.47), .028), "glow", k=.003)
+    M1, M2 = _rot((90, 32, 0)), _rot((62, -20, 0)); planet(a0, A + M1 @ V((sn(60)*.4, 0, cs(60)*.4)), .045, True); planet(a0, A + M2 @ V((sn(215)*.33, 0, cs(215)*.33)), .038)
+    a0.add(limb((0, .12, .1), (0, -.18, .27), .02), "metal", k=.004); c.sculpt("Head", "armillary", a0, .006, 2100, max_cell=.0104)
+
+    for i in range(2):                                                                    # bell sleeves; the lining hangs when the arms rise
+        s = side(c, f"Arm{i}"); a = Sculpt("main"); a.add(limb((-.03*s, -.02, 0), (.01*s, -.3, .0), .1, .085)); a.add(limb((.01*s, -.3, 0), (.01*s, -.52, .02), .09, .13), k=.03)
+        a.carve(ball((.01*s, -.64, .01), .118), k=.008, slot="dark"); a.add(torus((.01*s, -.555, .02), .133, .015, (4, 0, 0)), "metal", k=.004)
+        for k in range(5): x = (k - 2)*.05; L = .5 - .05*abs(k - 2); a.add(ribbon([(.01*s + x*.8, -.24, .06), (.01*s + x, -.44, .16), (.01*s + x*1.2, -.5 - L*.3, .26), (.01*s + x*1.1, -.54 - L*.6, .33)], (.03, .04, .045, .006), (0, .25, 1), .013), "dark" if k % 2 else "main", k=.005)
+        for k in range(3): a.add(ribbon([((-.02 - .01*k)*s, .1 - .07*k, .0), ((.1 + .015*k)*s, .085 - .085*k, .0), ((.175 + .01*k)*s, -.03 - .1*k, .0)], (.09, .125, .05), (.5*s, 1, 0), .02), "metal" if k == 1 else "accent", k=.005)       # pauldron
+        a.add(tip((.09*s, .08, .0), (.25*s, .25, .03), .036), "metal", k=.008); a.add(ball((.13*s, .02, -.095), .024), "glow", k=.003); star(a, (.11*s, -.32, -.06), .055, (.5*s, .1, -1), 4)
+        a.add(limb((0, -.5, 0), (0, -.64, -.01), .042, .034), "metal", k=.004); a.add(blob((0, -.67, -.015), (.05, .05, .034)), "accent", k=.01)
+        for k in range(4): x = (k - 1.5)*.027; chain(a, [(x, -.7, -.02), (x*1.5, -.78, -.035), (x*1.6, -.86 + .012*abs(k - 1.5), -.02)], [.015, .013, .006], "metal", .004)
+        chain(a, [(-.045*s, -.66, -.02), (-.08*s, -.72, -.045), (-.075*s, -.78, -.05)], [.016, .013, .006], "metal", .004)
+        c.sculpt(f"Arm{i}", "arm", a, .0065, 1150, max_cell=.0125)
+    c.paint_hide(TONES["zenith_sovereign"])

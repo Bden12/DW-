@@ -152,6 +152,8 @@ black boulder fists with glowing cracks; a big ember core with cracks in a black
 
 **Step 337:** the Lunarch has its own art (`monsters_sky.lunarch`: the Tidemoth's body with a cratered moon-disk, mesh `Hips__disk`, wing crescents, a crescent crown and tail veils). A redraw of the player's line was tried and reverted; the line above stands.
 
+**Step 367:** the Zenith Sovereign, the last boss still made of primitives, is drawn in Blender (`monsters_sky.zenith_sovereign`): a tall robed monarch with a calm marble mask cracked with gold under a night-blue hood, an ivory mantle split into long tails over a robe of night sky with gold constellations, a sunburst collar, a small sun in an open marble breastplate, bell sleeves with gilded hands, a gilded armillary of three rings behind the head and a planet ring round the waist. The crown claws hold a diamond, a hoop and a four-point star, meshes `Head__gem_sun`, `gem_moon`, `gem_star`, each lit in its ring's colour and hidden when it breaks. Its light is warm starlight, not the neutral green. Sheet: [`sheets/zenith_sovereign.png`](sheets/zenith_sovereign.png).
+
 ### Model detail pass (step 24)
 All ten stand-ins in `ModelLibrary` were reworked so they read as characters rather than stacks of primitives, without changing their rigs (the pivots `CreatureModel` animates, their heights and gaits are unchanged):
 - **Eyes** come from one helper, `eyes(parent, r, pos, look, lid, lid_mat, iris)`: a white, an iris in the element colour (faint glow), a dark pupil and a glint, aimed along `look`. A lid (0–1) closed over the top gives a scowl (Magmaul, Pyrefang, the Leviathan).

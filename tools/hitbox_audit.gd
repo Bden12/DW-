@@ -29,6 +29,8 @@ const KNOWN := {
 	"Aurorawing": {"capsule": "the Ascended Stormwing: the same narrow flyer capsule; hits reach the wings"},
 	"player pyrefang": {"hit": "the bushy tufted tail's mesh boxes pull the volume core back to the tail; the body is as wide as before",
 		"capsule": "the bushy tufted tail's mesh boxes pull the volume core back to the tail; the body is as wide as before"},
+	"Zenith Sovereign": {"hit": "step 367: the planet ring and the mantle's tails widen the one body mesh; hits reach the robe's hem (1.35 m)",
+		"capsule": "step 367: the same ring and tails; the capsule is the robe"},
 	"Solarch": {"capsule": "step 329: the spread wings and the corona mane widen the model; the capsule is the body (a 20 m court)"},
 	"Spire Leviathan": {"hit": "the long snout reaches 1.6 m forward of the capsule (its body is a separate tube)"},
 }
