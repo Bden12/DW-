@@ -309,7 +309,7 @@ func back() -> void:
 			_set_compact(false)
 			if is_inside_tree():
 				get_viewport().gui_release_focus()
-		refresh()
+		refresh(true)
 
 
 ## The short evolution sequence (GDD 21 V1): the card falls away, a gold light swells behind the
@@ -431,12 +431,13 @@ func flash(text: String) -> void:
 	_status.modulate.a = 1.0
 
 
-## Rebuilds the top page, keeping the cursor where it was.
-func refresh() -> void:
+## Rebuilds the top page, keeping the cursor where it was. `restore` (back from a page): the cursor goes
+## to the row this page was left on, not the row the closed page had focused (step 354).
+func refresh(restore := false) -> void:
 	if _stack.is_empty():
 		return
 	var page: Dictionary = _stack[-1]
-	var keep: int = _view.focus if _view != null else _focused_index()
+	var keep: int = -1 if restore else (_view.focus if _view != null else _focused_index())
 	if keep < 0:
 		keep = page.focus
 	_crumb.text = "  ›  ".join(_stack.slice(0, _stack.size() - 1).map(func(p): return String(p.title).to_upper()))

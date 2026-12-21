@@ -547,6 +547,10 @@ gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look
 - **Puzzle 1 (the sunbeam is the light):** before the Sunlens exists, the room's own sun-eye shoots south; two `MirrorPost`s
   (interact turns one 45-degree notch) must send it east then north onto a `SunDial`. The dial needs 0.6 s of live beam
   (`Tuning.LENS_DIAL_TIME`), so two cycles; solved it stays solved (`PuzzleSave`) and the sun gate opens. Presses needed: 2 and 3.
+  The dial looks like a sundial (step 355): a round white-stone plate, twelve hour marks, a tall gnomon; while the beam rests
+  on it the gnomon's shadow turns from its rest mark to the inlaid target diamond. Locking glows blue-white, lights the
+  diamond and chimes; the room then plays one solved beat (`DawnSanctum.solved_beat`): light floods the room, a pillar of
+  light rises over the walls at the opened gate, and a HUD line says where it is. The lens room's dial does the same.
 - **The chasm:** the first hook chain: anchors at 7, 14 and 21 m (the last hangs over the north bank, so you drop onto floor);
   `Starhook.validate` passes it; a fall returns you to the south bank at the pit's usual cost.
 - **Secrets:** Y by the start (an urn vault and a chest), X off the Sun Hall (a flare run: three staggered flares guard a chest).

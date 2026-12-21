@@ -124,9 +124,10 @@ func _process(_delta: float) -> bool:
 				player.equip_weapon(w)
 				var m: MenuScreen = arena.menu
 				GameMenus.open_bag(m, player)
+				m.push("Equipment", func(): return GameMenus.equipment_page(m, player))
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
-			"bag", "weapons", "baglist", "dismantle", "marklist":
+			"root", "bag", "weapons", "baglist", "dismantle", "marklist":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -139,6 +140,8 @@ func _process(_delta: float) -> bool:
 				player.recompute_stats()
 				var m: MenuScreen = arena.menu
 				GameMenus.open_bag(m, player, arena)
+				if view != "root":
+					m.push("Equipment", func(): return GameMenus.equipment_page(m, player, arena))
 				if view == "weapons":
 					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player))
 				if view == "baglist":   # a full 60 bag: the cursor starts on the last row (scrolling)
