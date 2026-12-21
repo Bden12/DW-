@@ -478,7 +478,7 @@ isles. `Lunarch` (`scripts/enemies/lunarch.gd`) is the host of the Royal move ki
 - **Breakable part: the moon-disk** (12% of base HP). Its star anchor over the back is live only while the moth is open: hook up and strike from there (a blow from 2 m up or more reaches the disk). Broken: no more Mirror Phase, and one more `chest` roll.
 - **Phases (1 / 0.65 / 0.3):** Waxing; Gibbous (the four arena bridges stay solid 60% as long, and it flies between isles by a lerp, never a cut); Full Moon (low gravity over every isle, two Tide Rings).
 - **No move pushes or drags a player off an isle:** the kit asks the host (`move_shove`), and the Lunarch stops a shove at each isle's warn line (`Lunarch.WARN_INSET`), and does nothing on a bridge.
-- **Stats:** the Specimen Zero row with HP x `Tuning.LUNARCH_HP_MULT` (3.25 = its 2.5 x 1.3) and strength x1.3; Water blows. Kit numbers: `Tuning.RK_WELL_*`, `RK_TIDE_*`.
+- **Stats:** the Specimen Zero row with HP x `Tuning.LUNARCH_HP_MULT` (3.25 = its 2.5 x 1.3) and strength x1.3; Water blows, every one x `Tuning.LUNARCH_DMG_MULT` 1.2 (step 343: it offsets Zero's own x1.2, so a tide ring costs 29% of the arriving Lv 55 player's HP, 1.3x Zero's slam; GDD 09 "Region 4 balance pass"). Kit numbers: `Tuning.RK_WELL_*`, `RK_TIDE_*`.
 - **Drops:** its `boss` table (Epic or better on the first clear), a **Moon Seal** (`Tuning.MOON_SEAL`, and the `seal_moonwell` flag the citadel reads), one more roll for a broken disk; two unique relics (Tide Glass, Moon Mantle) roll as every boss's. Counters `lunarch`, `disk_broken`.
 - **Check:** unit test `test_step330.gd`; bot `check.sh --region skyreach --at moon` (the bot fights it on the centre isle; it cannot hook the disk, so the disk is covered by the unit test).
 
@@ -525,7 +525,7 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
     are the Astrarch's: the Sun's part is the pairing (the plan's three combinations kept as written). The comet is the only
     Royal move the Sovereign borrows in a Conjunction alone; it stops at the arena's rim (or an isle's) through `move_clamp`.
   At most one move of a pair carries the body (`BossMoveSet`). **Every blow of a combined cast is x `ZS_CONJ_MULT` 0.6**, so two
-  landing together never one-shot (`boss_hits -- boss=sovereign` prints the pair sums: worst 38% of a Normal player's HP, 64% on Hard).
+  landing together never one-shot (`boss_hits -- boss=sovereign` prints the pair sums: worst 39% of a Normal player's HP at the measured arrival level, `lv=55`, 60% on Hard; step 343 staged it at the band as the game raises it, so the first 38% / 64% were a Lv 48 player against a Lv 51 boss).
 - **One gem a phase (step 342 changes part A's gem rule):** when a gem breaks, the other two **seal** until the next phase
   (blows on them only spark, "sealed until the next phase"). Phase 1 silences at most one Royal, so phase 2 always opens on a
   pair to combine; phase 3 has a Royal left to silence. (Before this the bot and the scripted fight broke all three in phase 1 and
@@ -565,7 +565,8 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
 - **The wall's length:** `tools/sovereign_run.gd` at Specimen Zero's pace (195 HP/s, 55% uptime): **11.8 min** when the player
   breaks a gem whenever one is open (one a phase), **12.3 min** with `gems=keep` (never aims at a gem: every cycle of phase 2
   is a Conjunction). To hold that with the sealed gems and the longer phases, the open core is x`ZS_OPEN_MULT` **1.7** (was 1.5); the shield is opened 25 s after it rises (`shield=`), the echoes are killed
-  (`echo=ignore` lets them cast). About 3x Zero's 3-4 minutes, and its blows are above every Royal's.
+  (`echo=ignore` lets them cast). About 3x Zero's 3-4 minutes, and its blows are above every Royal's. The bot (step 343, three
+  runs at Lv 54 against its Lv 65): 487-501 s against Zero's 279 s and the Royals' 118-179 s; skilled-player damage 803-1240% (Zero 443%).
 - **Bot:** `--region skyreach --at orrery` beats it through all three phases (Conjunction, both echoes, the isles, the shield). It cannot hook, so in phase 3 it crosses by the
   bridges in their solid windows (the Moonwell's span rule), fires the shield's beam the way the Dawn Sanctum's lens puzzle is
   scripted (`OrreryCitadel.fire_shield_lens`: the trace a Sunlens at `LENS_SPOT` aimed `LENS_AIM` makes), and returns to the dais.

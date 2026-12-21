@@ -165,7 +165,7 @@ func move_players() -> Array:
 
 
 func move_deal(p, mult: float, element, can_block: bool) -> void:
-	_deal(p, DamageCalc.unblockable(stats.strength * dmg_mult * mult, p.stats.spirit, p.stats.get_res(element)), can_block)
+	_deal(p, DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.LUNARCH_DMG_MULT, p.stats.spirit, p.stats.get_res(element)), can_block)
 
 
 func move_beat(beat_name: String, seconds: float) -> void:

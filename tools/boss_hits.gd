@@ -114,6 +114,7 @@ func _zero() -> void:
 		var pc := PlayerController.new()
 		pc.setup(p, SliceContent.form(p.form_id))
 		pc.recompute_stats(true)
+		_chips(pc)
 		var boss := SpecimenZero.new()
 		boss.setup("Specimen Zero", boss_lv, Enums.Variant.NORMAL, 7, m)
 		var hp: float = pc.stats.hp
@@ -142,14 +143,15 @@ func _lunarch() -> void:
 		return
 	var def := RegionDef.by_key("skyreach")
 	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
-		var band := def.dungeon_band_for(m)
-		var lv := band.y + Difficulty.mode_shift(band.x, band.y, m)
+		var band := def.dungeon_band_for_key("moon", m)   # step 343: was the citadel's band
+		var lv := _stage_lv(band, m)   # step 343: `lv=` stages a measured arrival level
 		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3
 		var keep := p.level
 		p.level = lv
 		var pc := PlayerController.new()
 		pc.setup(p, SliceContent.form(p.form_id))
 		pc.recompute_stats(true)
+		_chips(pc)
 		var boss := Lunarch.new()
 		boss.setup("Lunarch", boss_lv, Enums.Variant.NORMAL, 7, m)
 		var hp: float = pc.stats.hp
@@ -157,8 +159,8 @@ func _lunarch() -> void:
 			Enums.MODE_NAMES[m], lv, hp, pc.stats.spirit, pc.stats.get_res(Enums.Element.WATER), boss_lv,
 			boss.stats.strength, boss.dmg_mult, boss.max_hp])
 		for mv in LUNARCH_MOVES:
-			var d: float = DamageCalc.unblockable(boss.stats.strength * boss.dmg_mult * float(mv[1]), pc.stats.spirit,
-				pc.stats.get_res(Enums.Element.WATER))
+			var d: float = DamageCalc.unblockable(boss.stats.strength * boss.dmg_mult * float(mv[1]) * Tuning.LUNARCH_DMG_MULT,
+				pc.stats.spirit, pc.stats.get_res(Enums.Element.WATER))
 			print("  %-26s %5.0f  %4.0f%% of max HP" % [mv[0], d, d / hp * 100.0])
 		boss.free()
 		pc.free()
@@ -190,15 +192,16 @@ func _sovereign() -> void:
 	if not p:
 		print("(no skyreach entry fixture)")
 		return
-	var band := SkyreachField.CITADEL_BAND
-	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
-		var lv := band.y + Difficulty.mode_shift(band.x, band.y, m)
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD, Enums.Mode.VERY_HARD, Enums.Mode.NIGHTMARE]:   # step 343: the whole ladder
+		var band := _sky_band("citadel", m)   # step 343: was the base band, under SKYREACH_LEVEL_BONUS
+		var lv := _stage_lv(band, m)   # step 343: `lv=` stages a measured arrival level
 		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3
 		var keep := p.level
 		p.level = lv
 		var pc := PlayerController.new()
 		pc.setup(p, SliceContent.form(p.form_id))
 		pc.recompute_stats(true)
+		_chips(pc)
 		var boss := ZenithSovereign.new()
 		boss.setup("Zenith Sovereign", boss_lv, Enums.Variant.NORMAL, 7, m)
 		var zero := SpecimenZero.new()
@@ -229,15 +232,16 @@ func _astrarch() -> void:
 	if not p:
 		print("(no skyreach entry fixture)")
 		return
-	var band := SkyreachField.STARFALL_BAND
 	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
-		var lv := band.y + Difficulty.mode_shift(band.x, band.y, m)
+		var band := _sky_band("star", m)   # step 343: was the base band, under SKYREACH_LEVEL_BONUS
+		var lv := _stage_lv(band, m)   # step 343: `lv=` stages a measured arrival level
 		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3
 		var keep := p.level
 		p.level = lv
 		var pc := PlayerController.new()
 		pc.setup(p, SliceContent.form(p.form_id))
 		pc.recompute_stats(true)
+		_chips(pc)
 		var boss := Astrarch.new()
 		boss.setup("Astrarch", boss_lv, Enums.Variant.NORMAL, 7, m)
 		var zero := SpecimenZero.new()
@@ -266,13 +270,14 @@ func _solarch() -> void:
 	var def := RegionDef.by_key("skyreach")
 	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
 		var band := def.dungeon_band_for_key("sun", m)
-		var lv := band.y + Difficulty.mode_shift(band.x, band.y, m)
+		var lv := _stage_lv(band, m)   # step 343: `lv=` stages a measured arrival level
 		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3
 		var keep := p.level
 		p.level = lv
 		var pc := PlayerController.new()
 		pc.setup(p, SliceContent.form(p.form_id))
 		pc.recompute_stats(true)
+		_chips(pc)
 		var boss := Solarch.new()
 		boss.setup("Solarch", boss_lv, Enums.Variant.NORMAL, 7, m)
 		var hp: float = pc.stats.hp
@@ -286,3 +291,31 @@ func _solarch() -> void:
 		boss.free()
 		pc.free()
 		p.level = keep
+
+
+## Step 343 (R4-27): a Skyreach dungeon's band as the game meets it on mode m (the region's level bonus included).
+func _sky_band(k: String, m: Enums.Mode) -> Vector2i:
+	return RegionDef.by_key("skyreach").dungeon_band_for_key(k, m)
+
+
+## Step 343 (R4-27): the staged player's level on mode m: the band's top by default, or `lv=N` (a measured Normal
+## arrival level) moved up by the mode's shift as every band is. The boss stays where the game puts it (enemy_level + 3).
+func _stage_lv(band: Vector2i, m: Enums.Mode) -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("lv="):
+			return int(a.substr(3)) + Difficulty.mode_shift(band.x, band.y, m)
+	return band.y + Difficulty.mode_shift(band.x, band.y, m)
+
+
+## Step 343 (R4-27), the gear-check table: `chips=N` gives the staged player N Beta resistance chips (the Normal grade,
+## Tuning.SKY_SHOP_GRADE) in each of Fire, Water and Thunder, the three Skyreach elements; 0 by default.
+func _chips(pc: PlayerController) -> void:
+	var n := 0
+	var res0 := OS.get_cmdline_user_args().has("res0")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("chips="):
+			n = int(a.substr(6))
+	for e in [Enums.Element.FIRE, Enums.Element.WATER, Enums.Element.THUNDER]:
+		if res0:   # `res0`: none of the form's own resistances (Cindrel's line is Fire 150, Water -50), gear only
+			pc.stats.resistances[e] = 0.0
+		pc.stats.resistances[e] += n * float(Tuning.CHIP_VALUES.resist[Tuning.SKY_SHOP_GRADE])

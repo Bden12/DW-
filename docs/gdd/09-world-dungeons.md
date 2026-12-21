@@ -578,6 +578,31 @@ gold seams and the R4-05 star-glass props (`SkyKit`) under the approved golden-h
 | Lockdown Siege | 7 waves (Hard 8), 91 walkers | GDD 19 |
 | Perf | `aetherworks` 1,742 calls / 1.20M triangles, `crucible` 864 / 255k | docs/perf, step 268 |
 
+### Region 4 balance pass (step 343, plan row R4-27)
+*Normal. Bot runs: `balance_run.gd -- --region skyreach --at sun|moon|star|orrery` (the master 3x), `--region aetherworks --at boss|dungeon`
+and the Skyreach field; `boss_hits.gd -- boss=<royal|sovereign> lv=55 [chips=N] [res0]`; `hits_table.gd`; `sovereign_run.gd`.*
+One change: **`Tuning.LUNARCH_DMG_MULT` 1.2 (new)**. The Lunarch hit only 1.09x Zero's blow (its strength is Zero's x1.3, but Zero
+carries `SZ_DMG_MULT` 1.2); now its tide ring costs 29% of the arriving player's HP (1.32x, beside the Solarch's and the Astrarch's 1.36x).
+
+| | Measured | Target / note |
+|---|---|---|
+| Arrival level | **about Lv 50-51** after Zero, chained from kill XP (`10 x enemy level`): Hollow clear 41-42 (R3-19), Grounds +84k XP, Crucible +103k, Zero +16.5k. The `skyreach_entry` fixture (Lv 54) is 3-4 high | plan: the band from this |
+| Through the region | field +71k XP (a partial run), sanctums +31k / +40k / +30k, citadel rooms +39k: about Lv 53 after the field, 57 after the sanctums, **58 at the master** | |
+| The band (unchanged, `SKYREACH_LEVEL_BONUS` 20) | Normal enemies stand at the floor: rooms 54-58, Royals 58 / 61 / 61, master 65. **Gap to the player: field +3, Sun +5, Moon/Star +5-6, master +7** (region 3: Zero always player +3) | not tuned, see "Still open" |
+| Hits to kill, same player and weapon | non-swarm regulars **+24%** at the field floor, **+38%** at the citadel floor vs the Crucible's kinds; enemy STR **+16% / +30%** | +30% hits, +20% damage |
+| Biggest blow, Normal, the Cindrel line (Fire 150, Water -50) at Lv 55 | Solarch 30%, Lunarch 29% (was 24%), Astrarch 30%, master 31% lance / 34% borrowed / pairs 33-39%; Zero's slam 22% | about 1.35x Zero |
+| Gear check: biggest blow with 0 / 1 / 2 Beta resist chips (100 each) | Solarch 30 / 26 / 22%; Lunarch 29 / 22 / 18%; Astrarch 30 / 24 / 20%; master (a chip per element) 39 / 31 / 31% (the Neutral lance stays 31%). Hard: 51 / 43 / 37%, 47 / 36 / 30%, 49 / 39 / 33%, 60 / 48 / 48% | one sanctum chip each; three for the master |
+| Bot fights (bot Lv 54-55; Royals one run, master three) | Zero 279 s, skilled 443%, 2 would-be KOs; Solarch 164 s, 296%, 2; Lunarch 179 s, 220%, 2 (was 194 s, 140%, 0); Astrarch 118 s, 75%, 0; **master 487-501 s, skilled 803-1240% (median 971%), 5-10 KOs** at an 11-level gap | Royals ~3 tries, master 5-8 |
+| The master at Zero's pace (`sovereign_run.gd`, Lv 51) | **11.8 min** (gems broken; 12.3 `gems=keep`, 12.2 `shield=45`, 14.5 at 160 HP/s); phases 4.3 / 4.5 / 3.0 min. Part A was 11.7 | about 3x Zero's 3-4 min |
+| Mode ladder, the master's worst blow or pair (Cindrel line) | no chip: Normal 39%, Hard 60%, Very Hard 81%, Nightmare 91% at the band top and **101% (the tide + starfall pair) at the arrival-mapped level**; a chip per element: 31 / 48 / 65 / 81%, then the Neutral lance, which no chip cuts, is the biggest | no one-shot; enrage cap 1.4-2.0 by mode |
+
+**Still open (reported, not tuned):** the citadel's floor sits 7 levels over the arriving player, the sanctums 5; one
+`SKYREACH_LEVEL_BONUS` cannot fix both, and Normal at 54+ is what makes every Skyreach drop the mode's top grade (`SkyLoot`), so
+the band (or `SkyreachField.CITADEL_BAND`, or a refreshed Lv 50-51 fixture) is the owner's call. By the bot the Royals are shorter
+than Zero (Zero's Elite gates cost it time) and the Astrarch is light (one run: 118 s, no would-be KO). The master's room is +3,
+not the plan's +5. A chipless Nightmare player can be one-shot by the tide + starfall pair. The bot's Skyreach field run fell
+into the cloud sea 167 times (5 route checks failed); the `--at dungeon` Crucible run stalled at the lift once.
+
 ### The Moonwell Sanctum (step 323, plan row R4-17)
 Region 4's Moon sanctum (`MoonwellSanctum`, map and reach check in `tools/moonwell_map.py`, unit test `test_moonwell_sanctum.gd`,
 bot `check.sh --region skyreach --at moon`). 31 x 57 cells over a cloud sea; bridges (`b`) and the veil chasm (`v`) have **no floor**

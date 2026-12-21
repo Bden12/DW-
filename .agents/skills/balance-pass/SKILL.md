@@ -53,5 +53,10 @@ python3 tools/balance_report.py /tmp/run*.log
 - The bot only plays Cindrel with whatever weapon it picks up; small kits drown in that noise, only full kits show. Judge room/boss targets on `none`.
 
 ## Lessons
+- **Regions (step 343):** `balance_run.gd -- --region <key> --at <point>` reports one dungeon or boss (`skyreach`: `sun|moon|star|orrery`;
+  `aetherworks`: `dungeon|boss`; no `--at` = the field). The report's `econ` XP is the arrival maths: kill XP is `10 x enemy level`, so
+  chain the XP from the last measured level (fixtures and the `--at boss` starts force a level). `boss_hits.gd -- boss=<royal|sovereign>
+  lv=N chips=N res0` stages a measured level, N Beta resist chips per element, and no form resistances. Compare bosses on
+  the same footing (same player level, same resistances); bot times include adds and gates (Zero's Elites).
 - Enemy density up means damage taken up; fix with `REGULAR_DMG` before cutting enemies.
 - Never delete a failing balance assertion to get green; change the target only with a reason in GDD 09.

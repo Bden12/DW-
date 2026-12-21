@@ -213,8 +213,8 @@ func _track(player: PlayerController) -> void:
 	_last_econ = now
 	# Shrines restore you: so do they for the simulated players.
 	if phase in ["dungeon", "hard_run"]:
-		var d: DrownedSpire = _first_dungeon if phase == "dungeon" else _hard_dungeon
-		if is_instance_valid(d) and d.run.checkpoint != _checkpoint:
+		var d = _first_dungeon if phase == "dungeon" else _hard_dungeon   # step 343: a sanctum is no DrownedSpire
+		if is_instance_valid(d) and d.get("run") != null and d.run.checkpoint != _checkpoint:
 			_checkpoint = d.run.checkpoint
 			for s in _sims.values():
 				s.pool = 1.0

@@ -50,6 +50,18 @@ func _initialize() -> void:
 		for band in [gd.dungeon_band, gd.dungeon_band_for(Enums.Mode.NORMAL)]:
 			stages.append(["Gloamfen entry Lv %d, floor Lv %d" % [g.level, band.x], g, g.level, Enums.Mode.NORMAL,
 				band, Encounter.REGION2_KINDS])
+	# Region 4 (step 343, R4-27): the Skyreach entry player (just out of the Crucible) against region 3's kinds at the
+	# Crucible's Normal band, then region 4's kinds at the field's and the citadel's Normal bands. Plan target (PLAN-region4
+	# "hard stat checks"): about +30% hits and +20% enemy STR over the Crucible with the same weapon.
+	var s := SaveService.load_progress("res://tests/fixtures/skyreach_entry.json")
+	if s:
+		var cr := RegionDef.aetherworks().dungeon_band_for(Enums.Mode.NORMAL)
+		stages.append(["Skyreach entry Lv %d vs the Crucible's kinds (band %d-%d)" % [s.level, cr.x, cr.y], s, s.level,
+			Enums.Mode.NORMAL, cr, Encounter.REGION3_KINDS])
+		var sd := RegionDef.by_key("skyreach")
+		for b in [sd.field_band_for(Enums.Mode.NORMAL), sd.dungeon_band_for_key("citadel", Enums.Mode.NORMAL)]:
+			stages.append(["Skyreach entry gear at Lv %d vs region 4's kinds (band %d-%d)" % [b.x, b.x, b.y], s, b.x,
+				Enums.Mode.NORMAL, b, Encounter.REGION4_KINDS])
 	var flagged := 0
 	for st in stages:
 		flagged += _stage(st[0], st[1], st[2], st[3], st[4] if st.size() > 4 else Vector2i(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX),

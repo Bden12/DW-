@@ -303,6 +303,10 @@ const SZ_DMG_MULT := 1.2
 const SZ_DEF_MULT := 1.25
 ## Step 330 (R4-18): the Lunarch's health, a Royal at 1.3x Specimen Zero's (SZ_HP_MULT x 1.3) on the same base row.
 const LUNARCH_HP_MULT := 3.25
+## Step 343 (R4-27): every Lunarch blow x this. Its strength is Zero's x1.3, but Zero's own blows carry SZ_DMG_MULT 1.2
+## (step 260), so without this the Lunarch hit only ~1.09x Zero for the same player (Solarch and Astrarch ~1.36x; plan
+## "Elements bite": about 1.35x). 1.2 offsets Zero's x1.2: the tide ring goes from 24% to 29% of the arriving player's HP.
+const LUNARCH_DMG_MULT := 1.2
 const SZ_GATE1 := [3, 4, 5, 6]            # one per Enums.Mode
 const SZ_GATE2 := [6, 8, 10, 12]          # one per Enums.Mode
 const SZ_GATE1_AT := 0.75
