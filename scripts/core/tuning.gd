@@ -661,6 +661,7 @@ const SUN_CORE := &"sun_core"                 # the Solarch's (step 336): a Sun 
 const MOON_CORE := &"moon_core"               # the Lunarch's (step 336): a Moon Core, held for evolutions
 const STAR_SEAL := &"star_seal"               # the Astrarch's (step 336): its seal, kept for the citadel door
 const STAR_CORE := &"star_core"               # the Astrarch's (step 331, R4-20): a Star Core, held for evolutions
+const ZENITH_CORE := &"zenith_core"           # the Zenith Sovereign's (step 340, R4-24): held for evolutions
 const PRIME_SWITCH_FEE := [400, 1000, 2500]   # step 160 (B9): gold to switch the +3 / +6 / +10 effect (the first pick is free)
 
 # --- Ways to work toward a build (step 165, Builds B10; GDD 06, GDD 22 Crafting and targeting) ---
@@ -694,6 +695,13 @@ const FORGE_COMPONENT_PRICE := 1000
 ## Each miss on that boss adds PITY (reset when one drops); none roll once a boss's uniques are all found.
 ## Hard Leviathan: 10%, about 6 clears for the first on average, ~15 for both.
 const BOSS_UNIQUE_CHANCE := [0.06, 0.10, 0.14, 0.18]
+## Blightseeds (GDD 11; step 340, R4-24; BlightSeeds): per-boss kill chance by Enums.Mode (Normal never), for bosses of
+## SEED_MIN_LEVEL or more. Overload adds 0.25% per level on top of Very Hard's, capped at SEED_CAP (the Overload ladder is
+## not a mode here; BlightSeeds.chance takes its level).
+const SEED_CHANCE := [0.0, 0.06, 0.10, 0.10]
+const SEED_MIN_LEVEL := 50
+const SEED_OVERLOAD_STEP := 0.0025
+const SEED_CAP := 0.25
 const BOSS_UNIQUE_MINI_MULT := 0.5
 const BOSS_UNIQUE_PITY := 0.02
 const CURIO_PREMIUM := 2.5
