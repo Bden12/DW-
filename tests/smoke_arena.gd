@@ -67,6 +67,7 @@ var region_key := _flag_value("--region")
 ## region's field entrance, the player as the fixture has them; `siege`: Gloamfen's three idols lit,
 ## the causeway up and the player at its end, to hold the Blight Siege alone); the dungeon and boss rows
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
+var _fwp_base := 0   # --at wpN: the route was cut to start at this waypoint
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
 const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star"]
 ## --at stand (step 258, R3-17): the boss start with a mortal bot that only stands and hits (no prisms, no dodging):
@@ -317,7 +318,7 @@ func _initialize() -> void:
 		print("FAIL --region: unknown region '%s'" % region_key)
 		quit(1)
 		return
-	if _region_run() and not region_at in REGION_STARTS:
+	if _region_run() and not region_at in REGION_STARTS and not region_at.begins_with("wp"):
 		print("FAIL --at: unknown start point '%s' for --region %s (known: %s)" % [region_at, region_key, REGION_STARTS])
 		quit(1)
 		return
@@ -542,6 +543,13 @@ func _camp_phase(player: PlayerController) -> void:
 				if _field_route[i].get("action", "") == "waystone":
 					first = maxi(i - (0 if gl is AetherworksField else 1), 0)   # Aetherworks: the step before the stone is the console, far off
 			_field_route = _field_route.slice(first)
+		elif region_at.begins_with("wp") and region_spawn_ok:
+			# --at wpN (debugging a stall): drop the player on waypoint N-1 and play the route from there.
+			var first := clampi(int(region_at.substr(2)) - 1, 0, _field_route.size() - 1)
+			player.global_position = _field_route[first].at + Vector3(0, 0.1, 0)
+			player.snap_visual()
+			_field_route = _field_route.slice(first)
+			_fwp_base = first
 		next_phase("field")
 		return
 	if late_only:
@@ -742,7 +750,7 @@ func _field_phase(player: PlayerController) -> void:
 		"pack":
 			# Wait here until this pack is down (the fight code above does the work).
 			for e in f.pack_enemies:
-				if is_instance_valid(e) and not e.is_dead() and not e.buried and _flat_dist(e.global_position, wp.at) < 14.0:
+				if is_instance_valid(e) and not e.is_dead() and not e.buried and _flat_dist(e.global_position, wp.at) < 14.0 and not _walled_off(player.global_position, e.global_position):
 					_fight(player, e)
 					return
 			# Only a buried Rootstalker or burrower is left: stand by it, so it notices and comes up to grab.
@@ -1235,12 +1243,24 @@ func _progress_watch(player: PlayerController) -> bool:
 		return false
 	var target = _field_route[_fwp] if phase == "field" and _fwp < _field_route.size() else (_route[_wp] if phase == "dungeon" and _wp < _route.size() else "")
 	print("FAIL stalled in %s at waypoint %d (%s): %s; heading for %s; nav %s" % [phase, _fwp if phase == "field" else _wp, pos, _chasing, str(target).left(160), _nav])
+	print("  bot walk: %s aiming %s, fight gap %s, detour %.1f, velocity %s, on wall %s" % [_walk_branch, _walk_aim, _fight_gap, _detour, player.velocity, player.is_on_wall()])
+	var probe := PhysicsShapeQueryParameters3D.new()   # what the bot's body touches (big walls have far-off origins)
+	var ball := SphereShape3D.new()
+	ball.radius = 1.0
+	probe.shape = ball
+	probe.transform = Transform3D(Basis(), pos + Vector3(0, 0.9, 0))
+	probe.exclude = [player.get_rid()]
+	for hit in player.get_world_3d().direct_space_state.intersect_shape(probe, 16):
+		var o: Object = hit.collider
+		var on: Node = o as Node
+		print("  touching: %s (%s) at %s, parent %s %s, layer %d" % [on.name, on.get_class(), (o as Node3D).global_position if o is Node3D else "-", on.get_parent().name, on.get_parent().get_script().resource_path if on.get_parent().get_script() else "-", (o as CollisionObject3D).collision_layer if o is CollisionObject3D else -1])
 	print("  menu open %s, paused %s, hooked %s (hanging %s), hook bot phase %s, hooks %d failed %d" % [arena.menu.is_open(),
 		arena.get_tree().paused, player.is_hooked(), player.hook_hanging(), _hook_bot.phase, _hook_bot.hooks, _hook_bot.failed])
 	if phase == "field" and is_instance_valid(arena.field):   # the pack enemies still up near the bot (step 315: a flaky pack stall)
 		for pe in arena.field.pack_enemies:
 			if is_instance_valid(pe) and not pe.is_dead() and _flat_dist(pe.global_position, pos) < 30.0:
 				print("  pack enemy up: %s at %s hp %.0f buried %s dist %.1f" % [pe.name, pe.global_position, pe.hp, pe.buried, _flat_dist(pe.global_position, pos)])
+				print("    %s state %s, hit radius %.2f, barrier %.0f, shielded %s, gated %s, in air %s, aggro %.1f, y %.2f; bot: ranged %s, fight target %s, circle %.1f, detour %.1f, clock %.1f, swings %d, nav to it %s; last walk %s aiming %s, fight gap %s, player vel %s on wall %s" % [pe.kind, Enemy.State.keys()[pe._state], pe.hit_radius(), pe.barrier, pe.shielded(), pe.gated(), pe._in_air, pe.aggro_range, pe.global_position.y, player.weapon.ranged, _fight_target == pe, _circle, _detour, _fight_clock, _swings, arena.field.nav_path(pos, pe.global_position), _walk_branch, _walk_aim, _fight_gap, player.velocity, player.is_on_wall()])
 	for b in arena.find_children("*", "CollisionObject3D", true, false):   # what the bot is pressed against
 		if b is Node3D and b != player and _flat_dist(b.global_position, pos) < 4.5 and not (b is Enemy):
 			var sh := ""
@@ -1300,12 +1320,14 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e.is_dead() or (e is Enemy and e.aggro_range > 0.0 and _flat_dist(e.global_position, player.global_position) > 12.0):
 			continue
+		if _walled_off(player.global_position, e.global_position):
+			continue   # step 328: inside a laser run's walls, the bot outside them (or the other way round)
 		if e is MoonCopy:
 			continue   # step 330: the Lunarch's copies take nothing; the real one is the target
 		if e is Enemy and e.buried:
 			continue   # a Rootstalker's ridge or a burrower under the ground can't be hit: wait for it to surface
-		if arena.dungeon is Crucible and (arena.dungeon as Crucible).below(e.global_position) != (arena.dungeon as Crucible).below(player.global_position):
-			continue   # step 294: Specimen Zero stands in the arena under the lift; from the lift's top the bot can't reach it
+		if arena.zone == "dungeon" and arena.dungeon is Crucible and (arena.dungeon as Crucible).below(e.global_position) != (arena.dungeon as Crucible).below(player.global_position):
+			continue   # step 294: Specimen Zero stands in the arena under the lift; from the lift's top the bot can't reach it (step 328: only inside the Crucible, its grid means nothing in the field)
 		if e is Enemy and e.gated():
 			continue   # step 294: a boss in its elite gate is Immune; the elites it called are the targets
 		if e is Enemy and e.shielded():
@@ -1374,13 +1396,56 @@ func _on_course(pos: Vector3) -> bool:
 	return false
 
 
+## Step 328: one of the two points is between a laser run's walls and the other is not (the wall between them).
+func _walled_off(a: Vector3, b: Vector3) -> bool:
+	if not (arena.field is AetherworksField) or (arena.field as AetherworksField).runs == null or arena.zone != "field":
+		return false
+	for r: LaserRun in (arena.field as AetherworksField).runs.runs:
+		if _in_run(r, a) != _in_run(r, b):
+			return true
+	return false
+
+
+## Step 328: how to walk from `pos` to `goal` round the laser run corridors: {how, at}, or {} when neither point is in one.
+func _run_aim(pos: Vector3, goal: Vector3) -> Dictionary:
+	if not (arena.field is AetherworksField) or (arena.field as AetherworksField).runs == null or arena.zone != "field":
+		return {}
+	var gr: GroundsRuns = (arena.field as AetherworksField).runs
+	for i in gr.runs.size():
+		var r: LaserRun = gr.runs[i]
+		var mouth := gr.bot_entry(i)
+		var p_in := _in_run(r, pos)
+		var g_in := _in_run(r, goal)
+		if g_in and (p_in or _flat_dist(pos, mouth) < 3.5):
+			return {"how": "run corridor", "at": goal}
+		if g_in:
+			return {"how": "to run mouth", "at": mouth}
+		if p_in:
+			return {"how": "out of run", "at": mouth if _flat_dist(pos, mouth) > 0.6 else goal}
+	return {}
+
+
+## Between a run's walls, from its shutter to past its console.
+func _in_run(r: LaserRun, p: Vector3) -> bool:
+	var l := r.to_local(p)
+	return absf(l.z) < r.width * 0.5 + 0.3 and l.x > -0.5 and l.x < r.length + 0.5
+
+
+var _walk_branch := ""
+var _walk_aim := Vector3.ZERO
+var _fight_gap := Vector2.ZERO   # last _fight: distance, wanted reach
+
+
 func _walk_to(player: Node3D, p: Vector3) -> void:
+	_walk_branch = "straight"
 	var pos := player.global_position
 	var target := p
 	var d: DungeonBase = arena.dungeon if is_instance_valid(arena.dungeon) else null
 	if d and d.layout and d.layout.bounds().has_point(Vector2(pos.x, pos.z)) and _on_course(pos):
+		_walk_branch = "dungeon course"
 		target = p   # on a jump course in a dungeon (Blightroot Hollow): straight, as in the field
 	elif d and d.layout and d.layout.bounds().has_point(Vector2(pos.x, pos.z)):
+		_walk_branch = "dungeon nav"
 		_nav_clock -= _last_delta
 		if _nav_clock <= 0.0 or _nav_goal.distance_to(p) > 1.0 or _nav.is_empty():
 			_nav = d.nav_path(pos, p)
@@ -1391,11 +1456,27 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 		if not _nav.is_empty():
 			target = _nav[0]
 	elif is_instance_valid(arena.field) and arena.field.contains(pos) and _on_course(pos):
+		_walk_branch = "field course"
 		target = p   # on a jump course's pad or ledge: walk straight, the nav would step off it
-	elif arena.field is AetherworksField and (arena.field as AetherworksField).runs != null \
-			and ((arena.field as AetherworksField).runs.near_corridor(pos, 1.0) or (arena.field as AetherworksField).runs.near_corridor(p, 1.0)):
-		target = p   # inside a laser run's walls (step 300): its own line, the nav goes round the corridor
+	elif _run_aim(pos, p) != {}:
+		# Step 328: laser run corridors (walled, entered only at the mouth). Inside one or at its mouth with the goal inside:
+		# straight there. Inside with the goal outside: straight out by the mouth. Outside with the goal inside: round to
+		# the mouth on the nav (straight at the goal pressed the bot into a wall for good).
+		var aim := _run_aim(pos, p)
+		_walk_branch = aim.how
+		target = aim.at
+		if aim.how == "to run mouth":
+			_nav_clock -= _last_delta
+			if _nav_clock <= 0.0 or _nav_goal.distance_to(aim.at) > 1.0 or _nav.is_empty():
+				_nav = arena.field.nav_path(pos, aim.at)
+				_nav_goal = aim.at
+				_nav_clock = 0.5
+			while _nav.size() > 1 and _flat_dist(pos, _nav[0]) < 0.6:
+				_nav.pop_front()
+			if not _nav.is_empty():
+				target = _nav[0]
 	elif is_instance_valid(arena.field) and arena.field.contains(pos):
+		_walk_branch = "field nav"
 		var f: FieldArea = arena.field
 		var goal := p
 		if d and d.layout and d.layout.bounds().has_point(Vector2(p.x, p.z)):
@@ -1413,6 +1494,7 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 				_nav.pop_front()
 			if not _nav.is_empty():
 				target = _nav[0]
+	_walk_aim = target
 	var to := target - pos
 	to.y = 0
 	# Stuck on a pillar? Sidestep for a moment.
@@ -1438,6 +1520,7 @@ func _fight(player: PlayerController, target: Node3D) -> void:
 	player.rotation.y = atan2(-to.x, -to.z)
 	var reach: float = (target as Combatant).hit_radius() + 1.3
 	var want := 6.0 if player.weapon.ranged else reach
+	_fight_gap = Vector2(to.length(), want)
 	# Blows not landing (a pillar between us: the Warcaller keeps behind cover)? Circle round it.
 	var hp_now: float = (target as Combatant).hp
 	if target != _fight_target or hp_now < _fight_hp - 0.5:
