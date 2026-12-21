@@ -56,7 +56,8 @@ func test_old_saves_keep_the_modes_they_had() -> void:
 
 func test_old_save_fixture_file_is_grandfathered() -> void:
 	# A committed save from before step 341: the Spire is cleared on Normal and there is no list.
-	var path := RegionDef.by_key("gloamfen").entry_fixture()
+	# Its own file since step 369: the region fixtures are written by today's SaveService.
+	var path := "res://tests/fixtures/old_save_step340.json"
 	var raw = JSON.parse_string(FileAccess.get_file_as_string(path))
 	check(raw is Dictionary and not (raw as Dictionary).has("modes_unlocked"), "the fixture is old-format")
 	var p := SaveService.load_progress(path)

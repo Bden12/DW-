@@ -548,3 +548,34 @@ fifth of one, level with the Prime switch prices). Unit tests and `--smoke` gree
 **Still open:** only the table was used (two signals are needed to cut or buff anything bigger); the bot plays Cindrel only and never
 guards, parries or dodges, so Ashen Grit, Mana Coal, Ember Skin, the dodge nodes and the hub pairs have no clean-run reading. Pyrefang
 and Magmaul trees are not yet built on the new layout.
+
+## Build progression (step 369)
+Owner: "a build progresses and gets stronger and we don't do a great job of accounting for that." The three later region fixtures all wore
+the Lv 5 starter kit with only the level raised, so regions 2-4 were judged against a player who never progressed.
+
+**The table** is `tools/build_stages.gd` (tools only, the game never reads it): the player as they ENTER the Spire, Gloamfen, Aetherworks,
+Skyreach, Hard, Very Hard and Nightmare, in three tiers. `thin` plays on and never builds, `expected` uses what a normal clear pays for,
+`strong` hunts upgrades. A cell sets grade, rarity, tech, chips, shards spent on trees (bought at real prices), element tree, ascendancy,
+masterwork, Prime and perk. Levels are the measured arrivals (5, 13, 41, 51); Hard and up (58, 85, 99) are **estimates**, and so are the tech and
+shard budgets of every stage after the Spire. Replace them with real saves.
+
+**The report** is `tools/power_table.gd` (about 35 s): each cell is a real fight with a training enemy, so triggers, statuses and Prime waves count.
+`form=magmaul` (plays charged blows), `kind=burn|tank|...`, `save=<file> at=<stage>` puts a real save on the table, `write=fixtures` rewrites the region fixtures from
+`expected` (run it after changing that tier; a unit test compares them). It leaves out spells, parries, kill triggers and movement. Same-cell reruns differ by up to about 6%.
+
+**Provisional targets** (`BuildStages.TARGETS`, wide enough that the accepted Spire passes; the owner has not set them): regular dead in 1-4 s
+and 8-35 plain blows survived for `expected`, and `strong` at most 3x `thin`.
+
+| Entering, crit build | Pyrefang: regular dies in (thin / expected / strong) | blows survived (expected) | Magmaul, charged: regular dies in | blows (expected) |
+|---|---|---|---|---|
+| Spire (Cindrel) | 1.8 / 1.6 / 1.3 s | 33 | | |
+| Gloamfen (Cindrel) | 5.5 / 3.2 / 2.4 s | 27 | | |
+| Aetherworks | 3.8 / 2.8 / 1.8 s | **56** | 5.2 / 3.4 / 2.1 s | **82** |
+| Skyreach | 3.0 / 1.9 / 1.2 s | 21 | 4.1 / 2.1 / 1.1 s | 32 |
+| Hard start (est.) | 2.7 / 1.8 / 0.9 s | 19 | 3.4 / 1.8 / 0.9 s | 35 |
+| Very Hard start (est.) | 3.4 / 2.2 / 1.2 s | 22 | 4.8 / 2.0 / 1.4 s | 39 |
+| Nightmare start (est.) | 3.9 / 2.5 / 1.4 s | 22 | 4.0 / 2.4 / 1.6 s | 40 |
+
+**What it shows (nothing tuned yet):** Aetherworks regulars barely hurt either form: the late damage climb (`REGULAR_DMG_LV0` 44) starts just above
+its floor. Spread passes 3x for a charging Magmaul (3.6x at Skyreach, 3.9x at Hard) and touches it for Pyrefang at Hard. The Leviathan at
+Hard start dies in about 13-27 s of nonstop hits.
