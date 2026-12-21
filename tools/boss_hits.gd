@@ -179,7 +179,10 @@ const SOVEREIGN_MOVES := [["zenith lance (a pillar)", Tuning.ZS_LANCE_BLOW, Enum
 	["crown pull", Tuning.ZS_PULL_BLOW, Enums.Element.NEUTRAL], ["corona beam (borrowed)", Tuning.RK_CORONA_BLOW, Enums.Element.FIRE],
 	["sunfall pounce (borrowed)", Tuning.RK_POUNCE_BLOW, Enums.Element.FIRE], ["gravity well core (borrowed)", Tuning.RK_WELL_BLOW, Enums.Element.WATER],
 	["tide ring (borrowed)", Tuning.RK_TIDE_BLOW, Enums.Element.WATER], ["starfall (borrowed)", Tuning.RK_STARFALL_BLOW, Enums.Element.THUNDER],
-	["constellation line (borrowed)", Tuning.RK_LINES_BLOW, Enums.Element.THUNDER]]
+	["constellation line (borrowed)", Tuning.RK_LINES_BLOW, Enums.Element.THUNDER],
+	["comet charge (Conjunction only)", Tuning.RK_COMET_BLOW, Enums.Element.THUNDER]]
+## Step 342 (R4-23): the Conjunction's pairs, both blows landing together (each x Tuning.ZS_CONJ_MULT): none may one-shot.
+const SOVEREIGN_PAIRS := [["sun+moon: well core + corona", 5, 3], ["moon+star: tide + starfall", 6, 7], ["sun+star: line + comet", 8, 9]]
 
 
 func _sovereign() -> void:
@@ -206,6 +209,13 @@ func _sovereign() -> void:
 		for mv in SOVEREIGN_MOVES:
 			var d: float = DamageCalc.unblockable(boss.stats.strength * boss.dmg_mult * float(mv[1]) * Tuning.ZS_DMG_MULT, pc.stats.spirit, pc.stats.get_res(mv[2]))
 			print("  %-30s %5.0f  %4.0f%% of max HP" % [mv[0], d, d / hp * 100.0])
+		for pr in SOVEREIGN_PAIRS:
+			var sum := 0.0
+			for i in [pr[1], pr[2]]:
+				var mv: Array = SOVEREIGN_MOVES[i]
+				sum += DamageCalc.unblockable(boss.stats.strength * boss.dmg_mult * float(mv[1]) * Tuning.ZS_DMG_MULT * Tuning.ZS_CONJ_MULT,
+					pc.stats.spirit, pc.stats.get_res(mv[2]))
+			print("  pair %-28s %5.0f  %4.0f%% of max HP%s" % [pr[0], sum, sum / hp * 100.0, "  ONE-SHOT" if sum >= hp else ""])
 		var zs: float = zero._physical(float(SpecimenZero.BLOWS.slam)).call(pc)
 		print("  (Specimen Zero's slam, same player: %.0f = %.0f%% of max HP)" % [zs, zs / hp * 100.0])
 		boss.free()

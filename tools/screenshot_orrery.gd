@@ -3,6 +3,8 @@ extends SceneTree
 ## the waystone attuned (the retry entry: beside the shrine, the door open), drops the player on the Moon ring so the arena
 ## seals, and shoots when a ring is locked (the core open) or after 25 s.
 ##   tools/sh/render.sh screenshot_orrery out.png
+## `phase3` as a second argument (step 342, R4-23): it is sent into phase 3 at once and the shot is the broken orrery, the
+## isles, bridges and anchors, 7 s after the roar (the player carried onto the Sun isle).
 
 var arena: Node
 var frames := 0
@@ -11,12 +13,14 @@ var out_path := "user://orrery.png"
 var entered := false
 var posed_at := -1.0
 var zs: ZenithSovereign
+var phase3 := false
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_path = args[0]
+	phase3 = args.has("phase3")
 	var scratch := "user://orrery_shot_%d.json" % OS.get_process_id()
 	var prog := SaveService.load_progress(RegionDef.by_key("skyreach").entry_fixture())
 	prog.quests_done[OrreryCitadel.ORREY_STONE] = true
@@ -64,6 +68,18 @@ func _process(delta: float) -> bool:
 			return false
 		posed_at = time
 		zs.target = player
+		if phase3:
+			zs.hp = zs.max_hp * 0.29
+			zs.phase = 2
+			zs.echoes_called.assign([0])
+			zs._advance_phase()
+		return false
+	if phase3:
+		if time - posed_at > 7.0:
+			var shot := root.get_viewport().get_texture().get_image()
+			shot.save_png(out_path)
+			print("saved ", out_path, " shattered=", zs.shattered)
+			return true
 		return false
 	if zs.stage == ZenithSovereign.Stage.LOCK or time - posed_at > 25.0:
 		var img := root.get_viewport().get_texture().get_image()

@@ -332,7 +332,7 @@ func test_crown_pull_turns_the_rings_with_the_floor() -> void:
 	_free([pc, e])
 
 
-func test_phases_advance_and_leave_the_part_b_hook() -> void:
+func test_phases_advance_to_the_conjunction() -> void:
 	var pc := _player(Vector3(8, 0, 0))
 	var e := _boss(pc)
 	var seen := {"p": 0}
@@ -342,5 +342,5 @@ func test_phases_advance_and_leave_the_part_b_hook() -> void:
 	_run(e, func(): return seen.p == 2, 50)
 	eq(seen.p, 2)
 	eq(e.stage, ZenithSovereign.Stage.ROAR)
-	eq(e._aligned_rings(e.phase).size(), 1, "one ring still aligns until R4-23")
+	eq(e._aligned_rings(e.phase).size(), 2, "the Conjunction (R4-23, test_step342): two rings align in phase 2")
 	_free([pc, e])

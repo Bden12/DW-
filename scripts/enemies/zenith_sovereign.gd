@@ -82,6 +82,8 @@ var echo: RoyalEcho                  # the Royal echo now on the field (R4-23), 
 var echoes_called: Array[int] = []   # the rings echoed, in order (one per Tuning.ZS_ECHO_AT threshold)
 var echoes_cast := 0                 # echoes that got their move off (not killed first)
 var _last_broken := -1
+var gem_sparks := 0
+var _gems_open_phase := 1            # gems take blows from this phase on (one gem a phase, step 342)
 var shattered := false               # phase 3: the floor is gone but for the isles
 var isles: Array = []                # [{c: Vector3 (world, y 0), r: float}], the dais first
 var spans: Array[Rect2] = []         # the moonlight bridges (world x/z rects)
@@ -181,6 +183,12 @@ func drop_point() -> Vector3:
 
 func gems_broken() -> int:
 	return gem_dark.count(true)
+
+
+## One gem a phase (step 342, R4-23): when a gem breaks the other two seal until the next phase, so phase 1 silences one
+## Royal, phase 2's Conjunction always has a pair to combine, and phase 3 has a Royal left to silence.
+func gems_sealed() -> bool:
+	return phase < _gems_open_phase
 
 
 func live_rings() -> Array:
@@ -351,6 +359,11 @@ func stun(_seconds: float, _say: String = "Stunned!") -> void:
 func _gem_damage(ring: int, amount: float) -> void:
 	if gem_dark[ring]:
 		return
+	if gems_sealed():   # one gem a phase (step 342): the others closed when one broke, until the orrery turns
+		gem_sparks += 1
+		if is_inside_tree() and gem_sparks % 5 == 1:
+			popup_text("The crown's gems are sealed until the next phase", RING_COL[ring])
+		return
 	gem_hits += 1
 	gem_hp[ring] -= amount
 	if gem_hp[ring] <= 0.0:
@@ -361,6 +374,7 @@ func _break_gem(ring: int) -> void:
 	gem_hp[ring] = 0.0
 	gem_dark[ring] = true
 	_last_broken = ring
+	_gems_open_phase = phase + 1   # the other gems seal until the next phase: each phase silences at most one Royal
 	if model:
 		for n in model.find_children("*gem_%s*" % RING_NAMES[ring].to_lower(), "", true, false):
 			(n as Node3D).visible = false
@@ -739,12 +753,13 @@ func _star_points() -> Array[Vector3]:
 ## The borrowed move is over: the ring locks to it and the core is open.
 func _enter_lock() -> void:
 	locked_ring = chosen
+	var t := Tuning.ZS_CONJ_LOCK if joined >= 0 and chosen >= 0 else Tuning.ZS_LOCK   # a Conjunction pays a longer opening
 	joined = -1   # only the lead ring locks: its gem is the one open (the tether's colour says which)
 	_cur = null
 	_cast.clear()
 	_pending = null
-	_enter(Stage.LOCK, Tuning.ZS_LOCK)
-	animate("zv_lock", Tuning.ZS_LOCK)
+	_enter(Stage.LOCK, t)
+	animate("zv_lock", t)
 	locked.emit(locked_ring)
 
 

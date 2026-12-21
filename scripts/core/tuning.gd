@@ -213,7 +213,7 @@ const ZS_BREAK_SHARE := 0.05
 const ZS_BREAK_GROWTH := 1.25
 const ZS_GEM_SHARE := 0.03
 const ZS_STAR_GEM := 0.5
-const ZS_OPEN_MULT := 1.5
+const ZS_OPEN_MULT := 1.7   # step 342: 1.5 -> 1.7, so the three phases stay near 12 min at Zero's pace
 const ZS_OPEN_GAUGE := 2.0
 const ZS_LOCK := 3.0
 const ZS_ALIGN := 1.4
@@ -246,6 +246,7 @@ const ZS_PULL_BLOW := 1.5
 ## every blow of a combined cast is x ZS_CONJ_MULT so two landing together never one-shot (boss_hits prints the pair sums).
 ## The second move starts ZS_CONJ_STAGGER s after the first (the Well's pull is live, a Lines group is warned) or with it.
 const ZS_CONJ_MULT := 0.6
+const ZS_CONJ_LOCK := 5.0   # a combined cast leaves the lead ring locked longer than ZS_LOCK: the harder read pays more
 ## ROYAL ECHOES at 50% and 20% of its HP: an afterimage with ZS_ECHO_HP of its max HP channels for ZS_ECHO_TELL s (never
 ## shortened), then does its Royal's signature move once and vanishes; killing it first stops the move.
 const ZS_ECHO_AT := [0.5, 0.2]
