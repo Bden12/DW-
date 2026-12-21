@@ -16,6 +16,7 @@ var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _stall := 0
 var _planned := Vector3.INF
+var last_end := ""      # step 345: how the last flight or hang ended ("stall", "hang over", "no anchor"): the bots print it on a miss
 
 
 func active() -> bool:
@@ -158,6 +159,7 @@ func drive(pos: Vector3, delta: float) -> Vector3:
 				_stall += 1
 				if _stall >= 2:   # a wall holds you: let go and fall
 					cancel()
+					last_end = "stall at %s, planned %s" % [pos, _planned]
 					return Vector3.ZERO
 			else:
 				_stall = 0
@@ -174,6 +176,7 @@ func drive(pos: Vector3, delta: float) -> Vector3:
 			_t += delta
 			if _t >= Tuning.HOOK_HANG:
 				cancel()
+				last_end = "hang over"
 				return Vector3.ZERO
 			return (_to - pos) * MoveFeel.smooth(14.0, delta) / delta
 	return Vector3.ZERO

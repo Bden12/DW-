@@ -64,6 +64,20 @@ Never start `--full` while iterating, and never as a default "to be safe": run w
   waypoint). Dungeon-only checks now test `arena.zone == "dungeon"`. (2) The bot walked straight between a laser run's
   corridor and the field, through its walls (stalls beside the Yard run and at the route's end). `_run_aim` now
   enters and leaves only by the mouth, and `_walled_off` stops it targeting an enemy across a run's wall.
+- **Skyreach field route (step 345), four causes, runs went from about 1 pass in 4 to 5 green in a row:**
+  (1) *Enemies fell for ever.* No isle has a wall, so an enemy shoved or walking off sank out of reach and the bot chased it off the rim
+  again and again (30-46 falls against a limit of 3). Game fix: `StarHazard._gap_enemies` gives a sunk enemy back at its `_home`
+  (`Enemy.sky_return`); the bot also skips one already sinking (`SkyreachField.sinking`).
+  (2) *Fights took the frame from a landing.* After the Dawn chain the bot fought the far isle's pack before `HookBot` judged its
+  landing, then found itself 23 m from `to` and retried for ever; `HookBot.landing()` now keeps the hook step first.
+  (3) *The first hook after the latch pull was lost.* `_pull_latch` can leave the Tool button held, so the hook's press was no new
+  press; `HookBot` lets go a frame before it presses.
+  (4) *A press released before a physics tick is never seen* (the bot runs per render frame): `HookBot` holds it until a tick ran.
+  A chain that still breaks is started again from its first hook (`_hook_rewind`), as a player would. Diagnostics stay in:
+  `FALL #n` lines (waypoint, where from, what it chased), `hook miss #n` (pick, pull, `Starhook.last_end`), `hook chain press`
+  (seconds of hang left, about 0.58 of 0.6) and `hook landed .. m off`. `--at wpN` now grants the Starhook when the skipped part held the altar.
+  The tool press has a design catch: a pull target in the cone takes the press (1.5 s cooldown) before the zip, so a miss with
+  `last end: pulled ...` is the game working, and the retry (after the cooldown) hooks.
 - The stall dump prints `bot walk:` (which `_walk_to` branch ran, where it aimed, the last fight gap), what the bot's
   body touches, and each pack enemy still up with its state. A bot pinned at the waypoint's arrival radius means two
   branches are taking turns. `--at wpN` (any `--region`) drops the bot on field waypoint N-1 to replay from there; later

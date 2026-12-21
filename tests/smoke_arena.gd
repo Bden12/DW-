@@ -557,6 +557,9 @@ func _camp_phase(player: PlayerController) -> void:
 			var first := clampi(int(region_at.substr(2)) - 1, 0, _field_route.size() - 1)
 			player.global_position = _field_route[first].at + Vector3(0, 0.1, 0)
 			player.snap_visual()
+			for i in first:   # step 345: a replay past the altar owns the Starhook, as the skipped part would have won it
+				if _field_route[i].get("action", "") == "altar":
+					player.progress.grant_tool(ToolItem.STARHOOK)
 			_field_route = _field_route.slice(first)
 			_fwp_base = first
 		next_phase("field")
@@ -622,6 +625,10 @@ func _hook_region() -> void:
 			bloom_shards += n)
 	_field.field_event.connect(func(k, _t, _at): field_events_seen.append(k))
 	_field.waystone_attuned.connect(func(_s, _p): waystone_attuned = true)
+	if _field is SkyreachField:   # step 345: every cloud-sea fall says where, so a failed falls count can be read
+		(_field as SkyreachField).gap.fell.connect(func(p): print("  FALL #%d at wp %d (%s to %s), hook bot phase %s, hooked %s, back to %s, last on the ground %s, chasing %s" % [
+			(_field as SkyreachField).gap.falls, _fwp, _field_route[_fwp].get("action", "walk") if _fwp < _field_route.size() else "-",
+			_field_route[_fwp].get("at", "-") if _fwp < _field_route.size() else "-", _hook_bot.phase, p.is_hooked(), p.global_position, _last_ground, _chase_text(p)]))
 	if _field.siege != null:
 		_field.siege.heart_risen.connect(func(h: RotHeart):
 			h.phase_changed.connect(func(p): heart_phase_max = maxi(heart_phase_max, p))
@@ -669,12 +676,42 @@ func _entry(shop: Shop, item_name: String) -> Dictionary:
 
 # --- Saltmere Flats ----------------------------------------------------------------------------
 
+func _chase_text(p: Node3D) -> String:
+	var e := _nearest_enemy(p, 22.0)
+	return "-" if e == null else "%s at %s" % [e.name, e.global_position]
+
+
+## A chain that broke part-way (the hang ran out, or the sea sent the bot back to its bank) is started again from its
+## first hook, as a player would: back on the ground and out of reach of this waypoint's anchor, rewind to the
+## chain's first waypoint (the one with an "at"). Returns the waypoint to play next.
+func _hook_rewind(player: PlayerController, route: Array, i: int) -> int:
+	if player.is_hooked() or not player.is_on_floor() or _hook_bot.phase != "approach" or route[i].has("at"):
+		return i
+	var anchor: StarAnchor = route[i].anchor
+	if player.global_position.distance_to(anchor.global_position) <= Tuning.HOOK_RANGE:
+		return i
+	var j := i
+	while j > 0 and route[j].get("action", "") == "hook" and not route[j].has("at"):
+		j -= 1
+	if route[j].get("action", "") != "hook":
+		return i
+	chain_rewinds += 1
+	print("  hook chain rewound from waypoint %d to %d (player %s, anchor %s)" % [i, j, player.global_position, anchor.global_position])
+	return j
+
+
+var chain_rewinds := 0
+var _last_ground := Vector3.ZERO   # step 345: where the bot last stood on the floor (the fall log prints it)
+
+
 func _field_phase(player: PlayerController) -> void:
 	var f := _field
+	if player.is_on_floor():
+		_last_ground = player.global_position
 	if arena.zone == "field" and arena.outdoor > 0.99:
 		field_outdoor_light = true
 	_cycle_weapons(player)
-	if player.is_hooked() and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "hook":
+	if (player.is_hooked() or _hook_bot.landing()) and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "hook":
 		if _hook_bot.step(player, _field_route[_fwp], _last_delta, _walk_to):   # step 321: no fight or pickup mid-chain
 			_fwp += 1
 		return
@@ -748,6 +785,8 @@ func _field_phase(player: PlayerController) -> void:
 	if wp.get("action", "") == "hook":
 		if _hook_bot.step(player, wp, _last_delta, _walk_to):
 			_fwp += 1
+		else:
+			_fwp = _hook_rewind(player, _field_route, _fwp)
 		return
 	var engaged: bool = _siege_engaged and wp.get("action", "") == "waystone"
 	if _flat_dist(player.global_position, wp.at) > 0.8 and not engaged:
@@ -1337,6 +1376,8 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 			continue
 		if _walled_off(player.global_position, e.global_position):
 			continue   # step 328: inside a laser run's walls, the bot outside them (or the other way round)
+		if arena.zone == "field" and arena.field is SkyreachField and (arena.field as SkyreachField).sinking(e.global_position):
+			continue   # step 345: an enemy going over an isle's rim: the sea gives it back, the bot doesn't follow it off
 		if e is MoonCopy:
 			continue   # step 330: the Lunarch's copies take nothing; the real one is the target
 		if e is Enemy and e.buried:

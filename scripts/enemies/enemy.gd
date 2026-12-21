@@ -1519,6 +1519,16 @@ func make_sentry(wander: float = 0.0, range_mult: float = 1.0) -> void:
 	wander_radius = wander
 
 
+## Step 345: it sank into a cloud sea (no wall rings an isle): the sky sets it back where it first stood.
+func sky_return() -> void:
+	if _home == Vector3.INF:
+		return
+	global_position = _home + Vector3(0, 0.1, 0)
+	velocity = Vector3.ZERO
+	_knock = Vector3.ZERO
+	snap_visual()
+
+
 ## Too far from home: stop, walk back and heal up, and go back to watching.
 func _give_up() -> void:
 	if role == "commander" and squad:   # a commander that leashes takes its squad with it

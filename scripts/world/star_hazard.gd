@@ -53,6 +53,7 @@ var low := true                 # LINES: a low line (jumpable) or a tall one
 var tag: StringName = &""
 var hits := 0
 var falls := 0
+var enemy_falls := 0   # enemies the sea gave back (step 345)
 var lifts := 0
 var nodes: Array = []           # LINES: StarNode children
 var node_points: Array[Vector3] = []   # LINES: node offsets from the hazard's position
@@ -283,6 +284,17 @@ func advance(delta: float, players = null) -> void:
 				_gap_on(p, feet, mid)
 			Kind.UPDRAFT:
 				_updraft_on(p, feet - mid)
+	if kind == Kind.GAP and is_inside_tree():
+		_gap_enemies(mid)
+
+
+## Step 345: an enemy that walks or is shoved off an isle sinks into the cloud sea the same way (no isle has a wall).
+## It would fall for ever, out of reach and never down; the sky puts it back where it stood, as it does you.
+func _gap_enemies(mid: Vector3) -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e.is_dead() and e.global_position.y < mid.y - GAP_FALL and _in_rect(e.global_position, mid, 1.5):
+			e.sky_return()
+			enemy_falls += 1
 
 
 func _graced(p: PlayerController) -> bool:

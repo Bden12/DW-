@@ -143,6 +143,26 @@ func test_gap_returns_you_to_the_last_safe_ground_for_8_percent() -> void:
 	pc.free()
 
 
+func test_gap_gives_back_an_enemy_that_sank() -> void:   # step 345: the bot chased one that had fallen for good
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var g := StarHazard.gap(Vector3.ZERO, Vector2(60, 60))
+	root.add_child(g)
+	var e := Enemy.new()
+	e.setup("Gristlehop", 5, Enums.Variant.NORMAL, 3)
+	root.add_child(e)
+	e.global_position = Vector3(4, 0, 2)
+	e._home = e.global_position
+	e.global_position = Vector3(10, -3.0, 5)
+	g.advance(0.02, [])
+	eq(g.enemy_falls, 1)
+	check(e.global_position.distance_to(Vector3(4, 0.1, 2)) < 0.01 and e.global_position.y > -0.5, "back where it stood: %s" % e.global_position)
+	e.global_position = Vector3(10, -1.0, 5)
+	g.advance(0.02, [])
+	eq(g.enemy_falls, 1, "a low step is not a fall")
+	e.free()
+	g.free()
+
+
 func test_updraft_lifts_six_metres() -> void:
 	near(StarHazard.lift_peak(StarHazard.lift_speed()), StarHazard.UPDRAFT_RISE, 0.05, "the peak is 6 m")
 	var u := StarHazard.updraft(Vector3.ZERO)

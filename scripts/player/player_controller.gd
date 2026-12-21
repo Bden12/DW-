@@ -848,6 +848,8 @@ func _update_tool(delta: float) -> bool:
 			_end_hook()
 			return false
 		var use := PlayerInput.pressed(player_id, "tool") and not guarding
+		if use:
+			_hook.last_end = "press seen while hooked (%s, %.2f s of hang left)" % ["hang" if _hook.phase == Starhook.Phase.HANG else "flight", _hook.hang_time_left()]
 		if use and _hook.phase == Starhook.Phase.HANG:
 			_try_hook()
 		var v := _hook.drive(global_position, delta)
@@ -862,6 +864,8 @@ func _update_tool(delta: float) -> bool:
 		return true
 	if is_on_floor():
 		_hook.landed()
+	if PlayerInput.pressed(player_id, "tool"):
+		_hook.last_end = "press seen: blocked %s (guard %s, jolt %.2f), tool %s" % [blocked, guarding, _jolt_t, progress.tool_selected]
 	if not blocked and progress.tool_selected == ToolItem.STARHOOK and PlayerInput.pressed(player_id, "tool"):
 		if not _try_pull():
 			_try_hook()
@@ -884,6 +888,7 @@ func _try_pull() -> bool:
 	elif t.has_method("hook_pulled"):
 		ok = bool(t.hook_pulled(self))
 	if ok:
+		_hook.last_end = "pulled %s at %s (instead of a hook)" % [t.name, t.global_position]
 		_pull_ready = Time.get_ticks_msec() * 0.001 + Tuning.HOOK_PULL_CD
 		Sfx.play("whoosh", global_position + Vector3(0, 0.8, 0), -6.0, 1.3, true)
 	return ok
@@ -898,6 +903,7 @@ func _try_hook() -> void:
 	var a := Starhook.pick(get_world_3d(), global_position, -global_transform.basis.z.slide(Vector3.UP).normalized(),
 		get_tree().get_nodes_in_group(StarAnchor.GROUP), _hook.anchor if is_instance_valid(_hook.anchor) else null)
 	if a == null:
+		_hook.last_end = "no anchor in reach from %s facing %s" % [global_position, -global_transform.basis.z.slide(Vector3.UP).normalized()]
 		return
 	_hook.begin(a, global_position)
 	_jump_buf = 0.0
@@ -922,6 +928,16 @@ func hook_anchor() -> StarAnchor:
 
 func hook_hanging() -> bool:
 	return _hook.phase == Starhook.Phase.HANG
+
+
+## How the last hook ended or why a press started none (a debug line for the bots).
+func hook_last_end() -> String:
+	return _hook.last_end
+
+
+## Seconds of hang left before the hook lets go (0 when not hanging); the bots read it to log how late a chain press was.
+func hook_hang_left() -> float:
+	return _hook.hang_time_left()
 
 
 ## True while the Starhook flies or hangs you (tests, the bot).

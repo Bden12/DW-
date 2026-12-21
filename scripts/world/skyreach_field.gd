@@ -596,6 +596,12 @@ func bot_skips(e: Node3D) -> bool:
 	return not foot_reach().has(c) and not _hooked_reach().has(c)
 
 
+## True for something already sinking past the rim over the cloud sea (the bot must not chase it off the isle).
+func sinking(p: Vector3) -> bool:
+	var c := layout.cell_of(p)
+	return p.y < -0.3 and not walkable(c.x, c.y)
+
+
 func _hooked_reach() -> Dictionary:
 	var seen := foot_reach()
 	var q: Array = seen.keys()
