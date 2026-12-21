@@ -236,7 +236,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		for k in lrg:
 			p.laser_run_gold.append(String(k))
 	for k in d.get("studied", {}):   # step 227: older saves have none; an unknown kind is dropped
-		if LabStudy.LINES.has(String(k)):
+		if LabStudy.all_lines().has(String(k)):
 			p.studied[String(k)] = true
 	for rid in d.get("relics_found", []):   # step 206: older saves have none
 		p.relics_found[StringName(rid)] = true

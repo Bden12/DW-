@@ -150,6 +150,8 @@ line's black mask, ears, gauntlets and boots; the widest skull with a heavy jaw,
 ember insides; a ragged fur mantle with black cooled-rock slabs on the shoulders and ember seams; arms to the knees ending in
 black boulder fists with glowing cracks; a big ember core with cracks in a black chest flame; a thick bushy tail with the flame.
 
+**Step 337:** the Lunarch has its own art (`monsters_sky.lunarch`: the Tidemoth's body with a cratered moon-disk, mesh `Hips__disk`, wing crescents, a crescent crown and tail veils). A redraw of the player's line was tried and reverted; the line above stands.
+
 ### Model detail pass (step 24)
 All ten stand-ins in `ModelLibrary` were reworked so they read as characters rather than stacks of primitives, without changing their rigs (the pivots `CreatureModel` animates, their heights and gaits are unchanged):
 - **Eyes** come from one helper, `eyes(parent, r, pos, look, lid, lid_mat, iris)`: a white, an iris in the element colour (faint glow), a dark pupil and a glint, aimed along `look`. A lid (0–1) closed over the top gives a scowl (Magmaul, Pyrefang, the Leviathan).
