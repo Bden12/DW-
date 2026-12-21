@@ -800,10 +800,8 @@ func fire_shield_lens(boss: ZenithSovereign, seconds: float) -> Dictionary:
 	var targets: Array = [boss._shield] if boss != null and is_instance_valid(boss._shield) else []
 	var res := SunLens.trace(get_world_3d() if is_inside_tree() else null, lens_spot() + Vector3(0, Tuning.LENS_HEIGHT, 0),
 		LENS_AIM, [shield_mirror] if is_instance_valid(shield_mirror) else [], targets, [])
-	var t := 0.0
-	while t < seconds:
-		_shield_lens.apply(res, 1.0 / 60.0)
-		t += 1.0 / 60.0
+	if seconds > 0.0:
+		_shield_lens.apply(res, seconds)   # one step of `seconds`: the bot pays the shield's whole ZS_SHIELD_SUN
 	return res
 
 

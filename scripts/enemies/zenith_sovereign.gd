@@ -51,7 +51,9 @@ const RETURN_TIME := 1.0
 const STAR_HP := 0.02
 const WARN_INSET := 1.0       # phase 3: no shove carries a player past this line of an isle's rim (the Lunarch's rule)
 const FALL_Y := -3.0          # feet this far under the floor in phase 3: the cloud sea catches you
-const PHASE3_OWN := ["lance", "orbit"]   # the floor is broken: Crown Pull has nothing left to turn
+const PHASE3_OWN := ["lance", "orbit"]
+const SAFE_RIM := Color(0.45, 0.8, 1.0)   # aether blue: the isles that will hold
+const CRACK_EVERY := 0.6                  # the warning's sound: the floor cracks this often (not colour alone)   # the floor is broken: Crown Pull has nothing left to turn
 const ELEMENT_STATUS := {Enums.Element.FIRE: Enums.Status.BURN, Enums.Element.THUNDER: Enums.Status.SHOCK,
 	Enums.Element.WATER: Enums.Status.CHILL}
 
@@ -93,6 +95,8 @@ var shield_sparks := 0
 var falls := 0
 var carried := 0
 var _shatter_t := -1.0
+var _crack_t := 0.0
+var cracks := 0
 var _safe := {}                      # player id -> last point on an isle
 var _shield: Node3D
 var _crack_decals: Array = []
@@ -485,6 +489,10 @@ func _physics_process(delta: float) -> void:
 		enrage_t += delta   # the clock stands still behind the shield: the enrage checks damage, not the crossing
 	if _shatter_t > 0.0:
 		_shatter_t -= delta
+		_crack_t -= delta
+		if _crack_t <= 0.0 and _shatter_t > 0.0:
+			_crack_t = CRACK_EVERY
+			_crack()
 		if _shatter_t <= 0.0:
 			_shatter()
 	if shattered:
@@ -793,10 +801,17 @@ func _on_phase_start(ph: int) -> void:
 	_shatter_t = Tuning.ZS_SHATTER_WARN
 	_stage_t = maxf(_stage_t, Tuning.ZS_SHATTER_WARN + 0.4)
 	isles = isle_layout()
+	_crack_t = 0.0
 	if is_inside_tree() and get_parent() != null:
-		for il in isles:
-			_crack_decals.append(AttackTelegraph.circle(get_parent(), il.c, float(il.r), Tuning.ZS_SHATTER_WARN))
-		popup_text("The orrery breaks!", Color(1.0, 0.5, 0.4))
+		for il in isles:   # the safe ground glows aether blue (blue = safe): a pulsing rim round each isle
+			var rim := MeshInstance3D.new()
+			rim.mesh = OrreryCitadel._flat_ring(float(il.r) - 0.6, float(il.r))
+			rim.material_override = _glow_mat(SAFE_RIM, 2.5, 0.9)
+			rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			get_parent().add_child(rim)
+			rim.global_position = il.c + Vector3(0, 0.06, 0)
+			_crack_decals.append(rim)
+		popup_text("The orrery breaks! Stand inside a glowing rim", Color(1.0, 0.5, 0.4))
 		Sfx.play("crystal_shatter", global_position, 4.0, 0.5)
 
 
@@ -855,11 +870,29 @@ func clamp_to_isles(p: Vector3, inset: float = 0.0) -> Vector3:
 	return best
 
 
+## One crack of the warning: a sound under the floor that will fall and the rims' pulse (the cue is sound and shape too).
+func _crack() -> void:
+	cracks += 1
+	if not is_inside_tree():
+		return
+	Sfx.play("crystal_shatter", center + Vector3(0, -1.0, 0), -2.0, 0.45 + 0.05 * cracks)
+	get_tree().call_group("camera_rig", "add_trauma", 0.15)
+	for r in _crack_decals:
+		if is_instance_valid(r) and r is MeshInstance3D:
+			var m := (r as MeshInstance3D).material_override as StandardMaterial3D
+			if m != null:
+				m.emission_energy_multiplier = 2.5 if cracks % 2 == 0 else 5.0
+
+
 ## The floor falls. Anyone over a gap is caught by the orrery and set on the nearest isle (never dropped); the last shield
 ## rises round the crown; the citadel (shattered_now) drops its floor, raises the isles, the bridges, the anchors and the mirror.
 func _shatter() -> void:
 	_shatter_t = -1.0
 	shattered = true
+	for r in _crack_decals:
+		if is_instance_valid(r):
+			r.queue_free()
+	_crack_decals.clear()
 	isles = isle_layout()
 	spans = span_layout()
 	for p in move_players():

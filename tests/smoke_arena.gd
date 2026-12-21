@@ -4417,7 +4417,7 @@ func _orrery_checks() -> Dictionary:
 		k + "it borrowed the Royals' moves (%d) and used its own %s" % [zs.borrows, zs.moves.keys()]: zs.borrows >= 3 and zs.moves.size() >= 3,
 		k + "phase 2's Conjunction cast combined moves (%d)" % zs.conj: zs.conj >= 1,
 		k + "the Royal echoes came at 50%% and 20%% (%d)" % zs.echoes: zs.echoes == 2,
-		k + "the orrery broke into isles and the bot crossed by bridge (%d crossings)" % zs.crossings: zs.shattered and zs.crossings >= 1,
+		k + "the orrery broke into isles and the bot crossed by bridge (%d crossings)" % zs.crossings: zs.shattered and zs.crossings >= 2,
 		k + "reflected sunlight opened the last shield": zs.shield_off,
 		k + "the Sovereign fell: portal and kill counter": zs.fell and int(arena.progress.kills.get(&"zenith_sovereign", 0)) >= 1,
 	}

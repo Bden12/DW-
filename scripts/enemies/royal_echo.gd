@@ -116,11 +116,13 @@ func vanish(cast: bool) -> void:
 			queue_free()
 
 
+## Killed first: the move never comes. An afterimage only fades: no corpse, no drop token, no kill counted (the arena never
+## tracks it), none of a Royal's death branches (so Enemy._on_died is not called).
 func _on_died() -> void:
-	vanish(false)   # killed first: the move never comes
+	vanish(false)
 	if is_inside_tree():
 		popup_text("The echo fades", ZenithSovereign.RING_COL[ring])
-	super._on_died()
+	queue_free()
 
 
 # --- The kit's host: its own place and clips; the arena and the blow are the Sovereign's -------------------------------

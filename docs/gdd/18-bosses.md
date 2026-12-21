@@ -539,11 +539,12 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
   own model, pale and see-through, stands on that ring's emblem (clamped to the floor or an isle). It channels for `ZS_ECHO_TELL`
   4 s (the Royal's tell clip, a red ring, its chime, never shortened), then does its Royal's signature once (Sun: Corona Beam,
   Moon: Gravity Well, Star: Starfall; kit moves, no opening) and vanishes. It has `ZS_ECHO_HP` 0.3% of the Sovereign's HP
-  (about 2 s at Specimen Zero's pace): **kill it first and the move never comes.** It pays nothing and the room does not track
-  it. The Sovereign **waits on its echo** (its attack timer stands still while one lives), so the echo is the job, never a
+  (about 2 s at Specimen Zero's pace): **kill it first and the move never comes.** It pays nothing, the room does not track
+  it, and killed it only fades (no corpse, no drop token, no kill counted, none of a Royal's death branches). The Sovereign **waits on its echo** (its attack timer stands still while one lives), so the echo is the job, never a
   second attacker. The echo's blow is the Sovereign's (`move_deal`); its clamp and shove are the Sovereign's (isle rules apply).
-- **Phase 3, the orrery breaks (0.3 to 0):** the roar holds while red crack rings mark every isle's rim for `ZS_SHATTER_WARN`
-  3 s; then everything but the isles falls to the cloud sea (`shattered_now`; `OrreryCitadel.shatter()` drops room O's floor
+- **Phase 3, the orrery breaks (0.3 to 0):** the roar holds for `ZS_SHATTER_WARN` 3 s while the ground that will hold is marked
+  **aether blue** (blue = safe: a pulsing rim round every isle, never a red danger decal on safe ground) and the floor that will
+  fall cracks aloud every `CRACK_EVERY` 0.6 s with a small shake (sound and shape, not colour alone); then everything but the isles falls to the cloud sea (`shattered_now`; `OrreryCitadel.shatter()` drops room O's floor
   strips, raises the isles, four moonlight bridges, eight rim star anchors and the Sun isle's mirror; layout in GDD 09 "The
   Orrery Citadel"). **The shatter never drops anyone:** a player over a gap at that moment is set on the nearest isle.
   From then on its host methods follow the isles (the Lunarch's rules): `move_clamp` keeps a point on an isle; `move_shove`
