@@ -4,7 +4,7 @@ extends Enemy
 ## Sanctum's five isles. A loop, not a timer: Gravity Well and Tide Ring (kit moves, `BossMove`) and Mirror Phase (its own).
 ## The opening its own move makes: after a Tide Ring the wings fold and it sinks to the isle (x1.5 damage, break gauge x2),
 ## and only then does the moon-disk on its back hang within a hook's reach (a StarAnchor, live only while it is open).
-## A broken disk ends Mirror Phase. Phase 2: the bridges fade sooner and it flies between isles (a lerp, never a cut);
+## A broken disk ends Mirror Phase. Phase 2: the bridges fade sooner and it flies between isles (`_begin_travel` at a steady speed, never a cut);
 ## phase 3: low gravity over every isle, and two Tide Rings at once. No move pushes or drags a player off an isle: the
 ## host's `move_shove` stops at each isle's warn line. It runs kit moves through `BossMoveSet`: it is the host they ask.
 
@@ -74,6 +74,7 @@ var _body_y := 0.0
 var _hover_y := HOVER
 var _fly_from := Vector3.ZERO
 var _fly_to := Vector3.ZERO
+var _fly_mask := 0
 var _isle_i := 0
 var _mirror_t := 0.0
 var _volley := 0
@@ -283,6 +284,8 @@ func _break_disk() -> void:
 # --- The brain ---------------------------------------------------------------------------------------
 
 func _enter(s: Stage, t: float = 0.0) -> void:
+	if stage == Stage.FLY and s != Stage.FLY:
+		collision_mask = _fly_mask   # the flight passes over the sea; the walls over it must not catch it
 	stage = s
 	_stage_t = t
 
@@ -326,11 +329,13 @@ func _physics_process(delta: float) -> void:
 			_tick_mirror(delta)
 		Stage.FLY:
 			var k := clampf(1.0 - _stage_t / FLY_TIME, 0.0, 1.0)
-			var g := _fly_from.lerp(_fly_to, k)
-			global_position = Vector3(g.x, 0.0, g.z)
+			_travel_step(delta)
+			move_and_slide()
 			_hover_y = HOVER + 1.2 * 4.0 * k * (1.0 - k)
 			if _stage_t <= 0.0:
 				_hover_y = HOVER
+				_stop()
+				global_position = Vector3(_fly_to.x, global_position.y, _fly_to.z)
 				_to_idle()
 		Stage.OPEN, Stage.TOPPLED:
 			if _stage_t <= 0.0:
@@ -433,8 +438,12 @@ func _start_fly() -> void:
 	_fly_from = Vector3(global_position.x, 0, global_position.z)
 	var rc: Rect2 = isles[_isle_i]
 	_fly_to = Vector3(rc.get_center().x, 0, rc.get_center().y)
+	var to := _fly_to - _fly_from
+	_fly_mask = collision_mask
+	collision_mask = 0
+	_begin_travel(to, maxf(to.length(), 0.1), maxf(to.length(), 0.1) / FLY_TIME, "td_pulse", 0.0, Callable(),
+			State.MOVE, 0.0)
 	_enter(Stage.FLY, FLY_TIME)
-	animate("td_pulse", FLY_TIME)
 
 
 # --- Mirror Phase: two copies that hit and take nothing; the real one casts a shadow --------------
