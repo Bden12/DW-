@@ -1,11 +1,11 @@
 # Gameplay trailer
 
-`shardfall_trailer.mp4`: 88 s, 1920x1080 with a 2.39:1 letterbox, 60 fps. Recorded in the game with Godot's
+`shardfall_trailer.mp4`: 89 s, 1920x1080 with a 2.39:1 letterbox, 60 fps. Recorded in the game with Godot's
 Movie Maker on the Vulkan renderer (no edits to the game; the player is flown by a small autopilot and the
 camera is directed by keyframes), then cut on the beat grid of the camp track "The Last Chapter"
 (117.5 BPM, `assets/music/camp_the_last_chapter.ogg`, the owner's own track).
 
-Thirteen shots, and something changes in every one. The boss that rises in the first four seconds is the one that breaks at the end.
+Fourteen shots, and something changes in every one. The cut opens on the Spire Leviathan rising and ends on region 4: the Zenith Sovereign's orrery shatters.
 
 | Time | Shot | Caption | What changes on screen |
 |---|---|---|---|
@@ -20,20 +20,19 @@ Thirteen shots, and something changes in every one. The boss that rises in the f
 | 0:48 | `climb` | Learn every trap | the Crucible's Reactor Climb, jump by jump |
 | 0:55 | card | Face what waits below | black, on the track's own silent break |
 | 0:57 | `zero` | Outlast what they made | Specimen Zero's beams, then the floor breaches |
-| 1:05 | `matriarch` | Break what rules the rot | the Gloam Matriarch leaps, then the Rot Tide floods the room |
-| 1:13 | `leviathan` | | the storm, the topple, the crown shatters |
-| 1:21 | `title` | | the logo |
+| 1:03 | `matriarch` | Break what rules the rot | the Gloam Matriarch leaps, then the Rot Tide floods the room |
+| 1:09 | `leviathan` | | the storm, the topple, the crown shatters |
+| 1:15 | `sovereign` | Shatter the orrery | the Zenith Sovereign (Skyreach, region 4) is sent to phase 3 and its orrery shatters |
+| 1:22 | `title` | | the logo |
 
 Every shot is a whole number of beats, so every hard cut lands on a beat. The cut opens on the track's beat 24 and skips
 six bars at beat 108, so its drop lands on the first fight and its silent break on the card. Five impact hits mark the turns of
 the story. The game's own sound is levelled shot by shot well under the music: swings and
 blows are turned down most and thinned out, and their treble is taken off (`tools/trailer_sound.py` checks it band by band).
 
-## Not in the cut yet: `sovereign` (step 344, R4-28)
-A region 4 shot is defined in `tools/trailer.gd` (`sovereign`: the Zenith Sovereign's orrery arena, phase 1 at the rings, then it is
-sent to phase 3 and the orrery shatters on camera). It records in this container (Movie Maker works; ~1 min of wall time per second of
-shot at 1280x720) but is **not in `SHOTS` or `CUT`**: adding it changes the trailer's length and its beat grid, so it is left for a
-recut. Record it alone with `NO_CUT=1 tools/sh/trailer.sh /dev/null sovereign:12`; a cut row would sit between `matriarch` and `leviathan`.
+Step 347 recut: `sovereign` joined (step 344 staged it); `zero`, `matriarch` and `leviathan` were shortened (12/12/10 beats) to keep the
+cut under 90 s and the card on the silent break. No separate Skyreach isle or Starhook shots were recorded: the Sovereign shot carries region 4.
+`trailer_cut.py` now counts packets for clips whose AVI header has no frame count.
 
 ## Remaking it
 The `trailer` skill (`.claude/skills/trailer/SKILL.md`) has the procedure, the anchors and the lessons.

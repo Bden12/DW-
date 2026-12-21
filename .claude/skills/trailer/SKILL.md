@@ -9,7 +9,7 @@ The trailer is recorded **in the game**: no edits to the game and no video editi
 Each shot is one Godot run under Movie Maker (`--write-movie`, `--fixed-fps 60`, Vulkan under
 xvfb), with the player flown by a small autopilot. The cutter puts the clips together with title
 captions, fades, the game's own sound and a music bed. Current cut and shot table:
-`docs/trailer/README.md` (88 s, 13 shots and a card, 1920×1080 letterboxed 2.39:1, 60 fps → `docs/trailer/shardfall_trailer.mp4`).
+`docs/trailer/README.md` (89 s, 14 shots and a card, 1920×1080 letterboxed 2.39:1, 60 fps → `docs/trailer/shardfall_trailer.mp4`).
 
 ## Before anything: the shot test
 Every shot needs one idea **and a change on camera** ("X happens, so Y"), 5-9 s long, with the game's sound well under
@@ -102,6 +102,8 @@ What the current cut films and what step 60 learned about camera, pacing and fra
 - Commit `Trailer: <what>` with the session's attribution; merge to `main` per AGENTS.md.
 
 ## Lessons
+- In a software-rendered container a 1080p shot runs about 0.3-0.5 frames/s: `trailer.sh` kills a shot at 20 min, which truncates the clip (the cutter warns "will freeze"). Set `SHOT_TIMEOUT=3600` and `JOBS=2`; the whole trailer takes ~2.5 h. `trailer_cut.py` counts packets when an AVI has no frame count.
+- Step 347 added `sovereign` as the last shot before the logo (zero/matriarch/leviathan shortened to 12/12/10 beats); beats total 174 (88.9 s).
 - The boss shot used to show the room overview; framing the point between player and boss from a
   low side angle (`rig.clear_frame()`, `rig.target = null`) reads far better.
 - Frames before `REC` are loading; the cutter trims them using `<shot>.rec`, so a missing `.rec`
