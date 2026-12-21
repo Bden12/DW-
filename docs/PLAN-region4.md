@@ -268,6 +268,9 @@ are built as reusable units** (row R4-04), because the master calls them.
 - **So R4-26 adds a saved `modes_unlocked` set.** On load it is seeded from the old rule (a save that had Hard keeps
   Hard), read with a default, and covered by a unit test with an old-format dict. From then on only the citadel's
   record grows it.
+- **As built (step 341):** grandfathered, as above: a save without the list is seeded once from the Spire rule; the
+  list is always written after that, so a later Spire clear never reseeds it. A Nightmare kill opens nothing yet (Overload
+  is not a mode). Merged after step 339 put the Sovereign in the citadel's arena, so Hard is reachable.
 - **Sequencing:** the switch flips **only after R4-23 and R4-24 (the master and its rewards) are merged and verified**. Until then the Leviathan
   still opens Hard, or Hard would be unreachable.
 - **What moves with Hard:** the `--late` bot run (it plays Hard, so its fixture needs the new flag), Hard-only content
@@ -304,7 +307,7 @@ are built as reusable units** (row R4-04), because the master calls them.
 | R4-23 | F | Zenith Sovereign B: Conjunction combos, the shattered-isle phase 3, Royal echoes, soft enrage | `enemy-kind` | R4-22 | boss runs | big | ⬜ |
 | R4-24 | F | Rewards, records, goals, uniques, Blightseed pools, Compendium pages | `item-economy` | R4-23 | unit | medium | ⬜ |
 | R4-25 | **G Finish** | Loot and economy band: shop stock, resistance chips per sanctum, materials, star-mural studies | `item-economy` | R4-24 | unit | medium | ✅ step 336 (`SkyLoot`: sanctum chests hold their element's resistance chip at `SKY_RESIST_CHEST_CHANCE`; Chip Shop stocks Fire once Skyreach kinds are met, Water and Thunder after the Dawn seal; seals and cores `SUN/MOON/STAR_SEAL`, `SUN/MOON/STAR_CORE` drop from the Royals (+1 core for the broken part); murals study the 12 region 4 kinds via `LabTerminal` entry kind `mural`, lines in `LabStudy.SKY_LINES`; murals not yet placed in the field/sanctums) |
-| R4-26 | G | **Mode chain:** the saved `modes_unlocked` set seeded from old saves, the master gates each mode, texts, tests, the `--late` fixture | `difficulty-mode` | R4-24 merged | unit + `--late` | big (advisor once: saves) | ⬜ |
+| R4-26 | G | **Mode chain:** the saved `modes_unlocked` set seeded from old saves, the master gates each mode, texts, tests, the `--late` fixture | `difficulty-mode` | R4-24 merged | unit + `--late` | big (advisor once: saves) | ✅ step 341 (`modes_unlocked` saved list, seeded once from the Spire rule when absent: old saves grandfathered; `unlock_after_master` in the Sovereign's death branch, `announce_mode_unlock`; Distortion needs mode + dungeon clear, `dungeon_mode_cleared`; `test_mode_chain.gd`) |
 | R4-27 | G | **Balance pass:** arrival level, the band, hits to kill, element shares, Royal and master fight times, the gear-check table | `balance-pass` | R4-25 | table + 3 runs | big | ⬜ |
 | R4-28 | G | Docs (GDD 09/14/18/10), bench scenarios (field, citadel, the master's phase 3), trailer shot | `docs-sync`, `benchmark`, `trailer` | R4-27 | unit; bench counts | small | ⬜ |
 
