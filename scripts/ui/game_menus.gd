@@ -1093,27 +1093,22 @@ static func open_evolution(menu: MenuScreen, player: PlayerController, all: Arra
 		"You are %s (%s). Evolution is permanent." % [player.form.display_name, Enums.Stage.keys()[player.form.stage].capitalize()])
 
 
+## Step 350: every branch is a row you can open, ready or not, so you can read a form before you work toward it.
 static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Array) -> Array:
 	var p := player.progress
 	var out: Array = []
 	var opts := EvolutionService.options(all, p)
 	for evo in opts:
 		var f := SliceContent.form(evo.to_form)
-		var locked: bool = p.locked_forms.has(evo.to_form)
-		var pr := EvolutionService.progress(evo, p, player.stats)
-		var ready := EvolutionService.can_evolve(evo, p, player.stats)
-		var tag := "closed for good" if locked else ("READY" if ready else "%d / %d" % [pr[0], pr[1]])
-		out.append({"text": f.display_name, "tag": tag, "tag_color": UiStyle.GOLD if ready else UiStyle.DIM,
-			"icon": "evolve", "color": UiStyle.GOLD if ready else UiStyle.TEXT,
-			"subtitle": "%s  ·  %s specialist" % [Enums.Stage.keys()[f.stage].capitalize(), Enums.WEAPON_TYPE_NAMES[f.specialty]],
-			"desc": _evolution_desc(player, evo, f, locked),
-			"disabled": not ready,
-			"action": func():
-				if not ready:
-					menu.flash("Not every requirement is met yet.")
-					return
-				menu.push("Become %s?" % f.display_name, func(): return _evolve_confirm(menu, player, all, evo, f),
-					"This can't be undone.")})
+		var st := _evo_state(player, evo)
+		var desc := "[b]%s[/b]\n%s\n\n%s\n\n%s\n\n[color=#%s]Select to read its skill tree, traits and spells.[/color]" % [
+			f.archetype.to_upper(), f.blurb, f.playstyle, _evo_reqs_bb(player, evo, st.locked), UiStyle.hex(UiStyle.DIM)]
+		out.append({"text": f.display_name, "tag": st.tag, "tag_color": UiStyle.GOLD if st.ready else UiStyle.DIM,
+			"icon": "evolve", "color": UiStyle.GOLD if st.ready else UiStyle.TEXT,
+			"subtitle": _evo_subtitle(f),
+			"desc": desc, "rich": true,
+			"compare": _evo_compare(player, f), "compare_label": "YOUR STATS IF YOU EVOLVE NOW",
+			"action": func(): _push_evolution_form(menu, player, all, evo, f)})
 	if opts.is_empty():
 		out.append({"text": "No further evolutions in the slice", "icon": "lock",
 			"desc": "%s's Apex forms come after the slice (GDD 02)." % player.form.display_name, "disabled": true})
@@ -1122,25 +1117,164 @@ static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Arr
 	return out
 
 
-static func _evolution_desc(player: PlayerController, evo: EvolutionDef, f: CreatureFormDef, locked: bool) -> String:
+static func _evo_subtitle(f: CreatureFormDef) -> String:
+	return "%s  ·  %s  ·  %s specialist" % [Enums.Stage.keys()[f.stage].capitalize(), f.archetype, Enums.WEAPON_TYPE_NAMES[f.specialty]]
+
+
+## {ready, locked, tag}: the row's tag says it in words (READY, 2 / 4, closed for good), never colour alone.
+static func _evo_state(player: PlayerController, evo: EvolutionDef) -> Dictionary:
 	var p := player.progress
-	var lines: Array[String] = [f.blurb, ""]
+	var locked: bool = p.locked_forms.has(evo.to_form)
+	var pr := EvolutionService.progress(evo, p, player.stats)
+	var ready := not locked and EvolutionService.can_evolve(evo, p, player.stats)
+	return {"ready": ready, "locked": locked, "tag": "closed for good" if locked else ("READY" if ready else "%d / %d" % [pr[0], pr[1]])}
+
+
+## The requirement checklist as BBCode: a box and a word per line, so it reads without colour.
+static func _evo_reqs_bb(player: PlayerController, evo: EvolutionDef, locked: bool) -> String:
+	var p := player.progress
+	var lines: Array[String] = ["[color=#%s]REQUIREMENTS[/color]" % UiStyle.hex(UiStyle.AQUA)]
 	if locked:
 		lines.append("You chose another path. This form is closed for this creature.")
-		lines.append("")
 	for r in evo.requirements:
-		lines.append("%s  %s" % ["[x]" if EvolutionService.is_met(r, p, player.stats) else "[  ]",
-			"???" if r.hidden else r.describe()])
-	lines.append("")
-	lines.append("Specialty: %s  ·  Spells: %s" % [Enums.WEAPON_TYPE_NAMES[f.specialty],
-		", ".join(f.spells.map(func(id): return SliceContent.spell(id).display_name))])
-	var now := player.form.stats_at(p.level)
-	var then := f.stats_at(p.level)
-	var parts: Array[String] = []
-	for st in Enums.Stat.values():
-		parts.append("%s %d→%d" % [GearItem.STAT_SHORT[st], roundi(now.get_stat(st)), roundi(then.get_stat(st))])
-	lines.append("Base stats at Lv %d: %s" % [p.level, ", ".join(parts)])
+		var met := EvolutionService.is_met(r, p, player.stats)
+		lines.append("[color=#%s]%s  %s[/color]" % [UiStyle.hex(UiStyle.gain() if met else UiStyle.TEXT),
+			"[lb]x]" if met else "[lb]  ]", ("???" if r.hidden else r.describe()).replace("[", "[lb]")])
 	return "\n".join(lines)
+
+
+## How your stats would move if you evolved now: the base-stat change between the two forms at your level,
+## scaled by what your gear and trees add on top today (they are % shares of the base, GDD 22).
+static func _evo_compare(player: PlayerController, f: CreatureFormDef) -> Dictionary:
+	var lv := player.progress.level
+	var now := player.form.stats_at(lv)
+	var then := f.stats_at(lv)
+	var out := {}
+	for st in Enums.Stat.values():
+		var b := now.get_stat(st)
+		var ratio := player.stats.get_stat(st) / b if b > 0.0 else 1.0
+		out[GearItem.STAT_SHORT[st]] = (then.get_stat(st) - b) * ratio
+	return out
+
+
+## One branch's own page: who it is, its tree (a read-only map), spells, traits, what it asks, and the Evolve row.
+static func _push_evolution_form(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef, f: CreatureFormDef) -> void:
+	menu.push(f.display_name, func(): return _evolution_form_page(menu, player, all, evo, f), _evo_subtitle(f))
+
+
+static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef,
+		f: CreatureFormDef) -> Array:
+	var st := _evo_state(player, evo)
+	var dim := UiStyle.hex(UiStyle.DIM)
+	var aqua := UiStyle.hex(UiStyle.AQUA)
+	var out: Array = []
+	# Who it is: the archetype, how it plays, and what changes for you.
+	var changes: Array[String] = []
+	if f.specialty != player.form.specialty:
+		changes.append("Specialty: %s → %s (your %s tech keeps counting)" % [Enums.WEAPON_TYPE_NAMES[player.form.specialty],
+			Enums.WEAPON_TYPE_NAMES[f.specialty], Enums.WEAPON_TYPE_NAMES[player.form.specialty]])
+	else:
+		changes.append("Specialty: %s (unchanged)" % Enums.WEAPON_TYPE_NAMES[f.specialty])
+	changes.append("Level, tech, gear, shards and every tree you own carry over.")
+	out.append({"text": "The %s" % f.archetype, "icon": "evolve", "color": UiStyle.GOLD, "subtitle": _evo_subtitle(f),
+		"rich": true, "desc": "%s\n\n%s\n\n[color=#%s]WHAT CHANGES[/color]\n%s" % [f.blurb, f.playstyle, aqua, "\n".join(changes)],
+		"compare": _evo_compare(player, f), "compare_label": "YOUR STATS IF YOU EVOLVE NOW"})
+	# The skill tree: a summary here, every node on the map.
+	var tree := PassiveTrees.for_form(f.id)
+	if tree != null:
+		var hubs: Array[String] = []
+		var keys: Array[String] = []
+		var seen := {}
+		for id in tree.nodes:
+			var n: Dictionary = tree.nodes[id]
+			if n.kind == PassiveTree.KEY:
+				keys.append(n.name)
+			elif n.has("hub") and not seen.has(n.hub):
+				seen[n.hub] = true
+				var pair: Array[String] = [n.name]
+				for other in tree.hub_partners(id):
+					pair.append(tree.nodes[other].name)
+				hubs.append(" or ".join(pair))
+		out.append({"text": "Skill tree", "icon": "stats", "tag": "%d nodes" % (tree.nodes.size() - 1), "tag_color": UiStyle.AQUA,
+			"subtitle": "Opens once you evolve", "rich": true,
+			"desc": "[color=#%s]HUBS (one of each pair)[/color]\n%s\n\n[color=#%s]KEYSTONES (own one; each has a drawback)[/color]\n%s\n\n[color=#%s]Select to open the map and read every node.[/color]" % [
+				aqua, "\n".join(hubs), aqua, "\n".join(keys), dim],
+			"action": func(): push_tree_preview(menu, tree, f)})
+	# Spells: which are new and which you keep.
+	var spells: Array[String] = []
+	for id in f.spells:
+		var sp := SliceContent.spell(id)
+		spells.append("[b]%s[/b]  [color=#%s]%s[/color]\n%s" % [sp.display_name, dim,
+			"(you have it)" if player.form.spells.has(id) else "(new)", sp.blurb])
+	var lost: Array[String] = []
+	for id in player.form.spells:
+		if not f.spells.has(id):
+			lost.append(SliceContent.spell(id).display_name)
+	if not lost.is_empty():
+		spells.append("[color=#%s]You give up: %s[/color]" % [UiStyle.hex(UiStyle.loss()), ", ".join(lost)])
+	out.append({"text": "Spells", "icon": "spell", "tag": "%d" % f.spells.size(), "rich": true, "desc": "\n\n".join(spells)})
+	# Traits: the signature is always on; the minor one is picked here after evolving.
+	var sig := FormTraits.signature(f.id)
+	var tr: Array[String] = []
+	if not sig.is_empty():
+		tr.append("[color=#%s]SIGNATURE (always on)[/color]\n[b]%s[/b]: %s" % [aqua, sig.name, sig.text])
+	var minors := FormTraits.minors(f.id)
+	if not minors.is_empty():
+		var ml: Array[String] = []
+		for m in minors:
+			ml.append("[b]%s[/b]: %s" % [m.name, m.text])
+		tr.append("[color=#%s]MINOR (pick one here after evolving; permanent)[/color]\n%s" % [aqua, "\n".join(ml)])
+	if not tr.is_empty():
+		out.append({"text": "Traits", "icon": "new", "tag": sig.get("name", ""), "rich": true, "desc": "\n\n".join(tr)})
+	# What it asks for, then the choice itself.
+	out.append({"text": "Requirements", "icon": "book", "tag": st.tag, "tag_color": UiStyle.GOLD if st.ready else UiStyle.DIM,
+		"rich": true, "desc": _evo_reqs_bb(player, evo, st.locked)})
+	var why := "" if st.ready else ("This form is closed: you chose another path." if st.locked else "Not every requirement is met yet.")
+	out.append({"text": "Evolve into %s" % f.display_name, "icon": "evolve", "color": UiStyle.GOLD if st.ready else UiStyle.TEXT,
+		"tag": st.tag, "tag_color": UiStyle.GOLD if st.ready else UiStyle.DIM,
+		"desc": "Permanent. Asks once more before it happens." if st.ready else why,
+		"disabled": not st.ready,
+		"action": func():
+			menu.push("Become %s?" % f.display_name, func(): return _evolve_confirm(menu, player, all, evo, f),
+				"This can't be undone.")})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+## Step 350: another form's tree as a read-only map (nothing here buys, refunds or swaps), so a branch can be
+## judged before choosing it. Same layout as the camp's map; the legend names the node shapes.
+static func tree_preview_entries(tree: PassiveTree) -> Array:
+	var out: Array = []
+	var ids: Array = [tree.start_id]
+	for id in tree.nodes:
+		if id != tree.start_id:
+			ids.append(id)
+	for id in ids:
+		var n: Dictionary = tree.nodes[id]
+		var kind_name: String = {PassiveTree.START: "Start", PassiveTree.SMALL: "Small", PassiveTree.NOTABLE: "Notable", PassiveTree.KEY: "Keystone"}[n.kind]
+		var desc := PassiveTree.effect_text(n)
+		if n.kind == PassiveTree.START:
+			desc = "Where the tree begins. You buy outward from here with shards, one node next to another."
+		for other in tree.hub_partners(id):
+			desc += "\n\nEither/or with %s: you own one of the pair (swap at camp for gold)." % tree.nodes[other].name
+		if n.kind == PassiveTree.KEY:
+			desc += "\n\nA keystone needs %d shards spent in this tree, and you may own one." % tree.ring_spend
+		out.append({"text": n.name, "title": n.name, "subtitle": kind_name,
+			"icon": "new" if n.kind in [PassiveTree.NOTABLE, PassiveTree.KEY] else "stats",
+			"pips": 3 if n.kind == PassiveTree.KEY else (2 if n.kind == PassiveTree.NOTABLE else 1),
+			"tag": kind_name.to_upper(), "tag_color": UiStyle.DIM, "desc": desc, "disabled": true,
+			"map_id": id, "map_name": n.name, "map_pos": n.pos, "map_kind": n.kind,
+			"map_state": TreeMap.START if n.kind == PassiveTree.START else TreeMap.PREVIEW, "map_links": n.links})
+	return out
+
+
+static func push_tree_preview(menu: MenuScreen, tree: PassiveTree, f: CreatureFormDef) -> void:
+	menu.push(tree.display_name, func(): return tree_preview_entries(tree), "Preview: read every node before you choose.", true,
+		func(entries: Array, at: int) -> Control:
+			var v := TreeMap.new(entries, at)
+			v.preview = true
+			v.title_line = "Preview of %s's tree: it opens to buy once you evolve" % f.display_name
+			return v)
 
 
 static func _evolve_confirm(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef,

@@ -8,7 +8,7 @@ extends CanvasLayer
 ##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
 ##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_perks": the P key / pad Select opens the weapon's mastery perk picker (step 154); "on_fav": the F key / pad L3 (favourite weapon slot, C2), shown as a hint; "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
-##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats,
+##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats, "compare_label": the card's header over it (default: compared with what you wear),
 ##    "danger": bool (red: it destroys or erases something)}
 ## Layout: a header (where you are, your gold/shards/bag), the list, and a detail card for the
 ## focused entry. With `hero` set (the bag) a character column shows your creature turning
@@ -613,7 +613,7 @@ func _show_detail(i: int) -> void:
 		for st in STATS:
 			if cmp.has(st) and roundi(cmp[st]) != 0:
 				parts.append("%s %s" % [st, UiStyle.delta_bb(cmp[st])])
-		bb += "\n\n[color=#%s]COMPARED WITH WHAT YOU WEAR[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA),
+		bb += "\n\n[color=#%s]%s[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA), e.get("compare_label", "COMPARED WITH WHAT YOU WEAR"),
 			"  ".join(parts) if not parts.is_empty() else "[color=#%s]no change to your stats[/color]" % UiStyle.hex(UiStyle.FAINT)]
 	_detail.text = bb
 	_detail_scroll.scroll_vertical = 0
@@ -725,12 +725,13 @@ func _refresh_hints(focus: int = -2) -> void:
 			break
 	var reads: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
 	if _view != null:   # step 255: the tree map moves in four directions and has no pages
+		var acts: bool = not (_view is TreeMap and (_view as TreeMap).preview)   # step 350: a preview buys nothing
 		if PlayerInput.using_pad():
-			UiStyle.hints(_hints, [["D-PAD", "Move"], ["R STICK", "Read"], [PlayerInput.pad_text("A"), "Buy / give up"],
-				[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]], true)
+			UiStyle.hints(_hints, [["D-PAD", "Move"], ["R STICK", "Read"]] + ([[PlayerInput.pad_text("A"), "Buy / give up"]] if acts else []) +
+				[[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]], true)
 		else:
-			UiStyle.hints(_hints, [["← → ↑ ↓", "Move"], ["Q E", "Read"], ["ENTER", "Buy / give up"], ["ESC", "Back"],
-				[PlayerInput.short_name("menu", "key"), "Close"]], false)
+			UiStyle.hints(_hints, [["← → ↑ ↓", "Move"], ["Q E", "Read"]] + ([["ENTER", "Buy / give up"]] if acts else []) +
+				[["ESC", "Back"], [PlayerInput.short_name("menu", "key"), "Close"]], false)
 		return
 	if PlayerInput.using_pad():
 		var l: Array = [["D-PAD", "Move"], [PlayerInput.pad_text("LB RB"), "Page"], [PlayerInput.pad_text("A"), "Select"],

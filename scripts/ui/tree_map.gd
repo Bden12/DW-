@@ -18,6 +18,7 @@ const POOR := "poor"      ## next to the tree, short of shards
 const LOCKED := "locked"
 const SWAP := "swap"      ## an either/or partner of a node you own (select: swap for gold)
 const START := "start"
+const PREVIEW := "preview"   ## step 350: a form you aren't yet (Evolution Shrine): read only, no buy marks
 const BUTTON := "button"
 
 const RADIUS := {&"start": 12.0, &"small": 8.0, &"notable": 11.0, &"key": 15.0}
@@ -28,6 +29,8 @@ const CONE := 0.42      ## cos of the widest angle a direction move accepts (abo
 
 var entries: Array = []
 var focus := 0
+## Step 350: a read-only look at another form's tree; the legend explains the shapes instead of buy states.
+var preview := false
 var title_line := ""   ## drawn at the top left: shards to spend, spent, the keystone gate
 var _points: Array[Vector2] = []
 var _scale_r := 1.0
@@ -191,6 +194,7 @@ func _state_color(state: String) -> Color:
 		OWNED, BUY, START: return UiStyle.AQUA
 		POOR: return UiStyle.loss()
 		SWAP: return UiStyle.GOLD
+		PREVIEW: return UiStyle.TEXT
 	return UiStyle.FAINT
 
 
@@ -280,14 +284,23 @@ func _draw_button(at: Vector2, e: Dictionary, lit: bool, f: Font) -> void:
 func _draw_legend(f: Font) -> void:
 	var y := size.y - LEGEND_H * 0.5
 	var items := [[OWNED, "Owned"], [BUY, "Can buy"], [POOR, "Short of shards"], [LOCKED, "Shut"], [SWAP, "Either/or: swap"]]
+	if preview:   # step 350: nothing to buy here, so the legend names the shapes
+		items = [[&"small", "Small: a stat share"], [&"notable", "Notable: a rule"], [&"key", "Keystone: a rule with a drawback"]]
 	var total := 0.0
 	for it in items:
 		total += 26.0 + f.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18.0
+		if preview:
+			total += 2.0 * maxf(0.0, float(RADIUS.get(it[0], 8.0)) - 8.0)
 	var x := size.x * 0.5 - total * 0.5
 	for it in items:
-		draw_node(self, Vector2(x + 9.0, y), &"small", it[0], _state_color(it[0]))
-		draw_string(f, Vector2(x + 24.0, y + 5.0), it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiStyle.DIM)
-		x += 26.0 + f.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18.0
+		var pad := 0.0   # step 350: the preview's keystone mark is wider than a small one
+		if preview:
+			pad = maxf(0.0, float(RADIUS.get(it[0], 8.0)) - 8.0)
+			draw_node(self, Vector2(x + 9.0 + pad, y), it[0], PREVIEW, _state_color(PREVIEW))
+		else:
+			draw_node(self, Vector2(x + 9.0, y), &"small", it[0], _state_color(it[0]))
+		draw_string(f, Vector2(x + 24.0 + 2.0 * pad, y + 5.0), it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiStyle.DIM)
+		x += 26.0 + 2.0 * pad + f.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18.0
 
 
 ## One node: the shape says the kind, the fill and the mark say the state (never colour alone).

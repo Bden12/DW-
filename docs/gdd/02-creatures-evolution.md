@@ -66,7 +66,7 @@ Taking an off-specialty branch (Magmaul) changes your specialty to Blunt. This i
 | Magmaul | Advanced | **Blunt** | Flare Burst, Minor Mend | 250 / 65 / 110 / 135 / 70 / 50 / 60 | 21 / 4 / 4 / 4 / 3 / 2 / 1 | big, slow, tough; +100 Ground res |
 
 - **Where:** the **Evolution Shrine** in camp, or a dungeon shrine once you've rested at it (use it a second time).
-- **The page** lists both branches with a check box per requirement, the new specialty and spells, and your base stats now vs. after. Evolving asks once more and names the branch that will close.
+- **The page** (step 350) lists both branches; every row opens, ready or not. A row's card gives the form's **archetype** (Cindrel All-rounder, Pyrefang Skirmisher, Magmaul Bruiser), its blurb and a short playstyle, the requirement checklist, and lights your stat column with the change if you evolved now. Selecting it opens the form's own page: who it is and what changes (specialty), its **skill tree** (summary of hubs and keystones, then a read-only map of every node: nothing can be bought there), its spells (new / kept / given up), its signature and minor traits, the requirements, and **Evolve into X** (only when ready). Evolving asks once more and names the branch that will close.
 - **When a branch opens** a message says so (once per form). On evolving the body, spells and stats change on the spot and HP/MP refill. Level, tech, gear, shards and records stay.
 - **Pacing in the slice:** one full run takes a Slash player to about Lv 9 and Slash tech 300+, so Pyrefang usually opens on the second run. Magmaul asks you to have trained Blunt (off-specialty, so twice the hits), to reach STR 120 (gear, chips or the Shardkeeper) and to have cleared the Spire in under 12 minutes.
 

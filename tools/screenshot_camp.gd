@@ -7,6 +7,7 @@ extends SceneTree
 ##   levelup / chest / evoseq — the reward effects (step 58)
 ##   spells — step 59: a pack fight: a bolt in flight, a nova bursting, Jolt/Numb/Poison on bodies
 ##   evolve — the Evolution Shrine page (step 8)
+##   evoform / evotree — one branch's page and its read-only tree map (step 350)
 ##   reroll — the Forge reroll page: old and new perk side by side (step 165)
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
@@ -248,6 +249,16 @@ func _process(_delta: float) -> bool:
 				player.recompute_stats(true)
 				var m: MenuScreen = arena.menu
 				GameMenus.open_evolution(m, player, arena.evolutions)
+			"evoform", "evotree":   # step 350: one branch's page (Magmaul, not ready), and its read-only tree map
+				p.level = 15
+				p.tech.values[Enums.WeaponType.BLUNT] = 140.0
+				player.recompute_stats(true)
+				var m: MenuScreen = arena.menu
+				var evo: EvolutionDef = arena.evolutions[1]
+				GameMenus.open_evolution(m, player, arena.evolutions)
+				GameMenus._push_evolution_form(m, player, arena.evolutions, evo, SliceContent.magmaul())
+				if view == "evotree":
+					GameMenus.push_tree_preview(m, PassiveTrees.for_form(&"magmaul"), SliceContent.magmaul())
 			"forge":
 				var inv := p.inventory
 				var prime := SliceContent.prime_longblade()

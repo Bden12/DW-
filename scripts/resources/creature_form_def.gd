@@ -17,6 +17,10 @@ extends Resource
 @export var body_height: float = 1.6
 ## One line for the evolution screen.
 @export var blurb: String = ""
+## Step 350: the role in a word or two (the Evolution Shrine's header for this form), e.g. "Skirmisher".
+@export var archetype: String = ""
+## Step 350: two or three plain sentences on how the form plays and what its tree leans into.
+@export var playstyle: String = ""
 
 
 func stats_at(level: int) -> StatBlock:

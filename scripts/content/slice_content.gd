@@ -16,6 +16,8 @@ static func cindrel() -> CreatureFormDef:
 	f.spells = [&"ember_bolt", &"minor_mend"]
 	f.color = Color(0.95, 0.45, 0.2)
 	f.blurb = "A small salamander whose back is plates of cooling magma."
+	f.archetype = "All-rounder"
+	f.playstyle = "Even stats and no weak spot. Its tree teaches the plain rules the later forms build on: Burn from embers, crits from claws, and spells that refill MP."
 	return f
 
 
@@ -35,6 +37,8 @@ static func pyrefang() -> CreatureFormDef:
 	f.body_radius = 0.5
 	f.body_height = 1.9
 	f.blurb = "A lean fire-wolf with blades of flame along its jaw. Fast and sharp: Slash stays its specialty."
+	f.archetype = "Skirmisher"
+	f.playstyle = "The fastest form, with sharp STR but less HP and DEF than Magmaul. It wins by never standing still: its tree stacks dodge chance, Haste and Bleed, and suits quick, light Slash weapons."
 	return f
 
 
@@ -54,6 +58,8 @@ static func magmaul() -> CreatureFormDef:
 	f.body_radius = 0.85   # broad shoulders and arms (tools/hitbox_audit.gd)
 	f.body_height = 2.2
 	f.blurb = "A hulking magma brute with fists like cooling rock. Slow and tough: its specialty becomes Blunt."
+	f.archetype = "Bruiser"
+	f.playstyle = "The most HP, STR and DEF, and the lowest SPD. It stands its ground: its tree rewards fully charged blows, blocking and parries, and stunning or Numbing what it hits. Best with heavy Blunt weapons."
 	return f
 
 
