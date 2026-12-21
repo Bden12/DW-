@@ -5,6 +5,7 @@ class_name GameMenus
 ## the change to your stats against what you wear in that slot (GDD 16).
 
 const SLOT_NAMES := ["Weapon", "Armor Core", "Armor Board"]
+const WEAPON_ICONS := ["slash", "slash", "blunt", "blunt", "shot", "shot", "blunt", "cast"]   ## by Enums.WeaponType (Force is fists)
 
 
 static func footer_for(player: PlayerController) -> Callable:
@@ -17,7 +18,7 @@ static func footer_for(player: PlayerController) -> Callable:
 ## The icon kind for a piece of gear: its weapon type, or its armor slot.
 static func gear_icon(g: GearItem) -> String:
 	if g.is_weapon():
-		return ["slash", "blunt", "shot", "cast"][clampi(g.weapon.type, 0, 3)]
+		return WEAPON_ICONS[g.weapon.type]
 	return "core" if g.armor.slot == ArmorDef.Slot.CORE else "board"
 
 
@@ -67,6 +68,36 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 		e["tag"] = "LOCKED"
 		e["desc"] = "Locked: %s.\n\n%s" % [tag, e.desc]
 	return e
+
+
+# --- Sort headers (step 361) ------------------------------------------------------------
+
+## A heading over a group of rows (MenuScreen "header"): the cursor steps over it. The name and the count
+## say what the group is; the icon (and rarity pips) back up the colour.
+static func header_row(name: String, count: int, icon: String, color: Color = UiStyle.AQUA, pips: int = 0) -> Dictionary:
+	return {"header": true, "disabled": true, "text": name, "tag": str(count), "icon": icon, "color": color, "pips": pips, "desc": ""}
+
+
+## BagSort.groups as one flat list: each group's header row (a Dictionary), then its GearItems.
+static func with_headers(items: Array) -> Array:
+	var out: Array = []
+	for gr in BagSort.groups(items):
+		if gr.rarity >= 0:
+			out.append(header_row(gr.name, gr.items.size(), "bag", UiStyle.rarity_color(gr.rarity), gr.rarity + 1))
+		else:
+			out.append(header_row(gr.name, gr.items.size(), gear_icon(gr.items[0]) if BagSort.mode() == BagSort.Mode.TYPE else "bag"))
+		out.append_array(gr.items)
+	return out
+
+
+## The same for chips: header rows, then ChipDefs.
+static func chips_with_headers(chips: Array) -> Array:
+	var out: Array = []
+	var by_grade := BagSort.chips_by_grade()
+	for gr in BagSort.chip_groups(chips, by_grade):
+		out.append(header_row(gr.name, gr.items.size(), "chip", UiStyle.AQUA, gr.items[0].grade + 1 if by_grade else 0))
+		out.append_array(gr.items)
+	return out
 
 
 # --- Bag & equipment ------------------------------------------------------------------
@@ -227,7 +258,10 @@ static func _element_trees_view_page(menu: MenuScreen, player: PlayerController)
 
 static func _weapon_page(player: PlayerController, menu: MenuScreen = null) -> Array:
 	var out: Array = []
-	for g in BagSort.sorted(player.progress.inventory.weapons()):
+	for g in with_headers(player.progress.inventory.weapons()):
+		if g is Dictionary:
+			out.append(g)
+			continue
 		var why := Equipment.blocker(g, player.progress)
 		var slot := WeaponFavourites.slot_of(player.progress, g)
 		var extra := {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
@@ -254,7 +288,10 @@ static func toggle_favourite(player: PlayerController, g: GearItem) -> void:
 static func _armor_page(player: PlayerController, slot: ArmorDef.Slot) -> Array:
 	var out: Array = []
 	var eq := player.progress.equipment
-	for g in BagSort.sorted(player.progress.inventory.armor(slot)):
+	for g in with_headers(player.progress.inventory.armor(slot)):
+		if g is Dictionary:
+			out.append(g)
+			continue
 		var why := Equipment.blocker(g, player.progress)
 		out.append(gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why, "tag_color": UiStyle.loss(),
 			"desc": g.describe() + ("\n\nSelect again to take it off." if eq.is_equipped(g) else ""),
@@ -310,16 +347,21 @@ static func _relic_page(player: PlayerController) -> Array:
 	var t := player.weapon.type
 	out.append({"text": "No relic", "icon": "relic", "equipped": player.relic == null,
 		"desc": "Leave the slot empty for this weapon.", "action": func(): player.set_relic(null)})
-	for r in RelicDef.usable(player.relics, t):
+	var mine := RelicDef.usable(player.relics, t)
+	if not mine.is_empty():
+		out.append(header_row("%s relics" % Enums.WEAPON_TYPE_NAMES[t], mine.size(), "relic", UiStyle.GOLD))
+	for r in mine:
 		out.append({"text": r.display_name, "desc": _relic_desc(player, r), "icon": "relic", "color": UiStyle.GOLD,
 			"equipped": player.relic != null and r.id == player.relic.id, "subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[t],
 			"action": func(): player.set_relic(r)})
 	# Rewards not won yet: listed with how to get them (a word, not just a grey-out).
-	for r in SliceContent.relics():
-		if r.slot == 1 and r.works_with(t) and not player.relics.any(func(o): return o.id == r.id):
-			out.append({"text": r.display_name, "icon": "relic", "disabled": true, "tag": "LOCKED",
-				"subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[t],
-				"desc": "%s\nTo unlock: %s" % [r.description, r.unlock_text()]})
+	var locked := RelicDef.usable(SliceContent.relics(), t).filter(func(r): return not player.relics.any(func(o): return o.id == r.id))
+	if not locked.is_empty():
+		out.append(header_row("Locked", locked.size(), "lock"))
+	for r in locked:
+		out.append({"text": r.display_name, "icon": "relic", "disabled": true, "tag": "LOCKED",
+			"subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[t],
+			"desc": "%s\nTo unlock: %s" % [r.description, r.unlock_text()]})
 	return out
 
 
@@ -332,14 +374,19 @@ static func _relic2_page(player: PlayerController) -> Array:
 		return out
 	out.append({"text": "No relic", "icon": "relic", "equipped": player.relic2 == null,
 		"desc": "Leave the slot empty.", "action": func(): player.set_relic2(null)})
-	for r in RelicDef.universal(player.relics):
+	var mine := RelicDef.universal(player.relics)
+	if not mine.is_empty():
+		out.append(header_row("Any weapon relics", mine.size(), "relic", UiStyle.GOLD))
+	for r in mine:
 		out.append({"text": r.display_name, "desc": _relic_desc(player, r), "icon": "relic", "color": UiStyle.GOLD,
 			"equipped": player.relic2 != null and r.id == player.relic2.id, "subtitle": "any weapon",
 			"action": func(): player.set_relic2(r)})
-	for r in RelicDef.universal(SliceContent.relics()):
-		if not player.relics.any(func(o): return o.id == r.id):
-			out.append({"text": r.display_name, "icon": "relic", "disabled": true, "tag": "LOCKED", "subtitle": "any weapon",
-				"desc": "%s\nTo unlock: %s" % [r.description, r.unlock_text()]})
+	var locked := RelicDef.universal(SliceContent.relics()).filter(func(r): return not player.relics.any(func(o): return o.id == r.id))
+	if not locked.is_empty():
+		out.append(header_row("Locked", locked.size(), "lock"))
+	for r in locked:
+		out.append({"text": r.display_name, "icon": "relic", "disabled": true, "tag": "LOCKED", "subtitle": "any weapon",
+			"desc": "%s\nTo unlock: %s" % [r.description, r.unlock_text()]})
 	return out
 
 
@@ -427,7 +474,10 @@ static func controls_text() -> String:
 
 static func _bag_list(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
 	var out: Array = []
-	for g in BagSort.sorted(player.progress.inventory.gear):
+	for g in with_headers(player.progress.inventory.gear):
+		if g is Dictionary:
+			out.append(g)
+			continue
 		out.append(gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(),
 			"action": func(): menu.push(g.full_name(), func(): return _bag_item_page(menu, player, g, scene))}))
 	return out
@@ -459,7 +509,7 @@ static var _marks := BulkMark.new()
 ## and carries a MARKED badge (text, not just colour); equipped and locked rows say why they can't be marked.
 static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var p := player.progress
-	var items: Array = BagSort.sorted(p.inventory.gear)
+	var items: Array = p.inventory.gear
 	var out: Array = []
 	# Drop marks on items that left the bag.
 	_marks.marked = _marks.marked.filter(func(g): return p.inventory.gear.has(g))
@@ -497,7 +547,10 @@ static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 		out.append({"text": "Dismantle %d marked" % dis_n, "icon": "material", "tag": "weapons", "tag_color": UiStyle.AQUA,
 			"desc": "Dismantles every marked weapon for %s. Armor and shop-bought gear stay. Each has a %d%% chance of 1-2 bonus disks." % [dis_text, roundi(Tuning.DISMANTLE_DISK_CHANCE * 100)],
 			"action": func(): _ask_bulk(menu, false, p)})
-	for g in items:
+	for g in with_headers(items):
+		if g is Dictionary:
+			out.append(g)
+			continue
 		var why := BulkMark.mark_blocker(p, g)
 		var on := _marks.is_marked(g)
 		var e := gear_entry(player, g, {"text": ("[X] " if on else "[  ] ") + g.full_name(), "tag": why.to_upper() if why != "" else "%d gold" % g.sell_price(),
@@ -554,17 +607,23 @@ static func _component_total(p: PlayerProgress) -> int:
 static func _component_page(player: PlayerController) -> Array:
 	var out: Array = []
 	var p := player.progress
+	var by_type := {}   # weapon type -> families held, so each type gets a header
 	for fam in SliceContent.FAMILIES:
-		var n := Dismantle.count(p, fam)
-		if n <= 0:
-			continue
-		var w := SliceContent.weapon(fam)
-		out.append({"text": SliceContent.component_name(fam), "tag": "x%d" % n, "icon": ["slash", "slash", "blunt", "blunt", "shot", "shot", "shot", "cast"][clampi(w.type, 0, 7)],
-			"color": UiStyle.AQUA, "subtitle": "%s weapons" % fam,
-			"desc": "Spent at the Forge to raise a %s Prime weapon. Dismantle spare %ss to get more." % [fam, fam]})
+		if Dismantle.count(p, fam) > 0:
+			by_type.get_or_add(int(SliceContent.weapon(fam).type), []).append(fam)
+	for t in Enums.WEAPON_TYPE_NAMES.size():
+		if by_type.has(t):
+			out.append(header_row("%s weapon parts" % Enums.WEAPON_TYPE_NAMES[t], by_type[t].size(), WEAPON_ICONS[t]))
+			out.append_array(by_type[t].map(func(f): return _component_entry(p, f)))
 	if out.is_empty():
 		out.append({"text": "(no components yet)", "icon": "lock", "desc": "Dismantle a spare weapon from the bag to get its family's components."})
 	return out
+
+
+static func _component_entry(p: PlayerProgress, fam: String) -> Dictionary:
+	return {"text": SliceContent.component_name(fam), "tag": "x%d" % Dismantle.count(p, fam), "icon": WEAPON_ICONS[SliceContent.weapon(fam).type],
+		"color": UiStyle.AQUA, "subtitle": "%s weapons" % fam,
+		"desc": "Spent at the Forge to raise a %s Prime weapon. Dismantle spare %ss to get more." % [fam, fam]}
 
 
 ## Step 154: the mastery picker. One row per perk (per slot when the weapon has two): its tech gate,
@@ -661,13 +720,17 @@ static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearIt
 static func _chip_piece_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
 	var eq := player.progress.equipment
-	var pieces: Array = eq.pieces()
-	for g in player.progress.inventory.gear:
-		if not pieces.has(g) and g.chip_slots > 0:
-			pieces.append(g)
-	for g in pieces:
+	var worn: Array = eq.pieces()
+	var rows: Array = [header_row("Worn", worn.size(), "bag")]
+	rows.append_array(worn)
+	rows.append_array(with_headers(player.progress.inventory.gear.filter(func(g): return not worn.has(g) and g.chip_slots > 0)))
+	for g in rows:
+		if g is Dictionary:
+			out.append(g)
+			continue
 		var used: int = g.chips.filter(func(c): return c != null).size()
 		var e := gear_entry(player, g, {"tag": "%d / %d" % [used, g.chip_slots], "disabled": g.chip_slots == 0,
+			"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(),
 			"action": func(): if g.chip_slots > 0: menu.push(g.full_name(), func(): return _chip_slot_page(menu, player, g))})
 		e.erase("compare")
 		out.append(e)
@@ -710,11 +773,15 @@ static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearI
 				inv.add_chip(g.unsocket(slot))
 				player.recompute_stats()
 				menu.back()})
-	for id in inv.chip_ids():
-		var c: ChipDef = inv.chip_defs[id]
-		var ok := g.can_socket(c, slot)
+	for c in chips_with_headers(inv.chip_ids().map(func(i): return inv.chip_defs[i])):
+		if c is Dictionary:
+			out.append(c)
+			continue
+		var id: StringName = c.id()
+		var ok: bool = g.can_socket(c, slot)
 		out.append({"text": c.display_name(), "tag": "x%d" % inv.chip_count(id) if ok else "weapons only", "icon": "chip",
 			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.tooltip(c), "disabled": not ok,
+			"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
 			"action": func():
 				if not g.can_socket(c, slot):
 					menu.flash("That chip can't go here.")
@@ -856,7 +923,10 @@ static func _qty_page(menu: MenuScreen, player: PlayerController, e: Dictionary)
 static func _sell_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
 	var p := player.progress
-	for g in BagSort.sorted(p.inventory.gear):
+	for g in with_headers(p.inventory.gear):
+		if g is Dictionary:
+			out.append(g)
+			continue
 		var why := Shop.sell_blocker(p, g)
 		var e := gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why.to_upper() if why != "" else "%d gold" % g.sell_price(),
 			"tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD, "disabled": why != ""})
@@ -1137,18 +1207,22 @@ static func _chip_upgrade_page(menu: MenuScreen, player: PlayerController) -> Ar
 	var p := player.progress
 	var inv := p.inventory
 	var out: Array = []
-	for id in inv.chip_ids():
-		var c: ChipDef = inv.chip_defs[id]
+	for c in chips_with_headers(inv.chip_ids().map(func(i): return inv.chip_defs[i])):
+		if c is Dictionary:
+			out.append(c)
+			continue
+		var id: StringName = c.id()
 		var cost := Shardkeeper.chip_upgrade_cost(c)
 		if cost.is_empty():
 			out.append({"text": c.display_name(), "tag": "x%d · top grade" % inv.chip_count(id), "icon": "chip", "pips": c.grade + 1,
-				"color": UiStyle.AQUA, "desc": ChipHelp.tooltip(c), "disabled": true})
+				"color": UiStyle.AQUA, "desc": ChipHelp.tooltip(c), "disabled": true,
+				"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name()})
 			continue
 		var ok: bool = inv.chip_count(id) >= cost[1] and Shardkeeper.total(p) >= cost[0]
 		out.append({"text": "%s  →  %s" % [c.display_name(), Enums.GRADE_NAMES[c.grade + 1]], "icon": "chip", "pips": c.grade + 1,
 			"color": UiStyle.AQUA, "tag": "%d/%d · %d shards" % [inv.chip_count(id), cost[1], cost[0]],
 			"desc": ChipHelp.tooltip(c),
-			"disabled": not ok,
+			"disabled": not ok, "on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
 			"action": func():
 				var up := Shardkeeper.upgrade_chip(p, id)
 				menu.flash("Made a %s!" % up.display_name() if up else "Needs %d copies and %d shards." % [cost[1], cost[0]])})
@@ -1685,12 +1759,13 @@ static func _forge_sapstones(menu: MenuScreen, player: PlayerController) -> Arra
 static func _forge_graft_chips(menu: MenuScreen, player: PlayerController) -> Array:
 	var inv := player.progress.inventory
 	var out: Array = []
-	for id in inv.chip_ids():
-		var cid: StringName = id
-		var c: ChipDef = inv.chip_defs[cid]
-		if c.graft != &"":
+	for c in chips_with_headers(inv.chip_ids().map(func(i): return inv.chip_defs[i]).filter(func(d): return d.graft == &"")):
+		if c is Dictionary:
+			out.append(c)
 			continue
+		var cid: StringName = c.id()
 		out.append({"text": c.display_name(), "tag": "×%d" % inv.chip_count(cid), "icon": "chip", "desc": ChipHelp.tooltip(c),
+			"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
 			"action": func(): menu.push("Graft onto %s" % c.display_name(), func(): return _forge_graft_pick(menu, player, cid))})
 	if out.is_empty():
 		out.append({"text": "(no plain chips in the bag)", "icon": "lock",

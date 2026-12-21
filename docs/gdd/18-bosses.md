@@ -52,7 +52,7 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 - **Elite gate (reusable, step 291):** `Enemy.begin_elite_gate(kinds, count)` shields the boss (Immune, blue shell) until `BossAdds` are all dead; `gate_text()` feeds the boss bar ("Destroy the elites: n/N"); `gate_open` fires when it drops. First user: the Custodian; Specimen Zero reuses it.
 - **No padding adds.** A boss may summon adds only when they gate something (a shield, a gate, a phase)
   or carry a mechanic, or are the fight's deliberate pressure (the Thornwarden's elites, scaling +1 per
-  difficulty step). All go through the shared `BossAdds` helper (`scripts/enemies/boss_adds.gd`): elites
+  difficulty step; the Royals' guards, step 360). All go through the shared `BossAdds` helper (`scripts/enemies/boss_adds.gd`): elites
   entering via `SpawnStyle`, tracked, `all_dead` signal. Never filler that only soaks time.
 - **Every hit is telegraphed** in red (a held tell pose plus a circle, cone or line); openings
   read in blue text ("Stranded!", "Toppled!").
@@ -399,8 +399,24 @@ Bot: `check.sh --region aetherworks --at boss` starts at the lift's landing at t
 turning the north-east prism east in the Breach (`_zero_phase`).
 
 
+## The Royals' pressure (step 360, owner's playtest)
+A Lv 66 full build killed each Royal in about 15 s: topples chained (3 in 13 s), so it made one move at most and the Astrarch never
+left phase 1. All three now own a `RoyalPressure` (`scripts/enemies/royal_pressure.gd`, numbers `Tuning.RP_*`):
+- **HP x1.5** (`SOL_HP_MULT` 4.5, `LUNARCH_HP_MULT` 4.875, `AS_HP_MULT` 4.95), about 2x Zero's; break gauges and parts keep their old size.
+- **The hold:** HP can't pass a phase's end (nor 5% in the last) until the Royal has finished 2 moves in that phase, and one blow never
+  crosses two thresholds. Held, it wears the blue shell, blows say "Unbroken", and the gaps between its moves shrink to x0.3.
+- **No chained topples:** after one, the gauge stays empty until 2 moves are done.
+- **Guards** (owner's call; the exception to "no padding adds"): 3 regular enemies (4 from Very Hard) drop in round the player after 5 s, then every
+  20 s and 3 s after a phase turns, 4 / 5 / 6 / 6 alive at most by mode. No XP or loot; they go when the Royal falls.
+- **Star-strikes:** a red circle (2.6 m, 1.1 s) under the player where they stand, 1 / 2 / 3 in a row by phase, every 6 / 5 / 4 s. None in
+  a topple or a roar, during Glare (you must hold the shade) or Mirror Phase.
+- **The Zenith Sovereign** (step 364) has the hold and the topple rule only (no guards, no circles, HP unchanged); a "move" there is a whole
+  cycle (own move, borrowed move, lock), and its open gem still takes blows while it is held. `sovereign_run.gd -- dps=3500 hit=0.8`: 57 s before,
+  106 s after; the bot's 330 dps stays near 6 min.
+- `tools/royal_run.gd` plays the fights at a given damage per second (no guards): `-- dps=330,1000,3500`.
+
 ## The Solarch (step 329, plan row R4-16; the Sun Royal)
-The Dawn Sanctum's boss, alone in the sun-court (R4-15: a 20 m disc, four shade pillars on the diagonals, four turnable
+The Dawn Sanctum's boss, in the sun-court (R4-15: a 20 m disc, four shade pillars on the diagonals, four turnable
 mirrors on the axes; `Solarch`, `scripts/enemies/solarch.gd`; plan in [PLAN-region4](../PLAN-region4.md) "The Royals").
 A great winged lion with a corona mane (`solarch` model: the Dawn Lion grown ×2.4 with a pair of wings; every mane part
 is named `*mane*`). Its moves are **kit moves** (`BossMove`, R4-04) so the Zenith Sovereign can borrow them.
@@ -416,7 +432,8 @@ is named `*mane*`). Its moves are **kit moves** (`BossMove`, R4-04) so the Zenit
   never a cut), the landing hurts the circle once and leaves a **molten ring** for 4 s (`MoltenRing`, a small tick).
 - **Glare** (`Glare`, its own, not borrowable): the court glows red for 2.5 s with each live pillar's shade drawn blue;
   then everyone in the court outside every shade rect is burnt once. Broken mane: the burn halves.
-- Rotation by phase (`Solarch.ROTATION`), gaps 1.2 / 1.2 / 1.1 / 0.9 s (`Tuning.SOL_GAP`; Hard shortens gaps, never tells).
+- Rotation by phase (`Solarch.ROTATION`), gaps 0.78 / 0.715 / 0.585 s by phase
+  (`Tuning.SOL_GAP`; ×0.65 at step 365, were 1.2 / 1.1 / 0.9; Hard shortens gaps more, and nothing shortens a tell).
 
 ### Break gauge and the corona mane
 - **Break gauge:** 10% of the base HP, ×1.25 each time; full (never mid-move), it topples for 5 s.
@@ -424,18 +441,28 @@ is named `*mane*`). Its moves are **kit moves** (`BossMove`, R4-04) so the Zenit
   reflects, Glare's burn halves, and the kill pays one more `chest` roll and counts `mane_broken`.
 
 ### Phases (1 / 0.65 / 0.3; a roar after the move in hand)
-1. **Dawn:** beam, pounce, Glare.
-2. **Zenith:** the mirrors turn on their own (one a notch every `SOL_TURN_EVERY` 7 s, in turn, only while no beam is lit) and
-   two of the court's flares wake (`DawnSanctum.wake_court_flares`): the sanctum's sunbeam, glare and flares, combined.
+1. **Dawn:** beam, pounce, Glare; two flares.
+2. **Zenith:** the mirrors turn on their own (one a notch every `SOL_TURN_EVERY` 7 s, in turn, only while no beam is lit);
+   four flares and one sun-eye.
 3. **Noon:** the pillars crack and fall one by one (the one nearest you first: a red circle for 1.4 s, then the crash and
-   its shade is gone; `DawnSanctum.fall_pillar`); **the last pillar never falls**, so Glare always has one cool place. The
-   third flare wakes. No adds in any phase.
+   its shade is gone; `DawnSanctum.fall_pillar`); **the last pillar never falls**, so Glare always has one cool place.
+   Six flares and both sun-eyes. Its only adds are the Royals' guards (step 360, above).
 
-### Numbers (≥ 1.3× Specimen Zero, owner)
-`Tuning.SOL_*`: HP ×3 over Specimen Zero's row (3,900 + 250/level), defense ×1.25, every blow ×`SOL_DMG_MULT` 1.7 (Specimen
-Zero's is 1.2). A Fire blow hits `SOL_FIRE_BONUS` 25% harder on a player with no Fire resistance (`Solarch.move_deal`).
-`tools/boss_hits.gd -- boss=solarch` (the Skyreach entry fixture): on Normal (Lv 60 vs 63) the beam costs about 26% of max
-HP, the pounce 29%, Glare 22% (Specimen Zero: 19 / 22 / 16); on Hard 43% / 49% / 35% (30 / 34 / 25).
+### The court fights too (step 365, playtest 4)
+The sanctum's own hazards (GDD 14 "Sun / light") run from the first phase, more of them each phase (`Tuning.SOL_FLARES`
+2 / 4 / 6, `SOL_EYES` 0 / 1 / 2; `DawnSanctum.wake_court`), so the sunbeam, the flares and its own Glare combine:
+- **Flares:** a red ring closes for 1.0 s, then a 2.5 m burst (10% of max HP and Burn). They are staggered.
+- **Sun-eyes** on the rim: a dashed red line for 0.7 s, then a beam (12% and Burn) aimed at a court mirror, so the mirrors
+  that turn in phase 2 decide where it goes on.
+- **Fair by rule:** no flare reaches a pillar's shade; the sun-eyes rest during a Glare; everything rests during a roar and a
+  topple. A hazard that wakes always gives its whole warning first (`SunHazard.wake`).
+
+### Numbers (≥ 1.3× Specimen Zero, owner; blows ×1.8 again at step 365)
+`Tuning.SOL_*`: HP ×4.5 (step 360) over Specimen Zero's row (3,900 + 250/level), defense ×1.25, every blow ×`SOL_DMG_MULT` 3.06 (1.7 × 1.8,
+playtest 4: "much much much harder"; Specimen Zero's is 1.2, so 2.55×). A Fire blow hits `SOL_FIRE_BONUS` 25% harder on a player with no Fire resistance (`Solarch.move_deal`).
+`tools/boss_hits.gd -- boss=solarch` (the Skyreach entry fixture): on Normal (Lv 60 vs 63) the beam costs about 46% of max
+HP, the pounce 52%, Glare 39%, a star-strike 27% (before step 365: 26 / 29 / 22 / 15; Specimen Zero: 19 / 22 / 16); on Hard
+78% / 88% / 65% / 46% (44 / 49 / 36 / 25). The court's flares and sun-eyes are shares of max HP and did not change.
 
 ### Rewards
 **The Sunlens** (`DawnSanctum.grant_sunlens`, which replaces R4-15's debug grant: it still exists as an alias for the Moon
@@ -445,8 +472,8 @@ Counters `solarch`, `mane_broken`. Bot: `check.sh --region skyreach --at sun` wa
 route bot is immortal; the Glare shade is not part of its route).
 ## The Astrarch (step 331, plan row R4-20)
 The Starfall Sanctum's Royal (`Astrarch`, `scripts/enemies/astrarch.gd`; plan [PLAN-region4](../PLAN-region4.md) "The Royals"): a
-stag whose body is a constellation, alone in the sanctum's star-map arena M (9 x 8 cells, 45 x 40 m; six star nodes on a
-13 m ring). Thunder. **At least 1.3x Specimen Zero**: HP x`AS_HP_MULT` 3.3 (Zero 2.5, measured x1.32 at the same level), every
+stag whose body is a constellation, in the sanctum's star-map arena M (9 x 8 cells, 45 x 40 m; six star nodes on a
+13 m ring). Thunder. **At least 1.3x Specimen Zero**: HP x`AS_HP_MULT` 4.95 (step 360; Zero 2.5), every
 blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints both. All numbers: `Tuning.AS_*` / `RK_*`.
 - **Moves are kit moves** (GDD 18 "Boss move kit"), so the Zenith Sovereign borrows them without the Astrarch: `StarfallMove`
   (red rings close 1.2 s, never shortened; stars land; each crater is a `StarCrater`: a Starhook anchor for 6 s and a
@@ -478,7 +505,7 @@ isles. `Lunarch` (`scripts/enemies/lunarch.gd`) is the host of the Royal move ki
 - **Breakable part: the moon-disk** (12% of base HP). Its star anchor over the back is live only while the moth is open: hook up and strike from there (a blow from 2 m up or more reaches the disk). Broken: no more Mirror Phase, and one more `chest` roll.
 - **Phases (1 / 0.65 / 0.3):** Waxing; Gibbous (the four arena bridges stay solid 60% as long, and it flies between isles by a lerp, never a cut); Full Moon (low gravity over every isle, two Tide Rings).
 - **No move pushes or drags a player off an isle:** the kit asks the host (`move_shove`), and the Lunarch stops a shove at each isle's warn line (`Lunarch.WARN_INSET`), and does nothing on a bridge.
-- **Stats:** the Specimen Zero row with HP x `Tuning.LUNARCH_HP_MULT` (3.25 = its 2.5 x 1.3) and strength x1.3; Water blows, every one x `Tuning.LUNARCH_DMG_MULT` 1.2 (step 343: it offsets Zero's own x1.2, so a tide ring costs 29% of the arriving Lv 55 player's HP, 1.3x Zero's slam; GDD 09 "Region 4 balance pass"). Kit numbers: `Tuning.RK_WELL_*`, `RK_TIDE_*`.
+- **Stats:** the Specimen Zero row with HP x `Tuning.LUNARCH_HP_MULT` (4.875 since step 360; Zero 2.5) and strength x1.3; Water blows, every one x `Tuning.LUNARCH_DMG_MULT` 1.2 (step 343: it offsets Zero's own x1.2, so a tide ring costs 29% of the arriving Lv 55 player's HP, 1.3x Zero's slam; GDD 09 "Region 4 balance pass"). Kit numbers: `Tuning.RK_WELL_*`, `RK_TIDE_*`.
 - **Drops:** its `boss` table (Epic or better on the first clear), a **Moon Seal** (`Tuning.MOON_SEAL`, and the `seal_moonwell` flag the citadel reads), one more roll for a broken disk; two unique relics (Tide Glass, Moon Mantle) roll as every boss's. Counters `lunarch`, `disk_broken`.
 - **Check:** unit test `test_step330.gd`; bot `check.sh --region skyreach --at moon` (the bot fights it on the centre isle; it cannot hook the disk, so the disk is covered by the unit test).
 

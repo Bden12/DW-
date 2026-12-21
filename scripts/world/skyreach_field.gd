@@ -74,7 +74,7 @@ const MAP := [
 	"#vvvvvvvv.vvvvvvvv.........vvvvvvvvvvvvv=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv#",
 	"#vvvvvvvvvvvvvvvvv.........vvvvvvvvvvvvv=vvvvvvvvvvvv.vvvvvvvvvvvvvvvvvvvvvvvvv#",
 	"#vvvvvvvvvvvvvvvv.....p.....vvvvvvvvvvvv.vvvvvvvvvv.....vvvvvvvvvvvvvvvvvvvvvvv#",
-	"#vvvvvvvvvvvvvvvvv.........vvvvvvvvv....,....vvvvv..g.$..vvvvvvvvvvvvvvvvvvvvvv#",
+	"#vvvvvvvvvvvvvvvvv.........vvvvvvvvv....,..O.vvvvv..g.$..vvvvvvvvvvvvvvvvvvvvvv#",
 	"#vvvvvvvvv.vvvvvvv....e....=======......e......====.....vvvv.vvvvvvvvvvvvvvvvvv#",
 	"#vvvvvv.......vvvvv.......vvvvvvv.......,.......vvvvv.vvv.......vvvvvvvvvvvvvvv#",
 	"#vvvvv.........vvvvvvv.vvvvvvvvv....e...w........vvvvvvv.e.......vvvvvvvvvvvvvv#",
@@ -132,7 +132,8 @@ const GLASS_CELLS := [Vector2i(49, 31)]
 const ORIGIN_COL := 40
 const TOP_Z := 700.0
 const ANCHOR_LIFT := 3.0   # the anchor's height over the ground: the hook hangs you 1.6 m below it
-const SANCTUM_CELLS := {"sun": "E", "moon": "F", "star": "G"}
+## Step 358: the citadel's door "O" stands on the hub's north rim under the orrery, on foot; three Royal seals open it.
+const SANCTUM_CELLS := {"sun": "E", "moon": "F", "star": "G", "citadel": "O"}
 ## Recipe by pack cell (col, row): the order a typical route meets them (Encounter.SETS.skyreach).
 const PACK_AT := {
 	Vector2i(58, 54): "sky_swarm",        # Lantern Reach
@@ -174,7 +175,7 @@ class SkyGap extends StarHazard:
 	func note_safe(id: int, at: Vector3) -> void:
 		_safe[id] = at
 
-var sanctum_doors: Dictionary = {}     # key ("sun", "moon", "star") -> DungeonDoor
+var sanctum_doors: Dictionary = {}     # key ("sun", "moon", "star", "citadel") -> DungeonDoor
 var veils: Dictionary = {}             # &"moon" / &"star" -> ShadowVeil
 var glass: Thornglass
 var altar: StarhookAltar
@@ -289,7 +290,7 @@ func _populate() -> void:
 const CELESTIAL_LINES: Array[String] = [
 	"Welcome to the Skyreach, wanderer. The old sky-folk raised three sanctums round the hub: Dawn, Moonwell, Starfall.",
 	"Take the Starhook from the altar to the west and pass its three rooms. Dawn opens first. Its Royal keeps the Sunlens.",
-	"With the Sunlens you can fade the veils on the Moon and Star bridges, in either order. Three seals open the Orrery Citadel.",
+	"With the Sunlens you can fade the veils on the Moon and Star bridges, in either order. Three seals open the Orrery Citadel: its door is here on the hub, under the orrery.",
 	"Mind the cloud sea. If you fall, the sky puts you back where you last stood, and it asks a toll.",
 ]
 ## Step 356: what Aurelle says first once the Starhook is won (until the Dawn Sanctum is reached).

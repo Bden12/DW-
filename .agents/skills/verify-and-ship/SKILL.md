@@ -6,10 +6,10 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
 # Verify and ship
 
 ## 1. Checks (all must pass; report the real numbers)
-- `tools/sh/check.sh`: unit tests, which must end `N tests, 0 failures`.
+- `tools/sh/check.sh`: unit tests, which must end `N tests, 0 failures`, or say `skipped` (these exact game files already passed: that counts as green). It exits 1 on any failure.
 - Pick the bot run by what changed (the user's rule: don't run more than the change needs):
   (the `test-scope` skill has the full ladder, including `--spire` for iterating on the dungeon)
-  - **Text, docs, tests or tools only**: unit tests alone.
+  - **Text, docs, tests or tools only**: `check.sh` alone (docs and skills alone skip the unit tests too).
   - **Gameplay or menus** (HUD, menus, player, enemies, items, field): `tools/sh/check.sh --smoke`, the quick
     bot. It shops, opens every menu, plays the whole field (packs, events, chests, blooms, waystone), walks
     through the gate and stops once the Spire has loaded; then the title bot. A few minutes.
@@ -53,8 +53,8 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
   if `main` hasn't moved, fast-forward it (`git push origin HEAD:main`); if it has, merge `origin/main` into the
   branch, rerun the unit tests (and the bot run the change needs), then push the branch and `HEAD:main`.
   Verify with `git fetch origin main; git rev-parse FETCH_HEAD HEAD`. Never push to `main` with a failing check.
-  If the merge brought in a new `class_name`, run `tools/sh/import.sh` first (else every test fails with
-  `Identifier "X" not declared`). Read the `N tests, 0 failures` line before pushing: never chain the push after
+  `check.sh` imports by itself when the merge brought a new `class_name`. Merge `main` in before the final run,
+  not after it, so the suite runs once. Read the `N tests, 0 failures` line before pushing: never chain the push after
   `check.sh | tail` with `&&`, since `tail` always succeeds (step 197 pushed past a failed run that way).
 - Push with `git push origin <branch>`, retrying up to 4 times with backoff (2, 4, 8, 16 s). Then verify: `git fetch origin <branch>; git rev-parse FETCH_HEAD HEAD` must print the same hash twice.
 

@@ -11,9 +11,10 @@ extends Enemy
 ## The mane: SOL_MANE_SHARE of the base HP, hit from behind or while open. Broken: no reflections (a plain beam), Glare's
 ## burn halves, and the kill pays one more roll.
 ## Phases (1 / 0.65 / 0.3), each a roar: 2 the mirrors start turning on their own (one a notch every SOL_TURN_EVERY s,
-## never while a beam is lit) and two of the court's flares wake; 3 the pillars fall one at a time (red circle, then the
-## crash; the last never falls) and the third flare wakes. A Fire blow hits SOL_FIRE_BONUS harder on a player with no Fire
-## resistance. No adds: the difficulty (>= 1.3x Specimen Zero) is damage, HP and gaps (Tuning.SOL_*).
+## never while a beam is lit); 3 the pillars fall one at a time (red circle, then the crash; the last never falls). A Fire blow
+## hits SOL_FIRE_BONUS harder on a player with no Fire resistance.
+## The court runs the sanctum's own hazards from the first phase (step 365): SOL_FLARES flares and SOL_EYES sun-eye beams by
+## phase. They rest in a roar and a topple (your reward), and the sun-eyes rest in a Glare (its shade must stay safe).
 
 signal phase_changed(phase: int)
 signal toppled_now
@@ -66,6 +67,7 @@ var _anchored := false
 var _ground_y := 0.0
 var _stage_t := 0.0
 var _attack_timer := 2.0
+var pressure := RoyalPressure.new(self, ["Starmote", "Skyrake", "Dawn Lion"], Enums.Element.FIRE)   # step 360
 var _move_index := 0
 var _turn_t := 0.0
 var _fall_t := 0.0
@@ -77,6 +79,8 @@ var _mane_nodes: Array = []
 var _mane_scale: Dictionary = {}
 var _dimmed := false
 var _spin := 1.0
+var _court_level := -1    # what the court was last told: the phase, or 0 (quiet)
+var _court_beams := true
 
 
 func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
@@ -105,7 +109,7 @@ func phase_name() -> String:
 
 
 func gap() -> float:
-	return Tuning.SOL_GAP[phase] * SpireLeviathan.gap_mult(mode)
+	return Tuning.SOL_GAP[phase] * SpireLeviathan.gap_mult(mode) * pressure.gap_share()
 
 
 func drop_point() -> Vector3:
@@ -190,8 +194,19 @@ func mane_exposed(from: Node) -> bool:
 	return to.length() > 0.05 and _facing_angle(to) >= 180.0 - REAR_ARC * 0.5
 
 
+func hp_floor() -> float:
+	return pressure.hp_floor()
+
+
+## Step 360: RoyalPressure's circles pause while this is false.
+func strikes_ok() -> bool:
+	return move_name != "glare"   # Glare asks you to stand in the shade
+
+
 func receive(result: Dictionary, from: Node = null) -> void:
 	if is_dead():
+		return
+	if pressure.blocks(result):
 		return
 	var before := hp
 	super.receive(result, from)
@@ -206,7 +221,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		if mane_hp <= 0.0:
 			_break_mane()
 	if stage not in [Stage.TOPPLED, Stage.ROAR]:
-		break_gauge += taken * (Tuning.SOL_OPEN_GAUGE if is_open() else 1.0)
+		if pressure.gauge_open():
+			break_gauge += taken * (Tuning.SOL_OPEN_GAUGE if is_open() else 1.0)
 		_check_topple()
 
 
@@ -214,7 +230,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
 	if is_dead() or stage in [Stage.TOPPLED, Stage.ROAR] or moves.committed():
 		return
-	break_gauge += break_max * 0.15
+	if pressure.gauge_open():
+		break_gauge += break_max * 0.15
 	_check_topple()
 
 
@@ -225,6 +242,7 @@ func _check_topple() -> void:
 
 func _topple() -> void:
 	topples += 1
+	pressure.toppled()
 	break_gauge = 0.0
 	break_max *= BREAK_GROWTH
 	moves.cancel_all()
@@ -285,6 +303,7 @@ func _physics_process(delta: float) -> void:
 	_check_phase()
 	_tick_arena(delta)
 	moves.tick(delta)
+	pressure.tick(delta, stage in [Stage.TOPPLED, Stage.ROAR])
 	_sync_dim()
 	_stage_t -= delta
 	match stage:
@@ -296,6 +315,7 @@ func _physics_process(delta: float) -> void:
 		Stage.MOVE:
 			_steer(delta)
 			if moves.running.is_empty():
+				pressure.move_done()
 				_idle(1.0)
 		Stage.TOPPLED:
 			if _stage_t <= 0.0:
@@ -403,21 +423,30 @@ func _check_phase() -> void:
 
 func _advance_phase() -> void:
 	phase += 1
+	pressure.phase_began()
 	_move_index = 0
 	moves.cancel_all()
 	_roar()
 	if phase == 2:
 		_turn_t = Tuning.SOL_TURN_EVERY * 0.6
-		_wake(2)
 	elif phase == 3:
 		_fall_t = 5.0
-		_wake(3)
 	phase_changed.emit(phase)
 
 
-func _wake(n: int) -> void:
-	if is_instance_valid(arena) and arena.has_method("wake_court_flares"):
-		arena.wake_court_flares(n)
+## The court's flares and sun-eyes follow the fight; it is told only when something changes.
+func _sync_court() -> void:
+	var quiet := stage == Stage.ROAR or stage == Stage.TOPPLED
+	_wake(0 if quiet else phase, move_name != "glare")
+
+
+func _wake(level: int, beams: bool = true) -> void:
+	if level == _court_level and beams == _court_beams:
+		return
+	_court_level = level
+	_court_beams = beams
+	if is_instance_valid(arena) and arena.has_method("wake_court"):
+		arena.wake_court(level, beams)
 
 
 func _roar() -> void:
@@ -443,6 +472,7 @@ func _beam_lit() -> bool:
 func _tick_arena(delta: float) -> void:
 	if not is_instance_valid(arena):
 		return
+	_sync_court()
 	if phase >= 2 and stage != Stage.ROAR:
 		_turn_t -= delta
 		if _turn_t <= 0.0 and not _beam_lit():
@@ -514,6 +544,7 @@ func _crash(i: int) -> void:
 ## Takes down everything this fight put in the arena so a retry starts clean.
 func clear_arena() -> void:
 	moves.cancel_all()
+	pressure.clear()
 	for n in _pieces:
 		if is_instance_valid(n):
 			n.queue_free()

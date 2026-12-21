@@ -88,7 +88,7 @@ static func enemy_numbers(kind: String, level: int, mode: Enums.Mode, variant: E
 		at.defense *= Tuning.LEVIATHAN_DEF_MULT
 	var dmg: float = m.dmg * Difficulty.mode_dmg_mult(mode)
 	if not boss:
-		dmg *= Tuning.REGULAR_DMG
+		dmg *= Tuning.regular_dmg(level)
 	if affinity != Affinity.Kind.NONE:
 		Affinity.apply_res(affinity, at.resistances)
 	return {"kind": kind, "level": level, "hp": at.hp, "str": at.strength, "def": at.defense, "spi": at.spirit,
@@ -374,6 +374,7 @@ static func damage_entries(c: Dictionary) -> Array:
 	eb += B.formula("telegraphed specials and spells use your SPI instead of DEF")
 	eb += B.table(["Multiplier", "Value"], [
 		["Regular enemies (not bosses)", B.mult(Tuning.REGULAR_DMG)],
+		["Regular enemies from Lv %d, rising to Lv %d" % [Tuning.REGULAR_DMG_LV0, Tuning.REGULAR_DMG_LV1], "up to %s" % B.mult(Tuning.regular_dmg(Tuning.REGULAR_DMG_LV1))],
 		["Normal / Hard / Very Hard / Nightmare", " / ".join(Tuning.MODE_ENEMY_DMG.map(func(v): return B.mult(v)))],
 		["Rare / Elite / Super Elite", " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].dmg)))],
 		["Guard (you hold block)", "takes %s" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
