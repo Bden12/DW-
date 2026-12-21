@@ -34,7 +34,18 @@ const ZERO_MOVES := [["sweep (low or tall turn)", "sweep"], ["slam (circle)", "s
 	["short arc (array broken)", "arc"]]
 
 
+## The Solarch (step 329, R4-16; `-- boss=solarch`): its three blows through its own `move_deal` maths (strength x dmg x blow x
+## SOL_DMG_MULT, +SOL_FIRE_BONUS on a player with no Fire resistance), on the Skyreach entry fixture at the top of the Sun
+## sanctum's band against the court's +3. Specimen Zero's numbers are printed beside them (boss=zero) for the 1.3x check.
+const SOLARCH_MOVES := [["corona beam (one pass)", Tuning.RK_CORONA_BLOW], ["sunfall pounce (circle)", Tuning.RK_POUNCE_BLOW],
+	["glare (outside shade)", Tuning.RK_GLARE_BLOW], ["molten ring (a tick)", Tuning.RK_POUNCE_RING_BLOW]]
+
+
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("boss=solarch"):
+		_solarch()
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("boss=lunarch"):
 		_lunarch()
 		quit(0)
@@ -187,5 +198,35 @@ func _astrarch() -> void:
 		print("  (Specimen Zero's slam, same player: %.0f = %.0f%% of max HP; the same share from the Astrarch: x%.2f)" % [zs, zs / hp * 100.0, zt / zs])
 		boss.free()
 		zero.free()
+		pc.free()
+		p.level = keep
+
+
+func _solarch() -> void:
+	var p := SaveService.load_progress("res://tests/fixtures/skyreach_entry.json")
+	if not p:
+		print("(no skyreach entry fixture)")
+		return
+	var def := RegionDef.by_key("skyreach")
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+		var band := def.dungeon_band_for_key("sun", m)
+		var lv := band.y + Difficulty.mode_shift(band.x, band.y, m)
+		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3
+		var keep := p.level
+		p.level = lv
+		var pc := PlayerController.new()
+		pc.setup(p, SliceContent.form(p.form_id))
+		pc.recompute_stats(true)
+		var boss := Solarch.new()
+		boss.setup("Solarch", boss_lv, Enums.Variant.NORMAL, 7, m)
+		var hp: float = pc.stats.hp
+		var res: float = pc.stats.get_res(Enums.Element.FIRE)
+		print("\n== Solarch, %s: player Lv %d (HP %d, SPI %d, Fire res %.2f), boss Lv %d (STR %d, dmg x%.2f, HP %d)" % [
+			Enums.MODE_NAMES[m], lv, hp, pc.stats.spirit, res, boss_lv, boss.stats.strength, boss.dmg_mult, boss.max_hp])
+		for mv in SOLARCH_MOVES:
+			var raw: float = boss.stats.strength * boss.dmg_mult * float(mv[1]) * Tuning.SOL_DMG_MULT * (1.0 + (Tuning.SOL_FIRE_BONUS if res <= 0.0 else 0.0))
+			var d := DamageCalc.unblockable(raw, pc.stats.spirit, res)
+			print("  %-26s %5.0f  %4.0f%% of max HP" % [mv[0], d, d / hp * 100.0])
+		boss.free()
 		pc.free()
 		p.level = keep

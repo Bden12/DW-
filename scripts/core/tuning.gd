@@ -125,6 +125,37 @@ const RK_COMET_TELL := 0.8
 const RK_COMET_DASH := 0.45
 const RK_COMET_PIN := 1.6
 const RK_COMET_BLOW := 2.0
+## Step 329 (R4-16): the Solarch's moves, built on the kit. Corona Beam (the mane flares for the tell, the beam sweeps RK_CORONA_ARC
+## degrees in RK_CORONA_SWEEP s, reflecting off the court's mirrors; the mane dims and it pants RK_CORONA_PANT s after), Sunfall
+## Pounce (a red circle for the tell, the leap, a molten ring left RK_POUNCE_RING_LIFE s) and Glare (the court heats; only shade is safe).
+const RK_CORONA_TELL := 0.9
+const RK_CORONA_SWEEP := 2.4
+const RK_CORONA_ARC := 130.0
+const RK_CORONA_PANT := 2.5
+const RK_CORONA_BLOW := 2.4
+const RK_POUNCE_TELL := 0.8
+const RK_POUNCE_LEAP := 0.7
+const RK_POUNCE_RADIUS := 3.4
+const RK_POUNCE_BLOW := 2.7
+const RK_POUNCE_RING_LIFE := 4.0
+const RK_POUNCE_RING_BLOW := 0.5
+const RK_GLARE_TELL := 2.5
+const RK_GLARE_BLOW := 2.0
+## The Solarch itself (GDD 18 "The Solarch"): at least 1.3x Specimen Zero (owner's pick) from damage, HP and the gaps, never
+## from adds. A Fire blow hits SOL_FIRE_BONUS harder on a player with no Fire resistance. The mane takes SOL_MANE_SHARE of the
+## base HP; the break gauge SOL_BREAK_SHARE; the mirrors turn every SOL_TURN_EVERY s in phase 2, a pillar falls every SOL_FALL_EVERY s in phase 3.
+const SOL_HP_MULT := 3.0
+const SOL_DEF_MULT := 1.25
+const SOL_DMG_MULT := 1.7
+const SOL_FIRE_BONUS := 0.25
+const SOL_GAP := [1.2, 1.2, 1.1, 0.9]
+const SOL_MANE_SHARE := 0.12
+const SOL_BREAK_SHARE := 0.10
+const SOL_OPEN_GAUGE := 2.0
+const SOL_TURN_EVERY := 7.0
+const SOL_FALL_EVERY := 14.0
+const SOL_FALL_TELL := 1.4
+const SOL_FALL_BLOW := 2.4
 ## Step 331 (R4-20): the Royal kit's Starfall and Constellation Lines (the Astrarch's; the Zenith Sovereign borrows them).
 ## Starfall: RK_STARFALL_COUNT red rings of RK_STARFALL_RADIUS m close for RK_STARFALL_TELL s (never shortened), the stars land
 ## for RK_STARFALL_BLAST s, and each crater is a Starhook anchor for RK_CRATER_LIFE s, a burning (pullable) star for the first

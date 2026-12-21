@@ -2635,6 +2635,7 @@ BUILDERS = {
     "gloomtoad": monsters_gloam.gloomtoad,
     "brood_frog": monsters_gloam.brood_frog,
     "dawn_lion": monsters_sky.dawn_lion,
+    "solarch": monsters_sky.solarch,
     "tidemoth": monsters_sky.tidemoth,
     "starstag": monsters_sky.starstag,
     "astrarch": monsters_sky.astrarch,
