@@ -40,7 +40,7 @@ func test_trees_from_the_pause_menu_only_read() -> void:
 	var menu := MenuScreen.new()
 	var player := PlayerController.new()
 	player.progress = p
-	var tree: PassiveTree = PassiveTrees.trees_for(p)[0]
+	var tree: PassiveTree = PassiveTrees.for_form(&"cindrel")
 	var full := GameMenus._tree_map_entries(menu, player, tree)
 	var view := GameMenus._view_only(full)
 	eq(view.size(), tree.nodes.size(), "every node, no Respec / List view buttons")
