@@ -3758,8 +3758,8 @@ func _report_skyreach() -> void:
 		checks["%s: the zip, chain and Dawn chains were hooked (%d hooks, %d retries)" % [region_key, _hook_bot.hooks, _hook_bot.failed]] = _hook_bot.hooks >= 6
 		checks["%s: the star latch was pulled and the trial flag saved" % region_key] = sky.latch.pulled \
 			and arena.progress.quests_done.has(SkyreachField.TRIAL_FLAG)
-		checks["%s: Dawn's door is open; Moonwell's and Starfall's stay shut" % region_key] = lock.call("sun") == "" \
-			and lock.call("moon") != "" and lock.call("star") != ""
+		checks["%s: Dawn's door is open; Moonwell's, Starfall's and the citadel's (step 358) stay shut" % region_key] = lock.call("sun") == "" \
+			and lock.call("moon") != "" and lock.call("star") != "" and lock.call("citadel") != ""
 		checks["%s: the packs on the route are down (%d/%d)" % [region_key, down, on_route.size()]] = alive.is_empty() and on_route.size() >= 5
 		checks["%s: chests opened (%d), blooms harvested (%d)" % [region_key, field_chests, blooms_harvested]] = field_chests >= 5 and blooms_harvested >= 3
 		checks["%s: the bot reached Dawn's door and went in by it (step 332)" % region_key] = \
