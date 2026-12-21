@@ -19,7 +19,7 @@ static func disk_shop() -> Shop:
 
 
 ## `hard_open`: once Hard is unlocked the shops stock one tier higher (GDD 10).
-static func chip_shop(hard_open: bool = false, lab_open: bool = false) -> Shop:
+static func chip_shop(hard_open: bool = false, lab_open: bool = false, sky_chips: Array = []) -> Shop:
 	var s := _new(&"chip_shop", "Chip Shop", "Alpha and Beta chips. Gamma comes from the Shardkeeper." if hard_open
 		else "Alpha chips. Beta comes once you've tamed the Spire; Gamma from the Shardkeeper.")
 	var stock := SliceContent.shop_chips()
@@ -33,6 +33,9 @@ static func chip_shop(hard_open: bool = false, lab_open: bool = false) -> Shop:
 		for lc in SliceContent.lab_chips():
 			s.entries.append({"name": lc.display_name(), "price": lc.price(), "desc": lc.describe(), "type": "chip",
 				"make": func(): return ChipDef.make(lc.family, lc.grade, lc.element, lc.trig)})
+	for sc in sky_chips:   # step 336 (R4-25): region 4's resistance chips (SkyLoot.shop_chips)
+		s.entries.append({"name": sc.display_name(), "price": sc.price(), "desc": sc.describe(), "type": "chip",
+			"make": func(): return ChipDef.make(sc.family, sc.grade, sc.element)})
 	return s
 
 

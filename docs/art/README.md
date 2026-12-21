@@ -150,12 +150,7 @@ line's black mask, ears, gauntlets and boots; the widest skull with a heavy jaw,
 ember insides; a ragged fur mantle with black cooled-rock slabs on the shoulders and ember seams; arms to the knees ending in
 black boulder fists with glowing cracks; a big ember core with cracks in a black chest flame; a thick bushy tail with the flame.
 
-**Step 337: the line redrawn** in `tools/blender/monsters_hero.py` (the fox conversion and the older builders stay for reference),
-painted hides like the monsters': a white coat (all three forms' `color`), black fur (`accent`), leather straps (`dark`) and brass
-(`metal`). Cindrel carries a satchel, a belt and bracers; Pyrefang a sash, one pauldron and a glowing flame mane; Magmaul's
-cooled rock (slabs, fists, feet) is the basalt `dark` slot with ember seams. Ears are thick ribbons with hollow ember insides
-(`ear()`), tails are fur clumps round a core (`fox_tail()`), and the weapon hand sits where `ModelLibrary`'s `hand()` puts it.
-The Lunarch has its own art too (`monsters_sky.lunarch`: the Tidemoth's body with a cratered moon-disk, mesh `Hips__disk`, wing crescents, a crescent crown and tail veils).
+**Step 337:** the Lunarch has its own art (`monsters_sky.lunarch`: the Tidemoth's body with a cratered moon-disk, mesh `Hips__disk`, wing crescents, a crescent crown and tail veils). A redraw of the player's line was tried and reverted; the line above stands.
 
 ### Model detail pass (step 24)
 All ten stand-ins in `ModelLibrary` were reworked so they read as characters rather than stacks of primitives, without changing their rigs (the pivots `CreatureModel` animates, their heights and gaits are unchanged):

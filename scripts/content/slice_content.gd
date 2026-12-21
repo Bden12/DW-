@@ -14,8 +14,8 @@ static func cindrel() -> CreatureFormDef:
 	f.base_stats.resistances = [0.0, 150.0, -50.0, 0.0, 0.0, 50.0]
 	f.growth = StatBlock.make(14, 4, 3, 3, 2, 2, 2)
 	f.spells = [&"ember_bolt", &"minor_mend"]
-	f.color = Color(0.93, 0.91, 0.88)   # step 337: the white coat of the fox line (the hide does the black, leather and brass)
-	f.blurb = "A young fire-fox on the road, an ember burning in her chest."
+	f.color = Color(0.95, 0.45, 0.2)
+	f.blurb = "A small salamander whose back is plates of cooling magma."
 	return f
 
 

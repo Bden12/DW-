@@ -656,6 +656,10 @@ const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
 const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
 const MOON_SEAL := &"moon_seal"               # the Lunarch's (step 330, R4-18): its seal, kept for the citadel door
 const ZERO_CORE := &"zero_core"               # Specimen Zero's (step 258, R3-17): held for evolutions
+const SUN_SEAL := &"sun_seal"                 # the Solarch's (step 336, R4-25): its seal, kept for the citadel door
+const SUN_CORE := &"sun_core"                 # the Solarch's (step 336): a Sun Core, held for evolutions
+const MOON_CORE := &"moon_core"               # the Lunarch's (step 336): a Moon Core, held for evolutions
+const STAR_SEAL := &"star_seal"               # the Astrarch's (step 336): its seal, kept for the citadel door
 const STAR_CORE := &"star_core"               # the Astrarch's (step 331, R4-20): a Star Core, held for evolutions
 const PRIME_SWITCH_FEE := [400, 1000, 2500]   # step 160 (B9): gold to switch the +3 / +6 / +10 effect (the first pick is free)
 
@@ -897,6 +901,11 @@ const AETHERWORKS_LEVEL_BONUS := [8, 8, 8, 8]
 ## mode: Normal meets the field at 54-58, the Dawn Sanctum 55-60, Moonwell and Starfall 58-63, the Citadel 62-68.
 ## R4-27's balance pass sets the real numbers from the measured arrival level. One value per Enums.Mode.
 const SKYREACH_LEVEL_BONUS := [20, 20, 20, 20]
+## Region 4 loot (step 336, R4-25; SkyLoot). Resistance chips per sanctum (Fire Dawn, Water Moonwell, Thunder Starfall):
+## the Chip Shop's grade, the grade chests give by Enums.Mode (one per mode), and the chance a sanctum chest holds its chip.
+const SKY_SHOP_GRADE := 1
+const SKY_RESIST_GRADE := [1, 1, 2, 2]   # Beta on Normal and Hard, Gamma on Very Hard and Nightmare (as random_chip)
+const SKY_RESIST_CHEST_CHANCE := 0.35
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model), cut to ×0.63 after the weapon -15% pass, and raised 15%
