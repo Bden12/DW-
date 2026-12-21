@@ -410,9 +410,12 @@ left phase 1. All three now own a `RoyalPressure` (`scripts/enemies/royal_pressu
   20 s and 3 s after a phase turns, 4 / 5 / 6 / 6 alive at most by mode. No XP or loot; they go when the Royal falls.
 - **Star-strikes:** a red circle (2.6 m, 1.1 s) under the player where they stand, 1 / 2 / 3 in a row by phase, every 6 / 5 / 4 s. None in
   a topple or a roar, during Glare (you must hold the shade) or Mirror Phase.
-- **The Zenith Sovereign** (step 364) has the hold and the topple rule only (no guards, no circles, HP unchanged); a "move" there is a whole
+- **The Zenith Sovereign** (step 364) has the hold and the topple rule only (no repeating guards, no circles, HP unchanged); a "move" there is a whole
   cycle (own move, borrowed move, lock), and its open gem still takes blows while it is held. `sovereign_run.gd -- dps=3500 hit=0.8`: 57 s before,
   106 s after; the bot's 330 dps stays near 6 min.
+- **The Sovereign's warband** (step 366, owner's call): once, 6 s into phase 1, two **Elites** (Dawn Lion, Tidemoth) drop in 7 m either side of
+  the player and a **Zenith Marshal** (region 4's Warcaller) behind the Sovereign; it leads them as a squad. HP x0.7, no XP or loot. They stay
+  until killed, until the floor breaks (phase 3) or until it falls. `Tuning.ZS_WARBAND_*`, `ZenithSovereign._tick_warband`.
 - `tools/royal_run.gd` plays the fights at a given damage per second (no guards): `-- dps=330,1000,3500`.
 
 ## The Solarch (step 329, plan row R4-16; the Sun Royal)
@@ -510,7 +513,7 @@ isles. `Lunarch` (`scripts/enemies/lunarch.gd`) is the host of the Royal move ki
 - **Check:** unit test `test_step330.gd`; bot `check.sh --region skyreach --at moon` (the bot fights it on the centre isle; it cannot hook the disk, so the disk is covered by the unit test).
 
 ## The Zenith Sovereign, part A (step 334, plan row R4-22; the master of the Orrery Citadel)
-**Hooked up (step 339):** the Sovereign stands alone on the dais as a placed NORMAL ambush (`OrreryCitadel.sovereign_room`, no padding adds; the room seals
+**Hooked up (step 339):** the Sovereign stands alone on the dais as a placed NORMAL ambush (`OrreryCitadel.sovereign_room`; its only adds are the phase 1 warband, step 366; the room seals
 on entry); `TestArena._track_enemy` hands it `set_arena(arena_center(), ARENA_RADIUS)`. Its ring radii are `OrreryCitadel.RING_RADII` (scaled by radius / `ARENA_RADIUS`
 for a test arena), glowing rims run along both edges of each inlaid floor band (`RING_WIDTH`), and the Orbit sweep ends at the Star ring (`ZS_ORBIT_R1` 22). Tide
 Ring (15 m) covers the Sun and Moon bands from the dais; the Star ring and the rim belong to Starfall and the Lines. Retry loop: attune the waystone, die, come back
