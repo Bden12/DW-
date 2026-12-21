@@ -24,6 +24,8 @@ var early_call := Callable()
 ## Once attuned: if valid, called with the player instead of travelling at once; the scene's page
 ## offers the trip back to camp and, after the siege is won, the siege again (a replay).
 var attuned_menu := Callable()
+## What the prompt says once attuned, when it is not the trip back to camp (a dungeon's stone, step 333); "" keeps the usual words.
+var attuned_prompt := ""
 var _glow: StandardMaterial3D
 ## Text for the record plate on the stone (the dungeon's best time and rank); empty hides it.
 var plaque: Callable = Callable()
@@ -147,7 +149,7 @@ func prompt() -> String:
 		var words := String(prompt_override.call())
 		if words != "":
 			return words
-	return "attune the waystone" if not is_attuned.call() else "travel back to camp"
+	return "attune the waystone" if not is_attuned.call() else (attuned_prompt if attuned_prompt != "" else "travel back to camp")
 
 
 func interact(p: PlayerController) -> void:
