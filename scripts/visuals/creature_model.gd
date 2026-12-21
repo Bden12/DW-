@@ -137,6 +137,10 @@ const WALK_DUTY := 0.62       # share of a cycle each foot is down when walking
 const RUN_DUTY := 0.38        # ... when running (both feet off the ground between steps)
 const MAX_SWING := 0.8        # rad: how far a leg swings either side of straight down
 const MIN_CADENCE := 1.6      # steps per second at the slowest shuffle
+## Step 357 (playtest 4 B1): seconds a body may fall off the floor and still sound a footstep (a step
+## off a ledge still lands; rising, as in a jump, is quiet at once); after that the gait keeps cycling for the pose but makes no sound, and
+## the landing plays its own sound once (PlayerController._land).
+const STEP_COYOTE := 0.12
 
 var id: StringName = &""
 ## The body whose velocity drives idle / move (usually the owning Combatant).
@@ -184,6 +188,8 @@ var _run := 0.0                   # 0 walk → 1 run, smoothed
 var _air := 0.0                   # 0 grounded → 1 airborne (jump pose), smoothed
 var _air_up := 0.0                # airborne: +1 rising fast … -1 falling fast
 var _was_air := false
+var _air_t := 0.0                 # seconds continuously airborne
+var _feet_quiet := false          # in the air: rising (a jump, a pull) or past STEP_COYOTE
 var _shake_until := 0
 var _accel_lean := Spring.new()
 var _bank := Spring.new()
@@ -517,6 +523,8 @@ func _read_mover(delta: float) -> void:
 	if _was_air and not in_air and _air > 0.2:
 		_settle.kick(1.8)     # landing: a soft rock forward
 	_was_air = in_air
+	_air_t = _air_t + delta if in_air else 0.0
+	_feet_quiet = in_air and (v.y > 0.3 or _air_t > STEP_COYOTE)
 	v.y = 0.0
 	var k := MoveFeel.smooth(8.0, delta)
 	_speed = lerpf(_speed, v.length(), k)
@@ -862,8 +870,11 @@ static func _crossed(x: float, at: float, dx: float) -> bool:
 	return dx > 0.0 and fposmod(at - (x - dx), 1.0) < dx
 
 
-## A foot touched down (footstep sounds listen for this).
+## A foot touched down (footstep sounds listen for this). Not in the air: a foot can't touch down
+## mid-jump, on a Starhook pull or while knocked flying (past the short STEP_COYOTE margin).
 func _step(weight: float) -> void:
+	if _feet_quiet:
+		return
 	stepped.emit(global_position if is_inside_tree() else position, weight)
 
 
