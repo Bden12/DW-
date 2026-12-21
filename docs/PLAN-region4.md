@@ -25,7 +25,7 @@ and the rows build the default unless the owner picks otherwise. All names are p
 | How many tools | **Two**: the **Starhook** (won in the field) and the **Sunlens** (won from the Sun sanctum) |
 | Where the Royals live | **Three sanctums + a citadel**: the field is an overworld hub with three sanctum-dungeons; all three Royals dead opens the master's citadel |
 | Sanctum order | **Fixed start**: the Sun sanctum is always first and gives the Sunlens; Moon and Star then require it (D4: those two in either order) |
-| Setting | **Sky isles**: floating islands over a cloud sea, star-bridges, aurora; the approved warm-sun lighting stays |
+| Setting | **Sky isles**: floating islands over a cloud sea, star-bridges, aurora; the approved warm-sun lighting stays (**changed by the owner at step 349: region 4 is lit by night**, see "Night look") |
 | The Royals | **Sun, Moon, Star** |
 | The master's fight | **Orrery rotation**: three rings turn round it; the aligned ring decides which Royal's move it borrows |
 | Regular cast | **Final forms + 3 new**: Ascended forms of earlier kinds, plus one Royal guard kind per Royal |
