@@ -16,6 +16,8 @@ signal evolve_requested(player: PlayerController)
 signal door_opened
 signal lever_pulled(lever: Lever)
 signal run_started
+## Step 346 (R4-25 placement): a star mural was read (SkyMurals); the scene applies it (LabTerminal.apply).
+signal mural_read(entry: Dictionary)
 ## The player stepped into the way out (the scene asks whether to leave).
 signal exit_requested(player: PlayerController)
 signal portal_used(player: PlayerController)

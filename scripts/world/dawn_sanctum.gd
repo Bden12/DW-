@@ -204,6 +204,7 @@ func _build() -> void:
 	add_child(exit_door)
 	exit_door.used.connect(func(p): exit_requested.emit(p))
 	_build_teaching()
+	SkyMurals.place_in(self, SkyMurals.for_dungeon(ID))   # step 346: the star murals
 	# The hall: a Dawn Lion on watch (a royal guard of the Solarch, R4-09).
 	_patrol(PATROL, layout.room_center("A") + Vector3(6.0, 0.1, 0.0))
 	shrine = _shrine(layout.room_center("q") + Vector3(3.0, 0, 0), &"shrine")
