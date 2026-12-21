@@ -35,6 +35,9 @@ merging several branches, run what scope.py names for the merged files. `--full`
 Shared tables (`Tuning`, `Enums`, `EnemyProfiles`, `Encounter`, `SliceContent`) follow the other files
 changed with them: a region-3 enemy's `Tuning` row needs `--region aetherworks`, not `--full`.
 A region change does not need `--smoke` or `--full` "to be safe" unless scope.py names region-1 files too.
+Logs are per worktree: `check.sh` writes `.logs/<kind>.log` in this worktree (`$SF_LOGS`, `tools/sh/env.sh`;
+git-ignored) and prints their paths last. Never read or write a fixed `/tmp/*.log`: on Windows every worktree shares one
+`/tmp`, and in playtest 4 two sessions read each other's results that way (step 359).
 When scope.py names `--at <part>` (files only that part plays), the hook blocks the whole route; a new
 region's dungeon gets its own `--at dungeon` rule in `scope.py` RULES once the bot can start there.
 When a new area or file family appears, add its rule to `RULES` in `tools/sh/scope.py`. A new bot
@@ -55,8 +58,8 @@ Never start `--full` while iterating, and never as a default "to be safe": run w
   opened"). It showed in about 1 run in 6; after the fix 11 runs in a row were green. Refreshing a fixture: keep the keys.
 - The guard phase retries if a slow frame lands the press too late (the bite was only blocked); the parry check no longer
   waits out its timeout after one miss. The `--smoke` field stall did not reproduce in 6 loaded runs: if it comes back, keep
-  `/tmp/smoke.log` (the FAIL line prints the waypoint, `near:` colliders and nav) before rerunning.
-- To hunt a flake: loop `check.sh --late` saving `/tmp/smoke.log` per run (it is overwritten), with 4 busy loops running to
+  `.logs/smoke.log` (the FAIL line prints the waypoint, `near:` colliders and nav) before rerunning.
+- To hunt a flake: loop `check.sh --late` saving `.logs/smoke.log` per run (it is overwritten), with 4 busy loops running to
   imitate other sessions; print the deciding values on every run, pass or not.
 - **Aetherworks field stalls (step 328), two bot bugs, about 1 run in 2 (after the fix 3 in a row green):** (1) the bot skipped field enemies by
   `Crucible.below()`, which reads the dungeon's grid even in the field: a Hexlantern across that grid line was "not a
@@ -85,7 +88,7 @@ Never start `--full` while iterating, and never as a default "to be safe": run w
 
 ## --split: region 1 side by side
 `check.sh --split` starts the unit tests, the title bot, `--smoke`, `--spire` and `--late` together
-(4 cores; separate save files and logs `/tmp/smoke.log`, `/tmp/spire.log`, `/tmp/late.log`). First
+(4 cores; separate save files and logs `.logs/smoke.log`, `.logs/spire.log`, `.logs/late.log`). First
 timing (step 242): 324 s wall against 822 s for `--full`; unit 182 s, smoke 308 s, spire 324 s, late
 128 s, title 28 s; all green. Second run 400 s (main had grown). A bot that never started (a new
 `class_name` after a merge: run `tools/sh/import.sh`) prints `FAIL - no results`, not a quiet 0/0. Each bot is killed after 1200 s and reported `TIMED OUT`: rerun that
@@ -158,7 +161,7 @@ confirm how rooms feel with a balance pass. It needs the Spire entry save for th
 - The bot is immortal in the dungeon: KOs in the report are simulated from the damage it took.
 - The unit runner calls every test in one frame, so `queue_free()` and `await` never complete. Since
   step 263 it frees whatever a test leaves under the root and logs `LEAK <test> left ...` in
-  `/tmp/unit.log` (step 161's curse enemy and step 262's leftover field broke the gun and blast tests
+  `.logs/unit.log` (step 161's curse enemy and step 262's leftover field broke the gun and blast tests
   that way). Still `free()` what you add, and never `await` in a test: code after it never runs.
   Static game state (e.g. `PlayerInput`'s last pad) outlives a file: reset it in the runner's
   `_reset_shared_state()`. A test passes alone but fails in the suite? `TEST_ORDER=reverse` or

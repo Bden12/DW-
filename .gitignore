@@ -9,3 +9,6 @@ __pycache__/
 
 # Claude Code worktrees and their scratch logs
 .claude/worktrees/
+
+# Per-worktree logs from tools/sh/check.sh, render.sh, import.sh, bench.sh (tools/sh/env.sh SF_LOGS)
+.logs/
