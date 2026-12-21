@@ -1524,12 +1524,23 @@ func _on_enemy_died(who: Combatant) -> void:
 			hud.boss = null
 			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens.", 6.0)
 		"Zenith Sovereign":
-			# Step 334 (R4-22), part A: the kill and gem counters. R4-23 adds the Zenith Core, its unique and the mode chain.
+			# Step 334 (R4-22) the kill and gem counters; step 340 (R4-24) the rewards, as the Royals': an Epic or better on
+			# the citadel's first clear, a Zenith Core (a second and one more roll for the crown broken, all three gems).
+			# Its uniques and Blightseeds roll below. The mode chain is R4-26's.
 			var zs := e as ZenithSovereign
 			progress.add_kill(&"zenith_sovereign")
 			announce_mode_unlock(progress.unlock_after_master(_run_mode()))   # step 341 (R4-26): the mode chain
-			if zs.gems_broken() >= 3:
+			var crownless := zs.gems_broken() >= 3
+			if crownless:
 				progress.add_kill(&"sovereign_crownless")
+			if DungeonRun.is_first_clear(progress, SkyreachField.CITADEL_ID) and not drops.is_empty():
+				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+			drop_item(at, {"type": "material", "item": Tuning.ZENITH_CORE, "name": "Zenith Core",
+				"color": Color(1.0, 0.92, 0.7)})
+			if crownless:
+				drop_item(at, {"type": "material", "item": Tuning.ZENITH_CORE, "name": "Zenith Core",
+					"color": Color(1.0, 0.92, 0.7)})
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
 			if dungeon != null and dungeon.has_method("open_portal"):
 				dungeon.open_portal()
 			hud.boss = null
@@ -1584,6 +1595,14 @@ func _on_enemy_died(who: Combatant) -> void:
 		var found := BossUniques.roll(rng, progress, ub, _run_mode(), e.boss_rank != "boss")
 		if found != null:
 			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
+	# Step 340 (R4-24, GDD 11): a boss's Blightseed, from its own pool, on Hard+ at level 50+; no pity.
+	if ub != &"" and e.boss_rank == "boss" and e.reward_mult > 0.0:
+		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode())
+		if seed_type != &"":
+			var seed_name := "%s Blightseed" % String(seed_type).capitalize()
+			drop_item(at, {"type": "material", "item": BlightSeeds.material_id(seed_type), "name": seed_name,
+				"color": Color(0.7, 0.85, 0.35)})
+			hud.message("%s!" % seed_name, 8.0)
 	var lab := RobotRules.is_robot(e) or RobotRules.is_experiment(e)   # step 223: the lab band's drops
 	for d in drops:
 		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity), lab))
