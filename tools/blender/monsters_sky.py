@@ -20,7 +20,7 @@ ASC = {"main": ((.52, .5, .54), SKIN), "belly": ((.66, .64, .68), (14, 14, 14)),
 FEATH = {**ASC, "main": ((.56, .56, .62), (26, 5, 26)), "dark": ((.4, .42, .54), (26, 5, 26)), "belly": ((.7, .68, .72), (26, 5, 26))}
 PELT = {**ASC, "main": ((.48, .42, .4), FUR), "belly": ((.64, .6, .58), FUR)}
 TONES = {i: ASC for i in ("starmote", "comet_toad", "voidstalker", "prism_sentry", "cloudmaw", "starshell_sentinel", "zenith_marshal")}
-TONES |= {"dawn_lion": PELT, "solarch": PELT, "starstag": PELT, "astrarch": {**PELT, "main": ((.46, .5, .62), FUR), "belly": ((.78, .76, .72), FUR), "metal": GOLD}, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "aurorawing": FEATH, "skyrake": FEATH}
+TONES |= {"dawn_lion": PELT, "solarch": PELT, "starstag": PELT, "astrarch": {**PELT, "main": ((.46, .5, .62), FUR), "belly": ((.78, .76, .72), FUR), "metal": GOLD}, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "lunarch": {**FEATH, "main": ((.5, .48, .62), FUR), "belly": ((.74, .74, .8), (9, 9, 9))}, "aurorawing": FEATH, "skyrake": FEATH}
 
 
 def seam(s, pts, r=.012, core=True):
@@ -120,7 +120,7 @@ def solarch(c):
     dawn_lion(c, solarch_wings, "solarch")
 
 
-def tidemoth(c):
+def tidemoth(c, extra=None, hide="tidemoth"):
     """The Moon's guard: a great owl-moth in ermine and moon-silver, the tide's phases drawn down both wings."""
     c.detail = .98
     b = Sculpt("main")
@@ -153,7 +153,45 @@ def tidemoth(c):
     t = Sculpt("main"); t.add(limb((0, 0, -.04), (0, -.02, .16), .095, .055))
     for k in range(3): t.add(torus((0, -.005*k, .02 + .06*k), .085 - .014*k, .015, (90, 0, 0)), "dark" if k != 1 else "metal", k=.006)
     for k in range(7): a = -60 + 20*k; t.add(ribbon([(0, -.02, .12), (sn(a)*.07, -.03, .22), (sn(a)*.15, -.05, .32 + .03*(k % 2))], (.02, .028, .004), (0, 1, 0), .011), "belly", k=.006)
-    c.sculpt("Tail0", "tail", t, .0045, 900); c.paint_hide(TONES["tidemoth"])
+    c.sculpt("Tail0", "tail", t, .0045, 900)
+    if extra: extra(c)
+    c.paint_hide(TONES[hide])
+
+
+
+def crescent(s, centre, R, a0, a1, w, normal, up, slot="metal", n=7, thick=.012):
+    """A crescent blade: an arc of radius R round `centre` from angle a0 to a1 (degrees, in the plane of `up` and
+    normal x up), widest in the middle and drawn to a point at both horns."""
+    centre, nv, up = V(centre, float), V(normal, float), V(up, float); right = np.cross(up, nv); right /= np.linalg.norm(right)
+    pts = [tup(centre + (up*cs(a0 + (a1 - a0)*k/(n - 1)) + right*sn(a0 + (a1 - a0)*k/(n - 1)))*R) for k in range(n)]
+    s.add(ribbon(pts, [max(.004, w*math.sin(math.pi*k/(n - 1))) for k in range(n)], tup(nv), thick), slot, k=.006)
+
+
+def lunarch_regalia(c):
+    """The Moon Royal (step 337): the moon-disk on its back (mesh "disk": hidden when it breaks), silver crescents along both
+    wings' leading edges, a crescent crown behind the head and long tide-veils from the tail."""
+    d = Sculpt("belly")                                                                 # the moon-disk, tilted up off the back
+    d.add(cyl((0, .38, .1), (0, .45, .14), .31, .03)); d.add(torus((0, .45, .14), .31, .018, (80, 0, 0)), "metal", k=.004)
+    for k, (x, z, r) in enumerate(((.12, .05, .06), (-.1, .18, .05), (.02, .24, .035), (-.16, .02, .03), (.17, .2, .03))):
+        d.carve(ball((x, .47 + .02*z, .14 + (z - .12)*.98), r), k=.01, slot="dark")
+    d.add(cyl((0, .36, .09), (0, .38, .1), .26, .01), "glow", k=.004)
+    for k in range(8): a = 45*k; d.add(tip((sn(a)*.31, .45 + cs(a)*.05, .14 + cs(a)*.3), (sn(a)*.44, .45 + cs(a)*.07, .14 + cs(a)*.42), .022), "metal", k=.004)
+    c.sculpt("Hips", "disk", d, .005, 1700)
+    for i in range(2):
+        s = side(c, f"Wing{i}"); w = Sculpt("metal")
+        crescent(w, (.42*s, .03, -.12), .44, -70*s, 70*s, .05, (0, 1, 0), (0, 0, -1))
+        for k in range(4): w.add(ball((.2*s + .16*s*k, .045, -.42 + .03*abs(k - 1.5)), .018), "glow", k=.003)
+        c.sculpt(f"Wing{i}", "crescents", w, .0045, 1000)
+    h = Sculpt("metal"); crescent(h, (0, .2, .06), .2, -120, 120, .05, (0, 0, 1), (0, 1, 0)); h.add(ball((0, .41, .06), .03), "glow", k=.004)
+    c.sculpt("Head", "halo", h, .004, 900)
+    t = Sculpt("dark")
+    for k in range(5): a = -40 + 20*k; t.add(ribbon([(sn(a)*.05, -.02, .12), (sn(a)*.14, -.1, .42), (sn(a)*.2, -.2, .72 + .06*(k % 2))], (.03, .05, .006), (0, 1, .3), .01), "dark" if k % 2 else "belly", k=.006)
+    c.sculpt("Tail0", "veils", t, .005, 800)
+
+
+def lunarch(c):
+    """The Moon Royal (step 330, R4-18; its own art since step 337): the Tidemoth grown vast (the game scales it), with its regalia."""
+    tidemoth(c, lunarch_regalia, "lunarch")
 
 
 def astrarch(c):

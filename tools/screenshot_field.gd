@@ -195,7 +195,12 @@ func _process(_delta: float) -> bool:
 				var env := OS.get_environment("KINDS")
 				var row: PackedStringArray = (env if env != "" else "Gristlehop,Rustcarapace,Mirebulb,Hexlantern").split(",")
 				for i in row.size():
-					var d: Dictionary = SliceContent.enemy_data(row[i])
+					var d: Dictionary
+					if StringName(row[i].to_snake_case()) in SliceContent.FORM_IDS:   # step 337: the player's forms too
+						var fd: CreatureFormDef = SliceContent.form(StringName(row[i].to_snake_case()))
+						d = {"color": fd.color, "element": fd.element}
+					else:
+						d = SliceContent.enemy_data(row[i])
 					var m := ModelLibrary.build(StringName(row[i].to_snake_case()), d.color, d.element)
 					var hold := Node3D.new()   # the model turns itself, so the holder faces it to the camera
 					arena.add_child(hold)
