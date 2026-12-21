@@ -5,7 +5,7 @@ scripts/world/skyreach_field.gd. Cell = 5 m; cells are written (col, row), row 0
 Glyphs (FieldArea's own plus the isles'):
   # rock rim   v cloud gap (open air: you fall, the gap hazard returns you)   . meadow   , track   = bridge
   C portal home   w hub waystone   h landing stone   N Celestial   u the Starhook altar
-  E Dawn door   F Moonwell door   G Starfall door   p pack   a drop-in ambush   z trip zone
+  E Dawn door   F Moonwell door   G Starfall door   O the Orrery Citadel's door (hub, under the orrery)   p pack   a drop-in ambush   z trip zone
   e event spot   $ chest   g aether bloom
 Hook links (HOOKS) are chains of star anchors in cell units (integer = cell centre): the script walks the map
 on foot (veils and the trial gate shut, no hook), then with every hook link, and checks each hop (HOOK_RANGE,
@@ -94,6 +94,7 @@ put(24, 41, "u")
 put(40, 2, "E")
 put(60, 18, "F")
 put(22, 9, "G")
+put(43, 30, "O")   # step 358: the citadel's door on the hub's north rim, under the orrery (three seals open it)
 
 # packs (recipe order is in the .gd): hub, trial courtyard, Dawn launch, Lantern, Moon launch, Star launch
 for c, r, ch in [(36, 38, "p"), (10, 36, "p"), (40, 19, "p"), (58, 54, "p"), (60, 36, "p"), (22, 29, "p"),
@@ -182,7 +183,7 @@ def check():
     c0 = [(c, r) for r in range(H) for c in range(W) if g[r][c] == "C"][0]
     on_foot = flood([c0], [], True, True)
     # every marker the player must reach on foot
-    for name, ch in [("hub stone", "w"), ("landing stone", "h"), ("Celestial", "N"), ("altar", "u")]:
+    for name, ch in [("hub stone", "w"), ("landing stone", "h"), ("Celestial", "N"), ("altar", "u"), ("citadel door", "O")]:
         cells = [(c, r) for r in range(H) for c in range(W) if g[r][c] == ch]
         for x in cells:
             if x not in on_foot:
@@ -190,7 +191,7 @@ def check():
     full = flood([c0], list(HOOKS), False, False)
     for r in range(H):
         for c in range(W):
-            if g[r][c] in "pe$gazEFGNhwu" and (c, r) not in full:
+            if g[r][c] in "pe$gazEFGONhwu" and (c, r) not in full:
                 problems.append("%s at (%d,%d) unreachable even with hooks" % (g[r][c], c, r))
     # a marker needs ground under it and on every side (a chest on an isle's rim would hang over the cloud sea)
     for r in range(H):

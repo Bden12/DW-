@@ -3,6 +3,6 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
-timeout 600 "$GODOT" --headless --import --path . > /tmp/godot_import.log 2>&1
-grep -ai "error" /tmp/godot_import.log | grep -iv alsa | head -5
+timeout 600 "$GODOT" --headless --import --path . > "$SF_LOGS/godot_import.log" 2>&1
+grep -ai "error" "$SF_LOGS/godot_import.log" | grep -iv alsa | head -5
 exit 0

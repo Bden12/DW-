@@ -17,7 +17,7 @@ func test_map_has_its_markers() -> void:
 	eq(l.find("h").size(), 1, "the landing stone")
 	eq(l.find("N").size(), 1, "the Celestial")
 	eq(l.find("u").size(), 1, "the Starhook altar")
-	for ch in ["E", "F", "G"]:
+	for ch in ["E", "F", "G", "O"]:
 		eq(l.find(ch).size(), 1, "sanctum door %s" % ch)
 	check(l.find("e").size() >= 8, "event spots")
 	for c in l.find("p"):
@@ -43,7 +43,7 @@ func test_sanctum_doors_need_the_hook() -> void:
 			if not seen.has(n) and _land(l, n.x, n.y) and not shut.has(n):
 				seen[n] = true
 				q.append(n)
-	for ch in ["w", "h", "N", "u"]:
+	for ch in ["w", "h", "N", "u", "O"]:   # O: the citadel's door (step 358) is on the hub, on foot
 		check(seen.has(l.find(ch)[0]), "%s is reachable on foot" % ch)
 	for ch in ["E", "F", "G"]:
 		check(not seen.has(l.find(ch)[0]), "door %s is not reachable on foot" % ch)
@@ -77,3 +77,22 @@ func test_markers_stand_on_ground_not_on_the_rim() -> void:
 		for c in l.find(ch):
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				check(_land(l, c.x + d.x, c.y + d.y), "%s at %s has ground on every side (a chest on the rim hangs over the cloud sea)" % [ch, str(c)])
+
+
+## Step 358: the citadel has a door in the field: on the hub's north rim (open ground south of it, the cloud sea behind),
+## a key in SANCTUM_CELLS so it is built, returns you there, and opens on the three Royal seals only.
+func test_citadel_door_on_the_hub() -> void:
+	var l := _layout()
+	var o: Vector2i = l.find("O")[0]
+	eq(SkyreachField.SANCTUM_CELLS.get("citadel", ""), "O", "the citadel's door is built from glyph O")
+	check(Vector2(o - Vector2i(40, 36)).length() < 9.0, "the door is on the hub, under the orrery")
+	check(not _land(l, o.x, o.y - 1), "the cloud sea is behind the door")
+	check(_land(l, o.x, o.y + 1), "open ground in front of the door (where leaving puts you)")
+	var dd := RegionDef.skyreach().dungeon("citadel")
+	var p := PlayerProgress.new()
+	check(not dd.is_open(p), "shut with no seals")
+	p.quests_done[SkyreachField.SEAL_DAWN] = true
+	p.quests_done[SkyreachField.SEAL_MOONWELL] = true
+	check(not dd.is_open(p), "shut with two seals")
+	p.quests_done[SkyreachField.SEAL_STARFALL] = true
+	check(dd.is_open(p), "open with all three seals")
