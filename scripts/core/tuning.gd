@@ -199,6 +199,49 @@ const AS_LINES_BROKEN := 2
 const AS_GAP := [1.4, 1.4, 1.1, 0.9]
 const AS_TOPPLE := 5.0
 const AS_BREAK_GROWTH := 1.25
+
+## Step 334 (R4-22): the Zenith Sovereign, part A (the orrery rings, the borrowed rotation, the lock, the gem crown; GDD 18
+## "The Zenith Sovereign"). A deliberate wall: HP x ZS_HP_MULT over the Royals' shared row = 3x Specimen Zero's (SZ_HP_MULT 2.5 x 3),
+## blows x ZS_DMG_MULT (Royals 1.6-1.7). Three rings (Sun, Moon, Star) turn at ZS_RING_SPEED rad/s (signed) and a ring
+## aligns with the north meridian ZS_ALIGN s before the borrowed move's own tell; the move then locks the ring for ZS_LOCK s
+## (core x ZS_OPEN_MULT, break gauge x ZS_OPEN_GAUGE). Each gem holds ZS_GEM_SHARE of the base HP and takes blows only in its own
+## ring's lock (a Starhook-pulled star takes ZS_STAR_GEM of it). The gauge is ZS_BREAK_SHARE of the base HP, x ZS_BREAK_GROWTH.
+const ZS_HP_MULT := 7.5
+const ZS_DEF_MULT := 1.5
+const ZS_DMG_MULT := 1.6
+const ZS_BREAK_SHARE := 0.08
+const ZS_BREAK_GROWTH := 1.25
+const ZS_GEM_SHARE := 0.05
+const ZS_STAR_GEM := 0.5
+const ZS_OPEN_MULT := 1.5
+const ZS_OPEN_GAUGE := 2.0
+const ZS_LOCK := 3.0
+const ZS_ALIGN := 1.4
+const ZS_TOPPLE := 5.0
+const ZS_RING_SPEED := [0.22, -0.34, 0.5]
+const ZS_GAP := [1.2, 1.2, 1.0, 0.8]
+## Its own moves. Zenith Lance: a pillar at your spot (ZS_LANCE_TELL), then two more where you will be (each ZS_LANCE_STEP
+## after the last, aimed ZS_LANCE_LEAD s ahead of your run). Orbit: ZS_ORBIT_COUNT low spheres circle it, the radius sweeping from
+## ZS_ORBIT_R0 to ZS_ORBIT_R1 over ZS_ORBIT_TIME s (a jump clears a sphere). Crown Pull: the floor turns a quarter, carrying you.
+const ZS_LANCE_TELL := 1.0
+const ZS_LANCE_STEP := 0.8
+const ZS_LANCE_STRIKE := 0.3
+const ZS_LANCE_RADIUS := 2.2
+const ZS_LANCE_LEAD := 0.9
+const ZS_LANCE_BLOW := 1.8
+const ZS_ORBIT_TELL := 1.1
+const ZS_ORBIT_TIME := 4.0
+const ZS_ORBIT_COUNT := 5
+const ZS_ORBIT_R0 := 3.5
+const ZS_ORBIT_R1 := 19.0
+const ZS_ORBIT_SPIN := 1.1
+const ZS_ORBIT_RADIUS := 0.95
+const ZS_ORBIT_HEIGHT := 0.9
+const ZS_ORBIT_BLOW := 1.6
+const ZS_PULL_TELL := 1.3
+const ZS_PULL_TIME := 1.6
+const ZS_PULL_RADIUS := 4.5
+const ZS_PULL_BLOW := 1.5
 ## Step 330 (R4-18): the Lunarch's moves, built on the kit so the Zenith Sovereign can borrow them. Gravity Well (the
 ## ring at your feet, the tell; a pull you can out-walk, then the push that hurts in the core only) and Tide Ring (a
 ## wave out from the boss: jump it; its blow is a share of the boss's hit like every kit move). Both Water.

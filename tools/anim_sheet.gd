@@ -91,6 +91,11 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["swing", [[0.0, "sg_swing", 0.667], [0.6, "sg_follow", 0.4]], []],
 				["charge", [[0.0, "sg_shield", 1.0], [1.0, "sg_charge", 0.8]], [[1.0, 14.0], [1.8, 0.0]]],
 				["jets", [[0.0, "sg_brace", 1.1]], []]]
+		&"zenith_sovereign":
+			c = [["lance", [[0.0, "zv_raise", 1.0], [1.0, "zv_strike", 0.6], [1.6, "zv_ready", 0.5]], []],
+				["borrow", [[0.0, "zv_cast", 1.4], [1.4, "zv_strike", 0.6], [2.0, "zv_lock", 3.0], [5.0, "zv_recover", 0.5]], []],
+				["topple", [[0.0, "zv_topple", 2.0]], []],
+				["roar", [[0.0, "zv_roar", 1.8]], []]]
 		&"astrarch":
 			c = [["starfall", [[0.0, "as_starfall", 1.2], [1.2, "as_stamp", 0.6], [1.8, "as_kneel", 2.0], [3.8, "as_recover", 0.5]], []],
 				["lines", [[0.0, "as_lines", 4.7], [4.7, "as_recover", 0.5]], []],
