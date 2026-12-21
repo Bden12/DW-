@@ -20,6 +20,10 @@ class Dry(tracer.C):
     def paint_hide(self, tones):
         pass
 
+    def eyes(self, joint, r, pos, *a, **k):   # kit.Creature.eyes builds them from balls()
+        import kit
+        return kit.Creature.eyes(self, joint, r, pos, *a, **k)
+
     def crystals(self, joint, what, shapes, segs=6):
         q = Sculpt("glow")
         for a in shapes:
@@ -28,10 +32,10 @@ class Dry(tracer.C):
 
 
 def one(job):
-    import monsters, monsters_gloam, monsters_guard, monsters_lab, monsters_sky, monsters_wild
+    import monsters, monsters_gloam, monsters_guard, monsters_hero, monsters_lab, monsters_sky, monsters_wild
     cid, view, size = job
     c = Dry(cid)
-    next(getattr(m, cid) for m in (monsters, monsters_wild, monsters_guard, monsters_gloam, monsters_lab, monsters_sky) if hasattr(m, cid))(c)
+    next(getattr(m, cid) for m in (monsters_hero, monsters, monsters_wild, monsters_guard, monsters_gloam, monsters_lab, monsters_sky) if hasattr(m, cid))(c)
     pal = P(("6a6a66", "a8a69c"), ("a89880", "d8ccb4"), ("2c2a2c", "55504c"), ("6a6050", "9c9078"), ("40e8e0", "90fff0"), "shell", "shell", "cloth")
     lo = np.min([o + np.array(q.bounds()[0]) for o, q in c.parts], axis=0)
     hi = np.max([o + np.array(q.bounds()[1]) for o, q in c.parts], axis=0)

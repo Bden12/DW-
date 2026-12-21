@@ -109,10 +109,11 @@ func test_actions_and_flash() -> void:
 	eq(m.current_action(), "", "the swing ends")
 	m.trigger("hit")
 	eq(m.current_action(), "hit")
+	var before: Color = m._mats[0].albedo_color   # the tint, lifted by the painted hide since step 337
 	m.flash(true)
 	eq(m._mats[0].albedo_color, Color.WHITE, "flashes white")
 	m.flash(false)
-	eq(m._mats[0].albedo_color, Color(0.9, 0.4, 0.2), "back to its colour")
+	eq(m._mats[0].albedo_color, before, "back to its colour")
 	m.trigger("die")
 	m._process(2.0)
 	eq(m.current_action(), "die", "stays down")
