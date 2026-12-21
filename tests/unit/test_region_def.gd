@@ -87,8 +87,8 @@ func test_old_save_still_resolves_its_region() -> void:
 		d.erase(k)
 	var p := SaveService.from_dict(d)
 	check(p.gate_return.is_empty() or p.gate_return is Dictionary, "an old save has no gate return")
-	check(p.mode_unlocked(Enums.Mode.NORMAL, RegionDef.saltmere().mode_key), "Normal is always open")
-	check(not p.mode_unlocked(Enums.Mode.HARD, RegionDef.saltmere().mode_key), "Hard stays locked")
+	check(p.dungeon_mode_cleared(Enums.Mode.NORMAL, RegionDef.saltmere().mode_key), "Normal is always open")
+	check(not p.dungeon_mode_cleared(Enums.Mode.HARD, RegionDef.saltmere().mode_key), "Hard stays locked")
 	var g := GateReturn.sanitize({"region": String(SaltmereFlats.ID)})
 	check(RegionDef.by_id(StringName(g.get("region", SaltmereFlats.ID))) != null, "a Saltmere gate return resolves")
 
