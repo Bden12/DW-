@@ -49,7 +49,7 @@ Suggested order: start B1, M1, C1, R1 and S1 together; then M2 and S2; then M3; 
 |---|---|---|
 | "Menus not scrolling such as in the compendium it gets cut off from left to right" | C1 | open |
 | "for readability it should have tables" (compendium) | C1 | open |
-| "menus should be separated … an equipment option … the base menu should have settings and compendium" | M1 | open |
+| "menus should be separated … an equipment option … the base menu should have settings and compendium" | M1 | Step 354 |
 | "more sorting options … sort by type … then by rarity … headers based on how the sort is applied" | M2 | open |
 | "mark to sell or dismantle … resets your point in the bag each time" | M3 | open |
 | "Loot filter is awkward … rarity or below … nothing at a grade … seems to not work" | M4 | open |
