@@ -10,7 +10,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   themed floor hazards that warn before they hurt (GDD 14); dressed with `DungeonDressing`; 2–4 secret
   walls; built far from the field, entered through a `DungeonDoor` that asks first (`MenuScreen.ask`).
 - **Bosses** follow GDD 18: tell → attack → opening its own move creates, a break gauge, a breakable
-  part, three phases that change the arena, the dungeon's hazards combined, no padding adds
+  part, three phases that change the arena, the dungeon's hazards combined, no padding adds (the Royals' guards are the owner's exception)
   (the Spire Leviathan is the template).
 - **Regions** (skills `region`, `field-area`): the Frontier Camp is a standalone hub, never loaded with
   a region; its Realm Portal lists the `RegionDef`s (`TestArena.regions()`; regions only, dungeons are reached on foot).

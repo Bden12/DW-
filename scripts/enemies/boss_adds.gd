@@ -13,6 +13,8 @@ extends Node
 ##   emerging (AmbushRoom.alive counts both).
 ## - `alive()` counts the living plus those still emerging; `all_dead` fires once when it reaches 0
 ##   after at least one add came out. `emitted` fires per add as it arrives (for HUD, tests, bots).
+## - `spots` pins where they come out (else the ring); `pays` false = no XP, currency or loot (repeating waves can't be farmed).
+## - `dismiss()` takes them all away, those still emerging too (the boss fell, or the room resets).
 ## The node frees itself after all_dead. The boss decides what the adds gate (a shield, a gate, a phase).
 
 signal emitted(add: Enemy)
@@ -26,14 +28,18 @@ var _owed := 0
 var _done := false
 var _group: StringName = &""
 var _hp_mult := 1.0
+var _pays := true
+var _spawners: Array = []
 
 
 ## Calls `count` adds round `boss`. Returns the tracker (already in the tree beside the boss).
 static func call_in(p_boss: Enemy, kinds: Array, count: int, variant: int = Enums.Variant.ELITE,
-		style: String = "burrow", ring: float = RING, hp_mult: float = 1.0) -> BossAdds:
+		style: String = "burrow", ring: float = RING, hp_mult: float = 1.0,
+		spots: Array = [], pays: bool = true) -> BossAdds:
 	var t := BossAdds.new()
 	t.boss = p_boss
 	t._hp_mult = hp_mult
+	t._pays = pays
 	t._owed = maxi(count, 0)
 	for g in p_boss.get_groups():
 		if String(g).begins_with("room_"):
@@ -44,10 +50,13 @@ static func call_in(p_boss: Enemy, kinds: Array, count: int, variant: int = Enum
 	for i in t._owed:
 		var a := spin + TAU * i / maxf(count, 1)
 		var at := p_boss.global_position + Vector3(cos(a), 0, sin(a)) * ring
+		if i < spots.size():
+			at = spots[i]
 		var kind: String = kinds[i % kinds.size()]
 		var s := SpawnStyle.start(p_boss.get_parent(), style, at, t._maker(kind, variant, rng.randi() | 1),
 			1, t._group)
 		s.extra_tell = rng.randf() * 0.3
+		t._spawners.append(s)
 	return t
 
 
@@ -59,6 +68,20 @@ func alive() -> int:
 	return n + _owed
 
 
+func dismiss() -> void:
+	_done = true
+	for s in _spawners:
+		if is_instance_valid(s):
+			s.queue_free()
+	for e in adds:
+		if is_instance_valid(e) and not e.is_dead():
+			if is_instance_valid(boss) and boss.is_dead() and is_inside_tree() and e.is_inside_tree():
+				ImpactFx.burst(get_parent(), e.global_position + Vector3(0, 0.8, 0), Vector3.UP, Color(0.75, 0.85, 1.0), 8)
+			e.queue_free()
+	_owed = 0
+	queue_free()
+
+
 func _maker(kind: String, variant: int, seed_value: int) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		_owed -= 1
@@ -67,6 +90,8 @@ func _maker(kind: String, variant: int, seed_value: int) -> Callable:
 		if _hp_mult != 1.0:
 			e.stats.hp *= _hp_mult   # a gate with many adds asks for fewer hit points each (E5)
 			e.set_stats(e.stats)
+		if not _pays:
+			e.reward_mult = 0.0
 		if _group != &"":
 			e.add_to_group(_group)
 		e.can_leash = false
