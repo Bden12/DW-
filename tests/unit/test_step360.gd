@@ -104,5 +104,9 @@ func test_a_star_strike_lands_where_you_stood() -> void:
 
 func test_late_regulars_hit_harder_and_early_ones_do_not() -> void:
 	near(Tuning.regular_dmg(10), Tuning.REGULAR_DMG, 0.0001)
-	near(Tuning.regular_dmg(Tuning.REGULAR_DMG_LV0), Tuning.REGULAR_DMG, 0.0001)
-	near(Tuning.regular_dmg(70), Tuning.REGULAR_DMG * Tuning.REGULAR_DMG_LATE, 0.0001)
+	near(Tuning.regular_dmg(36), Tuning.REGULAR_DMG, 0.0001, "region 2 ends before the climb")
+	near(Tuning.regular_dmg(38), Tuning.REGULAR_DMG * 1.9, 0.0001, "step 370: region 3's floor is on it")
+	near(Tuning.regular_dmg(54), Tuning.REGULAR_DMG * 2.8, 0.0001, "region 4's floor, as step 360 left it")
+	near(Tuning.regular_dmg(70), Tuning.REGULAR_DMG * 2.8, 0.0001, "and it holds")
+	for lv in range(1, 80):
+		check(Tuning.regular_dmg(lv + 1) >= Tuning.regular_dmg(lv), "never falls at Lv %d" % lv)
