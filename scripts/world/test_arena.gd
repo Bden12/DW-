@@ -987,7 +987,7 @@ func _on_attuned_stone(p: PlayerController) -> void:
 			"action": func():
 				menu.close()
 				field.waystone_travel.emit(field.waystone, p)}]
-		if s.can_replay():
+		if s != null and s.can_replay():
 			items.append({"text": "Wake the %s again (replay %d)" % [_rot_name(), s.wins_before],
 				"desc": "Harder each time: %d waves, elites among the walkers. Pays sapstones. Your wards stay standing; the dungeon door stays open." %
 					s.total_waves(),
@@ -998,6 +998,9 @@ func _on_attuned_stone(p: PlayerController) -> void:
 		items.append({"text": "Not now", "desc": "", "action": func(): menu.close()})
 		return items
 	menu.footer = Callable()
+	if s == null:   # a region without a siege (or not built yet): the stone is only the way home
+		menu.open("The Waystone", build, "")
+		return
 	menu.open("The Wardheart", build,
 		"Siege won %d time%s." % [s.wins_before, "" if s.wins_before == 1 else "s"])
 
