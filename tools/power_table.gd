@@ -1,0 +1,169 @@
+extends SceneTree
+## Step 369 (GDD 22 "Build progression"): how strong a player is as they enter each stage, for three tiers of build
+## (BuildStages), against that stage's enemies. Every cell is a real fight: a PlayerController with the build's gear,
+## trees, chips, perks and relics swings its weapon at a training enemy for SECS game seconds, so combos, crits, triggers,
+## statuses, echoes and Prime waves all count. All cells fight at once; about half a minute.
+##
+##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/power_table.gd [-- form=magmaul kind=crit
+##       save=<path to a save> at=skyreach   (adds that save as a row at that stage, tier "save")
+##       csv=<out.csv>   write=fixtures     (writes tests/fixtures/<region>_entry.json from the expected tier)]
+##
+## Columns: dps = damage a second after the enemy's defence; regular / elite / boss = seconds to kill the stage's middle
+## regular, an Elite of it, and the region's boss (nonstop hitting: a person takes longer); blows = plain blows of the
+## middle regular you survive (no block, guard or heal). x thin = dps against the thin tier. `!` = outside
+## BuildStages.TARGETS.
+## Not counted: spells, charged blows, parries, kill triggers (the enemy never dies), and movement.
+
+const SECS := 30.0
+const KINDS := {
+	"saltmere": ["Gullrake", "Gristlehop", "Siltmaw", "Stormwing", "Reedlash", "Mirebulb", "Hexlantern", "Tidepot", "Rustcarapace"],
+	"gloamfen": Encounter.REGION2_KINDS, "aetherworks": Encounter.REGION3_KINDS, "skyreach": Encounter.REGION4_KINDS}
+const BOSS := {"saltmere": "Spire Leviathan", "gloamfen": "Gloam Matriarch", "aetherworks": "Specimen Zero", "skyreach": "Solarch"}
+const BOSS_LEAD := 3   # a region's boss stands this far over its floor
+const POOL := 1.0e7    # the training enemy's HP: it never dies
+
+var line := &"pyrefang"
+var kind := &"crit"
+var cells: Array = []
+
+
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func _go() -> void:
+	var opt := {}
+	for a in OS.get_cmdline_user_args():
+		var kv := a.split("=", true, 1)
+		opt[kv[0]] = kv[1] if kv.size() > 1 else ""
+	line = StringName(opt.get("form", "pyrefang"))
+	kind = StringName(opt.get("kind", "crit"))
+	if opt.get("write", "") == "fixtures":
+		_write_fixtures()
+		quit(0)
+		return
+	seed(369)
+	await process_frame
+	var world := Node3D.new()
+	root.add_child(world)
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(shape)
+	world.add_child(floor_body)
+	for s in BuildStages.STAGES:
+		for tier in BuildStages.TIERS:
+			_add(world, s, tier, BuildStages.make(s.key, tier, line, kind))
+	if opt.has("save"):
+		var at := BuildStages.stage(StringName(opt.get("at", "skyreach")))
+		var p := SaveService.load_progress(opt.save)
+		if p == null or at.is_empty():
+			print("FAIL no save at %s, or no stage %s" % [opt.save, opt.get("at", "skyreach")])
+			quit(1)
+			return
+		_add(world, at, &"save", p)
+	var t := 0.0
+	while t < SECS:
+		await physics_frame
+		t += 1.0 / Engine.physics_ticks_per_second
+		for c in cells:
+			var pc: PlayerController = c.pc
+			pc.global_position = c.at
+			pc.look_at(c.enemy.global_position, Vector3.UP)
+			pc.hp = pc.max_hp
+			if pc._swing_cd <= 0.0:
+				pc.attack_once()
+	_report(opt.get("csv", ""))
+	quit(0)
+
+
+func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> void:
+	var lv := BuildStages.enemy_level(s.key, p.level)
+	var mid := _middle(s.region, lv, s.mode)
+	var e := SliceContent.make_enemy(mid)
+	e.setup(mid, lv, Enums.Variant.NORMAL, 3, s.mode)
+	world.add_child(e)
+	var at := Vector3(60.0 * cells.size(), 0.0, 0.0)
+	e.global_position = at
+	e.set_physics_process(false)
+	var c := {"stage": s, "tier": tier, "p": p, "enemy": e, "elv": lv, "mid": mid, "hp": e.max_hp, "def": e.stats.defense,
+		"blow": e.stats.strength * e.dmg_mult}
+	e.max_hp = POOL
+	e.hp = POOL
+	var pc := PlayerController.new()
+	pc.setup(p, SliceContent.form(p.form_id))
+	world.add_child(pc)
+	pc.rng.seed = 369
+	pc.build.rng.seed = 369
+	c.pc = pc
+	c.at = at + Vector3(0, 0, e.hit_radius() + pc.weapon.reach * 0.6)
+	pc.global_position = c.at
+	var b := SliceContent.make_enemy(BOSS[s.region])
+	b.setup(BOSS[s.region], lv + BOSS_LEAD, Enums.Variant.NORMAL, 3, s.mode)
+	c.boss_hp = b.max_hp
+	c.boss_def = b.stats.defense
+	b.free()
+	cells.append(c)
+
+
+## The region's middle regular at this level: the median by HP behind its defence.
+func _middle(region: String, lv: int, mode: int) -> String:
+	var list: Array = []
+	for k in KINDS[region]:
+		var e := SliceContent.make_enemy(k)
+		e.setup(k, lv, Enums.Variant.NORMAL, 3, mode)
+		list.append([e.max_hp / DamageCalc.mitigation(e.stats.defense), k])
+		e.free()
+	list.sort()
+	return list[list.size() / 2][1]
+
+
+func _report(csv: String) -> void:
+	print("\nPOWER TABLE  %s line (%s), %s build, %d s a fight" % [line, BuildStages.WEAPON[line], kind, int(SECS)])
+	print("%-16s %-9s %3s %4s %6s %6s %5s %8s %7s %7s %6s %6s" % ["entering", "tier", "lv", "foe", "HP", "DEF", "atk", "dps", "regular", "elite", "boss", "blows"])
+	var out := ["stage,tier,est,level,enemy_level,middle,hp,def,atk,str,dps,x_thin,regular_s,elite_s,boss_s,blows"]
+	var off := 0
+	var thin := {}
+	for c in cells:
+		var pc: PlayerController = c.pc
+		var dps: float = (POOL - c.enemy.hp) / SECS
+		var raw := dps / DamageCalc.mitigation(c.def)
+		var st := pc.stats
+		var em := VariantRoller.mults(Enums.Variant.ELITE)
+		var reg: float = c.hp / dps
+		var elite: float = c.hp * em.hp / (raw * DamageCalc.mitigation(c.def * em.def))
+		var boss: float = c.boss_hp / (raw * DamageCalc.mitigation(c.boss_def))
+		var hurt := DamageCalc.physical(0.0, c.blow, 0.0, 1.0, st.defense, 0.0) * (1.0 + pc.progress.equipment.glass_taken())
+		var blows := pc.max_hp / hurt
+		if c.tier == &"thin":
+			thin[c.stage.key] = dps
+		var x: float = dps / thin[c.stage.key]
+		var why := BuildStages.judge(c.tier, reg, blows, x)
+		off += 1 if why != "" else 0
+		print("%-16s %-9s %3d %4d %6d %6d %5d %8d %6.1fs %6.1fs %5ds %6.1f  x%.1f%s%s" % [c.stage.name + ("*" if c.stage.est else ""), c.tier,
+			pc.progress.level, c.elv, pc.max_hp, st.defense, pc.weapon_item.shown_atk(), dps, reg, elite, boss, blows, x,
+			"  ! " if why != "" else "", why])
+		out.append(",".join([c.stage.key, c.tier, c.stage.est, pc.progress.level, c.elv, c.mid, roundi(pc.max_hp), roundi(st.defense),
+			roundi(pc.weapon_item.shown_atk()), roundi(st.strength), roundi(dps), snappedf(x, 0.01), snappedf(reg, 0.01),
+			snappedf(elite, 0.1), roundi(boss), snappedf(blows, 0.1)].map(func(v): return str(v))))
+	print("* = an estimated stage (no measured arrival yet)\n%d off target" % off)
+	if csv != "":
+		var f := FileAccess.open(csv, FileAccess.WRITE)
+		f.store_string("\n".join(out) + "\n")
+
+
+## The bot's region starts: each keeps its story flags, records, disks and spare gear; level, form, trees, tech and worn
+## gear become the stage's expected build. The Spire's fixture is a measured bot run and is left alone.
+func _write_fixtures() -> void:
+	for key in [&"gloamfen", &"aetherworks", &"skyreach"]:
+		var path := RegionDef.by_key(String(key)).entry_fixture()
+		var p := SaveService.load_progress(path)
+		p.level = BuildStages.stage(key).level
+		p.xp = 0
+		p.inventory.gear.clear()
+		p.equipment = Equipment.new()
+		p.fav_weapons = [null, null, null, null]
+		p.tree_nodes.clear()
+		p.ascendancy.clear()
+		BuildStages.equip_kit(p, BuildStages.KITS[key][&"expected"], BuildStages.form_at(key, line), kind, true)
+		print("%s %s" % ["wrote" if SaveService.save(p, path) else "FAILED", path])

@@ -1,0 +1,222 @@
+class_name BuildStages
+extends RefCounted
+## Step 369 (GDD 22 "Build progression"): what a player's build looks like as they ENTER each stage of the game, as
+## data, in three tiers: `thin` (plays on, never builds), `expected` (uses what a normal clear pays for) and `strong`
+## (hunts upgrades). Enemy numbers are tuned against these rows, not against one save. Tools only: the game never
+## reads it. `tools/power_table.gd` prints the grid; the region entry fixtures are written from `expected`.
+##
+## Where the numbers come from: levels are the measured arrivals (GDD 09: steps 9-343); grades are what
+## LootRoller.grade_for drops one stage earlier, within the mode's top grade; shard budgets are about 64% of the
+## income up to there (GDD 22 Economy targets), spent through the real tree prices. `est` marks rows nobody has
+## played or measured yet: replace them with real saves.
+
+const TIERS := [&"thin", &"expected", &"strong"]
+
+## key, region (whose floor and kinds are met), mode, level, form line, est.
+const STAGES := [
+	{"key": &"spire", "name": "Spire", "region": "saltmere", "mode": 0, "level": 5, "evolved": false, "est": false},
+	{"key": &"gloamfen", "name": "Gloamfen", "region": "gloamfen", "mode": 0, "level": 13, "evolved": false, "est": false},
+	{"key": &"aetherworks", "name": "Aetherworks", "region": "aetherworks", "mode": 0, "level": 41, "evolved": true, "est": false},
+	{"key": &"skyreach", "name": "Skyreach", "region": "skyreach", "mode": 0, "level": 51, "evolved": true, "est": false},
+	{"key": &"hard", "name": "Hard start", "region": "saltmere", "mode": 1, "level": 58, "evolved": true, "est": true},
+	{"key": &"very_hard", "name": "Very Hard start", "region": "saltmere", "mode": 2, "level": 85, "evolved": true, "est": true},
+	{"key": &"nightmare", "name": "Nightmare start", "region": "saltmere", "mode": 3, "level": 99, "evolved": true, "est": true},
+]
+
+## One kit per stage and tier: grade (weapon, armor), rarity (sets chip slots, affixes, stat roll), tech in the weapon's
+## type, chips (-1 = none, else their grade), shards spent on the form trees, etree = nodes of the primary element tree
+## (cores come from Distorted runs, so Hard and later), asc = ascendancy nodes, mw = masterwork, prime (-1 = not Prime),
+## perk = the weapon's perk suits the build.
+const KITS := {
+	&"spire": {
+		&"thin": {"grade": 0, "rarity": 0, "tech": 40, "chips": -1, "shards": 0, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 0, "rarity": 1, "tech": 80, "chips": 0, "shards": 600, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"strong": {"grade": 0, "rarity": 2, "tech": 120, "chips": 0, "shards": 900, "etree": 0, "asc": 0, "mw": 1, "prime": -1, "perk": true}},
+	&"gloamfen": {
+		&"thin": {"grade": 0, "rarity": 1, "tech": 150, "chips": -1, "shards": 0, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 1, "rarity": 1, "tech": 160, "chips": 0, "shards": 3900, "etree": 0, "asc": 0, "mw": 1, "prime": -1, "perk": true},
+		&"strong": {"grade": 1, "rarity": 2, "tech": 220, "chips": 1, "shards": 5500, "etree": 0, "asc": 0, "mw": 3, "prime": 1, "perk": true}},
+	&"aetherworks": {
+		&"thin": {"grade": 1, "rarity": 1, "tech": 350, "chips": 0, "shards": 3900, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 2, "rarity": 1, "tech": 420, "chips": 0, "shards": 14000, "etree": 0, "asc": 0, "mw": 2, "prime": -1, "perk": true},
+		&"strong": {"grade": 2, "rarity": 2, "tech": 550, "chips": 1, "shards": 22000, "etree": 0, "asc": 1, "mw": 4, "prime": 3, "perk": true}},
+	&"skyreach": {
+		&"thin": {"grade": 2, "rarity": 1, "tech": 450, "chips": 0, "shards": 14000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 2, "rarity": 2, "tech": 600, "chips": 1, "shards": 32000, "etree": 0, "asc": 1, "mw": 3, "prime": 1, "perk": true},
+		&"strong": {"grade": 2, "rarity": 3, "tech": 800, "chips": 2, "shards": 50000, "etree": 0, "asc": 2, "mw": 5, "prime": 6, "perk": true}},
+	&"hard": {
+		&"thin": {"grade": 2, "rarity": 1, "tech": 550, "chips": 0, "shards": 32000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 2, "rarity": 2, "tech": 750, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 5, "prime": 3, "perk": true},
+		&"strong": {"grade": 2, "rarity": 3, "tech": 1000, "chips": 2, "shards": 80000, "etree": 0, "asc": 3, "mw": 8, "prime": 10, "perk": true}},
+	&"very_hard": {
+		&"thin": {"grade": 3, "rarity": 1, "tech": 900, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 3, "rarity": 2, "tech": 1200, "chips": 2, "shards": 90000, "etree": 5, "asc": 3, "mw": 5, "prime": 6, "perk": true},
+		&"strong": {"grade": 3, "rarity": 3, "tech": 1500, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
+	&"nightmare": {
+		&"thin": {"grade": 4, "rarity": 1, "tech": 1350, "chips": 2, "shards": 90000, "etree": 0, "asc": 3, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 4, "rarity": 2, "tech": 1600, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 5, "prime": 6, "perk": true},
+		&"strong": {"grade": 4, "rarity": 4, "tech": 2000, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
+}
+
+## The weapon each evolved form carries (its specialty), and the bonus affixes a piece gets, best first.
+const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe"}
+const AFFIXES := {
+	&"weapon": [["pct", Enums.Stat.STR], ["crit", 0], ["pct", Enums.Stat.SPD]],
+	&"core": [["pct", Enums.Stat.DEF], ["pct", Enums.Stat.HP], ["pct", Enums.Stat.STR]],
+	&"board": [["pct", Enums.Stat.HP], ["pct", Enums.Stat.SPD], ["pct", Enums.Stat.DEF]],
+}
+
+
+static func stage(key: StringName) -> Dictionary:
+	for s in STAGES:
+		if s.key == key:
+			return s
+	return {}
+
+
+## The form that enters a stage: `line` (pyrefang or magmaul) once evolved, Cindrel before.
+static func form_at(key: StringName, line: StringName = &"pyrefang") -> StringName:
+	return line if stage(key).evolved else &"cindrel"
+
+
+## The player of one cell: `line` = the form they evolve into, `kind` = a BuildPresets kind (crit, burn, tank, ...).
+static func make(key: StringName, tier: StringName, line: StringName = &"pyrefang", kind: StringName = &"crit") -> PlayerProgress:
+	var s := stage(key)
+	var p := PlayerProgress.new()
+	p.level = s.level
+	p.mode = s.mode
+	equip_kit(p, KITS[key][tier], form_at(key, line), kind, s.key != &"spire")
+	return p
+
+
+## Writes a kit onto `p`: form, tech, trees bought at their real prices, gear, chips, perk, relics.
+static func equip_kit(p: PlayerProgress, k: Dictionary, form: StringName, kind: StringName, leviathan: bool) -> void:
+	p.form_id = &"cindrel"
+	var fam: String = WEAPON[form]
+	var wdef := SliceContent.weapon(fam, k.grade)
+	p.tech.values[wdef.type] = maxf(p.tech.get_tech(wdef.type), float(k.tech))
+	if leviathan and Goals.value(p, Goals.find(&"leviathan")) < 1:
+		p.add_kill(Goals.find(&"leviathan").key)   # opens relic slot 2
+	# Shards go into the Cindrel tree until it evolves (the Gloamfen row's budget), the rest into the form's own.
+	var first: int = k.shards if form == &"cindrel" else mini(k.shards, KITS[&"gloamfen"][&"expected"].shards)
+	_buy_tree(p, &"cindrel", kind, first)
+	p.form_id = form
+	if form != &"cindrel":
+		_buy_tree(p, form, kind, k.shards - first)
+	var d := BuildPresets.data(BuildPresets.id_of(form, kind))
+	if k.asc > 0 and not d.asc.is_empty():
+		p.ascendancy[form] = d.asc.slice(0, k.asc).map(func(n): return StringName(n))
+	if k.etree > 0:
+		var held := {}
+		for n in d.element.slice(0, k.etree):
+			held[StringName(n)] = 0
+		p.tree_nodes[d.primary] = held
+		p.element_primary = d.primary
+	var w := _piece(GearItem.of_weapon(wdef, k.rarity), &"weapon", k, d.weapon)
+	if k.prime >= 0:
+		w.prime = true
+		w.prime_level = k.prime
+	if k.perk:
+		w.perk = BuildPresets._perk_for(WeaponPerks.pool(fam), kind, &"")
+	var core := _piece(GearItem.of_armor(SliceContent.armor("Bark Plate", armor_grade(k.grade, p.level)), k.rarity), &"core", k, d.core)
+	var board := _piece(GearItem.of_armor(SliceContent.armor("Bulwark Board", armor_grade(k.grade, p.level)), k.rarity), &"board", k, d.board)
+	for g in [w, core, board]:
+		p.inventory.add_gear(g)
+		p.equipment.equip(g, p)
+	var owned := RelicDef.owned_list(SliceContent.relics(), p)
+	var fits := RelicDef.usable(owned, wdef.type)
+	p.equipment.relic = fits[0] if not fits.is_empty() else null
+	if p.equipment.relic:
+		w.relic_id = p.equipment.relic.id
+	if RelicDef.slot2_open(p):
+		for r in owned:
+			if r.slot == 2 and (p.equipment.relic2 == null or r.id == d.relic2):
+				p.equipment.relic2 = r
+
+
+## Armor is gated by level (Tuning.ARMOR_LEVEL_REQ), so it can lag the weapon.
+static func armor_grade(want: int, level: int) -> int:
+	var g := want
+	while g > 0 and Tuning.ARMOR_LEVEL_REQ[g] > level:
+		g -= 1
+	return g
+
+
+static func _piece(g: GearItem, slot: StringName, k: Dictionary, chips: Array) -> GearItem:
+	var roll: Array = Tuning.STAT_ROLL[k.rarity]
+	g.stat_roll = (roll[0] + roll[1]) * 0.5   # the middle of the rarity's range
+	g.masterwork = k.mw
+	for a in AFFIXES[slot].slice(0, Tuning.AFFIX_COUNT[k.rarity]):
+		var share: float = Tuning.AFFIX_PCT_BASE.hp if a[1] <= Enums.Stat.MP else Tuning.AFFIX_PCT_BASE.stat
+		g.affixes.append({"kind": a[0], "key": a[1], "value": Tuning.AFFIX_STAT_BASE.crit * (1.0 + g.grade() * 0.25)
+			if a[0] == "crit" else snappedf(share * Tuning.AFFIX_PCT_GRADE_MULT[g.grade()], 0.001)})
+	g.set_chip_slots(int(Tuning.CHIP_SLOTS[k.rarity][1]))
+	if k.chips < 0:
+		return g
+	var at := 0
+	for c in chips:
+		var chip := BuildPresets._chip([c[0], mini(int(c[1]), k.chips)] + c.slice(2))
+		if at < g.chip_slots and g.can_socket(chip, at):
+			g.socket(chip, at)
+			at += 1
+	return g
+
+
+## Buys nodes of one tree with `budget` shards the way a player would: the build's own route first, its keystone once
+## the ring is paid for, then whatever is open and cheapest.
+static func _buy_tree(p: PlayerProgress, form: StringName, kind: StringName, budget: int) -> void:
+	var t := PassiveTrees.for_form(form)
+	if t == null or budget <= 0:
+		return
+	p.shards_banked = budget
+	var route: Array = BuildPresets.ROUTES[form][BuildPresets.ARMS[form].get(kind, BuildPresets.ARMS[form].get("spell"))]
+	while true:
+		var pick := &""
+		for id in route:
+			if pick == &"" and t.buy_blocker(p, StringName(id)) == "":
+				pick = StringName(id)
+		if pick == &"":
+			for id in t.nodes:
+				if t.nodes[id].kind != PassiveTree.KEY and t.buy_blocker(p, id) == "" \
+						and (pick == &"" or t.cost(p, id) < t.cost(p, pick)):
+					pick = id
+		if pick == &"" or not t.buy(p, pick):
+			break
+	p.shards_banked = 0
+
+
+## The enemy level a stage's player meets on arrival: the region's dungeon floor, or their level where that is higher.
+static func enemy_level(key: StringName, level: int = -1) -> int:
+	var s := stage(key)
+	var r := RegionDef.by_key(s.region)
+	var band := r.field_band_for(s.mode) if s.region == "skyreach" else r.dungeon_band_for(s.mode)
+	return Difficulty.enemy_level(band.x, band.y, s.level if level < 0 else level, s.mode)
+
+
+## What a cell should read (provisional, wide enough that the accepted Spire passes: GDD 22 "Build progression"). Seconds to kill the middle
+## regular and plain blows survived, by tier, and how far `strong` may out-damage `thin`.
+const TARGETS := {
+	"regular": {&"thin": [1.0, 6.0], &"expected": [1.0, 4.0], &"strong": [0.7, 3.0]},
+	"blows": {&"thin": [6.0, 35.0], &"expected": [8.0, 35.0], &"strong": [10.0, 40.0]},
+	"spread": 3.0,
+}
+
+
+## Why a cell is off target ("" = it is not, or the tier has no target, like a save's own row).
+static func judge(tier: StringName, regular_s: float, blows: float, x_thin: float) -> String:
+	if not TARGETS.regular.has(tier):
+		return ""
+	var why: Array[String] = []
+	var r: Array = TARGETS.regular[tier]
+	if regular_s < r[0]:
+		why.append("kills too fast")
+	elif regular_s > r[1]:
+		why.append("kills too slow")
+	var b: Array = TARGETS.blows[tier]
+	if blows < b[0]:
+		why.append("too fragile")
+	elif blows > b[1]:
+		why.append("too safe")
+	if tier == &"strong" and x_thin > TARGETS.spread:
+		why.append("x%.1f over thin" % x_thin)
+	return ", ".join(why)
