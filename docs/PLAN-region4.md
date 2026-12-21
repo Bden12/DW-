@@ -44,7 +44,7 @@ every dungeon does. The soured aether that turned the Spire, the Hollow and the 
 regulars are the **final forms** of creatures the player has met: what they become at the source. (Proposed; D1.)
 - **Look rule:** fields and dungeons stay mythic-natural, so this is natural celestial wild, never tech. White stone,
   gold-veined crystal, cloud, aurora, star-glass trees. The camp keeps sole claim to alloy and holo.
-- **No night look.** It is a high-altitude golden hour (step 349: the isles float over a starry night *below* them, `sky_void.gdshader`; the light itself is unchanged): `OUTDOOR_LOOK` and `DUNGEON_LOOK` are unchanged. Aurora and
+- **Night look (changed by the owner, step 349).** Planned as a golden hour; the region is now lit by night (`RegionDef.look` `"night": true` → `WorldLook.NIGHT_OUTDOOR_LOOK` / `NIGHT_DUNGEON_LOOK` / `NIGHT_SKY`: a cool silver moon at the sun's angle, indigo sky light, dark navy fog), over the starry deep under the isles (`sky_void.gdshader`). Was: `OUTDOOR_LOOK` and `DUNGEON_LOOK` are unchanged. Aurora and
   starlight count as aether, the only things that glow. Foliage tints go through `srgb_to_linear`.
 
 ### Palette (fixed before any model or look row)

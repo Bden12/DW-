@@ -20,7 +20,8 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   dungeons stay mythic-natural, except region 3's lab (decayed, overgrown tech; palette in `docs/PLAN-region3.md`). Red means danger, blue means safe/friendly (`docs/art/README.md`).
   **The lighting look is approved; keep it** (`TestArena._build_environment`, `OUTDOOR_LOOK` /
   `DUNGEON_LOOK`, art README §6): low warm sun, soft shadows, cool sky ambient, ACES, SSAO, light
-  haze outdoors, glow only on aether; foliage tints through `srgb_to_linear`. Judge visuals with
+  haze outdoors, glow only on aether; foliage tints through `srgb_to_linear`. Region 4 alone is lit by night
+  (owner's pick, step 349: `RegionDef.look` `"night"` → `WorldLook.NIGHT_*`, a silver moon at the sun's angle). Judge visuals with
   Vulkan, never `opengl3`.
 - **Animation** follows art README §7 (skill `creature-animation`): planted feet, keyed actions
   (anticipation → contact → follow-through → recovery), hitstop on the contact frame. Every weapon

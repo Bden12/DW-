@@ -78,6 +78,29 @@ const DUNGEON_LOOK := [Color(0.05, 0.08, 0.11), Color(0.55, 0.6, 0.7), 0.6, Colo
 	Color(1.0, 1.0, 1.0), 1.1, 0.0, 1.06]
 
 
+## Region 4's night (step 349, the owner's pick): a region whose `look` has `"night": true` swaps both looks for
+## these and the ambient sky for NIGHT_SKY. A cool silver moon where the sun was (same angle, so shadows still read),
+## indigo sky light a little stronger than the day's share so shapes keep their form, dark navy fog. Every other
+## region and the camp keep the approved day look. Glow is unchanged: aether (stars, aurora, seams, glyphs) carries the night.
+const NIGHT_OUTDOOR_LOOK := [Color(0.02, 0.03, 0.07), Color(0.44, 0.47, 0.62), 0.85, Color(0.05, 0.07, 0.15), 0.0016,
+	Color(0.78, 0.82, 0.96), 1.15, 0.75, 1.1]
+const NIGHT_DUNGEON_LOOK := [Color(0.02, 0.03, 0.07), Color(0.48, 0.5, 0.64), 0.65, Color(0.04, 0.06, 0.13), 0.005,
+	Color(0.8, 0.83, 0.96), 0.95, 0.0, 1.06]
+const DAY_SKY := [Color(0.42, 0.58, 0.8), Color(0.72, 0.78, 0.84), Color(0.5, 0.5, 0.42), Color(0.24, 0.24, 0.18)]
+const NIGHT_SKY := [Color(0.24, 0.28, 0.44), Color(0.32, 0.35, 0.48), Color(0.2, 0.2, 0.3), Color(0.08, 0.08, 0.13)]
+
+
+static func _set_sky(env: Environment, night: bool) -> void:
+	if env.sky == null or not (env.sky.sky_material is ProceduralSkyMaterial):
+		return
+	var m := env.sky.sky_material as ProceduralSkyMaterial
+	var c: Array = NIGHT_SKY if night else DAY_SKY
+	m.sky_top_color = c[0]
+	m.sky_horizon_color = c[1]
+	m.ground_horizon_color = c[2]
+	m.ground_bottom_color = c[3]
+
+
 ## Blends the environment between the Spire's look (0) and outdoors (1). `look` is the region's
 ## tint over OUTDOOR_LOOK (`RegionDef.look`, empty for Saltmere and the camp): only the fog and the
 ## background may change (keys `background`, `fog_color`, `fog_density`, `fog_sun_scatter`,
@@ -86,12 +109,14 @@ const DUNGEON_LOOK := [Color(0.05, 0.08, 0.11), Color(0.55, 0.6, 0.7), 0.6, Colo
 static func apply(env: Environment, sun: DirectionalLight3D, t: float, look: Dictionary = {}) -> void:
 	if env == null or sun == null:
 		return
-	var a := DUNGEON_LOOK.duplicate()
+	var night: bool = look.get("night", false)
+	var a := (NIGHT_DUNGEON_LOOK if night else DUNGEON_LOOK).duplicate()
+	_set_sky(env, night)
 	# Step 191: the region's dungeon may tint its fog and background too (Blightroot Hollow's
 	# olive murk); nothing else of the dungeon light changes.
 	a[0] = look.get("dungeon_background", a[0])
 	a[3] = look.get("dungeon_fog_color", a[3])
-	var b := OUTDOOR_LOOK.duplicate()
+	var b := (NIGHT_OUTDOOR_LOOK if night else OUTDOOR_LOOK).duplicate()
 	b[0] = look.get("background", b[0])
 	b[3] = look.get("fog_color", b[3])
 	b[4] = look.get("fog_density", b[4])
