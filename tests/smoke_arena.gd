@@ -4353,7 +4353,7 @@ func _start_at_citadel(player: PlayerController) -> void:
 
 var zs := {"boss_seen": false, "boss_t": 0.0, "phase": 0, "topples": 0, "gems": 0, "borrows": 0, "open_hits": 0, "fell": false,
 	"moves": {}, "sealed": false, "conj": 0, "echoes": 0, "shattered": false, "shield_off": false, "crossings": 0, "lens_t": 0.0,
-	"cross": -1, "cross_to": Vector3.ZERO, "falls": 0, "speed": 1.0}
+	"cross": -1, "cross_to": Vector3.ZERO, "falls": 0, "speed": 1.0, "warband": 0}
 
 
 ## The retry loop of plan D11: the waystone is attuned (saved), so the entry puts the bot at the shrine by the orrery's open
@@ -4380,6 +4380,7 @@ func _orrery_phase(player: PlayerController) -> void:
 		zs.shattered = zs.shattered or boss.shattered
 		zs.shield_off = zs.shield_off or (boss.shattered and not boss.shield_up)
 		zs.falls = maxi(zs.falls, boss.falls)
+		zs.warband = maxi(zs.warband, boss.pressure.adds_alive())   # step 366
 		zs.speed = maxf(zs.speed, boss.orrery_speed())
 	if d.sovereign_room.is_cleared():
 		zs.fell = d.portal != null
@@ -4461,6 +4462,7 @@ func _orrery_checks() -> Dictionary:
 		k + "started at the attuned waystone with the orrery door open": region_spawn_ok and d.orrery_door.is_open,
 		k + "the arena sealed and the Sovereign fought (%.0f s)" % zs.boss_t: zs.boss_seen and zs.sealed,
 		k + "it borrowed the Royals' moves (%d) and used its own %s" % [zs.borrows, zs.moves.keys()]: zs.borrows >= 3 and zs.moves.size() >= 3,
+		k + "phase 1 called its warband (%d)" % zs.warband: zs.warband == 3,
 		k + "phase 2's Conjunction cast combined moves (%d)" % zs.conj: zs.conj >= 1,
 		k + "the Royal echoes came at 50%% and 20%% (%d)" % zs.echoes: zs.echoes == 2,
 		k + "the orrery broke into isles and the bot crossed by bridge (%d crossings)" % zs.crossings: zs.shattered and zs.crossings >= 2,

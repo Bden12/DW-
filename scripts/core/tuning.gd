@@ -247,6 +247,11 @@ const ZS_PULL_BLOW := 1.5
 ## The second move starts ZS_CONJ_STAGGER s after the first (the Well's pull is live, a Lines group is warned) or with it.
 const ZS_CONJ_MULT := 0.55   # step 343: 0.6 -> 0.55, so the tide + starfall pair stays under a chipless Nightmare player's HP at the arrival level
 const ZS_CONJ_LOCK := 5.0   # a combined cast leaves the lead ring locked longer than ZS_LOCK: the harder read pays more
+## Step 366 (owner's call): THE WARBAND, once, ZS_WARBAND_AT s into phase 1: two Elites ZS_WARBAND_RING m either side of the
+## player and a Zenith Marshal as far behind the Sovereign, HP x ZS_WARBAND_HP. No XP or loot.
+const ZS_WARBAND_AT := 6.0
+const ZS_WARBAND_RING := 7.0
+const ZS_WARBAND_HP := 0.7
 ## ROYAL ECHOES at 50% and 20% of its HP: an afterimage with ZS_ECHO_HP of its max HP channels for ZS_ECHO_TELL s (never
 ## shortened), then does its Royal's signature move once and vanishes; killing it first stops the move.
 const ZS_ECHO_AT := [0.5, 0.2]

@@ -51,6 +51,9 @@ const RETURN_TIME := 1.0
 const STAR_HP := 0.02
 const WARN_INSET := 1.0       # phase 3: no shove carries a player past this line of an isle's rim (the Lunarch's rule)
 const FALL_Y := -3.0          # feet this far under the floor in phase 3: the cloud sea catches you
+## Step 366 (owner's call): who it calls in phase 1, the Sun's and the Moon's guards as Elites, led by region 4's Warcaller.
+const WARBAND_ELITES := ["Dawn Lion", "Tidemoth"]
+const WARBAND_LEADER := "Zenith Marshal"
 const PHASE3_OWN := ["lance", "orbit"]
 const SAFE_RIM := Color(0.45, 0.8, 1.0)   # aether blue: the isles that will hold
 const CRACK_EVERY := 0.6                  # the warning's sound: the floor cracks this often (not colour alone)   # the floor is broken: Crown Pull has nothing left to turn
@@ -67,7 +70,9 @@ var joined := -1          # R4-23: the Conjunction's second ring (-1 outside pha
 var locked_ring := -1     # the ring tethered to the core while it is open
 var break_gauge := 0.0
 var break_max := 1.0
-var pressure := RoyalPressure.new(self, [], Enums.Element.NEUTRAL)   # step 364: the hold and no chained topples; no guards, no circles
+var pressure := RoyalPressure.new(self, [], Enums.Element.NEUTRAL)   # step 364: the hold and no chained topples; no repeating guards, no circles
+var warband_called := false   # step 366: phase 1's one call (two elites and a commander; tracked in pressure.adds)
+var _warband_t := Tuning.ZS_WARBAND_AT
 var gem_max := 1.0
 var gem_hp: Array[float] = [1.0, 1.0, 1.0]
 var gem_dark: Array[bool] = [false, false, false]
@@ -496,6 +501,7 @@ func _physics_process(delta: float) -> void:
 		return
 	moves.tick(delta)
 	pressure.tick(delta, true)
+	_tick_warband(delta)
 	if echo != null:
 		if is_instance_valid(echo) and not echo.is_dead() and echo.beat != RoyalEcho.Beat.GONE:
 			echo.tick(delta)
@@ -816,6 +822,7 @@ func _advance_phase() -> void:
 func _on_phase_start(ph: int) -> void:
 	if ph < MAX_PHASE:
 		return
+	_dismiss_warband()   # the floor is about to go: nobody is left standing over the gap
 	_shatter_t = Tuning.ZS_SHATTER_WARN
 	_stage_t = maxf(_stage_t, Tuning.ZS_SHATTER_WARN + 0.4)
 	isles = isle_layout()
@@ -988,6 +995,41 @@ func _break_shield() -> void:
 	shield_broken.emit()
 	if stage not in [Stage.TOPPLED, Stage.ROAR] and not moves.committed():
 		_topple()   # the light staggers it: time to come back over the bridges
+
+
+# --- The warband (step 366, owner's call) ------------------------------------------------------------------
+
+## Once, Tuning.ZS_WARBAND_AT s into phase 1: two Elites drop in either side of the player and a Zenith Marshal behind the
+## Sovereign (it musters them: they share the room's group). They pay nothing (a retry can't farm them) and stay until killed,
+## until the floor breaks (phase 3) or until the Sovereign falls (clear_arena).
+func _tick_warband(delta: float) -> void:
+	if warband_called or phase != 1 or stage in [Stage.TOPPLED, Stage.ROAR]:
+		return
+	_warband_t -= delta
+	if _warband_t > 0.0 or not is_inside_tree() or get_parent() == null:
+		return
+	warband_called = true
+	var at := target.global_position
+	var dir := Vector3(at.x - global_position.x, 0.0, at.z - global_position.z)
+	dir = dir.normalized() if dir.length() > 0.1 else Vector3.BACK
+	var side := dir.cross(Vector3.UP) * Tuning.ZS_WARBAND_RING
+	var spots := [move_clamp(at + side), move_clamp(at - side)]
+	pressure.adds.append(BossAdds.call_in(self, WARBAND_ELITES, spots.size(), Enums.Variant.ELITE, "drop",
+		Tuning.ZS_WARBAND_RING, Tuning.ZS_WARBAND_HP, spots, false))
+	pressure.adds.append(BossAdds.call_in(self, [WARBAND_LEADER], 1, Enums.Variant.NORMAL, "drop",
+		Tuning.ZS_WARBAND_RING, Tuning.ZS_WARBAND_HP, [move_clamp(global_position - dir * Tuning.ZS_WARBAND_RING)], false))
+	popup_text("To me, my guard!", Color(1.0, 0.7, 0.45))
+
+
+func _dismiss_warband() -> void:
+	for b in pressure.adds:
+		if not is_instance_valid(b):
+			continue
+		for e in b.adds:
+			if is_instance_valid(e) and not e.is_dead() and e.is_inside_tree():
+				ImpactFx.burst(get_parent(), e.global_position + Vector3(0, 0.8, 0), Vector3.UP, Color(0.75, 0.85, 1.0), 8)
+		b.dismiss()
+	pressure.adds.clear()
 
 
 # --- The Royal echoes (R4-23) ---------------------------------------------------------------------------
