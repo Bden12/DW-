@@ -540,6 +540,13 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"sunward_mantle", "Sunward Mantle", "Crits on Burning enemies ward you for 4% of your HP",
 		&"solarch", "Solarch", {"trigger": "crit", "conds": [{"k": "enemy_has", "status": Enums.Status.BURN}],
 		"effect": {"kind": "barrier", "v": 0.04}}))
+	# Step 340 (R4-24): the Zenith Sovereign's two uniques (step 206's rule), in the shared status language.
+	out.append(_unique(&"orrery_gear", "Orrery Gear", "Crits have a 15% chance to Expose the enemy",
+		&"zenith_sovereign", "Zenith Sovereign", {"trigger": "crit", "chance": 0.15,
+		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
+	out.append(_unique(&"zenith_crown", "Zenith Crown", "Any reaction wards you for 5% of your HP",
+		&"zenith_sovereign", "Zenith Sovereign", {"trigger": "reaction", "conds": [],
+		"effect": {"kind": "barrier", "v": 0.05}}))
 	return out
 
 
