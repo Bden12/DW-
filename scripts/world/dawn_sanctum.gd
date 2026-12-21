@@ -351,9 +351,60 @@ func _build_puzzle_one() -> void:
 	add_child(gate_g)
 	dial.lit_changed.connect(func(dl: SunDial):
 		run.add_key(StringName(dl.save_key))
-		gate_g.open())
+		gate_g.open()
+		solved_beat("C", gate_g, "The dial locks. The Sun gate opens, north of the great hall."))
 	var sign := Interactable.label(self, "Turn the mirrors: send the sunbeam to the dial", Color(1.0, 0.85, 0.4), 3.0, 40)
 	sign.position = c + Vector3(0, 3.0, 14.0)
+
+
+## Step 355 (playtest 4, S1): a dial room's one clear "solved" beat. Blue-white light floods the room (and stays a little,
+## so a solved room reads as solved), a pillar of light rises at the gate it opened (gate g is out of sight of the dial,
+## so the pillar shows over the walls where to go), and a short HUD line says so. `quiet` (a restored run) skips the flare,
+## the pillar and the line. Once per room.
+var _solved_rooms: Dictionary = {}
+
+
+func solved_beat(room: String, gate: Node3D, line: String, quiet: bool = false) -> void:
+	if _solved_rooms.has(room):
+		return
+	var flood := OmniLight3D.new()
+	flood.light_color = SunDial.LOCK_GLOW
+	flood.omni_range = 20.0
+	flood.shadow_enabled = false
+	flood.position = layout.room_center(room) + Vector3(0, 6.0, 0)
+	add_child(flood)
+	_solved_rooms[room] = flood
+	flood.light_energy = 0.8
+	if quiet or not is_inside_tree():
+		return
+	flood.light_energy = 0.0
+	var tw := flood.create_tween()
+	tw.tween_property(flood, "light_energy", 8.0, 0.35)
+	tw.tween_property(flood, "light_energy", 0.8, 2.5)
+	var pillar := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.9
+	cm.bottom_radius = 1.4
+	cm.height = 14.0
+	pillar.mesh = cm
+	var pm := StandardMaterial3D.new()
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pm.albedo_color = Color(SunDial.LOCK_GLOW, 0.45)
+	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	pillar.material_override = pm
+	pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pillar.position = gate.position + Vector3(0, 7.0, 0)
+	add_child(pillar)
+	var pt := pillar.create_tween()
+	pt.tween_interval(6.0)
+	pt.tween_property(pm, "albedo_color:a", 0.0, 2.0)
+	pt.tween_callback(pillar.queue_free)
+	Sfx.play("plate_solved", gate.global_position, -2.0)
+	var p := get_tree().get_first_node_in_group("players") as PlayerController
+	if p != null and line != "":
+		p.notify.emit(line)
 
 
 ## Puzzle 1's beam resting on the dial: while the eye is live and its path crosses the dial, the dial warms (SunDial.sun_hit).
@@ -533,12 +584,13 @@ func _build_lens_room() -> void:
 	lens_dial = SunDial.new()
 	lens_dial.position = c + LENS_DIAL_AT
 	lens_dial.sun_radius = LENS_DIAL_RADIUS
+	lens_dial.plate_radius = 1.2   # the bigger dial, read through the glass
 	_persist(lens_dial, &"dial_lens")
 	add_child(lens_dial)
-	lens_dial._mesh.scale = Vector3(2.0, 1.0, 2.0)
 	lens_dial.lit_changed.connect(func(dl: SunDial):
 		run.add_key(StringName(dl.save_key))
-		lens_gate.open())
+		lens_gate.open()
+		solved_beat("L", lens_gate, "The dial locks. The Lens gate opens."))
 	var sign := Interactable.label(self, "The light bends where the mirror turns", Color(1.0, 0.85, 0.4), 3.0, 40)
 	sign.position = c + Vector3(-6.0, 3.0, 8.0)
 
@@ -656,8 +708,10 @@ func restore_run() -> void:
 	lens_dial.apply_solved()
 	if dial.is_lit:
 		gate_g.open_now()
+		solved_beat("C", gate_g, "", true)
 	if lens_dial.is_lit:
 		lens_gate.open_now()
+		solved_beat("L", lens_gate, "", true)
 
 
 func is_blocked(cell: Vector2i) -> bool:
