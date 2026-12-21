@@ -51,3 +51,7 @@ they never grow the panel; a list that scrolls says so. Use this as the closing 
 - The title bot counts the Options rows; adding a row without updating that count fails `--smoke` (steps 102, 111).
 - `follow_focus` alone leaves the last row flush with the edge; `_scroll_to_row` adds a row of margin. Keep
   using it rather than a new scroll call.
+- BBCode tables: never give a `[cell]` left / right padding. Godot 4.4 leaves it out of the column widths, so
+  the last column spills past the label and is cut off under the scroll bar, while `get_content_width()` still
+  says it fits (step 353). Space columns with `CompendiumBB.GAP` and check tables in a Vulkan screenshot;
+  `tools/compendium_fit.gd` catches only what the reported width shows.
