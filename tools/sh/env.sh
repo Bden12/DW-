@@ -18,3 +18,8 @@ else
   export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 fi
 export BPY="${BPY:-$SHARDFALL_TOOLS/bvenv/bin/python}"
+# Logs go to this worktree's own .logs/ (git-ignored; .gdignore keeps Godot out), never a fixed /tmp path:
+# on Windows every worktree shares one /tmp, so parallel sessions' runs would read each other's logs.
+SF_LOGS="${SF_LOGS:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)/.logs}"
+mkdir -p "$SF_LOGS" && { [ -f "$SF_LOGS/.gdignore" ] || : > "$SF_LOGS/.gdignore"; }
+export SF_LOGS

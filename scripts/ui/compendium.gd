@@ -156,7 +156,7 @@ static func entry(title: String, icon: String, body: String, subtitle: String = 
 # --- Stats ---------------------------------------------------------------------------------------
 
 static func stat_entries(c: Dictionary) -> Array:
-	var out: Array = []
+	var out: Array = [stat_overview(c)]
 	for id in T.STAT_IDS:
 		var parts := T.stat_body(id).split(T.REF)
 		var body: String = parts[0] + stat_example(id, c)
@@ -165,6 +165,22 @@ static func stat_entries(c: Dictionary) -> Array:
 		out.append(entry(T.STAT_TITLES[id], T.STAT_ICONS[id], body, "STAT" if id in ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"] else "DERIVED",
 			{"tag": stat_value(id, c)}))
 	return out
+
+
+## Step 353 (C1, playtest 4 "it should have tables"): every stat in one table first, with your
+## number and what it does, so the section can be compared at a glance. Each stat keeps its own page.
+static func stat_overview(c: Dictionary) -> Dictionary:
+	var rows := []
+	for id in T.STAT_IDS:
+		var v := stat_value(id, c)
+		rows.append([id, v if v != "" else "per element", T.stat_line(id)])
+	var e: Dictionary = c.ref
+	var hit := your_hit(c, e)
+	var body := B.p("Every stat on one page, with your number now. Each has its own page below with the rule and a worked example.")
+	body += B.table(["Stat", "Yours", "What it does"], rows)
+	body += B.example(["Your expected hit on a %s Lv %d: %s, so %d hits to kill it." % [REF_KIND, e.level, B.num(hit), ceili(e.hp / maxf(hit, 1.0))],
+		"Its basic blow lands on you for %s of your %s HP." % [B.num(blow_on_you(c, e)), B.num((c.stats as StatBlock).hp)]])
+	return entry("At a glance", "book", body, "OVERVIEW")
 
 
 ## The short value shown on the row (your current number).
@@ -402,7 +418,7 @@ static func element_entries(c: Dictionary) -> Array:
 	var tb := []
 	for t in Enums.WeaponType.values():
 		tb.append([Enums.WEAPON_TYPE_NAMES[t], T.TYPE_TEXT.get(t, "")])
-	body += B.table([], tb)
+	body += B.table(["Type", "What it means"], tb)
 	body += B.example(["Your creature's specialty is %s: tech in it grows %s as fast." % [Enums.WEAPON_TYPE_NAMES[(c.form as CreatureFormDef).specialty], B.mult(Tuning.SPECIALTY_MULT)]])
 	out.append(entry("Weapon types", "slash", body, "TYPES"))
 	# Elements.
@@ -423,7 +439,7 @@ static func element_entries(c: Dictionary) -> Array:
 					aff.append("%s (resists it, weak to %s)" % [Affinity.name_of(k), ChipDef.ELEMENT_NAMES[d.weak]])
 				elif d.weak == el:
 					aff.append("%s is weak to it" % Affinity.name_of(k))
-			b += B.table(["", ""], [
+			b += B.table(["Rule", "For " + name], [
 				["Your resistance", "%+d  →  %s" % [roundi(s.resistances[el]), B.res_word(s.resistances[el])]],
 				["Status it cuts short", ", ".join(st_names) if not st_names.is_empty() else "none"],
 				["Resist chip", "%s / %s / %s" % [ChipDef.make(ChipDef.Family.RESIST, 0, el).describe(), ChipDef.make(ChipDef.Family.RESIST, 1, el).describe(), ChipDef.make(ChipDef.Family.RESIST, 2, el).describe()]],
@@ -476,8 +492,28 @@ static func _worst_res(s: StatBlock) -> String:
 
 # --- Status effects --------------------------------------------------------------------------------
 
+## Step 353 (C1): every status in one table, with how long it lasts on you.
+static func status_overview(c: Dictionary) -> Dictionary:
+	var s: StatBlock = c.stats
+	var rows := []
+	var burn := ""
+	for st in Tuning.STATUSES:
+		var cfg: Dictionary = Tuning.STATUSES[st]
+		var el: int = cfg.res
+		var m := StatusEffects.duration_mult(s.resistances[el]) if el != Enums.Element.NEUTRAL else 1.0
+		var cut := "%s RES: %s on you" % [ChipDef.ELEMENT_NAMES[el], B.secs(cfg.duration * m)] if el != Enums.Element.NEUTRAL else "nothing"
+		if st == Enums.Status.BURN:
+			burn = "Burn lasts %s on you (%s with your Fire RES %+d)." % [B.secs(cfg.duration * m), B.mult(m), roundi(s.resistances[el])]
+		rows.append([Enums.STATUS_NAMES[st], "enemy buff" if cfg.get("buff", false) else "debuff", B.secs(cfg.duration),
+			String((T.STATUS_TEXT.get(st, {}) as Dictionary).get("what", "")), cut])
+	var body := B.p("Every status on one page. Debuffs land on you or on enemies; enemy buffs are what commanders and elites give their side. Each has its own page below with where it comes from and how to cure it.")
+	body += B.table(["Status", "Kind", "Lasts", "What it does", "Shortened by"], rows)
+	body += B.example([burn if burn != "" else "Resistance to a status's element shortens it on you."])
+	return entry("At a glance", "book", body, "OVERVIEW")
+
+
 static func status_entries(c: Dictionary) -> Array:
-	var out: Array = []
+	var out: Array = [status_overview(c)]
 	var s: StatBlock = c.stats
 	for st in Tuning.STATUSES:
 		var cfg: Dictionary = Tuning.STATUSES[st]
@@ -505,7 +541,7 @@ static func status_entries(c: Dictionary) -> Array:
 			rows.append(["Shortened by", "nothing"])
 		var buff: bool = cfg.get("buff", false)
 		var b := B.p(text.get("what", ""))
-		b += B.table(["", ""], rows, true)
+		b += B.table(["Rule", "Value"], rows, true)
 		b += B.h("Where it comes from") + B.p(text.get("from", ""))
 		b += B.h("How to cure it") + B.p(text.get("cure", ""))
 		out.append(entry(name, UiIcon.status_kind(st), b, "ENEMY BUFF" if buff else "DEBUFF", {"tag": B.secs(cfg.duration)}))
@@ -519,7 +555,10 @@ static func reaction_entries() -> Array:
 	out.append(entry("Reactions", UiIcon.status_kind(Enums.Status.BURN),
 		B.p("The first status on an enemy is its aura. Landing the matching second status consumes both and sets off a reaction. Order does not matter. Each enemy can react once every %s. Bosses and mini-bosses take a reaction's damage (it fills their break gauge) but never its stagger or Numb. Reactions are yours only: hazards and enemy fields never set them off, and a status a reaction creates cannot set off another." % B.secs(Tuning.REACTION_CD))
 		+ B.p("Every reaction also bursts: each other enemy within %s m of its target takes %s of its damage, and Sunder staggers and Conduct Numbs them too (a boss takes the damage only). The burst never applies a status that could set off another reaction." % [B.num(Tuning.REACTION_BURST_RADIUS), B.pct(Tuning.REACTION_BURST_SHARE)])
-		+ B.p("Every weapon family applies one status at a low chance (see its page). An Element chip also makes your hits apply that element's status: Fire Burn, Water Chill, Thunder Shock, Dark Poison, Ground Weaken (%s per hit)." % B.pct(Tuning.ELEMENT_STATUS_CHANCE)),
+		+ B.p("Every weapon family applies one status at a low chance (see its page). An Element chip also makes your hits apply that element's status: Fire Burn, Water Chill, Thunder Shock, Dark Poison, Ground Weaken (%s per hit)." % B.pct(Tuning.ELEMENT_STATUS_CHANCE))
+		+ B.table(["Reaction", "Pair", "Damage", "Leaves"], Reactions.PAIRS.map(func(p): return [p[1],
+			"%s + %s" % [Enums.STATUS_NAMES[p[2]], Enums.STATUS_NAMES[p[3]]], B.mult(Tuning.REACTIONS[p[0]].mult),
+			", ".join(Reactions.LEAVES[p[0]].map(func(st): return Enums.STATUS_NAMES[st]))])),
 		"REACTION"))
 	for p in Reactions.PAIRS:
 		var cfg: Dictionary = Tuning.REACTIONS[p[0]]
@@ -528,5 +567,5 @@ static func reaction_entries() -> Array:
 			["Leaves", ", ".join(Reactions.LEAVES[p[0]].map(func(st): return Enums.STATUS_NAMES[st]))],
 			["Shape", String(T.REACTION_TEXT[p[0]].shape)]]
 		out.append(entry(p[1], UiIcon.status_kind(p[2]),
-			B.p(String(T.REACTION_TEXT[p[0]].what)) + B.table(["", ""], rows, true), "REACTION"))
+			B.p(String(T.REACTION_TEXT[p[0]].what)) + B.table(["Rule", "Value"], rows, true), "REACTION"))
 	return out

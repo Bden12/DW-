@@ -51,6 +51,17 @@ const STAT_TITLES := {
 const STAT_ICONS := {"ATK": "weapon", "HP": "core", "MP": "cast", "STR": "blunt", "DEF": "core", "SPI": "relic", "WIS": "cast",
 	"SPD": "quick", "CRIT": "shot", "CRIT DMG": "shot", "LEECH": "st_bleed", "DODGE": "quick", "BLOCK": "core",
 	"STUN": "st_shock", "RES": "relic", "TECH": "upgrade"}
+## Step 353 (C1): the one-line "what it does" for the stats table, where StatHelp has none of its own.
+const STAT_LINES := {
+	"CRIT": "Chance that a hit lands as a critical hit.",
+	"CRIT DMG": "How many times a critical hit multiplies the damage.",
+	"BLOCK": "Chance an enemy blow is blocked by itself, for a share of its damage. More SPD than the enemy raises it.",
+}
+
+
+## The short line for a stat in the Stats table.
+static func stat_line(id: String) -> String:
+	return STAT_LINES.get(id, StatHelp.what(id))
 
 
 ## What a stat does and the rule behind it, from the real constants. No worked example here:
@@ -95,7 +106,7 @@ static func stat_body(id: String) -> String:
 			var rows := []
 			for d in [0, 50, 100, 200, 400]:
 				rows.append(["DEF %d" % d, "takes " + B.pct(DamageCalc.mitigation(d)), "blocks " + B.pct(1.0 - DamageCalc.mitigation(d))])
-			out += B.table([], rows)
+			out += B.table(["Defense", "Damage taken", "Blocked"], rows)
 			out += B.p("Defense works on blows and shots. Telegraphed specials and spells are cut by Spirit instead. Enemies' defense cuts your weapon the same way.")
 		"SPI":
 			out += B.h("The rule")

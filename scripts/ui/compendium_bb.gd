@@ -39,21 +39,29 @@ static func example(lines: Array, title: String = "YOUR NUMBERS") -> String:
 	return out + "\n"
 
 
+## The gap after every column but the last. Step 353 (C1, playtest 4 "cut off from left to right"):
+## RichTextLabel (Godot 4.4) leaves a cell's left / right padding out when it sizes the columns, so
+## padding pushed every column right and the last one ran under the scroll bar, cut off. Non-breaking
+## figure spaces are measured like text, so the table still fits the card and wraps.
+const GAP := "\u2007\u2007\u2007"
+## Rows keep a little air above and below; horizontal padding stays 0 (see GAP).
+const PAD := "padding=0,2,0,2"
+
+
 ## A table. `head` is the header row (or empty), `rows` an Array of Arrays of strings. The first
-## column is dim; the rest are plain. Cells can carry BBCode.
+## column is bold; the header is dim capitals. Cells can carry BBCode.
 static func table(head: Array, rows: Array, first_col_bold: bool = true) -> String:
 	var cols: int = head.size() if not head.is_empty() else (rows[0].size() if not rows.is_empty() else 1)
 	var out := "[table=%d]" % cols
-	var pad := "padding=0,2,16,2"
 	if head.any(func(h): return String(h) != ""):
-		for c in head:
-			out += "[cell %s][color=#%s]%s[/color][/cell]" % [pad, hx(UiStyle.FAINT), String(c).to_upper()]
+		for i in cols:
+			out += "[cell %s][color=#%s]%s[/color]%s[/cell]" % [PAD, hx(UiStyle.FAINT), String(head[i]).to_upper(), GAP if i < cols - 1 else ""]
 	for r in rows:
 		for i in cols:
 			var t: String = String(r[i]) if i < r.size() else ""
 			if i == 0 and first_col_bold:
 				t = "[b]%s[/b]" % t
-			out += "[cell %s]%s[/cell]" % [pad, t]
+			out += "[cell %s]%s%s[/cell]" % [PAD, t, GAP if i < cols - 1 else ""]
 	return out + "[/table]\n\n"
 
 

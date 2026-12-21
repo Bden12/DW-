@@ -93,6 +93,54 @@ func test_every_section_builds_and_every_page_parses() -> void:
 	label.free()
 
 
+## Step 353 (C1, playtest 4): the list-shaped sections open on one headed table, the worked example
+## below it; and every table in the book has a header row.
+func test_list_sections_open_on_a_headed_table() -> void:
+	var p := _progress()
+	Records.mark_met(p, "Gristlehop")
+	var c := Compendium.context(p)
+	for id in ["stats", "status", "weapons", "enemies", "modifiers"]:
+		var first: Dictionary = Compendium.section_entries(id, c)[0]
+		eq(first.text, "At a glance", id + " opens on its table")
+		var desc: String = first.desc
+		check(desc.contains("[table="), id + " has a table")
+		check(desc.find("► YOUR NUMBERS") > desc.find("[/table]"), id + " keeps a worked example under the table")
+	var stats: String = Compendium.stat_overview(c).desc
+	for id in CompendiumText.STAT_IDS:
+		check(CompendiumText.stat_line(id) != "", id + " has a line in the table")
+		check(stats.contains(CompendiumText.stat_line(id)), id + " is in the table")
+	check(CompendiumPages.weapon_overview(c).desc.contains("◄ yours"), "your weapon is marked in words, not colour alone")
+
+
+## Step 353: RichTextLabel leaves horizontal cell padding out of the column widths, so any left / right
+## padding runs the last column off the card (the playtest's "cut off from left to right").
+func test_table_cells_have_no_side_padding() -> void:
+	var pad := CompendiumBB.PAD.trim_prefix("padding=").split(",")
+	eq(pad.size(), 4, "padding is left, top, right, bottom")
+	eq(int(pad[0]), 0, "no left padding")
+	eq(int(pad[2]), 0, "no right padding")
+	var t := CompendiumBB.table(["A", "B"], [["x", "y"]])
+	check(t.contains("x" + CompendiumBB.GAP + "[/cell]") or t.contains("x[/b]" + CompendiumBB.GAP + "[/cell]"), "columns are spaced by the measured gap")
+	check(not t.contains("y" + CompendiumBB.GAP), "no gap after the last column")
+
+
+func test_every_table_has_a_header_row() -> void:
+	var p := _progress()
+	for k in CompendiumPages.all_kinds():
+		Records.mark_met(p, k)
+	for k in FloorHazard.Kind.values():
+		Records.mark_hazard(p, int(k))
+	var c := Compendium.context(p)
+	var head := "[cell %s][color=#%s]" % [CompendiumBB.PAD, UiStyle.hex(UiStyle.FAINT)]
+	for s in CompendiumText.SECTIONS:
+		for e in Compendium.section_entries(s.id, c):
+			if e.text == "Controls":
+				continue   # GameMenus.controls_text(), owned by the pause menu, not the Compendium
+			var parts := String(e.desc).split("[table=")
+			for i in range(1, parts.size()):
+				check(parts[i].substr(parts[i].find("]") + 1).begins_with(head), "%s / %s: table %d has a header" % [s.id, e.text, i])
+
+
 func test_section_list_matches_the_sections() -> void:
 	var ids: Array = CompendiumText.SECTIONS.map(func(s): return s.id)
 	for id in ["stats", "damage", "elements", "status", "modifiers", "weapons", "gear", "builds", "enemies", "hazards", "more"]:
@@ -160,9 +208,11 @@ func test_met_enemies_and_unmet_count() -> void:
 	check(Records.mark_met(p, "Gristlehop"), "new")
 	check(not Records.mark_met(p, "Gristlehop"), "marked once")
 	rows = CompendiumPages.enemy_entries(c)
-	eq(rows.size(), 2, "one met kind and the unknown row")
-	eq(rows[0].text, "Gristlehop", "the met kind")
-	eq(rows[1].tag, "× %d" % (CompendiumPages.kind_count() - 1), "the count drops")
+	eq(rows.size(), 3, "the table, one met kind and the unknown row")
+	eq(rows[0].text, "At a glance", "the table of met kinds first (step 353)")
+	check(rows[0].desc.contains("Gristlehop"), "the table lists the met kind")
+	eq(rows[1].text, "Gristlehop", "the met kind")
+	eq(rows[2].tag, "× %d" % (CompendiumPages.kind_count() - 1), "the count drops")
 	# A kill also counts as met (older saves).
 	var q := _progress()
 	q.add_kill(Goals.kill_key("Mirebulb"))
@@ -173,12 +223,12 @@ func test_boss_phases_stay_hidden_until_beaten() -> void:
 	var p := _progress()
 	Records.mark_met(p, "Spire Leviathan")
 	var c := Compendium.context(p)
-	var e: Dictionary = CompendiumPages.enemy_entries(c)[0]
+	var e: Dictionary = CompendiumPages.enemy_entries(c)[1]   # [0] is the table of met kinds
 	check(not e.desc.contains("Drowning"), "phases hidden before the kill")
 	check(not e.desc.contains("breach"), "no specials before the kill")
 	p.add_kill(Goals.kill_key("Spire Leviathan"))
 	c = Compendium.context(p)
-	e = CompendiumPages.enemy_entries(c)[0]
+	e = CompendiumPages.enemy_entries(c)[1]
 	check(e.desc.contains("Drowning"), "phases shown after the kill")
 
 

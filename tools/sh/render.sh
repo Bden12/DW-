@@ -8,7 +8,7 @@
 #   tools/sh/render.sh screenshot out.png boss                       # dungeon views
 #   RES=1280x720 tools/sh/render.sh screenshot_camp bag out.png   # another window size
 #   tools/sh/render.sh fx_gallery out.png reactions                  # effect filmstrips (docs/PLAN-vfx.md)
-# The log goes to $LOG (default ${TMPDIR:-/tmp}/render_<tool>.log); script errors are printed.
+# The log goes to $LOG (default $SF_LOGS/render_<tool>.log, this worktree's .logs/); script errors are printed.
 # Each run takes about a minute and a lot of memory: run one or two at a time.
 # Windows: relative output paths are relative to the repo root (cd'd to below), like on Linux.
 set -uo pipefail
@@ -16,7 +16,7 @@ RES="${RES:-1600x900}"   # window size, e.g. RES=1280x720 or RES=1024x768 to che
 cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
 tool=$1; shift
-LOG="${LOG:-${TMPDIR:-/tmp}/render_$tool.log}"
+LOG="${LOG:-$SF_LOGS/render_$tool.log}"
 if [ "$SHARDFALL_WINDOWS" = 1 ]; then
   timeout "${TIMEOUT:-600}" "$GODOT" --path . --rendering-driver vulkan --resolution "$RES" \
     --script "res://tools/$tool.gd" -- "$@" > "$LOG" 2>&1
