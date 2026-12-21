@@ -106,8 +106,16 @@ const ANCHOR_Y := 2.4
 const COURT_PILLAR := 10.0
 const COURT_MIRROR := 17.0
 const COURT_SHADE := 6.0
-## Where the court's three flares strike (local to its middle), clear of the pillars and mirrors.
-const FLARE_AT := [Vector3(0, 0, -8), Vector3(-7, 0, 5), Vector3(7, 0, 5)]
+## Where the court's flares strike (local to its middle), in the order they wake: clear of the mirrors and of every pillar's
+## shade, so a Glare always has a cool place no flare reaches. `FLARE_SHARE_AT` staggers them (how far into its rest each wakes).
+const FLARE_AT := [Vector3(-6.5, 0, 3.5), Vector3(6.5, 0, 3.5), Vector3(0, 0, -8), Vector3(0, 0, 12.5),
+	Vector3(-14, 0, -3.5), Vector3(14, 0, -3.5)]
+const FLARE_SHARE_AT := [0.5, 0.0, 0.8, 0.25, 0.65, 0.1]
+## The court's two sun-eyes on the rim (step 365): each shoots at a court mirror across the middle, so where the mirrors have
+## turned decides where the light goes on. The first leg crosses no pillar's shade.
+const COURT_EYE_RANGE := 80.0   # across the court and back off a mirror
+const COURT_EYES := [{"at": Vector3(-19, 0, -5), "to": Vector3(COURT_MIRROR, 0, 0)},
+	{"at": Vector3(5, 0, 19), "to": Vector3(0, 0, -COURT_MIRROR)}]
 
 const DRESSING := {
 	"floor": Color(0.5, 0.49, 0.45), "room_floor": Color(0.62, 0.6, 0.54),
@@ -152,6 +160,7 @@ var court_shades: Array[Rect2] = []
 var court_pillar_nodes: Array[StaticBody3D] = []
 var court_live: Array[bool] = []          # a pillar that has fallen casts no shade (the Solarch's phase 3)
 var court_flares: Array[SunHazard] = []   # asleep until the Solarch's phases wake them
+var court_eyes: Array[SunHazard] = []     # the sun-eyes, the same
 var solarch_room: AmbushRoom
 var hall: AmbushRoom
 var teach_glare: SunHazard
@@ -309,7 +318,7 @@ func reset_unfinished_rooms() -> void:
 	if hall_glare:
 		hall_glare.set_active(false)
 		hall_beam.set_active(false)
-	wake_court_flares(0)
+	wake_court(0)
 
 
 # --- Puzzle 1: the mirror room ---------------------------------------------------------------------------
@@ -469,12 +478,12 @@ func _build_court() -> void:
 	var cm := CylinderMesh.new()
 	cm.top_radius = 20.0
 	cm.bottom_radius = 20.0
-	cm.height = 0.04
+	cm.height = 0.02   # its top stays at 1 cm: any higher hides the red tells drawn on the floor (step 365)
 	disc.mesh = cm
 	var dm := StandardMaterial3D.new()
 	dm.albedo_color = Color(0.82, 0.8, 0.72)
 	disc.material_override = dm
-	disc.position = c + Vector3(0, 0.03, 0)
+	disc.position = c
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(disc)
 	var ring := MeshInstance3D.new()
@@ -520,6 +529,14 @@ func _build_court() -> void:
 		var f := _sun(SunHazard.flare(c + at, 0.0, mode))
 		f.set_active(false)
 		court_flares.append(f)
+	var mirrors: Array = court_posts.map(func(p): return p.mirror)
+	for e in COURT_EYES:
+		var d: Vector3 = e.to - e.at
+		var h := _sun(SunHazard.beam(c + e.at, atan2(-d.x, -d.z), 0.0, mode))
+		h.mirrors_override = mirrors
+		h.range_m = COURT_EYE_RANGE
+		h.set_active(false)
+		court_eyes.append(h)
 
 
 ## The court's shade right now: one rect per pillar still standing.
@@ -545,10 +562,20 @@ func pillars_standing() -> int:
 	return court_live.count(true)
 
 
-## The court's flares wake `n` at a time (the sanctum's sunfire joins the fight as it goes on); 0 puts them all to sleep.
-func wake_court_flares(n: int) -> void:
+## The sanctum's own hazards join the fight as it goes on (step 365): `level` is the Solarch's phase, 0 puts them all to sleep.
+## `beams` false rests the sun-eyes alone (a Glare: their bounces could cross the shade you must stand in). One that wakes
+## always starts with its quiet part, then its whole warning (SunHazard.wake).
+func wake_court(level: int, beams: bool = true) -> void:
 	for i in court_flares.size():
-		court_flares[i].set_active(i < n)
+		if i < Tuning.SOL_FLARES[level]:
+			court_flares[i].wake(FLARE_SHARE_AT[i])
+		else:
+			court_flares[i].set_active(false)
+	for i in court_eyes.size():
+		if beams and i < Tuning.SOL_EYES[level]:
+			court_eyes[i].wake(0.5 * i)
+		else:
+			court_eyes[i].set_active(false)
 
 
 func in_boss_arena(p: Vector3) -> bool:
@@ -617,7 +644,7 @@ func grant_sunlens(p: PlayerController = null) -> void:
 	if sunlens_won:
 		return
 	sunlens_won = true
-	wake_court_flares(0)
+	wake_court(0)
 	solarch_fell.emit()
 	lens_granted.emit(p)
 	open_portal()

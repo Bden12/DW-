@@ -146,9 +146,14 @@ const RK_GLARE_BLOW := 2.0
 ## base HP; the break gauge SOL_BREAK_SHARE; the mirrors turn every SOL_TURN_EVERY s in phase 2, a pillar falls every SOL_FALL_EVERY s in phase 3.
 const SOL_HP_MULT := 4.5   # step 360: 3.0 x 1.5 (all three Royals)
 const SOL_DEF_MULT := 1.25
-const SOL_DMG_MULT := 1.7
+## Step 365 (owner's playtest 4: "much much much harder"): every blow x1.8 (was 1.7, so 2.55x Specimen Zero's SZ_DMG_MULT) and the
+## gaps x0.65 (were 1.2 / 1.2 / 1.1 / 0.9); no tell is shorter. The court runs the sanctum's own hazards: by phase (0 = quiet: a
+## roar, a topple, no fight) SOL_FLARES flares and SOL_EYES sun-eye beams are awake.
+const SOL_DMG_MULT := 3.06
 const SOL_FIRE_BONUS := 0.25
-const SOL_GAP := [1.2, 1.2, 1.1, 0.9]
+const SOL_GAP := [0.78, 0.78, 0.715, 0.585]
+const SOL_FLARES := [0, 2, 4, 6]
+const SOL_EYES := [0, 0, 1, 2]
 const SOL_MANE_SHARE := 0.12
 const SOL_BREAK_SHARE := 0.10
 const SOL_OPEN_GAUGE := 2.0
