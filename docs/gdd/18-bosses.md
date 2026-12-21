@@ -499,16 +499,77 @@ R4-21; the boss takes them through `set_arena`, and without it anchors on where 
 - **The cycle:** an own move (Zenith Lance, Orbit, Crown Pull in turn) -> the chosen ring eases onto the meridian for `ZS_ALIGN`
   1.4 s with a long light column and its own chime (pitch per ring) -> a signature kit move of that ring's Royal (a ring alternates
   its two: Sun Corona Beam / Sunfall Pounce, Moon Gravity Well / Tide Ring, Star Starfall / Constellation Lines; called, never
-  copied) -> the **lock**: the ring is tethered to the core for `ZS_LOCK` 3 s, core x1.5 damage, break gauge x2. A pounce leaves it
+  copied) -> the **lock**: the ring is tethered to the core for `ZS_LOCK` 3 s, core x1.7 damage (1.5 until step 342), break gauge x2. A pounce leaves it
   off the dais; after the lock it walks back (a lerp).
 - **Own moves:** Zenith Lance (a pillar on you, then two on where you will be), Orbit (five low spheres circling it, the radius
   sweeping out; stand in a gap or jump), Crown Pull (the floor turns a quarter, carrying players, lingering hazards and **the rings**,
   so the next borrowed move is not the one you read).
-- **The crown of three gems:** each gem is `ZS_GEM_SHARE` 3% of its HP and takes blows **only in its own ring's lock** (never
+- **The crown of three gems:** each gem is `ZS_GEM_SHARE` 3% of its HP and takes blows **only in its own ring's lock** (one gem a phase since step 342: part B; never
   on a topple). A Starhook-pulled star takes half the Star gem in the Star lock (`ZS_STAR_GEM`); the Sunlens and ring-anchor routes
   come with the citadel's fixtures. Broken: that Royal's two moves leave the rotation and its ring goes dark and still. All three
   broken: its own moves alone, each leaving the bare crown open for 3 s (no gem to hit), and the break gauge (5% of its HP, x1.25
   each time, a 5 s topple) still topples it.
-- **Part B hook (R4-23):** `_on_phase_start`, `_aligned_rings`; phases 2-3 only roar and shorten the gap for now.
+- **Part B (R4-23, step 342):** phases 2-3, the echoes and the soft enrage: the next section.
 - **Check:** `test_step334.gd`; `boss_hits -- boss=sovereign`; `anim_sheet enemies zenith_sovereign`. The citadel's bot start (`--at orrery`)
   joins when R4-21 is on `main`.
+
+## The Zenith Sovereign, part B (step 342, plan row R4-23; phases 2-3, the Royal echoes, the soft enrage)
+Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.ZS_CONJ_*`, `ZS_ECHO_*`, `ZS_ENRAGE_*`, `ZS_SHATTER_WARN`,
+`ZS_FALL_SHARE`, `ZS_SHIELD_SUN`.
+- **Conjunction (phase 2, 0.65 to 0.3):** `_aligned_rings(2)` returns the two live rings nearest the meridian, the nearest first
+  (the **lead**). Both ease onto the meridian together (two chimes, two glows), then the pair's combination runs, a fixed table
+  (`ZenithSovereign.CONJUNCTIONS`, keyed by the pair, whichever leads; no dice):
+  - **Sun + Moon:** a Gravity Well under you, then a Corona Beam aimed once the pull is live (`RK_WELL_TELL` later): the drag leads into the sweep.
+  - **Moon + Star:** Starfall over a Tide Ring, together: jump the wave, leave the closing rings.
+  - **Sun + Star:** Constellation Lines, then a Comet Charge through them once the first group is warned (`RK_LINES_WARN`). Both
+    are the Astrarch's: the Sun's part is the pairing (the plan's three combinations kept as written). The comet is the only
+    Royal move the Sovereign borrows in a Conjunction alone; it stops at the arena's rim (or an isle's) through `move_clamp`.
+  At most one move of a pair carries the body (`BossMoveSet`). **Every blow of a combined cast is x `ZS_CONJ_MULT` 0.6**, so two
+  landing together never one-shot (`boss_hits -- boss=sovereign` prints the pair sums: worst 38% of a Normal player's HP, 64% on Hard).
+- **One gem a phase (step 342 changes part A's gem rule):** when a gem breaks, the other two **seal** until the next phase
+  (blows on them only spark, "sealed until the next phase"). Phase 1 silences at most one Royal, so phase 2 always opens on a
+  pair to combine; phase 3 has a Royal left to silence. (Before this the bot and the scripted fight broke all three in phase 1 and
+  no one ever saw a Conjunction.) `gems_sealed()`.
+- **Which ring locks after a combined cast:** the **lead** (the one nearest the meridian, the same rule the player reads in phase
+  1), for `ZS_CONJ_LOCK` 5 s instead of `ZS_LOCK` 3 (the harder read pays a longer opening); the joined ring is let go at the lock. Gems still take blows only in their own ring's lock, so the lead's gem is the open
+  one (the tether's colour says which). A Starhook-pulled star in a Moon-led Moon + Star cast does nothing to the Star gem (that
+  is not the Star lock): read the lead. With one live ring phase 2 borrows singly; with none, the bare crown as in part A.
+- **The Royal echoes (50% and 20% of its HP, once each, between moves):** a `RoyalEcho` (`scripts/enemies/royal_echo.gd`), an
+  afterimage of the Royal of the live ring nearest the meridian (all gems broken: the ring broken last), with that Royal's
+  own model, pale and see-through, stands on that ring's emblem (clamped to the floor or an isle). It channels for `ZS_ECHO_TELL`
+  4 s (the Royal's tell clip, a red ring, its chime, never shortened), then does its Royal's signature once (Sun: Corona Beam,
+  Moon: Gravity Well, Star: Starfall; kit moves, no opening) and vanishes. It has `ZS_ECHO_HP` 0.3% of the Sovereign's HP
+  (about 2 s at Specimen Zero's pace): **kill it first and the move never comes.** It pays nothing, the room does not track
+  it, and killed it only fades (no corpse, no drop token, no kill counted, none of a Royal's death branches). The Sovereign **waits on its echo** (its attack timer stands still while one lives), so the echo is the job, never a
+  second attacker. The echo's blow is the Sovereign's (`move_deal`); its clamp and shove are the Sovereign's (isle rules apply).
+- **Phase 3, the orrery breaks (0.3 to 0):** the roar holds for `ZS_SHATTER_WARN` 3 s while the ground that will hold is marked
+  **aether blue** (blue = safe: a pulsing rim round every isle, never a red danger decal on safe ground) and the floor that will
+  fall cracks aloud every `CRACK_EVERY` 0.6 s with a small shake (sound and shape, not colour alone); then everything but the isles falls to the cloud sea (`shattered_now`; `OrreryCitadel.shatter()` drops room O's floor
+  strips, raises the isles, four moonlight bridges, eight rim star anchors and the Sun isle's mirror; layout in GDD 09 "The
+  Orrery Citadel"). **The shatter never drops anyone:** a player over a gap at that moment is set on the nearest isle.
+  From then on its host methods follow the isles (the Lunarch's rules): `move_clamp` keeps a point on an isle; `move_shove`
+  carries a player only while the spot stays inside `WARN_INSET` 1 m of the isle they stand on, and does nothing on a bridge.
+  A fall (walking off) lands you on the last isle point you stood on for `ZS_FALL_SHARE` 8% of max HP, never the killing blow
+  (the bridges catch their own falls first, as in the Moonwell).
+  - **The quick rotation:** a borrowed move every cycle, its own move (Zenith Lance or Orbit) only every other one; Crown Pull
+    is retired (no floor to turn). Gems still remove a Royal's moves.
+  - **The last shield:** as the floor falls a gold shell (`OrreryShield`) rises round the crown; blows only spark on it. It is a
+    Sunlens target that counts only light which bounced off a mirror first (`needs_bounce`, a check in `SunLens.trace`): stand on
+    the Sun isle at `LENS_SPOT` and beam west into its mirror, which throws the light north onto the crown. `ZS_SHIELD_SUN` 1.2 s
+    of it breaks the shield for good and **topples** it (5 s to come back over the bridge or by hook). The Sovereign's own Corona
+    Beam never bounces (`mirrors = []`).
+  - **The soft enrage (plan D9):** from phase 3, +`ZS_ENRAGE_STEP` 10% every `ZS_ENRAGE_EVERY` 30 s on the rings' speed, the gap
+    between moves and a move's attack and recovery (the kit never shortens a tell by `speed`), up to `ZS_ENRAGE_CAP` x1.4 on
+    Normal (x1.6 Hard, x1.8 Very Hard, x2.0 Nightmare). Never the ALIGN glow or the lock. The clock stands still in a topple,
+    the roar and behind the shield (the enrage checks damage, not the crossing). None on the Royals.
+- **The wall's length:** `tools/sovereign_run.gd` at Specimen Zero's pace (195 HP/s, 55% uptime): **11.8 min** when the player
+  breaks a gem whenever one is open (one a phase), **12.3 min** with `gems=keep` (never aims at a gem: every cycle of phase 2
+  is a Conjunction). To hold that with the sealed gems and the longer phases, the open core is x`ZS_OPEN_MULT` **1.7** (was 1.5); the shield is opened 25 s after it rises (`shield=`), the echoes are killed
+  (`echo=ignore` lets them cast). About 3x Zero's 3-4 minutes, and its blows are above every Royal's.
+- **Bot:** `--region skyreach --at orrery` beats it through all three phases (Conjunction, both echoes, the isles, the shield). It cannot hook, so in phase 3 it crosses by the
+  bridges in their solid windows (the Moonwell's span rule), fires the shield's beam the way the Dawn Sanctum's lens puzzle is
+  scripted (`OrreryCitadel.fire_shield_lens`: the trace a Sunlens at `LENS_SPOT` aimed `LENS_AIM` makes), and returns to the dais.
+  Hook crossings and the reflected-light rule are unit-tested.
+- **Check:** `test_step342.gd` (13 cases) and `test_step334.gd`; `boss_hits -- boss=sovereign` (pair sums);
+  `tools/sovereign_run.gd [gems=keep] [shield=25] [echo=ignore]`; `render.sh screenshot_orrery out.png phase3`
+  (`docs/art/orrery_phase3.png`). No new poses: echoes use the Royals' clips, the Sovereign its part A clips.

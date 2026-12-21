@@ -74,7 +74,7 @@ static func trace(world: World3D, origin: Vector3, dir: Vector3, mirrors: Array,
 				mirror = m
 				m_n = n
 		for tg in targets:
-			if is_instance_valid(tg) and not (tg in hits):
+			if is_instance_valid(tg) and not (tg in hits) and not (bounces == 0 and tg.get("needs_bounce") == true):   # step 342: reflected light only
 				var tt := hit_circle(o, d, tg.global_position, tg.sun_radius)
 				if tt >= 0.0 and tt <= seg + 0.05:
 					hits.append(tg)

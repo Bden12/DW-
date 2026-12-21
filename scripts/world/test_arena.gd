@@ -1366,10 +1366,18 @@ func _track_enemy(e: Enemy) -> void:
 			e.nodes_moved.connect(func(a):
 				if is_instance_valid(dungeon) and dungeon.has_method("set_arena_angle"):
 					dungeon.set_arena_angle(a))
-		elif e is ZenithSovereign:   # step 334 (R4-22); R4-23 adds the phase 2-3 messages
+		elif e is ZenithSovereign:   # step 334 (R4-22); step 342 (R4-23): the phase 2-3 messages, the isles, the echoes, the shield
 			if dungeon is OrreryCitadel:   # step 339: the arena's contract (centre and radius) from the citadel
 				e.set_arena((dungeon as OrreryCitadel).arena_center(), OrreryCitadel.ARENA_RADIUS)
-			e.phase_changed.connect(func(_ph): _stinger(&"boss_phase"))
+				var oc := dungeon as OrreryCitadel
+				e.shattered_now.connect(oc.shatter)
+				e.mended.connect(oc.mend)
+			e.phase_changed.connect(func(ph):
+				_stinger(&"boss_phase")
+				hud.message(["", "", "Conjunction! Two rings align at once: read both, and the nearer one locks.",
+					"The orrery breaks! Cross the isles by bridge or Starhook; reflect sunlight off the Sun isle's mirror."][ph], 5.0))
+			e.echo_called.connect(func(r): hud.message("An echo of the %s! Strike it down before it casts." % RoyalEcho.KINDS[r], 4.0))
+			e.shield_broken.connect(func(): hud.message("The last shield breaks! The Sovereign staggers.", 4.0))
 			e.ring_aligned.connect(func(r): hud.message("The %s ring aligns." % ZenithSovereign.RING_NAMES[r], 1.5))
 			e.gem_broken.connect(func(r): hud.message("The %s gem shatters! The %s's moves leave its rotation." % [
 				ZenithSovereign.RING_NAMES[r], ["Solarch", "Lunarch", "Astrarch"][r]], 5.0))

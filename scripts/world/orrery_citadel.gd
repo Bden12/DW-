@@ -20,6 +20,22 @@ const DAIS_RADIUS := 7.0          # the central dais
 const RING_RADII := [12.0, 17.0, 22.0]   # Sun (gold), Moon (silver), Star (white): the middle of each ring's band
 const RING_WIDTH := 3.0
 const ISLE_EDGE := 26.0           # phase 3: floating isles stand between this radius and ARENA_RADIUS; the cloud sea lies beyond
+## Phase 3, the orrery breaks (step 342, R4-23; GDD 09 "The Orrery Citadel", GDD 18): everything but these isles falls to the
+## cloud sea. Each isle is [centre offset (x, z) from arena_center(), radius]: the dais (the Sovereign's), the Sun, Moon and
+## Star isles on the Moon band (south, west, east; 6 m from the dais: too far to jump), and the door ledge, which stands in
+## the ISLE_EDGE..ARENA_RADIUS band and runs on to the door. SPANS are the moonlight bridges (axis-aligned, centre offset and
+## size; a MoonHazard BRIDGE cycle each), HOOKS the star anchors on the rims (offset, one at each end of every span), and the
+## shield's SunMirror stands on the Sun isle: a beam from LENS_SPOT aimed LENS_AIM bounces off it onto the crown.
+const ISLES := [[Vector2(0, 0), 7.5], [Vector2(0, 18), 4.5], [Vector2(-18, 0), 4.5], [Vector2(18, 0), 4.5], [Vector2(0, 29.5), 4.5]]
+const ISLE_NAMES := ["dais", "sun", "moon", "star", "door"]
+const SPANS := [[Vector2(0, 10.5), Vector2(3, 7)], [Vector2(-10.5, 0), Vector2(7, 3)], [Vector2(10.5, 0), Vector2(7, 3)],
+	[Vector2(0, 23.75), Vector2(3, 3.5)]]
+const HOOKS := [Vector2(1.8, 6.2), Vector2(-1.8, 14.6), Vector2(-6.2, 1.8), Vector2(-14.6, -1.8), Vector2(6.2, -1.8),
+	Vector2(14.6, 1.8), Vector2(-1.8, 21.6), Vector2(1.8, 26.2)]
+const SUN_MIRROR := Vector2(0, 15.5)
+const SUN_MIRROR_NORMAL := Vector3(0.7071, 0, -0.7071)   # out toward the dais for light coming from the east
+const LENS_SPOT := Vector2(3, 15.5)
+const LENS_AIM := Vector3(-1, 0, 0)
 const ORREY_STONE := &"orrery_stone"   # the waystone's attunement (a key in progress.quests_done)
 ## Glyphs as in tools/citadel_map.py.
 const MAP := [
@@ -637,6 +653,7 @@ func _build_arena() -> void:
 		bm.material_override = bmat
 		bm.position = c + Vector3(0, 0.03, 0)
 		add_child(bm)
+		_bands.append(bm)
 	var rng_state := rng.state
 	sovereign_room = _ambush("O", &"boss", [
 		[{"kind": "Zenith Sovereign", "count": 1, "at": Vector3.ZERO, "variant": Enums.Variant.NORMAL}],
@@ -661,6 +678,131 @@ static func _flat_ring(r0: float, r1: float) -> ArrayMesh:
 			st.set_normal(Vector3.UP)
 			st.add_vertex(v)
 	return st.commit()
+
+
+# --- Phase 3: the orrery breaks (step 342, R4-23) ----------------------------------------------------------------
+
+var shattered := false
+var phase3_spans: Array = []      # the MoonHazard bridges
+var phase3_anchors: Array = []
+var shield_mirror: SunMirror
+var _bands: Array = []
+var _dropped: Array = []          # [body, y] of the arena floor strips that fell
+var _phase3_nodes: Array = []
+var _shield_lens := SunLens.new()
+
+
+## The Sovereign's phase 3 (its `shattered_now`): room O's floor strips fall to the cloud sea (their collision goes at once; a
+## 2 s sink for the eye) and the isles, bridges, rim anchors and the Sun isle's mirror rise in their place.
+func shatter() -> void:
+	if shattered:
+		return
+	shattered = true
+	var c := arena_center()
+	for n in get_children():
+		if n is StaticBody3D and absf((n as Node3D).position.y + 0.5) < 0.01 and in_boss_arena((n as Node3D).position):
+			var b := n as StaticBody3D
+			var tw := b.create_tween() if b.is_inside_tree() else null
+			_dropped.append([b, b.position.y, b.collision_layer, tw])
+			b.collision_layer = 0
+			if tw != null:
+				tw.tween_property(b, "position:y", b.position.y - 40.0, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				tw.tween_callback(func(): b.visible = false)
+			else:
+				b.visible = false
+	for bm in _bands:
+		(bm as Node3D).visible = false
+	for i in ISLES.size():
+		var o: Vector2 = ISLES[i][0]
+		var r: float = ISLES[i][1]
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = r
+		shape.height = 1.0
+		cs.shape = shape
+		body.add_child(cs)
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = r
+		cm.bottom_radius = r * 0.55   # a floating isle tapers under its top
+		cm.height = 3.0
+		mi.mesh = cm
+		mi.position = Vector3(0, -1.0, 0)
+		mi.material_override = SkyKit.material("stone")
+		body.add_child(mi)
+		var rim := MeshInstance3D.new()
+		rim.mesh = _flat_ring(r - 0.35, r)
+		rim.material_override = SkyKit.material("vein")
+		rim.position = Vector3(0, 0.52, 0)
+		body.add_child(rim)
+		body.position = c + Vector3(o.x, -0.5, o.y)
+		add_child(body)
+		_phase3_nodes.append(body)
+	for i in SPANS.size():
+		var o: Vector2 = SPANS[i][0]
+		var h := MoonHazard.bridge(c + Vector3(o.x, 0, o.y), SPANS[i][1], 1.75 * i, mode)
+		add_child(h)
+		phase3_spans.append(h)
+		_phase3_nodes.append(h)
+	for o in HOOKS:
+		var a := _anchor(c + Vector3((o as Vector2).x, 0, (o as Vector2).y))
+		phase3_anchors.append(a)
+		_phase3_nodes.append(a)
+	shield_mirror = SunMirror.new()
+	add_child(shield_mirror)
+	shield_mirror.global_position = c + Vector3(SUN_MIRROR.x, 0, SUN_MIRROR.y)
+	shield_mirror.look_at(shield_mirror.global_position + SUN_MIRROR_NORMAL, Vector3.UP)
+	_phase3_nodes.append(shield_mirror)
+	var sea := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(160, 160)
+	sea.mesh = plane
+	sea.material_override = EnvMaterials.shader_material(SkyKit.CLOUD_SHADER,
+		{"top_color": Color(0.74, 0.8, 0.9), "under_color": Color(0.52, 0.6, 0.76)})
+	sea.position = c + Vector3(0, -14.0, 0)
+	add_child(sea)
+	_phase3_nodes.append(sea)
+
+
+## It fell (or the fight reset): the orrery settles and the floor comes back, so the portal and a retry walk on solid ground.
+func mend() -> void:
+	if not shattered:
+		return
+	shattered = false
+	for n in _phase3_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_phase3_nodes.clear()
+	phase3_spans.clear()
+	phase3_anchors.clear()
+	shield_mirror = null
+	for d in _dropped:
+		var b: StaticBody3D = d[0]
+		if d[3] != null and (d[3] as Tween).is_valid():
+			(d[3] as Tween).kill()
+		if is_instance_valid(b):
+			b.position.y = d[1]
+			b.collision_layer = d[2]
+			b.visible = true
+	_dropped.clear()
+	for bm in _bands:
+		(bm as Node3D).visible = true
+
+
+## Where the shield's beam is fired from (the Sun isle, beside its mirror) and the beam itself, for the bot as the Dawn
+## Sanctum's lens puzzle does it: the trace a Sunlens held at LENS_SPOT and aimed LENS_AIM would make, applied `seconds`.
+func lens_spot() -> Vector3:
+	return arena_center() + Vector3(LENS_SPOT.x, 0, LENS_SPOT.y)
+
+
+func fire_shield_lens(boss: ZenithSovereign, seconds: float) -> Dictionary:
+	var targets: Array = [boss._shield] if boss != null and is_instance_valid(boss._shield) else []
+	var res := SunLens.trace(get_world_3d() if is_inside_tree() else null, lens_spot() + Vector3(0, Tuning.LENS_HEIGHT, 0),
+		LENS_AIM, [shield_mirror] if is_instance_valid(shield_mirror) else [], targets, [])
+	if seconds > 0.0:
+		_shield_lens.apply(res, seconds)   # one step of `seconds`: the bot pays the shield's whole ZS_SHIELD_SUN
+	return res
 
 
 func in_boss_arena(p: Vector3) -> bool:

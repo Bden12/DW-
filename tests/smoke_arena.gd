@@ -4306,7 +4306,8 @@ func _start_at_citadel(player: PlayerController) -> void:
 # --- The Zenith Sovereign (step 339, plan row R4-22; --region skyreach --at orrery) -------------------------------
 
 var zs := {"boss_seen": false, "boss_t": 0.0, "phase": 0, "topples": 0, "gems": 0, "borrows": 0, "open_hits": 0, "fell": false,
-	"moves": {}, "sealed": false}
+	"moves": {}, "sealed": false, "conj": 0, "echoes": 0, "shattered": false, "shield_off": false, "crossings": 0, "lens_t": 0.0,
+	"cross": -1, "cross_to": Vector3.ZERO, "falls": 0, "speed": 1.0}
 
 
 ## The retry loop of plan D11: the waystone is attuned (saved), so the entry puts the bot at the shrine by the orrery's open
@@ -4328,12 +4329,20 @@ func _orrery_phase(player: PlayerController) -> void:
 		if boss._cur != null:
 			zs.moves[boss._cur.id] = true
 		zs.sealed = zs.sealed or d.sovereign_room.logic.state == AmbushRoomState.State.SEALED
+		zs.conj = maxi(zs.conj, boss.conjunctions)   # step 342 (R4-23)
+		zs.echoes = maxi(zs.echoes, boss.echoes_called.size())
+		zs.shattered = zs.shattered or boss.shattered
+		zs.shield_off = zs.shield_off or (boss.shattered and not boss.shield_up)
+		zs.falls = maxi(zs.falls, boss.falls)
+		zs.speed = maxf(zs.speed, boss.orrery_speed())
 	if d.sovereign_room.is_cleared():
 		zs.fell = d.portal != null
 		next_phase("done")
 		return
 	_cycle_weapons(player)
 	_stall_check(player)
+	if boss != null and boss.shattered and _orrery_isles(player, boss, d):
+		return
 	var nearest := _nearest_enemy(player, 40.0)
 	if nearest and d.in_boss_arena(player.global_position):
 		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
@@ -4345,14 +4354,71 @@ func _orrery_phase(player: PlayerController) -> void:
 	_walk_to(player, _chasing_at)
 
 
+## Phase 3 (step 342, R4-23): the floor is isles. The bot cannot hook, so it crosses by the moonlight bridges (each in its
+## solid window, as the Moonwell's "span" steps do): to the Sun isle while the last shield is up, where it fires the
+## shield's beam off the mirror the way the Dawn Sanctum's lens puzzle is scripted (`fire_shield_lens`, the trace a Sunlens
+## aimed from that spot makes), and back to the dais to fight. True while this steers the bot.
+func _orrery_isles(player: PlayerController, boss: ZenithSovereign, d: OrreryCitadel) -> bool:
+	var here := boss.isle_at(player.global_position, 0.3)
+	var want := 1 if boss.shield_up else 0
+	if zs.cross >= 0:   # on a bridge: keep walking to its far end
+		if _flat_dist(player.global_position, zs.cross_to) < 1.2:
+			zs.cross = -1
+			zs.crossings += 1
+		else:
+			_chasing = "over the bridge to isle %d" % zs.cross
+			_walk_to(player, zs.cross_to)
+			return true
+	if here == want:
+		if want == 0:
+			return false   # on the dais with the Sovereign: fight as usual
+		var spot := d.lens_spot()
+		if _flat_dist(player.global_position, spot) > 0.8:
+			_chasing = "the shield's lens spot"
+			_walk_to(player, spot)
+		else:
+			d.fire_shield_lens(boss, _last_delta)
+			zs.lens_t += _last_delta
+		return true
+	if here < 0:
+		_walk_to(player, boss.clamp_to_isles(player.global_position, 1.5))   # a bridge's end or a rim: step back onto an isle
+		return true
+	var next := 0 if here != 0 else want
+	var span := {"0-1": 0, "1-0": 0, "0-2": 1, "2-0": 1, "0-3": 2, "3-0": 2, "1-4": 3, "4-1": 3}.get("%d-%d" % [here, next], -1) as int
+	if here == 4 and next == 0:
+		next = 1
+		span = 3
+	if span < 0 or span >= d.phase3_spans.size():
+		return false
+	var a: Dictionary = boss.isles[here]
+	var b: Dictionary = boss.isles[next]
+	var dir: Vector3 = (b.c - a.c).normalized()
+	var at: Vector3 = a.c + dir * (float(a.r) - 1.0)
+	var to: Vector3 = b.c - dir * (float(b.r) - 1.0)
+	var h: MoonHazard = d.phase3_spans[span]
+	_chasing = "the bridge from isle %d to %d" % [here, next]
+	if _flat_dist(player.global_position, at) > 0.8:
+		_walk_to(player, at)
+	elif h.look() == &"idle" and h.seconds_until_live() > _flat_dist(at, to) / 5.0 + 0.8:
+		zs.cross = next
+		zs.cross_to = to
+	return true
+
+
 func _orrery_checks() -> Dictionary:
 	var d := _first_dungeon as OrreryCitadel
 	var k := "%s orrery: " % region_key
-	print("orrery: boss %.0f s, phase %d, topples %d, gems %d, borrows %d, moves %s" % [zs.boss_t, zs.phase, zs.topples, zs.gems, zs.borrows, zs.moves.keys()])
+	print("orrery: boss %.0f s, phase %d, topples %d, gems %d, borrows %d, moves %s, conjunctions %d, echoes %d, shattered %s, shield off %s (lens %.1f s), crossings %d, falls %d, orrery x%.1f" % [
+		zs.boss_t, zs.phase, zs.topples, zs.gems, zs.borrows, zs.moves.keys(), zs.conj, zs.echoes, zs.shattered, zs.shield_off, zs.lens_t,
+		zs.crossings, zs.falls, zs.speed])
 	return {
 		k + "started at the attuned waystone with the orrery door open": region_spawn_ok and d.orrery_door.is_open,
 		k + "the arena sealed and the Sovereign fought (%.0f s)" % zs.boss_t: zs.boss_seen and zs.sealed,
 		k + "it borrowed the Royals' moves (%d) and used its own %s" % [zs.borrows, zs.moves.keys()]: zs.borrows >= 3 and zs.moves.size() >= 3,
+		k + "phase 2's Conjunction cast combined moves (%d)" % zs.conj: zs.conj >= 1,
+		k + "the Royal echoes came at 50%% and 20%% (%d)" % zs.echoes: zs.echoes == 2,
+		k + "the orrery broke into isles and the bot crossed by bridge (%d crossings)" % zs.crossings: zs.shattered and zs.crossings >= 2,
+		k + "reflected sunlight opened the last shield": zs.shield_off,
 		k + "the Sovereign fell: portal and kill counter": zs.fell and int(arena.progress.kills.get(&"zenith_sovereign", 0)) >= 1,
 	}
 

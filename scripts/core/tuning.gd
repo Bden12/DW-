@@ -213,7 +213,7 @@ const ZS_BREAK_SHARE := 0.05
 const ZS_BREAK_GROWTH := 1.25
 const ZS_GEM_SHARE := 0.03
 const ZS_STAR_GEM := 0.5
-const ZS_OPEN_MULT := 1.5
+const ZS_OPEN_MULT := 1.7   # step 342: 1.5 -> 1.7, so the three phases stay near 12 min at Zero's pace
 const ZS_OPEN_GAUGE := 2.0
 const ZS_LOCK := 3.0
 const ZS_ALIGN := 1.4
@@ -242,6 +242,28 @@ const ZS_PULL_TELL := 1.3
 const ZS_PULL_TIME := 1.6
 const ZS_PULL_RADIUS := 4.5
 const ZS_PULL_BLOW := 1.5
+## Step 342 (R4-23, part B). CONJUNCTION (phase 2): two rings align and their pair's combination runs (a fixed table, GDD 18);
+## every blow of a combined cast is x ZS_CONJ_MULT so two landing together never one-shot (boss_hits prints the pair sums).
+## The second move starts ZS_CONJ_STAGGER s after the first (the Well's pull is live, a Lines group is warned) or with it.
+const ZS_CONJ_MULT := 0.6
+const ZS_CONJ_LOCK := 5.0   # a combined cast leaves the lead ring locked longer than ZS_LOCK: the harder read pays more
+## ROYAL ECHOES at 50% and 20% of its HP: an afterimage with ZS_ECHO_HP of its max HP channels for ZS_ECHO_TELL s (never
+## shortened), then does its Royal's signature move once and vanishes; killing it first stops the move.
+const ZS_ECHO_AT := [0.5, 0.2]
+const ZS_ECHO_HP := 0.003
+const ZS_ECHO_TELL := 4.0
+## THE SOFT ENRAGE (plan D9): from phase 3 the orrery speeds up by ZS_ENRAGE_STEP every ZS_ENRAGE_EVERY s (rings, the gap, a
+## move's attack and recovery; never a tell or the lock), up to ZS_ENRAGE_CAP[mode]. The clock stands still in a topple.
+const ZS_ENRAGE_EVERY := 30.0
+const ZS_ENRAGE_STEP := 0.1
+const ZS_ENRAGE_CAP := [1.4, 1.6, 1.8, 2.0]   # per Enums.Mode
+## PHASE 3, THE ORRERY BREAKS: the floor cracks red for ZS_SHATTER_WARN s, then everything but the isles falls to the cloud sea;
+## a player over a gap then is carried to the nearest isle (never dropped). A fall later costs ZS_FALL_SHARE of max HP (never
+## the killing blow) and lands you on the last isle you stood on. The last shield: blows spark until reflected sunlight (a
+## Sunlens beam that bounced off a mirror) rests on the crown for ZS_SHIELD_SUN s in all.
+const ZS_SHATTER_WARN := 3.0
+const ZS_FALL_SHARE := 0.08
+const ZS_SHIELD_SUN := 1.2
 ## Step 330 (R4-18): the Lunarch's moves, built on the kit so the Zenith Sovereign can borrow them. Gravity Well (the
 ## ring at your feet, the tell; a pull you can out-walk, then the push that hurts in the core only) and Tide Ring (a
 ## wave out from the boss: jump it; its blow is a share of the boss's hit like every kit move). Both Water.
