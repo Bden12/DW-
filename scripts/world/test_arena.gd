@@ -1362,7 +1362,7 @@ func _track_enemy(e: Enemy) -> void:
 		elif e is Solarch:   # step 329 (R4-16)
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
-				hud.message(["", "", "The mirrors begin to turn on their own, and the court's flares wake. Read where the beam will bounce!",
+				hud.message(["", "", "The mirrors begin to turn on their own, and a sun-eye opens on the rim. Read where the light will bounce!",
 					"High noon! The pillars crack and fall one by one. Keep a shadow within reach."][ph], 5.0))
 			e.mane_broke.connect(func(): hud.message("The corona shatters! No more bounces, and Glare weakens.", 5.0))
 			e.pillar_fell.connect(func(_i): hud.message("A pillar falls! One less place in the shade.", 3.0))

@@ -11,9 +11,10 @@ extends Enemy
 ## The mane: SOL_MANE_SHARE of the base HP, hit from behind or while open. Broken: no reflections (a plain beam), Glare's
 ## burn halves, and the kill pays one more roll.
 ## Phases (1 / 0.65 / 0.3), each a roar: 2 the mirrors start turning on their own (one a notch every SOL_TURN_EVERY s,
-## never while a beam is lit) and two of the court's flares wake; 3 the pillars fall one at a time (red circle, then the
-## crash; the last never falls) and the third flare wakes. A Fire blow hits SOL_FIRE_BONUS harder on a player with no Fire
-## resistance. No adds: the difficulty (>= 1.3x Specimen Zero) is damage, HP and gaps (Tuning.SOL_*).
+## never while a beam is lit); 3 the pillars fall one at a time (red circle, then the crash; the last never falls). A Fire blow
+## hits SOL_FIRE_BONUS harder on a player with no Fire resistance.
+## The court runs the sanctum's own hazards from the first phase (step 365): SOL_FLARES flares and SOL_EYES sun-eye beams by
+## phase. They rest in a roar and a topple (your reward), and the sun-eyes rest in a Glare (its shade must stay safe).
 
 signal phase_changed(phase: int)
 signal toppled_now
@@ -78,6 +79,8 @@ var _mane_nodes: Array = []
 var _mane_scale: Dictionary = {}
 var _dimmed := false
 var _spin := 1.0
+var _court_level := -1    # what the court was last told: the phase, or 0 (quiet)
+var _court_beams := true
 
 
 func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
@@ -426,16 +429,24 @@ func _advance_phase() -> void:
 	_roar()
 	if phase == 2:
 		_turn_t = Tuning.SOL_TURN_EVERY * 0.6
-		_wake(2)
 	elif phase == 3:
 		_fall_t = 5.0
-		_wake(3)
 	phase_changed.emit(phase)
 
 
-func _wake(n: int) -> void:
-	if is_instance_valid(arena) and arena.has_method("wake_court_flares"):
-		arena.wake_court_flares(n)
+## The court's flares and sun-eyes follow the fight; it is told only when something changes.
+func _sync_court() -> void:
+	var quiet := stage == Stage.ROAR or stage == Stage.TOPPLED
+	_wake(0 if quiet else phase, move_name != "glare")
+
+
+func _wake(level: int, beams: bool = true) -> void:
+	if level == _court_level and beams == _court_beams:
+		return
+	_court_level = level
+	_court_beams = beams
+	if is_instance_valid(arena) and arena.has_method("wake_court"):
+		arena.wake_court(level, beams)
 
 
 func _roar() -> void:
@@ -461,6 +472,7 @@ func _beam_lit() -> bool:
 func _tick_arena(delta: float) -> void:
 	if not is_instance_valid(arena):
 		return
+	_sync_court()
 	if phase >= 2 and stage != Stage.ROAR:
 		_turn_t -= delta
 		if _turn_t <= 0.0 and not _beam_lit():

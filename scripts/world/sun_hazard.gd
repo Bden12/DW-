@@ -40,6 +40,7 @@ var heading := 0.0               # BEAM: yaw, radians (0 = along -Z, like a node
 var phase_offset := 0.0
 var rest_mult := 1.0
 var active := true
+var range_m := BEAM_RANGE        # BEAM: how far the light runs, bounces included
 var tag: StringName = &""
 var hits := 0
 var mirrors_override: Array = [] # BEAM: use these mirrors instead of the group (tests, puzzles)
@@ -169,7 +170,7 @@ func beam_path() -> PackedVector3Array:
 	var origin := Vector3(mid.x, mid.y + BEAM_Y, mid.z)
 	var dir := Vector3(-sin(heading), 0.0, -cos(heading))
 	var world: World3D = get_world_3d() if is_inside_tree() else null
-	var res := SunLens.trace(world, origin, dir, _mirror_pool(), [], [], BEAM_RANGE)
+	var res := SunLens.trace(world, origin, dir, _mirror_pool(), [], [], range_m)
 	return res.points
 
 
@@ -194,6 +195,18 @@ static func path_hits(path: PackedVector3Array, p: Vector3) -> bool:
 
 func set_active(on: bool) -> void:
 	active = on
+
+
+## Start again from the quiet part of the cycle, `share` (0..1) of the way through it, so a hazard woken in mid-fight always
+## gives its whole warning first (step 365). Already awake: nothing changes.
+func wake(share: float = 0.0) -> void:
+	if active:
+		return
+	active = true
+	_t = 0.0
+	phase_offset = clampf(share, 0.0, 0.95) * (FLARE_REST if kind == Kind.FLARE else BEAM_REST) * _dead()
+	_hit.clear()
+	_turned = -1
 
 
 func advance(delta: float, players = null) -> void:
