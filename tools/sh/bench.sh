@@ -17,7 +17,7 @@ has() { for a in "${args[@]}"; do [[ $a == $1=* ]] && return 0; done; return 1; 
 has out || args+=("out=/tmp/bench.json")
 has frames || args+=("frames=120")
 has warmup || args+=("warmup=30")
-LOG="${LOG:-/tmp/bench.log}"
+LOG="${LOG:-$SF_LOGS/bench.log}"
 timeout "${TIMEOUT:-3600}" xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path . \
   --rendering-driver vulkan --display-driver x11 --resolution 1600x900 \
   --script res://tools/benchmark.gd -- "${args[@]}" > "$LOG" 2>&1

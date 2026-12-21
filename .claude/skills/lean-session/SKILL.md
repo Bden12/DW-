@@ -40,7 +40,7 @@ early costs the most. Spend on deciding and making, not on finding things out ag
 
 ## Checks
 - **Use `tools/sh/check.sh`**, never Godot directly for tests: it prints only failures, totals and
-  the bot's counters (raw output is thousands of noise lines). Logs: `/tmp/unit.log`, `/tmp/smoke.log`.
+  the bot's counters (raw output is thousands of noise lines). Logs: `.logs/unit.log`, `.logs/smoke.log` in this worktree.
 - Run what the change needs, once (AGENTS.md Checks; `python3 tools/sh/scope.py` names it): unit tests
   while iterating on logic; the bot run scope.py names at the end only, never `--full` "to be safe". Start it in the background, do the docs meanwhile, and wait for its own notice.
 - Tests after each tiny edit are wasted: batch edits, then test.

@@ -88,7 +88,7 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
     - bake (`python3 tools/audio/sfx_forge.py <names>`), then `tools/sh/import.sh`;
     - for a brand-new name: add it to `SfxSynth.SOUNDS` with a `_recipe_of` fallback, a `Sfx.PRIORITY` prefix and the hook that plays it;
     - add the names to `BAKED` in `test_step50.gd`;
-    - unit tests, then the bot run the moment needs (`test-scope`: `--smoke` for field and camp sounds, `--spire` for dungeon, hazard and boss ones); check `/tmp/smoke.log` has no `unknown sound`.
+    - unit tests, then the bot run the moment needs (`test-scope`: `--smoke` for field and camp sounds, `--spire` for dungeon, hazard and boss ones); check `.logs/smoke.log` has no `unknown sound`.
 11. **Ship when the user's verdicts are in.** Update the README sound table and §1 round, `backlog.md`, and the `sfx` skill if a rule changed. Then merge per `verify-and-ship`.
 
 ## What's left (in `backlog.md`)
