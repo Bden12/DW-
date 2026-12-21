@@ -495,6 +495,11 @@ const TERRAIN_CHUNK := 48
 const TERRAIN_FLOOR := -1.3
 const TERRAIN_ROUND := 2
 const CHASM_FLOOR := -12.0
+
+
+## Whether a chasm has rock walls and a floor (true); false leaves it open sky (the Skyreach Isles).
+func _chasm_floor() -> bool:
+	return true
 static var _terrains := {}
 var _t: Dictionary = {}
 
@@ -755,6 +760,9 @@ func _terrain_chunk(h: PackedFloat32Array, nx: int, nz: int, x0: float, z0: floa
 			var gi := (cz + iz) * nx + cx + ix
 			# Skip quads that are all open (they'd sit under the ground anyway).
 			if ground[gi] > 0.5 and ground[gi + 1] > 0.5 and ground[gi + nx] > 0.5 and ground[gi + nx + 1] > 0.5:
+				continue
+			# Open sky under a chasm (the Skyreach): no ravine walls or floor, only air down to the deep.
+			if not _chasm_floor() and minf(minf(h[gi], h[gi + 1]), minf(h[gi + nx], h[gi + nx + 1])) < TERRAIN_FLOOR - 0.25:
 				continue
 			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
 	var arrays := []

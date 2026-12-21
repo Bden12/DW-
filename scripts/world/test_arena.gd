@@ -695,6 +695,7 @@ func build_field() -> void:
 		sky.bind_progress(progress)
 		sky.door_used.connect(_on_sanctum_door)   # step 332 (R4-14): each door opens its own sanctum
 		sky.trial_won.connect(func(_p): autosave())
+		sky.mural_read.connect(_on_mural_read)   # step 346: the field's star murals
 	LabStudy.bind(progress)   # step 227 (R3-09): the kinds a lab terminal has taught you take +10%
 	if field is AetherworksField:
 		_wire_grounds(field)
@@ -813,6 +814,7 @@ func _make_dungeon() -> void:
 		(dungeon as Crucible).lab_log.connect(func(entry):
 			hud.message(LabTerminal.apply(progress, entry), 10.0)
 			autosave())
+	dungeon.mural_read.connect(_on_mural_read)   # step 346: a sanctum's star murals
 	dungeon.treasure_dropped.connect(_on_treasure_dropped)
 	dungeon.evolve_requested.connect(func(p): if not menu.is_open(): GameMenus.open_evolution(menu, p, evolutions))
 	dungeon.shrine_used.connect(func(_p):
@@ -906,6 +908,12 @@ func _on_sanctum_door(key: String, p: PlayerController) -> void:
 		_make_dungeon()
 		_mark_events()
 	ask_enter_dungeon(p)
+
+
+## Step 346 (R4-25 placement): reading a star mural studies its kind (LabTerminal.apply).
+func _on_mural_read(entry: Dictionary) -> void:
+	hud.message(LabTerminal.apply(progress, entry), 10.0)
+	autosave()
 
 
 # --- Going in and out: the dungeon is its own place --------------------------------------------

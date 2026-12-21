@@ -11,6 +11,7 @@ extends FieldArea
 
 signal door_used(key: String, player: PlayerController)
 signal trial_won(player: PlayerController)
+signal mural_read(entry: Dictionary)   # step 346: a star mural was read (SkyMurals)
 
 const ID := &"skyreach"
 const NAME := "Skyreach Isles"
@@ -140,16 +141,18 @@ const ALTAR_CELL := Vector2i(24, 41)
 const LATCH_CELL := Vector2(10.0, 29.0)  # over the gap north of the courtyard (cell units)
 const GUARD_CELL := Vector2i(10, 36)
 const ORRERY_UP := 34.0
+## The celestial palette (step 349): pale silver-sage high turf with gold patches, a road of white star-dust
+## stone, SkyKit's white and grey-white strata, silver tufts, gold and blue-white star flowers, star-glass trees.
 const THEME := {
-	"grass": Color(0.3, 0.42, 0.24), "dry": Color(0.36, 0.4, 0.27), "earth": Color(0.3, 0.28, 0.24),
-	"sand": Color(0.5, 0.48, 0.4), "shore_grass": Color(0.3, 0.42, 0.24),
-	"rock": Color(0.5, 0.49, 0.46), "strata": Color(0.38, 0.4, 0.45), "cliff_grass": Color(0.28, 0.38, 0.22),
+	"grass": Color(0.36, 0.46, 0.43), "dry": Color(0.74, 0.62, 0.36), "earth": Color(0.8, 0.77, 0.7),
+	"sand": Color(0.86, 0.82, 0.7), "shore_grass": Color(0.36, 0.46, 0.43),
+	"rock": SkyKit.STONE, "strata": SkyKit.STONE_SHADE, "cliff_grass": Color(0.38, 0.48, 0.45),
 	"water_deep": Color(0.07, 0.1, 0.16), "water_shallow": Color(0.16, 0.22, 0.28), "riverbed": Color(0.06, 0.07, 0.09),
-	"wood": Color(0.58, 0.5, 0.38), "bark": Color(0.5, 0.44, 0.36),
-	"leaves": [Color(0.4, 0.55, 0.3), Color(0.46, 0.58, 0.32), Color(0.36, 0.5, 0.28)],
-	"tuft": Color(0.36, 0.5, 0.28), "reeds": Color(0.4, 0.46, 0.3),
-	"flowers": [Color(0.95, 0.9, 0.7)],
-	"ruin": Color(0.72, 0.7, 0.64), "vein": Color(1.0, 0.74, 0.28),
+	"wood": SkyKit.STONE, "bark": SkyKit.TRUNK,
+	"leaves": [Color(0.95, 0.9, 0.72), Color(0.88, 0.9, 0.96), Color(1.0, 0.86, 0.58)],
+	"tuft": Color(0.46, 0.57, 0.52), "reeds": Color(0.72, 0.74, 0.62),
+	"flowers": [Color(1.0, 0.95, 0.8), Color(1.0, 0.84, 0.5), Color(0.8, 0.9, 1.0)],
+	"ruin": SkyKit.STONE, "vein": SkyKit.VEIN,
 	"cliff_tree_share": 0.0, "trees": FieldKit.SWAMP_TREES,
 }
 
@@ -220,6 +223,11 @@ func _build_chasms() -> void:
 				_count("chasm")
 
 
+## The isles float: the gaps between them are open sky, not ravines.
+func _chasm_floor() -> bool:
+	return false
+
+
 func _grass_ok(at: Vector3) -> bool:
 	var c := layout.cell_of(at)
 	return not "=".contains(layout.at(c.x, c.y))
@@ -262,6 +270,7 @@ func _populate() -> void:
 	_build_veils()
 	_build_hooks()
 	_build_sky()
+	SkyMurals.place(self, SkyMurals.field(), layout.center_v(layout.find("w")[0]), layout.center_v(layout.find("h")[0]), _keep)
 	_keep.append(layout.center_v(layout.find("E")[0]))
 
 
@@ -468,15 +477,152 @@ func _build_hooks() -> void:
 # --- Sky: the cloud sea, the orrery, isle trees -----------------------------------------------
 
 func _build_sky() -> void:
-	var sea := MeshInstance3D.new()
+	# The deep sky far below (step 349): stars and nebula between the isles, out of the haze, never lit by the sun.
+	var deep := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(layout.width, layout.height) * TileLayout.CELL * 1.6
-	sea.mesh = pm
-	sea.material_override = SkyKit.material("cloud")
-	sea.position = layout.center_v(Vector2i(layout.width / 2, layout.height / 2)) + Vector3(0, -5.0, 0)
-	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sea)
+	pm.size = Vector2(layout.width, layout.height) * TileLayout.CELL * 3.0
+	deep.mesh = pm
+	deep.material_override = SkyKit.material("void")
+	deep.position = layout.center_v(Vector2i(layout.width / 2, layout.height / 2)) + Vector3(0, VOID_DEPTH, 0)
+	deep.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	deep.name = "SkyVoid"
+	add_child(deep)
+	_build_undersides()
+	_build_deep_sky()
 	_build_orrery()
+
+
+const VOID_DEPTH := -60.0
+const DIRS4 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+
+func _rim(c: int, r: int) -> bool:
+	if layout.at(c, r) == "v" or layout.at(c, r) == "=":
+		return false
+	for d in DIRS4:
+		if layout.at(c + d.x, r + d.y) == "v":
+			return true
+	return false
+
+
+## What holds each isle up (step 349): white strata with gold seams hanging under its rim, and under a bridge a
+## cluster of crystal stalactites. Scenery only: no collision (the gap hazard owns the open sky).
+func _build_undersides() -> void:
+	var rock := SkyKit.mesh(&"isle_rock")
+	var spire := SkyKit.mesh(&"isle_spire")
+	if rock == null:
+		return
+	var n := 0
+	for r in layout.height:
+		for c in layout.width:
+			var h := absi(c * 73856093 ^ r * 19349663) % 1000
+			if _rim(c, r) and (c + 2 * r) % 2 == 0:
+				var at := layout.center_v(Vector2i(c, r))
+				var out := Vector3.ZERO
+				for d in DIRS4:
+					if layout.at(c + d.x, r + d.y) == "v":
+						out += Vector3(d.x, 0, d.y)
+				var s := 0.95 + h * 0.0006
+				var xf := Transform3D(Basis(Vector3.UP, h * 0.0063).scaled(Vector3(s, s * (0.9 + h * 0.0008), s)),
+					at - out.normalized() * 1.1 + Vector3(0, -0.2, 0))
+				_add("isle_under", rock, null, xf)
+				n += 1
+			elif layout.at(c, r) == "=" and spire != null and (c + r) % 2 == 0:
+				var at := layout.center_v(Vector2i(c, r))
+				_add("bridge_under", spire, null, Transform3D(Basis(Vector3.UP, h * 0.0063).scaled(Vector3.ONE * 1.3),
+					at + Vector3(0, -0.5, 0)))
+	_count("isle_under", n)
+
+
+## Between the isles and the deep: a few aurora ribbons and banks of cloud drifting far below the rims.
+func _build_deep_sky() -> void:
+	var cloud := SkyKit.mesh(&"cloud_bank")
+	var aurora := SkyKit.mesh(&"aurora_curtain")
+	var dr := RandomNumberGenerator.new()
+	dr.seed = 3490
+	var mid := layout.center_v(Vector2i(layout.width / 2, layout.height / 2))
+	var span := Vector2(layout.width, layout.height) * TileLayout.CELL * 0.5
+	if aurora != null:
+		for i in 7:
+			var at := mid + Vector3(dr.randf_range(-span.x, span.x), dr.randf_range(-34.0, -24.0), dr.randf_range(-span.y, span.y))
+			_add("aurora", aurora, null, Transform3D(Basis(Vector3.UP, dr.randf() * TAU).scaled(Vector3.ONE * dr.randf_range(1.2, 1.8)), at))
+	if cloud != null:
+		var placed := 0
+		for r in layout.height:
+			for c in layout.width:
+				if layout.at(c, r) != "v" or placed >= 70 or absi(c * 31 + r * 57) % 7 != 0:
+					continue
+				var at := layout.center_v(Vector2i(c, r)) + Vector3(dr.randf_range(-2.0, 2.0), dr.randf_range(-16.0, -8.0), dr.randf_range(-2.0, 2.0))
+				_add("cloud_deep", cloud, null, Transform3D(Basis(Vector3.UP, dr.randf() * TAU).scaled(Vector3.ONE * dr.randf_range(1.0, 1.8)), at))
+				placed += 1
+
+
+## Star-bridges (step 349) in place of the plank bridges: a white stone deck with a gold seam, stone rails on
+## blue-white glyph posts (blue = safe), hanging crystal under it. Collision, walls and map marks are the shared
+## bridge's exactly, and the rng is drawn the same number of times so the rolls after it don't change.
+func _build_bridges() -> void:
+	var deck := EnvMaterials.flat(SkyKit.STONE, Color.BLACK, 0.0, 0.8)
+	var shade := EnvMaterials.flat(SkyKit.STONE_SHADE, Color.BLACK, 0.0, 0.85)
+	var seam := SkyKit.material("vein")
+	var glyph := SkyKit.material("glyph")
+	for cell in layout.find("="):
+		var p := layout.center_v(cell)
+		var along_z := "~v".contains(layout.at(cell.x - 1, cell.y)) or "~v".contains(layout.at(cell.x + 1, cell.y))
+		var axis := Vector3(0, 0, 1) if along_z else Vector3(1, 0, 0)
+		var side := Vector3(1, 0, 0) if along_z else Vector3(0, 0, 1)
+		var deck_w := 4.4
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = (side * deck_w + axis * TileLayout.CELL).abs() + Vector3(0, 0.4, 0)
+		cs.shape = shape
+		body.add_child(cs)
+		body.position = p + Vector3(0, -0.2, 0)
+		add_child(body)
+		for i in 10:
+			rng.randf_range(-0.04, 0.04)
+			rng.randf_range(-0.2, 0.2)
+		# Two slabs per cell, a thin gold seam between them, a darker keel under the deck.
+		for k in [-1.0, 1.0]:
+			_mesh_box("sky_deck", deck, p + axis * (TileLayout.CELL * 0.25 * k) + Vector3(0, 0.06, 0),
+				(side * deck_w + axis * (TileLayout.CELL * 0.5 - 0.08)).abs() + Vector3(0, 0.16, 0))
+		_mesh_box("sky_seam", seam, p + Vector3(0, 0.08, 0), (side * (deck_w - 0.6) + axis * 0.07).abs() + Vector3(0, 0.16, 0))
+		_mesh_box("sky_keel", shade, p + Vector3(0, -0.45, 0), (side * (deck_w - 0.6) + axis * TileLayout.CELL).abs() + Vector3(0, 0.7, 0))
+		for s in [-1.0, 1.0]:
+			var edge: Vector3 = p + side * (deck_w * 0.5 - 0.1) * s
+			for t in [-2.2, 2.2]:
+				_mesh_box("sky_post", shade, edge + axis * t + Vector3(0, 0.45, 0), Vector3(0.3, 0.9, 0.3))
+				_mesh_box("sky_glyph", glyph, edge + axis * t + Vector3(0, 0.98, 0), Vector3(0.2, 0.2, 0.2))
+			_mesh_box("sky_rail", deck, edge + Vector3(0, 0.8, 0), (axis * TileLayout.CELL).abs() + Vector3(0.16, 0.12, 0.16))
+			_wall(edge + Vector3(0, 0.6, 0), (axis * TileLayout.CELL).abs() + Vector3(0.3, 1.2, 0.3))
+		_map_rect(p, Vector2(TileLayout.CELL, TileLayout.CELL), "bridge")
+		_count("bridge")
+
+
+## Star bridges ring like stone underfoot; the rest is the shared ground's answer.
+func surface_at(p: Vector3) -> String:
+	if layout != null:
+		var c := layout.cell_of(p)
+		if layout.at(c.x, c.y) == "=":
+			return "stone"
+	return super(p)
+
+
+## Trees on the isles are SkyKit's star-glass trees, not the lowland kinds (the rng is drawn as the shared tree draws it).
+func _tree(at: Vector3, s: float, solid: bool = false) -> void:
+	var a := SkyKit.mesh(&"star_tree_a")
+	var b := SkyKit.mesh(&"star_tree_b")
+	if a == null:
+		super(at, s, solid)
+		return
+	if solid:
+		_solid_cylinder(at, 0.28 * s, 3.0 * s)
+	var pick := rng.randi()
+	rng.randi()
+	rng.randf_range(-0.1, 0.12)
+	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.92, 1.1), s)), at)
+	_add("star_tree", b if pick % 2 == 1 and b != null else a, null, xf)
+	_count("tree")
 
 
 ## Three rings (gold Sun, silver Moon, white Star) turning round a core: in view from the hub and the arrival isle.

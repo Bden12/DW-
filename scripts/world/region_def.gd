@@ -233,7 +233,8 @@ static func skyreach() -> RegionDef:
 	d.mode_key = SkyreachField.CITADEL_ID
 	d.siege_flag = &""   # no siege in region 4 (the sanctums are the gate; plan D7)
 	d.recipes = Encounter.recipe_set("skyreach")
-	d.look = {}
+	# Step 349: the Skyreach is lit by night (WorldLook.NIGHT_*): a silver moon over the starry deep (the owner's pick).
+	d.look = {"night": true}
 	d.unlock_after = AetherworksField.CRUCIBLE_ID
 	d.unlock_text = "Clear the Crucible to open the way."
 	d.listed = true   # step 332 (R4-14): on the Realm Portal, shut until the Crucible's clear
