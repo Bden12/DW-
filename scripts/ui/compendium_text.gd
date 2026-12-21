@@ -489,7 +489,7 @@ const ENEMY_TEXT := {
 	"Zenith Sovereign": {"what": "The master of the Orrery Citadel: a robed celestial at the heart of a great orrery of three turning rings, gold Sun, silver Moon, white Star.",
 		"special": "Zenith Lance, Orbit and Crown Pull of its own, and a signature move borrowed from the Solarch, Lunarch or Astrarch each cycle.",
 		"tell": "A pillar warning on you, then two where you will run; spheres hang dim before they sweep out; the floor ring shows before it turns. The ring that will lend its move glows softly, then eases onto the north line with a long light and its own chime.",
-		"answer": "Read the rings: the glowing ring's emblem (a diamond, a hoop, a spike) tells which Royal's move comes. Survive it, then use the three-second lock: the core takes more damage, and only that ring's gem can be broken. Breaking a gem silences that Royal's moves for good."},
+		"answer": "Read the rings: the glowing ring's emblem (a diamond, a hoop, a spike) tells which Royal's move comes. Survive it, then use the three-second lock: the core takes more damage, and only that ring's gem can be broken. Breaking a gem silences that Royal's moves for good. Hurt it too fast and it turns blue (Unbroken) until it has been through two rings; its open gem can still be broken then."},
 	"Specimen Zero": {"what": "The boss of the Crucible: the lab's first success, a huge grafted creature locked in a containment harness mech.",
 		"special": "A sweeping beam from its shoulders (low, then tall), a lunge-slam that leaves a shock puddle; in the Breach, coolant channels and prisms.",
 		"tell": "Its core flares and the beam's start lies red on the floor, with a blue ring where the tall beam has its gap; a red lane before it lunges.",

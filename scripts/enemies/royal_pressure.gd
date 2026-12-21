@@ -2,6 +2,7 @@ class_name RoyalPressure
 extends RefCounted
 ## Step 360 (owner's playtest: "all three in 15 seconds each"; GDD 18 "The Royals' pressure"): what the three Royals share so a
 ## strong build still meets the whole fight. The boss owns one, feeds it (move_done, phase_began, toppled) and ticks it.
+## The Zenith Sovereign uses the hold and the topple rule alone (no kinds = no guards, no circles; a "move" is a whole cycle).
 ## - The hold: HP can't pass the end of a phase until the boss has finished Tuning.RP_PHASE_MOVES moves in it, and never passes
 ##   more than one threshold at a time. While held it wears the blue shell and blows say "Unbroken".
 ## - No chained topples: the break gauge stays empty until RP_TOPPLE_MOVES moves after a topple.
@@ -112,6 +113,8 @@ func tick(delta: float, quiet: bool) -> void:
 	if boss.is_dead() or not boss.is_inside_tree():
 		return
 	_ping_t = maxf(_ping_t - delta, 0.0)
+	if kinds.is_empty():
+		return   # the Zenith Sovereign (step 364): the hold only
 	_add_t -= delta
 	if _add_t <= 0.0:
 		_add_t = Tuning.RP_ADD_CD
