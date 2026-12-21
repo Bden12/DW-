@@ -67,6 +67,7 @@ var lowgrav: Array = []
 var _anchored := false
 var _stage_t := 0.0
 var _attack_timer := 2.0
+var pressure := RoyalPressure.new(self, ["Starmote", "Skyrake", "Tidemoth"], Enums.Element.WATER)   # step 360
 var _move_index := 0
 var _open_s := 0.0
 var _ring2_in := -1.0
@@ -219,8 +220,19 @@ func disk_exposed(from: Node) -> bool:
 	return (from as Node3D).global_position.y - global_position.y >= DISK_REACH_Y
 
 
+func hp_floor() -> float:
+	return pressure.hp_floor()
+
+
+## Step 360: RoyalPressure's circles pause while this is false.
+func strikes_ok() -> bool:
+	return stage != Stage.MIRROR   # find the real one
+
+
 func receive(result: Dictionary, from: Node = null) -> void:
 	if is_dead():
+		return
+	if pressure.blocks(result):
 		return
 	var before := hp
 	super.receive(result, from)
@@ -235,7 +247,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		disk_hp -= taken
 		if disk_hp <= 0.0:
 			_break_disk()
-	if stage != Stage.TOPPLED:
+	if stage != Stage.TOPPLED and pressure.gauge_open():
 		break_gauge += taken * (2.0 if stage == Stage.OPEN else 1.0)
 
 
@@ -243,11 +255,13 @@ func receive(result: Dictionary, from: Node = null) -> void:
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
 	if is_dead() or stage == Stage.TOPPLED:
 		return
-	break_gauge += break_max * 0.15
+	if pressure.gauge_open():
+		break_gauge += break_max * 0.15
 
 
 func _topple() -> void:
 	topples += 1
+	pressure.toppled()
 	break_gauge = 0.0
 	break_max *= BREAK_GROWTH
 	moves.cancel_all()
@@ -311,6 +325,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_check_phase()
 	moves.tick(delta)
+	pressure.tick(delta, stage == Stage.TOPPLED)
 	for c in copies:
 		if is_instance_valid(c):
 			(c as MoonCopy).tick(delta)
@@ -335,6 +350,7 @@ func _physics_process(delta: float) -> void:
 			if _stage_t <= 0.0:
 				_hover_y = HOVER
 				_stop()
+				pressure.move_done()
 				global_position = Vector3(_fly_to.x, global_position.y, _fly_to.z)
 				_to_idle()
 		Stage.OPEN, Stage.TOPPLED:
@@ -418,6 +434,7 @@ func _cast(delta: float) -> void:
 			_run(TideRing.new())
 			_ring2_in = -1.0
 	if moves.running.is_empty() and _ring2_in <= 0.0:
+		pressure.move_done()
 		if _open_s > 0.0:
 			_open(_open_s)
 		else:
@@ -494,6 +511,7 @@ func _tick_mirror(delta: float) -> void:
 				(c as MoonCopy).begin_strike(target.global_position)
 				copy_strikes += 1
 	if _mirror_t >= MIRROR_TIME and not copies.any(func(c): return is_instance_valid(c) and (c as MoonCopy).is_striking()):
+		pressure.move_done()
 		_clear_copies()
 		_to_idle()
 
@@ -551,6 +569,7 @@ func _check_phase() -> void:
 		return
 	if hp <= max_hp * PHASE_HP[phase]:
 		phase += 1
+		pressure.phase_began()
 		_apply_phase()
 		phase_changed.emit(phase)
 
@@ -587,6 +606,7 @@ func _find_arena() -> void:
 ## Takes down everything this fight put in the arena so a retry starts clean.
 func clear_arena() -> void:
 	moves.cancel_all()
+	pressure.clear()
 	_clear_copies()
 	for h in lowgrav:
 		if is_instance_valid(h):

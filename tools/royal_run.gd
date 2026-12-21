@@ -7,10 +7,6 @@ extends SceneTree
 ## dps is before the opening multiplier. Reference: the balance bot (Lv 54-55, no build) is about 330; the owner's Lv 66
 ## Magmaul (a full build, playtest of 21 Dec 2026) is about 3500: 15 s a Royal before step 360.
 
-## What-ifs, played by this tool only: hpx = HP x; cool = moves the boss must finish after a topple before its gauge fills again;
-## floor = moves each phase must make before HP can pass that phase's threshold; notopple=1 = the gauge never fills.
-var opt := {"hpx": 1.0, "cool": 0.0, "floor": 0.0, "notopple": 0.0}
-
 const BOSSES := {"Solarch": 58, "Lunarch": 61, "Astrarch": 61}   # Normal: the band's floor + 3
 
 
@@ -45,10 +41,6 @@ func _go() -> void:
 			mode = int(a.substr(5))
 		if a.begins_with("boss="):
 			only = a.substr(5)
-		for k in opt:
-			if a.begins_with(k + "="):
-				opt[k] = float(a.substr(k.length() + 1))
-	print("what-if: %s" % str(opt))
 	for kind in BOSSES:
 		if only != "" and kind != only:
 			continue
@@ -71,10 +63,6 @@ func _fight(kind: String, lv: int, dps: float, hit: float, mode: int) -> void:
 	world.add_child(e)
 	e.global_position = Vector3.ZERO
 	e.target = pc
-	e.max_hp *= opt.hpx
-	e.hp = e.max_hp
-	var since_topple := 99
-	var seen_topples := 0
 	var dt := 0.05
 	var t := 0.0
 	var held := 0.0
@@ -89,33 +77,13 @@ func _fight(kind: String, lv: int, dps: float, hit: float, mode: int) -> void:
 		t += dt
 		phase_t[e.phase] += dt
 		if e._move_index != last:   # a new phase may start the rotation over
-			var made: int = e._move_index - last if e._move_index > last else e._move_index
-			moves_by[e.phase] += made
-			since_topple += made
+			moves_by[e.phase] += e._move_index - last if e._move_index > last else e._move_index
 		last = e._move_index
-		if e.topples > seen_topples:
-			seen_topples = e.topples
-			since_topple = 0
-		if opt.notopple > 0.0 or since_topple < opt.cool:
-			e.break_gauge = 0.0
-		var share: float = 1.0 if e.is_open() else hit
-		e.receive({"damage": _allowed(e, dps * dt * share, moves_by[e.phase]), "crit": false, "blocked": false}, pc)
-		if opt.floor > 0.0 and moves_by[e.phase] < opt.floor and e.hp <= _floor_hp(e) + 1.0:
+		if e.pressure.holding():
 			held += dt
-	print("%-9s Lv %d HP %6d  dps %5d: %s %4d s  phases %s s  moves %s  topples %d  held %d s" % [kind, lv, e.max_hp, dps,
-		"dead in" if e.is_dead() else "ALIVE", t, str(phase_t.slice(1).map(func(x): return roundi(x))), str(moves_by.slice(1)), e.topples, held])
+		var share: float = 1.0 if e.is_open() else hit
+		e.receive({"damage": maxi(1, roundi(dps * dt * share)), "crit": false, "blocked": false}, pc)
+	print("%-9s Lv %d HP %6d  dps %5d: %s %4d s  phases %s s  moves %s  topples %d  held %d s  strikes %d" % [kind, lv, e.max_hp, dps,
+		"dead in" if e.is_dead() else "ALIVE", t, str(phase_t.slice(1).map(func(x): return roundi(x))), str(moves_by.slice(1)), e.topples, held, e.pressure.strikes])
 	world.queue_free()
 	await process_frame
-
-
-## The HP this phase may not pass until it has made `floor` moves (the last phase's floor is 1 HP).
-func _floor_hp(e: Enemy) -> float:
-	return e.max_hp * float(e.PHASE_HP[e.phase]) if e.phase < e.MAX_PHASE else 1.0
-
-
-func _allowed(e: Enemy, dmg: float, made: int) -> int:
-	if opt.floor > 0.0 and made < opt.floor:
-		var mult := 1.5 if e.is_open() else 1.0
-		dmg = minf(dmg, maxf(0.0, e.hp - _floor_hp(e)) / mult)
-		return int(dmg)
-	return maxi(1, roundi(dmg))

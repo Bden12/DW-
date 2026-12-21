@@ -67,6 +67,7 @@ var _pinned := false
 var _anchored := false
 var _stage_t := 0.0
 var _attack_timer := 2.0
+var pressure := RoyalPressure.new(self, ["Starmote", "Skyrake", "Starstag"], Enums.Element.THUNDER)   # step 360
 var _move_index := 0
 var _trickle_t := 0.0
 var _crown: Node3D
@@ -184,8 +185,22 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 	return d * Tuning.AS_OPEN_MULT if is_open() and not result.get("dot", false) else d
 
 
+func hp_floor() -> float:
+	return pressure.hp_floor()
+
+
+## Step 360: RoyalPressure's circles pause while this is false.
+func strikes_ok() -> bool:
+	return true
+
+
 func receive(result: Dictionary, from: Node = null) -> void:
 	if is_dead():
+		return
+	if pressure.holding() and result.get("star", false):
+		_crown_damage(crown_max * Tuning.AS_STAR_CROWN)   # a pulled star still cracks the crown of a held stag
+		return
+	if pressure.blocks(result):
 		return
 	var before := hp
 	super.receive(result, from)
@@ -201,14 +216,16 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if not crown_broken and not dot and crown_exposed():
 		_crown_damage(taken)
 	if stage not in [Stage.TOPPLED, Stage.ROAR] and not dot:
-		break_gauge += taken * (Tuning.AS_OPEN_GAUGE if is_open() else 1.0)
+		if pressure.gauge_open():
+			break_gauge += taken * (Tuning.AS_OPEN_GAUGE if is_open() else 1.0)
 
 
 ## A parry or a stun weapon doesn't daze a boss; it only shakes the break gauge.
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
 	if is_dead() or stage in [Stage.TOPPLED, Stage.ROAR] or moves.committed():
 		return
-	break_gauge += break_max * 0.15
+	if pressure.gauge_open():
+		break_gauge += break_max * 0.15
 
 
 func _crown_damage(amount: float) -> void:
@@ -286,6 +303,7 @@ func star_hit() -> void:
 
 func _topple() -> void:
 	topples += 1
+	pressure.toppled()
 	break_gauge = 0.0
 	break_max *= Tuning.AS_BREAK_GROWTH
 	moves.cancel_all()
@@ -317,6 +335,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	moves.tick(delta)
+	pressure.tick(delta, stage in [Stage.TOPPLED, Stage.ROAR])
 	_tick_rim(delta)
 	_tick_trickle(delta)
 	if stage not in [Stage.TOPPLED, Stage.ROAR] and break_gauge >= break_max and not moves.committed():
@@ -335,6 +354,7 @@ func _physics_process(delta: float) -> void:
 			elif _cur != null and _cur.beat == BossMove.Beat.TELL:
 				_turn_to(target.global_position, delta, 3.0)
 			if _cur == null or _cur.is_done():
+				pressure.move_done()
 				_pinned = false
 				_idle(1.0)
 		Stage.TOPPLED:
@@ -447,6 +467,7 @@ func _tick_trickle(delta: float) -> void:
 
 func _advance_phase() -> void:
 	phase += 1
+	pressure.phase_began()
 	_move_index = 0
 	_enter(Stage.ROAR, ROAR_TIME)
 	animate("as_roar", ROAR_TIME)
@@ -494,6 +515,7 @@ func _ensure_crown() -> void:
 
 func clear_arena() -> void:
 	moves.cancel_all()
+	pressure.clear()
 	if _crown != null and is_instance_valid(_crown):
 		_crown.queue_free()
 	_crown = null

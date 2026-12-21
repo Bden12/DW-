@@ -66,6 +66,7 @@ var _anchored := false
 var _ground_y := 0.0
 var _stage_t := 0.0
 var _attack_timer := 2.0
+var pressure := RoyalPressure.new(self, ["Starmote", "Skyrake", "Dawn Lion"], Enums.Element.FIRE)   # step 360
 var _move_index := 0
 var _turn_t := 0.0
 var _fall_t := 0.0
@@ -190,8 +191,19 @@ func mane_exposed(from: Node) -> bool:
 	return to.length() > 0.05 and _facing_angle(to) >= 180.0 - REAR_ARC * 0.5
 
 
+func hp_floor() -> float:
+	return pressure.hp_floor()
+
+
+## Step 360: RoyalPressure's circles pause while this is false.
+func strikes_ok() -> bool:
+	return move_name != "glare"   # Glare asks you to stand in the shade
+
+
 func receive(result: Dictionary, from: Node = null) -> void:
 	if is_dead():
+		return
+	if pressure.blocks(result):
 		return
 	var before := hp
 	super.receive(result, from)
@@ -206,7 +218,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		if mane_hp <= 0.0:
 			_break_mane()
 	if stage not in [Stage.TOPPLED, Stage.ROAR]:
-		break_gauge += taken * (Tuning.SOL_OPEN_GAUGE if is_open() else 1.0)
+		if pressure.gauge_open():
+			break_gauge += taken * (Tuning.SOL_OPEN_GAUGE if is_open() else 1.0)
 		_check_topple()
 
 
@@ -214,7 +227,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
 	if is_dead() or stage in [Stage.TOPPLED, Stage.ROAR] or moves.committed():
 		return
-	break_gauge += break_max * 0.15
+	if pressure.gauge_open():
+		break_gauge += break_max * 0.15
 	_check_topple()
 
 
@@ -225,6 +239,7 @@ func _check_topple() -> void:
 
 func _topple() -> void:
 	topples += 1
+	pressure.toppled()
 	break_gauge = 0.0
 	break_max *= BREAK_GROWTH
 	moves.cancel_all()
@@ -285,6 +300,7 @@ func _physics_process(delta: float) -> void:
 	_check_phase()
 	_tick_arena(delta)
 	moves.tick(delta)
+	pressure.tick(delta, stage in [Stage.TOPPLED, Stage.ROAR])
 	_sync_dim()
 	_stage_t -= delta
 	match stage:
@@ -296,6 +312,7 @@ func _physics_process(delta: float) -> void:
 		Stage.MOVE:
 			_steer(delta)
 			if moves.running.is_empty():
+				pressure.move_done()
 				_idle(1.0)
 		Stage.TOPPLED:
 			if _stage_t <= 0.0:
@@ -403,6 +420,7 @@ func _check_phase() -> void:
 
 func _advance_phase() -> void:
 	phase += 1
+	pressure.phase_began()
 	_move_index = 0
 	moves.cancel_all()
 	_roar()
@@ -514,6 +532,7 @@ func _crash(i: int) -> void:
 ## Takes down everything this fight put in the arena so a retry starts clean.
 func clear_arena() -> void:
 	moves.cancel_all()
+	pressure.clear()
 	for n in _pieces:
 		if is_instance_valid(n):
 			n.queue_free()
