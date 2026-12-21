@@ -536,7 +536,7 @@ the tank; toppled twice); the bot checks it fought in the pen and ran the pipes.
 ### The Dawn Sanctum (step 322, plan row R4-15)
 Region 4's first sanctum (`DawnSanctum`, `scripts/world/dawn_sanctum.gd`; map and checks `tools/dawn_map.py`; DungeonDef `sun`,
 records id `dawn_sanctum`; bot `check.sh --region skyreach --at sun`; unit test `tests/unit/test_dawn_sanctum.gd`). White stone,
-gold seams and the R4-05 star-glass props (`SkyKit`) under the approved golden-hour look. About 350 open cells, 15-20 minutes.
+gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look (step 349, `WorldLook.NIGHT_*`). About 350 open cells, 15-20 minutes.
 - **Route:** the glare corridor (a sunlit stretch with one shade pergola, taught alone) -> hall A (a Dawn Lion on watch) ->
   shrine 1 -> the sunbeam corridor (a sun-eye in the wall, one line across the way, taught alone) -> the Sun Hall B (the one
   ambush: glare with two shades, a beam down its length and two flares, all asleep until the doors slam) -> west to the mirror
