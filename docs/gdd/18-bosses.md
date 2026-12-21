@@ -524,8 +524,8 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
   - **Sun + Star:** Constellation Lines, then a Comet Charge through them once the first group is warned (`RK_LINES_WARN`). Both
     are the Astrarch's: the Sun's part is the pairing (the plan's three combinations kept as written). The comet is the only
     Royal move the Sovereign borrows in a Conjunction alone; it stops at the arena's rim (or an isle's) through `move_clamp`.
-  At most one move of a pair carries the body (`BossMoveSet`). **Every blow of a combined cast is x `ZS_CONJ_MULT` 0.6**, so two
-  landing together never one-shot (`boss_hits -- boss=sovereign` prints the pair sums: worst 39% of a Normal player's HP at the measured arrival level, `lv=55`, 60% on Hard; step 343 staged it at the band as the game raises it, so the first 38% / 64% were a Lv 48 player against a Lv 51 boss).
+  At most one move of a pair carries the body (`BossMoveSet`). **Every blow of a combined cast is x `ZS_CONJ_MULT` 0.55** (0.6 until step 343), so two
+  landing together never one-shot (`boss_hits -- boss=sovereign` prints the pair sums: worst 36% of a Normal player's HP at the measured arrival level, `lv=55`, 55% on Hard, 92% on Nightmare with no resist chip; step 343 staged it at the band as the game raises it, so the first 38% / 64% were a Lv 48 player against a Lv 51 boss, and cut 0.6 to 0.55 because the Nightmare pair reached 101%).
 - **One gem a phase (step 342 changes part A's gem rule):** when a gem breaks, the other two **seal** until the next phase
   (blows on them only spark, "sealed until the next phase"). Phase 1 silences at most one Royal, so phase 2 always opens on a
   pair to combine; phase 3 has a Royal left to silence. (Before this the bot and the scripted fight broke all three in phase 1 and
@@ -566,7 +566,8 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
   breaks a gem whenever one is open (one a phase), **12.3 min** with `gems=keep` (never aims at a gem: every cycle of phase 2
   is a Conjunction). To hold that with the sealed gems and the longer phases, the open core is x`ZS_OPEN_MULT` **1.7** (was 1.5); the shield is opened 25 s after it rises (`shield=`), the echoes are killed
   (`echo=ignore` lets them cast). About 3x Zero's 3-4 minutes, and its blows are above every Royal's. The bot (step 343, three
-  runs at Lv 54 against its Lv 65): 487-501 s against Zero's 279 s and the Royals' 118-179 s; skilled-player damage 803-1240% (Zero 443%).
+  runs at Lv 54 against its Lv 65): 487-501 s, only about 1.8x Zero's 279 s (Zero's Elite gates add bot time, the x1.7 locks take it
+  away) but 2.7-4x the Royals' 118-179 s; skilled-player damage 803-1240% (Zero 443%).
 - **Bot:** `--region skyreach --at orrery` beats it through all three phases (Conjunction, both echoes, the isles, the shield). It cannot hook, so in phase 3 it crosses by the
   bridges in their solid windows (the Moonwell's span rule), fires the shield's beam the way the Dawn Sanctum's lens puzzle is
   scripted (`OrreryCitadel.fire_shield_lens`: the trace a Sunlens at `LENS_SPOT` aimed `LENS_AIM` makes), and returns to the dais.

@@ -54,7 +54,7 @@ python3 tools/balance_report.py /tmp/run*.log
 
 ## Lessons
 - **Regions (step 343):** `balance_run.gd -- --region <key> --at <point>` reports one dungeon or boss (`skyreach`: `sun|moon|star|orrery`;
-  `aetherworks`: `dungeon|boss`; no `--at` = the field). The report's `econ` XP is the arrival maths: kill XP is `10 x enemy level`, so
+  `aetherworks`: `dungeon|boss`; no `--at` = the field). The report's `econ` XP is the arrival maths: kill XP is `ENEMY_XP_PER_LEVEL x level x reward_mult`, so
   chain the XP from the last measured level (fixtures and the `--at boss` starts force a level). `boss_hits.gd -- boss=<royal|sovereign>
   lv=N chips=N res0` stages a measured level, N Beta resist chips per element, and no form resistances. Compare bosses on
   the same footing (same player level, same resistances); bot times include adds and gates (Zero's Elites).

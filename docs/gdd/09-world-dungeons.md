@@ -581,27 +581,29 @@ gold seams and the R4-05 star-glass props (`SkyKit`) under the approved golden-h
 ### Region 4 balance pass (step 343, plan row R4-27)
 *Normal. Bot runs: `balance_run.gd -- --region skyreach --at sun|moon|star|orrery` (the master 3x), `--region aetherworks --at boss|dungeon`
 and the Skyreach field; `boss_hits.gd -- boss=<royal|sovereign> lv=55 [chips=N] [res0]`; `hits_table.gd`; `sovereign_run.gd`.*
-One change: **`Tuning.LUNARCH_DMG_MULT` 1.2 (new)**. The Lunarch hit only 1.09x Zero's blow (its strength is Zero's x1.3, but Zero
+Two changes. **`Tuning.LUNARCH_DMG_MULT` 1.2 (new)**: the Lunarch hit only 1.09x Zero's blow (its strength is Zero's x1.3, but Zero
 carries `SZ_DMG_MULT` 1.2); now its tide ring costs 29% of the arriving player's HP (1.32x, beside the Solarch's and the Astrarch's 1.36x).
+**`ZS_CONJ_MULT` 0.6 -> 0.55**: at the arrival level the master's tide + starfall pair reached 101% of a chipless Nightmare player's HP; now 92%.
 
 | | Measured | Target / note |
 |---|---|---|
-| Arrival level | **about Lv 50-51** after Zero, chained from kill XP (`10 x enemy level`): Hollow clear 41-42 (R3-19), Grounds +84k XP, Crucible +103k, Zero +16.5k. The `skyreach_entry` fixture (Lv 54) is 3-4 high | plan: the band from this |
-| Through the region | field +71k XP (a partial run), sanctums +31k / +40k / +30k, citadel rooms +39k: about Lv 53 after the field, 57 after the sanctums, **58 at the master** | |
-| The band (unchanged, `SKYREACH_LEVEL_BONUS` 20) | Normal enemies stand at the floor: rooms 54-58, Royals 58 / 61 / 61, master 65. **Gap to the player: field +3, Sun +5, Moon/Star +5-6, master +7** (region 3: Zero always player +3) | not tuned, see "Still open" |
+| Arrival level | **at least Lv 50-51** after Zero (both XP runs were partial), chained from kill XP (`ENEMY_XP_PER_LEVEL x level x reward_mult`): Hollow clear 41-42 (R3-19), Grounds +84k XP, Crucible +103k, Zero +16.5k. The `skyreach_entry` fixture (Lv 54) is 3-4 high | plan: the band from this |
+| Through the region | field +53k XP (a full route, 14/14), sanctums +31k / +40k / +30k with their Royals; the citadel's rooms are not measured (the `--at orrery` start is at the boss; its 39k is the kill): about Lv 52.5 after the field, 56 after the sanctums, **at least 56 at the master** (about 57 with the citadel's rooms) | |
+| The band (unchanged, `SKYREACH_LEVEL_BONUS` 20) | Normal enemies stand at the floor: rooms 54-58, Royals 58 / 61 / 61, master 65. **Gap to the player at most: field +3.5, Sun +5.5, Moon/Star +6-7, master +8-9** (region 3: Zero always player +3) | not tuned, see "Still open" |
 | Hits to kill, same player and weapon | non-swarm regulars **+24%** at the field floor, **+38%** at the citadel floor vs the Crucible's kinds; enemy STR **+16% / +30%** | +30% hits, +20% damage |
-| Biggest blow, Normal, the Cindrel line (Fire 150, Water -50) at Lv 55 | Solarch 30%, Lunarch 29% (was 24%), Astrarch 30%, master 31% lance / 34% borrowed / pairs 33-39%; Zero's slam 22% | about 1.35x Zero |
-| Gear check: biggest blow with 0 / 1 / 2 Beta resist chips (100 each) | Solarch 30 / 26 / 22%; Lunarch 29 / 22 / 18%; Astrarch 30 / 24 / 20%; master (a chip per element) 39 / 31 / 31% (the Neutral lance stays 31%). Hard: 51 / 43 / 37%, 47 / 36 / 30%, 49 / 39 / 33%, 60 / 48 / 48% | one sanctum chip each; three for the master |
+| Biggest blow, Normal, the Cindrel line (Fire 150, Water -50) at Lv 55 | Solarch 30%, Lunarch 29% (was 24%), Astrarch 30%, master 31% lance / 34% borrowed / pairs 31-36%; Zero's slam 22% | about 1.35x Zero |
+| Gear check: biggest blow with 0 / 1 / 2 Beta resist chips (100 each) | Solarch 30 / 26 / 22%; Lunarch 29 / 22 / 18%; Astrarch 30 / 24 / 20%; master (a chip per element) 36 / 31 / 31% (the Neutral lance stays 31%). Hard: 51 / 43 / 37%, 47 / 36 / 30%, 49 / 39 / 33%, 55 / 48 / 48% | one sanctum chip each; three for the master |
 | Bot fights (bot Lv 54-55; Royals one run, master three) | Zero 279 s, skilled 443%, 2 would-be KOs; Solarch 164 s, 296%, 2; Lunarch 179 s, 220%, 2 (was 194 s, 140%, 0); Astrarch 118 s, 75%, 0; **master 487-501 s, skilled 803-1240% (median 971%), 5-10 KOs** at an 11-level gap | Royals ~3 tries, master 5-8 |
-| The master at Zero's pace (`sovereign_run.gd`, Lv 51) | **11.8 min** (gems broken; 12.3 `gems=keep`, 12.2 `shield=45`, 14.5 at 160 HP/s); phases 4.3 / 4.5 / 3.0 min. Part A was 11.7 | about 3x Zero's 3-4 min |
-| Mode ladder, the master's worst blow or pair (Cindrel line) | no chip: Normal 39%, Hard 60%, Very Hard 81%, Nightmare 91% at the band top and **101% (the tide + starfall pair) at the arrival-mapped level**; a chip per element: 31 / 48 / 65 / 81%, then the Neutral lance, which no chip cuts, is the biggest | no one-shot; enrage cap 1.4-2.0 by mode |
+| The master at Zero's pace (`sovereign_run.gd`, Lv 51) | **11.8 min** (gems broken; 12.3 `gems=keep`, 12.2 `shield=45`, 14.5 at 160 HP/s); phases 4.3 / 4.5 / 3.0 min. Part A was 11.7. About 3x Zero on this model only; by the bot about 1.8x | about 3x Zero's 3-4 min |
+| Mode ladder, the master's worst blow or pair (Cindrel line) | no chip: Normal 36%, Hard 55%, Very Hard 74%, Nightmare 92% (the tide + starfall pair at the arrival-mapped level; 101% before the cut); a chip per element: 31 / 48 / 65 / 81%, then the Neutral lance, which no chip cuts, is the biggest | no one-shot; enrage cap 1.4-2.0 by mode |
 
-**Still open (reported, not tuned):** the citadel's floor sits 7 levels over the arriving player, the sanctums 5; one
+**Still open (reported, not tuned):** the master stands up to 8-9 levels over the arriving player, the Royals 5-7; one
 `SKYREACH_LEVEL_BONUS` cannot fix both, and Normal at 54+ is what makes every Skyreach drop the mode's top grade (`SkyLoot`), so
 the band (or `SkyreachField.CITADEL_BAND`, or a refreshed Lv 50-51 fixture) is the owner's call. By the bot the Royals are shorter
 than Zero (Zero's Elite gates cost it time) and the Astrarch is light (one run: 118 s, no would-be KO). The master's room is +3,
-not the plan's +5. A chipless Nightmare player can be one-shot by the tide + starfall pair. The bot's Skyreach field run fell
-into the cloud sea 167 times (5 route checks failed); the `--at dungeon` Crucible run stalled at the lift once.
+not the plan's +5. The Skyreach field is heavy for the skilled player with the entry fixture's gear (field 371%, ambushes 452%,
+5 would-be KOs; region 3's field was 454-703% on the crit and random kits). Under load (four bots on four cores) the field bot
+once fell into the cloud sea 167 times and the `--at dungeon` Crucible run stalled at the lift; the field rerun alone passed 14/14.
 
 ### The Moonwell Sanctum (step 323, plan row R4-17)
 Region 4's Moon sanctum (`MoonwellSanctum`, map and reach check in `tools/moonwell_map.py`, unit test `test_moonwell_sanctum.gd`,

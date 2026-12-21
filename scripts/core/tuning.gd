@@ -245,7 +245,7 @@ const ZS_PULL_BLOW := 1.5
 ## Step 342 (R4-23, part B). CONJUNCTION (phase 2): two rings align and their pair's combination runs (a fixed table, GDD 18);
 ## every blow of a combined cast is x ZS_CONJ_MULT so two landing together never one-shot (boss_hits prints the pair sums).
 ## The second move starts ZS_CONJ_STAGGER s after the first (the Well's pull is live, a Lines group is warned) or with it.
-const ZS_CONJ_MULT := 0.6
+const ZS_CONJ_MULT := 0.55   # step 343: 0.6 -> 0.55, so the tide + starfall pair stays under a chipless Nightmare player's HP at the arrival level
 const ZS_CONJ_LOCK := 5.0   # a combined cast leaves the lead ring locked longer than ZS_LOCK: the harder read pays more
 ## ROYAL ECHOES at 50% and 20% of its HP: an afterimage with ZS_ECHO_HP of its max HP channels for ZS_ECHO_TELL s (never
 ## shortened), then does its Royal's signature move once and vanishes; killing it first stops the move.
