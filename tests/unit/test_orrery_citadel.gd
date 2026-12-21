@@ -59,7 +59,8 @@ func test_the_arena_contract() -> void:
 			"ring %d and %d do not touch" % [k, k + 1])
 	check(d.arena_center().is_equal_approx(d.layout.room_center("O")), "arena_center is the room's middle")
 	check(d.in_boss_arena(d.arena_center()) and not d.in_boss_arena(d.layout.room_center("D")), "in_boss_arena is the room O")
-	check(not d.rooms.any(func(r): return r.position.is_equal_approx(d.arena_center())), "the arena is empty (R4-22 adds its room)")
+	check(d.sovereign_room != null and d.sovereign_room.position.is_equal_approx(d.arena_center()) and d.rooms.has(d.sovereign_room),
+		"the Sovereign's ambush room is the arena (step 339: one boss, no padding adds)")
 	d.queue_free()
 
 
@@ -69,7 +70,7 @@ func test_builds_every_piece() -> void:
 	check(d.board != null and d.board_gate != null and d.orrery_door != null, "the board, its gate and the orrery door stand")
 	check(d.shrine != null and d.shrine2 != null and d.shrine3 != null, "three shrines")
 	check(d.waystone != null and d.waystone.stone_id == OrreryCitadel.ORREY_STONE, "the waystone stands at the orrery's door")
-	eq(d.rooms.size(), 5, "five ambush rooms (sun hall, moon hall, star hall, board room, crown hall)")
+	eq(d.rooms.size(), 6, "six ambush rooms (sun hall, moon hall, star hall, board room, crown hall, the Sovereign's arena)")
 	eq(d.secret_walls.size(), 3, "three secret walls")
 	check(d.suns.size() >= 6 and d.moons.size() >= 7 and d.stars.size() >= 12, "all three sets are placed (%d/%d/%d)" % [d.suns.size(), d.moons.size(), d.stars.size()])
 	eq(d.veil_anchors.size(), 3, "three veil anchors")

@@ -246,6 +246,7 @@ var moon_hall: AmbushRoom
 var star_hall: AmbushRoom
 var board_room: AmbushRoom
 var crown_hall: AmbushRoom
+var sovereign_room: AmbushRoom   # step 339 (R4-22): the Zenith Sovereign's arena (O)
 var arena_dais: MeshInstance3D
 var chest_n: Chest
 var chests_m: Array[Chest] = []
@@ -309,7 +310,7 @@ func _build() -> void:
 	_build_secret_content()
 	_urns("n")
 	_seal_secrets()
-	rooms = [sun_hall, moon_hall, star_hall, board_room, crown_hall]
+	rooms = [sun_hall, moon_hall, star_hall, board_room, crown_hall, sovereign_room]
 	var bb := layout.bounds().grow(40.0)
 	var cloud := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -608,7 +609,10 @@ func _build_crown() -> void:
 	add_child(orrery_door)
 
 
-## The empty arena (R4-22 builds the fight): a pale central dais, nothing else yet. The contract is the constants above.
+## The arena (step 339, R4-22): the pale dais, the three ring bands inlaid in the floor (the Sovereign's glowing rings turn
+## over them) and the Zenith Sovereign itself, alone on the dais (a placed NORMAL entry: no padding adds), as the Astrarch's
+## room. The Sovereign is told the arena's centre and radius, so every reach is measured from the contract above. The ambush
+## draws a seed, so the dungeon's random stream is put back after it.
 func _build_arena() -> void:
 	_plain("O")
 	var c := arena_center()
@@ -623,6 +627,40 @@ func _build_arena() -> void:
 	arena_dais.material_override = m
 	arena_dais.position = c + Vector3(0, 0.15, 0)
 	add_child(arena_dais)
+	var band_cols := [Color(0.62, 0.5, 0.2), Color(0.5, 0.54, 0.62), Color(0.62, 0.62, 0.66)]   # dim Sun gold, Moon silver, Star white
+	for i in 3:
+		var bm := MeshInstance3D.new()
+		bm.mesh = _flat_ring(RING_RADII[i] - RING_WIDTH * 0.5, RING_RADII[i] + RING_WIDTH * 0.5)
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_color = band_cols[i]
+		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		bm.material_override = bmat
+		bm.position = c + Vector3(0, 0.03, 0)
+		add_child(bm)
+	var rng_state := rng.state
+	sovereign_room = _ambush("O", &"boss", [
+		[{"kind": "Zenith Sovereign", "count": 1, "at": Vector3.ZERO, "variant": Enums.Variant.NORMAL}],
+	], "boss")
+	rng.state = rng_state
+	sovereign_room.level_bonus = 3
+
+
+## A flat annulus (r0 to r1) lying on the floor: one ring band of the orrery.
+static func _flat_ring(r0: float, r1: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 96
+	for k in n:
+		var a0 := TAU * k / n
+		var a1 := TAU * (k + 1) / n
+		var p00 := Vector3(cos(a0) * r0, 0, sin(a0) * r0)
+		var p01 := Vector3(cos(a1) * r0, 0, sin(a1) * r0)
+		var p10 := Vector3(cos(a0) * r1, 0, sin(a0) * r1)
+		var p11 := Vector3(cos(a1) * r1, 0, sin(a1) * r1)
+		for v in [p00, p10, p11, p00, p11, p01]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	return st.commit()
 
 
 func in_boss_arena(p: Vector3) -> bool:
