@@ -47,7 +47,7 @@ static func worn_for(player: PlayerController, g: GearItem) -> GearItem:
 static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary = {}) -> Dictionary:
 	var eq := player.progress.equipment
 	var worn := worn_for(player, g)
-	var e := {"text": g.full_name(), "desc": g.describe(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
+	var e := {"text": g.full_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon") if g.is_weapon() else g.armor.slot_name()],
@@ -66,7 +66,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 	var tag: String = e.get("tag", "")
 	if tag.begins_with("needs "):
 		e["tag"] = "LOCKED"
-		e["desc"] = "Locked: %s.\n\n%s" % [tag, e.desc]
+		e["desc"] = "Locked: %s." % tag + ("\n\n" + String(e.desc) if e.desc != "" else "")
 	return e
 
 
@@ -146,9 +146,10 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 	var eq := p.equipment
 	var out: Array = []
 	var tline := StatHelp.tech_line(p.tech, eq.weapon.weapon.type)
-	out.append(gear_entry(player, eq.weapon, {"text": eq.weapon.full_name(), "tag": "WEAPON", "equipped": false,
-		"subtitle": tline, "desc": tline + "\n\n" + eq.weapon.describe(p.tech.get_tech(eq.weapon.weapon.type)) + "\n\n" + StatHelp.what("TECH"),
-		"action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player, menu))}))
+	var held := gear_entry(player, eq.weapon, {"text": eq.weapon.full_name(), "tag": "WEAPON", "equipped": false,
+		"subtitle": tline, "action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player, menu))})
+	held.sections.append({"title": "Tech", "lines": [StatHelp.what("TECH")], "last": true})
+	out.append(held)
 	for slot in [ArmorDef.Slot.CORE, ArmorDef.Slot.BOARD]:
 		var worn: GearItem = eq.core if slot == ArmorDef.Slot.CORE else eq.board
 		var label: String = SLOT_NAMES[1 + slot]
@@ -294,7 +295,7 @@ static func _armor_page(player: PlayerController, slot: ArmorDef.Slot) -> Array:
 			continue
 		var why := Equipment.blocker(g, player.progress)
 		out.append(gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why, "tag_color": UiStyle.loss(),
-			"desc": g.describe() + ("\n\nSelect again to take it off." if eq.is_equipped(g) else ""),
+			"desc": "Select again to take it off." if eq.is_equipped(g) else "",
 			"disabled": why != "", "action": func(): player.toggle_armor(g)}))
 	if out.is_empty():
 		out.append({"text": "(nothing for this slot yet)", "icon": "lock", "desc": "Armor drops from enemies, or buy some at the Armory."})
@@ -877,6 +878,7 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 		match e.type:
 			"gear":
 				var sample: GearItem = e.make.call()
+				row.erase("desc")   # the card's sections say it all
 				row = gear_entry(player, sample, row)
 				row.equipped = false
 				row.erase("on_lock")   # a shop sample isn't yours to lock
@@ -932,7 +934,7 @@ static func _sell_page(menu: MenuScreen, player: PlayerController) -> Array:
 			"tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD, "disabled": why != ""})
 		e.erase("compare")
 		if why != "":
-			e["desc"] = "Equipped: %s before you can sell it.\n\n%s" % [why.to_lower(), e.desc]
+			e["desc"] = "Equipped: %s before you can sell it." % why.to_lower()
 		var sell := func():
 			var gold := Shop.sell(p, g)
 			menu.flash("Sold %s for %d gold." % [g.full_name(), gold] if gold > 0 else "Can't sell that.")
@@ -1858,7 +1860,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 	for f in PrimeUpgrade.fodder_candidates(g, p):
 		var on := picked.has(f)
 		var fo := gear_entry(player, f, {"text": ("✓ " if on else "") + f.full_name(), "tag": "%d pts" % roundi(PrimeUpgrade.item_value(f)),
-			"danger": on, "desc": "Fodder is destroyed.\n" + f.describe()})
+			"danger": on, "desc": "Fodder is destroyed."})
 		fo.erase("compare")
 		fo["action"] = func():
 				if picked.has(f):

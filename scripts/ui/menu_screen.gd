@@ -9,6 +9,7 @@ extends CanvasLayer
 ##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_perks": the P key / pad Select opens the weapon's mastery perk picker (step 154); "on_fav": the F key / pad L3 (favourite weapon slot, C2), shown as a hint; "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats, "compare_label": the card's header over it (default: compared with what you wear),
+##    "sections": GearItem.sections(), the card's blocks under small headings; those marked "last" go below the comparison (step 368),
 ##    "danger": bool (red: it destroys or erases something),
 ##    "header": true: a heading over a group of rows (GameMenus.header_row); the cursor steps over it}
 ## Layout: a header (where you are, your gold/shards/bag), the list, and a detail card for the
@@ -639,6 +640,7 @@ func _show_detail(i: int) -> void:
 	var bb := desc if e.get("rich", false) else desc.replace("[", "[lb]")
 	if not e.get("buy", {}).is_empty():
 		bb = buy_block_bb(e.buy) + "\n\n" + bb
+	bb = _join_blocks(bb, sections_bb(e.get("sections", []), false))
 	var cmp: Dictionary = e.get("compare", {})
 	var lines: Array = e.get("compare_lines", [])
 	if not lines.is_empty():
@@ -653,9 +655,33 @@ func _show_detail(i: int) -> void:
 				parts.append("%s %s" % [st, UiStyle.delta_bb(cmp[st])])
 		bb += "\n\n[color=#%s]%s[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA), e.get("compare_label", "COMPARED WITH WHAT YOU WEAR"),
 			"  ".join(parts) if not parts.is_empty() else "[color=#%s]no change to your stats[/color]" % UiStyle.hex(UiStyle.FAINT)]
-	_detail.text = bb
+	_detail.text = _join_blocks(bb, sections_bb(e.get("sections", []), true))
 	_detail_scroll.scroll_vertical = 0
 	_show_compare(cmp)
+
+
+static func _join_blocks(a: String, b: String) -> String:
+	return a + ("\n\n" if a != "" and b != "" else "") + b
+
+
+## Step 368: a gear card's blocks (GearItem.sections) as BBCode: an aqua heading over each, a gap between. `last`
+## picks the blocks that go under the comparison. A mastery says its state in words, and dims until it is active.
+static func sections_bb(list: Array, last: bool) -> String:
+	var blocks: Array[String] = []
+	for sec in list:
+		if sec.get("last", false) != last:
+			continue
+		var rows: Array[String] = []
+		if sec.title != "":
+			rows.append("[color=#%s]%s[/color]" % [UiStyle.hex(UiStyle.AQUA), String(sec.title).to_upper()])
+		for l in sec.lines:
+			if l is Dictionary:
+				rows.append("[color=#%s][b]%s[/b]  ·  %s[/color]" % [UiStyle.hex(UiStyle.AQUA if l.on else UiStyle.TEXT), l.name, l.state])
+				rows.append("[color=#%s]%s[/color]" % [UiStyle.hex(UiStyle.TEXT if l.on else UiStyle.DIM), String(l.text).replace("[", "[lb]")])
+			else:
+				rows.append(String(l).replace("[", "[lb]"))
+		blocks.append("\n".join(rows))
+	return "\n\n".join(blocks)
 
 
 ## M1 (playtest 3): the price of a purchasable row, large at the top of the card. `buy` is
