@@ -8,7 +8,9 @@ extends RefCounted
 ## Where the numbers come from: levels are the measured arrivals (GDD 09: steps 9-343); grades are what
 ## LootRoller.grade_for drops one stage earlier, within the mode's top grade; shard budgets are about 64% of the
 ## income up to there (GDD 22 Economy targets), spent through the real tree prices. `est` marks rows nobody has
-## played or measured yet: replace them with real saves.
+## played or measured yet: replace them with real saves. Tech is anchored on the owner's Normal playthrough: about 530 in
+## the main weapon at the Sovereign's fall (Hard's expected row); Very Hard and Nightmare carry that on along the tech
+## curve, so Delta (800) opens around the end of Hard and Epsilon (1,300) after Nightmare begins.
 
 const TIERS := [&"thin", &"expected", &"strong"]
 
@@ -39,23 +41,23 @@ const KITS := {
 	&"aetherworks": {
 		&"thin": {"grade": 1, "rarity": 1, "tech": 350, "chips": 0, "shards": 3900, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
 		&"expected": {"grade": 2, "rarity": 1, "tech": 420, "chips": 0, "shards": 14000, "etree": 0, "asc": 0, "mw": 2, "prime": -1, "perk": true},
-		&"strong": {"grade": 2, "rarity": 2, "tech": 550, "chips": 1, "shards": 22000, "etree": 0, "asc": 1, "mw": 4, "prime": 3, "perk": true}},
+		&"strong": {"grade": 2, "rarity": 2, "tech": 460, "chips": 1, "shards": 22000, "etree": 0, "asc": 1, "mw": 4, "prime": 3, "perk": true}},
 	&"skyreach": {
-		&"thin": {"grade": 2, "rarity": 1, "tech": 450, "chips": 0, "shards": 14000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 2, "rarity": 2, "tech": 600, "chips": 1, "shards": 32000, "etree": 0, "asc": 1, "mw": 3, "prime": 1, "perk": true},
-		&"strong": {"grade": 2, "rarity": 3, "tech": 800, "chips": 2, "shards": 50000, "etree": 0, "asc": 2, "mw": 5, "prime": 6, "perk": true}},
+		&"thin": {"grade": 2, "rarity": 1, "tech": 430, "chips": 0, "shards": 14000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 2, "rarity": 2, "tech": 480, "chips": 1, "shards": 32000, "etree": 0, "asc": 1, "mw": 3, "prime": 1, "perk": true},
+		&"strong": {"grade": 2, "rarity": 3, "tech": 530, "chips": 2, "shards": 50000, "etree": 0, "asc": 2, "mw": 5, "prime": 6, "perk": true}},
 	&"hard": {
-		&"thin": {"grade": 2, "rarity": 1, "tech": 550, "chips": 0, "shards": 32000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 2, "rarity": 2, "tech": 750, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 5, "prime": 3, "perk": true},
-		&"strong": {"grade": 2, "rarity": 3, "tech": 1000, "chips": 2, "shards": 80000, "etree": 0, "asc": 3, "mw": 8, "prime": 10, "perk": true}},
+		&"thin": {"grade": 2, "rarity": 1, "tech": 460, "chips": 0, "shards": 32000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 2, "rarity": 2, "tech": 530, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 5, "prime": 3, "perk": true},
+		&"strong": {"grade": 2, "rarity": 3, "tech": 620, "chips": 2, "shards": 80000, "etree": 0, "asc": 3, "mw": 8, "prime": 10, "perk": true}},
 	&"very_hard": {
-		&"thin": {"grade": 3, "rarity": 1, "tech": 900, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 3, "rarity": 2, "tech": 1200, "chips": 2, "shards": 90000, "etree": 5, "asc": 3, "mw": 5, "prime": 6, "perk": true},
-		&"strong": {"grade": 3, "rarity": 3, "tech": 1500, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
+		&"thin": {"grade": 2, "rarity": 1, "tech": 700, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 3, "rarity": 2, "tech": 890, "chips": 2, "shards": 90000, "etree": 5, "asc": 3, "mw": 5, "prime": 6, "perk": true},
+		&"strong": {"grade": 3, "rarity": 3, "tech": 1050, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
 	&"nightmare": {
-		&"thin": {"grade": 4, "rarity": 1, "tech": 1350, "chips": 2, "shards": 90000, "etree": 0, "asc": 3, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 4, "rarity": 2, "tech": 1600, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 5, "prime": 6, "perk": true},
-		&"strong": {"grade": 4, "rarity": 4, "tech": 2000, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
+		&"thin": {"grade": 3, "rarity": 1, "tech": 1000, "chips": 2, "shards": 90000, "etree": 0, "asc": 3, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 3, "rarity": 2, "tech": 1230, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 5, "prime": 6, "perk": true},
+		&"strong": {"grade": 4, "rarity": 4, "tech": 1450, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
 }
 
 ## The weapon each evolved form carries (its specialty), and the bonus affixes a piece gets, best first.
@@ -94,7 +96,7 @@ static func equip_kit(p: PlayerProgress, k: Dictionary, form: StringName, kind: 
 	p.form_id = &"cindrel"
 	var fam: String = WEAPON[form]
 	var wdef := SliceContent.weapon(fam, k.grade)
-	p.tech.values[wdef.type] = maxf(p.tech.get_tech(wdef.type), float(k.tech))
+	p.tech.values[wdef.type] = float(k.tech)
 	if leviathan and Goals.value(p, Goals.find(&"leviathan")) < 1:
 		p.add_kill(Goals.find(&"leviathan").key)   # opens relic slot 2
 	# Shards go into the Cindrel tree until it evolves (the Gloamfen row's budget), the rest into the form's own.
