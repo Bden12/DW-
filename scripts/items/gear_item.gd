@@ -289,34 +289,78 @@ func full_name() -> String:
 	return "%s %s" % [Enums.RARITY_NAMES[rarity], display_name()]
 
 
-func describe(tech: float = -1.0) -> String:
-	var lines: Array[String] = []
+## The item as plain text: its card's sections, one after the other (tests and shop stock).
+func describe() -> String:
+	var out: Array[String] = []
+	for sec in sections():
+		if sec.title != "" and sec.lines.size() == 1:
+			out.append("%s: %s" % [sec.title, sec.lines[0]])
+			continue
+		if sec.title != "":
+			out.append(sec.title)
+		out.append_array(sec.lines)
+	return "\n".join(out)
+
+
+## The item card, sorted into sections (step 368, GDD 16 "The gear card"): [{"title", "lines"}], numbers first.
+## With the player's `tech` in the weapon's type, the family's masteries come last, marked "last" so the card puts
+## them under the comparison; their lines are {"name", "state", "on", "text"}.
+func sections(tech: float = -1.0) -> Array:
+	var out: Array = []
+	var core: Array[String] = []
 	if is_weapon():
-		lines.append("%s · ATK %d · needs %s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon.type], roundi(shown_atk()),
-			Enums.WEAPON_TYPE_NAMES[weapon.type], weapon.tech_required()])
-		var feel := "Crit %d%% ×%.1f" % [roundi(weapon.crit_chance * 100), weapon.crit_mult]
+		var feel := "ATK %d · Crit %d%% ×%.1f" % [roundi(shown_atk()), roundi(weapon.crit_chance * 100), weapon.crit_mult]
 		if weapon.stun_chance > 0.0:
 			feel += " · Stun %d%% (%.1f s)" % [roundi(weapon.stun_chance * 100), weapon.stun_time]
 		if weapon.dodge_chance() > 0.0:
 			feel += " · Dodge %d%%" % roundi(weapon.dodge_chance() * 100)
-		lines.append(feel)
-		lines.append("Archetype: %s, +%d%% SPD" % [Tuning.archetype_label(weapon.family), roundi(Tuning.archetype_spd(weapon.family) * 100)])
-		if perk != &"":
-			lines.append("Perk: %s - %s" % [perk_name(), perk_text()])
-		if tech >= 0.0:
-			var act := active_mastery(tech)
-			for i in WeaponPerks.mastery(weapon.family).size():
-				var id: StringName = WeaponPerks.mastery(weapon.family)[i]
-				var state := "ACTIVE" if act.has(id) else ("unlocked" if tech >= WeaponPerks.unlock_tech(i) else "needs %d tech" % WeaponPerks.unlock_tech(i))
-				lines.append("Mastery %s (%s): %s" % [WeaponPerks.display_name(id), state, WeaponPerks.describe(id)])
+		core.append(feel)
+		core.append("Archetype: %s, +%d%% SPD" % [Tuning.archetype_label(weapon.family), roundi(Tuning.archetype_spd(weapon.family) * 100)])
+		core.append("Needs %s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon.type], weapon.tech_required()])
 	else:
-		lines.append("%s · needs Lv %d" % [armor.slot_name(), armor.level_required()])
 		if armor.haste:
-			lines.append("Haste +%d%% swing and run speed" % roundi(armor.haste_bonus() * 100))
-		if perk != &"":
-			lines.append("Perk: %s - %s" % [perk_name(), perk_text()])
-		if spell != &"":
-			lines.append("Grants spell: %s" % SpellGrants.describe(spell))
+			core.append("Haste +%d%% swing and run speed" % roundi(armor.haste_bonus() * 100))
+		core.append("Needs Lv %d" % armor.level_required())
+	out.append({"title": "", "lines": core})
+	var stats := _stat_parts()
+	if not stats.is_empty():
+		out.append({"title": "Stats", "lines": [", ".join(stats)]})
+	if perk != &"":
+		out.append({"title": "Perk", "lines": ["%s - %s" % [perk_name(), perk_text()]]})
+	if spell != &"" and not is_weapon():
+		out.append({"title": "Grants spell", "lines": [SpellGrants.describe(spell)]})
+	if prime and is_weapon():
+		var effects: Array[String] = []
+		for i in Tuning.PRIME_EFFECT_LEVELS.size():
+			var at: int = Tuning.PRIME_EFFECT_LEVELS[i]
+			var opt := PrimeEffects.chosen(self, i)
+			effects.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, PrimeEffects.text(weapon.type, i, opt)])
+		out.append({"title": "Prime effects", "lines": effects})
+	if chip_slots > 0:
+		var fitted: Array[String] = []
+		for c in chips:
+			if c:
+				fitted.append(ChipHelp.effect_line(c))
+		var used := fitted.size()
+		if used < chip_slots:
+			fitted.append("%d empty slot%s" % [chip_slots - used, "" if chip_slots - used == 1 else "s"])
+		out.append({"title": "Chips %d / %d" % [used, chip_slots], "lines": fitted})
+	out.append({"title": "", "lines": ["%s · sells for %d gold" % [roll_line(), sell_price()]]})
+	if is_weapon() and tech >= 0.0:
+		var act := active_mastery(tech)
+		var rows: Array = []
+		var ids := WeaponPerks.mastery(weapon.family)
+		for i in ids.size():
+			var on: bool = act.has(ids[i])
+			var state := "ACTIVE" if on else ("unlocked" if tech >= WeaponPerks.unlock_tech(i) else "needs %d tech" % WeaponPerks.unlock_tech(i))
+			rows.append({"name": WeaponPerks.display_name(ids[i]), "state": state, "on": on, "text": WeaponPerks.describe(ids[i])})
+		if not rows.is_empty():
+			out.append({"title": "Masteries", "lines": rows, "last": true})
+	return out
+
+
+## The piece's own stats as short texts ("+12 STR", "+3% HP"), affixes and chips included.
+func _stat_parts() -> Array[String]:
 	var s := stat_bonus()
 	var parts: Array[String] = []
 	for st in Enums.Stat.values():
@@ -333,18 +377,7 @@ func describe(tech: float = -1.0) -> String:
 	var cb := crit_bonus()
 	if cb > 0.0:
 		parts.append("+%d%% crit" % roundi(cb * 100))
-	if not parts.is_empty():
-		lines.append(", ".join(parts))
-	if prime and is_weapon():
-		for i in Tuning.PRIME_EFFECT_LEVELS.size():
-			var at: int = Tuning.PRIME_EFFECT_LEVELS[i]
-			var opt := PrimeEffects.chosen(self, i)
-			lines.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, PrimeEffects.text(weapon.type, i, opt)])
-	lines.append("Chip slots %d" % chip_slots)
-	for c in chips:
-		lines.append("  [%s]" % (ChipHelp.effect_line(c) if c else "empty"))
-	lines.append("%s · sells for %d gold" % [roll_line(), sell_price()])
-	return "\n".join(lines)
+	return parts
 
 
 const STAT_SHORT := ["HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
