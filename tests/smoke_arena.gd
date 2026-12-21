@@ -1404,14 +1404,6 @@ func _walled_off(a: Vector3, b: Vector3) -> bool:
 		if _in_run(r, a) != _in_run(r, b):
 			return true
 	return false
-	for r: LaserRun in (arena.field as AetherworksField).runs.runs:
-		var la := r.to_local(a)
-		var lb := r.to_local(b)
-		var ia := absf(la.z) < r.width * 0.5 + 0.3 and la.x > -0.5 and la.x < r.length + 0.5
-		var ib := absf(lb.z) < r.width * 0.5 + 0.3 and lb.x > -0.5 and lb.x < r.length + 0.5
-		if ia != ib:
-			return true
-	return false
 
 
 ## Step 328: how to walk from `pos` to `goal` round the laser run corridors: {how, at}, or {} when neither point is in one.
