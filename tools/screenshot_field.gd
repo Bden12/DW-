@@ -236,6 +236,15 @@ func _process(_delta: float) -> bool:
 				arena.rig.pitch_degrees = sv[3]
 				arena.rig.yaw = deg_to_rad(sv[4])
 				arena.apply_look(1.0)
+			"sky_trail":
+				# Step 356 (R1): the star trail across the hub, as it shows once the Starhook trial is won.
+				f.trial_done = true
+				f._refresh_guide()
+				at = l.center(37, 39)
+				arena.rig.distance = 30.0
+				arena.rig.pitch_degrees = 34.0
+				arena.rig.yaw = deg_to_rad(-30.0)
+				arena.apply_look(1.0)
 			"aw_dock", "aw_gardens", "aw_dome", "aw_range", "aw_yard":
 				# Step 229 Grounds look views: [col, row, distance, pitch, yaw].
 				var av: Array = {"aw_dock": [16, 45, 22.0, 34.0, 20.0], "aw_gardens": [9, 28, 18.0, 36.0, 15.0],
