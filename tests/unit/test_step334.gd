@@ -235,11 +235,14 @@ func test_with_every_gem_broken_the_cycle_is_its_own_moves_alone() -> void:
 	e._attack_timer = 0.0
 	var seen := {"borrow": false, "own": 0}
 	_run(e, func():
-		if e.stage == ZenithSovereign.Stage.BORROW or e.stage == ZenithSovereign.Stage.LOCK:
+		if e.stage == ZenithSovereign.Stage.BORROW:
 			seen.borrow = true
+		if e.stage == ZenithSovereign.Stage.LOCK:
+			seen.own += 1
+			check(e.locked_ring == -1 and e.is_open(), "the bare crown is open, on no ring")
 		return e.cycles >= 3 and e.stage == ZenithSovereign.Stage.IDLE, 3000)
 	check(not seen.borrow, "nothing is borrowed")
-	check(e.cycles >= 3 and e.lances + e.orbits + e.pulls >= 3, "its own moves go on")
+	check(e.cycles >= 3 and e.lances + e.orbits + e.pulls >= 3 and seen.own > 0, "its own moves go on, each leaving the bare crown open")
 	_free([pc, e])
 
 
@@ -251,7 +254,7 @@ func test_break_gauge_topples_it_between_moves_and_opens_the_core() -> void:
 	eq(e.stage, ZenithSovereign.Stage.TOPPLED)
 	check(e.is_open() and e.locked_ring == -1, "toppled: open, no ring locked")
 	eq(e.topples, 1)
-	check(e.break_max > e.max_hp / Tuning.ZS_HP_MULT * Tuning.ZS_BREAK_SHARE, "the gauge grows")
+	check(e.break_max > e.max_hp * Tuning.ZS_BREAK_SHARE, "the gauge grows")
 	_free([pc, e])
 
 

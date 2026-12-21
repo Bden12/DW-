@@ -204,14 +204,14 @@ const AS_BREAK_GROWTH := 1.25
 ## "The Zenith Sovereign"). A deliberate wall: HP x ZS_HP_MULT over the Royals' shared row = 3x Specimen Zero's (SZ_HP_MULT 2.5 x 3),
 ## blows x ZS_DMG_MULT (Royals 1.6-1.7). Three rings (Sun, Moon, Star) turn at ZS_RING_SPEED rad/s (signed) and a ring
 ## aligns with the north meridian ZS_ALIGN s before the borrowed move's own tell; the move then locks the ring for ZS_LOCK s
-## (core x ZS_OPEN_MULT, break gauge x ZS_OPEN_GAUGE). Each gem holds ZS_GEM_SHARE of the base HP and takes blows only in its own
-## ring's lock (a Starhook-pulled star takes ZS_STAR_GEM of it). The gauge is ZS_BREAK_SHARE of the base HP, x ZS_BREAK_GROWTH.
+## (core x ZS_OPEN_MULT, break gauge x ZS_OPEN_GAUGE). Each gem holds ZS_GEM_SHARE of its max HP and takes blows only in its own
+## ring's lock (a Starhook-pulled star takes ZS_STAR_GEM of it). The gauge is ZS_BREAK_SHARE of its max HP, x ZS_BREAK_GROWTH.
 const ZS_HP_MULT := 7.5
 const ZS_DEF_MULT := 1.5
 const ZS_DMG_MULT := 1.6
-const ZS_BREAK_SHARE := 0.08
+const ZS_BREAK_SHARE := 0.05
 const ZS_BREAK_GROWTH := 1.25
-const ZS_GEM_SHARE := 0.05
+const ZS_GEM_SHARE := 0.03
 const ZS_STAR_GEM := 0.5
 const ZS_OPEN_MULT := 1.5
 const ZS_OPEN_GAUGE := 2.0

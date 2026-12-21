@@ -910,7 +910,7 @@ const BOSSES := {
 	# by Tuning.ZS_* (HP x7.5 = 3x Zero's, blows x1.6).
 	"Zenith Sovereign": {"role": "boss", "element": Enums.Element.NEUTRAL, "boss": "boss",
 		"stats": [3900, 100, 40, 84, 72, 42, 30], "growth": [250, 5, 3.6, 3.1, 3.0, 2.0, 0.5],
-		"color": Color(0.95, 0.88, 0.62), "speed": 0.0, "radius": 2.2, "hit": 2.5, "height": 6.4, "reward": 60.0},
+		"color": Color(0.95, 0.88, 0.62), "speed": 0.0, "radius": 1.1, "hit": 1.15, "height": 7.3, "reward": 60.0},
 	"Lunarch":         {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3900, 100, 47, 84, 72, 42, 30], "growth": [250, 5, 4.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.5, 0.52, 0.78), "speed": 0.0, "radius": 2.4, "hit": 3.4, "height": 5.6, "reward": 40.0},

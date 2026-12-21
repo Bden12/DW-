@@ -10,10 +10,11 @@ extends Enemy
 ## its own) -> the LOCK: the ring is tethered to it for ZS_LOCK s and the core is open (x ZS_OPEN_MULT, break gauge x
 ## ZS_OPEN_GAUGE). A ring alternates its Royal's two moves (Sun: Corona Beam, Sunfall Pounce; Moon: Gravity Well, Tide Ring;
 ## Star: Starfall, Constellation Lines), so the move is as readable as the ring.
-## THE CROWN: three gems, one per Royal, each ZS_GEM_SHARE of the base HP. A gem takes blows only in ITS ring's lock (a
+## THE CROWN: three gems, one per Royal, each ZS_GEM_SHARE of its HP. A gem takes blows only in ITS ring's lock (a
 ## Starhook-pulled star takes ZS_STAR_GEM of the Star gem). Broken, it leaves that Royal's moves out of the rotation and its
-## ring goes dark (stops, loses its glow). With all three dark the cycle is its own moves alone, so only the break gauge
-## (ZS_BREAK_SHARE of the base HP, x ZS_BREAK_GROWTH each time) opens it: a topple of ZS_TOPPLE s.
+## ring goes dark (stops, loses its glow). With all three dark the cycle is its own moves alone, each leaving the bare crown
+## open for ZS_LOCK s (a lock on no ring: core x ZS_OPEN_MULT, no gem to hit); the break gauge (ZS_BREAK_SHARE of its HP,
+## x ZS_BREAK_GROWTH each time) still topples it for ZS_TOPPLE s.
 ## Phases (1 / 0.65 / 0.3) change only the roar and the gap here. R4-23 (part B) hangs the Conjunction (two rings align
 ## at once: `_aligned_rings` returns two), the shattered isles and the echoes on `_on_phase_start`.
 
@@ -100,9 +101,8 @@ func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: 
 	set_stats(stats)
 	if model:
 		model.scale = Vector3.ONE * MODEL_SCALE
-	var base := max_hp / Tuning.ZS_HP_MULT   # shares of the base HP: the tankier body doesn't stretch the topples or the gems
-	break_max = base * Tuning.ZS_BREAK_SHARE
-	gem_max = base * Tuning.ZS_GEM_SHARE
+	break_max = max_hp * Tuning.ZS_BREAK_SHARE   # shares of its own (3x) HP: a wall that long needs few, weighty openings
+	gem_max = max_hp * Tuning.ZS_GEM_SHARE
 	gem_hp = [gem_max, gem_max, gem_max]
 
 
@@ -230,6 +230,8 @@ func move_add_piece(n: Node) -> void:
 	if get_parent() == null:
 		return
 	_pieces.append(n)
+	if n.get_parent() != null:
+		return   # the move already hung it (a molten ring): only track it for the floor turn
 	if Engine.is_in_physics_frame():
 		get_parent().add_child.call_deferred(n)
 	else:
@@ -494,7 +496,8 @@ func _start_own(kind: String) -> void:
 func _begin_align() -> void:
 	var list := _aligned_rings(phase)
 	if list.is_empty():
-		_idle(1.0)   # all three gems are broken: its own moves alone
+		chosen = -1   # all three gems are broken: its own moves alone, and each leaves the bare crown open (no gem to hit)
+		_enter_lock()
 		return
 	chosen = list[0]
 	_align_t = 0.0

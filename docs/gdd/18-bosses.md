@@ -498,10 +498,11 @@ R4-21; the boss takes them through `set_arena`, and without it anchors on where 
 - **Own moves:** Zenith Lance (a pillar on you, then two on where you will be), Orbit (five low spheres circling it, the radius
   sweeping out; stand in a gap or jump), Crown Pull (the floor turns a quarter, carrying players, lingering hazards and **the rings**,
   so the next borrowed move is not the one you read).
-- **The crown of three gems:** each gem is `ZS_GEM_SHARE` 5% of the base HP and takes blows **only in its own ring's lock** (never
+- **The crown of three gems:** each gem is `ZS_GEM_SHARE` 3% of its HP and takes blows **only in its own ring's lock** (never
   on a topple). A Starhook-pulled star takes half the Star gem in the Star lock (`ZS_STAR_GEM`); the Sunlens and ring-anchor routes
   come with the citadel's fixtures. Broken: that Royal's two moves leave the rotation and its ring goes dark and still. All three
-  broken: its own moves alone, and only the break gauge (8% of the base HP, x1.25 each time, a 5 s topple) opens it.
+  broken: its own moves alone, each leaving the bare crown open for 3 s (no gem to hit), and the break gauge (5% of its HP, x1.25
+  each time, a 5 s topple) still topples it.
 - **Part B hook (R4-23):** `_on_phase_start`, `_aligned_rings`; phases 2-3 only roar and shorten the gap for now.
 - **Check:** `test_step334.gd`; `boss_hits -- boss=sovereign`; `anim_sheet enemies zenith_sovereign`. The citadel's bot start (`--at orrery`)
   joins when R4-21 is on `main`.
