@@ -9,7 +9,8 @@ extends CanvasLayer
 ##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_perks": the P key / pad Select opens the weapon's mastery perk picker (step 154); "on_fav": the F key / pad L3 (favourite weapon slot, C2), shown as a hint; "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats, "compare_label": the card's header over it (default: compared with what you wear),
-##    "danger": bool (red: it destroys or erases something)}
+##    "danger": bool (red: it destroys or erases something),
+##    "header": true: a heading over a group of rows (GameMenus.header_row); the cursor steps over it}
 ## Layout: a header (where you are, your gold/shards/bag), the list, and a detail card for the
 ## focused entry. With `hero` set (the bag) a character column shows your creature turning
 ## slowly in its gear, its vitals and a stat grid that previews the focused gear's changes.
@@ -467,7 +468,7 @@ func refresh(restore := false) -> void:
 	_refresh_money()
 	_refresh_hero()
 	if _list.get_child_count() > 0:
-		var i := clampi(keep, 0, _list.get_child_count() - 1)
+		var i := _selectable(keep, 1)
 		_ready_for_sound = false
 		_focus_later.call_deferred(_list.get_child(i))
 		_show_detail(i)
@@ -502,7 +503,43 @@ func _show_view(page: Dictionary, keep: int) -> void:
 	_show_detail(_view.focus)
 
 
-func _make_row(e: Dictionary, i: int) -> Button:
+## The row the cursor may stand on nearest to `i` (clamped): `i` itself, or past a header in direction `dir`,
+## or the other way when only headers are left there.
+func _selectable(i: int, dir: int) -> int:
+	var at := clampi(i, 0, _entries.size() - 1)
+	for d in [dir, -dir]:
+		var j := at
+		while d != 0 and j >= 0 and j < _entries.size():
+			if not _entries[j].get("header", false):
+				return j
+			j += d
+	return at
+
+
+## A group heading (step 361): icon, spaced capitals, the count and a rule. Never focused or clicked.
+func _make_header(e: Dictionary) -> Control:
+	var h := HBoxContainer.new()
+	h.custom_minimum_size = Vector2(0, 34)
+	h.add_theme_constant_override("separation", 10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var col: Color = e.get("color", UiStyle.AQUA)
+	var icon := UiIcon.make(e.get("icon", "bag"), col, 24, e.get("pips", 0))
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(icon)
+	for l in [UiStyle.label(h, String(e.text).to_upper(), 15, col, UiStyle.heading_font()),
+			UiStyle.label(h, e.get("tag", ""), 15, UiStyle.DIM, UiStyle.font(0.25, 1))]:
+		l.size_flags_vertical = Control.SIZE_FILL
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var line := UiStyle.fade_line(40.0, Color(col, 0.5))
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(line)
+	return h
+
+
+func _make_row(e: Dictionary, i: int) -> Control:
+	if e.get("header", false):
+		return _make_header(e)
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = Vector2(0, 46)
@@ -834,7 +871,7 @@ func _move_focus(n: int) -> void:
 	if count == 0:
 		return
 	var cur := _focused_index()
-	var to := clampi((cur if cur >= 0 else 0) + n, 0, count - 1)
+	var to := _selectable((cur if cur >= 0 else 0) + n, signi(n))
 	if to != cur:
 		_list.get_child(to).grab_focus()
 
@@ -842,7 +879,7 @@ func _move_focus(n: int) -> void:
 func _page_rows() -> int:
 	var h := 64.0
 	if _list.get_child_count() > 0:
-		h = maxf(_list.get_child(0).size.y + float(_list.get_theme_constant("separation")), 1.0)
+		h = maxf(_list.get_child(_selectable(0, 1)).size.y + float(_list.get_theme_constant("separation")), 1.0)
 	return MenuScroll.page_rows(float(_scroll.size.y), h)
 
 
@@ -901,6 +938,7 @@ func _nav_event(event: InputEvent) -> bool:
 			to = 0 if event.axis == JOY_AXIS_TRIGGER_LEFT else count - 1
 	if to < 0:
 		return false
+	to = _selectable(to, 1 if to >= cur else -1)
 	if to != cur:
 		_list.get_child(to).grab_focus()
 	return true
@@ -980,7 +1018,10 @@ func _input(event: InputEvent) -> void:
 				Sfx.ui("ui_move", -8.0)
 				e.on_sort.call()
 				refresh()
-				flash("Sorted by %s." % BagSort.mode_name())
+				for r in _entries:   # the rebuilt page names its new order (chips have their own names)
+					if r.has("sort_name"):
+						flash("Sorted by %s." % r.sort_name)
+						break
 				get_viewport().set_input_as_handled()
 				return
 	if event.is_action_pressed("ui_cancel"):

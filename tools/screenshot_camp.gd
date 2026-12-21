@@ -20,6 +20,8 @@ extends SceneTree
 ##   street — the Market street at the game camera's distance, no menu
 ##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
 ##   weapons — choosing a weapon: a Legendary greatblade focused, compared with the equipped one
+##   baglist / bagtype — a full bag, cursor on the last row / sorted by Type under group headers (step 361)
+##   bagchips — the chip picker in groups (step 361)
 ##   tree   — step 255: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
 ##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
 ##   compendium[:<section>[:<row>[:<scroll>]]] — step 107: the Compendium (root, or a section with a row focused and the card scrolled)
@@ -127,7 +129,7 @@ func _process(_delta: float) -> bool:
 				m.push("Equipment", func(): return GameMenus.equipment_page(m, player))
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
-			"root", "bag", "weapons", "baglist", "dismantle", "marklist":   # root: the pause menu's first page (step 354)
+			"root", "bag", "weapons", "baglist", "bagtype", "bagchips", "dismantle", "marklist":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -144,7 +146,15 @@ func _process(_delta: float) -> bool:
 					m.push("Equipment", func(): return GameMenus.equipment_page(m, player, arena))
 				if view == "weapons":
 					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player))
-				if view == "baglist":   # a full 60 bag: the cursor starts on the last row (scrolling)
+				if view == "bagchips":   # step 361: the chip picker in groups
+					for f in [ChipDef.Family.WARD, ChipDef.Family.POWER, ChipDef.Family.KEEN]:
+						for gr in 3:
+							inv.add_chip(ChipDef.make(f, gr))
+					GameSettings.set_value("bag_sort", BagSort.Mode.TYPE)
+					m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
+				if view == "bagtype":   # step 361: the bag sorted by Type, under family headers
+					GameSettings.set_value("bag_sort", BagSort.Mode.TYPE)   # not saved
+				if view == "baglist" or view == "bagtype":   # a full 60 bag: the cursor starts on the last row (scrolling)
 					while not inv.is_full():
 						inv.add_gear(GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[inv.gear.size() % 21], inv.gear.size() % 4), inv.gear.size() % 5, 1))
 					inv.add_material(SliceContent.component_id("Longblade"), 7)
@@ -372,13 +382,13 @@ func _process(_delta: float) -> bool:
 		arena.player.hp = int(arena.player.max_hp * 0.2)
 	if frames == 40 and view == "weapons":
 		var m: MenuScreen = arena.menu
-		(m._list.get_child(2) as Button).grab_focus()
+		(m._list.get_child(m._selectable(2, 1)) as Button).grab_focus()
 	if frames == 40 and view == "baglist":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(m._list.get_child_count() - 1) as Button).grab_focus()
 	if frames == 40 and view == "dismantle":
 		var m: MenuScreen = arena.menu
-		(m._list.get_child(1) as Button).grab_focus()
+		(m._list.get_child(m._selectable(1, 1)) as Button).grab_focus()
 	if frames == 40 and view == "tree":
 		var tm: TreeMap = arena.menu._view
 		for k in tm.entries.size():
