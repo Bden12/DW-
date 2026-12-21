@@ -72,6 +72,11 @@ func holding() -> bool:
 	return phase_moves < Tuning.RP_PHASE_MOVES and boss.hp <= hp_floor() + 0.5
 
 
+## A held Royal attacks at once: the quiet between its moves shrinks, so the hold is short and dangerous.
+func gap_share() -> float:
+	return Tuning.RP_HELD_GAP if holding() else 1.0
+
+
 ## A blow while it is held: true = it did nothing (the shell and the word say so).
 func blocks(result: Dictionary) -> bool:
 	if result.get("heal", false) or not holding():

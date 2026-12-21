@@ -609,6 +609,17 @@ not the plan's +5. The Skyreach field is heavy for the skilled player with the e
 5 would-be KOs; region 3's field was 454-703% on the crit and random kits). Under load (four bots on four cores) the field bot
 once fell into the cloud sea 167 times and the `--at dungeon` Crucible run stalled at the lift; the field rerun alone passed 14/14.
 
+### Royals and late regulars (step 360, owner's playtest)
+| | Before | After |
+|---|---|---|
+| Royal kill, simulated (`royal_run.gd`): Lv 66 build, 3500 dps | 12-13 s | 45-55 s |
+| 1000 dps / the bot's 330 dps | 48-55 s / 157-185 s | about 78-91 s / 244-291 s |
+| Plain blow of a Skyreach regular, owner's Lv 66 build (HP 2330, DEF 650) | 0.5-1.1% | 1.0-2.4% |
+| The same on the bare Lv 54 fixture (HP 922, DEF 280) | 2.4-5.5% | 5.2-12.1% |
+
+Regular enemies' damage climbs from enemy level 44 to x2.2 at 54 and above, on every mode and in every region (`Tuning.regular_dmg`);
+below 44 nothing moved. `tools/mob_hits.gd` prints the table. The Royals' rules: GDD 18 "The Royals' pressure".
+
 ### The Skyreach Isles (step 321, plan row R4-13; the portal entry step 332, R4-14)
 Region 4's field (`SkyreachField`, map from `tools/skyreach_map.py`, bot `check.sh --region skyreach`). Isles in a cloud sea: the arrival isle (portal home, landing stone), the hub (waystone, the orrery always overhead), the **Starhook trial** to the west (altar, zip, chain, pull, a guard pack; its flag opens the sanctum doors), and three spokes, each a launch isle on foot plus a Starhook chain to a sanctum isle and its `DungeonDoor`. Dawn opens first; the Moon and Star bridges lie under veils of shadow that only the Sunlens fades. Four side isles hold secrets (two need the Sunlens). One cloud-gap hazard covers the sea: a fall returns you to your last ground for 8% max HP (plan D10). The portal lists the region after the Crucible's clear, and the citadel's door holds all three Royal seals. Field level band 54-58 on Normal (`SKYREACH_LEVEL_BONUS`; GDD 09 "Region 4 balance pass" below).
 

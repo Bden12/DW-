@@ -311,6 +311,7 @@ const LUNARCH_HP_MULT := 4.875   # step 360: 3.25 x 1.5
 const RP_PHASE_MOVES := 2
 const RP_TOPPLE_MOVES := 2
 const RP_LAST_HOLD := 0.05
+const RP_HELD_GAP := 0.3                  # the gap between moves x this while its HP is held
 const RP_ADD_FIRST := 5.0
 const RP_ADD_PHASE := 3.0
 const RP_ADD_CD := 20.0

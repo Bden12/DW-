@@ -52,7 +52,7 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 - **Elite gate (reusable, step 291):** `Enemy.begin_elite_gate(kinds, count)` shields the boss (Immune, blue shell) until `BossAdds` are all dead; `gate_text()` feeds the boss bar ("Destroy the elites: n/N"); `gate_open` fires when it drops. First user: the Custodian; Specimen Zero reuses it.
 - **No padding adds.** A boss may summon adds only when they gate something (a shield, a gate, a phase)
   or carry a mechanic, or are the fight's deliberate pressure (the Thornwarden's elites, scaling +1 per
-  difficulty step). All go through the shared `BossAdds` helper (`scripts/enemies/boss_adds.gd`): elites
+  difficulty step; the Royals' guards, step 360). All go through the shared `BossAdds` helper (`scripts/enemies/boss_adds.gd`): elites
   entering via `SpawnStyle`, tracked, `all_dead` signal. Never filler that only soaks time.
 - **Every hit is telegraphed** in red (a held tell pose plus a circle, cone or line); openings
   read in blue text ("Stranded!", "Toppled!").
@@ -399,8 +399,21 @@ Bot: `check.sh --region aetherworks --at boss` starts at the lift's landing at t
 turning the north-east prism east in the Breach (`_zero_phase`).
 
 
+## The Royals' pressure (step 360, owner's playtest)
+A Lv 66 full build killed each Royal in about 15 s: topples chained (3 in 13 s), so it made one move at most and the Astrarch never
+left phase 1. All three now own a `RoyalPressure` (`scripts/enemies/royal_pressure.gd`, numbers `Tuning.RP_*`):
+- **HP x1.5** (`SOL_HP_MULT` 4.5, `LUNARCH_HP_MULT` 4.875, `AS_HP_MULT` 4.95), about 2x Zero's; break gauges and parts keep their old size.
+- **The hold:** HP can't pass a phase's end (nor 5% in the last) until the Royal has finished 2 moves in that phase, and one blow never
+  crosses two thresholds. Held, it wears the blue shell, blows say "Unbroken", and the gaps between its moves shrink to x0.3.
+- **No chained topples:** after one, the gauge stays empty until 2 moves are done.
+- **Guards** (owner's call; the exception to "no padding adds"): 3 regular enemies (4 from Very Hard) drop in round the player after 5 s, then every
+  20 s and 3 s after a phase turns, 4 / 5 / 6 / 6 alive at most by mode. No XP or loot; they go when the Royal falls.
+- **Star-strikes:** a red circle (2.6 m, 1.1 s) under the player where they stand, 1 / 2 / 3 in a row by phase, every 6 / 5 / 4 s. None in
+  a topple or a roar, during Glare (you must hold the shade) or Mirror Phase.
+- `tools/royal_run.gd` plays the fights at a given damage per second (no guards): `-- dps=330,1000,3500`.
+
 ## The Solarch (step 329, plan row R4-16; the Sun Royal)
-The Dawn Sanctum's boss, alone in the sun-court (R4-15: a 20 m disc, four shade pillars on the diagonals, four turnable
+The Dawn Sanctum's boss, in the sun-court (R4-15: a 20 m disc, four shade pillars on the diagonals, four turnable
 mirrors on the axes; `Solarch`, `scripts/enemies/solarch.gd`; plan in [PLAN-region4](../PLAN-region4.md) "The Royals").
 A great winged lion with a corona mane (`solarch` model: the Dawn Lion grown ×2.4 with a pair of wings; every mane part
 is named `*mane*`). Its moves are **kit moves** (`BossMove`, R4-04) so the Zenith Sovereign can borrow them.
@@ -445,8 +458,8 @@ Counters `solarch`, `mane_broken`. Bot: `check.sh --region skyreach --at sun` wa
 route bot is immortal; the Glare shade is not part of its route).
 ## The Astrarch (step 331, plan row R4-20)
 The Starfall Sanctum's Royal (`Astrarch`, `scripts/enemies/astrarch.gd`; plan [PLAN-region4](../PLAN-region4.md) "The Royals"): a
-stag whose body is a constellation, alone in the sanctum's star-map arena M (9 x 8 cells, 45 x 40 m; six star nodes on a
-13 m ring). Thunder. **At least 1.3x Specimen Zero**: HP x`AS_HP_MULT` 3.3 (Zero 2.5, measured x1.32 at the same level), every
+stag whose body is a constellation, in the sanctum's star-map arena M (9 x 8 cells, 45 x 40 m; six star nodes on a
+13 m ring). Thunder. **At least 1.3x Specimen Zero**: HP x`AS_HP_MULT` 4.95 (step 360; Zero 2.5), every
 blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints both. All numbers: `Tuning.AS_*` / `RK_*`.
 - **Moves are kit moves** (GDD 18 "Boss move kit"), so the Zenith Sovereign borrows them without the Astrarch: `StarfallMove`
   (red rings close 1.2 s, never shortened; stars land; each crater is a `StarCrater`: a Starhook anchor for 6 s and a
@@ -478,7 +491,7 @@ isles. `Lunarch` (`scripts/enemies/lunarch.gd`) is the host of the Royal move ki
 - **Breakable part: the moon-disk** (12% of base HP). Its star anchor over the back is live only while the moth is open: hook up and strike from there (a blow from 2 m up or more reaches the disk). Broken: no more Mirror Phase, and one more `chest` roll.
 - **Phases (1 / 0.65 / 0.3):** Waxing; Gibbous (the four arena bridges stay solid 60% as long, and it flies between isles by a lerp, never a cut); Full Moon (low gravity over every isle, two Tide Rings).
 - **No move pushes or drags a player off an isle:** the kit asks the host (`move_shove`), and the Lunarch stops a shove at each isle's warn line (`Lunarch.WARN_INSET`), and does nothing on a bridge.
-- **Stats:** the Specimen Zero row with HP x `Tuning.LUNARCH_HP_MULT` (3.25 = its 2.5 x 1.3) and strength x1.3; Water blows, every one x `Tuning.LUNARCH_DMG_MULT` 1.2 (step 343: it offsets Zero's own x1.2, so a tide ring costs 29% of the arriving Lv 55 player's HP, 1.3x Zero's slam; GDD 09 "Region 4 balance pass"). Kit numbers: `Tuning.RK_WELL_*`, `RK_TIDE_*`.
+- **Stats:** the Specimen Zero row with HP x `Tuning.LUNARCH_HP_MULT` (4.875 since step 360; Zero 2.5) and strength x1.3; Water blows, every one x `Tuning.LUNARCH_DMG_MULT` 1.2 (step 343: it offsets Zero's own x1.2, so a tide ring costs 29% of the arriving Lv 55 player's HP, 1.3x Zero's slam; GDD 09 "Region 4 balance pass"). Kit numbers: `Tuning.RK_WELL_*`, `RK_TIDE_*`.
 - **Drops:** its `boss` table (Epic or better on the first clear), a **Moon Seal** (`Tuning.MOON_SEAL`, and the `seal_moonwell` flag the citadel reads), one more roll for a broken disk; two unique relics (Tide Glass, Moon Mantle) roll as every boss's. Counters `lunarch`, `disk_broken`.
 - **Check:** unit test `test_step330.gd`; bot `check.sh --region skyreach --at moon` (the bot fights it on the centre isle; it cannot hook the disk, so the disk is covered by the unit test).
 

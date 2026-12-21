@@ -112,7 +112,7 @@ func is_open() -> bool:
 
 
 func gap() -> float:
-	return ATTACK_GAP[phase] * SpireLeviathan.gap_mult(mode)
+	return ATTACK_GAP[phase] * SpireLeviathan.gap_mult(mode) * pressure.gap_share()
 
 
 func drop_point() -> Vector3:

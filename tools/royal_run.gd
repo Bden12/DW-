@@ -72,7 +72,9 @@ func _fight(kind: String, lv: int, dps: float, hit: float, mode: int) -> void:
 	while not e.is_dead() and t < 1800.0:
 		e._physics_process(dt)
 		for n in world.get_children():
-			if n is AttackTelegraph:
+			if n.is_queued_for_deletion():
+				n.free()   # the whole fight runs inside one frame
+			elif n is AttackTelegraph:
 				n._process(dt)
 		t += dt
 		phase_t[e.phase] += dt

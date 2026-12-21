@@ -95,7 +95,7 @@ func phase_name() -> String:
 
 
 func gap() -> float:
-	return Tuning.AS_GAP[phase] * SpireLeviathan.gap_mult(mode)
+	return Tuning.AS_GAP[phase] * SpireLeviathan.gap_mult(mode) * pressure.gap_share()
 
 
 func drop_point() -> Vector3:
