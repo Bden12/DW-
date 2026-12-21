@@ -277,7 +277,7 @@ static func _magmaul() -> PassiveTree:
 			_r(B.CHARGED, {"kind": "extra_strike", "v": 0.7, "delay": 0.15}), P.KEY, {S.SPD: -0.15}),
 		_n("Fault Wall", "Parries send a shockwave that Numbs enemies near you. Drawback: guarding blocks half as much.",
 			[_r(B.PARRY, {"kind": "nova", "at": "self", "radius": 5.0, "mult": 0.0, "status": St.NUMB}), _m(B.MOD_GUARD, -0.5)], P.KEY),
-		_n("Avalanche", "Charged blows charge 40% faster. Drawback: light combos stop after the 2nd hit.",
+		_n("Avalanche", "Charged blows charge 40% faster. Drawback: light combos stop after the 2nd hit and never reach their finisher.",
 			[_m(B.MOD_CHARGE, 0.4), _m(B.LOCK_COMBO_CAP, 2.0)], P.KEY),
 	]
 	var paths := [
