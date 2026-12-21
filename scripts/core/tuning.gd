@@ -977,7 +977,7 @@ const REGULAR_DMG := 0.72
 ## LV1 and above, on every mode. Player DEF outgrows enemy STR there (a Lv 66 build took about 1% of its HP a blow).
 const REGULAR_DMG_LV0 := 44
 const REGULAR_DMG_LV1 := 54
-const REGULAR_DMG_LATE := 2.2
+const REGULAR_DMG_LATE := 2.8   # 2.2, then "a little harder" (owner, same day)
 ## Regular enemies' attack and special cooldowns run down this much faster (about 26% shorter),
 ## so the crowd keeps up the pressure a skilled player has to guard, parry and dodge (GDD 09
 ## Balance model). Tells and recoveries are unchanged; bosses and mini-bosses keep their own loop.

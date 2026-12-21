@@ -614,10 +614,10 @@ once fell into the cloud sea 167 times and the `--at dungeon` Crucible run stall
 |---|---|---|
 | Royal kill, simulated (`royal_run.gd`): Lv 66 build, 3500 dps | 12-13 s | 45-55 s |
 | 1000 dps / the bot's 330 dps | 48-55 s / 157-185 s | about 78-91 s / 244-291 s |
-| Plain blow of a Skyreach regular, owner's Lv 66 build (HP 2330, DEF 650) | 0.5-1.1% | 1.0-2.4% |
-| The same on the bare Lv 54 fixture (HP 922, DEF 280) | 2.4-5.5% | 5.2-12.1% |
+| Plain blow of a Skyreach regular, owner's Lv 66 build (HP 2330, DEF 650) | 0.5-1.1% | 1.3-3.1% |
+| The same on the bare Lv 54 fixture (HP 922, DEF 280) | 2.4-5.5% | 6.6-15.4% |
 
-Regular enemies' damage climbs from enemy level 44 to x2.2 at 54 and above, on every mode and in every region (`Tuning.regular_dmg`);
+Regular enemies' damage climbs from enemy level 44 to x2.8 at 54 and above, on every mode and in every region (`Tuning.regular_dmg`);
 below 44 nothing moved. `tools/mob_hits.gd` prints the table. The Royals' rules: GDD 18 "The Royals' pressure".
 
 ### The Skyreach Isles (step 321, plan row R4-13; the portal entry step 332, R4-14)
