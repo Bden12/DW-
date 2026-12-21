@@ -29,6 +29,12 @@ static func _g(id: String, title: String, desc: String, kind: String, key, need:
 		"hidden": hidden, "reward": reward}
 
 
+## A hidden goal that shows once `flag` is in quests_done (before it is met), so it can say what to do next.
+static func _after(g: Dictionary, flag: StringName) -> Dictionary:
+	g["after"] = flag
+	return g
+
+
 static func all() -> Array:
 	var out: Array = []
 	for k in ENEMY_KINDS:
@@ -116,6 +122,9 @@ static func all() -> Array:
 			SkyreachField.WAYSTONE_ID, 1, {"shards": 150}, true),
 		_g("skyreach_trial", "Hooked on the Stars", "Pass the Starhook trial.", "flag",
 			SkyreachField.TRIAL_FLAG, 1, {"shards": 300}, true),
+		# Step 356 (playtest 4, R1): shown as soon as the trial is passed, so the ledger says where to go next.
+		_after(_g("skyreach_dawn_way", "Follow the Stars", "Follow the star anchors to the Dawn Sanctum.", "flag",
+			SkyreachField.DAWN_REACHED, 1, {"shards": 100}, true), SkyreachField.TRIAL_FLAG),
 		_g("seal_dawn", "Dawn Seal", "Win the Dawn Sanctum's Royal seal.", "flag",
 			SkyreachField.SEAL_DAWN, 1, {"shards": 700}, true),
 		_g("seal_moonwell", "Moonwell Seal", "Win the Moonwell Sanctum's Royal seal.", "flag",
@@ -172,9 +181,9 @@ static func is_claimed(p: PlayerProgress, g: Dictionary) -> bool:
 	return p.goals_claimed.has(g.id)
 
 
-## Hidden goals stay hidden until they are met.
+## Hidden goals stay hidden until they are met (or, with "after", until that flag is set).
 static func is_visible(p: PlayerProgress, g: Dictionary) -> bool:
-	return not g.hidden or is_done(p, g) or is_claimed(p, g)
+	return not g.hidden or is_done(p, g) or is_claimed(p, g) or (g.has("after") and p.quests_done.has(g.after))
 
 
 static func claimable(p: PlayerProgress) -> Array:
