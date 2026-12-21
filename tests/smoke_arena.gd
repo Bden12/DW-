@@ -40,7 +40,7 @@ extends SceneTree
 const MAX_GAME_SECONDS := 1500.0
 ## A --region run's own cap (game seconds) by start point: the route is short, so a run that is still
 ## going well past it is stuck. Raise a point's cap when its route grows.
-const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0, "citadel": 2400.0}
+const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0, "citadel": 2400.0, "orrery": 1500.0}
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
 var _time_scale := 0.0
@@ -69,7 +69,7 @@ var region_key := _flag_value("--region")
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var _fwp_base := 0   # --at wpN: the route was cut to start at this waypoint
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
-const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star", "citadel"]
+const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star", "citadel", "orrery"]
 ## --at stand (step 258, R3-17): the boss start with a mortal bot that only stands and hits (no prisms, no dodging):
 ## Specimen Zero must win that one (D12: standing still to trade blows loses).
 var zero_stand := region_at == "stand"
@@ -521,6 +521,10 @@ func _camp_phase(player: PlayerController) -> void:
 			return
 		if region_at == "citadel" and region_spawn_ok:   # step 333 (R4-21): the Orrery Citadel from the entry fixture
 			_start_at_citadel(player)
+			next_phase("dungeon")
+			return
+		if region_at == "orrery" and region_spawn_ok:   # step 339 (R4-22): the Sovereign's arena, by the attuned waystone
+			_start_at_orrery(player)
 			next_phase("dungeon")
 			return
 		if region_at == "star" and region_spawn_ok:   # step 324 (R4-19): the Starfall Sanctum from the entry fixture
@@ -982,6 +986,9 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if is_instance_valid(_first_dungeon):
 		if _first_dungeon is BlightrootHollow:
 			_hollow_phase(player)
+			return
+		if _first_dungeon is OrreryCitadel and arena.zone == "dungeon" and region_at == "orrery":   # step 339 (R4-22)
+			_orrery_phase(player)
 			return
 		if _first_dungeon is OrreryCitadel and arena.zone == "dungeon":   # step 333 (R4-21)
 			_citadel_phase(player)
@@ -3713,6 +3720,8 @@ func _report_skyreach() -> void:
 		checks = _starfall_checks()
 	if region_at == "citadel":   # the Orrery Citadel alone (R4-21)
 		checks = _citadel_checks()
+	if region_at == "orrery":   # the Zenith Sovereign alone (R4-22)
+		checks = _orrery_checks()
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
@@ -4108,7 +4117,7 @@ func _citadel_phase(player: PlayerController) -> void:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if not e.is_dead() and e.is_inside_tree() and d.layout.bounds().has_point(Vector2(e.global_position.x, e.global_position.z)):
 			ct.kinds[e.kind] = true
-	if _wp >= _route.size() - 1 and d.in_boss_arena(player.global_position) and d.rooms.all(func(r): return r.is_cleared()):
+	if _wp >= _route.size() - 1 and d.in_boss_arena(player.global_position) and d.rooms.all(func(r): return r == d.sovereign_room or r.is_cleared()):
 		ct.arena = true
 		next_phase("done")
 		return
@@ -4261,10 +4270,10 @@ func _citadel_checks() -> Dictionary:
 		k + "the constellation board was solved in order and its gate opened": d.board.is_solved and d.board_gate.is_open and d.board.wrong == 0,
 		k + "all three hazard sets were met (%d/%d/%d)" % [ct.sun_hits, ct.moon_hits, ct.star_hits]:
 			ct.sun_hits >= 1 and ct.moon_hits >= 1 and ct.star_hits >= 1,
-		k + "every ambush room cleared, the crown hall included": d.rooms.all(func(r): return r.is_cleared()),
+		k + "every ambush room cleared, the crown hall included": d.rooms.all(func(r): return r == d.sovereign_room or r.is_cleared()),
 		k + "the ambushes cast region 4's kinds (%d)" % ct.kinds.size(): ct.kinds.size() >= 8,
 		k + "the event spot is built": d.events != null and d.events.events.size() == 1,
-		k + "the orrery door opened and the bot stands in the empty arena": ct.arena and d.orrery_door.is_open,
+		k + "the orrery door opened and the bot stands in the arena": ct.arena and d.orrery_door.is_open,
 		k + "the waystone stands at the door and attunes": d.waystone != null and _stone_check(d),
 	}
 
@@ -4286,3 +4295,63 @@ func _start_at_citadel(player: PlayerController) -> void:
 	_hook_region()
 	arena.enter_dungeon(player)
 	region_spawn_ok = arena.zone == "dungeon" and arena.dungeon is OrreryCitadel
+
+
+# --- The Zenith Sovereign (step 339, plan row R4-22; --region skyreach --at orrery) -------------------------------
+
+var zs := {"boss_seen": false, "boss_t": 0.0, "phase": 0, "topples": 0, "gems": 0, "borrows": 0, "open_hits": 0, "fell": false,
+	"moves": {}, "sealed": false}
+
+
+## The retry loop of plan D11: the waystone is attuned (saved), so the entry puts the bot at the shrine by the orrery's open
+## door; it walks in, the room seals and the Sovereign fights. The bot cannot hook, so gems it cannot reach by melee are covered
+## by the unit tests (tests/unit/test_step334.gd); it fights the lock windows it can.
+func _orrery_phase(player: PlayerController) -> void:
+	var d := _first_dungeon as OrreryCitadel
+	var boss: ZenithSovereign = null
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is ZenithSovereign and not e.is_dead():
+			boss = e
+	if boss != null:
+		zs.boss_seen = true
+		zs.boss_t += _last_delta
+		zs.phase = maxi(zs.phase, boss.phase)
+		zs.topples = maxi(zs.topples, boss.topples)
+		zs.gems = maxi(zs.gems, boss.gems_broken())
+		zs.borrows = maxi(zs.borrows, int(boss.borrows.reduce(func(a, b): return a + b, 0)))
+		if boss._cur != null:
+			zs.moves[boss._cur.id] = true
+		zs.sealed = zs.sealed or d.sovereign_room.logic.state == AmbushRoomState.State.SEALED
+	if d.sovereign_room.is_cleared():
+		zs.fell = d.portal != null
+		next_phase("done")
+		return
+	_cycle_weapons(player)
+	_stall_check(player)
+	var nearest := _nearest_enemy(player, 40.0)
+	if nearest and d.in_boss_arena(player.global_position):
+		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
+		_chasing_at = nearest.global_position
+		_fight(player, nearest)
+		return
+	_chasing = "the arena"
+	_chasing_at = d.arena_center() + Vector3(0, 0, 18.0)
+	_walk_to(player, _chasing_at)
+
+
+func _orrery_checks() -> Dictionary:
+	var d := _first_dungeon as OrreryCitadel
+	var k := "%s orrery: " % region_key
+	print("orrery: boss %.0f s, phase %d, topples %d, gems %d, borrows %d, moves %s" % [zs.boss_t, zs.phase, zs.topples, zs.gems, zs.borrows, zs.moves.keys()])
+	return {
+		k + "started at the attuned waystone with the orrery door open": region_spawn_ok and d.orrery_door.is_open,
+		k + "the arena sealed and the Sovereign fought (%.0f s)" % zs.boss_t: zs.boss_seen and zs.sealed,
+		k + "it borrowed the Royals' moves (%d) and used its own %s" % [zs.borrows, zs.moves.keys()]: zs.borrows >= 3 and zs.moves.size() >= 3,
+		k + "the Sovereign fell: portal and kill counter": zs.fell and int(arena.progress.kills.get(&"zenith_sovereign", 0)) >= 1,
+	}
+
+
+## The Orrery Citadel with its waystone attuned: the entry puts the bot beside the shrine at the orrery's door (the retry loop).
+func _start_at_orrery(player: PlayerController) -> void:
+	arena.progress.quests_done[OrreryCitadel.ORREY_STONE] = true
+	_start_at_citadel(player)

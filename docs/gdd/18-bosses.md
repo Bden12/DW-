@@ -483,6 +483,12 @@ isles. `Lunarch` (`scripts/enemies/lunarch.gd`) is the host of the Royal move ki
 - **Check:** unit test `test_step330.gd`; bot `check.sh --region skyreach --at moon` (the bot fights it on the centre isle; it cannot hook the disk, so the disk is covered by the unit test).
 
 ## The Zenith Sovereign, part A (step 334, plan row R4-22; the master of the Orrery Citadel)
+**Hooked up (step 339):** the Sovereign stands alone on the dais as a placed NORMAL ambush (`OrreryCitadel.sovereign_room`, no padding adds; the room seals
+on entry); `TestArena._track_enemy` hands it `set_arena(arena_center(), ARENA_RADIUS)`. Its ring radii are `OrreryCitadel.RING_RADII` (scaled by radius / `ARENA_RADIUS`
+for a test arena), glowing rims run along both edges of each inlaid floor band (`RING_WIDTH`), and the Orbit sweep ends at the Star ring (`ZS_ORBIT_R1` 22). Tide
+Ring (15 m) covers the Sun and Moon bands from the dais; the Star ring and the rim belong to Starfall and the Lines. Retry loop: attune the waystone, die, come back
+beside the shrine with the orrery door open. Bot: `--region skyreach --at orrery` (the bot cannot hook, so gem damage it cannot reach by melee is unit-tested). Shot: `docs/art/orrery_arena.png`
+(`tools/sh/render.sh screenshot_orrery out.png`).
 `ZenithSovereign` (`scripts/enemies/zenith_sovereign.gd`), phase 1 of the wall: **3x Specimen Zero's HP** (`Tuning.ZS_HP_MULT`
 7.5 on the shared row; `boss_hits -- boss=sovereign` prints x3.00), blows x`ZS_DMG_MULT` 1.6 (about 30% of a Normal player's HP for
 a borrowed beam or pounce, against the Royals' 26-29%). The arena is the citadel's top (`OrreryCitadel.ARENA_CENTER` / `ARENA_RADIUS`,

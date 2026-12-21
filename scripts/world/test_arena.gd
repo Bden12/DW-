@@ -1367,6 +1367,8 @@ func _track_enemy(e: Enemy) -> void:
 				if is_instance_valid(dungeon) and dungeon.has_method("set_arena_angle"):
 					dungeon.set_arena_angle(a))
 		elif e is ZenithSovereign:   # step 334 (R4-22); R4-23 adds the phase 2-3 messages
+			if dungeon is OrreryCitadel:   # step 339: the arena's contract (centre and radius) from the citadel
+				e.set_arena((dungeon as OrreryCitadel).arena_center(), OrreryCitadel.ARENA_RADIUS)
 			e.phase_changed.connect(func(_ph): _stinger(&"boss_phase"))
 			e.ring_aligned.connect(func(r): hud.message("The %s ring aligns." % ZenithSovereign.RING_NAMES[r], 1.5))
 			e.gem_broken.connect(func(r): hud.message("The %s gem shatters! The %s's moves leave its rotation." % [

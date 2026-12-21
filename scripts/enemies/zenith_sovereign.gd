@@ -31,12 +31,11 @@ const MOON := 1
 const STAR := 2
 const RING_NAMES := ["Sun", "Moon", "Star"]
 const RING_COL := [Color(1.0, 0.78, 0.3), Color(0.8, 0.84, 0.95), Color(0.97, 0.97, 1.0)]
-const RING_FRAC := [0.42, 0.6, 0.78]
 const CHIME_PITCH := [0.8, 1.0, 1.45]
 const BORROWED := [["corona", "pounce"], ["well", "tide"], ["starfall", "lines"]]
 const OWN_MOVES := ["lance", "orbit", "pull"]
 const MERIDIAN := -PI * 0.5   # the north line (-Z)
-const ARENA_RADIUS := 30.0    # provisional, = OrreryCitadel.ARENA_RADIUS (R4-21 stub); the spawner passes the real one through set_arena
+const ARENA_RADIUS := OrreryCitadel.ARENA_RADIUS   # the citadel passes the real one through set_arena (a test may pass another)
 const WALL_MARGIN := 2.0
 const MODEL_SCALE := 2.4
 const PHASE_HP := [1.0, 0.65, 0.3]
@@ -142,7 +141,7 @@ func live_rings() -> Array:
 
 
 func ring_radius(i: int) -> float:
-	return radius * RING_FRAC[i]
+	return OrreryCitadel.RING_RADII[i] * radius / OrreryCitadel.ARENA_RADIUS   # the citadel's ring bands (a test arena of another radius scales them)
 
 
 func emblem_point(i: int) -> Vector3:
@@ -626,16 +625,18 @@ func _ensure_orrery() -> void:
 		var pv := Node3D.new()
 		_orrery.add_child(pv)
 		_ring_pivots.append(pv)
-		var tm := TorusMesh.new()
-		tm.inner_radius = r - 0.28
-		tm.outer_radius = r + 0.28
-		tm.rings = 64
-		tm.ring_segments = 8
-		var band := MeshInstance3D.new()
-		band.mesh = tm
-		band.material_override = mat
-		band.scale = Vector3(1, 0.3, 1)
-		_orrery.add_child(band)
+		var half_w := OrreryCitadel.RING_WIDTH * 0.5 * radius / OrreryCitadel.ARENA_RADIUS
+		for edge in [-1.0, 1.0]:   # a glowing rim along each edge of the citadel's floor band
+			var tm := TorusMesh.new()
+			tm.inner_radius = r + edge * half_w - 0.14
+			tm.outer_radius = r + edge * half_w + 0.14
+			tm.rings = 96
+			tm.ring_segments = 8
+			var band := MeshInstance3D.new()
+			band.mesh = tm
+			band.material_override = mat
+			band.scale = Vector3(1, 0.3, 1)
+			_orrery.add_child(band)
 		for k in range(1, 8):   # tick marks, so the turning is readable between emblems
 			var tick := MeshInstance3D.new()
 			var tb := BoxMesh.new()
