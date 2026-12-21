@@ -67,6 +67,7 @@ var joined := -1          # R4-23: the Conjunction's second ring (-1 outside pha
 var locked_ring := -1     # the ring tethered to the core while it is open
 var break_gauge := 0.0
 var break_max := 1.0
+var pressure := RoyalPressure.new(self, [], Enums.Element.NEUTRAL)   # step 364: the hold and no chained topples; no guards, no circles
 var gem_max := 1.0
 var gem_hp: Array[float] = [1.0, 1.0, 1.0]
 var gem_dark: Array[bool] = [false, false, false]
@@ -164,7 +165,7 @@ func phase_name() -> String:
 
 
 func gap() -> float:
-	return Tuning.ZS_GAP[phase] * SpireLeviathan.gap_mult(mode) * (0.6 if live_rings().is_empty() else 1.0) / orrery_speed()
+	return Tuning.ZS_GAP[phase] * SpireLeviathan.gap_mult(mode) * (0.6 if live_rings().is_empty() else 1.0) / orrery_speed() * pressure.gap_share()
 
 
 ## The ALIGN glow is the borrowed move's first warning: like a tell, never shortened (not even by the enrage).
@@ -326,6 +327,10 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 	return d * Tuning.ZS_OPEN_MULT if is_open() and not result.get("dot", false) else d
 
 
+func hp_floor() -> float:
+	return pressure.hp_floor()
+
+
 func receive(result: Dictionary, from: Node = null) -> void:
 	if is_dead():
 		return
@@ -334,6 +339,13 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		if is_inside_tree() and shield_sparks % 4 == 1:
 			popup_text("Shielded: reflect sunlight onto the crown", RING_COL[SUN])
 			Sfx.play("bulwark_clank", _crown_point(), -4.0, 1.6)
+		return
+	if pressure.blocks(result):   # held: its HP stands, but the open ring's gem still takes the blow
+		if stage == Stage.LOCK and result.get("star", false):
+			if locked_ring == STAR:
+				_gem_damage(STAR, gem_max * Tuning.ZS_STAR_GEM)
+		elif stage == Stage.LOCK and locked_ring >= 0 and not result.get("dot", false):
+			_gem_damage(locked_ring, modify_incoming(float(result.damage), result))
 		return
 	var before := hp
 	super.receive(result, from)
@@ -350,14 +362,16 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if stage == Stage.LOCK and locked_ring >= 0 and not dot:
 		_gem_damage(locked_ring, taken)   # the gem of the locked ring only, never on a topple
 	if stage not in [Stage.TOPPLED, Stage.ROAR] and not dot:
-		break_gauge += taken * (Tuning.ZS_OPEN_GAUGE if is_open() else 1.0)
+		if pressure.gauge_open():
+			break_gauge += taken * (Tuning.ZS_OPEN_GAUGE if is_open() else 1.0)
 
 
 ## A parry or a stun weapon doesn't daze a boss; it only shakes the break gauge.
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
 	if is_dead() or stage in [Stage.TOPPLED, Stage.ROAR] or moves.committed():
 		return
-	break_gauge += break_max * 0.15
+	if pressure.gauge_open():
+		break_gauge += break_max * 0.15
 
 
 func _gem_damage(ring: int, amount: float) -> void:
@@ -443,6 +457,7 @@ func star_hit() -> void:
 
 func _topple() -> void:
 	topples += 1
+	pressure.toppled()
 	break_gauge = 0.0
 	break_max *= Tuning.ZS_BREAK_GROWTH
 	moves.cancel_all()
@@ -480,6 +495,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	moves.tick(delta)
+	pressure.tick(delta, true)
 	if echo != null:
 		if is_instance_valid(echo) and not echo.is_dead() and echo.beat != RoyalEcho.Beat.GONE:
 			echo.tick(delta)
@@ -772,6 +788,7 @@ func _enter_lock() -> void:
 
 
 func _end_lock() -> void:
+	pressure.move_done()   # a whole cycle (own move, borrowed move, lock) counts as one
 	locked_ring = -1
 	chosen = -1
 	if Vector2(global_position.x - center.x, global_position.z - center.z).length() > 1.5:
@@ -784,6 +801,7 @@ func _end_lock() -> void:
 
 func _advance_phase() -> void:
 	phase += 1
+	pressure.phase_began()
 	_enter(Stage.ROAR, ROAR_TIME)
 	animate("zv_roar", ROAR_TIME)
 	if is_inside_tree():
@@ -1145,6 +1163,7 @@ func _tick_visuals() -> void:
 
 func clear_arena() -> void:
 	moves.cancel_all()
+	pressure.clear()
 	if echo_live():
 		echo.vanish(false)
 	echo = null

@@ -410,6 +410,9 @@ left phase 1. All three now own a `RoyalPressure` (`scripts/enemies/royal_pressu
   20 s and 3 s after a phase turns, 4 / 5 / 6 / 6 alive at most by mode. No XP or loot; they go when the Royal falls.
 - **Star-strikes:** a red circle (2.6 m, 1.1 s) under the player where they stand, 1 / 2 / 3 in a row by phase, every 6 / 5 / 4 s. None in
   a topple or a roar, during Glare (you must hold the shade) or Mirror Phase.
+- **The Zenith Sovereign** (step 364) has the hold and the topple rule only (no guards, no circles, HP unchanged); a "move" there is a whole
+  cycle (own move, borrowed move, lock), and its open gem still takes blows while it is held. `sovereign_run.gd -- dps=3500 hit=0.8`: 57 s before,
+  106 s after; the bot's 330 dps stays near 6 min.
 - `tools/royal_run.gd` plays the fights at a given damage per second (no guards): `-- dps=330,1000,3500`.
 
 ## The Solarch (step 329, plan row R4-16; the Sun Royal)
