@@ -286,7 +286,7 @@ const HIDES := {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("3a3468"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"zenith_sovereign": {
-		"main": [Color("f0dcac"), CLOTH, 0.5, 0.85, 0.0], "belly": [Color("f3ead2"), CLOTH, 0.4, 0.7, 0.0], "dark": [Color("505a96"), CLOTH, 0.5, 0.8, 0.0],
+		"main": [null, CLOTH, 0.5, 0.85, 0.0], "belly": [Color("f3ead2"), CLOTH, 0.4, 0.7, 0.0], "dark": [Color("505a96"), CLOTH, 0.5, 0.8, 0.0],
 		"accent": [Color("fff4de"), Vector3.ONE * 2.5, 0.5, 0.55, 0.0], "metal": [Color("ffb03e"), Vector3.ONE * 5.0, 0.3, 0.35, 0.45], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"starstag": {
 		"main": [Color("6c81a4"), FUR, 0.6, 0.9, 0.0], "belly": [Color("eef0f4"), FUR, 0.5, 0.9, 0.0], "dark": [Color("2c3856"), FUR, 0.6, 0.9, 0.0],
