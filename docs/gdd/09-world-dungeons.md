@@ -574,7 +574,7 @@ gold seams and the R4-05 star-glass props (`SkyKit`) under the approved golden-h
 | Custodian | HP 1,350 +115/level; bot fight ~77 s | step 249 |
 | Specimen Zero | the Matriarch's row (3,900 +250/level) by decision D12; Lv 52 on Normal against a Lv 55 player, 67 against 70 on Hard | step 258 |
 | Clear time ranks | S 12:00, A 17:00, B 23:00, C 31:00 (provisional) | `Records.TIMES` |
-| R3-19 (step 265, Normal, one run per build, no retune) | skilled-player damage share of max HP, field: random gear 703%, crit build 454%, tank build 86%; worst Crucible rooms 105-184% (generators 1 and 2, lab 2) on random gear, 61-134% on the crit build, against region 1's ~45-51% ambush baseline. Arrival: Hollow clear gives Lv 41-42. Hits to kill: Zero 143, Patient Nine 47, Custodian 142. Not measured: Hard, Chill jumps and lasers, repeats | `docs/handoff/r3-19-balance.md` |
+| R3-19 (step 265, Normal, one run per build, no retune) | skilled-player damage share of max HP, field: random gear 703%, crit build 454%, tank build 86%; worst Crucible rooms 105-184% (generators 1 and 2, lab 2) on random gear, 61-134% on the crit build, against region 1's ~45-51% ambush baseline. Arrival: Hollow clear gives Lv 41-42. Hits to kill: Zero 143, Patient Nine 47, Custodian 142. Not measured: Hard, Chill jumps and lasers, repeats | `docs/region3/r3-19-balance.md` |
 | Lockdown Siege | 7 waves (Hard 8), 91 walkers | GDD 19 |
 | Perf | `aetherworks` 1,742 calls / 1.20M triangles, `crucible` 864 / 255k | docs/perf, step 268 |
 

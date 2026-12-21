@@ -24,6 +24,8 @@ const GLYPH := Color(0.62, 0.86, 1.0)
 
 const CLOUD_SHADER := "res://scripts/visuals/shaders/sky_cloud.gdshader"
 const AURORA_SHADER := "res://scripts/visuals/shaders/sky_aurora.gdshader"
+## The deep starry sky under the isles (step 349): what shows between them, far below the cloud banks.
+const VOID_SHADER := "res://scripts/visuals/shaders/sky_void.gdshader"
 
 static var _meshes := {}
 static var _mats := {}
@@ -91,6 +93,8 @@ static func material(slot: String) -> Material:
 			m = EnvMaterials.shader_material(CLOUD_SHADER, {})
 		"aurora":
 			m = EnvMaterials.shader_material(AURORA_SHADER, {})
+		"void":
+			m = EnvMaterials.shader_material(VOID_SHADER, {})
 		_:
 			m = EnvMaterials.flat(STONE)
 	_mats[slot] = m

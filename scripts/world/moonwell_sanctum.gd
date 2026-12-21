@@ -100,8 +100,8 @@ const ANCHOR_HEIGHT := 3.0
 const RIM_INSET := 1.0
 ## Wave kinds (Encounter.REGION4_KINDS; costs in Encounter.COST): the hall's three waves, each within 11 points.
 const HALL_WAVES := [
-	[{"kind": "Starshell Sentinel", "count": 1}, {"kind": "Skyrake", "count": 4}, {"kind": "Aurorawing", "count": 1}],
-	[{"kind": "Comet Toad", "count": 1}, {"kind": "Starmote", "count": 4}, {"kind": "Prism Sentry", "count": 1},
+	[{"kind": "Starshell Sentinel", "count": 1}, {"kind": "Skyrake", "count": 4}, {"kind": "Tidemoth", "count": 1}],
+	[{"kind": "Comet Toad", "count": 1}, {"kind": "Starmote", "count": 4}, {"kind": "Tidemoth", "count": 1},
 		{"kind": "Cloudmaw", "count": 1}],
 	[{"kind": "Zenith Marshal", "count": 1}, {"kind": "Voidstalker", "count": 2}, {"kind": "Skyrake", "count": 3}],
 ]
@@ -111,9 +111,9 @@ const PATROLS := ["Starshell Sentinel"]
 const DRESSING := {
 	"floor": Color(0.5, 0.52, 0.58), "room_floor": Color(0.62, 0.63, 0.68),
 	"wall": Color(0.66, 0.67, 0.72), "trim": Color(0.55, 0.57, 0.64),
-	"moss": Color(0.5, 0.63, 0.38), "vein": Color(1.0, 0.74, 0.28),
+	"moss": Color(0.68, 0.7, 0.78), "vein": Color(1.0, 0.74, 0.28),
 	"water_deep": Color(0.42, 0.5, 0.66), "water_shallow": Color(0.62, 0.7, 0.82),
-	"puddle": Color(0.5, 0.58, 0.72), "weed": Color(0.5, 0.63, 0.38),
+	"puddle": Color(0.5, 0.58, 0.72), "weed": Color(0.68, 0.7, 0.78),
 	"coral": [Color(0.86, 0.88, 0.96), Color(0.78, 0.8, 0.94), Color(0.94, 0.9, 0.78)],
 	"corner_props": ["column", "rubble", "column"],
 	"room_light": Color(0.78, 0.82, 1.0), "room_light_energy": 1.0,
@@ -185,6 +185,7 @@ func _build() -> void:
 	exit_door.used.connect(func(p): exit_requested.emit(p))
 	for cell in layout.find("P"):
 		_patrol(PATROLS[0], layout.center_v(cell) + Vector3(0, 0.1, 0))
+	SkyMurals.place_in(self, SkyMurals.for_dungeon(ID))   # step 346: the star murals
 
 	# The one ambush: the hall, three waves, the moon's wells in its corners (combined, GDD 14).
 	hall = _ambush("A", &"hall", HALL_WAVES)
@@ -225,14 +226,13 @@ func _build() -> void:
 
 ## A cloud sea far under the floor: what a bridge's gap shows, and where a fall is headed.
 func _build_sea() -> void:
-	var bb := layout.bounds().grow(60.0)
+	var bb := layout.bounds().grow(120.0)
 	sea = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = bb.size
 	sea.mesh = plane
-	sea.material_override = EnvMaterials.shader_material(SkyKit.CLOUD_SHADER,
-		{"top_color": Color(0.74, 0.8, 0.9), "under_color": Color(0.52, 0.6, 0.76)})
-	sea.position = Vector3(bb.get_center().x, -14.0, bb.get_center().y)
+	sea.material_override = SkyKit.material("void")   # the starry deep (step 349)
+	sea.position = Vector3(bb.get_center().x, -40.0, bb.get_center().y)
 	add_child(sea)
 
 

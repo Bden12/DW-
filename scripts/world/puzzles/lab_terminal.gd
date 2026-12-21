@@ -10,6 +10,7 @@ extends Interactable
 signal read_log(term: LabTerminal, player: PlayerController)
 
 var entry: Dictionary = {}
+var title := "Lab terminal"   # step 346: a star mural reads "Star mural"
 var read := false
 var _screen: MeshInstance3D
 var _mat: StandardMaterial3D
@@ -28,7 +29,7 @@ func _ready() -> void:
 	_mat.emission_enabled = true
 	_screen.material_override = _mat
 	add_child(_screen)
-	Interactable.label(self, "Lab terminal", Color(0.7, 0.95, 0.9), 2.2, 36)
+	Interactable.label(self, title, Color(0.7, 0.95, 0.9), 2.2, 36)
 	_paint()
 
 
@@ -43,6 +44,8 @@ func _paint() -> void:
 
 
 func prompt() -> String:
+	if String(entry.get("kind", "")) == "mural":
+		return "study the star mural"
 	return "re-read the lab log" if read else "read the lab log"
 
 
