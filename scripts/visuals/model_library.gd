@@ -104,8 +104,6 @@ static func build(id: StringName, color: Color, element: Enums.Element) -> Creat
 			b._dress(load(art) as PackedScene)
 			if HIDES.has(id):
 				b._hide(id)
-		if id == &"lunarch":
-			b._lunarch_extras()   # after the art replaced the stand-in: the moon-disk and crescents ride on its joints
 	else:
 		b._r_fallback()
 	return m
@@ -114,7 +112,7 @@ static func build(id: StringName, color: Color, element: Enums.Element) -> Creat
 static func art_path(id: StringName) -> String:
 	if NPC_IDS.has(id):
 		return PersonModel.art_of(id)
-	var p := ART_DIR + String(&"tidemoth" if id == &"lunarch" else id) + ".glb"   # the Lunarch wears the Tidemoth's art (step 330)
+	var p := ART_DIR + String(id) + ".glb"
 	return p if ResourceLoader.exists(p) else ""
 
 
@@ -180,6 +178,16 @@ func _dress(scene: PackedScene) -> void:
 const FUR := Vector3(9.0, 2.2, 6.0)
 const CLOTH := Vector3(8.0, 1.2, 8.0)
 const HIDES := {
+	# Step 337: the player's line (monsters_hero.py): white coat, black fur, leather and brass.
+	&"cindrel": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f3e6cf"), FUR, 0.5, 0.9, 0.0], "accent": [Color("221d20"), FUR, 0.6, 0.9, 0.0], 
+		"dark": [Color("5c3b26"), CLOTH, 0.7, 0.8, 0.0], "metal": [Color("c9a254"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"pyrefang": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f3e6cf"), FUR, 0.5, 0.9, 0.0], "accent": [Color("221d20"), FUR, 0.6, 0.9, 0.0], 
+		"dark": [Color("5c3b26"), CLOTH, 0.7, 0.8, 0.0], "metal": [Color("c9a254"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"magmaul": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f3e6cf"), FUR, 0.5, 0.9, 0.0], "accent": [Color("221d20"), FUR, 0.6, 0.9, 0.0], 
+		"dark": [Color("3b302b"), Vector3.ONE * 3.0, 0.9, 0.85, 0.0], "metal": [Color("c9a254"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"gristlehop": {
 		"main": [null, FUR, 0.9, 0.95, 0.0], "belly": [Color("d2c398"), FUR, 0.7, 0.95, 0.0],
 		"dark": [Color("4f4834"), FUR, 1.1, 0.95, 0.0], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
@@ -1577,25 +1585,11 @@ func _r_gloam_matriarch() -> void:
 
 
 ## Lunarch (step 330, R4-18) — the Moon Royal: the Tidemoth's frame (the game scales it x3.2, Lunarch.MODEL_SCALE) with a
-## crescent over each wing and a glowing moon-disk on its back (nodes named "disk": hidden when it shatters).
+## crescent over each wing and a glowing moon-disk on its back (nodes named "disk": hidden when it shatters). Its own art since step 337.
 func _r_lunarch() -> void:
 	_r_tidemoth()
-
-
-func _lunarch_extras() -> void:
-	var h := model.hips
-	var disk := Node3D.new()
-	disk.name = "disk"
-	h.add_child(disk)
-	var made: Array = []
-	made.append(part(disk, "ball", Vector3(0.62, 0.1, 0.62), Vector3(0, 0.42, 0.1), glow))                     # the moon-disk
-	made.append(part(disk, "ball", Vector3(0.36, 0.12, 0.36), Vector3(0, 0.5, 0.1), accent))
-	for side in [1.0, -1.0]:
-		made.append(part(h, "pill", Vector3(0.05, 0.9, 0.05), Vector3(0.95 * side, 0.12, 0.05), accent, Vector3(0, 0, 70 * side)))   # crescent edge
-		made.append(part(h, "ball", Vector3(0.5, 0.05, 0.3), Vector3(0.8 * side, 0.1, -0.1), dark))
-	for mi: MeshInstance3D in made:   # tracked slot materials, like the art's (variant tints and flashes reach them)
-		mi.set_surface_override_material(0, mi.material_override)
-		mi.material_override = null
+	var disk := pivot(model.hips, Vector3(0, 0.42, 0.1), "disk")   # the stand-in's disk; the art (step 337) has its own mesh "Hips__disk"
+	part(disk, "cyl", Vector3(0.62, 0.08, 0.62), Vector3.ZERO, glow)
 
 
 ## Specimen Zero (step 247, R3-16) — the Crucible's boss: a hunched grafted creature locked in a containment harness

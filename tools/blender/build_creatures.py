@@ -21,6 +21,7 @@ from kit import Creature, Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, tip, t
 import monsters  # noqa: E402
 import monsters_gloam
 import monsters_guard
+import monsters_hero
 import monsters_lab
 import monsters_sky
 import monsters_wild
@@ -2607,10 +2608,11 @@ BUILDERS = {
     "overseer": monsters_lab.overseer,
     "guard_drone": monsters_lab.guard_drone,
     "repair_drone": monsters_lab.repair_drone,
-    # "cindrel" is not built here any more: her look is the fox character, converted by
-    # tools/blender/fox_to_cindrel.py (the salamander builder above is kept for reference).
-    "pyrefang": pyrefang,
-    "magmaul": magmaul,
+    # Step 337: the player's line redrawn in monsters_hero.py (the fox conversion, tools/blender/fox_to_cindrel.py, and the
+    # builders above are kept for reference).
+    "cindrel": monsters_hero.cindrel,
+    "pyrefang": monsters_hero.pyrefang,
+    "magmaul": monsters_hero.magmaul,
     # Steps 319-325: regions 1 to 4 redrawn in monsters*.py. The builders above stay for what wraps them (Patient Nine, Sporewing...).
     "gristlehop": monsters.gristlehop,
     "mirebulb": monsters.mirebulb,
@@ -2639,6 +2641,7 @@ BUILDERS = {
     "tidemoth": monsters_sky.tidemoth,
     "starstag": monsters_sky.starstag,
     "astrarch": monsters_sky.astrarch,
+    "lunarch": monsters_sky.lunarch,
     "sentry": monsters_lab.sentry,
     "bulwark": monsters_lab.bulwark,
     "custodian": monsters_lab.custodian,
