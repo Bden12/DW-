@@ -6,12 +6,12 @@ extends Node3D
 ## A wave of light runs along it in order, from the trial toward the first Starhook chain, so it reads as a
 ## direction even from the middle. No collision; the map is untouched (cells still uncover as you walk).
 
-const LIFT := 0.6           # m over the ground
-const BASE := 0.35          # emission between waves
-const PEAK := 3.2           # emission as the wave passes
+const LIFT := 0.9           # m over the ground
+const BASE := 0.6           # emission between waves
+const PEAK := 4.5           # emission as the wave passes
 const SPEED := 9.0          # glyphs a second the wave travels
 const GAP := 14.0           # glyphs between one wave and the next
-const COLOR := Color(0.75, 0.92, 1.0)   # StarAnchor's blue-white
+const COLOR := Color(0.6, 0.86, 1.0)   # a shade bluer than StarAnchor's, to stand off the white star-dust road
 
 var glyphs: Array[MeshInstance3D] = []
 var _mats: Array[StandardMaterial3D] = []
@@ -21,7 +21,7 @@ var _t := 0.0
 ## `points` in world space, already spaced along the walk, first at the trial.
 func build(points: Array) -> void:
 	var mesh := PrismMesh.new()   # a small diamond: two prisms back to back read as a star glyph
-	mesh.size = Vector3(0.32, 0.32, 0.06)
+	mesh.size = Vector3(0.55, 0.5, 0.08)
 	for i in points.size():
 		var m := StandardMaterial3D.new()
 		m.albedo_color = COLOR
@@ -40,7 +40,7 @@ func build(points: Array) -> void:
 		low.material_override = m
 		low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		low.rotation.z = PI
-		low.position.y = -0.32
+		low.position.y = -0.5
 		g.add_child(low)
 		g.rotation.y = i * 0.7   # each turns slowly, out of step with its neighbours
 		add_child(g)
