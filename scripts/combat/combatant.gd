@@ -76,6 +76,11 @@ func modify_incoming(damage: float, _result: Dictionary) -> float:
 	return damage
 
 
+## The HP a blow can't take this body below (step 360: a Royal can't be burst past a phase). 0 = it can die.
+func hp_floor() -> float:
+	return 0.0
+
+
 ## result is a DamageCalc.roll() dictionary.
 func receive(result: Dictionary, _from: Node = null) -> void:
 	if is_dead():
@@ -96,7 +101,7 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 			_on_barrier_broken()
 	result = result.duplicate()
 	result.damage = roundi(dmg)
-	hp = maxf(hp - result.damage, 0.0)
+	hp = maxf(hp - result.damage, minf(hp, hp_floor()))
 	if absorbed and result.damage == 0:
 		popup_text("Warded", Color(1, 1, 1))
 	elif not result.get("heal", false):

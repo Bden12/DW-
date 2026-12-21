@@ -485,7 +485,7 @@ const ENEMY_TEXT := {
 	"Astrarch": {"what": "The Royal of the Starfall Sanctum: a stag whose body is a constellation, in an empty star-map arena.",
 		"special": "Starfall (a volley of falling stars), Constellation Lines (lines between the star nodes go live in sequence), Comet Charge.",
 		"tell": "Red rings close on the floor before the stars land; the lines show red before they burn gold; a red lane before it charges.",
-		"answer": "Step out of the rings, jump the low lines, step off the tall ones. A star's crater is a Starhook anchor for six seconds: pull the burning star into its crown. It kneels after Starfall; a charge that misses pins its antlers in the wall."},
+		"answer": "Step out of the rings, jump the low lines, step off the tall ones. A star's crater is a Starhook anchor for six seconds: pull the burning star into its crown. It kneels after Starfall; a charge that misses pins its antlers in the wall. Guards drop in and red circles land where you stand, so keep moving. Hurt it too fast and it turns blue (Unbroken) until it has made its moves."},
 	"Zenith Sovereign": {"what": "The master of the Orrery Citadel: a robed celestial at the heart of a great orrery of three turning rings, gold Sun, silver Moon, white Star.",
 		"special": "Zenith Lance, Orbit and Crown Pull of its own, and a signature move borrowed from the Solarch, Lunarch or Astrarch each cycle.",
 		"tell": "A pillar warning on you, then two where you will run; spheres hang dim before they sweep out; the floor ring shows before it turns. The ring that will lend its move glows softly, then eases onto the north line with a long light and its own chime.",
@@ -494,14 +494,14 @@ const ENEMY_TEXT := {
 		"special": "A sweeping beam from its shoulders (low, then tall), a lunge-slam that leaves a shock puddle; in the Breach, coolant channels and prisms.",
 		"tell": "Its core flares and the beam's start lies red on the floor, with a blue ring where the tall beam has its gap; a red lane before it lunges.",
 		"answer": "Jump the low beam, stand in the blue ring for the tall one, then hit its bare core while it vents. Step out of the lane and it pins its own arm."},
-	"Solarch": {"what": "The Sun Royal and the boss of the Dawn Sanctum: a great winged lion with a corona mane, alone in a round sun-court of four shade pillars and four turnable mirrors.",
+	"Solarch": {"what": "The Sun Royal and the boss of the Dawn Sanctum: a great winged lion with a corona mane, in a round sun-court of four shade pillars and four turnable mirrors.",
 		"special": "Corona Beam (a beam that sweeps and bounces off the mirrors), Sunfall Pounce (a leap that leaves a molten ring), Glare (the whole court burns). Fire blows hurt more without Fire resistance.",
 		"tell": "Its mane flares and the beam's first and last lines lie red on the floor, bounces included; a red circle where you stand before the pounce; the court glows red for 2.5 s before Glare, with the pillars' shade in blue.",
-		"answer": "Keep out of the swept lines or put a pillar between you and the beam, jump clear of the red circle, and stand in a pillar's shade for the Glare. When the mane dims it pants: hit it then, or from behind, to break the corona."},
+		"answer": "Keep out of the swept lines or put a pillar between you and the beam, jump clear of the red circle, and stand in a pillar's shade for the Glare. When the mane dims it pants: hit it then, or from behind, to break the corona. Guards drop in and red circles land where you stand, so keep moving. Hurt it too fast and it turns blue (Unbroken) until it has made its moves."},
 	"Lunarch": {"what": "The Moon Royal of the Moonwell Sanctum: a vast moon moth with crescent wings and a glowing moon-disk on its back, over five isles in the cloud sea.",
 		"special": "Gravity Well (a pull you can out-walk, then a push), Tide Ring (a low wave you jump; two at once late), and Mirror Phase: two moon copies that hit but take no damage.",
 		"tell": "A violet ring with a red core under you; a ring filling out across the floor from the moth; a red lane from each copy. The real moth casts a shadow on the ground; the copies have none.",
-		"answer": "Jump the tide ring, walk out of the well, and watch the shadow in Mirror Phase. After a tide ring it folds its wings and sinks: hit it hard, and hook the star anchor over its back to break the moon-disk."},
+		"answer": "Jump the tide ring, walk out of the well, and watch the shadow in Mirror Phase. After a tide ring it folds its wings and sinks: hit it hard, and hook the star anchor over its back to break the moon-disk. Guards drop in and red circles land where you stand, so keep moving. Hurt it too fast and it turns blue (Unbroken) until it has made its moves."},
 }
 
 ## Boss entries in tiers: what you read before and after beating them. `spoiler` is the notice

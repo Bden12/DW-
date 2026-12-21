@@ -144,7 +144,7 @@ const RK_GLARE_BLOW := 2.0
 ## The Solarch itself (GDD 18 "The Solarch"): at least 1.3x Specimen Zero (owner's pick) from damage, HP and the gaps, never
 ## from adds. A Fire blow hits SOL_FIRE_BONUS harder on a player with no Fire resistance. The mane takes SOL_MANE_SHARE of the
 ## base HP; the break gauge SOL_BREAK_SHARE; the mirrors turn every SOL_TURN_EVERY s in phase 2, a pillar falls every SOL_FALL_EVERY s in phase 3.
-const SOL_HP_MULT := 3.0
+const SOL_HP_MULT := 4.5   # step 360: 3.0 x 1.5 (all three Royals)
 const SOL_DEF_MULT := 1.25
 const SOL_DMG_MULT := 1.7
 const SOL_FIRE_BONUS := 0.25
@@ -183,7 +183,7 @@ const RK_LINES_BLOW := 1.2
 ## crown AS_CROWN_SHARE, and a hook-pulled star takes AS_STAR_CROWN of the crown (a pinned hit counts in full). Phase 2: the
 ## nodes round the rim at AS_RIM_SPEED rad/s. Phase 3: a trickle of AS_TRICKLE_COUNT stars every AS_TRICKLE_CD s, never a kneel.
 ## AS_GAP is the quiet between moves by phase; Lines go live AS_LINES_AT_ONCE at a time (broken: AS_LINES_BROKEN).
-const AS_HP_MULT := 3.3
+const AS_HP_MULT := 4.95   # step 360: 3.3 x 1.5
 const AS_DEF_MULT := 1.3
 const AS_DMG_MULT := 1.6
 const AS_BREAK_SHARE := 0.10
@@ -302,7 +302,30 @@ const SZ_DMG_MULT := 1.2
 ## they are dead it stays open SZ_STUN_OPEN s, then fights on with the patterns slower (SZ_PAT_AFTER).
 const SZ_DEF_MULT := 1.25
 ## Step 330 (R4-18): the Lunarch's health, a Royal at 1.3x Specimen Zero's (SZ_HP_MULT x 1.3) on the same base row.
-const LUNARCH_HP_MULT := 3.25
+const LUNARCH_HP_MULT := 4.875   # step 360: 3.25 x 1.5
+## Step 360 (owner's playtest: a Lv 66 build killed each Royal in 15 s; GDD 18 "The Royals' pressure"; RoyalPressure). The moves a
+## Royal finishes in a phase before its HP can pass the phase's end (in the last phase it holds at RP_LAST_HOLD of max HP) and
+## after a topple before its break gauge fills again. Guards: RP_ADD_COUNT[mode] regular enemies every RP_ADD_CD s (the first after
+## RP_ADD_FIRST, RP_ADD_PHASE after a phase turns), RP_ADD_MAX[mode] alive at most, HP x RP_ADD_HP, RP_ADD_RING m round the player.
+## Star-strikes: every RP_STRIKE_CD[phase] s, RP_STRIKE_COUNT[phase] circles in a row under the player, RP_STRIKE_STEP s apart.
+const RP_PHASE_MOVES := 2
+const RP_TOPPLE_MOVES := 2
+const RP_LAST_HOLD := 0.05
+const RP_HELD_GAP := 0.3                  # the gap between moves x this while its HP is held
+const RP_ADD_FIRST := 5.0
+const RP_ADD_PHASE := 3.0
+const RP_ADD_CD := 20.0
+const RP_ADD_COUNT := [3, 3, 4, 4]        # one per Enums.Mode
+const RP_ADD_MAX := [4, 5, 6, 6]          # one per Enums.Mode
+const RP_ADD_HP := 0.7
+const RP_ADD_RING := 6.0
+const RP_STRIKE_FIRST := 3.0
+const RP_STRIKE_CD := [6.0, 6.0, 5.0, 4.0]
+const RP_STRIKE_COUNT := [1, 1, 2, 3]
+const RP_STRIKE_STEP := 0.7
+const RP_STRIKE_TELL := 1.1
+const RP_STRIKE_RADIUS := 2.6
+const RP_STRIKE_BLOW := 1.4
 ## Step 343 (R4-27): every Lunarch blow x this. Its strength is Zero's x1.3, but Zero's own blows carry SZ_DMG_MULT 1.2
 ## (step 260), so without this the Lunarch hit only ~1.09x Zero for the same player (Solarch and Astrarch ~1.36x; plan
 ## "Elements bite": about 1.35x). 1.2 offsets Zero's x1.2: the tide ring goes from 24% to 29% of the arriving player's HP.
@@ -450,6 +473,11 @@ const LIGHT_DODGE := 0.15
 
 static func is_light(family: String) -> bool:
 	return archetype_spd(family) >= 0.10
+
+
+## A regular enemy's damage share at `level` (REGULAR_DMG, then the late climb).
+static func regular_dmg(level: int) -> float:
+	return REGULAR_DMG * lerpf(1.0, REGULAR_DMG_LATE, clampf(inverse_lerp(REGULAR_DMG_LV0, REGULAR_DMG_LV1, level), 0.0, 1.0))
 
 
 static func archetype_spd(family: String) -> float:
@@ -945,6 +973,11 @@ const SKY_RESIST_CHEST_CHANCE := 0.35
 ## player targets (GDD 09 Balance model), cut to ×0.63 after the weapon -15% pass, and raised 15%
 ## to ×0.72 at the owner's call (step 239). Elites still hit twice as hard (VARIANT_MULTS).
 const REGULAR_DMG := 0.72
+## Step 360 (owner's playtest: regular enemies "barely tickle you"): from enemy level LV0 a regular's damage climbs, to x LATE at
+## LV1 and above, on every mode. Player DEF outgrows enemy STR there (a Lv 66 build took about 1% of its HP a blow).
+const REGULAR_DMG_LV0 := 44
+const REGULAR_DMG_LV1 := 54
+const REGULAR_DMG_LATE := 2.8   # 2.2, then "a little harder" (owner, same day)
 ## Regular enemies' attack and special cooldowns run down this much faster (about 26% shorter),
 ## so the crowd keeps up the pressure a skilled player has to guard, parry and dodge (GDD 09
 ## Balance model). Tells and recoveries are unchanged; bosses and mini-bosses keep their own loop.
