@@ -1,4 +1,4 @@
-# R3-19 balance pass: measured, not finished (step 265, branch claude/r3-19-balance)
+# R3-19 balance pass: measured numbers (row closed by the owner; was a handoff note) (step 265, branch claude/r3-19-balance)
 
 No tuning applied. Normal only; Hard, jumps-under-Chill and a repeat set are still open.
 
