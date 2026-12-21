@@ -212,9 +212,9 @@ const BOARD_ORDER := [2, 0, 3, 1, 4]
 const DRESSING := {
 	"floor": Color(0.56, 0.55, 0.52), "room_floor": Color(0.68, 0.67, 0.63),
 	"wall": Color(0.62, 0.64, 0.7), "trim": Color(0.74, 0.7, 0.58),
-	"moss": Color(0.45, 0.58, 0.34), "vein": Color(1.0, 0.74, 0.28),
+	"moss": Color(0.74, 0.66, 0.42), "vein": Color(1.0, 0.74, 0.28),
 	"water_deep": Color(0.55, 0.62, 0.78), "water_shallow": Color(0.74, 0.8, 0.92),
-	"puddle": Color(0.6, 0.68, 0.82), "weed": Color(0.5, 0.62, 0.38),
+	"puddle": Color(0.6, 0.68, 0.82), "weed": Color(0.74, 0.66, 0.42),
 	"coral": [Color(1.0, 0.85, 0.5), Color(0.8, 0.85, 0.95), Color(0.93, 0.88, 0.7)],
 	"corner_props": ["crystals", "column", "rubble", "crystals"],
 	"room_light": Color(0.95, 0.92, 0.82), "room_light_energy": 1.15,
@@ -332,7 +332,7 @@ func _build() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = bb.size
 	cloud.mesh = plane
-	cloud.material_override = SkyKit.material("cloud")
+	cloud.material_override = SkyKit.material("void")   # the starry deep (step 349)
 	cloud.position = Vector3(bb.get_center().x, -8.0, bb.get_center().y)
 	add_child(cloud)
 	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
@@ -758,8 +758,7 @@ func shatter() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(160, 160)
 	sea.mesh = plane
-	sea.material_override = EnvMaterials.shader_material(SkyKit.CLOUD_SHADER,
-		{"top_color": Color(0.74, 0.8, 0.9), "under_color": Color(0.52, 0.6, 0.76)})
+	sea.material_override = SkyKit.material("void")   # the starry deep (step 349)
 	sea.position = c + Vector3(0, -14.0, 0)
 	add_child(sea)
 	_phase3_nodes.append(sea)

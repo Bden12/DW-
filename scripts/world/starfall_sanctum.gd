@@ -78,9 +78,9 @@ const ARENA_PAIRS := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 3]]
 const DRESSING := {
 	"floor": Color(0.64, 0.64, 0.62), "room_floor": Color(0.76, 0.75, 0.7),
 	"wall": Color(0.58, 0.6, 0.66), "trim": Color(0.8, 0.79, 0.74),
-	"moss": Color(0.5, 0.63, 0.38), "vein": Color(1.0, 0.74, 0.28),
+	"moss": Color(0.78, 0.76, 0.66), "vein": Color(1.0, 0.74, 0.28),
 	"water_deep": Color(0.45, 0.55, 0.7), "water_shallow": Color(0.7, 0.78, 0.9),
-	"puddle": Color(0.55, 0.65, 0.8), "weed": Color(0.5, 0.63, 0.38),
+	"puddle": Color(0.55, 0.65, 0.8), "weed": Color(0.78, 0.76, 0.66),
 	"coral": [Color(0.93, 0.88, 0.7), Color(0.8, 0.85, 0.95), Color(1.0, 0.9, 0.6), Color(0.75, 0.8, 0.9)],
 	"corner_props": ["crystals", "column", "rubble", "crystals"],
 	"room_light": Color(0.85, 0.9, 1.0), "room_light_energy": 1.1,
@@ -377,7 +377,7 @@ func _cloud_sea() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = bb.size
 	m.mesh = plane
-	m.material_override = SkyKit.material("cloud")
+	m.material_override = SkyKit.material("void")   # the starry deep (step 349)
 	m.position = Vector3(bb.get_center().x, -6.0, bb.get_center().y)
 	add_child(m)
 

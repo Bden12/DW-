@@ -111,9 +111,9 @@ const PATROLS := ["Starshell Sentinel"]
 const DRESSING := {
 	"floor": Color(0.5, 0.52, 0.58), "room_floor": Color(0.62, 0.63, 0.68),
 	"wall": Color(0.66, 0.67, 0.72), "trim": Color(0.55, 0.57, 0.64),
-	"moss": Color(0.5, 0.63, 0.38), "vein": Color(1.0, 0.74, 0.28),
+	"moss": Color(0.68, 0.7, 0.78), "vein": Color(1.0, 0.74, 0.28),
 	"water_deep": Color(0.42, 0.5, 0.66), "water_shallow": Color(0.62, 0.7, 0.82),
-	"puddle": Color(0.5, 0.58, 0.72), "weed": Color(0.5, 0.63, 0.38),
+	"puddle": Color(0.5, 0.58, 0.72), "weed": Color(0.68, 0.7, 0.78),
 	"coral": [Color(0.86, 0.88, 0.96), Color(0.78, 0.8, 0.94), Color(0.94, 0.9, 0.78)],
 	"corner_props": ["column", "rubble", "column"],
 	"room_light": Color(0.78, 0.82, 1.0), "room_light_energy": 1.0,
@@ -230,8 +230,7 @@ func _build_sea() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = bb.size
 	sea.mesh = plane
-	sea.material_override = EnvMaterials.shader_material(SkyKit.CLOUD_SHADER,
-		{"top_color": Color(0.74, 0.8, 0.9), "under_color": Color(0.52, 0.6, 0.76)})
+	sea.material_override = SkyKit.material("void")   # the starry deep (step 349)
 	sea.position = Vector3(bb.get_center().x, -14.0, bb.get_center().y)
 	add_child(sea)
 

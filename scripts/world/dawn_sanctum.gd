@@ -112,9 +112,9 @@ const FLARE_AT := [Vector3(0, 0, -8), Vector3(-7, 0, 5), Vector3(7, 0, 5)]
 const DRESSING := {
 	"floor": Color(0.5, 0.49, 0.45), "room_floor": Color(0.62, 0.6, 0.54),
 	"wall": Color(0.7, 0.69, 0.64), "trim": Color(0.55, 0.54, 0.5),
-	"moss": Color(0.45, 0.58, 0.34), "vein": Color(1.0, 0.74, 0.28),
+	"moss": Color(0.74, 0.66, 0.42), "vein": Color(1.0, 0.74, 0.28),
 	"water_deep": Color(0.62, 0.7, 0.82), "water_shallow": Color(0.78, 0.84, 0.92),
-	"puddle": Color(0.7, 0.74, 0.8), "weed": Color(0.5, 0.62, 0.38),
+	"puddle": Color(0.7, 0.74, 0.8), "weed": Color(0.74, 0.66, 0.42),
 	"coral": [Color(1.0, 0.85, 0.5), Color(0.93, 0.88, 0.7)],
 	"corner_props": ["crystals", "column", "crystals", "rubble"],
 	"room_light": Color(1.0, 0.9, 0.65), "room_light_energy": 1.2,
