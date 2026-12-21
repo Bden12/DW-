@@ -29,6 +29,9 @@ func _pc(family: String, relic_id: StringName) -> PlayerController:
 	pc.global_position = FAR
 	pc.model = null   # no contact wait: blows resolve at once
 	pc.relic = _relic(relic_id) if relic_id != &"" else null
+	# Same rolls (variance, block, crit, stun) for every compared run, so only the relic differs: unseeded,
+	# a block-free crit run without the relic could out-hit a blocked run with it (~1 in 100 pairs).
+	pc.rng.seed = 338
 	return pc
 
 
