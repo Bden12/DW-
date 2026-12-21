@@ -123,6 +123,12 @@ HOOKS = {
     "dawn":  {"from": (40, 14.6), "anchors": [(40, 12.0), (40, 9.8)], "land": (40, 9.2)},
     "moon":  {"from": (60, 30.6), "anchors": [(60, 28.4), (60, 25.8)], "land": (60, 25.2)},
     "star":  {"from": (22, 24.6), "anchors": [(22, 22.2), (22, 19.6), (22, 17.0)], "land": (22, 16.5)},
+    # step 362: each sanctum isle hooks back to its launch isle (the spokes were one-way: you were stranded)
+    # Their last anchor sits just behind the spoke's own start, and a middle one off to the side, so the Starhook's
+    # pick never takes them on the way out (an anchor right over the start would be grabbed first).
+    "dawnback": {"from": (40, 10.4), "anchors": [(40, 12.0), (41.4, 13.6), (40, 15.0)], "land": (40, 15.6)},
+    "moonback": {"from": (60, 26.4), "anchors": [(60, 28.4), (61.4, 30.0), (60, 31.0)], "land": (60, 31.6)},
+    "starback": {"from": (22, 17.4), "anchors": [(22, 19.6), (22, 22.2), (23.4, 23.8), (22, 25.0)], "land": (22, 25.6)},
     "eddy":  {"from": (63.4, 54), "anchors": [(65.6, 54), (67.8, 54), (69.6, 54)], "land": (70.2, 54)},
     "eddyback": {"from": (68.6, 54), "anchors": [(67.8, 54), (65.6, 54), (63.2, 54)], "land": (62.6, 54)},
     "roost": {"from": (12.2, 25.0), "anchors": [(14.4, 25.8), (16.6, 27.2), (18.6, 28.4)], "land": (19.2, 28.8)},
@@ -206,6 +212,12 @@ def check():
             for c in range(W):
                 if g[r][c] == ch and (c, r) in on_foot:
                     problems.append("door %s reachable on foot" % ch)
+    # every isle you can reach leads back to the arrival stone (no one-way hook into a dead end)
+    stone = [(c, r) for r in range(H) for c in range(W) if g[r][c] == "h"][0]
+    for x in sorted(full):
+        if stone not in flood([x], list(HOOKS), False, False):
+            problems.append("no way back to the arrival stone from %s" % (x,))
+            break
     # hook hops
     for name, f in HOOKS.items():
         pts = [f["from"]] + f["anchors"]

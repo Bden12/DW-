@@ -77,3 +77,37 @@ func test_markers_stand_on_ground_not_on_the_rim() -> void:
 		for c in l.find(ch):
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				check(_land(l, c.x + d.x, c.y + d.y), "%s at %s has ground on every side (a chest on the rim hangs over the cloud sea)" % [ch, str(c)])
+
+
+## Step 362: every sanctum spoke hooks both ways. From the link's start, facing its landing, the Starhook's own
+## pick takes the link's own anchors in order (all of the field's in play, shared ones included), so neither
+## direction strands you on an isle (the back links were missing and the sanctum isles were dead ends) and a back
+## link's anchors never cut in on the way out.
+func test_sanctum_spokes_hook_both_ways() -> void:
+	var all: Array = []
+	var seen := {}
+	var root := Node3D.new()
+	TestCase.tree.root.add_child(root)
+	for name in SkyreachField.HOOKS:
+		for p in SkyreachField.HOOKS[name].anchors:
+			if not seen.has(p):
+				seen[p] = true
+				var a := StarAnchor.new()
+				a.position = Vector3(p.x * TileLayout.CELL, SkyreachField.ANCHOR_LIFT, p.y * TileLayout.CELL)
+				root.add_child(a)
+				all.append(a)
+	for name in ["dawn", "dawnback", "moon", "moonback", "star", "starback"]:
+		var f: Dictionary = SkyreachField.HOOKS[name]
+		var pos := Vector3(f.from.x * TileLayout.CELL, 0.0, f.from.y * TileLayout.CELL)
+		var cur: StarAnchor = null
+		for i in f.anchors.size():
+			var want := Vector3(f.anchors[i].x * TileLayout.CELL, SkyreachField.ANCHOR_LIFT, f.anchors[i].y * TileLayout.CELL)
+			var to := want - pos
+			var a := Starhook.pick(null, pos, Vector3(to.x, 0, to.z).normalized(), all, cur)
+			var ok := a != null and a.position.distance_to(want) < 0.1
+			check(ok, "%s: hop %d takes %s" % [name, i + 1, str(f.anchors[i])])
+			if not ok:
+				break
+			cur = a
+			pos = a.position - Vector3(0, Tuning.HOOK_HANG_DROP, 0)
+	root.free()
