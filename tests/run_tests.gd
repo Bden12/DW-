@@ -2,7 +2,9 @@ extends SceneTree
 ## Headless test runner:
 ##   godot --headless --path . --script res://tests/run_tests.gd
 ## Runs every test_* method in tests/unit/*.gd and exits 1 on any failure.
-## TEST_ONLY=<text> runs only the files whose name contains it (while iterating on one test file).
+## TEST_ONLY=<text>[,<text>] runs only the files whose name contains one of them (check.sh --only).
+## TEST_SHARD=<i>/<n> runs the i-th (from 0) of n shares, split evenly by SLOW: check.sh runs the shares
+## side by side. The split is fixed, so a failing share can be repeated on its own.
 ## TEST_ORDER=reverse | shuffle:<seed> runs the files in another order, to catch tests that depend
 ## on what an earlier file left behind (all orders must pass).
 ##
@@ -11,6 +13,52 @@ extends SceneTree
 ## enemy can stop a later test's shot, a leftover field can answer its signals. After each test the
 ## runner frees whatever new nodes it left under the root and prints a LEAK line naming the test,
 ## so a test can never break the files sorted after it.
+
+## Files that take a second or more, in tenths of a second; the rest count as USUAL. Only the balance of
+## the shares depends on it. Refresh from the TIME lines in .logs/unit.log when a new file is slow.
+const USUAL := 2
+const SLOW := {
+	"test_step72": 240,
+	"test_step43": 209,
+	"test_grounds_r309": 176,
+	"test_step19": 171,
+	"test_scaled_modes": 108,
+	"test_aetherworks_field": 94,
+	"test_lockdown_siege": 89,
+	"test_field_events": 83,
+	"test_gloamfen": 77,
+	"test_blight_siege": 77,
+	"test_step28": 69,
+	"test_score": 58,
+	"test_compendium_late_game": 53,
+	"test_siege_heart": 51,
+	"test_crucible": 42,
+	"test_orrery_citadel": 41,
+	"test_step15": 37,
+	"test_step17": 34,
+	"test_ambience": 33,
+	"test_dungeon_events": 32,
+	"test_blightroot": 31,
+	"test_siege_rewards": 29,
+	"test_field_kit": 28,
+	"test_siege": 28,
+	"test_ambient_life": 25,
+	"test_relic_effects": 24,
+	"test_build_events": 18,
+	"test_gloam_matriarch": 16,
+	"test_wards": 16,
+	"test_dawn_sanctum": 15,
+	"test_siege_pacing": 15,
+	"test_starfall_sanctum": 14,
+	"test_relic2_effects": 14,
+	"test_step36": 14,
+	"test_distortion_b13b": 14,
+	"test_compendium": 13,
+	"test_armor_perks": 12,
+	"test_step32": 11,
+	"test_aetherworks_region": 11,
+	"test_step35": 11,
+}
 
 
 ## Runs on the first frame, once the tree is up, so tests can put nodes in a scene.
@@ -23,9 +71,9 @@ func _process(_delta: float) -> bool:
 func _run() -> void:
 	var dir := DirAccess.open("res://tests/unit")
 	var files: Array = []
-	var only := OS.get_environment("TEST_ONLY")
+	var only := OS.get_environment("TEST_ONLY").split(",", false)
 	for f in dir.get_files():
-		if f.ends_with(".gd") and (only == "" or f.contains(only)):
+		if f.ends_with(".gd") and (only.is_empty() or Array(only).any(func(o): return f.contains(o))):
 			files.append(f)
 	files.sort()
 	var order := OS.get_environment("TEST_ORDER")
@@ -39,11 +87,14 @@ func _run() -> void:
 			var t = files[i]
 			files[i] = files[j]
 			files[j] = t
+	if OS.get_environment("TEST_SHARD") != "":
+		files = _share(files, OS.get_environment("TEST_SHARD"))
 	var total := 0
 	var failed: Array[String] = []
 	var leaks: Array[String] = []
 	for f in files:
 		_reset_shared_state()
+		var started := Time.get_ticks_msec()
 		var script: GDScript = load("res://tests/unit/" + f)
 		var inst = script.new()
 		for m in inst.get_method_list():
@@ -62,13 +113,32 @@ func _run() -> void:
 			var left := _sweep(kept)
 			if not left.is_empty():
 				leaks.append("%s left %s" % [inst.current, ", ".join(left)])
+		print("TIME %d ms %s" % [Time.get_ticks_msec() - started, f])
 	for msg in leaks:
 		print("LEAK ", msg, " (freed by the runner)")
 	for msg in failed:
 		printerr("FAIL ", msg)
+	print("FILES %d" % files.size())   # check.sh adds the shares up: every file must have run
 	print("%d tests, %d failures%s" % [total, failed.size(),
 		(", %d tests leaked nodes (freed)" % leaks.size()) if leaks.size() > 0 else ""])
 	quit(1 if failed.size() > 0 else 0)
+
+
+## The files of share "i/n": the slowest file first, each to the share with the least to do so far.
+func _share(files: Array, spec: String) -> Array:
+	var cost := func(f: String) -> int: return SLOW.get(f.get_basename(), USUAL)
+	var by_cost := files.duplicate()
+	by_cost.sort_custom(func(a, b): return a < b if cost.call(a) == cost.call(b) else cost.call(a) > cost.call(b))
+	var load_of: Array = []
+	load_of.resize(int(spec.get_slice("/", 1)))
+	load_of.fill(0)
+	var mine: Array = []
+	for f in by_cost:
+		var least := load_of.find(load_of.min())
+		load_of[least] += cost.call(f)
+		if least == int(spec.get_slice("/", 0)):
+			mine.append(f)
+	return files.filter(func(f): return mine.has(f))
 
 
 ## Game state kept in static vars outlives a test file. Put back the pieces a test can change and a

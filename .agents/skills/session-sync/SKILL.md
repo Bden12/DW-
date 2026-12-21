@@ -56,7 +56,7 @@ git push -u origin claude/<topic>
 2. `git merge origin/main` (or rebase if the branch is only yours and unpushed).
    - Resolve conflicts by keeping both sides' intent. For numbers (balance values), keep `main`'s newer value unless your step is the one changing it, and say so in the commit.
    - In shared docs, keep both rows or sections.
-3. Re-run the checks the change needs (the `test-scope` skill) **after** the merge. A green run before merging `main` in doesn't count.
+3. Re-run the checks the change needs (the `test-scope` skill) **after** the merge. A green run before merging `main` in doesn't count, unless `check.sh` says `skipped` (the merge changed only docs).
 4. Merge to `main` per AGENTS.md (verified steps only), push, and verify with `git fetch origin main; git rev-parse origin/main HEAD`.
 5. If the push is rejected because `main` moved, fetch and go back to step 2. Never force-push `main`.
 

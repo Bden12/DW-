@@ -56,7 +56,7 @@ The table's # and the plan's rows are **not** git step numbers. A prompt for a n
 - `TestArena.regions()`, `current_def()`, `zone_band()`; `FieldArea.def` (event recipes); `GateSiege.waves` / `phase_elites` / `heart_kind` / `expected_lanes` (set by `SaltmereFlats._build_siege` from the def).
 - `EnemyProfiles.of` errors on an unknown kind (`DEFAULT_PROFILE_KINDS` are the explicit exceptions); `is_commander`, `underling_duty` (profile keys `commander`, `duty`).
 - Bot: `tests/smoke_arena.gd -- --region <key>`; `saltmere` = the default route, a new region adds its own entry save and route.
-- A new `class_name` needs `tools/sh/import.sh` before the tests see it.
+- A new `class_name` needs an import before Godot sees it: `check.sh` does it itself, else `tools/sh/import.sh`.
 
 ## 2. Portal entry (in `portal-entry.md`)
 The exact small edits for the region's portal step (step 4). Read it only for that step.
