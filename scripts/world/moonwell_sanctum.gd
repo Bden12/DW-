@@ -100,8 +100,8 @@ const ANCHOR_HEIGHT := 3.0
 const RIM_INSET := 1.0
 ## Wave kinds (Encounter.REGION4_KINDS; costs in Encounter.COST): the hall's three waves, each within 11 points.
 const HALL_WAVES := [
-	[{"kind": "Starshell Sentinel", "count": 1}, {"kind": "Skyrake", "count": 4}, {"kind": "Aurorawing", "count": 1}],
-	[{"kind": "Comet Toad", "count": 1}, {"kind": "Starmote", "count": 4}, {"kind": "Prism Sentry", "count": 1},
+	[{"kind": "Starshell Sentinel", "count": 1}, {"kind": "Skyrake", "count": 4}, {"kind": "Tidemoth", "count": 1}],
+	[{"kind": "Comet Toad", "count": 1}, {"kind": "Starmote", "count": 4}, {"kind": "Tidemoth", "count": 1},
 		{"kind": "Cloudmaw", "count": 1}],
 	[{"kind": "Zenith Marshal", "count": 1}, {"kind": "Voidstalker", "count": 2}, {"kind": "Skyrake", "count": 3}],
 ]
@@ -185,6 +185,7 @@ func _build() -> void:
 	exit_door.used.connect(func(p): exit_requested.emit(p))
 	for cell in layout.find("P"):
 		_patrol(PATROLS[0], layout.center_v(cell) + Vector3(0, 0.1, 0))
+	SkyMurals.place_in(self, SkyMurals.for_dungeon(ID))   # step 346: the star murals
 
 	# The one ambush: the hall, three waves, the moon's wells in its corners (combined, GDD 14).
 	hall = _ambush("A", &"hall", HALL_WAVES)

@@ -11,6 +11,7 @@ extends FieldArea
 
 signal door_used(key: String, player: PlayerController)
 signal trial_won(player: PlayerController)
+signal mural_read(entry: Dictionary)   # step 346: a star mural was read (SkyMurals)
 
 const ID := &"skyreach"
 const NAME := "Skyreach Isles"
@@ -269,6 +270,7 @@ func _populate() -> void:
 	_build_veils()
 	_build_hooks()
 	_build_sky()
+	SkyMurals.place(self, SkyMurals.field(), layout.center_v(layout.find("w")[0]), layout.center_v(layout.find("h")[0]), _keep)
 	_keep.append(layout.center_v(layout.find("E")[0]))
 
 

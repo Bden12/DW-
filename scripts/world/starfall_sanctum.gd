@@ -151,12 +151,13 @@ func _build() -> void:
 	add_child(exit_door)
 	exit_door.used.connect(func(p): exit_requested.emit(p))
 	_build_hazards()
+	SkyMurals.place_in(self, SkyMurals.for_dungeon(ID))   # step 346: the star murals
 	# Waves within the 11-point Normal budget (Encounter.cost_of: Starmote and Skyrake 0.5, Cloudmaw 1, Aurorawing and
 	# Prism Sentry 1.5, Comet Toad and Starshell Sentinel 2, Zenith Marshal 3); every kind of the region the sanctum
 	# knows is cast somewhere.
 	hall_room = _ambush("A", &"hall", [
 		[{"kind": "Starmote", "count": 4}, {"kind": "Comet Toad", "count": 1}, {"kind": "Aurorawing", "count": 1}],
-		[{"kind": "Skyrake", "count": 5}, {"kind": "Cloudmaw", "count": 2, "style": "rise"}, {"kind": "Aurorawing", "count": 1}],
+		[{"kind": "Skyrake", "count": 5}, {"kind": "Cloudmaw", "count": 2, "style": "rise"}, {"kind": "Starstag", "count": 1}],
 	], "room", [{"wave": 1, "down": 0.5, "style": "swarm", "at": Vector3(-14, 0, 6),
 		"entries": [{"kind": "Starmote", "count": 3}]}])
 	shrine = _shrine(layout.room_center("Q"), &"shrine")
