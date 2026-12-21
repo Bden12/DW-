@@ -12,8 +12,38 @@ static func _e(title: String, icon: String, body: String, subtitle: String = "",
 
 # --- Modifiers and modes ----------------------------------------------------------------------------
 
+## Step 353 (C1, playtest 4 "it should have tables"): every modifier in one table, with its number
+## on your mode, before the pages that explain each.
+static func modifier_overview(c: Dictionary) -> Dictionary:
+	var cur: Enums.Mode = c.mode
+	var o := VariantRoller.odds(cur)
+	var em: Dictionary = Tuning.VARIANT_MULTS[Enums.Variant.ELITE]
+	var rows := [
+		["Rank", "%s Rare, %s Elite, %s Super Elite per spawn" % [B.pct(o[0]), B.pct(o[1]), B.pct(o[2])],
+			"Rolled for every enemy: bigger, tougher, more reward. An Elite has %s HP and pays %s." % [B.mult(em.hp), B.mult(em.reward)]],
+		["Elite traits", "%d on an Elite, %d on a Super Elite" % [em.traits, Tuning.VARIANT_MULTS[Enums.Variant.SUPER_ELITE].traits],
+			"Extra powers: %s." % ", ".join(EliteTraits.NAMES)],
+		["Affinity", "%s of normal enemies" % B.pct(Affinity.chance(Enums.Variant.NORMAL, cur)),
+			"An elemental colour: a status on its blows, resists its own element, weak to another; pays ×%s." % B.num(Tuning.AFFINITY_REWARD)],
+		["Prime weapon", "%s per weapon drop" % B.pct(Tuning.PRIME_CHANCE[cur]),
+			"+%s attack and Forge upgrades to +%d." % [B.pct(Tuning.PRIME_ATK_BONUS), Tuning.PRIME_MAX_LEVEL]],
+		["Rarity", "%s to %s" % [Enums.RARITY_NAMES[0], Enums.RARITY_NAMES[-1]], "Sets an item's chip slots, affixes and stat roll."],
+		["Grade", "best that drops: %s" % _top_grade_text(cur), "Sets an item's base numbers; follows the enemy's level."],
+		["Mode", "%s: HP %s, damage %s" % [Enums.MODE_NAMES[cur], B.mult(Tuning.MODE_ENEMY_HP[cur]), B.mult(Tuning.MODE_ENEMY_DMG[cur])],
+			"Multiplies enemy HP and damage; from Hard enemies stand above your level."],
+		["Distortion", ("%d modifiers, %d curses" % [Tuning.DISTORT_MODS[cur], Tuning.DISTORT_CURSES[cur]]) if Distortion.mode_ok(cur) else "from Hard",
+			"Bends a cleared dungeon for bigger rewards."]]
+	var body := B.p("Everything that changes an enemy or a drop, on one page, with its number on %s. Each has its own page below." % Enums.MODE_NAMES[cur])
+	body += B.table(["Modifier", "On " + Enums.MODE_NAMES[cur], "What it does"], rows)
+	var nor := Compendium.enemy_numbers(Compendium.REF_KIND, c.enemy_level, cur)
+	var eli := Compendium.enemy_numbers(Compendium.REF_KIND, c.enemy_level, cur, Enums.Variant.ELITE)
+	body += B.example(["A %s Lv %d: normal %s HP, Elite %s HP: %d and %d hits at your damage." % [Compendium.REF_KIND, c.enemy_level, B.num(nor.hp), B.num(eli.hp),
+		ceili(nor.hp / maxf(Compendium.your_hit(c, nor), 1.0)), ceili(eli.hp / maxf(Compendium.your_hit(c, eli), 1.0))]])
+	return _e("At a glance", "book", body, "OVERVIEW")
+
+
 static func modifier_entries(c: Dictionary) -> Array:
-	var out: Array = []
+	var out: Array = [modifier_overview(c)]
 	var cur: Enums.Mode = c.mode
 	# Variants.
 	var rows := []
@@ -42,16 +72,16 @@ static func modifier_entries(c: Dictionary) -> Array:
 	# Elite traits.
 	var tb := B.p("Elites carry %d trait, Super Elites %d, all different. Super Elites also call %d adds once at half health." % [
 		Tuning.VARIANT_MULTS[Enums.Variant.ELITE].traits, Tuning.VARIANT_MULTS[Enums.Variant.SUPER_ELITE].traits, EliteTraits.SUPER_SUMMON_COUNT])
+	var nums := {
+		EliteTraits.Trait.SHIELDED: "%s of max HP, damage ×%s while it holds" % [B.pct(EliteTraits.SHIELD_HP_SHARE), B.num(EliteTraits.SHIELD_DAMAGE_TAKEN)],
+		EliteTraits.Trait.HASTED: "speed %s" % B.mult(EliteTraits.HASTE_MULT),
+		EliteTraits.Trait.VAMPIRIC: "heals %s of damage dealt" % B.pct(EliteTraits.VAMPIRIC_SHARE),
+		EliteTraits.Trait.FRENZIED: "below %s HP: damage %s, speed %s" % [B.pct(EliteTraits.FRENZY_HP), B.mult(EliteTraits.FRENZY_DMG), B.mult(EliteTraits.FRENZY_SPEED)],
+		EliteTraits.Trait.WARDED: "+%d to every resistance" % int(EliteTraits.WARDED_RES)}
 	var trows := []
 	for t in EliteTraits.Trait.values():
-		trows.append([EliteTraits.NAMES[t], T.ELITE_TRAIT_TEXT[t]])
-	tb += B.table([], trows)
-	tb += B.table(["Number", "Value"], [
-		["Shield", "%s of max HP, damage ×%s while it holds" % [B.pct(EliteTraits.SHIELD_HP_SHARE), B.num(EliteTraits.SHIELD_DAMAGE_TAKEN)]],
-		["Hasted", "speed %s" % B.mult(EliteTraits.HASTE_MULT)],
-		["Vampiric", "heals %s of damage dealt" % B.pct(EliteTraits.VAMPIRIC_SHARE)],
-		["Frenzied", "below %s HP: damage %s, speed %s" % [B.pct(EliteTraits.FRENZY_HP), B.mult(EliteTraits.FRENZY_DMG), B.mult(EliteTraits.FRENZY_SPEED)]],
-		["Warded", "+%d to every resistance" % int(EliteTraits.WARDED_RES)]])
+		trows.append([EliteTraits.NAMES[t], nums.get(t, "see its text"), T.ELITE_TRAIT_TEXT[t]])
+	tb += B.table(["Trait", "Value", "What it does"], trows)
 	out.append(_e("Elite traits", "evolve", tb, "ELITES"))
 	# Affinity chance.
 	var ab := B.p("Any enemy can be born with an elemental affinity. It is a separate roll from its rank. The chances:")
@@ -190,7 +220,7 @@ static func _mode_entry(c: Dictionary, md: Enums.Mode) -> Dictionary:
 		Enums.Mode.HARD: unlock = "Beat the Zenith Sovereign (the Orrery Citadel, Skyreach Isles) on Normal."
 		Enums.Mode.VERY_HARD: unlock = "Beat the Zenith Sovereign on Hard."
 		Enums.Mode.NIGHTMARE: unlock = "Beat the Zenith Sovereign on Very Hard."
-	var body := B.table(["", ""], [
+	var body := B.table(["Rule", "On this mode"], [
 		["Status", ("Unlocked" if open else "Locked: ") + ("" if open else unlock)],
 		["Unlock", unlock],
 		["Enemy level", Difficulty.level_text(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, md) + " in the Spire"],
@@ -212,8 +242,35 @@ static func _mode_entry(c: Dictionary, md: Enums.Mode) -> Dictionary:
 
 # --- Weapons ---------------------------------------------------------------------------------------
 
+## Step 353 (C1): every weapon family side by side. Yours is marked in words, not colour alone.
+static func weapon_overview(c: Dictionary) -> Dictionary:
+	var cur: WeaponDef = c.w
+	var rows := []
+	for f in SliceContent.FAMILIES:
+		var w := SliceContent.weapon(f)
+		var extra: Array = []
+		if w.stun_chance > 0.0:
+			extra.append("stagger %s" % B.pct(w.stun_chance))
+		if w.status != Enums.Status.NONE:
+			extra.append("%s %s" % [Enums.STATUS_NAMES[w.status], B.pct(w.status_chance)])
+		if w.dodge_chance() > 0.0:
+			extra.append("dodge %s" % B.pct(w.dodge_chance()))
+		if w.pellets > 1:
+			extra.append("%d pellets" % w.pellets)
+		if w.blast_radius > 0.0:
+			extra.append("burst %.1f m" % w.blast_radius)
+		rows.append([f + ("  ◄ yours" if f == cur.family else ""), Enums.WEAPON_TYPE_NAMES[w.type] + (" (ranged)" if w.ranged else ""),
+			Tuning.archetype_label(f), "%d hit%s, last %s" % [w.combo.size(), "" if w.combo.size() == 1 else "s", B.mult(w.combo[-1])],
+			"%.2f s" % w.swing_time, "%s, %s" % [B.pct(w.crit_chance), B.mult(w.crit_mult)], ", ".join(extra) if not extra.is_empty() else "-"])
+	var body := B.p("Every weapon family side by side. Each has its own page below with its grades, perks, finisher and Prime choices.")
+	body += B.table(["Family", "Type", "Weight", "Combo", "Swing", "Crit", "Extra"], rows)
+	body += B.note("Combo is the hits in a chain and the finisher's multiplier; Swing is one swing at 0 SPD; Crit is chance and multiplier; Extra is stagger, the status it applies, passive dodge and shot shape.")
+	body += B.example(["Your %s: ATK %s, %d-hit combo, %s tech %s." % [cur.family, B.num(c.atk), cur.combo.size(), Enums.WEAPON_TYPE_NAMES[cur.type], B.num(c.tech)]])
+	return _e("At a glance", "book", body, "OVERVIEW")
+
+
 static func weapon_entries(c: Dictionary) -> Array:
-	var out: Array = []
+	var out: Array = [weapon_overview(c)]
 	var cur: WeaponDef = c.w
 	for f in SliceContent.FAMILIES:
 		var w := SliceContent.weapon(f)
@@ -242,7 +299,7 @@ static func weapon_entries(c: Dictionary) -> Array:
 		if w.damage_scale != 1.0:
 			rows.append(["Hit scale", B.mult(w.damage_scale)])
 		rows.append(["Component", SliceContent.component_name(f)])
-		body += B.table(["", ""], rows, true)
+		body += B.table(["Stat", "Value"], rows, true)
 		var grows := []
 		for g in Enums.Grade.values():
 			var wg := SliceContent.weapon(f, g)
@@ -396,7 +453,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	var trows := []
 	for t in Enums.WeaponType.values():
 		trows.append([Enums.WEAPON_TYPE_NAMES[t], StatHelp.tech_line(p.tech, t).trim_prefix(Enums.WEAPON_TYPE_NAMES[t] + " ")])
-	tb += B.h("Your tech") + B.table([], trows)
+	tb += B.h("Your tech") + B.table(["Type", "Your tech and next unlock"], trows)
 	out.append(_e("Tech levels", "upgrade", tb, "SKILL"))
 	# Disks.
 	var dr := []
@@ -732,10 +789,40 @@ static func enemy_entries(c: Dictionary) -> Array:
 			unmet += 1
 			continue
 		out.append(_enemy_entry(c, kind))
+	if not out.is_empty():
+		out.push_front(enemy_overview(c))
 	if unmet > 0:
 		out.append(_e("? ? ?", "lock", B.p("%d kind%s you have not met yet. Find them in the field and the Spire; each is added here the first time you see it, with its numbers and how to answer it." % [unmet, "" if unmet == 1 else "s"]),
 			"UNKNOWN", {"tag": "× %d" % unmet, "disabled": true}))
 	return out
+
+
+## Step 353 (C1): every kind you have met side by side, at your level on your mode (normal rank).
+static func enemy_overview(c: Dictionary) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var cur: Enums.Mode = c.mode
+	var level := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, p.level, cur)
+	var rows := []
+	var tough := ""
+	var most := 0
+	for kind in all_kinds():
+		if not Records.met(p, kind):
+			continue
+		var d: Dictionary = SliceContent.enemy_data(kind)
+		var boss: bool = d.get("boss", "") != ""
+		var e := Compendium.enemy_numbers(kind, level, cur)
+		var hits := ceili(e.hp / maxf(Compendium.your_hit(c, e), 1.0))
+		if hits > most:
+			most = hits
+			tough = kind
+		rows.append([kind, ("Boss" if d.get("boss", "") == "boss" else "Mini-boss") if boss else Encounter.role(kind).capitalize(),
+			ChipDef.ELEMENT_NAMES[d.element], B.num(e.hp), B.num(Compendium.blow_on_you(c, e)), "%d" % hits])
+	var body := B.p("Every kind you have met, side by side: a normal one at your level on %s (Lv %d). Each has its own page below with its tell and the answer." % [Enums.MODE_NAMES[cur], level])
+	body += B.table(["Kind", "Role", "Hits with", "HP", "Blow on you", "Your hits"], rows)
+	body += B.note("Blow on you is its basic blow after your Defense. Rare, Elite and Super Elite ranks are on each kind's page.")
+	if tough != "":
+		body += B.example(["The toughest you have met is the %s: %d of your hits." % [tough, most]])
+	return _e("At a glance", "book", body, "OVERVIEW")
 
 
 static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
@@ -754,7 +841,7 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 		rows.append([Enums.VARIANT_NAMES[v], B.num(e.hp), B.num(e.def), "%s (%s on you)" % [B.num(e.blow), B.num(Compendium.blow_on_you(c, e))], "%d hits" % ceili(e.hp / maxf(hit, 1.0))])
 	var body := B.p(String(info.get("what", "")))
 	var elem: Enums.Element = d.element
-	body += B.table(["", ""], [
+	body += B.table(["Stat", "Value"], [
 		["Kind", ("Boss" if d.get("boss", "") == "boss" else ("Mini-boss" if boss else Encounter.role(kind).capitalize()))],
 		["Hits with", ChipDef.ELEMENT_NAMES[elem] + (" (your %s RES %+d cuts it)" % [ChipDef.ELEMENT_NAMES[elem], roundi((c.stats as StatBlock).resistances[elem])] if elem != Enums.Element.NEUTRAL else "")],
 		["Its resistances", "none of its own. Affinity variants take ×%s of their own element and ×%s of their weakness." % ["%.2f" % DamageCalc.elem_mult(Affinity.RES_OWN), "%.2f" % DamageCalc.elem_mult(Affinity.RES_WEAK)]],
@@ -830,7 +917,7 @@ static func hazard_entries(c: Dictionary) -> Array:
 			FloorHazard.Kind.POISON:
 				rows = [["Trap", "%s hiss, then a %s cloud of %.1f m, re-arms after %s" % [B.secs(FloorHazard.POISON_HISS), B.secs(FloorHazard.POISON_CLOUD), FloorHazard.POISON_RADIUS, B.secs(FloorHazard.POISON_REARM * FloorHazard.dead_mult(cur))]],
 					["Poison", "%s of max HP per second while poisoned" % B.pct(FloorHazard.POISON_DPS * mult)]]
-		body += B.table(["", ""], rows, true)
+		body += B.table(["Part", "What it does"], rows, true)
 		body += B.example(["On %s: damage ×%s, rest time ×%s. The warning never shrinks." % [Enums.MODE_NAMES[cur], "%.2f" % mult, "%.1f" % FloorHazard.dead_mult(cur)],
 			"Your max HP is %s." % B.num(hp)])
 		var hicon: String = HAZARD_ICONS.get(k, "st_poison")
@@ -839,10 +926,10 @@ static func hazard_entries(c: Dictionary) -> Array:
 		var lt: Dictionary = T.LASER_TEXT
 		var lm := FloorHazard.share_mult(cur)
 		var lbody := B.h("How it warns") + B.p(lt.warn) + B.h("What it does") + B.p(lt.does)
-		lbody += B.table(["", ""], [["Gate and sweeper", "%s of max HP (%s) and Burn" % [B.pct(LaserHazard.GATE_SHARE * lm), B.num(hp * LaserHazard.GATE_SHARE * lm)]],
+		lbody += B.table(["Beam", "What it does"], [["Gate and sweeper", "%s of max HP (%s) and Burn" % [B.pct(LaserHazard.GATE_SHARE * lm), B.num(hp * LaserHazard.GATE_SHARE * lm)]],
 			["Room sweeps", "%s of max HP (%s) and Burn, one beam at a time" % [B.pct(LaserHazard.SWEEP_SHARE * lm), B.num(hp * LaserHazard.SWEEP_SHARE * lm)]]], true)
 		lbody += B.h("Laser runs") + B.p(lt.run)
-		lbody += B.table(["", ""], [["Purge wall", "%s m/s (you run %s), wakes %s m behind you" % [B.num(Tuning.LASER_RUN_WALL_SPEED), B.num(PlayerController.BASE_MOVE_SPEED), B.num(Tuning.LASER_RUN_WALL_GAP)]],
+		lbody += B.table(["Part", "What it does"], [["Purge wall", "%s m/s (you run %s), wakes %s m behind you" % [B.num(Tuning.LASER_RUN_WALL_SPEED), B.num(PlayerController.BASE_MOVE_SPEED), B.num(Tuning.LASER_RUN_WALL_GAP)]],
 			["Caught", "%s of max HP (%s) and Burn, thrown %s m ahead; it holds %s s" % [B.pct(Tuning.LASER_RUN_WALL_SHARE * lm), B.num(hp * Tuning.LASER_RUN_WALL_SHARE * lm), B.num(Tuning.LASER_RUN_THROW), B.num(Tuning.LASER_RUN_HIT_AGAIN)]]], true)
 		out.append(_e(lt.title, "st_burn", lbody, String(lt.element).to_upper()))
 	else:
@@ -893,7 +980,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			var rows := []
 			for t in EliteTraits.Trait.values():
 				rows.append([EliteTraits.NAMES[t], T.ELITE_TRAIT_TEXT[t]])
-			return b + B.table([], rows)
+			return b + B.table(["Trait", "What it does"], rows)
 		"forge":
 			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs fodder (weapons from your bag, valued by grade and rarity), components of the family and, at some levels, a Spire Core. It never fails." % Tuning.PRIME_MAX_LEVEL)
 			b += B.table(["Fodder value", "Rarity ×"], [
