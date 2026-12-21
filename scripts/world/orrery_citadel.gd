@@ -626,7 +626,7 @@ func _build_crown() -> void:
 
 
 ## The arena (step 339, R4-22): the pale dais, the three ring bands inlaid in the floor (the Sovereign's glowing rings turn
-## over them) and the Zenith Sovereign itself, alone on the dais (a placed NORMAL entry: no padding adds), as the Astrarch's
+## over them) and the Zenith Sovereign itself, alone on the dais (a placed NORMAL entry; it calls its own warband in phase 1, step 366), as the Astrarch's
 ## room. The Sovereign is told the arena's centre and radius, so every reach is measured from the contract above. The ambush
 ## draws a seed, so the dungeon's random stream is put back after it.
 func _build_arena() -> void:

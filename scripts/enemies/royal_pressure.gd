@@ -2,7 +2,8 @@ class_name RoyalPressure
 extends RefCounted
 ## Step 360 (owner's playtest: "all three in 15 seconds each"; GDD 18 "The Royals' pressure"): what the three Royals share so a
 ## strong build still meets the whole fight. The boss owns one, feeds it (move_done, phase_began, toppled) and ticks it.
-## The Zenith Sovereign uses the hold and the topple rule alone (no kinds = no guards, no circles; a "move" is a whole cycle).
+## The Zenith Sovereign uses the hold and the topple rule alone (no kinds = no guards, no circles; a "move" is a whole cycle);
+## its phase 1 warband (step 366) is its own call, kept in `adds` so `clear` takes it away.
 ## - The hold: HP can't pass the end of a phase until the boss has finished Tuning.RP_PHASE_MOVES moves in it, and never passes
 ##   more than one threshold at a time. While held it wears the blue shell and blows say "Unbroken".
 ## - No chained topples: the break gauge stays empty until RP_TOPPLE_MOVES moves after a topple.
