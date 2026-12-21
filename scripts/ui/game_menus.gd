@@ -75,10 +75,42 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
-	menu.open("Bag & equipment", func(): return _bag_root(menu, player, scene))
+	menu.open("Menu", func(): return _bag_root(menu, player, scene))
 
 
+## Step 354 (playtest 4 M1, GDD 16 Pause menu): the first page is short. Equipment (everything about your
+## build) comes first so the cursor lands there; the rest is the book, the controls and the save rows.
 static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
+	var p := player.progress
+	var out: Array = []
+	out.append({"text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
+		"tag": "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity],
+		"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
+		"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
+	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
+	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
+		"action": func(): Compendium.push(menu, p)})
+	if scene:
+		out.append({"text": "Controls", "icon": "controls", "desc": controls_text(), "rich": true})
+		out.append({"text": "Save game", "icon": "save",
+			"desc": "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
+			"action": func(): menu.flash("Saved." if scene.autosave() else "Couldn't save.")})
+		out.append({"text": "Quit to title", "icon": "quit", "desc": "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp.",
+			"action": func():
+				menu.close()
+				scene.quit_to_title()})
+		out.append({"text": "New game...", "icon": "new", "danger": true, "desc": "Erase the save and start over as a fresh Cindrel.",
+			"action": func(): menu.push("Start over?", func(): return [
+				{"text": "No, keep my save", "icon": "back", "desc": "", "action": func(): menu.back()},
+				{"text": "Yes, erase everything", "icon": "new", "danger": true, "desc": "This can't be undone.", "action": func():
+					menu.close()
+					scene.new_game()},
+			], "Your save will be erased.")})
+	return out
+
+
+## Menu > Equipment: what you wear and every page about your build (step 354).
+static func equipment_page(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
 	var p := player.progress
 	var eq := p.equipment
 	var out: Array = []
@@ -127,28 +159,69 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	out.append({"text": "Loot filter", "icon": "bag", "tag": LootFilter.summary(),
 		"desc": "Auto-dismantle low gear drops the moment you pick them up, for their materials. Never relics, Primes, chips, keys or quest items. Also on the title Options page.",
 		"action": func(): menu.push("Loot filter", func(): return _loot_filter_page(menu))})
-	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
-		"action": func(): Compendium.push(menu, p)})
 	var comps := _component_total(p)
 	out.append({"text": "Components", "icon": "material", "tag": "x%d" % comps, "color": UiStyle.AQUA,
 		"desc": "Upgrade parts from dismantled weapons, one kind per weapon family. They take no bag slots and are spent at the Forge.",
 		"action": func(): menu.push("Components", func(): return _component_page(player))})
-	if scene:
-		out.append({"text": "Controls", "icon": "controls", "desc": controls_text(), "rich": true})
-		out.append({"text": "Save game", "icon": "save",
-			"desc": "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
-			"action": func(): menu.flash("Saved." if scene.autosave() else "Couldn't save.")})
-		out.append({"text": "Quit to title", "icon": "quit", "desc": "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp.",
-			"action": func():
-				menu.close()
-				scene.quit_to_title()})
-		out.append({"text": "New game...", "icon": "new", "danger": true, "desc": "Erase the save and start over as a fresh Cindrel.",
-			"action": func(): menu.push("Start over?", func(): return [
-				{"text": "No, keep my save", "icon": "back", "desc": "", "action": func(): menu.back()},
-				{"text": "Yes, erase everything", "icon": "new", "danger": true, "desc": "This can't be undone.", "action": func():
-					menu.close()
-					scene.new_game()},
-			], "Your save will be erased.")})
+	out.append({"text": "Passive trees", "icon": "stats", "tag": "VIEW · %d shards" % Shardkeeper.total(p), "tag_color": UiStyle.AQUA,
+		"desc": "Look at the trees you have bought into and what each node does. %s" % TREES_AT_CAMP,
+		"action": func(): menu.push("Passive trees", func(): return _trees_view_page(menu, player))})
+	out.append({"text": "Element trees", "icon": "stats", "tag": "VIEW · %d cores" % ElementTreesPage.total_cores(p), "tag_color": UiStyle.AQUA,
+		"desc": "Look at the five element trees and the nodes you own. %s" % TREES_AT_CAMP,
+		"action": func(): menu.push("Element trees", func(): return _element_trees_view_page(menu, player))})
+	return out
+
+
+const TREES_AT_CAMP := "Nodes are bought, given up and respecced at the Shardkeeper in camp."
+
+
+## Step 354: a tree page from the pause menu only reads. Every row keeps its look (OWNED, prices, LOCKED) and
+## card, loses its action, and the card says where to buy. The map's Respec / List view buttons go.
+static func _view_only(rows: Array) -> Array:
+	var out: Array = []
+	for e in rows:
+		if str(e.get("map_kind", "")) == TreeMap.BUTTON or String(e.get("text", "")).begins_with("Respec"):
+			continue
+		var r: Dictionary = e.duplicate()
+		r.erase("action")
+		r.erase("buy")
+		r["disabled"] = true
+		r["desc"] = String(r.get("desc", "")).split("\n\nSelect to")[0] + "\n\n" + TREES_AT_CAMP
+		out.append(r)
+	return out
+
+
+static func _trees_view_page(menu: MenuScreen, player: PlayerController) -> Array:
+	var out: Array = []
+	for e in _trees_page(menu, player):
+		if not e.has("action"):
+			continue   # the respec stone count and ascendancy rows belong to the camp page
+		var r: Dictionary = e.duplicate()
+		var tree: PassiveTree = null
+		for t in PassiveTrees.trees_for(player.progress):
+			if t.display_name == r.text:
+				tree = t
+		if tree == null:
+			continue
+		r["action"] = func(): menu.push(tree.display_name, func(): return _view_only(_tree_map_entries(menu, player, tree)), "", true,
+			func(entries: Array, at: int) -> Control:
+				var v := TreeMap.new(entries, at)
+				v.title_line = _tree_map_line(player.progress, tree) + "  ·  view only: buy at the Shardkeeper"
+				return v)
+		out.append(r)
+	if out.is_empty():
+		out.append({"text": "(no trees yet)", "icon": "lock", "desc": TREES_AT_CAMP})
+	return out
+
+
+static func _element_trees_view_page(menu: MenuScreen, player: PlayerController) -> Array:
+	var out: Array = []
+	var rows := ElementTreesPage.list_page(menu, player)   # one row per element, in ElementTrees.ORDER
+	for i in ElementTrees.ORDER.size():
+		var tree := ElementTrees.tree(ElementTrees.ORDER[i])
+		var r: Dictionary = rows[i].duplicate()
+		r["action"] = func(): menu.push(tree.display_name, func(): return _view_only(ElementTreesPage.tree_page(menu, player, tree)))
+		out.append(r)
 	return out
 
 

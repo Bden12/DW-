@@ -533,7 +533,7 @@ func _options_page() -> Array:
 		{"text": "Colorblind", "kind": "choice", "desc": "Swaps the danger and safe colours for ones you can tell apart: Protanopia and Deuteranopia use orange against blue, Tritanopia red against cyan. Warnings also get stripes.",
 			"get": func(): return SignalPalette.MODE_NAMES[int(GameSettings.get_value("colorblind"))],
 			"step": func(d): GameSettings.step_colorblind(d)},
-		{"text": "Auto-dismantle rarity", "kind": "choice", "desc": "Loot filter: gear drops of this rarity or below are dismantled the moment you pick them up, for their gold, shards and parts. Never relics, Primes, chips, keys or quest items. Also in the bag menu.",
+		{"text": "Auto-dismantle rarity", "kind": "choice", "desc": "Loot filter: gear drops of this rarity or below are dismantled the moment you pick them up, for their gold, shards and parts. Never relics, Primes, chips, keys or quest items. Also in the pause menu, under Equipment.",
 			"get": func(): return LootFilter.RARITY_NAMES[LootFilter.rarity_setting()],
 			"step": func(d): LootFilter.step("loot_rarity", d)},
 		{"text": "Auto-dismantle grade", "kind": "choice", "desc": "Loot filter: gear drops of this grade (Alpha to Zeta) or below are dismantled on pickup. Either filter matching is enough.",
