@@ -42,9 +42,11 @@ CUT = [
     ("climb",     "LEARN EVERY TRAP",                 14, 0.7, "", "black", -31),
     # The track's silent break, then the bosses; the last is the one that rose at the start
     ("card",      "FACE WHAT WAITS BELOW",             4, 0.0, "", "", -99),
-    ("zero",      "OUTLAST WHAT THEY MADE",           16, 2.4, "", "", -31),
-    ("matriarch", "BREAK WHAT RULES THE ROT",         16, 0.3, "", "", -30),
-    ("leviathan", "",                                 14, 0.0, "", "black", -28),
+    ("zero",      "OUTLAST WHAT THEY MADE",           12, 2.4, "", "", -31),
+    ("matriarch", "BREAK WHAT RULES THE ROT",         12, 0.3, "", "", -30),
+    ("leviathan", "",                                 10, 0.0, "", "", -28),
+    # Region 4 last: the orrery shatters
+    ("sovereign", "SHATTER THE ORRERY",                14, 0.0, "", "black", -30),
     ("title",     "",                                 14, 0.0, "black", "black", -99),
 ]
 FADE = 0.25
@@ -61,6 +63,10 @@ MUSIC = os.path.join(ROOT, "assets", "music", "camp_the_last_chapter.ogg")
 def clip_len(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                           "stream=nb_frames", "-of", "csv=p=0", path], capture_output=True, text=True)
+    if out.stdout.strip().isdigit():
+        return int(out.stdout.strip()) / FPS
+    out = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
+                          "stream=nb_read_packets", "-of", "csv=p=0", path], capture_output=True, text=True)   # header without a frame count
     return int(out.stdout.strip()) / FPS
 
 
