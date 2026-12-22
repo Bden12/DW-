@@ -133,6 +133,8 @@ static func enemy_clips(id: StringName) -> Array:
 				["tongue", [[0.0, "gm_aim", 1.0], [1.0, "gm_lash", 0.9]], []],
 				["lodged", [[0.0, "gm_aim", 1.0], [1.0, "gm_lodged", 2.0]], []],
 				["rain", [[0.0, "gm_rain", 1.4]], []],
+				["bite", [[0.0, "gm_aim", 0.85], [0.85, "gm_bite", 0.6]], []],
+				["hunt", [[0.0, "gm_dive", 0.9], [0.9, "gm_erupt", 0.5], [1.4, "gm_flop", 0.6]], []],
 				["topple", [[0.0, "gm_topple", 2.5]], []],
 				["roar", [[0.0, "gm_roar", 1.6]], []]]
 		&"warcaller":

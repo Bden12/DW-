@@ -82,7 +82,7 @@ const CU_RAIN_COUNT := 5
 ## the hips in the mud for MATRIARCH_SUNK[phase] s, the opening her own move makes (x OPEN_MULT,
 ## break gauge x2, the venom sac in reach from every side); a missed tongue lodges for
 ## MATRIARCH_LODGED s. Her venom sac is MATRIARCH_SAC_SHARE of max HP.
-const MATRIARCH_SUNK := [3.0, 3.0, 3.0, 2.5]
+const MATRIARCH_SUNK := [3.0, 3.0, 3.0, 3.5]   # step 391: the last phase's sink pays for three leaps (was 2.5 for two)
 const MATRIARCH_LODGED := 2.0
 ## Stranded after her Bog Flood drains (GDD 18): the opening that move makes, as long as a short topple.
 const MATRIARCH_BEACHED := 4.0
@@ -95,7 +95,13 @@ const MATRIARCH_BROOD_STEP := 0.2
 const MATRIARCH_BROOD_MAX := 4
 const MATRIARCH_BROOD_COUNT := 2
 const MATRIARCH_BROOD_ALIVE := 4
-const MATRIARCH_HP_MULT := 1.0
+## Step 391: a root pillar her own tongue pulled down on her: open MATRIARCH_CRUSHED s at x MATRIARCH_CRUSH_MULT damage (no break
+## gauge meanwhile); four pillars, each once. A frog she eats heals MATRIARCH_FROG_HEAL of her max HP. HP x1.6 (was 1.0): an
+## expected build killed her in half Specimen Zero's time (tools/power_table.gd).
+const MATRIARCH_CRUSHED := 5.0
+const MATRIARCH_CRUSH_MULT := 2.0
+const MATRIARCH_FROG_HEAL := 0.025
+const MATRIARCH_HP_MULT := 1.6
 ## Her Brood call (step 289, playtest 3 E2): a held croak, then Brood Frogs (small, low damage, each bite
 ## slows you MATRIARCH_FROG_SLOW s) come out of the water's edge: MATRIARCH_BROOD[mode] of them, never more
 ## than MATRIARCH_FROG_MAX alive, every MATRIARCH_CALL_CD s, never while she is sunk. Her poison blob: every

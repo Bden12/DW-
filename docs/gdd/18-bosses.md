@@ -221,7 +221,8 @@ Drowning's rising water is what changes the fight.
 `clear_arena()` on a knock-out. She never walks.
 
 ### Arena
-35 × 35 m. Four root pillars at (±8, ±8) round the middle (`pillar_points`; they stop her tongue and shots). Eight
+35 × 35 m. Four root pillars at (±8, ±8) round the middle (`RootPillar`, `pillar_points`; they stop her tongue and shots, and
+she can pull each down on herself once: step 391 below). Eight
 lily islands (`spore_points`) in two rings. The **mere** is a band of mire along the walls: 2.5 m in the Lily, 5.5 m
 in the Bloom ("the mere rises").
 
@@ -232,12 +233,11 @@ in the Bloom ("the mere rises").
   the walls and clear of the pillars.
 - **Belly-flop:** unblockable in the shadow; anyone under her is pushed clear; a toxic pool (r 3.2, 10 s, three at
   most) spreads.
-- **Sunk** to the hips for 3 s (`Tuning.MATRIARCH_SUNK`; 2.5 s in the Rot Tide): **the opening** (×1.5
+- **Sunk** to the hips for 3 s (`Tuning.MATRIARCH_SUNK`; 3.5 s in the Rot Tide): **the opening** (×1.5
   damage, break gauge ×2, the sac in reach from every side). "SUNK · STRIKE NOW" under her bar.
 - **Tongue lash** (second string, 5 m or more away): a red lane (16 m × 1.6, cut short by the first pillar or wall,
   1.0 s), then whoever is in it is hit and dragged in. A miss **lodges** the tongue for 2 s (`MATRIARCH_LODGED`): a
-  short opening, the same multipliers. A pillar between you cuts the lane short, so it lodges (unit-tested in the
-  open; the bot fights up close, where she leaps instead, so it has not seen the tongue yet).
+  short opening, the same multipliers. If the lane meets a pillar, she wraps it (step 391 below).
 - **Bog Flood** (step 202, from a playtest note: "the boss room needs more going on; jump on lilypads to stay out
   of the damage"; Bloom and Rot Tide): her own move turns the floor into the puzzle. She croaks (the usual tell
   and red shadow) and **leaps to the middle**; six **lily pads** ring it (`FLOOD_RING` 6.6 m, 3.1 m wide, one
@@ -253,14 +253,34 @@ in the Bloom ("the mere rises").
   it, and her break gauge waits (a full gauge topples her at the next hit after the flood). When it drains she
   is **stranded** (`Tuning.MATRIARCH_BEACHED` 4 s: x1.5 damage, gauge x2, sac in reach: "Stranded!"): the
   opening this move makes, so surviving the pads pays. Hard and up shorten her gaps only, never the flood's times.
-- Rotation: Lily `leap, tongue, leap, leap, tongue`; Bloom `flood, leap, rain, tongue, leap, tongue, rain` (the roar, then the floor floods: the phase's
-  first lesson); Rot Tide `flood, leap, roots, rain, tongue, leap, roots, tongue` (every phase after the first opens
-  with the flood; rain becomes a leap once the sac is burst). Too close for
-  the tongue, she leaps. Gaps 1.8 / 1.5 s (Lily / Bloom; 0.4 of that after a rain); Hard and up scale them by
-  the Leviathan's gap scale (`SpireLeviathan.gap_mult`); the warnings never change.
+- Rotation (step 391): Lily `leap, tongue, leap, bite, leap, tongue`; Bloom `flood, hunt, rain, tongue, leap, bite, hunt, tongue,
+  rain, leap`; Rot Tide `flood, leap, roots, hunt, tongue, rain, leap, bite, roots, hunt, tongue` (every phase after the first opens
+  with the flood; rain becomes a leap once the sac is burst). Too close for the tongue, she bites; too far for the bite, the
+  tongue. Gaps 1.5 / 1.25 / 1.0 s by phase (0.4 of that after a rain); Hard and up scale them by
+  the Leviathan's gap scale (`SpireLeviathan.mode_gap`); the warnings never change.
+
+### The rework (step 391; owner: "more difficult and interesting … triple AAA feel")
+She used to fall in half Specimen Zero's time, and a strong build skipped whole phases. Now every phase is played, and each new
+move asks for something different and pays when you answer it.
+- **The hold:** she shares the Royals' (`RoyalPressure`, no guards): no phase ends before two of its moves are done ("Unbroken"),
+  and she can't be toppled twice in a row.
+- **Mudwave:** after a flop or an eruption the mud heaps at the circle's edge (`WAVE_SWELL` 0.45 s), then a wave 0.6 m high runs out at
+  7.5 m/s to 11 / 13 / 15 m by phase. Jump it. Whoever the blow already hit is spared its first wave. The Rot Tide's last flop sends two.
+- **The pillar haul (her signature opening):** stand so that a pillar is in the tongue's lane and step out. The tongue wraps it,
+  she hauls 1.7 s (a red lane from the pillar to her), and it comes down on her: **Crushed** 5 s at **×2** damage, the sac in reach.
+  Each pillar falls once a fight; a retry stands them up. So: four big openings, and what you spend in the Lily you lack in the Rot Tide.
+- **Bite:** a red cone (6.8 m, 110°, 0.85 s) when you hug her front, and after a caught tongue. It can be guarded. A miss sticks her fangs 1.6 s.
+- **The Hunt** (Bloom on): she dives; out of reach, a wake stalks you at 5.0 m/s (5.8 in the Rot Tide; you run at 6) for up to 3.4 s, then
+  stops: a red circle fills 1.2 s, and she erupts (r 4.4, unblockable, a mudwave) and is sunk. Two eruptions in a row in the Rot Tide.
+- **Frenzy:** 1 / 2 / 3 leaps in a row by phase (was 2 in the Rot Tide only), each with its full croak; only the last sinks her.
+- **Feast:** 9 s after a brood call she turns on the frogs still alive ("She hungers!", 1.8 s, a ring under each), then eats one
+  every 0.4 s: +2.5% of max HP each, never past the top of the phase she is in. The frogs carry a mechanic now: kill them first.
+- **On screen:** a real tongue (`ToadTongue`), venom globs that fly from the sac, mud and venom splashes (`WaterSplash.MUD` / `VENOM`), an
+  opening roar, and a 5 s death (she thrashes, the sac gives, she crashes over, the mud takes her) with the camera held on the room
+  (`death_scene_left`). XP, loot and portal still come at the killing blow. Look at it: `tools/sh/render.sh screenshot_matriarch out.png reel`.
 
 ### Break gauge and venom sac
-- **Break gauge:** 10% of max HP, ×1.25 each time; ×2 while sunk or lodged. Full: **Toppled** 5 s (×1.5, no attacks).
+- **Break gauge:** 10% of max HP, ×1.25 each time; ×2 while sunk or lodged (none while crushed). Full: **Toppled** 5 s (×1.5, no attacks).
 - **Venom sac:** 12% of max HP (`MATRIARCH_SAC_SHARE`), damaged by hits from her back 120° at any time, or from
   anywhere while she is open. Burst: the sac mesh goes (`Hips__sac`), "The venom sac bursts!", **no poison rain**, and
   her flop pools shrink to r 2.0, the brood stops (live clutches are smashed, the living brood withers), and
@@ -288,12 +308,13 @@ drops for `reward_mult` 0). Her death or a knock-out retry frees them.
    valve or on damage; a drained side is where you punish her safely. "TIDE DRAINED n/4" under her bar. The valves
    reset with the fight (no save id). **Root lines** (`roots`): she rears and slams both forefeet (`gm_stomp`); on
    the contact frame a line of 7 root snares runs from her toward you, 2.2 m apart, one every 0.12 s, each with its
-   own 0.8 s closing ring. **Double leap:** the first flop heaves straight back up (0.45 s) and she croaks again
-   with the full tell; only the second flop sinks her (2.5 s). Spore blooms keep coming, so the tide (toxic pools),
+   own 0.8 s closing ring. **Frenzy:** a flop heaves straight back up (0.45 s) and she croaks again
+   with the full tell; only the third flop sinks her (3.5 s). Spore blooms keep coming, so the tide (toxic pools),
    the spores and the roots, all three of the Hollow's hazards, and its valve puzzle are in the arena at once.
 
 ### Numbers
-Base 3900 HP (+250/level), STR 36; flop 2.7×STR, lash 1.5×, rain 1.3× (row 139 balances them). The kill opens a
+Base 3900 HP (+250/level) ×1.6 (`MATRIARCH_HP_MULT`, step 391), STR 36; flop 2.7×STR, eruption 2.6×, bite 2.3×, pillar 2.0×, lash 1.5×,
+rain and mudwave 1.3×, blob 1.2×. No new blow is above the flop. The kill opens a
 return portal in the arena.
 
 ### Rewards, records, goals (step 157, as the Leviathan)
@@ -346,7 +367,7 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
   own stage, never a teleport; the charge hits whoever is still in the lane) and slams, leaving a shock puddle. It
   runs at least 7 m, so up close it charges through you: hugging it is no safe spot. A lunge that hits nobody
   **pins** its arm in the floor for 1.6 s (a short opening).
-- Gaps between moves 1.4 / 1.4 / 1.1 s (the Matriarch's 1.8 / 1.8 / 1.5); Hard shortens gaps, never tells.
+- Gaps between moves 1.4 / 1.4 / 1.1 s (the Matriarch's 1.5 / 1.25 / 1.0 by phase since step 391); Hard shortens gaps, never tells.
 
 ### Break gauge and the emitter array
 - **Break gauge:** 10% of max HP, ×1.25 each time; full, it topples for 5 s.

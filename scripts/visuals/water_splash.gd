@@ -8,14 +8,15 @@ const BLOB_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix;
 uniform float wob = 0.0;
+uniform vec3 deep = vec3(0.08, 0.42, 0.85);
+uniform vec3 pale = vec3(0.96, 0.99, 1.0);
 void vertex() {
 	float w = sin(VERTEX.y * 7.0 + TIME * 22.0) * 0.07 + sin(VERTEX.x * 6.0 - TIME * 17.0) * 0.06;
 	VERTEX += NORMAL * w * (1.0 + wob);
 }
 void fragment() {
 	float fr = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 1.7);
-	vec3 deep = vec3(0.08, 0.42, 0.85);
-	ALBEDO = mix(deep, vec3(0.96, 0.99, 1.0), clamp(fr * 1.1, 0.0, 1.0));
+	ALBEDO = mix(deep, pale, clamp(fr * 1.1, 0.0, 1.0));
 	ALPHA = 0.8 + 0.2 * fr;
 }
 """
@@ -25,6 +26,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
 uniform float p = 0.0;      // 0..1 over the splash's life
 uniform float fade = 1.0;
+uniform vec3 foam_col = vec3(0.55, 0.82, 1.0);
+uniform vec3 crest_col = vec3(1.0);
 float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float nz(vec2 q) {
 	vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f);
@@ -41,17 +44,22 @@ void fragment() {
 	float lace = 0.6 * nz(fq) + 0.4 * nz(fq * 2.3 + 5.0);
 	float froth = foam * smoothstep(0.5, 0.75, lace) * 0.6 * smoothstep(1.0, 0.7, r);
 	float a = clamp(band * 0.95 + froth, 0.0, 1.0) * fade * smoothstep(1.0, 0.9, r);
-	ALBEDO = mix(vec3(0.55, 0.82, 1.0), vec3(1.0), clamp(band + froth, 0.0, 1.0));
+	ALBEDO = mix(foam_col, crest_col, clamp(band + froth, 0.0, 1.0));
 	ALPHA = a;
 }
 """
+
+## Step 391: the same splash in another liquid: [deep, pale, drops]. The Gloam Matriarch's mud and venom.
+const WATER := [Color(0.08, 0.42, 0.85), Color(0.96, 0.99, 1.0), Color(0.95, 0.99, 1.0)]
+const MUD := [Color(0.16, 0.13, 0.06), Color(0.42, 0.38, 0.2), Color(0.3, 0.26, 0.13)]
+const VENOM := [Color(0.2, 0.5, 0.05), Color(0.8, 1.0, 0.4), Color(0.6, 0.9, 0.25)]
 
 static var _blob_shader: Shader
 static var _ring_shader: Shader
 
 
 ## A blob of water from `from` to `at` over `time`, in an arc, trailing droplets. Frees itself.
-static func blob(parent: Node, from: Vector3, at: Vector3, time: float) -> void:
+static func blob(parent: Node, from: Vector3, at: Vector3, time: float, look: Array = WATER, size: float = 1.0) -> void:
 	if _blob_shader == null:
 		_blob_shader = Shader.new()
 		_blob_shader.code = BLOB_SHADER
@@ -60,17 +68,19 @@ static func blob(parent: Node, from: Vector3, at: Vector3, time: float) -> void:
 	root.global_position = from
 	var mat := ShaderMaterial.new()
 	mat.shader = _blob_shader
+	mat.set_shader_parameter("deep", look[0])
+	mat.set_shader_parameter("pale", look[1])
 	var m := MeshInstance3D.new()
 	var s := SphereMesh.new()
-	s.radius = 0.6
-	s.height = 1.2
+	s.radius = 0.6 * size
+	s.height = 1.2 * size
 	s.radial_segments = 24
 	s.rings = 12
 	m.mesh = s
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(m)
-	var trail := _drops(40, 0.7, 0.35, 0.5, 8.0, false)
+	var trail := _drops(40, 0.7, 0.35 * size, 0.5, 8.0, false, look[2])
 	trail.emitting = true
 	root.add_child(trail)
 	var tw := root.create_tween()
@@ -88,7 +98,7 @@ static func blob(parent: Node, from: Vector3, at: Vector3, time: float) -> void:
 
 
 ## The splash at `at`, `radius` wide (the landing circle).
-static func splash(parent: Node, at: Vector3, radius: float) -> void:
+static func splash(parent: Node, at: Vector3, radius: float, look: Array = WATER) -> void:
 	if _ring_shader == null:
 		_ring_shader = Shader.new()
 		_ring_shader.code = RING_SHADER
@@ -97,6 +107,9 @@ static func splash(parent: Node, at: Vector3, radius: float) -> void:
 	root.global_position = Vector3(at.x, 0.06, at.z)
 	var mat := ShaderMaterial.new()
 	mat.shader = _ring_shader
+	if look != WATER:
+		mat.set_shader_parameter("foam_col", look[0])
+		mat.set_shader_parameter("crest_col", look[1])
 	var disc := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * radius * 2.3
@@ -109,7 +122,7 @@ static func splash(parent: Node, at: Vector3, radius: float) -> void:
 	# fine mist that hangs after.
 	for spec in [[110, 1.0, 0.55, 5.0, 9.0, 62.0, 0.0], [44, 1.2, 0.6, 9.0, 13.0, 14.0, 0.0],
 			[90, 0.6, 0.18, 3.0, 7.0, 80.0, 0.0]]:
-		var d := _drops(spec[0], spec[1], spec[2], spec[3], spec[4], true)
+		var d := _drops(spec[0], spec[1], spec[2], spec[3], spec[4], true, look[2])
 		(d.process_material as ParticleProcessMaterial).spread = spec[5]
 		(d.process_material as ParticleProcessMaterial).emission_sphere_radius = radius * 0.22
 		root.add_child(d)
@@ -123,7 +136,8 @@ static func splash(parent: Node, at: Vector3, radius: float) -> void:
 
 
 ## White spray quads. `burst`: all at once (a splash); otherwise a steady trail.
-static func _drops(amount: int, life: float, quad: float, v_min: float, v_max: float, burst: bool) -> GPUParticles3D:
+static func _drops(amount: int, life: float, quad: float, v_min: float, v_max: float, burst: bool,
+		col: Color = WATER[2]) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = life
@@ -153,7 +167,7 @@ static func _drops(amount: int, life: float, quad: float, v_min: float, v_max: f
 	pm.scale_min = 0.5
 	pm.scale_max = 1.3
 	var g := Gradient.new()
-	g.colors = PackedColorArray([Color(0.9, 0.97, 1.0, 0.0), Color(0.95, 0.99, 1.0, 0.95), Color(0.8, 0.92, 1.0, 0.0)])
+	g.colors = PackedColorArray([Color(col, 0.0), Color(col, 0.95), Color(col.darkened(0.12), 0.0)])
 	g.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
