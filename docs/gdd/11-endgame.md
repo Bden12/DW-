@@ -21,7 +21,7 @@ Blightseeds are **not guaranteed drops**. They only come from **high-level bosse
 |---|---|
 | Normal, or boss level < 50 | 0% (never drops) |
 | Hard, boss level ≥ 50 | 6% |
-| Very Hard | 10% |
+| Very Hard, Nightmare | 10% |
 | Overload N | 10% + 0.25% × N (cap 25%) |
 
 - Seeds are **typed**, and you need the matching seed to corrupt an item: **Slash, Pierce, Blunt, Crush, Shot, Blast, Force** (weapons), **Armor**, and **Relic**.
@@ -121,7 +121,7 @@ co-op runs [their own records, never on the solo board].
 
 ## Other endgame loops
 - **The Long Wager** ([GDD 23](23-long-wager.md), first playable): endless arena waves for an all-or-nothing pot. Standalone, not part of the Faults ladder.
-- **Overload pushing**: your highest Overload clear per dungeon (unranked; the ranked ladder is the Aether Faults above).
+- **Overload pushing** (built, step 400, GDD 10): your highest Overload clear per dungeon (unranked; the ranked ladder is the Aether Faults above).
 - **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.
 - **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is built (step 169; at the Blightwell since step 398, GDD 06); full corruption above stays endgame.

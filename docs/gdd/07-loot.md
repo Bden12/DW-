@@ -26,10 +26,10 @@ Rarity sits **on top of** grade. A Beta Longblade can be Common or Legendary. Ra
 A drop's grade comes from the enemy level and the mode:
 ```
 grade_index = clamp( floor(enemy_level / 12) + mode_bonus, 0, mode_top )   # 0 = Alpha … 6 = Omega
-mode_bonus  = Normal 0, Hard +1, Very Hard +2, Nightmare +3, Overload +2
+mode_bonus  = Normal 0, Hard +1, Very Hard +2, Nightmare +3 (Overload: Nightmare's)
 mode_top    = Normal Gamma, Hard Delta, Very Hard Epsilon, Nightmare Zeta
 ```
-Step 276: each mode has a best grade (`Tuning.MODE_TOP_GRADE`). On Nightmare a drop worth Omega becomes one 5% of the time (`OMEGA_CHANCE`), the only place Omega drops.
+Step 276: each mode has a best grade (`Tuning.MODE_TOP_GRADE`). On Nightmare a drop worth Omega becomes one 5% of the time (`OMEGA_CHANCE`), the only place Omega drops; Overload raises that by 0.5% a level, to 20% at most ([10](10-difficulty.md)).
 With a 15% chance, the grade is one step lower (so gear you can already use still drops).
 
 ## Drop chances (per enemy kill, Normal mode)

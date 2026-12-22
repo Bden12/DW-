@@ -230,7 +230,7 @@ func _spawn_wave(wave: Array, index: int = -1) -> void:
 func _maker(entry: Dictionary, lv: int) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		var boost := distortion.variant_boost() if distortion else 1.0
-		var v: int = entry.get("variant", VariantRoller.roll(rng, mode, 0, boost))
+		var v: int = entry.get("variant", VariantRoller.roll(rng, mode, OverloadLadder.of(self), boost))
 		if _lead_pending and not entry.has("variant"):
 			v = maxi(v, Enums.Variant.ELITE)
 			_lead_pending = false
@@ -240,6 +240,7 @@ func _maker(entry: Dictionary, lv: int) -> Callable:
 
 func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0) -> Enemy:
 	var e := SliceContent.make_enemy(kind)
+	e.overload = OverloadLadder.of(self)
 	e.setup(kind, lv, v, rng.randi() | 1, mode, aff)
 	e.add_to_group(group_name())
 	e.can_leash = not seals   # shut in with you: no giving up (path ambushes still leash)

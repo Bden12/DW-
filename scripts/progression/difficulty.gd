@@ -55,6 +55,15 @@ static func overload_dmg_mult(n: int) -> float:
 	return pow(Tuning.OVERLOAD_DMG_BASE, n)
 
 
+## A floor hazard's: the damage multiplier up to Tuning.OVERLOAD_HAZARD_CAP (its hits are shares of max HP).
+static func overload_hazard_mult(n: int) -> float:
+	return minf(overload_dmg_mult(n), Tuning.OVERLOAD_HAZARD_CAP)
+
+
+static func overload_omega_chance(n: int) -> float:
+	return minf(Tuning.OMEGA_CHANCE + Tuning.OVERLOAD_OMEGA_PER * n, Tuning.OVERLOAD_OMEGA_CAP)
+
+
 static func overload_xp_mult(n: int) -> float:
 	return 1.0 + Tuning.OVERLOAD_XP_PER * n
 

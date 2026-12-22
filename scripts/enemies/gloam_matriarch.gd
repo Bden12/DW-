@@ -1382,6 +1382,7 @@ func _drop_clutch() -> void:
 
 func _hatch_one(at: Vector3) -> Enemy:
 	var e := SliceContent.make_enemy("Leechling")
+	e.overload = overload
 	e.setup("Leechling", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 	e.dmg_mult *= summon_dmg()
 	e.reward_mult = 0.0

@@ -113,6 +113,7 @@ static func _make(p_kind: Kind, at: Vector3, p_size: Vector2, offset: float, p_m
 
 func _ready() -> void:
 	add_to_group("hazards")
+	overload = maxi(overload, OverloadLadder.of(self))   # step 400
 	if kind == Kind.BRIDGE:
 		add_to_group(FallReturn.SPANS)
 	_build()

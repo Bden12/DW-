@@ -34,21 +34,29 @@ First numbers (step 276, from the damage formula: Longblade and Bark Plate with 
 ## Distorted dungeons (Hard and higher)
 A camp device distorts a cleared dungeon: a shown, rerollable set of modifiers and curses, more Super Elites, boss twists, better rewards and Aether Cores. It sits beside Overload as a second way to raise the stakes, and works on Hard, Very Hard and Nightmare. Rules, modifier list and rewards: [GDD 22](22-builds.md#distorted-dungeons-challenge-system).
 
-## Overload (endgame, endless)
-Note: Overload comes after a couple more difficulty options are added (Nightmare is the fourth mode); its unlock is not moved yet.
-Opens when the Zenith Sovereign falls on Nightmare (PLAN-region4 D7; not built yet: Overload is not a mode, so a Nightmare kill opens nothing today). You choose **Overload N** (1, 2, 3 … no cap) when you enter a dungeon. Overload stacks on Very Hard:
+## Overload (endgame, endless; built, step 400)
+**Opens** when the Zenith Sovereign falls on Nightmare (PLAN-region4 D7; saved as `overload_open`, seeded for older saves from a Nightmare clear of the Orrery Citadel). It is not a story mode: at the **Mode Stone** you pick a dungeon you have cleared (region 4's four each on their own) and a level **N** (1, 2, 3 …). The next build of that dungeon is **Nightmare with the level on top**; the field and your story mode stay as they are. One run per arming, like a Distorted dungeon, and the two can't be combined.
+
+You can arm up to **5 levels past your best clear in any dungeon** (`Tuning.OVERLOAD_REACH`): the ladder has no end, but it is climbed.
 
 | Per Overload level N | Formula |
 |---|---|
 | Enemy HP | × 1.18^N |
 | Enemy damage | × 1.10^N |
+| Floor hazards' share of max HP | × 1.10^N, at most ×2 (from N 8; HP gear can't offset them) |
 | XP | × (1 + 0.12·N) |
 | Shards / gold | × (1 + 0.15·N) |
-| Item level (affix rolls) | + N |
 | Legendary / Mythic weight | × (1 + 0.04·N) |
-| Elite / Super Elite odds | +0.1% / +0.02% per N (cap 6% / 1.5%) |
+| Omega, for a drop worth it | 5% + 0.5% · N (cap 20%); Zeta stays the best grade otherwise |
+| Elite / Super Elite odds | +0.125% / +0.08% per N (cap 7.5% / 5%) |
+| Blightseeds | +0.25% per N (cap 25%, [11](11-endgame.md)) |
 
-- Best Overload clears are recorded per dungeon, and some Mythic-stage evolutions and corruption recipes need them.
-- At Overload 25 / 50 / 100, cosmetic and title rewards plus a guaranteed Mythic cache on the first clear.
+- **Base: Nightmare** (step 400; it was Very Hard on paper, from before Nightmare existed). On Very Hard, level 1 would have been easier than the mode that opens it.
+- **The best level is kept per dungeon** (`kills["overload_best_<dungeon>"]`). A run parked with a Gate Disk keeps its level, across a quit too.
+- The **first clear of a dungeon at 25, 50 and 100** pays a guaranteed Mythic (`Tuning.OVERLOAD_CACHES`), straight into the bag.
+- **Rewards follow the enemy's own level**, so a field kill beside an Overload dungeon pays as always.
+- **In code:** `OverloadLadder` (the rules and `of(node)`, which tells anything standing in a dungeon its level), `Difficulty.overload_*`, `DungeonBase.overload`, `Enemy.overload` (set before `setup`), `TestArena.arm_overload`, `GameMenus._overload_page`. Checks: `tests/unit/test_step400.gd`, `tools/overload_check.gd`.
+- **Not built:** item level for affix rolls (+N; drops have no item level yet), cosmetic and title rewards at 25 / 50 / 100, Overload clears as requirements for Mythic-stage forms and corruption. **Not measured:** where a full build's ceiling lies.
 
 Example: Overload 10 → enemy HP ×5.2, damage ×2.6, XP ×2.2, shards ×2.5.
+

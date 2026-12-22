@@ -162,6 +162,7 @@ static func modifier_entries(c: Dictionary) -> Array:
 	mb += B.note("Glass is the share of gear drops with a glass perk (and of chip drops that are glass). From Hard, the Distortion Engine in camp can bend a dungeon you have cleared: see Distorted dungeons.")
 	out.append(_e("Difficulty modes: compared", "mode", mb, "MODES"))
 	out.append(_distorted_entry(c))
+	out.append(_overload_entry(c))
 	for md in Enums.Mode.values():
 		out.append(_mode_entry(c, md))
 	return out
@@ -194,6 +195,19 @@ static func _distorted_entry(c: Dictionary) -> Dictionary:
 		B.mult(1.0 + Tuning.DISTORT_REWARD_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur]), B.pct(minf(Tuning.DISTORT_CORE_BASE + Tuning.DISTORT_CORE_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur], Tuning.DISTORT_CORE_CAP))]) if Distortion.mode_ok(cur)
 		else "On %s dungeons can't be distorted; switch to Hard or higher at the Mode Stone." % Enums.MODE_NAMES[cur]])
 	return _e("Distorted dungeons", "mode", b, "ENDGAME")
+
+
+## Overload (step 400): what a level does, from Difficulty's own formulas.
+static func _overload_entry(c: Dictionary) -> Dictionary:
+	var b := B.p("Overload opens at the Mode Stone when the Zenith Sovereign falls on Nightmare. Pick a dungeon you have cleared and a level, then walk to it through its field. That one run is Nightmare with the level on top; the field and your mode stay as they are. There is no last level. You can start up to %d past your best clear in any dungeon." % Tuning.OVERLOAD_REACH)
+	var rows := []
+	for n in [1, 5, 10, 20, 30, 50]:
+		rows.append([str(n), B.mult(Difficulty.overload_hp_mult(n)), B.mult(Difficulty.overload_dmg_mult(n)), B.mult(Difficulty.overload_hazard_mult(n)),
+			B.mult(Difficulty.overload_xp_mult(n)), B.mult(Difficulty.overload_shard_mult(n)), B.mult(Difficulty.overload_top_rarity_mult(n)), B.pct(Difficulty.overload_omega_chance(n))])
+	b += B.table(["Level", "Enemy HP", "Damage", "Hazards", "XP", "Shards, gold", "Legendary, Mythic", "Omega"], rows)
+	b += B.note("HP and damage come on top of Nightmare's own. Hazards take a share of your max HP, so theirs stops at %s. Warnings never get shorter. Omega is the chance that a drop worth it becomes one. Elites and Super Elites grow more common too, up to a limit." % B.mult(Tuning.OVERLOAD_HAZARD_CAP))
+	b += B.p("The first clear of a dungeon at level %s pays a Mythic. Overload and a Distorted run can't be combined." % ", ".join(Tuning.OVERLOAD_CACHES.map(func(v): return str(v))))
+	return _e("Overload", "mode", b, "ENDGAME")
 
 
 static func _chip_text(md: Enums.Mode) -> String:
@@ -1040,7 +1054,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Forge", "Prime upgrades and effect switches, rerolls, masterwork, targeted chests."],
 				["Blightwell", "Corrupt a piece once: a gamble for gold and a Sapstone. It never breaks the item."],
 				["Evolution Shrine", "Evolve when you meet a path's requirements; pick a minor trait."],
-				["Mode Stone", "Switch difficulty mode. Hard opens when the Zenith Sovereign falls; each mode after when it falls on the one before."],
+				["Mode Stone", "Switch difficulty mode. Hard opens when the Zenith Sovereign falls; each mode after when it falls on the one before, and Overload after Nightmare."],
 				["Distortion Engine", "From Hard: arm a Distorted run of a dungeon you have cleared."],
 				["Arms Dealer, Armory", "Plain weapons and armor (no perks, no granted spells)."],
 				["Chip Shop, Disk Shop", "Stat chips and disks."],
