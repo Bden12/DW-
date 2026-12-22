@@ -58,7 +58,8 @@ const PN_HEAL := 0.10
 ## Playtest 3 E3: HP x5 (a pushover at x1); the pipe burst (red circles at the three tank mouths nearest you, each
 ## leaves a Shock puddle) and the hub slam (it hops onto the hub's spot, a big circle, then a ring of puddles);
 ## tells never shortened. Phase 2 charges the pipes: puddles at alternating mouths (PN_LIVE_TIME s) and a new rotation.
-const PN_HP_MULT := 5.0
+## Step 374 (owner): x5 -> x10. The expected build (GDD 22) killed it in 18 s, before its burst and slam came round.
+const PN_HP_MULT := 10.0
 const PN_BLAST_TELL := 1.0
 const PN_BLAST_RADIUS := 2.4
 const PN_SLAM_TELL := 1.1
@@ -688,8 +689,9 @@ const TECH_CAP := 3000.0
 ## Step 373 (owner, after a Normal clear at about 530 tech): 0.22 -> 0.24, a little faster everywhere.
 const TECH_PER_HIT := 0.24
 ## Step 373 (owner): hits on enemies over this level raise a weapon's tech faster while it is under Delta's requirement, so
-## Delta (800) opens around the middle of Hard. Weapon types only, not Cast.
-const TECH_LATE_ENEMY_LV := 55
+## Delta (800) opens around the middle of Hard. Weapon types only, not Cast. Step 374 (owner): over Lv 40 (was 55), so it
+## starts in the Aetherworks.
+const TECH_LATE_ENEMY_LV := 40
 const TECH_LATE_BELOW := 800.0
 const TECH_LATE_MULT := 1.35
 const SPECIALTY_MULT := 2.0
