@@ -1,5 +1,7 @@
 # Playtest 4 fix plan (owner's notes after region 4's Sun sanctum; 2026-12-21)
 
+**Status: done (steps 353-357, 361, 365, 371, 372).** Every note is fixed. Patch notes in `PATCH-NOTES-playtest-4.md`.
+
 Written against `origin/main` at `3d21b00` (Step 352 is the latest). New steps start at **353**: each session
 claims its own number through `session-sync`. Each prompt below is self-contained for a fresh session: copy the
 whole fenced block. The model is playtests 1-3 (`docs/PLAN-playtest-3.md`).
