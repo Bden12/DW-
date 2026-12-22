@@ -33,6 +33,7 @@ func _process(delta: float) -> bool:
 		frames = 0
 		return time > 60.0
 	var player: PlayerController = arena.player
+	player.max_hp = 1.0e7
 	player.hp = player.max_hp
 	if frames == 3:
 		for r in arena.dungeon.rooms:
@@ -62,7 +63,7 @@ func _process(delta: float) -> bool:
 		t = 0.0
 		part = 0
 		return false
-	t += delta
+	t = boss.hard.move._clock if boss.hard.running() else 99.0
 	if t >= float(AT[i][part]):
 		var img := root.get_viewport().get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
