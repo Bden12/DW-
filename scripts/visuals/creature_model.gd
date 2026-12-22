@@ -135,6 +135,7 @@ const CONTACT := {"parry": 0.15, "attack": 0.32, "attack2": 0.32, "charge": 0.44
 ## Gait constants (see gait_cycle / cadence).
 const WALK_DUTY := 0.62       # share of a cycle each foot is down when walking
 const RUN_DUTY := 0.38        # ... when running (both feet off the ground between steps)
+const SHUTTER_SWING := 1.0     # rad: wing-case shutters from shut to wide open
 const MAX_SWING := 0.8        # rad: how far a leg swings either side of straight down
 const MIN_CADENCE := 1.6      # steps per second at the slowest shuffle
 ## Step 357 (playtest 4 B1): seconds a body may fall off the floor and still sound a footstep (a step
@@ -169,6 +170,8 @@ var tail: Array[Node3D] = []
 var legs: Array[Node3D] = []      # alternating right/left; with four, front pair first
 var arms: Array[Node3D] = []      # arms[0] is the weapon arm
 var wings: Array[Node3D] = []
+## Wing cases that work as shutters (the Glimmerwick, GDD 20): 0 shut .. 1 wide open. Below 0 the wings flap.
+var shutters := -1.0
 var glows: Array[StandardMaterial3D] = []
 var _mats: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
@@ -895,6 +898,9 @@ func _animate(delta: float) -> void:
 		_keep_off_floor(_weapon_l)
 	for i in wings.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
+		if shutters >= 0.0:   # hinged at the outer edge: they breathe a little, and rattle as it walks
+			wings[i].rotation.z = -side * (SHUTTER_SWING * shutters + 0.02 * sin(_t * 1.6) + 0.015 * moving * sin(_t * 9.0 + i))
+			continue
 		# Fast, strong downstroke; slower recovery upstroke. Faster when moving or attacking.
 		var rate := 7.0 + 5.0 * moving + 6.0 * acting
 		var ph := fposmod(_t * rate / TAU, 1.0)

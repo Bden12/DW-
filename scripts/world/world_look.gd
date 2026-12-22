@@ -133,3 +133,37 @@ static func apply(env: Environment, sun: DirectionalLight3D, t: float, look: Dic
 	sun.light_energy = lerpf(a[6], b[6], k)
 	env.ambient_light_sky_contribution = lerpf(a[7], b[7], k)
 	env.adjustment_contrast = lerpf(a[8], b[8], k)
+
+
+## The Lantern Deep (step 402, GDD 20; WAITING FOR THE OWNER'S SIGN-OFF): no sun and no sky. Same order as the looks above.
+## A cold, faint light from overhead keeps shapes from going flat; the beetle's lamp does the rest. Used only under the
+## Deep, so the approved looks stay exactly as they are.
+const DEEP_LOOK := [Color(0.004, 0.005, 0.010), Color(0.50, 0.55, 0.74), 0.42, Color(0.035, 0.045, 0.085), 0.004,
+	Color(0.62, 0.70, 0.95), 0.40, 0.0, 1.06]
+
+
+static func apply_deep(env: Environment, sun: DirectionalLight3D) -> void:
+	env.background_color = DEEP_LOOK[0]
+	env.ambient_light_color = DEEP_LOOK[1]
+	env.ambient_light_energy = DEEP_LOOK[2]
+	env.fog_light_color = DEEP_LOOK[3]
+	env.fog_density = DEEP_LOOK[4]
+	env.fog_sun_scatter = 0.0
+	sun.light_color = DEEP_LOOK[5]
+	sun.light_energy = DEEP_LOOK[6]
+	sun.shadow_enabled = false
+	env.ambient_light_sky_contribution = DEEP_LOOK[7]
+	env.adjustment_contrast = DEEP_LOOK[8]
+	# Damp air, so the lamp has a body and its shutters throw shafts.
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.011
+	env.volumetric_fog_albedo = Color(0.75, 0.78, 0.9)
+	env.volumetric_fog_anisotropy = 0.35
+	env.volumetric_fog_length = 40.0
+	env.volumetric_fog_ambient_inject = 0.0
+
+
+## Puts back what `apply` does not set.
+static func leave_deep(env: Environment, sun: DirectionalLight3D) -> void:
+	env.volumetric_fog_enabled = false
+	sun.shadow_enabled = true

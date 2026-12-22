@@ -1,0 +1,503 @@
+"""Builds the Lantern Deep's mine kit in Blender: art/deep/<id>.glb for the game and art/deep/src/<id>.blend to
+open and edit by hand (step 402, GDD 20).
+
+    blender --background --python build_deep_kit.py -- [id ...]
+
+A flooded mine the drowned kingdom dug by lantern light: tarred timber, iron straps, brass lamps gone cold, wet
+rock and sea-glass seams. Worn by water and use, never tech. Godot coordinates (x right, y up, +z into the
+room for wall pieces, whose foot is at z = 0). Material slots are names only; `DeepKit` swaps each by name:
+    timber  endgrain (pale cut ends)  iron  brass  rock  glass (deepglass, aether)  moss (glowmoss)  canvas
+    rope  bone  pane (lamp glass)  wick (a lit lamp)  dark
+Every piece has a triangle budget (BUDGET); the build fails if one goes over.
+"""
+import math
+import os
+import random
+import sys
+
+import bpy  # noqa: I001 (bpy first: it makes bmesh importable)
+import bmesh
+from mathutils import Vector, noise
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import build_props as bp  # noqa: E402  (the camp's Prop class: bevelled boxes, cylinders, rings)
+
+REPO = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(REPO, "art", "deep")
+SRC = os.path.join(OUT, "src")
+
+COLORS = {"timber": (0.2, 0.14, 0.09, 1), "endgrain": (0.42, 0.31, 0.2, 1), "iron": (0.12, 0.12, 0.13, 1),
+          "brass": (0.62, 0.42, 0.18, 1), "rock": (0.2, 0.21, 0.24, 1), "glass": (0.25, 0.9, 0.7, 1),
+          "moss": (0.55, 0.8, 0.35, 1), "canvas": (0.4, 0.34, 0.25, 1), "rope": (0.45, 0.36, 0.22, 1),
+          "bone": (0.7, 0.64, 0.5, 1), "pane": (0.7, 0.6, 0.4, 0.4), "wick": (1.0, 0.7, 0.3, 1), "dark": (0.02, 0.02, 0.03, 1)}
+SLOTS = list(COLORS)
+BUDGET = {"frame": 1500, "half_frame": 900, "cart": 1900, "cart_wreck": 1700, "crook_lamp": 1000, "crook_lamp_lit": 1000,
+          "seam_a": 900, "seam_b": 900, "seam_c": 500, "seam_cracked": 1500, "column": 700, "stalagmites": 800,
+          "rubble": 900, "boulder": 340, "stores": 1500, "tools": 900, "hoist": 1900, "glowmoss": 900, "planks": 700,
+          "lampstead": 5600, "rail": 480, "ribs": 1500}
+
+bp.SLOTS[:] = SLOTS
+bp.COLORS.update(COLORS)
+
+
+# --- Shapes -----------------------------------------------------------------------------------
+
+def lump(p, c, radii, seed, slot="rock", sub=2, flat=0.6, smooth=False):
+    """A faceted lump of rock sitting at c (its foot flattened and sunk a little)."""
+    res = bmesh.ops.create_icosphere(p.bm, subdivisions=sub, radius=1.0)
+    rx, ry, rz = radii
+    for v in res["verts"]:
+        n = v.co.normalized()
+        k = 0.8 + 0.32 * (1.0 - abs(noise.noise(n * 1.5 + Vector((seed, seed * .7, -seed))))) - 0.1 + 0.13 * noise.noise(n * 3.4 + Vector((seed, 0, 0)))
+        q = Vector((n.x * rx * k, n.y * ry * k, n.z * rz * k))
+        q.y = max(q.y, -ry * flat * 0.5)
+        v.co = q + Vector(c)
+    p._finish(res["verts"], slot, 0.0, smooth=smooth)
+
+
+def shard(p, foot, tip_at, r, slot="glass", segs=6, seed=0):
+    """A crystal: an uneven prism from foot to a chisel tip."""
+    a, b = Vector(foot), Vector(tip_at)
+    d = b - a
+    m = bp._align_z(d)
+    rng = random.Random(seed)
+    rad = [r * rng.uniform(.72, 1.15) for _ in range(segs)]
+    ln = d.length
+    lower = [p.bm.verts.new(a + m @ Vector((math.cos(math.tau * k / segs) * rad[k] * .8, math.sin(math.tau * k / segs) * rad[k] * .8, 0))) for k in range(segs)]
+    upper = [p.bm.verts.new(a + m @ Vector((math.cos(math.tau * k / segs) * rad[k], math.sin(math.tau * k / segs) * rad[k], ln * rng.uniform(.62, .8)))) for k in range(segs)]
+    top = p.bm.verts.new(b)
+    new = []
+    for k in range(segs):
+        j = (k + 1) % segs
+        new.append(p.bm.faces.new([lower[k], lower[j], upper[j], upper[k]]))
+        new.append(p.bm.faces.new([upper[k], upper[j], top]))
+    new.append(p.bm.faces.new(list(reversed(lower))))
+    for f in new:
+        f.material_index = SLOTS.index(slot)
+        f.smooth = False
+
+
+def cluster(p, c, n, h, spread, seed, lean=(0, 0), r=.13):
+    """Shards fanning out of one root, tall in the middle."""
+    rng = random.Random(seed)
+    for i in range(n):
+        a = math.tau * i * .618
+        u = math.sqrt(i / max(n - 1, 1))
+        x, z = math.cos(a) * spread * u, math.sin(a) * spread * u
+        ln = h * (1.05 - .62 * u) * rng.uniform(.8, 1.15)
+        tip_at = (c[0] + x * 2.1 + lean[0] * ln, c[1] + ln, c[2] + z * 2.1 + lean[1] * ln)
+        shard(p, (c[0] + x, c[1] - .1, c[2] + z), tip_at, r * (1.15 - .5 * u) * rng.uniform(.8, 1.2), seed=seed * 31 + i)
+
+
+def beam(p, a, b, w=.26, d=.26, slot="timber", bevel=.03, ends=True):
+    """A hewn timber from a to b, its cut ends pale."""
+    a, b = Vector(a), Vector(b)
+    mid, ln = (a + b) / 2, (b - a).length
+    m = bp._align_z(b - a)
+    res = bmesh.ops.create_cube(p.bm, size=1.0)
+    for v in res["verts"]:
+        v.co = mid + m @ Vector((v.co.x * w, v.co.y * d, v.co.z * ln))
+    p._finish(res["verts"], slot, bevel)
+    if ends:
+        for s, e in ((-1, a), (1, b)):
+            res = bmesh.ops.create_cube(p.bm, size=1.0)
+            for v in res["verts"]:
+                v.co = e + m @ Vector((v.co.x * w * .8, v.co.y * d * .8, v.co.z * .012 + s * .004))
+            p._finish(res["verts"], "endgrain")
+
+
+def strap(p, c, w, h=.09, slot="iron"):
+    p.box(c, (w, h, w), slot, .012)
+
+
+def rope(p, pts, r=.028, slot="rope", segs=5):
+    for a, b in zip(pts, pts[1:]):
+        p.cyl(a, b, r, slot, segs=segs, caps=False)
+
+
+def sag(a, b, drop, n=6):
+    return [tuple(a[k] + (b[k] - a[k]) * i / n - (drop * 4 * (i / n) * (1 - i / n) if k == 1 else 0) for k in range(3)) for i in range(n + 1)]
+
+
+def chain_links(p, a, b, n, r=.05):
+    for i in range(n):
+        t = (i + .5) / n
+        c = tuple(a[k] + (b[k] - a[k]) * t for k in range(3))
+        p.ring(c, r, .018, .018, "iron", segs=6, axis="z" if i % 2 else "y")
+
+
+def lantern(p, c, r=.17, lit=False):
+    """A brass cage lamp hanging from its ring at c."""
+    x, y, z = c
+    p.ring((x, y - .04, z), .05, .016, .016, "brass", segs=8)
+    p.cyl((x, y - .2, z), (x, y - .08, z), r * 1.15, "brass", segs=8, r2=.03)
+    p.cyl((x, y - .24, z), (x, y - .2, z), r * 1.2, "brass", segs=8)
+    p.cyl((x, y - .56, z), (x, y - .24, z), r * .78, "wick" if lit else "pane", segs=8, caps=False)
+    if not lit:
+        p.cyl((x, y - .54, z), (x, y - .36, z), .035, "dark", segs=5)
+    for k in range(4):
+        a = math.tau * (k + .5) / 4
+        p.cyl((x + math.cos(a) * r, y - .57, z + math.sin(a) * r), (x + math.cos(a) * r, y - .22, z + math.sin(a) * r), .014, "brass", segs=4, caps=False)
+    p.cyl((x, y - .64, z), (x, y - .56, z), r * .9, "brass", segs=8, r2=r * 1.2)
+
+
+# --- Timbering --------------------------------------------------------------------------------
+
+def frame(p):
+    """A pit frame over a 5 m opening (posts at x = +-2.2, spanning z = 0): posts, cap, knee braces, a dead lamp."""
+    for s in (-1, 1):
+        beam(p, (2.28 * s, -.1, 0), (2.12 * s, 3.05, .02), .34, .34)
+        beam(p, (2.1 * s, 2.05, 0), (1.15 * s, 3.02, 0), .2, .2)
+        strap(p, (2.24 * s, .5, 0), .4)
+        strap(p, (2.15 * s, 2.3, .01), .39)
+        lump(p, (2.3 * s, 0, .12), (.42, .3, .4), 3.1 + s, sub=1)
+        p.box((2.13 * s, 2.86, .2), (.16, .3, .05), "iron", .01)
+    beam(p, (-2.75, 3.2, 0), (2.75, 3.16, 0), .4, .36)
+    beam(p, (-2.5, 3.44, .16), (2.6, 3.42, -.1), .16, .22)
+    for x in (-1.4, -.1, 1.3):
+        beam(p, (x, 3.5, -.75), (x + .08, 3.5, .75), .22, .1, ends=False)
+    rope(p, sag((-1.8, 3.0, .2), (1.1, 3.02, .2), .34))
+    lantern(p, (.62, 2.86, .2), .15)
+
+
+def half_frame(p):
+    """A leaning support against a wall: a post, a short cap into the rock, a brace, wedges."""
+    beam(p, (0, -.1, 1.02), (.04, 2.78, .78), .32, .32)
+    beam(p, (.04, 2.9, 1.3), (.04, 2.96, -.5), .3, .32)
+    beam(p, (0, 1.7, .86), (.02, 2.75, -.05), .18, .18)
+    strap(p, (.01, .55, .97), .38)
+    strap(p, (.03, 2.35, .82), .37)
+    p.box((.02, 2.72, .84), (.42, .06, .24), "endgrain", .01, rot=(0, 0, 6))
+    lump(p, (.1, 0, 1.05), (.44, .28, .42), 5.2, sub=1)
+    rope(p, [(.18, 2.2, .85), (.22, 1.7, .97), (.2, 1.15, 1.0), (.25, .9, 1.05)], .022)
+
+
+def rail(p):
+    """2.5 m of sledge track along z: two worn timber runners on sleepers, one iron-shod."""
+    rng = random.Random(4)
+    for z in (-.95, -.3, .4, 1.0):
+        beam(p, (-.8 + rng.uniform(-.08, .08), .02, z), (.82 + rng.uniform(-.08, .08), .02, z + rng.uniform(-.06, .06)), .2, .09, bevel=.015)
+    for x in (-.52, .52):
+        beam(p, (x, .1, -1.25), (x, .1, 1.25), .1, .1, "timber", .012, ends=False)
+        p.box((x, .158, 0), (.07, .02, 2.48), "iron", .004)
+
+
+def planks(p):
+    """Duckboards over wet ground (2.4 x 1.4 m), one board gone."""
+    rng = random.Random(12)
+    for i in range(8):
+        if i == 5:
+            continue
+        z = -1.1 + .31 * i
+        p.box((rng.uniform(-.06, .06), .07 + rng.uniform(0, .015), z), (1.42, .05, .26), "timber", .012, rot=(rng.uniform(-1.5, 1.5), rng.uniform(-4, 4), rng.uniform(-1.5, 1.5)))
+    for x in (-.5, .5):
+        beam(p, (x, .02, -1.25), (x, .02, 1.25), .12, .07, bevel=.01)
+
+
+# --- Working gear -----------------------------------------------------------------------------
+
+def _tub(p, c, rot=(0, 0, 0), wheels=(0, 1, 2, 3)):
+    """An ore tub, built round its own origin then turned and placed."""
+    before = set(p.bm.verts)
+    for s in (-1, 1):
+        for k in range(3):
+            p.box((s * (.52 + .05 * k), .5 + .21 * k, 0), (.06, .2, 1.5 + .06 * k), "timber", .012, rot=(0, 0, -13 * s))
+            p.box((0, .5 + .21 * k, s * (.72 + .03 * k)), (1.0 + .1 * k, .2, .06), "timber", .012, rot=(8 * s, 0, 0))
+        for z in (-.5, .5):
+            p.box((s * .615, .72, z), (.03, .66, .1), "iron", .006, rot=(0, 0, -13 * s))
+        p.box((s * .68, 1.03, 0), (.08, .06, 1.72), "iron", .01)
+        p.box((0, 1.03, s * .82), (1.4, .06, .08), "iron", .01)
+    p.box((0, .38, 0), (1.0, .08, 1.5), "timber", .01)
+    p.box((0, .3, 0), (.3, .1, 1.75), "iron", .015)
+    for i in wheels:
+        x, z = (-.55, .55)[i % 2], (-.46, .46)[i // 2]
+        p.cyl((x - .05, .23, z), (x + .05, .23, z), .23, "iron", segs=12)
+        p.cyl((x - .075, .23, z), (x + .075, .23, z), .07, "brass", segs=8)
+    m = bp._euler(rot)
+    for v in p.bm.verts:
+        if v not in before:
+            v.co = m @ v.co + Vector(c)
+
+
+def cart(p):
+    """An ore tub heaped with rock and deepglass."""
+    _tub(p, (0, .02, 0))
+    for i, (x, z, r) in enumerate(((-.25, -.4, .33), (.22, -.15, .36), (-.12, .28, .38), (.28, .48, .28), (-.3, .55, .22))):
+        lump(p, (x, .9, z), (r, r * .8, r), 2.3 * i + 1, sub=1)
+    cluster(p, (.02, 1.0, .1), 6, .52, .16, 5, r=.075)
+    cluster(p, (-.2, 1.0, -.42), 4, .34, .1, 8, r=.06)
+
+
+def cart_wreck(p):
+    """A tub on its side, a wheel off, its load spilled toward +z."""
+    _tub(p, (-.2, .62, .1), rot=(0, 24, 97), wheels=(0, 1, 2))
+    p.cyl((.95, .05, .9), (.98, .14, .92), .23, "iron", segs=12)
+    for i, (x, z, r) in enumerate(((.7, .1, .3), (1.1, .4, .22), (.8, -.5, .24), (1.45, -.1, .17), (1.3, .95, .13))):
+        lump(p, (x, 0, z), (r, r * .8, r), 1.7 * i + 2, sub=1)
+    cluster(p, (1.0, .05, -.1), 5, .3, .12, 3, lean=(.3, .2), r=.055)
+
+
+def stores(p):
+    """Barrels, a crate and a tarred sack under canvas, against a wall."""
+    for x, z, h in ((-.75, .5, .95), (-.05, .42, .95), (-.42, 1.12, .8)):
+        p.cyl((x, 0, z), (x, h * .5, z), .27, "timber", segs=11, r2=.33)
+        p.cyl((x, h * .5, z), (x, h, z), .33, "timber", segs=11, r2=.27)
+        for y in (.14, .5, .86):
+            p.cyl((x, h * y - .03, z), (x, h * y + .03, z), .3 + .045 * (1 - abs(y - .5) * 2.4), "iron", segs=11, caps=False)
+        p.cyl((x, h - .02, z), (x, h + .004, z), .235, "endgrain", segs=11)
+    p.box((.78, .32, .52), (.78, .62, .72), "timber", .03, rot=(0, -9, 0))
+    for y in (.1, .54):
+        p.box((.78, y, .52), (.82, .06, .76), "iron", .008, rot=(0, -9, 0))
+    lump(p, (.72, .72, .5), (.36, .24, .3), 9.4, "canvas", sub=2, smooth=True)
+    lump(p, (.32, .1, 1.2), (.3, .22, .24), 4.4, "canvas", sub=2, smooth=True)
+    rope(p, [(.2, .3, 1.1), (.34, .35, 1.2), (.46, .28, 1.3)], .022)
+
+
+def tools(p):
+    """Picks and a shovel leaned on the wall, a coil of rope, a keg."""
+    for x, tilt in ((-.5, 7), (-.12, -5)):
+        t = math.tan(math.radians(tilt))
+        p.cyl((x, 0, .55), (x + 1.35 * t, 1.35, .14), .03, "timber", segs=6)
+        c = (x + 1.27 * t, 1.27, .165)
+        p.cyl(c, (c[0] - .36, c[1] - .1, c[2] + .02), .045, "iron", segs=5, r2=.008)
+        p.cyl(c, (c[0] + .36, c[1] - .1, c[2] + .02), .045, "iron", segs=5, r2=.012)
+    p.cyl((.3, .25, .42), (.36, 1.4, .1), .028, "timber", segs=6)
+    p.box((.295, .16, .45), (.24, .34, .03), "iron", .01, rot=(-16, 0, 2))
+    for k in range(4):
+        p.ring((.85, .05 + .075 * k, .55), .27 - .012 * k, .07, .07, "rope", segs=14, axis="y")
+    lantern(p, (-.95, .68, .5), .15)
+
+
+def hoist(p):
+    """A windlass over a flooded shaft mouth: A-frames, drum and crank, a bucket on its chain."""
+    n = 11
+    for k in range(n):
+        a = math.tau * k / n
+        lump(p, (math.cos(a) * 1.32, 0, math.sin(a) * 1.32), (.36, .3, .33), k * 1.9 + .4, sub=1)
+    p.cyl((0, .03, 0), (0, .05, 0), 1.16, "dark", segs=18)
+    for s in (-1, 1):
+        beam(p, (1.5 * s, -.05, -.85), (1.42 * s, 2.45, .04), .2, .2)
+        beam(p, (1.5 * s, -.05, .85), (1.42 * s, 2.45, -.04), .2, .2)
+        beam(p, (1.48 * s, .95, -.55), (1.48 * s, .95, .55), .12, .14, ends=False)
+        p.box((1.42 * s, 2.2, 0), (.28, .3, .3), "iron", .02)
+    p.cyl((-1.75, 2.2, 0), (1.75, 2.2, 0), .055, "iron", segs=8)
+    p.cyl((-.8, 2.2, 0), (.8, 2.2, 0), .2, "timber", segs=12)
+    for i in range(8):
+        p.cyl((-.44 + .1 * i, 2.2, 0), (-.36 + .1 * i, 2.2, 0), .235, "rope", segs=10)
+    p.box((1.8, 2.02, 0), (.05, .42, .06), "iron", .01)
+    p.cyl((1.8, 1.84, 0), (2.05, 1.84, 0), .035, "timber", segs=6)
+    chain_links(p, (0, 1.98, .2), (0, 1.3, .1), 7, .06)
+    p.cyl((0, .72, .08), (0, 1.18, .08), .24, "timber", segs=10, r2=.31)
+    for y, r in ((.8, .265), (1.1, .312)):
+        p.cyl((0, y - .03, .08), (0, y + .03, .08), r, "iron", segs=10, caps=False)
+    cluster(p, (0, 1.12, .08), 5, .3, .1, 14, r=.06)
+
+
+# --- Lamps ------------------------------------------------------------------------------------
+
+def _crook(p, lit):
+    """A waylamp: a horn-shaped crook of blackened timber in a cairn, a brass lamp at its tip."""
+    pts = [(0, -.1, 0), (-.05, .8, 0), (-.04, 1.6, 0), (.06, 2.25, 0), (.3, 2.66, 0), (.64, 2.74, 0), (.88, 2.56, 0)]
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        p.cyl(a, b, .125 - .014 * i, "timber", segs=8, r2=.125 - .014 * (i + 1), caps=i in (0, 5))
+    for y in (.75, 1.55):
+        p.cyl((-.05, y - .05, 0), (-.05, y + .05, 0), .13, "brass", segs=8)
+    for i, (x, z, r) in enumerate(((.24, .1, .3), (-.22, .2, .28), (-.1, -.26, .3), (.2, -.2, .22), (.02, .34, .18))):
+        lump(p, (x, 0, z), (r, r * .8, r), i * 2.7 + 1, sub=1)
+    chain_links(p, (.88, 2.56, 0), (.88, 2.36, 0), 3, .04)
+    lantern(p, (.88, 2.36, 0), .19, lit)
+
+
+def crook_lamp(p):
+    _crook(p, False)
+
+
+def crook_lamp_lit(p):
+    _crook(p, True)
+
+
+def lampstead(p):
+    """A stop: a ring of worn slabs the beetle docks in, four horned pylons leaning over it, moss braziers."""
+    rng = random.Random(21)
+    n = 20
+    for k in range(n):                                                    # the ring of slabs
+        a0 = 360.0 * k / n + 1.2
+        p.ring((0, .05 + rng.uniform(-.015, .015), 0), 3.25, .85, .16, "rock", segs=60, a0=a0, a1=a0 + 360.0 / n - 2.4, axis="y", bevel=.02)
+    p.ring((0, .1, 0), 2.72, .07, .1, "brass", segs=48, axis="y")
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        cx, cz = math.cos(a), math.sin(a)
+        pts = [(4.05, -.1), (4.12, .9), (3.98, 1.9), (3.55, 2.8), (2.9, 3.38), (2.25, 3.55)]
+        for i, ((r0, y0), (r1, y1)) in enumerate(zip(pts, pts[1:])):
+            p.cyl((cx * r0, y0, cz * r0), (cx * r1, y1, cz * r1), .27 - .042 * i, "bone" if i > 2 else "timber", segs=9, r2=.27 - .042 * (i + 1), caps=i in (0, 4))
+        for r0, y0, rr in ((4.11, .75, .265), (4.04, 1.55, .24), (3.72, 2.44, .2)):
+            p.cyl((cx * r0, y0 - .07, cz * r0), (cx * r0, y0 + .07, cz * r0), rr, "brass", segs=9)
+        for i in range(4):
+            b = a + (i - 1.5) * .11
+            lump(p, (math.cos(b) * (4.2 + .16 * (i % 2)), 0, math.sin(b) * (4.2 + .16 * (i % 2))), (.38, .32, .36), i * 1.3 + k * 3, sub=1)
+        chain_links(p, (cx * 2.3, 3.5, cz * 2.3), (cx * 2.3, 3.2, cz * 2.3), 4, .045)
+        lantern(p, (cx * 2.3, 3.2, cz * 2.3), .2, True)
+
+
+# --- Rock and glass ---------------------------------------------------------------------------
+
+def _seam(p, seed, width, tall, n):
+    """Deepglass bursting from a split in the wall at z = 0."""
+    rng = random.Random(seed)
+    for i in range(4):
+        x = (i - 1.5) * width * .3
+        lump(p, (x, rng.uniform(0, .25), .12), (.5, .42, .36), seed + i * 1.7, sub=1)
+    for k in range(n):
+        x = (k / max(n - 1, 1) - .5) * width
+        cluster(p, (x, .25 + rng.uniform(0, .55), .15), 5, tall * rng.uniform(.6, 1.1), .16, seed * 7 + k, lean=(rng.uniform(-.25, .25), rng.uniform(.35, .75)), r=.12)
+
+
+def seam_a(p):
+    _seam(p, 3, 1.7, 1.25, 4)
+
+
+def seam_b(p):
+    _seam(p, 11, 2.4, .95, 5)
+
+
+def seam_c(p):
+    """A free-standing clump."""
+    for i in range(3):
+        a = math.tau * i / 3
+        lump(p, (math.cos(a) * .32, 0, math.sin(a) * .32), (.36, .26, .34), 6.1 + i, sub=1)
+    cluster(p, (0, .08, 0), 8, 1.15, .22, 17, r=.12)
+
+
+def seam_cracked(p):
+    """A blocked side passage (5 m wide): stacked slabs with glass light in the cracks. Blast it open."""
+    rng = random.Random(33)
+    for r in range(4):
+        x = -2.4
+        while x < 2.4:
+            w = rng.uniform(.6, 1.15)
+            lump(p, (x + w / 2, r * .72 + .15, rng.uniform(-.12, .12)), (w * .62, .5, .55), r * 9.1 + x, sub=1, flat=1.0)
+            x += w
+    for k, (x, y) in enumerate(((-1.4, .7), (-.3, 1.3), (.5, .6), (1.5, 1.5), (.1, 2.2))):
+        cluster(p, (x, y, .3), 3, .42, .1, 40 + k, lean=(rng.uniform(-.5, .5), 1.1), r=.07)
+
+
+def column(p):
+    """A pillar left standing to hold the roof: waisted, banded rock."""
+    rng = random.Random(2)
+    prof = [(1.0, 0), (.82, .5), (.66, 1.2), (.62, 1.9), (.74, 2.6), (.98, 3.3), (1.1, 3.7)]
+    n = 13
+    rows = []
+    for r, y in prof:
+        rows.append([p.bm.verts.new((math.cos(math.tau * k / n) * r * (1 + .3 * noise.noise(Vector((k * .8, y * .9, 3)))), y + rng.uniform(-.07, .07),
+                                     math.sin(math.tau * k / n) * r * (1 + .3 * noise.noise(Vector((k * .8, y * .9, 9)))))) for k in range(n)])
+    faces = []
+    for a, b in zip(rows, rows[1:]):
+        for k in range(n):
+            j = (k + 1) % n
+            faces += [p.bm.faces.new([a[k], b[k], b[j]]), p.bm.faces.new([a[k], b[j], a[j]])]
+    faces.append(p.bm.faces.new(rows[-1]))
+    for f in faces:
+        f.material_index = SLOTS.index("rock")
+        f.smooth = False
+    for k in range(6):
+        a = math.tau * k / 6 + .3
+        lump(p, (math.cos(a) * 1.0, 0, math.sin(a) * 1.0), (.34, .26, .32), k * 2.2, sub=1)
+
+
+def stalagmites(p):
+    rng = random.Random(6)
+    for x, z, h, r in ((0, 0, 1.75, .34), (.52, .22, 1.05, .25), (-.46, .28, .8, .24), (.12, -.5, .62, .2), (-.35, -.35, 1.2, .24)):
+        y0, r0 = -.08, r * 1.25
+        for i in range(5):
+            y1 = h * ((i + 1) / 5) ** .92
+            r1 = r * (1 - (i + 1) / 5) ** .72 * rng.uniform(.88, 1.1) + .012
+            p.cyl((x, y0, z), (x + rng.uniform(-.02, .02), y1, z), r0, "rock", segs=8, r2=r1, caps=i == 4)
+            y0, r0 = y1, r1
+    for i in range(4):
+        lump(p, (rng.uniform(-.8, .8), 0, rng.uniform(-.7, .7)), (.2, .15, .2), i * 3.3, sub=1)
+
+
+def rubble(p):
+    rng = random.Random(19)
+    for i in range(10):
+        a, d = rng.uniform(0, math.tau), rng.uniform(0, 1.15) ** .8
+        r = rng.uniform(.12, .4) * (1.25 - d * .6)
+        lump(p, (math.cos(a) * d, 0, math.sin(a) * d * .8), (r, r * rng.uniform(.6, .95), r * rng.uniform(.8, 1.1)), i * 4.1, sub=1)
+
+
+def boulder(p):
+    lump(p, (0, .3, 0), (1.1, .95, 1.0), 14.0, sub=3)
+
+
+def glowmoss(p):
+    """A cushion of glowmoss on a stone, thread-stalked caps standing out of it."""
+    rng = random.Random(27)
+    lump(p, (0, 0, 0), (.5, .24, .42), 2.2, sub=1)
+    for x, z, r in ((0, .02, .32), (.26, .12, .2), (-.25, -.08, .22)):
+        lump(p, (x, .15, z), (r, r * .55, r), x * 9 + 3, "moss", sub=1, smooth=True)
+    for i in range(12):
+        a, d = rng.uniform(0, math.tau), rng.uniform(.05, .36)
+        x, z, h = math.cos(a) * d, math.sin(a) * d, rng.uniform(.24, .5)
+        t = (x * 1.3, .15 + h, z * 1.3)
+        p.cyl((x, .15, z), t, .01, "moss", segs=3, caps=False)
+        p.cyl((t[0], t[1] - .015, t[2]), (t[0], t[1] + .035, t[2]), .045, "moss", segs=5, r2=.012)
+
+
+def ribs(p):
+    """The ribs of something the sea buried, standing out of the silt (3.4 m long)."""
+    for k in range(5):
+        z = -1.5 + .75 * k
+        f = (.72, .95, 1.0, .9, .66)[k]
+        for s in (-1, 1):
+            if (k, s) == (3, 1):
+                p.cyl((1.2, .06, z + .2), (1.9, .1, z - .3), .07, "bone", segs=6, r2=.03)
+                continue
+            pts = [(.12, .06), (.75, .3), (1.05, .95), (.88, 1.6), (.45, 1.95)]
+            for i, ((x0, y0), (x1, y1)) in enumerate(zip(pts, pts[1:])):
+                p.cyl((s * x0 * f, y0 * f, z), (s * x1 * f, y1 * f, z + .04), .1 - .018 * i, "bone", segs=6, r2=.1 - .018 * (i + 1), caps=i in (0, 3))
+    for k in range(9):
+        lump(p, (0, .02, -1.9 + .46 * k), (.17, .16, .18), k * 1.1, "bone", sub=1)
+
+
+BUILDERS = {k: globals()[k] for k in BUDGET}
+
+
+def tri_count(ob):
+    return sum(len(q.vertices) - 2 for q in ob.data.polygons)
+
+
+def build(pid):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bp._mats.clear()
+    p = bp.Prop(pid)
+    BUILDERS[pid](p)
+    ob = p.build()
+    tris = tri_count(ob)
+    os.makedirs(SRC, exist_ok=True)
+    open(os.path.join(SRC, ".gdignore"), "a").close()   # Godot must not import the .blend files
+    for o in bpy.context.scene.objects:
+        o.select_set(o == ob)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, pid + ".glb"), export_format="GLB",
+                              export_yup=True, export_apply=True, export_animations=False,
+                              export_cameras=False, export_lights=False, use_selection=True)
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, pid + ".blend"), compress=True)
+    return tris
+
+
+def main(ids):
+    over = []
+    for pid in ids or list(BUILDERS):
+        tris = build(pid)
+        mark = "" if tris <= BUDGET[pid] else "  OVER BUDGET %d" % BUDGET[pid]
+        print("KIT %s: %d triangles%s" % (pid, tris, mark))
+        if mark:
+            over.append(pid)
+    if over:
+        sys.exit("over budget: " + ", ".join(over))
+
+
+if __name__ == "__main__":
+    main(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])

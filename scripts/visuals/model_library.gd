@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -346,6 +346,10 @@ const HIDES := {
 	&"gloam_matriarch": {
 		"main": [null, Vector3.ONE * 2.5, 0.8, 0.55, 0.0], "belly": [Color("b0a878"), Vector3.ONE * 2.5, 0.5, 0.5, 0.0], "dark": [Color("39401f"), Vector3.ONE * 5.0, 1.0, 0.9, 0.0],
 		"accent": [Color("6e5638"), Vector3(5.0, 1.6, 5.0), 1.0, 0.9, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"glimmerwick": {
+		"main": [null, Vector3.ONE * 2.5, 0.7, 0.42, 0.25], "belly": [Color("9a6a42"), Vector3(6.0, 6.0, 6.0), 0.7, 0.85, 0.0],
+		"dark": [Color("40352c"), Vector3.ONE * 4.0, 0.8, 0.7, 0.0], "accent": [Color("c2a878"), Vector3.ONE * 4.0, 0.5, 0.5, 0.0],
+		"metal": [Color("c08a44"), Vector3.ONE * 5.0, 0.5, 0.4, 0.6], "claw": [Color("e2d2ac"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
 }
 const HIDE_HEADROOM := 0.52   # kit.py HIDE_HEADROOM (0.8) times the paint's and the mottle texture's average, divided out here
 
@@ -925,6 +929,36 @@ func _r_rustcarapace() -> void:
 		part(p, "tip", Vector3(0.14, 0.32, 0.12), Vector3(0.04 * s, -0.1, -0.6), accent, Vector3(-95, 15 * s, 0))
 		part(p, "tip", Vector3(0.09, 0.26, 0.08), Vector3(-0.04 * s, -0.22, -0.58), accent, Vector3(-80, -20 * s, 0))
 		hand(p, Vector3(0, -0.15, -0.5), s))
+
+
+## Glimmerwick (step 402, GDD 20): the Lantern Deep's guide, a placid wagon-sized burrowing beetle. Six legs (a
+## tripod gait), two digging spades for arms, and wing cases hinged at their outer edge like a lantern's shutters
+## (Wing0/1, opened by `model.shutters`) over the lamp organ on its back.
+func _r_glimmerwick() -> void:
+	for z in [-0.42, 0.22, 0.82]:
+		for side in [1.0, -1.0]:
+			var p := pivot(model, Vector3(0.6 * side, 0.62, z))
+			part(p, "pill", Vector3(0.16, 0.5, 0.16), Vector3(0.2 * side, 0.02, 0), dark, Vector3(0, 0, 70 * side))
+			part(p, "pill", Vector3(0.11, 0.6, 0.11), Vector3(0.42 * side, -0.28, 0), dark, Vector3(0, 0, 10 * side))
+			model.legs.append(p)
+	var h := hips_at(0.78)
+	part(h, "ball", Vector3(1.4, 0.8, 2.3), Vector3(0, 0.05, 0.15), dark)
+	part(h, "ball", Vector3(0.9, 0.9, 1.3), Vector3(0, 0.36, 0.4), glow)
+	part(h, "ball", Vector3(1.5, 0.95, 0.9), Vector3(0, 0.18, -0.6), main)
+	for side in [1.0, -1.0]:
+		var w := pivot(h, Vector3(0.72 * side, 0.12, 0.4))
+		part(w, "ball", Vector3(0.5, 0.9, 1.7), Vector3(-0.28 * side, 0.3, 0), main)
+		model.wings.append(w)
+	model.shutters = 0.35
+	var hd := pivot(h, Vector3(0, -0.02, -1.0), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.62, 0.42, 0.5), Vector3(0, 0, -0.14), dark)
+	pair(hd, "ball", Vector3(0.17, 0.19, 0.17), Vector3(0.24, 0.07, -0.24), eye)
+	pair(hd, "pill", Vector3(0.04, 0.5, 0.04), Vector3(0.24, 0.26, -0.4), accent, Vector3(-50, 0, -30))
+	limbs(h, Vector3(0.5, -0.1, -0.78), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.18, 0.4, 0.18), Vector3(0.12 * s, -0.12, -0.12), dark, Vector3(-40, 0, 40 * s))
+		part(p, "ball", Vector3(0.34, 0.2, 0.44), Vector3(0.16 * s, -0.42, -0.32), accent)
+		hand(p, Vector3(0.16 * s, -0.5, -0.4), s))
 
 
 ## Stormwing — thunder flyer; slate beak, lightning-edged wings, tail streamers.

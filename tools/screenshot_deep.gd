@@ -1,0 +1,116 @@
+extends SceneTree
+## Renders the Lantern Deep's first segment from the game camera (step 402, GDD 20):
+##   tools/sh/render.sh screenshot_deep out.png [view]        view: arrive gallery cavern hush stead dock over
+##   FRAMES=<dir> SECONDS=8 ... also saves the walk as numbered frames, 30 per second of game time (for a clip; run Godot with --fixed-fps 30).
+## Stage only: the segment, the beetle, a player's model and a few things in the dark. No game scene, no save.
+
+## view: [metres along the road, player offset from the beetle (right, behind), camera distance, [enemy, offset from the beetle]]
+const VIEWS := {
+	"arrive": [7.0, Vector2(2.6, 2.0), 14.0, []],
+	"gallery": [20.0, Vector2(-2.8, 1.0), 14.0, [["Gristlehop", Vector3(-9.6, 0, 1.0)]]],
+	"cavern": [33.0, Vector2(-3.4, 1.0), 16.0, [["Siltmaw", Vector3(-11.0, 0, -1.0)], ["Gristlehop", Vector3(-9.6, 0, 3.4)]]],
+	"hush": [38.0, Vector2(-7.6, 9.6), 15.0, [["Gristlehop", Vector3(-13.0, 0, 6.0)], ["Rustcarapace", Vector3(-14.5, 0, 10.5)], ["Siltmaw", Vector3(-9.0, 0, 13.0)]]],
+	"stead": [999.0, Vector2(3.4, 1.2), 17.0, [["Gristlehop", Vector3(-6.4, 0, 3.0)], ["Rustcarapace", Vector3(6.4, 0, -3.4)], ["Hexlantern", Vector3(-5.6, 0, -6.0)]]],
+	"dock": [-10.5, Vector2(-3.3, 3.9), 16.0, [["Rustcarapace", Vector3(8.0, 0, -9.0)]]],
+	"over": [33.0, Vector2(-3.4, 1.0), 64.0, []],
+}
+
+## The stand-in player: its model reads this speed for its steps.
+class Walker extends Node3D:
+	var velocity := Vector3.ZERO
+
+var out_path := "user://deep.png"
+var view := "gallery"
+var seg: DeepSegment
+var rig: CameraRig
+var hero: Node3D
+var frames := 0
+var clip_dir := ""
+var clip_n := 0
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		out_path = args[0]
+	if args.size() > 1:
+		view = args[1]
+	clip_dir = OS.get_environment("FRAMES")
+	if clip_dir != "":
+		DirAccess.make_dir_recursive_absolute(clip_dir)
+
+
+## On the first frame, once the tree runs `_ready` as nodes are added.
+func _build() -> void:
+	var stage := Node3D.new()
+	root.add_child(stage)
+	var look := WorldLook.build(stage)
+	WorldLook.apply(look.env, look.sun, 0.0)
+	WorldLook.apply_deep(look.env, look.sun)
+	var t0 := Time.get_ticks_msec()
+	seg = DeepSegment.new()
+	stage.add_child(seg)
+	@warning_ignore("integer_division")
+	print("segment built in ", Time.get_ticks_msec() - t0, " ms, rock triangles ",
+		(seg.get_node("Rock") as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3)
+	PlayerInput.ensure(0)
+	hero = Walker.new()
+	stage.add_child(hero)
+	var f := SliceContent.form(&"cindrel")
+	var m := ModelLibrary.build(&"cindrel", f.color, f.element)
+	hero.add_child(m)
+	m.mover = hero
+	m.hold(ModelLibrary.weapon_shape(SliceContent.weapon("Longblade")))
+	rig = CameraRig.new()
+	rig.target = hero
+	stage.add_child(rig)
+
+
+func _setup() -> void:
+	var v: Array = VIEWS[view]
+	var b := seg.beetle
+	b.place_at(v[0] if v[0] >= 0.0 else b.road.get_baked_length() + v[0])   # below zero: metres before the lampstead
+	if v[0] >= 999.0:
+		b.state = Glimmerwick.State.DONE
+		seg.light_stead()
+	elif clip_dir != "":
+		b.go()
+	var off: Vector2 = v[1]
+	hero.global_position = b.global_position + b.global_basis * Vector3(off.x, 0, off.y)
+	hero.rotation.y = b.rotation.y + (0.5 if off.x < 0.0 else -0.6)
+	rig.distance = v[2]
+	rig._current_distance = v[2]
+	rig.global_position = hero.global_position
+	for e in v[3]:
+		var d := SliceContent.enemy_data(e[0])
+		var em := ModelLibrary.build(ModelLibrary.id_for(e[0]), d.color, d.element)
+		seg.add_child(em)
+		em.global_position = b.global_position + e[1]
+		var to := hero.global_position - em.global_position
+		em.rotation.y = atan2(-to.x, -to.z)
+
+
+func _process(delta: float) -> bool:
+	frames += 1
+	if frames == 1:
+		_build()
+	if frames == 2:
+		_setup()
+	if frames < 100:
+		return false
+	if clip_dir != "" and clip_n < int(float(OS.get_environment("SECONDS")) * 30.0):
+		var b := seg.beetle
+		var off: Vector2 = VIEWS[view][1]
+		var want := b.global_position + b.global_basis * Vector3(off.x, 0, off.y)
+		var was := hero.global_position
+		hero.global_position = was.lerp(want, 1.0 - exp(-3.0 * delta))
+		(hero as Walker).velocity = (hero.global_position - was) / delta
+		hero.rotation.y = lerp_angle(hero.rotation.y, b.rotation.y, 0.05)
+		root.get_viewport().get_texture().get_image().save_jpg("%s/f%04d.jpg" % [clip_dir, clip_n], 0.93)
+		clip_n += 1
+		return false
+	var img := root.get_viewport().get_texture().get_image()
+	img.save_png(out_path)
+	print("saved ", out_path, " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		" tris ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	return true

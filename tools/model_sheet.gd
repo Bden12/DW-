@@ -91,6 +91,8 @@ static func info(id: StringName) -> Array:
 		return [f.body_height, f.color, f.element]
 	if ModelLibrary.NPC_IDS.has(id):
 		return [1.85, Color(0.55, 0.5, 0.62), Enums.Element.WATER]
+	if id == &"glimmerwick":   # the Lantern Deep's guide (GDD 20): not an enemy, so no SliceContent row
+		return [2.1, Color("4a5148"), Enums.Element.GROUND]
 	var name := String(id).capitalize()
 	var d: Dictionary = SliceContent.enemy_data(name)
 	var h: float = d.get("height", 1.2 + d.radius)
@@ -109,6 +111,9 @@ func _spawn(id: StringName, at: Vector3) -> Node3D:
 	if m is PersonModel:
 		(m as PersonModel).settle(1.5)
 	m.set_process(false)   # rest pose: the procedural idle stays still for the sheet
+	if m.shutters >= 0.0:   # wing-case shutters stand open, as they do in the game
+		for i in m.wings.size():
+			m.wings[i].rotation.z = (-1.0 if i % 2 == 0 else 1.0) * CreatureModel.SHUTTER_SWING * 0.7
 	var w := ModelLibrary.weapon_shape(SliceContent.weapon("Longblade")) if id in [&"cindrel", &"pyrefang"] else null
 	if id == &"magmaul":
 		w = ModelLibrary.weapon_shape(SliceContent.weapon("Double-Head Axe"))
