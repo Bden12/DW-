@@ -21,6 +21,7 @@ func _player(at: Vector3) -> PlayerController:
 
 func _enemy(kind: String, at: Vector3, target: Combatant) -> Enemy:
 	var e := Enemy.new()
+	e.axis_lock_linear_y = true   # no floor here: stepping it must not drop it
 	e.setup(kind, 5, Enums.Variant.NORMAL, 13)
 	_root().add_child(e)
 	e.global_position = at

@@ -28,6 +28,7 @@ func _tanks(c: Vector3) -> Array:
 
 func _nine(at: Vector3, target: Combatant, tanks: Array) -> PatientNine:
 	var e := PatientNine.new()
+	e.axis_lock_linear_y = true   # no floor here: stepping it must not drop it
 	e.setup("Patient Nine", 20, Enums.Variant.NORMAL, 13)
 	_root().add_child(e)
 	e.global_position = at
