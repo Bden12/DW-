@@ -196,6 +196,28 @@ func is_open() -> bool:
 	return stage in [Stage.VENT, Stage.PINNED, Stage.TOPPLED, Stage.LONG_VENT, Stage.DAZED]
 
 
+func has_break_gauge() -> bool:
+	return true
+
+
+func break_fill() -> float:
+	return 1.0 if stage == Stage.TOPPLED else clampf(break_gauge / maxf(break_max, 0.001), 0.0, 1.0)
+
+
+func bar_phase_text() -> String:
+	return phase_name()
+
+
+func bar_state_text() -> String:
+	match stage:
+		Stage.VENT: return "VENTING  ·  STRIKE NOW"
+		Stage.LONG_VENT: return "HARNESS FLOODED  ·  STRIKE NOW"
+		Stage.PINNED: return "ARM PINNED  ·  STRIKE NOW"
+		Stage.DAZED: return "DAZED  ·  STRIKE NOW"
+		Stage.TOPPLED: return "TOPPLED  ·  STRIKE NOW"
+	return ""
+
+
 func phase_name() -> String:
 	return PHASE_NAMES[phase]
 

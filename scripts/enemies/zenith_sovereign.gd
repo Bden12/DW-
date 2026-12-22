@@ -168,6 +168,25 @@ func is_open() -> bool:
 	return stage == Stage.LOCK or stage == Stage.TOPPLED
 
 
+func has_break_gauge() -> bool:
+	return true
+
+
+func break_fill() -> float:
+	return 1.0 if stage == Stage.TOPPLED else clampf(break_gauge / maxf(break_max, 0.001), 0.0, 1.0)
+
+
+func bar_phase_text() -> String:
+	return phase_name()
+
+
+func bar_state_text() -> String:
+	match stage:
+		Stage.LOCK: return "CORE OPEN  ·  STRIKE NOW"
+		Stage.TOPPLED: return "TOPPLED  ·  STRIKE NOW"
+	return ""
+
+
 func phase_name() -> String:
 	return PHASE_NAMES[phase]
 

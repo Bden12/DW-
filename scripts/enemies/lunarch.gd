@@ -111,6 +111,25 @@ func is_open() -> bool:
 	return stage == Stage.OPEN or stage == Stage.TOPPLED
 
 
+func has_break_gauge() -> bool:
+	return true
+
+
+func break_fill() -> float:
+	return 1.0 if stage == Stage.TOPPLED else clampf(break_gauge / maxf(break_max, 0.001), 0.0, 1.0)
+
+
+func bar_phase_text() -> String:
+	return phase_name()
+
+
+func bar_state_text() -> String:
+	match stage:
+		Stage.OPEN: return "WINGS FOLDED  ·  STRIKE NOW"
+		Stage.TOPPLED: return "TOPPLED  ·  STRIKE NOW"
+	return ""
+
+
 func gap() -> float:
 	return ATTACK_GAP[phase] * SpireLeviathan.gap_mult(mode) * pressure.gap_share()
 

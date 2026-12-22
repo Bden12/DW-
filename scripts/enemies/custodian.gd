@@ -74,6 +74,21 @@ func is_open() -> bool:   # also Enemy's: an open window turns plates off (Robot
 	return cu == Cu.VENT or cu == Cu.TOPPLED or super()
 
 
+func has_break_gauge() -> bool:
+	return true
+
+
+func break_fill() -> float:
+	return 1.0 if cu == Cu.TOPPLED else clampf(break_gauge / maxf(break_max, 0.001), 0.0, 1.0)
+
+
+func bar_state_text() -> String:
+	match cu:
+		Cu.VENT: return "VENTING  ·  STRIKE NOW"
+		Cu.TOPPLED: return "TOPPLED  ·  STRIKE NOW"
+	return "OPEN  ·  STRIKE NOW" if is_open() else ""
+
+
 func claw_guards(from: Vector3, shot: bool = false) -> bool:   # the shield is down while it vents or lies toppled
 	return false if is_open() else super(from, shot)
 
