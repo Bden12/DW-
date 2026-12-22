@@ -354,21 +354,21 @@ blow or the enemy's red telegraphs. Crush impact rings use the same mesh as a fu
 
 | Family | Combo | Finisher | Hold → charged blow |
 |---|---|---|---|
-| Longblade | forehand sweep, backhand sweep, straight thrust | rising slash onto the toes | blade cocked high → overhead slam |
-| Twinblades | quick cuts, right hand then left, ×2; a whirl with both arms out | both blades down in an X | blades crossed in guard → a double whirl off the ground |
-| Greatblade | two-handed sweep right to left, heave back left to right | overhead slam that crushes the body down | blade over the shoulder → the slam |
-| Double-Head Axe | diagonal chop down, rising chop back up | a full spin, axe held out (it hits all round) | coiled back → the spin |
+| Longblade | a cut down from the right shoulder, a level backhand, a straight thrust | rising slash onto the toes | blade cocked high → overhead slam |
+| Twinblades | a figure of eight: right then left cut down and in, then right then left back up and out; a whirl with both arms out | both blades down in an X | blades crossed in guard → a double whirl off the ground |
+| Greatblade | a two-handed sweep off the shoulder, right to left, then a heave back up onto it | overhead slam that crushes the body down | blade over the shoulder → the slam |
+| Double-Head Axe | a diagonal chop, then back up the same line with the other bit | a full spin, axe held out (it hits all round) | coiled back → the spin |
 | Honed Axe | overhead chop into the ground, a second from the other shoulder | a leap that comes down axe first | axe overhead, crouched → the leap |
-| Thin Axe | long sweeps from an outstretched arm, right then left; a crouched sweep at the legs | a step back and a full-length lunge | drawn back → the lunge |
+| Thin Axe | mowed like a scythe: long arcs that dip through the target, right then left; a crouched one at the legs | a step back and a full-length lunge | drawn back → the lunge |
 | Handcannon | one-handed: up level, a punchy kick up the arm | — | gun raised, braced |
 | Rifle | shouldered, both hands: aim, a push back through the shoulder | — | aim held |
 | Scattergun | both hands at the waist: a big kick and a step back | — | aim held |
-| Spear | two hands, level: a low thrust, a high thrust angled down, a sweep with the haft | a twirl all the way round that drives the point home | drawn back, point forward → the twirl and drive |
-| Rapier | one hand, the other up behind: jab, lunge, jab, jab (every blow a thrust; passive dodge, 20% +4% a grade) | a running fleche, off the ground | en garde, crouched → the fleche |
+| Spear | two hands, level: a level thrust, an overhand stab angled down, a sweep with the haft | a twirl all the way round that drives the point home | drawn back, point forward → the twirl and drive |
+| Rapier | one hand, the other up behind: jab, lunge, jab, a jab up at the throat (every blow a thrust; passive dodge, 20% +4% a grade) | a running fleche, off the ground | en garde, crouched → the fleche |
 | Lance | couched under the arm: a deep-loaded thrust, then a heavier body-driven thrust (a thrust leaves a streak along its line, not an arc) | a charge that carries the whole body through | crouched behind the couched lance → the charge |
-| Warhammer | two hands: a low, dragging side swing; an overhead that buries the head | a spinning leap that comes down head first | hammer over the back, deep crouch → the leap |
-| Mace | one hand: a diagonal chop, a backhand, an upswing | an overhead crash with the free arm thrown out | mace high, free arm forward → the crash |
-| Flail | wide flat swings right then left, leaning away from the ball; an overhead | two full turns with the arm out | ball raised behind the head → the turns |
+| Warhammer | two hands: dragged up from low behind like a mallet; an overhead that lands the head on the ground | a spinning leap that comes down head first | hammer over the back, deep crouch → the leap |
+| Mace | one hand, short: a hammer blow that rebounds, a head-high backhand, an upswing | an overhead crash with the free arm thrown out | mace high, free arm forward → the crash |
+| Flail | the ball keeps circling: once round overhead into a flat blow, back across and up, a full wheel over the shoulder | two full turns with the arm out | ball raised behind the head → the turns |
 | Launcher | tube on the shoulder: a heavy shove back through the whole body | — | braced, aimed |
 | Lobber | aimed up high to arc the shell, a kick down through the body | — | braced, aimed |
 | Burner | low at the hip, sprayed across | — | braced, aimed |
@@ -381,12 +381,25 @@ anticipation, contact at about 30% of a 0.22–0.3 s swing), heavy ones load up 
 anticipation, contact at 42–46% of a 0.55–0.85 s swing, a big squash and a long recovery). The
 combo is played as a player mashing it plays it: each press as soon as the weapon is ready, so
 the next swing cuts the last one's recovery short. Weapon channels on top of §7's: `off_yaw`
-(the other arm's sweep), `blade` (the weapon's tilt in the hand, so a gun stays level as the arm
+(the other arm's sweep), `edge` (the weapon's roll, Swing paths below), `blade` (the weapon's tilt in the hand, so a gun stays level as the arm
 comes up), `spin` (the whole body turns; a full turn ends at 360°) and `air` (the whole body
 leaves the ground). The Twinblades put a blade in each hand (`hold_off`, the `hand_l` marker).
 
 **One-handed weapons use one arm** (step 372). In the Longblade, axe, Mace, Flail, Rapier and Lance
 sets the free arm stays low or swings back as a counterweight; it never goes up with the weapon.
+
+### Swing paths (step 394)
+Judge a swing by where the weapon goes, not by its key numbers. `SwingPath` steps the real model and
+measures it; `tools/swing_trace.gd` prints a line per action and `tools/swing_plot.py` draws the paths
+(top, side, front; red = the contact frame). Before this step most sweeps had already stopped, 60-90° to
+the side, when they hit; blades stood half upright; axes struck with the flat; slams went through the floor.
+- The contact pose is **straight ahead at arm's length, at speed**: ease "in" to it, "out" past it.
+  Thrusts and punches land at full stretch instead.
+- **Level blade**: `blade` = `arm` + `lean`. **Edge first**: `edge` rolls the weapon in the hand (swords cut
+  with their sides, axes and hammers with their underside).
+- **The floor stops it**: `CreatureModel._keep_off_floor` tilts the wrist, so one key set fits every form.
+- **No two families share a swing** or trace the same combo; only true equals look alike (a Longblade's thrust and
+  a Spear's). `tests/unit/test_swing_paths.gd` holds all of this on Cindrel, Pyrefang and Magmaul.
 
 ### Two-handed weapons (step 256)
 The Greatblade, Spear, Warhammer, Rifle, Scattergun, Launcher, Lobber and Burner are held in both
@@ -395,7 +408,7 @@ The arms have no elbow, so after the keyed pose `CreatureModel._two_hand_grip` t
 the shoulder until its hand lands on the point of the segment it can reach. Where nothing is in
 reach (a short-armed form such as Cindrel, whose hands barely meet), the weapon arm turns in as
 well: freely standing, moving, aiming, firing and in held wind-ups, and in a swing at most the
-family's budget (Greatblade, Warhammer 0.5 rad; the Spear's haft needs none), so the approved
+family's budget (Greatblade 0.5 rad, Warhammer 0.75, Spear 0.3), so the approved
 swing paths still read and the off hand trails a little mid-swing. The off hand lets go to cast,
 for a special, a flinch and death. `tests/unit/test_two_hand_grip.gd` measures the gap on every
 form. A new two-handed family adds its row there; a long haft gets a long segment and no budget.
