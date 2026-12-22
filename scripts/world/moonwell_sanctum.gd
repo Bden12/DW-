@@ -98,7 +98,7 @@ const ANCHORED_SPANS := ["phase_a", "phase_b", "arena_n", "arena_w", "arena_r", 
 const ANCHOR_HEIGHT := 3.0
 ## Where a hook-chain anchor sits past a span's edge, on the ledge (Starhook.validate wants gaps <= 14 m).
 const RIM_INSET := 1.0
-## Wave kinds (Encounter.REGION4_KINDS; costs in Encounter.COST): the hall's three waves, each within 11 points.
+## Wave kinds (Encounter.REGION4_KINDS; costs in Encounter.THREAT): the hall's three waves, each within 11 points.
 const HALL_WAVES := [
 	[{"kind": "Starshell Sentinel", "count": 1}, {"kind": "Skyrake", "count": 4}, {"kind": "Tidemoth", "count": 1}],
 	[{"kind": "Comet Toad", "count": 1}, {"kind": "Starmote", "count": 4}, {"kind": "Tidemoth", "count": 1},

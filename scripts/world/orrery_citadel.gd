@@ -168,8 +168,7 @@ const GAP_MARKS := "bV"
 const URNS := {"n": [Vector3(-3.5, 0, -4.5), Vector3(3.4, 0, -4.6), Vector3(3.5, 0, 4.2)]}
 const HARD_EXTRAS := ["Skyrake", "Starmote", "Aurorawing", "Cloudmaw", "Voidstalker", "Comet Toad"]
 const PATROL := "Dawn Lion"
-## Waves within the Normal budget of 11 (Encounter.cost_of): Skyrake/Starmote 0.5, Cloudmaw 1, Aurorawing/Prism Sentry 1.5,
-## Comet Toad/Starshell Sentinel 2, Zenith Marshal 3.
+## Waves within the Normal budget of 11 (Encounter.cost_of, points per kind: Encounter.THREAT).
 const SUN_HALL_WAVES := [
 	[{"kind": "Skyrake", "count": 4}, {"kind": "Aurorawing", "count": 2}, {"kind": "Starshell Sentinel", "count": 1}],
 	[{"kind": "Comet Toad", "count": 1}, {"kind": "Prism Sentry", "count": 2}, {"kind": "Starmote", "count": 4},

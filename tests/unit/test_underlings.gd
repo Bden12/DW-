@@ -93,8 +93,17 @@ func test_every_commander_has_exactly_one_underling() -> void:
 					else:
 						eq(under.size(), 0, "%s: no underling without a commander" % id)
 	check(commanders > 100, "enough commanders rolled to judge the odds (%d)" % commanders)
-	var share := float(kinds.Warden) / maxf(1.0, float(commanders))
-	check(share > 0.4 and share < 0.6, "50/50 Warden or Mender (%.2f Warden of %d)" % [share, commanders])
+	var pair := int(kinds.Warden) + int(kinds.Mender)   # step 395: an Overseer brings drones instead
+	var share := float(kinds.Warden) / maxf(1.0, float(pair))
+	check(share > 0.4 and share < 0.6, "50/50 Warden or Mender (%.2f Warden of %d)" % [share, pair])
+	# Step 395: every recipe that says "always" really has its own commander, in its waves and its field pack.
+	for id in Encounter.RECIPES:
+		if Encounter.RECIPES[id].get("commander", "never") != "always":
+			continue
+		var lead := Encounter.commander_kind(id)
+		eq(_kinds(Encounter.waves(id, rng, Enums.Mode.NORMAL)[0]).count(lead), 1, "%s brings one %s" % [id, lead])
+		var led := Encounter.pack(id, rng, Enums.Mode.NORMAL)
+		check(led.commander and led.commander_kind == lead and led.underling != "", "%s: its field pack is led by a %s" % [id, lead])
 	# The warband always has one; its pack form reports it.
 	var pk := Encounter.pack("warband", rng, Enums.Mode.NORMAL)
 	check(pk.commander and pk.underling in ["Warden", "Mender"], "the warband's pack carries its underling")
@@ -119,12 +128,13 @@ func test_knobs() -> void:
 func test_cost_and_budget() -> void:
 	eq(Encounter.role("Warden"), "underling", "Warden's role")
 	eq(Encounter.role("Mender"), "underling", "Mender's role")
-	near(Encounter.cost_of("Warden"), 1.5, 0.001, "an underling costs 1.5")
-	near(Encounter.cost_of("Mender"), 1.5, 0.001)
+	near(Encounter.cost_of("Warden"), 1.5, 0.001, "a Warden costs 1.5")
+	near(Encounter.cost_of("Mender"), 1.1, 0.001, "a Mender, which never strikes, 1.1 (step 396)")
 	var base: Array = Encounter.RECIPES.warband.waves[0].duplicate(true)
 	var with: Array = base.duplicate(true)
 	Encounter.add_underling(with, RandomNumberGenerator.new())
-	near(Encounter.wave_cost(with) - Encounter.wave_cost(base), 1.5, 0.001, "the underling adds 1.5 to the wave")
+	var brought: Array = _kinds(with).filter(func(k): return Encounter.role(k) == "underling")
+	near(Encounter.wave_cost(with) - Encounter.wave_cost(base), Encounter.cost_of(brought[0]), 0.001, "the underling adds its cost to the wave")
 	check(Encounter.wave_cost(with) <= Encounter.budget(Enums.Mode.NORMAL) + 0.01,
 		"the warband still fits the Normal budget (%.1f)" % Encounter.wave_cost(with))
 	# On Hard the extras are added while the wave fits its grown budget: the underling is counted.

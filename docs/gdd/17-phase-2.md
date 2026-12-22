@@ -647,6 +647,7 @@ own commander and its own spin on emergence (lava breaks the crust, ice shatters
 Fights are authored as **encounter recipes** (data, not code): a list of kinds with roles, a spawn
 style, optional commander and forced affinity, and a budget. Starting values: Normal ≈ 8 points,
 Hard ≈ 11 (step 45 C: 11 and 15) (swarm 0.5, skirmisher 1, ranged or caster 1.5, brute or support 2, commander 3, Elite ×3).
+**Since step 396 the points are per kind and measured**, and each recipe has a size it must press to: [GDD 08 Threat points](08-enemies-variants.md#threat-points-step-396).
 
 | Recipe | Example (region 1) | Where |
 |---|---|---|

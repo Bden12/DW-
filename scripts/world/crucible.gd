@@ -224,8 +224,7 @@ func _build() -> void:
 	for i in patrol_cells.size():
 		_patrol(PATROLS[i % PATROLS.size()], layout.center_v(patrol_cells[i]) + Vector3(0.6, 0.1, 0))
 
-	# Waves within the Normal budget (Encounter.cost_of: Splicerling 0.5, Gristlehop/Cablestalker 1, Sentry/Hexlantern 1.5,
-	# Bulwark/Voltoad 2, Overseer 3; SETS.aetherworks lifts it 25%). A sweep room has no Voltoad (Shock) and no
+	# Waves within the Normal budget (Encounter.cost_of, points per kind: Encounter.THREAT; SETS.aetherworks lifts it 25%). A sweep room has no Voltoad (Shock) and no
 	# Cablestalker (its drag) on Normal (Encounter.lasers_allowed); every kind of the region is cast somewhere.
 	var a := _ambush("A", &"hall", [
 		[{"kind": "Gristlehop", "count": 3}, {"kind": "Splicerling", "count": 4}, {"kind": "Sentry", "count": 1}],
