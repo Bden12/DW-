@@ -119,7 +119,7 @@ static func open_chest(p: PlayerProgress, theme: Dictionary, rng: RandomNumberGe
 		return null
 	var g := make_gear(rng, theme, grade_for(p), 0.15)
 	p.items_held[CHEST_ITEM] = chests(p) - 1
-	p.inventory.add_gear(g)
+	p.inventory.add_loot(g)
 	return g
 
 

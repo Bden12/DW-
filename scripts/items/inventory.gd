@@ -37,6 +37,18 @@ func add_gear(g: GearItem) -> bool:
 	return true
 
 
+## Step 377: gear that was found or awarded (not bought or made) goes in marked NEW.
+func add_loot(g: GearItem) -> bool:
+	if not add_gear(g):
+		return false
+	g.is_new = true
+	return true
+
+
+static func new_count(items: Array) -> int:
+	return items.filter(func(g): return g.is_new).size()
+
+
 func remove_gear(g: GearItem) -> bool:
 	var i := gear.find(g)
 	if i < 0:

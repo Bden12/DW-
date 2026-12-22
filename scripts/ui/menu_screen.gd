@@ -57,6 +57,12 @@ var _scroller := MenuScroll.new()
 var _trigger_down := {}   ## trigger axis -> true while past the threshold
 ## Off while a page is being (re)built, so its first focus doesn't tick.
 var _ready_for_sound := false
+var _new_held: GearItem   ## step 377: the NEW piece under the cursor; its badge stays until the cursor leaves
+var _capture := Callable()   ## step 376: a row waiting for a new binding takes every input
+var _capture_age := 0.0
+var _hold_nav := false       ## the input just bound may still be held: no list movement until it is let go
+var _stick_x := 0            ## the left stick's last left / right, so one push is one step
+const CAPTURE_SECONDS := 8.0
 
 const PANEL_RECT := Rect2(110, 48, 1380, 804)
 const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
@@ -336,7 +342,27 @@ func play_forge(kind: String) -> void:
 	add_child(ForgeFlourish.new(kind))
 
 
+## Step 376: every input goes to `handler(event) -> bool` until it returns true (rebinding a control), so
+## nothing moves the menu, closes it or acts in the game meanwhile. It gives up by itself after a few seconds.
+func capture(handler: Callable) -> void:
+	_capture = handler
+	_capture_age = 0.0
+
+
+func is_capturing() -> bool:
+	return _capture.is_valid()
+
+
+func _end_capture() -> void:
+	_capture = Callable()
+	_hold_nav = true
+	refresh()
+
+
 func close() -> void:
+	_capture = Callable()
+	_hold_nav = false
+	_new_held = null
 	if _compact:
 		_set_compact(false)
 	_stack.clear()
@@ -600,19 +626,10 @@ func _make_row(e: Dictionary, i: int) -> Control:
 		h.add_child(pad)
 	var badge_text: String = e.get("badge", "EQUIPPED" if e.get("equipped", false) else "")
 	if badge_text != "":
-		var badge := PanelContainer.new()
-		var bs := StyleBoxFlat.new()
-		bs.bg_color = Color(UiStyle.AQUA, 0.18)
-		bs.border_color = Color(UiStyle.AQUA, 0.7)
-		bs.set_border_width_all(1)
-		bs.set_corner_radius_all(3)
-		bs.content_margin_left = 6
-		bs.content_margin_right = 6
-		badge.add_theme_stylebox_override("panel", bs)
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		UiStyle.label(badge, badge_text, 11, UiStyle.AQUA, UiStyle.font(0.4, 2))
-		h.add_child(badge)
+		_badge(h, badge_text, UiStyle.AQUA)
+	var piece: GearItem = e.get("new_of")
+	if piece != null and (piece.is_new or piece == _new_held):
+		b.set_meta("new_badge", _badge(h, "NEW", UiStyle.GOLD))
 	var tag: String = e.get("tag", "")
 	if tag != "":
 		var t := UiStyle.label(h, tag, 16, e.get("tag_color", UiStyle.DIM if not disabled else UiStyle.FAINT), UiStyle.font(0.25, 1))
@@ -630,6 +647,40 @@ func _make_row(e: Dictionary, i: int) -> Control:
 	return b
 
 
+## A boxed word on a row (EQUIPPED, MARKED, NEW).
+func _badge(h: HBoxContainer, text: String, color: Color) -> PanelContainer:
+	var badge := PanelContainer.new()
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color(color, 0.18)
+	bs.border_color = Color(color, 0.7)
+	bs.set_border_width_all(1)
+	bs.set_corner_radius_all(3)
+	bs.content_margin_left = 6
+	bs.content_margin_right = 6
+	badge.add_theme_stylebox_override("panel", bs)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyle.label(badge, text, 11, color, UiStyle.font(0.4, 2))
+	h.add_child(badge)
+	return badge
+
+
+## Step 377: highlighting a gear row clears its NEW for good. The badge on the row under the cursor stays
+## until the cursor moves off it, so it can be read; nothing is rebuilt.
+func _see_new(i: int) -> void:
+	var piece: GearItem = _entries[i].get("new_of") if i >= 0 and i < _entries.size() else null
+	if piece != null and piece.is_new:
+		piece.is_new = false
+		_new_held = piece
+	elif piece != _new_held:
+		_new_held = null
+	for j in mini(_list.get_child_count(), _entries.size()):
+		var row := _list.get_child(j)
+		if row.has_meta("new_badge"):
+			var other: GearItem = _entries[j].new_of
+			(row.get_meta("new_badge") as Control).visible = other.is_new or other == _new_held
+
+
 var _hint_focus := -1
 var _pending_focus := -1   ## step 371: the row a rebuild is about to focus (focus is deferred)
 var _shown_page = null     ## the page dictionary the list shows, to tell a rebuild from a new page
@@ -637,6 +688,7 @@ var _shown_page = null     ## the page dictionary the list shows, to tell a rebu
 
 func _show_detail(i: int) -> void:
 	_refresh_hints(i)
+	_see_new(i)
 	if i < 0 or i >= _entries.size():
 		_card_icon.set_look("none", UiStyle.AQUA)
 		_card_title.text = ""
@@ -742,6 +794,7 @@ func _refresh_hero() -> void:
 	_hero_name.text = hero.form.display_name
 	_hero_line.text = "Level %d  ·  %s  ·  %s specialist" % [p.level, Enums.Stage.keys()[hero.form.stage].capitalize(),
 		Enums.WEAPON_TYPE_NAMES[hero.form.specialty]]
+	(_hp_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = SignalPalette.get_color("hp_ok")   # Colorblind can change under an open menu
 	_hp_bar.max_value = hero.max_hp
 	_hp_bar.value = hero.hp
 	_hp_bar.tooltip_text = "HP %d / %d" % [hero.hp, hero.max_hp]
@@ -798,6 +851,7 @@ func _refresh_hints(focus: int = -2) -> void:
 	if _entries.any(func(e): return e.has("on_adjust")):
 		UiStyle.hints(_hints, [["◀ ▶", "±1"], [PlayerInput.prompt_text("PGUP PGDN", "LB RB"), "±10"], [PlayerInput.prompt_text("ENTER", "A"), "Buy"], [PlayerInput.prompt_text("ESC", "B"), "Back"]], PlayerInput.using_pad())
 		return
+	var stepping: bool = _hint_focus >= 0 and _hint_focus < _entries.size() and _entries[_hint_focus].has("on_step")
 	var sort_label := ""
 	for e in _entries:
 		if e.has("on_sort"):
@@ -818,6 +872,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]]
 		if reads:
 			l.insert(2, ["R STICK", "Read"])
+		if stepping:
+			l.insert(1, ["D-PAD ◀ ▶", "Change"])
 		if lockable:
 			l.insert(2, [PlayerInput.pad_text("X"), "Lock"])
 		if favable:
@@ -833,6 +889,8 @@ func _refresh_hints(focus: int = -2) -> void:
 		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], [PlayerInput.short_name("menu", "key"), "Close"]]
 		if reads:
 			l.insert(2, ["Q E", "Read"])
+		if stepping:
+			l.insert(1, ["← →", "Change"])
 		if lockable:
 			l.insert(2, ["X", "Lock"])
 		if favable:
@@ -919,8 +977,15 @@ func _process(delta: float) -> void:
 		_status.modulate.a = clampf(_status_time / 0.5, 0.0, 1.0)
 		if _status_time <= 0.0:
 			_status.text = ""
+	if _capture.is_valid():
+		_capture_age += delta
+		if _capture_age > CAPTURE_SECONDS:
+			_end_capture()
+		return
+	if _hold_nav:
+		_hold_nav = Input.is_action_pressed("ui_down") or Input.is_action_pressed("ui_up")
 	var dir := 0
-	if not _compact and _list != null and _sequence == null and _view == null:
+	if not _compact and not _hold_nav and _list != null and _sequence == null and _view == null:
 		if Input.is_action_pressed("ui_down"):
 			dir += 1
 		if Input.is_action_pressed("ui_up"):
@@ -972,6 +1037,29 @@ func _adjust_step(event: InputEvent) -> int:
 	return 0
 
 
+## Step 376: left / right on a row with "on_step" (an option) changes its value. Paging keys still page.
+func _step_event(event: InputEvent) -> bool:
+	var dir := 0
+	if event is InputEventJoypadMotion:
+		if event.axis != JOY_AXIS_LEFT_X:
+			return false
+		var x := 0 if absf(event.axis_value) < 0.5 else (1 if event.axis_value > 0.0 else -1)
+		if x != _stick_x:
+			_stick_x = x
+			dir = x
+	elif event.is_action_pressed("ui_left", true):
+		dir = -1
+	elif event.is_action_pressed("ui_right", true):
+		dir = 1
+	var i := _focused_index()
+	if dir == 0 or _compact or i < 0 or i >= _entries.size() or not _entries[i].has("on_step"):
+		return false
+	_entries[i].on_step.call(dir)
+	Sfx.ui("ui_move", -6.0)
+	refresh()
+	return true
+
+
 ## Page / top / bottom keys. Returns true when the event was one of them.
 func _nav_event(event: InputEvent) -> bool:
 	var adj := _adjust_step(event)
@@ -1020,6 +1108,14 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	PlayerInput.note_event(event)
+	if _capture.is_valid():
+		get_viewport().set_input_as_handled()
+		if _capture.call(event):
+			_end_capture()
+		return
+	if _step_event(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _view != null and not _compact and _view.handle_input(event):
 		get_viewport().set_input_as_handled()
 		return
