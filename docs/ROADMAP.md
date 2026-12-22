@@ -16,6 +16,13 @@ the region 4 balance pass (GDD 09), bench scenarios and a trailer shot (step 344
 the laser-run kit, the rebuilt camp stalls and signs, and redrawn region 1 and 2 monsters. Left from region 4: the plan's open
 items below, region 4's trailer cut, and the endgame ladder.
 
+**Progress, 21 Dec 2026 (steps 353-372): playtest 4 is fixed.** [PLAN-playtest-4.md](PLAN-playtest-4.md), [patch notes](../PATCH-NOTES-playtest-4.md):
+the pause menu opens on Menu with an Equipment page for every build page; the bag sorts by Rarity, Type or Newest under group
+headers; marking keeps the cursor and scroll; the loot filter is one rule (rarity and grade both match, unset = Any) stated in
+plain words; Compendium tables fit the card and list sections open on "At a glance" tables; a star trail and goal lead from the
+Starhook trial to the Dawn Sanctum; sundials look like sundials and show when solved; the Solarch hits 1.8x, attacks with 0.65x
+gaps and its court runs flares and sunbeams; no footsteps while airborne; `check.sh` logs per worktree.
+
 **Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),
 two Zelda-style tools (Starhook, Sunlens), three Royal sanctums (Sun, Moon, Star) each with a Royal Celestial boss, and the
 Orrery Citadel's Zenith Sovereign, which borrows the Royals' moves on rotation. Its clear becomes the mode gate (Hard after a
