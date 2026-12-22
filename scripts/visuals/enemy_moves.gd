@@ -836,6 +836,21 @@ const KEYS := {
 		[0.55, {"lean": 0.55, "rise": -0.2, "head": 0.35, "sq": -0.35, "arm": 0.45, "off": 0.45, "stance": 0.55}, "in"],
 		[0.8, {"lean": 0.45, "rise": -0.16, "head": 0.25, "sq": -0.28, "arm": 0.35, "off": 0.35, "stance": 0.5}, "io"],
 		[1.0, {}, "io"]],
+	# Step 391: the bite's jaws shut (contact, then she shakes what she caught), the dive (rears, then goes in head first) and
+	# the eruption (arms flung wide out of the mud, then flat down on it).
+	"gm_bite": [
+		[0.2, {"lean": 0.6, "lunge": 0.7, "head": 0.6, "sq": -0.25, "stance": 0.5, "arm": 0.3, "off": 0.3}, "out"],
+		[0.45, {"lean": 0.5, "lunge": 0.5, "head": 0.4, "sq": -0.18, "stance": 0.5, "twist": 0.22}, "io"],
+		[0.7, {"lean": 0.45, "lunge": 0.4, "head": 0.4, "sq": -0.14, "stance": 0.45, "twist": -0.22}, "io"],
+		[1.0, {}, "io"]],
+	"gm_dive": [
+		[0.3, {"lean": -0.28, "rise": 0.12, "head": -0.4, "sq": 0.2, "arm": -1.6, "off": -1.6, "stance": 0.3}, "io"],
+		[0.65, {"lean": 0.85, "lunge": 0.4, "head": 0.6, "sq": -0.2, "arm": -0.6, "off": -0.6, "stance": 0.5}, "in"],
+		[1.0, {"lean": 1.0, "lunge": 0.5, "head": 0.7, "sq": -0.1, "arm": 0.4, "off": 0.4, "stance": 0.3}, "io"]],
+	"gm_erupt": [
+		[0.3, {"lean": -0.3, "rise": 0.2, "head": -0.7, "sq": 0.4, "arm": -2.2, "off": -2.2, "stance": 0.15}, "out"],
+		[0.6, {"lean": -0.1, "rise": 0.1, "head": -0.3, "sq": 0.2, "arm": -1.6, "off": -1.6, "stance": 0.3}, "io"],
+		[1.0, {"sq": -0.5, "lean": 0.6, "rise": -0.28, "head": 0.3, "stance": 0.6, "arm": 0.3, "off": 0.3}, "in"]],
 	"gm_roar": [
 		[0.25, {"lean": -0.45, "rise": 0.16, "head": -0.75, "sq": 0.25, "arm": -0.6, "off": -0.6, "stance": 0.4}, "out"],
 		[0.8, {"lean": -0.4, "rise": 0.14, "head": -0.7, "sq": 0.22, "arm": -0.5, "off": -0.5, "stance": 0.4}, "io"],
@@ -1499,7 +1514,7 @@ const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp"
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "au_spit": 0.45, "cm_bite": 0.25, "cm_snap": 0.45, "sh_snip": 0.3, "sh_slam": 0.7, "sh_sweep": 0.55, "sk_rake": 0.15, "zm_sweep": 0.3, "zm_sweep2": 0.3, "zm_thrust": 0.35, "zm_throw": 0.55, "zm_slam": 0.3, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
-	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55,
+	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55, "gm_bite": 0.2,
 	"cx_swipe": 0.25, "cx_slam": 0.7, "vd_rake": 0.22, "vd_drag": 0.4, "pm_lock": 0.9, "pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15, "so_land": 0.15, "as_stamp": 0.15, "zv_strike": 0.15,
 	"dl_swipe": 0.25, "td_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
 

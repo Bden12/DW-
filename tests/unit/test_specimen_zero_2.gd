@@ -324,6 +324,22 @@ func test_box_and_pair_beams() -> void:
 	slow.free()
 
 
+## Step 388: a drone freed outside the fight (its corpse went) used to stop the drones' tick with an error every frame.
+func test_a_freed_drone_is_dropped() -> void:
+	var pc := _player(SpecimenZero.START + Vector3(0, 0, -6))
+	var e := _boss(pc)
+	e._call_drones()
+	var n := e.drones.size()
+	check(n > 0, "drones are called")
+	e.drones[0].e.free()
+	e._tick_drones(0.1)
+	eq(e.drones.size(), n - 1, "the freed one is let go")
+	e.drones[0].e.free()
+	e._free_drones()
+	eq(e.drones.size(), 0, "and clearing the rest is clean")
+	_free([pc, e])
+
+
 func test_clear_arena_frees_the_gate_and_the_patterns() -> void:
 	var pc := _player(SpecimenZero.START + Vector3(0, 0, -6))
 	var e := _boss(pc)

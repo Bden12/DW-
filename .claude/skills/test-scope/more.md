@@ -44,6 +44,10 @@ Part of the `test-scope` skill; `SKILL.md` says when to read this.
   different armor and weapon perk. A Bark Plate's *Rooted* halves shoves (the geyser threw 1.06 m, not 2.35: "geyser throws you
   clear"), and a weapon perk changed the damage race in the hidden Elite room ("hidden room cleared", "both hidden chests
   opened"). It showed in about 1 run in 6; after the fix 11 runs in a row were green. Refreshing a fixture: keep the keys.
+- **The hidden Elite room again (step 392), another cause:** its plain Hexlantern can roll up to a Super Elite on Hard, which
+  re-wards itself (25% of its HP every 7-9 s) faster than the bot kills it. Forced, both runs were still fighting at 300 s, so
+  a longer limit was no cure. The bot run now pins that room's plain enemies to Normal, and fails when no enemy there loses
+  HP for 30 s (or at 300 s), not at a flat 90 s. After it: 3 `--late` runs at once, all green.
 - The guard phase retries if a slow frame lands the press too late (the bite was only blocked); the parry check no longer
   waits out its timeout after one miss. The `--smoke` field stall did not reproduce in 6 loaded runs: if it comes back, keep
   `.logs/smoke.log` (the FAIL line prints the waypoint, `near:` colliders and nav) before rerunning.

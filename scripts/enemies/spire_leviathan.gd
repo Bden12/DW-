@@ -63,12 +63,9 @@ const SAFE_TILES_BROKEN := 8
 const MIRE_LIFE := 9.0
 const MAX_MIRES := 4
 const FLOOD_DEPTH := 3.0
-const HARD_GAP := 0.85
-## P1: Very Hard combines more of the arena (GDD 18): quicker gaps, two more mire patches at once.
-const VERY_HARD_GAP := 0.72
+## P1: Very Hard combines more of the arena (GDD 18): two more mire patches at once (the quicker gaps: Tuning.BOSS_GAP).
 const VERY_HARD_MIRES := 6
-## Nightmare: quicker again, eight patches, pups wind up x0.65.
-const NIGHTMARE_GAP := 0.6
+## Nightmare: eight patches, pups wind up x0.65.
 const NIGHTMARE_MIRES := 8
 ## Step 51: a Spout Pup rises from an empty well each time the boss loses another 20% of its health.
 const PUP_STEP := 0.2
@@ -478,11 +475,14 @@ func _turn_head(delta: float) -> void:
 	_face_point(target.global_position)
 
 
-## The mode's multiplier on every gap, dive and pipe cooldown (1.0 on Normal).
+## The mode's multiplier on every boss's gap, and on the dive and pipe cooldowns here (1.0 on Normal).
 static func gap_mult(m: Enums.Mode) -> float:
-	if m == Enums.Mode.NIGHTMARE:
-		return NIGHTMARE_GAP
-	return 1.0 if m == Enums.Mode.NORMAL else (VERY_HARD_GAP if m == Enums.Mode.VERY_HARD else HARD_GAP)
+	return Tuning.BOSS_GAP[m]
+
+
+## A boss's quiet before its next move on mode `m`: never pushed under BOSS_GAP_MIN by the mode.
+static func mode_gap(base: float, m: Enums.Mode) -> float:
+	return maxf(base * gap_mult(m), minf(base, Tuning.BOSS_GAP_MIN))
 
 
 static func max_mires(m: Enums.Mode) -> int:
@@ -492,7 +492,7 @@ static func max_mires(m: Enums.Mode) -> int:
 
 
 func _gap() -> float:
-	return ATTACK_GAP[phase - 1] * gap_mult(mode)
+	return mode_gap(ATTACK_GAP[phase - 1], mode)
 
 
 # --- Under the water and back up ----------------------------------------------------------
@@ -578,6 +578,10 @@ func _next_move() -> void:
 	if _string_left <= 0:
 		_lunges_left = 2 if phase == 3 else 1
 		_rear(false)
+		return
+	var extra := hard_move_time()
+	if extra > 0.0:
+		_attack_timer = extra + _gap()
 		return
 	_string_left -= 1
 	_attack_timer = _gap()

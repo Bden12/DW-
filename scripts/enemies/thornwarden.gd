@@ -97,6 +97,10 @@ func _special_range() -> float:
 func _start_special() -> void:
 	_state = State.SPECIAL
 	_special_cd = rng.randf_range(float(profile.special_cd[0]), float(profile.special_cd[1])) * windup_mult
+	var extra := hard_move_time()
+	if extra > 0.0:
+		_timer = extra
+		return
 	var move: String = MOVES[_move_index % MOVES.size()]
 	_move_index += 1
 	match move:

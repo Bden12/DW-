@@ -44,6 +44,7 @@ var cd_rate: float = 1.0
 var target: Combatant
 ## "" for regular enemies, "mini_boss" or "boss" (also the drop table key).
 var boss_rank: String = ""
+var hard: HardMove   # a boss's extra attack from Hard up (step 388); made on its first pick
 ## Sentries (field packs, patrols) stay dormant until they see or hear a player (or are hit):
 ## this is how far they see (their profile's sight, scaled). 0 = awake (ambush rooms).
 var aggro_range: float = 0.0
@@ -331,6 +332,8 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		cd_rate *= Tuning.REGULAR_CD
 	reward_mult = m.reward * d.get("reward", 1.0)
 	boss_rank = d.get("boss", "")
+	if boss_rank == "mini_boss":
+		cd_rate /= SpireLeviathan.gap_mult(mode)   # step 388: as the bosses' gaps
 	affinity = p_affinity if boss_rank == "" else Affinity.Kind.NONE
 	_base_element = element
 	if affinity != Affinity.Kind.NONE:
@@ -4723,6 +4726,17 @@ func _raise_alarm() -> void:
 	alarm_seen.emit(self)
 	if is_inside_tree():
 		get_tree().call_group("alarm_listeners", "sentry_spotted", self)
+
+
+## Step 388: a boss asks this as it picks its next move. 0 = not now (always on Normal): do one of its own. Else its extra
+## attack has begun and takes that many seconds, which the boss waits out before its next move.
+func hard_move_time() -> float:
+	if mode == Enums.Mode.NORMAL:
+		return 0.0
+	if hard == null:
+		hard = HardMove.new(self)
+		add_child(hard)
+	return hard.pick()
 
 
 ## Whether its front is open (a Bulwark's pound or a charge into a wall): shield and plates are down.

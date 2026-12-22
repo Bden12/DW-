@@ -5,7 +5,7 @@
 # Clips go to $TRAILER_DIR (default /tmp/trailer). About 40 minutes in a container (software Vulkan); on a
 # PC with a real GPU set JOBS=3 to record three shots at once.
 # SIZE=1920x1080 (default) is the recorded size; the cutter scales its bars and captions to the clips.
-# Windows (Git Bash): no xvfb, a normal window opens per shot; set PYTHON, and FONT for the cutter if needed.
+# Windows (Git Bash): no xvfb, a normal window opens per shot; set FONT for the cutter if needed.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 . tools/sh/env.sh

@@ -82,7 +82,7 @@ const CU_RAIN_COUNT := 5
 ## the hips in the mud for MATRIARCH_SUNK[phase] s, the opening her own move makes (x OPEN_MULT,
 ## break gauge x2, the venom sac in reach from every side); a missed tongue lodges for
 ## MATRIARCH_LODGED s. Her venom sac is MATRIARCH_SAC_SHARE of max HP.
-const MATRIARCH_SUNK := [3.0, 3.0, 3.0, 2.5]
+const MATRIARCH_SUNK := [3.0, 3.0, 3.0, 3.5]   # step 391: the last phase's sink pays for three leaps (was 2.5 for two)
 const MATRIARCH_LODGED := 2.0
 ## Stranded after her Bog Flood drains (GDD 18): the opening that move makes, as long as a short topple.
 const MATRIARCH_BEACHED := 4.0
@@ -95,7 +95,13 @@ const MATRIARCH_BROOD_STEP := 0.2
 const MATRIARCH_BROOD_MAX := 4
 const MATRIARCH_BROOD_COUNT := 2
 const MATRIARCH_BROOD_ALIVE := 4
-const MATRIARCH_HP_MULT := 1.0
+## Step 391: a root pillar her own tongue pulled down on her: open MATRIARCH_CRUSHED s at x MATRIARCH_CRUSH_MULT damage (no break
+## gauge meanwhile); four pillars, each once. A frog she eats heals MATRIARCH_FROG_HEAL of her max HP. HP x1.6 (was 1.0): an
+## expected build killed her in half Specimen Zero's time (tools/power_table.gd).
+const MATRIARCH_CRUSHED := 5.0
+const MATRIARCH_CRUSH_MULT := 2.0
+const MATRIARCH_FROG_HEAL := 0.025
+const MATRIARCH_HP_MULT := 1.6
 ## Her Brood call (step 289, playtest 3 E2): a held croak, then Brood Frogs (small, low damage, each bite
 ## slows you MATRIARCH_FROG_SLOW s) come out of the water's edge: MATRIARCH_BROOD[mode] of them, never more
 ## than MATRIARCH_FROG_MAX alive, every MATRIARCH_CALL_CD s, never while she is sunk. Her poison blob: every
@@ -337,6 +343,30 @@ const RP_STRIKE_STEP := 0.7
 const RP_STRIKE_TELL := 1.1
 const RP_STRIKE_RADIUS := 2.6
 const RP_STRIKE_BLOW := 1.4
+## Step 388 (owner: "another attack you have to deal with ... at a faster interval ... scale up as you increase the difficulty"), one
+## value per Enums.Mode. BOSS_GAP: every boss's quiet between moves x this, never under BOSS_GAP_MIN s (was 0.85 / 0.72 / 0.6 and
+## seven bosses only; a mini-boss's cooldowns run down that much faster). The warnings never shorten.
+const BOSS_GAP := [1.0, 0.75, 0.6, 0.5]
+const BOSS_GAP_MIN := 0.4
+## The extra attack (HardMove, HardStrike): ordinary moves between two of it, and how many times it strikes in a row.
+const HARD_MOVE_EVERY := [0, 3, 2, 1]
+const HARD_MOVE_STRIKES := [0, 1, 2, 3]
+const HARD_MOVE_BLOW := 1.5
+const HARD_RINGS_TELL := 1.1
+const HARD_RINGS_STEP := 1.4
+const HARD_CHASE_TELL := 1.0
+const HARD_CHASE_STEP := 0.75
+const HARD_CHASE_RADIUS := 2.4
+const HARD_CHASE_MORE := 2
+const HARD_LANES_TELL := 1.2
+const HARD_LANES_STEP := 1.0
+const HARD_LANES_WIDTH := 2.0
+const HARD_LANES_APART := 5.0
+const HARD_LANES_LENGTH := 26.0
+const HARD_LANES_TURN := 60.0
+const HARD_WEDGE_TELL := 1.7
+const HARD_WEDGE_ANGLE := 60.0
+const HARD_WEDGE_WALK := 5.0
 ## Step 343 (R4-27): every Lunarch blow x this. Its strength is Zero's x1.3, but Zero's own blows carry SZ_DMG_MULT 1.2
 ## (step 260), so without this the Lunarch hit only ~1.09x Zero for the same player (Solarch and Astrarch ~1.36x; plan
 ## "Elements bite": about 1.35x). 1.2 offsets Zero's x1.2: the tide ring goes from 24% to 29% of the arriving player's HP.

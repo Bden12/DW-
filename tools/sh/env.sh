@@ -23,16 +23,11 @@ export BPY="${BPY:-$SHARDFALL_TOOLS/bvenv/bin/python}"
 SF_LOGS="${SF_LOGS:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)/.logs}"
 mkdir -p "$SF_LOGS" && { [ -f "$SF_LOGS/.gdignore" ] || : > "$SF_LOGS/.gdignore"; }
 export SF_LOGS
-# On Windows `python3` is often the Microsoft Store stub, which only prints "Python was not found": every
-# script below then quietly lost its answer (check.sh failed its scope test and never skipped a passed run).
-# Point the name at a Python that works, the way .claude/hooks/py.sh picks one.
-if ! python3 -c "" >/dev/null 2>&1; then
-  for SF_PY in python py; do
-    if "$SF_PY" -c "import sys; sys.exit(sys.version_info < (3, 8))" >/dev/null 2>&1; then
-      python3() { "$SF_PY" "$@"; }
-      break
-    fi
-    SF_PY=""
+# A Python 3 that really runs: on Windows `python3` is often the Microsoft Store stub, which only prints an error.
+# Scripts call "$PYTHON", never python3 (same search as .claude/hooks/py.sh). Set PYTHON to override.
+if [ -z "${PYTHON:-}" ]; then
+  for c in python3 python py; do
+    if "$c" -c "import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)" >/dev/null 2>&1; then PYTHON="$c"; break; fi
   done
-  [ -n "$SF_PY" ] || echo "env.sh: no working Python 3 found: scope.py and check_state.py can't run" >&2
 fi
+export PYTHON="${PYTHON:-python3}"

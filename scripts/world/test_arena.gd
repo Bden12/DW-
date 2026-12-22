@@ -1208,7 +1208,18 @@ func _on_wave_started(r: AmbushRoom, i: int, total: int) -> void:
 
 func _on_room_cleared(r: AmbushRoom) -> void:
 	if r.seals:
-		rig.clear_frame()
+		# Step 391: a boss that dies in a scene of its own keeps the room in the picture until it is over.
+		var hold := 0.0
+		for e in get_tree().get_nodes_in_group(r.group_name()):
+			if e.has_method("death_scene_left"):
+				hold = maxf(hold, e.death_scene_left())
+		var framed := rig.frame_center
+		if hold > 0.0:
+			get_tree().create_timer(hold, false).timeout.connect(func():
+				if rig.frame_center == framed:
+					rig.clear_frame())
+		else:
+			rig.clear_frame()
 		hud.message("Room cleared. The gates open.", 4.0)
 		_stinger(&"cleared")
 
@@ -1359,8 +1370,9 @@ func _track_enemy(e: Enemy) -> void:
 		elif e is GloamMatriarch:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
-				hud.message(["", "", "The mere rises and the islands bloom. Watch for red circles on the lilies!",
-					"The rot tide rises on every side! Turn a side's valve to drain it."][ph], 5.0))
+				hud.message(["", "", "The mere rises and the islands bloom. Now she hunts from under the mud: run from the wake!",
+					"The rot tide rises on every side! Turn a side's valve to drain it, and count her leaps: three."][ph], 5.0))
+			e.crushed_now.connect(func(): hud.message("She pulled the pillar down on herself! Each one falls only once.", 4.0))
 			e.sac_burst.connect(func(): hud.message("The venom sac bursts! No more poison rain, no more brood.", 5.0))
 		elif e is Solarch:   # step 329 (R4-16)
 			e.phase_changed.connect(func(ph):

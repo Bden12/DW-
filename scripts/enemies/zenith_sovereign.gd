@@ -192,7 +192,7 @@ func phase_name() -> String:
 
 
 func gap() -> float:
-	return Tuning.ZS_GAP[phase] * SpireLeviathan.gap_mult(mode) * (0.6 if live_rings().is_empty() else 1.0) / orrery_speed() * pressure.gap_share()
+	return SpireLeviathan.mode_gap(Tuning.ZS_GAP[phase] * (0.6 if live_rings().is_empty() else 1.0) / orrery_speed() * pressure.gap_share(), mode)
 
 
 ## The ALIGN glow is the borrowed move's first warning: like a tell, never shortened (not even by the enrage).
@@ -626,6 +626,10 @@ func _next_cycle() -> void:
 		_advance_phase()
 		return
 	if _call_echo():
+		return
+	var extra := hard_move_time()
+	if extra > 0.0:
+		_attack_timer = extra + gap()
 		return
 	cycles += 1
 	if phase >= MAX_PHASE:   # the quick rotation: a borrowed move every cycle, its own move only every other one
