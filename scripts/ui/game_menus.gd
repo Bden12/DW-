@@ -129,10 +129,15 @@ static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = n
 static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
 	var p := player.progress
 	var out: Array = []
-	out.append({"text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
-		"tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
-		"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
-		"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
+	var wagering: bool = scene != null and scene.has_method("in_wager") and scene.in_wager()
+	if wagering:   # step 397 (GDD 23): the build you walked in with is the one you wager with
+		out.append({"text": "Equipment", "icon": "lock", "tag": "LOCKED", "disabled": true,
+			"desc": "Your gear is locked for the whole wager. Favourite weapons still swap with their key."})
+	else:
+		out.append({"text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
+			"tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
+			"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
+			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
 	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
 	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
@@ -143,7 +148,8 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		out.append({"text": "Save game", "icon": "save",
 			"desc": "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
 			"action": func(): menu.flash("Saved." if scene.autosave() else "Couldn't save.")})
-		out.append({"text": "Quit to title", "icon": "quit", "desc": "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp.",
+		out.append({"text": "Quit to title", "icon": "quit", "desc": "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp." if not wagering
+				else "Saves and goes back to the title screen. Between waves your pot is paid out; during a wave it is lost.",
 			"action": func():
 				menu.close()
 				scene.quit_to_title()})
@@ -2199,6 +2205,72 @@ static func _distort_page(menu: MenuScreen, player: PlayerController, scene: Nod
 			menu.refresh()})
 		return out
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+# --- The Long Wager (step 397, GDD 23) ---------------------------------------------------------
+
+## The camp's table: the rules in short, your marks, and a mode to start on.
+static func open_wager(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	menu.footer = footer_for(player)
+	menu.open("The Long Wager", func(): return _wager_page(menu, player, scene),
+		"Endless waves, one pot. Push on and risk it all, or cash out and keep it.")
+
+
+static func _wager_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var rules := "Clear a wave and its pay joins the pot. Then choose: take one of three burdens and fight a harder wave for more, or cash out. Fall during a wave and the whole pot is lost. You keep the XP, and you lose no shards.\n\nYour gear is locked while you play, and a run allows %d disk uses." % Tuning.WAGER_DISKS
+	for m in Enums.Mode.values():
+		var open: bool = p.wager_open() and p.mode_unlocked(m)
+		var best: int = p.wager_best[m]
+		out.append({"text": Enums.MODE_NAMES[m], "icon": "mode" if open else "lock",
+			"tag": "locked" if not open else ("best wave %d" % best if best > 0 else ""), "disabled": not open,
+			"subtitle": "Pays x%s" % String.num(Tuning.WAGER_MODE_PAY[m], 1),
+			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss(), UiStyle.danger()][m],
+			"desc": rules if p.wager_open() else "Beat the Zenith Sovereign once, on any mode, to be let in.\n\n" + rules,
+			"action": func():
+				menu.close()
+				ScreenTransition.run(scene, player, "The Long Wager", func(): scene.enter_wager(player, m))})
+	out.append({"text": "Wagermarks", "icon": "gold", "tag": WagerRun.marks(p.wagermarks), "disabled": true,
+		"desc": "What the wager pays. There is nothing to spend them on yet; they are kept for when there is."})
+	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## The arena's table at a break: what is in the pot, the three burdens, and the way out.
+static func open_wager_break(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	menu.footer = footer_for(player)
+	var run: WagerRun = scene.wager.run
+	menu.open("Wave %d cleared" % run.wave, func(): return _wager_break_page(menu, scene),
+		"%s marks in the pot. Take one burden and push on, or cash out." % WagerRun.marks(run.pot))
+
+
+static func _wager_break_page(menu: MenuScreen, scene: Node) -> Array:
+	var run: WagerRun = scene.wager.run
+	var out: Array = []
+	for id in run.offers:
+		var d: Dictionary = WagerMods.DATA[id]
+		var had := run.rank(id)
+		var text := "%s\n\nThe way out: %s" % [d.burden, d.out]
+		if had > 0:
+			text += "\n\nYou carry this already. %s" % d.rank
+		text += "\n\nWave %d pays %s marks. The %s in the pot are at risk until it is cleared." % [run.wave + 1,
+			WagerRun.marks(run.next_pay(id)), WagerRun.marks(run.pot)]
+		out.append({"text": WagerMods.title(id, had + 1), "icon": "hazard",
+			"subtitle": "Push on: +%d%% pay from now on" % roundi(WagerMods.stake(id) * 100.0),
+			"tag": "+%s" % WagerRun.marks(run.next_pay(id)), "badge": WagerMods.SIZE_NAMES[d.size],
+			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss()][d.size], "desc": text,
+			"action": func():
+				menu.close()
+				scene.push_wager(id)})
+	out.append({"text": "Cash out", "icon": "gold", "tag": "%s marks" % WagerRun.marks(run.pot), "color": UiStyle.AQUA,
+		"subtitle": "End the run and keep the pot", "desc": "Take the %s marks and go back to camp." % WagerRun.marks(run.pot),
+		"action": func():
+			menu.close()
+			scene.cash_out_wager()})
+	out.append({"text": "Not yet", "icon": "back", "desc": "Look round first. Nothing starts until you choose.",
+		"action": func(): menu.close()})
 	return out
 
 

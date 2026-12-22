@@ -70,6 +70,9 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"laser_run_best": p.laser_run_best.duplicate(),
 		"laser_run_gold": p.laser_run_gold.duplicate(),
 		"unique_pity": _string_keys(p.unique_pity),
+		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
+		"wager_best": p.wager_best.duplicate(),
+		"wager_pending": p.wager_pending.duplicate(),
 		"curio_visit": p.curio_visit,   # step 165 (B10)
 		"curio_sold": p.curio_sold.duplicate(),
 		"met_kinds": p.met_kinds.keys(),
@@ -235,6 +238,13 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	else:
 		p.modes_unlocked = PlayerProgress.seed_modes_from_records(p.dungeon_records)
 	p.refresh_bag()
+	p.wagermarks = maxi(int(d.get("wagermarks", 0)), 0)   # step 397: older saves have none
+	var best = d.get("wager_best", [])
+	for i in mini(best.size() if best is Array else 0, p.wager_best.size()):
+		p.wager_best[i] = maxi(int(best[i]), 0)
+	var left = d.get("wager_pending", {})
+	if left is Dictionary and int(left.get("pot", 0)) > 0:
+		p.wager_pending = {"pot": int(left.pot), "wave": int(left.get("wave", 0)), "mode": int(left.get("mode", 0))}
 	p.curio_visit = maxi(int(d.get("curio_visit", 0)), 0)
 	for i in d.get("curio_sold", []):
 		if not p.curio_sold.has(int(i)):

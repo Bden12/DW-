@@ -78,6 +78,26 @@ var tools_owned: Array[StringName] = []
 var tool_selected: StringName = &""
 
 
+## Step 397 (The Long Wager, GDD 23): its currency, the best wave per mode, and the pot of a run left at a break
+## ({"pot", "wave", "mode"}; empty while a wave is on, so quitting mid-wave forfeits it).
+var wagermarks := 0
+var wager_best: Array[int] = [0, 0, 0, 0]
+var wager_pending: Dictionary = {}
+
+
+## The Long Wager opens with the first Zenith Sovereign kill, on any mode.
+func wager_open() -> bool:
+	return int(kills.get(&"zenith_sovereign", 0)) > 0
+
+
+## Pays the pot of a run that was left at a break. Returns the marks paid (0 = there was none).
+func settle_wager() -> int:
+	var paid := maxi(int(wager_pending.get("pot", 0)), 0)
+	wagermarks += paid
+	wager_pending = {}
+	return paid
+
+
 func owns_tool(id: StringName) -> bool:
 	return id in tools_owned
 
