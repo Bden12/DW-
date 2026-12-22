@@ -975,10 +975,10 @@ func _tick_drones(delta: float) -> void:
 	var keep: Array = []
 	for i in drones.size():
 		var d: Dictionary = drones[i]
-		var e: Enemy = d.e
-		if not is_instance_valid(e) or e.is_dead():
+		if not is_instance_valid(d.e) or d.e.is_dead():   # checked before it is typed: a freed one can't be assigned
 			_drop_line(d)
 			continue
+		var e: Enemy = d.e
 		d.t += delta
 		if not e.is_inside_tree():
 			keep.append(d)
@@ -1045,10 +1045,9 @@ func _drop_line(d: Dictionary) -> void:
 func _free_drones() -> void:
 	for d in drones:
 		_drop_line(d)
-		var e: Enemy = d.e
-		if is_instance_valid(e) and not e.is_dead():
-			e.remove_from_group("enemies")
-			e.queue_free()
+		if is_instance_valid(d.e) and not d.e.is_dead():
+			d.e.remove_from_group("enemies")
+			d.e.queue_free()
 	drones.clear()
 
 

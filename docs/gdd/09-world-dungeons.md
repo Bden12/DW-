@@ -1082,6 +1082,11 @@ own blows). The bot does not dodge what puts a status on it, so status-heavy roo
 have the same factors from the table only. Skyreach, the Crucible and the fields were not run on Hard. Magmaul's strong tier is 3.9x its thin one.
 The Spire alone took tech from 640 to about 785, so Delta (800) should open around the end of Hard's first dungeon, sooner than the estimate in GDD 04.
 
+**Rerun after step 388** (bosses gain an extra attack and shorter gaps from Hard up, GDD 18 "Hard's extra attack"), Pyrefang, Spire, 4 runs: the Leviathan's
+skilled damage at a person's pace 398%, 477%, 496% and one long fight at 1207% (83 s against 27-42 s), so the usual fight is still under Normal's accepted ~630%
+and the odd bad one is worse. Bot fights 27-83 s. The extra attack came 1-4 times a Leviathan fight, 2 a Sluiceguard fight, and 1-2 in each of the
+Hollow's and the Crucible's boss fights; the Zenith Sovereign fell on Hard in 154 s with 5 of them (one run each).
+
 ### Balance pass (step 105, P1): Very Hard opens
 Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers
 x1.35 (Hard 1.2, `GateSiege.VERY_HARD_SPEED`), Leviathan gaps/dives/pipes x0.72 (Hard 0.85), six mire patches at once (four),
