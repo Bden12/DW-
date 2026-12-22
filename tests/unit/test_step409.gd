@@ -171,7 +171,7 @@ func test_menu_page() -> void:
 	DeepShop.meet(p)
 	DeepShop.equip(p)
 	var rows := GameMenus._marrow_page(null, pc, null)
-	eq(rows.size(), DeepShop.UPGRADES.size() + DeepShop.THROWN.size() + 3)
+	eq(rows.size(), DeepShop.UPGRADES.size() + DeepShop.THROWN.size() + 5)
 	for i in DeepShop.UPGRADES.size():
 		check(not rows[i].disabled and String(rows[i].desc).contains("Next: "), "%s can be bought and says what comes" % rows[i].text)
 	p.deepglass = 3

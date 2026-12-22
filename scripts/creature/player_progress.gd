@@ -102,6 +102,10 @@ var deep_best := 0
 var deep_ranks: Dictionary = {}
 var deep_met := false
 var deep_slots: Dictionary = {}
+## Step 413 (DeepChart): the seed your chart is drawn from (0: not drawn yet), the caves you hold on it, and glowmoss.
+var deep_seed := 0
+var deep_held: Array[int] = []
+var deep_moss := 0
 
 
 ## The Long Wager opens with the first Zenith Sovereign kill, on any mode.

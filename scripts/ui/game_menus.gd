@@ -1027,6 +1027,7 @@ const DEEP_WARES := {
 	&"ward": ["Hush ward", "st_hush", "A charm of lamp-soot for your collar. The Hush builds on you more slowly."],
 	&"pouch": ["Seed pouch", "disk_seed", "A damp pouch for glowseeds. You carry more, and they burn longer."],
 	&"belt": ["Cap belt", "disk_cap", "Loops for blast caps. You carry more, and they blow wider and hit harder."],
+	&"moss": ["Moss pack", "moss", "A bigger basket for the Glimmerwick's food. Longer trips need it."],
 }
 
 
@@ -1034,7 +1035,7 @@ static func open_marrow(menu: MenuScreen, player: PlayerController, scene: Node,
 	menu.hero = player
 	menu.footer = func():
 		var p := player.progress
-		return [["shard", "%d deepglass" % p.deepglass]] + DeepShop.THROWN.map(func(id: StringName) -> Array:
+		return [["shard", "%d deepglass" % p.deepglass], ["moss", "%d / %d" % [p.deep_moss, DeepShop.moss_cap(p)]]] + DeepShop.THROWN.map(func(id: StringName) -> Array:
 			var d := SliceContent.disk(id)
 			return [UiIcon.disk_kind(d), "%d / %d" % [p.inventory.disk_count(id), DeepShop.carry(p, id)]])
 	var stock := Tuning.DEEP_STOCK
@@ -1075,6 +1076,18 @@ static func _marrow_page(menu: MenuScreen, player: PlayerController, scene: Node
 				if DeepShop.buy_stock(p, id):
 					menu.flash("Bought a %s. You have %d." % [d.display_name, p.inventory.disk_count(id)])
 					scene.deep_bought(false)})
+	var short := DeepShop.moss_blocker(p)      # step 413: food for the beetle, and the chart
+	out.append({"text": "Glowmoss", "icon": "moss", "color": UiStyle.GOLD, "subtitle": "You have %d of %d" % [p.deep_moss, DeepShop.moss_cap(p)],
+		"tag": "full" if short == "can't carry more" else "%d deepglass" % Tuning.DEEP_MOSS.price,
+		"tag_color": UiStyle.AQUA if short == "can't carry more" else (UiStyle.loss() if short != "" else UiStyle.GOLD), "disabled": short != "",
+		"desc": "What the Glimmerwick eats. Every trip costs some, more the deeper you go.\n\nIt also grows in the sun: %s's blooms, the Spire's chests and its Rare and Elite enemies give it for nothing." % SaltmereFlats.NAME,
+		"action": func():
+			if DeepShop.buy_moss(p):
+				menu.flash("Bought a tuft of glowmoss. You have %d." % p.deep_moss)
+				scene.deep_bought(false)})
+	out.append({"text": "The Deep Chart", "icon": "map", "tag": "deepest: %d" % p.deep_best if p.deep_best > 0 else "",
+		"desc": "Every road Marrow knows of down here. You choose where to go when you set off from camp, or from a lampstead you have just held.",
+		"action": func(): push_chart(menu, player, scene, 0, Callable(), true)})
 	out.append({"text": "Quick slots", "icon": "quick", "tag": "not in a slot" if DeepShop.unslotted(p) else "",
 		"tag_color": UiStyle.loss(),
 		"desc": "What you throw is thrown from a quick slot. These choices last while you are down here: in camp your slots are as you left them.",
@@ -1093,6 +1106,73 @@ static func _does(text: String) -> String:
 	if text.begins_with("carry"):
 		return "lets you " + text
 	return "means " + text if text.begins_with("the ") else text
+
+
+# --- The Deep Chart (step 413, GDD 20) ------------------------------------------------------------------
+
+## `from`: the cave you have just held (0 from camp). `before`: what must happen first (the Spire's clear). `look`: only a look.
+static func open_chart(menu: MenuScreen, player: PlayerController, scene: Node, from := 0, before := Callable()) -> void:
+	menu.hero = player
+	menu.footer = func():
+		var p := player.progress
+		return [["moss", "%d / %d glowmoss" % [p.deep_moss, DeepShop.moss_cap(p)]], ["shard", "%d deepglass" % p.deepglass]]
+	menu.open("The Deep Chart", func(): return _chart_entries(player, scene, from, before, false), "", true, _chart_view(player, from, false))
+
+
+static func push_chart(menu: MenuScreen, player: PlayerController, scene: Node, from := 0, before := Callable(), look := false) -> void:
+	menu.push("The Deep Chart", func(): return _chart_entries(player, scene, from, before, look), "", true, _chart_view(player, from, look))
+
+
+static func _chart_view(player: PlayerController, from: int, look: bool) -> Callable:
+	return func(entries: Array, at: int) -> Control:
+		var p := player.progress
+		var v := DeepChartView.new(entries, at, p)
+		v.here = from
+		v.preview = look
+		v.accept_text = "Go on" if from != 0 else "Set off"
+		v.title_line = "%d held  ·  deepest %d" % [p.deep_held.size(), p.deep_best]
+		return v
+
+
+## A card for every cave you can make out: those you can set off for first, deepest first.
+static func _chart_entries(player: PlayerController, scene: Node, from: int, before: Callable, look: bool) -> Array:
+	var p := player.progress
+	var chart := DeepChart.of(p)
+	var out: Array = []
+	for id: int in chart:
+		var st := DeepChart.state(p, id)
+		if st == DeepChart.State.DARK and id != DeepChart.GATE:
+			continue
+		var c: Dictionary = chart[id]
+		var why := DeepChart.blocker(p, id, from)
+		var lines: Array[String] = [DeepChart.about(c.kind)]
+		if id != DeepChart.GATE:
+			var over := DeepChart.overload(c.depth)
+			lines.append("%d stops, then the lampstead.%s" % [DeepMap.stops_at(c.depth),
+				" Enemies have %d%% more HP and hit %d%% harder than at depth 1." % [roundi((Difficulty.overload_hp_mult(over) - 1.0) * 100.0),
+					roundi((Difficulty.overload_dmg_mult(over) - 1.0) * 100.0)] if over > 0 else ""])
+			if st >= DeepChart.State.OPEN and not why.begins_with("no road"):
+				var steps := 0 if from != 0 else DeepChart.walk(p, id)
+				var cost := DeepChart.cost(p, id, from)
+				lines.append("Costs %s." % ("nothing: the Glimmerwick has eaten" if cost == 0 else "%d glowmoss%s" % [cost,
+					"" if steps == 0 else ", %d of it for the walk through caves you hold" % steps]))
+			if why != "":
+				lines.append(why.left(1).to_upper() + why.substr(1) + ".")
+			elif st == DeepChart.State.HELD:
+				lines.append("You have held this lampstead. The cave is as you left it, but the walls have filled again.")
+		out.append({"text": DeepChart.title(c.kind), "chart_id": id, "chart_state": st, "icon": "lamp" if st == DeepChart.State.HELD else ("lock" if id == DeepChart.GATE else "map"),
+			"color": UiStyle.GOLD if st == DeepChart.State.HELD else (UiStyle.AQUA if st == DeepChart.State.OPEN else UiStyle.DIM),
+			"subtitle": "Depth %d  ·  %s" % [c.depth, "sealed" if id == DeepChart.GATE else ["", "farther on", "within reach", "held"][st]],
+			"desc": "\n\n".join(lines), "disabled": look or why != "",
+			"action": func(): scene.travel_deep(id, from, before)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ka := [DeepChart.blocker(p, a.chart_id, from) == "" and a.chart_state == DeepChart.State.OPEN, a.chart_state == DeepChart.State.OPEN, a.chart_id]
+		var kb := [DeepChart.blocker(p, b.chart_id, from) == "" and b.chart_state == DeepChart.State.OPEN, b.chart_state == DeepChart.State.OPEN, b.chart_id]
+		for i in 2:
+			if ka[i] != kb[i]:
+				return ka[i]
+		return ka[2] > kb[2])
+	return out
 
 
 # --- Shops ------------------------------------------------------------------------------
@@ -2583,11 +2663,9 @@ static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node)
 				menu.close()
 				ScreenTransition.run(scene, player, r.name, func(): scene.travel_to_region(player, id, &"gate"))})
 	if player != null and player.progress.deep_open and scene.has_method("enter_deep"):   # step 404: once you have been down the Spire's shaft
-		out.append({"text": DeepDungeon.NAME, "tag": "Deepglass %d" % player.progress.deepglass,
+		out.append({"text": DeepDungeon.NAME, "tag": "Glowmoss %d" % player.progress.deep_moss,
 			"desc": "The old mine under the Drowned Spire. Follow the Glimmerwick and keep to its light: the dark down there hurts.",
-			"action": func():
-				menu.close()
-				ScreenTransition.run(scene, player, DeepDungeon.NAME, func(): scene.enter_deep(player))})
+			"action": func(): push_chart(menu, player, scene)})
 	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
 	return out
 

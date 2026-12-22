@@ -497,6 +497,8 @@ static func gear_entries(c: Dictionary) -> Array:
 		var d := SliceContent.disk(id)
 		out.append(_e(d.display_name, UiIcon.disk_kind(d), B.p(d.description + ".") + B.p(T.DISK_TEXT.get(id, ""))
 			+ B.p("Price: %d deepglass  ·  you have %d of %d" % [Tuning.DEEP_STOCK[id].price, p.inventory.disk_count(id), DeepShop.carry(p, id)]), "LANTERN DEEP"))
+	out.append(_e("Glowmoss", "moss", B.p("What the Glimmerwick eats. Each trip down the Lantern Deep costs some: more for a deeper cave, and one more for every cave you hold that it walks through from the nearest great lamp.")
+		+ B.p("Found in %s once you have been down: blooms, the Spire's chests, Rare and stronger enemies. Marrow sells it for %d deepglass  ·  you have %d of %d" % [SaltmereFlats.NAME, Tuning.DEEP_MOSS.price, p.deep_moss, DeepShop.moss_cap(p)]), "LANTERN DEEP"))
 	# Armor.
 	var ar := []
 	for fam in SliceContent.ARMOR_FAMILIES:

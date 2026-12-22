@@ -320,7 +320,7 @@ func is_open() -> bool:
 
 
 ## Opens the menu on a first page.
-func open(title: String, build: Callable, subtitle: String = "", wide: bool = false) -> void:
+func open(title: String, build: Callable, subtitle: String = "", wide: bool = false, view: Callable = Callable()) -> void:
 	_stack.clear()
 	show()
 	get_tree().paused = pauses_tree
@@ -332,7 +332,7 @@ func open(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_dim, "color:a", 0.62, 0.2).from(0.0)
 	Sfx.ui("ui_confirm", -10.0)
-	push(title, build, subtitle, wide)
+	push(title, build, subtitle, wide, view)
 
 
 ## `wide` pages (the Compendium) hide the character column and give the detail card the room.
@@ -900,12 +900,13 @@ func _refresh_hints(focus: int = -2) -> void:
 			break
 	var reads: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
 	if _view != null:   # step 255: the tree map moves in four directions and has no pages
-		var acts: bool = not (_view is TreeMap and (_view as TreeMap).preview)   # step 350: a preview buys nothing
+		var acts: bool = not ("preview" in _view and _view.preview)   # step 350: a preview buys nothing
+		var verb: String = _view.accept_text if "accept_text" in _view else "Buy / give up"   # step 413: the Deep Chart sets off
 		if PlayerInput.using_pad():
-			UiStyle.hints(_hints, [["D-PAD", "Move"], ["R STICK", "Read"]] + ([[PlayerInput.pad_text("A"), "Buy / give up"]] if acts else []) +
+			UiStyle.hints(_hints, [["D-PAD", "Move"], ["R STICK", "Read"]] + ([[PlayerInput.pad_text("A"), verb]] if acts else []) +
 				[[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]], true)
 		else:
-			UiStyle.hints(_hints, [["← → ↑ ↓", "Move"], ["Q E", "Read"]] + ([["ENTER", "Buy / give up"]] if acts else []) +
+			UiStyle.hints(_hints, [["← → ↑ ↓", "Move"], ["Q E", "Read"]] + ([["ENTER", verb]] if acts else []) +
 				[["ESC", "Back"], [PlayerInput.short_name("menu", "key"), "Close"]], false)
 		return
 	if PlayerInput.using_pad():

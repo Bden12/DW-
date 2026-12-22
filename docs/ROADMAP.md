@@ -259,11 +259,11 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 
 ### Phase 4: the Lantern Deep, [GDD 20](gdd/20-the-deep.md) (4 steps)
 13. **The beetle and the Hush:** one segment, the light mask and **DEEP_LOOK** (built and approved,
-    step 402), a stop ambush: **a first trip is playable (step 404)**; its glowmoss cost waits for 15.
+    step 402), a stop ambush: **a first trip is playable (step 404)**; its glowmoss cost came with the chart (step 413).
 14. **The chart and segments:** the seeded node grid, biome chunks, seams, caches, waypoints. *Caves generated from a
-    seed are built (step 408); the chart you pick from, the biomes and the checkpoint waypoints are next.*
+    seed are built (step 408); the chart you pick from, its great lamps and its glowmoss cost too (step 413); the biomes are next.*
 15. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
-    scaling and loot. *Marrow, his upgrades, glowseeds and blast caps are built (step 409); glowmoss waits for the chart.*
+    scaling and loot. *Marrow, his upgrades, glowseeds and blast caps are built (step 409), glowmoss and depth scaling too (step 413).*
 16. **The Drowned Gate and the Lode Warden:** the boss; the tunnel opens on region 2 (a sealed
     door until region 2's field exists).
 

@@ -647,6 +647,13 @@ const DEEP_SEED := {"radius": 6.0, "burn": 25.0, "burn_rank": 3.0}
 const DEEP_CAP := {"fuse": 1.1, "radius": 3.0, "radius_rank": 0.3, "power": 2.0, "power_rank": 0.3}   # power: x a weapon blow
 const DEEP_THROW := Vector3(2.0, 7.0, 11.0)     # metres: nearest, straight ahead, farthest
 const DEEP_THROW_GAP := 0.6                     # seconds between throws
+## Step 413, the Deep Chart. Glowmoss a trip costs: `base`, one more every other depth, and `walk` for each held cave the
+## beetle passes on the way. What the pack holds (and more a rank), what you start with, Marrow's price in deepglass,
+## and what region 1 gives: a bloom, a Spire chest, and a Rare, Elite or Super Elite.
+const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "start": 6, "price": 5, "bloom": 1, "chest": 2, "kill": [0, 1, 2, 3]}
+## What a depth adds: Overload levels a depth, the share more every find of deepglass pays, a rich vein's multiplier, and
+## what beating something big adds to the lampstead's glass.
+const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15}
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per

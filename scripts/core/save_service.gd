@@ -72,7 +72,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"unique_pity": _string_keys(p.unique_pity),
 		"overload_open": p.overload_open,   # step 400
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
-			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots)},   # step 409
+			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots),   # step 409
+			"seed": p.deep_seed, "held": p.deep_held.duplicate(), "moss": p.deep_moss},   # step 413
 		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time},   # step 401
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
@@ -264,6 +265,13 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		if slots is Dictionary:
 			for id in slots:
 				p.deep_slots[StringName(id)] = int(slots[id])
+		p.deep_moss = maxi(int(deep.get("moss", Tuning.DEEP_MOSS.start if p.deep_open else 0)), 0)   # step 413: older saves get the starting handful
+		p.deep_seed = maxi(int(deep.get("seed", 0)), 0)
+		var held: Variant = deep.get("held", [])
+		if held is Array and p.deep_seed != 0:
+			for id in held:
+				if DeepChart.make(p.deep_seed).has(int(id)) and not int(id) in p.deep_held:
+					p.deep_held.append(int(id))
 	p.wagermarks = maxi(int(d.get("wagermarks", 0)), 0)   # step 397: older saves have none
 	var best = d.get("wager_best", [])
 	for i in mini(best.size() if best is Array else 0, p.wager_best.size()):
