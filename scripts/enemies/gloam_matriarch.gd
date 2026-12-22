@@ -1383,7 +1383,7 @@ func _drop_clutch() -> void:
 func _hatch_one(at: Vector3) -> Enemy:
 	var e := SliceContent.make_enemy("Leechling")
 	e.setup("Leechling", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
-	e.dmg_mult *= dmg_mult
+	e.dmg_mult *= summon_dmg()
 	e.reward_mult = 0.0
 	get_parent().add_child(e)
 	e.global_position = Vector3(at.x, maxf(at.y, 0.1), at.z)
@@ -1454,7 +1454,7 @@ func _spawn_frogs() -> void:
 	var set := BossAdds.call_in(self, ["Brood Frog"], n, Enums.Variant.NORMAL, "burrow", CALL_RING)
 	frog_sets.append(set)
 	set.emitted.connect(func(e: Enemy):
-		e.dmg_mult *= dmg_mult
+		e.dmg_mult *= summon_dmg()
 		e.reward_mult = 0.0
 		frogs.append(e)
 		summoned.emit(e))

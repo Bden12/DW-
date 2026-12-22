@@ -26,6 +26,9 @@ Overload adds +0.125% to Elite and +0.08% to Super Elite odds per level, capped 
 | Elite | ×6 | ×1.7 | ×1.4 | ×8 | ×8 | ×8 | 1 random **elite trait** |
 | Super Elite | ×15 | ×2.2 | ×1.6 | ×25 | ×25 | ×25 | 2 elite traits, summons a few adds |
 
+On **Nightmare** an Elite's and Super Elite's damage counts x0.8 (step 390, `Tuning.ELITE_MODE_DMG`): their telegraphed specials could kill an entering player from full HP.
+A *Volatile* corpse and a flashfire take at most half a player's max HP on every mode (`Tuning.BLAST_CAP`).
+
 **Elemental affinities** are a second, separate roll (8% / 12% / 16% by mode, 25% for Elites, always
 for Super Elites): Venom, Ember, Frost or Shade. An affinity enemy deals its element, carries its status
 on every blow that lands, leaves a field where its specials land, and pays ×1.5 rewards. See

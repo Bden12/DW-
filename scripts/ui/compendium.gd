@@ -88,7 +88,7 @@ static func enemy_numbers(kind: String, level: int, mode: Enums.Mode, variant: E
 		at.defense *= Tuning.LEVIATHAN_DEF_MULT
 	elif kind == "Gloam Matriarch":
 		at.hp *= Tuning.MATRIARCH_HP_MULT
-	var dmg: float = m.dmg * Difficulty.mode_dmg_mult(mode)
+	var dmg: float = m.dmg * Difficulty.mode_dmg_mult(mode) * Difficulty.elite_dmg_mult(variant, mode)
 	if not boss:
 		dmg *= Tuning.regular_dmg(level)
 	if affinity != Affinity.Kind.NONE:
@@ -378,7 +378,7 @@ static func damage_entries(c: Dictionary) -> Array:
 		["Regular enemies (not bosses)", B.mult(Tuning.REGULAR_DMG)],
 		["Regular enemies from Lv %d, rising to Lv %d" % [Tuning.REGULAR_DMG_CLIMB[0][0], Tuning.REGULAR_DMG_CLIMB[-1][0]], "up to %s" % B.mult(Tuning.regular_dmg(Tuning.REGULAR_DMG_CLIMB[-1][0]))],
 		["Normal / Hard / Very Hard / Nightmare", " / ".join(Tuning.MODE_ENEMY_DMG.map(func(v): return B.mult(v)))],
-		["Rare / Elite / Super Elite", " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].dmg)))],
+		["Rare / Elite / Super Elite", " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].dmg * Difficulty.elite_dmg_mult(i, c.mode))))],
 		["Guard (you hold block)", "takes %s" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
 		["Auto-block", "takes %s" % B.pct(Tuning.BLOCKED_DAMAGE_MULT)],
 		["Glass chips and perks you wear", "× (1 + their downsides added together); yours: %s" % B.mult(1.0 + (c.p as PlayerProgress).equipment.glass_taken())]])

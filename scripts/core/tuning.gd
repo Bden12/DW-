@@ -949,6 +949,13 @@ const VARIANT_MULTS := [
 	{"hp": 15.0, "dmg": 2.6, "def": 1.6, "reward": 25.0, "traits": 2, "cd": 1.6},
 ]
 
+## Step 390: an Elite's and Super Elite's damage by mode, over VARIANT_MULTS. On Nightmare a Super Elite's telegraphed specials took 64%
+## of an entering player's HP (96% Frenzied, more on a crit: dead from full); at 0.8 they take what Very Hard's do (`tools/special_hits.gd`).
+const ELITE_MODE_DMG := [1.0, 1.0, 1.0, 0.8]
+## Step 390: a flashfire or a Volatile corpse takes at most this share of a player's HP. Both multiply the damage of whoever left
+## them, so an Elite's could kill from full HP on the higher modes.
+const BLAST_CAP := 0.5
+
 # --- Elemental affinities (GDD 17 B) ---------------------------------------------
 ## Chance of an affinity per spawn by Mode; Elites roll at least AFFINITY_ELITE, Super Elites always.
 ## Step 69: raised from [0.08, 0.12, 0.16] so resistances and elements matter more.

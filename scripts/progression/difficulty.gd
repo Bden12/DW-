@@ -42,6 +42,11 @@ static func mode_dmg_mult(mode: Enums.Mode) -> float:
 	return Tuning.MODE_ENEMY_DMG[int(mode)]
 
 
+## Step 390: an Elite's or Super Elite's extra share of the mode's damage (Tuning.ELITE_MODE_DMG); 1.0 for the others.
+static func elite_dmg_mult(variant: Enums.Variant, mode: Enums.Mode) -> float:
+	return Tuning.ELITE_MODE_DMG[int(mode)] if variant >= Enums.Variant.ELITE else 1.0
+
+
 static func overload_hp_mult(n: int) -> float:
 	return pow(Tuning.OVERLOAD_HP_BASE, n)
 

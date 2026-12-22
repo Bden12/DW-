@@ -28,6 +28,45 @@ func test_tables_have_three_entries() -> void:
 	eq(Tuning.AFFINITY_ODDS.size(), n)
 
 
+## Step 390: a boss's summons carried the mode's damage twice.
+func test_a_summon_takes_the_mode_damage_once() -> void:
+	for m in Enums.Mode.values():
+		var boss := SliceContent.make_enemy("Spire Leviathan")
+		boss.setup("Spire Leviathan", 40, Enums.Variant.NORMAL, 7, m)
+		near(boss.summon_dmg(), 1.0, 0.001, "a plain boss adds nothing of its own")
+		boss.dmg_mult *= 1.2
+		near(boss.summon_dmg(), 1.2, 0.001, "an empowered one passes that on")
+		boss.free()
+
+
+## Step 390: Nightmare's Elites and Super Elites hit no harder, for the build that arrives, than Very Hard's; other variants keep the mode's share.
+func test_elites_ease_off_on_nightmare() -> void:
+	var share := func(mode: Enums.Mode, variant: Enums.Variant) -> float:
+		var e := SliceContent.make_enemy("Siltmaw")
+		e.setup("Siltmaw", 115, variant, 1, mode)
+		var d := e.dmg_mult / Difficulty.mode_dmg_mult(mode)
+		e.free()
+		return d
+	for v in [Enums.Variant.ELITE, Enums.Variant.SUPER_ELITE]:
+		near(share.call(Enums.Mode.NIGHTMARE, v) / share.call(Enums.Mode.VERY_HARD, v), 0.8, 0.001)
+	near(share.call(Enums.Mode.NIGHTMARE, Enums.Variant.RARE), share.call(Enums.Mode.NORMAL, Enums.Variant.RARE), 0.001)
+	eq(Tuning.ELITE_MODE_DMG.size(), Enums.Mode.size(), "one value a mode")
+
+
+func test_a_blast_never_takes_over_half_a_players_hp() -> void:
+	var pc := PlayerController.new()
+	pc.stats = StatBlock.make(1000, 100, 100, 100, 100, 100, 100)
+	var r := GroupTactics.blast_hit(pc, {"damage": 5000, "crit": true}, "Flashfire")
+	eq(r.damage, 500)
+	check(r.telegraphed, "its red circle warned")
+	eq(GroupTactics.blast_hit(pc, {"damage": 120}, "Flashfire").damage, 120, "a small one is untouched")
+	var e := SliceContent.make_enemy("Siltmaw")
+	e.setup("Siltmaw", 5, Enums.Variant.NORMAL, 1)
+	eq(GroupTactics.blast_hit(e, {"damage": 99999}, "Flashfire").damage, 99999, "an enemy takes it whole")
+	pc.free()
+	e.free()
+
+
 func test_very_hard_steps_up() -> void:
 	var m := Enums.Mode.VERY_HARD
 	check(GateSiege.walker_speed_mult(m) > GateSiege.walker_speed_mult(Enums.Mode.HARD), "siege walkers faster")

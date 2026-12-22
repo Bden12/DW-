@@ -1095,6 +1095,27 @@ skilled damage at a person's pace 398%, 477%, 496% and one long fight at 1207% (
 and the odd bad one is worse. Bot fights 27-83 s. The extra attack came 1-4 times a Leviathan fight, 2 a Sluiceguard fight, and 1-2 in each of the
 Hollow's and the Crucible's boss fights; the Zenith Sovereign fell on Hard in 154 s with 5 of them (one run each).
 
+### Balance pass (step 390): Very Hard and Nightmare
+Bot runs from the expected builds (GDD 22: Very Hard Lv 85, 1,040 tech; Nightmare Lv 99, 1,370; both estimates), Pyrefang, plus one Magmaul Spire run each.
+Two faults hid the real numbers, on Hard too, so **steps 385 and 388's Hard figures read low**: the unkillable bot's wards (a share of max HP) swallowed whole fights,
+now scaled to the real HP; and a **real bug**, a boss's summons (Spout Pups, the Matriarch's Leechlings and Brood Frogs) took the mode's damage twice (×2.6 on Hard, ×4.8, ×7.8).
+
+| Spire, skilled share of max HP, medians of 3-4 runs | Hard | Very Hard | Nightmare before | Nightmare after |
+|---|---|---|---|---|
+| A / B / C | 53 / 31 / 125% | 132 / 56 / 92% | 184 / 118 / 208% | 96 / 48 / 245% |
+| Side / Sluiceguard's room / trial | 35 / 185 / 38% | 107 / 351 / 38% | 453 / 457 / 184% | 45 / 591 / 47% |
+| Leviathan at a person's pace (Normal ~630%) | 695% | 780% | 792% | 1067% |
+| Biggest blow of a regular kind | 41% | 69% | 118% | 72% |
+
+**Why one room a run spikes:** a random Elite or Super Elite, whose telegraphed specials took 49 / 64% of max HP on Nightmare and half as much again Frenzied.
+**Changes:** `Tuning.ELITE_MODE_DMG` ×0.8 on Nightmare only (back to Very Hard's share, `tools/special_hits.gd`); `Tuning.BLAST_CAP`: a flashfire or Volatile corpse takes at most
+half your HP, on every mode; summons take the mode's damage once (all modes above Normal). Mode multipliers, level leads, boss HP and blows unchanged.
+**Other dungeons, one run each:** the Zenith Sovereign cost a skilled player 373% on Very Hard and 420% on Nightmare in bot time, Solarch 278% and 362%.
+The reworked Matriarch (step 391) read 140% and 265% (31% and 60-97% before it). Hollow rooms 59-422% on Very Hard, 96-641% on Nightmare, the Thornwarden's 384% and 487% (954% and 776% before).
+Crucible rooms 20-134% on Very Hard (one at 427%), 20-209% on Nightmare (one at 555%); Specimen Zero 250% and 236%, the Custodian 169% and 191%, Patient Nine 48% and 159%.
+**Still open:** Leviathan runs swing (Hard 410-1384%, Nightmare 769-1371%). Sluiceguard's room is the heaviest on both modes. The bot never dodges what puts a status on it, so poison and burn
+read high. The two builds are estimates until someone plays there; fields, Lunarch and Astrarch were not run.
+
 ### Balance pass (step 105, P1): Very Hard opens
 Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers
 x1.35 (Hard 1.2, `GateSiege.VERY_HARD_SPEED`), Leviathan gaps/dives/pipes x0.72 (Hard 0.85), six mire patches at once (four),

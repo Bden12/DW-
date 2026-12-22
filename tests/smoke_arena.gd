@@ -441,6 +441,8 @@ func _process(delta: float) -> bool:
 	if immortal:
 		player.max_hp = 1.0e9
 		player.hp = 1.0e9
+		if player.barrier > player.stats.hp:   # step 390: a ward is a share of max HP, so the immortal bot's would swallow every blow
+			player.barrier = player.barrier / player.max_hp * player.stats.hp
 	# Walking into a dungeon door asks first (the game pauses): the bot always says yes.
 	if arena.menu.is_asking():
 		door_prompts += 1
