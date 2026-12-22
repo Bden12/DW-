@@ -1,7 +1,7 @@
-# Top-tier gear: full corruption, Aetherforged, Pure-cut (rows T1-T11 done, steps 405-407, 410, 418-420)
+# Top-tier gear: full corruption, Aetherforged, Pure-cut (done: steps 405-407, 410, 418-421)
 
 The last layers of the gear chase from [GDD 11](gdd/11-endgame.md). **The owner took every default in section 2**
-(22 Dec 2026), so "proposed" below reads as decided. T1-T7 and T9-T11 are built and T8 is measured; T12 is open. Numbers are worked out from
+(22 Dec 2026), so "proposed" below reads as decided. All twelve rows are done; [patch notes](../PATCH-NOTES-top-tier.md). Numbers are worked out from
 `Tuning`, not played.
 
 ## 1. Where it stood before step 405
@@ -115,7 +115,7 @@ Every type gets two sources. Keys match `BossUniques`, which the kill already us
 - **Example name:** "Pure-cut Aetherforged Prime Oathblade Omega +10 Mk10, *the Stormcaller*". Too long for a bag row: rows show "Oathblade Omega +10, *the Stormcaller*" with badges, the card shows it all.
 - **Ceiling:** about 1,200 ATK becomes about 1,500 (420 base x 1.3 roll x 1.84 Prime +10 x 1.2 masterwork x 1.25), before family modifiers.
 
-## 6. Build rows (T1-T6 built in steps 405-406; claim the next free step number for the rest)
+## 6. Build rows (all done)
 
 | Row | What | Main files | Skill | Check |
 |---|---|---|---|---|
@@ -130,7 +130,7 @@ Every type gets two sources. Keys match `BossUniques`, which the kill already us
 | T9 ✅ | Faultglass, Aetherforge at the Forge, themed Fault cache | `fault_run.gd`, `test_arena.gd`, Forge pages | `item-economy` | unit, `fault_check` |
 | T10 ✅ | Pure Cut | as T9 | `item-economy` | unit |
 | T11 ✅ | Prime Imprint | `prime_upgrade.gd`, Forge pages | `item-economy` | unit |
-| T12 | Docs: GDD 06, 07, 11, 22, Compendium, patch notes | docs | `docs-sync` | none |
+| T12 ✅ | Docs: GDD 06, 07, 11, 22, Compendium, patch notes | docs | `docs-sync` | none |
 
 - **Order:** T1 to T6 are the first playable: seeds finally do something. T7, T8 and T11 can run beside each other after that. T10 waited for T8 (the ladder stays ten tiers long).
 - **Saves:** new fields default to empty and unknown ids load as none, as `perk` does. Aetherforged, Pure-cut and Faultglass fields come with their rows. A Mythic from before step 405 rolls its unique once on load. What a Shatter refunds is worked out from the item's levels, not saved.
