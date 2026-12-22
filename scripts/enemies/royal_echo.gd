@@ -51,6 +51,8 @@ func _ready() -> void:
 		_decal = AttackTelegraph.circle(get_parent(), Vector3(global_position.x, 0.0, global_position.z), RING_RADIUS, channel_left)
 		Sfx.play("moon_chime", global_position + Vector3(0, 2.0, 0), 2.0, ZenithSovereign.CHIME_PITCH[ring] * 0.75)
 		popup_text("Echo of the %s!" % KINDS[ring], ZenithSovereign.RING_COL[ring])
+		WaveRing.pulse(get_parent(), global_position, 0.5, RING_RADIUS, 0.6, ZenithSovereign.RING_COL[ring], 0.9)
+		ImpactFx.burst(get_parent(), global_position + Vector3(0, 2.0, 0), Vector3.UP, ZenithSovereign.RING_COL[ring], 14)
 	animate(CLIPS[ring][0], channel_left)
 
 

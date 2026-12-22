@@ -37,6 +37,8 @@ const ROAR_TIME := 1.6
 const ROAR_PUSH := 7.0
 const REAR_ARC := 140.0
 const FALL_RADIUS := 4.2
+const BEAM_LEAD := 0.45
+const LAND_TIME := 0.6
 const ROTATION := [[], ["beam", "pounce", "glare", "pounce"], ["beam", "pounce", "glare", "beam"], ["beam", "glare", "pounce", "pounce"]]
 
 var center := Vector3.ZERO
@@ -78,6 +80,7 @@ var _pieces: Array = []
 var _mane_nodes: Array = []
 var _mane_scale: Dictionary = {}
 var _dimmed := false
+var _ready_in := 0.0      # the landing still being held (s)
 var _spin := 1.0
 var _court_level := -1    # what the court was last told: the phase, or 0 (quiet)
 var _court_beams := true
@@ -330,6 +333,10 @@ func _physics_process(delta: float) -> void:
 	_stage_t -= delta
 	match stage:
 		Stage.IDLE:
+			if _ready_in > 0.0:
+				_ready_in -= delta
+				if _ready_in <= 0.0:
+					animate("so_ready", -1.0)
 			_turn_to(target.global_position, delta, 2.2)
 			_attack_timer -= delta
 			if _attack_timer <= 0.0:
@@ -348,13 +355,26 @@ func _physics_process(delta: float) -> void:
 				_idle(1.0)
 
 
-## While a beam is lit it turns with the beam (the mouth is where it starts); during a tell it keeps facing you.
+## It faces what it is about to do: a lit beam (the mouth is where it starts; the head swings to its first line in the tell's last
+## BEAM_LEAD s), the spot it will land on, and you for everything else. Step 386: a pounce was never turned for, so it leapt
+## sideways or backwards, and once the first beam had been fired nothing else was turned for either.
 func _steer(delta: float) -> void:
-	if last_beam != null and last_beam.beat == BossMove.Beat.ACTIVE:
-		face(Vector3(cos(last_beam.angle), 0.0, sin(last_beam.angle)), delta, 12.0)
-	elif last_beam == null or last_beam.beat == BossMove.Beat.TELL:
-		if move_name == "beam" or move_name == "glare":
+	if moves.running.is_empty():
+		return
+	var m: BossMove = moves.running[moves.running.size() - 1]
+	var lit := m.beat == BossMove.Beat.ACTIVE
+	if m is CoronaBeam:
+		var b := m as CoronaBeam
+		if lit or (b.beat == BossMove.Beat.TELL and b.tell_left() < BEAM_LEAD):
+			var a := b.angle if lit else b.angle0
+			face(Vector3(cos(a), 0.0, sin(a)), delta, 12.0 if lit else 7.0)
+		elif b.beat == BossMove.Beat.TELL:
 			_turn_to(target.global_position, delta, 3.0)
+	elif m is SunfallPounce:
+		if (m as SunfallPounce).to.distance_to(Vector3(global_position.x, 0.0, global_position.z)) > 0.6 and not (m as SunfallPounce).landed:
+			_turn_to((m as SunfallPounce).to, delta, 9.0)
+	elif m.beat == BossMove.Beat.TELL:
+		_turn_to(target.global_position, delta, 3.0)
 
 
 func _enter(s: Stage, t: float) -> void:
@@ -363,10 +383,12 @@ func _enter(s: Stage, t: float) -> void:
 
 
 func _idle(share: float) -> void:
+	var leapt := move_name == "pounce"
 	_enter(Stage.IDLE, 0.0)
 	move_name = ""
 	_attack_timer = gap() * share
-	animate("so_ready", -1.0)
+	_ready_in = LAND_TIME if leapt else 0.0
+	animate("so_land" if leapt else "so_ready", LAND_TIME if leapt else -1.0)   # a leap is landed on bent legs, not snapped upright
 	global_position.y = _ground_y
 
 
@@ -481,6 +503,7 @@ func _roar() -> void:
 	if not is_inside_tree():
 		return
 	Sfx.play("lion_roar", global_position + Vector3(0, 2.0, 0), 4.0, 0.8)
+	WaveRing.pulse(get_parent(), global_position, 1.0, ROAR_PUSH, 0.5, Color(1.0, 0.8, 0.4), 0.8)
 	get_tree().call_group("camera_rig", "add_trauma", 0.5)
 	for p in _players_where(func(p): return Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length() < ROAR_PUSH):
 		var away: Vector3 = p.global_position - global_position
@@ -549,6 +572,8 @@ func _tick_fall(delta: float) -> void:
 	if is_inside_tree():
 		_pieces.append(AttackTelegraph.circle(get_parent(), arena.court_pillars[best], FALL_RADIUS, Tuning.SOL_FALL_TELL))
 		Sfx.play("slab_crack", arena.court_pillars[best], 2.0, 0.6)
+		if arena.has_method("shake_pillar"):
+			arena.shake_pillar(best, Tuning.SOL_FALL_TELL)
 
 
 func _crash(i: int) -> void:

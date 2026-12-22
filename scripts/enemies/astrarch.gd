@@ -485,6 +485,7 @@ func _tick_trickle(delta: float) -> void:
 	_trickle_t = Tuning.AS_TRICKLE_CD
 	var t := StarfallMove.new()
 	t.id = "trickle"
+	t.silent = true   # step 386: its beats restarted whatever clip the stag was in, so it jerked up out of its kneel
 	t.count = Tuning.AS_TRICKLE_COUNT
 	t.kneel = 0.0
 	t.on_star_pulled = _on_star_pulled
@@ -502,6 +503,7 @@ func _advance_phase() -> void:
 		_trickle_t = ROAR_TIME + 1.0
 	if is_inside_tree():
 		Sfx.play("lev_roar", global_position + Vector3(0, 2.0, 0), 4.0, 1.3)
+		WaveRing.pulse(get_parent(), global_position, 1.0, ROAR_PUSH, 0.5, Color(0.75, 0.8, 1.0), 0.8)
 		get_tree().call_group("camera_rig", "add_trauma", 0.5)
 		for p in _players_where(func(p): return _flat(p.global_position).distance_to(_flat(global_position)) < ROAR_PUSH):
 			var away: Vector3 = p.global_position - global_position

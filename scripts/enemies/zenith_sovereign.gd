@@ -133,7 +133,7 @@ var _orrery: Node3D
 var _ring_pivots: Array = []
 var _ring_mats: Array = []
 var _glows: Array = []
-var _zs_tether: MeshInstance3D
+var _zs_tether: LightBeam
 
 
 func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
@@ -577,6 +577,7 @@ func _physics_process(delta: float) -> void:
 				_end_lock()
 		Stage.RETURN:
 			_ret_t += delta
+			_turn_to(target.global_position, delta, 2.4)
 			var k := clampf(_ret_t / RETURN_TIME, 0.0, 1.0)
 			move_set_pos(_ret_from.lerp(center, k * k * (3.0 - 2.0 * k)))
 			if k >= 1.0:
@@ -587,7 +588,7 @@ func _physics_process(delta: float) -> void:
 				animate("zv_recover", RECOVER_TIME)
 		Stage.RECOVER, Stage.ROAR:
 			if _stage_t <= 0.0:
-				_idle(1.0)
+				_go_home()
 
 
 func _enter(s: Stage, t: float) -> void:
@@ -823,12 +824,19 @@ func _end_lock() -> void:
 	pressure.move_done()   # a whole cycle (own move, borrowed move, lock) counts as one
 	locked_ring = -1
 	chosen = -1
-	if Vector2(global_position.x - center.x, global_position.z - center.z).length() > 1.5:
-		_ret_from = global_position
-		_ret_t = 0.0
-		_enter(Stage.RETURN, 0.0)   # the pounce left it off the dais: it walks back, never a teleport
-	else:
+	_go_home()
+
+
+## Back to the dais if a pounce left it away from it (it travels, never a teleport), then idle. Step 386: after a topple too, or the
+## next phase could break the floor out from under it; and it goes in its ready pose, not still bowed in the lock.
+func _go_home() -> void:
+	if Vector2(global_position.x - center.x, global_position.z - center.z).length() <= 1.5:
 		_idle(1.0)
+		return
+	_ret_from = global_position
+	_ret_t = 0.0
+	_enter(Stage.RETURN, 0.0)
+	animate("zv_ready", -1.0)
 
 
 func _advance_phase() -> void:
@@ -838,6 +846,7 @@ func _advance_phase() -> void:
 	animate("zv_roar", ROAR_TIME)
 	if is_inside_tree():
 		Sfx.play("lev_roar", global_position + Vector3(0, 2.0, 0), 4.0, 1.1)
+		WaveRing.pulse(get_parent(), global_position, 1.0, 9.0, 0.6, Color(1.0, 0.92, 0.65), 0.9)
 		get_tree().call_group("camera_rig", "add_trauma", 0.5)
 	_on_phase_start(phase)
 	phase_changed.emit(phase)
@@ -950,11 +959,7 @@ func _shatter() -> void:
 		var at: Vector3 = p.global_position
 		if isle_at(at) < 0 and not on_span(at):
 			var to := clamp_to_isles(at, WARN_INSET)
-			p.global_position = Vector3(to.x, maxf(at.y, 0.0) + 0.1, to.z)
-			if "velocity" in p:
-				p.velocity = Vector3.ZERO
-			if p.has_method("snap_visual"):
-				p.snap_visual()
+			_set_down(p, Vector3(to.x, maxf(at.y, 0.0), to.z))
 			carried += 1
 		_safe[p.get_instance_id()] = clamp_to_isles(p.global_position, WARN_INSET)
 	_raise_shield()
@@ -966,24 +971,29 @@ func _shatter() -> void:
 
 ## A player whose feet go under the floor in phase 3 lands back on the last isle point they stood on: Tuning.ZS_FALL_SHARE
 ## of max HP, never the killing blow. The moonlight bridges catch their own falls first (MoonHazard).
+func _set_down(p: Node3D, at: Vector3) -> void:
+	if p is PlayerController:
+		FallReturn.put(p, at)
+		return
+	p.global_position = at + Vector3(0, 0.1, 0)
+	if "velocity" in p:
+		p.velocity = Vector3.ZERO
+
+
 func _catch_falls() -> void:
 	for p in move_players():
 		var id: int = p.get_instance_id()
 		var at: Vector3 = p.global_position
 		if at.y < FALL_Y:
 			var back: Vector3 = _safe.get(id, clamp_to_isles(at, WARN_INSET))
-			p.global_position = Vector3(back.x, 0.2, back.z)
-			if "velocity" in p:
-				p.velocity = Vector3.ZERO
-			if p.has_method("snap_visual"):
-				p.snap_visual()
+			_set_down(p, Vector3(back.x, 0.1, back.z))
 			falls += 1
 			var cut: float = minf(p.max_hp * Tuning.ZS_FALL_SHARE, p.hp - 1.0)   # never the killing blow
 			if cut > 0.0:
 				p.receive({"damage": cut, "crit": false, "blocked": false, "dot": false, "telegraphed": true, "hazard": true})
 			if is_inside_tree():
 				popup_text("The cloud sea throws you back", Color(0.7, 0.85, 1.0))
-		elif isle_at(at, 0.3) >= 0 and absf(at.y) < 0.6:
+		elif isle_at(at, FallReturn.STEP_IN) >= 0 and absf(at.y) < 0.6:
 			_safe[id] = Vector3(at.x, 0.0, at.z)
 
 
@@ -1176,13 +1186,7 @@ func _ensure_orrery() -> void:
 		gl.visible = false
 		pv.add_child(gl)
 		_glows.append(gl)
-	_zs_tether = MeshInstance3D.new()
-	var tc := CylinderMesh.new()
-	tc.top_radius = 0.1
-	tc.bottom_radius = 0.1
-	tc.height = 1.0
-	_zs_tether.mesh = tc
-	_zs_tether.visible = false
+	_zs_tether = LightBeam.make(RING_COL[0], 0.08, 0.32)
 	_orrery.add_child(_zs_tether)
 	_tick_visuals()
 
@@ -1215,16 +1219,15 @@ func _tick_visuals() -> void:
 			mat.emission_energy_multiplier = 1.4 if i in preview else 0.5   # the next ring glows softly all the time
 		(_glows[i] as Node3D).visible = lit
 	var tether_on := stage == Stage.LOCK and locked_ring >= 0
-	_zs_tether.visible = tether_on
-	if tether_on:
+	if not tether_on:
+		_zs_tether.clear()
+	else:
 		var a := emblem_point(locked_ring) + Vector3(0, 1.0, 0)
 		var b := global_position + Vector3(0, 2.5, 0)
-		_zs_tether.material_override = _glow_mat(RING_COL[locked_ring], 3.0)
-		_zs_tether.global_position = (a + b) * 0.5
-		_zs_tether.scale = Vector3(1, maxf(a.distance_to(b), 0.1), 1)
-		if a.distance_to(b) > 0.2:
-			_zs_tether.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.9 else Vector3.RIGHT)
-			_zs_tether.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+		_zs_tether.tint(RING_COL[locked_ring])
+		# It thins over the last second of the lock: how long the opening has left can be read off it.
+		_zs_tether.strength = clampf(_stage_t, 0.25, 1.0)
+		_zs_tether.set_path(PackedVector3Array([a, b]), 0.5 + 0.5 * sin(_stage_t * 7.0))
 
 
 # --- Death and retries ----------------------------------------------------------------------------------

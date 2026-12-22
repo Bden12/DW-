@@ -31,6 +31,8 @@ const TOPPLE_TIME := 5.0
 const WARN_INSET := 1.4          # the line (from an isle's rim) no shove carries a player past
 const SOLID_P2 := 0.6            # phase 2: bridges stay solid this share of their time
 const FLY_TIME := 2.4
+const CRY_TIME := 1.4
+const CRY_PUSH := 7.0
 const RING_GAP := 1.1            # phase 3: the second Tide Ring starts this long after the first
 const MIRROR_TIME := 6.2
 const MIRROR_VOLLEYS := [1.7, 4.0]
@@ -347,12 +349,15 @@ func _physics_process(delta: float) -> void:
 	pressure.tick(delta, stage == Stage.TOPPLED)
 	for c in copies:
 		if is_instance_valid(c):
+			(c as MoonCopy).hover = _body_y + _hover_y + 0.18 * sin(_bob * 1.6)   # they breathe with it: only the shadow tells
 			(c as MoonCopy).tick(delta)
 	if break_gauge >= break_max and stage != Stage.TOPPLED and not moves.committed():
 		_topple()
 	_stage_t -= delta
 	match stage:
 		Stage.IDLE:
+			if _roar_due:
+				_moon_cry()
 			_turn_to(target.global_position, delta, 1.6)
 			_attack_timer -= delta
 			if _attack_timer <= 0.0:
@@ -363,8 +368,9 @@ func _physics_process(delta: float) -> void:
 			_tick_mirror(delta)
 		Stage.FLY:
 			var k := clampf(1.0 - _stage_t / FLY_TIME, 0.0, 1.0)
-			_travel_step(delta)
-			move_and_slide()
+			_travel_step(delta)   # the pace and the lean; the path is eased (step 386: it set off and stopped dead at full speed)
+			var e := k * k * (3.0 - 2.0 * k)
+			move_set_pos(_fly_from.lerp(_fly_to, e))
 			_hover_y = HOVER + 1.2 * 4.0 * k * (1.0 - k)
 			if _stage_t <= 0.0:
 				_hover_y = HOVER
@@ -504,13 +510,15 @@ func _start_mirror() -> void:
 			c.set_physics_process(false)   # after entering the tree: ready turns it back on
 			var a := (1.0 + i * 2.0) * PI * 0.5 + rng.randf() * 0.4
 			c.global_position = clamp_to_isles(global_position + Vector3(sin(a), 0, cos(a)) * 6.0)
-			c.hover = HOVER
+			c.hover = _body_y + HOVER
 			if c.model:
 				c.model.scale = Vector3.ONE * MODEL_SCALE
 			if c.has_method("snap_visual"):
 				c.snap_visual()
 			c.ghost(_sees_through())
 			copies.append(c)
+			ImpactFx.burst(get_parent(), c.global_position + Vector3(0, HOVER, 0), Vector3.UP, Color(0.8, 0.85, 1.0), 14)
+		ImpactFx.burst(get_parent(), global_position + Vector3(0, HOVER, 0), Vector3.UP, Color(0.8, 0.85, 1.0), 14)   # all three: no tell
 		_show_shadow(true)
 		popup_text("Mirror Phase!", Color(0.8, 0.85, 1.0))
 		Sfx.play("moon_chime", global_position + Vector3(0, 3, 0), 2.0, 1.2)
@@ -527,6 +535,9 @@ func _sees_through() -> bool:
 func _tick_mirror(delta: float) -> void:
 	_mirror_t += delta
 	_turn_to(target.global_position, delta, 1.6)
+	for c in copies:
+		if is_instance_valid(c) and not (c as MoonCopy).is_striking():
+			(c as MoonCopy).look_to(target.global_position, delta)
 	if _volley < MIRROR_VOLLEYS.size() and _mirror_t >= MIRROR_VOLLEYS[_volley] - MoonCopy.TELL:
 		_volley += 1
 		for c in copies:
@@ -593,8 +604,13 @@ func _check_phase() -> void:
 	if hp <= max_hp * PHASE_HP[phase]:
 		phase += 1
 		pressure.phase_began()
+		_roar_due = true
+		_move_index = 0   # each phase from its own first move, as the other Royals: Mirror Phase could be missed by where the count stood
 		_apply_phase()
 		phase_changed.emit(phase)
+
+
+var _roar_due := false
 
 
 func _apply_phase() -> void:
@@ -611,6 +627,24 @@ func _apply_phase() -> void:
 		popup_text(PHASE_NAMES[phase], Color(0.75, 0.85, 1.0))
 		get_tree().call_group("camera_rig", "add_trauma", 0.5)
 		Sfx.play("moon_gone", global_position, 3.0, 0.5)
+
+
+## A new phase is announced in the body too (step 386: only a word came up): the moment it is free it beats its wings wide, a ring
+## of moonlight rolls out and pushes you back (never off an isle: `move_shove`), and it waits CRY_TIME before its next move.
+func _moon_cry() -> void:
+	_roar_due = false
+	_attack_timer = maxf(_attack_timer, CRY_TIME)
+	animate("td_pulse", CRY_TIME)
+	if not is_inside_tree():
+		return
+	Sfx.play("moon_tide", global_position + Vector3(0, 2, 0), 4.0, 0.6)
+	WaveRing.pulse(get_parent(), global_position, 1.0, CRY_PUSH, 0.6, Color(0.8, 0.85, 1.0), 0.8)
+	get_tree().call_group("camera_rig", "add_trauma", 0.4)
+	for p in move_players():
+		var away: Vector3 = p.global_position - global_position
+		away.y = 0.0
+		if away.length() < CRY_PUSH and away.length() > 0.05:
+			move_shove(p, away.normalized() * 8.0)
 
 
 ## The sanctum that holds this fight (the nearest ancestor that knows its arena) tells it the isles and bridges.

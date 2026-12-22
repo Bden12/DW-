@@ -3,7 +3,7 @@ extends Interactable
 ## A moon-phase plate (step 323, plan row R4-17; docs/PLAN-region4.md "Puzzles"): turning it flips the moon's phase for the
 ## whole floor. Every linked moonlight bridge's cycle moves half a period on, so the spans that were about to fade are
 ## solid and the ones that were solid begin to flicker. It can be turned again at any time (it is no one-shot lever),
-## and it never hurts: a flip that catches you mid-span is what the Starhook is for (GDD 14 "Moon").
+## and it never hurts: a span you could stand on always gives its whole red second first (MoonHazard.shift_phase, step 386).
 
 signal flipped(phase: int)
 
@@ -14,6 +14,7 @@ var phase := 0
 var turns := 0
 var _disc: MeshInstance3D
 var _mat: StandardMaterial3D
+var _tw: Tween
 
 
 func _ready() -> void:
@@ -49,10 +50,21 @@ func flip() -> void:
 	turns += 1
 	for b in bridges:
 		if is_instance_valid(b):
-			b.phase_offset += b.bridge_period() * 0.5
+			b.shift_phase(b.bridge_period() * 0.5)
 	if _disc:
-		_disc.scale = Vector3(1.0, 1.0, 1.0) if phase == 0 else Vector3(0.62, 1.0, 1.0)   # full moon, then a half
-		_mat.emission_energy_multiplier = 0.7 if phase == 0 else 0.35
+		var full := Vector3.ONE if phase == 0 else Vector3(0.62, 1.0, 1.0)   # full moon, then a half
+		var glow := 0.7 if phase == 0 else 0.35
+		if is_inside_tree():   # the moon turns over on its plate, flares, and settles into its new phase
+			if _tw != null and _tw.is_valid():
+				_tw.kill()
+			_mat.emission_energy_multiplier = 3.0
+			_tw = create_tween().set_parallel()
+			_tw.tween_property(_disc, "rotation:y", PI * turns, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_tw.tween_property(_disc, "scale", full, 0.45).set_trans(Tween.TRANS_SINE)
+			_tw.tween_property(_mat, "emission_energy_multiplier", glow, 0.8)
+		else:
+			_disc.scale = full
+			_mat.emission_energy_multiplier = glow
 	Sfx.play("moon_chime", global_position if is_inside_tree() else Vector3.ZERO, 0.0, 1.0, true)
 	flipped.emit(phase)
 

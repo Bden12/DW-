@@ -871,3 +871,59 @@ func _build_geometry() -> void:
 	for w in layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK) \
 			+ layout.pillars(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK):
 		LevelGeometry.box(self, w[0], w[1], LevelGeometry.WALL_COLOR, wall)
+
+
+# --- Solved beats (step 355; the Citadel shares it since step 386) ---------------------------------------------
+
+## A sun-eye's pulse (SunHazard.BEAM_LIVE) warms a dial this much faster than a held beam, so one pulse that lands locks it:
+## at the plain rate a right answer needed a second pulse, three seconds later, and looked wrong meanwhile.
+const PULSE_WARMS := 1.5
+
+## Step 355 (playtest 4, S1): a dial room's one clear "solved" beat. Blue-white light floods the room (and stays a little,
+## so a solved room reads as solved), a pillar of light rises at the gate it opened (gate g is out of sight of the dial,
+## so the pillar shows over the walls where to go), and a short HUD line says so. `quiet` (a restored run) skips the flare,
+## the pillar and the line. Once per room.
+var _solved_rooms: Dictionary = {}
+
+
+func solved_beat(room: String, gate: Node3D, line: String, quiet: bool = false) -> void:
+	if _solved_rooms.has(room):
+		return
+	var flood := OmniLight3D.new()
+	flood.light_color = SunDial.LOCK_GLOW
+	flood.omni_range = 20.0
+	flood.shadow_enabled = false
+	flood.position = layout.room_center(room) + Vector3(0, 6.0, 0)
+	add_child(flood)
+	_solved_rooms[room] = flood
+	flood.light_energy = 0.8
+	if quiet or not is_inside_tree():
+		return
+	flood.light_energy = 0.0
+	var tw := flood.create_tween()
+	tw.tween_property(flood, "light_energy", 8.0, 0.35)
+	tw.tween_property(flood, "light_energy", 0.8, 2.5)
+	var pillar := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.9
+	cm.bottom_radius = 1.4
+	cm.height = 14.0
+	pillar.mesh = cm
+	var pm := StandardMaterial3D.new()
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pm.albedo_color = Color(SunDial.LOCK_GLOW, 0.45)
+	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	pillar.material_override = pm
+	pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pillar.position = gate.position + Vector3(0, 7.0, 0)
+	add_child(pillar)
+	var pt := pillar.create_tween()
+	pt.tween_interval(6.0)
+	pt.tween_property(pm, "albedo_color:a", 0.0, 2.0)
+	pt.tween_callback(pillar.queue_free)
+	Sfx.play("plate_solved", gate.global_position, -2.0)
+	var p := get_tree().get_first_node_in_group("players") as PlayerController
+	if p != null and line != "":
+		p.notify.emit(line)

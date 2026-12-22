@@ -3,7 +3,8 @@ extends Node3D
 ## Region 4's Sun set (GDD 14 "Sun / light"; plan row R4-10; Fire). Three hazards, one rulebook: they warn before they
 ## hurt, hurt players only, and a Fire resistance cuts what they take.
 ##   BEAM   a light line from a sun-eye that reflects off SunMirrors (the Sunlens' mirrors). A red dashed line shows the
-##          whole path 0.7 s ahead, then the light fires; 12% of max HP and Burn. `turning` mirrors step one notch each cycle.
+##          whole path on the floor 0.7 s ahead, then the light fires; 12% of max HP and Burn. `turning` mirrors step one notch each
+##          cycle. A puzzle's eye sets `guide`: a faint gold line always shows where its light would run, so a mirror answers at once.
 ##   GLARE  a sunlit patch: 1.5 s inside heats you (a rising shimmer and a hum), then Burn stacks every second you stay.
 ##          Shade (`shades`) is safe and cools you; so is leaving.
 ##   FLARE  an erupting point: a red closing ring for 1.0 s, then a burst (radius 2.5 m); 10% of max HP and Burn.
@@ -44,6 +45,7 @@ var range_m := BEAM_RANGE        # BEAM: how far the light runs, bounces include
 var tag: StringName = &""
 var hits := 0
 var mirrors_override: Array = [] # BEAM: use these mirrors instead of the group (tests, puzzles)
+var guide := false               # BEAM: show the path faintly between pulses (step 386; it never hurts)
 var turning: Array = []          # BEAM: mirrors that step one notch at the start of every cycle
 var shades: Array[Rect2] = []    # GLARE: world (x, z) rectangles of shade
 
@@ -55,9 +57,10 @@ var _last := &"off"
 var _turned := -1
 var _path := PackedVector3Array()
 var _built := false
-var _line: MeshInstance3D
+var _line: LightBeam              # the live light, drawn on the path that hits
 var _line_mat: StandardMaterial3D
-var _warn_line: MeshInstance3D
+var _warn_line: FloorDashes       # the warning, on the floor under it
+var _guide_line: FloorDashes
 var _ring: MeshInstance3D
 var _fill: MeshInstance3D
 var _shimmer: MeshInstance3D
@@ -378,15 +381,9 @@ func _build() -> void:
 			_eye.material_override = em
 			_eye.position.y = BEAM_Y
 			add_child(_eye)
-			_line_mat = StandardMaterial3D.new()
-			_line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			_line_mat.albedo_color = Color(GOLD, 0.9)
-			_line_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			_line = MeshInstance3D.new()
-			_line.visible = false
+			_line = LightBeam.make(LightBeam.SUN, BEAM_W * 0.3, BEAM_W * 1.1)
 			add_child(_line)
-			_warn_line = MeshInstance3D.new()
-			_warn_line.visible = false
+			_warn_line = FloorDashes.make(0.3, Color(GroundFx.DANGER, 0.9))
 			add_child(_warn_line)
 		Kind.GLARE:
 			_fill = GroundFx.decal(GroundFx.Shape.RECT, GroundFx.Mode.CRAWL, size * 0.5, HEAT, Color(HEAT, 0.16), 0.1, 0.02)
@@ -429,29 +426,43 @@ func _build() -> void:
 	_animate(0.0)
 
 
-## A strip mesh along `pts` (world), `w` wide, flat at beam height, in local space; `dashed` leaves gaps.
-func _strip(pts: PackedVector3Array, w: float, dashed: bool) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var base: Vector3 = global_position if is_inside_tree() else position
-	for i in range(pts.size() - 1):
-		var a := pts[i] - base
-		var b := pts[i + 1] - base
-		var seg := b - a
-		var len := seg.length()
-		if len < 0.01:
-			continue
-		var d := seg / len
-		var side := Vector3(-d.z, 0.0, d.x) * w * 0.5
-		var t := 0.0
-		while t < len:
-			var e := minf(t + (0.5 if dashed else len), len)
-			var p0 := a + d * t
-			var p1 := a + d * e
-			for v in [p0 - side, p0 + side, p1 + side, p0 - side, p1 + side, p1 - side]:
-				st.add_vertex(v)
-			t += 1.0 if dashed else len
-	return st.commit()
+const BEAM_FADE := 0.14          # the light's tail after it stops hurting
+
+
+## The beam's three looks: the faint guide between pulses, red dashes on the floor while it warns (they widen and beat faster
+## as it comes), then the light, exactly on the path that hits.
+func _draw_beam(l: StringName, u: float) -> void:
+	var rest := BEAM_REST * _dead()
+	var k := clampf((u - rest) / BEAM_WARN, 0.0, 1.0) if l == &"warn" else 0.0
+	var eye_mat := _eye.material_override as StandardMaterial3D
+	eye_mat.emission_energy_multiplier = 4.0 if l == &"live" else lerpf(1.5, 3.5, k)
+	_eye.scale = Vector3.ONE * (1.25 if l == &"live" else 1.0 + 0.25 * k)
+	if not is_inside_tree():
+		return
+	var path := _path if not _path.is_empty() else beam_path()
+	var ground := global_position.y
+	if l == &"warn":
+		_warn_line.width = lerpf(0.2, 0.42, k)
+		_warn_line.tint(Color(SignalPalette.map_signal(GroundFx.DANGER), 0.65 + 0.35 * sin(u * lerpf(14.0, 34.0, k))))
+		_warn_line.set_path(path, ground)
+	else:
+		_warn_line.clear()
+	if l == &"live":
+		_line.strength = 1.0
+		_line.set_path(path, 0.5 + 0.5 * sin(u * 40.0))
+	elif l == &"idle" and u < BEAM_FADE and _t > BEAM_FADE and _line.visible:
+		_line.strength = 1.0 - u / BEAM_FADE
+		_line.set_path(path)
+	else:
+		_line.clear()
+	if guide and _guide_line == null:
+		_guide_line = FloorDashes.make(0.1, Color(GOLD, 0.4))
+		add_child(_guide_line)
+	if _guide_line:
+		if guide and l == &"idle":
+			_guide_line.set_path(path, ground)
+		else:
+			_guide_line.clear()
 
 
 func _animate(_delta: float) -> void:
@@ -461,25 +472,7 @@ func _animate(_delta: float) -> void:
 	var u: float = _cycle().u
 	match kind:
 		Kind.BEAM:
-			var path := _path if not _path.is_empty() else beam_path()
-			_warn_line.visible = l == &"warn"
-			_line.visible = l == &"live"
-			if l == &"warn" or l == &"live":
-				var dashed := l == &"warn"
-				var node := _warn_line if dashed else _line
-				node.mesh = _strip(path, 0.25 if dashed else BEAM_W, dashed)
-				if dashed:
-					var m := StandardMaterial3D.new()
-					m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-					m.albedo_color = Color(GroundFx.DANGER, 0.9)
-					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					m.cull_mode = BaseMaterial3D.CULL_DISABLED
-					_warn_line.material_override = m
-					_warn_line.position.y = BEAM_Y - 0.9
-				else:
-					_line.material_override = _line_mat
-					_line.position.y = BEAM_Y
-			(_eye.material_override as StandardMaterial3D).emission_energy_multiplier = 3.0 if l != &"idle" else 1.5
+			_draw_beam(l, u)
 		Kind.GLARE:
 			var hmax := 0.0
 			for v in _heat.values():
@@ -492,6 +485,12 @@ func _animate(_delta: float) -> void:
 			_shimmer.visible = l == &"live"
 			if l == &"warn":
 				GroundFx.set_param(_ring, &"progress", clampf((u - FLARE_REST * _dead()) / FLARE_WARN, 0.0, 1.0))
+			elif l == &"live":   # it leaps up and thins out over the burst instead of standing there
+				var b := clampf((u - FLARE_REST * _dead() - FLARE_WARN) / FLARE_LIVE, 0.0, 1.0)
+				var up := 1.0 - pow(1.0 - b, 3.0)
+				_shimmer.scale = Vector3(lerpf(0.7, 1.0, up), lerpf(0.25, 1.15, up), lerpf(0.7, 1.0, up))
+				_shimmer.position.y = 2.0 * _shimmer.scale.y
+				_line_mat.albedo_color = Color(GOLD.lerp(HEAT, b), 0.65 * (1.0 - b * b))
 
 
 ## A gallery pose: freeze at look `state` ("idle", "warn", "live").

@@ -61,6 +61,9 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
   may borrow is a `BossMove`, not code inside the boss: tell → attack → the opening it proposes, one hit shape that is
   both drawn and tested, sounds from the contact frame. The borrower's tell is never shortened and it keeps the
   move's element. Specimen Zero and earlier bosses keep their inline moves.
+  Step 386: `silent` moves never drive the host's pose (the Astrarch's trickle), `tell_left()` tells a host when to turn to the first
+  line of its blow, and roars, landings and bursts share `WaveRing.pulse`. The Solarch faces where it will land and lands on bent legs;
+  a new Lunarch phase is a cry with a push (never off an isle); the Sovereign always travels home after a topple, before the floor can break.
 
 ## Hard's extra attack (step 388)
 

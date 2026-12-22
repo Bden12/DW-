@@ -20,6 +20,7 @@ var _dir := Vector3.FORWARD
 var _len := 0.0
 var _t := 0.0
 var _hit := false
+var _look := Vector3.FORWARD
 var _decal: Node
 var hover := 3.0
 
@@ -52,7 +53,17 @@ func begin_strike(at: Vector3) -> void:
 	strikes += 1
 	if is_inside_tree():
 		_decal = AttackTelegraph.line(get_parent(), _from, _dir, _len, LANE_W, TELL + DASH)
-		face(_dir, 1.0, 1000.0)
+		_look = _dir
+		animate("td_pulse", TELL)
+		Sfx.play("moth_hum", global_position + Vector3(0, 2, 0), 0.0, 1.2)
+
+
+## Between strikes it watches you, as the real one does.
+func look_to(at: Vector3, delta: float) -> void:
+	var d := at - global_position
+	d.y = 0.0
+	if d.length() > 0.1:
+		face(d.normalized(), delta, 1.6)
 
 
 func is_striking() -> bool:
@@ -70,9 +81,14 @@ func tick(delta: float) -> void:
 	match beat:
 		Beat.TELL:
 			_t += delta
+			if is_inside_tree():
+				face(_look, delta, 9.0)   # it swings round onto its lane while the lane fills
 			if _t >= TELL:
 				beat = Beat.DASH
 				_t = 0.0
+				animate("td_spit", DASH + 0.25)
+				if is_inside_tree():
+					Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), 1.0, 1.2)
 		Beat.DASH:
 			_t += delta
 			var k := clampf(_t / DASH, 0.0, 1.0)
@@ -94,6 +110,9 @@ func tick(delta: float) -> void:
 func vanish() -> void:
 	if is_instance_valid(_decal):
 		_decal.queue_free()
+	if is_inside_tree() and get_parent() != null:   # it breaks up into moonlight
+		ImpactFx.burst(get_parent(), global_position + Vector3(0, hover, 0), Vector3.UP, Color(0.8, 0.85, 1.0), 12)
+		Sfx.play("moon_gone", global_position + Vector3(0, 2, 0), -6.0, 1.4)
 	queue_free()
 
 

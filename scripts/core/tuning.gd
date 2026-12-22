@@ -427,6 +427,16 @@ const HOOK_ARC_RISE := 1.5
 const HOOK_CONE_DEG := 65.0
 const HOOK_CHAIN_MAX := 5
 const HOOK_STALL_DIST := 0.8
+## Step 386: a Tool press in the last HOOK_BUFFER s of a flight chains as the hang begins; letting go keeps HOOK_LET_GO of a run in
+## the way you hold (a fall you steer from its first step, never a hop: no height is gained).
+const HOOK_BUFFER := 0.3
+const HOOK_LET_GO := 0.6
+## The view leans toward what the hook would take: this share of the way to it, at most HOOK_LOOK_MAX m (an anchor a throw ahead is
+## otherwise past the top of the screen), eased at HOOK_LOOK_EASE a second.
+const HOOK_LOOK_SHARE := 0.5
+const HOOK_LOOK_MAX := 2.5
+const HOOK_LOOK_BACK := 4.0      # and this far back (m) at the full lean
+const HOOK_LOOK_EASE := 3.0
 ## The Starhook's pull (step 311, R4-06): on a shell-bearing enemy or a light object (group `hook_light`) within
 ## HOOK_PULL_RANGE m and HOOK_PULL_CONE_DEG of where you face, in line of sight. It pulls the THING to you and
 ## never moves you, so it is no escape; the same rule as the zip (not while guarding, jolted or Bound), then

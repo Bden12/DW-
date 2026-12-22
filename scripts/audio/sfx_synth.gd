@@ -125,6 +125,9 @@ const SOUNDS := {
 	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
 	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
 	"sun_beam": 0.7, "sun_flare_warn": 1.0, "sun_flare": 1.0,
+	# Step 386 (region 4's pass): the Starhook's line going out and biting, a mirror turning to its next notch, the Sunlens' hum
+	# (one breath of it, repeated while the beam is out), glass and shadow giving way to sunlight.
+	"hook_throw": 0.35, "hook_latch": 0.5, "mirror_notch": 0.45, "lens_hum": 0.9, "glass_burn": 1.0, "veil_part": 1.7,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
 	# Step 305 (R4-09): the Royal guards. A lion's roar and pounce, its glare hum and burn; a moth's hum and
@@ -728,6 +731,41 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			# A column of air: a soft rising rush.
 			_sweep_air(buf, rng, 0.0, j.call(0.7, 0.03), j.call(500.0), j.call(2600.0), 0.35)
 			_chirp(buf, 0.0, j.call(300.0), j.call(800.0), 0.5, 0.15)
+		"hook_throw":
+			# The line running out: a quick bright swish that climbs, and a thin silver thread behind it.
+			_sweep_air(buf, rng, 0.0, j.call(0.22, 0.05), j.call(1400.0), j.call(5200.0), 0.5)
+			_chirp(buf, 0.0, j.call(900.0, 0.05), j.call(2100.0, 0.05), 0.16, 0.22)
+			_transient(buf, rng, j.call(0.003), 3500.0, 0.3)
+		"hook_latch":
+			# The bite: a small hard clink, the line's twang settling, a star's ring over it.
+			_transient(buf, rng, j.call(0.003), 4200.0, 0.7)
+			_thump(buf, j.call(210.0), 120.0, j.call(0.06), 0.45)
+			_modal(buf, j.call(1480.0, 0.02), [1.0, 1.5, 2.67], [0.32, 0.2, 0.1], [0.4, 0.22, 0.1])
+			_chirp(buf, 0.01, j.call(420.0), j.call(300.0), 0.14, 0.2)
+		"mirror_notch":
+			# Stone on a bronze pivot: a short grind, a click into its notch, the glass ringing faintly.
+			_noise_band(buf, rng, 0.0, j.call(0.16), 350.0, 2200.0, 0.45)
+			_swell(buf, 0.0, j.call(0.18, 0.04), 0.5, j.call(120.0), j.call(165.0), 0.8, 0.3)
+			_transient_at(buf, rng, 0.17, 0.008, 2600.0, 0.7)
+			_thump_at(buf, 0.17, j.call(170.0), 90.0, 0.07, 0.4)
+			_ring(buf, 0.18, j.call(2350.0, 0.03), 0.22, 0.14)
+		"lens_hum":
+			# Sunlight held in glass: a warm steady tone with a soft shimmer that swells and falls (one breath, laid end over end).
+			_swell(buf, 0.0, j.call(0.88, 0.01), 0.5, j.call(392.0, 0.01), j.call(396.0, 0.01), 1.0, 0.4)
+			_swell(buf, 0.0, j.call(0.88, 0.01), 0.5, j.call(588.0, 0.01), j.call(590.0, 0.01), 1.0, 0.2)
+			_sweep_air(buf, rng, 0.0, j.call(0.86, 0.02), j.call(4200.0), j.call(5200.0), 0.1)
+		"glass_burn":
+			# Thornglass giving way: a sizzle, then it cracks and falls in bright splinters.
+			_sweep_air(buf, rng, 0.0, j.call(0.3), j.call(5500.0), j.call(2600.0), 0.35)
+			_transient_at(buf, rng, 0.12, 0.006, 4000.0, 0.8)
+			_grains(buf, rng, 0.13, j.call(0.7), 34, j.call(4200.0), 0.35)
+			_modal(buf, j.call(1900.0, 0.04), [1.0, 2.3, 3.9], [0.35, 0.2, 0.1], [0.2, 0.12, 0.06])
+		"veil_part":
+			# Shadow parting: a long breath drawn upward and a soft high chime as the light comes through.
+			_sweep_air(buf, rng, 0.0, j.call(1.1, 0.03), j.call(500.0), j.call(3000.0), 0.4)
+			_swell(buf, 0.0, j.call(0.9, 0.03), 0.6, j.call(130.0), j.call(260.0), 1.0, 0.3)
+			_ring(buf, 0.45, j.call(1175.0, 0.02), 0.6, 0.25)
+			_ring(buf, 0.6, j.call(1568.0, 0.02), 0.55, 0.18)
 		"sun_beam":
 			# Light firing: a bright zap-hiss and a high ringing tone.
 			_transient(buf, rng, j.call(0.004), 6000.0, 0.6)

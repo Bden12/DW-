@@ -352,6 +352,7 @@ func _build_puzzle_one() -> void:
 	eye = _sun(SunHazard.beam(c + EYE_AT, PI, 0.0, mode))
 	eye.mirrors_override = [m1.mirror, m2.mirror]
 	eye.rest_mult = 0.8
+	eye.guide = not dial.is_lit   # step 386: a faint line shows where the light runs, so each turn of a mirror answers at once
 	gate_g = PuzzleGate.new()
 	gate_g.width = 5.2
 	gate_g.key_name = "Sun gate"
@@ -360,60 +361,11 @@ func _build_puzzle_one() -> void:
 	add_child(gate_g)
 	dial.lit_changed.connect(func(dl: SunDial):
 		run.add_key(StringName(dl.save_key))
+		eye.guide = false
 		gate_g.open()
 		solved_beat("C", gate_g, "The dial locks. The Sun gate opens, north of the great hall."))
 	var sign := Interactable.label(self, "Turn the mirrors: send the sunbeam to the dial", Color(1.0, 0.85, 0.4), 3.0, 40)
 	sign.position = c + Vector3(0, 3.0, 14.0)
-
-
-## Step 355 (playtest 4, S1): a dial room's one clear "solved" beat. Blue-white light floods the room (and stays a little,
-## so a solved room reads as solved), a pillar of light rises at the gate it opened (gate g is out of sight of the dial,
-## so the pillar shows over the walls where to go), and a short HUD line says so. `quiet` (a restored run) skips the flare,
-## the pillar and the line. Once per room.
-var _solved_rooms: Dictionary = {}
-
-
-func solved_beat(room: String, gate: Node3D, line: String, quiet: bool = false) -> void:
-	if _solved_rooms.has(room):
-		return
-	var flood := OmniLight3D.new()
-	flood.light_color = SunDial.LOCK_GLOW
-	flood.omni_range = 20.0
-	flood.shadow_enabled = false
-	flood.position = layout.room_center(room) + Vector3(0, 6.0, 0)
-	add_child(flood)
-	_solved_rooms[room] = flood
-	flood.light_energy = 0.8
-	if quiet or not is_inside_tree():
-		return
-	flood.light_energy = 0.0
-	var tw := flood.create_tween()
-	tw.tween_property(flood, "light_energy", 8.0, 0.35)
-	tw.tween_property(flood, "light_energy", 0.8, 2.5)
-	var pillar := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.9
-	cm.bottom_radius = 1.4
-	cm.height = 14.0
-	pillar.mesh = cm
-	var pm := StandardMaterial3D.new()
-	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	pm.albedo_color = Color(SunDial.LOCK_GLOW, 0.45)
-	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	pillar.material_override = pm
-	pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pillar.position = gate.position + Vector3(0, 7.0, 0)
-	add_child(pillar)
-	var pt := pillar.create_tween()
-	pt.tween_interval(6.0)
-	pt.tween_property(pm, "albedo_color:a", 0.0, 2.0)
-	pt.tween_callback(pillar.queue_free)
-	Sfx.play("plate_solved", gate.global_position, -2.0)
-	var p := get_tree().get_first_node_in_group("players") as PlayerController
-	if p != null and line != "":
-		p.notify.emit(line)
 
 
 ## Puzzle 1's beam resting on the dial: while the eye is live and its path crosses the dial, the dial warms (SunDial.sun_hit).
@@ -421,7 +373,7 @@ func _physics_process(delta: float) -> void:
 	if eye != null and dial != null and not dial.is_lit and eye.look() == &"live":
 		var path := eye.beam_path()
 		if SunHazard.path_hits(path, dial.global_position):
-			dial.sun_hit(delta)
+			dial.sun_hit(delta * PULSE_WARMS)
 	if lens_dial != null:
 		_lens.tick(delta)
 
@@ -555,7 +507,28 @@ func fall_pillar(i: int) -> void:
 	court_live[i] = false
 	var n := court_pillar_nodes[i]
 	if is_instance_valid(n):
-		n.queue_free()
+		n.collision_layer = 0   # the way is clear at once; only the stone takes its time
+		if not n.is_inside_tree():
+			n.queue_free()
+			return
+		var tw := n.create_tween().set_parallel()
+		tw.tween_property(n, "position:y", n.position.y - 5.4, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(n, "rotation", Vector3(0.16, 0.0, 0.2 if i % 2 == 0 else -0.2), 0.55)
+		tw.chain().tween_callback(n.queue_free)
+		WaveRing.pulse(self, court_pillars[i], 1.2, 5.0, 0.6, Color(0.75, 0.7, 0.62), 0.6)
+
+
+## The warning before it falls: the stone trembles harder and harder (looks only).
+func shake_pillar(i: int, seconds: float) -> void:
+	var n := court_pillar_nodes[i]
+	if not is_instance_valid(n) or not n.is_inside_tree():
+		return
+	var stone := n.get_child(0) as Node3D
+	if stone == null:
+		return
+	var tw := n.create_tween()
+	tw.tween_method(func(k: float): stone.position = Vector3(sin(k * 90.0), 0.0, cos(k * 71.0)) * 0.09 * k, 0.0, 1.0, seconds)
+	tw.tween_callback(func(): stone.position = Vector3.ZERO)
 
 
 func pillars_standing() -> int:

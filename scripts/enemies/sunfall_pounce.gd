@@ -40,7 +40,9 @@ func _tell_sound() -> void:
 
 
 func _contact() -> void:
-	pass
+	if _in_tree():
+		Sfx.play("lion_pounce", from, 3.0, 0.7)
+		WaveRing.pulse(host.move_parent(), from, 0.5, 3.0, 0.35, Color(0.95, 0.8, 0.55), 0.3)
 
 
 func _tick_active(k: float) -> void:
@@ -51,6 +53,10 @@ func _tick_active(k: float) -> void:
 		landed = true
 		if _in_tree():
 			Sfx.play("slab_crack", to, 4.0, 0.7)
+			WaveRing.pulse(host.move_parent(), to, 1.0, Tuning.RK_POUNCE_RADIUS * 1.5, 0.45, Color(1.0, 0.65, 0.3), 0.7)
+			(host.move_parent() as Node).get_tree().call_group("camera_rig", "add_trauma", 0.35)
+			for i in 4:
+				ImpactFx.burst(host.move_parent(), to + Vector3(0, 0.3, 0), Vector3(sin(i * 1.57), 0.7, cos(i * 1.57)), Color(1.0, 0.7, 0.35), 7)
 			_leave_ring()
 
 
