@@ -98,6 +98,7 @@ func _ready() -> void:
 	PlayerInput.ensure_ui_pad()
 	PlayerInput.watch_device(_refresh_hints)
 	layer = 5
+	add_to_group(GameSettings.TEXT_GROUP)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_font_title = _font(1.1, 14)
 	_font_menu = _font(0.35, 5)
@@ -187,10 +188,14 @@ func _font(embolden: float, spacing: int) -> FontVariation:
 	return f
 
 
-func _label(parent: Node, text: String, size: int, color: Color, font: Font = null) -> Label:
+## `scales` false for the logo: it is a picture of the name and keeps its size.
+func _label(parent: Node, text: String, size: int, color: Color, font: Font = null, scales: bool = true) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	if scales:
+		UiStyle.font_size(l, size)
+	else:
+		l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	if font:
 		l.add_theme_font_override("font", font)
@@ -259,7 +264,7 @@ func _build_logo() -> void:
 	_emblem.position = Vector2(LOGO_SIZE.x / 2, 92)
 	_logo.add_child(_emblem)
 	# SHARDFALL: pale gold-white at the top to aether aqua at the foot, a shine sweeping across.
-	_title = _label(_logo, "SHARDFALL", 128, Color(1, 1, 1), _font_title)
+	_title = _label(_logo, "SHARDFALL", 128, Color(1, 1, 1), _font_title, false)
 	_title.position = Vector2(0, 150)
 	_title.size = Vector2(LOGO_SIZE.x, 150)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -293,7 +298,7 @@ void fragment() {
 	m.shader = sh
 	m.set_shader_parameter("box", Vector2(LOGO_SIZE.x, 150))
 	_title.material = m
-	_tagline = _label(_logo, "A CREATURE ACTION RPG", 22, Color(0.86, 0.93, 1.0), _font_menu)
+	_tagline = _label(_logo, "A CREATURE ACTION RPG", 22, Color(0.86, 0.93, 1.0), _font_menu, false)
 	_tagline.position = Vector2(0, 298)
 	_tagline.size = Vector2(LOGO_SIZE.x, 34)
 	_tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -398,6 +403,30 @@ func _build_card() -> void:
 	_card_box = VBoxContainer.new()
 	_card_box.add_theme_constant_override("separation", 6)
 	_card.add_child(_card_box)
+
+
+# --- Text size --------------------------------------------------------------------------------
+
+## Step 387: the Text size option changed (often from a row of this very page, so the rows are redone after it).
+func apply_text_size() -> void:
+	UiStyle.rescale(_root)
+	if state == State.MENU and not _stack.is_empty():
+		_redo_page.call_deferred()
+
+
+func _redo_page() -> void:
+	if _stack.is_empty():
+		return
+	_stack[-1].focus = _focus
+	_show_page()
+	for r in _rows:
+		r.appear = 1.0   # no second fly-in
+	_refresh_hints()
+
+
+## How much wider the rows and their values sit with bigger text (0 at Normal).
+static func _extra_width() -> float:
+	return UiStyle.grown(366.0)
 
 
 # --- Attract → menu ---------------------------------------------------------------------------
@@ -575,6 +604,9 @@ func _show_page(delay: float = 0.0) -> void:
 	var compact: bool = page.get("compact", false)
 	var tight: bool = page.get("tight", false)
 	_row_h = 32.0 if tight else (46.0 if compact else ROW_H)
+	_row_h += UiStyle.grown(32.0 if tight else 46.0)
+	_rows_box.size.x = ROW_W + _extra_width()
+	_more.position.x = MENU_X + ROW_W + _extra_width() - 260.0
 	_row_font = 19 if tight else (24 if compact else 30)
 	var entries: Array = page.build.call()
 	for i in entries.size():
@@ -601,7 +633,8 @@ func _make_row(e: Dictionary, i: int) -> Row:
 	var r := Row.new()
 	r.entry = e
 	r.position = Vector2(0, i * _row_h)
-	r.size = Vector2(ROW_W, _row_h - 4)
+	r.size = Vector2(ROW_W + _extra_width(), _row_h - 4)
+	var value_x := VALUE_X + _extra_width()
 	r.mouse_filter = Control.MOUSE_FILTER_STOP
 	_rows_box.add_child(r)
 	r.line = _fade_line(330.0, Color(UiStyle.danger() if e.get("danger", false) else AQUA, 0.9), false)
@@ -611,7 +644,7 @@ func _make_row(e: Dictionary, i: int) -> Row:
 	r.marker.polygon = PackedVector2Array([Vector2(0, -11), Vector2(6, 0), Vector2(0, 11), Vector2(-6, 0)])
 	r.marker.color = UiStyle.danger() if e.get("danger", false) else AQUA
 	r.marker.position = Vector2(14, _row_h * 0.5 - 4)
-	if _row_h < ROW_H:
+	if _stack[-1].get("compact", false):
 		r.marker.scale = Vector2.ONE * 0.8
 	r.add_child(r.marker)
 	r.label = _label(r, String(e.text).to_upper(), _row_font, DIM, _font_menu)
@@ -623,23 +656,23 @@ func _make_row(e: Dictionary, i: int) -> Row:
 			for b in 10:
 				var c := ColorRect.new()
 				c.size = Vector2(13, 16)
-				c.position = Vector2(VALUE_X + 12 + b * 17, _row_h * 0.5 - 10)
+				c.position = Vector2(value_x + 12 + b * 17, _row_h * 0.5 - 10)
 				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				r.add_child(c)
 				r.blocks.append(c)
 			r.value = _label(r, "", 18, DIM, _font_menu)
-			r.value.position = Vector2(VALUE_X + 190, _row_h * 0.5 - 15)
+			r.value.position = Vector2(value_x + 190, _row_h * 0.5 - 15 - UiStyle.grown(12.0))
 		"choice":
 			r.value = _label(r, "", 20, DIM, _font_menu)
-			r.value.position = Vector2(VALUE_X, _row_h * 0.5 - 16)
+			r.value.position = Vector2(value_x, _row_h * 0.5 - 16 - UiStyle.grown(14.0))
 			r.value.size = Vector2(240, 30)
 			r.value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			if e.get("bind", false):
-				r.value.add_theme_font_size_override("font_size", 17)
+				UiStyle.font_size(r.value, 17)
 				r.value.size = Vector2(420, 30)
 				r.value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-				r.value.position.x = VALUE_X - 20.0
-				r.value.position.y = _row_h * 0.5 - 11.0
+				r.value.position.x = value_x - 20.0
+				r.value.position.y = _row_h * 0.5 - 11.0 - UiStyle.grown(12.0)
 	r.mouse_entered.connect(func():
 		if state == State.MENU and r.get_index() != _focus and is_instance_valid(r) and not r.is_queued_for_deletion():
 			_set_focus(_rows.find(r)))
@@ -661,7 +694,7 @@ func _row_clicked(r: Row, ev: InputEvent) -> void:
 		var dir := 1 if ev.button_index == MOUSE_BUTTON_LEFT else -1
 		if kind == "volume" and ev.button_index == MOUSE_BUTTON_LEFT:
 			# Click on the bar to set it; left of the bar turns it down a step.
-			var x: float = ev.position.x - (VALUE_X + 12.0)
+			var x: float = ev.position.x - (VALUE_X + _extra_width() + 12.0)
 			if x >= 0.0 and x <= 170.0:
 				GameSettings.set_value(r.entry.key, clampf(ceilf(x / 17.0) / 10.0, 0.0, 1.0))
 				Sfx.ui("ui_move", -6.0)
@@ -773,7 +806,10 @@ func _update_card(delay: float = 0.0) -> void:
 		sep.custom_minimum_size = Vector2(340, 2)
 		_card_box.add_child(sep)
 		for l in lines.slice(2, lines.size() - 1):
-			_label(_card_box, l, 18, Color(0.9, 0.93, 0.97), _font_small)
+			var line_l := _label(_card_box, l, 18, Color(0.9, 0.93, 0.97), _font_small)
+			if UiStyle.text_scale() > 1.0:
+				line_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				line_l.custom_minimum_size = Vector2(CARD_RECT.size.x - 48, 0)
 		_label(_card_box, lines[-1], 15, Color(DIM, 0.7), _font_small)
 	else:
 		var stack_id: String = _stack[-1].id

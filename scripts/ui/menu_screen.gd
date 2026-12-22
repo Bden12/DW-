@@ -71,12 +71,15 @@ var _compact := false
 var _view: Control   ## step 255: a page's own view (the tree map) in place of the list, or null
 var _sequence: Control
 var _rule: Control
+var _portrait: Control
+var _card_rule: Control
 
 
 func _ready() -> void:
 	PlayerInput.ensure_ui_pad()
 	PlayerInput.watch_device(_on_device_changed)
 	get_viewport().size_changed.connect(_on_viewport_resized)
+	add_to_group(GameSettings.TEXT_GROUP)
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_dim = ColorRect.new()
@@ -138,7 +141,41 @@ func _ready() -> void:
 	_hints.add_theme_constant_override("separation", 6)
 	_hints.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # key boxes keep their size beside a wrapped message
 	foot.add_child(_hints)
+	_size_columns()
 	hide()
+
+
+## Step 387: the Text size option changed: restyle what is on screen and give the columns their room.
+func apply_text_size() -> void:
+	UiStyle.rescale(self)
+	_size_columns()
+	if visible:
+		refresh.call_deferred()   # often called from a row of the page being rebuilt
+
+
+func _size_columns() -> void:
+	_portrait.custom_minimum_size.y = 300.0 - UiStyle.grown(133.0)
+	_stat_grid.add_theme_constant_override("h_separation", 8 if UiStyle.text_scale() <= 1.0 else 4)
+	_card_rule.custom_minimum_size.x = 420.0 - UiStyle.grown(267.0)
+	var wrap := UiStyle.text_scale() > 1.0
+	_hero_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	_hero_line.custom_minimum_size.x = 290.0 if wrap else 0.0
+	if not _compact:
+		_subtitle.custom_minimum_size.x = _subtitle_width()
+	_list_width()
+
+
+## Narrower with bigger text, so the purse beside it still fits.
+func _subtitle_width() -> float:
+	return 820.0 - UiStyle.grown(400.0)
+
+
+## The row list widens with the text, so names are not cut off beside their badges.
+func _list_width() -> void:
+	if _compact:
+		return
+	var wide: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
+	_scroll.custom_minimum_size.x = 400.0 if wide else 500.0 + UiStyle.grown(270.0)
 
 
 func _build_hero(body: HBoxContainer) -> void:
@@ -150,6 +187,7 @@ func _build_hero(body: HBoxContainer) -> void:
 	frame.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.06, 0.1, 0.15, 0.9), Color(UiStyle.AQUA, 0.2), Color(0, 0, 0, 0), 8, 0))
 	_hero_col.add_child(frame)
 	var vc := SubViewportContainer.new()
+	_portrait = vc
 	vc.stretch = true
 	vc.custom_minimum_size = Vector2(290, 300)
 	frame.add_child(vc)
@@ -255,14 +293,15 @@ func _build_card(body: HBoxContainer) -> void:
 	_card_title = UiStyle.label(tv, "", 22, UiStyle.TEXT, UiStyle.font(0.4, 1))
 	_card_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_card_sub = UiStyle.label(tv, "", 14, UiStyle.DIM, UiStyle.font(0.25, 2))
-	cv.add_child(UiStyle.fade_line(420, Color(UiStyle.AQUA, 0.35)))
+	_card_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # a long subtitle wraps, it never widens the panel
+	_card_rule = UiStyle.fade_line(420, Color(UiStyle.AQUA, 0.35))
+	cv.add_child(_card_rule)
 	_detail = RichTextLabel.new()
 	_detail.bbcode_enabled = true
 	_detail.fit_content = true
 	_detail.scroll_active = false
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detail.add_theme_font_size_override("normal_font_size", 18)
-	_detail.add_theme_font_size_override("bold_font_size", 18)
+	UiStyle.rich_size(_detail, 18)
 	_detail.add_theme_font_override("normal_font", UiStyle.font(0.1, 1))
 	_detail.add_theme_font_override("bold_font", UiStyle.font(0.45, 1))
 	_detail.add_theme_color_override("default_color", Color(0.88, 0.91, 0.95))
@@ -428,7 +467,7 @@ func _set_compact(on: bool) -> void:
 	_panel.position = r.position
 	_card.visible = not on
 	_rule.visible = not on
-	_subtitle.custom_minimum_size = Vector2(560, 0) if on else Vector2(820, 0)
+	_subtitle.custom_minimum_size = Vector2(560, 0) if on else Vector2(_subtitle_width(), 0)
 	_scroll.custom_minimum_size = Vector2(560, 104) if on else Vector2(500, 0)
 	# A container never shrinks on its own: once the hidden children have settled, take the new size
 	# (without this the small box stays as big as the full page on Godot 4.4).
@@ -482,7 +521,7 @@ func refresh(restore := false) -> void:
 	_crumb.visible = _stack.size() > 1
 	var wide: bool = page.get("wide", false)
 	_hero_col.visible = hero != null and not wide
-	_scroll.custom_minimum_size.x = 400.0 if wide else 500.0
+	_list_width()
 	_title.text = page.title
 	_subtitle.text = page.subtitle
 	_subtitle.visible = page.subtitle != ""
@@ -761,8 +800,8 @@ static func buy_block_bb(b: Dictionary) -> String:
 	var ok: bool = b.get("ok", true)
 	var key := PlayerInput.pad_text("A") if PlayerInput.using_pad() else "ENTER"
 	var col := UiStyle.hex(UiStyle.AQUA if ok else UiStyle.loss())
-	var out := "[font_size=26][color=#%s]%s: %s (%s)[/color][/font_size]" % [col, b.get("what", "Buy"), key, b.cost]
-	out += "\n[font_size=22][color=#%s]%sYou have: %s[/color][/font_size]" % [col, "" if ok else "LOCKED, not enough.  ", b.have]
+	var out := "[font_size=%d][color=#%s]%s: %s (%s)[/color][/font_size]" % [UiStyle.px(26), col, b.get("what", "Buy"), key, b.cost]
+	out += "\n[font_size=%d][color=#%s]%sYou have: %s[/color][/font_size]" % [UiStyle.px(22), col, "" if ok else "LOCKED, not enough.  ", b.have]
 	return out
 
 

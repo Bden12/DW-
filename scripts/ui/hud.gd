@@ -158,7 +158,8 @@ class Medallion:
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k), c + Vector2(k * 0.62, 0), c + Vector2(0, k), c + Vector2(-k * 0.62, 0)]),
 			ring.lightened(0.2))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k), c + Vector2(k * 0.62, 0), c]), Color(1, 1, 1, 0.35))
-		var badge := Rect2(c + Vector2(-17, r - 12), Vector2(34, 20))
+		var grow := UiStyle.grown(20.0)
+		var badge := Rect2(c + Vector2(-17 - grow * 0.5, r - 12), Vector2(34 + grow, 20 + grow))
 		var st := StyleBoxFlat.new()
 		st.bg_color = UiStyle.INK
 		st.border_color = ring
@@ -167,13 +168,15 @@ class Medallion:
 		draw_style_box(st, badge)
 		var f := UiStyle.font(0.45, 0)
 		var txt := str(level)
-		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		draw_string(f, Vector2(c.x - w * 0.5, badge.position.y + 15.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiStyle.TEXT)
+		var fs := UiStyle.px(15)
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(f, Vector2(c.x - w * 0.5, badge.position.y + 15.5 + grow * 0.8), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.TEXT)
 
 
 func _ready() -> void:
 	# Keep updating behind menus (gold, gear) while the game is paused.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	GameSettings.ensure_loaded()
 	_build_vitals()
 	_build_loadout()
 	_build_right()
@@ -196,6 +199,72 @@ func _ready() -> void:
 	_grade_row.visible = false
 	add_child(_grade_row)
 	_build_controls()
+	add_to_group(GameSettings.TEXT_GROUP)
+	_layout_text()
+
+
+## Step 387: the Text size option changed.
+func apply_text_size() -> void:
+	UiStyle.rescale(self)
+	_rebuild_log()
+	_layout_text()
+	_prompt_last = ""   # the prompt is rebuilt, and re-centred, on the next frame
+	for c in [_medal, _favs] + _slots.map(func(s): return s[5]):
+		(c as Control).queue_redraw()
+	if _controls.visible:
+		_place_controls.call_deferred()
+
+
+## Places whatever holds text: at Normal these are the built positions, bigger text pushes its neighbours.
+func _layout_text() -> void:
+	var s := UiStyle.text_scale()
+	_name.position.y = 14.0 - UiStyle.grown(30.0)
+	_hp_text.position.y = 44.0 - UiStyle.grown(10.0)
+	_mp_text.position.y = 65.0 - UiStyle.grown(10.0)
+	var y := LOADOUT_Y
+	_weapon.position.y = y - 2.0
+	_tech.position.y = y + roundf(26.0 * s)
+	_tech_text.position.y = y + roundf(20.0 * s)
+	_spell_icon.position.y = y + roundf(44.0 * s)
+	_spell.position.y = y + roundf(45.0 * s)
+	_favs.position.y = y + roundf(130.0 * s)   # _layout_relics closes it up under the relics worn
+	_timer_box.position.y = 304.0 + UiStyle.grown(28.0)
+	_timer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if s > 1.0 else TextServer.AUTOWRAP_OFF
+	_timer.custom_minimum_size.x = 232.0 if s > 1.0 else 0.0
+	_timer_box.size = Vector2(248, 0)
+	for i in _slots.size():
+		var p: Control = _slots[i][0]
+		var w := 172.0 + UiStyle.grown(140.0)
+		p.custom_minimum_size.x = w
+		p.size = Vector2(w, 54.0)
+		p.position.x = 800.0 - 2.0 * (w + 8.0) + i * (w + 8.0) + 4.0
+		p.position.y = _slot_y()
+	_log.grow_vertical = Control.GROW_DIRECTION_BEGIN   # a full log of long lines climbs, never off the bottom
+	_log.size.x = 450.0 * s
+	_log.position.y = 540.0
+	_log.size.y = 260.0
+	for l in [_boss_name, _boss_state, _center]:
+		(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if s > 1.0 else TextServer.AUTOWRAP_OFF
+	_boss_state.custom_minimum_size.x = 560.0 if s > 1.0 else 0.0
+	_boss_name.custom_minimum_size.x = 560.0 if s > 1.0 else 0.0
+	_grade_row.position.y = 322.0 + UiStyle.grown(44.0)
+
+
+func _slot_y() -> float:
+	return 828.0 - UiStyle.grown(48.0)
+
+
+## Step 387: with bigger text the top centre stacks: siege, then boss, then the lab alarm, each under the last.
+func _stack_top() -> void:
+	var grow := UiStyle.text_scale() > 1.0
+	var floor_y := 0.0
+	if _siege_box.visible:
+		floor_y = _siege_box.position.y + _siege_box.get_combined_minimum_size().y
+	_boss_box.position.y = floor_y + 6.0 if grow and floor_y > 0.0 else 18.0
+	if _boss_box.visible:
+		floor_y = maxf(floor_y, _boss_box.position.y + _boss_box.get_combined_minimum_size().y)
+	if _alarm_label != null:
+		_alarm_label.position.y = maxf(120.0, floor_y + 4.0) if grow else 120.0
 
 
 func _build_vitals() -> void:
@@ -494,8 +563,7 @@ func _build_controls() -> void:
 	rt.custom_minimum_size = Vector2(616, 0)
 	rt.add_theme_font_override("normal_font", UiStyle.font(0.1, 1))
 	rt.add_theme_font_override("bold_font", UiStyle.font(0.45, 1))
-	rt.add_theme_font_size_override("normal_font_size", 16)
-	rt.add_theme_font_size_override("bold_font_size", 16)
+	UiStyle.rich_size(rt, 16)
 	v.add_child(rt)
 	_controls_text = rt
 	_controls_close = UiStyle.label(v, "", 13, UiStyle.FAINT)
@@ -565,8 +633,19 @@ func grade_marks() -> int:
 func toggle_controls() -> void:
 	_controls.visible = not _controls.visible
 	if _controls.visible:   # read on each opening, so a rebind shows at once
-		_controls_text.text = GameMenus.controls_text()
+		_controls_text.text = GameMenus.controls_text(2 if UiStyle.text_scale() > 1.0 else 1)
 		_refresh_help()
+		_place_controls.call_deferred()
+
+
+## With bigger text the list takes two columns and stays centred on the screen.
+func _place_controls() -> void:
+	var s := UiStyle.text_scale()
+	var wide := 616.0 if s <= 1.0 else 1480.0
+	_controls_text.custom_minimum_size.x = wide
+	_controls.custom_minimum_size.x = wide + 44.0
+	_controls.reset_size()
+	_controls.position = Vector2(470, 150) if s <= 1.0 else ((Vector2(1600, 900) - _controls.size) * 0.5).max(Vector2.ZERO)
 
 
 ## The corner hint and the overlay's close line, naming the input of the device last used. A pad has no free button
@@ -616,7 +695,7 @@ func _rebuild_log() -> void:
 		var line := log_line(m)
 		var l := UiStyle.label(p, line, 16, UiStyle.TEXT, UiStyle.font(0.15, 0))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(minf(430.0, UiStyle.font(0.15, 0).get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0), 0)
+		l.custom_minimum_size = Vector2(minf(430.0 * UiStyle.text_scale(), UiStyle.font(0.15, 0).get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.px(16)).x + 4.0), 0)
 		_log.add_child(p)
 
 
@@ -645,6 +724,7 @@ func _process(delta: float) -> void:
 	_timer_box.visible = tt != ""
 	_update_boss()
 	_update_siege()
+	_stack_top()
 	_update_goal(delta)
 	if not is_instance_valid(player):
 		return
@@ -766,7 +846,8 @@ func _update_loadout() -> void:
 ## Only relics you wear get a line (step 378): empty and locked slots are the menus' business, and the
 ## favourites strip closes up under whatever is left.
 func _layout_relics() -> void:
-	var y := LOADOUT_Y + 72.0
+	var s := UiStyle.text_scale()
+	var y := LOADOUT_Y + roundf(72.0 * s)
 	var first := player.relic
 	var second := player.relic2 if RelicDef.slot2_open(player.progress) else null
 	_relic.visible = first != null
@@ -778,7 +859,7 @@ func _layout_relics() -> void:
 		_relic_icon.set_look("relic", UiStyle.FAINT if off else UiStyle.GOLD)
 		_relic_icon.position.y = y
 		_relic.position.y = y + 1.0
-		y += 28.0
+		y += roundf(28.0 * s)
 	_relic2.visible = second != null
 	_relic2_icon.visible = second != null
 	if second:
@@ -787,7 +868,7 @@ func _layout_relics() -> void:
 		_relic2_icon.set_look("relic", UiStyle.GOLD)
 		_relic2_icon.position.y = y
 		_relic2.position.y = y + 1.0
-		y += 28.0
+		y += roundf(28.0 * s)
 	_favs.position.y = y + 2.0
 
 
@@ -835,7 +916,7 @@ func _update_slots() -> void:
 			st.shadow_color = Color(UiStyle.AQUA, 0.25)
 			st.shadow_size = 8
 		(s[0] as PanelContainer).add_theme_stylebox_override("panel", st)
-		(s[0] as Control).position.y = 822.0 if sel else 828.0
+		(s[0] as Control).position.y = _slot_y() - (6.0 if sel else 0.0)
 		(s[1] as UiIcon).set_look("disk" if id == &"" else UiIcon.disk_kind(inv.disk_defs[id]), UiStyle.AQUA if has else UiStyle.FAINT)
 		(s[3] as Label).text = "Empty" if id == &"" else inv.disk_defs[id].display_name
 		(s[3] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.FAINT)
@@ -887,7 +968,7 @@ func _update_goal(delta: float) -> void:
 	_goal.visible = _goal.text != "" and bool(GameSettings.get_value("goal_line")) \
 		and not _boss_box.visible and not _siege_box.visible and not minimap.expanded
 	_goal.position.y = _timer_box.position.y + _timer_box.get_combined_minimum_size().y + 6.0 \
-		if _timer_box.visible else GOAL_Y
+		if _timer_box.visible else GOAL_Y + UiStyle.grown(28.0)
 
 
 ## The use/talk prompt: "F / A: talk to Chip Shop" becomes a keycap and the words.
@@ -909,13 +990,13 @@ func _prompt(text: String) -> void:
 	var l := UiStyle.label(_prompt_row, shown.substr(0, 1).to_upper() + shown.substr(1), 18, UiStyle.TEXT, UiStyle.font(0.3, 1))
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_prompt_box.reset_size()
-	_prompt_box.position = Vector2(800 - _prompt_box.size.x * 0.5, 752)
+	_prompt_box.position = Vector2(800 - _prompt_box.size.x * 0.5, 752.0 - UiStyle.grown(48.0))
 	_place_prompt.call_deferred()
 
 
 func _place_prompt() -> void:
 	_prompt_box.reset_size()
-	_prompt_box.position = Vector2(800 - _prompt_box.size.x * 0.5, 752)
+	_prompt_box.position = Vector2(800 - _prompt_box.size.x * 0.5, 752.0 - UiStyle.grown(48.0))
 
 
 ## The tech readout: Cast and every weapon type you've trained or are holding (all eight would
@@ -955,8 +1036,9 @@ class FavStrip extends Control:
 				draw_rect(r.grow(-3.0), Color(base, 0.9 if on else 0.35))
 			draw_rect(r, UiStyle.TEXT if on else Color(base, 0.7), false, 3.0 if on else 1.5)
 			var txt := str(i + 1) if g != null else "-"
-			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			draw_string(font, Vector2(r.position.x + (CELL - w) * 0.5, r.position.y + 19.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
+			var fs := UiStyle.px(16)
+			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			draw_string(font, Vector2(r.position.x + (CELL - w) * 0.5, r.position.y + 19.0 + UiStyle.grown(6.0)), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 				UiStyle.INK if on else (UiStyle.TEXT if g != null else UiStyle.FAINT))
 
 
@@ -991,5 +1073,6 @@ class DiskSweep extends Control:
 			draw_colored_polygon(poly, Color(UiStyle.INK, 0.62))
 		var font := ThemeDB.fallback_font
 		var txt := str(seconds)
-		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		draw_string(font, Vector2(c.x - w * 0.5, c.y + 6.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiStyle.TEXT)
+		var fs := UiStyle.px(18)
+		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, Vector2(c.x - w * 0.5, c.y + 6.0 + UiStyle.grown(6.0)), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.TEXT)

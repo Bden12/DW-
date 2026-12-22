@@ -425,7 +425,7 @@ func _draw_compass(yaw: float) -> void:
 			var d := compass_screen_dir(COMPASS_DIRS[key], yaw)
 			var north: bool = key == "N"
 			var col: Color = UiStyle.north() if north else UiStyle.DIM
-			var fs := 17 if north else 11
+			var fs := UiStyle.px(17 if north else 11)
 			if north:
 				draw_line(c + d * (r + 3.0), c + d * (r + 11.0), col, 2.5)
 			var tw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
@@ -444,7 +444,7 @@ func _draw_compass(yaw: float) -> void:
 			var d: Vector2 = COMPASS_DIRS[key]
 			var north: bool = key == "N"
 			draw_line(rc + d * (rr - 8.0), rc + d * (rr + 2.0), UiStyle.north() if north else UiStyle.DIM, 2.0)
-			var fs := 20 if north else 13
+			var fs := UiStyle.px(20 if north else 13)
 			var tw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 			draw_string(font, rc + d * (rr + 14.0) - Vector2(tw.x * 0.5, -fs * 0.35), key,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.north() if north else UiStyle.TEXT)

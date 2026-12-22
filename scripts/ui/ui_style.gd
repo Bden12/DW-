@@ -47,10 +47,47 @@ static func heading_font() -> FontVariation:
 	return font(0.35, 4)
 
 
+## Step 387: the Text size option. Every 2D text size goes through px(); at Normal it returns the size unchanged.
+static func text_scale() -> float:
+	return GameSettings.TEXT_SCALES[int(GameSettings.get_value("text_size"))]
+
+
+static func px(size: int) -> int:
+	return roundi(size * text_scale())
+
+
+## How far a distance that holds text of `size` pixels has grown (0 at Normal).
+static func grown(size: float) -> float:
+	return roundf(size * (text_scale() - 1.0))
+
+
+## Sets a text size that follows the option: the Normal size is kept on the node, so rescale() can redo it.
+static func font_size(c: Control, size: int, item: String = "font_size") -> void:
+	var sizes: Dictionary = c.get_meta("text_sizes", {})
+	sizes[item] = size
+	c.set_meta("text_sizes", sizes)
+	c.add_theme_font_size_override(item, px(size))
+
+
+static func rich_size(rt: RichTextLabel, size: int) -> void:
+	font_size(rt, size, "normal_font_size")
+	font_size(rt, size, "bold_font_size")
+
+
+## Text already on screen under `root` takes the size now chosen.
+static func rescale(root: Node) -> void:
+	if root is Control and root.has_meta("text_sizes"):
+		var sizes: Dictionary = root.get_meta("text_sizes")
+		for item in sizes:
+			(root as Control).add_theme_font_size_override(item, px(sizes[item]))
+	for c in root.get_children(true):
+		rescale(c)
+
+
 static func label(parent: Node, text: String, size: int, color: Color = TEXT, f: Font = null, outline: int = 0) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	font_size(l, size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_font_override("font", f if f else font(0.12, 1))
 	if outline > 0:
