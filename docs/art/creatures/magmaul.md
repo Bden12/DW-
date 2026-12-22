@@ -29,6 +29,7 @@
 
 **Motion:**
 - A heavy stomp: small bob, big squash.
+- The run is a bound: under 4 long steps a second, with a moment in the air each step (`run_duty`, `run_swing`, `heft`).
 - Swings throw the whole upper body.
 - The charge finisher brings both fists overhead and slams them down.
 - Idle: slow breathing; the cracks pulse.

@@ -209,7 +209,7 @@ func test_hp_is_five_times_and_phase_two_charges_the_pipes() -> void:
 	var pc := _player(c + Vector3(0, 0, 30))
 	var tanks := _tanks(c)
 	var e := _nine(c, pc, tanks)
-	check(Tuning.PN_HP_MULT >= 5.0, "HP x5")
+	check(Tuning.PN_HP_MULT >= 10.0, "HP x10 (x5 until step 374)")
 	var before := _root().get_children().filter(func(n): return n is FloorHazard).size()
 	e.receive({"damage": e.max_hp * 0.55})
 	check(e.phase2, "half health is phase 2")
