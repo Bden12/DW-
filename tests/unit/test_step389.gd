@@ -77,20 +77,25 @@ func test_effects_hide_and_go_with_the_body() -> void:
 
 
 func test_enemies_called_in_on_one_spot_do_not_stack() -> void:
-	var spots: Array[Vector3] = []
+	var spot := Vector3(905, 0.1, 905)
+	var pack: Array[Enemy] = []
 	for i in 8:
 		var e := own(Enemy.new()) as Enemy
 		tree.root.add_child(e)
 		e.setup("Gristlehop", 5, Enums.Variant.NORMAL, i)
-		e.global_position = Vector3(5, 0.1, 5)
+		e.global_position = spot
+		pack.append(e)
+	var spots: Array[Vector3] = []
+	for e in pack:
 		e._unstack()
 		var at := e.global_position
 		e._unstack()
 		eq(e.global_position, at, "moved once only")
-		near(at.distance_to(Vector3(5, 0.1, 5)), Enemy.UNSTACK, 0.001, "a hair off its spot, on the ground")
+		check(at.distance_to(spot) <= Enemy.UNSTACK + 0.001, "a hair off its spot, on the ground")
 		for s in spots:
 			check(s.distance_to(at) > 0.005, "no two share an axis (they would push each other into the sky)")
 		spots.append(at)
+	eq(spots[-1], spot, "the last has the spot to itself by then: an enemy alone is never moved")
 
 
 func test_a_damaged_save_is_handled_quietly() -> void:

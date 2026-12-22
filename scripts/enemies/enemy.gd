@@ -989,14 +989,17 @@ func _volatile_blast() -> void:
 # --- Brain --------------------------------------------------------------------------
 
 ## Two bodies on exactly the same spot can only be pushed apart upwards, every tick: a wave spawned from one gate
-## point climbed over 200 m into the air and rained back down (step 389). So each enemy starts 2 cm off its spot, every
-## one in its own direction (the golden angle keeps those called in together well apart).
+## point climbed over 200 m into the air and rained back down (step 389). So an enemy that finds another on its very spot
+## as it starts steps 2 cm aside, each in its own direction (the golden angle keeps them all apart).
 func _unstack() -> void:
 	if _unstacked:
 		return
 	_unstacked = true
-	_spawn_count += 1
-	global_position += Vector3(UNSTACK, 0, 0).rotated(Vector3.UP, _spawn_count * 2.39996)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and Vector2(e.global_position.x - global_position.x, e.global_position.z - global_position.z).length() < UNSTACK * 0.5:
+			_spawn_count += 1
+			global_position += Vector3(UNSTACK, 0, 0).rotated(Vector3.UP, _spawn_count * 2.39996)
+			return
 
 
 func _physics_process(delta: float) -> void:
