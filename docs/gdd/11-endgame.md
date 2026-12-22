@@ -61,9 +61,33 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 - Ascended weapons get a visual change: cracked-crystal veins and a glow in their element's color.
 - Armor and relics that ascend gain an epithet but keep their base name.
 
-## Aether Faults: the ranked ladder (design, step 207; not built)
+## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,
 in the spirit of a well-known ARPG's ranked rifts; only the general mechanic carries over).
+
+**Built (step 401): one timed run.** The Fault gate stands at the north end of the camp's Market street and opens with
+Overload (the Zenith Sovereign on Nightmare).
+- **The key** is one number, the highest tier you may open (`PlayerProgress.fault_key`, tier 1 to start). It is never
+  spent: you may open any tier up to it, and leaving, quitting or being late costs only the run. An Overload N clear
+  raises it to N if that is higher; a Distorted clear on Nightmare to a third of its distortion value.
+- **The run**: six rooms and the Warden's hall, a clock of 11 minutes that starts at the first steps. Each room comes from
+  one dungeon you have cleared (the Spire, the Hollow, the Crucible, the Dawn and Starfall Sanctums): its fights, its
+  affinities, two of its hazards by the side walls and one in the passage before it. The whole place wears one of those
+  dungeons' stone.
+- **The meter**: a sixth per room, plus 2% per Elite and 4% per Super Elite, at most 6% a room; a very Elite-heavy run may
+  skip the last room. Full, it opens the Warden's gate and the rooms left over sleep.
+- **The Warden** is the Spire Leviathan with one twist (Roused boss or Borrowed fury).
+- **A fall** costs 15 seconds, then 30, 45 and so on, no shards, and puts you back in the last room you cleared.
+- **The result**: any time left is 1 tier, 20% left 2, 40% left 3, with a chest's worth of loot per tier. Past the clock
+  the run and the Warden still pay, and the key stays. Your best tier and its best time are kept.
+- **In code** (`scripts/fault/`): `FaultRun` (the rules, no nodes), `FaultMap` (the layout and every roll from one seed, so a
+  weekly seed needs nothing new), `FaultRooms` (what each dungeon lends: a new dungeon joins with one row),
+  `FaultDungeon` (a `DungeonBase` on Nightmare with the tier as its Overload level), `FaultGate`;
+  `TestArena.enter_fault`, `GameMenus._fault_page`, `Tuning.FAULT_*`. Checks: `tests/unit/test_step401.gd`,
+  `tools/fault_check.gd`; view: `screenshot_fault`.
+- **Not built:** everything under Leaderboard and Chase layers, the other Wardens, the Moonwell Sanctum's and the Orrery
+  Citadel's rooms, keys from the Deep. **Not measured:** whether 11 minutes, six rooms and the fall costs are right; every
+  number is a first guess until it is played.
 
 **Where it sits** (owner: "Fault is the one ladder" + "the Deep is ranked too"):
 - **Aether Faults** are the fast, competitive endless: the main ranked ladder.
@@ -115,8 +139,8 @@ builds Faults checks where it lands.
 **Rules:** stats stay % shares (GDD 22), no set multipliers; Mythic uniques change how a weapon plays
 (`BuildEvents` rules), not raw damage; hazards keep their warnings at every tier (GDD 14).
 
-**Open questions** (defaults in brackets): the Fault Key drop rates [Tuning, balance pass]; the
-first Fault tier [unlocked with Overload, after Very Hard]; the Warden pool per week [one boss, rotating];
+**Open questions** (defaults in brackets): what raises the key besides a Fault [the first playable's rule above, balance
+pass]; the Warden pool per week [one boss, rotating];
 co-op runs [their own records, never on the solo board].
 
 ## Other endgame loops

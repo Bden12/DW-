@@ -71,6 +71,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"laser_run_gold": p.laser_run_gold.duplicate(),
 		"unique_pity": _string_keys(p.unique_pity),
 		"overload_open": p.overload_open,   # step 400
+		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time},   # step 401
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
 		"wager_pending": p.wager_pending.duplicate(),
@@ -242,6 +243,11 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	p.overload_open = bool(d.get("overload_open",
 		int(p.dungeon_records.get(SkyreachField.CITADEL_ID, {}).get("best_mode", -1)) >= OverloadLadder.BASE_MODE))
 	p.refresh_bag()
+	var fault = d.get("fault", {})   # step 401: older saves have none
+	if fault is Dictionary:
+		p.fault_key = maxi(int(fault.get("key", 0)), 0)
+		p.fault_best = maxi(int(fault.get("best", 0)), 0)
+		p.fault_time = maxf(float(fault.get("time", 0.0)), 0.0)
 	p.wagermarks = maxi(int(d.get("wagermarks", 0)), 0)   # step 397: older saves have none
 	var best = d.get("wager_best", [])
 	for i in mini(best.size() if best is Array else 0, p.wager_best.size()):

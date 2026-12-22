@@ -87,6 +87,13 @@ var wager_best: Array[int] = [0, 0, 0, 0]
 var wager_pending: Dictionary = {}
 
 
+## Step 401 (Aether Faults, GDD 11): the tier the key opens (read it through FaultRun.key_of), the best tier closed
+## inside the clock and the best time on it.
+var fault_key := 0
+var fault_best := 0
+var fault_time := 0.0
+
+
 ## The Long Wager opens with the first Zenith Sovereign kill, on any mode.
 func wager_open() -> bool:
 	return int(kills.get(&"zenith_sovereign", 0)) > 0

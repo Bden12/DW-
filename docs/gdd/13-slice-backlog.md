@@ -52,6 +52,7 @@
 | Threat points | Steps 395-396 (owner): each regular kind has measured threat points and every encounter recipe a size (light, standard, heavy) a test holds it to; the region 3 and 4 warbands get their missing Overseer and Zenith Marshal. GDD 08 |
 | The Long Wager, first playable | Step 397 (owner): an endless arena gamble from its own table in camp, opened by the first Zenith Sovereign kill. One arena, the pot, cash out or lose it, six modifiers. No rewards yet: the owner playtests the push-or-stop choice first. GDD 23 |
 | Overload | Step 400 (owner): the endless dungeon ladder is playable. The Zenith Sovereign's fall on Nightmare opens it at the Mode Stone; pick a cleared dungeon and a level, up to 5 past your best. Nightmare is the base; HP, damage, pay and rare drops grow each level; a Mythic at 25, 50 and 100. It comes first because the Aether Faults ([11](11-endgame.md)) use the same levels |
+| Aether Faults, first playable | Step 401 (owner): one timed run from a gate in camp. Six rooms borrowed from cleared dungeons, a meter filled per room, a twisted Spire Leviathan as Warden, and a key that climbs 1 to 3 tiers by the time left. Leaderboard, weekly seed and the chase layers come later. GDD 11 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

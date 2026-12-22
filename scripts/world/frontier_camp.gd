@@ -38,6 +38,7 @@ const HOOKS := {
 	"blightwell": Vector3(18, 0, 16.5),         # the Blightwell, south of the Services street
 	"plaque": Vector3(7, 0, -19.3),             # the records plaque on the north wall (GDD 21 G4)
 	"wager": Vector3(21.5, 0, -15.5),           # The Long Wager's table, at the north end of the Services street (step 397)
+	"fault": Vector3(-21.5, 0, -15.5),          # the Aether Fault gate, at the north end of the Market street (step 401)
 	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
 }
 const WALL_H := 2.5
@@ -84,6 +85,7 @@ var portal: RealmPortal
 var engine := DistortionEngine.new()
 var blightwell := Blightwell.new()
 var wager := WagerTable.new()
+var fault_gate := FaultGate.new()
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
 var _plate: ShaderMaterial
@@ -162,6 +164,8 @@ func _ready() -> void:
 	add_child(blightwell)
 	wager.position = ORIGIN + HOOKS["wager"]   # step 397 (GDD 23)
 	add_child(wager)
+	fault_gate.position = ORIGIN + HOOKS["fault"]   # step 401 (GDD 11)
+	add_child(fault_gate)
 	portal = RealmPortal.new()
 	portal.tech = true
 	portal.position = PORTAL_AT

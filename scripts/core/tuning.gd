@@ -1584,6 +1584,22 @@ const LASER_RUN_ADDS := [
 	["Splicerling", "Splicerling", "sweep"],
 ]
 
+# --- Aether Faults (step 401; GDD 11) -----------------------------------------------------------
+## Every number here is a first guess: the owner's playtest and the balance pass set them.
+const FAULT_ROOMS := 6                # ambush rooms in every Fault: the same amount of fighting at every tier
+const FAULT_TIME := 660.0             # seconds on the clock
+const FAULT_WARN := 60.0
+## The n-th fall costs n x this many seconds.
+const FAULT_FALL_COST := 15.0
+## What an Elite and a Super Elite add to the meter when their room is cleared, and the most one room can add.
+const FAULT_ELITE_METER := 0.02
+const FAULT_SUPER_METER := 0.04
+const FAULT_BONUS_CAP := 0.06
+## Share of the clock left that makes the key climb 2 tiers, then 3 (1 for any time left).
+const FAULT_TIER_SHARES := [0.2, 0.4]
+## A Distorted clear on Nightmare is worth a key of its distortion value over this.
+const FAULT_KEY_DISTORT := 3
+
 # --- The Long Wager (step 397; GDD 23) --------------------------------------------------------
 ## Every number here is a first guess: the owner's playtest and the balance pass set them.
 ## Pay of the n-th wave cleared in a run = WAGER_PAY x n x (1 + the stakes carried) x WAGER_MODE_PAY.

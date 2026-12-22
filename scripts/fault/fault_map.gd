@@ -1,0 +1,105 @@
+class_name FaultMap
+## Draws an Aether Fault (GDD 11, step 401): everything a run rolls, from one seed, so the same seed, tier and dungeons
+## always give the same Fault (the weekly run needs that). A chain of rooms runs north from the entrance; each passage
+## leaves a room by another column than it came in, so the way winds. The Warden's hall ends it, behind a gate.
+
+const ROOM_LETTERS := "ABCDFHJKMN"   # never E (the entrance), G (the gate) or W
+const WARDEN := "W"
+const GATE := "G"
+const HAZARD := "x"
+const COLS := 23
+## The Warden's hall is the Drowning Well's own size (SpireLeviathan.ARENA_HALF).
+const HALL := 6
+## The hall's column its door opens on: by the middle, clear of the wells and of the south wall's two pipes.
+const HALL_DOOR := 3
+## Cells of passage: before the first room, between rooms (the middle one holds the hazard), before the hall.
+const ENTRY := 3
+const PASSAGE := 3
+const WAVES := 2
+const WAVES_MAX := 3
+const TWISTS: Array[StringName] = [&"phase2", &"borrow"]
+
+
+## {"rows": Array[String], "origin": int, "rooms": [{"ch", "source", "waves"}] in the order you meet them,
+##  "look": the dungeon whose stone it wears, "twist": the Warden's (SpireLeviathan.twist)}
+## The passage before each room but the first holds one HAZARD cell, that room's dungeon's.
+static func make(seed_value: int, sources: Array[StringName], n: int = Tuning.FAULT_ROOMS) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	@warning_ignore("integer_division")
+	var col := COLS / 2
+	var origin := col
+	var rows: Array[String] = []   # south to north while it is drawn
+	_line(rows, col, "E")
+	_line(rows, col, ".", ENTRY - 1)
+	var rooms: Array = []
+	var bag: Array[StringName] = []
+	var last := ""
+	for i in n:
+		if bag.is_empty():   # every dungeon takes a turn before one comes again
+			bag = sources.duplicate()
+			_shuffle(bag, rng)
+		var source: StringName = bag.pop_back()
+		if i > 0:
+			_line(rows, col, ".")
+			_line(rows, col, HAZARD)
+			_line(rows, col, ".")
+		var w := rng.randi_range(5, 6)
+		var d := rng.randi_range(4, 5)
+		var left := _left_for(col, w, rng)
+		for _r in d:
+			_block(rows, left, w, ROOM_LETTERS[i])
+		var fights := _fights(source, rng, last)
+		last = fights.last
+		rooms.append({"ch": ROOM_LETTERS[i], "source": source, "waves": fights.waves})
+		var ways: Array[int] = []
+		for c in range(left, left + w):
+			if c != col and (i < n - 1 or (c > HALL_DOOR and c < COLS - HALL + HALL_DOOR)):
+				ways.append(c)
+		col = ways[rng.randi_range(0, ways.size() - 1)]
+	_line(rows, col, ".")
+	_line(rows, col, GATE)
+	_line(rows, col, ".")
+	for _r in HALL:
+		_block(rows, col - HALL_DOOR, HALL, WARDEN)
+	rows.append("#".repeat(COLS))
+	rows.reverse()
+	rows.append("#".repeat(COLS))
+	return {"rows": rows, "origin": origin, "rooms": rooms, "look": sources[rng.randi_range(0, sources.size() - 1)],
+		"twist": TWISTS[rng.randi_range(0, TWISTS.size() - 1)]}
+
+
+static func room_chars() -> String:
+	return ROOM_LETTERS + WARDEN
+
+
+## Recipes one after another until the room has WAVES waves, never the one the last room ended on.
+static func _fights(source: StringName, rng: RandomNumberGenerator, last: String) -> Dictionary:
+	var waves: Array = []
+	while waves.size() < WAVES:
+		var pool: Array = FaultRooms.DATA[source].recipes.filter(func(id): return id != last)
+		last = pool[rng.randi_range(0, pool.size() - 1)]
+		waves.append_array(Encounter.waves(last, rng, OverloadLadder.BASE_MODE, FaultRooms.affinity(source)))
+	return {"waves": waves.slice(0, WAVES_MAX), "last": last}
+
+
+## A room's west column: any that keeps `col` inside it, clear of its corners where the map allows.
+static func _left_for(col: int, w: int, rng: RandomNumberGenerator) -> int:
+	return clampi(col - rng.randi_range(1, w - 2), 1, COLS - 1 - w)
+
+
+static func _shuffle(list: Array, rng: RandomNumberGenerator) -> void:
+	for i in range(list.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var was = list[i]
+		list[i] = list[j]
+		list[j] = was
+
+
+static func _line(rows: Array[String], col: int, ch: String, times: int = 1) -> void:
+	for _i in times:
+		_block(rows, col, 1, ch)
+
+
+static func _block(rows: Array[String], left: int, w: int, ch: String) -> void:
+	rows.append("#".repeat(left) + ch.repeat(w) + "#".repeat(COLS - left - w))

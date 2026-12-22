@@ -13,6 +13,7 @@ extends SceneTree
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
+##   fault  — the Aether Fault gate's page (step 401)
 ##   overload — Overload's level page (step 400)
 ##   portal — the Realm Portal in the middle of the plaza, its region menu open
 ##   plaza  — where you arrive: the Realm Portal ahead (step 49)
@@ -345,6 +346,12 @@ func _process(_delta: float) -> bool:
 				var m: MenuScreen = arena.menu
 				GameMenus.open_modes(m, player, arena)
 				m._focus_later.call_deferred(m._list.get_child(1))
+			"fault":   # step 401: the Fault gate's page
+				p.overload_open = true
+				p.fault_key = 9
+				p.fault_best = 8
+				p.fault_time = 512.0
+				GameMenus.open_fault(arena.menu, player, arena)
 			"overload":   # step 400: a dungeon picked, its level page
 				p.record_clear(DrownedSpire.ID, 655.0, Enums.Mode.NORMAL)
 				p.overload_open = true
