@@ -97,6 +97,21 @@ func is_open() -> bool:   # also Enemy's (an open window: plates and guards off)
 	return pn == Pn.STUCK or pn == Pn.TOPPLED or super()
 
 
+func has_break_gauge() -> bool:
+	return true
+
+
+func break_fill() -> float:
+	return 1.0 if pn == Pn.TOPPLED else clampf(break_gauge / maxf(break_max, 0.001), 0.0, 1.0)
+
+
+func bar_state_text() -> String:
+	match pn:
+		Pn.STUCK: return "STUCK IN THE TANK  ·  STRIKE NOW"
+		Pn.TOPPLED: return "TOPPLED  ·  STRIKE NOW"
+	return "OPEN  ·  STRIKE NOW" if is_open() else ""
+
+
 func is_hidden() -> bool:
 	return _pn_hidden
 

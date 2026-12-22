@@ -266,6 +266,32 @@ func is_open() -> bool:
 	return stage in [Stage.SUNK, Stage.LODGED, Stage.TOPPLED]
 
 
+func has_break_gauge() -> bool:
+	return true
+
+
+func break_fill() -> float:
+	return 1.0 if stage == Stage.TOPPLED else clampf(break_gauge / maxf(break_max, 0.001), 0.0, 1.0)
+
+
+func bar_phase_text() -> String:
+	return phase_name()
+
+
+func bar_state_text() -> String:
+	var state := ""
+	match stage:
+		Stage.SUNK: state = "SUNK  ·  STRIKE NOW"
+		Stage.LODGED: state = "TONGUE STUCK  ·  STRIKE NOW"
+		Stage.TOPPLED: state = "TOPPLED  ·  STRIKE NOW"
+		Stage.LEAP: state = "AIRBORNE"
+	if sac_broken:
+		state += ("   ·   " if state != "" else "") + "SAC BURST"
+	if phase >= 3 and not arena_valves.is_empty():
+		state += ("   ·   " if state != "" else "") + "TIDE DRAINED %d/4" % tide_drained
+	return state
+
+
 func is_airborne() -> bool:
 	return stage == Stage.LEAP
 

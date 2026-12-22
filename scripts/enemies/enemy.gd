@@ -3566,6 +3566,27 @@ func gate_text() -> String:
 	return "Destroy the elites: %d/%d" % [gate_adds.alive(), _gate_total] if gated() else ""
 
 
+# --- Boss bar (plan row U1): what the HUD draws under a boss's HP. A boss with a break gauge overrides these -----
+
+func has_break_gauge() -> bool:
+	return false
+
+
+## The break gauge, 0..1; full while toppled.
+func break_fill() -> float:
+	return 0.0
+
+
+## The phase's name, or "" for a boss without one.
+func bar_phase_text() -> String:
+	return ""
+
+
+## The opening (and anything else worth saying), in words: colour is never the only signal (GDD 16).
+func bar_state_text() -> String:
+	return ""
+
+
 ## The gate's heal: climbs towards the cap while the elites live (never above it, never past a standing higher HP).
 func tick_gate(delta: float) -> void:
 	if gate_heal <= 0.0 or not gated() or is_dead():

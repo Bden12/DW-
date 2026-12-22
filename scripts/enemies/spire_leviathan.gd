@@ -258,6 +258,29 @@ func is_open() -> bool:
 	return stage == Stage.STRANDED or stage == Stage.TOPPLED
 
 
+func has_break_gauge() -> bool:
+	return true
+
+
+func break_fill() -> float:
+	return 1.0 if stage == Stage.TOPPLED else clampf(break_gauge / maxf(break_max, 0.001), 0.0, 1.0)
+
+
+func bar_phase_text() -> String:
+	return phase_name()
+
+
+func bar_state_text() -> String:
+	var state := ""
+	match stage:
+		Stage.STRANDED: state = "STRANDED  ·  STRIKE NOW"
+		Stage.TOPPLED: state = "TOPPLED  ·  STRIKE NOW"
+		Stage.SUBMERGED, Stage.BREACH: state = "SUBMERGED"
+	if crown_broken:
+		state += ("   ·   " if state != "" else "") + "CROWN BROKEN"
+	return state
+
+
 func is_submerged() -> bool:
 	return stage == Stage.SUBMERGED or stage == Stage.BREACH
 

@@ -35,7 +35,7 @@ Batches 1 and 2 don't share a hot file, so they can run side by side once M4 is 
 ## Index
 | Finding | Row | Status |
 |---|---|---|
-| Nine bosses have a break gauge; the HUD draws it, the phase and "STRIKE NOW" for two (Leviathan, Gloam Matriarch) | U1 | open |
+| Nine bosses have a break gauge; the HUD draws it, the phase and "STRIKE NOW" for two (Leviathan, Gloam Matriarch) | U1 | ✅ step 375 |
 | "No relic" and "Relic 2 locked" sit on the HUD all the time | U2 | open |
 | All four quick slots use the same disk icon | U2 | open |
 | The message log holds six lines and drops the oldest, so loot can push out "Bag full" | U3 | open |

@@ -737,41 +737,20 @@ func _update_boss() -> void:
 	if not show_boss:
 		return
 	_boss_bar.set_value(boss.hp, boss.max_hp)
-	var ph := ""
-	var lev := boss as SpireLeviathan
-	var gm := boss as GloamMatriarch
-	_break_bar.visible = lev != null or gm != null
-	var gate := boss.gate_text()
-	_boss_state.visible = lev != null or gm != null or gate != ""
-	if gate != "":
-		_boss_state.text = gate
-	if gm:
-		ph = "   ·   %s" % gm.phase_name().to_upper()
-		_break_bar.set_value(gm.break_max if gm.stage == GloamMatriarch.Stage.TOPPLED else gm.break_gauge, gm.break_max)
-		# The opening, said in words (colour is never the only signal, GDD 16).
-		var gs := ""
-		match gm.stage:
-			GloamMatriarch.Stage.SUNK: gs = "SUNK  ·  STRIKE NOW"
-			GloamMatriarch.Stage.LODGED: gs = "TONGUE STUCK  ·  STRIKE NOW"
-			GloamMatriarch.Stage.TOPPLED: gs = "TOPPLED  ·  STRIKE NOW"
-			GloamMatriarch.Stage.LEAP: gs = "AIRBORNE"
-		if gm.sac_broken:
-			gs += ("   ·   " if gs != "" else "") + "SAC BURST"
-		if gm.phase >= 3 and not gm.arena_valves.is_empty():
-			gs += ("   ·   " if gs != "" else "") + "TIDE DRAINED %d/4" % gm.tide_drained
-		_boss_state.text = gs
-	if lev:
-		ph = "   ·   %s" % lev.phase_name().to_upper()
-		_break_bar.set_value(lev.break_max if lev.stage == SpireLeviathan.Stage.TOPPLED else lev.break_gauge, lev.break_max)
-		# The opening, said in words (colour is never the only signal, GDD 16).
-		var state := ""
-		match lev.stage:
-			SpireLeviathan.Stage.STRANDED: state = "STRANDED  ·  STRIKE NOW"
-			SpireLeviathan.Stage.TOPPLED: state = "TOPPLED  ·  STRIKE NOW"
-			SpireLeviathan.Stage.SUBMERGED, SpireLeviathan.Stage.BREACH: state = "SUBMERGED"
-		if lev.crown_broken:
-			state += ("   ·   " if state != "" else "") + "CROWN BROKEN"
-		_boss_state.text = state
+	# What the bar says is the boss's own (Enemy's "Boss bar" hooks): the gauge, its phase and the opening in words.
+	var gauge := boss.has_break_gauge()
+	_break_bar.visible = gauge
+	if gauge:
+		_break_bar.set_value(boss.break_fill(), 1.0)
+	var lines: Array[String] = []
+	for line in [boss.gate_text(), boss.bar_state_text()]:
+		if line != "":
+			lines.append(line)
+	_boss_state.visible = gauge or not lines.is_empty()
+	_boss_state.text = "   ·   ".join(lines)
+	var ph := boss.bar_phase_text()
+	if ph != "":
+		ph = "   ·   %s" % ph.to_upper()
 	_boss_name.text = "%s   LV %d%s" % [String(boss.kind).to_upper(), boss.level, ph]
 
 
