@@ -164,8 +164,9 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	hit_size = 2.3
 	break_max = max_hp * BREAK_SHARE
 	build_body(Color(0.2, 0.28, 0.1), 1.6, 3.2)
-	if SiegeKit.has("rot_heart/bulb"):
-		_art = "rot_heart"
+	var file := "door_core" if core else "rot_heart"
+	if SiegeKit.has(file + "/bulb"):
+		_art = file
 	var sm := SphereMesh.new()
 	sm.radius = 1.9
 	sm.height = 3.6
@@ -191,6 +192,8 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 		var a := TAU * i / 3.0 + 0.5
 		var sac := RotSac.new()
 		sac.venom = blight
+		if core:
+			sac.art_key = "door_core/sac"
 		sac.setup(self, max_hp * SAC_HP_SHARE, level)
 		sac.position = Vector3(cos(a), 0, sin(a)) * 2.9
 		add_child(sac)
@@ -212,13 +215,14 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 
 
 ## The look from the kit (step 414): the same parts in the same places, so every tell and opening reads as before.
+## The Door Core has the same parts as machinery: a reactor drum, shutters for petals, conduits, capacitors.
 ## A ribbed bulb with its beating core in the crown, six hinged petals over it, eight roots, a stalk to each sac.
 func _dress_model() -> void:
-	var tint := SiegeKit.VENOM if blight else SiegeKit.ROT
+	var tint := SiegeKit.AMBER if core else (SiegeKit.VENOM if blight else SiegeKit.ROT)
 	body_mesh.mesh = SiegeKit.mesh(_art + "/bulb", tint)
 	body_mesh.material_override = null
 	_body_parts[1].visible = false   # the gray box's nose
-	_skin_mat = _own_material(body_mesh, "rot", tint)   # it withers as this heart is hurt
+	_skin_mat = _own_material(body_mesh, "paint" if core else "rot", tint)   # it withers (or rusts) as this heart is hurt
 	var beat := SiegeKit.place(body_mesh, _art + "/core", tint, false)
 	if beat != null:
 		_core_mat = _own_material(beat, "core", tint)
@@ -530,7 +534,12 @@ func _animate_look(delta: float) -> void:
 	var beat := 1.0 + 0.035 * sin(_t * (3.0 + 1.5 * (phase - 1)) * (1.4 if stage == Stage.OPEN else 1.0))
 	body_mesh.scale = Vector3(beat, 1.0 / beat, beat)
 	if _skin_mat:
-		_skin_mat.set_shader_parameter(&"wilt", (1.0 - clampf(hp / max_hp, 0.0, 1.0)) * 0.85)
+		var hurt := 1.0 - clampf(hp / max_hp, 0.0, 1.0)
+		if core:
+			_skin_mat.set_shader_parameter(&"rust", 0.5 + 0.5 * hurt)
+			_skin_mat.set_shader_parameter(&"base_color", LabKit.PAINT.lerp(LabKit.STEEL, hurt * 0.8))
+		else:
+			_skin_mat.set_shader_parameter(&"wilt", hurt * 0.85)
 		SiegeKit.flash(body_mesh, _flash_timer > 0.0)
 	if _body_mat:
 		var rot := 1.0 - clampf(hp / max_hp, 0.0, 1.0)
@@ -835,11 +844,13 @@ func _sweep(near: Vector3) -> void:
 func _reboot() -> void:
 	var a := rng.randf() * TAU
 	var coil := RotSac.new()
+	coil.art_key = "door_core/coil"
 	coil.setup(self, max_hp * COIL_HP_SHARE, level)
 	coil.kind = "Relay Coil"
 	get_parent().add_child(coil)
 	coil.global_position = global_position + Vector3(cos(a), 0, sin(a)) * 4.2
-	coil.body_mesh.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 1.2).duplicate()
+	if coil.body_mesh.material_override != null:   # no model: the plain sac in alloy
+		coil.body_mesh.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 1.2).duplicate()
 	_coil = coil
 	_coil_t = REBOOT_TELL
 	_coil_tell = AttackTelegraph.circle(get_parent(), global_position, REBOOT_RADIUS, REBOOT_TELL, AttackTelegraph.SPAWN)

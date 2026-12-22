@@ -31,7 +31,7 @@ func setup(p_heart: Combatant, p_hp: float, p_level: int) -> void:
 		glow = Color(0.55, 0.85, 0.35)
 	build_body(tint, 0.8, 1.6)
 	body_mesh.position.y = 1.0
-	var model_mesh := SiegeKit.mesh(art_key, SiegeKit.VENOM if venom else SiegeKit.ROT)
+	var model_mesh := SiegeKit.mesh(art_key, SiegeKit.VENOM if venom else (SiegeKit.AMBER if art_key.begins_with("door_core") else SiegeKit.ROT))
 	if model_mesh != null:
 		body_mesh.mesh = model_mesh
 		body_mesh.material_override = null

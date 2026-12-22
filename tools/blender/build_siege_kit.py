@@ -791,9 +791,9 @@ def door_core(k):
     for (x0, y0), (x1, y1), w0, w1 in (((.0, .05), (.42, 1.7), 1.2, 1.3), ((.42, 1.74), (-.5, 3.2), 1.26, .36)):
         a0, a1 = Vector((x0, y0, 0)), Vector((x1, y1, 0))
         n = Vector((y1 - y0, x0 - x1, 0)).normalized()
-        for slot, t0, t1, inset in (("paint", .02, .13, 0), ("steel", -.08, .02, .05), ("amber", -.1, -.08, .36)):
+        for slot, t0, t1, inset in (("paint", .02, .13, 0), ("steel", -.08, .02, .05), ("amber", -.1, -.08, .62)):
             b = [a0 + n * t + Vector((0, 0, z * (w0 / 2 - inset * .8))) for t in (t0, t1) for z in (-1, 1)]
-            c = [a1 + n * t + Vector((0, 0, z * (w1 / 2 - inset * .4))) for t in (t0, t1) for z in (-1, 1)]
+            c = [a1 + n * t + Vector((0, 0, z * max(w1 / 2 - inset * .4, .07))) for t in (t0, t1) for z in (-1, 1)]
             v = [p.bm.verts.new(q) for q in b + c]
             for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 2, 6, 4), (1, 5, 7, 3), (2, 3, 7, 6), (0, 4, 5, 1)):
                 p.bm.faces.new([v[i] for i in f])
@@ -888,7 +888,7 @@ def drop_pod(k):
         for i in range(3):
             p.cyl((0, y, 0), pol(120 * i, .55, y + .08), .05, "steel", segs=5)
     p.cyl((0, 1.9, 0), (0, 2.05, 0), .24, "amber", segs=10)
-    p.cyl((0, .6, 0), (0, .64, 0), .8, "amber", segs=16)
+    p.cyl((0, .6, 0), (0, .64, 0), .42, "amber", segs=16)
 
 
 def lane_fence(k):

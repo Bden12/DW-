@@ -9,6 +9,13 @@ var _lamp: StandardMaterial3D
 
 func _ready() -> void:
 	talk_range = 2.8
+	_lamp = EnvMaterials.flat(Color(0.5, 0.35, 0.1), LaneFence.BEAM, 1.6).duplicate()
+	if SiegeKit.place(self, "fence_switch/base") != null:
+		SiegeKit.place(self, "fence_switch/lamp", SiegeKit.AMBER, false).material_override = _lamp
+		if fence != null:   # it faces its lane
+			var d := fence.position - position
+			rotation.y = atan2(d.x, d.z)
+		return
 	var base := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.9, 1.1, 0.7)
@@ -21,7 +28,6 @@ func _ready() -> void:
 	sm.radius = 0.2
 	sm.height = 0.4
 	lamp.mesh = sm
-	_lamp = EnvMaterials.flat(Color(0.5, 0.35, 0.1), LaneFence.BEAM, 1.6).duplicate()
 	lamp.material_override = _lamp
 	lamp.position = Vector3(0, 1.3, 0)
 	add_child(lamp)

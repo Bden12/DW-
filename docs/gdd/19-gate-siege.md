@@ -17,6 +17,10 @@ Without the kit the old primitives stand in (`SiegeKit.use_art`). See it: `rende
   thrash and sacs swell on the same cues. The Blight Siege's maws, heart and sacs are violet (`SiegeKit.VENOM`).
 - **Rot caches** stand in a split husk: sap beads for a leaked lane, clear crystal for a clean one. **Sap pods** are ribbed bulbs in torn sepals.
 
+**Step 415: region 3's siege has real models** in the lab's palette: the maw is a floor hatch forced from below, the lanes clamped conduits,
+the drop pod a riveted hull whose three plates fall open when it lands, the fence two laser pylons with a hooded switch, the Door Core a reactor
+drum behind shutters (its sacs are capacitors, its roots conduits, its relay coil a stacked coil), the sap comes bottled, a choked ward is bound in cables.
+
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
 `X` fence switches), the Crucible's stone `w` as the Wardheart, the blast doors as the gate. What is new in `GateSiege`:
@@ -30,7 +34,7 @@ Without the kit the old primitives stand in (`SiegeKit.use_art`). See it: `rende
   cable, tide) with **sweeper beams** (a line, a cross from phase 2; 1.9 s tell, step out of it) and, from phase 2, a **Reboot pulse**: a 4 s amber ring
   of 12 m, and a relay coil grows beside the core. Break the coil first (a small `RotSac`) and the pulse is cancelled and the core is stunned open for
   3 s; if the ring fills every wreck inside it (`RobotWreck.reboot`) stands up again.
-- Rough / not yet: no models for the pods, fences or core beyond primitives; sounds borrow existing cues; numbers untuned (R3-19). (R3-09's three relays and the blast-door console, step 227, power the doors before the siege can start.) Check: `check.sh --region aetherworks --at siege`.
+- Rough / not yet: sounds borrow existing cues; numbers untuned (R3-19). (R3-09's three relays and the blast-door console, step 227, power the doors before the siege can start.) Check: `check.sh --region aetherworks --at siege`.
 
 **Siege table (R3-20, after R3-19: no retune)**
 | | Saltmere Gate Siege | Blight Siege | Lockdown Siege |
@@ -134,7 +138,7 @@ now fights the siege, not just the player (GDD 18 rules):
 - The Spire's `DungeonDoor` is shut (`set_lock`) until the siege is won; the win saves `siege_saltmere` and
   attunes the waystone. Saves written before step 8 count as won (`siege_aware` key).
 - HUD panel (wave, Wardheart bar in blue with percent, sap, next wave by lane).
-- Not yet (step 8's list; wards came in step 9, the rest in step 10): map icons, siege sounds and models.
+- Step 8's "not yet" list is done: wards (step 9), siege sounds (step 10), models (steps 413-415); map icons are not.
 
 Every dungeon's gate is choked by a **Rotbloom**, a growth of corrupted aether. The first time you reach a
 gate, you have to burn the Rotbloom out before the door will open. The Rotbloom fights back:

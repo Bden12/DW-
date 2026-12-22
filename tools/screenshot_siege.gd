@@ -1,7 +1,7 @@
 extends SceneTree
 ## The sieges' models in the game's outdoor light (steps 413-415).
 ##   render.sh screenshot_siege <view> out.png [prim]
-##        heart, heart_open (guarded / its crown open; arg `blight`: region 2's), core, core_open (region 3's), loot,
+##        heart, heart_open (guarded / its crown open; arg `blight`: region 2's), core, core_open (region 3's), lockdown (its pieces), loot,
 ##        field[:gloamfen|:aetherworks]:<lane> (that lane's maw in the real field).
 ## Views: wards (rows: tier 1, tier 2, both forks), ward:<id> (one ward's states, close), choke.
 ## `prim` draws the primitives they replaced (before / after).
@@ -102,6 +102,40 @@ func _build() -> void:
 			sp.position = Vector3(-4.6 + i * 2.8, 0, 0.3 * i)
 			holder.add_child(sp)
 		_look(Vector3(0.4, 6.0, 8.0), Vector3(0.4, 0.4, 0))
+	elif view == "lockdown":   # region 3's pieces side by side: a pod falling and down, the fence up, its switch, the coil, a cache
+		var s := GateSiege.new()
+		s.set_process(false)
+		holder.add_child(s)
+		s._pod_mesh(Vector3(-6.4, 0, 0)).position.y = 1.4
+		var down := s._pod_mesh(Vector3(-2.2, 0, 0.6))
+		down.position.y = 0.0
+		s._open_pod(down)
+		var f := LaneFence.new()
+		f.setup(0, Vector3(4.6, 0, -1.6), Vector3.BACK)
+		holder.add_child(f)
+		f.raise()
+		var sw := FenceSwitch.new()
+		sw.fence = f
+		sw.position = Vector3(1.6, 0, 1.8)
+		holder.add_child(sw)
+		var h := RotHeart.new()
+		h.setup(Vector3(200, 0, 0), 5, Enums.Mode.NORMAL, 5)
+		var coil := RotSac.new()
+		coil.art_key = "door_core/coil"
+		coil.setup(h, 100.0, 5)
+		h.free()   # it only lent the coil its stats
+		coil.heart = null
+		coil.position = Vector3(4.6, 0, 1.8)
+		holder.add_child(coil)
+		var c := RotCache.new()
+		c.lab = true
+		c.position = Vector3(7.6, 0, 1.8)
+		holder.add_child(c)
+		var sp := SapPod.new()
+		sp.lab = true
+		sp.position = Vector3(10.4, 0, 1.8)
+		holder.add_child(sp)
+		_look(Vector3(2.0, 11.0, 15.0), Vector3(2.0, 0.8, 0))
 	elif view.begins_with("field"):   # the real field: field[:gloamfen|aetherworks][:lane index]
 		var f: FieldArea = GloamfenField.new() if view.contains("gloamfen") else (AetherworksField.new() if view.contains("aetherworks") else SaltmereFlats.new())
 		f.rng.seed = 7

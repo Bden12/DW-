@@ -5,13 +5,16 @@ extends Chest
 
 var lane_i := 0
 var clean := false
+## Region 3: scrap round the chest, not a husk.
+var lab := false
 
 
 func _ready() -> void:
 	super()
 	loot_table = "hidden_chest" if clean else "chest"
-	if SiegeKit.place(self, "rot_cache/husk") != null:   # a split husk round the chest: sap-lit, or grown with clear crystal
-		SiegeKit.place(self, "rot_cache/clean" if clean else "rot_cache/sap", SiegeKit.CLEAR, false)
+	var kit := "lab_cache" if lab else "rot_cache"
+	if SiegeKit.place(self, kit + "/husk") != null:   # a split husk round the chest: sap-lit, or grown with clear crystal
+		SiegeKit.place(self, "rot_cache/clean" if clean else kit + "/sap", SiegeKit.CLEAR, false)
 		return
 	# Green rot-glow round the lid; a clean lane's cache glows blue-white too (friendly: you held it).
 	var ring := MeshInstance3D.new()

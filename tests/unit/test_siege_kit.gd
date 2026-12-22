@@ -107,6 +107,7 @@ func test_maws_lanes_pods_and_caches_are_modelled() -> void:
 	eq(s._lane_mats.size(), s.lanes.size(), "one glow per lane")
 	s._set_lane_glow(0, 1.5)
 	eq((s._lane_mats[0] as ShaderMaterial).get_shader_parameter(&"energy"), 1.5, "and it pulses")
+	s._pods[0]._ready()
 	check(s._pods[0].get_node_or_null("pod") != null, "a sap pod has its model")
 	for clean in [false, true]:
 		var c := RotCache.new()
@@ -117,4 +118,32 @@ func test_maws_lanes_pods_and_caches_are_modelled() -> void:
 		c.free()
 	for e in f.pack_enemies:
 		e.free()
+	f.free()
+
+
+# --- Step 415: the Lockdown Siege ---------------------------------------------------------------------
+
+func test_the_door_core_is_the_same_fight_in_machinery() -> void:
+	var h := RotHeart.new()
+	h.core = true
+	h.setup(Vector3.ZERO, 5, Enums.Mode.NORMAL, 5)
+	eq(h._art, "door_core", "its own kit file")
+	eq(h._petals.size(), 6, "shutters that open like the petals")
+	check(h.sacs[0].body_mesh.mesh == SiegeKit.mesh("door_core/sac", SiegeKit.AMBER), "its sacs are capacitors")
+	eq(h.sacs[0].hit_radius(), 0.9, "and as big to hit")
+	h.free()
+
+
+func test_a_drop_pod_opens_and_a_fence_stays_as_wide() -> void:
+	var s := GateSiege.new()
+	var pod := s._pod_mesh(Vector3.ZERO)
+	var shut := (pod.get_node("pod") as MeshInstance3D).mesh
+	s._open_pod(pod)
+	check((pod.get_node("pod") as MeshInstance3D).mesh != shut, "its plates are thrown open")
+	s.free()
+	var f := LaneFence.new()
+	f.setup(0, Vector3.ZERO, Vector3.FORWARD)
+	var box := (f._body.get_child(0) as CollisionShape3D).shape as BoxShape3D
+	eq(box.size, Vector3(LaneFence.HALF_WIDTH * 2.0, 3.0, 0.6), "the same wall")
+	eq(f._beams.size(), 3, "three beams")
 	f.free()

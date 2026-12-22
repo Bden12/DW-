@@ -17,6 +17,8 @@ var rng := RandomNumberGenerator.new()
 
 ## Seconds the Rotbloom keeps this ward choked (GDD 19, step 75): a rot crust, and it does nothing.
 var choked := 0.0
+## Region 3: the Door Core chokes it with cables, not roots.
+var lab := false
 var _crust: MeshInstance3D
 var _body: MeshInstance3D       # the kit's model for this tier and fork (null: primitives)
 var _light: OmniLight3D
@@ -79,7 +81,7 @@ func in_reach(walkers: Array) -> Array:
 func choke(seconds: float, quiet: bool = false) -> void:
 	choked = maxf(choked, seconds)
 	if _crust == null:
-		_crust = SiegeKit.place(self, "crust/crust")
+		_crust = SiegeKit.place(self, "crust/cables" if lab else "crust/crust")
 	if _crust == null:
 		_crust = MeshInstance3D.new()
 		var cm := SphereMesh.new()

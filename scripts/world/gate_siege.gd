@@ -874,6 +874,7 @@ func _pay_out() -> void:
 	_clear_caches()
 	for i in lanes.size():
 		var c := RotCache.new()
+		c.lab = core()
 		c.lane_i = i
 		c.clean = clean[i]
 		var toward := heart - maws[i]
@@ -1117,6 +1118,9 @@ func _build_root_lane(l: SiegeLane) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load(SiegeKit.LANE_SHADER)
 	mat.set_shader_parameter(&"lane_color", SignalPalette.get_color("lane"))
+	if core():
+		mat.set_shader_parameter(&"cables", 1.0)
+		mat.set_shader_parameter(&"root_color", LabKit.STEEL)
 	mat.render_priority = -1   # telegraphs draw over it
 	_lane_mats.append(mat)
 	var st := SurfaceTool.new()
@@ -1156,15 +1160,17 @@ func _set_lane_glow(i: int, energy: float) -> void:
 
 
 ## The Rotbloom's palette here: region 2's Blight is violet.
+## In region 3 the station's own machines stand in for the Rotbloom.
 func rot_tint() -> Color:
 	return SiegeKit.VENOM if blight() else SiegeKit.ROT
 
 
-## A Rotbloom maw: a fleshy pod with a glowing throat and writhing roots, low and wide.
+## A Rotbloom maw: a fleshy pod with a glowing throat and writhing roots, low and wide (region 3: a floor hatch
+## forced from below).
 func _build_maw(at: Vector3) -> Node3D:
 	var root := Node3D.new()
 	root.position = at
-	var model := SiegeKit.place(root, "rot_maw/maw", rot_tint())
+	var model := SiegeKit.place(root, "lab_hatch/maw" if core() else "rot_maw/maw", rot_tint())
 	if model != null:
 		model.rotation.y = 2.4 * _maw_nodes.size()   # no two stand alike
 		_maw_light(root)
@@ -1254,6 +1260,7 @@ func build_ward(i: int, id: StringName) -> String:
 	sap -= cost
 	var w := Ward.new()
 	w.id = id
+	w.lab = core()
 	w.rng.seed = rng.randi()
 	w.position = plinths[i] + Vector3(0, 0.25, 0)
 	add_child(w)
@@ -1455,6 +1462,7 @@ func _animate_lanes() -> void:
 func _add_pod(at: Vector3, into: Array[SapPod]) -> void:
 	var pod := SapPod.new()
 	pod.amount = POD_SAP
+	pod.lab = core()
 	pod.position = at
 	pod.on_gather = func(n: int) -> void: add_sap(n)
 	add_child(pod)
@@ -1564,6 +1572,7 @@ func _tick_drops(delta: float) -> void:
 			pods_landed += 1
 			if is_instance_valid(d.pod):
 				d.pod.position.y = 0.0
+				_open_pod(d.pod)
 				var pod: Node3D = d.pod
 				if is_inside_tree():
 					var pod_ref: WeakRef = weakref(pod)
@@ -1581,20 +1590,28 @@ func _tick_drops(delta: float) -> void:
 ## The pod itself: a squat alloy capsule that drops in from above while its landing is marked.
 func _pod_mesh(at: Vector3) -> Node3D:
 	var n := Node3D.new()
-	var m := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 1.3
-	cm.height = 3.0
-	m.mesh = cm
-	m.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 0.4)
-	m.position.y = 1.5
-	n.add_child(m)
+	if SiegeKit.place(n, "drop_pod/pod") == null:
+		var m := MeshInstance3D.new()
+		var cm := CapsuleMesh.new()
+		cm.radius = 1.3
+		cm.height = 3.0
+		m.mesh = cm
+		m.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 0.4)
+		m.position.y = 1.5
+		n.add_child(m)
 	n.position = at + Vector3(0, 30.0, 0)
 	add_child(n)
 	if is_inside_tree():
 		var tw := n.create_tween()
 		tw.tween_property(n, "position:y", at.y, POD_WARN).set_ease(Tween.EASE_IN)
 	return n
+
+
+## Down: its hull plates are thrown open.
+func _open_pod(pod: Node3D) -> void:
+	var shut := pod.get_node_or_null(^"pod") as MeshInstance3D
+	if shut != null:
+		shut.mesh = SiegeKit.mesh("drop_pod/open")
 
 
 func _clear_drops() -> void:

@@ -6,17 +6,20 @@ extends RefCounted
 ## are names only; each is swapped here for a game material. Wards are pale stone, silver and crystal lit in
 ## their own blue-white tint (friendly); red stays with the Rotbloom.
 ## Step 414: the Rotbloom (maw, heart, sacs, cache husk, sap). Its `tint` picks a palette: ROT, or VENOM for region 2's Blight.
+## Step 415: the Lockdown Siege (region 3), in LabKit's worn enamel, steel and ochre, lit amber (AMBER).
 ## Everything that asks for a part keeps its old primitive look for when the kit is missing (`has` is false).
 
 const DIR := "res://art/siege/"
 const PIECES: Array[StringName] = [&"plinth", &"ward_frost", &"ward_spark", &"ward_ember", &"ward_thorn", &"ward_beacon",
-	&"ward_sentinel", &"crust", &"rot_maw", &"rot_heart", &"rot_cache", &"sap_pod"]
+	&"ward_sentinel", &"crust", &"rot_maw", &"rot_heart", &"rot_cache", &"sap_pod",
+	&"door_core", &"drop_pod", &"lane_fence", &"fence_switch", &"lab_hatch", &"lab_cache"]
 const FIRE_SHADER := "res://scripts/visuals/shaders/ward_fire.gdshader"
 const ROT_SHADER := "res://scripts/visuals/shaders/rot_skin.gdshader"
 const LANE_SHADER := "res://scripts/visuals/shaders/root_lane.gdshader"
 const RUNE := Color(0.3, 0.65, 1.0)
 const ROT := Color(0.55, 0.8, 0.25)
 const VENOM := Color(0.72, 0.4, 0.85)
+const AMBER := Color(1.0, 0.66, 0.2)   # the lab's armed machines (LaneFence.BEAM)
 const SAP := Color(0.62, 0.92, 0.3)
 const THROAT := Color(1.0, 0.36, 0.1)
 const CLEAR := Color(0.55, 0.85, 1.0)   # a clean lane's crystal
@@ -119,7 +122,10 @@ static func material(slot: String, tint: Color = RUNE) -> Material:
 		"tooth":
 			m = _worn(Color(0.62, 0.55, 0.42), Color(0.25, 0.2, 0.12), 0.4, 0.6)
 		"core":
-			m = EnvMaterials.shader_material(FIRE_SHADER, {"tint": THROAT, "lick": 0.25, "whiten": 0.05})
+			m = EnvMaterials.shader_material(FIRE_SHADER, {"tint": AMBER, "lick": 0.0, "whiten": 0.1} if tint == AMBER
+				else {"tint": THROAT, "lick": 0.25, "whiten": 0.05})
+		"amber":
+			m = EnvMaterials.flat(AMBER * 0.5, AMBER, 1.2)
 		"sap":
 			m = EnvMaterials.shader_material(DeepKit.GLASS_SHADER, {"glow_color": SAP, "glass_color": SAP * 0.6, "energy": 1.3})
 		"root":
