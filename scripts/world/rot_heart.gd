@@ -140,6 +140,7 @@ var _petal_open := 0.0
 ## Builds the heart at `at` for `p_level`. `ref` (a regular kind's profile) sets the stat scale.
 func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -> void:
 	rng.seed = seed_value
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # rooted: only its parts move, by tweens
 	mode = p_mode
 	team = 1
 	level = p_level

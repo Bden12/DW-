@@ -19,7 +19,9 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
     side by side, ~5 min) when region-1 changes span two of those. `--full` (~14 min) only for its
     FULL_ONLY_CHECKS (the hook blocks a wider run; `FORCE_CHECK=1` overrides).
   - Run either in the background: `tools/sh/check.sh --smoke > .logs/check.log 2>&1 &`. Logs live in the worktree's own git-ignored `.logs/` (`$SF_LOGS`, set by `tools/sh/env.sh`; the run prints their paths last), never a fixed `/tmp` path: on Windows every worktree shares one `/tmp`, so parallel sessions read each other's results (step 359). Run it once, and wait for it with the background job's own completion notice; never attach more than one watcher or leave an open-ended one such as `tail -f` running after it finishes.
-  - Every check must PASS. `mesh_get_surface_count ... Parameter "m" is null` errors are known noise.
+  - Every check must PASS, and the logs hold no `ERROR` line: `check.sh` fails on any engine error, script error or
+    `ORPHAN` (step 389). None is noise: find what the code did. To see which script line caused one, run the game from
+    the editor (Debugger > Errors), or `INTERP_AUDIT=1` for `[Physics interpolation]` warnings (`tests/interp_audit.gd`).
   - The bot walking in place prints `stalled at waypoint N, bot at …: <what it is after>; nav …` every
     20 s, and at the frame limit `timed out …` dumps every room's state and the enemies left. A sealed room
     with one enemy alive far off while the bot pushes at its gate was a leashed enemy (sealed-room enemies no longer

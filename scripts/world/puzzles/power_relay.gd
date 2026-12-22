@@ -18,7 +18,6 @@ var _who: Node3D
 var _crystal: MeshInstance3D
 var _mat: StandardMaterial3D
 var _glow: OmniLight3D
-var _t := 0.0
 
 
 func _ready() -> void:
@@ -82,11 +81,12 @@ func interact(p: PlayerController) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_t += delta
 	if spinning:
 		advance(delta, _who)
-	if _crystal != null:
-		_crystal.rotation.y = _t * (4.0 if spinning else (1.0 if is_lit else 0.0))
+
+
+func _process(delta: float) -> void:
+	_crystal.rotation.y += delta * (4.0 if spinning else (1.0 if is_lit else 0.0))   # turned every frame: no 60 Hz steps
 
 
 ## Moves the spin-up on; `p` is who stands at it: out of reach (or gone) cancels it.

@@ -2,8 +2,8 @@
 """PreToolUse hook for Bash: keep the cheap defaults (CLAUDE.md, skills lean-session and test-scope).
 
 - BLOCK (exit 2, the message goes back to the model) when a test is clearly not needed:
-  * Godot's unit tests or the bot run directly instead of through tools/sh/check.sh (raw output is
-    thousands of noise lines);
+  * Godot's unit tests or the bot run directly instead of through tools/sh/check.sh (which sets
+    the flags and folders they need);
   * a bot run (check.sh --smoke/--spire/--late/--split/--full/--region, balance_run.gd) when every changed file
     is docs, text, skills, tools or unit tests, where the unit tests alone are enough.
   * a bot run wider than the changed files need, or a run of the wrong region (tools/sh/scope.py,

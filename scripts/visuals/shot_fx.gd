@@ -35,7 +35,7 @@ static func attach(shot: Projectile, dir: Vector3, effect: String, element: int,
 	FinisherFx._hide_orb(shot)
 	var pivot := Node3D.new()
 	pivot.rotation.y = atan2(-dir.x, -dir.z)   # local -Z is the flight direction
-	shot.add_child(pivot)
+	DrawnFrame.of(shot).add_child(pivot)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh_for(shape, fx.len * size_mult, fx.width * size_mult)
 	mi.material_override = _mat(l.edge, 0.8)

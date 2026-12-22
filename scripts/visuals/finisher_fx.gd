@@ -306,8 +306,8 @@ static func crescent_wave(shot: Node3D, dir: Vector3, color: Color = GOLD, s: fl
 	if not enabled or shot == null:
 		return
 	_hide_orb(shot)
-	var halo := _put(shot, arc_strip(0.7, 1.35, 62.0, 24), _unshaded(Color(color, 0.35), true), shot.global_position)
-	var core := _put(shot, arc_strip(0.95, 1.2, 58.0, 24), _unshaded(Color(color.lightened(0.6), 0.95), true), shot.global_position)
+	var halo := _put(DrawnFrame.of(shot), arc_strip(0.7, 1.35, 62.0, 24), _unshaded(Color(color, 0.35), true), shot.global_position)
+	var core := _put(DrawnFrame.of(shot), arc_strip(0.95, 1.2, 58.0, 24), _unshaded(Color(color.lightened(0.6), 0.95), true), shot.global_position)
 	var yaw := atan2(-dir.x, -dir.z)
 	for m in [halo, core]:
 		m.global_position = shot.global_position
@@ -338,13 +338,14 @@ static func _trail_sparks(shot: Node3D, color: Color, amount: int) -> void:
 	pm.initial_velocity_max = 0.6
 	pm.gravity = Vector3(0, -0.5, 0)
 	pm.color_ramp = GroundFx._ramp([Color(color.lightened(0.5), 0.9), Color(color, 0.5), Color(color, 0.0)])
-	shot.add_child(p)
+	DrawnFrame.of(shot).add_child(p)
 	p.emitting = true
 
 
 static func _hide_orb(shot: Node3D) -> void:
-	if shot.get_child_count() > 0 and shot.get_child(0) is MeshInstance3D:
-		(shot.get_child(0) as MeshInstance3D).visible = false
+	var on := DrawnFrame.of(shot)
+	if on.get_child_count() > 0 and on.get_child(0) is MeshInstance3D:
+		(on.get_child(0) as MeshInstance3D).visible = false
 
 
 # --- Pierce: the aether needle ----------------------------------------------------------------------
@@ -359,13 +360,13 @@ static func needle(shot: Node3D, dir: Vector3, color: Color = PALE, s: float = 1
 	cm.bottom_radius = 0.07
 	cm.height = 1.5
 	cm.radial_segments = 6
-	var core := _put(shot, cm, _unshaded(Color(color.lightened(0.6), 0.95), true), shot.global_position)
+	var core := _put(DrawnFrame.of(shot), cm, _unshaded(Color(color.lightened(0.6), 0.95), true), shot.global_position)
 	var halo_mesh := CylinderMesh.new()
 	halo_mesh.top_radius = 0.0
 	halo_mesh.bottom_radius = 0.2
 	halo_mesh.height = 1.8
 	halo_mesh.radial_segments = 6
-	var halo := _put(shot, halo_mesh, _unshaded(Color(color, 0.28), true), shot.global_position)
+	var halo := _put(DrawnFrame.of(shot), halo_mesh, _unshaded(Color(color, 0.28), true), shot.global_position)
 	# A cylinder's axis is +Y with the point at +Y: turn it to lie along the flight, point forward.
 	var orient := Basis.looking_at(dir.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, -PI * 0.5)
 	for m in [core, halo]:

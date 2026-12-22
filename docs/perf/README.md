@@ -179,13 +179,13 @@ The farthest the camera can look is about 50 m (room framing, `vista` benchmark)
 ever the focus of the screen. Test: `tests/unit/test_enemy_sleep.gd`.
 
 ### Smoothing audit (judder at good fps)
-- `VisualSmoother` is on every `Combatant`: the player and all enemies (and the Leviathan, pups) call
+- `DrawnFrame` (`VisualSmoother` until step 389) is on every `Combatant`: the player and all enemies (and the Leviathan, pups) call
   `snap_visual()` after jumps. The camera follows `visual_position()`, so rig and model move together.
 - `CameraRig` is processed every rendered frame with native interpolation off; yaw, follow, look-ahead,
   aim lead, zoom, C1 recenter and auto-behind all use `MoveFeel.smooth(k, delta)`.
 - Pickups and projectiles are plain `Node3D`s moved in `_physics_process`; they use Godot's native
   physics interpolation (`physics/common/physics_interpolation=true`), which is correct for them.
-- Effects that pose themselves in `_process` opt out of native interpolation by design.
+- Since step 389 the world has native interpolation off by default; those two (and `JumpPlatform`, `Combatant`) turn it on.
 - No `lerp(.., k * delta)` remains. The matches are `move_toward(.., rate * delta)` (rates, not
   smoothing), the `exp(-k * delta)` decays, and a `lerpf(..clampf(k * delta..))` in
   `CreatureModel._read_mover` for `_air`, which is frame-rate dependent (small, an air blend; left alone).

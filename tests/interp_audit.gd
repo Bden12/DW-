@@ -40,10 +40,6 @@ func _process_begins() -> void:
 				_carried[id] = n.global_transform
 		_ticked.clear()
 	_frame += 1
-	if _frame % EVERY == 2:
-		for c in tree.root.find_children("*", "CharacterBody3D", true, false):
-			if c is Combatant and c.is_visible_in_tree() and c.drawn().global_position.distance_to(c.global_position) > Tuning.VISUAL_SNAP_DIST:
-				_note("adrift", c)
 	if _frame % EVERY == 0 and not tree.paused:
 		for n in _nodes(true):
 			_drawn[n.get_instance_id()] = n.global_transform
@@ -51,6 +47,10 @@ func _process_begins() -> void:
 
 func _tick_begins() -> void:
 	_check_drawn()
+	if _frame % EVERY == 2:   # (after _process has placed them)
+		for c in tree.root.find_children("*", "CharacterBody3D", true, false):
+			if c is Combatant and c.is_visible_in_tree() and c.drawn().global_position.distance_to(c.global_position) > Tuning.VISUAL_SNAP_DIST:
+				_note("adrift", c)
 	for id in _carried:
 		var n := instance_from_id(id) as VisualInstance3D
 		if n != null and n.is_inside_tree() and (_carried[id] as Transform3D).is_equal_approx(n.global_transform):
@@ -68,9 +68,16 @@ func _check_drawn() -> void:
 		var id: int = n.get_instance_id()
 		if not _drawn.has(id):
 			_note("added", n)
-		elif not (_drawn[id] as Transform3D).is_equal_approx(n.global_transform):
+		elif not (_drawn[id] as Transform3D).is_equal_approx(n.global_transform) and not _on_platform(n):
 			_note("moved", n)
 	_drawn.clear()
+
+
+## A moving platform's step is applied as the tick starts, just before physics_frame.
+func _on_platform(n: Node) -> bool:
+	while n != null and not n is AnimatableBody3D:
+		n = n.get_parent()
+	return n != null
 
 
 func _smoothed(n: Node) -> bool:

@@ -55,6 +55,7 @@ static func fire(parent: Node, from: Vector3, dir: Vector3, p_speed: float, p_ra
 	p.size = p_size
 	parent.add_child(p)
 	p.global_position = from
+	DrawnFrame.of(p).snap()   # its look is placed on it next, before the first frame
 	p._base_y = from.y
 	return p
 
@@ -74,6 +75,7 @@ static func fire_blast(parent: Node, from: Vector3, dir: Vector3, p_speed: float
 	p.size = p_size
 	parent.add_child(p)
 	p.global_position = from
+	DrawnFrame.of(p).snap()   # its look is placed on it next, before the first frame
 	p._base_y = from.y
 	return p
 
@@ -108,7 +110,7 @@ func _ready() -> void:
 	mat.emission_energy_multiplier = 2.0
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
+	DrawnFrame.of(self).add_child(m)
 
 
 func _physics_process(delta: float) -> void:

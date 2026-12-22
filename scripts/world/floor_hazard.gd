@@ -226,6 +226,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if lifetime > 0.0:
+		scale = Vector3.ONE * clampf(minf(_life / POOL_SPREAD, (lifetime - _life) / POOL_SINK), 0.05, 1.0)
 	# Looks only matter where the camera can see them: far hazards skip their animation.
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_squared_to(global_position) > ANIMATE_RANGE * ANIMATE_RANGE:
@@ -244,8 +246,6 @@ func advance(delta: float, players = null) -> void:
 	_t += delta
 	if lifetime > 0.0:
 		_life += delta
-		if is_inside_tree():
-			scale = Vector3.ONE * clampf(minf(_life / POOL_SPREAD, (lifetime - _life) / POOL_SINK), 0.05, 1.0)
 		if _life >= lifetime:
 			active = false
 			if is_inside_tree():

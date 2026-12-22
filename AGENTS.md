@@ -30,9 +30,9 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   `EnemyMoves`; specials are telegraphed; travel uses `Enemy._begin_travel`, never a teleport;
   blows take an attack slot.
 - **Player feel** (GDD 03 Player feel; `MoveFeel`, `Tuning` "Player feel"): no dodge move or stamina (a passive dodge chance on some
-  weapons is intended flavor, e.g. light weapons and the Rapier); models are
-  smoothed by hand between physics steps on every version (`VisualSmoother`; the model opts out of native
-  interpolation, so turning it off makes the character judder/blur); call `snap_visual()` after
+  weapons is intended flavor, e.g. light weapons and the Rapier); models are drawn between physics steps by
+  `DrawnFrame`: hang whatever is animated on a body there too (`body.drawn().add_child(fx)`). Physics interpolation is
+  off in the world unless a node moved in `_physics_process` turns it on (step 389); call `snap_visual()` after
   any teleport; smoothing is `MoveFeel.smooth(k, delta)`, never `lerp(.., k * delta)`.
 - **Hitboxes** (GDD 03): hits land where the model is; `tools/hitbox_audit.gd` must print 0 flagged
   after any model or size change. Shots stop at walls; invisible walls over water/chasms carry

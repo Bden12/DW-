@@ -46,7 +46,7 @@ Template: `JumpCourse.shaped()` (a placed course's model: one idea in four beats
   a sinking pad before a log is jumped only when the log is 0.5-0.9 s from arriving.
 - Pool water must be dark and far from grass green, or the drop doesn't read from the high camera; the
   marker over the pool sits on the water surface (`surface_y`), not the bed.
-- Moving platforms need no hand smoothing: the project's physics interpolation covers AnimatableBody3D meshes.
+- Moving platforms need no hand smoothing: `JumpPlatform` turns physics interpolation on for itself (it is off in the world by default, step 389).
 - The bot walks links in list order: an optional branch is linked out *and back* in route order
   (`shaped()`), or the bot walks across the pool to it and falls forever (step 124b).
 - A test that adds a course to the tree must `free()` it (not `queue_free`): later tests in the same

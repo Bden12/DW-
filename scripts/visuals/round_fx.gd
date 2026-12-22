@@ -32,7 +32,7 @@ static func attach(shot: Projectile, dir: Vector3, family: String) -> void:
 	FinisherFx._hide_orb(shot)
 	var pivot := Node3D.new()
 	pivot.rotation.y = atan2(-dir.x, -dir.z)    # local -Z is the flight direction
-	shot.add_child(pivot)
+	DrawnFrame.of(shot).add_child(pivot)
 	match family:
 		"Lobber":
 			_canister(pivot, c, l)

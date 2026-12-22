@@ -25,11 +25,12 @@
 # these game files (docs and skills don't count) or, for the unit tests, when they are the same as main's.
 # RERUN=1 runs it anyway (hunting a flaky check).
 # Prints only failures, totals and the bot's counters: use it rather than running Godot directly
-# (its raw output is thousands of noise lines). Full logs: unit.log, smoke.log (and the
+# (it needs flags, shares and folders that this sets up). Full logs: unit.log, smoke.log (and the
 # others) in $SF_LOGS = this worktree's .logs/ (tools/sh/env.sh; never /tmp, which worktrees share on
 # Windows). Their paths are printed at the end.
-# The bot runs take minutes; its "mesh_get_surface_count ... Parameter m is null"
-# errors are known noise from the headless dummy renderer, not failures.
+# The bot runs take minutes.
+# A clean run logs no engine errors at all, so any ERROR line fails it, as does an ORPHAN line (a test that left
+# nodes outside the tree). None is "known noise": find what the game or the test did (step 389 fixed the last ones).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
@@ -47,6 +48,8 @@ if [ "$mode" = "--region" ]; then
   if [ "${1:-}" = "--at" ]; then at=(--at "${2:-}"); fi
 fi
 state() { python3 tools/sh/check_state.py "$@" 2>/dev/null; }
+ERRORS='^ERROR:|SCRIPT ERROR|^ORPHAN'   # engine errors, script errors, nodes a test never freed
+errors() { grep -aE "$ERRORS" "$@" | sort | uniq -c | sort -rn | head -20; }   # each once, with its count
 bad=0        # any failure: exit 1, and nothing is stamped as passed
 
 # Which runs this is, by the names check_state.py records.
@@ -116,13 +119,14 @@ if [ $unit = 1 ]; then
     wait "${unit_pids[$i]}"; code=$?
     log="$SF_LOGS/unit_$i.log"
     cat "$log" >> "$SF_LOGS/unit.log"
-    grep -aE "FAIL|SCRIPT ERROR" "$log"
+    grep -a "FAIL" "$log"
+    errors "$log"
     line=$(grep -aE "^[0-9]+ tests, [0-9]+ failures" "$log")
     if [ -z "$line" ]; then
       echo "FAIL unit share $i/$shards never finished (exit $code; 124 = timed out): $log"; unit_bad=1; continue
     fi
     [ $code -ne 0 ] && unit_bad=1
-    grep -aq "SCRIPT ERROR" "$log" && unit_bad=1
+    grep -aqE "$ERRORS" "$log" && unit_bad=1
     read -r t _ f _ <<< "$line"; l=$(sed -n 's/.*, \([0-9]*\) tests leaked.*/\1/p' <<< "$line")
     tests=$((tests + t)); failures=$((failures + f)); leaked=$((leaked + ${l:-0}))
     files=$((files + $(sed -n 's/^FILES \([0-9]*\).*/\1/p' "$log")))
@@ -136,13 +140,14 @@ if [ $unit = 1 ]; then
 fi
 python3 tools/sh/scope.py --test | grep -E "FAIL|scope.py:"   # the run table and every bot check in a mode
 [ "${PIPESTATUS[0]}" -ne 0 ] && bad=1
-# A bot passed if it exited 0 and its log has passes, no failure and no script error.
-bot_ok() { [ "$1" -eq 0 ] && grep -aq '^PASS' "$2" && ! grep -aqE '^FAIL|SCRIPT ERROR' "$2"; }
+# A bot passed if it exited 0 and its log has passes, no failure and no engine or script error.
+bot_ok() { [ "$1" -eq 0 ] && grep -aq '^PASS' "$2" && ! grep -aqE "^FAIL|$ERRORS" "$2"; }
 runs_ok=1
 if [ -n "$bot_pid" ]; then
   wait "$bot_pid"; code=$?
   bot_ok $code "$SF_LOGS/smoke.log" || { runs_ok=0; echo "the bot run did not pass (exit $code; 124 = timed out)"; }
-  grep -aE "^FAIL|SCRIPT ERROR" -A2 "$SF_LOGS/smoke.log" | head -20
+  grep -aE "^FAIL" -A2 "$SF_LOGS/smoke.log" | head -20
+  errors "$SF_LOGS/smoke.log"
   if [ "$mode" = "--region" ]; then
     echo "region $region: $(grep -ac '^PASS' "$SF_LOGS/smoke.log") PASS, $(grep -ac '^FAIL' "$SF_LOGS/smoke.log") FAIL"
     grep -aE "^FAIL" "$SF_LOGS/smoke.log"
@@ -162,7 +167,8 @@ if [ ${#split_pids[@]} -gt 0 ]; then
     m=(smoke spire late); m=${m[$i]}
     wait "${split_pids[$i]}"; code=$?
     bot_ok $code "$SF_LOGS/$m.log" || runs_ok=0
-    grep -aE "^FAIL|SCRIPT ERROR" -A2 "$SF_LOGS/$m.log" | head -20
+    grep -aE "^FAIL" -A2 "$SF_LOGS/$m.log" | head -20
+    errors "$SF_LOGS/$m.log"
     [ $code -eq 124 ] && echo "$m: TIMED OUT (killed after 1200 s, region runs 1500 s; rerun it alone: check.sh --$m)"
     echo "$m: $(grep -ac '^PASS' "$SF_LOGS/$m.log") PASS, $(grep -ac '^FAIL' "$SF_LOGS/$m.log") FAIL"
     grep -aq '^PASS' "$SF_LOGS/$m.log" || echo "$m: FAIL - no results, the bot never ran (a new class_name? tools/sh/import.sh)"
@@ -172,7 +178,8 @@ fi
 if [ -n "$title_pid" ]; then
   wait "$title_pid"; code=$?
   bot_ok $code "$SF_LOGS/smoke_title.log" || runs_ok=0
-  grep -aE "^FAIL|SCRIPT ERROR" -A2 "$SF_LOGS/smoke_title.log" | head -20
+  grep -aE "^FAIL" -A2 "$SF_LOGS/smoke_title.log" | head -20
+  errors "$SF_LOGS/smoke_title.log"
   echo "title: $(grep -ac '^PASS' "$SF_LOGS/smoke_title.log") PASS, $(grep -ac '^FAIL' "$SF_LOGS/smoke_title.log") FAIL"
 fi
 if [ -n "$run" ]; then

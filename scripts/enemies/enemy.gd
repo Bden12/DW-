@@ -886,7 +886,7 @@ func _buff_particles(p_kind: Enums.Status, on: bool) -> void:
 		p.initial_velocity_min = 1.5
 		p.initial_velocity_max = 2.5
 		p.position.y = 0.12
-	add_child(p)
+	drawn().add_child(p)
 	_buff_fx[p_kind] = p
 
 
@@ -1200,7 +1200,7 @@ func make_rot() -> void:
 	sp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	spores.material_override = sp
 	spores.position.y = body_top * 0.6
-	add_child(spores)
+	drawn().add_child(spores)
 
 
 func _turn() -> float:

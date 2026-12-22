@@ -63,7 +63,7 @@ static func trail(shot: Node3D, element: int) -> void:
 	pm.scale_max = 1.0
 	pm.color_ramp = GroundFx._ramp([Color(l.core, 0.8), Color(l.edge, 0.55), Color(l.edge, 0.0)])
 	p.local_coords = false    # the motes stay where the shot was: that is the trail
-	shot.add_child(p)
+	DrawnFrame.of(shot).add_child(p)
 	p.emitting = true
 
 
@@ -78,7 +78,7 @@ static func fire_bolt(shot: Node3D, dir: Vector3) -> void:
 	FinisherFx._hide_orb(shot)
 	var pivot := Node3D.new()
 	pivot.rotation.y = atan2(-dir.x, -dir.z)   # local -Z is the flight direction
-	shot.add_child(pivot)
+	DrawnFrame.of(shot).add_child(pivot)
 	var tex := FinisherFx.flame_texture()
 	var flicker: Array = []
 	# [length, width, colour, additive, crossed]
