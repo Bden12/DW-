@@ -135,7 +135,7 @@ static func apply(env: Environment, sun: DirectionalLight3D, t: float, look: Dic
 	env.adjustment_contrast = lerpf(a[8], b[8], k)
 
 
-## The Lantern Deep (step 402, GDD 20; WAITING FOR THE OWNER'S SIGN-OFF): no sun and no sky. Same order as the looks above.
+## The Lantern Deep (step 402, GDD 20; approved by the owner: keep it): no sun and no sky. Same order as the looks above.
 ## A cold, faint light from overhead keeps shapes from going flat; the beetle's lamp does the rest. Used only under the
 ## Deep, so the approved looks stay exactly as they are.
 const DEEP_LOOK := [Color(0.004, 0.005, 0.010), Color(0.50, 0.55, 0.74), 0.42, Color(0.035, 0.045, 0.085), 0.004,

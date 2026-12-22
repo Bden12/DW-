@@ -1,4 +1,10 @@
-# 20 · The Lantern Deep: delving to the next region (design, not built)
+# 20 · The Lantern Deep: the mine under the Spire (look slice built, step 402)
+
+> **Owner's decisions (step 402, 22 Dec 2026).** The look (DEEP_LOOK, the Hush, the Glimmerwick) is **approved**:
+> keep it. Regions 2-4 opened through the Realm Portal before this was built, so the Deep is no longer the road
+> to region 2: **the shaft opens under the Drowned Spire once the Leviathan falls; depths 1-12 are an optional
+> mid-game descent; beating the Lode Warden at depth 12 opens the endless, ranked Deep.** Where the text below
+> says it leads to region 2, this note wins.
 
 Under the Drowned Spire, an old flooded mine runs out beneath the sea. It's the only road to the
 next region. The mine is pitch dark, and the dark itself hurts. You go down behind a **Glimmerwick**,
@@ -107,9 +113,9 @@ It follows the hazard rules (GDD 14), so it's fair:
 
 ## Look
 - A new **DEEP_LOOK** next to `OUTDOOR_LOOK` / `DUNGEON_LOOK`: near-black ambient, warm lamp light
-  from the beetle, aether glow on deepglass seams only. **It needs the user's sign-off**, as the
+  from the beetle, aether glow on deepglass seams only (`WorldLook.DEEP_LOOK`). **Approved in step 402**, as the
   lighting look is approved and locked (CLAUDE.md).
-- Darkness is drawn as one screen-space light mask (the beetle, flares and waypoints as circles), not
+- Darkness is drawn as one screen-space light mask (`DeepLight`, `hush.gdshader`: the beetle, flares and waypoints as circles), not
   as dozens of real lights, for the performance budget (`docs/perf`).
 
 ## Build plan (for the steps in the roadmap)

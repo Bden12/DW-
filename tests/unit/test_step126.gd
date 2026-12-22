@@ -198,11 +198,13 @@ func test_the_squad_runs_under_and_surfaces() -> void:
 		e._physics_process(0.05)
 		for i in members.size():
 			var m: Enemy = members[i]
+			var from := m.global_position
 			m._physics_process(0.05)
-			# No physics frames run in a unit test, so the body does not move itself: apply its velocity.
+			# Outside a physics frame move_and_slide() steps by the frame's time, not by this 0.05 (nothing, or a third of
+			# it under --fixed-fps): put the body exactly where its velocity takes it.
 			var flat := Vector3(m.velocity.x, 0.0, m.velocity.z) * 0.05
 			if m._state == Enemy.State.TRAVEL:
-				m.global_position += flat
+				m.global_position = Vector3(from.x + flat.x, m.global_position.y, from.z + flat.z)
 			worst = maxf(worst, flat.length())
 			if m.buried:
 				buried_seen += 1
