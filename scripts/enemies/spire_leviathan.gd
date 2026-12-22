@@ -153,7 +153,7 @@ var tornado: WaterTornado
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, _p_affinity: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
-	stats.hp *= Tuning.LEVIATHAN_HP_MULT
+	stats.hp *= Tuning.LEVIATHAN_HP_MULT * Difficulty.early_boss_mult(p_kind, p_mode)
 	stats.defense *= Tuning.LEVIATHAN_DEF_MULT
 	set_stats(stats)
 	hit_size = 1.6   # the head reaches past the capsule (tools/hitbox_audit.gd)

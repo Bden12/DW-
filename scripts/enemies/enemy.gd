@@ -1758,6 +1758,7 @@ func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: boo
 	# Unblockable hits are the telegraphed specials: a player can step out of them.
 	result["telegraphed"] = not can_block
 	result["guardable"] = guardable
+	result["by"] = kind   # who dealt it (the balance report)
 	if tag != "":
 		result[tag] = true   # e.g. "guard_break" (a Bulwark Stance holds it, step 130)
 	var before := target_c.hp

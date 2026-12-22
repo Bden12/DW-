@@ -78,7 +78,7 @@ static func enemy_numbers(kind: String, level: int, mode: Enums.Mode, variant: E
 	var at := StatBlock.at_level(s, g, level)
 	var m := VariantRoller.mults(variant)
 	var boss: bool = d.get("boss", "") != ""
-	at.hp *= m.hp * Difficulty.mode_hp_mult(mode)
+	at.hp *= m.hp * Difficulty.mode_hp_mult(mode) * Difficulty.early_boss_mult(kind, mode)
 	if not boss and Encounter.ROLES.has(kind):
 		at.hp *= float(Tuning.KIND_HP.get(kind, Tuning.ROLE_HP.get(Encounter.role(kind), 1.0)))
 	at.defense *= m.def

@@ -1303,6 +1303,10 @@ const SHOP_TOP_GRADE := Enums.Grade.GAMMA
 const CHIP_DROP_MULT := 1.15
 const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0 * CHIP_DROP_MULT, "disk": 6.0}
 ## Playtest 1: the Spire Leviathan has 20% more base HP and 10% more Defense, on every mode.
+## Step 385 (Hard pass): above Normal every region is met at your level, so the first two regions' end bosses, whose HP was set
+## for early builds, fell in half the time of the later ones. Their HP is multiplied by this from Hard up. Gauges and
+## breakable parts stay shares of the full HP: sized to the old HP, topples came so often that openings ate the extra HP.
+const EARLY_BOSS_HP := {"Spire Leviathan": 2.0, "Gloam Matriarch": 1.75}
 const LEVIATHAN_HP_MULT := 1.2
 const LEVIATHAN_DEF_MULT := 1.1
 ## Pickups: shards and gold fly to you from this far; items need you to walk over them.

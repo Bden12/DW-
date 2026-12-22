@@ -107,7 +107,7 @@ func next_phase(p: String) -> void:
 
 func _report() -> void:
 	var out := {
-		"build": String(BuildPresets.active),
+		"build": String(BuildPresets.active), "stage": _flag_value("--stage"),
 		"kills": _kills, "hits": _hits, "area_level": _area_level, "enemy_levels": _enemy_levels,
 		"loot": _loot, "loot_sources": arena.loot.tally, "econ": _econ, "sims": _sims, "boss_time": boss_time, "hard_boss_time": _hard_time,
 		"normal_run": run_record.get("time", -1.0), "hard_run": _hard_record.get("time", -1.0),
@@ -271,6 +271,12 @@ func _on_hit_taken(_w, r: Dictionary, landed: bool = true) -> void:
 	h.skilled = h.get("skilled", 0.0) + dmg / real_hp * skill
 	if r.get("hazard", false):
 		h.trap = h.get("trap", 0.0) + dmg / real_hp
+	# Step 385: which kind the skilled player's damage comes from, and the biggest single blow.
+	var by: String = r.get("by", "trap" if r.get("hazard", false) else ("status" if r.get("dot", false) else "other"))
+	var src: Dictionary = h.get("by", {})
+	var row: Array = src.get(by, [0.0, 0, 0.0])   # skilled share, hits, biggest blow
+	src[by] = [row[0] + dmg / real_hp * skill, row[1] + 1, maxf(row[2], dmg / real_hp)]
+	h.by = src
 	_hits[area] = h
 	_sim_hit("bot", dmg / real_hp, area, real_hp)
 	_sim_hit("dodger", dmg / real_hp * (1.0 if plain else DODGE_TAKEN), area, real_hp)

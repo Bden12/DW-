@@ -182,7 +182,7 @@ HP is unchanged (base 3400, +240/level). Attack gaps 1.9 / 1.7 / 1.5 s by phase 
 1.7 / 1.3 s. Hard: ×0.85 gaps; warnings unchanged. No Stormwing adds any more (rule 7): the
 Drowning's rising water is what changes the fight.
 
-- **Playtest 1 tuning:** the Spire Leviathan has +20% base HP and +10% Defense on every mode (`Tuning.LEVIATHAN_HP_MULT`, `LEVIATHAN_DEF_MULT`); the break gauge and crown scale with its HP. Chip drops are 15% more likely (`Tuning.CHIP_DROP_MULT`, GDD 07).
+- **Playtest 1 tuning:** the Spire Leviathan has +20% base HP and +10% Defense on every mode (`Tuning.LEVIATHAN_HP_MULT`, `LEVIATHAN_DEF_MULT`); the break gauge and crown scale with its HP. From Hard up it has ×2 HP and the Gloam Matriarch ×1.75 (`Tuning.EARLY_BOSS_HP`, step 385, GDD 09). Chip drops are 15% more likely (`Tuning.CHIP_DROP_MULT`, GDD 07).
 
 ## The Gloam Matriarch (steps 156-157, plan rows 137-138)
 

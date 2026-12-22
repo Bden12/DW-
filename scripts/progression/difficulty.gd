@@ -33,6 +33,11 @@ static func mode_hp_mult(mode: Enums.Mode) -> float:
 	return Tuning.MODE_ENEMY_HP[int(mode)]
 
 
+## A region 1-2 end boss's extra HP above Normal (Tuning.EARLY_BOSS_HP); 1.0 for everything else.
+static func early_boss_mult(kind: String, mode: Enums.Mode) -> float:
+	return 1.0 if mode == Enums.Mode.NORMAL else float(Tuning.EARLY_BOSS_HP.get(kind, 1.0))
+
+
 static func mode_dmg_mult(mode: Enums.Mode) -> float:
 	return Tuning.MODE_ENEMY_DMG[int(mode)]
 

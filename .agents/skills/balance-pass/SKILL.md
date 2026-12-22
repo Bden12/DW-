@@ -33,6 +33,9 @@ python3 tools/balance_report.py /tmp/run*.log
 - Sanity first: the "Normal run" time must not be -1 and Normal rooms (`N:a`…) must appear.
 - Grep the report; never paste a raw log. `tools/boss_hits.gd` prints each boss blow's size.
 
+- **Hard:** `--spire --normal-only --stage hard[:thin|strong] [--line magmaul] [--lv N]` (also with `--region`) starts the bot as that `BuildStages` row in its mode
+  (step 385); the old Hard run after a Normal Spire uses a starter kit, ignore it. The report's `N:` rows are then Hard's.
+
 ## 3. Read it against the targets (GDD 09: Balance pass, Balance model, Boss balance)
 - Targets are for the **skilled** player (dodges, guards, parries); the plain dodger and the bot
   (never dodges, immortal in the dungeon) are the floor and ceiling.

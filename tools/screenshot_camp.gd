@@ -131,7 +131,7 @@ func _process(_delta: float) -> bool:
 				m.push("Equipment", func(): return GameMenus.equipment_page(m, player))
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
-			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "options":   # root: the pause menu's first page (step 354)
+			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "options", "loadouts":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -177,6 +177,19 @@ func _process(_delta: float) -> bool:
 					GameSettings.set_value("loot_rarity", 2)   # Rare or below, grade Any (not saved)
 					GameSettings.set_value("loot_tier", 0)
 					m.push("Loot filter", func(): return GameMenus._loot_filter_page(m, player))
+				if view == "loadouts":   # step 382: one as worn, one with a gone piece and another weapon, one empty
+					var bark: GearItem = inv.gear[inv.gear.size() - 1]
+					player.toggle_armor(bark)
+					var spare := GearItem.of_armor(SliceContent.armor("Scout Board"), Enums.Rarity.RARE, 1)
+					inv.add_gear(spare)
+					player.toggle_armor(spare)
+					player.equip_weapon(inv.gear[2])
+					Loadouts.store(player, 1)
+					player.toggle_armor(spare)
+					inv.remove_gear(spare)
+					player.equip_weapon(w)
+					Loadouts.store(player, 0)
+					m.push("Loadouts", func(): return GameMenus._loadouts_page(m, player))
 				if view == "dismantle":
 					var dg: GearItem = inv.gear[2]
 					inv.add_material(SliceContent.component_id("Longblade"), 7)
@@ -408,6 +421,9 @@ func _process(_delta: float) -> bool:
 			if tm.entries[k].get("map_state", "") in [TreeMap.BUY, TreeMap.POOR]:
 				tm.move_to(k)
 				break
+	if frames == 40 and view == "loadouts":
+		var m: MenuScreen = arena.menu
+		(m._list.get_child(1) as Button).grab_focus()
 	if frames == 40 and view == "bag":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(6) as Button).grab_focus()

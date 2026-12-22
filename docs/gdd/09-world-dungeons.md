@@ -1061,6 +1061,27 @@ and the boss twists (GDD 18). Darkness (Lanternlight) is the scene's: see GDD 22
 - **Fixes to the original's complaints**: walls and props between the camera and the player **fade out**; a **minimap** (corner; in the slice it rotates with the camera and reveals rooms within 7 m) plus a full map (M / D-pad left) that fills in as you explore; ambush rooms auto-frame so the whole room fits on screen.
 - **Zoom**: two levels (default and pulled back). Boss arenas use a wider fixed framing.
 
+### Balance pass (step 385): Hard, from the Hard start's build
+First pass with a build a Hard player would bring (`balance_run.gd -- --spire --stage hard`, `--region gloamfen --at dungeon --stage hard --lv 64`; GDD 22's
+expected Hard row, Lv 58, 640 tech; the level and tech are estimates). `power_table.gd` now prints every boss on every mode.
+
+**Finding:** from Hard up every region is met at your level +8, so the first two regions' end bosses, with HP set for early builds, fell sooner than on Normal.
+**Change:** `Tuning.EARLY_BOSS_HP` from Hard up: Spire Leviathan x2.0, Gloam Matriarch x1.75. Normal, regular enemies, boss blows and every other boss unchanged.
+
+| | Before | After |
+|---|---|---|
+| Leviathan, bot fight (Pyrefang) | 16, 36 s | 29 s (26 and 34 s at x1.75) |
+| Leviathan, bot fight (Magmaul) | 45 s | 52 s at x1.75; x2.0 not run |
+| Leviathan, skilled damage at a person's pace (Pyrefang) | 128%, 561% | 629% (accepted on Normal: ~630%) |
+| Gloam Matriarch, killed in | 12 s, no leap or Bog Flood seen | 35 s, both seen |
+
+Skilled share of max HP on Hard (Pyrefang, 6 Spire runs): A 37-80%, B 30-92% (one run 800%+), side 45-110%, C 53-101% (one run 419%), trial 9-28%, Sluiceguard's room
+117-476%. Most sit at 1-2x Normal's accepted 45-51%, as Hard should. Hollow rooms 42-147%, the Thornwarden's 203-292% (its called Elites and status ticks, not its
+own blows). The bot does not dodge what puts a status on it, so status-heavy rooms read high.
+**Still open:** one room a run spikes past 400% and it is a different one each time; the Thornwarden's room is the one to watch in play. Very Hard and Nightmare
+have the same factors from the table only. Skyreach, the Crucible and the fields were not run on Hard. Magmaul's strong tier is 3.9x its thin one.
+The Spire alone took tech from 640 to about 785, so Delta (800) should open around the end of Hard's first dungeon, sooner than the estimate in GDD 04.
+
 ### Balance pass (step 105, P1): Very Hard opens
 Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers
 x1.35 (Hard 1.2, `GateSiege.VERY_HARD_SPEED`), Leviathan gaps/dives/pipes x0.72 (Hard 0.85), six mire patches at once (four),
