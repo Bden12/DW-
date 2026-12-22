@@ -17,6 +17,8 @@ var hazard_tags: Array[StringName] = []
 var opens: Array = []
 var closes: Array = []
 var save_id: StringName = &""
+## Set: it won't turn, and its prompt says this instead (step 378: the Custodian guards generator 3).
+var lock_text := ""
 var save_key := ""
 var store: Dictionary = {}
 var is_turned := false
@@ -64,11 +66,21 @@ static func _mat(c: Color) -> StandardMaterial3D:
 func prompt() -> String:
 	if is_turned:
 		return ""
+	if lock_text != "":
+		return lock_text
 	return "turning the %s..." % valve_name if turning else "turn the %s" % valve_name
+
+
+## Locked: the prompt is a reason, not an action.
+func needs_button() -> bool:
+	return lock_text == ""
 
 
 func interact(p: PlayerController) -> void:
 	if is_turned or turning:
+		return
+	if lock_text != "":
+		p.notify.emit(lock_text)
 		return
 	turning = true
 	turn_left = Tuning.VALVE_TURN_SECONDS

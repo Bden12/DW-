@@ -130,6 +130,33 @@ func test_generators_lower_the_lift_and_wake_their_wings() -> void:
 	d.free()   # not queue_free: the runner never ends a frame, so a queued Crucible's walls stopped test_step27's shots
 
 
+## Step 378: generator 3 wakes the way out, so the Custodian comes first.
+func test_generator_three_waits_for_the_custodian() -> void:
+	var d := Crucible.new()
+	TestCase.tree.root.add_child(d)
+	var g: Valve = d.generators[2]
+	check(d.generators[0].lock_text == "" and d.generators[1].lock_text == "", "the first two are free")
+	var p := PlayerController.new()
+	var said := []
+	p.notify.connect(func(t): said.append(t))
+	g.interact(p)
+	check(not g.turning and said.size() == 1, "locked: it says why and doesn't turn")
+	check(not g.needs_button() and g.prompt() == g.lock_text, "the prompt gives the reason, no button")
+	check(d.lift_down.lock_text != "" and d.chute.lock_text != "", "so the lift and the chute stay dead")
+	d.custodian_room.cleared.emit(d.custodian_room)
+	g.interact(p)
+	check(g.turning and g.needs_button(), "the Custodian down: it turns")
+	p.free()
+	d.free()
+	# A saved run that had already started it stays started.
+	var again := Crucible.new()
+	TestCase.tree.root.add_child(again)
+	again.run.add_key(StringName(again.generators[2].save_key))
+	again.restore_run()
+	check(again.generators[2].is_turned and again.chute.lock_text == "", "a saved run keeps its generator")
+	again.free()
+
+
 func test_security_sweeps_sleep_until_their_room_seals() -> void:
 	var d := _crucible()
 	eq(d.sweeps.size(), 4, "four sweep rooms on Normal")
