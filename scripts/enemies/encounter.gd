@@ -338,6 +338,10 @@ static func waves(id: String, rng: RandomNumberGenerator, mode: int,
 		out[0].push_front({"kind": commander_kind(id), "count": 1, "variant": Enums.Variant.NORMAL})
 		led = true
 		rolled = true
+	elif led and not out[0].any(func(e): return EnemyProfiles.is_commander(e.kind)):
+		# Step 395: an "always" recipe whose line-up doesn't name its commander still brings it (the Overseer's
+		# and the Zenith Marshal's warbands stood leaderless).
+		out[0].push_front({"kind": commander_kind(id), "count": 1, "variant": Enums.Variant.NORMAL})
 	if led:   # step 67: every commander comes with one underling, right behind it in the wave
 		add_underling(out[0], rng)
 	if rolled:

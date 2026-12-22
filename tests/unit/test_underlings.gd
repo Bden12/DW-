@@ -93,8 +93,17 @@ func test_every_commander_has_exactly_one_underling() -> void:
 					else:
 						eq(under.size(), 0, "%s: no underling without a commander" % id)
 	check(commanders > 100, "enough commanders rolled to judge the odds (%d)" % commanders)
-	var share := float(kinds.Warden) / maxf(1.0, float(commanders))
-	check(share > 0.4 and share < 0.6, "50/50 Warden or Mender (%.2f Warden of %d)" % [share, commanders])
+	var pair := int(kinds.Warden) + int(kinds.Mender)   # step 395: an Overseer brings drones instead
+	var share := float(kinds.Warden) / maxf(1.0, float(pair))
+	check(share > 0.4 and share < 0.6, "50/50 Warden or Mender (%.2f Warden of %d)" % [share, pair])
+	# Step 395: every recipe that says "always" really has its own commander, in its waves and its field pack.
+	for id in Encounter.RECIPES:
+		if Encounter.RECIPES[id].get("commander", "never") != "always":
+			continue
+		var lead := Encounter.commander_kind(id)
+		eq(_kinds(Encounter.waves(id, rng, Enums.Mode.NORMAL)[0]).count(lead), 1, "%s brings one %s" % [id, lead])
+		var led := Encounter.pack(id, rng, Enums.Mode.NORMAL)
+		check(led.commander and led.commander_kind == lead and led.underling != "", "%s: its field pack is led by a %s" % [id, lead])
 	# The warband always has one; its pack form reports it.
 	var pk := Encounter.pack("warband", rng, Enums.Mode.NORMAL)
 	check(pk.commander and pk.underling in ["Warden", "Mender"], "the warband's pack carries its underling")
