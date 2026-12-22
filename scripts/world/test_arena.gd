@@ -263,6 +263,9 @@ func _build_camp() -> void:
 	camp.wager.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_wager(menu, p, self))
+	camp.fault_gate.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_fault(menu, p, self))
 
 
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
@@ -532,6 +535,9 @@ func _on_interact(p: PlayerController) -> void:
 func _on_gate_requested(p: PlayerController) -> void:
 	if in_wager():
 		hud.message("The Gate Disk can't open here. Cash out between waves instead.", 4.0)
+		return
+	if in_fault():
+		hud.message("The Gate Disk can't open here. Leave through the way out, or from the menu.", 4.0)
 		return
 	if region == &"" or not is_instance_valid(dungeon):
 		hud.message("You're already in camp.", 3.0)
@@ -1148,6 +1154,8 @@ func arm_overload(id: StringName, n: int) -> bool:
 func _overload_clear(id: StringName, n: int) -> void:
 	var was := OverloadLadder.best(progress, id)
 	var line := "Overload %d cleared." % n
+	if FaultRun.give_key(progress, n):   # step 401
+		line += " Your Fault Key is tier %d now." % n
 	for at in OverloadLadder.record_clear(progress, id, n):
 		var g := _overload_cache(n)
 		progress.inventory.gear.append(g)   # straight in, over the limit if need be: a full bag never costs you a cache
@@ -1213,8 +1221,10 @@ func _distorted_clear(d: Distortion) -> void:
 	var best := Distortion.best_key(d.dungeon_id)
 	if d.value() > int(progress.kills.get(best, 0)):
 		progress.kills[best] = d.value()
+	var key := FaultRun.distorted_key(d)   # step 401
+	var key_line := " Your Fault Key is tier %d now." % key if FaultRun.give_key(progress, key) else ""
 	get_tree().create_timer(5.0, false).timeout.connect(func():
-		hud.message("Distortion %d cleared. Best on this dungeon: %d." % [d.value(), int(progress.kills.get(best, 0))], 8.0))
+		hud.message("Distortion %d cleared. Best on this dungeon: %d.%s" % [d.value(), int(progress.kills.get(best, 0)), key_line], 8.0))
 
 
 ## The current region's dungeon name and records id (the camp and region 1: the Drowned Spire).
@@ -1237,6 +1247,8 @@ func dungeon_records_id() -> StringName:
 func _timer_text() -> String:
 	if in_wager():
 		return wager.panel_text()
+	if in_fault():
+		return (dungeon as FaultDungeon).fault.panel_text()
 	if is_instance_valid(field) and field is AetherworksField and (field as AetherworksField).runs != null:
 		var run_line: String = (field as AetherworksField).runs.timer_text()
 		if run_line != "":
@@ -1416,6 +1428,9 @@ func _on_portal_used(p: PlayerController) -> void:
 	var left := Pickup.sweep(get_children(), p, dungeon.layout.bounds())
 	if not left.is_empty():
 		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0, true)
+	if in_fault():
+		_leave_place(_fault_line())
+		return
 	var bag_before := progress.inventory.capacity
 	last_result = dungeon.run.finish(progress)
 	if dungeon.distortion:
@@ -1907,12 +1922,21 @@ func _fall_in_wager() -> void:
 ## Back to camp by any way out.
 func _leave_wager(line: String) -> void:
 	wager.release()
+	_leave_place(line)
+
+
+## Back to camp from a place the camp itself opens (the Wager's arena, an Aether Fault): no field, no parked run.
+func _leave_place(line: String) -> void:
 	ScreenTransition.run(self, player, "Frontier Camp", func():
-		if not in_wager():
+		var place: Node3D = wager if in_wager() else (dungeon if in_fault() else null)
+		if place == null:
 			return
-		remove_child(wager)
-		wager.queue_free()
+		if in_fault():
+			dungeon.run.abandon()
+		remove_child(place)
+		place.queue_free()
 		wager = null
+		dungeon = null
 		_clear_loose()
 		region = &""
 		zone = "camp"
@@ -1928,6 +1952,117 @@ func _leave_wager(line: String) -> void:
 		hud.message(line, 8.0))
 
 
+# --- Aether Faults (step 401; GDD 11) ---------------------------------------------------------
+
+## For tests and tools: the next Fault is drawn from this seed (0 = a fresh one).
+var forced_fault_seed := 0
+
+
+func in_fault() -> bool:
+	return is_instance_valid(dungeon) and dungeon is FaultDungeon
+
+
+## Into a Fault of tier `tier` from the camp's gate, as the Wager: the camp waits out of the tree and a run parked by a
+## Gate Disk keeps waiting. The key is never spent, so leaving or quitting costs only the run.
+func enter_fault(p: PlayerController, tier: int) -> bool:
+	var from := FaultRooms.open_for(progress)
+	if region != &"" or in_fault() or tier < 1 or tier > FaultRun.key_of(progress) or from.is_empty():
+		return false
+	if menu.is_open():
+		menu.close()
+	if camp.is_inside_tree():
+		remove_child(camp)
+	if music:
+		music.stop()
+	_clear_loose()
+	region = &"fault"
+	_disk_base = -1
+	var f := FaultDungeon.new()
+	f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from)
+	f.entry_level = Difficulty.entry_level(progress.level, f.mode)
+	dungeon = f
+	add_child(f)
+	f.room_sealed.connect(_on_room_sealed)
+	f.room_cleared.connect(_on_room_cleared)
+	f.enemy_spawned.connect(_track_enemy)
+	f.portal_used.connect(_on_portal_used)
+	f.exit_requested.connect(ask_leave_fault)
+	f.meter_changed.connect(_on_fault_meter)
+	f.closed.connect(_on_fault_closed)
+	f.said.connect(func(text): hud.message(text, 7.0, true))
+	f.run_started.connect(func(): hud.message("The clock is running. Clear rooms to fill the meter and wake the Warden.", 6.0))
+	for r in f.rooms:
+		r.wave_started.connect(_on_wave_started)
+	hud.minimap.rects = f.map_rects
+	hud.minimap.start_trip(f.layout.bounds())
+	hud.minimap.event_marks = []
+	hud.siege = null
+	hud.boss = null
+	_place(p, f.arrival_point())
+	_frame_map()
+	f.exit_door.disarm()
+	Sfx.play("void_pass", p.global_position, 0.0, 1.0, true)
+	return true
+
+
+func _on_fault_meter(full: bool) -> void:
+	if full:
+		hud.message("The meter is full. The Warden's gate opens to the north!", 7.0, true)
+	else:
+		hud.message("Room cleared. The meter stands at %d%%." % roundi((dungeon as FaultDungeon).fault.meter() * 100.0), 5.0)
+
+
+## The Warden fell: the key and the records are written at once (nothing after this can lose them), and tiers gained
+## pay a chest's worth of loot each.
+func _on_fault_closed(tiers: int) -> void:
+	var f := dungeon as FaultDungeon
+	var best := f.fault.settle(progress)
+	for i in tiers:
+		for d in loot.roll_drops(rng, "chest", dungeon_level_here(f), f.mode, f.overload):
+			drop_item(f.portal.global_position + Vector3(2.0 * (i - 1), 0, 2.0), LootFactory.make(rng, d, f.mode))
+	autosave()
+	_stinger(&"cleared")
+	hud.banner("Fault closed\n%s" % ("Out of time" if tiers == 0 else "Your key: tier %d" % FaultRun.key_of(progress)))
+	get_tree().create_timer(5.0, false).timeout.connect(func():
+		hud.banner("")
+		if in_fault():
+			hud.message(_fault_line() + (" New best!" if best else ""), 10.0, true))
+
+
+## The level a Fault's enemies stand at.
+func dungeon_level_here(d: DungeonBase) -> int:
+	return Difficulty.enemy_level(d.zone_min, d.zone_max, d.entry_level, d.mode)
+
+
+func _fault_line() -> String:
+	var f := (dungeon as FaultDungeon).fault
+	if f.climbed > 0:
+		return "Tier %d closed in %s: your key climbs %d, to tier %d." % [f.tier, FaultRun.clock(f.used()), f.climbed,
+			FaultRun.key_of(progress)]
+	if f.gained > 0:
+		return "Tier %d closed in %s. Your key is already past it, at tier %d." % [f.tier, FaultRun.clock(f.used()),
+			FaultRun.key_of(progress)]
+	return "Tier %d closed, past the clock: your key stays at tier %d." % [f.tier, FaultRun.key_of(progress)]
+
+
+## Walking out early, by the door or the menu.
+func ask_leave_fault(p: PlayerController) -> void:
+	if not in_fault() or menu.is_open() or p.is_dead():
+		return
+	menu.footer = Callable()
+	menu.ask("Leave the Fault?", "The run ends here. Your key keeps its tier, and you keep what you picked up.",
+		"Yes, leave", "No, stay", func():
+			if in_fault() and not player.is_dead():
+				_leave_place("You leave the Fault. Your key stays at tier %d." % FaultRun.key_of(progress)))
+
+
+## A fall costs time, more each time, and nothing else: back to the last room you cleared.
+func _fall_in_fault() -> void:
+	var cost := (dungeon as FaultDungeon).fault.fall()
+	hud.banner("Knocked out!" + ("\n%d seconds lost" % roundi(cost) if cost > 0.0 else ""))
+	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func(): _respawn(true))
+
+
 # --- Knock-out --------------------------------------------------------------------------------
 
 func _on_player_died(_who: Combatant) -> void:
@@ -1937,6 +2072,9 @@ func _on_player_died(_who: Combatant) -> void:
 	player.statuses.active.clear()
 	if in_wager():
 		_fall_in_wager()
+		return
+	if in_fault():
+		_fall_in_fault()
 		return
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
@@ -1997,7 +2135,7 @@ func surface_at(p: Vector3) -> String:
 func zone_at(p: Vector3) -> String:
 	if region == &"":
 		return "camp"
-	if in_wager():
+	if in_wager() or in_fault():
 		return "dungeon"   # its light, its sound, its score
 	# The Spire lies far north of the field: anything north of halfway between them is the Spire.
 	if p.z < (DrownedSpire.ENTRANCE_Z + SaltmereFlats.TOP_Z) * 0.5:

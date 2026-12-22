@@ -143,6 +143,11 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		"action": func(): Compendium.push(menu, p)})
 	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
 		"action": func(): menu.push("Options", func(): return options_page(menu))})
+	if scene and scene.has_method("in_fault") and scene.in_fault():   # step 401: the way out from deep inside
+		out.append({"text": "Leave the Fault", "icon": "quit", "desc": "Ends the run and goes back to camp. Your key keeps its tier.",
+			"action": func():
+				menu.close()
+				scene.ask_leave_fault(player)})
 	if scene:
 		out.append({"text": "Controls", "icon": "controls", "desc": controls_text(), "rich": true})
 		out.append({"text": "Save game", "icon": "save",
@@ -2287,6 +2292,49 @@ static func _wager_page(menu: MenuScreen, player: PlayerController, scene: Node)
 				ScreenTransition.run(scene, player, "The Long Wager", func(): scene.enter_wager(player, m))})
 	out.append({"text": "Wagermarks", "icon": "gold", "tag": WagerRun.marks(p.wagermarks), "disabled": true,
 		"desc": "What the wager pays. There is nothing to spend them on yet; they are kept for when there is."})
+	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+# --- Aether Faults (step 401; GDD 11) ---------------------------------------------------------
+
+## The camp's Fault gate: pick a tier up to your key's and go in. `scene` needs enter_fault(player, tier).
+static func open_fault(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	var st := {"tier": FaultRun.key_of(player.progress)}
+	menu.footer = footer_for(player)
+	menu.open("Aether Fault", func(): return _fault_page(menu, player, scene, st),
+		"A race against the clock. Close it in time and your key opens a harder one.")
+
+
+static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node, st: Dictionary) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var key := FaultRun.key_of(p)
+	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers; too late and it keeps its tier, but the run still pays.\n\nA fall costs %d seconds, and each one costs more than the last." % [
+		roundi(Tuning.FAULT_TIME / 60.0), roundi(Tuning.FAULT_FALL_COST)]
+	if key == 0:
+		out.append({"text": "Locked", "icon": "lock", "disabled": true, "tag": "Sovereign on Nightmare",
+			"desc": "Beat the Zenith Sovereign on Nightmare to open Overload and Aether Faults.\n\n" + rules})
+		out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+		return out
+	var n: int = st.tier
+	out.append({"text": "Open a tier %d Fault" % n, "icon": "mode", "color": UiStyle.danger(),
+		"desc": "%s\n\n%s" % [OverloadLadder.describe(n), rules],
+		"action": func():
+			menu.close()
+			ScreenTransition.run(scene, player, "Aether Fault", func(): scene.enter_fault(player, n))})
+	for by in [1, 5, -1, -5]:
+		var to := clampi(n + by, 1, key)
+		out.append({"text": "%s by %d" % ["Raise" if by > 0 else "Lower", absi(by)], "icon": "mode",
+			"tag": "Tier %d" % to if to != n else ("your key" if by > 0 else "lowest"), "disabled": to == n,
+			"desc": "%s\n\nYour key opens any tier up to %d. A stronger Overload clear, or a Distorted one on Nightmare, can raise it too." % [
+				OverloadLadder.describe(to), key],
+			"action": func():
+				st.tier = to
+				menu.refresh()})
+	out.append({"text": "Best Fault", "icon": "book", "disabled": true,
+		"tag": "tier %d in %s" % [p.fault_best, FaultRun.clock(p.fault_time)] if p.fault_best > 0 else "none yet",
+		"desc": "The highest tier you have closed inside the clock, and your best time on it."})
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 	return out
 

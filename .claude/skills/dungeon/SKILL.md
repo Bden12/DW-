@@ -7,6 +7,8 @@ description: Build or extend a ShardFall dungeon: TileLayout text map, rooms, am
 
 Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design, Secrets) and GDD 14 (hazards). The standing rules are in AGENTS.md.
 
+**A new dungeon also lends rooms to Aether Faults** (step 401): one row in `FaultRooms.DATA` (hazards that `FaultDungeon.lay` knows, recipes that need nothing from the ground) and its look in `FaultRooms.theme`.
+
 **A new dungeon extends `DungeonBase`** (`scripts/world/dungeon_base.gd`, step 144): it sets the settings in `_init`
 (`dungeon_id`, band, `secrets`/`secret_marks`, `theme`, `affinity`, `hard_extras`, urns/mimic, `key_line`), builds in
 `_build()` with the base helpers (`_ambush`, `_trigger`, `_chest`, `_shrine`, `_hazard`, `_seal_secrets`, `_urns`,

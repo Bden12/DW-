@@ -18,7 +18,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 08 | [Enemies & variants](08-enemies-variants.md) |
 | 09 | [World, dungeons & camera](09-world-dungeons.md) |
 | 10 | [Difficulty](10-difficulty.md) |
-| 11 | [Endgame systems](11-endgame.md) (corruption; the Aether Faults ranked ladder, design) |
+| 11 | [Endgame systems](11-endgame.md) (corruption; the Aether Faults, first playable built: a timed run with a meter and a Warden; its ranked ladder, design) |
 | 12 | [Co-op notes](12-coop.md) |
 | 13 | [Vertical slice content & backlog](13-slice-backlog.md) |
 | 14 | [Floor hazards & dungeon themes](14-hazards.md) |
@@ -67,4 +67,5 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Boss unique**: a relic only one boss or mini-boss drops, with a small chance and pity (GDD 06).
 - **Masterwork (Mk)**: Forge upgrades of any piece, Mk 1-10 (GDD 06).
 - **Long Wager / Wagermarks / stake**: the endless arena gamble, its currency, and the extra pay a modifier adds to later waves (GDD 23).
+- **Aether Fault / Fault Key / Warden**: the timed endgame run, the tier it lets you open, and the boss that ends it (GDD 11).
 - **Mastery perk**: a weapon-family perk, unlocked by tech or rolled on a drop (GDD 06 Weapon perks).
