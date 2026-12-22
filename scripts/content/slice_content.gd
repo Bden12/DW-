@@ -3,13 +3,22 @@ class_name SliceContent
 ## (These will move to .tres files in data/ once the editor workflow is set up.)
 
 
+## Step 399 (owner): an evolution specialises in the group of weapon families its tree helps most, not in one type.
+## Every family is in exactly one of these. Hunter's: quick, precise or bleeding/burning weapons (the hunt tree: crits, Bleed, Burn,
+## dodge, Haste). Titan's: heavy and stunning ones (the mountain tree: charged blows, guard, stuns).
+const HUNTER_ARMS := ["Longblade", "Twinblades", "Thin Axe", "Honed Axe", "Spear", "Rapier", "Gauntlets", "Talons",
+	"Handcannon", "Rifle", "Scattergun", "Burner"]
+const TITAN_ARMS := ["Greatblade", "Double-Head Axe", "Lance", "Warhammer", "Mace", "Flail", "Breakers", "Launcher", "Lobber"]
+
+
 static func cindrel() -> CreatureFormDef:
 	var f := CreatureFormDef.new()
 	f.id = &"cindrel"
 	f.display_name = "Cindrel"
 	f.stage = Enums.Stage.BASE
 	f.element = Enums.Element.FIRE
-	f.specialty = Enums.WeaponType.SLASH
+	f.arms.assign(["Longblade", "Twinblades", "Greatblade", "Thin Axe"])
+	f.arms_name = "Blades"
 	f.base_stats = StatBlock.make(150, 60, 70, 95, 55, 55, 75)
 	f.base_stats.resistances = [0.0, 150.0, -50.0, 0.0, 0.0, 50.0]
 	f.growth = StatBlock.make(14, 4, 3, 3, 2, 2, 2)
@@ -21,14 +30,15 @@ static func cindrel() -> CreatureFormDef:
 	return f
 
 
-## Advanced, Slash line: quick and sharp. Keeps Slash as its specialty.
+## Advanced, the hunt: quick and sharp. Specialises in HUNTER_ARMS.
 static func pyrefang() -> CreatureFormDef:
 	var f := CreatureFormDef.new()
 	f.id = &"pyrefang"
 	f.display_name = "Pyrefang"
 	f.stage = Enums.Stage.ADVANCED
 	f.element = Enums.Element.FIRE
-	f.specialty = Enums.WeaponType.SLASH
+	f.arms.assign(HUNTER_ARMS)
+	f.arms_name = "Hunter's arms"
 	f.base_stats = StatBlock.make(200, 80, 95, 105, 65, 70, 105)
 	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 50.0]
 	f.growth = StatBlock.make(17, 5, 4, 3, 2, 3, 3)
@@ -36,20 +46,21 @@ static func pyrefang() -> CreatureFormDef:
 	f.color = Color(0.93, 0.91, 0.88)   # white coat like Cindrel's fox; black markings come from the fire accent
 	f.body_radius = 0.5
 	f.body_height = 1.9
-	f.blurb = "A lean fire-wolf with blades of flame along its jaw. Fast and sharp: Slash stays its specialty."
+	f.blurb = "A lean fire-wolf with blades of flame along its jaw. Fast and sharp: it masters quick, precise weapons."
 	f.archetype = "Skirmisher"
-	f.playstyle = "The fastest form, with sharp STR but less HP and DEF than Magmaul. It wins by never standing still: its tree stacks dodge chance, Haste and Bleed, and suits quick, light Slash weapons."
+	f.playstyle = "The fastest form, with sharp STR but less HP and DEF than Magmaul. It wins by never standing still: its tree stacks dodge chance, Haste and Bleed, with crits and Burn on top, and suits weapons that hit fast, bleed or crit: light blades, spears, claws and guns."
 	return f
 
 
-## Advanced, Blunt line: slow and heavy. Its specialty changes to Blunt (the pivot).
+## Advanced, the mountain: slow and heavy. Specialises in TITAN_ARMS.
 static func magmaul() -> CreatureFormDef:
 	var f := CreatureFormDef.new()
 	f.id = &"magmaul"
 	f.display_name = "Magmaul"
 	f.stage = Enums.Stage.ADVANCED
 	f.element = Enums.Element.FIRE
-	f.specialty = Enums.WeaponType.BLUNT
+	f.arms.assign(TITAN_ARMS)
+	f.arms_name = "Titan's arms"
 	f.base_stats = StatBlock.make(250, 65, 110, 135, 70, 50, 60)
 	f.base_stats.resistances = [0.0, 150.0, -25.0, 0.0, 0.0, 100.0]
 	f.growth = StatBlock.make(21, 4, 4, 4, 3, 2, 1)
@@ -57,9 +68,9 @@ static func magmaul() -> CreatureFormDef:
 	f.color = Color(0.93, 0.91, 0.88)   # white coat like the rest of the fox line; black from the fire accent
 	f.body_radius = 0.85   # broad shoulders and arms (tools/hitbox_audit.gd)
 	f.body_height = 2.2
-	f.blurb = "A hulking magma brute with fists like cooling rock. Slow and tough: its specialty becomes Blunt."
+	f.blurb = "A hulking magma brute with fists like cooling rock. Slow and tough: it masters heavy weapons that stagger."
 	f.archetype = "Bruiser"
-	f.playstyle = "The most HP, STR and DEF, and the lowest SPD. It stands its ground: its tree rewards fully charged blows, blocking and parries, and stunning or Numbing what it hits. Best with heavy Blunt weapons."
+	f.playstyle = "The most HP, STR and DEF, and the lowest SPD. It stands its ground: its tree rewards fully charged blows, blocking and parries, and stunning or Numbing what it hits. Best with weapons that hit hard and stagger: greatblades, great axes, hammers, lances and launchers."
 	return f
 
 
@@ -80,7 +91,7 @@ static func evolutions() -> Array:
 	py.to_form = &"pyrefang"
 	py.requirements = [
 		EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15),
-		_tech_req(Enums.WeaponType.SLASH, 300),
+		EvolutionRequirement.make(EvolutionRequirement.Kind.BEST_TECH, 300),
 		_mode_req(&"drowned_spire", Enums.Mode.NORMAL),
 	]
 	var mm := EvolutionDef.new()
@@ -90,17 +101,11 @@ static func evolutions() -> Array:
 	str_req.stat = Enums.Stat.STR
 	mm.requirements = [
 		EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15),
-		_tech_req(Enums.WeaponType.BLUNT, 300),
+		EvolutionRequirement.make(EvolutionRequirement.Kind.BEST_TECH, 300),
 		str_req,
 		EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_TIME, 1200, &"drowned_spire"),
 	]
 	return [py, mm]
-
-
-static func _tech_req(t: Enums.WeaponType, amount: float) -> EvolutionRequirement:
-	var r := EvolutionRequirement.make(EvolutionRequirement.Kind.TECH, amount)
-	r.weapon_type = t
-	return r
 
 
 static func _mode_req(dungeon: StringName, m: Enums.Mode) -> EvolutionRequirement:

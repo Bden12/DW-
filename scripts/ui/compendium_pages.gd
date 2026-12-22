@@ -451,7 +451,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level × mode" % B.num(Tuning.TECH_PER_HIT))
 	tb += B.table(["Tech", "Curve", "Hit bonus"], [0, 150, 400, 800, 1300, 1900, 2600].map(func(t): return [str(t), B.mult(TechProgress.curve_factor(t)), B.mult(DamageCalc.tech_mult(t))]))
 	tb += B.table(["Factor", "Value"], [
-		["Specialty type", B.mult(Tuning.SPECIALTY_MULT)],
+		["Weapon your form specialises in", B.mult(Tuning.SPECIALTY_MULT)],
 		["Blocked hit", B.mult(Tuning.BLOCKED_TECH_MULT)],
 		["Catch-up (type below %s of your best)" % B.pct(Tuning.CATCHUP_FRACTION), B.mult(Tuning.CATCHUP_TECH_MULT)],
 		["Enemies over Lv %d, while under %d tech" % [Tuning.TECH_LATE_ENEMY_LV, int(Tuning.TECH_LATE_BELOW)], B.mult(Tuning.TECH_LATE_MULT)],
@@ -674,7 +674,7 @@ static func _guide_entry(c: Dictionary) -> Dictionary:
 ## Step 184: the forms, their numbers, and how to reach each.
 static func _forms_entry(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("You are a creature, not a class. Each form has its own stats, growth per level, specialty weapon type (its tech grows faster), resistances and spells. Evolving is permanent; the evolution page at the Evolution Shrine shows each requirement and whether you meet it.")
+	var b := B.p("You are a creature, not a class. Each form has its own stats, growth per level, specialty weapons (tech grows faster with them), resistances and spells. Evolving is permanent; the evolution page at the Evolution Shrine shows each requirement and whether you meet it.")
 	var rows: Array = []
 	for id in SliceContent.FORM_IDS:
 		var f := SliceContent.form(id)
@@ -683,13 +683,13 @@ static func _forms_entry(c: Dictionary) -> Dictionary:
 		for e in range(1, 6):
 			if f.base_stats.resistances[e] != 0.0:
 				res.append("%s %+d" % [ChipDef.ELEMENT_NAMES[e], roundi(f.base_stats.resistances[e])])
-		rows.append([f.display_name + (" ◄ you" if id == p.form_id else ""), Enums.WEAPON_TYPE_NAMES[f.specialty],
+		rows.append([f.display_name + (" ◄ you" if id == p.form_id else ""), f.arms_name,
 			"HP %s, STR %s, DEF %s, SPD %s" % [B.num(st.hp), B.num(st.strength), B.num(st.defense), B.num(st.speed)],
 			"+%s HP, +%s STR a level" % [B.num(f.growth.hp), B.num(f.growth.strength)], ", ".join(res),
 			", ".join(f.spells.map(func(s): return SliceContent.spell(s).display_name))])
 	b += B.table(["Form", "Specialty", "At Lv 1", "Growth", "Resistance", "Spells"], rows)
 	for id in SliceContent.FORM_IDS:
-		b += B.p("%s: %s" % [SliceContent.form(id).display_name, SliceContent.form(id).blurb])
+		b += B.p("%s: %s %s: %s." % [SliceContent.form(id).display_name, SliceContent.form(id).blurb, SliceContent.form(id).arms_name, SliceContent.form(id).arms_text()])
 	b += B.h("Evolutions")
 	var s: StatBlock = c.stats
 	for evo in SliceContent.evolutions():

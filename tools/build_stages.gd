@@ -61,7 +61,7 @@ const KITS := {
 		&"strong": {"grade": 4, "rarity": 4, "tech": 1580, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
 }
 
-## The weapon each evolved form carries (its specialty), and the bonus affixes a piece gets, best first.
+## The weapon each evolved form carries (one of its specialty weapons), and the bonus affixes a piece gets, best first.
 const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe"}
 const AFFIXES := {
 	&"weapon": [["pct", Enums.Stat.STR], ["crit", 0], ["pct", Enums.Stat.SPD]],

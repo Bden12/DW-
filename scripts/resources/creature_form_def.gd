@@ -6,7 +6,10 @@ extends Resource
 @export var display_name: String = ""
 @export var stage: Enums.Stage = Enums.Stage.BASE
 @export var element: Enums.Element = Enums.Element.NEUTRAL
-@export var specialty: Enums.WeaponType = Enums.WeaponType.SLASH
+## Step 399: the weapon FAMILIES this form specialises in (tech from them grows Tuning.SPECIALTY_MULT as fast): the
+## ones its tree helps most, across types. `arms_name` is what the group is called in menus.
+@export var arms: Array[String] = []
+@export var arms_name: String = ""
 @export var base_stats: StatBlock
 @export var growth: StatBlock
 @export var spells: Array[StringName] = []
@@ -21,6 +24,14 @@ extends Resource
 @export var archetype: String = ""
 ## Step 350: two or three plain sentences on how the form plays and what its tree leans into.
 @export var playstyle: String = ""
+
+
+func is_specialist(family: String) -> bool:
+	return arms.has(family)
+
+
+func arms_text() -> String:
+	return ", ".join(arms)
 
 
 func stats_at(level: int) -> StatBlock:
