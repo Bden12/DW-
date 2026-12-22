@@ -2033,6 +2033,7 @@ static func _forge_layer_confirm(menu: MenuScreen, player: PlayerController, g: 
 				menu.flash("Not yet: %s." % (PureCut.blocker(p, g) if pure else Aetherforge.blocker(p, g)))
 				return
 			player.recompute_stats()
+			player.refresh_weapon_look(g)
 			menu.play_forge("reroll")
 			menu.flash("%s is %s." % [g.base_name(), "Pure-cut" if pure else "Aetherforged"])
 			menu.back()})

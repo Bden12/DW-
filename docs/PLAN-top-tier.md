@@ -1,7 +1,7 @@
-# Top-tier gear: full corruption, Aetherforged, Pure-cut (rows T1-T6, T8 and T9 done, steps 405-407 and 410)
+# Top-tier gear: full corruption, Aetherforged, Pure-cut (rows T1-T10 done, steps 405-407, 410, 418-419)
 
 The last layers of the gear chase from [GDD 11](gdd/11-endgame.md). **The owner took every default in section 2**
-(22 Dec 2026), so "proposed" below reads as decided. T1-T6 and T9 are built and T8 is measured; T7 and T10-T12 are open. Numbers are worked out from
+(22 Dec 2026), so "proposed" below reads as decided. T1-T7, T9 and T10 are built and T8 is measured; T11 and T12 are open. Numbers are worked out from
 `Tuning`, not played.
 
 ## 1. Where it stood before step 405
@@ -125,14 +125,14 @@ Every type gets two sources. Keys match `BossUniques`, which the kill already us
 | T4 ✅ | Full corruption: odds, outcomes, Shatter refunds, locks, seed trade | new `ascension.gd` beside `corruption.gd` | `item-economy` | unit, with the odds simulated |
 | T5 ✅ | Blightwell page: the two gambles apart, odds, two questions, the result | `game_menus.gd`, `forge_flourish.gd` | `ui-feature`, `menu-fit` | unit, one render |
 | T6 ✅ | Mythic names, epithets, card and row layout | `gear_item.gd`, `slice_content.gd` | `ui-feature` | unit, one render |
-| T7 | Look: Ascended = cracked-crystal veins in the implicit's colour (never red); Aetherforged = a cue unlike Omega's aether trim | `model_library.gd` | `weapon-family` | sheet render; count against `docs/perf` |
+| T7 ✅ | Look: Ascended = cracked-crystal veins in the implicit's colour (never red); Aetherforged = a cue unlike Omega's aether trim | `model_library.gd` | `weapon-family` | sheet render; count against `docs/perf` |
 | T8 ✅ | **Measure the ceiling:** full builds through Faults at rising tiers; set both tiers | `tools/fault_ceiling.py`, GDD 09 | `balance-pass` | balance runs |
 | T9 ✅ | Faultglass, Aetherforge at the Forge, themed Fault cache | `fault_run.gd`, `test_arena.gd`, Forge pages | `item-economy` | unit, `fault_check` |
-| T10 | Pure Cut | as T9 | `item-economy` | unit |
+| T10 ✅ | Pure Cut | as T9 | `item-economy` | unit |
 | T11 | Prime Imprint | `prime_upgrade.gd`, Forge pages | `item-economy` | unit |
 | T12 | Docs: GDD 06, 07, 11, 22, Compendium, patch notes | docs | `docs-sync` | none |
 
-- **Order:** T1 to T6 are the first playable: seeds finally do something. T7, T8 and T11 can run beside each other after that. T10 waited for T8 and can start (the ladder stays ten tiers long).
+- **Order:** T1 to T6 are the first playable: seeds finally do something. T7, T8 and T11 can run beside each other after that. T10 waited for T8 (the ladder stays ten tiers long).
 - **Saves:** new fields default to empty and unknown ids load as none, as `perk` does. Aetherforged, Pure-cut and Faultglass fields come with their rows. A Mythic from before step 405 rolls its unique once on load. What a Shatter refunds is worked out from the item's levels, not saved.
 - **Loadouts** hold the piece itself (a bag index in the save) and use the name only for messages, so a renamed weapon still fits. A shattered one must show as gone, also after a save and load (test in T4).
 
