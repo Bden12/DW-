@@ -1311,7 +1311,7 @@ func _on_portal_used(p: PlayerController) -> void:
 	# Whatever still lies in the Spire comes with you (you can step in before you've looted).
 	var left := Pickup.sweep(get_children(), p, dungeon.layout.bounds())
 	if not left.is_empty():
-		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0)
+		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0, true)
 	var bag_before := progress.inventory.capacity
 	last_result = dungeon.run.finish(progress)
 	if dungeon.distortion:
@@ -1664,7 +1664,7 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 				hud.message(LootFilter.hud_line(item.item, LootFilter.salvage(p.progress, item.item, rng)), 4.0)
 				return true
 			if not inv.add_loot(item.item):
-				hud.message("Bag full! (%d / %d) Sell something at camp." % [inv.gear.size(), inv.capacity], 3.0)
+				hud.message("Bag full! (%d / %d) Sell something at camp." % [inv.gear.size(), inv.capacity], 3.0, true)
 				return false
 			var g: GearItem = item.item
 			hud.message("Picked up %s  [%d chip slots]" % [g.full_name(), g.chip_slots], 6.0)
