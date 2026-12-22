@@ -124,14 +124,14 @@ curve_factor      = (1 + current_tech / 400) ^ −1.2     # the higher your tech
 specialty_mult    = 2.0 if the weapon type is your form's specialty, else 1.0
 level_factor      = 1.0 (Lv 1–20), 0.66 (Lv 21–40), 0.40 (Lv 41–60), 0.25 (Lv 61+)
 enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
-late_mult         = 1.35 if the enemy is over Lv 40 and this weapon type is under 800 tech, else 1.0
+late_mult         = 1.65 if the enemy is over Lv 40 and this weapon type is under 800 tech, else 1.0
 ```
 ### The tech curve
 > **Step 195 (playtest 2):** the base is now **0.22** per hit (was 1.2): at the old pace a normal Region 1 + 2 run ended near 1200 tech in the main weapon type, now about 400 for the same hits (each step below takes about 5.5x the hits the table shows; the table is the 2.4-per-hit era and kept for its shape).
 >
 > **Step 235: accepted.** The 18 Dec 2026 Normal playtest (region 1, region 2 to the dungeon gate) found this pace right. Measured: about 160 tech in the main type after the region 1 Normal clear (Beta opens at the Leviathan). `tests/unit/test_progression.gd` pins it; change it only after a new playtest (GDD 09 "Accepted baseline").
 
-> **Step 373 (owner's call after a Normal clear at about 530 tech):** the base goes 0.22 to **0.24** (+9%), and hits on enemies **over Lv 55** give **×1.35** while that weapon type is **under 800** (Delta's requirement; `TECH_LATE_*`; not Cast). Worked out from the same hits, not played: a Normal clear ends near 590 (still Gamma), Delta opens a bit before the middle of Hard (was near its end), Hard ends near 950 and Very Hard near 1,300 (Epsilon). **Step 374 (owner):** the bonus starts **over Lv 40** (was 55), so most of the Aetherworks and all of Skyreach give it; a Normal clear then ends near 605.
+> **Step 373 (owner's call after a Normal clear at about 530 tech):** the base goes 0.22 to **0.24** (+9%), and hits on enemies **over Lv 55** give **×1.35** while that weapon type is **under 800** (Delta's requirement; `TECH_LATE_*`; not Cast). Worked out from the same hits, not played: a Normal clear ends near 590 (still Gamma), Delta opens a bit before the middle of Hard (was near its end), Hard ends near 950 and Very Hard near 1,300 (Epsilon). **Step 374 (owner):** the bonus is now **×1.65 over Lv 40** (was ×1.35 over 55), so most of the Aetherworks and all of Skyreach give it. Estimated again, replacing the figures above: a Normal clear ends near 640, Delta opens about a quarter into Hard, Hard ends near 1,040 and Very Hard near 1,370.
 
 Each weapon type's tech gets **progressively harder to raise as it climbs**, like an XP curve. Hits needed per grade for a specialty weapon at low level against even-level enemies (2.4 tech per hit before the curve; the base was cut from 3 to 2.25, then to 1.2, in Dec 2026 after play-testers skipped the early grades):
 
