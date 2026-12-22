@@ -239,7 +239,7 @@ Each set is a signature hazard plus supporting ones. Items marked **(new status)
 ### Lab / security (Thunder, Fire) — region 3's Grounds and Crucible (built: hazards step 216, puzzle pieces step 227; [PLAN-region3.md](../PLAN-region3.md))
 - **Laser gate** *(signature)*: the first *line sweep*: a cycling beam across a corridor (a red dashed warn line that fills in solid from the emitter and pulses fast in its last 0.25 s over a rising charge hum; the live beam is a glowing slab with a white-hot core, never dashed). Burn.
 - **Sweeper**: a beam turning like a clock hand, tall (find the gap) or **low** (0.5 m: jump it; sized by a unit test from the jump arc).
-- **Tripwire**: no damage; raises the alarm (three pips, then a lockdown and a drop pod).
+- **Tripwire**: no damage; raises the alarm (three pips, then a lockdown and a drop pod): the Grounds' Test Range, the Crucible's wings 1 and 3.
 - **Coolant vent**: an erupting point that Chills. **Conveyor**: a zone that carries you (and enemies). **Shock floor** shared from the Spire.
 
 Region 3 at a glance (R3-20, no retune by R3-19; damage is a share of max HP, `LaserHazard`, `FloorHazard`; Compendium has the live numbers per mode):
@@ -276,7 +276,15 @@ takes an optional `save_id` and stores `"<dungeon>/<id>"` in `PlayerProgress.puz
   - **Prism relay** (`PrismRelay`): an emitter, prisms and a receiver. Any blow (melee, a round, a spell, a relic blast: `ShotBreak`) turns a prism a quarter turn; the beam bends at each prism it meets into that prism's facing and opens the receiver's gates on arrival, then goes safe. The beam is a live laser (`LaserHazard` gates: warned, then hurts; it never hurts enemies). `PrismRelay.trace` is the pure rule.
   - **Breaker panel** (`BreakerPanel`): two to four switches. A laser group is safe only when every breaker in its `on` list is up and every one in its `off` list is down (`laser_on`); the gate group's rule is the solution, which a lab terminal on the same floor gives. Built on `LaserHazard.set_group_active`.
   - **Lab terminal** (`LabTerminal`): a log that **studies** a robot or experiment kind (its Compendium page gains the weakness line and you deal +10% to that kind for good: `PlayerProgress.studied`, `LabStudy`), unlocks a Forge **schematic** (`Schematics.unlock`), or gives a puzzle hint. Optional power, never a gate.
-  - **The alarm** (`LabAlarm`): three pips (HUD bell, filled and empty pips); a tripwire or a Sentry that sees you first adds one; one falls per 20 s of quiet. At three, a **lockdown** (20 s): a red circle for 2.5 s, then a drop-pod squad lands. Killing every Sentry or smashing the **alarm box** (`AlarmBox`, any blow) ends it early; the box silences the alarm for the trip. Pips always fall back and the alarm never blocks the route.
+  - **The alarm** (`LabAlarm`): three pips (HUD bell, filled and empty pips); a tripwire or a Sentry that sees you first adds one; one falls per 20 s of quiet. At three, a **lockdown** (20 s): a red circle for 2.5 s, then a drop-pod squad lands. Killing every Sentry or smashing the **alarm box** (`AlarmBox`, any blow) ends it early; the box silences the alarm for the trip. Pips always fall back and the alarm never blocks the route. An alarm hears only its own place's Sentries (`LabAlarm.accepts`).
+  - **The alarm in the Crucible** (step 411, `CrucibleAlarm`; wings 1 and 3, one alarm each, GDD 09), what a dungeon adds:
+    - Each wire or watching Sentry counts once until the pips are back at zero. A Sentry that came with an ambush room's wave never counts.
+    - The lockdown shuts no door: the wing's sleeping laser gates cycle, each starting with its full quiet gap, and the pod's red circle (2.5 s) shows on a corridor cell, never in a room or within 7 m of you.
+    - At most two pods a wing each run, and none while the last squad stands.
+    - It ends after 20 s, with the wing's last watching Sentry, with a smashed box, or when you leave the wing. A pod still falling is called off.
+    - In a sealed ambush room nothing raises it, the pips keep still, the lockdown's clock runs on and a falling pod is called off.
+    - A smashed box silences the wing and its wires go dark, until the wing's generator re-arms it; that happens only while another box still stands.
+    - A knock-out clears the alarm and its squad. A saved run keeps the smashed boxes, not the pips.
   - **Proving Range** (`ProvingRange`): optional timed trial on the Range (Gold 45 s, Silver 70 s, Bronze 100 s); pays shards and gold by grade and records your best (`PlayerProgress.proving_best`).
 
 ## Distorted twists (step 166, plan row B13b; GDD 22)

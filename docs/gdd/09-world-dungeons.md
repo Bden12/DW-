@@ -366,7 +366,7 @@ Packs sit by cell (`PACK_AT`), idol guards by `GUARD_AT`; toxic pools, spore tra
 vent); Stilthome's stone only travels home; the idol return is a root wall that withers, so a spoke cannot be skipped.
 ![Stilthome and the south fen](../screenshots/s136-gloamfen.png)
 
-Check: `tools/sh/check.sh --region gloamfen`; look: `render.sh screenshot_field gloamfen out.png`. Look (steps 141, 180, 191): region fog and height mist, murky water, fen ground and foliage tints, toxic ponds with a rot vat, fungus-cap pads, wet ground, root floors (research and notes in `docs/PLAN-region2.md`). **Still open:** Stilthome's huts (thatch roofs, rope walkway, nets), mist cards over the Mere and the Lilyreach, and mangrove roots for the Tanglewood walls (`docs/handoff/region2-look-part3.md`).
+Check: `tools/sh/check.sh --region gloamfen`; look: `render.sh screenshot_field gloamfen out.png`. Look (steps 141, 180, 191): region fog and height mist, murky water, fen ground and foliage tints, toxic ponds with a rot vat, fungus-cap pads, wet ground, root floors (research and notes in `docs/PLAN-region2.md`). Step 248 finished the look: Stilthome's huts with thatch, nets and a rope walkway, mist cards over the Mere and the Lilyreach (`GloamfenField._build_mist`), and mangrove roots on the Tanglewood walls (`FenWall`).
 
 ### Collision audit (step 192)
 Playtest: "Region 2 collision detection needs work." `tools/field_audit.gd -- gloamfen` builds the field on six seeds and
@@ -515,14 +515,25 @@ Check a room with `render.sh screenshot_crucible out.png room <glyph>`.
 - **Reactor Climb** (`CrucibleCourses.climb`, a 5 x 7 coolant pit north of the reactor lobby): a failing grate under a tall laser gate; a launch pad to the upper deck; two failing grates under a tall half-sweeper's arc; a cargo rail; a step pad and the goal on the gantry's bank (Hard adds a second gate across the rail's last hop). Every laser is tall: a low beam's height is absolute (0.5 m), so it never reaches a platform.
 - **Combination room `N`:** breakers A, B, C. The east door's fence burns until A and C are up and B is down; a decoy fence over the room's cache answers the other way ("A on = B off"). Two low sweepers and a conveyor lane run through it; a hint terminal gives the combination. Hard adds a ring-pulse security sweep (4 sweep rooms on Normal, 5 on Hard, as planned). The plan's rail crossing in this room is not built.
 - **Six events** (`CrucibleEvents`, set `aetherworks`, 4 of the 5 non-backtrack alcoves per run): containment breach, power surge, lost researcher, dormant racks, salvage drone, overclocked Sentry. The researcher's breaker puzzle was simplified to "clear the guard, lift the rack".
-- **Dressing:** lab, tank and reactor room themes from the wall kit (a proper prop pass with Blender props is still open).
-- **Bot:** `--region aetherworks --at dungeon` walks the whole route: Climb, generator 3, the lift down, shrine 3 and the arena's door. The plan's alarm in wings 1 and 3 is still not built.
+- **Dressing:** lab, tank and reactor room themes from the wall kit at first; step 274 replaced them with `LabDressing` and the Blender lab kit (Look, above).
+- **Bot:** `--region aetherworks --at dungeon` walks the whole route: Climb, generator 3, the lift down, shrine 3 and the arena's door.
 
 **Step 249 (R3-15b) added the Custodian** (`Custodian`, `custodian.gd`): alone on the gantry `U` (a placed NORMAL entry, no padding adds) with generator 3 behind it; clearing the room frees the generator (locked until then since step 381: `Valve.lock_text`, "The Custodian guards this generator"; before, it could be started mid-fight and the Custodian skipped) and drops its boss unique. A Bulwark's frame at x2, plated (a soft back), Shock-short-circuitable. **Lockdown** (red circle 1.2 s, then four posts on a square that closes from 10 m to 5.5 m over 9 s; two blows break a post and darken its two beams) always ends in a **vent** (back panel open 2.5 s, x1.5 damage, break gauge x2, plates and shield down); a low **sweep** (red circle, then a chest beam turns once: jump it); the shield bash is the basic. Phase 2 (half health) closes the square to 4.2 m in 7 s and turns the beam in 2.0 s. **Playtest 3 E4 (step 291):** **Piston stomp** (phase 1 on: three red circles march toward you, 1.0/1.3/1.6 s, then it stands planted 1.4 s: the opening) and **Static rain** (phase 2: one circle on you and four round the arena, 1.3 s, all together; then 1.2 s recovery). At half health an **elite gate** (`Enemy.begin_elite_gate`, `BossAdds`): it shields (blue shell, hits read "Immune", no heal) while `Tuning.CUSTODIAN_GATE[mode]` = 3/4/5/6 Elites (Gristlehop, Cablestalker, Splicerling) live; the bar reads "Destroy the elites: n/N"; no Lockdown while shielded; when the last dies it vents at once. Break gauge 20% of max HP (x1.25 each time), a short-circuit fills 40% of it, topple 3 s. Numbers: `Tuning.CU_*`, `Custodian` consts.
 
 Security sweeps (GDD 14): one per ambush room, asleep until its doors slam and again once it is cleared (or reset by a knock-out);
-no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3 (the Grounds have it, GDD 14).
+no Voltoad and no Cablestalker fights in a sweep room on Normal.
 Bot: `tools/sh/check.sh --region aetherworks --at dungeon`.
+
+**The alarm (step 411)** watches wings 1 and 3 (`CrucibleAlarm`, data in `Crucible.ALARMS`; the pips and clock are the Grounds' `LabAlarm`, rules in GDD 14):
+
+| Wing | Raises it | Answers |
+|---|---|---|
+| Research Labs | a tripwire before lab `B`; once generator 1 runs, two more on the way back to the hall and the two Sentries it deploys | two alarm boxes: by lab `B`'s door, and on the way back between the two wires |
+| Reactor | a tripwire behind the key door, one outside the lobby's north door, and a Sentry on watch before the Climb, its back to you | one alarm box just past the second wire (a shot reaches it from the lobby's door) |
+
+Each wire can be jumped and each Sentry passed behind or killed. A lockdown shuts no door: the wing's sleeping laser gates cycle for its 20 s and a drop pod lands
+one squad (`aw_skirmish`) on a corridor cell. Generator 1 wakes a silenced wing again if a box still stands.
+Look: `render.sh screenshot_crucible out.png alarm <west|east>`.
 
 **Patient Nine** (step 246, R3-15, `PatientNine`; GDD 08 table) waits alone in pen `F` (a placed Normal entry, the room's
 level +2). Six specimen tanks stand on a ring 8.5 m out, each piped up to 4.6 m and in to a hub over the centre
