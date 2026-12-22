@@ -1116,6 +1116,30 @@ Crucible rooms 20-134% on Very Hard (one at 427%), 20-209% on Nightmare (one at 
 **Still open:** Leviathan runs swing (Hard 410-1384%, Nightmare 769-1371%). Sluiceguard's room is the heaviest on both modes. The bot never dodges what puts a status on it, so poison and burn
 read high. The two builds are estimates until someone plays there; fields, Lunarch and Astrarch were not run.
 
+### The Aether Fault ceiling (step 407)
+Whole Faults in the real scene (`tools/fault_ceiling.py`: six rooms, the Warden, 11 minutes), Lv 99, Pyrefang crit build, swinging 60% of the time.
+**Clock limit** = the tier a player who is never knocked out closes on the last second, median of 3 layouts (2 for the rows marked *).
+
+| Build | Clock limit (each layout) | Played for real, able to fall |
+|---|---|---|
+| Entering Nightmare, `expected` (Delta) | **0.5** (-3.9, 0.5, 0.9) | |
+| Entering Nightmare, `strong` (Epsilon) | **2.0** (1.7, 2.0, 3.9) | tier 1: 4 of 5 |
+| Finished Zeta | **5.8** (5.8, 5.8, 6.5) | |
+| Finished Omega | **8.2** (6.3, 8.2, 8.9) | tier 6: 3 of 3, tier 8: 1 of 3 |
+| ... ascended | **8.7** (7.0, 8.7, 9.1) | |
+| ... and Pure-cut | **9.2** (8.7, 9.2, 11.6) | |
+| ... and Aetherforged | **9.9** (7.0, 9.9, 11.2) | tier 7: 3 of 3, tier 9: 3 of 3 |
+| Omega, burn / Magmaul / tank * | **9.9 / 8.5 / 5.4** | |
+| Omega, never stops swinging * | **11.9** | |
+| Everything, burn, never stops swinging * | **15.9** | |
+
+- **The ceiling is about tier 10**, not GDD 11's guess of 40. It is the clock: hitting is about 80% of a run, and HP grows 18% a tier, so twice the damage is worth four tiers.
+- **The expected build can't close tier 1 in time** as it enters Nightmare. Faults open only after the Sovereign falls there, so a real first key is later and stronger; nobody has measured that build.
+- **Tech is no gap:** a Fault gave about 100 tech from 1,370-1,580, 80 at 1,900, 60 at 2,600 (Slash): about 6 more Faults to Zeta, then about 10 to Omega.
+- **How far to trust it:** layouts swing a build by about 2 tiers; the finished builds are assumed, not saves; spells, parry and guard triggers aren't played. The bot's damage a second matches `power_table.gd` (7,100 against 7,152).
+  "Able to fall" takes 30% of the skilled model's Warden blows, because that model puts the Normal Leviathan at 630% of max HP and the owner cleared it on 0-2 disks. The clock limits don't depend on it.
+- Nothing was tuned. **Still open:** whether ten tiers is a long enough ladder (`OVERLOAD_HP_BASE` is shared with Overload, whose caches sit at 25, 50 and 100).
+
 ### Balance pass (step 105, P1): Very Hard opens
 Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers
 x1.35 (Hard 1.2, `GateSiege.VERY_HARD_SPEED`), Leviathan gaps/dives/pipes x0.72 (Hard 0.85), six mire patches at once (four),

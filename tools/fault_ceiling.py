@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Step 407 (PLAN-top-tier row T8): how high can a finished build climb the Aether Faults? Plays whole Faults with
+tools/fault_ceiling.gd, a few at once, and works out the tier at which each build runs out of clock.
+
+  . tools/sh/env.sh; python3 tools/fault_ceiling.py [seeds=3] [jobs=4] [out=.logs/ceiling.jsonl] [set=builds|sides|check] [kits=strong,omega]
+
+Time spent hitting grows with the enemies' HP (x OVERLOAD_HP_BASE a tier), as does the whole Warden fight (its dives come
+with every opening); walking, waiting for waves and falls do not. So one Fault played to its end by a player who is never felled (care=clean) gives that build's
+limit: the tier where the two add up to the clock. `set=check` plays two
+tiers below the limits found so far, and the limits, against the clock with a player who can fall (care=person).
+Runs append to `out`, one JSON line each, so a set can be stopped and rerun: a line already there is not played again.
+A whole Fault takes about 3 minutes; the sets take 10 to 20.
+"""
+import json, math, os, statistics, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+
+CLOCK, GROWTH = 660.0, 1.18   # Tuning.FAULT_TIME, OVERLOAD_HP_BASE
+KITS = {"expected": 1, "strong": 2, "zeta": 5, "omega": 7, "ascended": 8, "perfect": 9, "aether": 10}   # tier to play first
+SIDES = [("omega", 7, "pyrefang", "burn", 0.6), ("omega", 6, "pyrefang", "tank", 0.6),
+         ("omega", 7, "magmaul", "crit", 0.6), ("omega", 10, "pyrefang", "crit", 1.0),
+         ("aether", 14, "pyrefang", "burn", 1.0)]
+opt = {"seeds": "3", "jobs": "4", "out": ".logs/ceiling.jsonl", "set": "builds", "kits": ""}
+opt.update(a.split("=", 1) for a in sys.argv[1:])
+
+
+def key(r):
+    return (r["kit"], r["form"], r["build"], r["up"])
+
+
+def limit(r):
+    """The tier this run's build would have closed on the last second."""
+    t = r["time"]
+    grows = t["hit"] + t["boss_hit"] + t["boss_walk"] + t["boss_wait"]
+    return r["tier"] + math.log(max(CLOCK - (r["used"] - grows), 1.0) / grows) / math.log(GROWTH)
+
+
+def load():
+    if not os.path.exists(opt["out"]):
+        return []
+    return [json.loads(x) for x in open(opt["out"]) if x.strip()]
+
+
+def play(job):
+    kit, tier, form, build, up, seed, secs, care = job
+    cmd = [os.environ["GODOT"], "--headless", "--fixed-fps", "60", "--path", ".", "--script", "res://tools/fault_ceiling.gd", "--",
+           f"kit={kit}", f"tier={tier}", f"form={form}", f"build={build}", f"up={up}", f"seed={seed}", f"secs={secs}", f"care={care}"]
+    line = None
+    for _try in range(2):   # about 1 start in 25 died before its first line when four began together: say so, once more
+        try:
+            done = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        except subprocess.TimeoutExpired:
+            return print("TIMED OUT", job, flush=True)
+        line = next((x for x in done.stdout.splitlines() if x.startswith("FAULT ")), None)
+        if line is not None:
+            break
+        print("NO RESULT", job, "exit", done.returncode, (done.stdout + done.stderr)[-300:], flush=True)
+    if line is None:
+        return
+    r = json.loads(line[6:])
+    r["secs"] = secs
+    with open(opt["out"], "a") as f:
+        f.write(json.dumps(r) + "\n")
+    print("%-9s %-8s %-5s up %.1f %-6s tier %2d seed %d: %4.0f s, %d falls%s" % (*key(r), care, tier, seed, r["used"], r["falls"],
+          "" if r["done"] else ", not done"), flush=True)
+
+
+def main():
+    seeds = range(1, int(opt["seeds"]) + 1)
+    runs = load()
+    if opt["set"] == "check":
+        full = {}
+        for r in runs:
+            if r["done"] and r["secs"] > CLOCK:
+                full.setdefault(key(r), []).append(limit(r))
+        jobs = [(*[k[0]], max(1, math.floor(statistics.median(v)) + up), *k[1:], s, CLOCK, "person") for k, v in full.items() if k[3] == 0.6
+                and k[1:3] == ("pyrefang", "crit") for up in (-2, 0) for s in seeds]
+    elif opt["set"] == "sides":
+        jobs = [(*x, s, 1500.0, "clean") for x in SIDES for s in seeds]
+    else:
+        jobs = [(k, n, "pyrefang", "crit", 0.6, s, 1500.0, "clean") for s in seeds for k, n in KITS.items()]
+    if opt["kits"]:
+        jobs = [j for j in jobs if j[0] in opt["kits"].split(",")]
+    had = {(*key(r), r["tier"], r["seed"], r["secs"], r["care"]) for r in runs}
+    jobs = [j for j in dict.fromkeys(jobs) if (j[0], j[2], j[3], j[4], j[1], j[5], j[6], j[7]) not in had]
+    with ThreadPoolExecutor(int(opt["jobs"])) as pool:
+        list(pool.map(play, jobs))
+    report(load())
+
+
+def report(runs):
+    by = {}
+    for r in runs:
+        by.setdefault(key(r), []).append(r)
+    print("\n%-9s %-8s %-5s %4s %6s %6s  %-24s  %s" % ("kit", "form", "build", "up", "HP", "atk", "limit (median, each)", "played on the clock, able to fall"))
+    for k, rs in by.items():
+        full = [r for r in rs if r["done"] and r["secs"] > CLOCK]
+        lim = sorted(limit(r) for r in full)
+        timed = {}
+        for r in rs:
+            if r["secs"] == CLOCK:
+                timed.setdefault(r["tier"], []).append(r["won"])
+        print("%-9s %-8s %-5s %4.1f %6d %6d  %-24s  %s" % (*k, rs[0]["hp"], rs[0]["atk"],
+              "%.1f (%s)" % (statistics.median(lim), " ".join("%.1f" % x for x in lim)) if lim else "-",
+              ", ".join("tier %d: %d/%d" % (n, sum(w), len(w)) for n, w in sorted(timed.items()))))
+
+
+main()

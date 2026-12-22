@@ -42,6 +42,9 @@ python3 tools/balance_report.py /tmp/run*.log
 - **Very Hard, Nightmare:** same, `--stage very_hard` / `nightmare` (regions: `--lv 88-94` / `99`). `BIG BLOW` lines name the attacker, rank and traits behind every
   blow of 35%+ of max HP: read them before tuning a room that spikes (it is nearly always a random Super Elite). `tools/special_hits.gd` prints that share per stage in seconds.
 
+- **Aether Faults:** `python3 tools/fault_ceiling.py set=builds|sides|check kits=omega` (step 407) plays whole Faults with finished builds and works out the tier where each runs out
+  of clock; background, 10-20 min a set, reruns skip what is in `.logs/ceiling.jsonl` (delete it after a tuning change). GDD 09 "The Aether Fault ceiling".
+
 ## 3. Read it against the targets (GDD 09: Balance pass, Balance model, Boss balance)
 - Targets are for the **skilled** player (dodges, guards, parries); the plain dodger and the bot
   (never dodges, immortal in the dungeon) are the floor and ceiling.

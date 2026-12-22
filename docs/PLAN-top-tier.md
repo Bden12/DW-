@@ -1,7 +1,7 @@
-# Top-tier gear: full corruption, Aetherforged, Pure-cut (rows T1-T6 built, steps 405-406)
+# Top-tier gear: full corruption, Aetherforged, Pure-cut (rows T1-T6 and T8 done, steps 405-407)
 
 The last layers of the gear chase from [GDD 11](gdd/11-endgame.md). **The owner took every default in section 2**
-(22 Dec 2026), so "proposed" below reads as decided. T1-T6 are built; T7-T12 are open. Numbers are worked out from
+(22 Dec 2026), so "proposed" below reads as decided. T1-T6 are built and T8 is measured; T7 and T9-T12 are open. Numbers are worked out from
 `Tuning`, not played.
 
 ## 1. Where it stood before step 405
@@ -46,7 +46,7 @@ C moves the cost from ruined items to the seed hunt, and keeps a real risk on ev
 Fault at the Aetherforge tier pays one **Faultglass**; the Forge spends 5 to Aetherforge any Mythic (+25% to its own ATK or armor stats, never affixes or chips). Certain, once per item. Layers rolled on one drop multiply the odds; applied layers add up.
 
 **D4. Is Pure-cut applied too?** Proposed: yes. The first timed clear at the Pure-cut tier pays one **Pure Cut**, later ones 5% each. It sets a Mythic's stat roll and affixes to the top of their range. A Pure-cut stays pure: later rerolls and Reforges change *which* affix, always at top size.
-**Tiers:** keep 25 and 70 as placeholders until row 8 measures the ceiling. Then proposed: Aetherforged at about 60% of it, Pure-cut at about 90%.
+**Tiers, set by step 407:** the ceiling is about tier 10 (GDD 09 "The Aether Fault ceiling"), so Aetherforged is **tier 6** (60%) and Pure-cut **tier 9** (90%). If the owner makes the ladder gentler, both move with it.
 
 **D5. Relic corruption.** Proposed: **cut**. Relics are owned by id, with no item to roll on, and some are goal rewards that must not shatter. Relic seeds already in saves keep their id and become the **Prism Blightseed**, which works on any weapon or armor.
 
@@ -126,17 +126,17 @@ Every type gets two sources. Keys match `BossUniques`, which the kill already us
 | T5 ✅ | Blightwell page: the two gambles apart, odds, two questions, the result | `game_menus.gd`, `forge_flourish.gd` | `ui-feature`, `menu-fit` | unit, one render |
 | T6 ✅ | Mythic names, epithets, card and row layout | `gear_item.gd`, `slice_content.gd` | `ui-feature` | unit, one render |
 | T7 | Look: Ascended = cracked-crystal veins in the implicit's colour (never red); Aetherforged = a cue unlike Omega's aether trim | `model_library.gd` | `weapon-family` | sheet render; count against `docs/perf` |
-| T8 | **Measure the ceiling:** full builds through Faults at rising tiers; set both tiers | `tools/fault_check.gd`, GDD 09 | `balance-pass` | balance runs |
+| T8 ✅ | **Measure the ceiling:** full builds through Faults at rising tiers; set both tiers | `tools/fault_ceiling.py`, GDD 09 | `balance-pass` | balance runs |
 | T9 | Faultglass, Aetherforge at the Forge, themed Fault cache | `fault_run.gd`, `test_arena.gd`, Forge pages | `item-economy` | unit, `fault_check` |
 | T10 | Pure Cut | as T9 | `item-economy` | unit |
 | T11 | Prime Imprint | `prime_upgrade.gd`, Forge pages | `item-economy` | unit |
 | T12 | Docs: GDD 06, 07, 11, 22, Compendium, patch notes | docs | `docs-sync` | none |
 
-- **Order:** T1 to T6 are the first playable: seeds finally do something. T7, T8 and T11 can run beside each other after that. T9 and T10 wait for T8.
+- **Order:** T1 to T6 are the first playable: seeds finally do something. T7, T8 and T11 can run beside each other after that. T9 and T10 waited for T8; ask first whether the ladder stays ten tiers long. At tier 6 a cache Mythic is Omega 8% of the time, not 17.5%: about 125 timed runs for one, so T9 must rework D7's cache.
 - **Saves:** new fields default to empty and unknown ids load as none, as `perk` does. Aetherforged, Pure-cut and Faultglass fields come with their rows. A Mythic from before step 405 rolls its unique once on load. What a Shatter refunds is worked out from the item's levels, not saved.
 - **Loadouts** hold the piece itself (a bag index in the save) and use the name only for messages, so a renamed weapon still fits. A shattered one must show as gone, also after a save and load (test in T4).
 
 ## 7. Left out
 - **Delta chips and chip empowerment** (GDD 11): chips stop at Gamma today (`ChipDef.make`), so this needs its own plan.
 - The Fault leaderboard, weekly seed and other Wardens; prismatic forms; camp trophies.
-- **Nightmare tech gap:** GDD 04 estimates about 1,370 tech at the end of Very Hard, while Zeta needs 1,900 and Omega 2,600. A top-tier drop may be unusable for a long while. Check it in T8.
+- **Nightmare tech gap:** GDD 04 estimates about 1,370 tech at the end of Very Hard, while Zeta needs 1,900 and Omega 2,600. Checked in T8: about 6 Faults to Zeta and 10 more to Omega, so no gap to fix.

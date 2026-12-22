@@ -111,8 +111,8 @@ Overload (the Zenith Sovereign on Nightmare).
   `TestArena.enter_fault`, `GameMenus._fault_page`, `Tuning.FAULT_*`. Checks: `tests/unit/test_step401.gd`,
   `tools/fault_check.gd`; view: `screenshot_fault`.
 - **Not built:** everything under Leaderboard and Chase layers, the other Wardens, the Moonwell Sanctum's and the Orrery
-  Citadel's rooms, keys from the Deep. **Not measured:** whether 11 minutes, six rooms and the fall costs are right; every
-  number is a first guess until it is played.
+  Citadel's rooms, keys from the Deep. Step 407 measured how high builds get on these numbers
+  (GDD 09); whether 11 minutes, six rooms and the fall costs feel right is for a playtest.
 
 **Where it sits** (owner: "Fault is the one ladder" + "the Deep is ranked too"):
 - **Aether Faults** are the fast, competitive endless: the main ranked ladder.
@@ -146,8 +146,8 @@ Overload (the Zenith Sovereign on Nightmare).
   online (Steam) boards.
 
 **Chase layers** (owner's picks; on top of Mythic, Prime and Ascended):
-- **Aetherforged**: a Mythic that drops from Fault tier 25+ can be Aetherforged (+25% to its stats,
-  a distinct glow). **Pure-cut**: every roll at its top; the first Pure-cut is guaranteed at tier 70, rare
+- **Aetherforged**: a Mythic from Fault tier 6+ (was 25; step 407) can be Aetherforged (+25% to its stats,
+  a distinct glow). **Pure-cut**: every roll at its top; the first Pure-cut is guaranteed at tier 9 (was 70; step 407), rare
   after that. The dream item stacks every layer, each from a different activity:
   "Pure-cut Prime Oathblade Omega +10, *the Stormcaller*" (boss drop → Fault tier → Forge → Blightseed).
 - **Chip empowerment**: each timed Fault clear gives one attempt to raise a Delta chip's level; the
@@ -158,8 +158,8 @@ Overload (the Zenith Sovereign on Nightmare).
 - **Camp trophies**: boss trophies, tier banners and the Hall of Records grow in the camp.
 
 **Not chosen (for now):** Attunement points past the level cap and seasons. Without some player
-scaling past gear, the ×1.18^N curve gives a hard ceiling (about tier 40 at a guess); the balance pass that
-builds Faults checks where it lands.
+scaling past gear, the ×1.18^N curve gives a hard ceiling: **about tier 10** for a finished build, measured in step 407
+([GDD 09](09-world-dungeons.md) "The Aether Fault ceiling"); the guess was 40.
 
 **Rules:** stats stay % shares (GDD 22), no set multipliers; Mythic uniques change how a weapon plays
 (`BuildEvents` rules), not raw damage; hazards keep their warnings at every tier (GDD 14).
