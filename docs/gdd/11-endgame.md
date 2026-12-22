@@ -1,5 +1,7 @@
 # 11 · Endgame systems (designed now, built after the slice)
 
+> **Plan:** full corruption, Aetherforged and Pure-cut have a build plan with open owner decisions: [PLAN-top-tier.md](../PLAN-top-tier.md). The rules below stand until those are answered.
+
 ## Corruption (the gamble)
 At the camp's **Blightwell**, a **Blightseed** (soured aether, see below) can be used on one weapon, armor core or relic. **Corruption is irreversible.** The result is rolled:
 

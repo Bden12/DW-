@@ -23,6 +23,9 @@ plain words; Compendium tables fit the card and list sections open on "At a glan
 Starhook trial to the Dawn Sanctum; sundials look like sundials and show when solved; the Solarch hits 1.8x, attacks with 0.65x
 gaps and its court runs flares and sunbeams; no footsteps while airborne; `check.sh` logs per worktree.
 
+**Planned, 22 Dec 2026: the last gear layers.** Full corruption, Mythic uniques, Aetherforged and Pure-cut:
+[PLAN-top-tier.md](PLAN-top-tier.md), 12 rows, waiting on the owner's decisions D1-D8.
+
 **Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),
 two Zelda-style tools (Starhook, Sunlens), three Royal sanctums (Sun, Moon, Star) each with a Royal Celestial boss, and the
 Orrery Citadel's Zenith Sovereign, which borrows the Royals' moves on rotation. Its clear becomes the mode gate (Hard after a
