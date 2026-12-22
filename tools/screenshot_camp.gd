@@ -23,6 +23,7 @@ extends SceneTree
 ##   masteries — the same page, the card scrolled to its end (step 368)
 ##   baglist / bagtype — a full bag, cursor on the last row / sorted by Type under group headers (step 361)
 ##   bagchips — the chip picker in groups (step 361)
+##   lootfilter — the loot filter page: rule sentence and bag preview (step 372)
 ##   tree   — step 255: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
 ##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
 ##   compendium[:<section>[:<row>[:<scroll>]]] — step 107: the Compendium (root, or a section with a row focused and the card scrolled)
@@ -130,7 +131,7 @@ func _process(_delta: float) -> bool:
 				m.push("Equipment", func(): return GameMenus.equipment_page(m, player))
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
-			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist":   # root: the pause menu's first page (step 354)
+			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -167,6 +168,11 @@ func _process(_delta: float) -> bool:
 					GameMenus._marks.clear()
 					GameMenus._marks.mark_rarity(p, inv.gear, Enums.Rarity.COMMON)
 					m.push("Mark to sell or dismantle", func(): return GameMenus._mark_page(m, player))
+				if view == "lootfilter":   # step 372: the rule in one sentence and the bag preview
+					inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Mace", Enums.Grade.DELTA), Enums.Rarity.COMMON, 1, 1.0))
+					GameSettings.set_value("loot_rarity", 2)   # Rare or below, grade Any (not saved)
+					GameSettings.set_value("loot_tier", 0)
+					m.push("Loot filter", func(): return GameMenus._loot_filter_page(m, player))
 				if view == "dismantle":
 					var dg: GearItem = inv.gear[2]
 					inv.add_material(SliceContent.component_id("Longblade"), 7)
