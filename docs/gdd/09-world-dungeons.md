@@ -1133,7 +1133,7 @@ Whole Faults in the real scene (`tools/fault_ceiling.py`: six rooms, the Warden,
 | Omega, never stops swinging * | **11.9** | |
 | Everything, burn, never stops swinging * | **15.9** | |
 
-- **The ceiling is about tier 10**, not GDD 11's guess of 40. It is the clock: hitting is about 80% of a run, and HP grows 18% a tier, so twice the damage is worth four tiers.
+- **The ceiling is about tier 10**, not GDD 11's guess of 40. It is the clock: hitting is 87% of a run (74-96%), and HP grows 18% a tier, so twice the damage is worth four tiers.
 - **The expected build can't close tier 1 in time** as it enters Nightmare. Faults open only after the Sovereign falls there, so a real first key is later and stronger; nobody has measured that build.
 - **Tech is no gap:** a Fault gave about 100 tech from 1,370-1,580, 80 at 1,900, 60 at 2,600 (Slash): about 6 more Faults to Zeta, then about 10 to Omega.
 - **How far to trust it:** layouts swing a build by about 2 tiers; the finished builds are assumed, not saves; spells, parry and guard triggers aren't played. The bot's damage a second matches `power_table.gd` (7,100 against 7,152).
