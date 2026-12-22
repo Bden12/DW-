@@ -131,7 +131,7 @@ func bar_state_text() -> String:
 
 
 func gap() -> float:
-	return ATTACK_GAP[phase] * SpireLeviathan.gap_mult(mode) * pressure.gap_share()
+	return SpireLeviathan.mode_gap(ATTACK_GAP[phase] * pressure.gap_share(), mode)
 
 
 func drop_point() -> Vector3:
@@ -403,6 +403,10 @@ func _rise() -> void:
 
 
 func _next_move() -> void:
+	var extra := hard_move_time()
+	if extra > 0.0:
+		_attack_timer = extra + gap()
+		return
 	var seq: Array = ROTATION[phase]
 	var m: String = seq[_move_index % seq.size()]
 	_move_index += 1

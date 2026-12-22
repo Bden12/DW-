@@ -120,6 +120,9 @@ func tick(delta: float, quiet: bool) -> void:
 	if _add_t <= 0.0:
 		_add_t = Tuning.RP_ADD_CD
 		_call_adds()
+	if boss.hard != null and boss.hard.running():   # step 388: never on top of the extra attack, but the clock runs on
+		_strike_t = maxf(_strike_t - delta, 0.3)
+		return
 	if quiet or not boss.strikes_ok():
 		return
 	if _chain > 0:

@@ -224,7 +224,7 @@ func phase_name() -> String:
 
 ## Hard and above shorten the gaps, never the warnings (the Leviathan's scale).
 func gap() -> float:
-	return ATTACK_GAP[phase] * SpireLeviathan.gap_mult(mode)
+	return SpireLeviathan.mode_gap(ATTACK_GAP[phase], mode)
 
 
 ## The lunge's dash (s): faster once feral (Meltdown); the red lane's tell never shortens.
@@ -400,6 +400,10 @@ func _turn_to(p: Vector3, delta: float, speed: float) -> void:
 
 
 func _next_move() -> void:
+	var extra := hard_move_time()
+	if extra > 0.0:
+		_attack_timer = extra + gap()
+		return
 	var list: Array = ROTATION[phase]
 	var move: String = list[_move_index % list.size()]
 	_move_index += 1

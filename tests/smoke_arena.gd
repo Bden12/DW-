@@ -2375,6 +2375,7 @@ func _watch_hunt() -> void:
 
 
 func _report() -> void:
+	print("extra boss attacks (Hard and up): %s" % [HardMove.tally])
 	SaveService.erase(SMOKE_SAVE)
 	print("attack patterns: %d rolls ricocheted off a wall" % Enemy.ricochets)
 	print("guards and swarms: %d blows caught on a Brinecrab's claw, %d Gullrake rakes" % [Enemy.claw_blocks, Enemy.rakes])

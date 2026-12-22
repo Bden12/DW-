@@ -337,6 +337,30 @@ const RP_STRIKE_STEP := 0.7
 const RP_STRIKE_TELL := 1.1
 const RP_STRIKE_RADIUS := 2.6
 const RP_STRIKE_BLOW := 1.4
+## Step 388 (owner: "another attack you have to deal with ... at a faster interval ... scale up as you increase the difficulty"), one
+## value per Enums.Mode. BOSS_GAP: every boss's quiet between moves x this, never under BOSS_GAP_MIN s (was 0.85 / 0.72 / 0.6 and
+## seven bosses only; a mini-boss's cooldowns run down that much faster). The warnings never shorten.
+const BOSS_GAP := [1.0, 0.75, 0.6, 0.5]
+const BOSS_GAP_MIN := 0.4
+## The extra attack (HardMove, HardStrike): ordinary moves between two of it, and how many times it strikes in a row.
+const HARD_MOVE_EVERY := [0, 3, 2, 1]
+const HARD_MOVE_STRIKES := [0, 1, 2, 3]
+const HARD_MOVE_BLOW := 1.5
+const HARD_RINGS_TELL := 1.1
+const HARD_RINGS_STEP := 1.4
+const HARD_CHASE_TELL := 1.0
+const HARD_CHASE_STEP := 0.75
+const HARD_CHASE_RADIUS := 2.4
+const HARD_CHASE_MORE := 2
+const HARD_LANES_TELL := 1.2
+const HARD_LANES_STEP := 1.0
+const HARD_LANES_WIDTH := 2.0
+const HARD_LANES_APART := 5.0
+const HARD_LANES_LENGTH := 26.0
+const HARD_LANES_TURN := 60.0
+const HARD_WEDGE_TELL := 1.7
+const HARD_WEDGE_ANGLE := 60.0
+const HARD_WEDGE_WALK := 5.0
 ## Step 343 (R4-27): every Lunarch blow x this. Its strength is Zero's x1.3, but Zero's own blows carry SZ_DMG_MULT 1.2
 ## (step 260), so without this the Lunarch hit only ~1.09x Zero for the same player (Solarch and Astrarch ~1.36x; plan
 ## "Elements bite": about 1.35x). 1.2 offsets Zero's x1.2: the tide ring goes from 24% to 29% of the arriving player's HP.

@@ -250,6 +250,11 @@ func _start_special() -> void:
 		_surge_cd = SURGE_CD
 		_pn_surge()
 		return
+	_state = State.SPECIAL
+	var extra := hard_move_time()
+	if extra > 0.0:
+		_timer = extra
+		return
 	var list: Array = MOVES2 if phase2 else MOVES
 	var move: String = list[_move_index % list.size()]
 	_move_index += 1

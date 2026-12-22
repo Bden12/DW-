@@ -42,6 +42,10 @@ const SOLARCH_MOVES := [["corona beam (one pass)", Tuning.RK_CORONA_BLOW], ["sun
 
 
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("boss=hard"):
+		_hard_moves()
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("boss=solarch"):
 		_solarch()
 		quit(0)
@@ -319,3 +323,29 @@ func _chips(pc: PlayerController) -> void:
 		if res0:   # `res0`: none of the form's own resistances (Cindrel's line is Fire 150, Water -50), gear only
 			pc.stats.resistances[e] = 0.0
 		pc.stats.resistances[e] += n * float(Tuning.CHIP_VALUES.resist[Tuning.SKY_SHOP_GRADE])
+
+
+## Step 388 (`-- boss=hard`): one strike of every boss's extra attack (HardMove), Hard to Nightmare, as a share of the player's max HP:
+## the Skyreach entry build at Lv 66 / 74 / 82 against a boss at the mode's lead + 3. A one-shot is marked.
+func _hard_moves() -> void:
+	var p := SaveService.load_progress("res://tests/fixtures/skyreach_entry.json")
+	print("%-18s %s" % ["one strike", "Hard  Very Hard  Nightmare"])
+	for kind in HardMove.DATA:
+		var row := "%-18s" % kind
+		for m in [Enums.Mode.HARD, Enums.Mode.VERY_HARD, Enums.Mode.NIGHTMARE]:
+			p.level = [0, 66, 74, 82][m]
+			var pc := PlayerController.new()
+			pc.setup(p, SliceContent.form(p.form_id))
+			pc.recompute_stats(true)
+			_chips(pc)
+			var boss: Enemy = SliceContent.make_enemy(kind)
+			boss.setup(kind, p.level + int(Tuning.MODE_LEVEL_LEAD[m]) + 3, Enums.Variant.NORMAL, 7, m)
+			var scale: float = {"Solarch": Tuning.SOL_DMG_MULT, "Lunarch": Tuning.LUNARCH_DMG_MULT, "Astrarch": Tuning.AS_DMG_MULT,
+				"Zenith Sovereign": Tuning.ZS_DMG_MULT}.get(kind, float(HardMove.DATA[kind].get("dmg", 1.0)))
+			var el: int = HardMove.DATA[kind].element
+			var res: float = pc.stats.get_res(el)
+			var d := DamageCalc.unblockable(boss.stats.strength * boss.dmg_mult * Tuning.HARD_MOVE_BLOW * scale, pc.stats.spirit, res)
+			row += "  %3.0f%%%s" % [d / pc.stats.hp * 100.0, " ONE-SHOT" if d >= pc.stats.hp else ""]
+			boss.free()
+			pc.free()
+		print(row)

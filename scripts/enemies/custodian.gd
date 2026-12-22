@@ -234,6 +234,11 @@ func _special_range() -> float:
 
 func _start_special() -> void:
 	_special_cd = rng.randf_range(float(profile.special_cd[0]), float(profile.special_cd[1])) * windup_mult
+	_state = State.SPECIAL
+	var extra := hard_move_time()
+	if extra > 0.0:
+		_timer = extra
+		return
 	var order: Array = MOVES2 if phase2 else MOVES
 	var move: String = order[_move_index % order.size()]
 	_move_index += 1

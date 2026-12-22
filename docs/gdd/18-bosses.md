@@ -56,11 +56,39 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
   entering via `SpawnStyle`, tracked, `all_dead` signal. Never filler that only soaks time.
 - **Every hit is telegraphed** in red (a held tell pose plus a circle, cone or line); openings
   read in blue text ("Stranded!", "Toppled!").
-- **Hard** shortens the gaps, not the warnings.
+- **Hard** shortens the gaps, not the warnings, and adds one attack ([Hard's extra attack](#hards-extra-attack-step-388)).
 - **Boss move kit** (step 299, plan row R4-04; Region 4's Royals and the Zenith Sovereign): a move that another boss
   may borrow is a `BossMove`, not code inside the boss: tell → attack → the opening it proposes, one hit shape that is
   both drawn and tested, sounds from the contact frame. The borrower's tell is never shortened and it keeps the
   move's element. Specimen Zero and earlier bosses keep their inline moves.
+
+## Hard's extra attack (step 388)
+
+Owner's ask: "in hard mode the bosses should get another attack you have to deal with and they should attack at a faster interval and this
+should all scale up as you increase the difficulty". Two things, for all eleven bosses, growing with the mode and never on Normal:
+
+| | Normal | Hard | Very Hard | Nightmare |
+|---|---|---|---|---|
+| Quiet between moves (`Tuning.BOSS_GAP`) | ×1 | ×0.75 | ×0.6 | ×0.5 |
+| Extra attack: own moves between two of it (`HARD_MOVE_EVERY`) | – | 3 | 2 | 1 |
+| Extra attack: strikes in a row (`HARD_MOVE_STRIKES`) | – | 1 | 2 | 3 |
+
+- The gaps were ×0.85 / 0.72 / 0.6, and the four mini-bosses had none; theirs is the rate their cooldowns run down. The mode never
+  pushes a gap under `BOSS_GAP_MIN` (0.4 s).
+- **It takes a turn of its own** in the rotation (`Enemy.hard_move_time`, `HardMove`), the second move of the fight first, so it never lands
+  on top of another move; the Royals' star-strikes wait for it. A topple, a roar or a stun ends it at once.
+- **Its warnings are the same length on every mode.** One strike's blow (`HARD_MOVE_BLOW`, in each boss's own scale) is 9–26% of a built
+  player's HP on Hard and at most 45% on Nightmare (`tools/boss_hits.gd -- boss=hard`).
+- One kit move (`HardStrike`) with four shapes; each boss has the one whose answer its own moves ask for least:
+
+| Shape | Answer | Bosses |
+|---|---|---|
+| Rings: low waves run out from it | jump each one | Sluiceguard *Undertow*, Spire Leviathan *Riptide*, Solarch *Sunquake* |
+| Chase: blasts where you stand (two more than the strikes) | keep moving | Thornwarden *Grasping roots*, Specimen Zero *Core flares* |
+| Lanes: three at once, one through you, each volley turned | step between two | Patient Nine *Live wires*, Lunarch *Moonbeams*, Zenith Sovereign *Zenith cross* |
+| Wedge: all the floor round it but one blue slice | stand in the blue | Gloam Matriarch *Rot breath*, Custodian *Purge*, Astrarch *Eclipse* |
+
+The Sovereign counts one of its long cycles as two moves. See the four with `tools/sh/render.sh hard_move_gallery out.png`.
 
 ## The Spire Leviathan (step 44)
 
@@ -176,7 +204,7 @@ two players take turns being the bait while the other gets free hits from the si
 
 ### Numbers
 HP is unchanged (base 3400, +240/level). Attack gaps 1.9 / 1.7 / 1.5 s by phase (2.2 / 1.9 / 1.6 before step 47); dives 2.0 /
-1.7 / 1.3 s. Hard: ×0.85 gaps; warnings unchanged. No Stormwing adds any more (rule 7): the
+1.7 / 1.3 s. Hard: ×0.75 gaps (step 388); warnings unchanged. No Stormwing adds any more (rule 7): the
 Drowning's rising water is what changes the fight.
 
 - **Playtest 1 tuning:** the Spire Leviathan has +20% base HP and +10% Defense on every mode (`Tuning.LEVIATHAN_HP_MULT`, `LEVIATHAN_DEF_MULT`); the break gauge and crown scale with its HP. From Hard up it has ×2 HP and the Gloam Matriarch ×1.75 (`Tuning.EARLY_BOSS_HP`, step 385, GDD 09). Chip drops are 15% more likely (`Tuning.CHIP_DROP_MULT`, GDD 07).

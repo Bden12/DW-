@@ -153,10 +153,10 @@ static func modifier_entries(c: Dictionary) -> Array:
 	mb += B.table(["Mode", "Best grade", "Prime", "Chip drops", "Glass", "Affinity", "Waves"], drow2)
 	var frows := []
 	for md in Enums.Mode.values():
-		frows.append([Enums.MODE_NAMES[md], B.mult(GateSiege.walker_speed_mult(md)), B.mult(SpireLeviathan.gap_mult(md)), str(SpireLeviathan.max_mires(md)),
+		frows.append([Enums.MODE_NAMES[md], B.mult(GateSiege.walker_speed_mult(md)), B.mult(SpireLeviathan.gap_mult(md)), _hard_move_text(md), str(SpireLeviathan.max_mires(md)),
 			B.mult(FloorHazard.dead_mult(md)), B.mult(FloorHazard.share_mult(md))])
-	mb += B.table(["Mode", "Siege walkers", "Leviathan gaps", "Mire patches", "Hazard rest time", "Hazard damage"], frows)
-	mb += B.note("Hard and up add a hidden room behind a cracked wall in the Spire, and a heavier extra enemy in every wave. Warnings before hazards never get shorter. XP, shards and gold follow the enemy's level, not the mode.")
+	mb += B.table(["Mode", "Siege walkers", "Boss gaps", "Extra boss attack", "Mire patches", "Hazard rest time", "Hazard damage"], frows)
+	mb += B.note("Hard and up add a hidden room behind a cracked wall in the Spire, and a heavier extra enemy in every wave. Every boss gains an extra attack there. Warnings before hazards and boss attacks never get shorter. XP, shards and gold follow the enemy's level, not the mode.")
 	mb += B.example(["You are playing on %s. The Spire's enemies are %s, and the best grade that drops is %s." % [Enums.MODE_NAMES[cur],
 		Difficulty.level_text(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, cur), _top_grade_text(cur)]])
 	mb += B.note("Glass is the share of gear drops with a glass perk (and of chip drops that are glass). From Hard, the Distortion Engine in camp can bend a dungeon you have cleared: see Distorted dungeons.")
@@ -231,13 +231,20 @@ static func _mode_entry(c: Dictionary, md: Enums.Mode) -> Dictionary:
 		["Prime weapon chance", B.pct(Tuning.PRIME_CHANCE[md]) + " per weapon drop"],
 		["Chip drops", _chip_text(md)],
 		["Siege walkers", B.mult(GateSiege.walker_speed_mult(md))],
-		["Leviathan", "gaps %s, %d mire patches" % [B.mult(SpireLeviathan.gap_mult(md)), SpireLeviathan.max_mires(md)]],
+		["Bosses", "wait %s between attacks; extra attack: %s" % [B.mult(SpireLeviathan.gap_mult(md)), _hard_move_text(md)]],
+		["Leviathan", "%d mire patches" % SpireLeviathan.max_mires(md)],
 		["Floor hazards", "rest time %s, damage %s" % [B.mult(FloorHazard.dead_mult(md)), B.mult(FloorHazard.share_mult(md))]]], true)
 	var e := Compendium.enemy_numbers(Compendium.REF_KIND, Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, p.level, md), md)
 	body += B.example(["A %s there is Lv %d with %s HP; its blow is %s raw." % [Compendium.REF_KIND, e.level, B.num(e.hp), B.num(e.blow)],
 		"Your hit would be %s: %d hits to kill." % [B.num(Compendium.your_hit(c, e)), ceili(e.hp / maxf(Compendium.your_hit(c, e), 1.0))]], "AT YOUR LEVEL")
 	return _e(Enums.MODE_NAMES[md], "mode" if open else "lock", body, "MODE", {"tag": "CURRENT" if p.mode == md else ("" if open else "LOCKED"),
 		"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.LOSS, UiStyle.DANGER][md]})
+
+
+## Step 388: a boss's extra attack on mode `md`, in a few words.
+static func _hard_move_text(md: int) -> String:
+	var n := HardMove.strikes(md)
+	return "none" if n == 0 else "%d %s in a row" % [n, "strike" if n == 1 else "strikes"]
 
 
 # --- Weapons ---------------------------------------------------------------------------------------

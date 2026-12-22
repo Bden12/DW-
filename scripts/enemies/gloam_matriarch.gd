@@ -302,7 +302,7 @@ func phase_name() -> String:
 
 ## Hard and above shorten the gaps, never the warnings (the Leviathan's scale).
 func gap() -> float:
-	return ATTACK_GAP[phase] * SpireLeviathan.gap_mult(mode)
+	return SpireLeviathan.mode_gap(ATTACK_GAP[phase], mode)
 
 
 func drop_point() -> Vector3:
@@ -534,6 +534,10 @@ func leap_target(p: Vector3) -> Vector3:
 
 
 func _next_move() -> void:
+	var extra := hard_move_time()
+	if extra > 0.0:
+		_attack_timer = extra + gap()
+		return
 	var list: Array = ROTATION[phase]
 	if twist == &"borrow" and phase < 3:
 		list = list + ["roots"]   # Borrowed fury: the Rot Tide's root lines, same tell

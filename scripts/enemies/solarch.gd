@@ -131,7 +131,7 @@ func phase_name() -> String:
 
 
 func gap() -> float:
-	return Tuning.SOL_GAP[phase] * SpireLeviathan.gap_mult(mode) * pressure.gap_share()
+	return SpireLeviathan.mode_gap(Tuning.SOL_GAP[phase] * pressure.gap_share(), mode)
 
 
 func drop_point() -> Vector3:
@@ -378,6 +378,10 @@ func _turn_to(p: Vector3, delta: float, speed: float) -> void:
 
 
 func _next_move() -> void:
+	var extra := hard_move_time()
+	if extra > 0.0:
+		_attack_timer = extra + gap()
+		return
 	var list: Array = ROTATION[phase]
 	var which: String = list[_move_index % list.size()]
 	_move_index += 1

@@ -71,6 +71,8 @@ func _fight(kind: String, lv: int, dps: float, hit: float, mode: int) -> void:
 	var last := 0
 	while not e.is_dead() and t < 1800.0:
 		e._physics_process(dt)
+		if e.hard != null:
+			e.hard.tick(dt)   # step 388: from Hard up
 		for n in world.get_children():
 			if n.is_queued_for_deletion():
 				n.free()   # the whole fight runs inside one frame
@@ -85,7 +87,8 @@ func _fight(kind: String, lv: int, dps: float, hit: float, mode: int) -> void:
 			held += dt
 		var share: float = 1.0 if e.is_open() else hit
 		e.receive({"damage": maxi(1, roundi(dps * dt * share)), "crit": false, "blocked": false}, pc)
-	print("%-9s Lv %d HP %6d  dps %5d: %s %4d s  phases %s s  moves %s  topples %d  held %d s  strikes %d" % [kind, lv, e.max_hp, dps,
-		"dead in" if e.is_dead() else "ALIVE", t, str(phase_t.slice(1).map(func(x): return roundi(x))), str(moves_by.slice(1)), e.topples, held, e.pressure.strikes])
+	print("%-9s Lv %d HP %6d  dps %5d: %s %4d s  phases %s s  moves %s  topples %d  held %d s  strikes %d  extra %d" % [kind, lv, e.max_hp, dps,
+		"dead in" if e.is_dead() else "ALIVE", t, str(phase_t.slice(1).map(func(x): return roundi(x))), str(moves_by.slice(1)), e.topples, held, e.pressure.strikes,
+		e.hard.uses if e.hard != null else 0])
 	world.queue_free()
 	await process_frame
