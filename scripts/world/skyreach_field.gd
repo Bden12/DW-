@@ -192,6 +192,7 @@ var trail: StarTrail
 var celestial: Npc
 var orrery: Node3D
 var _shut := {}                        # Vector2i -> true: a bridge cell shut by a veil, the glass or the trial gate
+var _wards := {}                       # &"moon" / &"star" / &"trial" / &"glass" -> Node3D: the shut gate's wings (step 379)
 var _door_t := 0.0
 var _spin := 0.0
 
@@ -351,6 +352,8 @@ func bind_progress(p: PlayerProgress) -> void:
 	if glass:
 		glass.store = p.puzzles_solved
 		glass.apply_solved()
+		if glass.is_burned:   # restoring a burned wall emits nothing
+			_open_way(&"glass", GLASS_CELLS)
 	_refresh_doors()
 
 
@@ -404,8 +407,9 @@ func _build_trial() -> void:
 	latch.pulled_by.connect(_on_latch_pulled)
 	# The trial gate: a barrier across the bridge that carries you back from the courtyard.
 	var mid := (layout.center_v(Vector2i(17, 38)) + layout.center_v(Vector2i(18, 38))) * 0.5
-	trial_gate = LevelGeometry.box(self, mid + Vector3(0, 1.4, 0), Vector3(0.7, 2.8, 4.8), Color(0.55, 0.62, 0.78))
-	Interactable.label(trial_gate, "Sealed by the star latch", Color(0.75, 0.92, 1.0), 3.4, 40)
+	trial_gate = LevelGeometry.box(self, mid + Vector3(0, GATE_H * 0.5, 0), Vector3(0.7, GATE_H, 4.8), Color(0.55, 0.62, 0.78))
+	Interactable.label(trial_gate, "Sealed by the star latch", Color(0.75, 0.92, 1.0), GATE_H * 0.5 + 0.6, 40)
+	_ward(&"trial", mid, Color(0.5, 0.75, 1.0))
 	_keep.append(altar.position)
 
 
@@ -428,8 +432,7 @@ func _on_latch_pulled(p: PlayerController) -> void:
 
 
 func _open_trial_gate() -> void:
-	for c in GATE_CELLS:
-		_shut.erase(c)
+	_open_way(&"trial", GATE_CELLS)
 	if trial_gate and is_instance_valid(trial_gate):
 		trial_gate.queue_free()
 		trial_gate = null
@@ -491,24 +494,81 @@ func _build_veils() -> void:
 		v.save_key = PuzzleSave.key(&"skyreach", StringName("veil_%s" % key))
 		v.position = mid
 		var along_x: bool = cells[0].y == cells[cells.size() - 1].y
-		v.size = Vector3(1.0, 3.6, 5.4) if along_x else Vector3(5.4, 3.6, 1.0)
+		v.size = Vector3(1.0, GATE_H, 5.4) if along_x else Vector3(5.4, GATE_H, 1.0)
 		add_child(v)
+		_ward(key, mid, Color(0.2, 0.12, 0.38), along_x)
 		veils[key] = v
 		var k: StringName = key
-		v.faded.connect(func(_v): _unshut(VEIL_CELLS[k]))
+		v.faded.connect(func(_v): _open_way(k, VEIL_CELLS[k]))
 	for c in GLASS_CELLS:
 		glass = Thornglass.new()
-		glass.size = Vector3(5.0, 3.0, 0.6)
+		glass.size = Vector3(5.0, GATE_H, 0.6)
 		glass.save_key = PuzzleSave.key(&"skyreach", &"glasshouse")
 		glass.position = layout.center_v(c)
 		glass.rotation.y = PI * 0.5
 		add_child(glass)
-		glass.burned.connect(func(_g): _unshut(GLASS_CELLS))
+		glass.burned.connect(func(_g): _open_way(&"glass", GLASS_CELLS))
+		_ward(&"glass", glass.position, Color(0.55, 0.28, 0.62))
 
 
-func _unshut(cells: Array) -> void:
+## Step 379: a bridge's rails are low and the sky beside it is open, so a gate only as wide as its deck was jumped
+## round (over the rail, past the gate, back) or over from the rail. Each shut gate gets a ward: a wall across the open
+## sky WARD_HALF m to each side and WARD_H high, shown as a curtain of the gate's colour that thins out away from it.
+## It goes with the gate. The map must keep that strip open sky (tests/unit/test_step379.gd).
+const GATE_H := 5.0
+const WARD_HALF := 15.0
+const WARD_H := 16.0
+
+
+func _ward(key: StringName, mid: Vector3, tint: Color, along_x: bool = true) -> void:
+	var w := Node3D.new()
+	w.name = "Ward_%s" % key
+	w.position = mid
+	w.rotation.y = 0.0 if along_x else PI * 0.5
+	add_child(w)
+	_wards[key] = w
+	var body := StaticBody3D.new()
+	body.set_meta(Projectile.SHOTS_PASS, true)
+	body.position.y = WARD_H * 0.5 - 3.0   # from under the deck up past any jump or updraft
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.6, WARD_H, WARD_HALF * 2.0)
+	cs.shape = shape
+	body.add_child(cs)
+	w.add_child(body)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(tint, 0.5))
+	grad.set_color(1, Color(tint, 0.0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.width = 64
+	tex.height = 4
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.texture_repeat = false   # or the strong end wraps onto the far edge
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var inner := 2.4
+	for s in [-1.0, 1.0]:
+		var wing := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(WARD_HALF - inner, GATE_H)
+		wing.mesh = q
+		wing.material_override = mat
+		wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wing.position = Vector3(0, GATE_H * 0.5, s * (inner + WARD_HALF) * 0.5)
+		wing.rotation.y = -s * PI * 0.5   # the quad's left edge (the strong end) lies at the gate
+		w.add_child(wing)
+
+
+## A gate is open: its cells can be walked again and its ward is gone.
+func _open_way(key: StringName, cells: Array) -> void:
 	for c in cells:
 		_shut.erase(c)
+	if _wards.has(key):
+		_wards[key].queue_free()
+		_wards.erase(key)
 
 
 # --- Star anchors, gaps and updrafts ----------------------------------------------------------

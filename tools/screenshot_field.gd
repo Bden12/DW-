@@ -227,10 +227,11 @@ func _process(_delta: float) -> bool:
 				arena.rig.yaw = deg_to_rad(25.0)
 				arena.apply_look(1.0)
 
-			"sky_hub", "sky_trial", "sky_aerial", "sky_dawn":
+			"sky_hub", "sky_trial", "sky_aerial", "sky_dawn", "sky_gate", "sky_veil":
 				# Step 321 Skyreach views: [col, row, distance, pitch, yaw].
 				var sv: Array = {"sky_hub": [40, 38, 34.0, 36.0, 15.0], "sky_trial": [24, 41, 22.0, 34.0, 20.0],
-					"sky_aerial": [40, 30, 170.0, 60.0, 0.0], "sky_dawn": [40, 14, 30.0, 32.0, 10.0]}[view]
+					"sky_aerial": [40, 30, 170.0, 60.0, 0.0], "sky_dawn": [40, 14, 30.0, 32.0, 10.0],
+					"sky_gate": [19, 38, 24.0, 34.0, 40.0], "sky_veil": [50, 36, 24.0, 34.0, -40.0]}[view]
 				at = l.center(sv[0], sv[1])
 				arena.rig.distance = sv[2]
 				arena.rig.pitch_degrees = sv[3]
