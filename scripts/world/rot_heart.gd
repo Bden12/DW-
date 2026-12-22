@@ -87,12 +87,14 @@ const REBOOT_TELL := 4.0
 const REBOOT_RADIUS := 12.0
 const COIL_STUN := 3.0
 const COIL_HP_SHARE := 0.02     # of the core's max HP: one real hit's worth
+const LOCK_GAP := 0.6           # from slamming shut to the move it owes
 const ALLOY_BODY := Color(0.3, 0.38, 0.35)
 const ALLOY_WORN := Color(0.17, 0.2, 0.2)
 var core := false
 var coils_broken := 0
 var reboots_landed := 0
 var wrecks_rebooted := 0
+var _locked := false            # it slammed shut at a phase's end and owes that phase's move (`_owes_move`)
 var _coil: RotSac
 var _coil_t := -1.0
 var _coil_tell: AttackTelegraph
@@ -387,10 +389,49 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	var before := hp
 	super.receive(result, from)
 	var taken := before - hp
+	if not _locked and _owes_move() and hp <= hp_floor() + 0.5:
+		_lock_down()
 	if taken > 0.0 and not is_dead():
 		_add_break(taken)
 		while phase <= PHASE_AT.size() and hp <= max_hp * float(PHASE_AT[phase - 1]) and not is_dead():
 			_enter_phase(phase + 1)
+
+
+## The Door Core can't be burst past a phase (as the Royals, step 360): a strong build took all three in one opening and
+## never met the Reboot. Phase 1 owes a sweep; phase 2 a Reboot, answered (coil broken) or landed.
+func _owes_move() -> bool:
+	if not core or siege == null or is_dead():
+		return false
+	match phase:
+		1: return int(moves_thrown.get("sweep", 0)) == 0
+		2: return coils_broken + reboots_landed == 0
+	return false
+
+
+## Its HP stops just above the next phase while it owes this one's move.
+func hp_floor() -> float:
+	return max_hp * float(PHASE_AT[phase - 1]) + 1.0 if _owes_move() else 0.0
+
+
+## Struck down to the floor too early: the shutters slam, and the move it owes comes at once.
+func _lock_down() -> void:
+	_locked = true
+	break_gauge = 0.0
+	_gap = minf(_gap, LOCK_GAP)
+	popup_text("Locked down!", Color(1.0, 0.8, 0.4))
+	if stage == Stage.OPEN:
+		stage = Stage.GUARDED
+		is_rooted = false
+		closed.emit()
+
+
+## The owed move has come: with no sac left to break, that is the opening.
+func _tick_lock() -> void:
+	if not _locked or _owes_move():
+		return
+	_locked = false
+	if stage == Stage.GUARDED and sacs_left() == 0:
+		_open()
 
 
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
@@ -402,7 +443,7 @@ func can_be_stunned() -> bool:
 
 
 func _add_break(amount: float) -> void:
-	if stage != Stage.GUARDED and not (stage == Stage.OPEN and is_rooted):
+	if _locked or (stage != Stage.GUARDED and not (stage == Stage.OPEN and is_rooted)):
 		return
 	break_gauge += amount * (ROOTED_BREAK if is_rooted else 1.0)
 	if break_gauge >= break_max:
@@ -429,7 +470,7 @@ func _on_sac_broken(_sac: RotSac) -> void:
 		return
 	if stage == Stage.GUARDED:
 		_add_break(break_max * SAC_BREAK_FILL)
-	if left == 0 and stage == Stage.GUARDED:
+	if left == 0 and stage == Stage.GUARDED and not _locked:
 		_open()   # every sac gone: the heart is laid bare at once
 
 
@@ -501,6 +542,7 @@ func _physics_process(delta: float) -> void:
 	_animate_look(delta)
 	_tick_tethers(delta)
 	_tick_reboot(delta)
+	_tick_lock()
 	match stage:
 		Stage.RISING:
 			_timer -= delta
@@ -617,6 +659,8 @@ func _attack() -> void:
 		m = "taproot"
 	if m == "reboot" and _coil_t >= 0.0:
 		m = "sweep"   # one coil at a time
+	if _locked and _owes_move() and _coil_t < 0.0:
+		m = "sweep" if phase == 1 else "reboot"
 	if (m == "seed" or m == "tide") and siege == null:
 		m = "burst" if sacs_left() > 0 else "taproot"
 	var at := target.global_position if target else global_position

@@ -245,3 +245,47 @@ func test_every_lane_spawn_point_is_on_open_floor() -> void:
 			var ctr: Vector3 = s.layout.center_v(c)
 			check(absf(p.x - ctr.x) <= 2.0 + 0.001 and absf(p.z - ctr.z) <= 2.0 + 0.001, "lane %d point is off the cell edge" % i)
 	_free(f)
+
+
+## Step 424: a strong build took all three phases in one opening and never met the Reboot.
+func test_the_door_core_cannot_be_burst_past_a_phase() -> void:
+	var f := _field()
+	var root := _root()
+	var h := _core(root)
+	h.siege = f.siege
+	var big := {"damage": h.max_hp * 5.0, "crit": false, "blocked": false}
+	h.stage = RotHeart.Stage.OPEN
+	h.receive(big, null)
+	eq(h.phase, 1, "held in phase 1 until it has swept")
+	near(h.hp, h.max_hp * 0.66 + 1.0, 1.0, "just above the next phase")
+	eq(h.stage, RotHeart.Stage.GUARDED, "it slams shut")
+	for sac in h.sacs.duplicate():
+		sac.receive({"damage": sac.max_hp * 5.0, "crit": false, "blocked": false}, null)
+	eq(h.stage, RotHeart.Stage.GUARDED, "and stays shut while it owes its move")
+	h._attack()
+	eq(int(h.moves_thrown.get("sweep", 0)), 1, "the sweep comes at once")
+	h._tick_lock()
+	eq(h.stage, RotHeart.Stage.OPEN, "with no sac left, that lays it bare")
+	h.receive({"damage": h.max_hp * 0.05, "crit": false, "blocked": false}, null)
+	eq(h.phase, 2, "then phase 2")
+	h.receive(big, null)
+	eq(h.phase, 2, "held in phase 2 until its Reboot is met")
+	h._attack()
+	check(h._coil != null, "the Reboot comes at once")
+	h.receive(big, null)
+	check(not h.is_dead() and h.phase == 2, "still held while the pulse fills")
+	h._coil.receive({"damage": h._coil.max_hp * 5.0, "crit": false, "blocked": false}, null)
+	h._tick_reboot(0.1)
+	h._tick_lock()
+	eq(h.stage, RotHeart.Stage.OPEN, "breaking the coil opens it")
+	h.receive(big, null)
+	check(h.is_dead(), "and it can be finished")
+	root.free()
+	_free(f)
+
+
+func test_the_other_hearts_have_no_phase_hold() -> void:
+	var h := RotHeart.new()
+	h.setup(Vector3.ZERO, 5, Enums.Mode.NORMAL, 5)
+	eq(h.hp_floor(), 0.0, "the Rotbloom heart is unchanged")
+	h.free()

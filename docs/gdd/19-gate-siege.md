@@ -38,6 +38,9 @@ is won (again in a replay): red lines for lanes, a red spiked mouth for a maw (b
   cable, tide) with **sweeper beams** (a line, a cross from phase 2; 1.9 s tell, step out of it) and, from phase 2, a **Reboot pulse**: a 4 s amber ring
   of 12 m, and a relay coil grows beside the core. Break the coil first (a small `RotSac`) and the pulse is cancelled and the core is stunned open for
   3 s; if the ring fills every wreck inside it (`RobotWreck.reboot`) stands up again.
+  **Phase hold (step 424):** it can't be burst past a phase before that phase's move has come (as the Royals): phase 1 owes a sweep, phase 2 a Reboot,
+  answered or landed. Struck down to the floor first, it slams shut ("Locked down!") and throws that move at once. HP and damage are unchanged, and so are the
+  other two hearts. Why: with the fixtures at real strength (step 370) all three phases passed in one 6 s opening.
 - Rough / not yet: sounds borrow existing cues; numbers untuned (R3-19). (R3-09's three relays and the blast-door console, step 227, power the doors before the siege can start.) Check: `check.sh --region aetherworks --at siege`.
 
 **Siege table (R3-20, after R3-19: no retune)**
