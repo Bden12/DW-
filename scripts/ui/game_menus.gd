@@ -889,7 +889,7 @@ static func _quick_page(menu: MenuScreen, player: PlayerController) -> Array:
 		var id: StringName = inv.quick_slots[i]
 		var name: String = "(empty)" if id == &"" else inv.disk_defs[id].display_name
 		out.append({"text": name, "tag": ("KEY %d" % (i + 1)) + ("" if id == &"" else "  ·  x%d" % inv.disk_count(id)),
-			"icon": "disk", "color": UiStyle.AQUA if id != &"" else UiStyle.FAINT, "desc": "Choose the disk for this slot.",
+			"icon": "disk" if id == &"" else UiIcon.disk_kind(inv.disk_defs[id]), "color": UiStyle.AQUA if id != &"" else UiStyle.FAINT, "desc": "Choose the disk for this slot.",
 			"action": func(): menu.push("Quick slot %d" % (i + 1), func(): return _quick_pick(menu, player, i))})
 	return out
 
@@ -901,7 +901,7 @@ static func _quick_pick(menu: MenuScreen, player: PlayerController, slot: int) -
 		menu.back()}]
 	for id in inv.disk_ids():
 		var d: DiskDef = inv.disk_defs[id]
-		out.append({"text": d.display_name, "tag": "x%d" % inv.disk_count(id), "icon": "disk", "color": UiStyle.AQUA, "desc": d.description,
+		out.append({"text": d.display_name, "tag": "x%d" % inv.disk_count(id), "icon": UiIcon.disk_kind(d), "color": UiStyle.AQUA, "desc": d.description,
 			"action": func():
 				inv.set_quick_slot(slot, id)
 				menu.back()})
@@ -970,7 +970,7 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 				row.compare = gear_delta(sample, worn_for(player, sample))
 				row.compare_lines = ShopCompare.changes(sample, worn_for(player, sample))
 			"disk":
-				row.merge({"icon": "disk", "color": UiStyle.AQUA,
+				row.merge({"icon": UiIcon.disk_kind(e.make.call()), "color": UiStyle.AQUA,
 					"subtitle": "Disk  ·  you have %d" % player.progress.inventory.disk_count(e.make.call().id)})
 			"chip":
 				var c: ChipDef = e.make.call()

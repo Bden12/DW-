@@ -49,6 +49,15 @@ var _relic: Label
 var _relic2_icon: UiIcon
 var _relic2: Label
 var _favs: FavStrip
+## Step 378: weapon, spell and relic names fade after a quiet spell (no fight, no change).
+const FADE_AFTER := 6.0
+const FADE_TO := 0.5
+const FADE_TIME := 0.6
+const LOADOUT_Y := 142.0      # below the status row
+var _quiet := 0.0
+var _last_loadout: Array = []
+var _last_mp := 0.0
+var _watched: PlayerController
 var _gold: Label
 var _shards: Label
 var _timer_box: PanelContainer
@@ -232,7 +241,7 @@ func _build_vitals() -> void:
 
 
 func _build_loadout() -> void:
-	var y := 142.0   # below the status row
+	var y := LOADOUT_Y
 	_weapon_icon = UiIcon.make("slash", UiStyle.TEXT, 30)
 	_weapon_icon.position = Vector2(18, y)
 	add_child(_weapon_icon)
@@ -570,6 +579,7 @@ func _process(delta: float) -> void:
 		return
 	_update_vitals()
 	_update_statuses()
+	_quiet += delta
 	_update_loadout()
 	_update_slots()
 
@@ -676,28 +686,62 @@ func _update_loadout() -> void:
 		_spell_icon.set_look("spell", UiStyle.MP if can else UiStyle.FAINT)
 	else:
 		_spell.text = "No spell"
-	if player.relic:
-		_relic.text = player.relic.display_name
-		_relic.add_theme_color_override("font_color", UiStyle.TEXT)
-		_relic_icon.set_look("relic", UiStyle.GOLD)
-	else:
-		_relic.text = "No relic (slot 1)"
-		_relic.add_theme_color_override("font_color", UiStyle.FAINT)
-		_relic_icon.set_look("relic", UiStyle.FAINT)
-	if not RelicDef.slot2_open(p):
-		_relic2.text = "Relic 2 locked: Leviathan"
-		_relic2.add_theme_color_override("font_color", UiStyle.FAINT)
-		_relic2_icon.set_look("lock", UiStyle.FAINT)
-	elif player.relic2:
-		_relic2.text = player.relic2.display_name
-		_relic2.add_theme_color_override("font_color", UiStyle.TEXT)
-		_relic2_icon.set_look("relic", UiStyle.GOLD)
-	else:
-		_relic2.text = "No relic (slot 2)"
-		_relic2.add_theme_color_override("font_color", UiStyle.FAINT)
-		_relic2_icon.set_look("relic", UiStyle.FAINT)
+	_layout_relics()
+	_fade_names(spell == null or player.caster.mp >= spell.mp_cost)
 	_gold.text = str(p.gold)
 	_shards.text = str(p.shards_carried) if p.shards_banked == 0 else "%d  (+%d banked)" % [p.shards_carried, p.shards_banked]
+
+
+## Only relics you wear get a line (step 378): empty and locked slots are the menus' business, and the
+## favourites strip closes up under whatever is left.
+func _layout_relics() -> void:
+	var y := LOADOUT_Y + 72.0
+	var first := player.relic
+	var second := player.relic2 if RelicDef.slot2_open(player.progress) else null
+	_relic.visible = first != null
+	_relic_icon.visible = first != null
+	if first:
+		var off := not first.active_for(player.weapon)   # said in a word, not only by colour
+		_relic.text = first.display_name + ("  ·  inactive" if off else "")
+		_relic.add_theme_color_override("font_color", UiStyle.DIM if off else UiStyle.TEXT)
+		_relic_icon.set_look("relic", UiStyle.FAINT if off else UiStyle.GOLD)
+		_relic_icon.position.y = y
+		_relic.position.y = y + 1.0
+		y += 28.0
+	_relic2.visible = second != null
+	_relic2_icon.visible = second != null
+	if second:
+		_relic2.text = second.display_name
+		_relic2.add_theme_color_override("font_color", UiStyle.TEXT)
+		_relic2_icon.set_look("relic", UiStyle.GOLD)
+		_relic2_icon.position.y = y
+		_relic2.position.y = y + 1.0
+		y += 28.0
+	_favs.position.y = y + 2.0
+
+
+## A hit given or taken, or a cast, brings the names back at once; so does any change of what you hold or wear.
+func wake_loadout(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void:
+	_quiet = 0.0
+
+
+func _fade_names(can_cast: bool) -> void:
+	if player != _watched:
+		_watched = player
+		player.damaged.connect(wake_loadout)
+		player.weapon_hit.connect(wake_loadout)
+		_last_mp = player.caster.mp
+	var eq := player.progress.equipment
+	var now: Array = [player.weapon_item, player.caster.active(), player.relic, player.relic2, eq.core, eq.board]
+	if now != _last_loadout or player.caster.mp < _last_mp - 0.5:
+		wake_loadout()
+	_last_loadout = now
+	_last_mp = player.caster.mp
+	var a := lerpf(1.0, FADE_TO, clampf((_quiet - FADE_AFTER) / FADE_TIME, 0.0, 1.0))
+	_weapon.modulate.a = a
+	_relic.modulate.a = a
+	_relic2.modulate.a = a
+	_spell.modulate.a = a if can_cast else 1.0   # "can't afford it" never fades
 
 
 func _update_slots() -> void:
@@ -721,7 +765,7 @@ func _update_slots() -> void:
 			st.shadow_size = 8
 		(s[0] as PanelContainer).add_theme_stylebox_override("panel", st)
 		(s[0] as Control).position.y = 822.0 if sel else 828.0
-		(s[1] as UiIcon).set_look("disk", UiStyle.AQUA if has else UiStyle.FAINT)
+		(s[1] as UiIcon).set_look("disk" if id == &"" else UiIcon.disk_kind(inv.disk_defs[id]), UiStyle.AQUA if has else UiStyle.FAINT)
 		(s[3] as Label).text = "Empty" if id == &"" else inv.disk_defs[id].display_name
 		(s[3] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.FAINT)
 		(s[4] as Label).text = "" if id == &"" else "x%d" % inv.disk_count(id)
