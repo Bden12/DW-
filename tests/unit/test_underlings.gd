@@ -128,12 +128,13 @@ func test_knobs() -> void:
 func test_cost_and_budget() -> void:
 	eq(Encounter.role("Warden"), "underling", "Warden's role")
 	eq(Encounter.role("Mender"), "underling", "Mender's role")
-	near(Encounter.cost_of("Warden"), 1.5, 0.001, "an underling costs 1.5")
-	near(Encounter.cost_of("Mender"), 1.5, 0.001)
+	near(Encounter.cost_of("Warden"), 1.5, 0.001, "a Warden costs 1.5")
+	near(Encounter.cost_of("Mender"), 1.1, 0.001, "a Mender, which never strikes, 1.1 (step 396)")
 	var base: Array = Encounter.RECIPES.warband.waves[0].duplicate(true)
 	var with: Array = base.duplicate(true)
 	Encounter.add_underling(with, RandomNumberGenerator.new())
-	near(Encounter.wave_cost(with) - Encounter.wave_cost(base), 1.5, 0.001, "the underling adds 1.5 to the wave")
+	var brought: Array = _kinds(with).filter(func(k): return Encounter.role(k) == "underling")
+	near(Encounter.wave_cost(with) - Encounter.wave_cost(base), Encounter.cost_of(brought[0]), 0.001, "the underling adds its cost to the wave")
 	check(Encounter.wave_cost(with) <= Encounter.budget(Enums.Mode.NORMAL) + 0.01,
 		"the warband still fits the Normal budget (%.1f)" % Encounter.wave_cost(with))
 	# On Hard the extras are added while the wave fits its grown budget: the underling is counted.

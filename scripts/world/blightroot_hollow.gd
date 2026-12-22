@@ -222,8 +222,7 @@ func _build() -> void:
 	for i in patrol_cells.size():
 		_patrol(PATROLS[i % PATROLS.size()], layout.center_v(patrol_cells[i]) + Vector3(0.6, 0.1, 0))
 
-	# Waves within the 11-point Normal budget (Encounter.cost_of: Leechling 0.5, Rootstalker 1,
-	# Sporewing/Hollowstump 1.5, Gloomtoad 2, Bogmarshal 3); every regular kind of the region is cast.
+	# Waves within the 11-point Normal budget (Encounter.cost_of, points per kind: Encounter.THREAT); every regular kind of the region is cast.
 	var a := _ambush("A", &"hall", [
 		[{"kind": "Leechling", "count": 4}, {"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 1}],
 		[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Gloomtoad", "count": 1},
