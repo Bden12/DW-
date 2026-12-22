@@ -1713,6 +1713,19 @@ func _check_frenzy() -> void:
 		popup_text("FRENZY!", Color(1.0, 0.3, 0.2))
 
 
+## `at`, or the nearest spot to it on the way back to this enemy that is floor clear of the walls. Only a dungeon with
+## walls of no straight line says which floor is open (`open_at`: the Lantern Deep's caves); anywhere else, `at`.
+func _open_towards(at: Vector3) -> Vector3:
+	var place := get_parent()
+	if place == null or not place.has_method("open_at"):
+		return at
+	for k in 6:
+		var p := at.lerp(global_position, k / 5.0)
+		if place.open_at(p):
+			return p
+	return global_position
+
+
 func _check_summon() -> void:
 	if variant != Enums.Variant.SUPER_ELITE or _summoned_once or hp > max_hp * EliteTraits.SUPER_SUMMON_HP:
 		return
@@ -1727,7 +1740,7 @@ func _check_summon() -> void:
 				add.add_to_group(g)
 		get_parent().add_child(add)
 		var ang := TAU * i / EliteTraits.SUPER_SUMMON_COUNT
-		add.global_position = global_position + Vector3(cos(ang), 0, sin(ang)) * 2.5 * scale.x
+		add.global_position = _open_towards(global_position + Vector3(cos(ang), 0, sin(ang)) * 2.5 * scale.x)
 		summoned.emit(add)
 
 

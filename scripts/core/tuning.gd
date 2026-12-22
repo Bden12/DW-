@@ -637,6 +637,16 @@ const DEEP_HUSH := {"grace": 2.0, "rate": 1.0, "max": 10, "share": 0.008, "fade"
 const DEEP_LEVELS := Vector2i(14, 60)   # the first depth's enemy levels: they follow yours
 const DEEP_SEAM_GLASS := [3, 6]         # deepglass from a seam by the road, and out in a dark pocket
 const DEEP_TRIP_GLASS := 10             # for holding the lampstead
+## Step 409, Marrow's trade. What each of an upgrade's five ranks costs in deepglass: the first is about one good trip.
+const DEEP_PRICES := [50, 75, 105, 140, 180]
+const DEEP_LAMP := Vector2(9.0, 1.0)    # the beetle's circle, and metres a rank
+const DEEP_WARD := 0.1                  # share a rank takes off how fast the Hush builds
+## What you throw: deepglass each, how many you carry, how many he gives you when you meet.
+const DEEP_STOCK := {&"glowseed": {"price": 4, "carry": 3, "gift": 2}, &"blast_cap": {"price": 6, "carry": 2, "gift": 1}}
+const DEEP_SEED := {"radius": 6.0, "burn": 25.0, "burn_rank": 3.0}
+const DEEP_CAP := {"fuse": 1.1, "radius": 3.0, "radius_rank": 0.3, "power": 2.0, "power_rank": 0.3}   # power: x a weapon blow
+const DEEP_THROW := Vector3(2.0, 7.0, 11.0)     # metres: nearest, straight ahead, farthest
+const DEEP_THROW_GAP := 0.6                     # seconds between throws
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per
@@ -1637,6 +1647,13 @@ const FAULT_BONUS_CAP := 0.06
 const FAULT_TIER_SHARES := [0.2, 0.4]
 ## A Distorted clear on Nightmare is worth a key of its distortion value over this.
 const FAULT_KEY_DISTORT := 3
+## Step 410 (docs/PLAN-top-tier.md D3, D7): a Fault closed inside the clock at this tier or higher pays one Faultglass, and
+## every FAULT_CACHE_EVERY-th of them a themed cache: one Mythic in a theme you pick, always of FAULT_CACHE_GRADE.
+const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier 10 (GDD 09)
+const AETHERFORGE_COST := 5            # Faultglass
+const AETHERFORGE_BONUS := 0.25        # of the piece's own ATK or armor stats
+const FAULT_CACHE_EVERY := 10
+const FAULT_CACHE_GRADE := Enums.Grade.OMEGA
 
 # --- The Long Wager (step 397; GDD 23) --------------------------------------------------------
 ## Every number here is a first guess: the owner's playtest and the balance pass set them.

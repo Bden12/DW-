@@ -23,6 +23,7 @@ var stops: Array[DeepStop] = []
 var stead: DeepStop
 var done := false
 var chest: Chest
+var marrow: Marrow
 var _owed := 0.0
 var _pay_t := 0.0
 var _beat := 0.0
@@ -99,6 +100,13 @@ func _build() -> void:
 		crack.broken.connect(func(_w):
 			wall_broken.emit()
 			said.emit("The cracked seam gives way. Someone hid a cache here."))
+	if map.has("marrow"):
+		marrow = Marrow.new()
+		marrow.light = seg.light
+		marrow.position = seg.place(map.marrow)
+		var to := seg.place(map.arrive) - marrow.position
+		marrow.rotation.y = atan2(-to.x, -to.z)
+		add_child(marrow)
 	for c: Vector2 in map.chests:
 		_put_chest(seg.place(c), 0.0)
 
@@ -149,6 +157,89 @@ func _win() -> void:
 	chest = _put_chest(seg.place(map.end_chest), 0.5)
 	open_portal()
 	finished.emit()
+
+
+# --- What Marrow sells ------------------------------------------------------------------------------
+
+## His upgrades, as they stand for `p`: at the start of a trip, and again when one is bought (the lamp then swells).
+func apply_ranks(p: PlayerProgress, swell := false) -> void:
+	hush.rate = DeepShop.hush_rate(p)
+	var wide := DeepShop.lamp_radius(p)
+	if swell and not is_equal_approx(wide, seg.beetle.radius):
+		create_tween().tween_property(seg.beetle, "radius", wide, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		seg.beetle.radius = wide
+
+
+## Throws one of `p`'s glowseeds or blast caps where they aim, or straight ahead. The bag is the scene's to pay from.
+func throw(p: PlayerController, id: StringName) -> DeepThrown:
+	var t := DeepThrown.new()
+	t.id = id
+	t.light = seg.light
+	t.from = to_local(p.global_position) + Vector3(0, 1.3, 0)
+	t.to = to_local(_landing(p, id))
+	if id == DeepShop.SEED:
+		t.radius = Tuning.DEEP_SEED.radius
+		t.burn = DeepShop.seed_burn(p.progress)
+	else:
+		t.radius = DeepShop.cap_radius(p.progress)
+		t.blew.connect(_blast.bind(t.radius, p))
+	add_child(t)
+	return t
+
+
+## Where a throw comes down: the reticle; or, for a cap, the enemy or cracked seam you face; or straight ahead. Never in rock.
+func _landing(p: PlayerController, id: StringName) -> Vector3:
+	var o := Vector3(p.global_position.x, global_position.y, p.global_position.z)
+	var go := p.throw_aim()
+	if go == Vector3.ZERO:
+		go = p.forward() * Tuning.DEEP_THROW.y
+		if id == DeepShop.CAP:
+			var best := deg_to_rad(35.0)
+			var marks: Array = get_tree().get_nodes_in_group("enemies").filter(func(e: Node) -> bool:
+				return e is Combatant and not (e as Combatant).is_dead() and (e as Combatant).hit_radius() >= 0.0)
+			marks.append_array(seg.cracks.filter(func(c: DeepCrackedSeam) -> bool: return not c.is_broken))
+			for m: Node3D in marks:
+				var to := m.global_position - o
+				to.y = 0.0
+				if to.length() > 0.5 and to.length() <= Tuning.DEEP_THROW.z and p.forward().angle_to(to.normalized()) < best:
+					best = p.forward().angle_to(to.normalized())
+					go = to
+	go.y = 0.0
+	var dir := go.normalized()
+	var reach := clampf(go.length(), Tuning.DEEP_THROW.x, Tuning.DEEP_THROW.z)
+	var at := o
+	var d := 0.0
+	while d < reach:
+		d = minf(d + 0.25, reach)
+		var next := o + dir * d
+		var here := to_local(next)
+		if seg.rock.edge_distance(here.x, here.z) > -0.7 or seg.cracks.any(func(c: DeepCrackedSeam) -> bool:
+				return not c.is_broken and c.surface_distance(next) < 0.5):
+			break
+		at = next
+	return at
+
+
+## A cap goes off: cracked seams in reach break at once, enemies take the blow, you take nothing.
+func _blast(at: Vector3, radius: float, p: PlayerController) -> void:
+	Sfx.play("cap_blast", at)
+	FinisherFx.flash(self, at + Vector3(0, 0.6, 0), DeepKit.WICK.lightened(0.4), radius * 0.8, 0.16)
+	FinisherFx.afterburst(self, at, radius, DeepKit.WICK)
+	FinisherFx.quake(self, at, radius * 0.8)
+	for c in seg.cracks:
+		if not c.is_broken and c.surface_distance(at) <= radius:
+			c.hits = BreakableWall.HITS_TO_BREAK - 1
+			c.strike()
+	if not is_instance_valid(p) or p.is_dead():
+		return
+	p.jolt_camera(0.3 if p.global_position.distance_to(at) < 14.0 else 0.12)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.is_dead() or c.hit_radius() < 0.0:
+			continue
+		if Vector2(c.global_position.x - at.x, c.global_position.z - at.z).length() <= radius + c.hit_radius():
+			p.weapon_strike(c, DeepShop.cap_power(p.progress), false)
 
 
 # --- The Hush ---------------------------------------------------------------------------------------

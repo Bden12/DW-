@@ -493,6 +493,10 @@ static func gear_entries(c: Dictionary) -> Array:
 		var d := SliceContent.disk(id)
 		out.append(_e(d.display_name, UiIcon.disk_kind(d), B.p(d.description) + B.p(T.DISK_TEXT.get(id, ""))
 			+ B.p("Price: %d gold  ·  you have %d" % [d.price, p.inventory.disk_count(id)]), "DISK"))
+	for id in DeepShop.THROWN:   # step 409: what Marrow sells to throw
+		var d := SliceContent.disk(id)
+		out.append(_e(d.display_name, UiIcon.disk_kind(d), B.p(d.description + ".") + B.p(T.DISK_TEXT.get(id, ""))
+			+ B.p("Price: %d deepglass  ·  you have %d of %d" % [Tuning.DEEP_STOCK[id].price, p.inventory.disk_count(id), DeepShop.carry(p, id)]), "LANTERN DEEP"))
 	# Armor.
 	var ar := []
 	for fam in SliceContent.ARMOR_FAMILIES:
@@ -628,6 +632,8 @@ static func _forge_entry(_c: Dictionary) -> Dictionary:
 	b += B.p("Forge stock: Sapstones %s gold (Rough / Clear / Radiant), any weapon family's component %d gold." % [
 		" / ".join(Tuning.FORGE_SAPSTONE_PRICE.map(func(v): return str(v))), Tuning.FORGE_COMPONENT_PRICE])
 	b += B.note("The Forge also upgrades Prime weapons and switches their effects (see Prime gear), and opens targeted chests.")
+	b += B.h("Aetherforge") + B.p("Once an Aether Fault can be opened, the Forge turns %d Faultglass into +%s on a Mythic's own ATK or armor stats, not its affixes or chips. It never fails, works once per piece, and an ascended piece is closed to it. A Fault of tier %d or higher closed inside the clock pays one Faultglass; a shatter gives them back." % [
+		Tuning.AETHERFORGE_COST, B.pct(Tuning.AETHERFORGE_BONUS), Tuning.AETHERFORGE_TIER])
 	return _e("The Forge: reroll and masterwork", "upgrade", b, "CRAFTING")
 
 
@@ -647,7 +653,7 @@ static func _corruption_entry(_c: Dictionary) -> Dictionary:
 
 ## Full corruption, the implicits and where Blightseeds come from (step 406).
 static func _ascend_entry(_c: Dictionary) -> Dictionary:
-	var b := B.p("A Blightseed corrupts one unequipped piece, %s or better. Each try costs a seed. Only ascending or shattering ends it; after anything else you can plant another. Ascending gives a power, a new name, and closes the piece to the Forge; its chips still come and go. A shatter gives back the chips, Spire Cores, components and masterwork Sapstones, not the gold or the weapons fed to it." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY])
+	var b := B.p("A Blightseed corrupts one unequipped piece, %s or better. Each try costs a seed. Only ascending or shattering ends it; after anything else you can plant another. Ascending gives a power, a new name, and closes the piece to the Forge; its chips still come and go. A shatter gives back the chips, Spire Cores, components, masterwork Sapstones and Faultglass, not the gold or the weapons fed to it." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY])
 	var rows: Array = []
 	for k in [["ascend", "a power and a name; closed to the Forge"], ["reforge", "every affix is rerolled"], ["twist", "one affix rises, one falls"],
 			["none", "nothing changes"], ["shatter", "the item is destroyed"]]:
@@ -666,11 +672,12 @@ static func _ascend_entry(_c: Dictionary) -> Dictionary:
 ## Targeted goal chests and the Curio Trader (step 165).
 static func _chest_entry(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("Two ways to hunt for a build on purpose. Both roll gear inside a THEME: a status (every piece carries a perk that applies it), a weapon type or family, or an armor family. Themed gear is always %s or better and always has a perk." % Enums.RARITY_NAMES[Tuning.TARGET_CHEST_MIN_RARITY])
+	var b := B.p("Three ways to hunt for a build on purpose. All roll gear inside a THEME: a status (every piece carries a perk that applies it), a weapon type or family, or an armor family. Themed gear is always %s or better and always has a perk." % Enums.RARITY_NAMES[Tuning.TARGET_CHEST_MIN_RARITY])
 	b += B.table(["", "Detail"], [
 		["Targeted chests", "Some Ledger goals reward one. Open it at the Forge and choose the theme; the gear lands in your bag."],
 		["Curio Trader", "A stall in camp's Market. Every time you come back to camp it shows a new theme: %d pieces at %s the usual price, each with a %s chance to be Epic." % [Tuning.CURIO_STOCK, B.mult(Tuning.CURIO_PREMIUM), B.pct(Tuning.CURIO_EPIC_CHANCE)]],
-		["Grade", "Alpha at first, Beta once Hard is open, Gamma once Very Hard is."],
+		["Themed Fault cache", "Every %dth Aether Fault of tier %d or higher closed inside the clock pays one. Open it at the Forge: a Mythic in your theme, always %s." % [Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]]],
+		["Grade (chests, trader)", "Alpha at first, Beta once Hard is open, Gamma once Very Hard is."],
 		["Themes", "Statuses: %s. A weapon type or an armor family; a chest may also pick one weapon family." % ", ".join(BuildTargets.statuses().map(func(t): return Enums.STATUS_NAMES[t.status]))]], true)
 	b += B.example(["You have %d targeted chest%s to open; the next one rolls %s gear." % [BuildTargets.chests(p), "" if BuildTargets.chests(p) == 1 else "s", Enums.GRADE_NAMES[BuildTargets.grade_for(p)]]])
 	return _e("Targeted chests and the Curio Trader", "gold", b, "TARGETING")

@@ -99,6 +99,7 @@ func _run() -> void:
 	_ok(arena.zone == "dungeon" and not arena.camp.is_inside_tree() and pr.deep_open, "the camp waits outside, and the way stays known")
 	await _frames(120)
 	_ok(d.seg.beetle.state == Glimmerwick.State.WAIT and d.hush.count() == 0, "the beetle waits for you at the foot of the shaft")
+	await _marrow(d, pr)
 	_stand(d.seg.spot(7.4, 15.9))
 	await _frames(10)
 	_ok(d.seg.beetle.state == Glimmerwick.State.CRAWL, "and sets off with you")
@@ -118,7 +119,8 @@ func _run() -> void:
 	_stand(d.seg.spot(18.5, 8.5))
 	_heal()
 	await _frames(100)
-	_ok(p.hp == p.max_hp and d.hush.count() == 0 and d.seg.light.grip > 0.2, "the grace: a warning, no hurt")
+	_ok(p.hp == p.max_hp and d.hush.count() == 0 and d.seg.light.grip > 0.2, "the grace: a warning, no hurt (HP %d/%d, %d stacks, grip %.2f, on you: %s)" % [
+		roundi(p.hp), roundi(p.max_hp), d.hush.count(), d.seg.light.grip, p.statuses.active.keys()])
 	await _frames(300)
 	_ok(p.hp < p.max_hp and p.statuses.has(Enums.Status.HUSH), "then the Hush builds (%d stacks) and drains (%d%% HP left)" % [
 		d.hush.count(), roundi(100.0 * p.hp / p.max_hp)])
@@ -139,9 +141,8 @@ func _run() -> void:
 	_ok(d.glass == glass + Tuning.DEEP_SEAM_GLASS[1], "a seam pays once, more in a pocket")
 	var cell := Vector2i(16, 3)
 	_ok(d.is_blocked(cell), "the cracked seam shuts the cache")
-	for i in BreakableWall.HITS_TO_BREAK:
-		d.seg.cracks[0].strike()
-	_ok(not d.is_blocked(cell), "and gives way")
+	await _throws(d)
+	_ok(not d.is_blocked(cell), "and gives way to a blast cap")
 	d.chests[0].interact(p)
 	await _frames(5)
 	_ok(d.chests[0].opened, "the cache's chest opens")
@@ -155,15 +156,67 @@ func _run() -> void:
 	_ok(end.ok and end.seen >= 7, "the lampstead is held against %d" % end.seen)
 	_ok(d.portal != null and d.chest != null and pr.deep_best == 1, "a chest, a way up, and the depth on record")
 	var total := d.glass
+	var held := pr.deepglass
 	arena._on_portal_used(p)
 	await _frames(200)
 	_ok(not arena.in_deep() and arena.region == &"" and arena.zone == "camp" and arena.camp.is_inside_tree(), "home")
-	_ok(pr.deepglass == total and total > 0, "with all %d deepglass" % total)
+	_ok(pr.deepglass == held + total and total > 0, "with all %d deepglass" % total)
 	_ok(arena._sun.shadow_enabled and not arena._env.volumetric_fog_enabled, "and the camp's own light")
+	_ok(pr.inventory.quick_slots == _slots, "the camp's quick slots are back")
 	_ok(get_nodes_in_group("enemies").is_empty() and not p.statuses.has(Enums.Status.HUSH), "nothing followed")
 	var back := SaveService.load_progress(SAVE)
-	_ok(back != null and back.deepglass == total and back.deep_open and back.deep_best == 1, "the save has it")
+	_ok(back != null and back.deepglass == held + total and back.deep_open and back.deep_best == 1 and back.deep_ranks == {&"lamp": 1}, "the save has it")
 	_done()
+
+
+var _slots: Array = []
+
+
+## Marrow at the foot of the shaft: the gift, a purchase that the beetle feels at once, and the light he keeps.
+func _marrow(d: DeepDungeon, pr: PlayerProgress) -> void:
+	_slots = pr.inventory.camp_slots()
+	_stand(d.marrow.global_position + d.marrow.global_basis * Vector3(0, 0, -1.6))
+	await _frames(3)
+	_ok(arena._nearest_interactable(p) == d.marrow, "Marrow is in reach")
+	pr.deepglass = Tuning.DEEP_PRICES[0] + 2 * int(Tuning.DEEP_STOCK[DeepShop.CAP].price)
+	arena._on_interact(p)
+	_ok(arena.menu.is_open() and pr.inventory.disk_count(DeepShop.SEED) == 2, "he trades, and gives a newcomer something to throw")
+	var page := GameMenus._marrow_page(arena.menu, p, arena)
+	page[0].action.call()
+	page[5].action.call()
+	arena.menu.close()
+	_ok(pr.inventory.quick_slots.has(DeepShop.SEED) and pr.inventory.quick_slots.has(DeepShop.CAP), "both are on a quick slot")
+	await _frames(100)
+	_ok(is_equal_approx(d.seg.beetle.radius, 10.0), "a wider lamp shows at once (%.1f m)" % d.seg.beetle.radius)
+	_ok(d.seg.light.light_at(d.marrow.global_position) > 4.0, "his own lamp is a safe place")
+
+
+## A seed in the dark, and a cap on the cracked seam beside an enemy, with you in the blast.
+func _throws(d: DeepDungeon) -> void:
+	var inv: Inventory = p.progress.inventory
+	_stand(d.seg.spot(15.5, 7.6))
+	_heal()
+	p.rotation.y = 0.0
+	_ok(d.seg.light.light_at(d.seg.spot(15.5, 6.2)) < 0.0, "dark, before the seed")
+	_ok(p.use_disk(inv.quick_slots.find(DeepShop.SEED)) and inv.disk_count(DeepShop.SEED) == 1, "a glowseed leaves the bag")
+	await _frames(80)
+	var s: DeepThrown = d.find_children("*", "DeepThrown", true, false)[0]
+	_ok(s.landed and d.seg.light.light_at(s.global_position) > 5.0 and d.seg.rock.edge_distance(s.position.x, s.position.z) < -0.6, "it lights its circle, clear of rock")
+	s.left = 0.3
+	await _frames(40)
+	_ok(d.seg.light.light_at(d.seg.spot(15.5, 6.2)) < 0.0, "and burns down")
+	_stand(d.seg.spot(16.5, 5.2))
+	await _frames(2)
+	var hp := p.hp
+	var foe := d.stops[0]._materialize("Rustcarapace", 40, 0, d.seg.spot(16.5, 4.8))
+	foe.set_physics_process(false)      # so any hurt to you would be the cap's
+	_ok(p.use_disk(inv.quick_slots.find(DeepShop.CAP)), "a blast cap follows")
+	await _frames(110)
+	_ok(d.seg.cracks[0].is_broken and p.hp >= hp, "the seam breaks and you are unhurt (%d of %d HP before)" % [roundi(p.hp), roundi(hp)])
+	_ok(foe.is_dead() or foe.hp < foe.max_hp, "the enemy beside it is not")
+	if not foe.is_dead():
+		foe.hp = 0.0
+		foe.died.emit(foe)
 
 
 func _gen_run() -> void:

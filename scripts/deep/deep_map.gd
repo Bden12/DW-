@@ -5,7 +5,7 @@ extends RefCounted
 ## Your first trip is `first()`, the hand-made one whose look the owner approved.
 ##
 ## A map: {"rows", "origin", "way": Array[Vector2], "stops": Array[Vector2], "stead", "door", "arrive": Vector2, "line": the
-##  row you cross to start the clock, "pools", "pieces" (as DeepSections, for the whole map), "lit": Array[Vector2] (waylamps
+##  row you cross to start the clock, "marrow": Vector2, "pools", "pieces" (as DeepSections, for the whole map), "lit": Array[Vector2] (waylamps
 ##  already burning), "chests": Array[Vector2] (caches), "lurks": [[column, row, half-width m, fight index]],
 ##  "end_chest", "portal": Vector2, "sections": Array[String], "seed": int}. All in map units (see DeepSections).
 
@@ -42,7 +42,7 @@ static func first() -> Dictionary:
 		"way": [Vector2(6.75, 16.6), Vector2(7.0, 15.7), Vector2(7.3, 14.4), Vector2(8.4, 13.1), Vector2(9.2, 11.7),
 			Vector2(9.9, 10.4), Vector2(10.0, 8.7), Vector2(9.8, 6.9), Vector2(9.5, 5.2), Vector2(9.5, 3.7)],
 		"stops": [Vector2(7.6, 14.1), Vector2(9.0, 12.0)], "stead": Vector2(9.5, 3.7),
-		"door": Vector2(7.0, 17.85), "arrive": Vector2(7.35, 17.05), "line": 16.2,
+		"door": Vector2(7.0, 17.85), "arrive": Vector2(7.35, 17.05), "line": 16.2, "marrow": Vector2(7.6, 16.5),
 		"chests": [Vector2(16.5, 2.6)], "end_chest": Vector2(8.4, 4.6), "portal": Vector2(10.7, 4.7),
 		"lurks": [[3.4, 4.5, 6.0, 0], [18.6, 7.8, 6.0, 1]], "lit": [Vector2(7.55, 11.35)],
 		"pools": [[4.1, 11.1, 5.6], [6.1, 12.1, 3.4], [5.0, 9.9, 2.6], [7.5, 10.9, 3.1], [7.9, 11.9, 1.9], [9.6, 13.7, 1.5],
@@ -52,7 +52,7 @@ static func first() -> Dictionary:
 			["frame", 7.0, 15.9, 0, 1.75], ["frame", 10.0, 9.05, 0, 1.75], ["half_frame", 8.12, 6.1, 90, 1.5], ["half_frame", 10.88, 6.1, -90, 1.5],
 			["frame", 8.2, 14.5, 90, 1.0], ["frame", 11.2, 8.5, 90, 1.0], ["frame", 6.9, 4.5, 90, 1.0],
 			["hoist", 4.4, 10.7, 24, 1.25], ["cart_wreck", 9.35, 13.6, 200, 1.0], ["cart", 10.65, 10.6, 8, 1.0],
-			["cart", 8.6, 6.55, -30, 1.0], ["stores", 6.06, 16.8, 90, 1.0], ["tools", 7.94, 17.0, -90, 1.0],
+			["cart", 8.6, 6.55, -30, 1.0], ["stores", 6.06, 16.8, 90, 1.0], ["lamp_bench", 7.94, 16.5, -90, 1.0],
 			["stores", 11.9, 5.5, -90, 1.0], ["tools", 8.3, 1.06, 0, 1.0],
 			["crook_lamp", 7.75, 15.2, 205, 1.0], ["crook_lamp", 9.22, 9.6, 0, 1.0], ["crook_lamp", 9.8, 13.1, 150, 1.0],
 			["crook_lamp", 7.55, 11.35, 160, 1.0], ["crook_lamp", 15.4, 8.2, 200, 1.0], ["crook_lamp", 5.6, 4.35, 150, 1.0],
@@ -106,7 +106,7 @@ static func mirrored(s: Dictionary) -> Dictionary:
 	var out := s.duplicate(true)
 	out.rows = (s.rows as Array).map(func(r: String) -> String: return r.reverse())
 	out.way = (s.way as Array).map(func(v: Vector2) -> Vector2: return Vector2(w - v.x, v.y))
-	for k in ["stop", "stead", "door", "arrive", "chest", "portal"]:
+	for k in ["stop", "stead", "door", "arrive", "marrow", "chest", "portal"]:
 		if s.has(k):
 			out[k] = Vector2(w - s[k].x, s[k].y)
 	out.pools = (s.pools as Array).map(func(q: Array) -> Array: return [w - q[0], q[1], q[2]])
@@ -120,7 +120,7 @@ static func weathered(s: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var out := s.duplicate()
 	var rows: Array = (s.rows as Array).duplicate()
 	out.rows = rows
-	var keep: Array = [s.get("stop"), s.get("stead"), s.get("chest"), s.get("portal"), s.get("arrive"), s.get("door")].filter(
+	var keep: Array = [s.get("stop"), s.get("stead"), s.get("chest"), s.get("portal"), s.get("arrive"), s.get("marrow"), s.get("door")].filter(
 		func(v: Variant) -> bool: return v != null)
 	var road: Array = [Vector2(port(rows[rows.size() - 1]), rows.size())] if port(rows[rows.size() - 1]) > 0.0 else []
 	road += s.way
@@ -201,7 +201,7 @@ static func stitch(plan: Array, rng: RandomNumberGenerator, seed_value: int = 0)
 			m.way.append(v + off)
 		if s.has("stop"):
 			m.stops.append(s.stop + off)
-		for k in ["door", "arrive", "stead", "portal"]:
+		for k in ["door", "arrive", "marrow", "stead", "portal"]:
 			if s.has(k):
 				m[k] = s[k] + off
 		if s.has("chest"):
@@ -226,6 +226,8 @@ static func _dress(m: Dictionary, rng: RandomNumberGenerator) -> void:
 	var walls := _walls(rows)
 	_shuffle(walls, rng)
 	var taken: Array[Vector2] = []
+	if m.has("marrow"):
+		taken.append(m.marrow)
 	for p in m.pieces:
 		taken.append(Vector2(p[1], p[2]))
 	# Frames over the joins, where no fight hides behind the beam.
@@ -303,7 +305,9 @@ static func _ring(m: Dictionary, mid: Vector2, taken: Array[Vector2], rng: Rando
 			return
 		var at := mid + Vector2.from_angle(turn + i * 2.4) * rng.randf_range(1.15, 1.65)
 		var cell := Vector2i(at.floor())
-		if _ch(m.rows, cell) == "#" or _road_gap(m.way, at) < 3.4 or not _free(at, taken, 0.75):
+		var tight := [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)].any(func(o: Vector2) -> bool:
+			return _ch(m.rows, Vector2i((at + o * 0.22).floor())) == "#")      # against the wall: it would sink into the rock
+		if tight or _ch(m.rows, cell) == "#" or _road_gap(m.way, at) < 3.4 or not _free(at, taken, 0.75):
 			continue
 		var id: String = want.pop_front()
 		if id == "pool":

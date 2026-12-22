@@ -113,6 +113,7 @@ func _ready() -> void:
 	player.menu_requested.connect(_on_menu_requested)
 	player.interact_requested.connect(_on_interact)
 	player.gate_requested.connect(_on_gate_requested)
+	player.throw_requested.connect(_on_throw_requested)
 	player.evolved.connect(_on_evolved)
 	rig = CameraRig.new()
 	rig.target = player
@@ -530,6 +531,15 @@ func _on_interact(p: PlayerController) -> void:
 		GameMenus.open_realm_portal(menu, p, self)
 	else:
 		i.interact(p)
+
+
+## A glowseed or blast cap (step 409): they only wake in the Lantern Deep.
+func _on_throw_requested(p: PlayerController, id: StringName) -> void:
+	if not in_deep():
+		hud.message("%s only works in the Lantern Deep." % p.progress.inventory.disk_defs[id].display_name, 3.0)
+		return
+	p.progress.inventory.take_disk(id)
+	(dungeon as DeepDungeon).throw(p, id)
 
 
 func _on_gate_requested(p: PlayerController) -> void:
@@ -1953,6 +1963,7 @@ func _leave_place(line: String) -> void:
 			return
 		if place == dungeon:
 			dungeon.run.abandon()
+		DeepShop.unequip(progress)
 		remove_child(place)
 		place.queue_free()
 		wager = null
@@ -2058,10 +2069,10 @@ func _fault_line() -> String:
 	var f := (dungeon as FaultDungeon).fault
 	if f.climbed > 0:
 		return "Tier %d closed in %s: your key climbs %d, to tier %d." % [f.tier, FaultRun.clock(f.used()), f.climbed,
-			FaultRun.key_of(progress)]
+			FaultRun.key_of(progress)] + f.chase_text()
 	if f.gained > 0:
 		return "Tier %d closed in %s. Your key is already past it, at tier %d." % [f.tier, FaultRun.clock(f.used()),
-			FaultRun.key_of(progress)]
+			FaultRun.key_of(progress)] + f.chase_text()
 	return "Tier %d closed, past the clock: your key stays at tier %d." % [f.tier, FaultRun.key_of(progress)]
 
 
@@ -2132,6 +2143,9 @@ func enter_deep(p: PlayerController) -> bool:
 	d.entry_level = Difficulty.entry_level(progress.level, mode)
 	dungeon = d
 	add_child(d)
+	d.apply_ranks(progress)
+	DeepShop.equip(progress)
+	d.marrow.used.connect(_on_marrow)
 	d.room_sealed.connect(_on_room_sealed)
 	d.room_cleared.connect(_on_room_cleared)
 	d.enemy_spawned.connect(_track_enemy)
@@ -2154,6 +2168,22 @@ func enter_deep(p: PlayerController) -> bool:
 	d.exit_door.disarm()
 	Sfx.play("void_pass", p.global_position, 0.0, 0.9, true)
 	return true
+
+
+func _on_marrow(p: PlayerController) -> void:
+	if menu.is_open() or p.is_dead():
+		return
+	var gift := DeepShop.meet(progress)
+	if gift:
+		autosave()
+	GameMenus.open_marrow(menu, p, self, gift)
+
+
+## After a purchase: the trip you are on feels it at once, and it is saved.
+func deep_bought(upgrade: bool) -> void:
+	if in_deep() and upgrade:
+		(dungeon as DeepDungeon).apply_ranks(progress, true)
+	autosave()
 
 
 ## The level the Deep's enemies stand at (and its chests roll at).

@@ -263,7 +263,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 14. **The chart and segments:** the seeded node grid, biome chunks, seams, caches, waypoints. *Caves generated from a
     seed are built (step 408); the chart you pick from, the biomes and the checkpoint waypoints are next.*
 15. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
-    scaling and loot.
+    scaling and loot. *Marrow, his upgrades, glowseeds and blast caps are built (step 409); glowmoss waits for the chart.*
 16. **The Drowned Gate and the Lode Warden:** the boss; the tunnel opens on region 2 (a sealed
     door until region 2's field exists).
 
