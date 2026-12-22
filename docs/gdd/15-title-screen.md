@@ -43,6 +43,9 @@ They are practitioners' advice, not studies.
      Off by default; step 208, GDD 06). ←/→ change; mouse: click the bar, or left/right
      click a choice. Saved to `user://settings.cfg` on the way out (not in the save, so starting
      over keeps them).
+   - **One list, two places (step 376):** these rows and the Controls rows come from `OptionRows`
+     (`scripts/ui/option_rows.gd`); the in-game menu's **Options** page is built from the same list
+     (GDD 16), so a new option shows in both.
    - **Credits**: how it was made.
    - **Esc / B** on the main menu goes back to the attract screen.
 4. **Continue / New Game** fade picture and music to black ("Loading...") and load the game. A

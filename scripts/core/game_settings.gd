@@ -1,5 +1,5 @@
 class_name GameSettings
-## Player options (the title screen's Options page): volumes, display and screen shake, kept in
+## Player options (the Options page, on the title screen and in the pause menu): volumes, display and screen shake, kept in
 ## user://settings.cfg apart from the save, so starting over never resets them.
 ## Values live in `values`; set() clamps, stores and applies one at a time.
 
@@ -147,6 +147,9 @@ static func apply_key(key: String) -> void:
 			CameraRig.shake_scale = values.shake
 		"camera":
 			CameraRig.base_distance = camera_distance()
+			var tree := Engine.get_main_loop() as SceneTree
+			if tree:   # step 376: changed from the pause menu, a camera already in the world moves too
+				tree.call_group("camera_rig", "use_base_distance")
 		"fullscreen", "vsync":
 			if DisplayServer.get_name() == "headless":
 				return

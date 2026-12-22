@@ -121,6 +121,8 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
 	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
+	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
+		"action": func(): menu.push("Options", func(): return options_page(menu))})
 	if scene:
 		out.append({"text": "Controls", "icon": "controls", "desc": controls_text(), "rich": true})
 		out.append({"text": "Save game", "icon": "save",
@@ -138,6 +140,53 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 					scene.new_game()},
 			], "Your save will be erased.")})
 	return out
+
+
+## Menu > Options (step 376): the title screen's options (OptionRows). Left / right changes a value, Select
+## steps it; either applies and saves at once.
+static func options_page(menu: MenuScreen) -> Array:
+	var out: Array = OptionRows.options().map(func(e): return _option_entry(e))
+	out.append({"text": "Controls", "desc": "Rebind the keyboard, mouse and gamepad.",
+		"action": func(): menu.push("Controls", func(): return controls_page(menu))})
+	return out
+
+
+static func _option_entry(e: Dictionary) -> Dictionary:
+	var volume: bool = e.kind == "volume"
+	var value: String = "%d%%" % roundi(float(GameSettings.get_value(e.key)) * 100.0) if volume else e.get.call()
+	var change := func(dir: int):
+		if volume:
+			GameSettings.step_volume(e.key, dir)
+		else:
+			e.step.call(dir)
+		GameSettings.save_to()
+	return {"text": e.text, "desc": e.desc, "tag": value, "tag_color": UiStyle.AQUA, "on_step": change,
+		"action": func(): change.call(1)}
+
+
+static func controls_page(menu: MenuScreen) -> Array:
+	var open := func(_id: String, heading: String, kind: String, extra: bool):
+		menu.push(heading.capitalize(), func(): return binds_page(menu, kind, extra))
+	return OptionRows.controls(open).map(func(e):
+		if e.get("kind", "") != "choice":
+			return e
+		var step: Callable = e.step
+		return {"text": e.text, "desc": e.desc, "tag": e.get.call(), "tag_color": UiStyle.AQUA,
+			"on_step": step, "action": func(): step.call(1)})
+
+
+static func binds_page(menu: MenuScreen, kind: String, extra: bool) -> Array:
+	# The row waiting for input, kept on the menu so the rebuilt page can say so.
+	var waiting := func() -> String: return menu.get_meta("capture", "") if menu.is_capturing() else ""
+	var begin := func(act: String, k: String):
+		var id := act + "|" + k
+		menu.set_meta("capture", id)
+		Sfx.ui("ui_confirm", -6.0)
+		menu.capture(func(event: InputEvent) -> bool:
+			var done := OptionRows.capture_input(id, event)
+			return done == OptionRows.Capture.CANCELLED or done == OptionRows.Capture.BOUND)
+	return OptionRows.binds(kind, extra, waiting, begin).map(func(e):
+		return {"text": e.text, "desc": e.desc, "tag": e.get.call(), "action": e.action})
 
 
 ## Menu > Equipment: what you wear and every page about your build (step 354).
@@ -465,7 +514,7 @@ static func controls_text() -> String:
 	rows.append(["Mark favourite weapon (weapons page)", "F", PlayerInput.pad_text("L3")])
 	rows.append(["Pick disk slot", ", ".join(["disk1", "disk2", "disk3", "disk4"].map(func(a): return PlayerInput.describe(a, "key"))), "-"])
 	rows.append(["Controls", "H", "-"])
-	rows.append(["Change any of these", "Title screen: Options > Controls", ""])
+	rows.append(["Change any of these", "Menu or title: Options > Controls", ""])
 	var dim := UiStyle.hex(UiStyle.FAINT)
 	var out := "[table=3][cell][color=#%s]ACTION    [/color][/cell][cell][color=#%s]KEYBOARD    [/color][/cell][cell][color=#%s]PAD[/color][/cell]" % [dim, dim, dim]
 	for r in rows:
