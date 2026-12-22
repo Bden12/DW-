@@ -655,6 +655,7 @@ func _check_pups() -> void:
 			return   # every well is taken: the next pup comes when one is freed
 		var w: int = open[rng.randi() % open.size()]
 		var pup := SliceContent.make_enemy("Spout Pup") as SpoutPup
+		pup.overload = overload
 		pup.setup("Spout Pup", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		pup.dmg_mult *= summon_dmg()
 		pup.windup_mult = 1.0 if mode == Enums.Mode.NORMAL else (0.65 if mode == Enums.Mode.NIGHTMARE else (0.75 if mode == Enums.Mode.VERY_HARD else 0.85))

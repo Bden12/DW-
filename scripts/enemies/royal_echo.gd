@@ -31,6 +31,7 @@ var _decal: Node
 ## An echo of ring `p_ring`'s Royal for `p_boss`, `share` of its max HP. Call before adding it to the tree.
 static func make(p_boss: ZenithSovereign, p_ring: int) -> RoyalEcho:
 	var e := RoyalEcho.new()
+	e.overload = p_boss.overload
 	e.setup(KINDS[p_ring], p_boss.level, Enums.Variant.NORMAL, p_boss.rng.randi() | 1, p_boss.mode)
 	e.boss = p_boss
 	e.ring = p_ring

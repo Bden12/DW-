@@ -163,7 +163,7 @@ static func _land(h: DungeonEvents, room: Dictionary, at: Vector3, radius: float
 	Sfx.play("vault_rock_fall", at + Vector3(0, 0.5, 0), 0.0 if radius < 3.0 else 5.0, 1.0 if radius < 3.0 else 0.7)
 	var hit := h.players_near(at, radius)
 	for p in hit:
-		var dmg := FloorHazard.damage_for(p, share * FloorHazard.share_mult(h.mode), Enums.Element.GROUND)
+		var dmg := FloorHazard.damage_for(p, share * FloorHazard.share_mult(h.mode, OverloadLadder.of(h)), Enums.Element.GROUND)
 		p.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false, "telegraphed": true, "hazard": true})
 		v.hits += 1
 	var m := MeshInstance3D.new()

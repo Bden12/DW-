@@ -109,7 +109,7 @@ func burst(players = null) -> void:
 		(get_tree().get_nodes_in_group("players") if is_inside_tree() else [])
 	for p in pool:
 		if p is PlayerController and not p.is_dead() and _flat(_p_pos(p) - _pos()) <= Tuning.ROT_BULB_BURST_RADIUS:
-			var dmg := FloorHazard.damage_for(p, Tuning.ROT_BULB_SHARE * FloorHazard.share_mult(mode), Enums.Element.DARK)
+			var dmg := FloorHazard.damage_for(p, Tuning.ROT_BULB_SHARE * FloorHazard.share_mult(mode, OverloadLadder.of(self)), Enums.Element.DARK)
 			p.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false,
 				"telegraphed": true, "hazard": true})
 	walls_rotted = 0

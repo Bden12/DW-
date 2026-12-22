@@ -21,7 +21,7 @@ Rules: GDD 10 (`docs/gdd/10-difficulty.md`); balance targets in GDD 09 Balance p
 | Bag growth | `PlayerProgress.bag_size()` (`Tuning.BAG_PER_MODE` per unlocked mode) |
 | Choosing it | the Mode Stone in camp (`GameMenus._modes_page`) |
 | The book | Compendium modifiers page (`compendium_pages.gd`, `test_compendium.gd: test_every_mode_has_an_entry`) |
-| Endless ladder | `Difficulty.overload_*`, `Tuning.OVERLOAD_*` (GDD 11) |
+| Endless ladder (step 400, GDD 10) | `OverloadLadder`, `Difficulty.overload_*`, `Tuning.OVERLOAD_*`; `DungeonBase.overload` → `Enemy.overload`, set **before** `setup` at every spawn (summons, reboots and reinforcements copy it); hazards find it with `OverloadLadder.of(self)`; check with `tools/overload_check.gd` |
 
 ## Checklist for a new mode
 1. Add it to `Enums.Mode` and `MODE_NAMES` (append; never reorder: saves store the int).

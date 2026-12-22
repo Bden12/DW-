@@ -171,6 +171,7 @@ func hatch_now() -> Array:
 
 func _default_make(at: Vector3) -> Enemy:
 	var e := SliceContent.make_enemy(kind)
+	e.overload = OverloadLadder.of(self)
 	e.setup(kind, level, variant, rng.randi() | 1, mode)
 	if room != &"":
 		e.add_to_group(room)

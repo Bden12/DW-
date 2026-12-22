@@ -14,6 +14,7 @@ var kind := ""
 var level := 1
 var variant: Enums.Variant = Enums.Variant.NORMAL
 var mode: Enums.Mode = Enums.Mode.NORMAL
+var overload := 0
 var affinity := 0
 var reboots := 0          # how many times this body has already restarted
 var countdown := -1.0     # seconds to reboot while an Overseer is near; -1 = not running
@@ -34,6 +35,7 @@ static func leave(e: Enemy) -> RobotWreck:
 	w.level = e.level
 	w.variant = e.variant
 	w.mode = e.mode
+	w.overload = e.overload
 	w.affinity = e.affinity
 	w.reboots = int(e.get_meta(&"reboots", 0))
 	w.self_reboot = e.module != null and e.module.id == &"repair_arm" and not e.module.broken   # step 225
@@ -111,6 +113,7 @@ func reboot() -> Enemy:
 		return null
 	rebooted = true
 	var e := Enemy.new()
+	e.overload = overload
 	e.setup(kind, level, variant, 0, mode, affinity)
 	e.set_meta(&"reboots", reboots + 1)
 	get_parent().add_child(e)

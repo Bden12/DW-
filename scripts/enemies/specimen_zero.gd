@@ -940,6 +940,7 @@ func _call_drones() -> void:
 	for i in Tuning.SZ_DRONE_COUNT:
 		var from: Vector3 = center + DRONE_FROM[(_drone_seq + i * 2) % DRONE_FROM.size()]
 		var e := SliceContent.make_enemy("Repair Drone")
+		e.overload = overload
 		e.setup("Repair Drone", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		e.reward_mult = 0.0
 		get_parent().add_child(e)

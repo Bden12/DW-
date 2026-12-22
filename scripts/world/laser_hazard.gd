@@ -152,6 +152,7 @@ func is_sweep() -> bool:
 
 func _ready() -> void:
 	add_to_group("hazards")
+	overload = maxi(overload, OverloadLadder.of(self))   # step 400
 	_build()
 
 

@@ -39,8 +39,10 @@ static func can_rampage(kind: String) -> bool:
 
 
 ## A Rampager of `kind` (a free Enemy; the caller adds it to the scene).
-static func make(kind: String, p_level: int, p_mode: Enums.Mode, seed_value: int = 0) -> Enemy:
+static func make(kind: String, p_level: int, p_mode: Enums.Mode, seed_value: int = 0,
+		p_overload: int = 0) -> Enemy:
 	var e := Enemy.new()
+	e.overload = p_overload
 	e.title = TITLE
 	e.setup(kind, p_level + LEVEL_BONUS, Enums.Variant.ELITE, seed_value, p_mode, 0)
 	e.make_rampager()

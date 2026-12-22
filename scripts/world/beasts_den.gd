@@ -135,7 +135,7 @@ static func _burst(h: DungeonEvents, room: Dictionary, at: Vector3, radius: floa
 	d.bursts += 1
 	Sfx.play("vault_rock_fall", at + Vector3(0, 0.5, 0), -2.0, 1.5)
 	for p in h.players_near(at, radius):
-		var dmg := FloorHazard.damage_for(p, share * FloorHazard.share_mult(h.mode), Enums.Element.GROUND)
+		var dmg := FloorHazard.damage_for(p, share * FloorHazard.share_mult(h.mode, OverloadLadder.of(h)), Enums.Element.GROUND)
 		p.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false, "telegraphed": true, "hazard": true})
 	var e := elite_of(room)
 	if e != null and Vector2(e.global_position.x - at.x, e.global_position.z - at.z).length() <= radius:
@@ -176,7 +176,7 @@ static func _pool(h: DungeonEvents, room: Dictionary, delta: float) -> void:
 	if d.tick >= 1.0:
 		d.tick = 0.0
 		for p in h.players_near(d.pool_at, d.pool_r):
-			var dmg := FloorHazard.damage_for(p, Tuning.DEN_POOL_DPS * FloorHazard.share_mult(h.mode), Enums.Element.GROUND)
+			var dmg := FloorHazard.damage_for(p, Tuning.DEN_POOL_DPS * FloorHazard.share_mult(h.mode, OverloadLadder.of(h)), Enums.Element.GROUND)
 			p.receive({"damage": dmg, "crit": false, "blocked": false, "dot": true, "telegraphed": true, "hazard": true})
 		var e := elite_of(room)
 		if e != null and Vector2(e.global_position.x - d.pool_at.x, e.global_position.z - d.pool_at.z).length() <= d.pool_r:
