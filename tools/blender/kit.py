@@ -786,7 +786,7 @@ class Creature:
         groups = {}
         for ob in self.objects:
             joint, what = ob.name.split("__", 1)
-            groups.setdefault((joint, next((w for w in ("eyes", "crown", "sac", "array", "mane", "antlers", "staff", "banner", "shield", "disk") if what.startswith(w)), "body")), []).append(ob)
+            groups.setdefault((joint, next((w for w in ("eyes", "crown", "sac", "array", "mane", "antlers", "staff", "banner", "shield", "disk", "gem_sun", "gem_moon", "gem_star") if what.startswith(w)), "body")), []).append(ob)
         self.objects = []
         for (joint, what), obs in groups.items():
             bpy.ops.object.select_all(action="DESELECT")

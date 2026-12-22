@@ -503,11 +503,16 @@ static func _loot_filter_page(menu: MenuScreen) -> Array:
 
 
 static var _marks := BulkMark.new()
+## Step 371: after marking an item the cursor moves to the next markable row (tap down a column) when on;
+## off, it stays on the row you marked. Lasts the session.
+static var mark_moves_down := false
 
 
 ## The bag with a mark per item. Select toggles a mark; rows at the top mark a whole rarity, show the
 ## payout and run Sell / Dismantle on every marked item behind one confirm. A marked row reads "[X]"
 ## and carries a MARKED badge (text, not just colour); equipped and locked rows say why they can't be marked.
+## Step 371 (playtest 4 M3): the rows above the items never come and go as marks change (they grey out
+## instead), so a mark keeps the cursor on the same row and the list where it was scrolled.
 static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var p := player.progress
 	var items: Array = p.inventory.gear
@@ -517,37 +522,40 @@ static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var n: int = _marks.marked.size()
 	var sell_n: int = _marks.sellable(p).size()
 	var dis_n: int = _marks.dismantlable(p).size()
-	var prev := _marks.dismantle_preview(p)
-	var parts: Array = []
-	for nm in prev.components:
-		parts.append("%d %s" % [prev.components[nm], nm])
-	var dis_text := "%d gold, %d shards%s" % [prev.gold, prev.shards, (", " + ", ".join(parts)) if not parts.is_empty() else ""]
+	var dis_text := _marks.dismantle_text(p)
 	var pick := PlayerInput.prompt_text("ENTER", "A")
-	out.append({"text": "%d marked" % n, "icon": "bag", "tag": "%d gold" % _marks.sell_gold(p), "tag_color": UiStyle.GOLD,
+	out.append({"text": "%d marked" % n if n > 0 else "Nothing marked", "icon": "bag", "tag_color": UiStyle.GOLD,
+		"tag": "%d gold · %d shards" % [_marks.sell_gold(p), _marks.dismantle_preview(p).shards] if n > 0 else "",
 		"desc": "Press %s on an item to mark or unmark it.\n\nSell: %d items for %d gold.\nDismantle: %d weapons for %s." % [pick, sell_n, _marks.sell_gold(p), dis_n, dis_text],
 		"disabled": true})
-	for r in UiStyle.RARITY_NAMES.size():
-		var avail := items.filter(func(g): return g.rarity == r and BulkMark.mark_blocker(p, g) == "" and not _marks.is_marked(g)).size()
-		if avail == 0:
-			continue
-		out.append({"text": "Mark all %s" % UiStyle.RARITY_NAMES[r], "icon": "bag", "color": UiStyle.rarity_color(r), "pips": r + 1, "tag": "+%d" % avail,
-			"desc": "Marks the %d %s item%s here that aren't equipped or locked." % [avail, UiStyle.RARITY_NAMES[r], "" if avail == 1 else "s"],
-			"action": func():
-				_marks.mark_rarity(p, items, r)
-				menu.refresh()})
-	if n > 0:
-		out.append({"text": "Clear marks", "icon": "lock", "desc": "Unmark everything.", "action": func():
+	out.append({"text": "After marking: %s" % ("move down" if mark_moves_down else "stay"), "icon": "bag",
+		"tag": "MOVE DOWN" if mark_moves_down else "STAY", "tag_color": UiStyle.AQUA,
+		"desc": "Where the cursor goes when you mark or unmark an item. Stay keeps it on that item; move down steps to the next item you can mark, so you can tap %s down a column." % pick,
+		"action": func(): mark_moves_down = not mark_moves_down})
+	out.append({"text": "Unmark all", "icon": "lock", "tag": ("%d" % n) if n > 0 else "", "disabled": n == 0,
+		"desc": "Unmarks all %d marked item%s. Nothing is sold or dismantled." % [n, "" if n == 1 else "s"] if n > 0 else "Nothing is marked.",
+		"action": func():
 			_marks.clear()
-			menu.refresh()})
-	if sell_n > 0:
-		var chips := _marks.chips_back(p, _marks.sellable(p))
-		out.append({"text": "Sell %d marked" % sell_n, "icon": "bag", "tag": "%d gold" % _marks.sell_gold(p), "tag_color": UiStyle.GOLD,
-			"desc": "Sells every marked item for %d gold.%s" % [_marks.sell_gold(p), (" %d chips return to your bag." % chips) if chips > 0 else ""],
-			"action": func(): _ask_bulk(menu, true, p)})
-	if dis_n > 0:
-		out.append({"text": "Dismantle %d marked" % dis_n, "icon": "material", "tag": "weapons", "tag_color": UiStyle.AQUA,
-			"desc": "Dismantles every marked weapon for %s. Armor and shop-bought gear stay. Each has a %d%% chance of 1-2 bonus disks." % [dis_text, roundi(Tuning.DISMANTLE_DISK_CHANCE * 100)],
-			"action": func(): _ask_bulk(menu, false, p)})
+			menu.flash("Unmarked %d item%s." % [n, "" if n == 1 else "s"])})
+	var chips := _marks.chips_back(p, _marks.sellable(p))
+	out.append({"text": "Sell %d marked" % sell_n, "icon": "bag", "tag": "%d gold" % _marks.sell_gold(p), "tag_color": UiStyle.GOLD, "disabled": sell_n == 0,
+		"desc": ("Sells every marked item for %d gold.%s" % [_marks.sell_gold(p), (" %d chips return to your bag." % chips) if chips > 0 else ""]) if sell_n > 0 else "Mark items to sell them here.",
+		"action": func(): _ask_bulk(menu, true, p)})
+	out.append({"text": "Dismantle %d marked" % dis_n, "icon": "material", "tag": "weapons", "tag_color": UiStyle.AQUA, "disabled": dis_n == 0,
+		"desc": ("Dismantles every marked weapon for %s. Armor and shop-bought gear stay. Each has a %d%% chance of 1-2 bonus disks." % [dis_text, roundi(Tuning.DISMANTLE_DISK_CHANCE * 100)]) if dis_n > 0 else "Mark weapons to dismantle them here. Armor and shop-bought gear can't be dismantled.",
+		"action": func(): _ask_bulk(menu, false, p)})
+	# One row per rarity in the bag, there whether or not anything is left to mark, so the rows don't shift.
+	for r in UiStyle.RARITY_NAMES.size():
+		if not items.any(func(g): return g.rarity == r):
+			continue
+		var avail := items.filter(func(g): return g.rarity == r and BulkMark.mark_blocker(p, g) == "" and not _marks.is_marked(g)).size()
+		out.append({"text": "Mark all %s" % UiStyle.RARITY_NAMES[r], "icon": "bag", "color": UiStyle.rarity_color(r), "pips": r + 1,
+			"tag": "+%d" % avail if avail > 0 else ("ALL MARKED" if _marks.marked.any(func(g): return g.rarity == r) else "NONE TO MARK"), "disabled": avail == 0,
+			"desc": ("Marks the %d %s item%s here that aren't equipped or locked." % [avail, UiStyle.RARITY_NAMES[r], "" if avail == 1 else "s"]) if avail > 0
+				else "Every %s item you can mark is marked (equipped and locked ones can't be)." % UiStyle.RARITY_NAMES[r],
+			"action": func():
+				var added := _marks.mark_rarity(p, items, r)
+				menu.flash("Marked %d. %s" % [added, _marks.summary(p)])})
 	for g in with_headers(items):
 		if g is Dictionary:
 			out.append(g)
@@ -561,8 +569,10 @@ static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 		if on:
 			e["badge"] = "MARKED"
 		e["action"] = func():
-			_marks.toggle(p, g)
-			menu.refresh()
+			if _marks.toggle(p, g):
+				menu.flash("%s %s. %s" % ["Marked" if _marks.is_marked(g) else "Unmarked", g.full_name(), _marks.summary(p)])
+				if mark_moves_down:
+					menu.focus_next_actionable()
 		out.append(e)
 	if items.is_empty():
 		out.append({"text": "(nothing in the bag)", "icon": "lock", "desc": "Your bag has no gear."})

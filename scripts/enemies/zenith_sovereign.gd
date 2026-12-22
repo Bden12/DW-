@@ -144,6 +144,9 @@ func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: 
 	set_stats(stats)
 	if model:
 		model.scale = Vector3.ONE * MODEL_SCALE
+		for i in RING_NAMES.size():   # each crown gem burns in its ring's colour (its shape says it too)
+			for g: MeshInstance3D in model.find_children("*gem_%s*" % RING_NAMES[i].to_lower(), "MeshInstance3D", true, false):
+				g.material_override = _glow_mat(RING_COL[i], 2.2, 1.0)
 	break_max = max_hp * Tuning.ZS_BREAK_SHARE   # shares of its own (3x) HP: a wall that long needs few, weighty openings
 	gem_max = max_hp * Tuning.ZS_GEM_SHARE
 	gem_hp = [gem_max, gem_max, gem_max]

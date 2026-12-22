@@ -285,6 +285,9 @@ const HIDES := {
 	&"lunarch": {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("3a3468"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"zenith_sovereign": {
+		"main": [null, CLOTH, 0.5, 0.85, 0.0], "belly": [Color("f3ead2"), CLOTH, 0.4, 0.7, 0.0], "dark": [Color("505a96"), CLOTH, 0.5, 0.8, 0.0],
+		"accent": [Color("fff4de"), Vector3.ONE * 2.5, 0.5, 0.55, 0.0], "metal": [Color("ffb03e"), Vector3.ONE * 5.0, 0.3, 0.35, 0.45], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"starstag": {
 		"main": [Color("6c81a4"), FUR, 0.6, 0.9, 0.0], "belly": [Color("eef0f4"), FUR, 0.5, 0.9, 0.0], "dark": [Color("2c3856"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
@@ -1629,12 +1632,15 @@ func _r_specimen_zero() -> void:
 			hand(p, Vector3(0, -0.7, -0.1), s))
 
 
-## Zenith Sovereign (step 334, R4-22) — the master of the orrery: a tall robed celestial in white stone and gold (the game scales it
+## Zenith Sovereign (step 334, R4-22; drawn in Blender since step 367: monsters_sky.zenith_sovereign) — the master of the orrery: a tall robed celestial in white stone and gold (the game scales it
 ## x2.4, ZenithSovereign.MODEL_SCALE): a long robe that ends in a hem (short, slow legs), a gold-veined chest with a glowing core, two
 ## raised-able arms, a halo behind the head and a crown of three gems (nodes "gem_sun", "gem_moon", "gem_star": each hides when its
 ## gem breaks; a diamond, a hoop and a spike like the rings' emblems).
 func _r_zenith_sovereign() -> void:
 	model.gait = "walk"
+	for m: StandardMaterial3D in [glow, eye]:   # its own light: warm starlight, not the neutral green
+		m.albedo_color = Color(1.0, 0.86, 0.55)
+		m.emission = m.albedo_color
 	limbs(model, Vector3(0.22, 0.9, 0.04), "legs", func(p: Node3D, _s: float):
 		part(p, "pill", Vector3(0.14, 0.9, 0.14), Vector3(0, -0.45, 0), dark)
 		part(p, "box", Vector3(0.2, 0.1, 0.34), Vector3(0, -0.92, -0.08), metal))

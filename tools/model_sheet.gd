@@ -96,6 +96,8 @@ static func info(id: StringName) -> Array:
 	var h: float = d.get("height", 1.2 + d.radius)
 	if id == &"spire_leviathan":
 		h = 2.9
+	if id == &"zenith_sovereign":
+		h /= ZenithSovereign.MODEL_SCALE   # the boss scales its model up; the sheet shows it at its own size
 	return [h, d.color, d.element]
 
 

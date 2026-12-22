@@ -69,3 +69,6 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   `build_creatures.py` marches the sculpt's field and returns the first surface point. Use it for cores, cracks
   and spine tufts on a body built from many blobs. Glowing cracks need a width of about 0.03 on a 0.006–0.007
   grid (0.02 broke into confetti), and ember paint on tuft tips must stay small (0.045) or it reads as extra ears.
+- **A painted boss over budget** (step 367, Zenith Sovereign): `tris`, not `max_cell`, sets the count (a finer grid is decimated down to
+  `tris`, then colour borders add about half again). Keep `max_cell` fine and lower `tris`. Put thin gold trim in its own sculpt, or the
+  decimation chews it. Region 4 is lit by night: gold at metallic .85 goes black and at .25 olive; .45 with a warm tint reads as gold.

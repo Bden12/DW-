@@ -113,6 +113,9 @@ func test_data_rig_moves_and_numbers() -> void:
 	near(e.max_hp / zero.max_hp, 3.0, 0.01, "3x Specimen Zero's HP")
 	check(Tuning.ZS_DMG_MULT > Tuning.SOL_DMG_MULT * 0.9 or Tuning.ZS_DMG_MULT >= 1.5, "its blows are no weaker than the Royals'")
 	eq(e.gem_dark, [false, false, false])
+	check(ModelLibrary.art_path(&"zenith_sovereign") != "", "it has its Blender model (step 367)")
+	for g in ["sun", "moon", "star"]:
+		eq(e.model.find_children("*gem_%s*" % g, "MeshInstance3D", true, false).size(), 1, "one %s gem mesh of its own on the crown" % g)
 	e.free()
 	zero.free()
 
