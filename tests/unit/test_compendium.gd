@@ -263,7 +263,7 @@ func test_relics_are_listed_from_the_data() -> void:
 		check(relics.desc.contains(r.display_name), "relic " + r.display_name)
 
 
-## Step 176: the item systems (affixes, glass, spells from gear, Forge reroll and corruption, targeted
+## Step 176: the item systems (affixes, glass, spells from gear, Forge reroll, Blightwell corruption, targeted
 ## chests, the Curio Trader) each have a page built from their data.
 func _entry(section: String, title: String) -> Dictionary:
 	var found: Array = Compendium.section_entries(section, Compendium.context(_progress())).filter(func(e): return e.text == title)
@@ -280,8 +280,9 @@ func test_item_systems_have_pages() -> void:
 		check(String(spells.desc).contains(SliceContent.spell(id).display_name), "granted spell " + String(id))
 	for fam in SpellGrants.POOLS:
 		check(String(spells.desc).contains(fam), "spell pool " + fam)
-	var forge := _entry("gear", "The Forge: reroll, corruption and masterwork")
-	check(String(forge.desc).contains(str(Tuning.REROLL_GOLD[0])) and String(forge.desc).contains(str(Tuning.CORRUPT_GOLD[0])), "forge prices from Tuning")
+	var forge := _entry("gear", "The Forge: reroll and masterwork")
+	check(String(forge.desc).contains(str(Tuning.REROLL_GOLD[0])), "forge prices from Tuning")
+	check(String(_entry("gear", "The Blightwell: corruption").desc).contains(str(Tuning.CORRUPT_GOLD[0])), "corruption prices from Tuning")
 	check(String(_entry("gear", "Targeted chests and the Curio Trader").desc).contains(str(Tuning.CURIO_STOCK)), "curio stock")
 	check(String(_entry("gear", "Affixes").desc).contains("Stat share"), "affix kinds")
 	var chips := String(_entry("gear", "Chips").desc)

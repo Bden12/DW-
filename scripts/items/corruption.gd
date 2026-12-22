@@ -1,7 +1,7 @@
 class_name Corruption
 extends RefCounted
-## Step 169 (Builds B11, GDD 22 Crafting and targeting, GDD 06): EARLY corruption at the Forge, the lighter gamble
-## before the endgame's full one (GDD 11). Once per item, paid with gold and a Sapstone of the item's tier. The
+## Step 169 (Builds B11, GDD 22 Crafting and targeting, GDD 06): EARLY corruption, the lighter gamble
+## before the endgame's full one (GDD 11), done at the camp's Blightwell (step 398; at the Forge before). Once per item, paid with gold and a Sapstone of the item's tier. The
 ## result is rolled (`Tuning.CORRUPT_ODDS`) and lands at once; it NEVER destroys, shatters or locks the item:
 ##   reroll: one random perk or affix changes (built on `Reroll.roll_new` / `Reroll.apply`),
 ##   twist:  the perk becomes a GLASS perk (`GlassPerks`): a big upside with a real downside,

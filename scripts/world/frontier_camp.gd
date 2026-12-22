@@ -15,7 +15,7 @@ extends Node3D
 ## The layout, 56 x 40 m: the Realm Portal on its dais in the middle of the central plaza, inside
 ## the deck's ring of light (you arrive in front of it), the holo table in the north square, the
 ## Market street to the west (Disk, Chip, Armory, Arms Dealer facing each other), the Services
-## street to the east (Forge, Evolution Shrine, Mode Stone), the Shardkeeper's counter at the
+## street to the east (Forge, Evolution Shrine, Mode Stone; the Blightwell south of it, The Long Wager north), the Shardkeeper's counter at the
 ## south end of the main walkway, and lit walkways, planters with trees and lamps between them.
 ## Progress hooks (C4/C5): named spots a later step fills as the camp grows (`hook`, `grow`,
 ## `apply_progress`).
@@ -35,8 +35,9 @@ const HOOKS := {
 	"spire_banner": Vector3(0, 0, -19.4),       # on the north wall, over the holo table
 	"trophy": Vector3(-4.5, 0, -12.5),          # the Leviathan's trophy, on the north square
 	"stall_line": Vector3(-18, 0, 16.5),        # a new stall line, south of the Market street
+	"blightwell": Vector3(18, 0, 16.5),         # the Blightwell, south of the Services street
 	"plaque": Vector3(7, 0, -19.3),             # the records plaque on the north wall (GDD 21 G4)
-	"wager": Vector3(18, 0, 16.5),             # The Long Wager's table, south of the Services street (step 397)
+	"wager": Vector3(21.5, 0, -15.5),           # The Long Wager's table, at the north end of the Services street (step 397)
 	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
 }
 const WALL_H := 2.5
@@ -81,6 +82,7 @@ var vendors: Array[Vendor] = []
 var portal: RealmPortal
 ## Made with the camp (not in _ready) so the scene can wire it before the camp enters the tree.
 var engine := DistortionEngine.new()
+var blightwell := Blightwell.new()
 var wager := WagerTable.new()
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
@@ -155,6 +157,9 @@ func _ready() -> void:
 	# violet-blue, never red (it is a friendly device; the danger is in the dungeons it bends).
 	engine.position = ORIGIN + HOOKS["stall_line"]
 	add_child(engine)
+	# The Blightwell (step 398): corruption, across the camp from the Engine.
+	blightwell.position = ORIGIN + HOOKS["blightwell"]
+	add_child(blightwell)
 	wager.position = ORIGIN + HOOKS["wager"]   # step 397 (GDD 23)
 	add_child(wager)
 	portal = RealmPortal.new()

@@ -1,7 +1,7 @@
 # 11 · Endgame systems (designed now, built after the slice)
 
 ## Corruption (the gamble)
-At the Forge, a **Blightseed** (soured aether, see below) can be used on one weapon, armor core or relic. **Corruption is irreversible.** The result is rolled:
+At the camp's **Blightwell**, a **Blightseed** (soured aether, see below) can be used on one weapon, armor core or relic. **Corruption is irreversible.** The result is rolled:
 
 | Outcome | Chance | Result |
 |---|---|---|
@@ -124,5 +124,5 @@ co-op runs [their own records, never on the solo board].
 - **Overload pushing**: your highest Overload clear per dungeon (unranked; the ranked ladder is the Aether Faults above).
 - **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.
-- **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is at the Forge since step 169 (GDD 06); full corruption above stays endgame.
+- **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is built (step 169; at the Blightwell since step 398, GDD 06); full corruption above stays endgame.
 - **Delta-grade chips**: from the Shardkeeper with Very Hard materials.
