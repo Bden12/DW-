@@ -7,7 +7,8 @@ extends SceneTree
 ## dps is before the opening multiplier. Reference: the balance bot (Lv 54-55, no build) is about 330; the owner's Lv 66
 ## Magmaul (a full build, playtest of 21 Dec 2026) is about 3500: 15 s a Royal before step 360.
 
-const BOSSES := {"Solarch": 58, "Lunarch": 61, "Astrarch": 61}   # Normal: the band's floor + 3
+const BOSSES := {"Solarch": 58, "Lunarch": 61, "Astrarch": 61,   # Normal: the band's floor + 3
+	"Gloam Matriarch": 25}   # step 391: she shares the Royals' hold
 
 
 ## A bare stand-in for the Dawn Sanctum's court: no pillars, no mirrors.

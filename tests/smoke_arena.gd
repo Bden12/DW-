@@ -3371,7 +3371,8 @@ var hollow_warden := {"stuck": 0, "open_hits": 0, "bark_hits": 0, "dead": false,
 ## Step 156: the Gloam Matriarch's fight, kept while she lives (she is freed once dead).
 var hollow_matriarch := {"seen": false, "leaps": 0, "sinks": 0, "open_hits": 0, "lashes": 0, "lodges": 0,
 	"topples": 0, "phase": 0, "rains": 0, "spores": 0, "sac": false, "t": 0.0,
-	"double_leaps": 0, "root_lines": 0, "clutches_dropped": 0, "tide_drained": 0, "floods": 0, "flood_pad_s": 0.0}
+	"double_leaps": 0, "root_lines": 0, "clutches_dropped": 0, "tide_drained": 0, "floods": 0, "flood_pad_s": 0.0,
+	"waves_sent": 0, "wave_hits": 0, "bites": 0, "crushes": 0, "hunts": 0, "eruptions": 0, "feasts": 0, "frogs_eaten": 0, "stages": {}}   # step 391
 
 
 ## The Hollow's route: rooms and path ambushes, both rot bulbs, three valves, two plate groups, the
@@ -3398,12 +3399,15 @@ func _hollow_phase(player: PlayerController) -> void:
 				var gm := e as GloamMatriarch
 				hollow_matriarch.seen = true
 				for k in ["leaps", "sinks", "open_hits", "lashes", "lodges", "topples", "rains", "double_leaps",
-						"root_lines", "clutches_dropped", "tide_drained", "floods"]:
+						"root_lines", "clutches_dropped", "tide_drained", "floods",
+						"waves_sent", "wave_hits", "bites", "crushes", "hunts", "eruptions", "feasts", "frogs_eaten"]:
 					hollow_matriarch[k] = gm.get(k)
 				hollow_matriarch.phase = gm.phase
 				hollow_matriarch.spores = gm.spore_waves
 				hollow_matriarch.sac = gm.sac_broken
 				hollow_matriarch.t += 1.0 / 60.0
+				var st: String = GloamMatriarch.Stage.keys()[gm.stage]
+				hollow_matriarch.stages[st] = snappedf(float(hollow_matriarch.stages.get(st, 0.0)) + 1.0 / 60.0, 0.001)
 			if e.level < d.zone_min and not hollow_kinds.has("low:" + str(e.get_instance_id())):
 				hollow_kinds["low:" + str(e.get_instance_id())] = true
 				hollow_low_level += 1
