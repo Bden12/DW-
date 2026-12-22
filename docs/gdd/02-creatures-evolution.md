@@ -3,7 +3,7 @@
 You **are** the creature. There is no trainer and no partner. The creature you pick is the character you play.
 
 ## Starters (placeholder names and concepts, all original)
-Any creature can use any weapon. The **specialty** type gains tech at 2× speed.
+Any creature can use any weapon. **Specialty** weapons gain tech at 2× speed. A starter specialises in one weapon type (the table); an **evolution specialises in a group of weapon families** that its skill tree helps most (step 399, below).
 
 | Starter | Concept | Element | Specialty | Starting spell | Stat lean |
 |---|---|---|---|---|---|
@@ -36,6 +36,7 @@ Each form has a **growth row** (stat gained per level). Example for Cindrel's ba
 |---|---|
 | Level | Level ≥ 18 |
 | Tech | Slash tech ≥ 300 |
+| Any tech | 300 tech in any weapon type |
 | Tech dominance | Blunt is your highest tech |
 | Stat | STR ≥ 140 |
 | Casting tech | Cast tech ≥ 200 |
@@ -47,27 +48,40 @@ Each form has a **growth row** (stat gained per level). Example for Cindrel's ba
 
 A form unlocks when **all** of its requirements are met. If several branches are unlocked, you choose one. The others stay closed for this creature from then on, so the choice is part of your build.
 
+### Weapon groups (step 399, owner's call)
+One specialist per weapon type or family would need an evolution for each. Instead each evolution covers a **group of families, across types**, chosen by what its tree rewards. Tech is still stored per type; only the ×2 gain looks at the family in hand (`CreatureFormDef.arms`, `is_specialist`; lists in `SliceContent`).
+
+| Form | Group | Families | Why its tree fits |
+|---|---|---|---|
+| Cindrel | Blades | Longblade, Twinblades, Greatblade, Thin Axe (all of Slash) | the starter group |
+| Pyrefang | Hunter's arms | Longblade, Twinblades, Thin Axe, Honed Axe, Spear, Rapier, Gauntlets, Talons, Handcannon, Rifle, Scattergun, Burner | crits, Bleed, Burn, dodge, Haste: quick or precise weapons |
+| Magmaul | Titan's arms | Greatblade, Double-Head Axe, Lance, Warhammer, Mace, Flail, Breakers, Launcher, Lobber | charged blows, guard, stuns: heavy weapons |
+
+- Among one creature's Advanced forms, every family belongs to exactly one group (`test_step399`). A new form takes the families its tree helps most.
+- The tech gate asks for **300 tech in any weapon type**, because a group spans types: a hammer or lance player can reach Magmaul without training axes.
+- A specialty weapon says **Specialty** on its card; the form's page lists the group and whether the weapon in your hand gains or loses it.
+
 ### Example tree: Cindrel
 ```
 Cindrel (Base)
-├── Pyrefang (Advanced) ─ Lv 15, Slash tech ≥ 300, clear Drowned Spire (any mode)
+├── Pyrefang (Advanced) ─ Lv 15, any weapon tech ≥ 300, clear Drowned Spire (any mode)
 │   ├── Infernal Duelist (Apex) ─ Lv 35, Slash ≥ 1100, SPD ≥ 180, clear Ashen Spire < 15:00
 │   └── Cinder Warden (Apex) ─ Lv 35, Slash ≥ 900, Cast ≥ 600, quest "Keeper of Embers"
-└── Magmaul (Advanced) ─ Lv 15, Blunt tech ≥ 300, STR ≥ 120, clear Drowned Spire < 20:00
+└── Magmaul (Advanced) ─ Lv 15, any weapon tech ≥ 300, STR ≥ 120, clear Drowned Spire < 20:00
     └── Caldera Titan (Apex) ─ Lv 35, Blunt ≥ 1100, DEF ≥ 220, clear Ashen Spire on Hard
 ```
-Taking an off-specialty branch (Magmaul) changes your specialty to Blunt. This is how a player "pivots".
+The branch decides your weapon group for good: Pyrefang keeps the quick blades, Magmaul keeps the Greatblade and adds every heavy weapon. (Apex gates above are drafts from before step 399.)
 
 ### Slice forms (as built)
 | Form | Stage | Specialty | Spells | Base HP / MP / STR / DEF / SPI / WIS / SPD | Growth per level | Feel |
 |---|---|---|---|---|---|---|
-| Cindrel | Base | Slash | Ember Bolt, Minor Mend | 150 / 60 / 70 / 95 / 55 / 55 / 75 | 14 / 4 / 3 / 3 / 2 / 2 / 2 | small all-rounder |
-| Pyrefang | Advanced | Slash | Ember Bolt, Flare Burst | 200 / 80 / 95 / 105 / 65 / 70 / 105 | 17 / 5 / 4 / 3 / 2 / 3 / 3 | fast, sharp; +200 Fire res |
-| Magmaul | Advanced | **Blunt** | Flare Burst, Minor Mend | 250 / 65 / 110 / 135 / 70 / 50 / 60 | 21 / 4 / 4 / 4 / 3 / 2 / 1 | big, slow, tough; +100 Ground res |
+| Cindrel | Base | Blades (Slash) | Ember Bolt, Minor Mend | 150 / 60 / 70 / 95 / 55 / 55 / 75 | 14 / 4 / 3 / 3 / 2 / 2 / 2 | small all-rounder |
+| Pyrefang | Advanced | Hunter's arms | Ember Bolt, Flare Burst | 200 / 80 / 95 / 105 / 65 / 70 / 105 | 17 / 5 / 4 / 3 / 2 / 3 / 3 | fast, sharp; +200 Fire res |
+| Magmaul | Advanced | Titan's arms | Flare Burst, Minor Mend | 250 / 65 / 110 / 135 / 70 / 50 / 60 | 21 / 4 / 4 / 4 / 3 / 2 / 1 | big, slow, tough; +100 Ground res |
 
 - **Where:** the **Evolution Shrine** in camp, or a dungeon shrine once you've rested at it (use it a second time).
 - **The page** (step 350) lists both branches; every row opens, ready or not. A row's card gives the form's **archetype** (Cindrel All-rounder, Pyrefang Skirmisher, Magmaul Bruiser), its blurb and a short playstyle, the requirement checklist, and lights your stat column with the change if you evolved now. Selecting it opens the form's own page: who it is and what changes (specialty), its **skill tree** (summary of hubs and keystones, then a read-only map of every node: nothing can be bought there), its spells (new / kept / given up), its signature and minor traits, the requirements, and **Evolve into X** (only when ready). Evolving asks once more and names the branch that will close.
 - **When a branch opens** a message says so (once per form). On evolving the body, spells and stats change on the spot and HP/MP refill. Level, tech, gear, shards and records stay.
-- **Pacing in the slice:** one full run takes a Slash player to about Lv 9 and Slash tech 300+, so Pyrefang usually opens on the second run. Magmaul asks you to have trained Blunt (off-specialty, so twice the hits), to reach STR 120 (gear, chips or the Shardkeeper) and to have cleared the Spire in under 12 minutes.
+- **Pacing in the slice:** one full run takes a Slash player to about Lv 9 and Slash tech 300+, so Pyrefang usually opens on the second run. Magmaul has the same tech gate and also asks for STR 120 (gear, chips or the Shardkeeper) and a Spire clear in under 20 minutes.
 
 Each starter has about 2 Advanced, 4 Apex and 2–3 Mythic forms in the full game, around 36 forms in total.

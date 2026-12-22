@@ -50,7 +50,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 	var e := {"text": g.full_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
-			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon") if g.is_weapon() else g.armor.slot_name()],
+			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
 		"equipped": eq.is_equipped(g), "locked": g.locked,
 		"new_of": g,   # step 377: the row shows NEW until it has been highlighted (MenuScreen._see_new)
 		"on_lock": func(): g.locked = not g.locked}
@@ -1459,7 +1459,21 @@ static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Arr
 
 
 static func _evo_subtitle(f: CreatureFormDef) -> String:
-	return "%s  ·  %s  ·  %s specialist" % [Enums.Stage.keys()[f.stage].capitalize(), f.archetype, Enums.WEAPON_TYPE_NAMES[f.specialty]]
+	return "%s  ·  %s  ·  %s" % [Enums.Stage.keys()[f.stage].capitalize(), f.archetype, f.arms_name]
+
+
+## Step 399: the weapons a form specialises in, and what that means for the one in your hand.
+static func arms_change(player: PlayerController, f: CreatureFormDef) -> String:
+	var head := "Specialty: %s (tech grows ×%s as fast with these): %s." % [f.arms_name,
+		String.num(Tuning.SPECIALTY_MULT, 1).trim_suffix(".0"), f.arms_text()]
+	if player.weapon == null:
+		return head
+	var fam: String = player.weapon.family
+	var had := player.form.is_specialist(fam)
+	var has := f.is_specialist(fam)
+	var yours := "gains the specialty" if has and not had else ("loses the specialty" if had and not has \
+		else ("keeps the specialty" if has else "is not one of them"))
+	return "Your %s %s.\n%s" % [fam, yours, head]
 
 
 ## {ready, locked, tag}: the row's tag says it in words (READY, 2 / 4, closed for good), never colour alone.
@@ -1511,11 +1525,7 @@ static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all
 	var out: Array = []
 	# Who it is: the archetype, how it plays, and what changes for you.
 	var changes: Array[String] = []
-	if f.specialty != player.form.specialty:
-		changes.append("Specialty: %s → %s (your %s tech keeps counting)" % [Enums.WEAPON_TYPE_NAMES[player.form.specialty],
-			Enums.WEAPON_TYPE_NAMES[f.specialty], Enums.WEAPON_TYPE_NAMES[player.form.specialty]])
-	else:
-		changes.append("Specialty: %s (unchanged)" % Enums.WEAPON_TYPE_NAMES[f.specialty])
+	changes.append(arms_change(player, f))
 	changes.append("Level, tech, gear, shards and every tree you own carry over.")
 	out.append({"text": "The %s" % f.archetype, "icon": "evolve", "color": UiStyle.GOLD, "subtitle": _evo_subtitle(f),
 		"rich": true, "desc": "%s\n\n%s\n\n[color=#%s]WHAT CHANGES[/color]\n%s" % [f.blurb, f.playstyle, aqua, "\n".join(changes)],

@@ -175,8 +175,8 @@ func _on_evolved(p: PlayerController, from_form: CreatureFormDef, to_form: Creat
 	_stinger(&"evolution")
 	RewardFx.evolution(self, p.global_position)
 	rig.push_in()
-	hud.message("You are %s now. Specialty: %s. Spells: %s." % [to_form.display_name,
-		Enums.WEAPON_TYPE_NAMES[to_form.specialty],
+	hud.message("You are %s now. Specialty: %s (their tech grows faster). Spells: %s." % [to_form.display_name,
+		to_form.arms_name,
 		", ".join(to_form.spells.map(func(id): return SliceContent.spell(id).display_name))], 8.0)
 	get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner(""))
 	p.hp = p.max_hp
