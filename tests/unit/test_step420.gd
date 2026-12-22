@@ -69,3 +69,12 @@ func test_blockers() -> void:
 	eq(PrimeUpgrade.imprint_blocker(p, from, to), "Unequip first")
 	p.equipment.weapon = to
 	check(PrimeUpgrade.imprint(p, from, to) and to.prime, "a worn weapon can receive it")
+
+
+func test_worn_gear_is_listed_once() -> void:
+	var worn := _w("Twinblades")
+	var from := _prime()
+	var p := _owner([from, worn])
+	p.equipment.weapon = worn   # and still in the bag's list, as in play
+	eq(p.all_gear(), [worn, from] as Array[GearItem], "worn first, once")
+	eq(PrimeUpgrade.imprint_targets(p, from), [worn] as Array[GearItem])

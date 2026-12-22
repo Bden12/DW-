@@ -136,7 +136,7 @@ static func imprint_source_blocker(p: PlayerProgress, from: GearItem) -> String:
 ## Weapons `from` can make Prime: worn or bagged, of its weapon type, not Prime and not ascended.
 static func imprint_targets(p: PlayerProgress, from: GearItem) -> Array[GearItem]:
 	var out: Array[GearItem] = []
-	for g: GearItem in p.equipment.pieces() + p.inventory.gear:
+	for g: GearItem in p.all_gear():
 		if g != from and g.is_weapon() and g.weapon.type == from.weapon.type and not g.prime and not g.is_ascended():
 			out.append(g)
 	return out

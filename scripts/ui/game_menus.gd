@@ -1847,8 +1847,7 @@ static func _seed_page(menu: MenuScreen, player: PlayerController, scene: Node) 
 static func _corrupt_items(menu: MenuScreen, player: PlayerController) -> Array:
 	var p := player.progress
 	var out: Array = []
-	var pool: Array = p.equipment.pieces()
-	pool.append_array(p.inventory.gear)
+	var pool: Array = p.all_gear()
 	for g in pool:
 		var item: GearItem = g
 		var why := Corruption.blocker(p, item)
@@ -1967,8 +1966,7 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 static func _forge_masterwork_items(menu: MenuScreen, player: PlayerController) -> Array:
 	var p := player.progress
 	var out: Array = []
-	var pool: Array = p.equipment.pieces()
-	pool.append_array(p.inventory.gear)
+	var pool: Array = p.all_gear()
 	for g in pool:
 		var item: GearItem = g
 		if item.is_ascended():
@@ -2058,8 +2056,7 @@ static func _forge_imprint_to(menu: MenuScreen, player: PlayerController, from: 
 static func _forge_layer_items(menu: MenuScreen, player: PlayerController, pure := false) -> Array:
 	var p := player.progress
 	var out: Array = []
-	var pool: Array = p.equipment.pieces()
-	pool.append_array(p.inventory.gear)
+	var pool: Array = p.all_gear()
 	for g in pool:
 		var item: GearItem = g
 		if item.rarity < Enums.Rarity.MYTHIC or item.is_ascended():
@@ -2128,8 +2125,7 @@ static func _forge_schematics(menu: MenuScreen, player: PlayerController) -> Arr
 ## Step 165 (B10): the bag's gear that has a perk or an affix to reroll.
 static func _forge_reroll_items(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
-	var pool: Array = player.progress.equipment.pieces()   # worn gear first, then the bag
-	pool.append_array(player.progress.inventory.gear)
+	var pool: Array = player.progress.all_gear()
 	for g in pool:
 		var item: GearItem = g
 		if Reroll.targets(item).is_empty() or item.is_ascended():

@@ -238,3 +238,12 @@ func lab_open() -> bool:
 			if EnemyProfiles.family(String(k)) != &"":
 				return true
 	return false
+
+
+## Every piece of gear once, worn first (step 420): worn gear usually sits in the bag's list too.
+func all_gear() -> Array[GearItem]:
+	var out := equipment.pieces()
+	for g in inventory.gear:
+		if not out.has(g):
+			out.append(g)
+	return out
