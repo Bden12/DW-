@@ -57,6 +57,7 @@ var _scroller := MenuScroll.new()
 var _trigger_down := {}   ## trigger axis -> true while past the threshold
 ## Off while a page is being (re)built, so its first focus doesn't tick.
 var _ready_for_sound := false
+var _new_held: GearItem   ## step 377: the NEW piece under the cursor; its badge stays until the cursor leaves
 var _capture := Callable()   ## step 376: a row waiting for a new binding takes every input
 var _capture_age := 0.0
 var _hold_nav := false       ## the input just bound may still be held: no list movement until it is let go
@@ -361,6 +362,7 @@ func _end_capture() -> void:
 func close() -> void:
 	_capture = Callable()
 	_hold_nav = false
+	_new_held = null
 	if _compact:
 		_set_compact(false)
 	_stack.clear()
@@ -624,19 +626,10 @@ func _make_row(e: Dictionary, i: int) -> Control:
 		h.add_child(pad)
 	var badge_text: String = e.get("badge", "EQUIPPED" if e.get("equipped", false) else "")
 	if badge_text != "":
-		var badge := PanelContainer.new()
-		var bs := StyleBoxFlat.new()
-		bs.bg_color = Color(UiStyle.AQUA, 0.18)
-		bs.border_color = Color(UiStyle.AQUA, 0.7)
-		bs.set_border_width_all(1)
-		bs.set_corner_radius_all(3)
-		bs.content_margin_left = 6
-		bs.content_margin_right = 6
-		badge.add_theme_stylebox_override("panel", bs)
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		UiStyle.label(badge, badge_text, 11, UiStyle.AQUA, UiStyle.font(0.4, 2))
-		h.add_child(badge)
+		_badge(h, badge_text, UiStyle.AQUA)
+	var piece: GearItem = e.get("new_of")
+	if piece != null and (piece.is_new or piece == _new_held):
+		b.set_meta("new_badge", _badge(h, "NEW", UiStyle.GOLD))
 	var tag: String = e.get("tag", "")
 	if tag != "":
 		var t := UiStyle.label(h, tag, 16, e.get("tag_color", UiStyle.DIM if not disabled else UiStyle.FAINT), UiStyle.font(0.25, 1))
@@ -654,6 +647,40 @@ func _make_row(e: Dictionary, i: int) -> Control:
 	return b
 
 
+## A boxed word on a row (EQUIPPED, MARKED, NEW).
+func _badge(h: HBoxContainer, text: String, color: Color) -> PanelContainer:
+	var badge := PanelContainer.new()
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color(color, 0.18)
+	bs.border_color = Color(color, 0.7)
+	bs.set_border_width_all(1)
+	bs.set_corner_radius_all(3)
+	bs.content_margin_left = 6
+	bs.content_margin_right = 6
+	badge.add_theme_stylebox_override("panel", bs)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyle.label(badge, text, 11, color, UiStyle.font(0.4, 2))
+	h.add_child(badge)
+	return badge
+
+
+## Step 377: highlighting a gear row clears its NEW for good. The badge on the row under the cursor stays
+## until the cursor moves off it, so it can be read; nothing is rebuilt.
+func _see_new(i: int) -> void:
+	var piece: GearItem = _entries[i].get("new_of") if i >= 0 and i < _entries.size() else null
+	if piece != null and piece.is_new:
+		piece.is_new = false
+		_new_held = piece
+	elif piece != _new_held:
+		_new_held = null
+	for j in mini(_list.get_child_count(), _entries.size()):
+		var row := _list.get_child(j)
+		if row.has_meta("new_badge"):
+			var other: GearItem = _entries[j].new_of
+			(row.get_meta("new_badge") as Control).visible = other.is_new or other == _new_held
+
+
 var _hint_focus := -1
 var _pending_focus := -1   ## step 371: the row a rebuild is about to focus (focus is deferred)
 var _shown_page = null     ## the page dictionary the list shows, to tell a rebuild from a new page
@@ -661,6 +688,7 @@ var _shown_page = null     ## the page dictionary the list shows, to tell a rebu
 
 func _show_detail(i: int) -> void:
 	_refresh_hints(i)
+	_see_new(i)
 	if i < 0 or i >= _entries.size():
 		_card_icon.set_look("none", UiStyle.AQUA)
 		_card_title.text = ""

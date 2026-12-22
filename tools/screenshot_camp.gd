@@ -143,6 +143,8 @@ func _process(_delta: float) -> bool:
 				inv.add_gear(GearItem.of_armor(SliceContent.armor("Bark Plate", Enums.Grade.BETA), Enums.Rarity.EPIC, 1))
 				player.recompute_stats()
 				var m: MenuScreen = arena.menu
+				for g in inv.gear.slice(2):   # step 377: the extra pieces are fresh loot
+					g.is_new = view in ["bag", "weapons", "baglist"]
 				GameMenus.open_bag(m, player, arena)
 				if view == "options":   # step 376: the pause menu's Options
 					m.push("Options", func(): return GameMenus.options_page(m))
