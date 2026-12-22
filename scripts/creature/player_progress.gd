@@ -43,6 +43,8 @@ var puzzles_solved: Dictionary = {}
 var locked_forms: Dictionary = {}
 ## Goals whose reward was claimed at the Shardkeeper (GDD 21 §7): goal id -> true.
 var goals_claimed: Dictionary = {}
+## Step 383: the goal pinned to the HUD's goal line (&"" none: it picks one itself).
+var goal_pinned: StringName = &""
 ## Step 206: boss uniques that have dropped (relic id -> true), and each boss's unique pity (kill key -> misses).
 var relics_found: Dictionary = {}
 var unique_pity: Dictionary = {}

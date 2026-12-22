@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   top left      vitals: a medallion in your element with your level, HP (green → amber →
 ##                 danger red, with a trailing "damage" chip), MP, XP; under it, what you're
 ##                 holding: weapon (rarity colour) and its tech toward the next grade, spell, relic
-##   top right     the minimap, gold and shards, the dungeon timer
+##   top right     the minimap, gold and shards, the dungeon timer, the goal line (not in boss fights or sieges)
 ##   top centre    the boss bar (only in a boss fight); the siege panel (wave, Wardheart bar in
 ##                 blue with its percent, sap, what comes next) while the Gate Siege is on
 ##   bottom centre the four quick slots (the selected one lit), the use/talk prompt above them
@@ -25,7 +25,10 @@ var _alarm_label: Label   # step 227 (R3-09): the lab alarm's bell and pips
 ## Returns the run timer line ("" = hide).
 var timer_source: Callable
 var minimap: Minimap
-var _messages: Array = []   # [text, time_left, total]
+var _messages: Array = []   # [text, time_left, total, times said, important]
+const LOG_MAX := 6
+var _controls_text: RichTextLabel
+var _controls_close: Label
 var _t := 0.0
 
 var _medal: Medallion
@@ -62,6 +65,12 @@ var _gold: Label
 var _shards: Label
 var _timer_box: PanelContainer
 var _timer: Label
+const GOAL_TICK := 0.5   # step 383: how often the goal line is worked out again
+const GOAL_Y := 304.0
+var _goal: Label
+var _goal_id: StringName = &""
+var _goal_wait := 0.0
+var _goal_of: PlayerProgress
 var _log: VBoxContainer
 var _prompt_box: PanelContainer
 var _prompt_row: HBoxContainer
@@ -303,12 +312,20 @@ func _build_right() -> void:
 	add_child(_timer_box)
 	_timer = UiStyle.label(_timer_box, "", 15, UiStyle.TEXT, UiStyle.font(0.25, 1))
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_goal = UiStyle.label(self, "", 15, Color(UiStyle.TEXT, 0.85), UiStyle.font(0.25, 1), 5)
+	_goal.position = Vector2(1284, GOAL_Y)
+	_goal.custom_minimum_size = Vector2(300, 0)
+	_goal.size = Vector2(300, 0)
+	_goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_goal.visible = false
 	_help = HBoxContainer.new()
 	_help.position = Vector2(1384, 862)
 	_help.size = Vector2(200, 26)
 	_help.alignment = BoxContainer.ALIGNMENT_END
+	_help.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(_help)
-	UiStyle.hints(_help, [["H", "Controls"]], false)
+	_refresh_help()
 
 
 func _build_log() -> void:
@@ -479,17 +496,36 @@ func _build_controls() -> void:
 	rt.add_theme_font_override("bold_font", UiStyle.font(0.45, 1))
 	rt.add_theme_font_size_override("normal_font_size", 16)
 	rt.add_theme_font_size_override("bold_font_size", 16)
-	rt.text = GameMenus.controls_text()
 	v.add_child(rt)
-	UiStyle.label(v, "H to close", 13, UiStyle.FAINT)
+	_controls_text = rt
+	_controls_close = UiStyle.label(v, "", 13, UiStyle.FAINT)
 	_controls.visible = false
 
 
-func message(text: String, seconds: float = 5.0) -> void:
-	_messages.append([text, seconds, seconds])
-	if _messages.size() > 6:
-		_messages.pop_front()
+## A line in the log. Saying what is already on screen counts it ("x3") and restarts its time instead of adding a
+## line. An `important` line (marked "!" and a gold bar) outlasts ordinary ones when the log is full.
+func message(text: String, seconds: float = 5.0, important: bool = false) -> void:
+	var same := _messages.filter(func(m): return m[0] == text)
+	if not same.is_empty():
+		var m: Array = same[0]
+		m[1] = seconds
+		m[2] = seconds
+		m[3] += 1
+		m[4] = m[4] or important
+	else:
+		_messages.append([text, seconds, seconds, 1, important])
+		if _messages.size() > LOG_MAX:
+			var drop := 0   # all important: the oldest goes
+			for i in _messages.size():
+				if not _messages[i][4]:
+					drop = i
+					break
+			_messages.remove_at(drop)
 	_rebuild_log()
+
+
+static func log_line(m: Array) -> String:
+	return ("!  " if m[4] else "") + String(m[0]) + ("  x%d" % m[3] if m[3] > 1 else "")
 
 
 func banner(text: String) -> void:
@@ -528,6 +564,27 @@ func grade_marks() -> int:
 
 func toggle_controls() -> void:
 	_controls.visible = not _controls.visible
+	if _controls.visible:   # read on each opening, so a rebind shows at once
+		_controls_text.text = GameMenus.controls_text()
+		_refresh_help()
+
+
+## The corner hint and the overlay's close line, naming the input of the device last used. A pad has no free button
+## for the list, so it is pointed to the bag's Controls entry; the bag button also closes the overlay.
+func help_hint() -> Array:
+	if PlayerInput.using_pad():
+		return [PlayerInput.short_name("menu", "pad"), "Bag: Controls"]
+	return ["H", "Controls"]
+
+
+func _refresh_help() -> void:
+	var hint := help_hint()
+	var close := "%s to close" % (PlayerInput.short_name("menu", "pad") if PlayerInput.using_pad() else "H")
+	if _help.get_meta("hint", []) != hint:
+		_help.set_meta("hint", hint)
+		UiStyle.hints(_help, [hint], false)
+	if _controls_close and _controls_close.text != close:
+		_controls_close.text = close
 
 
 func _rebuild_log() -> void:
@@ -548,9 +605,13 @@ func _rebuild_log() -> void:
 		p.add_theme_stylebox_override("panel", st)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := UiStyle.label(p, m[0], 16, UiStyle.TEXT, UiStyle.font(0.15, 0))
+		if m[4]:
+			st.border_color = UiStyle.GOLD
+			st.border_width_left = 6
+		var line := log_line(m)
+		var l := UiStyle.label(p, line, 16, UiStyle.TEXT, UiStyle.font(0.15, 0))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(minf(430.0, UiStyle.font(0.15, 0).get_string_size(m[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0), 0)
+		l.custom_minimum_size = Vector2(minf(430.0, UiStyle.font(0.15, 0).get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0), 0)
 		_log.add_child(p)
 
 
@@ -564,6 +625,10 @@ func _process(delta: float) -> void:
 	if InputMap.has_action(PlayerInput.action(0, "map")) and Input.is_action_just_pressed(PlayerInput.action(0, "map")):
 		minimap.set_expanded(not minimap.expanded, Vector2(1600, 900))
 	_age_messages(delta)
+	_refresh_help()
+	var menu_action := PlayerInput.action(0, "menu")
+	if _controls.visible and InputMap.has_action(menu_action) and Input.is_action_just_pressed(menu_action):
+		toggle_controls()
 	if _grade_t > 0.0:
 		_grade_t -= delta
 		if _grade_t <= 0.0:
@@ -575,6 +640,7 @@ func _process(delta: float) -> void:
 	_timer_box.visible = tt != ""
 	_update_boss()
 	_update_siege()
+	_update_goal(delta)
 	if not is_instance_valid(player):
 		return
 	_update_vitals()
@@ -796,6 +862,27 @@ func _update_boss() -> void:
 	if ph != "":
 		ph = "   ·   %s" % ph.to_upper()
 	_boss_name.text = "%s   LV %d%s" % [String(boss.kind).to_upper(), boss.level, ph]
+
+
+## Step 383: the goal line, under the money row (under the run timer while that shows). Hidden in boss
+## fights, sieges and behind the expanded map.
+func _update_goal(delta: float) -> void:
+	var progress: PlayerProgress = player.progress if is_instance_valid(player) else null
+	if progress != _goal_of:
+		_goal_of = progress
+		_goal_id = &""
+		_goal_wait = 0.0
+		_goal.text = ""
+	_goal_wait -= delta
+	if progress != null and _goal_wait <= 0.0:
+		_goal_wait = GOAL_TICK
+		var g := Goals.tracked(progress, _goal_id)
+		_goal_id = g.get("id", &"")
+		_goal.text = Goals.line_text(progress, g)
+	_goal.visible = _goal.text != "" and bool(GameSettings.get_value("goal_line")) \
+		and not _boss_box.visible and not _siege_box.visible and not minimap.expanded
+	_goal.position.y = _timer_box.position.y + _timer_box.get_combined_minimum_size().y + 6.0 \
+		if _timer_box.visible else GOAL_Y
 
 
 ## The use/talk prompt: "F / A: talk to Chip Shop" becomes a keycap and the words.

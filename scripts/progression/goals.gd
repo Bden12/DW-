@@ -204,7 +204,43 @@ static func claim(p: PlayerProgress, id: StringName) -> bool:
 	if r.has("chest"):   # step 165 (B10): a targeted chest, opened at the Forge
 		p.items_held[BuildTargets.CHEST_ITEM] = BuildTargets.chests(p) + int(r.chest)
 	p.goals_claimed[id] = true
+	if p.goal_pinned == id:
+		p.goal_pinned = &""
 	return true
+
+
+# --- The HUD's goal line (step 383, UI polish U6) ------------------------------------------
+
+## Goals that send you into the Drowned Spire: the default pick leaves them out until it has been found.
+const SPIRE_GOALS := [&"sluiceguard", &"leviathan", &"spire_clear", &"spire_fast", &"waystone"]
+
+
+static func _spire_found(p: PlayerProgress) -> bool:
+	return p.quests_done.has(SaltmereFlats.WAYSTONE_ID) or p.dungeon_records.has(SPIRE) \
+		or int(p.kills.get(&"sluiceguard", 0)) > 0 or int(p.kills.get(&"spire_leviathan", 0)) > 0
+
+
+## The goal the line shows ({} for none): the pinned one; else `current` (what it showed last) while that
+## waits to be claimed; else the first unfinished goal the player can see.
+static func tracked(p: PlayerProgress, current: StringName = &"") -> Dictionary:
+	var goals := all()
+	for id in [p.goal_pinned, current]:
+		for g in goals:
+			if g.id == id and not is_claimed(p, g) and is_visible(p, g) and (id == p.goal_pinned or is_done(p, g)):
+				return g
+	var found := _spire_found(p)
+	for g in goals:
+		if is_visible(p, g) and not is_done(p, g) and not is_claimed(p, g) and (found or not g.id in SPIRE_GOALS):
+			return g
+	return {}
+
+
+static func line_text(p: PlayerProgress, g: Dictionary) -> String:
+	if g.is_empty():
+		return ""
+	if is_done(p, g):
+		return "%s  ·  Done: claim it at the Shardkeeper" % g.title
+	return "%s  %d / %d" % [g.title, mini(value(p, g), need(g)), need(g)]
 
 
 static func reward_text(g: Dictionary) -> String:

@@ -49,6 +49,7 @@ func test_everything_is_reachable_and_the_chasm_needs_the_hook() -> void:
 		check(hooked.has(d.layout.room_rect(ch).position), "room %s is reached once the chasm is crossed" % ch)
 	check(not plain.has(d.layout.room_rect("n").position) and not plain.has(d.layout.room_rect("m").position),
 		"secret rooms stay shut until their walls break")
+	d.free()
 
 
 func test_the_hazards_are_taught_alone_then_combined() -> void:
@@ -70,6 +71,7 @@ func test_the_hazards_are_taught_alone_then_combined() -> void:
 	for w in d.hall.waves:
 		var cost := Encounter.wave_cost(w)
 		check(cost <= Encounter.BUDGET[0], "a wave costs %.1f (budget %.0f)" % [cost, Encounter.BUDGET[0]])
+	d.free()
 
 
 func test_bridges_have_no_floor_and_each_span_is_named() -> void:
@@ -87,6 +89,7 @@ func test_bridges_have_no_floor_and_each_span_is_named() -> void:
 	for h in d.spans.values():
 		starts[h.phase_offset] = true
 	check(starts.size() >= 2, "spans begin a cycle apart")
+	d.free()
 
 
 func test_the_plate_flips_every_bridge_by_half_a_cycle() -> void:
@@ -107,6 +110,7 @@ func test_the_plate_flips_every_bridge_by_half_a_cycle() -> void:
 	check(c.is_solid(), "solid early in its cycle")
 	c.phase_offset += c.bridge_period() * 0.5
 	check(not c.is_solid() or c.look() == &"warn", "half a cycle on it is fading")
+	d.free()
 
 
 func test_hook_chains_follow_the_sizing_rules_and_the_lens_is_required() -> void:
@@ -122,6 +126,7 @@ func test_hook_chains_follow_the_sizing_rules_and_the_lens_is_required() -> void
 		var rims := d.span_rims(d.spans[nm])
 		for a in d.anchors:
 			check(Vector2(a.position.x - rims[0].x, a.position.z - rims[0].z).length() > 0.5, "no anchor on the %s span's rim" % nm)
+	d.free()
 
 
 func test_two_secrets_two_shrines_and_the_empty_royal_arena() -> void:
@@ -139,6 +144,7 @@ func test_two_secrets_two_shrines_and_the_empty_royal_arena() -> void:
 	eq(arena.isles.size(), 5, "the arena gives its five isles")
 	eq(arena.spans.size(), 4, "and the four bridges")
 	eq(d.events.events.size() if d.events else 1, 1 if d.events == null else d.events.events.size(), "events build with the scene")
+	d.free()
 
 
 func test_the_route_visits_everything_in_order() -> void:
@@ -152,3 +158,4 @@ func test_the_route_visits_everything_in_order() -> void:
 	for w in route:
 		if w.get("action", "") == "span":
 			check(d.spans.has(w.span), "span %s exists" % w.span)
+	d.free()
