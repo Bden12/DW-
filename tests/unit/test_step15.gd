@@ -176,8 +176,8 @@ func test_frontier_camp_is_a_closed_hub_with_a_realm_portal() -> void:
 	check(camp.portal != null and not camp.portal.home, "the camp's Realm Portal (it opens the region menu)")
 	check(FrontierCamp.RECT.has_point(Vector2(camp.portal.position.x, camp.portal.position.z)), "inside the camp")
 	check(FrontierCamp.RECT.has_point(Vector2(FrontierCamp.SPAWN.x, FrontierCamp.SPAWN.z)), "you start in camp")
-	# Walled all round: four unbroken walls that meet at the corners.
-	eq(camp.walls.size(), 4, "four walls (the portal is the only way out)")
+	# Walled all round: unbroken walls that meet at the corners, the side ones in two (deck and terrace, step 413).
+	eq(camp.walls.size(), 6, "walled all round (the gates are the only way out)")
 	var span := Rect2()
 	for w in camp.walls:
 		var sz: Vector3 = (w.get_child(1) as CollisionShape3D).shape.size

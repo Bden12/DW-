@@ -23,22 +23,32 @@ extends Node3D
 ## Far from any region's ground, so nothing of one could ever show here.
 const ORIGIN := Vector3(0, 0, 1000)
 const SIZE := Vector2(56, 40)
-const RECT := Rect2(ORIGIN.x - 28.0, ORIGIN.z - 20.0, 56, 40)
+## The terrace (step 413): the raised north end, past the old north wall. Everything that takes you somewhere
+## stands on it, side by side: the Realm Portal in the middle, the endgame's devices either side.
+const RISE := 1.6
+const TERRACE_D := 14.0
+const TERRACE_Z := -20.0 - TERRACE_D * 0.5
+## The stairs up to it: [x, width]. The middle one ends the main walkway, the others the two streets.
+const STAIRS := [[0.0, 9.0], [-18.0, 4.0], [18.0, 4.0]]
+const STAIR_RUN := 4.0
+const RECT := Rect2(ORIGIN.x - 28.0, ORIGIN.z - 20.0 - TERRACE_D, 56, 40.0 + TERRACE_D)
 ## The Realm Portal, the centrepiece in the middle of the plaza (GDD 21 §2 C3), facing the camera
 ## (+z); you arrive just off its dais.
-const PORTAL_AT := Vector3(ORIGIN.x, 0, ORIGIN.z)
-const SPAWN := Vector3(ORIGIN.x, 0.1, ORIGIN.z + 5.4)
-## The holo table, in the north square.
-const TABLE_AT := Vector3(ORIGIN.x, 0, ORIGIN.z - 14.5)
+const PORTAL_AT := Vector3(ORIGIN.x, RISE, ORIGIN.z - 27.6)
+## You arrive just off its dais, on the terrace: the gates to either side, the stalls down the stairs behind you.
+const SPAWN := Vector3(ORIGIN.x, RISE + 0.1, ORIGIN.z - 22.2)
+## The holo table, in the middle of the plaza, inside the deck's ring of light.
+const TABLE_AT := Vector3(ORIGIN.x, 0, ORIGIN.z)
 ## Spots a later step fills as the camp grows (GDD 21 §2 C5), relative to ORIGIN.
 const HOOKS := {
-	"spire_banner": Vector3(0, 0, -19.4),       # on the north wall, over the holo table
+	"spire_banner": Vector3(0, RISE, -33.4),    # on the north wall, over the Realm Portal
 	"trophy": Vector3(-4.5, 0, -12.5),          # the Leviathan's trophy, on the north square
-	"stall_line": Vector3(-18, 0, 16.5),        # a new stall line, south of the Market street
-	"blightwell": Vector3(18, 0, 16.5),         # the Blightwell, south of the Services street
-	"plaque": Vector3(7, 0, -19.3),             # the records plaque on the north wall (GDD 21 G4)
-	"wager": Vector3(21.5, 0, -15.5),           # The Long Wager's table, at the north end of the Services street (step 397)
-	"fault": Vector3(-21.5, 0, -15.5),          # the Aether Fault gate, at the north end of the Market street (step 401)
+	"engine": Vector3(-22.5, RISE, -27.4),      # the Distortion Engine
+	"blightwell": Vector3(13.4, 0, -6),         # the Blightwell, on the Services street with the Forge
+	"plaque": Vector3(22.5, RISE, -33.3),       # the records plaque on the north wall (GDD 21 G4)
+	"wager": Vector3(16.2, RISE, -26.8),        # The Long Wager's table (step 397)
+	"fault": Vector3(-16.2, RISE, -27.4),       # the Aether Fault gate (step 401)
+	"deep": Vector3(9.8, RISE, -27.6),          # the shaft down into the Lantern Deep (step 413)
 	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
 }
 const WALL_H := 2.5
@@ -54,18 +64,18 @@ const THEME := {
 }
 ## The relay towers outside the walls: [foot, size of the shaft].
 const TOWERS := [
-	[Vector3(-31, 0, -31), Vector3(5, 13, 5)], [Vector3(-13, 0, -35), Vector3(4.5, 19, 4.5)],
-	[Vector3(10, 0, -33), Vector3(5.5, 12, 5)], [Vector3(26, 0, -36), Vector3(5, 17, 5)],
+	[Vector3(-31, 0, -45), Vector3(5, 13, 5)], [Vector3(-13, 0, -49), Vector3(4.5, 19, 4.5)],
+	[Vector3(10, 0, -47), Vector3(5.5, 12, 5)], [Vector3(26, 0, -50), Vector3(5, 17, 5)],
 	[Vector3(-43, 0, -10), Vector3(4.5, 8, 5)], [Vector3(43, 0, -6), Vector3(4.5, 8, 4.5)],
 ]
 ## Who is passing through: [model, name, place, its companion's index, lines per camp stage]. Pairs
 ## face each other; the first of a pair starts the talking.
 const FOLK := [
-	[&"scout_wren", "Wren", Vector3(-2.6, 0, -12.9), 1, [
+	[&"scout_wren", "Wren", Vector3(-3.6, 0, -2.4), 1, [
 		["The table draws what our scouts have walked. The tall spike is the Drowned Spire.", "Out past the portal it is all meadow and salt water. Keep to the track until you know the packs."],
 		["You cleared the Spire? Look, the table redrew itself. That spike used to flicker.", "They hung a banner for it, right above us. Not bad for a newcomer."],
 		["Hard mode, and back in one piece. I have stopped giving you directions."]]],
-	[&"scout_imre", "Imre", Vector3(-1.5, 0, -11.9), 0, [
+	[&"scout_imre", "Imre", Vector3(-2.5, 0, -3.4), 0, [
 		["A waystone remembers you once you have touched it. Find the one by the Spire's gate.", "Wren says the Spire hums. I say Wren needs sleep."],
 		["The Leviathan's likeness stands over there. The real one was bigger, I hope.", "It does hum. I heard it stop the day you came back."],
 		["New lights round the plaza. The Shardkeeper says the spring is running stronger."]]],
@@ -86,6 +96,7 @@ var engine := DistortionEngine.new()
 var blightwell := Blightwell.new()
 var wager := WagerTable.new()
 var fault_gate := FaultGate.new()
+var shaft := CampShaft.new()
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
 var _plate: ShaderMaterial
@@ -116,6 +127,7 @@ func _ready() -> void:
 	LevelGeometry.floor_rect(self, c, SIZE, THEME.deck, EnvMaterials.shader_material(DECK, {"origin": Vector2(c.x, c.z)}))
 	_build_apron()
 	_build_walls()
+	_build_terrace()
 	_build_centre()
 	_build_greenery()
 	_build_cargo()
@@ -141,7 +153,7 @@ func _ready() -> void:
 		[&"arms_dealer", "Arms Dealer", Color(0.62, 0.72, 0.95), c + Vector3(-13, 0, 5), -PI / 2],
 		[&"forge", "Forge", Color(0.9, 0.55, 0.25), c + Vector3(23, 0, -6), -PI / 2],
 		[&"evolution", "Evolution Shrine", Color(0.95, 0.8, 0.4), c + Vector3(23, 0, 5), -PI / 2],
-		[&"modes", "Mode Stone", Color(0.75, 0.55, 0.95), c + Vector3(13, 0, -6), PI / 2],
+		[&"modes", "Mode Stone", Color(0.75, 0.55, 0.95), c + Vector3(-9.8, RISE, -27.6), 0.0],
 		# Step 165 (B10): the Curio Trader, a themed stall that restocks on every return to camp. Gold, not red.
 		[&"curio", "Curio Trader", Color(0.95, 0.78, 0.35), c + Vector3(13, 0, 5), PI / 2],
 		[&"shardkeeper", "Shardkeeper", Color(0.3, 0.8, 0.9), c + Vector3(0, 0, 16), 0.0],
@@ -157,7 +169,7 @@ func _ready() -> void:
 		vendors.append(v)
 	# The Distortion Engine (GDD 22, plan row B13) on the stall line south of the Market: aether
 	# violet-blue, never red (it is a friendly device; the danger is in the dungeons it bends).
-	engine.position = ORIGIN + HOOKS["stall_line"]
+	engine.position = ORIGIN + HOOKS["engine"]
 	add_child(engine)
 	# The Blightwell (step 398): corruption, across the camp from the Engine.
 	blightwell.position = ORIGIN + HOOKS["blightwell"]
@@ -166,6 +178,9 @@ func _ready() -> void:
 	add_child(wager)
 	fault_gate.position = ORIGIN + HOOKS["fault"]   # step 401 (GDD 11)
 	add_child(fault_gate)
+	shaft.position = ORIGIN + HOOKS["deep"]
+	shaft.progress = progress
+	add_child(shaft)
 	portal = RealmPortal.new()
 	portal.tech = true
 	portal.position = PORTAL_AT
@@ -211,6 +226,8 @@ func apply_progress(p: PlayerProgress) -> void:
 	stage = stage_of(p)
 	if _plaque_label:
 		_plaque_label.text = plaque_text(p)
+	shaft.progress = p
+	shaft.refresh()
 	for f in folk:
 		f.set_stage(stage)
 	for g in _growth:
@@ -269,7 +286,7 @@ func _mesh(pos: Vector3, size: Vector3, mat: Material, shadow := true) -> MeshIn
 ## A concrete footing round the walls, and the frontier beyond it.
 func _build_apron() -> void:
 	var apron := EnvMaterials.tech_panel(THEME.apron, THEME.apron_dark, THEME.glow, 3.0, 0.0, 0.0, 0.35)
-	_mesh(ORIGIN + Vector3(0, -0.54, 0), Vector3(SIZE.x + 9, 1.0, SIZE.y + 8), apron, false)
+	_mesh(ORIGIN + Vector3(0, -0.54, -TERRACE_D * 0.5), Vector3(SIZE.x + 9, 1.0, SIZE.y + 8 + TERRACE_D), apron, false)
 	_dress.outskirts(ORIGIN)
 
 
@@ -279,28 +296,126 @@ func _build_walls() -> void:
 	var hz := SIZE.y * 0.5
 	var t := 1.0
 	var sides := [
-		[Vector3(0, 0, -hz - t * 0.5), Vector3(SIZE.x + t * 2, WALL_H, t)],
+		[Vector3(0, 0, -hz - TERRACE_D - t * 0.5), Vector3(SIZE.x + t * 2, WALL_H + RISE, t)],
 		[Vector3(0, 0, hz + t * 0.5), Vector3(SIZE.x + t * 2, WALL_H, t)],
 		[Vector3(hx + t * 0.5, 0, 0), Vector3(t, WALL_H, SIZE.y)],
 		[Vector3(-hx - t * 0.5, 0, 0), Vector3(t, WALL_H, SIZE.y)],
+		[Vector3(hx + t * 0.5, 0, TERRACE_Z), Vector3(t, WALL_H + RISE, TERRACE_D)],
+		[Vector3(-hx - t * 0.5, 0, TERRACE_Z), Vector3(t, WALL_H + RISE, TERRACE_D)],
 	]
 	for s in sides:
-		var at: Vector3 = c + s[0] + Vector3(0, WALL_H * 0.5, 0)
+		var tall: float = s[1].y
+		var at: Vector3 = c + s[0] + Vector3(0, tall * 0.5, 0)
 		walls.append(LevelGeometry.box(self, at, s[1], THEME.wall, _plate))
 		# A dark cap and a thin conduit along the top.
 		var sz: Vector3 = s[1]
-		_mesh(at + Vector3(0, WALL_H * 0.5 + 0.06, 0), Vector3(sz.x + 0.1, 0.12, sz.z + 0.1), _trim)
+		_mesh(at + Vector3(0, tall * 0.5 + 0.06, 0), Vector3(sz.x + 0.1, 0.12, sz.z + 0.1), _trim)
 		var line := Vector3(sz.x - 0.5, 0.04, 0.08) if sz.x > sz.z else Vector3(0.08, 0.04, sz.z - 0.5)
-		_mesh(at + Vector3(0, WALL_H * 0.5 + 0.13, 0), line, _glow, false)
+		_mesh(at + Vector3(0, tall * 0.5 + 0.13, 0), line, _glow, false)
 	# Pylons at the corners and along the walls, each with a light strip facing in.
 	for i in 8:
 		var x := lerpf(-hx - 0.5, hx + 0.5, i / 7.0)
-		for z in [-hz - 0.5, hz + 0.5]:
-			_pylon(c + Vector3(x, 0, z), Vector3(0, 0, -signf(z)))
+		_pylon(c + Vector3(x, 0, hz + 0.5), Vector3(0, 0, -1))
+		_pylon(c + Vector3(x, RISE, -hz - TERRACE_D - 0.5), Vector3(0, 0, 1))
 	for i in range(1, 5):
 		var z := lerpf(-hz - 0.5, hz + 0.5, i / 5.0)
 		for x in [-hx - 0.5, hx + 0.5]:
 			_pylon(c + Vector3(x, 0, z), Vector3(-signf(x), 0, 0))
+
+
+## The raised north end (step 413): a slab with a lit face, three stairs up to it, a rail along its edge, and a
+## paved ring round the Realm Portal. The stairs are smooth ramps to walk on; the steps are only drawn.
+func _build_terrace() -> void:
+	var c := ORIGIN
+	var hx := SIZE.x * 0.5
+	var edge := -SIZE.y * 0.5
+	var pale := EnvMaterials.tech_panel(Color(0.6, 0.62, 0.62), Color(0.45, 0.48, 0.52), THEME.glow, 2.2, 0.0, 0.0, 0.3)
+	var runner := EnvMaterials.tech_panel(Color(0.31, 0.35, 0.41), Color(0.26, 0.3, 0.36), THEME.glow, 1.3, 0.0, 0.0, 0.4)
+	LevelGeometry.box(self, c + Vector3(0, RISE * 0.5, TERRACE_Z), Vector3(SIZE.x, RISE, TERRACE_D), THEME.wall, _plate)
+	_mesh(c + Vector3(0, RISE + 0.005, TERRACE_Z), Vector3(SIZE.x, 0.01, TERRACE_D), pale, false)
+	# A walk along the row of gates, and one from each stair to it.
+	# It stops at the portal's ring, so the middle stair leads onto the ring itself.
+	for side in [-1.0, 1.0]:
+		var x0 := 5.6
+		var x1 := hx - 1.5
+		var mid := c + Vector3(side * (x0 + x1) * 0.5, RISE, edge - 2.4)
+		_mesh(mid + Vector3(0, 0.012, 0), Vector3(x1 - x0, 0.012, 2.4), runner, false)
+		for dz in [-1.2, 1.2]:
+			_mesh(mid + Vector3(0, 0.02, dz), Vector3(x1 - x0, 0.012, 0.05), _glow, false)
+	for r in [[5.75, 5.95, _trim], [5.82, 5.88, _glow]]:
+		var ring := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = r[0]
+		tm.outer_radius = r[1]
+		tm.rings = 72
+		tm.ring_segments = 4
+		ring.mesh = tm
+		ring.material_override = r[2]
+		ring.scale.y = 0.2 if r[2] == _trim else 0.9
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.position = PORTAL_AT + Vector3(0, 0.02, 0)
+		add_child(ring)
+	# The face: a dark coping, and a line of light under it.
+	var gaps := []
+	for s in STAIRS:
+		gaps.append([s[0] - s[1] * 0.5, s[0] + s[1] * 0.5])
+		_stair(c + Vector3(s[0], 0, edge), s[1])
+	gaps.sort_custom(func(a, b): return a[0] < b[0])
+	var from := -hx
+	for g in gaps + [[hx, hx]]:
+		var w: float = g[0] - from
+		if w > 0.1:
+			var mid := c + Vector3(from + w * 0.5, 0, edge)
+			_mesh(mid + Vector3(0, RISE + 0.05, -0.2), Vector3(w, 0.14, 0.5), _trim)
+			_mesh(mid + Vector3(0, RISE - 0.22, 0.02), Vector3(w - 0.3, 0.06, 0.05), _glow, false)
+			# The rail: posts, a top bar, a thin light in it.
+			_solid(mid + Vector3(0, RISE + 0.5, -0.2), Vector3(w, 1.0, 0.16), 0.0)
+			_mesh(mid + Vector3(0, RISE + 0.95, -0.2), Vector3(w, 0.08, 0.14), _trim)
+			_mesh(mid + Vector3(0, RISE + 0.55, -0.2), Vector3(w, 0.04, 0.05), _glow, false)
+			var posts := maxi(2, int(w / 1.8) + 1)
+			for i in posts:
+				_mesh(mid + Vector3(lerpf(-w * 0.5 + 0.08, w * 0.5 - 0.08, float(i) / (posts - 1)), RISE + 0.5, -0.2), Vector3(0.12, 0.92, 0.12), _trim)
+		from = g[1]
+
+
+## One stair, from the deck up to the terrace's edge at `top`.
+func _stair(top: Vector3, w: float) -> void:
+	var tread := EnvMaterials.flat(Color(0.5, 0.53, 0.56), Color.BLACK, 0.0, 0.6, 0.1)
+	var n := 8
+	for i in n:
+		var h := RISE * (i + 1) / n
+		var run := STAIR_RUN / n
+		var z := STAIR_RUN - run * (i + 0.5)
+		_mesh(top + Vector3(0, h * 0.5, z), Vector3(w, h, run), tread)
+		_mesh(top + Vector3(0, h - 0.03, z + run * 0.5), Vector3(w - 0.5, 0.03, 0.02), _glow, false)
+	var body := StaticBody3D.new()
+	body.name = "Ramp"
+	var cs := CollisionShape3D.new()
+	var wedge := ConvexPolygonShape3D.new()
+	var pts := PackedVector3Array()
+	for x in [-w * 0.5, w * 0.5]:
+		pts.append_array([Vector3(x, 0, STAIR_RUN), Vector3(x, 0, 0), Vector3(x, RISE, 0)])
+	wedge.points = pts
+	cs.shape = wedge
+	body.add_child(cs)
+	body.position = top
+	add_child(body)
+	for s in [-1.0, 1.0]:   # a low cheek wall down each side, with a lamp at its foot
+		LevelGeometry.box(self, top + Vector3(s * (w * 0.5 + 0.2), (RISE + 0.35) * 0.5, 1.0), Vector3(0.4, RISE + 0.35, 2.0), THEME.wall, _plate)
+		LevelGeometry.box(self, top + Vector3(s * (w * 0.5 + 0.2), 0.55, 3.0), Vector3(0.4, 1.1, 2.0), THEME.wall, _plate)
+		_mesh(top + Vector3(s * (w * 0.5 + 0.2), RISE + 0.4, 1.0), Vector3(0.5, 0.1, 2.05), _trim)
+		_mesh(top + Vector3(s * (w * 0.5 + 0.2), 1.15, 3.0), Vector3(0.5, 0.1, 2.05), _trim)
+		_mesh(top + Vector3(s * (w * 0.5 + 0.2), 1.3, 3.7), Vector3(0.24, 0.2, 0.24), _glow, false)
+
+
+## How high the camp's ground is at a point (relative to ORIGIN).
+static func floor_y(at: Vector3) -> float:
+	if at.z <= -20.0:
+		return RISE
+	for s in STAIRS:
+		if absf(at.x - s[0]) <= s[1] * 0.5 and at.z < -20.0 + STAIR_RUN:
+			return RISE * (1.0 - (at.z + 20.0) / STAIR_RUN)
+	return 0.0
 
 
 func _pylon(at: Vector3, inward: Vector3) -> void:
@@ -317,7 +432,7 @@ func _build_centre() -> void:
 	var c := ORIGIN
 	var orbit := Node3D.new()
 	orbit.name = "Shards"
-	orbit.position = c
+	orbit.position = PORTAL_AT
 	add_child(orbit)
 	var shard := CylinderMesh.new()   # a shard is two of these, base to base
 	shard.top_radius = 0.0
@@ -496,7 +611,7 @@ func _build_greenery() -> void:
 	# Lamp posts beside the walkways.
 	for at in [Vector3(-3.2, 0, -11), Vector3(3.2, 0, -11), Vector3(-3.2, 0, 11), Vector3(3.2, 0, 11),
 			Vector3(-11, 0, -3.2), Vector3(11, 0, -3.2), Vector3(-11, 0, 3.2), Vector3(11, 0, 3.2),
-			Vector3(-18, 0, -13.5), Vector3(18, 0, -13.5), Vector3(-18, 0, 12.5), Vector3(18, 0, 12.5)]:
+			Vector3(-21.2, 0, -14.4), Vector3(21.2, 0, -14.4), Vector3(-18, 0, 12.5), Vector3(18, 0, 12.5)]:
 		_lamp(c + at)
 
 
@@ -528,7 +643,7 @@ func _lamp(at: Vector3) -> void:
 
 ## Holo banners over the street mouths: MARKET and SERVICES.
 func _build_street_signs() -> void:
-	for s in [[Vector3(-18, 0, -13.5), "MARKET", "gold"], [Vector3(18, 0, -13.5), "SERVICES", "upgrade"],
+	for s in [[Vector3(-21.2, 0, -14.4), "MARKET", "gold"], [Vector3(21.2, 0, -14.4), "SERVICES", "upgrade"],
 			[Vector3(-18, 0, 12.5), "MARKET", "gold"], [Vector3(18, 0, 12.5), "SERVICES", "upgrade"]]:
 		# Over the lamp post: a panel projected between two rails.
 		var at: Vector3 = ORIGIN + s[0]
@@ -552,8 +667,8 @@ func _build_streets() -> void:
 				_mesh(foot + Vector3(0, 0.1, 0), Vector3(0.36, 0.2, 0.36), _trim)
 				ends.append(foot + Vector3(0, 4.55, 0))
 			_dress.pennant_line(ends[0], ends[1], colors)
-	for x in [-20.0, -12.0, 12.0, 20.0]:
-		_dress.banner(c + Vector3(x, 2.62, -SIZE.y * 0.5 + 0.14), 0.0, Color(0.16, 0.3, 0.44))
+	for x in [-19.5, -13.0, -6.5, 6.5, 13.0, 19.5]:
+		_dress.banner(c + Vector3(x, 2.62 + RISE, -SIZE.y * 0.5 - TERRACE_D + 0.14), 0.0, Color(0.16, 0.3, 0.44))
 	for z in [-8.0, 0.0, 8.0]:
 		_dress.banner(c + Vector3(-SIZE.x * 0.5 + 0.14, 2.62, z), PI / 2, Color(0.16, 0.3, 0.44))
 		_dress.banner(c + Vector3(SIZE.x * 0.5 - 0.14, 2.62, z), -PI / 2, Color(0.16, 0.3, 0.44))
