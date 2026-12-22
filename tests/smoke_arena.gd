@@ -43,6 +43,10 @@ const MAX_GAME_SECONDS := 1500.0
 const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0, "citadel": 2400.0, "orrery": 1500.0}
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
+## The Hard hidden room (_hard_phase): game seconds without progress that fail it, and its cap whatever happens.
+const HIDDEN_STALL := 30.0
+const HIDDEN_CAP := 300.0
+var _hidden_t := 0.0   # phase_time of the last progress there
 var _time_scale := 0.0
 var _last_beat := -1
 var _game_time := 0.0   # summed frame deltas: the run's game time, whatever the machine's speed
@@ -2282,6 +2286,12 @@ func _hard_phase(player: PlayerController) -> void:
 		hard_rebuilt = d.mode == Enums.Mode.HARD and d.hidden_wall != null and d.hidden_room != null \
 			and arena.progress.mode == Enums.Mode.HARD
 		hard_extra_enemy = _wave_total(d.rooms[0].waves[0]) == _normal_wave_size + 1
+		# The room's own Elites stay; its plain enemies are kept plain. On Hard they can roll up to a Super Elite, and a
+		# Super Elite Hexlantern re-wards itself (25% of its HP every 7-9 s) faster than this bot kills it: over 300 s.
+		for wave in d.hidden_room.waves if d.hidden_room else []:
+			for entry in wave:
+				if not entry.has("variant"):
+					entry["variant"] = Enums.Variant.NORMAL
 		player.global_position = d.hidden_wall.global_position + Vector3(1.6, 0.1, 0)
 		player.rotation.y = PI / 2   # face west, at the cracked wall
 		return
@@ -2311,8 +2321,11 @@ func _hard_phase(player: PlayerController) -> void:
 			_fight(player, nearest)
 		else:
 			_walk_to(player, DrownedSpire.HIDDEN_CENTER)
-		if phase_time > 90.0:
-			print("hidden room not cleared: state ", room.logic.state, " alive ", room.alive(), " pending ", room.pending(),
+		# Tough Elite traits make a clear much longer: what fails is a fight that stops moving, not a slow one.
+		if _hidden_progress(room):
+			_hidden_t = phase_time
+		if phase_time - _hidden_t > HIDDEN_STALL or phase_time > HIDDEN_CAP:
+			print("hidden room not cleared after %.0f s, last progress at %.0f s: state " % [phase_time, _hidden_t], room.logic.state, " alive ", room.alive(), " pending ", room.pending(),
 				" player ", player.global_position, " hp ", player.hp)
 			for e in arena.get_tree().get_nodes_in_group("enemies"):
 				print("  left: ", e.kind, " v", e.variant, " ", e.global_position, " hp ", e.hp, "/", e.max_hp,
@@ -2328,6 +2341,17 @@ func _hard_phase(player: PlayerController) -> void:
 			hidden_chests_opened += 1
 			return
 	next_phase("done")
+
+
+## True when the hidden room's fight moved on this frame: an enemy in it is new, or lower on HP than it has ever been
+## (HP only: a Hexlantern's ward keeps refilling barriers, so a fight that only breaks wards is stuck).
+func _hidden_progress(room: AmbushRoom) -> bool:
+	var moved := false
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if room.contains(e.global_position) and float(e.hp) < float(e.get_meta("low_hp", INF)):
+			e.set_meta("low_hp", float(e.hp))
+			moved = true
+	return moved
 
 
 func _wave_total(wave: Array) -> int:
