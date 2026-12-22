@@ -26,7 +26,6 @@ var turning := false
 var turn_left := 0.0
 var _who: Node3D
 var _wheel: Node3D
-var _spin := 0.0
 
 
 func _ready() -> void:
@@ -94,6 +93,11 @@ func _physics_process(delta: float) -> void:
 		advance(delta, _who)
 
 
+func _process(delta: float) -> void:
+	if turning and _wheel:   # every frame, so it turns smoothly
+		_wheel.rotation.y += delta * 6.0
+
+
 ## Moves a turn on. `p` is who is turning it: out of reach (or gone) cancels the turn.
 func advance(delta: float, p: Node3D) -> void:
 	if not turning:
@@ -102,9 +106,6 @@ func advance(delta: float, p: Node3D) -> void:
 		cancel()
 		return
 	turn_left -= delta
-	_spin += delta * 6.0
-	if _wheel:
-		_wheel.rotation.y = _spin
 	if turn_left <= 0.0:
 		finish_turn()
 

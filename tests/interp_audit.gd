@@ -18,6 +18,7 @@ var _ticked := {}    # nodes with it off: the same as the physics tick began
 var _carried := {}   # those the tick moved: where it left them
 var _found := {}
 var _frame := 0
+var _placed := false   # no tick has run since the frame's _process placed the drawn frames
 
 
 func _init(t: SceneTree) -> void:
@@ -39,6 +40,7 @@ func _process_begins() -> void:
 			if _ticked.has(id) and not (_ticked[id] as Transform3D).is_equal_approx(n.global_transform) and not _smoothed(n):
 				_carried[id] = n.global_transform
 		_ticked.clear()
+	_placed = true
 	_frame += 1
 	if _frame % EVERY == 0 and not tree.paused:
 		for n in _nodes(true):
@@ -47,10 +49,11 @@ func _process_begins() -> void:
 
 func _tick_begins() -> void:
 	_check_drawn()
-	if _frame % EVERY == 2:   # (after _process has placed them)
+	if _placed and _frame % EVERY == 2:
 		for c in tree.root.find_children("*", "CharacterBody3D", true, false):
 			if c is Combatant and c.is_visible_in_tree() and c.drawn().global_position.distance_to(c.global_position) > Tuning.VISUAL_SNAP_DIST:
 				_note("adrift", c)
+	_placed = false
 	for id in _carried:
 		var n := instance_from_id(id) as VisualInstance3D
 		if n != null and n.is_inside_tree() and (_carried[id] as Transform3D).is_equal_approx(n.global_transform):

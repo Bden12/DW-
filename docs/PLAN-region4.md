@@ -89,7 +89,7 @@ switch between them, Zelda-style (D3). Prompts come from `PlayerInput.short_name
   on some enemies (the Starshell Sentinel's shell). Never a free point in space, never an arbitrary enemy.
 - **Zip:** aim at an anchor within **14 m** in line of sight (a soft lock, like the gun's light assist). Press to fly
   along a short arc to it in **0.35-0.6 s**. It is a smoothed flight with its own stage, never a teleport (`MoveFeel`,
-  `VisualSmoother`; `snap_visual` is not needed because nothing jumps). At the anchor you hang **0.6 s** to chain
+  `DrawnFrame`; `snap_visual` is not needed because nothing jumps). At the anchor you hang **0.6 s** to chain
   another hook or drop. **Usable in the air:** chains of anchors over the cloud sea are the region's movement test.
 - **Pull:** on light objects (crystal blocks, mirror carts, shell plates) it pulls the thing to you instead.
 - **Combat rule:** it is not an escape. Normal fight rooms have no anchors. Arenas place them on purpose (the Lunarch's

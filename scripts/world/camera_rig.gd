@@ -128,7 +128,7 @@ func _ready() -> void:
 ## Where the target is drawn this frame (its physics-interpolated position), so the camera and the
 ## model move together instead of the camera chasing the stepped physics position.
 func _target_position() -> Vector3:
-	if target.has_method("visual_position"):   # Combatant: hand-smoothed on 4.3, native on 4.4+
+	if target.has_method("visual_position"):   # Combatant: where its DrawnFrame is drawn
 		return target.visual_position()
 	if target.is_inside_tree() and target.has_method("get_global_transform_interpolated"):   # Godot 4.4+
 		return target.get_global_transform_interpolated().origin

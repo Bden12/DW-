@@ -31,6 +31,7 @@ func _init() -> void:
 func _enter_tree() -> void:
 	top_level = true
 	snap()
+	snap.call_deferred()   # a body is usually put on its spot just after it is added: be there for this frame's picture
 
 
 ## After a teleport: at the body at once, no sliding from the old spot.

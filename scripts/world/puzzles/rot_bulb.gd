@@ -83,11 +83,15 @@ func _physics_process(delta: float) -> void:
 	advance(delta)
 
 
+func _process(delta: float) -> void:
+	if state == State.FUSE:   # swells every frame, so smoothly
+		_bulb.scale = _bulb.scale.move_toward(Vector3.ONE * 1.4, delta * 0.4 * sqrt(3.0) / Tuning.ROT_BULB_FUSE)
+
+
 func advance(delta: float, players = null) -> void:
 	match state:
 		State.FUSE:
 			fuse_left -= delta
-			_bulb.scale = Vector3.ONE * (1.0 + 0.4 * (1.0 - clampf(fuse_left / Tuning.ROT_BULB_FUSE, 0.0, 1.0)))
 			if fuse_left <= 0.0:
 				burst(players)
 		State.SPENT:

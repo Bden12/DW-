@@ -162,6 +162,9 @@ const LANE_BLOCK := 2.4
 const LANE_DROP := 11.0
 ## Rolls that have ricocheted off a wall (the bot run reports it).
 static var ricochets := 0
+static var _spawn_count := 0
+const UNSTACK := 0.02   # m
+var _unstacked := false
 ## Step 38: the Siltmaw under the ground (a ripple: no hits reach it, it passes under you).
 var buried := false
 var _surface_t := 0.0             # how long it has been up (it sinks after surface_time)
@@ -985,7 +988,19 @@ func _volatile_blast() -> void:
 
 # --- Brain --------------------------------------------------------------------------
 
+## Two bodies on exactly the same spot can only be pushed apart upwards, every tick: a wave spawned from one gate
+## point climbed over 200 m into the air and rained back down (step 389). So each enemy starts 2 cm off its spot, every
+## one in its own direction (the golden angle keeps those called in together well apart).
+func _unstack() -> void:
+	if _unstacked:
+		return
+	_unstacked = true
+	_spawn_count += 1
+	global_position += Vector3(UNSTACK, 0, 0).rotated(Vector3.UP, _spawn_count * 2.39996)
+
+
 func _physics_process(delta: float) -> void:
+	_unstack()
 	_plate_t -= delta
 	if _plate_t <= 0.0:
 		_plate_t = 0.25

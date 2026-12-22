@@ -187,6 +187,7 @@ var _stuck_from := Vector3.ZERO
 var _stuck_clock := 0.0
 var _portal_dwell := 0.0   # s spent on the return portal without it firing (it arms only after you were out of range)
 var _detour := 0.0
+var _detour_side := -1.0
 ## A fight where no blow has landed for a while: who, at what HP, for how long, and the circling left.
 var _fight_target: Node3D
 var _fight_hp := 0.0
@@ -923,7 +924,7 @@ func _field_phase(player: PlayerController) -> void:
 				siege_leaks = maxi(siege_leaks, sg.leaks)
 				if sg.state == GateSiege.State.DORMANT or sg.state == GateSiege.State.LOST:
 					_siege_engaged = false
-					if _flat_dist(player.global_position, wp.at) > 0.8:
+					if _flat_dist(player.global_position, wp.at) > _near():
 						return   # walk back to the stone first (the dispatch above does it)
 					if sg.state == GateSiege.State.LOST:
 						siege_lost += 1
@@ -1248,7 +1249,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 		if _hook_bot.step(player, wp, _last_delta, _walk_to):
 			_wp += 1
 		return
-	if _flat_dist(player.global_position, wp.at) > 0.8:
+	if _flat_dist(player.global_position, wp.at) > _near():
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):
@@ -1495,6 +1496,12 @@ func _jump_step(player: PlayerController, route: Array, i: int) -> int:
 	return i
 
 
+## How near a waypoint counts as there: 0.8 m, and up to 3 m once the bot has got no nearer for a while. A chest that
+## appears on the spot, or an event's pads over it, keep the bot's body further off than that.
+func _near() -> float:
+	return 0.8 + clampf((_game_time - _prog_t - 4.0) * 0.3, 0.0, 2.2)
+
+
 ## Whether a point is over a jump course's pool (or within 3 m of it): the grid nav knows nothing of
 ## platforms, so the bot walks straight there.
 func _on_course(pos: Vector3) -> bool:
@@ -1609,12 +1616,14 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 	# Stuck on a pillar? Sidestep for a moment.
 	_stuck_clock += _last_delta
 	if _stuck_clock > 1.0:
-		_detour = 0.8 if pos.distance_to(_stuck_from) < 0.3 and to.length() > 0.5 else _detour
+		if pos.distance_to(_stuck_from) < 0.3 and to.length() > 0.5:
+			_detour = 0.8
+			_detour_side = -_detour_side   # the other way this time: always the same one pressed it into corners for good
 		_stuck_from = pos
 		_stuck_clock = 0.0
 	if _detour > 0.0:
 		_detour -= _last_delta
-		to = to.normalized().rotated(Vector3.UP, PI / 2) + to.normalized() * 0.3
+		to = to.normalized().rotated(Vector3.UP, PI / 2 * _detour_side) + to.normalized() * 0.3
 	if to.length() > 0.05:
 		var step := to.normalized() * minf(0.18, to.length())
 		player.global_position += step
@@ -2833,7 +2842,7 @@ func _dawn_phase(player: PlayerController) -> void:
 		if _hook_bot.step(player, wp, _last_delta, _walk_to):
 			_wp += 1
 		return
-	if _flat_dist(player.global_position, wp.at) > 0.8:
+	if _flat_dist(player.global_position, wp.at) > _near():
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):
@@ -3083,7 +3092,7 @@ func _crucible_phase(player: PlayerController) -> void:
 					_walk_to(player, bp.global_position + bp.plate_points[i])
 					return
 			return
-	if _flat_dist(player.global_position, wp.at) > 0.8:
+	if _flat_dist(player.global_position, wp.at) > _near():
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):
@@ -3256,7 +3265,7 @@ func _zero_phase(player: PlayerController) -> void:
 	var wp: Dictionary = _route[_wp]
 	_chasing = "waypoint %d %s" % [_wp, wp]
 	_chasing_at = wp.at
-	if _flat_dist(player.global_position, wp.at) > 0.8:
+	if _flat_dist(player.global_position, wp.at) > _near():
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):
@@ -3432,6 +3441,7 @@ func _hollow_phase(player: PlayerController) -> void:
 			if e is GloamMatriarch:
 				var gm := e as GloamMatriarch
 				hollow_matriarch.seen = true
+				hollow_arena = hollow_arena or d.layout.room_rect("M").has_point(d.layout.cell_of(player.global_position))
 				for k in ["leaps", "sinks", "open_hits", "lashes", "lodges", "topples", "rains", "double_leaps",
 						"root_lines", "clutches_dropped", "tide_drained", "floods",
 						"waves_sent", "wave_hits", "bites", "crushes", "hunts", "eruptions", "feasts", "frogs_eaten"]:
@@ -3575,7 +3585,7 @@ func _hollow_phase(player: PlayerController) -> void:
 					_walk_to(player, bp.global_position + bp.plate_points[i])
 					return
 			return
-	if _flat_dist(player.global_position, wp.at) > 0.8:
+	if _flat_dist(player.global_position, wp.at) > _near():
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):
@@ -3974,7 +3984,7 @@ func _moonwell_phase(player: PlayerController) -> void:
 					return
 				_walk_to(player, wp.to)
 				return
-			if _flat_dist(player.global_position, wp.at) > 0.8:
+			if _flat_dist(player.global_position, wp.at) > _near():
 				_walk_to(player, wp.at)
 				return
 			if h.look() == &"idle" and h.seconds_until_live() > _flat_dist(wp.at, wp.to) / 5.0 + 0.8:
@@ -4154,7 +4164,7 @@ func _starfall_phase(player: PlayerController) -> void:
 			_wp += 1
 		sf.hook_failed += _hook_bot.failed - failed
 		return
-	if _flat_dist(player.global_position, wp.at) > 0.8:
+	if _flat_dist(player.global_position, wp.at) > _near():
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):
@@ -4326,7 +4336,7 @@ func _citadel_phase(player: PlayerController) -> void:
 				return
 			_walk_to(player, wp.to)
 			return
-		if _flat_dist(player.global_position, wp.at) > 0.8:
+		if _flat_dist(player.global_position, wp.at) > _near():
 			_walk_to(player, wp.at)
 			return
 		if d.span.look() == &"idle" and d.span.seconds_until_live() > _flat_dist(wp.at, wp.to) / 5.0 + 0.8:

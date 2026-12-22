@@ -76,6 +76,23 @@ func test_effects_hide_and_go_with_the_body() -> void:
 	check(p.body_mesh.get_parent() == p.drawn() and is_instance_valid(fx), "a rebuilt body goes back on the same frame")
 
 
+func test_enemies_called_in_on_one_spot_do_not_stack() -> void:
+	var spots: Array[Vector3] = []
+	for i in 8:
+		var e := own(Enemy.new()) as Enemy
+		tree.root.add_child(e)
+		e.setup("Gristlehop", 5, Enums.Variant.NORMAL, i)
+		e.global_position = Vector3(5, 0.1, 5)
+		e._unstack()
+		var at := e.global_position
+		e._unstack()
+		eq(e.global_position, at, "moved once only")
+		near(at.distance_to(Vector3(5, 0.1, 5)), Enemy.UNSTACK, 0.001, "a hair off its spot, on the ground")
+		for s in spots:
+			check(s.distance_to(at) > 0.005, "no two share an axis (they would push each other into the sky)")
+		spots.append(at)
+
+
 func test_a_damaged_save_is_handled_quietly() -> void:
 	var path := "user://unit_389.json"
 	var f := FileAccess.open(path, FileAccess.WRITE)
