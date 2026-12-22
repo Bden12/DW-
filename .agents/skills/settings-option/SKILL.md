@@ -1,6 +1,6 @@
 ---
 name: settings-option
-description: Add or change a ShardFall player option on the title screen's Options page: GameSettings default, TitleUI row, applying it live, the title bot's row count, a test, GDD 15/16. Use for any new toggle or choice (camera, HUD, accessibility, audio, display).
+description: Add or change a ShardFall player option (the Options page, title screen and pause menu): GameSettings default, OptionRows row, applying it live, the title bot's row count, a test, GDD 15/16. Use for any new toggle or choice (camera, HUD, accessibility, audio, display).
 ---
 
 # Player options
@@ -16,10 +16,12 @@ Options are kept in `user://settings.cfg`, apart from the save, so starting over
    (as `colorblind` has), or its top values silently snap back to 2.
 3. **Apply live:** if changing it must do something now (a bus volume, the window, the palette), add the key to
    `apply_key()`. Otherwise the reader just reads it each time.
-4. **Row:** add the entry to `TitleUI._options_page()` (`scripts/ui/title_ui.gd`):
+4. **Row:** add the entry to `OptionRows.options()` (`scripts/ui/option_rows.gd`); the title page and the pause
+   menu's Options both build from it:
    `{"text", "kind": "choice"|"volume", "desc", "get": func(), "step": func(d)}`. Use
    `GameSettings.step_choice(key, d)` for a plain choice. Keep related rows together.
-5. **Title bot:** update the row count in `tests/smoke_title.gd` ("Options opens": `_texts().size() == N`).
+5. **Title bot:** update the row count in `tests/smoke_title.gd` ("Options opens": `_texts().size() == N`), and the
+   count in `tests/unit/test_step376.gd`.
 6. **Test:** in a unit test, set the value, check the reader follows it, and check an out-of-range value is clamped.
    Save with `GameSettings.save_to(<temp path>)`, never the real `user://settings.cfg`.
 7. **Docs:** GDD 15 (the Options list) and the GDD page of the feature. Then the unit tests, plus
@@ -32,4 +34,5 @@ Options are kept in `user://settings.cfg`, apart from the save, so starting over
   with no row.
 - Colorblind has its own stepper (`step_colorblind`) because it repaints every palette user; copy that pattern
   for an option that has to refresh nodes already on screen.
-- Controls and rebinding are not here: they live in `PlayerInput` (`scripts/player/player_input.gd`, its own file).
+- Bindings are stored by `PlayerInput` (`scripts/player/player_input.gd`, its own file); their rows and the capture
+  rules are `OptionRows.controls` / `binds` / `capture_input`.

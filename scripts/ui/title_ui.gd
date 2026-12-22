@@ -501,44 +501,7 @@ func _confirm_page() -> Array:
 
 
 func _options_page() -> Array:
-	return [
-		{"text": "Master volume", "kind": "volume", "key": "master", "desc": "Everything you hear."},
-		{"text": "Music", "kind": "volume", "key": "music", "desc": "The title theme."},
-		{"text": "Effects", "kind": "volume", "key": "effects", "desc": "Hits, footsteps, spells and menu sounds."},
-		{"text": "Ambience", "kind": "volume", "key": "ambience", "desc": "Wind, machinery hum, drips and water in each area."},
-		{"text": "Display", "kind": "choice", "desc": "Play in a window or fill the screen.",
-			"get": func(): return "Fullscreen" if GameSettings.get_value("fullscreen") else "Windowed",
-			"step": func(_d): GameSettings.set_value("fullscreen", not GameSettings.get_value("fullscreen"))},
-		{"text": "V-Sync", "kind": "choice", "desc": "Match the screen's refresh: no tearing, a touch more latency.",
-			"get": func(): return "On" if GameSettings.get_value("vsync") else "Off",
-			"step": func(_d): GameSettings.set_value("vsync", not GameSettings.get_value("vsync"))},
-		{"text": "Screen shake", "kind": "choice", "desc": "How hard the camera shakes when big blows land.",
-			"get": func(): return GameSettings.SHAKE_NAMES[GameSettings.shake_index()],
-			"step": func(d): GameSettings.step_shake(d)},
-		{"text": "Damage numbers", "kind": "choice", "desc": "Show every number, only crits and big hits, or none.",
-			"get": func(): return GameSettings.NUMBERS_NAMES[int(GameSettings.get_value("numbers"))],
-			"step": func(d): GameSettings.step_choice("numbers", d)},
-		{"text": "Camera distance", "kind": "choice", "desc": "Near for drama (11 m), Far to see more of a fight (17 m).",
-			"get": func(): return GameSettings.CAMERA_NAMES[int(GameSettings.get_value("camera"))],
-			"step": func(d): GameSettings.step_choice("camera", d)},
-		{"text": "Camera follow", "kind": "choice", "desc": "Free keeps the view where you put it; Auto-behind swings it behind the way you run. The right stick always wins. Tap or hold the Recenter button for either.",
-			"get": func(): return "Auto-behind" if GameSettings.get_value("cam_follow") else "Free",
-			"step": func(_d): GameSettings.set_value("cam_follow", not GameSettings.get_value("cam_follow"))},
-		{"text": "Overhead HP", "kind": "choice", "desc": "A small HP and MP bar over your creature. Auto shows it when hurt or below half; Always keeps it up; Off hides it.",
-			"get": func(): return GameSettings.OVERHEAD_NAMES[int(GameSettings.get_value("overhead_hp"))],
-			"step": func(d): GameSettings.step_choice("overhead_hp", d)},
-		{"text": "Aim speed", "kind": "choice", "desc": "How fast the right stick moves your aim while you hold Aim with a gun.",
-			"get": func(): return GameSettings.AIM_SPEED_NAMES[int(GameSettings.get_value("aim_speed"))],
-			"step": func(d): GameSettings.step_choice("aim_speed", d)},
-		{"text": "Colorblind", "kind": "choice", "desc": "Swaps the danger and safe colours for ones you can tell apart: Protanopia and Deuteranopia use orange against blue, Tritanopia red against cyan. Warnings also get stripes.",
-			"get": func(): return SignalPalette.MODE_NAMES[int(GameSettings.get_value("colorblind"))],
-			"step": func(d): GameSettings.step_colorblind(d)},
-		{"text": "Auto-dismantle rarity", "kind": "choice", "desc": "Loot filter: gear drops of this rarity or below are dismantled the moment you pick them up, for their gold, shards and parts. Any: every rarity, limited by the grade below. Never relics, Primes, chips, keys or quest items. Also in the pause menu, under Equipment.",
-			"get": func(): return LootFilter.choice_name("loot_rarity"),
-			"step": func(d): LootFilter.step("loot_rarity", d)},
-		{"text": "Auto-dismantle grade", "kind": "choice", "desc": "Loot filter: gear drops of this grade (Alpha to Zeta) or below are dismantled on pickup. Any: every grade, limited by the rarity above; gear must fit both.",
-			"get": func(): return LootFilter.choice_name("loot_tier"),
-			"step": func(d): LootFilter.step("loot_tier", d)},
+	return OptionRows.options() + [
 		{"text": "Controls", "desc": "Rebind the keyboard, mouse and gamepad.",
 			"action": func(): _open_page({"id": "controls", "heading": "CONTROLS", "build": _controls_page, "compact": true})},
 		{"text": "Back", "desc": "Your options are saved.", "action": func(): _back()},
@@ -548,47 +511,12 @@ func _options_page() -> Array:
 func _controls_page() -> Array:
 	var open := func(id: String, heading: String, kind: String, extra: bool):
 		_open_page({"id": id, "heading": heading, "build": func(): return _bind_page(kind, extra), "compact": true, "tight": true})
-	return [
-		{"text": "Keyboard: actions", "desc": "Choose an action, then press the key or mouse button for it. Esc cancels.",
-			"action": func(): open.call("bind_key", "KEYBOARD AND MOUSE", "key", false)},
-		{"text": "Keyboard: camera, disks, move", "desc": "Camera turns, disk slots 1-4 and the four movement keys.",
-			"action": func(): open.call("bind_key2", "KEYBOARD: MORE", "key", true)},
-		{"text": "Gamepad layout", "kind": "choice",
-			"desc": "PlayStation or Xbox button layout. Picking one replaces your gamepad buttons; rebind any of them afterwards.",
-			"get": func(): return PlayerInput.PROFILE_NAMES[PlayerInput.profile],
-			"step": func(d):
-				var i := PlayerInput.PAD_PROFILES.find(PlayerInput.profile)
-				PlayerInput.apply_profile(PlayerInput.PAD_PROFILES[posmod(i + (1 if d >= 0 else -1), PlayerInput.PAD_PROFILES.size())])
-				PlayerInput.save_to()
-				Sfx.ui("ui_confirm", -4.0)},
-		{"text": "Gamepad: actions", "desc": "Choose an action, then press the button (or pull a trigger, or push the right stick) for it. PlayStation and Xbox pads both work. The left stick moves; the right stick turns the camera.",
-			"action": func(): open.call("bind_pad", "GAMEPAD", "pad", false)},
-		{"text": "Gamepad: camera and disks", "desc": "Camera snap turns and disk slots 1-4 (free by default).",
-			"action": func(): open.call("bind_pad2", "GAMEPAD: MORE", "pad", true)},
-		{"text": "Reset to defaults", "desc": "Puts every keyboard and gamepad binding back.", "danger": true,
-			"action": func():
-				PlayerInput.reset()
-				PlayerInput.save_to()
-				Sfx.ui("ui_confirm", -4.0)},
-		{"text": "Back", "desc": "Your bindings are saved.", "action": func(): _back()},
-	]
+	return OptionRows.controls(open) + [{"text": "Back", "desc": "Your bindings are saved.", "action": func(): _back()}]
 
 
-## One row per action: its name and what it is bound to now (Enter or a click to rebind).
-## `extra` picks the second page (camera, disk slots, movement keys).
+## `extra` picks the second page (camera, disk slots, movement keys). Enter or a click rebinds a row.
 func _bind_page(kind: String, extra: bool = false) -> Array:
-	var out: Array = []
-	for r in PlayerInput.LABELS:
-		var act: String = r[0]
-		if (kind == "pad" and act in PlayerInput.PAD_FIXED) or (act in PlayerInput.EXTRA_ACTIONS) != extra:
-			continue
-		out.append({"text": r[1], "kind": "choice", "bind": true,
-			"desc": "Press Enter to rebind. A button already in use moves here.",
-			"get": func():
-				if _capture == act + "|" + kind:
-					return "press a key..." if kind == "key" else "press a button..."
-				return PlayerInput.describe(act, kind),
-			"action": func(): _begin_capture(act, kind)})
+	var out := OptionRows.binds(kind, extra, func(): return _capture, _begin_capture)
 	out.append({"text": "Back", "desc": "Your bindings are saved.", "action": func(): _back()})
 	return out
 
@@ -603,33 +531,12 @@ func _end_capture() -> void:
 	_capture = ""
 
 
-## While a row waits for its new input: Esc cancels, any key/mouse button (or pad button/axis)
-## of the page's kind becomes the binding. Returns true when the event was used.
+## While a row waits for its new input (OptionRows.capture_input). Returns true when the event was used.
 func _capture_input(event: InputEvent) -> bool:
-	var act := _capture.get_slice("|", 0)
-	var kind := _capture.get_slice("|", 1)
-	var spec := ""
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_ESCAPE:
-			_end_capture()
-			Sfx.ui("ui_back")
-			return true
-		if kind == "key":
-			spec = PlayerInput.key_spec(event.physical_keycode)
-	elif event is InputEventMouseButton and event.pressed and kind == "key" and event.button_index <= MOUSE_BUTTON_MIDDLE:
-		spec = PlayerInput.mouse_spec(event.button_index)
-	elif event is InputEventJoypadButton and event.pressed and kind == "pad":
-		spec = PlayerInput.button_spec(event.button_index)
-	elif event is InputEventJoypadMotion and kind == "pad" and absf(event.axis_value) > 0.7 \
-			and event.axis != JOY_AXIS_LEFT_X and event.axis != JOY_AXIS_LEFT_Y:
-		spec = PlayerInput.axis_spec(event.axis, 1 if event.axis_value > 0 else -1)
-	if spec == "":
-		return event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton
-	PlayerInput.rebind(act, kind, spec)
-	PlayerInput.save_to()
-	_end_capture()
-	Sfx.ui("ui_confirm", -3.0)
-	return true
+	var done := OptionRows.capture_input(_capture, event)
+	if done == OptionRows.Capture.CANCELLED or done == OptionRows.Capture.BOUND:
+		_end_capture()
+	return done != OptionRows.Capture.IGNORED
 
 
 func _credits_page() -> Array:
