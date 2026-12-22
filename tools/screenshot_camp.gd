@@ -3,6 +3,7 @@ extends SceneTree
 ##   camp — the Frontier Camp with its stalls and the talk prompt
 ##   menu — the Chip socketing page of the bag menu
 ##   shop — the Armory buy list
+##   controls — the HUD's controls list (H); TEXT_SIZE=2 renders any view at Larger (step 387)
 ##   loot — rarity-colored item drops, shards and gold on the camp floor
 ##   levelup / chest / evoseq — the reward effects (step 58)
 ##   spells — step 59: a pack fight: a bolt in flight, a nova bursting, Jolt/Numb/Poison on bodies
@@ -37,6 +38,9 @@ var out_path := "user://camp.png"
 
 
 func _initialize() -> void:
+	GameSettings.ensure_loaded()   # step 387: TEXT_SIZE=0|1|2 renders that Text size (never saved)
+	if OS.get_environment("TEXT_SIZE") != "":
+		GameSettings.set_value("text_size", int(OS.get_environment("TEXT_SIZE")))
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		view = args[0]
@@ -246,6 +250,8 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_shardkeeper(m, player)
 				m.push("Passive trees", func(): return GameMenus._trees_page(m, player))
 				GameMenus.push_tree_map(m, player, tree)
+			"controls":   # step 387: the H overlay
+				arena.hud.toggle_controls()
 			"shop":
 				var m: MenuScreen = arena.menu
 				GameMenus.open_shop(m, player, arena.shops[&"armory"])

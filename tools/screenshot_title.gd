@@ -18,6 +18,9 @@ const SAVE := "user://title_shot_save.json"
 
 
 func _initialize() -> void:
+	GameSettings.ensure_loaded()   # step 387: TEXT_SIZE=0|1|2 renders that Text size (never saved)
+	if OS.get_environment("TEXT_SIZE") != "":
+		GameSettings.set_value("text_size", int(OS.get_environment("TEXT_SIZE")))
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		view = args[0]

@@ -1,0 +1,160 @@
+extends SceneTree
+## Step 387 (menu-fit): opens the in-game menu pages at 1600x900 with a chosen Text size, focuses every row and
+## reports a panel past PANEL_RECT, a card wider than its box, and row names trimmed (compare with size 0).
+## Run: TEXT_SIZE=2 godot --headless --path . --script res://tools/text_size_fit.gd
+
+var arena: Node
+var pages: Array = []   # [name, Callable that opens it]
+var frames := 0
+var page := -1
+var row := 0
+var flagged := 0
+var trimmed: Array = []
+var m: MenuScreen
+var player: PlayerController
+var _dumped := false
+
+
+func _initialize() -> void:
+	root.size = Vector2i(1600, 900)
+	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.use_save = false
+	root.add_child(arena)
+
+
+func _setup() -> void:
+	player = arena.player
+	m = arena.menu
+	var p := player.progress
+	GameSettings.ensure_loaded()
+	GameSettings.set_value("text_size", int(OS.get_environment("TEXT_SIZE")))
+	p.level = 30
+	p.gold = 1234567
+	p.shards_banked = 100000
+	var inv := p.inventory
+	var i := 0
+	while inv.gear.size() < 30:
+		var g := GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[i % 21], i % 4), i % 5, 2)
+		g.is_new = i % 2 == 0
+		g.locked = i % 3 == 0
+		inv.add_gear(g)
+		i += 1
+	inv.add_gear(GearItem.of_armor(SliceContent.armor("Bark Plate", Enums.Grade.BETA), Enums.Rarity.EPIC, 1))
+	for f in [ChipDef.Family.WARD, ChipDef.Family.POWER, ChipDef.Family.KEEN]:
+		for gr in 3:
+			inv.add_chip(ChipDef.make(f, gr))
+	Sapstones.add(p, 0, 3)
+	var w: GearItem = inv.gear[0]
+	var scene := arena
+	var bag := func(t: String, b: Callable):
+		GameMenus.open_bag(m, player, scene)
+		m.push(t, b)
+	pages = [
+		["root", func(): GameMenus.open_bag(m, player, scene)],
+		["options", func(): bag.call("Options", func(): return GameMenus.options_page(m))],
+		["controls", func(): bag.call("Controls", func(): return GameMenus.controls_page(m))],
+		["binds", func(): bag.call("Keyboard", func(): return GameMenus.binds_page(m, "key", false))],
+		["equipment", func(): bag.call("Equipment", func(): return GameMenus.equipment_page(m, player, scene))],
+		["weapons", func(): bag.call("Choose a weapon", func(): return GameMenus._weapon_page(player, m))],
+		["armor", func(): bag.call("Armor", func(): return GameMenus._armor_page(player, ArmorDef.Slot.CORE))],
+		["spells", func(): bag.call("Spells", func(): return GameMenus._spell_page(m, player))],
+		["relics", func(): bag.call("Relics", func(): return GameMenus._relic_page(player))],
+		["stats", func(): bag.call("Stats", func(): return GameMenus._stats_page(player))],
+		["bag", func(): bag.call("Bag", func(): return GameMenus._bag_list(m, player, scene))],
+		["bagitem", func(): bag.call(w.full_name(), func(): return GameMenus._bag_item_page(m, player, w, scene))],
+		["lootfilter", func(): bag.call("Loot filter", func(): return GameMenus._loot_filter_page(m, player))],
+		["mark", func(): bag.call("Mark to sell or dismantle", func(): return GameMenus._mark_page(m, player))],
+		["loadouts", func():
+			Loadouts.store(player, 0)
+			bag.call("Loadouts", func(): return GameMenus._loadouts_page(m, player))],
+		["loadout", func(): bag.call("Loadout 1", func(): return GameMenus._loadout_page(m, player, 0))],
+		["chipslots", func(): bag.call(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))],
+		["chippick", func(): bag.call("Slot 1", func(): return GameMenus._chip_pick_page(m, player, w, 0))],
+		["quick", func(): bag.call("Quick slots", func(): return GameMenus._quick_page(m, player))],
+		["components", func(): bag.call("Components", func(): return GameMenus._component_page(player))],
+		["shop", func(): GameMenus.open_shop(m, player, arena.shops[&"armory"])],
+		["buy", func():
+			GameMenus.open_shop(m, player, arena.shops[&"armory"])
+			m.push("Armory: buy", func(): return GameMenus._buy_page(m, player, arena.shops[&"armory"]), arena.shops[&"armory"].greeting)],
+		["sell", func():
+			GameMenus.open_shop(m, player, arena.shops[&"armory"])
+			m.push("Armory: sell", func(): return GameMenus._sell_page(m, player))],
+		["keeper", func(): GameMenus.open_shardkeeper(m, player)],
+		["goals", func():
+			GameMenus.open_shardkeeper(m, player)
+			m.push("Ledger of goals", func(): return GameMenus.goals_page(m, player))],
+		["trees", func():
+			GameMenus.open_shardkeeper(m, player)
+			m.push("Passive trees", func(): return GameMenus._trees_page(m, player))],
+		["elements", func():
+			GameMenus.open_shardkeeper(m, player)
+			m.push("Element trees", func(): return ElementTreesPage.list_page(m, player))],
+		["fusion", func():
+			GameMenus.open_shardkeeper(m, player)
+			m.push("Fuse chips", func(): return GameMenus._chip_upgrade_page(m, player))],
+		["evolution", func(): GameMenus.open_evolution(m, player, arena.evolutions)],
+		["forge", func(): GameMenus.open_forge(m, player)],
+		["modes", func(): GameMenus.open_modes(m, player, arena)],
+		["realms", func(): GameMenus.open_realm_portal(m, player, arena)],
+	]
+
+
+func _check() -> void:
+	var name: String = pages[page][0]
+	if OS.get_environment("FIT_TREE") == name and m._panel.get_combined_minimum_size().x > 1381.0 and not _dumped:
+		_dumped = true
+		_tree(m._panel, 0)
+	var size := m._panel.get_combined_minimum_size()   # what the panel needs, not a height a page left behind
+	if size.x > MenuScreen.PANEL_RECT.size.x + 1.0 or size.y > MenuScreen.PANEL_RECT.size.y + 1.0:
+		flagged += 1
+		print("FLAG %s row %d: panel %s" % [name, row, size])
+	var bar: VScrollBar = m._detail_scroll.get_v_scroll_bar()
+	var box: float = m._detail_scroll.size.x - (bar.size.x if bar.visible else 0.0)
+	if m._card.visible and m._detail.get_content_width() > box + 1.0:
+		flagged += 1
+		print("FLAG %s %s: card content %d, seen %d" % [name, m._card_title.text, m._detail.get_content_width(), box])
+	if row < m._list.get_child_count():
+		for l in m._list.get_child(row).find_children("*", "Label", true, false):
+			if l.clip_text:
+				var need: float = l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+				if need > l.size.x + 1.0:
+					trimmed.append("%s: %s (%d/%d)" % [name, l.text, l.size.x, need])
+
+
+func _process(_delta: float) -> bool:
+	frames += 1
+	if frames < 5:
+		return false
+	if frames == 5:
+		_setup()
+		return false
+	if frames % 4 != 0:
+		return false
+	if page >= 0 and m.is_open():
+		_check()
+		row += 1
+		if row < mini(m._entries.size(), 40):
+			if row < m._list.get_child_count() and m._list.get_child(row) is Button:
+				m._list.get_child(row).grab_focus()
+			return false
+	page += 1
+	row = 0
+	if page >= pages.size():
+		for t in trimmed:
+			print("TRIM " + t)
+		print("text_size_fit: size %s, %d pages, %d flagged, %d rows trimmed" % [OS.get_environment("TEXT_SIZE"), pages.size(), flagged, trimmed.size()])
+		return true
+	m.close()
+	pages[page][1].call()
+	return false
+
+
+## FIT_TREE=<page>: the first too-wide row of that page prints its controls' sizes.
+func _tree(c: Control, depth: int) -> void:
+	if depth > 6 or not c.visible:
+		return
+	var t: String = c.text.left(60) if c is Label else ""
+	print("TREE %s%s %d/%d %s" % ["  ".repeat(depth), c.get_class(), c.get_combined_minimum_size().x, c.size.x, t])
+	for k in c.get_children():
+		if k is Control:
+			_tree(k, depth + 1)

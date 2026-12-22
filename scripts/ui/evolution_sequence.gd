@@ -66,14 +66,15 @@ func _draw() -> void:
 		var k := clampf((t - SWAP) / 0.5, 0.0, 1.0)
 		rise = (1.0 - k) * 24.0
 		scale = lerpf(1.35, 1.0, k)
-	var fs := int(54.0 * scale)
+	var fs := int(54.0 * scale * UiStyle.text_scale())
 	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var col := Color(1, 1, 1, 1) if t >= SWAP else Color(UiStyle.TEXT)
 	draw_string(font, Vector2(c.x - w * 0.5, c.y + 16.0 + rise), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	if t >= SWAP + 0.3:
 		var sub := "EVOLVED"
-		var sw := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		draw_string(font, Vector2(c.x - sw * 0.5, c.y + 62.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
+		var sfs := UiStyle.px(22)
+		var sw := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+		draw_string(font, Vector2(c.x - sw * 0.5, c.y + 62.0 + UiStyle.grown(30.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs,
 			Color(gold, clampf((t - SWAP - 0.3) / 0.3, 0.0, 1.0)))
 	# The flash that hides the swap.
 	var f := flash_at(t)

@@ -594,7 +594,8 @@ static func _stats_text(player: PlayerController) -> String:
 
 
 ## Every control, as a BBCode table (the bag's Controls page and the HUD's H overlay).
-static func controls_text() -> String:
+## `columns` 2 sets the rows in two side-by-side halves (step 387: the HUD's overlay with bigger text).
+static func controls_text(columns: int = 1) -> String:
 	var rows := []
 	for r in PlayerInput.LABELS:
 		if r[0] in ["disk1", "disk2", "disk3", "disk4", "left", "right", "up", "down"]:
@@ -607,9 +608,17 @@ static func controls_text() -> String:
 	rows.append(["This list", "H", "Bag: Controls"])
 	rows.append(["Change any of these", "Menu or title: Options > Controls", ""])
 	var dim := UiStyle.hex(UiStyle.FAINT)
-	var out := "[table=3][cell][color=#%s]ACTION    [/color][/cell][cell][color=#%s]KEYBOARD    [/color][/cell][cell][color=#%s]PAD[/color][/cell]" % [dim, dim, dim]
-	for r in rows:
-		out += "[cell]%s    [/cell][cell][b]%s[/b]    [/cell][cell]%s[/cell]" % r
+	var head := "[cell][color=#%s]ACTION    [/color][/cell][cell][color=#%s]KEYBOARD    [/color][/cell][cell][color=#%s]PAD[/color][/cell]" % [dim, dim, dim]
+	var half := ceili(rows.size() / float(columns))
+	var out := "[table=%d]" % (3 * columns)
+	for c in columns:
+		out += head
+	for i in half:
+		for c in columns:
+			var at := i + c * half
+			var r: Array = rows[at] if at < rows.size() else ["", "", ""]
+			var gap := "        " if c < columns - 1 else ""
+			out += "[cell]%s    [/cell][cell][b]%s[/b]    [/cell][cell]%s%s[/cell]" % [r[0], r[1], r[2], gap]
 	return out + "[/table]"
 
 

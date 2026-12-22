@@ -48,6 +48,8 @@ they never grow the panel; a list that scrolls says so. Use this as the closing 
 9. Ship (`verify-and-ship`).
 
 ## Lessons
+- **Check at Larger text too** (step 387): `TEXT_SIZE=2 tools/sh/render.sh text_size_fit` opens every menu page and
+  reports overflow. Headless Godot reports label heights about three times too tall, so measure with `render.sh`.
 - The title bot counts the Options rows; adding a row without updating that count fails `--smoke` (steps 102, 111).
 - `follow_focus` alone leaves the last row flush with the edge; `_scroll_to_row` adds a row of margin. Keep
   using it rather than a new scroll call.

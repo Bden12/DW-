@@ -54,7 +54,7 @@ func _begin(place: String, sub: String) -> void:
 func _card(text: String, size: int, col: Color, y: float) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", UiStyle.px(size))
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	l.add_theme_constant_override("outline_size", 8)

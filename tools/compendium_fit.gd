@@ -17,6 +17,9 @@ func _initialize() -> void:
 	m = MenuScreen.new()
 	root.add_child(m)
 	m.pauses_tree = false
+	GameSettings.ensure_loaded()   # step 387: TEXT_SIZE=0|1|2 measures at that Text size (never saved)
+	if OS.get_environment("TEXT_SIZE") != "":
+		GameSettings.set_value("text_size", int(OS.get_environment("TEXT_SIZE")))
 	# Every enemy and hazard met, so their pages (the widest tables) are measured too.
 	var p := Compendium.sample_progress()
 	for k in CompendiumPages.all_kinds():

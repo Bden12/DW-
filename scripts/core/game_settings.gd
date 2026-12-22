@@ -21,6 +21,7 @@ const DEFAULTS := {
 	"goal_line": true,   # the goal line under the money row on the HUD (step 383)
 	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
 	"colorblind": 0,     # signal colours: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia (SignalPalette)
+	"text_size": 0,      # step 387: HUD, menu and title text: 0 Normal, 1 Large, 2 Larger (TEXT_SCALES)
 	"loot_rarity": 0,    # loot filter: 0 off, n = auto-dismantle drops of rarity <= n-1 (LootFilter.RARITY_NAMES)
 	"loot_tier": 0,      # loot filter: 0 off, n = auto-dismantle drops of grade <= n-1 (LootFilter.TIER_NAMES)
 }
@@ -32,6 +33,10 @@ const CAMERA_NAMES := ["Near", "Normal", "Far"]
 const OVERHEAD_NAMES := ["Auto", "Always", "Off"]
 const AIM_SPEED_MULT := [0.6, 1.0, 1.5]
 const AIM_SPEED_NAMES := ["Slow", "Normal", "Fast"]
+const TEXT_SCALES := [1.0, 1.15, 1.3]
+const TEXT_NAMES := ["Normal", "Large", "Larger"]
+## Nodes in this group have `apply_text_size()`, called when the Text size option changes.
+const TEXT_GROUP := &"text_sized"
 const VOLUME_STEP := 0.1
 
 ## Where they're kept (tests point this at a scratch file).
@@ -151,6 +156,10 @@ static func apply_key(key: String) -> void:
 			var tree := Engine.get_main_loop() as SceneTree
 			if tree:   # step 376: changed from the pause menu, a camera already in the world moves too
 				tree.call_group("camera_rig", "use_base_distance")
+		"text_size":
+			var t := Engine.get_main_loop() as SceneTree
+			if t:
+				t.call_group(TEXT_GROUP, "apply_text_size")
 		"fullscreen", "vsync":
 			if DisplayServer.get_name() == "headless":
 				return

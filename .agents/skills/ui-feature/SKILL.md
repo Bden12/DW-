@@ -18,6 +18,7 @@ section for the area you touch, not the whole page.
 | HUD (edge-ranked: vitals, quick slots, favourites strip, messages) | `scripts/ui/hud.gd` |
 | List menus (bag, shops, Forge, shrines), `ask()` yes/no | `scripts/ui/menu_screen.gd` (`MenuScreen.open/push/back/ask`) |
 | Menu pages and gear rows | `scripts/ui/game_menus.gd` (`gear_entry`, `_bag_root`, `_buy_page`, `_sell_page`, `open_forge`, Mode Stone) |
+| Text size option (step 387): sizes go through `UiStyle.label` / `font_size` / `px`, never a bare `font_size` override; check with `TEXT_SIZE=2` renders and `render.sh text_size_fit` | `scripts/ui/ui_style.gd`, GDD 16 Text size |
 | Scrolling, hold-repeat, paging | `scripts/ui/menu_scroll.gd` |
 | Nameplates, player bar, damage numbers, minimap | `nameplate.gd`, `player_plate.gd`, `scripts/combat/damage_numbers.gd`, `minimap.gd` |
 | Stat and chip help text | `stat_help.gd` (`StatHelp.what`), `chip_help.gd` |
