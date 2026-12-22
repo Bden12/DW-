@@ -35,7 +35,8 @@ SLOTS = list(COLORS)
 BUDGET = {"frame": 1500, "half_frame": 900, "cart": 1900, "cart_wreck": 1700, "crook_lamp": 1000, "crook_lamp_lit": 1000,
           "seam_a": 900, "seam_b": 900, "seam_c": 500, "seam_cracked": 1500, "column": 700, "stalagmites": 800,
           "rubble": 900, "boulder": 340, "stores": 1500, "tools": 900, "hoist": 1900, "glowmoss": 900, "planks": 700,
-          "lampstead": 5600, "rail": 480, "ribs": 1500}
+          "lampstead": 5600, "rail": 480, "ribs": 1500,
+          "lamp_bench": 5200, "glowseed": 500, "blast_cap": 300}
 
 bp.SLOTS[:] = SLOTS
 bp.COLORS.update(COLORS)
@@ -458,6 +459,85 @@ def ribs(p):
                 p.cyl((s * x0 * f, y0 * f, z), (s * x1 * f, y1 * f, z + .04), .1 - .018 * i, "bone", segs=6, r2=.1 - .018 * (i + 1), caps=i in (0, 3))
     for k in range(9):
         lump(p, (0, .02, -1.9 + .46 * k), (.17, .16, .18), k * 1.1, "bone", sub=1)
+
+
+def _jar(p, c, r=.085, slot="moss"):
+    """A glowseed jar standing at c: a lump of living moss under brass and old glass."""
+    x, y, z = c
+    p.cyl((x, y, z), (x, y + .03, z), r * 1.05, "brass", segs=9)
+    lump(p, (x, y + .03, z), (r * .7, r * 1.35, r * .7), x * 7 + z, slot, sub=1, smooth=True)
+    p.cyl((x, y + .03, z), (x, y + r * 2.5, z), r, "pane", segs=9, caps=False)
+    p.cyl((x, y + r * 2.5, z), (x, y + r * 2.5 + .045, z), r * 1.02, "brass", segs=9, r2=r * .5)
+
+
+def _cap(p, c, k=1.0):
+    """A blast cap standing at c: an iron pot with a brass lid and a stub of fuse."""
+    x, y, z = c
+    p.cyl((x, y, z), (x, y + .15 * k, z), .085 * k, "iron", segs=9, r2=.095 * k)
+    p.ring((x, y + .075 * k, z), .098 * k, .014 * k, .022 * k, "brass", segs=9, axis="y")
+    p.cyl((x, y + .15 * k, z), (x, y + .185 * k, z), .08 * k, "brass", segs=9, r2=.045 * k)
+    rope(p, [(x, y + .18 * k, z), (x + .02 * k, y + .24 * k, z), (x + .07 * k, y + .27 * k, z + .02 * k)], .013 * k, segs=4)
+
+
+def lamp_bench(p):
+    """Marrow's bench, its back to a wall at z = 0: a lamp in pieces on it, jars of glowseed, caps in a crate, lamps on a rail."""
+    beam(p, (-1.25, .93, .5), (1.25, .93, .5), .78, .1)
+    for s in (-1, 1):
+        beam(p, (1.02 * s, 0, .24), (1.02 * s, .9, .3), .13, .13)
+        beam(p, (1.02 * s, 0, .8), (1.02 * s, .9, .72), .13, .13)
+        beam(p, (1.02 * s, .32, .22), (1.02 * s, .32, .82), .08, .1, ends=False)
+        beam(p, (1.2 * s, 0, .12), (1.17 * s, 2.35, .1), .15, .15)
+    beam(p, (-1.0, .3, .5), (1.0, .3, .5), .5, .05)
+    beam(p, (-1.45, 2.2, .14), (1.45, 2.2, .14), .13, .16)
+    beam(p, (-1.15, 1.52, .16), (1.15, 1.52, .16), .26, .05)
+    for x, lit in ((-.85, False), (-.1, True), (.72, False)):
+        p.cyl((x, 2.2, .14), (x, 2.2, .44), .018, "iron", segs=5)
+        chain_links(p, (x, 2.18, .42), (x, 2.05, .42), 2, .032)
+        lantern(p, (x, 2.03, .42), .15, lit)
+    for x in (-.92, -.66, -.4, .3, .58, .9):
+        _jar(p, (x, 1.545, .17), .08)
+    # The lamp he has open: its cage, its reservoir, the wick out on a rag.
+    lump(p, (-.12, .97, .56), (.36, .02, .24), 3.1, "canvas", sub=2, smooth=True)
+    p.cyl((-.2, .99, .54), (-.2, 1.1, .54), .11, "brass", segs=11, r2=.09)
+    p.cyl((-.2, 1.1, .54), (-.2, 1.14, .54), .05, "brass", segs=9)
+    p.ring((.1, 1.01, .62), .1, .02, .025, "brass", segs=11, axis="y")
+    p.cyl((.02, 1.0, .42), (.2, 1.0, .38), .014, "iron", segs=5)
+    p.cyl((-.02, 1.0, .74), (.17, 1.0, .72), .012, "iron", segs=5)
+    p.box((.72, 1.06, .55), (.52, .16, .38), "timber", .015, rot=(0, 8, 0))
+    p.box((.72, 1.125, .55), (.44, .05, .3), "dark", rot=(0, 8, 0))
+    for x, z in ((.58, .5), (.74, .47), (.88, .52), (.64, .63), (.81, .64)):
+        _cap(p, (x, 1.05, z), .78)
+    p.cyl((-.82, .98, .5), (-.82, 1.02, .5), .16, "iron", segs=11)                 # a pan of coals under a kettle
+    p.cyl((-.82, 1.02, .5), (-.82, 1.05, .5), .13, "wick", segs=11)
+    for k in range(3):
+        a = math.tau * k / 3
+        p.cyl((-.82 + math.cos(a) * .14, 1.02, .5 + math.sin(a) * .14), (-.82 + math.cos(a) * .09, 1.13, .5 + math.sin(a) * .09), .012, "iron", segs=4)
+    p.cyl((-.82, 1.12, .5), (-.82, 1.28, .5), .12, "brass", segs=11, r2=.08)
+    p.cyl((-.72, 1.17, .5), (-.6, 1.27, .5), .022, "brass", segs=6, r2=.014)
+    p.ring((-.82, 1.32, .5), .07, .014, .014, "iron", segs=9, axis="z")
+    p.cyl((-.55, .33, .5), (-.55, .75, .5), .19, "timber", segs=11, r2=.21)          # under it: a keg, wick rope, a sack
+    p.cyl((-.55, .5, .5), (-.55, .54, .5), .215, "iron", segs=11, caps=False)
+    for k in range(3):
+        p.ring((.05, .36 + .07 * k, .5), .19 - .012 * k, .06, .06, "rope", segs=12, axis="y")
+    lump(p, (.62, .33, .5), (.28, .3, .24), 8.2, "canvas", sub=2, smooth=True)
+    p.cyl((.25, 0, 1.3), (.25, .46, 1.3), .15, "timber", segs=9, r2=.18)             # what he sits on
+    p.cyl((.25, .455, 1.3), (.25, .47, 1.3), .165, "endgrain", segs=9)
+
+
+def glowseed(p):
+    """Thrown for light: a fist of living moss in a brass claw, on a stub of stem."""
+    lump(p, (0, .03, 0), (.12, .2, .12), 2.3, "moss", sub=2, smooth=True)
+    p.cyl((0, 0, 0), (0, .05, 0), .07, "brass", segs=9, r2=.1)
+    for k in range(4):
+        a = math.tau * k / 4 + .4
+        x, z = math.cos(a), math.sin(a)
+        p.cyl((x * .09, .04, z * .09), (x * .15, .15, z * .15), .014, "brass", segs=5)
+        p.cyl((x * .15, .15, z * .15), (x * .1, .26, z * .1), .014, "brass", segs=5, r2=.006)
+
+
+def blast_cap(p):
+    """Thrown to break rock: iron, brass and a stub of fuse."""
+    _cap(p, (0, 0, 0), 1.5)
 
 
 BUILDERS = {k: globals()[k] for k in BUDGET}

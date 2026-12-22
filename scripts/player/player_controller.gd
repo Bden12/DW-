@@ -10,6 +10,8 @@ signal notify(text: String)
 signal menu_requested(player: PlayerController)
 signal interact_requested(player: PlayerController)
 signal gate_requested(player: PlayerController)
+## A glowseed or blast cap pressed (step 409): the scene throws it, and takes it from the bag if it did.
+signal throw_requested(player: PlayerController, id: StringName)
 ## Fired after a permanent evolution (GDD 02).
 signal evolved(player: PlayerController, from_form: CreatureFormDef, to_form: CreatureFormDef)
 
@@ -64,6 +66,7 @@ var prime_procs: int = 0
 var _cast_lock: float = 0.0
 var _charge_ring: MeshInstance3D
 var _disk_cd: float = 0.0
+var _throw_cd: float = 0.0
 var _disk_cd_total: float = 1.0
 ## Quick slot the pad's disk button uses (keys 1-4 pick a slot directly).
 var disk_slot: int = 0
@@ -557,9 +560,9 @@ func use_disk(slot: int) -> bool:
 	var inv := progress.inventory
 	if slot < 0 or slot >= inv.quick_slots.size() or is_dead():
 		return false
-	if _disk_cd > 0.0:
-		return _disk_not_yet()
 	var id: StringName = inv.quick_slots[slot]
+	if _disk_cd > 0.0 and not is_thrown(id):
+		return _disk_not_yet()
 	if id == &"" or inv.disk_count(id) <= 0:
 		notify.emit("Quick slot %d is empty" % (slot + 1))
 		return false
@@ -572,6 +575,8 @@ func use_disk_id(id: StringName) -> bool:
 	var inv := progress.inventory
 	if is_dead() or id == &"" or inv.disk_count(id) <= 0:
 		return false
+	if is_thrown(id):
+		return _throw_out(id)
 	if _disk_cd > 0.0:
 		return _disk_not_yet()
 	var d: DiskDef = inv.disk_defs[id]
@@ -614,6 +619,28 @@ func use_disk_id(id: StringName) -> bool:
 			popup_text("Purged", Color(0.6, 1.0, 0.8))
 	notify.emit("Used %s (%d left)" % [d.display_name, inv.disk_count(id)])
 	return true
+
+
+func is_thrown(id: StringName) -> bool:
+	return progress.inventory.disk_defs.has(id) and (progress.inventory.disk_defs[id] as DiskDef).is_thrown()
+
+
+## Thrown things keep out of the shared cooldown: lighting your way must never cost you a heal.
+func _throw_out(id: StringName) -> bool:
+	if _throw_cd > 0.0:
+		return false
+	var had := progress.inventory.disk_count(id)
+	throw_requested.emit(self, id)
+	if progress.inventory.disk_count(id) == had:
+		return false
+	_throw_cd = Tuning.DEEP_THROW_GAP
+	animate("cast", 0.4)
+	return true
+
+
+## Where you are aiming a throw, from your feet: the reticle while you hold Aim, else ZERO.
+func throw_aim() -> Vector3:
+	return _aim_vector() * aim_dist if _aim_on else Vector3.ZERO
 
 
 ## Starts the shared disk cooldown, as long as the disk used says.
@@ -695,6 +722,7 @@ func _physics_process(delta: float) -> void:
 	_cast_lock = maxf(_cast_lock - delta, 0.0)
 	chip_dmg_t = maxf(chip_dmg_t - delta, 0.0)
 	_disk_cd = maxf(_disk_cd - delta, 0.0)
+	_throw_cd = maxf(_throw_cd - delta, 0.0)
 	_read_menu_input()
 	var dir := Vector3.ZERO
 	if camera_rig:
@@ -2402,6 +2430,11 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 # --- Feedback ---------------------------------------------------------------------
 
 ## Camera shake (CameraRig trauma), if there's a camera.
+## For what a scene sets off on your behalf (a blast cap).
+func jolt_camera(trauma: float) -> void:
+	_shake(trauma)
+
+
 func _shake(trauma: float) -> void:
 	if camera_rig:
 		camera_rig.add_trauma(trauma)

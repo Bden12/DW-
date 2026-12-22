@@ -11,6 +11,10 @@ var disk_defs: Dictionary = {}       # disk id -> DiskDef
 var materials: Dictionary = {}       # material id -> count
 ## Disk ids in quick slots 1..4 (&"" = empty).
 var quick_slots: Array = []
+## The quick slots as they were in camp, while you are in the Lantern Deep; empty anywhere else (DeepShop, step 409).
+var camp_quick: Array = []
+## Disk id -> the most you can hold, where it isn't DISK_MAX.
+var disk_caps: Dictionary = {}
 
 
 ## Gear slots; PlayerProgress.refresh_bag() raises it as modes unlock.
@@ -110,11 +114,24 @@ const DISK_MAX := 10
 
 func add_disk(d: DiskDef, n: int = 1) -> void:
 	disk_defs[d.id] = d
-	disk_counts[d.id] = mini(disk_counts.get(d.id, 0) + n, DISK_MAX)
-	if not quick_slots.has(d.id):
+	disk_counts[d.id] = mini(disk_counts.get(d.id, 0) + n, disk_max(d.id))
+	if not quick_slots.has(d.id) and not (d.is_thrown() and camp_quick.is_empty()):
 		var free := quick_slots.find(&"")
 		if free >= 0:
 			quick_slots[free] = d.id
+
+
+func disk_max(id: StringName) -> int:
+	return int(disk_caps.get(id, DISK_MAX))
+
+
+## The quick slots without what only the Lantern Deep uses: what a save keeps and camp gives back.
+func camp_slots() -> Array:
+	var out := quick_slots.duplicate()
+	for i in out.size():
+		if disk_defs.has(out[i]) and (disk_defs[out[i]] as DiskDef).is_thrown():
+			out[i] = camp_quick[i] if i < camp_quick.size() else &""
+	return out
 
 
 func disk_count(id: StringName) -> int:

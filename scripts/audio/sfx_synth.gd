@@ -39,7 +39,7 @@ const SOUNDS := {
 	"ui_move": 0.14, "ui_confirm": 0.5, "ui_back": 0.3, "ui_start": 2.2,
 	"void_pass": 1.6,
 	# Step 404, the Lantern Deep: the dark's heartbeat, a lamp catching, the beetle's call and its shutters, glass broken out.
-	"hush_heart": 0.6, "lamp_catch": 0.8, "glim_chirr": 0.9, "glim_flare": 1.3, "seam_break": 0.9,
+	"hush_heart": 0.6, "lamp_catch": 0.8, "glim_chirr": 0.9, "glim_flare": 1.3, "deep_throw": 0.35, "seed_wake": 1.1, "cap_fuse": 1.15, "cap_blast": 1.5, "marrow_hum": 0.9, "lamp_work": 1.4, "seam_break": 0.9,
 	"status_on": 0.45, "jolt": 0.42, "field_place": 0.35, "field_arm": 0.6,
 	# A sound of its own for each debuff as a stack takes hold, a cleanse, an enemy buffed.
 	"status_poison": 0.4, "status_chill": 0.45, "status_shock": 0.3, "status_numb": 0.5,
@@ -984,6 +984,48 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			for f in [294.0, 440.0, 587.0]:
 				_ring(buf, 0.18, j.call(f, 0.01), 0.45, 0.14)
 			_swell(buf, 0.1, 1.0, 0.3, j.call(98.0, 0.02), j.call(98.0, 0.02), 1.0, 0.3)
+		"deep_throw":
+			# Something small let go of: a cloth snap and a soft rising whup of air.
+			_noise_band(buf, rng, 0.0, j.call(0.03), 500.0, 2600.0, 0.3)
+			_sweep_air(buf, rng, 0.01, j.call(0.26), j.call(420.0), j.call(1500.0), 0.5)
+		"seed_wake":
+			# A glowseed lands and wakes: a damp pat, then three soft glassy notes opening upward over a breath.
+			_thump(buf, j.call(170.0), j.call(80.0), 0.05, 0.55)
+			_noise_band(buf, rng, 0.0, j.call(0.06), 200.0, 1100.0, 0.25)
+			_sweep_air(buf, rng, 0.06, j.call(0.5), j.call(350.0), j.call(1400.0), 0.22)
+			for k in 3:
+				_ring(buf, 0.08 + 0.09 * k, j.call([523.0, 659.0, 988.0][k], 0.015), 0.34, 0.16 - 0.03 * k)
+			_swell(buf, 0.08, 0.9, 0.3, j.call(131.0, 0.02), j.call(131.0, 0.02), 0.8, 0.22)
+		"cap_fuse":
+			# A blast cap down and burning: an iron clunk, then a spitting hiss that tightens until it goes.
+			_thump(buf, j.call(210.0), j.call(110.0), 0.04, 0.6)
+			_modal(buf, j.call(640.0, 0.05), [1.0, 2.4, 3.9], [0.07, 0.04, 0.03], [0.3, 0.15, 0.08])
+			_sweep_air(buf, rng, 0.05, 1.05, j.call(1500.0), j.call(3600.0), 0.26)
+			_grains(buf, rng, 0.08, 0.95, 46, j.call(3000.0), 0.22)
+		"cap_blast":
+			# In a cave: a hard crack, a deep push of air, rock letting go, and the roll coming back off the walls.
+			_transient(buf, rng, j.call(0.006), 1400.0, 0.9)
+			_thump(buf, j.call(120.0), j.call(34.0), j.call(0.32), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.22), 60.0, 900.0, 0.7)
+			_grains(buf, rng, 0.08, j.call(0.6), 34, j.call(1500.0), 0.26)
+			_thump_at(buf, j.call(0.26), j.call(70.0), 32.0, 0.3, 0.35)
+			_noise_band(buf, rng, 0.3, j.call(0.9), 0.0, 260.0, 0.3)
+		"marrow_hum":
+			# Marrow noticing you: two low, closed-mouth notes and the creak of his lamp's ring.
+			_swell(buf, 0.0, j.call(0.3), 0.35, j.call(131.0, 0.03), j.call(124.0, 0.03), 0.5, 0.5)
+			_swell(buf, 0.0, 0.3, 0.35, j.call(262.0, 0.03), j.call(248.0, 0.03), 0.5, 0.16)
+			_swell(buf, 0.3, j.call(0.42), 0.3, j.call(110.0, 0.03), j.call(147.0, 0.03), 0.6, 0.5)
+			_swell(buf, 0.3, 0.42, 0.3, j.call(220.0, 0.03), j.call(294.0, 0.03), 0.6, 0.14)
+			_modal(buf, j.call(1250.0, 0.05), [1.0, 1.7], [0.06, 0.04], [0.06, 0.04])
+		"lamp_work":
+			# An upgrade fitted: a ratchet of brass, a lid pressed home, and the flame coming up warmer.
+			for k in 4:
+				_transient_at(buf, rng, 0.055 * k * j.call(1.0, 0.06), 0.004, 2300.0, 0.3)
+				_modal(buf, j.call(900.0 + 60.0 * k, 0.04), [1.0, 2.3], [0.03, 0.02], [0.1, 0.05])
+			_thump_at(buf, 0.27, j.call(240.0), 130.0, 0.05, 0.6)
+			for f in [392.0, 587.0, 784.0]:
+				_ring(buf, 0.3, j.call(f, 0.01), 0.4, 0.13)
+			_sweep_air(buf, rng, 0.28, j.call(0.4), j.call(300.0), j.call(1200.0), 0.25)
 		"seam_break":
 			# Deepglass coming away: a crack of rock, a bright inharmonic ring, splinters pattering down.
 			_transient(buf, rng, j.call(0.004), 2400.0, 0.7)

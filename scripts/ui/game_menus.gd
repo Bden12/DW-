@@ -1011,11 +1011,88 @@ static func _quick_pick(menu: MenuScreen, player: PlayerController, slot: int) -
 		menu.back()}]
 	for id in inv.disk_ids():
 		var d: DiskDef = inv.disk_defs[id]
+		if d.is_thrown() and inv.camp_quick.is_empty():
+			continue      # step 409: only of use in the Lantern Deep, where they find their own slots
 		out.append({"text": d.display_name, "tag": "x%d" % inv.disk_count(id), "icon": UiIcon.disk_kind(d), "color": UiStyle.AQUA, "desc": d.description,
 			"action": func():
 				inv.set_quick_slot(slot, id)
 				menu.back()})
 	return out
+
+
+# --- Marrow, in the Lantern Deep (step 409, GDD 20) ---------------------------------------------------
+
+const DEEP_WARES := {
+	&"lamp": ["Wider lamp", "lamp", "Thicker wick, cleaner glass. The Glimmerwick's safe circle grows."],
+	&"ward": ["Hush ward", "st_hush", "A charm of lamp-soot for your collar. The Hush builds on you more slowly."],
+	&"pouch": ["Seed pouch", "disk_seed", "A damp pouch for glowseeds. You carry more, and they burn longer."],
+	&"belt": ["Cap belt", "disk_cap", "Loops for blast caps. You carry more, and they blow wider and hit harder."],
+}
+
+
+static func open_marrow(menu: MenuScreen, player: PlayerController, scene: Node, gift := false) -> void:
+	menu.hero = player
+	menu.footer = func():
+		var p := player.progress
+		return [["shard", "%d deepglass" % p.deepglass]] + DeepShop.THROWN.map(func(id: StringName) -> Array:
+			var d := SliceContent.disk(id)
+			return [UiIcon.disk_kind(d), "%d / %d" % [p.inventory.disk_count(id), DeepShop.carry(p, id)]])
+	var stock := Tuning.DEEP_STOCK
+	menu.open(Marrow.NAME, func(): return _marrow_page(menu, player, scene),
+		"\"New, are you? Here: %d glowseeds, %d blast cap. Throw the first for light, the second at trouble.\"" % [
+			stock[DeepShop.SEED].gift, stock[DeepShop.CAP].gift] if gift else "\"Glass for a light. Fair trade, down here.\"")
+
+
+static func _marrow_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for id in DeepShop.UPGRADES:
+		var ware: Array = DEEP_WARES[id]
+		var why := DeepShop.upgrade_blocker(p, id)
+		var next := DeepShop.next_text(p, id)
+		var top := Tuning.DEEP_PRICES.size()
+		out.append({"text": ware[0], "icon": ware[1], "color": UiStyle.AQUA, "subtitle": "Rank %d of %d" % [DeepShop.rank(p, id), top],
+			"tag": "best" if next == "" else "%d deepglass" % DeepShop.price(p, id),
+			"tag_color": UiStyle.AQUA if next == "" else (UiStyle.loss() if why != "" else UiStyle.GOLD), "disabled": why != "",
+			"desc": "%s\n\nRank %d of %d: %s.%s" % [ware[2], DeepShop.rank(p, id), top, DeepShop.effect_text(p, id),
+				"\nNext: %s.%s" % [next, " It %s." % why if why != "" else ""] if next != "" else " It can't be made better."],
+			"action": func():
+				if DeepShop.buy_upgrade(p, id):
+					Sfx.play("lamp_work", player.global_position)
+					menu.flash("%s: rank %d. Now it %s." % [ware[0], DeepShop.rank(p, id), _does(DeepShop.effect_text(p, id))])
+					scene.deep_bought(true)})
+	for id in DeepShop.THROWN:
+		var d := SliceContent.disk(id)
+		var why := DeepShop.stock_blocker(p, id)
+		var cost: int = Tuning.DEEP_STOCK[id].price
+		out.append({"text": d.display_name, "icon": UiIcon.disk_kind(d), "color": UiStyle.GOLD,
+			"subtitle": "You have %d of %d" % [p.inventory.disk_count(id), DeepShop.carry(p, id)],
+			"tag": "full" if why == "can't carry more" else "%d deepglass" % cost,
+			"tag_color": UiStyle.AQUA if why == "can't carry more" else (UiStyle.loss() if why != "" else UiStyle.GOLD), "disabled": why != "",
+			"desc": "%s.\n\nYou have %d and can carry %d.%s" % [d.description, p.inventory.disk_count(id), DeepShop.carry(p, id),
+				" One more %s." % why if why.begins_with("needs") else ""],
+			"action": func():
+				if DeepShop.buy_stock(p, id):
+					menu.flash("Bought a %s. You have %d." % [d.display_name, p.inventory.disk_count(id)])
+					scene.deep_bought(false)})
+	out.append({"text": "Quick slots", "icon": "quick", "tag": "not in a slot" if DeepShop.unslotted(p) else "",
+		"tag_color": UiStyle.loss(),
+		"desc": "What you throw is thrown from a quick slot. These choices last while you are down here: in camp your slots are as you left them.",
+		"action": func(): menu.push("Quick slots", func(): return _quick_page(menu, player))})
+	out.append({"text": "Ask about the Deep", "icon": "book", "desc": "Marrow has been down here a long time.",
+		"action": func():
+			var d: DeepDungeon = scene.dungeon as DeepDungeon
+			if d != null and d.marrow != null:
+				menu.flash("\"%s\"" % d.marrow.say())})
+	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## "carry 4 glowseeds" is something you do, not the pouch.
+static func _does(text: String) -> String:
+	if text.begins_with("carry"):
+		return "lets you " + text
+	return "means " + text if text.begins_with("the ") else text
 
 
 # --- Shops ------------------------------------------------------------------------------

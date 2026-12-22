@@ -6,6 +6,7 @@ extends RefCounted
 
 var out := 0.0        # seconds since you left the light, up to the grace
 var stacks := 0.0
+var rate := 1.0       # how fast they build on you (Marrow's Hush ward slows it)
 
 
 ## Moves `delta` seconds on. Returns the share of max HP lost in them (before Dark resistance).
@@ -18,7 +19,7 @@ func tick(delta: float, lit: bool) -> float:
 	if out < float(c.grace):
 		out += delta
 		return 0.0
-	stacks = minf(stacks + delta * float(c.rate), float(c.max))
+	stacks = minf(stacks + delta * float(c.rate) * rate, float(c.max))
 	return count() * float(c.share) * delta
 
 

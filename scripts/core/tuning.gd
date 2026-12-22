@@ -637,6 +637,16 @@ const DEEP_HUSH := {"grace": 2.0, "rate": 1.0, "max": 10, "share": 0.008, "fade"
 const DEEP_LEVELS := Vector2i(14, 60)   # the first depth's enemy levels: they follow yours
 const DEEP_SEAM_GLASS := [3, 6]         # deepglass from a seam by the road, and out in a dark pocket
 const DEEP_TRIP_GLASS := 10             # for holding the lampstead
+## Step 409, Marrow's trade. What each of an upgrade's five ranks costs in deepglass: the first is about one good trip.
+const DEEP_PRICES := [50, 75, 105, 140, 180]
+const DEEP_LAMP := Vector2(9.0, 1.0)    # the beetle's circle, and metres a rank
+const DEEP_WARD := 0.1                  # share a rank takes off how fast the Hush builds
+## What you throw: deepglass each, how many you carry, how many he gives you when you meet.
+const DEEP_STOCK := {&"glowseed": {"price": 4, "carry": 3, "gift": 2}, &"blast_cap": {"price": 6, "carry": 2, "gift": 1}}
+const DEEP_SEED := {"radius": 6.0, "burn": 25.0, "burn_rank": 3.0}
+const DEEP_CAP := {"fuse": 1.1, "radius": 3.0, "radius_rank": 0.3, "power": 2.0, "power_rank": 0.3}   # power: x a weapon blow
+const DEEP_THROW := Vector3(2.0, 7.0, 11.0)     # metres: nearest, straight ahead, farthest
+const DEEP_THROW_GAP := 0.6                     # seconds between throws
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per

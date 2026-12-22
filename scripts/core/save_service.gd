@@ -71,7 +71,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"laser_run_gold": p.laser_run_gold.duplicate(),
 		"unique_pity": _string_keys(p.unique_pity),
 		"overload_open": p.overload_open,   # step 400
-		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best},   # step 404
+		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
+			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots)},   # step 409
 		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed},   # steps 401, 410
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
@@ -91,7 +92,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"spell_picks": p.spell_picks.map(func(id): return String(id)),
 		"tools_owned": p.tools_owned.map(func(id): return String(id)),
 		"tool_selected": String(p.tool_selected),
-		"quick_slots": inv.quick_slots.map(func(id): return String(id)),
+		"quick_slots": inv.camp_slots().map(func(id): return String(id)),
 		"gate_return": p.gate_return,
 		"fav_weapons": WeaponFavourites.slots(p).map(func(g): return -1 if g == null else inv.gear.find(g)),
 		"loadouts": p.loadouts.map(func(l): return _loadout_to(l, inv)),
@@ -255,6 +256,15 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.deep_open = bool(deep.get("open", false))
 		p.deepglass = maxi(int(deep.get("glass", 0)), 0)
 		p.deep_best = maxi(int(deep.get("best", 0)), 0)
+		p.deep_met = bool(deep.get("met", false))
+		var ranks: Variant = deep.get("ranks", {})
+		if ranks is Dictionary:
+			for id in ranks:
+				p.deep_ranks[StringName(id)] = clampi(int(ranks[id]), 0, Tuning.DEEP_PRICES.size())
+		var slots: Variant = deep.get("slots", {})
+		if slots is Dictionary:
+			for id in slots:
+				p.deep_slots[StringName(id)] = int(slots[id])
 	p.wagermarks = maxi(int(d.get("wagermarks", 0)), 0)   # step 397: older saves have none
 	var best = d.get("wager_best", [])
 	for i in mini(best.size() if best is Array else 0, p.wager_best.size()):
@@ -308,6 +318,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		var cd: Dictionary = chip_defs.get(id, {})
 		if not cd.is_empty():
 			inv.add_chip(_chip_from(cd), int(d.chips[id]))
+	DeepShop.sync(p)
 	for id in d.get("disks", {}):
 		inv.add_disk(SliceContent.disk(StringName(id)), int(d.disks[id]))
 	inv.materials = _int_values(d.get("materials", {}))
