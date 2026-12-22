@@ -49,6 +49,7 @@ var _leaving := false
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # as in the game (TestArena)
 	add_to_group("surface_provider")
 	GameSettings.ensure_loaded()
 	GameSettings.apply()

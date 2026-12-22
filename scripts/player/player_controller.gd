@@ -164,14 +164,16 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	_load_spells(f)
 	recompute_stats(true)
 	PlayerPlate.new().attach(self)
-	if not has_node(^"BarrierShell"):   # step 187 (V7): the barrier made visible
+	if not drawn().has_node(^"BarrierShell"):   # step 187 (V7): the barrier made visible
 		var shell := BarrierShell.new()
 		shell.name = "BarrierShell"
-		add_child(shell)
-	if not has_node(^"CurseSign"):   # step 253 (V9): a Distorted run's curses made visible
+		shell.who = self
+		drawn().add_child(shell)
+	if not drawn().has_node(^"CurseSign"):   # step 253 (V9): a Distorted run's curses made visible
 		var sign_fx := CurseSign.new()
 		sign_fx.name = "CurseSign"
-		add_child(sign_fx)
+		sign_fx.who = self
+		drawn().add_child(sign_fx)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
 	step_volume_db = -9.0
 	# Getting hurt shakes the camera, harder for a bigger share of your HP.
@@ -2242,7 +2244,7 @@ func _update_charge_ring() -> void:
 	var charging := _holding and _hold > 0.15
 	if charging and _charge_ring == null:
 		_charge_ring = _disc(0.9, Color(1, 1, 0.6, 0.25))
-		add_child(_charge_ring)
+		drawn().add_child(_charge_ring)
 		_charge_ring.position.y = 0.05
 	elif not charging and _charge_ring:
 		_charge_ring.queue_free()
@@ -2443,7 +2445,7 @@ func _show_arc(reach: float, color: Color, alpha: float) -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	arc.material_override = mat
 	arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(arc)
+	drawn().add_child(arc)
 	arc.position = Vector3(0, 0.9, 0)
 	arc.scale = Vector3(0.82, 1, 0.82)
 	var tw := arc.create_tween()
@@ -2466,7 +2468,7 @@ func _show_streak(reach: float, color: Color, alpha: float) -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	st.material_override = mat
 	st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(st)
+	drawn().add_child(st)
 	st.position = Vector3(0, 0.95, 0)
 	st.scale = Vector3(1, 1, 0.45)
 	var tw := st.create_tween()
@@ -2742,7 +2744,7 @@ func _show_shield() -> void:
 		_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_shield.position = Vector3(0, h * 0.55, 0)
 		_shield.name = "GuardShield"
-		add_child(_shield)
+		drawn().add_child(_shield)
 	_shield.show()
 	_shield.scale = Vector3.ONE * 0.3
 	(_shield.material_override as ShaderMaterial).set_shader_parameter("flash", 0.0)

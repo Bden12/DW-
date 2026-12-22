@@ -74,7 +74,7 @@ func test_a_lost_siege_takes_the_heart_away() -> void:
 	s._wave_done()
 	check(is_instance_valid(s.rot_heart), "it rose")
 	s.heart_hp = 1.0
-	s._on_leak(SliceContent.make_enemy("Gristlehop"))   # a leak during the heart stage still hurts
+	s._on_leak(own(SliceContent.make_enemy("Gristlehop")))   # a leak during the heart stage still hurts
 	eq(s.state, GateSiege.State.LOST, "the Wardheart shattered")
 	check(s.rot_heart == null, "the heart is gone with the siege")
 	s.start()

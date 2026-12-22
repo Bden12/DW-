@@ -106,6 +106,7 @@ func test_the_plate_flips_every_bridge_by_half_a_cycle() -> void:
 	eq(b.look(), look_before, "and the same moment again")
 	# A bridge that was solid for 2 s more is, half a cycle on, in its flicker or gone.
 	var c := MoonHazard.bridge(Vector3.ZERO, Vector2(5, 10))
+	own(c)
 	c.advance(1.0)
 	check(c.is_solid(), "solid early in its cycle")
 	c.phase_offset += c.bridge_period() * 0.5

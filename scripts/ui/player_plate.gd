@@ -49,7 +49,7 @@ func attach(p: PlayerController) -> void:
 	_label.modulate = UiStyle.TEXT
 	_label.position.y = 0.2
 	add_child(_label)
-	p.add_child(self)
+	p.drawn().add_child(self)
 	_set_alpha(0.0)
 
 

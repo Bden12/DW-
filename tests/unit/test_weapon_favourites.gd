@@ -4,6 +4,7 @@ extends TestCase
 
 func _pc() -> PlayerController:
 	var pc := PlayerController.new()
+	own(pc)
 	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
 	return pc
 
@@ -94,6 +95,7 @@ func test_save_round_trip_and_old_save() -> void:
 	var old := SaveService.from_dict(d)
 	check(not old.fav_seeded, "old save")
 	var pc2 := PlayerController.new()
+	own(pc2)
 	pc2.setup(old, SliceContent.form(&"cindrel"))
 	eq(WeaponFavourites.slot_of(old, pc2.weapon_item), 0, "equipped weapon in slot 1")
 	# All cleared on purpose stays cleared.

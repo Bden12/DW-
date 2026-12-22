@@ -82,6 +82,9 @@ var loaded_from_save := false
 
 
 func _ready() -> void:
+	# Nearly everything in the world is animated every rendered frame or not at all, so physics interpolation is off
+	# unless a node asks for it: what a physics tick moves (Combatant, Projectile, Pickup, JumpPlatform) does.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	rng.randomize()
 	add_to_group("surface_provider")
 	SfxSynth.prewarm()   # build every sound now (~0.3 s), not on the first hit

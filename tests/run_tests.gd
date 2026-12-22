@@ -1,6 +1,8 @@
 extends SceneTree
 ## Headless test runner:
-##   godot --headless --path . --script res://tests/run_tests.gd
+##   godot --headless --fixed-fps 60 --path . --script res://tests/run_tests.gd
+## (--fixed-fps: outside a physics frame move_and_slide() steps by the frame's real time, so without it a slow
+## test would change what the next one does.)
 ## Runs every test_* method in tests/unit/*.gd and exits 1 on any failure.
 ## TEST_ONLY=<text>[,<text>] runs only the files whose name contains one of them (check.sh --only).
 ## TEST_SHARD=<i>/<n> runs the i-th (from 0) of n shares, split evenly by SLOW: check.sh runs the shares
@@ -8,13 +10,12 @@ extends SceneTree
 ## TEST_ORDER=reverse | shuffle:<seed> runs the files in another order, to catch tests that depend
 ## on what an earlier file left behind (all orders must pass).
 ##
-## Every test runs in the same tree and no frame passes between the tests of a file, so a node a test leaves under
-## the root (queue_free() never completes here) stays in the scene for every later test: a leftover
-## enemy can stop a later test's shot, a leftover field can answer its signals. After each test the
-## runner frees whatever new nodes it left under the root and prints a LEAK line naming the test,
-## so a test can never break the files sorted after it. One frame passes between files, which lets Godot
-## finish their queue_free()s; nodes a file built outside the tree and never freed are still there after it,
-## and print an ORPHAN line naming the file.
+## Every test runs in the same tree, one a frame. A node a test leaves under the root stays in the scene
+## for every later test: a leftover enemy can stop a later test's shot, a leftover field can answer its
+## signals. So after each test the runner frees whatever new nodes it left under the root and prints a
+## LEAK line naming the test. The frame that then passes lets Godot finish the test's queue_free()s; nodes
+## it built outside the tree and never freed are still there after it, and print an ORPHAN line
+## (check.sh fails on one: free() them, or build them with TestCase.own()).
 
 ## Files that take a second or more, in tenths of a second; the rest count as USUAL. Only the balance of
 ## the shares depends on it. Refresh from the TIME lines in .logs/unit.log when a new file is slow.
@@ -64,28 +65,39 @@ const SLOW := {
 
 
 var _files: Array = []
-var _next := -1                    # the file to run this frame; -1 = not listed yet
-var _loose := 0                    # nodes outside the tree before the file that ran last
+var _next := -1                    # the next file to open; -1 = not listed yet
+var _inst: RefCounted              # the open file's TestCase
+var _tests: Array[String] = []     # its tests still to run
+var _spent := 0                    # ms its tests took so far
+var _loose := 0                    # nodes outside the tree before the test that ran last
 var _total := 0
+var _settle := 180                 # frames to idle after the last test: swings still await their timers
 var _failed: Array[String] = []
 var _leaks: Array[String] = []
 var _orphans: Array[String] = []
 
 
-## One file a frame, from the first frame on, once the tree is up, so tests can put nodes in a scene.
+## One test a frame, once the tree is up, so tests can put nodes in a scene.
 func _process(_delta: float) -> bool:
 	if _next < 0:
 		TestCase.tree = self
+		physics_interpolation = false   # tests place nodes by hand in _process
 		_files = _pick_files()
-	else:
-		_count_orphans(_files[_next - 1] if _next > 0 else "")
-	_next = maxi(_next, 0)
-	if _next >= _files.size():
-		_report()
-		return true
+		_next = 0
+	elif _inst != null:
+		_count_orphans()
+	while _tests.is_empty():
+		_close_file()
+		if _next >= _files.size():
+			_settle -= 1
+			if _settle > 0:
+				return false
+			_report()
+			return true
+		_open_file(_files[_next])
+		_next += 1
 	_loose = _loose_nodes()
-	_run_file(_files[_next])
-	_next += 1
+	_run_test(_tests.pop_front())
 	return false
 
 
@@ -94,10 +106,10 @@ func _loose_nodes() -> int:
 	return int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
 
-func _count_orphans(f: String) -> void:
+func _count_orphans() -> void:
 	var left := _loose_nodes() - _loose
 	if left > 0:
-		_orphans.append("%s left %d nodes outside the tree" % [f, left])
+		_orphans.append("%s left %d nodes outside the tree" % [_inst.current, left])
 
 
 func _pick_files() -> Array:
@@ -123,28 +135,38 @@ func _pick_files() -> Array:
 	return files
 
 
-func _run_file(f: String) -> void:
+func _open_file(f: String) -> void:
 	_reset_shared_state()
 	var started := Time.get_ticks_msec()
-	var script: GDScript = load("res://tests/unit/" + f)
-	var inst = script.new()
-	for m in inst.get_method_list():
-		var name: String = m.name
-		if not name.begins_with("test_"):
-			continue
-		_total += 1
-		inst.current = "%s::%s" % [f.get_basename(), name]
-		var before: int = inst.failures.size()
-		var kept := {}
-		for n in root.get_children():
-			kept[n] = true
-		inst.call(name)
-		if inst.failures.size() > before:
-			_failed.append_array(inst.failures.slice(before))
-		var left := _sweep(kept)
-		if not left.is_empty():
-			_leaks.append("%s left %s" % [inst.current, ", ".join(left)])
-	print("TIME %d ms %s" % [Time.get_ticks_msec() - started, f])
+	_inst = (load("res://tests/unit/" + f) as GDScript).new()
+	for m in _inst.get_method_list():
+		if (m.name as String).begins_with("test_"):
+			_tests.append(m.name)
+	_spent = Time.get_ticks_msec() - started
+
+
+func _close_file() -> void:
+	if _inst != null:
+		print("TIME %d ms %s" % [_spent, _files[_next - 1]])
+	_inst = null
+
+
+func _run_test(name: String) -> void:
+	var started := Time.get_ticks_msec()
+	_total += 1
+	_inst.current = "%s::%s" % [(_files[_next - 1] as String).get_basename(), name]
+	var before: int = _inst.failures.size()
+	var kept := {}
+	for n in root.get_children():
+		kept[n] = true
+	_inst.call(name)
+	_inst.free_owned()
+	if _inst.failures.size() > before:
+		_failed.append_array(_inst.failures.slice(before))
+	var left := _sweep(kept)
+	if not left.is_empty():
+		_leaks.append("%s left %s" % [_inst.current, ", ".join(left)])
+	_spent += Time.get_ticks_msec() - started
 
 
 func _report() -> void:

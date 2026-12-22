@@ -106,7 +106,7 @@ func _run(m: BossMove, steps: int = 400, dt: float = 0.05) -> void:
 func test_data_rig_and_mane() -> void:
 	check(SliceContent.BOSSES.has("Solarch"), "a boss-table kind")
 	eq(SliceContent.BOSSES["Solarch"].boss, "boss")
-	check(SliceContent.make_enemy("Solarch") is Solarch, "its own brain")
+	check(own(SliceContent.make_enemy("Solarch")) is Solarch, "its own brain")
 	check(ModelLibrary.has_recipe(ModelLibrary.id_for("Solarch")), "it has a rig")
 	var m := ModelLibrary.build(&"solarch", Color(0.9, 0.62, 0.22), Enums.Element.FIRE)
 	check(m.find_children("*mane*", "MeshInstance3D", true, false).size() >= 1, "the mane is a mesh of its own: the boss hides every \"*mane*\" node when it breaks")

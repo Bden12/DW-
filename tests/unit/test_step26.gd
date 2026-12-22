@@ -56,7 +56,7 @@ func test_hard_geyser_and_spore_trap() -> void:
 		"then it erupts for 15% on Hard")
 	var trap := FloorHazard.make(FloorHazard.Kind.POISON, Vector3.ZERO, Vector2(5, 5), 0.0, Enums.Mode.HARD)
 	near(trap.poison_rearm(), FloorHazard.POISON_REARM * 0.8, 0.0001, "a spore trap re-arms sooner")
-	eq(FloorHazard.make(FloorHazard.Kind.POISON, Vector3.ZERO).poison_rearm(), FloorHazard.POISON_REARM)
+	eq(own(FloorHazard.make(FloorHazard.Kind.POISON, Vector3.ZERO)).poison_rearm(), FloorHazard.POISON_REARM)
 	for n in [vent, trap, pc]:
 		n.free()
 

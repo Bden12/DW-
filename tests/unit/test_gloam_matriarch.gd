@@ -52,7 +52,7 @@ func _run(e: Enemy, done: Callable, steps: int = 200, dt: float = 0.05) -> void:
 func test_data_profile_moves_and_rig() -> void:
 	check(SliceContent.BOSSES.has("Gloam Matriarch"), "she is a boss-table kind")
 	eq(SliceContent.BOSSES["Gloam Matriarch"].boss, "boss")
-	check(SliceContent.make_enemy("Gloam Matriarch") is GloamMatriarch, "she gets her own brain")
+	check(own(SliceContent.make_enemy("Gloam Matriarch")) is GloamMatriarch, "she gets her own brain")
 	check(ModelLibrary.has_recipe(ModelLibrary.id_for("Gloam Matriarch")), "she has a rig")
 	check(EnemyProfiles.lookup("Gloam Matriarch") != null, "her profile resolves (she drives herself)")
 	for a in ["gm_ready", "gm_swell", "gm_leap", "gm_flop", "gm_sunk", "gm_rise", "gm_aim", "gm_lash", "gm_lodged", "gm_rain", "gm_topple", "gm_roar"]:

@@ -8,6 +8,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 SHOTS="${SHOTS:-/tmp/site_shots}"
+. tools/sh/env.sh   # python3 that works on Windows too
 OUT=site/media
 mkdir -p "$OUT"
 ff() { ffmpeg -v error -y "$@"; }

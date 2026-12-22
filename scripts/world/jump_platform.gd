@@ -125,6 +125,7 @@ static func make_log(a: Vector3, b: Vector3, p_size: Vector2 = Vector2(2.2, 2.4)
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # moved in physics ticks (the world's default is off)
 	sync_to_physics = true
 	_home = position
 	add_to_group("jump_platforms")

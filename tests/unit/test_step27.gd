@@ -237,7 +237,7 @@ func test_shop_and_hud_cover_every_type() -> void:
 		groups[e.group] = true
 	eq(groups.size(), 7, "the arms dealer stocks every weapon type")
 	var pc := _player("Mace")
-	var page := GameMenus._buy_page(MenuScreen.new(), pc, shop)
+	var page := GameMenus._buy_page(own(MenuScreen.new()), pc, shop)
 	eq(page.size(), 7, "its buy page starts with a page per type")
 	var t := pc.progress.tech
 	t.values[Enums.WeaponType.PIERCE] = 120.0

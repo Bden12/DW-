@@ -31,6 +31,15 @@ var _base_color: Color = Color.WHITE
 var _body_parts: Array[Node] = []
 
 
+func _init() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # moved in physics ticks (the world's default is off)
+
+
+## What is drawn on the body and animated every frame (effects, plates) hangs under this.
+func drawn() -> DrawnFrame:
+	return DrawnFrame.of(self)
+
+
 func set_stats(s: StatBlock, refill: bool = true) -> void:
 	var ratio := hp / max_hp if max_hp > 0.0 else 1.0
 	stats = s
@@ -255,7 +264,7 @@ func _sync_status_fx() -> void:
 		else:
 			fx = SpellFx.status_effect(kind, maxf(_body_height, 0.8), hit_radius() * 1.05)
 		if fx:
-			add_child(fx)
+			drawn().add_child(fx)
 			_status_fx[kind] = fx
 
 
@@ -440,6 +449,8 @@ func visual_position() -> Vector3:
 func snap_visual() -> void:
 	if _smoother:
 		_smoother.snap()
+	if has_node(^"Drawn"):
+		drawn().snap()
 	if is_inside_tree():
 		reset_physics_interpolation()   # Godot 4.4+: no native blend from the old spot
 

@@ -134,7 +134,7 @@ func test_region_def_reads_the_recipes_look_and_hunt_kinds() -> void:
 	eq(d.field_script, AetherworksField, "the field")
 	check(not d.recipes.packs.is_empty(), "the recipe set is read")
 	eq(d.look, AetherworksField.LOOK, "the region's look")
-	eq(AetherworksField.new().hunt_kinds(), ["Voltoad", "Bulwark", "Overseer"], "region 3's hunt kinds")
+	eq(own(AetherworksField.new()).hunt_kinds(), ["Voltoad", "Bulwark", "Overseer"], "region 3's hunt kinds")
 	for kind in [&"elite", &"rockslide", &"burrow", &"colour"]:
 		check(Encounter.RECIPES.has(d.event_recipe(kind)), "event %s has a recipe" % kind)
 	for id in Encounter.set_ids("aetherworks"):

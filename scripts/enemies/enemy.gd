@@ -471,7 +471,7 @@ func _build_markers() -> void:
 		_plate.pixel_size = 0.0050   # modest, so a pack of plates stays readable (GDD 16)
 		_plate.position.y = maxf(2.6, float(SliceContent.enemy_data(kind).get("height", 0.0)) + 0.9) \
 			+ (0.9 if _flyer() else 0.0)
-		add_child(_plate)
+		drawn().add_child(_plate)
 		_plate.scale = Vector3.ONE / scale.x   # constant on-screen size (and see _plate_tick)
 		_plate.modulate = VARIANT_COLORS[variant].lightened(0.35) if variant >= Enums.Variant.ELITE \
 			else Affinity.data(affinity).rim.lightened(0.3) if affinity != Affinity.Kind.NONE \
@@ -492,7 +492,7 @@ func _build_markers() -> void:
 		aura.omni_range = 2.5
 		aura.position.y = 1.0
 		aura.name = "VariantAura"
-		add_child(aura)
+		drawn().add_child(aura)
 	if shield > 0.0:
 		_build_shield_mesh()
 
@@ -511,7 +511,7 @@ func _build_shield_mesh() -> void:
 		_shield_mesh.material_override = mat
 		_shield_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_shield_mesh.position.y = body_mesh.position.y
-		add_child(_shield_mesh)
+		drawn().add_child(_shield_mesh)
 
 
 ## Rampager: it is a free-roaming Elite that learns as it fights (see Rampage).
@@ -522,7 +522,7 @@ func make_rampager() -> void:
 	_own_special = Rampage.own_ability(self)
 	rampage_seen.append(kind)
 	rampage_base_scale = scale.x
-	var aura := get_node_or_null("VariantAura") as OmniLight3D
+	var aura := get_node_or_null("Drawn/VariantAura") as OmniLight3D
 	if aura:   # the rage look: a hot red-orange glow, wider than an Elite's gold, so it reads at range
 		aura.light_color = Rampage.RAGE
 		aura.light_energy = Rampage.AURA_ENERGY
@@ -686,7 +686,7 @@ const AFFINITY_ARM_KINDS := ["Hexlantern"]
 func _affinity_fx() -> void:
 	var aura := Affinity.particles(affinity, false)
 	aura.position.y = 0.9 + (body_mesh.position.y if body_mesh else 0.0)
-	add_child(aura)
+	drawn().add_child(aura)
 	var joints: Array = []
 	if model:
 		if kind in AFFINITY_ARM_KINDS and not model.arms.is_empty():
@@ -802,7 +802,7 @@ func _refresh_marks(buffs: Array) -> void:
 	if _marks == null:
 		_marks = Node3D.new()
 		_marks.name = "BuffMarks"
-		add_child(_marks)
+		drawn().add_child(_marks)
 	for c in _marks.get_children():
 		c.queue_free()
 	_marks.position.y = maxf(2.15, body_top + 0.35) + body_mesh.position.y
@@ -908,7 +908,7 @@ func _flicker_shell() -> void:
 		_shell.material_override = mat
 		_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_shell.position.y = body_mesh.position.y
-		add_child(_shell)
+		drawn().add_child(_shell)
 	var m := _shell.material_override as StandardMaterial3D
 	m.albedo_color.a = 0.45
 	_shell.create_tween().tween_property(m, "albedo_color:a", 0.0, 0.25)
@@ -2542,7 +2542,7 @@ func _stars(seconds: float) -> void:
 		var a := TAU * i / 3.0
 		m.position = Vector3(cos(a), 0, sin(a)) * 0.45
 		ring.add_child(m)
-	add_child(ring)
+	drawn().add_child(ring)
 	var top := 1.3 + body_mesh.position.y
 	ring.position = Vector3(0, top, 0)
 	var tw := ring.create_tween()
@@ -3713,7 +3713,7 @@ func set_shield_mark(on: bool) -> void:
 	sp.transparent = true
 	sp.position.y = maxf(2.65, body_top + 0.85) + body_mesh.position.y + 0.55   # above the order icon
 	sp.scale = Vector3.ONE / maxf(scale.x, 0.1)
-	add_child(sp)
+	drawn().add_child(sp)
 	_shield_mark = sp
 
 
@@ -5687,7 +5687,7 @@ func set_order_mark(order_name: String) -> void:
 	sp.transparent = true
 	sp.position.y = maxf(2.65, body_top + 0.85) + body_mesh.position.y
 	sp.scale = Vector3.ONE / maxf(scale.x, 0.1)
-	add_child(sp)
+	drawn().add_child(sp)
 	_order_mark = sp
 
 

@@ -163,6 +163,7 @@ func test_patterns_beam_counts_and_ring_grows() -> void:
 
 func test_twin_bars_pass_in_the_middle() -> void:
 	var s := LaserHazard.security(LaserHazard.Kind.TWIN, Vector3.ZERO, Vector2(14, 14))
+	own(s)
 	var b: Array = s._sweep_beams(0.5)
 	near(b[0]["a"].y, b[1]["a"].y, 0.01, "they meet in the middle")
 
@@ -241,7 +242,7 @@ func test_minimap_shapes_and_codex() -> void:
 		check(Minimap.KIND_COLORS.has(k), "%s has a colour" % k)
 	for k in FloorHazard.Kind.values():
 		check(CompendiumText.HAZARD_TEXT.has(k), "codex text for hazard kind %d" % k)
-		check(FloorHazard.make(k, Vector3.ZERO).map_kind() != "", "map kind %d" % k)
+		check(own(FloorHazard.make(k, Vector3.ZERO)).map_kind() != "", "map kind %d" % k)
 	var l := LaserHazard.gate(Vector3.ZERO, 0.0, 6.0)
 	eq(l.map_kind(), "laser")
 	l.free()

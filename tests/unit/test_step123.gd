@@ -80,6 +80,7 @@ func test_roots_warn_then_bind_capped() -> void:
 
 func test_a_bound_player_does_not_move() -> void:
 	var pc := _player()
+	own(pc)
 	pc.statuses.apply(Enums.Status.BIND, 0.0, 0.0, false)
 	eq(pc.statuses.move_mult(), 0.0, "Bind roots the player, not only enemies")
 
@@ -202,8 +203,8 @@ func test_minimap_knows_the_new_kinds() -> void:
 		check(Minimap.KIND_COLORS.has(k), "%s has a colour" % k)
 		check(Minimap.HAZARD_MARKS.has(k), "%s has a mark besides its colour" % k)
 	check(Minimap.KIND_COLORS.toxic != Minimap.KIND_COLORS.poison, "toxic and spore differ")
-	eq(_hazard(FloorHazard.Kind.TOXIC).map_kind(), "toxic")
-	eq(_hazard(FloorHazard.Kind.ROOTS).map_kind(), "roots")
+	eq(own(_hazard(FloorHazard.Kind.TOXIC)).map_kind(), "toxic")
+	eq(own(_hazard(FloorHazard.Kind.ROOTS)).map_kind(), "roots")
 
 
 func test_marker_table() -> void:

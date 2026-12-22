@@ -191,7 +191,7 @@ func test_a_field_rampager_is_announced_glows_and_brings_more_prey() -> void:
 	for e in f.rampager_prey:
 		check(f.pack_enemies.has(e) and r.global_position.distance_to(e.global_position) < Rampage.PREY_RANGE,
 			"prey within its reach (%.1f m)" % r.global_position.distance_to(e.global_position))
-	var aura := r.get_node_or_null("VariantAura") as OmniLight3D
+	var aura := r.get_node_or_null("Drawn/VariantAura") as OmniLight3D
 	check(aura != null and aura.light_color == Rampage.RAGE and aura.omni_range == Rampage.AURA_RANGE, "it wears the red-orange rage aura")
 	# The message is emitted deferred (the arena connects after add_child) and the runner doesn't
 	# await, so check its text here rather than waiting a frame.

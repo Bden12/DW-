@@ -56,7 +56,7 @@ func _run(e: Enemy, done: Callable, steps: int = 400, dt: float = 0.05) -> void:
 func test_data_moves_and_rig() -> void:
 	check(SliceContent.BOSSES.has("Specimen Zero"), "a boss-table kind")
 	eq(SliceContent.BOSSES["Specimen Zero"].boss, "boss")
-	check(SliceContent.make_enemy("Specimen Zero") is SpecimenZero, "its own brain")
+	check(own(SliceContent.make_enemy("Specimen Zero")) is SpecimenZero, "its own brain")
 	check(ModelLibrary.has_recipe(ModelLibrary.id_for("Specimen Zero")), "it has a rig")
 	for a in ["sz_ready", "sz_flare", "sz_sweep", "sz_vent", "sz_recover", "sz_coil", "sz_lunge", "sz_slam", "sz_pinned", "sz_topple", "sz_roar"]:
 		check(EnemyMoves.KEYS.has(a), "%s is keyed" % a)

@@ -180,6 +180,7 @@ func test_the_ring_opens_it_and_phase_three_throws_two() -> void:
 func test_phases_change_the_arena_and_the_stats_are_a_royals() -> void:
 	var b := _lunarch()
 	var span := MoonHazard.bridge(FAR, Vector2(5, 10))
+	own(span)
 	b.spans = [span]
 	b.hp = b.max_hp * 0.6
 	b._check_phase()

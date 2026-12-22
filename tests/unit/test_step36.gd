@@ -268,7 +268,7 @@ func test_horn_reinforcements_emerge_and_fizzle_with_their_commander() -> void:
 
 
 func test_field_trip_zone_and_burrow_event() -> void:
-	check(&"burrow" in FieldArea.new().event_kinds(), "a burrow ambush field event")
+	check(&"burrow" in own(FieldArea.new()).event_kinds(), "a burrow ambush field event")
 	var forced: Array = [&"meteor", &"elite", &"rockslide", &"traveler", &"burrow"]
 	var f := SaltmereFlats.new()
 	f.rng.seed = 11

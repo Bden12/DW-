@@ -16,7 +16,17 @@ var cont_chosen := false
 var master_before := 0.0
 
 
+var _audit: InterpAudit   # INTERP_AUDIT=1: lists nodes moved in the wrong kind of frame
+
+
+func _finalize() -> void:
+	if _audit != null:
+		_audit.report()
+
+
 func _initialize() -> void:
+	if OS.get_environment("INTERP_AUDIT") == "1":
+		_audit = InterpAudit.new(self)
 	SaveService.erase(SAVE)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CFG))
 	GameSettings.path = CFG

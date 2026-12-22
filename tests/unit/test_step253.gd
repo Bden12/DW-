@@ -6,7 +6,7 @@ func test_flourish_timing() -> void:
 	check(ForgeFlourish.alpha_at(0.0) == 0.0 and ForgeFlourish.alpha_at(ForgeFlourish.DURATION) == 0.0, "the flourish fades in and out")
 	check(ForgeFlourish.alpha_at(0.2) > 0.9, "full strength early")
 	check(ForgeFlourish.grow_at(0.25) > 0.5, "it grows fast first (ease-out)")
-	check(ForgeFlourish.new("bogus").kind == "none", "an unknown kind reads as nothing changed")
+	check(own(ForgeFlourish.new("bogus")).kind == "none", "an unknown kind reads as nothing changed")
 	for k in ["reroll", "twist", "none"]:
 		check(ForgeFlourish.LOOKS.has(k), "look for " + k)
 

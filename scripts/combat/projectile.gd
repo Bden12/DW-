@@ -95,6 +95,7 @@ func show_landing(radius: float) -> void:
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # moved in physics ticks (the world's default is off)
 	var m := MeshInstance3D.new()
 	var s := SphereMesh.new()
 	s.radius = size

@@ -6,6 +6,7 @@ const SCALE := 0.25
 
 func _player() -> ScorePlayer:
 	var p := ScorePlayer.new()
+	own(p)
 	p.audible = false
 	p.set_area(&"flats")
 	return p

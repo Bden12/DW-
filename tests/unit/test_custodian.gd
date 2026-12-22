@@ -52,7 +52,7 @@ func _run(e: Enemy, done: Callable, steps: int = 200, dt: float = 0.05) -> void:
 func test_data_profile_moves_and_model() -> void:
 	check(SliceContent.BOSSES.has("Custodian"), "it is a boss-table kind")
 	eq(SliceContent.BOSSES["Custodian"].boss, "mini_boss")
-	check(SliceContent.make_enemy("Custodian") is Custodian, "it gets its own brain")
+	check(own(SliceContent.make_enemy("Custodian")) is Custodian, "it gets its own brain")
 	check(ModelLibrary.has_recipe(ModelLibrary.id_for("Custodian")), "it has a rig")
 	check(ModelLibrary.art_path(ModelLibrary.id_for("Custodian")) != "", "it has its Blender model")
 	eq(EnemyProfiles.family("Custodian"), &"robot")

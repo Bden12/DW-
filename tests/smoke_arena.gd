@@ -314,7 +314,17 @@ func _flag_value(flag: String) -> String:
 	return String(a[i + 1]) if i >= 0 and i + 1 < a.size() else ""
 
 
+var _audit: InterpAudit   # INTERP_AUDIT=1: lists nodes moved in the wrong kind of frame
+
+
+func _finalize() -> void:
+	if _audit != null:
+		_audit.report()
+
+
 func _initialize() -> void:
+	if OS.get_environment("INTERP_AUDIT") == "1":
+		_audit = InterpAudit.new(self)
 	if OS.get_cmdline_user_args().has("--region") and RegionDef.by_key(region_key) == null:
 		print("FAIL --region: unknown region '%s'" % region_key)
 		quit(1)
@@ -1964,7 +1974,7 @@ func _status_phase(player: PlayerController) -> void:
 			status_slowed = true
 	if is_instance_valid(_status_foe) and _status_foe.statuses.has(Enums.Status.RALLIED):
 		status_rallied = true
-		status_marked = status_marked or _status_foe.get_node_or_null("BuffMarks") != null
+		status_marked = status_marked or _status_foe.get_node_or_null("Drawn/BuffMarks") != null
 	if phase_time > 2.5 and not status_jolted:
 		player.statuses.clear_debuffs(true)
 		var evs: Array = []

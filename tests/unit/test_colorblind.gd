@@ -124,5 +124,5 @@ func test_readers_follow_the_mode() -> void:
 	GameSettings.set_value("colorblind", 0)
 	check(SignalPalette.stripes() == 0.0, "stripes off")
 	eq(SignalPalette.shot(Color(1, 0.1, 0.1)), Color(1, 0.1, 0.1), "rounds untouched when off")
-	var bar := Nameplate.build(Node3D.new())
+	var bar := Nameplate.build(own(Node3D.new()))
 	eq(bar.get_instance_shader_parameter("tint"), Color(0.9, 0.12, 0.1), "plate tint when off")

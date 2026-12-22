@@ -7,6 +7,21 @@ static var tree: SceneTree
 
 var failures: Array[String] = []
 var current: String = ""
+var _owned: Array[Node] = []
+
+
+## Hands a node the test builds to the runner, which frees it when the test ends (unless the test already did).
+## Returns it, so a builder can end with `return own(pc)`.
+func own(n: Node) -> Node:
+	_owned.append(n)
+	return n
+
+
+func free_owned() -> void:
+	for i in _owned.size():
+		if is_instance_valid(_owned[i]):
+			_owned[i].free()
+	_owned.clear()
 
 
 func check(cond: bool, msg: String) -> void:

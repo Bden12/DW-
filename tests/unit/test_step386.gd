@@ -25,8 +25,8 @@ class Host:
 		pass
 	func move_clamp(p: Vector3) -> Vector3:
 		return p
-	func move_add_piece(_n: Node) -> void:
-		pass
+	func move_add_piece(n: Node) -> void:
+		add_child(n)   # as the bosses do: a crater nobody adds is never freed
 	func move_shove(_p, _v: Vector3) -> void:
 		pass
 

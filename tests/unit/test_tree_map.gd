@@ -14,6 +14,7 @@ func _p() -> PlayerProgress:
 
 func _player(p: PlayerProgress) -> PlayerController:
 	var player := PlayerController.new()
+	own(player)
 	player.progress = p
 	player.form = SliceContent.form(&"cindrel")
 	return player
@@ -164,6 +165,7 @@ func test_shut_either_or_partner_offers_a_swap() -> void:
 ## the card; short of shards says so in words (and the map draws a padlock).
 func test_cost_shown_on_buyable_nodes() -> void:
 	var menu := MenuScreen.new()
+	own(menu)
 	var p := _p()
 	var tree: PassiveTree = _trees()[0]
 	var rich := GameMenus._tree_map_entries(menu, _player(p), tree)

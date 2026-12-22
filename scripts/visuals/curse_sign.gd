@@ -16,7 +16,8 @@ var _show := 0.0
 
 
 func _ready() -> void:
-	who = get_parent() as Node3D
+	if who == null:
+		who = get_parent() as Node3D
 	set_process(FxKit.enabled)
 
 

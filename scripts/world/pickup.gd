@@ -46,6 +46,7 @@ static func spawn(parent: Node, at: Vector3, p_kind: Kind, p_amount: int, p_loot
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # moved in physics ticks (the world's default is off)
 	_mesh = MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color

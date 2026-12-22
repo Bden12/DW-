@@ -80,7 +80,7 @@ if [ $unit = 1 ]; then
     # Each share gets its own user:// folder, so two never write the same save or settings file.
     data="$SF_LOGS/unit_user/$i"; mkdir -p "$data"
     appdata="$data"; command -v cygpath >/dev/null 2>&1 && appdata=$(cygpath -w "$data")
-    XDG_DATA_HOME="$data" APPDATA="$appdata" TEST_SHARD="$i/$shards" timeout 600 "$GODOT" --headless --path . \
+    XDG_DATA_HOME="$data" APPDATA="$appdata" TEST_SHARD="$i/$shards" timeout 600 "$GODOT" --headless --fixed-fps 60 --path . \
       --script res://tests/run_tests.gd > "$SF_LOGS/unit_$i.log" 2>&1 &
     unit_pids+=($!)
   done

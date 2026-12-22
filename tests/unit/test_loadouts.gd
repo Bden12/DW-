@@ -4,6 +4,7 @@ extends TestCase
 
 func _pc() -> PlayerController:
 	var pc := PlayerController.new()
+	own(pc)
 	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
 	return pc
 

@@ -273,7 +273,7 @@ class ArenaHost:
 
 func test_data_rig_and_moves() -> void:
 	check(SliceContent.BOSSES.has("Astrarch"), "a boss-table kind")
-	check(SliceContent.make_enemy("Astrarch") is Astrarch, "its own brain")
+	check(own(SliceContent.make_enemy("Astrarch")) is Astrarch, "its own brain")
 	check(ModelLibrary.has_recipe(ModelLibrary.id_for("Astrarch")), "it has a rig")
 	for a in ["as_ready", "as_starfall", "as_stamp", "as_kneel", "as_lines", "as_recover", "as_coil", "as_dash", "as_pinned", "as_topple", "as_roar"]:
 		check(EnemyMoves.KEYS.has(a), "%s is keyed" % a)

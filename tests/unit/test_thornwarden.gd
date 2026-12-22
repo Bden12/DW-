@@ -48,7 +48,7 @@ func _run(e: Enemy, done: Callable, steps: int = 120, dt: float = 0.05) -> void:
 func test_data_profile_moves_and_model() -> void:
 	check(SliceContent.BOSSES.has("Thornwarden"), "it is a boss-table kind")
 	eq(SliceContent.BOSSES.Thornwarden.boss, "mini_boss")
-	check(SliceContent.make_enemy("Thornwarden") is Thornwarden, "it gets its own brain")
+	check(own(SliceContent.make_enemy("Thornwarden")) is Thornwarden, "it gets its own brain")
 	check(ModelLibrary.has_recipe(ModelLibrary.id_for("Thornwarden")), "it has a rig")
 	check(ModelLibrary.art_path(ModelLibrary.id_for("Thornwarden")) != "", "it has its Blender model")
 	var p := EnemyProfiles.of("Thornwarden")

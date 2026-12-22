@@ -290,7 +290,7 @@ func test_enemy_buffs_show_in_gold() -> void:
 	e.apply_status(Enums.Status.FORTIFIED)
 	e._update_buff_look()
 	check(e._marks_key != "", "buffs build a key")
-	var marks := e.get_node_or_null("BuffMarks")
+	var marks := e.get_node_or_null("Drawn/BuffMarks")
 	check(marks != null and marks.get_children().filter(func(c): return c is Sprite3D).size() == 2,
 		"a gold mark per buff")
 	check(e._buff_fx.has(Enums.Status.RALLIED), "Rallied gives off gold motes")
