@@ -114,9 +114,9 @@ static func _twist(rng: RandomNumberGenerator, g: GearItem) -> String:
 
 # --- Shatter ----------------------------------------------------------------------------------------
 
-## What a shatter gives back besides the chips: {"cores", "parts", "stones"}, worked out from the piece's levels.
+## What a shatter gives back besides the chips: {"cores", "parts", "stones", "glass"}, worked out from the piece's levels.
 static func refund(g: GearItem) -> Dictionary:
-	var out := {"cores": 0, "parts": 0, "stones": 0}
+	var out := {"cores": 0, "parts": 0, "stones": 0, "glass": Tuning.AETHERFORGE_COST if g.aetherforged else 0}
 	if g.is_weapon() and g.prime:
 		for l in range(1, g.prime_level + 1):
 			out.parts += Dismantle.upgrade_cost(l)
@@ -137,6 +137,8 @@ static func refund_text(g: GearItem) -> String:
 		parts.append("%d %s" % [r.parts, Dismantle.component_name(g)])
 	if r.stones > 0:
 		parts.append("%d %s" % [r.stones, Sapstones.name_of(Reroll.stone_grade(g))])
+	if r.glass > 0:
+		parts.append("%d Faultglass" % r.glass)
 	return ", ".join(parts)
 
 
@@ -152,4 +154,6 @@ static func _shatter(p: PlayerProgress, g: GearItem) -> void:
 		m[Dismantle.component_id(g)] = int(m.get(Dismantle.component_id(g), 0)) + int(r.parts)
 	if r.stones > 0:
 		Sapstones.add(p, Reroll.stone_grade(g), r.stones)
+	if r.glass > 0:
+		p.inventory.add_material(Aetherforge.GLASS, r.glass)
 	p.inventory.remove_gear(g)

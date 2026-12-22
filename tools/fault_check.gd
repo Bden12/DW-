@@ -204,4 +204,18 @@ func _late(pr: PlayerProgress) -> void:
 	arena._leave_place("out")
 	await _frames(200)
 	_ok(arena.zone == "camp" and pr.fault_key == TIER, "walking out keeps the key")
+	# Step 410: the tenth timed Fault at the Aetherforge tier pays a Faultglass and a themed cache.
+	_ok(Aetherforge.glass(pr) == 0 and pr.fault_timed == 0, "no Faultglass so far")
+	pr.fault_key = Tuning.AETHERFORGE_TIER
+	pr.fault_timed = Tuning.FAULT_CACHE_EVERY - 1
+	_ok(arena.enter_fault(p, Tuning.AETHERFORGE_TIER), "in at the Aetherforge tier")
+	f = _fault()
+	f.fault.start()
+	f.fault.state = FaultRun.State.WARDEN
+	f.gate.open()
+	_ok(await _clear(f.warden_room), "its Warden falls in time")
+	_ok(Aetherforge.glass(pr) == 1 and BuildTargets.caches(pr) == 1, "a Faultglass and a cache")
+	_ok(arena._fault_line().contains("themed cache"), "the message says so")
+	var back := SaveService.load_progress(SAVE)
+	_ok(back != null and Aetherforge.glass(back) == 1 and BuildTargets.caches(back) == 1 and back.fault_timed == Tuning.FAULT_CACHE_EVERY, "saved at once")
 	_done()

@@ -1654,6 +1654,13 @@ const FAULT_BONUS_CAP := 0.06
 const FAULT_TIER_SHARES := [0.2, 0.4]
 ## A Distorted clear on Nightmare is worth a key of its distortion value over this.
 const FAULT_KEY_DISTORT := 3
+## Step 410 (docs/PLAN-top-tier.md D3, D7): a Fault closed inside the clock at this tier or higher pays one Faultglass, and
+## every FAULT_CACHE_EVERY-th of them a themed cache: one Mythic in a theme you pick, always of FAULT_CACHE_GRADE.
+const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier 10 (GDD 09)
+const AETHERFORGE_COST := 5            # Faultglass
+const AETHERFORGE_BONUS := 0.25        # of the piece's own ATK or armor stats
+const FAULT_CACHE_EVERY := 10
+const FAULT_CACHE_GRADE := Enums.Grade.OMEGA
 
 # --- The Long Wager (step 397; GDD 23) --------------------------------------------------------
 ## Every number here is a first guess: the owner's playtest and the balance pass set them.

@@ -1,6 +1,6 @@
 # 11 · Endgame systems (designed now, built after the slice)
 
-> **Plan:** [PLAN-top-tier.md](../PLAN-top-tier.md) (owner's decisions, 22 Dec 2026). Full corruption is built (steps 405-406); Aetherforged and Pure-cut are not.
+> **Plan:** [PLAN-top-tier.md](../PLAN-top-tier.md) (owner's decisions, 22 Dec 2026). Full corruption (steps 405-406) and Aetherforged (step 410) are built; Pure-cut is not.
 
 ## Corruption (the gamble)
 **Built, steps 405-406** (`Ascension`, `Implicits`, `Tuning.ASCEND_*` / `IMPLICITS`; pages `GameMenus._well_root`, `_ascend_*`, `_seed_page`).
@@ -110,7 +110,7 @@ Overload (the Zenith Sovereign on Nightmare).
   `FaultDungeon` (a `DungeonBase` on Nightmare with the tier as its Overload level), `FaultGate`;
   `TestArena.enter_fault`, `GameMenus._fault_page`, `Tuning.FAULT_*`. Checks: `tests/unit/test_step401.gd`,
   `tools/fault_check.gd`; view: `screenshot_fault`.
-- **Not built:** everything under Leaderboard and Chase layers, the other Wardens, the Moonwell Sanctum's and the Orrery
+- **Not built:** everything under Leaderboard, most of Chase layers, the other Wardens, the Moonwell Sanctum's and the Orrery
   Citadel's rooms, keys from the Deep. Step 407 measured how high builds get on these numbers
   (GDD 09); whether 11 minutes, six rooms and the fall costs feel right is for a playtest.
 
@@ -146,8 +146,13 @@ Overload (the Zenith Sovereign on Nightmare).
   online (Steam) boards.
 
 **Chase layers** (owner's picks; on top of Mythic, Prime and Ascended):
-- **Aetherforged**: a Mythic from Fault tier 6+ (was 25; step 407) can be Aetherforged (+25% to its stats,
-  a distinct glow). **Pure-cut**: every roll at its top; the first Pure-cut is guaranteed at tier 9 (was 70; step 407), rare
+- **Aetherforged** (built, step 410; its glow is plan row T7): a Fault of tier 6+ closed inside the clock pays one
+  **Faultglass**. At the Forge, 5 of them Aetherforge a Mythic, worn or bagged: +25% to its own ATK or armor stats, never its
+  affixes or chips. Certain, once per piece, closed after an ascend; a shatter gives the glass back (`Aetherforge`).
+- **Themed Fault cache** (step 410): every 10th of those timed Faults (`PlayerProgress.fault_timed`) also pays a cache. Open it
+  at the Forge and pick a theme, as for goal chests: one Mythic with a perk and a unique, **always Omega**
+  (`BuildTargets.open_cache`, `Tuning.FAULT_CACHE_*`).
+- **Pure-cut**: every roll at its top; the first Pure-cut is guaranteed at tier 9 (was 70; step 407), rare
   after that. The dream item stacks every layer, each from a different activity:
   "Pure-cut Prime Oathblade Omega +10, *the Stormcaller*" (boss drop → Fault tier → Forge → Blightseed).
 - **Chip empowerment**: each timed Fault clear gives one attempt to raise a Delta chip's level; the

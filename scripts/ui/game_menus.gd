@@ -49,7 +49,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 	var worn := worn_for(player, g)
 	var e := {"text": g.row_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
-		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
+		"subtitle": "%s%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity], "  ·  Aetherforged" if g.aetherforged else "",
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
 		"equipped": eq.is_equipped(g), "locked": g.locked,
 		"new_of": g,   # step 377: the row shows NEW until it has been highlighted (MenuScreen._see_new)
@@ -1989,6 +1989,17 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 		"desc": "Raise a worn or bagged piece one Mk at a time, up to Mk %d: each adds %d%% to its own ATK or armor stats. Gold, more each Mk, and a Sapstone at Mk %s. Lost if you sell or dismantle the piece." % [
 			Tuning.MASTERWORK_MAX, roundi(Tuning.MASTERWORK_PER_LEVEL * 100), " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v)))],
 		"action": func(): menu.push("Masterwork: choose an item", func(): return _forge_masterwork_items(menu, player))})
+	# Step 410: the Fault's chase layers.
+	if sp.overload_open:
+		out.append({"text": "Aetherforge", "icon": "upgrade", "tag": "%d Faultglass" % Aetherforge.glass(sp),
+			"desc": "Raise a Mythic's own ATK or armor stats by %d%%, once, for %d Faultglass. It never fails. An Aether Fault of tier %d or higher closed inside the clock pays one Faultglass." % [
+				roundi(Tuning.AETHERFORGE_BONUS * 100), Tuning.AETHERFORGE_COST, Tuning.AETHERFORGE_TIER],
+			"action": func(): menu.push("Aetherforge: choose a Mythic", func(): return _forge_aether_items(menu, player))})
+		var ncache := BuildTargets.caches(sp)
+		out.append({"text": "Themed Fault caches", "icon": "bag", "tag": "%d held" % ncache, "disabled": ncache < 1,
+			"desc": "Open one, pick a theme, and it holds a Mythic %s inside it. Every %dth timed Fault of tier %d or higher pays one; the next is %d away." % [
+				Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE], Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER, FaultRun.to_next_cache(sp)],
+			"action": func(): menu.push("Fault cache: choose a kind", func(): return _forge_chest_kinds(menu, player, true))})
 	# Step 223 (R3-18): the lab's schematics, once you have found one.
 	var nsch := Schematics.known_ids(sp).size()
 	if nsch > 0:
@@ -2056,6 +2067,47 @@ static func _forge_masterwork_confirm(menu: MenuScreen, player: PlayerController
 				player.recompute_stats()
 				menu.flash("%s is now Mk %d." % [g.display_name(), g.masterwork])
 				menu.refresh()},
+		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
+
+
+## Step 410: every Mythic the Forge can still work on, worn first; one already Aetherforged says so.
+static func _forge_aether_items(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var pool: Array = p.equipment.pieces()
+	pool.append_array(p.inventory.gear)
+	for g in pool:
+		var item: GearItem = g
+		if item.rarity < Enums.Rarity.MYTHIC or item.is_ascended():
+			continue
+		var fe := gear_entry(player, item, {"tag": "done" if item.aetherforged else "%d / %d Faultglass" % [Aetherforge.glass(p), Tuning.AETHERFORGE_COST]})
+		fe.erase("compare")
+		fe["disabled"] = item.aetherforged
+		fe["action"] = func(): menu.push("Aetherforge %s" % item.base_name(), func(): return _forge_aether_confirm(menu, player, item))
+		out.append(fe)
+	if out.is_empty():
+		out.append({"text": "(no Mythic gear)", "icon": "lock", "disabled": true,
+			"desc": "Only a Mythic that hasn't ascended can be Aetherforged."})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_aether_confirm(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
+	var p := player.progress
+	var why := Aetherforge.blocker(p, g)
+	return [
+		{"text": "Aetherforge: +%d%% %s" % [roundi(Tuning.AETHERFORGE_BONUS * 100), "ATK" if g.is_weapon() else "armor stats"], "icon": "upgrade",
+			"tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+			"desc": "Takes %d Faultglass; you have %d. It works on the piece's own stats, not its affixes or chips. Once per piece, for good." % [
+				Tuning.AETHERFORGE_COST, Aetherforge.glass(p)],
+			"action": func():
+				if not Aetherforge.forge(p, g):
+					menu.flash("Not yet: %s." % Aetherforge.blocker(p, g))
+					return
+				player.recompute_stats()
+				menu.play_forge("reroll")
+				menu.flash("%s is Aetherforged." % g.base_name())
+				menu.back()},
 		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
 
 
@@ -2174,32 +2226,33 @@ static func _forge_reroll_pay(menu: MenuScreen, player: PlayerController, g: Gea
 	return out
 
 
-static func _forge_chest_kinds(menu: MenuScreen, player: PlayerController) -> Array:
+## `cache`: a themed Fault cache (step 410) instead of a goal chest; the same themes.
+static func _forge_chest_kinds(menu: MenuScreen, player: PlayerController, cache := false) -> Array:
 	var kinds := [["A status", "status", BuildTargets.statuses()], ["A weapon family", "wfam", BuildTargets.weapon_families()],
 		["An armor family", "afam", BuildTargets.armor_families()]]
 	var out: Array = []
 	for k in kinds:
 		var themes: Array = k[2]
-		out.append({"text": k[0], "icon": "bag", "desc": "Pick %s theme for the chest." % String(k[0]).to_lower(),
-			"action": func(): menu.push(k[0], func(): return _forge_chest_themes(menu, player, themes))})
+		out.append({"text": k[0], "icon": "bag", "desc": "Pick %s theme for the %s." % [String(k[0]).to_lower(), "cache" if cache else "chest"],
+			"action": func(): menu.push(k[0], func(): return _forge_chest_themes(menu, player, themes, cache))})
 	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
 
-static func _forge_chest_themes(menu: MenuScreen, player: PlayerController, themes: Array) -> Array:
+static func _forge_chest_themes(menu: MenuScreen, player: PlayerController, themes: Array, cache := false) -> Array:
 	var p := player.progress
 	var out: Array = []
-	var why := BuildTargets.chest_blocker(p)
+	var why := BuildTargets.cache_blocker(p) if cache else BuildTargets.chest_blocker(p)
 	for t in themes:
 		var theme: Dictionary = t
 		out.append({"text": theme.name, "icon": "bag", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
-			"desc": "Opens one chest: Rare or better gear in this theme, with a perk.",
+			"desc": "Opens one cache: a Mythic %s in this theme, with a perk." % Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE] if cache else "Opens one chest: Rare or better gear in this theme, with a perk.",
 			"action": func():
 				var rng := RandomNumberGenerator.new()
 				rng.randomize()
-				var g := BuildTargets.open_chest(p, theme, rng)
+				var g := BuildTargets.open_cache(p, theme, rng) if cache else BuildTargets.open_chest(p, theme, rng)
 				if g:
-					menu.flash("The chest held %s." % g.full_name())
+					menu.flash("The %s held %s." % ["cache" if cache else "chest", g.full_name()])
 					menu.back()
 					menu.back()
 					menu.refresh()})
@@ -2565,8 +2618,9 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 	var p := player.progress
 	var out: Array = []
 	var key := FaultRun.key_of(p)
-	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers; too late and it keeps its tier, but the run still pays.\n\nA fall costs %d seconds, and each one costs more than the last." % [
-		roundi(Tuning.FAULT_TIME / 60.0), roundi(Tuning.FAULT_FALL_COST)]
+	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers; too late and it keeps its tier, but the run still pays. From tier %d, a Fault closed in time also pays a Faultglass, and every %dth a themed cache: a Mythic %s of a kind you pick.\n\nA fall costs %d seconds, and each one costs more than the last." % [
+		roundi(Tuning.FAULT_TIME / 60.0), Tuning.AETHERFORGE_TIER, Tuning.FAULT_CACHE_EVERY, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE],
+		roundi(Tuning.FAULT_FALL_COST)]
 	if key == 0:
 		out.append({"text": "Locked", "icon": "lock", "disabled": true, "tag": "Sovereign on Nightmare",
 			"desc": "Beat the Zenith Sovereign on Nightmare to open Overload and Aether Faults.\n\n" + rules})

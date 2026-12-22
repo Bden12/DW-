@@ -11,6 +11,7 @@ extends SceneTree
 ##   evoform / evotree — one branch's page and its read-only tree map (step 350)
 ##   reroll — the Forge reroll page: old and new perk side by side (step 165)
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
+##   aetherforge — the Forge's Mythics: one Aetherforged, one with the Faultglass for it (step 410)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   fault  — the Aether Fault gate's page (step 401)
@@ -317,6 +318,18 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_forge(m, player)
 				var picked: Array = PrimeUpgrade.auto_pick(prime, p)
 				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime, picked))
+			"aetherforge":
+				p.overload_open = true
+				p.inventory.add_material(Aetherforge.GLASS, 2 * Tuning.AETHERFORGE_COST)
+				p.items_held[BuildTargets.CACHE_ITEM] = 2
+				var cr := RandomNumberGenerator.new()
+				cr.seed = 12
+				for fam in ["Longblade", "Rifle"]:
+					BuildTargets.open_cache(p, BuildTargets.weapon_family_theme(fam), cr)
+				Aetherforge.forge(p, p.inventory.gear[-2])
+				var fm: MenuScreen = arena.menu
+				GameMenus.open_forge(fm, player)
+				fm.push("Aetherforge: choose a Mythic", func(): return GameMenus._forge_aether_items(fm, player))
 			"blightwell", "corrupt", "ascend", "ascend_card":   # step 398: the device in camp, and its page; step 406: a seed's odds, an ascended card
 				player.global_position = FrontierCamp.ORIGIN + FrontierCamp.HOOKS["blightwell"] + Vector3(-2.6, 0.1, -0.4)
 				player.rotation.y = -PI / 2
