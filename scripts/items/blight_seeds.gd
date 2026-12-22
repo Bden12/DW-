@@ -3,7 +3,7 @@ extends RefCounted
 ## Blightseeds (GDD 11 "Blightseeds: where they come from", step 340 R4-24): typed, rare, never guaranteed. Only bosses of
 ## `Tuning.SEED_MIN_LEVEL` or more drop them, on Hard or harder (`Tuning.SEED_CHANCE`, +0.25% per Overload level, capped).
 ## Each boss has its own pool of 2-3 types, so the right seed means farming the right boss. No pity. The seed is a material
-## `seed_<type>` (the Forge's corruption spends it with the endgame, GDD 11).
+## `seed_<type>` (the Blightwell's corruption spends it with the endgame, GDD 11).
 
 const TYPES: Array[StringName] = [&"slash", &"pierce", &"blunt", &"crush", &"shot", &"blast", &"force", &"armor", &"relic"]
 

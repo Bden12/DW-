@@ -35,7 +35,7 @@ the build decides what happens.
 | Form traits | Each form has a **signature trait**, and on evolving you **pick 1 of 3 minor traits** |
 | Spells | The form keeps its **elemental attack line**; **utility spells come from gear** (Sage boards, relics, drops) |
 | Prime | At +3, +6 and +10, **choose 1 of 2 family-specific effects** |
-| Trade-offs | **Both**: "glass" chips and perks with real downsides drop from Hard; an **early, lighter corruption** at the Forge (reroll / twist, no shatter); full corruption stays endgame (GDD 11) |
+| Trade-offs | **Both**: "glass" chips and perks with real downsides drop from Hard; an **early, lighter corruption** at the Blightwell (reroll / twist, no shatter); full corruption stays endgame (GDD 11) |
 | Weapon lock-in | **Mild catch-up tech** for types below your best (see Catch-up tech) |
 | Statuses | **Apply + payoff + reactions**: every family applies something, pieces pay off on statused enemies, some statuses combine |
 | Elements | **Infusing a weapon with an element makes its hits apply that element's status**, plus a premium **element skill tree** |
@@ -221,7 +221,7 @@ new layout refunds every form-tree shard. Content, the radial page and balance a
 - **Forge reroll** (**settled**, step 165, B10): reroll one perk or affix on an item (Sapstones or components, plus gold, rising per reroll); the rest locks; pay, see old vs new, keep either. See GDD 06.
 - **Early corruption** (**settled**, step 169, B11; GDD 06 `Corruption`): a lighter gamble, once per item: reroll or twist into a glass perk, **never shatter**. Full corruption
   (GDD 11) stays endgame.
-- **Targeted rewards** (**settled**, step 165, B10): goal chests let you pick a status, weapon family or armor family; the Curio Trader restocks on a new theme at every return to camp. See GDD 06. B11's early corruption plugs into the same Forge reroll pages (`Reroll`).
+- **Targeted rewards** (**settled**, step 165, B10): goal chests let you pick a status, weapon family or armor family; the Curio Trader restocks on a new theme at every return to camp. See GDD 06. B11's early corruption builds on `Reroll` but has its own device, the Blightwell (step 398).
 
 ### Catch-up tech
 Tech gain for any type below your highest is multiplied by ×1.5 (owner) until it reaches about half of your

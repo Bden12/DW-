@@ -5,7 +5,7 @@ wave you see three modifiers: take one and push on, or cash out. Standalone: it 
 Faults (GDD 11), has no timer to beat and no ranked board.
 
 **Status of each part:** *settled* = the owner's call. *Proposed* = a default nobody has objected to yet; every
-number here is proposed until the balance pass. The reward list is still to be designed.
+number here is proposed until the balance pass.
 
 ## Settled (owner, 22 Dec 2026)
 - **Standalone.** Not tied to Aether Faults, their keys or their ladder.
@@ -16,6 +16,8 @@ number here is proposed until the balance pass. The reward list is still to be d
 - **The arena switches** and has all kinds of floor hazards and traps.
 - **After each wave, one pick from three random modifiers.** Every modifier is a **burden**: no boons, no deals.
 - **The pot also holds gear you can see:** one item every 5 waves, lost with the rest.
+- **Rewards:** wager relics, a pledge that decides what gear you win, and upgrade materials found nowhere else
+  ([Rewards](#rewards)). No plain stat rewards, so the mode is never mandatory.
 
 ## The loop
 1. **Enter** from a device in the camp, on any mode you have open. The pot is 0. Gear is locked for the run
@@ -143,12 +145,58 @@ The last column is pot / (pot + next pay): the point where pushing and stopping 
 early waves feel easy to push and late ones don't. At about 90 s a wave with its break, wave 10 is 15 minutes in and
 wave 20 is 30.
 
-**Gear in the pot.** Clearing waves 5, 10, 15 ... adds one item, shown on the HUD and at every break with its rarity and
-perk, and better the deeper it was won. It pays out with the marks or is lost with them; Pickpocket steals marks only.
-
 **Deep starts need one rule (proposed).** Paid by depth, starting at wave 16 and cashing out after one wave would earn
 about 430 marks a minute with almost nothing at risk, against 170 for a full run from wave 1 to 16. So **n counts waves cleared in this run**, not depth;
-the stakes you start with count in full. The modifiers a deep start carries are rolled for you and shown before you enter.
+the stakes you start with count in full. The pledge's guarantees and the material odds below count the same way. The modifiers a deep start carries are rolled for you and shown before you enter.
+
+## Rewards
+Settled by the owner (22 Dec 2026): the relics, the pledge with a marks shop behind it, the first four materials and
+Blightsalt being drop-only. Numbers and prices are proposed.
+
+**The pledge: you decide what you win.** Before entering you name a weapon type, a weapon family, an armor core or a
+board. Every gear item in the pot is that kind (`BuildTargets` themes already cover these). One item joins the pot every 5
+waves, shown on the HUD and at each break, and the depth guarantees its quality; its grade follows the mode (GDD 10):
+
+| Waves cleared | The item is at least |
+|---|---|
+| 5 | Rare |
+| 10 | Epic |
+| 15 | Epic, and you choose its perk |
+| 20 and every 5 after | Legendary, and you choose its perk |
+
+**Wager relics: a burden turned on your enemies.** Slot-2 relics (GDD 06), each a `BuildEvents` rule. Clear 5 waves
+carrying a modifier and cash out, and its relic can be bought with Wagermarks. No luck involved.
+
+| Relic | Unlocked by | Effect |
+|---|---|---|
+| **Bottled Storm** | Storm chaser | every 10th hit releases a small tornado that hunts enemies |
+| **Second Shadow** | Your shadow | a shadow repeats your charged attack 3 s later |
+| **Stolen Crown** | The crown | killing an Elite crowns you: half damage taken for 8 s |
+| **Soul Leash** | Stray souls | a kill frees a soul that strikes the next enemy |
+| **Echo Debt** | Echoed pain | your crits land again 3 s later at half strength |
+| **Countdown Heart** | Borrowed time | kill 5 enemies within 10 s and the last one explodes |
+
+**Materials found only here.**
+
+| Material | Does | Rarity |
+|---|---|---|
+| **Blightsalt** (owner's idea) | clears an item's corruption mark (`GearItem.warped`) so it can be corrupted again; it keeps what the last roll did | very rare, **never sold** |
+| **Mastery Etching** | gives a weapon its second mastery slot (otherwise a 12% roll on Epic or better drops) | very rare |
+| **Perk Imprint** | moves a perk to another item of the same family and destroys the first | rare |
+| **Cold Slag** | resets an item's reroll price (it climbs to 5x) | uncommon |
+
+- The odds of a very rare or rare material, per wave cleared: 2% on waves 10-19, 4% on 20-29, 6% from 30. That is about 1 run in 5 that
+  reaches wave 20 and 1 in 2 that reaches wave 30. It sits in the pot in plain sight and is lost with it.
+- **Kept for later:** Ascent Core (an item up one grade, to the mode's best), Binding Thread (protects one perk or affix
+  during a corruption), Socket Drill (+1 chip slot, up to 5). No extra Masterwork levels: raw stats would make this mode mandatory.
+- **Watch when full corruption is built** (GDD 11: ascend 20%, shatter 10%). With unlimited Blightsalt an item would ascend before
+  it shatters two times in three, so its odds are part of that balance pass.
+
+**The marks shop** (the fallback after bad luck): the relics you unlocked, a chest of a family you pick, Cold Slag, the
+**Loaded Die** (one reroll of the three offers per run), and looks (tornado, shadow and crown effects for your creature). A
+camp trophy shows your best wave. Price anchor: a relic costs about 6,000 marks, one wave 20 run or five wave 10 runs on Normal.
+
+**Maybe:** a pledge streak (three cash-outs in a row at wave 10 or deeper make the next item better; dying resets it).
 
 ## What exists and what is new
 | Reuse | New |
@@ -169,6 +217,5 @@ the stakes you start with count in full. The modifiers a deep start carries are 
 5. Balance, sound, polish.
 
 ## Open
-- What Wagermarks buy. Proposed direction: relics that change how you play (no plain stats), one reroll of the offers per
-  run, looks and a camp trophy, with the best items also asking for a best wave of 10, 20 or 30.
+- Shop prices, and which best wave each relic asks for.
 - Where the device stands in the camp, and who keeps it.

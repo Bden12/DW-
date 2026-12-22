@@ -55,7 +55,7 @@ RULES = [
      ["region gloamfen at dungeon"], "region 2's dungeon, Blightroot Hollow and its bosses (starts at its door)"),
     (r"/rot_",
      ["region gloamfen at siege"], "region 2's siege (rot caches, sacs, the Blightheart)"),
-    (r"gloamfen|blight|gloam_",
+    (r"gloamfen|blight(?!well)|gloam_",
      ["region gloamfen"], "region 2 (Gloamfen field and everything after it)"),
     (r"spire_leviathan|floor_hazard|hazard_surface|elite_traits",
      ["spire", "late"], "the Leviathan, floor hazards or elite traits: the Spire run and the late phases"),
@@ -163,6 +163,7 @@ CASES = [
     (["scripts/enemies/enemy.gd"], ["--split"]),
     (["scripts/enemies/elite_traits.gd"], ["--split"]),
     (["scripts/world/dungeon_door.gd"], ["--smoke"]),
+    (["scripts/world/blightwell.gd"], ["--smoke"]),   # the camp's corruption device, not region 2
     (["scripts/items/boss_uniques.gd"], ["--spire"]),
 ]
 SMOKE_BOT = "tests/smoke_arena.gd"

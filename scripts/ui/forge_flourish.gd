@@ -1,6 +1,6 @@
 class_name ForgeFlourish
 extends Control
-## Step 253 (docs/PLAN-vfx.md V9, audit A8): the Forge's corruption and reroll result, drawn over the
+## Step 253 (docs/PLAN-vfx.md V9, audit A8): the Blightwell's corruption and the Forge's reroll result, drawn over the
 ## menu like EvolutionSequence but short (about 1 s) and see-through, so the result text stays
 ## readable. The kind is also the shape (colour is never the only signal):
 ##   reroll: aether-blue ring with six spokes     twist: a violet jagged star

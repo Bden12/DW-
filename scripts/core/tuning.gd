@@ -1207,7 +1207,7 @@ const GLASS_CHIP_VALUES := {
 }
 const GLASS_DOWN_RATIO := {"power": 0.6, "focus": 0.5, "haste": 0.6, "keen": 0.5}
 ## Per Enums.Mode: the share of chip drops that are glass, and of gear drops that roll a glass perk instead of
-## the family's. Normal never drops glass (use the Forge twist).
+## the family's. Normal never drops glass (use the Blightwell's twist).
 const GLASS_CHIP_CHANCE := [0.0, 0.08, 0.12, 0.16]
 const GLASS_PERK_CHANCE := [0.0, 0.08, 0.12, 0.16]
 ## Glass perks: id -> {name, slot (weapon|armor), stat (power|crit|focus|haste), up, text}. `down` is the extra
@@ -1219,7 +1219,7 @@ const GLASS_PERKS := {
 	&"glass_mind": {"name": "Glass Mind", "slot": "armor", "stat": "focus", "up": 0.25, "what": "spell power and healing"},
 	&"glass_stride": {"name": "Glass Stride", "slot": "armor", "stat": "haste", "up": 0.08, "what": "attack and run speed"},
 }
-## Early corruption at the Forge (GDD 22, step 169): once per item, never shatters. Odds sum to 1.
+## Early corruption at the Blightwell (GDD 22, step 169): once per item, never shatters. Odds sum to 1.
 ## "reroll" changes one random perk or affix, "twist" swaps the perk for a glass one, "none" spends the price
 ## and changes nothing (the item stays open to try again). Price by grade: gold plus a Sapstone of its tier.
 const CORRUPT_ODDS := {"reroll": 0.45, "twist": 0.40, "none": 0.15}
