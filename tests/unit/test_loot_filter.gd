@@ -33,7 +33,7 @@ func test_matches_rarity_or_grade() -> void:
 	check(LootFilter.matches(p, _w(1, Enums.Rarity.EPIC)), "Beta or below takes a Beta Epic")
 	check(not LootFilter.matches(p, _w(2, Enums.Rarity.COMMON)), "a Gamma stays")
 	_filter(2, 1)
-	check(LootFilter.matches(p, _w(4, Enums.Rarity.RARE)), "either filter is enough")
+	check(not LootFilter.matches(p, _w(4, Enums.Rarity.RARE)), "both set must both hold (step 372)")
 	var prime := SliceContent.prime_longblade()
 	check(not LootFilter.matches(p, prime), "never a Prime")
 	var bought := _w(0, Enums.Rarity.COMMON)
