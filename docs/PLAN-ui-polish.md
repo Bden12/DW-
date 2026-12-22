@@ -43,7 +43,7 @@ Batches 1 and 2 don't share a hot file, so they can run side by side once M4 is 
 | Options are on the title screen only; reaching them ends a dungeon run | U4 | done (Step 376) |
 | Nothing marks which gear is new | U5 | done (Step 377) |
 | Goals are only visible at the Shardkeeper and in the Compendium | U6 | done (Step 383) |
-| Changing builds means changing every piece by hand | U7 | open |
+| Changing builds means changing every piece by hand | U7 | ✅ step 382 |
 | Several HUD labels are 13 px on the 1600 x 900 canvas, with no size option | U8 | open |
 
 ## Prompts
