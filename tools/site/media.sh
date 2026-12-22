@@ -8,7 +8,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 SHOTS="${SHOTS:-/tmp/site_shots}"
-. tools/sh/env.sh   # python3 that works on Windows too
+. tools/sh/env.sh   # $PYTHON, a Python that runs on Windows too
 OUT=site/media
 mkdir -p "$OUT"
 ff() { ffmpeg -v error -y "$@"; }
@@ -39,7 +39,7 @@ if [ "$n" -gt 0 ]; then
   for ((i = 0; i < n; i++)); do f+="[$i:v]scale=1600:-2,fps=30,format=yuv420p,setpts=PTS-STARTPTS[v$i];"; done
   prev="[v0]"
   for ((i = 1; i < n; i++)); do
-    off=$(python3 -c "print(4*$i - $X*$i)")
+    off=$("$PYTHON" -c "print(4*$i - $X*$i)")
     f+="${prev}[v$i]xfade=transition=fade:duration=$X:offset=$off[x$i];"; prev="[x$i]"
   done
   ff "${args[@]}" -filter_complex "${f%;}" -map "$prev" -an -c:v libx264 -crf 30 -preset slow -pix_fmt yuv420p \
@@ -70,7 +70,7 @@ if [ -z "${NO_TRAILER:-}" ]; then
       ff -i "$f" -f lavfi -i anullsrc=r=48000:cl=stereo -c:v copy -c:a aac -shortest -f mp4 "$T/$b.avi"
     fi
   done
-  python3 tools/trailer_cut.py "$T" "$OUT/trailer.mp4" && rm -rf "$T"
+  "$PYTHON" tools/trailer_cut.py "$T" "$OUT/trailer.mp4" && rm -rf "$T"
   [ -f "$OUT/storm.jpg" ] && cp "$OUT/storm.jpg" "$OUT/trailer.jpg"
 fi
 du -sh "$OUT"; ls -la "$OUT"

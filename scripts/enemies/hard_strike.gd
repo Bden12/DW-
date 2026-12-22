@@ -245,14 +245,14 @@ func _column(at: Vector3, r: float) -> void:
 	ImpactFx.burst(host.move_parent(), Vector3(at.x, centre.y + 0.3, at.z), Vector3.UP, col, 10)
 
 
-func _bar(start: Vector3, dir: Vector3) -> void:
+func _bar(from: Vector3, dir: Vector3) -> void:
 	var m := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = Vector3(Tuning.HARD_LANES_WIDTH, 0.7, Tuning.HARD_LANES_LENGTH)
 	m.mesh = b
 	m.material_override = _glow(0.35)
 	host.move_parent().add_child(m)
-	var mid := start + dir * Tuning.HARD_LANES_LENGTH * 0.5
+	var mid := from + dir * Tuning.HARD_LANES_LENGTH * 0.5
 	m.global_position = Vector3(mid.x, centre.y + 0.35, mid.z)
 	m.rotation.y = atan2(dir.x, dir.z)
 	_fade(m)
