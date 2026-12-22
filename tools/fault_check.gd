@@ -144,12 +144,20 @@ func _run() -> void:
 			break
 	_ok(boss != null and boss.overload == TIER and boss.twist == f.plan.twist and boss.mode == Enums.Mode.NIGHTMARE,
 		"the Warden is on the tier with its twist (%s)" % f.plan.twist)
-	var stages := {}
-	for i in 1200:   # it fights in a hall that isn't its own: up from a well, and moving on
+	# One whole loop in a hall that isn't its own: it lunges, lies stranded, and goes back under. Left alone, a roused
+	# Warden opens with its storm and lunges only after some 30 s.
+	var seen := []
+	for i in 60 * 45:
 		await physics_frame
 		_heal()
-		stages[boss.stage] = true
-	_ok(stages.size() >= 3, "it fights here: %d stages seen" % stages.size())
+		if not is_instance_valid(boss):
+			break
+		if seen.is_empty() or seen[-1] != boss.stage:
+			seen.append(boss.stage)
+		if boss.stage == SpireLeviathan.Stage.SUBMERGED and SpireLeviathan.Stage.STRANDED in seen:
+			break
+	_ok(SpireLeviathan.Stage.LUNGE in seen and SpireLeviathan.Stage.STRANDED in seen and seen[-1] == SpireLeviathan.Stage.SUBMERGED,
+		"it fights here, a whole loop: %s" % [seen.map(func(x): return SpireLeviathan.Stage.keys()[x])])
 	_ok(await _clear(f.warden_room), "the Warden falls")
 	await _frames(5)
 	_ok(f.fault.gained == 3 and pr.fault_key == TIER + 3 and pr.fault_best == TIER, "the key climbs three tiers, once")
