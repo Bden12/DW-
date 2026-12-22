@@ -62,6 +62,7 @@ func test_the_arena_contract() -> void:
 	check(d.sovereign_room != null and d.sovereign_room.position.is_equal_approx(d.arena_center()) and d.rooms.has(d.sovereign_room),
 		"the Sovereign's ambush room is the arena (step 339: one boss, no padding adds)")
 	d.queue_free()
+	d.free()
 
 
 func test_builds_every_piece() -> void:
@@ -78,6 +79,7 @@ func test_builds_every_piece() -> void:
 	eq(d.anchors.size(), 3, "three sun-chasm anchors")
 	check(d.layout.at(30, 61) == "V" and d.gap_marks.contains("V") and d.gap_marks.contains("b"), "chasm and span carry no floor")
 	d.queue_free()
+	d.free()
 
 
 func test_the_crown_hall_combines_all_three_sets() -> void:
@@ -94,6 +96,7 @@ func test_the_crown_hall_combines_all_three_sets() -> void:
 	check(not d.crown_glare.active and not d.crown_beam.active, "its sun hazards sleep until the doors slam")
 	check(c != Vector3.ZERO, "the room has a centre")
 	d.queue_free()
+	d.free()
 
 
 func test_hook_sizing() -> void:
@@ -107,6 +110,7 @@ func test_hook_sizing() -> void:
 		veil.append(a.position)
 	check(Starhook.validate(veil).is_empty(), "the veil chasm's chain is hookable: %s" % [Starhook.validate(veil)])
 	d.queue_free()
+	d.free()
 
 
 func test_the_route_needs_both_tools() -> void:
@@ -125,6 +129,7 @@ func test_the_route_needs_both_tools() -> void:
 	check(not seen.has(d.layout.find("N")[0]), "the north bank is across the chasm: only the hook crosses")
 	check(not seen.has(d.layout.find("D")[0]), "the crown hall is far beyond")
 	d.queue_free()
+	d.free()
 
 
 func test_the_door_waits_for_the_crown_hall_and_the_stone_sets_the_arrival() -> void:
@@ -142,6 +147,8 @@ func test_the_door_waits_for_the_crown_hall_and_the_stone_sets_the_arrival() -> 
 	check(at.distance_to(normal) > 100.0 and e.layout.room_rect("U").has_point(e.layout.cell_of(at)), "an attuned stone puts you in the shrine room")
 	check(not e.is_blocked(e.layout.find("d")[0]), "with the orrery door open")
 	e.queue_free()
+	d.free()
+	e.free()
 
 
 func test_hard_grows_the_halls() -> void:
@@ -157,3 +164,5 @@ func test_hard_grows_the_halls() -> void:
 	check(count.call(h) > count.call(n), "Hard has more enemies than Normal")
 	n.queue_free()
 	h.queue_free()
+	n.free()
+	h.free()

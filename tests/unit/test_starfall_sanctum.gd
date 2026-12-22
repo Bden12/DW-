@@ -54,6 +54,7 @@ func test_builds_every_piece() -> void:
 	check(d.stars.size() >= 12, "the Star set is placed (got %d)" % d.stars.size())
 	check(d.gap_marks == "g" and d.layout.at(30, 17) == "g", "the gaps carry no floor")
 	d.queue_free()
+	d.free()
 
 
 func test_the_route_needs_the_sunlens_and_the_hook() -> void:
@@ -72,6 +73,7 @@ func test_the_route_needs_the_sunlens_and_the_hook() -> void:
 	check(not seen.has(Vector2i(31, 17)), "the other islets are across a gap: only hooks cross")
 	check(not seen.has(d.layout.find("K")[0]), "the board room is beyond the gaps")
 	d.queue_free()
+	d.free()
 
 
 func ISLET(k: int) -> int:
@@ -109,6 +111,7 @@ func test_hook_sizing_between_craters() -> void:
 	# No chain over HOOK_CHAIN_MAX without a platform: each hook ends on an islet.
 	check(StarfallSanctum.ISLET_COLS.size() - 1 <= Tuning.HOOK_CHAIN_MAX, "no long chain")
 	d.queue_free()
+	d.free()
 
 
 func test_only_craters_are_anchors_in_the_corridor() -> void:
@@ -126,6 +129,7 @@ func test_only_craters_are_anchors_in_the_corridor() -> void:
 			check(is_crater, "an anchor in the crater corridor is a crater's")
 	eq(inside, 3, "exactly the three craters")
 	d.queue_free()
+	d.free()
 
 
 func test_board_follows_the_murals_order() -> void:
@@ -147,6 +151,8 @@ func test_board_follows_the_murals_order() -> void:
 	check(d2.board.is_solved and d2.board_gate.is_open, "a solved board is restored")
 	d.queue_free()
 	d2.queue_free()
+	d.free()
+	d2.free()
 
 
 func test_arena_is_empty_with_six_nodes() -> void:
@@ -161,6 +167,7 @@ func test_arena_is_empty_with_six_nodes() -> void:
 	check(d.arena_lines.size() == StarfallSanctum.ARENA_PAIRS.size(), "a glyph line per pair")
 	check(d.in_boss_arena(c) and not d.in_boss_arena(d.layout.room_center("A")), "the arena test")
 	d.queue_free()
+	d.free()
 
 
 func test_route_waypoints_are_floor_and_hooks_have_anchors() -> void:
@@ -175,12 +182,14 @@ func test_route_waypoints_are_floor_and_hooks_have_anchors() -> void:
 			check(false, "waypoint %s is on rock" % str(wp.at))
 	eq(hooks, 8, "three crater hooks and five board hooks")
 	d.queue_free()
+	d.free()
 
 
 func test_hard_mode_still_builds() -> void:
 	var d := _sanctum(Enums.Mode.HARD)
 	check(d.rooms.size() == 4, "same rooms on Hard")
 	d.queue_free()
+	d.free()
 
 
 func test_dressing_keeps_objectives_clear() -> void:
@@ -191,3 +200,4 @@ func test_dressing_keeps_objectives_clear() -> void:
 		for k in [d.shrine.position, d.shrine2.position, d.thorn.position]:
 			check(Vector2(p.x - k.x, p.z - k.z).length() > 1.0, "a prop hides nothing")
 	d.queue_free()
+	d.free()
