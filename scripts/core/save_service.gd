@@ -88,6 +88,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"quick_slots": inv.quick_slots.map(func(id): return String(id)),
 		"gate_return": p.gate_return,
 		"fav_weapons": WeaponFavourites.slots(p).map(func(g): return -1 if g == null else inv.gear.find(g)),
+		"loadouts": p.loadouts.map(func(l): return _loadout_to(l, inv)),
 		"equipped": {
 			"weapon": inv.gear.find(eq.weapon),
 			"core": inv.gear.find(eq.core),
@@ -294,6 +295,10 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			var gi := int(fav[s])
 			if gi >= 0 and gi < inv.gear.size() and inv.gear[gi].is_weapon() and not p.fav_weapons.has(inv.gear[gi]):
 				p.fav_weapons[s] = inv.gear[gi]
+	var saved: Variant = d.get("loadouts", [])   # step 382; older saves have none
+	if saved is Array:
+		for s in mini(saved.size(), Loadouts.SLOTS):
+			p.loadouts[s] = _loadout_from(saved[s], inv)
 	p.tools_owned = []
 	p.tool_selected = &""
 	for tid in d.get("tools_owned", []):
@@ -316,6 +321,45 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		if String(r.id) == eqd.get("relic2", "") and r.slot == 2:
 			p.equipment.relic2 = r
 	return p
+
+
+# --- Loadouts -----------------------------------------------------------------------------
+
+## Gear is stored as bag indexes, like the favourites; -1 = empty, or gone (the name says which).
+static func _loadout_to(l: Variant, inv: Inventory) -> Variant:
+	if l == null:
+		return null
+	var gear: Array = l.gear
+	return {
+		"gear": gear.map(func(g): return -1 if g == null else inv.gear.find(g)),
+		"names": range(3).map(func(s): return gear[s].full_name() if gear[s] != null and inv.gear.has(gear[s]) else String(l.names[s])),
+		"relic": String(l.relic),
+		"relic2": String(l.relic2),
+		"spells": l.spells.map(func(id): return String(id)),
+	}
+
+
+static func _loadout_from(v: Variant, inv: Inventory) -> Variant:
+	if not v is Dictionary:
+		return null
+	var at: Array = v.get("gear", [])
+	var names: Array = v.get("names", [])
+	var gear: Array = [null, null, null]
+	for s in 3:
+		var i := int(at[s]) if s < at.size() else -1
+		if i < 0 or i >= inv.gear.size():
+			continue
+		var g: GearItem = inv.gear[i]
+		var fits := g.is_weapon() if s == 0 else (not g.is_weapon() and g.armor.slot == (ArmorDef.Slot.CORE if s == 1 else ArmorDef.Slot.BOARD))
+		if fits:
+			gear[s] = g
+	return {
+		"gear": gear,
+		"names": range(3).map(func(s): return str(names[s]) if s < names.size() else ""),
+		"relic": StringName(str(v.get("relic", ""))),
+		"relic2": StringName(str(v.get("relic2", ""))),
+		"spells": Array(v.get("spells", [])).map(func(id): return StringName(str(id))),
+	}
 
 
 # --- Pieces ------------------------------------------------------------------------------

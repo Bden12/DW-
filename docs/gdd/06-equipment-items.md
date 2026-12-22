@@ -109,6 +109,13 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
   `unique_pity`; both saved, default empty). The Compendium's "Boss uniques" page is the collection (found / chance now).
   Code: `BossUniques`, `SliceContent.relics` (`_unique`), the kill in `TestArena._on_enemy_died`.
 
+## Loadouts (step 382, UI polish U7)
+- Three slots (`Loadouts`, `PlayerProgress.loadouts`). Each saves what you wear: weapon, Armor Core, Armor Board, relic 1, relic 2 and both spells. Chips stay in the gear they are socketed in and are never moved.
+- Wearing one goes through the same equip functions as doing it by hand, gear before spells, so tech and level requirements, the relic 2 lock, relic types and gear-granted spells all hold. A slot that was empty when saved is emptied. The weapon remembers the loadout's relic 1.
+- A piece that is gone, or can't be used now, is skipped and named in one message; what you wear in its place stays, and the rest still applies.
+- Selling, dismantling or destroying a piece in a loadout says so in the question; selling one with no chips now asks because of it. Nothing is blocked. The Forge's auto-select leaves loadout pieces out of fodder; you can still pick them by hand.
+- Saved as `loadouts` (bag indexes, plus each piece's name so a gone one can still be named); older saves have none.
+
 ## Disks (consumables)
 | Disk | Alpha | Beta | Gamma |
 |---|---|---|---|
