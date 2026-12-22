@@ -574,7 +574,7 @@ gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look
 | Level bonus | +8 on every mode (`AETHERWORKS_LEVEL_BONUS`) | `Tuning` |
 | Grounds / Crucible bands, Normal | Lv 38-43 / 38-52 (base 30-35 / 30-44) | `AetherworksField` |
 | Grounds first crossing | 8-11 min planned; not measured | plan |
-| Patient Nine | HP 1,150 +100/level, pen level +2; bot fight ~38 s | `slice_content.gd`, step 246 |
+| Patient Nine | HP 1,150 +100/level ×10 (`PN_HP_MULT`, step 374), pen level +2; bot fight ~42 s on the expected build | `slice_content.gd`, `tuning.gd` |
 | Custodian | HP 1,350 +115/level; bot fight ~77 s | step 249 |
 | Specimen Zero | the Matriarch's row (3,900 +250/level) by decision D12; Lv 52 on Normal against a Lv 55 player, 67 against 70 on Hard | step 258 |
 | Clear time ranks | S 12:00, A 17:00, B 23:00, C 31:00 (provisional) | `Records.TIMES` |
@@ -1104,8 +1104,10 @@ One bot run each on the expected build (Lv 41), skilled player's share of max HP
 | Skilled would-be KOs, disks | 0, 2 | 0, 3 |
 | Grounds field, whole route | not measured | 126%, 0 KOs, 1 disk |
 
-Rooms stay under region 1's accepted 45-51%. **Still open:** on this build Patient Nine dies in about 18 s of hits, before its pipe burst and hub slam are ever used
-(38 s on the old starter kit); the bot now holds it at a fifth of its HP until it has seen both, except in balance runs. Its HP is the owner's call.
+Rooms stay under region 1's accepted 45-51%. 
+
+**Patient Nine (step 374, owner's call):** the expected build killed it in about 18 s of hits, before its pipe burst and hub slam came round,
+so its HP goes x5 to x10 (`PN_HP_MULT`) and phase 2 opens on the slam. It now takes about 42 s (as long as Zero), uses every move without the bot holding it, and costs a skilled player 19% of max HP, no KO.
 
 ### Balance pass (step 201): Gloamfen's Normal floor +4 (superseded by step 209's bands below)
 Playtest: "Normal is barely a challenge; make zone 2 quite a bit harder, maybe a higher start level."
