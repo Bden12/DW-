@@ -303,6 +303,7 @@ func push(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 
 func back() -> void:
 	_stack.pop_back()
+	_pending_focus = -1
 	if _stack.is_empty():
 		close()
 	else:
@@ -339,6 +340,8 @@ func close() -> void:
 	if _compact:
 		_set_compact(false)
 	_stack.clear()
+	_pending_focus = -1
+	_shown_page = null
 	hide()
 	hero = null
 	_model_key = ""
@@ -384,6 +387,7 @@ func _end_ask(depth: int) -> void:
 		_stack.pop_back()
 	if is_inside_tree():
 		get_viewport().gui_release_focus()   # so refresh() uses the page's saved cursor
+	_pending_focus = -1   # nor a row the box itself was about to focus
 	refresh()
 
 
@@ -442,6 +446,10 @@ func refresh(restore := false) -> void:
 	var keep: int = -1 if restore else (_view.focus if _view != null else _focused_index())
 	if keep < 0:
 		keep = page.focus
+	# Step 371 (playtest 4 M3): a rebuild of the same page (a mark, a lock) leaves the list scrolled where it was.
+	var same_page := not restore and is_same(page, _shown_page)
+	var keep_scroll: int = _scroll.scroll_vertical if same_page else 0
+	_shown_page = page
 	_crumb.text = "  ›  ".join(_stack.slice(0, _stack.size() - 1).map(func(p): return String(p.title).to_upper()))
 	_crumb.visible = _stack.size() > 1
 	var wide: bool = page.get("wide", false)
@@ -460,6 +468,7 @@ func refresh(restore := false) -> void:
 		_view = null
 	_scroll.visible = not page.has("view")
 	if page.has("view"):   # step 255: the page draws itself (the tree map); entries keep driving the card
+		_pending_focus = -1   # no list row is headed for focus on a view page
 		_refresh_money()
 		_refresh_hero()
 		_show_view(page, keep)
@@ -471,6 +480,10 @@ func refresh(restore := false) -> void:
 	if _list.get_child_count() > 0:
 		var i := _selectable(keep, 1)
 		_ready_for_sound = false
+		_pending_focus = i
+		if same_page:
+			_scroll.scroll_vertical = keep_scroll
+			_keep_scroll.call_deferred(keep_scroll)
 		_focus_later.call_deferred(_list.get_child(i))
 		_show_detail(i)
 	else:
@@ -605,6 +618,7 @@ func _make_row(e: Dictionary, i: int) -> Control:
 		var t := UiStyle.label(h, tag, 16, e.get("tag_color", UiStyle.DIM if not disabled else UiStyle.FAINT), UiStyle.font(0.25, 1))
 		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	b.focus_entered.connect(func():
+		_pending_focus = -1   # focus has really landed: it, not a pending row, is the cursor now
 		_show_detail(i)
 		_scroll_to_row.call_deferred(b)
 		if _ready_for_sound and _scroller.tick_ok(Time.get_ticks_msec()):
@@ -617,6 +631,8 @@ func _make_row(e: Dictionary, i: int) -> Control:
 
 
 var _hint_focus := -1
+var _pending_focus := -1   ## step 371: the row a rebuild is about to focus (focus is deferred)
+var _shown_page = null     ## the page dictionary the list shows, to tell a rebuild from a new page
 
 
 func _show_detail(i: int) -> void:
@@ -845,9 +861,32 @@ func _scroll_to_row(b: Control) -> void:
 
 
 func _focus_later(b: Button) -> void:
+	_pending_focus = -1
 	if is_instance_valid(b) and b.is_inside_tree() and visible:
 		b.grab_focus()
 	_ready_for_sound = true
+
+
+## Puts the scroll back once the rebuilt list has its size (setting it before layout clamps it to 0).
+func _keep_scroll(px: int) -> void:
+	if _scroll != null and is_instance_valid(_scroll):
+		_scroll.scroll_vertical = px
+
+
+## Step 371: moves the cursor to the next row below the focused one that can be acted on (not a header,
+## not disabled), or leaves it where it is when there is none. Called from an action; the refresh that
+## follows the action keeps it there. Returns the row it lands on.
+func focus_next_actionable() -> int:
+	var cur := _focused_index()
+	if cur < 0:
+		return cur
+	for j in range(cur + 1, _entries.size()):
+		if not _entries[j].get("header", false) and not _entries[j].get("disabled", false):
+			_pending_focus = j
+			if j < _list.get_child_count():
+				_focus_later.call_deferred(_list.get_child(j))
+			return j
+	return cur
 
 
 func _run(action: Callable) -> void:
@@ -860,6 +899,10 @@ func _run(action: Callable) -> void:
 
 
 func _focused_index() -> int:
+	# A rebuild's focus lands a frame later; until then the row it is headed for counts (step 371: the second
+	# refresh after an action used to find the old, freed row and drop the cursor back to the top).
+	if _pending_focus >= 0:
+		return _pending_focus
 	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	if f and f.get_parent() == _list:
 		return f.get_index()
