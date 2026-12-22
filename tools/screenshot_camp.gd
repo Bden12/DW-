@@ -317,7 +317,7 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_forge(m, player)
 				var picked: Array = PrimeUpgrade.auto_pick(prime, p)
 				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime, picked))
-			"blightwell", "corrupt":   # step 398: the device in camp, and its page
+			"blightwell", "corrupt", "ascend", "ascend_card":   # step 398: the device in camp, and its page; step 406: a seed's odds, an ascended card
 				player.global_position = FrontierCamp.ORIGIN + FrontierCamp.HOOKS["blightwell"] + Vector3(-2.6, 0.1, -0.4)
 				player.rotation.y = -PI / 2
 				if view == "corrupt":
@@ -326,6 +326,22 @@ func _process(_delta: float) -> bool:
 					for fam in ["Greatblade", "Honed Axe", "Rifle"]:
 						p.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon(fam, Enums.Grade.ALPHA), Enums.Rarity.EPIC))
 					GameMenus.open_corruption(arena.menu, player)
+				elif view != "blightwell":
+					var ar := RandomNumberGenerator.new()
+					ar.seed = 12
+					var blade := LootFactory.finish_gear(ar, GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.GAMMA)),
+						{"rarity": Enums.Rarity.MYTHIC, "grade": Enums.Grade.GAMMA, "prime": true, "chip_slots": 4, "stat_roll": 1.2, "affixes": 3})
+					blade.prime_level = 10
+					blade.masterwork = 5
+					p.inventory.add_gear(blade)
+					BlightSeeds.add(p, &"slash", 3)
+					GameMenus.open_corruption(arena.menu, player)
+					var bm: MenuScreen = arena.menu
+					if view == "ascend":
+						bm.push("Corrupt %s?" % blade.base_name(), func(): return GameMenus._ascend_confirm(bm, player, blade, null))
+					else:
+						Ascension.corrupt(ar, p, blade, "ascend")
+						bm.push("Bag", func(): return GameMenus._bag_list(bm, player, arena))
 			"reroll":   # step 165 (B10): the Forge reroll page with a new roll waiting next to the old one
 				var r := RandomNumberGenerator.new()
 				r.seed = 21

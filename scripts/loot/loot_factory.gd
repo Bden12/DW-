@@ -57,6 +57,8 @@ static func _gear(rng: RandomNumberGenerator, g: GearItem, drop: Dictionary,
 			g.mastery.append(&"")   # rarely a second mastery slot
 	if rng.randf() < Tuning.GLASS_PERK_CHANCE[mode]:   # step 169 (B11): Hard and up, a glass perk instead
 		g.perk = GlassPerks.roll(rng, g.is_weapon())
+	if g.rarity == Enums.Rarity.MYTHIC:   # step 405 (GDD 07 "3 + 1 unique")
+		g.unique = Implicits.roll_unique(rng, g)
 	if lean != Enums.Element.NEUTRAL and rng.randf() < Affinity.LEAN_GEAR:
 		lean_affix(rng, g, lean)
 	return {"type": "gear", "item": g, "name": g.full_name(), "color": RARITY_COLORS[g.rarity]}

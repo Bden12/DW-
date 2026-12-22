@@ -809,7 +809,7 @@ func _update_loadout() -> void:
 	var col := UiStyle.rarity_color(g.rarity) if g else UiStyle.TEXT
 	if g:
 		_weapon_icon.set_look(GameMenus.gear_icon(g), col, g.rarity + 1)
-		_weapon.text = g.full_name()
+		_weapon.text = g.row_name()
 	_weapon.add_theme_color_override("font_color", col)
 	_favs.set_slots(WeaponFavourites.slots(p), g)
 	var wt := player.weapon.type

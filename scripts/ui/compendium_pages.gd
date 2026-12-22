@@ -459,6 +459,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	out.append(_spell_gear_entry(c))
 	out.append(_forge_entry(c))
 	out.append(_corruption_entry(c))
+	out.append(_ascend_entry(c))
 	out.append(_chest_entry(c))
 	# Tech.
 	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
@@ -632,7 +633,7 @@ static func _forge_entry(_c: Dictionary) -> Dictionary:
 
 ## The Blightwell's corruption (steps 169, 398).
 static func _corruption_entry(_c: Dictionary) -> Dictionary:
-	var b := B.p("The Blightwell stands south of the Services street in camp. Corruption is a gamble, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist marks the piece warped, and a warped piece can't be corrupted again; if nothing happens, it may try again.")
+	var b := B.p("The Blightwell stands south of the Services street in camp. It offers two gambles. Stirring an item is the light one, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist marks the piece warped, and a warped piece can't be corrupted again; if nothing happens, it may try again.")
 	b += B.table(["Outcome", "Chance", "What happens"], [
 		["Reroll", B.pct(Tuning.CORRUPT_ODDS.reroll), "one random perk or affix changes"],
 		["Twist", B.pct(Tuning.CORRUPT_ODDS.twist), "the perk becomes a glass perk: a big upside, and you take more damage"],
@@ -640,7 +641,26 @@ static func _corruption_entry(_c: Dictionary) -> Dictionary:
 	b += B.table(["Grade"] + Enums.GRADE_NAMES.map(func(g): return g), [
 		["Gold"] + Tuning.CORRUPT_GOLD.map(func(v): return str(v))])
 	b += B.note("The glass perks a twist can give are in Glass gear. Sapstones come from the gate siege or the Forge's stock.")
+	b += B.note("The second gamble, with a Blightseed, can ascend an item or shatter it: see The Blightwell: ascending.")
 	return _e("The Blightwell: corruption", "corrupt", b, "CRAFTING")
+
+
+## Full corruption, the implicits and where Blightseeds come from (step 406).
+static func _ascend_entry(_c: Dictionary) -> Dictionary:
+	var b := B.p("A Blightseed corrupts one unequipped piece, %s or better. Each try costs a seed. Only ascending or shattering ends it; after anything else you can plant another. Ascending gives a power, a new name, and closes the piece to the Forge; its chips still come and go. A shatter gives back the chips, Spire Cores, components and masterwork Sapstones, not the gold or the weapons fed to it." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY])
+	var rows: Array = []
+	for k in [["ascend", "a power and a name; closed to the Forge"], ["reforge", "every affix is rerolled"], ["twist", "one affix rises, one falls"],
+			["none", "nothing changes"], ["shatter", "the item is destroyed"]]:
+		rows.append([String(k[0]).capitalize(), B.pct(Tuning.ASCEND_ODDS[k[0]]), B.pct(Tuning.ASCEND_ODDS_PRIME[k[0]]), k[1]])
+	b += B.table(["Outcome", "Chance", "Prime +10", "What happens"], rows)
+	b += B.table(["Power", "On", "What it does"], Tuning.IMPLICITS.keys().map(func(id):
+		var d: Dictionary = Tuning.IMPLICITS[id]
+		return [d.name, "Prime +10" if d.get("prime", false) else String(d.slot), Implicits.describe(id)]))
+	b += B.p("A Mythic drop carries one of these as its unique, at %s strength. Ascending adds a different one." % B.pct(Tuning.UNIQUE_STRENGTH))
+	b += B.table(["Seed", "Dropped by"], BlightSeeds.TYPES.map(func(t):
+		return [BlightSeeds.name_of(t), ", ".join(BlightSeeds.sources(t).map(func(x): return String(x).capitalize()))]))
+	b += B.note("Seeds drop from bosses of level %d or more, from Hard up. The Blightwell trades %d seeds for one of your choice, except the Prism, which fits anything." % [Tuning.SEED_MIN_LEVEL, Tuning.SEED_TRADE])
+	return _e("The Blightwell: ascending", "corrupt", b, "CRAFTING")
 
 
 ## Targeted goal chests and the Curio Trader (step 165).

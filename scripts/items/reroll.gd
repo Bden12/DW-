@@ -54,6 +54,8 @@ static func affix_text(a: Dictionary) -> String:
 static func blocker(p: PlayerProgress, g: GearItem, t: Dictionary, method: String) -> String:
 	if g == null:
 		return "no item"
+	if g.is_ascended():
+		return Ascension.CLOSED
 	if t.is_empty():
 		return "nothing to reroll"
 	if t.kind == "perk" and (g.perk == &"" or pool_for(g).size() < 2):

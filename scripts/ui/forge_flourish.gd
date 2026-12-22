@@ -4,11 +4,13 @@ extends Control
 ## menu like EvolutionSequence but short (about 1 s) and see-through, so the result text stays
 ## readable. The kind is also the shape (colour is never the only signal):
 ##   reroll: aether-blue ring with six spokes     twist: a violet jagged star
+##   ascend: pale gold rays round a rising diamond (step 406)     shatter: violet splinters flying apart
 ##   none:   a faint grey ring that collapses inward (the aether settles)
 ## It never blocks input and frees itself.
 
 const DURATION := 1.0
-const LOOKS := {"reroll": Color(0.45, 0.75, 1.0), "twist": Color(0.7, 0.5, 1.0), "none": Color(0.6, 0.64, 0.7)}
+const LOOKS := {"reroll": Color(0.45, 0.75, 1.0), "twist": Color(0.7, 0.5, 1.0), "none": Color(0.6, 0.64, 0.7),
+	"reforge": Color(0.45, 0.75, 1.0), "ascend": Color(1.0, 0.94, 0.78), "shatter": Color(0.62, 0.5, 0.78)}
 
 var kind := "reroll"
 var t := 0.0
@@ -45,7 +47,20 @@ func _draw() -> void:
 	var a := alpha_at(t)
 	var rad := get_viewport_rect().size.y * 0.3
 	match kind:
-		"reroll":
+		"ascend":
+			for i in 12:
+				var ray := Vector2.from_angle(TAU * i / 12.0)
+				draw_line(c + ray * rad * g * 0.6, c + ray * rad * g * (1.2 if i % 3 == 0 else 0.9), Color(col, a), 4.0, true)
+			var d := rad * 0.42 * g
+			draw_polyline(PackedVector2Array([c + Vector2(0, -d * 1.5), c + Vector2(d, 0), c + Vector2(0, d * 1.5), c + Vector2(-d, 0), c + Vector2(0, -d * 1.5)]), Color(col.lightened(0.3), a), 4.0, true)
+		"shatter":
+			for i in 9:
+				var ang := TAU * i / 9.0 + 0.3 * (i % 3)
+				var at := c + Vector2.from_angle(ang) * rad * g * (0.7 + 0.15 * (i % 3))
+				var turn := Vector2.from_angle(ang + t * 3.0)
+				var side := turn.orthogonal() * 9.0
+				draw_colored_polygon(PackedVector2Array([at + turn * 38.0, at + side, at - turn * 20.0 - side]), Color(col, a))
+		"reroll", "reforge":
 			draw_arc(c, lerpf(20.0, rad, g), 0.0, TAU, 72, Color(col, a), 5.0 * (1.0 - g) + 2.0, true)
 			for i in 6:
 				var ang := TAU * i / 6.0 + t * 0.8

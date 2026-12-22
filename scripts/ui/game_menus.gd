@@ -47,7 +47,7 @@ static func worn_for(player: PlayerController, g: GearItem) -> GearItem:
 static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary = {}) -> Dictionary:
 	var eq := player.progress.equipment
 	var worn := worn_for(player, g)
-	var e := {"text": g.full_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
+	var e := {"text": g.row_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
@@ -226,7 +226,7 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 	var eq := p.equipment
 	var out: Array = []
 	var tline := StatHelp.tech_line(p.tech, eq.weapon.weapon.type)
-	var held := gear_entry(player, eq.weapon, {"text": eq.weapon.full_name(), "tag": short_new_tag(p.inventory.weapons(), "WEAPON", ""), "equipped": false,
+	var held := gear_entry(player, eq.weapon, {"text": eq.weapon.row_name(), "tag": short_new_tag(p.inventory.weapons(), "WEAPON", ""), "equipped": false,
 		"subtitle": tline, "action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player, menu))})
 	held.sections.append({"title": "Tech", "lines": [StatHelp.what("TECH")], "last": true})
 	out.append(held)
@@ -735,7 +735,7 @@ static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 			continue
 		var why := BulkMark.mark_blocker(p, g)
 		var on := _marks.is_marked(g)
-		var e := gear_entry(player, g, {"text": ("[X] " if on else "[  ] ") + g.full_name(), "tag": why.to_upper() if why != "" else "%d gold" % g.sell_price(),
+		var e := gear_entry(player, g, {"text": ("[X] " if on else "[  ] ") + g.row_name(), "tag": why.to_upper() if why != "" else "%d gold" % g.sell_price(),
 			"tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD, "disabled": why != "",
 			"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name()})
 		e.erase("compare")
@@ -1661,16 +1661,107 @@ static func _evolve_confirm(menu: MenuScreen, player: PlayerController, all: Arr
 # --- The Blightwell: corruption (steps 169, 398; GDD 06) --------------------------------------
 
 ## Once per item, never shatters. A device of its own in camp: the Forge's work is certain, this is the gamble.
-static func open_corruption(menu: MenuScreen, player: PlayerController) -> void:
+## `scene` (optional) is the map: a full corruption is saved the moment it lands.
+static func open_corruption(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
 	menu.hero = player
 	menu.footer = func():
 		var p := player.progress
 		var out := [["gold", str(p.gold)]]
 		for g in Sapstones.GRADE_NAMES.size():
 			out.append(["upgrade", "%d %s" % [Sapstones.count(p, g), Sapstones.GRADE_NAMES[g]]])
+		out.append(["corrupt", "%d seeds" % BlightSeeds.total(p)])
 		return out
-	menu.open("Blightwell", func(): return _corrupt_items(menu, player),
-		"A gamble, once per item: a perk or affix rerolls, the perk twists into GLASS (big upside, you take more damage), or nothing happens. It never breaks the item.")
+	menu.open("Blightwell", func(): return _well_root(menu, player, scene), "Two gambles. One never breaks the item. The other can.")
+
+
+## Step 406: the two gambles apart, and the seed trade.
+static func _well_root(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
+	var p := player.progress
+	return [
+		{"text": "Stir an item", "icon": "corrupt", "tag": "never breaks it", "tag_color": UiStyle.AQUA,
+			"desc": "Once per item, for gold and a Sapstone: a perk or affix rerolls, the perk twists into GLASS (big upside, you take more damage), or nothing happens. It never breaks the item.",
+			"action": func(): menu.push("Stir an item", func(): return _corrupt_items(menu, player))},
+		{"text": "Corrupt with a Blightseed", "icon": "corrupt", "tag": "can SHATTER it", "tag_color": UiStyle.loss(),
+			"desc": "%s or better, unequipped. One seed a try. It may ASCEND: a new power, a new name, and its shape is final. It may SHATTER and be gone. Anything else leaves it open to another seed." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY],
+			"action": func(): menu.push("Corrupt with a Blightseed", func(): return _ascend_items(menu, player, scene))},
+		{"text": "Blightseeds", "icon": "corrupt", "tag": "%d held" % BlightSeeds.total(p),
+			"desc": "The seeds you hold, who drops them, and trading %d for one of your choice." % Tuning.SEED_TRADE,
+			"action": func(): menu.push("Blightseeds", func(): return _seed_page(menu, player, scene))},
+		{"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()}]
+
+
+static func _ascend_items(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for g in p.inventory.gear:
+		var item: GearItem = g
+		if item.rarity < Tuning.ASCEND_MIN_RARITY:
+			continue
+		var why := Ascension.blocker(p, item)
+		var fe := gear_entry(player, item, {"tag": why if why != "" else BlightSeeds.name_of(Ascension.seed_for(p, item))})
+		if why.begins_with("needs "):   # the row says which seed, not just LOCKED
+			fe["tag"] = "no seed"
+		fe.erase("compare")
+		fe["disabled"] = why != ""
+		fe["action"] = func(): menu.push("Corrupt %s?" % item.base_name(), func(): return _ascend_confirm(menu, player, item, scene))
+		out.append(fe)
+	if out.is_empty():
+		out.append({"text": "(no %s or better gear)" % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY], "icon": "lock", "disabled": true,
+			"desc": "Only %s, Legendary and Mythic gear can take a Blightseed." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY]})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _ascend_confirm(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node) -> Array:
+	var p := player.progress
+	var why := Ascension.blocker(p, g)
+	var o := Ascension.odds(g)
+	var seed := Ascension.seed_for(p, g)
+	var back := Ascension.refund_text(g)
+	var odds := "Ascend %d%%: a new power and name; no Forge work after that.\nReforge %d%%: every affix is rerolled.\nTwist %d%%: one affix rises, one falls.\nNothing %d%%.\nSHATTER %d%%: the item is gone. You get back %s." % [
+		roundi(o.ascend * 100), roundi(o.reforge * 100), roundi(o.twist * 100), roundi(o.none * 100), roundi(o.shatter * 100),
+		back if back != "" else "nothing (it holds no chips or upgrades)"]
+	return [
+		{"text": "Use a %s" % BlightSeeds.name_of(seed if seed != &"" else Ascension.seed_type(g)), "icon": "corrupt",
+			"tag": why, "tag_color": UiStyle.loss(), "disabled": why != "", "desc": odds,
+			"action": func():
+				menu.ask("Corrupt %s?" % g.base_name(), _sentences(["This is your %s." % g.row_name(), "%d%% of the time it SHATTERS and is gone for good." % roundi(o.shatter * 100),
+					"Once it ascends, the Forge can't change it again.", Loadouts.note(p, g)]), "Yes, plant the seed", "No, keep it", func():
+					var rng := RandomNumberGenerator.new()
+					rng.randomize()
+					var r := Ascension.corrupt(rng, p, g)
+					if r.is_empty():
+						return
+					if scene != null and scene.has_method("autosave"):
+						scene.autosave()   # at once: quitting can't take a roll back
+					menu.flash(r.text)
+					menu.play_forge(r.kind)
+					if r.kind in ["ascend", "shatter"]:
+						menu.back())},
+		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
+
+
+static func _seed_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for t in BlightSeeds.TYPES:
+		var type: StringName = t
+		var prism := type == BlightSeeds.PRISM
+		var cost := BlightSeeds.trade_cost(p, type)
+		var gives := ", ".join(cost.keys().map(func(k): return "%d %s" % [cost[k], BlightSeeds.name_of(k)]))
+		out.append({"text": BlightSeeds.name_of(type), "icon": "corrupt", "tag": "x%d" % BlightSeeds.count(p, type), "disabled": cost.is_empty(),
+			"desc": "%s\nDropped by: %s (level %d or more, Hard and up).\n%s" % [
+				"Works on any weapon or armor." if prism else ("Works on armor." if type == &"armor" else "Works on %s weapons." % String(type).capitalize()),
+				", ".join(BlightSeeds.sources(type).map(func(b): return String(b).capitalize())), Tuning.SEED_MIN_LEVEL,
+				"It can't be traded for." if prism else ("Trade for one: gives %s." % gives if gives != "" else "Trade for one: needs %d other seeds." % Tuning.SEED_TRADE)],
+			"action": func():
+				menu.ask("Trade for a %s?" % BlightSeeds.name_of(type), "You give %s." % gives, "Yes, trade", "No, keep them", func():
+					if BlightSeeds.trade(p, type):
+						if scene != null and scene.has_method("autosave"):
+							scene.autosave()
+						menu.flash("One %s." % BlightSeeds.name_of(type)))})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
 
 
 ## Worn gear first, then the bag: what corruption can touch, and why not.
@@ -1685,11 +1776,11 @@ static func _corrupt_items(menu: MenuScreen, player: PlayerController) -> Array:
 		var fe := gear_entry(player, item, {"tag": why if why != "" else "%d gold" % Corruption.gold_cost(item)})
 		fe.erase("compare")
 		fe["disabled"] = why != ""
-		fe["action"] = func(): menu.push("Corrupt %s?" % item.display_name(), func(): return _corrupt_confirm(menu, player, item))
+		fe["action"] = func(): menu.push("Stir %s?" % item.base_name(), func(): return _corrupt_confirm(menu, player, item))
 		out.append(fe)
 	if out.is_empty():
 		out.append({"text": "(no gear)", "icon": "lock", "disabled": true, "desc": "Nothing to corrupt."})
-	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
 
@@ -1781,6 +1872,8 @@ static func _forge_masterwork_items(menu: MenuScreen, player: PlayerController) 
 	pool.append_array(p.inventory.gear)
 	for g in pool:
 		var item: GearItem = g
+		if item.is_ascended():
+			continue
 		var top := item.masterwork >= Tuning.MASTERWORK_MAX
 		var fe := gear_entry(player, item, {"tag": "Mk %d · max" % item.masterwork if top else "Mk %d · %d gold" % [item.masterwork, Masterwork.gold_cost(item)]})
 		fe.erase("compare")
@@ -1837,7 +1930,7 @@ static func _forge_reroll_items(menu: MenuScreen, player: PlayerController) -> A
 	pool.append_array(player.progress.inventory.gear)
 	for g in pool:
 		var item: GearItem = g
-		if Reroll.targets(item).is_empty():
+		if Reroll.targets(item).is_empty() or item.is_ascended():
 			continue
 		var worn := player.progress.equipment.is_equipped(item)
 		var tag := ("worn" if worn else "") + (" ×%d" % item.rerolls if item.rerolls > 0 else "")

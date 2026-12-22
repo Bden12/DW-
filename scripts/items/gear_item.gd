@@ -40,6 +40,9 @@ var perk: StringName = &""
 var rerolls := 0
 ## Step 169 (B11): the Blightwell's early corruption has been used on this piece (once; it never shatters).
 var warped := false
+## Step 405 (Implicits ids; "" = none): what full corruption's Ascend gave it, and a Mythic drop's own unique.
+var implicit: StringName = &""
+var unique: StringName = &""
 ## Step 154 (Builds B4): a weapon's picked mastery perks, one entry per slot (WeaponPerks ids; "" = no pick,
 ## the first unlocked one is used). One slot; an Epic or better drop rarely has two. `perk` is the rolled one.
 var mastery: Array = [&""]
@@ -83,7 +86,7 @@ func grade() -> Enums.Grade:
 
 
 func set_chip_slots(n: int) -> void:
-	chip_slots = clampi(n, 0, 5)
+	chip_slots = clampi(n, 0, 6 if implicit == &"overfull" else 5)
 	chips.resize(chip_slots)
 
 
@@ -243,7 +246,15 @@ func unsocket_all() -> Array:
 
 # --- Text ---------------------------------------------------------------------------
 
+## Ascended: named, and closed to all Forge work (Ascension).
+func is_ascended() -> bool:
+	return implicit != &""
+
+
+## An ascended weapon goes by its family's mythic name ("Oathblade Gamma").
 func base_name() -> String:
+	if is_ascended() and is_weapon():
+		return "%s %s" % [Implicits.MYTHIC_NAMES.get(weapon.family, weapon.family), Enums.GRADE_NAMES[weapon.grade]]
 	return weapon.display_name() if is_weapon() else armor.display_name()
 
 
@@ -255,7 +266,16 @@ func display_name() -> String:
 		n += " Mk%d" % masterwork   # step 205: never "+N", which is the Prime level
 	if perk != &"":
 		n += " · " + perk_name()
+	if is_ascended():
+		n += ", " + Implicits.epithet(implicit)
 	return n
+
+
+## What list rows and the HUD show: full_name, but an ascended piece leaves its rarity, Prime, Mk and perk to the card.
+func row_name() -> String:
+	if not is_ascended():
+		return full_name()
+	return "%s%s, %s" % [base_name(), " +%d" % prime_level if prime and prime_level > 0 else "", Implicits.epithet(implicit)]
 
 
 ## The rolled perk's name (armor perks and weapon perks share the `perk` field).
@@ -327,6 +347,10 @@ func sections(tech: float = -1.0) -> Array:
 	var stats := _stat_parts()
 	if not stats.is_empty():
 		out.append({"title": "Stats", "lines": [", ".join(stats)]})
+	if is_ascended():
+		out.append({"title": "Ascended", "lines": [full_name(), Implicits.describe(implicit)]})
+	if unique != &"":
+		out.append({"title": "Unique", "lines": [Implicits.describe(unique, Tuning.UNIQUE_STRENGTH)]})
 	if perk != &"":
 		out.append({"title": "Perk", "lines": ["%s - %s" % [perk_name(), perk_text()]]})
 	if spell != &"" and not is_weapon():

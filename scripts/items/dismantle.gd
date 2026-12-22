@@ -25,7 +25,7 @@ static func shards(g: GearItem) -> int:
 
 ## True for anything the player may regret losing: high grade, high rarity, or a Prime.
 static func needs_warning(g: GearItem) -> bool:
-	return g.prime or g.masterwork > 0 or g.grade() >= Tuning.DISMANTLE_WARN_GRADE or g.rarity >= Tuning.DISMANTLE_WARN_RARITY
+	return g.prime or g.is_ascended() or g.masterwork > 0 or g.grade() >= Tuning.DISMANTLE_WARN_GRADE or g.rarity >= Tuning.DISMANTLE_WARN_RARITY
 
 
 ## Why the weapon can't be dismantled ("" if it can).

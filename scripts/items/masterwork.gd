@@ -20,6 +20,8 @@ static func needs_stone(g: GearItem) -> bool:
 static func blocker(p: PlayerProgress, g: GearItem) -> String:
 	if g == null:
 		return "no item"
+	if g.is_ascended():
+		return Ascension.CLOSED
 	if g.masterwork >= Tuning.MASTERWORK_MAX:
 		return "fully masterworked"
 	if p.gold < gold_cost(g):

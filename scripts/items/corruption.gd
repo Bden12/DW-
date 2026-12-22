@@ -16,6 +16,8 @@ static func gold_cost(g: GearItem) -> int:
 static func blocker(p: PlayerProgress, g: GearItem) -> String:
 	if g == null:
 		return "no item"
+	if g.is_ascended():
+		return Ascension.CLOSED
 	if g.warped:
 		return "already corrupted"
 	if p.gold < gold_cost(g):

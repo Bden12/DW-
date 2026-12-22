@@ -828,6 +828,35 @@ const SEED_CHANCE := [0.0, 0.06, 0.10, 0.10]
 const SEED_MIN_LEVEL := 50
 const SEED_OVERLOAD_STEP := 0.0025
 const SEED_CAP := 0.25
+## Step 405 (docs/PLAN-top-tier.md; Ascension): full corruption, one Blightseed a try. Only ascend and shatter end it, so
+## the odds in the end are 67 / 33, and 80 / 20 for a Prime +10.
+const ASCEND_ODDS := {"ascend": 0.20, "reforge": 0.25, "twist": 0.25, "none": 0.20, "shatter": 0.10}
+const ASCEND_ODDS_PRIME := {"ascend": 0.20, "reforge": 0.25, "twist": 0.25, "none": 0.25, "shatter": 0.05}
+const ASCEND_MIN_RARITY := Enums.Rarity.EPIC   # two affixes at least, so a reforge or twist has something to move
+const TWIST_UP := 1.3
+const TWIST_DOWN := 0.7
+const SEED_TRADE := 3                          # seeds given for one of your choice
+## Implicits (Implicits): epithet, slot, `v` = the numbers that scale with strength, `text` with {0} {1} for them.
+## "prime": only an Ascend on a Prime +10 rolls it. A Mythic drop's unique is one of the others at UNIQUE_STRENGTH.
+const UNIQUE_STRENGTH := 0.5
+const AWAKENED_EVERY_N := 3
+const IMPLICITS := {
+	&"stormcaller": {"name": "the Stormcaller", "slot": "weapon", "v": [0.60], "text": "Every 5th hit arcs to 2 more enemies for {0} of its damage."},
+	&"bloodletter": {"name": "the Bloodletter", "slot": "weapon", "v": [1.0, 0.30], "text": "Crits have a {0} chance to Bleed, and your Bleed deals +{1} damage."},
+	&"unbroken": {"name": "the Unbroken", "slot": "weapon", "v": [0.12], "text": "Hit while below 35% HP: 35% chance of a ward worth {0} of your HP."},
+	&"quaking": {"name": "the Quaking", "slot": "weapon", "v": [0.50, 0.50], "text": "Finishers send out a shockwave for {0} of their damage, with a {1} chance to Numb."},
+	&"hungering": {"name": "the Hungering", "slot": "weapon", "v": [0.03], "text": "Kills heal {0} of your HP."},
+	&"swift": {"name": "the Swift", "slot": "weapon", "v": [1.0], "text": "Finishers have a {0} chance to make you Hastened for 3 s."},
+	&"echoing": {"name": "the Echoing", "slot": "weapon", "v": [0.35], "text": "Crits strike again for {0} of their damage."},
+	&"piercing": {"name": "the Piercing", "slot": "weapon", "v": [0.15], "text": "+{0} damage to Exposed enemies."},
+	&"searing": {"name": "the Searing", "slot": "weapon", "v": [0.10, 1.0], "text": "Hits have a {0} chance to Burn. Finishers have a {1} chance to set off the Burn that is left."},
+	&"unmoved": {"name": "the Unmoved", "slot": "armor", "v": [0.20], "text": "Your guard takes {0} more off a blow."},
+	&"thorned": {"name": "the Thorned", "slot": "armor", "v": [0.25], "text": "Attackers take back {0} of the damage they deal you."},
+	&"wakeful": {"name": "the Wakeful", "slot": "armor", "v": [0.05], "text": "A parry gives {0} of your MP."},
+	&"sheltered": {"name": "the Sheltered", "slot": "armor", "v": [0.10], "text": "Using a disk wards you for {0} of your HP."},
+	&"overfull": {"name": "the Overfull", "slot": "weapon", "prime": true, "text": "One more chip slot, past the usual limit."},
+	&"awakened": {"name": "the Awakened", "slot": "weapon", "prime": true, "text": "Prime effects that fire every 4th attack fire every 3rd."},
+}
 const BOSS_UNIQUE_MINI_MULT := 0.5
 const BOSS_UNIQUE_PITY := 0.02
 const CURIO_PREMIUM := 2.5

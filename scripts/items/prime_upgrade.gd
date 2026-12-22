@@ -48,7 +48,7 @@ static func item_value(g: GearItem) -> float:
 static func fodder_candidates(target: GearItem, p: PlayerProgress) -> Array[GearItem]:
 	var out: Array[GearItem] = []
 	for g in p.inventory.weapons():
-		if g != target and not g.prime and not g.locked and not p.equipment.is_equipped(g):
+		if g != target and not g.prime and not g.is_ascended() and not g.locked and not p.equipment.is_equipped(g):
 			out.append(g)
 	out.sort_custom(func(a, b): return item_value(a) < item_value(b))
 	return out
@@ -82,6 +82,8 @@ static func has_material(p: PlayerProgress) -> bool:
 static func blocker(target: GearItem, fodder: Array, p: PlayerProgress) -> String:
 	if not target.prime:
 		return "not a Prime weapon"
+	if target.is_ascended():
+		return Ascension.CLOSED
 	var next := target.prime_level + 1
 	if next > Tuning.PRIME_MAX_LEVEL:
 		return "already +%d" % Tuning.PRIME_MAX_LEVEL

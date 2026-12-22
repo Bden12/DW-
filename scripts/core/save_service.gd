@@ -418,6 +418,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"rerolls": g.rerolls,   # step 165 (B10)
 		"masterwork": g.masterwork,   # step 205
 		"warped": g.warped,   # step 169 (B11)
+		"implicit": String(g.implicit), "unique": String(g.unique),   # step 405
 		"bought": g.bought,
 		"locked": g.locked,
 		"new": g.is_new,   # step 377
@@ -491,6 +492,16 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.rerolls = maxi(int(d.get("rerolls", 0)), 0)   # step 165 (B10): older saves have none
 	g.masterwork = clampi(int(d.get("masterwork", 0)), 0, Tuning.MASTERWORK_MAX)   # step 205: older saves have none
 	g.warped = bool(d.get("warped", false))   # step 169 (B11): older saves have none
+	# Step 405: an unknown or wrong-slot id loads as none. A Mythic from before uniques rolls its one now, once.
+	var imp := StringName(str(d.get("implicit", "")))
+	g.implicit = imp if Implicits.valid(g, imp) else &""
+	g.set_chip_slots(slots)   # the Overfull has room for a sixth
+	var uni := StringName(str(d.get("unique", "")))
+	g.unique = uni if Implicits.valid(g, uni, true) else &""
+	if rarity == Enums.Rarity.MYTHIC and not d.has("unique"):
+		var urng := RandomNumberGenerator.new()
+		urng.randomize()
+		g.unique = Implicits.roll_unique(urng, g)
 	if not g.is_weapon():
 		g.perk = _perk_from(d, g)
 		var sid := StringName(str(d.get("spell", "")))

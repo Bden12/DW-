@@ -259,7 +259,7 @@ func _build_camp() -> void:
 			GameMenus.open_distorter(menu, p, self))
 	camp.blightwell.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
-			GameMenus.open_corruption(menu, p))
+			GameMenus.open_corruption(menu, p, self))
 	camp.wager.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_wager(menu, p, self))
@@ -1769,7 +1769,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	if ub != &"" and e.boss_rank == "boss" and e.reward_mult > 0.0:
 		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode(), e.overload)
 		if seed_type != &"":
-			var seed_name := "%s Blightseed" % String(seed_type).capitalize()
+			var seed_name := BlightSeeds.name_of(seed_type)
 			drop_item(at, {"type": "material", "item": BlightSeeds.material_id(seed_type), "name": seed_name,
 				"color": Color(0.7, 0.85, 0.35)})
 			hud.message("%s!" % seed_name, 8.0)

@@ -310,6 +310,11 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 				p.relic_extra_strike(enemy, ctx, float(e.get("v", 0.5)), float(e.get("delay", 0.1)))
 		"element_burst":   # step 167 (B14): an element tree keystone's area burst (ElementBurst)
 			ElementBurst.run(p, StringName(e.get("burst", "")), ctx)
+		"arc":   # step 405 (the Stormcaller): the hit leaps on to `jumps` more enemies for v x its damage; sets nothing off
+			var from: Combatant = BuildEvents.foe(ctx)
+			if p != null and from != null:
+				BuildEvents.arc(p, from, float(ctx.get("result", {}).get("damage", 0)) * float(e.get("v", 0.5)),
+					int(e.get("jumps", 2)), float(e.get("radius", 7.0)))
 		"chain_status":   # step 223 (Arc Coil): the status just applied jumps to the nearest other enemy within radius
 			var src: Combatant = BuildEvents.foe(ctx)
 			if p != null and src != null:
@@ -370,6 +375,33 @@ static func chain_status(p: PlayerController, src: Combatant, status: int, radiu
 			best = o
 	if best != null:
 		p.inflict(best, status as Enums.Status, 0.0, true, false)
+
+
+## The Stormcaller: `dmg` leaps from `src` to the nearest other enemy within `radius`, then on from there, `jumps` times.
+static func arc(p: PlayerController, src: Combatant, dmg: float, jumps: int, radius: float) -> void:
+	if dmg <= 0.0 or not p.is_inside_tree():
+		return
+	var done: Array = [src]
+	var at := src.global_position
+	for i in jumps:
+		var best: Combatant = null
+		var best_d := radius
+		for n in p.get_tree().get_nodes_in_group("enemies"):
+			var o := n as Combatant
+			if o == null or o.is_dead() or done.has(o):
+				continue
+			var d := o.global_position.distance_to(at)
+			if d < best_d:
+				best_d = d
+				best = o
+		if best == null:
+			return
+		var to := best.global_position
+		FinisherFx.streak(p.get_parent(), at + Vector3(0, 0.9, 0), to + Vector3(0, 0.9, 0), Color(0.6, 0.85, 1.0), 0.07, 0.25)
+		Sfx.play("finish_ricochet", to, -10.0, 1.25 - 0.08 * i, true)
+		Reactions._hit(p, best, dmg)
+		done.append(best)
+		at = to
 
 
 ## Meltdown Cell: `dmg` to every enemy within `radius` of `tgt` (the reaction's own hit is already done).

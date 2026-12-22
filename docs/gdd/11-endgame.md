@@ -1,20 +1,43 @@
 # 11 · Endgame systems (designed now, built after the slice)
 
-> **Plan:** full corruption, Aetherforged and Pure-cut have a build plan with open owner decisions: [PLAN-top-tier.md](../PLAN-top-tier.md). The rules below stand until those are answered.
+> **Plan:** [PLAN-top-tier.md](../PLAN-top-tier.md) (owner's decisions, 22 Dec 2026). Full corruption is built (steps 405-406); Aetherforged and Pure-cut are not.
 
 ## Corruption (the gamble)
-At the camp's **Blightwell**, a **Blightseed** (soured aether, see below) can be used on one weapon, armor core or relic. **Corruption is irreversible.** The result is rolled:
+**Built, steps 405-406** (`Ascension`, `Implicits`, `Tuning.ASCEND_*` / `IMPLICITS`; pages `GameMenus._well_root`, `_ascend_*`, `_seed_page`).
+At the camp's **Blightwell**, a **Blightseed** (soured aether, see below) corrupts one unequipped weapon or armor piece, Epic or better. Each try costs one seed:
 
-| Outcome | Chance | Result |
+| Outcome | Chance | Prime +10 | Result |
+|---|---|---|---|
+| **Ascend** | 20% | 20% | An **implicit** (table below) and a name. **Ends it** |
+| **Reforge** | 25% | 25% | All bonus affixes rerolled |
+| **Twist** | 25% | 25% | One affix x1.3 (its top roll at most), another x0.7 |
+| **Nothing** | 20% | 25% | Only the seed is spent |
+| **Shatter** | 10% | 5% | The item is **destroyed**. **Ends it** |
+
+- Only Ascend and Shatter end it, so a piece ascends in the end 67% of the time (Prime +10: 80%), for 3.3 (4) seeds on average.
+- A **shatter** gives back every chip, plus the Spire Cores, components and masterwork Sapstones spent on it; not the gold or the fodder.
+- An **ascended** piece is closed to the Forge and to early corruption (`Ascension.CLOSED`). Its chips and Prime choices stay free.
+- Early corruption (`warped`) never blocks this one. **Relics are never corrupted.** The roll is saved at once.
+
+**Implicits.** A **Mythic** drop also carries one (not a Prime one) at half strength, its **unique** (GDD 07); ascending adds a different one.
+
+| Epithet | On | Rule |
 |---|---|---|
-| **Ascend** | 20% | Adds a **corrupted implicit**, a powerful effect unique to corruption (e.g. "Attacks chain lightning to 2 enemies", "+1 chip slot beyond the cap"). **A weapon that ascends earns its mythic name** (below) |
-| **Reforge** | 25% | All bonus affixes re-rolled |
-| **Twist** | 25% | One affix upgraded, one downgraded |
-| **Unchanged** | 20% | Locked as corrupted, no effect |
-| **Shatter** | 10% | The item is **destroyed**. You get back 1 boss material |
-
-- A corrupted item can't be corrupted again, upgraded further at the Forge, or salvaged for full value.
-- **Prime weapons at +10** can be corrupted for a special pool of implicits (lower Shatter, 5%).
+| the Stormcaller | weapon | every 5th hit arcs to 2 more enemies for 60% |
+| the Bloodletter | weapon | crits Bleed; your Bleed deals +30% |
+| the Unbroken | weapon | hit below 35% HP: 35% chance of a ward worth 12% of your HP |
+| the Quaking | weapon | finishers: a shockwave for 50%, 50% chance to Numb |
+| the Hungering | weapon | kills heal 3% |
+| the Swift | weapon | finishers Hasten you for 3 s |
+| the Echoing | weapon | crits strike again for 35% |
+| the Piercing | weapon | +15% damage to Exposed enemies |
+| the Searing | weapon | hits Burn 10%; finishers set off the Burn left |
+| the Unmoved | armor | guard takes 20% more off a blow |
+| the Thorned | armor | attackers take back 25% |
+| the Wakeful | armor | a parry gives 5% MP |
+| the Sheltered | armor | a disk wards you for 10% of your HP |
+| the Overfull | Prime +10 | one chip slot past the limit |
+| the Awakened | Prime +10 | "every 4th attack" Prime effects fire every 3rd |
 
 ### Blightseeds: where they come from
 Blightseeds are **not guaranteed drops**. They only come from **high-level bosses on Hard or harder**:
@@ -26,9 +49,9 @@ Blightseeds are **not guaranteed drops**. They only come from **high-level bosse
 | Very Hard, Nightmare | 10% |
 | Overload N | 10% + 0.25% × N (cap 25%) |
 
-- Seeds are **typed**, and you need the matching seed to corrupt an item: **Slash, Pierce, Blunt, Crush, Shot, Blast, Force** (weapons), **Armor**, and **Relic**.
-- **Each boss has its own seed pool** of 2–3 types, so hunting a specific seed means farming the right boss. Example: the Spire Leviathan drops Shot or Pierce seeds; an ash-fields boss drops Blunt or Crush seeds.
-- There is **no bad-luck protection** on seeds. They are meant to be a chase.
+- Seeds are **typed**, and you need the matching seed to corrupt an item: **Slash, Pierce, Blunt, Crush, Shot, Blast, Force** (weapons) and **Armor**. The **Prism** (the Relic seed before step 405, same save id) fits any weapon or armor.
+- **Each boss has its own seed pool** of 2–3 types, so hunting a specific seed means farming the right boss. Spire Leviathan (and the Fault Warden) Shot, Pierce · Gloam Matriarch Slash, Crush · Specimen Zero Shot, Blunt · Solarch Slash, Force · Lunarch Pierce, Blast, Armor · Astrarch Blunt, Crush, Armor · Zenith Sovereign Force, Blast, Prism (`BlightSeeds.POOLS`).
+- There is **no bad-luck protection** on seeds. They are meant to be a chase. The Blightwell trades **3 seeds for 1 of your choice** (never a Prism).
 - In co-op, each player rolls for seeds separately.
 
 ### Mythic names (earned through Ascension)
@@ -60,8 +83,8 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 
 - The epithet comes from the implicit (chain lightning → *the Stormcaller*, life steal → *the Hungering*, and so on).
 - A Prime weapon keeps its Prime status: "Prime Oathblade Omega +10, *the Stormcaller*".
-- Ascended weapons get a visual change: cracked-crystal veins and a glow in their element's color.
-- Armor and relics that ascend gain an epithet but keep their base name.
+- *(Not built, plan row T7)* Ascended weapons get a visual change: cracked-crystal veins and a glow in their element's color.
+- Armor that ascends gains an epithet but keeps its base name. List rows show the short form ("Oathblade Gamma +10, the Stormcaller"); the card has the full name.
 
 ## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,
@@ -150,5 +173,5 @@ co-op runs [their own records, never on the solo board].
 - **Overload pushing** (built, step 400, GDD 10): your highest Overload clear per dungeon (unranked; the ranked ladder is the Aether Faults above).
 - **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.
-- **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is built (step 169; at the Blightwell since step 398, GDD 06); full corruption above stays endgame.
+- **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is built (step 169; at the Blightwell since step 398, GDD 06); full corruption (above) is built (steps 405-406).
 - **Delta-grade chips**: from the Shardkeeper with Very Hard materials.

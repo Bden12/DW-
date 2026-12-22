@@ -50,7 +50,8 @@ func test_the_wells_page_lists_gear_and_corrupts_it() -> void:
 	var menu := MenuScreen.new()
 	var rows := GameMenus._corrupt_items(menu, player)
 	check(rows[0].disabled and rows[0].tag != "", "no gold: closed, and it says why")
-	eq(rows[-1].text, "Leave", "the root page leaves, it doesn't go back to the Forge")
+	eq(rows[-1].text, "Back", "a page of the well")
+	eq(GameMenus._well_root(menu, player)[-1].text, "Leave", "the root page leaves, it doesn't go back to the Forge")
 	p.gold = 5000
 	Sapstones.add(p, 0, 1)
 	check(not GameMenus._corrupt_items(menu, player)[0].disabled, "open once you can pay")

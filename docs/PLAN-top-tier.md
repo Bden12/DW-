@@ -1,9 +1,10 @@
-# Top-tier gear: full corruption, Aetherforged, Pure-cut (plan, not built)
+# Top-tier gear: full corruption, Aetherforged, Pure-cut (rows T1-T6 built, steps 405-406)
 
-The last layers of the gear chase from [GDD 11](gdd/11-endgame.md). GDD 11 stays the rule until the owner answers
-section 2; everything marked **proposed** here is a suggestion. Numbers are worked out from `Tuning`, not played.
+The last layers of the gear chase from [GDD 11](gdd/11-endgame.md). **The owner took every default in section 2**
+(22 Dec 2026), so "proposed" below reads as decided. T1-T6 are built; T7-T12 are open. Numbers are worked out from
+`Tuning`, not played.
 
-## 1. Where it stands
+## 1. Where it stood before step 405
 
 **Built:** seven grades, five rarities, Prime +10, masterwork Mk 10, Forge reroll, the Blightwell's early corruption
 (step 398), Overload (400), Faults (401), Blightseed drops (340).
@@ -63,10 +64,10 @@ Each is a `BuildEvents` rule, so it reacts with statuses, chips and trees. No ra
 
 | Epithet | Rule | Built from |
 |---|---|---|
-| the Stormcaller | every 5th attack arcs to 2 more enemies for 60% | **new effect** `arc` (share the code behind `RelicDef.CHAIN_ARC`; `chain_status` only moves a status) |
+| the Stormcaller | every 5th hit arcs to 2 more enemies for 60% | **new effect** `arc` (share the code behind `RelicDef.CHAIN_ARC`; `chain_status` only moves a status) |
 | the Bloodletter | crits Bleed; your Bleed deals +30% | `apply_status`, `status_dmg` |
 | the Unbroken | hit below 35% HP: a ward of 12% max HP, 35% chance | `barrier`, `hp_below` |
-| the Quaking | finishers send a shockwave for 50% that Numbs | `nova` |
+| the Quaking | finishers send a shockwave for 50%, with a 50% chance to Numb | `nova` |
 | the Hungering | kills heal 3% of max HP | `heal` |
 | the Swift | finishers Hasten you for 3 s | `buff_self` |
 | the Echoing | crits strike again for 35% | `extra_strike` (never from an echo) |
@@ -110,20 +111,20 @@ Every type gets two sources. Keys match `BossUniques`, which the kill already us
 | Sell, dismantle | asks twice | asks twice; no bonus value, so no gold loop |
 
 - **Who can be corrupted:** Epic or better, so Reforge and Twist always have two affixes to work on. Twist: one affix x1.3 (at most its top roll), another x0.7.
-- **Safety:** locked pieces are refused; worn or loadout pieces are named in the question. The page shows the odds and what a Shatter returns, and asks twice. The save is written the moment the roll lands, so quitting can't undo it.
+- **Safety:** locked pieces are refused; a worn piece must come off first, as for dismantling, so a shatter never empties your hand; a loadout piece is named in the question. The page shows the odds and what a Shatter returns, and asks twice. The save is written the moment the roll lands, so quitting can't undo it.
 - **Example name:** "Pure-cut Aetherforged Prime Oathblade Omega +10 Mk10, *the Stormcaller*". Too long for a bag row: rows show "Oathblade Omega +10, *the Stormcaller*" with badges, the card shows it all.
 - **Ceiling:** about 1,200 ATK becomes about 1,500 (420 base x 1.3 roll x 1.84 Prime +10 x 1.2 masterwork x 1.25), before family modifiers.
 
-## 6. Build rows (one step each; claim the next free step number)
+## 6. Build rows (T1-T6 built in steps 405-406; claim the next free step number for the rest)
 
 | Row | What | Main files | Skill | Check |
 |---|---|---|---|---|
-| T1 | Seed pools for all seven bosses, Prism seed, Compendium | `blight_seeds.gd`, `compendium_pages.gd` | `item-economy` | unit |
-| T2 | Implicits: table, rules, `arc`, fields `implicit`, `unique`, `ascended` on `GearItem`, saves | new `implicits.gd`, `build_events.gd`, `save_service.gd`, `tuning.gd` | `item-economy` | unit; the bot run `scope.py` names |
-| T3 | Mythic drops roll a unique (D8) | `loot_factory.gd`, `loot_roller.gd` | `item-economy` | unit |
-| T4 | Full corruption: odds, outcomes, Shatter refunds, locks, seed trade | new `ascension.gd` beside `corruption.gd` | `item-economy` | unit, with the odds simulated |
-| T5 | Blightwell page: the two gambles apart, odds, two questions, the result | `game_menus.gd`, `forge_flourish.gd` | `ui-feature`, `menu-fit` | unit, one render |
-| T6 | Mythic names, epithets, card and row layout | `gear_item.gd`, `slice_content.gd` | `ui-feature` | unit, one render |
+| T1 ✅ | Seed pools for all seven bosses, Prism seed, Compendium | `blight_seeds.gd`, `compendium_pages.gd` | `item-economy` | unit |
+| T2 ✅ | Implicits: table, rules, `arc`, fields `implicit`, `unique`, `ascended` on `GearItem`, saves | new `implicits.gd`, `build_events.gd`, `save_service.gd`, `tuning.gd` | `item-economy` | unit; the bot run `scope.py` names |
+| T3 ✅ | Mythic drops roll a unique (D8) | `loot_factory.gd`, `loot_roller.gd` | `item-economy` | unit |
+| T4 ✅ | Full corruption: odds, outcomes, Shatter refunds, locks, seed trade | new `ascension.gd` beside `corruption.gd` | `item-economy` | unit, with the odds simulated |
+| T5 ✅ | Blightwell page: the two gambles apart, odds, two questions, the result | `game_menus.gd`, `forge_flourish.gd` | `ui-feature`, `menu-fit` | unit, one render |
+| T6 ✅ | Mythic names, epithets, card and row layout | `gear_item.gd`, `slice_content.gd` | `ui-feature` | unit, one render |
 | T7 | Look: Ascended = cracked-crystal veins in the implicit's colour (never red); Aetherforged = a cue unlike Omega's aether trim | `model_library.gd` | `weapon-family` | sheet render; count against `docs/perf` |
 | T8 | **Measure the ceiling:** full builds through Faults at rising tiers; set both tiers | `tools/fault_check.gd`, GDD 09 | `balance-pass` | balance runs |
 | T9 | Faultglass, Aetherforge at the Forge, themed Fault cache | `fault_run.gd`, `test_arena.gd`, Forge pages | `item-economy` | unit, `fault_check` |
@@ -132,7 +133,7 @@ Every type gets two sources. Keys match `BossUniques`, which the kill already us
 | T12 | Docs: GDD 06, 07, 11, 22, Compendium, patch notes | docs | `docs-sync` | none |
 
 - **Order:** T1 to T6 are the first playable: seeds finally do something. T7, T8 and T11 can run beside each other after that. T9 and T10 wait for T8.
-- **Saves:** new fields default to empty and unknown ids load as none, as `perk` does. Aetherforged, Pure-cut and Faultglass fields come with their rows. What a Shatter refunds is worked out from the item's levels, not saved.
+- **Saves:** new fields default to empty and unknown ids load as none, as `perk` does. Aetherforged, Pure-cut and Faultglass fields come with their rows. A Mythic from before step 405 rolls its unique once on load. What a Shatter refunds is worked out from the item's levels, not saved.
 - **Loadouts** hold the piece itself (a bag index in the save) and use the name only for messages, so a renamed weapon still fits. A shattered one must show as gone, also after a save and load (test in T4).
 
 ## 7. Left out
