@@ -601,6 +601,7 @@ func _check_phase() -> void:
 		phase += 1
 		pressure.phase_began()
 		_roar_due = true
+		_move_index = 0   # each phase from its own first move, as the other Royals: Mirror Phase could be missed by where the count stood
 		_apply_phase()
 		phase_changed.emit(phase)
 

@@ -274,6 +274,24 @@ func test_the_solarch_faces_where_it_leaps() -> void:
 	pc.free()
 
 
+func test_each_lunarch_phase_starts_its_own_rotation() -> void:
+	var b := Lunarch.new()
+	b.setup("Lunarch", 55, Enums.Variant.NORMAL, 7)
+	_root().add_child(b)
+	b.set_physics_process(false)
+	b.global_position = FAR
+	b.set_arena([Rect2(FAR.x - 12, FAR.z - 12, 24, 24)], [])
+	b._move_index = 3
+	b.hp = b.max_hp * (Lunarch.PHASE_HP[1] - 0.01)
+	b._check_phase()
+	eq(b.phase, 2)
+	eq(b._move_index, 0, "from its first move")
+	check(b._roar_due, "and the body says so, not only a word")
+	var early: Array = Lunarch.ROTATION[2].slice(0, Tuning.RP_PHASE_MOVES)
+	check(early.has("mirror"), "Mirror Phase comes before phase 2 can end (%s)" % [early])
+	b.free()
+
+
 func test_the_sovereign_goes_home_after_a_topple() -> void:
 	var pc := _player(FAR + Vector3(0, 0, 8))
 	pc.max_hp = 1.0e7
