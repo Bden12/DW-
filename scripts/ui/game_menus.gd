@@ -50,7 +50,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 	var e := {"text": g.full_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
-			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
+			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
 		"equipped": eq.is_equipped(g), "locked": g.locked,
 		"new_of": g,   # step 377: the row shows NEW until it has been highlighted (MenuScreen._see_new)
 		"on_lock": func(): g.locked = not g.locked}
