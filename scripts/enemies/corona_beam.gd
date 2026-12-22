@@ -18,7 +18,8 @@ var angle := 0.0
 var path := PackedVector3Array()
 var origin := Vector3.ZERO
 var arc := deg_to_rad(Tuning.RK_CORONA_ARC)
-var _live: Array = []
+var _live: LightBeam
+var _spark := 0
 
 
 func _init() -> void:
@@ -79,37 +80,17 @@ func _tick_active(k: float) -> void:
 		_show(path)
 
 
-## The live beam: one glowing bar per segment (reused every tick).
+## The live beam, on the very line that hits (LightBeam, step 386: it was a row of plain boxes).
 func _show(pts: PackedVector3Array) -> void:
-	var n := pts.size() - 1
-	while _live.size() < n:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.28, 0.28, 1.0)
-		mi.mesh = bm
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(1.0, 0.8, 0.35)
-		m.emission_enabled = true
-		m.emission = Color(1.0, 0.6, 0.2)
-		m.emission_energy_multiplier = 3.0
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		host.move_parent().add_child(mi)
-		_live.append(mi)
-		_decal(mi)
-	for i in _live.size():
-		var mi := _live[i] as MeshInstance3D
-		if i >= n:
-			mi.visible = false
-			continue
-		var a := pts[i]
-		var b := pts[i + 1]
-		mi.visible = true
-		mi.scale = Vector3(1, 1, maxf(a.distance_to(b), 0.05))
-		mi.global_position = (a + b) * 0.5
-		if a.distance_to(b) > 0.01 and mi.is_inside_tree():
-			mi.look_at(b, Vector3.UP)
+	if not is_instance_valid(_live):
+		_live = LightBeam.make(Color(1.0, 0.72, 0.3), 0.16, HALF_W)
+		host.move_parent().add_child(_live)
+		_decal(_live)
+	_live.set_path(pts, 0.5 + 0.5 * sin(_t * 22.0))
+	_spark -= 1
+	if _spark <= 0 and pts.size() >= 2:   # where it bites the wall
+		_spark = 8
+		ImpactFx.burst(host.move_parent(), pts[pts.size() - 1], Vector3.UP, Color(1.0, 0.75, 0.35), 4)
 
 
 ## The same polyline the live beam draws, as a band `HALF_W` each side.

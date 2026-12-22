@@ -110,6 +110,16 @@ func apply(res: Dictionary, delta: float) -> void:
 			h.sun_hit(delta)
 
 
+## How far along the thing the beam rests on is (0..1), or -1 when nothing on it fills: a dial turning, glass burning, a veil
+## or a shield thinning, a hidden star showing (each has `sun_progress()`). The fullest one, so the ring never flickers.
+static func progress_of(hits: Array) -> float:
+	var best := -1.0
+	for h in hits:
+		if is_instance_valid(h) and h.has_method("sun_progress"):
+			best = maxf(best, h.sun_progress())
+	return best
+
+
 ## Runs the per-enemy cooldowns down (every physics step, beam or not).
 func tick(delta: float) -> void:
 	for id in cooldowns.keys():

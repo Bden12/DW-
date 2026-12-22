@@ -67,23 +67,15 @@ func _draw() -> void:
 		_crosshair(at, col, locked)
 
 
-## The Sunlens (step 303, R4-03): the beam as a solid line through its mirror bounces, ending in a sun mark (a
-## circle with eight rays, a different shape from the gun crosshair); filled when something rests on the beam.
+## The Sunlens (step 303, R4-03): a sun mark where the beam ends (a circle with eight rays, a different shape from the
+## gun crosshair); filled when something rests on the beam, and an arc round it fills as that thing lights, burns or fades.
 func _beam() -> void:
-	var pts := PackedVector2Array()
-	for p in _t.beam:
-		var s: Variant = _screen(p)
-		if s == null:
-			return
-		pts.append(s)
-	if pts.size() < 2:
+	var end: Variant = _screen(_t.beam[_t.beam.size() - 1])
+	if end == null:
 		return
 	var col := SUN
-	draw_polyline(pts, SHADOW, 6.0, true)
-	draw_polyline(pts, Color(col, 0.85), 3.0, true)
-	var at: Vector2 = pts[pts.size() - 1]
-	for i in range(1, pts.size() - 1):
-		draw_circle(pts[i], 4.0, col)   # a mirror bounce
+	# Step 386: the light itself is drawn in the world (LensFx); here only the mark where it ends.
+	var at: Vector2 = end
 	for pass_i in 2:
 		var c := SHADOW if pass_i == 0 else col
 		var w := 4.0 if pass_i == 0 else 2.0
@@ -93,6 +85,10 @@ func _beam() -> void:
 			draw_line(at + d * 12.0, at + d * 18.0, c, w)
 	if _t.lit:
 		draw_circle(at, 6.0, col)
+	var done: float = _t.get("progress", -1.0)
+	if done >= 0.0:
+		draw_arc(at, 24.0, 0.0, TAU, 40, Color(SHADOW, 0.5), 6.0, true)
+		draw_arc(at, 24.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(done, 0.0, 1.0), 40, col, 4.0, true)
 
 
 func _crosshair(at: Vector2, col: Color, locked: bool) -> void:

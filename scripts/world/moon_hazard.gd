@@ -27,6 +27,8 @@ const WELL_SHARE := 0.08
 const BRIDGE_SOLID := 4.0
 const BRIDGE_WARN := 1.0
 const BRIDGE_GONE := 2.0
+const BRIDGE_FADE := 0.3         # looks only: the slab sinking out of sight after it has gone
+const BRIDGE_GATHER := 0.6      # looks only: a ghost of it before it holds again
 const BRIDGE_FALL := 2.0        # metres below the span before you count as fallen
 const FALL_SHARE := 0.08
 const FLOOR_SAFE_HP := 0.15     # above this share of max HP a hazard never kills in one hit
@@ -58,6 +60,8 @@ var solid_scale := 1.0
 ## BRIDGE only (step 323): a span that is never there (the Moonwell's veil chasm): it still catches a fall.
 var chasm := false
 
+## BRIDGE only (step 386): seconds of warning still owed after a moon-phase plate moved its cycle on (`shift_phase`).
+var _linger := 0.0
 var _t := 0.0
 var _hit := {}                  # player id -> the cycle number it was last hurt in
 var _last := &"off"
@@ -73,6 +77,7 @@ var _motes: MultiMeshInstance3D
 var _wall_mat: StandardMaterial3D
 var _slab_mat: StandardMaterial3D
 var _built := false
+var _beat := 0.0                # BRIDGE: the flicker's own clock (it quickens)
 
 
 static func well(at: Vector3, offset: float = 0.0, p_mode: Enums.Mode = Enums.Mode.NORMAL, p_overload: int = 0) -> MoonHazard:
@@ -108,6 +113,8 @@ static func _make(p_kind: Kind, at: Vector3, p_size: Vector2, offset: float, p_m
 
 func _ready() -> void:
 	add_to_group("hazards")
+	if kind == Kind.BRIDGE:
+		add_to_group(FallReturn.SPANS)
 	_build()
 
 
@@ -177,6 +184,8 @@ func look() -> StringName:
 				return &"idle"
 			return &"warn" if u < rest + WELL_PULL else &"live"
 		Kind.BRIDGE:
+			if _linger > 0.0:
+				return &"warn"
 			if u < _solid():
 				return &"idle"
 			return &"warn" if u < _solid() + BRIDGE_WARN else &"live"
@@ -186,6 +195,25 @@ func look() -> StringName:
 				return &"idle"
 			return &"warn" if u < rest + TIDE_WARN else &"live"
 	return &"idle"
+
+
+## Moves a bridge's cycle on by `by` s (the moon-phase plate). The rule that everything warns first holds here too: a span you
+## could stand on gives its whole red second before it goes, wherever the shift lands it. One that was gone simply comes back.
+func shift_phase(by: float) -> void:
+	var stood := active and is_solid()
+	phase_offset += by
+	if not stood or kind != Kind.BRIDGE:
+		return
+	var u: float = _cycle().u
+	if u > _solid():
+		_linger = BRIDGE_WARN
+
+
+## 0..1 through the flicker, whichever warning is running.
+func _warn_progress() -> float:
+	if _linger > 0.0:
+		return 1.0 - _linger / BRIDGE_WARN
+	return clampf((_cycle().u - _solid()) / BRIDGE_WARN, 0.0, 1.0)
 
 
 func is_solid() -> bool:
@@ -217,6 +245,7 @@ func advance(delta: float, players = null) -> void:
 	if not active:
 		return
 	_t += delta
+	_linger = maxf(_linger - delta, 0.0)
 	_sound_phase()
 	_apply_body()
 	var pool: Array = players if players != null else \
@@ -269,19 +298,19 @@ func _well_on(p: PlayerController, rel: Vector3) -> void:
 
 func _bridge_on(p: PlayerController, feet: Vector3, mid: Vector3, _delta: float) -> void:
 	var id := p.get_instance_id()
-	if p.is_on_floor() and (is_solid() or not _inside(feet, mid, 0.4)):
-		if _inside(feet, mid, 3.0):
+	if p.is_on_floor() and not _inside(feet, mid, 0.2):   # never the span itself, nor a neighbour: ground that stays (FallReturn)
+		if _inside(feet, mid, 3.0) and FallReturn.stays(get_tree() if is_inside_tree() else null, feet):
 			_safe[id] = feet
 	elif feet.y < mid.y - BRIDGE_FALL and _inside(feet, mid, 1.5):
 		_fall(p, id, mid)
 
 
 func _fall(p: PlayerController, id: int, mid: Vector3) -> void:
-	var back: Vector3 = _safe.get(id, mid + Vector3(-size.x * 0.5 - 1.0, 0.1, 0))
+	var hole := Rect2(Vector2(mid.x, mid.z) - size * 0.5, size)
+	var back: Vector3 = FallReturn.inward(_safe[id], hole) if _safe.has(id) \
+		else FallReturn.span_end(hole, p.global_position if p.is_inside_tree() else p.position, mid.y)
 	falls += 1
-	p.global_position = back + Vector3(0, 0.1, 0)
-	p.velocity = Vector3.ZERO
-	p.snap_visual()
+	FallReturn.put(p, back)
 	_hurt(p, FALL_SHARE, false)
 	fell.emit(p)
 	_sound("moon_gone", -3.0)
@@ -332,6 +361,8 @@ func seconds_until_live() -> float:
 		Kind.WELL:
 			start = WELL_REST * _dead() + WELL_PULL
 		Kind.BRIDGE:
+			if _linger > 0.0:
+				return _linger
 			start = _solid() + BRIDGE_WARN
 		Kind.TIDE:
 			start = TIDE_REST * _dead() + TIDE_WARN
@@ -507,15 +538,34 @@ func _animate(_delta: float) -> void:
 				var u: float = _cycle().u - WELL_REST * _dead()
 				GroundFx.set_param(_core, &"progress", clampf(u / WELL_PULL, 0.0, 1.0))
 		Kind.BRIDGE:
+			# Step 386: it beats faster and thinner as it goes, sinks away, and gathers again out of the outline before it holds.
+			# What you can stand on is never drawn as less than a clear slab, and a gathering one is plainly a ghost.
 			var u: float = _cycle().u
-			var flick := l == &"warn" and int(u * 12.0) % 2 == 0
-			_slab.visible = l == &"idle" or (l == &"warn" and not flick)
+			var a := 0.92
+			var sink := 0.0
+			match l:
+				&"warn":
+					var k := _warn_progress()
+					_beat += _delta * lerpf(7.0, 24.0, k)
+					a = lerpf(0.92, 0.62, k) - 0.22 * (0.5 + 0.5 * sin(_beat))
+					GroundFx.set_param(_rim, &"progress", k)
+				&"live":
+					var gone := u - _solid() - BRIDGE_WARN
+					var out := clampf(gone / BRIDGE_FADE, 0.0, 1.0)
+					var back := clampf((gone - BRIDGE_GONE + BRIDGE_GATHER) / BRIDGE_GATHER, 0.0, 1.0)
+					a = maxf(0.5 * (1.0 - out), 0.28 * back * back)
+					sink = -0.5 * out * (1.0 - back)
+				_:
+					_beat = 0.0
+			if chasm:
+				a = 0.0
+			_slab.visible = a > 0.01
+			_slab.position.y = -0.15 + sink
+			_slab_mat.albedo_color.a = a
 			_slab_mat.emission = Color(1.0, 0.25, 0.2) if l == &"warn" else MOON
 			_slab_mat.emission_energy_multiplier = 1.2 if l == &"warn" else 0.5
 			_rim.visible = l == &"warn"
 			_foot.visible = l != &"idle"   # where it comes back to: a pale dashed outline, in the gap
-			if l == &"warn":
-				GroundFx.set_param(_rim, &"progress", clampf((u - _solid()) / BRIDGE_WARN, 0.0, 1.0))
 		Kind.TIDE:
 			var r := wave_radius()
 			_wall.visible = r > 0.0

@@ -342,14 +342,13 @@ static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 func _gap_on(p: PlayerController, feet: Vector3, mid: Vector3) -> void:
 	var id := p.get_instance_id()
 	if p.is_on_floor() and not _in_rect(feet, mid, 0.4):
-		if _in_rect(feet, mid, 3.0):
+		if _in_rect(feet, mid, 3.0) and FallReturn.stays(get_tree() if is_inside_tree() else null, feet):
 			_safe[id] = feet
 	elif feet.y < mid.y - GAP_FALL and _in_rect(feet, mid, 1.5):
-		var back: Vector3 = _safe.get(id, mid + Vector3(-size.x * 0.5 - 1.0, 0.1, 0))
+		var hole := Rect2(Vector2(mid.x, mid.z) - size * 0.5, size)
+		var back: Vector3 = FallReturn.inward(_safe[id], hole) if _safe.has(id) else mid + Vector3(-size.x * 0.5 - 1.0, 0.1, 0)
 		falls += 1
-		p.global_position = back + Vector3(0, 0.1, 0)
-		p.velocity = Vector3.ZERO
-		p.snap_visual()
+		FallReturn.put(p, back)
 		_hurt(p, FALL_SHARE)
 		fell.emit(p)
 		_sound("star_updraft", -8.0)
@@ -467,6 +466,7 @@ func footprint() -> Rect2:
 # --- Look -------------------------------------------------------------------------------------
 
 const GOLD := Color(1.0, 0.92, 0.55)        # starlight: warm white-gold, never red (red is the warning only)
+const LINE_HOT := Color(1.0, 0.24, 0.16)    # a live constellation line
 const AIR := Color(0.7, 0.92, 1.0)          # the updraft's rising air: cool and friendly
 
 
@@ -571,8 +571,11 @@ func _animate(_delta: float) -> void:
 				var m: MeshInstance3D = _beams[k]
 				var ll := line_look(k)
 				var pr: Array = pairs[k]
-				var a: Vector3 = node_points[pr[0]] + Vector3(0, 0.7, 0)
-				var b: Vector3 = node_points[pr[1]] + Vector3(0, 0.7, 0)
+				# Step 386: a line hangs where it hurts. A low one runs just under the height your feet must clear, a tall one at
+				# the chest (it was drawn at 0.7 m whatever it was, so a clean jump over a low line looked like a hit).
+				var y := LINE_LOW_H - 0.12 if low else 1.0
+				var a: Vector3 = node_points[pr[0]] + Vector3(0, y, 0)
+				var b: Vector3 = node_points[pr[1]] + Vector3(0, y, 0)
 				var thick := 0.05
 				var col := Color(GOLD, 0.2)
 				if ll == &"warn":   # thin red flicker: width and flicker say it too, not the colour alone
@@ -580,7 +583,7 @@ func _animate(_delta: float) -> void:
 					col = Color(GroundFx.DANGER, 0.9 if int(tick * 12.0) % 2 == 0 else 0.3)
 				elif ll == &"live":
 					thick = LINE_W * 2.0
-					col = Color(GOLD, 1.0)
+					col = LINE_HOT if int(tick * 20.0) % 3 != 0 else LINE_HOT.lerp(Color.WHITE, 0.5)   # live lines are red (the Star palette)
 				m.visible = ll != &"off"
 				(m.material_override as StandardMaterial3D).albedo_color = col
 				m.mesh.size = Vector3(thick, thick, (b - a).length())

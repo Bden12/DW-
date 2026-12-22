@@ -28,6 +28,9 @@ var _marks: Array[Label3D] = []
 var _mural: Label3D
 var _last: StarAnchor
 var _flash := 0.0
+const FLASH := 0.8
+var _figure: LightBeam      # the solved constellation
+var _drawn := 0.0           # how many of its lines are drawn
 
 
 func _ready() -> void:
@@ -57,10 +60,9 @@ func mural_text() -> String:
 	return "THE CONSTELLATION\n" + "  >  ".join(parts)
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if is_solved:
 		return
-	_flash = maxf(_flash - delta, 0.0)
 	for p in get_tree().get_nodes_in_group("players"):
 		if not (p is PlayerController):
 			continue
@@ -85,19 +87,72 @@ func hook(i: int) -> void:
 	if right:
 		progress += 1
 		_paint()
+		_say(i, "moon_chime", 0.8 + 0.12 * progress, "%d of %d" % [progress, order.size()], Color(1.0, 0.92, 0.55))   # a rising scale
 		if progress >= order.size():
 			_solve()
 	else:
 		wrong += 1
 		progress = 0
-		_flash = 0.8
+		_flash = FLASH
 		_paint()
+		_say(i, "plate_reset", 1.0, "Out of order: the stars go dark", Color(0.75, 0.82, 1.0))
 		reset.emit(self)
+
+
+## A word and a note where the star was hooked (step 386: the board used to change without a sound).
+func _say(i: int, sound: String, pitch: float, text: String, col: Color) -> void:
+	if not is_inside_tree():
+		return
+	Sfx.play(sound, anchors[i].global_position, -2.0, pitch)
+	for p in get_tree().get_nodes_in_group("players"):
+		if p is PlayerController and p.hook_anchor() == anchors[i]:
+			p.popup_text(text, col)
+
+
+## The constellation draws itself: a line of light from star to star in its order, one after the other, and it stays.
+func _trace_lines(at_once: bool) -> void:
+	if not is_inside_tree() or order.size() < 2:
+		return
+	if _figure == null:
+		_figure = LightBeam.make(Color(1.0, 0.9, 0.55), 0.03, 0.12)
+		add_child(_figure)
+	_drawn = float(order.size() - 1) if at_once else 0.0
+	_place_lines()
+
+
+func _place_lines() -> void:
+	if _figure == null:
+		return
+	var pts := PackedVector3Array()
+	for k in order.size():
+		var at := anchors[order[k]].global_position
+		if float(k) <= _drawn:
+			pts.append(at)
+		else:
+			var from := anchors[order[k - 1]].global_position
+			pts.append(from.lerp(at, clampf(_drawn - float(k - 1), 0.0, 1.0)))
+			break
+	_figure.set_path(pts)
+
+
+func _process(delta: float) -> void:
+	if is_solved and _figure != null and _drawn < float(order.size() - 1):
+		_drawn = minf(_drawn + delta * 4.0, float(order.size() - 1))
+		_place_lines()
+	if _flash > 0.0:   # a wrong star: the marks blink dark, plainly, before they are ready again
+		_flash = maxf(_flash - delta, 0.0)
+		var dim := int(_flash * 10.0) % 2 == 0 and _flash > 0.0
+		for l in _marks:
+			l.modulate = Color(0.35, 0.4, 0.5) if dim else Color(0.8, 0.93, 1.0)
 
 
 func _solve() -> void:
 	is_solved = true
 	PuzzleSave.mark(store, save_key)
+	_trace_lines(false)
+	if is_inside_tree():
+		Sfx.play("plate_solved", anchors[order[order.size() - 1]].global_position, 1.0)
+		get_tree().call_group("camera_rig", "add_trauma", 0.12)
 	for g in opens:
 		if is_instance_valid(g):
 			g.open()
@@ -114,6 +169,7 @@ func apply_solved() -> void:
 	for g in opens:
 		if is_instance_valid(g):
 			g.open_now()
+	_trace_lines(true)
 	_paint()
 
 
