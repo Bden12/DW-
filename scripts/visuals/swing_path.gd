@@ -55,13 +55,13 @@ static func trace(form: StringName, family: String, action: String, from := "") 
 ## elev (deg, the weapon above level), reach (m ahead of the feet), low (m, the tip's lowest point),
 ## edge (1 = the edge leads the blow, 0 = the flat does; round heads always 1), speed (tip speed as a
 ## share of the swing's fastest), sweep (deg the weapon turns through between wind-up and follow-through).
-static func measure(tr: Dictionary) -> Dictionary:
-	var c := clampi(roundi(tr.contact * STEPS) - 1, 1, STEPS - 2)
+static func measure(p_trace: Dictionary) -> Dictionary:
+	var c := clampi(roundi(p_trace.contact * STEPS) - 1, 1, STEPS - 2)
 	var fastest := 0.0
-	for h in tr.hands:
+	for h in p_trace.hands:
 		fastest = maxf(fastest, _speed(h.tip, c))
 	var best := {}
-	for h in tr.hands:
+	for h in p_trace.hands:
 		if _speed(h.tip, c) >= fastest * 0.5 and (best.is_empty() or h.tip[c][2] < best.tip[c][2]):
 			best = h
 	var top := _speed(best.tip, c)
@@ -79,9 +79,9 @@ static func measure(tr: Dictionary) -> Dictionary:
 	var vel := _v(best.tip[c]) - _v(best.tip[c - 1])
 	vel -= dir * vel.dot(dir)
 	var edge := 1.0
-	if tr.family in EDGE_DOWN or tr.family in EDGE_SIDE:
+	if p_trace.family in EDGE_DOWN or p_trace.family in EDGE_SIDE:
 		edge = vel.normalized().dot(_v(best.edge[c]))
-		if tr.family in EDGE_SIDE or tr.family == "Double-Head Axe":
+		if p_trace.family in EDGE_SIDE or p_trace.family == "Double-Head Axe":
 			edge = absf(edge)   # two edges: either may lead
 	return {"side": rad_to_deg(atan2(-tip.x, -tip.z)), "elev": rad_to_deg(asin(dir.y)), "reach": -tip.z, "low": low,
 		"edge": edge, "speed": top / maxf(peak, 0.0001), "sweep": sweep}
@@ -100,16 +100,16 @@ static func difference(a: Dictionary, b: Dictionary) -> float:
 	return best
 
 
-static func _at(tr: Dictionary, k: int) -> int:
-	return clampi(roundi(tr.contact * STEPS) - 11 + k * 3, 0, STEPS - 1)
+static func _at(p_trace: Dictionary, k: int) -> int:
+	return clampi(roundi(p_trace.contact * STEPS) - 11 + k * 3, 0, STEPS - 1)
 
 
-static func _shape(tr: Dictionary, h: Dictionary, k: int) -> Vector3:
-	return (_v(h.tip[_at(tr, k)]) - _v(h.grip[_at(tr, k)])).normalized()
+static func _shape(p_trace: Dictionary, h: Dictionary, k: int) -> Vector3:
+	return (_v(h.tip[_at(p_trace, k)]) - _v(h.grip[_at(p_trace, k)])).normalized()
 
 
-static func _hand(tr: Dictionary, h: Dictionary, k: int) -> Vector3:
-	return _v(h.grip[_at(tr, k)])
+static func _hand(p_trace: Dictionary, h: Dictionary, k: int) -> Vector3:
+	return _v(h.grip[_at(p_trace, k)])
 
 
 static func _speed(path: Array, i: int) -> float:
