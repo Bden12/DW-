@@ -114,7 +114,7 @@ elif [ "$mode" = "--smoke" ] || [ "$mode" = "--full" ]; then
 fi
 if [ $unit = 1 ]; then
   : > "$SF_LOGS/unit.log"
-  tests=0; failures=0; leaked=0; files=0; unit_bad=0
+  tests=0; failures=0; leaked=0; files=0; unit_bad=0; engine=0
   for ((i = 0; i < shards; i++)); do
     wait "${unit_pids[$i]}"; code=$?
     log="$SF_LOGS/unit_$i.log"
@@ -126,7 +126,7 @@ if [ $unit = 1 ]; then
       echo "FAIL unit share $i/$shards never finished (exit $code; 124 = timed out): $log"; unit_bad=1; continue
     fi
     [ $code -ne 0 ] && unit_bad=1
-    grep -aqE "$ERRORS" "$log" && unit_bad=1
+    n=$(grep -acE "$ERRORS" "$log"); engine=$((engine + n)); [ "$n" -gt 0 ] && unit_bad=1
     read -r t _ f _ <<< "$line"; l=$(sed -n 's/.*, \([0-9]*\) tests leaked.*/\1/p' <<< "$line")
     tests=$((tests + t)); failures=$((failures + f)); leaked=$((leaked + ${l:-0}))
     files=$((files + $(sed -n 's/^FILES \([0-9]*\).*/\1/p' "$log")))
@@ -134,7 +134,9 @@ if [ $unit = 1 ]; then
   want=$(ls tests/unit/*.gd | wc -l)
   if [ $plain = 1 ] && [ "$files" -ne "$want" ]; then echo "FAIL unit: $files of $want test files ran"; unit_bad=1; fi
   [ "$tests" -eq 0 ] && { echo "FAIL unit: no tests ran${only:+ (no file matches '$only')}"; unit_bad=1; }
-  echo "$tests tests, $failures failures, $leaked tests leaked nodes (freed)"
+  # The last word is the verdict: a script error cuts a test short without failing it, so "0 failures" alone proves nothing.
+  verdict="unit: PASSED"; [ $unit_bad = 1 ] && verdict="unit: FAILED"
+  echo "$verdict: $tests tests, $failures failures, $engine engine errors, $leaked tests leaked nodes (freed)"
   if [ $unit_bad = 1 ]; then bad=1
   elif [ $plain = 1 ] && [ -n "$key" ]; then state stamp "$key" unit; fi
 fi
