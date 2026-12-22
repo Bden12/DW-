@@ -117,6 +117,25 @@ func test_letting_go_is_a_steered_fall_never_a_hop() -> void:
 	a.free()
 
 
+func test_a_star_that_burns_out_mid_flight_breaks_nothing() -> void:
+	var pc := _player()
+	pc.progress.grant_tool(ToolItem.STARHOOK)
+	pc.progress.tool_selected = ToolItem.STARHOOK
+	var a := _anchor(FAR + Vector3(0, 4, -6))
+	pc._try_hook()
+	a.free()
+	pc._hook_latched()
+	check(pc.hook_anchor() == null and pc.hook_look() == Vector3.ZERO, "nothing to hold, nothing to look at")
+	check(pc.is_hooked(), "the flight still ends where the star was (step 331)")
+	for i in 240:   # the body follows by hand: no physics step runs in a unit test
+		if not pc._update_tool(1.0 / 60.0):
+			break
+		pc.global_position += pc.velocity / 60.0
+	check(not pc.is_hooked(), "then the hang runs out and it lets go")
+	eq(pc._hook.last_end, "hang over")
+	pc.free()
+
+
 # --- Falls and bridges --------------------------------------------------------------------------------------
 
 func test_a_fall_returns_to_ground_that_stays() -> void:

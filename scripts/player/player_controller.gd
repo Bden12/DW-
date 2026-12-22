@@ -933,7 +933,7 @@ func _hook_latched() -> void:
 	if not is_inside_tree():
 		return
 	Sfx.play("hook_latch", global_position + Vector3(0, 1.4, 0), -4.0, 1.0 + 0.06 * mini(_hook.chain - 1, 4), true)   # a chain climbs
-	if _hook.anchor:
+	if is_instance_valid(_hook.anchor):   # a crater's star may burn out as you reach it
 		_hook.anchor.grabbed()
 	if camera_rig and camera_rig.has_method("dip"):
 		camera_rig.dip(Tuning.LAND_DIP_MAX * 0.35)
