@@ -634,6 +634,8 @@ static func _forge_entry(_c: Dictionary) -> Dictionary:
 	b += B.note("The Forge also upgrades Prime weapons and switches their effects (see Prime gear), and opens targeted chests.")
 	b += B.h("Aetherforge") + B.p("Once an Aether Fault can be opened, the Forge turns %d Faultglass into +%s on a Mythic's own ATK or armor stats, not its affixes or chips. It never fails, works once per piece, and an ascended piece is closed to it. A Fault of tier %d or higher closed inside the clock pays one Faultglass; a shatter gives them back." % [
 		Tuning.AETHERFORGE_COST, B.pct(Tuning.AETHERFORGE_BONUS), Tuning.AETHERFORGE_TIER])
+	b += B.h("Pure Cut") + B.p("A Pure Cut sets a Mythic's stat roll and every affix to the top of their range, once per piece. It stays pure: a reroll or reforge changes which affix, always at top size, and it never twists. The first Fault of tier %d or higher closed inside the clock pays one for certain, later ones %s of the time. A shatter does not give it back." % [
+		Tuning.PURE_CUT_TIER, B.pct(Tuning.PURE_CUT_CHANCE)])
 	return _e("The Forge: reroll and masterwork", "upgrade", b, "CRAFTING")
 
 

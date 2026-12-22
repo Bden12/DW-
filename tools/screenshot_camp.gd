@@ -329,7 +329,7 @@ func _process(_delta: float) -> bool:
 				Aetherforge.forge(p, p.inventory.gear[-2])
 				var fm: MenuScreen = arena.menu
 				GameMenus.open_forge(fm, player)
-				fm.push("Aetherforge: choose a Mythic", func(): return GameMenus._forge_aether_items(fm, player))
+				fm.push("Aetherforge: choose a Mythic", func(): return GameMenus._forge_layer_items(fm, player))
 			"blightwell", "corrupt", "ascend", "ascend_card":   # step 398: the device in camp, and its page; step 406: a seed's odds, an ascended card
 				player.global_position = FrontierCamp.ORIGIN + FrontierCamp.HOOKS["blightwell"] + Vector3(-2.6, 0.1, -0.4)
 				player.rotation.y = -PI / 2

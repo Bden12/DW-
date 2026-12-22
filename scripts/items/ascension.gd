@@ -70,7 +70,7 @@ static func corrupt(rng: RandomNumberGenerator, p: PlayerProgress, g: GearItem, 
 		"reforge":
 			if not g.affixes.is_empty():
 				for i in g.affixes.size():
-					g.affixes[i] = LootFactory.roll_affix(rng, g.grade(), LootFactory.lean_stats_for(g), LootFactory.lean_res_for(g))
+					g.affixes[i] = LootFactory.affix_for(rng, g)
 				return {"kind": kind, "text": "Every affix is new: %s." % ", ".join(g.affixes.map(func(a): return Reroll.affix_text(a)))}
 		"twist":
 			var t := _twist(rng, g)
@@ -95,7 +95,7 @@ static func affix_top(a: Dictionary, grade: int) -> float:
 	return float(a.value)   # crit affixes have one size
 
 
-## One affix up (to its top roll at most), another down. "" when there is nothing to move.
+## One affix up (to its top roll at most), another down. "" when there is nothing to move: a Pure-cut piece never twists.
 static func _twist(rng: RandomNumberGenerator, g: GearItem) -> String:
 	var can_rise := range(g.affixes.size()).filter(func(i): return float(g.affixes[i].value) < affix_top(g.affixes[i], g.grade()) - 0.0001)
 	if can_rise.is_empty() or g.affixes.size() < 2:

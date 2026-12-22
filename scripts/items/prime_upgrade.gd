@@ -48,7 +48,7 @@ static func item_value(g: GearItem) -> float:
 static func fodder_candidates(target: GearItem, p: PlayerProgress) -> Array[GearItem]:
 	var out: Array[GearItem] = []
 	for g in p.inventory.weapons():
-		if g != target and not g.prime and not g.is_ascended() and not g.aetherforged and not g.locked and not p.equipment.is_equipped(g):
+		if g != target and not g.prime and not g.is_ascended() and not g.aetherforged and not g.pure and not g.locked and not p.equipment.is_equipped(g):
 			out.append(g)
 	out.sort_custom(func(a, b): return item_value(a) < item_value(b))
 	return out

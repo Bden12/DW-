@@ -1653,6 +1653,8 @@ const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier
 const AETHERFORGE_COST := 5            # Faultglass
 const AETHERFORGE_BONUS := 0.25        # of the piece's own ATK or armor stats
 const FAULT_CACHE_EVERY := 10
+const PURE_CUT_TIER := 9               # 90% of the ceiling (step 418): the first timed Fault here pays a Pure Cut,
+const PURE_CUT_CHANCE := 0.05          # each later one this often
 const FAULT_CACHE_GRADE := Enums.Grade.OMEGA
 
 # --- The Long Wager (step 397; GDD 23) --------------------------------------------------------

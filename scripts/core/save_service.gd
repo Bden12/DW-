@@ -73,7 +73,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"overload_open": p.overload_open,   # step 400
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
 			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots)},   # step 409
-		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed},   # steps 401, 410
+		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed, "pure": p.fault_pure},   # steps 401, 410, 418
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
 		"wager_pending": p.wager_pending.duplicate(),
@@ -251,6 +251,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.fault_best = maxi(int(fault.get("best", 0)), 0)
 		p.fault_time = maxf(float(fault.get("time", 0.0)), 0.0)
 		p.fault_timed = maxi(int(fault.get("timed", 0)), 0)   # step 410: older saves have none
+		p.fault_pure = bool(fault.get("pure", false))   # step 418
 	var deep = d.get("deep", {})   # step 404: older saves have none
 	if deep is Dictionary:
 		p.deep_open = bool(deep.get("open", false))
@@ -431,7 +432,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"masterwork": g.masterwork,   # step 205
 		"warped": g.warped,   # step 169 (B11)
 		"implicit": String(g.implicit), "unique": String(g.unique),   # step 405
-		"aetherforged": g.aetherforged,   # step 410
+		"aetherforged": g.aetherforged, "pure": g.pure,   # steps 410, 418
 		"bought": g.bought,
 		"locked": g.locked,
 		"new": g.is_new,   # step 377
@@ -506,6 +507,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.masterwork = clampi(int(d.get("masterwork", 0)), 0, Tuning.MASTERWORK_MAX)   # step 205: older saves have none
 	g.warped = bool(d.get("warped", false))   # step 169 (B11): older saves have none
 	g.aetherforged = bool(d.get("aetherforged", false)) and rarity == Enums.Rarity.MYTHIC   # step 410: older saves have none
+	g.pure = bool(d.get("pure", false)) and rarity == Enums.Rarity.MYTHIC   # step 418
 	# Step 405: an unknown or wrong-slot id loads as none. A Mythic from before uniques rolls its one now, once.
 	var imp := StringName(str(d.get("implicit", "")))
 	g.implicit = imp if Implicits.valid(g, imp) else &""
