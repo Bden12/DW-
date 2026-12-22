@@ -147,3 +147,30 @@ func test_a_drop_pod_opens_and_a_fence_stays_as_wide() -> void:
 	eq(box.size, Vector3(LaneFence.HALF_WIDTH * 2.0, 3.0, 0.6), "the same wall")
 	eq(f._beams.size(), 3, "three beams")
 	f.free()
+
+
+# --- Step 416: the map --------------------------------------------------------------------------------
+
+func test_the_map_shows_the_siege_only_where_you_have_been() -> void:
+	var f := SaltmereFlats.new()
+	f.rng.seed = 7
+	f.build()
+	var s := f.siege
+	var kinds := {}
+	for m in s.map_marks():
+		kinds[m.kind] = kinds.get(m.kind, 0) + 1
+	eq(kinds, {"plinth": s.plinths.size(), "maw": 3, "wardheart": 1}, "every plinth and maw, and the Wardheart")
+	var mm := Minimap.new()
+	mm.rects = f.map_rects
+	eq(mm.siege_segments(s.map_lanes()).size(), 0, "nothing of a lane is drawn before you have been there")
+	var p := s.lanes[0].points[3]
+	mm.reveal_around(Vector2(p.x, p.z))
+	var part := mm.siege_segments(s.map_lanes()).size()
+	check(part > 0 and part < 8, "only the uncovered stretch (%d pieces)" % part)
+	check(not mm._revealed(s.maws[2]), "a maw you have not found is not on the map")
+	s.state = GateSiege.State.WON
+	eq(s.map_marks().size() + s.map_lanes().size(), 0, "a won siege leaves the map")
+	mm.free()
+	for e in f.pack_enemies:
+		e.free()
+	f.free()

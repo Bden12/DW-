@@ -21,6 +21,10 @@ Without the kit the old primitives stand in (`SiegeKit.use_art`). See it: `rende
 the drop pod a riveted hull whose three plates fall open when it lands, the fence two laser pylons with a hooded switch, the Door Core a reactor
 drum behind shutters (its sacs are capacitors, its roots conduits, its relay coil a stacked coil), the sap comes bottled, a choked ward is bound in cables.
 
+**Step 416: the siege on the map.** `GateSiege.map_marks` / `map_lanes`, drawn by `Minimap._draw_siege`, only in uncovered cells and until the siege
+is won (again in a replay): red lines for lanes, a red spiked mouth for a maw (bigger and ringed where the heart rose), a blue ring for a plinth
+(filled = a ward stands, crossed out = choked), a blue diamond for the Wardheart that flashes when it takes a leak.
+
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
 `X` fence switches), the Crucible's stone `w` as the Wardheart, the blast doors as the gate. What is new in `GateSiege`:
@@ -113,7 +117,7 @@ now fights the siege, not just the player (GDD 18 rules):
   `sac_pop`, `cache_grow`, `plinth_build/upgrade/sell`; synthesised, unheard by the author). Wards now reach the
   heart and its sacs (edge of the body, not the middle): hits are a share of `ward_ref_hp()` (4% of the heart's
   HP, half a sac's), burns too; Chill, Shock and Bind skip them.
-- Rough: no map icons; all numbers (heart HP
+- Rough: all numbers (heart HP
   is 16x a Rustcarapace's, blow sizes, gaps, rewards, ward share) are untuned; no bot can win the siege yet.
 
 **Built in step 9 (`WardDef`, `Ward`, `WardPlinth`, `GateSiege` ward API):**
@@ -138,7 +142,7 @@ now fights the siege, not just the player (GDD 18 rules):
 - The Spire's `DungeonDoor` is shut (`set_lock`) until the siege is won; the win saves `siege_saltmere` and
   attunes the waystone. Saves written before step 8 count as won (`siege_aware` key).
 - HUD panel (wave, Wardheart bar in blue with percent, sap, next wave by lane).
-- Step 8's "not yet" list is done: wards (step 9), siege sounds (step 10), models (steps 413-415); map icons are not.
+- Step 8's "not yet" list is done: wards (step 9), siege sounds (step 10), models (steps 413-415), map icons (step 416).
 
 Every dungeon's gate is choked by a **Rotbloom**, a growth of corrupted aether. The first time you reach a
 gate, you have to burn the Rotbloom out before the door will open. The Rotbloom fights back:

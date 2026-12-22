@@ -173,6 +173,35 @@ var _t := 0.0
 
 ## Builds the lanes, maws, plinths and pods from the field's map: `M` maws, '1'-'4' lanes, `P`
 ## plinths, `S` sap pods; the Wardheart stands at `heart_at`.
+func _init() -> void:
+	add_to_group("gate_siege")   # the map asks it for its marks
+
+
+## What the map shows of the siege (step 416, GDD 19 "Shown on the map"): the Wardheart, the maws and the plinths, until
+## it is won (and again in a replay). The map draws only what you have uncovered. Each: {kind, at} and, for a maw,
+## `heart` (the heart has risen there), for a plinth `built` and `choked`, for the Wardheart `hit` (0..1, a leak's flash).
+func map_marks() -> Array:
+	var out := []
+	if is_won():
+		return out
+	for i in plinths.size():
+		var w := ward_at(i)
+		out.append({"kind": "plinth", "at": _on_map(plinths[i]), "built": w != null, "choked": w != null and w.is_choked()})
+	for i in maws.size():
+		out.append({"kind": "maw", "at": _on_map(maws[i]), "heart": state == State.HEART and i == heart_maw()})
+	out.append({"kind": "wardheart", "at": _on_map(heart), "hit": clampf(_flash / 0.6, 0.0, 1.0)})
+	return out
+
+
+## The lanes as lines for the map, while their maws stand.
+func map_lanes() -> Array:
+	return [] if is_won() else lanes.map(func(l): return l.points.map(_on_map))
+
+
+func _on_map(p: Vector3) -> Vector3:
+	return to_global(p) if is_inside_tree() else p
+
+
 func build(p_layout: TileLayout, heart_at: Vector3) -> void:
 	layout = p_layout
 	heart = heart_at
