@@ -1,6 +1,6 @@
 # 11 · Endgame systems (designed now, built after the slice)
 
-> **Plan:** [PLAN-top-tier.md](../PLAN-top-tier.md) (owner's decisions, 22 Dec 2026). Full corruption (steps 405-406) and Aetherforged (step 410) are built; Pure-cut is not.
+> **Plan:** [PLAN-top-tier.md](../PLAN-top-tier.md) (owner's decisions, 22 Dec 2026). Full corruption (steps 405-406) Aetherforged (step 410), Pure-cut (step 418) and their look (step 419) are built.
 
 ## Corruption (the gamble)
 **Built, steps 405-406** (`Ascension`, `Implicits`, `Tuning.ASCEND_*` / `IMPLICITS`; pages `GameMenus._well_root`, `_ascend_*`, `_seed_page`).
@@ -83,7 +83,7 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 
 - The epithet comes from the implicit (chain lightning → *the Stormcaller*, life steal → *the Hungering*, and so on).
 - A Prime weapon keeps its Prime status: "Prime Oathblade Omega +10, *the Stormcaller*".
-- *(Not built, plan row T7)* Ascended weapons get a visual change: cracked-crystal veins and a glow in their element's color.
+- Ascended weapons get cracked-crystal veins in their power's colour, never red (step 419, `ModelLibrary.VEIN_COLORS`; art README §7).
 - Armor that ascends gains an epithet but keeps its base name. List rows show the short form ("Oathblade Gamma +10, the Stormcaller"); the card has the full name.
 
 ## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
@@ -146,14 +146,17 @@ Overload (the Zenith Sovereign on Nightmare).
   online (Steam) boards.
 
 **Chase layers** (owner's picks; on top of Mythic, Prime and Ascended):
-- **Aetherforged** (built, step 410; its glow is plan row T7): a Fault of tier 6+ closed inside the clock pays one
+- **Aetherforged** (built, step 410; gold wash and gleam, step 419): a Fault of tier 6+ closed inside the clock pays one
   **Faultglass**. At the Forge, 5 of them Aetherforge a Mythic, worn or bagged: +25% to its own ATK or armor stats, never its
   affixes or chips. Certain, once per piece, closed after an ascend; a shatter gives the glass back (`Aetherforge`).
 - **Themed Fault cache** (step 410): every 10th of those timed Faults (`PlayerProgress.fault_timed`) also pays a cache. Open it
   at the Forge and pick a theme, as for goal chests: one Mythic with a perk and a unique, **always Omega**
   (`BuildTargets.open_cache`, `Tuning.FAULT_CACHE_*`).
-- **Pure-cut**: every roll at its top; the first Pure-cut is guaranteed at tier 9 (was 70; step 407), rare
-  after that. The dream item stacks every layer, each from a different activity:
+- **Pure-cut** (built, step 418): the first Fault of tier 9+ (was 70; step 407) closed inside the clock pays a **Pure Cut**
+  for certain (`PlayerProgress.fault_pure`), later ones 5% of the time. At the Forge it sets a Mythic's stat roll and affixes
+  to the top of their range, once; rerolls and reforges then keep every affix at its top, and it never twists. A shatter does
+  not give the Pure Cut back (`PureCut`).
+- The dream item stacks every layer, each from a different activity:
   "Pure-cut Prime Oathblade Omega +10, *the Stormcaller*" (boss drop → Fault tier → Forge → Blightseed).
 - **Chip empowerment**: each timed Fault clear gives one attempt to raise a Delta chip's level; the
   chance falls as the chip's level passes the tier cleared. A reason to push when loot is dry. Relics

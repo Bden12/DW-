@@ -45,6 +45,8 @@ var implicit: StringName = &""
 var unique: StringName = &""
 ## Step 410: Aetherforged at the Forge (Aetherforge; once, Mythic only).
 var aetherforged := false
+## Step 418: Pure-cut at the Forge (PureCut; once, Mythic only): every roll at its top, now and after any reroll.
+var pure := false
 ## Step 154 (Builds B4): a weapon's picked mastery perks, one entry per slot (WeaponPerks ids; "" = no pick,
 ## the first unlocked one is used). One slot; an Epic or better drop rarely has two. `perk` is the rolled one.
 var mastery: Array = [&""]
@@ -261,7 +263,12 @@ func base_name() -> String:
 
 
 func display_name() -> String:
-	return ("Aetherforged " if aetherforged else "") + _plain_name()
+	return "".join(layers().map(func(l): return l + " ")) + _plain_name()
+
+
+## The Fault's layers on this piece, in name order (steps 410, 418).
+func layers() -> Array:
+	return (["Pure-cut"] if pure else []) + (["Aetherforged"] if aetherforged else [])
 
 
 func _plain_name() -> String:
@@ -277,7 +284,7 @@ func _plain_name() -> String:
 	return n
 
 
-## What list rows and the HUD show: full_name without "Aetherforged" (the card's subtitle says it), and an ascended piece
+## What list rows and the HUD show: full_name without "Pure-cut" and "Aetherforged" (the card's subtitle says it), and an ascended piece
 ## leaves its rarity, Prime, Mk and perk to the card too.
 func row_name() -> String:
 	if not is_ascended():
@@ -356,6 +363,8 @@ func sections(tech: float = -1.0) -> Array:
 		out.append({"title": "Stats", "lines": [", ".join(stats)]})
 	if is_ascended():
 		out.append({"title": "Ascended", "lines": [full_name(), Implicits.describe(implicit)]})
+	if pure:
+		out.append({"title": "Pure-cut", "lines": ["Every roll is at its top, also after a reroll."]})
 	if aetherforged:
 		out.append({"title": "Aetherforged", "lines": ["+%d%% to its own %s (counted above)" % [roundi(Tuning.AETHERFORGE_BONUS * 100), "ATK" if is_weapon() else "armor stats"]]})
 	if unique != &"":

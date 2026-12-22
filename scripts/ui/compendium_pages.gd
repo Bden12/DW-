@@ -105,6 +105,7 @@ static func modifier_entries(c: Dictionary) -> Array:
 		"%d / %d / %d" % Tuning.PRIME_SWITCH_FEE, Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[1], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[2]])
 	var item: GearItem = c.item
 	pb += B.example(["Your weapon: %s." % ("Prime +%d, ATK ×%.2f" % [item.prime_level, PrimeUpgrade.atk_mult(item.prime_level)] if item.prime else "not Prime. A Prime Longblade is guaranteed on the first Leviathan clear.")])
+	pb += B.h("Prime Imprint") + B.p("The Forge can use up a Prime weapon to make another weapon of the same type Prime, for %d Spire Core. Its level, carried points and effect picks move over and its chips come back; its Mk levels, affixes and the rest are lost. An ascended weapon can neither give nor take one." % Tuning.PRIME_IMPRINT_CORES)
 	out.append(_e("Prime gear", "upgrade", pb, "RARE UPGRADES"))
 	# Rarity and grades.
 	var rb := B.p("Every drop has a rarity (how special it is) and a grade (how strong its base is). Rarity sets sockets and affixes; grade sets the numbers.")
@@ -636,6 +637,8 @@ static func _forge_entry(_c: Dictionary) -> Dictionary:
 	b += B.note("The Forge also upgrades Prime weapons and switches their effects (see Prime gear), and opens targeted chests.")
 	b += B.h("Aetherforge") + B.p("Once an Aether Fault can be opened, the Forge turns %d Faultglass into +%s on a Mythic's own ATK or armor stats, not its affixes or chips. It never fails, works once per piece, and an ascended piece is closed to it. A Fault of tier %d or higher closed inside the clock pays one Faultglass; a shatter gives them back." % [
 		Tuning.AETHERFORGE_COST, B.pct(Tuning.AETHERFORGE_BONUS), Tuning.AETHERFORGE_TIER])
+	b += B.h("Pure Cut") + B.p("A Pure Cut sets a Mythic's stat roll and every affix to the top of their range, once per piece. It stays pure: a reroll or reforge changes which affix, always at top size, and it never twists. The first Fault of tier %d or higher closed inside the clock pays one for certain, later ones %s of the time. A shatter does not give it back." % [
+		Tuning.PURE_CUT_TIER, B.pct(Tuning.PURE_CUT_CHANCE)])
 	return _e("The Forge: reroll and masterwork", "upgrade", b, "CRAFTING")
 
 

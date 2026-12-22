@@ -94,6 +94,8 @@ var fault_best := 0
 var fault_time := 0.0
 ## Step 410: Faults closed inside the clock at Tuning.AETHERFORGE_TIER or higher; every 10th pays a themed cache.
 var fault_timed := 0
+## Step 418: the first, certain Pure Cut has been paid.
+var fault_pure := false
 ## Step 404 (GDD 20), the Lantern Deep: whether you have been down (the Realm Portal then takes you), the deepglass
 ## banked, and the deepest lampstead held.
 var deep_open := false
@@ -240,3 +242,12 @@ func lab_open() -> bool:
 			if EnemyProfiles.family(String(k)) != &"":
 				return true
 	return false
+
+
+## Every piece of gear once, worn first (step 420): worn gear usually sits in the bag's list too.
+func all_gear() -> Array[GearItem]:
+	var out := equipment.pieces()
+	for g in inventory.gear:
+		if not out.has(g):
+			out.append(g)
+	return out

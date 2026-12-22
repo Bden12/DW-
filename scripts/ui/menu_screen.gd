@@ -842,7 +842,7 @@ func _refresh_hero() -> void:
 	_mp_bar.max_value = hero.caster.max_mp
 	_mp_bar.value = hero.caster.mp
 	# The model: rebuilt only when the form or weapon changes.
-	var key := "%s/%d" % [hero.form.id, hero.weapon_item.uid if hero.weapon_item else -1]
+	var key := "%s/%d/%s" % [hero.form.id, hero.weapon_item.uid if hero.weapon_item else -1, hero.weapon_item.aetherforged if hero.weapon_item else false]
 	if key != _model_key:
 		_model_key = key
 		for c in _model_pivot.get_children():
@@ -852,9 +852,9 @@ func _refresh_hero() -> void:
 		var scale_k := 1.25 / maxf(hero.form.body_height, 0.6)
 		_model_pivot.scale = Vector3.ONE * clampf(scale_k, 0.55, 1.3)
 		if hero.weapon:
-			m.hold(ModelLibrary.weapon_shape(hero.weapon))
+			m.hold(hero._held_shape())
 			if hero.moves().get("dual", false):
-				m.hold_off(ModelLibrary.weapon_shape(hero.weapon))
+				m.hold_off(hero._held_shape())
 	_show_compare({})
 
 

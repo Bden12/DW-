@@ -24,8 +24,8 @@ Starhook trial to the Dawn Sanctum; sundials look like sundials and show when so
 gaps and its court runs flares and sunbeams; no footsteps while airborne; `check.sh` logs per worktree.
 
 **Progress, 22 Dec 2026 (steps 405-406): full corruption is playable.** Blightseeds from all seven bosses, implicits,
-Mythic uniques, mythic names and the Blightwell's pages. Next in [PLAN-top-tier.md](PLAN-top-tier.md): the ascended look (T7), then
-Aetherforged, Pure-cut and Prime Imprint (T9-T11).
+Mythic uniques, mythic names and the Blightwell's pages. Steps 410 and 418-420 added the rest of
+[PLAN-top-tier.md](PLAN-top-tier.md): Aetherforged and Fault caches, Pure Cut, the look of both layers, and Prime Imprint. Only its docs row (T12) is left.
 Step 407 measured the Fault ceiling: about tier 10 for a finished build, not 40 (GDD 09).
 
 **Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),

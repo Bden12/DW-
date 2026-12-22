@@ -502,6 +502,13 @@ never change (a test checks Omega reaches no further than Alpha). View a ladder 
 
 ![Five families from Alpha to Omega: side, top, in hand](weapon_grades.png)
 
+**The endgame layers (step 419)** are one second pass over the steel (slots `metal` and `edge`; `weapon_layers.gdshader`,
+`ModelLibrary.item_shape` / `dress_layers`), two draws per weapon and only on one that has a layer. **Ascended**: cracked-crystal
+veins in the power's colour (`VEIN_COLORS`: never red, never Omega's aether blue). **Aetherforged**: a faint gold wash, a brighter
+rim and a gleam running to the tip every 3 s. Pure-cut has no look of its own. View: `LAYERS=1 tools/sh/render.sh weapon_sheet out.png <family ...>`.
+
+![Omega bare, Aetherforged, two Ascended, two with both](weapon_layers.png)
+
 Weapons are modelled for a 1.6 m creature; bigger forms hold them scaled to their size
 (`ModelLibrary.WEAPON_SCALE`: Pyrefang 1.15×, Magmaul 1.4×). Anything without a family model
 falls back to a primitive shape by weapon type.

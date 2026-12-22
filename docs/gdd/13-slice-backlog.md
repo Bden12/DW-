@@ -55,6 +55,8 @@
 | Aether Faults, first playable | Step 401 (owner): one timed run from a gate in camp. Six rooms borrowed from cleared dungeons, a meter filled per room, a twisted Spire Leviathan as Warden, and a key that climbs 1 to 3 tiers by the time left. Leaderboard, weekly seed and the chase layers come later. GDD 11 |
 | Full corruption | Steps 405-406 (owner): Blightseeds have a use. At the Blightwell a seed can ascend an Epic or better piece (a power and a mythic name) or shatter it; anything else leaves it open. All seven bosses drop seeds, 3 trade for 1, and Mythic drops carry a half-strength unique. GDD 11 |
 | Aetherforge and Fault caches | Step 410: a timed Fault of tier 6+ pays a Faultglass; 5 raise a Mythic's own stats by 25% at the Forge. Every 10th pays a themed cache: a Mythic Omega of the kind you pick. GDD 11 |
+| Pure Cut and the layers' look | Steps 418-419: the first timed Fault of tier 9+ pays a Pure Cut (later 5%), which tops every roll of a Mythic for good. Ascended weapons show veins in their power's colour, Aetherforged ones a gold wash and gleam. GDD 11 |
+| Prime Imprint | Step 420: the Forge uses up a Prime weapon to make another of its type Prime, level and picks kept, for one Spire Core. GDD 06 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

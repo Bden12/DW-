@@ -285,8 +285,20 @@ func _dress(f: CreatureFormDef) -> void:
 
 ## The weapon in the model's hand (and a second one in the other hand for a pair).
 func _arm_model() -> void:
-	model.hold(ModelLibrary.weapon_shape(weapon))
-	model.hold_off(ModelLibrary.weapon_shape(weapon) if moves().get("dual", false) else null)
+	model.hold(_held_shape())
+	model.hold_off(_held_shape() if moves().get("dual", false) else null)
+
+
+func _held_shape() -> Node3D:
+	if weapon_item != null and weapon_item.weapon == weapon:
+		return ModelLibrary.item_shape(weapon_item)
+	return ModelLibrary.weapon_shape(weapon)
+
+
+## The Forge changed the look of `g` (step 419): shown at once if it is in hand.
+func refresh_weapon_look(g: GearItem) -> void:
+	if model and g == weapon_item:
+		_arm_model()
 
 
 ## The equipped weapon family's moves (MoveSets).

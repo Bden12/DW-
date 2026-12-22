@@ -2067,7 +2067,7 @@ func _on_fault_meter(full: bool) -> void:
 ## pay a chest's worth of loot each.
 func _on_fault_closed(tiers: int) -> void:
 	var f := dungeon as FaultDungeon
-	var best := f.fault.settle(progress)
+	var best := f.fault.settle(progress, rng)
 	for i in tiers:
 		for d in loot.roll_drops(rng, "chest", dungeon_level_here(f), f.mode, f.overload):
 			drop_item(f.portal.global_position + Vector3(2.0 * (i - 1), 0, 2.0), LootFactory.make(rng, d, f.mode))

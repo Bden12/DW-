@@ -2557,6 +2557,47 @@ static func _weapon_mesh_at(family: String, grade: int) -> ArrayMesh:
 	return out
 
 
+## Step 419 (docs/PLAN-top-tier.md row T7; art README section 7): each power's colour in an Ascended weapon's veins. No
+## red (danger), and none is Omega's aether blue.
+const VEIN_COLORS := {
+	&"stormcaller": Color(1.0, 0.92, 0.3), &"bloodletter": Color(0.95, 0.35, 0.85), &"unbroken": Color(1.0, 0.72, 0.3),
+	&"quaking": Color(0.62, 0.4, 1.0), &"hungering": Color(0.4, 0.95, 0.35), &"swift": Color(0.45, 1.0, 0.75),
+	&"echoing": Color(0.88, 0.88, 1.0), &"piercing": Color(0.4, 0.42, 1.0), &"searing": Color(1.0, 0.55, 0.15),
+	&"overfull": Color(0.85, 0.65, 1.0), &"awakened": Color(1.0, 0.96, 0.75),
+}
+const LAYER_SHADER := preload("res://scripts/visuals/shaders/weapon_layers.gdshader")
+
+
+## The weapon of a gear item, wearing its layers: Ascended veins, the Aetherforged rim and gleam (null = bare hands).
+static func item_shape(g: GearItem) -> Node3D:
+	var root := weapon_shape(g.weapon if g else null)
+	if g:
+		dress_layers(root, g)
+	return root
+
+
+## A second pass on the steel (slots metal and edge): two more draws, only on a weapon that has a layer.
+static func dress_layers(root: Node3D, g: GearItem) -> void:
+	if not g.is_ascended() and not g.aetherforged:
+		return
+	var mi := root.get_node_or_null("Mesh") as MeshInstance3D
+	if mi == null:
+		return
+	var box := mi.mesh.get_aabb()
+	var worn := -box.position.y > -box.position.z   # fist weapons reach along -y
+	var m := ShaderMaterial.new()
+	m.shader = LAYER_SHADER
+	m.set_shader_parameter("veins", 1.0 if g.is_ascended() else 0.0)
+	m.set_shader_parameter("vein_color", VEIN_COLORS.get(g.implicit, Color.WHITE))
+	m.set_shader_parameter("forged", 1.0 if g.aetherforged else 0.0)
+	m.set_shader_parameter("axis", Vector3(0, -1, 0) if worn else Vector3(0, 0, -1))
+	m.set_shader_parameter("reach", maxf(-box.position.y if worn else -box.position.z, 0.2))
+	for slot in ["metal", "edge"]:
+		var mat := weapon_slot_material(root, slot)
+		if mat:
+			mat.next_pass = m
+
+
 ## Frees a model at once, also one made this same frame. The renderer looks a new model over on its next update,
 ## and freeing a node drops its materials before its instance, so without the update here the free itself logs
 ## 'Parameter "material" is null' for every part.

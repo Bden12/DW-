@@ -797,6 +797,7 @@ const PRIME_FODDER_EXP := 1.6
 const PRIME_MATERIAL_LEVELS := [3, 6, 8, 10]
 const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
+const PRIME_IMPRINT_CORES := 1          # Spire Cores to move a Prime onto another weapon of its type (step 420)
 const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
 const MOON_SEAL := &"moon_seal"               # the Lunarch's (step 330, R4-18): its seal, kept for the citadel door
 const ZERO_CORE := &"zero_core"               # Specimen Zero's (step 258, R3-17): held for evolutions
@@ -1660,6 +1661,8 @@ const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier
 const AETHERFORGE_COST := 5            # Faultglass
 const AETHERFORGE_BONUS := 0.25        # of the piece's own ATK or armor stats
 const FAULT_CACHE_EVERY := 10
+const PURE_CUT_TIER := 9               # 90% of the ceiling (step 418): the first timed Fault here pays a Pure Cut,
+const PURE_CUT_CHANCE := 0.05          # each later one this often
 const FAULT_CACHE_GRADE := Enums.Grade.OMEGA
 
 # --- The Long Wager (step 397; GDD 23) --------------------------------------------------------
