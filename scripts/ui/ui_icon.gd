@@ -6,7 +6,7 @@ extends Control
 
 const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "relic", "chip", "disk",
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade",
-	"bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
+	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
 	"st_bind", "st_blind", "st_rallied", "st_fortified", "st_hastened", "st_sundered",
 	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
@@ -36,6 +36,11 @@ static func make(p_kind: String, p_color: Color = UiStyle.AQUA, p_size: float = 
 ## The glyph for a status (Enums.Status), "st_<name>".
 static func status_kind(status: int) -> String:
 	return "st_" + String(Enums.STATUS_NAMES[status]).to_lower()
+
+
+## Each disk kind has its own shape (never only its colour); "disk" alone is for disks in general and empty slots.
+static func disk_kind(d: DiskDef) -> String:
+	return "disk_" + String(DiskDef.Kind.keys()[d.kind]).to_lower()
 
 
 func set_sweep(v: float) -> void:
@@ -111,6 +116,35 @@ func _draw() -> void:
 			draw_arc(c, k * 0.95, 0, TAU, 28, col, w)
 			draw_arc(c, k * 0.3, 0, TAU, 16, col, w)
 			draw_arc(c, k * 0.62, -0.9, 0.2, 8, Color(1, 1, 1, 0.6), w * 0.8)
+		"disk_hp":   # a thick cross
+			draw_rect(Rect2(c + Vector2(-k * 0.32, -k * 0.95), Vector2(k * 0.64, k * 1.9)), col)
+			draw_rect(Rect2(c + Vector2(-k * 0.95, -k * 0.32), Vector2(k * 1.9, k * 0.64)), col)
+		"disk_mp":   # a flask: a narrow neck over a full belly
+			draw_line(c + Vector2(-k * 0.45, -k * 0.95), c + Vector2(k * 0.45, -k * 0.95), col, w * 1.2)
+			draw_line(c + Vector2(-k * 0.25, -k * 0.95), c + Vector2(-k * 0.25, -k * 0.1), col, w)
+			draw_line(c + Vector2(k * 0.25, -k * 0.95), c + Vector2(k * 0.25, -k * 0.1), col, w)
+			draw_circle(c + Vector2(0, k * 0.4), k * 0.6, col)
+		"disk_purge":   # something driven out: four arrowheads flying from an empty middle
+			for i in 4:
+				var d := Vector2.from_angle(TAU * i / 4.0 + PI / 4.0)
+				var side := d.orthogonal() * k * 0.42
+				draw_colored_polygon(PackedVector2Array([c + d * k * 1.2, c + d * k * 0.55 + side, c + d * k * 0.55 - side]), col)
+			draw_arc(c, k * 0.25, 0, TAU, 12, col, w)
+		"disk_cure":   # a bandage across the tile, its pad marked with dots
+			var along := Vector2(1, -1).normalized()
+			var across := along.orthogonal() * k * 0.38
+			var strip := PackedVector2Array([c - along * k * 1.2 + across, c + along * k * 1.2 + across,
+				c + along * k * 1.2 - across, c - along * k * 1.2 - across])
+			draw_colored_polygon(strip, Color(col, 0.4))
+			draw_polyline(strip + PackedVector2Array([strip[0]]), col, w)
+			for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+				draw_circle(c + o * k * 0.22, w * 0.7, col)
+		"disk_gate":   # an archway on a sill
+			draw_arc(c + Vector2(0, -k * 0.2), k * 0.7, PI, TAU, 16, col, w * 1.5)
+			draw_line(c + Vector2(-k * 0.7, -k * 0.2), c + Vector2(-k * 0.7, k * 0.85), col, w * 1.5)
+			draw_line(c + Vector2(k * 0.7, -k * 0.2), c + Vector2(k * 0.7, k * 0.85), col, w * 1.5)
+			draw_line(c + Vector2(-k, k * 0.9), c + Vector2(k, k * 0.9), col, w * 1.2)
+			_diamond(c + Vector2(0, k * 0.15), k * 0.4, col)
 		"gold":
 			draw_circle(c, k * 0.9, col)
 			draw_arc(c, k * 0.6, 0, TAU, 20, color.darkened(0.35), w)
