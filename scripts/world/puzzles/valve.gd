@@ -17,7 +17,7 @@ var hazard_tags: Array[StringName] = []
 var opens: Array = []
 var closes: Array = []
 var save_id: StringName = &""
-## Set: it won't turn, and its prompt says this instead (step 378: the Custodian guards generator 3).
+## Set: it won't turn, and its prompt says this instead (step 381: the Custodian guards generator 3).
 var lock_text := ""
 var save_key := ""
 var store: Dictionary = {}

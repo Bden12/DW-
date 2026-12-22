@@ -392,7 +392,7 @@ func _build_generators() -> void:
 		var kk := k
 		v.turned.connect(func(_v): _start_generator(kk))
 		generators.append(v)
-	# Step 378 (owner): generator 3 wakes the lift and the chute, so it waits for the Custodian; without this it could be
+	# Step 381 (owner): generator 3 wakes the lift and the chute, so it waits for the Custodian; without this it could be
 	# started mid-fight and the Custodian skipped.
 	generators[2].lock_text = "The Custodian guards this generator. Defeat it first."
 	custodian_room.cleared.connect(func(_r): generators[2].lock_text = "")

@@ -130,7 +130,7 @@ func test_generators_lower_the_lift_and_wake_their_wings() -> void:
 	d.free()   # not queue_free: the runner never ends a frame, so a queued Crucible's walls stopped test_step27's shots
 
 
-## Step 378: generator 3 wakes the way out, so the Custodian comes first.
+## Step 381: generator 3 wakes the way out, so the Custodian comes first.
 func test_generator_three_waits_for_the_custodian() -> void:
 	var d := Crucible.new()
 	TestCase.tree.root.add_child(d)
