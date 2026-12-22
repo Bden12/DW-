@@ -150,6 +150,12 @@ var flyer := false
 ## How it gets about: "walk" (legs alternate; four legs trot in diagonal pairs), "hop" (both feet
 ## together), "waddle" (no legs: rocks along), "fly". Empty = decided from its parts.
 var gait := ""
+## A heavy body on short legs (Magmaul) would patter: at a run it bounds instead, with less of each
+## cycle on the ground and a wider swing (so fewer, longer steps at the same speed), and `heft` times
+## the bob, roll and squash.
+var run_duty := RUN_DUTY
+var run_swing := MAX_SWING
+var heft := 1.0
 ## Kick up dust where feet land when running (the player).
 var dust := false
 ## True when a real model (glTF / scene) was loaded instead of the stand-in.
@@ -582,11 +588,12 @@ static func eval_keys(keys: Array, p: float, from: Dictionary) -> Dictionary:
 ## {"run": 0..1, "duty": share of a cycle a foot is down, "cadence": steps/s, "stride": m per step}.
 ## The walk turns into a run around Froude number v²/(g·leg) = 0.5, as animals do. The step is
 ## as long as a planted foot can sweep under the body (shorter when slow, so it doesn't creep).
-static func gait_cycle(speed: float, leg: float) -> Dictionary:
+## `run_d` / `run_s`: the duty and swing of a full run, for a model with its own (run_duty, run_swing).
+static func gait_cycle(speed: float, leg: float, run_d := RUN_DUTY, run_s := MAX_SWING) -> Dictionary:
 	var froude := speed * speed / (9.8 * maxf(leg, 0.05))
 	var run := smoothstep(0.3, 0.7, froude)
-	var duty := lerpf(WALK_DUTY, RUN_DUTY, run)
-	var reach := 2.0 * leg * sin(MAX_SWING) * clampf(0.45 + 0.55 * sqrt(froude / 0.5), 0.45, 1.0)
+	var duty := lerpf(WALK_DUTY, run_d, run)
+	var reach := 2.0 * leg * sin(lerpf(MAX_SWING, run_s, run)) * clampf(0.45 + 0.55 * sqrt(froude / 0.5), 0.45, 1.0)
 	# A foot is down for duty x 2 steps; in that time the body passes over it: that's its sweep.
 	var cadence := maxf(MIN_CADENCE * clampf(speed / 0.5, 0.0, 1.0), duty * 2.0 * speed / reach)
 	return {"run": run, "duty": duty, "cadence": cadence, "stride": speed / maxf(cadence, 0.001)}
@@ -634,7 +641,7 @@ func _animate(delta: float) -> void:
 	var dt := clampf(delta, 0.0, 0.1)
 	var gs := global_transform.basis.get_scale().y if is_inside_tree() else 1.0
 	var leg_w := _leg_len * maxf(gs, 0.01)                # leg length in world metres
-	var cyc := gait_cycle(_speed, leg_w)
+	var cyc := gait_cycle(_speed, leg_w, run_duty, run_swing)
 	_run = lerpf(_run, cyc.run, clampf(6.0 * dt, 0.0, 1.0))
 	var moving := smoothstep(0.15, 1.2, _speed)
 	var acting := 0.0 if _action == "" else 1.0
@@ -714,10 +721,11 @@ func _animate(delta: float) -> void:
 			var walk_bob := -cos(TAU * fposmod(step - 0.08, 1.0))      # low just after contact
 			var run_mid: float = cyc.duty                   # mid-stance within a step
 			var run_bob := -cos(TAU * (step - run_mid))
-			var amp := lerpf(0.035, 0.05, _run) * _leg_len * 2.0
+			var heavy := lerpf(1.0, heft, _run)
+			var amp := lerpf(0.035, 0.05, _run) * _leg_len * 2.0 * heavy
 			bob = amp * moving * lerpf(walk_bob, run_bob, _run) * 0.5
-			sq = 1.0 - lerpf(0.0, 0.04, _run) * moving * maxf(0.0, -run_bob) * _run
-			roll = 0.06 * moving * sin(_phase * TAU) * (1.0 - 0.5 * _run)          # over the planted foot
+			sq = 1.0 - lerpf(0.0, 0.04, _run) * heavy * moving * maxf(0.0, -run_bob) * _run
+			roll = 0.06 * moving * sin(_phase * TAU) * (1.0 - 0.5 * _run) * heavy  # over the planted foot
 			sway = 0.025 * _leg_len * moving * sin(_phase * TAU)
 			twist = lerpf(0.12, 0.14, _run) * moving * sin(_phase * TAU)           # hips with the leg
 			lean = lerpf(0.06, 0.15, _run) * moving

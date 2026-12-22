@@ -279,6 +279,8 @@ on these rules; real clips should follow them too.
     lowest just after contact and highest at passing.
   - **Running:** feet are down about 38% of the time, with a moment in the air each step. The
     body is lowest mid-stance and squashes a little there.
+  - **Heavy bodies on short legs** (Magmaul) bound: 26% on the ground, a wider swing and a deeper
+    bob (`run_duty`, `run_swing`, `heft`), so they take fewer, longer steps at the same speed.
 - **Weight and balance.** Hips sway and roll over the planted foot and twist with the leg, and
   arms counter-swing. Bodies lean into speed, acceleration and turns (banking), and overshoot and
   settle when they start or stop.
@@ -382,6 +384,9 @@ the next swing cuts the last one's recovery short. Weapon channels on top of §7
 (the other arm's sweep), `blade` (the weapon's tilt in the hand, so a gun stays level as the arm
 comes up), `spin` (the whole body turns; a full turn ends at 360°) and `air` (the whole body
 leaves the ground). The Twinblades put a blade in each hand (`hold_off`, the `hand_l` marker).
+
+**One-handed weapons use one arm** (step 372). In the Longblade, axe, Mace, Flail, Rapier and Lance
+sets the free arm stays low or swings back as a counterweight; it never goes up with the weapon.
 
 ### Two-handed weapons (step 256)
 The Greatblade, Spear, Warhammer, Rifle, Scattergun, Launcher, Lobber and Burner are held in both

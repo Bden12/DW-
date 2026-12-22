@@ -150,8 +150,8 @@ func test_late_enemies_raise_low_tech_faster() -> void:
 	var slash := Enums.WeaponType.SLASH
 	var t := TechProgress.new()
 	t.values[slash] = 530.0
-	near(t.late_mult(slash, 55), 1.0, 0.0001, "Lv 55 is not over it")
-	near(t.late_mult(slash, 56), Tuning.TECH_LATE_MULT, 0.0001, "Lv 56 is")
+	near(t.late_mult(slash, 40), 1.0, 0.0001, "Lv 40 is not over it")
+	near(t.late_mult(slash, 41), Tuning.TECH_LATE_MULT, 0.0001, "Lv 41 is")
 	near(t.late_mult(Enums.WeaponType.CAST, 70), 1.0, 0.0001, "Cast is not a weapon")
 	near(t.add_hit(slash, true, 58, 66), TechProgress.gain_per_hit(true, 58, 66, false, 530.0) * Tuning.TECH_LATE_MULT, 0.0001, "it reaches the hit")
 	t.values[slash] = Tuning.TECH_LATE_BELOW

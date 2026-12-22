@@ -656,6 +656,8 @@ func _hook_region() -> void:
 	if _first_dungeon == null:
 		return   # a region with no dungeon yet: the field's checks only
 	_route = _first_dungeon.route()
+	if _first_dungeon is Crucible:
+		_route = _with_event_stop(_route, _first_dungeon as Crucible)
 	_first_dungeon.chest_opened.connect(func(_c, _p): chests_opened += 1)
 	for mimic in _first_dungeon.mimics:
 		mimic.emerged.connect(func(e: Enemy):
@@ -2874,6 +2876,21 @@ var cr_key_seen := false
 var cr_laser_hits := 0
 var cr_sweep_seen := {}
 var cr_alarm_hooked := false
+## Step 374: the Crucible's route passes no event spot on purpose, so whether the bot met an event was the roll's luck.
+## It now walks by one that was rolled: four of the five spots are, so one of these two in the north wing always is.
+func _with_event_stop(route: Array, d: Crucible) -> Array:
+	var out := route.duplicate()
+	for stop in [[Vector2i(16, 5), &"secret"], [Vector2i(28, 5), &"key"]]:
+		if d.events == null or not d.events.events.any(func(ev): return ev.cell == stop[0]):
+			continue
+		for i in range(out.size() - 1, -1, -1):
+			if StringName(out[i].get("action", "")) == stop[1]:
+				out.insert(i, {"at": d.layout.center_v(stop[0])})
+				print("crucible: event stop at %s before waypoint %d" % [stop[0], i])
+				return out
+	return out
+
+
 ## Whether a mini-boss is kept alive until its moves have been seen (never in a balance run, which times the kill).
 func holds_bosses() -> bool:
 	return true
@@ -3274,6 +3291,7 @@ func _crucible_checks() -> Dictionary:
 		dungeon_hazard_hits, chests_opened])
 	print("crucible: Patient Nine fight %.1f s, pipe runs %d, bursts %d, slams %d, phase 2 %s, stuck %d, hits while stuck %d, heals %d, denied %d, topples %d" % [
 		cr_nine.t, cr_nine.runs, cr_nine.bursts, cr_nine.slams, cr_nine.phase2, cr_nine.stuck, cr_nine.open_hits, cr_nine.heals, cr_nine.denied, cr_nine.topples])
+	print("crucible: events %s" % [d.events.events.map(func(ev): return [ev.kind, ev.cell, ev.fired])])
 	print("crucible: Custodian fight %.1f s, lockdowns %d, sweeps %d, vents %d, hits while venting %d, topples %d" % [
 		cr_cust.t, cr_cust.locks, cr_cust.sweeps, cr_cust.vents, cr_cust.open_hits, cr_cust.topples])
 	return {

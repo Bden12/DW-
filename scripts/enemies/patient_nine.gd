@@ -28,7 +28,7 @@ enum Pn { NONE, PIPE, BURST, STUCK, GULP, TOPPLED }
 const TANK_TAG := &"pn_tank"
 const VENT_TAG := &"pn_vents"
 const MOVES := ["pipe", "pounce", "burst", "pipe", "slam", "pounce"]
-const MOVES2 := ["pipe", "burst", "slam", "pipe", "pounce", "burst"]   # phase 2: busier, pipes live
+const MOVES2 := ["slam", "pipe", "burst", "pipe", "pounce", "burst"]   # phase 2: busier, pipes live; opens on the slam (step 374), so a fast kill still meets it
 const PIPE_Y := 4.6              # the pipes' height (Crucible builds them; the bulge runs along them)
 const PIPE_SPEED := 11.0
 const MOUTH := 1.6               # a tank's mouth: this far from the tank toward the pen's centre

@@ -745,6 +745,9 @@ func _r_pyrefang() -> void:
 
 ## Magmaul — hulking fire brute (Blunt line); boulder fists, glowing cracks, sunken head.
 func _r_magmaul() -> void:
+	model.run_duty = 0.26   # short legs under a big body: long, heavy bounds, not a patter
+	model.run_swing = 0.9
+	model.heft = 1.8
 	limbs(model, Vector3(0.36, 0.56, 0.06), "legs", func(p: Node3D, _s: float):
 		part(p, "pill", Vector3(0.4, 0.52, 0.44), Vector3(0, -0.18, 0), main)
 		foot(p, Vector3(0.44, 0.18, 0.52), Vector3(0, -0.47, -0.08), accent, 3, dark))

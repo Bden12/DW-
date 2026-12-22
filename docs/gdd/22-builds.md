@@ -577,8 +577,8 @@ and 8-35 plain blows survived for `expected`, and `strong` at most 3x `thin`.
 | Nightmare start (est.) | 5.0 / 3.4 / 1.6 s | 17 | 5.0 / 3.0 / 1.8 s | 32 |
 
 **Tech anchor (steps 370, 373):** the owner beat the Zenith Sovereign on Normal at **about 530 tech** in the main weapon, so Hard starts on Gamma weapons
-(400), which the owner likes. Step 373's faster gain (GDD 04) makes that about 590, puts Delta (800) near the middle of Hard instead of its end, Hard's end near
-950 and Very Hard's near 1,300 (Epsilon). Worked out from the curve, not played.
+(400), which the owner likes. Steps 373-374's faster gain (GDD 04) makes that about 640, opens Delta (800) about a quarter into Hard instead of near its end,
+and ends Hard near 1,040 and Very Hard near 1,370 (Epsilon opens late in it). Worked out from the curve, not played.
 
 **What it shows:** a charging Magmaul's strong tier passes 3x its thin one (3.3x at Skyreach, 3.6x at Hard). The Leviathan at Hard start dies in about
 15-30 s of nonstop hits (expected and strong). Neither is tuned.
