@@ -19,6 +19,7 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
    - **Heavy** weapons load up: long, deep anticipation, contact at 42–46% of a 0.55–0.85 s swing, a big squash and a long recovery.
    - The combo alternates sides (forehand, backhand) and ends in a finisher.
    - Hold → held wind-up (trembling) → release.
+   - **Path (step 394):** contact is straight ahead at speed ("in" to it, "out" past it), blade level (`blade` = `arm` + `lean`), `edge` rolled so the edge leads; art README §7 Swing paths. Check with `$GODOT --headless --path . --script res://tools/swing_trace.gd -- t.json pyrefang "<Family>"` then `python3 tools/swing_plot.py t.json t.png`; add a thrust to `STRAIGHT` in `test_swing_paths.gd`.
 4. **Model** (step 64: Blender, like props): add `def <family_slug>(w)` to `tools/blender/build_weapons.py` and to `BUILDERS`
    (id = family lower-cased, `-` and spaces to `_`: `double_head_axe`), then
    `$BPY tools/blender/build_weapons.py <id>` (prints triangles, fails over `BUDGET`), `tools/sh/import.sh`.

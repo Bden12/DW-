@@ -71,7 +71,7 @@ func test_moves_travel_and_settle() -> void:
 			var end := CreatureModel.eval_keys(keys, 1.0, {})
 			for ch in end:
 				var v: float = end[ch]
-				if ch == "spin":
+				if ch in ["spin", "arm"]:
 					v = wrapf(v, -PI, PI)   # a full turn ends facing the same way
 				near(v, 0.0, 0.001, "%s: %s settles (%s)" % [fam, a, ch])
 
@@ -109,10 +109,10 @@ func test_shapes() -> void:
 	# Twinblades cut with each hand in turn.
 	var r := CreatureModel.eval_keys(CreatureModel.keys_of("tw_r"), 0.3, {})
 	var l := CreatureModel.eval_keys(CreatureModel.keys_of("tw_l"), 0.3, {})
-	check(r.arm_yaw > 0.5 and l.off_yaw > 0.5, "right cuts with the right, left with the left")
+	check(r.arm < -1.0 and r.off > -0.8 and l.off < -1.0 and l.arm > -0.8, "right cuts with the right, left with the left")
 	# Sweeps really sweep: the Greatblade crosses from one side to the other.
 	var gb := CreatureModel.keys_of("gb_sweep")
-	check(gb[0][1].arm_yaw < -1.0 and CreatureModel.eval_keys(gb, 0.44, {}).arm_yaw > 1.0, "the greatblade sweeps across")
+	check(gb[0][1].arm_yaw < -1.0 and CreatureModel.eval_keys(gb, 0.76, {}).arm_yaw > 1.0, "the greatblade sweeps across")
 
 
 func test_the_model_plays_them() -> void:
