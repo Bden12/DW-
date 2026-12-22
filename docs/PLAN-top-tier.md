@@ -46,7 +46,7 @@ C moves the cost from ruined items to the seed hunt, and keeps a real risk on ev
 Fault at the Aetherforge tier pays one **Faultglass**; the Forge spends 5 to Aetherforge any Mythic (+25% to its own ATK or armor stats, never affixes or chips). Certain, once per item. Layers rolled on one drop multiply the odds; applied layers add up.
 
 **D4. Is Pure-cut applied too?** Proposed: yes. The first timed clear at the Pure-cut tier pays one **Pure Cut**, later ones 5% each. It sets a Mythic's stat roll and affixes to the top of their range. A Pure-cut stays pure: later rerolls and Reforges change *which* affix, always at top size.
-**Tiers, set by step 407:** the ceiling is about tier 10 (GDD 09 "The Aether Fault ceiling"), so Aetherforged is **tier 6** (60%) and Pure-cut **tier 9** (90%). If the owner makes the ladder gentler, both move with it.
+**Tiers, set by step 407:** the ceiling is about tier 10 (GDD 09 "The Aether Fault ceiling"), so Aetherforged is **tier 6** (60%) and Pure-cut **tier 9** (90%). **The owner keeps the ladder as it is for now** (22 Dec 2026): 18% HP a tier, about ten tiers. If that changes later, both move with it.
 
 **D5. Relic corruption.** Proposed: **cut**. Relics are owned by id, with no item to roll on, and some are goal rewards that must not shatter. Relic seeds already in saves keep their id and become the **Prism Blightseed**, which works on any weapon or armor.
 
@@ -132,7 +132,7 @@ Every type gets two sources. Keys match `BossUniques`, which the kill already us
 | T11 | Prime Imprint | `prime_upgrade.gd`, Forge pages | `item-economy` | unit |
 | T12 | Docs: GDD 06, 07, 11, 22, Compendium, patch notes | docs | `docs-sync` | none |
 
-- **Order:** T1 to T6 are the first playable: seeds finally do something. T7, T8 and T11 can run beside each other after that. T9 and T10 waited for T8; ask first whether the ladder stays ten tiers long. At tier 6 a cache Mythic is Omega 8% of the time, not 17.5%: about 125 timed runs for one, so T9 must rework D7's cache.
+- **Order:** T1 to T6 are the first playable: seeds finally do something. T7, T8 and T11 can run beside each other after that. T9 and T10 waited for T8 and can start (the ladder stays ten tiers long). At tier 6 a cache Mythic is Omega 8% of the time, not 17.5%: about 125 timed runs for one, so T9 must rework D7's cache.
 - **Saves:** new fields default to empty and unknown ids load as none, as `perk` does. Aetherforged, Pure-cut and Faultglass fields come with their rows. A Mythic from before step 405 rolls its unique once on load. What a Shatter refunds is worked out from the item's levels, not saved.
 - **Loadouts** hold the piece itself (a bag index in the save) and use the name only for messages, so a renamed weapon still fits. A shattered one must show as gone, also after a save and load (test in T4).
 

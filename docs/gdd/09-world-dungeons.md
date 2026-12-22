@@ -1138,7 +1138,7 @@ Whole Faults in the real scene (`tools/fault_ceiling.py`: six rooms, the Warden,
 - **Tech is no gap:** a Fault gave about 100 tech from 1,370-1,580, 80 at 1,900, 60 at 2,600 (Slash): about 6 more Faults to Zeta, then about 10 to Omega.
 - **How far to trust it:** layouts swing a build by about 2 tiers; the finished builds are assumed, not saves; spells, parry and guard triggers aren't played. The bot's damage a second matches `power_table.gd` (7,100 against 7,152).
   "Able to fall" takes 30% of the skilled model's Warden blows, because that model puts the Normal Leviathan at 630% of max HP and the owner cleared it on 0-2 disks. The clock limits don't depend on it.
-- Nothing was tuned. **Still open:** whether ten tiers is a long enough ladder (`OVERLOAD_HP_BASE` is shared with Overload, whose caches sit at 25, 50 and 100).
+- Nothing was tuned. The owner keeps the ten-tier ladder for now (22 Dec 2026). **Still open:** Overload shares `OVERLOAD_HP_BASE` and its caches sit at 25, 50 and 100; it has no clock and was not measured.
 
 ### Balance pass (step 105, P1): Very Hard opens
 Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers
