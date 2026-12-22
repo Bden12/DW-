@@ -1079,6 +1079,9 @@ expected Hard row, Lv 58, 640 tech; the level and tech are estimates). `power_ta
 (`power_table.gd`; her own openings not counted): Normal 55/33/24 → 74/45/35, Hard 65/42/23 → 86/55/32, Very Hard 85/52/28 → 113/67/39,
 Nightmare 106/69/34 → 142/90/46. She stays at or under Specimen Zero (50 / 55 / 72 / 97 expected). A build far above the band
 no longer skips her: 400 dps on Normal takes 80 s and sees all three phases (`royal_run.gd boss="Gloam Matriarch"`).
+Bot (`--region gloamfen --at dungeon`, Normal): 172 and 152 s on its fight counter, against 70-90 s before. That counter reads about twice the stages'
+own lengths (three 5 s topples show as 32 s), so compare it only with itself. The bot stays close, so it saw the leaps, waves, one bite and one hunt but
+no tongue, haul or feast: those are unit-tested and rendered only.
 
 Skilled share of max HP on Hard (Pyrefang, 6 Spire runs): A 37-80%, B 30-92% (one run 800%+), side 45-110%, C 53-101% (one run 419%), trial 9-28%, Sluiceguard's room
 117-476%. Most sit at 1-2x Normal's accepted 45-51%, as Hard should. Hollow rooms 42-147%, the Thornwarden's 203-292% (its called Elites and status ticks, not its
