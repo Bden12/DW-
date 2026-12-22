@@ -1,7 +1,7 @@
-# Top-tier gear: full corruption, Aetherforged, Pure-cut (rows T1-T10 done, steps 405-407, 410, 418-419)
+# Top-tier gear: full corruption, Aetherforged, Pure-cut (rows T1-T11 done, steps 405-407, 410, 418-420)
 
 The last layers of the gear chase from [GDD 11](gdd/11-endgame.md). **The owner took every default in section 2**
-(22 Dec 2026), so "proposed" below reads as decided. T1-T7, T9 and T10 are built and T8 is measured; T11 and T12 are open. Numbers are worked out from
+(22 Dec 2026), so "proposed" below reads as decided. T1-T7 and T9-T11 are built and T8 is measured; T12 is open. Numbers are worked out from
 `Tuning`, not played.
 
 ## 1. Where it stood before step 405
@@ -129,7 +129,7 @@ Every type gets two sources. Keys match `BossUniques`, which the kill already us
 | T8 ✅ | **Measure the ceiling:** full builds through Faults at rising tiers; set both tiers | `tools/fault_ceiling.py`, GDD 09 | `balance-pass` | balance runs |
 | T9 ✅ | Faultglass, Aetherforge at the Forge, themed Fault cache | `fault_run.gd`, `test_arena.gd`, Forge pages | `item-economy` | unit, `fault_check` |
 | T10 ✅ | Pure Cut | as T9 | `item-economy` | unit |
-| T11 | Prime Imprint | `prime_upgrade.gd`, Forge pages | `item-economy` | unit |
+| T11 ✅ | Prime Imprint | `prime_upgrade.gd`, Forge pages | `item-economy` | unit |
 | T12 | Docs: GDD 06, 07, 11, 22, Compendium, patch notes | docs | `docs-sync` | none |
 
 - **Order:** T1 to T6 are the first playable: seeds finally do something. T7, T8 and T11 can run beside each other after that. T10 waited for T8 (the ladder stays ten tiers long).

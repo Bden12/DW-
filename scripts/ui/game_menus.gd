@@ -1911,6 +1911,11 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 		"desc": "Raise a worn or bagged piece one Mk at a time, up to Mk %d: each adds %d%% to its own ATK or armor stats. Gold, more each Mk, and a Sapstone at Mk %s. Lost if you sell or dismantle the piece." % [
 			Tuning.MASTERWORK_MAX, roundi(Tuning.MASTERWORK_PER_LEVEL * 100), " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v)))],
 		"action": func(): menu.push("Masterwork: choose an item", func(): return _forge_masterwork_items(menu, player))})
+	# Step 420: move a Prime onto another weapon of its type.
+	var primes := sp.inventory.weapons().filter(func(g): return g.prime).size()
+	out.append({"text": "Prime Imprint", "icon": "upgrade", "disabled": primes < 1, "tag": "%d Prime in the bag" % primes,
+		"desc": "Use up a Prime weapon to make another weapon of the same type Prime, for %d Spire Core. Its level, carried points and effect picks move over; the first weapon is gone." % Tuning.PRIME_IMPRINT_CORES,
+		"action": func(): menu.push("Imprint: the Prime to use up", func(): return _forge_imprint_from(menu, player))})
 	# Step 410: the Fault's chase layers.
 	if sp.overload_open:
 		out.append({"text": "Aetherforge", "icon": "upgrade", "tag": "%d Faultglass" % Aetherforge.glass(sp),
@@ -1994,6 +1999,58 @@ static func _forge_masterwork_confirm(menu: MenuScreen, player: PlayerController
 				menu.flash("%s is now Mk %d." % [g.display_name(), g.masterwork])
 				menu.refresh()},
 		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
+
+
+## Step 420: the Primes in the bag, then the weapons of that type one can move to, then the question.
+static func _forge_imprint_from(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for g in p.inventory.weapons():
+		var from: GearItem = g
+		if not from.prime:
+			continue
+		var why := PrimeUpgrade.imprint_source_blocker(p, from)
+		var n := PrimeUpgrade.imprint_targets(p, from).size()
+		if why == Ascension.CLOSED:
+			why = "ascended"
+		var fe := gear_entry(player, from, {"tag": why if why != "" else "%d %s to pick" % [n, Enums.WEAPON_TYPE_NAMES[from.weapon.type]]})
+		fe.erase("compare")
+		fe["disabled"] = why != "" or n < 1
+		fe["action"] = func(): menu.push("Imprint: the weapon to make Prime", func(): return _forge_imprint_to(menu, player, from))
+		out.append(fe)
+	if out.is_empty():
+		out.append({"text": "(no Prime weapon in the bag)", "icon": "lock", "disabled": true, "desc": "A worn Prime has to come off first."})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_imprint_to(menu: MenuScreen, player: PlayerController, from: GearItem) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for g in PrimeUpgrade.imprint_targets(p, from):
+		var to: GearItem = g
+		var why := PrimeUpgrade.imprint_blocker(p, from, to)
+		var atk := roundi(to.shown_atk() * PrimeUpgrade.atk_mult(from.prime_level))
+		var fe := gear_entry(player, to, {"tag": "no Spire Core" if why != "" else "ATK %d → %d" % [roundi(to.shown_atk()), atk]})
+		fe.erase("compare")
+		fe["disabled"] = why != ""
+		fe["action"] = func():
+			var lost := ""
+			if from.masterwork > 0 or not from.layers().is_empty():
+				lost = "Lost with it: %s." % ", ".join((["Mk %d" % from.masterwork] if from.masterwork > 0 else []) + from.layers())
+			menu.ask("Make %s Prime?" % to.base_name(), _sentences(["Your %s is used up for good." % from.row_name(), lost, Shop.chips_line(from),
+				"%s becomes Prime +%d, for %d Spire Core." % [to.base_name(), from.prime_level, Tuning.PRIME_IMPRINT_CORES], Loadouts.note(p, from)]),
+				"Yes, imprint it", "No, keep both", func():
+					if not PrimeUpgrade.imprint(p, from, to):
+						return
+					player.recompute_stats()
+					menu.play_forge("reroll")
+					menu.flash("%s is Prime +%d." % [to.base_name(), to.prime_level])
+					menu.back()
+					menu.back())
+		out.append(fe)
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
 
 
 ## Steps 410, 418: the Forge's two Mythic layers, Aetherforge (Faultglass) and Pure Cut (`pure`). Every Mythic it can still

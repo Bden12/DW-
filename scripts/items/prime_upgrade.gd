@@ -118,6 +118,57 @@ static func upgrade(target: GearItem, fodder: Array, p: PlayerProgress) -> bool:
 	return true
 
 
+# --- Prime Imprint (step 420; docs/PLAN-top-tier.md D7, row T11) --------------------------------------
+
+## Why the Prime `from` can't be used up for an imprint ("" = it can). A worn one comes off first, as for dismantling.
+static func imprint_source_blocker(p: PlayerProgress, from: GearItem) -> String:
+	if from == null or not from.is_weapon() or not from.prime:
+		return "not a Prime weapon"
+	if from.is_ascended():
+		return Ascension.CLOSED
+	if p.equipment.is_equipped(from):
+		return "Unequip first"
+	if not p.inventory.gear.has(from):
+		return "not in the bag"
+	return "Locked" if from.locked else ""
+
+
+## Weapons `from` can make Prime: worn or bagged, of its weapon type, not Prime and not ascended.
+static func imprint_targets(p: PlayerProgress, from: GearItem) -> Array[GearItem]:
+	var out: Array[GearItem] = []
+	for g: GearItem in p.equipment.pieces() + p.inventory.gear:
+		if g != from and g.is_weapon() and g.weapon.type == from.weapon.type and not g.prime and not g.is_ascended():
+			out.append(g)
+	return out
+
+
+static func imprint_blocker(p: PlayerProgress, from: GearItem, to: GearItem) -> String:
+	var why := imprint_source_blocker(p, from)
+	if why != "":
+		return why
+	if not imprint_targets(p, from).has(to):
+		return "needs another %s weapon that isn't Prime" % Enums.WEAPON_TYPE_NAMES[from.weapon.type]
+	if int(p.inventory.materials.get(Tuning.PRIME_MATERIAL, 0)) < Tuning.PRIME_IMPRINT_CORES:
+		return "needs a Spire Core"
+	return ""
+
+
+## Uses up `from`: `to` becomes Prime with its level, carried points and effect picks. The chips of `from` come back;
+## everything else on it is gone. False (and nothing changes) if blocked.
+static func imprint(p: PlayerProgress, from: GearItem, to: GearItem) -> bool:
+	if imprint_blocker(p, from, to) != "":
+		return false
+	p.inventory.materials[Tuning.PRIME_MATERIAL] -= Tuning.PRIME_IMPRINT_CORES
+	to.prime = true
+	to.prime_level = from.prime_level
+	to.prime_points = from.prime_points
+	to.prime_choice = from.prime_choice.duplicate()
+	for c in from.unsocket_all():
+		p.inventory.add_chip(c)
+	p.inventory.remove_gear(from)
+	return true
+
+
 ## The fixed Prime effects for each weapon type (GDD 04), by unlock order (+3, +6, +10).
 static func effect_texts(t: Enums.WeaponType) -> Array:
 	var crit := "+%d%% crit damage" % roundi(Tuning.PRIME_CRIT_DMG * 100)

@@ -790,6 +790,7 @@ const PRIME_FODDER_EXP := 1.6
 const PRIME_MATERIAL_LEVELS := [3, 6, 8, 10]
 const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
+const PRIME_IMPRINT_CORES := 1          # Spire Cores to move a Prime onto another weapon of its type (step 420)
 const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
 const MOON_SEAL := &"moon_seal"               # the Lunarch's (step 330, R4-18): its seal, kept for the citadel door
 const ZERO_CORE := &"zero_core"               # Specimen Zero's (step 258, R3-17): held for evolutions

@@ -105,6 +105,7 @@ static func modifier_entries(c: Dictionary) -> Array:
 		"%d / %d / %d" % Tuning.PRIME_SWITCH_FEE, Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[1], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[2]])
 	var item: GearItem = c.item
 	pb += B.example(["Your weapon: %s." % ("Prime +%d, ATK ×%.2f" % [item.prime_level, PrimeUpgrade.atk_mult(item.prime_level)] if item.prime else "not Prime. A Prime Longblade is guaranteed on the first Leviathan clear.")])
+	pb += B.h("Prime Imprint") + B.p("The Forge can use up a Prime weapon to make another weapon of the same type Prime, for %d Spire Core. Its level, carried points and effect picks move over and its chips come back; its Mk levels, affixes and the rest are lost. An ascended weapon can neither give nor take one." % Tuning.PRIME_IMPRINT_CORES)
 	out.append(_e("Prime gear", "upgrade", pb, "RARE UPGRADES"))
 	# Rarity and grades.
 	var rb := B.p("Every drop has a rarity (how special it is) and a grade (how strong its base is). Rarity sets sockets and affixes; grade sets the numbers.")
