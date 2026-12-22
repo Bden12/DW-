@@ -38,8 +38,8 @@ Batches 1 and 2 don't share a hot file, so they can run side by side once M4 is 
 | Nine bosses have a break gauge; the HUD draws it, the phase and "STRIKE NOW" for two (Leviathan, Gloam Matriarch) | U1 | ✅ step 375 |
 | "No relic" and "Relic 2 locked" sit on the HUD all the time | U2 | ✅ step 378 |
 | All four quick slots use the same disk icon | U2 | ✅ step 378 |
-| The message log holds six lines and drops the oldest, so loot can push out "Bag full" | U3 | open |
-| The controls help opens with H only and its hint always says "H", also on a pad | U3 | open |
+| The message log holds six lines and drops the oldest, so loot can push out "Bag full" | U3 | ✅ step 380 |
+| The controls help opens with H only and its hint always says "H", also on a pad | U3 | ✅ step 380 |
 | Options are on the title screen only; reaching them ends a dungeon run | U4 | open |
 | Nothing marks which gear is new | U5 | open |
 | Goals are only visible at the Shardkeeper and in the Compendium | U6 | open |
