@@ -5,16 +5,14 @@ extends RefCounted
 ## format: {kind, count, style, at, variant, affinity}), an optional commander, an optional forced
 ## affinity, and extras that Hard adds while the budget allows.
 ##
-## Budget: a recipe is authored for Normal, every wave at most BUDGET[Normal] (≈ 11) points. On Hard
-## and up each wave grows by the budgets' ratio (11 → 15): extras are added in turn while the wave
-## still fits, so a small fight stays small and a big one gets one or two more bodies.
-## Costs (GDD 17 G): swarm 0.5, skirmisher or emerger 1, ranged, caster or mimic 1.5, brute or
-## support 2, commander 3, underling 1.5 (the Warden or Mender every commander brings, step 67);
-## an Elite counts three times.
+## Budget: a recipe is authored for Normal, every wave at most BUDGET[Normal] (11) points. On Hard and up each wave grows by the
+## budgets' ratio (11 → 15 → 17 → 18): extras are added in turn while the wave still fits, so a small fight stays small and a
+## big one gets one or two more bodies. Points are per kind and measured (THREAT, step 396; until then a guess per role), and a
+## recipe's "size" says how hard it means to press (SIZES).
 ##
 ## Recipes and where region 1 uses them (SaltmereFlats, DrownedSpire):
 ##   warband        Warcaller + its underling + 3 Gristlehops + Rustcarapace + Stormwing  last field pack; Ambush C
-##                  (step 67: one Stormwing fewer, to pay for the underling: 11 points)
+##                  (step 67: one Stormwing fewer, to pay for the underling: 9 points)
 ##   burrow_ambush  4 Siltmaws come up under you, then a Gristlehop drops   field event; Spire path 1
 ##   swarm          a Gullrake flock and a Hexlantern warding it            the chasm bridge
 ##   kill_zone      3 Reedlashes and a Mirebulb, mire round them            the marsh crossing
@@ -56,34 +54,56 @@ const REGION3_KINDS := ["Voltoad", "Splicerling", "Cablestalker", "Overseer", "G
 ## Region 4's own kinds met so far (R4-07; R4-06/08/09 add the rest). Not in any region 1-3 recipe.
 const REGION4_KINDS := ["Cloudmaw", "Starshell Sentinel", "Skyrake", "Aurorawing", "Zenith Marshal", "Starmote", "Comet Toad", "Voidstalker", "Prism Sentry",
 	"Dawn Lion", "Tidemoth", "Starstag"]
-const COST := {
-	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
-	"brute": 2.0, "support": 2.0, "commander": 3.0, "underling": 1.5,
+## Threat points (step 396, GDD 08 "Threat points"): how much pressure one enemy puts on a player of its own level, a
+## Gristlehop = 1. Measured by `tools/threat_table.gd` (sqrt of its damage a second x how long it lasts), so level and mode
+## are NOT in it: they scale the whole fight. A new kind needs a row here (unit test); measure it, don't guess.
+const THREAT := {
+	"Gristlehop": 1.0, "Rustcarapace": 0.8, "Mirebulb": 1.9, "Stormwing": 1.2, "Hexlantern": 1.2, "Warcaller": 1.3,
+	"Siltmaw": 1.1, "Brinecrab Sentinel": 1.1, "Gullrake": 0.5, "Tidepot": 0.6, "Reedlash": 0.8, "Warden": 0.4, "Mender": 0.0,
+	"Gloomtoad": 1.2, "Leechling": 0.3, "Rootstalker": 0.8, "Sporewing": 1.6, "Hollowstump": 1.3, "Bogmarshal": 1.8,
+	"Guard Drone": 0.4, "Repair Drone": 0.0, "Overseer": 1.8, "Sentry": 1.3, "Bulwark": 1.5, "Voltoad": 1.7,
+	"Splicerling": 0.5, "Cablestalker": 1.2,
+	"Cloudmaw": 1.8, "Starshell Sentinel": 1.4, "Skyrake": 0.5, "Aurorawing": 1.6, "Zenith Marshal": 2.0, "Starmote": 0.6,
+	"Comet Toad": 1.8, "Voidstalker": 1.4, "Prism Sentry": 1.5, "Dawn Lion": 1.3, "Tidemoth": 0.6, "Starstag": 0.9,
 }
-const ELITE_MULT := 3.0
-## Points a wave may cost, by mode (Normal, Hard, Very Hard).
-const BUDGET := [11.0, 15.0, 17.0]
+## What a fight on its own can't show, set by hand and added to THREAT: orders (a commander), wards and heals (a support or
+## an underling), Bind (the pack piles in while you can't move) and a front guard you have to get round.
+const THREAT_BONUS := {
+	"Warcaller": 1.5, "Bogmarshal": 1.5, "Overseer": 1.5, "Zenith Marshal": 1.5,
+	"Hexlantern": 0.8, "Warden": 1.1, "Mender": 1.1, "Guard Drone": 1.1, "Repair Drone": 1.1,
+	"Rootstalker": 0.5, "Cablestalker": 0.5, "Voidstalker": 0.5, "Hollowstump": 0.2,
+	"Brinecrab Sentinel": 0.5, "Bulwark": 0.5, "Starshell Sentinel": 0.5,
+}
+## A rank's points over a Normal's (Enums.Variant order), measured the same way over nine kinds.
+const VARIANT_THREAT := [1.0, 1.9, 3.5, 7.8]
+## Points a wave may cost, by mode (step 396: Nightmare has its own; it used Very Hard's 17).
+const BUDGET := [11.0, 15.0, 17.0, 18.0]
+## How hard a recipe presses, by its "size": [least, most) points of its heaviest wave on Normal, a standing commander counted
+## and a rolled one not. What a fight costs grows with the SQUARE of its points: a skilled player loses about 0.9% of max HP x
+## points x points (`tools/threat_table.gd -- packs`), so light is up to about 18%, standard 18-57%, heavy 57-110%. A unit test
+## holds every recipe inside its size; heavy ends at the budget (region 3's is 25% higher).
+const SIZES := {"light": [2.0, 4.5], "standard": [4.5, 8.0], "heavy": [8.0, 11.0]}
 
 const RECIPES := {
-	"warband": {"name": "Warband", "commander": "always",
+	"warband": {"name": "Warband", "size": "heavy", "commander": "always",
 		"waves": [[{"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL},
 			{"kind": "Gristlehop", "count": 3}, {"kind": "Rustcarapace", "count": 1},
 			{"kind": "Stormwing", "count": 1}]],
 		"extras": ["Gristlehop", "Mirebulb"]},
-	"burrow_ambush": {"name": "Burrow ambush", "commander": "never",
+	"burrow_ambush": {"name": "Burrow ambush", "size": "light", "commander": "never",
 		"waves": [[{"kind": "Siltmaw", "count": 4, "style": "burrow"}],
 			[{"kind": "Gristlehop", "count": 1}]],
 		"extras": ["Siltmaw", "Gristlehop"]},
-	"swarm": {"name": "Swarm", "commander": "never",
+	"swarm": {"name": "Swarm", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Gullrake", "count": 7}, {"kind": "Hexlantern", "count": 1}]],
 		"extras": ["Gullrake", "Gullrake", "Stormwing"]},
-	"kill_zone": {"name": "Kill zone", "commander": "never", "hazard": "mire",
+	"kill_zone": {"name": "Kill zone", "size": "light", "commander": "never", "hazard": "mire",
 		"waves": [[{"kind": "Reedlash", "count": 3}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Mirebulb", "Reedlash"]},
-	"treasure_trap": {"name": "Treasure trap", "commander": "never", "mimic": "Tidepot",
+	"treasure_trap": {"name": "Treasure trap", "size": "light", "commander": "never", "mimic": "Tidepot",
 		"waves": [[{"kind": "Siltmaw", "count": 2, "style": "burrow"}]],
 		"extras": ["Siltmaw"]},
-	"colour_pack": {"name": "Colour pack", "commander": "roll", "affinity": "pack", "clash_chance": 0.35,
+	"colour_pack": {"name": "Colour pack", "size": "standard", "commander": "roll", "affinity": "pack", "clash_chance": 0.35,
 		"pools": [
 			[[{"kind": "Gristlehop", "count": 3}, {"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
 			[[{"kind": "Siltmaw", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1},
@@ -92,28 +112,28 @@ const RECIPES := {
 		],
 		"extras": ["Gristlehop", "Mirebulb"]},
 	# The smaller field fights, so no two in a row ask the same question.
-	"skirmish": {"name": "Skirmish", "commander": "roll",
+	"skirmish": {"name": "Skirmish", "size": "standard", "commander": "roll",
 		"waves": [[{"kind": "Gristlehop", "count": 3}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Gristlehop"]},
-	"crossfire": {"name": "Crossfire", "commander": "roll",
+	"crossfire": {"name": "Crossfire", "size": "standard", "commander": "roll",
 		"waves": [[{"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Stormwing", "Gristlehop"]},
-	"guard": {"name": "Guard", "commander": "roll",
+	"guard": {"name": "Guard", "size": "standard", "commander": "roll",
 		"waves": [[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Gristlehop", "count": 2},
 			{"kind": "Stormwing", "count": 1}]],
 		"extras": ["Gristlehop", "Stormwing"]},
-	"elite": {"name": "Elite pack", "commander": "roll",
+	"elite": {"name": "Elite pack", "size": "standard", "commander": "roll",
 		"waves": [[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
 			{"kind": "Gristlehop", "count": 3}]],
 		"extras": ["Gristlehop"]},
-	"rockslide": {"name": "Rockslide", "commander": "roll",
+	"rockslide": {"name": "Rockslide", "size": "light", "commander": "roll",
 		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1}],
 			[{"kind": "Gristlehop", "count": 2}, {"kind": "Gullrake", "count": 3}]],
 		"extras": ["Gristlehop", "Stormwing"]},
-	"rise": {"name": "Rising", "commander": "never",
+	"rise": {"name": "Rising", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Mirebulb", "count": 2, "style": "rise"}, {"kind": "Gristlehop", "count": 2, "style": "burrow"}]],
 		"extras": ["Siltmaw"]},
-	"pass": {"name": "Pass ambush", "commander": "roll",
+	"pass": {"name": "Pass ambush", "size": "light", "commander": "roll",
 		"waves": [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 2}]],
 		"extras": ["Gristlehop", "Gullrake"]},
 
@@ -121,60 +141,60 @@ const RECIPES := {
 	# The same questions as region 1's, asked by region 2's cast (no Warcaller, Tidepot,
 	# Rustcarapace, Gullrake or plain Stormwing); the rolled commander is a Bogmarshal. Rootstalkers
 	# never come with "hazard": "roots" (the Bind rule; roots_allowed). Ids start "fen_".
-	"fen_warband": {"name": "Warband", "commander": "always", "commander_kind": "Bogmarshal",
+	"fen_warband": {"name": "Warband", "size": "heavy", "commander": "always", "commander_kind": "Bogmarshal",
 		"waves": [[{"kind": "Bogmarshal", "count": 1, "variant": Enums.Variant.NORMAL},
 			{"kind": "Gristlehop", "count": 2}, {"kind": "Rootstalker", "count": 1},
 			{"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 1}]],
 		"extras": ["Gristlehop", "Leechling"]},
-	"fen_burrow_ambush": {"name": "Root ambush", "commander": "never",
+	"fen_burrow_ambush": {"name": "Root ambush", "size": "standard", "commander": "never",
 		# Wave 0 carries its own pilers-in: a field pack is wave 0 alone (Encounter.pack).
 		"waves": [[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Gristlehop", "count": 2}],
 			[{"kind": "Rootstalker", "count": 1, "style": "burrow"}, {"kind": "Leechling", "count": 2}]],
 		"extras": ["Rootstalker", "Gristlehop"]},
-	"fen_swarm": {"name": "Leechling nest", "commander": "never",
+	"fen_swarm": {"name": "Leechling nest", "size": "light", "commander": "never",
 		"waves": [[{"kind": "Leechling", "count": 7, "style": "hatch"}, {"kind": "Hexlantern", "count": 1}]],
 		"extras": ["Leechling", "Leechling", "Sporewing"]},
-	"fen_kill_zone": {"name": "Kill zone", "commander": "never", "hazard": "toxic",
+	"fen_kill_zone": {"name": "Kill zone", "size": "light", "commander": "never", "hazard": "toxic",
 		"waves": [[{"kind": "Reedlash", "count": 3}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Mirebulb", "Reedlash"]},
-	"fen_treasure_trap": {"name": "Treasure trap", "commander": "never", "mimic": "Hollowstump",
+	"fen_treasure_trap": {"name": "Treasure trap", "size": "light", "commander": "never", "mimic": "Hollowstump",
 		"waves": [[{"kind": "Siltmaw", "count": 2, "style": "burrow"}]],
 		"extras": ["Siltmaw"]},
-	"fen_colour_pack": {"name": "Colour pack", "commander": "roll", "commander_kind": "Bogmarshal",
+	"fen_colour_pack": {"name": "Colour pack", "size": "standard", "commander": "roll", "commander_kind": "Bogmarshal",
 		"affinity": "pack", "clash_chance": 0.35,
 		"pools": [
 			[[{"kind": "Gristlehop", "count": 2}, {"kind": "Gloomtoad", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
 			[[{"kind": "Rootstalker", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Sporewing", "count": 1},
 				{"kind": "Hexlantern", "count": 1}]],
-			[[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Sporewing", "count": 1}, {"kind": "Leechling", "count": 4}]],
+			[[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Sporewing", "count": 1}, {"kind": "Leechling", "count": 5}]],   # step 396: 4 left it light
 		],
 		"extras": ["Gristlehop", "Mirebulb"]},
-	"fen_skirmish": {"name": "Skirmish", "commander": "roll", "commander_kind": "Bogmarshal",
+	"fen_skirmish": {"name": "Skirmish", "size": "standard", "commander": "roll", "commander_kind": "Bogmarshal",
 		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Leechling", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Gristlehop", "Leechling"]},
-	"fen_crossfire": {"name": "Crossfire", "commander": "roll", "commander_kind": "Bogmarshal",
+	"fen_crossfire": {"name": "Crossfire", "size": "standard", "commander": "roll", "commander_kind": "Bogmarshal",
 		"waves": [[{"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Sporewing", "Gristlehop"]},
-	"fen_guard": {"name": "Guard", "commander": "roll", "commander_kind": "Bogmarshal",
+	"fen_guard": {"name": "Guard", "size": "standard", "commander": "roll", "commander_kind": "Bogmarshal",
 		"waves": [[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Rootstalker", "count": 2},
 			{"kind": "Sporewing", "count": 1}]],
 		"extras": ["Gristlehop", "Rootstalker"]},
-	"fen_elite": {"name": "Elite pack", "commander": "roll", "commander_kind": "Bogmarshal",
+	"fen_elite": {"name": "Elite pack", "size": "standard", "commander": "roll", "commander_kind": "Bogmarshal",
 		"waves": [[{"kind": "Gloomtoad", "count": 1, "variant": Enums.Variant.ELITE},
 			{"kind": "Gristlehop", "count": 3}]],
 		"extras": ["Gristlehop"]},
-	"fen_rockslide": {"name": "Rockslide", "commander": "roll", "commander_kind": "Bogmarshal",
+	"fen_rockslide": {"name": "Rockslide", "size": "light", "commander": "roll", "commander_kind": "Bogmarshal",
 		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Sporewing", "count": 1}],
 			[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Leechling", "count": 3}]],
 		"extras": ["Gristlehop", "Sporewing"]},
-	"fen_rise": {"name": "Rising", "commander": "never",
+	"fen_rise": {"name": "Rising", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Mirebulb", "count": 2, "style": "rise"}, {"kind": "Rootstalker", "count": 2, "style": "burrow"}]],
 		"extras": ["Siltmaw"]},
-	"fen_pass": {"name": "Pass ambush", "commander": "roll", "commander_kind": "Bogmarshal",
+	"fen_pass": {"name": "Pass ambush", "size": "light", "commander": "roll", "commander_kind": "Bogmarshal",
 		"waves": [[{"kind": "Sporewing", "count": 2}, {"kind": "Leechling", "count": 3}]],
 		"extras": ["Gristlehop", "Leechling"]},
 	# The Cocooned delver (a dungeon event, step 133): a Rootstalker pack guards the cocoon.
-	"fen_cocoon": {"name": "Rootstalker pack", "commander": "never",
+	"fen_cocoon": {"name": "Rootstalker pack", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Rootstalker", "count": 3}, {"kind": "Gristlehop", "count": 1}]],
 		"extras": ["Rootstalker", "Leechling"]},
 
@@ -183,84 +203,84 @@ const RECIPES := {
 	# Overseer to these (and the Overseer as `commander_kind` for the warband). Ids start "aw_". No Cablestalker
 	# in a room with lasers or a Bind hazard on Normal (roots_allowed / lasers_allowed). Fights are sized to
 	# SETS.aetherworks.budget_mult (+25%).
-	"aw_skirmish": {"name": "Skirmish", "commander": "never",
+	"aw_skirmish": {"name": "Skirmish", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Splicerling", "count": 4}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Gristlehop", "Splicerling"]},
-	"aw_tank_row": {"name": "Specimen tanks", "commander": "never",
+	"aw_tank_row": {"name": "Specimen tanks", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Splicerling", "count": 10, "style": "hatch"}, {"kind": "Hexlantern", "count": 1}]],
 		"extras": ["Splicerling", "Splicerling", "Sporewing"]},
-	"aw_crossfire": {"name": "Crossfire", "commander": "never",
+	"aw_crossfire": {"name": "Crossfire", "size": "heavy", "commander": "never",
 		"waves": [[{"kind": "Voltoad", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Sporewing", "count": 2},
 			{"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Sporewing", "Gristlehop"]},
-	"aw_overflow": {"name": "Overflow pond", "commander": "never", "hazard": "puddles",
+	"aw_overflow": {"name": "Overflow pond", "size": "standard", "commander": "never", "hazard": "puddles",
 		"waves": [[{"kind": "Voltoad", "count": 2}, {"kind": "Reedlash", "count": 2}]],
 		"extras": ["Reedlash", "Gristlehop"]},
-	"aw_conduit_ambush": {"name": "Conduit ambush", "commander": "never",
+	"aw_conduit_ambush": {"name": "Conduit ambush", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Cablestalker", "count": 2, "style": "burrow"}, {"kind": "Gristlehop", "count": 2}],
 			[{"kind": "Cablestalker", "count": 1, "style": "burrow"}, {"kind": "Splicerling", "count": 4}]],
 		"extras": ["Cablestalker", "Gristlehop"]},
-	"aw_guard": {"name": "Guard", "commander": "never",
+	"aw_guard": {"name": "Guard", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Bulwark", "count": 2}, {"kind": "Voltoad", "count": 1}, {"kind": "Sentry", "count": 1}]],
 		"extras": ["Gristlehop", "Splicerling"]},
 	# Step 226: the Gardens' kill zone (coolant vents round it), the doors' warband (an Overseer always leads)
 	# and the drop-in ambush; their budgets sit under SETS.aetherworks.budget_mult x BUDGET.
-	"aw_kill_zone": {"name": "Kill zone", "commander": "never", "hazard": "coolant",
+	"aw_kill_zone": {"name": "Kill zone", "size": "standard", "commander": "never", "hazard": "coolant",
 		"waves": [[{"kind": "Reedlash", "count": 3}, {"kind": "Mirebulb", "count": 1}, {"kind": "Splicerling", "count": 3}]],
 		"extras": ["Reedlash", "Splicerling"]},
-	"aw_warband": {"name": "Warband", "commander": "always", "commander_kind": "Overseer",
+	"aw_warband": {"name": "Warband", "size": "heavy", "commander": "always", "commander_kind": "Overseer",
 		"waves": [[{"kind": "Bulwark", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Voltoad", "count": 1}]],
 		"extras": ["Splicerling", "Gristlehop"]},
-	"aw_rockslide": {"name": "Drop-in ambush", "commander": "never",
+	"aw_rockslide": {"name": "Drop-in ambush", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Bulwark", "count": 1}, {"kind": "Splicerling", "count": 4}, {"kind": "Gristlehop", "count": 2}]],
 		"extras": ["Splicerling", "Gristlehop"]},
-	"aw_elite": {"name": "Elite pack", "commander": "never",
+	"aw_elite": {"name": "Elite pack", "size": "heavy", "commander": "never",
 		"waves": [[{"kind": "Voltoad", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Gristlehop", "count": 2},
 			{"kind": "Splicerling", "count": 4}]],
 		"extras": ["Splicerling", "Gristlehop"]},
-	"aw_colour_pack": {"name": "Colour pack", "commander": "never",
+	"aw_colour_pack": {"name": "Colour pack", "size": "standard", "commander": "never",
 		"pools": [[[{"kind": "Gristlehop", "count": 3}, {"kind": "Voltoad", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
 			[[{"kind": "Cablestalker", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Sporewing", "count": 1},
 				{"kind": "Splicerling", "count": 3}]]],
 		"affinity": "pack", "clash_chance": 0.0,
 		"extras": ["Gristlehop", "Splicerling"]},
-	"aw_containment": {"name": "Containment breach", "commander": "never",
+	"aw_containment": {"name": "Containment breach", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Splicerling", "count": 8, "style": "hatch"}, {"kind": "Voltoad", "count": 1}]],
 		"extras": ["Splicerling", "Splicerling"]},
-	"aw_treasure_trap": {"name": "Treasure trap", "commander": "never", "mimic": "Hollowstump",
+	"aw_treasure_trap": {"name": "Treasure trap", "size": "light", "commander": "never", "mimic": "Hollowstump",
 		"waves": [[{"kind": "Hollowstump", "count": 1}, {"kind": "Gristlehop", "count": 2}]],
 		"extras": ["Gristlehop"]},
 	# --- Region 4 (step 321, PLAN-region4 R4-13): the Skyreach Isles. Ids start "sky_". Cast: the Ascended kinds
 	# (REGION4_KINDS). Cloudmaw emerges from the cloud (the "burrow" style); the Zenith Marshal leads the warband.
-	"sky_skirmish": {"name": "Skirmish", "commander": "never",
+	"sky_skirmish": {"name": "Skirmish", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Skyrake", "count": 4}, {"kind": "Starmote", "count": 3}, {"kind": "Aurorawing", "count": 1}]],
 		"extras": ["Skyrake", "Starmote"]},
-	"sky_swarm": {"name": "Swarm", "commander": "never",
+	"sky_swarm": {"name": "Swarm", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Skyrake", "count": 6}, {"kind": "Starmote", "count": 4}]],
 		"extras": ["Skyrake", "Starmote"]},
-	"sky_guard": {"name": "Guard", "commander": "never",
+	"sky_guard": {"name": "Guard", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Starshell Sentinel", "count": 2}, {"kind": "Aurorawing", "count": 1}, {"kind": "Prism Sentry", "count": 1}]],
 		"extras": ["Starmote", "Skyrake"]},
-	"sky_crossfire": {"name": "Crossfire", "commander": "never",
+	"sky_crossfire": {"name": "Crossfire", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Aurorawing", "count": 2}, {"kind": "Prism Sentry", "count": 2}, {"kind": "Skyrake", "count": 2}]],
 		"extras": ["Skyrake", "Starmote"]},
-	"sky_kill_zone": {"name": "Kill zone", "commander": "never",
+	"sky_kill_zone": {"name": "Kill zone", "size": "heavy", "commander": "never",
 		"waves": [[{"kind": "Comet Toad", "count": 2}, {"kind": "Voidstalker", "count": 2}, {"kind": "Starmote", "count": 3}]],
 		"extras": ["Starmote", "Skyrake"]},
-	"sky_warband": {"name": "Warband", "commander": "always", "commander_kind": "Zenith Marshal",
+	"sky_warband": {"name": "Warband", "size": "heavy", "commander": "always", "commander_kind": "Zenith Marshal",
 		"waves": [[{"kind": "Starshell Sentinel", "count": 1}, {"kind": "Comet Toad", "count": 1}, {"kind": "Aurorawing", "count": 1}]],
 		"extras": ["Skyrake", "Starmote"]},
-	"sky_elite": {"name": "Elite pack", "commander": "never",
+	"sky_elite": {"name": "Elite pack", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Comet Toad", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Skyrake", "count": 3}]],
 		"extras": ["Skyrake"]},
-	"sky_rockslide": {"name": "Drop-in ambush", "commander": "never",
+	"sky_rockslide": {"name": "Drop-in ambush", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Skyrake", "count": 4}, {"kind": "Starmote", "count": 2}],
 			[{"kind": "Aurorawing", "count": 1}, {"kind": "Voidstalker", "count": 2}]],
 		"extras": ["Skyrake", "Starmote"]},
-	"sky_burrow_ambush": {"name": "Cloud breach", "commander": "never",
+	"sky_burrow_ambush": {"name": "Cloud breach", "size": "standard", "commander": "never",
 		"waves": [[{"kind": "Cloudmaw", "count": 3, "style": "burrow"}, {"kind": "Skyrake", "count": 2}]],
 		"extras": ["Cloudmaw", "Skyrake"]},
-	"sky_colour_pack": {"name": "Colour pack", "commander": "never",
+	"sky_colour_pack": {"name": "Colour pack", "size": "standard", "commander": "never",
 		"pools": [[[{"kind": "Skyrake", "count": 4}, {"kind": "Comet Toad", "count": 1}, {"kind": "Starmote", "count": 2}]],
 			[[{"kind": "Aurorawing", "count": 2}, {"kind": "Skyrake", "count": 3}, {"kind": "Prism Sentry", "count": 1}]]],
 		"affinity": "pack", "clash_chance": 0.0,
@@ -304,9 +324,18 @@ static func role(kind: String) -> String:
 	return ROLES.get(kind, "skirmisher")
 
 
+## The measured part of a kind's threat (a kind without a row counts as a Gristlehop; the unit test allows none).
+static func threat_measured(kind: String) -> float:
+	return float(THREAT.get(kind, 1.0))
+
+
+static func variant_mult(variant: int) -> float:
+	return VARIANT_THREAT[clampi(variant, 0, VARIANT_THREAT.size() - 1)]
+
+
+## A kind's threat points at a rank: what a wave pays for it.
 static func cost_of(kind: String, variant: int = Enums.Variant.NORMAL) -> float:
-	var c: float = COST[role(kind)]
-	return c * (ELITE_MULT if variant == Enums.Variant.ELITE else 1.0)
+	return (threat_measured(kind) + float(THREAT_BONUS.get(kind, 0.0))) * variant_mult(variant)
 
 
 static func wave_cost(wave: Array) -> float:
@@ -314,6 +343,34 @@ static func wave_cost(wave: Array) -> float:
 	for entry in wave:
 		total += cost_of(entry.kind, entry.get("variant", Enums.Variant.NORMAL)) * int(entry.get("count", 1))
 	return total
+
+
+## The heaviest wave of each of a recipe's line-ups on Normal, in points: a standing commander and its underling counted,
+## a rolled one not (it is trimmed to the budget when it comes).
+static func recipe_points(id: String) -> Array:
+	var r: Dictionary = RECIPES[id]
+	var out: Array = []
+	for lineup in ([r.waves] if r.has("waves") else r.pools):
+		var top := 0.0
+		for i in lineup.size():
+			var pts := wave_cost(lineup[i])
+			if i == 0 and r.get("commander", "never") == "always":
+				if not lineup[i].any(func(e): return EnemyProfiles.is_commander(e.kind)):
+					pts += cost_of(commander_kind(id))
+				pts += cost_of("Warden")   # every underling costs about the same
+			top = maxf(top, pts)
+		out.append(top)
+	return out
+
+
+## The points a recipe's size allows it: SIZES, with heavy reaching its region's own Normal budget (region 3's +25%).
+static func size_range(id: String) -> Array:
+	var band: Array = SIZES[RECIPES[id].size].duplicate()
+	if is_equal_approx(band[1], BUDGET[0]):
+		for key in SETS:
+			if id in set_ids(key):
+				band[1] = set_budget(key, Enums.Mode.NORMAL)
+	return band
 
 
 static func budget(mode: int) -> float:
@@ -338,6 +395,10 @@ static func waves(id: String, rng: RandomNumberGenerator, mode: int,
 		out[0].push_front({"kind": commander_kind(id), "count": 1, "variant": Enums.Variant.NORMAL})
 		led = true
 		rolled = true
+	elif led and not out[0].any(func(e): return EnemyProfiles.is_commander(e.kind)):
+		# Step 395: an "always" recipe whose line-up doesn't name its commander still brings it (the Overseer's
+		# and the Zenith Marshal's warbands stood leaderless).
+		out[0].push_front({"kind": commander_kind(id), "count": 1, "variant": Enums.Variant.NORMAL})
 	if led:   # step 67: every commander comes with one underling, right behind it in the wave
 		add_underling(out[0], rng)
 	if rolled:

@@ -48,7 +48,8 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
   needs a few of those far from `C`. Tests and bot runs pin it with `forced_hunt`.
 - **Packs that wake together**, each an encounter recipe (`PACKS` holds recipe ids, placed with
   `_pack_recipe`; `Encounter.RECIPES`, GDD 17 G). Walked in order, no two in a row ask the same
-  question (skirmish, kill zone, guard, swarm, warband…). Event fights come from `event_recipe()`;
+  question (skirmish, kill zone, guard, swarm, warband…). A recipe's `"size"` (light, standard, heavy) must match its threat points
+  (GDD 08; `test_threat_points`). Event fights come from `event_recipe()`;
   the region's kill zone puts its hazard (mire) on the track the rooted kinds cover.
 - **A drop-in ambush** in a narrow pass.
 - **Chests** (`_chest`), **aether blooms** (`_bloom`, 15–20 shards) and **an NPC** (`_npc`) near the start.

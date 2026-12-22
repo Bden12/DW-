@@ -22,10 +22,10 @@ func _kinds_in(waves: Array, into: Dictionary) -> void:
 func test_every_kind_has_a_role_and_cost() -> void:
 	for k in CAST:
 		check(Encounter.ROLES.has(k), "%s has a role" % k)
-		check(Encounter.COST.has(Encounter.role(k)), "%s's role has a cost" % k)
+		check(Encounter.THREAT.has(k), "%s has a cost" % k)   # step 396: per kind, not per role
 	near(Encounter.cost_of("Gullrake"), 0.5)
-	near(Encounter.cost_of("Warcaller"), 3.0)
-	near(Encounter.cost_of("Rustcarapace", Enums.Variant.ELITE), 6.0, 0.0001, "an Elite counts three times")
+	near(Encounter.cost_of("Warcaller"), 2.8)
+	near(Encounter.cost_of("Rustcarapace", Enums.Variant.ELITE), 0.8 * 3.5, 0.0001, "an Elite counts three and a half times")
 
 
 func test_recipes_fit_the_budget() -> void:

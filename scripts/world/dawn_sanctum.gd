@@ -74,7 +74,7 @@ const HARD_EXTRAS := ["Skyrake", "Starmote", "Aurorawing", "Cloudmaw"]
 const PATROL := "Dawn Lion"
 const URNS := {"n": [Vector3(-3.5, 0, -4.5), Vector3(3.4, 0, -4.6), Vector3(3.5, 0, 4.2)]}
 
-## The Sun Hall's two waves (Normal budget 11 each: 7.0 and 8.0). Skyrake and Starmote swarm, Aurorawing and Prism Sentry
+## The Sun Hall's two waves (within the Normal budget of 11). Skyrake and Starmote swarm, Aurorawing and Prism Sentry
 ## shoot, the Sentinel and the Comet Toad are the heavy ones, the Cloudmaw rises from the floor.
 const HALL_WAVES := [
 	[{"kind": "Skyrake", "count": 4}, {"kind": "Aurorawing", "count": 2}, {"kind": "Starshell Sentinel", "count": 1}],
