@@ -19,6 +19,9 @@ var bonus := 0.0
 var gained := 0
 ## How far the key really moved (`settle`): a Fault below your key's tier may not reach past it.
 var climbed := 0
+## What `settle` paid besides the key (step 410): Faultglass and themed caches.
+var glass := 0
+var caches := 0
 
 
 func _init(p_tier: int = 1, p_rooms: int = Tuning.FAULT_ROOMS) -> void:
@@ -146,8 +149,33 @@ func settle(p: PlayerProgress) -> bool:
 	var from := key_of(p)
 	p.fault_key = maxi(from, tier + gained)
 	climbed = p.fault_key - from
+	_pay_chase(p)
 	if tier > p.fault_best or (tier == p.fault_best and used() < p.fault_time):
 		p.fault_best = tier
 		p.fault_time = used()
 		return true
 	return false
+
+
+## Step 410 (docs/PLAN-top-tier.md D3, D7): a timed Fault at the Aetherforge tier pays a Faultglass, every 10th a cache too.
+func _pay_chase(p: PlayerProgress) -> void:
+	if tier < Tuning.AETHERFORGE_TIER or glass > 0:
+		return
+	glass = 1
+	p.inventory.add_material(Aetherforge.GLASS, glass)
+	p.fault_timed += 1
+	if p.fault_timed % Tuning.FAULT_CACHE_EVERY == 0:
+		caches = 1
+		p.items_held[BuildTargets.CACHE_ITEM] = BuildTargets.caches(p) + caches
+
+
+## " You gain 1 Faultglass and a themed cache: ..." ("" when it paid neither).
+func chase_text() -> String:
+	if glass == 0:
+		return ""
+	return " You gain %d Faultglass%s" % [glass, " and a themed cache. Open it at the Forge." if caches > 0 else "."]
+
+
+## Timed Faults still to go until the next themed cache.
+static func to_next_cache(p: PlayerProgress) -> int:
+	return Tuning.FAULT_CACHE_EVERY - p.fault_timed % Tuning.FAULT_CACHE_EVERY

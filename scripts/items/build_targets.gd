@@ -7,6 +7,7 @@ extends RefCounted
 ## "status": int}. Gear rolled inside a theme is always Rare or better and carries a perk.
 
 const CHEST_ITEM := &"target_chest"   # PlayerProgress.items_held: unopened targeted chests
+const CACHE_ITEM := &"fault_cache"     # the same for themed Fault caches (step 410)
 
 
 ## Statuses some weapon perk (rolled pool) applies or grants, in Enums.Status order.
@@ -89,11 +90,16 @@ static func make_gear(rng: RandomNumberGenerator, theme: Dictionary, grade: Enum
 	var fam: String = theme.families[rng.randi() % theme.families.size()]
 	var g := GearItem.of_armor(SliceContent.armor(fam, grade)) if is_armor(theme) else GearItem.of_weapon(SliceContent.weapon(fam, grade))
 	var rarity: Enums.Rarity = Enums.Rarity.EPIC if rng.randf() < epic_chance else Tuning.TARGET_CHEST_MIN_RARITY
+	return _finish(rng, theme, g, rarity)
+
+
+static func _finish(rng: RandomNumberGenerator, theme: Dictionary, g: GearItem, rarity: Enums.Rarity) -> GearItem:
+	var grade := g.grade()
 	var drop := {"rarity": rarity, "grade": grade, "prime": false, "chip_slots": LootRoller.chip_slots(rng, rarity),
 		"stat_roll": LootRoller.stat_roll(rng, rarity), "affixes": Tuning.AFFIX_COUNT[rarity]}
 	g = LootFactory.finish_gear(rng, g, drop)
 	if int(theme.status) > 0:
-		var ids := WeaponPerks.pool(fam).filter(func(id): return perk_status(id) == int(theme.status))
+		var ids := WeaponPerks.pool(g.weapon.family).filter(func(id): return perk_status(id) == int(theme.status))
 		if not ids.is_empty():
 			g.perk = ids[rng.randi() % ids.size()]
 	return g
@@ -119,6 +125,33 @@ static func open_chest(p: PlayerProgress, theme: Dictionary, rng: RandomNumberGe
 		return null
 	var g := make_gear(rng, theme, grade_for(p), 0.15)
 	p.items_held[CHEST_ITEM] = chests(p) - 1
+	p.inventory.add_loot(g)
+	return g
+
+
+# --- Themed Fault caches (step 410; docs/PLAN-top-tier.md D7) ---------------------------------
+
+static func caches(p: PlayerProgress) -> int:
+	return int(p.items_held.get(CACHE_ITEM, 0))
+
+
+static func cache_blocker(p: PlayerProgress) -> String:
+	if caches(p) < 1:
+		return "no cache to open"
+	if p.inventory.is_full():
+		return "Your bag is full"
+	return ""
+
+
+## Opens one cache on `theme`: a Mythic, always of FAULT_CACHE_GRADE (Omega), in the bag. Null = nothing spent.
+static func open_cache(p: PlayerProgress, theme: Dictionary, rng: RandomNumberGenerator) -> GearItem:
+	if cache_blocker(p) != "" or theme.is_empty() or theme.families.is_empty():
+		return null
+	var fam: String = theme.families[rng.randi() % theme.families.size()]
+	var grade: Enums.Grade = Tuning.FAULT_CACHE_GRADE
+	var g := GearItem.of_armor(SliceContent.armor(fam, grade)) if is_armor(theme) else GearItem.of_weapon(SliceContent.weapon(fam, grade))
+	g = _finish(rng, theme, g, Enums.Rarity.MYTHIC)
+	p.items_held[CACHE_ITEM] = caches(p) - 1
 	p.inventory.add_loot(g)
 	return g
 

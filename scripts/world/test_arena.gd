@@ -2056,10 +2056,10 @@ func _fault_line() -> String:
 	var f := (dungeon as FaultDungeon).fault
 	if f.climbed > 0:
 		return "Tier %d closed in %s: your key climbs %d, to tier %d." % [f.tier, FaultRun.clock(f.used()), f.climbed,
-			FaultRun.key_of(progress)]
+			FaultRun.key_of(progress)] + f.chase_text()
 	if f.gained > 0:
 		return "Tier %d closed in %s. Your key is already past it, at tier %d." % [f.tier, FaultRun.clock(f.used()),
-			FaultRun.key_of(progress)]
+			FaultRun.key_of(progress)] + f.chase_text()
 	return "Tier %d closed, past the clock: your key stays at tier %d." % [f.tier, FaultRun.key_of(progress)]
 
 

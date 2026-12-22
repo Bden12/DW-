@@ -72,7 +72,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"unique_pity": _string_keys(p.unique_pity),
 		"overload_open": p.overload_open,   # step 400
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best},   # step 404
-		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time},   # step 401
+		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed},   # steps 401, 410
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
 		"wager_pending": p.wager_pending.duplicate(),
@@ -249,6 +249,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.fault_key = maxi(int(fault.get("key", 0)), 0)
 		p.fault_best = maxi(int(fault.get("best", 0)), 0)
 		p.fault_time = maxf(float(fault.get("time", 0.0)), 0.0)
+		p.fault_timed = maxi(int(fault.get("timed", 0)), 0)   # step 410: older saves have none
 	var deep = d.get("deep", {})   # step 404: older saves have none
 	if deep is Dictionary:
 		p.deep_open = bool(deep.get("open", false))
@@ -419,6 +420,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"masterwork": g.masterwork,   # step 205
 		"warped": g.warped,   # step 169 (B11)
 		"implicit": String(g.implicit), "unique": String(g.unique),   # step 405
+		"aetherforged": g.aetherforged,   # step 410
 		"bought": g.bought,
 		"locked": g.locked,
 		"new": g.is_new,   # step 377
@@ -492,6 +494,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.rerolls = maxi(int(d.get("rerolls", 0)), 0)   # step 165 (B10): older saves have none
 	g.masterwork = clampi(int(d.get("masterwork", 0)), 0, Tuning.MASTERWORK_MAX)   # step 205: older saves have none
 	g.warped = bool(d.get("warped", false))   # step 169 (B11): older saves have none
+	g.aetherforged = bool(d.get("aetherforged", false)) and rarity == Enums.Rarity.MYTHIC   # step 410: older saves have none
 	# Step 405: an unknown or wrong-slot id loads as none. A Mythic from before uniques rolls its one now, once.
 	var imp := StringName(str(d.get("implicit", "")))
 	g.implicit = imp if Implicits.valid(g, imp) else &""
