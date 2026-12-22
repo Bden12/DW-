@@ -2,8 +2,8 @@ class_name Ward
 extends Node3D
 ## One built ward on a plinth (GDD 19, step 9). `GateSiege` ticks it with the live walkers; it
 ## acts on enemies only, never on players. Stats come from `WardDef`. Shots are blue-white, never
-## red (red means danger, art README §2). Models are primitives for now; sounds borrow the status
-## sounds.
+## red (red means danger, art README §2). Its model is a `SiegeKit` file (a state per tier and fork,
+## with a head that turns; step 413), or primitives when the kit is missing. Sounds borrow the status sounds.
 
 signal pulsed(ward: Ward)
 
@@ -18,6 +18,8 @@ var rng := RandomNumberGenerator.new()
 ## Seconds the Rotbloom keeps this ward choked (GDD 19, step 75): a rot crust, and it does nothing.
 var choked := 0.0
 var _crust: MeshInstance3D
+var _body: MeshInstance3D       # the kit's model for this tier and fork (null: primitives)
+var _light: OmniLight3D
 var _cd := 0.0
 var _t := 0.0
 var _head: Node3D
@@ -77,6 +79,8 @@ func in_reach(walkers: Array) -> Array:
 func choke(seconds: float, quiet: bool = false) -> void:
 	choked = maxf(choked, seconds)
 	if _crust == null:
+		_crust = SiegeKit.place(self, "crust/crust")
+	if _crust == null:
 		_crust = MeshInstance3D.new()
 		var cm := SphereMesh.new()
 		cm.radius = 0.8
@@ -86,6 +90,8 @@ func choke(seconds: float, quiet: bool = false) -> void:
 		_crust.position.y = 1.2
 		add_child(_crust)
 	_crust.visible = true
+	if _light:
+		_light.visible = false
 	if not quiet:
 		_sound("sac_pop", -6.0)
 
@@ -117,6 +123,8 @@ func clear_choke() -> void:
 	choked = 0.0
 	if _crust:
 		_crust.visible = false
+	if _light:
+		_light.visible = true
 
 
 func tick(delta: float, walkers: Array) -> void:
@@ -171,7 +179,7 @@ func _frost(s: Dictionary, near: Array) -> void:
 func _spark(s: Dictionary, near: Array) -> void:
 	var first: Combatant = near[0]
 	var hit: Array = [first]
-	_zap(global_position + Vector3(0, 1.5, 0), first.global_position + Vector3(0, 0.8, 0))
+	_zap(global_position + Vector3(0, muzzle_height(), 0), first.global_position + Vector3(0, 0.8, 0))
 	_hit(first, float(s.dmg))
 	for i in int(s.stacks):
 		_status(first, Enums.Status.SHOCK)
@@ -275,6 +283,29 @@ static func _flat(v: Vector3) -> float:
 
 func _build_model() -> void:
 	var tint: Color = WardDef.DATA[id].tint
+	_head = Node3D.new()
+	add_child(_head)
+	if not has_art():
+		_build_primitives(tint)
+	_light = OmniLight3D.new()
+	_light.light_color = tint
+	_light.light_energy = 0.6
+	_light.omni_range = 4.0
+	_light.position.y = 1.6
+	add_child(_light)
+	_ring = MeshInstance3D.new()
+	var rm := TorusMesh.new()
+	rm.inner_radius = 0.97
+	rm.outer_radius = 1.0
+	_ring.mesh = rm
+	_ring.material_override = EnvMaterials.flat(Color(0.3, 0.65, 1.0), Color(0.4, 0.75, 1.0), 1.2)
+	_ring.position.y = 0.2
+	_ring.visible = false
+	add_child(_ring)
+
+
+## The look of a ward without its model: a post, a shape for its kind and a ring per tier.
+func _build_primitives(tint: Color) -> void:
 	var stone := EnvMaterials.flat(Color(0.45, 0.47, 0.52))
 	var glow := EnvMaterials.flat(tint * 0.6, tint, 1.6)
 	var post := MeshInstance3D.new()
@@ -286,9 +317,6 @@ func _build_model() -> void:
 	post.material_override = stone
 	post.position.y = 0.7
 	add_child(post)
-	_head = Node3D.new()
-	_head.position.y = 1.55
-	add_child(_head)
 	var h := MeshInstance3D.new()
 	match id:
 		&"frost":
@@ -335,24 +363,33 @@ func _build_model() -> void:
 		add_child(mk)
 		mk.visible = false
 		_tier_marks.append(mk)
-	var light := OmniLight3D.new()
-	light.light_color = tint
-	light.light_energy = 0.6
-	light.omni_range = 4.0
-	light.position.y = 1.6
-	add_child(light)
-	_ring = MeshInstance3D.new()
-	var rm := TorusMesh.new()
-	rm.inner_radius = 0.97
-	rm.outer_radius = 1.0
-	_ring.mesh = rm
-	_ring.material_override = EnvMaterials.flat(Color(0.3, 0.65, 1.0), Color(0.4, 0.75, 1.0), 1.2)
-	_ring.position.y = 0.2
-	_ring.visible = false
-	add_child(_ring)
+
+## The model's state for this tier and fork: "ward_frost/t1", "ward_frost/rime".
+func art_key() -> String:
+	return "ward_%s/%s" % [id, String(fork) if fork != &"" else "t%d" % mini(tier, 2)]
+
+
+func has_art() -> bool:
+	return SiegeKit.has(art_key())
+
+
+## Where a Spark Coil's bolt leaves it: the charge on top.
+func muzzle_height() -> float:
+	return 1.5 if _body == null else 1.75 + 0.35 * tier
 
 
 func _refresh_model() -> void:
+	if has_art():
+		if _body:
+			_body.free()
+		for n in _head.get_children():
+			n.free()
+		var tint: Color = WardDef.DATA[id].tint
+		_body = SiegeKit.place(self, art_key(), tint)
+		SiegeKit.place(_head, art_key() + "_head", tint, false)
+		_light.position.y = 1.6 + 0.4 * tier
+		_ring.scale = Vector3(reach(), 1.0, reach())
+		return
 	for i in _tier_marks.size():
 		_tier_marks[i].visible = i < tier
 	_head.scale = Vector3.ONE * (0.9 + 0.15 * tier)
@@ -368,8 +405,12 @@ func show_range(on: bool) -> void:
 
 
 func _animate() -> void:
-	if _head:
-		_head.rotation.y = _t * (1.2 + _flash * 6.0)
+	if _head == null or (_body != null and choked > 0.0):   # choked: its head stands still in the crust
+		return
+	_head.rotation.y = _t * (1.2 + _flash * 6.0)
+	if _body:   # a kick on every pulse, and a slow bob between them
+		_head.scale = Vector3.ONE * (1.0 + _flash * 0.5)
+		_head.position.y = 0.04 * sin(_t * 1.7)
 
 
 func _sound(p_name: String, db: float) -> void:

@@ -1,5 +1,15 @@
 # 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
 
+**Step 413: the wards and plinths have real models** (looks only; no number, reach or timing changed). `SiegeKit`
+(`scripts/visuals/siege_kit.gd`) loads `art/siege/<id>.glb`, built by `tools/blender/build_siege_kit.py`. A ward's file holds
+a model per state (`t1`, `t2` and its two forks) and a head for each that turns and kicks on every pulse. How to read them:
+- **Kind by silhouette:** ice spire, wound coil with a charged ball, fire bowl, ring of thorn claws, lamp column, armed statues round a post.
+- **Tier by count:** one, two or three lit standing stones on the plinth's rim, and a taller ward each tier.
+- **Fork by shape:** Rime a flat snowflake, Hail a ring of darts; Chain three linked coils, Overload one great charge; Wildfire three side
+  bowls, Kiln a closed oven; Bramble a thicket, Spike a lance; Lens a great ring, Rally three banners; Garrison three guards, Bulwark two with tower shields.
+- **Choked:** rot roots wrap the ward, its light goes out and its head stops.
+Without the kit the old primitives stand in (`SiegeKit.use_art`). See it: `render.sh screenshot_siege wards out.png` (`ward:<id>`, `choke`; `prim` for the old look).
+
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
 `X` fence switches), the Crucible's stone `w` as the Wardheart, the blast doors as the gate. What is new in `GateSiege`:
@@ -105,7 +115,7 @@ now fights the siege, not just the player (GDD 18 rules):
 - Effects go through the status system (Chill, Shock, Burn, Bind). A Beacon lifts the power of wards
   within its range by 20% (Lens: +25% their range; Rally: they pulse 20% faster).
 - Rough: the Sentinel Post's sentinels are a stand-in (it roots and strikes walkers beside the post, no
-  figures yet); wards have no HP, since no walker shoots them yet; models are primitives and sounds borrow
+  figures that move yet: step 413's statues stand still); wards have no HP, since no walker shoots them yet; sounds borrow
   the status sounds; numbers are untuned (balance pass still to do).
 
 **Built in step 8 (`GateSiege`, `SiegeLane`, `SapPod`, `Enemy.lane`):**
