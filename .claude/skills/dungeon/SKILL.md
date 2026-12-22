@@ -95,6 +95,8 @@ Model for a lab dungeon: `crucible.gd` (map and checks in `tools/crucible_map.py
   `T` tripwire, `k` shock floor, `c` conveyor lane, `~` coolant vent (`_lab_hazard` sets `lab`/`heading` before the node is added).
 - Security sweeps: `_sweep(room, "B", LaserHazard.Kind.SCAN)` makes a `LaserHazard.security` that wakes on the room's `sealed` and sleeps on
   `cleared` (and in `reset_unfinished_rooms`). No Voltoad or Cablestalker in a Normal sweep room; never the region's first ambush.
+- The alarm (step 411): `CrucibleAlarm`, one per wing in `Crucible.ALARMS` (zone, boxes, Sentry posts); its wires are the map's `T` in the zone plus `REARM[n].wires`.
+  Every loaded `LabAlarm` hears every Sentry (the field stays loaded behind the dungeon), so a new one must set `accepts`.
 - Generators are `Valve`s (`_start_generator(k)`): they lower a lift stage (a pit with a rim, like the Hollow's vat), open a door, wake the
   wing's dormant `rearm_<n>` lasers (`LaserHazard.set_group_active`) and deploy Sentries at `REARM[n].posts`.
 - A jump course's pool is `f` (blocked) with a bridge pair in the map script; `CrucibleCourses.climb` fills it (step 244). Lasers over a course are tall only: a low beam's 0.5 m is absolute, never reaching a platform. Breakers + fence: `_build_combination`; events: `CrucibleEvents` (kit dispatch by event set). Run `python3 tools/crucible_map.py` after edits.

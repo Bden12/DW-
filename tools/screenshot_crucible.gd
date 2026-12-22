@@ -4,6 +4,7 @@ extends SceneTree
 ##   tools/sh/render.sh screenshot_crucible out.png patient    Patient Nine in its pen, caught mid pipe run / burst
 ##   tools/sh/render.sh screenshot_crucible out.png custodian  the Custodian on the gantry, caught mid sweep / vent
 ##   tools/sh/render.sh screenshot_crucible out.png room <glyph> [dx] [dz]   a room glyph (A B C D H I N G O ...)
+##   tools/sh/render.sh screenshot_crucible out.png alarm <west|east>   a lockdown: the HUD's bell, the red circle, the box (step 411)
 ##   DIST=24 PITCH=45 pull the camera back for an overview.
 
 var arena: Node
@@ -60,13 +61,24 @@ func _process(delta: float) -> bool:
 	var d := arena.dungeon as Crucible
 	var glyph := room if shot == "room" else ("F" if shot == "patient" else "U")
 	var c: Vector3 = d.layout.room_center(glyph)
-	if frames == 5:
+	if frames == 5 and shot != "alarm":
 		player.global_position = c + (off if shot == "room" else Vector3(0, 0.1, 8.0)) + Vector3(0, 0.1, 0)
 		player.snap_visual()
 		var dist := OS.get_environment("DIST")
 		if dist != "":
 			arena.rig.distance = float(dist)
 			arena.rig.pitch_degrees = float(OS.get_environment("PITCH")) if OS.get_environment("PITCH") != "" else 45.0
+	if shot == "alarm":
+		var al: CrucibleAlarm = d.alarms[StringName(room)]
+		if frames == 6:
+			player.global_position = d.layout.center_v(Vector2i(16, 41) if room == "west" else Vector2i(40, 22)) + Vector3(0, 0.1, 1.0)
+			player.snap_visual()
+		if frames == 60:
+			if room == "west":
+				d._start_generator(0)
+			al.alarm.pips = LabAlarm.MAX_PIPS - 1
+			al.alarm.raise()
+		return _save() if frames == 110 else time > 120.0
 	if shot == "room":
 		if frames >= 5 and frames < 150:
 			for e in arena.get_tree().get_nodes_in_group("enemies"):
