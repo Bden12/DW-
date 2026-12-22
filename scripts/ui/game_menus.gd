@@ -2109,15 +2109,15 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 		var current: bool = scene.mode == m
 		var why := ""
 		if m == Enums.Mode.HARD and not p.mode_unlocked(m):
-			why = "beat the Zenith Sovereign"
+			why = "Sovereign on Normal"
 		elif m == Enums.Mode.VERY_HARD and not p.mode_unlocked(m):
-			why = "beat the Zenith Sovereign on Hard"
+			why = "Sovereign on Hard"
 		elif m == Enums.Mode.NIGHTMARE and not p.mode_unlocked(m):
-			why = "beat the Zenith Sovereign on Very Hard"
+			why = "Sovereign on Very Hard"
 		out.append({"text": Enums.MODE_NAMES[m], "tag": why, "icon": "mode" if open else "lock", "badge": "CURRENT" if current else "",
 			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss(), UiStyle.danger()][m],
 			"subtitle": "Enemies: %s" % levels,
-			"desc": notes[m] % levels,
+			"desc": notes[m] % levels + ("" if open else "\n\nOpens when the Zenith Sovereign falls on %s." % Enums.MODE_NAMES[m - 1]),
 			"disabled": not open,
 			"action": func():
 				if current:
@@ -2128,9 +2128,10 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 					menu.flash("Not unlocked yet.")})
 	var best := OverloadLadder.best_any(p)
 	out.append({"text": "Overload", "icon": "mode" if p.overload_open else "lock", "color": UiStyle.danger(),
-		"tag": ("best %d" % best if best > 0 else "") if p.overload_open else "beat the Zenith Sovereign on Nightmare",
+		"tag": ("best %d" % best if best > 0 else "") if p.overload_open else "Sovereign on Nightmare",
 		"subtitle": "Past Nightmare, with no end", "disabled": not p.overload_open,
-		"desc": "Pick a dungeon you have cleared and a level. That dungeon is Nightmare with every enemy harder still, and pays more for it. One run each time; the field and your mode stay as they are.",
+		"desc": "Pick a dungeon you have cleared and a level. That dungeon is Nightmare with every enemy harder still, and pays more for it. One run each time; the field and your mode stay as they are."
+			+ ("" if p.overload_open else "\n\nOpens when the Zenith Sovereign falls on Nightmare."),
 		"action": func():
 			var st := {"dungeon": &"", "name": "", "level": 1}
 			menu.push("Overload", func(): return _overload_page(menu, player, scene, st),
