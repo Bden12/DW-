@@ -9,6 +9,10 @@ var clean := false
 
 func _ready() -> void:
 	super()
+	loot_table = "hidden_chest" if clean else "chest"
+	if SiegeKit.place(self, "rot_cache/husk") != null:   # a split husk round the chest: sap-lit, or grown with clear crystal
+		SiegeKit.place(self, "rot_cache/clean" if clean else "rot_cache/sap", SiegeKit.CLEAR, false)
+		return
 	# Green rot-glow round the lid; a clean lane's cache glows blue-white too (friendly: you held it).
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
@@ -19,7 +23,6 @@ func _ready() -> void:
 	ring.material_override = EnvMaterials.flat(c * 0.6, c, 1.4)
 	ring.position.y = 0.1
 	add_child(ring)
-	loot_table = "hidden_chest" if clean else "chest"
 
 
 func prompt() -> String:

@@ -61,3 +61,60 @@ func test_the_primitives_stand_in_without_the_kit() -> void:
 	check(p.get_child_count() == 2, "a disc and a rune")
 	p.free()
 	SiegeKit.use_art = true
+
+
+# --- Step 414: the Rotbloom ---------------------------------------------------------------------------
+
+func _heart(art: bool, blight := false) -> RotHeart:
+	SiegeKit.use_art = art
+	var h := RotHeart.new()
+	h.blight = blight
+	h.setup(Vector3.ZERO, 5, Enums.Mode.NORMAL, 5)
+	SiegeKit.use_art = true
+	return h
+
+
+func test_the_hearts_model_changes_nothing_but_its_look() -> void:
+	var old := _heart(false)
+	var new := _heart(true)
+	eq(new.hit_radius(), old.hit_radius(), "the same hit area")
+	eq(new.body_radius, old.body_radius, "the same body")
+	eq(new.max_hp, old.max_hp, "the same HP")
+	eq(new._petals.size(), old._petals.size(), "six petals that open")
+	eq(new._roots.size(), old._roots.size(), "eight roots that thrash")
+	for i in 3:
+		eq(new.sacs[i].position, old.sacs[i].position, "sac %d stands where it stood" % i)
+		eq(new.sacs[i].hit_radius(), old.sacs[i].hit_radius(), "and is as big to hit")
+	check(new._core_mat != null and new._skin_mat != null, "its core and hide are its own to light and wither")
+	old.free()
+	new.free()
+
+
+func test_the_blight_has_its_own_palette() -> void:
+	check(SiegeKit.material("rot", SiegeKit.VENOM) != SiegeKit.material("rot", SiegeKit.ROT), "violet flesh, not green")
+	var h := _heart(true, true)
+	check(h.sacs[0].body_mesh.mesh == SiegeKit.mesh("rot_heart/sac", SiegeKit.VENOM), "its sacs too")
+	h.free()
+
+
+func test_maws_lanes_pods_and_caches_are_modelled() -> void:
+	var f := SaltmereFlats.new()
+	f.rng.seed = 7
+	f.build()
+	var s := f.siege
+	for m in s._maw_nodes:
+		check(m.get_node_or_null("maw") != null, "a maw has its model")
+	eq(s._lane_mats.size(), s.lanes.size(), "one glow per lane")
+	s._set_lane_glow(0, 1.5)
+	eq((s._lane_mats[0] as ShaderMaterial).get_shader_parameter(&"energy"), 1.5, "and it pulses")
+	check(s._pods[0].get_node_or_null("pod") != null, "a sap pod has its model")
+	for clean in [false, true]:
+		var c := RotCache.new()
+		c.clean = clean
+		c._ready()
+		eq(c.loot_table, "hidden_chest" if clean else "chest", "the table follows the lane")
+		check(c.get_node_or_null("clean" if clean else "sap") != null, "and the look says which")
+		c.free()
+	for e in f.pack_enemies:
+		e.free()
+	f.free()

@@ -11,7 +11,6 @@ uniform float glow_energy = 0.0;
 uniform float scale = 1.0;
 uniform float breath = 0.015;
 uniform float wilt : hint_range(0.0, 1.0) = 0.0;
-instance uniform float hit = 0.0;   // 1 for the frames after a blow
 
 varying vec3 lpos;
 varying vec3 lnorm;
@@ -36,7 +35,7 @@ void fragment() {
 	c = mix(c, vein, web * 0.75);
 	c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))) * vec3(0.75, 0.62, 0.62), wilt * 0.7);
 	float rim = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
-	ALBEDO = mix(c + pale * rim * 0.25, vec3(1.0), hit * 0.7);
+	ALBEDO = c + pale * rim * 0.25;
 	ROUGHNESS = mix(0.42, 0.75, fine);
 	SPECULAR = 0.45;
 	EMISSION = glow * glow_energy * (0.55 + 0.45 * big) * (1.0 - web * 0.6);

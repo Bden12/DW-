@@ -9,6 +9,8 @@ var kind := "Spore Sac"
 var heart: Combatant
 ## The Blightheart's sacs: a bruised violet-green, not the Rotbloom's yellow-green.
 var venom := false
+## Its `SiegeKit` model (the Door Core sets its own capacitor and coil).
+var art_key := "rot_heart/sac"
 
 
 func setup(p_heart: Combatant, p_hp: float, p_level: int) -> void:
@@ -28,12 +30,24 @@ func setup(p_heart: Combatant, p_hp: float, p_level: int) -> void:
 		tint = Color(0.38, 0.22, 0.46)
 		glow = Color(0.55, 0.85, 0.35)
 	build_body(tint, 0.8, 1.6)
+	body_mesh.position.y = 1.0
+	var model_mesh := SiegeKit.mesh(art_key, SiegeKit.VENOM if venom else SiegeKit.ROT)
+	if model_mesh != null:
+		body_mesh.mesh = model_mesh
+		body_mesh.material_override = null
+		_body_parts[1].visible = false   # the gray box's nose
+		return
 	var sm := SphereMesh.new()
 	sm.radius = 0.85
 	sm.height = 1.7
 	body_mesh.mesh = sm
-	body_mesh.position.y = 1.0
 	body_mesh.material_override = EnvMaterials.flat(tint, glow, 0.6, 0.5).duplicate()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if body_mesh and body_mesh.material_override == null:
+		SiegeKit.flash(body_mesh, _flash_timer > 0.0)
 
 
 func ward_ref_hp() -> float:

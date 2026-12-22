@@ -10,6 +10,13 @@ a model per state (`t1`, `t2` and its two forks) and a head for each that turns 
 - **Choked:** rot roots wrap the ward, its light goes out and its head stops.
 Without the kit the old primitives stand in (`SiegeKit.use_art`). See it: `render.sh screenshot_siege wards out.png` (`ward:<id>`, `choke`; `prim` for the old look).
 
+**Step 414: the Rotbloom has real models** (looks only: hit areas, tells and timings are the old ones).
+- **Maw:** a squat fleshy pod, its ember throat ringed by teeth, hooked limbs over it, roots out over the ground.
+- **Lanes:** one ribbon of braided roots per lane with a red glow that runs down it to the Wardheart (`root_lane.gdshader`; the pulses are as before).
+- **Heart:** guarded it is a closed green bud; open, six toothed petals splay to raw flesh round a beating core. It greys as it is hurt; roots
+  thrash and sacs swell on the same cues. The Blight Siege's maws, heart and sacs are violet (`SiegeKit.VENOM`).
+- **Rot caches** stand in a split husk: sap beads for a leaked lane, clear crystal for a clean one. **Sap pods** are ribbed bulbs in torn sepals.
+
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
 `X` fence switches), the Crucible's stone `w` as the Wardheart, the blast doors as the gate. What is new in `GateSiege`:
@@ -73,7 +80,7 @@ now fights the siege, not just the player (GDD 18 rules):
   working ward within reach of it costs the Wardheart 4%. The heart is left **Withered** 4 s (same opening).
 - With nobody in reach it turns on the lanes (Taproot) instead of idling. Hard shortens the gaps and adds the ring.
 - Rough: sounds reuse the heart's existing cues (pitched); the Tide is a lane pulse plus a circle at the Wardheart,
-  not a travelling wave; no new model.
+  not a travelling wave.
 
 **Lanes and towers (step 75, D1, D3).** A lane's group comes out as a **column**, each walker 0.42 to 0.84 s after the last (30% tighter after playtest 1) (jittered, `Tuning.SIEGE_STAGGER_MIN/MAX/JITTER`), not all in one frame. Sentinel Post range is +15% (5.2 / 5.5 / 5.75 by tier; the Bulwark 6.9). Not yet seen on screen: the new telegraphs, the pods, the column spacing, and whether the longer range reaches a second lane; the bot builds no wards, and `balance_run.gd` has no siege mode, so no pass rates exist.
 
@@ -102,7 +109,7 @@ now fights the siege, not just the player (GDD 18 rules):
   `sac_pop`, `cache_grow`, `plinth_build/upgrade/sell`; synthesised, unheard by the author). Wards now reach the
   heart and its sacs (edge of the body, not the middle): hits are a share of `ward_ref_hp()` (4% of the heart's
   HP, half a sac's), burns too; Chill, Shock and Bind skip them.
-- Rough: the heart, sacs and caches are still primitives (no Blender model), no map icons; all numbers (heart HP
+- Rough: no map icons; all numbers (heart HP
   is 16x a Rustcarapace's, blow sizes, gaps, rewards, ward share) are untuned; no bot can win the siege yet.
 
 **Built in step 9 (`WardDef`, `Ward`, `WardPlinth`, `GateSiege` ward API):**
@@ -126,7 +133,7 @@ now fights the siege, not just the player (GDD 18 rules):
   only when hit or blocked; reaching the Wardheart is a leak. Kills drop sap (counted, nothing to buy until step 9).
 - The Spire's `DungeonDoor` is shut (`set_lock`) until the siege is won; the win saves `siege_saltmere` and
   attunes the waystone. Saves written before step 8 count as won (`siege_aware` key).
-- HUD panel (wave, Wardheart bar in blue with percent, sap, next wave by lane). Maws and plinths are primitives.
+- HUD panel (wave, Wardheart bar in blue with percent, sap, next wave by lane).
 - Not yet (step 8's list; wards came in step 9, the rest in step 10): map icons, siege sounds and models.
 
 Every dungeon's gate is choked by a **Rotbloom**, a growth of corrupted aether. The first time you reach a

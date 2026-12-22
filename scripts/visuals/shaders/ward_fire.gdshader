@@ -1,9 +1,11 @@
 shader_type spatial;
 // The wards' fire and charges (step 413): a pale heart with the ward's own colour at its edges, licking upward.
-// Shaded by hand, so it keeps its shape in full sun instead of bleaching to a white blob.
+// The Rotbloom's throat and the heart's core use it too, in ember orange. Shaded by hand, so it keeps its shape in full sun instead of bleaching to a white blob.
 #include "res://scripts/visuals/shaders/common.gdshaderinc"
 
 uniform vec3 tint : source_color = vec3(0.6, 0.85, 1.0);
+uniform float energy = 1.0;
+uniform float whiten = 0.25;   // how far its heart goes to white (an ember stays orange)
 uniform float lick = 1.0;   // 0 for a still charge (a Spark Coil's ball)
 
 varying vec3 lpos;
@@ -23,5 +25,5 @@ void fragment() {
 	ALBEDO = vec3(0.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = mix(deep * 1.1, mix(tint, vec3(1.0), 0.25) * 1.35, hot);
+	EMISSION = mix(deep * 1.1, mix(tint, vec3(1.0), whiten) * 1.35, hot) * energy;
 }

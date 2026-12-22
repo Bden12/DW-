@@ -5,21 +5,29 @@ extends RefCounted
 ## "<id>/<part>" (a ward's t1, t2 and forks, each with a "<state>_head" that turns). The glb's material slots
 ## are names only; each is swapped here for a game material. Wards are pale stone, silver and crystal lit in
 ## their own blue-white tint (friendly); red stays with the Rotbloom.
+## Step 414: the Rotbloom (maw, heart, sacs, cache husk, sap). Its `tint` picks a palette: ROT, or VENOM for region 2's Blight.
 ## Everything that asks for a part keeps its old primitive look for when the kit is missing (`has` is false).
 
 const DIR := "res://art/siege/"
 const PIECES: Array[StringName] = [&"plinth", &"ward_frost", &"ward_spark", &"ward_ember", &"ward_thorn", &"ward_beacon",
-	&"ward_sentinel", &"crust"]
+	&"ward_sentinel", &"crust", &"rot_maw", &"rot_heart", &"rot_cache", &"sap_pod"]
 const FIRE_SHADER := "res://scripts/visuals/shaders/ward_fire.gdshader"
 const ROT_SHADER := "res://scripts/visuals/shaders/rot_skin.gdshader"
+const LANE_SHADER := "res://scripts/visuals/shaders/root_lane.gdshader"
 const RUNE := Color(0.3, 0.65, 1.0)
-const THROAT := Color(1.0, 0.42, 0.2)
+const ROT := Color(0.55, 0.8, 0.25)
+const VENOM := Color(0.72, 0.4, 0.85)
+const SAP := Color(0.62, 0.92, 0.3)
+const THROAT := Color(1.0, 0.36, 0.1)
+const CLEAR := Color(0.55, 0.85, 1.0)   # a clean lane's crystal
 const STONE := Color(0.5, 0.52, 0.56)
 const STONE_DARK := Color(0.27, 0.29, 0.33)
 const LICHEN := Color(0.25, 0.29, 0.2)
 
 ## False brings the primitives back (tests of the fallback, before / after renders).
 static var use_art := true
+const TINTED := ["crystal", "glow", "fire", "charge", "leaf", "rot", "petal", "vein", "sac", "throat", "core"]
+static var _veil: StandardMaterial3D
 static var _files := {}    # id -> {part name: ArrayMesh}
 static var _meshes := {}
 static var _mats := {}
@@ -63,10 +71,11 @@ static func place(parent: Node3D, key: String, tint: Color = RUNE, shadow := tru
 
 ## The game material for a slot name (cached; the lit slots also by tint).
 static func material(slot: String, tint: Color = RUNE) -> Material:
-	var key := slot + ("%s" % tint if slot in ["crystal", "glow", "fire", "charge", "leaf"] else "")
+	var key := slot + ("%s" % tint if slot in TINTED else "")
 	if _mats.has(key):
 		return _mats[key]
 	var m: Material
+	var venom := tint == VENOM
 	match slot:
 		"stone":
 			m = _worn(STONE, LICHEN, 0.45, 0.9)
@@ -99,11 +108,24 @@ static func material(slot: String, tint: Color = RUNE) -> Material:
 		"mail":
 			m = _worn(Color(0.2, 0.29, 0.42), Color(0.12, 0.16, 0.22), 0.35, 0.45, 0.25)
 		"rot":
-			m = rot(Color(0.12, 0.155, 0.065), Color(0.33, 0.29, 0.2))
+			m = rot(Color(0.13, 0.1, 0.15), Color(0.32, 0.27, 0.3)) if venom else rot(Color(0.11, 0.17, 0.055), Color(0.34, 0.38, 0.17))
+		"petal":   # the inside of the flesh
+			m = rot(Color(0.34, 0.14, 0.3), Color(0.55, 0.36, 0.5), 1.4) if venom else rot(Color(0.36, 0.15, 0.13), Color(0.58, 0.42, 0.3), 1.4)
+		"vein":
+			m = rot(Color(0.2, 0.32, 0.12), Color(0.36, 0.5, 0.2), 2.0) if venom else rot(Color(0.2, 0.07, 0.2), Color(0.36, 0.16, 0.32), 2.0)
+		"sac":
+			m = (rot(Color(0.3, 0.17, 0.4), Color(0.45, 0.62, 0.28), 1.3, Color(0.55, 0.85, 0.35), 0.32) if venom
+				else rot(Color(0.32, 0.42, 0.1), Color(0.62, 0.66, 0.22), 1.3, Color(0.55, 0.8, 0.2), 0.32))
+		"tooth":
+			m = _worn(Color(0.62, 0.55, 0.42), Color(0.25, 0.2, 0.12), 0.4, 0.6)
+		"core":
+			m = EnvMaterials.shader_material(FIRE_SHADER, {"tint": THROAT, "lick": 0.25, "whiten": 0.05})
+		"sap":
+			m = EnvMaterials.shader_material(DeepKit.GLASS_SHADER, {"glow_color": SAP, "glass_color": SAP * 0.6, "energy": 1.3})
 		"root":
 			m = rot(Color(0.13, 0.095, 0.06), Color(0.24, 0.18, 0.11), 1.6)
 		"throat":   # the Rotbloom's ember: danger, so red-orange
-			m = EnvMaterials.shader_material(FIRE_SHADER, {"tint": THROAT, "lick": 0.0})
+			m = EnvMaterials.shader_material(FIRE_SHADER, {"tint": THROAT, "lick": 0.0, "whiten": 0.0, "energy": 0.7})
 		"dark":
 			m = EnvMaterials.flat(Color(0.03, 0.035, 0.05))
 		_:
@@ -118,8 +140,20 @@ static func _deep(tint: Color) -> Color:
 
 
 ## The Rotbloom's hide in two tones (`grain`: how fine its mottling is).
-static func rot(skin: Color, pale: Color, grain := 1.0) -> ShaderMaterial:
-	return EnvMaterials.shader_material(ROT_SHADER, {"skin": skin, "pale": pale, "scale": grain})
+static func rot(skin: Color, pale: Color, grain := 1.0, glow := Color.BLACK, energy := 0.0) -> ShaderMaterial:
+	return EnvMaterials.shader_material(ROT_SHADER, {"skin": skin, "pale": pale, "scale": grain, "glow": glow, "glow_energy": energy})
+
+
+## A blow's flash on a kit model (its shaders have no albedo to swap to white): a veil of white over the whole mesh.
+static func flash(mi: MeshInstance3D, on: bool) -> void:
+	if on == (mi.material_overlay != null):
+		return
+	if _veil == null:
+		_veil = StandardMaterial3D.new()
+		_veil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_veil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_veil.albedo_color = Color(1, 1, 1, 0.55)
+	mi.material_overlay = _veil if on else null
 
 
 static func _worn(color: Color, under: Color, wear: float, rough: float, metal: float = 0.0) -> ShaderMaterial:

@@ -131,6 +131,10 @@ var _runner_cd := 6.0
 var _move := 0
 var _t := 0.0
 var _glow: StandardMaterial3D
+## The `SiegeKit` file its parts come from ("" = primitives) and the two materials the fight drives in it.
+var _art := ""
+var _core_mat: ShaderMaterial
+var _skin_mat: ShaderMaterial
 var _body_mat: StandardMaterial3D
 var _petals: Array[Node3D] = []
 var _roots: Array[Node3D] = []
@@ -160,6 +164,8 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	hit_size = 2.3
 	break_max = max_hp * BREAK_SHARE
 	build_body(Color(0.2, 0.28, 0.1), 1.6, 3.2)
+	if SiegeKit.has("rot_heart/bulb"):
+		_art = "rot_heart"
 	var sm := SphereMesh.new()
 	sm.radius = 1.9
 	sm.height = 3.6
@@ -190,17 +196,66 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 		add_child(sac)
 		sac.broken.connect(_on_sac_broken)
 		sacs.append(sac)
-	_dress()
-	if core_mesh:
+	if _art != "":
+		core_mesh.free()
+		_dress_model()
+	else:
+		_dress()
+	if core and _body_mat != null:
 		_body_mat.albedo_color = ALLOY_BODY
 		_body_mat.metallic = 0.5
 		_glow.albedo_color = Color(0.1, 0.2, 0.2)
 		_glow.emission = Color(1.0, 0.72, 0.25)
+	if core:
 		light.light_color = Color(1.0, 0.75, 0.3)
 	body_mesh.position.y = -2.6
 
 
-## The look (B5 part 2): a ribbed bulb whose petals close while it guards and splay when it opens,
+## The look from the kit (step 414): the same parts in the same places, so every tell and opening reads as before.
+## A ribbed bulb with its beating core in the crown, six hinged petals over it, eight roots, a stalk to each sac.
+func _dress_model() -> void:
+	var tint := SiegeKit.VENOM if blight else SiegeKit.ROT
+	body_mesh.mesh = SiegeKit.mesh(_art + "/bulb", tint)
+	body_mesh.material_override = null
+	_body_parts[1].visible = false   # the gray box's nose
+	_skin_mat = _own_material(body_mesh, "rot", tint)   # it withers as this heart is hurt
+	var beat := SiegeKit.place(body_mesh, _art + "/core", tint, false)
+	if beat != null:
+		_core_mat = _own_material(beat, "core", tint)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var pivot := Node3D.new()
+		pivot.position = Vector3(cos(a) * 1.25, -0.35, sin(a) * 1.25)
+		pivot.rotation.y = -a
+		body_mesh.add_child(pivot)
+		SiegeKit.place(pivot, _art + "/petal", tint)
+		_petals.append(pivot)
+	for i in 8:
+		var pivot2 := Node3D.new()
+		pivot2.rotation.y = -(TAU * i / 8.0 + 0.2)
+		add_child(pivot2)
+		SiegeKit.place(pivot2, _art + "/root", tint)
+		_roots.append(pivot2)
+	for sac in sacs:
+		var stalk := MeshInstance3D.new()
+		stalk.mesh = SiegeKit.mesh(_art + "/stalk", tint)
+		stalk.look_at_from_position(sac.position * 0.5 + Vector3(0, 1.4, 0), Vector3(0, 2.8, 0), Vector3.UP)
+		stalk.rotate_object_local(Vector3.RIGHT, deg_to_rad(90.0))
+		add_child(stalk)
+
+
+## This heart's own copy of one of a mesh's shared materials (null when the mesh has no such slot).
+func _own_material(mi: MeshInstance3D, slot: String, tint: Color) -> ShaderMaterial:
+	var shared := SiegeKit.material(slot, tint)
+	for i in mi.mesh.get_surface_count():
+		if mi.mesh.surface_get_material(i) == shared:
+			var own := shared.duplicate() as ShaderMaterial
+			mi.set_surface_override_material(i, own)
+			return own
+	return null
+
+
+## The look without the kit (B5 part 2): a ribbed bulb whose petals close while it guards and splay when it opens,
 ## bruise-purple veins, surface roots in the ground, sacs on stalks. Only the core and the sacs glow;
 ## red still means danger. Purely visual: the hit sizes above are unchanged.
 func _dress() -> void:
@@ -435,6 +490,8 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	if _glow:
 		_glow.emission_energy_multiplier = (2.2 if stage == Stage.OPEN else 0.8) + 0.4 * sin(_t * 3.0)
+	if _core_mat:
+		_core_mat.set_shader_parameter(&"energy", (1.25 if stage == Stage.OPEN else 0.6) + 0.15 * sin(_t * 3.0))
 	_animate_look(delta)
 	_tick_tethers(delta)
 	_tick_reboot(delta)
@@ -472,6 +529,9 @@ func _animate_look(delta: float) -> void:
 	# Heartbeat: quicker each phase, a hard flare while open.
 	var beat := 1.0 + 0.035 * sin(_t * (3.0 + 1.5 * (phase - 1)) * (1.4 if stage == Stage.OPEN else 1.0))
 	body_mesh.scale = Vector3(beat, 1.0 / beat, beat)
+	if _skin_mat:
+		_skin_mat.set_shader_parameter(&"wilt", (1.0 - clampf(hp / max_hp, 0.0, 1.0)) * 0.85)
+		SiegeKit.flash(body_mesh, _flash_timer > 0.0)
 	if _body_mat:
 		var rot := 1.0 - clampf(hp / max_hp, 0.0, 1.0)
 		if core:

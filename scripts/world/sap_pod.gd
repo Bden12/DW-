@@ -10,6 +10,10 @@ var on_gather := Callable()
 
 func _ready() -> void:
 	talk_range = 2.2
+	var model := SiegeKit.place(self, "sap_pod/pod")
+	if model != null:
+		model.rotation.y = position.x * 1.7 + position.z   # a cluster's pods each stand their own way
+		return
 	var skin := EnvMaterials.flat(Color(0.35, 0.5, 0.16), Color(0.5, 0.8, 0.2), 0.5, 0.5)
 	for i in 3:
 		var m := MeshInstance3D.new()

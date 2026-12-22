@@ -1,12 +1,17 @@
 extends SceneTree
 ## The sieges' models in the game's outdoor light (steps 413-415).
 ##   render.sh screenshot_siege <view> out.png [prim]
+##        heart, heart_open (guarded / its crown open; arg `blight`: region 2's), core, core_open (region 3's), loot,
+##        field[:gloamfen|:aetherworks]:<lane> (that lane's maw in the real field).
 ## Views: wards (rows: tier 1, tier 2, both forks), ward:<id> (one ward's states, close), choke.
 ## `prim` draws the primitives they replaced (before / after).
 
 var view := "wards"
 var out_path := "user://siege.png"
 var frames := 0
+var shot_at := 40
+var blight := false
+var rising: RotHeart
 var holder: Node3D
 var cam: Camera3D
 
@@ -16,6 +21,7 @@ func _initialize() -> void:
 	view = args[0] if args.size() > 0 else view
 	out_path = args[1] if args.size() > 1 else out_path
 	SiegeKit.use_art = not args.has("prim")
+	blight = args.has("blight")
 	holder = Node3D.new()
 	root.add_child(holder)
 	var look := WorldLook.build(holder)
@@ -73,11 +79,55 @@ func _build() -> void:
 		_look(Vector3(0, 8.0, 13.5), Vector3(0, 1.3, 0))
 
 
+	elif view in ["heart", "heart_open", "core", "core_open"]:
+		var h := RotHeart.new()
+		h.blight = blight
+		h.core = view.begins_with("core")
+		h.setup(Vector3.ZERO, 5, Enums.Mode.NORMAL, 5)
+		holder.add_child(h)
+		h.stage = RotHeart.Stage.OPEN if view.ends_with("open") else RotHeart.Stage.GUARDED
+		h._timer = 100.0
+		h._gap = 100.0
+		h._runner_cd = 100.0
+		shot_at = 100000
+		rising = h
+		_look(Vector3(6.5, 9.5, 12.5), Vector3(0, 1.8, 0))
+	elif view == "loot":   # sap pods and the two caches (a leaked lane's, a clean one's)
+		for i in 2:
+			var c := RotCache.new()
+			c.clean = i == 1
+			c.position = Vector3(1.4 + i * 3.6, 0, 0)
+			holder.add_child(c)
+			var sp := SapPod.new()
+			sp.position = Vector3(-4.6 + i * 2.8, 0, 0.3 * i)
+			holder.add_child(sp)
+		_look(Vector3(0.4, 6.0, 8.0), Vector3(0.4, 0.4, 0))
+	elif view.begins_with("field"):   # the real field: field[:gloamfen|aetherworks][:lane index]
+		var f: FieldArea = GloamfenField.new() if view.contains("gloamfen") else (AetherworksField.new() if view.contains("aetherworks") else SaltmereFlats.new())
+		f.rng.seed = 7
+		f.build()
+		holder.add_child(f)
+		var s: GateSiege = f.siege
+		s.wave = 1
+		s.state = GateSiege.State.HEART   # every lane lit
+		s.set_process(false)
+		s._t = 0.2
+		s._animate_lanes()
+		var li := int(view.get_slice(":", view.get_slice_count(":") - 1))
+		var at := s.maws[li]
+		var on := s.lanes[li].point_at(9.0)
+		shot_at = 60
+		_look(at.lerp(on, 0.5) + Vector3(0, 15, 13), at.lerp(on, 0.5))
+
+
 func _process(_delta: float) -> bool:
 	frames += 1
 	if frames == 1:
 		_build()
-	if frames == 40:
+	if rising != null and rising.body_mesh.position.y > 1.599:   # it has come up: give its petals a moment
+		shot_at = frames + 200
+		rising = null
+	if frames == shot_at:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		quit()
 	return false
