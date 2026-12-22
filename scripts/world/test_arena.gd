@@ -131,11 +131,15 @@ func _ready() -> void:
 	menu.visibility_changed.connect(func(): hud.visible = not menu.visible)
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_refresh_gate_portal()
+	var settled := progress.settle_wager()   # step 397: a wager left at a break was cashed out
 	if IntroSequence.pending:
 		IntroSequence.start(self, rig, player, hud, "FRONTIER CAMP", "The last light before the Shardfall")
 	if loaded_from_save:
 		hud.message("Welcome back, %s (Lv %d, %s mode). Your save is loaded." % [player.form.display_name,
 			progress.level, Enums.MODE_NAMES[mode]], 8.0)
+		if settled > 0:
+			hud.message("The Long Wager paid out the pot you left: %s Wagermarks." % WagerRun.marks(settled), 8.0)
+			autosave()
 	else:
 		hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then step through the Realm Portal to Saltmere Flats and cross it to the Drowned Spire.", 10.0)
 
@@ -250,6 +254,9 @@ func _build_camp() -> void:
 	camp.engine.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_distorter(menu, p, self))
+	camp.wager.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_wager(menu, p, self))
 
 
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
@@ -517,6 +524,9 @@ func _on_interact(p: PlayerController) -> void:
 
 
 func _on_gate_requested(p: PlayerController) -> void:
+	if in_wager():
+		hud.message("The Gate Disk can't open here. Cash out between waves instead.", 4.0)
+		return
 	if region == &"" or not is_instance_valid(dungeon):
 		hud.message("You're already in camp.", 3.0)
 		return
@@ -1071,6 +1081,8 @@ func _frame_map() -> void:
 		return
 	if zone == "camp":
 		hud.minimap.area = CAMP_RECT.grow(20.0)
+	elif in_wager():
+		hud.minimap.area = wager.bounds().grow(4.0)
 	elif zone == "dungeon" and is_instance_valid(dungeon):
 		hud.minimap.area = dungeon.layout.bounds().grow(40.0)
 	elif is_instance_valid(field):
@@ -1153,6 +1165,8 @@ func dungeon_records_id() -> StringName:
 
 
 func _timer_text() -> String:
+	if in_wager():
+		return wager.panel_text()
 	if is_instance_valid(field) and field is AetherworksField and (field as AetherworksField).runs != null:
 		var run_line: String = (field as AetherworksField).runs.timer_text()
 		if run_line != "":
@@ -1442,6 +1456,12 @@ func _award_xp(xp: int) -> void:
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
 	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult)
+	if in_wager():   # step 397: everything it pays is in the pot; only the XP lands at once
+		_award_xp(xp)
+		progress.add_kill(Goals.kill_key(e.kind))
+		if e.variant >= Enums.Variant.ELITE:
+			progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
+		return
 	_drop_currency(e.global_position, roundi(Tuning.ENEMY_SHARDS_PER_LEVEL * e.level * e.reward_mult),
 		roundi(Tuning.ENEMY_GOLD_PER_LEVEL * e.level * e.reward_mult))
 	_award_xp(xp)
@@ -1696,6 +1716,132 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 	return true
 
 
+# --- The Long Wager (step 397, GDD 23) ----------------------------------------------------------
+
+var wager: WagerArena
+
+
+func in_wager() -> bool:
+	return is_instance_valid(wager)
+
+
+## Into the arena from the camp's table. The camp waits out of the tree, as on any trip; a run parked by
+## a Gate Disk keeps waiting too. Returns false when it isn't open to this player on this mode.
+func enter_wager(p: PlayerController, m: Enums.Mode) -> bool:
+	if region != &"" or in_wager() or not progress.wager_open() or not progress.mode_unlocked(m):
+		return false
+	if menu.is_open():
+		menu.close()
+	if camp.is_inside_tree():
+		remove_child(camp)
+	if music:
+		music.stop()
+	_clear_loose()
+	region = &"wager"
+	wager = WagerArena.new()
+	wager.run = WagerRun.new(m)
+	wager.player = p
+	wager.position = WagerArena.CENTER
+	wager.enemy_spawned.connect(_track_enemy)
+	wager.said.connect(func(text, seconds): hud.message(text, seconds, true))
+	wager.wave_started.connect(_on_wager_wave)
+	wager.wave_cleared.connect(_on_wager_cleared)
+	add_child(wager)
+	wager.table.used.connect(func(pc):
+		if not menu.is_open() and not pc.is_dead() and wager.run.state == WagerRun.State.BREAK:
+			GameMenus.open_wager_break(menu, pc, self))
+	hud.minimap.rects = wager.map_rects()
+	_place(p, WagerArena.CENTER + WagerArena.ARRIVAL)
+	_frame_map()
+	rig.frame_room(WagerArena.CENTER, Vector2.ONE * WagerArena.HALF * 2.0, Tuning.WAGER_FRAME)
+	wager.begin()
+	return true
+
+
+func push_wager(id: StringName) -> void:
+	if in_wager():
+		wager.push(id)
+
+
+func _on_wager_wave(n: int) -> void:
+	progress.wager_pending = {}   # from here the pot is at risk: the save must not hold it
+	autosave()
+	_stinger(&"ambush")
+	_brief_banner("Wave %d" % n)
+
+
+func _on_wager_cleared(paid: int) -> void:
+	var run := wager.run
+	progress.wager_best[run.mode] = maxi(progress.wager_best[run.mode], run.cleared)
+	progress.wager_pending = run.pending()
+	autosave()
+	_stinger(&"cleared")
+	_brief_banner("Wave %d cleared" % run.wave)
+	hud.message("+%s marks. The pot holds %s. Go to the table to push on or cash out." % [WagerRun.marks(paid),
+		WagerRun.marks(run.pot)], 8.0, true)
+
+
+func _brief_banner(text: String) -> void:
+	hud.banner(text)
+	get_tree().create_timer(2.0, false).timeout.connect(func(): if hud._center.text == text: hud.banner(""))
+
+
+func cash_out_wager() -> void:
+	if not in_wager():
+		return
+	var paid := wager.run.cash_out()
+	if paid <= 0:
+		return
+	progress.wagermarks += paid
+	progress.wager_pending = {}
+	_stinger(&"cleared")
+	_leave_wager("You cash out after wave %d with %s Wagermarks." % [wager.run.wave, WagerRun.marks(paid)])
+
+
+## Knocked out inside: the pot is gone, but no shards are. (At a break it is paid: a last bolt can't take it.)
+func _fall_in_wager() -> void:
+	var lost := wager.run.pot
+	var paid := wager.run.fall()
+	progress.wagermarks += paid
+	progress.wager_pending = {}
+	var line := "You wake in camp. The pot of %s marks is lost." % WagerRun.marks(lost)
+	if paid > 0:
+		line = "You wake in camp with the pot: %s Wagermarks." % WagerRun.marks(paid)
+	elif lost == 0:
+		line = "You wake in camp. The pot was still empty."
+	hud.banner("Knocked out on wave %d" % wager.run.wave if paid > 0 or lost == 0
+		else "Knocked out on wave %d\n%s marks lost" % [wager.run.wave, WagerRun.marks(lost)])
+	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func():
+		_respawning = false
+		hud.banner("")
+		player.revive()
+		_leave_wager(line))
+
+
+## Back to camp by any way out.
+func _leave_wager(line: String) -> void:
+	wager.release()
+	ScreenTransition.run(self, player, "Frontier Camp", func():
+		if not in_wager():
+			return
+		remove_child(wager)
+		wager.queue_free()
+		wager = null
+		_clear_loose()
+		region = &""
+		zone = "camp"
+		if not camp.is_inside_tree():
+			add_child(camp)
+		if music:
+			music.play(MusicPlayer.CAMP)
+		hud.minimap.rects = FrontierCamp.map_rects()
+		_frame_map()
+		hud.boss = null
+		_place(player, CAMP_SPAWN)
+		autosave()
+		hud.message(line, 8.0))
+
+
 # --- Knock-out --------------------------------------------------------------------------------
 
 func _on_player_died(_who: Combatant) -> void:
@@ -1703,6 +1849,9 @@ func _on_player_died(_who: Combatant) -> void:
 		return
 	_respawning = true
 	player.statuses.active.clear()
+	if in_wager():
+		_fall_in_wager()
+		return
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
 	var to_shrine := false
@@ -1762,6 +1911,8 @@ func surface_at(p: Vector3) -> String:
 func zone_at(p: Vector3) -> String:
 	if region == &"":
 		return "camp"
+	if in_wager():
+		return "dungeon"   # its light, its sound, its score
 	# The Spire lies far north of the field: anything north of halfway between them is the Spire.
 	if p.z < (DrownedSpire.ENTRANCE_Z + SaltmereFlats.TOP_Z) * 0.5:
 		return "dungeon"

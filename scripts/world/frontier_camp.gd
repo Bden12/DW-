@@ -36,6 +36,7 @@ const HOOKS := {
 	"trophy": Vector3(-4.5, 0, -12.5),          # the Leviathan's trophy, on the north square
 	"stall_line": Vector3(-18, 0, 16.5),        # a new stall line, south of the Market street
 	"plaque": Vector3(7, 0, -19.3),             # the records plaque on the north wall (GDD 21 G4)
+	"wager": Vector3(18, 0, 16.5),             # The Long Wager's table, south of the Services street (step 397)
 	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
 }
 const WALL_H := 2.5
@@ -80,6 +81,7 @@ var vendors: Array[Vendor] = []
 var portal: RealmPortal
 ## Made with the camp (not in _ready) so the scene can wire it before the camp enters the tree.
 var engine := DistortionEngine.new()
+var wager := WagerTable.new()
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
 var _plate: ShaderMaterial
@@ -153,6 +155,8 @@ func _ready() -> void:
 	# violet-blue, never red (it is a friendly device; the danger is in the dungeons it bends).
 	engine.position = ORIGIN + HOOKS["stall_line"]
 	add_child(engine)
+	wager.position = ORIGIN + HOOKS["wager"]   # step 397 (GDD 23)
+	add_child(wager)
 	portal = RealmPortal.new()
 	portal.tech = true
 	portal.position = PORTAL_AT

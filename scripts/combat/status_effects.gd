@@ -12,6 +12,9 @@ var _tick: float = 0.0
 ## Lingering weakness (a Distorted curse, GDD 22): a trace of Weaken that no cure, rest or expiry
 ## clears. While it holds and no real Weaken is on, damage dealt is scaled by this (1.0 = off).
 var weaken_residue := 1.0
+## Step 397 (The Long Wager's Weakening kills): a cut to damage dealt that stacks with everything and that only the
+## arena's well lifts (1.0 = off).
+var run_weaken := 1.0
 ## Step 264 (GDD 09 Hidden-room events): lasting injuries, the same path as the residue above. One
 ## entry per effect (an id of Tuning.LASTING_INJURIES); no cure, disk or shrine clears them, only
 ## leaving the dungeon (PlayerController.in_dungeon). Each is a HUD trait.
@@ -133,6 +136,8 @@ func entries() -> Array:
 			"frac": clampf(time_left(k) / maxf(float(active[k].full), 0.01), 0.0, 1.0)})
 	if weaken_residue < 1.0 and not active.has(Enums.Status.WEAKEN):
 		out.append({"kind": Enums.Status.WEAKEN, "stacks": 1, "buff": false, "frac": 1.0, "lasting": true})
+	elif run_weaken < 1.0 and not active.has(Enums.Status.WEAKEN):
+		out.append({"kind": Enums.Status.WEAKEN, "stacks": 1, "buff": false, "frac": 1.0, "lasting": true})
 	out.sort_custom(func(a, b): return (not a.buff and b.buff) or (a.buff == b.buff and a.kind < b.kind))
 	# Injuries last (their kind is the injury's id, a StringName, and their icon "st_injury").
 	for id in lasting:
@@ -198,7 +203,7 @@ func attack_speed_mult() -> float:
 
 ## Damage this combatant deals (Weaken) and takes (Exposed, Fortified).
 func dealt_mult() -> float:
-	var m := _product("dealt") * _lasting_mult("dealt")
+	var m := _product("dealt") * _lasting_mult("dealt") * run_weaken
 	return m if active.has(Enums.Status.WEAKEN) else m * weaken_residue
 
 

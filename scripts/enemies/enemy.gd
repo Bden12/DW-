@@ -35,6 +35,8 @@ var affinity: int = 0
 var shield: float = 0.0
 var move_speed: float = 3.5
 var reward_mult: float = 1.0
+## Step 397: what it takes while a crowned ally wards it (The Long Wager's crown); 1.0 = no ward.
+var ward_mult: float = 1.0
 var dmg_mult: float = 1.0
 ## The mode it was spawned for (scales HP and damage, Tuning.MODE_ENEMY_*); its summons share it.
 var mode: Enums.Mode = Enums.Mode.NORMAL
@@ -748,6 +750,10 @@ func _affinity_field(at: Vector3) -> void:
 func modify_incoming(damage: float, result: Dictionary) -> float:
 	damage = RobotRules.incoming(self, damage, result)   # step 219: a robot's plates
 	damage *= LabStudy.mult(kind)   # step 227: a studied kind takes +10% (a lab terminal's log)
+	if ward_mult < 1.0:
+		damage *= ward_mult
+		if not result.get("dot", false):
+			_flicker_shell()
 	if module != null and not result.get("dot", false):
 		damage *= module.damage_taken_mult()   # step 225: a shield emitter module
 	# Tethered (step 37): a share of it goes down the beam to the other.
