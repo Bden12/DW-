@@ -25,7 +25,10 @@ var _alarm_label: Label   # step 227 (R3-09): the lab alarm's bell and pips
 ## Returns the run timer line ("" = hide).
 var timer_source: Callable
 var minimap: Minimap
-var _messages: Array = []   # [text, time_left, total]
+var _messages: Array = []   # [text, time_left, total, times said, important]
+const LOG_MAX := 6
+var _controls_text: RichTextLabel
+var _controls_close: Label
 var _t := 0.0
 
 var _medal: Medallion
@@ -307,8 +310,9 @@ func _build_right() -> void:
 	_help.position = Vector2(1384, 862)
 	_help.size = Vector2(200, 26)
 	_help.alignment = BoxContainer.ALIGNMENT_END
+	_help.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(_help)
-	UiStyle.hints(_help, [["H", "Controls"]], false)
+	_refresh_help()
 
 
 func _build_log() -> void:
@@ -479,17 +483,36 @@ func _build_controls() -> void:
 	rt.add_theme_font_override("bold_font", UiStyle.font(0.45, 1))
 	rt.add_theme_font_size_override("normal_font_size", 16)
 	rt.add_theme_font_size_override("bold_font_size", 16)
-	rt.text = GameMenus.controls_text()
 	v.add_child(rt)
-	UiStyle.label(v, "H to close", 13, UiStyle.FAINT)
+	_controls_text = rt
+	_controls_close = UiStyle.label(v, "", 13, UiStyle.FAINT)
 	_controls.visible = false
 
 
-func message(text: String, seconds: float = 5.0) -> void:
-	_messages.append([text, seconds, seconds])
-	if _messages.size() > 6:
-		_messages.pop_front()
+## A line in the log. Saying what is already on screen counts it ("x3") and restarts its time instead of adding a
+## line. An `important` line (marked "!" and a gold bar) outlasts ordinary ones when the log is full.
+func message(text: String, seconds: float = 5.0, important: bool = false) -> void:
+	var same := _messages.filter(func(m): return m[0] == text)
+	if not same.is_empty():
+		var m: Array = same[0]
+		m[1] = seconds
+		m[2] = seconds
+		m[3] += 1
+		m[4] = m[4] or important
+	else:
+		_messages.append([text, seconds, seconds, 1, important])
+		if _messages.size() > LOG_MAX:
+			var drop := 0   # all important: the oldest goes
+			for i in _messages.size():
+				if not _messages[i][4]:
+					drop = i
+					break
+			_messages.remove_at(drop)
 	_rebuild_log()
+
+
+static func log_line(m: Array) -> String:
+	return ("!  " if m[4] else "") + String(m[0]) + ("  x%d" % m[3] if m[3] > 1 else "")
 
 
 func banner(text: String) -> void:
@@ -528,6 +551,27 @@ func grade_marks() -> int:
 
 func toggle_controls() -> void:
 	_controls.visible = not _controls.visible
+	if _controls.visible:   # read on each opening, so a rebind shows at once
+		_controls_text.text = GameMenus.controls_text()
+		_refresh_help()
+
+
+## The corner hint and the overlay's close line, naming the input of the device last used. A pad has no free button
+## for the list, so it is pointed to the bag's Controls entry; the bag button also closes the overlay.
+func help_hint() -> Array:
+	if PlayerInput.using_pad():
+		return [PlayerInput.short_name("menu", "pad"), "Bag: Controls"]
+	return ["H", "Controls"]
+
+
+func _refresh_help() -> void:
+	var hint := help_hint()
+	var close := "%s to close" % (PlayerInput.short_name("menu", "pad") if PlayerInput.using_pad() else "H")
+	if _help.get_meta("hint", []) != hint:
+		_help.set_meta("hint", hint)
+		UiStyle.hints(_help, [hint], false)
+	if _controls_close and _controls_close.text != close:
+		_controls_close.text = close
 
 
 func _rebuild_log() -> void:
@@ -548,9 +592,13 @@ func _rebuild_log() -> void:
 		p.add_theme_stylebox_override("panel", st)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := UiStyle.label(p, m[0], 16, UiStyle.TEXT, UiStyle.font(0.15, 0))
+		if m[4]:
+			st.border_color = UiStyle.GOLD
+			st.border_width_left = 6
+		var line := log_line(m)
+		var l := UiStyle.label(p, line, 16, UiStyle.TEXT, UiStyle.font(0.15, 0))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(minf(430.0, UiStyle.font(0.15, 0).get_string_size(m[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0), 0)
+		l.custom_minimum_size = Vector2(minf(430.0, UiStyle.font(0.15, 0).get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0), 0)
 		_log.add_child(p)
 
 
@@ -564,6 +612,10 @@ func _process(delta: float) -> void:
 	if InputMap.has_action(PlayerInput.action(0, "map")) and Input.is_action_just_pressed(PlayerInput.action(0, "map")):
 		minimap.set_expanded(not minimap.expanded, Vector2(1600, 900))
 	_age_messages(delta)
+	_refresh_help()
+	var menu_action := PlayerInput.action(0, "menu")
+	if _controls.visible and InputMap.has_action(menu_action) and Input.is_action_just_pressed(menu_action):
+		toggle_controls()
 	if _grade_t > 0.0:
 		_grade_t -= delta
 		if _grade_t <= 0.0:
