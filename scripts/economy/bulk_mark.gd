@@ -69,6 +69,26 @@ func dismantle_preview(p: PlayerProgress) -> Dictionary:
 	return out
 
 
+## "N gold, N shards, N <component>" a dismantle of the marked items would give (step 371: one wording everywhere).
+func dismantle_text(p: PlayerProgress) -> String:
+	var prev := dismantle_preview(p)
+	var parts: Array = []
+	for nm in prev.components:
+		parts.append("%d %s" % [prev.components[nm], nm])
+	return "%d gold, %d shards%s" % [prev.gold, prev.shards, (", " + ", ".join(parts)) if not parts.is_empty() else ""]
+
+
+## The running count (step 371): "3 marked: sell 420 gold or dismantle 2 for 12 shards" / "Nothing marked".
+func summary(p: PlayerProgress) -> String:
+	if marked.is_empty():
+		return "Nothing marked"
+	var s := "%d marked: sell %d gold" % [marked.size(), sell_gold(p)]
+	var d := dismantlable(p).size()
+	if d > 0:
+		s += ", or dismantle %d for %d shards" % [d, dismantle_preview(p).shards]
+	return s
+
+
 ## How many marked items would need a "really?" on their own (Epic+, high grade, Prime) to dismantle or sell.
 func risky_count(p: PlayerProgress) -> int:
 	var n := 0
