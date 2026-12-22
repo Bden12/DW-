@@ -47,6 +47,10 @@ var _checkpoint: StringName = &""
 var _normal_end := {}
 
 
+func holds_bosses() -> bool:
+	return false
+
+
 func _process(delta: float) -> bool:
 	var player: PlayerController = arena.player
 	_clock += delta
