@@ -20,6 +20,10 @@ var raised_total := 0
 var lockdowns := 0
 var _locked := false
 var silenced := false           # an alarm box was broken: no more pips this trip
+## Step 411: asked for each tripwire or Sentry before it adds a pip (source: Node) -> bool; unset, everything counts.
+## Every loaded LabAlarm hears every Sentry, so each place answers only for its own.
+var accepts := Callable()
+var hold := false               # step 411: the pips keep still (a sealed fight isn't quiet); a lockdown's clock runs on
 
 
 func _ready() -> void:
@@ -31,13 +35,16 @@ func in_lockdown() -> bool:
 
 
 ## A Sentry saw a player first (Enemy._raise_alarm calls this through the "alarm_listeners" group).
-func sentry_spotted(_by: Node) -> void:
-	raise()
+func sentry_spotted(by: Node) -> void:
+	if not accepts.is_valid() or accepts.call(by):
+		raise()
 
 
 ## A tripwire's `tripped` signal raises one pip.
 func watch_tripwire(h: LaserHazard) -> void:
-	h.tripped.connect(func(_p): raise())
+	h.tripped.connect(func(_p):
+		if not accepts.is_valid() or accepts.call(h):
+			raise())
 
 
 func raise() -> void:
@@ -65,6 +72,16 @@ func end_lockdown(early: bool = true) -> void:
 	changed.emit(pips, lockdown_left)
 
 
+## Back to nothing raised (step 411: leaving a wing, a knock-out). Ends a lockdown too.
+func clear() -> void:
+	if in_lockdown():
+		end_lockdown(true)
+	elif pips > 0:
+		pips = 0
+		quiet = 0.0
+		changed.emit(pips, lockdown_left)
+
+
 func advance(delta: float) -> void:
 	if in_lockdown():
 		lockdown_left -= delta
@@ -72,12 +89,27 @@ func advance(delta: float) -> void:
 			end_lockdown(false)
 		else:
 			changed.emit(pips, lockdown_left)
-	elif pips > 0:
+	elif pips > 0 and not hold:
 		quiet += delta
 		if quiet >= FALL:
 			quiet = 0.0
 			pips -= 1
 			changed.emit(pips, lockdown_left)
+
+
+## The red circle a drop pod lands in.
+static func pod_ring(radius: float) -> MeshInstance3D:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = radius - 0.1
+	tm.outer_radius = radius + 0.1
+	ring.mesh = tm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.2, 0.15)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.2, 0.15)
+	ring.material_override = m
+	return ring
 
 
 func _process(delta: float) -> void:

@@ -112,6 +112,7 @@ hline(29, 32, 11)                      # round to the tank hall (the lift shortc
 # --- East: the Reactor ----------------------------------------------------------------------------------
 hline(30, 32, 25)
 put(31, 25, "K")
+put(32, 25, "T")                       # the alarm (step 411): a wire behind the key door
 rect(33, 24, 35, 26, "Q")              # safe room
 put(36, 25, ".")
 rect(37, 23, 42, 27, "O")              # reactor lobby
@@ -119,6 +120,7 @@ put(30, 25, ".")
 put(43, 25, "Z")
 rect(44, 24, 46, 26, "h")              # Hard-only Elite room
 vline(40, 19, 22)
+put(40, 22, "T")                       # and one on the way to the Climb, before the Sentry on watch
 rect(39, 12, 43, 18, "f")              # the Reactor Climb's pool (R3-14)
 vline(41, 10, 11)
 rect(40, 6, 45, 9, "U")                # generator 3 gantry (the Custodian)

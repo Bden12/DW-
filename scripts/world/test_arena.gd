@@ -846,6 +846,8 @@ func _make_dungeon() -> void:
 		(dungeon as Crucible).lab_log.connect(func(entry):
 			hud.message(LabTerminal.apply(progress, entry), 10.0)
 			autosave())
+		(dungeon as Crucible).alarm_said.connect(func(text): if is_instance_valid(hud): hud.message(text, 6.0))   # step 411
+		(dungeon as Crucible).alarm_text.connect(func(text): if is_instance_valid(hud): hud.set_alarm(text))
 	dungeon.mural_read.connect(_on_mural_read)   # step 346: a sanctum's star murals
 	dungeon.treasure_dropped.connect(_on_treasure_dropped)
 	dungeon.evolve_requested.connect(func(p): if not menu.is_open(): GameMenus.open_evolution(menu, p, evolutions))
