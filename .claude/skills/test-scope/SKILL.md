@@ -131,6 +131,10 @@ combo swing without a crit). Tune `Tuning.ROLE_HP` / `KIND_HP` / `VARIANT_MULTS`
 confirm how rooms feel with a balance pass. It needs the Spire entry save for the Spire stages.
 
 ## Rules that save time
+- **A test that builds a dungeon or other node outside the tree must `free()` it.** The runner only sweeps nodes
+  under root, so these live until Godot quits; step 379: seven unfreed Moonwell Sanctums made a unit share segfault
+  on exit on Windows (every test passed, `check.sh` still exited 1). To find the file behind such a crash, halve the
+  share's file list with `TEST_ONLY` until one is left.
 - Run a bot once per change set; batch edits first. Start it in the background and wait for its
   own completion notice; never attach a second watcher.
 - Read the summary lines (`check.sh` prints failures and counters); grep logs, never cat them.
