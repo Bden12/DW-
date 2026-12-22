@@ -137,9 +137,23 @@ func test_shardkeeper_costs() -> void:
 ## Step 235: the 18 Dec 2026 Normal playtest (region 1, region 2 to the Gloamfen gate) accepted the
 ## step 195 tech pace. Changing these numbers changes how fast grades open: replay it first (GDD 04, GDD 09).
 func test_tech_pace_is_the_accepted_one() -> void:
-	near(Tuning.TECH_PER_HIT, 0.22, 0.0001, "accepted tech per hit")
+	near(Tuning.TECH_PER_HIT, 0.24, 0.0001, "accepted tech per hit (0.22 until the owner's Normal clear, step 373)")
 	eq(Tuning.GRADE_TECH_REQ, [0, 150, 400, 800, 1300, 1900, 2600], "accepted grade thresholds")
 	near(Tuning.TECH_CURVE_K, 400.0, 0.0001, "accepted curve")
 	near(Tuning.TECH_CURVE_EXP, 1.2, 0.0001, "accepted curve")
-	eq(TechProgress.hits_between(0, 150, Tuning.TECH_PER_HIT * 2.0), 420, "Beta: 420 specialty hits (Lv 1-20, even level)")
-	eq(TechProgress.hits_between(150, 400, Tuning.TECH_PER_HIT * 2.0), 1066, "Gamma: 1066 more")
+	eq(TechProgress.hits_between(0, 150, Tuning.TECH_PER_HIT * 2.0), 385, "Beta: 385 specialty hits (Lv 1-20, even level)")
+	eq(TechProgress.hits_between(150, 400, Tuning.TECH_PER_HIT * 2.0), 977, "Gamma: 977 more")
+
+
+## Step 373: tougher enemies teach faster until Delta opens.
+func test_late_enemies_raise_low_tech_faster() -> void:
+	var slash := Enums.WeaponType.SLASH
+	var t := TechProgress.new()
+	t.values[slash] = 530.0
+	near(t.late_mult(slash, 55), 1.0, 0.0001, "Lv 55 is not over it")
+	near(t.late_mult(slash, 56), Tuning.TECH_LATE_MULT, 0.0001, "Lv 56 is")
+	near(t.late_mult(Enums.WeaponType.CAST, 70), 1.0, 0.0001, "Cast is not a weapon")
+	near(t.add_hit(slash, true, 58, 66), TechProgress.gain_per_hit(true, 58, 66, false, 530.0) * Tuning.TECH_LATE_MULT, 0.0001, "it reaches the hit")
+	t.values[slash] = Tuning.TECH_LATE_BELOW
+	near(t.late_mult(slash, 70), 1.0, 0.0001, "gone at Delta's requirement")
+	eq(int(Tuning.TECH_LATE_BELOW), Tuning.GRADE_TECH_REQ[Enums.Grade.DELTA], "that is Delta's")

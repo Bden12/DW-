@@ -556,8 +556,8 @@ the Lv 5 starter kit with only the level raised, so regions 2-4 were judged agai
 **The table** is `tools/build_stages.gd` (tools only, the game never reads it): the player as they ENTER the Spire, Gloamfen, Aetherworks,
 Skyreach, Hard, Very Hard and Nightmare, in three tiers. `thin` plays on and never builds, `expected` uses what a normal clear pays for,
 `strong` hunts upgrades. A cell sets grade, rarity, tech, chips, shards spent on trees (bought at real prices), element tree, ascendancy,
-masterwork, Prime and perk. Levels are the measured arrivals (5, 13, 41, 51); Hard and up (58, 85, 99) are **estimates**, and so are the tech and
-shard budgets of every stage after the Spire. Replace them with real saves.
+masterwork, Prime and perk. Levels are the measured arrivals (5, 13, 41, 51); Hard and up (58, 85, 99) are **estimates**, and so are the
+shard budgets after the Spire and most tech values (Hard's is the owner's own, below). Replace them with real saves.
 
 **The report** is `tools/power_table.gd` (about 35 s): each cell is a real fight with a training enemy, so triggers, statuses and Prime waves count.
 `form=magmaul` (plays charged blows), `kind=burn|tank|...`, `save=<file> at=<stage>` puts a real save on the table, `write=fixtures` rewrites the region fixtures from
@@ -568,14 +568,17 @@ and 8-35 plain blows survived for `expected`, and `strong` at most 3x `thin`.
 
 | Entering, crit build | Pyrefang: regular dies in (thin / expected / strong) | blows survived (expected) | Magmaul, charged: regular dies in | blows (expected) |
 |---|---|---|---|---|
-| Spire (Cindrel) | 1.8 / 1.6 / 1.3 s | 33 | | |
-| Gloamfen (Cindrel) | 5.5 / 3.2 / 2.4 s | 27 | | |
-| Aetherworks | 3.8 / 2.8 / 1.8 s | **56** | 5.2 / 3.4 / 2.1 s | **82** |
-| Skyreach | 3.0 / 1.9 / 1.2 s | 21 | 4.1 / 2.1 / 1.1 s | 32 |
-| Hard start (est.) | 2.7 / 1.8 / 0.9 s | 19 | 3.4 / 1.8 / 0.9 s | 35 |
-| Very Hard start (est.) | 3.4 / 2.2 / 1.2 s | 22 | 4.8 / 2.0 / 1.4 s | 39 |
-| Nightmare start (est.) | 3.9 / 2.5 / 1.4 s | 22 | 4.0 / 2.4 / 1.6 s | 40 |
+| Spire (Cindrel) | 1.9 / 1.5 / 1.3 s | 33 | | |
+| Gloamfen (Cindrel) | 6.0 / 3.4 / 2.6 s | 27 | | |
+| Aetherworks (after step 370) | 4.1 / 2.9 / 1.9 s | 27 (was 56) | 5.2 / 3.4 / 2.2 s | 40 (was 82) |
+| Skyreach | 3.2 / 2.1 / 1.4 s | 21 | 4.1 / 2.2 / 1.3 s | 32 |
+| Hard start (est.) | 3.0 / 2.0 / 1.1 s | 19 | 3.5 / 2.0 / 1.0 s | 35 |
+| Very Hard start (est.) | 4.3 / 2.6 / 1.5 s | 22 | 5.6 / 2.3 / 1.7 s | 39 |
+| Nightmare start (est.) | 5.0 / 3.4 / 1.6 s | 17 | 5.0 / 3.0 / 1.8 s | 32 |
 
-**What it shows (nothing tuned yet):** Aetherworks regulars barely hurt either form: the late damage climb (`REGULAR_DMG_LV0` 44) starts just above
-its floor. Spread passes 3x for a charging Magmaul (3.6x at Skyreach, 3.9x at Hard) and touches it for Pyrefang at Hard. The Leviathan at
-Hard start dies in about 13-27 s of nonstop hits.
+**Tech anchor (steps 370, 373):** the owner beat the Zenith Sovereign on Normal at **about 530 tech** in the main weapon, so Hard starts on Gamma weapons
+(400), which the owner likes. Step 373's faster gain (GDD 04) makes that about 590, puts Delta (800) near the middle of Hard instead of its end, Hard's end near
+950 and Very Hard's near 1,300 (Epsilon). Worked out from the curve, not played.
+
+**What it shows:** a charging Magmaul's strong tier passes 3x its thin one (3.3x at Skyreach, 3.6x at Hard). The Leviathan at Hard start dies in about
+15-30 s of nonstop hits (expected and strong). Neither is tuned.

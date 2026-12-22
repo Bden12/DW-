@@ -374,7 +374,7 @@ static func damage_entries(c: Dictionary) -> Array:
 	eb += B.formula("telegraphed specials and spells use your SPI instead of DEF")
 	eb += B.table(["Multiplier", "Value"], [
 		["Regular enemies (not bosses)", B.mult(Tuning.REGULAR_DMG)],
-		["Regular enemies from Lv %d, rising to Lv %d" % [Tuning.REGULAR_DMG_LV0, Tuning.REGULAR_DMG_LV1], "up to %s" % B.mult(Tuning.regular_dmg(Tuning.REGULAR_DMG_LV1))],
+		["Regular enemies from Lv %d, rising to Lv %d" % [Tuning.REGULAR_DMG_CLIMB[0][0], Tuning.REGULAR_DMG_CLIMB[-1][0]], "up to %s" % B.mult(Tuning.regular_dmg(Tuning.REGULAR_DMG_CLIMB[-1][0]))],
 		["Normal / Hard / Very Hard / Nightmare", " / ".join(Tuning.MODE_ENEMY_DMG.map(func(v): return B.mult(v)))],
 		["Rare / Elite / Super Elite", " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].dmg)))],
 		["Guard (you hold block)", "takes %s" % B.pct(Tuning.GUARD_DAMAGE_MULT)],

@@ -1089,6 +1089,24 @@ Normal medians, share of max HP taken, skilled / dodger:
   Tide/Cinder trade-offs are not exercised. Hard figures from `--spire` aren't usable (no forge or
   evolution) and were not compared.
 
+### Aetherworks regulars hit harder (step 370)
+The power table (GDD 22 "Build progression") showed the expected build surviving 56 plain blows entering region 3, against 27 in region 2 and 21 in region 4:
+step 360's damage climb began at Lv 44, over region 3's floor (38). It is now `Tuning.REGULAR_DMG_CLIMB`: x1 to Lv 36, x1.9 at 38, x2.8 at 54 and above.
+Lv 36 and below and 54 and above are unchanged, so regions 1, 2 and 4 and the harder modes hit as before; bosses never use it.
+
+One bot run each on the expected build (Lv 41), skilled player's share of max HP:
+
+| | Before | After |
+|---|---|---|
+| Plain blows survived, entering (Pyrefang / Magmaul) | 56 / 82 | 27 / 40 |
+| Crucible rooms (halls, labs, generators, tanks, reactor) | 3-37% | 11-31% |
+| Custodian's room / Zero's room | 50% / 71% | 91% / 48% (one run each: bosses swing) |
+| Skilled would-be KOs, disks | 0, 2 | 0, 3 |
+| Grounds field, whole route | not measured | 126%, 0 KOs, 1 disk |
+
+Rooms stay under region 1's accepted 45-51%. **Still open:** on this build Patient Nine dies in about 18 s of hits, before its pipe burst and hub slam are ever used
+(38 s on the old starter kit); the bot now holds it at a fifth of its HP until it has seen both, except in balance runs. Its HP is the owner's call.
+
 ### Balance pass (step 201): Gloamfen's Normal floor +4 (superseded by step 209's bands below)
 Playtest: "Normal is barely a challenge; make zone 2 quite a bit harder, maybe a higher start level."
 `Tuning.GLOAMFEN_FLOOR_BONUS = [4, 0, 0, 0]` (`RegionDef.floor_bonus`, applied in `TestArena.build_field`

@@ -487,7 +487,13 @@ static func is_light(family: String) -> bool:
 
 ## A regular enemy's damage share at `level` (REGULAR_DMG, then the late climb).
 static func regular_dmg(level: int) -> float:
-	return REGULAR_DMG * lerpf(1.0, REGULAR_DMG_LATE, clampf(inverse_lerp(REGULAR_DMG_LV0, REGULAR_DMG_LV1, level), 0.0, 1.0))
+	var m: float = REGULAR_DMG_CLIMB[0][1]
+	for i in range(1, REGULAR_DMG_CLIMB.size()):
+		var a: Array = REGULAR_DMG_CLIMB[i - 1]
+		var b: Array = REGULAR_DMG_CLIMB[i]
+		if level > a[0]:
+			m = lerpf(a[1], b[1], clampf(inverse_lerp(a[0], b[0], level), 0.0, 1.0))
+	return REGULAR_DMG * m
 
 
 static func archetype_spd(family: String) -> float:
@@ -679,7 +685,13 @@ const XP_EXP := 1.6
 const TECH_CAP := 3000.0
 ## 0.22 (was 1.2, 3.0, 2.25). Step 195, playtest 2: "almost 1200 blast after the second region". On the curve below, the same
 ## hits give 1200 tech at 1.2 and about 400 at 0.22 (the gain integral is 5.6x smaller at 400 than at 1200).
-const TECH_PER_HIT := 0.22
+## Step 373 (owner, after a Normal clear at about 530 tech): 0.22 -> 0.24, a little faster everywhere.
+const TECH_PER_HIT := 0.24
+## Step 373 (owner): hits on enemies over this level raise a weapon's tech faster while it is under Delta's requirement, so
+## Delta (800) opens around the middle of Hard. Weapon types only, not Cast.
+const TECH_LATE_ENEMY_LV := 55
+const TECH_LATE_BELOW := 800.0
+const TECH_LATE_MULT := 1.35
 const SPECIALTY_MULT := 2.0
 const BLOCKED_TECH_MULT := 0.5
 ## Catch-up tech (B12, GDD 04): a weapon type whose tech is below CATCHUP_FRACTION of your best
@@ -983,11 +995,11 @@ const SKY_RESIST_CHEST_CHANCE := 0.35
 ## player targets (GDD 09 Balance model), cut to ×0.63 after the weapon -15% pass, and raised 15%
 ## to ×0.72 at the owner's call (step 239). Elites still hit twice as hard (VARIANT_MULTS).
 const REGULAR_DMG := 0.72
-## Step 360 (owner's playtest: regular enemies "barely tickle you"): from enemy level LV0 a regular's damage climbs, to x LATE at
-## LV1 and above, on every mode. Player DEF outgrows enemy STR there (a Lv 66 build took about 1% of its HP a blow).
-const REGULAR_DMG_LV0 := 44
-const REGULAR_DMG_LV1 := 54
-const REGULAR_DMG_LATE := 2.8   # 2.2, then "a little harder" (owner, same day)
+## Step 360 (owner's playtest: regular enemies "barely tickle you"): a regular's damage climbs with its level, on every mode,
+## because player DEF outgrows enemy STR (a Lv 66 build took about 1% of its HP a blow). [level, times REGULAR_DMG], straight
+## lines between, the last one holds above it. Step 370: the climb began at 44, over region 3's floor (38), so the
+## Aetherworks hit half as hard as its neighbours; it now starts where region 2 ends (36). 54 and up unchanged.
+const REGULAR_DMG_CLIMB := [[36, 1.0], [38, 1.9], [54, 2.8]]   # 2.8: 2.2, then "a little harder" (owner)
 ## Regular enemies' attack and special cooldowns run down this much faster (about 26% shorter),
 ## so the crowd keeps up the pressure a skilled player has to guard, parry and dodge (GDD 09
 ## Balance model). Tells and recoveries are unchanged; bosses and mini-bosses keep their own loop.

@@ -2868,6 +2868,11 @@ var cr_key_seen := false
 var cr_laser_hits := 0
 var cr_sweep_seen := {}
 var cr_alarm_hooked := false
+## Whether a mini-boss is kept alive until its moves have been seen (never in a balance run, which times the kill).
+func holds_bosses() -> bool:
+	return true
+
+
 var cr_nine := {"seen": false, "runs": 0, "stuck": 0, "open_hits": 0, "heals": 0, "denied": 0, "topples": 0, "bursts": 0, "slams": 0, "phase2": false, "t": 0.0}   # step 246
 var cr_cust := {"seen": false, "locks": 0, "sweeps": 0, "vents": 0, "open_hits": 0, "topples": 0, "t": 0.0}   # step 249
 var cr_arena := false
@@ -2900,6 +2905,10 @@ func _crucible_phase(player: PlayerController) -> void:
 				for k in ["pipe_runs", "stuck_count", "open_hits", "heals", "denied", "topples", "bursts", "slams", "phase2"]:
 					cr_nine[{"pipe_runs": "runs", "stuck_count": "stuck"}.get(k, k)] = e.get(k)
 				cr_nine.t += 1.0 / 60.0
+				# Step 370: the expected build kills it in about 18 s, before its burst and slam come round. Held at a
+				# fifth of its HP until each has been seen once, so the check still covers every move.
+				if holds_bosses() and cr_nine.t < 180.0 and (e.bursts < 1 or e.slams < 1):
+					e.hp = maxf(e.hp, e.max_hp * 0.2)
 			if e is Custodian:   # step 249: kept while it lives (it is freed once dead)
 				cr_cust.seen = true
 				for k in ["lock_count", "sweeps", "vents", "open_hits", "topples"]:
