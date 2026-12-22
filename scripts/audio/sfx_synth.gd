@@ -38,6 +38,8 @@ const SOUNDS := {
 	"step_sand": 0.15, "step_water": 0.26, "step_metal": 0.22,
 	"ui_move": 0.14, "ui_confirm": 0.5, "ui_back": 0.3, "ui_start": 2.2,
 	"void_pass": 1.6,
+	# Step 404, the Lantern Deep: the dark's heartbeat, a lamp catching, the beetle's call and its shutters, glass broken out.
+	"hush_heart": 0.6, "lamp_catch": 0.8, "glim_chirr": 0.9, "glim_flare": 1.3, "seam_break": 0.9,
 	"status_on": 0.45, "jolt": 0.42, "field_place": 0.35, "field_arm": 0.6,
 	# A sound of its own for each debuff as a stack takes hold, a cleanse, an enemy buffed.
 	"status_poison": 0.4, "status_chill": 0.45, "status_shock": 0.3, "status_numb": 0.5,
@@ -952,6 +954,44 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_swell(buf, land, j.call(0.55), 0.04, j.call(90.0), j.call(38.0), 0.06, 1.0)
 			_noise_band(buf, rng, land, j.call(0.18), 0.0, 380.0, 0.35)
 			_sweep_air(buf, rng, land + 0.02, 0.5, j.call(1400.0), j.call(500.0), 0.18)
+		"hush_heart":
+			# Your own heart, heard from inside: two soft low beats, the second duller, and no edge at all.
+			_thump(buf, j.call(62.0, 0.04), j.call(40.0, 0.04), j.call(0.09), 1.0)
+			_thump_at(buf, j.call(0.2, 0.05), j.call(54.0, 0.04), 36.0, j.call(0.11), 0.7)
+			_noise_band(buf, rng, 0.0, 0.05, 0.0, 160.0, 0.15)
+		"lamp_catch":
+			# A wick taking: a dry tick, a soft gulp of air as it flares, then a small warm ring from the glass.
+			_transient(buf, rng, j.call(0.003), 3200.0, 0.35)
+			_sweep_air(buf, rng, 0.03, j.call(0.3), j.call(300.0), j.call(1100.0), 0.45)
+			_swell(buf, 0.04, j.call(0.42), 0.25, j.call(120.0), j.call(150.0), 0.7, 0.3)
+			_ring(buf, 0.12, j.call(784.0, 0.02), 0.28, 0.16)
+			_ring(buf, 0.14, j.call(1176.0, 0.02), 0.2, 0.09)
+		"glim_chirr":
+			# The Glimmerwick's call: a low, friendly purr of clicks through a hollow shell, rising a little at the end.
+			var clicks := 13
+			for k in clicks:
+				var at: float = 0.05 + k * j.call(0.047, 0.05)
+				var lift: float = 1.0 + 0.35 * float(k) / clicks
+				_thump_at(buf, at, j.call(210.0) * lift, 150.0 * lift, 0.022, 0.5 * sin(PI * (k + 1.0) / (clicks + 1.0)))
+				_transient_at(buf, rng, at, 0.003, 1700.0, 0.16)
+			_ring(buf, 0.62, j.call(420.0, 0.04), 0.12, 0.18)
+		"glim_flare":
+			# Shutters thrown wide: two shell-plates knock open, the lamp breathes up, a warm chord hangs in the glass.
+			_thump(buf, j.call(170.0), j.call(90.0), 0.05, 0.6)
+			_thump_at(buf, j.call(0.09), j.call(150.0), 80.0, 0.06, 0.6)
+			_grains(buf, rng, 0.0, 0.2, 9, 1500.0, 0.14)
+			_sweep_air(buf, rng, 0.08, j.call(0.6), j.call(260.0), j.call(1300.0), 0.35)
+			for f in [294.0, 440.0, 587.0]:
+				_ring(buf, 0.18, j.call(f, 0.01), 0.45, 0.14)
+			_swell(buf, 0.1, 1.0, 0.3, j.call(98.0, 0.02), j.call(98.0, 0.02), 1.0, 0.3)
+		"seam_break":
+			# Deepglass coming away: a crack of rock, a bright inharmonic ring, splinters pattering down.
+			_transient(buf, rng, j.call(0.004), 2400.0, 0.7)
+			_thump(buf, j.call(140.0), j.call(70.0), 0.06, 0.5)
+			_modal(buf, j.call(1240.0, 0.08), [1.0, 1.52, 2.31, 3.4], [0.22, 0.17, 0.11, 0.07], [0.3, 0.22, 0.15, 0.08])
+			for k in 7:
+				_ring(buf, rng.randf_range(0.1, 0.55), rng.randf_range(1900.0, 4200.0), 0.05, rng.randf_range(0.04, 0.12))
+			_grains(buf, rng, 0.08, j.call(0.5), 16, j.call(3000.0), 0.16)
 		"step_water":
 			_noise_band(buf, rng, 0.0, j.call(0.16), 400.0, 2600.0, 0.55)
 			for k in 3:

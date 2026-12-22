@@ -11,6 +11,8 @@ uniform sampler2D screen : hint_screen_texture, filter_nearest, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec4 lights[12];          // x, z, radius, strength 0..1
 uniform int light_count = 0;
+uniform float grip : hint_range(0.0, 1.0) = 0.0;      // the dark closing on you: the edge of the screen
+uniform vec4 eyes = vec4(0.0, 0.0, 1.0, 0.0);         // x, z, radius, strength: what you make out round your own feet
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 hush_color : source_color = vec3(0.175, 0.155, 0.25);
 uniform vec3 rim_color : source_color = vec3(0.36, 0.30, 0.52);
@@ -42,10 +44,14 @@ void fragment() {
 	float glows = smoothstep(0.9, 2.2, max(col.r, max(col.g, col.b)));
 	vec3 cold = mix(vec3(lum), col, 0.35) * vec3(0.86, 0.88, 1.06) * sight;
 	float deep = smoothstep(-1.0, -7.0, inside);
+	float own = smoothstep(eyes.z, eyes.z * 0.15, distance(w.xz, eyes.xy)) * eyes.w;
 	vec3 haze = hush_color * (0.09 + 0.36 * smoothstep(0.36, 0.78, smoke) * (0.6 + 0.8 * fbm(q * 4.1 + warp * 5.0 - vec2(t * 2.0, 0.0)))) * mix(1.0, 0.22, deep);
-	vec3 hush = mix(cold * mix(1.0, 0.5, deep) + haze * 0.6, col * 0.7, glows);
+	vec3 hush = mix(cold * mix(mix(1.0, 0.5, deep), 2.6, own) + haze * 0.6, col * 0.7, glows);
 	float rim = smoothstep(1.4, 0.0, abs(inside + 0.25)) * smoothstep(0.40, 0.75, smoke) * smoothstep(0.25, 0.8, fbm(q * 5.3 + warp * 4.0));
 	hush += rim_color * rim * 0.34;
-	ALBEDO = mix(col, hush, dark);
+	vec3 seen = mix(col, hush, dark);
+	vec2 e = (SCREEN_UV - 0.5) * vec2(1.25, 1.0);
+	float edge = smoothstep(0.82 - 0.52 * grip, 1.0 - 0.42 * grip, length(e) * 1.25 + (smoke - 0.5) * 0.25 * grip);
+	ALBEDO = mix(seen, hush_color * 0.10 + rim_color * 0.05 * smoke, edge * smoothstep(0.0, 0.35, grip) * 0.94);
 	ALPHA = 1.0;
 }

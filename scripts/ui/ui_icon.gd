@@ -8,7 +8,7 @@ const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "re
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade", "corrupt",
 	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
-	"st_bind", "st_blind", "st_rallied", "st_fortified", "st_hastened", "st_sundered",
+	"st_bind", "st_blind", "st_rallied", "st_fortified", "st_hastened", "st_sundered", "st_hush",
 	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
 
 var kind := "none"
@@ -327,6 +327,10 @@ func _status_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> vo
 				draw_polyline(half, col, w)
 			draw_line(c + Vector2(-k * 0.95, -k * 0.95), c + Vector2(k * 0.95, k * 0.95), col, w * 1.8)
 			draw_line(c + Vector2(k * 0.95, -k * 0.95), c + Vector2(-k * 0.95, k * 0.95), col, w * 1.8)
+		"st_hush":   # step 404: a lamp's flame going out, a bar of dark across it
+			draw_polyline(PackedVector2Array([c + Vector2(0, -k), c + Vector2(k * 0.55, -k * 0.05), c + Vector2(k * 0.35, k * 0.6),
+				c + Vector2(-k * 0.35, k * 0.6), c + Vector2(-k * 0.55, -k * 0.05), c + Vector2(0, -k)]), col, w)
+			draw_line(c + Vector2(-k * 0.95, k * 0.75), c + Vector2(k * 0.95, -k * 0.6), col, w * 1.8)
 		"st_injury":   # step 264: a lasting injury, a bone snapped in two with a jag between
 			draw_line(c + Vector2(-k * 0.9, k * 0.5), c + Vector2(-k * 0.15, k * 0.05), col, w * 2.2)
 			draw_line(c + Vector2(k * 0.15, -k * 0.05), c + Vector2(k * 0.9, -k * 0.5), col, w * 2.2)

@@ -27,6 +27,21 @@ static func cfg(kind: Enums.Status) -> Dictionary:
 	return Tuning.STATUSES.get(kind, {})
 
 
+## Sets a status another rule owns (the Hush, step 404) to `n` stacks; it lapses by itself soon after the last call.
+func hold(kind: Enums.Status, n: int) -> void:
+	if n <= 0:
+		active.erase(kind)
+		return
+	var secs: float = cfg(kind).duration
+	var timers := []
+	var dps := []
+	timers.resize(n)
+	timers.fill(secs)
+	dps.resize(n)
+	dps.fill(0.0)
+	active[kind] = {"timers": timers, "dps": dps, "full": secs}
+
+
 static func is_buff(kind: Enums.Status) -> bool:
 	return cfg(kind).get("buff", false)
 

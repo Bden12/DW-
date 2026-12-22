@@ -25,6 +25,7 @@ const LOOK := {
 	Enums.Status.FORTIFIED: [Color(0.92, 0.97, 1.0), Color(0.45, 0.72, 1.0)],
 	Enums.Status.HASTENED: [Color(0.92, 1.0, 1.0), Color(0.3, 0.9, 0.85)],
 	Enums.Status.SUNDERED: [Color(1.0, 0.9, 0.75), Color(1.0, 0.55, 0.2)],
+	Enums.Status.HUSH: [Color(0.8, 0.75, 1.0), Color(0.42, 0.32, 0.66)],
 	Enums.Status.BURN: [Color(1.0, 0.92, 0.55), Color(1.0, 0.45, 0.12)],
 	Enums.Status.SHOCK: [Color(1.0, 1.0, 0.88), Color(1.0, 0.9, 0.25)],
 	Enums.Status.CHILL: [Color(0.95, 1.0, 1.0), Color(0.5, 0.82, 1.0)],
