@@ -48,6 +48,7 @@
 | Options in the pause menu | Step 376 (UI polish U4): the in-game menu has **Options**, the same rows as the title screen's from one source (`OptionRows`), key rebinding included; changes apply and save at once, so none of it ends a run |
 | NEW marks on loot | Step 377 (UI polish U5): dropped and chest gear shows a NEW badge until its row has been highlighted once; Equipment, its weapon and armor rows and Everything in the bag count them |
 | Corruption is its own thing | Step 398 (owner): out of the Forge, into the **Blightwell**, a camp device south of the Services street with its own page (`Blightwell`, `GameMenus.open_corruption`), sign glyph and Compendium entry. Odds, prices and saves unchanged. GDD 06, 11 |
+| The Long Wager, first playable | Step 397 (owner): an endless arena gamble from its own table in camp, opened by the first Zenith Sovereign kill. One arena, the pot, cash out or lose it, six modifiers. No rewards yet: the owner playtests the push-or-stop choice first. GDD 23 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

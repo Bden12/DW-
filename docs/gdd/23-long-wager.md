@@ -1,4 +1,4 @@
-# 23 · The Long Wager (design, step 393; not built)
+# 23 · The Long Wager (design, step 393; first playable built, step 397)
 
 An endless arena where every wave you clear raises a pot, and every wave you start risks all of it. After each
 wave you see three modifiers: take one and push on, or cash out. Standalone: it shares nothing with the Aether
@@ -6,6 +6,27 @@ Faults (GDD 11), has no timer to beat and no ranked board.
 
 **Status of each part:** *settled* = the owner's call. *Proposed* = a default nobody has objected to yet; every
 number here is proposed until the balance pass.
+
+## Built so far (step 397: build order 1)
+**In the game:** a gold table at the north end of the camp's Services street, one arena (30 x 30 m, four geyser vents),
+endless waves drawn from every region's `Encounter` recipes, the pot, cash out or lose it, and six modifiers: Rolling
+tide, The crown, Weakening kills, Pickpocket, Storm chaser, Your shadow. Everything marked *proposed* in
+[The loop](#the-loop) is built that way. The marks add up but buy nothing yet.
+
+**How it behaves where the design was silent:**
+- At a break a table rises in the middle; you walk to it and choose, so a stray key can't pick for you. There is no time limit.
+- Falling during a break pays the pot, as cashing out would.
+- A pot left at a break (quit, or a crash) is paid the next time the save loads.
+- Weakening stacks reset with each wave. Your shadow starts over after it touches you.
+- A modifier's hit never kills you from above 15% HP; below that it can, and enemies always can.
+- With only six modifiers, every wave after the seventh ranks one up.
+
+**Not in yet:** new hazard layouts and themes, milestone fights, hazards that rest less after 90 s, one-shots, the
+other modifiers, all rewards and the shop, deep starts, balance against real builds.
+
+**Code:** `scripts/wager/` (`WagerRun` the rules, `WagerWaves` the bodies, `WagerArena` the place, `WagerMods` the list,
+one `WagerEffect` per modifier); numbers in `Tuning` under "The Long Wager"; hooks in `test_arena.gd` (`enter_wager`,
+`cash_out_wager`, `_fall_in_wager`). Checks: `tests/unit/test_step397.gd`, and `tools/wager_check.gd` plays a whole run.
 
 ## Settled (owner, 22 Dec 2026)
 - **Standalone.** Not tied to Aether Faults, their keys or their ladder.
@@ -209,7 +230,7 @@ camp trophy shows your best wave. Price anchor: a relic costs about 6,000 marks,
 | | The offer screen, the pot and its save fields, Wagermarks, the vendor |
 
 ## Build order
-1. **The gamble.** One arena, endless waves, the pot, cash out or lose it, about 6 modifiers. **The owner playtests this
+1. **The gamble** (built, step 397; waiting for the owner's playtest). One arena, endless waves, the pot, cash out or lose it, about 6 modifiers. **The owner playtests this
    before anything else is added:** if the push-or-stop choice isn't tense here, more content won't fix it.
 2. Hazard layouts per wave and arena themes every 5.
 3. Milestone fights and the full modifier pool.
@@ -218,4 +239,4 @@ camp trophy shows your best wave. Price anchor: a relic costs about 6,000 marks,
 
 ## Open
 - Shop prices, and which best wave each relic asks for.
-- Where the device stands in the camp, and who keeps it.
+- Who keeps the table in the camp.

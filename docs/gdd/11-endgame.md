@@ -120,7 +120,7 @@ first Fault tier [unlocked with Overload, after Very Hard]; the Warden pool per 
 co-op runs [their own records, never on the solo board].
 
 ## Other endgame loops
-- **The Long Wager** ([GDD 23](23-long-wager.md), design): endless arena waves for an all-or-nothing pot. Standalone, not part of the Faults ladder.
+- **The Long Wager** ([GDD 23](23-long-wager.md), first playable): endless arena waves for an all-or-nothing pot. Standalone, not part of the Faults ladder.
 - **Overload pushing**: your highest Overload clear per dungeon (unranked; the ranked ladder is the Aether Faults above).
 - **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.

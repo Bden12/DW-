@@ -97,7 +97,30 @@ func _setup() -> void:
 		["blightwell", func(): GameMenus.open_corruption(m, player)],
 		["modes", func(): GameMenus.open_modes(m, player, arena)],
 		["realms", func(): GameMenus.open_realm_portal(m, player, arena)],
+		["wager", func():
+			player.progress.add_kill(&"zenith_sovereign")
+			player.progress.wagermarks = 1234567
+			player.progress.wager_best = [48, 31, 22, 17]
+			GameMenus.open_wager(m, player, arena)],
+		["wagerbreak", func(): GameMenus.open_wager_break(m, player, _wager_host())],
 	]
+
+
+## Step 397: stands in for the scene at a break: a deep pot, and all six modifiers carried.
+class WagerHost extends Node:
+	var wager := {"run": WagerRun.new(Enums.Mode.NIGHTMARE, 5)}
+
+
+func _wager_host() -> Node:
+	var h := WagerHost.new()
+	root.add_child(h)
+	var run: WagerRun = h.wager.run
+	run.start()
+	for _i in 19:
+		run.clear_wave()
+		run.push(run.offers[0] if run.rank(run.offers[0]) == 0 else run.offers[2])
+	run.clear_wave()
+	return h
 
 
 func _check() -> void:
