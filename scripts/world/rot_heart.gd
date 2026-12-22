@@ -449,6 +449,8 @@ func _enter_phase(p: int) -> void:
 			var a := TAU * i / 3.0 + 0.5
 			var sac := RotSac.new()
 			sac.venom = blight
+			if core:
+				sac.art_key = "door_core/sac"
 			sac.setup(self, max_hp * SAC_HP_SHARE, level)
 			sac.position = Vector3(cos(a), 0, sin(a)) * 2.9
 			add_child(sac)

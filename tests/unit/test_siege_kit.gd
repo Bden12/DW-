@@ -131,6 +131,9 @@ func test_the_door_core_is_the_same_fight_in_machinery() -> void:
 	eq(h._petals.size(), 6, "shutters that open like the petals")
 	check(h.sacs[0].body_mesh.mesh == SiegeKit.mesh("door_core/sac", SiegeKit.AMBER), "its sacs are capacitors")
 	eq(h.sacs[0].hit_radius(), 0.9, "and as big to hit")
+	h.sacs[0].free()
+	h._enter_phase(2)
+	check(h.sacs[0].body_mesh.mesh == SiegeKit.mesh("door_core/sac", SiegeKit.AMBER), "one that grows back is a capacitor too")
 	h.free()
 
 
