@@ -2110,8 +2110,8 @@ static func weapon_scale(id: StringName) -> float:
 ## hand finds the haft; a Greatblade's short grip does, or a short-armed form's hand trails it.
 const TWO_HAND_GRIP := {
 	"Greatblade": [Vector3(0, 0, 0.1), Vector3(0, 0, 0.22), 0.5],      # below the sword hand
-	"Spear": [Vector3(0, 0, -1.0), Vector3(0, 0, 0.4), 0.0],           # anywhere on the haft
-	"Warhammer": [Vector3(0, 0, -0.7), Vector3(0, 0, 0.15), 0.5],      # up the haft, or by the butt
+	"Spear": [Vector3(0, 0, -1.0), Vector3(0, 0, 0.4), 0.3],           # anywhere on the haft
+	"Warhammer": [Vector3(0, 0, -0.7), Vector3(0, 0, 0.15), 0.75],      # up the haft, or by the butt
 	"Rifle": [Vector3(0, -0.02, -0.34), Vector3(0, -0.02, -0.12), 0.0], # under the fore-end
 	"Scattergun": [Vector3(0, -0.03, -0.42), Vector3(0, -0.03, -0.3), 0.0], # on the pump
 	"Launcher": [Vector3(0, -0.03, -0.45), Vector3(0, -0.03, -0.2), 0.0],   # under the tube

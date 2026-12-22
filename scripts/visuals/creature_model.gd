@@ -279,6 +279,8 @@ func trigger(action: String, duration: float = -1.0, from: Variant = null) -> vo
 	_from = _pose.duplicate()
 	if _from.has("spin"):   # a turn cut short carries on from the nearest way round
 		_from["spin"] = wrapf(_from["spin"], -PI, PI)
+	if _from.get("arm", 0.0) > PI:   # an arm that went right round (the Flail's wheel) is back where it was
+		_from["arm"] = wrapf(_from["arm"], -PI, PI)
 	if _from.has("tumble"):  # whole turns of a roll look the same: don't unwind them
 		_from["tumble"] = wrapf(_from["tumble"], -PI, PI)
 	_action = action
@@ -366,6 +368,7 @@ func hold_off(weapon: Node3D) -> void:
 ## Actions in which a two-handed weapon's off hand lets go (the free arm does its own move).
 const GRIP_RELEASE := ["cast", "special", "hit", "die"]
 const MAX_BACK_LEAN := 0.3        # rad: the most an action leans the body back (see _animate)
+const FLOOR_GAP := 0.03           # m: how close a swing's tip may come to the floor
 var _grip_w := 0.0                # 0..1: how far the off hand is on the weapon's second grip
 var _arm_in_w := 0.0              # 1 at rest, aiming, firing and wind-ups; 0 in a swing
 var _hand_l: Node3D
@@ -383,7 +386,8 @@ func _two_hand_grip(delta: float) -> void:
 		and _weapon_r.has_meta("off_grip") and not _dead and _action not in GRIP_RELEASE
 	_grip_w = lerpf(_grip_w, 1.0 if on else 0.0, MoveFeel.smooth(14.0, delta))
 	var swing := _action != "" and not (_action in MoveSets.HOLDS or _action == "shoot" or _action.ends_with("_shot"))
-	_arm_in_w = lerpf(_arm_in_w, 1.0 if on and not swing else 0.0, MoveFeel.smooth(10.0, delta))
+	# Let go of the turned-in rest pose within the wind-up (step 394), or it drags the blow off its line.
+	_arm_in_w = lerpf(_arm_in_w, 1.0 if on and not swing else 0.0, MoveFeel.smooth(28.0 if swing else 10.0, delta))
 	if _grip_w < 0.01 or not is_instance_valid(_weapon_r) or not _weapon_r.has_meta("off_grip"):
 		return
 	# How far the weapon arm may turn in: freely at rest, a little in a swing.
@@ -406,6 +410,29 @@ func _two_hand_grip(delta: float) -> void:
 			p = _grip_point()
 		# Off arm: point the hand at the grip.
 		_turn_arm(arms[1], _hand_l.global_position - sl, p - sl, _grip_w)
+
+
+## A swing's weapon stops at the floor instead of going through it, whatever the form's size: the wrist
+## tilts it up until the tip rests on the ground the body stands on. Worn weapons (fists) have no wrist.
+func _keep_off_floor(w: Node3D) -> void:
+	if not is_instance_valid(w) or not w.is_inside_tree() or not w.has_meta("tip"):
+		return
+	var tip: Vector3 = w.get_meta("tip")
+	if absf(tip.z) < 0.01:
+		return
+	var gs := global_transform.basis.get_scale().y
+	var floor_y := global_position.y - _lift_applied * gs + FLOOR_GAP
+	for k in 2:
+		var grip := w.global_position
+		var d := w.global_transform * tip - grip
+		if grip.y + d.y >= floor_y or grip.y <= floor_y:
+			return
+		var flat := Vector3(d.x, 0, d.z)
+		if flat.length() < 0.01:
+			return
+		var up := asin(clampf((floor_y - grip.y) / d.length(), -1.0, 1.0)) - asin(clampf(d.y / d.length(), -1.0, 1.0))
+		var axis := (w.get_parent_node_3d().global_basis.inverse() * flat.cross(Vector3.UP)).normalized()
+		w.basis = Basis(axis, up) * w.basis
 
 
 ## The point of the held weapon's off-hand grip segment whose distance from the off shoulder is
@@ -456,6 +483,7 @@ func _put_in(hand_name: String, node_name: String, weapon: Node3D) -> Node3D:
 		weapon.free()
 		return null
 	weapon.name = node_name
+	weapon.set_meta("tip", SwingPath.tip_of(weapon))
 	weapon.scale = Vector3.ONE * ModelLibrary.weapon_scale(id)
 	hand.add_child(weapon)
 	return weapon
@@ -857,10 +885,14 @@ func _animate(delta: float) -> void:
 		var y := rest.y + (_ch("arm_yaw") if i == 0 else -_ch("off_yaw"))
 		arms[i].rotation = Vector3(x, y, rest.z)
 	# The held weapons tilt in the hand (a gun stays level as the arm comes up).
+	# They also roll about their own length, so the cutting edge leads the blow (MoveSets "edge").
 	for w in [_weapon_r, _weapon_l]:
 		if is_instance_valid(w):
-			w.rotation.x = _ch("blade")
+			w.rotation = Vector3(_ch("blade"), 0.0, _ch("edge") * (1.0 if w == _weapon_r else -1.0))
 	_two_hand_grip(delta)
+	if MoveSets.KEYS.has(_action):
+		_keep_off_floor(_weapon_r)
+		_keep_off_floor(_weapon_l)
 	for i in wings.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
 		# Fast, strong downstroke; slower recovery upstroke. Faster when moving or attacking.
