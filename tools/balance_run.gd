@@ -107,7 +107,7 @@ func next_phase(p: String) -> void:
 
 func _report() -> void:
 	var out := {
-		"build": String(BuildPresets.active),
+		"build": String(BuildPresets.active), "stage": _flag_value("--stage"),
 		"kills": _kills, "hits": _hits, "area_level": _area_level, "enemy_levels": _enemy_levels,
 		"loot": _loot, "loot_sources": arena.loot.tally, "econ": _econ, "sims": _sims, "boss_time": boss_time, "hard_boss_time": _hard_time,
 		"normal_run": run_record.get("time", -1.0), "hard_run": _hard_record.get("time", -1.0),

@@ -45,6 +45,9 @@ def mode_of(area):
 def main():
     runs = load(sys.argv[1:])
     print(f"{len(runs)} runs")
+    stages = sorted({r["stage"] for r in runs if r.get("stage")})
+    if stages:   # balance_run.gd --stage: the first run of the dungeon was not on Normal
+        print(f"  STAGE {', '.join(stages)}: rows marked Normal / N: below are this stage's mode, not Normal")
     if not runs:
         return
 

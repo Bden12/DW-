@@ -206,7 +206,7 @@ var _chain_done := false   # the last flop was a double leap's first (so the nex
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, _p_affinity: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
-	stats.hp *= Tuning.MATRIARCH_HP_MULT
+	stats.hp *= Tuning.MATRIARCH_HP_MULT * Difficulty.early_boss_mult(p_kind, p_mode)
 	set_stats(stats)
 	if model:
 		model.scale = Vector3.ONE * MODEL_SCALE
