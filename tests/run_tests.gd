@@ -71,6 +71,7 @@ var _tests: Array[String] = []     # its tests still to run
 var _spent := 0                    # ms its tests took so far
 var _loose := 0                    # nodes outside the tree before the test that ran last
 var _total := 0
+var _opened := 0                   # files that compiled and were opened
 var _settle := 180                 # frames to idle after the last test: swings still await their timers
 var _failed: Array[String] = []
 var _leaks: Array[String] = []
@@ -138,10 +139,19 @@ func _pick_files() -> Array:
 func _open_file(f: String) -> void:
 	_reset_shared_state()
 	var started := Time.get_ticks_msec()
-	_inst = (load("res://tests/unit/" + f) as GDScript).new()
+	_inst = null
+	var script := load("res://tests/unit/" + f) as GDScript
+	if script == null or not script.can_instantiate():
+		# It, or a game script it names, doesn't compile: none of its tests can run (step 403).
+		_failed.append("%s: does not compile, none of its tests ran (see the SCRIPT ERROR lines above)" % f)
+		return
+	_inst = script.new()
+	_opened += 1
 	for m in _inst.get_method_list():
 		if (m.name as String).begins_with("test_"):
 			_tests.append(m.name)
+	if _tests.is_empty():
+		_failed.append("%s: has no test_* methods" % f)
 	_spent = Time.get_ticks_msec() - started
 
 
@@ -176,7 +186,7 @@ func _report() -> void:
 		print("ORPHAN ", msg, " (free() what the test builds)")
 	for msg in _failed:
 		printerr("FAIL ", msg)
-	print("FILES %d" % _files.size())   # check.sh adds the shares up: every file must have run
+	print("FILES %d" % _opened)   # check.sh adds the shares up: every file must have run
 	print("%d tests, %d failures%s" % [_total, _failed.size(),
 		(", %d tests leaked nodes (freed)" % _leaks.size()) if _leaks.size() > 0 else ""])
 	quit(1 if _failed.size() > 0 else 0)
