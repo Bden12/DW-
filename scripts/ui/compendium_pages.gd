@@ -467,6 +467,10 @@ static func gear_entries(c: Dictionary) -> Array:
 		db += B.p("%s: %s" % [SliceContent.disk(id).display_name, T.DISK_TEXT.get(id, "")])
 	db += B.note("The bag holds at most %d of each disk; more are lost. There are %d quick slots." % [Inventory.DISK_MAX, Tuning.QUICK_SLOTS])
 	out.append(_e("Disks", "disk", db, "CONSUMABLES"))
+	for id in SliceContent.DISK_IDS:   # step 378: a row each, under the glyph the quick slots show
+		var d := SliceContent.disk(id)
+		out.append(_e(d.display_name, UiIcon.disk_kind(d), B.p(d.description) + B.p(T.DISK_TEXT.get(id, ""))
+			+ B.p("Price: %d gold  ·  you have %d" % [d.price, p.inventory.disk_count(id)]), "DISK"))
 	# Armor.
 	var ar := []
 	for fam in SliceContent.ARMOR_FAMILIES:
