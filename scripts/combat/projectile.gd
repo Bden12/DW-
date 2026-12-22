@@ -138,7 +138,7 @@ func _physics_process(delta: float) -> void:
 			ShotBreak.strike(brk)
 			_impact(Vector3(from.x, from.y - 0.9, from.z))
 			if brk is BreakableWall or not pierce:
-				if on_burst.is_valid():
+				if not on_burst.is_null():
 					global_position = from
 					_burst()
 				else:
@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
 			_hit[brk.get_instance_id()] = true
 	if blocked(get_world_3d(), from, global_position):
 		_impact(Vector3(from.x, from.y - 0.9, from.z))
-		if on_burst.is_valid():
+		if not on_burst.is_null():
 			global_position = from
 			_burst()
 		else:
@@ -162,19 +162,19 @@ func _physics_process(delta: float) -> void:
 		var to := c.global_position - global_position
 		to.y = 0.0
 		if to.length() <= hit_radius + c.hit_radius() - 0.05:
-			if on_burst.is_valid():
+			if not on_burst.is_null():
 				_burst()
 				return
 			_hit[c.get_instance_id()] = true
 			_impact(Vector3(c.global_position.x, global_position.y - 0.9, c.global_position.z))
 			# The shooter may have died while this was in flight (a lambda on a freed enemy).
-			if on_hit.is_valid() and (_owner_id == 0 or is_instance_id_valid(_owner_id)):
+			if _owner_lives() and on_hit.is_valid():
 				on_hit.call(c)
 			if not pierce:
 				queue_free()
 				return
 	if _travelled >= max_distance:
-		if on_burst.is_valid():
+		if not on_burst.is_null():
 			_burst()
 			return
 		queue_free()
@@ -197,7 +197,7 @@ func _smash_urns_on_path(from: Vector3, to: Vector3) -> void:
 		if (rel - seg * t).length() <= Urn.RADIUS + size and absf(u.global_position.y + 0.5 - to.y) < 1.6:
 			u.strike()
 			_impact(Vector3(u.global_position.x, to.y - 0.9, u.global_position.z))
-			if on_burst.is_valid():
+			if not on_burst.is_null():
 				_burst()
 				return
 			if not pierce:
@@ -213,12 +213,18 @@ func _smash_urns_near(where: Vector3) -> void:
 			u.strike()
 
 
+## Ask this before anything else about on_hit or on_burst: a lambda keeps a bare pointer to the object it was made in, so
+## even is_valid() on one whose shooter was freed reads freed memory (step 389: "slot >= slot_max", now and then).
+func _owner_lives() -> bool:
+	return _owner_id == 0 or is_instance_id_valid(_owner_id)
+
+
 func _burst() -> void:
 	if target_group == &"enemies" and is_inside_tree():
 		_smash_urns_near(Vector3(global_position.x, _base_y - 0.9, global_position.z))
 		if burst_radius > 0.0:
 			ShotBreak.in_radius(get_tree(), Vector3(global_position.x, _base_y - 0.9, global_position.z), burst_radius)
-	if on_burst.is_valid() and (_owner_id == 0 or is_instance_id_valid(_owner_id)):
+	if _owner_lives() and on_burst.is_valid():
 		on_burst.call(Vector3(global_position.x, _base_y - 0.9, global_position.z))
 	on_burst = Callable()
 	queue_free()

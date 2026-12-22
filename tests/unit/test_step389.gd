@@ -98,6 +98,35 @@ func test_enemies_called_in_on_one_spot_do_not_stack() -> void:
 	eq(spots[-1], spot, "the last has the spot to itself by then: an enemy alone is never moved")
 
 
+class Shooter extends CharacterBody3D:
+	var bursts := 0
+	func shoot(host: Node3D) -> Projectile:
+		return Projectile.fire_blast(host, Vector3(950, 1, 950), Vector3.FORWARD, 1.0, 5.0, func(_at): bursts += 1, Color.WHITE)
+
+
+func test_a_shot_outlives_its_shooter() -> void:
+	var host := own(Node3D.new()) as Node3D
+	tree.root.add_child(host)
+	var s := Shooter.new()
+	var with_owner := s.shoot(host)
+	check(with_owner._owner_lives(), "the shooter is there")
+	with_owner._burst()
+	eq(s.bursts, 1, "so its burst counts")
+	for i in 20:
+		var late := s.shoot(host) if i == 0 else Shooter.new().shoot(host)
+		var id := late._owner_id
+		instance_from_id(id).free()
+		var over := []   # something else takes the freed memory, as in play
+		for size in range(300, 3000, 8):
+			var b := PackedByteArray()
+			b.resize(size)
+			b.fill(0xAB)
+			over.append(b)
+		check(not late._owner_lives(), "gone")
+		late._burst()   # an engine error here fails check.sh
+		check(late.is_queued_for_deletion(), "it still bursts, and hurts nobody")
+
+
 func test_a_damaged_save_is_handled_quietly() -> void:
 	var path := "user://unit_389.json"
 	var f := FileAccess.open(path, FileAccess.WRITE)
