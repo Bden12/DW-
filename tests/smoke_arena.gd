@@ -3041,6 +3041,10 @@ func _crucible_phase(player: PlayerController) -> void:
 			cr_shrines[wp.shrine] = true
 		"valve":
 			var v: Valve = d.generators[wp.valve]
+			if v.lock_text != "":   # step 381: its guard first, however far off
+				var guard := _nearest_enemy(player, 60.0)
+				_walk_to(player, guard.global_position if guard else d.custodian_room.global_position)
+				return
 			if not v.is_turned:
 				if _flat_dist(player.global_position, v.global_position) > v.talk_range - 0.5:
 					_walk_to(player, v.global_position)
