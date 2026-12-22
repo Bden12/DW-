@@ -2249,7 +2249,7 @@ func _evolve_phase(player: PlayerController) -> void:
 		_evo_t0 = phase_time
 		sibling_closed = p.locked_forms.has(&"magmaul")
 		evo_stats_ok = player.max_hp > _evo_hp_before and player.caster.slots[1].id == &"flare_burst" \
-			and player.form.specialty == Enums.WeaponType.SLASH
+			and player.form.is_specialist("Longblade")
 	if phase_frame > 3 and phase_time > _evo_t0 + EvolutionSequence.DURATION + 0.5:
 		evolved_ok = _evo_form_ok and not arena.menu.is_open() and not arena.get_tree().paused
 		next_phase("save")

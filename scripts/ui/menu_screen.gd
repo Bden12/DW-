@@ -378,7 +378,7 @@ func play_evolution(from_name: String, to_name: String) -> void:
 		close())
 
 
-## Step 253 (V9): the Forge's corruption / reroll burst ("reroll", "twist", "none") over the page.
+## Step 253 (V9): the corruption / reroll burst ("reroll", "twist", "none") over the page.
 func play_forge(kind: String) -> void:
 	add_child(ForgeFlourish.new(kind))
 
@@ -833,8 +833,8 @@ func _refresh_hero() -> void:
 		return
 	var p := hero.progress
 	_hero_name.text = hero.form.display_name
-	_hero_line.text = "Level %d  ·  %s  ·  %s specialist" % [p.level, Enums.Stage.keys()[hero.form.stage].capitalize(),
-		Enums.WEAPON_TYPE_NAMES[hero.form.specialty]]
+	_hero_line.text = "Level %d  ·  %s  ·  %s" % [p.level, Enums.Stage.keys()[hero.form.stage].capitalize(),
+		hero.form.arms_name]
 	(_hp_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = SignalPalette.get_color("hp_ok")   # Colorblind can change under an open menu
 	_hp_bar.max_value = hero.max_hp
 	_hp_bar.value = hero.hp

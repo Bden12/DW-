@@ -9,6 +9,8 @@ static func is_met(req: EvolutionRequirement, p: PlayerProgress, stats: StatBloc
 			return p.level >= req.amount
 		EvolutionRequirement.Kind.TECH:
 			return p.tech.get_tech(req.weapon_type) >= req.amount
+		EvolutionRequirement.Kind.BEST_TECH:   # step 399: a form's weapon group spans types, so any type counts
+			return p.tech.best_tech() >= req.amount
 		EvolutionRequirement.Kind.TECH_DOMINANT:
 			return p.tech.get_tech(req.weapon_type) > 0.0 and p.tech.dominant_type() == req.weapon_type
 		EvolutionRequirement.Kind.STAT:

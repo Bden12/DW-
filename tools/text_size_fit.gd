@@ -94,6 +94,7 @@ func _setup() -> void:
 			m.push("Fuse chips", func(): return GameMenus._chip_upgrade_page(m, player))],
 		["evolution", func(): GameMenus.open_evolution(m, player, arena.evolutions)],
 		["forge", func(): GameMenus.open_forge(m, player)],
+		["blightwell", func(): GameMenus.open_corruption(m, player)],
 		["modes", func(): GameMenus.open_modes(m, player, arena)],
 		["realms", func(): GameMenus.open_realm_portal(m, player, arena)],
 	]

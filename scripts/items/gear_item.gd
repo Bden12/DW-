@@ -38,7 +38,7 @@ var affixes: Array = []
 var perk: StringName = &""
 ## Step 165 (B10): how many times the Forge has rerolled a perk or affix on this piece (each costs more).
 var rerolls := 0
-## Step 169 (B11): the Forge's early corruption has been used on this piece (once; it never shatters).
+## Step 169 (B11): the Blightwell's early corruption has been used on this piece (once; it never shatters).
 var warped := false
 ## Step 154 (Builds B4): a weapon's picked mastery perks, one entry per slot (WeaponPerks ids; "" = no pick,
 ## the first unlocked one is used). One slot; an Epic or better drop rarely has two. `perk` is the rolled one.

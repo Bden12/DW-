@@ -399,7 +399,7 @@ static func gear_entries(c: Dictionary) -> Array:
 		["Same chip twice", "Equal chips stack in your bag and can be upgraded."],
 		["Upgrading", "Alpha → Beta: %d shards and %d copies; Beta → Gamma: %d shards and %d copies (Shardkeeper)." % [Tuning.CHIP_UPGRADE_SHARDS[0], Tuning.CHIP_UPGRADE_DUPES, Tuning.CHIP_UPGRADE_SHARDS[1], Tuning.CHIP_UPGRADE_DUPES]],
 		["Prices", "Alpha %d gold, Beta %d, Gamma %d" % [Tuning.PRICE_CHIP[0], Tuning.PRICE_CHIP[1], Tuning.PRICE_CHIP[2]]],
-		["Sapstones", "%s (from the gate siege). A sapstone grafts a small passive onto a loose chip (%s); it also pays for a Forge reroll or corruption." % [" / ".join(Sapstones.GRADE_NAMES), ", ".join(Sapstones.ORDER.map(func(k): return Sapstones.GRAFTS[k].name))]]], true)
+		["Sapstones", "%s (from the gate siege). A sapstone grafts a small passive onto a loose chip (%s); it also pays for a Forge reroll or a corruption at the Blightwell." % [" / ".join(Sapstones.GRADE_NAMES), ", ".join(Sapstones.ORDER.map(func(k): return Sapstones.GRAFTS[k].name))]]], true)
 	var worn := 0
 	for g in p.equipment.pieces():
 		worn += g.chip_count()
@@ -444,13 +444,14 @@ static func gear_entries(c: Dictionary) -> Array:
 	out.append(_glass_entry(c))
 	out.append(_spell_gear_entry(c))
 	out.append(_forge_entry(c))
+	out.append(_corruption_entry(c))
 	out.append(_chest_entry(c))
 	# Tech.
 	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
 	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level × mode" % B.num(Tuning.TECH_PER_HIT))
 	tb += B.table(["Tech", "Curve", "Hit bonus"], [0, 150, 400, 800, 1300, 1900, 2600].map(func(t): return [str(t), B.mult(TechProgress.curve_factor(t)), B.mult(DamageCalc.tech_mult(t))]))
 	tb += B.table(["Factor", "Value"], [
-		["Specialty type", B.mult(Tuning.SPECIALTY_MULT)],
+		["Weapon your form specialises in", B.mult(Tuning.SPECIALTY_MULT)],
 		["Blocked hit", B.mult(Tuning.BLOCKED_TECH_MULT)],
 		["Catch-up (type below %s of your best)" % B.pct(Tuning.CATCHUP_FRACTION), B.mult(Tuning.CATCHUP_TECH_MULT)],
 		["Enemies over Lv %d, while under %d tech" % [Tuning.TECH_LATE_ENEMY_LV, int(Tuning.TECH_LATE_BELOW)], B.mult(Tuning.TECH_LATE_MULT)],
@@ -533,7 +534,7 @@ static func _affix_entry(c: Dictionary) -> Dictionary:
 ## Glass chips and perks (step 169).
 static func _glass_entry(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("Glass gear is a trade: a big upside, and you take more damage from everything while you wear it. Glass chips and glass perks drop from Hard up; on any mode the Forge's corruption can twist a perk into glass. Every downside adds up.")
+	var b := B.p("Glass gear is a trade: a big upside, and you take more damage from everything while you wear it. Glass chips and glass perks drop from Hard up; on any mode the Blightwell's corruption can twist a perk into glass. Every downside adds up.")
 	var prow := []
 	for id in Tuning.GLASS_PERKS:
 		prow.append([GlassPerks.display_name(id), String(Tuning.GLASS_PERKS[id].slot).capitalize(), GlassPerks.describe(id).trim_prefix("GLASS: ")])
@@ -593,19 +594,13 @@ static func _uniques_entry(c: Dictionary) -> Dictionary:
 	return _e("Boss uniques", "relic", b, "COLLECTION %d/%d" % [found, total])
 
 
-## The Forge's reroll and early corruption (steps 165, 169).
+## The Forge's reroll, masterwork and stock (steps 165, 205).
 static func _forge_entry(_c: Dictionary) -> Dictionary:
 	var b := B.p("At the Forge you can change ONE rolled perk or ONE affix on a piece of gear; everything else on it stays as it is. Pay first, see the new roll next to the old one, then keep either. The price is spent either way. Pay with a Sapstone of the item's tier (%s) or, for a weapon, with its family's components, plus gold. Every reroll of the same item costs %s more of the base, up to %s." % [
 		"Alpha %s, Beta %s, Gamma and up %s" % Sapstones.GRADE_NAMES, B.pct(Tuning.REROLL_STEP), B.mult(Tuning.REROLL_MAX_MULT)])
 	b += B.table(["Grade"] + Enums.GRADE_NAMES.map(func(g): return g), [
 		["Reroll gold (first)"] + Tuning.REROLL_GOLD.map(func(v): return str(v)),
-		["or components"] + Tuning.REROLL_COMPONENTS.map(func(v): return str(v)),
-		["Corruption gold"] + Tuning.CORRUPT_GOLD.map(func(v): return str(v))])
-	b += B.h("Corruption") + B.p("A gamble, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist marks the piece warped, and a warped piece can't be corrupted again; if nothing happens, it may try again.")
-	b += B.table(["Outcome", "Chance", "What happens"], [
-		["Reroll", B.pct(Tuning.CORRUPT_ODDS.reroll), "one random perk or affix changes"],
-		["Twist", B.pct(Tuning.CORRUPT_ODDS.twist), "the perk becomes a glass perk: a big upside, and you take more damage"],
-		["Nothing", B.pct(Tuning.CORRUPT_ODDS.none), "the price is spent and nothing changes"]])
+		["or components"] + Tuning.REROLL_COMPONENTS.map(func(v): return str(v))])
 	# Step 205: masterwork and the Forge's stock.
 	b += B.h("Masterwork") + B.p("Any piece, worn or in the bag, goes up one Mk at a time to Mk %d. Each Mk adds %s to the piece's own ATK or armor stats (Mk %d: %s). Gold climbs ×%s a Mk, and Mk %s also take a Sapstone of its tier. Nothing can fail; the Mks leave with the piece if you sell or dismantle it, and never change its price." % [
 		Tuning.MASTERWORK_MAX, B.pct(Tuning.MASTERWORK_PER_LEVEL), Tuning.MASTERWORK_MAX, B.pct(Tuning.MASTERWORK_PER_LEVEL * Tuning.MASTERWORK_MAX),
@@ -618,7 +613,20 @@ static func _forge_entry(_c: Dictionary) -> Dictionary:
 	b += B.p("Forge stock: Sapstones %s gold (Rough / Clear / Radiant), any weapon family's component %d gold." % [
 		" / ".join(Tuning.FORGE_SAPSTONE_PRICE.map(func(v): return str(v))), Tuning.FORGE_COMPONENT_PRICE])
 	b += B.note("The Forge also upgrades Prime weapons and switches their effects (see Prime gear), and opens targeted chests.")
-	return _e("The Forge: reroll, corruption and masterwork", "upgrade", b, "CRAFTING")
+	return _e("The Forge: reroll and masterwork", "upgrade", b, "CRAFTING")
+
+
+## The Blightwell's corruption (steps 169, 398).
+static func _corruption_entry(_c: Dictionary) -> Dictionary:
+	var b := B.p("The Blightwell stands south of the Services street in camp. Corruption is a gamble, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist marks the piece warped, and a warped piece can't be corrupted again; if nothing happens, it may try again.")
+	b += B.table(["Outcome", "Chance", "What happens"], [
+		["Reroll", B.pct(Tuning.CORRUPT_ODDS.reroll), "one random perk or affix changes"],
+		["Twist", B.pct(Tuning.CORRUPT_ODDS.twist), "the perk becomes a glass perk: a big upside, and you take more damage"],
+		["Nothing", B.pct(Tuning.CORRUPT_ODDS.none), "the price is spent and nothing changes"]])
+	b += B.table(["Grade"] + Enums.GRADE_NAMES.map(func(g): return g), [
+		["Gold"] + Tuning.CORRUPT_GOLD.map(func(v): return str(v))])
+	b += B.note("The glass perks a twist can give are in Glass gear. Sapstones come from the gate siege or the Forge's stock.")
+	return _e("The Blightwell: corruption", "corrupt", b, "CRAFTING")
 
 
 ## Targeted goal chests and the Curio Trader (step 165).
@@ -653,7 +661,7 @@ static func _guide_entry(c: Dictionary) -> Dictionary:
 		["Minor trait", "Evolution Shrine", "free, once per form", "No"],
 		["Weapon and favourites", "Bag, weapons page (F marks a favourite, Z cycles)", "drops, shops", "Any time outside a swing"],
 		["Mastery perk", "Weapons page (P)", "tech with the type", "Any time"],
-		["Rolled perk, affix", "Comes with the drop", "-", "Forge reroll or corruption"],
+		["Rolled perk, affix", "Comes with the drop", "-", "Forge reroll, Blightwell corruption"],
 		["Chips", "Bag, gear sockets", "drops, Chip Shop, fusion", "Free to take out"],
 		["Relics", "Gear page, two slots", "goals, drops", "Any time; slot 2 after the first Leviathan clear"],
 		["Spells", "Gear page, Spells row", "form spells, armor grants", "Any time"],
@@ -673,7 +681,7 @@ static func _guide_entry(c: Dictionary) -> Dictionary:
 ## Step 184: the forms, their numbers, and how to reach each.
 static func _forms_entry(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("You are a creature, not a class. Each form has its own stats, growth per level, specialty weapon type (its tech grows faster), resistances and spells. Evolving is permanent; the evolution page at the Evolution Shrine shows each requirement and whether you meet it.")
+	var b := B.p("You are a creature, not a class. Each form has its own stats, growth per level, specialty weapons (tech grows faster with them), resistances and spells. Evolving is permanent; the evolution page at the Evolution Shrine shows each requirement and whether you meet it.")
 	var rows: Array = []
 	for id in SliceContent.FORM_IDS:
 		var f := SliceContent.form(id)
@@ -682,13 +690,13 @@ static func _forms_entry(c: Dictionary) -> Dictionary:
 		for e in range(1, 6):
 			if f.base_stats.resistances[e] != 0.0:
 				res.append("%s %+d" % [ChipDef.ELEMENT_NAMES[e], roundi(f.base_stats.resistances[e])])
-		rows.append([f.display_name + (" ◄ you" if id == p.form_id else ""), Enums.WEAPON_TYPE_NAMES[f.specialty],
+		rows.append([f.display_name + (" ◄ you" if id == p.form_id else ""), f.arms_name,
 			"HP %s, STR %s, DEF %s, SPD %s" % [B.num(st.hp), B.num(st.strength), B.num(st.defense), B.num(st.speed)],
 			"+%s HP, +%s STR a level" % [B.num(f.growth.hp), B.num(f.growth.strength)], ", ".join(res),
 			", ".join(f.spells.map(func(sp): return SliceContent.spell(sp).display_name))])
 	b += B.table(["Form", "Specialty", "At Lv 1", "Growth", "Resistance", "Spells"], rows)
 	for id in SliceContent.FORM_IDS:
-		b += B.p("%s: %s" % [SliceContent.form(id).display_name, SliceContent.form(id).blurb])
+		b += B.p("%s: %s %s: %s." % [SliceContent.form(id).display_name, SliceContent.form(id).blurb, SliceContent.form(id).arms_name, SliceContent.form(id).arms_text()])
 	b += B.h("Evolutions")
 	var s: StatBlock = c.stats
 	for evo in SliceContent.evolutions():
@@ -998,7 +1006,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Value", ", ".join(Tuning.FODDER_GRADE_VALUE.map(func(v): return str(v)))],
 				["Rarity", ", ".join(Tuning.FODDER_RARITY_VALUE.map(func(v): return B.mult(v)))]], true)
 			b += B.note("Spire Cores are needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))
-			b += B.p("The Forge does more: it switches a Prime weapon's effects (Modifiers and modes, Prime gear), rerolls one perk or affix on any piece, masterworks any piece, sells Sapstones and components, corrupts a piece once for a gamble, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll, corruption and masterwork, and Targeted chests and the Curio Trader.")
+			b += B.p("The Forge does more: it switches a Prime weapon's effects (Modifiers and modes, Prime gear), rerolls one perk or affix on any piece, masterworks any piece, sells Sapstones and components, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll and masterwork, and Targeted chests and the Curio Trader.")
 			return b
 		"shardkeeper":
 			var rows := []
@@ -1027,7 +1035,8 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.table(["Station", "What it is for"], [
 				["Realm Portal", "Takes you to a region's field, or to a gate waystone you have touched. Regions open as you clear the last one."],
 				["Shardkeeper", "Bank shards; passive, element and ascendancy trees; chip upgrades and fusion; the Ledger of goals."],
-				["Forge", "Prime upgrades and effect switches, rerolls, corruption, targeted chests."],
+				["Forge", "Prime upgrades and effect switches, rerolls, masterwork, targeted chests."],
+				["Blightwell", "Corrupt a piece once: a gamble for gold and a Sapstone. It never breaks the item."],
 				["Evolution Shrine", "Evolve when you meet a path's requirements; pick a minor trait."],
 				["Mode Stone", "Switch difficulty mode. Hard opens when the Zenith Sovereign falls; each mode after when it falls on the one before."],
 				["Distortion Engine", "From Hard: arm a Distorted run of a dungeon you have cleared."],
