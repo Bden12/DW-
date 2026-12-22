@@ -98,6 +98,11 @@ func add_trauma(amount: float) -> void:
 	trauma = clampf(trauma + amount, 0.0, 1.0)
 
 
+## The Camera distance option changed while this camera is up.
+func use_base_distance() -> void:
+	distance = base_distance
+
+
 func clear_frame() -> void:
 	_framing = false
 

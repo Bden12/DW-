@@ -30,6 +30,8 @@ var chips: Array = []
 var bought: bool = false
 ## The player locked it: it can't be sold, dismantled, destroyed or used as forge fodder.
 var locked: bool = false
+## Step 377: found or awarded and not yet looked at in a menu (saved; shop buys and older saves' gear are not).
+var is_new: bool = false
 ## Bonus affixes: {"kind": "stat"|"res"|"crit", "key": int, "value": float}
 var affixes: Array = []
 ## Step 129: a rolled armor perk (ArmorPerks id; "" = none). Drops roll one; shop armor has none.

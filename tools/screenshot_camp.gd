@@ -131,7 +131,7 @@ func _process(_delta: float) -> bool:
 				m.push("Equipment", func(): return GameMenus.equipment_page(m, player))
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
-			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter":   # root: the pause menu's first page (step 354)
+			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "options":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -143,8 +143,12 @@ func _process(_delta: float) -> bool:
 				inv.add_gear(GearItem.of_armor(SliceContent.armor("Bark Plate", Enums.Grade.BETA), Enums.Rarity.EPIC, 1))
 				player.recompute_stats()
 				var m: MenuScreen = arena.menu
+				for g in inv.gear.slice(2):   # step 377: the extra pieces are fresh loot
+					g.is_new = view in ["bag", "weapons", "baglist"]
 				GameMenus.open_bag(m, player, arena)
-				if view != "root":
+				if view == "options":   # step 376: the pause menu's Options
+					m.push("Options", func(): return GameMenus.options_page(m))
+				if view != "root" and view != "options":
 					m.push("Equipment", func(): return GameMenus.equipment_page(m, player, arena))
 				if view in ["weapons", "masteries"]:
 					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player))

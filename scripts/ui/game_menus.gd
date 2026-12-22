@@ -52,6 +52,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon") if g.is_weapon() else g.armor.slot_name()],
 		"equipped": eq.is_equipped(g), "locked": g.locked,
+		"new_of": g,   # step 377: the row shows NEW until it has been highlighted (MenuScreen._see_new)
 		"on_lock": func(): g.locked = not g.locked}
 	# Gear with chips in it: the C key / pad R3 takes them all out (the menu asks first).
 	if g.chip_count() > 0:
@@ -76,6 +77,20 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 ## say what the group is; the icon (and rarity pips) back up the colour.
 static func header_row(name: String, count: int, icon: String, color: Color = UiStyle.AQUA, pips: int = 0) -> Dictionary:
 	return {"header": true, "disabled": true, "text": name, "tag": str(count), "icon": icon, "color": color, "pips": pips, "desc": ""}
+
+
+## Step 377: a row's tag with how many of `items` are NEW in front ("2 NEW  ·  7 / 60"), or as it was.
+static func new_tag(items: Array, tag: String) -> String:
+	var n := Inventory.new_count(items)
+	return "%d NEW  ·  %s" % [n, tag] if n > 0 else tag
+
+
+## The same on a row whose name needs the room: the slot's name gives way to `short` while anything is new.
+static func short_new_tag(items: Array, tag: String, short: String) -> String:
+	var n := Inventory.new_count(items)
+	if n == 0:
+		return tag
+	return "%d NEW" % n + (" · " + short if short != "" else "")
 
 
 ## BagSort.groups as one flat list: each group's header row (a Dictionary), then its GearItems.
@@ -115,12 +130,14 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	var p := player.progress
 	var out: Array = []
 	out.append({"text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
-		"tag": "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity],
+		"tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
 		"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
 		"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
 	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
 	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
+	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
+		"action": func(): menu.push("Options", func(): return options_page(menu))})
 	if scene:
 		out.append({"text": "Controls", "icon": "controls", "desc": controls_text(), "rich": true})
 		out.append({"text": "Save game", "icon": "save",
@@ -140,13 +157,60 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	return out
 
 
+## Menu > Options (step 376): the title screen's options (OptionRows). Left / right changes a value, Select
+## steps it; either applies and saves at once.
+static func options_page(menu: MenuScreen) -> Array:
+	var out: Array = OptionRows.options().map(func(e): return _option_entry(e))
+	out.append({"text": "Controls", "desc": "Rebind the keyboard, mouse and gamepad.",
+		"action": func(): menu.push("Controls", func(): return controls_page(menu))})
+	return out
+
+
+static func _option_entry(e: Dictionary) -> Dictionary:
+	var volume: bool = e.kind == "volume"
+	var value: String = "%d%%" % roundi(float(GameSettings.get_value(e.key)) * 100.0) if volume else e.get.call()
+	var change := func(dir: int):
+		if volume:
+			GameSettings.step_volume(e.key, dir)
+		else:
+			e.step.call(dir)
+		GameSettings.save_to()
+	return {"text": e.text, "desc": e.desc, "tag": value, "tag_color": UiStyle.AQUA, "on_step": change,
+		"action": func(): change.call(1)}
+
+
+static func controls_page(menu: MenuScreen) -> Array:
+	var open := func(_id: String, heading: String, kind: String, extra: bool):
+		menu.push(heading.capitalize(), func(): return binds_page(menu, kind, extra))
+	return OptionRows.controls(open).map(func(e):
+		if e.get("kind", "") != "choice":
+			return e
+		var step: Callable = e.step
+		return {"text": e.text, "desc": e.desc, "tag": e.get.call(), "tag_color": UiStyle.AQUA,
+			"on_step": step, "action": func(): step.call(1)})
+
+
+static func binds_page(menu: MenuScreen, kind: String, extra: bool) -> Array:
+	# The row waiting for input, kept on the menu so the rebuilt page can say so.
+	var waiting := func() -> String: return menu.get_meta("capture", "") if menu.is_capturing() else ""
+	var begin := func(act: String, k: String):
+		var id := act + "|" + k
+		menu.set_meta("capture", id)
+		Sfx.ui("ui_confirm", -6.0)
+		menu.capture(func(event: InputEvent) -> bool:
+			var done := OptionRows.capture_input(id, event)
+			return done == OptionRows.Capture.CANCELLED or done == OptionRows.Capture.BOUND)
+	return OptionRows.binds(kind, extra, waiting, begin).map(func(e):
+		return {"text": e.text, "desc": e.desc, "tag": e.get.call(), "action": e.action})
+
+
 ## Menu > Equipment: what you wear and every page about your build (step 354).
 static func equipment_page(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
 	var p := player.progress
 	var eq := p.equipment
 	var out: Array = []
 	var tline := StatHelp.tech_line(p.tech, eq.weapon.weapon.type)
-	var held := gear_entry(player, eq.weapon, {"text": eq.weapon.full_name(), "tag": "WEAPON", "equipped": false,
+	var held := gear_entry(player, eq.weapon, {"text": eq.weapon.full_name(), "tag": short_new_tag(p.inventory.weapons(), "WEAPON", ""), "equipped": false,
 		"subtitle": tline, "action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player, menu))})
 	held.sections.append({"title": "Tech", "lines": [StatHelp.what("TECH")], "last": true})
 	out.append(held)
@@ -154,10 +218,11 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		var worn: GearItem = eq.core if slot == ArmorDef.Slot.CORE else eq.board
 		var label: String = SLOT_NAMES[1 + slot]
 		var go := func(): menu.push("Choose an %s" % label, func(): return _armor_page(player, slot))
+		var slot_tag := short_new_tag(p.inventory.armor(slot), label.to_upper(), "CORE" if slot == ArmorDef.Slot.CORE else "BOARD")
 		if worn:
-			out.append(gear_entry(player, worn, {"tag": label.to_upper(), "equipped": false, "action": go}))
+			out.append(gear_entry(player, worn, {"tag": slot_tag, "equipped": false, "action": go}))
 		else:
-			out.append({"text": "(nothing worn)", "desc": "Nothing worn. Pick one from your bag.", "tag": label.to_upper(),
+			out.append({"text": "(nothing worn)", "desc": "Nothing worn. Pick one from your bag.", "tag": slot_tag,
 				"icon": "core" if slot == ArmorDef.Slot.CORE else "board", "action": go})
 	var off1: bool = player.relic != null and not player.relic.active_for(player.weapon)   # a word besides the colour
 	out.append({"text": ("(inactive) " if off1 else "") + player.relic.display_name if player.relic else "(no relic)",
@@ -180,7 +245,7 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 	out.append({"text": "Stats", "icon": "stats", "desc": _stats_text(player), "rich": true,
 		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
 		"action": func(): menu.push("Stats: what each number does", func(): return _stats_page(player))})
-	out.append({"text": "Everything in the bag", "icon": "bag", "tag": "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity],
+	out.append({"text": "Everything in the bag", "icon": "bag", "tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
 		"desc": "Look through all your weapons and armor.",
 		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene))})
 	out.append({"text": "Mark to sell or dismantle", "icon": "bag", "tag": "BULK",
@@ -465,7 +530,7 @@ static func controls_text() -> String:
 	rows.append(["Mark favourite weapon (weapons page)", "F", PlayerInput.pad_text("L3")])
 	rows.append(["Pick disk slot", ", ".join(["disk1", "disk2", "disk3", "disk4"].map(func(a): return PlayerInput.describe(a, "key"))), "-"])
 	rows.append(["This list", "H", "Bag: Controls"])
-	rows.append(["Change any of these", "Title screen: Options > Controls", ""])
+	rows.append(["Change any of these", "Menu or title: Options > Controls", ""])
 	var dim := UiStyle.hex(UiStyle.FAINT)
 	var out := "[table=3][cell][color=#%s]ACTION    [/color][/cell][cell][color=#%s]KEYBOARD    [/color][/cell][cell][color=#%s]PAD[/color][/cell]" % [dim, dim, dim]
 	for r in rows:

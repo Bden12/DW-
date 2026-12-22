@@ -40,8 +40,8 @@ Batches 1 and 2 don't share a hot file, so they can run side by side once M4 is 
 | All four quick slots use the same disk icon | U2 | ✅ step 378 |
 | The message log holds six lines and drops the oldest, so loot can push out "Bag full" | U3 | ✅ step 380 |
 | The controls help opens with H only and its hint always says "H", also on a pad | U3 | ✅ step 380 |
-| Options are on the title screen only; reaching them ends a dungeon run | U4 | open |
-| Nothing marks which gear is new | U5 | open |
+| Options are on the title screen only; reaching them ends a dungeon run | U4 | done (Step 376) |
+| Nothing marks which gear is new | U5 | done (Step 377) |
 | Goals are only visible at the Shardkeeper and in the Compendium | U6 | open |
 | Changing builds means changing every piece by hand | U7 | open |
 | Several HUD labels are 13 px on the 1600 x 900 canvas, with no size option | U8 | open |
