@@ -346,6 +346,7 @@ func _initialize() -> void:
 			push_error("--spire found neither %s nor %s" % [SPIRE_ENTRY, SPIRE_ENTRY_FIXTURE])
 			quit(1)
 			return
+		_stage_entry(entry)
 		if late_only:   # what the Spire run would have left: its first clear and its core
 			entry.record_clear(DrownedSpire.ID, 900.0, Enums.Mode.NORMAL)
 			entry.inventory.add_material(Tuning.PRIME_MATERIAL)
@@ -357,6 +358,7 @@ func _initialize() -> void:
 			print("FAIL --region %s: no entry fixture %s" % [region_key, fx])
 			quit(1)
 			return
+		_stage_entry(entry)
 		SaveService.save(entry, SMOKE_SAVE)
 	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
 	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
@@ -372,6 +374,30 @@ func _initialize() -> void:
 	# SMOKE_START=<phase> skips ahead (for debugging one phase).
 	if OS.get_environment("SMOKE_START") != "":
 		phase = OS.get_environment("SMOKE_START")
+
+
+## `--stage <key>[:<tier>]` (step 385, with --spire or --region): the bot starts as that row of BuildStages (tier `expected`
+## unless named), in that row's mode, e.g. `--spire --stage hard`. `--line magmaul` for the other form, `--lv N` moves the level.
+func _stage_entry(p: PlayerProgress) -> void:
+	var want := _flag_value("--stage").split(":")
+	var s := BuildStages.stage(StringName(want[0]))
+	if s.is_empty():
+		return
+	var tier := StringName(want[1]) if want.size() > 1 else &"expected"
+	var line := StringName(_flag_value("--line")) if _flag_value("--line") != "" else &"pyrefang"
+	p.level = int(_flag_value("--lv")) if _flag_value("--lv") != "" else int(s.level)
+	p.xp = 0
+	p.mode = s.mode
+	p.inventory.gear.clear()
+	p.equipment = Equipment.new()
+	p.fav_weapons = [null, null, null, null]
+	p.tree_nodes.clear()
+	p.ascendancy.clear()
+	for m in range(1, int(s.mode) + 1):
+		if not p.modes_unlocked.has(m):
+			p.modes_unlocked.append(m)
+	BuildStages.equip_kit(p, BuildStages.KITS[s.key][tier], BuildStages.form_at(s.key, line), &"crit", s.key != &"spire")
+	print("STAGE %s:%s %s Lv %d mode %d" % [s.key, tier, line, p.level, p.mode])
 
 
 ## The `--build` preset onto the player (trees, ascendancy, element tree, chips, perk, relics).

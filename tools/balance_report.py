@@ -116,6 +116,20 @@ def main():
                   f" a person's fight {fight / n * PERSON_PACE:4.0f} s:"
                   f" skilled {sk / att * person:4.0f}%  dodger {dg / att * person:4.0f}%  (Normal accepted: skilled ~630%, GDD 09 step 235)")
 
+    print("\n== Where the skilled player's damage comes from: share of max HP (hits, biggest blow), top five")
+    for a in sorted({a for r in runs for a in r["hits"]}):
+        tot, hits, top, n = defaultdict(float), defaultdict(int), defaultdict(float), 0
+        for r in runs:
+            if a in r["hits"]:
+                n += 1
+                for who, (sh, k, big) in r["hits"][a].get("by", {}).items():
+                    tot[who] += sh
+                    hits[who] += k
+                    top[who] = max(top[who], big)
+        best = sorted(tot, key=lambda w: -tot[w])[:5]
+        if best:
+            print(f"  {a:18s}" + ", ".join(f"{w} {tot[w] / n * 100:.0f}% ({hits[w] / n:.0f}, {top[w] * 100:.0f}%)" for w in best))
+
     print("\n== Would-be knock-outs and disks per run (4 HP disks, drink below 35%)")
     for n in ("bot", "dodger", "skilled"):
         for r in runs:

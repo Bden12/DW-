@@ -6,6 +6,7 @@ extends SceneTree
 ##
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/power_table.gd [-- form=magmaul kind=crit play=charge
 ##       save=<path to a save> at=skyreach   (adds that save as a row at that stage, tier "save")
+##       (always ends with BOSSES: nonstop seconds to kill every boss on every mode, thin / expected / strong)
 ##       csv=<out.csv>   write=fixtures     (writes tests/fixtures/<region>_entry.json from the expected tier)]
 ##
 ## Columns: dps = damage a second after the enemy's defence; regular / elite / boss = seconds to kill the stage's middle
@@ -157,6 +158,7 @@ func _report(csv: String) -> void:
 		out.append(",".join([c.stage.key, c.tier, c.stage.est, pc.progress.level, c.elv, c.mid, roundi(pc.max_hp), roundi(st.defense),
 			roundi(pc.weapon_item.shown_atk()), roundi(st.strength), roundi(dps), snappedf(x, 0.01), snappedf(reg, 0.01),
 			snappedf(elite, 0.1), roundi(boss), snappedf(blows, 0.1)].map(func(v): return str(v))))
+	_boss_grid()
 	print("* = an estimated stage (no measured arrival yet)\n%d off target" % off)
 	if csv != "":
 		var f := FileAccess.open(csv, FileAccess.WRITE)
@@ -179,3 +181,43 @@ func _write_fixtures() -> void:
 		p.ascendancy.clear()
 		BuildStages.equip_kit(p, BuildStages.KITS[key][&"expected"], BuildStages.form_at(key, line), kind, true)
 		print("%s %s" % ["wrote" if SaveService.save(p, path) else "FAILED", path])
+
+
+## Step 385: every boss in every mode. Levels a region is met at (Hard's are the Hard start plus what the bot gained per dungeon; Very
+## Hard's and Nightmare's are guesses); damage a second between two measured rows is interpolated by level.
+const BOSSES := {"saltmere": ["Sluiceguard", "Spire Leviathan"], "gloamfen": ["Thornwarden", "Gloam Matriarch"],
+	"aetherworks": ["Patient Nine", "Custodian", "Specimen Zero"], "skyreach": ["Solarch", "Lunarch", "Astrarch", "Zenith Sovereign"]}
+const MET_AT := {"saltmere": [8, 60, 87, 99], "gloamfen": [18, 66, 91, 99], "aetherworks": [44, 74, 95, 99], "skyreach": [54, 80, 98, 99]}
+
+
+func _boss_grid() -> void:
+	var raw := {}
+	for tier in BuildStages.TIERS:
+		raw[tier] = []
+		for c in cells:
+			if c.tier == tier:
+				raw[tier].append([c.pc.progress.level, (POOL - c.enemy.hp) / SECS / DamageCalc.mitigation(c.def)])
+	print("\nBOSSES: nonstop seconds to kill, thin / expected / strong (a boss's openings, dives and shields come on top)")
+	print("%-18s %s" % ["", " ".join(Enums.MODE_NAMES.map(func(m): return "%-22s" % m))])
+	for region in BOSSES:
+		for b in BOSSES[region]:
+			var cols: Array = []
+			for m in 4:
+				var plv: int = MET_AT[region][m]
+				var r := RegionDef.by_key(region)
+				var band := r.dungeon_band_for(m)
+				var e := SliceContent.make_enemy(b)
+				e.setup(b, Difficulty.enemy_level(band.x, band.y, plv, m) + BOSS_LEAD, Enums.Variant.NORMAL, 3, m)
+				var ts: Array = BuildStages.TIERS.map(func(t): return "%d" % roundi(e.max_hp / (_at_level(raw[t], plv) * DamageCalc.mitigation(e.stats.defense))))
+				cols.append("%-22s" % (" / ".join(ts)))
+				e.free()
+			print("%-18s %s" % [b, " ".join(cols)])
+
+
+## Damage a second at player level `lv`, on a log line between the rows either side.
+func _at_level(rows: Array, lv: float) -> float:
+	for i in range(1, rows.size()):
+		if lv <= rows[i][0]:
+			var t := clampf((lv - rows[i - 1][0]) / float(rows[i][0] - rows[i - 1][0]), 0.0, 1.0)
+			return exp(lerpf(log(rows[i - 1][1]), log(rows[i][1]), t))
+	return rows[-1][1]
