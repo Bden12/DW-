@@ -583,7 +583,7 @@ func _animate(_delta: float) -> void:
 					col = Color(GroundFx.DANGER, 0.9 if int(tick * 12.0) % 2 == 0 else 0.3)
 				elif ll == &"live":
 					thick = LINE_W * 2.0
-					col = LINE_HOT if int(tick * 20.0) % 3 != 0 else LINE_HOT.lerp(Color.WHITE, 0.5)   # live lines are red (the Star palette)
+					col = LINE_HOT if int(tick * 20.0) % 3 != 0 else LINE_HOT.lightened(0.2)   # live lines are red (the Star palette)
 				m.visible = ll != &"off"
 				(m.material_override as StandardMaterial3D).albedo_color = col
 				m.mesh.size = Vector3(thick, thick, (b - a).length())

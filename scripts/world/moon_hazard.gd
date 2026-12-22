@@ -71,12 +71,12 @@ var _slab: MeshInstance3D
 var _rim: MeshInstance3D
 var _core: MeshInstance3D
 var _swirl: MeshInstance3D
-var _wall: MeshInstance3D
+var _wall: WaveRing             # TIDE: the wave; WELL: the ring drawn in
 var _foot: MeshInstance3D
 var _motes: MultiMeshInstance3D
-var _wall_mat: StandardMaterial3D
 var _slab_mat: StandardMaterial3D
 var _built := false
+var _well_was := &""
 var _beat := 0.0                # BRIDGE: the flicker's own clock (it quickens)
 
 
@@ -439,6 +439,9 @@ func _build() -> void:
 				Color(GroundFx.DANGER, 0.0), 0.14, 0.05)
 			_core.visible = false
 			add_child(_core)
+			_wall = WaveRing.make(WELL_COL, WELL_COL, 0.28, 0.25)
+			_wall.position.y = 0.05
+			add_child(_wall)
 		Kind.BRIDGE:
 			_slab_mat = StandardMaterial3D.new()
 			_slab_mat.albedo_color = Color(0.78, 0.86, 1.0, 0.92)
@@ -470,23 +473,8 @@ func _build() -> void:
 			_body.add_child(cs)
 			add_child(_body)
 		Kind.TIDE:
-			_wall_mat = StandardMaterial3D.new()
-			_wall_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			_wall_mat.albedo_color = Color(TIDE_COL, 0.35)
-			_wall_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			_wall_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-			_wall = MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 1.0
-			cm.bottom_radius = 1.0
-			cm.height = TIDE_HEIGHT
-			cm.cap_top = false
-			cm.cap_bottom = false
-			cm.radial_segments = 48
-			_wall.mesh = cm
-			_wall.material_override = _wall_mat
-			_wall.position.y = TIDE_HEIGHT * 0.5
-			_wall.visible = false
+			_wall = WaveRing.make(TIDE_COL, GroundFx.DANGER, LaserHazard.BODY_R, TIDE_HEIGHT)   # a wave as tall as it must be jumped
+			_wall.position.y = 0.04
 			add_child(_wall)
 			_core = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.CLOSING, Vector2(TIDE_REACH, 0), GroundFx.DANGER,
 				Color(GroundFx.DANGER, 0.0), 0.14, 0.04)
@@ -537,6 +525,13 @@ func _animate(_delta: float) -> void:
 			if l == &"warn":
 				var u: float = _cycle().u - WELL_REST * _dead()
 				GroundFx.set_param(_core, &"progress", clampf(u / WELL_PULL, 0.0, 1.0))
+				var draw := fposmod(u * 1.4, 1.0)   # rings run inward: which way it takes you
+				_wall.pose(WELL_RADIUS * (1.0 - draw * draw), sin(draw * PI))
+			else:
+				_wall.pose(0.0, 0.0)
+			if l == &"live" and _well_was != &"live":
+				WaveRing.pulse(self, global_position if is_inside_tree() else position, WELL_CORE * 0.5, WELL_RADIUS, 0.45, WELL_COL, 0.8)
+			_well_was = l
 		Kind.BRIDGE:
 			# Step 386: it beats faster and thinner as it goes, sinks away, and gathers again out of the outline before it holds.
 			# What you can stand on is never drawn as less than a clear slab, and a gathering one is plainly a ghost.
@@ -568,10 +563,7 @@ func _animate(_delta: float) -> void:
 			_foot.visible = l != &"idle"   # where it comes back to: a pale dashed outline, in the gap
 		Kind.TIDE:
 			var r := wave_radius()
-			_wall.visible = r > 0.0
-			if r > 0.0:
-				_wall.scale = Vector3(r, 1.0, r)
-				_wall_mat.albedo_color = Color(TIDE_COL, 0.45 * (1.0 - r / TIDE_REACH) + 0.1)
+			_wall.pose(maxf(r, 0.0), 1.0 if r > 0.0 else 0.0)   # as plain at its last metre as at its first: it hurts the same
 			_core.visible = l == &"warn"
 			if l == &"warn":
 				var u: float = _cycle().u - TIDE_REST * _dead()

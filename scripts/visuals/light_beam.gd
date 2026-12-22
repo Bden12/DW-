@@ -20,8 +20,9 @@ static var _ball: SphereMesh
 var _segs: Array = []      # [{core, glow}]
 var _flares: Array = []
 var _core_mat: StandardMaterial3D
-var _glow_mat: StandardMaterial3D
-var _flare_mat: StandardMaterial3D
+var _glow_mat: ShaderMaterial
+var _flare_mat: ShaderMaterial
+static var _soft: Shader
 
 
 static func make(p_color: Color = SUN, p_core: float = 0.07, p_glow: float = 0.26) -> LightBeam:
@@ -41,19 +42,32 @@ func _init() -> void:
 func _materials() -> void:
 	if _core_mat != null:
 		return
-	_core_mat = _mat(color.lerp(Color.WHITE, 0.65), 1.0, false)
-	_glow_mat = _mat(color, 0.3, true)
-	_flare_mat = _mat(color.lerp(Color.WHITE, 0.3), 0.45, true)
+	_core_mat = StandardMaterial3D.new()
+	_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_core_mat.albedo_color = color.lerp(Color.WHITE, 0.65)
+	_core_mat.disable_receive_shadows = true
+	_glow_mat = _soft_mat(color)
+	_flare_mat = _soft_mat(color.lerp(Color.WHITE, 0.3))
 
 
-static func _mat(c: Color, a: float, add: bool) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(c, a)
-	m.disable_receive_shadows = true
-	if add:
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+## Light round the core: bright where you look straight through it, nothing at its rim, so it has no edge.
+static func _soft_mat(c: Color) -> ShaderMaterial:
+	if _soft == null:
+		_soft = Shader.new()
+		_soft.code = "shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_back;
+uniform vec4 col : source_color = vec4(1.0);
+uniform float power = 0.5;
+void fragment() {
+	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	ALBEDO = col.rgb;
+	ALPHA = power * f * f * f;
+}
+"
+	var m := ShaderMaterial.new()
+	m.shader = _soft
+	m.set_shader_parameter(&"col", c)
 	return m
 
 
@@ -102,8 +116,8 @@ func set_path(pts: PackedVector3Array, pulse: float = 0.0) -> void:
 	_meshes()
 	_materials()
 	_core_mat.albedo_color.a = strength
-	_glow_mat.albedo_color.a = 0.3 * strength
-	_flare_mat.albedo_color.a = 0.45 * strength
+	_glow_mat.set_shader_parameter(&"power", 0.6 * strength)
+	_flare_mat.set_shader_parameter(&"power", 0.8 * strength)
 	while _segs.size() < n:
 		_segs.append({"core": _piece(_rod, _core_mat), "glow": _piece(_rod, _glow_mat)})
 		_flares.append(_piece(_ball, _flare_mat))
@@ -128,8 +142,8 @@ func tint(c: Color) -> void:
 	color = c
 	_materials()
 	_core_mat.albedo_color = c.lerp(Color.WHITE, 0.65)
-	_glow_mat.albedo_color = c
-	_flare_mat.albedo_color = c.lerp(Color.WHITE, 0.3)
+	_glow_mat.set_shader_parameter(&"col", c)
+	_flare_mat.set_shader_parameter(&"col", c.lerp(Color.WHITE, 0.3))
 
 
 func clear() -> void:

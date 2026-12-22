@@ -913,6 +913,21 @@ func hook_target() -> Dictionary:
 	return {} if a == null else {"at": a.global_position, "pull": false, "node": a}
 
 
+## How far the camera leans for the Starhook (flat, world): toward the marked star, or the one you fly to or hang from when no
+## next one is marked. Nothing in a fight's pull range: a boss is framed already, and an enemy is near.
+func hook_look() -> Vector3:
+	var at := Vector3.INF
+	if is_instance_valid(_hook_fx) and not _hook_fx.target.is_empty() and is_instance_valid(_hook_fx.target.node) and not _hook_fx.target.pull:
+		at = (_hook_fx.target.node as Node3D).global_position
+	elif _hook.active() and hook_anchor() != null:
+		at = hook_anchor().global_position
+	if not at.is_finite():
+		return Vector3.ZERO
+	var d := at - global_position
+	d.y = 0.0
+	return (d * Tuning.HOOK_LOOK_SHARE).limit_length(Tuning.HOOK_LOOK_MAX)
+
+
 ## The hook has you: the line goes taut (a ring, a small bob of the view).
 func _hook_latched() -> void:
 	if not is_inside_tree():

@@ -271,6 +271,10 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `banner_break` | you break a war banner | sharp splintering crack, the pole's dry ring, splinters, a late thud as it falls |
 | `flask_smash` | a Torpor sigil or blight flask bursts where it lands | glassy crack, shards tinkling (high rings), a puff of dust |
 | `burrow_rumble` | a burrow's tell starts (the ripple runs toward its spot) | a low rumble swelling and fading, a higher partial, gravel ticking |
+| `hook_throw` / `hook_latch` | the Starhook leaves the hand / bites its star (a semitone up each link of a chain) | a climbing bright swish and a silver thread / a hard clink, the line's twang, a star's ring |
+| `mirror_notch` | a sun mirror turns a notch | a short stone grind, a click home, the glass ringing faintly |
+| `lens_hum` | each 0.8 s breath of a held Sunlens beam (higher as the thing under it fills) | a warm fifth swelling and falling, soft shimmer |
+| `glass_burn` / `veil_part` | thornglass gives way / a shadow veil parts | a sizzle, a crack, bright splinters / a rising breath, two high chimes |
 | `burrow_burst` | it bursts up (also, quieter and higher, a mimic unfolding) | a heavy thud from below, earth flung up, grit settling |
 | `rise_crack` | a rise's tell (spines through the floor) | five cracks getting louder over stone grinding, a late wet heave |
 | `hatch_crack` | pods split and the swarm spills out | a wet shell crack, a gush, little scrabbling chirps |

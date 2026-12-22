@@ -88,11 +88,9 @@ func _go_live(g: int) -> void:
 		bm.size = Vector3(width, h, d.length())
 		m.mesh = bm
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(1.0, 0.3, 0.2, 0.6)   # live = red, as on every line in the Star set (step 386)
+		mat.albedo_color = Color(GroundFx.DANGER, 0.7)   # live = red, as on every line in the Star set (step 386)
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.emission_enabled = true
-		mat.emission = Color(1.0, 0.28, 0.14)
-		mat.emission_energy_multiplier = 2.2
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.material_override = mat
 		host.move_parent().add_child(m)
 		m.look_at_from_position((sg[0] + sg[1]) * 0.5 + Vector3(0, h * 0.5, 0), sg[1] + Vector3(0, h * 0.5, 0), Vector3.UP)

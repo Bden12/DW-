@@ -574,12 +574,17 @@ func toggle_controls() -> void:
 func help_hint() -> Array:
 	if PlayerInput.using_pad():
 		return [PlayerInput.short_name("menu", "pad"), "Bag: Controls"]
-	return ["H", "Controls"]
+	return ["H", "Controls"] if help_key_free() else [PlayerInput.short_name("menu", "key"), "Bag: Controls"]
+
+
+## H opens the list only while nothing you do is bound to it (step 386).
+static func help_key_free() -> bool:
+	return not PlayerInput.in_use("key", PlayerInput.key_spec(KEY_H))
 
 
 func _refresh_help() -> void:
 	var hint := help_hint()
-	var close := "%s to close" % (PlayerInput.short_name("menu", "pad") if PlayerInput.using_pad() else "H")
+	var close := "%s to close" % (PlayerInput.short_name("menu", "pad") if PlayerInput.using_pad() else ("H" if help_key_free() else PlayerInput.short_name("menu", "key")))
 	if _help.get_meta("hint", []) != hint:
 		_help.set_meta("hint", hint)
 		UiStyle.hints(_help, [hint], false)
@@ -616,7 +621,7 @@ func _rebuild_log() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H and help_key_free():
 		toggle_controls()
 
 

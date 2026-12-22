@@ -529,7 +529,7 @@ static func controls_text() -> String:
 	rows.insert(rows.size() - 2, ["Turn camera (smooth)", "-", "Right stick"])
 	rows.append(["Mark favourite weapon (weapons page)", "F", PlayerInput.pad_text("L3")])
 	rows.append(["Pick disk slot", ", ".join(["disk1", "disk2", "disk3", "disk4"].map(func(a): return PlayerInput.describe(a, "key"))), "-"])
-	rows.append(["This list", "H", "Bag: Controls"])
+	rows.append(["This list", "H" if not PlayerInput.in_use("key", PlayerInput.key_spec(KEY_H)) else "Bag: Controls", "Bag: Controls"])
 	rows.append(["Change any of these", "Menu or title: Options > Controls", ""])
 	var dim := UiStyle.hex(UiStyle.FAINT)
 	var out := "[table=3][cell][color=#%s]ACTION    [/color][/cell][cell][color=#%s]KEYBOARD    [/color][/cell][cell][color=#%s]PAD[/color][/cell]" % [dim, dim, dim]

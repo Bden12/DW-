@@ -90,6 +90,16 @@ func test_the_mark_shows_what_a_press_takes() -> void:
 	a.free()
 
 
+func test_the_mark_never_leaves_the_screen() -> void:
+	var size := Vector2(1600, 900)
+	var on := HookFx.place(Vector2(700, 300), false, size)
+	check(not on.off and on.at == Vector2(700, 300), "on the anchor when it is in view")
+	var up := HookFx.place(Vector2(800, -400), false, size)
+	check(up.off and up.at.is_equal_approx(Vector2(800, HookFx.EDGE)) and up.dir == Vector2.UP, "past the top: an arrow at the top (%s)" % up.at)
+	var back := HookFx.place(Vector2(800, 100), true, size)
+	check(back.off and back.dir.y > 0.9, "behind the camera: at the bottom")
+
+
 func test_letting_go_is_a_steered_fall_never_a_hop() -> void:
 	var pc := _player()
 	var a := _anchor(FAR + Vector3(0, 4, -6))
@@ -305,3 +315,22 @@ func test_the_shared_effects_build_nothing_once_warm() -> void:
 	var tr := LightBeam.rod_transform(Vector3(0, 0, 0), Vector3(0, 4, 0), 0.1)
 	near((tr * Vector3(0, 0.5, 0)).y, 4.0, 0.001, "a rod ends on its point, straight up too")
 	b.free()
+
+
+# --- Keys --------------------------------------------------------------------------------------------------
+
+func test_the_tool_never_opens_the_controls_list() -> void:
+	var was := PlayerInput.path
+	PlayerInput.path = "user://test_step386.cfg"
+	PlayerInput.reset()
+	var h := PlayerInput.key_spec(KEY_H)
+	check(not PlayerInput.in_use("key", h), "H is the Controls list's alone")
+	check(Hud.help_key_free(), "so the HUD keeps it")
+	PlayerInput.bindings["tool"]["key"] = [h]
+	check(not Hud.help_key_free(), "bound to something, the HUD lets it go")
+	PlayerInput.save_to()
+	PlayerInput.load_from(PlayerInput.path)
+	eq(PlayerInput.bindings["tool"]["key"], [PlayerInput.key_spec(KEY_V)], "a file with the old default moves to V")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PlayerInput.path))
+	PlayerInput.path = was
+	PlayerInput.reset()

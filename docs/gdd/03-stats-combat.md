@@ -103,12 +103,17 @@ Thunder → Shock, Dark → Poison; × 0.35–1.5). DoT ticks ignore Weaken, Exp
 every other hit is multiplied by the target's taken and the attacker's dealt modifiers.
 
 ## Tools: the Starhook (step 299, plan row R4-02)
-One **Tool** action (key **H** / pad **L3**) uses the selected tool; **tool_next** (key **T** / pad **D-pad right**, moved off
+One **Tool** action (key **V** / pad **L3**; it was H until step 386, which also opened the Controls list) uses the selected tool; **tool_next** (key **T** / pad **D-pad right**, moved off
 spell swap, which keeps LB) cycles the owned ones. Tools are `ToolItem`s kept in `PlayerProgress.tools_owned` / `tool_selected`
 (saves read both with a default: none). The Sunlens (step 303, R4-03) is the second entry on the same action.
 - **Starhook:** zips to a `StarAnchor` within `HOOK_RANGE` (14 m), inside a 65 deg cone, in line of sight. A smoothed arc
   (0.35-0.6 s by distance, driven by velocity so walls stop it; never a teleport), then a hang of `HOOK_HANG` (0.6 s) in which
   pressing Tool again chains to the next anchor; otherwise you fall (no double jump, no hard landing).
+- **Feel (step 386):** what a press would take is marked (`HookFx`: arcs round a star, chevrons round a thing you can pull, an arrow
+  on the screen's edge when it is out of view, always with the Tool's key), from the same `PlayerController.hook_target` the press
+  asks. With a pad the hook looks where the stick points. The view leans toward the mark (`HOOK_LOOK_*`). A press in the last
+  `HOOK_BUFFER` (0.3 s) of a flight chains as the hang begins; Jump in the hang lets go early (a plain fall, never a hop), steered at
+  `HOOK_LET_GO` (0.6) of a run. A line runs from the hand; a throw, a bite and a miss each sound different.
 - **Combat rule:** anchors exist only where a region places them. Never starts while guarding, jolted or Bound; a jolt or Bind
   mid-flight lets go. No invulnerability at any point (no dodge, no dash, no stamina still holds).
 - **Pull (step 311, R4-06):** with no anchor in the way, Tool pulls the *thing*, never you: a shell-bearing enemy's shell (the
@@ -116,7 +121,7 @@ spell swap, which keeps LB) cycles the owned ones. Tools are `ToolItem`s kept in
   (12 m) and 40 deg, in line of sight, then `HOOK_PULL_CD` (1.5 s). Same gating as the zip; it is no escape and moves nobody off an isle.
 - **Sizing (unit test):** gaps at most 14 m, a hang of at least 0.6 s, no chain over 5 without a platform
   (`Starhook.validate`), and no step of a flight reaches the visual snap distance. `tests/unit/test_starhook.gd`.
-- **Sunlens:** hold Tool to aim a beam (gun aim mode and reticle; the reticle draws the beam and a sun mark): `LENS_RANGE`
+- **Sunlens:** hold Tool to aim a beam (gun aim mode and reticle; the beam is light in the world, `LensFx`; the reticle is a sun mark at its end with a ring that fills as the thing under it lights, burns or fades): `LENS_RANGE`
   18 m counted through up to 4 `SunMirror` bounces, stopped by walls. Rests on `SunDial` (lit after 0.6 s, latches),
   `Thornglass` (burns in 1.5 s), hidden `StarAnchor`s (revealed after 0.5 s). On enemies: Blind 1.5 s, no damage, 6 s
   cooldown per enemy (D8). No MP; not while swinging, casting, guarding, jolted, Bound or hooked; attack is off while it is out.

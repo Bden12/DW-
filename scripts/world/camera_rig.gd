@@ -22,6 +22,7 @@ var _current_distance: float = 14.0
 var trauma: float = 0.0
 var _dip := 0.0     # landing dip (m), eases back
 var _aim_lead := Vector3.ZERO   # eased lean toward the aim (gun aim mode)
+var _hook_lead := Vector3.ZERO  # eased lean toward the Starhook's target
 var _look := Vector3.ZERO   # eased look-ahead offset
 const SHAKE_OFFSET := 0.35     # metres at full trauma
 const SHAKE_ROLL := 0.035      # radians at full trauma
@@ -173,6 +174,8 @@ func _process(delta: float) -> void:
 		if _push_age > PUSH_IN + PUSH_HOLD + PUSH_OUT:
 			_push_age = -1.0
 	want_dist = pushed_distance(want_dist, push_envelope(_push_age), _framing)
+	if not _framing:
+		want_dist += _hook_lead.length() / Tuning.HOOK_LOOK_MAX * Tuning.HOOK_LOOK_BACK
 	_current_distance = lerpf(_current_distance, want_dist, MoveFeel.smooth(3.0, delta))
 	_dip *= exp(-Tuning.LAND_DIP_RECOVER * delta)
 	_place_camera()
@@ -191,7 +194,12 @@ func _process(delta: float) -> void:
 		if aiming:
 			lead = Vector3(-sin(target.aim_yaw), 0.0, -cos(target.aim_yaw)) * AIM_LEAD   # leans toward the shot; yaw stays put
 		_aim_lead = _aim_lead.lerp(lead, MoveFeel.smooth(AIM_FOLLOW, delta))
-		focus += _look + _aim_lead
+		# The Starhook in hand (step 386): lean toward the star a press would take, so you see where you are about to fly.
+		var reach := Vector3.ZERO
+		if not _framing and not aiming and target.has_method("hook_look"):
+			reach = target.hook_look()
+		_hook_lead = _hook_lead.lerp(reach, MoveFeel.smooth(Tuning.HOOK_LOOK_EASE, delta))
+		focus += _look + _aim_lead + _hook_lead
 		if _framing:
 			focus = focus.lerp(frame_center, 0.5)
 		global_position = global_position.lerp(focus, MoveFeel.smooth(follow_speed, delta))
