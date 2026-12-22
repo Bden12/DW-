@@ -61,6 +61,27 @@ static func engine(root: Node3D) -> void:
 		_rise(m, from, from + Vector3(cos(a) * 0.2, 2.4, sin(a) * 0.2), 2.6, i * 0.43)
 
 
+## The camp's Blightwell (step 398): a slow ribbon on the pool and sour motes that drift up past the shard.
+static func well(root: Node3D, pale: Color, color: Color) -> void:
+	if not FxKit.enabled:
+		return
+	var fx := Node3D.new()
+	fx.name = "WellFx"
+	fx.position = Vector3(0, 1.1, 0)
+	root.add_child(fx)
+	var r := FxKit.part(fx, FxKit.ring(), FxKit.RIBBON, pale, color)
+	r.rotation.x = PI * 0.5
+	r.scale = Vector3.ONE * 0.8
+	r.set_instance_shader_parameter(&"alpha", 0.7)
+	_loop(r, -0.25)
+	for i in 5:
+		var a := TAU * i / 5.0
+		var m := FxKit.part(fx, FxKit.puff(), FxKit.PUFF, pale, color)
+		m.scale = Vector3.ONE * 0.24
+		var from := Vector3(cos(a) * 0.7, 0.0, sin(a) * 0.7)
+		_rise(m, from, Vector3(cos(a + 0.9) * 0.35, 1.7, sin(a + 0.9) * 0.35), 3.2, i * 0.64)
+
+
 static func core(pickup: Node3D, color: Color) -> void:
 	if not FxKit.enabled:
 		return

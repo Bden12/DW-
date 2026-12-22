@@ -400,7 +400,7 @@ static func gear_entries(c: Dictionary) -> Array:
 		["Same chip twice", "Equal chips stack in your bag and can be upgraded."],
 		["Upgrading", "Alpha → Beta: %d shards and %d copies; Beta → Gamma: %d shards and %d copies (Shardkeeper)." % [Tuning.CHIP_UPGRADE_SHARDS[0], Tuning.CHIP_UPGRADE_DUPES, Tuning.CHIP_UPGRADE_SHARDS[1], Tuning.CHIP_UPGRADE_DUPES]],
 		["Prices", "Alpha %d gold, Beta %d, Gamma %d" % [Tuning.PRICE_CHIP[0], Tuning.PRICE_CHIP[1], Tuning.PRICE_CHIP[2]]],
-		["Sapstones", "%s (from the gate siege). A sapstone grafts a small passive onto a loose chip (%s); it also pays for a Forge reroll or corruption." % [" / ".join(Sapstones.GRADE_NAMES), ", ".join(Sapstones.ORDER.map(func(k): return Sapstones.GRAFTS[k].name))]]], true)
+		["Sapstones", "%s (from the gate siege). A sapstone grafts a small passive onto a loose chip (%s); it also pays for a Forge reroll or a corruption at the Blightwell." % [" / ".join(Sapstones.GRADE_NAMES), ", ".join(Sapstones.ORDER.map(func(k): return Sapstones.GRAFTS[k].name))]]], true)
 	var worn := 0
 	for g in p.equipment.pieces():
 		worn += g.chip_count()
@@ -445,6 +445,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	out.append(_glass_entry(c))
 	out.append(_spell_gear_entry(c))
 	out.append(_forge_entry(c))
+	out.append(_corruption_entry(c))
 	out.append(_chest_entry(c))
 	# Tech.
 	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
@@ -534,7 +535,7 @@ static func _affix_entry(c: Dictionary) -> Dictionary:
 ## Glass chips and perks (step 169).
 static func _glass_entry(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("Glass gear is a trade: a big upside, and you take more damage from everything while you wear it. Glass chips and glass perks drop from Hard up; on any mode the Forge's corruption can twist a perk into glass. Every downside adds up.")
+	var b := B.p("Glass gear is a trade: a big upside, and you take more damage from everything while you wear it. Glass chips and glass perks drop from Hard up; on any mode the Blightwell's corruption can twist a perk into glass. Every downside adds up.")
 	var prow := []
 	for id in Tuning.GLASS_PERKS:
 		prow.append([GlassPerks.display_name(id), String(Tuning.GLASS_PERKS[id].slot).capitalize(), GlassPerks.describe(id).trim_prefix("GLASS: ")])
@@ -594,19 +595,13 @@ static func _uniques_entry(c: Dictionary) -> Dictionary:
 	return _e("Boss uniques", "relic", b, "COLLECTION %d/%d" % [found, total])
 
 
-## The Forge's reroll and early corruption (steps 165, 169).
+## The Forge's reroll, masterwork and stock (steps 165, 205).
 static func _forge_entry(c: Dictionary) -> Dictionary:
 	var b := B.p("At the Forge you can change ONE rolled perk or ONE affix on a piece of gear; everything else on it stays as it is. Pay first, see the new roll next to the old one, then keep either. The price is spent either way. Pay with a Sapstone of the item's tier (%s) or, for a weapon, with its family's components, plus gold. Every reroll of the same item costs %s more of the base, up to %s." % [
 		"Alpha %s, Beta %s, Gamma and up %s" % Sapstones.GRADE_NAMES, B.pct(Tuning.REROLL_STEP), B.mult(Tuning.REROLL_MAX_MULT)])
 	b += B.table(["Grade"] + Enums.GRADE_NAMES.map(func(g): return g), [
 		["Reroll gold (first)"] + Tuning.REROLL_GOLD.map(func(v): return str(v)),
-		["or components"] + Tuning.REROLL_COMPONENTS.map(func(v): return str(v)),
-		["Corruption gold"] + Tuning.CORRUPT_GOLD.map(func(v): return str(v))])
-	b += B.h("Corruption") + B.p("A gamble, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist marks the piece warped, and a warped piece can't be corrupted again; if nothing happens, it may try again.")
-	b += B.table(["Outcome", "Chance", "What happens"], [
-		["Reroll", B.pct(Tuning.CORRUPT_ODDS.reroll), "one random perk or affix changes"],
-		["Twist", B.pct(Tuning.CORRUPT_ODDS.twist), "the perk becomes a glass perk: a big upside, and you take more damage"],
-		["Nothing", B.pct(Tuning.CORRUPT_ODDS.none), "the price is spent and nothing changes"]])
+		["or components"] + Tuning.REROLL_COMPONENTS.map(func(v): return str(v))])
 	# Step 205: masterwork and the Forge's stock.
 	b += B.h("Masterwork") + B.p("Any piece, worn or in the bag, goes up one Mk at a time to Mk %d. Each Mk adds %s to the piece's own ATK or armor stats (Mk %d: %s). Gold climbs ×%s a Mk, and Mk %s also take a Sapstone of its tier. Nothing can fail; the Mks leave with the piece if you sell or dismantle it, and never change its price." % [
 		Tuning.MASTERWORK_MAX, B.pct(Tuning.MASTERWORK_PER_LEVEL), Tuning.MASTERWORK_MAX, B.pct(Tuning.MASTERWORK_PER_LEVEL * Tuning.MASTERWORK_MAX),
@@ -619,7 +614,20 @@ static func _forge_entry(c: Dictionary) -> Dictionary:
 	b += B.p("Forge stock: Sapstones %s gold (Rough / Clear / Radiant), any weapon family's component %d gold." % [
 		" / ".join(Tuning.FORGE_SAPSTONE_PRICE.map(func(v): return str(v))), Tuning.FORGE_COMPONENT_PRICE])
 	b += B.note("The Forge also upgrades Prime weapons and switches their effects (see Prime gear), and opens targeted chests.")
-	return _e("The Forge: reroll, corruption and masterwork", "upgrade", b, "CRAFTING")
+	return _e("The Forge: reroll and masterwork", "upgrade", b, "CRAFTING")
+
+
+## The Blightwell's corruption (steps 169, 398).
+static func _corruption_entry(_c: Dictionary) -> Dictionary:
+	var b := B.p("The Blightwell stands south of the Services street in camp. Corruption is a gamble, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist marks the piece warped, and a warped piece can't be corrupted again; if nothing happens, it may try again.")
+	b += B.table(["Outcome", "Chance", "What happens"], [
+		["Reroll", B.pct(Tuning.CORRUPT_ODDS.reroll), "one random perk or affix changes"],
+		["Twist", B.pct(Tuning.CORRUPT_ODDS.twist), "the perk becomes a glass perk: a big upside, and you take more damage"],
+		["Nothing", B.pct(Tuning.CORRUPT_ODDS.none), "the price is spent and nothing changes"]])
+	b += B.table(["Grade"] + Enums.GRADE_NAMES.map(func(g): return g), [
+		["Gold"] + Tuning.CORRUPT_GOLD.map(func(v): return str(v))])
+	b += B.note("The glass perks a twist can give are in Glass gear. Sapstones come from the gate siege or the Forge's stock.")
+	return _e("The Blightwell: corruption", "corrupt", b, "CRAFTING")
 
 
 ## Targeted goal chests and the Curio Trader (step 165).
@@ -654,7 +662,7 @@ static func _guide_entry(c: Dictionary) -> Dictionary:
 		["Minor trait", "Evolution Shrine", "free, once per form", "No"],
 		["Weapon and favourites", "Bag, weapons page (F marks a favourite, Z cycles)", "drops, shops", "Any time outside a swing"],
 		["Mastery perk", "Weapons page (P)", "tech with the type", "Any time"],
-		["Rolled perk, affix", "Comes with the drop", "-", "Forge reroll or corruption"],
+		["Rolled perk, affix", "Comes with the drop", "-", "Forge reroll, Blightwell corruption"],
 		["Chips", "Bag, gear sockets", "drops, Chip Shop, fusion", "Free to take out"],
 		["Relics", "Gear page, two slots", "goals, drops", "Any time; slot 2 after the first Leviathan clear"],
 		["Spells", "Gear page, Spells row", "form spells, armor grants", "Any time"],
@@ -1000,7 +1008,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Value", ", ".join(Tuning.FODDER_GRADE_VALUE.map(func(v): return str(v)))],
 				["Rarity", ", ".join(Tuning.FODDER_RARITY_VALUE.map(func(v): return B.mult(v)))]], true)
 			b += B.note("Spire Cores are needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))
-			b += B.p("The Forge does more: it switches a Prime weapon's effects (Modifiers and modes, Prime gear), rerolls one perk or affix on any piece, masterworks any piece, sells Sapstones and components, corrupts a piece once for a gamble, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll, corruption and masterwork, and Targeted chests and the Curio Trader.")
+			b += B.p("The Forge does more: it switches a Prime weapon's effects (Modifiers and modes, Prime gear), rerolls one perk or affix on any piece, masterworks any piece, sells Sapstones and components, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll and masterwork, and Targeted chests and the Curio Trader.")
 			return b
 		"shardkeeper":
 			var rows := []
@@ -1029,7 +1037,8 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.table(["Station", "What it is for"], [
 				["Realm Portal", "Takes you to a region's field, or to a gate waystone you have touched. Regions open as you clear the last one."],
 				["Shardkeeper", "Bank shards; passive, element and ascendancy trees; chip upgrades and fusion; the Ledger of goals."],
-				["Forge", "Prime upgrades and effect switches, rerolls, corruption, targeted chests."],
+				["Forge", "Prime upgrades and effect switches, rerolls, masterwork, targeted chests."],
+				["Blightwell", "Corrupt a piece once: a gamble for gold and a Sapstone. It never breaks the item."],
 				["Evolution Shrine", "Evolve when you meet a path's requirements; pick a minor trait."],
 				["Mode Stone", "Switch difficulty mode. Hard opens when the Zenith Sovereign falls; each mode after when it falls on the one before."],
 				["Distortion Engine", "From Hard: arm a Distorted run of a dungeon you have cleared."],

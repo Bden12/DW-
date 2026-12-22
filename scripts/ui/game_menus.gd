@@ -1632,6 +1632,63 @@ static func _evolve_confirm(menu: MenuScreen, player: PlayerController, all: Arr
 	]
 
 
+# --- The Blightwell: corruption (steps 169, 398; GDD 06) --------------------------------------
+
+## Once per item, never shatters. A device of its own in camp: the Forge's work is certain, this is the gamble.
+static func open_corruption(menu: MenuScreen, player: PlayerController) -> void:
+	menu.hero = player
+	menu.footer = func():
+		var p := player.progress
+		var out := [["gold", str(p.gold)]]
+		for g in Sapstones.GRADE_NAMES.size():
+			out.append(["upgrade", "%d %s" % [Sapstones.count(p, g), Sapstones.GRADE_NAMES[g]]])
+		return out
+	menu.open("Blightwell", func(): return _corrupt_items(menu, player),
+		"A gamble, once per item: a perk or affix rerolls, the perk twists into GLASS (big upside, you take more damage), or nothing happens. It never breaks the item.")
+
+
+## Worn gear first, then the bag: what corruption can touch, and why not.
+static func _corrupt_items(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var pool: Array = p.equipment.pieces()
+	pool.append_array(p.inventory.gear)
+	for g in pool:
+		var item: GearItem = g
+		var why := Corruption.blocker(p, item)
+		var fe := gear_entry(player, item, {"tag": why if why != "" else "%d gold" % Corruption.gold_cost(item)})
+		fe.erase("compare")
+		fe["disabled"] = why != ""
+		fe["action"] = func(): menu.push("Corrupt %s?" % item.display_name(), func(): return _corrupt_confirm(menu, player, item))
+		out.append(fe)
+	if out.is_empty():
+		out.append({"text": "(no gear)", "icon": "lock", "disabled": true, "desc": "Nothing to corrupt."})
+	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+static func _corrupt_confirm(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
+	var p := player.progress
+	var why := Corruption.blocker(p, g)
+	var odds := "Odds: reroll %d%%, glass twist %d%%, nothing %d%%. It never destroys the item." % [
+		roundi(Tuning.CORRUPT_ODDS.reroll * 100), roundi(Tuning.CORRUPT_ODDS.twist * 100), roundi(Tuning.CORRUPT_ODDS.none * 100)]
+	return [
+		{"text": "Corrupt for %d gold + a %s" % [Corruption.gold_cost(g), Sapstones.name_of(Reroll.stone_grade(g))], "icon": "corrupt",
+			"tag": why, "tag_color": UiStyle.loss(), "disabled": why != "", "desc": odds,
+			"action": func():
+				if not Corruption.pay(p, g):
+					menu.flash("Not yet: %s." % why)
+					return
+				var rng := RandomNumberGenerator.new()
+				rng.randomize()
+				var r := Corruption.resolve(rng, g)
+				player.recompute_stats()
+				menu.flash(r.text)
+				menu.play_forge(r.kind)
+				menu.back()},
+		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
+
+
 # --- Forge: Prime upgrades (GDD 04) -------------------------------------------------------
 
 static func open_forge(menu: MenuScreen, player: PlayerController) -> void:
@@ -1653,10 +1710,6 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 	out.append({"text": "Reroll a perk or affix", "icon": "upgrade",
 		"desc": "Change ONE perk or ONE affix on a worn or bagged item; everything else on it stays. Costs a Sapstone of its tier (or a weapon's components) and gold, more each time.",
 		"action": func(): menu.push("Reroll: choose an item", func(): return _forge_reroll_items(menu, player))})
-	# Step 169 (B11): early corruption, once per item, never shatters.
-	out.append({"text": "Corrupt an item (early)", "icon": "upgrade",
-		"desc": "A gamble, once per item: one perk or affix rerolls, or the perk twists into a GLASS one (big upside, you take more damage), or nothing happens. It never breaks the item. Costs gold and a Sapstone of its tier.",
-		"action": func(): menu.push("Corrupt: choose an item", func(): return _forge_corrupt_items(menu, player))})
 	# Step 205 (grind pass): masterwork any piece; buy Sapstones and components for gold.
 	out.append({"text": "Masterwork", "icon": "upgrade",
 		"desc": "Raise a worn or bagged piece one Mk at a time, up to Mk %d: each adds %d%% to its own ATK or armor stats. Gold, more each Mk, and a Sapstone at Mk %s. Lost if you sell or dismantle the piece." % [
@@ -1749,49 +1802,6 @@ static func _forge_schematics(menu: MenuScreen, player: PlayerController) -> Arr
 					menu.refresh())})
 	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
-
-
-## Step 169 (B11): the gear early corruption can touch.
-static func _forge_corrupt_items(menu: MenuScreen, player: PlayerController) -> Array:
-	var p := player.progress
-	var out: Array = []
-	var pool: Array = p.equipment.pieces()
-	pool.append_array(p.inventory.gear)
-	for g in pool:
-		var item: GearItem = g
-		var why := Corruption.blocker(p, item)
-		var fe := gear_entry(player, item, {"tag": why if why != "" else "%d gold" % Corruption.gold_cost(item)})
-		fe.erase("compare")
-		fe["disabled"] = why != ""
-		fe["action"] = func(): menu.push("Corrupt %s?" % item.display_name(), func(): return _forge_corrupt_confirm(menu, player, item))
-		out.append(fe)
-	if out.is_empty():
-		out.append({"text": "(no gear)", "icon": "lock", "disabled": true, "desc": "Nothing to corrupt."})
-	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
-	return out
-
-
-static func _forge_corrupt_confirm(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
-	var p := player.progress
-	var why := Corruption.blocker(p, g)
-	var odds := "Odds: reroll %d%%, glass twist %d%%, nothing %d%%. It never destroys the item." % [
-		roundi(Tuning.CORRUPT_ODDS.reroll * 100), roundi(Tuning.CORRUPT_ODDS.twist * 100), roundi(Tuning.CORRUPT_ODDS.none * 100)]
-	return [
-		{"text": "Corrupt for %d gold + a %s" % [Corruption.gold_cost(g), Sapstones.name_of(Reroll.stone_grade(g))], "icon": "upgrade",
-			"tag": why, "tag_color": UiStyle.loss(), "disabled": why != "", "desc": odds,
-			"action": func():
-				if not Corruption.pay(p, g):
-					menu.flash("Not yet: %s." % why)
-					return
-				var rng := RandomNumberGenerator.new()
-				rng.randomize()
-				var r := Corruption.resolve(rng, g)
-				player.recompute_stats()
-				menu.flash(r.text)
-				menu.play_forge(r.kind)
-				menu.back()
-				menu.back()},
-		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
 
 
 ## Step 165 (B10): the bag's gear that has a perk or an affix to reroll.

@@ -5,7 +5,7 @@ extends Control
 ## (0-5) draws rarity pips along the bottom edge, so rarity never rests on colour alone.
 
 const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "relic", "chip", "disk",
-	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade",
+	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade", "corrupt",
 	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
 	"st_bind", "st_blind", "st_rallied", "st_fortified", "st_hastened", "st_sundered",
@@ -172,6 +172,11 @@ func _draw() -> void:
 				var y := k * 0.45 - i * k * 0.7
 				draw_polyline(PackedVector2Array([c + Vector2(-k * 0.75, y + k * 0.45), c + Vector2(0, y - k * 0.25),
 					c + Vector2(k * 0.75, y + k * 0.45)]), col, w * 1.4)
+		"corrupt":   # a crystal cracked down the middle
+			draw_polyline(PackedVector2Array([c + Vector2(0, -k), c + Vector2(k * 0.65, -k * 0.15), c + Vector2(0, k),
+				c + Vector2(-k * 0.65, -k * 0.15), c + Vector2(0, -k)]), col, w)
+			draw_polyline(PackedVector2Array([c + Vector2(0, -k), c + Vector2(k * 0.2, -k * 0.4), c + Vector2(-k * 0.2, -k * 0.05),
+				c + Vector2(k * 0.16, k * 0.3), c + Vector2(0, k)]), col, w)
 		"mode":
 			var hexa := PackedVector2Array()
 			for i in 7:
