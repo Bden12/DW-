@@ -7,6 +7,7 @@ extends RefCounted
 ##           passage running north into the cache)  k cache  L lampstead  A where you arrive
 ##   way     the beetle's road, south to north; the ways in and out are added by DeepMap
 ##   stop    where it halts for an ambush
+##   marrow  (arrivals) where Marrow stands, his bench behind him: this side of the line, clear of the road
 ##   pools   standing water: [column, row, radius m]
 ##   pieces  what only a person would place: [piece, column, row, turn (deg), size]. No "frame" near a stop: its beam
 ##           hides what is north of it. Lamps, seams, moss, stores and rubble are placed by DeepMap's rules.
@@ -19,24 +20,24 @@ const ARRIVALS := [
 		"##AA##",
 		"##AA##",
 		"######"],
-		"way": [Vector2(2.75, 2.6), Vector2(3.0, 1.7)], "door": Vector2(3.0, 3.85), "arrive": Vector2(3.35, 3.05), "line": 2.2,
-		"pools": [[2.5, 3.2, 1.1]], "pieces": [["frame", 3.0, 1.9, 0, 1.75], ["stores", 2.06, 2.8, 90, 1.0], ["tools", 3.94, 3.0, -90, 1.0]]},
+		"way": [Vector2(2.75, 2.6), Vector2(3.0, 1.7)], "door": Vector2(3.0, 3.85), "arrive": Vector2(3.35, 3.05), "line": 2.2, "marrow": Vector2(3.6, 2.5),
+		"pools": [[2.5, 3.2, 1.1]], "pieces": [["frame", 3.0, 1.9, 0, 1.75], ["stores", 2.06, 2.8, 90, 1.0], ["lamp_bench", 3.94, 2.5, -90, 1.0]]},
 	{"id": "landing", "rows": [
 		"####..##",
 		"##....##",
 		"##AA####",
 		"##AA####",
 		"########"],
-		"way": [Vector2(2.75, 2.6), Vector2(3.15, 1.8), Vector2(4.2, 1.35)], "door": Vector2(3.0, 3.85), "arrive": Vector2(3.35, 3.05), "line": 2.2,
-		"pools": [[5.4, 1.6, 1.4]], "pieces": [["stores", 2.06, 2.8, 90, 1.0], ["cart", 5.5, 1.6, 70, 1.0]]},
+		"way": [Vector2(2.75, 2.6), Vector2(3.15, 1.8), Vector2(4.2, 1.35)], "door": Vector2(3.0, 3.85), "arrive": Vector2(3.35, 3.05), "line": 2.2, "marrow": Vector2(3.6, 2.6),
+		"pools": [[5.4, 1.6, 1.4]], "pieces": [["stores", 2.06, 2.8, 90, 1.0], ["lamp_bench", 3.94, 2.6, -90, 1.0], ["cart", 5.5, 1.6, 70, 1.0]]},
 	{"id": "store", "rows": [
 		"###..###",
 		"##....##",
 		"##.AA.##",
 		"###AA###",
 		"########"],
-		"way": [Vector2(3.75, 2.6), Vector2(4.0, 1.6)], "door": Vector2(4.0, 3.85), "arrive": Vector2(4.35, 3.05), "line": 2.2,
-		"pools": [[2.6, 1.6, 1.6]], "pieces": [["stores", 2.06, 1.6, 90, 1.0], ["tools", 5.94, 2.4, -90, 1.0], ["cart", 5.4, 1.5, 20, 1.0]]},
+		"way": [Vector2(3.75, 2.6), Vector2(4.0, 1.6)], "door": Vector2(4.0, 3.85), "arrive": Vector2(4.35, 3.05), "line": 2.2, "marrow": Vector2(5.55, 2.5),
+		"pools": [[2.6, 1.6, 1.6]], "pieces": [["stores", 2.06, 1.6, 90, 1.0], ["lamp_bench", 5.94, 2.5, -90, 1.0], ["cart", 5.4, 1.5, 20, 1.0]]},
 ]
 
 const GALLERIES := [

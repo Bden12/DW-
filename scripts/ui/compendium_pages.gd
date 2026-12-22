@@ -493,6 +493,10 @@ static func gear_entries(c: Dictionary) -> Array:
 		var d := SliceContent.disk(id)
 		out.append(_e(d.display_name, UiIcon.disk_kind(d), B.p(d.description) + B.p(T.DISK_TEXT.get(id, ""))
 			+ B.p("Price: %d gold  ·  you have %d" % [d.price, p.inventory.disk_count(id)]), "DISK"))
+	for id in DeepShop.THROWN:   # step 409: what Marrow sells to throw
+		var d := SliceContent.disk(id)
+		out.append(_e(d.display_name, UiIcon.disk_kind(d), B.p(d.description + ".") + B.p(T.DISK_TEXT.get(id, ""))
+			+ B.p("Price: %d deepglass  ·  you have %d of %d" % [Tuning.DEEP_STOCK[id].price, p.inventory.disk_count(id), DeepShop.carry(p, id)]), "LANTERN DEEP"))
 	# Armor.
 	var ar := []
 	for fam in SliceContent.ARMOR_FAMILIES:

@@ -240,7 +240,7 @@ const STATUS_TEXT := {
 		"cure": "It wears off by itself after a few seconds."},
 	Enums.Status.HUSH: {"what": "The dark of the Lantern Deep. Each stack drains a share of your HP every second.",
 		"from": "Standing outside the light down there for more than two seconds.",
-		"cure": "Any light: the Glimmerwick's lamp, a waylamp, the lampstead. Dark resistance softens the drain."},
+		"cure": "Any light: the Glimmerwick's lamp, a waylamp, a glowseed, the lampstead. Marrow's Hush ward slows it. Dark resistance softens the drain."},
 }
 
 # --- Elements, weapon types ----------------------------------------------------------------------
@@ -567,6 +567,8 @@ const DISK_TEXT := {
 	&"mp_disk_a": "Restores MP at once for spells.",
 	&"purge_disk_a": "Takes one stack off each debuff, the one closest to running out. Buffs stay.",
 	&"cure_disk": "Removes every debuff at once. Buffs stay.",
+	&"glowseed": "Lights your way in the Lantern Deep: throw one ahead and walk to it. Its circle draws in over its last seconds. Bought from Marrow with deepglass.",
+	&"blast_cap": "Breaks a cracked seam in the Lantern Deep at once and hurts every enemy near it. It never hurts you. Bought from Marrow with deepglass.",
 	&"gate_disk": "Opens a way back to camp (not while sealed in an ambush). Used up.",
 }
 

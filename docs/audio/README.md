@@ -331,6 +331,12 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `lamp_catch` | a waylamp lit, and each lampstead lamp (step 404) | a dry tick, a gulp of air, a small warm ring from the glass |
 | `glim_chirr` | the Glimmerwick setting off (step 404) | a low friendly purr of clicks through a hollow shell, rising |
 | `glim_flare` | the Glimmerwick halting: shutters thrown wide (step 404) | two shell-plates knock, a breath of air, a warm chord in the glass |
+| `deep_throw` | a glowseed or blast cap leaving your hand (step 409) | a cloth snap, a soft rising whup of air |
+| `seed_wake` | a glowseed landing and lighting its circle (step 409) | a damp pat, three glassy notes opening upward over a breath |
+| `cap_fuse` | a blast cap down and burning, as long as its fuse (step 409) | an iron clunk, a spitting hiss that tightens |
+| `cap_blast` | the blast cap going off (step 409) | a hard crack, a deep push of air, rock letting go, the roll back off the walls |
+| `marrow_hum` | Marrow greeting you at his bench (step 409) | two low closed-mouth notes, the creak of a lamp ring |
+| `lamp_work` | one of Marrow's upgrades fitted (step 409) | a brass ratchet, a lid pressed home, a flame coming up warmer |
 | `seam_break` | deepglass broken out of a seam (step 404) | a crack of rock, a bright inharmonic ring, splinters pattering |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |

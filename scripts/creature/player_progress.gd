@@ -97,6 +97,11 @@ var fault_time := 0.0
 var deep_open := false
 var deepglass := 0
 var deep_best := 0
+## Step 409 (DeepShop): Marrow's upgrades (id -> rank), whether you have met him, and the quick slot each thing you throw
+## had on your last trip.
+var deep_ranks: Dictionary = {}
+var deep_met := false
+var deep_slots: Dictionary = {}
 
 
 ## The Long Wager opens with the first Zenith Sovereign kill, on any mode.

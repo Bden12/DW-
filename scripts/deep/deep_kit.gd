@@ -7,7 +7,8 @@ extends RefCounted
 const DIR := "res://art/deep/"
 const PIECES: Array[StringName] = [&"frame", &"half_frame", &"cart", &"cart_wreck", &"crook_lamp", &"crook_lamp_lit",
 	&"seam_a", &"seam_b", &"seam_c", &"seam_cracked", &"column", &"stalagmites", &"rubble", &"boulder", &"stores",
-	&"tools", &"hoist", &"glowmoss", &"planks", &"lampstead", &"rail", &"ribs"]
+	&"tools", &"hoist", &"glowmoss", &"planks", &"lampstead", &"rail", &"ribs",
+	&"lamp_bench", &"glowseed", &"blast_cap"]
 const ROCK_SHADER := "res://scripts/visuals/shaders/deep_rock.gdshader"
 const MOSS_SHADER := "res://scripts/visuals/shaders/glowmoss.gdshader"
 const GLASS_SHADER := "res://scripts/visuals/shaders/deepglass.gdshader"

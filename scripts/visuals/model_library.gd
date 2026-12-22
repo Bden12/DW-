@@ -30,7 +30,7 @@ const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristleho
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
 const NPC_IDS: Array[StringName] = [&"scout", &"scout_wren", &"scout_imre", &"traveler", &"keeper_disk", &"keeper_chip",
-	&"keeper_armory", &"keeper_arms", &"keeper_forge", &"keeper_shrine", &"keeper_modes", &"keeper_shard", &"keeper_curio"]
+	&"keeper_armory", &"keeper_arms", &"keeper_forge", &"keeper_shrine", &"keeper_modes", &"keeper_shard", &"keeper_curio", &"marrow"]
 
 static var _unit := {}
 

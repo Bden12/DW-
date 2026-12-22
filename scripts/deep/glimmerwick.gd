@@ -17,7 +17,7 @@ const LAMP_COLOR := Color(1.0, 0.80, 0.56)
 const OWN_LAYER := 1 << 10    # its body: lit by its lamp, but no shutter ever shades the safe circle
 
 var speed := 1.7              # m/s, a slow walk
-var radius := 9.0             # the safe circle (Marrow's Lamp upgrade widens it)
+var radius: float = Tuning.DEEP_LAMP.x      # the safe circle (Marrow widens it: DeepShop.lamp_radius)
 var road: Curve3D
 var halts: Array[float] = []
 var state := State.WAIT
