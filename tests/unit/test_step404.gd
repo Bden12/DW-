@@ -52,12 +52,12 @@ func test_hush_status_shows_and_lapses() -> void:
 
 
 func test_waves_use_real_kinds() -> void:
-	for waves in DeepDungeon.WAVES + [DeepDungeon.STEAD_WAVES] + DeepDungeon.LURKERS.map(func(l): return [l[3]]):
+	for waves in DeepFights.OPENERS + DeepFights.MIDS + DeepFights.STANDS + DeepFights.LURKS:
 		for w in waves:
 			for e in w:
 				check(EnemyProfiles.DATA.has(e.kind), "%s is an enemy" % e.kind)
 				check(e.style in ["burrow", "rise"], "and comes out of the walls or the floor")
-	eq(DeepDungeon.WAVES.size(), DeepSegment.STOPS.size(), "a fight for every stop")
+	eq(DeepFights.roll(1, 2, true).stops.size(), DeepMap.first().stops.size(), "a fight for every stop")
 
 
 func test_save_keeps_the_deep() -> void:

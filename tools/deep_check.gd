@@ -2,13 +2,15 @@ extends SceneTree
 ## Step 404: a trip down the Lantern Deep end to end in the real scene, headless. Enemies are felled by script: this
 ## checks the plumbing (the shaft, the beetle's halts, the Hush, seams, lamps, the cache, the save), not the fight.
 ## Run the parts side by side: $GODOT --headless --fixed-fps 60 --path . --script res://tools/deep_check.gd -- run
-## and the same with -- fall (the way in from the Spire, a knock-out, leaving early).
+## and the same with -- fall (the way in from the Spire, a knock-out, leaving early), and -- gen [seed...] (generated
+## caves, step 408: each played from the shaft to the lampstead and home).
 
 var arena
 var p: PlayerController
 var fails := 0
 var fall := "fall" in OS.get_cmdline_user_args()
-var SAVE := "user://deep_check_%s.json" % ("fall" if fall else "run")
+var gen := "gen" in OS.get_cmdline_user_args()
+var SAVE := "user://deep_check_%s.json" % ("fall" if fall else ("gen" if gen else "run"))
 var _ticks := 0
 
 
@@ -29,7 +31,7 @@ func _initialize() -> void:
 ## A script error stops `_run` without ending the process: give up after a while.
 func _physics_process(_delta: float) -> bool:
 	_ticks += 1
-	if _ticks > 60 * 400:
+	if _ticks > 60 * (1600 if gen else 400):
 		print("FAIL ran out of time")
 		quit(1)
 		return true
@@ -88,6 +90,9 @@ func _run() -> void:
 	if fall:
 		await _fall_run()
 		return
+	if gen:
+		await _gen_run()
+		return
 	var pr: PlayerProgress = arena.progress
 	_ok(arena.enter_deep(p), "down from camp")
 	var d := _deep()
@@ -135,7 +140,7 @@ func _run() -> void:
 	var cell := Vector2i(16, 3)
 	_ok(d.is_blocked(cell), "the cracked seam shuts the cache")
 	for i in BreakableWall.HITS_TO_BREAK:
-		d.seg.cracked.strike()
+		d.seg.cracks[0].strike()
 	_ok(not d.is_blocked(cell), "and gives way")
 	d.chests[0].interact(p)
 	await _frames(5)
@@ -158,6 +163,60 @@ func _run() -> void:
 	_ok(get_nodes_in_group("enemies").is_empty() and not p.statuses.has(Enums.Status.HUSH), "nothing followed")
 	var back := SaveService.load_progress(SAVE)
 	_ok(back != null and back.deepglass == total and back.deep_open and back.deep_best == 1, "the save has it")
+	_done()
+
+
+func _gen_run() -> void:
+	var pr: PlayerProgress = arena.progress
+	pr.deep_best = 1
+	var seeds: Array = Array(OS.get_cmdline_user_args()).filter(func(a): return a.is_valid_int()).map(func(a): return int(a))
+	if seeds.is_empty():
+		seeds = [1, 2, 3, 4]
+	for n: int in seeds:
+		arena.forced_deep_seed = n
+		_ok(arena.enter_deep(p), "seed %d: down" % n)
+		var d := _deep()
+		print("     ", ", ".join(d.map.sections))
+		_ok(d.map.seed == n, "a generated cave, not the first one")
+		await _frames(60)
+		_ok(d.seg.beetle.state == Glimmerwick.State.WAIT, "the beetle waits")
+		_stand(d.seg.road.sample_baked(12.0))
+		await _frames(10)
+		_ok(d.seg.beetle.state == Glimmerwick.State.CRAWL, "and sets off")
+		for k in d.stops.size():
+			var r: Dictionary = await _follow(func(): return d.stops[k].is_cleared(), 120.0)
+			_ok(r.ok and r.seen > 0 and r.rock < -0.6, "stop %d won over %d (%.1f m clear of rock)" % [k + 1, r.seen, -r.rock])
+			await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.CRAWL, 5.0)
+		d.seg.beetle.set_physics_process(false)
+		for t in d.triggers:
+			for i in 60 * 30:
+				_heal()
+				if t.is_cleared():
+					break
+				if i % 60 == 0:
+					_stand(t.global_position)
+				await physics_frame
+				for e in get_nodes_in_group("enemies"):
+					if e is Enemy and not e.is_dead() and i % 20 == 0:
+						e.hp = 0.0
+						e.died.emit(e)
+			_ok(t.is_cleared(), "the pocket's sleepers wake and fall")
+		for c in d.seg.cracks:
+			for i in BreakableWall.HITS_TO_BREAK:
+				c.strike()
+		for c in d.chests:
+			c.interact(p)
+		await _frames(5)
+		_ok(d.chests.all(func(c): return c.opened), "%d cache(s) opened" % d.chests.size())
+		for m in d.seg.seams:
+			m.interact(p)
+		d.seg.beetle.set_physics_process(true)
+		var end: Dictionary = await _follow(func(): return d.done, 150.0)
+		_ok(end.ok, "the lampstead is held against %d" % end.seen)
+		print("     %d deepglass on the whole map" % d.glass)
+		arena._on_portal_used(p)
+		await _frames(200)
+		_ok(not arena.in_deep() and arena.zone == "camp", "home")
 	_done()
 
 
@@ -207,6 +266,6 @@ func _fall_run() -> void:
 
 
 func _done() -> void:
-	print("deep_check %s: %d failure(s)" % ["fall" if fall else "run", fails])
+	print("deep_check %s: %d failure(s)" % ["fall" if fall else ("gen" if gen else "run"), fails])
 	SaveService.erase(SAVE)
 	quit(1 if fails > 0 else 0)

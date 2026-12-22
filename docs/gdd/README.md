@@ -27,7 +27,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 17 | [Phase 2: enemies that fight like a team](17-phase-2.md) (plan and build order, steps 33+; region 2's route as built) |
 | 18 | [Bosses: what makes them worth fighting](18-bosses.md) (research, rules for every boss, the Spire Leviathan rebuilt in step 44) |
 | 19 | [Gate Siege: winning the dungeon's door](19-gate-siege.md) (design: a lane-defence event that unlocks each dungeon) |
-| 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (look approved, step 402; first trip playable, step 404: a dark mine behind a lantern beetle; optional depths 1-12, then endless) |
+| 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (look approved, step 402; first trip playable, step 404; generated caves, step 408: a dark mine behind a lantern beetle; optional depths 1-12, then endless) |
 | 21 | [Polish: region 1 finished](21-polish.md) (design: readability, camp, environment, music, VFX, onboarding and goals, ranked) |
 | 22 | [Builds: making choices matter](22-builds.md) (built: triggers and statuses, % chips, weapon perks, two relic slots, form trees and ascendancy, element trees, Distorted dungeons; plan in [PLAN-builds](../PLAN-builds.md)) |
 | 23 | [The Long Wager](23-long-wager.md) (first playable built: endless arena waves, a modifier pick after each, cash out or risk the whole pot) |

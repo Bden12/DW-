@@ -11,7 +11,16 @@
 > lampstead. Seams, waylamps you light, sleepers in the dark pockets, a cache behind a cracked seam. Fall or leave
 > early and you keep half the deepglass. Numbers: `Tuning.DEEP_*`. **Not yet:** the glowmoss cost (nothing drops or
 > sells it, so it would lock the mode; it comes with Marrow), anything to spend deepglass on, the chart, deeper depths.
-> Check it with `tools/deep_check.gd` (`-- run`, `-- fall`); look at it with `tools/screenshot_descent.gd`.
+>
+> **Generated caves (step 408).** Until you first hold a lampstead you get the hand-made cave (`DeepMap.first`); every trip
+> after that is drawn from a seed (`DeepMap.make(seed, depth)`), and the same seed is always the same trip. How:
+> `DeepSections` holds hand-made sections as text maps (3 arrivals, 4 galleries, 4 caverns, 4 side workings, 4 lampsteads).
+> The seed picks a chain of them, mirrors some, **weathers** each (corners fallen in, alcoves worn out), then places lamps,
+> seams, sleepers, caches, moss and water by rule. `DeepFights` rolls what attacks. Two stops at depths 1-4, three at 5-8,
+> four after. To add a section: add it to `DeepSections`; `tests/unit/test_step408.gd` builds 150 trips and says what is
+> wrong with it. See one with `SEED=12 tools/sh/render.sh screenshot_deep out.png plan`. A whole depth 1 map holds about
+> 50-55 deepglass (for Marrow's prices).
+> Check it with `tools/deep_check.gd` (`-- run`, `-- fall`, `-- gen 1 2`); look at it with `tools/screenshot_descent.gd`.
 
 Under the Drowned Spire, an old flooded mine runs out beneath the sea. It's the only road to the
 next region. The mine is pitch dark, and the dark itself hurts. You go down behind a **Glimmerwick**,

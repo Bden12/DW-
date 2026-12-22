@@ -7,6 +7,7 @@ signal mined(seam: DeepSeam, amount: int)
 
 var piece: StringName = &"seam_a"
 var amount := 4
+var rich := false      # out in a dark pocket
 var glow: OmniLight3D
 var _mesh: MeshInstance3D
 

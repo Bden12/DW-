@@ -36,6 +36,8 @@ func edge_distance(x: float, z: float) -> float:
 	var c := layout.cell_of(Vector3(x, 0, z))
 	if c.x < 0 or c.y < 0 or c.x >= layout.width or c.y >= layout.height:
 		return FAR
+	if _near[c.y * layout.width + c.x].is_empty():
+		return FAR
 	var h := TileLayout.CELL * 0.5
 	if layout.is_floor(c.x, c.y):
 		var mid := layout.center_v(c)
@@ -63,8 +65,9 @@ func edge_distance(x: float, z: float) -> float:
 	return best
 
 
-## The skin's mesh. `seed_value` moves the noise.
-func build(seed_value: int) -> ArrayMesh:
+## The skin, as strips of `band` map rows from the north (each its own mesh, so the far ones are not drawn).
+## `seed_value` moves the noise.
+func build(seed_value: int, band: int) -> Array[ArrayMesh]:
 	var b := layout.bounds()
 	var n := FastNoiseLite.new()
 	n.seed = seed_value
@@ -85,10 +88,12 @@ func build(seed_value: int) -> ArrayMesh:
 	ds.resize(nx * nz)
 	for j in nz:
 		for i in nx:
+			ds[j * nx + i] = edge_distance(b.position.x + i * STEP, b.position.y + j * STEP)
+	for j in nz:
+		for i in nx:
 			var x := b.position.x + i * STEP
 			var z := b.position.y + j * STEP
-			var d := edge_distance(x, z)
-			ds[j * nx + i] = d
+			var d := ds[j * nx + i]
 			if d < -1.0 or d > REACH + 1.0:
 				continue
 			var big := n.get_noise_2d(x, z)
@@ -97,7 +102,7 @@ func build(seed_value: int) -> ArrayMesh:
 			if d <= -0.15:
 				continue
 			# On the camera's side of the floor (the floor lies north of this rock) the face stays low.
-			var near_side := smoothstep(-0.3, 1.2, edge_distance(x, z + 1.6) - edge_distance(x, z - 1.6))
+			var near_side := smoothstep(-0.3, 1.2, ds[mini(j + 4, nz - 1) * nx + i] - ds[maxi(j - 4, 0) * nx + i])   # 1.6 m either way
 			var tall := lerpf(TALL, LOW, near_side) * (1.0 + 0.28 * big + 0.14 * block)
 			var u := clampf((d + 0.15) / 1.15, 0.0, 1.0)
 			var h := tall * pow(u, 0.62)
@@ -106,13 +111,25 @@ func build(seed_value: int) -> ArrayMesh:
 			h += maxf(d - 1.0, 0.0) * lerpf(0.42, 0.1, near_side) * (1.0 + big)   # the roof's shoulder
 			h += n.get_noise_2d(x * 3.7 + 90.0, z * 3.7) * 0.28 * u
 			hs[j * nx + i] = h
+	var out: Array[ArrayMesh] = []
+	var step := int(band * TileLayout.CELL / STEP)
+	var from := 0
+	while from < nz - 1:
+		var m := _strip(b, nx, nz, hs, ds, from, mini(from + step, nz - 1))
+		if m != null:
+			out.append(m)
+		from += step
+	return out
+
+
+func _strip(b: Rect2, nx: int, nz: int, hs: PackedFloat32Array, ds: PackedFloat32Array, from: int, to: int) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var index := PackedInt32Array()
 	var slot := PackedInt32Array()
 	slot.resize(nx * nz)
 	slot.fill(-1)
-	for j in nz - 1:
+	for j in range(from, to):
 		for i in nx - 1:
 			var a := j * nx + i
 			var top := maxf(maxf(hs[a], hs[a + 1]), maxf(hs[a + nx], hs[a + nx + 1]))
@@ -132,6 +149,8 @@ func build(seed_value: int) -> ArrayMesh:
 				index.append_array([slot[a], slot[a + 1], slot[a + nx + 1], slot[a], slot[a + nx + 1], slot[a + nx]])
 			else:
 				index.append_array([slot[a], slot[a + 1], slot[a + nx], slot[a + 1], slot[a + nx + 1], slot[a + nx]])
+	if index.is_empty():
+		return null
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
@@ -143,7 +162,8 @@ func build(seed_value: int) -> ArrayMesh:
 
 
 ## The floor shader's map: R nearness to the lampway, G water (pools: [Vector3 at, radius]), B nearness to a wall.
-func mask(way: Curve3D, pools: Array) -> ImageTexture:
+## Plain sums, no nodes: DeepSegment runs it on a worker thread while it grows the rock.
+func mask(way: Curve3D, pools: Array) -> Image:
 	var b := layout.bounds()
 	var w := int(b.size.x / MASK_RES)
 	var h := int(b.size.y / MASK_RES)
@@ -162,4 +182,4 @@ func mask(way: Curve3D, pools: Array) -> ImageTexture:
 			for q in pools:
 				wet = maxf(wet, clampf(1.15 - (q[0] as Vector3).distance_to(p) / (float(q[1]) * 1.6), 0.0, 1.0))
 			img.set_pixel(i, j, Color(near, wet, clampf(1.0 + d / 1.7, 0.0, 1.0)))
-	return ImageTexture.create_from_image(img)
+	return img

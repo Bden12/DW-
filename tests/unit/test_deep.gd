@@ -22,15 +22,13 @@ func test_kit_pieces_exist_within_budget() -> void:
 	for id in DeepKit.PIECES:
 		check(DeepKit.has(id), "piece %s is built" % id)
 		check(DeepKit.triangles(id) < 9000, "%s: %d triangles" % [id, DeepKit.triangles(id)])
-	for p in DeepSegment.PIECES:
+	for p in DeepMap.first().pieces:
 		check(StringName(p[0]) in DeepKit.PIECES, "the segment uses a known piece: %s" % p[0])
 
 
 func test_segment_road_is_clear() -> void:
 	var s := DeepSegment.new()
-	s.layout = TileLayout.new(DeepSegment.MAP, DeepSegment.ORIGIN, 0.0)
-	s.rock = DeepRock.new(s.layout)
-	s._build_road()
+	s.prepare(DeepMap.first())
 	var m := 2.0        # it starts with its back to the way in
 	while m < s.road.get_baked_length():
 		var p := s.road.sample_baked(m)

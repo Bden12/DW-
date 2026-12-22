@@ -2,6 +2,8 @@ extends SceneTree
 ## Renders the Lantern Deep's first segment from the game camera (step 402, GDD 20):
 ##   tools/sh/render.sh screenshot_deep out.png [view]        view: arrive gallery cavern hush stead dock over
 ##   FRAMES=<dir> SECONDS=8 ... also saves the walk as numbered frames, 30 per second of game time (for a clip; run Godot with --fixed-fps 30).
+##   SEED=12 DEPTH=1 ... a generated cave (step 408) instead of the hand-made one. Two more views for those: stop1, stop2...
+##   (the beetle halted there) and plan (straight down on the whole map with the dark lifted).
 ## Stage only: the segment, the beetle, a player's model and a few things in the dark. No game scene, no save.
 
 ## view: [metres along the road, player offset from the beetle (right, behind), camera distance, [enemy, offset from the beetle]]
@@ -49,10 +51,11 @@ func _build() -> void:
 	WorldLook.apply_deep(look.env, look.sun)
 	var t0 := Time.get_ticks_msec()
 	seg = DeepSegment.new()
+	if OS.get_environment("SEED") != "":
+		seg.map = DeepMap.make(int(OS.get_environment("SEED")), maxi(int(OS.get_environment("DEPTH")), 1))
 	stage.add_child(seg)
-	@warning_ignore("integer_division")
-	print("segment built in ", Time.get_ticks_msec() - t0, " ms, rock triangles ",
-		(seg.get_node("Rock") as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3)
+	print("sections ", seg.map.sections, ", road ", int(seg.road.get_baked_length()), " m")
+	print("segment built in ", Time.get_ticks_msec() - t0, " ms")
 	PlayerInput.ensure(0)
 	hero = Walker.new()
 	stage.add_child(hero)
@@ -64,15 +67,35 @@ func _build() -> void:
 	rig = CameraRig.new()
 	rig.target = hero
 	stage.add_child(rig)
+	if view == "plan":
+		look.env.ambient_light_color = Color(0.8, 0.85, 1.0)
+		look.env.ambient_light_energy = 1.3
+		look.env.volumetric_fog_enabled = false
+		look.env.fog_enabled = false
+		var cam := Camera3D.new()
+		var b := seg.layout.bounds()
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = maxf(b.size.y, b.size.x * 9.0 / 16.0)
+		cam.position = Vector3(b.get_center().x, 90.0, b.get_center().y)
+		cam.rotation.x = -PI / 2.0
+		cam.far = 200.0
+		stage.add_child(cam)
+		cam.make_current()
 
 
 func _setup() -> void:
-	var v: Array = VIEWS[view]
 	var b := seg.beetle
+	var v: Array = VIEWS.get(view, [20.0, Vector2(2.8, 1.0), 16.0, []])
+	if view.begins_with("stop"):
+		v[0] = b.halts[int(view.trim_prefix("stop")) - 1]
+	elif view == "plan":
+		seg.light.mat.set_shader_parameter(&"strength", 0.0)
 	b.place_at(v[0] if v[0] >= 0.0 else b.road.get_baked_length() + v[0])   # below zero: metres before the lampstead
 	if v[0] >= 999.0:
 		b.state = Glimmerwick.State.DONE
 		seg.light_stead()
+	elif view.begins_with("stop"):
+		b.state = Glimmerwick.State.HALT
 	elif clip_dir != "":
 		b.go()
 	var off: Vector2 = v[1]
@@ -100,7 +123,7 @@ func _process(delta: float) -> bool:
 		return false
 	if clip_dir != "" and clip_n < int(float(OS.get_environment("SECONDS")) * 30.0):
 		var b := seg.beetle
-		var off: Vector2 = VIEWS[view][1]
+		var off: Vector2 = (VIEWS.get(view, [0, Vector2(2.8, 1.0)]) as Array)[1]
 		var want := b.global_position + b.global_basis * Vector3(off.x, 0, off.y)
 		var was := hero.global_position
 		hero.global_position = was.lerp(want, 1.0 - exp(-3.0 * delta))

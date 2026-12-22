@@ -13,24 +13,9 @@ signal finished
 const NAME := "The Lantern Deep"
 const SLACK := 0.4             # metres past the edge that still count as lit
 const EYES := 5.0              # the sight you keep out there (the Hush pass dims it)
-const WAVES := [
-	[[{"kind": "Siltmaw", "count": 1, "style": "burrow"}, {"kind": "Gristlehop", "count": 2, "style": "rise"}]],
-	[[{"kind": "Gristlehop", "count": 3, "style": "rise"}],
-		[{"kind": "Rustcarapace", "count": 1, "style": "burrow"}, {"kind": "Hexlantern", "count": 1, "style": "rise"}]],
-]
-const STEAD_WAVES := [
-	[{"kind": "Siltmaw", "count": 3, "style": "burrow"}],
-	[{"kind": "Gristlehop", "count": 3, "style": "rise"}, {"kind": "Hexlantern", "count": 1, "style": "rise"}],
-	[{"kind": "Rustcarapace", "count": 1, "style": "burrow", "variant": Enums.Variant.ELITE},
-		{"kind": "Siltmaw", "count": 2, "style": "burrow"}],
-]
-## Sleepers in the dark pockets, by their seams: [column, row, half-width in metres, wave].
-const LURKERS := [
-	[3.4, 4.5, 6.0, [{"kind": "Gristlehop", "count": 2, "style": "rise"}]],
-	[18.6, 7.8, 6.0, [{"kind": "Siltmaw", "count": 2, "style": "burrow"}]],
-]
 
 var depth := 1
+var map := {}                  # DeepMap: what this trip looks like
 var seg: DeepSegment
 var hush := DeepHush.new()
 var glass := 0
@@ -54,21 +39,26 @@ func _init() -> void:
 	theme = DrownedSpire.DRESSING
 
 
-## Before it enters the tree.
-func prepare(p_depth: int, p_mode: Enums.Mode, seed_value: int) -> void:
+## Before it enters the tree. `first`: the hand-made cave every player meets first; after it each trip is drawn from
+## its seed.
+func prepare(p_depth: int, p_mode: Enums.Mode, seed_value: int, first := false) -> void:
 	depth = p_depth
 	mode = p_mode
 	rng.seed = seed_value
+	map = DeepMap.first() if first else DeepMap.make(seed_value, p_depth)
 
 
 func _build() -> void:
+	if map.is_empty():
+		map = DeepMap.first()
 	seg = DeepSegment.new()
+	seg.map = map
 	add_child(seg)
 	layout = seg.layout
-	entrance_z = seg.spot(0.0, 16.2).z
+	entrance_z = seg.spot(0.0, map.line).z
 	for f in layout.floor_runs(false):
 		_map_rect(f[0], f[1], "path")
-	_map_rect(seg.spot(DeepSegment.STEAD.x, DeepSegment.STEAD.y), Vector2.ONE * 20.0, "room")
+	_map_rect(seg.place(map.stead), Vector2.ONE * 20.0, "room")
 	_eyes = OmniLight3D.new()      # what you still make out round your feet in the dark; it closes with the Hush
 	_eyes.light_color = Color(0.62, 0.66, 1.0)
 	_eyes.light_energy = 0.0
@@ -86,12 +76,13 @@ func _build() -> void:
 	exit_door.rotation.y = PI
 	add_child(exit_door)
 	exit_door.used.connect(func(p): exit_requested.emit(p))
-	for i in DeepSegment.STOPS.size():
+	var fights := DeepFights.roll(map.seed, map.stops.size(), map.sections == ["first"])
+	for i in map.stops.size():
 		var at := seg.road.sample_baked(seg.beetle.halts[i])
-		stops.append(_stop(StringName("deep_%d" % i), at, 24.0, WAVES[i], true))
-	stead = _stop(&"deep_stead", seg.spot(DeepSegment.STEAD.x, DeepSegment.STEAD.y), 22.0, STEAD_WAVES, true)
-	for l in LURKERS:
-		triggers.append(_stop(StringName("deep_lurk_%d" % triggers.size()), seg.spot(l[0], l[1]), l[2] * 2.0, [l[3]], false))
+		stops.append(_stop(StringName("deep_%d" % i), at, 24.0, fights.stops[i], true))
+	stead = _stop(&"deep_stead", seg.place(map.stead), 22.0, fights.stead, true)
+	for l in map.lurks:
+		triggers.append(_stop(StringName("deep_lurk_%d" % triggers.size()), seg.spot(l[0], l[1]), l[2] * 2.0, DeepFights.lurk(l[3]), false))
 	rooms.append_array(stops)
 	rooms.append(stead)
 	for s in stops:
@@ -104,10 +95,12 @@ func _build() -> void:
 	run_started.connect(seg.beetle.go)
 	for s in seg.seams:
 		s.mined.connect(func(_s, n: int): _gain(n))
-	seg.cracked.broken.connect(func(_w):
-		wall_broken.emit()
-		said.emit("The cracked seam gives way. Someone hid a cache here."))
-	_put_chest(seg.spot(16.5, 2.6), 0.0)
+	for crack in seg.cracks:
+		crack.broken.connect(func(_w):
+			wall_broken.emit()
+			said.emit("The cracked seam gives way. Someone hid a cache here."))
+	for c: Vector2 in map.chests:
+		_put_chest(seg.place(c), 0.0)
 
 
 func _stop(id: StringName, at: Vector3, width: float, waves: Array, sleeps: bool) -> DeepStop:
@@ -153,7 +146,7 @@ func _win() -> void:
 	done = true
 	hush.clear()
 	_gain(Tuning.DEEP_TRIP_GLASS)
-	chest = _put_chest(seg.spot(8.4, 4.6), 0.5)
+	chest = _put_chest(seg.place(map.end_chest), 0.5)
 	open_portal()
 	finished.emit()
 
@@ -221,22 +214,25 @@ func open_at(p: Vector3) -> bool:
 
 
 func is_blocked(cell: Vector2i) -> bool:
-	return layout.at(cell.x, cell.y) == "k" and cell.y < 4 and not seg.cracked.is_broken
+	if layout.at(cell.x, cell.y) != "k":
+		return false
+	var at := layout.center_v(cell)
+	return seg.cracks.any(func(w: DeepCrackedSeam) -> bool: return not w.is_broken and w.position.distance_to(at) < 3.0 * TileLayout.CELL)
 
 
 func surface_at(p: Vector3) -> String:
-	for q in DeepSegment.POOLS:
+	for q in map.pools:
 		if seg.spot(q[0], q[1]).distance_to(Vector3(p.x, 0, p.z)) < float(q[2]) * 0.8:
 			return "water"
 	return "stone"
 
 
 func entrance_point() -> Vector3:
-	return seg.spot(7.0, 17.85)
+	return seg.place(map.door)
 
 
 func arrival_point() -> Vector3:
-	return seg.spot(7.35, 17.05) + Vector3(0, 0.1, 0)
+	return seg.place(map.arrive) + Vector3(0, 0.1, 0)
 
 
 func checkpoint_position() -> Vector3:
@@ -248,7 +244,7 @@ func open_portal() -> ReturnPortal:
 		return portal
 	portal = ReturnPortal.new()
 	portal.title = "Way up"
-	portal.position = seg.spot(10.7, 4.7)
+	portal.position = seg.place(map.portal)
 	add_child(portal)
 	portal.used.connect(func(p): portal_used.emit(p))
 	return portal

@@ -2084,6 +2084,8 @@ func _fall_in_fault() -> void:
 # --- The Lantern Deep (step 404; GDD 20) ---------------------------------------------------------
 
 var _deep_look := false
+## Tools: the seed of the next trip (0: your first is the hand-made cave, the rest are rolled).
+var forced_deep_seed := 0
 
 
 func in_deep() -> bool:
@@ -2124,7 +2126,7 @@ func enter_deep(p: PlayerController) -> bool:
 	_disk_base = -1
 	progress.deep_open = true
 	var d := DeepDungeon.new()
-	d.prepare(1, mode, rng.randi())
+	d.prepare(1, mode, forced_deep_seed if forced_deep_seed != 0 else rng.randi(), progress.deep_best == 0 and forced_deep_seed == 0)
 	d.entry_level = Difficulty.entry_level(progress.level, mode)
 	dungeon = d
 	add_child(d)
