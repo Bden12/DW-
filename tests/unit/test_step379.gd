@@ -68,3 +68,14 @@ func test_wards_go_when_the_gates_open_and_stay_gone_in_a_save() -> void:
 	eq(g._wards.size(), 0, "a loaded save keeps them open")
 	eq(g._shut.size(), 0, "every bridge walks after loading")
 	g.free()
+
+
+func test_no_tree_stands_in_a_hook_line_on_any_trip() -> void:
+	for i in 12:
+		var f := SkyreachField.new()
+		f.rng.seed = 5000 + i * 77   # 5000, 5077, 5462 and 5616 blocked the trial's third anchor before
+		TestCase.tree.root.add_child(f)
+		for cs in f.find_children("*", "CollisionShape3D", true, false):
+			if cs.shape is CylinderShape3D and cs.shape.height == 3.0 and is_equal_approx(cs.shape.radius, 0.3):
+				check(f._hook_line_dist(cs.global_position) >= SkyreachField.HOOK_CLEAR, "seed %d: a tree at %s" % [5000 + i * 77, cs.global_position])
+		f.free()

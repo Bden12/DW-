@@ -781,6 +781,24 @@ func _build_orrery() -> void:
 		orrery.add_child(ring)
 
 
+## Step 379: no tree within this many metres of a hook link's line. A trunk on the trial's third anchor's isle hid that
+## anchor in about one trip in four, and the trial could not be finished.
+const HOOK_CLEAR := 2.0
+
+
+## Flat distance from `at` to the nearest hook link's path (start, anchors, landing).
+func _hook_line_dist(at: Vector3) -> float:
+	var p := Vector2(at.x, at.z)
+	var best := INF
+	for name in HOOKS:
+		var pts: Array = [HOOKS[name].from] + HOOKS[name].anchors + [HOOKS[name].land]
+		for i in pts.size() - 1:
+			var a := at_cell(pts[i])
+			var b := at_cell(pts[i + 1])
+			best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.z), Vector2(b.x, b.z))))
+	return best
+
+
 func _build_dressing() -> void:
 	var crystal := SkyKit.mesh(&"vein_crystal")
 	var tree_a := SkyKit.mesh(&"star_tree_a")
@@ -808,7 +826,7 @@ func _build_dressing() -> void:
 			for k in keep:
 				if Vector2(at.x - k.x, at.z - k.z).length() < 6.0:
 					near = true
-			if near:
+			if near or _hook_line_dist(at) < HOOK_CLEAR:
 				continue
 			var m := MeshInstance3D.new()
 			m.mesh = tree_b if (c + r) % 3 == 0 and tree_b != null else tree_a
