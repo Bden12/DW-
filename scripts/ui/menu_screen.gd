@@ -133,8 +133,10 @@ func _ready() -> void:
 	v.add_child(foot)
 	_status = UiStyle.label(foot, "", 18, UiStyle.GOLD, UiStyle.font(0.3, 1))
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # a long message wraps, it never widens the panel
 	_hints = HBoxContainer.new()
 	_hints.add_theme_constant_override("separation", 6)
+	_hints.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # key boxes keep their size beside a wrapped message
 	foot.add_child(_hints)
 	hide()
 
@@ -459,7 +461,7 @@ func is_asking() -> bool:
 ## Shows a short feedback line (e.g. "Not enough gold").
 func flash(text: String) -> void:
 	_status.text = text
-	_status_time = 3.0
+	_status_time = maxf(3.0, text.length() * 0.05)   # a long one (skipped loadout pieces) stays to be read
 	_status.modulate.a = 1.0
 
 

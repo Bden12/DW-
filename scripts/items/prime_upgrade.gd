@@ -59,7 +59,7 @@ static func points_missing(target: GearItem) -> float:
 	return maxf(fodder_needed(target.prime_level + 1) - target.prime_points, 0.0)
 
 
-## Cheapest-first pick that covers the next level.
+## Cheapest-first pick that covers the next level. Pieces in a loadout are left for you to pick by hand (step 382).
 static func auto_pick(target: GearItem, p: PlayerProgress) -> Array[GearItem]:
 	var need := points_missing(target)
 	var picked: Array[GearItem] = []
@@ -67,6 +67,8 @@ static func auto_pick(target: GearItem, p: PlayerProgress) -> Array[GearItem]:
 	for g in fodder_candidates(target, p):
 		if total >= need:
 			break
+		if not Loadouts.numbers_of(p, g).is_empty():
+			continue
 		picked.append(g)
 		total += item_value(g)
 	return picked

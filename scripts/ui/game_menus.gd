@@ -242,6 +242,9 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		"action": func(): menu.push("Socket chips: choose a piece", func(): return _chip_piece_page(menu, player))})
 	out.append({"text": "Quick slots", "icon": "quick", "desc": "Choose which disks sit on keys 1-4 (D-pad down + %s on a pad)." % PlayerInput.pad_text("B"),
 		"action": func(): menu.push("Quick slots", func(): return _quick_page(menu, player))})
+	out.append({"text": "Loadouts", "icon": "bag", "tag": "%d / %d" % [Loadouts.filled_count(p), Loadouts.SLOTS],
+		"desc": "Save what you wear (weapon, armor, relics and spells) and put it all back on at once. Chips stay in their gear.",
+		"action": func(): menu.push("Loadouts", func(): return _loadouts_page(menu, player))})
 	out.append({"text": "Stats", "icon": "stats", "desc": _stats_text(player), "rich": true,
 		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
 		"action": func(): menu.push("Stats: what each number does", func(): return _stats_page(player))})
@@ -320,6 +323,78 @@ static func _element_trees_view_page(menu: MenuScreen, player: PlayerController)
 		r["action"] = func(): menu.push(tree.display_name, func(): return _view_only(ElementTreesPage.tree_page(menu, player, tree)))
 		out.append(r)
 	return out
+
+
+# --- Loadouts (step 382) ----------------------------------------------------------------
+
+## What the loadout's row and card show: its pieces, and your stats' change if you wear it now.
+static func _loadout_card(player: PlayerController, i: int) -> Dictionary:
+	var p := player.progress
+	var lo: Dictionary = Loadouts.get_slot(p, i)
+	var what := Loadouts.plan(player, lo)
+	var lines: Array[String] = []
+	for s in 3:
+		var n := Loadouts.piece_name(p, lo, s)
+		var g = lo.gear[s]
+		var why := ""
+		if n != "" and (g == null or not p.inventory.gear.has(g)):
+			why = "  (gone)"
+		elif n != "" and Equipment.blocker(g, p) != "":
+			why = "  (%s)" % Equipment.blocker(g, p)
+		lines.append("%s: %s%s" % [Loadouts.GEAR_LABELS[s], n if n != "" else "nothing", why])
+	for n in [1, 2]:
+		var id: StringName = lo["relic" if n == 1 else "relic2"]
+		lines.append("Relic %d: %s" % [n, Loadouts.relic_name(id) if id != &"" else "none"])
+	lines.append("Spells: %s" % ", ".join(lo.spells.map(func(id): return Loadouts.spell_name(id))))
+	var sections: Array = [{"title": "Wears", "lines": lines}]
+	if not what.skipped.is_empty():
+		sections.append({"title": "Would be skipped", "lines": what.skipped})
+	var form := player.form.stats_at(p.level)
+	var tree := PassiveTree.stat_pct(p)
+	var after: Equipment = what.gear
+	var a := after.total_stats(form, tree)
+	var b := p.equipment.total_stats(form, tree)
+	var cmp := {"ATK": after.weapon.shown_atk() - p.equipment.weapon.shown_atk()}
+	for st in Enums.Stat.values():
+		cmp[GearItem.STAT_SHORT[st]] = a.get_stat(st) - b.get_stat(st)
+	var weapon = lo.gear[0]
+	return {"icon": gear_icon(weapon) if weapon else "bag", "sections": sections, "compare": cmp, "desc": ""}
+
+
+static func _loadouts_page(menu: MenuScreen, player: PlayerController) -> Array:
+	var out: Array = []
+	for i in Loadouts.SLOTS:
+		var title := "Loadout %d" % (i + 1)
+		if Loadouts.get_slot(player.progress, i) == null:
+			out.append({"text": title, "icon": "bag", "tag": "EMPTY", "desc": "Select to save what you wear now.",
+				"action": func():
+					Loadouts.store(player, i)
+					menu.flash("Saved what you wear as loadout %d." % (i + 1))})
+			continue
+		var e := _loadout_card(player, i)
+		e.merge({"text": title, "tag": "SAVED",
+			"action": func(): menu.push(title, func(): return _loadout_page(menu, player, i))})
+		if Loadouts.is_worn(player, i):
+			e["badge"] = "WORN"
+		out.append(e)
+	return out
+
+
+static func _loadout_page(menu: MenuScreen, player: PlayerController, i: int) -> Array:
+	var wear := _loadout_card(player, i)
+	wear.merge({"text": "Wear it", "action": func():
+		var skipped := Loadouts.apply(player, i)
+		menu.flash("Loadout %d on.%s" % [i + 1, "" if skipped.is_empty() else " Skipped: %s." % ", ".join(skipped)])})
+	if Loadouts.is_worn(player, i):
+		wear["badge"] = "WORN"
+	var over := _loadout_card(player, i)
+	over.merge({"text": "Save what you wear now over it", "icon": "upgrade",
+		"action": func():
+			menu.ask("Overwrite loadout %d?" % (i + 1), "What it holds now is replaced by what you wear.", "Yes, overwrite it", "No, keep it", func():
+				Loadouts.store(player, i)
+				menu.flash("Saved what you wear as loadout %d." % (i + 1)))})
+	over.erase("compare")
+	return [wear, over]
 
 
 static func _weapon_page(player: PlayerController, menu: MenuScreen = null) -> Array:
@@ -639,8 +714,11 @@ static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 			"tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD, "disabled": why != "",
 			"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name()})
 		e.erase("compare")
+		var held := Loadouts.badge(p, g)
 		if on:
-			e["badge"] = "MARKED"
+			e["badge"] = "MARKED" if held == "" else "MARKED  ·  " + held
+		elif held != "" and not player.progress.equipment.is_equipped(g):
+			e["badge"] = held
 		e["action"] = func():
 			if _marks.toggle(p, g):
 				menu.flash("%s %s. %s" % ["Marked" if _marks.is_marked(g) else "Unmarked", g.full_name(), _marks.summary(p)])
@@ -669,6 +747,9 @@ static func _ask_bulk(menu: MenuScreen, sell: bool, p: PlayerProgress) -> void:
 	var chips := _marks.chips_back(p, list)
 	if chips > 0:
 		body += " %d chips return to your bag." % chips
+	var kept := list.filter(func(g): return Loadouts.badge(p, g) != "").size()
+	if kept > 0:
+		body += " %d of them %s in a loadout." % [kept, "is" if kept == 1 else "are"]
 	if risky > 0:
 		body += " %d of them %s high grade, high rarity or Prime: they are gone for good." % [risky, "is" if risky == 1 else "are"]
 	menu.ask(title, body, "Yes, sell them" if sell else "Yes, dismantle them", "No, keep them", func():
@@ -767,9 +848,13 @@ static func _bag_item_page(menu: MenuScreen, player: PlayerController, g: GearIt
 	return out
 
 
+static func _sentences(parts: Array) -> String:
+	return " ".join(parts.filter(func(s): return s != ""))
+
+
 static func _ask_destroy(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node) -> void:
 	var chips := Shop.chips_line(g)
-	menu.ask("Destroy %s?" % g.full_name(), "You get nothing back.%s" % ((" " + chips) if chips != "" else ""), "Yes, destroy it", "No, keep it", func():
+	menu.ask("Destroy %s?" % g.full_name(), _sentences(["You get nothing back.", chips, Loadouts.note(player.progress, g)]), "Yes, destroy it", "No, keep it", func():
 		var ok := Dismantle.destroy(player.progress, g)
 		menu.back()   # the item is gone: back from its page to the list, cursor kept
 		menu.flash("Destroyed %s." % g.full_name() if ok else "Can't destroy that."))
@@ -796,7 +881,7 @@ static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearIt
 		else:
 			finish.call()
 	var chips := Shop.chips_line(g)
-	menu.ask("Dismantle %s?" % g.full_name(), "You get %s (and a %d%% chance of 1-2 disks).%s" % [gain, roundi(Tuning.DISMANTLE_DISK_CHANCE * 100), (" " + chips) if chips != "" else ""], "Yes, dismantle", "No, keep it", first)
+	menu.ask("Dismantle %s?" % g.full_name(), _sentences(["You get %s (and a %d%% chance of 1-2 disks)." % [gain, roundi(Tuning.DISMANTLE_DISK_CHANCE * 100)], chips, Loadouts.note(player.progress, g)]), "Yes, dismantle", "No, keep it", first)
 
 
 # --- Chips ------------------------------------------------------------------------------
@@ -1022,9 +1107,12 @@ static func _sell_page(menu: MenuScreen, player: PlayerController) -> Array:
 			var gold := Shop.sell(p, g)
 			menu.flash("Sold %s for %d gold." % [g.full_name(), gold] if gold > 0 else "Can't sell that.")
 		var chips := Shop.chips_line(g)
-		# Gear with chips in it asks first, so the chips coming back is never a surprise.
-		e["action"] = sell if chips == "" else func():
-				menu.ask("Sell %s?" % g.full_name(), "You get %d gold. %s" % [g.sell_price(), chips], "Yes, sell", "No, keep it", sell)
+		var held := Loadouts.note(p, g)
+		if held != "" and not p.equipment.is_equipped(g):
+			e["badge"] = Loadouts.badge(p, g)
+		# Gear with chips in it, or in a loadout (step 382), asks first, so neither is a surprise.
+		e["action"] = sell if chips == "" and held == "" else func():
+				menu.ask("Sell %s?" % g.full_name(), _sentences(["You get %d gold." % g.sell_price(), chips, held]), "Yes, sell", "No, keep it", sell)
 		out.append(e)
 	if out.is_empty():
 		out.append({"text": "(nothing to sell)", "icon": "lock", "desc": "Your bag has no gear."})
@@ -1945,6 +2033,8 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 		var fo := gear_entry(player, f, {"text": ("✓ " if on else "") + f.full_name(), "tag": "%d pts" % roundi(PrimeUpgrade.item_value(f)),
 			"danger": on, "desc": "Fodder is destroyed."})
 		fo.erase("compare")
+		if Loadouts.badge(p, f) != "":
+			fo["badge"] = Loadouts.badge(p, f)
 		fo["action"] = func():
 				if picked.has(f):
 					picked.erase(f)

@@ -66,6 +66,8 @@ var met_hazards: Dictionary = {}
 ## for a save made before they existed, which starts with the weapon in hand in slot 1.
 var fav_weapons: Array = [null, null, null, null]
 var fav_seeded := false
+## Step 382: the three saved loadouts (Loadouts; null = empty). Older saves have none.
+var loadouts: Array = [null, null, null]
 ## Step 155: the spell id chosen for each of the 2 spell slots ("" = the form's own default).
 var spell_picks: Array[StringName] = [&"", &""]
 ## Step 299 (R4-02): the tools won so far (ToolItem ids) and the one the Tool action uses. Saves without
