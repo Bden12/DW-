@@ -28,6 +28,7 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
     leash). Stalls are often random: run 3 full runs at once to catch one.
 - If a test fails because the design changed on purpose (e.g. part counts after the Blender models), update the test so it checks the new rule, and keep a reason in the test. Never delete a check to get green.
 - New behaviour gets a unit test (`tests/unit/test_stepNN.gd`; every `test_*` method in `tests/unit/*.gd` runs automatically) and, if it is player-facing, a smoke phase in `tests/smoke_arena.gd`.
+  Each test has a 1/60 s frame of its own: a test that steps a body with no floor under it sets `axis_lock_linear_y`, or it falls (step 389); nodes a test builds go through `own()`, or they are reported as `ORPHAN`.
 
 ## 2. Look at it (Vulkan only)
 - Field views: `tools/sh/render.sh screenshot_field <view> out.png [ink toon]`. Views: vista, meadow, bridge, pass, gate, bloom, scout, aerial, top (straight-down map; `gf_top`/`gf_aerial` for Gloamfen), chasm, meteor, traveler, elite, combat, guard, parry, flock, killzone, map, fullmap.
