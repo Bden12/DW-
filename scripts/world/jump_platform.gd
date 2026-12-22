@@ -645,9 +645,9 @@ func _build_pad(depth: float) -> void:
 
 ## A lily pad mesh `sz` across (vertex coloured; draw it with pad_material()). Also the Matriarch's
 ## arena islands (step 188).
-static func pad_mesh(sz: Vector2, wilted: bool, seed: int, power := 4.0) -> ArrayMesh:
+static func pad_mesh(sz: Vector2, wilted: bool, p_seed: int, power := 4.0) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = p_seed
 	var n := 28
 	var hx := sz.x * 0.5 * 1.04
 	var hz := sz.y * 0.5 * 1.04
@@ -731,9 +731,9 @@ func _build_cap(depth: float) -> void:
 		_cracks.visible = false
 
 
-func _cap_mesh(vent: bool, seed: int) -> ArrayMesh:
+func _cap_mesh(vent: bool, p_seed: int) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = p_seed
 	var n := 28
 	var hx := size.x * 0.5 * 1.06
 	var hz := size.z * 0.5 * 1.06

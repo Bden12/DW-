@@ -95,7 +95,6 @@ var _prop: Node3D
 var _lid: Node3D
 var _glow: StandardMaterial3D
 var _ripple_dir := Vector3.FORWARD
-var _out_spots: Array[Vector3] = []
 
 
 ## Starts an emergence at `at` now (its tell, then the enemy).

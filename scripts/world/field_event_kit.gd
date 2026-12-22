@@ -192,7 +192,6 @@ static func _satchel(f: FieldArea, ev: Dictionary) -> void:
 	var trail := Node3D.new()
 	f.add_child(trail)
 	var decoys: Array = []
-	var stash_given := false
 	for k in 3:
 		var prop := EventProp.new()
 		prop.style = "cache"
@@ -238,7 +237,7 @@ static func _satchel(f: FieldArea, ev: Dictionary) -> void:
 	ev.text = "A satchel lies in the grass, glinting trails leading off the track to three dig spots. Only the golden trail is true; the others may hold a trap."
 
 
-static func _decoy_ambush(f: FieldArea, ev: Dictionary, at: Vector3) -> void:
+static func _decoy_ambush(f: FieldArea, _ev: Dictionary, at: Vector3) -> void:
 	for i in DECOY_AMBUSH_SIZE:
 		var e := SliceContent.make_enemy("Gristlehop")
 		e.setup("Gristlehop", Difficulty.enemy_level(f.zone_min, f.zone_max, f.entry_level, f.mode), Enums.Variant.NORMAL,

@@ -118,7 +118,6 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 
 
 static func _strip(st: SurfaceTool, a: Vector3, b: Vector3, half: float) -> void:
-	var side := Vector3(0, 0, 1).cross(Vector3.UP).normalized()
 	var d := (b - a)
 	var n := Vector3(-d.z, 0, d.x).normalized() * half
 	_tri(st, a - n, a + n, b + n)

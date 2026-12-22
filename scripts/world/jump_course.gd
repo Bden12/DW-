@@ -58,14 +58,14 @@ func set_skin(s: String) -> void:
 	if s != "fen":
 		return
 	for m in _ramps:
-		var len := (m.mesh as BoxMesh).size.z
+		var length := (m.mesh as BoxMesh).size.z
 		var w := (m.mesh as BoxMesh).size.x
-		var log := CylinderMesh.new()
-		log.top_radius = w * 0.5
-		log.bottom_radius = w * 0.5
-		log.height = len
-		log.radial_segments = 9
-		m.mesh = log
+		var trunk := CylinderMesh.new()
+		trunk.top_radius = w * 0.5
+		trunk.bottom_radius = w * 0.5
+		trunk.height = length
+		trunk.radial_segments = 9
+		m.mesh = trunk
 		m.material_override = EnvMaterials.bark(JumpPlatform.WOOD.darkened(0.2))
 		m.rotation.x = PI / 2
 		m.scale = Vector3(1.0, 1.0, 0.32)   # squashed so the top reads flat enough to walk
@@ -84,10 +84,10 @@ func add(p: JumpPlatform) -> int:
 ## The rail's track under a RAIL platform's whole run (it stays put while the platform moves).
 func _add_track(p: JumpPlatform) -> void:
 	var run := p.end_b - p._home
-	var len := Vector2(run.x, run.z).length()
+	var length := Vector2(run.x, run.z).length()
 	var beam := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.3, 0.12, len + p.size.z)
+	bm.size = Vector3(0.3, 0.12, length + p.size.z)
 	beam.mesh = bm
 	beam.material_override = EnvMaterials.flat(JumpPlatform.ALLOY_DARK)
 	beam.position = (p._home + p.end_b) * 0.5 + Vector3(0, -0.45, 0)
@@ -140,15 +140,15 @@ static func teaching() -> JumpCourse:
 	var start := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(0, D, 0), Vector2(4, 4), D))
 	var pad := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(5.7, D, 0)))
 	var sink := c.add(JumpPlatform.make(JumpPlatform.Kind.SINKING, Vector3(10.6, D, 0)))
-	var log := c.add(JumpPlatform.make_log(Vector3(15.5, 0.7, -2.0), Vector3(15.5, 0.7, 2.0), Vector2(2.4, 2.4)))
+	var trunk := c.add(JumpPlatform.make_log(Vector3(15.5, 0.7, -2.0), Vector3(15.5, 0.7, 2.0), Vector2(2.4, 2.4)))
 	var cap := c.add(JumpPlatform.make(JumpPlatform.Kind.CRUMBLE, Vector3(20.4, D, 0)))
 	var rest := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(25.3, D, 0)))
 	var vent := c.add(JumpPlatform.make(JumpPlatform.Kind.VENT, Vector3(29.7, D, 0)))
 	var high := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(33.7, D + 2.5, 0), Vector2(4, 4), D + 2.5))
 	c.link(start, pad)
 	c.link(pad, sink)
-	c.link(sink, log)
-	c.link(log, cap)
+	c.link(sink, trunk)
+	c.link(trunk, cap)
 	c.link(cap, rest)
 	c.link(rest, vent)
 	c.link(vent, high, "lift")
@@ -481,38 +481,38 @@ func validate(hazard_rects: Array = []) -> Array[String]:
 	for k in links.size():
 		var l := links[k]
 		var m := measure(k)
-		var name := "link %d (%d->%d)" % [k, l.from, l.to]
+		var link_name := "link %d (%d->%d)" % [k, l.from, l.to]
 		if l.kind == "launch":
 			if platforms[l.from].kind != JumpPlatform.Kind.LAUNCH:
-				out.append("%s: a launch must start on a launch pad" % name)
+				out.append("%s: a launch must start on a launch pad" % link_name)
 			if m.gap > Tuning.LAUNCH_GAP_MAX + 0.001:
-				out.append("%s: launch gap %.2f m (max %.2f)" % [name, m.gap, Tuning.LAUNCH_GAP_MAX])
+				out.append("%s: launch gap %.2f m (max %.2f)" % [link_name, m.gap, Tuning.LAUNCH_GAP_MAX])
 			if m.rise > Tuning.LAUNCH_RISE_MAX + 0.001:
-				out.append("%s: launch rise %.2f m (max %.2f)" % [name, m.rise, Tuning.LAUNCH_RISE_MAX])
+				out.append("%s: launch rise %.2f m (max %.2f)" % [link_name, m.rise, Tuning.LAUNCH_RISE_MAX])
 			if m.depth < Tuning.JUMP_LAND_DEPTH - 0.001:
-				out.append("%s: landing %.2f m deep (min %.2f)" % [name, m.depth, Tuning.JUMP_LAND_DEPTH])
+				out.append("%s: landing %.2f m deep (min %.2f)" % [link_name, m.depth, Tuning.JUMP_LAND_DEPTH])
 			var aim := platforms[l.to]._home
 			if Vector2(platforms[l.from].target.x - aim.x, platforms[l.from].target.z - aim.z).length() > 0.05:
-				out.append("%s: the pad's mark is not the landing's middle" % name)
+				out.append("%s: the pad's mark is not the landing's middle" % link_name)
 			continue
 		if l.kind == "lift":
 			var grav := platforms[l.from].kind == JumpPlatform.Kind.GRAV
 			var lift_h := Tuning.GRAV_LIFT if grav else Tuning.VENT_LIFT
 			if platforms[l.from].kind != JumpPlatform.Kind.VENT and not grav:
-				out.append("%s: a lift must start on a vent" % name)
+				out.append("%s: a lift must start on a vent" % link_name)
 			if m.rise > lift_h - LIFT_MARGIN:
-				out.append("%s: ledge %.2f m above the vent (max %.2f)" % [name, m.rise, lift_h - LIFT_MARGIN])
+				out.append("%s: ledge %.2f m above the vent (max %.2f)" % [link_name, m.rise, lift_h - LIFT_MARGIN])
 			if m.gap > LIFT_REACH:
-				out.append("%s: ledge %.2f m from the vent (max %.2f)" % [name, m.gap, LIFT_REACH])
+				out.append("%s: ledge %.2f m from the vent (max %.2f)" % [link_name, m.gap, LIFT_REACH])
 			continue
 		var max_gap: float = Tuning.JUMP_GAP_OPTIONAL if l.optional else Tuning.JUMP_GAP_MAX
 		if m.gap > max_gap + 0.001:
-			out.append("%s: gap %.2f m (max %.2f)" % [name, m.gap, max_gap])
+			out.append("%s: gap %.2f m (max %.2f)" % [link_name, m.gap, max_gap])
 		if m.rise > Tuning.JUMP_RISE_MAX + 0.001:
-			out.append("%s: rise %.2f m (max %.2f)" % [name, m.rise, Tuning.JUMP_RISE_MAX])
+			out.append("%s: rise %.2f m (max %.2f)" % [link_name, m.rise, Tuning.JUMP_RISE_MAX])
 		var need_depth: float = Tuning.JUMP_LAND_DEPTH * low_gravity
 		if m.depth < need_depth - 0.001:
-			out.append("%s: landing %.2f m deep (min %.2f)" % [name, m.depth, need_depth])
+			out.append("%s: landing %.2f m deep (min %.2f)" % [link_name, m.depth, need_depth])
 	for k in links.size():
 		for end in [links[k].from, links[k].to]:
 			var r := _rect_toward(end, platforms[links[k].to if end == links[k].from else links[k].from]._home)

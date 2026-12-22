@@ -59,7 +59,7 @@ static func tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
 		&"racks": _racks_tick(h, ev)
 
 
-static func is_done(h: DungeonEvents, ev: Dictionary) -> bool:
+static func is_done(_h: DungeonEvents, ev: Dictionary) -> bool:
 	match ev.kind:
 		&"breach":
 			for c in ev.clusters:

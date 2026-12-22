@@ -128,7 +128,7 @@ func _init() -> void:
 	event_set = "aetherworks"   # stand-in recipes until region 4's own set (as the region's recipes)
 
 
-static func make_layout(p_mode: Enums.Mode) -> TileLayout:
+static func make_layout(_p_mode: Enums.Mode) -> TileLayout:
 	var l := TileLayout.new(MAP, ORIGIN_COL, BOTTOM_Z, ROOM_CHARS)
 	l.open_south = ""   # a place of its own: the way out is a door in the walled mouth
 	return l

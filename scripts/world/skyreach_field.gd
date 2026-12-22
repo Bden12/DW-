@@ -11,6 +11,7 @@ extends FieldArea
 
 signal door_used(key: String, player: PlayerController)
 signal trial_won(player: PlayerController)
+@warning_ignore("unused_signal")
 signal mural_read(entry: Dictionary)   # step 346: a star mural was read (SkyMurals)
 
 const ID := &"skyreach"
@@ -277,8 +278,8 @@ func _populate() -> void:
 		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
 	celestial = _npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Aurelle, a Celestial",
 		Color(0.95, 0.85, 0.55), CELESTIAL_LINES, &"scout_wren")
-	var tr := Encounter.waves("sky_rockslide", rng, mode, affinity_weights)
-	_trip(&"sky_trip", TRIP_CELL, tr)
+	var waves := Encounter.waves("sky_rockslide", rng, mode, affinity_weights)
+	_trip(&"sky_trip", TRIP_CELL, waves)
 	_trigger(&"sky_drop", DROP_CELL, Encounter.waves("sky_rockslide", rng, mode, affinity_weights))
 	_build_trial()
 	_build_veils()
@@ -586,15 +587,16 @@ func _anchor(p: Vector2) -> StarAnchor:
 
 
 func _build_hooks() -> void:
-	for name in HOOKS:
+	for hook_name in HOOKS:
 		var list: Array[StarAnchor] = []
-		for p in HOOKS[name].anchors:
+		for p in HOOKS[hook_name].anchors:
 			list.append(_anchor(p))
-		hook_anchors[name] = list
+		hook_anchors[hook_name] = list
 	gap = SkyGap.new()
 	gap.kind = StarHazard.Kind.GAP
 	gap.size = Vector2(layout.width * TileLayout.CELL, layout.height * TileLayout.CELL)
 	gap.mode = mode
+	@warning_ignore("integer_division")
 	gap.position = layout.center_v(Vector2i(layout.width / 2, layout.height / 2))
 	add_child(gap)
 	for p in UPDRAFTS:
@@ -612,6 +614,7 @@ func _build_sky() -> void:
 	pm.size = Vector2(layout.width, layout.height) * TileLayout.CELL * 3.0
 	deep.mesh = pm
 	deep.material_override = SkyKit.material("void")
+	@warning_ignore("integer_division")
 	deep.position = layout.center_v(Vector2i(layout.width / 2, layout.height / 2)) + Vector3(0, VOID_DEPTH, 0)
 	deep.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	deep.name = "SkyVoid"
@@ -669,6 +672,7 @@ func _build_deep_sky() -> void:
 	var aurora := SkyKit.mesh(&"aurora_curtain")
 	var dr := RandomNumberGenerator.new()
 	dr.seed = 3490
+	@warning_ignore("integer_division")
 	var mid := layout.center_v(Vector2i(layout.width / 2, layout.height / 2))
 	var span := Vector2(layout.width, layout.height) * TileLayout.CELL * 0.5
 	if aurora != null:
@@ -790,8 +794,8 @@ const HOOK_CLEAR := 2.0
 func _hook_line_dist(at: Vector3) -> float:
 	var p := Vector2(at.x, at.z)
 	var best := INF
-	for name in HOOKS:
-		var pts: Array = [HOOKS[name].from] + HOOKS[name].anchors + [HOOKS[name].land]
+	for hook_name in HOOKS:
+		var pts: Array = [HOOKS[hook_name].from] + HOOKS[hook_name].anchors + [HOOKS[hook_name].land]
 		for i in pts.size() - 1:
 			var a := at_cell(pts[i])
 			var b := at_cell(pts[i + 1])
@@ -901,10 +905,10 @@ func _hooked_reach() -> Dictionary:
 	var added := true
 	while added:
 		added = false
-		for name in HOOKS:
-			if name.ends_with("back") or name == "roost":
+		for hook_name in HOOKS:
+			if hook_name.ends_with("back") or hook_name == "roost":
 				continue
-			var f: Dictionary = HOOKS[name]
+			var f: Dictionary = HOOKS[hook_name]
 			var from := Vector2i(roundi(f.from.x), roundi(f.from.y))
 			if seen.has(from):
 				var land := Vector2i(roundi(f.land.x), roundi(f.land.y))
@@ -957,9 +961,9 @@ func route() -> Array:
 				out.append({"at": l.center_v(ev_spots[i]), "action": "event"})
 	var walk := func(c: Vector2i) -> void:
 		out.append({"at": l.center_v(c), "action": "walk"})
-	var hook_chain := func(name: String) -> void:
-		var f: Dictionary = HOOKS[name]
-		var list: Array = hook_anchors[name]
+	var hook_chain := func(p_name: String) -> void:
+		var f: Dictionary = HOOKS[p_name]
+		var list: Array = hook_anchors[p_name]
 		for i in list.size():
 			var wp := {"action": "hook", "anchor": list[i]}
 			if i == 0:

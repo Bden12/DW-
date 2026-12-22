@@ -63,7 +63,7 @@ static func place(parent: Node, p_caster: Node, at: Vector3, p_kind: Enums.Statu
 	var players := maxi(tree.get_nodes_in_group("players").size(), 1)
 	if live.size() >= MAX_PER_PLAYER * players:
 		return null
-	if p_caster and live.filter(func(f): return f.caster == p_caster).size() >= MAX_PER_CASTER:
+	if p_caster and live.filter(func(other): return other.caster == p_caster).size() >= MAX_PER_CASTER:
 		return null
 	var spot: Variant = clear_spot(live, at, p_kind, p_radius)
 	if spot == null:

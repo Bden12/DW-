@@ -119,11 +119,11 @@ func _build_centrepiece() -> void:
 		pl.omni_range = 3.0
 		pl.position = Vector3(sx * 3.0, 3.9, 0.6) * K
 		add_child(pl)
-	var sign := HoloSign.make(title, "map", UiStyle.AQUA, 3.4, false)
-	sign.height = 0.9
-	sign.position = Vector3(0, 5.25 * K, 0)
-	sign.rotation.x = HoloSign.LEAN
-	add_child(sign)
+	var board := HoloSign.make(title, "map", UiStyle.AQUA, 3.4, false)
+	board.height = 0.9
+	board.position = Vector3(0, 5.25 * K, 0)
+	board.rotation.x = HoloSign.LEAN
+	add_child(board)
 
 
 func _strip(pos: Vector3, size: Vector3, mat: Material) -> void:

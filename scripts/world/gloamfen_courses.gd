@@ -79,10 +79,10 @@ static func root_bridges() -> JumpCourse:
 	var a1 := _p(c, S, 6.0, UP, -5.7, 2.4, UP)
 	var a2 := _p(c, S, 6.0, UP + 0.8, -9.6, 2.4, UP + 0.8)
 	var a3 := _p(c, S, 11.5, UP + 0.8, -9.6, 3.0, UP + 0.8)
-	var log := c.add(JumpPlatform.make_log(Vector3(16.0, 0.7, -9.6), Vector3(24.0, 0.7, -9.6), Vector2(2.4, 2.4)))
+	var trunk := c.add(JumpPlatform.make_log(Vector3(16.0, 0.7, -9.6), Vector3(24.0, 0.7, -9.6), Vector2(2.4, 2.4)))
 	var pad := _p(c, S, 24.0, D, -14.4, 3.0)
 	var goal := _p(c, S, 24.0, D, -20.5, 4.0, D)
-	for pair in [[start, a1], [a1, a2], [a2, a3], [a3, log], [log, pad], [pad, goal]]:
+	for pair in [[start, a1], [a1, a2], [a2, a3], [a3, trunk], [trunk, pad], [pad, goal]]:
 		c.link(pair[0], pair[1])
 	c.add_ramp(Vector3(6, 0, 5), Vector3(6, D, 0.5))
 	c.add_ramp(Vector3(24, 0, -26), Vector3(24, D, -22.5))

@@ -234,8 +234,8 @@ func _build() -> void:
 	# shared stream every later placement draws from.
 	var sluice_rng := RandomNumberGenerator.new()
 	sluice_rng.seed = hash([rng.seed, "sluice"])
-	var mini := _ambush("S", &"sluice", [sluice_wave(mode, sluice_rng)])
-	mini.level_bonus = 2
+	var sluice_room := _ambush("S", &"sluice", [sluice_wave(mode, sluice_rng)])
+	sluice_room.level_bonus = 2
 	var treasure := _plain("d")
 	_chest(treasure + Vector3(-4.5, 0, -3.5), "chest")
 	_chest(treasure + Vector3(4.5, 0, -3.5), "chest")
@@ -303,7 +303,7 @@ func _build() -> void:
 	_build_hazards()
 	_seal_secrets()
 	hidden_wall = secret_walls.get("W")
-	rooms = [a, b, mini, c3, boss, side]
+	rooms = [a, b, sluice_room, c3, boss, side]
 	if hidden_room:
 		rooms.append(hidden_room)
 	var bb := layout.bounds().grow(30.0)
@@ -402,8 +402,8 @@ func _build_secret_content() -> void:
 		for c in range(g.position.x, g.end.x):
 			_hazard(FloorHazard.Kind.SHOCK, layout.center(c, r), Vector2.ONE * TileLayout.CELL, (r - g.position.y) * 1.1)
 	gauntlet_chest = _chest(layout.center(g.end.x - 2, g.end.y - 1) + Vector3(2.5, 0, 0.5), "hidden_chest")
-	var sign := Interactable.label(self, "Trial of Sparks", Color(1.0, 0.85, 0.3), 3.0, 56)
-	sign.position = layout.center(g.position.x, g.position.y) + Vector3(2.5, 3.0, 0)
+	var board := Interactable.label(self, "Trial of Sparks", Color(1.0, 0.85, 0.3), 3.0, 56)
+	board.position = layout.center(g.position.x, g.position.y) + Vector3(2.5, 3.0, 0)
 	# V: the Trial of the Tide. Clear both waves in time for the rich chest.
 	var t := _ambush("T", &"trial", [
 		[{"kind": "Gristlehop", "count": 4}, {"kind": "Stormwing", "count": 1}],

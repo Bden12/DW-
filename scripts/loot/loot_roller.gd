@@ -34,7 +34,7 @@ func roll_rarity(rng: RandomNumberGenerator, mode: Enums.Mode, overload: int = 0
 	for i in w.size():
 		if w[i] <= 0.0:
 			continue
-		picked = i
+		picked = i as Enums.Rarity
 		if r < w[i]:
 			break
 		r -= w[i]
@@ -57,7 +57,7 @@ static func grade_for(rng: RandomNumberGenerator, enemy_level: int, mode: Enums.
 	var g := clampi(worth, 0, top)
 	if g > 0 and rng.randf() < Tuning.GRADE_DOWNSHIFT_CHANCE:
 		g -= 1
-	return g
+	return g as Enums.Grade
 
 
 static func chip_slots(rng: RandomNumberGenerator, rarity: Enums.Rarity) -> int:

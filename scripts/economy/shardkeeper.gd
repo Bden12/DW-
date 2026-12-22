@@ -46,11 +46,11 @@ static func withdraw(progress: PlayerProgress) -> int:
 
 ## Step 158 (B6): what an older save's stat purchases cost, in full. `buys` is Enums.Stat -> times bought.
 static func old_stat_refund(buys: Dictionary) -> int:
-	var total := 0
+	var sum := 0
 	for st in buys:
 		for i in int(buys[st]):
-			total += stat_cost(i)
-	return total
+			sum += stat_cost(i)
+	return sum
 
 
 ## What upgrading a chip costs: [shards, duplicates]. Empty if it can't go higher.

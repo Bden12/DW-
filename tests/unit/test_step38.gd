@@ -80,10 +80,10 @@ func test_buried_is_out_of_reach() -> void:
 	check(s.buried, "buried")
 	check(s.hit_radius() < -100.0, "under the ground no blow, shot or blast reaches it")
 	eq(s.collision_layer, 0, "it passes under everyone")
-	check(not s.body_mesh.visible, "only the ripple shows")
+	check(not s.body_mesh.is_visible_in_tree(), "only the ripple shows")
 	check(s._ripple != null and s._ripple.visible, "the ripple")
 	s._set_buried(false)
-	check(s.hit_radius() > 0.5 and s.collision_layer != 0 and s.body_mesh.visible, "all undone when it comes up")
+	check(s.hit_radius() > 0.5 and s.collision_layer != 0 and s.body_mesh.is_visible_in_tree(), "all undone when it comes up")
 	check(not s._ripple.visible, "no ripple up top")
 	_free([s, pc])
 

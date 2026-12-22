@@ -11,10 +11,10 @@ var entries: Array = []
 
 static func disk_shop() -> Shop:
 	var s := _new(&"disk_shop", "Disk Shop", "Disks for the road. Keep a few in your quick slots.")
-	for id in SliceContent.DISK_IDS:
-		var d := SliceContent.disk(id)
+	for comp_id in SliceContent.DISK_IDS:
+		var d := SliceContent.disk(comp_id)
 		s.entries.append({"name": d.display_name, "price": d.price, "desc": d.description, "type": "disk",
-			"make": func(): return SliceContent.disk(id)})
+			"make": func(): return SliceContent.disk(comp_id)})
 	return s
 
 
@@ -71,10 +71,10 @@ static func forge_stock() -> Shop:
 			"desc": "Pays for a reroll, an early corruption or a masterwork milestone on %s gear." % ["Alpha", "Beta", "Gamma and higher"][g],
 			"make": func(): return Sapstones.item_id(g)})
 	for fam in SliceContent.FAMILIES:
-		var id := SliceContent.component_id(fam)
+		var comp_id := SliceContent.component_id(fam)
 		s.entries.append({"name": SliceContent.component_name(fam), "price": Tuning.FORGE_COMPONENT_PRICE, "type": "material",
-			"mat": "component", "id": id, "group": "Components",
-			"desc": "%s's upgrade component: Prime upgrades spend these." % fam, "make": func(): return id})
+			"mat": "component", "id": comp_id, "group": "Components",
+			"desc": "%s's upgrade component: Prime upgrades spend these." % fam, "make": func(): return comp_id})
 	return s
 
 

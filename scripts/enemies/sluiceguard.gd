@@ -55,9 +55,9 @@ func on_parried() -> void:
 
 ## The tip's words, with the player's real block button (the pad when one was used last).
 static func tip_text() -> String:
-	var kind := "pad" if PlayerInput.using_pad() else "key"
+	var device := "pad" if PlayerInput.using_pad() else "key"
 	return "Sluiceguard: its shield blocks hits. Parry (%s) its strike to break its guard." % \
-		PlayerInput.short_name("block", kind)
+		PlayerInput.short_name("block", device)
 
 
 ## First meeting: tell the player once per save. Returns whether the tip was given.

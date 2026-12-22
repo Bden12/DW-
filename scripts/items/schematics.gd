@@ -54,11 +54,11 @@ static func unlock(p: PlayerProgress, id: StringName) -> bool:
 	return true
 
 
-static func scrap_cost(id: StringName) -> int:
+static func scrap_cost(_id: StringName) -> int:
 	return int(Tuning.SCHEMATIC_COST.scrap)
 
 
-static func shard_cost(id: StringName) -> int:
+static func shard_cost(_id: StringName) -> int:
 	return int(Tuning.SCHEMATIC_COST.shards)
 
 

@@ -44,8 +44,8 @@ static func _alt() -> Dictionary:
 	}
 
 
-static func _o(text: String, trigger: StringName, effect: Dictionary, conds: Array = [], every: int = 0, chance: float = 1.0) -> Dictionary:
-	return {"text": text, "rule": {"trigger": trigger, "every": every, "chance": chance, "conds": conds, "effect": effect, "source": SOURCE}}
+static func _o(p_text: String, trigger: StringName, effect: Dictionary, conds: Array = [], every: int = 0, chance: float = 1.0) -> Dictionary:
+	return {"text": p_text, "rule": {"trigger": trigger, "every": every, "chance": chance, "conds": conds, "effect": effect, "source": SOURCE}}
 
 
 ## The text of option `opt` (0 or 1) at `tier` (0 = +3, 1 = +6, 2 = +10) for a weapon type.

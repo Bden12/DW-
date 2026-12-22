@@ -278,15 +278,15 @@ func move_players() -> Array:
 	return get_tree().get_nodes_in_group("players").filter(func(p): return p is Combatant and not p.is_dead()) if is_inside_tree() else []
 
 
-func move_deal(p: Combatant, mult: float, element: Enums.Element, can_block: bool) -> void:
+func move_deal(p: Combatant, mult: float, p_element: Enums.Element, can_block: bool) -> void:
 	if p == null or not is_instance_valid(p) or p.is_dead():
 		return
 	var before := p.hp
-	var res: float = p.stats.get_res(element)
+	var res: float = p.stats.get_res(p_element)
 	var conj := Tuning.ZS_CONJ_MULT if in_conjunction() else 1.0   # two borrowed blows landing together never one-shot
 	_deal(p, DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.ZS_DMG_MULT * conj, p.stats.spirit, res), can_block)
-	if p.hp < before and not p.is_dead() and ELEMENT_STATUS.has(element):
-		p.apply_status(ELEMENT_STATUS[element], before - p.hp)
+	if p.hp < before and not p.is_dead() and ELEMENT_STATUS.has(p_element):
+		p.apply_status(ELEMENT_STATUS[p_element], before - p.hp)
 
 
 ## What the animation plays for a kit move's beats: its own moves raise the crown, a borrowed one casts.
@@ -639,9 +639,9 @@ func _next_cycle() -> void:
 	_own_i += 1
 
 
-func _start_own(kind: String) -> void:
+func _start_own(p_kind: String) -> void:
 	var m: BossMove
-	match kind:
+	match p_kind:
 		"lance":
 			m = ZenithLance.new()
 			lances += 1
@@ -709,10 +709,10 @@ func _chime(ring: int) -> void:
 
 ## Borrow the next move of ring `ring`'s Royal (one kit unit, its own numbers, no opening of its own).
 func _borrow(ring: int) -> void:
-	var kind: String = BORROWED[ring][_toggle[ring] % 2]
+	var which: String = BORROWED[ring][_toggle[ring] % 2]
 	_toggle[ring] += 1
 	borrows[ring] += 1
-	var m := _make_move(kind)
+	var m := _make_move(which)
 	_cur = m
 	_cast = [m]
 	_pending = null
@@ -722,8 +722,8 @@ func _borrow(ring: int) -> void:
 
 
 ## A borrowed kit move by name (its Royal's own numbers; the Sovereign runs it with no opening of its own).
-func _make_move(kind: String) -> BossMove:
-	match kind:
+func _make_move(p_kind: String) -> BossMove:
+	match p_kind:
 		"corona":
 			var c := CoronaBeam.new()
 			c.mirrors = []   # the plain beam: the Sovereign's own sunlight never bounces off the shield's mirrors

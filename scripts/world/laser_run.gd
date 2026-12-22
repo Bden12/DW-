@@ -149,8 +149,8 @@ func add_gate(x: float, offset: float = 0.0) -> LaserHazard:
 
 
 ## A low half-circle sweeper on the corridor's side at `x` (jumped; never a wait).
-func add_low_sweeper(x: float, start: float = 0.0) -> LaserHazard:
-	var s := LaserHazard.sweeper(Vector3(x, 0, -width * 0.5 + 0.2), true, true, start, width - 0.4, mode, overload)
+func add_low_sweeper(x: float, p_start: float = 0.0) -> LaserHazard:
+	var s := LaserHazard.sweeper(Vector3(x, 0, -width * 0.5 + 0.2), true, true, p_start, width - 0.4, mode, overload)
 	_add_laser(s)
 	obstacles.append({"x": x, "kind": &"low"})
 	return s
@@ -643,6 +643,6 @@ func _animate(delta: float) -> void:
 	_bar_mat.emission_energy_multiplier = 2.0 + 1.5 * (1.0 - _band_beat)
 
 
-func _sound(name: String, db: float, at: Vector3, pitch: float = 1.0) -> void:
+func _sound(p_name: String, db: float, at: Vector3, pitch: float = 1.0) -> void:
 	if is_inside_tree():
-		Sfx.play(name, to_global(at), db, pitch)
+		Sfx.play(p_name, to_global(at), db, pitch)

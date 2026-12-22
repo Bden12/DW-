@@ -191,24 +191,24 @@ static func _build() -> void:
 		assert(rows.size() == 7, fam + " needs 4 mastery and 3 rolled perks")
 		var slug: String = str(fam).to_lower().replace(" ", "_").replace("-", "_")
 		var m: Array = []
-		var pool: Array = []
+		var choices: Array = []
 		for i in rows.size():
 			var e: Dictionary = rows[i][0]
 			var id := StringName(slug + "_" + str(e.name).to_lower().replace("'", "").replace(" ", "_"))
 			_info[id] = {"family": fam, "name": e.name, "text": e.text, "rule": e.rule, "mastery_index": i if i < 4 else -1}
-			(m if i < 4 else pool).append(id)
-		_data[fam] = {"mastery": m, "pool": pool}
+			(m if i < 4 else choices).append(id)
+		_data[fam] = {"mastery": m, "pool": choices}
 
 
 static func _p(name: String, text: String, trigger: String, effect: Dictionary, chance: float = 1.0,
 		conds: Array = [], every: int = 0) -> Dictionary:
-	var rule := {"trigger": StringName(trigger), "chance": chance, "conds": conds.duplicate(true), "effect": effect, "source": SOURCE}
+	var row := {"trigger": StringName(trigger), "chance": chance, "conds": conds.duplicate(true), "effect": effect, "source": SOURCE}
 	if every > 0:
-		rule["every"] = every
+		row["every"] = every
 	if effect.get("kind", "") == "apply_status" and trigger in ["hit", "crit", "finisher", "charged"] \
-			and not rule.conds.has({"k": "unblocked"}):
-		rule.conds.append({"k": "unblocked"})
-	return {"name": name, "text": text, "rule": rule}
+			and not row.conds.has({"k": "unblocked"}):
+		row.conds.append({"k": "unblocked"})
+	return {"name": name, "text": text, "rule": row}
 
 
 static func _st(status: int, add_stack: bool = false) -> Dictionary:

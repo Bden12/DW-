@@ -33,6 +33,7 @@ const GREET_RANGE := 4.5
 var vendor_id: StringName = &""
 var display_name: String = ""
 var color: Color = Color(0.6, 0.5, 0.4)
+@warning_ignore("shadowed_global_identifier")
 var sign: HoloSign
 var keeper: CreatureModel
 var moving: Node3D

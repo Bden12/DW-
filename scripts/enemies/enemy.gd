@@ -225,7 +225,7 @@ static var root_bursts := 0
 var _base_element: Enums.Element = Enums.Element.NEUTRAL   # its data element, before an affinity
 var breaches := 0                # Cloudmaw (step 311)
 var _shell_t := 0.0              # Starshell Sentinel: seconds its shell stays off (0 = on)
-var _reflect_until := -1.0
+var reflect_until := -1.0
 var shell_tears := 0
 var reflects := 0
 var crosses := 0                 # Skyrake: crossing dives started
@@ -827,10 +827,10 @@ func _refresh_marks(buffs: Array) -> void:
 
 
 ## Rallied: gold motes drifting up round it. Hastened: streaks blown back from its feet.
-func _buff_particles(kind: Enums.Status, on: bool) -> void:
+func _buff_particles(p_kind: Enums.Status, on: bool) -> void:
 	if not on:
-		if _buff_fx.has(kind) and is_instance_valid(_buff_fx[kind]):
-			var fx: CPUParticles3D = _buff_fx[kind]
+		if _buff_fx.has(p_kind) and is_instance_valid(_buff_fx[p_kind]):
+			var fx: CPUParticles3D = _buff_fx[p_kind]
 			fx.emitting = false
 			var fx_ref: WeakRef = weakref(fx)
 			if is_inside_tree():
@@ -840,9 +840,9 @@ func _buff_particles(kind: Enums.Status, on: bool) -> void:
 						f.queue_free())
 			else:
 				fx.queue_free()
-		_buff_fx.erase(kind)
+		_buff_fx.erase(p_kind)
 		return
-	if _buff_fx.has(kind) and is_instance_valid(_buff_fx[kind]):
+	if _buff_fx.has(p_kind) and is_instance_valid(_buff_fx[p_kind]):
 		return
 	var p := CPUParticles3D.new()
 	var mesh := QuadMesh.new()
@@ -860,7 +860,7 @@ func _buff_particles(kind: Enums.Status, on: bool) -> void:
 	fade.set_color(1, Color(1, 1, 1, 0.0))
 	p.color_ramp = fade
 	p.gravity = Vector3.ZERO
-	if kind == Enums.Status.RALLIED:
+	if p_kind == Enums.Status.RALLIED:
 		mesh.size = Vector2(0.07, 0.07)
 		p.amount = 14
 		p.lifetime = 1.1
@@ -887,7 +887,7 @@ func _buff_particles(kind: Enums.Status, on: bool) -> void:
 		p.initial_velocity_max = 2.5
 		p.position.y = 0.12
 	add_child(p)
-	_buff_fx[kind] = p
+	_buff_fx[p_kind] = p
 
 
 ## Fortified: a gold shell flickers round it as a blow lands.
@@ -1076,7 +1076,7 @@ func _physics_process(delta: float) -> void:
 				pass
 			elif squad and role != "commander" and squad.order != "" and _follow_order(to, dist, delta):
 				pass
-			elif _pack_play(to, dist, delta):
+			elif _pack_play(to, delta):
 				pass
 			elif _break_cd <= 0.0 and profile.pattern in ["brute", "guard"] and GroupTactics.wants_guard_break(self, dist, _reach()) \
 					and _facing_angle(to) < 40.0 and _token("special"):
@@ -1332,9 +1332,9 @@ func _pattern_support(to: Vector3, dist: float, delta: float) -> void:
 	if orphaned and EnemyProfiles.underling_duty(kind) == &"ward":   # its commander fell: it runs
 		_move_dir(-to.normalized(), 1.0)
 		return
-	var hide := hide_spot(global_position, target.global_position, _ally_positions())
-	if hide != Vector3.INF:
-		var go := hide - global_position
+	var cover := hide_spot(global_position, target.global_position, _ally_positions())
+	if cover != Vector3.INF:
+		var go := cover - global_position
 		go.y = 0.0
 		if go.length() > 0.8:
 			_move_dir(go.normalized(), 1.0)
@@ -1402,15 +1402,15 @@ func _facing_angle(to: Vector3) -> float:
 	return rad_to_deg(f.normalized().angle_to(to.normalized())) if to.length() > 0.01 else 0.0
 
 
-func _token(kind: String) -> bool:
+func _token(p_kind: String) -> bool:
 	if boss_rank != "":
 		return true
 	if GroupTactics.holding(self, _now()):   # a pack play's shared tell: no blow starts yet
 		return false
-	var full := EnemyProfiles.holders(target, kind) >= EnemyProfiles.limit(kind) + EnemyProfiles.bonus(target, kind)
-	var had := EnemyProfiles.take_token(target, self, kind)
+	var full := EnemyProfiles.holders(target, p_kind) >= EnemyProfiles.limit(p_kind) + EnemyProfiles.bonus(target, p_kind)
+	var had := EnemyProfiles.take_token(target, self, p_kind)
 	# Seizing an opening (GDD 17 H): it says so, so you learn why one more came in.
-	if had and full and kind == "melee" and not _seized:
+	if had and full and p_kind == "melee" and not _seized:
 		_seized = true
 		popup_text("Opening!", Color(1.0, 0.45, 0.2))
 	elif not full:
@@ -1840,9 +1840,9 @@ func _try_bolt(dist: float) -> void:
 		return
 	_bolt_cd = float(profile.bolt_cd) * _recover_mult()
 	var shot := EnemyMoves.basic(kind, "shot", "shoot")
-	var len := 0.5
-	animate(shot, len)
-	var delay := CreatureModel.contact_time(shot, len)
+	var length := 0.5
+	animate(shot, length)
+	var delay := CreatureModel.contact_time(shot, length)
 	if is_inside_tree() and delay > 0.0:
 		get_tree().create_timer(delay, false).timeout.connect(_fire_bolt)
 	else:
@@ -1897,7 +1897,7 @@ func _start_special() -> void:
 				_tether(tell)
 			else:
 				_ward(tell)
-		"overseer": _overseer_special(tell)
+		"overseer": _overseer_special()
 		"command":
 			_burrow_turn += 1
 			if int(profile.get("burrow_every", 0)) > 0 and _burrow_turn % int(profile.burrow_every) == 0 \
@@ -2339,10 +2339,10 @@ func _blink() -> void:
 	var away := global_position - target.global_position
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.01 else -forward()
-	var hide := hide_spot(global_position, target.global_position, _ally_positions())
+	var cover := hide_spot(global_position, target.global_position, _ally_positions())
 	var dir := away
-	if hide != Vector3.INF:
-		var h := hide - global_position
+	if cover != Vector3.INF:
+		var h := cover - global_position
 		h.y = 0.0
 		if h.length() > 1.0 and h.normalized().dot(away) > -0.3:
 			dir = h.normalized()
@@ -2417,7 +2417,9 @@ func emerge(how: String, seconds: float) -> void:
 	_surface_t = 0.0
 	_sink_after = false
 	animate(EnemyMoves.basic(kind, "emerge", "emerge"), seconds)
-	var n: Node3D = model if model else body_mesh
+	var n: Node3D = body_mesh
+	if model:
+		n = model
 	_settle_model()
 	if n == null or not is_inside_tree():
 		return
@@ -2708,7 +2710,9 @@ func _sink() -> void:
 	_timer = t
 	animate(EnemyMoves.basic(kind, "sink", "sm_sink"), t)
 	Sfx.play(_snd("burrow_rumble"), global_position, -8.0, 1.3)
-	var n: Node3D = model if model else body_mesh
+	var n: Node3D = body_mesh
+	if model:
+		n = model
 	if n and is_inside_tree():
 		_settle_model()
 		_model_rest = n.position
@@ -2725,7 +2729,9 @@ func _settle_model() -> void:
 	if _sink_tw and _sink_tw.is_valid():
 		_sink_tw.kill()
 	_sink_tw = null
-	var n: Node3D = model if model else body_mesh
+	var n: Node3D = body_mesh
+	if model:
+		n = model
 	if _emerge_tw and _emerge_tw.is_valid():
 		# B2: a climb cut short (stunned or sunk mid-emerge) used to leave the model under the
 		# ground or small, and the next sink took that spot as its resting place.
@@ -2911,8 +2917,8 @@ func _thorns(_dist: float) -> void:
 	if _facing_angle(to) > float(profile.thorn_arc) * 0.5 or not _token("ranged"):
 		return
 	_bolt_cd = float(profile.bolt_cd) * _recover_mult()
-	var len := float(profile.thorn_time) * _tell_mult()
-	animate("rl_throw", len)
+	var length := float(profile.thorn_time) * _tell_mult()
+	animate("rl_throw", length)
 	var aim := to.normalized()
 	var gen := _blow_gen
 	var fire := func():
@@ -2926,7 +2932,7 @@ func _thorns(_dist: float) -> void:
 				Color(0.75, 0.82, 0.45), false, 0.14)
 			p.target_group = &"players"
 		Sfx.play("whoosh", global_position + Vector3(0, 1.5, 0), -10.0, 1.4)
-	var delay := CreatureModel.contact_time("rl_throw", len)
+	var delay := CreatureModel.contact_time("rl_throw", length)
 	if is_inside_tree() and delay > 0.0:
 		get_tree().create_timer(delay, false).timeout.connect(fire)
 	else:
@@ -3019,10 +3025,10 @@ func claw_block(result: Dictionary) -> Dictionary:
 
 
 ## Step 219: family rules change how long Poison, Bleed (robots) and Burn (experiments) last.
-func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true, seconds: float = -1.0) -> String:
-	var ev := super.apply_status(kind, hit_damage, add_stack, RobotRules.status_seconds(self, kind, seconds))
-	if Reactions.tally_area != "" and not StatusEffects.is_buff(kind) and statuses.stacks(kind) > 0:
-		Reactions.count("status:" + Enums.Status.keys()[kind])   # balance readout only
+func apply_status(p_kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true, seconds: float = -1.0) -> String:
+	var ev := super.apply_status(p_kind, hit_damage, add_stack, RobotRules.status_seconds(self, p_kind, seconds))
+	if Reactions.tally_area != "" and not StatusEffects.is_buff(p_kind) and statuses.stacks(p_kind) > 0:
+		Reactions.count("status:" + Enums.Status.keys()[p_kind])   # balance readout only
 	return ev
 
 
@@ -3826,7 +3832,7 @@ func _now() -> float:
 
 ## The pack director's say in where it stands while a play's tell runs (blows are gated in _token).
 ## True if it used the frame to walk to its spot.
-func _pack_play(to: Vector3, dist: float, delta: float) -> bool:
+func _pack_play(to: Vector3, delta: float) -> bool:
 	var now := _now()
 	GroupTactics.tick(self, now)
 	var it := GroupTactics.intent(self, now)
@@ -3953,7 +3959,7 @@ func _make_pool(at: Vector3) -> void:
 		return
 	if int(profile.pool_max) <= 0:   # the Comet Toad leaves a crater instead (step 312)
 		return
-	_pools = _pools.filter(func(h): return is_instance_valid(h))
+	_pools = _pools.filter(func(old): return is_instance_valid(old))
 	while _pools.size() >= int(profile.pool_max):
 		var old: FloorHazard = _pools.pop_front()
 		old.queue_free()
@@ -4488,7 +4494,9 @@ func _burrow_go(spot: Vector3, fill: float, sink: float, punish: float) -> void:
 	_timer = sink
 	_stop()
 	Sfx.play("burrow_rumble", global_position, -8.0, 1.3)
-	var n: Node3D = model if model else body_mesh
+	var n: Node3D = body_mesh
+	if model:
+		n = model
 	if n and is_inside_tree():
 		_settle_model()
 		_model_rest = n.position
@@ -4749,13 +4757,13 @@ func _lock(tell: float) -> void:
 			return
 		var dir: Vector3 = ln.freeze()
 		var from := global_position
-		var len: float = ln.length
+		var length: float = ln.length
 		var width := float(profile.lock_width)
 		_timer = lock_t
 		_state = State.SPECIAL
 		animate("sn_lock", lock_t / EnemyMoves.CONTACT["sn_lock"])
 		Sfx.play(_snd("sentry_lock"), from + Vector3(0, 1.4, 0))
-		var t := AttackTelegraph.line(get_parent(), from, dir, len, width, lock_t)
+		var t := AttackTelegraph.line(get_parent(), from, dir, length, width, lock_t)
 		t.landed.connect(func(_s: Vector3, _l: float):
 			if not is_inside_tree() or is_dead() or _state == State.DAZED:
 				return
@@ -4766,12 +4774,12 @@ func _lock(tell: float) -> void:
 			_track_line = null
 			get_tree().call_group("camera_rig", "add_trauma", 0.25)
 			Sfx.play(_snd("sentry_shot"), from + Vector3(0, 1.4, 0))
-			for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, from, dir, len, width, p.telegraph_margin())):
+			for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, from, dir, length, width, p.telegraph_margin())):
 				_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.lock_mult), 0.0, 1.0,
 					pc.stats.defense, pc.stats.get_res(_special_elem(Enums.Element.THUNDER))), true)
 				if _state == State.DAZED:
 					return
-			_affinity_field(from + dir * len * 0.5))
+			_affinity_field(from + dir * length * 0.5))
 		_queued = func():
 			_state = State.RECOVER
 			_timer = float(profile.lock_recover) * _recover_mult()
@@ -4867,7 +4875,7 @@ func _charge_end(stuck: bool) -> void:
 
 ## Its special turns: Lockdown when no ring stands, else Focus (and Focus when you are out of the ring's
 ## range). Reboot is not a turn: it is the wreck's own countdown while this drone lives (RobotWreck).
-func _overseer_special(tell: float) -> void:
+func _overseer_special() -> void:
 	_overseer_turn += 1
 	var ring_up: bool = _lock_ring != null and _lock_ring.get_ref() != null and not (_lock_ring.get_ref() as LockdownRing).over
 	var dist := global_position.distance_to(target.global_position)
@@ -4951,11 +4959,11 @@ func _aurora(tell: float) -> void:
 	along.y = 0.0
 	along = along.normalized() if along.length() > 0.01 else forward()
 	var side := along.rotated(Vector3.UP, PI * 0.5)
-	var len := float(profile.curtain_length) * scale.x
-	var lane := float(profile.curtain_lane)
-	var offs: Array = [lane, -lane]
+	var length := float(profile.curtain_length) * scale.x
+	var gap := float(profile.curtain_lane)
+	var offs: Array = [gap, -gap]
 	if mode >= Enums.Mode.HARD:
-		offs.append(lane * 2.1 * (1.0 if rng.randf() < 0.5 else -1.0))
+		offs.append(gap * 2.1 * (1.0 if rng.randf() < 0.5 else -1.0))
 	animate("au_draw", tell)
 	_timer = tell
 	_stop()
@@ -4963,14 +4971,14 @@ func _aurora(tell: float) -> void:
 	popup_text("Aurora!", Color(0.75, 1.0, 0.95))
 	var elem := _special_elem(Enums.Element.WATER)
 	for off in offs:
-		var from: Vector3 = c + side * float(off) - along * (len * 0.5)
-		var t := AttackTelegraph.line(get_parent(), from, along, len, float(profile.curtain_width), tell)
+		var from: Vector3 = c + side * float(off) - along * (length * 0.5)
+		var t := AttackTelegraph.line(get_parent(), from, along, length, float(profile.curtain_width), tell)
 		var parent := get_parent()
 		t.landed.connect(func(_center: Vector3, _r: float):
 			if not is_instance_valid(parent) or not parent.is_inside_tree():
 				return
 			curtains_drawn += 1
-			AuroraCurtain.place(parent, from, along, len, float(profile.curtain_width), float(profile.curtain_time),
+			AuroraCurtain.place(parent, from, along, length, float(profile.curtain_width), float(profile.curtain_time),
 				float(profile.curtain_share), float(profile.curtain_gap), float(profile.chill_time), elem, mode))
 	_queued = func():
 		_state = State.RECOVER
@@ -5381,10 +5389,10 @@ func _prism_fire(line_ref: WeakRef, origin: Vector3, dir: Vector3, segs: Array, 
 func _next_blow() -> void:
 	var i: int = (profile.string as Array).size() - _string.size()
 	var action: String = _string.pop_front()
-	var len: float = float(profile.string_time[i]) * _recover_mult() if i > 0 else float(profile.string_time[i])
+	var length: float = float(profile.string_time[i]) * _recover_mult() if i > 0 else float(profile.string_time[i])
 	_state = State.RECOVER
-	_timer = len + (float(profile.recover) * _recover_mult() if _string.is_empty() else 0.0)
-	animate(action, len)
+	_timer = length + (float(profile.recover) * _recover_mult() if _string.is_empty() else 0.0)
+	animate(action, length)
 	Sfx.play("whoosh", global_position + Vector3(0, 1.2, 0), -11.0, 0.7 * size_pitch())
 	var gen := _blow_gen
 	var hit := func():
@@ -5397,7 +5405,7 @@ func _next_blow() -> void:
 		if to.length() <= reach + target.hit_radius() and _facing_angle(to) < arc:
 			_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(_string_val("string_mult", i, 1.0)),
 				0.0, 1.0, target.stats.defense, target.stats.get_res(element)), true)
-	var delay := CreatureModel.contact_time(action, len)
+	var delay := CreatureModel.contact_time(action, length)
 	if is_inside_tree() and delay > 0.0:
 		get_tree().create_timer(delay, false).timeout.connect(hit)
 	else:
@@ -5415,7 +5423,7 @@ func _next_blow() -> void:
 			_begin_travel(back, float(profile.hop_back), float(profile.hop_back) / 0.4, "gh_hop_back",
 				0.0, Callable(), State.RECOVER, float(profile.recover) * _recover_mult())
 		if is_inside_tree():
-			get_tree().create_timer(len, false).timeout.connect(hop)
+			get_tree().create_timer(length, false).timeout.connect(hop)
 
 
 ## A string's per-blow value (string_mult, string_reach, string_arc), or `default`.
@@ -5462,7 +5470,7 @@ func _pattern_command(to: Vector3, dist: float, delta: float) -> void:
 ## The order gesture: staff raised high (held tell), then the drum and the call; the order's icon
 ## goes up over every squad member.
 func _give_order() -> void:
-	var name := Squad.choose_order(squad.situation(target))
+	var order := Squad.choose_order(squad.situation(target))
 	var tell := float(profile.order_tell) * _tell_mult()
 	_state = State.SPECIAL
 	_timer = tell
@@ -5472,9 +5480,9 @@ func _give_order() -> void:
 			_state = State.MOVE
 			return
 		Sfx.play(_snd("war_drum"), global_position + Vector3(0, 1.0, 0), 0.0)
-		popup_text(Squad.SAY[name], Color(1.0, 0.6, 0.4))
-		squad.start_order(name, target)
-		set_order_mark(name)
+		popup_text(Squad.SAY[order], Color(1.0, 0.6, 0.4))
+		squad.start_order(order, target)
+		set_order_mark(order)
 		_state = State.RECOVER
 		_timer = 0.3
 
@@ -5585,11 +5593,11 @@ func _command_special(_tell: float) -> void:
 ## Throws something off-hand (the throw is the first tell; the field's red circle filling is the
 ## second): it arcs to `at`, and lands as its field.
 func _throw(at: Vector3, what: String) -> void:
-	var len := float(profile.throw_time) * _tell_mult()
+	var length := float(profile.throw_time) * _tell_mult()
 	var flight := float(profile.flight)
 	_state = State.SPECIAL
-	_timer = len + flight
-	animate("wc_throw", len)
+	_timer = length + flight
+	animate("wc_throw", length)
 	var at_flat := Vector3(at.x, global_position.y, at.z)
 	var gen := _blow_gen
 	var go := func():
@@ -5608,7 +5616,7 @@ func _throw(at: Vector3, what: String) -> void:
 		tw.tween_callback(func():
 			ball.queue_free()
 			_thrown_landed(at_flat, what))
-	var delay := CreatureModel.contact_time("wc_throw", len)
+	var delay := CreatureModel.contact_time("wc_throw", length)
 	get_tree().create_timer(maxf(delay, 0.01), false).timeout.connect(go)
 
 
@@ -5656,10 +5664,10 @@ func _thrown_landed(at: Vector3, what: String) -> void:
 				f.also = [Enums.Status.CHILL]
 		"flask":
 			Sfx.play(_snd("flask_smash"), at + Vector3(0, 0.3, 0), -4.0)
-			var kind := Enums.Status.WEAKEN
+			var which := Enums.Status.WEAKEN
 			if affinity != Affinity.Kind.NONE:
-				kind = Affinity.data(affinity).field
-			FieldEffect.place(parent, self, at, kind, float(profile.flask_radius) * scale.x, 1.0,
+				which = Affinity.data(affinity).field
+			FieldEffect.place(parent, self, at, which, float(profile.flask_radius) * scale.x, 1.0,
 				float(profile.flask_time), stats.strength * dmg_mult * Affinity.ON_HIT_DOT)
 
 
@@ -5786,8 +5794,8 @@ func _pincer_strike() -> void:
 	_queued = func():
 		var to := at - global_position
 		to.y = 0.0
-		var len := to.length() + 0.8
-		_begin_travel(to.normalized() if to.length() > 0.01 else forward(), len, len / 0.3,
+		var length := to.length() + 0.8
+		_begin_travel(to.normalized() if to.length() > 0.01 else forward(), length, length / 0.3,
 			EnemyMoves.basic(kind, "strike", "strike"), 0.9,
 			func(pc: Combatant): _deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
 				pc.stats.defense, pc.stats.get_res(element)), true),

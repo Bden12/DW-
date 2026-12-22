@@ -46,6 +46,7 @@ static func from_sap(sap: int) -> Array:
 	var left := maxi(sap, 0)
 	var out := [0, 0, 0]
 	for g in [2, 1, 0]:
+		@warning_ignore("integer_division")
 		out[g] = left / int(SAP_VALUE[g])
 		left -= out[g] * int(SAP_VALUE[g])
 	return out

@@ -724,7 +724,7 @@ func _build_visual() -> void:
 	_animate(0.0)
 
 
-func _surface(look: int, half: Vector2, plane: Vector2, y: float) -> MeshInstance3D:
+func _surface(p_look: int, half: Vector2, plane: Vector2, y: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = plane
@@ -732,7 +732,7 @@ func _surface(look: int, half: Vector2, plane: Vector2, y: float) -> MeshInstanc
 	m.mesh = pm
 	var mat := ShaderMaterial.new()
 	mat.shader = SURFACE
-	mat.set_shader_parameter("kind", look)
+	mat.set_shader_parameter("kind", p_look)
 	mat.set_shader_parameter("danger", SignalPalette.map_signal(Color(1.0, 0.08, 0.05)))
 	mat.set_shader_parameter("size", half)
 	m.material_override = mat
@@ -1081,7 +1081,7 @@ func _build_root_fingers() -> void:
 func _animate_roots() -> void:
 	if _roots == null:
 		return
-	var tan := Color(1, 1, 1)
+	var sand := Color(1, 1, 1)
 	if not active:
 		# Withered: grey, flat on the ground.
 		_roots.scale = Vector3(1.0, 0.18, 1.0)
@@ -1091,14 +1091,14 @@ func _animate_roots() -> void:
 	match trap:
 		Trap.ARMED:
 			_roots.scale = Vector3(1.0, 0.35 + 0.04 * sin(_vis_t * 1.7), 1.0)
-			_roots_mat.albedo_color = tan
+			_roots_mat.albedo_color = sand
 			_ring.visible = false
 		Trap.HISSING:
 			var k := clampf(_trap_t / ROOTS_WARN, 0.0, 1.0)
 			var shake := 0.05 * sin(_vis_t * 55.0)
 			_roots.scale = Vector3(1.0 + shake, 0.35 + 0.55 * k, 1.0 - shake)
 			_roots.rotation.y = 0.12 * sin(_vis_t * 40.0) * k
-			_roots_mat.albedo_color = tan
+			_roots_mat.albedo_color = sand
 			_ring.visible = true
 			GroundFx.set_param(_ring, &"progress", k)
 		Trap.CLOUD:
@@ -1110,7 +1110,7 @@ func _animate_roots() -> void:
 			var k := clampf(_trap_t / roots_rearm(), 0.0, 1.0)
 			_roots.scale = Vector3(1.0, lerpf(0.15, 0.35, k), 1.0)
 			_roots.rotation.y = 0.0
-			_roots_mat.albedo_color = Color(0.6, 0.6, 0.6).lerp(tan, k)
+			_roots_mat.albedo_color = Color(0.6, 0.6, 0.6).lerp(sand, k)
 			_ring.visible = false
 
 
@@ -1279,7 +1279,7 @@ func _animate_spores() -> void:
 	if _caps == null:
 		return
 	var grey := Color(0.32, 0.31, 0.28)
-	var tan := Color(0.62, 0.53, 0.4)
+	var sand := Color(0.62, 0.53, 0.4)
 	if not active:
 		# Switched off: caps shrunken and grey, no ring, no cloud.
 		_caps.scale = Vector3(1.0, 0.4, 1.0)
@@ -1289,12 +1289,12 @@ func _animate_spores() -> void:
 	match trap:
 		Trap.ARMED:
 			_caps.scale = Vector3.ONE * (1.0 + 0.045 * sin(_vis_t * 2.4))
-			_caps_mat.albedo_color = tan
+			_caps_mat.albedo_color = sand
 			_ring.visible = false
 		Trap.HISSING:
 			var k := clampf(_trap_t / POISON_HISS, 0.0, 1.0)
 			_caps.scale = Vector3(1.0 + 0.3 * k, 1.0 + 0.45 * k, 1.0 + 0.3 * k) + Vector3.ONE * 0.03 * sin(_vis_t * 60.0)
-			_caps_mat.albedo_color = tan.lerp(Color(0.75, 0.62, 0.45), k)
+			_caps_mat.albedo_color = sand.lerp(Color(0.75, 0.62, 0.45), k)
 			_ring.visible = true
 			GroundFx.set_param(_ring, &"progress", k)
 		Trap.CLOUD:
@@ -1305,7 +1305,7 @@ func _animate_spores() -> void:
 			# Slowly filling again: how full the caps are shows how soon it re-arms.
 			var k := clampf(_trap_t / poison_rearm(), 0.0, 1.0)
 			_caps.scale = Vector3(1.0, lerpf(0.5, 1.0, k), 1.0)
-			_caps_mat.albedo_color = grey.lerp(tan, k)
+			_caps_mat.albedo_color = grey.lerp(sand, k)
 			_ring.visible = false
 
 

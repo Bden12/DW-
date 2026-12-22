@@ -81,6 +81,6 @@ static func is_first_clear(progress: PlayerProgress, id: StringName) -> bool:
 static func format_time(seconds: float) -> String:
 	if seconds == INF:
 		return "--:--.-"
-	var m := int(seconds) / 60
+	var m := floori(seconds / 60.0)
 	var s := fmod(seconds, 60.0)
 	return "%02d:%04.1f" % [m, s]

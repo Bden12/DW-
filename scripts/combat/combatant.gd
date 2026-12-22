@@ -14,8 +14,6 @@ var team: int = 0
 ## Temporary damage absorption (e.g. a Hexlantern ward). Absorbs before HP.
 var barrier: float = 0.0
 var body_mesh: MeshInstance3D
-## Draws the model between 60 Hz physics steps (step 66); off on Godot 4.4+, which does it natively.
-var _smoother: VisualSmoother
 ## The creature's look (stand-in or imported), hung under body_mesh. null = gray-box capsule.
 var model: CreatureModel
 ## How far from its center this body can be hit, in world metres. 0 = its body radius × scale.
@@ -370,7 +368,7 @@ func popup_text(text: String, color: Color) -> void:
 func build_body(color: Color, radius: float, height: float) -> void:
 	for n in _body_parts:
 		if is_instance_valid(n):
-			remove_child(n)
+			n.get_parent().remove_child(n)
 			n.free()
 	_body_parts.clear()
 	model = null
@@ -385,10 +383,8 @@ func build_body(color: Color, radius: float, height: float) -> void:
 	mat.albedo_color = color
 	body_mesh.material_override = mat
 	body_mesh.position.y = height * 0.5
-	add_child(body_mesh)
-	if _smoother == null:
-		_smoother = VisualSmoother.new()
-		add_child(_smoother)
+	body_mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	drawn().add_child(body_mesh)
 	var nose := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(radius * 0.6, radius * 0.4, radius * 0.9)
@@ -435,22 +431,14 @@ func forward() -> Vector3:
 	return -global_transform.basis.z
 
 
-## Where the body is drawn this frame (the hand-smoothed position, see VisualSmoother). The camera
-## follows this.
+## Where the body is drawn this frame (the smoothed position, see DrawnFrame). The camera follows this.
 func visual_position() -> Vector3:
-	if _smoother and _smoother.active:
-		return _smoother.visual_position()
-	if is_inside_tree() and has_method("get_global_transform_interpolated"):   # Godot 4.4+
-		return call("get_global_transform_interpolated").origin
-	return global_position
+	return drawn().drawn_position()
 
 
 ## After a teleport (respawn, travel, arriving in a scene): draw the model at the new spot at once.
 func snap_visual() -> void:
-	if _smoother:
-		_smoother.snap()
-	if has_node(^"Drawn"):
-		drawn().snap()
+	drawn().snap()
 	if is_inside_tree():
 		reset_physics_interpolation()   # Godot 4.4+: no native blend from the old spot
 

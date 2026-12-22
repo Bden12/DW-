@@ -34,12 +34,12 @@ var _mat: StandardMaterial3D
 
 
 ## Stands a curtain from `from` along `d` (flat) for `len` m. `owner_kind` is only for tests.
-static func place(parent: Node, from: Vector3, d: Vector3, len: float, p_width: float, p_time: float,
+static func place(parent: Node, from: Vector3, d: Vector3, p_len: float, p_width: float, p_time: float,
 		p_share: float, p_gap: float, p_chill: float, p_element: Enums.Element, p_mode: Enums.Mode) -> AuroraCurtain:
 	var c := AuroraCurtain.new()
 	c.start = Vector3(from.x, from.y, from.z)
 	c.dir = Vector3(d.x, 0, d.z).normalized()
-	c.length = len
+	c.length = p_len
 	c.width = p_width
 	c.time = p_time
 	c.share = p_share

@@ -6,6 +6,7 @@ extends Interactable
 
 const COLOR := Color(0.55, 0.5, 1.0)
 
+@warning_ignore("shadowed_global_identifier")
 var sign: HoloSign
 var _ring: MeshInstance3D
 

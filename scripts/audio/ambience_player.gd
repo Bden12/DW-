@@ -32,6 +32,7 @@ var water_probe: Callable = func(_p): return 0.0
 var portal_at := Vector3.ZERO
 
 var area: StringName = &""
+@warning_ignore("shadowed_global_identifier")
 var log: Array = []
 var _clock := 0.0
 var _switched_at := -100.0
@@ -98,7 +99,7 @@ func tick(delta: float) -> void:
 		return
 	_start_ready()
 	_update_layers(delta)
-	_update_shots(delta)
+	_update_shots()
 
 
 func _switch(a: StringName) -> void:
@@ -201,7 +202,7 @@ static func river_level(probe: Callable, at: Vector3) -> float:
 	return clampf(sum / (count + 1) * 2.5, 0.0, 1.0)
 
 
-func _update_shots(delta: float) -> void:
+func _update_shots() -> void:
 	if area == &"" or not _streams.has(area) or _clock < _next_shot:
 		return
 	_next_shot = _clock + _rng.randf_range(SHOT_GAP.x, SHOT_GAP.y)

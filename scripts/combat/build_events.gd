@@ -305,9 +305,9 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			if p != null:
 				BuildEvents.nova(p, e, ctx)
 		"extra_strike":   # step 153 (relics): the hit rings once more at v x its damage after `delay` s; never from an echo
-			var foe: Combatant = BuildEvents.foe(ctx)
-			if p != null and foe != null and not ctx.get("echo", false):
-				p.relic_extra_strike(foe, ctx, float(e.get("v", 0.5)), float(e.get("delay", 0.1)))
+			var enemy: Combatant = BuildEvents.foe(ctx)
+			if p != null and enemy != null and not ctx.get("echo", false):
+				p.relic_extra_strike(enemy, ctx, float(e.get("v", 0.5)), float(e.get("delay", 0.1)))
 		"element_burst":   # step 167 (B14): an element tree keystone's area burst (ElementBurst)
 			ElementBurst.run(p, StringName(e.get("burst", "")), ctx)
 		"chain_status":   # step 223 (Arc Coil): the status just applied jumps to the nearest other enemy within radius
@@ -332,11 +332,11 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 static func nova(p: PlayerController, e: Dictionary, ctx: Dictionary) -> void:
 	if not p.is_inside_tree():
 		return
-	var foe: Combatant = BuildEvents.foe(ctx)
-	if foe != null and not is_instance_valid(foe):
-		foe = null
-	var at_self: bool = str(e.get("at", "self")) == "self" or foe == null
-	var origin: Vector3 = p.global_position if at_self else foe.global_position
+	var struck: Combatant = BuildEvents.foe(ctx)
+	if struck != null and not is_instance_valid(struck):
+		struck = null
+	var at_self: bool = str(e.get("at", "self")) == "self" or struck == null
+	var origin: Vector3 = p.global_position if at_self else struck.global_position
 	var radius := float(e.get("radius", 4.0))
 	var mult := float(e.get("mult", 0.0))
 	var hit_dmg := float(ctx.get("result", {}).get("damage", 0))

@@ -69,23 +69,23 @@ static func instance() -> Sfx:
 
 ## Plays `name` (an SfxSynth sound) at a world position. Returns whether it played.
 ## `own`: the player's sound. It skips the per-kind cap and repeat gap and outranks others.
-static func play(name: String, at: Vector3, volume_db: float = 0.0, pitch: float = 1.0, own: bool = false) -> bool:
+static func play(p_name: String, at: Vector3, volume_db: float = 0.0, pitch: float = 1.0, own: bool = false) -> bool:
 	if not enabled:
 		return false
 	var s := instance()
 	if s == null or not s.is_inside_tree():
 		return false
-	return s._play(name, at, volume_db, pitch, own)
+	return s._play(p_name, at, volume_db, pitch, own)
 
 
 ## Plays a menu sound (ui_*) flat, with no position; works while the game is paused.
-static func ui(name: String, volume_db: float = 0.0) -> bool:
+static func ui(p_name: String, volume_db: float = 0.0) -> bool:
 	if not enabled:
 		return false
 	var s := instance()
 	if s == null or not s.is_inside_tree():
 		return false
-	return s._play_ui(name, volume_db)
+	return s._play_ui(p_name, volume_db)
 
 
 ## 0 = outdoors (dry), 1 = deep in a dungeon (stone reverb).
@@ -97,17 +97,17 @@ static func set_indoor(t: float) -> void:
 
 
 ## The kind a sound belongs to, for limits and priority ("step_dirt" → "step").
-static func group_of(name: String) -> String:
-	return name.get_slice("_", 0)
+static func group_of(p_name: String) -> String:
+	return p_name.get_slice("_", 0)
 
 
 ## Whether a new `name` may start, given the sounds playing now and when it last played.
-static func may_start(name: String, playing: Array, last_time: float, now: float, own: bool = false) -> bool:
+static func may_start(p_name: String, playing: Array, last_time: float, now: float, own: bool = false) -> bool:
 	if own:
 		return true
 	if now - last_time < REPEAT_GAP:
 		return false
-	var g := group_of(name)
+	var g := group_of(p_name)
 	var same := 0
 	for p in playing:
 		if group_of(p) == g:
@@ -176,9 +176,9 @@ func _ready() -> void:
 		_info.append({"name": "", "priority": -1, "started": 0.0})
 
 
-func _play(name: String, at: Vector3, volume_db: float, pitch: float, own: bool) -> bool:
-	if not SfxSynth.SOUNDS.has(name):
-		push_warning("Sfx: unknown sound " + name)
+func _play(p_name: String, at: Vector3, volume_db: float, pitch: float, own: bool) -> bool:
+	if not SfxSynth.SOUNDS.has(p_name):
+		push_warning("Sfx: unknown sound " + p_name)
 		return false
 	var cam := get_viewport().get_camera_3d()
 	if not own and cam and cam.global_position.distance_to(at) > HEAR:
@@ -195,38 +195,38 @@ func _play(name: String, at: Vector3, volume_db: float, pitch: float, own: bool)
 		started.append(_info[i].started)
 		if on:
 			playing.append(_info[i].name)
-	if not may_start(name, playing, _last.get(name, -1.0), now, own):
+	if not may_start(p_name, playing, _last.get(p_name, -1.0), now, own):
 		return false
-	var prio: int = PRIORITY.get(group_of(name), 1) + (OWN_BONUS if own else 0)
+	var prio: int = PRIORITY.get(group_of(p_name), 1) + (OWN_BONUS if own else 0)
 	var v := pick_voice(busy, prios, started, prio)
 	if v < 0:
 		return false
 	var p := _voices[v]
 	p.stop()
-	var variant := next_variant(_last_variant.get(name, -1), _rng.randi(), SfxSynth.variants_of(name))
-	_last_variant[name] = variant
-	p.stream = SfxSynth.stream(name, variant)
+	var variant := next_variant(_last_variant.get(p_name, -1), _rng.randi(), SfxSynth.variants_of(p_name))
+	_last_variant[p_name] = variant
+	p.stream = SfxSynth.stream(p_name, variant)
 	p.global_position = at
 	p.volume_db = volume_db + _rng.randf_range(-1.5, 1.5)
 	p.pitch_scale = maxf(pitch * _rng.randf_range(0.95, 1.05), 0.1)
 	p.play()
-	_info[v] = {"name": name, "priority": prio, "started": now}
-	played[name] = played.get(name, 0) + 1
-	_last[name] = now
+	_info[v] = {"name": p_name, "priority": prio, "started": now}
+	played[p_name] = played.get(p_name, 0) + 1
+	_last[p_name] = now
 	return true
 
 
-func _play_ui(name: String, volume_db: float) -> bool:
-	if not SfxSynth.SOUNDS.has(name):
-		push_warning("Sfx: unknown sound " + name)
+func _play_ui(p_name: String, volume_db: float) -> bool:
+	if not SfxSynth.SOUNDS.has(p_name):
+		push_warning("Sfx: unknown sound " + p_name)
 		return false
 	var p := _ui_voices[_ui_next]
 	_ui_next = (_ui_next + 1) % _ui_voices.size()
-	var variant := next_variant(_last_variant.get(name, -1), _rng.randi(), SfxSynth.variants_of(name))
-	_last_variant[name] = variant
-	p.stream = SfxSynth.stream(name, variant)
+	var variant := next_variant(_last_variant.get(p_name, -1), _rng.randi(), SfxSynth.variants_of(p_name))
+	_last_variant[p_name] = variant
+	p.stream = SfxSynth.stream(p_name, variant)
 	p.volume_db = volume_db + _rng.randf_range(-1.0, 1.0)
 	p.pitch_scale = _rng.randf_range(0.98, 1.02)
 	p.play()
-	played[name] = played.get(name, 0) + 1
+	played[p_name] = played.get(p_name, 0) + 1
 	return true

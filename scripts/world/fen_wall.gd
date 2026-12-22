@@ -67,10 +67,10 @@ func _root(a: Vector3, b: Vector3, ra: float, rb: float, mat: Material) -> void:
 	m.material_override = mat
 	var up := d.normalized()
 	var axis := Vector3.UP.cross(up)
-	var basis := Basis.IDENTITY
+	var turned := Basis.IDENTITY
 	if axis.length() > 0.001:
-		basis = Basis(axis.normalized(), Vector3.UP.angle_to(up))
-	m.transform = Transform3D(basis, (a + b) * 0.5)
+		turned = Basis(axis.normalized(), Vector3.UP.angle_to(up))
+	m.transform = Transform3D(turned, (a + b) * 0.5)
 	_mesh_root.add_child(m)
 
 

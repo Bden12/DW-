@@ -203,7 +203,7 @@ var _flood_shift := false
 var _chain_done := false   # the last flop was a double leap's first (so the next one sinks)
 
 
-func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
+func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, _p_affinity: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
 	stats.hp *= Tuning.MATRIARCH_HP_MULT * Difficulty.early_boss_mult(p_kind, p_mode)
@@ -667,7 +667,7 @@ func _flop() -> void:
 
 
 func _gm_pool(at: Vector3, radius: float) -> void:
-	_venom = _venom.filter(func(h): return is_instance_valid(h))
+	_venom = _venom.filter(func(old): return is_instance_valid(old))
 	while _venom.size() >= POOL_MAX:
 		var old: FloorHazard = _venom.pop_front()
 		old.queue_free()
@@ -1184,9 +1184,9 @@ func _spawn_frogs() -> void:
 	n = mini(n, Tuning.MATRIARCH_FROG_MAX - frogs_alive())
 	if n <= 0:
 		return
-	var set := BossAdds.call_in(self, ["Brood Frog"], n, Enums.Variant.NORMAL, "burrow", CALL_RING)
-	frog_sets.append(set)
-	set.emitted.connect(func(e: Enemy):
+	var called_in := BossAdds.call_in(self, ["Brood Frog"], n, Enums.Variant.NORMAL, "burrow", CALL_RING)
+	frog_sets.append(called_in)
+	called_in.emitted.connect(func(e: Enemy):
 		e.dmg_mult *= dmg_mult
 		e.reward_mult = 0.0
 		frogs.append(e)

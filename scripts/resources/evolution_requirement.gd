@@ -34,7 +34,7 @@ func describe() -> String:
 		Kind.TECH_DOMINANT: return "%s is your highest tech" % Enums.WEAPON_TYPE_NAMES[weapon_type]
 		Kind.STAT: return "%s %d" % [Enums.Stat.keys()[stat], amount]
 		Kind.QUEST: return "Complete quest: %s" % id
-		Kind.DUNGEON_TIME: return "Clear %s under %d:%02d" % [String(id).capitalize(), int(amount) / 60, int(amount) % 60]
+		Kind.DUNGEON_TIME: return "Clear %s under %d:%02d" % [String(id).capitalize(), floori(amount / 60.0), int(amount) % 60]
 		Kind.DUNGEON_MODE:
 			if mode == Enums.Mode.NORMAL:
 				return "Clear %s (any mode)" % String(id).capitalize()

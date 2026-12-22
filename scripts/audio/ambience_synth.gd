@@ -52,7 +52,7 @@ static func midi_hz(n: float) -> float:
 
 # --- Streams ---------------------------------------------------------------------------------
 
-static func to_wav(buf: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
+static func to_wav(buf: PackedFloat32Array, p_loop: bool) -> AudioStreamWAV:
 	var bytes := PackedByteArray()
 	bytes.resize(buf.size() * 2)
 	for i in buf.size():
@@ -62,7 +62,7 @@ static func to_wav(buf: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
 	w.mix_rate = RATE
 	w.stereo = false
 	w.data = bytes
-	if loop:
+	if p_loop:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
 		w.loop_end = buf.size()
@@ -264,8 +264,8 @@ static func stinger(name: StringName) -> PackedFloat32Array:
 		&"boss_phase":   # a hit, then a swell up a tritone
 			_thump(b, 0.0, 90.0, 30.0, 0.6, 1.0)
 			_burst(b, rng, 0.0, 0.12, 700.0, 0.5)
-			var len := int(1.6 * RATE)
-			for i in len:
+			var length := int(1.6 * RATE)
+			for i in length:
 				var t := float(i) / RATE
 				var env := pow(t / 1.6, 1.6) * (1.0 - pow(t / 1.6, 12.0))
 				var sw := 1.0 + 0.12 * t
@@ -350,32 +350,32 @@ static func _band(n: int, rng: RandomNumberGenerator, lo: float, hi: float) -> P
 ## A sine with a soft attack and a decay (exponential), plus a little second harmonic.
 static func _tone(b: PackedFloat32Array, at: float, f: float, dur: float, gain: float, atk: float, decay: float) -> void:
 	var start := int(at * RATE)
-	var len := mini(int(dur * RATE), b.size() - start)
+	var length := mini(int(dur * RATE), b.size() - start)
 	var w := TAU * f / RATE
-	for i in len:
+	for i in length:
 		var t := float(i) / RATE
 		var env := minf(1.0, t / maxf(atk, 0.001)) * exp(-t / maxf(decay, 0.01)) * minf(1.0, (dur - t) / 0.05)
 		b[start + i] += (sin(w * i) + 0.28 * sin(2.0 * w * i)) * env * gain
 
 
 ## A struck glass bell (inharmonic partials; the high ones die first). `wrap`: tail wraps round.
-static func _bell(b: PackedFloat32Array, at: float, f: float, decay: float, gain: float, wrap: bool) -> void:
+static func _bell(b: PackedFloat32Array, at: float, f: float, decay: float, gain: float, p_wrap: bool) -> void:
 	var parts := [[1.0, 1.0, 1.0], [2.0, 0.35, 0.5], [2.76, 0.22, 0.3], [5.4, 0.08, 0.12]]
 	var start := int(at * RATE)
 	var n := b.size()
-	var len := int(decay * 3.0 * RATE)
+	var length := int(decay * 3.0 * RATE)
 	for p in parts:
 		var w: float = TAU * f * p[0] / RATE
 		if f * p[0] > RATE * 0.45:
 			continue
-		for i in len:
+		for i in length:
 			var t := float(i) / RATE
 			var env := exp(-t / (decay * p[2])) * minf(1.0, t * RATE / 40.0)
 			if env < 0.001 and t > 0.05:
 				break
 			var idx := start + i
 			if idx >= n:
-				if not wrap:
+				if not p_wrap:
 					break
 				idx %= n
 			b[idx] += sin(w * i) * env * gain * p[1]
@@ -384,9 +384,9 @@ static func _bell(b: PackedFloat32Array, at: float, f: float, decay: float, gain
 ## A dropping sine thump with a noisy edge.
 static func _thump(b: PackedFloat32Array, at: float, f0: float, f1: float, gain: float, decay: float) -> void:
 	var start := int(at * RATE)
-	var len := mini(int(decay * RATE), b.size() - start)
+	var length := mini(int(decay * RATE), b.size() - start)
 	var ph := 0.0
-	for i in len:
+	for i in length:
 		var t := float(i) / RATE
 		var f := f1 + (f0 - f1) * exp(-t / 0.06)
 		ph += TAU * f / RATE
@@ -396,29 +396,29 @@ static func _thump(b: PackedFloat32Array, at: float, f0: float, f1: float, gain:
 ## A short bright noise burst (a click, a rustle).
 static func _burst(b: PackedFloat32Array, rng: RandomNumberGenerator, at: float, dur: float, fc: float, gain: float) -> void:
 	var start := int(at * RATE)
-	var len := mini(int(dur * RATE), b.size() - start)
+	var length := mini(int(dur * RATE), b.size() - start)
 	var lp := 0.0
 	var a := _coef(minf(fc, RATE * 0.45))
-	for i in len:
+	for i in length:
 		var x := rng.randf_range(-1.0, 1.0)
 		lp += a * (x - lp)
-		b[start + i] += (x - lp) * exp(-float(i) / maxf(len * 0.3, 1.0)) * gain
+		b[start + i] += (x - lp) * exp(-float(i) / maxf(length * 0.3, 1.0)) * gain
 
 
 ## A water drop: a short falling-then-rising blip and a ringing tail. `wrap` lets it run round
 ## the loop's end.
-static func _drip(b: PackedFloat32Array, at: float, f: float, decay: float, gain: float, wrap: bool) -> void:
+static func _drip(b: PackedFloat32Array, at: float, f: float, decay: float, gain: float, p_wrap: bool) -> void:
 	var n := b.size()
 	var start := int(at * RATE)
-	var len := int(decay * 6.0 * RATE)
+	var length := int(decay * 6.0 * RATE)
 	var ph := 0.0
-	for i in len:
+	for i in length:
 		var t := float(i) / RATE
 		ph += TAU * f * (1.0 + 2.5 * t) / RATE   # the pitch climbs as the bubble closes
 		var env := exp(-t / decay) * minf(1.0, t * RATE / 12.0)
 		var idx := start + i
 		if idx >= n:
-			if not wrap:
+			if not p_wrap:
 				break
 			idx %= n
 		b[idx] += (sin(ph) * 0.6 + sin(ph * 2.4) * 0.12) * env * gain * 0.5
@@ -427,10 +427,10 @@ static func _drip(b: PackedFloat32Array, at: float, f: float, decay: float, gain
 ## A gull-ish glide: a pitch sweep with a nasal second partial.
 static func _chirp(b: PackedFloat32Array, at: float, f0: float, f1: float, dur: float, gain: float, _nasal: bool) -> void:
 	var start := int(at * RATE)
-	var len := mini(int(dur * RATE), b.size() - start)
+	var length := mini(int(dur * RATE), b.size() - start)
 	var ph := 0.0
-	for i in len:
-		var u := float(i) / len
+	for i in length:
+		var u := float(i) / length
 		var f := f0 + (f1 - f0) * u + 40.0 * sin(TAU * 11.0 * u)
 		ph += TAU * f / RATE
 		var env := sin(PI * u)

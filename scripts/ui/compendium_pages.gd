@@ -62,7 +62,6 @@ static func modifier_entries(c: Dictionary) -> Array:
 	body += B.note("Pace is how fast its attacks come round again. Rewards are XP, shards and gold. Elites and Super Elites also drop better items: see Item rarity and grades.")
 	body += B.h("Chance to roll each rank, per spawn")
 	body += B.table(["Rank"] + Enums.MODE_NAMES.map(func(n): return n), orows)
-	var cm: Dictionary = Tuning.VARIANT_MULTS[Enums.Variant.ELITE]
 	var ref := Compendium.enemy_numbers(Compendium.REF_KIND, c.enemy_level, cur, Enums.Variant.ELITE)
 	var nor := Compendium.enemy_numbers(Compendium.REF_KIND, c.enemy_level, cur)
 	body += B.example(["%s Lv %d on %s: normal %s HP; an Elite has %s HP and its blow is %s." % [Compendium.REF_KIND, c.enemy_level, Enums.MODE_NAMES[cur],
@@ -573,8 +572,8 @@ static func _uniques_entry(c: Dictionary) -> Dictionary:
 	var found := 0
 	var total := 0
 	for boss in BossUniques.bosses():
-		var mini := BossUniques.MINI.has(boss)
-		var ch := BossUniques.chance(p, boss, md, mini)
+		var is_mini := BossUniques.MINI.has(boss)
+		var ch := BossUniques.chance(p, boss, md, is_mini)
 		for r in BossUniques.of_boss(boss):
 			total += 1
 			var have := p.relics_found.has(r.id)
@@ -588,7 +587,7 @@ static func _uniques_entry(c: Dictionary) -> Dictionary:
 
 
 ## The Forge's reroll and early corruption (steps 165, 169).
-static func _forge_entry(c: Dictionary) -> Dictionary:
+static func _forge_entry(_c: Dictionary) -> Dictionary:
 	var b := B.p("At the Forge you can change ONE rolled perk or ONE affix on a piece of gear; everything else on it stays as it is. Pay first, see the new roll next to the old one, then keep either. The price is spent either way. Pay with a Sapstone of the item's tier (%s) or, for a weapon, with its family's components, plus gold. Every reroll of the same item costs %s more of the base, up to %s." % [
 		"Alpha %s, Beta %s, Gamma and up %s" % Sapstones.GRADE_NAMES, B.pct(Tuning.REROLL_STEP), B.mult(Tuning.REROLL_MAX_MULT)])
 	b += B.table(["Grade"] + Enums.GRADE_NAMES.map(func(g): return g), [
@@ -679,7 +678,7 @@ static func _forms_entry(c: Dictionary) -> Dictionary:
 		rows.append([f.display_name + (" ◄ you" if id == p.form_id else ""), Enums.WEAPON_TYPE_NAMES[f.specialty],
 			"HP %s, STR %s, DEF %s, SPD %s" % [B.num(st.hp), B.num(st.strength), B.num(st.defense), B.num(st.speed)],
 			"+%s HP, +%s STR a level" % [B.num(f.growth.hp), B.num(f.growth.strength)], ", ".join(res),
-			", ".join(f.spells.map(func(s): return SliceContent.spell(s).display_name))])
+			", ".join(f.spells.map(func(sp): return SliceContent.spell(sp).display_name))])
 	b += B.table(["Form", "Specialty", "At Lv 1", "Growth", "Resistance", "Spells"], rows)
 	for id in SliceContent.FORM_IDS:
 		b += B.p("%s: %s" % [SliceContent.form(id).display_name, SliceContent.form(id).blurb])
@@ -954,7 +953,6 @@ static func more_entries(c: Dictionary) -> Array:
 
 
 static func more_body(id: String, c: Dictionary) -> String:
-	var s: StatBlock = c.stats
 	match id:
 		"guard":
 			var b := B.p("Hold the guard button to raise a shield. Guardable hits (blows and shots, not red-telegraphed specials) are cut to %s. Press it just before a blow lands and you parry: no damage, and the attacker is stunned if it is close (%s), or takes a small counter if it is far off or a boss." % [

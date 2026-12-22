@@ -29,8 +29,8 @@ static func flash_at(time: float) -> float:
 
 
 ## Which name shows: the old one until the swap, then the new one.
-static func name_at(time: float, from_name: String, to_name: String) -> String:
-	return from_name if time < SWAP else to_name
+static func name_at(time: float, p_from_name: String, p_to_name: String) -> String:
+	return p_from_name if time < SWAP else p_to_name
 
 
 func _process(delta: float) -> void:
@@ -61,12 +61,12 @@ func _draw() -> void:
 	var font := UiStyle.heading_font()
 	var txt := name_at(t, from_name, to_name).to_upper()
 	var rise := 0.0
-	var scale := 1.0 + 0.1 * swell
+	var zoom := 1.0 + 0.1 * swell
 	if t >= SWAP:
 		var k := clampf((t - SWAP) / 0.5, 0.0, 1.0)
 		rise = (1.0 - k) * 24.0
-		scale = lerpf(1.35, 1.0, k)
-	var fs := int(54.0 * scale * UiStyle.text_scale())
+		zoom = lerpf(1.35, 1.0, k)
+	var fs := int(54.0 * zoom * UiStyle.text_scale())
 	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var col := Color(1, 1, 1, 1) if t >= SWAP else Color(UiStyle.TEXT)
 	draw_string(font, Vector2(c.x - w * 0.5, c.y + 16.0 + rise), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

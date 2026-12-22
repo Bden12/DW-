@@ -970,11 +970,11 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			# The rally horn: a long, rough brass call that swells, bends up a little and holds,
 			# with breath under it. Low and plain so it carries over a fight.
 			var f: float = j.call(98.0, 0.05)
-			var len: float = j.call(1.3, 0.04)
+			var length: float = j.call(1.3, 0.04)
 			for h in [[1.0, 0.7], [2.0, 0.45], [3.0, 0.3], [4.0, 0.16], [5.0, 0.08]]:
-				_swell(buf, 0.0, len, j.call(0.3, 0.15), f * h[0] * 0.94, f * h[0] * 1.03, 0.4, h[1])
-			_sweep_air(buf, rng, 0.0, len, j.call(500.0), j.call(1200.0), 0.12)
-			_noise_band(buf, rng, len * 0.85, 0.2, 0.0, 400.0, 0.08)
+				_swell(buf, 0.0, length, j.call(0.3, 0.15), f * h[0] * 0.94, f * h[0] * 1.03, 0.4, h[1])
+			_sweep_air(buf, rng, 0.0, length, j.call(500.0), j.call(1200.0), 0.12)
+			_noise_band(buf, rng, length * 0.85, 0.2, 0.0, 400.0, 0.08)
 		"banner_plant":
 			# A banner pole driven into the ground: a woody knock into earth, grit, a cloth flap.
 			_transient(buf, rng, j.call(0.004), 1600.0, 0.6)
@@ -1106,15 +1106,15 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			# A huge throat: a low, rough bellow that rises and bends down, a gargle of water in
 			# it, a hiss of breath over the top and a growl that rattles out at the end.
 			var f: float = j.call(62.0, 0.06)
-			var len: float = j.call(1.6, 0.05)
+			var length: float = j.call(1.6, 0.05)
 			for h in [[1.0, 0.8], [1.5, 0.35], [2.0, 0.5], [3.0, 0.3], [4.1, 0.15], [5.3, 0.08]]:
-				_swell(buf, 0.0, len, j.call(0.28, 0.15), f * h[0] * 0.9, f * h[0] * 0.78, 0.7, h[1])
-			_sweep_air(buf, rng, 0.0, len, j.call(380.0), j.call(1400.0), 0.25)
+				_swell(buf, 0.0, length, j.call(0.28, 0.15), f * h[0] * 0.9, f * h[0] * 0.78, 0.7, h[1])
+			_sweep_air(buf, rng, 0.0, length, j.call(380.0), j.call(1400.0), 0.25)
 			_noise_band(buf, rng, 0.05, j.call(0.9), 60.0, 420.0, 0.3)
 			for k in 10:
 				_chirp(buf, rng.randf_range(0.1, 0.9), rng.randf_range(120.0, 200.0), rng.randf_range(260.0, 400.0), 0.05, 0.12)
 			for k in 6:
-				_thump_at(buf, len * 0.75 + k * j.call(0.035), j.call(70.0), 50.0, 0.04, 0.25)
+				_thump_at(buf, length * 0.75 + k * j.call(0.035), j.call(70.0), 50.0, 0.04, 0.25)
 		"lev_breach":
 			# Something huge bursting out of deep water: a hollow boom, a roaring sheet of spray,
 			# then the rain of it falling back.
@@ -1530,12 +1530,12 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_ring(buf, j.call(0.3, 0.1), j.call(310.0, 0.1), 0.2, 0.08)
 		"vent_rattle":
 			# A vent about to spew: a fast metallic-stone rattle building, air hissing through.
-			var len: float = j.call(0.8, 0.05)
+			var length: float = j.call(0.8, 0.05)
 			for k in 18:
-				var at: float = len * pow(float(k) / 18.0, 0.8)
+				var at: float = length * pow(float(k) / 18.0, 0.8)
 				_noise_band(buf, rng, at, 0.02, 1200.0, 4200.0, 0.2 + 0.25 * k / 18.0)
-			_sweep_air(buf, rng, 0.0, len, j.call(600.0), j.call(2400.0), 0.25)
-			_swell(buf, 0.0, len, 0.9, j.call(70.0), j.call(95.0), 1.0, 0.3)
+			_sweep_air(buf, rng, 0.0, length, j.call(600.0), j.call(2400.0), 0.25)
+			_swell(buf, 0.0, length, 0.9, j.call(70.0), j.call(95.0), 1.0, 0.3)
 		"ui_move":
 			# The cursor ticking over a glass shard: a faint snap and a short high ring.
 			var f: float = j.call(2100.0, 0.06)

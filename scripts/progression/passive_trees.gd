@@ -108,11 +108,11 @@ static func _web(form: StringName, label: String, hubs: Array, keys: Array, path
 		for leg in [[i, j, 0], [i, k, 1]]:   ## the path hub i sends toward hub j (toward keystone i, or keystone k)
 			var key_i: int = i if leg[2] == 0 else k
 			var spec: Dictionary = _path_for(paths, i, leg[2])
-			var sign := 1.0 if leg[2] == 0 else -1.0
+			var side := 1.0 if leg[2] == 0 else -1.0
 			for s in 4:
 				var id := StringName("%s_%s_%d" % [hubs[i].id, hubs[leg[1]].id, s])
 				var node: Dictionary = spec.smalls[s] if s < 3 else spec.toward
-				var ang: float = _HUB_DEG[i] + sign * 60.0 * (0.2 + 0.15 * s)
+				var ang: float = _HUB_DEG[i] + side * 60.0 * (0.2 + 0.15 * s)
 				var at := Vector2.from_angle(deg_to_rad(ang)) * float(_RING[s])
 				var links: Array = []
 				if s == 3:

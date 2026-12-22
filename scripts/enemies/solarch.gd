@@ -164,17 +164,17 @@ func move_players() -> Array:
 
 
 ## Every blow is a share of its strength x SOL_DMG_MULT; Fire hits harder on a player with no Fire resistance.
-func move_deal(p: Node, mult: float, element: Enums.Element, can_block: bool) -> void:
+func move_deal(p: Node, mult: float, p_element: Enums.Element, can_block: bool) -> void:
 	if p == null or not is_instance_valid(p) or p.is_dead():
 		return
-	var res: float = p.stats.get_res(element)
-	var raw := stats.strength * dmg_mult * mult * Tuning.SOL_DMG_MULT * fire_mult(element, res)
+	var res: float = p.stats.get_res(p_element)
+	var raw := stats.strength * dmg_mult * mult * Tuning.SOL_DMG_MULT * fire_mult(p_element, res)
 	_deal(p, DamageCalc.unblockable(raw, p.stats.spirit, res), can_block)
 
 
 ## A Fire blow on a player with no Fire resistance hits SOL_FIRE_BONUS harder; any other blow, or any resistance, 1.
-static func fire_mult(element: Enums.Element, res: float) -> float:
-	return 1.0 + (Tuning.SOL_FIRE_BONUS if element == Enums.Element.FIRE and res <= 0.0 else 0.0)
+static func fire_mult(p_element: Enums.Element, res: float) -> float:
+	return 1.0 + (Tuning.SOL_FIRE_BONUS if p_element == Enums.Element.FIRE and res <= 0.0 else 0.0)
 
 
 func move_beat(beat: String, seconds: float) -> void:
@@ -434,8 +434,8 @@ func _start_glare() -> void:
 	_run(g, "glare")
 
 
-func _run(m: BossMove, name: String) -> void:
-	move_name = name
+func _run(m: BossMove, p_name: String) -> void:
+	move_name = p_name
 	_enter(Stage.MOVE, 0.0)
 	if not moves.start(m, self, target):
 		_idle(0.5)
@@ -484,13 +484,13 @@ func _sync_court() -> void:
 	_wake(0 if quiet else phase, move_name != "glare")
 
 
-func _wake(level: int, beams: bool = true) -> void:
-	if level == _court_level and beams == _court_beams:
+func _wake(p_level: int, p_beams: bool = true) -> void:
+	if p_level == _court_level and p_beams == _court_beams:
 		return
-	_court_level = level
-	_court_beams = beams
+	_court_level = p_level
+	_court_beams = p_beams
 	if is_instance_valid(arena) and arena.has_method("wake_court"):
-		arena.wake_court(level, beams)
+		arena.wake_court(p_level, p_beams)
 
 
 func _roar() -> void:

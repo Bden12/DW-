@@ -44,24 +44,24 @@ func tint(c: Color) -> void:
 
 
 ## Lays the dashes along `pts` (world x, z) on the floor at height `floor_y`.
-func set_path(pts: PackedVector3Array, floor_y: float) -> void:
+func set_path(pts: PackedVector3Array, p_floor_y: float) -> void:
 	visible = pts.size() >= 2
-	if not visible or (pts == _path and is_equal_approx(floor_y, _y) and is_equal_approx(width, _w)):
+	if not visible or (pts == _path and is_equal_approx(p_floor_y, _y) and is_equal_approx(width, _w)):
 		return
 	_path = pts.duplicate()
-	_y = floor_y
+	_y = p_floor_y
 	_w = width
 	var at: Array[Transform3D] = []
 	for i in pts.size() - 1:
-		var a := Vector3(pts[i].x, floor_y + LIFT, pts[i].z)
-		var b := Vector3(pts[i + 1].x, floor_y + LIFT, pts[i + 1].z)
-		var len := a.distance_to(b)
-		if len < 0.01:
+		var a := Vector3(pts[i].x, p_floor_y + LIFT, pts[i].z)
+		var b := Vector3(pts[i + 1].x, p_floor_y + LIFT, pts[i + 1].z)
+		var length := a.distance_to(b)
+		if length < 0.01:
 			continue
-		var d := (b - a) / len
+		var d := (b - a) / length
 		var t := 0.0
-		while t < len:
-			var e := minf(t + DASH, len)
+		while t < length:
+			var e := minf(t + DASH, length)
 			at.append(Transform3D(Basis(Vector3(-d.z, 0.0, d.x) * width, Vector3.UP, d * (e - t)), a + d * (t + e) * 0.5))
 			t += STEP
 	if multimesh.instance_count < at.size():

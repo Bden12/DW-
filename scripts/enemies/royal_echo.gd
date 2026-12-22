@@ -141,9 +141,9 @@ func move_players() -> Array:
 	return boss.move_players() if boss != null and is_instance_valid(boss) else []
 
 
-func move_deal(p: Combatant, mult: float, element: Enums.Element, can_block: bool) -> void:
+func move_deal(p: Combatant, mult: float, p_element: Enums.Element, can_block: bool) -> void:
 	if boss != null and is_instance_valid(boss) and not boss.is_dead():
-		boss.move_deal(p, mult, element, can_block)
+		boss.move_deal(p, mult, p_element, can_block)
 
 
 func move_beat(beat_name: String, seconds: float) -> void:

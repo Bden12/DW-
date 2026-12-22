@@ -497,9 +497,9 @@ func _boulder(at: Vector3, size: int, _rock: Material) -> void:
 		k = 0.95 * jitter
 	elif id == &"barrier":
 		k = jitter
-	var basis := Basis(Vector3.UP, yaw)
-	var off := basis * Vector3(0, 0, -0.9 * k) if id == &"drums" else Vector3.ZERO   # its middle, not its wall side
-	_add(String(id), LabKit.mesh(id), null, Transform3D(basis * Basis.from_scale(Vector3(k, k * squash, k)), at + off))
+	var turned := Basis(Vector3.UP, yaw)
+	var off := turned * Vector3(0, 0, -0.9 * k) if id == &"drums" else Vector3.ZERO   # its middle, not its wall side
+	_add(String(id), LabKit.mesh(id), null, Transform3D(turned * Basis.from_scale(Vector3(k, k * squash, k)), at + off))
 	_count("boulder")
 
 
@@ -628,9 +628,9 @@ func _build_dressing() -> void:
 			if rng.randf() < 0.14:
 				var at := _on_ground(p + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5)))
 				var yaw := rng.randf() * TAU
-				var len := rng.randf_range(2.5, 4.5)
-				_add("crack", _unit_cylinder(), crack, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(len, 0.03, 0.55)), at + Vector3(0, 0.015, 0)))
-				_add("vein", _unit_cylinder(), vein, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(len * 0.8, 0.04, 0.2)), at + Vector3(0, 0.025, 0)))
+				var length := rng.randf_range(2.5, 4.5)
+				_add("crack", _unit_cylinder(), crack, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(length, 0.03, 0.55)), at + Vector3(0, 0.015, 0)))
+				_add("vein", _unit_cylinder(), vein, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(length * 0.8, 0.04, 0.2)), at + Vector3(0, 0.025, 0)))
 				_count("vein")
 			# a small cracked greenhouse dome, now a vine-wrapped ruin
 			if domelets < DOMELET_MAX and rng.randf() < 0.012 and _dress_ok(p, 9.0) and _clear(p, 3.5) \

@@ -112,7 +112,7 @@ static func _cache(f: FieldArea, ev: Dictionary) -> void:
 
 
 ## The reward.
-static func pay(f: FieldArea, ev: Dictionary, p: PlayerController) -> void:
+static func pay(f: FieldArea, ev: Dictionary, _p: PlayerController) -> void:
 	match ev.kind:
 		&"supply":
 			f._chest(ev.at + Vector3(0, 0.1, 1.6), "chest")

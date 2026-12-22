@@ -6,8 +6,8 @@ extends RefCounted
 ##   moved    interpolation on, moved outside a physics tick (_process, a tween): it is drawn between its last two
 ##            physics poses, so it stutters or smears. Turn interpolation off where it is made.
 ##   stepped  interpolation off, moved only by a physics tick (carried by a body): it is drawn at the raw 60 Hz step
-##            and judders against the smooth camera. Leave interpolation on, or place it every frame. A Combatant's
-##            body mesh is left out: VisualSmoother draws that between the steps by hand.
+##            and judders against the smooth camera. Turn interpolation on, or hang it on the body's DrawnFrame.
+##   adrift   a body drawn more than a snap's distance from where it is
 ##   added    interpolation on, moved outside a tick on the frame it appeared (nothing to see: a new node is reset)
 
 const EVERY := 5   # looks at every 5th frame: enough to catch whatever moves for a quarter of a second
@@ -40,6 +40,10 @@ func _process_begins() -> void:
 				_carried[id] = n.global_transform
 		_ticked.clear()
 	_frame += 1
+	if _frame % EVERY == 2:
+		for c in tree.root.find_children("*", "CharacterBody3D", true, false):
+			if c is Combatant and c.is_visible_in_tree() and c.drawn().global_position.distance_to(c.global_position) > Tuning.VISUAL_SNAP_DIST:
+				_note("adrift", c)
 	if _frame % EVERY == 0 and not tree.paused:
 		for n in _nodes(true):
 			_drawn[n.get_instance_id()] = n.global_transform
@@ -70,12 +74,10 @@ func _check_drawn() -> void:
 
 
 func _smoothed(n: Node) -> bool:
-	var child := n
 	var up := n.get_parent()
 	while up != null:
-		if up is Combatant:
-			return child == up.body_mesh
-		child = up
+		if up is DrawnFrame:
+			return true
 		up = up.get_parent()
 	return false
 

@@ -95,10 +95,10 @@ static func held_forms(p: PlayerProgress) -> Array:
 
 ## The primary tree's form id, or &"" when there isn't one.
 static func primary(p: PlayerProgress) -> StringName:
-	var held := held_forms(p)
-	if p.element_primary != &"" and held.has(p.element_primary):
+	var forms := held_forms(p)
+	if p.element_primary != &"" and forms.has(p.element_primary):
 		return p.element_primary
-	return held[0] if held.size() == 1 else &""
+	return forms[0] if forms.size() == 1 else &""
 
 
 ## "primary" / "secondary" / "" for what this tree would be if you bought into it now.

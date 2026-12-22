@@ -96,7 +96,7 @@ func _note() -> void:
 		target.plate_note = "Bounty · full strength"
 	else:
 		target.plate_note = "Bounty · next: %s in %d:%02d" % [EliteTraits.NAMES[queue[0]],
-			int(next_in) / 60, int(ceil(next_in)) % 60]
+			floori(next_in / 60.0), int(ceil(next_in)) % 60]
 	target.refresh_plate()
 
 

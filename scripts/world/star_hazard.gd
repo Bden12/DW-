@@ -588,8 +588,8 @@ func _animate(_delta: float) -> void:
 				(m.material_override as StandardMaterial3D).albedo_color = col
 				m.mesh.size = Vector3(thick, thick, (b - a).length())
 				var dir := b - a
-				var basis := Basis.looking_at(dir.normalized(), Vector3.UP) if dir.length() > 0.01 else Basis()
-				m.transform = Transform3D(basis, mid + (a + b) * 0.5)
+				var turned := Basis.looking_at(dir.normalized(), Vector3.UP) if dir.length() > 0.01 else Basis()
+				m.transform = Transform3D(turned, mid + (a + b) * 0.5)
 		Kind.UPDRAFT:
 			_col.rotation.y = tick * 0.6
 

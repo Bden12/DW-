@@ -28,11 +28,11 @@ static func effects_unlocked(level: int) -> int:
 
 
 ## Checks whether an upgrade can happen. fodder is an Array of {grade, rarity}.
-static func can_upgrade(current_level: int, fodder: Array, has_material: bool) -> bool:
+static func can_upgrade(current_level: int, fodder: Array, p_has_material: bool) -> bool:
 	var next := current_level + 1
 	if next > Tuning.PRIME_MAX_LEVEL:
 		return false
-	if needs_material(next) and not has_material:
+	if needs_material(next) and not p_has_material:
 		return false
 	var total := 0.0
 	for f in fodder:

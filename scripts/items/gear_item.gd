@@ -194,8 +194,8 @@ func can_socket(c: ChipDef, slot: int) -> bool:
 		return false
 	if c.weapon_only() and not is_weapon():
 		return false
-	var kind := c.slot_kind()   # trigger chips: offensive ones in weapons, defensive ones in armor
-	if (kind == "weapon" and not is_weapon()) or (kind == "armor" and is_weapon()):
+	var slot_kind_ := c.slot_kind()   # trigger chips: offensive ones in weapons, defensive ones in armor
+	if (slot_kind_ == "weapon" and not is_weapon()) or (slot_kind_ == "armor" and is_weapon()):
 		return false
 	# One Element chip per weapon.
 	if c.family == ChipDef.Family.ELEMENT:

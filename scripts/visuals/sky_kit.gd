@@ -110,6 +110,7 @@ static func triangles(id: StringName) -> int:
 	for i in m.get_surface_count():
 		var arr := m.surface_get_arrays(i)
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		@warning_ignore("integer_division")
 		n += idx.size() / 3 if idx.size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	return n
 

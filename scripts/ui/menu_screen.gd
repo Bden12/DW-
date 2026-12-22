@@ -157,9 +157,9 @@ func _size_columns() -> void:
 	_portrait.custom_minimum_size.y = 300.0 - UiStyle.grown(133.0)
 	_stat_grid.add_theme_constant_override("h_separation", 8 if UiStyle.text_scale() <= 1.0 else 4)
 	_card_rule.custom_minimum_size.x = 420.0 - UiStyle.grown(267.0)
-	var wrap := UiStyle.text_scale() > 1.0
-	_hero_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
-	_hero_line.custom_minimum_size.x = 290.0 if wrap else 0.0
+	var wraps := UiStyle.text_scale() > 1.0
+	_hero_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
+	_hero_line.custom_minimum_size.x = 290.0 if wraps else 0.0
 	if not _compact:
 		_subtitle.custom_minimum_size.x = _subtitle_width()
 	_list_width()

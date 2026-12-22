@@ -36,16 +36,16 @@ static func missing(p: PlayerProgress, boss: StringName) -> Array:
 
 
 ## This kill's chance (0 when nothing is left to find).
-static func chance(p: PlayerProgress, boss: StringName, mode: Enums.Mode, mini: bool) -> float:
+static func chance(p: PlayerProgress, boss: StringName, mode: Enums.Mode, p_mini: bool) -> float:
 	if missing(p, boss).is_empty():
 		return 0.0
-	var c: float = Tuning.BOSS_UNIQUE_CHANCE[int(mode)] * (Tuning.BOSS_UNIQUE_MINI_MULT if mini else 1.0)
+	var c: float = Tuning.BOSS_UNIQUE_CHANCE[int(mode)] * (Tuning.BOSS_UNIQUE_MINI_MULT if p_mini else 1.0)
 	return minf(1.0, c + Tuning.BOSS_UNIQUE_PITY * int(p.unique_pity.get(boss, 0)))
 
 
 ## Rolls a kill of `boss`. Returns the RelicDef found (now owned) or null; a miss raises that boss's pity.
-static func roll(rng: RandomNumberGenerator, p: PlayerProgress, boss: StringName, mode: Enums.Mode, mini: bool) -> RelicDef:
-	var c := chance(p, boss, mode, mini)
+static func roll(rng: RandomNumberGenerator, p: PlayerProgress, boss: StringName, mode: Enums.Mode, p_mini: bool) -> RelicDef:
+	var c := chance(p, boss, mode, p_mini)
 	if c <= 0.0:
 		return null
 	if rng.randf() >= c:

@@ -337,15 +337,15 @@ func _draw() -> void:
 	var center := size * 0.5
 	var yaw: float = rig.rotation.y if is_instance_valid(rig) else 0.0
 	var origin := Vector2(player.global_position.x, player.global_position.z)
-	var scale := PX_PER_M
+	var zoom := PX_PER_M
 	if expanded:
 		# The whole explored map, north up, framed to fit.
 		var b := seen_bounds().grow(6.0)
 		origin = b.get_center()
-		scale = minf(size.x / maxf(b.size.x, 1.0), size.y / maxf(b.size.y, 1.0))
+		zoom = minf(size.x / maxf(b.size.x, 1.0), size.y / maxf(b.size.y, 1.0))
 		yaw = 0.0
 	# World (x, z) → map: relative to the player, scaled, turned so the camera's forward is up.
-	draw_set_transform(center, yaw, Vector2(scale, scale))
+	draw_set_transform(center, yaw, Vector2(zoom, zoom))
 	for k in revealed:
 		for piece in _pieces.get(k, []):
 			var rr: Rect2 = piece[0]

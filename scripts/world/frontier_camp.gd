@@ -519,11 +519,11 @@ func _build_street_signs() -> void:
 			[Vector3(-18, 0, 12.5), "MARKET", "gold"], [Vector3(18, 0, 12.5), "SERVICES", "upgrade"]]:
 		# Over the lamp post: a panel projected between two rails.
 		var at: Vector3 = ORIGIN + s[0]
-		var sign := HoloSign.make(s[1], s[2], UiStyle.AQUA, 2.6, false)
-		sign.height = 0.75
-		sign.position = at + Vector3(0, 4.4, 0)
-		sign.rotation.x = HoloSign.LEAN
-		add_child(sign)
+		var board := HoloSign.make(s[1], s[2], UiStyle.AQUA, 2.6, false)
+		board.height = 0.75
+		board.position = at + Vector3(0, 4.4, 0)
+		board.rotation.x = HoloSign.LEAN
+		add_child(board)
 
 
 ## Over the streets: pennant lines between slim masts. On the walls: the camp's banners.

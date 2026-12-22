@@ -308,7 +308,7 @@ static func choose_play(roles: Dictionary, hp_frac: float, rng: RandomNumberGene
 
 ## Who stands where: members is [{id, roles, pos}]. Returns {id → {role, spot}}; a spot of
 ## Vector3.INF means "no place to be" (just obey the shared tell). Pure; the caller moves them.
-static func assign(play: String, members: Array, target: Vector3, rng: RandomNumberGenerator) -> Dictionary:
+static func assign(play: String, members: Array, target: Vector3, _rng: RandomNumberGenerator) -> Dictionary:
 	var out := {}
 	for m in members:
 		out[m.id] = {"role": "", "spot": Vector3.INF}

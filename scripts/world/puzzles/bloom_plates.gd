@@ -149,9 +149,9 @@ func _show(i: int) -> void:
 	((_pads[i].get_child(0)) as MeshInstance3D).material_override = m
 
 
-func _sound(name: String, i: int) -> void:
+func _sound(p_name: String, i: int) -> void:
 	if is_inside_tree() and not plate_points.is_empty():
-		Sfx.play(name, to_global(plate_points[i]), -2.0)
+		Sfx.play(p_name, to_global(plate_points[i]), -2.0)
 
 
 func map_icon() -> String:

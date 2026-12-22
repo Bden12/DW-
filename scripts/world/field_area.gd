@@ -25,7 +25,9 @@ signal enemy_spawned(enemy: Enemy)
 signal chest_opened(chest: Chest, player: PlayerController)
 signal bloom_harvested(bloom: AetherBloom, player: PlayerController, shards: int)
 signal npc_spoke(npc: Npc, text: String)
+@warning_ignore("unused_signal")
 signal waystone_attuned(stone: Waystone, player: PlayerController)
+@warning_ignore("unused_signal")
 signal waystone_travel(stone: Waystone, player: PlayerController)
 ## The portal home at C was used.
 signal portal_home(player: PlayerController)
@@ -37,9 +39,12 @@ signal field_event(kind: StringName, text: String, at: Vector3)
 ## out (shards, gold, where they drop), a minimap reveal around a point (the scout's chest), a
 ## choice to put to the player (the aether well: [{text, desc, action}]) and a trade offer.
 signal event_completed(ev: Dictionary)
+@warning_ignore("unused_signal")
 signal event_reward(shards: int, gold: int, at: Vector3)
+@warning_ignore("unused_signal")
 signal reveal_requested(at: Vector3)
 signal choice_requested(title: String, subtitle: String, options: Array)
+@warning_ignore("unused_signal")
 signal trade_requested(ev: Dictionary, player: PlayerController)
 
 const BLOCKED := "#~Tv"
@@ -630,6 +635,7 @@ func _make_terrain(_rock: Material) -> Dictionary:
 			if open[i] == 1:
 				continue
 			var ix := i % nx
+			@warning_ignore("integer_division")
 			var iz := i / nx
 			var x := x0 + ix * TERRAIN_STEP
 			var z := z0 + iz * TERRAIN_STEP
@@ -656,18 +662,17 @@ func _make_terrain(_rock: Material) -> Dictionary:
 	var h := PackedFloat32Array()
 	h.resize(n)
 	for i in n:
+		var x := x0 + (i % nx) * TERRAIN_STEP
+		@warning_ignore("integer_division")
+		var z := z0 + (i / nx) * TERRAIN_STEP
 		if open[i] == 1:
 			h[i] = TERRAIN_FLOOR   # tucked under the ground
 			if deep[i] > 0.5:
 				# Into the chasm: sheer walls, a rough floor far below.
-				var x := x0 + (i % nx) * TERRAIN_STEP
-				var z := z0 + (i / nx) * TERRAIN_STEP
 				var fall := smoothstep(0.52, 0.92, deep[i])
 				h[i] = lerpf(TERRAIN_FLOOR, CHASM_FLOOR, fall) + noise.get_noise_2d(x * 1.3, z * 1.3) * 1.2 * fall
 
 			continue
-		var x := x0 + (i % nx) * TERRAIN_STEP
-		var z := z0 + (i / nx) * TERRAIN_STEP
 		var v := Vector2(x - near_x[i], z - near_z[i])
 		var d := v.length()
 		var warp := (noise.get_noise_2d(x * 0.6, z * 0.6) * 0.5 + 0.5) * TERRAIN_WARP
@@ -786,15 +791,15 @@ const FACE_WIDTH := 6.6
 func _boulder(at: Vector3, size: int, rock: Material) -> void:
 	var id: StringName = FieldKit.BOULDERS[size]
 	var jitter := rng.randf_range(0.8, 1.25)
-	var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(jitter, jitter * rng.randf_range(0.85, 1.15), jitter))
+	var turned := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(jitter, jitter * rng.randf_range(0.85, 1.15), jitter))
 	# Collision: a round collider a little inside the visible rock (about 0.8 / 1.7 / 3.4 m across).
 	var across: float = [0.8, 1.7, 3.4][size] * jitter
 	_solid_cylinder(at - Vector3(0, 0.2, 0), across * 0.42, across * 0.55 + 0.2)
 	if FieldKit.has(id):
-		_add(String(id), FieldKit.mesh(id, theme), FieldKit.material("rock", theme), Transform3D(basis, at))
+		_add(String(id), FieldKit.mesh(id, theme), FieldKit.material("rock", theme), Transform3D(turned, at))
 	else:
 		var s: float = [0.5, 1.0, 1.9][size] * jitter
-		_add("boulder", _unit_sphere(), rock, Transform3D(basis * Basis.from_scale(Vector3(s * 1.3, s * 0.8, s)), at + Vector3(0, s * 0.2, 0)))
+		_add("boulder", _unit_sphere(), rock, Transform3D(turned * Basis.from_scale(Vector3(s * 1.3, s * 0.8, s)), at + Vector3(0, s * 0.2, 0)))
 	_count("boulder")
 
 
@@ -845,9 +850,9 @@ func _build_cliff_faces() -> void:
 				continue
 			var id: StringName = FieldKit.CLIFFS[rng.randi() % FieldKit.CLIFFS.size()]
 			var sy := clampf(top * 0.85 / FieldKit.CLIFF_H, 0.35, 1.0)
-			var basis := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis.from_scale(
+			var turned := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis.from_scale(
 				Vector3(FACE_WIDTH / FieldKit.CLIFF_W * rng.randf_range(0.95, 1.1), sy, rng.randf_range(1.0, 1.3)))
-			_face(id, rock, Transform3D(basis, foot - out * 0.5))
+			_face(id, rock, Transform3D(turned, foot - out * 0.5))
 			# The piece juts out past the cell wall: stop the player at its front (its back plane is
 			# z = 0 and it stands about 1.8 m deep; the box is kept a touch inside the visible rock).
 			var face_h := clampf(top, 2.0, 5.0)

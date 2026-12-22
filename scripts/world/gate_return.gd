@@ -7,8 +7,8 @@ extends RefCounted
 ## The record lives on PlayerProgress.gate_return; an empty dictionary means no return point.
 
 
-static func make(region: StringName, at: Vector3, run: DungeonRun) -> Dictionary:
-	var d := {"region": String(region), "pos": [at.x, at.y, at.z]}
+static func make(p_region: StringName, at: Vector3, run: DungeonRun) -> Dictionary:
+	var d := {"region": String(p_region), "pos": [at.x, at.y, at.z]}
 	if run != null:
 		d["run"] = {
 			"state": int(run.state),

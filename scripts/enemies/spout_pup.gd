@@ -30,7 +30,7 @@ var _glow := 0.0
 var _gone := false
 
 
-func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
+func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_affinity: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode, p_affinity)
 	can_leash = false

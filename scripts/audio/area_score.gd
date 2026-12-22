@@ -113,6 +113,7 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 	var dark: bool = d["bell"] == "dark"
 	# pad: soft detuned voices, long equal-power blends between chords
 	for c in chords.size():
+		@warning_ignore("integer_division")
 		var start: int = c * seg - blend / 2
 		for k in range(1, (chords[c] as Array).size()):
 			var f: float = midi_hz(float(chords[c][k]))

@@ -245,7 +245,7 @@ func active() -> bool:
 
 ## The waystone's `before_attune`: true only once the siege is won. Touching it wakes the Rotbloom
 ## (or starts again after a loss).
-func touch(p: PlayerController) -> bool:
+func touch(_p: PlayerController) -> bool:
 	if state == State.WON:
 		return true
 	if state == State.DORMANT or state == State.LOST:
@@ -601,6 +601,7 @@ func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1, from_at := Vec
 
 ## The wave that carries the sap-swollen walker: halfway (wave 3 of 5 or 6).
 func bounty_wave() -> int:
+	@warning_ignore("integer_division")
 	return (total_waves() + 1) / 2
 
 

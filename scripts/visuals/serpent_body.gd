@@ -171,13 +171,13 @@ func _rebuild(c: Array) -> void:
 	for i in RINGS:
 		var t := float(i) / (RINGS - 1)
 		var p := bezier(c, t)
-		var tan := bezier_tangent(c, t)
-		n = (n - tan * n.dot(tan)).normalized()
+		var along := bezier_tangent(c, t)
+		n = (n - along * n.dot(along)).normalized()
 		dist += p.distance_to(prev)
 		prev = p
 		var r := lerpf(R_BASE, R_NECK, smoothstep(0.45, 1.0, t)) * (1.0 + 0.04 * sin(t * 18.0 + _t * 2.0))
-		frames.append([p, tan, n, r, t])
-		var b := tan.cross(n)
+		frames.append([p, along, n, r, t])
+		var b := along.cross(n)
 		for k in SIDES + 1:
 			var a := TAU * k / SIDES
 			var dir := n * cos(a) + b * sin(a)

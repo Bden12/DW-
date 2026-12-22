@@ -165,14 +165,14 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	body_mesh.mesh = sm
 	body_mesh.position.y = 1.6
 	_glow = EnvMaterials.flat(Color(0.28, 0.14, 0.1), Color(0.9, 0.25, 0.12), 0.8, 0.6).duplicate()
-	var core := MeshInstance3D.new()
+	var core_mesh := MeshInstance3D.new()
 	var cm := SphereMesh.new()
 	cm.radius = 0.9
 	cm.height = 1.8
-	core.mesh = cm
-	core.material_override = _glow
-	core.position = Vector3(0, 1.5, 0)   # a crown that shows between the petals
-	body_mesh.add_child(core)
+	core_mesh.mesh = cm
+	core_mesh.material_override = _glow
+	core_mesh.position = Vector3(0, 1.5, 0)   # a crown that shows between the petals
+	body_mesh.add_child(core_mesh)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.3, 0.2)
 	light.light_energy = 1.6
@@ -190,7 +190,7 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 		sac.broken.connect(_on_sac_broken)
 		sacs.append(sac)
 	_dress()
-	if core:
+	if core_mesh:
 		_body_mat.albedo_color = ALLOY_BODY
 		_body_mat.metallic = 0.5
 		_glow.albedo_color = Color(0.1, 0.2, 0.2)
@@ -834,9 +834,9 @@ func _cancel_reboot() -> void:
 	_coil = null
 
 
-func _play(name: String, at: Vector3, pitch: float) -> void:
+func _play(p_name: String, at: Vector3, pitch: float) -> void:
 	if is_inside_tree():
-		Sfx.play(name, at, -2.0, pitch)
+		Sfx.play(p_name, at, -2.0, pitch)
 
 
 func _blast(pred: Callable, mult: float, move: String = "") -> void:

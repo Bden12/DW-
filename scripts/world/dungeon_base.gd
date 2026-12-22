@@ -13,17 +13,22 @@ signal enemy_spawned(enemy: Enemy)
 signal chest_opened(chest: Chest, player: PlayerController)
 signal shrine_used(player: PlayerController)
 signal evolve_requested(player: PlayerController)
+@warning_ignore("unused_signal")
 signal door_opened
 signal lever_pulled(lever: Lever)
 signal run_started
 ## Step 346 (R4-25 placement): a star mural was read (SkyMurals); the scene applies it (LabTerminal.apply).
+@warning_ignore("unused_signal")
 signal mural_read(entry: Dictionary)
 ## The player stepped into the way out (the scene asks whether to leave).
+@warning_ignore("unused_signal")
 signal exit_requested(player: PlayerController)
+@warning_ignore("unused_signal")
 signal portal_used(player: PlayerController)
 signal wall_broken
 ## A secret wall fell: which one, and how many of the dungeon's secrets are found now.
 signal secret_found(mark: String, found: int, total: int)
+@warning_ignore("unused_signal")
 signal trial_finished(won: bool)
 signal hazard_hit(hazard: FloorHazard, player: PlayerController, amount: float)
 signal laser_hit(laser: LaserHazard, player: PlayerController, amount: float)
@@ -34,8 +39,10 @@ signal sun_hit(hazard: SunHazard, player: PlayerController, amount: float)
 ## in place of a chest ("chest").
 signal treasure_dropped(at: Vector3, table: String)
 ## A key fell where `at` is (a mini-boss's): the scene drops the pickup (the run keeps it by `item`).
+@warning_ignore("unused_signal")
 signal key_dropped(at: Vector3, item: StringName, key_name: String)
 ## A stair (or any way within the dungeon) moves a player: the scene places them at `at`.
+@warning_ignore("unused_signal")
 signal travel_requested(player: PlayerController, at: Vector3, question: String)
 
 # --- Settings (each dungeon sets them in _init) ----------------------------------------------------
@@ -789,7 +796,7 @@ func _tick_spread(delta: float) -> void:
 		var at := layout.center_v(n)
 		if layout.at(n.x, n.y) != "." or layout.is_room(n.x, n.y):
 			continue
-		if hazards.any(func(h): return Vector2(h.position.x - at.x, h.position.z - at.z).length() < 2.5):
+		if hazards.any(func(other): return Vector2(other.position.x - at.x, other.position.z - at.z).length() < 2.5):
 			continue
 		if get_tree().get_nodes_in_group("players").any(func(p): return p.global_position.distance_to(at) < 10.0):
 			continue

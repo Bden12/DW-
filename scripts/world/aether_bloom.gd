@@ -48,6 +48,7 @@ func interact(p: PlayerController) -> void:
 	p.popup_text("+%d shards" % shards, Color(0.5, 0.9, 1.0))
 	if is_inside_tree():
 		RewardFx.burst(get_parent(), global_position + Vector3(0, 0.6, 0), Color(0.5, 0.9, 1.0), 24, 3.5, 0.8)
+		@warning_ignore("integer_division")
 		RewardFx.motes_to(get_parent(), global_position, p, Color(0.5, 0.9, 1.0), clampi(shards / 3, 4, 10))
 	if is_inside_tree():
 		var t := create_tween()

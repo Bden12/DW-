@@ -53,7 +53,7 @@ const PAD := "padding=0,2,0,2"
 static func table(head: Array, rows: Array, first_col_bold: bool = true) -> String:
 	var cols: int = head.size() if not head.is_empty() else (rows[0].size() if not rows.is_empty() else 1)
 	var out := "[table=%d]" % cols
-	if head.any(func(h): return String(h) != ""):
+	if head.any(func(p_h): return String(p_h) != ""):
 		for i in cols:
 			out += "[cell %s][color=#%s]%s[/color]%s[/cell]" % [PAD, hx(UiStyle.FAINT), String(head[i]).to_upper(), GAP if i < cols - 1 else ""]
 	for r in rows:

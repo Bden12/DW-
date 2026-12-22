@@ -105,8 +105,8 @@ static func launch_speed_for(height: float) -> float:
 
 ## Gamepad stick: radial deadzone, rescaled so the edge of the dead zone is 0, then a curve.
 static func stick(v: Vector2) -> Vector2:
-	var len := v.length()
-	if len <= Tuning.PAD_DEADZONE:
+	var length := v.length()
+	if length <= Tuning.PAD_DEADZONE:
 		return Vector2.ZERO
-	var t := minf((len - Tuning.PAD_DEADZONE) / (1.0 - Tuning.PAD_DEADZONE), 1.0)
-	return v / len * pow(t, Tuning.PAD_CURVE)
+	var t := minf((length - Tuning.PAD_DEADZONE) / (1.0 - Tuning.PAD_DEADZONE), 1.0)
+	return v / length * pow(t, Tuning.PAD_CURVE)

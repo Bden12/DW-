@@ -54,8 +54,8 @@ var _beat_t := 0.0
 var _muster_t := 0.0
 
 
-func _init(commander: Node) -> void:
-	_commander = weakref(commander)
+func _init(p_commander: Node) -> void:
+	_commander = weakref(p_commander)
 
 
 func commander() -> Enemy:

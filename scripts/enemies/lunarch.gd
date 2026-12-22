@@ -85,7 +85,7 @@ var _bob := 0.0
 var _beat_name := ""
 
 
-func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
+func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, _p_affinity: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
 	stats.hp *= Tuning.LUNARCH_HP_MULT
@@ -186,8 +186,8 @@ func move_players() -> Array:
 	return get_tree().get_nodes_in_group("players").filter(func(p): return p is Combatant and not p.is_dead()) if is_inside_tree() else []
 
 
-func move_deal(p, mult: float, element, can_block: bool) -> void:
-	_deal(p, DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.LUNARCH_DMG_MULT, p.stats.spirit, p.stats.get_res(element)), can_block)
+func move_deal(p, mult: float, p_element, can_block: bool) -> void:
+	_deal(p, DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.LUNARCH_DMG_MULT, p.stats.spirit, p.stats.get_res(p_element)), can_block)
 
 
 func move_beat(beat_name: String, seconds: float) -> void:

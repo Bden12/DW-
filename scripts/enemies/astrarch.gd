@@ -154,10 +154,10 @@ func move_players() -> Array:
 	return get_tree().get_nodes_in_group("players").filter(func(p): return p is Combatant and not p.is_dead()) if is_inside_tree() else []
 
 
-func move_deal(p: Combatant, mult: float, element: Enums.Element, can_block: bool) -> void:
+func move_deal(p: Combatant, mult: float, p_element: Enums.Element, can_block: bool) -> void:
 	var before := p.hp
-	_deal(p, _physical(mult, element).call(p), can_block)
-	if element == Enums.Element.THUNDER and p.hp < before and not p.is_dead():
+	_deal(p, _physical(mult, p_element).call(p), can_block)
+	if p_element == Enums.Element.THUNDER and p.hp < before and not p.is_dead():
 		p.apply_status(Enums.Status.SHOCK, before - p.hp)
 
 
@@ -196,9 +196,9 @@ func move_add_piece(n: Node) -> void:
 
 
 ## What a blow costs: a share of the boss's strength times Tuning.AS_DMG_MULT, cut by the element's resistance.
-func _physical(mult: float, element: Enums.Element = Enums.Element.THUNDER) -> Callable:
+func _physical(mult: float, p_element: Enums.Element = Enums.Element.THUNDER) -> Callable:
 	return func(pc): return DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.AS_DMG_MULT, pc.stats.spirit,
-		pc.stats.get_res(element))
+		pc.stats.get_res(p_element))
 
 
 # --- Damage: the openings, the break gauge and the crown -----------------------------------------------
@@ -417,15 +417,15 @@ func _next_move() -> void:
 		_advance_phase()
 		return
 	var list: Array = ROTATION[phase]
-	var kind: String = list[_move_index % list.size()]
+	var which: String = list[_move_index % list.size()]
 	_move_index += 1
-	_start_move(kind)
+	_start_move(which)
 
 
 ## Start one of the kit's moves as this boss's own (with its own opening).
-func _start_move(kind: String) -> BossMove:
+func _start_move(p_kind: String) -> BossMove:
 	var m: BossMove
-	match kind:
+	match p_kind:
 		"starfall":
 			var s := StarfallMove.new()
 			s.count = STAR_COUNT[phase]

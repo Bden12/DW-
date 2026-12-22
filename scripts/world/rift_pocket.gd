@@ -163,7 +163,6 @@ static func tick(h: DungeonEvents, room: Dictionary, delta: float) -> void:
 	var v: Dictionary = room.rift
 	if v.closed:
 		return
-	var course: JumpCourse = v.course
 	if not v.started:
 		if _in_pocket(h, room).is_empty():
 			return

@@ -20,6 +20,7 @@ const RANK := {&"explore": 0, &"combat": 1, &"boss": 2}
 var audible := true
 var area: StringName = &""
 var state: StringName = &"explore"
+@warning_ignore("shadowed_global_identifier")
 var log: Array = []
 
 var _clock := 0.0
@@ -51,9 +52,9 @@ static func area_of(zone: String) -> StringName:
 
 ## The fight an enemy list makes round `at`: each entry is {"dist", "boss"} of an enemy that is
 ## alive and awake. Any boss → boss, anyone else → combat, nobody → explore.
-static func state_of(entries: Array) -> StringName:
+static func state_of(p_entries: Array) -> StringName:
 	var s: StringName = &"explore"
-	for e: Dictionary in entries:
+	for e: Dictionary in p_entries:
 		if float(e["dist"]) > RADIUS:
 			continue
 		if bool(e["boss"]):
@@ -154,17 +155,17 @@ func _start_ready() -> void:
 	if _tasks.has(area):
 		WorkerThreadPool.wait_for_task_completion(_tasks[area])
 		_tasks.erase(area)
-	var set := {}
+	var voices := {}
 	for k in AreaScore.STEMS:
 		var p := AudioStreamPlayer.new()
 		p.bus = BUS
 		p.stream = got[k]
 		p.volume_db = SILENT_DB
 		add_child(p)
-		set[k] = {"player": p, "gain": float(AreaScore.STATES[state][k])}
-	for k in set:
-		set[k].player.play(0.0)
-	_players[area] = set
+		voices[k] = {"player": p, "gain": float(AreaScore.STATES[state][k])}
+	for k in voices:
+		voices[k].player.play(0.0)
+	_players[area] = voices
 	_master[area] = 0.0
 	log.append({"t": _clock, "kind": "start", "area": area})
 

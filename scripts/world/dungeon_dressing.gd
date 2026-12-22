@@ -347,7 +347,7 @@ func _bark_mat() -> Material:
 
 
 ## A cluster of glowcaps, the big ones in the middle; their caps glow under the bloom threshold.
-func _fungi(at: Vector3, n: int, scale: float) -> void:
+func _fungi(at: Vector3, n: int, p_scale: float) -> void:
 	var stem := FieldKit.part(&"glowcap", "grass")
 	var top := FieldKit.part(&"glowcap", "cap")
 	if top == null:
@@ -355,8 +355,8 @@ func _fungi(at: Vector3, n: int, scale: float) -> void:
 	var stem_mat := EnvMaterials.flat(Color(0.62, 0.6, 0.48))
 	var cap_mat := FieldKit.material("cap", {})
 	for i in n:
-		var off := Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-1.1, 1.1)) * scale
-		var k := (rng.randf_range(3.2, 4.6) if i == 0 else rng.randf_range(1.4, 2.8)) * scale
+		var off := Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-1.1, 1.1)) * p_scale
+		var k := (rng.randf_range(3.2, 4.6) if i == 0 else rng.randf_range(1.4, 2.8)) * p_scale
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3(1, 0, 0), rng.randf_range(-0.15, 0.15))
 			.scaled(Vector3(k, k, k)), at + off - Vector3(0, 0.03, 0))
 		if stem:
@@ -408,12 +408,12 @@ func _stump(at: Vector3) -> void:
 	_count("stump")
 
 
-func _crystals(at: Vector3, n: int, scale: float) -> void:
+func _crystals(at: Vector3, n: int, p_scale: float) -> void:
 	var mat := EnvMaterials.flat(theme.vein.darkened(0.2), theme.vein, 1.8, 0.2)
 	for i in n:
-		var off := Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)) * scale
-		var hgt := rng.randf_range(0.7, 1.8) * scale
-		var w := rng.randf_range(0.18, 0.34) * scale
+		var off := Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)) * p_scale
+		var hgt := rng.randf_range(0.7, 1.8) * p_scale
+		var w := rng.randf_range(0.18, 0.34) * p_scale
 		_shape("crystals", _unit_cylinder(5, 0.0), mat, at + off + Vector3(0, hgt * 0.45, 0),
 			Vector3(w, hgt, w), Vector3(rng.randf_range(-0.35, 0.35), rng.randf_range(0, TAU), rng.randf_range(-0.35, 0.35)))
 	_count("crystal", n)
@@ -477,19 +477,19 @@ func _corridors() -> void:
 			# Roots hanging down the wall's face from the earth above, thinning to a tip.
 			var rmat := _bark_mat()
 			for i in 2 + rng.randi() % 3:
-				var len := rng.randf_range(1.0, 2.3)
+				var length := rng.randf_range(1.0, 2.3)
 				var at := mid + inward * 0.08 + perp * rng.randf_range(-2.0, 2.0)
 				var w := rng.randf_range(0.08, 0.16)
-				_shape("hanging_roots", _unit_cylinder(5, 0.2), rmat, Vector3(at.x, h - len * 0.5 + 0.1, at.z),
-					Vector3(w * 2.0, len, w * 2.0), Vector3(PI, 0, rng.randf_range(-0.12, 0.12)))
+				_shape("hanging_roots", _unit_cylinder(5, 0.2), rmat, Vector3(at.x, h - length * 0.5 + 0.1, at.z),
+					Vector3(w * 2.0, length, w * 2.0), Vector3(PI, 0, rng.randf_range(-0.12, 0.12)))
 				_count("weed")
 			prop_points.append(mid + inward * 0.5)
 		elif roll < theme.weed_share:
 			# Weed draped over the wall top, hanging down its face.
 			for i in 2 + rng.randi() % 3:
-				var len := rng.randf_range(0.8, 1.9)
+				var length := rng.randf_range(0.8, 1.9)
 				var at := mid + inward * 0.05 + perp * rng.randf_range(-2.0, 2.0)
-				_box("weed", weed, Vector3(at.x, h - len * 0.5 + 0.1, at.z), Vector3(0.14, len, 0.05),
+				_box("weed", weed, Vector3(at.x, h - length * 0.5 + 0.1, at.z), Vector3(0.14, length, 0.05),
 					atan2(perp.x, perp.z), Vector3(0, 0, rng.randf_range(-0.15, 0.15)))
 				_count("weed")
 			prop_points.append(mid + inward * 0.5)
@@ -648,9 +648,9 @@ func _sig_piece(kind: String, cell: Vector2i, d: Vector2i, srng: RandomNumberGen
 
 
 ## A kit piece placed at `at` (the floor), turned about y and scaled.
-func _kit(id: String, at: Vector3, yaw: float, scale: Vector3) -> void:
+func _kit(id: String, at: Vector3, yaw: float, p_scale: Vector3) -> void:
 	var m := SpireKit.mesh(StringName(id), theme)
 	if m == null:
 		return
-	_add("kit_" + id, m, null, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(scale), at))
+	_add("kit_" + id, m, null, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(p_scale), at))
 

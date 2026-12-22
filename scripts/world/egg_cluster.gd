@@ -349,10 +349,10 @@ func _animate(_delta: float) -> void:
 		return
 	var left := pulse_left()
 	if style == "tank":   # the fluid drains and the glow flickers faster
-		var level := clampf(left / _pulse_time, 0.05, 1.0)
-		_eggs[0].scale = Vector3(1.0, level, 1.0)
-		_eggs[0].position.y = 0.18 + 0.8 * level
-		_glow.emission_energy_multiplier = 0.6 + (0.5 + 0.5 * sin(_t * lerpf(4.0, 16.0, 1.0 - level))) * 1.4
+		var left_k := clampf(left / _pulse_time, 0.05, 1.0)
+		_eggs[0].scale = Vector3(1.0, left_k, 1.0)
+		_eggs[0].position.y = 0.18 + 0.8 * left_k
+		_glow.emission_energy_multiplier = 0.6 + (0.5 + 0.5 * sin(_t * lerpf(4.0, 16.0, 1.0 - left_k))) * 1.4
 		return
 	var rate := lerpf(5.0, 14.0, 1.0 - clampf(left / _pulse_time, 0.0, 1.0))
 	var beat := 0.5 + 0.5 * sin(_t * rate)

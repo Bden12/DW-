@@ -70,8 +70,8 @@ static func _bolt(root: Node3D, from: Vector3, to: Vector3, m: Material, width: 
 		var p := from + d * (float(i) / steps)
 		if i < steps:
 			p += Vector3(randf_range(-0.45, 0.45), 0.0, randf_range(-0.45, 0.45))
-		var len := maxf(prev.distance_to(p), 0.01)
-		var b := _mesh(root, _box(Vector3(width, width, len)), m, (prev + p) * 0.5)
+		var length := maxf(prev.distance_to(p), 0.01)
+		var b := _mesh(root, _box(Vector3(width, width, length)), m, (prev + p) * 0.5)
 		b.look_at_from_position(b.position, p, Vector3.UP if absf((p - prev).normalized().y) < 0.95 else Vector3.RIGHT)
 		prev = p
 
@@ -106,9 +106,9 @@ static func _play_old(parent: Node, id: StringName, at: Vector3, victims: Array,
 			for i in 14:
 				var a := TAU * i / 14.0
 				var dd := _mesh(root, _sphere(0.14), m, Vector3(cos(a), 0.3, sin(a)) * 0.6)
-				var tw := dd.create_tween()
-				tw.tween_property(dd, "position", Vector3(cos(a), 1.6, sin(a)) * radius * 0.6, 0.25).set_ease(Tween.EASE_OUT)
-				tw.tween_property(dd, "position", Vector3(cos(a), 0.1, sin(a)) * radius * 0.8, 0.25).set_ease(Tween.EASE_IN)
+				var arc := dd.create_tween()
+				arc.tween_property(dd, "position", Vector3(cos(a), 1.6, sin(a)) * radius * 0.6, 0.25).set_ease(Tween.EASE_OUT)
+				arc.tween_property(dd, "position", Vector3(cos(a), 0.1, sin(a)) * radius * 0.8, 0.25).set_ease(Tween.EASE_IN)
 			life = 0.7
 		&"storm":   # a bolt from the sky onto the first enemy, forks to the others, a flash on the ground
 			var wide := _mat(Color(col.r, col.g, col.b, 0.5))
@@ -133,9 +133,9 @@ static func _play_old(parent: Node, id: StringName, at: Vector3, victims: Array,
 			var rim := _mesh(root, _ring(0.85, 1.0), m, Vector3(0, 1.0, 0))
 			rim.rotation.x = deg_to_rad(70.0)
 			rim.scale = Vector3.ONE * 0.6
-			var tr := rim.create_tween().set_parallel(true)
-			tr.tween_property(rim, "scale", Vector3.ONE * 3.0, 0.3).set_ease(Tween.EASE_OUT)
-			tr.tween_property(rim, "rotation:z", TAU, 0.55)
+			var rim_tw := rim.create_tween().set_parallel(true)
+			rim_tw.tween_property(rim, "scale", Vector3.ONE * 3.0, 0.3).set_ease(Tween.EASE_OUT)
+			rim_tw.tween_property(rim, "rotation:z", TAU, 0.55)
 			for i in 14:
 				var a := TAU * i / 14.0
 				var s := _mesh(root, _sphere(0.1), m, Vector3(cos(a), 0.5, sin(a)) * radius * 0.8)

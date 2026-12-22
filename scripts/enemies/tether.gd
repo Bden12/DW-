@@ -130,15 +130,15 @@ func _update_beam() -> void:
 	var pa := a.global_position + Vector3(0, a.body_top * 0.6, 0)
 	var pb := b.global_position + Vector3(0, b.body_top * 0.6, 0)
 	var d := pb - pa
-	var len := maxf(d.length(), 0.01)
+	var length := maxf(d.length(), 0.01)
 	_beam.global_position = (pa + pb) * 0.5
-	_beam.scale = Vector3(1, len, 1)
-	var up := d / len
+	_beam.scale = Vector3(1, length, 1)
+	var up := d / length
 	var axis := Vector3.UP.cross(up)
 	if axis.length() < 0.001:
-		_beam.global_basis = Basis().scaled(Vector3(1, len, 1))
+		_beam.global_basis = Basis().scaled(Vector3(1, length, 1))
 	else:
-		_beam.global_basis = Basis(axis.normalized(), Vector3.UP.angle_to(up)).scaled(Vector3(1, len, 1))
+		_beam.global_basis = Basis(axis.normalized(), Vector3.UP.angle_to(up)).scaled(Vector3(1, length, 1))
 
 
 ## No wall between them (enemies and players don't block it).

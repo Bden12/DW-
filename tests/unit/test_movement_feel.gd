@@ -100,11 +100,10 @@ func test_model_is_hand_smoothed_on_4_4() -> void:
 	var p := PlayerController.new()
 	TestCase.tree.root.add_child(p)
 	p.build_body(Color.WHITE, 0.4, 1.6)
-	# The model opts out of native interpolation, so without the hand smoother it would be drawn at
+	# The model opts out of native interpolation, so off the drawn frame it would be drawn at
 	# the stepped physics position and judder against the smoothly following camera.
-	check(p._smoother != null and p._smoother.active, "the player's hand smoother is active")
-	check(p._smoother.is_processing() and p._smoother.is_physics_processing(), "and runs every frame")
-	p._smoother.snap()
+	check(p.body_mesh.get_parent() == p.drawn(), "the model hangs on the drawn frame")
+	check(p.drawn().is_processing() and p.drawn().is_physics_processing(), "which follows the body every frame")
 	check(p.body_mesh.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF,
 		"the drawn mesh is taken off native interpolation (no double smoothing)")
 	p.global_position = Vector3(3, 0, 4)

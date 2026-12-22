@@ -23,9 +23,9 @@ static func secret_key(mark: String) -> StringName:
 	return StringName("secret:" + mark)
 
 
-static func _g(id: String, title: String, desc: String, kind: String, key, need: int, reward: Dictionary,
+static func _g(id: String, title: String, desc: String, kind: String, key, p_need: int, reward: Dictionary,
 		hidden := false) -> Dictionary:
-	return {"id": StringName(id), "title": title, "desc": desc, "kind": kind, "key": key, "need": need,
+	return {"id": StringName(id), "title": title, "desc": desc, "kind": kind, "key": key, "need": p_need,
 		"hidden": hidden, "reward": reward}
 
 

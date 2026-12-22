@@ -125,6 +125,7 @@ func _ground_ring(at: Vector2, col: Color, locked: bool) -> void:
 	if locked:
 		# Ticks at four points of the rim pointing in: the shell will catch something.
 		for k in 4:
+			@warning_ignore("integer_division")
 			var p: Vector2 = pts[k * n / 4]
 			var inward := (at - p).normalized()
 			draw_line(p, p + inward * 24.0, SHADOW, 5.0)
@@ -137,10 +138,10 @@ func _ground_ring(at: Vector2, col: Color, locked: bool) -> void:
 
 
 func _dotted(a: Vector2, b: Vector2, c: Color) -> void:
-	var len := a.distance_to(b)
+	var length := a.distance_to(b)
 	var step := 16.0
-	var d := (b - a) / maxf(len, 0.001)
+	var d := (b - a) / maxf(length, 0.001)
 	var x := 22.0
-	while x < len - 18.0:
+	while x < length - 18.0:
 		draw_line(a + d * x, a + d * (x + 6.0), c, 2.0)
 		x += step

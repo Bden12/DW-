@@ -381,6 +381,7 @@ func _post(at: Vector3, d: Dictionary) -> MirrorPost:
 func _build_sun_wing() -> void:
 	# The glare corridor alone: three cells of sunlight with one cool spot in the middle.
 	var cells := layout.find("G")
+	@warning_ignore("integer_division")
 	var mid := layout.center_v(cells[cells.size() / 2])
 	var shade := _shade_spot(mid, Vector2(3.6, 3.6))
 	teach_glare = _sun(SunHazard.glare(mid, Vector2(5.0, 5.0 * cells.size()), [shade], mode))
@@ -423,8 +424,8 @@ func _build_sun_wing() -> void:
 		eye.guide = false
 		gate_g.open()
 		solved_beat("C", gate_g, "The dial locks. The Sun gate opens."))
-	var sign := Interactable.label(self, "Turn the mirrors: send the sunbeam to the dial", Color(1.0, 0.85, 0.4), 3.0, 40)
-	sign.position = cc + Vector3(0, 3.0, 14.0)
+	var sign_board := Interactable.label(self, "Turn the mirrors: send the sunbeam to the dial", Color(1.0, 0.85, 0.4), 3.0, 40)
+	sign_board.position = cc + Vector3(0, 3.0, 14.0)
 	# The thornglass: only the Sunlens burns it.
 	thorn = Thornglass.new()
 	thorn.size = Vector3(TileLayout.CELL + 0.2, LevelGeometry.WALL_HEIGHT, 0.8)
@@ -860,7 +861,7 @@ func _build_secret_content() -> void:
 
 # --- Look: the R4-05 kit -----------------------------------------------------------------------------------
 
-func _sky_prop(id: StringName, at: Vector3, scale: float, yaw: float = 0.0) -> void:
+func _sky_prop(id: StringName, at: Vector3, p_scale: float, yaw: float = 0.0) -> void:
 	if not SkyKit.has(id):
 		return
 	var m := SkyKit.mesh(id)
@@ -869,7 +870,7 @@ func _sky_prop(id: StringName, at: Vector3, scale: float, yaw: float = 0.0) -> v
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	mi.position = at
-	mi.scale = Vector3.ONE * scale
+	mi.scale = Vector3.ONE * p_scale
 	mi.rotation.y = yaw
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(mi)
@@ -968,7 +969,6 @@ func route() -> Array:
 	var gl := layout.find("G")
 	var kc := layout.room_center("K")
 	var sp: Array[Vector2i] = layout.find("b")
-	var vs: Array[Vector2i] = layout.find("V")
 	var out: Array = [
 		{"at": layout.center_v(gl[0]) + Vector3(0, 0, 3.5)},
 		{"at": secret_front("Y"), "action": "secret", "mark": "Y"},

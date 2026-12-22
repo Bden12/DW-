@@ -98,7 +98,7 @@ func risky_count(p: PlayerProgress) -> int:
 	return n
 
 
-func chips_back(p: PlayerProgress, items: Array) -> int:
+func chips_back(items: Array) -> int:
 	var n := 0
 	for g in items:
 		n += Shop.chips_returned(g)

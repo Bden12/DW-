@@ -71,8 +71,8 @@ func _process(delta: float) -> void:
 		return
 	_pop = maxf(_pop - delta * 3.0, 0.0)
 	_grab = maxf(_grab - delta * 4.0, 0.0)
-	var kindle := 1.0 - _pop * _pop
-	_mesh.scale = Vector3.ONE * maxf((1.0 + 0.08 * sin(_t * 3.0) + 0.55 * _grab) * kindle, 0.01)   # a slow pulse; the glyph never blinks red
+	var glow_k := 1.0 - _pop * _pop
+	_mesh.scale = Vector3.ONE * maxf((1.0 + 0.08 * sin(_t * 3.0) + 0.55 * _grab) * glow_k, 0.01)   # a slow pulse; the glyph never blinks red
 	if _halo:
 		_halo.rotation = Vector3(_t * 0.7, _t * 1.1, 0.0)
 

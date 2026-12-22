@@ -810,8 +810,8 @@ func _build_secret_content() -> void:
 	for sgn in [-1.0, 1.0]:
 		_laser(LaserHazard.sweeper(lc + Vector3(sgn * (sz.x * 0.5 - 0.3), 0, 0), true, true,
 			PI * 0.5 if sgn < 0 else -PI * 0.5, sz.x * 0.9, mode)).tag = &"grid_sweep"
-	var sign := Interactable.label(self, "Trial of the Grid", Color(1.0, 0.85, 0.3), 3.0, 56)
-	sign.position = lc + Vector3(0, 3.0, -sz.y * 0.5 + 0.5)
+	var board := Interactable.label(self, "Trial of the Grid", Color(1.0, 0.85, 0.3), 3.0, 56)
+	board.position = lc + Vector3(0, 3.0, -sz.y * 0.5 + 0.5)
 	# V: the Trial of the Swarm. Step in and the cracked tanks pulse: smash them all before they hatch.
 	_plain("m")
 	var mc := layout.room_center("m")

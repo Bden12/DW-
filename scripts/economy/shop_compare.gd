@@ -38,10 +38,10 @@ static func changes(g: GearItem, worn: GearItem) -> Array:
 		add.call("crit", ((g.weapon.crit_chance + g.crit_bonus()) - wc) * 100.0, "%")
 		var wd: float = worn.weapon.dodge_chance() if worn and worn.is_weapon() else 0.0
 		add.call("dodge", (g.weapon.dodge_chance() - wd) * 100.0, "%")
-		var wt: float = worn.weapon.tech_required() if worn and worn.is_weapon() else 0.0
+		var wt: int = worn.weapon.tech_required() if worn and worn.is_weapon() else 0
 		add.call("tech needed", g.weapon.tech_required() - wt, "", true)
 	elif g.armor:
-		var wl: float = worn.armor.level_required() if worn and not worn.is_weapon() else 0.0
+		var wl: int = worn.armor.level_required() if worn and not worn.is_weapon() else 0
 		add.call("level needed", g.armor.level_required() - wl, "", true)
 	add.call("chip slots", g.chip_slots - (worn.chip_slots if worn else 0))
 	return rows
@@ -51,6 +51,7 @@ static func changes(g: GearItem, worn: GearItem) -> Array:
 static func max_qty(gold: int, price: int, owned: int, cap: int = STACK_MAX) -> int:
 	if price <= 0:
 		return maxi(cap - owned, 0)
+	@warning_ignore("integer_division")
 	return maxi(mini(gold / price, cap - owned), 0)
 
 

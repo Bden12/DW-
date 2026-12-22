@@ -827,9 +827,9 @@ func _make_dungeon() -> void:
 		progress.kills[Goals.secret_key(String(m))] = 1
 		hud.message("The wall crumbles: a hidden passage! Secrets found: %d / %d" % [found, total], 5.0))
 	if dungeon.trial:
-		var tr := dungeon.trial
-		tr.started.connect(func():
-			hud.message("%s: clear every wave in %d seconds!" % [tr.title, int(tr.time_limit)], 4.0))
+		var trial := dungeon.trial
+		trial.started.connect(func():
+			hud.message("%s: clear every wave in %d seconds!" % [trial.title, int(trial.time_limit)], 4.0))
 	dungeon.trial_finished.connect(func(won):
 		hud.message("Trial cleared in time! A rich chest rises." if won else "Too slow. A plain chest is all the tide leaves.", 5.0))
 	dungeon.door_opened.connect(func(): hud.message(dungeon.key_line, 4.0))
@@ -1164,13 +1164,13 @@ func _timer_text() -> String:
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
 	var title := dungeon_title()
 	var m := _run_mode() if is_instance_valid(dungeon) else mode
-	var name := title if m == Enums.Mode.NORMAL else "%s (%s)" % [title, Enums.MODE_NAMES[m]]
+	var heading := title if m == Enums.Mode.NORMAL else "%s (%s)" % [title, Enums.MODE_NAMES[m]]
 	if is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING:
-		var line := "%s  %s\nBest %s" % [name, DungeonRun.format_time(dungeon.run.elapsed), best]
+		var line := "%s  %s\nBest %s" % [heading, DungeonRun.format_time(dungeon.run.elapsed), best]
 		if dungeon.distortion:
 			line += "\n" + dungeon.distortion.short_line()
 		return line
-	return "%s  ·  best %s" % [name, best]
+	return "%s  ·  best %s" % [heading, best]
 
 
 func _on_room_sealed(r: AmbushRoom) -> void:
@@ -1636,8 +1636,10 @@ func _on_enemy_died(who: Combatant) -> void:
 
 ## Shards split into a few crystals; gold is one coin pile.
 func _drop_currency(at: Vector3, shards: int, gold: int) -> void:
+	@warning_ignore("integer_division")
 	var pieces := clampi(shards / 6 + 1, 1, 6)
 	for i in pieces:
+		@warning_ignore("integer_division")
 		var n := shards / pieces + (1 if i < shards % pieces else 0)
 		Pickup.spawn(self, at, Pickup.Kind.SHARDS, n, {}, func(p): return _collect_shards(p, n), rng)
 	if gold > 0:

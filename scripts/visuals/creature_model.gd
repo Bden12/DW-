@@ -290,8 +290,8 @@ func trigger(action: String, duration: float = -1.0, from: Variant = null) -> vo
 
 ## Seconds from the start of an action to its contact frame (hitstop waits for it).
 static func contact_time(action: String, duration: float = -1.0) -> float:
-	var len: float = duration if duration > 0.0 else ACTION_TIME.get(action, MoveSets.length(action, 0.0))
-	return len * CONTACT.get(action, MoveSets.CONTACT.get(action, EnemyMoves.CONTACT.get(action, 0.0)))
+	var length: float = duration if duration > 0.0 else ACTION_TIME.get(action, MoveSets.length(action, 0.0))
+	return length * CONTACT.get(action, MoveSets.CONTACT.get(action, EnemyMoves.CONTACT.get(action, 0.0)))
 
 
 ## An action's keyed poses (the shared ones here, or a weapon family's in MoveSets).
@@ -633,8 +633,8 @@ func _evaluate() -> Dictionary:
 	return pose
 
 
-func _ch(name: String) -> float:
-	return _pose.get(name, 0.0)
+func _ch(p_name: String) -> float:
+	return _pose.get(p_name, 0.0)
 
 
 func _animate(delta: float) -> void:
@@ -731,6 +731,7 @@ func _animate(delta: float) -> void:
 			lean = lerpf(0.06, 0.15, _run) * moving
 			var sweep: float = cyc.stride * cyc.duty * 2.0 / maxf(gs, 0.01)        # local metres
 			for i in legs.size():
+				@warning_ignore("integer_division")
 				var off := 0.0 if (i % 2 + i / 2) % 2 == 0 else 0.5   # right/left alternate; diagonals pair up
 				var lp := leg_pose(_phase + off, cyc.duty, sweep, _leg_len)
 				leg_angles.append(lp.x * moving)
@@ -744,6 +745,7 @@ func _animate(delta: float) -> void:
 	if _air > 0.01 and gait != "fly":
 		var rise := clampf(_air_up, -1.0, 1.0)
 		for i in leg_angles.size():
+			@warning_ignore("integer_division")
 			var fwd := 1.0 if (i % 2 + i / 2) % 2 == 0 else -1.0
 			var tuck := lerpf(-0.9 * fwd * 0.5 - 0.3, 0.45 * fwd - 0.1, 0.5 - 0.5 * rise)
 			leg_angles[i] = lerpf(leg_angles[i], tuck, _air)

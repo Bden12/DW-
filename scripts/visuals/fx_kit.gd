@@ -103,10 +103,10 @@ static func ribbon(pts: Array, width: float, taper := 0.0) -> ArrayMesh:
 			var quad := []
 			for j in [i, i + 1]:
 				var p: Vector3 = pts[j]
-				var tan: Vector3 = (pts[mini(j + 1, n - 1)] - pts[maxi(j - 1, 0)]).normalized()
-				var side := tan.cross(Vector3.UP if absf(tan.y) < 0.9 else Vector3.RIGHT).normalized()
+				var along: Vector3 = (pts[mini(j + 1, n - 1)] - pts[maxi(j - 1, 0)]).normalized()
+				var side := along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT).normalized()
 				if strip == 1:
-					side = side.cross(tan).normalized()
+					side = side.cross(along).normalized()
 				if prev_side != Vector3.ZERO and side.dot(prev_side) < 0.0:
 					side = -side
 				prev_side = side

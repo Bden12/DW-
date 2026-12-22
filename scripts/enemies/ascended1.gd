@@ -91,9 +91,9 @@ static func shell_guards(e: Enemy, shot: bool) -> bool:
 ## most once per reflect_gap s so a stream of shots stays readable. Returns whether it reflected.
 static func reflect(e: Enemy, shooter: Combatant) -> bool:
 	var now := e._now()
-	if now < e._reflect_until or shooter == null or not e.is_inside_tree():
+	if now < e.reflect_until or shooter == null or not e.is_inside_tree():
 		return false
-	e._reflect_until = now + float(e.profile.reflect_gap)
+	e.reflect_until = now + float(e.profile.reflect_gap)
 	e.reflects += 1
 	e.popup_text("Reflected!", SHELL_GLINT)
 	Sfx.play("shell_reflect", e.global_position + Vector3(0, 1.0, 0), -2.0, 1.0)

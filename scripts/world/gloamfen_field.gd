@@ -474,10 +474,10 @@ func _stilt_walk(a: Vector3, b: Vector3) -> void:
 		return
 	var along := d.normalized()
 	var yaw := atan2(-along.z, along.x)   # the model runs along +x
-	var basis := Basis(Vector3.UP, yaw).scaled(Vector3(span / 8.0, 1.0, 1.0))
+	var turned := Basis(Vector3.UP, yaw).scaled(Vector3(span / 8.0, 1.0, 1.0))
 	var mid := (a + b) * 0.5
 	mid.y = 2.5
-	_add("rope_walk", FieldKit.mesh(&"rope_walk", THEME), null, Transform3D(basis, mid))
+	_add("rope_walk", FieldKit.mesh(&"rope_walk", THEME), null, Transform3D(turned, mid))
 	_count("rope_walk")
 	for k in 2:
 		var hut := a if k == 0 else b
@@ -524,8 +524,8 @@ func _build_mist() -> void:
 	mat.render_priority = -1
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1, 1)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 248
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 248
 	for cell in layout.find("~"):
 		var inside := true
 		for dc in range(-1, 2):
@@ -536,10 +536,10 @@ func _build_mist() -> void:
 			continue
 		var at := layout.center_v(cell)
 		for k in 2:   # two layers, offset, so the cover is uneven
-			var o := Vector3(rng.randf_range(-1.6, 1.6), 0.0, rng.randf_range(-1.6, 1.6))
-			var s := rng.randf_range(6.5, 9.0)
-			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, 1.0, s)),
-				at + o + Vector3(0, 0.35 + k * 0.3 + rng.randf_range(0, 0.15), 0))
+			var o := Vector3(dice.randf_range(-1.6, 1.6), 0.0, dice.randf_range(-1.6, 1.6))
+			var s := dice.randf_range(6.5, 9.0)
+			var xf := Transform3D(Basis(Vector3.UP, dice.randf() * TAU).scaled(Vector3(s, 1.0, s)),
+				at + o + Vector3(0, 0.35 + k * 0.3 + dice.randf_range(0, 0.15), 0))
 			_add("mist", plane, mat, xf)
 			_count("mist")
 

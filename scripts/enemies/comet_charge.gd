@@ -72,8 +72,8 @@ func _tick_active(k: float) -> void:
 func hits(point: Vector3, margin: float = 0.0) -> bool:
 	if beat != Beat.ACTIVE:
 		return false
-	var len := from.distance_to(_pos)
-	return AttackTelegraph.point_in_line(point, from, dir, len, WIDTH, margin) and len > 0.0
+	var length := from.distance_to(_pos)
+	return AttackTelegraph.point_in_line(point, from, dir, length, WIDTH, margin) and length > 0.0
 
 
 func _proposed_opening() -> float:

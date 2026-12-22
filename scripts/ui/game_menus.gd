@@ -694,7 +694,7 @@ static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 		"action": func():
 			_marks.clear()
 			menu.flash("Unmarked %d item%s." % [n, "" if n == 1 else "s"])})
-	var chips := _marks.chips_back(p, _marks.sellable(p))
+	var chips := _marks.chips_back(_marks.sellable(p))
 	out.append({"text": "Sell %d marked" % sell_n, "icon": "bag", "tag": "%d gold" % _marks.sell_gold(p), "tag_color": UiStyle.GOLD, "disabled": sell_n == 0,
 		"desc": ("Sells every marked item for %d gold.%s" % [_marks.sell_gold(p), (" %d chips return to your bag." % chips) if chips > 0 else ""]) if sell_n > 0 else "Mark items to sell them here.",
 		"action": func(): _ask_bulk(menu, true, p)})
@@ -753,7 +753,7 @@ static func _ask_bulk(menu: MenuScreen, sell: bool, p: PlayerProgress) -> void:
 		for nm in pv.components:
 			parts.append("%d %s" % [pv.components[nm], nm])
 		body = "You get %d gold, %d shards%s." % [pv.gold, pv.shards, (", " + ", ".join(parts)) if not parts.is_empty() else ""]
-	var chips := _marks.chips_back(p, list)
+	var chips := _marks.chips_back(list)
 	if chips > 0:
 		body += " %d chips return to your bag." % chips
 	var kept := list.filter(func(g): return Loadouts.badge(p, g) != "").size()
@@ -823,7 +823,7 @@ static func _mastery_page(menu: MenuScreen, player: PlayerController, g: GearIte
 
 
 ## One bag item: Lock, Dismantle (weapons; shows what it would give) and Destroy (shop-bought gear). Each asks first.
-static func _bag_item_page(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node = null) -> Array:
+static func _bag_item_page(menu: MenuScreen, player: PlayerController, g: GearItem, _scene: Node = null) -> Array:
 	var p := player.progress
 	var why := Dismantle.blocker(p, g)
 	var gain := ""
@@ -847,13 +847,13 @@ static func _bag_item_page(menu: MenuScreen, player: PlayerController, g: GearIt
 			"disabled": why != "",
 			"desc": "Break it down for %s. The weapon is destroyed; chips in it go back to the bag.%s%s" % [gain, disk_note,
 				"\n\nThis is a strong weapon: you will be asked twice." if Dismantle.needs_warning(g) else ""],
-			"action": func(): _ask_dismantle(menu, player, g, scene)})
+			"action": func(): _ask_dismantle(menu, player, g)})
 	if g.bought:
 		var dwhy := Dismantle.destroy_blocker(p, g)
 		out.append({"text": "Destroy", "icon": "none", "danger": true, "tag": dwhy.to_upper(), "tag_color": UiStyle.loss(),
 			"disabled": dwhy != "",
 			"desc": "Shop-bought gear can't be dismantled. Destroy it to clear the slot: you get nothing back, but its chips return to the bag.",
-			"action": func(): _ask_destroy(menu, player, g, scene)})
+			"action": func(): _ask_destroy(menu, player, g)})
 	return out
 
 
@@ -861,7 +861,7 @@ static func _sentences(parts: Array) -> String:
 	return " ".join(parts.filter(func(s): return s != ""))
 
 
-static func _ask_destroy(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node) -> void:
+static func _ask_destroy(menu: MenuScreen, player: PlayerController, g: GearItem) -> void:
 	var chips := Shop.chips_line(g)
 	menu.ask("Destroy %s?" % g.full_name(), _sentences(["You get nothing back.", chips, Loadouts.note(player.progress, g)]), "Yes, destroy it", "No, keep it", func():
 		var ok := Dismantle.destroy(player.progress, g)
@@ -869,7 +869,7 @@ static func _ask_destroy(menu: MenuScreen, player: PlayerController, g: GearItem
 		menu.flash("Destroyed %s." % g.full_name() if ok else "Can't destroy that."))
 
 
-static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node) -> void:
+static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearItem) -> void:
 	var gain := "%d gold, %d shards, %d %s" % [Dismantle.gold(g), Dismantle.shards(g), Dismantle.components(g), Dismantle.component_name(g)]
 	var finish := func():
 		var r := Dismantle.dismantle(player.progress, g)
@@ -1550,17 +1550,17 @@ static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all
 	out.append({"text": "Spells", "icon": "spell", "tag": "%d" % f.spells.size(), "rich": true, "desc": "\n\n".join(spells)})
 	# Traits: the signature is always on; the minor one is picked here after evolving.
 	var sig := FormTraits.signature(f.id)
-	var tr: Array[String] = []
+	var trait_lines: Array[String] = []
 	if not sig.is_empty():
-		tr.append("[color=#%s]SIGNATURE (always on)[/color]\n[b]%s[/b]: %s" % [aqua, sig.name, sig.text])
+		trait_lines.append("[color=#%s]SIGNATURE (always on)[/color]\n[b]%s[/b]: %s" % [aqua, sig.name, sig.text])
 	var minors := FormTraits.minors(f.id)
 	if not minors.is_empty():
 		var ml: Array[String] = []
 		for m in minors:
 			ml.append("[b]%s[/b]: %s" % [m.name, m.text])
-		tr.append("[color=#%s]MINOR (pick one here after evolving; permanent)[/color]\n%s" % [aqua, "\n".join(ml)])
-	if not tr.is_empty():
-		out.append({"text": "Traits", "icon": "new", "tag": sig.get("name", ""), "rich": true, "desc": "\n\n".join(tr)})
+		trait_lines.append("[color=#%s]MINOR (pick one here after evolving; permanent)[/color]\n%s" % [aqua, "\n".join(ml)])
+	if not trait_lines.is_empty():
+		out.append({"text": "Traits", "icon": "new", "tag": sig.get("name", ""), "rich": true, "desc": "\n\n".join(trait_lines)})
 	# What it asks for, then the choice itself.
 	out.append({"text": "Requirements", "icon": "book", "tag": st.tag, "tag_color": UiStyle.GOLD if st.ready else UiStyle.DIM,
 		"rich": true, "desc": _evo_reqs_bb(player, evo, st.locked)})

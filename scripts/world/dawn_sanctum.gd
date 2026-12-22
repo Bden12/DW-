@@ -277,6 +277,7 @@ func _shade_spot(at: Vector3, size: Vector2) -> Rect2:
 func _build_teaching() -> void:
 	# The glare corridor alone: three cells of sunlight with one cool spot in the middle (stop in it; shade cools you).
 	var cells := layout.find("G")
+	@warning_ignore("integer_division")
 	var mid := layout.center_v(cells[cells.size() / 2])
 	var shade := _shade_spot(mid, Vector2(3.6, 3.6))
 	teach_glare = _sun(SunHazard.glare(mid, Vector2(5.0, 5.0 * cells.size()), [shade], mode))
@@ -364,8 +365,8 @@ func _build_puzzle_one() -> void:
 		eye.guide = false
 		gate_g.open()
 		solved_beat("C", gate_g, "The dial locks. The Sun gate opens, north of the great hall."))
-	var sign := Interactable.label(self, "Turn the mirrors: send the sunbeam to the dial", Color(1.0, 0.85, 0.4), 3.0, 40)
-	sign.position = c + Vector3(0, 3.0, 14.0)
+	var board := Interactable.label(self, "Turn the mirrors: send the sunbeam to the dial", Color(1.0, 0.85, 0.4), 3.0, 40)
+	board.position = c + Vector3(0, 3.0, 14.0)
 
 
 ## Puzzle 1's beam resting on the dial: while the eye is live and its path crosses the dial, the dial warms (SunDial.sun_hit).
@@ -591,8 +592,8 @@ func _build_lens_room() -> void:
 		run.add_key(StringName(dl.save_key))
 		lens_gate.open()
 		solved_beat("L", lens_gate, "The dial locks. The Lens gate opens."))
-	var sign := Interactable.label(self, "The light bends where the mirror turns", Color(1.0, 0.85, 0.4), 3.0, 40)
-	sign.position = c + Vector3(-6.0, 3.0, 8.0)
+	var board := Interactable.label(self, "The light bends where the mirror turns", Color(1.0, 0.85, 0.4), 3.0, 40)
+	board.position = c + Vector3(-6.0, 3.0, 8.0)
 
 
 ## Where the Sunlens' beam begins when you stand at LENS_STAND (the player's lens height) and its flat direction.
@@ -641,13 +642,13 @@ func _build_secret_content() -> void:
 	for i in 3:
 		var f := _sun(SunHazard.flare(mc + Vector3(-3.0 + 3.0 * i, 0, (-1.0 if i % 2 == 0 else 1.0) * 2.5), 0.9 * i, mode))
 		run_flares.append(f)
-	var sign := Interactable.label(self, "Flare run", Color(1.0, 0.85, 0.3), 3.0, 56)
-	sign.position = mc + Vector3(0, 3.0, -6.0)
+	var board := Interactable.label(self, "Flare run", Color(1.0, 0.85, 0.3), 3.0, 56)
+	board.position = mc + Vector3(0, 3.0, -6.0)
 
 
 # --- Look: the R4-05 kit ------------------------------------------------------------------------------------------
 
-func _sky_prop(id: StringName, at: Vector3, scale: float, yaw: float = 0.0) -> void:
+func _sky_prop(id: StringName, at: Vector3, p_scale: float, yaw: float = 0.0) -> void:
 	if not SkyKit.has(id):
 		return
 	var m := SkyKit.mesh(id)
@@ -656,7 +657,7 @@ func _sky_prop(id: StringName, at: Vector3, scale: float, yaw: float = 0.0) -> v
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	mi.position = at
-	mi.scale = Vector3.ONE * scale
+	mi.scale = Vector3.ONE * p_scale
 	mi.rotation.y = yaw
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(mi)

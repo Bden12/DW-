@@ -183,10 +183,10 @@ func swap_blocker(p: PlayerProgress, from: StringName, to: StringName) -> String
 		return "locked: you evolved past this form"
 	if p.gold < Tuning.TREE_HUB_SWAP_FEE:
 		return "needs %d gold" % Tuning.TREE_HUB_SWAP_FEE
-	var set := owned(p).duplicate()
-	set[to] = set[from]
-	set.erase(from)
-	if not _legal(set, set, false):
+	var picked := owned(p).duplicate()
+	picked[to] = picked[from]
+	picked.erase(from)
+	if not _legal(picked, picked, false):
 		return "other nodes depend on it"
 	return ""
 
@@ -211,21 +211,21 @@ func refund_value(p: PlayerProgress, id: StringName) -> int:
 ## Whether a set of owned node ids is a legal tree: all joined to the start, a keystone only with its spend.
 ## `gate`: also check the keystone's ring spend. Off for a refund from a set that is already under it (a keystone
 ## bought before step 203 raised `ring_spend`): that keystone is grandfathered, and only connection is checked.
-func _legal(set: Dictionary, paid: Dictionary, gate: bool = true) -> bool:
+func _legal(p_set: Dictionary, paid: Dictionary, gate: bool = true) -> bool:
 	var seen := {start_id: true}
 	var todo: Array = [start_id]
 	while not todo.is_empty():
 		var cur: StringName = todo.pop_back()
 		for n in neighbours(cur):
-			if set.has(n) and not seen.has(n):
+			if p_set.has(n) and not seen.has(n):
 				seen[n] = true
 				todo.append(n)
-	if seen.size() != set.size() + 1:
+	if seen.size() != p_set.size() + 1:
 		return false
 	var total := 0
-	for id in set:
+	for id in p_set:
 		total += int(paid.get(id, 0))
-	for id in set:
+	for id in p_set:
 		if gate and nodes[id].kind == KEY and total < ring_spend:
 			return false
 	return true
@@ -234,10 +234,10 @@ func _legal(set: Dictionary, paid: Dictionary, gate: bool = true) -> bool:
 func refund_blocker(p: PlayerProgress, id: StringName) -> String:
 	if not owned(p).has(id):
 		return "you don't own it"
-	var set := owned(p).duplicate()
-	var gate := _legal(set, set)   # false only for a pre-step-203 keystone under today's ring spend
-	set.erase(id)
-	if not _legal(set, set, gate):
+	var picked := owned(p).duplicate()
+	var gate := _legal(picked, picked)   # false only for a pre-step-203 keystone under today's ring spend
+	picked.erase(id)
+	if not _legal(picked, picked, gate):
 		return "other nodes depend on it"
 	return ""
 

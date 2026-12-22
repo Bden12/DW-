@@ -80,7 +80,7 @@ static func flash_amount(remaining: float) -> float:
 	return clampf(1.0 - remaining / FLASH_TIME, 0.0, 1.0)
 
 
-static func point_in_cone(p: Vector3, apex: Vector3, dir: Vector3, r: float, angle_degrees: float,
+static func point_in_cone(p: Vector3, apex: Vector3, dir: Vector3, r: float, p_angle_degrees: float,
 		margin: float = 0.0) -> bool:
 	var rel := Vector3(p.x - apex.x, 0, p.z - apex.z)
 	if rel.length() > r + margin:
@@ -88,7 +88,7 @@ static func point_in_cone(p: Vector3, apex: Vector3, dir: Vector3, r: float, ang
 	if rel.length() < 0.5:
 		return true
 	var d := Vector3(dir.x, 0, dir.z).normalized()
-	return rad_to_deg(d.angle_to(rel.normalized())) <= angle_degrees * 0.5
+	return rad_to_deg(d.angle_to(rel.normalized())) <= p_angle_degrees * 0.5
 
 
 ## True if `p` is inside a line telegraph (ignores height). Used for hit checks.

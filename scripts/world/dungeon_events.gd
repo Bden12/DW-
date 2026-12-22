@@ -11,8 +11,10 @@ extends Node3D
 
 signal event_started(kind: StringName, text: String, at: Vector3)
 signal event_completed(ev: Dictionary)
+@warning_ignore("unused_signal")
 signal event_reward(shards: int, gold: int, at: Vector3)
 ## The Mycel hermit was used: the scene opens his shop (`ev.shop`) and calls `trade_buy`.
+@warning_ignore("unused_signal")
 signal shop_requested(ev: Dictionary, player: PlayerController)
 signal enemy_spawned(enemy: Enemy)
 signal chest_spawned(chest: Chest)

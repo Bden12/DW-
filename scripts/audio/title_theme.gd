@@ -58,6 +58,7 @@ static func render(chord_seconds: float = CHORD_SECONDS) -> PackedFloat32Array:
 	var seg := int(chord_seconds * RATE)
 	var blend := int(minf(BLEND, chord_seconds * 0.45) * RATE)
 	for c in CHORDS.size():
+		@warning_ignore("integer_division")
 		var start := c * seg - blend / 2
 		var length := seg + blend
 		for k in CHORDS[c].size():

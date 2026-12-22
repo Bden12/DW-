@@ -161,7 +161,7 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	relic2 = p.equipment.relic2 if RelicDef.slot2_open(p) else null
 	refresh_relics()
 	load_weapon_relic()
-	_load_spells(f)
+	_load_spells()
 	recompute_stats(true)
 	PlayerPlate.new().attach(self)
 	if not drawn().has_node(^"BarrierShell"):   # step 187 (V7): the barrier made visible
@@ -181,7 +181,7 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 		_shake(0.18 + 0.8 * float(r.damage) / maxf(max_hp, 1.0)))
 
 
-func _load_spells(f: CreatureFormDef) -> void:
+func _load_spells() -> void:
 	caster.slots.clear()
 	caster.active_slot = 0
 	for id in spell_choice():
@@ -300,7 +300,7 @@ func become(f: CreatureFormDef) -> void:
 	progress.form_id = f.id
 	build_body(f.color, f.body_radius, f.body_height)
 	_dress(f)
-	_load_spells(f)
+	_load_spells()
 	recompute_stats(true)
 	statuses.active.clear()
 	if not is_inside_tree():
@@ -2250,9 +2250,9 @@ func _update_charge_ring() -> void:
 		_charge_ring.queue_free()
 		_charge_ring = null
 	if _charge_ring:
-		var ready := _hold >= charge_needed()
+		var charged := _hold >= charge_needed()
 		(_charge_ring.material_override as StandardMaterial3D).albedo_color = \
-			Color(1, 0.9, 0.3, 0.55) if ready else Color(1, 1, 0.6, 0.2 + 0.3 * _hold / charge_needed())
+			Color(1, 0.9, 0.3, 0.55) if charged else Color(1, 1, 0.6, 0.2 + 0.3 * _hold / charge_needed())
 
 
 # --- Spells -----------------------------------------------------------------------
@@ -2350,11 +2350,11 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 
 ## Step 155: a utility spell's cast sound and readable effect (a ring, plus a flash on the body).
 func _utility_fx(s: SpellDef, at: Vector3 = Vector3.INF) -> void:
-	var name: String = {&"guard_up": "spell_guard", &"quickstep": "spell_quick", &"root_snare": "spell_snare",
+	var sound: String = {&"guard_up": "spell_guard", &"quickstep": "spell_quick", &"root_snare": "spell_snare",
 		&"purge": "spell_purge", &"frost_breath": "spell_frost"}.get(s.id, "")
 	var pos := global_position if at == Vector3.INF else at
-	if name != "":
-		Sfx.play(name, pos + Vector3(0, 1.0, 0), -3.0, 1.0, true)
+	if sound != "":
+		Sfx.play(sound, pos + Vector3(0, 1.0, 0), -3.0, 1.0, true)
 	if s.shape == SpellDef.Shape.CONE:
 		SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.8, s.element, 1.0)
 		SpellFx.impact(get_parent(), global_position + Vector3(0, 0.8, 0) + forward() * s.range * 0.6, s.element, 1.0)

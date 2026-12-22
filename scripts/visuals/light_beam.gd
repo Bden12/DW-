@@ -99,10 +99,10 @@ func _piece(mesh: Mesh, mat: Material) -> MeshInstance3D:
 ## Where a unit rod must stand to run from `a` to `b` with radius `r`.
 static func rod_transform(a: Vector3, b: Vector3, r: float) -> Transform3D:
 	var d := b - a
-	var len := d.length()
-	if len < 0.001:
+	var length := d.length()
+	if length < 0.001:
 		return Transform3D(Basis().scaled(Vector3(r, 0.001, r)), a)
-	var y := d / len
+	var y := d / length
 	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
 	return Transform3D(Basis(x * r, d, x.cross(y) * r), (a + b) * 0.5)
 

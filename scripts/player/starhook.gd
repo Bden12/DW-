@@ -2,7 +2,7 @@ class_name Starhook
 extends RefCounted
 ## The Starhook's flight (step 299, plan row R4-02; GDD 03 "Tools"). One per player. States: IDLE, FLY
 ## (a smoothed arc to the anchor's hang point, 0.35-0.6 s), HANG (hold HOOK_HANG s: chain the next anchor or
-## drop). The flight is driven by velocity, never by setting the position: walls stop it and VisualSmoother
+## drop). The flight is driven by velocity, never by setting the position: walls stop it and DrawnFrame
 ## sees continuous motion. No invulnerability in any state (GDD 03: no dodge, no dash, no stamina).
 
 enum Phase { IDLE, FLY, HANG }

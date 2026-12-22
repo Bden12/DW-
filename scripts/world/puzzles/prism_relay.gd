@@ -120,10 +120,10 @@ func rebuild() -> void:
 	for seg in r.segments:
 		var a: Vector3 = seg[0]
 		var b: Vector3 = seg[1]
-		var len := Vector2(b.x - a.x, b.z - a.z).length()
-		if len < 0.5:
+		var length := Vector2(b.x - a.x, b.z - a.z).length()
+		if length < 0.5:
 			continue
-		var h := LaserHazard.gate(a, atan2(b.z - a.z, b.x - a.x), len, 0.0, mode)
+		var h := LaserHazard.gate(a, atan2(b.z - a.z, b.x - a.x), length, 0.0, mode)
 		h.tag = tag
 		h.active = not is_solved   # once the receiver has it, the beam goes safe
 		add_child(h)

@@ -61,8 +61,8 @@ func _tick_active(_k: float) -> void:
 		_hit.clear()   # one hit per pillar, not one per move
 		_fire(p["at"])
 		if pillars.size() < 3:
-			var start := float(p["start"]) + Tuning.ZS_LANCE_STEP
-			var nxt := {"at": _spot(Tuning.ZS_LANCE_LEAD), "start": start, "fired": false}
+			var from_a := float(p["start"]) + Tuning.ZS_LANCE_STEP
+			var nxt := {"at": _spot(Tuning.ZS_LANCE_LEAD), "start": from_a, "fired": false}
 			pillars.append(nxt)
 			_warn(nxt["at"], Tuning.ZS_LANCE_STEP / speed)
 

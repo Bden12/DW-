@@ -143,14 +143,13 @@ var _body: SerpentBody
 var pups: Array = []          # the living Spout Pups (one per well they hold)
 var _pups_spawned := 0
 var _pipe_t := PIPE_FIRST
-var _pipe_last := -1
 var _tornado_due := false
 ## Live pipe beams: {s, dir, l, t, hit} (PIPE_HURT).
 var _beams: Array = []
 var tornado: WaterTornado
 
 
-func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
+func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, _p_affinity: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
 	stats.hp *= Tuning.LEVIATHAN_HP_MULT * Difficulty.early_boss_mult(p_kind, p_mode)
@@ -849,6 +848,7 @@ func _brine_volley() -> void:
 	var i := 0
 	for off in offs:
 		var at: Vector3 = _clamp_in_arena(aim + side * off, 2.0)
+		@warning_ignore("integer_division")
 		var delay := 0.28 * (i / 2 if phase >= 2 else 0)
 		i += 1
 		get_tree().create_timer(delay, false).timeout.connect(func():
@@ -1004,7 +1004,9 @@ func _rear(again: bool) -> void:
 	var span := _lunge_from.distance_to(_lunge_to) + 1.6
 	var t := AttackTelegraph.line(get_parent(), _lunge_from - _lunge_dir * 0.8, _lunge_dir, span, LUNGE_WIDTH, tell + LUNGE_TIME)
 	var d := _lunge_dir
-	var aim = bait.global_position if bait == target else null
+	var aim: Variant = null
+	if bait == target:
+		aim = bait.global_position
 	t.landed.connect(func(s, l): _hit_players(
 		func(q, m): return AttackTelegraph.point_in_line(q, s, d, l, LUNGE_WIDTH, m),
 		_physical(BLOWS.lunge, Enums.Element.WATER), aim))

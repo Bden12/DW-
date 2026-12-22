@@ -743,8 +743,8 @@ func _build_secret_content() -> void:
 		e.smashed.connect(func(_c): _swarm_check())
 		e.hatched.connect(func(_c, _en): _swarm_lost())
 		eggs.append(e)
-	var sign := Interactable.label(self, "Trial of the Swarm", Color(1.0, 0.85, 0.3), 3.0, 56)
-	sign.position = lc + Vector3(0, 3.0, 5.0)
+	var board := Interactable.label(self, "Trial of the Swarm", Color(1.0, 0.85, 0.3), 3.0, 56)
+	board.position = lc + Vector3(0, 3.0, 5.0)
 	# V: the Trial of Rot. Bloom plates under spore traps: all four in time and a chest rises.
 	var t := layout.room_rect("T")
 	_plain("T")

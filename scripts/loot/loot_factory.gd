@@ -160,7 +160,7 @@ static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode,
 	var f := _plain_family(rng)
 	var e := Enums.Element.NEUTRAL
 	if f == ChipDef.Family.RESIST or f == ChipDef.Family.ELEMENT:
-		e = 1 + rng.randi() % 5
+		e = (1 + rng.randi() % 5) as Enums.Element
 		if lean != Enums.Element.NEUTRAL and rng.randf() < Affinity.LEAN_CHIP:
 			e = lean
 	return ChipDef.make(f, grade, e)

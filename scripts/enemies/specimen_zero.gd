@@ -173,7 +173,6 @@ var _beam_mat: StandardMaterial3D
 var _flashes: Array = []
 var _emitter_t := EMITTER_CYCLE
 var _emitter_warned := false
-var _in_group := true
 var _drones_counted := 0
 var _drone_seq := 0
 var _resealed := {}
@@ -517,7 +516,7 @@ func _sweep_hits(a0: float, a1: float) -> void:
 	if not is_inside_tree():
 		return
 	var me := _flat(global_position)
-	for p in _players_where(func(p): return true):
+	for p in _players_where(func(_p): return true):
 		if _hit_this_turn.has(p.get_instance_id()):
 			continue
 		var rel: Vector3 = _flat(p.global_position) - me
@@ -616,8 +615,8 @@ func _coil() -> void:
 	_enter(Stage.COIL, Tuning.SZ_COIL_TELL)
 	animate("sz_coil", Tuning.SZ_COIL_TELL)
 	if is_inside_tree():
-		var len := _lunge_from.distance_to(lunge_to)
-		AttackTelegraph.line(get_parent(), _lunge_from, lunge_dir, len + SLAM_RADIUS, LUNGE_WIDTH,
+		var length := _lunge_from.distance_to(lunge_to)
+		AttackTelegraph.line(get_parent(), _lunge_from, lunge_dir, length + SLAM_RADIUS, LUNGE_WIDTH,
 			Tuning.SZ_COIL_TELL + dash_time())
 		AttackTelegraph.circle(get_parent(), lunge_to, SLAM_RADIUS, Tuning.SZ_COIL_TELL + dash_time())
 
@@ -671,7 +670,7 @@ func _sz_slam() -> void:
 	get_tree().call_group("camera_rig", "add_trauma", 0.5)
 	Sfx.play("bulwark_clank", c + Vector3(0, 0.3, 0), 4.0, 0.6)
 	ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.5, 0.75, 1.0), 16)
-	_puddles = _puddles.filter(func(h): return is_instance_valid(h))
+	_puddles = _puddles.filter(func(old): return is_instance_valid(old))
 	var h := FloorHazard.shock_puddle(c, PUDDLE_RADIUS, PUDDLE_LIFE, mode)
 	h.position = Vector3(c.x, 0, c.z)
 	_add_piece(h)
@@ -738,9 +737,9 @@ func _feed_prisms(a0: float, a1: float) -> void:
 			if j != i:
 				others.append(relay.prism_at[j])
 				faces.append(relay.facings[j])
-		var tr := PrismRelay.trace(relay.prism_at[i], relay.facings[i], others, faces, relay.receiver)
-		_flash(tr.segments, tr.hit)
-		if tr.hit:
+		var beam_path := PrismRelay.trace(relay.prism_at[i], relay.facings[i], others, faces, relay.receiver)
+		_flash(beam_path.segments, beam_path.hit)
+		if beam_path.hit:
 			_on_receiver()
 
 
@@ -757,9 +756,9 @@ func _tick_emitter(delta: float) -> void:
 	_emitter_t = EMITTER_CYCLE
 	_emitter_warned = false
 	emitter_shots += 1
-	var tr := relay.fire()
-	_flash(tr.segments, tr.hit)
-	if tr.hit:
+	var beam_path := relay.fire()
+	_flash(beam_path.segments, beam_path.hit)
+	if beam_path.hit:
 		_on_receiver()
 
 
@@ -1102,16 +1101,16 @@ func _place_bar(m: MeshInstance3D, a: float, r0: float, r1: float, y: float, h: 
 
 
 func _draw_beam(rate: float) -> void:
-	var len := reach(beam_angle)
+	var length := reach(beam_angle)
 	var low := low_turn or is_array_broken
 	if low:
-		_place_bar(_beam, beam_angle, 0.0, len, LaserHazard.LOW_H, 0.14, 0.14)
+		_place_bar(_beam, beam_angle, 0.0, length, LaserHazard.LOW_H, 0.14, 0.14)
 		if is_instance_valid(_beam2):
 			_beam2.visible = false
 	else:
 		var g0 := gap_from - BEAM_FROM
-		_place_bar(_beam, beam_angle, 0.0, minf(g0, len), LaserHazard.TALL_H * 0.5, LaserHazard.TALL_H, 0.12)
-		_place_bar(_beam2, beam_angle, minf(g0 + GAP_WIDTH, len), len, LaserHazard.TALL_H * 0.5, LaserHazard.TALL_H, 0.12)
+		_place_bar(_beam, beam_angle, 0.0, minf(g0, length), LaserHazard.TALL_H * 0.5, LaserHazard.TALL_H, 0.12)
+		_place_bar(_beam2, beam_angle, minf(g0 + GAP_WIDTH, length), length, LaserHazard.TALL_H * 0.5, LaserHazard.TALL_H, 0.12)
 	var ga := beam_angle + rate * AHEAD * _spin
 	_place_bar(_ghost, ga, 0.0, reach(ga), 0.04, 0.02, 0.5)
 
@@ -1155,12 +1154,12 @@ func _flash(segments: Array, hit: bool) -> void:
 	for seg in segments:
 		var a: Vector3 = seg[0]
 		var b: Vector3 = seg[1]
-		var len := _flat(a).distance_to(_flat(b))
-		if len < 0.3:
+		var length := _flat(a).distance_to(_flat(b))
+		if length < 0.3:
 			continue
 		var m := _beam_piece(mat)
 		var ang := atan2(b.z - a.z, b.x - a.x)
-		(m.mesh as BoxMesh).size = Vector3(len, 0.12, 0.12)
+		(m.mesh as BoxMesh).size = Vector3(length, 0.12, 0.12)
 		var mid := (_flat(a) + _flat(b)) * 0.5
 		m.global_transform = Transform3D(Basis(Vector3.UP, -ang), Vector3(mid.x, 1.4, mid.z))
 		_flashes.append([m, FLASH_TIME])

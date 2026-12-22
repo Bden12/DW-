@@ -16,7 +16,6 @@ var hits_taken := 0
 var walls_rotted := 0
 var _ring: MeshInstance3D
 var _bulb: MeshInstance3D
-var _who
 
 
 func _ready() -> void:

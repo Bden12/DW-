@@ -105,10 +105,10 @@ func cycle_tool() -> StringName:
 	return tool_selected
 
 
-func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> void:
+func record_clear(dungeon_id: StringName, seconds: float, p_mode: Enums.Mode) -> void:
 	var rec: Dictionary = dungeon_records.get(dungeon_id, {"best_time": INF, "best_mode": -1})
 	rec.best_time = minf(rec.best_time, seconds)
-	rec.best_mode = maxi(rec.best_mode, mode)
+	rec.best_mode = maxi(rec.best_mode, p_mode)
 	dungeon_records[dungeon_id] = rec
 	refresh_bag()
 

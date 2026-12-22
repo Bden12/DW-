@@ -19,6 +19,7 @@ enum Shape { PROJECTILE, BURST, HEAL,
 @export var status: Enums.Status = Enums.Status.NONE
 @export var status_chance: float = 0.0
 @export var projectile_speed: float = 22.0
+@warning_ignore("shadowed_global_identifier")
 @export var range: float = 14.0
 ## BURST radius.
 @export var radius: float = 3.0

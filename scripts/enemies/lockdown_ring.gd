@@ -27,10 +27,10 @@ var over := false
 
 
 ## Raises the ring round `at`. `count` posts evenly spaced, the first at angle `phase` (radians).
-static func raise(parent: Node, owner: Enemy, at: Vector3, p_radius: float, count: int, p_time: float,
+static func raise(parent: Node, p_owner: Enemy, at: Vector3, p_radius: float, count: int, p_time: float,
 		phase: float = 0.0) -> LockdownRing:
 	var r := LockdownRing.new()
-	r.owner_enemy = weakref(owner)
+	r.owner_enemy = weakref(p_owner)
 	r.center = at
 	r.radius = p_radius
 	r.time = p_time

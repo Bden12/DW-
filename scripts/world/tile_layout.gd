@@ -277,10 +277,10 @@ func path(from: Vector2i, to: Vector2i, blocked: Callable = Callable()) -> Array
 			queue.append(n)
 	if not prev.has(to):
 		return out
-	var v := to
-	while v != from:
-		out.push_front(v)
-		v = prev[v]
+	var back := to
+	while back != from:
+		out.push_front(back)
+		back = prev[back]
 	return out
 
 

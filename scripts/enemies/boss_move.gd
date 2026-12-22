@@ -47,7 +47,6 @@ var hit_count := 0
 var opening_left := 0.0
 
 var _t := 0.0
-var _open_for := 0.0
 var _hit: Dictionary = {}
 var _decals: Array = []
 

@@ -372,9 +372,9 @@ func _animate() -> void:
 		_head.rotation.y = _t * (1.2 + _flash * 6.0)
 
 
-func _sound(name: String, db: float) -> void:
+func _sound(p_name: String, db: float) -> void:
 	if is_inside_tree():
-		Sfx.play(name, global_position + Vector3(0, 1.0, 0), db, 1.0)
+		Sfx.play(p_name, global_position + Vector3(0, 1.0, 0), db, 1.0)
 
 
 func _fx_parent() -> Node:
@@ -387,14 +387,14 @@ func _zap(a: Vector3, b: Vector3) -> void:
 	var tint: Color = WardDef.DATA[id].tint
 	var m := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	var len := a.distance_to(b)
-	bm.size = Vector3(0.08, 0.08, maxf(len, 0.1))
+	var length := a.distance_to(b)
+	bm.size = Vector3(0.08, 0.08, maxf(length, 0.1))
 	m.mesh = bm
 	m.material_override = EnvMaterials.flat(tint, tint, 3.0)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fx_parent().add_child(m)
 	m.global_position = (a + b) * 0.5
-	if len > 0.01 and absf((b - a).normalized().y) < 0.99:
+	if length > 0.01 and absf((b - a).normalized().y) < 0.99:
 		m.look_at(b, Vector3.UP)
 	var tw := m.create_tween()
 	tw.tween_interval(0.12)
@@ -419,7 +419,7 @@ func _ripple(tint: Color) -> void:
 	tw.tween_callback(m.queue_free)
 
 
-func _burst(at: Vector3, radius: float) -> void:
+func _burst(at: Vector3, _radius: float) -> void:
 	if is_inside_tree():
 		ImpactFx.burst(_fx_parent(), at + Vector3(0, 0.2, 0), Vector3.UP, Color(0.9, 0.95, 1.0), 10)
 
