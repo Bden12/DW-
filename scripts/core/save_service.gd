@@ -62,6 +62,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"items_held": _string_keys(p.items_held),
 		"locked_forms": _keys(p.locked_forms),
 		"goals_claimed": _keys(p.goals_claimed),
+		"goal_pinned": String(p.goal_pinned),   # step 383
 		"relics_found": _keys(p.relics_found),   # step 206
 		"schematics": _keys(p.schematics),   # step 223 (R3-18)
 		"studied": _string_keys(p.studied),   # step 227 (R3-09)
@@ -232,6 +233,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			p.curio_sold.append(int(i))
 	for gid in d.get("goals_claimed", []):
 		p.goals_claimed[StringName(gid)] = true
+	p.goal_pinned = StringName(d.get("goal_pinned", ""))   # step 383: older saves pin nothing
 	for sid in d.get("schematics", []):   # step 223: older saves have none; an unknown id is dropped
 		if Schematics.DATA.has(StringName(sid)):
 			p.schematics[StringName(sid)] = true

@@ -1079,14 +1079,20 @@ static func goals_page(menu: MenuScreen, player: PlayerController) -> Array:
 		var done := Goals.is_done(p, g)
 		var claimed := Goals.is_claimed(p, g)
 		var tag := "CLAIMED" if claimed else ("CLAIM" if done else "%d / %d" % [mini(Goals.value(p, g), Goals.need(g)), Goals.need(g)])
+		var pinned: bool = p.goal_pinned == g.id
+		var pin_hint := "" if done else ("  Select to unpin it from the HUD." if pinned else "  Select to pin it to the HUD.")
 		rows.append({"order": 2 if claimed else (0 if done else 1),
 			"text": g.title, "icon": "new", "tag": tag,
 			"tag_color": UiStyle.AQUA if done and not claimed else UiStyle.DIM,
-			"desc": "%s  Reward: %s." % [g.desc, Goals.reward_text(g)],
-			"disabled": claimed or not done,
+			"desc": "%s  Reward: %s.%s" % [g.desc, Goals.reward_text(g), pin_hint],
+			"badge": "PINNED" if pinned else "",
+			"disabled": claimed,
 			"action": func():
 				if Goals.claim(p, g.id):
-					menu.flash("Claimed: %s." % Goals.reward_text(g))})
+					menu.flash("Claimed: %s." % Goals.reward_text(g))
+				elif not Goals.is_done(p, g):   # step 383: unfinished rows pin and unpin
+					p.goal_pinned = &"" if p.goal_pinned == g.id else g.id
+					menu.flash("Pinned to the HUD: %s." % g.title if p.goal_pinned == g.id else "Unpinned.")})
 	rows.sort_custom(func(a, b): return a.order < b.order)
 	if hidden > 0:
 		rows.append({"text": "? ? ?", "icon": "new", "tag": "%d hidden" % hidden, "disabled": true,

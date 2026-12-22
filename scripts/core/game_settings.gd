@@ -18,6 +18,7 @@ const DEFAULTS := {
 	"bag_sort": 0,       # bag and sell page order: 0 rarity, 1 type, 2 newest (BagSort.Mode)
 	"cam_follow": false, # camera follow: false Free, true Auto-behind (trails behind your movement)
 	"overhead_hp": 0,    # the bar over your creature: 0 Auto, 1 Always, 2 Off (PlayerPlate.Mode)
+	"goal_line": true,   # the goal line under the money row on the HUD (step 383)
 	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
 	"colorblind": 0,     # signal colours: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia (SignalPalette)
 	"loot_rarity": 0,    # loot filter: 0 off, n = auto-dismantle drops of rarity <= n-1 (LootFilter.RARITY_NAMES)

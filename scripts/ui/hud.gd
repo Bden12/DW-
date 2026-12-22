@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   top left      vitals: a medallion in your element with your level, HP (green → amber →
 ##                 danger red, with a trailing "damage" chip), MP, XP; under it, what you're
 ##                 holding: weapon (rarity colour) and its tech toward the next grade, spell, relic
-##   top right     the minimap, gold and shards, the dungeon timer
+##   top right     the minimap, gold and shards, the dungeon timer, the goal line (not in boss fights or sieges)
 ##   top centre    the boss bar (only in a boss fight); the siege panel (wave, Wardheart bar in
 ##                 blue with its percent, sap, what comes next) while the Gate Siege is on
 ##   bottom centre the four quick slots (the selected one lit), the use/talk prompt above them
@@ -65,6 +65,12 @@ var _gold: Label
 var _shards: Label
 var _timer_box: PanelContainer
 var _timer: Label
+const GOAL_TICK := 0.5   # step 383: how often the goal line is worked out again
+const GOAL_Y := 304.0
+var _goal: Label
+var _goal_id: StringName = &""
+var _goal_wait := 0.0
+var _goal_of: PlayerProgress
 var _log: VBoxContainer
 var _prompt_box: PanelContainer
 var _prompt_row: HBoxContainer
@@ -306,6 +312,13 @@ func _build_right() -> void:
 	add_child(_timer_box)
 	_timer = UiStyle.label(_timer_box, "", 15, UiStyle.TEXT, UiStyle.font(0.25, 1))
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_goal = UiStyle.label(self, "", 15, Color(UiStyle.TEXT, 0.85), UiStyle.font(0.25, 1), 5)
+	_goal.position = Vector2(1284, GOAL_Y)
+	_goal.custom_minimum_size = Vector2(300, 0)
+	_goal.size = Vector2(300, 0)
+	_goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_goal.visible = false
 	_help = HBoxContainer.new()
 	_help.position = Vector2(1384, 862)
 	_help.size = Vector2(200, 26)
@@ -627,6 +640,7 @@ func _process(delta: float) -> void:
 	_timer_box.visible = tt != ""
 	_update_boss()
 	_update_siege()
+	_update_goal(delta)
 	if not is_instance_valid(player):
 		return
 	_update_vitals()
@@ -848,6 +862,27 @@ func _update_boss() -> void:
 	if ph != "":
 		ph = "   ·   %s" % ph.to_upper()
 	_boss_name.text = "%s   LV %d%s" % [String(boss.kind).to_upper(), boss.level, ph]
+
+
+## Step 383: the goal line, under the money row (under the run timer while that shows). Hidden in boss
+## fights, sieges and behind the expanded map.
+func _update_goal(delta: float) -> void:
+	var progress: PlayerProgress = player.progress if is_instance_valid(player) else null
+	if progress != _goal_of:
+		_goal_of = progress
+		_goal_id = &""
+		_goal_wait = 0.0
+		_goal.text = ""
+	_goal_wait -= delta
+	if progress != null and _goal_wait <= 0.0:
+		_goal_wait = GOAL_TICK
+		var g := Goals.tracked(progress, _goal_id)
+		_goal_id = g.get("id", &"")
+		_goal.text = Goals.line_text(progress, g)
+	_goal.visible = _goal.text != "" and bool(GameSettings.get_value("goal_line")) \
+		and not _boss_box.visible and not _siege_box.visible and not minimap.expanded
+	_goal.position.y = _timer_box.position.y + _timer_box.get_combined_minimum_size().y + 6.0 \
+		if _timer_box.visible else GOAL_Y
 
 
 ## The use/talk prompt: "F / A: talk to Chip Shop" becomes a keycap and the words.
