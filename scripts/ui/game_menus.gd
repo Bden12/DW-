@@ -50,7 +50,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 	var e := {"text": g.full_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
-			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon") if g.is_weapon() else g.armor.slot_name()],
+			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
 		"equipped": eq.is_equipped(g), "locked": g.locked,
 		"new_of": g,   # step 377: the row shows NEW until it has been highlighted (MenuScreen._see_new)
 		"on_lock": func(): g.locked = not g.locked}
@@ -129,10 +129,15 @@ static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = n
 static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
 	var p := player.progress
 	var out: Array = []
-	out.append({"text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
-		"tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
-		"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
-		"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
+	var wagering: bool = scene != null and scene.has_method("in_wager") and scene.in_wager()
+	if wagering:   # step 397 (GDD 23): the build you walked in with is the one you wager with
+		out.append({"text": "Equipment", "icon": "lock", "tag": "LOCKED", "disabled": true,
+			"desc": "Your gear is locked for the whole wager. Favourite weapons still swap with their key."})
+	else:
+		out.append({"text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
+			"tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
+			"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
+			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
 	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
 	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
@@ -143,7 +148,8 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		out.append({"text": "Save game", "icon": "save",
 			"desc": "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
 			"action": func(): menu.flash("Saved." if scene.autosave() else "Couldn't save.")})
-		out.append({"text": "Quit to title", "icon": "quit", "desc": "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp.",
+		out.append({"text": "Quit to title", "icon": "quit", "desc": "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp." if not wagering
+				else "Saves and goes back to the title screen. Between waves your pot is paid out; during a wave it is lost.",
 			"action": func():
 				menu.close()
 				scene.quit_to_title()})
@@ -1453,7 +1459,21 @@ static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Arr
 
 
 static func _evo_subtitle(f: CreatureFormDef) -> String:
-	return "%s  ·  %s  ·  %s specialist" % [Enums.Stage.keys()[f.stage].capitalize(), f.archetype, Enums.WEAPON_TYPE_NAMES[f.specialty]]
+	return "%s  ·  %s  ·  %s" % [Enums.Stage.keys()[f.stage].capitalize(), f.archetype, f.arms_name]
+
+
+## Step 399: the weapons a form specialises in, and what that means for the one in your hand.
+static func arms_change(player: PlayerController, f: CreatureFormDef) -> String:
+	var head := "Specialty: %s (tech grows ×%s as fast with these): %s." % [f.arms_name,
+		String.num(Tuning.SPECIALTY_MULT, 1).trim_suffix(".0"), f.arms_text()]
+	if player.weapon == null:
+		return head
+	var fam: String = player.weapon.family
+	var had := player.form.is_specialist(fam)
+	var has := f.is_specialist(fam)
+	var yours := "gains the specialty" if has and not had else ("loses the specialty" if had and not has \
+		else ("keeps the specialty" if has else "is not one of them"))
+	return "Your %s %s.\n%s" % [fam, yours, head]
 
 
 ## {ready, locked, tag}: the row's tag says it in words (READY, 2 / 4, closed for good), never colour alone.
@@ -1505,11 +1525,7 @@ static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all
 	var out: Array = []
 	# Who it is: the archetype, how it plays, and what changes for you.
 	var changes: Array[String] = []
-	if f.specialty != player.form.specialty:
-		changes.append("Specialty: %s → %s (your %s tech keeps counting)" % [Enums.WEAPON_TYPE_NAMES[player.form.specialty],
-			Enums.WEAPON_TYPE_NAMES[f.specialty], Enums.WEAPON_TYPE_NAMES[player.form.specialty]])
-	else:
-		changes.append("Specialty: %s (unchanged)" % Enums.WEAPON_TYPE_NAMES[f.specialty])
+	changes.append(arms_change(player, f))
 	changes.append("Level, tech, gear, shards and every tree you own carry over.")
 	out.append({"text": "The %s" % f.archetype, "icon": "evolve", "color": UiStyle.GOLD, "subtitle": _evo_subtitle(f),
 		"rich": true, "desc": "%s\n\n%s\n\n[color=#%s]WHAT CHANGES[/color]\n%s" % [f.blurb, f.playstyle, aqua, "\n".join(changes)],
@@ -2189,6 +2205,72 @@ static func _distort_page(menu: MenuScreen, player: PlayerController, scene: Nod
 			menu.refresh()})
 		return out
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+# --- The Long Wager (step 397, GDD 23) ---------------------------------------------------------
+
+## The camp's table: the rules in short, your marks, and a mode to start on.
+static func open_wager(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	menu.footer = footer_for(player)
+	menu.open("The Long Wager", func(): return _wager_page(menu, player, scene),
+		"Endless waves, one pot. Push on and risk it all, or cash out and keep it.")
+
+
+static func _wager_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var rules := "Clear a wave and its pay joins the pot. Then choose: take one of three burdens and fight a harder wave for more, or cash out. Fall during a wave and the whole pot is lost. You keep the XP, and you lose no shards.\n\nYour gear is locked while you play, and a run allows %d disk uses." % Tuning.WAGER_DISKS
+	for m in Enums.Mode.values():
+		var open: bool = p.wager_open() and p.mode_unlocked(m)
+		var best: int = p.wager_best[m]
+		out.append({"text": Enums.MODE_NAMES[m], "icon": "mode" if open else "lock",
+			"tag": "locked" if not open else ("best wave %d" % best if best > 0 else ""), "disabled": not open,
+			"subtitle": "Pays x%s" % String.num(Tuning.WAGER_MODE_PAY[m], 1),
+			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss(), UiStyle.danger()][m],
+			"desc": rules if p.wager_open() else "Beat the Zenith Sovereign once, on any mode, to be let in.\n\n" + rules,
+			"action": func():
+				menu.close()
+				ScreenTransition.run(scene, player, "The Long Wager", func(): scene.enter_wager(player, m))})
+	out.append({"text": "Wagermarks", "icon": "gold", "tag": WagerRun.marks(p.wagermarks), "disabled": true,
+		"desc": "What the wager pays. There is nothing to spend them on yet; they are kept for when there is."})
+	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## The arena's table at a break: what is in the pot, the three burdens, and the way out.
+static func open_wager_break(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	menu.footer = footer_for(player)
+	var run: WagerRun = scene.wager.run
+	menu.open("Wave %d cleared" % run.wave, func(): return _wager_break_page(menu, scene),
+		"%s marks in the pot. Take one burden and push on, or cash out." % WagerRun.marks(run.pot))
+
+
+static func _wager_break_page(menu: MenuScreen, scene: Node) -> Array:
+	var run: WagerRun = scene.wager.run
+	var out: Array = []
+	for id in run.offers:
+		var d: Dictionary = WagerMods.DATA[id]
+		var had := run.rank(id)
+		var text := "%s\n\nThe way out: %s" % [d.burden, d.out]
+		if had > 0:
+			text += "\n\nYou carry this already. %s" % d.rank
+		text += "\n\nWave %d pays %s marks. The %s in the pot are at risk until it is cleared." % [run.wave + 1,
+			WagerRun.marks(run.next_pay(id)), WagerRun.marks(run.pot)]
+		out.append({"text": WagerMods.title(id, had + 1), "icon": "hazard",
+			"subtitle": "Push on: +%d%% pay from now on" % roundi(WagerMods.stake(id) * 100.0),
+			"tag": "+%s" % WagerRun.marks(run.next_pay(id)), "badge": WagerMods.SIZE_NAMES[d.size],
+			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss()][d.size], "desc": text,
+			"action": func():
+				menu.close()
+				scene.push_wager(id)})
+	out.append({"text": "Cash out", "icon": "gold", "tag": "%s marks" % WagerRun.marks(run.pot), "color": UiStyle.AQUA,
+		"subtitle": "End the run and keep the pot", "desc": "Take the %s marks and go back to camp." % WagerRun.marks(run.pot),
+		"action": func():
+			menu.close()
+			scene.cash_out_wager()})
+	out.append({"text": "Not yet", "icon": "back", "desc": "Look round first. Nothing starts until you choose.",
+		"action": func(): menu.close()})
 	return out
 
 

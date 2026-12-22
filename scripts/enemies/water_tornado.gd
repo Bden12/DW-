@@ -14,6 +14,11 @@ const PULL := 3.5
 
 var arena_center := Vector3.ZERO
 var arena_half := 14.0
+## The Long Wager's storms (step 397) are shorter-lived, smaller and a little quicker; the Leviathan's keeps the defaults.
+var life := LIFE
+var speed := SPEED
+var size := 1.0
+var haze := 0.38           # how solid its water looks
 var hit: Callable = Callable()   # called with the players inside, every tick
 var _t := 0.0
 var _tick := 0.0
@@ -26,7 +31,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	add_to_group("water_tornado")
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.85, 1.0, 0.38)
+	mat.albedo_color = Color(0.55, 0.85, 1.0, haze)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.emission_enabled = true
 	mat.emission = Color(0.3, 0.7, 1.0)
@@ -66,20 +71,34 @@ func dismiss() -> void:
 	_gone = true
 
 
+func is_dismissed() -> bool:
+	return _gone
+
+
+## Fully risen and still hunting.
+func is_up() -> bool:
+	return _t >= RISE and not _gone
+
+
+## Its reach on the floor now.
+func reach() -> float:
+	return RADIUS * scale.x
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	var grow := clampf(_t / RISE, 0.0, 1.0)
-	var fade := 1.0 if (_t < LIFE - 1.5 and not _gone) else maxf(0.0, (LIFE - _t) / 1.5)
+	var fade := 1.0 if (_t < life - 1.5 and not _gone) else maxf(0.0, (life - _t) / 1.5)
 	if _gone:
 		fade = maxf(0.0, fade - delta)
-		_t = maxf(_t, LIFE - 1.5)
-	scale = Vector3(1, 1, 1) * (grow * (0.4 + 0.6 * fade))
+		_t = maxf(_t, life - 1.5)
+	scale = Vector3(1, 1, 1) * (size * grow * (0.4 + 0.6 * fade))
 	for i in _parts.size():
 		_parts[i].rotation.y += delta * (4.0 + i * 0.7) * (1.0 if i % 2 == 0 else -1.0)
-	if _t >= LIFE or (_gone and fade <= 0.0):
+	if _t >= life or (_gone and fade <= 0.0):
 		queue_free()
 		return
-	if _t < RISE:
+	if _t < RISE or _gone:   # dismissed: it only fades
 		return
 	var best: Node3D = null
 	for p in get_tree().get_nodes_in_group("players"):
@@ -90,7 +109,7 @@ func _process(delta: float) -> void:
 		var to := best.global_position - global_position
 		to.y = 0.0
 		if to.length() > 0.05:
-			global_position += to.normalized() * minf(SPEED * delta, to.length())
+			global_position += to.normalized() * minf(speed * delta, to.length())
 		global_position.x = clampf(global_position.x, arena_center.x - arena_half + 1.0, arena_center.x + arena_half - 1.0)
 		global_position.z = clampf(global_position.z, arena_center.z - arena_half + 1.0, arena_center.z + arena_half - 1.0)
 	_tick -= delta

@@ -1576,3 +1576,72 @@ const LASER_RUN_ADDS := [
 	["Splicerling", "Splicerling", "sweep"],
 	["Splicerling", "Splicerling", "sweep"],
 ]
+
+# --- The Long Wager (step 397; GDD 23) --------------------------------------------------------
+## Every number here is a first guess: the owner's playtest and the balance pass set them.
+## Pay of the n-th wave cleared in a run = WAGER_PAY x n x (1 + the stakes carried) x WAGER_MODE_PAY.
+const WAGER_PAY := 10.0
+const WAGER_MODE_PAY := [1.0, 1.5, 2.0, 2.5]
+## What a modifier adds to every later wave's pay, by size (mild, medium, nasty); a rank adds it again.
+const WAGER_STAKE := [0.10, 0.20, 0.30]
+## Different modifiers a run can carry; from then on every offer ranks up one you have.
+const WAGER_SLOTS := 6
+const WAGER_MAX_HUNTERS := 2
+## Two waves are worth one Overload level (OVERLOAD_HP_BASE, OVERLOAD_DMG_BASE).
+const WAGER_WAVES_PER_LEVEL := 2.0
+## Bodies: a wave's threat grows by this share per wave, up to the cap; at most WAGER_ALIVE stand at once.
+const WAGER_GROWTH := 0.07
+const WAGER_GROWTH_MAX := 2.2
+const WAGER_ALIVE := 16
+const WAGER_DRIP := 0.3               # seconds between two arrivals
+## Healed at each break (share of max HP), and the disks a whole run allows.
+const WAGER_BREAK_HEAL := 0.15
+const WAGER_FRAME := 0.75             # how far the camera pulls back, as a share of the arena's side
+const WAGER_DISKS := 5
+## The arena's own vents and every modifier: a hit from above this share of max HP never kills.
+const WAGER_SAFE_HP := 0.15
+const WAGER_HUNTER_GAP := 1.0         # after a Hunter hits you, none can for this long
+## Rolling tide: seconds between waves (less per rank, never below the floor), the wave itself.
+const WAGER_TIDE_EVERY := 12.0
+const WAGER_TIDE_RANK := 1.5
+const WAGER_TIDE_MIN := 6.0
+const WAGER_TIDE_TELL := 1.2
+const WAGER_TIDE_SPEED := 6.5
+const WAGER_TIDE_WIDTH := 1.3
+const WAGER_TIDE_HEIGHT := 0.6
+const WAGER_TIDE_SHARE := 0.10
+## The crown: how far it wards, wider per rank, and what the warded take.
+const WAGER_CROWN_REACH := 6.0
+const WAGER_CROWN_RANK := 1.0
+const WAGER_CROWN_MAX := 12.0
+const WAGER_CROWN_WARD := 0.5
+## Weakening kills: damage lost per kill, more per rank, never past the floor; the well's radius.
+const WAGER_WEAKEN := 0.10
+const WAGER_WEAKEN_RANK := 0.03
+const WAGER_WEAKEN_FLOOR := 0.5
+const WAGER_WELL_RADIUS := 2.0
+## Pickpocket: when it comes, what it takes (more per rank), how long you have, its speeds and HP.
+const WAGER_THIEF_AFTER := 5.0
+const WAGER_THIEF_SHARE := 0.10
+const WAGER_THIEF_RANK := 0.05
+const WAGER_THIEF_SHARE_MAX := 0.35
+const WAGER_THIEF_TIME := 15.0
+const WAGER_THIEF_HUNT := 12.0        # it gives up if it can't reach you in this long
+const WAGER_THIEF_RUN := 7.0
+const WAGER_THIEF_FLEE := 5.2
+const WAGER_THIEF_HP := 1.3
+## Storm chaser: seconds between storms, their life, pace (faster per rank), size and tick.
+const WAGER_STORM_EVERY := 3.0
+const WAGER_STORM_LIFE := 9.0
+const WAGER_STORM_MAX := 3
+const WAGER_STORM_SPEED := 3.0
+const WAGER_STORM_RANK := 0.3
+const WAGER_STORM_SPEED_MAX := 4.5
+const WAGER_STORM_SIZE := 0.62
+const WAGER_STORM_SHARE := 0.07
+## Your shadow: how far behind it walks (closer per rank), its reach and its touch.
+const WAGER_SHADOW_DELAY := 3.0
+const WAGER_SHADOW_RANK := 0.3
+const WAGER_SHADOW_MIN := 1.5
+const WAGER_SHADOW_REACH := 1.0
+const WAGER_SHADOW_SHARE := 0.15

@@ -422,7 +422,7 @@ static func element_entries(c: Dictionary) -> Array:
 	for t in Enums.WeaponType.values():
 		tb.append([Enums.WEAPON_TYPE_NAMES[t], T.TYPE_TEXT.get(t, "")])
 	body += B.table(["Type", "What it means"], tb)
-	body += B.example(["Your creature's specialty is %s: tech in it grows %s as fast." % [Enums.WEAPON_TYPE_NAMES[(c.form as CreatureFormDef).specialty], B.mult(Tuning.SPECIALTY_MULT)]])
+	body += B.example(["Your creature specialises in %s: %s. Hits with these raise tech %s as fast." % [(c.form as CreatureFormDef).arms_name, (c.form as CreatureFormDef).arms_text(), B.mult(Tuning.SPECIALTY_MULT)]])
 	out.append(entry("Weapon types", "slash", body, "TYPES"))
 	# Elements.
 	for el in range(0, 6):

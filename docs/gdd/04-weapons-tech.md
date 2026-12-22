@@ -121,7 +121,7 @@ All seven grades exist for every family. Where they come from (as built):
 ```
 tech_gain_per_hit = 0.24 × curve_factor × specialty_mult × level_factor × enemy_level_factor × late_mult
 curve_factor      = (1 + current_tech / 400) ^ −1.2     # the higher your tech, the smaller each gain
-specialty_mult    = 2.0 if the weapon type is your form's specialty, else 1.0
+specialty_mult    = 2.0 if the weapon's family is in your form's group (GDD 02 Weapon groups), else 1.0
 level_factor      = 1.0 (Lv 1–20), 0.66 (Lv 21–40), 0.40 (Lv 41–60), 0.25 (Lv 61+)
 enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
 late_mult         = 1.65 if the enemy is over Lv 40 and this weapon type is under 800 tech, else 1.0
