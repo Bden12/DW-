@@ -113,6 +113,37 @@ pack, so the brawl pulls the field onto you.
 - It keeps its own kind's model, moves and special (shooters fire at enemies). Its look: a red-orange
   rage aura (wider and brighter than an Elite's gold, `Rampage.AURA_*`) and a rage-orange nameplate.
 
+## Threat points (step 396)
+What an enemy is worth when a fight is put together: **how much pressure it puts on a player of its own level**, a Gristlehop = 1.
+`Encounter.THREAT` (measured) + `THREAT_BONUS` (by hand) × `VARIANT_THREAT`; `Encounter.cost_of(kind, variant)`. It replaced a guess per role (step 41).
+
+- **Measured:** `tools/threat_table.gd` lets each kind's own brain fight the build its region expects, alone, and weighs the hits as the balance
+  report's skilled player takes them. Points = √(damage a second × how long it lasts), against a Gristlehop's at the same level.
+- **By hand**, because a fight alone can't show it: orders +1.5 (commanders), underlings +1.1, wards +0.8 (Hexlantern), Bind +0.5 (Hollowstump +0.2), a front guard +0.5.
+- **Ranks:** Rare ×1.9, Elite ×3.5, Super Elite ×7.8 (nine kinds measured). Random ranks roll when an enemy spawns, on top of the budget.
+- **Level and mode are not in it.** They scale the whole fight; a point means the same in every region.
+
+| Points | Kinds (bonus included) |
+|---|---|
+| under 1 | Leechling 0.3, Gullrake / Skyrake / Splicerling 0.5, Tidepot / Tidemoth / Starmote 0.6, Rustcarapace / Reedlash 0.8, Starstag 0.9 |
+| 1 to 1.5 | Gristlehop 1, Siltmaw / Mender / Repair Drone 1.1, Stormwing / Gloomtoad 1.2, Rootstalker / Sentry / Dawn Lion 1.3, Hollowstump / Warden / Guard Drone / Prism Sentry 1.5 |
+| 1.6 to 2 | Brinecrab Sentinel / Sporewing / Aurorawing 1.6, Cablestalker / Voltoad 1.7, Cloudmaw / Comet Toad 1.8, Mirebulb / Starshell Sentinel / Voidstalker 1.9, Hexlantern / Bulwark 2 |
+| commanders | Warcaller 2.8, Bogmarshal / Overseer 3.3, Zenith Marshal 3.5 |
+
+**A fight costs its points squared.** `threat_table.gd -- packs` plays every recipe's first wave to the end: a skilled player loses about
+0.9% of max HP × points² (exponent 1.99 over 50 recipes, correlation 0.82), so one more body matters most in a big pack. Each recipe says how hard it
+means to press (`"size"`, `Encounter.SIZES`), judged on its heaviest wave on Normal without a rolled commander, and a unit test holds it there:
+
+| Size | Points | Costs a skilled player about |
+|---|---|---|
+| light | 2 to 4.5 | up to 18% of max HP |
+| standard | 4.5 to 8 | 18 to 57% |
+| heavy | 8 to 11 (region 3: 13.75) | 57 to 110% |
+
+Budgets a wave: 11 / 15 / 17 / 18 (Nightmare used Very Hard's 17 before). **Where the points miss:** swarms and pinners cost less than they say (`swarm` ×0.3,
+`aw_tank_row` ×0.4, `fen_cocoon` ×0.4: attack slots cap how many strike), a few more (`fen_kill_zone` ×2.8, `sky_elite` ×2). Use them to size a fight, then
+judge the room with a balance run. Rewards are not set from them.
+
 ## On-death effects (step 46)
 A few kinds change the fight when they die, so you have to move off the body. Only a few: if every
 kind burst on death, every kill would turn into a chore. With step 45's bigger packs, these few

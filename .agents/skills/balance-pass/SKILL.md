@@ -21,6 +21,9 @@ and the mode-raised floor). Enemy HP or defence changes need nothing more than t
 Start there for "too easy / too hard" after region 1, and judge a change on all three tiers, never on one save. The builds are data in `tools/build_stages.gd`; after editing
 `expected`, run it with `-- write=fixtures` (the later regions' bot starts). Numbers in GDD 09 from before step 369 used the starter kit there: don't compare across.
 
+**Is a pack too light or too heavy?** (step 396, GDD 08 Threat points) `Encounter.recipe_points(id)`, or play them all with `tools/threat_table.gd -- packs seeds=4`
+(about 10 min; background): cost should sit near 0.9% × points². Without `packs` it measures the kinds themselves (`-- secs=45 seeds=5`, 6 min; `variant=1..3`).
+
 ## 2. Runs (minutes; background; one watcher)
 ```
 . tools/sh/env.sh

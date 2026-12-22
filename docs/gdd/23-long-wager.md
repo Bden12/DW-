@@ -52,7 +52,8 @@ it too. The Gate Disk does not work inside.
 | 20 | x5.2 | x2.6 |
 | 30 | x12 | x4.2 |
 
-- **Bodies:** early waves grow by enemy count, using the `Encounter` budgets. At most about 16 are alive at once (the
+- **Bodies:** early waves grow by enemy count, using the `Encounter` budgets (threat points, GDD 08; a fight costs its points squared, so
+  +40% points is about twice the pressure). At most about 16 are alive at once (the
   `crowd` scenario is already over its draw-call budget, docs/perf); the rest arrive as reinforcements. Attack
   slots stay as they are, so a crowd means more to manage, not more hits at once.
 - **Sustain:** a small heal at each break and about 5 disk uses per run, so disks can't carry an endless run.
