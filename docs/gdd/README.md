@@ -30,6 +30,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (design: an endless dark mine behind a lantern beetle; depth 12 opens region 2) |
 | 21 | [Polish: region 1 finished](21-polish.md) (design: readability, camp, environment, music, VFX, onboarding and goals, ranked) |
 | 22 | [Builds: making choices matter](22-builds.md) (built: triggers and statuses, % chips, weapon perks, two relic slots, form trees and ascendancy, element trees, Distorted dungeons; plan in [PLAN-builds](../PLAN-builds.md)) |
+| 23 | [The Long Wager](23-long-wager.md) (design, not built: endless arena waves, a modifier pick after each, cash out or risk the whole pot) |
 
 What comes next and in what order: [the roadmap](../ROADMAP.md).
 
@@ -65,4 +66,5 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Dungeon event**: a rolled mini-event in a dungeon alcove, like a field event (GDD 09).
 - **Boss unique**: a relic only one boss or mini-boss drops, with a small chance and pity (GDD 06).
 - **Masterwork (Mk)**: Forge upgrades of any piece, Mk 1-10 (GDD 06).
+- **Long Wager / Wagermarks / stake**: the endless arena gamble, its currency, and the extra pay a modifier adds to later waves (GDD 23, not built).
 - **Mastery perk**: a weapon-family perk, unlocked by tech or rolled on a drop (GDD 06 Weapon perks).

@@ -655,7 +655,7 @@ func _check_pups() -> void:
 		var w: int = open[rng.randi() % open.size()]
 		var pup := SliceContent.make_enemy("Spout Pup") as SpoutPup
 		pup.setup("Spout Pup", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
-		pup.dmg_mult *= dmg_mult
+		pup.dmg_mult *= summon_dmg()
 		pup.windup_mult = 1.0 if mode == Enums.Mode.NORMAL else (0.65 if mode == Enums.Mode.NIGHTMARE else (0.75 if mode == Enums.Mode.VERY_HARD else 0.85))
 		get_parent().add_child(pup)
 		pup.rise_at(well_centers(obelisk)[w], w)

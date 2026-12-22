@@ -19,6 +19,8 @@ const RUN_DISKS := 4
 const DISK_AT := 0.35
 ## The skilled player (GDD 09 Balance model): steps out of 3/4 of the telegraphs, and of the
 ## blows and shots it could guard, parries a quarter, guards half and eats a quarter.
+## A single blow of this share of max HP or more is printed with what caused it.
+const BIG_BLOW := 0.35
 const DODGE_TAKEN := 0.25
 const PARRIED := 0.25
 const GUARDED := 0.5
@@ -273,14 +275,46 @@ func _on_hit_taken(_w, r: Dictionary, landed: bool = true) -> void:
 		h.trap = h.get("trap", 0.0) + dmg / real_hp
 	# Step 385: which kind the skilled player's damage comes from, and the biggest single blow.
 	var by: String = r.get("by", "trap" if r.get("hazard", false) else ("status" if r.get("dot", false) else "other"))
+	if by == "status":
+		by = "drain" if r.get("drain", false) else _worst_status()
 	var src: Dictionary = h.get("by", {})
 	var row: Array = src.get(by, [0.0, 0, 0.0])   # skilled share, hits, biggest blow
 	src[by] = [row[0] + dmg / real_hp * skill, row[1] + 1, maxf(row[2], dmg / real_hp)]
 	h.by = src
+	if dmg / real_hp >= BIG_BLOW and not r.get("hazard", false):   # step 390: what makes one room a run spike
+		_print_big(area, by, dmg / real_hp, r)
 	_hits[area] = h
 	_sim_hit("bot", dmg / real_hp, area, real_hp)
 	_sim_hit("dodger", dmg / real_hp * (1.0 if plain else DODGE_TAKEN), area, real_hp)
 	_sim_hit("skilled", dmg / real_hp * skill, area, real_hp)
+
+
+## Step 390: everything that feeds one very big blow: who threw it, its trait and buffs, and what the player had left to stop it.
+func _print_big(area: String, by: String, share: float, r: Dictionary) -> void:
+	var p: PlayerController = arena.player
+	var e := p._last_attacker as Enemy if is_instance_valid(p._last_attacker) else null
+	var who := "attacker gone"
+	if e:
+		who = "%s Lv %d %s traits [%s] STR %d dmg x%.2f" % [e.kind, e.level, Enums.Variant.keys()[e.variant], EliteTraits.describe(e.traits),
+			roundi(e.stats.strength), e.dmg_mult]
+	print("BIG BLOW %s: %s took %d%% of HP (telegraphed %s, crit %s, blocked %s) | last attacker %s | player DEF %d SPI %d, statuses %s" % [area, by,
+		roundi(share * 100.0), r.get("telegraphed", false), r.get("crit", false), r.get("blocked", false), who, roundi(p.stats.defense),
+		roundi(p.stats.spirit), p.statuses.active.keys().map(func(k): return Enums.Status.keys()[k])])
+
+
+## Step 390: which status a tick of damage over time mostly comes from.
+func _worst_status() -> String:
+	var active: Dictionary = arena.player.statuses.active
+	var worst := "status"
+	var most := 0.0
+	for k in active:
+		var sum := 0.0
+		for d in active[k].dps:
+			sum += d
+		if sum > most:
+			most = sum
+			worst = "status %s" % String(Enums.Status.keys()[k]).to_lower()
+	return worst
 
 
 ## The share of a hit the skilled player still takes: traps and telegraphs are mostly stepped out of;

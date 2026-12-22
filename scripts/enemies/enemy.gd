@@ -327,7 +327,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		at.hp *= float(Tuning.KIND_HP.get(p_kind, Tuning.ROLE_HP.get(Encounter.role(p_kind), 1.0)))
 	at.defense *= m.def
 	at.spirit *= m.def
-	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode)
+	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode) * Difficulty.elite_dmg_mult(variant, mode)
 	if d.get("boss", "") == "":
 		dmg_mult *= Tuning.regular_dmg(level)
 	cd_rate = float(m.get("cd", 1.0))
@@ -982,8 +982,8 @@ func _volatile_blast() -> void:
 		for p in tree.get_nodes_in_group("players"):
 			var pc := p as Combatant
 			if pc and not pc.is_dead() and AttackTelegraph.point_in_circle(pc.global_position, center, radius, pc.telegraph_margin()):
-				pc.receive(DamageCalc.roll(hit_rng,
-					DamageCalc.unblockable(raw, pc.stats.spirit, pc.stats.get_res(elem)), false)))
+				pc.receive(GroupTactics.blast_hit(pc, DamageCalc.roll(hit_rng,
+					DamageCalc.unblockable(raw, pc.stats.spirit, pc.stats.get_res(elem)), false), "Volatile blast")))
 
 
 # --- Brain --------------------------------------------------------------------------
@@ -4744,6 +4744,12 @@ func _raise_alarm() -> void:
 	alarm_seen.emit(self)
 	if is_inside_tree():
 		get_tree().call_group("alarm_listeners", "sentry_spotted", self)
+
+
+## What a boss's summon takes over of its damage (a Distorted run's empowering). Not the mode's share: the summon's own `setup` has
+## that already, and until step 390 it counted twice (a Spout Pup hit x2.6 on Hard and x7.8 on Nightmare instead of x1.6 and x2.8).
+func summon_dmg() -> float:
+	return dmg_mult / Difficulty.mode_dmg_mult(mode)
 
 
 ## Step 388: a boss asks this as it picks its next move. 0 = not now (always on Normal): do one of its own. Else its extra

@@ -207,8 +207,8 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 		Sfx.play("blast", center + Vector3(0, 0.5, 0), -2.0)
 		for n in flash_victims(tree, center, radius):
 			var c := n as Combatant
-			c.receive(DamageCalc.roll(hit_rng, DamageCalc.unblockable(raw, c.stats.spirit,
-				c.stats.get_res(Enums.Element.FIRE)), false))
+			c.receive(blast_hit(c, DamageCalc.roll(hit_rng, DamageCalc.unblockable(raw, c.stats.spirit,
+				c.stats.get_res(Enums.Element.FIRE)), false), "Flashfire"))
 			if not c.is_dead():
 				c.apply_status(Enums.Status.BURN, raw * 0.5)
 		for ref in fields:
@@ -216,6 +216,16 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 			if field != null:
 				field.end())
 	return t
+
+
+## Step 390: a blast behind a red circle that belongs to nobody any more (a flashfire, a Volatile corpse): marked as telegraphed, named
+## for the balance report, and never more than Tuning.BLAST_CAP of a player's HP. Enemies take it whole.
+static func blast_hit(who: Combatant, result: Dictionary, by: String) -> Dictionary:
+	result["telegraphed"] = true
+	result["by"] = by
+	if not who is Enemy:
+		result.damage = mini(int(result.damage), maxi(1, roundi(who.stats.hp * Tuning.BLAST_CAP)))
+	return result
 
 
 ## Everyone a flashfire at `center` catches: players and enemies alike.

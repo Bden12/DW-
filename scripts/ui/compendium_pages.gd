@@ -54,12 +54,12 @@ static func modifier_entries(c: Dictionary) -> Array:
 		for md in Enums.Mode.values():
 			var o := VariantRoller.odds(md)
 			odds.append(B.pct(o[v - 1]) if v > 0 else "-")
-		rows.append([Enums.VARIANT_NAMES[v], B.mult(Tuning.VARIANT_SIZE[v]), B.mult(m.hp), B.mult(m.dmg), B.mult(m.def), B.mult(m.reward),
+		rows.append([Enums.VARIANT_NAMES[v], B.mult(Tuning.VARIANT_SIZE[v]), B.mult(m.hp), B.mult(m.dmg * Difficulty.elite_dmg_mult(v, cur)), B.mult(m.def), B.mult(m.reward),
 			B.mult(m.cd), str(m.traits)])
 		orows.append([Enums.VARIANT_NAMES[v]] + odds)
 	var body := B.p("Every enemy that spawns rolls a rank. Higher ranks are bigger, tougher, hit harder, act sooner and pay much more. Their name shows the rank, and so does their size.")
 	body += B.table(["Rank", "Size", "HP", "Dmg", "DEF", "Reward", "Pace", "Traits"], rows)
-	body += B.note("Pace is how fast its attacks come round again. Rewards are XP, shards and gold. Elites and Super Elites also drop better items: see Item rarity and grades.")
+	body += B.note("Pace is how fast its attacks come round again. On Nightmare, Elites and Super Elites hit at %s of their usual damage, because the mode raises it so far. Rewards are XP, shards and gold. Elites and Super Elites also drop better items: see Item rarity and grades." % B.pct(Tuning.ELITE_MODE_DMG[-1]))
 	body += B.h("Chance to roll each rank, per spawn")
 	body += B.table(["Rank"] + Enums.MODE_NAMES.map(func(n): return n), orows)
 	var ref := Compendium.enemy_numbers(Compendium.REF_KIND, c.enemy_level, cur, Enums.Variant.ELITE)

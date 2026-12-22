@@ -36,6 +36,9 @@ python3 tools/balance_report.py /tmp/run*.log
 - **Hard:** `--spire --normal-only --stage hard[:thin|strong] [--line magmaul] [--lv N]` (also with `--region`) starts the bot as that `BuildStages` row in its mode
   (step 385); the old Hard run after a Normal Spire uses a starter kit, ignore it. The report's `N:` rows are then Hard's.
 
+- **Very Hard, Nightmare:** same, `--stage very_hard` / `nightmare` (regions: `--lv 88-94` / `99`). `BIG BLOW` lines name the attacker, rank and traits behind every
+  blow of 35%+ of max HP: read them before tuning a room that spikes (it is nearly always a random Super Elite). `tools/special_hits.gd` prints that share per stage in seconds.
+
 ## 3. Read it against the targets (GDD 09: Balance pass, Balance model, Boss balance)
 - Targets are for the **skilled** player (dodges, guards, parries); the plain dodger and the bot
   (never dodges, immortal in the dungeon) are the floor and ceiling.
