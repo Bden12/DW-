@@ -685,7 +685,13 @@ const XP_EXP := 1.6
 const TECH_CAP := 3000.0
 ## 0.22 (was 1.2, 3.0, 2.25). Step 195, playtest 2: "almost 1200 blast after the second region". On the curve below, the same
 ## hits give 1200 tech at 1.2 and about 400 at 0.22 (the gain integral is 5.6x smaller at 400 than at 1200).
-const TECH_PER_HIT := 0.22
+## Step 373 (owner, after a Normal clear at about 530 tech): 0.22 -> 0.24, a little faster everywhere.
+const TECH_PER_HIT := 0.24
+## Step 373 (owner): hits on enemies over this level raise a weapon's tech faster while it is under Delta's requirement, so
+## Delta (800) opens around the middle of Hard. Weapon types only, not Cast.
+const TECH_LATE_ENEMY_LV := 55
+const TECH_LATE_BELOW := 800.0
+const TECH_LATE_MULT := 1.35
 const SPECIALTY_MULT := 2.0
 const BLOCKED_TECH_MULT := 0.5
 ## Catch-up tech (B12, GDD 04): a weapon type whose tech is below CATCHUP_FRACTION of your best
