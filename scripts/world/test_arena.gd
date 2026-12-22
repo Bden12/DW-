@@ -536,6 +536,9 @@ func _on_gate_requested(p: PlayerController) -> void:
 	if in_wager():
 		hud.message("The Gate Disk can't open here. Cash out between waves instead.", 4.0)
 		return
+	if in_deep():
+		hud.message("The Gate Disk can't open here. Climb out by the way up, or leave from the menu.", 4.0)
+		return
 	if in_fault():
 		hud.message("The Gate Disk can't open here. Leave through the way out, or from the menu.", 4.0)
 		return
@@ -881,6 +884,7 @@ func _make_dungeon() -> void:
 			autosave()
 			hud.message("The waystone wakes. Come back through the citadel's door and you will stand here, before the orrery.", 7.0))
 	dungeon.portal_used.connect(_on_portal_used)
+	dungeon.shaft_used.connect(ask_descend)
 	dungeon.travel_requested.connect(func(p, at, question):
 		if menu.is_open() or p.is_dead():
 			return
@@ -1249,6 +1253,8 @@ func _timer_text() -> String:
 		return wager.panel_text()
 	if in_fault():
 		return (dungeon as FaultDungeon).fault.panel_text()
+	if in_deep():
+		return (dungeon as DeepDungeon).panel_text()
 	if is_instance_valid(field) and field is AetherworksField and (field as AetherworksField).runs != null:
 		var run_line: String = (field as AetherworksField).runs.timer_text()
 		if run_line != "":
@@ -1273,6 +1279,10 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 		if r.room_id == &"boss":   # step 330: the Lunarch's open isles (no gates, no camera frame)
 			hud.banner(dungeon.boss_title)
 			get_tree().create_timer(2.0, false).timeout.connect(func(): hud.banner(""))
+			return
+		if in_deep():
+			hud.message("The walls wake! Fight in the light.", 3.0)
+			_stinger(&"ambush")
 			return
 		hud.message("Enemies drop from above!", 3.0)
 		return
@@ -1367,7 +1377,7 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	hud.message("The chest creaks open.", 3.0)
 	_stinger(&"chest")
 	var in_field := is_instance_valid(field) and (chest.get_parent() == field or chest.get_parent() == field.siege)
-	var lvl := field_level() if in_field else dungeon_level(_run_mode())
+	var lvl := field_level() if in_field else (deep_level() if in_deep() else dungeon_level(_run_mode()))
 	var best := 0
 	var best_color: Color = LootFactory.RARITY_COLORS[0]
 	for d in loot.roll_drops(rng, chest.loot_table, lvl, _run_mode(), 0 if in_field else dungeon.overload):
@@ -1431,6 +1441,15 @@ func _on_portal_used(p: PlayerController) -> void:
 	if in_fault():
 		_leave_place(_fault_line())
 		return
+	if in_deep():
+		_leave_place(_bank_deep(1.0))
+		return
+	_finish_dungeon()
+	go_to_hub.call_deferred(p)
+
+
+## Writes the clear of the dungeon in play: records, the Distorted or Overload result, what it opens, and the banner.
+func _finish_dungeon() -> void:
 	var bag_before := progress.inventory.capacity
 	last_result = dungeon.run.finish(progress)
 	if dungeon.distortion:
@@ -1454,7 +1473,6 @@ func _on_portal_used(p: PlayerController) -> void:
 	line += "  ·  secrets %d / %d" % [dungeon.secrets_found, dungeon.secrets_total()]
 	hud.message(line, 10.0)
 	get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner(""))
-	go_to_hub.call_deferred(p)
 
 
 # --- Rewards ----------------------------------------------------------------------------------
@@ -1928,10 +1946,10 @@ func _leave_wager(line: String) -> void:
 ## Back to camp from a place the camp itself opens (the Wager's arena, an Aether Fault): no field, no parked run.
 func _leave_place(line: String) -> void:
 	ScreenTransition.run(self, player, "Frontier Camp", func():
-		var place: Node3D = wager if in_wager() else (dungeon if in_fault() else null)
+		var place: Node3D = wager if in_wager() else (dungeon if in_fault() or in_deep() else null)
 		if place == null:
 			return
-		if in_fault():
+		if place == dungeon:
 			dungeon.run.abandon()
 		remove_child(place)
 		place.queue_free()
@@ -2063,6 +2081,128 @@ func _fall_in_fault() -> void:
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func(): _respawn(true))
 
 
+# --- The Lantern Deep (step 404; GDD 20) ---------------------------------------------------------
+
+var _deep_look := false
+
+
+func in_deep() -> bool:
+	return is_instance_valid(dungeon) and dungeon is DeepDungeon
+
+
+## The Spire's shaft: going down ends the Spire run as its portal does (loot swept up, the clear written).
+func ask_descend(p: PlayerController) -> void:
+	if menu.is_open() or p.is_dead() or not is_instance_valid(dungeon) or dungeon.portal == null:
+		return
+	menu.footer = Callable()
+	menu.ask("Climb down into the Lantern Deep?", "The Spire counts as cleared, and what still lies here comes with you. Below is an old mine, and the dark in it hurts: stay by the Glimmerwick's lamp. Afterwards the Realm Portal in camp takes you back down.",
+		"Yes, go down", "Not yet", func():
+			if not is_instance_valid(dungeon) or player.is_dead():
+				return
+			ScreenTransition.run(self, player, DeepDungeon.NAME, func():
+				var left := Pickup.sweep(get_children(), player, dungeon.layout.bounds())
+				_finish_dungeon()
+				hud.banner("")
+				if not left.is_empty():
+					hud.message("Bag full: left behind %s." % ", ".join(left), 8.0, true)
+				go_to_hub(player)
+				enter_deep(player)))
+
+
+## Down into the Deep from camp, as into a Fault: the camp waits out of the tree.
+func enter_deep(p: PlayerController) -> bool:
+	if region != &"" or in_deep() or in_fault() or in_wager():
+		return false
+	if menu.is_open():
+		menu.close()
+	if camp.is_inside_tree():
+		remove_child(camp)
+	if music:
+		music.stop()
+	_clear_loose()
+	region = &"deep"
+	_disk_base = -1
+	progress.deep_open = true
+	var d := DeepDungeon.new()
+	d.prepare(1, mode, rng.randi())
+	d.entry_level = Difficulty.entry_level(progress.level, mode)
+	dungeon = d
+	add_child(d)
+	d.room_sealed.connect(_on_room_sealed)
+	d.room_cleared.connect(_on_room_cleared)
+	d.enemy_spawned.connect(_track_enemy)
+	d.chest_opened.connect(_on_chest_opened)
+	d.portal_used.connect(_on_portal_used)
+	d.exit_requested.connect(ask_leave_deep)
+	d.said.connect(func(text): hud.message(text, 6.0))
+	d.glass_found.connect(func(n, total): hud.message("+%d deepglass (%d this trip)" % [n, total], 3.0))
+	d.finished.connect(_on_deep_held)
+	d.run_started.connect(func(): hud.message("The Glimmerwick sets off. Keep to its light: the dark here is the Hush, and it hurts.", 7.0, true))
+	for r in d.rooms + d.triggers:
+		r.wave_started.connect(_on_wave_started)
+	hud.minimap.rects = d.map_rects
+	hud.minimap.start_trip(d.layout.bounds())
+	hud.minimap.event_marks = []
+	hud.siege = null
+	hud.boss = null
+	_place(p, d.arrival_point())
+	_frame_map()
+	d.exit_door.disarm()
+	Sfx.play("void_pass", p.global_position, 0.0, 0.9, true)
+	return true
+
+
+## The level the Deep's enemies stand at (and its chests roll at).
+func deep_level() -> int:
+	var d := dungeon as DeepDungeon
+	return Difficulty.enemy_level(d.zone_min + d.depth - 1, d.zone_max,
+		progress.level if d.mode == Enums.Mode.NORMAL else d.entry_level, d.mode)
+
+
+func _on_deep_held() -> void:
+	progress.deep_best = maxi(progress.deep_best, (dungeon as DeepDungeon).depth)
+	_stinger(&"cleared")
+	_brief_banner("The lampstead is lit")
+	hud.message("You held the light. A chest, and a way up.", 7.0, true)
+
+
+## Banks a share of the trip's deepglass (`_leave_place` then saves). Returns the line to say in camp. Pays once a trip.
+func _bank_deep(share: float) -> String:
+	var d := dungeon as DeepDungeon
+	var kept := floori(d.glass * share)
+	var lost := d.glass - kept
+	d.glass = 0
+	progress.deepglass += kept
+	return "Back in camp with %d deepglass%s. You hold %d." % [kept, "" if lost == 0 else " (%d lost to the dark)" % lost,
+		progress.deepglass]
+
+
+func _deep_share() -> float:
+	return 1.0 if (dungeon as DeepDungeon).done else Tuning.DEEP_LOST_KEEP
+
+
+func ask_leave_deep(p: PlayerController) -> void:
+	if not in_deep() or menu.is_open() or p.is_dead():
+		return
+	menu.footer = Callable()
+	menu.ask("Leave the Lantern Deep?", "The lampstead is held: you keep all the deepglass from this trip." if _deep_share() >= 1.0
+			else "The trip ends here, and you keep half the deepglass from it.",
+		"Yes, climb out", "No, stay", func():
+			if in_deep() and not player.is_dead():
+				_leave_place(_bank_deep(_deep_share())))
+
+
+## Knocked out below: the beetle carries you home with half the deepglass (all of it once the lampstead is held).
+func _fall_in_deep() -> void:
+	var line := _bank_deep(_deep_share())
+	hud.banner("Knocked out!\nThe Glimmerwick carries you home")
+	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func():
+		_respawning = false
+		hud.banner("")
+		player.revive()
+		_leave_place(line))
+
+
 # --- Knock-out --------------------------------------------------------------------------------
 
 func _on_player_died(_who: Combatant) -> void:
@@ -2075,6 +2215,9 @@ func _on_player_died(_who: Combatant) -> void:
 		return
 	if in_fault():
 		_fall_in_fault()
+		return
+	if in_deep():
+		_fall_in_deep()
 		return
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
@@ -2135,7 +2278,7 @@ func surface_at(p: Vector3) -> String:
 func zone_at(p: Vector3) -> String:
 	if region == &"":
 		return "camp"
-	if in_wager() or in_fault():
+	if in_wager() or in_fault() or in_deep():
 		return "dungeon"   # its light, its sound, its score
 	# The Spire lies far north of the field: anything north of halfway between them is the Spire.
 	if p.z < (DrownedSpire.ENTRANCE_Z + SaltmereFlats.TOP_Z) * 0.5:
@@ -2172,6 +2315,16 @@ func _update_zone(delta: float) -> void:
 
 ## Blends the environment between the Spire's look (0) and outdoors (1).
 func apply_look(t: float) -> void:
+	if in_deep():
+		if not _deep_look:
+			_deep_look = true
+			WorldLook.apply(_env, _sun, 0.0)
+			WorldLook.apply_deep(_env, _sun)
+			_lantern_set(false)
+		return
+	if _deep_look:
+		_deep_look = false
+		WorldLook.leave_deep(_env, _sun)
 	var def := RegionDef.by_id(region) if region != &"" else null
 	WorldLook.apply(_env, _sun, t, def.look if def else {})
 	# Lanternlight (Distorted, GDD 22): only the Spire-side light dims; the outdoor look is untouched.

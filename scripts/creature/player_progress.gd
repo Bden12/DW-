@@ -92,6 +92,11 @@ var wager_pending: Dictionary = {}
 var fault_key := 0
 var fault_best := 0
 var fault_time := 0.0
+## Step 404 (GDD 20), the Lantern Deep: whether you have been down (the Realm Portal then takes you), the deepglass
+## banked, and the deepest lampstead held.
+var deep_open := false
+var deepglass := 0
+var deep_best := 0
 
 
 ## The Long Wager opens with the first Zenith Sovereign kill, on any mode.

@@ -628,7 +628,16 @@ const STATUSES := {
 	Enums.Status.HASTENED: {"duration": 8.0, "move": 1.3, "buff": true, "res": Enums.Element.NEUTRAL},
 	# Step 234: left by the Sunder reaction only (no piece applies it); the duration is REACTIONS.sunder.secs.
 	Enums.Status.SUNDERED: {"duration": 4.0, "taken": 1.3, "res": Enums.Element.NEUTRAL},
+	# Step 404 (GDD 20): the Lantern Deep's dark. DeepHush builds, drains and clears it (DEEP_HUSH); this is the HUD's share.
+	Enums.Status.HUSH: {"duration": 0.5, "stacks": 10, "res": Enums.Element.DARK},
 }
+## Step 404 (GDD 20), the Lantern Deep. The Hush: seconds of grace out of the light, stacks a second after it, the most
+## stacks, the share of max HP a second each one drains, and stacks a second any light takes off.
+const DEEP_HUSH := {"grace": 2.0, "rate": 1.0, "max": 10, "share": 0.008, "fade": 4.0}
+const DEEP_LEVELS := Vector2i(14, 60)   # the first depth's enemy levels: they follow yours
+const DEEP_SEAM_GLASS := [3, 6]         # deepglass from a seam by the road, and out in a dark pocket
+const DEEP_TRIP_GLASS := 10             # for holding the lampstead
+const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per
 ## hit, on_crit_only]. Low on purpose: gear, chips and tree nodes raise it later. Read by

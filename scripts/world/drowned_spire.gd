@@ -121,6 +121,7 @@ const DRESSING := {
 
 ## The boss arena's pylon and wells (GDD 18).
 var crown_chamber: CrownChamber
+var shaft: DeepShaft
 ## Rooms whose Tidepot springs the Treasure trap recipe (step 41): the dead end behind the Sluiceguard.
 const TRAPS := ["d"]
 ## The Brinecrab Sentinel on the key door (step 41).
@@ -475,6 +476,10 @@ func open_portal() -> ReturnPortal:
 	portal.position = layout.room_center("L") + Vector3(0, 0, 9)
 	add_child(portal)
 	portal.used.connect(func(p): portal_used.emit(p))
+	shaft = DeepShaft.new()      # step 404 (GDD 20): the floor gives way over the old mine
+	shaft.position = layout.room_center("L") + Vector3(6.3, 0, 0)   # between the wells, clear of the pylon and the south wall
+	add_child(shaft)
+	shaft.used.connect(func(p): shaft_used.emit(p))
 	return portal
 
 

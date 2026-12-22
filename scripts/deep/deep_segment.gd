@@ -29,9 +29,11 @@ const MAP := [
 ]
 const ORIGIN := 9
 ## The lampway's bends, in map units (a cell is 1 wide; 9.0, 3.0 is a corner, 9.5, 3.5 that cell's middle).
-const WAY := [Vector2(7.0, 17.7), Vector2(7.0, 15.7), Vector2(7.3, 14.4), Vector2(8.4, 13.1), Vector2(9.2, 11.7),
+const WAY := [Vector2(6.75, 16.6), Vector2(7.0, 15.7), Vector2(7.3, 14.4), Vector2(8.4, 13.1), Vector2(9.2, 11.7),
 	Vector2(9.9, 10.4), Vector2(10.0, 8.7), Vector2(9.8, 6.9), Vector2(9.5, 5.2), Vector2(9.5, 3.7)]
 const STEAD := Vector2(9.5, 3.7)
+## Where the beetle halts on the way (the nearest point of its road).
+const STOPS := [Vector2(7.6, 14.1), Vector2(9.0, 12.0)]
 ## Standing water: [column, row, radius m].
 const POOLS := [[4.1, 11.1, 5.6], [6.1, 12.1, 3.4], [5.0, 9.9, 2.6], [7.5, 10.9, 3.1], [7.9, 11.9, 1.9], [9.6, 13.7, 1.5], [12.9, 14.6, 1.8], [10.7, 8.1, 1.6],
 	[14.9, 8.4, 1.7], [3.6, 3.9, 2.0], [7.8, 2.0, 2.0], [16.8, 2.9, 1.5], [6.5, 17.2, 1.1]]
@@ -45,7 +47,8 @@ const PIECES := [
 	["cart", 8.6, 6.55, -30, 1.0], ["stores", 6.06, 16.8, 90, 1.0], ["tools", 7.94, 17.0, -90, 1.0],
 	["stores", 11.9, 5.5, -90, 1.0], ["tools", 8.3, 1.06, 0, 1.0],
 	["crook_lamp", 7.75, 15.2, 205, 1.0], ["crook_lamp", 9.22, 9.6, 0, 1.0], ["crook_lamp", 9.8, 13.1, 150, 1.0],
-	["crook_lamp_lit", 7.55, 11.35, 160, 1.0], ["planks", 7.0, 11.75, 82, 1.2], ["planks", 6.0, 11.5, 66, 1.2],
+	["crook_lamp", 7.55, 11.35, 160, 1.0], ["crook_lamp", 15.4, 8.2, 200, 1.0], ["crook_lamp", 5.6, 4.35, 150, 1.0],
+	["planks", 7.0, 11.75, 82, 1.2], ["planks", 6.0, 11.5, 66, 1.2],
 	["column", 5.5, 11.1, 20, 1.15], ["column", 7.7, 2.3, 0, 1.0], ["column", 11.4, 2.3, 40, 1.0],
 	["seam_a", 3.6, 9.06, 0, 1.2], ["seam_b", 3.0, 3.06, 0, 1.2], ["seam_a", 2.06, 4.4, 90, 1.3], ["seam_b", 10.3, 1.06, 0, 1.15],
 	["seam_c", 2.7, 5.4, 30, 1.2], ["seam_b", 19.94, 7.9, -90, 1.2], ["seam_c", 18.5, 7.5, 0, 1.0], ["seam_a", 6.06, 14.6, 90, 0.9],
@@ -65,6 +68,9 @@ var beetle: Glimmerwick
 var road: Curve3D
 var stead_lamps: Array[OmniLight3D] = []
 var stead_circle := {}
+var seams: Array[DeepSeam] = []
+var waylamps: Array[DeepWaylamp] = []
+var cracked: DeepCrackedSeam
 var _batches := {}
 var _points: Array[Vector3] = []
 
@@ -81,7 +87,10 @@ func _ready() -> void:
 	_lamps()
 	beetle = Glimmerwick.new()
 	add_child(beetle)
-	beetle.set_road(road, [], light)
+	var halts: Array[float] = []
+	for s: Vector2 in STOPS:
+		halts.append(road.get_closest_offset(spot(s.x, s.y)))
+	beetle.set_road(road, halts, light)
 	beetle.arrived.connect(light_stead)
 
 
@@ -131,8 +140,9 @@ func _put(id: StringName, at: Vector3, yaw: float, k: float) -> void:
 func _dress() -> void:
 	for p in PIECES:
 		var at := spot(p[1], p[2])
-		_put(StringName(p[0]), at, deg_to_rad(p[3]), p[4])
 		_points.append(at)
+		if not _live(StringName(p[0]), at, deg_to_rad(p[3]), p[4]):
+			_put(StringName(p[0]), at, deg_to_rad(p[3]), p[4])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 402
 	# Along the walls: fallen rock, stone teeth, props holding the roof.
@@ -189,15 +199,43 @@ func _dress() -> void:
 		add_child(inst)
 
 
+## Pieces you can use are nodes of their own; the rest is batched. True if `id` is one.
+func _live(id: StringName, at: Vector3, yaw: float, k: float) -> bool:
+	var n: Node3D
+	if id == &"seam_cracked":
+		cracked = DeepCrackedSeam.new()
+		n = cracked
+	elif id == &"crook_lamp":
+		var w := DeepWaylamp.new()
+		w.light = light
+		w.radius = LAMP_RADIUS
+		w.omni = _omni(at + Vector3(0, 2.0, 0), DeepKit.WICK, 0.0, 7.5)
+		waylamps.append(w)
+		n = w
+	elif String(id).begins_with("seam"):
+		var s := DeepSeam.new()
+		s.piece = id
+		# Out in the pockets, away from the road, the seams are richer.
+		s.amount = Tuning.DEEP_SEAM_GLASS[1 if road.get_closest_point(at).distance_to(at) > 14.0 else 0]
+		s.glow = _omni(at + Basis(Vector3.UP, yaw) * Vector3(0, 0.9, 0.8), DeepKit.GLASS, 0.75, 4.2)
+		seams.append(s)
+		n = s
+	else:
+		return false
+	n.position = at
+	n.rotation.y = yaw
+	if id != &"seam_cracked":
+		n.scale = Vector3.ONE * k
+	add_child(n)
+	return true
+
+
 ## Real light only where a flame or a big seam is: small, shadowless, and few (docs/perf).
 func _lamps() -> void:
 	for l in LIT:
-		var at := spot(l[0], l[1])
-		light.add_lamp(null, LAMP_RADIUS, 1.0, at)
-		_omni(at + Vector3(0, 2.0, 0), DeepKit.WICK, 2.4, 7.5)
-	for p in PIECES:
-		if String(p[0]).begins_with("seam"):
-			_omni(spot(p[1], p[2]) + Basis(Vector3.UP, deg_to_rad(p[3])) * Vector3(0, 0.9, 0.8), DeepKit.GLASS, 0.75, 4.2)
+		for w in waylamps:      # someone was here not long ago
+			if w.position.distance_to(spot(l[0], l[1])) < 0.5:
+				w.kindle(true)
 	for k in 4:
 		var a := deg_to_rad(45 + 90 * k)
 		stead_lamps.append(_omni(spot(STEAD.x, STEAD.y) + Vector3(cos(a) * 2.3, 2.7, sin(a) * 2.3), DeepKit.WICK, 0.0, 9.0))
@@ -221,5 +259,6 @@ func light_stead() -> void:
 	for i in stead_lamps.size():
 		var t := create_tween()
 		t.tween_interval(0.28 * i + 0.01)
+		t.tween_callback(Sfx.play.bind("lamp_catch", stead_lamps[i].global_position, -3.0, 1.0 + 0.06 * i))
 		t.tween_property(stead_lamps[i], "light_energy", 2.4, 0.5).set_trans(Tween.TRANS_BACK)
 	create_tween().tween_method(func(v: float) -> void: stead_circle.power = v, 0.0, 1.0, 1.4).set_trans(Tween.TRANS_CUBIC)

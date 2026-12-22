@@ -5,6 +5,13 @@
 > to region 2: **the shaft opens under the Drowned Spire once the Leviathan falls; depths 1-12 are an optional
 > mid-game descent; beating the Lode Warden at depth 12 opens the endless, ranked Deep.** Where the text below
 > says it leads to region 2, this note wins.
+>
+> **Playable so far (step 404): one trip, depth 1** (`DeepDungeon`, `TestArena.enter_deep`). In by the shaft in the
+> Leviathan's hall, then by the Realm Portal. The Glimmerwick walks you through two stops to a last stand at the
+> lampstead. Seams, waylamps you light, sleepers in the dark pockets, a cache behind a cracked seam. Fall or leave
+> early and you keep half the deepglass. Numbers: `Tuning.DEEP_*`. **Not yet:** the glowmoss cost (nothing drops or
+> sells it, so it would lock the mode; it comes with Marrow), anything to spend deepglass on, the chart, deeper depths.
+> Check it with `tools/deep_check.gd` (`-- run`, `-- fall`); look at it with `tools/screenshot_descent.gd`.
 
 Under the Drowned Spire, an old flooded mine runs out beneath the sea. It's the only road to the
 next region. The mine is pitch dark, and the dark itself hurts. You go down behind a **Glimmerwick**,
@@ -71,7 +78,9 @@ It follows the hazard rules (GDD 14), so it's fair:
 - **Warn before it hurts.**
   - Stepping out of the light starts a 2 s grace, with the screen edge dimming and a heartbeat sound.
   - Then **Hush** stacks build, 1 per second, shown on the HUD's status row.
-  - Each stack drains a share of max HP per second, and the share grows with the stacks.
+  - Each stack drains a share of max HP per second, and the share grows with the stacks (step 404: 0.8% a stack,
+    10 at most, so about 20 s from full to nothing).
+  - You still make out the ground round your feet, cold and dim, and that patch shrinks as the stacks build.
 - **The matching resistance cuts it:** Dark resistance. That gives Dark-resist chips and armour a
   real job here.
 - **Light clears it.** Stacks fall off fast in any light (the beetle, a flare, a lit waypoint, a

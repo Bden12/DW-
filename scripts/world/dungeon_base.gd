@@ -26,6 +26,9 @@ signal exit_requested(player: PlayerController)
 @warning_ignore("unused_signal")
 signal portal_used(player: PlayerController)
 signal wall_broken
+## Step 404: the player wants to go down the shaft to the Lantern Deep.
+@warning_ignore("unused_signal")
+signal shaft_used(player: PlayerController)
 ## A secret wall fell: which one, and how many of the dungeon's secrets are found now.
 signal secret_found(mark: String, found: int, total: int)
 @warning_ignore("unused_signal")

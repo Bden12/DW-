@@ -10,6 +10,8 @@ const MAX := 12              # the shader's array
 ## Each: {node: Node3D (or null), at: Vector3, radius: float, power: float 0..1}
 var lamps: Array[Dictionary] = []
 var mat: ShaderMaterial
+var grip := 0.0            # 0..1: how far the dark has closed on the player (DeepHush.grip)
+var eyes := Vector4(0, 0, 1, 0)      # x, z, radius, strength: the little you still see round you in the dark
 var _quad: MeshInstance3D
 
 
@@ -72,5 +74,7 @@ func _process(_delta: float) -> void:
 		out.append(Vector4(s.x, s.z, l.radius, l.power))
 	while out.size() < MAX:
 		out.append(Vector4.ZERO)
+	mat.set_shader_parameter(&"grip", grip)
+	mat.set_shader_parameter(&"eyes", eyes)
 	mat.set_shader_parameter(&"lights", out)
 	mat.set_shader_parameter(&"light_count", use.size())

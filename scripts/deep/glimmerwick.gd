@@ -38,6 +38,18 @@ func _ready() -> void:
 	model.mover = self
 	model.shutters = SHUT
 	add_child(model)
+	# You walk round it, not through it. Shots pass: it must never be cover for what you aim at.
+	var body := AnimatableBody3D.new()
+	body.sync_to_physics = false
+	body.set_meta(Projectile.SHOTS_PASS, true)
+	var shape := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 1.05
+	cyl.height = 2.4
+	shape.shape = cyl
+	shape.position.y = 1.2
+	body.add_child(shape)
+	add_child(body)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mi.layers = OWN_LAYER | 1
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # from inside the lantern everything would be shade
@@ -119,6 +131,7 @@ func set_road(p_road: Curve3D, p_halts: Array[float], light: DeepLight) -> void:
 func go() -> void:
 	if state == State.WAIT or state == State.HALT:
 		state = State.CRAWL
+		Sfx.play("glim_chirr", global_position)
 
 
 func _physics_process(delta: float) -> void:
@@ -136,10 +149,12 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		if _halt < halts.size():
 			state = State.HALT
+			Sfx.play("glim_flare", global_position)
 			_halt += 1
 			halted.emit(_halt - 1)
 		else:
 			state = State.DONE
+			Sfx.play("glim_flare", global_position)
 			arrived.emit()
 
 

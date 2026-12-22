@@ -238,6 +238,9 @@ const STATUS_TEXT := {
 	Enums.Status.SUNDERED: {"what": "Its guard is broken open: it takes +30% damage from everything. Stacks with Exposed.",
 		"from": "Only your Sunder reaction (Weaken meets Exposed). Bosses are Sundered too.",
 		"cure": "It wears off by itself after a few seconds."},
+	Enums.Status.HUSH: {"what": "The dark of the Lantern Deep. Each stack drains a share of your HP every second.",
+		"from": "Standing outside the light down there for more than two seconds.",
+		"cure": "Any light: the Glimmerwick's lamp, a waylamp, the lampstead. Dark resistance softens the drain."},
 }
 
 # --- Elements, weapon types ----------------------------------------------------------------------

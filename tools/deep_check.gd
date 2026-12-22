@@ -1,0 +1,212 @@
+extends SceneTree
+## Step 404: a trip down the Lantern Deep end to end in the real scene, headless. Enemies are felled by script: this
+## checks the plumbing (the shaft, the beetle's halts, the Hush, seams, lamps, the cache, the save), not the fight.
+## Run the parts side by side: $GODOT --headless --fixed-fps 60 --path . --script res://tools/deep_check.gd -- run
+## and the same with -- fall (the way in from the Spire, a knock-out, leaving early).
+
+var arena
+var p: PlayerController
+var fails := 0
+var fall := "fall" in OS.get_cmdline_user_args()
+var SAVE := "user://deep_check_%s.json" % ("fall" if fall else "run")
+var _ticks := 0
+
+
+func _ok(cond: bool, what: String) -> void:
+	print(("PASS " if cond else "FAIL ") + what)
+	if not cond:
+		fails += 1
+
+
+func _initialize() -> void:
+	SaveService.erase(SAVE)
+	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.save_path = SAVE
+	root.add_child(arena)
+	_run.call_deferred()
+
+
+## A script error stops `_run` without ending the process: give up after a while.
+func _physics_process(_delta: float) -> bool:
+	_ticks += 1
+	if _ticks > 60 * 400:
+		print("FAIL ran out of time")
+		quit(1)
+		return true
+	return false
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _stand(at: Vector3) -> void:
+	p.global_position = at + Vector3(0, 0.1, 0)
+	p.velocity = Vector3.ZERO
+	p.snap_visual()
+
+
+func _heal() -> void:
+	p.hp = p.max_hp
+
+
+func _deep() -> DeepDungeon:
+	return arena.dungeon as DeepDungeon
+
+
+## Keeps you two metres beside the beetle until `until` holds, felling whatever comes. Returns whether it did, the
+## closest any enemy arrived to the rock, and how many there were.
+func _follow(until: Callable, seconds: float) -> Dictionary:
+	var d := _deep()
+	var seen := {}
+	var rock := -INF
+	for i in int(seconds * 60.0):
+		if until.call():
+			return {"ok": true, "seen": seen.size(), "rock": rock}
+		_heal()
+		var b := d.seg.beetle
+		var at := b.global_position + b.global_basis.x * 2.2
+		if p.global_position.distance_to(at) > 0.4:
+			_stand(at)
+		await physics_frame
+		for e in get_nodes_in_group("enemies"):
+			if e is Enemy and not e.is_dead() and not seen.has(e.get_instance_id()):
+				seen[e.get_instance_id()] = true
+				rock = maxf(rock, d.seg.rock.edge_distance(e.global_position.x, e.global_position.z))
+			elif e is Enemy and not e.is_dead() and i % 20 == 0:
+				e.hp = 0.0
+				e.died.emit(e)
+	return {"ok": false, "seen": seen.size(), "rock": rock}
+
+
+func _run() -> void:
+	await _frames(5)
+	p = arena.player
+	arena.progress.level = 20
+	p.recompute_stats(true)
+	if fall:
+		await _fall_run()
+		return
+	var pr: PlayerProgress = arena.progress
+	_ok(arena.enter_deep(p), "down from camp")
+	var d := _deep()
+	_ok(arena.zone == "dungeon" and not arena.camp.is_inside_tree() and pr.deep_open, "the camp waits outside, and the way stays known")
+	await _frames(120)
+	_ok(d.seg.beetle.state == Glimmerwick.State.WAIT and d.hush.count() == 0, "the beetle waits for you at the foot of the shaft")
+	_stand(d.seg.spot(7.4, 15.9))
+	await _frames(10)
+	_ok(d.seg.beetle.state == Glimmerwick.State.CRAWL, "and sets off with you")
+	for n in 2:
+		var r: Dictionary = await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.HALT, 30.0)
+		_ok(r.ok and not d.stops[n].is_cleared(), "it halts at stop %d" % (n + 1))
+		r = await _follow(func(): return d.stops[n].is_cleared(), 40.0)
+		_ok(r.ok and r.seen > 0, "stop %d is won over %d enemies" % [n + 1, r.seen])
+		_ok(r.rock < -0.6, "nobody came up inside the rock (%.1f m clear)" % -r.rock)
+		r = await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.CRAWL, 5.0)
+		_ok(r.ok, "and the beetle moves on")
+	_ok(arena._timer_text().contains("Stops 2 / 2"), "the panel counts them")
+	# Out in the dark, with nothing about.
+	d.seg.beetle.state = Glimmerwick.State.WAIT
+	for t in d.triggers:
+		t.set_physics_process(false)
+	_stand(d.seg.spot(18.5, 8.5))
+	_heal()
+	await _frames(100)
+	_ok(p.hp == p.max_hp and d.hush.count() == 0 and d.seg.light.grip > 0.2, "the grace: a warning, no hurt")
+	await _frames(300)
+	_ok(p.hp < p.max_hp and p.statuses.has(Enums.Status.HUSH), "then the Hush builds (%d stacks) and drains (%d%% HP left)" % [
+		d.hush.count(), roundi(100.0 * p.hp / p.max_hp)])
+	var lamp: DeepWaylamp = d.seg.waylamps.filter(func(w): return w.position.distance_to(d.seg.spot(15.4, 8.2)) < 0.5)[0]
+	_stand(lamp.global_position + Vector3(0, 0, 1.4))
+	await _frames(2)
+	_ok(arena._nearest_interactable(p) == lamp, "the waylamp is in reach")
+	arena._on_interact(p)
+	await _frames(240)
+	var hp := p.hp
+	await _frames(90)
+	_ok(lamp.lit and d.hush.count() == 0 and not p.statuses.has(Enums.Status.HUSH) and p.hp >= hp, "a lit waylamp takes the Hush off")
+	# Seams, and the cache behind the cracked one.
+	var glass := d.glass
+	var seam: DeepSeam = d.seg.seams.filter(func(s): return s.amount == Tuning.DEEP_SEAM_GLASS[1])[0]
+	seam.interact(p)
+	seam.interact(p)
+	_ok(d.glass == glass + Tuning.DEEP_SEAM_GLASS[1], "a seam pays once, more in a pocket")
+	var cell := Vector2i(16, 3)
+	_ok(d.is_blocked(cell), "the cracked seam shuts the cache")
+	for i in BreakableWall.HITS_TO_BREAK:
+		d.seg.cracked.strike()
+	_ok(not d.is_blocked(cell), "and gives way")
+	d.chests[0].interact(p)
+	await _frames(5)
+	_ok(d.chests[0].opened, "the cache's chest opens")
+	# The last stand.
+	d.seg.beetle.go()
+	var end: Dictionary = await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.DONE, 40.0)
+	_ok(end.ok, "the beetle docks")
+	await _frames(150)
+	_ok(d.seg.light.light_at(d.seg.spot(9.5, 5.5)) > 1.0, "and the lampstead's circle opens")
+	end = await _follow(func(): return d.done, 60.0)
+	_ok(end.ok and end.seen >= 7, "the lampstead is held against %d" % end.seen)
+	_ok(d.portal != null and d.chest != null and pr.deep_best == 1, "a chest, a way up, and the depth on record")
+	var total := d.glass
+	arena._on_portal_used(p)
+	await _frames(200)
+	_ok(not arena.in_deep() and arena.region == &"" and arena.zone == "camp" and arena.camp.is_inside_tree(), "home")
+	_ok(pr.deepglass == total and total > 0, "with all %d deepglass" % total)
+	_ok(arena._sun.shadow_enabled and not arena._env.volumetric_fog_enabled, "and the camp's own light")
+	_ok(get_nodes_in_group("enemies").is_empty() and not p.statuses.has(Enums.Status.HUSH), "nothing followed")
+	var back := SaveService.load_progress(SAVE)
+	_ok(back != null and back.deepglass == total and back.deep_open and back.deep_best == 1, "the save has it")
+	_done()
+
+
+func _fall_run() -> void:
+	var pr: PlayerProgress = arena.progress
+	_ok(GameMenus._realm_page(arena.menu, p, arena).all(func(x): return x.text != DeepDungeon.NAME), "the portal does not know the Deep yet")
+	arena.travel_to_region(p, arena.regions()[0].id)
+	await _frames(10)
+	arena.ask_descend(p)
+	_ok(not arena.menu.is_open(), "no shaft before the Leviathan falls")
+	arena.dungeon.run.start()
+	arena.dungeon.open_portal()
+	var shaft: DeepShaft = (arena.dungeon as DrownedSpire).shaft
+	_stand(shaft.global_position + Vector3(0, 0, 2.6))
+	await _frames(20)
+	_ok(arena._nearest_interactable(p) == shaft, "the shaft opens with the portal, in reach")
+	arena._on_interact(p)
+	await _frames(2)
+	_ok(arena.menu.is_open(), "it asks first")
+	arena.menu.close()
+	arena._finish_dungeon()
+	arena.go_to_hub(p)
+	_ok(arena.enter_deep(p), "down from the Spire")
+	_ok(not pr.dungeon_records.get(DrownedSpire.ID, {}).is_empty(), "the Spire's clear is written")
+	await _frames(10)
+	var d := _deep()
+	arena._on_gate_requested(p)
+	_ok(arena.in_deep() and pr.gate_return.is_empty(), "the Gate Disk refuses")
+	d._gain(9)
+	p.hp = 0.0
+	p.died.emit(p)
+	await _frames(400)
+	_ok(not arena.in_deep() and not p.is_dead() and arena.zone == "camp", "a fall ends the trip in camp")
+	_ok(pr.deepglass == 4, "with half the deepglass (%d of 9)" % pr.deepglass)
+	_ok(GameMenus._realm_page(arena.menu, p, arena).any(func(x): return x.text == DeepDungeon.NAME), "now the portal knows the way")
+	arena.enter_deep(p)
+	d = _deep()
+	d._gain(10)
+	await _frames(5)
+	arena.ask_leave_deep(p)
+	_ok(arena.menu.is_open(), "the way out asks")
+	arena.menu.close()
+	arena._leave_place(arena._bank_deep(arena._deep_share()))
+	await _frames(100)
+	_ok(pr.deepglass == 9 and arena.zone == "camp", "leaving early keeps half")
+	_done()
+
+
+func _done() -> void:
+	print("deep_check %s: %d failure(s)" % ["fall" if fall else "run", fails])
+	SaveService.erase(SAVE)
+	quit(1 if fails > 0 else 0)
