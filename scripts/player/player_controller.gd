@@ -112,7 +112,11 @@ var _throw_t := 0.0
 var _throw_total := 0.0
 var _lens := SunLens.new()           # step 303 (R4-03): the Sunlens' beam and its per-enemy Blind cooldowns
 var _lens_on := false
+var _lens_fx: LensFx                 # step 386: the beam as light in the world, and its hum
 var _hook := Starhook.new()          # step 299 (R4-02): the Starhook's flight state
+var _hook_fx: HookFx                 # step 386: the hook's line, and the mark on what a press would take
+var _move_dir := Vector3.ZERO    # where the stick asks to go this step (world, flat; zero when it rests)
+var _miss_t := 0.0               # seconds before the next "nothing in reach" word
 var _launch := 0.0               # an upward launch waiting for the next jump update (vent lifts)
 var _marker: LandingMarker         # the airborne landing marker (step 124)
 var _mouse_aim := false
@@ -684,6 +688,7 @@ func _physics_process(delta: float) -> void:
 	var dir := Vector3.ZERO
 	if camera_rig:
 		dir = camera_rig.to_world(PlayerInput.move_vector(player_id))
+	_move_dir = dir
 	_update_aim(delta)
 	_update_guard(delta)
 	var slow := move_mult()
@@ -843,6 +848,8 @@ func _update_tool(delta: float) -> bool:
 		if t:
 			notify.emit("Tool: %s" % t.display_name)
 	var blocked := guarding or _jolt_t > 0.0 or statuses.has(Enums.Status.BIND)
+	if progress.tool_selected == ToolItem.STARHOOK and progress.owns_tool(ToolItem.STARHOOK):
+		_ensure_hook_fx()
 	if _hook.active():
 		if _jolt_t > 0.0 or statuses.has(Enums.Status.BIND):
 			_end_hook()
@@ -852,7 +859,18 @@ func _update_tool(delta: float) -> bool:
 			_hook.last_end = "press seen while hooked (%s, %.2f s of hang left)" % ["hang" if _hook.phase == Starhook.Phase.HANG else "flight", _hook.hang_time_left()]
 		if use and _hook.phase == Starhook.Phase.HANG:
 			_try_hook()
+		elif use:
+			_hook.queue_press()
+		elif _hook.phase == Starhook.Phase.HANG and PlayerInput.pressed(player_id, "jump"):
+			_hook.last_end = "let go"
+			_end_hook()   # drop now instead of waiting the hang out: a plain fall, no hop
+			return false
+		var was := _hook.phase
 		var v := _hook.drive(global_position, delta)
+		if was == Starhook.Phase.FLY and _hook.phase == Starhook.Phase.HANG:
+			_hook_latched()
+			if _hook.take_queued():
+				_try_hook()
 		if not _hook.active():
 			_end_hook()
 			return false
@@ -866,22 +884,86 @@ func _update_tool(delta: float) -> bool:
 		_hook.landed()
 	if PlayerInput.pressed(player_id, "tool"):
 		_hook.last_end = "press seen: blocked %s (guard %s, jolt %.2f), tool %s" % [blocked, guarding, _jolt_t, progress.tool_selected]
+	_miss_t = maxf(_miss_t - delta, 0.0)
 	if not blocked and progress.tool_selected == ToolItem.STARHOOK and PlayerInput.pressed(player_id, "tool"):
-		if not _try_pull():
-			_try_hook()
+		if not _try_pull() and not _try_hook():
+			_hook_missed()
 		return _hook.active()
 	return false
 
 
+## The way the Starhook looks: where the stick points if it is held, else where you face (the mouse turns you to it).
+func _tool_facing() -> Vector3:
+	if not _mouse_aim and _move_dir.length() > 0.3:
+		return Vector3(_move_dir.x, 0.0, _move_dir.z).normalized()
+	return -global_transform.basis.z.slide(Vector3.UP).normalized()
+
+
+## What a Tool press would take now with the Starhook: {} for nothing, else {"at": world point, "pull": bool, "node"}.
+## The mark on the screen (HookFx) and the press ask the same question, so the mark never lies.
+func hook_target() -> Dictionary:
+	if not is_inside_tree() or progress == null or progress.tool_selected != ToolItem.STARHOOK or not progress.owns_tool(ToolItem.STARHOOK) \
+			or guarding or _jolt_t > 0.0 or statuses.has(Enums.Status.BIND) or is_dead():
+		return {}
+	if not _hook.active():
+		var t := _pull_target()
+		if t != null:
+			return {"at": t.global_position + Vector3(0, 1.0 if t is Enemy else 0.0, 0), "pull": true, "node": t}
+	var a := _anchor_target()
+	return {} if a == null else {"at": a.global_position, "pull": false, "node": a}
+
+
+## How far the camera leans for the Starhook (flat, world): toward the marked star, or the one you fly to or hang from when no
+## next one is marked. Nothing in a fight's pull range: a boss is framed already, and an enemy is near.
+func hook_look() -> Vector3:
+	var at := Vector3.INF
+	if is_instance_valid(_hook_fx) and not _hook_fx.target.is_empty() and is_instance_valid(_hook_fx.target.node) and not _hook_fx.target.pull:
+		at = (_hook_fx.target.node as Node3D).global_position
+	elif _hook.active() and hook_anchor() != null:
+		at = hook_anchor().global_position
+	if not at.is_finite():
+		return Vector3.ZERO
+	var d := at - global_position
+	d.y = 0.0
+	return (d * Tuning.HOOK_LOOK_SHARE).limit_length(Tuning.HOOK_LOOK_MAX)
+
+
+## The hook has you: the line goes taut (a ring, a small bob of the view).
+func _hook_latched() -> void:
+	if not is_inside_tree():
+		return
+	Sfx.play("hook_latch", global_position + Vector3(0, 1.4, 0), -4.0, 1.0 + 0.06 * mini(_hook.chain - 1, 4), true)   # a chain climbs
+	if is_instance_valid(_hook.anchor):   # a crater's star may burn out as you reach it
+		_hook.anchor.grabbed()
+	if camera_rig and camera_rig.has_method("dip"):
+		camera_rig.dip(Tuning.LAND_DIP_MAX * 0.35)
+
+
+## A press with nothing in reach: a dry swish and a word, so it never feels like a dead button.
+func _hook_missed() -> void:
+	if not is_inside_tree() or not progress.owns_tool(ToolItem.STARHOOK) or _miss_t > 0.0:
+		return
+	_miss_t = 0.8
+	Sfx.play("whoosh", global_position + Vector3(0, 0.8, 0), -14.0, 0.8, true)
+	popup_text("Nothing in reach", Color(0.7, 0.8, 0.9))
+
+
 ## The Starhook's pull (step 311, R4-06): tears a Starshell Sentinel's shell off, or pulls a light object to you.
 ## It moves the thing, never you. Returns whether something was pulled (then no zip this press).
-func _try_pull() -> bool:
-	if not is_inside_tree() or not progress.owns_tool(ToolItem.STARHOOK) or Time.get_ticks_msec() * 0.001 < _pull_ready:
-		return false
+func _pull_target() -> Node3D:
+	if not is_inside_tree() or Time.get_ticks_msec() * 0.001 < _pull_ready:
+		return null
 	var cands: Array = get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group(ShellPlate.GROUP)
-	var t := Starhook.pick_pull(get_world_3d(), global_position, -global_transform.basis.z.slide(Vector3.UP).normalized(), cands)
+	return Starhook.pick_pull(get_world_3d(), global_position, _tool_facing(), cands)
+
+
+func _try_pull() -> bool:
+	if not is_inside_tree() or not progress.owns_tool(ToolItem.STARHOOK):
+		return false
+	var t := _pull_target()
 	if t == null:
 		return false
+	var from_at := t.global_position + Vector3(0, 1.0 if t is Enemy else 0.0, 0)
 	var ok := false
 	if t is Enemy:
 		ok = Ascended1.tear_shell(t as Enemy, self)
@@ -890,31 +972,53 @@ func _try_pull() -> bool:
 	if ok:
 		_hook.last_end = "pulled %s at %s (instead of a hook)" % [t.name, t.global_position]
 		_pull_ready = Time.get_ticks_msec() * 0.001 + Tuning.HOOK_PULL_CD
-		Sfx.play("whoosh", global_position + Vector3(0, 0.8, 0), -6.0, 1.3, true)
+		_ensure_hook_fx()
+		_hook_fx.yank(from_at)
+		Sfx.play("hook_throw", global_position + Vector3(0, 0.8, 0), -6.0, 0.85, true)
+		get_tree().call_group("camera_rig", "add_trauma", 0.12)
 	return ok
 
 
 var _pull_ready := 0.0   # seconds (engine time) when the next pull may start
 
 
-func _try_hook() -> void:
-	if not is_inside_tree() or not progress.owns_tool(ToolItem.STARHOOK):
-		return
-	var a := Starhook.pick(get_world_3d(), global_position, -global_transform.basis.z.slide(Vector3.UP).normalized(),
+## The anchor a press would fly to now (never the one you hang from), or null.
+func _anchor_target() -> StarAnchor:
+	return Starhook.pick(get_world_3d(), global_position, _tool_facing(),
 		get_tree().get_nodes_in_group(StarAnchor.GROUP), _hook.anchor if is_instance_valid(_hook.anchor) else null)
+
+
+func _try_hook() -> bool:
+	if not is_inside_tree() or not progress.owns_tool(ToolItem.STARHOOK):
+		return false
+	var a := _anchor_target()
 	if a == null:
-		_hook.last_end = "no anchor in reach from %s facing %s" % [global_position, -global_transform.basis.z.slide(Vector3.UP).normalized()]
-		return
+		_hook.last_end = "no anchor in reach from %s facing %s" % [global_position, _tool_facing()]
+		return false
 	_hook.begin(a, global_position)
 	_jump_buf = 0.0
 	_throw_t = 0.0
-	Sfx.play("whoosh", global_position + Vector3(0, 0.8, 0), -6.0, 1.5, true)
+	_ensure_hook_fx()
+	Sfx.play("hook_throw", global_position + Vector3(0, 0.8, 0), -6.0, 1.0, true)
+	return true
+
+
+## The hook's line and its mark: made the first time the tool is in hand.
+func _ensure_hook_fx() -> void:
+	if is_instance_valid(_hook_fx) or not is_inside_tree():
+		return
+	_hook_fx = HookFx.new()
+	_hook_fx.player = self
+	add_child(_hook_fx)
 
 
 ## The hook lets go (hang over, wall, jolt, Bind): a plain fall, never a double jump or a hard landing.
 func _end_hook() -> void:
 	_hook.cancel()
-	velocity = Vector3.ZERO
+	# The fall is steered from its first step (a share of a run the way you hold), not started from a dead stop.
+	var held := Vector3(_move_dir.x, 0.0, _move_dir.z)
+	_walk_vel = held.limit_length(1.0) * move_speed() * Tuning.HOOK_LET_GO if held.length() > 0.1 and _jolt_t <= 0.0 else Vector3.ZERO
+	velocity = _walk_vel
 	_airborne = true
 	_jump_cut_done = true
 	_coyote = 0.0
@@ -1023,6 +1127,20 @@ func _tick_ember_trail() -> void:
 		EmberTrail.lay(self, global_position)
 
 
+## Set down on `at` with nothing left of how you came (step 386, FallReturn): no speed, no hook, no hard landing.
+func set_down(at: Vector3) -> void:
+	if _hook.active():
+		_hook.cancel()
+	global_position = at
+	velocity = Vector3.ZERO
+	_shove = Vector3.ZERO
+	_throw_t = 0.0
+	_launch = 0.0
+	_jump_buf = 0.0
+	_fall_speed = 0.0
+	snap_visual()
+
+
 func snap_visual() -> void:
 	_walk_vel = Vector3.ZERO
 	_air_mult = 1.0
@@ -1077,6 +1195,10 @@ func _update_aim(delta: float) -> void:
 	aim_dist = clampf(aim_dist, 3.0, Tuning.LENS_RANGE if _lens_on else weapon.reach)
 	if _lens_on:
 		_lens.apply(lens_beam(), delta)
+		if not is_instance_valid(_lens_fx) and is_inside_tree():
+			_lens_fx = LensFx.new()
+			_lens_fx.player = self
+			add_child(_lens_fx)
 
 
 ## Whether the Sunlens is selected and its button is held, and nothing stops it: not while swinging or casting
@@ -1130,7 +1252,8 @@ func aim_target() -> Dictionary:
 	if _lens_on:
 		var b := lens_beam()
 		return {"point": b.end, "ground": Vector3(b.end.x, _ground_y(b.end), b.end.z), "from": b.points[0],
-			"enemy": null, "ring": false, "radius": 0.0, "beam": b.points, "lit": b.hits.size() > 0}
+			"enemy": null, "ring": false, "radius": 0.0, "beam": b.points, "lit": b.hits.size() > 0,
+			"progress": SunLens.progress_of(b.hits)}
 	var aim := _aim_direction()
 	var from := global_position + Vector3(0, 0.9, 0)
 	var reach := minf(aim_dist, weapon.reach) if _ground_aimed() else weapon.reach

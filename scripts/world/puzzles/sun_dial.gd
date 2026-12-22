@@ -131,6 +131,10 @@ func progress() -> float:
 	return 1.0 if is_lit else clampf(_t / Tuning.LENS_DIAL_TIME, 0.0, 1.0)
 
 
+func sun_progress() -> float:
+	return -1.0 if is_lit else progress()
+
+
 func sun_hit(delta: float) -> void:
 	if is_lit:
 		return

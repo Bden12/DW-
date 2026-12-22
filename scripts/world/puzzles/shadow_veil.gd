@@ -47,9 +47,24 @@ func sun_hit(delta: float) -> void:
 	if _mat:
 		_mat.albedo_color.a = clampf(0.82 * (1.0 - _heat / FADE_TIME), 0.05, 0.82)
 	if _heat >= FADE_TIME:
+		_part()
 		_fade()
 		PuzzleSave.mark(store, save_key)
 		faded.emit(self)
+
+
+func sun_progress() -> float:
+	return -1.0 if is_faded else clampf(_heat / FADE_TIME, 0.0, 1.0)
+
+
+## The last of the shadow lifts off the bridge as light (step 386).
+func _part() -> void:
+	if not is_inside_tree():
+		return
+	Sfx.play("veil_part", global_position + Vector3(0, 1.5, 0), 0.0)
+	for i in 5:
+		var at := to_global(Vector3(0.0, 0.6 + 0.5 * i, (float(i) / 4.0 - 0.5) * size.z * 0.8))
+		ImpactFx.burst(get_parent(), at, Vector3.UP, Color(0.75, 0.7, 1.0), 8)
 
 
 func apply_solved() -> void:

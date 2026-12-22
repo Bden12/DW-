@@ -40,6 +40,8 @@ var host: Object
 var target: Node3D
 var speed := 1.0
 var own_opening := true
+## A move that runs beside the host's own (the Astrarch's trickle) never drives its pose (step 386).
+var silent := false
 var hit_any := false
 var hit_count := 0
 var opening_left := 0.0
@@ -63,7 +65,7 @@ func start(p_host: Object, p_target: Node3D, p_speed: float = 1.0, p_own_opening
 	beat = Beat.TELL
 	_aim()
 	_draw_tell()
-	host.move_beat("tell", tell_time)
+	_beat("tell", tell_time)
 	_tell_sound()
 
 
@@ -94,6 +96,11 @@ func committed() -> bool:
 ## The boss is open because of this move (x its OPEN_MULT, break gauge x2).
 func is_open() -> bool:
 	return beat == Beat.OPENING
+
+
+## Seconds of the tell still to run (0 once it has struck).
+func tell_left() -> float:
+	return maxf(tell_time - _t, 0.0) if beat == Beat.TELL else 0.0
 
 
 func is_done() -> bool:
@@ -154,6 +161,11 @@ func _can_block() -> bool:
 	return false
 
 
+func _beat(name: String, seconds: float) -> void:
+	if not silent:
+		host.move_beat(name, seconds)
+
+
 func _in_tree() -> bool:
 	var p = host.move_parent()
 	return p != null and p.is_inside_tree()
@@ -168,7 +180,7 @@ func _decal(t: Node) -> void:
 func _enter_active() -> void:
 	beat = Beat.ACTIVE
 	_t = 0.0
-	host.move_beat("strike", _active_len())
+	_beat("strike", _active_len())
 	_contact()   # the sound belongs to the contact frame, played when it begins
 
 
@@ -191,7 +203,7 @@ func _end_active() -> void:
 	if own_opening and open > 0.0:
 		beat = Beat.OPENING
 		opening_left = open
-		host.move_beat("recover", open)
+		_beat("recover", open)
 	else:
 		beat = Beat.DONE
 

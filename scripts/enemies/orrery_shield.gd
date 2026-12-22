@@ -34,6 +34,10 @@ func _ready() -> void:
 	add_child(mi)
 
 
+func sun_progress() -> float:
+	return clampf(boss.shield_sun / Tuning.ZS_SHIELD_SUN, 0.0, 1.0) if is_instance_valid(boss) else -1.0
+
+
 ## Reflected sunlight rests on it (SunLens.apply).
 func sun_hit(delta: float) -> void:
 	_lit = 0.3

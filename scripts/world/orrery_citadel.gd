@@ -411,6 +411,7 @@ func _build_sun_wing() -> void:
 	eye = _sun(SunHazard.beam(cc + EYE_AT, PI, 0.0, mode))
 	eye.mirrors_override = [m1.mirror, m2.mirror]
 	eye.rest_mult = 0.8
+	eye.guide = not dial.is_lit
 	gate_g = PuzzleGate.new()
 	gate_g.width = 5.2
 	gate_g.key_name = "Sun gate"
@@ -419,7 +420,9 @@ func _build_sun_wing() -> void:
 	add_child(gate_g)
 	dial.lit_changed.connect(func(dl: SunDial):
 		run.add_key(StringName(dl.save_key))
-		gate_g.open())
+		eye.guide = false
+		gate_g.open()
+		solved_beat("C", gate_g, "The dial locks. The Sun gate opens."))
 	var sign := Interactable.label(self, "Turn the mirrors: send the sunbeam to the dial", Color(1.0, 0.85, 0.4), 3.0, 40)
 	sign.position = cc + Vector3(0, 3.0, 14.0)
 	# The thornglass: only the Sunlens burns it.
@@ -458,6 +461,16 @@ func _build_sun_wing() -> void:
 	_plain("N")
 
 
+## After a knock-out the ambush halls' suns go back to sleep with their waves (step 386: they burned on in an empty hall).
+func reset_unfinished_rooms() -> void:
+	super.reset_unfinished_rooms()
+	if hall_glare:
+		_sleep_sun(false)
+	if crown_glare:
+		crown_glare.set_active(false)
+		crown_beam.set_active(false)
+
+
 func _sleep_sun(awake: bool) -> void:
 	for h in [hall_glare, hall_beam] + hall_flares:
 		h.set_active(awake)
@@ -475,7 +488,7 @@ func hook_landing() -> Vector3:
 func _physics_process(delta: float) -> void:
 	if eye != null and dial != null and not dial.is_lit and eye.look() == &"live":
 		if SunHazard.path_hits(eye.beam_path(), dial.global_position):
-			dial.sun_hit(delta)
+			dial.sun_hit(delta * PULSE_WARMS)
 
 
 # --- The Moon wing -----------------------------------------------------------------------------------------
@@ -747,6 +760,7 @@ func shatter() -> void:
 		_phase3_nodes.append(h)
 	for o in HOOKS:
 		var a := _anchor(c + Vector3((o as Vector2).x, 0, (o as Vector2).y))
+		a.kindle()
 		phase3_anchors.append(a)
 		_phase3_nodes.append(a)
 	shield_mirror = SunMirror.new()

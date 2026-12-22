@@ -9,6 +9,7 @@ const WAVE_COL := Color(0.45, 0.85, 0.95)
 
 var centre := Vector3.ZERO
 var radius := 0.0
+var _wave: WaveRing        # the wave itself, exactly the band and the height that hit (step 386: it was never drawn)
 
 
 func _init() -> void:
@@ -26,7 +27,7 @@ func _aim() -> void:
 
 func _draw_tell() -> void:
 	if _in_tree():
-		_decal(AttackTelegraph.circle(host.move_parent(), centre, Tuning.RK_TIDE_REACH, tell_time + _active_len(), WAVE_COL))
+		_decal(AttackTelegraph.circle(host.move_parent(), centre, Tuning.RK_TIDE_REACH, tell_time, WAVE_COL))
 
 
 func _tell_sound() -> void:
@@ -37,10 +38,16 @@ func _tell_sound() -> void:
 func _contact() -> void:
 	if _in_tree():
 		Sfx.play("moon_tide", centre, 3.0, 0.9)
+		_wave = WaveRing.make(WAVE_COL, GroundFx.DANGER, Tuning.RK_TIDE_WIDTH * 0.5, Tuning.RK_TIDE_HEIGHT)
+		host.move_parent().add_child(_wave)
+		_wave.global_position = Vector3(centre.x, 0.04, centre.z)
+		_decal(_wave)
 
 
 func _tick_active(k: float) -> void:
 	radius = Tuning.RK_TIDE_REACH * k
+	if is_instance_valid(_wave):
+		_wave.pose(radius, 1.0)
 
 
 func hits(point: Vector3, margin: float = 0.0) -> bool:

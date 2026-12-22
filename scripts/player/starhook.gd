@@ -16,6 +16,7 @@ var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _stall := 0
 var _planned := Vector3.INF
+var queued := false      # step 386: the Tool was pressed late in the flight: chain on as soon as the hang begins
 var last_end := ""      # step 345: how the last flight or hang ended ("stall", "hang over", "no anchor"): the bots print it on a miss
 
 
@@ -126,6 +127,21 @@ static func validate(points: Array, rests: Array = []) -> Array[String]:
 
 # --- In play ------------------------------------------------------------------------------------------
 
+## A press while flying (step 386): kept if it comes in the last HOOK_BUFFER s, so a chain pressed a moment early still chains.
+## An earlier one is the end of the press that threw the hook, and is dropped.
+func queue_press() -> void:
+	if phase == Phase.FLY and _total - _t <= Tuning.HOOK_BUFFER:
+		queued = true
+
+
+## Whether a kept press is due now (hanging); reading it uses it up.
+func take_queued() -> bool:
+	if not queued or phase != Phase.HANG:
+		return false
+	queued = false
+	return true
+
+
 ## Starts (or chains) a flight to `a`. `pos` is the player's feet.
 func begin(a: StarAnchor, pos: Vector3) -> void:
 	anchor = a
@@ -136,12 +152,14 @@ func begin(a: StarAnchor, pos: Vector3) -> void:
 	_stall = 0
 	_planned = pos
 	chain += 1
+	queued = false
 	phase = Phase.FLY
 
 
 func cancel() -> void:
 	phase = Phase.IDLE
 	anchor = null
+	queued = false
 	_planned = Vector3.INF
 
 

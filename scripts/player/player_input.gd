@@ -141,7 +141,7 @@ static func defaults(pad_profile: String = "playstation") -> Dictionary:
 		"up": [k.call(KEY_W), k.call(KEY_UP)], "down": [k.call(KEY_S), k.call(KEY_DOWN)],
 		"attack": [k.call(KEY_J), mouse_spec(MOUSE_BUTTON_LEFT)],
 		"block": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)],
-		"jump": [k.call(KEY_SPACE)], "aim": [mouse_spec(MOUSE_BUTTON_RIGHT), k.call(KEY_CTRL)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)], "weapon_swap": [k.call(KEY_Z)], "tool": [k.call(KEY_H)], "tool_next": [k.call(KEY_T)],
+		"jump": [k.call(KEY_SPACE)], "aim": [mouse_spec(MOUSE_BUTTON_RIGHT), k.call(KEY_CTRL)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)], "weapon_swap": [k.call(KEY_Z)], "tool": [k.call(KEY_V)], "tool_next": [k.call(KEY_T)],
 		"disk": [k.call(KEY_L)], "disk_next": [], "interact": [k.call(KEY_F)],
 		"relic_next": [k.call(KEY_G)], "map": [k.call(KEY_M)],
 		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)], "camera_recenter": [k.call(KEY_TAB)],
@@ -251,6 +251,12 @@ static func rebind(act: String, kind: String, spec: String) -> void:
 	rebuild()
 
 
+## Whether any action uses this input (the HUD's own H key gives way to one that does).
+static func in_use(kind: String, spec: String) -> bool:
+	_load_once()
+	return ACTIONS.any(func(act): return spec in bindings[act][kind])
+
+
 static func reset() -> void:
 	bindings = defaults(profile)
 	_loaded = true
@@ -296,6 +302,11 @@ static func load_from(file: String) -> void:
 		bindings["spell_swap"]["pad"].erase(button_spec(JOY_BUTTON_DPAD_RIGHT))
 		if bindings["spell_swap"]["pad"].is_empty():
 			bindings["spell_swap"]["pad"] = defaults(profile)["spell_swap"]["pad"]
+	# Step 386: the Tool sat on H, which also opens the Controls list, so each hook opened it. A file that still has that default moves.
+	if bindings["tool"]["key"] == [key_spec(KEY_H)]:
+		var v := key_spec(KEY_V)
+		if not ACTIONS.any(func(act): return v in bindings[act]["key"]):
+			bindings["tool"]["key"] = [v]
 	# Older files kept L2 on guard; L2 now aims, so guard keeps its other buttons.
 	if not cfg.has_section_key("pad", "aim"):
 		var l2 := axis_spec(JOY_AXIS_TRIGGER_LEFT, 1)

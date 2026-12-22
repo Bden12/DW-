@@ -120,6 +120,14 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
 | **Solar flare** | 3.0 s quiet; a red closing ring for 1.0 s, then a 0.4 s burst, radius 2.5 m | 10% max HP and Burn | `flare`, burst |
 - **Sounds:** `sun_beam`, `sun_flare_warn`, `sun_flare` (the beam's warning reuses `moon_chime`; the glare reuses `glare_hum`, `glare_burn`). Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> sun`. Tests: `tests/unit/test_sun_hazards.gd`.
 
+**Execution rules for the three star sets (step 386).** What is drawn is what hits: a beam is a `LightBeam` on the traced path itself, its
+warning is `FloorDashes` on the floor, a wave is a `WaveRing` as wide and tall as the band that hurts, a constellation line hangs at the
+height that must be cleared. A live line is red. A moon-phase plate moves a bridge's cycle with `MoonHazard.shift_phase`, so a span
+you could stand on still gives its whole red second. Every fall (cloud gap, bridge, the Sovereign's broken floor) comes back through
+`FallReturn`: only onto ground that stays (never a moonlight span), 0.6 m in from the edge, all speed gone, behind a short cloud veil.
+A puzzle's sun-eye sets `guide`: a faint gold line shows its path between pulses, and one pulse that lands locks the dial
+(`DungeonBase.PULSE_WARMS`). A `SunMirror` reflects from its bright face only; its back is dark stone and a gilt pointer shows its facing.
+
 ![The Sun set in the gallery, warning: the red dashed beam bouncing off a mirror, the glare zone](../screenshots/s313-sun-hazards.png)
 
 ### The Moon set, built (step 306, plan row R4-11; [PLAN-region4.md](../PLAN-region4.md) "Hazard sets")
