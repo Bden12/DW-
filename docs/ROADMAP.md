@@ -254,7 +254,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 
 ### Phase 4: the Lantern Deep, [GDD 20](gdd/20-the-deep.md) (4 steps)
 13. **The beetle and the Hush:** one segment, the light mask and **DEEP_LOOK** (built and approved,
-    step 402), a stop ambush.
+    step 402), a stop ambush: **a first trip is playable (step 404)**; its glowmoss cost waits for 15.
 14. **The chart and segments:** the seeded node grid, biome chunks, seams, caches, waypoints.
 15. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
     scaling and loot.

@@ -327,13 +327,18 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `finish_fire` | Burner's ground-fire pulses | recipe: whoomph and crackle (pitch climbs per pulse) |
 | `spore_hiss` | a spore trap stepped on | baked: a stuttering hiss through a rubbery cap gliding up, wet spits, a creak |
 | `spore_burst` | a spore trap bursting into its cloud | baked: a puffball "pmf" (1-3 caps), a dusty puff, the cloud swelling, dust settling |
+| `hush_heart` | the Hush closing on you in the Lantern Deep, faster and louder as it does (step 404) | two soft low beats, the second duller, no edge |
+| `lamp_catch` | a waylamp lit, and each lampstead lamp (step 404) | a dry tick, a gulp of air, a small warm ring from the glass |
+| `glim_chirr` | the Glimmerwick setting off (step 404) | a low friendly purr of clicks through a hollow shell, rising |
+| `glim_flare` | the Glimmerwick halting: shutters thrown wide (step 404) | two shell-plates knock, a breath of air, a warm chord in the glass |
+| `seam_break` | deepglass broken out of a seam (step 404) | a crack of rock, a bright inharmonic ring, splinters pattering |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
 | `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |
 | `ui_start` | press start, Continue, New Game | low struck swell under an open A chord, a falling arpeggio of glass, airy shimmer |
 | `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | 1.6 s: rising airy inhale + low swell gliding up to the landing at ~1 s, glassy aether sparkles on top, then a soft deep whump, low rumble and a falling breath of air |
 
-22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 305 streams render in under a second when
+22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 330 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them
