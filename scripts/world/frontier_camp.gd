@@ -23,7 +23,7 @@ extends Node3D
 ## Far from any region's ground, so nothing of one could ever show here.
 const ORIGIN := Vector3(0, 0, 1000)
 const SIZE := Vector2(56, 40)
-## The terrace (step 413): the raised north end, past the old north wall. Everything that takes you somewhere
+## The terrace (step 417): the raised north end, past the old north wall. Everything that takes you somewhere
 ## stands on it, side by side: the Realm Portal in the middle, the endgame's devices either side.
 const RISE := 1.6
 const TERRACE_D := 14.0
@@ -48,7 +48,7 @@ const HOOKS := {
 	"plaque": Vector3(22.5, RISE, -33.3),       # the records plaque on the north wall (GDD 21 G4)
 	"wager": Vector3(16.2, RISE, -26.8),        # The Long Wager's table (step 397)
 	"fault": Vector3(-16.2, RISE, -27.4),       # the Aether Fault gate (step 401)
-	"deep": Vector3(9.8, RISE, -27.6),          # the shaft down into the Lantern Deep (step 413)
+	"deep": Vector3(9.8, RISE, -27.6),          # the shaft down into the Lantern Deep (step 417)
 	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
 }
 const WALL_H := 2.5
@@ -323,7 +323,7 @@ func _build_walls() -> void:
 			_pylon(c + Vector3(x, 0, z), Vector3(-signf(x), 0, 0))
 
 
-## The raised north end (step 413): a slab with a lit face, three stairs up to it, a rail along its edge, and a
+## The raised north end (step 417): a slab with a lit face, three stairs up to it, a rail along its edge, and a
 ## paved ring round the Realm Portal. The stairs are smooth ramps to walk on; the steps are only drawn.
 func _build_terrace() -> void:
 	var c := ORIGIN

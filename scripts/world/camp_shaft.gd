@@ -1,6 +1,6 @@
 class_name CampShaft
 extends Interactable
-## The camp's way down into the Lantern Deep (GDD 20; step 413): the mine's own headframe and hoist over a boarded
+## The camp's way down into the Lantern Deep (GDD 20; step 417): the mine's own headframe and hoist over a boarded
 ## pit, on the terrace with the other gates. Shut until you have been down the Drowned Spire's shaft once
 ## (PlayerProgress.deep_open); the lit lamp and the open pit show that it works.
 

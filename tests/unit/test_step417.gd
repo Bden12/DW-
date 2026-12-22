@@ -1,5 +1,5 @@
 extends TestCase
-## Step 413: the camp's raised north terrace, with every gate and endgame device side by side on it.
+## Step 417: the camp's raised north terrace, with every gate and endgame device side by side on it.
 
 
 func _camp(p: PlayerProgress = null) -> FrontierCamp:
