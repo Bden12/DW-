@@ -52,7 +52,7 @@ Suggested order: start B1, M1, C1, R1 and S1 together; then M2 and S2; then M3; 
 | "menus should be separated … an equipment option … the base menu should have settings and compendium" | M1 | Step 354 |
 | "more sorting options … sort by type … then by rarity … headers based on how the sort is applied" | M2 | Step 361 |
 | "mark to sell or dismantle … resets your point in the bag each time" | M3 | Step 371 |
-| "Loot filter is awkward … rarity or below … nothing at a grade … seems to not work" | M4 | open |
+| "Loot filter is awkward … rarity or below … nothing at a grade … seems to not work" | M4 | Step 372 |
 | "Running sounds still play when you are mid jump" | B1 | Step 357 |
 | "hard time understanding where to go after getting the hook in region 4" | R1 | Step 356 |
 | "sundial room in dawn sanctum isn't really apparent as to if you completed the goal" | S1 | Step 355 |

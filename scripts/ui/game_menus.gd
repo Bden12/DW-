@@ -190,7 +190,7 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 			menu.push("Mark to sell or dismantle", func(): return _mark_page(menu, player))})
 	out.append({"text": "Loot filter", "icon": "bag", "tag": LootFilter.summary(),
 		"desc": "Auto-dismantle low gear drops the moment you pick them up, for their materials. Never relics, Primes, chips, keys or quest items. Also on the title Options page.",
-		"action": func(): menu.push("Loot filter", func(): return _loot_filter_page(menu))})
+		"action": func(): menu.push("Loot filter", func(): return _loot_filter_page(menu, player))})
 	var comps := _component_total(p)
 	out.append({"text": "Components", "icon": "material", "tag": "x%d" % comps, "color": UiStyle.AQUA,
 		"desc": "Upgrade parts from dismantled weapons, one kind per weapon family. They take no bag slots and are spent at the Forge.",
@@ -486,16 +486,24 @@ static func _bag_list(menu: MenuScreen, player: PlayerController, scene: Node = 
 
 # --- Mark mode (step 194) ---------------------------------------------------------------
 
-## The loot filter's two options (LootFilter): Select steps each to its next choice, wrapping.
-static func _loot_filter_page(menu: MenuScreen) -> Array:
+## The loot filter's two options (LootFilter): Select steps each to its next choice, wrapping. Step 372: the top
+## row says the whole rule in one sentence and how many bag items it would take.
+static func _loot_filter_page(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress if player else null
+	var on := LootFilter.is_on()
+	var rule := "%s %s" % [LootFilter.rule_text(), LootFilter.preview_text(p) if on else ""]
 	return [
-		{"text": "Rarity at or below", "icon": "bag", "tag": LootFilter.RARITY_NAMES[LootFilter.rarity_setting()].to_upper(),
-			"desc": "Gear drops of this rarity or below are dismantled on pickup: weapons for gold, shards, parts and the usual disk chance; armor for a little gold and shards. Their chips go to your bag. Off by default.",
+		{"text": LootFilter.short_rule(), "icon": "bag", "tag": ("%d IN BAG" % LootFilter.bag_matches(p)) if on else "",
+			"tag_color": UiStyle.GOLD,
+			"desc": "%s Gear goes only when it fits both rows below; a row on Any doesn't limit it. Never relics, Primes, chips, keys, quest items, locked or equipped gear. Weapons pay a normal dismantle; armor a little gold and shards; socketed chips go to your bag." % rule,
+			"disabled": true},
+		{"text": "Rarity at or below", "icon": "bag", "tag": LootFilter.choice_name("loot_rarity").to_upper(),
+			"desc": "%s\nThe highest rarity to dismantle: Common, Rare or below, or Epic or below. Any: every rarity, limited by the grade row. Off by default." % rule,
 			"action": func():
 				LootFilter.step("loot_rarity")
 				menu.refresh()},
-		{"text": "Grade at or below", "icon": "bag", "tag": LootFilter.TIER_NAMES[LootFilter.tier_setting()].to_upper(),
-			"desc": "Gear drops of this grade (Alpha to Zeta) or below are dismantled on pickup. Either filter matching is enough. Off by default.",
+		{"text": "Grade at or below", "icon": "bag", "tag": LootFilter.choice_name("loot_tier").to_upper(),
+			"desc": "%s\nThe highest grade to dismantle (Alpha to Zeta). Any: every grade, limited by the rarity row. Off by default." % rule,
 			"action": func():
 				LootFilter.step("loot_tier")
 				menu.refresh()},
