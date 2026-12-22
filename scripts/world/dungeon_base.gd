@@ -83,6 +83,8 @@ var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
 ## A Distorted run (GDD 22, plan row B13), set before the dungeon enters the tree; null on a normal run.
 var distortion: Distortion
+## The run's Overload level (OverloadLadder, step 400), 0 without one. Set before it enters the tree.
+var overload := 0
 var run: DungeonRun
 var layout: TileLayout
 ## The sealing rooms: A, B, mini-boss, C, boss, side room (and the hidden room on Hard).
@@ -142,6 +144,7 @@ var _spread_t := 0.0
 
 func _ready() -> void:
 	run = DungeonRun.new(dungeon_id, mode)
+	run.overload = overload
 	_build()
 	_seal_rooms()
 	if distortion:
@@ -599,7 +602,8 @@ func _spring_trap(room: String) -> void:
 func _kind_maker(kind: String) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		var e := Enemy.new()
-		var v := VariantRoller.roll(rng, mode, 0, _variant_boost())
+		var v := VariantRoller.roll(rng, mode, overload, _variant_boost())
+		e.overload = overload
 		e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), v, 0, mode,
 			Affinity.roll(rng, v, mode, affinity))
 		add_child(e)
@@ -612,7 +616,8 @@ func _kind_maker(kind: String) -> Callable:
 
 func _patrol(kind: String, at: Vector3) -> Enemy:
 	var e := Enemy.new()
-	var v := VariantRoller.roll(rng, mode, 0, _variant_boost())
+	e.overload = overload
+	var v := VariantRoller.roll(rng, mode, overload, _variant_boost())
 	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), v, 0, mode,
 		Affinity.roll(rng, v, mode, affinity))
 	e.make_sentry(0.0, 0.9)
@@ -764,7 +769,7 @@ func _place_rampager(kinds: Array[String]) -> void:
 	if cells.is_empty():
 		return
 	var e := Rampage.make(pool[rng.randi() % pool.size()], Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), mode,
-		rng.randi() | 1)
+		rng.randi() | 1, overload)
 	add_child(e)
 	e.global_position = layout.center_v(cells[rng.randi() % cells.size()])
 	distortion.empower(e)

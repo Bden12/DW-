@@ -2109,15 +2109,15 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 		var current: bool = scene.mode == m
 		var why := ""
 		if m == Enums.Mode.HARD and not p.mode_unlocked(m):
-			why = "beat the Zenith Sovereign"
+			why = "Sovereign on Normal"
 		elif m == Enums.Mode.VERY_HARD and not p.mode_unlocked(m):
-			why = "beat the Zenith Sovereign on Hard"
+			why = "Sovereign on Hard"
 		elif m == Enums.Mode.NIGHTMARE and not p.mode_unlocked(m):
-			why = "beat the Zenith Sovereign on Very Hard"
+			why = "Sovereign on Very Hard"
 		out.append({"text": Enums.MODE_NAMES[m], "tag": why, "icon": "mode" if open else "lock", "badge": "CURRENT" if current else "",
 			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss(), UiStyle.danger()][m],
 			"subtitle": "Enemies: %s" % levels,
-			"desc": notes[m] % levels,
+			"desc": notes[m] % levels + ("" if open else "\n\nOpens when the Zenith Sovereign falls on %s." % Enums.MODE_NAMES[m - 1]),
 			"disabled": not open,
 			"action": func():
 				if current:
@@ -2126,7 +2126,60 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 					menu.close()
 				else:
 					menu.flash("Not unlocked yet.")})
+	var best := OverloadLadder.best_any(p)
+	out.append({"text": "Overload", "icon": "mode" if p.overload_open else "lock", "color": UiStyle.danger(),
+		"tag": ("best %d" % best if best > 0 else "") if p.overload_open else "Sovereign on Nightmare",
+		"subtitle": "Past Nightmare, with no end", "disabled": not p.overload_open,
+		"desc": "Pick a dungeon you have cleared and a level. That dungeon is Nightmare with every enemy harder still, and pays more for it. One run each time; the field and your mode stay as they are."
+			+ ("" if p.overload_open else "\n\nOpens when the Zenith Sovereign falls on Nightmare."),
+		"action": func():
+			var st := {"dungeon": &"", "name": "", "level": 1}
+			menu.push("Overload", func(): return _overload_page(menu, player, scene, st),
+				"Harder at every level, with no end. Each dungeon keeps its own best.")})
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## Overload (GDD 10, step 400): a cleared dungeon, then its level, then arm it, as the Distortion Engine does.
+## `scene` needs arm_overload(id, n).
+static func _overload_page(menu: MenuScreen, player: PlayerController, scene: Node, st: Dictionary) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var top := OverloadLadder.top_pick(p)
+	if st.dungeon == &"":
+		for e in OverloadLadder.dungeons(p):
+			var had := OverloadLadder.best(p, e.id)
+			out.append({"text": e.name, "icon": "map", "tag": "best %d" % had if had > 0 else "",
+				"desc": "Choose a level for the %s." % e.name,
+				"action": func():
+					st.dungeon = e.id
+					st.name = e.name
+					st.level = clampi(had + 1, 1, top)
+					menu.refresh()})
+		if out.is_empty():
+			out.append({"text": "No dungeon cleared yet", "icon": "lock", "disabled": true, "desc": "Clear a dungeon first."})
+		out.append({"text": "Back", "icon": "quit", "desc": "", "action": func(): menu.back()})
+		return out
+	var n: int = st.level
+	out.append({"text": "Start Overload %d" % n, "icon": "mode", "color": UiStyle.danger(), "badge": st.name.to_upper(),
+		"desc": "%s\n\nReady this level, then walk to the dungeon through its field to enter." % OverloadLadder.describe(n),
+		"action": func():
+			if scene.arm_overload(st.dungeon, n):
+				menu.close()
+			else:
+				menu.flash("Not open yet.")})
+	for by in [1, 5, -1, -5]:
+		var to := clampi(n + by, 1, top)
+		out.append({"text": "%s by %d" % ["Raise" if by > 0 else "Lower", absi(by)], "icon": "mode",
+			"tag": "Overload %d" % to if to != n else ("highest" if by > 0 else "lowest"), "disabled": to == n,
+			"desc": "%s\n\nYou can start up to %d levels past your best clear in any dungeon (now %d)." % [
+				OverloadLadder.describe(to), Tuning.OVERLOAD_REACH, top],
+			"action": func():
+				st.level = to
+				menu.refresh()})
+	out.append({"text": "Back", "icon": "quit", "desc": "", "action": func():
+		st.dungeon = &""
+		menu.refresh()})
 	return out
 
 

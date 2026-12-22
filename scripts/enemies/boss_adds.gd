@@ -86,6 +86,7 @@ func _maker(kind: String, variant: int, seed_value: int) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		_owed -= 1
 		var e := SliceContent.make_enemy(kind)
+		e.overload = boss.overload
 		e.setup(kind, boss.level, variant, seed_value, boss.mode)
 		if _hp_mult != 1.0:
 			e.stats.hp *= _hp_mult   # a gate with many adds asks for fewer hit points each (E5)

@@ -271,7 +271,7 @@ are built as reusable units** (row R4-04), because the master calls them.
   Hard), read with a default, and covered by a unit test with an old-format dict. From then on only the citadel's
   record grows it.
 - **As built (step 341):** grandfathered, as above: a save without the list is seeded once from the Spire rule; the
-  list is always written after that, so a later Spire clear never reseeds it. A Nightmare kill opens nothing yet (Overload
+  list is always written after that, so a later Spire clear never reseeds it. A Nightmare kill opened nothing until step 400 (Overload
   is not a mode). Merged after step 339 put the Sovereign in the citadel's arena, so Hard is reachable.
 - **Sequencing:** the switch flips **only after R4-23 and R4-24 (the master and its rewards) are merged and verified**. Until then the Leviathan
   still opens Hard, or Hard would be unreachable.

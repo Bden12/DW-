@@ -13,6 +13,7 @@ extends SceneTree
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
+##   overload — Overload's level page (step 400)
 ##   portal — the Realm Portal in the middle of the plaza, its region menu open
 ##   plaza  — where you arrive: the Realm Portal ahead (step 49)
 ##   hub    — the whole camp from high up, no menu (the look: art README 6, Camp)
@@ -344,6 +345,15 @@ func _process(_delta: float) -> bool:
 				var m: MenuScreen = arena.menu
 				GameMenus.open_modes(m, player, arena)
 				m._focus_later.call_deferred(m._list.get_child(1))
+			"overload":   # step 400: a dungeon picked, its level page
+				p.record_clear(DrownedSpire.ID, 655.0, Enums.Mode.NORMAL)
+				p.overload_open = true
+				OverloadLadder.record_clear(p, DrownedSpire.ID, 7)
+				var m: MenuScreen = arena.menu
+				GameMenus.open_modes(m, player, arena)
+				var st := {"dungeon": DrownedSpire.ID, "name": "Drowned Spire", "level": 8}
+				m.push("Overload", func(): return GameMenus._overload_page(m, player, arena, st),
+					"Harder at every level, with no end. Each dungeon keeps its own best.")
 			"forms":
 				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(0.0, 0.1, 0)
 				player.rotation.y = 0.0

@@ -10,6 +10,8 @@ var dungeon_id: StringName
 var mode: Enums.Mode = Enums.Mode.NORMAL
 ## The run's Distortion (GDD 22), or null on a normal run.
 var distortion: Distortion
+## The run's Overload level (step 400), 0 without one.
+var overload := 0
 var state: State = State.WAITING
 var elapsed: float = 0.0
 var keys: Dictionary = {}

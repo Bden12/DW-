@@ -613,6 +613,9 @@ func _return_through_gate(p: PlayerController) -> void:
 		_frame_map()
 		hud.boss = null
 	else:   # a quit in between: the region is built again and the saved run laid back on it
+		var was: Dictionary = d.get("run", {})
+		if int(was.get("overload", 0)) > 0:
+			overload_armed = {"id": StringName(was.get("dungeon", "")), "level": int(was.overload)}
 		build_dungeon()
 		GateReturn.apply_run(d, dungeon.run)
 		dungeon.restore_run()
@@ -815,6 +818,10 @@ func _make_dungeon() -> void:
 		dungeon.mode = distortion.mode
 		dungeon.distortion = distortion
 		distortion = null
+	if int(overload_armed.get("level", 0)) > 0 and overload_armed.id == dungeon_records_id():
+		dungeon.mode = OverloadLadder.BASE_MODE   # step 400: the same, for an armed Overload level
+		dungeon.overload = int(overload_armed.level)
+		overload_armed = {}
 	# The band as this run's mode meets it (RegionDef.level_bonus), before the rooms are built.
 	var built_band := current_def().dungeon_band_for_key(dungeon_key, dungeon.mode)
 	dungeon.zone_min = built_band.x
@@ -1030,7 +1037,9 @@ func ask_enter_dungeon(p: PlayerController) -> void:
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var m := _run_mode()
 	var lo := dungeon_level(m)
-	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[m], lo]
+	var sub := "%s · enemies from Lv %d. The clock starts as you step in." % [_run_mode_name(), lo]
+	if is_instance_valid(dungeon) and dungeon.overload > 0:
+		sub += "\n" + OverloadLadder.describe(dungeon.overload)
 	if rec.has("best"):
 		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
 	if is_instance_valid(dungeon) and dungeon.distortion:
@@ -1106,6 +1115,60 @@ func _run_mode() -> Enums.Mode:
 	return dungeon.mode if is_instance_valid(dungeon) else mode
 
 
+## The run's difficulty in words: "Hard mode", or "Overload 5".
+func _run_mode_name() -> String:
+	if is_instance_valid(dungeon) and dungeon.overload > 0:
+		return "Overload %d" % dungeon.overload
+	return "%s mode" % Enums.MODE_NAMES[_run_mode()]
+
+
+## The Overload level armed at the Mode Stone (step 400): {"id": dungeon records id, "level": N}, waiting for that
+## dungeon to be built; empty when none. Not saved, like an armed distortion.
+var overload_armed: Dictionary = {}
+
+
+## Arms Overload `n` for one run of a cleared dungeon. It and a distortion replace each other.
+func arm_overload(id: StringName, n: int) -> bool:
+	if not progress.overload_open or n < 1 or n > OverloadLadder.top_pick(progress):
+		return false
+	var title := ""
+	for e in OverloadLadder.dungeons(progress):
+		if e.id == id:
+			title = e.name
+	if title == "":
+		return false
+	overload_armed = {"id": id, "level": n}
+	distortion = null
+	drop_gate_return()
+	hud.message("Overload %d is set. Walk to the %s through its field: it waits for you." % [n, title], 8.0)
+	return true
+
+
+## An Overload clear: the dungeon's best level, and the Mythic caches it reached for the first time.
+func _overload_clear(id: StringName, n: int) -> void:
+	var was := OverloadLadder.best(progress, id)
+	var line := "Overload %d cleared." % n
+	for at in OverloadLadder.record_clear(progress, id, n):
+		var g := _overload_cache(n)
+		progress.inventory.gear.append(g)   # straight in, over the limit if need be: a full bag never costs you a cache
+		g.is_new = true
+		line += " First clear past %d: %s!" % [at, g.full_name()]
+	line += " New best here!" if n > was else " Best here: %d." % was
+	get_tree().create_timer(5.0, false).timeout.connect(func(): hud.message(line, 10.0))
+
+
+## A cache's Mythic: always gear, rolled as this dungeon's boss would.
+func _overload_cache(n: int) -> GearItem:
+	while true:
+		var drops := loot.roll_drops(rng, "boss", dungeon_level(_run_mode()), _run_mode(), n)
+		if drops.is_empty():
+			continue
+		var made := LootFactory.make(rng, LootRoller.bump(rng, drops[0], Enums.Rarity.MYTHIC), _run_mode())
+		if made.type == "gear":
+			return made.item
+	return null
+
+
 ## Dungeons the engine can distort: ones you have cleared, with their titles.
 func distortable() -> Array:
 	var out: Array = []
@@ -1121,6 +1184,7 @@ func distortable() -> Array:
 ## built without it).
 func arm_distortion(d: Distortion) -> void:
 	distortion = d
+	overload_armed = {}
 	drop_gate_return()
 	hud.message("The Engine hums. Walk to the %s through its field: it waits Distorted (%s)." % [
 		_dungeon_name_of(d.dungeon_id), Enums.MODE_NAMES[d.mode]], 8.0)
@@ -1182,6 +1246,8 @@ func _timer_text() -> String:
 	var title := dungeon_title()
 	var m := _run_mode() if is_instance_valid(dungeon) else mode
 	var heading := title if m == Enums.Mode.NORMAL else "%s (%s)" % [title, Enums.MODE_NAMES[m]]
+	if is_instance_valid(dungeon) and dungeon.overload > 0:
+		heading = "%s (Overload %d)" % [title, dungeon.overload]
 	if is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING:
 		var line := "%s  %s\nBest %s" % [heading, DungeonRun.format_time(dungeon.run.elapsed), best]
 		if dungeon.distortion:
@@ -1292,7 +1358,7 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	var lvl := field_level() if in_field else dungeon_level(_run_mode())
 	var best := 0
 	var best_color: Color = LootFactory.RARITY_COLORS[0]
-	for d in loot.roll_drops(rng, chest.loot_table, lvl, _run_mode()):
+	for d in loot.roll_drops(rng, chest.loot_table, lvl, _run_mode(), 0 if in_field else dungeon.overload):
 		var made := LootFactory.make(rng, d, _run_mode())
 		var r := RewardFx.loot_rarity(made)
 		if r > best or (r == best and best == 0):
@@ -1315,7 +1381,7 @@ func _on_treasure_dropped(at: Vector3, table: String) -> void:
 		urns_smashed += 1
 	else:
 		hud.message("The Tidepot drops what it was hiding.", 3.0)
-	for d in loot.roll_drops(rng, table, lvl, _run_mode()):
+	for d in loot.roll_drops(rng, table, lvl, _run_mode(), dungeon.overload):
 		drop_item(at + Vector3(0.8, 0, 0), LootFactory.make(rng, d, _run_mode()))
 
 
@@ -1338,6 +1404,13 @@ func announce_mode_unlock(m: int) -> void:
 			hud.message("Bag expanded to %d slots" % slots, 6.0)))
 
 
+func _announce_overload() -> void:
+	get_tree().create_timer(4.5, false).timeout.connect(func():
+		hud.banner("Overload unlocked")
+		hud.message("The Mode Stone in camp now opens Overload: any dungeon you have cleared, harder at every level, with no end.", 10.0)
+		get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
+
+
 func _on_portal_used(p: PlayerController) -> void:
 	# Whatever still lies in the Spire comes with you (you can step in before you've looted).
 	var left := Pickup.sweep(get_children(), p, dungeon.layout.bounds())
@@ -1347,6 +1420,8 @@ func _on_portal_used(p: PlayerController) -> void:
 	last_result = dungeon.run.finish(progress)
 	if dungeon.distortion:
 		_distorted_clear(dungeon.distortion)
+	if dungeon.overload > 0:
+		_overload_clear(dungeon.dungeon_id, dungeon.overload)
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
 	if is_instance_valid(camp):
@@ -1461,15 +1536,16 @@ func _award_xp(xp: int) -> void:
 
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
-	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult)
+	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult * Difficulty.overload_xp_mult(e.overload))
 	if in_wager():   # step 397: everything it pays is in the pot; only the XP lands at once
 		_award_xp(xp)
 		progress.add_kill(Goals.kill_key(e.kind))
 		if e.variant >= Enums.Variant.ELITE:
 			progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
 		return
-	_drop_currency(e.global_position, roundi(Tuning.ENEMY_SHARDS_PER_LEVEL * e.level * e.reward_mult),
-		roundi(Tuning.ENEMY_GOLD_PER_LEVEL * e.level * e.reward_mult))
+	var pay := e.reward_mult * Difficulty.overload_shard_mult(e.overload)   # step 400: the enemy's own level, never a field's
+	_drop_currency(e.global_position, roundi(Tuning.ENEMY_SHARDS_PER_LEVEL * e.level * pay),
+		roundi(Tuning.ENEMY_GOLD_PER_LEVEL * e.level * pay))
 	_award_xp(xp)
 	progress.add_kill(Goals.kill_key(e.kind))
 	if e.variant >= Enums.Variant.ELITE:
@@ -1478,10 +1554,10 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.has_meta(&"den"):
 		table = "super_elite"   # step 272 (HR-5): a Beast's den Elite pays one tier up
 	# Adds that pay nothing (the Matriarch's brood) drop nothing either: no farming a boss's clutches.
-	var drops: Array = [] if e.reward_mult <= 0.0 else loot.roll_drops(rng, table, e.level, _run_mode())
+	var drops: Array = [] if e.reward_mult <= 0.0 else loot.roll_drops(rng, table, e.level, _run_mode(), e.overload)
 	# The Leviathan may die over its well: its drops land on the floor in front of it.
 	if e.module_broken and e.reward_mult > 0.0 and not e.has_meta(&"den"):   # step 225: a Prototype Elite's broken module pays one more roll
-		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 	if e.has_meta(&"den") and e.module_broken:   # the burst sac: a trophy
 		drop_item(e.global_position, {"type": "material", "item": Tuning.DEN_TROPHY, "name": "Den trophy",
 			"color": Color(0.75, 0.5, 0.25)})
@@ -1518,7 +1594,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			if gm.sac_broken:
 				drop_item(at, {"type": "material", "item": Tuning.GLOAM_CORE, "name": "Gloam Core",
 					"color": Color(0.55, 0.9, 0.35)})
-				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Gloam Matriarch sinks into the mud. A portal opens.", 6.0)
@@ -1532,7 +1608,7 @@ func _on_enemy_died(who: Combatant) -> void:
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
 			if so.is_mane_broken:
 				progress.add_kill(&"mane_broken")
-				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			drop_item(at, {"type": "material", "item": Tuning.SUN_SEAL, "name": "Sun Seal", "color": Color(1.0, 0.8, 0.35)})
 			drop_item(at, {"type": "material", "item": Tuning.SUN_CORE, "name": "Sun Core", "color": Color(1.0, 0.7, 0.3)})
 			if so.is_mane_broken:
@@ -1558,7 +1634,7 @@ func _on_enemy_died(who: Combatant) -> void:
 				progress.add_kill(&"array_broken")
 				drop_item(at, {"type": "material", "item": Tuning.ZERO_CORE, "name": "Zero Core",
 					"color": Color(0.45, 0.75, 1.0)})
-				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("Specimen Zero collapses in its harness. A portal opens.", 6.0)
@@ -1578,7 +1654,7 @@ func _on_enemy_died(who: Combatant) -> void:
 				progress.add_kill(&"astrarch_crown")
 				drop_item(at, {"type": "material", "item": Tuning.STAR_CORE, "name": "Star Core",
 					"color": Color(1.0, 0.85, 0.5)})
-				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens.", 6.0)
@@ -1589,6 +1665,8 @@ func _on_enemy_died(who: Combatant) -> void:
 			var zs := e as ZenithSovereign
 			progress.add_kill(&"zenith_sovereign")
 			announce_mode_unlock(progress.unlock_after_master(_run_mode()))   # step 341 (R4-26): the mode chain
+			if progress.unlock_overload(_run_mode()):   # step 400: past Nightmare, the endless ladder
+				_announce_overload()
 			var crownless := zs.gems_broken() >= 3
 			if crownless:
 				progress.add_kill(&"sovereign_crownless")
@@ -1599,7 +1677,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			if crownless:
 				drop_item(at, {"type": "material", "item": Tuning.ZENITH_CORE, "name": "Zenith Core",
 					"color": Color(1.0, 0.92, 0.7)})
-				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			if dungeon != null and dungeon.has_method("open_portal"):
 				dungeon.open_portal()
 			hud.boss = null
@@ -1619,7 +1697,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			drop_item(at, {"type": "material", "item": Tuning.MOON_CORE, "name": "Moon Core", "color": Color(0.6, 0.75, 1.0)})
 			if lu.disk_broken:
 				drop_item(at, {"type": "material", "item": Tuning.MOON_CORE, "name": "Moon Core", "color": Color(0.6, 0.75, 1.0)})
-				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Lunarch folds its wings and fades. The Moon Seal is yours. A portal opens.", 6.0)
@@ -1642,7 +1720,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			if (e as SpireLeviathan).crown_broken:
 				drop_item(at, {"type": "material", "item": &"spire_core", "name": "Spire Core",
 					"color": Color(0.4, 0.9, 1.0)})
-				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
@@ -1656,7 +1734,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
 	# Step 340 (R4-24, GDD 11): a boss's Blightseed, from its own pool, on Hard+ at level 50+; no pity.
 	if ub != &"" and e.boss_rank == "boss" and e.reward_mult > 0.0:
-		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode())
+		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode(), e.overload)
 		if seed_type != &"":
 			var seed_name := "%s Blightseed" % String(seed_type).capitalize()
 			drop_item(at, {"type": "material", "item": BlightSeeds.material_id(seed_type), "name": seed_name,

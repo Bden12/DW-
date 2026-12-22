@@ -70,6 +70,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"laser_run_best": p.laser_run_best.duplicate(),
 		"laser_run_gold": p.laser_run_gold.duplicate(),
 		"unique_pity": _string_keys(p.unique_pity),
+		"overload_open": p.overload_open,   # step 400
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
 		"wager_pending": p.wager_pending.duplicate(),
@@ -237,6 +238,9 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.modes_unlocked.sort()
 	else:
 		p.modes_unlocked = PlayerProgress.seed_modes_from_records(p.dungeon_records)
+	# Step 400: a save from before it opens Overload if the Orrery Citadel was already cleared on Nightmare.
+	p.overload_open = bool(d.get("overload_open",
+		int(p.dungeon_records.get(SkyreachField.CITADEL_ID, {}).get("best_mode", -1)) >= OverloadLadder.BASE_MODE))
 	p.refresh_bag()
 	p.wagermarks = maxi(int(d.get("wagermarks", 0)), 0)   # step 397: older saves have none
 	var best = d.get("wager_best", [])

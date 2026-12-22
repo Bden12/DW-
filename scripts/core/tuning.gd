@@ -814,8 +814,7 @@ const FORGE_COMPONENT_PRICE := 1000
 ## Hard Leviathan: 10%, about 6 clears for the first on average, ~15 for both.
 const BOSS_UNIQUE_CHANCE := [0.06, 0.10, 0.14, 0.18]
 ## Blightseeds (GDD 11; step 340, R4-24; BlightSeeds): per-boss kill chance by Enums.Mode (Normal never), for bosses of
-## SEED_MIN_LEVEL or more. Overload adds 0.25% per level on top of Very Hard's, capped at SEED_CAP (the Overload ladder is
-## not a mode here; BlightSeeds.chance takes its level).
+## SEED_MIN_LEVEL or more. Overload adds 0.25% per level, capped at SEED_CAP (it is not a mode; BlightSeeds.chance takes its level).
 const SEED_CHANCE := [0.0, 0.06, 0.10, 0.10]
 const SEED_MIN_LEVEL := 50
 const SEED_OVERLOAD_STEP := 0.0025
@@ -896,7 +895,6 @@ const GRADE_MODE_BONUS := [0, 1, 2, 3]
 ## Nightmare a drop whose level is worth Omega still becomes one OMEGA_CHANCE of the time.
 const MODE_TOP_GRADE := [Enums.Grade.GAMMA, Enums.Grade.DELTA, Enums.Grade.EPSILON, Enums.Grade.ZETA]
 const OMEGA_CHANCE := 0.05
-const GRADE_OVERLOAD_BONUS := 2
 const GRADE_DOWNSHIFT_CHANCE := 0.15
 const CHIP_SLOTS := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]   # by Rarity
 const AFFIX_COUNT := [0, 1, 2, 3, 3]                            # by Rarity
@@ -1002,6 +1000,15 @@ const OVERLOAD_DMG_BASE := 1.10
 const OVERLOAD_XP_PER := 0.12
 const OVERLOAD_SHARDS_PER := 0.15
 const OVERLOAD_TOP_RARITY_PER := 0.04
+## Step 400: how far past your best cleared level (any dungeon) a run may be armed.
+const OVERLOAD_REACH := 5
+## Floor hazards take a share of max HP, which no HP gear offsets: Overload multiplies it by at most this.
+const OVERLOAD_HAZARD_CAP := 2.0
+## A drop worth Omega becomes one OMEGA_CHANCE of the time, + this per level, capped.
+const OVERLOAD_OMEGA_PER := 0.005
+const OVERLOAD_OMEGA_CAP := 0.20
+## The first clear of a dungeon at each of these levels pays a guaranteed Mythic.
+const OVERLOAD_CACHES := [25, 50, 100]
 const COOP_HP_PER_EXTRA_PLAYER := 0.75
 ## Enemy HP and damage by Mode (Normal, Hard, Very Hard), bosses included; rewards unchanged.
 ## Balance pass (step 31): a Hard entrant (evolved, Prime +3, Beta armor) took about 0.75x the

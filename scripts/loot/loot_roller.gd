@@ -47,12 +47,10 @@ func roll_rarity(rng: RandomNumberGenerator, mode: Enums.Mode, overload: int = 0
 
 static func grade_for(rng: RandomNumberGenerator, enemy_level: int, mode: Enums.Mode, overload: int = 0) -> Enums.Grade:
 	var bonus: int = Tuning.GRADE_MODE_BONUS[mode]
-	if overload > 0:
-		bonus = maxi(bonus, Tuning.GRADE_OVERLOAD_BONUS)
 	var worth := floori(enemy_level / float(Tuning.GRADE_LEVEL_STEP)) + bonus
-	# Step 276: each mode has a top grade. Overload (endgame, not built yet) keeps its way to Omega.
-	var top: int = Enums.Grade.OMEGA if overload > 0 else Tuning.MODE_TOP_GRADE[mode]
-	if mode == Enums.Mode.NIGHTMARE and worth >= Enums.Grade.OMEGA and rng.randf() < Tuning.OMEGA_CHANCE:
+	# Step 276: each mode has a top grade. Overload (step 400) is Nightmare's, with better odds of Omega.
+	var top: int = Tuning.MODE_TOP_GRADE[mode]
+	if mode == Enums.Mode.NIGHTMARE and worth >= Enums.Grade.OMEGA and rng.randf() < Difficulty.overload_omega_chance(overload):
 		return Enums.Grade.OMEGA
 	var g := clampi(worth, 0, top)
 	if g > 0 and rng.randf() < Tuning.GRADE_DOWNSHIFT_CHANCE:

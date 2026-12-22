@@ -249,6 +249,7 @@ func spawn_enemy(kind: String, variant: Enums.Variant, at: Vector3) -> Enemy:
 			event_enemies.append(made)
 		return made
 	var e := SliceContent.make_enemy(kind)
+	e.overload = OverloadLadder.of(self)
 	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), variant, rng.randi() | 1, mode,
 		Affinity.roll(rng, variant, mode, affinity_weights()))
 	add_child(e)

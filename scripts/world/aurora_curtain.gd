@@ -95,7 +95,7 @@ func _touch(pc: PlayerController) -> void:
 	_next[id] = age + gap
 	touches += 1
 	pc.apply_status(Enums.Status.CHILL, 0.0, false, chill_time)
-	var dmg := FloorHazard.damage_for(pc, share * FloorHazard.share_mult(mode), element)
+	var dmg := FloorHazard.damage_for(pc, share * FloorHazard.share_mult(mode, OverloadLadder.of(self)), element)
 	pc.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false, "telegraphed": true, "hazard": true})
 
 

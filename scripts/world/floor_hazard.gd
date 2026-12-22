@@ -214,6 +214,7 @@ static func make(p_kind: Kind, at: Vector3, p_size: Vector2 = Vector2(5, 5), off
 
 func _ready() -> void:
 	add_to_group("hazards")
+	overload = maxi(overload, OverloadLadder.of(self))   # step 400
 	if charged:
 		add_to_group(&"shock_puddles")
 	_build_visual()
@@ -326,8 +327,8 @@ static func dead_mult(m: Enums.Mode) -> float:
 ## How much bigger each hit's share of max HP is on `m` at Overload `n` (1.0 on Normal).
 static func share_mult(m: Enums.Mode, n: int = 0) -> float:
 	if m >= Enums.Mode.NIGHTMARE:
-		return NIGHTMARE_SHARE_MULT * Difficulty.overload_dmg_mult(n)
-	return (HARD_SHARE_MULT if m >= Enums.Mode.HARD else 1.0) * Difficulty.overload_dmg_mult(n)
+		return NIGHTMARE_SHARE_MULT * Difficulty.overload_hazard_mult(n)
+	return (HARD_SHARE_MULT if m >= Enums.Mode.HARD else 1.0) * Difficulty.overload_hazard_mult(n)
 
 
 ## This hazard's timings: only the dead part of each cycle changes with the mode.

@@ -37,6 +37,8 @@ var dungeon_records: Dictionary = {}
 ## before (`unlock_after_master`). Saves from before this had no list: SaveService seeds it once from the old rule
 ## (`seed_modes_from_records`, the Spire's record), so a mode an old save had stays open.
 var modes_unlocked: Array[int] = []
+## Step 400: Overload is open (the Zenith Sovereign fell on Nightmare). Not a mode, so not in the list above.
+var overload_open := false
 ## Solved puzzle pieces (step 132; PuzzleSave): "<dungeon>/<piece id>" -> true.
 var puzzles_solved: Dictionary = {}
 ## Forms permanently closed because a sibling branch was chosen.
@@ -169,7 +171,7 @@ func unlock_mode(m: Enums.Mode) -> bool:
 
 
 ## The Zenith Sovereign fell on `on_mode`: opens the mode after it. Returns that mode if it was shut, else -1
-## (it was open already, `on_mode` itself is shut, or `on_mode` is the top: Overload, D7, is not a mode yet).
+## (it was open already, `on_mode` itself is shut, or `on_mode` is the top: `unlock_overload` follows it).
 func unlock_after_master(on_mode: Enums.Mode) -> int:
 	if not mode_unlocked(on_mode):
 		return -1
@@ -177,6 +179,14 @@ func unlock_after_master(on_mode: Enums.Mode) -> int:
 	if next < Enums.MODE_NAMES.size() and unlock_mode(next as Enums.Mode):
 		return next
 	return -1
+
+
+## The Zenith Sovereign fell on `on_mode`: on Nightmare it opens Overload (step 400). True if that was news.
+func unlock_overload(on_mode: Enums.Mode) -> bool:
+	if overload_open or on_mode != OverloadLadder.BASE_MODE or not mode_unlocked(on_mode):
+		return false
+	overload_open = true
+	return true
 
 
 ## The old per-dungeon rule, still used by the Distortion Engine: this dungeon was cleared on the mode before `m`.

@@ -25,6 +25,7 @@ var kind: String = ""
 var radius: float = 3.0
 var element: Enums.Element = Enums.Element.NEUTRAL
 var mode: Enums.Mode = Enums.Mode.NORMAL
+var overload := 0
 var tell: float = 1.0
 var model: CreatureModel = null
 var blasted := false
@@ -49,6 +50,7 @@ static func for_enemy(e: Enemy) -> DeathEffect:
 	d.radius = float(s.radius) * e.scale.x
 	d.element = e._elem(s.get("element", e.element))
 	d.mode = e.mode
+	d.overload = e.overload
 	d.tell = float(s.tell)
 	d.name = "DeathEffect"
 	return d
@@ -167,7 +169,7 @@ func hurt(pc: PlayerController) -> void:
 	if now < float(pc.get_meta("death_blast_until", -1.0)):
 		return
 	pc.set_meta("death_blast_until", now + HIT_GUARD)
-	var dmg := FloorHazard.damage_for(pc, float(spec.share) * FloorHazard.share_mult(mode), element)
+	var dmg := FloorHazard.damage_for(pc, float(spec.share) * FloorHazard.share_mult(mode, overload), element)
 	pc.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false,
 		"telegraphed": true, "hazard": true})
 	if pc.has_method("shove"):

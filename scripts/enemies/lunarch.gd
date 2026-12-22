@@ -502,6 +502,7 @@ func _start_mirror() -> void:
 	if is_inside_tree() and get_parent():
 		for i in 2:
 			var c := MoonCopy.new()
+			c.overload = overload
 			c.setup("Lunarch", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 			c.boss_rank = ""
 			c.reward_mult = 0.0

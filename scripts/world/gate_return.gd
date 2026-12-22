@@ -15,6 +15,8 @@ static func make(p_region: StringName, at: Vector3, run: DungeonRun) -> Dictiona
 			"elapsed": run.elapsed,
 			"keys": run.keys.keys().map(func(k): return String(k)),
 			"checkpoint": String(run.checkpoint),
+			"overload": run.overload,   # step 400: a rebuilt run comes back on its level
+			"dungeon": String(run.dungeon_id),
 		}
 	return d
 

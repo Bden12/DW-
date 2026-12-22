@@ -40,6 +40,8 @@ var ward_mult: float = 1.0
 var dmg_mult: float = 1.0
 ## The mode it was spawned for (scales HP and damage, Tuning.MODE_ENEMY_*); its summons share it.
 var mode: Enums.Mode = Enums.Mode.NORMAL
+## The Overload level it was spawned on (step 400): set it before `setup`. Its summons share it; rewards read it.
+var overload := 0
 var windup_mult: float = 1.0
 ## How fast attack and special cooldowns run down (Tuning.VARIANT_MULTS "cd": Elites sooner).
 var cd_rate: float = 1.0
@@ -324,12 +326,12 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	var g := StatBlock.make(d.growth[0], d.growth[1], d.growth[2], d.growth[3], d.growth[4], d.growth[5], d.growth[6])
 	var at := StatBlock.at_level(s, g, level)
 	var m := VariantRoller.mults(variant)
-	at.hp *= m.hp * Difficulty.mode_hp_mult(mode)
+	at.hp *= m.hp * Difficulty.mode_hp_mult(mode) * Difficulty.overload_hp_mult(overload)
 	if d.get("boss", "") == "" and Encounter.ROLES.has(p_kind):
 		at.hp *= float(Tuning.KIND_HP.get(p_kind, Tuning.ROLE_HP.get(Encounter.role(p_kind), 1.0)))
 	at.defense *= m.def
 	at.spirit *= m.def
-	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode) * Difficulty.elite_dmg_mult(variant, mode)
+	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode) * Difficulty.elite_dmg_mult(variant, mode) * Difficulty.overload_dmg_mult(overload)
 	if d.get("boss", "") == "":
 		dmg_mult *= Tuning.regular_dmg(level)
 	cd_rate = float(m.get("cd", 1.0))
@@ -1718,6 +1720,7 @@ func _check_summon() -> void:
 	popup_text("Calls for help!", Color(1.0, 0.5, 0.5))
 	for i in EliteTraits.SUPER_SUMMON_COUNT:
 		var add := Enemy.new()
+		add.overload = overload
 		add.setup(kind, level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		for g in get_groups():
 			if String(g).begins_with("room_"):
@@ -4752,10 +4755,10 @@ func _raise_alarm() -> void:
 		get_tree().call_group("alarm_listeners", "sentry_spotted", self)
 
 
-## What a boss's summon takes over of its damage (a Distorted run's empowering). Not the mode's share: the summon's own `setup` has
+## What a boss's summon takes over of its damage (a Distorted run's empowering). Not the mode's or Overload's share: the summon's own `setup` has
 ## that already, and until step 390 it counted twice (a Spout Pup hit x2.6 on Hard and x7.8 on Nightmare instead of x1.6 and x2.8).
 func summon_dmg() -> float:
-	return dmg_mult / Difficulty.mode_dmg_mult(mode)
+	return dmg_mult / (Difficulty.mode_dmg_mult(mode) * Difficulty.overload_dmg_mult(overload))
 
 
 ## Step 388: a boss asks this as it picks its next move. 0 = not now (always on Normal): do one of its own. Else its extra
@@ -5124,7 +5127,7 @@ func start_flare() -> void:
 			if _now() < float(pc.get_meta(&"flare_until", -1.0)):
 				continue
 			pc.set_meta(&"flare_until", _now() + 0.4)
-			var dmg := FloorHazard.damage_for(pc, float(profile.flare_share) * FloorHazard.share_mult(mode), _special_elem(Enums.Element.NEUTRAL))
+			var dmg := FloorHazard.damage_for(pc, float(profile.flare_share) * FloorHazard.share_mult(mode, overload), _special_elem(Enums.Element.NEUTRAL))
 			pc.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false, "telegraphed": true, "hazard": true}))
 
 
@@ -5586,12 +5589,14 @@ func call_reinforcements() -> Array:
 func _reinforcement_maker(what: String, parent: Node, group: StringName, room: AmbushRoom) -> Callable:
 	var lv := level
 	var m := mode
+	var over := overload
 	var leash := can_leash
 	var seed_value := rng.randi() | 1
 	var me: WeakRef = weakref(self)
 	var room_ref: WeakRef = weakref(room)
 	return func(at: Vector3) -> Enemy:
 		var e := SliceContent.make_enemy(what)
+		e.overload = over
 		e.setup(what, lv, Enums.Variant.NORMAL, seed_value, m)
 		if group != &"":
 			e.add_to_group(group)
