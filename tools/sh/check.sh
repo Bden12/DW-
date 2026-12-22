@@ -46,7 +46,7 @@ if [ "$mode" = "--region" ]; then
   [ -z "$region" ] && { echo "usage: check.sh --region <key> [--at <point>]"; exit 2; }
   if [ "${1:-}" = "--at" ]; then at=(--at "${2:-}"); fi
 fi
-state() { python3 tools/sh/check_state.py "$@" 2>/dev/null; }
+state() { "$PYTHON" tools/sh/check_state.py "$@" 2>/dev/null; }
 bad=0        # any failure: exit 1, and nothing is stamped as passed
 
 # Which runs this is, by the names check_state.py records.
@@ -62,7 +62,7 @@ if [ $plain = 1 ] && [ -z "${RERUN:-}" ] && [ -n "$key" ]; then
   if [ -n "$run" ] && state passed "$run"; then echo "$run: skipped, already passed on these exact files (RERUN=1 to repeat)"; mode=""; run=""; fi
 fi
 if [ $unit = 0 ] && [ -z "$run" ]; then
-  python3 tools/sh/scope.py --test | grep -E "FAIL|scope.py:"
+  "$PYTHON" tools/sh/scope.py --test | grep -E "FAIL|scope.py:"
   exit "${PIPESTATUS[0]}"
 fi
 if state need-import; then echo "importing first (new class_name or assets)"; tools/sh/import.sh; fi
@@ -134,7 +134,7 @@ if [ $unit = 1 ]; then
   if [ $unit_bad = 1 ]; then bad=1
   elif [ $plain = 1 ] && [ -n "$key" ]; then state stamp "$key" unit; fi
 fi
-python3 tools/sh/scope.py --test | grep -E "FAIL|scope.py:"   # the run table and every bot check in a mode
+"$PYTHON" tools/sh/scope.py --test | grep -E "FAIL|scope.py:"   # the run table and every bot check in a mode
 [ "${PIPESTATUS[0]}" -ne 0 ] && bad=1
 # A bot passed if it exited 0 and its log has passes, no failure and no script error.
 bot_ok() { [ "$1" -eq 0 ] && grep -aq '^PASS' "$2" && ! grep -aqE '^FAIL|SCRIPT ERROR' "$2"; }

@@ -19,16 +19,28 @@ extends Enemy
 ## 157: a toxic tide rises on all four sides to the outer islands, a valve on each side's dry edge
 ## drains that side back to mire; she slams root lines out across the mud, and her leap comes
 ## twice, the first flop without a sink).
+## Step 391 (owner: "more difficult and interesting"): she can no longer be burst past her own fight, and it has more in it:
+##   MUDWAVE  every flop heaps the mud at the circle's edge, then a low wave runs out from it: jump it, then punish the sink.
+##   PILLARS  a tongue that meets a root pillar wraps it: she hauls, and it comes down ON HER (CRUSHED: x2 damage, the
+##            longest opening). Each pillar falls once a fight; the red lane from it to her is where not to stand.
+##   BITE     a red cone when you hug her front (and after a caught tongue): walk round to the sac. A miss sticks her fangs.
+##   HUNT     (Bloom on) she dives under the mud, out of reach, and a wake stalks you; it stops, a red circle, she erupts.
+##   FRENZY   leaps in a row: 1 / 2 / 3 by phase, every croak with its full tell; only the last sinks her.
+##   FEAST    frogs left alive are eaten: each one she swallows heals her. Kill them first.
+## RoyalPressure's hold (no phase ends before RP_PHASE_MOVES moves) and its rule against chained topples apply; no guards.
 ## The leap is her own stage (as the Leviathan's lunge), an arc from her spot to the telegraphed
 ## shadow: never a teleport, she is in the air the whole way.
 
 signal phase_changed(phase: int)
 signal toppled_now
 signal sac_burst
+## A pillar came down on her (step 391).
+signal crushed_now
 ## A telegraphed blow landed and missed the player it was aimed at (the balance run, GDD 09).
 signal aimed_miss(player: Node, hit: Dictionary)
 
-enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR, ROOTS, FLOOD, CALL }
+enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR, ROOTS, FLOOD, CALL,
+	HAUL, CRUSHED, DIVE, HUNT, BREACH, ERUPT, BITE, FEAST }
 
 const ARENA_HALF := 17.5        # room M: 7 x 7 cells of 5 m
 const WALL_MARGIN := 4.0        # she lands at least this far from a wall
@@ -39,7 +51,7 @@ const START := Vector3(0, 0, -6)   # where she waits, from the arena's centre (n
 const PHASE_HP := [1.0, 0.65, 0.3]
 const PHASE_NAMES := ["", "Lily", "Bloom", "Rot Tide"]
 const MAX_PHASE := 3
-const ATTACK_GAP := [1.8, 1.8, 1.5, 1.3]
+const ATTACK_GAP := [1.5, 1.5, 1.25, 1.0]   # step 391: were 1.8 / 1.8 / 1.5 / 1.3
 const CROAK_TELL := 1.2
 const LEAP_TIME := 0.8
 const LEAP_HEIGHT := 6.0
@@ -78,7 +90,7 @@ const SPORE_CD := 11.0
 const SPORE_WARN := 1.6
 const SPORE_RADIUS := 2.6
 ## Each blow's damage on STR (tools/boss_hits.gd style; row 139 balances them).
-const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3, "blob": 1.2}
+const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3, "blob": 1.2, "wave": 1.3, "bite": 2.3, "erupt": 2.6, "pillar": 2.0}
 const CALL_TELL := 1.4          # the held croak before the Brood call
 const CALL_FIRST := 7.0
 const BLOB_FIRST := 4.0
@@ -87,9 +99,52 @@ const BLOB_RADIUS := 2.0
 const BLOB_POOL_RADIUS := 2.0
 const CALL_RING := 8.0          # the frogs come out this far round her, at the water's edge side
 ## The move rotation by phase; "rain" is skipped once the sac is broken.
-const ROTATION := [[], ["leap", "tongue", "leap", "leap", "tongue"],
-	["flood", "leap", "rain", "tongue", "leap", "tongue", "rain"],
-	["flood", "leap", "roots", "rain", "tongue", "leap", "roots", "tongue"]]
+const ROTATION := [[], ["leap", "tongue", "leap", "bite", "leap", "tongue"],
+	["flood", "hunt", "rain", "tongue", "leap", "bite", "hunt", "tongue", "rain", "leap"],
+	["flood", "leap", "roots", "hunt", "tongue", "rain", "leap", "bite", "roots", "hunt", "tongue"]]
+## Step 391. Leaps in a row by phase (the frenzy): only the last flop sinks her.
+const LEAPS := [1, 1, 2, 3]
+## The mudwave: after a flop (or an eruption) the mud heaps at the circle's edge for WAVE_SWELL s (the tell), then a wave
+## WAVE_HEIGHT m high runs out: feet above it are clear. The last flop of a frenzy sends WAVES[phase], WAVE_GAP s apart.
+const WAVE_SWELL := 0.45
+const WAVE_SPEED := 7.5
+const WAVE_WIDTH := 1.3
+const WAVE_HEIGHT := 0.6
+const WAVE_GAP := 0.9
+const WAVE_REACH := [11.0, 11.0, 13.0, 15.0]
+const WAVES := [1, 1, 1, 2]
+## The haul: her tongue round a pillar, she strains HAUL_TIME s (the red lane from it to her), the last FALL_TIME s of it falling.
+const HAUL_TIME := 1.7
+const FALL_TIME := 0.5
+const HAUL_WIDTH := 2.8
+const PILLAR_GRAB := 1.25       # how far off the lane's middle a pillar's middle may stand and still be wrapped
+## The bite: a cone in front of her; a miss sticks her fangs in the mud (BITE_STUCK s, a short opening).
+const BITE_TELL := 0.85
+const BITE_REACH := 6.8
+const BITE_ANGLE := 110.0
+const BITE_STUCK := 1.6
+const BITE_RECOVER := 0.6
+## The hunt: under the mud she follows you at HUNT_SPEED (a walk is 6) for HUNT_MIN..HUNT_MAX s, stops, and the circle fills for
+## BREACH_TELL s before she erupts. HUNTS[phase] eruptions in a row; the last one leaves her sunk.
+const UNDER := 6.5
+const DIVE_TIME := 0.9
+const HUNT_MIN := 1.4
+const HUNT_MAX := 3.4
+const HUNT_SPEED := [5.0, 5.0, 5.0, 5.8]
+const BREACH_TELL := 1.2
+const ERUPT_RADIUS := 4.4
+const ERUPT_TIME := 0.5
+const ERUPT_HOP := 2.4
+const HUNTS := [1, 1, 1, 2]
+## The feast: FEAST_AFTER s after a brood call she turns on the frogs still alive: FEAST_TELL s (a ring under each), then
+## one every FEAST_BITE s. Each heals Tuning.MATRIARCH_FROG_HEAL of max HP, never past the phase she is in.
+const FEAST_AFTER := 9.0
+const FEAST_TELL := 1.8
+const FEAST_BITE := 0.4
+## Her death (as the Leviathan's): she thrashes, crashes over, and the mud takes her. Loot and portal come at the killing blow.
+const DEATH_THRASH := 1.9
+const DEATH_SINK := 3.2
+const DEATH_END := 5.2
 ## The Bog Flood (her own move, Bloom and Rot Tide): she croaks, leaps to the middle and belly-flops,
 ## and the whole floor floods with rot. Six lily pads ring the middle (FLOOD_RING m out) and rise
 ## while she is still in the air (the warning: the pads, her red shadow, then FLOOD_WARN s of a red
@@ -185,7 +240,8 @@ var _spore_set := 0
 var _drag := {}
 var _aim_at = null
 var _sunk_len := 3.0
-var _chain := false        # the double leap's first flop landed: croak again after the pause
+var _chain := false        # a frenzy's flop landed: croak again after the pause
+var _chain_n := 0          # flops already landed in this frenzy
 var _brood_counted := 0    # brood steps crossed (clutches owed or dropped)
 var _brood_due := 0        # clutches owed, dropped at the next rise
 var _roots_fired := false
@@ -200,7 +256,33 @@ var _flood_hazard: FloorHazard
 var _flood_t := 0.0
 var _flood_beat := -1
 var _flood_shift := false
-var _chain_done := false   # the last flop was a double leap's first (so the next one sinks)
+## Step 391.
+var pressure := RoyalPressure.new(self, [], Enums.Element.DARK)   # the hold and the topple rule; no guards, no circles
+var waves_sent := 0       # counters (tests, the bot)
+var wave_hits := 0
+var crushes := 0
+var bites := 0
+var hunts := 0
+var eruptions := 0
+var feasts := 0
+var frogs_eaten := 0
+var _waves: Array = []    # [{c, t (below 0: heaping), r, r0, reach, hit, node}]
+var _pillars: Array = []
+var _tongue_pillar: RootPillar
+var _haul_fell := false
+var _lick := {}           # the tongue on show: {to, k, t, min, slack, who}
+var _tongue_mesh: ToadTongue
+var _bite_dir := Vector3.FORWARD
+var _stuck_text := ""
+var _hunts_left := 0
+var _wake: Node3D
+var _wake_t := 0.0
+var _feast_t := INF
+var _feast_n := 0
+var _dying := false
+var _death_t := 0.0
+var _death_fx := 0.0
+var _death_step := 0
 
 
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
@@ -263,7 +345,7 @@ static func spore_points(c: Vector3) -> Array:
 
 
 func is_open() -> bool:
-	return stage in [Stage.SUNK, Stage.LODGED, Stage.TOPPLED]
+	return stage in [Stage.SUNK, Stage.LODGED, Stage.TOPPLED, Stage.CRUSHED]
 
 
 func has_break_gauge() -> bool:
@@ -282,7 +364,11 @@ func bar_state_text() -> String:
 	var state := ""
 	match stage:
 		Stage.SUNK: state = "SUNK  ·  STRIKE NOW"
-		Stage.LODGED: state = "TONGUE STUCK  ·  STRIKE NOW"
+		Stage.LODGED: state = _stuck_text + "  ·  STRIKE NOW"
+		Stage.CRUSHED: state = "CRUSHED  ·  STRIKE NOW"
+		Stage.HAUL: state = "TONGUE CAUGHT ON A PILLAR"
+		Stage.HUNT, Stage.BREACH: state = "UNDER THE MUD"
+		Stage.FEAST: state = "FEASTING  ·  KILL THE FROGS"
 		Stage.TOPPLED: state = "TOPPLED  ·  STRIKE NOW"
 		Stage.LEAP: state = "AIRBORNE"
 	if sac_broken:
@@ -296,13 +382,22 @@ func is_airborne() -> bool:
 	return stage == Stage.LEAP
 
 
+## In the air or under the mud: nothing reaches her.
+func out_of_reach() -> bool:
+	return stage in [Stage.LEAP, Stage.HUNT, Stage.BREACH]
+
+
+func hp_floor() -> float:
+	return pressure.hp_floor()
+
+
 func phase_name() -> String:
 	return PHASE_NAMES[phase]
 
 
 ## Hard and above shorten the gaps, never the warnings (the Leviathan's scale).
 func gap() -> float:
-	return SpireLeviathan.mode_gap(ATTACK_GAP[phase], mode)
+	return SpireLeviathan.mode_gap(ATTACK_GAP[phase] * pressure.gap_share(), mode)
 
 
 func drop_point() -> Vector3:
@@ -312,12 +407,14 @@ func drop_point() -> Vector3:
 # --- Damage: the openings, the break gauge and the sac ----------------------------------------
 
 func hit_radius() -> float:
-	return -1000.0 if is_airborne() else super()
+	return -1000.0 if out_of_reach() else super()
 
 
 func modify_incoming(damage: float, result: Dictionary) -> float:
 	var d := super.modify_incoming(damage, result)
-	return d * OPEN_MULT if is_open() and not result.get("dot", false) else d
+	if not is_open() or result.get("dot", false):
+		return d
+	return d * (Tuning.MATRIARCH_CRUSH_MULT if stage == Stage.CRUSHED else OPEN_MULT)
 
 
 ## Whether a hit from `from` reaches the sac: from her back arc, or from anywhere while she is open.
@@ -332,29 +429,31 @@ func sac_exposed(from: Node) -> bool:
 
 
 func receive(result: Dictionary, from: Node = null) -> void:
-	if is_dead() or is_airborne():
+	if is_dead() or out_of_reach():
+		return
+	if pressure.blocks(result):
 		return
 	var before := hp
 	super.receive(result, from)
 	var taken := before - hp
 	if taken <= 0.0 or is_dead():
 		return
-	if (stage == Stage.SUNK or stage == Stage.LODGED) and not result.get("dot", false):
+	if stage in [Stage.SUNK, Stage.LODGED, Stage.CRUSHED] and not result.get("dot", false):
 		open_hits += 1
 	if not sac_broken and not result.get("dot", false) and sac_exposed(from):
 		sac_hp -= taken
 		if sac_hp <= 0.0:
 			_burst_sac()
 	_count_brood()
-	if stage != Stage.TOPPLED and stage != Stage.ROAR:   # a full gauge waits out the flood: she topples on the next hit after it
+	if stage not in [Stage.TOPPLED, Stage.CRUSHED, Stage.ROAR] and pressure.gauge_open():   # a full gauge waits out the flood and the haul (its pillar is about to fall on her): she topples on the next hit after
 		break_gauge += taken * (2.0 if stage == Stage.SUNK or stage == Stage.LODGED else 1.0)
-		if break_gauge >= break_max and stage != Stage.FLOOD:
+		if break_gauge >= break_max and stage not in [Stage.FLOOD, Stage.HAUL]:
 			_topple()
 
 
 ## A parry or a stun weapon doesn't daze a boss; it only shakes the break gauge.
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
-	if is_dead() or is_airborne() or stage == Stage.TOPPLED or stage == Stage.FLOOD:
+	if is_dead() or out_of_reach() or stage in [Stage.TOPPLED, Stage.CRUSHED, Stage.FLOOD, Stage.HAUL] or not pressure.gauge_open():
 		return
 	break_gauge += break_max * 0.15
 	if break_gauge >= break_max:
@@ -363,10 +462,13 @@ func stun(_seconds: float, _say: String = "Stunned!") -> void:
 
 func _topple() -> void:
 	topples += 1
+	pressure.toppled()
 	break_gauge = 0.0
 	break_max *= BREAK_GROWTH
 	_drag = {}
 	_chain = false
+	_chain_n = 0
+	_hunts_left = 0
 	_enter(Stage.TOPPLED, TOPPLE_TIME)
 	animate("gm_topple", TOPPLE_TIME)
 	if is_inside_tree():
@@ -400,6 +502,7 @@ func _physics_process(delta: float) -> void:
 		_anchored = true
 		center = Vector3(global_position.x, 0.0, global_position.z) - START
 		_body_y = body_mesh.position.y
+		_find_pillars()
 		if twist == &"phase2":
 			phase = 2
 			_spore_t = SPORE_FIRST
@@ -407,9 +510,16 @@ func _physics_process(delta: float) -> void:
 			phase_changed.emit(phase)   # the room says it: the arena is already changed
 		else:
 			_set_mere(1)
+		if is_inside_tree() and get_groups().any(func(g): return String(g).begins_with("room_")):
+			_roar()   # her entrance, in the real arena only
 	if is_dead():
+		if _dying:
+			_tick_death(delta)
 		return
 	_tick_air(delta)
+	_tick_waves(delta)
+	_tick_tongue(delta)
+	pressure.tick(delta, stage in [Stage.TOPPLED, Stage.ROAR])
 	if hold:
 		return
 	_retarget -= delta
@@ -423,12 +533,15 @@ func _physics_process(delta: float) -> void:
 	_stage_t -= delta
 	_call_t -= delta
 	_blob_t -= delta
+	_feast_t -= delta
 	match stage:
 		Stage.IDLE:
 			_turn_to(target.global_position, delta, 1.6)
 			_attack_timer -= delta
 			if _attack_timer <= 0.0:
-				if _call_t <= 0.0 and frogs_alive() <= Tuning.MATRIARCH_FROG_MAX - Tuning.MATRIARCH_BROOD[mode]:
+				if _feast_t <= 0.0 and not _live_frogs().is_empty():
+					_begin_feast()
+				elif _call_t <= 0.0 and frogs_alive() <= Tuning.MATRIARCH_FROG_MAX - Tuning.MATRIARCH_BROOD[mode]:
 					_brood_call()
 				elif _blob_t <= 0.0:
 					_lob_blob()
@@ -455,10 +568,10 @@ func _physics_process(delta: float) -> void:
 			if _stage_t <= 0.0:
 				if _chain:
 					_chain = false
-					_croak()   # the double leap: the second croak keeps its full tell
+					_croak()   # the frenzy: every croak keeps its full tell
 				else:
 					_idle(1.0)
-		Stage.TOPPLED:
+		Stage.TOPPLED, Stage.CRUSHED:
 			if _stage_t <= 0.0:
 				_drop_clutch()
 				_idle(1.0)
@@ -477,13 +590,41 @@ func _physics_process(delta: float) -> void:
 				_idle(1.0)
 		Stage.FLOOD:
 			_tick_flood(delta)
+		Stage.HAUL:
+			if not _haul_fell and _stage_t <= FALL_TIME:
+				_haul_fell = true
+				if is_instance_valid(_tongue_pillar):
+					_tongue_pillar.fall_toward(global_position, FALL_TIME)
+			if _stage_t <= 0.0:
+				_crush()
+		Stage.BITE:
+			if _stage_t <= 0.0:
+				_bite()
+		Stage.DIVE:
+			if _stage_t <= 0.0:
+				_go_under()
+		Stage.HUNT:
+			_stalk(delta)
+		Stage.BREACH:
+			global_position = global_position.move_toward(land_point, delta * 6.0)
+			_tick_wake(delta)
+			if _stage_t <= 0.0:
+				_erupt()
+		Stage.ERUPT:
+			if _stage_t <= 0.0:
+				_erupt_lands()
+		Stage.FEAST:
+			_tick_feast()
 		Stage.AIM:
 			if _stage_t <= 0.0:
 				_gm_lash()
 		Stage.LASH:
 			_drag_step(delta)
 			if _stage_t <= 0.0:
-				_idle(1.0)
+				if global_position.distance_to(target.global_position) <= BITE_REACH and not target.is_dead():
+					_aim_bite()   # she reeled you in to eat you: its full tell
+				else:
+					_idle(1.0)
 
 
 func _enter(s: Stage, t: float) -> void:
@@ -507,8 +648,19 @@ func _turn_to(p: Vector3, delta: float, speed: float) -> void:
 
 ## The model rides the leap's arc (the body sits on the ground point; only the height changes).
 func _tick_air(delta: float) -> void:
-	if stage != Stage.LEAP:
-		_air = move_toward(_air, 0.0, delta * 20.0)
+	match stage:
+		Stage.LEAP:
+			pass
+		Stage.DIVE:
+			var d := clampf(1.0 - _stage_t / DIVE_TIME, 0.0, 1.0)
+			_air = -UNDER * d * d
+		Stage.HUNT, Stage.BREACH:
+			_air = -UNDER
+		Stage.ERUPT:
+			var e := clampf(1.0 - _stage_t / ERUPT_TIME, 0.0, 1.0)
+			_air = lerpf(-UNDER, ERUPT_HOP, e / 0.45) if e < 0.45 else ERUPT_HOP * (1.0 - pow((e - 0.45) / 0.55, 2.0))
+		_:
+			_air = move_toward(_air, 0.0, delta * 20.0)
 	body_mesh.position.y = _body_y + _air
 
 
@@ -523,8 +675,13 @@ func leap_target(p: Vector3) -> Vector3:
 	var to := Vector3(p.x, 0, p.z) - from
 	if to.length() > LEAP_MAX:
 		to = to.normalized() * LEAP_MAX
-	var land := _clamp_in_arena(from + to, WALL_MARGIN)
-	for pp in pillar_points(center):
+	return _clear_spot(from + to)
+
+
+## `p` moved inside the arena and clear of the pillars that still stand.
+func _clear_spot(p: Vector3) -> Vector3:
+	var land := _clamp_in_arena(p, WALL_MARGIN)
+	for pp in _standing_points():
 		var off: Vector3 = land - pp
 		off.y = 0.0
 		var need := PILLAR_SIZE.x * 0.75 + float(SliceContent.enemy_data(kind).radius)
@@ -546,14 +703,19 @@ func _next_move() -> void:
 	if move == "rain" and sac_broken:
 		move = "leap"
 	var dist := global_position.distance_to(target.global_position)
+	# Hug her and the tongue is a bite; stand off and the bite is a tongue.
 	if move == "tongue" and dist < TONGUE_MIN:
-		move = "leap"
+		move = "bite"
+	elif move == "bite" and dist > BITE_REACH:
+		move = "tongue"
 	match move:
 		"leap": _croak()
 		"tongue": _aim_tongue()
 		"rain": _rain()
 		"roots": _root_slam()
 		"flood": _begin_flood()
+		"bite": _aim_bite()
+		"hunt": _begin_hunt()
 
 
 func _check_phase() -> void:
@@ -561,11 +723,15 @@ func _check_phase() -> void:
 		return
 	if hp / max_hp > PHASE_HP[phase]:
 		return
-	if stage in [Stage.LEAP, Stage.CROAK, Stage.AIM, Stage.LASH, Stage.FLOOD]:
+	if stage in [Stage.LEAP, Stage.CROAK, Stage.AIM, Stage.LASH, Stage.FLOOD, Stage.HAUL,
+			Stage.DIVE, Stage.HUNT, Stage.BREACH, Stage.ERUPT]:
 		return   # finish the move in hand, then roar
 	phase += 1
 	_move_index = 0
 	_chain = false
+	_chain_n = 0
+	_hunts_left = 0
+	pressure.phase_began()
 	if phase <= 2:
 		_set_mere(phase)
 	else:
@@ -583,6 +749,9 @@ func _roar() -> void:
 		return
 	Sfx.play("toad_croak", global_position + Vector3(0, 2.0, 0), 6.0, 0.45)
 	get_tree().call_group("camera_rig", "add_trauma", 0.5)
+	for i in 3:   # the roar seen: rings of it run out across the mud
+		WaveRing.pulse(get_parent(), global_position, 2.0 + i, 9.0 + i * 4.0, 0.7 + i * 0.25, Color(0.7, 0.9, 0.45), 0.5)
+	WaterSplash.splash(get_parent(), global_position, 4.5, WaterSplash.MUD)
 	for p in _players_where(func(p): return p.global_position.distance_to(global_position) < ROAR_PUSH):
 		var away: Vector3 = p.global_position - global_position
 		away.y = 0.0
@@ -613,13 +782,28 @@ func _take_off() -> void:
 	_leap_from = Vector3(global_position.x, 0, global_position.z)
 	_enter(Stage.LEAP, LEAP_TIME)
 	animate("gm_leap", LEAP_TIME)
-	if _in_group:
-		remove_from_group("enemies")
-		_in_group = false
-	_layer_saved = collision_layer
-	collision_layer = 0
+	_leave_reach()
 	if is_inside_tree():
 		Sfx.play("toad_flop", global_position, 0.0, 0.8)
+		WaterSplash.splash(get_parent(), global_position, 2.6, WaterSplash.MUD)
+
+
+## Up in the air or down in the mud: no target, no body. `_come_back` undoes it.
+func _leave_reach() -> void:
+	if not _in_group:
+		return
+	remove_from_group("enemies")
+	_in_group = false
+	_layer_saved = collision_layer
+	collision_layer = 0
+
+
+func _come_back() -> void:
+	if _in_group:
+		return
+	collision_layer = _layer_saved
+	add_to_group("enemies")
+	_in_group = true
 
 
 ## The belly-flop: everyone in the shadow is hit (unblockable), whoever is under her is pushed
@@ -627,15 +811,12 @@ func _take_off() -> void:
 func _flop() -> void:
 	global_position = Vector3(land_point.x, 0.0, land_point.z)
 	_air = 0.0
-	collision_layer = _layer_saved
-	if not _in_group:
-		add_to_group("enemies")
-		_in_group = true
-	# The Rot Tide's double leap: the first flop heaves straight back up and she croaks again.
+	_come_back()
+	# The frenzy: every flop but the last heaves straight back up and she croaks again.
 	var flooding := _flood_next
 	_flood_next = false
-	var chained := phase >= 3 and not _chain_done and not flooding
-	_chain_done = chained
+	var chained := not flooding and _chain_n + 1 < int(LEAPS[phase])
+	_chain_n = _chain_n + 1 if chained else 0
 	if flooding:
 		_enter(Stage.FLOOD, FLOOD_WARN + FLOOD_BEAT * FLOOD_BEATS + 1.0)
 		animate("gm_roar", FLOOD_WARN)
@@ -646,28 +827,95 @@ func _flop() -> void:
 		_enter(Stage.RISE, CHAIN_PAUSE)
 		animate("gm_flop", CHAIN_PAUSE)
 	else:
-		var sunk: float = Tuning.MATRIARCH_SUNK[phase]
-		_sunk_len = sunk
-		_enter(Stage.SUNK, sunk)
-		sinks += 1
-		animate("gm_flop", FLOP_ANIM)
+		_settle(Tuning.MATRIARCH_SUNK[phase])
 	if not is_inside_tree():
 		return
 	var c := land_point
-	_hit_players(func(p, m): return AttackTelegraph.point_in_circle(p, c, FLOP_RADIUS, m),
+	var caught := _hit_players(func(p, m): return AttackTelegraph.point_in_circle(p, c, FLOP_RADIUS, m),
 		_physical(BLOWS.flop), _aim_at)
+	_push_clear(c)
+	if not flooding:
+		_send_waves(c, FLOP_RADIUS, 1 if chained else int(WAVES[phase]), caught)
+	get_tree().call_group("camera_rig", "add_trauma", 0.55)
+	Sfx.play("toad_flop", c + Vector3(0, 0.3, 0), 4.0, 0.6)
+	WaterSplash.splash(get_parent(), c, FLOP_RADIUS, WaterSplash.MUD)
+	_gm_pool(c, POOL_RADIUS_BROKEN if sac_broken else POOL_RADIUS)
+	if not chained and not flooding:
+		popup_text("Sunk!", Color(0.55, 0.75, 1.0))
+
+
+## To the hips in the mud for `seconds`: the opening. It ends a move.
+func _settle(seconds: float) -> void:
+	_sunk_len = seconds
+	_enter(Stage.SUNK, seconds)
+	sinks += 1
+	animate("gm_flop", FLOP_ANIM)
+	pressure.move_done()
+
+
+## Whoever is under her body is pushed out from it.
+func _push_clear(c: Vector3) -> void:
 	var body := float(SliceContent.enemy_data(kind).radius) + 0.6
 	for pc in _players_where(func(p): return p.global_position.distance_to(c) < body):
 		var away: Vector3 = pc.global_position - c
 		away.y = 0.0
 		if pc.has_method("shove"):
 			pc.shove((away.normalized() if away.length() > 0.05 else Vector3.BACK) * 10.0)
-	get_tree().call_group("camera_rig", "add_trauma", 0.55)
-	Sfx.play("toad_flop", c + Vector3(0, 0.3, 0), 4.0, 0.6)
-	ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.35, 0.5, 0.15), 18)
-	_gm_pool(c, POOL_RADIUS_BROKEN if sac_broken else POOL_RADIUS)
-	if not chained and not flooding:
-		popup_text("Sunk!", Color(0.55, 0.75, 1.0))
+
+
+# --- The mudwave (step 391) -------------------------------------------------------------------
+
+## `spared`: whoever the blow that made it already hit (the first wave passes them by: one mistake, one hit).
+func _send_waves(c: Vector3, r0: float, count: int, spared: Array = []) -> void:
+	for i in count:
+		waves_sent += 1
+		var w := {"c": Vector3(c.x, 0.0, c.z), "t": -WAVE_SWELL - WAVE_GAP * i, "r": r0, "r0": r0, "reach": float(WAVE_REACH[phase]),
+			"hit": {}, "node": null}
+		if i == 0:
+			for p in spared:
+				w.hit[p.get_instance_id()] = true
+		_waves.append(w)
+
+
+func _tick_waves(delta: float) -> void:
+	if _waves.is_empty():
+		return
+	for w in _waves:
+		w.t += delta
+		if w.t < -WAVE_SWELL or not is_inside_tree():
+			continue
+		if w.node == null:
+			w.node = WaveRing.make(Color(0.45, 0.4, 0.2), GroundFx.DANGER, WAVE_WIDTH * 0.5, WAVE_HEIGHT * 1.5)
+			get_parent().add_child(w.node)
+			w.node.global_position = w.c + Vector3(0, 0.04, 0)
+			Sfx.play("toxic_bubble", w.c, 0.0, 0.5)
+		if w.t < 0.0:
+			w.node.pose(w.r0, 0.25 + 0.6 * (1.0 + w.t / WAVE_SWELL))   # heaping up: the tell
+			continue
+		w.r = float(w.r0) + WAVE_SPEED * float(w.t)
+		w.node.pose(w.r, clampf((float(w.reach) - float(w.r)) / 1.5, 0.0, 1.0))
+		for p in _players_where(func(q): return not w.hit.has(q.get_instance_id()) and wave_hits_at(w, q.global_position, q.telegraph_margin())):
+			w.hit[p.get_instance_id()] = true
+			wave_hits += 1
+			_deal(p, _physical(BLOWS.wave).call(p), false)
+	for w in _waves:
+		if w.t >= 0.0 and w.r >= w.reach and w.node != null:
+			w.node.queue_free()
+	_waves = _waves.filter(func(w): return w.t < 0.0 or w.r < w.reach)
+
+
+## Whether a running wave catches feet at `p`: inside the band drawn, below its crest.
+func wave_hits_at(w: Dictionary, p: Vector3, margin: float = 0.0) -> bool:
+	if w.t < 0.0 or w.r >= w.reach or p.y >= WAVE_HEIGHT:
+		return false
+	return absf(Vector2(p.x - w.c.x, p.z - w.c.z).length() - float(w.r)) <= WAVE_WIDTH * 0.5 + margin
+
+
+func _free_waves() -> void:
+	for w in _waves:
+		if is_instance_valid(w.node):
+			w.node.queue_free()
+	_waves.clear()
 
 
 func _gm_pool(at: Vector3, radius: float) -> void:
@@ -699,6 +947,7 @@ func _aim_tongue() -> void:
 	tongue_dir = d.normalized() if d.length() > 0.01 else forward()
 	face(tongue_dir, 1.0, 1000.0)
 	tongue_len = tongue_reach(tongue_dir)
+	_tongue_pillar = pillar_in_lane(tongue_dir)
 	_aim_at = _aim()
 	_enter(Stage.AIM, TONGUE_TELL)
 	animate("gm_aim", TONGUE_TELL)
@@ -716,8 +965,14 @@ func _gm_lash() -> void:
 		TONGUE_WIDTH, p.telegraph_margin()))
 	if is_inside_tree():
 		Sfx.play("toad_tongue", start + Vector3(0, 1.5, 0), 2.0, 0.7)
+	pressure.move_done()
+	if caught.is_empty() and is_instance_valid(_tongue_pillar) and _tongue_pillar.standing:
+		_haul()
+		return
 	if caught.is_empty():
 		lodges += 1
+		_stuck_text = "TONGUE STUCK"
+		_stick_out(start + dir * length + Vector3(0, 0.25, 0), 0.25)
 		_enter(Stage.LODGED, Tuning.MATRIARCH_LODGED)
 		animate("gm_lodged", Tuning.MATRIARCH_LODGED)
 		if _aim_at != null and AttackTelegraph.point_in_line(_aim_at, start, dir, length, TONGUE_WIDTH, 0.0):
@@ -731,6 +986,7 @@ func _gm_lash() -> void:
 	_enter(Stage.LASH, PULL_TIME)
 	animate("gm_lash", PULL_TIME / EnemyMoves.CONTACT["gm_lash"] * 0.5)
 	_drag = {"who": caught, "left": PULL_TIME}
+	_stick_out(caught[0].global_position + Vector3(0, 0.8, 0), 0.0, caught[0])
 
 
 func _drag_step(delta: float) -> void:
@@ -754,6 +1010,7 @@ func _drag_step(delta: float) -> void:
 ## small pool. Only while the sac is whole.
 func _rain() -> void:
 	rains += 1
+	pressure.move_done()
 	_enter(Stage.RAIN, RAIN_TELL + 0.4)
 	animate("gm_rain", RAIN_TELL + 0.4)
 	if not is_inside_tree():
@@ -769,16 +1026,24 @@ func _rain() -> void:
 		p = _clamp_in_arena(p, 1.5)
 		var t := AttackTelegraph.circle(get_parent(), p, RAIN_RADIUS, RAIN_TELL + RAIN_FALL)
 		var first := i == 0
+		get_tree().create_timer(RAIN_TELL, false).timeout.connect(_fling.bind(p, RAIN_FALL, 0.9))
 		t.landed.connect(func(c, r):
 			if not is_inside_tree() or is_dead():
 				return
 			Sfx.play("toxic_bubble", c, 0.0, 0.9)
-			ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.5, 0.85, 0.2), 6)
+			WaterSplash.splash(get_parent(), c, r, WaterSplash.VENOM)
 			_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m), _physical(BLOWS.rain),
 				aim if first else null)
 			var h := FloorHazard.toxic_pool(c, RAIN_POOL, POOL_LIFE * 0.6, mode)
 			get_parent().add_child(h)
 			_venom.append(h))
+
+
+## The glob itself, out of the sac (or the mouth once it has burst).
+func _fling(at: Vector3, seconds: float, big: float) -> void:
+	if is_inside_tree() and not is_dead():
+		var from := mouth_point() if sac_broken else global_position + Vector3(0, 4.2, 0) - forward() * 0.8
+		WaterSplash.blob(get_parent(), from, at, seconds, WaterSplash.VENOM, big)
 
 
 ## The Bloom's spore blooms: every SPORE_CD s one set of four island points shows a red circle for
@@ -1006,11 +1271,7 @@ func _end_flood() -> void:
 	for pad in flood_pads:
 		if is_instance_valid(pad):
 			pad.sink(0.6)
-	var beached: float = Tuning.MATRIARCH_BEACHED
-	_sunk_len = beached
-	_enter(Stage.SUNK, beached)
-	sinks += 1
-	animate("gm_flop", FLOP_ANIM)
+	_settle(Tuning.MATRIARCH_BEACHED)
 	if is_inside_tree():
 		popup_text("Stranded!", Color(0.55, 0.75, 1.0))
 		get_tree().call_group("camera_rig", "add_trauma", 0.3)
@@ -1062,6 +1323,7 @@ func _root_slam() -> void:
 ## A line of root snares from her toward where you stand, one after another (each warns 0.8 s).
 func _root_line() -> void:
 	root_lines += 1
+	pressure.move_done()
 	if not is_inside_tree() or not is_instance_valid(target):
 		return
 	get_tree().call_group("camera_rig", "add_trauma", 0.3)
@@ -1188,6 +1450,7 @@ func _spawn_frogs() -> void:
 	n = mini(n, Tuning.MATRIARCH_FROG_MAX - frogs_alive())
 	if n <= 0:
 		return
+	_feast_t = FEAST_AFTER
 	var set := BossAdds.call_in(self, ["Brood Frog"], n, Enums.Variant.NORMAL, "burrow", CALL_RING)
 	frog_sets.append(set)
 	set.emitted.connect(func(e: Enemy):
@@ -1210,11 +1473,12 @@ func _lob_blob() -> void:
 	var at := _clamp_in_arena(target.global_position, 1.5)
 	var aim = _aim()
 	var t := AttackTelegraph.circle(get_parent(), at, BLOB_RADIUS, BLOB_TELL + Tuning.MATRIARCH_BLOB_FLIGHT)
+	get_tree().create_timer(BLOB_TELL, false).timeout.connect(_fling.bind(at, Tuning.MATRIARCH_BLOB_FLIGHT, 1.2))
 	t.landed.connect(func(c, r):
 		if not is_inside_tree() or is_dead():
 			return
 		Sfx.play("toxic_bubble", c, 0.0, 0.9)
-		ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.5, 0.85, 0.2), 8)
+		WaterSplash.splash(get_parent(), c, r, WaterSplash.VENOM)
 		_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m), _physical(BLOWS.blob), aim)
 		var h := FloorHazard.toxic_pool(c, BLOB_POOL_RADIUS, Tuning.MATRIARCH_BLOB_POOL, mode)
 		get_parent().add_child(h)
@@ -1225,14 +1489,373 @@ func _lob_blob() -> void:
 
 ## pred(position, margin) says whether a point is inside the blow. aim: where the target stood when
 ## the tell began (aimed_miss); null for none.
-func _hit_players(pred: Callable, expected_for: Callable, aim = null) -> void:
+## Returns whom it hit. guardable: a raised guard or a parry holds it.
+func _hit_players(pred: Callable, expected_for: Callable, aim = null, guardable: bool = false) -> Array:
 	if not is_inside_tree() or is_dead():
-		return
+		return []
 	var hit := _players_where(func(p): return pred.call(p.global_position, p.telegraph_margin()))
 	for pc in hit:
-		_deal(pc, expected_for.call(pc), false)
+		_deal(pc, expected_for.call(pc), false, guardable)
 	if aim != null and is_instance_valid(target) and not hit.has(target) and pred.call(aim, 0.0):
-		_report_miss(expected_for.call(target), true, false)
+		_report_miss(expected_for.call(target), true, guardable)
+	return hit
+
+
+# --- The tongue on show, and the pillar it wraps (step 391) -------------------------------------
+
+func _find_pillars() -> void:
+	_pillars = []
+	if not is_inside_tree():
+		return
+	for n in get_tree().get_nodes_in_group(RootPillar.GROUP):
+		if n is RootPillar and Vector2(n.global_position.x - center.x, n.global_position.z - center.z).length() < ARENA_HALF * 1.5:
+			_pillars.append(n)
+
+
+## Where pillars still stand (all four where the arena has no RootPillars of its own).
+func _standing_points() -> Array:
+	var pts := Array(pillar_points(center))
+	return pts.filter(func(p): return not _pillars.any(func(n): return is_instance_valid(n) and not n.standing \
+		and Vector2(n.global_position.x - p.x, n.global_position.z - p.z).length() < 1.0))
+
+
+## The nearest standing pillar the middle of a tongue toward `dir` would meet, or null.
+func pillar_in_lane(dir: Vector3) -> RootPillar:
+	var best: RootPillar = null
+	var best_d := TONGUE_LENGTH
+	for n in _pillars:
+		if not is_instance_valid(n) or not n.standing:
+			continue
+		var rel: Vector3 = n.global_position - global_position
+		rel.y = 0.0
+		var along := rel.dot(dir)
+		if along > 0.0 and along < best_d and (rel - dir * along).length() <= PILLAR_GRAB:
+			best = n
+			best_d = along
+	return best
+
+
+## It wrapped a root pillar: she hauls to get it back, and the pillar gives first. The red lane is where it will fall.
+func _haul() -> void:
+	_haul_fell = false
+	_enter(Stage.HAUL, HAUL_TIME)
+	animate("gm_lodged", HAUL_TIME)
+	var from := _tongue_pillar.global_position
+	_stick_out(from + Vector3(0, 2.2, 0), 0.0)
+	if not is_inside_tree():
+		return
+	var d := global_position - from
+	d.y = 0.0
+	AttackTelegraph.line(get_parent(), from, d, d.length(), HAUL_WIDTH, HAUL_TIME)
+	_tongue_pillar.strain(global_position, HAUL_TIME - FALL_TIME)
+	get_tree().call_group("camera_rig", "add_trauma", 0.25)
+	popup_text("Tongue caught!", Color(0.55, 0.75, 1.0))
+
+
+## The pillar comes down on her: the longest opening of the fight.
+func _crush() -> void:
+	crushes += 1
+	_lick = {}
+	_hide_tongue()
+	_enter(Stage.CRUSHED, Tuning.MATRIARCH_CRUSHED)
+	animate("gm_topple", Tuning.MATRIARCH_CRUSHED)
+	crushed_now.emit()
+	if not is_inside_tree():
+		return
+	if is_instance_valid(_tongue_pillar):
+		var from := _tongue_pillar.global_position
+		var d := global_position - from
+		d.y = 0.0
+		_hit_players(func(p, m): return AttackTelegraph.point_in_line(p, from, d, d.length(), HAUL_WIDTH, m), _physical(BLOWS.pillar))
+		for i in 5:
+			ImpactFx.burst(get_parent(), from + d * (0.3 + 0.17 * i) + Vector3(0, 0.6, 0), Vector3(sin(i * 2.4), 0.5, cos(i * 2.4)),
+				Color(0.55, 0.47, 0.34), 10)
+	WaterSplash.splash(get_parent(), global_position, 4.0, WaterSplash.MUD)
+	Sfx.play("slab_crack", global_position + Vector3(0, 1.5, 0), 6.0, 0.5)
+	Sfx.play("toad_flop", global_position, 4.0, 0.5)
+	get_tree().call_group("camera_rig", "add_trauma", 0.8)
+	popup_text("CRUSHED!", Color(0.55, 0.75, 1.0))
+
+
+func mouth_point() -> Vector3:
+	var f := forward()
+	if model and model.head and model.head.is_inside_tree():
+		return model.head.global_position + f * 1.7 - Vector3(0, 0.35, 0)
+	return global_position + f * 2.6 + Vector3(0, 1.6, 0)
+
+
+## Shows the tongue out to `to` (or on `who`) while the stage holds it, at least `least` s.
+func _stick_out(to: Vector3, slack: float, who: Node3D = null, least: float = 0.0) -> void:
+	_lick = {"to": to, "k": 0.0, "t": 0.0, "min": least, "slack": slack, "who": who}
+
+
+func _tick_tongue(delta: float) -> void:
+	if _lick.is_empty() or not is_inside_tree():
+		return
+	_lick.t += delta
+	var out: bool = stage in [Stage.LASH, Stage.LODGED, Stage.HAUL] or _lick.t < _lick.min
+	_lick.k = move_toward(float(_lick.k), 1.0 if out else 0.0, delta / (0.07 if out else 0.2))
+	if not out and _lick.k <= 0.0:
+		_lick = {}
+		_hide_tongue()
+		return
+	if is_instance_valid(_lick.who):
+		_lick.to = _lick.who.global_position + Vector3(0, 0.8, 0)
+	if not is_instance_valid(_tongue_mesh):
+		_tongue_mesh = ToadTongue.new()
+		get_parent().add_child(_tongue_mesh)
+	var mouth := mouth_point()
+	_tongue_mesh.pose(mouth, mouth.lerp(_lick.to, _lick.k), _lick.slack if out else 0.8)
+
+
+func _hide_tongue() -> void:
+	if is_instance_valid(_tongue_mesh):
+		_tongue_mesh.visible = false
+
+
+# --- The bite (step 391) ------------------------------------------------------------------------
+
+func _aim_bite() -> void:
+	bites += 1
+	var d := target.global_position - global_position
+	d.y = 0.0
+	_bite_dir = d.normalized() if d.length() > 0.05 else forward()
+	face(_bite_dir, 1.0, 1000.0)
+	_aim_at = _aim()
+	_enter(Stage.BITE, BITE_TELL)
+	animate("gm_aim", BITE_TELL)
+	if is_inside_tree():
+		AttackTelegraph.cone(get_parent(), global_position, _bite_dir, BITE_REACH, BITE_ANGLE, BITE_TELL)
+		Sfx.play("toad_croak", mouth_point(), 2.0, 0.85)
+
+
+## The jaws shut on the cone (a raised guard holds them). On nobody, and her fangs stick in the mud.
+func _bite() -> void:
+	pressure.move_done()
+	var c := global_position
+	var dir := _bite_dir
+	var caught := _hit_players(func(p, m): return AttackTelegraph.point_in_cone(p, c, dir, BITE_REACH, BITE_ANGLE, m),
+		_physical(BLOWS.bite), _aim_at, true)
+	if caught.is_empty():
+		lodges += 1
+		_stuck_text = "FANGS STUCK"
+		_enter(Stage.LODGED, BITE_STUCK)
+		animate("gm_lodged", BITE_STUCK)
+	else:
+		_idle(1.0)   # no opening for a bite that landed
+		animate("gm_bite", BITE_RECOVER)
+	if not is_inside_tree():
+		return
+	Sfx.play("toad_flop", c + dir * 3.0, 3.0, 1.1)
+	get_tree().call_group("camera_rig", "add_trauma", 0.35)
+	WaterSplash.splash(get_parent(), c + dir * 4.2, 1.8, WaterSplash.MUD)
+	if caught.is_empty():
+		popup_text("Fangs stuck!", Color(0.55, 0.75, 1.0))
+
+
+# --- The hunt (step 391): under the mud after you ----------------------------------------------
+
+func _begin_hunt() -> void:
+	hunts += 1
+	_hunts_left = int(HUNTS[phase])
+	_go_down()
+
+
+func _go_down() -> void:
+	_enter(Stage.DIVE, DIVE_TIME)
+	animate("gm_dive", DIVE_TIME)
+	if is_inside_tree():
+		popup_text("She goes under!", Color(1.0, 0.55, 0.4))
+		Sfx.play("toxic_bubble", global_position, 5.0, 0.45)
+		WaterSplash.splash(get_parent(), global_position, 3.6, WaterSplash.MUD)
+
+
+func _go_under() -> void:
+	_leave_reach()
+	_enter(Stage.HUNT, HUNT_MAX)
+	if model:
+		model.visible = false
+	if not is_inside_tree():
+		return
+	_drop_wake()
+	_wake = Node3D.new()
+	var hump := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 1.9
+	ball.height = 1.0
+	hump.mesh = ball
+	hump.material_override = EnvMaterials.flat(Color(0.3, 0.23, 0.13), Color.BLACK, 0.0, 0.6)
+	_wake.add_child(hump)
+	var froth := GroundFx.bubbles(2.4, 40)
+	froth.position.y = 0.4
+	_wake.add_child(froth)
+	get_parent().add_child(_wake)
+	_wake.global_position = global_position
+	_wake_t = 0.0
+
+
+func _stalk(delta: float) -> void:
+	var to := target.global_position - global_position
+	to.y = 0.0
+	var step := float(HUNT_SPEED[phase]) * delta
+	if to.length() > 0.05:
+		global_position = _clamp_in_arena(global_position + to.normalized() * minf(step, to.length()), WALL_MARGIN)
+	_tick_wake(delta)
+	if _stage_t <= 0.0 or (HUNT_MAX - _stage_t >= HUNT_MIN and to.length() < 1.2):
+		land_point = _clear_spot(global_position)
+		_aim_at = _aim()
+		_enter(Stage.BREACH, BREACH_TELL)
+		if is_inside_tree():
+			AttackTelegraph.circle(get_parent(), land_point, ERUPT_RADIUS, BREACH_TELL)
+			Sfx.play("toad_croak", land_point, 3.0, 0.4)
+			get_tree().call_group("camera_rig", "add_trauma", 0.3)
+
+
+## The hump rides over her, throwing rings. Under the red circle it sinks away (you may stand there: nothing hides you).
+func _tick_wake(delta: float) -> void:
+	if not is_instance_valid(_wake):
+		return
+	_wake.global_position = Vector3(global_position.x, 0.0, global_position.z)
+	var flat := clampf(_stage_t / BREACH_TELL, 0.05, 1.0) if stage == Stage.BREACH else 1.0
+	_wake.scale = Vector3(0.6 + 0.4 * flat, flat * (1.0 + 0.12 * sin(_stage_t * 22.0)), 0.6 + 0.4 * flat)
+	_wake_t -= delta
+	if _wake_t <= 0.0:
+		_wake_t = 0.32
+		WaveRing.pulse(get_parent(), _wake.global_position, 1.2, 4.2, 0.6, Color(0.5, 0.46, 0.26), 0.3)
+		Sfx.play("toxic_bubble", _wake.global_position, -2.0, 0.55)
+		get_tree().call_group("camera_rig", "add_trauma", 0.06)
+
+
+func _drop_wake() -> void:
+	if is_instance_valid(_wake):
+		_wake.queue_free()
+	_wake = null
+
+
+func _erupt() -> void:
+	eruptions += 1
+	_hunts_left -= 1
+	global_position = Vector3(land_point.x, 0.0, land_point.z)
+	_come_back()
+	_drop_wake()
+	if model:
+		model.visible = true
+	_enter(Stage.ERUPT, ERUPT_TIME)
+	animate("gm_erupt", ERUPT_TIME)
+	if not is_inside_tree():
+		return
+	var c := land_point
+	var caught := _hit_players(func(p, m): return AttackTelegraph.point_in_circle(p, c, ERUPT_RADIUS, m), _physical(BLOWS.erupt), _aim_at)
+	_push_clear(c)
+	_send_waves(c, ERUPT_RADIUS, 1, caught)
+	WaterSplash.splash(get_parent(), c, ERUPT_RADIUS * 1.2, WaterSplash.MUD)
+	Sfx.play("toad_flop", c, 6.0, 0.5)
+	Sfx.play("root_burst", c, 4.0, 0.6)
+	get_tree().call_group("camera_rig", "add_trauma", 0.7)
+
+
+func _erupt_lands() -> void:
+	if _hunts_left > 0:
+		_go_down()
+		return
+	_settle(Tuning.MATRIARCH_SUNK[phase])
+	if is_inside_tree():
+		Sfx.play("toad_flop", global_position, 3.0, 0.65)
+		popup_text("Sunk!", Color(0.55, 0.75, 1.0))
+
+
+# --- The feast (step 391): frogs left alive feed her ---------------------------------------------
+
+func _live_frogs() -> Array:
+	return frogs.filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion() and not e.is_dead())
+
+
+func _begin_feast() -> void:
+	_feast_t = INF
+	_feast_n = 0
+	feasts += 1
+	_enter(Stage.FEAST, FEAST_TELL + FEAST_BITE * _live_frogs().size())
+	animate("gm_aim", _stage_t)
+	if not is_inside_tree():
+		return
+	for f in _live_frogs():
+		AttackTelegraph.circle(f, f.global_position, 1.0, FEAST_TELL, AttackTelegraph.BUFF)   # rides on the frog
+	popup_text("She hungers! Kill the frogs!", Color(1.0, 0.7, 0.45))
+	Sfx.play("toad_croak", mouth_point(), 5.0, 0.55)
+
+
+## The first bite comes as the tell ends, the rest FEAST_BITE s apart. Killing them all ends it early.
+func _tick_feast() -> void:
+	var left := _live_frogs()
+	if left.is_empty():
+		_idle(1.0)
+		return
+	if _stage_t > FEAST_BITE * left.size():
+		return
+	left.sort_custom(func(a, b): return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
+	_feast_n += 1
+	_eat(left[0])
+
+
+func _eat(f: Enemy) -> void:
+	frogs_eaten += 1
+	var gain := minf(max_hp * Tuning.MATRIARCH_FROG_HEAL, maxf(max_hp * float(PHASE_HP[phase - 1]) - hp, 0.0))
+	hp += gain
+	var at := f.global_position + Vector3(0, 0.4, 0)
+	_stick_out(at, 0.0, null, 0.14)
+	f.remove_from_group("enemies")
+	f.queue_free()
+	frogs.erase(f)
+	if is_inside_tree():
+		Sfx.play("toad_tongue", mouth_point(), 2.0, 0.9)
+		popup_text("+%d" % roundi(gain), Color(0.5, 1.0, 0.45))
+		ImpactFx.burst(get_parent(), at, Vector3.UP, Color(0.6, 0.9, 0.3), 8)
+
+
+# --- The death (step 391) -------------------------------------------------------------------------
+
+## Seconds of it still to come: the arena keeps the camera on the room so long.
+func death_scene_left() -> float:
+	return DEATH_END - _death_t if _dying else 0.0
+
+
+func _tick_death(delta: float) -> void:
+	_death_t += delta
+	var t := _death_t
+	if t < DEATH_THRASH:
+		rotation.z = sin(t * 29.0) * 0.05
+		_death_fx -= delta
+		if _death_fx <= 0.0:
+			_death_fx = 0.2
+			var off := Vector3(rng.randf_range(-1.8, 1.8), rng.randf_range(1.0, 4.0), rng.randf_range(-1.8, 1.8))
+			ImpactFx.burst(get_parent(), global_position + off, off, Color(0.6, 0.95, 0.3), 9)
+			Sfx.play("toxic_bubble", global_position + off, 1.0, rng.randf_range(0.6, 1.0))
+			get_tree().call_group("camera_rig", "add_trauma", 0.15)
+		if _death_step == 0 and t > 1.1:   # the sac goes, whether or not you burst it (its reward was settled at the blow)
+			_death_step = 1
+			WaterSplash.splash(get_parent(), global_position, 4.0, WaterSplash.VENOM)
+			Sfx.play("toxic_bubble", global_position + Vector3(0, 3, 0), 6.0, 0.4)
+	elif _death_step < 2:
+		_death_step = 2
+		rotation.z = 0.0
+		animate("gm_topple", 60.0)
+		WaterSplash.splash(get_parent(), global_position, 5.0, WaterSplash.MUD)
+		WaveRing.pulse(get_parent(), global_position, 3.0, 13.0, 1.0, Color(0.5, 0.46, 0.26), 0.7)
+		Sfx.play("toad_flop", global_position, 6.0, 0.45)
+		get_tree().call_group("camera_rig", "add_trauma", 0.8)
+	elif t >= DEATH_SINK:
+		if _death_step == 2:
+			_death_step = 3
+			Sfx.play("toad_croak", global_position, 3.0, 0.33)   # the last breath
+			WaterSplash.splash(get_parent(), global_position, 3.6, WaterSplash.MUD)
+		var k := clampf((t - DEATH_SINK) / (DEATH_END - DEATH_SINK), 0.0, 1.0)
+		body_mesh.position.y = _body_y - UNDER * k * k
+		_wake_t -= delta
+		if _wake_t <= 0.0:
+			_wake_t = 0.4
+			WaveRing.pulse(get_parent(), global_position, 1.5, 5.0, 0.8, Color(0.5, 0.46, 0.26), 0.3)
+	if t >= DEATH_END:
+		queue_free()
 
 
 func _aim():
@@ -1255,6 +1878,17 @@ func _physical(mult: float) -> Callable:
 ## Takes down everything this fight put in the arena so a retry starts clean.
 func clear_arena() -> void:
 	_free_flood()
+	_free_waves()
+	_drop_wake()
+	_lick = {}
+	if is_instance_valid(_tongue_mesh):
+		_tongue_mesh.queue_free()
+	_tongue_mesh = null
+	pressure.clear()
+	if not is_dead():   # a retry: all four pillars stand again
+		for n in _pillars:
+			if is_instance_valid(n) and not n.standing:
+				n.stand()
 	_flood_next = false
 	for h in _venom + _mere + tide + arena_valves + clutches:
 		if is_instance_valid(h):
@@ -1278,12 +1912,21 @@ func _exit_tree() -> void:
 func _on_died() -> void:
 	clear_arena()
 	_drag = {}
-	if not _in_group:
-		add_to_group("enemies")
-		_in_group = true
 	_air = 0.0
-	if is_inside_tree():
-		popup_text("The Matriarch falls!", Color(0.7, 0.9, 1.0))
-		get_tree().call_group("camera_rig", "add_trauma", 0.6)
-		Sfx.play("toad_croak", global_position + Vector3(0, 2.0, 0), 6.0, 0.4)
-	super._on_died()
+	if not is_inside_tree():
+		_come_back()
+		super._on_died()
+		return
+	EnemyProfiles.drop_token(self)
+	if _in_group:
+		remove_from_group("enemies")
+		_in_group = false
+	collision_layer = 0
+	if model:
+		model.visible = true
+	_dying = true
+	_death_t = 0.0
+	animate("gm_roar", DEATH_THRASH)
+	popup_text("The Matriarch falls!", Color(0.7, 0.9, 1.0))
+	get_tree().call_group("camera_rig", "add_trauma", 0.6)
+	Sfx.play("toad_croak", global_position + Vector3(0, 2.0, 0), 6.0, 0.4)

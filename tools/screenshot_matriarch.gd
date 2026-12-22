@@ -5,7 +5,24 @@ extends SceneTree
 ##   lily  - phase 1: she croaks and swells, the red leap shadow filling where you stand
 ##   tide  - phase 3 (the Rot Tide): the toxic tide along every wall, the four valves, and a croak
 ##   sunk  - she has flopped and sunk to the hips (the opening)
-##   tools/sh/render.sh screenshot_matriarch out.png [lily|tide|sunk]
+##   reel  - step 391: one PNG per key moment of the new moves (REEL), saved as out_<name>.png
+##   tools/sh/render.sh screenshot_matriarch out.png [lily|tide|sunk|reel]
+
+## [name, phase, how it starts, the stage to wait for, seconds left in it when the picture is taken, where you stand from her]
+const REEL := [
+	["haul", 1, "_aim_tongue", GloamMatriarch.Stage.HAUL, 0.25, Vector3.INF],
+	["crushed", 0, "", GloamMatriarch.Stage.CRUSHED, 4.2, Vector3.INF],
+	["tongue", 1, "_aim_tongue", GloamMatriarch.Stage.LODGED, 1.8, Vector3(3, 0, 9)],
+	["wave", 1, "_croak", GloamMatriarch.Stage.SUNK, 2.05, Vector3(0, 0, 12)],
+	["bite", 1, "_aim_bite", GloamMatriarch.Stage.BITE, 0.15, Vector3(1.5, 0, 5)],
+	["rain", 2, "_rain", GloamMatriarch.Stage.IDLE, -0.35, Vector3(0, 0, 10)],
+	["dive", 2, "_begin_hunt", GloamMatriarch.Stage.DIVE, 0.35, Vector3(0, 0, 10)],
+	["hunt", 0, "", GloamMatriarch.Stage.HUNT, 2.4, Vector3.INF],
+	["breach", 0, "", GloamMatriarch.Stage.BREACH, 0.15, Vector3.INF],
+	["erupt", 0, "", GloamMatriarch.Stage.ERUPT, 0.25, Vector3.INF],
+	["death", 0, "die", GloamMatriarch.Stage.IDLE, -2.2, Vector3(0, 0, 9)],
+	["death2", 0, "", GloamMatriarch.Stage.IDLE, -4.4, Vector3.INF],
+]
 
 var arena: Node
 var frames := 0
@@ -15,6 +32,8 @@ var shot := "tide"
 var entered := false
 var posed_at := -1.0
 var gm: GloamMatriarch
+var step := -1
+var step_t := 0.0
 
 
 func _initialize() -> void:
@@ -79,6 +98,8 @@ func _process(delta: float) -> bool:
 			_:
 				gm._attack_timer = 0.1
 		return false
+	if shot == "reel":
+		return _reel(delta, player, c)
 	var ready := false
 	match shot:
 		"lily":
@@ -95,3 +116,52 @@ func _process(delta: float) -> bool:
 			" phase=", gm.phase, " t=", snappedf(time, 0.1))
 		return true
 	return false
+
+
+func _reel(delta: float, player: PlayerController, c: Vector3) -> bool:
+	step_t += delta
+	if step < 0 or _shoot():
+		step += 1
+		step_t = 0.0
+		if step >= REEL.size():
+			return true
+		var m: Array = REEL[step]
+		if m[1] > 0:
+			gm.phase = m[1]
+		if m[2] != "":
+			for h in arena.dungeon.find_children("*", "FloorHazard", true, false):
+				h.queue_free()
+			gm._free_waves()
+			gm._hunts_left = 0
+			gm.global_position = c
+			var at: Vector3 = m[5]
+			if at == Vector3.INF:   # behind the south-east pillar, so the tongue meets it
+				at = Vector3(1, 0, 1) * (GloamMatriarch.PILLAR_OFFSET + 3.0)
+			player.global_position = c + at + Vector3(0, 0.1, 0)
+			player.snap_visual()
+			gm.face(at.normalized(), 1.0, 1000.0)
+			gm._enter(GloamMatriarch.Stage.IDLE, 0.0)
+			gm.target = player
+			if m[2] == "die":
+				gm.hp = 0.0
+				gm._on_died()
+			else:
+				gm.call(m[2])
+		gm._attack_timer = 99.0
+	elif step_t > 0.2 and REEL[step][0] in ["haul", "tongue"] and gm.stage == GloamMatriarch.Stage.AIM:
+		player.global_position = gm.global_position + gm.tongue_dir.rotated(Vector3.UP, 0.7) * 8.0   # out of the lane
+	return time > 240.0
+
+
+func _shoot() -> bool:
+	var m: Array = REEL[step]
+	var left: float = m[4]
+	if not is_instance_valid(gm):
+		return true
+	var ready: bool = gm.stage == m[3] and gm._stage_t <= left if left > 0.0 else (gm._dying and gm._death_t >= -left if gm._dying else gm.rains > 0 and step_t > 1.9)
+	if not ready and step_t < 9.0:
+		return false
+	var path := out_path.get_basename() + "_" + String(m[0]) + ".png"
+	root.get_viewport().get_texture().get_image().save_png(path)
+	print("saved ", path, " stage=", GloamMatriarch.Stage.keys()[gm.stage], " t=", snappedf(step_t, 0.1), "" if ready else "  TIMED OUT")
+	return true

@@ -55,7 +55,8 @@ func test_data_profile_moves_and_rig() -> void:
 	check(SliceContent.make_enemy("Gloam Matriarch") is GloamMatriarch, "she gets her own brain")
 	check(ModelLibrary.has_recipe(ModelLibrary.id_for("Gloam Matriarch")), "she has a rig")
 	check(EnemyProfiles.lookup("Gloam Matriarch") != null, "her profile resolves (she drives herself)")
-	for a in ["gm_ready", "gm_swell", "gm_leap", "gm_flop", "gm_sunk", "gm_rise", "gm_aim", "gm_lash", "gm_lodged", "gm_rain", "gm_topple", "gm_roar"]:
+	for a in ["gm_ready", "gm_swell", "gm_leap", "gm_flop", "gm_sunk", "gm_rise", "gm_aim", "gm_lash", "gm_lodged", "gm_rain", "gm_topple", "gm_roar",
+			"gm_bite", "gm_dive", "gm_erupt"]:
 		check(EnemyMoves.KEYS.has(a), "%s is keyed" % a)
 	for a in ["gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]:
 		check(a in EnemyMoves.HOLDS, "%s is a held tell" % a)
@@ -314,24 +315,172 @@ func test_valve_drains_only_its_side() -> void:
 	_free([e, pc])
 
 
-func test_double_leap_sinks_only_after_the_second() -> void:
+## Step 391: the frenzy, three leaps in a row (two before). Only the last flop sinks her.
+func test_frenzy_sinks_only_after_the_last_leap() -> void:
 	var pc := _player(Vector3(0, 0, 8))
 	var e := _boss(Vector3.ZERO, pc)
+	pc.max_hp = 1e9   # the test player is level 1: it must outlive three flops
+	pc.hp = 1e9
 	e.phase = 3
 	e._croak()
-	pc.global_position = Vector3(12, 0, 0)   # out of the shadow: the test player is level 1
-	_run(e, func(): return e.stage == GloamMatriarch.Stage.RISE, 80)
-	eq(e.stage, GloamMatriarch.Stage.RISE)
-	eq(e.sinks, 0)
-	eq(e.double_leaps, 1)
-	check(not e.is_open(), "the first flop is no opening")
-	_run(e, func(): return e.stage == GloamMatriarch.Stage.CROAK, 40)
-	eq(e.stage, GloamMatriarch.Stage.CROAK)   # straight into the second croak, its full tell
-	near(e._stage_t, GloamMatriarch.CROAK_TELL, 0.06)
+	pc.global_position = Vector3(12, 0, 0)
+	for i in 2:
+		_run(e, func(): return e.stage == GloamMatriarch.Stage.RISE, 80)
+		eq(e.stage, GloamMatriarch.Stage.RISE)
+		eq(e.sinks, 0)
+		eq(e.double_leaps, i + 1)
+		check(not e.is_open(), "a flop that heaves back up is no opening")
+		_run(e, func(): return e.stage == GloamMatriarch.Stage.CROAK, 40)
+		eq(e.stage, GloamMatriarch.Stage.CROAK)   # straight into the next croak, its full tell
+		near(e._stage_t, GloamMatriarch.CROAK_TELL, 0.06)
 	_run(e, func(): return e.stage == GloamMatriarch.Stage.SUNK, 80)
 	eq(e.stage, GloamMatriarch.Stage.SUNK)
 	eq(e.sinks, 1)
+	eq(e.waves_sent, 1 + 1 + int(GloamMatriarch.WAVES[3]))
 	near(e._stage_t, Tuning.MATRIARCH_SUNK[3], 0.06)
+	_free([e, pc])
+
+
+func test_mudwave_can_be_jumped_and_spares_whom_the_flop_hit() -> void:
+	var pc := _player(Vector3(0, 0, 40))
+	var e := _boss(Vector3.ZERO, pc)
+	e._send_waves(Vector3.ZERO, GloamMatriarch.FLOP_RADIUS, 1)
+	var w: Dictionary = e._waves[0]
+	check(not e.wave_hits_at(w, Vector3(0, 0, GloamMatriarch.FLOP_RADIUS)), "heaping mud is the tell: it hurts nobody")
+	w.t = 0.4
+	w.r = 7.4
+	check(e.wave_hits_at(w, Vector3(7.4, 0, 0)), "the band catches feet on the floor")
+	check(not e.wave_hits_at(w, Vector3(7.4, GloamMatriarch.WAVE_HEIGHT, 0)), "a jump clears it")
+	check(not e.wave_hits_at(w, Vector3(5.0, 0, 0)), "it has passed")
+	check(Tuning.JUMP_RISE_MAX > GloamMatriarch.WAVE_HEIGHT, "a plain jump is higher than the wave")
+	e._free_waves()
+	e._send_waves(Vector3.ZERO, GloamMatriarch.FLOP_RADIUS, 2, [pc])
+	check(e._waves[0].hit.has(pc.get_instance_id()), "one mistake, one hit: the flop's victim is spared its wave")
+	check(not e._waves[1].hit.has(pc.get_instance_id()), "but not the second")
+	_run(e, func(): return e._waves.is_empty(), 120)
+	check(e._waves.is_empty(), "the waves run out")
+	_free([e, pc])
+
+
+func test_tongue_on_a_pillar_brings_it_down_on_her() -> void:
+	var at := Vector3(0, 0, -9)
+	var pillar := RootPillar.make(at, GloamMatriarch.PILLAR_SIZE, 0, StandardMaterial3D.new(), Color.BROWN)
+	_root().add_child(pillar)
+	var pc := _player(Vector3(0, 0, -14))
+	var e := _boss(Vector3.ZERO, pc)
+	eq(e._pillars.size(), 1)
+	e._aim_tongue()
+	check(e._tongue_pillar == pillar, "the lane meets the pillar")
+	pc.global_position = Vector3(9, 0, -9)
+	_run(e, func(): return e.stage != GloamMatriarch.Stage.AIM)
+	eq(e.stage, GloamMatriarch.Stage.HAUL)
+	check(not e.is_open(), "hauling is the tell, not the opening")
+	e.break_gauge = e.break_max * 2.0
+	e.receive({"damage": 1.0})
+	eq(e.stage, GloamMatriarch.Stage.HAUL)   # a full gauge waits: a topple here would waste the pillar
+	e.break_gauge = 0.0
+	check(_telegraphs().size() >= 1, "the fall lane is drawn in red")
+	_run(e, func(): return e.stage != GloamMatriarch.Stage.HAUL)
+	eq(e.stage, GloamMatriarch.Stage.CRUSHED)
+	eq(e.crushes, 1)
+	check(e.is_open() and not pillar.standing, "it fell on her")
+	near(e._stage_t, Tuning.MATRIARCH_CRUSHED, 0.06)
+	near(e.modify_incoming(100.0, {}), 100.0 * Tuning.MATRIARCH_CRUSH_MULT, 0.5)
+	check(e.pillar_in_lane(Vector3(0, 0, -1)) == null, "each pillar falls once")
+	e.clear_arena()
+	check(pillar.standing, "a retry stands it up again")
+	_free([e, pc, pillar])
+
+
+func test_bite_misses_stick_her_fangs() -> void:
+	var pc := _player(Vector3(0, 0, -4))
+	var e := _boss(Vector3.ZERO, pc)
+	e._aim_bite()
+	eq(e.stage, GloamMatriarch.Stage.BITE)
+	eq(_telegraphs().size(), 1)
+	pc.global_position = Vector3(0, 0, 5)   # round to the sac
+	_run(e, func(): return e.stage != GloamMatriarch.Stage.BITE)
+	eq(e.stage, GloamMatriarch.Stage.LODGED)
+	check(e.is_open(), "fangs stuck: an opening")
+	near(e._stage_t, GloamMatriarch.BITE_STUCK, 0.06)
+	_free([e, pc])
+
+
+func test_hunt_is_untouchable_then_warns_then_sinks() -> void:
+	var pc := _player(Vector3(8, 0, 0))
+	var e := _boss(Vector3.ZERO, pc)
+	e.phase = 2
+	check(not ("hunt" in GloamMatriarch.ROTATION[1]), "the hunt starts in the Bloom")
+	e._begin_hunt()
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.HUNT, 40)
+	eq(e.stage, GloamMatriarch.Stage.HUNT)
+	check(not e.is_in_group("enemies") and e.hit_radius() < 0.0, "nothing reaches her under the mud")
+	var hp := e.hp
+	e.receive({"damage": 50.0})
+	near(e.hp, hp, 0.01)
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.BREACH, 100)
+	eq(e.stage, GloamMatriarch.Stage.BREACH)
+	near(e._stage_t, GloamMatriarch.BREACH_TELL, 0.06)
+	check(_telegraphs().size() >= 1, "a red circle before she erupts")
+	check(GloamMatriarch.HUNT_SPEED.max() < PlayerController.BASE_MOVE_SPEED, "you can outrun the wake")
+	pc.global_position = Vector3(-14, 20, 0)
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.SUNK, 80)
+	eq(e.stage, GloamMatriarch.Stage.SUNK)
+	eq(e.eruptions, 1)
+	check(e.is_in_group("enemies") and e.model.visible, "back in reach")
+	_free([e, pc])
+
+
+func test_feast_eats_live_frogs_and_never_past_the_phase() -> void:
+	var pc := _player(Vector3(0, 0, 9))
+	var e := _boss(Vector3.ZERO, pc)
+	for i in 3:
+		var f := SliceContent.make_enemy("Brood Frog")
+		f.setup("Brood Frog", 20, Enums.Variant.NORMAL, i)
+		_root().add_child(f)
+		f.global_position = Vector3(i * 2.0 - 2.0, 0, 5)
+		e.frogs.append(f)
+	e.hp = e.max_hp * 0.8
+	e._begin_feast()
+	eq(e.stage, GloamMatriarch.Stage.FEAST)
+	var first: Enemy = e.frogs[0]
+	first.free()   # killed in time: it feeds nobody
+	e.frogs = e._live_frogs()
+	_run(e, func(): return e.stage != GloamMatriarch.Stage.FEAST, 100)
+	eq(e.frogs_eaten, 2)
+	near(e.hp, e.max_hp * (0.8 + 2.0 * Tuning.MATRIARCH_FROG_HEAL), 1.0)
+	e.phase = 2
+	e.hp = e.max_hp * 0.649
+	var g := SliceContent.make_enemy("Brood Frog")
+	g.setup("Brood Frog", 20, Enums.Variant.NORMAL, 9)
+	_root().add_child(g)
+	e._eat(g)
+	near(e.hp, e.max_hp * GloamMatriarch.PHASE_HP[1], 1.0)
+	_free([e, pc])
+
+
+## The Royals' hold: one great blow can't skip a phase, and a held phase opens after its moves.
+func test_a_phase_cannot_be_burst_past() -> void:
+	var pc := _player(Vector3(0, 0, 9))
+	var e := _boss(Vector3.ZERO, pc)
+	near(e.hp_floor(), e.max_hp * GloamMatriarch.PHASE_HP[1] + 1.0, 0.5)
+	for i in Tuning.RP_PHASE_MOVES:
+		e.pressure.move_done()
+	near(e.hp_floor(), e.max_hp * GloamMatriarch.PHASE_HP[2] + 1.0, 0.5)
+	_free([e, pc])
+
+
+## Her death is a scene: out of the fight at once, freed when the mud has her.
+func test_death_plays_out_then_frees_her() -> void:
+	var pc := _player(Vector3(0, 0, 9))
+	var e := _boss(Vector3.ZERO, pc)
+	e.hp = 0.0
+	e._on_died()
+	check(not e.is_in_group("enemies") and e.collision_layer == 0, "no target, no body")
+	_run(e, func(): return e.is_queued_for_deletion(), 20)
+	check(not e.is_queued_for_deletion(), "she does not just vanish")
+	_run(e, func(): return e.is_queued_for_deletion(), 120)
+	check(e.is_queued_for_deletion(), "the mud takes her")
 	_free([e, pc])
 
 

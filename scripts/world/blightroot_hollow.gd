@@ -322,9 +322,9 @@ func open_portal() -> ReturnPortal:
 ## the Bloom's spores open (GloamMatriarch.pillar_points / spore_points).
 func _build_mere(c: Vector3) -> void:
 	var wall_mat := EnvMaterials.stone_wall(DRESSING.wall, DRESSING.moss, DRESSING.vein, GloamMatriarch.PILLAR_SIZE.y, 0.06, 1)
-	for p in GloamMatriarch.pillar_points(c):
-		LevelGeometry.box(self, p + Vector3(0, GloamMatriarch.PILLAR_SIZE.y * 0.5, 0), GloamMatriarch.PILLAR_SIZE,
-			DRESSING.wall, wall_mat)
+	var pts := GloamMatriarch.pillar_points(c)
+	for k in pts.size():   # step 391: she can haul one down on herself (RootPillar)
+		add_child(RootPillar.make(pts[k], GloamMatriarch.PILLAR_SIZE, k, wall_mat, Color(0.3, 0.22, 0.13)))
 	# The islands are lily pads (step 188: the jump courses' pad mesh, round, not a flat green disc).
 	var i := 0
 	for p in GloamMatriarch.spore_points(c):
