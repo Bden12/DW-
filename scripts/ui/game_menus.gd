@@ -49,7 +49,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 	var worn := worn_for(player, g)
 	var e := {"text": g.row_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
-		"subtitle": "%s%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity], "  ·  Aetherforged" if g.aetherforged else "",
+		"subtitle": "%s%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity], "".join(g.layers().map(func(l): return "  ·  " + l)),
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
 		"equipped": eq.is_equipped(g), "locked": g.locked,
 		"new_of": g,   # step 377: the row shows NEW until it has been highlighted (MenuScreen._see_new)
@@ -1027,6 +1027,7 @@ const DEEP_WARES := {
 	&"ward": ["Hush ward", "st_hush", "A charm of lamp-soot for your collar. The Hush builds on you more slowly."],
 	&"pouch": ["Seed pouch", "disk_seed", "A damp pouch for glowseeds. You carry more, and they burn longer."],
 	&"belt": ["Cap belt", "disk_cap", "Loops for blast caps. You carry more, and they blow wider and hit harder."],
+	&"moss": ["Moss pack", "moss", "A bigger basket for the Glimmerwick's food. Longer trips need it."],
 }
 
 
@@ -1034,7 +1035,7 @@ static func open_marrow(menu: MenuScreen, player: PlayerController, scene: Node,
 	menu.hero = player
 	menu.footer = func():
 		var p := player.progress
-		return [["shard", "%d deepglass" % p.deepglass]] + DeepShop.THROWN.map(func(id: StringName) -> Array:
+		return [["shard", "%d deepglass" % p.deepglass], ["moss", "%d / %d" % [p.deep_moss, DeepShop.moss_cap(p)]]] + DeepShop.THROWN.map(func(id: StringName) -> Array:
 			var d := SliceContent.disk(id)
 			return [UiIcon.disk_kind(d), "%d / %d" % [p.inventory.disk_count(id), DeepShop.carry(p, id)]])
 	var stock := Tuning.DEEP_STOCK
@@ -1075,6 +1076,18 @@ static func _marrow_page(menu: MenuScreen, player: PlayerController, scene: Node
 				if DeepShop.buy_stock(p, id):
 					menu.flash("Bought a %s. You have %d." % [d.display_name, p.inventory.disk_count(id)])
 					scene.deep_bought(false)})
+	var short := DeepShop.moss_blocker(p)      # step 413: food for the beetle, and the chart
+	out.append({"text": "Glowmoss", "icon": "moss", "color": UiStyle.GOLD, "subtitle": "You have %d of %d" % [p.deep_moss, DeepShop.moss_cap(p)],
+		"tag": "full" if short == "can't carry more" else "%d deepglass" % Tuning.DEEP_MOSS.price,
+		"tag_color": UiStyle.AQUA if short == "can't carry more" else (UiStyle.loss() if short != "" else UiStyle.GOLD), "disabled": short != "",
+		"desc": "What the Glimmerwick eats. Every trip costs some, more the deeper you go.\n\nIt also grows in the sun: %s's blooms, the Spire's chests and its Rare and Elite enemies give it for nothing." % SaltmereFlats.NAME,
+		"action": func():
+			if DeepShop.buy_moss(p):
+				menu.flash("Bought a tuft of glowmoss. You have %d." % p.deep_moss)
+				scene.deep_bought(false)})
+	out.append({"text": "The Deep Chart", "icon": "map", "tag": "deepest: %d" % p.deep_best if p.deep_best > 0 else "",
+		"desc": "Every road Marrow knows of down here. You choose where to go when you set off from camp, or from a lampstead you have just held.",
+		"action": func(): push_chart(menu, player, scene, 0, Callable(), true)})
 	out.append({"text": "Quick slots", "icon": "quick", "tag": "not in a slot" if DeepShop.unslotted(p) else "",
 		"tag_color": UiStyle.loss(),
 		"desc": "What you throw is thrown from a quick slot. These choices last while you are down here: in camp your slots are as you left them.",
@@ -1093,6 +1106,73 @@ static func _does(text: String) -> String:
 	if text.begins_with("carry"):
 		return "lets you " + text
 	return "means " + text if text.begins_with("the ") else text
+
+
+# --- The Deep Chart (step 413, GDD 20) ------------------------------------------------------------------
+
+## `from`: the cave you have just held (0 from camp). `before`: what must happen first (the Spire's clear). `look`: only a look.
+static func open_chart(menu: MenuScreen, player: PlayerController, scene: Node, from := 0, before := Callable()) -> void:
+	menu.hero = player
+	menu.footer = func():
+		var p := player.progress
+		return [["moss", "%d / %d glowmoss" % [p.deep_moss, DeepShop.moss_cap(p)]], ["shard", "%d deepglass" % p.deepglass]]
+	menu.open("The Deep Chart", func(): return _chart_entries(player, scene, from, before, false), "", true, _chart_view(player, from, false))
+
+
+static func push_chart(menu: MenuScreen, player: PlayerController, scene: Node, from := 0, before := Callable(), look := false) -> void:
+	menu.push("The Deep Chart", func(): return _chart_entries(player, scene, from, before, look), "", true, _chart_view(player, from, look))
+
+
+static func _chart_view(player: PlayerController, from: int, look: bool) -> Callable:
+	return func(entries: Array, at: int) -> Control:
+		var p := player.progress
+		var v := DeepChartView.new(entries, at, p)
+		v.here = from
+		v.preview = look
+		v.accept_text = "Go on" if from != 0 else "Set off"
+		v.title_line = "%d held  ·  deepest %d" % [p.deep_held.size(), p.deep_best]
+		return v
+
+
+## A card for every cave you can make out: those you can set off for first, deepest first.
+static func _chart_entries(player: PlayerController, scene: Node, from: int, before: Callable, look: bool) -> Array:
+	var p := player.progress
+	var chart := DeepChart.of(p)
+	var out: Array = []
+	for id: int in chart:
+		var st := DeepChart.state(p, id)
+		if st == DeepChart.State.DARK and id != DeepChart.GATE:
+			continue
+		var c: Dictionary = chart[id]
+		var why := DeepChart.blocker(p, id, from)
+		var lines: Array[String] = [DeepChart.about(c.kind)]
+		if id != DeepChart.GATE:
+			var over := DeepChart.overload(c.depth)
+			lines.append("%d stops, then the lampstead.%s" % [DeepMap.stops_at(c.depth),
+				" Enemies have %d%% more HP and hit %d%% harder than at depth 1." % [roundi((Difficulty.overload_hp_mult(over) - 1.0) * 100.0),
+					roundi((Difficulty.overload_dmg_mult(over) - 1.0) * 100.0)] if over > 0 else ""])
+			if st >= DeepChart.State.OPEN and not why.begins_with("no road"):
+				var steps := 0 if from != 0 else DeepChart.walk(p, id)
+				var cost := DeepChart.cost(p, id, from)
+				lines.append("Costs %s." % ("nothing: the Glimmerwick has eaten" if cost == 0 else "%d glowmoss%s" % [cost,
+					"" if steps == 0 else ", %d of it for the walk through caves you hold" % steps]))
+			if why != "":
+				lines.append(why.left(1).to_upper() + why.substr(1) + ".")
+			elif st == DeepChart.State.HELD:
+				lines.append("You have held this lampstead. The cave is as you left it, but the walls have filled again.")
+		out.append({"text": DeepChart.title(c.kind), "chart_id": id, "chart_state": st, "icon": "lamp" if st == DeepChart.State.HELD else ("lock" if id == DeepChart.GATE else "map"),
+			"color": UiStyle.GOLD if st == DeepChart.State.HELD else (UiStyle.AQUA if st == DeepChart.State.OPEN else UiStyle.DIM),
+			"subtitle": "Depth %d  ·  %s" % [c.depth, "sealed" if id == DeepChart.GATE else ["", "farther on", "within reach", "held"][st]],
+			"desc": "\n\n".join(lines), "disabled": look or why != "",
+			"action": func(): scene.travel_deep(id, from, before)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ka := [DeepChart.blocker(p, a.chart_id, from) == "" and a.chart_state == DeepChart.State.OPEN, a.chart_state == DeepChart.State.OPEN, a.chart_id]
+		var kb := [DeepChart.blocker(p, b.chart_id, from) == "" and b.chart_state == DeepChart.State.OPEN, b.chart_state == DeepChart.State.OPEN, b.chart_id]
+		for i in 2:
+			if ka[i] != kb[i]:
+				return ka[i]
+		return ka[2] > kb[2])
+	return out
 
 
 # --- Shops ------------------------------------------------------------------------------
@@ -1795,6 +1875,8 @@ static func _ascend_confirm(menu: MenuScreen, player: PlayerController, g: GearI
 	var o := Ascension.odds(g)
 	var seed := Ascension.seed_for(p, g)
 	var back := Ascension.refund_text(g)
+	if g.pure:
+		back += "%s; not the Pure Cut" % ("" if back != "" else "nothing")
 	var odds := "Ascend %d%%: a new power and name; no Forge work after that.\nReforge %d%%: every affix is rerolled.\nTwist %d%%: one affix rises, one falls.\nNothing %d%%.\nSHATTER %d%%: the item is gone. You get back %s." % [
 		roundi(o.ascend * 100), roundi(o.reforge * 100), roundi(o.twist * 100), roundi(o.none * 100), roundi(o.shatter * 100),
 		back if back != "" else "nothing (it holds no chips or upgrades)"]
@@ -1845,8 +1927,7 @@ static func _seed_page(menu: MenuScreen, player: PlayerController, scene: Node) 
 static func _corrupt_items(menu: MenuScreen, player: PlayerController) -> Array:
 	var p := player.progress
 	var out: Array = []
-	var pool: Array = p.equipment.pieces()
-	pool.append_array(p.inventory.gear)
+	var pool: Array = p.all_gear()
 	for g in pool:
 		var item: GearItem = g
 		var why := Corruption.blocker(p, item)
@@ -1909,12 +1990,21 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 		"desc": "Raise a worn or bagged piece one Mk at a time, up to Mk %d: each adds %d%% to its own ATK or armor stats. Gold, more each Mk, and a Sapstone at Mk %s. Lost if you sell or dismantle the piece." % [
 			Tuning.MASTERWORK_MAX, roundi(Tuning.MASTERWORK_PER_LEVEL * 100), " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v)))],
 		"action": func(): menu.push("Masterwork: choose an item", func(): return _forge_masterwork_items(menu, player))})
+	# Step 420: move a Prime onto another weapon of its type.
+	var primes := sp.inventory.weapons().filter(func(g): return g.prime).size()
+	out.append({"text": "Prime Imprint", "icon": "upgrade", "disabled": primes < 1, "tag": "%d Prime in the bag" % primes,
+		"desc": "Use up a Prime weapon to make another weapon of the same type Prime, for %d Spire Core. Its level, carried points and effect picks move over; the first weapon is gone." % Tuning.PRIME_IMPRINT_CORES,
+		"action": func(): menu.push("Imprint: the Prime to use up", func(): return _forge_imprint_from(menu, player))})
 	# Step 410: the Fault's chase layers.
 	if sp.overload_open:
 		out.append({"text": "Aetherforge", "icon": "upgrade", "tag": "%d Faultglass" % Aetherforge.glass(sp),
 			"desc": "Raise a Mythic's own ATK or armor stats by %d%%, once, for %d Faultglass. It never fails. An Aether Fault of tier %d or higher closed inside the clock pays one Faultglass." % [
 				roundi(Tuning.AETHERFORGE_BONUS * 100), Tuning.AETHERFORGE_COST, Tuning.AETHERFORGE_TIER],
-			"action": func(): menu.push("Aetherforge: choose a Mythic", func(): return _forge_aether_items(menu, player))})
+			"action": func(): menu.push("Aetherforge: choose a Mythic", func(): return _forge_layer_items(menu, player))})
+		out.append({"text": "Pure Cut", "icon": "upgrade", "tag": "%d held" % PureCut.count(sp),
+			"desc": "Set a Mythic's stat roll and every affix to the top of their range, once, for one Pure Cut. The first Aether Fault of tier %d or higher closed inside the clock pays one for certain; later ones have a %d%% chance." % [
+				Tuning.PURE_CUT_TIER, roundi(Tuning.PURE_CUT_CHANCE * 100)],
+			"action": func(): menu.push("Pure Cut: choose a Mythic", func(): return _forge_layer_items(menu, player, true))})
 		var ncache := BuildTargets.caches(sp)
 		out.append({"text": "Themed Fault caches", "icon": "bag", "tag": "%d held" % ncache, "disabled": ncache < 1,
 			"desc": "Open one, pick a theme, and it holds a Mythic %s inside it. Every %dth timed Fault of tier %d or higher pays one; the next is %d away." % [
@@ -1956,8 +2046,7 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 static func _forge_masterwork_items(menu: MenuScreen, player: PlayerController) -> Array:
 	var p := player.progress
 	var out: Array = []
-	var pool: Array = p.equipment.pieces()
-	pool.append_array(p.inventory.gear)
+	var pool: Array = p.all_gear()
 	for g in pool:
 		var item: GearItem = g
 		if item.is_ascended():
@@ -1990,45 +2079,106 @@ static func _forge_masterwork_confirm(menu: MenuScreen, player: PlayerController
 		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
 
 
-## Step 410: every Mythic the Forge can still work on, worn first; one already Aetherforged says so.
-static func _forge_aether_items(menu: MenuScreen, player: PlayerController) -> Array:
+## Step 420: the Primes in the bag, then the weapons of that type one can move to, then the question.
+static func _forge_imprint_from(menu: MenuScreen, player: PlayerController) -> Array:
 	var p := player.progress
 	var out: Array = []
-	var pool: Array = p.equipment.pieces()
-	pool.append_array(p.inventory.gear)
-	for g in pool:
-		var item: GearItem = g
-		if item.rarity < Enums.Rarity.MYTHIC or item.is_ascended():
+	for g in p.inventory.weapons():
+		var from: GearItem = g
+		if not from.prime:
 			continue
-		var fe := gear_entry(player, item, {"tag": "done" if item.aetherforged else "%d / %d Faultglass" % [Aetherforge.glass(p), Tuning.AETHERFORGE_COST]})
+		var why := PrimeUpgrade.imprint_source_blocker(p, from)
+		var n := PrimeUpgrade.imprint_targets(p, from).size()
+		if why == Ascension.CLOSED:
+			why = "ascended"
+		var fe := gear_entry(player, from, {"tag": why if why != "" else "%d %s to pick" % [n, Enums.WEAPON_TYPE_NAMES[from.weapon.type]]})
 		fe.erase("compare")
-		fe["disabled"] = item.aetherforged
-		fe["action"] = func(): menu.push("Aetherforge %s" % item.base_name(), func(): return _forge_aether_confirm(menu, player, item))
+		fe["disabled"] = why != "" or n < 1
+		fe["action"] = func(): menu.push("Imprint: the weapon to make Prime", func(): return _forge_imprint_to(menu, player, from))
 		out.append(fe)
 	if out.is_empty():
-		out.append({"text": "(no Mythic gear)", "icon": "lock", "disabled": true,
-			"desc": "Only a Mythic that hasn't ascended can be Aetherforged."})
+		out.append({"text": "(no Prime weapon in the bag)", "icon": "lock", "disabled": true, "desc": "A worn Prime has to come off first."})
 	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
 
-static func _forge_aether_confirm(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
+static func _forge_imprint_to(menu: MenuScreen, player: PlayerController, from: GearItem) -> Array:
 	var p := player.progress
-	var why := Aetherforge.blocker(p, g)
-	return [
-		{"text": "Aetherforge: +%d%% %s" % [roundi(Tuning.AETHERFORGE_BONUS * 100), "ATK" if g.is_weapon() else "armor stats"], "icon": "upgrade",
-			"tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
-			"desc": "Takes %d Faultglass; you have %d. It works on the piece's own stats, not its affixes or chips. Once per piece, for good." % [
-				Tuning.AETHERFORGE_COST, Aetherforge.glass(p)],
-			"action": func():
-				if not Aetherforge.forge(p, g):
-					menu.flash("Not yet: %s." % Aetherforge.blocker(p, g))
-					return
-				player.recompute_stats()
-				menu.play_forge("reroll")
-				menu.flash("%s is Aetherforged." % g.base_name())
-				menu.back()},
-		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
+	var out: Array = []
+	for g in PrimeUpgrade.imprint_targets(p, from):
+		var to: GearItem = g
+		var why := PrimeUpgrade.imprint_blocker(p, from, to)
+		var atk := roundi(to.shown_atk() * PrimeUpgrade.atk_mult(from.prime_level))
+		var fe := gear_entry(player, to, {"tag": "no Spire Core" if why != "" else "ATK %d → %d" % [roundi(to.shown_atk()), atk]})
+		fe.erase("compare")
+		fe["disabled"] = why != ""
+		fe["action"] = func():
+			var lost := ""
+			if from.masterwork > 0 or not from.layers().is_empty():
+				lost = "Lost with it: %s." % ", ".join((["Mk %d" % from.masterwork] if from.masterwork > 0 else []) + from.layers())
+			menu.ask("Make %s Prime?" % to.base_name(), _sentences(["Your %s is used up for good." % from.row_name(), lost, Shop.chips_line(from),
+				"%s becomes Prime +%d, for %d Spire Core." % [to.base_name(), from.prime_level, Tuning.PRIME_IMPRINT_CORES], Loadouts.note(p, from)]),
+				"Yes, imprint it", "No, keep both", func():
+					if not PrimeUpgrade.imprint(p, from, to):
+						return
+					player.recompute_stats()
+					menu.play_forge("reroll")
+					menu.flash("%s is Prime +%d." % [to.base_name(), to.prime_level])
+					menu.back()
+					menu.back())
+		out.append(fe)
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+## Steps 410, 418: the Forge's two Mythic layers, Aetherforge (Faultglass) and Pure Cut (`pure`). Every Mythic it can still
+## work on, worn first; one that has the layer says so.
+static func _forge_layer_items(menu: MenuScreen, player: PlayerController, pure := false) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var pool: Array = p.all_gear()
+	for g in pool:
+		var item: GearItem = g
+		if item.rarity < Enums.Rarity.MYTHIC or item.is_ascended():
+			continue
+		var done := item.pure if pure else item.aetherforged
+		var fe := gear_entry(player, item, {"tag": "done" if done else ("Roll %d%%" % roundi(item.stat_roll * 100) if pure else "%d / %d Faultglass" % [Aetherforge.glass(p), Tuning.AETHERFORGE_COST])})
+		fe.erase("compare")
+		fe["disabled"] = done
+		fe["action"] = func(): menu.push("%s %s" % ["Pure-cut" if pure else "Aetherforge", item.base_name()], func(): return _forge_layer_confirm(menu, player, item, pure))
+		out.append(fe)
+	if out.is_empty():
+		out.append({"text": "(no Mythic gear)", "icon": "lock", "disabled": true,
+			"desc": "Only a Mythic that hasn't ascended can take this."})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_layer_confirm(menu: MenuScreen, player: PlayerController, g: GearItem, pure: bool) -> Array:
+	var p := player.progress
+	var why := PureCut.blocker(p, g) if pure else Aetherforge.blocker(p, g)
+	var row := {"text": "Pure-cut: every roll to its top", "desc": _pure_text(p, g)} if pure else {
+		"text": "Aetherforge: +%d%% %s" % [roundi(Tuning.AETHERFORGE_BONUS * 100), "ATK" if g.is_weapon() else "armor stats"],
+		"desc": "Takes %d Faultglass; you have %d. It works on the piece's own stats, not its affixes or chips. Once per piece, for good." % [
+			Tuning.AETHERFORGE_COST, Aetherforge.glass(p)]}
+	row.merge({"icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+		"action": func():
+			if not (PureCut.cut(p, g) if pure else Aetherforge.forge(p, g)):
+				menu.flash("Not yet: %s." % (PureCut.blocker(p, g) if pure else Aetherforge.blocker(p, g)))
+				return
+			player.recompute_stats()
+			player.refresh_weapon_look(g)
+			menu.play_forge("reroll")
+			menu.flash("%s is %s." % [g.base_name(), "Pure-cut" if pure else "Aetherforged"])
+			menu.back()})
+	return [row, {"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
+
+
+static func _pure_text(p: PlayerProgress, g: GearItem) -> String:
+	var lines: Array[String] = ["Stat roll %d%% → %d%%" % [roundi(g.stat_roll * 100), roundi(maxf(g.stat_roll, Tuning.STAT_ROLL[g.rarity][1]) * 100)]]
+	for a in g.affixes:
+		lines.append("%s → %s" % [Reroll.affix_text(a), Reroll.affix_text(PureCut.topped(a, g.grade()))])
+	return "%s\n\nTakes one Pure Cut; you have %d. Later rerolls keep every affix at its top. Once per piece, and a shatter does not give the Pure Cut back." % ["\n".join(lines), PureCut.count(p)]
 
 
 ## Step 223 (R3-18): the schematics page. Each row crafts its piece after a question; the blocker text is the tag.
@@ -2055,8 +2205,7 @@ static func _forge_schematics(menu: MenuScreen, player: PlayerController) -> Arr
 ## Step 165 (B10): the bag's gear that has a perk or an affix to reroll.
 static func _forge_reroll_items(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
-	var pool: Array = player.progress.equipment.pieces()   # worn gear first, then the bag
-	pool.append_array(player.progress.inventory.gear)
+	var pool: Array = player.progress.all_gear()
 	for g in pool:
 		var item: GearItem = g
 		if Reroll.targets(item).is_empty() or item.is_ascended():
@@ -2538,9 +2687,9 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 	var p := player.progress
 	var out: Array = []
 	var key := FaultRun.key_of(p)
-	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers; too late and it keeps its tier, but the run still pays. From tier %d, a Fault closed in time also pays a Faultglass, and every %dth a themed cache: a Mythic %s of a kind you pick.\n\nA fall costs %d seconds, and each one costs more than the last." % [
+	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers; too late and it keeps its tier, but the run still pays. From tier %d, a Fault closed in time also pays a Faultglass, and every %dth a themed cache: a Mythic %s of a kind you pick. From tier %d it can pay a Pure Cut, the first time for certain.\n\nA fall costs %d seconds, and each one costs more than the last." % [
 		roundi(Tuning.FAULT_TIME / 60.0), Tuning.AETHERFORGE_TIER, Tuning.FAULT_CACHE_EVERY, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE],
-		roundi(Tuning.FAULT_FALL_COST)]
+		Tuning.PURE_CUT_TIER, roundi(Tuning.FAULT_FALL_COST)]
 	if key == 0:
 		out.append({"text": "Locked", "icon": "lock", "disabled": true, "tag": "Sovereign on Nightmare",
 			"desc": "Beat the Zenith Sovereign on Nightmare to open Overload and Aether Faults.\n\n" + rules})
@@ -2637,11 +2786,9 @@ static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node)
 				menu.close()
 				ScreenTransition.run(scene, player, r.name, func(): scene.travel_to_region(player, id, &"gate"))})
 	if player != null and player.progress.deep_open and scene.has_method("enter_deep"):   # step 404: once you have been down the Spire's shaft
-		out.append({"text": DeepDungeon.NAME, "tag": "Deepglass %d" % player.progress.deepglass,
+		out.append({"text": DeepDungeon.NAME, "tag": "Glowmoss %d" % player.progress.deep_moss,
 			"desc": "The old mine under the Drowned Spire. Follow the Glimmerwick and keep to its light: the dark down there hurts.",
-			"action": func():
-				menu.close()
-				ScreenTransition.run(scene, player, DeepDungeon.NAME, func(): scene.enter_deep(player))})
+			"action": func(): push_chart(menu, player, scene)})
 	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
 	return out
 

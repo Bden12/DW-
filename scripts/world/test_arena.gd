@@ -719,7 +719,9 @@ func build_field() -> void:
 	for t in field.triggers + field.event_triggers + field.trip_zones:
 		t.wave_started.connect(_on_wave_started)
 	field.field_event.connect(func(_k, text, _at): hud.message(text, 6.0))
-	field.bloom_harvested.connect(func(b, _p, n): _drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0))
+	field.bloom_harvested.connect(func(b, _p, n):
+		_drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0)
+		_drop_moss(b.global_position + Vector3(0, 0.5, 0.8), Tuning.DEEP_MOSS.bloom))
 	field.npc_spoke.connect(func(_n, text): hud.message(text, 7.0))
 	field.event_completed.connect(_on_event_completed)
 	field.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
@@ -1403,6 +1405,8 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 		var sky := SkyLoot.chest_chip(rng, dungeon_records_id(), _run_mode())
 		if not sky.is_empty():
 			drop_item(chest.global_position + Vector3(1.2, 0, 1.0), sky)
+	if not in_field:
+		_drop_moss(chest.global_position + Vector3(0, 0.5, 1.0), Tuning.DEEP_MOSS.chest)
 	chest.burst(best, best_color)
 
 
@@ -1592,6 +1596,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	_drop_currency(e.global_position, roundi(Tuning.ENEMY_SHARDS_PER_LEVEL * e.level * pay),
 		roundi(Tuning.ENEMY_GOLD_PER_LEVEL * e.level * pay))
 	_award_xp(xp)
+	if e.reward_mult > 0.0:
+		_drop_moss(e.global_position, Tuning.DEEP_MOSS.kill[mini(e.variant, 3)])
 	progress.add_kill(Goals.kill_key(e.kind))
 	if e.variant >= Enums.Variant.ELITE:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
@@ -1802,6 +1808,20 @@ func _drop_currency(at: Vector3, shards: int, gold: int) -> void:
 		Pickup.spawn(self, at, Pickup.Kind.SHARDS, n, {}, func(p): return _collect_shards(p, n), rng)
 	if gold > 0:
 		Pickup.spawn(self, at, Pickup.Kind.GOLD, gold, {}, func(p): return _collect_gold(p, gold), rng)
+
+
+## Step 413 (GDD 20): glowmoss, the Glimmerwick's food. Region 1 gives it, once you have been down the Deep.
+func _drop_moss(at: Vector3, n: int) -> void:
+	if n <= 0 or not progress.deep_open or region != SaltmereFlats.ID:
+		return
+	Pickup.spawn(self, at, Pickup.Kind.MOSS, n, {}, func(_p): return _collect_moss(n), rng)
+
+
+func _collect_moss(n: int) -> bool:
+	var got := DeepChart.gather(progress, n)
+	hud.message("+%d glowmoss (%d of %d)" % [got, progress.deep_moss, DeepShop.moss_cap(progress)] if got > 0
+		else "Your moss pack is full (%d). Marrow sells a bigger one." % progress.deep_moss, 3.0)
+	return true
 
 
 func _collect_gold(p: PlayerController, n: int) -> bool:
@@ -2047,7 +2067,7 @@ func _on_fault_meter(full: bool) -> void:
 ## pay a chest's worth of loot each.
 func _on_fault_closed(tiers: int) -> void:
 	var f := dungeon as FaultDungeon
-	var best := f.fault.settle(progress)
+	var best := f.fault.settle(progress, rng)
 	for i in tiers:
 		for d in loot.roll_drops(rng, "chest", dungeon_level_here(f), f.mode, f.overload):
 			drop_item(f.portal.global_position + Vector3(2.0 * (i - 1), 0, 2.0), LootFactory.make(rng, d, f.mode))
@@ -2109,23 +2129,66 @@ func in_deep() -> bool:
 func ask_descend(p: PlayerController) -> void:
 	if menu.is_open() or p.is_dead() or not is_instance_valid(dungeon) or dungeon.portal == null:
 		return
+	if not progress.deep_held.is_empty() or progress.deep_best > 0:      # step 413: you have a chart to choose from
+		GameMenus.open_chart(menu, p, self, 0, _leave_spire_downward)
+		return
 	menu.footer = Callable()
 	menu.ask("Climb down into the Lantern Deep?", "The Spire counts as cleared, and what still lies here comes with you. Below is an old mine, and the dark in it hurts: stay by the Glimmerwick's lamp. Afterwards the Realm Portal in camp takes you back down.",
 		"Yes, go down", "Not yet", func():
 			if not is_instance_valid(dungeon) or player.is_dead():
 				return
 			ScreenTransition.run(self, player, DeepDungeon.NAME, func():
-				var left := Pickup.sweep(get_children(), player, dungeon.layout.bounds())
-				_finish_dungeon()
-				hud.banner("")
-				if not left.is_empty():
-					hud.message("Bag full: left behind %s." % ", ".join(left), 8.0, true)
-				go_to_hub(player)
+				_leave_spire_downward()
 				enter_deep(player)))
 
 
-## Down into the Deep from camp, as into a Fault: the camp waits out of the tree.
-func enter_deep(p: PlayerController) -> bool:
+## The Spire's clear, on the way down its shaft: loot swept up, the record written, and through the camp.
+func _leave_spire_downward() -> void:
+	var left := Pickup.sweep(get_children(), player, dungeon.layout.bounds())
+	_finish_dungeon()
+	hud.banner("")
+	if not left.is_empty():
+		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0, true)
+	go_to_hub(player)
+
+
+## A trip to a cave on the chart (step 413): feeds the beetle, then goes. `from`: the cave you have just held, or 0 from
+## camp. `before` runs first (the Spire's clear, coming down its shaft).
+func travel_deep(id: int, from := 0, before := Callable()) -> bool:
+	if DeepChart.blocker(progress, id, from) != "" or player.is_dead() or (from != 0) != in_deep():
+		return false
+	if from != 0 and not (dungeon as DeepDungeon).done:
+		return false
+	menu.close()
+	ScreenTransition.run(self, player, DeepDungeon.NAME, func():
+		if player.is_dead() or not DeepChart.pay(progress, id, from):
+			return
+		if before.is_valid():
+			before.call()
+		var line := _go_on() if from != 0 else ""
+		enter_deep(player, id)
+		if line != "":
+			hud.message(line, 6.0))
+	return true
+
+
+## Leaves a held cave for the next: what lies there comes along and its deepglass is safe. Returns the line to say.
+func _go_on() -> String:
+	var left := Pickup.sweep(get_children(), player, dungeon.layout.bounds())
+	var d := dungeon as DeepDungeon
+	var kept := d.glass
+	d.glass = 0
+	progress.deepglass += kept
+	d.run.abandon()
+	remove_child(d)
+	d.queue_free()
+	dungeon = null
+	region = &""
+	return "%d deepglass sent up the line.%s" % [kept, "" if left.is_empty() else " Bag full: left behind %s." % ", ".join(left)]
+
+
+## Down into the Deep from camp, as into a Fault: the camp waits out of the tree. `id`: the cave on the chart.
+func enter_deep(p: PlayerController, id := DeepChart.FIRST) -> bool:
 	if region != &"" or in_deep() or in_fault() or in_wager():
 		return false
 	if menu.is_open():
@@ -2137,9 +2200,14 @@ func enter_deep(p: PlayerController) -> bool:
 	_clear_loose()
 	region = &"deep"
 	_disk_base = -1
-	progress.deep_open = true
+	if not progress.deep_open:
+		progress.deep_open = true
+		DeepChart.gather(progress, Tuning.DEEP_MOSS.start)
+	var on_chart: Dictionary = DeepChart.of(progress)[id]
 	var d := DeepDungeon.new()
-	d.prepare(1, mode, forced_deep_seed if forced_deep_seed != 0 else rng.randi(), progress.deep_best == 0 and forced_deep_seed == 0)
+	d.cave = id
+	d.prepare(on_chart.depth, mode, forced_deep_seed if forced_deep_seed != 0 else DeepChart.cave_seed(progress, id),
+		id == DeepChart.FIRST and forced_deep_seed == 0, on_chart.kind)
 	d.entry_level = Difficulty.entry_level(progress.level, mode)
 	dungeon = d
 	add_child(d)
@@ -2155,6 +2223,9 @@ func enter_deep(p: PlayerController) -> bool:
 	d.said.connect(func(text): hud.message(text, 6.0))
 	d.glass_found.connect(func(n, total): hud.message("+%d deepglass (%d this trip)" % [n, total], 3.0))
 	d.finished.connect(_on_deep_held)
+	d.onward_requested.connect(func(q: PlayerController):
+		if not menu.is_open() and not q.is_dead():
+			GameMenus.open_chart(menu, q, self, d.cave))
 	d.run_started.connect(func(): hud.message("The Glimmerwick sets off. Keep to its light: the dark here is the Hush, and it hurts.", 7.0, true))
 	for r in d.rooms + d.triggers:
 		r.wave_started.connect(_on_wave_started)
@@ -2194,10 +2265,13 @@ func deep_level() -> int:
 
 
 func _on_deep_held() -> void:
-	progress.deep_best = maxi(progress.deep_best, (dungeon as DeepDungeon).depth)
+	var d := dungeon as DeepDungeon
+	var fresh := DeepChart.hold(progress, d.cave)
+	autosave()
 	_stinger(&"cleared")
-	_brief_banner("The lampstead is lit")
-	hud.message("You held the light. A chest, and a way up.", 7.0, true)
+	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
+	hud.message("%s Climb out here, or feed the Glimmerwick and go on." % (
+		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light."), 9.0, true)
 
 
 ## Banks a share of the trip's deepglass (`_leave_place` then saves). Returns the line to say in camp. Pays once a trip.

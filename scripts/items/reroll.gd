@@ -99,7 +99,7 @@ static func roll_new(rng: RandomNumberGenerator, g: GearItem, t: Dictionary) -> 
 	if t.kind == "perk":
 		var pool := pool_for(g).filter(func(id): return id != g.perk)
 		return {"perk": pool[rng.randi() % pool.size()]} if not pool.is_empty() else {"perk": g.perk}
-	return {"affix": LootFactory.roll_affix(rng, g.grade(), LootFactory.lean_stats_for(g), LootFactory.lean_res_for(g))}
+	return {"affix": LootFactory.affix_for(rng, g)}
 
 
 ## Puts a rolled result on the item (only the targeted slot changes).
