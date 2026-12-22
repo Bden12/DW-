@@ -153,6 +153,7 @@ func test_helpers_never_land_in_the_rock() -> void:
 	_root().add_child(cave)
 	cave.add_child(e)
 	e.global_position = Vector3(0.5, 0, 0)
+	e.can_leash = false
 	e.hp = 1.0
 	var adds: Array = []
 	e.summoned.connect(func(a: Enemy) -> void: adds.append(a))
@@ -160,7 +161,15 @@ func test_helpers_never_land_in_the_rock() -> void:
 	eq(adds.size(), EliteTraits.SUPER_SUMMON_COUNT)
 	for a: Enemy in adds:
 		check(cave.open_at(a.global_position), "a helper at %.1f stands on floor" % a.global_position.x)
+		check(not a.can_leash, "and stays in the fight, as its caller must")
 	check(adds.any(func(a: Enemy) -> bool: return a.global_position.distance_to(e.global_position) > 1.5), "the others keep their distance")
+	# Its back against the wall, where nobody could stand clear: they come up round it, not on top of it.
+	e._summoned_once = false
+	adds.clear()
+	e.global_position = Vector3(1.4, 0, 0)
+	e._check_summon()
+	for a: Enemy in adds:
+		check(cave.open_at(a.global_position) and a.global_position.distance_to(e.global_position) > 1.5, "a helper stands clear, apart from it")
 	cave.free()
 
 

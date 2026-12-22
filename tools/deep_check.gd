@@ -52,6 +52,13 @@ func _stand(at: Vector3) -> void:
 	p.snap_visual()
 
 
+## Dies as it would to a blow: the signal, then its own end (which frees it; without that a dead body can walk home and heal).
+func _fell(e: Enemy) -> void:
+	e.hp = 0.0
+	e.died.emit(e)
+	e._on_died()
+
+
 func _heal() -> void:
 	p.hp = p.max_hp
 
@@ -78,10 +85,14 @@ func _follow(until: Callable, seconds: float) -> Dictionary:
 		for e in get_nodes_in_group("enemies"):
 			if e is Enemy and not e.is_dead() and not seen.has(e.get_instance_id()):
 				seen[e.get_instance_id()] = true
-				rock = maxf(rock, d.seg.rock.edge_distance(e.global_position.x, e.global_position.z))
+				var gap: float = d.seg.rock.edge_distance(e.global_position.x, e.global_position.z)
+				rock = maxf(rock, gap)
+				if gap > -0.9:      # close to the wall: say who, and who is about
+					print("     %s (variant %d) arrived %.2f m clear of rock; others: %s" % [e.kind, e.variant, -gap, get_nodes_in_group("enemies").filter(
+						func(o): return o is Enemy and o != e and not o.is_dead()).map(func(o): return "%s v%d at %.1f m, %.2f clear" % [o.kind, o.variant,
+							o.global_position.distance_to(e.global_position), -d.seg.rock.edge_distance(o.global_position.x, o.global_position.z)])])
 			elif e is Enemy and not e.is_dead() and i % 20 == 0:
-				e.hp = 0.0
-				e.died.emit(e)
+				_fell(e)
 	return {"ok": false, "seen": seen.size(), "rock": rock}
 
 
@@ -221,8 +232,7 @@ func _throws(d: DeepDungeon) -> void:
 	_ok(d.seg.cracks[0].is_broken and p.hp >= hp, "the seam breaks and you are unhurt (%d of %d HP before)" % [roundi(p.hp), roundi(hp)])
 	_ok(foe.is_dead() or foe.hp < foe.max_hp, "the enemy beside it is not")
 	if not foe.is_dead():
-		foe.hp = 0.0
-		foe.died.emit(foe)
+		_fell(foe)
 
 
 func _gen_run() -> void:
@@ -260,8 +270,7 @@ func _gen_run() -> void:
 				await physics_frame
 				for e in get_nodes_in_group("enemies"):
 					if e is Enemy and not e.is_dead() and i % 20 == 0:
-						e.hp = 0.0
-						e.died.emit(e)
+						_fell(e)
 			_ok(t.is_cleared(), "the pocket's sleepers wake and fall")
 		for c in d.seg.cracks:
 			for i in BreakableWall.HITS_TO_BREAK:
