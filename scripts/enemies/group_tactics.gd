@@ -202,6 +202,7 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 	var tree := f.get_tree()
 	var hit_rng := RandomNumberGenerator.new()
 	hit_rng.seed = f.get_instance_id()
+	var fields := [weakref(f), weakref(g)]   # either can run out before the circle fills
 	t.landed.connect(func(center: Vector3, radius: float):
 		Sfx.play("blast", center + Vector3(0, 0.5, 0), -2.0)
 		for n in flash_victims(tree, center, radius):
@@ -210,10 +211,10 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 				c.stats.get_res(Enums.Element.FIRE)), false))
 			if not c.is_dead():
 				c.apply_status(Enums.Status.BURN, raw * 0.5)
-		if is_instance_valid(f):
-			f.end()
-		if is_instance_valid(g):
-			g.end())
+		for ref in fields:
+			var field := (ref as WeakRef).get_ref() as FieldEffect
+			if field != null:
+				field.end())
 	return t
 
 

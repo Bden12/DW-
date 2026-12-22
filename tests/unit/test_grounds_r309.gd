@@ -97,7 +97,7 @@ func test_a_studied_enemy_takes_ten_percent_more() -> void:
 	var before := e.modify_incoming(100.0, {"dot": true})
 	LabStudy.study(p, "Sentry")
 	var after := e.modify_incoming(100.0, {"dot": true})
-	near(after, before * 1.1, 0.01, "+10% (%.1f -> %.1f)" % [before, after])
+	near(after, before * 1.1, 0.01, "+10%% (%.1f -> %.1f)" % [before, after])
 	e.free()
 	LabStudy.bind(PlayerProgress.new())
 

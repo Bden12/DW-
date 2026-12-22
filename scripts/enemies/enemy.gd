@@ -1546,11 +1546,12 @@ func _give_up() -> void:
 
 func _return_home(delta: float) -> void:
 	# Hit on the way back by someone near home: it turns and fights again.
-	if hp < _hp_at_give_up and target.global_position.distance_to(_home) <= float(profile.leash) * 1.2:
+	if hp < _hp_at_give_up and WorldPos.of(target).distance_to(_home) <= float(profile.leash) * 1.2:
 		_returning = false
 		return
 	_hp_at_give_up = hp
-	var to := _home - global_position
+	var here := WorldPos.of(self)
+	var to := _home - here
 	to.y = 0.0
 	# Blocked on the way (a ledge, a rock): wherever it got to becomes home.
 	if to.length() < _home_best - 0.1:
@@ -1559,7 +1560,7 @@ func _return_home(delta: float) -> void:
 	else:
 		_home_stuck += delta
 	if _home_stuck > 1.5:
-		_home = global_position
+		_home = here
 		to = Vector3.ZERO
 	if to.length() < 0.6:
 		_returning = false
@@ -3026,7 +3027,7 @@ func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool =
 
 
 func receive(result: Dictionary, from: Node = null) -> void:
-	_hit_from = (from as Node3D).global_position if from is Node3D else Vector3.INF
+	_hit_from = WorldPos.of(from) if from is Node3D else Vector3.INF
 	if gated():
 		_gate_block(result)
 		return
@@ -5279,9 +5280,7 @@ func _make_crater(at: Vector3) -> void:
 	p.add_child(disc)
 	disc.global_position = at + Vector3(0, 0.03, 0)
 	for n in [anchor, disc]:
-		get_tree().create_timer(life, false).timeout.connect(func():
-			if is_instance_valid(n):
-				n.queue_free())
+		get_tree().create_timer(life, false).timeout.connect(n.queue_free)   # drops itself if n is gone already
 
 
 ## Prism Sentry: the Sentry's lock as a beam of light. The sight line tracks you for the tell; then the red
@@ -5538,6 +5537,7 @@ func _reinforcement_maker(what: String, parent: Node, group: StringName, room: A
 	var leash := can_leash
 	var seed_value := rng.randi() | 1
 	var me: WeakRef = weakref(self)
+	var room_ref: WeakRef = weakref(room)
 	return func(at: Vector3) -> Enemy:
 		var e := SliceContent.make_enemy(what)
 		e.setup(what, lv, Enums.Variant.NORMAL, seed_value, m)
@@ -5549,8 +5549,10 @@ func _reinforcement_maker(what: String, parent: Node, group: StringName, room: A
 		var c := me.get_ref() as Enemy
 		if c and is_instance_valid(c):
 			c.summoned.emit(e)
-		elif room and is_instance_valid(room):
-			room.enemy_spawned.emit(e)
+		else:
+			var r := room_ref.get_ref() as AmbushRoom
+			if r != null:
+				r.enemy_spawned.emit(e)
 		return e
 
 

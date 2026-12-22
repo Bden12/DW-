@@ -17,6 +17,6 @@ func test_early_bosses_gain_hp_only_above_normal() -> void:
 			near(h.max_hp / plain, Tuning.EARLY_BOSS_HP[kind], 0.01, "%s HP on mode %d" % [kind, m])
 			near(h.break_max / h.max_hp, n.break_max / n.max_hp, 0.001, "%s: as many topples a fight" % kind)
 			near(Compendium.enemy_numbers(kind, 66, m).hp / h.max_hp, 1.0, 0.01, "the Compendium agrees on %s" % kind)
-			h.free()
+			ModelLibrary.discard(h)
 		n.free()
 	near(Difficulty.early_boss_mult("Specimen Zero", Enums.Mode.HARD), 1.0, 0.001, "later bosses are left alone")

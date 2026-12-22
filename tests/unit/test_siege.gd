@@ -100,7 +100,7 @@ func test_a_walker_follows_its_lane_and_leaks_into_the_wardheart() -> void:
 	e.lane_i = lane.points.size() - 1
 	e.lane_leak = s._on_leak
 	s.add_child(e)
-	e.global_position = Vector3(s.heart.x, 0.1, s.heart.z + 2.0)
+	WorldPos.place(e, Vector3(s.heart.x, 0.1, s.heart.z + 2.0))
 	s.state = GateSiege.State.WAVE
 	var before := s.heart_hp
 	s._on_leak(e)

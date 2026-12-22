@@ -66,7 +66,7 @@ func needs_button() -> bool:
 
 ## Distance from p to the wall's surface on the ground plane (for melee reach checks).
 func surface_distance(p: Vector3) -> float:
-	var local := to_local(p)
+	var local := WorldPos.xform(self).affine_inverse() * p
 	var dx := maxf(absf(local.x) - size.x * 0.5, 0.0)
 	var dz := maxf(absf(local.z) - size.z * 0.5, 0.0)
 	return Vector2(dx, dz).length()
@@ -77,8 +77,9 @@ func surface_distance(p: Vector3) -> float:
 func hit_by_segment(from: Vector3, to: Vector3, pad: float) -> bool:
 	if is_broken:
 		return false
-	var a := to_local(from) if is_inside_tree() else transform.affine_inverse() * from
-	var b := to_local(to) if is_inside_tree() else transform.affine_inverse() * to
+	var inv := WorldPos.xform(self).affine_inverse()
+	var a := inv * from
+	var b := inv * to
 	var lo := Vector3(-size.x * 0.5, 0.0, -size.z * 0.5) - Vector3.ONE * pad
 	var hi := Vector3(size.x * 0.5, size.y, size.z * 0.5) + Vector3.ONE * pad
 	var t0 := 0.0

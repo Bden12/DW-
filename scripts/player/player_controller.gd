@@ -446,7 +446,7 @@ func swap_favourite() -> bool:
 	if not equip_weapon(g):
 		return false
 	_swing_cd = Tuning.WEAPON_DRAW_TIME
-	Sfx.play("whoosh", global_position + Vector3(0, 1.0, 0), -10.0, 1.25, true)   # the draw
+	Sfx.play("whoosh", WorldPos.of(self) + Vector3(0, 1.0, 0), -10.0, 1.25, true)   # the draw
 	return true
 
 
@@ -1131,7 +1131,7 @@ func _tick_ember_trail() -> void:
 func set_down(at: Vector3) -> void:
 	if _hook.active():
 		_hook.cancel()
-	global_position = at
+	WorldPos.place(self, at)
 	velocity = Vector3.ZERO
 	_shove = Vector3.ZERO
 	_throw_t = 0.0
@@ -2584,7 +2584,7 @@ func guard_up() -> void:
 		_parry_t = Tuning.PARRY_WINDOW * maxf(0.2, 1.0 + build.mod(BuildEvents.MOD_PARRY))   # step 241: Wide Window
 		_window_age = 0.0
 	animate("guard", 60.0)
-	Sfx.play("guard_up", global_position + Vector3(0, 1, 0), -8.0, 1.0, true)
+	Sfx.play("guard_up", WorldPos.of(self) + Vector3(0, 1, 0), -8.0, 1.0, true)
 	_show_shield()
 
 
@@ -2893,7 +2893,7 @@ func _tick_roots(delta: float) -> void:
 		popup_text("Roots %d" % _roots, Color(0.55, 0.85, 0.6))
 		if is_inside_tree():
 			_show_ring(0.6 + 0.25 * _roots, Color(0.55, 0.85, 0.6))
-			Sfx.play("guard_up", global_position + Vector3(0, 0.3, 0), -12.0, 0.6 + 0.1 * _roots, true)
+			Sfx.play("guard_up", WorldPos.of(self) + Vector3(0, 0.3, 0), -12.0, 0.6 + 0.1 * _roots, true)
 
 
 ## Groundbreaker: a charged blow's shockwave knocks down every regular enemy around you.

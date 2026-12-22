@@ -8,11 +8,13 @@ extends SceneTree
 ## TEST_ORDER=reverse | shuffle:<seed> runs the files in another order, to catch tests that depend
 ## on what an earlier file left behind (all orders must pass).
 ##
-## Every test runs in the same tree and no frame passes between tests, so a node a test leaves under
+## Every test runs in the same tree and no frame passes between the tests of a file, so a node a test leaves under
 ## the root (queue_free() never completes here) stays in the scene for every later test: a leftover
 ## enemy can stop a later test's shot, a leftover field can answer its signals. After each test the
 ## runner frees whatever new nodes it left under the root and prints a LEAK line naming the test,
-## so a test can never break the files sorted after it.
+## so a test can never break the files sorted after it. One frame passes between files, which lets Godot
+## finish their queue_free()s; nodes a file built outside the tree and never freed are still there after it,
+## and print an ORPHAN line naming the file.
 
 ## Files that take a second or more, in tenths of a second; the rest count as USUAL. Only the balance of
 ## the shares depends on it. Refresh from the TIME lines in .logs/unit.log when a new file is slow.
@@ -61,18 +63,47 @@ const SLOW := {
 }
 
 
-## Runs on the first frame, once the tree is up, so tests can put nodes in a scene.
+var _files: Array = []
+var _next := -1                    # the file to run this frame; -1 = not listed yet
+var _loose := 0                    # nodes outside the tree before the file that ran last
+var _total := 0
+var _failed: Array[String] = []
+var _leaks: Array[String] = []
+var _orphans: Array[String] = []
+
+
+## One file a frame, from the first frame on, once the tree is up, so tests can put nodes in a scene.
 func _process(_delta: float) -> bool:
-	TestCase.tree = self
-	_run()
-	return true
+	if _next < 0:
+		TestCase.tree = self
+		_files = _pick_files()
+	else:
+		_count_orphans(_files[_next - 1] if _next > 0 else "")
+	_next = maxi(_next, 0)
+	if _next >= _files.size():
+		_report()
+		return true
+	_loose = _loose_nodes()
+	_run_file(_files[_next])
+	_next += 1
+	return false
 
 
-func _run() -> void:
-	var dir := DirAccess.open("res://tests/unit")
+## Nodes that exist outside any tree.
+func _loose_nodes() -> int:
+	return int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+
+func _count_orphans(f: String) -> void:
+	var left := _loose_nodes() - _loose
+	if left > 0:
+		_orphans.append("%s left %d nodes outside the tree" % [f, left])
+
+
+func _pick_files() -> Array:
 	var files: Array = []
 	var only := OS.get_environment("TEST_ONLY").split(",", false)
-	for f in dir.get_files():
+	for f in DirAccess.open("res://tests/unit").get_files():
 		if f.ends_with(".gd") and (only.is_empty() or Array(only).any(func(o): return f.contains(o))):
 			files.append(f)
 	files.sort()
@@ -89,39 +120,44 @@ func _run() -> void:
 			files[j] = t
 	if OS.get_environment("TEST_SHARD") != "":
 		files = _share(files, OS.get_environment("TEST_SHARD"))
-	var total := 0
-	var failed: Array[String] = []
-	var leaks: Array[String] = []
-	for f in files:
-		_reset_shared_state()
-		var started := Time.get_ticks_msec()
-		var script: GDScript = load("res://tests/unit/" + f)
-		var inst = script.new()
-		for m in inst.get_method_list():
-			var name: String = m.name
-			if not name.begins_with("test_"):
-				continue
-			total += 1
-			inst.current = "%s::%s" % [f.get_basename(), name]
-			var before: int = inst.failures.size()
-			var kept := {}
-			for n in root.get_children():
-				kept[n] = true
-			inst.call(name)
-			if inst.failures.size() > before:
-				failed.append_array(inst.failures.slice(before))
-			var left := _sweep(kept)
-			if not left.is_empty():
-				leaks.append("%s left %s" % [inst.current, ", ".join(left)])
-		print("TIME %d ms %s" % [Time.get_ticks_msec() - started, f])
-	for msg in leaks:
+	return files
+
+
+func _run_file(f: String) -> void:
+	_reset_shared_state()
+	var started := Time.get_ticks_msec()
+	var script: GDScript = load("res://tests/unit/" + f)
+	var inst = script.new()
+	for m in inst.get_method_list():
+		var name: String = m.name
+		if not name.begins_with("test_"):
+			continue
+		_total += 1
+		inst.current = "%s::%s" % [f.get_basename(), name]
+		var before: int = inst.failures.size()
+		var kept := {}
+		for n in root.get_children():
+			kept[n] = true
+		inst.call(name)
+		if inst.failures.size() > before:
+			_failed.append_array(inst.failures.slice(before))
+		var left := _sweep(kept)
+		if not left.is_empty():
+			_leaks.append("%s left %s" % [inst.current, ", ".join(left)])
+	print("TIME %d ms %s" % [Time.get_ticks_msec() - started, f])
+
+
+func _report() -> void:
+	for msg in _leaks:
 		print("LEAK ", msg, " (freed by the runner)")
-	for msg in failed:
+	for msg in _orphans:
+		print("ORPHAN ", msg, " (free() what the test builds)")
+	for msg in _failed:
 		printerr("FAIL ", msg)
-	print("FILES %d" % files.size())   # check.sh adds the shares up: every file must have run
-	print("%d tests, %d failures%s" % [total, failed.size(),
-		(", %d tests leaked nodes (freed)" % leaks.size()) if leaks.size() > 0 else ""])
-	quit(1 if failed.size() > 0 else 0)
+	print("FILES %d" % _files.size())   # check.sh adds the shares up: every file must have run
+	print("%d tests, %d failures%s" % [_total, _failed.size(),
+		(", %d tests leaked nodes (freed)" % _leaks.size()) if _leaks.size() > 0 else ""])
+	quit(1 if _failed.size() > 0 else 0)
 
 
 ## The files of share "i/n": the slowest file first, each to the share with the least to do so far.

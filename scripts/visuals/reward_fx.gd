@@ -113,6 +113,7 @@ static func burst(parent: Node, at: Vector3, color: Color, amount: int, speed: f
 
 ## Motes that rise, then curve into `target` (a node that may move): shards flying to you.
 static func motes_to(parent: Node, from: Vector3, target: Node3D, color: Color, count: int) -> void:
+	var target_ref: WeakRef = weakref(target)
 	for i in count:
 		var m := MeshInstance3D.new()
 		var pm := PrismMesh.new()
@@ -127,10 +128,11 @@ static func motes_to(parent: Node, from: Vector3, target: Node3D, color: Color, 
 		var t := m.create_tween()
 		t.tween_property(m, "global_position", peak, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 		t.tween_method(func(k: float):
-			if not is_instance_valid(target):
+			var to := target_ref.get_ref() as Node3D
+			if to == null:
 				m.queue_free()
 				return
-			m.global_position = peak.lerp(target.global_position + Vector3(0, 0.9, 0), k)
+			m.global_position = peak.lerp(to.global_position + Vector3(0, 0.9, 0), k)
 			m.scale = Vector3.ONE * (1.0 - 0.6 * k)
 			m.rotation.y += 0.4, 0.0, 1.0, 0.35 + 0.03 * i).set_ease(Tween.EASE_IN)
 		t.tween_callback(m.queue_free)

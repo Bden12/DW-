@@ -12,7 +12,7 @@ func _player() -> PlayerController:
 func test_well_pulls_for_two_seconds_then_pushes_and_hurts_the_centre() -> void:
 	var w := MoonHazard.well(Vector3.ZERO)
 	var pc := _player()
-	pc.global_position = Vector3(4, 0, 0)
+	pc.position = Vector3(4, 0, 0)
 	eq(w.look(), &"idle")
 	w.advance(MoonHazard.WELL_REST - 0.05, [pc])
 	eq(pc.hp, pc.max_hp, "quiet: nothing happens")
@@ -23,7 +23,7 @@ func test_well_pulls_for_two_seconds_then_pushes_and_hurts_the_centre() -> void:
 	eq(pc.hp, pc.max_hp, "the pull itself does no damage")
 	w.advance(MoonHazard.WELL_PULL - 0.05, [pc])
 	eq(pc.hp, pc.max_hp, "no damage before the push")
-	pc.global_position = Vector3(0.5, 0, 0)   # in the core
+	pc.position = Vector3(0.5, 0, 0)   # in the core
 	w.advance(0.1, [pc])
 	eq(w.look(), &"live")
 	near(pc.max_hp - pc.hp, FloorHazard.damage_for(pc, MoonHazard.WELL_SHARE, Enums.Element.WATER), 0.5, "8% of max HP at the centre")
@@ -37,7 +37,7 @@ func test_well_pulls_for_two_seconds_then_pushes_and_hurts_the_centre() -> void:
 func test_well_outside_the_core_is_pushed_not_hurt() -> void:
 	var w := MoonHazard.well(Vector3.ZERO)
 	var pc := _player()
-	pc.global_position = Vector3(4.5, 0, 0)
+	pc.position = Vector3(4.5, 0, 0)
 	w.advance(MoonHazard.WELL_REST + MoonHazard.WELL_PULL + 0.05, [pc])
 	eq(w.look(), &"live")
 	eq(pc.hp, pc.max_hp, "only the centre hurts")
@@ -59,13 +59,13 @@ func test_bridge_is_solid_then_flickers_then_gone_and_a_fall_costs_8_percent() -
 	eq(b.look(), &"idle", "and back: a phase cycle of %s s" % b.bridge_period())
 	near(b.bridge_period(), 7.0, 0.001)
 	var pc := _player()
-	pc.global_position = Vector3(0, 0, -3.5)   # the safe ground before the span
+	pc.position = Vector3(0, 0, -3.5)   # the safe ground before the span
 	b.advance(MoonHazard.BRIDGE_SOLID + 2.0, [pc])
-	pc.global_position = Vector3(0, -2.5, 0)
+	pc.position = Vector3(0, -2.5, 0)
 	b.advance(0.01, [pc])
 	eq(b.falls, 1, "fell")
 	near(pc.max_hp - pc.hp, FloorHazard.damage_for(pc, MoonHazard.FALL_SHARE, Enums.Element.WATER), 0.5, "8% of max HP")
-	check(pc.global_position.y >= 0.0, "back on the ground")
+	check(pc.position.y >= 0.0, "back on the ground")
 	b.free()
 	pc.free()
 
@@ -112,21 +112,21 @@ func _air_time_above(h: float, vy0: float, hang: float = 1.0) -> float:
 func test_tide_hurts_on_the_ground_not_in_the_air_and_chills() -> void:
 	var t := MoonHazard.tide(Vector3.ZERO)
 	var pc := _player()
-	pc.global_position = Vector3(4, 0, 0)
+	pc.position = Vector3(4, 0, 0)
 	t.advance(MoonHazard.TIDE_REST, [pc])
 	t.advance(0.1, [pc])
 	eq(t.look(), &"warn", "a red closing ring warns first")
 	eq(pc.hp, pc.max_hp)
 	t.advance(MoonHazard.TIDE_WARN, [pc])   # the wave starts at the centre; it reaches 4 m after 4/4.5 s
 	eq(pc.hp, pc.max_hp, "still on its way")
-	pc.global_position = Vector3(4, 0.8, 0)   # jumping
+	pc.position = Vector3(4, 0.8, 0)   # jumping
 	var steps := int(1.2 / 0.02)
 	for i in steps:
 		t.advance(0.02, [pc])
 	eq(pc.hp, pc.max_hp, "jumped it: no damage")
 	var t2 := MoonHazard.tide(Vector3.ZERO)
 	var pd := _player()
-	pd.global_position = Vector3(4, 0, 0)
+	pd.position = Vector3(4, 0, 0)
 	t2.advance(MoonHazard.TIDE_REST + MoonHazard.TIDE_WARN, [pd])
 	for i in steps:
 		t2.advance(0.02, [pd])
@@ -156,10 +156,10 @@ func test_low_gravity_hangs_longer_at_the_same_height() -> void:
 	check(low.reach > normal.reach * 1.35, "so a jump carries further (%.1f m vs %.1f m)" % [low.reach, normal.reach])
 	var pc := _player()
 	var z := MoonHazard.low_gravity(Vector3.ZERO, Vector2(8, 8))
-	pc.global_position = Vector3(1, 0, 1)
+	pc.position = Vector3(1, 0, 1)
 	z.advance(0.02, [pc])
 	near(pc.low_gravity(), MoonHazard.LOWGRAV_HANG, 0.001, "in the zone")
-	pc.global_position = Vector3(20, 0, 0)
+	pc.position = Vector3(20, 0, 0)
 	z.advance(0.02, [pc])
 	pc._update_jump(0.3)
 	near(pc.low_gravity(), 1.0, 0.001, "out of it the pull comes back")

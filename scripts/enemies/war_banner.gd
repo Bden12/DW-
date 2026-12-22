@@ -24,8 +24,12 @@ static func plant(p_field: FieldEffect, tough: bool = false) -> WarBanner:
 	b.hits_to_break = HITS + (1 if tough else 0)
 	p_field.get_parent().add_child(b)
 	b.global_position = p_field.global_position
-	p_field.ended.connect(func(_f): b.fall())
+	p_field.ended.connect(b._on_field_ended)
 	return b
+
+
+func _on_field_ended(_f: FieldEffect) -> void:
+	fall()
 
 
 func _ready() -> void:

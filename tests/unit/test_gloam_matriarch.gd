@@ -34,7 +34,7 @@ func _telegraphs() -> Array:
 func _free(list: Array) -> void:
 	for n in list:
 		if is_instance_valid(n):
-			n.free()
+			ModelLibrary.discard(n)
 	for n in _root().get_children():
 		if n is AttackTelegraph or n is FloorHazard:
 			n.free()

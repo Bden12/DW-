@@ -20,7 +20,7 @@ func _mirror(at: Vector3, deg: float) -> SunMirror:
 func test_beam_warns_0_7_s_then_fires_for_12_percent_and_burn() -> void:
 	var b := SunHazard.beam(Vector3.ZERO, deg_to_rad(-90.0))   # along +X
 	var pc := _player()
-	pc.global_position = Vector3(5, 0, 0)
+	pc.position = Vector3(5, 0, 0)
 	eq(b.look(), &"idle")
 	near(SunHazard.BEAM_WARN, 0.7, 0.0001)
 	b.advance(SunHazard.BEAM_REST - 0.05, [pc])
@@ -49,7 +49,7 @@ func test_beam_misses_off_the_line_and_reflects_off_a_mirror() -> void:
 	check(SunHazard.path_hits(path, Vector3(6, 0, 5)), "on the reflected leg")
 	check(not SunHazard.path_hits(path, Vector3(3, 0, 3)), "off the line is safe")
 	var pc := _player()
-	pc.global_position = Vector3(6, 0, 5)
+	pc.position = Vector3(6, 0, 5)
 	b.advance(SunHazard.BEAM_REST + SunHazard.BEAM_WARN + 0.05, [pc])
 	check(pc.hp < pc.max_hp, "hurt on the reflected leg")
 	b.free()
@@ -76,7 +76,7 @@ func test_turning_mirror_moves_the_beam_each_cycle() -> void:
 func test_fire_resistance_cuts_the_beam() -> void:
 	var b := SunHazard.beam(Vector3.ZERO, deg_to_rad(-90.0))
 	var pc := _player()
-	pc.global_position = Vector3(5, 0, 0)
+	pc.position = Vector3(5, 0, 0)
 	var plain := FloorHazard.damage_for(pc, SunHazard.BEAM_SHARE, Enums.Element.FIRE)
 	pc.stats.resistances[Enums.Element.FIRE] = 200.0
 	var cut := FloorHazard.damage_for(pc, SunHazard.BEAM_SHARE, Enums.Element.FIRE)
@@ -89,7 +89,7 @@ func test_glare_heats_for_1_5_s_then_burns_and_shade_is_safe() -> void:
 	var shades: Array[Rect2] = [Rect2(Vector2(5, -2), Vector2(3, 4))]
 	var g := SunHazard.glare(Vector3.ZERO, Vector2(8, 8), shades)
 	var pc := _player()
-	pc.global_position = Vector3(-2, 0, 0)
+	pc.position = Vector3(-2, 0, 0)
 	g.advance(SunHazard.GLARE_HEAT - 0.1, [pc])
 	eq(pc.hp, pc.max_hp, "heating, not burning yet")
 	check(g.heat_of(pc) > 1.0, "the shimmer is rising")
@@ -97,7 +97,7 @@ func test_glare_heats_for_1_5_s_then_burns_and_shade_is_safe() -> void:
 	check(pc.hp < pc.max_hp, "after 1.5 s it burns")
 	check(pc.statuses.active.has(Enums.Status.BURN), "Burn")
 	var pc2 := _player()
-	pc2.global_position = Vector3(2.0, 0, 0)   # inside the zone ...
+	pc2.position = Vector3(2.0, 0, 0)   # inside the zone ...
 	var g2 := SunHazard.glare(Vector3.ZERO, Vector2(8, 8), [Rect2(Vector2(1, -2), Vector2(3, 4))] as Array[Rect2])
 	g2.advance(5.0, [pc2])   # ... but in shade
 	eq(pc2.hp, pc2.max_hp, "shade is safe")
@@ -110,9 +110,9 @@ func test_glare_heats_for_1_5_s_then_burns_and_shade_is_safe() -> void:
 func test_glare_cools_when_you_leave() -> void:
 	var g := SunHazard.glare(Vector3.ZERO, Vector2(8, 8))
 	var pc := _player()
-	pc.global_position = Vector3(0, 0, 0)
+	pc.position = Vector3(0, 0, 0)
 	g.advance(1.0, [pc])
-	pc.global_position = Vector3(20, 0, 0)
+	pc.position = Vector3(20, 0, 0)
 	g.advance(1.0, [pc])
 	near(g.heat_of(pc), 0.0, 0.01, "out of the sun, the heat drains")
 	g.free()
@@ -122,7 +122,7 @@ func test_glare_cools_when_you_leave() -> void:
 func test_flare_warns_1_s_then_erupts_for_10_percent_and_burn() -> void:
 	var f := SunHazard.flare(Vector3.ZERO)
 	var pc := _player()
-	pc.global_position = Vector3(1, 0, 0)
+	pc.position = Vector3(1, 0, 0)
 	near(SunHazard.FLARE_WARN, 1.0, 0.0001)
 	f.advance(SunHazard.FLARE_REST + 0.1, [pc])
 	eq(f.look(), &"warn")
@@ -138,7 +138,7 @@ func test_flare_warns_1_s_then_erupts_for_10_percent_and_burn() -> void:
 func test_flare_outside_the_radius_is_safe() -> void:
 	var f := SunHazard.flare(Vector3.ZERO)
 	var pc := _player()
-	pc.global_position = Vector3(SunHazard.FLARE_RADIUS + 1.0, 0, 0)
+	pc.position = Vector3(SunHazard.FLARE_RADIUS + 1.0, 0, 0)
 	f.advance(SunHazard.FLARE_REST + SunHazard.FLARE_WARN + 0.1, [pc])
 	eq(pc.hp, pc.max_hp)
 	f.free()

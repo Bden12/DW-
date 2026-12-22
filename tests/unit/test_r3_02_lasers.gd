@@ -45,7 +45,7 @@ func test_low_beam_sizing_from_the_jump_arc() -> void:
 func test_gate_cycles_dead_warn_live_and_hurts_once() -> void:
 	var g := LaserHazard.gate(Vector3.ZERO, 0.0, 6.0)
 	var pc := _player()
-	pc.global_position = Vector3(3, 0, 0)
+	pc.position = Vector3(3, 0, 0)
 	eq(g.look(), &"idle")
 	g.advance(LaserHazard.GATE_DEAD - 0.05, [pc])
 	eq(pc.hp, pc.max_hp, "dead: no damage")
@@ -92,7 +92,7 @@ func test_sweeper_turns_and_half_turn_comes_back() -> void:
 func test_security_sweep_idle_until_started_and_rhythm() -> void:
 	var s := LaserHazard.security(LaserHazard.Kind.SCAN, Vector3.ZERO, Vector2(14, 14))
 	var pc := _player()
-	pc.global_position = Vector3(0, 0, 0)
+	pc.position = Vector3(0, 0, 0)
 	s.advance(30.0, [pc])
 	eq(pc.hp, pc.max_hp, "a sleeping room's beam never fires")
 	s.set_active(true)
@@ -113,8 +113,8 @@ func test_scan_bar_hurts_a_standing_player_not_a_jumper() -> void:
 	s.set_active(true)
 	var stand := _player()
 	var jump := _player()
-	stand.global_position = Vector3(0, 0, 0)
-	jump.global_position = Vector3(0, 0.9, 0)
+	stand.position = Vector3(0, 0, 0)
+	jump.position = Vector3(0, 0.9, 0)
 	var t := 0.0
 	while t < s.sweep_period():
 		s.advance(0.02, [stand, jump])
@@ -130,13 +130,13 @@ func test_scan_bar_hurts_a_standing_player_not_a_jumper() -> void:
 func test_jolted_or_bound_player_is_skipped() -> void:
 	var g := LaserHazard.gate(Vector3.ZERO, 0.0, 6.0)
 	var pc := _player()
-	pc.global_position = Vector3(3, 0, 0)
+	pc.position = Vector3(3, 0, 0)
 	pc._jolt_t = 1.0
 	g.advance(g.gate_dead() + LaserHazard.GATE_WARN + 0.2, [pc])
 	eq(pc.hp, pc.max_hp, "a jolted player gets a grace")
 	var g2 := LaserHazard.gate(Vector3.ZERO, 0.0, 6.0)
 	var pc2 := _player()
-	pc2.global_position = Vector3(3, 0, 0)
+	pc2.position = Vector3(3, 0, 0)
 	pc2.statuses.apply(Enums.Status.BIND, 0.0, 0.0, false)
 	g2.advance(g2.gate_dead() + LaserHazard.GATE_WARN + 0.2, [pc2])
 	eq(pc2.hp, pc2.max_hp, "a Bound player gets a grace")
@@ -172,10 +172,10 @@ func test_tripwire_raises_the_alarm_and_a_jump_clears_it() -> void:
 	var pc := _player()
 	var seen := []
 	w.tripped.connect(func(p): seen.append(p))
-	pc.global_position = Vector3(3, 0.8, 0)
+	pc.position = Vector3(3, 0.8, 0)
 	w.advance(0.1, [pc])
 	eq(seen.size(), 0, "a jump clears the wire")
-	pc.global_position = Vector3(3, 0, 0)
+	pc.position = Vector3(3, 0, 0)
 	w.advance(0.1, [pc])
 	eq(seen.size(), 1, "walking through raises the alarm")
 	eq(pc.hp, pc.max_hp, "and costs nothing")
@@ -188,7 +188,7 @@ func test_tripwire_raises_the_alarm_and_a_jump_clears_it() -> void:
 func test_laser_never_kills_from_above_fifteen_percent() -> void:
 	var g := LaserHazard.gate(Vector3.ZERO, 0.0, 6.0, 0.0, Enums.Mode.NIGHTMARE, 3)
 	var pc := _player()
-	pc.global_position = Vector3(3, 0, 0)
+	pc.position = Vector3(3, 0, 0)
 	pc.hp = pc.max_hp * 0.16
 	g.advance(g.gate_dead() + LaserHazard.GATE_WARN + 0.2, [pc])
 	check(pc.hp >= 1.0, "left standing")
@@ -209,7 +209,7 @@ func test_tag_groups_switch_lasers() -> void:
 func test_coolant_vent_chills() -> void:
 	var h := FloorHazard.make(FloorHazard.Kind.COOLANT, Vector3.ZERO, Vector2(5, 5))
 	var pc := _player()
-	pc.global_position = Vector3(0.5, 0, 0)
+	pc.position = Vector3(0.5, 0, 0)
 	h.advance(FloorHazard.GEYSER_PERIOD - 0.01, [pc])
 	eq(pc.hp, pc.max_hp, "warns first")
 	h.advance(0.05, [pc])
@@ -223,7 +223,7 @@ func test_coolant_vent_chills() -> void:
 func test_conveyor_carries_and_hurts_nobody() -> void:
 	var h := FloorHazard.make(FloorHazard.Kind.CONVEYOR, Vector3.ZERO, Vector2(6, 3))
 	var pc := _player()
-	pc.global_position = Vector3(1, 0, 0)
+	pc.position = Vector3(1, 0, 0)
 	h.advance(0.1, [pc])
 	near(pc._shove.x, FloorHazard.CONVEYOR_SPEED, 0.01, "carried along +x")
 	eq(pc.hp, pc.max_hp)

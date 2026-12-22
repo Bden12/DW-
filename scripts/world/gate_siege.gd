@@ -651,11 +651,11 @@ func _on_walker_died(who: Combatant) -> void:
 		if not bounty_lanes.has(li):
 			bounty_lanes.append(li)
 		bounty_slain.emit(li)
-		Pickup.spawn(self, e.global_position, Pickup.Kind.SAP, Tuning.SIEGE_BOUNTY_SAP, {}, func(_p) -> bool:
+		Pickup.spawn(self, WorldPos.of(e), Pickup.Kind.SAP, Tuning.SIEGE_BOUNTY_SAP, {}, func(_p) -> bool:
 			add_sap(Tuning.SIEGE_BOUNTY_SAP)
 			return true, rng)
 	var n: int = SAP.get(Encounter.role(e.kind), 2)
-	Pickup.spawn(self, e.global_position, Pickup.Kind.SAP, n, {}, func(_p) -> bool:
+	Pickup.spawn(self, WorldPos.of(e), Pickup.Kind.SAP, n, {}, func(_p) -> bool:
 		add_sap(n)
 		return true, rng)
 
@@ -726,6 +726,10 @@ func heart_phase(p: int) -> void:
 	SpawnStyle.start(self, "swarm", at, _maker(kind, lanes[best], lv, Enums.Variant.ELITE), 1, &"siege")
 
 
+static func _flat_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
 ## The built ward nearest `p`, or null.
 func nearest_ward_pos(p: Vector3) -> Variant:
 	var best: Variant = null
@@ -734,10 +738,11 @@ func nearest_ward_pos(p: Vector3) -> Variant:
 		var w := ward_at(i)
 		if w == null:
 			continue
-		var d := Vector2(w.global_position.x - p.x, w.global_position.z - p.z).length()
+		var at := WorldPos.of(w)
+		var d := Vector2(at.x - p.x, at.z - p.z).length()
 		if d < bd:
 			bd = d
-			best = w.global_position
+			best = at
 	return best
 
 
@@ -747,7 +752,7 @@ func ward_spots() -> Array:
 	for i in wards.keys():
 		var w := ward_at(i)
 		if w:
-			out.append(w.global_position)
+			out.append(WorldPos.of(w))
 	return out
 
 
@@ -756,7 +761,7 @@ func choke_wards_near(p: Vector3, radius: float, seconds: float) -> int:
 	var n := 0
 	for i in wards.keys():
 		var w := ward_at(i)
-		if w and Vector2(w.global_position.x - p.x, w.global_position.z - p.z).length() <= radius:
+		if w and _flat_dist(WorldPos.of(w), p) <= radius:
 			w.choke(seconds)
 			n += 1
 	return n
@@ -766,7 +771,7 @@ func choke_wards_near(p: Vector3, radius: float, seconds: float) -> int:
 func free_wards_near(p: Vector3, radius: float) -> void:
 	for i in wards.keys():
 		var w := ward_at(i)
-		if w and Vector2(w.global_position.x - p.x, w.global_position.z - p.z).length() <= radius:
+		if w and _flat_dist(WorldPos.of(w), p) <= radius:
 			w.clear_choke()
 
 

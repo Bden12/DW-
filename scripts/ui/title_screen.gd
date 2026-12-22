@@ -285,14 +285,17 @@ func start_game(fresh: bool) -> void:
 	_leaving = true
 	if fresh:
 		SaveService.erase(save_path)
-	var tw := create_tween().set_parallel(true)
 	# The camp track carries on into the game: the player outlives this scene and the camp's
 	# MusicPlayer adopts it. Any other music (the synth fallback) fades out.
 	var carry: bool = live and is_instance_valid(music) and music.playing \
 		and music.stream is AudioStreamOggVorbis
-	if is_instance_valid(music) and music.playing and not carry:
-		tw.tween_property(music, "volume_db", -40.0, 1.1)
+	var fades: bool = is_instance_valid(music) and music.playing and not carry
 	ui.fade_out(1.1, "Loading...")
+	if not fades and not live:
+		return   # nothing to run: a tween with no steps is an engine error
+	var tw := create_tween().set_parallel(true)
+	if fades:
+		tw.tween_property(music, "volume_db", -40.0, 1.1)
 	if live:
 		tw.chain().tween_callback(func():
 			if carry and is_instance_valid(music):

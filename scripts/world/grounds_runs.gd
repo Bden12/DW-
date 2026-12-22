@@ -119,7 +119,7 @@ func _build() -> void:
 		r.finished.connect(func(grade, secs): _on_finished(idx, grade, secs))
 		# keep the dressing and the packs' ground clear of the corridor and its approach
 		for s in range(0, int(LENGTH) + 6, 4):
-			field._keep.append(r.to_global(Vector3(float(s) - 3.0, 0, 0)))
+			field._keep.append(WorldPos.xform(r) * Vector3(float(s) - 3.0, 0, 0))
 	if field.puzzles != null:
 		_hook_relays(field.puzzles)
 

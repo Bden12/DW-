@@ -26,7 +26,7 @@ func test_pool_is_its_own_and_rolls_stay_in_it() -> void:
 		if t != &"":
 			got += 1
 			check(pool.has(t), "from the pool")
-	check(got > 15 and got < 70, "about 10% of 400 (got %d)" % got)
+	check(got > 15 and got < 70, "about 10%% of 400 (got %d)" % got)
 	check(BlightSeeds.roll(rng, &"zenith_sovereign", 60, Enums.Mode.NORMAL) == &"", "Normal rolls none")
 
 

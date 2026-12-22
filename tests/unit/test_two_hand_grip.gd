@@ -72,4 +72,4 @@ func test_one_handed_weapons_leave_the_off_hand_free() -> void:
 	for fam in ["Longblade", "Mace", "Handcannon", "Rapier", "Twinblades", "Lance"]:
 		var w := ModelLibrary.weapon_shape(SliceContent.weapon(fam))
 		check(not w.has_meta("off_grip"), "%s is not two-handed" % fam)
-		w.free()
+		ModelLibrary.discard(w)

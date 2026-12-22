@@ -60,7 +60,7 @@ func in_reach(walkers: Array) -> Array:
 	var out: Array = []
 	for e in walkers:
 		if is_instance_valid(e) and not e.is_dead():
-			var d := _flat(e.global_position - global_position)
+			var d := _flat(WorldPos.of(e) - WorldPos.of(self))
 			if not e is Enemy:
 				# The Rotbloom heart and its sacs are big: reach their edge, not their middle.
 				var hr: float = e.hit_radius()

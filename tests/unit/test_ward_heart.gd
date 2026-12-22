@@ -93,7 +93,7 @@ func test_the_siege_hands_the_heart_and_sacs_to_the_wards() -> void:
 	s.rot_heart.stage = RotHeart.Stage.GUARDED
 	var seen := []
 	var ward := s.ward_at(0)
-	ward.global_position = s.rot_heart.global_position + Vector3(3, 0, 0)
+	WorldPos.place(ward, WorldPos.of(s.rot_heart) + Vector3(3, 0, 0))
 	seen = ward.in_reach([s.rot_heart] + s.rot_heart.sacs)
 	check(seen.size() >= 1, "wards can reach the heart's side")
 	for e in f.pack_enemies:

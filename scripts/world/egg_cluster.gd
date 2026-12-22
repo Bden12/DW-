@@ -84,7 +84,7 @@ static func place(parent: Node, at: Vector3, p_kind: String = "Leechling", p_cou
 	c.tag = p_tag
 	c.rng.randomize()
 	parent.add_child(c)
-	c.global_position = Vector3(at.x, SpawnStyle.ground_y(parent, at), at.z)
+	WorldPos.place(c, Vector3(at.x, SpawnStyle.ground_y(parent, at), at.z))
 	return c
 
 
@@ -115,7 +115,7 @@ func arm(pulse_time: float = -1.0) -> void:
 	phase = Phase.PULSING
 	_t = 0.0
 	_pulse_time = maxf(pulse_time, 0.1)
-	Sfx.play("egg_pulse", global_position + Vector3(0, 0.4, 0), -4.0)
+	Sfx.play("egg_pulse", WorldPos.of(self) + Vector3(0, 0.4, 0), -4.0)
 	pulsing.emit(self)
 
 
@@ -186,7 +186,7 @@ func smash() -> bool:
 	phase = Phase.SMASHED
 	smashes += 1
 	remove_from_group("breakables")
-	Sfx.play("egg_smash", global_position + Vector3(0, 0.3, 0))
+	Sfx.play("egg_smash", WorldPos.of(self) + Vector3(0, 0.3, 0))
 	_burst_shells()
 	_set_eggs(false)
 	smashed.emit(self)

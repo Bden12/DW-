@@ -41,7 +41,7 @@ static func spawn(parent: Node, at: Vector3, p_kind: Kind, p_amount: int, p_loot
 	var spd := rng.randf_range(1.0, 2.6) if p_kind != Kind.ITEM else rng.randf_range(0.6, 1.4)
 	p._velocity = Vector3(cos(ang) * spd, 4.5, sin(ang) * spd)
 	parent.add_child(p)
-	p.global_position = Vector3(at.x, 0.8, at.z)
+	WorldPos.place(p, Vector3(at.x, 0.8, at.z))
 	return p
 
 

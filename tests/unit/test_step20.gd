@@ -180,7 +180,7 @@ func test_every_family_has_its_own_model() -> void:
 		var sig := "%d %s" % [w.get_child_count(), str(b[fam].size.snapped(Vector3.ONE * 0.01))]
 		check(not shapes.has(sig), "%s looks different from %s" % [fam, shapes.get(sig, "")])
 		shapes[sig] = fam
-		w.free()
+		ModelLibrary.discard(w)
 	# Swords: flat (their edges lead a sweep), and sized to their weight.
 	for fam in ["Longblade", "Twinblades", "Greatblade"]:
 		check(b[fam].size.x > 2.0 * b[fam].size.y * 0.5, "%s is a flat blade" % fam)
@@ -202,8 +202,8 @@ func test_every_family_has_its_own_model() -> void:
 	var ca := _metal_colour(la)
 	var cb := _metal_colour(lb)
 	check(not ca.is_equal_approx(cb), "axe metals differ")
-	la.free()
-	lb.free()
+	ModelLibrary.discard(la)
+	ModelLibrary.discard(lb)
 	var odd := WeaponDef.new()
 	odd.family = "Mystery Maul"
 	odd.type = Enums.WeaponType.BLUNT
@@ -315,7 +315,7 @@ func test_grades_add_parts_without_reach() -> void:
 			"%s: Omega reaches no further than Alpha" % fam)
 	var w := ModelLibrary.weapon_shape(SliceContent.weapon("Longblade", Enums.Grade.DELTA))
 	check(ModelLibrary.weapon_slot_material(w, "dark") != null, "tier slots still dress by their base slot")
-	w.free()
+	ModelLibrary.discard(w)
 
 
 func test_omega_weapons_have_an_aura() -> void:

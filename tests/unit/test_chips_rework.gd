@@ -91,7 +91,7 @@ func test_power_chip_raises_a_hit() -> void:
 	for i in 40:
 		boosted += pc.weapon_strike(e, 1.0, false).damage
 	var ratio := boosted / plain
-	check(ratio > 1.04 and ratio < 1.22, "about +12% damage over 40 hits each (got %.3f)" % ratio)
+	check(ratio > 1.04 and ratio < 1.22, "about +12%% damage over 40 hits each (got %.3f)" % ratio)
 	_free([pc, e])
 
 

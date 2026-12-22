@@ -120,11 +120,18 @@ static func erase(path: String = DEFAULT_PATH) -> void:
 
 # --- Reading -----------------------------------------------------------------------------
 
+## The file's JSON, or null when it is damaged. (JSON.parse_string would log an engine error as well as the
+## caller's own handling; a damaged save is an expected case here.)
+static func _read(path: String) -> Variant:
+	var json := JSON.new()
+	return json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null
+
+
 ## Returns null if the file is missing or unreadable.
 static func load_progress(path: String = DEFAULT_PATH) -> PlayerProgress:
 	if not exists(path):
 		return null
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var data = _read(path)
 	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) < 1:
 		push_warning("Save %s is unreadable; starting fresh." % path)
 		return null
@@ -137,7 +144,7 @@ static func load_progress(path: String = DEFAULT_PATH) -> PlayerProgress:
 static func summary(path: String = DEFAULT_PATH) -> Dictionary:
 	if not exists(path):
 		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var d = _read(path)
 	if typeof(d) != TYPE_DICTIONARY or int(d.get("version", 0)) < 1:
 		return {}
 	var best := INF

@@ -105,7 +105,7 @@ static func start(parent: Node, p_style: String, at: Vector3, p_make: Callable, 
 	s._phase = Phase.TELL
 	s._left = p_count
 	parent.add_child(s)
-	s.global_position = Vector3(at.x, ground_y(parent, at), at.z)
+	WorldPos.place(s, Vector3(at.x, ground_y(parent, at), at.z))
 	return s
 
 
@@ -117,7 +117,7 @@ static func lurk(parent: Node, p_style: String, at: Vector3, p_make: Callable = 
 	s.disguise = p_disguise
 	s._phase = Phase.WAIT
 	parent.add_child(s)
-	s.global_position = Vector3(at.x, ground_y(parent, at), at.z)
+	WorldPos.place(s, Vector3(at.x, ground_y(parent, at), at.z))
 	return s
 
 
@@ -144,7 +144,7 @@ static func ground_y(node: Node, at: Vector3) -> float:
 static func vent_prop(parent: Node, at: Vector3) -> Node3D:
 	var root := Node3D.new()
 	parent.add_child(root)
-	root.global_position = Vector3(at.x, ground_y(parent, at), at.z)
+	WorldPos.place(root, Vector3(at.x, ground_y(parent, at), at.z))
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.5

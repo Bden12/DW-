@@ -150,7 +150,11 @@ static func lion_pounce(e: Enemy, tell: float) -> void:
 	var rad := float(e.profile.pounce_radius) * e.scale.x
 	e.face(dir, 1.0, 1000.0)
 	var t := AttackTelegraph.circle(e.get_parent(), land, rad, tell)
-	t.landed.connect(func(center: Vector3, radius: float): _on_pounce(e, center, radius))
+	var e_ref: WeakRef = weakref(e)   # it can die, and be freed, before the circle fills
+	t.landed.connect(func(center: Vector3, radius: float):
+		var lion := e_ref.get_ref() as Enemy
+		if lion != null:
+			_on_pounce(lion, center, radius))
 	e.animate("dl_crouch", tell - flight)
 	Sfx.play("lion_roar", from + Vector3(0, 0.9, 0), -2.0, e.size_pitch())
 	e._timer = maxf(tell - flight, 0.05)

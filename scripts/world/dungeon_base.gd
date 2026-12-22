@@ -565,7 +565,6 @@ func _urns(room: String) -> void:
 		urns.append(u)
 	if mimic_spots.has(room):
 		var m := SpawnStyle.lurk(self, "unfold", center + mimic_spots[room], _kind_maker(mimic_kind), 1, &"", "urn")
-		m.position = center + mimic_spots[room]   # (the Spire may not be in the tree yet)
 		m.loot = func(at: Vector3): treasure_dropped.emit(at, "chest")
 		mimics.append(m)
 		if room in trap_rooms:
@@ -597,7 +596,7 @@ func _kind_maker(kind: String) -> Callable:
 		e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), v, 0, mode,
 			Affinity.roll(rng, v, mode, affinity))
 		add_child(e)
-		e.global_position = at
+		WorldPos.place(e, at)
 		if distortion:
 			distortion.empower(e)
 		enemy_spawned.emit(e)
@@ -611,7 +610,7 @@ func _patrol(kind: String, at: Vector3) -> Enemy:
 		Affinity.roll(rng, v, mode, affinity))
 	e.make_sentry(0.0, 0.9)
 	add_child(e)
-	e.global_position = at
+	WorldPos.place(e, at)
 	if distortion:
 		distortion.empower(e)
 	enemy_spawned.emit.call_deferred(e)

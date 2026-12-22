@@ -377,7 +377,7 @@ func _enter_phase(p: int) -> void:
 	phase = p
 	phase_changed.emit(p)
 	popup_text("It thrashes!" if p == 2 else "It rages!", Color(1.0, 0.5, 0.3))
-	_play("heart_rise", global_position + Vector3(0, 1.0, 0), 1.0 + 0.15 * (p - 2))
+	_play("heart_rise", WorldPos.of(self) + Vector3(0, 1.0, 0), 1.0 + 0.15 * (p - 2))
 	if _glow:
 		_glow.albedo_color = Color(0.28, 0.14, 0.1).lerp(Color(0.6, 0.1, 0.1), 0.4 * (p - 1))
 	# The sacs grow back at every phase, and the siege answers: the arena's lanes burn brighter and
@@ -589,7 +589,7 @@ func _attack() -> void:
 ## built). Where it lands the ward is choked, or the Wardheart is chipped; the root stays in the
 ## ground, and the heart is rooted with it.
 func _taproot(near: Vector3) -> void:
-	var origin := global_position
+	var origin := WorldPos.of(self)
 	var aim := near
 	var is_heart := false
 	if siege:
@@ -626,7 +626,7 @@ func _root(seconds: float, say: String) -> void:
 	is_rooted = true
 	_timer = seconds
 	popup_text(say, Color(0.55, 0.85, 1.0))
-	_play("heart_open", global_position + Vector3(0, 1.5, 0), 1.25)
+	_play("heart_open", WorldPos.of(self) + Vector3(0, 1.5, 0), 1.25)
 	rooted.emit()
 
 
@@ -646,20 +646,22 @@ func _seed() -> bool:
 		pod.setup(self, max_hp * SEED_HP_SHARE, level)
 		pod.kind = "Seed Pod"
 		get_parent().add_child(pod)
-		pod.global_position = Vector3(at.x, at.y, at.z + 1.3)
+		WorldPos.place(pod, Vector3(at.x, at.y, at.z + 1.3))
 		pods.append(pod)
 		var t := AttackTelegraph.circle(get_parent(), at, SEED_RADIUS, SEED_TELL)
 		_tells.append(t)
+		var pod_ref: WeakRef = weakref(pod)   # a popped pod is freed before the circle fills
 		t.landed.connect(func(ctr: Vector3, r: float):
-			if is_instance_valid(pod) and not pod.is_dead():
-				pod.remove_from_group("enemies")
-				pod.queue_free()
+			var sown := pod_ref.get_ref() as RotSac
+			if sown != null and not sown.is_dead():
+				sown.remove_from_group("enemies")
+				sown.queue_free()
 				_play("rot_burst", ctr, 0.9)
 				_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.2, "seed")
 				siege.choke_wards_near(ctr, r, SEED_CHOKE)
 			else:
 				popup_text("Pod popped!", Color(0.55, 0.85, 1.0)))
-	_play("rot_tell", global_position + Vector3(0, 1.5, 0), 0.8)
+	_play("rot_tell", WorldPos.of(self) + Vector3(0, 1.5, 0), 0.8)
 	return true
 
 
@@ -673,7 +675,8 @@ func _leech_tether(near: Vector3) -> bool:
 	var w = siege.nearest_ward_pos(near)
 	if w == null:
 		return false
-	var origin := global_position + Vector3(0, 1.6, 0)
+	var here := WorldPos.of(self)
+	var origin := here + Vector3(0, 1.6, 0)
 	var at: Vector3 = w
 	var line := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -683,14 +686,14 @@ func _leech_tether(near: Vector3) -> bool:
 	line.material_override = EnvMaterials.flat(Color(0.45, 0.1, 0.12), Color(1.0, 0.25, 0.15), 1.4)
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_parent().add_child(line)
-	line.global_position = (Vector3(origin.x, 1.4, origin.z) + Vector3(at.x, 1.0, at.z)) * 0.5
+	WorldPos.place(line, (Vector3(origin.x, 1.4, origin.z) + Vector3(at.x, 1.0, at.z)) * 0.5)
 	line.rotation.y = atan2(flat.x, flat.z)
 	var knot := RotSac.new()
 	knot.venom = true
 	knot.setup(self, max_hp * TETHER_HP_SHARE, level)
 	knot.kind = "Leech Tether"
 	get_parent().add_child(knot)
-	knot.global_position = Vector3(origin.x + flat.x * 0.5, global_position.y, origin.z + flat.z * 0.5)
+	WorldPos.place(knot, Vector3(origin.x + flat.x * 0.5, here.y, origin.z + flat.z * 0.5))
 	siege.choke_wards_near(at, 1.5, TETHER_TIME + 0.5)
 	_tethers.append({"t": TETHER_TIME, "knot": knot, "line": line, "at": at})
 	_play("rot_tell", origin, 0.7)

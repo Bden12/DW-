@@ -39,7 +39,7 @@ static func circle(parent: Node, center: Vector3, p_radius: float, p_duration: f
 	t.duration = p_duration
 	t.color = p_color
 	parent.add_child(t)
-	t.global_position = Vector3(center.x, 0.03, center.z)
+	WorldPos.place(t, Vector3(center.x, 0.03, center.z))
 	return t
 
 
@@ -54,7 +54,7 @@ static func line(parent: Node, start: Vector3, dir: Vector3, p_length: float, p_
 	t.duration = p_duration
 	t.color = p_color
 	parent.add_child(t)
-	t.global_position = Vector3(start.x, 0.03, start.z)
+	WorldPos.place(t, Vector3(start.x, 0.03, start.z))
 	t.rotation.y = atan2(-t.direction.x, -t.direction.z)
 	return t
 
@@ -70,7 +70,7 @@ static func cone(parent: Node, apex: Vector3, dir: Vector3, p_radius: float, p_a
 	t.duration = p_duration
 	t.color = p_color
 	parent.add_child(t)
-	t.global_position = Vector3(apex.x, 0.03, apex.z)
+	WorldPos.place(t, Vector3(apex.x, 0.03, apex.z))
 	t.rotation.y = atan2(-t.direction.x, -t.direction.z)
 	return t
 

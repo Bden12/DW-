@@ -119,7 +119,7 @@ func is_cleared() -> bool:
 
 
 func contains(p: Vector3, inset: float = 0.0) -> bool:
-	var c := global_position
+	var c := WorldPos.of(self)
 	return absf(p.x - c.x) <= size.x * 0.5 - inset and absf(p.z - c.z) <= size.y * 0.5 - inset
 
 

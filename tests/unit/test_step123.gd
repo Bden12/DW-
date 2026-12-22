@@ -42,7 +42,7 @@ func test_toxic_pool_slows_warns_then_poisons() -> void:
 func test_toxic_pool_leaves_outsiders_alone() -> void:
 	var h := _hazard(FloorHazard.Kind.TOXIC)
 	var pc := _player()
-	pc.global_position = Vector3(20, 0, 0)
+	pc.position = Vector3(20, 0, 0)
 	h.advance(2.0, [pc])
 	eq(pc.terrain_mult, 1.0)
 	check(not pc.statuses.has(Enums.Status.POISON), "outside the pool nothing happens")

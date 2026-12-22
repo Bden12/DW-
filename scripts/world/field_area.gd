@@ -765,6 +765,8 @@ func _terrain_chunk(h: PackedFloat32Array, nx: int, nz: int, x0: float, z0: floa
 			if not _chasm_floor() and minf(minf(h[gi], h[gi + 1]), minf(h[gi + nx], h[gi + nx + 1])) < TERRAIN_FLOOR - 0.25:
 				continue
 			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+	if idx.is_empty():
+		return null   # every quad was open: a surface with no triangles is an engine error
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

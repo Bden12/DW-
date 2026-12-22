@@ -171,7 +171,7 @@ func test_new_weapon_models() -> void:
 			"Gauntlets", "Talons", "Breakers", "Longblade", "Greatblade"]:
 		var w := ModelLibrary.weapon_shape(SliceContent.weapon(fam))
 		b[fam] = _bounds(w)
-		w.free()
+		ModelLibrary.discard(w)
 	check(b["Lance"].size.z > b["Spear"].size.z and b["Spear"].size.z > b["Greatblade"].size.z, "lance > spear > greatblade")
 	check(b["Rapier"].size.y < b["Longblade"].size.y * 1.5 + 0.2 and b["Rapier"].size.z > 1.0, "the rapier is a long needle")
 	check(b["Warhammer"].size.y > 0.5 and b["Warhammer"].position.y < -0.25, "the hammer's face stands below the haft")
@@ -227,7 +227,7 @@ func test_every_grade_up_to_omega() -> void:
 		check(not trims.has(trim.albedo_color), "%s trim is its own" % Enums.GRADE_NAMES[gi])
 		trims[trim.albedo_color] = true
 		eq(trim.emission_enabled, gi == Enums.Grade.OMEGA, "%s trim glow" % Enums.GRADE_NAMES[gi])
-		w.free()
+		ModelLibrary.discard(w)
 
 
 func test_shop_and_hud_cover_every_type() -> void:

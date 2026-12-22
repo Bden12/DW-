@@ -449,7 +449,7 @@ func _put_in(hand_name: String, node_name: String, weapon: Node3D) -> Node3D:
 	var old := find_child(node_name, true, false)
 	if old:
 		old.get_parent().remove_child(old)
-		old.free()
+		ModelLibrary.discard(old)
 	if weapon == null:
 		return null
 	if hand == null:

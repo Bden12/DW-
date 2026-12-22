@@ -2523,6 +2523,16 @@ static func _weapon_mesh_at(family: String, grade: int) -> ArrayMesh:
 	return out
 
 
+## Frees a model at once, also one made this same frame. The renderer looks a new model over on its next update,
+## and freeing a node drops its materials before its instance, so without the update here the free itself logs
+## 'Parameter "material" is null' for every part.
+static func discard(n: Node) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root.find_world_3d() != null:
+		RenderingServer.instances_cull_aabb(AABB(), tree.root.find_world_3d().scenario)   # any cull runs the update
+	n.free()
+
+
 ## A surface's slot name: its material's name, else the surface's.
 static func _surface_slot(mesh: ArrayMesh, i: int) -> String:
 	var orig := mesh.surface_get_material(i)
