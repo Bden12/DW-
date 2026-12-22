@@ -21,7 +21,7 @@ func test_enemies_scale_by_mode() -> void:
 	for kind in ["Gristlehop", "Sluiceguard", "Spire Leviathan"]:
 		var n := _enemy(kind, Enums.Mode.NORMAL)
 		var h := _enemy(kind, Enums.Mode.HARD)
-		near(h.max_hp, n.max_hp * Difficulty.mode_hp_mult(Enums.Mode.HARD), 0.5, kind + ": Hard HP")
+		near(h.max_hp, n.max_hp * Difficulty.mode_hp_mult(Enums.Mode.HARD) * Difficulty.early_boss_mult(kind, Enums.Mode.HARD), 0.5, kind + ": Hard HP")
 		near(h.dmg_mult, n.dmg_mult / Difficulty.mode_dmg_mult(Enums.Mode.NORMAL) * Difficulty.mode_dmg_mult(Enums.Mode.HARD), 0.0001, kind + ": Hard damage")
 		eq(h.reward_mult, n.reward_mult, kind + ": same rewards")
 		eq(h.mode, Enums.Mode.HARD)
