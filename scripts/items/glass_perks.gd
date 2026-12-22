@@ -1,7 +1,7 @@
 class_name GlassPerks
 extends RefCounted
 ## Step 169 (Builds B11, GDD 22 Trade-offs): glass perks. A dropped piece on Hard and up may roll one of these
-## in place of its family's perk, and the Forge's early corruption can twist a perk into one. Each gives a big
+## in place of its family's perk, and the Blightwell's early corruption can twist a perk into one. Each gives a big
 ## upside (a share of weapon damage, crit, spell power or haste) and makes you take more damage
 ## (`Tuning.GLASS_PERK_RATIO` of the upside). Numbers: `Tuning.GLASS_PERKS`. The id is saved in `GearItem.perk`,
 ## so an old build that doesn't know it just loads no perk.

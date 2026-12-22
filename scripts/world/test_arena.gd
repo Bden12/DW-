@@ -250,6 +250,9 @@ func _build_camp() -> void:
 	camp.engine.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_distorter(menu, p, self))
+	camp.blightwell.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_corruption(menu, p))
 
 
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
