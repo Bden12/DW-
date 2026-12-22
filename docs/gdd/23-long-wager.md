@@ -5,7 +5,7 @@ wave you see three modifiers: take one and push on, or cash out. Standalone: it 
 Faults (GDD 11), has no timer to beat and no ranked board.
 
 **Status of each part:** *settled* = the owner's call. *Proposed* = a default nobody has objected to yet; every
-number here is proposed until the balance pass. The modifier list and the reward list are still to be designed.
+number here is proposed until the balance pass. The reward list is still to be designed.
 
 ## Settled (owner, 22 Dec 2026)
 - **Standalone.** Not tied to Aether Faults, their keys or their ladder.
@@ -14,7 +14,8 @@ number here is proposed until the balance pass. The modifier list and the reward
 - **Its own currency:** Wagermarks.
 - **Deep starts:** veterans may start at up to half their best wave, with an empty pot.
 - **The arena switches** and has all kinds of floor hazards and traps.
-- **After each wave, one pick from three random modifiers.**
+- **After each wave, one pick from three random modifiers.** Every modifier is a **burden**: no boons, no deals.
+- **The pot also holds gear you can see:** one item every 5 waves, lost with the rest.
 
 ## The loop
 1. **Enter** from a device in the camp, on any mode you have open. The pot is 0. Gear is locked for the run
@@ -55,17 +56,76 @@ it too. The Gate Disk does not work inside.
 - **Sustain:** a small heal at each break and about 5 disk uses per run, so disks can't carry an endless run.
 - **Stalling:** after about 90 s in a wave the hazards rest less (never a shorter warning).
 
-## Modifier rules (the list itself is next)
+## Modifier rules
 - **Three offers: one mild, one medium, one nasty**, each from a different family (as `Distortion.FAMILIES` does).
 - Each has a **stake**: +10% / +20% / +30% pay on every later wave.
 - They last the whole run. **Up to 6 different ones;** after that every offer ranks up one you already have. The list
   stays readable and still never ends.
 - **Every curse brings its own cleanse into the arena.** No curse may switch off a build type (GDD 22).
 - Every modifier has a cue that is not only a colour (GDD 16).
+- **One-shots** (marked *once*) take no slot, last only the waves they name, and pay their stake only for those.
+- **Ranks:** each rank moves one number (sooner, faster, one more). Warnings never shorten (GDD 14).
+- **Fair together:** at most two *Hunters* at once; after a Hunter hits you, no Hunter can for 1 s; never both Shrinking
+  ground and Fading floor. Hunters and floor modifiers hurt players only.
 
-**First one, the owner's: Weakening kills.** Each kill leaves you dealing 10% less damage. Standing in a blue well
-clears it, and the well moves after each use. Proposed limits: it stops at -50% (a 15-enemy wave would otherwise take
-your damage to zero), and disks don't clear it.
+## The modifier pool (33: 8 mild, 14 medium, 11 nasty)
+The first ten are owner-approved; the rest are proposed. *Has* names code that already does something close.
+
+**Hunters: something is after you**
+| Modifier | Size | Burden | The way out | Has |
+|---|---|---|---|---|
+| **Storm chaser** (owner's idea) | nasty | every 3 s a tornado forms at the rim and hunts you for 9 s, so three are always loose | slower than you; steer two into each other and both collapse | `WaterTornado` |
+| **Your shadow** | nasty | a copy of you walks your exact path 3 s behind; its touch hurts | never double back | |
+| **The Collector** | nasty | an unkillable figure walks at you all wave; one touch takes 40% of max HP | slow, and a charged blow freezes it 3 s | |
+| **Marked** | medium | one enemy is tethered to you and drains HP while it lives | hunt it down first | |
+| **Sniper's eye** | medium | a red line follows you from the rim and fires every 8 s | put an enemy between you and it | `SentryLine` |
+| **Starfall** | medium | every 6 s a star falls where you stand and leaves a burning crater | choose where the craters go | `StarHazard` |
+
+**The floor**
+| Modifier | Size | Burden | The way out | Has |
+|---|---|---|---|---|
+| **Fading floor** | nasty | tiles crack under you, drop 2 s later and take 10 s to return | plan a path; don't box yourself in | `FallReturn` |
+| **Shrinking ground** | medium | the edge burns inward all wave | killing an Elite pushes it back | |
+| **Turning floor** | medium | every 15 s the arena turns a quarter, hazards and all | read where the hazards will land | `CrownPull` |
+| **Clock hands** | medium | two beams sweep round the centre, one low, one tall | jump one, walk round the other | `LaserHazard` |
+| **Lights out** | medium | you see only by your lantern; warnings still glow | light the braziers | `Distortion` darkness |
+| **Rolling tide** | mild | every 12 s a wave rolls out from the centre | jump it | `TideRing` |
+| **Wandering well** | mild | a gravity well drifts about, dragging you toward the pack | walk out of the pull | `GravityWell` |
+| **Restless floor** | mild | hazards rest less between bursts | learn the layout | `Distortion` |
+
+**The pack**
+| Modifier | Size | Burden | The way out | Has |
+|---|---|---|---|---|
+| **Hydra** | nasty | Elites split into two smaller ones when they fall | save your burst for the split | |
+| **Uninvited guest** | nasty | a Rampager charges in halfway through each wave | lead it through the pack: it hurts them too, but learns an attack from each kind it hits | `Rampage` |
+| **Royal grudge** | nasty | once a wave a Royal's echo appears and channels its signature move | kill the echo first and the move never comes | `RoyalEcho` |
+| **Second wind** | nasty | the first enemy to die each wave returns as an Elite | choose who dies first | |
+| **Blood pact** | medium | enemies are linked in pairs; kill one and its partner enrages after 5 s | kill both together | `Tether` |
+| **Stray souls** | medium | each kill frees a soul that drifts to an ally, heals it and strengthens it | walk through the soul first | |
+| **The crown** | mild | one enemy wears a crown; those near it take half damage; it passes on at death | pull the others away from it | |
+| **Volatile dead** | mild | enemies explode a second after dying | step away | `EliteTraits` |
+
+**Your body**
+| Modifier | Size | Burden | The way out | Has |
+|---|---|---|---|---|
+| **Borrowed time** | nasty | a bomb on you counts down | every kill adds seconds | |
+| **Weakening kills** (owner's) | medium | each kill cuts your damage by 10%, to -50% at most; disks don't clear it | stand in the blue well, which moves after each use | `StatusEffects.lasting` |
+| **Echoed pain** | medium | every hit you take lands again 3 s later at half strength | a kill in between cancels it | |
+| **Fever** | medium | heat rises all wave; at the top you Burn | run through the cold vents | |
+| **Stale blows** | mild | repeating the same attack weakens it, to -30% at most | mix in a charge, a spell or another weapon | |
+| **Blood price** | mild | each disk costs 5% of max HP | save your disks | `Distortion` |
+
+**The wager itself**
+| Modifier | Size | Burden | The way out |
+|---|---|---|---|
+| **No way out** *(once)* | nasty | you can't cash out at the next two breaks | survive them |
+| **Double or nothing** *(once)* | nasty | the next wave is two waves at once; it pays double | survive it |
+| **Pickpocket** | medium | a thief grabs 10% of the pot and runs for the rim | kill it within 15 s and you get it back |
+| **Heavy pot** | medium | you carry the pot and move 15% slower | set it down to run free, but enemies can break pieces off it |
+| **Blind bid** *(once)* | mild | one of the three offers is hidden at the next two breaks | take one you can read, or gamble |
+
+**For the first playable** (two of each size, different families): Rolling tide, The crown, Weakening kills, Pickpocket,
+Storm chaser, Your shadow.
 
 ## The pot
 Pay for wave n = 10 x n x (1 + the stakes you carry) x the mode's multiplier (proposed 1 / 1.5 / 2 / 2.5).
@@ -82,6 +142,9 @@ On Normal, taking one +20% stake per wave:
 The last column is pot / (pot + next pay): the point where pushing and stopping are worth the same. It climbs, so
 early waves feel easy to push and late ones don't. At about 90 s a wave with its break, wave 10 is 15 minutes in and
 wave 20 is 30.
+
+**Gear in the pot.** Clearing waves 5, 10, 15 ... adds one item, shown on the HUD and at every break with its rarity and
+perk, and better the deeper it was won. It pays out with the marks or is lost with them; Pickpocket steals marks only.
 
 **Deep starts need one rule (proposed).** Paid by depth, starting at wave 16 and cashing out after one wave would earn
 about 430 marks a minute with almost nothing at risk, against 170 for a full run from wave 1 to 16. So **n counts waves cleared in this run**, not depth;
@@ -106,6 +169,6 @@ the stakes you start with count in full. The modifiers a deep start carries are 
 5. Balance, sound, polish.
 
 ## Open
-- The modifier pool, by family and size.
-- What Wagermarks buy, and what else can be in the pot.
+- What Wagermarks buy. Proposed direction: relics that change how you play (no plain stats), one reroll of the offers per
+  run, looks and a camp trophy, with the best items also asking for a best wave of 10, 20 or 30.
 - Where the device stands in the camp, and who keeps it.
