@@ -60,6 +60,13 @@ static func chip_upgrade_cost(c: ChipDef) -> Array:
 	return [Tuning.CHIP_UPGRADE_SHARDS[c.grade], Tuning.CHIP_UPGRADE_DUPES]
 
 
+## Step 433: why this chip can't go up a grade yet, or "". Delta waits for Aether Faults, which it is made for.
+static func chip_upgrade_lock(progress: PlayerProgress, c: ChipDef) -> String:
+	if c.grade == Enums.Grade.GAMMA and not progress.overload_open:
+		return "Delta chips open with Aether Faults: beat the Zenith Sovereign on Nightmare."
+	return ""
+
+
 ## Fuses duplicates of a chip (from the bag) into one chip a grade higher.
 ## Returns the new chip, or null if the cost isn't met.
 static func upgrade_chip(progress: PlayerProgress, id: StringName) -> ChipDef:
@@ -68,12 +75,11 @@ static func upgrade_chip(progress: PlayerProgress, id: StringName) -> ChipDef:
 	if c == null:
 		return null
 	var cost := chip_upgrade_cost(c)
-	if cost.is_empty() or inv.chip_count(id) < cost[1] or total(progress) < cost[0]:
+	if cost.is_empty() or chip_upgrade_lock(progress, c) != "" or inv.chip_count(id) < cost[1] or total(progress) < cost[0]:
 		return null
 	spend(progress, cost[0])
 	inv.take_chip(id, cost[1])
-	var up := ChipDef.make(c.family, c.grade + 1, c.element, c.trig)
-	up.glass = c.glass   # step 169: a glass chip stays glass
+	var up := c.at_grade(c.grade + 1)   # it stays glass (step 169) and keeps the copies' graft (step 433)
 	inv.add_chip(up)
 	return up
 

@@ -1,7 +1,7 @@
 class_name ChipTriggers
 extends RefCounted
 ## Step 152 (Builds B3, GDD 22): turns a trigger chip into a BuildEvents rule and its text.
-## The data is `Tuning.TRIGGER_CHIPS`; per-grade arrays `a` (chance), `v` (effect size) and `every` are
+## The data is `Tuning.TRIGGER_CHIPS`; per-grade arrays `a` (chance), `v` (effect size), `every` and `long` are
 ## indexed by the chip's grade.
 
 const SOURCE := &"chips"
@@ -20,6 +20,12 @@ static func rule(c: ChipDef) -> Dictionary:
 	var eff: Dictionary = (d.effect as Dictionary).duplicate()
 	if d.has("v"):
 		eff["v"] = _at(d, "v", c.grade, 0.0)
+	var long := _at(d, "long", c.grade, 1.0)
+	if long != 1.0:   # step 433: a chip that already always fires lasts longer at Delta
+		if eff.has("secs"):
+			eff["secs"] = float(eff.secs) * long
+		else:
+			eff["secs_mult"] = long
 	var r := {"trigger": StringName(d.trigger), "chance": _at(d, "a", c.grade, 1.0),
 		"conds": (d.get("conds", []) as Array).duplicate(true), "effect": eff, "source": SOURCE}
 	if d.has("every"):
@@ -39,6 +45,11 @@ static func text(c: ChipDef) -> String:
 	t = t.replace("%v", "%d%%" % roundi(_at(d, "v", c.grade, 0.0) * 100))
 	var every := roundi(_at(d, "every", c.grade, 0.0))
 	t = t.replace("%e", "%d%s" % [every, "th" if every >= 4 else "rd"])
+	var long := _at(d, "long", c.grade, 1.0)
+	if t.contains("%s"):
+		t = t.replace("%s", "%s s" % String.num(float(d.effect.get("secs", 0.0)) * long, 1).trim_suffix(".0"))
+	elif long != 1.0:
+		t += ", which lasts %d%% longer" % roundi((long - 1.0) * 100)
 	return t
 
 

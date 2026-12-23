@@ -136,8 +136,8 @@ static func stat_body(id: String) -> String:
 		"LEECH":
 			out += B.h("The rule")
 			out += B.formula("heal = damage dealt × leech share")
-			out += B.p("Leech chips give %s / %s / %s of the damage your weapon deals back to you. It heals on every landing hit, including crits." % [
-				B.pct(Tuning.CHIP_VALUES.leech[0]), B.pct(Tuning.CHIP_VALUES.leech[1]), B.pct(Tuning.CHIP_VALUES.leech[2])])
+			out += B.p("Leech chips give %s / %s / %s / %s of the damage your weapon deals back to you. It heals on every landing hit, including crits." % [
+				B.pct(Tuning.CHIP_VALUES.leech[0]), B.pct(Tuning.CHIP_VALUES.leech[1]), B.pct(Tuning.CHIP_VALUES.leech[2]), B.pct(Tuning.CHIP_VALUES.leech[3])])
 		"DODGE":
 			out += B.h("The rule")
 			out += B.p("There is no dodge button. Some weapons give you a passive chance for a hit to miss you outright:")
