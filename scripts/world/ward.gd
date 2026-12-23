@@ -95,7 +95,7 @@ func choke(seconds: float, quiet: bool = false) -> void:
 	if _light:
 		_light.visible = false
 	if not quiet:
-		_sound("sac_pop", -6.0)
+		_sound("choke_cables" if lab else "choke_rot", -6.0)
 
 
 ## A latched Leechling's drain (Latch, step 127; the Blight Siege's columns, GDD 19): a ward has no HP,
@@ -175,7 +175,7 @@ func _frost(s: Dictionary, near: Array) -> void:
 		if hit >= int(s.targets):
 			break
 	_ripple(WardDef.DATA[id].tint)
-	_sound("status_chill", -10.0)
+	_sound("siege_frost", -10.0)
 
 
 func _spark(s: Dictionary, near: Array) -> void:
@@ -203,7 +203,7 @@ func _spark(s: Dictionary, near: Array) -> void:
 		_status(best, Enums.Status.SHOCK)
 		hit.append(best)
 		from = best
-	_sound("status_spark", -10.0)
+	_sound("siege_spark", -10.0)
 
 
 func _ember(s: Dictionary, near: Array, all: Array) -> void:
@@ -227,7 +227,7 @@ func _ember(s: Dictionary, near: Array, all: Array) -> void:
 			o.apply_status(Enums.Status.BURN, _ref_hp(o) * float(s.dmg) * 3.0)   # a burn is fair to bosses
 			hits += 1
 	_burst(centre.global_position, float(s.radius))
-	_sound("status_on", -8.0)
+	_sound("siege_ember", -8.0)
 
 
 func _thorn(s: Dictionary, near: Array) -> void:
@@ -240,7 +240,7 @@ func _thorn(s: Dictionary, near: Array) -> void:
 		if float(s.dmg) > 0.0:
 			_hit(e, float(s.dmg))
 		_vine(e.global_position)
-	_sound("status_numb", -8.0)
+	_sound("siege_thorn", -8.0)
 
 
 func _sentinel(s: Dictionary, near: Array) -> void:
@@ -250,7 +250,7 @@ func _sentinel(s: Dictionary, near: Array) -> void:
 		_status(e, Enums.Status.BIND, false)
 		_hit(e, float(s.dmg))
 		_zap(global_position + Vector3(0, 1.0, 0), e.global_position + Vector3(0, 0.8, 0))
-	_sound("hit_blunt", -12.0)
+	_sound("siege_sentinel", -12.0)
 
 
 ## Crowd control (Chill, Shock, Bind) only works on walkers: the Rotbloom heart and its sacs ignore it.
