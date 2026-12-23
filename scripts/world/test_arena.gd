@@ -133,6 +133,11 @@ func _ready() -> void:
 	add_child(menu)
 	menu.closed.connect(func(): if _in_camp(): autosave())
 	menu.visibility_changed.connect(func(): hud.visible = not menu.visible)
+	later_cards = LaterCards.new()   # step 481
+	later_cards.evolutions = evolutions
+	later_cards.hushed = func(): return in_dell() or in_wager()
+	later_cards.setup(player, hud)
+	add_child(later_cards)
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_refresh_gate_portal()
 	var settled := progress.settle_wager()   # step 397: a wager left at a break was cashed out
@@ -2160,6 +2165,7 @@ func _leave_place(line: String) -> void:
 
 ## The first minutes of a new game, while they play (null once you have reached the camp).
 var opening: Opening
+var later_cards: LaterCards
 
 
 func in_dell() -> bool:
