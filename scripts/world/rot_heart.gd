@@ -87,12 +87,14 @@ const REBOOT_TELL := 4.0
 const REBOOT_RADIUS := 12.0
 const COIL_STUN := 3.0
 const COIL_HP_SHARE := 0.02     # of the core's max HP: one real hit's worth
+const LOCK_GAP := 0.6           # from slamming shut to the move it owes
 const ALLOY_BODY := Color(0.3, 0.38, 0.35)
 const ALLOY_WORN := Color(0.17, 0.2, 0.2)
 var core := false
 var coils_broken := 0
 var reboots_landed := 0
 var wrecks_rebooted := 0
+var _locked := false            # it slammed shut at a phase's end and owes that phase's move (`_owes_move`)
 var _coil: RotSac
 var _coil_t := -1.0
 var _coil_tell: AttackTelegraph
@@ -131,6 +133,10 @@ var _runner_cd := 6.0
 var _move := 0
 var _t := 0.0
 var _glow: StandardMaterial3D
+## The `SiegeKit` file its parts come from ("" = primitives) and the two materials the fight drives in it.
+var _art := ""
+var _core_mat: ShaderMaterial
+var _skin_mat: ShaderMaterial
 var _body_mat: StandardMaterial3D
 var _petals: Array[Node3D] = []
 var _roots: Array[Node3D] = []
@@ -160,6 +166,9 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	hit_size = 2.3
 	break_max = max_hp * BREAK_SHARE
 	build_body(Color(0.2, 0.28, 0.1), 1.6, 3.2)
+	var file := "door_core" if core else "rot_heart"
+	if SiegeKit.has(file + "/bulb"):
+		_art = file
 	var sm := SphereMesh.new()
 	sm.radius = 1.9
 	sm.height = 3.6
@@ -185,22 +194,74 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 		var a := TAU * i / 3.0 + 0.5
 		var sac := RotSac.new()
 		sac.venom = blight
+		if core:
+			sac.art_key = "door_core/sac"
 		sac.setup(self, max_hp * SAC_HP_SHARE, level)
 		sac.position = Vector3(cos(a), 0, sin(a)) * 2.9
 		add_child(sac)
 		sac.broken.connect(_on_sac_broken)
 		sacs.append(sac)
-	_dress()
-	if core_mesh:
+	if _art != "":
+		core_mesh.free()
+		_dress_model()
+	else:
+		_dress()
+	if core and _body_mat != null:
 		_body_mat.albedo_color = ALLOY_BODY
 		_body_mat.metallic = 0.5
 		_glow.albedo_color = Color(0.1, 0.2, 0.2)
 		_glow.emission = Color(1.0, 0.72, 0.25)
+	if core:
 		light.light_color = Color(1.0, 0.75, 0.3)
 	body_mesh.position.y = -2.6
 
 
-## The look (B5 part 2): a ribbed bulb whose petals close while it guards and splay when it opens,
+## The look from the kit (step 414): the same parts in the same places, so every tell and opening reads as before.
+## The Door Core has the same parts as machinery: a reactor drum, shutters for petals, conduits, capacitors.
+## A ribbed bulb with its beating core in the crown, six hinged petals over it, eight roots, a stalk to each sac.
+func _dress_model() -> void:
+	var tint := SiegeKit.AMBER if core else (SiegeKit.VENOM if blight else SiegeKit.ROT)
+	body_mesh.mesh = SiegeKit.mesh(_art + "/bulb", tint)
+	body_mesh.material_override = null
+	_body_parts[1].visible = false   # the gray box's nose
+	_skin_mat = _own_material(body_mesh, "paint" if core else "rot", tint)   # it withers (or rusts) as this heart is hurt
+	var beat := SiegeKit.place(body_mesh, _art + "/core", tint, false)
+	if beat != null:
+		_core_mat = _own_material(beat, "core", tint)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var pivot := Node3D.new()
+		pivot.position = Vector3(cos(a) * 1.25, -0.35, sin(a) * 1.25)
+		pivot.rotation.y = -a
+		body_mesh.add_child(pivot)
+		SiegeKit.place(pivot, _art + "/petal", tint)
+		_petals.append(pivot)
+	for i in 8:
+		var pivot2 := Node3D.new()
+		pivot2.rotation.y = -(TAU * i / 8.0 + 0.2)
+		add_child(pivot2)
+		SiegeKit.place(pivot2, _art + "/root", tint)
+		_roots.append(pivot2)
+	for sac in sacs:
+		var stalk := MeshInstance3D.new()
+		stalk.mesh = SiegeKit.mesh(_art + "/stalk", tint)
+		stalk.look_at_from_position(sac.position * 0.5 + Vector3(0, 1.4, 0), Vector3(0, 2.8, 0), Vector3.UP)
+		stalk.rotate_object_local(Vector3.RIGHT, deg_to_rad(90.0))
+		add_child(stalk)
+
+
+## This heart's own copy of one of a mesh's shared materials (null when the mesh has no such slot).
+func _own_material(mi: MeshInstance3D, slot: String, tint: Color) -> ShaderMaterial:
+	var shared := SiegeKit.material(slot, tint)
+	for i in mi.mesh.get_surface_count():
+		if mi.mesh.surface_get_material(i) == shared:
+			var own := shared.duplicate() as ShaderMaterial
+			mi.set_surface_override_material(i, own)
+			return own
+	return null
+
+
+## The look without the kit (B5 part 2): a ribbed bulb whose petals close while it guards and splay when it opens,
 ## bruise-purple veins, surface roots in the ground, sacs on stalks. Only the core and the sacs glow;
 ## red still means danger. Purely visual: the hit sizes above are unchanged.
 func _dress() -> void:
@@ -328,10 +389,49 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	var before := hp
 	super.receive(result, from)
 	var taken := before - hp
+	if not _locked and _owes_move() and hp <= hp_floor() + 0.5:
+		_lock_down()
 	if taken > 0.0 and not is_dead():
 		_add_break(taken)
 		while phase <= PHASE_AT.size() and hp <= max_hp * float(PHASE_AT[phase - 1]) and not is_dead():
 			_enter_phase(phase + 1)
+
+
+## The Door Core can't be burst past a phase (as the Royals, step 360): a strong build took all three in one opening and
+## never met the Reboot. Phase 1 owes a sweep; phase 2 a Reboot, answered (coil broken) or landed.
+func _owes_move() -> bool:
+	if not core or siege == null or is_dead():
+		return false
+	match phase:
+		1: return int(moves_thrown.get("sweep", 0)) == 0
+		2: return coils_broken + reboots_landed == 0
+	return false
+
+
+## Its HP stops just above the next phase while it owes this one's move.
+func hp_floor() -> float:
+	return max_hp * float(PHASE_AT[phase - 1]) + 1.0 if _owes_move() else 0.0
+
+
+## Struck down to the floor too early: the shutters slam, and the move it owes comes at once.
+func _lock_down() -> void:
+	_locked = true
+	break_gauge = 0.0
+	_gap = minf(_gap, LOCK_GAP)
+	popup_text("Locked down!", Color(1.0, 0.8, 0.4))
+	if stage == Stage.OPEN:
+		stage = Stage.GUARDED
+		is_rooted = false
+		closed.emit()
+
+
+## The owed move has come: with no sac left to break, that is the opening.
+func _tick_lock() -> void:
+	if not _locked or _owes_move():
+		return
+	_locked = false
+	if stage == Stage.GUARDED and sacs_left() == 0:
+		_open()
 
 
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
@@ -343,7 +443,7 @@ func can_be_stunned() -> bool:
 
 
 func _add_break(amount: float) -> void:
-	if stage != Stage.GUARDED and not (stage == Stage.OPEN and is_rooted):
+	if _locked or (stage != Stage.GUARDED and not (stage == Stage.OPEN and is_rooted)):
 		return
 	break_gauge += amount * (ROOTED_BREAK if is_rooted else 1.0)
 	if break_gauge >= break_max:
@@ -370,7 +470,7 @@ func _on_sac_broken(_sac: RotSac) -> void:
 		return
 	if stage == Stage.GUARDED:
 		_add_break(break_max * SAC_BREAK_FILL)
-	if left == 0 and stage == Stage.GUARDED:
+	if left == 0 and stage == Stage.GUARDED and not _locked:
 		_open()   # every sac gone: the heart is laid bare at once
 
 
@@ -390,6 +490,8 @@ func _enter_phase(p: int) -> void:
 			var a := TAU * i / 3.0 + 0.5
 			var sac := RotSac.new()
 			sac.venom = blight
+			if core:
+				sac.art_key = "door_core/sac"
 			sac.setup(self, max_hp * SAC_HP_SHARE, level)
 			sac.position = Vector3(cos(a), 0, sin(a)) * 2.9
 			add_child(sac)
@@ -435,9 +537,12 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	if _glow:
 		_glow.emission_energy_multiplier = (2.2 if stage == Stage.OPEN else 0.8) + 0.4 * sin(_t * 3.0)
+	if _core_mat:
+		_core_mat.set_shader_parameter(&"energy", (1.25 if stage == Stage.OPEN else 0.6) + 0.15 * sin(_t * 3.0))
 	_animate_look(delta)
 	_tick_tethers(delta)
 	_tick_reboot(delta)
+	_tick_lock()
 	match stage:
 		Stage.RISING:
 			_timer -= delta
@@ -472,6 +577,14 @@ func _animate_look(delta: float) -> void:
 	# Heartbeat: quicker each phase, a hard flare while open.
 	var beat := 1.0 + 0.035 * sin(_t * (3.0 + 1.5 * (phase - 1)) * (1.4 if stage == Stage.OPEN else 1.0))
 	body_mesh.scale = Vector3(beat, 1.0 / beat, beat)
+	if _skin_mat:
+		var hurt := 1.0 - clampf(hp / max_hp, 0.0, 1.0)
+		if core:
+			_skin_mat.set_shader_parameter(&"rust", 0.5 + 0.5 * hurt)
+			_skin_mat.set_shader_parameter(&"base_color", LabKit.PAINT.lerp(LabKit.STEEL, hurt * 0.8))
+		else:
+			_skin_mat.set_shader_parameter(&"wilt", hurt * 0.85)
+		SiegeKit.flash(body_mesh, _flash_timer > 0.0)
 	if _body_mat:
 		var rot := 1.0 - clampf(hp / max_hp, 0.0, 1.0)
 		if core:
@@ -546,6 +659,8 @@ func _attack() -> void:
 		m = "taproot"
 	if m == "reboot" and _coil_t >= 0.0:
 		m = "sweep"   # one coil at a time
+	if _locked and _owes_move() and _coil_t < 0.0:
+		m = "sweep" if phase == 1 else "reboot"
 	if (m == "seed" or m == "tide") and siege == null:
 		m = "burst" if sacs_left() > 0 else "taproot"
 	var at := target.global_position if target else global_position
@@ -775,11 +890,13 @@ func _sweep(near: Vector3) -> void:
 func _reboot() -> void:
 	var a := rng.randf() * TAU
 	var coil := RotSac.new()
+	coil.art_key = "door_core/coil"
 	coil.setup(self, max_hp * COIL_HP_SHARE, level)
 	coil.kind = "Relay Coil"
 	get_parent().add_child(coil)
 	coil.global_position = global_position + Vector3(cos(a), 0, sin(a)) * 4.2
-	coil.body_mesh.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 1.2).duplicate()
+	if coil.body_mesh.material_override != null:   # no model: the plain sac in alloy
+		coil.body_mesh.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 1.2).duplicate()
 	_coil = coil
 	_coil_t = REBOOT_TELL
 	_coil_tell = AttackTelegraph.circle(get_parent(), global_position, REBOOT_RADIUS, REBOOT_TELL, AttackTelegraph.SPAWN)

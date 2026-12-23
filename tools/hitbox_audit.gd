@@ -148,7 +148,7 @@ static func _to_body(n: Node3D, c: Combatant) -> Transform3D:
 	var xf := Transform3D.IDENTITY
 	var at: Node = n
 	while at != null and at != c:
-		if at is Node3D:
+		if at is Node3D and not at is DrawnFrame:   # it stands where the body stands, the body's scale included (step 389)
 			xf = (at as Node3D).transform * xf
 		at = at.get_parent()
 	return xf
