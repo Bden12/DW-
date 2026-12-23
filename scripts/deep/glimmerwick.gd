@@ -129,6 +129,11 @@ func set_road(p_road: Curve3D, p_halts: Array[float], light: DeepLight) -> void:
 	place_at(0.0)
 
 
+## Which halt it stands at (-1: none).
+func halted_at() -> int:
+	return _halt - 1 if state == State.HALT else -1
+
+
 func go() -> void:
 	if state == State.WAIT or state == State.HALT:
 		state = State.CRAWL

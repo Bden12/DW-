@@ -2344,6 +2344,10 @@ func _on_deep_held() -> void:
 	var fresh := DeepChart.hold(progress, d.cave)
 	autosave()
 	_stinger(&"cleared")
+	if d.hall != null:
+		_brief_banner("The great lamps are home")
+		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. The way up is open.", 9.0, true)
+		return
 	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
 	hud.message("%s Climb out here, or feed the Glimmerwick and go on." % (
 		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light."), 9.0, true)

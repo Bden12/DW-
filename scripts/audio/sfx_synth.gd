@@ -131,7 +131,7 @@ const SOUNDS := {
 	"crystal_groan": 1.5, "crystal_crash": 1.4, "roof_groan": 1.5, "rock_crash": 0.9,
 	# Step 435 (the Lode Warden): a lamp's glass going, an iron post coming down, iron off a wall, iron on the lode, a lamp rolling, the Pull's
 	# hum, its roar, its run and its skid, claws on stone, its hands coming down, digging, the iron thrown off.
-	"lamp_burst": 1.0, "post_fall": 1.5, "iron_fly": 0.6, "lode_clang": 1.3, "lamp_roll": 1.3, "lode_hum": 5.1, "lode_roar": 2.0, "lode_run": 1.1,
+	"lamp_burst": 1.0, "post_fall": 1.5, "iron_fly": 0.6, "lode_clang": 1.3, "lamp_roll": 1.3, "lode_hum": 5.1, "gate_lock": 2.1, "gate_open": 4.4, "flame_take": 0.8, "flame_gutter": 0.5, "flame_out": 0.8, "lode_roar": 2.0, "lode_run": 1.1,
 	"lode_skid": 0.9, "lode_rake": 0.55, "lode_slam": 1.3, "lode_dig": 1.1, "iron_burst": 1.4,
 	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
 	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
@@ -802,6 +802,37 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_noise_band(buf, rng, 0.24, j.call(0.2), 200.0, 2200.0, 0.5)
 			_thump_at(buf, 0.62, j.call(120.0), 55.0, j.call(0.1), 0.45)
 			_grains(buf, rng, 0.3, j.call(0.7), 24, j.call(2200.0), 0.2)
+		"gate_lock":
+			# The Drowned Gate's lock (step 441): eight bolts drawn one after another, quickening, then a deep brass boom.
+			for k in 8:
+				var at := 0.02 + 1.3 * pow(k / 8.0, 0.8)
+				_ring(buf, at, j.call(320.0 + 14.0 * k, 0.02), 0.09, 0.28)
+				_thump_at(buf, at, j.call(120.0), 60.0, j.call(0.05), 0.4)
+			_thump_at(buf, 1.4, j.call(82.0), 38.0, j.call(0.2), 0.9)
+			_ring(buf, 1.42, j.call(196.0, 0.02), 0.45, 0.22)
+			_ring(buf, 1.42, j.call(294.0, 0.02), 0.34, 0.12)
+		"gate_open":
+			# Its wings lifting: timber groaning up from the floor, water let go, iron grinding, a slow warm chord as it gives.
+			_swell(buf, 0.0, 3.6, 0.5, j.call(46.0, 0.03), j.call(62.0, 0.03), 0.7, 0.5)
+			_swell(buf, 0.2, 2.6, 0.4, j.call(98.0, 0.03), j.call(131.0, 0.03), 1.2, 0.22)
+			_sweep_air(buf, rng, 0.0, 3.4, j.call(250.0), j.call(900.0), 0.34)
+			_grains(buf, rng, 0.1, 3.2, 46, j.call(1500.0), 0.2)
+			for k in 3:
+				_swell(buf, 0.9 + 0.25 * k, 2.3, 0.5, j.call([196.0, 247.0, 294.0][k], 0.01), j.call([196.0, 247.0, 294.0][k], 0.01), 0.9, 0.09)
+		"flame_take":
+			# A flame lifted off a wick: a soft gulp of air and a small warm note going up.
+			_sweep_air(buf, rng, 0.0, j.call(0.35), j.call(280.0), j.call(1300.0), 0.42)
+			_swell(buf, 0.03, j.call(0.5), 0.3, j.call(196.0, 0.02), j.call(294.0, 0.02), 0.8, 0.2)
+			_ring(buf, 0.14, j.call(880.0, 0.02), 0.2, 0.1)
+		"flame_gutter":
+			# Nearly knocked out: two quick flaps of air.
+			for k in 2:
+				_sweep_air(buf, rng, 0.02 + 0.13 * k, j.call(0.14), j.call(900.0), j.call(260.0), 0.42 - 0.12 * k)
+		"flame_out":
+			# Out: the air falls away, a wet hiss, one low note.
+			_sweep_air(buf, rng, 0.0, j.call(0.4), j.call(1500.0), j.call(220.0), 0.4)
+			_noise_band(buf, rng, 0.08, j.call(0.25), 2500.0, 6000.0, 0.14)
+			_swell(buf, 0.04, j.call(0.5), 0.2, j.call(165.0, 0.02), j.call(110.0, 0.02), 0.8, 0.24)
 		"iron_fly":
 			# Scrap torn off a wall: a screech of a rivet, then its weight cutting the air.
 			_transient(buf, rng, j.call(0.004), 3200.0, 0.5)

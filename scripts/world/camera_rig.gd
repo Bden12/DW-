@@ -14,6 +14,8 @@ var camera: Camera3D
 ## so the whole ambush room fits on screen.
 var frame_center: Vector3
 var frame_distance: float = 0.0
+var frame_pitch: float = 0.0      # degrees while framed (0: the usual pitch): lower, to see something tall (step 441)
+var _pitch: float = 55.0
 var _framing: bool = false
 var _current_distance: float = 14.0
 ## Camera shake (docs/art/README.md §7): hits add "trauma" (0..1); the shake is trauma squared,
@@ -46,8 +48,9 @@ const PUSH_OUT := 0.7
 var _push_age := -1.0
 
 
-func frame_room(center: Vector3, room_size: Vector2, factor: float = Tuning.CAMERA_ROOM_FRAME) -> void:
+func frame_room(center: Vector3, room_size: Vector2, factor: float = Tuning.CAMERA_ROOM_FRAME, pitch := 0.0) -> void:
 	_framing = true
+	frame_pitch = pitch
 	frame_center = center
 	frame_distance = maxf(distance, maxf(room_size.x, room_size.y) * factor)
 
@@ -116,6 +119,7 @@ func _ready() -> void:
 	# it follows the target's interpolated position instead (see _target_position).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	distance = base_distance
+	_pitch = pitch_degrees
 	camera = Camera3D.new()
 	camera.fov = 45.0
 	_current_distance = distance
@@ -141,7 +145,7 @@ func dip(amount: float) -> void:
 
 
 func _place_camera() -> void:
-	var p := deg_to_rad(pitch_degrees)
+	var p := deg_to_rad(_pitch)
 	camera.position = Vector3(0, sin(p) * _current_distance - _dip, cos(p) * _current_distance)
 	camera.rotation = Vector3(-p, 0, 0)
 
@@ -177,6 +181,7 @@ func _process(delta: float) -> void:
 	if not _framing:
 		want_dist += _hook_lead.length() / Tuning.HOOK_LOOK_MAX * Tuning.HOOK_LOOK_BACK
 	_current_distance = lerpf(_current_distance, want_dist, MoveFeel.smooth(3.0, delta))
+	_pitch = lerpf(_pitch, frame_pitch if _framing and frame_pitch > 0.0 else pitch_degrees, MoveFeel.smooth(2.2, delta))
 	_dip *= exp(-Tuning.LAND_DIP_RECOVER * delta)
 	_place_camera()
 	_apply_shake(delta / maxf(Engine.time_scale, 0.01))

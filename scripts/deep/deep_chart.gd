@@ -118,7 +118,7 @@ static func state(p: PlayerProgress, id: int) -> State:
 	if p.deep_held.is_empty():
 		return State.OPEN if id == FIRST else (State.SEEN if id in chart[FIRST].links or chart[id].depth == 1 else State.DARK)
 	if _is_next(p, chart, id):
-		return State.OPEN if id != GATE else State.SEEN
+		return State.OPEN
 	return State.SEEN if chart[id].links.any(func(n: int) -> bool: return _is_next(p, chart, n)) else State.DARK
 
 
@@ -165,7 +165,7 @@ static func cost(p: PlayerProgress, id: int, from := 0) -> int:
 static func blocker(p: PlayerProgress, id: int, from := 0) -> String:
 	var chart := of(p)
 	if not chart.has(id) or state(p, id) < State.OPEN:
-		return "sealed" if id == GATE else "no road there yet"
+		return "no road there yet"
 	if from != 0 and not id in chart[from].links:
 		return "no road from here"
 	var short := cost(p, id, from) - p.deep_moss
@@ -227,5 +227,5 @@ static func about(kind: StringName) -> String:
 		VEIN: "The rock is full of it: every seam pays half as much again.",
 		DEN: "Something big sleeps by the lampstead. A Super Elite leads the last stand, and it pays extra deepglass.",
 		LAMP: "One of the old great lamps. Light it and the Glimmerwick can start from here: roads past it cost less glowmoss.",
-		SHUT: "Doors taller than the shaft, shut from the other side. Nobody has found the way to open them yet.",
+		SHUT: "Doors taller than the shaft, and three dead lamps that hold them shut. Bring them a flame. Whatever is behind the doors has eaten every other light down here.",
 	}[kind]

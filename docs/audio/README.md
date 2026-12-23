@@ -407,6 +407,11 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `rock_crash` | each boulder landing (step 422) | a dead heavy thud, a crack of stone, rubble settling |
 | `lamp_burst` | a gate post's lamp or one on the Lode Warden's back breaking (step 435) | a thick glass pop, a gulp of flame, shards over stone |
 | `post_fall` | a gate post knocked over; the Warden toppled (step 435) | an iron groan, a long ringing crash, one bounce |
+| `gate_lock` | the Drowned Gate's lock turning (step 441) | eight bolts drawn, quickening, a deep brass boom |
+| `gate_open` | its doors swinging open (step 441) | timber groaning up, water let go, a slow warm chord as it gives |
+| `flame_take` | a carried flame taken from a lamp (step 441) | a gulp of air, a small warm note going up |
+| `flame_gutter` | a blow nearly putting it out (step 441) | two quick flaps of air |
+| `flame_out` | it goes out (step 441) | the air falling away, a wet hiss, one low note |
 | `iron_fly` | each piece of iron torn off the walls in the Pull (step 435) | a rivet's screech, weight cutting the air |
 | `lode_clang` | the lode catching on iron; a blow on it while it wears the iron (step 435) | a dead heavy knock, a bitter ring choked off |
 | `lamp_roll` | a great lamp rolling free (step 435) | three bounces on brass, a roll to rest |

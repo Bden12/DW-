@@ -72,6 +72,8 @@ static func material(slot: String) -> Material:
 			m = _worn(Color(0.47, 0.35, 0.22), TAR, 0.35, 0.9)
 		"iron":
 			m = _worn(Color(0.15, 0.15, 0.16), LabKit.RUST, 0.7, 0.5, 0.45)
+		"shell":      # the Drowned Gate's beetle: beaten copper the sea has turned
+			m = _worn(Color(0.15, 0.22, 0.19), Color(0.40, 0.25, 0.12), 0.46, 0.34, 0.65)
 		"scrap":      # what the lode wears and throws: scoured by its pull, so it shows on a dark back
 			m = _worn(Color(0.52, 0.5, 0.47), Color(0.5, 0.2, 0.07), 0.5, 0.42, 0.5)
 		"brass":

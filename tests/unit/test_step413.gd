@@ -57,7 +57,7 @@ func test_the_first_trip_is_the_first_cave_and_free() -> void:
 	check(not DeepChart.pay(p, 11), "no moss, no trip")
 
 
-## Down one road to the bottom, always paying: the walk grows until a great lamp is lit, and the Gate stays shut.
+## Down one road to the bottom, always paying: the walk grows until a great lamp is lit, and the last road ends at the Gate.
 func test_a_road_to_the_bottom() -> void:
 	for n in range(1, 25):
 		var p := _p(n * 104729, [DeepChart.FIRST])
@@ -76,8 +76,8 @@ func test_a_road_to_the_bottom() -> void:
 			DeepChart.hold(p, to)
 			at = to
 		p.deep_moss = 99
-		eq(DeepChart.blocker(p, DeepChart.GATE), "sealed")
-		eq(DeepChart.blocker(p, DeepChart.GATE, at), "sealed")
+		eq(DeepChart.state(p, DeepChart.GATE), DeepChart.State.OPEN, "the bottom of the chart: the Drowned Gate (step 441)")
+		eq(DeepChart.blocker(p, DeepChart.GATE, at), "")
 
 
 func test_walk_counts_the_caves_between() -> void:
