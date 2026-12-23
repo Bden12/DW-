@@ -576,8 +576,19 @@ func _tell(who: String, title: String, model: StringName, after: Callable) -> bo
 		if paid > 0:
 			hud.message("The Shardkeeper banks %d shards for you." % paid, 6.0)
 		autosave()
-		after.call())
+		if beat.get("end", false):   # step 479: no shop on top of the last words
+			_story_told()
+		else:
+			after.call())
 	return true
+
+
+## Step 479: the story is over; the game isn't.
+func _story_told() -> void:
+	_stinger(&"cleared")
+	hud.banner("The sky is still")
+	hud.message("Your story is told. The camp, the Lantern Deep and the harder modes are here whenever you want them.", 10.0)
+	get_tree().create_timer(6.0, false).timeout.connect(func(): hud.banner(""))
 
 
 ## A glowseed or blast cap (step 409): they only wake in the Lantern Deep.

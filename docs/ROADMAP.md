@@ -8,7 +8,7 @@
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
-- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469); the quest log with region 1's story (458), Gloamfen's (476) and the Aetherworks' (478), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469); the quest log with region 1's story (458), Gloamfen's (476), the Aetherworks' (478) and the Skyreach's with the ending (479), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
 
 **Open now**
 
@@ -17,7 +17,7 @@
 | The opening: armor boxes, later cards, the watch test | PLAN-first-ten T5, T7, T8 |
 | The Deep: colossus caves and Fault Keys; then its balance pass | GDD 20 |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
-| Region 4's quest chapter, the ending (regions 1 and 2 are approved; region 3's lines, step 478, wait for the owner's read) | Phase 3, item 11 |
+| The last quest chapter and the ending are built (step 479); its lines wait for the owner's read | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
 | Second starter, bestiary (being built), co-op, Steam release | Phases 5 and 6 |
 

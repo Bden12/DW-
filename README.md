@@ -33,7 +33,7 @@ All names, creatures, places and assets in this project are original.
 - **The Lantern Deep:** a mine under the Drowned Spire, walked in the light of a beetle's lamp: a chart of caves you pick your road through, four biomes with their own hazards, Marrow the lampwright's upgrades, the Drowned Gate and its Lode Warden, then an endless descent ([GDD 20](docs/gdd/20-the-deep.md)).
 - **Endgame:** Overload levels past Nightmare, timed Aether Faults with rotating Wardens, a weekly Fault and run codes, and the first playable of the Long Wager. From Hard, a second floor opens under each region's main dungeon, each with a Knellborn boss. See [the patch notes](PATCH-NOTES-endgame-update.md).
 - **New players:** the Compendium opens with a New players section, the camp keeps devices asleep until you can use them, and the goal line starts with First steps.
-- **Story:** regions 1 to 3 each have a short chapter, told by the Shardkeeper and the scouts Tamsin, Wren and Imre, with a quest log in the pause menu.
+- **Story:** each of the four regions has a short chapter, told by the Shardkeeper, the scouts Tamsin, Wren and Imre, and Aurelle the Celestial, up to an ending, with a quest log in the pause menu.
 - **Job board:** three small repeatable jobs in camp, drawn from what you have already met and beaten.
 - **Coats:** nine colours for your creature, earned from goals and jobs.
 - **Trophies:** choose which beaten boss stands in camp; each region you clear hangs its banner there.

@@ -33,6 +33,7 @@ func test_the_chapter_from_imre_to_the_shardkeeper() -> void:
 	eq(QuestLog.hear(p, QuestLog.TOLD3), 0, "paid once")
 	eq(p.shards_banked, had + 1000)
 	check(QuestLog.beat(p, "keeper").is_empty() and QuestLog.is_over(p, 2), "all told")
+	eq(_now(p), QuestLog.AURELLE, "and the Skyreach's begins (step 479)")
 
 
 func test_imre_says_nothing_of_relays_you_have_lit() -> void:
@@ -54,8 +55,8 @@ func test_saves_from_before_this_chapter() -> void:
 
 
 func test_every_scout_has_something_to_say() -> void:
-	var fields := {"Scout Tamsin": SaltmereFlats.SCOUT_LINES, "Scout Wren": GloamfenField.SCOUT_LINES, "Scout Imre": AetherworksField.SCOUT_LINES}
-	for who: String in QuestLog.SCOUTS:
+	var fields := {"Scout Tamsin": SaltmereFlats.SCOUT_LINES, "Scout Wren": GloamfenField.SCOUT_LINES, "Scout Imre": AetherworksField.SCOUT_LINES}   # Aurelle's lines carry no name (test_step479)
+	for who: String in fields:
 		check(fields[who][0].begins_with(who + ":"), "%s goes by that name in the field" % who)
 	var p := PlayerProgress.new()
 	for who: String in QuestLog.SCOUTS.values():

@@ -517,8 +517,25 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 
 ---
 
+### Built (step 479): the Skyreach's story and the ending, "The Hand That Held the Sky"
+`QuestLog.CHAPTERS`, fourth and last row. **The lines are proposals until the owner has read them.**
+
+| Step | Done when |
+|---|---|
+| Speak to Aurelle in the Skyreach | Aurelle tells you what the Sovereign did to the sky |
+| Win the Starhook | the trial's three rooms are passed |
+| Win the Sun seal | the Solarch falls |
+| Win the Moon seal, Win the Star seal | in either order, so neither is on the chapter's road |
+| Still the great orrery | the Orrery Citadel is cleared |
+| Go home | the ending: 2000 banked shards |
+
+- **The ending** (`beat`'s `"end"`): no shop opens after it; `TestArena._story_told` plays the cleared stinger, the banner "The sky is still" and one line
+  saying the game goes on. Shards still fall ("that is only weather"), so later modes make sense, and the bell under the Spire points at the
+  [Knellborn](../PLAN-knellborn.md) on Hard.
+- **Old saves** past the Sovereign count Aurelle as heard but still get the ending, and its shards, once. Every other chapter pays them nothing.
+
 ### Built (step 478): the Aetherworks' story, "The One They Left"
-`QuestLog.CHAPTERS`, third row; built as Gloamfen's (below). **The lines are proposals until the owner has read them.**
+`QuestLog.CHAPTERS`, third row; built as Gloamfen's (below). The owner approved the lines (23 Dec 2026).
 
 | Step | Done when |
 |---|---|
@@ -530,7 +547,7 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 | Tell the Shardkeeper about the Crucible | 1000 banked shards, and word of the Skyreach Isles |
 
 - **New to the story here:** the Shardkeeper knew the founders, who said they had left nothing behind; and the Sovereign has now noticed you (region 1's
-  closing beat promised it would). Region 4's chapter has no scout to lean on and has to end the whole story.
+  closing beat promised it would).
 - See it: `render.sh screenshot_camp talk3 out.png` (the longest page).
 
 ### Built (step 476): Gloamfen's story, "What the Mere Swallowed"
