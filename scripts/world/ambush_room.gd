@@ -32,6 +32,9 @@ var zone_max: int = 15
 var entry_level := 0
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
+## Step 439 (the weekly Fault): when set, who comes (variants, affinities, traits) is drawn from this and the enemy's
+## place in its wave, not from `rng`, which also picks spawn points and so drifts with where the player stands.
+var fight_seed := 0
 ## Which affinities its enemies roll, by weight (GDD 17 B; a region leans to its theme).
 var affinity_weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere
 var seals: bool = true
@@ -205,11 +208,11 @@ func _spawn_wave(wave: Array, index: int = -1) -> void:
 		_wave_size += n
 		var nest: SpawnStyle = _nests.get("w%d_%d" % [index, k])
 		if nest and is_instance_valid(nest) and nest.is_waiting():
-			nest.release(_maker(entry, lv), n, group_name())
+			nest.release(_maker(entry, lv, [index, k, 0]), n, group_name())
 			continue
 		if style == "swarm":
 			var vent: Vector3 = global_position + entry.at if entry.has("at") else _spawn_point()
-			SpawnStyle.start(get_parent(), "swarm", vent, _maker(entry, lv), n, group_name())
+			SpawnStyle.start(get_parent(), "swarm", vent, _maker(entry, lv, [index, k, 0]), n, group_name())
 			continue
 		for i in n:
 			var pos: Vector3
@@ -222,26 +225,33 @@ func _spawn_wave(wave: Array, index: int = -1) -> void:
 				pos = _around_player(3.4)
 			else:
 				pos = _spawn_point()
-			var sp := SpawnStyle.start(get_parent(), style, pos, _maker(entry, lv), 1, group_name())
+			var sp := SpawnStyle.start(get_parent(), style, pos, _maker(entry, lv, [index, k, i]), 1, group_name())
 			sp.extra_tell = rng.randf() * 0.3   # they don't all arrive on the same beat
 
 
 ## Builds one of a wave entry's enemies where its emergence says.
-func _maker(entry: Dictionary, lv: int) -> Callable:
+## `key`: its wave, entry and number there; one maker may be called for several enemies in turn.
+func _maker(entry: Dictionary, lv: int, key: Array = []) -> Callable:
+	var made := [0]
 	return func(at: Vector3) -> Enemy:
+		var dice := rng
+		if fight_seed != 0 and not key.is_empty():
+			dice = RandomNumberGenerator.new()
+			dice.seed = hash([fight_seed, key[0], key[1], key[2] + made[0]])
+			made[0] += 1
 		var boost := distortion.variant_boost() if distortion else 1.0
-		var v: int = entry.get("variant", VariantRoller.roll(rng, mode, OverloadLadder.of(self), boost))
+		var v: int = entry.get("variant", VariantRoller.roll(dice, mode, OverloadLadder.of(self), boost))
 		if _lead_pending and not entry.has("variant"):
 			v = maxi(v, Enums.Variant.ELITE)
 			_lead_pending = false
-		var aff: int = entry.get("affinity", Affinity.roll(rng, v, mode, affinity_weights))
-		return _materialize(entry.kind, lv, v, at, aff)
+		var aff: int = entry.get("affinity", Affinity.roll(dice, v, mode, affinity_weights))
+		return _materialize(entry.kind, lv, v, at, aff, dice.randi() | 1)
 
 
-func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0) -> Enemy:
+func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0, own_seed: int = 0) -> Enemy:
 	var e := SliceContent.make_enemy(kind)
 	e.overload = OverloadLadder.of(self)
-	e.setup(kind, lv, v, rng.randi() | 1, mode, aff)
+	e.setup(kind, lv, v, own_seed if own_seed != 0 else rng.randi() | 1, mode, aff)
 	e.add_to_group(group_name())
 	e.can_leash = not seals   # shut in with you: no giving up (path ambushes still leash)
 	get_parent().add_child(e)

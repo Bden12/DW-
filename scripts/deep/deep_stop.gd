@@ -27,8 +27,8 @@ func _open(p: Vector3) -> bool:
 	return not open_at.is_valid() or open_at.call(p)
 
 
-func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0) -> Enemy:
-	var e := super._materialize(kind, lv, v, at, aff)
+func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0, own_seed: int = 0) -> Enemy:
+	var e := super._materialize(kind, lv, v, at, aff, own_seed)
 	e.can_leash = false      # the beetle waits for the last of them: none may wander off
 	return e
 
