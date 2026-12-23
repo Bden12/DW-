@@ -19,7 +19,10 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"spore_hiss", "spore_burst", "lev_roar", "lev_breach", "lev_crash", "crystal_shatter", "water_jet",
 	"flask_smash", "burrow_rumble", "pipe_charge", "pipe_beam", "pup_spit", "pup_splash",
 	# Step 412: the menus and places.
-	"ui_move", "ui_confirm", "ui_back", "ui_start", "void_pass", "keeper_chirp"]
+	"ui_move", "ui_confirm", "ui_back", "ui_start", "void_pass", "keeper_chirp",
+	# Step 412: statuses and your own buff (an enemy's `buff_on` keeps its recipe: the user preferred it).
+	"status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_spark",
+	"status_numb", "status_weaken", "status_exposed", "jolt", "cleanse", "buff_self", "guard_up"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:

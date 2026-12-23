@@ -39,7 +39,8 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   after any model or size change. Shots stop at walls; invisible walls over water/chasms carry
   `Projectile.SHOTS_PASS`.
 - **Models** are built in Blender from `tools/blender/build_creatures.py` (skill `creature-model`); people (keepers, scouts) are skinned, from `build_people.py`, and move by `PersonModel`/`PersonMoves` (same skill, "People"); held weapons from `build_weapons.py` (skill `weapon-family`).
-- **Sound** is synthesised, never recorded (skills `sfx`, `sfx-rework`): layered, 5 variants, played
+- **Sound** (skills `sfx`, `sfx-rework`): synthesised, or layered from CC0 recordings (step 412; only CC0, each listed in
+  `docs/audio/README.md` §1h, raw files never in the repo); layered, 5 variants, played
   through `Sfx.play` from the animation moment it belongs to, never on a timer.
 - **Title screen** is the main scene (`scenes/title.tscn`, GDD 15); new options go in `GameSettings`
   and `Sfx.ui` (skill `settings-option`).

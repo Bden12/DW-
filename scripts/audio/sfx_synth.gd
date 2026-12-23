@@ -40,6 +40,7 @@ const SOUNDS := {
 	"void_pass": 1.6,
 	# Step 404, the Lantern Deep: the dark's heartbeat, a lamp catching, the beetle's call and its shutters, glass broken out.
 	"hush_heart": 0.6, "lamp_catch": 0.8, "glim_chirr": 0.9, "glim_flare": 1.3, "deep_throw": 0.35, "seed_wake": 1.1, "cap_fuse": 1.15, "cap_blast": 1.5, "marrow_hum": 0.9, "lamp_work": 1.4, "seam_break": 0.9,
+	"status_burn": 0.45, "status_bleed": 0.45, "status_spark": 0.3, "buff_self": 0.6,   # step 412
 	"status_on": 0.45, "jolt": 0.42, "field_place": 0.35, "field_arm": 0.6,
 	# A sound of its own for each debuff as a stack takes hold, a cleanse, an enemy buffed.
 	"status_poison": 0.4, "status_chill": 0.45, "status_shock": 0.3, "status_numb": 0.5,
@@ -226,6 +227,8 @@ static func _recipe_of(name: String) -> String:
 		"pipe_beam": return "water_jet"
 		"pup_spit": return "water_jet"
 		"pup_splash": return "flask_smash"
+		"status_burn", "status_bleed", "buff_self": return "status_on"
+		"status_spark": return "status_shock"
 	return name
 
 
