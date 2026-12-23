@@ -42,8 +42,8 @@
 >   Super Elite 1 / 2 / 3); Marrow sells it for 5 deepglass. The pack holds 12, 4 more a rank of Moss pack.
 > - **Pressing on:** at a held lampstead, feed the beetle to go straight to a cave next to it: the walk is free and the deepglass is banked.
 > - **Depth:** half an Overload level a depth (depth 11: Overload 5), enemy level +1, and 10% more deepglass.
-> - **Not built:** hazard and colossus caves on the chart, the Drowned Gate at 12 (shown, sealed).
-> Check: `tools/deep_check.gd -- chart`. All numbers (`Tuning.DEEP_MOSS`, `DEEP_DEPTH`) are first estimates.
+> - **Not built:** hazard and colossus caves on the chart, the Drowned Gate's dungeon at 12 (shown, sealed; its boss is built, step 435).
+> Check: `tools/deep_check.gd -- chart` (`-- gate`: the Lode Warden). All numbers (`Tuning.DEEP_MOSS`, `DEEP_DEPTH`) are first estimates.
 >
 > **Biomes and hazards (step 422).** `DeepBiome` says what a cave is made of from its depth: rock, floor, air, which pieces stand in for
 > the mine kit's, and what grows from the walls. The map, the fights and the footprints are the same in all three. **Looks approved by the owner
@@ -166,6 +166,44 @@ It follows the hazard rules (GDD 14), so it's fair:
 - **Past the gate** the chart keeps going down for the endgame: endless depth, a best-depth record (ranked, the second board beside the Aether Faults, GDD 11),
   and every 10th depth a colossus node.
 
+## The Lode Warden (look and fight approved by the owner, 22 Dec 2026; fight and hall built, step 435)
+*A blind burrower, half mole and half pangolin, that ate the miners' great lamps. The lode on its back is a magnet, and the mine's iron
+is stuck to it.* Depth 12, in the hall behind the Drowned Gate. The fight is about **light**, like the Deep itself.
+
+**Look** (`lode_warden`, `monsters_deep.py`, drawn at ×2.4: about 5 m wide): low and very wide, bone-pale plates over sooty fur so it
+reads in the dark, digging hands out to the sides, a star of feelers for a face. Meshes of their own on the
+hips and head: the crag (`crown`), the five lamps in it (`sac1` to `sac5`; `lode_lamp.gdshader`), the iron (`array`), the star (`mane`).
+
+**The trick: its own magnet.** Four iron lamp-posts light the hall. It can't see, so it finds you by scent: the star opens, a red lane locks
+on you, and it rushes. If a post stands in that lane, the lode slams onto the iron: **Stuck fast!** (4 s, the main opening). But the blow puts
+that lamp out, and a second one fells the post. **Every big opening costs you a light, and you choose which.** Miss the posts and it only skids (1 s).
+
+**The breakable part: the five lamps on its back.** Each one you break in an opening rolls free and burns where it lies: a small safe
+circle for the rest of the fight. Fewer lamps also mean a weaker Pull.
+
+| Phase | The hall | New |
+|---|---|---|
+| 1 Lamplight (100-65%) | four posts lit, the beetle's lamp by the gate | Rush, a claw rake (cone), a two-handed slam that brings down rockfall |
+| 2 The Pull (65-30%) | iron tears off the walls | The Pull: loose rails fly to it down red lanes, and it drags you in unless you walk against it. It wears the iron (less damage taken) until it throws it off in a ring, open for 3 s after |
+| 3 Lights out (30-0%) | it drinks every lamp left, the beetle's too | **Its lode is the only light.** The Hush is everywhere but beside it (7.5 m) and by the lamps you broke free. It burrows: follow the glow under the floor |
+
+Hard's extra attack: rings (*Aftershock*, jump each one): nothing else here asks for a jump. Win, and the lamps it held light the hall for
+good: the Gate opens, and with it the endless Deep.
+
+**As built.** `LodeWarden` is the boss, `LodeMoves` its Rush, Pull and Burrow, `LodeHall` what they fight over (posts, iron, roof, freed lamps, the
+lights going out and coming back). A trip of kind `DeepChart.SHUT` is the hall today (`DeepMap.gate`: one stop, the doorway, a 35 x 30 m hall whose
+gate bars rise behind you). **The chart still shows depth 12 sealed:** the Drowned Gate's dungeon opens it.
+- **It never stands in a post** (`clear_of_posts`), it backs off 5 m from the one that caught it, and its rush runs over you and on, never into the wall with you.
+- **Losing every post is survivable:** a felled post is gone for good, but it can still be toppled, and the slam, the throw and a missed Burrow open it too.
+- **Camera** 28 m off (`CAMERA_ROOM_FRAME_LODE`), closer than other boss rooms: the hall's edges are dark anyway.
+- **Numbers** (`Tuning.LW_*`, first estimates; `boss_hits.gd -- boss=warden`, `royal_run.gd -- "boss=Lode Warden"`, both with depth 12's Overload 5): on
+  Normal a big blow is about a third of max HP on the kit you leave region 1 with, a fifth on region 3's; on Hard three quarters and a third. The
+  fight takes 5.5, 2.5 or 1.5 minutes at 120, 250 or 600 damage a second.
+- **Rewards:** the uniques Keeper's Wick (a parry wards you) and Lodestone Tooth (charged blows Expose Elites and stronger); two goals.
+
+Check: `tools/deep_check.gd -- gate` plays it end to end by script. See it: `tools/screenshot_lode.gd` (one picture a beat); the model alone:
+`DEPTH=12 SEED=31 tools/sh/render.sh screenshot_deep out.png warden` (`warden_side`, `_back`, `_rear`, `_dark`, `_close`).
+
 ## Look
 - A new **DEEP_LOOK** next to `OUTDOOR_LOOK` / `DUNGEON_LOOK`: near-black ambient, warm lamp light
   from the beetle, aether glow on deepglass seams only (`WorldLook.DEEP_LOOK`). **Approved in step 402**, as the
@@ -186,9 +224,8 @@ It follows the hazard rules (GDD 14), so it's fair:
    - side passages, deepglass seams, cracked seams with caches; waypoints.
 3. **Step C: Marrow and the economy.** The Deep Camp, upgrades, glowseeds and blast caps *(built, step 409)*,
    glowmoss drops in region 1, depth scaling and loot.
-4. **Step D: the Drowned Gate and the Lode Warden.** The dungeon, the boss (GDD 18), and the unlock
-   into region 2's field (needs region 2's field to exist; until then the tunnel ends at a sealed
-   door marked "next region").
+4. **Step D: the Drowned Gate and the Lode Warden.** The boss and its hall *(built, step 435)*; then the short dungeon that
+   leads to it, which unseals depth 12 on the chart; its win opens the endless Deep.
 5. **Checks.**
    - Unit tests for the Hush math, chart generation (seeded, every node reachable), costs and saves.
    - Teach the bot to follow the beetle, clear stops and finish a trip.

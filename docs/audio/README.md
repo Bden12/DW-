@@ -1,8 +1,11 @@
 # ShardFall – sound effects
 
-Every sound in the game is **synthesised**: no recorded samples ship. That keeps the project free of
-licensed or recognisable audio and lets each sound come in several variants for nothing. There are
-two places a sound is made:
+Sounds are **synthesised**, except the combat sounds, which since step 412 are layered from **CC0 recordings**
+and synthesis (§1h: every source and its licence). Only CC0 is allowed: the repo is public, and no raw recording ships,
+only the finished, layered sound. There are three places a sound is made:
+
+- **Foley (step 412): combat.** `tools/audio/foley.py` layers recordings with the forge's synthesis; baked by
+  `sfx_forge.py` like the rest. `SF_FOLEY=0` renders the older pure synthesis.
 
 - **Baked (step 50): footsteps, swings, weapon hits, impact layers, block, parry, crit, hurt,
   kill; (step 51) the floor hazards.** `tools/audio/sfx_forge.py` (numpy/scipy) renders them offline at 48 kHz into
@@ -239,6 +242,56 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
   ([robot sounds](https://spectrum.ieee.org/robot-sounds)).
 Verdicts: all six "New is better" in round 1. The step 51 pipes and pups and the five `elem_*` were judged too: good as they are.
 
+## 1h. Combat from real recordings (step 412)
+The user's verdict on the synthesised combat: fake, weightless, blurred together, not fitting the moment. Now
+every swing, blow, report, blast, impact, block, parry, crit, hurt and kill is a recording (or several) for the contact,
+with synthesis for weight, air and magic.
+- **One job each**, so six sounds at once read as one blow: the swing is air above 250 Hz; the hit leads (80 Hz-8 kHz);
+  the material is a colour with no low end of its own, 6 ms behind; `impact_heavy` is only 40-200 Hz; `crit_ring` only sparkle,
+  20 ms behind; `kill` starts 70 ms late.
+- **Loudness as heard** (`foley.HEARD`, A-weighted 50 ms peak), not raw RMS: matched by RMS, a bassy blow came out about level
+  with its own swing.
+- **Swings peak at contact:** each family's `peak` comes from `MoveSets.TIME` x `CONTACT`. A new or retimed weapon needs its own.
+- **The mix** (`Sfx.bus_of`): blows go to `SFXLead`; steps, swings and whooshes to `SFXWorld`, whose compressor listens to
+  `SFXLead` and dips up to 8 dB for about a quarter second; tells, statuses and menus go straight to `SFX`, never dipped.
+  A round's hit sits under its report (`SfxHits.SHOT_HIT_DB`).
+- **A blade needs its ring.** The pilot's longblade won alone and lost in the fight: without a pitched ring, the combo's
+  semitone climb can't be heard.
+- **Compare at equal loudness:** the listening page matches old and new fights by LUFS; louder always seems better.
+- **Statuses answer the blow** (`Combatant.STATUS_LAG`, 70 ms): in round 1 they won alone and vanished in a fight, because they
+  sounded in the blow's own instant. Now each has a real material (flare, ice, slurp, firework crackle) and its own rhythm.
+  Burn, Bleed and your own buff (`buff_self`) no longer share `status_on`. Shock is `status_spark`; `status_shock` is only
+  the bosses' lightning (Leviathan, Tolmarrow), whose old recipe the user preferred.
+- **One moment, one sound:** `hit_blunt` played for every slam, a roar and struck objects, `hit_shot` for every spell. Now a body
+  (`slam_heavy`), a limb (`slam_light`), water (`slam_water`) and `beast_roar` go straight to `SFX`; `strike_metal`/`strike_wood` and
+  `hit_spell_<element>` (`SfxHits.spell_sound`, with the struck body 5 dB under it) lead. Approved in round 1.
+- **Commanders and fields:** no drum or horn is among the recordings, so their pitch is modelled (`_war_skin`: a membrane's modes;
+  `_brass`: harder breath is brighter, not only louder) under real hands and wood. The old drum was 99 % below 150 Hz: silent on small
+  speakers. A Volley's count is `war_beat`, one stroke a beat; the flashfire bursts with `flash_blast`; the Leviathan bites with
+  `jaw_snap`. The user said to put this batch in whole, without marking the sounds one by one.
+
+Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
+`buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
+
+**Recordings.** All CC0 1.0 (public domain, no credit needed), from OpenGameArt, unpacked in `SF_SOUND_SOURCES`
+(default `D:/CLAUDESF/sound-sources`), outside the repo. After adding a pack run `foley_slice.py`, and add its row here.
+
+| Folder | Page (opengameart.org/content/...) | Used for |
+|---|---|---|
+| `weapon_impacts` | medieval-sound-effects-weapon-impacts (Ben Jaszczak, Brian Nelson) | blades, hafts, maces, parry |
+| `weapon_textures` | medieval-sound-effects-weapon-textures (the same) | swings, draws, arrows |
+| `firearms` | the-free-firearm-sound-library (Jaszczak, Nelson, Kevin Heras, Matthew Nanney) | reports, the launcher's blast |
+| `punches` | 37-hitspunches | the body of most blows |
+| `wet_towel` | 12-wet-towel-hittingfallingpunching-floor-sounds | flesh, falling bodies |
+| `wet_squish` | 8-wet-squish-slurp-impacts | flesh |
+| `splatter` | 2-wooden-squish-splatter-sequences | cracks and splits |
+| `shield_blocks` | 10-impactshield-blocks | block, shell |
+| `bangs` | 25-cc0-bang-firework-sfx | blasts, launcher, `impact_heavy` |
+| `flare` | flare-ignition | burner, launcher |
+| `ice_shatter` | ice-breakingshattering | spirit, lobber, breakers |
+| `metal_wood` | 100-cc0-metal-and-wood-sfx | wood, chain, gun actions, shell |
+| `swishes` | swishes-sound-pack | (not used yet) |
+
 ## 2. The sounds
 | Sound | When | Layers |
 |---|---|---|
@@ -246,12 +299,16 @@ Verdicts: all six "New is better" in round 1. The step 51 pipes and pups and the
 | `impact_flesh/shell/spirit/earth` | what the blow struck | quieter layer under the weapon sound, chosen by enemy kind (`SfxHits.MATERIAL`) |
 | `impact_heavy` | charged blow or finisher (mult 1.5+) | sub-thump under everything |
 | `hit_slash` | a blade lands | bright transient, mid noise band, short falling thump, low tail |
-| `hit_blunt` | an axe/hammer lands, a boss slam | softer transient, deep falling thump, low noise tails |
-| `hit_shot` | shots and spells land | snappy transient, high short thump, mid noise |
+| `hit_blunt` | a parry's counter, Thornbark, a star node | a short, hard, dry punch and knock |
+| `hit_shot` | a spell without an element, any hit with no sound of its own | a small "pmf" of force, a glassy edge |
+| `hit_spell_fire/water/thunder/dark/ground` | your spell lands | flame and embers / slap and drips / crack and crackle / air sucked in, a sour note / rock breaking up |
+| `slam_heavy` / `slam_light` / `slam_water` | an enemy's body / limb / water burst lands | drop, cracking, debris / thud and drag / slap, spray, drops |
+| `beast_roar` | the Thornwarden's roar | a rough falling bellow (synthesised) in splitting timber |
+| `strike_metal` / `strike_wood` | your blow on a post, module, parried Sluiceguard / a banner, pot, beast part | plate clank / hollow knock, splinters |
 | `hit_pierce` | a spear, rapier or lance stabs | very bright short snap, high noise tear, light thump |
 | `hit_crush` | a hammer, mace or flail lands | dull crack, deep thump falling a long way, low noise, gravel grains |
 | `hit_force` | a fist lands | tight dry smack, chesty mid thump, short mid noise |
-| `blast` | a Blast round bursts (quieter and higher for the Burner's small ones) | hard low crack, deep boom dropping away, low noise, long rumble tail |
+| `blast` | a Blast round bursts (quieter and higher for the Burner's small ones) | a charge, stone breaking, the roll, rubble coming down |
 | `crit_ring` | on top of a critical hit | three-partial metallic ring |
 | `block` | a blow is blocked (auto-block or the guard's shield) | sharp transient + four-partial metal clank |
 | `guard_up` | the guard's shield pops up | rising airy sweep + soft rising tone + low swell |
@@ -267,22 +324,28 @@ Verdicts: all six "New is better" in round 1. The step 51 pipes and pups and the
 | `step_water` | river | splash noise + little bubble chirps |
 | `step_mire` | a Spire mire (step E) | heavy wet squelch, a low thud, the suck of the foot pulling out |
 | `step_metal` | the camp's alloy deck, a shock grating | bright tap, hollow deck thud, short damped plate ring (modal) |
-| `status_on` | a status takes hold (red popup) | soft tick, a sour two-note drop, a hiss of air |
+| `status_burn` / `status_bleed` | Burn / Bleed takes hold | a real flare catching, sap spitting / a wet rip, then drops |
+| `status_spark` | a Shock stack (the third is a `jolt`) | a snap, dry firework crackle, a falling buzz |
+| `buff_self` | your own buff | a low glass fifth opening upward |
+| `status_on` | any other debuff (Blind, Hush) | soft tick, a sour two-note drop, a hiss of air |
 | `jolt` | three Shock stacks jolt you or a foe | crackling snap, buzzing falling chirp, fizzing high noise |
 | `status_poison` | a Poison stack takes hold | soft wet splat, little rising blips that pop, a low thump |
 | `status_chill` | a Chill stack | brittle crackle of grains over a thin cold glass ring |
-| `status_shock` | a Shock stack (the third is a `jolt`) | sharp snap, a fading square-wave buzz (`_buzz`), high fizz |
+| `status_shock` | the bosses' lightning (Leviathan, Tolmarrow) | sharp snap, a fading square-wave buzz (`_buzz`), high fizz |
 | `status_numb` | Chill turns to Numb; Bind roots you | muffled low tone sagging in pitch, low rumble, soft thud |
 | `status_weaken` | Weaken | hollow falling tone and its fifth, a breathy downward sigh |
 | `status_exposed` | Exposed | dry crack, a short brittle rattle, a small thump |
 | `cleanse` | a Purge, Cure or Minor Mend takes a debuff off you | rising airy sweep, an upward chirp, a bright chime (modal) |
 | `buff_on` | an enemy is Rallied, Fortified or Hastened (gold) | warm rising brassy tone and its octave, a glittering shimmer |
-| `field_place` | an enemy sets down a field | dull thud into the ground, a low whisper spreading out |
-| `field_arm` | a field's circle has filled and it's live | low swell landing in two close rings (a dark wobble), low noise |
-| `war_drum` | a commander gives an order (and each beat of a Volley's count) | skin slap and a deep hollow boom, a lighter second beat, the gourd's seeds rattling |
-| `war_horn` | the Warcaller's rally horn (its 1.2 s tell) | a long rough brass call (five harmonics) that swells and bends up, breath under it |
-| `banner_plant` | a war banner lands and is planted | woody knock into earth, grit, a cloth flap |
-| `banner_break` | you break a war banner | sharp splintering crack, the pole's dry ring, splinters, a late thud as it falls |
+| `field_place` | an enemy sets down a field | a soft pat, then breath creeping outward |
+| `field_arm` | a field's circle has filled and it's live | a pull inward, a hard shut, a sour hum (D against E flat) that throbs |
+| `war_drum` | a commander gives an order | two strokes on a big skin (membrane modes), recorded slap and wood, seed rattles |
+| `war_beat` | each beat of a Volley's count | one stroke, stick on the rim |
+| `flash_blast` | a flashfire goes off (0.8 s after `flash_ignite`) | a wide whoomph of burning gas, fire raining down |
+| `jaw_snap` | the Spire Leviathan's bite | bone clop, teeth, spray |
+| `war_horn` | the Warcaller's rally horn (its 1.2 s tell) | two modelled horns: a scoop, a leap of a fourth, blown harder; breath, a hall |
+| `banner_plant` | a war banner lands and is planted | wood rammed into earth, the shaft shivering, two snaps of cloth |
+| `banner_break` | you break a war banner | real wood splitting, cloth ripping, splinters, the pole falling at 0.42 s |
 | `flask_smash` | a Torpor sigil or blight flask bursts where it lands | glassy crack, shards tinkling (high rings), a puff of dust |
 | `burrow_rumble` | a burrow's tell starts (the ripple runs toward its spot) | a low rumble swelling and fading, a higher partial, gravel ticking |
 | `hook_throw` / `hook_latch` | the Starhook leaves the hand / bites its star (a semitone up each link of a chain) | a climbing bright swish and a silver thread / a hard clink, the line's twang, a star's ring |
@@ -355,6 +418,19 @@ Verdicts: all six "New is better" in round 1. The step 51 pipes and pups and the
 | `crystal_crash` | it lands (step 422) | a deep blow, a hard bright break, splinters ringing away |
 | `roof_groan` | a rockfall starting in the Deep's Fossil Beds (step 422) | a low swelling grind, gravel starting to run |
 | `rock_crash` | each boulder landing (step 422) | a dead heavy thud, a crack of stone, rubble settling |
+| `lamp_burst` | a gate post's lamp or one on the Lode Warden's back breaking (step 435) | a thick glass pop, a gulp of flame, shards over stone |
+| `post_fall` | a gate post knocked over; the Warden toppled (step 435) | an iron groan, a long ringing crash, one bounce |
+| `iron_fly` | each piece of iron torn off the walls in the Pull (step 435) | a rivet's screech, weight cutting the air |
+| `lode_clang` | the lode catching on iron; a blow on it while it wears the iron (step 435) | a dead heavy knock, a bitter ring choked off |
+| `lamp_roll` | a great lamp rolling free (step 435) | three bounces on brass, a roll to rest |
+| `lode_hum` | the Pull, as long as it drags (step 435) | a beating low hum that climbs, iron ticking |
+| `lode_roar` | the Warden's phase roars and its death (step 435) | a wet chest growl opening to a bellow |
+| `lode_run` | its rush (step 435) | a gallop, plates rattling, gravel thrown |
+| `lode_skid` | a rush that met no post (step 435) | a grinding scrape, a shoulder into the wall |
+| `lode_rake` | its claws (step 435) | a heavy swing of air, five ticks of edge |
+| `lode_slam` | its hands through the floor; coming up from under it (step 435) | its deepest blow, slabs breaking, the hall answering |
+| `lode_dig` | it goes under (step 435) | three great strokes of earth, closing over |
+| `iron_burst` | the iron thrown off (step 435) | a crack, a spray of ringing iron going away |
 | `bell_toll` | a Knellborn's Knell, a chime rung in a second floor (step 427) | the clapper's knock, a low hum, a strike note over it, a slow beat as it dies |
 | `bell_hit` | a blow on the bell or its shell; the Bell Rope (step 427) | a dull knock, then a short half-choked ring |
 | `bell_raise` | the shell closing as a Knell begins (step 427) | a hum rising out of the air, water drawn up, a glassy edge |
@@ -375,7 +451,7 @@ the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them
 - `Sfx.play(name, position, volume_db, pitch, own)` – positional (`AudioStreamPlayer3D`), one
-  shared pool of 24 voices on the `SFX` bus. Limits: 6 steps, 4 hits, 3 of anything else at once,
+  shared pool of 24 voices on `SFXLead`, `SFXWorld` or `SFX` (`Sfx.bus_of`, §1h). Limits: 6 steps, 4 hits, 3 of anything else at once,
   nothing past 60 m; `own = true` for the player's sounds lifts the limits. Audio rolls its own
   dice, so sounds never shift the game's random rolls.
 - Footsteps: `CreatureModel` emits `stepped(at, weight)` when a foot plants (walk/run step, hop
@@ -508,8 +584,8 @@ weight, the crossfade length. `tools/export_score.gd -- <dir>` writes explore, c
    be baked too: the GDScript recipe alone sounds thin next to the baked ones.
 
 
-## Music tracks (the one exception to "no sample files")
-Sound effects stay synthesised. Music may also be a streamed track in `assets/music/`, played by
+## Music tracks
+Sound effects follow §1h. Music may also be a streamed track in `assets/music/`, played by
 `MusicPlayer` (loops, fades, Music bus and the Options volume). Each track's source and licence is
 listed here.
 

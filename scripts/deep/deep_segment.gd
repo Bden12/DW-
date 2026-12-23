@@ -292,6 +292,8 @@ func _lamps() -> void:
 		for w in waylamps:      # someone was here not long ago
 			if w.position.distance_to(place(l)) < 0.5:
 				w.kindle(true)
+	if map.has("hall"):      # no lampstead: the hall has its own (LodeHall)
+		return
 	for k in 4:
 		var a := deg_to_rad(45 + 90 * k)
 		stead_lamps.append(_omni(place(map.stead) + Vector3(cos(a) * 2.3, 2.7, sin(a) * 2.3), DeepKit.WICK, 0.0, 9.0))
@@ -317,4 +319,6 @@ func light_stead() -> void:
 		t.tween_interval(0.28 * i + 0.01)
 		t.tween_callback(Sfx.play.bind("lamp_catch", stead_lamps[i].global_position, -3.0, 1.0 + 0.06 * i))
 		t.tween_property(stead_lamps[i], "light_energy", 2.4, 0.5).set_trans(Tween.TRANS_BACK)
+	if stead_circle.is_empty():
+		return
 	create_tween().tween_method(func(v: float) -> void: stead_circle.power = v, 0.0, 1.0, 1.4).set_trans(Tween.TRANS_CUBIC)

@@ -204,7 +204,7 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 	hit_rng.seed = f.get_instance_id()
 	var fields := [weakref(f), weakref(g)]   # either can run out before the circle fills
 	t.landed.connect(func(center: Vector3, radius: float):
-		Sfx.play("blast", center + Vector3(0, 0.5, 0), -2.0)
+		Sfx.play("flash_blast", center + Vector3(0, 0.5, 0), -2.0)
 		for n in flash_victims(tree, center, radius):
 			var c := n as Combatant
 			c.receive(blast_hit(c, DamageCalc.roll(hit_rng, DamageCalc.unblockable(raw, c.stats.spirit,

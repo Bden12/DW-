@@ -299,7 +299,7 @@ Tried from the tool only (`--rejoin`, `--heart-hp`, `--siege-lv`; 3 runs each, N
 Not measured: people playing, replays, Very Hard and Nightmare, tier 3 ward forks, the walk to a plinth to build, other forms and weapons. The Wardheart figure swings a lot
 between runs (three or four runs a case), so read differences under about 20 points as noise.
 
-### After the lane fix (step 437) and the retune (step 439)
+### After the lane fix (step 437) and the retune (step 442)
 The tables above are from **before** both. The owner approved: Saltmere's heart x3 health, the Blightheart x2, the Door Core x2 (`RotHeart.STRETCH`, `BLIGHT_STRETCH`, `CORE_STRETCH`; the
 spore sacs keep their old health), and on Normal the Lockdown's walkers and heart 8 levels up (`AetherworksField.SIEGE_LEVELS`; from Hard up they already stand 8 above the player).
 Same bot; medians, range in brackets; expected build unless named.

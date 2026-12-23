@@ -3,14 +3,16 @@ extends SceneTree
 ## Warden, the key, the way home, a save, a late run, walking out, and the Gate Disk. Enemies are felled by script: this
 ## checks the plumbing, not the fight.
 ## Run both parts side by side: $GODOT --headless --fixed-fps 60 --path . --script res://tools/fault_check.gd -- run
-## and the same with -- late, and -- run warden=<FaultWardens row> for another Warden.
+## and the same with -- weekly (step 439: two players, one Fault), with -- late, and -- run warden=<FaultWardens row> for another Warden.
 
 const TIER := 3
 var arena
 var p: PlayerController
 var fails := 0
 var late := "late" in OS.get_cmdline_user_args()
+var weekly := "weekly" in OS.get_cmdline_user_args()
 var who := &"drowned_spire"
+var _off := Vector3(0, 0.1, 6)   # where in a room the player stands
 var SAVE := "user://fault_check_%d.json" % OS.get_process_id()
 
 
@@ -64,7 +66,7 @@ func _clear(r: AmbushRoom) -> bool:
 		if p.is_dead():
 			return false
 		_heal()
-		_stand(r.global_position + Vector3(0, 0.1, 6))
+		_stand(r.global_position + _off)
 		await physics_frame
 		for e in get_nodes_in_group(r.group_name()):
 			if e is Enemy and not e.is_dead():
@@ -90,6 +92,9 @@ func _run() -> void:
 	p.recompute_stats(true)
 	if late:
 		await _late(pr)
+		return
+	if weekly:
+		await _weekly(pr)
 		return
 	_ok(not arena.enter_fault(p, 1), "shut on a new game")
 	_ok(GameMenus._fault_page(arena.menu, p, arena, {"tier": 0})[0].disabled, "the page says so")
@@ -212,9 +217,55 @@ func _run() -> void:
 
 
 func _done() -> void:
-	print("fault_check %s: %d failure(s)" % ["late" if late else "run", fails])
+	print("fault_check %s: %d failure(s)" % ["late" if late else ("weekly" if weekly else "run"), fails])
 	SaveService.erase(SAVE)
 	quit(1 if fails > 0 else 0)
+
+
+## The week's Fault met by a player who has cleared everything and by one who has cleared nothing, standing elsewhere, at
+## another level: the same enemies, Elites, affinities and traits.
+func _weekly(pr: PlayerProgress) -> void:
+	FaultWeekly.forced_week = 2972
+	var met: Array = []
+	for turn in 2:
+		pr.level = 60 if turn == 0 else 99
+		p.recompute_stats(true)
+		pr.dungeon_records.clear()
+		pr.overload_open = true
+		pr.fault_key = 5
+		if turn == 0:
+			for id in FaultRooms.DATA:
+				pr.record_clear(id, 600.0, Enums.Mode.NIGHTMARE)
+		_off = Vector3(0, 0.1, 6) if turn == 0 else Vector3(-4, 0.1, -3)
+		seed(turn)
+		arena.rng.seed = turn
+		arena.forced_warden = &""
+		_ok(arena.enter_fault(p, 5, FaultWeekly.now()), "in, turn %d" % turn)
+		var f := _fault()
+		_ok(arena._timer_text().contains("Weekly Fault"), "the panel says it is the weekly")
+		var seen := {}
+		for r in f.rooms:
+			seen[r.room_id] = []
+			r.enemy_spawned.connect(func(e): seen[r.room_id].append("%s %d %d %s" % [e.kind, e.variant, e.affinity, e.traits]))
+		for r in f.rooms:
+			if r != f.warden_room and f.fault.state != FaultRun.State.WARDEN:
+				_ok(await _clear(r), "%s clears" % r.room_id)
+		_ok(await _clear(f.warden_room), "the Warden falls: %s" % f.plan.warden)
+		for k in seen:
+			seen[k].sort()
+		met.append([f.plan.warden, f.plan.twist, var_to_str(seen)])
+		await _frames(5)
+		_ok(f.fault.week_paid == (turn == 0) and pr.seed_picks == 1, "the week pays once")
+		arena._on_portal_used(p)
+		await _frames(200)
+		_ok(not arena.in_fault(), "home")
+	_ok(met[0] == met[1], "both met the same fights")
+	if met[0] != met[1]:
+		print(met[0], "\n", met[1])
+	print("MET ", met[0][2].replace("\n", " ").left(700))
+	var back := SaveService.load_progress(SAVE)
+	_ok(back != null and FaultWeekly.best(back, 2972).tier == 5 and back.seed_picks == 1, "saved")
+	_done()
 
 
 ## A late run pays but the key stays; walking out.

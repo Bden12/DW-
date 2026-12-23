@@ -48,7 +48,7 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 - **Chance:** 80% when the Fault's tier is at least twice the level you want, 20% less for each tier short. A tier 8 attempt: +1 to +4 at 80%, +5 at 40%.
 - **A failure costs only the attempt.** The chip never drops a level or breaks: the Blightwell is the gamble, this is the steady road.
 - **Length:** about 7 to 8 tier 8 attempts for one chip, 9 to 13 chips in a full kit, so roughly 70 to 100 timed Faults (13 to 18 hours).
-- **Power:** worked out by hand, Delta everywhere is worth roughly half a tier and +5 everywhere about as much again. C5 measures it.
+- **Power:** worked out by hand, Delta everywhere is worth roughly half a tier and +5 everywhere about as much again. Measured in step 436: 0.5 and 1.1 tiers.
 - **Why it fits:** chips can still be swapped on an ascended piece, so this is the one thing left to raise on a finished weapon.
 - **Copies:** a levelled chip is its own stack (as a grafted one is) and keeps its graft. It can be pulled out and moved freely, and a shatter returns it.
 
@@ -77,8 +77,8 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 - **One Fault a week, the same for everyone:** the seed is the week's number, turning over Monday 00:00 UTC. Rooms come from all five dungeons whatever you have
   cleared. The Warden can be any in the pool.
 - **You pick the tier**, up to your key, and may try as often as you like. A better tier beats a better time. The key climbs as in any Fault.
-- **Same fights:** waves, Elites, affinities and traits get their own random stream, apart from spawn points. Enemy moves stay live.
-- **Reward** (proposed): the first timed close each week pays **3 chip attempts at that tier and one Blightseed of your choice** (not a Prism). Nothing is only
+- **Same fights:** waves, Elites, affinities and traits get their own random stream, apart from spawn points. Exactly the same at the same tier; a higher tier turns more of the same enemies into Rares and Elites. Enemy moves stay live.
+- **Reward** (proposed): the first timed close each week pays **3 chip attempts at that tier, on top of the usual one, and one Blightseed of your choice** (not a Prism). Nothing is only
   available there, and a missed week costs nothing else.
 - **Run code:** a short line to share, for example `SF1-2026W52-T8-0912-PYR-LONG-K7`: rules version, week, tier, time, form, weapon family, two check letters. The
   Fault page copies it to the clipboard. The check letters catch typos, not cheats: there is no server.
@@ -106,8 +106,8 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 | C2 ✅ 426 | Warden pool: `FaultWardens` table, hall size per Warden, the draw, panel name, health shares; **Astrarch** and **Specimen Zero** | new `fault_wardens.gd`, `fault_map.gd`, `fault_dungeon.gd` | `dungeon` | unit, `fault_check` once per Warden, one render each |
 | C3 ✅ 432 | **Matriarch** and **Solarch**: the mere and the sun-court become shared builders | `blightroot_hollow.gd`, `dawn_sanctum.gd` | `dungeon` | as C2, plus `--region gloamfen` and `skyreach --at sun` |
 | C4 ✅ 433 | Delta chips: a fourth grade in every table, the upgrade, old saves, chip help, Compendium | `chip_def.gd`, `tuning.gd`, `shardkeeper.gd`, `chip_triggers.gd` | `item-economy` | unit |
-| C5 | Empowerment: attempts from Faults, levels, the Shardkeeper page; then measure the ceiling again with every Warden | `fault_run.gd`, `chip_def.gd`, `game_menus.gd`, `fault_ceiling.py` | `item-economy`, `balance-pass` | unit, `fault_ceiling.py` |
-| C6 | The weekly: week seed, all five dungeons, split random stream, the page, its reward | `fault_map.gd`, `ambush_room.gd`, `game_menus.gd` | `ui-feature` | unit (same seed, same fights from two different players), `fault_check` |
+| C5 ✅ 436 | Empowerment: attempts from Faults, levels, the Shardkeeper page; then measure the ceiling again with every Warden | `fault_run.gd`, `chip_def.gd`, `game_menus.gd`, `fault_ceiling.py` | `item-economy`, `balance-pass` | unit, `fault_ceiling.py` |
+| C6 ✅ 439 | The weekly: week seed, all five dungeons, split random stream, the page, its reward | `fault_map.gd`, `ambush_room.gd`, `game_menus.gd` | `ui-feature` | unit (same seed, same fights from two different players), `fault_check` |
 | C7 | Run code, records, plaque, page | new `fault_code.gd`, `records.gd`, `frontier_camp.gd` | `ui-feature`, `menu-fit` | unit, one render |
 | C8 | Docs and patch notes | docs | `docs-sync` | none |
 

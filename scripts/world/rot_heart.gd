@@ -27,7 +27,7 @@ signal rooted
 enum Stage { RISING, GUARDED, OPEN }
 
 const HP_MULT := 16.0           # of a Rustcarapace of the same level: the base its spore sacs are cut from...
-const STRETCH := 3.0            # ...and how much longer the heart itself lasts (step 439: it died in 4-9 s, each phase in 1-3)
+const STRETCH := 3.0            # ...and how much longer the heart itself lasts (step 442: it died in 4-9 s, each phase in 1-3)
 const RISE_TIME := 2.2
 const OPEN_TIME := 6.0
 const OPEN_MULT := 1.5          # damage taken while open
@@ -445,7 +445,7 @@ func can_be_stunned() -> bool:
 	return false
 
 
-## How many times longer this heart lasts than its base HP (step 439).
+## How many times longer this heart lasts than its base HP (step 442).
 func stretch() -> float:
 	return BLIGHT_STRETCH if blight else (CORE_STRETCH if core else STRETCH)
 

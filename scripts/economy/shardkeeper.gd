@@ -94,6 +94,8 @@ static func fusion_result(a: ChipDef, b: ChipDef) -> ChipDef:
 		return null
 	if a.glass or b.glass:
 		return null   # step 169: glass chips are not fusion material
+	if a.level > 0 or b.level > 0:
+		return null   # step 436: nor levelled ones, whose levels would be lost
 	for r in Tuning.CHIP_RECIPES:
 		var fa: String = ChipDef.FAMILY_KEYS[a.family]
 		var fb: String = ChipDef.FAMILY_KEYS[b.family]

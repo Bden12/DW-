@@ -764,7 +764,7 @@ func _build_siege() -> void:
 	siege.mode = mode
 	# No mode bonus on the band, as in the Blight Siege: its knobs scale it by mode.
 	var band: Vector2i = def.field_band if def != null else FIELD_BAND
-	if mode == Enums.Mode.NORMAL:   # step 439; from Hard up the walkers follow the player's level anyway
+	if mode == Enums.Mode.NORMAL:   # step 442; from Hard up the walkers follow the player's level anyway
 		band += Vector2i.ONE * SIEGE_LEVELS
 	siege.zone_min = band.x
 	siege.zone_max = band.y

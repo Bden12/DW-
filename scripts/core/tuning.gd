@@ -637,6 +637,7 @@ const CAMERA_LOOKAHEAD_SPEED := 6.0   # walking speed (m/s) at which the look-ah
 const CAMERA_ROOM_FRAME := 1.05
 ## Blightroot Hollow's big rooms: ~15% less pull-back (playtest: "a LITTLE too much", Step 202).
 const CAMERA_ROOM_FRAME_HOLLOW := 0.9
+const CAMERA_ROOM_FRAME_LODE := 0.8     # the Lode Warden's hall: wide, but dark at its edges, so nothing is lost by standing closer
 ## Gamepad stick: radial deadzone, then a response curve (exponent > 1 = finer near the centre).
 const PAD_DEADZONE := 0.18
 const PAD_CURVE := 1.5
@@ -704,6 +705,61 @@ const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "start": 6, 
 const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15}
 ## Step 422: a cave's hazards: this many, one more a stop, and this many more each depth into its biome.
 const DEEP_HAZARDS := {"base": 3, "deeper": 1}
+## Step 435 (GDD 20), the Lode Warden, on Specimen Zero's base row. HP x LW_HP_MULT, blows (LW_BLOWS) x LW_DMG_MULT. An opening takes
+## x LW_OPEN_MULT and fills the gauge x LW_OPEN_GAUGE; the gauge is LW_BREAK_SHARE of its HP, x LW_BREAK_GROWTH a topple. A back lamp
+## takes LW_LAMP_SHARE of its HP, in openings. Wearing the iron it takes x LW_IRON_TAKEN. LW_GAP: the quiet between moves by phase.
+const LW_HP_MULT := 1.6      # depth 12 adds its own Overload (5) on top of both
+const LW_DMG_MULT := 1.0
+const LW_PHASE_MOVES := 3
+const LW_OPEN_MULT := 1.5
+const LW_OPEN_GAUGE := 2.0
+const LW_BREAK_SHARE := 0.05
+const LW_BREAK_GROWTH := 1.25
+const LW_LAMP_SHARE := 0.035
+const LW_IRON_TAKEN := 0.55
+const LW_TOPPLE := 5.0
+const LW_GAP := [1.4, 1.4, 1.15, 0.95]
+const LW_WALK := 3.0
+const LW_NEAR := 6.0
+const LW_BLOWS := {"rush": 2.8, "rake": 1.8, "slam": 2.6, "iron": 1.6, "clap": 3.0, "throw": 2.4, "erupt": 2.8}
+## The Rush: its lanes; how long a post holds it (LW_STUCK) and a wall (LW_SKID); how far off a post's middle it stops, and backs off after.
+const LW_RUSH_TELL := 1.1
+const LW_RUSH_NEXT_TELL := 0.8
+const LW_RUSH_SPEED := 22.0
+const LW_RUSH_WIDTH := 4.4
+const LW_STUCK := 4.0
+const LW_SKID := 1.0
+const LW_POST_STAND := 3.6
+const LW_BACK_OFF := 5.0
+const LW_HANDS := 1.6                   # the slam's opening
+const LW_FALLS := [3, 3, 5, 6]          # what the slam shakes down, by phase
+## The Pull: the drag in m/s is x + y a lamp left on its back; the iron comes a piece every LW_PULL_STEP s; the ring round it lands
+## as the drag ends (LW_PULL_TIME). LW_SPENT: how long it is open once it has thrown the iron off.
+const LW_PULL := Vector2(2.2, 0.3)
+const LW_PULL_FIRST := 0.7
+const LW_PULL_STEP := 0.5
+const LW_PULL_TIME := 4.2
+const LW_PULL_RING := 6.0
+const LW_PULL_NEAR := 3.4
+const LW_IRON_TELL := 0.95
+const LW_IRON_WIDTH := 2.0
+const LW_SPENT := 3.0
+## The Burrow: LW_DIVES times down, after you at LW_CHASE_SPEED for LW_CHASE s, up through a ring; LW_HALF_OUT if the last one missed.
+const LW_DIVES := 2
+const LW_DIVE := 0.8
+const LW_CHASE := 2.2
+const LW_CHASE_SPEED := 6.5
+const LW_ERUPT_TELL := 1.0
+const LW_ERUPT_RING := 4.4
+const LW_UP := 0.7
+const LW_HALF_OUT := 3.2
+## Light, in metres: a post's circle, a lamp broken free (and how far it rolls), its own back (then with every lamp in the hall drunk),
+## and the share of that which shows through the floor.
+const LW_POST_LIGHT := 9.5
+const LW_FREE_LIGHT := 3.6
+const LW_FREE_ROLL := 5.0
+const LW_BACK_LIGHT := [4.0, 7.5]
+const LW_UNDER_LIGHT := 0.7
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per
@@ -1210,6 +1266,12 @@ const ELEMENT_BURSTS := {
 const CHIP_UPGRADE_SHARDS := [500, 3000, 9000]
 const CHIP_GRADES := 4   ## Alpha to Delta: the length of every per-grade chip array
 const CHIP_UPGRADE_DUPES := 3
+## Step 436 (ChipLevels): a Delta chip's levels. Each is worth this share of its Delta value; an attempt works this
+## often when its Fault's tier is at least twice the level wanted, and this much less for each tier short.
+const CHIP_LEVEL_TOP := 5
+const CHIP_LEVEL_SHARE := 0.05
+const CHIP_LEVEL_CHANCE := 0.8
+const CHIP_LEVEL_SHORT := 0.2
 
 # --- Items & equipment (GDD 06) ----------------------------------------------------
 const BAG_SIZE := 60   ## the bag on Normal; see PlayerProgress.bag_size
@@ -1420,7 +1482,7 @@ const TRIGGER_CHIPS := {
 	# Step 223 (R3-18, region 3): the lab's two passive chips. "passive" never fires a BuildEvents trigger; the
 	# game reads them with Equipment.lab_chip(key) where the moment happens. Lab band only (LAB_CHIP_SHARE).
 	&"grounding": {"name": "Grounding", "slot": "armor", "drop": false, "lab": true, "trigger": "passive",
-		"effect": {"kind": "passive"}, "v": [0.35, 0.5, 0.65, 0.8],
+		"effect": {"kind": "passive"}, "v": [0.35, 0.5, 0.65, 0.8], "cap": 0.9,
 		"text": "Shock on you lasts %v shorter"},
 	&"plate_breaker": {"name": "Plate Breaker", "slot": "weapon", "drop": false, "lab": true, "trigger": "passive",
 		"effect": {"kind": "passive"}, "v": [0.3, 0.6, 0.9, 1.2],
@@ -1718,6 +1780,9 @@ const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier
 const AETHERFORGE_COST := 5            # Faultglass
 const AETHERFORGE_BONUS := 0.25        # of the piece's own ATK or armor stats
 const FAULT_CACHE_EVERY := 10
+## Step 439: chip attempts the week's first timed close of the weekly Fault pays on top of the usual one (and a
+## Blightseed of your choice).
+const WEEKLY_TRIES := 3
 const PURE_CUT_TIER := 9               # 90% of the ceiling (step 418): the first timed Fault here pays a Pure Cut,
 const PURE_CUT_CHANCE := 0.05          # each later one this often
 const FAULT_CACHE_GRADE := Enums.Grade.OMEGA

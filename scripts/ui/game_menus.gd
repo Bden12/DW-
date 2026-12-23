@@ -1305,7 +1305,7 @@ static func _sell_page(menu: MenuScreen, player: PlayerController) -> Array:
 
 # --- Shardkeeper ------------------------------------------------------------------------
 
-static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void:
+static func open_shardkeeper(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
 	var p := player.progress
@@ -1318,6 +1318,11 @@ static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void
 			"action": func(): menu.push("Element trees", func(): return ElementTreesPage.list_page(menu, player))},
 		{"text": "Upgrade chips", "icon": "upgrade", "desc": "Fuse %d copies of a chip and some shards into one chip a grade higher." % Tuning.CHIP_UPGRADE_DUPES,
 			"action": func(): menu.push("Upgrade chips", func(): return _chip_upgrade_page(menu, player))},
+		{"text": "Raise Delta chips", "icon": "upgrade", "tag": "%d attempts" % ChipLevels.total(p) if p.overload_open else "locked",
+			"disabled": not p.overload_open,
+			"desc": "Spend chip attempts to raise a Delta chip's level, up to +%d. Each Aether Fault closed inside the clock pays one. A failed attempt never harms the chip." % Tuning.CHIP_LEVEL_TOP \
+				if p.overload_open else "Opens with Aether Faults: beat the Zenith Sovereign on Nightmare.",
+			"action": func(): menu.push("Raise Delta chips", func(): return _chip_level_page(menu, player, scene))},
 		{"text": "Fuse chips", "icon": "upgrade", "tag": "%d recipes" % Shardkeeper.fusions_available(p).size(),
 			"desc": "Two different chips and some shards make one trigger chip (Keen + an Element chip: crits apply that element's status). The result has the lower grade of the two.",
 			"action": func(): menu.push("Fuse chips", func(): return _chip_fusion_page(menu, player))},
@@ -1595,6 +1600,54 @@ static func _chip_upgrade_page(menu: MenuScreen, player: PlayerController) -> Ar
 	return out
 
 
+## Step 436: every Delta chip you wear or carry, and what its next level would do.
+static func _chip_level_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for ref in ChipLevels.refs(p):
+		var c := ChipLevels.chip_of(p, ref)
+		var top := not ChipLevels.can_level(c)
+		var where: String = "In %s" % (ref.gear as GearItem).display_name() if ref.has("gear") else "In the bag"
+		out.append({"text": c.display_name().replace(" Chip", ""), "icon": "chip", "pips": c.grade + 1, "color": UiStyle.AQUA,
+			"tag": "top level" if top else ("worn" if ref.has("gear") else "x%d" % p.inventory.chip_count(ref.id)), "disabled": top,
+			"desc": "%s.\n%s" % [where, ChipHelp.tooltip(c)],
+			"action": func(): menu.push("Raise a chip", func(): return _chip_attempt_page(menu, player, scene, ref))})
+	if out.is_empty():
+		out.append({"text": "(no Delta chips)", "icon": "lock", "disabled": true,
+			"desc": "Make one under Upgrade chips: %d Gamma copies and %d shards." % [Tuning.CHIP_UPGRADE_DUPES, Tuning.CHIP_UPGRADE_SHARDS[2]]})
+	return out
+
+
+## The attempts held for one chip, the best for its next level first.
+static func _chip_attempt_page(menu: MenuScreen, player: PlayerController, scene: Node, ref: Dictionary) -> Array:
+	var p := player.progress
+	var c := ChipLevels.chip_of(p, ref)
+	var out: Array = []
+	if not ChipLevels.can_level(c):
+		return [{"text": c.display_name() if c != null else "(gone)", "icon": "chip", "tag": "top level", "disabled": true,
+			"desc": ChipHelp.tooltip(c) if c != null else ""}]
+	for t in ChipLevels.tiers_for(p, c):
+		var tier: int = t
+		var odds := ChipLevels.chance(c.level + 1, tier)
+		out.append({"text": "Tier %d attempt" % tier, "icon": "upgrade", "disabled": odds <= 0.0,
+			"tag": "x%d · %s%%" % [ChipLevels.attempts(p, tier), ChipDef.pct(odds)],
+			"desc": "%s\n\nRaises it to +%d in %s%% of tries. If it fails, only the attempt is spent.\nA Fault of tier %d or higher gives the best odds for this level (%s%%)." % [
+				ChipHelp.tooltip(c), c.level + 1, ChipDef.pct(odds), (c.level + 1) * 2, ChipDef.pct(Tuning.CHIP_LEVEL_CHANCE)],
+			"action": func():
+				var rng := RandomNumberGenerator.new()
+				rng.randomize()
+				var got := ChipLevels.try_level(p, ref, tier, rng)
+				if got == "up":
+					player.recompute_stats()
+				if got != "" and scene != null and scene.has_method("autosave"):
+					scene.autosave()   # at once: quitting can't take a roll back
+				menu.flash("It holds: %s!" % ChipLevels.chip_of(p, ref).display_name() if got == "up" else "It didn't take. The chip is unharmed.")})
+	if out.is_empty():
+		out.append({"text": "(no chip attempts)", "icon": "lock", "disabled": true,
+			"desc": "Close an Aether Fault inside the clock for one. It remembers the Fault's tier.\n\n" + ChipHelp.tooltip(c)})
+	return out
+
+
 # --- Evolution Shrine (GDD 02) ------------------------------------------------------------
 
 static func open_evolution(menu: MenuScreen, player: PlayerController, all: Array) -> void:
@@ -1844,7 +1897,7 @@ static func _well_root(menu: MenuScreen, player: PlayerController, scene: Node =
 		{"text": "Corrupt with a Blightseed", "icon": "corrupt", "tag": "can SHATTER it", "tag_color": UiStyle.loss(),
 			"desc": "%s or better, unequipped. One seed a try. It may ASCEND: a new power, a new name, and its shape is final. It may SHATTER and be gone. Anything else leaves it open to another seed." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY],
 			"action": func(): menu.push("Corrupt with a Blightseed", func(): return _ascend_items(menu, player, scene))},
-		{"text": "Blightseeds", "icon": "corrupt", "tag": "%d held" % BlightSeeds.total(p),
+		{"text": "Blightseeds", "icon": "corrupt", "tag": "%d held" % BlightSeeds.total(p) if p.seed_picks == 0 else "choose %d free" % p.seed_picks,
 			"desc": "The seeds you hold, who drops them, and trading %d for one of your choice." % Tuning.SEED_TRADE,
 			"action": func(): menu.push("Blightseeds", func(): return _seed_page(menu, player, scene))},
 		{"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()}]
@@ -1909,14 +1962,22 @@ static func _seed_page(menu: MenuScreen, player: PlayerController, scene: Node) 
 	for t in BlightSeeds.TYPES:
 		var type: StringName = t
 		var prism := type == BlightSeeds.PRISM
+		var free := p.seed_picks > 0 and not prism   # step 439: the weekly Fault's seed
 		var cost := BlightSeeds.trade_cost(p, type)
 		var gives := ", ".join(cost.keys().map(func(k): return "%d %s" % [cost[k], BlightSeeds.name_of(k)]))
-		out.append({"text": BlightSeeds.name_of(type), "icon": "corrupt", "tag": "x%d" % BlightSeeds.count(p, type), "disabled": cost.is_empty(),
+		out.append({"text": BlightSeeds.name_of(type), "icon": "corrupt", "tag": "x%d" % BlightSeeds.count(p, type), "disabled": cost.is_empty() and not free,
 			"desc": "%s\nDropped by: %s (level %d or more, Hard and up).\n%s" % [
 				"Works on any weapon or armor." if prism else ("Works on armor." if type == &"armor" else "Works on %s weapons." % String(type).capitalize()),
 				", ".join(BlightSeeds.sources(type).map(func(b): return String(b).capitalize())), Tuning.SEED_MIN_LEVEL,
-				"It can't be traded for." if prism else ("Trade for one: gives %s." % gives if gives != "" else "Trade for one: needs %d other seeds." % Tuning.SEED_TRADE)],
+				"It can't be traded for." if prism else ("Free: you have %d from the weekly Fault." % p.seed_picks if free else ("Trade for one: gives %s." % gives if gives != "" else "Trade for one: needs %d other seeds." % Tuning.SEED_TRADE))],
 			"action": func():
+				if free:
+					menu.ask("Take a %s?" % BlightSeeds.name_of(type), "It is the weekly Fault's, and costs nothing.", "Yes, take it", "No, not yet", func():
+						if FaultWeekly.pick_seed(p, type):
+							if scene != null and scene.has_method("autosave"):
+								scene.autosave()
+							menu.flash("One %s." % BlightSeeds.name_of(type)))
+					return
 				menu.ask("Trade for a %s?" % BlightSeeds.name_of(type), "You give %s." % gives, "Yes, trade", "No, keep them", func():
 					if BlightSeeds.trade(p, type):
 						if scene != null and scene.has_method("autosave"):
@@ -2690,7 +2751,7 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 	var p := player.progress
 	var out: Array = []
 	var key := FaultRun.key_of(p)
-	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers; too late and it keeps its tier, but the run still pays. From tier %d, a Fault closed in time also pays a Faultglass, and every %dth a themed cache: a Mythic %s of a kind you pick. From tier %d it can pay a Pure Cut, the first time for certain.\n\nA fall costs %d seconds, and each one costs more than the last." % [
+	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers and you get a chip attempt of that tier; too late and it keeps its tier, but the run still pays. From tier %d, a Fault closed in time also pays a Faultglass, and every %dth a themed cache: a Mythic %s of a kind you pick. From tier %d it can pay a Pure Cut, the first time for certain.\n\nA fall costs %d seconds, and each one costs more than the last." % [
 		roundi(Tuning.FAULT_TIME / 60.0), Tuning.AETHERFORGE_TIER, Tuning.FAULT_CACHE_EVERY, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE],
 		Tuning.PURE_CUT_TIER, roundi(Tuning.FAULT_FALL_COST)]
 	if key == 0:
@@ -2704,6 +2765,51 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 		"action": func():
 			menu.close()
 			ScreenTransition.run(scene, player, "Aether Fault", func(): scene.enter_fault(player, n))})
+	var week := FaultWeekly.now()
+	out.append({"text": "This week's Fault", "icon": "mode", "color": UiStyle.AQUA,
+		"tag": "tier %d closed" % FaultWeekly.best(p, week).tier if not FaultWeekly.best(p, week).is_empty() else "reward waiting",
+		"desc": "One Fault a week, the same for everyone. Its first close inside the clock pays %d extra chip attempts and a Blightseed of your choice." % Tuning.WEEKLY_TRIES,
+		"action": func(): menu.push("This week's Fault", func(): return _weekly_page(menu, player, scene, st))})
+	out.append_array(_tier_rows(menu, st, key))
+	out.append({"text": "Best Fault", "icon": "book", "disabled": true,
+		"tag": "tier %d in %s" % [p.fault_best, FaultRun.clock(p.fault_time)] if p.fault_best > 0 else "none yet",
+		"desc": "The highest tier you have closed inside the clock, and your best time on it."})
+	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## Step 439: the weekly Fault: who and what waits, your best this week, and the tier to open it at.
+static func _weekly_page(menu: MenuScreen, player: PlayerController, scene: Node, st: Dictionary) -> Array:
+	var p := player.progress
+	var n: int = st.tier
+	var week := FaultWeekly.now()
+	var plan := FaultWeekly.plan(week)
+	var best := FaultWeekly.best(p, week)
+	var names: Array[String] = []
+	for r in plan.rooms:
+		var title := String(r.source).capitalize()
+		if not title in names:
+			names.append(title)
+	var about := "Week %s, for another %s.\n\nWarden: %s%s.\nRooms from: %s.\n\nRooms, enemies and Warden are the same for everyone this week, whatever you have cleared; at the same tier, so is every Elite. Higher tiers roll more of them. Try it as often as you like: a higher tier beats a better time." % [
+		FaultWeekly.label(week), FaultWeekly.left_text(Time.get_unix_time_from_system()), FaultWardens.row(plan.warden).title,
+		", awake in its second phase" if plan.twist == &"phase2" else ", with a borrowed fury", ", ".join(names)]
+	var pays := "The first close inside the clock this week pays %d chip attempts of its tier on top of the usual one, and a Blightseed of your choice." % Tuning.WEEKLY_TRIES
+	var out: Array = [{"text": "Open it at tier %d" % n, "icon": "mode", "color": UiStyle.danger(),
+		"desc": "%s\n\n%s\n\n%s" % [about, pays if best.is_empty() else "You have had this week's reward. It still pays what any Fault does.", OverloadLadder.describe(n)],
+		"action": func():
+			menu.close()
+			ScreenTransition.run(scene, player, "Weekly Fault", func(): scene.enter_fault(player, n, week))}]
+	out.append_array(_tier_rows(menu, st, FaultRun.key_of(p)))
+	out.append({"text": "Best this week", "icon": "book", "disabled": true,
+		"tag": "tier %d in %s" % [best.tier, FaultRun.clock(best.time)] if not best.is_empty() else "none yet", "desc": pays})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+## The rows that raise and lower the tier a Fault opens at.
+static func _tier_rows(menu: MenuScreen, st: Dictionary, key: int) -> Array:
+	var out: Array = []
+	var n: int = st.tier
 	for by in [1, 5, -1, -5]:
 		var to := clampi(n + by, 1, key)
 		out.append({"text": "%s by %d" % ["Raise" if by > 0 else "Lower", absi(by)], "icon": "mode",
@@ -2713,10 +2819,6 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 			"action": func():
 				st.tier = to
 				menu.refresh()})
-	out.append({"text": "Best Fault", "icon": "book", "disabled": true,
-		"tag": "tier %d in %s" % [p.fault_best, FaultRun.clock(p.fault_time)] if p.fault_best > 0 else "none yet",
-		"desc": "The highest tier you have closed inside the clock, and your best time on it."})
-	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 	return out
 
 

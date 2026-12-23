@@ -38,6 +38,12 @@ the endgame. Nobody has played the whole road by hand yet: the odds and costs ar
 - After a fall against the Solarch, its shade pillars stand again (in the Dawn Sanctum too).
 - Each drops its own core, unique relics and Blightseeds.
 
+## New: the weekly Fault
+- One Fault a week, **the same for everyone**, changing on Monday at 00:00 UTC. Find it on the Fault gate's page, which names the Warden and the dungeons.
+- It draws on all five dungeons, even ones you haven't cleared. At the same tier, everyone meets the same enemies, Elites and Warden.
+- Pick any tier up to your key and try as often as you like. Your best of the week is kept: a higher tier beats a better time.
+- The first close inside the clock each week pays **3 extra chip attempts** and **a Blightseed of your choice** (not a Prism), which you take at the Blightwell.
+
 ## New: Aether Fault rewards
 Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed inside the clock pay these:
 - **Faultglass:** one from each Fault of tier 6 or higher. Five **Aetherforge** a Mythic at the Forge: +25% to its own attack or armor
@@ -51,6 +57,9 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
   Delta chips never drop and no shop sells them.
 - Power goes from 12% to 16%, Ward and Focus from 16% to 21%, Keen from 10% to 13%, Haste from 6% to 8% (all Haste chips still stop at 20%).
 - Trigger chips take their next step too. One that already works every time, such as Rend, lasts 25% longer instead.
+- **Levels:** a Delta chip can go up to **+5** at the Shardkeeper, worn or in the bag. Each level adds 5% of its Delta value: Power ends at 20%.
+  Every Fault closed inside the clock pays **one attempt** of that Fault's tier. It works 80% of the time when the tier is at least twice
+  the level you want, and 20% less for each tier short. A failure costs only the attempt. A levelled chip can't be fused.
 
 ## New: Prime Imprint
 - The Forge can use up a Prime weapon to make another weapon of the same type Prime, for one Spire Core. Its level, progress and chosen
@@ -70,4 +79,4 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - The Compendium has pages for all of the above.
 
 ## Still to come
-- Raising a Delta chip's level with timed Faults, and a weekly Fault.
+- A code to share your weekly run, and a page of records.

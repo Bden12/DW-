@@ -7,6 +7,7 @@ extends RefCounted
 ## A map: {"rows", "origin", "way": Array[Vector2], "stops": Array[Vector2], "stead", "door", "arrive": Vector2, "line": the
 ##  row you cross to start the clock, "marrow": Vector2, "pools", "pieces" (as DeepSections, for the whole map), "lit": Array[Vector2] (waylamps
 ##  already burning), "chests": Array[Vector2] (caches), "lurks": [[column, row, half-width m, fight index]],
+##  "hall": Vector2 (its middle; only the Lode Warden's, step 435: it takes the lampstead's place),
 ##  "end_chest", "portal": Vector2, "sections": Array[String], "seed": int, "depth": int (not on the first)}. All in map units (see DeepSections).
 
 const POCKETS := "dk"           # dark ground off the road: richer seams
@@ -65,6 +66,37 @@ static func first() -> Dictionary:
 			["glowmoss", 6.4, 14.2, 0, 1.2], ["glowmoss", 10.7, 12.4, 60, 1.1], ["glowmoss", 7.3, 10.3, 10, 1.3], ["glowmoss", 11.6, 1.5, 0, 1.2],
 			["glowmoss", 7.4, 5.6, 90, 1.0], ["glowmoss", 12.4, 14.25, 40, 1.0], ["glowmoss", 5.7, 9.4, 0, 1.4],
 		],
+	}
+
+
+## The Lode Warden's hall (step 435): one stop on a short road, then the round room it has dug itself, a doorway in its south wall.
+## The Drowned Gate dungeon's end; also how the tools and tests fight it.
+static func gate() -> Dictionary:
+	return {
+		"rows": [
+			"###########",
+			"##LLLLLLL##",
+			"##LLLLLLL##",
+			"##LLLLLLL##",
+			"##LLLLLLL##",
+			"##LLLLLLL##",
+			"##LLLLLLL##",
+			"#####.#####",
+			"####...####",
+			"####...####",
+			"#####.#####",
+			"####AA#####",
+			"####AA#####",
+			"###########",
+		],
+		"origin": 5, "seed": 435, "sections": ["gate"], "depth": 12,
+		"way": [Vector2(4.75, 12.6), Vector2(5.0, 11.7), Vector2(5.5, 10.6), Vector2(5.4, 9.3), Vector2(5.5, 7.9), Vector2(5.3, 6.9), Vector2(3.6, 6.4)],
+		"stops": [Vector2(5.4, 9.1)], "stead": Vector2(3.4, 6.35), "hall": Vector2(5.5, 4.0),
+		"door": Vector2(5.0, 13.85), "arrive": Vector2(5.35, 13.05), "line": 12.2, "marrow": Vector2(5.6, 12.5),
+		"chests": [], "end_chest": Vector2(4.4, 3.4), "portal": Vector2(6.6, 3.4), "lurks": [], "lit": [Vector2(6.75, 9.75)],
+		"pools": [],
+		"pieces": [["frame", 5.0, 12.1, 0, 1.75], ["frame", 5.5, 10.4, 0, 1.0], ["crook_lamp", 6.75, 9.75, 200, 1.0], ["stores", 4.06, 12.5, 90, 1.0],
+			["cart_wreck", 4.5, 8.5, 30, 1.0], ["ribs", 6.6, 8.5, -30, 1.0], ["seam_a", 4.06, 9.6, 90, 1.0]],
 	}
 
 

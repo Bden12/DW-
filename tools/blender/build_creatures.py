@@ -2660,6 +2660,7 @@ BUILDERS = {
     "voidstalker": monsters_sky.voidstalker,
     "prism_sentry": monsters_sky.prism_sentry,
     "glimmerwick": monsters_deep.glimmerwick,
+    "lode_warden": monsters_deep.lode_warden,
     "tolmarrow": monsters_knell.tolmarrow,
     "bellwether": monsters_knell.bellwether,
 }

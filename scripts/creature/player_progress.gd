@@ -96,6 +96,12 @@ var fault_time := 0.0
 var fault_timed := 0
 ## Step 418: the first, certain Pure Cut has been paid.
 var fault_pure := false
+## Step 436 (ChipLevels): attempts to raise a Delta chip's level, tier -> count.
+var chip_attempts := {}
+## Step 439 (FaultWeekly): your best timed close of each recent week, week -> {tier, time, level, form, family}, and
+## the Blightseeds of your choice still to take.
+var fault_weeks := {}
+var seed_picks := 0
 ## Step 426: the last Fault's Warden (a FaultWardens row): the next one is another.
 var fault_warden: StringName = &""
 ## Step 404 (GDD 20), the Lantern Deep: whether you have been down (the Realm Portal then takes you), the deepglass
