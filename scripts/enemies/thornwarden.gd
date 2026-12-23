@@ -83,7 +83,7 @@ func _call_elites() -> void:
 	_special_cd = maxf(_special_cd, ROAR_TELL + 1.5)
 	animate("tw_stamp", _timer)
 	popup_text("Roar!", Color(1.0, 0.55, 0.4))
-	Sfx.play("hit_blunt", global_position, 2.0, 0.5)
+	Sfx.play("beast_roar", global_position)
 	get_tree().call_group("camera_rig", "add_trauma", 0.4)
 	_queued = func():
 		_state = State.MOVE
@@ -133,7 +133,7 @@ func _thorns_landed(start: Vector3, dir: Vector3, length: float) -> void:
 	if not is_inside_tree() or is_dead():
 		return
 	animate("tw_rip", 0.5 * windup_mult)
-	Sfx.play("hit_blunt", start + dir * 4.0, -4.0, 0.7)
+	Sfx.play("slam_light", start + dir * 4.0, -4.0)
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, THORN_WIDTH, p.telegraph_margin())):
 		_deal(pc, DamageCalc.spell(24.0, stats.strength * dmg_mult, 0.0, pc.stats.spirit,
 			pc.stats.get_res(Enums.Element.GROUND)), false)

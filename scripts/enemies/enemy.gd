@@ -2051,7 +2051,7 @@ func _roll(tell: float) -> void:
 			_begin_travel(dir, legs[0].length, speed, "rc_roll", width * 0.5 + 0.3, hit_fn,
 				State.DAZED, 0.0, "", func():
 					var already: Array = _travel.hit
-					Sfx.play("hit_blunt", global_position + Vector3(0, 0.6, 0), -4.0, 0.7)
+					Sfx.play("slam_light", global_position + Vector3(0, 0.6, 0), -4.0)
 					get_tree().call_group("camera_rig", "add_trauma", 0.15)
 					_begin_travel(legs[1].dir, legs[1].length, speed, "rc_roll", width * 0.5 + 0.3, hit_fn,
 						State.DAZED, 0.0, "", finish)
@@ -2607,7 +2607,7 @@ func _on_slam_landed(center: Vector3, radius: float) -> void:
 	if not is_inside_tree() or is_dead():
 		return
 	get_tree().call_group("camera_rig", "add_trauma", 0.35)
-	Sfx.play("hit_blunt", center, 0.0, 0.6)
+	Sfx.play("slam_heavy", center)
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
 		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.8, pc.stats.spirit,
 			pc.stats.get_res(_elem(Enums.Element.GROUND))), false)
@@ -3122,7 +3122,7 @@ func _slam(tell: float) -> void:
 		if not is_inside_tree() or is_dead() or _state == State.DAZED:
 			return
 		get_tree().call_group("camera_rig", "add_trauma", 0.3)
-		Sfx.play("hit_blunt", c, 0.0, 0.55)
+		Sfx.play("slam_heavy", c)
 		ImpactFx.burst(get_parent(), c + Vector3(0, 0.15, 0), Vector3.UP, Color(0.7, 0.85, 0.9), 10)
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, radius, p.telegraph_margin())):
 			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.slam_mult), 0.0, 1.0,
@@ -3193,7 +3193,7 @@ func _scuttle_sweep() -> void:
 		scuttles += 1
 		get_tree().call_group("camera_rig", "add_trauma", 0.25)
 		Sfx.play("whoosh_heavy", apex + Vector3(0, 0.8, 0), 0.0, 0.8)
-		Sfx.play("hit_blunt", apex + dir * radius * 0.5, -3.0, 0.7)
+		Sfx.play("slam_light", apex + dir * radius * 0.5, -3.0)
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, apex, dir, radius, ang, p.telegraph_margin())):
 			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.sweep_mult), 0.0, 1.0,
 				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.WATER))), true)
@@ -3923,7 +3923,7 @@ func _start_guard_break() -> void:
 	t.landed.connect(func(c: Vector3, radius: float):
 		if not is_inside_tree() or is_dead() or _state == State.DAZED:
 			return
-		Sfx.play("hit_blunt", c, 0.0, 0.6)
+		Sfx.play("slam_heavy", c)
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, radius, p.telegraph_margin())):
 			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * Tuning.GUARD_BREAK_DMG, 0.0, 1.0,
 				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.NEUTRAL))), false, false, "guard_break")
@@ -4202,7 +4202,7 @@ func _toad_slam(tell: float) -> void:
 		if not is_inside_tree() or is_dead() or _state == State.DAZED:
 			return
 		get_tree().call_group("camera_rig", "add_trauma", 0.3)
-		Sfx.play("hit_blunt", c, 0.0, 0.5)
+		Sfx.play("slam_heavy", c)
 		ImpactFx.burst(get_parent(), c + Vector3(0, 0.15, 0), Vector3.UP, Color(0.4, 0.5, 0.2), 8)
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, radius, p.telegraph_margin())):
 			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.slam_mult), 0.0, 1.0,

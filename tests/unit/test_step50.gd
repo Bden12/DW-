@@ -22,7 +22,10 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"ui_move", "ui_confirm", "ui_back", "ui_start", "void_pass", "keeper_chirp",
 	# Step 412: statuses and your own buff (an enemy's `buff_on` keeps its recipe: the user preferred it).
 	"status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_spark",
-	"status_numb", "status_weaken", "status_exposed", "jolt", "cleanse", "buff_self", "guard_up"]
+	"status_numb", "status_weaken", "status_exposed", "jolt", "cleanse", "buff_self", "guard_up",
+	# Step 412: slams, struck objects, spells landing.
+	"slam_heavy", "slam_light", "slam_water", "beast_roar", "strike_metal", "strike_wood",
+	"hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:

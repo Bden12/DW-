@@ -1547,7 +1547,7 @@ def main(argv):
         else:
             names.append(a)
         i += 1
-    names = names or SOUNDS
+    names = names or [n for n in SOUNDS if n not in foley.WAITING]
     if FOLEY and any(foley.owns(n) for n in names) and not os.path.exists(os.path.join(foley.SRC, "catalogue.json")):
         sys.exit("These need the CC0 recordings (docs/audio/README.md 1h): set SF_SOUND_SOURCES, or bake other names.")
     os.makedirs(out, exist_ok=True)

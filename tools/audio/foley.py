@@ -155,7 +155,7 @@ PILOT += STATUSES
 STRIKES = ["slam_heavy", "slam_light", "slam_water", "beast_roar", "jaw_snap", "strike_metal", "strike_wood",
            "hit_blunt", "hit_shot", "hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground"]
 PILOT += STRIKES
-WAITING = tuple(STRIKES)
+WAITING = ("jaw_snap",)   # unmarked by the user: the Leviathan still plays hit_crush
 
 
 def owns(name):

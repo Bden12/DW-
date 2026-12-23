@@ -64,9 +64,24 @@ static func hit_db(p_name: String) -> float:
 	return SHOT_HIT_DB.get(p_name, -2.0)
 
 
-## The material layer's volume: up front for melee (what you hit should tell), under a gun's report.
+## A spell landing sounds like its element; one without an element is the plain bolt (step 412).
+static func spell_sound(element: Enums.Element) -> String:
+	match element:
+		Enums.Element.FIRE: return "hit_spell_fire"
+		Enums.Element.WATER: return "hit_spell_water"
+		Enums.Element.THUNDER: return "hit_spell_thunder"
+		Enums.Element.DARK: return "hit_spell_dark"
+		Enums.Element.GROUND: return "hit_spell_ground"
+	return "hit_shot"
+
+
+static func is_spell_hit(p_name: String) -> bool:
+	return p_name == "hit_shot" or p_name.begins_with("hit_spell_")
+
+
+## The material layer's volume: up front for melee (what you hit should tell), under a round or a spell.
 static func material_db(p_name: String) -> float:
-	return -7.0 if is_shot_hit(p_name) else -5.0
+	return -7.0 if is_shot_hit(p_name) or is_spell_hit(p_name) else -5.0
 
 
 ## How a combo builds (fighting games: a combo should climb, not repeat). Round 3: a musical

@@ -258,11 +258,14 @@ with synthesis for weight, air and magic.
 - **A blade needs its ring.** The pilot's longblade won alone and lost in the fight: without a pitched ring, the combo's
   semitone climb can't be heard.
 - **Compare at equal loudness:** the listening page matches old and new fights by LUFS; louder always seems better.
-
 - **Statuses answer the blow** (`Combatant.STATUS_LAG`, 70 ms): in round 1 they won alone and vanished in a fight, because they
   sounded in the blow's own instant. Now each has a real material (flare, ice, slurp, firework crackle) and its own rhythm.
   Burn, Bleed and your own buff (`buff_self`) no longer share `status_on`. Shock is `status_spark`; `status_shock` is only
   the bosses' lightning (Leviathan, Tolmarrow), whose old recipe the user preferred.
+- **One moment, one sound:** `hit_blunt` played for every slam, a roar and struck objects, `hit_shot` for every spell. Now a body
+  (`slam_heavy`), a limb (`slam_light`), water (`slam_water`) and `beast_roar` go straight to `SFX`; `strike_metal`/`strike_wood` and
+  `hit_spell_<element>` (`SfxHits.spell_sound`, with the struck body 5 dB under it) lead. All approved in round 1 but
+  `jaw_snap` (the Leviathan's bite), unmarked: in `foley.WAITING`, and the game still plays `hit_crush`.
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
@@ -293,8 +296,12 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `impact_flesh/shell/spirit/earth` | what the blow struck | quieter layer under the weapon sound, chosen by enemy kind (`SfxHits.MATERIAL`) |
 | `impact_heavy` | charged blow or finisher (mult 1.5+) | sub-thump under everything |
 | `hit_slash` | a blade lands | bright transient, mid noise band, short falling thump, low tail |
-| `hit_blunt` | an axe/hammer lands, a boss slam | softer transient, deep falling thump, low noise tails |
-| `hit_shot` | shots and spells land | snappy transient, high short thump, mid noise |
+| `hit_blunt` | a parry's counter, Thornbark, a star node | a short, hard, dry punch and knock |
+| `hit_shot` | a spell without an element, any hit with no sound of its own | a small "pmf" of force, a glassy edge |
+| `hit_spell_fire/water/thunder/dark/ground` | your spell lands | flame and embers / slap and drips / crack and crackle / air sucked in, a sour note / rock breaking up |
+| `slam_heavy` / `slam_light` / `slam_water` | an enemy's body / limb / water burst lands | drop, cracking, debris / thud and drag / slap, spray, drops |
+| `beast_roar` | the Thornwarden's roar | a rough falling bellow (synthesised) in splitting timber |
+| `strike_metal` / `strike_wood` | your blow on a post, module, parried Sluiceguard / a banner, pot, beast part | plate clank / hollow knock, splinters |
 | `hit_pierce` | a spear, rapier or lance stabs | very bright short snap, high noise tear, light thump |
 | `hit_crush` | a hammer, mace or flail lands | dull crack, deep thump falling a long way, low noise, gravel grains |
 | `hit_force` | a fist lands | tight dry smack, chesty mid thump, short mid noise |

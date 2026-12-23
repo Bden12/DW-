@@ -441,7 +441,7 @@ func strike() -> bool:
 	if _phase != Phase.WAIT:
 		return false
 	_struck = true
-	Sfx.play("hit_blunt", global_position + Vector3(0, 0.6, 0), -6.0, 1.4)
+	Sfx.play("strike_wood", global_position + Vector3(0, 0.6, 0), -6.0)
 	_wake()
 	return true
 

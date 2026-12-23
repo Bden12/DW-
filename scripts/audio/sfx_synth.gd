@@ -40,6 +40,9 @@ const SOUNDS := {
 	"void_pass": 1.6,
 	# Step 404, the Lantern Deep: the dark's heartbeat, a lamp catching, the beetle's call and its shutters, glass broken out.
 	"hush_heart": 0.6, "lamp_catch": 0.8, "glim_chirr": 0.9, "glim_flare": 1.3, "deep_throw": 0.35, "seed_wake": 1.1, "cap_fuse": 1.15, "cap_blast": 1.5, "marrow_hum": 0.9, "lamp_work": 1.4, "seam_break": 0.9,
+	# Step 412: slams, struck objects and spells landing (hit_blunt and hit_shot used to play for them all).
+	"slam_heavy": 1.01, "slam_light": 0.60, "slam_water": 0.82, "beast_roar": 1.20, "strike_metal": 0.59, "strike_wood": 0.50,
+	"hit_spell_fire": 0.54, "hit_spell_water": 0.55, "hit_spell_thunder": 0.52, "hit_spell_dark": 0.82, "hit_spell_ground": 0.73,
 	"status_burn": 0.45, "status_bleed": 0.45, "status_spark": 0.3, "buff_self": 0.6,   # step 412
 	"status_on": 0.45, "jolt": 0.42, "field_place": 0.35, "field_arm": 0.6,
 	# A sound of its own for each debuff as a stack takes hold, a cleanse, an enemy buffed.
@@ -229,6 +232,8 @@ static func _recipe_of(name: String) -> String:
 		"pup_splash": return "flask_smash"
 		"status_burn", "status_bleed", "buff_self": return "status_on"
 		"status_spark": return "status_shock"
+		"slam_heavy", "slam_light", "slam_water", "beast_roar", "strike_metal", "strike_wood": return "hit_blunt"
+		"hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground": return "hit_shot"
 	return name
 
 

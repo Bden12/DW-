@@ -2431,6 +2431,7 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 	build.fire(BuildEvents.SPELL_HIT, sctx)
 	if spell_crit and result.crit:
 		build.fire(BuildEvents.CRIT, sctx)
+	result["sfx"] = SfxHits.spell_sound(s.element)
 	enemy.receive(result, self)
 	_perk_after_hit(enemy, result)
 	if enemy.is_dead():
