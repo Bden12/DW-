@@ -49,6 +49,10 @@ python3 tools/balance_report.py /tmp/run*.log
   `python3 tools/siege_report.py <logs>`: length, waves, leaks, sap, lane jams, heart phases. Try a change without touching the game: `--rejoin`, `--heart-hp K`, `--siege-lv N`. Keep the default `--bot hold`:
   `chase` runs off after stray packs and lets columns past, which first read as "Hard is never won". Numbers: GDD 19 "Siege measurements".
 
+- **A player who can die:** `python tools/hard_pass.py set=fields|royals|overload [dungeons= kits= levels= seeds= jobs=]` (step 431; background, hours for a whole set; `set=report` reads) plays fields, Royals and
+  Overload with `balance_run.gd --person`: real HP, falls counted, `--wall 5` ends a run at five falls in one room. Reruns skip what is in `.logs/hard_pass.jsonl`; delete it after a tuning change.
+  A run that takes 3x its siblings is a fault, not a number: read where the bot stood before counting it (two of three such causes were game bugs, steps 443 and 456).
+
 ## 3. Read it against the targets (GDD 09: Balance pass, Balance model, Boss balance)
 - Targets are for the **skilled** player (dodges, guards, parries); the plain dodger and the bot
   (never dodges, immortal in the dungeon) are the floor and ceiling.

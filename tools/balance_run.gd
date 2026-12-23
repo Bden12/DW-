@@ -155,6 +155,7 @@ func _process(delta: float) -> bool:
 	_track_bosses(delta)
 	if _person:
 		_count_chase(player, delta)
+		_climb_out(player)
 	if phase == "hard_run":
 		_hard_run(player)
 	return false
@@ -205,7 +206,7 @@ func _report() -> void:
 		"level_end": arena.progress.level, "normal_end_level": _normal_end.get("level", -1),
 		"person": _person, "up": _up, "overload": _overload, "kit": _flag_value("--kit"), "line": _flag_value("--line"), "at": region_at if region_key != "" else "spire",
 		"region": region_key, "mode": arena.mode, "falls": _falls, "disks_used": _disks_used, "fights": _fights, "bosses": _bosses.values(),
-		"clear": _run_clear and _walled == "", "walled": _walled, "game_s": snappedf(_clock, 0.1), "real_hp": roundi(arena.player.stats.hp),
+		"clear": _run_clear and _walled == "", "sunk": _sunk, "walled": _walled, "game_s": snappedf(_clock, 0.1), "real_hp": roundi(arena.player.stats.hp),
 		"reactions": Reactions.tally, "area_tech": _area_tech, "normal_end_tech": _normal_end.get("tech", {}), "tech_end": _tech_now(),
 	}
 	print("BALANCE " + JSON.stringify(out))
@@ -341,12 +342,21 @@ func _person_blow(_w, r: Dictionary) -> void:
 ## a person walks on. Bosses are never passed by.
 const PASS_AFTER := 60.0
 var _unhurt: Dictionary = {}   # instance id -> [hp, seconds chased]
+var _sunk := 0   # times the Matriarch pressed the player under her floor
 var passed_by := 0
 
 
 func _passes_by(e: Node3D) -> bool:
 	return _person and _unhurt.has(e.get_instance_id()) and _unhurt[e.get_instance_id()][1] >= PASS_AFTER
 
+
+## The Matriarch's eruption can press a player standing on her spot down through the arena's floor (step 431, reported): put back on
+## top and counted, or the bot is stuck under the floor for the rest of the fight.
+func _climb_out(player: PlayerController) -> void:
+	if _main_boss() is GloamMatriarch and player.global_position.y < -0.6:
+		player.global_position.y = 0.1
+		player.snap_visual()
+		_sunk += 1
 
 func _count_chase(player: PlayerController, delta: float) -> void:
 	var e := _nearest_enemy(player, 22.0) as Enemy

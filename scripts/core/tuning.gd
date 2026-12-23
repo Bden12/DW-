@@ -1198,8 +1198,9 @@ const OVERLOAD_HAZARD_CAP := 2.0
 ## A drop worth Omega becomes one OMEGA_CHANCE of the time, + this per level, capped.
 const OVERLOAD_OMEGA_PER := 0.005
 const OVERLOAD_OMEGA_CAP := 0.20
-## The first clear of a dungeon at each of these levels pays a guaranteed Mythic.
-const OVERLOAD_CACHES := [25, 50, 100]
+## The first clear of a dungeon at each of these levels pays a guaranteed Mythic. Step 458 (owner): were 25, 50 and 100, past every
+## build; a strong one stops at about 4, the best at 11-14 (step 431).
+const OVERLOAD_CACHES := [5, 10, 15]
 const COOP_HP_PER_EXTRA_PLAYER := 0.75
 ## Enemy HP and damage by Mode (Normal, Hard, Very Hard), bosses included; rewards unchanged.
 ## Balance pass (step 31): a Hard entrant (evolved, Prime +3, Beta armor) took about 0.75x the
