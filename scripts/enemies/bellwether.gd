@@ -97,7 +97,7 @@ func make_move(which: String) -> BossMove:
 
 # --- Moves -------------------------------------------------------------------------------------------------
 
-## The signature, for itself and for a sibling that rings back. With `ghost`, a ram of light runs a lane beside each charge, a beat behind it.
+## The signature, for itself and for a sibling that rings back. With `ghost`, a red ghost ram runs a lane beside each charge, a beat behind it.
 static func drive(who: Knellborn, legs: int, ghost: bool) -> LaneRush:
 	var m := LaneRush.new("drive", Enums.Element.DARK)
 	m.legs = legs
@@ -127,18 +127,18 @@ static func _ghost_beside(who: Knellborn, m: LaneRush, leg: int, d: Vector3) -> 
 	var g := PatternMove.new("ghost", Enums.Element.DARK)
 	g.silent = true
 	g.shot({"tell": (m.first_tell if leg == 0 else m.next_tell) + GHOST_LATE, "shape": "run", "speed": m.run_speed, "len": m.from.distance_to(m.to), "w": 3.4,
-		"pos": m.from + side * GHOST_SIDE, "dir": d, "blow": 1.8, "runner": ram_of_light})
+		"pos": m.from + side * GHOST_SIDE, "dir": d, "blow": 1.8, "runner": red_ram})
 	who.moves.start(g, who, who.target, 1.0, false)
 
 
-static func ram_of_light(parent: Node3D) -> void:
-	BarrowKit.lamb(parent, 2.6)
+static func red_ram(parent: Node3D) -> void:
+	BarrowKit.lamb(parent, 2.6, BarrowKit.wraith())
 	for s in [-1.0, 1.0]:   # its horns
 		var prev := Vector3(0.26 * s, 2.35, -1.0)
 		for i in 5:
 			var a := 0.6 + i * 0.85
 			var p := Vector3(s * (0.5 + 0.08 * i), 2.05 + cos(a) * 0.45, -0.75 + sin(a) * 0.45)
-			BellKit.rod(parent, prev, p, 0.15 - 0.02 * i, BarrowKit.ghost())
+			BellKit.rod(parent, prev, p, 0.15 - 0.02 * i, BarrowKit.wraith())
 			prev = p
 
 
@@ -279,7 +279,7 @@ func _flock(waves: int, warn: float) -> PatternMove:
 			if k >= gap_at and k < gap_at + FLOCK_GAP:
 				continue
 			m.shot({"at": FLOCK_BETWEEN * w, "tell": warn, "shape": "run", "speed": FLOCK_SPEED, "len": span * 2.0, "w": wide - 0.1, "blow": 1.9,
-				"pos": center + n * ((k + 0.5) * wide - deep) + along * from * span, "dir": along * -from, "runner": Bellwether.ram_of_light,
+				"pos": center + n * ((k + 0.5) * wide - deep) + along * from * span, "dir": along * -from, "runner": Bellwether.red_ram,
 				"fx": func(s):
 					if k % 3 == 0:
 						Sfx.play("burrow_rumble", s.pos + s.dir * 6.0, -4.0, 1.25)})

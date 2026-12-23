@@ -112,7 +112,7 @@ func test_a_ghost_runs_beside_it_from_phase_two_and_hurts_only_where_it_is() -> 
 	var e := _boss(p)
 	var m := PatternMove.new("t")
 	m.shot({"tell": 1.0, "shape": "run", "speed": 10.0, "len": 20.0, "w": 3.0, "pos": Vector3.ZERO, "dir": Vector3.RIGHT, "blow": 1.0,
-		"runner": Bellwether.ram_of_light})
+		"runner": Bellwether.red_ram})
 	m.start(e, p)
 	m.tick(0.9)
 	check(not m.hits(Vector3(0.5, 0, 0)), "a warning first")

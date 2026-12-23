@@ -11,6 +11,7 @@ const CHALK := Color(0.62, 0.6, 0.53)
 static var _ball: SphereMesh
 static var _slab: Array[ArrayMesh] = []
 static var _ghost: StandardMaterial3D
+static var _wraith: StandardMaterial3D
 
 
 static func ball() -> SphereMesh:
@@ -30,6 +31,24 @@ static func stone(shade := 1.0) -> Material:
 ## Kerbstones let into the floor: worn bare, no turf on top.
 static func kerb(shade := 1.0) -> Material:
 	return EnvMaterials.flat(CHALK * shade)
+
+
+## The dead that Bellwether drives at you: red, because they hurt (the pale ones are friends).
+static func wraith() -> StandardMaterial3D:
+	if _wraith == null:
+		_wraith = ghost().duplicate()
+		_wraith.albedo_color = Color(0.42, 0.04, 0.07, 0.85)
+		_wraith.emission = Color(1.0, 0.16, 0.14)
+		_wraith.emission_energy_multiplier = 0.45
+	return _wraith
+
+
+## A puzzle's words: read from the pulled-back puzzle camera too, where an ordinary label has faded out.
+static func sign_text(parent: Node3D, text: String, color: Color, height: float, size := 48) -> Label3D:
+	var l := Interactable.label(parent, text, color, height, size)
+	l.visibility_range_end = 0.0
+	l.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	return l
 
 
 static func turf() -> Material:
@@ -158,11 +177,11 @@ static func skull(parent: Node3D, at: Vector3, size := 1.0, yaw := 0.0) -> Node3
 
 
 ## A lamb of light, nose to -z, standing on the floor: fleece, head, ears, four legs. Returns [body node, the legs].
-static func lamb(parent: Node3D, size := 1.0) -> Array:
+static func lamb(parent: Node3D, size := 1.0, mat: Material = null) -> Array:
 	var n := Node3D.new()
 	n.scale = Vector3.ONE * size
 	parent.add_child(n)
-	var g := ghost()
+	var g: Material = mat if mat != null else ghost()
 	for q in [[Vector3(0, 0.56, 0.08), Vector3(0.56, 0.5, 0.78)], [Vector3(0.12, 0.66, -0.12), Vector3(0.36, 0.34, 0.38)], [Vector3(-0.13, 0.66, 0.14), Vector3(0.38, 0.36, 0.4)],
 			[Vector3(0.1, 0.68, 0.32), Vector3(0.36, 0.34, 0.34)], [Vector3(0, 0.62, 0.5), Vector3(0.2, 0.2, 0.22)], [Vector3(0, 0.8, -0.42), Vector3(0.27, 0.27, 0.36)],
 			[Vector3(0, 0.92, -0.34), Vector3(0.24, 0.16, 0.22)]]:

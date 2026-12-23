@@ -686,7 +686,7 @@ chest where the steep camera sees it. Dark. It walks to you between moves.
 
 ![Bellwether's Knell in the Wether Barrow](../art/knell_bellwether.png)
 
-- **The Drive** (signature): three charges, each lane drawn where you are then; the last leaves its horns in the wall (opening). From phase 2 a ram of light runs a second lane beside each one, a beat
+- **The Drive** (signature): three charges, each lane drawn where you are then; the last leaves its horns in the wall (opening). From phase 2 a red ghost ram (the pale blue lambs of the puzzles are friends; these hurt) runs a second lane beside each one, a beat
   later: dodge to the other side. As an echo: two charges, always with the ghost. **Horn hook:** a wide cone in front; the horns stay in the turf (opening).
 - Shared with the Matriarch: **poison rain** (two falls), **root lines** (a fan, then the ground between), **the Rot Tide** from phase 2 (the half of the hall you stand in, then the other: cross the middle
   once the first has gone). Rain and tide poison.

@@ -43,7 +43,7 @@ func _ready() -> void:
 		add_child(_clot)
 		for q in [[Vector3(0, 0.62, 0), 0.85], [Vector3(0.36, 0.5, 0.2), 0.5], [Vector3(-0.3, 0.55, 0.28), 0.55], [Vector3(0.05, 0.5, -0.4), 0.5]]:
 			BellKit.part(_clot, BarrowKit.ball(), EnvMaterials.flat(Color(0.34, 0.16, 0.3), Color(0.5, 0.15, 0.45), 0.35, 0.4), q[0], Vector3.ONE * q[1])
-		Interactable.label(self, "Gall", Color(0.95, 0.7, 0.95), 1.7, 40)
+		BarrowKit.sign_text(self, "Gall", Color(0.95, 0.7, 0.95), 1.7, 40)
 
 
 func prompt() -> String:

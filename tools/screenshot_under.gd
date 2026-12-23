@@ -15,6 +15,9 @@ var t := 0
 var ready_ := false
 var boss: Knellborn
 var waited := 0
+const STAGED := ["knell", "drive", "cross", "crossing"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
+const BOSS_VIEWS := ["boss", "knell", "drive", "cross", "crossing"]
+var _shown := 0
 
 
 func _initialize() -> void:
@@ -57,7 +60,7 @@ func _process(_delta: float) -> bool:
 		_next(player)
 		return false
 	var v := views[at_view]
-	if v not in ["boss", "knell"]:
+	if v not in BOSS_VIEWS:
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
 			if e.global_position.distance_to(player.global_position) < 40.0:
 				e.queue_free()
@@ -67,14 +70,22 @@ func _process(_delta: float) -> bool:
 				boss = e
 		t = mini(t, 10) if boss == null and waited < 900 else t   # the clock starts when it stands there, however slow the frames
 		waited += 1
-	if v == "knell" and boss != null and t < 90:   # nothing of its own first: a charge would leave it off the picture
+	if v in STAGED and boss != null and t < 90:   # nothing of its own first: a charge would leave it off the picture
 		boss.hold = true
 		boss.global_position = (arena.dungeon as UnderFloor).boss_centre() + Vector3(0, 0, 2)
 		_put(player, (arena.dungeon as UnderFloor).boss_centre() + Vector3(0, 0, 8.5))
-	if v == "knell" and boss != null and t == 90:
+	if v in STAGED and boss != null and t == 90:
 		boss.hold = false
-	if v == "knell" and boss != null and t == 90:   # straight into it, with a wound to show on the HP bar
-		boss._begin_knell()
+		if v != "knell":   # as a sealed boss room is framed (TestArena)
+			arena.rig.frame_room(arena.dungeon.boss_centre(), arena.dungeon.boss_half() * 2.0, arena.dungeon.room_frame)
+			arena.rig._current_distance = arena.rig.frame_distance
+	if v in STAGED and boss != null and t == 90:   # straight into it, with a wound to show on the HP bar
+		if v == "knell":
+			boss._begin_knell()
+		else:
+			boss.phase = 2 if v == "drive" else 3
+			boss.moves.cancel_all()
+			boss.use("drive" if v == "drive" else "flock")
 	if v == "knell" and boss != null and t == 118:
 		BellWound.add(player, player.max_hp * 0.2)
 	var wait := 28
@@ -83,11 +94,20 @@ func _process(_delta: float) -> bool:
 	elif v == "knell":
 		wait = 124
 	elif v in ["flock", "lamps", "ways"]:
-		wait = 75
+		wait = 150
+	elif v in STAGED:
+		wait = 100
+		var m = boss._cur if boss != null and t >= 90 else null
+		var ready_now: bool = m != null and (m.beat == BossMove.Beat.TELL if v == "cross" else (m.beat == BossMove.Beat.ACTIVE and (v != "drive" or m.running)))
+		_shown = _shown + 1 if ready_now else 0
+		if _shown < (6 if v == "drive" else 12) and t < 700:
+			return false
 	if t < wait:
 		return false
 	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, v])
 	print("saved %s at %s" % [v, player.global_position])
+	if v in ["flock", "lamps", "ways"]:
+		print("  frame %s, on %s, rig framing %s at %.1f m" % [arena.dungeon.puzzle_frame(player.global_position), arena.dungeon._framed, arena.rig._framing, arena.rig.frame_distance])
 	if at_view + 1 >= views.size():
 		return true
 	if v == "stair":
@@ -112,7 +132,7 @@ func _next(player: PlayerController) -> void:
 	var v := views[at_view]
 	var f: UnderFloor = arena.dungeon
 	match v:
-		"boss", "knell":
+		"boss", "knell", "drive", "cross", "crossing":
 			_put(player, f.boss_centre() + Vector3(0, 0, 9))
 		"locks", "lockslow":
 			if v == "lockslow":

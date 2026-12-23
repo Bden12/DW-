@@ -6,6 +6,7 @@ Model/effort suggested: big, because each floor is a new boss, three new puzzles
 ## Not done / rough
 - K3 Strike Floor + Klaxon, K4 Nadir + Vesper + The Whole Bell, K5 the Knellborn in other modes (`docs/PLAN-knellborn.md`)
 - Nobody has played the Barrow as a person: how hard the flock is to herd, how long the lanterns' slabs should glow (`GraveLanterns.GLOW`), and Bellwether's flock lanes are best guesses
+- The flock crossing marks its second wave while the first still runs over that ground: watch in a playtest whether that misleads (`Bellwether._flock`, `FLOCK_BETWEEN`)
 - Rank times are provisional (`Records.TIMES`); the Barrow's sounds are existing ones at other pitches (no sound pass, owner)
 - A boss that dies by the portal's spot (south of the middle) drops loot in its way: walking over it takes you home at once, loot swept up. Same as every dungeon; the bot now accepts it
 ## Decisions already made (don't reopen)

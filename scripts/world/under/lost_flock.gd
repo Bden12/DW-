@@ -76,7 +76,7 @@ func _ready() -> void:
 		walls.append([Vector3(x, 0, s * MOUTH), Vector3(WING.x, 0, s * WING.y)])
 	for w in walls:
 		BarrowKit.hurdle(_hurdles, w[0], w[1])
-	_plaque = Interactable.label(self, "", BarrowKit.GHOST, 3.4, 60)
+	_plaque = BarrowKit.sign_text(self, "", BarrowKit.GHOST, 3.4, 60)
 	_plaque.position = Vector3(FOLD.get_center().x, 3.2, 0)
 
 

@@ -32,7 +32,7 @@ func _ready() -> void:
 	_light.omni_range = 8.0
 	_light.position = at
 	add_child(_light)
-	Interactable.label(self, "Grave lantern", BarrowKit.GHOST, 3.1, 40)
+	BarrowKit.sign_text(self, "Grave lantern", BarrowKit.GHOST, 3.1, 40)
 
 
 func prompt() -> String:
