@@ -166,6 +166,8 @@ One row, one session.
 | T7 | **The later cards,** and a Tips on / off option (needs T3) | `lessons.gd`, `option_rows.gd` | `ui-feature`, `settings-option` | unit |
 | T8 | **The watch test:** `user://first_ten.log` (local only: a time per beat, falls, lessons missed), fixes, sounds, docs | `opening.gd`, GDD 03, 09, 15, 16, 21, ROADMAP | `playtest-round`, `sfx`, `docs-sync` | section 12 |
 
+**T1 built (step 448, branch `claude/firstlight-dell`), waiting for the owner's OK on the pictures.** `FirstlightDell`, `WorldLook.apply_dell` / `leave_dell`, `tools/screenshot_dell.gd` (views `crater`, `clearing`, `road`, `wide`, `top`; `walk` walks it with the real controls). Left for T2: entering it from New Game, the falling star itself, the low jump at the crater's lip, and light that never turns back to night when you walk back.
+
 **Order:** T1 first, because its look needs an OK. T4 and T6 touch other files and can run beside it. Then T2, T3, T5, T7, T8.
 
 ## 12. How we know it worked
