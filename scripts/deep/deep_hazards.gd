@@ -22,6 +22,7 @@ const REACH := {GEYSER: Vector2(1.8, 1.8), MIRE: Vector2(2.9, 2.2), SHOCK: Vecto
 	SPORES: Vector2(2.5, 2.5), ROCKS: Vector2(1.6, 4.1),
 	PIPES: Vector2(1.7, 4.1), BREATH: Vector2(1.6, 4.2)}
 const STRAY := 17                 # from this depth a cave also has one hazard that belongs to another biome (step 446)
+const LEAST := 3
 const PANELS := 3                 # a shock run: this many plates, live one after another
 const PANEL := 2.6
 const ROAD := 3.0                 # metres either side of the road's middle that stay clear: room to walk beside the beetle
@@ -57,6 +58,9 @@ static func place(seg: DeepSegment) -> Array[Dictionary]:
 				break
 	for i in count(seg.map):
 		_lay(seg, pair[(i + turn) % 2], rng, out)
+	for i in 4:      # a cramped cave gets another go at both, so none goes without
+		if out.size() < LEAST:
+			_lay(seg, pair[i % 2], rng, out)
 	return out
 
 
