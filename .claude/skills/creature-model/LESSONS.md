@@ -72,3 +72,5 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
 - **A painted boss over budget** (step 367, Zenith Sovereign): `tris`, not `max_cell`, sets the count (a finer grid is decimated down to
   `tris`, then colour borders add about half again). Keep `max_cell` fine and lower `tris`. Put thin gold trim in its own sculpt, or the
   decimation chews it. Region 4 is lit by night: gold at metallic .85 goes black and at .25 olive; .45 with a warm tint reads as gold.
+- **A machine of many small parts** (step 438, Klaxon: 51k on the first build): every `claw`-slot piece that isn't a cone goes to a second mesh cut to 300 triangles, so pistons and pins in `claw` vanish: give them the body's
+  slots. Rivets are six-sided `c.balls`. A thin glowing line is an `add` band at least 0.05 wide, not a `paint` of 0.02. A flared horn needs its own sculpt. Print each part's triangles before trimming.

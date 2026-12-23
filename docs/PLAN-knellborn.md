@@ -80,6 +80,6 @@ A bell tower built downwards. Green bronze, drowned stone, ropes going up into t
 |---|---|---|
 | K1 | Framework (stair, `UnderFloor`, `Knellborn`, pattern moves, Knell, wounds, echoes) + **the Sunken Belfry and Tolmarrow** | built (step 427) |
 | K2 | **The Wether Barrow and Bellwether** | built (step 434) |
-| K3 | **The Strike Floor and Klaxon** | |
+| K3 | **The Strike Floor and Klaxon** | built (step 438) |
 | K4 | **The Nadir and Vesper**, The Whole Bell | |
 | K5 | Knellborn in other modes: Fault Wardens (after PLAN-faults-2 C2), Distorted and Overload runs of the floors | |

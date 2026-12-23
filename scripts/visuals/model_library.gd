@@ -287,7 +287,7 @@ const HIDES := {
 		"accent": [Color("cdbb8c"), Vector3(6.0, 2.0, 6.0), 0.9, 0.7, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
 		"claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"klaxon": {
-		"main": [null, Vector3.ONE * 3.0, 0.8, 0.5, 0.4], "belly": [Color("85827c"), Vector3.ONE * 4.0, 0.7, 0.6, 0.3], "dark": [Color("30333b"), Vector3.ONE * 5.0, 0.6, 0.55, 0.35],
+		"main": [null, Vector3.ONE * 3.0, 0.8, 0.5, 0.4], "belly": [Color("85827c"), Vector3.ONE * 4.0, 0.7, 0.6, 0.3], "dark": [Color("474c57"), Vector3.ONE * 5.0, 0.6, 0.55, 0.35],
 		"accent": [Color("a06c3c"), Vector3.ONE * 4.0, 0.6, 0.4, 0.5], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
 		"claw": [Color("8f9296"), Vector3.ONE * 5.0, 0.4, 0.35, 0.5]},
 	&"tolmarrow": {
