@@ -723,7 +723,7 @@ Thunder, with Specimen Zero's light and heat above it. It walks to you between m
 A great night bat that hung its piece of the bell over itself to sleep under. Its wings are banded like the bell, so that shut they are the rest of it: that is how it tolls. No element, starlit seams that read in the dark.
 **Whatever it rings sounds again, in the same place, a beat later, a little wider,** each time with its own full warning; three times in phase 3.
 
-![Vesper with the lights out](../art/knell_vesper.png)
+![Resound with the lights out: a blast on you, the comets on the silver circle](../art/knell_vesper.png)
 
 - **Resound** (signature, `Vesper.resound`): four blasts, each where you are as its red circle appears, 0.72 s apart; then the same four spots in the same order. A silver ring stays on every mark that will sound again.
   Walk on one way and it all falls behind you; stepping back is the mistake. Its voice is spent after (the long opening, 4.2 s). As an echo: two passes. It is a move of its own name: `"echo"` in a rotation means a borrowed one.

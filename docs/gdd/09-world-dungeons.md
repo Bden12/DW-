@@ -705,7 +705,7 @@ clear, sweeps up what lies in it, and builds the floor below in its place, on th
   - **The Unseen Bridge** (`UnseenBridge`): three stretches of glass you can't see over a drop. Ring the bell on a ledge and its echo lights each slab as it passes, for 2-3 s; the second runs quicker, and the
     third comes back **folded**: what it shows is the way mirrored over a silver line. The slab under your feet always shows. A fall costs `KB_NADIR_FALL` of max HP and puts you on the last ledge. Ring as often as
     you like. New every run; the landing marker gives nothing away.
-    ![The echo finds the glass](../art/nadir_bridge.png)
+    ![The folded stretch: the echo shows the way mirrored over the silver line](../art/nadir_bridge.png)
   - **The Three Rings** (`ThreeRings`): bring the lenses of three great rings north of the star-lamp, so its light runs clean through to the gate. Each lever turns two rings by a sixth, and wears their two metals.
     Four to eight pulls from any start, never solved at the start. A low comet runs each ring's track: jump it (`KB_RING_COMET`).
   - **The Eclipse Walk** (`EclipseWalk`): 70 m under a star that burns what its light falls on. Small moons cross it; walk in their shade (blue-rimmed). Shades that drift, shades that weave, then shades that stand
