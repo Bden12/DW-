@@ -177,10 +177,11 @@ def combat(F, rng, name, variant):
             "gauntlets": (("Dagger Swing", "Axe Swing"), 0.8, 0.15, 0.075, (0.7, 300, 1500)),
         }[what]
         m = int(length * SR)
+        at = 1 - peak / length   # bell() peaks at 1 - its argument; approved sounds rely on that, so mirror here
         add(o, swing_take(pick, src, pitch * rng.uniform(0.94, 1.06), length, peak))
-        add(o, F._swing(rng, length, air[1], j(air[2]), 1.0, peak / length, 2.4, 0.12)[:m], 0.0, air[0])
+        add(o, F._swing(rng, length, air[1], j(air[2]), 1.0, at, 2.4, 0.12)[:m], 0.0, air[0])
         if what == "warhammer":
-            add(o, F.norm(F.lp(F.pink(rng, m), 260, 2)) * F.bell(m, peak / length, 2.4), 0.0, 0.4)
+            add(o, F.norm(F.lp(F.pink(rng, m), 260, 2)) * F.bell(m, at, 2.4), 0.0, 0.4)
         return o
     if name == "hit_longblade":
         # A cut that lands: the edge's bright bite, a wet split under it, the thump of a body, and
