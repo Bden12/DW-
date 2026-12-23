@@ -1,12 +1,16 @@
 ---
 name: sfx
-description: Add or change a synthesised ShardFall sound (SfxSynth): layered recipes with 5 variants, played via Sfx.play from its animation moment, footstep surfaces, voice limits. Use for any new sound, footstep surface, or "it sounds wrong / too repetitive".
+description: Add or change a ShardFall sound (SfxSynth, forge, CC0 foley): layered recipes with 5 variants, played via Sfx.play from its animation moment, footstep surfaces, voice limits. Use for any new sound, footstep surface, or "it sounds wrong / too repetitive".
 ---
 
-# Sound effects (synthesised, no sample files)
+# Sound effects
 
 Reworking existing sounds with the user's ears (research, forge, listening page, verdicts): use the
-`sfx-rework` skill. Two places make sounds (docs/audio/README.md §1b):
+`sfx-rework` skill. Three places make sounds (docs/audio/README.md §1b, §1h):
+- **Foley** (step 412): combat sounds layer CC0 recordings with synthesis in `tools/audio/foley.py` (`HEARD` loudness, one job per
+  layer); baked through the forge, needs `SF_SOUND_SOURCES`. **CC0 only**, listed in README §1h; raw recordings never enter the repo;
+  a new download needs the user's OK. A new weapon family also needs its swing `peak` at its contact time.
+- **Which bus** a new sound plays on is `Sfx.bus_of`: blows lead, air and steps dip under them, tells are never dipped.
 - **Baked**: footsteps, swings, weapon hits, impact layers, block, parry, crit, hurt, kill come from
   `tools/audio/sfx_forge.py` (numpy/scipy, 48 kHz) as `assets/audio/sfx/<name>_<v>.ogg`. Edit the
   recipe there, rebake (`python3 tools/audio/sfx_forge.py <names>`), run `tools/sh/import.sh`, and

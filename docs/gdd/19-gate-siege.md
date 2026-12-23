@@ -280,7 +280,7 @@ What it says:
   still won on Normal: 94 / 61 / 70% of the Wardheart left (3 runs each). The Lockdown is meant to be "a bit harder than the Blight Siege" but costs the player 7% HP against 114%: its walkers are Lv 30 and the player arrives at 43.
 - **The hearts die too fast.** 4 to 9 s on Normal, with phases of 1 to 3 s, against 10-14 s nonstop for a mini-boss (Sluiceguard 12, Thornwarden 14, Custodian 10). Most
   phases show one or two moves. The Door Core's phase 2 only lasts because it is held (`_owes_move`) until its Reboot is done.
-- **Lane jam (a bug).** A ward's hit makes a far walker leave its lane; `Enemy._lane_step` then rejoins at the *nearest* point, which can lie behind it. It walks back into the next
+- **Lane jam (a bug; fixed in step 437: `SiegeLane.rejoin_index` never picks a point behind the walker).** A ward's hit made a far walker leave its lane; `Enemy._lane_step` then rejoined at the *nearest* point, which could lie behind it. It walks back into the next
   walker and the lane stands still until the player goes out to it. 7 / 16 / 20 walkers jam in a Normal win; none without wards. So wards hold lanes partly by accident.
 - **Gloamfen Hard** hands out 150 sap more than the bot can spend; Normal spends nearly all of it.
 

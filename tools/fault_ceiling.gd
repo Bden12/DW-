@@ -16,7 +16,7 @@ extends SceneTree
 ## Not played: spells, parry and guard triggers, dodging that costs swings beyond `up`.
 
 ## The finished builds, weakest first. Extends BuildStages' kits: `asc_on` = ascended (GDD 11), `perfect` = every roll at its
-## top (Pure-cut), `aether` = Aetherforged's +25%. Tech is the grade's requirement where nobody has measured it.
+## top (Pure-cut), `aether` = Aetherforged's +25%, `delta` / `plus5` = Delta chips in every slot, at level 0 / 5 (step 436). Tech is the grade's requirement where nobody has measured it.
 const KITS := {
 	"expected": {"stage": &"expected"},
 	"strong": {"stage": &"strong"},
@@ -25,6 +25,8 @@ const KITS := {
 	"ascended": {"grade": 6, "rarity": 4, "tech": 2600, "asc_on": true},
 	"perfect": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true},
 	"aether": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true},
+	"delta": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3},
+	"plus5": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3, "chip_level": 5},
 }
 const FULL := {"chips": 2, "shards": 400000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}
 const FILL := {&"weapon": [&"power", &"keen", &"haste"], &"core": [&"ward", &"ward", &"ward"], &"board": [&"ward", &"ward", &"ward"]}
@@ -106,6 +108,11 @@ func _finish(g: GearItem, slot: StringName, kit: Dictionary) -> void:
 			var chip := BuildPresets._chip([want.pop_front(), 2])
 			if g.can_socket(chip, i):
 				g.socket(chip, i)
+	if kit.has("chip"):   # step 436: every chip a Delta, and at its level
+		for i in g.chips.size():
+			if g.chips[i] != null:
+				g.chips[i] = g.chips[i].at_grade(kit.chip)
+				g.chips[i].level = kit.get("chip_level", 0)
 	g.unique = _implicit(slot, 1)
 	if kit.get("asc_on", false):
 		g.implicit = _implicit(slot, 0)

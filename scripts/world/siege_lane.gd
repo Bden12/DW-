@@ -38,7 +38,7 @@ static func build(layout: TileLayout, digit: String, maw: Vector2i, heart: Vecto
 	return lane
 
 
-## The index of the lane point closest to `p` (where a walker rejoins after a fight).
+## The index of the lane point closest to `p` (see `rejoin_index`).
 func nearest_index(p: Vector3) -> int:
 	var best := 0
 	var best_d := INF
@@ -48,6 +48,18 @@ func nearest_index(p: Vector3) -> int:
 			best_d = d
 			best = i
 	return best
+
+
+## Where a walker at `p` takes the lane up again after a hit or a fight: the nearest point, or the next one when it already
+## stands past that. Never a point behind it: it would turn round, meet the walker after it head on, and jam the lane (step 437).
+func rejoin_index(p: Vector3) -> int:
+	var i := nearest_index(p)
+	if i < points.size() - 1:
+		var on := points[i + 1] - points[i]
+		var past := p - points[i]
+		if past.x * on.x + past.z * on.z > 0.0:
+			return i + 1
+	return i
 
 
 ## The point `dist` metres along the lane.

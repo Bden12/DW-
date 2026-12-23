@@ -203,7 +203,7 @@ func _spark(s: Dictionary, near: Array) -> void:
 		_status(best, Enums.Status.SHOCK)
 		hit.append(best)
 		from = best
-	_sound("status_shock", -10.0)
+	_sound("status_spark", -10.0)
 
 
 func _ember(s: Dictionary, near: Array, all: Array) -> void:
