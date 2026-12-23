@@ -90,6 +90,10 @@ func _ready() -> void:
 	SfxSynth.prewarm()   # build every sound now (~0.3 s), not on the first hit
 	_build_environment()
 	var saved: PlayerProgress = SaveService.load_progress(save_path) if use_save else null
+	# Step 486: a save that is there but can't be read is never written over; the title screen offers its backup.
+	var locked := use_save and saved == null and SaveService.state(save_path) != SaveService.State.NONE
+	if locked:
+		use_save = false
 	if saved:
 		progress = saved
 		loaded_from_save = true
@@ -123,6 +127,8 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.player = player
 	add_child(hud)
+	if locked:
+		hud.message("Your save can't be read, so nothing will be saved now. Quit to title to see what can be done.", 15.0, true)
 	hud.minimap.player = player
 	hud.minimap.rig = rig
 	hud.minimap.milestone_reached.connect(_on_milestone)
@@ -138,6 +144,9 @@ func _ready() -> void:
 	later_cards.hushed = func(): return in_dell() or in_wager()
 	later_cards.setup(player, hud)
 	add_child(later_cards)
+	var away := AwayPause.new()   # step 485
+	away.held = func(): return menu.visible
+	add_child(away)
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_refresh_gate_portal()
 	var settled := progress.settle_wager()   # step 397: a wager left at a break was cashed out
@@ -474,6 +483,8 @@ func autosave() -> bool:
 	if SaveService.save(progress, save_path):
 		saves_written += 1
 		return true
+	if is_instance_valid(hud):
+		hud.message("Couldn't save. Your last save is still safe. Is the disk full?", 8.0, true)
 	return false
 
 

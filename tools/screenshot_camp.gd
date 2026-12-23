@@ -251,6 +251,10 @@ func _process(_delta: float) -> bool:
 					inv.add_material(SliceContent.component_id("Greatblade"), 2)
 					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena))
 					m.push(dg.full_name(), func(): return GameMenus._bag_item_page(m, player, dg, arena))
+			"away":   # step 485: the pause when the window or the pad goes away
+				for c in arena.get_children():
+					if c is AwayPause:
+						c.away("pad")
 			"hurt":
 				player.global_position = Vector3(0, 0.1, 212.0)
 				var b: Enemy = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.ELITE)

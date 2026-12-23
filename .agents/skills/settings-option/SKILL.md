@@ -12,8 +12,8 @@ Options are kept in `user://settings.cfg`, apart from the save, so starting over
    its values. A choice gets a `*_NAMES` array (and a values array if it maps to numbers, like `CAMERA_METERS`).
    Read it with `GameSettings.get_value(key)`; never cache it at `_ready` if it can change while playing.
 2. **Clamp:** `_clean()` keeps a bad value from an old or hand-edited file in range. Bools and floats (0..1) are
-   handled, but **every int is clamped to 0..2**: a choice with four or more values needs its own line there
-   (as `colorblind` has), or its top values silently snap back to 2.
+   handled, but **every int is clamped to 0..2**: a choice with more values goes in `CHOICE_COUNTS` (its size then
+   also drives `step_choice`; step 485), or its top values silently snap back to 2.
 3. **Apply live:** if changing it must do something now (a bus volume, the window, the palette), add the key to
    `apply_key()`. Otherwise the reader just reads it each time.
 4. **Row:** add the entry to `OptionRows.options()` (`scripts/ui/option_rows.gd`); the title page and the pause
@@ -30,6 +30,8 @@ Options are kept in `user://settings.cfg`, apart from the save, so starting over
 9. Ship (`verify-and-ship`).
 
 ## Notes
+- Graphics levels live in `GraphicsQuality.LEVELS`; High must stay the approved look. Something that costs a lot goes
+  there, with a unit test in `test_graphics_options.gd`. See a level with `QUALITY=0 tools/sh/render.sh screenshot_field vista <png>`, count it with `bench.sh <scenario> quality=low`.
 - Remembered UI choices that aren't on the Options page (e.g. `bag_sort`) also live in `GameSettings.DEFAULTS`,
   with no row.
 - Colorblind has its own stepper (`step_colorblind`) because it repaints every palette user; copy that pattern
