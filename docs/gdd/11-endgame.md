@@ -199,7 +199,7 @@ co-op runs [their own records, never on the solo board].
 ## Other endgame loops
 - **The Long Wager** ([GDD 23](23-long-wager.md), first playable): endless arena waves for an all-or-nothing pot. Standalone, not part of the Faults ladder.
 - **Overload pushing** (built, step 400, GDD 10): your highest Overload clear per dungeon (unranked; the ranked ladder is the Aether Faults above).
-- **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
+- **Super Elite hunting**: the bestiary counts Super Elite kills per kind (built, step 457; GDD 16). It pays lore only, no rewards (owner's choice).
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.
 - **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is built (step 169; at the Blightwell since step 398, GDD 06); full corruption (above) is built (steps 405-406).
 - **Delta-grade chips**: built in step 433 (GDD 06).

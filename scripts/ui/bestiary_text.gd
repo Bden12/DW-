@@ -2,7 +2,7 @@ class_name BestiaryText
 extends RefCounted
 ## The bestiary's lore (docs/PLAN-bestiary.md): three lines a kind, opened by kills (`Bestiary.steps`).
 ## What the creature is and where it comes from, never how to fight it: that is `CompendiumText.ENEMY_TEXT`.
-## A kind missing here shows its count and no lore. The four regions are written; row B3 adds the rest (the Knellborn, the Lode Warden).
+## A kind missing here shows its count and no lore. Every kind of step 480 is written; a new kind brings its own three lines.
 
 const LORE := {
 	"Gristlehop": ["It hops because the ground hurts it. Nobody has found out why.",
@@ -164,4 +164,20 @@ const LORE := {
 	"Zenith Sovereign": ["It wound the orrery for the sky-folk, every night, for an age. One night it did not hand back the key.",
 		"It grinds starlight to keep the rings turning. What falls from the mill is shards, and now and then somebody like you.",
 		"It never lets the rings stop. In the quiet, it can hear what used to ring here."],
+	# The four Knellborn (docs/PLAN-knellborn.md) and the Lantern Deep's Lode Warden (GDD 20).
+	"Tolmarrow": ["When the great bell broke, one piece sank through the flats. A crab too big for any shell was waiting.",
+		"The bell was silent for years. When it first spoke again, the crab thought it had done something wrong.",
+		"This is what the Leviathan was listening to. The two have never met."],
+	"Bellwether": ["A wether wears the bell so that the flock can follow. It found the largest bell there was.",
+		"It led them under the fen to get them out of the rain. The roof was sound. The ground was not.",
+		"The flock went one at a time, from the back, where it could not hear them over the bell."],
+	"Klaxon": ["The founders dug up a piece of the bell and wanted to hear it. They built something to hit it.",
+		"It was given a switch to start it. The switch to stop it was on order.",
+		"Between blows it waits exactly as long as an answer would take."],
+	"Vesper": ["The last piece did not fall far. A bat found it under the isles, and pulled it over itself like a blanket.",
+		"It calls twice and listens once. That is how bats see, and how bells remember.",
+		"The Sovereign could hear it breathing through the floor, all those years."],
+	"Lode Warden": ["The miners drove their tunnel through its ceiling. They had not asked who else was digging.",
+		"It is blind, and has no use for the lamps. It took them because they were warm.",
+		"All the iron the miners dropped has come to it in the end: picks, nails, and forty-one door keys."],
 }
