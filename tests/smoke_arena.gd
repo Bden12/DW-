@@ -1436,6 +1436,11 @@ func _cycle_weapons(player: PlayerController) -> void:
 			return
 
 
+## Whether the bot leaves this enemy alone (tools/balance_run.gd: one it chased for a minute and never reached).
+func _passes_by(_e: Node3D) -> bool:
+	return false
+
+
 func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 	var best: Node3D = null
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
@@ -1451,6 +1456,8 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 			continue   # a Rootstalker's ridge or a burrower under the ground can't be hit: wait for it to surface
 		if arena.zone == "dungeon" and arena.dungeon is Crucible and (arena.dungeon as Crucible).below(e.global_position) != (arena.dungeon as Crucible).below(player.global_position):
 			continue   # step 294: Specimen Zero stands in the arena under the lift; from the lift's top the bot can't reach it (step 328: only inside the Crucible, its grid means nothing in the field)
+		if _passes_by(e):
+			continue
 		if e is Enemy and e.gated():
 			continue   # step 294: a boss in its elite gate is Immune; the elites it called are the targets
 		if e is Enemy and e.shielded():

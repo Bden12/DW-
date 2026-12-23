@@ -153,6 +153,8 @@ func _process(delta: float) -> bool:
 	_track(player)
 	_track_fight()
 	_track_bosses(delta)
+	if _person:
+		_count_chase(player, delta)
 	if phase == "hard_run":
 		_hard_run(player)
 	return false
@@ -333,6 +335,30 @@ func _person_blow(_w, r: Dictionary) -> void:
 		if _wall > 0 and phase == "dungeon" and room != "N:open" and _falls.filter(func(x): return x.area == room).size() >= _wall:
 			_walled = room
 	_hp = p.hp
+
+
+## An enemy it can't get at (left over the far side of a jump course): after a minute as the nearest one with not a scratch taken,
+## a person walks on. Bosses are never passed by.
+const PASS_AFTER := 60.0
+var _unhurt: Dictionary = {}   # instance id -> [hp, seconds chased]
+var passed_by := 0
+
+
+func _passes_by(e: Node3D) -> bool:
+	return _person and _unhurt.has(e.get_instance_id()) and _unhurt[e.get_instance_id()][1] >= PASS_AFTER
+
+
+func _count_chase(player: PlayerController, delta: float) -> void:
+	var e := _nearest_enemy(player, 22.0) as Enemy
+	if e == null or _boss_nodes.has(e.get_instance_id()):
+		return
+	var id := e.get_instance_id()
+	if not _unhurt.has(id) or _unhurt[id][0] != e.hp:
+		_unhurt[id] = [e.hp, 0.0]
+	_unhurt[id][1] += delta
+	if _unhurt[id][1] >= PASS_AFTER:
+		passed_by += 1
+		print("passed by %s at %s: a minute's chase and not a scratch" % [e.kind, e.global_position])
 
 
 ## A blow either way: opens a fight or keeps it going.
