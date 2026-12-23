@@ -747,3 +747,26 @@ func test_poison_blob_shows_circle_then_pools() -> void:
 	check(after > pools, "it leaves a poison puddle")
 	_free_arena(e)
 	_free([e, pc])
+
+
+## Step 456: coming up (or down) on a player who stands still must not press them through the floor: she is not solid to
+## them until they are clear of her body, and is again after.
+func test_she_passes_through_whoever_she_surfaces_under() -> void:
+	for move in ["_erupt", "_flop"]:
+		var pc := _player(Vector3(0, 0, 0))
+		pc.max_hp = 1.0e6   # it lives through her blow
+		pc.hp = pc.max_hp
+		var e := _boss(Vector3(0, 0, 6), pc)
+		e._leave_reach()
+		e.land_point = Vector3(0, 0, 0)
+		e.call(move)
+		check(e.collision_layer != 0, "%s: she is solid again" % move)
+		check(pc in e.get_collision_exceptions(), "%s: but not to the player under her" % move)
+		check(pc._shove.length() > 1.0, "%s: who is shoved out" % move)
+		pc._shove = Vector3.ZERO
+		e._tick_passing()
+		check(pc._shove.length() > 1.0, "%s: and shoved again while still under her" % move)
+		pc.global_position = Vector3(0, 0, e._clear_radius() + 0.1)
+		e._tick_passing()
+		check(e.get_collision_exceptions().is_empty(), "%s: clear of her, she is solid to them too" % move)
+		_free([e, pc])
