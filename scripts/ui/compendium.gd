@@ -118,6 +118,7 @@ static func blow_on_you(c: Dictionary, e: Dictionary) -> float:
 ## The root page: one row per section.
 static func root(menu: MenuScreen, p: PlayerProgress) -> Array:
 	var c := context(p)
+	c["menu"] = menu   # an enemy page opens its model viewer on it
 	var out: Array = []
 	for s in T.SECTIONS:
 		var id: String = s.id
