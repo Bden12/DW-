@@ -44,6 +44,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import sfx_forge as F  # noqa: E402
 
+F.foley.WAITING = ()   # the page is where waiting sounds get judged
+
 SR = F.SR
 HEAVY = {"greatblade", "warhammer", "mace", "flail", "lance", "breakers"}
 # A new name that takes over a moment another sound covers today: what "Old" plays for it.
@@ -219,11 +221,11 @@ def blow(ev, t, c, kind, args, fam, i, mat="flesh", pitch=1.0, heavy=False, crit
     N = kind == "new"
     g = lambda name, v, p=1.0: get(kind, name, v % 5, args, p)
     ev.append((t, get("old", "swing_" + fam, i % 5, args, pitch), swing - 3) if old_swing and N else (t, g("swing_" + fam, i, pitch), swing))
-    ev += [(t + c, g("hit_" + fam, i, pitch), -2, 1), (t + c + (0.006 if N else 0), g("impact_" + mat, i), -5 if N else -7, 1)]
+    ev += [(t + c, g("hit_" + fam, i, pitch), -2, 1), (t + c, g("impact_" + mat, i), -5 if N else -7, 1)]
     if heavy:
         ev += [(t, g("whoosh_heavy", i, 0.85), -20 if N else -14), (t + c, g("impact_heavy", i), -7 if N else -5, 1)]
     if crit:
-        ev.append((t + c + (0.02 if N else 0), g("crit_ring", i), -7, 1))
+        ev.append((t + c, g("crit_ring", i), -7, 1))
     if kill:
         ev.append((t + c, g("kill", i), -3, 1))
 

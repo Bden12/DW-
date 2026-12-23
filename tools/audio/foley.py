@@ -145,10 +145,13 @@ PILOT = ["swing_longblade", "swing_twinblades", "swing_warhammer", "swing_spear"
 PILOT += ["swing_greatblade", "swing_rapier", "swing_lance", "swing_mace", "swing_flail", "swing_talons", "swing_breakers",
           "hit_greatblade", "hit_rapier", "hit_lance", "hit_mace", "hit_flail", "hit_talons", "hit_breakers",
           "hit_launcher", "hit_lobber", "hit_burner", "fire_launcher", "fire_lobber", "fire_burner",
-          "blast_launcher", "blast_lobber", "whoosh", "whoosh_heavy",
-          "hit_slash", "hit_pierce", "hit_blunt", "hit_crush", "hit_force", "hit_shot"]
-ALIAS = {"hit_slash": "hit_longblade", "hit_pierce": "hit_spear", "hit_blunt": "hit_mace",
-         "hit_crush": "hit_warhammer", "hit_force": "hit_gauntlets", "hit_shot": "hit_handcannon"}
+          "blast_launcher", "blast_lobber", "whoosh", "whoosh_heavy"]
+# Rebuilt but not yet approved by ear: the listening page plays the new one, a bake keeps the old.
+WAITING = ("swing_lance", "hit_lance")
+
+
+def owns(name):
+    return name in PILOT and name not in WAITING
 
 
 # How loud each is to the ear (heard_db), by its role: the blow leads, air and colour stay under it.
@@ -169,7 +172,6 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
 def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
-    name = ALIAS.get(name, name)
     j = F.jit(rng)
     add, n = F.add, int(1.2 * SR)
     o = np.zeros(n)
@@ -411,7 +413,7 @@ def combat(F, rng, name, variant):
         lay(blade((4500, 9000)), 0.7, pitch=1.15, hp=2600, length=0.4, tau=0.12)
         for i, f in enumerate((2349.3, 3520.0)):
             add(o, F.glass(rng, n, f, 0.16, 0.7, 0.001), 0.012 * i, 0.3)
-        return F.hp(o, 1900, 2)
+        return np.concatenate([np.zeros(int(0.02 * SR)), F.hp(o, 1900, 2)])   # a breath after the blow
     elif name == "hurt":
         # You: a blow heard from inside, dull and close, cloth and breath, your creature's own "hff".
         lay(punches(lo=(0.6, 1)), 0.95, pitch=0.9, hp=60, lp=5000, tau=0.13)
@@ -430,7 +432,10 @@ def combat(F, rng, name, variant):
         return o
     else:
         raise KeyError(name)
-    return glue(snap(o), 1.7)
+    o = glue(snap(o), 1.7)
+    if kind == "impact" and name != "impact_heavy":   # what was struck answers just after the snap
+        o = np.concatenate([np.zeros(int(0.006 * SR)), o])
+    return o
 
 
 def swing_take(pick, src, pitch, length, peak):

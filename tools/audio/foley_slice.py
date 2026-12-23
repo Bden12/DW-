@@ -1,7 +1,9 @@
-"""Slices every source into single events and writes catalogue.json (path, start, end, features)."""
+"""Cuts the CC0 recordings into single events: writes catalogue.json (path, start, end, features) beside them.
+  python -I tools/audio/foley_slice.py [SOURCES]     (default SF_SOUND_SOURCES, else D:/CLAUDESF/sound-sources)
+foley.py reads it. The packs and their licences: docs/audio/README.md 1h."""
 import os, json, sys, numpy as np, soundfile as sf
 from scipy import signal
-R=os.path.dirname(os.path.abspath(__file__)); cat=[]
+R=sys.argv[1] if len(sys.argv)>1 else os.environ.get("SF_SOUND_SOURCES","D:/CLAUDESF/sound-sources"); cat=[]
 for d,_,fs in os.walk(R):
     if "_archives" in d: continue
     for f in fs:

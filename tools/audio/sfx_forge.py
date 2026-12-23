@@ -1599,7 +1599,7 @@ def target_loudness(name):
 
 def render(name, variant):
     rng = np.random.default_rng(zlib.crc32(name.encode()) * 31 + variant * 7919 + 17)
-    if FOLEY and name in foley.PILOT:
+    if FOLEY and foley.owns(name):
         x = room(rng, norm(foley.combat(sys.modules[__name__], rng, name, variant)), 0.08 if name.startswith(("hit", "impact", "swing")) else 0.16, 0.07)
     elif name.startswith("step_"):
         x = footstep(rng, name[5:])
@@ -1628,8 +1628,8 @@ def render(name, variant):
         x = sat(norm(x), 1.15)   # round 3: cleaner (was 1.3)
         x = room(rng, x, 0.09 if name.startswith(("hit", "impact")) else 0.14, 0.1)
     x = finish(x)
-    if FOLEY and name in foley.PILOT:
-        x *= 10 ** ((foley.HEARD.get(foley.ALIAS.get(name, name), -14.5) - foley.heard_db(x)) / 20)
+    if FOLEY and foley.owns(name):
+        x *= 10 ** ((foley.HEARD.get(name, -14.5) - foley.heard_db(x)) / 20)
     else:
         x *= 10 ** ((target_loudness(name) - short_rms_db(x)) / 20)
     if np.max(np.abs(x)) > 0.97:
@@ -1649,7 +1649,9 @@ def main(argv):
         else:
             names.append(a)
         i += 1
-    names = names or SOUNDS
+    names = names or [n for n in SOUNDS if n not in STATUS]   # STATUS isn't approved yet (step 412)
+    if FOLEY and any(foley.owns(n) for n in names) and not os.path.exists(os.path.join(foley.SRC, "catalogue.json")):
+        sys.exit("These need the CC0 recordings (docs/audio/README.md 1h): set SF_SOUND_SOURCES, or bake other names.")
     os.makedirs(out, exist_ok=True)
     for name in names:
         for v in range(STEP_VARIANTS if name.startswith("step_") else VARIANTS):
