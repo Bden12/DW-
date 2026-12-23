@@ -2,7 +2,7 @@
 Branch: a new `claude/<topic>` from main (steps 427, 434 and 438, rows K1 to K3, are merged)
 Model/effort suggested: big, because the last floor is a new boss, three new puzzles, a look of its own and The Whole Bell
 ## Done (verified)
-- K1: the shared kit, the Sunken Belfry, Tolmarrow. K2: the Wether Barrow, Bellwether. K3: the Strike Floor, Klaxon - VERIFIED_LINE
+- K1: the shared kit, the Sunken Belfry, Tolmarrow. K2: the Wether Barrow, Bellwether. K3: the Strike Floor, Klaxon - unit 2096 tests, 0 failures; `--split` all PASS; `--at below` 11 PASS on all three floors; hitbox audit 0 flagged
 ## Not done / rough
 - K4 Nadir + Vesper + The Whole Bell, K5 the Knellborn in other modes (`docs/PLAN-knellborn.md`)
 - Nobody has played the Barrow or the Strike Floor as a person. Best guesses: how hard the flock is to herd, the lanterns' glow (`GraveLanterns.GLOW`), how long the Test Circuit takes to read, the Hammer Line's
