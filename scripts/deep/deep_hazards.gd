@@ -34,6 +34,8 @@ static func count(map: Dictionary) -> int:
 ## [{"what", "at": Vector3, "along": radians, "offset": seconds}], for a segment whose rules are prepared.
 static func place(seg: DeepSegment) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	for h: Array in seg.map.get("hazards", []):      # a hand-made map says where
+		out.append({"what": StringName(h[0]), "at": seg.spot(h[1], h[2]), "along": deg_to_rad(h[3]), "offset": h[4]})
 	if not seg.map.has("depth") or seg.map.has("hall"):      # the Warden brings its own
 		return out
 	var rng := RandomNumberGenerator.new()

@@ -269,8 +269,8 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
     seed are built (step 408); the chart you pick from, its great lamps and its glowmoss cost too (step 413); the biomes and their hazards (step 422).*
 15. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
     scaling and loot. *Marrow, his upgrades, glowseeds and blast caps are built (step 409), glowmoss and depth scaling too (step 413).*
-16. **The Drowned Gate and the Lode Warden:** *the boss and its hall are built (step 435)*; next the short dungeon that leads to it,
-    which unseals depth 12; its win opens the endless, ranked Deep.
+16. **The Drowned Gate and the Lode Warden:** *built (the boss and its hall, step 435; the dungeon that leads to it, step 441)*.
+    Next: the endless, ranked Deep its win opens.
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
 **Built (steps 121-157; [PLAN-region2.md](PLAN-region2.md)), ahead of Phase 4:** region 2 opens through the

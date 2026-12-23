@@ -238,7 +238,7 @@ func _draw_mouth(at: Vector2) -> void:
 func _draw_cave(id: int, st: DeepChart.State, f: Font) -> void:
 	var at := spot(id, size)
 	var kind: StringName = _chart[id].kind
-	if kind == DeepChart.SHUT:
+	if kind == DeepChart.SHUT and st == DeepChart.State.DARK:      # the one place you can see from anywhere
 		draw_circle(at, R + 5.0, UiStyle.INK)
 		draw_arc(at, R + 5.0, 0.0, TAU, 40, UiStyle.DIM, 2.0, true)
 		mark(self, at, kind, UiStyle.DIM)
