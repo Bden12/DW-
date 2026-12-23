@@ -165,8 +165,8 @@ const SOUNDS := {
 	"sac_pop": 0.5, "cache_grow": 1.0, "plinth_build": 0.55, "plinth_upgrade": 0.6, "plinth_sell": 0.4,
 	# Step 449: the sieges' own: wards firing and choked, the lab's fence and drop pods, the Door Core.
 	"siege_frost": 0.55, "siege_spark": 0.4, "siege_ember": 0.75, "siege_thorn": 0.6, "siege_sentinel": 0.45, "choke_rot": 0.9,
-	"choke_cables": 0.85, "fence_up": 0.95, "drop_fall": 1.5, "drop_land": 1.4, "core_rise": 2.15, "core_tell": 0.95,
-	"core_open": 1.2, "core_blast": 0.9, "core_lash": 0.7, "core_beam": 0.9, "core_reboot": 2.0, "core_surge": 1.3,
+	"choke_cables": 0.85, "fence_up": 0.95, "drop_fall": 1.5, "drop_land": 1.4, "core_rise": 2.2, "core_tell": 0.95,
+	"core_open": 1.2, "core_blast": 0.9, "core_lash": 0.7, "core_beam": 0.9, "core_reboot": 2.2, "core_surge": 1.3,
 	"core_cap": 0.9,
 }
 ## Surfaces footsteps know (step_<surface>).
