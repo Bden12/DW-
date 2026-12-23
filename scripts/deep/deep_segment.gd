@@ -6,6 +6,7 @@ extends Node3D
 
 const LAMP_RADIUS := 4.5              # a waylamp's safe circle
 const STEAD_RADIUS := 11.0            # the lampstead's, once the beetle has lit it
+const STEAD_ENERGY := 2.4     # each of its four lamps, lit
 
 ## Pieces you walk round: [radius, height] of their solid middle, at size 1.
 const SOLID := {"column": [0.75, 3.0], "hoist": [1.15, 2.0], "cart": [0.8, 1.1], "cart_wreck": [0.75, 0.9]}
@@ -325,7 +326,7 @@ func light_stead() -> void:
 		var t := create_tween()
 		t.tween_interval(0.28 * i + 0.01)
 		t.tween_callback(Sfx.play.bind("lamp_catch", stead_lamps[i].global_position, -3.0, 1.0 + 0.06 * i))
-		t.tween_property(stead_lamps[i], "light_energy", 2.4, 0.5).set_trans(Tween.TRANS_BACK)
+		t.tween_property(stead_lamps[i], "light_energy", STEAD_ENERGY, 0.5).set_trans(Tween.TRANS_BACK)
 	if stead_circle.is_empty():
 		return
 	create_tween().tween_method(func(v: float) -> void: stead_circle.power = v, 0.0, 1.0, 1.4).set_trans(Tween.TRANS_CUBIC)

@@ -16,7 +16,7 @@ const TOP := Color(0.085, 0.062, 0.045)
 const BOTTOM := Color(0.03, 0.02, 0.06)
 const ROCK := Color(0.012, 0.012, 0.02)
 const LEGEND := [DeepChart.CACHE, DeepChart.VEIN, DeepChart.DEN, DeepChart.LAMP]
-const LEGEND_BELOW := [DeepChart.CACHE, DeepChart.VEIN, DeepChart.DEN, DeepChart.LAMP, DeepChart.HAZARD]      # once your chart goes on past the Gate
+const LEGEND_BELOW := [DeepChart.CACHE, DeepChart.VEIN, DeepChart.DEN, DeepChart.LAMP, DeepChart.HAZARD, DeepChart.COLOSSUS]      # once your chart goes on past the Gate
 
 var entries: Array = []
 var focus := 0
@@ -178,7 +178,7 @@ func _draw() -> void:
 		_glow(mouth, 84.0, 0.5)
 	for id: int in near:
 		if states[id] == DeepChart.State.HELD:
-			_glow(_at(id), 104.0 if _chart[id].kind == DeepChart.LAMP else 62.0, 0.5)
+			_glow(_at(id), 104.0 if DeepChart.starts_here(_chart[id]) else 62.0, 0.5)
 	for id: int in near:
 		if _chart[id].depth == 1:
 			_road(mouth, _at(id), 4 if states[id] == DeepChart.State.HELD else (2 if states[id] == DeepChart.State.OPEN else 1))
@@ -422,6 +422,11 @@ static func mark(ci: CanvasItem, at: Vector2, kind: StringName, col: Color) -> v
 			ci.draw_line(at + Vector2(-6.5, -6), at + Vector2(6.5, -6), col, 2.0, true)
 			ci.draw_line(at + Vector2(-6.5, 7), at + Vector2(6.5, 7), col, 2.0, true)
 			ci.draw_circle(at + Vector2(0, 1), 2.4, col)
+		DeepChart.COLOSSUS:      # a wide mouth of teeth under a lamp on a stalk
+			ci.draw_arc(at + Vector2(0, 0.5), 8.0, 0.0, PI, 16, col, 2.2, true)
+			ci.draw_polyline(PackedVector2Array([at + Vector2(-8, 0.5), at + Vector2(-5, 4), at + Vector2(-2.5, 0.5), at + Vector2(0, 4), at + Vector2(2.5, 0.5), at + Vector2(5, 4), at + Vector2(8, 0.5)]), col, 1.8, true)
+			ci.draw_arc(at + Vector2(-1.5, -3), 4.5, -PI, -PI * 0.25, 10, col, 1.8, true)
+			ci.draw_circle(at + Vector2(3.4, -5.6), 2.2, col)
 		DeepChart.HAZARD:
 			for y in [-5.0, 1.0, 7.0]:
 				ci.draw_polyline(PackedVector2Array([at + Vector2(-8, y), at + Vector2(-4, y - 4), at + Vector2(0, y), at + Vector2(4, y - 4), at + Vector2(8, y)]), col, 2.0, true)

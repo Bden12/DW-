@@ -76,6 +76,7 @@ func _land() -> void:
 	if id == DeepShop.SEED:
 		left = burn
 		circle = light.add_lamp(self, radius, 0.0)
+		add_to_group(Wickgulper.SEEDS)      # what it hunts
 		Sfx.play("seed_wake", global_position)
 		RewardFx.ring(get_parent(), global_position, DeepKit.MOSS, radius, 0.55)
 		RewardFx.burst(get_parent(), global_position + Vector3(0, 0.3, 0), DeepKit.MOSS, 14, 2.6, 1.0)

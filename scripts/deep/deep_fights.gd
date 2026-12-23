@@ -35,6 +35,8 @@ const STANDS := [
 ## What the Drowned Gate's third lamp wakes (step 441).
 const GATE_LAMP := [[{"kind": "Siltmaw", "count": 2, "style": "burrow"}, {"kind": "Gristlehop", "count": 2, "style": "rise"}],
 	[{"kind": "Rustcarapace", "count": 1, "style": "burrow", "variant": Enums.Variant.ELITE}, {"kind": "Hexlantern", "count": 1, "style": "rise"}]]
+## A colossus cave's last stand (step 477): it alone.
+const COLOSSUS := "Wickgulper"
 ## Asleep in the dark pockets.
 const LURKS := [
 	[[{"kind": "Gristlehop", "count": 2, "style": "rise"}]],

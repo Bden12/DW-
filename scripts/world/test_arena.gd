@@ -1358,6 +1358,10 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 			hud.banner(dungeon.boss_title)
 			get_tree().create_timer(2.0, false).timeout.connect(func(): hud.banner(""))
 			return
+		if in_deep() and r == (dungeon as DeepDungeon).stead and (dungeon as DeepDungeon).kind == DeepChart.COLOSSUS:
+			_brief_banner(dungeon.boss_title)
+			_stinger(&"ambush")
+			return
 		if in_deep():
 			hud.message("The walls wake! Fight in the light.", 3.0)
 			_stinger(&"ambush")
@@ -1570,6 +1574,8 @@ func _track_enemy(e: Enemy) -> void:
 			UnderTrip.track(self, e)
 		elif e is LodeWarden:
 			_track_warden(e)
+		elif e is Wickgulper:
+			_track_gulper(e)
 		elif e is SpireLeviathan:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -1653,6 +1659,14 @@ func _award_xp(xp: int) -> void:
 
 
 ## Step 435: what the fight under the Drowned Gate says as it turns.
+func _track_gulper(w: Wickgulper) -> void:
+	w.choked.connect(func(): hud.message("It swallowed the seed and chokes on it! Strike while its throat glows.", 5.0), CONNECT_ONE_SHOT)
+	w.lure_broke.connect(func(): hud.message("Its lure lies burning on the floor: a small light of your own. It lunges shorter without it.", 6.0))
+	w.phase_changed.connect(func(_ph):
+		_stinger(&"boss_phase")
+		hud.message("It drinks the lamp low and goes into the dark. Watch for its lure: a red lane shows where it comes in.", 6.0))
+
+
 func _track_warden(w: LodeWarden) -> void:
 	w.caught_fast.connect(func(_i): hud.message("The iron post holds it by the back! Strike while it hangs there.", 5.0), CONNECT_ONE_SHOT)
 	w.lamp_broke.connect(func(left):
@@ -1739,6 +1753,9 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 	match e.kind:
 		"Custodian":
 			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
+		"Wickgulper":   # the Deep's own stand pays the glass, the chest and the way up (DeepDungeon._win), and its Fault Key _on_deep_held
+			progress.add_kill(&"wickgulper")
+			hud.boss = null
 		"Thornwarden":
 			progress.add_kill(&"thornwarden")   # its room's clearing drops the Rot Key (BlightrootHollow)
 		"Patient Nine":
@@ -2486,12 +2503,20 @@ func deep_level() -> int:
 func _on_deep_held() -> void:
 	var d := dungeon as DeepDungeon
 	var fresh := DeepChart.hold(progress, d.cave)
+	var key := DeepChart.overload(d.depth) if d.kind == DeepChart.COLOSSUS and d.mode == OverloadLadder.BASE_MODE else 0
+	if key > 0 and not FaultRun.give_key(progress, key):
+		key = 0
 	var deepest := DeepChart.record(progress, d.cave, player.form.display_name, player.weapon_item.display_name() if player.weapon_item != null else "bare claws")
 	autosave()
 	_stinger(&"cleared")
 	if d.hall != null:
 		_brief_banner("The great lamps are home")
 		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. Climb out here, or feed the Glimmerwick and go on.", 9.0, true)
+		return
+	if d.kind == DeepChart.COLOSSUS:
+		_brief_banner("The Wickgulper is down")
+		hud.message("%s%s Climb out here, or feed the Glimmerwick and go on." % ["It held a Fault Key: yours opens tier %d now. " % key if key > 0 else "",
+			"The Glimmerwick can start from this lamp from now on." if fresh else "You held the light."], 9.0, true)
 		return
 	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
 	if deepest:

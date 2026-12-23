@@ -139,6 +139,8 @@ const SOUNDS := {
 	# hum, its roar, its run and its skid, claws on stone, its hands coming down, digging, the iron thrown off.
 	"lamp_burst": 1.0, "post_fall": 1.5, "iron_fly": 0.6, "lode_clang": 1.3, "lamp_roll": 1.3, "lode_hum": 5.1, "pipe_groan": 1.3, "pipe_slam": 1.3, "organ_draw": 1.5, "organ_blow": 2.4, "gate_lock": 2.1, "gate_open": 4.4, "flame_take": 0.8, "flame_gutter": 0.5, "flame_out": 0.8, "lode_roar": 2.0, "lode_run": 1.1,
 	"lode_skid": 0.9, "lode_rake": 0.55, "lode_slam": 1.3, "lode_dig": 1.1, "iron_burst": 1.4,
+	# Step 477 (the Wickgulper): gathering itself, the lunge, the Gulp's wind, its jaws, a seed going down, its belly on the floor, its roar.
+	"wick_growl": 1.1, "wick_lunge": 1.0, "wick_inhale": 1.7, "wick_bite": 0.4, "wick_swallow": 1.4, "wick_flop": 1.1, "wick_roar": 1.8,
 	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
 	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
 	"sun_beam": 0.7, "sun_flare_warn": 1.0, "sun_flare": 1.0,
@@ -964,6 +966,53 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			for i in 5:
 				_ring(buf, 0.03 * i, j.call(420.0 + 170.0 * i, 0.05), 0.18, 0.16)
 			_noise_band(buf, rng, 0.02, j.call(0.22), 400.0, 3000.0, 0.45)
+		"wick_growl":
+			# It gathers itself: a wet rattle low in a very big throat, bubbles going up through it.
+			_swell(buf, 0.0, j.call(0.9), 0.55, j.call(58.0, 0.03), j.call(74.0, 0.03), 0.7, 0.6)
+			for i in 9:
+				_thump_at(buf, 0.05 + i * 0.09 + rng.randf() * 0.02, j.call(150.0), 82.0, 0.028, 0.26 + 0.02 * i)
+			for i in 5:
+				_ring(buf, 0.12 + i * 0.15 + rng.randf() * 0.05, j.call(310.0 + 60.0 * i), 0.05, 0.1)
+		"wick_lunge":
+			# All of it at once down the lane: a slap off the stone, wet belly sliding, air shoved ahead of an open mouth.
+			_thump(buf, j.call(92.0), 40.0, j.call(0.16), 0.9)
+			_noise_band(buf, rng, 0.02, j.call(0.34), 180.0, 1300.0, 0.5)
+			_sweep_air(buf, rng, 0.0, j.call(0.8), j.call(260.0), j.call(1200.0), 0.6)
+			_grains(buf, rng, 0.05, j.call(0.6), 22, j.call(1500.0), 0.2)
+		"wick_inhale":
+			# The Gulp, as long as it draws: a wind into a hollow throat, rising, a low note in the hollow.
+			_sweep_air(buf, rng, 0.0, j.call(1.55, 0.02), j.call(180.0), j.call(1500.0), 0.8)
+			_swell(buf, 0.1, 1.45, 0.85, j.call(82.0, 0.02), j.call(134.0, 0.02), 1.4, 0.4)
+			_swell(buf, 0.1, 1.45, 0.85, j.call(123.0, 0.02), j.call(205.0, 0.02), 1.6, 0.18)
+		"wick_bite":
+			# The jaws meet: a wet clap with teeth in it.
+			_thump(buf, j.call(130.0), 52.0, j.call(0.1), 0.9)
+			_transient(buf, rng, j.call(0.004), 1900.0, 0.8)
+			for i in 4:
+				_transient_at(buf, rng, 0.012 + 0.014 * i, 0.002, 3400.0, 0.3)
+			_noise_band(buf, rng, 0.02, j.call(0.09), 300.0, 1700.0, 0.4)
+		"wick_swallow":
+			# A burning seed goes down: a gulp, the fire muffled in its gullet, a cough that will not shift it.
+			_thump_at(buf, 0.0, j.call(210.0), 90.0, 0.07, 0.8)
+			_ring(buf, 0.06, j.call(260.0), 0.09, 0.3)
+			_noise_band(buf, rng, 0.12, j.call(0.5), 90.0, 420.0, 0.45)
+			for i in 3:
+				var at: float = 0.42 + 0.3 * i
+				_thump_at(buf, at, j.call(120.0), 60.0, 0.08, 0.7 - 0.12 * i)
+				_noise_band(buf, rng, at, 0.09, 280.0, 1500.0, 0.4 - 0.08 * i)
+		"wick_flop":
+			# Its whole belly on the floor: a flat wet slab of a blow, the cave knocked under it.
+			_thump(buf, j.call(80.0), 30.0, j.call(0.24), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.16), 200.0, 2200.0, 0.7)
+			_thump_at(buf, 0.12, j.call(62.0), 32.0, j.call(0.16), 0.4)
+			_grains(buf, rng, 0.06, j.call(0.7), 30, j.call(1300.0), 0.24)
+		"wick_roar":
+			# It puts the light out: a bellow with water in it, falling away into a hollow groan.
+			_swell(buf, 0.0, j.call(1.5, 0.04), 0.22, j.call(92.0, 0.03), j.call(52.0, 0.03), 0.8, 0.7)
+			_swell(buf, 0.04, j.call(1.4, 0.04), 0.24, j.call(139.0, 0.03), j.call(80.0, 0.03), 0.8, 0.35)
+			for i in 12:
+				_thump_at(buf, 0.05 + i * 0.09, j.call(170.0), 90.0, 0.035, 0.28 * (1.0 - i / 14.0))
+			_sweep_air(buf, rng, 0.03, j.call(1.5), j.call(1200.0), j.call(220.0), 0.5)
 		"crystal_groan":
 			# A fang about to let go: a thin glass whine bending up, ticks of it cracking, grit coming down.
 			_swell(buf, 0.0, j.call(1.0), 0.7, j.call(880.0, 0.03), j.call(1180.0, 0.03), 0.3, 0.2)

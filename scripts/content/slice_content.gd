@@ -563,6 +563,10 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"lodestone_tooth", "Lodestone Tooth", "Charged blows on Elites and stronger Expose them",
 		&"lode_warden", "Lode Warden", {"trigger": "charged", "conds": [{"k": "elite"}],
 		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
+	# Step 477: the Wickgulper's unique: what it swallowed, still burning.
+	out.append(_unique(&"swallowed_ember", "Swallowed Ember", "Charged blows burst: 0.8x STR round the enemy, and it Burns",
+		&"wickgulper", "Wickgulper", {"trigger": "charged", "effect": {"kind": "nova", "at": "enemy", "radius": 4.0, "mult": 0.8,
+		"status": Enums.Status.BURN}}))
 	# Step 434: Bellwether's two uniques: poison that spreads by itself, and a ward for a build that poisons.
 	out.append(_unique(&"shepherds_crook", "Shepherd's Crook", "Killing a Poisoned enemy bursts it: 1.4x STR round it, and it Poisons",
 		&"bellwether", "Bellwether", {"trigger": "kill", "conds": [{"k": "enemy_has", "status": Enums.Status.POISON}],
@@ -961,6 +965,11 @@ const BOSSES := {
 	"Lode Warden":     {"role": "boss", "element": Enums.Element.GROUND, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color("b8b4a4"), "speed": 0.0, "radius": 2.8, "hit": 3.5, "height": 4.0, "reward": 30.0},
+	# Step 477 (GDD 20): the Lantern Deep's colossus, the mini-boss of every tenth depth below the Gate; Wickgulper drives it. The Sluiceguard's
+	# row, scaled by Tuning.WG_*.
+	"Wickgulper":      {"role": "melee", "element": Enums.Element.DARK, "boss": "mini_boss",
+		"stats": [1300, 0, 30, 85, 60, 20, 40], "growth": [110, 0, 2.8, 3.5, 2.5, 1.0, 0.8],
+		"color": Color("c4b9ac"), "speed": 0.0, "radius": 1.5, "hit": 2.4, "height": 3.0, "reward": 10.0},
 	# Step 434 (PLAN-knellborn row K2): the Knellborn under Blightroot Hollow, a colossal rotting ram with its piece of the bell at its throat;
 	# Bellwether drives it. Tolmarrow's row.
 	"Bellwether":      {"role": "boss", "element": Enums.Element.DARK, "boss": "boss",
@@ -1012,6 +1021,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Astrarch": return Astrarch.new()
 		"Tolmarrow": return Tolmarrow.new()
 		"Lode Warden": return LodeWarden.new()
+		"Wickgulper": return Wickgulper.new()
 		"Bellwether": return Bellwether.new()
 		"Klaxon": return Klaxon.new()
 		"Vesper": return Vesper.new()

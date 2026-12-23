@@ -37,6 +37,7 @@ const CLIPS := {
 	"Solarch": [["so_crouch", 0.8], ["so_leap", 0.7], ["so_land", 0.6]],
 	"Tolmarrow": [["tm_raise", 0.95], ["tm_slam", 0.4], ["tm_up", 0.5]],
 	"Lode Warden": [["lw_cock", 0.9], ["lw_rake", 0.6]],
+	"Wickgulper": [["wg_coil", 1.0], ["wg_run", 0.6], ["wg_sprawl", 0.8]],
 	"Bellwether": [["be_rear", 0.95], ["be_hook", 0.4], ["be_up", 0.5]],
 	"Klaxon": [["kx_open", 0.95], ["kx_snap", 0.4], ["kx_up", 0.5]],
 	"Vesper": [["vs_spread", 0.95], ["vs_cut", 0.4], ["vs_up", 0.5]],

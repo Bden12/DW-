@@ -105,6 +105,14 @@ static func enemy_clips(id: StringName) -> Array:
 				["dive", [[0.0, "lw_dive", 0.8], [0.8, "lw_erupt", 0.6], [1.4, "lw_half", 3.2]], []],
 				["topple", [[0.0, "lw_topple", 5.0]], []],
 				["roar", [[0.0, "lw_roar", 1.8]], []]]
+		&"wickgulper":
+			c = [["lunge", [[0.0, "wg_coil", 1.05], [1.05, "wg_run", 0.7], [1.75, "wg_sprawl", 1.2]], []],
+				["choke", [[0.0, "wg_run", 0.5], [0.5, "wg_choke", 3.5]], []],
+				["gulp", [[0.0, "wg_gape", 1.6], [1.6, "wg_snap", 0.3], [1.9, "wg_shut", 1.2]], []],
+				["flop", [[0.0, "wg_rear", 1.1], [1.1, "wg_flop", 0.2], [1.3, "wg_flat", 1.6]], []],
+				["topple", [[0.0, "wg_topple", 4.0], [4.0, "wg_up", 0.6]], []],
+				["walk", [[0.0, "wg_ready", 2.0]], [[0.0, 3.2]]],
+				["roar", [[0.0, "wg_roar", 1.6]], []]]
 		&"vesper":
 			c = [["cut", [[0.0, "vs_spread", 0.95], [0.95, "vs_cut", 0.4], [1.35, "vs_spent", 2.4], [3.75, "vs_up", 0.5]], []],
 				["resound", [[0.0, "vs_draw", 1.0], [1.0, "vs_sing", 0.7], [1.7, "vs_sing", 0.6], [2.3, "vs_spent", 2.0]], []],

@@ -26,6 +26,7 @@ var hush := DeepHush.new()
 var glass := 0
 var stops: Array[DeepStop] = []
 var stead: DeepStop
+var pouch: DeepPouch            # by a colossus cave's lampstead (step 477)
 var hall: LodeHall              # the Lode Warden's, where the map has one (step 435)
 var gate: DrownedGate           # the doors across the road, and what opens them (step 441; only where the map has them)
 var gate_lamps: Array[GateLamp] = []
@@ -101,6 +102,8 @@ func _build() -> void:
 		var at := seg.road.sample_baked(seg.beetle.halts[i])
 		stops.append(_stop(StringName("deep_%d" % i), at, 24.0, [] if i == gate_stop() else fights.stops[i], true))
 	stead = _boss_hall() if map.has("hall") else _stop(&"deep_stead", seg.place(map.stead), 22.0, fights.stead, true)
+	if kind == DeepChart.COLOSSUS:
+		_put_colossus()
 	for l in map.lurks:
 		var on_lamp: bool = l.size() > 4      # wakes as that gate lamp catches, not as you come near
 		triggers.append(_stop(StringName("deep_lurk_%d" % triggers.size()), seg.spot(l[0], l[1]), l[2] * 2.0, DeepFights.GATE_LAMP if on_lamp else DeepFights.lurk(l[3]), on_lamp))
@@ -120,7 +123,11 @@ func _build() -> void:
 			stops[i].wake())
 	if map.has("gate"):
 		_build_gate()
-	seg.beetle.arrived.connect(func(): _after(1.6, stead.wake))
+	seg.beetle.arrived.connect(func():
+		if kind == DeepChart.COLOSSUS:
+			said.emit("Something has eaten this lamp, and it is still here. It hunts what burns: throw it a glowseed. There are %d in the pouch by the lampstead." % pouch.left
+				if pouch.left > 0 else "Something has eaten this lamp, and it is still here. It hunts what burns: throw it a glowseed.")
+		_after(3.2 if kind == DeepChart.COLOSSUS else 1.6, stead.wake))
 	run_started.connect(seg.beetle.go)
 	run_started.connect(func():
 		for i in triggers.size():
@@ -286,6 +293,78 @@ func _boss_hall() -> DeepStop:
 	return r
 
 
+## The Wickgulper alone in place of the last stand (step 477), as far from the beetle's dock as the cave lets it, and a dead miner's pouch.
+func _put_colossus() -> void:
+	boss_title = "The Wickgulper"
+	var mid := stead.position
+	var at := _clear_spot(mid, 9.0, 5.0, 2.4)
+	stead.waves = [[{"kind": DeepFights.COLOSSUS, "count": 1, "at": at - mid, "style": "burrow"}]]
+	stead.logic = AmbushRoomState.new(1)      # it was built for the last stand's waves
+	pouch = DeepPouch.new()
+	pouch.position = _clear_spot(seg.road.sample_baked(maxf(seg.road.get_baked_length() - 9.0, 0.0)), 4.0, 2.2, 0.9)
+	add_child(pouch)
+	pouch.taken.connect(func(n: int): said.emit("You take %d glowseed%s from the pouch." % [n, "" if n == 1 else "s"] if n > 0 else "You can carry no more glowseeds."))
+
+
+## The clearest floor between `near` and `far` metres of `mid` (this node's space): `room` metres clear if there is any, else the best there is.
+func _clear_spot(mid: Vector3, far: float, near: float, room: float) -> Vector3:
+	var best := mid
+	var most := -INF
+	for ring in 4:
+		var r := lerpf(far, near, ring / 3.0)
+		for i in 16:
+			var p := mid + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0) * r
+			var c := _clearance(p, seg.road.sample_baked(seg.road.get_baked_length()))
+			if seg.road.get_closest_point(p).distance_to(p) < 2.2:
+				c -= 2.0
+			if c > most:
+				most = c
+				best = p
+		if most >= room:
+			break
+	return best
+
+
+## The Wickgulper drinks from the lampstead and the beetle until `share` of their circles is left; 1.0 gives it back.
+func drink(share: float, seconds := 1.4) -> void:
+	for c: Dictionary in [seg.stead_circle, seg.beetle.circle]:
+		if c.is_empty() or c.power <= 0.0 or is_equal_approx(c.power, share):
+			continue
+		if not is_inside_tree() or seconds <= 0.0:
+			c.power = share
+			continue
+		create_tween().tween_method(func(v: float) -> void: c.power = v, float(c.power), share, seconds).set_trans(Tween.TRANS_SINE)
+	if is_inside_tree() and seconds > 0.0:
+		create_tween().tween_property(seg.beetle, "dim", share, seconds)
+		for l in seg.stead_lamps:
+			if l.light_energy > 0.0:
+				create_tween().tween_property(l, "light_energy", DeepSegment.STEAD_ENERGY * share, seconds)
+
+
+## Metres from `p` (world) to the nearest rock, the lampstead or the beetle: - is in one of them.
+func clearance(p: Vector3) -> float:
+	return _clearance(to_local(p), to_local(seg.beetle.global_position))
+
+
+func _clearance(p: Vector3, beetle: Vector3) -> float:
+	var stand := seg.place(map.stead)
+	return minf(-seg.rock.edge_distance(p.x, p.z), minf(Vector2(p.x - stand.x, p.z - stand.z).length() - 1.3, Vector2(p.x - beetle.x, p.z - beetle.z).length() - 2.0))
+
+
+## While it lives and you are near it the camera stands back, as in a boss's room.
+func _view_colossus(p: Node3D) -> void:
+	if kind != DeepChart.COLOSSUS:
+		return
+	var on := not done and stead.alive() > 0 and p.global_position.distance_to(stead.global_position) < 24.0
+	if on == _viewing:
+		return
+	_viewing = on
+	if on:
+		get_tree().call_group("camera_rig", "frame_room", stead.global_position, Vector2.ONE * Tuning.CAMERA_COLOSSUS, 1.0)
+	else:
+		get_tree().call_group("camera_rig", "clear_frame")
+
+
 func _stop(id: StringName, at: Vector3, width: float, waves: Array, sleeps: bool, r := DeepStop.new()) -> DeepStop:
 	r.room_id = id
 	r.size = Vector2.ONE * width if width > 0.0 else HALL
@@ -329,7 +408,7 @@ func _win() -> void:
 	for h: Node in hazards + falls:      # held: the cave is quiet, and the walk to the last seams is yours
 		h.set("active", false) if h is DeepFall else (h as FloorHazard).set_active(false)
 	hush.clear()
-	_gain(DeepChart.glass(Tuning.DEEP_TRIP_GLASS + int({DeepChart.DEN: Tuning.DEEP_DEPTH.den, DeepChart.HAZARD: Tuning.DEEP_DEPTH.bad}.get(kind, 0)), depth))
+	_gain(DeepChart.glass(Tuning.DEEP_TRIP_GLASS + int({DeepChart.DEN: Tuning.DEEP_DEPTH.den, DeepChart.HAZARD: Tuning.DEEP_DEPTH.bad, DeepChart.COLOSSUS: Tuning.DEEP_DEPTH.colossus}.get(kind, 0)), depth))
 	chest = _put_chest(seg.place(map.end_chest), 0.5)
 	if kind in [DeepChart.CACHE, DeepChart.HAZARD]:
 		_put_chest(_beside_chest(), -0.4)
@@ -443,6 +522,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_try_gate()
 	_view_gate(p)
+	_view_colossus(p)
 	if p.is_dead() or done:
 		hush.clear()
 	var lit := done or p.is_dead() or seg.light.light_at(p.global_position) > -SLACK
@@ -495,7 +575,7 @@ func panel_text() -> String:
 	elif seg.beetle.state == Glimmerwick.State.WAIT:
 		out += "Follow the Glimmerwick"
 	elif seg.beetle.state == Glimmerwick.State.DONE:
-		out += "Hold the lampstead" if hall == null else "The Lode Warden"
+		out += "The Wickgulper" if kind == DeepChart.COLOSSUS else "Hold the lampstead" if hall == null else "The Lode Warden"
 	elif gate != null and seg.beetle.state == Glimmerwick.State.HALT and seg.beetle.halted_at() == gate_stop():
 		out += "The doors open" if gate.moving or gate.is_open else "Gate lamps %d / %d" % [lamps_lit(), gate_lamps.size()]
 	else:

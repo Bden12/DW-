@@ -1089,6 +1089,72 @@ const KEYS := {
 		[0.38, {"lean": -0.45, "rise": 0.24, "head": -0.3, "sq": 0.26, "arm": -1.3, "off": -1.3, "stance": 0.5}, "out"],
 		[0.82, {"lean": -0.4, "rise": 0.2, "head": -0.25, "sq": 0.2, "arm": -1.2, "off": -1.4, "stance": 0.5, "twist": 0.08}, "io"],
 		[1.0, {}, "io"]],
+	# --- The Wickgulper (step 477): long and low on its fins, all mouth (its own code moves the jaw and the lure's stalk). Coil (held: gathered back
+	# on its haunches, belly down), run (held: flat out, fins rowing), choke (held: head thrown up, heaving on what it swallowed), sprawl (held:
+	# belly down past its lane, shoving itself up); gape (held: braced, neck out, drawing), snap (contact at once), shut (held: working its jaws);
+	# rear (held: up on its tail, fins wide), flop (contact at once), flat (held: spread out, winded); topple (on its side), up, roar.
+	"wg_ready": [
+		[0.5, {"sq": 0.03, "rise": 0.01, "head": -0.04, "twist": 0.05, "stance": 0.15}, "io"],
+		[1.0, {"sq": -0.01, "head": 0.04, "twist": -0.05, "stance": 0.15}, "io"]],
+	"wg_coil": [
+		[0.35, {"lean": -0.06, "rise": -0.06, "head": 0.1, "sq": -0.08, "lunge": -0.25, "stance": 0.35, "arm": 0.3, "off": 0.3, "twist": 0.08}, "io"],
+		[0.7, {"lean": -0.1, "rise": -0.1, "head": 0.05, "sq": -0.13, "lunge": -0.4, "stance": 0.4, "arm": 0.45, "off": 0.45, "twist": -0.08}, "io"],
+		[1.0, {"lean": -0.12, "rise": -0.12, "head": 0.0, "sq": -0.17, "lunge": -0.5, "stance": 0.45, "arm": 0.55, "off": 0.55}, "io"]],
+	"wg_run": [
+		[0.12, {"lean": 0.12, "rise": 0.04, "head": -0.3, "sq": 0.18, "lunge": 0.4, "arm": -0.8, "off": -0.8}, "out"],
+		[0.4, {"lean": 0.08, "rise": 0.08, "head": -0.35, "sq": 0.08, "lunge": 0.35, "arm": 0.6, "off": 0.6, "roll": 0.05}, "io"],
+		[0.7, {"lean": 0.12, "rise": 0.03, "head": -0.3, "sq": 0.15, "lunge": 0.4, "arm": -0.7, "off": -0.7, "roll": -0.05}, "io"],
+		[1.0, {"lean": 0.08, "rise": 0.05, "head": -0.3, "sq": 0.1, "lunge": 0.35, "arm": 0.4, "off": 0.4}, "io"]],
+	"wg_choke": [
+		[0.08, {"lean": -0.28, "rise": 0.14, "head": -0.55, "sq": 0.16, "arm": -0.6, "off": -0.6, "stance": 0.5}, "out"],
+		[0.2, {"lean": 0.14, "rise": -0.08, "head": 0.3, "sq": -0.15, "arm": 0.3, "off": 0.3, "stance": 0.6, "roll": 0.06}, "in"],
+		[0.34, {"lean": -0.2, "rise": 0.08, "head": -0.45, "sq": 0.14, "arm": -0.4, "off": 0.1, "stance": 0.55, "roll": -0.05}, "io"],
+		[0.48, {"lean": 0.16, "rise": -0.1, "head": 0.35, "sq": -0.16, "arm": 0.35, "off": 0.2, "stance": 0.65, "roll": -0.06}, "in"],
+		[0.62, {"lean": -0.16, "rise": 0.06, "head": -0.4, "sq": 0.12, "arm": 0.1, "off": -0.4, "stance": 0.55, "roll": 0.05}, "io"],
+		[0.76, {"lean": 0.14, "rise": -0.09, "head": 0.3, "sq": -0.13, "arm": 0.3, "off": 0.3, "stance": 0.65}, "in"],
+		[0.9, {"rise": -0.05, "head": 0.15, "sq": -0.04, "stance": 0.5}, "io"],
+		[1.0, {"stance": 0.3}, "io"]],
+	"wg_sprawl": [
+		[0.15, {"lean": 0.2, "rise": -0.16, "head": 0.15, "sq": -0.16, "lunge": 0.35, "arm": -0.6, "off": -0.6, "stance": 0.7, "roll": 0.08}, "out"],
+		[0.6, {"lean": 0.1, "rise": -0.12, "head": -0.1, "sq": -0.05, "lunge": 0.2, "arm": 0.3, "off": -0.3, "stance": 0.6}, "io"],
+		[1.0, {"stance": 0.25}, "io"]],
+	"wg_gape": [
+		[0.15, {"lean": 0.08, "rise": -0.05, "head": -0.3, "sq": -0.06, "lunge": 0.15, "arm": -0.4, "off": -0.4, "stance": 0.6}, "out"],
+		[0.4, {"lean": 0.04, "rise": 0.0, "head": -0.4, "sq": 0.12, "lunge": 0.1, "arm": -0.5, "off": -0.5, "stance": 0.65, "roll": 0.03}, "io"],
+		[0.7, {"lean": 0.0, "rise": 0.03, "head": -0.45, "sq": 0.18, "lunge": 0.05, "arm": -0.55, "off": -0.55, "stance": 0.7, "roll": -0.03}, "io"],
+		[1.0, {"lean": -0.06, "rise": 0.05, "head": -0.5, "sq": 0.24, "lunge": -0.05, "arm": -0.6, "off": -0.6, "stance": 0.7}, "io"]],
+	"wg_snap": [
+		[0.2, {"lean": 0.2, "rise": -0.06, "head": 0.2, "sq": -0.18, "lunge": 0.55, "arm": 0.4, "off": 0.4, "stance": 0.6}, "in"],
+		[1.0, {"lean": 0.12, "rise": -0.04, "head": 0.1, "sq": -0.08, "lunge": 0.3, "stance": 0.5}, "io"]],
+	"wg_shut": [
+		[0.3, {"lean": 0.06, "rise": -0.04, "head": -0.12, "sq": 0.05, "stance": 0.5, "twist": 0.12}, "io"],
+		[0.6, {"lean": 0.06, "rise": -0.06, "head": 0.12, "sq": -0.05, "stance": 0.5, "twist": -0.1}, "io"],
+		[1.0, {"stance": 0.2}, "io"]],
+	"wg_rear": [
+		[0.45, {"lean": -0.4, "rise": 0.26, "head": 0.15, "sq": 0.12, "stance": 0.4, "arm": -1.1, "off": -1.1}, "io"],
+		[1.0, {"lean": -0.52, "rise": 0.38, "head": 0.25, "sq": 0.18, "stance": 0.45, "arm": -1.4, "off": -1.4}, "io"]],
+	"wg_flop": [
+		[0.18, {"lean": 0.1, "rise": -0.24, "head": -0.1, "sq": -0.32, "stance": 0.8, "arm": 0.2, "off": 0.2, "lunge": 0.2}, "in"],
+		[1.0, {"lean": 0.04, "rise": -0.18, "head": 0.1, "sq": -0.2, "stance": 0.75, "arm": 0.1, "off": 0.1, "lunge": 0.15}, "io"]],
+	"wg_flat": [
+		[0.25, {"rise": -0.2, "head": 0.2, "sq": -0.18, "stance": 0.8, "arm": 0.1, "off": 0.1, "lunge": 0.15}, "io"],
+		[0.55, {"rise": -0.16, "head": 0.08, "sq": -0.04, "stance": 0.8, "arm": -0.2, "off": 0.15, "lunge": 0.1, "roll": 0.05}, "io"],
+		[0.8, {"rise": -0.18, "head": 0.18, "sq": -0.14, "stance": 0.75, "arm": 0.15, "off": -0.2, "lunge": 0.08, "roll": -0.05}, "io"],
+		[1.0, {"stance": 0.3}, "io"]],
+	"wg_topple": [
+		[0.06, {"lean": -0.2, "rise": 0.12, "head": -0.4, "sq": 0.18, "roll": -0.35, "arm": -0.6, "off": -1.0}, "out"],
+		[0.14, {"rise": -0.16, "head": 0.25, "sq": -0.15, "roll": -0.8, "arm": 0.4, "off": -0.6, "stance": 0.7}, "in"],
+		[0.4, {"rise": -0.14, "head": 0.0, "sq": -0.05, "roll": -0.72, "arm": 0.1, "off": -1.0, "stance": 0.5}, "io"],
+		[0.65, {"rise": -0.14, "head": 0.25, "sq": -0.1, "roll": -0.8, "arm": 0.4, "off": -0.4, "stance": 0.75}, "io"],
+		[1.0, {"rise": -0.14, "head": 0.1, "sq": -0.05, "roll": -0.74, "arm": 0.2, "off": -0.9, "stance": 0.55}, "io"]],
+	"wg_up": [
+		[0.5, {"rise": 0.04, "sq": 0.1, "head": -0.2, "stance": 0.4, "roll": 0.05}, "out"],
+		[1.0, {}, "io"]],
+	"wg_roar": [
+		[0.2, {"lean": 0.1, "rise": -0.1, "head": 0.3, "sq": -0.16, "stance": 0.4, "arm": 0.3, "off": 0.3}, "io"],
+		[0.38, {"lean": -0.35, "rise": 0.2, "head": -0.45, "sq": 0.22, "arm": -1.0, "off": -1.0, "stance": 0.5}, "out"],
+		[0.82, {"lean": -0.3, "rise": 0.16, "head": -0.4, "sq": 0.18, "arm": -0.9, "off": -1.1, "stance": 0.5, "twist": 0.08}, "io"],
+		[1.0, {}, "io"]],
 	# --- Bellwether (step 434): a ram (its forelegs are the "arm" channels), a bell before its chest. Rear (held: up on its haunches, head cocked to
 	# one side), the hook (contact at once: down and across), stuck (held: horns in the turf, heaving), paw (held: head low, a foreleg raking), charge
 	# (held: head down, flat out; the gait runs the legs), wall (held: horns in the stone, hauling back), call (held: braced, shaking the bell), bow
@@ -1869,7 +1935,7 @@ const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp"
 	"cx_swipe": 0.25, "cx_slam": 0.7, "vd_rake": 0.22, "vd_drag": 0.4, "pm_lock": 0.9, "pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15, "so_land": 0.15, "as_stamp": 0.15, "zv_strike": 0.15,
 	"dl_swipe": 0.25, "td_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
 
-const HOLDS := ["vs_ready", "vs_spread", "vs_spent", "vs_draw", "vs_call", "vs_tuck", "vs_dive", "vs_fallen", "vs_rear", "vs_stuck", "vs_fold", "lw_scent", "lw_cock", "lw_raise", "lw_brace", "bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "as_starfall", "as_kneel", "as_lines", "as_coil", "as_pinned", "be_charge", "kx_crouch", "kx_dash", "zv_raise", "zv_cast", "zv_lock", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
+const HOLDS := ["vs_ready", "vs_spread", "vs_spent", "vs_draw", "vs_call", "vs_tuck", "vs_dive", "vs_fallen", "vs_rear", "vs_stuck", "vs_fold", "lw_scent", "lw_cock", "lw_raise", "lw_brace", "wg_coil", "wg_gape", "wg_rear", "bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "as_starfall", "as_kneel", "as_lines", "as_coil", "as_pinned", "be_charge", "kx_crouch", "kx_dash", "zv_raise", "zv_cast", "zv_lock", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]

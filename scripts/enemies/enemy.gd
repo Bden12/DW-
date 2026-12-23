@@ -658,6 +658,10 @@ func shows_itself(since: float) -> bool:
 	return not _state in [State.MOVE, State.RECOVER] or Time.get_ticks_msec() - _plate_hurt_ms < since * 1000.0
 
 
+## Set by a boss that goes into the dark on purpose (the Wickgulper's prowl): the Hush may hide it then, as it does any other enemy.
+var hides_in_dark := false
+
+
 ## The dark takes it, or gives it back: its look follows `k` (0..1), its nameplate and its dot on the map go at half way.
 func set_veil(k: float) -> void:
 	if model:

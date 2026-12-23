@@ -676,6 +676,7 @@ const CAMERA_LOOKAHEAD_SPEED := 6.0   # walking speed (m/s) at which the look-ah
 const CAMERA_ROOM_FRAME := 1.05
 ## Blightroot Hollow's big rooms: ~15% less pull-back (playtest: "a LITTLE too much", Step 202).
 const CAMERA_ROOM_FRAME_HOLLOW := 0.9
+const CAMERA_COLOSSUS := 21.0           # metres it stands back for the Wickgulper (step 477)
 const CAMERA_ROOM_FRAME_LODE := 0.8     # the Lode Warden's hall: wide, but dark at its edges, so nothing is lost by standing closer
 ## Gamepad stick: radial deadzone, then a response curve (exponent > 1 = finer near the centre).
 const PAD_DEADZONE := 0.18
@@ -741,7 +742,7 @@ const DEEP_THROW_GAP := 0.6                     # seconds between throws
 const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "most": 8, "start": 6, "price": 5, "bloom": 1, "chest": 2, "kill": [0, 1, 2, 3]}
 ## What a depth adds: Overload levels a depth, the share more every find of deepglass pays, a rich vein's multiplier, and
 ## what beating something big adds to the lampstead's glass.
-const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15, "bad": 15}
+const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15, "bad": 15, "colossus": 40}
 ## Step 422: a cave's hazards: this many, one more a stop, and this many more each depth into its biome.
 const DEEP_HAZARDS := {"base": 3, "deeper": 1}
 ## Step 435 (GDD 20), the Lode Warden, on Specimen Zero's base row. HP x LW_HP_MULT, blows (LW_BLOWS) x LW_DMG_MULT. An opening takes
@@ -798,6 +799,57 @@ const LW_POST_LIGHT := 9.5
 const LW_FREE_LIGHT := 3.6
 const LW_FREE_ROLL := 5.0
 const LW_BACK_LIGHT := [4.0, 7.5]
+## Step 477 (GDD 20), the Wickgulper, on the Sluiceguard's row. HP x WG_HP_MULT, blows (WG_BLOWS) x WG_DMG_MULT; its depth's Overload is on top.
+## An opening takes x WG_OPEN_MULT and fills the gauge x WG_OPEN_GAUGE; the gauge is WG_BREAK_SHARE of its HP, x WG_BREAK_GROWTH a topple. Its
+## lure takes WG_LURE_SHARE of its HP, in openings. Under WG_DARK_HP it goes into the dark. WG_GAP: the quiet between moves by phase.
+const WG_HP_MULT := 6.0
+const WG_DMG_MULT := 1.0
+const WG_OPEN_MULT := 1.5
+const WG_OPEN_GAUGE := 2.0
+const WG_BREAK_SHARE := 0.22
+const WG_BREAK_GROWTH := 1.25
+const WG_LURE_SHARE := 0.14
+const WG_DARK_HP := 0.5
+const WG_DRINK := 0.55                  # what it leaves of the lampstead's circle and the beetle's, as it goes into the dark
+const WG_TOPPLE := 4.0
+const WG_GAP := [1.3, 1.3, 1.0]
+const WG_WALK := 3.2
+const WG_NEAR := 5.0
+const WG_BODY := 1.7                    # metres its middle keeps from rock, the lampstead and the beetle
+const WG_BLOWS := {"lunge": 2.6, "gulp": 2.8, "flop": 2.4}
+## The Lunge: how far it carries (then without the lure), how far off it smells a burning seed, how far ahead of its middle the mouth is and
+## how far to either side of it a seed goes down; WG_CHOKE: how long it is open on a seed, WG_SPRAWL: on nothing.
+const WG_LUNGE_TELL := 1.05
+const WG_LUNGE_NEXT_TELL := 0.8
+const WG_LUNGE_SPEED := 20.0
+const WG_LUNGE_WIDTH := 3.6
+const WG_LUNGE_REACH := Vector2(14.0, 9.5)
+const WG_SCENT := 18.0
+const WG_MOUTH := 2.2
+const WG_BITE := 1.9
+const WG_CHOKE := 3.5
+const WG_SPRAWL := 1.2
+## The Gulp: a cone that draws you at WG_GULP_DRAG m/s (a seed at WG_GULP_SEEDS) from WG_GULP_FIRST s in until it bites; WG_SHUT: open after.
+const WG_GULP_TIME := 1.6
+const WG_GULP_FIRST := 0.35
+const WG_GULP_REACH := 8.5
+const WG_GULP_ANGLE := 75.0
+const WG_GULP_DRAG := 3.4
+const WG_GULP_SEEDS := 4.0
+const WG_GULP_NEAR := 2.4
+const WG_SHUT := 1.2
+const WG_FLOP_TELL := 1.1
+const WG_FLOP_RING := 5.0
+const WG_FLAT := 1.6                    # the flop's opening
+const WG_FALLS := [2, 3, 4]             # what it shakes down, by phase
+## The prowl: how long, how fast, and how far out from you (it goes on out until the light stops).
+const WG_PROWL := 3.0
+const WG_PROWL_SPEED := 8.5
+const WG_PROWL_OUT := Vector2(8.0, 13.0)
+## Light, in metres: a seed burning in its belly, and its lure on the floor. WG_POUCH: the glowseeds by the lampstead.
+const WG_BELLY_LIGHT := 6.0
+const WG_LURE_LIGHT := 4.0
+const WG_POUCH := 2
 const LW_UNDER_LIGHT := 0.7
 ## Step 441, the Drowned Gate. A carried flame burns `flame` s away from any lamp; its circle draws in from `most` to `least` m; a blow costs
 ## it `blow` s, and it warns with `low` s left. `lamp`: the circle of a gate lamp once it is lit; `doors`: the one round the doors with all

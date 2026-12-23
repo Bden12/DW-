@@ -34,6 +34,7 @@ const KNOWN := {
 		"capsule": "step 367: the same ring and tails; the capsule is the robe"},
 	"Solarch": {"capsule": "step 329: the spread wings and the corona mane widen the model; the capsule is the body (a 20 m court)"},
 	"Lode Warden": {"capsule": "step 435: long and low, with a tail; the capsule is as wide as its shoulders, so you can stand at its flanks"},
+	"Wickgulper": {"capsule": "step 477: long and low, with a tail and fins; the capsule is its trunk, so you can stand at its flanks"},
 	"Spire Leviathan": {"hit": "the long snout reaches 1.6 m forward of the capsule (its body is a separate tube)"},
 }
 

@@ -122,6 +122,9 @@ static func all() -> Array:
 			{"shards": 800}, true),
 		_g("lode_lamps", "Give Them Back", "Break all five great lamps off the Lode Warden's back in one fight.", "count", &"lode_lamps", 1,
 			{"shards": 450}, true),
+		# Step 477 (GDD 20): the endless Deep's colossus.
+		_g("wickgulper", "What Ate the Lamps", "Defeat the Wickgulper below the Drowned Gate.", "count", &"wickgulper", 1,
+			{"shards": 800}, true),
 		_g("knell_broken", "Silenced", "Break a Knell before its third toll.", "count", &"knell_broken", 1,
 			{"shards": 600}, true),
 		_g("belfry_fast", "Before the Water Rises", "Clear the Sunken Belfry in 16 minutes.", "clear_under",

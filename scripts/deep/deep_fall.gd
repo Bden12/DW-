@@ -39,6 +39,7 @@ var overload := 0
 var phase_offset := 0.0
 var rest_mult := 1.0
 var active := true
+var single := false
 var hits := 0
 var marks: Array[Vector3] = []    # where they land, from the middle; one ROLL apart
 var _t := 0.0
@@ -62,6 +63,14 @@ static func make(p_kind: Kind, at: Vector3, along: float = 0.0, offset: float = 
 	return f
 
 
+## One that starts to warn `wait` s from now, comes down once, and goes (a boss's cave-in).
+static func once(p_kind: Kind, at: Vector3, along: float, wait: float, p_mode: Enums.Mode, p_overload: int) -> DeepFall:
+	var f := make(p_kind, at, along, 0.0, p_mode, p_overload)
+	f.single = true
+	f.phase_offset = maxf(f.rest() - 0.02 - wait, 0.0)
+	return f
+
+
 func _ready() -> void:
 	add_to_group("hazards")
 	overload = maxi(overload, OverloadLadder.of(self))
@@ -70,6 +79,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	advance(delta)
+	if single and _t >= period() - phase_offset - 0.05:
+		active = false
+		queue_free()
 
 
 func _process(_delta: float) -> void:

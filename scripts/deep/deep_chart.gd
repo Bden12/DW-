@@ -25,6 +25,8 @@ const DEN := &"den"
 const LAMP := &"lamp"
 const SHUT := &"gate"
 const HAZARD := &"hazard"        # only below the Gate (step 460)
+const COLOSSUS := &"colossus"    # every cave of every tenth row below the Gate (step 477)
+const COLOSSUS_ROWS := 10
 const KINDS: Array[StringName] = [ROAD, CACHE, VEIN, DEN, LAMP]      # those of the first twelve depths
 
 enum State { DARK, SEEN, OPEN, HELD }
@@ -61,6 +63,9 @@ static func _add_row(chart: Dictionary, depth: int, seed_value: int) -> void:
 		chart[id] = {"id": id, "depth": depth, "lane": lane, "kind": _kind(depth, rng), "links": [] as Array[int]}
 	if depth % 3 == 0:
 		chart[row[rng.randi_range(0, row.size() - 1)]].kind = LAMP
+	if depth % COLOSSUS_ROWS == 0:      # no way round it, and its dice are rolled as ever, so no road moves
+		for id in row:
+			chart[id].kind = COLOSSUS
 	_zip(chart, above, row, rng)
 	for i in row.size() - 1:
 		if rng.randf() < 0.3:
@@ -176,13 +181,18 @@ static func _is_next(p: PlayerProgress, chart: Dictionary, id: int) -> bool:
 	return chart[id].depth == 1 or chart[id].links.any(func(n: int) -> bool: return is_held(p, n))
 
 
+## Whether the beetle can set off from this cave once you hold it: a great lamp, or a colossus's lampstead.
+static func starts_here(cave: Dictionary) -> bool:
+	return cave.kind in [LAMP, COLOSSUS]
+
+
 ## The held caves the beetle passes through on its way to `id` from the nearest great lamp or the shaft.
 static func walk(p: PlayerProgress, id: int) -> int:
 	var chart := of(p)
 	if not chart.has(id) or chart[id].depth == 1:
 		return 0
 	var far := {}      # held cave -> how many it has walked through once it leaves that one
-	var ring: Array = p.deep_held.filter(func(n: int) -> bool: return n != id and chart[n].kind == LAMP)
+	var ring: Array = p.deep_held.filter(func(n: int) -> bool: return n != id and starts_here(chart[n]))
 	for n in ring:
 		far[n] = 0
 	var steps := 0
@@ -277,7 +287,7 @@ static func glass(n: int, depth: int, rich := false) -> int:
 
 
 static func title(kind: StringName) -> String:
-	return {ROAD: "Old road", CACHE: "Cache", VEIN: "Rich vein", DEN: "Something big", LAMP: "Great lamp", HAZARD: "Bad ground", SHUT: "The Drowned Gate"}[kind]
+	return {ROAD: "Old road", CACHE: "Cache", VEIN: "Rich vein", DEN: "Something big", LAMP: "Great lamp", HAZARD: "Bad ground", COLOSSUS: "Colossus", SHUT: "The Drowned Gate"}[kind]
 
 
 static func about(kind: StringName) -> String:
@@ -288,5 +298,6 @@ static func about(kind: StringName) -> String:
 		DEN: "Something big sleeps by the lampstead. A Super Elite leads the last stand, and it pays extra deepglass.",
 		LAMP: "One of the old great lamps. Light it and the Glimmerwick can start from here: roads past it cost less glowmoss.",
 		HAZARD: "One stretch of the beetle's own road runs over bad ground, and it will not go round. Cross it in the lamp's light. It pays extra deepglass, and a second chest waits at the lampstead.",
+		COLOSSUS: "Something here eats the light. The Wickgulper waits by the lampstead: beat it and the Glimmerwick can start from here, as from a great lamp. It pays a great deal of deepglass, and on Nightmare a Fault Key.",
 		SHUT: "Doors taller than the shaft, and three dead lamps that hold them shut. Bring them a flame. Whatever is behind the doors has eaten every other light down here.",
 	}[kind]

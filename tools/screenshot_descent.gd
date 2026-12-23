@@ -65,7 +65,7 @@ func _process(_delta: float) -> bool:
 				pr.deep_held = [DeepChart.FIRST, 11] as Array[int]
 				for i in 4:
 					var down: Array = DeepChart.of(pr)[at].links.filter(func(k: int) -> bool: return k > at + 5)
-					var lamp := down.filter(func(k: int) -> bool: return DeepChart.of(pr)[k].kind == DeepChart.LAMP)
+					var lamp := down.filter(func(k: int) -> bool: return DeepChart.starts_here(DeepChart.of(pr)[k]))
 					at = lamp[0] if not lamp.is_empty() else down[0]
 					pr.deep_held.append(at)
 				if OS.get_environment("DEPTH") != "":      # the endless Deep: one road held down to there, and a few beside it (step 446)

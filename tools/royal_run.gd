@@ -9,6 +9,7 @@ extends SceneTree
 
 const BOSSES := {"Solarch": 58, "Lunarch": 61, "Astrarch": 61,   # Normal: the band's floor + 3
 	"Tolmarrow": 63,   # step 427: its Hard band + 3 + 3; run it with mode=1
+	"Wickgulper": 60,   # step 477: depth 20 at the levels the endless Deep is met; mode=1 too
 	"Lode Warden": 25,   # step 435: depth 12 at the levels it is first met
 	"Bellwether": 73,   # step 434: its Hard level + 3 + 3; mode=1 too
 	"Vesper": 89,   # step 445: likewise; mode=1 too
@@ -67,6 +68,8 @@ func _fight(kind: String, lv: int, dps: float, hit: float, mode: int) -> void:
 	var e := SliceContent.make_enemy(kind)
 	if kind == "Lode Warden":
 		e.overload = DeepChart.overload(12)
+	if kind == "Wickgulper":
+		e.overload = DeepChart.overload(20)
 	e.setup(kind, lv, Enums.Variant.NORMAL, 7, mode as Enums.Mode)
 	world.add_child(e)
 	e.global_position = Vector3.ZERO

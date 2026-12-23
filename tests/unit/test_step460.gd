@@ -5,8 +5,9 @@ extends TestCase
 const CELL := 0.75             # the walker's grid (m)
 const STEP := 0.17             # and its step (s): 4.4 m/s, where you run at 6
 const BODY := 0.4              # what it keeps clear of a hazard's edge
-## Before this step: every cave of rows 1-45, its kind and its roads, by chart seed.
-const BEFORE := {402: 2585262682, 446001: 3704760841, 7: 2124510909, 90210: 505991660}
+## Before this step: every cave of rows 1-45, its kind and its roads, by chart seed. (Retaken at step 477 with the kinds of rows 20, 30 and 40 left out:
+## those are colossi now. Their roads are the same.)
+const BEFORE := {402: 3310944448, 446001: 920357701, 7: 2098770636, 90210: 3024680889}
 
 
 func _cave(seed_value: int, depth: int, biome: int) -> DeepSegment:
@@ -24,7 +25,7 @@ func test_no_road_and_no_other_cave_changes() -> void:
 		var ids := c.keys().filter(func(i: int) -> bool: return c[i].depth <= 45)      # another test may have drawn it deeper
 		ids.sort()
 		var all := ids.map(func(i: int) -> Array:
-			return [i, "road" if c[i].kind == DeepChart.HAZARD else String(c[i].kind), Array(c[i].links).filter(func(k: int) -> bool: return k < 460)])
+			return [i, "x" if c[i].depth in [20, 30, 40] else "road" if c[i].kind == DeepChart.HAZARD else String(c[i].kind), Array(c[i].links).filter(func(k: int) -> bool: return k < 460)])
 		eq(hash(var_to_str(all)), BEFORE[s], "chart %d, but for old roads gone bad" % s)
 
 

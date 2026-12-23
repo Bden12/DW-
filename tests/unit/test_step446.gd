@@ -58,7 +58,9 @@ func test_growing_it_never_changes_what_is_drawn() -> void:
 		for depth in range(13, 48):
 			var row: Array = long.values().filter(func(c: Dictionary) -> bool: return c.depth == depth)
 			check(row.size() >= 3, "%d caves at depth %d" % [row.size(), depth])
-			if depth % 3 == 0:
+			if depth % DeepChart.COLOSSUS_ROWS == 0:
+				check(row.all(func(c: Dictionary) -> bool: return c.kind == DeepChart.COLOSSUS), "nothing but colossi at depth %d" % depth)
+			elif depth % 3 == 0:
 				eq(row.filter(func(c: Dictionary) -> bool: return c.kind == DeepChart.LAMP).size(), 1, "one great lamp at depth %d" % depth)
 			for c: Dictionary in row:
 				check(c.links.any(func(k: int) -> bool: return long[k].depth == depth + 1), "%d leads down" % c.id)
