@@ -337,6 +337,10 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `cap_blast` | the blast cap going off (step 409) | a hard crack, a deep push of air, rock letting go, the roll back off the walls |
 | `marrow_hum` | Marrow greeting you at his bench (step 409) | two low closed-mouth notes, the creak of a lamp ring |
 | `lamp_work` | one of Marrow's upgrades fitted (step 409) | a brass ratchet, a lid pressed home, a flame coming up warmer |
+| `crystal_groan` | a crystal about to fall in the Deep's Crystal Galleries (step 422) | a thin glass whine bending up, cracking ticks, grit |
+| `crystal_crash` | it lands (step 422) | a deep blow, a hard bright break, splinters ringing away |
+| `roof_groan` | a rockfall starting in the Deep's Fossil Beds (step 422) | a low swelling grind, gravel starting to run |
+| `rock_crash` | each boulder landing (step 422) | a dead heavy thud, a crack of stone, rubble settling |
 | `seam_break` | deepglass broken out of a seam (step 404) | a crack of rock, a bright inharmonic ring, splinters pattering |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |

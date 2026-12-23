@@ -252,6 +252,12 @@ func _gen_run() -> void:
 		_ok(d.map.seed == n, "a generated cave, not the first one")
 		await _frames(60)
 		_ok(d.seg.beetle.state == Glimmerwick.State.WAIT, "the beetle waits")
+		var live := d.hazards.size() + d.falls.size()
+		_ok(d.seg.biome == DeepBiome.at(d.depth) and arena._deep_look == d.seg.biome and live >= 2, "%s, its own air, %d hazards" % [DeepBiome.NAMES[d.seg.biome], live])
+		var struck := [0]
+		d.hazard_hit.connect(func(_h, _q, _a): struck[0] += 1)
+		for f in d.falls:
+			f.hurt.connect(func(_q, _a): struck[0] += 1)
 		_stand(d.seg.road.sample_baked(12.0))
 		await _frames(10)
 		_ok(d.seg.beetle.state == Glimmerwick.State.CRAWL, "and sets off")
@@ -259,7 +265,18 @@ func _gen_run() -> void:
 			var r: Dictionary = await _follow(func(): return d.stops[k].is_cleared(), 120.0)
 			_ok(r.ok and r.seen > 0 and r.rock < -0.6, "stop %d won over %d (%.1f m clear of rock)" % [k + 1, r.seen, -r.rock])
 			await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.CRAWL, 5.0)
+		_ok(struck[0] == 0, "beside the beetle no hazard ever reached you (%d hits)" % struck[0])
 		d.seg.beetle.set_physics_process(false)
+		for h: Node3D in (d.hazards + d.falls).filter(func(x): return x is DeepFall or x.kind != FloorHazard.Kind.MIRE).slice(0, 4):
+			struck[0] = 0
+			_stand(h.to_global(h.marks[0]) if h is DeepFall else h.global_position)
+			for i in 60 * 11:
+				_heal()
+				if struck[0] > 0 or p.statuses.has(Enums.Status.POISON):
+					break
+				await physics_frame
+			_ok(struck[0] > 0 or p.statuses.has(Enums.Status.POISON), "but stand in its %s and you know it" % h.map_kind())
+			p.statuses.clear_debuffs(true)
 		for t in d.triggers:
 			for i in 60 * 30:
 				_heal()

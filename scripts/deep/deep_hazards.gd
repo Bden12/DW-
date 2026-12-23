@@ -2,7 +2,7 @@ class_name DeepHazards
 extends RefCounted
 ## Which hazards a cave of the Lantern Deep has and where (step 422, GDD 20 Biomes): each biome its pair. Drawn from the
 ## cave's own seed, so a cave keeps its hazards. The rules:
-## - the beetle's road is always safe ground: a hazard is what straying costs, never a toll;
+## - the beetle's road, and the ground beside it, is always safe: a hazard is what straying costs, never a toll;
 ## - none where you arrive, at Marrow, by a lamp, a seam, a chest, the way up or the lampstead;
 ## - your first trip (the hand-made cave) has none.
 
@@ -19,7 +19,7 @@ const REACH := {GEYSER: Vector2(1.8, 1.8), MIRE: Vector2(2.9, 2.2), SHOCK: Vecto
 	SPORES: Vector2(2.5, 2.5), ROCKS: Vector2(1.6, 4.1)}
 const PANELS := 3                 # a shock run: this many plates, live one after another
 const PANEL := 2.6
-const ROAD := 1.7                 # metres of the road's middle that stay clear, past a hazard's reach
+const ROAD := 3.0                 # metres either side of the road's middle that stay clear: room to walk beside the beetle
 const KEEP := {"arrive": 11.0, "stead": 10.0, "stop": 3.0, "piece": 1.3, "chest": 2.6}      # and of these
 const APART := 1.4
 const TRIES := 240
