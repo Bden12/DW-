@@ -12,6 +12,15 @@ func _floor(m: Enums.Mode = Enums.Mode.HARD) -> WetherBarrow:
 	return d
 
 
+## As much of TestArena as a boss's death asks of UnderTrip.
+class Scene:
+	extends RefCounted
+	var dungeon: DungeonBase
+	var hud = null
+	func current_def() -> RegionDef:
+		return RegionDef.gloamfen()
+
+
 func _reach(d: WetherBarrow, from: Vector2i) -> Dictionary:
 	var seen := {from: true}
 	var todo: Array[Vector2i] = [from]
@@ -83,6 +92,23 @@ func test_each_puzzle_guards_its_chime() -> void:
 	d.free()
 
 
+func test_a_live_puzzle_is_framed_whole() -> void:
+	var d := _floor()
+	eq(d.puzzle_frame(d.ways.position), [], "asleep: the room's own camera")
+	d.ways.wake()
+	d.flock.wake()
+	eq(d.puzzle_frame(d.ways.position + Vector3(0, 0, 3))[0], d.ways.position)
+	eq(d.puzzle_frame(d.flock.position)[0], d.flock.position)
+	var last := -INF
+	for leg in 3:
+		var f := d.puzzle_frame(d.graves.position + GraveLanterns.lamp_point(leg))
+		check(f[0].x > last and f[1].x <= 20.0, "a stretch at a time (%s)" % [f])
+		last = f[0].x
+	d.ways.done = true
+	eq(d.puzzle_frame(d.ways.position), [], "solved: let go")
+	d.free()
+
+
 # --- The Lost Flock ----------------------------------------------------------------------------------------
 
 func _flock() -> LostFlock:
@@ -115,7 +141,7 @@ func test_the_flock_can_be_driven_in_and_never_leaves_the_yard() -> void:
 		var t := 0.0
 		while not f.done and t < 240.0:
 			var to := f.herd_spot(me) - me
-			me += to.limit_length(5.5 * 0.05)
+			me = f._keep_out(me + to.limit_length(5.5 * 0.05))   # the hurdles stop you too
 			f.advance(0.05, [me])
 			t += 0.05
 			for l in f.lambs:
@@ -280,3 +306,27 @@ func test_the_hollow_knows_its_lower_floor() -> void:
 	for p in GloamMatriarch.pillar_points(Vector3.ZERO):
 		check(at.distance_to(p) > 4.5, "clear of the pillar at %s" % p)
 	check(at.distance_to(Vector3(0, 0, 9)) > 6.0 and absf(at.x) < 12.0, "clear of the portal and the tide")
+
+
+func test_the_matriarchs_death_opens_the_stair() -> void:
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+		var up := BlightrootHollow.new()
+		up.mode = m
+		up.entry_level = 66
+		TestCase.tree.root.add_child(up)
+		var arena := Scene.new()
+		arena.dungeon = up
+		var toad: Enemy = SliceContent.make_enemy("Gloam Matriarch")
+		toad.setup("Gloam Matriarch", 66, Enums.Variant.NORMAL, 0, m)
+		UnderTrip.after_kill(arena, toad, [], Vector3.ZERO)
+		eq(up.find_children("*", "UnderStair", true, false).size(), 0, "no portal yet, no stair")
+		up.open_portal()
+		UnderTrip.after_kill(arena, toad, [], Vector3.ZERO)
+		var stairs := up.get_children().filter(func(c): return c is UnderStair)
+		eq(stairs.size(), 1 if m == Enums.Mode.HARD else 0, "from Hard up (mode %d)" % m)
+		if m == Enums.Mode.HARD:
+			eq(stairs[0].floor_name, "the Wether Barrow")
+			var c := up.layout.cell_of(stairs[0].position)
+			check(up.layout.is_floor(c.x, c.y), "on the hall's floor")
+		toad.free()
+		up.free()

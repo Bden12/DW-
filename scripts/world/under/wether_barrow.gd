@@ -88,6 +88,7 @@ var ways_gate: PuzzleGate
 var hall: AmbushRoom
 var fold_room: AmbushRoom
 var ways_room: AmbushRoom
+var _framed := false
 var spilled_leeches: Array[Enemy] = []
 
 
@@ -263,6 +264,42 @@ func _spill(at: Vector3) -> void:
 		enemy_spawned.emit(e)
 
 
+# --- The camera: a puzzle must be on the screen whole ---------------------------------------------------------------
+
+## What to frame for someone standing at `p`: [centre, size] of the puzzle that is live there ([] none). The plot is framed a stretch at a time.
+func puzzle_frame(p: Vector3) -> Array:
+	var room := ""
+	for ch in ["F", "R", "L"]:
+		if _area(layout.room_rect(ch)).has_point(Vector2(p.x, p.z)):
+			room = ch
+	match room:
+		"F":
+			if flock.awake and not flock.done:
+				return [flock.position, flock.half * 2.0]
+		"R":
+			if ways.awake and not ways.done:
+				return [ways.position, layout.room_size("R")]
+		"L":
+			if not graves.done:
+				var col := GraveLanterns.cell_at(p - graves.position).x
+				var leg := 2 if col >= GraveLanterns.LAMP_COL[2] else (1 if col >= GraveLanterns.LAMP_COL[1] else 0)
+				var a: float = GraveLanterns.LAMP_COL[leg] * GraveLanterns.SLAB
+				var b: float = (GraveLanterns.LEGS[leg][1] + 1) * GraveLanterns.SLAB
+				return [graves.position + Vector3((a + b) * 0.5, 0, 0), Vector2(b - a, GraveLanterns.ROWS * GraveLanterns.SLAB)]
+	return []
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	var p := get_tree().get_first_node_in_group("players") as Node3D
+	var f := puzzle_frame(p.global_position) if p != null else []
+	if not f.is_empty():   # every frame: the yard's own "cleared" lets go of the picture just as the flock wakes
+		get_tree().call_group("camera_rig", "frame_room", to_global(f[0]), f[1], room_frame)
+	elif _framed:
+		get_tree().call_group("camera_rig", "clear_frame")
+	_framed = not f.is_empty()
+
+
 func surface_at(p: Vector3) -> String:
 	var s := super.surface_at(p)
 	if s != "stone":
@@ -299,7 +336,7 @@ func _keep_clear() -> Array[Vector3]:
 
 ## The bot's way: a "do" step is a Callable(player) -> bool, true once done (tests/smoke_under.gd).
 func route() -> Array:
-	var herd := {"at": layout.room_center("F") + Vector3(4, 0, 0), "do": func(_p): return flock.done}
+	var herd := {"at": layout.room_center("F") + Vector3(4, 0, 0), "straight": true, "do": func(_p): return flock.done}
 	flock.bot_wp = herd
 	var out: Array = [
 		{"at": shrine.position + Vector3(-2.5, 0, 0), "action": "shrine", "shrine": 0},

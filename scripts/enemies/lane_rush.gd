@@ -84,6 +84,7 @@ func tick(delta: float) -> void:
 		if _leg_t >= next_tell:
 			running = true
 			_leg_t = 0.0
+			_beat("strike", _active_len())
 			_contact()
 		return
 	var length := maxf(from.distance_to(to), 0.1)

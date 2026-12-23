@@ -109,5 +109,8 @@ void fragment() {
 		vec2 sp = uv * 4.0;
 		vein = cord * step(1.0 - vein_share * 0.6, hash12(floor(sp))) * smoothstep(0.35, 0.15, length(fract(sp) - 0.5)) * 0.45;
 	}
+	if (style == 4) {   // drystone holds no aether
+		vein = 0.0;
+	}
 	EMISSION = vein_color * vein * 1.6;
 }

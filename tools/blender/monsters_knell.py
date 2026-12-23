@@ -9,7 +9,8 @@ import math
 import numpy as np
 
 from kit import Sculpt, Shape, _rot, ball, blob, cyl, limb, rbox, ribbon, tip, torus
-from monsters import BONE, SHELL, chain, side
+from monsters import BONE, FUR, SHELL, chain, side
+from monsters_gloam import drip, jit, roots, shroom
 from monsters_wild import cs, eyes, sn, tup
 
 V = np.array
@@ -17,6 +18,8 @@ BRONZE = (6, 3, 6)
 TONES = {
     "tolmarrow": {"main": ((.34, .4, .36), BRONZE), "belly": ((.5, .42, .38), (14, 14, 14)), "dark": ((.42, .46, .5), SHELL),
                   "accent": ((.5, .42, .3), BRONZE), "metal": ((.42, .36, .3), (26, 6, 26)), "claw": BONE},
+    "bellwether": {"main": ((.5, .47, .38), FUR), "belly": ((.36, .29, .25), FUR), "dark": ((.2, .19, .17), FUR), "accent": ((.5, .44, .33), SHELL),
+                   "metal": ((.44, .4, .24), BRONZE), "claw": BONE},
 }
 
 
@@ -168,3 +171,102 @@ def tolmarrow(c):
     for j in range(2): n.add(tip((-.1, .03, -.38 - .09*j), (-.17, .12, -.35 - .09*j), .034), "claw", k=.01)
     c.sculpt("Arm1", "pincer", n, .006, 900)
     c.paint_hide(TONES["tolmarrow"])
+
+
+def horn(g, s):
+    """One great curled horn: up off the brow, back, down, forward and out, ridged all the way."""
+    P, R = [], []
+    for i in range(19):
+        t = i/18; a = -35 + 480*t; r = .47*(1 - .5*t)
+        P.append(V((s*(.14 + .98*t**.95), -.02 + r*cs(a), .02 + r*sn(a)))); R.append(.15*(1 - t)**.7*min(1., .7 + 4*t) + .016)
+    chain(g, [tup(p) for p in P], R, "accent", .02)
+    for i in range(1, 15):   # ridges
+        u = P[i + 1] - P[i - 1]; u /= np.linalg.norm(u)
+        g.add(cyl(tup(P[i] - u*.014), tup(P[i] + u*.014), R[i]*1.13, .01), "claw" if i % 4 == 0 else "accent", k=.012)
+
+
+def bellwether(c):
+    """The ram that led its flock down and never let it leave: wool gone to felt and root, ribs open on a cold light, the bell still round its neck."""
+    c.detail = 1.0
+
+    def wool(g, n, at, R, seed, r=.1, y0=-.1, skip=None):   # matted locks over an ellipsoid
+        for j in range(n):
+            a = jit(j, seed)*360; h = y0 + jit(j, seed + 1)*(.99 - y0); w = math.sqrt(max(0, 1 - h*h))
+            d = V((sn(a)*w, h, cs(a)*w)); p = V(at) + d*V(R)
+            if skip and skip(p): continue
+            q = r*(.75 + .6*jit(j, seed + 2))
+            g.add(blob(tup(p), (q, q*.78, q*1.05), (0, a, 0)), k=.03)
+            if j % 3 == 0: g.add(tip(tup(p), tup(p + V((d[0]*.12, -.2 - .1*jit(j, seed + 3), d[2]*.12))), q*.6), k=.04)
+    for i in range(2):
+        s = side(c, f"Leg{i}"); g = Sculpt("main")
+        g.add(blob((.0, .04, .02), (.2, .33, .3))); g.add(limb((.02*s, -.14, -.06), (.03*s, -.36, .02), .16, .1), k=.06)
+        g.add(limb((.03*s, -.34, .04), (.03*s, -.46, .13), .085, .066), "dark", k=.03); g.add(limb((.03*s, -.46, .13), (.03*s, -.72, .0), .066, .058), "dark", k=.02)
+        g.add(tip((.03*s, -.44, .13), (.03*s, -.4, .28), .05), "claw", k=.01)
+        for j in range(7): a = 51*j; g.add(tip((.02*s + sn(a)*.1, -.26, .0 + cs(a)*.12), (.03*s + sn(a)*.15, -.5 - .05*(j % 2), .03 + cs(a)*.17), .07), k=.03)
+        for e in (1., -1.): g.add(tip((.03*s + .045*e, -.7, .03), (.03*s + .055*e, -.88, -.13), .1), "dark", k=.012)
+        g.carve(rbox((0, -.96, 0), (.5, .1, .5), 0.), k=.005); c.sculpt(f"Leg{i}", "leg", g, .009, 1500)
+        s = side(c, f"Arm{i}"); a_ = Sculpt("main")
+        a_.add(blob((.0, .0, .02), (.19, .32, .25))); a_.add(limb((0, -.16, .0), (.02*s, -.46, -.03), .14, .085), k=.06); a_.add(ball((.02*s, -.48, -.05), .088), "dark", k=.02)
+        a_.add(limb((.02*s, -.48, -.03), (.02*s, -.88, .02), .068, .06), "dark", k=.02)
+        for j in range(7): a = 51*j; a_.add(tip((.01*s + sn(a)*.09, -.28, cs(a)*.1), (.02*s + sn(a)*.14, -.52 - .05*(j % 2), cs(a)*.15), .07), k=.03)
+        for e in (1., -1.): a_.add(tip((.02*s + .045*e, -.83, .03), (.02*s + .055*e, -1.03, -.13), .1), "dark", k=.012)
+        a_.carve(rbox((0, -1.11, 0), (.5, .09, .5), 0.), k=.005); c.sculpt(f"Arm{i}", "arm", a_, .009, 1500)
+    b = Sculpt("main")
+    b.add(blob((0, .06, .32), (.48, .47, .58))); b.add(blob((0, .16, -.34), (.54, .56, .54)), k=.12); b.add(blob((0, .5, -.34), (.4, .28, .4)), k=.1)
+    b.add(limb((0, .3, -.6), (0, .4, -.92), .32, .22), "dark", k=.08)
+    b.add(blob((0, -.22, .02), (.4, .24, .75)), "belly", k=.05)
+    bare = lambda p: p[0] > .2 and -.3 < p[2] < .42 and p[1] < .42                   # its right flank is open
+    wool(b, 44, (0, .16, -.34), (.55, .57, .52), 3, .12, -.2, bare); wool(b, 38, (0, .08, .34), (.49, .48, .56), 11, .115, -.25, bare); wool(b, 12, (0, .52, -.36), (.38, .28, .38), 23, .12, .1)
+    b.carve(blob((.56, .06, .08), (.26, .31, .34)), k=.02, slot="dark"); b.add(blob((.26, .04, .08), (.12, .22, .27)), "glow", k=.01)
+    for k in range(5):                                                                # ribs over the light
+        z = -.2 + .135*k; chain(b, [(.36, .4, z), (.52, .22, z - .01), (.54, -.0, z + .01), (.42, -.24, z + .03)], [.042, .04, .036, .026], "claw", .012)
+    for k in range(5): b.add(tip((0, .66 - .035*k**1.3, -.08 + .2*k), (0, .84 - .05*k, .0 + .22*k), .075), "claw", k=.02)   # the spine through the wool
+    roots(b, [(-.44, .42, -.62), (-.56, .3, -.2), (-.46, .5, .2), (-.12, .6, .46), (.2, .46, .74)], [.06, .075, .07, .06, .03], 3, slots=("belly", "dark"))
+    roots(b, [(.3, .74, -.62), (.1, .84, -.36), (-.26, .72, -.1), (-.5, .36, .1), (-.46, -.1, .3)], [.045, .06, .06, .05, .025], 3, slots=("belly", "dark"))
+    for (p, r, h) in (((-.34, .62, -.34), .1, .12), ((-.24, .72, -.5), .07, .1), ((-.44, .5, -.12), .075, .1), ((.22, .5, .4), .09, .11), ((.1, .54, .56), .065, .09), ((.32, .42, .52), .06, .08)):
+        shroom(b, p, r, h, (p[0]*.6, 1, p[2]*.2), "accent")
+    for j in range(12): a = 30*j + 9; drip(b, (sn(a)*.42, -.18, cs(a)*.72), .22 + .16*jit(j, 5), .05, "belly" if j % 3 else "dark", (sn(a)*.05, 0, cs(a)*.05))
+    c.sculpt("Hips", "body", b, .011, 8300)
+    k = Sculpt("belly")                                                               # the shepherd's crook, still in its back, a lantern on it
+    chain(k, [(-.1, .56, .02), (-.2, 1.02, .16), (-.27, 1.36, .26)], [.036, .034, .032], "belly", .01)
+    chain(k, [tup((-.27 - .13 + .13*cs(a), 1.36 + .15*sn(a), .26 + .05*sn(a))) for a in range(0, 226, 45)], [.032, .031, .03, .028, .026, .02], "belly", .01)
+    k.add(limb((-.5, 1.3, .24), (-.5, 1.12, .24), .008, .008), "dark", k=.004); k.add(rbox((-.5, 1.03, .24), (.062, .085, .062), .012), "metal", k=.004)
+    for a in range(4): k.carve(rbox((-.5 + .06*sn(90*a), 1.03, .24 + .06*cs(90*a)), (.036, .058, .036), .004), k=.004, slot="dark")
+    k.add(ball((-.5, 1.02, .24), .042), "glow", k=.002); k.add(tip((-.5, 1.1, .24), (-.5, 1.18, .24), .07), "metal", k=.004)
+    c.sculpt("Hips", "crook", k, .006, 1100, max_cell=.01)
+    at, lean = (0, -.74, -1.2), (-13, 0, 0); m = _rot(lean); F = .62                   # the bell, hung out before its chest
+    big = Shape(lambda p: spun(BELL)(((p - V(at)) @ m)/F)*F, V(at) - 1.1, V(at) + 1.1)
+    on = lambda h, a, out=0.: tup(V(at) + m @ (V((sn(a)*(wall(h) + out), h, -cs(a)*(wall(h) + out)))*F))
+    bite = [ball(on(.12, 48), .15), ball(on(.42, 62), .1), ball(on(.05, 82), .12)]
+    p = Sculpt("metal"); p.add(big)
+    for h, r in ((.2, .02), (.29, .012), (1.05, .017)): p.add(torus(tup(V(at) + m @ V((0, h*F, 0))), wall(h)*F + .003, r, lean), "metal", k=.006)
+    p.add(torus(tup(V(at) + m @ V((0, .01, 0))), .97*F, .03, lean), "metal", k=.01)
+    for a in (0, 90): p.add(torus(tup(V(at) + m @ V((0, 1.6*F, 0))), .085, .026, (90, a, 0)), "metal", k=.012)
+    for q in bite: p.carve(q, k=.006, slot="dark")
+    for (h0, a0, h1, a1) in ((.12, 38, .5, 22), (.5, 22, .78, 34), (.5, 22, .92, 4), (.2, -34, .6, -46), (.6, -46, .95, -30)): p.paint(limb(on(h0, a0), on(h1, a1), .021, .014), "glow")
+    for k_ in range(9): a = -72 + 18*k_; p.add(torus(on(.62, a, -.01), .036, .01, (90, -a, 0)), "metal", k=.004)
+    p.add(limb(tup(V(at) + m @ V((0, .7*F, 0))), tup(V(at) + m @ V((0, .05*F, 0))), .025, .03), "dark", k=.004); p.add(ball(tup(V(at) + m @ V((0, -.02, 0))), .11), "dark", k=.02)
+    c.sculpt("Hips", "bellpiece", p, .0085, 3600)
+    y = Sculpt("belly")                                                               # its collar: rope and wood, too tight for years
+    y.add(torus((0, .22, -.78), .36, .075, (62, 0, 0)), "belly"); y.add(torus((0, .22, -.78), .39, .034, (62, 0, 0)), "dark", k=.02)
+    for a in range(0, 360, 45): y.add(tip((sn(a)*.38, .22 + cs(a)*.18, -.8 + cs(a)*.33), (sn(a)*.5, .22 + cs(a)*.26, -.84 + cs(a)*.42), .035), "claw", k=.008)
+    chain(y, [(0, -.0, -.98), (0, .1, -1.18), tup(V(at) + m @ V((0, 1.66*F, 0)))], [.04, .04, .036], "dark", .01)
+    c.sculpt("Hips", "collar", y, .008, 1300)
+    h = Sculpt("dark")
+    h.add(blob((0, .02, .0), (.24, .23, .26))); h.add(limb((0, .02, -.14), (0, -.16, -.5), .19, .115), k=.05); h.add(blob((0, -.18, -.52), (.115, .095, .1)), "belly", k=.03)
+    h.add(limb((0, -.1, -.1), (0, -.24, -.42), .12, .07), "belly", k=.03)
+    h.add(ribbon([(0, .24, -.06), (0, .17, -.24), (0, .02, -.42), (0, -.08, -.56)], (.13, .13, .085, .06), (0, 1, -.75), .035), "claw", k=.012)   # the face worn to bone
+    h.carve(blob((0, -.205, -.52), (.12, .013, .13), (-22, 0, 0)), k=.008, slot="pupil"); h.carve(ball((.045, -.1, -.61), .024), k=.01, slot="pupil", sym=True)
+    for s in (1., -1.):
+        h.add(blob((.16*s, .11, -.22), (.085, .042, .09), (18, -14*s, -26*s)), "claw", k=.014)                                                     # a heavy brow
+        h.add(ribbon([(.2*s, .0, .04), (.4*s, -.1, .02), (.52*s, -.26, .0)], (.05, .075, .012), (0, .5, -1), .02), "main", k=.012)
+        for j in range(3): h.add(tip((.05*s*j, -.27, -.4 + .05*j), (.05*s*j, -.44 + .04*j, -.36 + .06*j), .035), "main", k=.012)                       # beard
+    h.carve(ball((.175, .035, -.27), .062), k=.012, slot="pupil", sym=True)
+    for j in range(7): a = -90 + 30*j; h.add(blob((sn(a)*.15, .22 + .05*cs(a), .02 + .05*(j % 2)), (.09, .075, .09)), "main", k=.03)                   # forelock
+    c.sculpt("Head", "head", h, .0075, 3000); eyes(c, "Head", [(.172, .035, -.275, .042)])
+    n = Sculpt("accent")
+    for s in (1., -1.): horn(n, s)
+    c.sculpt("Head", "horns", n, .008, 4200)
+    t = Sculpt("main"); t.add(blob((0, -.06, .04), (.12, .2, .12))); [t.add(tip((sn(72*j)*.06, -.1, .05 + cs(72*j)*.05), (sn(72*j)*.09, -.36 - .05*(j % 2), .08 + cs(72*j)*.08), .06), k=.03) for j in range(5)]
+    c.sculpt("Tail0", "tail", t, .009, 400)
+    c.paint_hide(TONES["bellwether"])

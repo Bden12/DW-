@@ -3,6 +3,7 @@ extends SceneTree
 ##   tools/sh/render.sh screenshot_under <out_dir> <region key> <view>[,<view>...]
 ##   view: a room's letter on the floor's map (Q H P C ...), `X+dx+dz` off its middle, `stair` (the way down in the boss hall above),
 ##   `locks` / `lockslow` (the Belfry's tides), `boss` (the Knellborn waking), `knell` (mid-Knell).
+##   `flock` / `lamps` / `ways` (the Barrow's three puzzles, awake).
 ##   DIST=26 PITCH=50 pull the camera back. Enemies are kept out of every view but the boss's.
 
 var arena: Node
@@ -72,6 +73,8 @@ func _process(_delta: float) -> bool:
 		wait = 190
 	elif v == "knell":
 		wait = 124
+	elif v in ["flock", "lamps", "ways"]:
+		wait = 75
 	if t < wait:
 		return false
 	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, v])
@@ -106,6 +109,16 @@ func _next(player: PlayerController) -> void:
 			if v == "lockslow":
 				f.locks.turn()
 			_put(player, f.locks.global_position + TideLocks.ISLES["middle" if v == "locks" else "south"] + Vector3(0, 0, 1))
+		"flock":
+			f.flock.wake()
+			_put(player, f.flock.global_position + Vector3(1.5, 0, 1))
+		"lamps":
+			_put(player, f.graves.global_position + GraveLanterns.lamp_point(1) + Vector3(0, 0, 1.6))
+			f.graves.light(1)
+		"ways":
+			f.ways.wake()
+			f.ways.open_tap()
+			_put(player, f.ways.global_position + Vector3(0, 0, 3))
 		_:
 			var parts := v.split("+")
 			_put(player, f.layout.room_center(parts[0]) + (Vector3(float(parts[1]), 0, float(parts[2])) if parts.size() > 2 else Vector3(0, 0, 3)))

@@ -557,6 +557,13 @@ static func relics() -> Array[RelicDef]:
 		"status": Enums.Status.CHILL}}))
 	out.append(_unique(&"hermits_vow", "Hermit's Vow", "A reaction heals you for 3% of your HP",
 		&"tolmarrow", "Tolmarrow", {"trigger": "reaction", "effect": {"kind": "heal", "v": 0.03}}))
+	# Step 434: Bellwether's two uniques: poison that spreads by itself, and a ward for a build that poisons.
+	out.append(_unique(&"shepherds_crook", "Shepherd's Crook", "Killing a Poisoned enemy bursts it: 1.4x STR round it, and it Poisons",
+		&"bellwether", "Bellwether", {"trigger": "kill", "conds": [{"k": "enemy_has", "status": Enums.Status.POISON}],
+		"effect": {"kind": "nova", "at": "enemy", "radius": 4.5, "mult": 1.4, "status": Enums.Status.POISON}}))
+	out.append(_unique(&"grave_fleece", "Grave Fleece", "Crits on Poisoned enemies ward you for 4% of your HP",
+		&"bellwether", "Bellwether", {"trigger": "crit", "conds": [{"k": "enemy_has", "status": Enums.Status.POISON}],
+		"effect": {"kind": "barrier", "v": 0.04}}))
 	# Step 340 (R4-24): the Zenith Sovereign's two uniques (step 206's rule), in the shared status language.
 	out.append(_unique(&"orrery_gear", "Orrery Gear", "Crits have a 15% chance to Expose the enemy",
 		&"zenith_sovereign", "Zenith Sovereign", {"trigger": "crit", "chance": 0.15,
@@ -928,6 +935,11 @@ const BOSSES := {
 	"Tolmarrow":       {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.3, 0.42, 0.42), "speed": 0.0, "radius": 2.6, "hit": 3.0, "height": 5.6, "reward": 36.0},
+	# Step 434 (PLAN-knellborn row K2): the Knellborn under Blightroot Hollow, a colossal rotting ram with its piece of the bell at its throat;
+	# Bellwether drives it. Tolmarrow's row.
+	"Bellwether":      {"role": "boss", "element": Enums.Element.DARK, "boss": "boss",
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.54, 0.505, 0.41), "speed": 0.0, "radius": 2.8, "hit": 3.1, "height": 5.6, "reward": 36.0},
 	# Step 331 (R4-20): the Starfall Sanctum's Royal, a stag whose body is a constellation; Astrarch drives its Royal kit
 	# moves. Specimen Zero's row (its HP and blows are scaled by Tuning.AS_*, at least 1.3x Zero's).
 	"Astrarch":        {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
@@ -963,6 +975,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Solarch": return Solarch.new()
 		"Astrarch": return Astrarch.new()
 		"Tolmarrow": return Tolmarrow.new()
+		"Bellwether": return Bellwether.new()
 		"Lunarch": return Lunarch.new()
 		"Zenith Sovereign": return ZenithSovereign.new()
 		"Spout Pup": return SpoutPup.new()

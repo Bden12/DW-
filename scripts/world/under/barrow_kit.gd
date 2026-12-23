@@ -47,11 +47,11 @@ static func root() -> Material:
 static func ghost() -> StandardMaterial3D:
 	if _ghost == null:
 		_ghost = StandardMaterial3D.new()
-		_ghost.albedo_color = Color(GHOST.r, GHOST.g, GHOST.b, 0.62)
+		_ghost.albedo_color = Color(GHOST.r * 0.35, GHOST.g * 0.4, GHOST.b * 0.5, 0.7)
 		_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_ghost.emission_enabled = true
 		_ghost.emission = GHOST
-		_ghost.emission_energy_multiplier = 0.55
+		_ghost.emission_energy_multiplier = 0.38
 		_ghost.rim_enabled = true
 		_ghost.rim = 0.8
 		_ghost.cull_mode = BaseMaterial3D.CULL_BACK

@@ -1,14 +1,14 @@
-# Handoff: the Knellborn's second floors, row K2 next
-Branch: a new `claude/<topic>` from main (step 427, row K1, is merged)
+# Handoff: the Knellborn's second floors, row K3 next
+Branch: a new `claude/<topic>` from main (steps 427 and 434, rows K1 and K2, are merged)
 Model/effort suggested: big, because each floor is a new boss, three new puzzles and a look of its own
 ## Done (verified)
-- Row K1: the shared kit, the Sunken Belfry, Tolmarrow - unit 2011 tests, 0 failures; `--split` all PASS; `--region saltmere --at below` 11 PASS; `--region gloamfen` 22 PASS
+- K1: the shared kit, the Sunken Belfry, Tolmarrow. K2: the Wether Barrow, Bellwether - @@CHECKS@@
 ## Not done / rough
-- K2 Wether Barrow + Bellwether, K3 Strike Floor + Klaxon, K4 Nadir + Vesper + The Whole Bell, K5 the Knellborn in other modes (`docs/PLAN-knellborn.md`)
-- Echoes ("they ring back") are unit-tested with stand-ins only: no second Knellborn exists yet - `Knellborn.signature`
-- The bot can't be knocked out, so nobody has yet died on the floor or timed it as a person; rank times are provisional - `Records.TIMES`
+- K3 Strike Floor + Klaxon, K4 Nadir + Vesper + The Whole Bell, K5 the Knellborn in other modes (`docs/PLAN-knellborn.md`)
+- Nobody has played the Barrow as a person: how hard the flock is to herd, how long the lanterns' slabs should glow (`GraveLanterns.GLOW`), and Bellwether's flock lanes are best guesses
+- Rank times are provisional (`Records.TIMES`); the Barrow's sounds are existing ones at other pitches (no sound pass, owner)
 ## Decisions already made (don't reopen)
-- Tolmarrow's difficulty is fine (owner): aim the other three at its numbers (GDD 18: big blows about half of max HP on Hard, a fight of about two minutes)
+- Tolmarrow's difficulty is fine (owner): aim at its numbers (GDD 18: big blows about half of max HP on Hard, a fight of about two minutes)
 - The bell sounds need no listening pass for now (owner)
 - One floor per shipped step, never half a floor - the owner asked for the most care
 - Plain runs only (no Distorted, no Overload) until K5; gate on `dungeon.mode`; mode unlocks and story stay on the upper boss
@@ -17,6 +17,8 @@ Model/effort suggested: big, because each floor is a new boss, three new puzzles
 - K5 is one row each in `FaultWardens.DATA`, its `hp` share measured with `tools/fault_ceiling.gd`
 - K4: the Citadel's phase 3 breaks its floor; check that it mends before placing the stair (`UnderTrip.STAIR_AT`)
 ## Next
-1. K2: `monsters_knell.py` gets the ram, then `bellwether.gd` (model `tolmarrow.gd`)  2. the Barrow (model `sunken_belfry.gd`), its three puzzles, `gloamfen().lower`
+1. K3: the Strike Floor's map tool and three puzzles with unit tests (model `wether_barrow.gd`)  2. `klaxon.gd` (model `bellwether.gd`), its signature in `Knellborn.signature` and a clip for it in Tolmarrow and Bellwether
+3. the scorpion in `monsters_knell.py`  4. dressing, renders, audits, bot
 ## Start with
-Skills: lean-session, session-sync, dungeon ("Second floors"), creature-model. Check needed: `--region gloamfen --at below`, plus what `scope.py` names.
+Skills: lean-session, session-sync, dungeon ("Second floors"), creature-model. Check needed: `--region aetherworks --at below`, plus what `scope.py` names.
+Prompt: "Build the next Knellborn second floor (plan row K3: the Strike Floor and Klaxon). Read docs/handoff/knellborn.md first, then use the dungeon skill. Take the next free step number from tools/sh/branches.sh; name the plan row."

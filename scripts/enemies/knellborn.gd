@@ -130,6 +130,7 @@ static func echoes_for(p_kind: String, kills: Dictionary) -> Array:
 static func signature(p_kind: String, who: Knellborn) -> BossMove:
 	match p_kind:
 		"Tolmarrow": return Tolmarrow.bell_roll(who, 2)
+		"Bellwether": return Bellwether.drive(who, 2, true)
 	return null
 
 

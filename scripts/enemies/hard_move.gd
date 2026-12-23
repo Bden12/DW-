@@ -32,6 +32,8 @@ const DATA := {
 		"clips": ["as_lines", "as_stamp", "as_ready"], "reach": 18.0},
 	"Tolmarrow": {"shape": HardStrike.Shape.WEDGE, "name": "Undertow!", "element": Enums.Element.WATER, "col": Color(0.4, 0.8, 1.0),
 		"clips": ["tm_call", "tm_slam", "tm_ready"], "reach": 18.0},
+	"Bellwether": {"shape": HardStrike.Shape.LANES, "name": "Stampede!", "element": Enums.Element.DARK, "col": Color(0.62, 0.86, 1.0),
+		"clips": ["be_rear", "be_hook", "be_ready"]},
 	"Zenith Sovereign": {"shape": HardStrike.Shape.LANES, "name": "Zenith cross!", "element": Enums.Element.NEUTRAL, "col": Color(1.0, 0.92, 0.6),
 		"clips": ["zv_raise", "zv_strike", "zv_ready"], "step": 2},
 }

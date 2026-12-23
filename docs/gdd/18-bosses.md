@@ -678,3 +678,16 @@ A colossal hermit crab in a green bronze bell. Water. It walks to you between mo
 - **Phase 2:** the water rises at the walls and rings come in pairs. **Phase 3:** its rolls leave deep water, and the storm grid comes down while it tolls.
 - **Numbers** (`tools/boss_hits.gd -- boss=knellborn`; a build at the start of its mode, expected kit): Hard / Very Hard / Nightmare: ring 27 / 27 / 33% of max HP, roll 48 / 49 / 60%, slam 51 / 52 / 64%,
   storm 57 / 58 / 71%. Length (`tools/royal_run.gd`, Lv 63 Hard): 154 s at 1500 damage a second, 106 s at 3000, 96 s at 6000; the bot's run took 117 s.
+
+### Bellwether, the Rot Shepherd (the Wether Barrow, step 434)
+A colossal ram that led its flock down and never let it leave: wool gone to felt and root, ribs open on a cold light, a shepherd's crook still in its back, its piece of the bell hung before its
+chest where the steep camera sees it. Dark. It walks to you between moves.
+- **The Drive** (signature): three charges, each lane drawn where you are then; the last leaves its horns in the wall (opening). From phase 2 a ram of light runs a second lane beside each one, a beat
+  later: dodge to the other side. As an echo: two charges, always with the ghost. **Horn hook:** a wide cone in front; the horns stay in the turf (opening).
+- Shared with the Matriarch: **poison rain** (two falls), **root lines** (a fan, then the ground between), **the Rot Tide** from phase 2 (the half of the hall you stand in, then the other: cross the middle
+  once the first has gone). Rain and tide poison.
+- **Phase 2, the Rot:** the ground sours where it walks and charges (at most 9 pools, 9 s each): don't be led in circles. **Phase 3, the Lost Flock:** its dead cross the hall wall to wall with a gap two lanes wide, then
+  again from the other side with the gap two lanes over; and once more while it tolls. They are lanes, not adds.
+- **Echoes are real both ways** now: Tolmarrow drives on its feet, claw first; Bellwether runs Tolmarrow's roll with its head down.
+- **Numbers** (the same tools and kits as Tolmarrow's): Hard / Very Hard / Nightmare: ring 23 / 24 / 29% of max HP, charge 42 / 43 / 52%, hook 45 / 46 / 56%, tide 40 / 41 / 50%, a ghost or the flock
+  29 / 30 / 37%. Length (Lv 73 Hard): 172 s at 1500 damage a second, 109 s at 3000, 95 s at 6000.
