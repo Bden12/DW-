@@ -267,7 +267,7 @@ Worked out by `tools/deep_table.gd` (`-- fights`, `-- economy`; a minute): the m
 Seconds are nonstop hitting. **Nobody plays the Deep here**: no bot fights its stops, so this says how big things are, not how a trip feels.
 
 **One change: the level floor above Normal.** The modes raise a dungeon's floor by its band's width; the Deep's band is 14-60 only so that Normal can follow you, so
-Nightmare met level 155 at depth 1, **falling** to 115 by depth 23. It now counts a band of 15, as the regions' dungeons do (`Tuning.DEEP_BAND`, `DeepChart.band`).
+Nightmare met level 155 at depth 1, **falling** to 115 by depth 21. It now counts a band of 15, as the regions' dungeons do (`Tuning.DEEP_BAND`, `DeepChart.band`).
 Normal is unchanged and Hard's builds never touched its floor. Chests roll at the same level, so early Nightmare caves also pay a little less.
 
 | Entering build, expected / strong | Enemy level | Regular dead, s | Lode Warden, s | Its biggest blow |
