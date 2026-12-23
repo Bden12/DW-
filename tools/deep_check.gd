@@ -7,6 +7,7 @@ extends SceneTree
 ## -- endless [depth...] (step 446: the same played below the Drowned Gate, the Basalt Organ first),
 ## -- bad [depth...] (step 460: the same in a hazard cave),
 ## -- gate (step 435: the Lode Warden's hall as a trip meets it: bars, posts, each phase, the way home),
+## -- colossus [depth] [nightmare] (step 474: the Wickgulper as a trip meets it, and the Fault Key it drops),
 ## and -- chart (step 413: choosing, paying, pressing on from a held lampstead, great lamps, glowmoss from region 1).
 
 var arena
@@ -18,7 +19,8 @@ var endless := bad or "endless" in OS.get_cmdline_user_args()
 var gen := endless or "gen" in OS.get_cmdline_user_args()
 var chart := "chart" in OS.get_cmdline_user_args()
 var gate := "gate" in OS.get_cmdline_user_args()
-var part := "fall" if fall else ("bad" if bad else "endless" if endless else "gen" if gen else ("chart" if chart else ("gate" if gate else "run")))
+var colossus := "colossus" in OS.get_cmdline_user_args()
+var part := "colossus" if colossus else "fall" if fall else ("bad" if bad else "endless" if endless else "gen" if gen else ("chart" if chart else ("gate" if gate else "run")))
 var SAVE := "user://deep_check_%s_%d.json" % [part, OS.get_process_id()]
 var _ticks := 0
 
@@ -40,7 +42,7 @@ func _initialize() -> void:
 ## A script error stops `_run` without ending the process: give up after a while.
 func _physics_process(_delta: float) -> bool:
 	_ticks += 1
-	if _ticks > 60 * (1600 if gen else (800 if gate else 400)):
+	if _ticks > 60 * (1600 if gen else (800 if gate or colossus else 400)):
 		print("FAIL ran out of time")
 		quit(1)
 		return true
@@ -66,6 +68,8 @@ func _fell(e: Enemy) -> void:
 
 
 func _heal() -> void:
+	if colossus:      # its blows are boss_hits.gd's to judge: at this level one on Nightmare would end the trip
+		p.max_hp = 1.0e7
 	p.hp = p.max_hp
 
 
@@ -118,6 +122,9 @@ func _run() -> void:
 		return
 	if gate:
 		await _gate_run()
+		return
+	if colossus:
+		await _colossus_run()
 		return
 	var pr: PlayerProgress = arena.progress
 	_ok(arena.enter_deep(p), "down from camp")
@@ -368,7 +375,7 @@ func _room_at_the_end(d: DeepDungeon) -> void:
 	for c in d.chests:
 		_ok(d.seg.rock.edge_distance(c.position.x, c.position.z) < -0.7, "a chest stands clear of the rock")
 	var stead := d.chests.filter(func(c): return c.position.distance_to(d.chest.position) < 6.0)
-	_ok(stead.size() == (2 if d.kind in [DeepChart.CACHE, DeepChart.HAZARD] else 1), "%d chest(s) at the lampstead (%s)" % [stead.size(), d.kind])
+	_ok(stead.size() == (2 if d.kind in [DeepChart.CACHE, DeepChart.HAZARD, DeepChart.COLOSSUS] else 1), "%d chest(s) at the lampstead (%s)" % [stead.size(), d.kind])
 
 
 ## Wins the cave you are in by script.
@@ -709,6 +716,129 @@ func _gate_run() -> void:
 	arena._on_portal_used(p)
 	await _frames(200)
 	_ok(not arena.in_deep() and arena.zone == "camp" and get_nodes_in_group("lode_hall").is_empty(), "home, and the hall is gone")
+	_done()
+
+
+## A colossus's cave, from the shaft: its stops, then the Wickgulper, met as a trip meets it and played by a script that knows the way.
+func _colossus_run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var pr: PlayerProgress = arena.progress
+	var depth := 20
+	for a in args:
+		if a.is_valid_int():
+			depth = int(a)
+	var hard := "nightmare" in args
+	if hard:
+		arena.mode = Enums.Mode.NIGHTMARE
+		pr.overload_open = true
+	var key_before := pr.fault_key
+	pr.deep_best = depth - 1
+	pr.deep_held.assign([DeepChart.FIRST, DeepChart.GATE])
+	var id: int = DeepChart.of(pr).values().filter(func(c): return c.depth == depth and c.kind == DeepChart.COLOSSUS)[0].id
+	_ok(arena.enter_deep(p, id), "down to cave %d" % id)
+	var d := _deep()
+	_ok(d.lair != null and d.lair.asleep and d.lair.lit() == 0 and d.hall == null, "its lair waits in the dark")
+	await _frames(60)
+	_heal()
+	_stand(d.seg.road.sample_baked(8.0))
+	await _frames(10)
+	if hard:      # the way there is the same in every mode: straight to the lair
+		for s in d.stops:
+			s.logic.state = AmbushRoomState.State.CLEARED
+			s.set_physics_process(false)
+		d.seg.beetle._halt = d.stops.size()
+		d.seg.beetle.state = Glimmerwick.State.CRAWL
+		d.seg.beetle.place_at(d.seg.road.get_baked_length() - 14.0)
+	for k in 0 if hard else d.stops.size():
+		var r: Dictionary = await _follow(func(): return d.stops[k].is_cleared(), 90.0)
+		_ok(r.ok and r.rock < -0.6, "stop %d won over %d" % [k + 1, r.seen])
+	var got: Dictionary = await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.DONE, 60.0)
+	_ok(got.ok and d.lair.asleep and d.seg.stead_circle.power < 0.01, "the beetle comes in through the doorway; the lampstead stays dark")
+	var l := d.lair
+	await _wait(func(): return d.stead.is_sealed(), 8.0, func(): _stand(l.global_position + Vector3(0, 0, 6)))
+	_ok(d.stead.is_sealed() and d.stead.gates_closed(), "you walk in and the bars rise")
+	var found := func() -> Array: return get_nodes_in_group("enemies").filter(func(e): return e is Wickgulper)
+	await _wait(func(): return not found.call().is_empty(), 10.0)
+	_ok(found.call().size() == 1, "it comes up out of the dark")
+	var b: Wickgulper = found.call()[0]
+	await _frames(100)
+	_ok(b.lair == l and l.lit() == 4 and arena.hud.boss == b, "in this lair, its caps open, its name on the bar")
+	_ok(is_equal_approx(arena.rig.frame_distance, 35.0 * Tuning.CAMERA_ROOM_FRAME_LODE), "the camera holds the lair (%.0f m)" % arena.rig.frame_distance)
+	print("     Lv %d, %d HP, Overload %d" % [b.level, b.max_hp, b.overload])
+	# Hungry: it goes for the cap you stand by; you step out of the lane.
+	var dodge := func() -> void:
+		if b._cur is LaneRush and b._cur.is_running():
+			var run := b._cur as LaneRush
+			var side := run.dir.cross(Vector3.UP)
+			var at := run.from + run.dir * 4.0 + side * 6.0
+			_stand(b.move_clamp(at if at.distance_to(l.global_position) < (at - side * 12.0).distance_to(l.global_position) else at - side * 12.0))
+	var ok: bool = await _wait(func(): return b.fed > 0, 40.0, dodge)
+	await _frames(20)
+	_ok(ok and b.is_open() and l.lit() == 3, "it eats a cap, and chokes")
+	_ok(b.bar_state_text().begins_with("CHOKING"), "the bar says so (%s)" % b.bar_state_text())
+	_ok(d.seg.light.light_at(b.global_position + Vector3(2.5, 0, 0)) > 1.0, "what it ate shines through: you are safe beside it")
+	b.receive({"damage": roundi(b.lure_max / Tuning.WG_OPEN_MULT) + 40, "crit": false, "blocked": false}, p)
+	_ok(b.lure_broken, "its lure breaks")
+	# A glowseed of yours, thrown as the game throws it.
+	await _wait(func(): return b.stage == Wickgulper.Stage.IDLE, 8.0)
+	b._attack_timer = 99.0
+	_stand(l.global_position + Vector3(0, 0, 7))
+	b.global_position = l.global_position + Vector3(0, 0, -8)
+	var t := d.throw(p, DeepShop.SEED)
+	ok = await _wait(func(): return is_instance_valid(t) and t.landed, 3.0)
+	b.target = p
+	b.use("gulp")
+	_ok(ok and b._cur is WickMoves.Gulp and (b._cur as WickMoves.Gulp).meal.seed == t, "a glowseed on the floor is what it wants")
+	var was := b.fed
+	ok = await _wait(func(): return b.fed > was, 6.0, dodge)
+	await _frames(3)
+	_ok(ok and not is_instance_valid(t) and b.is_open(), "it is gone, and it chokes on that")
+	# Standing still in a lunge: it runs you over and on.
+	b.moves.cancel_all()
+	b._idle(5.0)
+	b.global_position = l.global_position + Vector3(0, 0, -8)
+	_heal()
+	_stand(l.global_position + Vector3(0, 0, 0.5))
+	await _frames(2)
+	b.target = p
+	b.use("lunge")
+	ok = await _wait(func(): return not (b._cur is LaneRush), 9.0)
+	await _wait(func(): return false, 1.5)
+	var moved: float = p.global_position.distance_to(l.global_position + Vector3(0, 0, 0.5))
+	_ok(ok and moved < 6.0 and p.global_position.distance_to(b.global_position) > b.body_radius and d.seg.rock.edge_distance(p.global_position.x, p.global_position.z) < -0.5,
+		"a lunge runs over you, not into the wall with you (you moved %.1f m, it is %.1f m off)" % [moved, p.global_position.distance_to(b.global_position)])
+	# Dark Water.
+	b.hp = b.max_hp * 0.45
+	ok = await _wait(func(): return b.phase == 2, 40.0, dodge)
+	await _wait(func(): return false, 2.0)
+	_ok(ok and d.seg.beetle.circle.power < 0.01 and l.hazards.size() >= 4, "at half it drinks the beetle's lamp, and %d hazards wake" % l.hazards.size())
+	_ok(l.hazards.all(func(h): return d.seg.rock.edge_distance(h.global_position.x, h.global_position.z) < -0.5), "all on open floor")
+	b.pressure.since_topple = 99
+	b.break_gauge = b.break_max
+	ok = await _wait(func(): return b.stage == Wickgulper.Stage.TOPPLED, 20.0, dodge)
+	await _wait(func(): return false, 1.5)
+	_ok(ok and d.seg.beetle.circle.power > 0.9, "toppled, it coughs the lamp up")
+	# Won.
+	b.hp = 1.0
+	var fell := [false]
+	b.died.connect(func(_w): fell[0] = true)
+	await _wait(func(): return fell[0], 40.0, func():
+		if not fell[0]:
+			b.pressure.clear()
+			b.receive({"damage": 50, "crit": false, "blocked": false}, p))
+	_ok(fell[0], "it falls")
+	ok = await _wait(func(): return d.done, 15.0)
+	await _wait(func(): return false, 4.0)
+	_ok(ok and d.chest != null and d.portal != null and not d.stead.gates_closed(), "won: a chest, a way up, and the bars are down")
+	_ok(l.hazards.is_empty() and l.lit() == 4 and d.seg.stead_circle.power > 0.9 and d.seg.light.light_at(l.global_position + Vector3(13, 0, 11)) > 2.0, "the lampstead burns, and all of it is lit")
+	_ok(int(pr.kills.get(&"wickgulper", 0)) == 1 and id in pr.deep_held and int(pr.deep_record.get("depth", 0)) == depth, "it counts, the cave is held and ranked")
+	_ok(pr.fault_key == (FaultRun.colossus_key(depth, Enums.Mode.NIGHTMARE) if hard else key_before), "Fault Key tier %d (it was %d)" % [pr.fault_key, key_before])
+	var disk := SaveService.load_progress(SAVE)
+	_ok(disk != null and disk.fault_key == pr.fault_key and id in disk.deep_held, "and it is saved")
+	_room_at_the_end(d)
+	arena._on_portal_used(p)
+	await _frames(200)
+	_ok(not arena.in_deep() and arena.zone == "camp" and get_nodes_in_group("gulper_lair").is_empty(), "home, and the lair is gone")
 	_done()
 
 

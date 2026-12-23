@@ -16,7 +16,7 @@
 | What | Where |
 |---|---|
 | The opening: the watch test | PLAN-first-ten T8 |
-| The Deep: colossus caves and Fault Keys; then its balance pass | GDD 20 |
+| The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Quest chapters for regions 3 and 4 (region 1's lines are approved; region 2's, step 476, wait for the owner's read) | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
@@ -292,7 +292,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 16. **The Drowned Gate and the Lode Warden:** *built (the boss and its hall, step 435; the dungeon that leads to it, step 441)*.
 17. **The endless Deep:** *built (step 446)*: the chart goes on below the Gate without end, a fourth biome (the Basalt Organ) with its two hazards, and your deepest lampstead on the Records page.
 18. **What the design still lacked** (planned Dec 2026, one step each): enemies that hide in the dark and fire that lights, *built (step 451)*;
-    hazard caves below the Gate, *built (step 460)*; the Wickgulper, a colossus every tenth depth below it, with Fault Keys on Nightmare.
+    hazard caves below the Gate, *built (step 460)*; the Wickgulper, a colossus every tenth depth below it, with Fault Keys on Nightmare, *built (step 474)*.
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
 **Built (steps 121-157; [PLAN-region2.md](PLAN-region2.md)), ahead of Phase 4:** region 2 opens through the
@@ -320,7 +320,7 @@ below are the original outline.
   and a bounty board in camp (built as the job board, step 467).
 - Local co-op (GDD 12).
 - Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
-  Before any store work: the new name (EvoShard, chosen 23 Dec 2026, trademark check still to do) and a new starter model.
+  Before any store work: the new name (EvoShard, chosen 23 Dec 2026, first trademark check looks clear, lawyer's search still to do) and a new starter model.
 
 ## Why this order
 - Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. Readability

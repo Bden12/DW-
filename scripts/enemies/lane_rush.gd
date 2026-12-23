@@ -87,7 +87,7 @@ func tick(delta: float) -> void:
 			_beat("strike", _active_len())
 			_contact()
 		return
-	var length := maxf(from.distance_to(to), 0.1)
+	var length := from.distance_to(to)   # may be next to nothing against a wall: then the lane ends at once (step 482: it never did)
 	var before := _at
 	_at = from.move_toward(to, run_speed * speed * _leg_t)
 	ran += before.distance_to(_at)

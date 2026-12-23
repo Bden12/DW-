@@ -1318,7 +1318,7 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 		if st != DeepChart.State.DARK:
 			var over := DeepChart.overload(c.depth)
 			lines.append(DeepBiome.ABOUT[DeepBiome.at(c.depth, p.deep_seed)])
-			lines.append("%s%s" % ["The gate, then the Lode Warden." if is_gate else "%d stops, then the lampstead." % DeepMap.stops_at(c.depth),
+			lines.append("%s%s" % ["The gate, then the Lode Warden." if is_gate else "%d stops, then the Wickgulper." % DeepMap.stops_at(c.depth) if c.kind == DeepChart.COLOSSUS else "%d stops, then the lampstead." % DeepMap.stops_at(c.depth),
 				" Enemies have %d%% more HP and hit %d%% harder than at depth 1." % [roundi((Difficulty.overload_hp_mult(over) - 1.0) * 100.0),
 					roundi((Difficulty.overload_dmg_mult(over) - 1.0) * 100.0)] if over > 0 else ""])
 			if st >= DeepChart.State.OPEN and not why.begins_with("no road"):
@@ -1330,6 +1330,7 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 				lines.append(why.left(1).to_upper() + why.substr(1) + ".")
 			elif st == DeepChart.State.HELD:
 				lines.append("You have opened the gate and beaten what was behind it. Both are shut again, and it has eaten the lamps." if is_gate
+					else "You have held this lampstead, but something has crawled into the hall again and lies in the dark there." if c.kind == DeepChart.COLOSSUS
 					else "You have held this lampstead. The cave is as you left it, but the walls have filled again.")
 		out.append({"text": DeepChart.title(c.kind), "chart_id": id, "chart_state": st, "icon": "lamp" if st == DeepChart.State.HELD else ("lock" if is_gate and st != DeepChart.State.OPEN else "map"),
 			"color": UiStyle.GOLD if st == DeepChart.State.HELD else (UiStyle.AQUA if st == DeepChart.State.OPEN else UiStyle.DIM),

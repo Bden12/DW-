@@ -16,6 +16,7 @@ const FLOOR := 999               # nobody gets here; it keeps a broken save from
 const AHEAD := 3                 # rows drawn past the deepest you hold: open, seen, and a glimmer
 const FIRST := 12                # depth 1, middle lane: the hand-made cave every player meets first
 const GATE := LAST * 10 + 2
+const COLOSSUS_EVERY := 10
 const LAMP_ROWS := [3, 6, 9]     # each has exactly one great lamp
 
 const ROAD := &"road"
@@ -25,6 +26,7 @@ const DEN := &"den"
 const LAMP := &"lamp"
 const SHUT := &"gate"
 const HAZARD := &"hazard"        # only below the Gate (step 460)
+const COLOSSUS := &"colossus"    # one cave of every tenth row below the Gate (step 474)
 const KINDS: Array[StringName] = [ROAD, CACHE, VEIN, DEN, LAMP]      # those of the first twelve depths
 
 enum State { DARK, SEEN, OPEN, HELD }
@@ -65,6 +67,26 @@ static func _add_row(chart: Dictionary, depth: int, seed_value: int) -> void:
 	for i in row.size() - 1:
 		if rng.randf() < 0.3:
 			_join(chart, row[i], row[i + 1])
+	if is_colossus_row(depth):
+		var lair := _lair_of(chart, row, seed_value)
+		chart[lair]["was"] = chart[lair].kind      # what this cave held before step 474 (tests)
+		chart[lair].kind = COLOSSUS
+
+
+static func is_colossus_row(depth: int) -> bool:
+	return depth > LAST and depth % COLOSSUS_EVERY == 0
+
+
+## Which cave of a tenth row the colossus has: an old road if there is one, else bad ground, else any but the great lamp. Its own dice, so no road
+## and no other cave of any chart moves.
+static func _lair_of(chart: Dictionary, row: Array[int], seed_value: int) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, "colossus", row[0]])
+	for kinds: Array in [[ROAD], [HAZARD], [CACHE, VEIN, DEN]]:
+		var fits := row.filter(func(id: int) -> bool: return chart[id].kind in kinds)
+		if not fits.is_empty():
+			return fits[rng.randi_range(0, fits.size() - 1)]
+	return row[0]      # never: a row has at least three caves and one lamp at most
 
 
 static func _first_rows(seed_value: int) -> Dictionary:
@@ -271,13 +293,19 @@ static func overload(depth: int) -> int:
 	return maxi(0, floori((depth - 1) * Tuning.DEEP_DEPTH.overload))
 
 
+## The enemy levels of a depth as `mode` meets them (Difficulty.enemy_level's band). The floor rises a level a depth on every mode.
+static func band(depth: int, mode: Enums.Mode) -> Vector2i:
+	var low := Tuning.DEEP_LEVELS.x + depth - 1
+	return Vector2i(low, maxi(low, Tuning.DEEP_LEVELS.y) if mode == Enums.Mode.NORMAL else low + Tuning.DEEP_BAND - 1)
+
+
 ## Deepglass from one find of `n`, deeper paying more; a rich vein's seams more again.
 static func glass(n: int, depth: int, rich := false) -> int:
 	return roundi(n * (1.0 + Tuning.DEEP_DEPTH.glass * (depth - 1)) * (Tuning.DEEP_DEPTH.vein if rich else 1.0))
 
 
 static func title(kind: StringName) -> String:
-	return {ROAD: "Old road", CACHE: "Cache", VEIN: "Rich vein", DEN: "Something big", LAMP: "Great lamp", HAZARD: "Bad ground", SHUT: "The Drowned Gate"}[kind]
+	return {ROAD: "Old road", CACHE: "Cache", VEIN: "Rich vein", DEN: "Something big", LAMP: "Great lamp", HAZARD: "Bad ground", COLOSSUS: "The Wickgulper", SHUT: "The Drowned Gate"}[kind]
 
 
 static func about(kind: StringName) -> String:
@@ -288,5 +316,6 @@ static func about(kind: StringName) -> String:
 		DEN: "Something big sleeps by the lampstead. A Super Elite leads the last stand, and it pays extra deepglass.",
 		LAMP: "One of the old great lamps. Light it and the Glimmerwick can start from here: roads past it cost less glowmoss.",
 		HAZARD: "One stretch of the beetle's own road runs over bad ground, and it will not go round. Cross it in the lamp's light. It pays extra deepglass, and a second chest waits at the lampstead.",
+		COLOSSUS: "Something down here eats light, and it has grown as big as a cart on it. It lies where the lampstead should be, with a lamp of its own over its mouth. It pays extra deepglass, a second chest waits past it, and on Nightmare it drops a Fault Key.",
 		SHUT: "Doors taller than the shaft, and three dead lamps that hold them shut. Bring them a flame. Whatever is behind the doors has eaten every other light down here.",
 	}[kind]

@@ -723,6 +723,9 @@ const STATUSES := {
 ## stacks, the share of max HP a second each one drains, and stacks a second any light takes off.
 const DEEP_HUSH := {"grace": 2.0, "rate": 1.0, "max": 10, "share": 0.008, "fade": 4.0}
 const DEEP_LEVELS := Vector2i(14, 60)   # the first depth's enemy levels: they follow yours
+## Step 484: how wide a band the modes above Normal count for the Deep (as the regions' dungeons, 7 to 15). Its own 14-60 is that wide only so that
+## Normal can follow you; counted whole it put depth 1 at level 155 on Nightmare, falling to 115 further down.
+const DEEP_BAND := 15
 const DEEP_SEAM_GLASS := [3, 6]         # deepglass from a seam by the road, and out in a dark pocket
 const DEEP_TRIP_GLASS := 10             # for holding the lampstead
 ## Step 409, Marrow's trade. What each of an upgrade's five ranks costs in deepglass: the first is about one good trip.
@@ -741,7 +744,7 @@ const DEEP_THROW_GAP := 0.6                     # seconds between throws
 const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "most": 8, "start": 6, "price": 5, "bloom": 1, "chest": 2, "kill": [0, 1, 2, 3]}
 ## What a depth adds: Overload levels a depth, the share more every find of deepglass pays, a rich vein's multiplier, and
 ## what beating something big adds to the lampstead's glass.
-const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15, "bad": 15}
+const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15, "bad": 15, "colossus": 30}
 ## Step 422: a cave's hazards: this many, one more a stop, and this many more each depth into its biome.
 const DEEP_HAZARDS := {"base": 3, "deeper": 1}
 ## Step 435 (GDD 20), the Lode Warden, on Specimen Zero's base row. HP x LW_HP_MULT, blows (LW_BLOWS) x LW_DMG_MULT. An opening takes
@@ -799,6 +802,40 @@ const LW_FREE_LIGHT := 3.6
 const LW_FREE_ROLL := 5.0
 const LW_BACK_LIGHT := [4.0, 7.5]
 const LW_UNDER_LIGHT := 0.7
+## Step 474 (GDD 20), the Wickgulper, a mini-boss of two phases every tenth depth below the Gate. HP x WG_HP_MULT, blows x WG_DMG_MULT, on top of
+## its depth's Overload. An opening takes x WG_OPEN_MULT and fills the gauge x WG_OPEN_GAUGE; the lure has WG_LURE_SHARE of its HP.
+const WG_HP_MULT := 1.5
+const WG_DMG_MULT := 1.0
+const WG_PHASE_MOVES := 3
+const WG_OPEN_MULT := 1.5
+const WG_OPEN_GAUGE := 2.0
+const WG_BREAK_SHARE := 0.09
+const WG_BREAK_GROWTH := 1.25
+const WG_LURE_SHARE := 0.1
+const WG_TOPPLE := 5.0
+const WG_GAP := [1.4, 1.3, 1.0]
+const WG_WALK := 2.8
+const WG_NEAR := 5.5
+const WG_BLOWS := {"gulp": 2.7, "lunge": 2.6, "snap": 2.0, "lamp": 1.7}
+## The Gulp and the Lunge: red lanes. WG_CHOKE: how long a light sticks in its throat (a thrown glowseed WG_SEED_MORE longer);
+## WG_STUCK: how long its jaws hang in the wall if the Lunge caught nobody; WG_SHAKE: after either went wrong for it less badly.
+const WG_GULP_TELL := 1.25
+const WG_LUNGE_TELL := 1.0
+const WG_LUNGE_NEXT := 0.8
+const WG_SPEED := 19.0
+const WG_WIDTH := 4.4
+const WG_MOUTH := 2.8                   # metres from its middle to its open mouth
+const WG_CHOKE := 3.6
+const WG_SEED_MORE := 1.2
+const WG_STUCK := 2.6
+const WG_SHAKE := 0.8
+const WG_FAKES := [0, 3, 5]             # false lamps a fling, by phase; WG_FAKES_BROKEN once its lure is gone
+const WG_FAKES_BROKEN := 1
+const WG_FAKE_RING := 2.7
+## Its lair's glowcaps: their circle (m), and how long one takes to grow back once eaten; the light of what it swallowed shines through it.
+const WG_CAP_LIGHT := 6.5
+const WG_REGROW := 16.0
+const WG_GUT_LIGHT := 5.0
 ## Step 441, the Drowned Gate. A carried flame burns `flame` s away from any lamp; its circle draws in from `most` to `least` m; a blow costs
 ## it `blow` s, and it warns with `low` s left. `lamp`: the circle of a gate lamp once it is lit; `doors`: the one round the doors with all
 ## three of theirs burning.
