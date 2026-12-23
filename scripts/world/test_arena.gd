@@ -1317,7 +1317,7 @@ func _timer_text() -> String:
 	if is_instance_valid(dungeon) and dungeon.overload > 0:
 		heading = "%s (Overload %d)" % [title, dungeon.overload]
 	if is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING:
-		var line := "%s  %s\nBest %s" % [heading, DungeonRun.format_time(dungeon.run.elapsed), best]
+		var line := "%s\n%s  ·  best %s" % [heading, DungeonRun.format_time(dungeon.run.elapsed), best]
 		if dungeon is UnderFloor and (dungeon as UnderFloor).status_text() != "":
 			line += "\n" + (dungeon as UnderFloor).status_text()
 		if dungeon.distortion:
