@@ -19,10 +19,73 @@ paperwork early.
 At least two more games called Shardfall are on itch.io, and both say they plan a Steam version. A third Shardfall would be hard to find in search
 and could bring a complaint. **A new name is the safe way.** The logo, trailer, website and store pictures all carry the name, so it comes first.
 
-**Chosen (owner, 23 Dec 2026): EvoShard**, as long as the trademark check comes back clear. No game called EvoShard was found on Steam, itch.io
-or in a web search that day. Two things to know: a One Piece fan game has a crafting item called an EvoShard, and *Evershard: Heroes of
-Gallan's Landing* (Steam, April 2026) is close enough to mix up. Trademarks, web addresses and social names are **not checked yet** (row S1).
-The game itself keeps the old name until row S5. Backups if EvoShard fails: *Cindrel*, *Kindletail*, *Cindertail*, *Shardmane*, *Wildkindle*.
+**It is also a registered trademark for video games.** Quell Tech Ltd (London) owns SHARDFALL for game software in the
+[US](https://tsdr.uspto.gov/#caseNumber=79348710&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch) (no. 7238488, registered
+12 Dec 2023, live) and the EU (no. 1680837, accepted). It sells a fitness game under that name. So the rename is a must, not a nicety.
+
+**Chosen (owner, 23 Dec 2026): EvoShard.** The game itself keeps the old name until row S5.
+
+#### Name check: EvoShard looks clear so far
+Checked 23 Dec 2026. **This is a first look, not legal advice.** An empty search does not prove a name is free. Have a trademark lawyer run a full
+search **before paying for a logo or store art**.
+
+- **For it:** no EvoShard trademark turned up in the US, EU or UK, no game or company by that name was found, and all six web addresses look free.
+- **Against it:** "evo shard" is already a game word. *Clash Royale* uses it for an upgrade item on its own store page. That makes the name harder to
+  find in a search and may make it harder to protect. The plain @evoshard name is also taken on most social sites.
+
+**Closest conflicts**
+
+| What | Why it matters | Worry |
+|---|---|---|
+| [Evershard: Heroes of Gallan's Landing](https://store.steampowered.com/app/4174730) (Steam, April 2026) | A fantasy game, two letters away. No trademark found, but using a name first can give rights without one | **Medium: ask the lawyer** |
+| "Evo Shards" in [Clash Royale](https://play.google.com/store/apps/details?id=com.supercell.clashroyale) (Supercell) | An item, not a title. No trademark found for it | Low to medium: mostly search clutter |
+| [EvoGene](https://store.steampowered.com/app/1868760/EvoGene/) (Steam, 2023) | A creature-hunting game where you collect items called EvoShards. No update in over 3 years | Low |
+| "Evo" trademarks of game companies | EVO POP (ZeptoLab, US 90303766), EVOCREO (US 97290336, a creature game), ALTER EVO (US 97589403), Assetto Corsa EVO (US 79410307): all live, class 9. So many share "Evo" that no one of them looks like a block | Low |
+| "Shard" trademarks of game companies | SHARDBOUND (US 97838187), WORLDSHARDS (US 99117531), ECHOFORGE SHARDS (US 99657300, pending), KIRBY 64 THE CRYSTAL SHARDS (Nintendo, US 79290652): all live, class 9. Same point | Low |
+| Evo, the fighting-game tournament | Its [US mark](https://tsdr.uspto.gov/#caseNumber=87252312&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch) (EVO CHAMPIONSHIP SERIES, reg. 5367882, clothing and events) was cancelled 12 Jul 2024. Don't use "Evo" alone as the game's name | Low |
+| EVO, Upper Deck (trading cards) | Live [US mark](https://tsdr.uspto.gov/#caseNumber=90707122&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch) (reg. 7219313, 14 Nov 2023) for digital-token software, and another filing (US 97661860) for card sales. Matters more if we ever sell cards | Low |
+
+Nintendo and Supercell are big companies with legal teams, but neither was found to claim "EvoShard". Smaller echoes: *One Piece: Burning Hearts* (a fan
+game) has an EvoShard item, *Limbus Company* has Egoshards, and there is a crypto token called Evoverse Shard.
+
+**What was checked**
+
+| Where | Searched for | Found |
+|---|---|---|
+| [US register](https://tmsearch.uspto.gov/) | EvoShard, Evoshards, Evershard, the two-word forms, sound-alikes; live and dead | None |
+| [EU register](https://euipo.europa.eu/eSearch/) | EvoShard, Evo Shard, Evershard | None |
+| [WIPO's world database](https://branddb.wipo.int/) (about 90 registers, UK data to 22 Dec) | EvoShard, Evershard | None. For "Evo Shard" and look-alikes only the top results were read; nothing close |
+| [UK register](https://trademarks.ipo.gov.uk/ipo-tmtext) | Not searched | It asked for a security check, so it was left alone. WIPO's copy covers it |
+| Steam, Xbox, PlayStation, Nintendo, Epic, GOG, Kickstarter (US pages); Apple (five countries) | evoshard | No game by that name |
+| Google Play, Roblox | evoshard | No title by that name in the first results; both sites show loose matches |
+| Web search, CoinGecko, GitHub | evoshard | No company, coin or project by that name |
+| Web addresses | evoshard.com, .net, .io, playevoshard.com, evoshardgame.com | Not registered (registry lookup) |
+| Web address | evoshard.gg | Looks free: no such name in the .gg internet records. That registry's own lookup didn't answer |
+
+**Social names**
+
+| Site | @evoshard | @playevoshard |
+|---|---|---|
+| YouTube | Taken, and so is @evoshards (a channel called EvoShards, 162 videos) | No channel found |
+| Twitch | Taken, a small game streamer | No channel found |
+| Instagram | Taken | No profile found |
+| X | Suspended account, so probably not available | No account found |
+| TikTok | Can't tell: the page errored | No account found |
+| Bluesky | No account found | No account found |
+| Discord | No server uses discord.gg/evoshard. User names can't be checked | Not checked |
+| Reddit | Can't tell: not reachable from here | Not checked |
+
+"Not found" can still mean reserved or banned. **@playevoshard is the one name that looks open on all six sites where it was checked.**
+
+**How it reads in other languages** (our own judgement, no native speakers asked). Nothing rude found. In Italian "evo" means "age", which fits, but EVO
+is also short for extra virgin olive oil. In Spanish it can recall the politician Evo Morales. In English, "shard" is one letter from a rude word, so
+expect the odd joke. Chinese, Japanese and Korean would need a written form of their own.
+
+**Still open:** China and Russia (not seen in WIPO's list), names used but never registered, and logos. The backups (*Cindrel*, *Kindletail*,
+*Cindertail*, *Shardmane*, *Wildkindle*) were **not** checked, because EvoShard did not fail. Check them if the lawyer says no.
+
+**Next, only you can do these:** 1) book the lawyer's search, and ask about *Evershard* by name; 2) if you're happy with the name, register evoshard.com
+and take @playevoshard, since both are first come, first served.
 
 ### The starter fox
 The game's own files don't say where the fox came from (`tools/blender/fox_to_cindrel.py` says "a separate project"). The working files on this PC do:
@@ -78,7 +141,7 @@ trailer, the website and the screenshots, so those wait for the new model. The m
 | Item | Source | OK to sell? |
 |---|---|---|
 | **Starter fox** (model and coat) | pollinations.ai picture, then Hunyuan3D-2 | **No, not worldwide. Replace** |
-| Name | Used by other games | **No. Rename** |
+| Name | Used by other games, and SHARDFALL is someone else's registered trademark for games | **No. Rename** |
 | Camp and title song | Made by the owner with Treblo (formerly Sonauto) | Looks fine: the [terms](https://sonauto.ai/tos) hand you their rights in what you make and allow selling it. They promise nothing about copyright. Keep a dated copy of the terms |
 | Recorded sounds | 13 packs, all listed as CC0 | Yes. Save each page as proof; credit is a courtesy |
 | Other sounds, title theme, scores | Made by our own code | Yes |
@@ -101,7 +164,7 @@ reuse it, but nothing stops them. Selling from a public repo is allowed; it just
 
 | # | Question | Recommendation | Other ways |
 |---|---|---|---|
-| D1 | New name? | **Decided 23 Dec 2026: EvoShard**, pending the trademark check (S1) | The backups in section 1 |
+| D1 | New name? | **Decided 23 Dec 2026: EvoShard.** First check looks clear; a lawyer's search is still to come | The backups in section 1 |
 | D2 | The fox? | **Decided 23 Dec 2026: a new starter, sculpted from scratch** with the same colours and markings, cuter, to be the mascot. Not started yet | None: editing the old model does not remove its licence limits |
 | D3 | Early Access or full? | **Full release.** The game is already whole. Valve says Early Access is not for games that only need testing | Early Access, if outside players show it needs months of change. You can switch later, with one more page review |
 | D4 | A demo? | **Yes:** the opening and region 1 up to the first boss, then the June fest | No demo: less work, but no Next Fest |
@@ -141,7 +204,7 @@ Agents never sign, pay, accept terms, enter bank or ID details, or press publish
 ### Stage 1: clear the rights
 | # | Step | Files | Skill | Needs | Check |
 |---|---|---|---|---|---|
-| S1 | Check EvoShard: US and EU trademark search pages, web addresses, social names; then the backups if it fails | this plan | `research` | D1 | Clear or not clear, with sources |
+| S1 | **Done 23 Dec 2026: looks clear so far** (section 1). Check EvoShard: trademark registers, web addresses, social names | this plan | `research` | D1 | Clear or not clear, with sources |
 | S2 | Check creature, place, boss and mode names and looks against known games | `docs/gdd/`, `docs/art/` | `research` | none | A list: keep or change |
 | S3 | New starter: three looks to choose from, then stop for your OK | `build_creatures.py`, `docs/art/creatures/cindrel.md` | `creature-model` | D2 | Your pick |
 | S4 | Build it, swap it in, remove the fox files | `art/creatures/`, `rig.json`, `model_library.gd` | `creature-model`, `creature-animation` | S3 | Unit tests, hitbox audit 0, all coats and weapons rendered |
@@ -320,5 +383,5 @@ itch.io: [Shardfall by Path](https://pathtodreams.itch.io/shardfall), [by Y-Brid
 - **Today's review and sign-up times.** The 12 days is from 3 November; no newer number was found.
 - **30% as the current share.** Valve's public post gives the lower tiers above $10 million. The 30% base is from press reports, and the full agreement is only shown after sign-up.
 - **pollinations.ai's terms**, and Treblo's own page (it blocked us; the terms read are on its old address and may be older).
-- **Trademarks** for any name.
+- **EvoShard being free for certain.** Section 1 is a first look; a lawyer's search comes before any logo or store art. The backup names are unchecked.
 - **How it runs** on a Steam Deck, through Proton or as an exported build. Nothing was built for this plan.
