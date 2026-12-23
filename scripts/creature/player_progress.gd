@@ -52,6 +52,8 @@ var goals_claimed: Dictionary = {}
 var goal_pinned: StringName = &""
 ## Step 468: the coat worn (Coats; which are owned is worked out from goals and jobs).
 var coat: StringName = Coats.PLAIN
+## Step 470: the boss on the camp's trophy plinth (Trophies).
+var trophy: StringName = Trophies.FIRST
 ## Step 206: boss uniques that have dropped (relic id -> true), and each boss's unique pity (kill key -> misses).
 var relics_found: Dictionary = {}
 var unique_pity: Dictionary = {}

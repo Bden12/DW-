@@ -597,8 +597,16 @@ Nine colours for your creature (`Coats`), one to start with. Looks only, never s
   Gold (the Spire on Nightmare). From the job board: Sand (5 jobs), Rose (15). The ledger names the coat in the goal's reward.
 - **Worn** from Equipment > Coat, anywhere; the figure beside the list, the title screen and the field all change. A coat whose goal is still hidden shows as "? ? ?".
 - What you own is worked out from claimed goals and jobs, so old saves have theirs at once; only the one worn is saved (`coat`).
-- Still to come: camp decorations.
+- The camp decorations are step 470, below.
 - See them: `render.sh screenshot_camp coats out.png`, `render.sh coat_sheet out.png` (every coat on every form).
+
+### Built (step 470: G3 and C5, camp decorations)
+The camp shows where you have been (`Trophies`).
+- **The trophy** by the stairs (`TrophyPlinth`) is any of the 16 bosses and mini-bosses you have beaten: use it to choose. The Leviathan stands there until you
+  do. The plinth is empty until the first one falls; the page counts the rest without naming them. Saved as `trophy`.
+- **A banner per region** on the north wall once its dungeon is cleared, beside the Spire's: the Hollow (a toadstool, green), the Crucible (a cog, copper),
+  the Citadel (a star in its orbit, indigo), and the Lantern Deep once the Lode Warden falls (a lamp, gold). Emblems are drawn in `camp_cloth.gdshader`.
+- See them: `render.sh screenshot_camp banners|trophies|trophy:<boss> out.png`.
 
 The siege and the Deep (GDD 19, 20) are the large between-run structure; these are the small
 ones that run under everything.

@@ -101,6 +101,9 @@ var fault_gate := FaultGate.new()
 var plaque := RecordsPlaque.new()
 var shaft := CampShaft.new()
 var jobs := JobBoard.new()
+var trophy := TrophyPlinth.new()
+## Step 470: Trophies.BANNERS key -> the cloth on the north wall.
+var region_banners := {}
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
 var _plate: ShaderMaterial
@@ -241,6 +244,9 @@ func apply_progress(p: PlayerProgress) -> void:
 		rng.randomize()
 		Jobs.fill(p, rng)
 	jobs.refresh(p)
+	trophy.refresh(p)
+	for id in region_banners:
+		region_banners[id].visible = Trophies.hangs(p, id)
 	for f in folk:
 		f.set_stage(stage)
 	for g in _growth:
@@ -729,19 +735,14 @@ func _build_growth() -> void:
 		m.material_override = r[2]
 		m.position = r[0]
 		plinth.add_child(m)
-	var likeness := ModelLibrary.build(&"spire_leviathan", Color(0.3, 0.6, 0.7), Enums.Element.WATER)
-	var holo := EnvMaterials.shader_material("res://scripts/visuals/shaders/holo_body.gdshader", {})
-	for m in likeness.find_children("*", "MeshInstance3D", true, false):
-		(m as MeshInstance3D).material_override = holo
-		(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	likeness.process_mode = Node.PROCESS_MODE_DISABLED   # a still likeness, not a creature
-	var turn := Node3D.new()
-	turn.name = "Trophy"
-	turn.position.y = 0.75
-	turn.scale = Vector3.ONE * 0.8
-	turn.add_child(likeness)
-	grow(turn, 1, "trophy")
-	turn.create_tween().set_loops().tween_property(turn, "rotation:y", TAU, 24.0).from(0.0)
+	plinth.add_child(trophy)
+	for id in Trophies.BANNERS:   # step 470: over the plain blue ones that hang there
+		var b: Array = Trophies.BANNERS[id]
+		var hung := CampDressing.banner_node(Vector2(1.5, 2.6), b[1], b[2])
+		hung.position = ORIGIN + Vector3(b[0], 2.7 + RISE, -SIZE.y * 0.5 - TERRACE_D + 0.3)
+		hung.visible = false
+		add_child(hung)
+		region_banners[id] = hung
 	var lights := Node3D.new()
 	lights.name = "GrowthLights"
 	for sx in [-1.0, 1.0]:

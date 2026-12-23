@@ -50,7 +50,7 @@ func test_what_they_say_follows_your_progress() -> void:
 func test_the_camp_gains_things() -> void:
 	var camp := _camp()
 	var flag: Node3D = camp.hook("spire_banner").get_child(0)
-	var trophy: Node3D = camp.hook("trophy").get_node("Trophy")
+	var trophy: Node3D = camp.trophy.turn
 	var lights: Node3D = camp.hook("growth_lights").get_child(0)
 	check(not flag.visible and not trophy.visible and not lights.visible, "nothing yet in a new game")
 	camp.apply_progress(_cleared(Enums.Mode.NORMAL))

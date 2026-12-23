@@ -19,6 +19,7 @@ extends SceneTree
 ##   talk / quests — the Shardkeeper's first words, and the quest log part-way (step 458)
 ##   jobs / jobboard — the job board's page, and the board, one job done (step 467)
 ##   coats — the coats page with most coats earned and Russet worn (step 468)
+##   trophy[:<boss>] / trophies / banners — the plinth, its page, the region banners (step 470)
 ##   records / compare / plaque — the records page, a friend's code beside yours, and the plaque on the wall (step 447)
 ##   weekly — this week's Fault (step 439)
 ##   overload — Overload's level page (step 400)
@@ -110,6 +111,19 @@ func _process(_delta: float) -> bool:
 					arena.rig.pitch_degrees = 32.0
 					arena.rig._current_distance = arena.rig.distance
 					arena.hud.visible = false
+		if view.begins_with("trophy") or view in ["trophies", "banners"]:   # step 470
+			for id in Trophies.BOSSES:
+				p.add_kill(id)
+			for id in [DrownedSpire.ID, BlightrootHollow.ID, AetherworksField.CRUCIBLE_ID, SkyreachField.CITADEL_ID]:
+				p.record_clear(id, 800.0, Enums.Mode.NORMAL)
+			p.trophy = StringName(view.get_slice(":", 1)) if ":" in view else Trophies.FIRST
+			arena.camp.apply_progress(p)
+			player.global_position = FrontierCamp.ORIGIN + (Vector3(-4.5, 0.1, -10.2) if view != "banners" else Vector3(0, FrontierCamp.RISE + 0.1, -29.0))
+			player.rotation.y = 0.0
+			arena.rig.distance = 9.0 if view != "banners" else 26.0
+			arena.hud.visible = view == "trophies"
+			if view == "trophies":
+				GameMenus.open_trophies(arena.menu, player, arena.camp.trophy, func(): pass)
 		match view:
 			"camp":
 				player.global_position = FrontierCamp.ORIGIN + Vector3(-17.0, 0.1, -3.0)

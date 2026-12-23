@@ -274,6 +274,9 @@ func _build_camp() -> void:
 	camp.plaque.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_records(menu, p))
+	camp.trophy.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_trophies(menu, p, camp.trophy, autosave))
 	camp.jobs.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_jobs(menu, p, camp.jobs, autosave))

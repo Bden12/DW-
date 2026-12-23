@@ -165,6 +165,35 @@ static func quest_page(p: PlayerProgress) -> Array:
 	return rows
 
 
+# --- The trophy plinth (step 470) -----------------------------------------------------------
+
+static func open_trophies(menu: MenuScreen, player: PlayerController, plinth: TrophyPlinth, saved: Callable) -> void:
+	menu.hero = null
+	menu.footer = footer_for(player)
+	menu.open("Trophies", func(): return _trophies_page(menu, player.progress, plinth, saved),
+		"%d of %d bosses beaten." % [Trophies.count(player.progress), Trophies.BOSSES.size()])
+
+
+static func _trophies_page(menu: MenuScreen, p: PlayerProgress, plinth: TrophyPlinth, saved: Callable) -> Array:
+	var rows: Array = []
+	for id: StringName in Trophies.BOSSES:
+		if not Trophies.beaten(p, id):
+			continue
+		var on := Trophies.shown(p) == id
+		rows.append({"text": Trophies.BOSSES[id], "icon": "enemy", "tag": "SHOWN" if on else "SHOW", "tag_color": UiStyle.AQUA if on else UiStyle.DIM,
+			"desc": "Beaten once." if int(p.kills.get(id, 0)) <= 1 else "Beaten %d times." % int(p.kills[id]),
+			"action": func():
+				p.trophy = id
+				if is_instance_valid(plinth):
+					plinth.refresh(p)
+				saved.call()
+				menu.flash("%s stands on the plinth." % Trophies.BOSSES[id])})
+	var left := Trophies.BOSSES.size() - rows.size()
+	if left > 0:
+		rows.append({"text": "? ? ?", "icon": "lock", "tag": "%d to beat" % left, "disabled": true, "desc": "Bosses you haven't beaten yet."})
+	return rows
+
+
 # --- The job board (step 467) ---------------------------------------------------------------
 
 static func open_jobs(menu: MenuScreen, player: PlayerController, board: JobBoard, saved: Callable) -> void:
