@@ -223,3 +223,48 @@ static func judge(tier: StringName, regular_s: float, blows: float, x_thin: floa
 	if tier == &"strong" and x_thin > TARGETS.spread:
 		why.append("x%.1f over thin" % x_thin)
 	return ", ".join(why)
+
+## The finished builds, weakest first. Extends KITS: `asc_on` = ascended (GDD 11), `perfect` = every roll at its
+## top (Pure-cut), `aether` = Aetherforged's +25%. Tech is the grade's requirement where nobody has measured it.
+const FINISHED := {
+	"expected": {"stage": &"expected"},
+	"strong": {"stage": &"strong"},
+	"zeta": {"grade": 5, "rarity": 4, "tech": 1900},
+	"omega": {"grade": 6, "rarity": 4, "tech": 2600},
+	"ascended": {"grade": 6, "rarity": 4, "tech": 2600, "asc_on": true},
+	"perfect": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true},
+	"aether": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true},
+}
+const FULL := {"chips": 2, "shards": 400000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}
+const FILL := {&"weapon": [&"power", &"keen", &"haste"], &"core": [&"ward", &"ward", &"ward"], &"board": [&"ward", &"ward", &"ward"]}
+
+
+## A finished endgame build at the level cap (steps 407, 431: `tools/fault_ceiling.gd`, `balance_run.gd --kit`).
+static func equip_finished(p: PlayerProgress, kit_id: StringName, line: StringName, kind: StringName) -> void:
+	var kit: Dictionary = FINISHED[String(kit_id)]
+	equip_kit(p, KITS[&"nightmare"][kit.stage] if kit.has("stage") else FULL.merged(kit), line, kind, true)
+	if not kit.has("stage"):
+		for slot in [[&"weapon", p.equipment.weapon], [&"core", p.equipment.core], [&"board", p.equipment.board]]:
+			_finish(slot[1], slot[0], kit)
+
+
+static func _finish(g: GearItem, slot: StringName, kit: Dictionary) -> void:
+	var want: Array = FILL[slot].duplicate()
+	for i in g.chip_slots:   # the preset's kit leaves a Mythic's last slots empty
+		while g.chips[i] == null and not want.is_empty():
+			var chip := BuildPresets._chip([want.pop_front(), 2])
+			if g.can_socket(chip, i):
+				g.socket(chip, i)
+	g.unique = _implicit(slot, 1)
+	if kit.get("asc_on", false):
+		g.implicit = _implicit(slot, 0)
+	if kit.get("perfect", false):
+		g.stat_roll = Tuning.STAT_ROLL[g.rarity][1]
+		for a in g.affixes:
+			a.value = float(a.value) * Tuning.AFFIX_ROLL[1]
+	if kit.get("aether", false):
+		g.stat_roll *= 1.25
+
+
+static func _implicit(slot: StringName, n: int) -> StringName:
+	return ([&"stormcaller", &"bloodletter"] if slot == &"weapon" else [&"sheltered", &"thorned"])[n]

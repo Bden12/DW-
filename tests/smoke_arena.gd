@@ -355,7 +355,7 @@ func _initialize() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
-	if spire_only or late_only:
+	if spire_only or late_only or _staged_field():
 		var entry := SaveService.load_progress(spire_entry_path())
 		if entry == null:
 			push_error("--spire found neither %s nor %s" % [SPIRE_ENTRY, SPIRE_ENTRY_FIXTURE])
@@ -413,6 +413,11 @@ func _stage_entry(p: PlayerProgress) -> void:
 			p.modes_unlocked.append(m)
 	BuildStages.equip_kit(p, BuildStages.KITS[s.key][tier], BuildStages.form_at(s.key, line), &"crit", s.key != &"spire")
 	print("STAGE %s:%s %s Lv %d mode %d" % [s.key, tier, line, p.level, p.mode])
+
+
+## `--region saltmere --stage <key>` (step 431): region 1's field alone, met by that stage's build in its mode (no camp first).
+func _staged_field() -> bool:
+	return quick and region_key == "saltmere" and _flag_value("--stage") != ""
 
 
 ## The `--build` preset onto the player (trees, ascendancy, element tree, chips, perk, relics).
@@ -605,6 +610,11 @@ func _camp_phase(player: PlayerController) -> void:
 					player.progress.grant_tool(ToolItem.STARHOOK)
 			_field_route = _field_route.slice(first)
 			_fwp_base = first
+		next_phase("field")
+		return
+	if _staged_field():
+		arena.travel_to_region(player, SaltmereFlats.ID)
+		_hook_region()
 		next_phase("field")
 		return
 	if late_only:
@@ -825,7 +835,8 @@ func _field_phase(player: PlayerController) -> void:
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
 			f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(),
 			f.pack_enemies.size(), field_chests, blooms_harvested, bloom_shards, field_map_share])
-		SaveService.save(player.progress, SPIRE_ENTRY)   # where a --spire run starts
+		if not _staged_field():
+			SaveService.save(player.progress, SPIRE_ENTRY)   # where a --spire run starts
 		next_phase("dungeon")
 		return
 	var wp: Dictionary = _field_route[_fwp]
