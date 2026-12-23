@@ -791,8 +791,68 @@ def marrow():
     return P
 
 
+def pell():
+    """Pell of Firstlight Dell: a young forager out before dawn. Tousled straw hair under a rust kerchief, a patched
+    apron with rolled sleeves, a lantern, and a wicker basket of glowing moon-caps on the back (what you see from above)."""
+    P = person(0.92, 0.94, skin="c98e68", hair="c99a4a", cloth="d9c79c", cloth2="4f6b4a", trim="b8502e", pants="5b4a3a", boots="4a3222",
+               iris="4c7a8c", leather="7a5230", linen="c9a466", glow=("5cb8ec", 0.45, 0, 0.55))
+    face(P, jaw=0.9, nose=0.9, cheeks=1.1, brow=0.9, smile=0.0055, blush=0.6)
+    brows(P, 1.0, -9, y=0.007)
+    hr = hair_cap(P, line=1.68, low=1.545, locks=13, vol=1.08, tris=2000)
+    for x, z, tx, tz, w in ((-0.03, -0.03, -0.085, -0.115, 0.036), (0.03, -0.02, 0.03, -0.13, 0.04), (0.06, 0.0, 0.112, -0.07, 0.034),
+                            (-0.05, 0.04, -0.118, 0.02, 0.034), (0.05, 0.06, 0.105, 0.075, 0.034), (0.0, 0.07, -0.04, 0.13, 0.038)):   # a loose mop, swept from the crown
+        hr.add(curve([(x, 1.752, z), ((x + tx) / 2, 1.775, (z + tz) / 2), (tx, 1.728, tz)], w, 0.014, n=6), k=0.022, bone="Head")
+    hr.add(curve([(0.0, 1.76, 0.03), (0.02, 1.795, 0.045), (0.045, 1.79, 0.075)], 0.017, 0.005, n=5), k=0.014, bone="Head")   # the one that won't lie down
+    kf = P.part("kerchief", 0.0055, 1100, "trim", "Head")
+    kf.add(torus((0, 1.677, 0.012), 0.127, 0.0175, (12, 0, 0)))
+    kf.add(ball((0.0, 1.648, 0.15), 0.021), k=0.006)
+    for sx in (1, -1):
+        kf.add(curve([(0.008 * sx, 1.648, 0.152), (0.045 * sx, 1.625, 0.172), (0.06 * sx + 0.01, 1.575, 0.168)], 0.012, 0.02, n=6), k=0.005)
+    b = P.part("body", 0.0088, 5000, "cloth", torso)
+    legs(b, P, "pants", "boots", 0.92, boot_top=0.3, cuff="leather", wraps="linen")
+    trunk(b, P, "cloth", waist=0.94)
+    b.add(skirt(1.0, 0.74, 0.12, 0.185, 0.86, 7, 0.012, seed=2.2), k=0.02, bone=coatw)
+    b.add(blob((0, 1.16, -0.03), (0.135 * P.w, 0.14, 0.108)), "cloth2", k=0.006, bone=torso)          # the apron's bib
+    b.add(skirt(1.0, 0.56, 0.127, 0.205, 0.88, 5, 0.011, seed=0.4, split=(180, 1.0)), "cloth2", k=0.008, bone=coatw)
+    b.paint(rbox((0.07, 0.72, -0.2), (0.038, 0.04, 0.07), 0, (0, 0, 9)), "trim")                      # patches
+    b.paint(rbox((-0.08, 0.86, -0.18), (0.03, 0.028, 0.07), 0, (0, 0, -12)), "linen")
+    belt(b, P, "leather", 0.965, 0.98, 0.02, "metal", 0.86)
+    pouch(b, (0.14, 0.915, -0.05), 1.05, rot=(0, -60, 0))
+    arms(b, P, "cloth", 1.0, fore="skin", cuff="cloth")
+    b.add(torus((0, 1.375, 0.008), 0.078, 0.022, (12, 0, 0)), "trim", k=0.01, bone={"Chest": 0.7, "Neck": 0.3})
+    hands(P, None, 1.08)
+    k = P.part("basket", 0.0078, 2300, "linen", "Chest")
+    for i in range(7):                                                                                # woven rings, wider toward the top
+        k.add(torus((0, 1.02 + 0.05 * i, 0.245), 0.098 + 0.0095 * i, 0.027), k=0.008)
+    k.add(torus((0, 1.365, 0.245), 0.168, 0.017), "leather", k=0.004)
+    k.add(torus((0, 1.03, 0.245), 0.102, 0.016), "leather", k=0.004)
+    for sx in (1, -1):
+        k.add(curve([(0.09 * sx, 1.32, 0.15), (0.115 * sx, 1.4, 0.03), (0.115 * sx, 1.27, -0.125), (0.14 * sx, 1.09, -0.06), (0.12 * sx, 1.05, 0.15)], 0.0145, n=6), "leather", k=0.004)
+    k.add(blob((0, 1.345, 0.245), (0.14, 0.04, 0.14)), "cloth2", k=0.01)                               # moss
+    for i, (x, z, r, h) in enumerate(((-0.06, 0.2, 0.055, 0.075), (0.065, 0.225, 0.062, 0.1), (-0.02, 0.31, 0.066, 0.12), (0.075, 0.325, 0.044, 0.07), (-0.095, 0.285, 0.042, 0.06))):
+        k.add(limb((x, 1.35, z), (x, 1.35 + h, z), 0.016, 0.012), "linen", k=0.004)
+    caps = P.part("caps", 0.0055, 1500, "glow", "Chest")                                              # moon-caps
+    for x, z, r, h in ((-0.06, 0.2, 0.055, 0.075), (0.065, 0.225, 0.062, 0.1), (-0.02, 0.31, 0.066, 0.12), (0.075, 0.325, 0.044, 0.07), (-0.095, 0.285, 0.042, 0.06)):
+        caps.add(blob((x, 1.355 + h, z), (r, r * 0.66, r)), k=0.001)
+        caps.carve(blob((x, 1.335 + h - r * 0.3, z), (r * 1.1, r * 0.45, r * 1.1)), "linen", k=0.004)
+    ln = P.part("lantern", 0.0048, 900, "metal", "HandL")
+
+    def H(s):
+        return P.hand("L", s)
+    ln.add(H(torus((0.026, -0.115, 0), 0.026, 0.0052, (0, 0, 90))))
+    ln.add(H(cyl((0.026, -0.14, 0), (0.026, -0.165, 0), 0.036, 0.008)), k=0.004)
+    ln.add(H(cyl((0.026, -0.265, 0), (0.026, -0.285, 0), 0.044, 0.006)), k=0.003)
+    for i in range(4):
+        a = 0.785 + i * 1.571
+        x, z = 0.026 + 0.036 * math.cos(a), 0.036 * math.sin(a)
+        ln.add(H(limb((x, -0.16, z), (x, -0.27, z), 0.0052)), k=0.002)
+    c = H(ball((0.026, -0.215, 0), 0.02))
+    P.ball((c.lo + c.hi) / 2, (0.027, 0.041, 0.027), "glow", "HandL", 10)
+    return P
+
+
 BUILDERS = {f.__name__: f for f in (scout, scout_wren, scout_imre, traveler, keeper_disk, keeper_chip, keeper_armory,
-                                    keeper_arms, keeper_forge, keeper_shrine, keeper_modes, keeper_shard, keeper_curio, marrow)}
+                                    keeper_arms, keeper_forge, keeper_shrine, keeper_modes, keeper_shard, keeper_curio, marrow, pell)}
 
 
 def main(ids):

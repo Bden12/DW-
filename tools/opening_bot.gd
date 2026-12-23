@@ -1,8 +1,10 @@
 extends SceneTree
 ## Plays the opening (step 455, PLAN-first-ten T2) as a new game does, with the real controls, and checks how it ends.
-##   walk   the lines, the fall, up out of the crater, down the road, into camp   (headless; exit 1 on any failure)
+##   walk   the lines, the fall, up out of the crater, Pell, both fights with every lesson done by hand, the road, camp
+##          (headless; exit 1 on any failure)
 ##   skip   the same new game, skipped from the pause menu's row
 ##   again  a computer that has seen it: a button moves the beats on, the menu button skips from the story lines
+##   film   the walk again with a PNG of Pell and each lesson, into the folder given (through render.sh)
 ##   shots  a PNG of each moment into the folder given: tools/sh/render.sh opening_bot shots <dir>
 ## Its save and settings are scratch files: the player's own are never touched.
 
@@ -21,6 +23,18 @@ var in_control := -1.0
 var fell := false
 var shot := 0
 var _stuck := 0.0
+var _to := Vector3.INF
+var _part := -1
+var _lesson := ""
+var _tap := 0.0
+var _jumps := 0
+var _jumped := Vector3.INF
+var _side := 1.0
+var _side_t := 0.0
+var lessons_done := {}
+var lowest := INF
+var fell_in_two := false
+var filmed: Array[String] = []
 var _last := Vector3.ZERO
 
 
@@ -70,8 +84,8 @@ func _process(delta: float) -> bool:
 		return shot >= SHOTS.size()
 	if not arena.in_dell():
 		return _arrived(p)
-	if t > 120.0:
-		ok(false, "the camp is reached (stuck at %s)" % p.global_position)
+	if t > 200.0:
+		ok(false, "the camp is reached (stuck at %s, part %d, lesson %s, done %s)" % [p.global_position, arena.opening.lessons.part, arena.opening.lessons._now, arena.opening.lessons.results])
 		quit(1)
 		return true
 	if arena.opening.beat != Opening.Beat.WALK:
@@ -94,14 +108,139 @@ func _process(delta: float) -> bool:
 		return false
 	if arena._respawning:
 		return false
-	_walk(p, delta)
+	_play(p, delta)
 	return false
+
+
+## Down the road with Pell: talks, fights and learns the way the cards say.
+func _play(p: PlayerController, delta: float) -> void:
+	var l: Lessons = arena.opening.lessons
+	lessons_done = l.results
+	if l.part != _part:
+		_part = l.part
+		print("%.1f s: %s at %s" % [t, Lessons.Part.keys()[_part], p.global_position.snapped(Vector3.ONE * 0.1)])
+	if l._now != _lesson:
+		print("%.1f s:   lesson '%s' -> '%s'  hp %d" % [t, _lesson, l._now, p.hp])
+		_lesson = l._now
+	if mode == "film":
+		_film(p, l)
+	if mode == "walk" and not fell_in_two and l._now == "charge":   # knocked out half-way through the second fight
+		fell_in_two = true
+		_let_go()
+		p.hp = 0.0
+		arena._on_player_died(p)
+		way.clear()
+		ok(l.part == Lessons.Part.LEAD and l._alive().is_empty(), "a fall in the second fight clears it")
+		ok(l.results.get("red", false), "and what was learnt stays learnt")
+		return
+	match l.part:
+		Lessons.Part.CLIMB:
+			_goto(p, l.pell.global_position, delta)
+		Lessons.Part.MEET:
+			if l.pell.in_range(p):
+				ok(l.pell.prompt() == "talk to Pell", "Pell can be talked to")
+				l.pell.interact(p)
+				ok(l.part == Lessons.Part.LEAD, "and leads the way")
+			else:
+				_goto(p, l.pell.global_position, delta)
+		Lessons.Part.LEAD:
+			_goto(p, l.clearing(), delta)
+		Lessons.Part.ONE, Lessons.Part.TWO:
+			_brawl(p, l, delta)
+		Lessons.Part.ROAD:
+			_goto(p, arena.field.exit_at, delta)
+		_:
+			_let_go()
+
+
+## A picture the first time each moment comes up.
+func _film(p: PlayerController, l: Lessons) -> void:
+	var id := ""
+	if l.part == Lessons.Part.MEET and p.global_position.distance_to(l.pell.global_position) < 5.0:
+		id = "meet"
+	elif l.part == Lessons.Part.LEAD and l._t > 1.3:
+		id = "lead"
+	elif l._now in ["strike", "guard", "red", "charge"] and l._lesson_t > (0.9 if l._now == "red" else 0.5):
+		id = l._now
+	elif l.part == Lessons.Part.ROAD and p.global_position.distance_to(arena.field.exit_at) < 9.0:
+		id = "road"
+	if id != "" and not id in filmed:
+		filmed.append(id)
+		root.get_viewport().get_texture().get_image().save_png("%s/t3_%s.png" % [out, id])
+
+
+func _brawl(p: PlayerController, l: Lessons, delta: float) -> void:
+	_tap += delta
+	var near: TaughtHop = null
+	for h in l._alive():
+		if near == null or h.global_position.distance_to(p.global_position) < near.global_position.distance_to(p.global_position):
+			near = h
+	if near == null:
+		_let_go()
+		return
+	lowest = minf(lowest, p.hp)
+	var to := near.global_position - p.global_position
+	to.y = 0.0
+	# Red on the ground: out of it, whatever else is going on.
+	for n in arena.field.get_children():
+		if n is AttackTelegraph and not n.is_queued_for_deletion():
+			var off: Vector3 = p.global_position - n.global_position
+			off.y = 0.0
+			if off.length() < n.radius + 0.9:
+				_hold("block", false)
+				_hold("attack", false)
+				_steer(off if off.length() > 0.1 else Vector3(1, 0, 0))
+				return
+	_hold("block", l._now == "guard")
+	match l._now:
+		"guard", "red", "":
+			_hold("attack", false)
+			_steer(Vector3.ZERO)
+		"heal":
+			_steer(Vector3.ZERO)
+			_hold("disk", fmod(_tap, 0.5) < 0.2)
+		"charge":
+			_steer(to if to.length() > 1.6 else Vector3.ZERO)
+			if p._hold >= p.charge_needed() and to.length() < 2.0:
+				_hold("attack", false)
+				_tap = 0.0
+			else:
+				_hold("attack", _tap > 0.3)
+		_:
+			_steer(to if to.length() > 1.5 else Vector3.ZERO)
+			_hold("attack", to.length() < 2.4 and fmod(_tap, 0.3) < 0.1)
+
+
+func _steer(v: Vector3) -> void:
+	for d in [["left", -v.x], ["right", v.x], ["up", -v.z], ["down", v.z]]:
+		_hold(d[0], d[1] > 0.35 * v.length() and v.length() > 0.05)
+
+
+func _let_go() -> void:
+	for a in ["left", "right", "up", "down", "jump", "attack", "block", "disk"]:
+		_hold(a, false)
+
+
+func _goto(p: PlayerController, to: Vector3, delta: float) -> void:
+	_hold("attack", false)
+	_hold("block", false)
+	if way.is_empty() or _to.distance_to(to) > 1.0:
+		_to = to
+		way = arena.field.nav_path(p.global_position, to)
+		way.append(to)
+	_walk(p, delta)
 
 
 func _walk(p: PlayerController, delta: float) -> void:
 	while way.size() > 1 and Vector2(way[0].x - p.global_position.x, way[0].z - p.global_position.z).length() < 1.2:
 		way.remove_at(0)
 	var to := way[0] - p.global_position
+	if _side_t > 0.0:   # a jump didn't help: round the corner, then a fresh route
+		_side_t -= delta
+		_steer(Vector3(-to.z, 0, to.x) * _side)
+		if _side_t <= 0.0:
+			way.clear()
+		return
 	for d in [["left", -to.x], ["right", to.x], ["up", -to.z], ["down", to.z]]:
 		_hold(d[0], d[1] > 0.4)
 	# No headway for 0.6 s: a ledge. Jump it, as the hint says.
@@ -112,7 +251,13 @@ func _walk(p: PlayerController, delta: float) -> void:
 	_hold("jump", _stuck > 0.6)
 	if _stuck > 1.1:
 		_stuck = 0.0
-		print("jumped at %.1f m from the star" % Vector2(p.global_position.x, p.global_position.z - arena.field.star_at.z).length())
+		_jumps = _jumps + 1 if p.global_position.distance_to(_jumped) < 1.0 else 1
+		_jumped = p.global_position
+		if _jumps >= 2:
+			_jumps = 0
+			_side = -_side
+			_side_t = 0.9
+		print("jumped at %s, next %s" % [p.global_position.snapped(Vector3.ONE * 0.1), way[0].snapped(Vector3.ONE * 0.1)])
 
 
 func _press(act: String) -> void:
@@ -134,8 +279,12 @@ func _hold(act: String, on: bool) -> void:
 
 
 func _arrived(p: PlayerController) -> bool:
-	for a in ["left", "right", "up", "down", "jump"]:
-		_hold(a, false)
+	_let_go()
+	if mode == "walk":
+		for id in ["move", "jump", "strike", "guard", "red", "charge"]:
+			ok(lessons_done.get(id, false), "learnt by doing: %s" % id)
+		print("lowest health %d, parry %s" % [lowest, lessons_done.get("parry", "-")])
+		ok(p.floor_hp == 0.0, "no floor under your health any more")
 	ok(arena.region == &"" and arena.zone == "camp" and arena.camp.is_inside_tree(), "you are in camp (%.1f s in)" % t)
 	ok(arena.field == null and p.global_position.distance_to(arena.CAMP_SPAWN) < 1.5, "at the camp's usual spot, the dell gone")
 	var eq: Equipment = arena.progress.equipment

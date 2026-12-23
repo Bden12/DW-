@@ -108,6 +108,8 @@ const PEOPLE := {
 		"hello": "wave_r", "posture": {"lean": 0.06, "hp": 0.04}, "calm": 1.0, "lid": 0.08},
 	&"marrow": {"stands": [[L_LAMP, R_HIP], [L_LAMP]], "idles": ["lift_lamp", "wipe_brow_r", "lift_lamp", "roll_shoulders"],
 		"hello": "nod_up", "posture": {"lean": 0.11, "hp": 0.08, "drop": 0.012}, "calm": 1.35, "lid": 0.14},
+	&"pell": {"stands": [[L_LAMP, R_HIP], [L_LAMP]], "idles": ["look_round", "scratch_head", "lift_lamp", "look_round"],
+		"hello": "wave_r", "posture": {"lean": 0.03}, "calm": 0.8, "lid": 0.0},
 }
 
 

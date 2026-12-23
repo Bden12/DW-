@@ -178,6 +178,11 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
   a reward for the siege (the stall line is dropped unless the owner wants it back).
 
+### Built (step 469): Pell and the two taught fights
+From [PLAN-first-ten.md](../PLAN-first-ten.md) T3. Pell the forager leads you from the crater to the road. One Gristlehop teaches striking and guarding
+(you can't drop below 1 HP), then two teach red circles and the charged blow, with the parry as a bonus. One card at a time, with your
+own buttons; a lesson ends when you do it, or lets go after 20 s. Pell lives in camp afterwards.
+
 ### Built (step 455): a new game starts under a falling star
 From [PLAN-first-ten.md](../PLAN-first-ten.md) T2. Three lines of story, the star's fall, and you come up out of its crater in Firstlight
 Dell at night; it is dawn by the end of the road, which leads to camp with a first core and board on. No save until then; a fall there

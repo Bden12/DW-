@@ -59,6 +59,11 @@ var _seen: Node3D
 var _scan := 0.0
 var _talk := 0.0
 var _float_at := Vector3.ZERO  # the middle of the thing on the Float bone
+# Walking (step 469): whoever owns the model just moves it; it measures how fast and walks to match.
+var _walk_from := Vector3.INF
+var _walk_vel := Vector3.ZERO       # m/s, in the model's own space
+var _walk_in := 0.0                 # 0 standing .. 1 walking
+var _walk_at := 0.0              # 0..1 through a full stride (both feet)
 
 
 static func art_of(who: StringName) -> String:
@@ -164,6 +169,38 @@ func _with_posture(p: Dictionary) -> Dictionary:
 	return p
 
 
+## How fast it is being moved (a jump of more than a metre is a placing, not a walk).
+func _measure(dt: float) -> void:
+	if not is_inside_tree():
+		return
+	var at := global_position
+	if _walk_from == Vector3.INF or at.distance_to(_walk_from) > 1.0:
+		_walk_from = at
+		_walk_vel = Vector3.ZERO
+	var v := global_basis.orthonormalized().inverse() * (at - _walk_from) / maxf(dt, 0.001)
+	_walk_from = at
+	v.y = 0.0
+	_walk_vel = _walk_vel.lerp(v, MoveFeel.smooth(12.0, dt))
+	_walk_in = move_toward(_walk_in, 1.0 if _walk_vel.length() > 0.35 else 0.0, dt * 4.5)
+	if _walk_in > 0.0:
+		_idle_left = maxf(_idle_left, 1.2)
+
+
+## The arms, lean and dip of a walk over a pose: the free hand swings against its foot, the full one barely moves.
+func _walked(pose: Dictionary) -> Dictionary:
+	var out := pose.duplicate()
+	var c := cos(_walk_at * TAU)
+	if _action == "":
+		for k in ["rh", "re", "rf", "rp"]:
+			out[k] = (out[k] as Vector3).lerp(PersonMoves.HANG[k], _walk_in)
+	out["rh"] = (out["rh"] as Vector3) + Vector3(0, 0.02 * absf(c), 0.15 * c) * _walk_in
+	out["lh"] = (out["lh"] as Vector3) + Vector3(0, 0, -0.05 * c) * _walk_in
+	out["lean"] += 0.07 * _walk_in
+	out["twist"] += 0.09 * c * _walk_in
+	out["drop"] += (0.022 + 0.012 * cos(_walk_at * TAU * 2.0)) * _walk_in
+	return out
+
+
 func _think(dt: float) -> void:
 	_scan -= dt
 	if _scan <= 0.0 and is_inside_tree():
@@ -246,7 +283,10 @@ func _key_value(key: Dictionary, channel: String) -> Variant:
 func _pose_body(dt: float) -> void:
 	_t += dt
 	_think(dt)
+	_measure(dt)
 	var want := _wanted()
+	if _walk_in > 0.0:
+		want = _walked(want)
 	for k: String in want:
 		_now[k] = lerp(_now[k], want[k], MoveFeel.smooth(FOLLOW.get(k, 9.0), dt))
 	var n := _now
@@ -372,6 +412,9 @@ func _foot_turn(sgn: float) -> float:
 
 ## A foot the body has turned away from lifts and steps under it again, one at a time.
 func _step_feet(dt: float) -> void:
+	if _walk_in > 0.0:
+		_walk_feet(dt)
+		return
 	for i in 2:
 		var f: Array = _feet[i]
 		var sgn := 1.0 if i == 0 else -1.0
@@ -388,6 +431,39 @@ func _step_feet(dt: float) -> void:
 		f[1] = lerp_angle(f[4], _foot_turn(sgn), u)
 		if f[2] >= 1.0:
 			stepped.emit(global_position if is_inside_tree() else position, 0.5)
+
+
+## A walk: each foot stays where it landed while the body passes over it, then swings through. The stride follows the
+## speed, so nothing slides.
+func _walk_feet(dt: float) -> void:
+	const DOWN := 0.6   # share of a stride each foot is on the ground
+	var speed := _walk_vel.length()
+	var stride := (0.7 + 0.24 * speed) * _size
+	_walk_at = fposmod(_walk_at + speed * dt / stride, 1.0)
+	var dir := _walk_vel.normalized() if speed > 0.05 else Basis(Vector3.UP, _yaw) * Vector3.FORWARD
+	for i in 2:
+		var f: Array = _feet[i]
+		var sgn := 1.0 if i == 0 else -1.0
+		var u := fposmod(_walk_at + 0.5 * i, 1.0)
+		var reach := DOWN * stride * 0.5
+		var lift := 0.0
+		var ahead := 0.0
+		var before: float = f[2]
+		if u < DOWN:
+			ahead = lerpf(reach, -reach, u / DOWN)
+			f[2] = 1.0
+		else:
+			var k := (u - DOWN) / (1.0 - DOWN)
+			ahead = lerpf(-reach, reach, smoothstep(0.0, 1.0, k))
+			lift = 0.085 * _size * sin(PI * k)
+			f[2] = minf(k, 0.99)
+		f[0] = _foot_home(sgn) + (dir * ahead + Vector3(0, lift, 0)) * _walk_in
+		f[1] = _foot_turn(sgn * 0.4)
+		if before < 1.0 and f[2] >= 1.0:
+			stepped.emit(global_position if is_inside_tree() else position, 0.7)
+	if _walk_in < 0.05:
+		for f: Array in _feet:
+			f[2] = 1.0
 
 
 func _leg(side: String, i: int) -> void:
@@ -413,6 +489,9 @@ func _turn_to_look(dt: float) -> void:
 		turn = clampf(yaw, -max_turn, max_turn) if _turning else _yaw
 	else:
 		_turning = false
+	if _walk_in > 0.2 and _walk_vel.length() > 0.2:   # walking: the feet go where it goes, the head may still look at you
+		turn = atan2(-_walk_vel.x, -_walk_vel.z)
+		goal.x = clampf(goal.x, -0.7, 0.7)
 	# A damped turn, so it starts and stops softly.
 	_yaw_v = clampf(_yaw_v + (wrapf(turn - _yaw, -PI, PI) * 14.0 - _yaw_v * 7.5) * dt, -3.2, 3.2)
 	_yaw = wrapf(_yaw + _yaw_v * dt, -PI, PI)
