@@ -184,3 +184,114 @@ func test_a_new_siege_starts_without_deals() -> void:
 	s.start_replay()
 	check(s.offers.held.is_empty() and not s.offers.is_open(), "a replay starts clean")
 	_free(f)
+
+
+# --- Row O2: the other five ---------------------------------------------------------------------------------
+
+func test_every_deal_has_a_name_and_words() -> void:
+	var f := _field()
+	for id in SiegeOffers.ORDER:
+		check(SiegeOffers.deal_name(id) != "", "%s has a name" % id)
+		check(f.siege.offers.boon_text(id) != "" and f.siege.offers.price_text(id) != "", "%s says what it gives and costs" % id)
+	eq(SiegeOffers.ORDER.size(), 9, "nine deals")
+	_free(f)
+
+
+func test_long_reach() -> void:
+	var f := _field()
+	var s := f.siege
+	check(not s.offers.useful(&"long_reach"), "not without a ward")
+	s.add_sap(100)
+	s.build_ward(0, &"spark")
+	var w := s.ward_at(0)
+	var before := w.reach()
+	_hold(s, &"long_reach")
+	s._tick_wards(0.0)
+	near(w.reach(), before * Tuning.OFFER_WARD_RANGE, 0.001, "further")
+	s.choke_wards_near(w.position, 1.0, 4.0)
+	near(w.choked, 4.0 * Tuning.OFFER_CHOKE, 0.001, "choked for longer")
+	_free(f)
+
+
+func test_slow_tide() -> void:
+	var f := _field()
+	var s := f.siege
+	s.state = GateSiege.State.WAVE
+	s.wave = 2
+	_hold(s, &"slow_tide")
+	s._launched_t = Tuning.SIEGE_WAVE_OVERLAP + 0.05
+	var e := SliceContent.make_enemy("Gristlehop")
+	e.setup("Gristlehop", 1, Enums.Variant.NORMAL, 3, Enums.Mode.NORMAL, 0)
+	s.add_child(e)
+	s.walkers = [e]
+	s._process(0.01)
+	check(s._queued < 0.0, "the next wave waits past the usual time")
+	s._launched_t = Tuning.SIEGE_WAVE_OVERLAP + Tuning.OFFER_WAVE_DELAY
+	s._process(0.01)
+	check(s._queued > 0.0, "and comes 8 s later")
+	check(s.call_early_sap() <= Tuning.SIEGE_CALL_SAP_MAX, "calling early pays no more than before")
+	var plain := RotHeart.new()
+	plain.setup(Vector3.ZERO, 5, Enums.Mode.NORMAL, 3)
+	var big := RotHeart.new()
+	big.hp_deal = s.offers.heart_hp()
+	big.setup(Vector3.ZERO, 5, Enums.Mode.NORMAL, 3)
+	near(big.max_hp / plain.max_hp, Tuning.OFFER_HEART_HP, 0.01, "the heart has more health")
+	plain.free()
+	big.free()
+	_free(f)
+
+
+func test_second_prize() -> void:
+	var f := _field()
+	var s := f.siege
+	s.wave = 2
+	_hold(s, &"second_prize")
+	check(not s.offers.prize_wave(2) and s.offers.prize_wave(3) and not s.offers.prize_wave(4), "one walker, with the next wave")
+	near(s.offers.prize_leak(2), 1.0, 0.001, "one already out leaks as before")
+	near(s.offers.prize_leak(3), 2.0, 0.001, "later ones cost double")
+	(Engine.get_main_loop() as SceneTree).root.add_child(f)
+	var first := s._send_bounty(3, 1)
+	var second := s._send_bounty(3, 1, first)
+	check(first >= 0 and second >= 0 and first != second, "on a lane of its own (%d, %d)" % [first, second])
+	s.state = GateSiege.State.WAVE
+	var e: Enemy = s._maker("Gristlehop", s.lanes[0], 1).call(s.maws[0])
+	s._on_leak(e)
+	var one := GateSiege.HEART_MAX - s.heart_hp
+	e.set_meta(&"bounty_leak", s.offers.prize_leak(3))
+	s._on_leak(e)
+	near(GateSiege.HEART_MAX - s.heart_hp, one * 3.0, 0.001, "and it does")
+	_free(f)
+
+
+func test_golden_lanes() -> void:
+	var f := _field()
+	var s := f.siege
+	s.wave = 2
+	_hold(s, &"golden_lanes")
+	(Engine.get_main_loop() as SceneTree).root.add_child(f)
+	var out: Enemy = s._maker("Gristlehop", s.lanes[0], 1, Enums.Variant.NORMAL, Vector3.INF, 2).call(s.maws[0])
+	var next: Enemy = s._maker("Gristlehop", s.lanes[0], 1, Enums.Variant.NORMAL, Vector3.INF, 3).call(s.maws[0])
+	near(out.shield, 0.0, 0.001, "no shield on the wave already out")
+	near(next.shield, next.max_hp * EliteTraits.SHIELD_HP_SHARE, 0.001, "one on the next")
+	s.lane_leaks[0] = 3
+	s._win()
+	eq(s.reward.clean, [true, true, true], "every cache is the richer kind")
+	_free(f)
+
+
+func test_lone_hunter() -> void:
+	var f := _field()
+	var s := f.siege
+	check(not s.offers.useful(&"lone_hunter"), "no free win without a ward to weaken")
+	s.add_sap(100)
+	s.build_ward(0, &"spark")
+	(Engine.get_main_loop() as SceneTree).root.add_child(f)
+	var e: Enemy = s._maker("Gristlehop", s.lanes[0], 1, Enums.Variant.NORMAL).call(s.maws[0])
+	var hit := {"damage": 100}
+	var before := e.modify_incoming(100.0, hit)
+	_hold(s, &"lone_hunter")
+	near(e.modify_incoming(100.0, hit), before * Tuning.OFFER_HUNTER, 0.01, "you hit walkers harder, those already out too")
+	near(e.modify_incoming(100.0, {"damage": 100, "ward": true}), before, 0.01, "a ward doesn't")
+	s._tick_wards(0.0)
+	near(s.ward_at(0).boost.power, Tuning.OFFER_HUNTER_WARDS, 0.001, "and hits weaker")
+	_free(f)
