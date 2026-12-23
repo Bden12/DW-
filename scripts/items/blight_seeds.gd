@@ -22,6 +22,7 @@ const POOLS := {
 	&"lode_warden": [&"blunt", &"force", &"armor"],   # step 435
 	&"bellwether": [&"slash", &"force", &"armor"],   # step 434
 	&"klaxon": [&"blunt", &"shot", &"armor"],   # step 438
+	&"vesper": [&"force", &"pierce", &"relic"],   # step 445
 	&"zenith_sovereign": [&"force", &"blast", &"relic"],
 }
 

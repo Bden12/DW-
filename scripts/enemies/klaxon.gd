@@ -67,6 +67,9 @@ func clip(move: String, beat: String) -> String:
 		["bell_roll", "tell"], ["drive", "tell"]: return "kx_open"
 		["bell_roll", "strike"], ["drive", "strike"]: return "kx_dash"
 		["bell_roll", "recover"], ["drive", "recover"]: return "kx_jam"
+		["resound", "tell"]: return "kx_ring"   # Vesper's, as a scorpion does it: hammer on bell (step 445)
+		["resound", "strike"]: return "kx_toll"
+		["resound", "recover"]: return "kx_stuck"
 		["", "ready"]: return "kx_ready"
 		["", "roar"]: return "kx_roar"
 		["", "knell"]: return "kx_wind"
@@ -79,7 +82,7 @@ func clip(move: String, beat: String) -> String:
 func open_text(m: BossMove) -> String:
 	match m.id:
 		"snap": return "PINCERS JAMMED"
-		"hammerfall": return "HAMMER STUCK"
+		"hammerfall", "resound": return "HAMMER STUCK"
 	return "PINCERS IN THE WALL"
 
 

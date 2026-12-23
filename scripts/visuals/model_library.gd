@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"lode_warden", &"klaxon"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"lode_warden", &"klaxon", &"vesper"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -123,9 +123,9 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 		out[m.hips] = "Hips"
 	if m.head:
 		out[m.head] = "Head"
-	for list in ["arms", "legs", "wings", "tail"]:
+	for list in ["arms", "legs", "wings", "wing_tips", "tail"]:
 		var nodes: Array = m.get(list)
-		var stem: String = {"arms": "Arm", "legs": "Leg", "wings": "Wing", "tail": "Tail"}[list]
+		var stem: String = {"arms": "Arm", "legs": "Leg", "wings": "Wing", "wing_tips": "Tip", "tail": "Tail"}[list]
 		for i in nodes.size():
 			out[nodes[i]] = stem + str(i)
 	return out
@@ -290,6 +290,10 @@ const HIDES := {
 		"main": [null, Vector3.ONE * 3.0, 0.8, 0.5, 0.4], "belly": [Color("85827c"), Vector3.ONE * 4.0, 0.7, 0.6, 0.3], "dark": [Color("474c57"), Vector3.ONE * 5.0, 0.6, 0.55, 0.35],
 		"accent": [Color("a06c3c"), Vector3.ONE * 4.0, 0.6, 0.4, 0.5], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
 		"claw": [Color("8f9296"), Vector3.ONE * 5.0, 0.4, 0.35, 0.5]},
+	&"vesper": {
+		"main": [null, FUR, 0.8, 0.9, 0.0], "belly": [Color("8f86a8"), FUR, 0.7, 0.9, 0.0], "dark": [Color("26243c"), FUR, 0.6, 0.8, 0.0],
+		"accent": [Color("cfd6ea"), Vector3.ONE * 2.5, 0.4, 0.55, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
+		"claw": [Color("d8d4e4"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"tolmarrow": {
 		"main": [Color("5f8578"), Vector3(3.0, 1.4, 3.0), 0.9, 0.55, 0.35], "belly": [Color("8c7f74"), Vector3.ONE * 5.0, 0.9, 0.85, 0.0],
 		"dark": [Color("2c383c"), Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "accent": [Color("b08a4a"), Vector3.ONE * 4.0, 0.6, 0.35, 0.75],
@@ -1522,6 +1526,42 @@ func _r_klaxon() -> void:
 		model.tail.append(t)
 		last = t
 	model.tail_sway = 0.3
+
+
+## Vesper (step 445) - the Folded Bell: a great night bat, its piece of the bell a crown of bronze over its shoulders (the part named "bellpiece" breaks
+## off), wings in two halves that shut round it into the bell's own shape ("fold", CreatureModel), hooked feet, a short tail.
+func _r_vesper() -> void:
+	model.flyer = true
+	for m in [glow, eye]:   # starlight, not its element's lime
+		m.albedo_color = Color(0.72, 0.88, 1.0)
+		m.emission = Color(0.72, 0.88, 1.0)
+	var h := hips_at(1.5)
+	part(h, "ball", Vector3(0.62, 0.95, 0.6), Vector3(0, 0.0, 0.0), main)
+	part(h, "ball", Vector3(0.44, 0.7, 0.4), Vector3(0, -0.05, -0.14), belly)
+	part(h, "cyl", Vector3(0.95, 0.42, 0.95), Vector3(0, 0.42, 0.06), accent)                        # the bell, worn as a mantle
+	var hd := pivot(h, Vector3(0, 0.62, -0.22), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.42, 0.38, 0.42), Vector3(0, 0, -0.05), main)
+	part(hd, "ball", Vector3(0.2, 0.16, 0.22), Vector3(0, -0.06, -0.26), belly)
+	eyes(hd, 0.062, Vector3(0.12, 0.05, -0.2), Vector3(0.45, 0.02, -1.0), 0.25, dark)
+	for side in [1.0, -1.0]:
+		part(hd, "pill", Vector3(0.14, 0.62, 0.08), Vector3(0.19 * side, 0.36, 0.0), dark, Vector3(8, 0, -20 * side))
+	for i in 2:
+		var side := 1.0 if i == 0 else -1.0
+		var w := pivot(h, Vector3(0.24 * side, 0.36, 0.04))
+		part(w, "pill", Vector3(0.09, 0.95, 0.09), Vector3(0.45 * side, 0.02, -0.3), dark, Vector3(0, 0, 90))
+		part(w, "ball", Vector3(0.98, 0.05, 1.0), Vector3(0.46 * side, 0.0, 0.12), accent)
+		model.wings.append(w)
+		var t := pivot(w, Vector3(0.92 * side, 0.0, 0.0))
+		part(t, "pill", Vector3(0.06, 1.0, 0.06), Vector3(0.46 * side, 0.02, -0.26), dark, Vector3(0, -12 * side, 90))
+		part(t, "ball", Vector3(1.05, 0.04, 0.85), Vector3(0.45 * side, 0.0, 0.12), main)
+		model.wing_tips.append(t)
+	limbs(h, Vector3(0.17, -0.42, 0.06), "legs", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.11, 0.42, 0.11), Vector3(0.02 * s, -0.18, 0.02), dark)
+		part(p, "ball", Vector3(0.14, 0.1, 0.22), Vector3(0.02 * s, -0.4, -0.05), glow))
+	var t0 := pivot(h, Vector3(0, -0.38, 0.2))
+	part(t0, "pill", Vector3(0.12, 0.6, 0.06), Vector3(0, -0.2, 0.12), dark, Vector3(-30, 0, 0))
+	model.tail.append(t0)
 
 
 ## Bellwether (step 434) - the Rot Shepherd: a colossal ram, wool matted with root and rot over bare ribs, great curled horns, and its piece of the

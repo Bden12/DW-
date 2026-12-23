@@ -5,8 +5,8 @@ Everything that changed since the Builds Update notes (`PATCH-NOTES-builds-gloam
 ## The short version
 
 - **Two new regions.** The Aetherworks, a run-down research lab, and the Skyreach Isles, a chain of sky islands. Together they add five dungeons.
-- **Eleven new bosses and mini-bosses,** ending with the Zenith Sovereign. Beating it is now what unlocks each harder mode.
-- **Hidden second floors.** On Hard and up, three dungeons open a stair to a tougher floor once their boss falls.
+- **Twelve new bosses and mini-bosses,** ending with the Zenith Sovereign. Beating it is now what unlocks each harder mode.
+- **Hidden second floors.** On Hard and up, four dungeons open a stair to a tougher floor once their boss falls.
 - **Five new modes to push:** Distorted dungeons, Overload, Aether Faults, the Long Wager and the Lantern Deep.
 - **Every build system we promised is in:** skill trees, ascendancy, weapon perks, Prime choices and element trees.
 - **New gear above a +10 Prime:** corrupt it, Aetherforge it, perfect its rolls, and raise chips to Delta.
@@ -58,15 +58,17 @@ Blightroot Hollow now opens one or two sealed rooms a run, each one of five kind
 | **Tolmarrow** | The Sunken Belfry | A giant hermit crab wearing a bell. |
 | **Bellwether** | The Wether Barrow | A ram that charges with its ghost flock. |
 | **Klaxon** | The Strike Floor | An iron scorpion with a sledgehammer tail. |
+| **Vesper** | The Nadir | A night bat whose every attack sounds again in the same spot, in the dark. |
 
 ### Second floors (Hard and up)
-Beat the boss on a normal run of the Drowned Spire, Blightroot Hollow or the Crucible, and a stair opens beside the portal.
+Beat the boss on a normal run of the Drowned Spire, Blightroot Hollow, the Crucible or the Orrery Citadel, and a stair opens beside the portal.
 
-- **Three puzzles, three chimes:** solve them in any order to open the great door. They include repeating a bell tune, herding ghost lambs, wiring a circuit and crossing under drop hammers.
-- **The Knell:** the three bosses down there toll a bell three times. Jump each ring and break the bell in time. If you can't, make sure your health is above the line on your bar.
+- **Three puzzles, three chimes:** solve them in any order to open the great door. They include repeating a bell tune, herding ghost lambs, wiring a circuit, crossing under drop hammers and finding a glass bridge by its echo.
+- **The Knell:** the bosses down there toll a bell three times. Jump each ring and break the bell in time. If you can't, make sure your health is above the line on your bar.
 - **Bell-wounds:** 40% of a heavy hit comes back after 6 seconds unless you heal that much first.
 - **They learn from each other:** each one you've beaten lends its signature move to the others.
 - **Bell Shards:** pick one up and the weapon type you're holding gains the tech of 200 hits.
+- **The Whole Bell:** beat all four second-floor bosses for a relic you can't get any other way. Every 12th attack that hits tolls for heavy damage around the enemy and Exposes it.
 
 ### Changes to existing bosses
 - **Spire Leviathan:** hits about 25% harder, its pipe beams hurt while you can see them, and its storms come faster as it weakens.
@@ -123,7 +125,7 @@ Last time these were listed as still being built. All of them are in the game no
 - **Prime choices:** pick one of two effects at +3, +6 and +10. The first pick is free, and you can switch later for gold.
 - **Element trees:** Fire, Water, Thunder, Dark and Ground, each ending in a huge effect. Finish one, and take the first tier of a second.
 - **Glass chips and perks** (Hard and up): big bonuses that make you take more damage.
-- **Boss relics:** 26 unique relics, each guarded by one boss. Your chance goes up every time one doesn't drop.
+- **Boss relics:** 28 unique relics, each guarded by one boss. Your chance goes up every time one doesn't drop.
 - **Reactions hit groups:** every status reaction now also bursts on enemies within 4 m for half its damage.
 - **New reaction, Overload:** Shock plus Burn sets off a 3 m blast. (It shares its name with the Overload mode.)
 - **Evolutions train weapon groups:** Pyrefang learns 12 quick or precise families twice as fast, Magmaul 9 heavy ones. The tech you need to evolve can come from any weapon type.
@@ -244,6 +246,5 @@ A new camp device for gambling with gear. A Blightseed, dropped by bosses at Lv 
 ## Still to come
 Plans, not promises. These may change.
 
-- **The last second floor:** under the Orrery Citadel, with a fourth bell boss and a special relic for beating all four.
 - **A new opening** that teaches the basics in the first ten minutes.
 - **More for the Long Wager:** new burdens, rewards and somewhere to spend your marks.
