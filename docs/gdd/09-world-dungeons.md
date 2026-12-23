@@ -112,6 +112,11 @@ Tests: `tests/unit/test_step72.gd`.
 Trip zones (`z` on the field's map, step 36) are always there: step on one and its `trip_waves` come
 out of the ground (spawn styles, GDD 17 D). Saltmere's is on the lake path.
 
+**Open ground (step 443):** whatever comes out does so on floor, clear of walls, pillars and props, on the players' side of any wall
+(`SpawnStyle._free_spot`, up to 3 m from where it was meant to). Before, a spot beside a corridor wall could lie inside it, and the enemy
+fell out of the world and kept a sealed room shut. `tools/spawn_spots.gd` checks every dungeon room (610 bad spots of 21552 before, 0 after;
+run it after changing a map or a spawn style). The net under it: an enemy 12 m below the last ground it stood on is put back there (`Enemy.FELL_FOR`).
+
 The tests and screenshot tools can force the roll (`FieldArea.forced_events`).
 
 ### Slice field: Saltmere Flats (level band 3–8; 1–6 before step 209)
