@@ -293,6 +293,12 @@ static func overload(depth: int) -> int:
 	return maxi(0, floori((depth - 1) * Tuning.DEEP_DEPTH.overload))
 
 
+## The enemy levels of a depth as `mode` meets them (Difficulty.enemy_level's band). The floor rises a level a depth on every mode.
+static func band(depth: int, mode: Enums.Mode) -> Vector2i:
+	var low := Tuning.DEEP_LEVELS.x + depth - 1
+	return Vector2i(low, maxi(low, Tuning.DEEP_LEVELS.y) if mode == Enums.Mode.NORMAL else low + Tuning.DEEP_BAND - 1)
+
+
 ## Deepglass from one find of `n`, deeper paying more; a rich vein's seams more again.
 static func glass(n: int, depth: int, rich := false) -> int:
 	return roundi(n * (1.0 + Tuning.DEEP_DEPTH.glass * (depth - 1)) * (Tuning.DEEP_DEPTH.vein if rich else 1.0))

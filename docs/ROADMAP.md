@@ -16,7 +16,7 @@
 | What | Where |
 |---|---|
 | The opening: the watch test | PLAN-first-ten T8 |
-| The Deep: its balance pass (the Wickgulper on a Nightmare kit; Nightmare's level floor falls with depth) | GDD 20 |
+| The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Quest chapters for regions 3 and 4 (region 1's lines are approved; region 2's, step 476, wait for the owner's read) | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
@@ -320,7 +320,7 @@ below are the original outline.
   and a bounty board in camp (built as the job board, step 467).
 - Local co-op (GDD 12).
 - Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
-  Before any store work: the new name (EvoShard, chosen 23 Dec 2026, trademark check still to do) and a new starter model.
+  Before any store work: the new name (EvoShard, chosen 23 Dec 2026, first trademark check looks clear, lawyer's search still to do) and a new starter model.
 
 ## Why this order
 - Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. Readability

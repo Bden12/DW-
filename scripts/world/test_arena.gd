@@ -2512,7 +2512,7 @@ func deep_bought(upgrade: bool) -> void:
 ## The level the Deep's enemies stand at (and its chests roll at).
 func deep_level() -> int:
 	var d := dungeon as DeepDungeon
-	return Difficulty.enemy_level(d.zone_min + d.depth - 1, d.zone_max,
+	return Difficulty.enemy_level(d.zone_min, d.zone_max,
 		progress.level if d.mode == Enums.Mode.NORMAL else d.entry_level, d.mode)
 
 
