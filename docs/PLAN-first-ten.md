@@ -150,7 +150,7 @@ trips, and a commander leads 40% of first packs. If new players still fall there
 5. **The menu pauses the game,** so the pointer and Pell's reminder have to work while paused, with mouse, keyboard and pad.
 6. **`quests_done` can hold the flags and `Goals` already reads it,** so no new save field is needed.
 7. **`test_compendium` checks every section.** The new one needs its own check: no page over 80 words, and every button name comes from the bindings.
-8. **GDD 03 says the parry window is 0.2 s; `Tuning.PARRY_WINDOW` is 0.28.** The page is out of date.
+8. **GDD 03 says the parry window is 0.2 s; `Tuning.PARRY_WINDOW` is 0.28.** The page is out of date. *(Fixed, step 450.)*
 
 ## 11. Rows
 One row, one session.
