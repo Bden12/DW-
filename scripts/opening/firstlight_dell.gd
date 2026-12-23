@@ -56,6 +56,8 @@ const SCORCH_LAYER := 1 << 9
 var star_at := Vector3.ZERO
 var pell_at := Vector3.ZERO
 var exit_at := Vector3.ZERO
+## The middle of the clearing by the tarn, where the fights are.
+var clearing_at := Vector3.ZERO
 var star_light: OmniLight3D
 var lanterns: Array[Vector3] = []
 var _dent := FastNoiseLite.new()
@@ -173,6 +175,7 @@ func _build_ground() -> void:
 	star_at = layout.center_v(layout.find("X")[0])
 	pell_at = layout.center_v(layout.find("N")[0])
 	exit_at = layout.center_v(layout.find("E")[0])
+	clearing_at = layout.center_v(Vector2i(8, 8))
 	super()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

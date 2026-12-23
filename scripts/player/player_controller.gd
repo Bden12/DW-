@@ -2681,6 +2681,14 @@ func guard_down() -> void:
 		tw.tween_callback(_shield.hide)
 
 
+## Step 469: no blow takes it below this (the opening's first fight; 0 = no floor, everywhere else).
+var floor_hp := 0.0
+
+
+func hp_floor() -> float:
+	return floor_hp
+
+
 func parry_open() -> bool:
 	return _parry_t > 0.0
 

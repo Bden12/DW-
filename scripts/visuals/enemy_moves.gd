@@ -990,6 +990,71 @@ const KEYS := {
 		[0.8, {"lean": -0.32, "rise": 0.14, "head": -0.55, "sq": 0.21, "arm": -1.1, "off": -1.4, "stance": 0.5, "roll": 0.06}, "io"],
 		[1.0, {}, "io"]],
 
+	# --- The Wickgulper (step 474): all mouth, on its fins. Its own code moves the jaw and the stalk (Wickgulper.JAW); these are the body. Gape (held:
+	# drawn back, head up, drinking the air), crawl (held: flat out, fin over fin), choke (held: bucking), shake; coil (held), hang (held: jaws in the
+	# wall, tail thrashing), cock (held) and snap; dip (held: the lure lowered), fling; topple (held: on its side), up, roar.
+	"wg_ready": [
+		[0.5, {"sq": 0.03, "rise": 0.012, "head": -0.04, "twist": 0.04, "stance": 0.15}, "io"],
+		[1.0, {"sq": -0.01, "head": 0.03, "twist": -0.04, "stance": 0.15}, "io"]],
+	"wg_gape": [
+		[0.35, {"lean": -0.12, "rise": 0.05, "head": -0.3, "sq": 0.08, "lunge": -0.22, "stance": 0.4, "arm": 0.25, "off": 0.25}, "io"],
+		[0.7, {"lean": -0.15, "rise": 0.06, "head": -0.36, "sq": 0.14, "lunge": -0.3, "stance": 0.45, "arm": 0.32, "off": 0.32, "roll": 0.03}, "io"],
+		[1.0, {"lean": -0.17, "rise": 0.07, "head": -0.4, "sq": 0.18, "lunge": -0.36, "stance": 0.5, "arm": 0.38, "off": 0.38}, "io"]],
+	"wg_crawl": [
+		[0.12, {"lean": 0.08, "rise": 0.02, "head": -0.22, "sq": 0.1, "lunge": 0.3, "arm": -0.9, "off": 0.5, "roll": 0.1, "twist": 0.1}, "out"],
+		[0.36, {"lean": 0.06, "rise": -0.03, "head": -0.18, "sq": 0.02, "lunge": 0.24, "arm": 0.5, "off": -0.9, "roll": -0.1, "twist": -0.1}, "io"],
+		[0.6, {"lean": 0.08, "rise": 0.02, "head": -0.22, "sq": 0.1, "lunge": 0.3, "arm": -0.9, "off": 0.5, "roll": 0.1, "twist": 0.1}, "io"],
+		[1.0, {"lean": 0.06, "rise": -0.03, "head": -0.18, "sq": 0.02, "lunge": 0.24, "arm": 0.5, "off": -0.9, "roll": -0.1, "twist": -0.1}, "io"]],
+	"wg_choke": [
+		[0.06, {"lean": 0.2, "rise": -0.05, "head": 0.3, "sq": -0.2, "lunge": 0.2, "stance": 0.6, "arm": 0.3, "off": 0.3}, "in"],
+		[0.2, {"lean": -0.1, "rise": 0.06, "head": -0.35, "sq": 0.16, "stance": 0.6, "arm": -0.4, "off": 0.2, "roll": 0.08}, "out"],
+		[0.36, {"lean": 0.16, "rise": -0.05, "head": 0.3, "sq": -0.14, "stance": 0.6, "arm": 0.3, "off": 0.3, "roll": -0.05}, "in"],
+		[0.52, {"lean": -0.08, "rise": 0.05, "head": -0.3, "sq": 0.14, "stance": 0.6, "arm": 0.2, "off": -0.4, "roll": -0.08}, "out"],
+		[0.68, {"lean": 0.14, "rise": -0.05, "head": 0.28, "sq": -0.12, "stance": 0.6, "arm": 0.3, "off": 0.3, "roll": 0.05}, "in"],
+		[0.84, {"lean": -0.05, "rise": 0.03, "head": -0.2, "sq": 0.1, "stance": 0.5, "arm": -0.2, "off": 0.1}, "out"],
+		[1.0, {"rise": -0.03, "head": 0.1, "stance": 0.4}, "io"]],
+	"wg_shake": [
+		[0.25, {"head": -0.1, "twist": 0.35, "roll": 0.1, "stance": 0.4, "rise": -0.02}, "out"],
+		[0.55, {"head": -0.05, "twist": -0.3, "roll": -0.1, "stance": 0.4, "rise": -0.02}, "io"],
+		[1.0, {"stance": 0.2}, "io"]],
+	"wg_coil": [
+		[0.4, {"lean": 0.06, "rise": -0.06, "head": -0.14, "sq": -0.12, "lunge": -0.3, "stance": 0.4, "arm": 0.35, "off": 0.35, "twist": 0.1}, "io"],
+		[1.0, {"lean": 0.08, "rise": -0.08, "head": -0.18, "sq": -0.18, "lunge": -0.42, "stance": 0.5, "arm": 0.45, "off": 0.45, "twist": -0.06}, "io"]],
+	"wg_hang": [
+		[0.07, {"lean": 0.2, "rise": 0.08, "head": 0.1, "sq": -0.18, "lunge": 0.35, "stance": 0.5, "arm": -0.9, "off": -0.9}, "out"],
+		[0.28, {"lean": 0.08, "rise": 0.03, "head": -0.1, "sq": 0.1, "lunge": 0.12, "stance": 0.6, "arm": 0.3, "off": -0.6, "roll": 0.1, "twist": 0.16}, "io"],
+		[0.5, {"lean": 0.18, "rise": 0.07, "head": 0.08, "sq": -0.1, "lunge": 0.32, "stance": 0.5, "arm": -0.8, "off": 0.2, "roll": -0.08, "twist": -0.16}, "io"],
+		[0.75, {"lean": 0.06, "rise": 0.03, "head": -0.12, "sq": 0.12, "lunge": 0.08, "stance": 0.6, "arm": 0.3, "off": -0.6, "roll": 0.1, "twist": 0.14}, "io"],
+		[1.0, {"lean": -0.08, "head": -0.1, "sq": 0.04, "lunge": -0.2, "stance": 0.3}, "out"]],
+	"wg_cock": [
+		[0.45, {"lean": -0.1, "rise": 0.06, "head": -0.25, "sq": 0.08, "lunge": -0.2, "stance": 0.4, "twist": -0.2, "arm": 0.2, "off": -0.2}, "io"],
+		[1.0, {"lean": -0.13, "rise": 0.08, "head": -0.32, "sq": 0.12, "lunge": -0.28, "stance": 0.45, "twist": -0.28, "arm": 0.25, "off": -0.3}, "io"]],
+	"wg_snap": [
+		[0.2, {"lean": 0.16, "rise": -0.04, "head": 0.18, "sq": -0.14, "lunge": 0.5, "stance": 0.5, "twist": 0.22, "arm": -0.5, "off": 0.2}, "in"],
+		[0.5, {"lean": 0.1, "rise": -0.03, "head": 0.1, "sq": -0.06, "lunge": 0.36, "stance": 0.45, "twist": 0.16, "arm": -0.4, "off": 0.15}, "io"],
+		[1.0, {"stance": 0.2}, "io"]],
+	"wg_dip": [
+		[0.5, {"lean": 0.1, "rise": -0.03, "head": 0.18, "sq": -0.06, "stance": 0.35}, "io"],
+		[1.0, {"lean": 0.13, "rise": -0.04, "head": 0.24, "sq": -0.09, "stance": 0.4, "twist": 0.06}, "io"]],
+	"wg_fling": [
+		[0.25, {"lean": -0.12, "rise": 0.05, "head": -0.3, "sq": 0.1, "stance": 0.4, "lunge": 0.1}, "out"],
+		[1.0, {"lean": 0.06, "head": 0.12, "stance": 0.3}, "io"]],
+	"wg_topple": [
+		[0.06, {"rise": 0.12, "roll": 0.5, "sq": 0.1, "head": -0.3, "arm": -1.0, "off": -0.6, "stance": 0.6}, "out"],
+		[0.13, {"rise": -0.12, "roll": 0.95, "sq": -0.2, "head": 0.1, "arm": -1.2, "off": 0.3, "stance": 0.7}, "in"],
+		[0.4, {"rise": -0.1, "roll": 0.88, "sq": 0.02, "head": -0.1, "arm": -0.8, "off": 0.1, "stance": 0.7}, "io"],
+		[0.65, {"rise": -0.12, "roll": 0.92, "sq": -0.06, "head": 0.05, "arm": -1.1, "off": 0.3, "stance": 0.7}, "io"],
+		[0.9, {"rise": -0.1, "roll": 0.85, "sq": 0.02, "head": -0.1, "arm": -0.7, "off": 0.1, "stance": 0.7}, "io"],
+		[1.0, {"rise": -0.06, "roll": 0.6, "stance": 0.6}, "io"]],
+	"wg_up": [
+		[0.4, {"rise": 0.06, "roll": -0.12, "sq": 0.1, "head": -0.1, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	"wg_roar": [
+		[0.2, {"lean": 0.1, "rise": -0.08, "head": 0.2, "sq": -0.16, "stance": 0.4}, "io"],
+		[0.36, {"lean": -0.24, "rise": 0.14, "head": -0.5, "sq": 0.22, "stance": 0.6, "arm": -0.7, "off": -0.7}, "out"],
+		[0.8, {"lean": -0.2, "rise": 0.12, "head": -0.46, "sq": 0.18, "stance": 0.6, "arm": -0.6, "off": -0.6, "roll": 0.05}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- The Lode Warden (step 435): low and wide, blind. Scent (held: nose down and swinging, haunches winding up), the rush (held: flat out),
 	# stuck (held: its back dragged up to the post, all fours scrabbling), wrench (tears loose), skid (held: turned side on, shaking its head);
 	# cock (held) and rake: one hand high, then across; raise (held: up on its hind legs), slam (contact at once), hands (held: pulling at them);

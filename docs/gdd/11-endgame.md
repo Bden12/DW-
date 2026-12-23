@@ -139,7 +139,7 @@ siblings' voices; one you haven't beaten on its floor pays its loot but doesn't 
 - **The Lantern Deep** (GDD 20) is the slow, exploratory endless: past the Drowned Gate, its
   best depth is ranked too (a second board).
 - **Overload N** stays as "farm a dungeon you like at difficulty N"; it is not ranked.
-- Overload dungeons, Distorted runs and Deep colossus nodes all drop **Fault Keys**, so every
+- Overload dungeons, Distorted runs and Deep colossus caves (step 474, on Nightmare) all drop **Fault Keys**, so every
   endgame activity feeds the ladder instead of competing with it.
 
 **A run** (owner: timer + room meter):
@@ -199,7 +199,7 @@ co-op runs [their own records, never on the solo board].
 ## Other endgame loops
 - **The Long Wager** ([GDD 23](23-long-wager.md), first playable): endless arena waves for an all-or-nothing pot. Standalone, not part of the Faults ladder.
 - **Overload pushing** (built, step 400, GDD 10): your highest Overload clear per dungeon (unranked; the ranked ladder is the Aether Faults above).
-- **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
+- **Super Elite hunting**: the bestiary counts Super Elite kills per kind (built, step 457; GDD 16). It pays lore only, no rewards (owner's choice).
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.
 - **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is built (step 169; at the Blightwell since step 398, GDD 06); full corruption (above) is built (steps 405-406).
 - **Delta-grade chips**: built in step 433 (GDD 06).

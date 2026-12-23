@@ -181,6 +181,7 @@ var wing_tips: Array[Node3D] = []
 ## Wing cases that work as shutters (the Glimmerwick, GDD 20): 0 shut .. 1 wide open. Below 0 the wings flap.
 var shutters := -1.0
 var glows: Array[StandardMaterial3D] = []
+var extra_joints := {}            # name -> Node3D: joints only one kind has (the Wickgulper's "Jaw", "Stalk"), which its own code moves
 ## Step 451 (the Lantern Deep): 0..1, how far the dark hides it: its eyes burn and nothing else on it glows (`set_veil`).
 var veil := 0.0
 var _glints: Array[MeshInstance3D] = []

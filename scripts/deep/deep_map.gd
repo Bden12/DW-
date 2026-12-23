@@ -8,6 +8,7 @@ extends RefCounted
 ##  row you cross to start the clock, "marrow": Vector2, "pools", "pieces" (as DeepSections, for the whole map), "lit": Array[Vector2] (waylamps
 ##  already burning), "chests": Array[Vector2] (caches), "lurks": [[column, row, half-width m, fight index]],
 ##  "hall": Vector2 (its middle; only the Lode Warden's, step 435: it takes the lampstead's place),
+##  "lair": Vector2 (its middle; only a colossus cave's, step 474: the lampstead stands inside, by the way in),
 ##  "bands": Array[Vector2], "bad_from": Vector2 (a hazard cave's bad ground, step 460: where hazards cross the road, and where it starts),
 ##  "end_chest", "portal": Vector2, "sections": Array[String], "seed": int, "depth": int (not on the first)}. All in map units (see DeepSections).
 
@@ -136,6 +137,8 @@ static func make(seed_value: int, depth: int = 1, kind := &"") -> Dictionary:
 	var plan := _plan(rng, stops_at(depth))
 	if kind == DeepChart.HAZARD:      # after the arrival and the first stop
 		plan.insert(2, DeepSections.GAUNTLETS[rng.randi_range(0, DeepSections.GAUNTLETS.size() - 1)])
+	elif kind == DeepChart.COLOSSUS:
+		plan[-1] = DeepSections.LAIR
 	var m := stitch(plan, rng, seed_value)
 	m.depth = depth      # its biome and hazards
 	return m
@@ -168,7 +171,7 @@ static func mirrored(s: Dictionary) -> Dictionary:
 	var out := s.duplicate(true)
 	out.rows = (s.rows as Array).map(func(r: String) -> String: return r.reverse())
 	out.way = (s.way as Array).map(func(v: Vector2) -> Vector2: return Vector2(w - v.x, v.y))
-	for k in ["stop", "stead", "door", "arrive", "marrow", "chest", "portal"]:
+	for k in ["stop", "stead", "door", "arrive", "marrow", "chest", "portal", "lair"]:
 		if s.has(k):
 			out[k] = Vector2(w - s[k].x, s[k].y)
 	if s.has("bands"):
@@ -182,7 +185,7 @@ static func mirrored(s: Dictionary) -> Dictionary:
 ## same and no cavern is a box. Never by the road, a stop, a hand-placed piece or a cache, nor in the rows that join.
 static func weathered(s: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var out := s.duplicate()
-	if s.has("bands"):      # bad ground keeps its walls: an alcove there would be a way round
+	if s.has("bands") or s.has("lair"):      # bad ground keeps its walls: an alcove there would be a way round; so does a room with a fight to hold
 		return out
 	var rows: Array = (s.rows as Array).duplicate()
 	out.rows = rows
@@ -267,7 +270,7 @@ static func stitch(plan: Array, rng: RandomNumberGenerator, seed_value: int = 0)
 			m.way.append(v + off)
 		if s.has("stop"):
 			m.stops.append(s.stop + off)
-		for k in ["door", "arrive", "marrow", "stead", "portal"]:
+		for k in ["door", "arrive", "marrow", "stead", "portal", "lair"]:
 			if s.has(k):
 				m[k] = s[k] + off
 		if s.has("bands"):
@@ -293,6 +296,8 @@ static func stitch(plan: Array, rng: RandomNumberGenerator, seed_value: int = 0)
 static func _dress(m: Dictionary, rng: RandomNumberGenerator) -> void:
 	var rows: Array = m.rows
 	var walls := _walls(rows)
+	if m.has("lair"):      # nothing is hung on the walls of the fight
+		walls = walls.filter(func(w: Array) -> bool: return _ch(rows, w[0]) != "L")
 	_shuffle(walls, rng)
 	var taken: Array[Vector2] = []
 	if m.has("marrow"):
@@ -364,7 +369,7 @@ static func _dress(m: Dictionary, rng: RandomNumberGenerator) -> void:
 	_wall_pieces(m, road, taken, 1, "tools", rng)
 	@warning_ignore("integer_division")
 	_wall_pieces(m, walls.filter(func(w: Array) -> bool: return _road_gap(m.way, _foot(w)) > SHY), taken, 4 + rows.size() / 8, "glowmoss", rng)
-	for v: Vector2 in m.stops + [m.stead]:
+	for v: Vector2 in m.stops + ([] if m.has("lair") else [m.stead]):
 		_ring(m, v, taken, rng)
 	# Puddles, so the lamplight has something to lie in.
 	var floors := _find(rows, ".") + _find(rows, "s")

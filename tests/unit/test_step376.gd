@@ -52,7 +52,7 @@ func test_both_pages_list_the_same_options() -> void:
 	var t: Array = title._options_page().map(func(e): return e.text)
 	var g: Array = GameMenus.options_page(m).map(func(e): return e.text)
 	eq(t.slice(0, t.size() - 1), g, "the title page is the same list plus Back")
-	eq(g.size(), 18, "17 options and Controls")
+	eq(g.size(), 19, "18 options and Controls")
 	var tc: Array = title._controls_page().map(func(e): return e.text)
 	var gc: Array = GameMenus.controls_page(m).map(func(e): return e.text)
 	eq(tc.slice(0, tc.size() - 1), gc)

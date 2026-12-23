@@ -47,7 +47,9 @@ var _skip_hint: Label
 var _star: Node3D
 var _sky: Node3D
 var _from := Transform3D()
-var _hinted := {}
+var card: LessonCard
+var lessons: Lessons
+var menu: MenuScreen          ## set before `start`: the first armor points the way in it
 
 
 func start(rig: CameraRig, player: PlayerController, hud: Hud, place: FirstlightDell) -> void:
@@ -67,6 +69,12 @@ func start(rig: CameraRig, player: PlayerController, hud: Hud, place: Firstlight
 		var l := _label(LINES[i], 30, UiStyle.TEXT)
 		l.position.y += (i - 1) * UiStyle.px(58)
 		_labels.append(l)
+	card = LessonCard.new()
+	card.visible = false
+	add_child(card)
+	lessons = Lessons.new()
+	add_child(lessons)
+	_hud.visibility_changed.connect(func(): card.visible = _hud.visible and beat == Beat.WALK)   # a menu stops this node: hide it here
 	if GameSettings.get_value("opening_seen"):
 		_skip_hint = _label("%s: skip to the camp" % button("menu"), 18, UiStyle.DIM)
 		_skip_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -287,7 +295,8 @@ func _walk() -> void:
 	_rig._current_distance = _rig.distance
 	_rig.set_process(true)
 	_hud.visible = true
-	_say("move", "Move with %s." % ("the left stick" if PlayerInput.using_pad() else "%s %s %s %s" % [button("up"), button("left"), button("down"), button("right")]))
+	lessons.start(dell, _player, card, menu)
+	lessons.begin()
 
 
 func _guide() -> void:
@@ -295,19 +304,19 @@ func _guide() -> void:
 		return
 	var at := _player.global_position
 	light = maxf(light, dell.dawn_at(at))
-	var out := Vector2(at.x - dell.star_at.x, at.z - dell.star_at.z).length()
-	if out > FirstlightDell.LIP_R - 1.4 and out < FirstlightDell.RIM_R or _t > 9.0 and out < FirstlightDell.LIP_R:
-		_say("jump", "%s to jump up over the edge." % button("jump"))
+	card.visible = _hud.visible
 	if not _player.is_dead() and Vector2(at.x - dell.exit_at.x, at.z - dell.exit_at.z).length() < EXIT_NEAR:
-		beat = Beat.DONE
-		road_reached.emit()
+		if lessons.road_open:
+			_leave()
+		else:
+			lessons.not_yet()
 
 
-## A line said once.
-func _say(id: String, text: String) -> void:
-	if not _hinted.has(id):
-		_hinted[id] = true
-		_hud.message(text, 7.0, true)
+func _leave() -> void:
+	beat = Beat.DONE
+	lessons.finish()
+	card.visible = false
+	road_reached.emit()
 
 
 # --- Moving on -------------------------------------------------------------------------------------------
@@ -319,8 +328,7 @@ func _input(event: InputEvent) -> void:
 	PlayerInput.note_event(event)
 	get_viewport().set_input_as_handled()
 	if beat == Beat.LINES and _skip_hint and event.is_action_pressed(PlayerInput.action(0, "menu")):
-		beat = Beat.DONE
-		road_reached.emit()
+		_leave()
 		return
 	next_beat()
 
@@ -336,8 +344,7 @@ func next_beat() -> void:
 ## Leaves for the camp now (the pause menu's Skip the opening).
 func skip() -> void:
 	if beat != Beat.DONE:
-		beat = Beat.DONE
-		road_reached.emit()
+		_leave()
 
 
 ## Gives the core and the board every new creature reaches camp with, worn, where a slot is still empty: whoever skips
@@ -346,5 +353,10 @@ static func grant_armor(p: PlayerProgress) -> void:
 	for family in [CORE, BOARD]:
 		var g := GearItem.of_armor(SliceContent.armor(family), Enums.Rarity.COMMON, 1)
 		var worn: GearItem = p.equipment.core if g.armor.slot == ArmorDef.Slot.CORE else p.equipment.board
-		if worn == null and p.inventory.add_gear(g):
+		if worn != null:
+			continue
+		var mine := p.inventory.armor(g.armor.slot)   # picked up in the dell and never put on
+		if not mine.is_empty():
+			p.equipment.equip(mine[0], p)
+		elif p.inventory.add_gear(g):
 			p.equipment.equip(g, p)

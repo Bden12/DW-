@@ -21,7 +21,7 @@ static func start_entries(_c: Dictionary) -> Array:
 	for i in T.START_PAGES.size():
 		var pg: Array = T.START_PAGES[i]
 		out.append(_e("%d  %s" % [i + 1, pg[1]], pg[2], T.start_body(pg[0]), "START HERE" if i == 0 else "NEW PLAYERS",
-			{"names_buttons": true}))
+			{"names_buttons": true, "id": "start_page"}))
 	return out
 
 

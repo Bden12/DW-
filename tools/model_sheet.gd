@@ -93,6 +93,8 @@ static func info(id: StringName) -> Array:
 		return [1.85, Color(0.55, 0.5, 0.62), Enums.Element.WATER]
 	if id == &"glimmerwick":   # the Lantern Deep's guide (GDD 20): not an enemy, so no SliceContent row
 		return [2.1, Color("4a5148"), Enums.Element.GROUND]
+	if id == &"wickgulper":    # its look alone so far (step 464): its row comes with its fight
+		return [1.7, Color("c4b9ac"), Enums.Element.DARK]
 	var name := String(id).capitalize()
 	var d: Dictionary = SliceContent.enemy_data(name)
 	var h: float = d.get("height", 1.2 + d.radius)

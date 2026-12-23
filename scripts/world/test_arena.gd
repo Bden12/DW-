@@ -133,6 +133,11 @@ func _ready() -> void:
 	add_child(menu)
 	menu.closed.connect(func(): if _in_camp(): autosave())
 	menu.visibility_changed.connect(func(): hud.visible = not menu.visible)
+	later_cards = LaterCards.new()   # step 481
+	later_cards.evolutions = evolutions
+	later_cards.hushed = func(): return in_dell() or in_wager()
+	later_cards.setup(player, hud)
+	add_child(later_cards)
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_refresh_gate_portal()
 	var settled := progress.settle_wager()   # step 397: a wager left at a break was cashed out
@@ -553,10 +558,17 @@ func _on_interact(p: PlayerController) -> void:
 			GameMenus.open_shop(menu, p, shops[i.vendor_id])
 	elif i is RealmPortal and not i.home:
 		GameMenus.open_realm_portal(menu, p, self)
-	elif i is Npc and i.display_name == "Scout Tamsin" and _tell("tamsin", i.display_name, i.model_id, func(): pass):
+	elif i is Npc and QuestLog.SCOUTS.has(i.display_name) and _tell(QuestLog.SCOUTS[i.display_name], i.display_name, i.model_id, func(): pass):
 		pass   # step 458: news first, directions after
 	else:
 		i.interact(p)
+
+
+## A step of the story that only the field can see, once.
+func _quest_done(flag: StringName) -> void:
+	if not progress.quests_done.has(flag):
+		progress.quests_done[flag] = true
+		autosave()
 
 
 ## Step 458 (QuestLog): if `who` has something new to say, they say it, then `after` runs. False = nothing new.
@@ -569,8 +581,19 @@ func _tell(who: String, title: String, model: StringName, after: Callable) -> bo
 		if paid > 0:
 			hud.message("The Shardkeeper banks %d shards for you." % paid, 6.0)
 		autosave()
-		after.call())
+		if beat.get("end", false):   # step 479: no shop on top of the last words
+			_story_told()
+		else:
+			after.call())
 	return true
+
+
+## Step 479: the story is over; the game isn't.
+func _story_told() -> void:
+	_stinger(&"cleared")
+	hud.banner("The sky is still")
+	hud.message("Your story is told. The camp, the Lantern Deep and the harder modes are here whenever you want them.", 10.0)
+	get_tree().create_timer(6.0, false).timeout.connect(func(): hud.banner(""))
 
 
 ## A glowseed or blast cap (step 409): they only wake in the Lantern Deep.
@@ -796,6 +819,14 @@ func build_field() -> void:
 		var stone := w
 		stone.is_attuned = func() -> bool: return progress.quests_done.has(stone.stone_id)
 		stone.refresh()
+	if field is GloamfenField:   # step 476
+		field.idol_lit.connect(func(_i, lit):
+			if lit == field.idols.size():
+				_quest_done(QuestLog.IDOLS))
+	elif field is AetherworksField:   # step 478
+		field.puzzles.relay_lit.connect(func(_i):
+			if field.puzzles.relays_lit() == field.puzzles.relays.size():
+				_quest_done(QuestLog.RELAYS))
 	if field.siege == null:   # a region whose siege is not built yet: its gate stays shut
 		hud.siege = null
 		field.waystone.attuned_menu = _on_attuned_stone
@@ -837,8 +868,8 @@ func build_field() -> void:
 		if s == GateSiege.State.BREATHER and field.siege.wave == 0 and field.siege.core():
 			hud.message("The Lockdown wakes. The station's robots march down the amber lanes to the Wardheart, and drop pods land more mid-lane from wave 4. A switch beside each lane raises a fence that holds walkers for %d s." % int(LaneFence.HOLD_TIME), 10.0)
 		elif s == GateSiege.State.BREATHER and field.siege.wave == 0:
-			if region == SaltmereFlats.ID:
-				progress.quests_done[QuestLog.GATE] = true   # step 458
+			if QuestLog.GATES.has(region):
+				progress.quests_done[QuestLog.GATES[region]] = true   # step 458
 			hud.message("The %s wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.%s" % [
 				_rot_name(), " One lane floods each wave from the third: venom walkers leak harder." if field.siege.flood_lanes else ""], 9.0))
 	field.siege.heart_risen.connect(func(_h):
@@ -1570,6 +1601,8 @@ func _track_enemy(e: Enemy) -> void:
 			UnderTrip.track(self, e)
 		elif e is LodeWarden:
 			_track_warden(e)
+		elif e is Wickgulper:
+			_track_gulper(e)
 		elif e is SpireLeviathan:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -1666,6 +1699,17 @@ func _track_warden(w: LodeWarden) -> void:
 			else "It drinks every light. Stay by its glow or a lamp you broke free: the Hush has the rest.", 6.0))
 
 
+## Step 474: and what the colossus's does.
+func _track_gulper(w: Wickgulper) -> void:
+	hud.message("It lies in the dark behind a lamp of its own. It wants the lights: leave the one it goes for, and strike while it chokes.", 7.0)
+	w.fed_on.connect(func(seed: bool): hud.message("Your glowseed is stuck in its throat! Strike." if seed
+		else "It has a light stuck in its throat! Strike, and stand close: it shines through.", 5.0), CONNECT_ONE_SHOT)
+	w.lure_broke.connect(func(): hud.message("Its lure is broken: hardly a false lamp left in it.", 4.0))
+	w.phase_changed.connect(func(_ph):
+		_stinger(&"boss_phase")
+		hud.message("It drinks the Glimmerwick's lamp, and the cave wakes. Topple it, and it will cough the light up again.", 6.0))
+
+
 ## Step 457: the kill counters, and a word when this one opens a line of the bestiary.
 func _count_kill(e: Enemy) -> void:
 	var line := Bestiary.count_kill(progress, e.kind, e.variant)
@@ -1698,7 +1742,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.has_meta(&"den") and e.module_broken:   # the burst sac: a trophy
 		drop_item(e.global_position, {"type": "material", "item": Tuning.DEN_TROPHY, "name": "Den trophy",
 			"color": Color(0.75, 0.5, 0.25)})
-	var at: Vector3 = (e as Knellborn).drop_point() if e is Knellborn else (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (e as LodeWarden).drop_point() if e is LodeWarden else (
+	var at: Vector3 = (e as Knellborn).drop_point() if e is Knellborn else (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (e as LodeWarden).drop_point() if e is LodeWarden else (e as Wickgulper).drop_point() if e is Wickgulper else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
 		(e as Solarch).drop_point() if e is Solarch else (
@@ -1877,6 +1921,12 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				progress.add_kill(&"lode_lamps")
 			hud.boss = null
 			hud.message("The Lode Warden is down, and the lamps it ate burn again.", 6.0)
+		"Wickgulper":   # step 474: the glass, the chests and the way up are the Deep's (DeepDungeon._win), the Fault Key _on_deep_held's
+			progress.add_kill(&"wickgulper")
+			if (e as Wickgulper).lure_broken:
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
+			hud.boss = null
+			hud.message("The Wickgulper is down, and every light it ate gets out.", 6.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
 			if (e as SpireLeviathan).crown_broken:
@@ -2134,6 +2184,7 @@ func _leave_place(line: String) -> void:
 
 ## The first minutes of a new game, while they play (null once you have reached the camp).
 var opening: Opening
+var later_cards: LaterCards
 
 
 func in_dell() -> bool:
@@ -2150,6 +2201,7 @@ func enter_dell() -> void:
 	var dell := FirstlightDell.new()
 	field = dell
 	opening = Opening.new()
+	opening.menu = menu
 	add_child(dell)
 	add_child(opening)
 	hud.minimap.rects = dell.map_rects
@@ -2203,6 +2255,7 @@ func _first_arrival() -> void:
 
 ## Nobody is lost here: you wake where the star did.
 func _fall_in_dell() -> void:
+	opening.lessons.fallen()
 	hud.banner("Not yet.")
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func():
 		_respawning = false
@@ -2478,7 +2531,7 @@ func deep_bought(upgrade: bool) -> void:
 ## The level the Deep's enemies stand at (and its chests roll at).
 func deep_level() -> int:
 	var d := dungeon as DeepDungeon
-	return Difficulty.enemy_level(d.zone_min + d.depth - 1, d.zone_max,
+	return Difficulty.enemy_level(d.zone_min, d.zone_max,
 		progress.level if d.mode == Enums.Mode.NORMAL else d.entry_level, d.mode)
 
 
@@ -2486,6 +2539,11 @@ func _on_deep_held() -> void:
 	var d := dungeon as DeepDungeon
 	var fresh := DeepChart.hold(progress, d.cave)
 	var deepest := DeepChart.record(progress, d.cave, player.form.display_name, player.weapon_item.display_name() if player.weapon_item != null else "bare claws")
+	var key := ""
+	if d.kind == DeepChart.COLOSSUS:      # step 474; before the save, and on every win: it only ever raises yours
+		var tier := FaultRun.colossus_key(d.depth, d.mode)
+		if tier > 0 and FaultRun.give_key(progress, tier):
+			key = " Your Fault Key is tier %d now." % tier
 	autosave()
 	_stinger(&"cleared")
 	if d.hall != null:
@@ -2494,10 +2552,10 @@ func _on_deep_held() -> void:
 		return
 	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
 	if deepest:
-		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on." % d.depth, 9.0, true)
+		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on.%s" % [d.depth, key], 9.0, true)
 		return
-	hud.message("%s Climb out here, or feed the Glimmerwick and go on." % (
-		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light."), 9.0, true)
+	hud.message("%s Climb out here, or feed the Glimmerwick and go on.%s" % [
+		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light.", key], 9.0, true)
 
 
 ## Banks a share of the trip's deepglass (`_leave_place` then saves). Returns the line to say in camp. Pays once a trip.

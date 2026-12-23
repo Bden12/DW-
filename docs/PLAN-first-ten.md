@@ -1,4 +1,4 @@
-# The first ten minutes: a falling star, a villager and your first armor (plan; T1, T2, T4 and T6 built)
+# The first ten minutes: a falling star, a villager and your first armor (plan; T1 to T7 built)
 
 Owner's ask (22 Dec 2026): plan the first ten minutes. It builds on [GDD 21 §6](gdd/21-polish.md) and roadmap Phase 3. **The owner answered the
 first draft's questions the same day** (section 1), and this version is written round those answers. Facts about today's game are read from the
@@ -159,16 +159,22 @@ One row, one session.
 |---|---|---|---|---|
 | T1 | ✅ step 448. **The dell's look:** map, crater, night into dawn. **Stop for the owner's OK on the renders** | new `scripts/opening/firstlight_dell.gd`, `world_look.gd` | `field-area` | unit, 3 renders |
 | T2 | ✅ step 455. **The star and the start:** the lines, the fall, coming up out of it, the way into camp, skip, quit, no save (needs T1) | new `scripts/opening/opening.gd`, `intro_sequence.gd`, `test_arena.gd` | `field-area` | unit, a bot that walks it through, `--smoke` |
-| T3 | **Pell and the two fights:** model, walking ahead, lines, lesson cards, waiting enemies (needs T2) | new `scripts/opening/lessons.gd`, `pell.gd`, `build_people.py`, `hud.gd`, `enemy.gd` | `creature-model`, `enemy-kind`, `ui-feature` | unit, the bot finishes every lesson, 2 renders |
+| T3 | ✅ step 469. **Pell and the two fights:** model, walking ahead, lines, lesson cards, waiting enemies (needs T2) | new `scripts/opening/lessons.gd`, `pell.gd`, `build_people.py`, `hud.gd`, `enemy.gd` | `creature-model`, `enemy-kind`, `ui-feature` | unit, the bot finishes every lesson, 2 renders |
 | T4 | ✅ step 450. **New players in the Compendium** (stands alone: helps every player today) | `compendium_text.gd`, `compendium_pages.gd`, `compendium.gd` | `ui-feature`, `menu-fit` | unit, one render |
-| T5 | **The armor, the boxes and the pointer** (needs T3, T4) | new `scripts/ui/tip_box.gd`, `menu_screen.gd`, `game_menus.gd`, `lessons.gd` | `ui-feature`, `menu-fit` | unit on pad and keyboard, 2 renders |
+| T5 | ✅ step 473. **The armor, the boxes and the pointer** (needs T3, T4) | new `scripts/ui/tip_box.gd`, `menu_screen.gd`, `game_menus.gd`, `lessons.gd` | `ui-feature`, `menu-fit` | unit on pad and keyboard, 2 renders |
 | T6 | ✅ step 454. **The quiet camp** (stands alone): sleeping devices, First steps, the shorter first message | `frontier_camp.gd`, the device scripts, `goals.gd` | `ui-feature` | unit, `--smoke`, one render |
-| T7 | **The later cards,** and a Tips on / off option (needs T3) | `lessons.gd`, `option_rows.gd` | `ui-feature`, `settings-option` | unit |
+| T7 | ✅ step 481. **The later cards,** and a Tips on / off option (needs T3) | `lessons.gd`, `option_rows.gd` | `ui-feature`, `settings-option` | unit |
 | T8 | **The watch test:** `user://first_ten.log` (local only: a time per beat, falls, lessons missed), fixes, sounds, docs | `opening.gd`, GDD 03, 09, 15, 16, 21, ROADMAP | `playtest-round`, `sfx`, `docs-sync` | section 12 |
 
 **T1 done (step 448); the owner approved the look on 23 Dec 2026: keep it.** `FirstlightDell`, `WorldLook.apply_dell` / `leave_dell`, `tools/screenshot_dell.gd` (views `crater`, `clearing`, `road`, `wide`, `top`; `walk` walks it with the real controls).
 
 **T2 done (step 455).** `Opening` (beats `LINES`, `FALL`, `RISE`, `WALK`) runs over the dell; `TestArena.enter_dell` / `leave_dell` / `in_dell`. It plays only for a new game from the title or the pause menu (`IntroSequence.pending` with no save), so bots and tools still start in camp. Any button moves a beat on; the pause menu can skip it all, and once this computer has reached camp the story lines offer that too (`GameSettings` `opening_seen`). The crater has one ledge to jump (`LIP_R`, `LIP`). Nothing is saved before camp. **For T3:** Pell stands at `dell.pell_at`; the lanterns do the guiding until then. **For T5:** `Opening.grant_armor` puts on the core and board at camp where a slot is empty; keep it for skipping once the enemies drop them. **Check:** `tools/opening_bot.gd` (`walk`, `skip`, `again`; `shots <dir>` through `render.sh`).
+
+**T3 done (step 469).** `Lessons` (parts `CLIMB`, `MEET`, `LEAD`, `ONE`, `BREATH`, `TWO`, `AFTER`, `ROAD`) runs under `Opening`; `LessonCard` shows Pell's words and one card at a time; `Pell` walks ahead and waits; `TaughtHop` is the level 1 Gristlehop with its own slowed profile (Saltmere's are untouched). `PersonModel` walks whenever its owner moves it. The road opens only when both fights are done. Pell also stands in camp (`FrontierCamp.FOLK`). **For T5:** the last hop of fight two is where the core and board drop (`Lessons._won`), then "Look, they dropped something. Put it on." **Check:** `opening_bot.gd walk` does every lesson by hand and is knocked out once; `film <dir>` photographs them; `person_strip pell walk`.
+
+**T5 done (step 473).** `FirstArmor` (steps `DROPS`, `WEAR`, `READ`, `DONE`) runs in `Lessons`' new part `ARMOR`. `TipBox` stops the game for a box and ignores buttons for its first 0.4 s; `MenuScreen.pointer` puts a gold arrow and frame on the row that leads on, or says "go back" at the foot. Rows it can find carry an `id`. After 60 s of play without getting further it lets go, and the camp puts on what is missing (never a second copy). **For T7:** reuse `TipBox` and `Lessons.show_card`. **Check:** `opening_bot.gd walk` and `pad` follow the boxes and the pointer with real presses.
+
+**T7 done (step 481).** `LaterCards` in the arena: four cards on the lesson card, once per save (`tip_*` in `quests_done`), 20 s apart and never within 3 s of a blow. `bloom` near an aether bloom; `better` when the bag holds gear that loses nothing against what you wear; `swap` after the first pack while only one weapon is a favourite; `evolve` when a branch lacks one need. The first three stop at level 12. Options > Tips turns them off; the opening's own lessons always play.
 
 **Order:** T1 first, because its look needs an OK. T4 and T6 touch other files and can run beside it. Then T2, T3, T5, T7, T8.
 

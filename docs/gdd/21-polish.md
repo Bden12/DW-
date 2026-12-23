@@ -178,6 +178,19 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
   a reward for the siege (the stall line is dropped unless the owner wants it back).
 
+### Built (step 481): later cards
+Four one-line cards after the opening, each once per save: the first aether bloom, the first plainly better gear, a second favourite weapon, and being
+one step from evolving. Never in a fight, never two together. Options > Tips turns them off.
+
+### Built (step 473): the first armor explains itself
+The last enemy of the opening drops a Common core and board. Four boxes stop the game (armor, your gear, reading gear, the Compendium), with
+something to do between each, and a gold arrow in the menu marks the next row until both are worn and New players is open. Nothing is locked.
+
+### Built (step 469): Pell and the two taught fights
+From [PLAN-first-ten.md](../PLAN-first-ten.md) T3. Pell the forager leads you from the crater to the road. One Gristlehop teaches striking and guarding
+(you can't drop below 1 HP), then two teach red circles and the charged blow, with the parry as a bonus. One card at a time, with your
+own buttons; a lesson ends when you do it, or lets go after 20 s. Pell lives in camp afterwards.
+
 ### Built (step 455): a new game starts under a falling star
 From [PLAN-first-ten.md](../PLAN-first-ten.md) T2. Three lines of story, the star's fall, and you come up out of its crater in Firstlight
 Dell at night; it is dawn by the end of the road, which leads to camp with a first core and board on. No save until then; a fall there
@@ -512,8 +525,58 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 
 ---
 
+### Built (step 479): the Skyreach's story and the ending, "The Hand That Held the Sky"
+`QuestLog.CHAPTERS`, fourth and last row. The owner approved the lines and the ending (23 Dec 2026).
+
+| Step | Done when |
+|---|---|
+| Speak to Aurelle in the Skyreach | Aurelle tells you what the Sovereign did to the sky |
+| Win the Starhook | the trial's three rooms are passed |
+| Win the Sun seal | the Solarch falls |
+| Win the Moon seal, Win the Star seal | in either order, so neither is on the chapter's road |
+| Still the great orrery | the Orrery Citadel is cleared |
+| Go home | the ending: 2000 banked shards |
+
+- **The ending** (`beat`'s `"end"`): no shop opens after it; `TestArena._story_told` plays the cleared stinger, the banner "The sky is still" and one line
+  saying the game goes on. Shards still fall ("that is only weather"), so later modes make sense, and the bell under the Spire points at the
+  [Knellborn](../PLAN-knellborn.md) on Hard.
+- **Old saves** past the Sovereign count Aurelle as heard but still get the ending, and its shards, once. Every other chapter pays them nothing.
+
+### Built (step 478): the Aetherworks' story, "The One They Left"
+`QuestLog.CHAPTERS`, third row; built as Gloamfen's (below). The owner approved the lines (23 Dec 2026).
+
+| Step | Done when |
+|---|---|
+| Find Scout Imre at the Field Office | Imre tells you what the founders did here |
+| Wake the three power relays | the third is lit (all in one visit: the field forgets them when you leave) |
+| Reach the Crucible's blast doors | you touch the waystone and the siege wakes |
+| Break the Lockdown | the siege is won |
+| Quiet the Crucible | the Crucible is cleared |
+| Tell the Shardkeeper about the Crucible | 1000 banked shards, and word of the Skyreach Isles |
+
+- **New to the story here:** the Shardkeeper knew the founders, who said they had left nothing behind; and the Sovereign has now noticed you (region 1's
+  closing beat promised it would).
+- See it: `render.sh screenshot_camp talk3 out.png` (the longest page).
+
+### Built (step 476): Gloamfen's story, "What the Mere Swallowed"
+`QuestLog.CHAPTERS`, second row. The owner approved the lines (23 Dec 2026).
+
+| Step | Done when |
+|---|---|
+| Find Scout Wren in Stilthome | Wren tells you what became of the village |
+| Light the three Bloom Idols | the third is lit and the causeway rises |
+| Reach the Hollow's gate | you touch the waystone and the siege wakes |
+| Break the blight at the gate | the siege is won |
+| Quiet Blightroot Hollow | the Hollow is cleared |
+| Tell the Shardkeeper about the Hollow | 600 banked shards, and word of the Aetherworks |
+
+- **Opens** when the Spire is cleared. The goal line keeps to region 1's last errands until you begin it, then follows it; what is left of region 1 comes back after.
+- **Saves:** `quests_aware` counts the chapters a save knows. One from before a chapter that has cleared its dungeon counts it as heard, nothing paid.
+- **Add a chapter:** its steps, road and pages, a row in `CHAPTERS`, its talks in `beat`, its reward in `PAID`, its gate in `GATES`, its scout in `SCOUTS`, a block in `settle`.
+- See it: `render.sh screenshot_camp quests2 out.png`.
+
 ### Built (step 458): region 1's story, "The Drowned Light"
-Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds every word of it. **The lines are proposals until the owner has read them.**
+Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds every word of it. The owner approved the lines (23 Dec 2026).
 
 | Step | Done when |
 |---|---|
@@ -573,7 +636,7 @@ Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds ever
 - **Records on show**: `Records` ranks the best time S/A/B/C/D (Spire: 7, 10, 14, 20 minutes;
   each harder mode judges against times 25% longer). The camp plaque (north wall, hook `plaque`)
   and a plate on the gate's waystone read "Best 08:32.3 · Rank A · Hard", or "Not cleared yet".
-- The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer step 462; region 2's lore step 466; the lore past region 2 is still to come.
+- The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer step 462; region 2's lore step 466, region 3's step 472, region 4's step 475, the Knellborn's and the Lode Warden's step 480.
 - The coats (G3) came later: step 468, below.
 - **First steps** (step 454): *Reach the Frontier Camp*, *Step through the Realm Portal*, *Beat your first pack* (30 shards each)
   come before the hunts on the goal line, and a done one hands the line to the next (`Goals.FIRST_STEPS`, flags in `quests_done`).

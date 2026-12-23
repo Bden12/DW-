@@ -1,4 +1,4 @@
-# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 454)
+# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 480)
 
 **Progress, 23 Dec 2026 (steps 373-454): the endgame, the Lantern Deep and the lower floors are built.** [Patch notes](../PATCH-NOTES-endgame-update.md).
 - **UI polish** ([PLAN-ui-polish.md](PLAN-ui-polish.md)): goal line, loadouts, text size, HUD and menu passes.
@@ -8,19 +8,18 @@
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
-- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455); region 1's quest log and story (458), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469), the first armor with its pausing boxes and pointer (473), later cards and a Tips option (481); the quest log with region 1's story (458), Gloamfen's (476), the Aetherworks' (478) and the Skyreach's with the ending (479), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
+- **The bestiary** ([PLAN-bestiary.md](PLAN-bestiary.md)): kills per kind on every enemy page (457), a model viewer (462), and three lore lines for all 57 kinds (457, 466-480).
 
 **Open now**
 
 | What | Where |
 |---|---|
-| The opening: Pell and the fights, armor boxes, later cards, the watch test | PLAN-first-ten T3, T5, T7, T8 |
-| The Deep: colossus caves and Fault Keys; then its balance pass | GDD 20 |
-| Hard-and-up fields, region 4's level gap and Overload's reach: being measured | GDD 09 |
+| The opening: the watch test | PLAN-first-ten T8 |
+| The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
-| Quest chapters for regions 2-4 (region 1's is built, step 458; its lines wait for the owner's read) | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
-| Second starter, bestiary (being built), co-op, Steam release | Phases 5 and 6 |
+| Second starter, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the
 Lockdown Siege and the Crucible (Patient Nine, the Custodian, Specimen Zero) per [PLAN-region3.md](PLAN-region3.md).
@@ -35,8 +34,8 @@ the field and its portal entry, three sanctums with the Solarch, Lunarch and Ast
 borrowed rotation, Conjunction, Royal echoes, shattered-isle phase 3, soft enrage), rewards (Zenith Core, uniques, Blightseed pools,
 goals), sanctum resistance chips and star-mural studies, the **mode chain** (the Sovereign opens each mode; old saves grandfathered),
 the region 4 balance pass (GDD 09), bench scenarios and a trailer shot (step 344). Also since step 294: the Ascended and Royal kits,
-the laser-run kit, the rebuilt camp stalls and signs, and redrawn region 1 and 2 monsters. Left from region 4: its level gap
-(see Open now).
+the laser-run kit, the rebuilt camp stalls and signs, and redrawn region 1 and 2 monsters. Region 4's level gap stays as it is
+(owner, 23 Dec 2026).
 
 **Progress, 21 Dec 2026 (steps 353-372): playtest 4 is fixed.** [PLAN-playtest-4.md](PLAN-playtest-4.md), [patch notes](../PATCH-NOTES-playtest-4.md):
 the pause menu opens on Menu with an Equipment page for every build page; the bag sorts by Rarity, Type or Newest under group
@@ -203,11 +202,11 @@ take them in its order: what the player meets first and most often, divided by c
    only. Skills: `creature-animation`, `sfx`.
 7. **Goals between runs, first pass** ✓ (step 61: G1, G4; §7): G1 a goal list in camp (20–30 small goals for region
    1, some hidden, rewards claimed in camp); G4 records on show (a plaque, the gate's waystone).
-   The bestiary (G2) and cosmetics (G3) follow in Phases 3 and 6. Lighter model.
+   The bestiary (G2, built: steps 457-480) and cosmetics (G3) followed later. Lighter model.
 
 Onboarding (GDD 21 §6, O1–O3) is step 12, with the story frame.
 
-**Left over from Phase 1:** in GDD 21 the bestiary (G2, being built); G3 is in: coats (step 468) and camp decorations (step 470).
+**Left over from Phase 1:** nothing in GDD 21: G2 is in (the bestiary, steps 457-480), and so is G3: coats (step 468) and camp decorations (step 470).
 
 **Also done outside the plan:**
 - Sound reworks by ear (steps 50-52: weapon contacts, hazards, the Leviathan).
@@ -292,7 +291,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 16. **The Drowned Gate and the Lode Warden:** *built (the boss and its hall, step 435; the dungeon that leads to it, step 441)*.
 17. **The endless Deep:** *built (step 446)*: the chart goes on below the Gate without end, a fourth biome (the Basalt Organ) with its two hazards, and your deepest lampstead on the Records page.
 18. **What the design still lacked** (planned Dec 2026, one step each): enemies that hide in the dark and fire that lights, *built (step 451)*;
-    hazard caves below the Gate, *built (step 460)*; the Wickgulper, a colossus every tenth depth below it, with Fault Keys on Nightmare.
+    hazard caves below the Gate, *built (step 460)*; the Wickgulper, a colossus every tenth depth below it, with Fault Keys on Nightmare, *built (step 474)*.
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
 **Built (steps 121-157; [PLAN-region2.md](PLAN-region2.md)), ahead of Phase 4:** region 2 opens through the
@@ -316,12 +315,11 @@ below are the original outline.
 - Very Hard, Beta and Gamma chips, ROMs.
 - Overload, corruption, and a second relic slot. The Deep's endless depth and siege replays plug in
   here.
-- Goals between runs beyond Phase 1's list (GDD 21 §7): a bestiary (kills per kind, with a model
-  viewer and lore), dungeon and siege challenges with cosmetic rewards (creature colour variants),
+- Goals between runs beyond Phase 1's list (GDD 21 §7): a bestiary (built, steps 457-480), dungeon and siege challenges with cosmetic rewards (creature colour variants),
   and a bounty board in camp (built as the job board, step 467).
 - Local co-op (GDD 12).
-- Steam release prep (a separate session already listed the steps: Steamworks, store page,
-  SteamPipe, a name check).
+- Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
+  Before any store work: the new name (EvoShard, chosen 23 Dec 2026, first trademark check looks clear, lawyer's search still to do) and a new starter model.
 
 ## Why this order
 - Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. Readability

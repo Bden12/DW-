@@ -27,7 +27,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 17 | [Phase 2: enemies that fight like a team](17-phase-2.md) (plan and build order, steps 33+; region 2's route as built) |
 | 18 | [Bosses: what makes them worth fighting](18-bosses.md) (research, rules for every boss, the Spire Leviathan rebuilt in step 44, the Knellborn of the second floors in steps 427 and 434) |
 | 19 | [Gate Siege: winning the dungeon's door](19-gate-siege.md) (design: a lane-defence event that unlocks each dungeon) |
-| 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (look approved, step 402; first trip playable, step 404; generated caves, step 408; Marrow's shop, step 409; the Deep Chart, step 413; three biomes and their hazards, step 422; the Lode Warden and its hall, step 435; the Drowned Gate, step 441; the endless Deep and its fourth biome, step 446: a dark mine behind a lantern beetle; optional depths 1-12, then endless) |
+| 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (look approved, step 402; first trip playable, step 404; generated caves, step 408; Marrow's shop, step 409; the Deep Chart, step 413; three biomes and their hazards, step 422; the Lode Warden and its hall, step 435; the Drowned Gate, step 441; the endless Deep and its fourth biome, step 446; the colossus caves, step 474: a dark mine behind a lantern beetle; optional depths 1-12, then endless) |
 | 21 | [Polish: region 1 finished](21-polish.md) (design: readability, camp, environment, music, VFX, onboarding and goals, ranked) |
 | 22 | [Builds: making choices matter](22-builds.md) (built: triggers and statuses, % chips, weapon perks, two relic slots, form trees and ascendancy, element trees, Distorted dungeons; plan in [PLAN-builds](../PLAN-builds.md)) |
 | 23 | [The Long Wager](23-long-wager.md) (first playable built: endless arena waves, a modifier pick after each, cash out or risk the whole pot) |
@@ -46,6 +46,7 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Sapstones**: leftover siege sap turned into a graft for a chip at the Forge (GDD 19).
 - **Favourites**: up to four weapons marked to cycle with the swap key (GDD 03).
 - **Compendium**: the in-game reference book (GDD 16).
+- **Bestiary**: the Compendium's enemy pages: kills per kind, a model viewer, and three lore lines opened by kills (GDD 16).
 - **Keystone / notable**: the big passive-tree nodes. A notable is a strong node on the way; a keystone changes a rule and carries a trade-off (GDD 22).
 - **Ascendancy**: a form's extra sub-tree, filled with points from boss and dungeon feats (GDD 22).
 - **Reaction**: two statuses meeting on a target to make a bigger effect, with a cue on the body (GDD 22).
