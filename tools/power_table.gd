@@ -186,7 +186,7 @@ func _write_fixtures() -> void:
 ## Step 385: every boss in every mode. Levels a region is met at (Hard's are the Hard start plus what the bot gained per dungeon; Very
 ## Hard's and Nightmare's are guesses); damage a second between two measured rows is interpolated by level.
 const BOSSES := {"saltmere": ["Sluiceguard", "Spire Leviathan", "Tolmarrow"], "gloamfen": ["Thornwarden", "Gloam Matriarch", "Bellwether"],
-	"aetherworks": ["Patient Nine", "Custodian", "Specimen Zero"], "skyreach": ["Solarch", "Lunarch", "Astrarch", "Zenith Sovereign"]}
+	"aetherworks": ["Patient Nine", "Custodian", "Specimen Zero", "Klaxon"], "skyreach": ["Solarch", "Lunarch", "Astrarch", "Zenith Sovereign"]}
 const MET_AT := {"saltmere": [8, 60, 87, 99], "gloamfen": [18, 66, 91, 99], "aetherworks": [44, 74, 95, 99], "skyreach": [54, 80, 98, 99]}
 
 

@@ -387,6 +387,12 @@ const KB_RING_REACH := 24.0
 const KB_RING_SPEED := 8.0
 const KB_RING_MARK := 2.6
 const KB_RING_BLOW := 1.5
+## Hammerfall (Klaxon): KB_HAMMER_GAP s from blow to blow (at least KB_RING_GAP: each runs a ring out), the tail's reach before it, the mark's radius.
+const KB_HAMMER_GAP := 1.25
+const KB_HAMMER_REACH := 4.9
+const KB_HAMMER_RADIUS := 2.8
+const KB_HAMMER_BLOW := 2.7
+const KB_METRONOME := 2.6              # Klaxon's phase 3: s between two beats of its bell
 const KB_ROLL_LANES := 3
 const KB_ROLL_TELL := 1.0
 const KB_ROLL_NEXT_TELL := 0.7

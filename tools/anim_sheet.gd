@@ -96,6 +96,14 @@ static func enemy_clips(id: StringName) -> Array:
 				["borrow", [[0.0, "zv_cast", 1.4], [1.4, "zv_strike", 0.6], [2.0, "zv_lock", 3.0], [5.0, "zv_recover", 0.5]], []],
 				["topple", [[0.0, "zv_topple", 2.0]], []],
 				["roar", [[0.0, "zv_roar", 1.8]], []]]
+		&"klaxon":
+			c = [["snap", [[0.0, "kx_open", 0.95], [0.95, "kx_snap", 0.4], [1.35, "kx_jam", 2.6], [3.95, "kx_up", 0.5]], []],
+				["hammer", [[0.0, "kx_raise", 1.15], [1.15, "kx_fall", 0.35], [1.5, "kx_raise", 1.0], [2.5, "kx_fall", 0.3], [2.8, "kx_stuck", 2.4]], []],
+				["dash", [[0.0, "kx_open", 1.0], [1.0, "kx_dash", 1.0], [2.0, "kx_jam", 2.0]], [[1.0, 12.0], [2.0, 0.0]]],
+				["knell", [[0.0, "kx_wind", 1.6], [1.6, "kx_toll", 2.4]], []],
+				["ring", [[0.0, "kx_ring", 1.3], [1.3, "kx_crouch", 1.2]], []],
+				["topple", [[0.0, "kx_topple", 2.0]], []],
+				["roar", [[0.0, "kx_roar", 1.8]], []]]
 		&"bellwether":
 			c = [["hook", [[0.0, "be_rear", 0.95], [0.95, "be_hook", 0.4], [1.35, "be_stuck", 2.6], [3.95, "be_up", 0.5]], []],
 				["drive", [[0.0, "be_paw", 1.0], [1.0, "be_charge", 1.0], [2.0, "be_wall", 2.0]], [[1.0, 12.0], [2.0, 0.0]]],

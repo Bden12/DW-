@@ -15,8 +15,9 @@ var t := 0
 var ready_ := false
 var boss: Knellborn
 var waited := 0
-const STAGED := ["knell", "drive", "cross", "crossing"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
-const BOSS_VIEWS := ["boss", "knell", "drive", "cross", "crossing"]
+const STAGED := ["knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
+const BOSS_VIEWS := ["boss", "knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live"]
+const KLAXON := {"hammerfall": "hammerfall", "sweep": "sweep", "vents": "vents", "live": "rails"}   # view -> the move; "live" in phase 2
 const PUZZLES := ["flock", "lamps", "ways", "circuit", "belts", "hammers"]
 var _shown := 0
 
@@ -86,7 +87,13 @@ func _process(_delta: float) -> bool:
 		else:
 			boss.phase = 2 if v == "drive" else 3
 			boss.moves.cancel_all()
-			boss.use("drive" if v == "drive" else "flock")
+			if v in KLAXON:
+				boss.phase = 2 if v == "live" else 1
+				boss.use(KLAXON[v])
+				if v == "live":
+					boss._phase_began()
+			else:
+				boss.use("drive" if v == "drive" else "flock")
 	if v == "knell" and boss != null and t == 118:
 		BellWound.add(player, player.max_hp * 0.2)
 	var wait := 28
@@ -99,7 +106,7 @@ func _process(_delta: float) -> bool:
 	elif v in STAGED:
 		wait = 100
 		var m = boss._cur if boss != null and t >= 90 else null
-		var ready_now: bool = m != null and (m.beat == BossMove.Beat.TELL if v == "cross" else (m.beat == BossMove.Beat.ACTIVE and (v != "drive" or m.running)))
+		var ready_now: bool = m != null and (m.beat == BossMove.Beat.TELL if v in ["cross", "vents", "hammerfall"] else (m.beat == BossMove.Beat.ACTIVE and (v != "drive" or m.running)))
 		_shown = _shown + 1 if ready_now else 0
 		if _shown < (6 if v == "drive" else 12) and t < 700:
 			return false

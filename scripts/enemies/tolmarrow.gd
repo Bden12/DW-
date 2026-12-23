@@ -47,6 +47,9 @@ func clip(move: String, beat: String) -> String:
 		["drive", "tell"]: return "tm_raise"
 		["drive", "strike"]: return "tm_call"
 		["drive", "recover"]: return "tm_stuck"
+		["hammerfall", "tell"]: return "tm_raise"
+		["hammerfall", "strike"]: return "tm_pound"
+		["hammerfall", "recover"]: return "tm_stuck"
 		["", "ready"]: return "tm_ready"
 		["", "roar"]: return "tm_roar"
 		["", "knell"]: return "tm_tuck"
@@ -57,7 +60,7 @@ func clip(move: String, beat: String) -> String:
 
 
 func open_text(m: BossMove) -> String:
-	return "CLAW STUCK" if m.id in ["slam", "drive"] else "OVERTURNED"
+	return "CLAW STUCK" if m.id in ["slam", "drive", "hammerfall"] else "OVERTURNED"
 
 
 func make_move(which: String) -> BossMove:

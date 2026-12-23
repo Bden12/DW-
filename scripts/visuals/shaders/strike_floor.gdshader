@@ -56,12 +56,12 @@ void fragment() {
 		// The bus-bar in every fourth seam.
 		float bus = abs(fract(q.x / 10.0 + 0.5) - 0.5) * 10.0;
 		float bar = 1.0 - smoothstep(0.07, 0.085, bus);
-		c = mix(c * (1.0 - 0.4 * (1.0 - smoothstep(0.085, 0.12, bus))), vec3(0.4, 0.2, 0.11) * (0.8 + 0.4 * grain), bar);
+		c = mix(c * (1.0 - 0.4 * (1.0 - smoothstep(0.085, 0.12, bus))), vec3(0.34, 0.225, 0.135) * (0.8 + 0.4 * grain), bar);
 		rough = mix(0.58, 0.45, bar);
 		metal = 0.3;
 	}
 	// Rust where the damp gets in, and a film of oil.
-	float rust = smoothstep(0.6, 0.78, fbm(q * 1.1 + 20.0)) * 0.55;
+	float rust = smoothstep(0.6, 0.78, fbm(q * 1.1 + 20.0)) * 0.42;
 	c = mix(c, rust_color * (0.6 + 0.7 * grain), rust);
 	float oil = smoothstep(0.66, 0.72, fbm(q * 0.5 + 60.0));
 	c *= 1.0 - 0.35 * oil;

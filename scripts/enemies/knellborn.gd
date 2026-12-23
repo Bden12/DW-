@@ -133,6 +133,7 @@ static func signature(p_kind: String, who: Knellborn) -> BossMove:
 	match p_kind:
 		"Tolmarrow": return Tolmarrow.bell_roll(who, 2)
 		"Bellwether": return Bellwether.drive(who, 2, true)
+		"Klaxon": return Klaxon.hammerfall(who, 2)
 	return null
 
 
@@ -427,6 +428,8 @@ func _tick_arena(_delta: float) -> void:
 func _tick_move(delta: float) -> void:
 	if _cur is LaneRush and _cur.is_running() and not _cur.is_open():
 		_turn_to(global_position + (_cur as LaneRush).dir * 4.0, delta, 12.0)
+	elif _cur is Hammerfall and _cur.is_running() and not _cur.is_open():
+		_turn_to((_cur as Hammerfall).mark, delta, 9.0)
 	elif _cur != null and _cur.beat == BossMove.Beat.TELL:
 		_turn_to(target.global_position, delta, 2.6)
 
@@ -436,7 +439,8 @@ func _tick_move(delta: float) -> void:
 func _pass_players() -> void:
 	if not is_inside_tree():
 		return
-	var rushing: bool = _cur is LaneRush and _cur.is_running() and (_cur as LaneRush).running
+	var rushing: bool = (_cur is LaneRush and _cur.is_running() and (_cur as LaneRush).running) \
+		or (_cur is Hammerfall and _cur.is_running() and (_cur as Hammerfall).gliding)
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p is PhysicsBody3D:
 			continue

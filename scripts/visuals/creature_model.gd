@@ -167,6 +167,9 @@ var anim_player: AnimationPlayer
 var hips: Node3D
 var head: Node3D
 var tail: Array[Node3D] = []
+## How much of the tail's own sway shows (a tail that carries a weight barely wags). Its keyed pose: "tail" tips the whole of it forward over the
+## back at its root, "curl" bends every joint after the root the same way (rad; step 438).
+var tail_sway := 1.0
 var legs: Array[Node3D] = []      # alternating right/left; with four, front pair first
 var arms: Array[Node3D] = []      # arms[0] is the weapon arm
 var wings: Array[Node3D] = []
@@ -850,8 +853,8 @@ func _animate(delta: float) -> void:
 		var wag := (0.22 + 0.25 * moving) * sin(_t * (2.2 + 5.0 * moving) - i * 0.8)
 		var yaw_t := wag - _yaw_rate * 0.05 * (i + 1) - _ch("twist") * 0.3
 		var pitch_t := -bob * 1.5 + (a_lean + lean) * 0.4 * (i + 1) * 0.5 - _ch("rise") * 1.5
-		tail[i].rotation.y = sp[0].step(yaw_t, 60.0 - i * 10.0, 6.0, dt)
-		tail[i].rotation.x = sp[1].step(pitch_t, 70.0 - i * 10.0, 7.0, dt)
+		tail[i].rotation.y = sp[0].step(yaw_t, 60.0 - i * 10.0, 6.0, dt) * tail_sway
+		tail[i].rotation.x = sp[1].step(pitch_t, 70.0 - i * 10.0, 7.0, dt) * tail_sway - _ch("tail" if i == 0 else "curl")
 	# Legs: the gait, then planted feet under a lunge, then a wider stance in a blow.
 	for i in legs.size():
 		var side := 1.0 if i % 2 == 0 else -1.0

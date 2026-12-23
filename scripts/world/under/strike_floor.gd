@@ -58,7 +58,7 @@ const HARD_EXTRAS := ["Gristlehop", "Splicerling", "Sentry", "Voltoad"]
 const DRESSING := {
 	"floor": Color(0.2, 0.205, 0.215), "room_floor": Color(0.26, 0.262, 0.268),
 	"wall": Color(0.27, 0.26, 0.255), "trim": Color(0.34, 0.24, 0.15),
-	"moss": Color(0.3, 0.15, 0.08), "vein": Color(0.9, 0.55, 0.28),
+	"moss": Color(0.21, 0.135, 0.09), "vein": Color(0.9, 0.55, 0.28),
 	"floor_style": "strike", "wall_style": 5,
 	"water_deep": Color(0.015, 0.018, 0.02), "water_shallow": Color(0.03, 0.035, 0.04),
 	"puddle": Color(0.05, 0.055, 0.06), "weed": Color(0.2, 0.13, 0.09),

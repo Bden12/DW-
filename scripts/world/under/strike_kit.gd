@@ -19,7 +19,7 @@ static func steel() -> Material:
 
 
 static func copper(shade := 1.0) -> Material:
-	return EnvMaterials.flat(Color(0.56, 0.27, 0.15) * shade, Color.BLACK, 0.0, 0.42, 0.4)
+	return EnvMaterials.flat(Color(0.42, 0.285, 0.175) * shade, Color.BLACK, 0.0, 0.42, 0.4)
 
 
 static func brass() -> Material:
@@ -128,7 +128,7 @@ static func worklamp(parent: Node3D, at: Vector3, lit := true, color := HOT) -> 
 
 
 ## The word a puzzle says at a place: read from the pulled-back camera too.
-static func sign_text(parent: Node3D, text: String, height: float, color := Color(0.98, 0.86, 0.62), size := 44) -> Label3D:
+static func sign_text(parent: Node3D, text: String, height: float, color := Color(0.98, 0.86, 0.62), size := 72) -> Label3D:
 	return BarrowKit.sign_text(parent, text, color, height, size)
 
 

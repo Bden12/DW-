@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"klaxon"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -286,6 +286,10 @@ const HIDES := {
 		"main": [null, FUR, 0.9, 0.95, 0.0], "belly": [Color("5c4a3e"), FUR, 0.8, 0.9, 0.0], "dark": [Color("33302a"), FUR, 0.7, 0.9, 0.0],
 		"accent": [Color("cdbb8c"), Vector3(6.0, 2.0, 6.0), 0.9, 0.7, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
 		"claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"klaxon": {
+		"main": [null, Vector3.ONE * 3.0, 0.8, 0.5, 0.4], "belly": [Color("5a5148"), Vector3.ONE * 4.0, 0.7, 0.6, 0.3], "dark": [Color("202228"), Vector3.ONE * 5.0, 0.6, 0.55, 0.35],
+		"accent": [Color("8a5e38"), Vector3.ONE * 4.0, 0.6, 0.4, 0.5], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
+		"claw": [Color("8f9296"), Vector3.ONE * 5.0, 0.4, 0.35, 0.5]},
 	&"tolmarrow": {
 		"main": [Color("5f8578"), Vector3(3.0, 1.4, 3.0), 0.9, 0.55, 0.35], "belly": [Color("8c7f74"), Vector3.ONE * 5.0, 0.9, 0.85, 0.0],
 		"dark": [Color("2c383c"), Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "accent": [Color("b08a4a"), Vector3.ONE * 4.0, 0.6, 0.35, 0.75],
@@ -1449,6 +1453,41 @@ func _r_tolmarrow() -> void:
 			part(p, "pill", Vector3(0.14, 0.4, 0.14), Vector3(0, -0.05, -0.18), dark, Vector3(-70, 0, 0))
 			part(p, "ball", Vector3(0.2, 0.17, 0.3), Vector3(0, -0.06, -0.42), main)
 		)
+
+
+## Klaxon (step 438) - the Hammer-Tail: a low scorpion of riveted iron on six legs, great pincers, its piece of the bell slung in a cradle on its back,
+## and a tail of four joints over it that ends in a sledge. "tail" and "curl" (EnemyMoves) swing it.
+func _r_klaxon() -> void:
+	for z in [-0.4, 0.1, 0.6]:
+		for side in [1.0, -1.0]:
+			var p := pivot(model, Vector3(0.5 * side, 0.6, z))
+			part(p, "pill", Vector3(0.17, 0.6, 0.17), Vector3(0.27 * side, 0.1, 0), dark, Vector3(0, 0, 62 * side))
+			part(p, "pill", Vector3(0.12, 0.85, 0.12), Vector3(0.62 * side, -0.2, 0), dark, Vector3(0, 0, -14 * side))
+			model.legs.append(p)
+	var h := hips_at(0.66)
+	part(h, "ball", Vector3(1.25, 0.6, 1.9), Vector3(0, 0.02, 0.0), main)
+	part(h, "ball", Vector3(0.95, 0.34, 1.5), Vector3(0, -0.16, 0.0), belly)
+	part(h, "cyl", Vector3(0.9, 0.62, 0.9), Vector3(0, 0.55, 0.12), accent)                          # the bell
+	var hd := pivot(h, Vector3(0, 0.06, -0.9), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.62, 0.36, 0.46), Vector3(0, 0, -0.08), main)
+	eyes(hd, 0.06, Vector3(0.18, 0.06, -0.26), Vector3(0.4, 0.05, -1.0), 0.3, dark)
+	limbs(h, Vector3(0.52, -0.02, -0.72), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.2, 0.6, 0.2), Vector3(0.16 * s, 0.0, -0.22), dark, Vector3(-80, -30 * s, 0))
+		part(p, "ball", Vector3(0.5, 0.38, 0.85), Vector3(0.24 * s, 0.02, -0.82), main)
+		hand(p, Vector3(0.2 * s, 0.02, -1.1), s))
+	var at := [Vector3(0, 0.12, 0.78), Vector3(0, 0.58, 0.55), Vector3(0, 0.75, -0.05), Vector3(0, 0.5, -0.6)]
+	var last: Node3D = h
+	for i in 4:
+		var t := pivot(last, at[i])
+		var to: Vector3 = at[i + 1] if i < 3 else Vector3(0, -0.25, -0.75)
+		part(t, "ball", Vector3(0.36, 0.36, 0.36), Vector3.ZERO, dark)
+		part(t, "pill", Vector3(0.26, to.length(), 0.26), to * 0.5, main, Vector3(rad_to_deg(atan2(to.z, to.y)), 0, 0))
+		if i == 3:
+			part(t, "box", Vector3(0.62, 1.1, 0.62), to, dark, Vector3(rad_to_deg(atan2(to.z, to.y)) + 90.0, 0, 0))   # the sledge
+		model.tail.append(t)
+		last = t
+	model.tail_sway = 0.3
 
 
 ## Bellwether (step 434) - the Rot Shepherd: a colossal ram, wool matted with root and rot over bare ribs, great curled horns, and its piece of the

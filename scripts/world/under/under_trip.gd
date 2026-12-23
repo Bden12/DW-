@@ -13,7 +13,7 @@ const PHASE_LINES := {
 		"The Drowned Peal! Its rolls leave deep water behind, and the storm comes down while it tolls."],
 	"Bellwether": ["", "", "The Rot! The ground sours where it treads and where it has run: don't be led in circles.",
 		"The Lost Flock! Its ghosts run with it now, wall to wall: find the gap between them."],
-	"Klaxon": ["", "", "Live Floor! The hammer drives current into the deck: every second plate is safe, and they change places.",
+	"Klaxon": ["", "", "Live Floor! The hammer drives current into the deck: every second plate is safe, and stays safe.",
 		"The Hammer Never Stops! Its tail beats time whatever else it does: listen, and move on the beat."],
 }
 

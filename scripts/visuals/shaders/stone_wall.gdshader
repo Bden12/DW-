@@ -113,7 +113,7 @@ void fragment() {
 			float pipe = (uv.y - 1.2) / 0.085;
 			if (abs(pipe) < 1.0) {
 				float joint = step(0.46, abs(fract(uv.x / 2.5) - 0.5));
-				c = mix(vec3(0.46, 0.22, 0.12), vec3(0.45, 0.36, 0.17), joint) * (0.45 + 0.75 * sqrt(1.0 - pipe * pipe)) * (0.85 + 0.3 * pipe);
+				c = mix(vec3(0.38, 0.245, 0.15), vec3(0.45, 0.36, 0.17), joint) * (0.45 + 0.75 * sqrt(1.0 - pipe * pipe)) * (0.85 + 0.3 * pipe);
 			} else {
 				c *= 1.0 - 0.45 * (1.0 - smoothstep(1.0, 1.7, -pipe)) * step(pipe, 0.0);
 			}
