@@ -19,8 +19,9 @@ paperwork early.
 At least two more games called Shardfall are on itch.io, and both say they plan a Steam version. A third Shardfall would be hard to find in search
 and could bring a complaint. **A new name is the safe way.** The logo, trailer, website and store pictures all carry the name, so it comes first.
 
-These gave no results in Steam's store search on 23 Dec: *Cindrel*, *Aether Frontier*, *Gloamfen*, *Shardborn*, *Aethershard*. That is only a first
-look. Trademarks were not checked.
+Best ideas so far (Steam, itch.io and a web search on 23 Dec): *Cindrel*, *Kindletail*, *Cindertail*, *Shardmane*, *Wildkindle*. No game with any of
+these names was found. Cindrel is also a small software company in India. *Aether Frontier*, *Shardwild*, *Kindlewild* and *Kindleborn* are already used by other
+projects. Trademarks were not checked.
 
 ### The starter fox
 The game's own files don't say where the fox came from (`tools/blender/fox_to_cindrel.py` says "a separate project"). The working files on this PC do:
