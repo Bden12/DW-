@@ -669,6 +669,8 @@ one is a body, a signature and an arena. Level: their floor's +3. Base row Speci
 - **They ring back:** each one borrows the signature of every *other* Knellborn you have beaten, from phase 2.
 - **The bell piece** breaks in its openings: later shells are 30% thinner, and the kill pays one more roll and shard.
 
+![Tolmarrow's Knell: the shell, the first ring, the line to stay above and a wound on the HP bar](../art/knell_tolmarrow.png)
+
 ### Tolmarrow, the Drowned Bell (the Sunken Belfry)
 A colossal hermit crab in a green bronze bell. Water. It walks to you between moves.
 - **Bell roll** (signature): three lanes, wall to wall, each marked before it goes; the last leaves it overturned (opening). **Claw slam:** a cone in front; the claw sticks (opening).

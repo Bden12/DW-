@@ -674,6 +674,7 @@ clear, sweeps up what lies in it, and builds the floor below in its place, on th
   - **The Peal:** four bells of four sizes and notes play a phrase of 3, then 4, then 5; strike it back. A wrong bell sends a low ring to jump, and the phrase plays again. New every run.
   - **The Tide Locks:** isles in a flooded hall. Round bronze floats stand at high tide, square stone ones at low; four of the isles have a wheel that turns it. What is under leaves its outline
     on the water. The short way only reaches a chest. A fall puts you on the last isle.
+    ![The Tide Locks at high tide](../art/belfry_locks.png)
   - **The Bell Rope:** opens a grille for 20 s, past a run of shock panels and geysers. Too late: walk back and pull again.
 - **Bot:** `check.sh --region saltmere --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
 

@@ -38,7 +38,7 @@ func _process(_delta: float) -> bool:
 	if player == null or t < 3:
 		return t > 5000
 	player.max_hp = maxf(player.max_hp, 1.0e7)
-	player.hp = player.max_hp
+	player.hp = player.max_hp * (0.62 if views[maxi(at_view, 0)] == "knell" else 1.0)
 	if not ready_:
 		ready_ = true
 		arena.travel_to_region(player, RegionDef.by_key(region).id)
@@ -63,16 +63,15 @@ func _process(_delta: float) -> bool:
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
 			if e is Knellborn:
 				boss = e
-	if v == "knell" and boss != null and boss.knell == null and t == 200:
-		boss.hp = boss.max_hp * 0.6
+	if v == "knell" and boss != null and t == 90:   # straight into it, with a wound to show on the HP bar
+		boss._begin_knell()
+	if v == "knell" and boss != null and t == 118:
+		BellWound.add(player, player.max_hp * 0.2)
 	var wait := 28
 	if v == "boss":
 		wait = 190
 	elif v == "knell":
-		wait = 100000 if boss == null or boss.knell == null else mini(t, 700)
-		if boss != null and boss.knell != null and _knell_t < 0:
-			_knell_t = t
-		wait = 1600 if _knell_t < 0 else _knell_t + 150
+		wait = 124
 	if t < wait:
 		return false
 	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, v])
@@ -83,9 +82,6 @@ func _process(_delta: float) -> bool:
 		UnderTrip.go_down(arena, player)
 	_next(player)
 	return false
-
-
-var _knell_t := -1
 
 
 func _put(player: PlayerController, at: Vector3) -> void:
