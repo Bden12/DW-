@@ -96,6 +96,14 @@ static func enemy_clips(id: StringName) -> Array:
 				["borrow", [[0.0, "zv_cast", 1.4], [1.4, "zv_strike", 0.6], [2.0, "zv_lock", 3.0], [5.0, "zv_recover", 0.5]], []],
 				["topple", [[0.0, "zv_topple", 2.0]], []],
 				["roar", [[0.0, "zv_roar", 1.8]], []]]
+		&"bellwether":
+			c = [["hook", [[0.0, "be_rear", 0.95], [0.95, "be_hook", 0.4], [1.35, "be_stuck", 2.6], [3.95, "be_up", 0.5]], []],
+				["drive", [[0.0, "be_paw", 1.0], [1.0, "be_charge", 1.0], [2.0, "be_wall", 2.0]], [[1.0, 12.0], [2.0, 0.0]]],
+				["knell", [[0.0, "be_bow", 1.6], [1.6, "be_toll", 2.4]], []],
+				["call", [[0.0, "be_call", 1.2], [1.2, "be_ready", 1.0]], []],
+				["walk", [[0.0, "be_ready", 2.0]], [[0.0, 3.4]]],
+				["topple", [[0.0, "be_topple", 2.5], [2.5, "be_up", 0.5]], []],
+				["roar", [[0.0, "be_roar", 1.6]], []]]
 		&"tolmarrow":
 			c = [["slam", [[0.0, "tm_raise", 0.95], [0.95, "tm_slam", 0.4], [1.35, "tm_stuck", 2.6], [3.95, "tm_up", 0.5]], []],
 				["roll", [[0.0, "tm_tuck", 1.0], [1.0, "tm_flail", 3.0], [4.0, "tm_up", 0.5]], []],
