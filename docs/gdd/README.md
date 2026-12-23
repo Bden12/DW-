@@ -66,6 +66,12 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Dungeon event**: a rolled mini-event in a dungeon alcove, like a field event (GDD 09).
 - **Boss unique**: a relic only one boss or mini-boss drops, with a small chance and pity (GDD 06).
 - **Masterwork (Mk)**: Forge upgrades of any piece, Mk 1-10 (GDD 06).
+- **Blightseed**: a boss drop spent at the Blightwell to corrupt a piece fully: it may ascend or shatter (GDD 11).
+- **Ascended / implicit**: a piece that took a power and a mythic name from a Blightseed, and is closed to the Forge; the power is its implicit (GDD 11).
+- **Unique (of a Mythic)**: one of the same powers at half strength, on every Mythic drop (GDD 07).
+- **Faultglass / Aetherforged**: pay from timed Faults of tier 6+, and the Mythic five of them raise by 25% (GDD 11).
+- **Pure Cut / Pure-cut**: pay from timed Faults of tier 9+, and the Mythic it sets to its top rolls (GDD 11).
+- **Prime Imprint**: using up a Prime weapon to make another of its type Prime (GDD 06).
 - **Long Wager / Wagermarks / stake**: the endless arena gamble, its currency, and the extra pay a modifier adds to later waves (GDD 23).
 - **Aether Fault / Fault Key / Warden**: the timed endgame run, the tier it lets you open, and the boss that ends it (GDD 11).
 - **Mastery perk**: a weapon-family perk, unlocked by tech or rolled on a drop (GDD 06 Weapon perks).

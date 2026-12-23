@@ -163,7 +163,7 @@ var bounty_lanes: Array[int] = []
 var _runner_lane := 0
 var _pods: Array[SapPod] = []
 var _lane_pods: Array[SapPod] = []
-var _lane_mats: Array[StandardMaterial3D] = []
+var _lane_mats: Array[Material] = []
 var _maw_nodes: Array[Node3D] = []
 var _decor: Array[Node] = []
 var _aura: MeshInstance3D
@@ -173,6 +173,35 @@ var _t := 0.0
 
 ## Builds the lanes, maws, plinths and pods from the field's map: `M` maws, '1'-'4' lanes, `P`
 ## plinths, `S` sap pods; the Wardheart stands at `heart_at`.
+func _init() -> void:
+	add_to_group("gate_siege")   # the map asks it for its marks
+
+
+## What the map shows of the siege (step 416, GDD 19 "Shown on the map"): the Wardheart, the maws and the plinths, until
+## it is won (and again in a replay). The map draws only what you have uncovered. Each: {kind, at} and, for a maw,
+## `heart` (the heart has risen there), for a plinth `built` and `choked`, for the Wardheart `hit` (0..1, a leak's flash).
+func map_marks() -> Array:
+	var out := []
+	if is_won():
+		return out
+	for i in plinths.size():
+		var w := ward_at(i)
+		out.append({"kind": "plinth", "at": _on_map(plinths[i]), "built": w != null, "choked": w != null and w.is_choked()})
+	for i in maws.size():
+		out.append({"kind": "maw", "at": _on_map(maws[i]), "heart": state == State.HEART and i == heart_maw()})
+	out.append({"kind": "wardheart", "at": _on_map(heart), "hit": clampf(_flash / 0.6, 0.0, 1.0)})
+	return out
+
+
+## The lanes as lines for the map, while their maws stand.
+func map_lanes() -> Array:
+	return [] if is_won() else lanes.map(func(l): return l.points.map(_on_map))
+
+
+func _on_map(p: Vector3) -> Vector3:
+	return to_global(p) if is_inside_tree() else p
+
+
 func build(p_layout: TileLayout, heart_at: Vector3) -> void:
 	layout = p_layout
 	heart = heart_at
@@ -629,16 +658,18 @@ func _send_bounty(n: int, lv: int) -> void:
 func _mark_bounty(e: Enemy, li: int) -> void:
 	e.set_meta(&"bounty", li)
 	var orb := MeshInstance3D.new()
-	var m := SphereMesh.new()
-	m.radius = 0.28
-	m.height = 0.56
-	orb.mesh = m
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = SAP_GLOW
-	mat.emission_enabled = true
-	mat.emission = SAP_GLOW
-	mat.emission_energy_multiplier = 2.0
-	orb.material_override = mat
+	orb.mesh = SiegeKit.mesh("sap_pod/drop")
+	if orb.mesh == null:
+		var m := SphereMesh.new()
+		m.radius = 0.28
+		m.height = 0.56
+		orb.mesh = m
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = SAP_GLOW
+		mat.emission_enabled = true
+		mat.emission = SAP_GLOW
+		mat.emission_energy_multiplier = 2.0
+		orb.material_override = mat
 	orb.position = Vector3(0, 2.4, 0)
 	orb.name = "SapOrb"
 	e.add_child(orb)
@@ -872,6 +903,7 @@ func _pay_out() -> void:
 	_clear_caches()
 	for i in lanes.size():
 		var c := RotCache.new()
+		c.lab = core()
 		c.lane_i = i
 		c.clean = clean[i]
 		var toward := heart - maws[i]
@@ -1074,6 +1106,9 @@ func _ward_near(p: Vector3, reach: float) -> Ward:
 
 func _build_visuals() -> void:
 	for l in lanes:
+		if SiegeKit.use_art:
+			_build_root_lane(l)
+			continue
 		var mat := EnvMaterials.flat(Color(0.2, 0.08, 0.06), SignalPalette.get_color("lane"), 0.2)
 		mat = mat.duplicate()
 		_lane_mats.append(mat)
@@ -1103,10 +1138,73 @@ func _build_visuals() -> void:
 		plinth_nodes.append(pl)
 
 
-## A Rotbloom maw: a fleshy pod with a glowing throat and writhing roots, low and wide.
+## How far each side of its line a root-lane's glow reaches (looks only: walkers follow the line).
+const LANE_HALF := 0.85
+
+
+## One lane as a single ribbon of braided roots (step 414), mitred at its corners.
+func _build_root_lane(l: SiegeLane) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load(SiegeKit.LANE_SHADER)
+	mat.set_shader_parameter(&"lane_color", SignalPalette.get_color("lane"))
+	if core():
+		mat.set_shader_parameter(&"cables", 1.0)
+		mat.set_shader_parameter(&"root_color", LabKit.STEEL)
+	mat.render_priority = -1   # telegraphs draw over it
+	_lane_mats.append(mat)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var along := 0.0
+	var n := l.points.size()
+	for i in n:
+		var p := l.points[i]
+		var into := _flat_dir(l.points[maxi(i - 1, 0)], l.points[maxi(i, 1)])
+		var out := _flat_dir(l.points[mini(i, n - 2)], l.points[mini(i + 1, n - 1)])
+		var mid := (into + out).normalized() if (into + out).length() > 0.1 else out
+		var side := Vector3(-mid.z, 0.0, mid.x) * LANE_HALF / maxf(mid.dot(out), 0.5)
+		if i > 0:
+			along += p.distance_to(l.points[i - 1])
+		for s in [-1.0, 1.0]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(along, s))
+			st.add_vertex(p + side * s + Vector3(0, 0.06, 0))
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.add_to_group("siege_lane")
+	add_child(m)
+	_decor.append(m)
+
+
+static func _flat_dir(a: Vector3, b: Vector3) -> Vector3:
+	return Vector3(b.x - a.x, 0.0, b.z - a.z).normalized()
+
+
+func _set_lane_glow(i: int, energy: float) -> void:
+	if _lane_mats[i] is ShaderMaterial:
+		(_lane_mats[i] as ShaderMaterial).set_shader_parameter(&"energy", energy)
+	else:
+		(_lane_mats[i] as StandardMaterial3D).emission_energy_multiplier = energy
+
+
+## The Rotbloom's palette here: region 2's Blight is violet.
+## In region 3 the station's own machines stand in for the Rotbloom.
+func rot_tint() -> Color:
+	return SiegeKit.VENOM if blight() else SiegeKit.ROT
+
+
+## A Rotbloom maw: a fleshy pod with a glowing throat and writhing roots, low and wide (region 3: a floor hatch
+## forced from below).
 func _build_maw(at: Vector3) -> Node3D:
 	var root := Node3D.new()
 	root.position = at
+	var model := SiegeKit.place(root, "lab_hatch/maw" if core() else "rot_maw/maw", rot_tint())
+	if model != null:
+		model.rotation.y = 2.4 * _maw_nodes.size()   # no two stand alike
+		_maw_light(root)
+		add_child(root)
+		return root
 	var skin := EnvMaterials.flat(ROT, Color(0.2, 0.3, 0.05), 0.15, 0.7)
 	var body := MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -1137,14 +1235,18 @@ func _build_maw(at: Vector3) -> Node3D:
 		root_m.position = Vector3(cos(a), 0.4, sin(a)) * 1.9
 		root_m.rotation = Vector3(sin(a) * 1.1, 0, -cos(a) * 1.1)
 		root.add_child(root_m)
+	_maw_light(root)
+	add_child(root)
+	return root
+
+
+func _maw_light(root: Node3D) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.4, 0.2)
 	light.light_energy = 1.2
 	light.omni_range = 6.0
 	light.position.y = 1.8
 	root.add_child(light)
-	add_child(root)
-	return root
 
 
 # --- Wards (step 9) ----------------------------------------------------------------------------
@@ -1187,6 +1289,7 @@ func build_ward(i: int, id: StringName) -> String:
 	sap -= cost
 	var w := Ward.new()
 	w.id = id
+	w.lab = core()
 	w.rng.seed = rng.randi()
 	w.position = plinths[i] + Vector3(0, 0.25, 0)
 	add_child(w)
@@ -1373,7 +1476,7 @@ func _animate_lanes() -> void:
 		var in_next := state == State.HEART
 		if state == State.HEART:
 			var tide := 1.6 + 1.5 * sin(_t * 12.0) if _lane_pulse > 0.0 else 1.0
-			_lane_mats[i].emission_energy_multiplier = shown * 2.2 * (1.0 + 0.3 * (_heart_phase - 1)) * maxf(tide, 1.0)
+			_set_lane_glow(i, shown * 2.2 * (1.0 + 0.3 * (_heart_phase - 1)) * maxf(tide, 1.0))
 			continue
 		for e in wave_entries(wave + 1 if state == State.BREATHER else wave):
 			if e.lane == i:
@@ -1382,12 +1485,13 @@ func _animate_lanes() -> void:
 			for e in wave_entries(wave + 1):
 				if e.lane == i:
 					in_next = true
-		_lane_mats[i].emission_energy_multiplier = (shown * 2.2 if in_next and use else 0.15)
+		_set_lane_glow(i, shown * 2.2 if in_next and use else 0.15)
 
 
 func _add_pod(at: Vector3, into: Array[SapPod]) -> void:
 	var pod := SapPod.new()
 	pod.amount = POD_SAP
+	pod.lab = core()
 	pod.position = at
 	pod.on_gather = func(n: int) -> void: add_sap(n)
 	add_child(pod)
@@ -1497,6 +1601,7 @@ func _tick_drops(delta: float) -> void:
 			pods_landed += 1
 			if is_instance_valid(d.pod):
 				d.pod.position.y = 0.0
+				_open_pod(d.pod)
 				var pod: Node3D = d.pod
 				if is_inside_tree():
 					var pod_ref: WeakRef = weakref(pod)
@@ -1514,20 +1619,28 @@ func _tick_drops(delta: float) -> void:
 ## The pod itself: a squat alloy capsule that drops in from above while its landing is marked.
 func _pod_mesh(at: Vector3) -> Node3D:
 	var n := Node3D.new()
-	var m := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 1.3
-	cm.height = 3.0
-	m.mesh = cm
-	m.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 0.4)
-	m.position.y = 1.5
-	n.add_child(m)
+	if SiegeKit.place(n, "drop_pod/pod") == null:
+		var m := MeshInstance3D.new()
+		var cm := CapsuleMesh.new()
+		cm.radius = 1.3
+		cm.height = 3.0
+		m.mesh = cm
+		m.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 0.4)
+		m.position.y = 1.5
+		n.add_child(m)
 	n.position = at + Vector3(0, 30.0, 0)
 	add_child(n)
 	if is_inside_tree():
 		var tw := n.create_tween()
 		tw.tween_property(n, "position:y", at.y, POD_WARN).set_ease(Tween.EASE_IN)
 	return n
+
+
+## Down: its hull plates are thrown open.
+func _open_pod(pod: Node3D) -> void:
+	var shut := pod.get_node_or_null(^"pod") as MeshInstance3D
+	if shut != null:
+		shut.mesh = SiegeKit.mesh("drop_pod/open")
 
 
 func _clear_drops() -> void:

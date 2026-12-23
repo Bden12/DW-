@@ -220,7 +220,10 @@ new layout refunds every form-tree shard. Content, the radial page and balance a
 ### Crafting and targeting
 - **Forge reroll** (**settled**, step 165, B10): reroll one perk or affix on an item (Sapstones or components, plus gold, rising per reroll); the rest locks; pay, see old vs new, keep either. See GDD 06.
 - **Early corruption** (**settled**, step 169, B11; GDD 06 `Corruption`): a lighter gamble, once per item: reroll or twist into a glass perk, **never shatter**. Full corruption
-  (GDD 11) stays endgame.
+  (GDD 11) is endgame: see the next point.
+- **Top-tier layers** (**settled**, steps 405-420, GDD 11 and 06): an ascended piece's **implicit** and a Mythic's **unique** (half strength) are rules in this page's shared
+  language (`Implicits.rules`, `source: &"implicit"`), registered with the chips' in `_sync_chip_rules`, so they react with statuses, chips and trees. Aetherforged and
+  Pure-cut only raise a piece's own numbers; Prime Imprint moves a Prime's level and picks to another weapon of its type.
 - **Targeted rewards** (**settled**, step 165, B10): goal chests let you pick a status, weapon family or armor family; the Curio Trader restocks on a new theme at every return to camp. See GDD 06. B11's early corruption builds on `Reroll` but has its own device, the Blightwell (step 398).
 
 ### Catch-up tech

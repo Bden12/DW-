@@ -9,6 +9,9 @@ var index := -1
 
 func _ready() -> void:
 	talk_range = 2.6
+	if SiegeKit.place(self, "plinth/stone") != null:
+		SiegeKit.place(self, "plinth/rune", SiegeKit.RUNE, false)
+		return
 	var stone := EnvMaterials.flat(Color(0.4, 0.41, 0.44))
 	var disc := MeshInstance3D.new()
 	var cm := CylinderMesh.new()

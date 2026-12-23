@@ -6,7 +6,7 @@ extends Control
 ## reveals the whole room. What you've seen stays revealed for the run. Map shapes marked
 ## "hidden" (secret rooms) aren't drawn at all until the level un-hides them. It turns with the camera so "up"
 ## is always the way the camera faces. Shows you (arrow), enemies (red), bosses (big red),
-## chests, the shrine, locked doors, levers, stalls and the return portal.
+## chests, the shrine, locked doors, levers, stalls, the return portal and a Gate Siege's maws, lanes, plinths and Wardheart.
 ## `expanded` turns it into the full map (M / D-pad left): every explored area at once,
 ## north up, framed to fit.
 
@@ -315,6 +315,58 @@ func _draw_hazard_mark(kind: String, whole: Rect2, col: Color) -> void:
 		draw_line(c - Vector2(r, -r), c + Vector2(r, -r), col, 0.7)
 
 
+## The Gate Siege's marks (step 416), each a shape of its own: the lanes red lines, a maw a spiked mouth, a plinth a blue
+## ring (filled once a ward stands on it, crossed out while it is choked), the Wardheart a blue diamond that flashes when
+## it takes a leak. Like everything else here, only what lies in an uncovered cell is drawn.
+func _draw_siege(origin: Vector2) -> void:
+	var u := 1.0 if not expanded else 1.7
+	for s in get_tree().get_nodes_in_group("gate_siege"):
+		for line in siege_segments(s.map_lanes()):
+			draw_line(line[0] - origin, line[1] - origin, Color(UiStyle.danger(), 0.65), 0.7 * u)
+		for m in s.map_marks():
+			if _revealed(m.at):
+				_draw_siege_mark(m, Vector2(m.at.x, m.at.z) - origin, u)
+
+
+## The stretches of the lanes that may be drawn: both ends uncovered.
+func siege_segments(lanes: Array) -> Array:
+	var out := []
+	for pts in lanes:
+		for i in range(1, pts.size()):
+			if _revealed(pts[i - 1]) and _revealed(pts[i]):
+				out.append([Vector2(pts[i - 1].x, pts[i - 1].z), Vector2(pts[i].x, pts[i].z)])
+	return out
+
+
+func _draw_siege_mark(m: Dictionary, at: Vector2, u: float) -> void:
+	var ink := Color(0.03, 0.05, 0.08, 0.9)
+	match m.kind:
+		"maw":
+			var r := (2.7 if m.heart else 2.1) * u
+			var star := PackedVector2Array()
+			for i in 16:
+				star.append(at + Vector2.from_angle(TAU * i / 16.0) * r * (1.0 if i % 2 == 0 else 0.62))
+			draw_colored_polygon(star, UiStyle.danger())
+			draw_circle(at, r * 0.38, ink)
+			if m.heart:
+				draw_arc(at, r * 1.25, 0.0, TAU, 20, UiStyle.danger(), 0.5 * u)
+		"plinth":
+			draw_circle(at, 1.5 * u, ink)
+			draw_arc(at, 1.15 * u, 0.0, TAU, 16, UiStyle.safe(), 0.6 * u)
+			if m.built:
+				draw_circle(at, 0.7 * u, UiStyle.safe())
+			if m.choked:
+				for d in [Vector2(1, 1), Vector2(1, -1)]:
+					draw_line(at - d * 1.2 * u, at + d * 1.2 * u, UiStyle.danger(), 0.6 * u)
+		"wardheart":
+			var hit: float = m.hit
+			var r2 := (2.3 + hit) * u
+			for q in [[r2 + 0.7 * u, ink], [r2, UiStyle.safe().lerp(Color.WHITE, hit)]]:
+				draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q[0]), at + Vector2(q[0] * 0.75, 0), at + Vector2(0, q[0]), at + Vector2(-q[0] * 0.75, 0)]), q[1])
+			if hit > 0.0:
+				draw_arc(at, r2 * 1.5, 0.0, TAU, 20, Color(UiStyle.danger(), hit), 0.7 * u)
+
+
 func _draw_event_marks(origin: Vector2) -> void:
 	for ev in event_marks:
 		if not _revealed(ev.at):
@@ -371,6 +423,7 @@ func _draw() -> void:
 		if icon == "valve":   # a dark cross on the tile: a valve reads by shape, not only green (GDD 16)
 			draw_rect(Rect2(at - Vector2(half, 0.3), Vector2(half * 2.0, 0.6)), Color(0.05, 0.1, 0.05))
 			draw_rect(Rect2(at - Vector2(0.3, half), Vector2(0.6, half * 2.0)), Color(0.05, 0.1, 0.05))
+	_draw_siege(origin)
 	_draw_event_marks(origin)
 	# A hunt's quarry: its trail, wherever you've explored (older prints fainter).
 	for e in get_tree().get_nodes_in_group("enemies"):
