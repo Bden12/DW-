@@ -17,6 +17,9 @@ extends SceneTree
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   fault  — the Aether Fault gate's page (step 401)
 ##   talk / quests — the Shardkeeper's first words, and the quest log part-way (step 458)
+##   jobs / jobboard — the job board's page, and the board, one job done (step 467)
+##   coats — the coats page with most coats earned and Russet worn (step 468)
+##   trophy[:<boss>] / trophies / banners — the plinth, its page, the region banners (step 470)
 ##   records / compare / plaque — the records page, a friend's code beside yours, and the plaque on the wall (step 447)
 ##   weekly — this week's Fault (step 439)
 ##   overload — Overload's level page (step 400)
@@ -108,6 +111,19 @@ func _process(_delta: float) -> bool:
 					arena.rig.pitch_degrees = 32.0
 					arena.rig._current_distance = arena.rig.distance
 					arena.hud.visible = false
+		if view.begins_with("trophy") or view in ["trophies", "banners"]:   # step 470
+			for id in Trophies.BOSSES:
+				p.add_kill(id)
+			for id in [DrownedSpire.ID, BlightrootHollow.ID, AetherworksField.CRUCIBLE_ID, SkyreachField.CITADEL_ID]:
+				p.record_clear(id, 800.0, Enums.Mode.NORMAL)
+			p.trophy = StringName(view.get_slice(":", 1)) if ":" in view else Trophies.FIRST
+			arena.camp.apply_progress(p)
+			player.global_position = FrontierCamp.ORIGIN + (Vector3(-4.5, 0.1, -10.2) if view != "banners" else Vector3(0, FrontierCamp.RISE + 0.1, -29.0))
+			player.rotation.y = 0.0
+			arena.rig.distance = 9.0 if view != "banners" else 26.0
+			arena.hud.visible = view == "trophies"
+			if view == "trophies":
+				GameMenus.open_trophies(arena.menu, player, arena.camp.trophy, func(): pass)
 		match view:
 			"camp":
 				player.global_position = FrontierCamp.ORIGIN + Vector3(-17.0, 0.1, -3.0)
@@ -285,6 +301,29 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_shardkeeper(m, player)
 				m.push("Passive trees", func(): return GameMenus._trees_page(m, player))
 				GameMenus.push_tree_map(m, player, tree)
+			"jobs", "jobboard":   # step 467
+				p.record_clear(DrownedSpire.ID, 655.0, Enums.Mode.NORMAL)
+				for k in ["Mirebulb", "Gristlehop", "Warcaller"]:
+					p.add_kill(Goals.kill_key(k), 5)
+				p.add_kill(&"chest", 3)
+				p.add_kill(&"spire_leviathan")
+				arena.camp.apply_progress(p)
+				p.add_kill(Jobs.read(p.jobs[0].id).key, 20)
+				arena.camp.apply_progress(p)
+				if view == "jobs":
+					GameMenus.open_jobs(arena.menu, player, arena.camp.jobs, func(): pass)
+				else:
+					player.global_position = FrontierCamp.ORIGIN + FrontierCamp.HOOKS["jobs"] + Vector3(-0.8, 0.1, 2.0)
+					player.rotation.y = 0.0
+					arena.rig.distance = 10.0
+			"coats":   # step 468
+				for id in Coats.ALL:
+					if Coats.ALL[id][2] is StringName and id != &"dusk":
+						p.goals_claimed[Coats.ALL[id][2]] = true
+				p.kills[Jobs.DONE] = 7
+				player.wear_coat(&"russet")
+				GameMenus.open_bag(arena.menu, player, arena)
+				arena.menu.push("Coats", func(): return GameMenus.coats_page(arena.menu, player, p))
 			"talk":   # step 458
 				arena._tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], func(): pass)
 			"quests":

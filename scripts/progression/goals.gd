@@ -315,4 +315,7 @@ static func reward_text(g: Dictionary) -> String:
 		for rl in SliceContent.relics():
 			if rl.id == r.relic:
 				s += " + the relic %s" % rl.display_name
+	var coat := Coats.of_goal(g.id)   # step 468
+	if coat != &"":
+		s += " + the %s coat" % Coats.ALL[coat][0]
 	return s

@@ -158,6 +158,88 @@ static func quest_page(p: PlayerProgress) -> Array:
 			ahead += 1
 	if ahead > 0:
 		rows.append({"text": "? ? ?", "icon": "lock", "tag": "%d ahead" % ahead, "disabled": true, "desc": "The rest of the story."})
+	if not p.jobs.is_empty():   # step 467: what the camp's board has asked of you, to read anywhere
+		rows.append(header_row("Jobs", p.jobs.size(), "map"))
+		for j in p.jobs:
+			rows.append(_job_row(p, j, "Collect the pay at the job board in camp."))
+	return rows
+
+
+# --- The trophy plinth (step 470) -----------------------------------------------------------
+
+static func open_trophies(menu: MenuScreen, player: PlayerController, plinth: TrophyPlinth, saved: Callable) -> void:
+	menu.hero = null
+	menu.footer = footer_for(player)
+	menu.open("Trophies", func(): return _trophies_page(menu, player.progress, plinth, saved),
+		"%d of %d bosses beaten." % [Trophies.count(player.progress), Trophies.BOSSES.size()])
+
+
+static func _trophies_page(menu: MenuScreen, p: PlayerProgress, plinth: TrophyPlinth, saved: Callable) -> Array:
+	var rows: Array = []
+	for id: StringName in Trophies.BOSSES:
+		if not Trophies.beaten(p, id):
+			continue
+		var on := Trophies.shown(p) == id
+		rows.append({"text": Trophies.BOSSES[id], "icon": "enemy", "tag": "SHOWN" if on else "SHOW", "tag_color": UiStyle.AQUA if on else UiStyle.DIM,
+			"desc": "Beaten once." if int(p.kills.get(id, 0)) <= 1 else "Beaten %d times." % int(p.kills[id]),
+			"action": func():
+				p.trophy = id
+				if is_instance_valid(plinth):
+					plinth.refresh(p)
+				saved.call()
+				menu.flash("%s stands on the plinth." % Trophies.BOSSES[id])})
+	var left := Trophies.BOSSES.size() - rows.size()
+	if left > 0:
+		rows.append({"text": "? ? ?", "icon": "lock", "tag": "%d to beat" % left, "disabled": true, "desc": "Bosses you haven't beaten yet."})
+	return rows
+
+
+# --- The job board (step 467) ---------------------------------------------------------------
+
+static func open_jobs(menu: MenuScreen, player: PlayerController, board: JobBoard, saved: Callable) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	menu.hero = null
+	menu.footer = footer_for(player)
+	menu.open("Job board", func(): return _jobs_page(menu, player.progress, board, saved, rng),
+		"Small jobs, paid on the spot. Collect one and the next goes up.")
+
+
+static func _job_row(p: PlayerProgress, j: Dictionary, hint: String) -> Dictionary:
+	var r := Jobs.read(j.id)
+	var done := Jobs.is_done(p, j)
+	return {"text": r.title, "icon": "map", "tag": "DONE" if done else "%d / %d" % [Jobs.done_so_far(p, j), r.need],
+		"tag_color": UiStyle.AQUA if done else UiStyle.DIM, "subtitle": "Pays %d shards" % j.pay,
+		"desc": "%s\n\n%s" % [r.desc, hint]}
+
+
+static func _jobs_page(menu: MenuScreen, p: PlayerProgress, board: JobBoard, saved: Callable, rng: RandomNumberGenerator) -> Array:
+	var rows: Array = []
+	for i in p.jobs.size():
+		var j: Dictionary = p.jobs[i]
+		var done := Jobs.is_done(p, j)
+		var hint := "Select to collect." if done else ("Select to swap it for another." if p.job_swaps > 0
+			else "Clear a dungeon to swap a job you don't like.")
+		var row := _job_row(p, j, hint)
+		if done:
+			row.tag = "COLLECT"
+		row["action"] = func():
+			if Jobs.is_done(p, j):
+				menu.flash("Paid: %s." % Jobs.collect(p, i, rng))
+				saved.call()
+			elif Jobs.swap(p, i, rng):
+				menu.flash("Swapped. Clear a dungeon to swap again.")
+				saved.call()
+			else:
+				menu.flash("Nothing else to ask of you yet." if p.job_swaps > 0 else "Clear a dungeon to swap a job.")
+			if is_instance_valid(board):
+				board.refresh(p)
+		rows.append(row)
+	if rows.is_empty():
+		rows.append({"text": "Nothing pinned up", "icon": "lock", "disabled": true, "desc": "Come back once you have met more of what is out there."})
+	var left := Jobs.CHEST_EVERY - int(p.kills.get(Jobs.DONE, 0)) % Jobs.CHEST_EVERY
+	rows.append({"text": "Targeted chest", "icon": "bag", "tag": "in %d" % left if left > 1 else "NEXT JOB", "disabled": true,
+		"desc": "Every fifth job also pays a targeted chest, opened at the Forge."})
 	return rows
 
 
@@ -309,6 +391,9 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 	out.append({"text": "Loadouts", "icon": "bag", "tag": "%d / %d" % [Loadouts.filled_count(p), Loadouts.SLOTS],
 		"desc": "Save what you wear (weapon, armor, relics and spells) and put it all back on at once. Chips stay in their gear.",
 		"action": func(): menu.push("Loadouts", func(): return _loadouts_page(menu, player))})
+	out.append({"text": "Coat", "icon": "relic", "tag": Coats.ALL[Coats.worn(p)][0], "subtitle": "%d of %d earned" % [Coats.owned_count(p), Coats.ALL.size()],
+		"desc": "The colour of your fur. Looks only. Goals and the job board pay in coats.",
+		"action": func(): menu.push("Coats", func(): return coats_page(menu, player, p))})
 	out.append({"text": "Stats", "icon": "stats", "desc": _stats_text(player), "rich": true,
 		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
 		"action": func(): menu.push("Stats: what each number does", func(): return _stats_page(player))})
@@ -334,6 +419,22 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		"desc": "Look at the five element trees and the nodes you own. %s" % TREES_AT_CAMP,
 		"action": func(): menu.push("Element trees", func(): return _element_trees_view_page(menu, player))})
 	return out
+
+
+## Step 468 (GDD 21 G3): the coats, worn on the spot (the figure beside the list changes too).
+static func coats_page(menu: MenuScreen, player: PlayerController, p: PlayerProgress) -> Array:
+	return Coats.ALL.keys().map(func(id: StringName) -> Dictionary:
+		var c: Array = Coats.ALL[id]
+		var how := Coats.how(p, id)
+		if not Coats.owns(p, id):
+			return {"text": c[0] if how != "" else "? ? ?", "icon": "lock", "tag": "LOCKED", "disabled": true,
+				"desc": how if how != "" else "It comes with a goal you haven't met yet."}
+		var on: bool = Coats.worn(p) == id
+		return {"text": c[0], "icon": "relic", "color": c[1], "tag": "WORN" if on else "WEAR", "tag_color": UiStyle.AQUA if on else UiStyle.DIM,
+			"desc": "%s\n\n%s" % [c[3], how],
+			"action": func():
+				player.wear_coat(id)
+				menu.flash("You are wearing %s." % c[0])})
 
 
 const TREES_AT_CAMP := "Nodes are bought, given up and respecced at the Shardkeeper in camp."

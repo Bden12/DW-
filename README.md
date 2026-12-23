@@ -34,6 +34,9 @@ All names, creatures, places and assets in this project are original.
 - **Endgame:** Overload levels past Nightmare, timed Aether Faults with rotating Wardens, a weekly Fault and run codes, and the first playable of the Long Wager. From Hard, a second floor opens under each region's main dungeon, each with a Knellborn boss. See [the patch notes](PATCH-NOTES-endgame-update.md).
 - **New players:** the Compendium opens with a New players section, the camp keeps devices asleep until you can use them, and the goal line starts with First steps.
 - **Story:** region 1 has a short chapter told by the Shardkeeper and Scout Tamsin, with a quest log in the pause menu.
+- **Job board:** three small repeatable jobs in camp, drawn from what you have already met and beaten.
+- **Coats:** nine colours for your creature, earned from goals and jobs.
+- **Trophies:** choose which beaten boss stands in camp; each region you clear hangs its banner there.
 - **Next:** the opening (a falling star, a guide and your first armor), more for the Lantern Deep, quest chapters for the later regions. See the roadmap's "Open now".
 
 ## Running it
