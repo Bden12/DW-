@@ -18,7 +18,7 @@ extends SceneTree
 ##             `prim` draws the primitives the siege models replaced (steps 413-415), for a before / after; `nospores` takes the walkers' drifting spores off.
 ## Usage (any renderer; on a real machine leave out xvfb):
 ##   godot --path . --script res://tools/benchmark.gd -- [scenarios,...|all] [frames=600]
-##       [warmup=120] [out=user://bench.json] [off=ssao,msaa,glow,fog,shadows,ink] [scale=0.5] [ink] [toon]
+##       [warmup=120] [out=user://bench.json] [off=ssao,msaa,glow,fog,shadows,ink] [scale=0.5] [quality=low|medium|high] [ink] [toon]
 ## or in this container: tools/sh/bench.sh [same args]
 ## Writes a JSON report (see docs/perf/README.md) and prints a table. The draw call, object and
 ## triangle counts depend only on the scene, not the GPU; the timings only mean something on
@@ -63,6 +63,8 @@ func _initialize() -> void:
 			off = Array(a.substr(4).split(",", false))
 		elif a.begins_with("scale="):
 			scale = float(a.substr(6))
+		elif a.begins_with("quality="):   # step 485: a Graphics quality level; `off` still takes single things out
+			GraphicsQuality.use(GraphicsQuality.NAMES.find(a.substr(8).capitalize()))
 		elif a == "all":
 			scenarios = SCENARIOS.duplicate()
 		elif a == "prim":

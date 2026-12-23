@@ -7,6 +7,8 @@ extends SceneTree
 ##   binds   — the keyboard rebinding page
 ##   confirm — New Game over a save: the red warning
 ##   credits — the Credits page
+##   broken  — a damaged save: Restore Backup
+##   newer   — a save from a newer version
 ##   tools/sh/render.sh screenshot_title menu out.png
 
 var title: TitleScreen
@@ -36,6 +38,12 @@ func _initialize() -> void:
 		p.shards_banked = 86
 		p.dungeon_records[&"drowned_spire"] = {"best_time": 754.3, "best_mode": 0}
 		SaveService.save(p, SAVE)
+		if view == "broken":
+			SaveService.save(p, SAVE)
+		if view in ["broken", "newer"]:
+			var f := FileAccess.open(SAVE, FileAccess.WRITE)
+			f.store_string("{" if view == "broken" else JSON.stringify({"version": SaveService.VERSION + 1}))
+			f.close()
 	title = load("res://scenes/title.tscn").instantiate()
 	title.save_path = SAVE
 	title.live = false
@@ -66,7 +74,7 @@ func _process(delta: float) -> bool:
 	elif stage == 2 and t > 3.6:
 		stage = 3
 		if view == "options":
-			ui._set_focus(2)
+			ui._set_focus(int(OS.get_environment("ROW")) if OS.get_environment("ROW") != "" else 2)   # ROW=6: another row
 	elif stage == 3 and t > (6.0 if view == "attract" else 5.0):
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)

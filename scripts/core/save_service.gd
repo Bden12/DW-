@@ -5,8 +5,18 @@ class_name SaveService
 ## A save never holds a dungeon in progress: loading always starts you in camp. A Gate Disk's
 ## return point (GateReturn) is the one exception, and keeps only the run state, not the rooms.
 
+## Raise it when an older game would lose something by loading and rewriting this save, and with every public build:
+## a game refuses a save whose number is above its own (step 486).
 const VERSION := 1
 const DEFAULT_PATH := "user://shardfall_save_0.json"
+## Step 486 (PLAN-steam S8): beside the save. The new one is written to TMP and swapped in; the one before it stays as BACKUP;
+## a damaged one is kept as BROKEN rather than written over.
+const TMP := ".tmp"
+const BACKUP := ".bak"
+const BROKEN := ".broken"
+enum State {NONE, OK, BROKEN, NEWER}
+## Saves this run has written or read: path -> when the file was last changed, so an autosave needn't read the old one again.
+static var _known := {}
 
 
 static func _asc_to(p: PlayerProgress) -> Dictionary:
@@ -113,23 +123,102 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 	}
 
 
+## Writes beside the old save, checks the copy, then swaps it in: a crash or a full disk at any moment leaves a whole save behind.
+## False, with the old save untouched, if it can't be written or the one there is from a newer game.
 static func save(p: PlayerProgress, path: String = DEFAULT_PATH) -> bool:
+	var old := State.OK if _is_known(path) else state(path)
+	if old == State.NEWER:
+		push_warning("Save %s is from a newer version; left alone." % path)
+		return false
+	var text := JSON.stringify(to_dict(p), "\t")
+	if not _write_checked(path + TMP, text):
+		_remove(path + TMP)
+		return false
+	if old == State.BROKEN:
+		set_aside(path)
+	elif old == State.OK:
+		_move(path, path + BACKUP)
+	if not _move(path + TMP, path):
+		return false   # the new one is still whole beside it: exists() puts it in place next time
+	_known[path] = FileAccess.get_modified_time(path)
+	return true
+
+
+static func _write_checked(path: String, text: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		push_warning("Can't write save %s (%s)" % [path, FileAccess.get_open_error()])
 		return false
-	f.store_string(JSON.stringify(to_dict(p), "\t"))
+	var data := text.to_utf8_buffer()
+	f.store_buffer(data)
 	f.close()
+	if FileAccess.get_file_as_bytes(path) != data:
+		push_warning("Save %s didn't write whole (disk full?)" % path)
+		return false
 	return true
 
 
-static func exists(path: String = DEFAULT_PATH) -> bool:
-	return FileAccess.file_exists(path)
+static func _move(from: String, to: String) -> bool:
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(to)) == OK
 
 
-static func erase(path: String = DEFAULT_PATH) -> void:
-	if exists(path):
+static func _remove(path: String) -> void:
+	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+static func _is_known(path: String) -> bool:
+	return _known.has(path) and FileAccess.file_exists(path) and _known[path] == FileAccess.get_modified_time(path)
+
+
+static func exists(path: String = DEFAULT_PATH) -> bool:
+	if FileAccess.file_exists(path):
+		return true
+	# The game stopped between the two halves of a swap: the new save is whole, only not in place yet.
+	return FileAccess.file_exists(path + TMP) and _state_of(path + TMP) == State.OK and _move(path + TMP, path)
+
+
+## Starting over: the save and its backup both go.
+static func erase(path: String = DEFAULT_PATH) -> void:
+	for end in ["", TMP, BACKUP]:
+		_remove(path + end)
+	_known.erase(path)
+
+
+## Keeps a damaged save beside the new one, for whoever may still want to rescue something from it.
+static func set_aside(path: String = DEFAULT_PATH) -> void:
+	if FileAccess.file_exists(path):
+		_move(path, path + BROKEN)
+
+
+## What is there: no save, a good one, a damaged one (or one that vanished and left its backup), or one from a newer game.
+static func state(path: String = DEFAULT_PATH) -> State:
+	if exists(path):
+		return _state_of(path)
+	return State.BROKEN if _state_of(path + BACKUP) == State.OK else State.NONE
+
+
+static func _state_of(path: String) -> State:
+	if not FileAccess.file_exists(path):
+		return State.NONE
+	return _judge(_read(path))
+
+
+static func _judge(data: Variant) -> State:
+	if typeof(data) != TYPE_DICTIONARY or not typeof(data.get("version")) in [TYPE_FLOAT, TYPE_INT] or int(data.version) < 1:
+		return State.BROKEN
+	return State.NEWER if int(data.version) > VERSION else State.OK
+
+
+## Puts the backup back as the save (the backup stays too). False if there is none to use, or it can't be written.
+static func restore(path: String = DEFAULT_PATH) -> bool:
+	if _state_of(path + BACKUP) != State.OK or state(path) == State.NEWER:
+		return false
+	if not _write_checked(path + TMP, FileAccess.get_file_as_string(path + BACKUP)):
+		_remove(path + TMP)
+		return false
+	set_aside(path)
+	return _move(path + TMP, path)
 
 
 # --- Reading -----------------------------------------------------------------------------
@@ -137,18 +226,22 @@ static func erase(path: String = DEFAULT_PATH) -> void:
 ## The file's JSON, or null when it is damaged. (JSON.parse_string would log an engine error as well as the
 ## caller's own handling; a damaged save is an expected case here.)
 static func _read(path: String) -> Variant:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty() or bytes.has(0):
+		return null   # empty, or the zeros a power cut leaves
 	var json := JSON.new()
-	return json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null
+	return json.data if json.parse(bytes.get_string_from_utf8()) == OK else null
 
 
-## Returns null if the file is missing or unreadable.
+## Returns null if the file is missing, unreadable or from a newer game (`state` says which).
 static func load_progress(path: String = DEFAULT_PATH) -> PlayerProgress:
 	if not exists(path):
 		return null
 	var data = _read(path)
-	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) < 1:
-		push_warning("Save %s is unreadable; starting fresh." % path)
+	if _judge(data) != State.OK:
+		push_warning("Save %s is unreadable or from a newer version." % path)
 		return null
+	_known[path] = FileAccess.get_modified_time(path)
 	return from_dict(data)
 
 
@@ -159,7 +252,7 @@ static func summary(path: String = DEFAULT_PATH) -> Dictionary:
 	if not exists(path):
 		return {}
 	var d = _read(path)
-	if typeof(d) != TYPE_DICTIONARY or int(d.get("version", 0)) < 1:
+	if _judge(d) != State.OK:
 		return {}
 	var best := INF
 	for id in d.get("dungeon_records", {}):
