@@ -189,6 +189,7 @@ static func deal_name(id: StringName) -> String:
 	return String(NAMES[id])
 
 
+## With no siege (the Compendium) they read as on Normal, the Wardheart badly hurt.
 func boon_text(id: StringName) -> String:
 	match id:
 		&"overcharge":
@@ -198,7 +199,7 @@ func boon_text(id: StringName) -> String:
 		&"rich_sap":
 			return "Walkers drop %d%% more sap." % roundi((Tuning.OFFER_SAP - 1.0) * 100.0)
 		&"mended":
-			return "The Wardheart regains %d%% now." % roundi(minf(Tuning.OFFER_MEND, GateSiege.HEART_MAX - siege.heart_hp))
+			return "The Wardheart regains %d%% now." % roundi(minf(Tuning.OFFER_MEND, GateSiege.HEART_MAX - (siege.heart_hp if siege else 0.0)))
 		&"long_reach":
 			return "Your wards reach %d%% further." % roundi((Tuning.OFFER_WARD_RANGE - 1.0) * 100.0)
 		&"slow_tide":
@@ -215,7 +216,7 @@ func boon_text(id: StringName) -> String:
 func price_text(id: StringName) -> String:
 	match id:
 		&"overcharge":
-			var base := GateSiege.walker_speed_mult(siege.mode)
+			var base := GateSiege.walker_speed_mult(siege.mode) if siege else 1.0
 			return "From the next wave, walkers move %d%% faster." % roundi((_overcharged(base) / base - 1.0) * 100.0)
 		&"thrifty":
 			return "Letting a ward go gives no sap back."
