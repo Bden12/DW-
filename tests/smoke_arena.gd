@@ -3408,7 +3408,7 @@ func _crucible_checks() -> Dictionary:
 		"aetherworks dungeon: both path ambushes cleared": d.triggers.all(func(t): return t.is_cleared()),
 		"aetherworks dungeon: all three generators started, both lift stages lowered and the north door open":
 			d.generators.all(func(v): return v.is_turned) and d.stages_lowered() == 2 and d.north_door.is_open,
-		"aetherworks dungeon: every wing woke its security (%d Sentries deployed)" % d.deployed: d.deployed >= 6,
+		"aetherworks dungeon: every wing woke its security (%d Sentries deployed)" % d.deployed: d.deployed == Crucible.REARM.values().reduce(func(n, w): return n + w.posts.size(), 0),
 		"aetherworks dungeon: the combination room's breakers opened its fence": d.breakers.is_solved,
 		"aetherworks dungeon: the Reactor Climb crossed (%d of %d links, %d falls)" % [links, d.courses.values()[0].links.size(), _jump_bot.fell]:
 			links >= d.courses.values()[0].links.size() - 1,
