@@ -73,6 +73,7 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - Ascended weapons show glowing veins in their power's colour. Aetherforged ones have a gold wash and a gleam that runs to the tip.
 
 ## Fixes
+- Loot that lands inside something solid, like the wells in the Spire Leviathan's arena, now slides out to open floor on your side. It used to stay there, out of reach.
 - Grafting a trigger or glass chip no longer strips its trigger or its glass. What a chip lost this way wasn't saved, so spoiled ones stay as they are.
 - Upgrading three grafted chips keeps the graft.
 - Worn gear no longer appears twice in the Forge and Blightwell lists.
