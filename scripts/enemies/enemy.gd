@@ -1172,7 +1172,7 @@ func _lane_step(to: Vector3, dist: float, delta: float) -> bool:
 		_lane_calm += delta
 		if dist > LANE_DROP or (_lane_calm > 4.0 and dist > LANE_BLOCK * 2.0):
 			_lane_engaged = false
-			lane_i = lane.nearest_index(global_position)
+			lane_i = lane.rejoin_index(global_position)
 		else:
 			return false
 	var goal := lane.points[lane_i]
