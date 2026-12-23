@@ -176,6 +176,10 @@ var wings: Array[Node3D] = []
 ## Wing cases that work as shutters (the Glimmerwick, GDD 20): 0 shut .. 1 wide open. Below 0 the wings flap.
 var shutters := -1.0
 var glows: Array[StandardMaterial3D] = []
+## Step 451 (the Lantern Deep): 0..1, how far the dark hides it: its eyes burn and nothing else on it glows (`set_veil`).
+var veil := 0.0
+var _glints: Array[MeshInstance3D] = []
+var _eyed := false
 var _mats: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
 var _flashing := false
@@ -264,6 +268,20 @@ func track(m: StandardMaterial3D) -> void:
 	_mats.append(m)
 	if m.emission_enabled:
 		glows.append(m)
+
+
+## How far the dark hides it (DeepVeil). Set at once, so one that is standing still, or asleep and not processing, changes too.
+func set_veil(k: float) -> void:
+	if is_equal_approx(k, veil):
+		return
+	veil = k
+	if not _eyed:
+		_eyed = true
+		var eyes := _mats.filter(func(m: StandardMaterial3D) -> bool: return m.resource_name == "eye")
+		_glints = DarkEyes.build(self, eyes[0].albedo_color if not eyes.is_empty() else Color.WHITE)
+	for g in glows:      # one with no eyes keeps its glow: something must show
+		g.emission_energy_multiplier = 1.0 if _glints.is_empty() else 1.0 - veil
+	DarkEyes.show(_glints, veil)
 
 
 ## Plays a one-shot pose. duration < 0 uses ACTION_TIME; `from` (a world position) aims a flinch.
@@ -913,7 +931,7 @@ func _animate(delta: float) -> void:
 	var cast_glow := 2.5 * clampf(-_ch("off") / 2.5, 0.0, 1.0) if _action in ["cast", "special"] else 0.0
 	var pulse := 1.0 + 0.35 * sin(_t * 3.0) + cast_glow
 	for g in glows:
-		g.emission_energy_multiplier = pulse
+		g.emission_energy_multiplier = pulse * (1.0 if _glints.is_empty() else 1.0 - veil)
 
 
 ## True when x (going up by dx this frame, wrapping at 1) just passed `at`.

@@ -775,6 +775,10 @@ const LW_UNDER_LIGHT := 0.7
 const DEEP_GATE := {"flame": 9.0, "most": 4.2, "least": 1.9, "blow": 1.5, "low": 3.0, "lamp": 8.0, "doors": 11.0}
 ## The view of the doors from the court: metres back, degrees down, and how near you must be for it.
 const DEEP_GATE_VIEW := {"back": 25.0, "pitch": 36.0, "near": 19.0}
+## Step 451 (GDD 20): fire's circle of safe light is this much wider than the flames (m); how long a blow keeps an enemy in sight out in the
+## dark, and how long it takes to sink back into it or come out (s).
+const DEEP_FIRE_REACH := 0.9
+const DEEP_VEIL := {"hurt": 2.0, "in": 0.6, "out": 0.12}
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per

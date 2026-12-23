@@ -42,7 +42,7 @@
 >   Super Elite 1 / 2 / 3); Marrow sells it for 5 deepglass. The pack holds 12, 4 more a rank of Moss pack.
 > - **Pressing on:** at a held lampstead, feed the beetle to go straight to a cave next to it: the walk is free and the deepglass is banked.
 > - **Depth:** half an Overload level a depth (depth 11: Overload 5), enemy level +1, and 10% more deepglass.
-> - **Not built:** hazard and colossus caves on the chart, the endless ranked Deep past the Drowned Gate (the chart ends at 12).
+> - **Not built:** hazard and colossus caves on the chart. (The endless Deep below the Gate is: step 446.)
 > Check: `tools/deep_check.gd -- chart` (`-- gate`: the Lode Warden). All numbers (`Tuning.DEEP_MOSS`, `DEEP_DEPTH`) are first estimates.
 >
 > **Biomes and hazards (step 422).** `DeepBiome` says what a cave is made of from its depth: rock, floor, air, which pieces stand in for
@@ -58,6 +58,16 @@
 > - **How many:** 3, one a stop, and one more each depth into the biome (`Tuning.DEEP_HAZARDS`; first estimates).
 > - The Hush never hides a warning: every ring is drawn over it (the shock bed has its own for this).
 > See one: `SEED=23 DEPTH=6 tools/sh/render.sh screenshot_deep out.png haz1`.
+>
+> **Eyes in the dark, and fire that lights (step 451).** `DeepVeil` (rules), `DarkEyes` (the glints), `DeepLight.veil` (the smoke).
+> - **Hidden:** an enemy out past the light sinks into the smoke until only its eyes are left: no nameplate, no dot on the map. Light brings it
+>   out at once. So does winding up or striking, and any blow it takes, for 2 s (`Tuning.DEEP_VEIL`). Red danger marks are drawn over the
+>   smoke as before, so nothing it does to you is hidden. Bosses and mini-bosses are never hidden, and a held cave hides nothing.
+> - **Sleepers** in the dark pockets are there from the start of the trip, lying towards the road. They wake when they notice you or you walk in
+>   on them. The ones a gate lamp wakes (the Drowned Gate) still come up as it catches.
+> - **Fire is light:** burning fields, an Ember Trail, the Burner finisher's fire each hold off the Hush, 0.9 m wider than the flames, for as
+>   long as they burn (`DeepLight.fire`). An enemy's fire lights too: it burns you, but it is light.
+> See it: `SEED=12 tools/sh/render.sh screenshot_deep out.png eyes` (`eyes_off`: the same, not hidden).
 
 Under the Drowned Spire, an old flooded mine runs out beneath the sea. It's the only road to the
 next region. The mine is pitch dark, and the dark itself hurts. You go down behind a **Glimmerwick**,
@@ -131,7 +141,7 @@ It follows the hazard rules (GDD 14), so it's fair:
   real job here.
 - **Light clears it.** Stacks fall off fast in any light (the beetle, a flare, a lit waypoint, a
   burning Ember field).
-- **Players only.** Enemies don't take the Hush. Some even hide in it: eyes glinting in the dark,
+- **Players only.** Enemies don't take the Hush. They hide in it (built, step 451): eyes glinting in the dark,
   only fully visible once lit, like the reference's ranged monsters hiding outside the light.
 
 ## Tools: flares and blast caps

@@ -30,7 +30,8 @@ All names, creatures, places and assets in this project are original.
 - **Playtest 1** is done: every note is fixed (steps 79–116); see [the patch notes](PATCH-NOTES-playtest-1.md).
 - **Playtest 3** is done: Elites and summons for the region 2-3 bosses, much longer Crucible fights, reaction bursts, every relic effect checked, crash and collision fixes (steps 277-294); see [the patch notes](PATCH-NOTES-playtest-3.md).
 - **Playtest 4** is done: the pause menu split into Menu and Equipment, bag sorting under group headers, marking that keeps your place, a loot filter that reads as one rule, Compendium tables that fit, a star trail after the Starhook trial, real sundials, a much harder Solarch, no footsteps mid-jump (steps 353-372); see [the patch notes](PATCH-NOTES-playtest-4.md).
-- **Next:** a story frame and onboarding, the Lantern Deep, the endgame ladder. See the roadmap.
+- **The Lantern Deep:** a dark mine under the Spire, walked in the light of a giant lantern beetle: twelve depths on a chart where you choose the road, the Drowned Gate and the **Lode Warden**, then no last depth and a record to beat (GDD 20).
+- **Next:** a story frame and onboarding, and more to find below the Lantern Deep's Drowned Gate. See the roadmap.
 
 ## Running it
 1. Install **Godot 4.4** (4.4.1 or later 4.4.x, standard build, not .NET): https://godotengine.org/download/archive/4.4.1-stable/

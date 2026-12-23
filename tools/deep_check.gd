@@ -279,6 +279,18 @@ func _gen_run() -> void:
 		_stand(d.seg.road.sample_baked(12.0))
 		await _frames(10)
 		_ok(d.seg.beetle.state == Glimmerwick.State.CRAWL, "and sets off")
+		await _frames(20)
+		for i in d.triggers.size():      # step 451: there from the start, hidden but for their eyes
+			var t: DeepStop = d.triggers[i]
+			var lying := get_nodes_in_group(t.group_name())
+			if d.map.lurks[i].size() > 4:
+				_ok(lying.is_empty(), "a gate lamp's sleepers wait for the lamp")
+				continue
+			var hid := lying.filter(func(e): return e.veiled and e.model.veil > 0.99)
+			var lit := lying.filter(func(e): return d.seg.light.light_at(e.global_position) > -DeepVeil.SLACK)
+			var rock: float = lying.map(func(e): return d.seg.rock.edge_distance(e.global_position.x, e.global_position.z)).max() if not lying.is_empty() else 0.0
+			_ok(lying.size() > 0 and lying.all(func(e): return e._dormant()) and hid.size() + lit.size() == lying.size() and rock < -0.5,
+				"pocket %d: %d asleep, %d hidden, %d lit, %.1f m clear of rock" % [i + 1, lying.size(), hid.size(), lit.size(), -rock])
 		for k in d.stops.size():
 			var r: Dictionary = await _follow(func(): return d.stops[k].is_cleared(), 120.0)
 			_ok(r.ok and r.seen > 0 and r.rock < -0.6, "stop %d won over %d (%.1f m clear of rock)" % [k + 1, r.seen, -r.rock])

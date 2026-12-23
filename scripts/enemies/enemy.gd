@@ -112,6 +112,7 @@ var _plate: Label3D
 var _plate_bar: MeshInstance3D        # H1: the thin HP bar under the name (Nameplate)
 var _plate_k := 1.0                   # distance scale, within Nameplate limits
 var _plate_alpha := 0.0
+var veiled := false                   # the Hush hides it (DeepVeil, step 451): no nameplate, no dot on the map
 var _plate_tween: Tween
 var _plate_t := 0.0
 var _plate_hurt_ms := -100000         # when it last lost or gained HP
@@ -635,7 +636,7 @@ func _plate_tick(force: bool = false) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var dist := cam.global_position.distance_to(global_position) if cam else 0.0
 	var since := float(Time.get_ticks_msec() - _plate_hurt_ms) / 1000.0
-	var want := not is_dead() and Nameplate.wanted(since, dist)
+	var want := not is_dead() and not veiled and Nameplate.wanted(since, dist)
 	var target_a := 1.0 if want else 0.0
 	if cam:
 		_plate_k = Nameplate.scale_for(dist)
@@ -648,6 +649,21 @@ func _plate_tick(force: bool = false) -> void:
 		else:
 			_plate_tween = create_tween()
 			_plate_tween.tween_method(_plate_set_alpha, _plate_alpha, target_a, 0.5 if want else 0.8)
+
+
+## Step 451: it is winding up, striking, on the move with a blow, or was hurt within `since` seconds: the dark can't hide that.
+func shows_itself(since: float) -> bool:
+	return not _state in [State.MOVE, State.RECOVER] or Time.get_ticks_msec() - _plate_hurt_ms < since * 1000.0
+
+
+## The dark takes it, or gives it back: its look follows `k` (0..1), its nameplate and its dot on the map go at half way.
+func set_veil(k: float) -> void:
+	if model:
+		model.set_veil(k)
+	var on := k >= 0.5
+	if on != veiled:
+		veiled = on
+		_plate_tick()
 
 
 ## Rampager: the next special in its rotation is the one its range and cooldown now describe.
