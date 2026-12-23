@@ -272,6 +272,7 @@ move asks for something different and pays when you answer it.
 - **Bite:** a red cone (6.8 m, 110°, 0.85 s) when you hug her front, and after a caught tongue. It can be guarded. A miss sticks her fangs 1.6 s.
 - **The Hunt** (Bloom on): she dives; out of reach, a wake stalks you at 5.0 m/s (5.8 in the Rot Tide; you run at 6) for up to 3.4 s, then
   stops: a red circle fills 1.2 s, and she erupts (r 4.4, unblockable, a mudwave) and is sunk. Two eruptions in a row in the Rot Tide.
+  Whoever she surfaces or lands on is shoved out and passes through her until clear (step 456; solid at once, she pressed them through the floor).
 - **Frenzy:** 1 / 2 / 3 leaps in a row by phase (was 2 in the Rot Tide only), each with its full croak; only the last sinks her.
 - **Feast:** 9 s after a brood call she turns on the frogs still alive ("She hungers!", 1.8 s, a ring under each), then eats one
   every 0.4 s: +2.5% of max HP each, never past the top of the phase she is in. The frogs carry a mechanic now: kill them first.
@@ -672,6 +673,8 @@ one is a body, a signature and an arena. Level: their floor's +3. Base row Speci
   phase; the HP bar shows the line to be above from the first toll on. Above it you always live.
 - **Bell-wounds:** a heavy blow comes back for 40% after 6 s unless you heal that much first (hatched on the HP bar). It never kills.
 - **They ring back:** each one borrows the signature of every *other* Knellborn you have beaten, from phase 2.
+- **Twists** (`Knellborn.twist`, step 452; Distorted runs and Faults): *Roused* starts it in phase 2, without that turn's Knell. *Borrowed fury* has it ring back from phase 1, with the next of the four's
+  voice if you have beaten none.
 - **A charge goes past you:** it hits whoever stands in its lane once and runs on; it never carries you along or pins you to the wall, and if it stops on top of you, you slide out from under it (`Knellborn._pass_players`, step 434).
 - **The bell piece** breaks in its openings: later shells are 30% thinner, and the kill pays one more roll and shard.
 

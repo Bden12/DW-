@@ -21,13 +21,13 @@ const PHASE_LINES := {
 }
 
 
-## The floor under the dungeon in play, if this run may go down: Hard or up, a plain run, and the floor is built.
+## The floor under the dungeon in play, if this run may go down: Hard or up, and the floor is built.
 static func below(arena) -> DungeonDef:
 	var def: RegionDef = arena.current_def()
 	var d: DungeonBase = arena.dungeon
 	if def == null or def.lower == null or def.lower.dungeon_script == null or not is_instance_valid(d) or d is UnderFloor:
 		return null
-	if d.mode < Enums.Mode.HARD or d.distortion != null or d.overload > 0 or d.dungeon_id != def.records_id:
+	if d.mode < Enums.Mode.HARD or d.dungeon_id != def.records_id:
 		return null
 	return def.lower
 
@@ -60,12 +60,21 @@ static func ask_down(arena, p: PlayerController) -> void:
 		return
 	arena.menu.footer = Callable()
 	arena.menu.ask("Go down to the %s?" % dd.name,
-		"%s counts as cleared, and what still lies here comes with you. Below, enemies stand %d levels higher, the ways are locked by puzzles, and a Knellborn waits: bring healing. A shrine stands at the foot of the stair; the Gate Disk won't open down there." % [
-			"The " + arena.dungeon_title(), Tuning.KB_FLOOR_LEVELS],
+		"%s counts as cleared, and what still lies here comes with you. Below, enemies stand %d levels higher, the ways are locked by puzzles, and a Knellborn waits: bring healing.%s A shrine stands at the foot of the stair; the Gate Disk won't open down there." % [
+			"The " + arena.dungeon_title(), Tuning.KB_FLOOR_LEVELS, carried(arena.dungeon)],
 		"Yes, go down", "Not yet", func():
 			if below(arena) == null or p.is_dead():
 				return
 			ScreenTransition.run(arena, p, dd.name, func(): go_down(arena, p)))
+
+
+## What the run takes down with it, for the question at the stair.
+static func carried(d: DungeonBase) -> String:
+	if d.overload > 0:
+		return " Overload %d goes down with you, and the floor keeps its own best level and caches." % d.overload
+	if d.distortion != null:
+		return " The distortion goes down with you, curses and all, and pays again."
+	return ""
 
 
 ## The upper floor's clear is written, its loot swept up, and the lower one built in its place.
@@ -86,6 +95,11 @@ static func go_down(arena, p: PlayerController) -> void:
 	arena._clear_loose()
 	arena.dungeon_key = KEY
 	arena.carry_level = upper.entry_level
+	# Step 452: a Distorted or Overload run goes on as one (`_make_dungeon` takes them up, and their mode with them).
+	if upper.distortion != null:
+		arena.distortion = upper.distortion.for_floor(dd.records_id)
+	if upper.overload > 0:
+		arena.overload_armed = {"id": dd.records_id, "level": upper.overload}
 	arena._make_dungeon()
 	arena._mark_events()
 	arena.enter_dungeon(p)
@@ -115,6 +129,8 @@ static func ask_leave(arena, p: PlayerController) -> void:
 
 static func track(arena, k: Knellborn) -> void:
 	k.echoes = Knellborn.echoes_for(k.kind, arena.progress.kills)
+	if arena.in_fault() and (arena.dungeon as FaultDungeon).fault.week != FaultWeekly.NONE:   # step 452: the same for everyone, whoever they have beaten
+		k.echoes = Knellborn.KINDS.filter(func(o): return o != k.kind)
 	if arena.dungeon is UnderFloor:
 		k.set_arena(arena.dungeon.boss_centre(), arena.dungeon.boss_half())
 	var say := func(text: String, s: float): if is_instance_valid(arena.hud): arena.hud.message(text, s)

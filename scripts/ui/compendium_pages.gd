@@ -901,13 +901,32 @@ static func enemy_overview(c: Dictionary) -> Dictionary:
 			most = hits
 			tough = kind
 		rows.append([kind, ("Boss" if d.get("boss", "") == "boss" else "Mini-boss") if boss else Encounter.role(kind).capitalize(),
-			ChipDef.ELEMENT_NAMES[d.element], B.num(e.hp), B.num(Compendium.blow_on_you(c, e)), "%d" % hits])
+			ChipDef.ELEMENT_NAMES[d.element], B.num(e.hp), B.num(Compendium.blow_on_you(c, e)), "%d" % hits, str(Bestiary.defeated(p, kind))])
 	var body := B.p("Every kind you have met, side by side: a normal one at your level on %s (Lv %d). Each has its own page below with its tell and the answer." % [Enums.MODE_NAMES[cur], level])
-	body += B.table(["Kind", "Role", "Hits with", "HP", "Blow on you", "Your hits"], rows)
-	body += B.note("Blow on you is its basic blow after your Defense. Rare, Elite and Super Elite ranks are on each kind's page.")
+	body += B.table(["Kind", "Role", "Element", "HP", "Blow", "Hits", "Kills"], rows)
+	body += B.note("Blow: what its basic blow does to you after your Defense. Hits: how many of yours it takes. Kills: how many you have defeated. Rare, Elite and Super Elite ranks are on each kind's page.")
 	if tough != "":
 		body += B.example(["The toughest you have met is the %s: %d of your hits." % [tough, most]])
 	return _e("At a glance", "book", body, "OVERVIEW")
+
+
+## Step 457 (GDD 21 G2): how many you have defeated, and the lore that opened.
+static func _bestiary(p: PlayerProgress, kind: String) -> String:
+	var n := Bestiary.defeated(p, kind)
+	var count := "Defeated: [b]%d[/b]" % n
+	var supers := Bestiary.supers(p, kind)
+	if supers > 0:
+		count += "  ·  Super Elites: [b]%d[/b]" % supers
+	if not Bestiary.has_lore(kind):
+		return B.p(count)
+	var out := B.h("Lore") + count + "\n"
+	var steps := Bestiary.steps(kind)
+	for i in steps.size():
+		if n >= steps[i]:
+			out += "• %s\n" % BestiaryText.LORE[kind][i]
+		else:
+			out += B.dim("• Locked: defeat %d more." % (steps[i] - n)) + "\n"
+	return out + "\n"
 
 
 static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
@@ -924,7 +943,7 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 		var e := Compendium.enemy_numbers(kind, level, cur, v)
 		var hit := Compendium.your_hit(c, e)
 		rows.append([Enums.VARIANT_NAMES[v], B.num(e.hp), B.num(e.def), "%s (%s on you)" % [B.num(e.blow), B.num(Compendium.blow_on_you(c, e))], "%d hits" % ceili(e.hp / maxf(hit, 1.0))])
-	var body := B.p(String(info.get("what", "")))
+	var body := B.p(String(info.get("what", ""))) + _bestiary(p, kind) + _model_line(p, kind)
 	var elem: Enums.Element = d.element
 	body += B.table(["Stat", "Value"], [
 		["Kind", ("Boss" if d.get("boss", "") == "boss" else ("Mini-boss" if boss else Encounter.role(kind).capitalize()))],
@@ -951,7 +970,23 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 		body += B.note("You studied it at a lab terminal: you deal +%d%% damage to it for good." % roundi(LabStudy.BONUS * 100.0))
 	var hit1 := Compendium.your_hit(c, Compendium.enemy_numbers(kind, level, cur))
 	body += B.example(["Your hit: %s. A normal one has %s HP: %d hits." % [B.num(hit1), B.num(rows[0][1].to_float()), ceili(rows[0][1].to_float() / maxf(hit1, 1.0))]])
-	return _e(kind, "enemy", body, "BOSS" if boss else Encounter.role(kind).to_upper(), {"tag": "Lv %d" % level})
+	var extra := {"tag": "Lv %d" % level}
+	if c.get("menu") != null and BestiaryView.can_view(p, kind):
+		extra["action"] = func(): open_model(c, kind)
+	return _e(kind, "enemy", body, "BOSS" if boss else Encounter.role(kind).to_upper(), extra)
+
+
+static func _model_line(p: PlayerProgress, kind: String) -> String:
+	return B.note("Select it to see its model." if BestiaryView.can_view(p, kind) else "Its model opens here once you have beaten it.")
+
+
+## The bestiary's viewer (PLAN-bestiary row B2): the creature on the plate, its lore on the card.
+static func open_model(c: Dictionary, kind: String) -> void:
+	var p: PlayerProgress = c.p
+	var info: Dictionary = T.ENEMY_TEXT.get(kind, {})
+	var body := B.p(String(info.get("what", ""))) + _bestiary(p, kind)
+	(c.menu as MenuScreen).push(kind, func(): return [_e(kind, "enemy", body, "BESTIARY")],
+		"", true, func(_entries: Array, _at: int): return BestiaryView.new(kind))
 
 
 # --- Hazards ------------------------------------------------------------------------------------------

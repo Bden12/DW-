@@ -118,13 +118,15 @@ static func blow_on_you(c: Dictionary, e: Dictionary) -> float:
 ## The root page: one row per section.
 static func root(menu: MenuScreen, p: PlayerProgress) -> Array:
 	var c := context(p)
+	c["menu"] = menu   # an enemy page opens its model viewer on it
 	var out: Array = []
 	for s in T.SECTIONS:
 		var id: String = s.id
 		var items := section_entries(id, c)
 		var tag := ""
 		if id == "enemies":
-			tag = "%d / %d" % [CompendiumPages.met_count(p), CompendiumPages.kind_count()]
+			var lore := Bestiary.lore_total(p)
+			tag = "%d / %d met  ·  %d / %d lore" % [CompendiumPages.met_count(p), CompendiumPages.kind_count(), lore[0], lore[1]]
 		elif id != "more":
 			tag = str(items.size())
 		var sec_title: String = s.title

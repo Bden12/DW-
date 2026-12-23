@@ -670,11 +670,15 @@ Entered through the field's citadel door, which holds all three Royal seals. ~30
 - **Phase 3's isles (step 342, R4-23; amends the line above):** the band `ISLE_EDGE`..`ARENA_RADIUS` holds the **door ledge** (the isle that runs on to the door and the portal); the fight needs isles further in too, so `OrreryCitadel.ISLES` is five discs round `arena_center()`: the dais (radius 7.5), the Sun, Moon and Star isles (4.5, 18 m out to the south, west and east: 6 m from the dais, too far to jump) and the door ledge (4.5 at 29.5 m south). `SPANS`: four moonlight bridges (MoonHazard BRIDGE, 3 m wide, offset cycles), dais to each Royal isle and Sun isle to the ledge. `HOOKS`: eight rim star anchors, one at each end of every span (7-8 m hooks, inside `HOOK_RANGE`). `SUN_MIRROR` on the Sun isle with `LENS_SPOT`/`LENS_AIM`: the one way to bounce sunlight onto the crown (16 m of beam, inside `LENS_RANGE`). `shatter()` drops room O's floor strips (collision at once, a 2 s sink) and raises all of it with a cloud sea under; `mend()` puts the floor back when the Sovereign falls or the fight resets. Shot: `docs/art/orrery_phase3.png`.
 
 ### Second floors (step 427, [PLAN-knellborn](../PLAN-knellborn.md))
-From **Hard** up, a dungeon's boss leaves a stair open beside its portal (`UnderTrip`, `UnderStair`; plain runs only: not Distorted, not Overload). "Yes" writes the dungeon's
+From **Hard** up, a dungeon's boss leaves a stair open beside its portal (`UnderTrip`, `UnderStair`). "Yes" writes the dungeon's
 clear, sweeps up what lies in it, and builds the floor below in its place, on the same mode and at the same entry level. Built so far: **the Sunken Belfry** under the Drowned Spire, **the Wether Barrow** under Blightroot Hollow (step 434), **the Strike Floor** under the Crucible (step 438) and **the Nadir** under the Orrery Citadel (step 445).
 - **Shared by all of them (`UnderFloor`):** enemies stand `KB_FLOOR_LEVELS` (3) over the floor above and an Elite leads each room's last wave; three puzzles, each ending at a **chime**;
   three chimes, in any order, open the great door; a shrine at the foot of the stair and one behind the door; two secrets; a **Knellborn** alone in its hall (GDD 18). The Gate Disk won't
   open; the way out leads to camp and ends the run. Its own record and best time. It is `RegionDef.lower` (key `below`), not one of the region's `dungeons`.
+- **Overload and Distorted runs go down too (step 452):** the stair takes the run's level, or its modifiers and curses, with it (`UnderTrip.go_down`, `Distortion.for_floor`) and says so first.
+  The floor keeps its own Overload best and caches (three more guaranteed Mythics per floor, at levels 5, 10 and 15), and its own Distorted best; it can't be armed by itself, the stair is the way. Down there Restless halls becomes Shuffled halls (no event spots),
+  Borrowed floor lays what the short passages can't hold in the hub (`UnderFloor._mix_ground`), and the Bell Rope's own hazards neither quicken nor spread, as it is a timed run. Roused boss and
+  Borrowed fury work on a Knellborn (GDD 18). The Orrery Citadel can't be Distorted, so neither can the Nadir. Check: `tools/under_modes.gd -- region=<key>`.
 - **The Sunken Belfry** (`SunkenBelfry`, map and reach check `tools/belfry_map.py`): slate laid in herringbone, bronze inlay, hung and fallen bells.
   - **The Peal:** four bells of four sizes and notes play a phrase of 3, then 4, then 5; strike it back. A wrong bell sends a low ring to jump, and the phrase plays again. New every run.
   - **The Tide Locks:** isles in a flooded hall. Round bronze floats stand at high tide, square stone ones at low; four of the isles have a wheel that turns it. What is under leaves its outline
@@ -1201,7 +1205,40 @@ Whole Faults in the real scene (`tools/fault_ceiling.py`: six rooms, the Warden,
 - **Chips past Gamma (step 436, `set=chips`):** the last build (ascended, Pure-cut, Aetherforged) at tier 10, five layouts, each with another Warden, the same five for each chip set.
   Against Gamma chips, damage per second of hitting rises **8% with Delta chips and 20% at Delta +5**: about **0.5 and 1.1 tiers**, as planned. Clock limits, median of five: 10.9 Gamma, 11.8 Delta, 11.2 at +5;
   single layouts swing by up to two tiers (one +5 run was slower than its Gamma run), so trust the damage figures over these. Nothing was tuned.
-- Nothing was tuned. The owner keeps the ten-tier ladder for now (22 Dec 2026). **Still open:** Overload shares `OVERLOAD_HP_BASE` and its caches sit at 25, 50 and 100; it has no clock and was not measured.
+- Nothing was tuned. The owner keeps the ten-tier ladder for now (22 Dec 2026). **Still open:** Overload shares `OVERLOAD_HP_BASE` ; measured in step 431.
+
+### Balance pass (step 431): fields, Lunarch, Astrarch and Overload; measured, nothing tuned
+`tools/hard_pass.py`: a mortal bot (real HP, the skilled player's odds per blow, 10 disks, swinging 60% of the time), three runs a case. A fall is a knock-out.
+
+| Fields, all four regions | Hard | Very Hard | Nightmare | Target (GDD 22) |
+|---|---|---|---|---|
+| Regular dead, s: thin | 2.9-5.6 | 4.0-**8.1** | 5.0-**9.0** | 1-6 |
+| ... expected | 1.9-3.5 | 2.2-**4.5** | 2.3-**4.6** | 1-4 |
+| ... strong | 1.0-2.3 | 1.1-2.7 | 1.5-2.5 | 0.7-3 |
+| Median falls a route: thin / expected / strong | 2-6 / 0 / 0 | **4-30** / 0-1 / 0 | 1-19 / 0-1 / 0 | |
+| Thin build's fights lost with a Super Elite in them | 8 of 14 | **17 of 21** | 13 of 25 | |
+
+- **Very Hard is harder than Nightmare on a thin build in every region:** `ELITE_MODE_DMG` eases Elites on Nightmare only (the likely cause). The expected build lost no fight without an Elite or Super Elite in it.
+
+| Royals, median fight s (thin / expected / strong) | Hard | Very Hard | Nightmare |
+|---|---|---|---|
+| Lunarch | 299 / 162 / 81 | 476 / 188 / 101 | 504 / 256 / 108 |
+| Astrarch | 208 / 174 / 114 | 246 / 169 / 115 | 359 / 228 / 133 |
+
+- Every phase lasted 16 s or more and showed its moves; one fall in 54 fights, biggest blow 48%. Nothing to change.
+
+| Overload, runs cleared (Spire + Hollow) | Clears | Stops |
+|---|---|---|
+| Expected | level 0: 4 of 6 | 1: 2 of 6; 2: 0 of 6 |
+| Strong | 2: 6 of 6; 4: 4 of 6 | 6: 1 of 6; 8: 0 of 6 |
+| Finished Omega | 5-9: 17 of 18; 11: 4 of 6 | Spire 15: 0 of 1 |
+| ... ascended, Pure-cut, Aetherforged | 7, 9: 12 of 12; 11: 3 of 6; 14: Hollow 3 of 3, Spire 0 of 3 | Spire 20: 0 of 1 |
+
+- **"Stops" = five falls in one room.** It is nearly always one room with a long-lived Elite, not the boss. Single tries at Spire 8 (best build) and 10 (Omega) were lost too.
+  Aether Faults (step 407) end at 0.5 / 2.0 / 8.2 / 9.9: Overload has no clock, so all but the first go a little further.
+- Spire, strong build, levels 0 / 4 / 8: regular kill 2.2 / 4.7 / 9.7 s, damage taken 102 / 212 / 369% of max HP a minute of fighting. Shards **a minute** stay flat or fall (15,300 / 15,000 / 11,400), since runs get longer.
+- **How far to trust it:** assumed builds, one weapon line (Pyrefang crit), a bot; two dungeons. The Hollow runs that hit the bug of step 456 were replayed. **Then (step 458, owner):** the caches
+  moved from 25 / 50 / 100, past every build, to 5 / 10 / 15. The owner leaves Very Hard's Elites as they are for now (offered: ×0.85).
 
 ### Balance pass (step 105, P1): Very Hard opens
 Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers

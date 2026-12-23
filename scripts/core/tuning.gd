@@ -732,7 +732,7 @@ const DEEP_THROW_GAP := 0.6                     # seconds between throws
 const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "most": 8, "start": 6, "price": 5, "bloom": 1, "chest": 2, "kill": [0, 1, 2, 3]}
 ## What a depth adds: Overload levels a depth, the share more every find of deepglass pays, a rich vein's multiplier, and
 ## what beating something big adds to the lampstead's glass.
-const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15}
+const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15, "bad": 15}
 ## Step 422: a cave's hazards: this many, one more a stop, and this many more each depth into its biome.
 const DEEP_HAZARDS := {"base": 3, "deeper": 1}
 ## Step 435 (GDD 20), the Lode Warden, on Specimen Zero's base row. HP x LW_HP_MULT, blows (LW_BLOWS) x LW_DMG_MULT. An opening takes
@@ -1209,8 +1209,9 @@ const OVERLOAD_HAZARD_CAP := 2.0
 ## A drop worth Omega becomes one OMEGA_CHANCE of the time, + this per level, capped.
 const OVERLOAD_OMEGA_PER := 0.005
 const OVERLOAD_OMEGA_CAP := 0.20
-## The first clear of a dungeon at each of these levels pays a guaranteed Mythic.
-const OVERLOAD_CACHES := [25, 50, 100]
+## The first clear of a dungeon at each of these levels pays a guaranteed Mythic. Step 458 (owner): were 25, 50 and 100, past every
+## build; a strong one stops at about 4, the best at 11-14 (step 431).
+const OVERLOAD_CACHES := [5, 10, 15]
 const COOP_HP_PER_EXTRA_PLAYER := 0.75
 ## Enemy HP and damage by Mode (Normal, Hard, Very Hard), bosses included; rewards unchanged.
 ## Balance pass (step 31): a Hard entrant (evolved, Prime +3, Beta armor) took about 0.75x the

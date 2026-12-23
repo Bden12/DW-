@@ -15,7 +15,7 @@
 | What | Where |
 |---|---|
 | The opening: the star, Pell and the fights, armor boxes, later cards, the watch test (Firstlight Dell's look is built and approved, step 448) | PLAN-first-ten T2, T3, T5, T7, T8 |
-| The Deep: enemies hiding in the dark, fire as light, hazard caves, colossus caves, Fault Keys; then its balance pass | GDD 20 |
+| The Deep: colossus caves and Fault Keys; then its balance pass | GDD 20 |
 | Knellborn in Faults, Distorted and Overload runs: being built (step 452) | PLAN-knellborn K5 |
 | Hard-and-up fields, region 4's level gap and Overload's reach: being measured | GDD 09 |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
@@ -52,8 +52,8 @@ Mythic uniques, mythic names and the Blightwell's pages. Steps 410 and 418-420 a
 Step 407 measured the Fault ceiling: about tier 10 for a finished build, not 40 (GDD 09). **Built since** (steps 425-447, [PLAN-faults-2.md](PLAN-faults-2.md)):
 more Fault Wardens, Delta chips with levels, the weekly Fault, run codes and a records page.
 
-**Built, 23 Dec 2026 (steps 427, 434, 438, 445): second floors from Hard up** ([PLAN-knellborn.md](PLAN-knellborn.md)). A stair opens under a dungeon when its boss falls, down to a harder floor with three
-puzzles and a Knellborn. The Sunken Belfry (under the Spire) with Tolmarrow, the Wether Barrow (under the Hollow) with Bellwether, the Strike Floor (under the Crucible) with Klaxon and the Nadir (under the Orrery Citadel) with Vesper; beat all four for The Whole Bell. **Next:** row K5, the Knellborn in Faults, Distorted and Overload runs.
+**Built, 23 Dec 2026 (steps 427, 434, 438, 445, 452): second floors from Hard up** ([PLAN-knellborn.md](PLAN-knellborn.md)). A stair opens under a dungeon when its boss falls, down to a harder floor with three
+puzzles and a Knellborn. The Sunken Belfry (under the Spire) with Tolmarrow, the Wether Barrow (under the Hollow) with Bellwether, the Strike Floor (under the Crucible) with Klaxon and the Nadir (under the Orrery Citadel) with Vesper; beat all four for The Whole Bell. A Distorted or Overload run goes on down the stair, and a Knellborn you have beaten can be a Fault's Warden.
 
 **Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),
 two Zelda-style tools (Starhook, Sunlens), three Royal sanctums (Sun, Moon, Star) each with a Royal Celestial boss, and the
@@ -293,7 +293,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 16. **The Drowned Gate and the Lode Warden:** *built (the boss and its hall, step 435; the dungeon that leads to it, step 441)*.
 17. **The endless Deep:** *built (step 446)*: the chart goes on below the Gate without end, a fourth biome (the Basalt Organ) with its two hazards, and your deepest lampstead on the Records page.
 18. **What the design still lacked** (planned Dec 2026, one step each): enemies that hide in the dark and fire that lights, *built (step 451)*;
-    hazard caves below the Gate; the Wickgulper, a colossus every tenth depth below it, with Fault Keys on Nightmare.
+    hazard caves below the Gate, *built (step 460)*; the Wickgulper, a colossus every tenth depth below it, with Fault Keys on Nightmare.
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
 **Built (steps 121-157; [PLAN-region2.md](PLAN-region2.md)), ahead of Phase 4:** region 2 opens through the

@@ -859,7 +859,7 @@ func build_dungeon() -> void:
 func _make_dungeon() -> void:
 	dungeon = current_dungeon_script().new()
 	dungeon.mode = mode
-	if distortion and distortion.dungeon_id == dungeon_records_id():
+	if distortion and distortion.place() == dungeon_records_id():
 		# An armed distortion (GDD 22): only the dungeon takes its mode; the field keeps story mode.
 		dungeon.mode = distortion.mode
 		dungeon.distortion = distortion
@@ -1263,8 +1263,8 @@ func _distorted_boss_core(d: Distortion, at: Vector3) -> void:
 
 ## A Distorted clear: the ascendancy feat (B7 reads it) and the best value per dungeon.
 func _distorted_clear(d: Distortion) -> void:
-	progress.add_kill(Distortion.feat_key(d.dungeon_id))
-	var best := Distortion.best_key(d.dungeon_id)
+	progress.add_kill(Distortion.feat_key(d.place()))
+	var best := Distortion.best_key(d.place())
 	if d.value() > int(progress.kills.get(best, 0)):
 		progress.kills[best] = d.value()
 	var key := FaultRun.distorted_key(d)   # step 401
@@ -1632,14 +1632,19 @@ func _track_warden(w: LodeWarden) -> void:
 			else "It drinks every light. Stay by its glow or a lamp you broke free: the Hush has the rest.", 6.0))
 
 
+## Step 457: the kill counters, and a word when this one opens a line of the bestiary.
+func _count_kill(e: Enemy) -> void:
+	var line := Bestiary.count_kill(progress, e.kind, e.variant)
+	if line > 0:
+		hud.message(Bestiary.toast(e.kind, line))
+
+
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
 	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult * Difficulty.overload_xp_mult(e.overload))
 	if in_wager():   # step 397: everything it pays is in the pot; only the XP lands at once
 		_award_xp(xp)
-		progress.add_kill(Goals.kill_key(e.kind))
-		if e.variant >= Enums.Variant.ELITE:
-			progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
+		_count_kill(e)
 		return
 	var pay := e.reward_mult * Difficulty.overload_shard_mult(e.overload)   # step 400: the enemy's own level, never a field's
 	_drop_currency(e.global_position, roundi(Tuning.ENEMY_SHARDS_PER_LEVEL * e.level * pay),
@@ -1647,9 +1652,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	_award_xp(xp)
 	if e.reward_mult > 0.0:
 		_drop_moss(e.global_position, Tuning.DEEP_MOSS.kill[mini(e.variant, 3)])
-	progress.add_kill(Goals.kill_key(e.kind))
-	if e.variant >= Enums.Variant.ELITE:
-		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
+	_count_kill(e)
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
 	if e.has_meta(&"den"):
 		table = "super_elite"   # step 272 (HR-5): a Beast's den Elite pays one tier up
@@ -1869,11 +1872,16 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 ## the way home. Nothing of its own dungeon's story.
 func _pay_warden(e: Enemy, at: Vector3, drops: Array) -> void:
 	var w := (dungeon as FaultDungeon).warden()
-	progress.add_kill(BossUniques.boss_for_kind(e.kind))
-	var core: Dictionary = {"type": "material"}.merged(w.core)
+	var key := BossUniques.boss_for_kind(e.kind)
+	# Step 452: a Knellborn met first in a weekly Fault still has to be felled on its own floor (its echo, The Whole Bell, your own Faults).
+	var counts := not e is Knellborn or int(progress.kills.get(key, 0)) > 0
+	if counts:
+		progress.add_kill(key)
+	var core: Dictionary = UnderTrip.shard(e.level) if e is Knellborn else {"type": "material"}.merged(w.core)
 	drop_item(at, core)
 	if e.get(w.part) == true:
-		progress.add_kill(w.counter)
+		if counts:
+			progress.add_kill(w.counter)
 		drop_item(at, core.duplicate())
 		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 	dungeon.open_portal()
@@ -2119,10 +2127,10 @@ func enter_fault(p: PlayerController, tier: int, week: int = FaultWeekly.NONE) -
 	_disk_base = -1
 	var f := FaultDungeon.new()
 	if weekly:
-		f.prepare(tier, FaultWeekly.seed_of(week), from, [], week)
+		f.prepare(tier, FaultWeekly.seed_of(week), from, FaultWardens.all(), week)
 	else:
 		f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from,
-			[forced_warden] as Array[StringName] if forced_warden != &"" else FaultWardens.pool(from, progress.fault_warden))
+			[forced_warden] as Array[StringName] if forced_warden != &"" else FaultWardens.pool(from + FaultWardens.felled(progress), progress.fault_warden))
 	progress.fault_warden = f.plan.warden
 	f.entry_level = Difficulty.entry_level(progress.level, f.mode)
 	dungeon = f

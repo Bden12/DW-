@@ -100,7 +100,7 @@ func _run() -> void:
 	var had := pr.inventory.gear.size()
 	arena._overload_clear(DrownedSpire.ID, 50)
 	var got: Array = pr.inventory.gear.slice(had)
-	_ok(got.size() == 2 and got.all(func(g): return g.rarity == Enums.Rarity.MYTHIC), "levels 25 and 50 pay a Mythic each")
+	_ok(got.size() == 2 and got.all(func(g): return g.rarity == Enums.Rarity.MYTHIC), "levels 10 and 15 pay a Mythic each")
 	print("overload_check: %d failure(s)" % fails)
 	SaveService.erase(SAVE)
 	quit(1 if fails > 0 else 0)

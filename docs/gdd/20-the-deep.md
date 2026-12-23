@@ -42,7 +42,7 @@
 >   Super Elite 1 / 2 / 3); Marrow sells it for 5 deepglass. The pack holds 12, 4 more a rank of Moss pack.
 > - **Pressing on:** at a held lampstead, feed the beetle to go straight to a cave next to it: the walk is free and the deepglass is banked.
 > - **Depth:** half an Overload level a depth (depth 11: Overload 5), enemy level +1, and 10% more deepglass.
-> - **Not built:** hazard and colossus caves on the chart. (The endless Deep below the Gate is: step 446.)
+> - **Bad ground** (hazard caves) turns up below the Gate only (step 460). **Not built:** colossus caves.
 > Check: `tools/deep_check.gd -- chart` (`-- gate`: the Lode Warden). All numbers (`Tuning.DEEP_MOSS`, `DEEP_DEPTH`) are first estimates.
 >
 > **Biomes and hazards (step 422).** `DeepBiome` says what a cave is made of from its depth: rock, floor, air, which pieces stand in for
@@ -53,7 +53,7 @@
 > | 1-4 | Flooded Workings | the approved mine: adds nothing | geysers, mire (an oval pool) |
 > | 5-8 | Crystal Galleries | cold blue-grey stone, white quartz (never blue, violet or deepglass green) | shock beds (three plates of charged quartz, live one after another), falling crystal |
 > | 9-12 | Fossil Beds | dry, banded, warm; ribs, tusks, shells, a skull for the hoist; no water | spore traps, rockfall (three boulders along a line) |
-> - **Where:** never within 3 m of the beetle's road (you can always walk beside it), never by the arrival, a lamp, a seam, a chest or the
+> - **Where:** never within 3 m of the beetle's road (you can always walk beside it; bad ground, below, is the one exception), never by the arrival, a lamp, a seam, a chest or the
 >   lampstead, and none further than 9 m off the road, so the lamp shows them. Your first trip has none. They stop once the lampstead is held.
 > - **How many:** 3, one a stop, and one more each depth into the biome (`Tuning.DEEP_HAZARDS`; first estimates).
 > - The Hush never hides a warning: every ring is drawn over it (the shock bed has its own for this).
@@ -68,6 +68,17 @@
 > - **Fire is light:** burning fields, an Ember Trail, the Burner finisher's fire each hold off the Hush, 0.9 m wider than the flames, for as
 >   long as they burn (`DeepLight.fire`). An enemy's fire lights too: it burns you, but it is light.
 > See it: `SEED=12 tools/sh/render.sh screenshot_deep out.png eyes` (`eyes_off`: the same, not hidden).
+>
+> **Bad ground: hazard caves (step 460).** About one cave in eight below the Drowned Gate (`DeepChart.HAZARD`), taken from the old roads: no chart
+> changes its roads or its other caves. Depths 1-12 have none.
+> - **One stretch:** after the first stop the road runs through a passage two cells wide (`DeepSections.GAUNTLETS`: throat, dogleg, chicane), with four or
+>   five bands of the biome's own pair right across it (`DeepHazards._gauntlet`). What has a rhythm fills the passage, each band 1.3 s behind the
+>   last: cross in its quiet. Mire and spore traps lie to one side, then the other: weave. The rest of the cave keeps the safe road.
+> - **It says so:** on the chart, with a timber frame at its mouth, and in words as the beetle nears it. The beetle does not wait.
+> - **Fair, by test** (`test_step460`): on Normal and on Nightmare, someone at 4.4 m/s (you run at 6) can always stand somewhere safe inside the
+>   *unwidened* 9 m lamp and reach the far side untouched. Add a passage or a hazard and the test says if that stops being true.
+> - **Pays:** 15 more deepglass (`Tuning.DEEP_DEPTH.bad`) and a second chest at the lampstead.
+> Play it: `tools/deep_check.gd -- bad 13 16 19`. See it: `SEED=5 DEPTH=13 KIND=hazard tools/sh/render.sh screenshot_deep out.png haz4` (or `plan`).
 
 Under the Drowned Spire, an old flooded mine runs out beneath the sea. It's the only road to the
 next region. The mine is pitch dark, and the dark itself hurts. You go down behind a **Glimmerwick**,
@@ -123,7 +134,7 @@ Only the general mechanic carries over. The names, creatures, art and progressio
    budget by depth, `SpawnStyle` burrow, rise and hatch). Clear it and the beetle moves on. Some
    nodes are special:
    - **cache** nodes with a guaranteed chest;
-   - **hazard** nodes (a corridor of the Spire's hazards);
+   - **hazard** nodes (built as bad ground, step 460: a corridor of the biome's own hazards);
    - **colossus** nodes, a mini-boss with GDD 18 rules;
    - **waypoint** nodes, a lamp you light that becomes a checkpoint you can start from next trip.
 6. **Ending a trip.** Reach the chosen node and the trip ends. Rewards are banked and you go back

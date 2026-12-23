@@ -24,7 +24,8 @@ const VEIN := &"vein"
 const DEN := &"den"
 const LAMP := &"lamp"
 const SHUT := &"gate"
-const KINDS: Array[StringName] = [ROAD, CACHE, VEIN, DEN, LAMP]
+const HAZARD := &"hazard"        # only below the Gate (step 460)
+const KINDS: Array[StringName] = [ROAD, CACHE, VEIN, DEN, LAMP]      # those of the first twelve depths
 
 enum State { DARK, SEEN, OPEN, HELD }
 
@@ -104,7 +105,9 @@ static func _kind(depth: int, rng: RandomNumberGenerator) -> StringName:
 		return CACHE
 	if r < 0.4:
 		return VEIN
-	return DEN if depth >= 3 and r < 0.56 else ROAD
+	if depth >= 3 and r < 0.56:
+		return DEN
+	return HAZARD if depth > LAST and r < 0.7 else ROAD      # the same one roll, so the roads below stay as they were
 
 
 static func _zip(chart: Dictionary, a: Array[int], b: Array[int], rng: RandomNumberGenerator) -> void:
@@ -274,7 +277,7 @@ static func glass(n: int, depth: int, rich := false) -> int:
 
 
 static func title(kind: StringName) -> String:
-	return {ROAD: "Old road", CACHE: "Cache", VEIN: "Rich vein", DEN: "Something big", LAMP: "Great lamp", SHUT: "The Drowned Gate"}[kind]
+	return {ROAD: "Old road", CACHE: "Cache", VEIN: "Rich vein", DEN: "Something big", LAMP: "Great lamp", HAZARD: "Bad ground", SHUT: "The Drowned Gate"}[kind]
 
 
 static func about(kind: StringName) -> String:
@@ -284,5 +287,6 @@ static func about(kind: StringName) -> String:
 		VEIN: "The rock is full of it: every seam pays half as much again.",
 		DEN: "Something big sleeps by the lampstead. A Super Elite leads the last stand, and it pays extra deepglass.",
 		LAMP: "One of the old great lamps. Light it and the Glimmerwick can start from here: roads past it cost less glowmoss.",
+		HAZARD: "One stretch of the beetle's own road runs over bad ground, and it will not go round. Cross it in the lamp's light. It pays extra deepglass, and a second chest waits at the lampstead.",
 		SHUT: "Doors taller than the shaft, and three dead lamps that hold them shut. Bring them a flame. Whatever is behind the doors has eaten every other light down here.",
 	}[kind]

@@ -246,6 +246,17 @@ func _build_rope() -> void:
 	_chest(layout.room_center("G") + Vector3(2.0, 0, -5.0), "chest")
 
 
+## A Distorted run leaves the rope's run alone (step 452): it is timed against its panels as they are, so they neither quicken nor grow copies.
+func _apply_distortion() -> void:
+	super._apply_distortion()
+	for h in run_hazards:
+		h.rest_mult = 1.0
+
+
+func _can_spread(h: FloorHazard) -> bool:
+	return not h in run_hazards and super._can_spread(h)
+
+
 func status_text() -> String:
 	return rope.status() if rope != null else ""
 
