@@ -14,6 +14,7 @@ signal onward_requested(player: PlayerController)
 
 const NAME := "The Lantern Deep"
 const SLACK := 0.4             # metres past the edge that still count as lit
+const HALL := Vector2(35.0, 30.0)      # the Lode Warden's hall, wall to wall
 const EYES := 5.0              # the sight you keep out there (the Hush pass dims it)
 
 var depth := 1
@@ -25,6 +26,7 @@ var hush := DeepHush.new()
 var glass := 0
 var stops: Array[DeepStop] = []
 var stead: DeepStop
+var hall: LodeHall              # the Lode Warden's, where the map has one (step 435)
 var done := false
 var chest: Chest
 var marrow: Marrow
@@ -53,7 +55,7 @@ func prepare(p_depth: int, p_mode: Enums.Mode, seed_value: int, first := false, 
 	overload = DeepChart.overload(p_depth)
 	mode = p_mode
 	rng.seed = seed_value
-	map = DeepMap.first() if first else DeepMap.make(seed_value, p_depth)
+	map = DeepMap.first() if first else (DeepMap.gate() if p_kind == DeepChart.SHUT else DeepMap.make(seed_value, p_depth))
 
 
 func _build() -> void:
@@ -66,7 +68,7 @@ func _build() -> void:
 	entrance_z = seg.spot(0.0, map.line).z
 	for f in layout.floor_runs(false):
 		_map_rect(f[0], f[1], "path")
-	_map_rect(seg.place(map.stead), Vector2.ONE * 20.0, "room")
+	_map_rect(seg.place(map.get("hall", map.stead)), HALL if map.has("hall") else Vector2.ONE * 20.0, "room")
 	_eyes = OmniLight3D.new()      # what you still make out round your feet in the dark; it closes with the Hush
 	_eyes.light_color = Color(0.62, 0.66, 1.0)
 	_eyes.light_energy = 0.0
@@ -88,7 +90,7 @@ func _build() -> void:
 	for i in map.stops.size():
 		var at := seg.road.sample_baked(seg.beetle.halts[i])
 		stops.append(_stop(StringName("deep_%d" % i), at, 24.0, fights.stops[i], true))
-	stead = _stop(&"deep_stead", seg.place(map.stead), 22.0, fights.stead, true)
+	stead = _boss_hall() if map.has("hall") else _stop(&"deep_stead", seg.place(map.stead), 22.0, fights.stead, true)
 	for l in map.lurks:
 		triggers.append(_stop(StringName("deep_lurk_%d" % triggers.size()), seg.spot(l[0], l[1]), l[2] * 2.0, DeepFights.lurk(l[3]), false))
 	rooms.append_array(stops)
@@ -127,11 +129,31 @@ func _build() -> void:
 				_map_rect(Vector3(foot.get_center().x, 0, foot.get_center().y), foot.size, (n as DeepFall).map_kind())
 
 
-func _stop(id: StringName, at: Vector3, width: float, waves: Array, sleeps: bool) -> DeepStop:
+## The Lode Warden's hall in place of a last stand: bars rise behind you, its posts catch, and it comes up in the middle.
+func _boss_hall() -> DeepStop:
+	boss_title = "The Lode Warden"
+	hall = LodeHall.new()
+	hall.asleep = true
+	hall.light = seg.light
+	hall.beetle = seg.beetle
+	hall.mode = mode
+	hall.overload = overload
+	hall.position = seg.place(map.hall)
+	add_child(hall)
 	var r := DeepStop.new()
+	r.seals = true
+	r.doors = {"s": [0.0]}
+	r.door_width = TileLayout.CELL
+	r = _stop(&"boss", hall.position, 0.0, [], true, r)
+	r.sealed.connect(func(_r): hall.wake())
+	seg.beetle.arrived.connect(func(): room_frame = Tuning.CAMERA_ROOM_FRAME_LODE)      # the hall alone: the stops keep theirs
+	return r
+
+
+func _stop(id: StringName, at: Vector3, width: float, waves: Array, sleeps: bool, r := DeepStop.new()) -> DeepStop:
 	r.room_id = id
-	r.size = Vector2.ONE * width
-	r.waves = _hard_mix(waves)
+	r.size = Vector2.ONE * width if width > 0.0 else HALL
+	r.waves = _hard_mix(waves) if width > 0.0 else [[{"kind": "Lode Warden", "count": 1, "at": Vector3(0, 0, -4.0), "style": "burrow"}]]
 	r.zone_min = zone_min + depth - 1
 	r.zone_max = zone_max
 	r.entry_level = entry_level
@@ -327,11 +349,11 @@ func panel_text() -> String:
 	if kind != DeepChart.ROAD:
 		out = "%s  ·  Depth %d: %s\n" % [place, depth, DeepChart.title(kind)]
 	if done:
-		out += "The lampstead is lit"
+		out += "The lampstead is lit" if hall == null else "The hall is lit"
 	elif seg.beetle.state == Glimmerwick.State.WAIT:
 		out += "Follow the Glimmerwick"
 	elif seg.beetle.state == Glimmerwick.State.DONE:
-		out += "Hold the lampstead"
+		out += "Hold the lampstead" if hall == null else "The Lode Warden"
 	else:
 		out += "Stops %d / %d" % [stops.filter(func(s): return s.is_cleared()).size(), stops.size()]
 	return out + "\nDeepglass %d" % glass

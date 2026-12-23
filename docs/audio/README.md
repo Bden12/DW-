@@ -412,6 +412,19 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `crystal_crash` | it lands (step 422) | a deep blow, a hard bright break, splinters ringing away |
 | `roof_groan` | a rockfall starting in the Deep's Fossil Beds (step 422) | a low swelling grind, gravel starting to run |
 | `rock_crash` | each boulder landing (step 422) | a dead heavy thud, a crack of stone, rubble settling |
+| `lamp_burst` | a gate post's lamp or one on the Lode Warden's back breaking (step 435) | a thick glass pop, a gulp of flame, shards over stone |
+| `post_fall` | a gate post knocked over; the Warden toppled (step 435) | an iron groan, a long ringing crash, one bounce |
+| `iron_fly` | each piece of iron torn off the walls in the Pull (step 435) | a rivet's screech, weight cutting the air |
+| `lode_clang` | the lode catching on iron; a blow on it while it wears the iron (step 435) | a dead heavy knock, a bitter ring choked off |
+| `lamp_roll` | a great lamp rolling free (step 435) | three bounces on brass, a roll to rest |
+| `lode_hum` | the Pull, as long as it drags (step 435) | a beating low hum that climbs, iron ticking |
+| `lode_roar` | the Warden's phase roars and its death (step 435) | a wet chest growl opening to a bellow |
+| `lode_run` | its rush (step 435) | a gallop, plates rattling, gravel thrown |
+| `lode_skid` | a rush that met no post (step 435) | a grinding scrape, a shoulder into the wall |
+| `lode_rake` | its claws (step 435) | a heavy swing of air, five ticks of edge |
+| `lode_slam` | its hands through the floor; coming up from under it (step 435) | its deepest blow, slabs breaking, the hall answering |
+| `lode_dig` | it goes under (step 435) | three great strokes of earth, closing over |
+| `iron_burst` | the iron thrown off (step 435) | a crack, a spray of ringing iron going away |
 | `bell_toll` | a Knellborn's Knell, a chime rung in a second floor (step 427) | the clapper's knock, a low hum, a strike note over it, a slow beat as it dies |
 | `bell_hit` | a blow on the bell or its shell; the Bell Rope (step 427) | a dull knock, then a short half-choked ring |
 | `bell_raise` | the shell closing as a Knell begins (step 427) | a hum rising out of the air, water drawn up, a glassy edge |
