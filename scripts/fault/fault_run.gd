@@ -155,6 +155,11 @@ static func distorted_key(d: Distortion) -> int:
 	return maxi(d.value() / Tuning.FAULT_KEY_DISTORT, 1)
 
 
+## The key tier a colossus of the Lantern Deep is worth: its depth's own Overload level, as an Overload clear pays its own. 0 off Nightmare.
+static func colossus_key(depth: int, mode: Enums.Mode) -> int:
+	return DeepChart.overload(depth) if mode == OverloadLadder.BASE_MODE else 0
+
+
 ## Writes a finished run: the key climbs from the tier just closed, and the best tier (then the best time on it) is
 ## kept for runs inside the clock. Returns true on a new best.
 func settle(p: PlayerProgress, rng: RandomNumberGenerator = null) -> bool:

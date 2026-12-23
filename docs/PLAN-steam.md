@@ -19,9 +19,10 @@ paperwork early.
 At least two more games called Shardfall are on itch.io, and both say they plan a Steam version. A third Shardfall would be hard to find in search
 and could bring a complaint. **A new name is the safe way.** The logo, trailer, website and store pictures all carry the name, so it comes first.
 
-Best ideas so far (Steam, itch.io and a web search on 23 Dec): *Cindrel*, *Kindletail*, *Cindertail*, *Shardmane*, *Wildkindle*. No game with any of
-these names was found. Cindrel is also a small software company in India. *Aether Frontier*, *Shardwild*, *Kindlewild* and *Kindleborn* are already used by other
-projects. Trademarks were not checked.
+**Chosen (owner, 23 Dec 2026): EvoShard**, as long as the trademark check comes back clear. No game called EvoShard was found on Steam, itch.io
+or in a web search that day. Two things to know: a One Piece fan game has a crafting item called an EvoShard, and *Evershard: Heroes of
+Gallan's Landing* (Steam, April 2026) is close enough to mix up. Trademarks, web addresses and social names are **not checked yet** (row S1).
+The game itself keeps the old name until row S5. Backups if EvoShard fails: *Cindrel*, *Kindletail*, *Cindertail*, *Shardmane*, *Wildkindle*.
 
 ### The starter fox
 The game's own files don't say where the fox came from (`tools/blender/fox_to_cindrel.py` says "a separate project"). The working files on this PC do:
@@ -100,8 +101,8 @@ reuse it, but nothing stops them. Selling from a public repo is allowed; it just
 
 | # | Question | Recommendation | Other ways |
 |---|---|---|---|
-| D1 | New name? | **Yes, before any store work.** Pick 3 to 5 you like and we check them | Add a subtitle (cheaper, still hard to find); keep it (not advised) |
-| D2 | The fox? | **New starter from our own scripts** | Leave out the EU, UK and South Korea (loses sales, and the picture is still unclear); ask a lawyer or Tencent |
+| D1 | New name? | **Decided 23 Dec 2026: EvoShard**, pending the trademark check (S1) | The backups in section 1 |
+| D2 | The fox? | **Decided 23 Dec 2026: a new starter, sculpted from scratch** with the same colours and markings, cuter, to be the mascot. Not started yet | None: editing the old model does not remove its licence limits |
 | D3 | Early Access or full? | **Full release.** The game is already whole. Valve says Early Access is not for games that only need testing | Early Access, if outside players show it needs months of change. You can switch later, with one more page review |
 | D4 | A demo? | **Yes:** the opening and region 1 up to the first boss, then the June fest | No demo: less work, but no Next Fest |
 | D5 | Outside testers? | **Yes, a free Steam Playtest first.** No reviews and no effect on wishlists | Hand keys to a few friends |
@@ -140,7 +141,7 @@ Agents never sign, pay, accept terms, enter bank or ID details, or press publish
 ### Stage 1: clear the rights
 | # | Step | Files | Skill | Needs | Check |
 |---|---|---|---|---|---|
-| S1 | Check your names: Steam, itch.io, web, US and EU trademark search pages | this plan | `research` | D1 | A table with a pick |
+| S1 | Check EvoShard: US and EU trademark search pages, web addresses, social names; then the backups if it fails | this plan | `research` | D1 | Clear or not clear, with sources |
 | S2 | Check creature, place, boss and mode names and looks against known games | `docs/gdd/`, `docs/art/` | `research` | none | A list: keep or change |
 | S3 | New starter: three looks to choose from, then stop for your OK | `build_creatures.py`, `docs/art/creatures/cindrel.md` | `creature-model` | D2 | Your pick |
 | S4 | Build it, swap it in, remove the fox files | `art/creatures/`, `rig.json`, `model_library.gd` | `creature-model`, `creature-animation` | S3 | Unit tests, hitbox audit 0, all coats and weapons rendered |

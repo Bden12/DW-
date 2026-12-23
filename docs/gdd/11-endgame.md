@@ -139,7 +139,7 @@ siblings' voices; one you haven't beaten on its floor pays its loot but doesn't 
 - **The Lantern Deep** (GDD 20) is the slow, exploratory endless: past the Drowned Gate, its
   best depth is ranked too (a second board).
 - **Overload N** stays as "farm a dungeon you like at difficulty N"; it is not ranked.
-- Overload dungeons, Distorted runs and Deep colossus nodes all drop **Fault Keys**, so every
+- Overload dungeons, Distorted runs and Deep colossus caves (step 474, on Nightmare) all drop **Fault Keys**, so every
   endgame activity feeds the ladder instead of competing with it.
 
 **A run** (owner: timer + room meter):

@@ -19,6 +19,7 @@ const DEFAULTS := {
 	"cam_follow": false, # camera follow: false Free, true Auto-behind (trails behind your movement)
 	"overhead_hp": 0,    # the bar over your creature: 0 Auto, 1 Always, 2 Off (PlayerPlate.Mode)
 	"goal_line": true,   # the goal line under the money row on the HUD (step 383)
+	"tips": true,        # step 481: one card the first time something new comes up (LaterCards)
 	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
 	"colorblind": 0,     # signal colours: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia (SignalPalette)
 	"text_size": 0,      # step 387: HUD, menu and title text: 0 Normal, 1 Large, 2 Larger (TEXT_SCALES)

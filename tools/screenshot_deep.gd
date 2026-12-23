@@ -167,26 +167,8 @@ func _wick(b: Glimmerwick) -> void:
 	(w.extra_joints["Jaw"] as Node3D).rotation.x = how[3]
 	w.head.rotation.x = -how[3] * 0.25
 	var fed := view == "wick_fed"
-	for mi: MeshInstance3D in w.find_children("*sac*", "MeshInstance3D", true, false):
-		var m := ShaderMaterial.new()
-		var lure := String(mi.name).begins_with("Stalk")
-		m.shader = load("res://scripts/visuals/shaders/%s.gdshader" % ("lode_lamp" if lure else "wick_throat"))
-		if lure:
-			m.set_shader_parameter(&"power", 1.9)
-			var glow := OmniLight3D.new()
-			glow.light_color = Glimmerwick.LAMP_COLOR
-			glow.light_energy = 2.2
-			glow.omni_range = 4.5
-			glow.position = Vector3(0, 0.45, -0.88)
-			w.extra_joints["Stalk"].add_child(glow)
-		else:
-			var noise := NoiseTexture2D.new()
-			noise.seamless = true
-			noise.noise = FastNoiseLite.new()
-			(noise.noise as FastNoiseLite).frequency = 0.02
-			m.set_shader_parameter(&"grain", noise)
-			m.set_shader_parameter(&"power", 1.0 if fed else 0.0)
-		mi.material_override = m
+	var look := Wickgulper.dress(w)      # as the game dresses it (step 474)
+	(look.gut as ShaderMaterial).set_shader_parameter(&"power", 1.0 if fed else 0.0)
 	if view == "wick_dark":
 		b.radius = 3.4
 		b.circle.radius = 3.4

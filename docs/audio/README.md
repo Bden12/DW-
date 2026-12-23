@@ -449,6 +449,11 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `lamp_roll` | a great lamp rolling free (step 435) | three bounces on brass, a roll to rest |
 | `lode_hum` | the Pull, as long as it drags (step 435) | a beating low hum that climbs, iron ticking |
 | `lode_roar` | the Warden's phase roars and its death (step 435) | a wet chest growl opening to a bellow |
+| `wick_inhale` | the Wickgulper drinking the air before a Gulp (step 474) | a long rising draught, wet flutter under it |
+| `wick_crawl` | its Gulp and Lunge under way (step 474) | fins slapping wet stone, a dragging tail |
+| `wick_gulp` | a light going down (step 474) | jaws, a swallow in three, something ringing in there |
+| `wick_snap` | its jaws, on you or on the wall (step 474) | a clack, two dozen teeth a hair apart, the weight behind it |
+| `wick_roar` | its second phase and its death (step 474) | a drowned moan, sinking |
 | `lode_run` | its rush (step 435) | a gallop, plates rattling, gravel thrown |
 | `lode_skid` | a rush that met no post (step 435) | a grinding scrape, a shoulder into the wall |
 | `lode_rake` | its claws (step 435) | a heavy swing of air, five ticks of edge |
