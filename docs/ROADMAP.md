@@ -8,7 +8,7 @@
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
-- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450) and the quiet camp (454); region 1's quest log and story (458).
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450) and the quiet camp (454); region 1's quest log and story (458), the job board (467).
 
 **Open now**
 
@@ -21,7 +21,7 @@
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Quest chapters for regions 2-4 (region 1's is built, step 458; its lines wait for the owner's read) | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
-| Second starter, bestiary, cosmetics, bounty board, co-op, Steam release | Phases 5 and 6 |
+| Second starter, bestiary (being built), cosmetics, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the
 Lockdown Siege and the Crucible (Patient Nine, the Custodian, Specimen Zero) per [PLAN-region3.md](PLAN-region3.md).
@@ -319,7 +319,7 @@ below are the original outline.
   here.
 - Goals between runs beyond Phase 1's list (GDD 21 §7): a bestiary (kills per kind, with a model
   viewer and lore), dungeon and siege challenges with cosmetic rewards (creature colour variants),
-  and a bounty board in camp.
+  and a bounty board in camp (built as the job board, step 467).
 - Local co-op (GDD 12).
 - Steam release prep (a separate session already listed the steps: Steamworks, store page,
   SteamPipe, a name check).

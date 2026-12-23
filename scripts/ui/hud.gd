@@ -71,6 +71,7 @@ var _goal: Label
 var _goal_id: StringName = &""
 var _goal_wait := 0.0
 var _goal_of: PlayerProgress
+var _jobs_ready := -1   # step 467: jobs done and not collected, as last seen (-1 = not looked yet)
 var _log: VBoxContainer
 var _prompt_box: PanelContainer
 var _prompt_row: HBoxContainer
@@ -974,12 +975,17 @@ func _update_goal(delta: float) -> void:
 	var progress: PlayerProgress = player.progress if is_instance_valid(player) else null
 	if progress != _goal_of:
 		_goal_of = progress
+		_jobs_ready = -1
 		_goal_id = &""
 		_goal_wait = 0.0
 		_goal.text = ""
 	_goal_wait -= delta
 	if progress != null and _goal_wait <= 0.0:
 		_goal_wait = GOAL_TICK
+		var ready_now := Jobs.ready(progress)
+		if _jobs_ready >= 0 and ready_now > _jobs_ready:
+			message("Job done. Your pay is waiting at the job board in camp.", 6.0)
+		_jobs_ready = ready_now
 		var g := Goals.tracked(progress, _goal_id)
 		_goal_id = g.get("id", &"")
 		var quest := QuestLog.line(progress, g)   # step 458: the story's next step, ahead of the default goals

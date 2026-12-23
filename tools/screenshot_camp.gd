@@ -17,6 +17,7 @@ extends SceneTree
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   fault  — the Aether Fault gate's page (step 401)
 ##   talk / quests — the Shardkeeper's first words, and the quest log part-way (step 458)
+##   jobs / jobboard — the job board's page, and the board, one job done (step 467)
 ##   records / compare / plaque — the records page, a friend's code beside yours, and the plaque on the wall (step 447)
 ##   weekly — this week's Fault (step 439)
 ##   overload — Overload's level page (step 400)
@@ -285,6 +286,21 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_shardkeeper(m, player)
 				m.push("Passive trees", func(): return GameMenus._trees_page(m, player))
 				GameMenus.push_tree_map(m, player, tree)
+			"jobs", "jobboard":   # step 467
+				p.record_clear(DrownedSpire.ID, 655.0, Enums.Mode.NORMAL)
+				for k in ["Mirebulb", "Gristlehop", "Warcaller"]:
+					p.add_kill(Goals.kill_key(k), 5)
+				p.add_kill(&"chest", 3)
+				p.add_kill(&"spire_leviathan")
+				arena.camp.apply_progress(p)
+				p.add_kill(Jobs.read(p.jobs[0].id).key, 20)
+				arena.camp.apply_progress(p)
+				if view == "jobs":
+					GameMenus.open_jobs(arena.menu, player, arena.camp.jobs, func(): pass)
+				else:
+					player.global_position = FrontierCamp.ORIGIN + FrontierCamp.HOOKS["jobs"] + Vector3(-0.8, 0.1, 2.0)
+					player.rotation.y = 0.0
+					arena.rig.distance = 10.0
 			"talk":   # step 458
 				arena._tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], func(): pass)
 			"quests":

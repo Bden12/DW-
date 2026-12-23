@@ -55,7 +55,7 @@ func test_each_device_wakes_on_its_own_and_says_so_once() -> void:
 	camp.woke.connect(func(names): news.append(names))
 	p.record_clear(&"drowned_spire", 700.0, Enums.Mode.NORMAL)
 	camp.apply_progress(p)
-	eq(news, [["Distortion Engine", "Blightwell"]], "a first clear wakes two")
+	eq(news, [["Distortion Engine", "Blightwell", "Job board"]], "what a first clear wakes")
 	check(camp.engine.map_icon() == "shop" and camp.engine.needs_button(), "ready to use")
 	check(_glowing(camp.engine) > 0 and _lights(camp.engine) > 0 and camp.engine.is_processing(), "lit and turning")
 	check(camp.wager.asleep() and camp.fault_gate.asleep() and _stone(camp).asleep(), "the rest sleep on")

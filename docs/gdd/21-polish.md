@@ -185,7 +185,7 @@ camp; what woke is named once in the message log (`woke`).
 
 | Device | Wakes when |
 |---|---|
-| Distortion Engine, Blightwell | any dungeon is cleared |
+| Distortion Engine, Blightwell, the job board (step 467) | any dungeon is cleared |
 | Mode Stone | the Zenith Sovereign falls (or an old save already has a mode above Normal) |
 | The Long Wager | the Zenith Sovereign falls |
 | Aether Fault gate | the Sovereign falls on Nightmare |
@@ -573,6 +573,17 @@ Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds ever
 - **First steps** (step 454): *Reach the Frontier Camp*, *Step through the Realm Portal*, *Beat your first pack* (30 shards each)
   come before the hunts on the goal line, and a done one hands the line to the next (`Goals.FIRST_STEPS`, flags in `quests_done`).
   A save from before them counts all three as done and claimed (`Goals.settle_first_steps`).
+
+### Built (step 467): the job board
+Three small repeatable jobs on a board by the foot of the camp stairs (`Jobs` for the rules, `JobBoard` for the slab). The field's **bounty post** is another thing.
+- **What it asks:** more of something the game already counts, and only what you have met, beaten or won before: a hunt (2-15 of a kind, by its role),
+  Elites, chests, parries, a boss again, a siege again. At most two hunts at once. Kills from before a job went up don't count.
+- **Pay** (`Jobs.PAY`): 150 shards for a hunt or a count, 250 for a mini-boss, 400 for a boss or a siege, times 1-4 by the highest mode open. Three
+  jobs are about an eighth of a Normal Spire clear, so they sweeten a run and never replace one. Every fifth also pays a targeted chest.
+- **No clock:** collect one and the next goes up. Each dungeon clear lets you swap one job.
+- **Seen from anywhere:** a finished job's card burns gold with a tick, a message says so in the field, and the Quest log lists the jobs with their counts.
+- **First guesses,** not measured: the pay and the hunt sizes.
+- See it: `render.sh screenshot_camp jobs|jobboard out.png`.
 
 The siege and the Deep (GDD 19, 20) are the large between-run structure; these are the small
 ones that run under everything.

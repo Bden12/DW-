@@ -25,6 +25,9 @@ var shards_banked: int = 0
 var gold: int = 0
 var quests_done: Dictionary = {}                 # quest id -> true
 var kills: Dictionary = {}                       # counter id -> int
+## The camp's job board (step 467, Jobs): {id, from, pay} each, and how many can be swapped (one a dungeon clear).
+var jobs: Array = []
+var job_swaps := 0
 var items_held: Dictionary = {}                  # item id -> count
 var inventory := Inventory.new()
 var equipment := Equipment.new()
@@ -167,6 +170,7 @@ func record_clear(dungeon_id: StringName, seconds: float, p_mode: Enums.Mode) ->
 	rec.best_time = minf(rec.best_time, seconds)
 	rec.best_mode = maxi(rec.best_mode, p_mode)
 	dungeon_records[dungeon_id] = rec
+	job_swaps = 1
 	refresh_bag()
 
 

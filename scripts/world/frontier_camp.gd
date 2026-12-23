@@ -49,6 +49,7 @@ const HOOKS := {
 	"plaque": Vector3(22.5, RISE, -33.3),       # the records plaque on the north wall (GDD 21 G4)
 	"wager": Vector3(16.2, RISE, -26.8),        # The Long Wager's table (step 397)
 	"fault": Vector3(-16.2, RISE, -27.4),       # the Aether Fault gate (step 401)
+	"jobs": Vector3(6.6, 0, -13.2),             # the job board (step 467), by the foot of the stairs
 	"deep": Vector3(9.8, RISE, -27.6),          # the shaft down into the Lantern Deep (step 417)
 	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
 }
@@ -99,6 +100,7 @@ var wager := WagerTable.new()
 var fault_gate := FaultGate.new()
 var plaque := RecordsPlaque.new()
 var shaft := CampShaft.new()
+var jobs := JobBoard.new()
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
 var _plate: ShaderMaterial
@@ -184,6 +186,8 @@ func _ready() -> void:
 	shaft.position = ORIGIN + HOOKS["deep"]
 	shaft.progress = progress
 	add_child(shaft)
+	jobs.position = ORIGIN + HOOKS["jobs"]
+	add_child(jobs)
 	portal = RealmPortal.new()
 	portal.tech = true
 	portal.position = PORTAL_AT
@@ -232,6 +236,11 @@ func apply_progress(p: PlayerProgress) -> void:
 	shaft.progress = p
 	shaft.refresh()
 	_wake_devices(p)
+	if p != null and not jobs.asleep():
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		Jobs.fill(p, rng)
+	jobs.refresh(p)
 	for f in folk:
 		f.set_stage(stage)
 	for g in _growth:
@@ -246,7 +255,8 @@ func _wake_devices(p: PlayerProgress) -> void:
 		[engine, "Distortion Engine", CampSleep.any_clear(p), CampSleep.CLEAR_LINE],
 		[blightwell, "Blightwell", CampSleep.any_clear(p), CampSleep.CLEAR_LINE],
 		[wager, "Long Wager", CampSleep.wager_open(p), CampSleep.MASTER_LINE],
-		[fault_gate, "Aether Fault gate", CampSleep.faults_open(p), CampSleep.NIGHTMARE_LINE]]
+		[fault_gate, "Aether Fault gate", CampSleep.faults_open(p), CampSleep.NIGHTMARE_LINE],
+		[jobs, "Job board", CampSleep.any_clear(p), CampSleep.CLEAR_LINE]]
 	for v in vendors:
 		if v.vendor_id == &"modes":
 			rows.append([v, "Mode Stone", CampSleep.modes_open(p), CampSleep.MASTER_LINE])

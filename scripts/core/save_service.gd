@@ -64,6 +64,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"goals_claimed": _keys(p.goals_claimed),
 		"steps_aware": 1,
 		"quests_aware": 1,
+		"jobs": Jobs.to_save(p), "job_swaps": p.job_swaps,   # step 467
 		"goal_pinned": String(p.goal_pinned),   # step 383
 		"relics_found": _keys(p.relics_found),   # step 206
 		"schematics": _keys(p.schematics),   # step 223 (R3-18)
@@ -227,6 +228,8 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	if not d.has("siege_aware"):
 		p.quests_done[GateSiege.FLAG] = true
 	p.kills = _int_values(d.get("kills", {}))
+	Jobs.from_save(p, d.get("jobs", []))   # step 467: older saves have none, and the board fills itself
+	p.job_swaps = clampi(int(d.get("job_swaps", 1)), 0, 1)
 	p.items_held = _int_values(d.get("items_held", {}))
 	for f in d.get("locked_forms", []):
 		p.locked_forms[StringName(f)] = true

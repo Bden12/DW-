@@ -158,6 +158,59 @@ static func quest_page(p: PlayerProgress) -> Array:
 			ahead += 1
 	if ahead > 0:
 		rows.append({"text": "? ? ?", "icon": "lock", "tag": "%d ahead" % ahead, "disabled": true, "desc": "The rest of the story."})
+	if not p.jobs.is_empty():   # step 467: what the camp's board has asked of you, to read anywhere
+		rows.append(header_row("Jobs", p.jobs.size(), "map"))
+		for j in p.jobs:
+			rows.append(_job_row(p, j, "Collect the pay at the job board in camp."))
+	return rows
+
+
+# --- The job board (step 467) ---------------------------------------------------------------
+
+static func open_jobs(menu: MenuScreen, player: PlayerController, board: JobBoard, saved: Callable) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	menu.hero = null
+	menu.footer = footer_for(player)
+	menu.open("Job board", func(): return _jobs_page(menu, player.progress, board, saved, rng),
+		"Small jobs, paid on the spot. Collect one and the next goes up.")
+
+
+static func _job_row(p: PlayerProgress, j: Dictionary, hint: String) -> Dictionary:
+	var r := Jobs.read(j.id)
+	var done := Jobs.is_done(p, j)
+	return {"text": r.title, "icon": "map", "tag": "DONE" if done else "%d / %d" % [Jobs.done_so_far(p, j), r.need],
+		"tag_color": UiStyle.AQUA if done else UiStyle.DIM, "subtitle": "Pays %d shards" % j.pay,
+		"desc": "%s\n\n%s" % [r.desc, hint]}
+
+
+static func _jobs_page(menu: MenuScreen, p: PlayerProgress, board: JobBoard, saved: Callable, rng: RandomNumberGenerator) -> Array:
+	var rows: Array = []
+	for i in p.jobs.size():
+		var j: Dictionary = p.jobs[i]
+		var done := Jobs.is_done(p, j)
+		var hint := "Select to collect." if done else ("Select to swap it for another." if p.job_swaps > 0
+			else "Clear a dungeon to swap a job you don't like.")
+		var row := _job_row(p, j, hint)
+		if done:
+			row.tag = "COLLECT"
+		row["action"] = func():
+			if Jobs.is_done(p, j):
+				menu.flash("Paid: %s." % Jobs.collect(p, i, rng))
+				saved.call()
+			elif Jobs.swap(p, i, rng):
+				menu.flash("Swapped. Clear a dungeon to swap again.")
+				saved.call()
+			else:
+				menu.flash("Nothing else to ask of you yet." if p.job_swaps > 0 else "Clear a dungeon to swap a job.")
+			if is_instance_valid(board):
+				board.refresh(p)
+		rows.append(row)
+	if rows.is_empty():
+		rows.append({"text": "Nothing pinned up", "icon": "lock", "disabled": true, "desc": "Come back once you have met more of what is out there."})
+	var left := Jobs.CHEST_EVERY - int(p.kills.get(Jobs.DONE, 0)) % Jobs.CHEST_EVERY
+	rows.append({"text": "Targeted chest", "icon": "bag", "tag": "in %d" % left if left > 1 else "NEXT JOB", "disabled": true,
+		"desc": "Every fifth job also pays a targeted chest, opened at the Forge."})
 	return rows
 
 
