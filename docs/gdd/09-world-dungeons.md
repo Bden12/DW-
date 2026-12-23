@@ -671,7 +671,7 @@ Entered through the field's citadel door, which holds all three Royal seals. ~30
 
 ### Second floors (step 427, [PLAN-knellborn](../PLAN-knellborn.md))
 From **Hard** up, a dungeon's boss leaves a stair open beside its portal (`UnderTrip`, `UnderStair`; plain runs only: not Distorted, not Overload). "Yes" writes the dungeon's
-clear, sweeps up what lies in it, and builds the floor below in its place, on the same mode and at the same entry level. Built so far: **the Sunken Belfry** under the Drowned Spire, **the Wether Barrow** under Blightroot Hollow (step 434) and **the Strike Floor** under the Crucible (step 438).
+clear, sweeps up what lies in it, and builds the floor below in its place, on the same mode and at the same entry level. Built so far: **the Sunken Belfry** under the Drowned Spire, **the Wether Barrow** under Blightroot Hollow (step 434), **the Strike Floor** under the Crucible (step 438) and **the Nadir** under the Orrery Citadel (step 445).
 - **Shared by all of them (`UnderFloor`):** enemies stand `KB_FLOOR_LEVELS` (3) over the floor above and an Elite leads each room's last wave; three puzzles, each ending at a **chime**;
   three chimes, in any order, open the great door; a shrine at the foot of the stair and one behind the door; two secrets; a **Knellborn** alone in its hall (GDD 18). The Gate Disk won't
   open; the way out leads to camp and ends the run. Its own record and best time. It is `RegionDef.lower` (key `below`), not one of the region's `dungeons`.
@@ -700,7 +700,18 @@ clear, sweeps up what lies in it, and builds the floor below in its place, on th
     beam over them to the eye and hold it for a second. It lies low, red before it burns (`KB_PROVING_BEAM`): jump it.
   - **The Hammer Line** (`HammerLine`): 70 m of drop hammers in two lanes, off one beat that never changes: columns by turns, then a wave, then both lanes together. A bed fills red before the head comes down; the iron
     between is safe. A blow costs `KB_DROP_HAMMER` of max HP and throws you back to the last safe plate. The chime at the far end stops it.
-- **Bot:** `check.sh --region saltmere --at below`, `--region gloamfen --at below`, `--region aetherworks --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
+- **The Nadir** (`Nadir`, map and reach check `tools/nadir_map.py`): the observatory hung under the Orrery, open to the starry deep: night stone with a silver sky chart let into it, oak and brass, armillaries,
+  star globes, telescopes that look down. The Citadel's sun flares, moonwells and falling stars, together from the start. Neither the Starhook nor the Sunlens is needed.
+  - **The Unseen Bridge** (`UnseenBridge`): three stretches of glass you can't see over a drop. Ring the bell on a ledge and its echo lights each slab as it passes, for 2-3 s; the second runs quicker, and the
+    third comes back **folded**: what it shows is the way mirrored over a silver line. The slab under your feet always shows. A fall costs `KB_NADIR_FALL` of max HP and puts you on the last ledge. Ring as often as
+    you like. New every run; the landing marker gives nothing away.
+    ![The echo finds the glass](../art/nadir_bridge.png)
+  - **The Three Rings** (`ThreeRings`): bring the lenses of three great rings north of the star-lamp, so its light runs clean through to the gate. Each lever turns two rings by a sixth, and wears their two metals.
+    Four to eight pulls from any start, never solved at the start. A low comet runs each ring's track: jump it (`KB_RING_COMET`).
+  - **The Eclipse Walk** (`EclipseWalk`): 70 m under a star that burns what its light falls on. Small moons cross it; walk in their shade (blue-rimmed). Shades that drift, shades that weave, then shades that stand
+    and answer one another. Out of it you have 0.45 s, then `KB_STARBURN` of max HP every 0.45 s and Burn. One clock that never changes; the chime at the far end puts the star out.
+    ![In the shade on the Eclipse Walk](../art/nadir_eclipse.png)
+- **Bot:** `check.sh --region saltmere --at below`, `--region gloamfen --at below`, `--region aetherworks --at below`, `--region skyreach --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
 
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a

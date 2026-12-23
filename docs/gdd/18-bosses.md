@@ -718,3 +718,22 @@ Thunder, with Specimen Zero's light and heat above it. It walks to you between m
 - **All six echoes are real:** Tolmarrow pounds with its great claw, Bellwether stamps with both forefeet; Klaxon runs the roll and the Drive flat out behind its pincers, and they stay in the wall.
 - **Numbers** (the same tools and kits): Hard / Very Hard / Nightmare: ring 23 / 24 / 29% of max HP, hammer 42 / 43 / 52%, snap 45 / 46 / 56%, rails 36 / 36 / 44%, vents 28 / 28 / 35%, each arm of the sweep 26 / 27 / 33%, a beat
   23 / 24 / 29%. Length (Lv 80 Hard): 195 s at 1500 damage a second, 125 s at 3000, 110 s at 6000.
+
+### Vesper, the Folded Bell (the Nadir, step 445)
+A great night bat that hung its piece of the bell over itself to sleep under. Its wings are banded like the bell, so that shut they are the rest of it: that is how it tolls. No element, starlit seams that read in the dark.
+**Whatever it rings sounds again, in the same place, a beat later, a little wider,** each time with its own full warning; three times in phase 3.
+
+![Vesper with the lights out](../art/knell_vesper.png)
+
+- **Resound** (signature, `Vesper.resound`): four blasts, each where you are as its red circle appears, 0.72 s apart; then the same four spots in the same order. A silver ring stays on every mark that will sound again.
+  Walk on one way and it all falls behind you; stepping back is the mistake. Its voice is spent after (the long opening, 4.2 s). As an echo: two passes. It is a move of its own name: `"echo"` in a rotation means a borrowed one.
+- **Wing cut:** a wide cone, then the same cone again; both wings hang (a short opening). Out of their reach it draws you in with a well instead.
+- From the Zenith Sovereign: **starfall** and the **gravity well**, both ringing twice, and **orbit**. They carry no element here, and the stars leave no craters: their blue would lie under the next pass's red.
+- **Phase 2, Lights Out:** the hall goes dark (`Vesper.dark`, the group `darkens`, read by `TestArena`) and your lantern lights. Two low comets run the chart's silver circle: jump them. They are gone while it is open.
+- **Phase 3, The Third Echo:** everything it rings sounds three times, the outer circle has its comets too, and between two tolls of a Knell a mark falls where you stand and sounds again.
+- **All twelve echoes are real:** Tolmarrow beats its own bell with the claw, Bellwether tosses the bell at its throat, Klaxon strikes its bell with the sledge; Vesper stoops for the roll and the Drive with its wings shut and ends dazed
+  on the wall, and drops feet first for Hammerfall.
+- **The Whole Bell** (trigger relic): the fourth Knellborn you beat, in any order, gives it, once, and nothing else does (goal `whole_bell`). Every 12th attack that hits tolls: 1.8x STR within 6 m of the enemy, and Exposed.
+- **Numbers** (the same tools and kits): Hard / Very Hard / Nightmare: ring 24 / 24 / 29% of max HP, a mark of Resound 26 / 25 / 31%, the same mark again 31 / 30 / 37%, both 56 / 55 / 68%, wing cut 42 / 41 / 50%, a star or well sounding
+  again 27 / 27 / 33%, a comet 21 / 21 / 25%. Length (Lv 89 Hard): 211 s at 1500 damage a second, 138 s at 3000, 119 s at 6000.
+

@@ -15,9 +15,9 @@ const ROTATION := [[], ["cut", "starfall", "resound", "orbit", "cut", "resound",
 	["resound", "well", "cut", "echo", "starfall", "resound", "orbit", "echo", "knell"]]
 const CUT_RADIUS := 8.4
 const CUT_ANGLE := 130.0
-const CUT_SPENT := 2.5
+const CUT_SPENT := 2.8
 const MARKS := 4
-const RESOUND_SPENT := 3.6
+const RESOUND_SPENT := 4.2
 const COMET_RINGS := [8.0, 12.0]        # the inlaid circles they run on (NadirDressing._boss_hall)
 const COMET_SPEED := [4.4, -5.0]        # m/s
 const COMET_BLOW := 1.3
