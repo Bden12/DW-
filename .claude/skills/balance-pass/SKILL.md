@@ -45,6 +45,10 @@ python3 tools/balance_report.py /tmp/run*.log
 - **Aether Faults:** `python3 tools/fault_ceiling.py set=builds|sides|check kits=omega` (step 407) plays whole Faults with finished builds and works out the tier where each runs out
   of clock; background, 10-20 min a set, reruns skip what is in `.logs/ceiling.jsonl` (delete it after a tuning change). GDD 09 "The Aether Fault ceiling".
 
+- **Gate sieges:** `tools/siege_run.gd -- --region saltmere|gloamfen|aetherworks --at siege --stage <row> --lv N` (step 429; `--headless --fixed-fps 60`, 6 side by side, ~3-6 min each), then
+  `python3 tools/siege_report.py <logs>`: length, waves, leaks, sap, lane jams, heart phases. Try a change without touching the game: `--rejoin`, `--heart-hp K`, `--siege-lv N`. Keep the default `--bot hold`:
+  `chase` runs off after stray packs and lets columns past, which first read as "Hard is never won". Numbers: GDD 19 "Siege measurements".
+
 ## 3. Read it against the targets (GDD 09: Balance pass, Balance model, Boss balance)
 - Targets are for the **skilled** player (dodges, guards, parries); the plain dodger and the bot
   (never dodges, immortal in the dungeon) are the floor and ceiling.
