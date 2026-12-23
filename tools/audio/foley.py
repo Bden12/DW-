@@ -141,6 +141,14 @@ PILOT = ["swing_longblade", "swing_twinblades", "swing_warhammer", "swing_spear"
          "hit_handcannon", "hit_rifle", "hit_scattergun", "fire_handcannon", "fire_rifle", "fire_scattergun",
          "impact_flesh", "impact_shell", "impact_spirit", "impact_earth", "impact_heavy",
          "block", "parry", "crit_ring", "hurt", "kill"]
+# Second round: every other family, the explosions, the shared whooshes and the per-type fallbacks.
+PILOT += ["swing_greatblade", "swing_rapier", "swing_lance", "swing_mace", "swing_flail", "swing_talons", "swing_breakers",
+          "hit_greatblade", "hit_rapier", "hit_lance", "hit_mace", "hit_flail", "hit_talons", "hit_breakers",
+          "hit_launcher", "hit_lobber", "hit_burner", "fire_launcher", "fire_lobber", "fire_burner",
+          "blast_launcher", "blast_lobber", "whoosh", "whoosh_heavy",
+          "hit_slash", "hit_pierce", "hit_blunt", "hit_crush", "hit_force", "hit_shot"]
+ALIAS = {"hit_slash": "hit_longblade", "hit_pierce": "hit_spear", "hit_blunt": "hit_mace",
+         "hit_crush": "hit_warhammer", "hit_force": "hit_gauntlets", "hit_shot": "hit_handcannon"}
 
 
 # How loud each is to the ear (heard_db), by its role: the blow leads, air and colour stay under it.
@@ -151,12 +159,17 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "fire_handcannon": -11.0, "fire_rifle": -10.5, "fire_scattergun": -9.5,
          "impact_flesh": -12.5, "impact_shell": -11.5, "impact_spirit": -12.5, "impact_earth": -12.0, "impact_heavy": -24.0,
          "block": -10.0, "parry": -7.5, "crit_ring": -12.0, "hurt": -9.5, "kill": -10.0,
-         "swing_warhammer": -13.0}   # other swings: -14.5
+         "hit_greatblade": -9.5, "hit_rapier": -12.0, "hit_lance": -10.0, "hit_mace": -10.0, "hit_flail": -10.0,
+         "hit_talons": -12.0, "hit_breakers": -9.0, "hit_launcher": -10.5, "hit_lobber": -11.5, "hit_burner": -12.5,
+         "fire_launcher": -11.0, "fire_lobber": -12.5, "fire_burner": -12.5, "blast_launcher": -8.5, "blast_lobber": -10.0,
+         "whoosh": -12.0, "whoosh_heavy": -12.0,
+         "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
 
 def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
+    name = ALIAS.get(name, name)
     j = F.jit(rng)
     add, n = F.add, int(1.2 * SR)
     o = np.zeros(n)
@@ -167,6 +180,8 @@ def combat(F, rng, name, variant):
 
     kind, _, what = name.partition("_")
     punches = lambda **k: pool("punches/", **k)
+    if name in ("whoosh", "whoosh_heavy"):
+        kind, what = "swing", name
     if kind == "swing":
         # Real blades through air (their wind rumble cut away), a shaped rush under the heavy ones. `peak`
         # is just before the family's real contact (MoveSets.TIME x CONTACT), so the blow lands as the air passes.
@@ -176,12 +191,27 @@ def combat(F, rng, name, variant):
             "warhammer": (("Axe Swing",), 0.55, 0.55, 0.35, (0.9, 160, 800)),
             "spear": (("Spear Swing",), 1.1, 0.19, 0.13, (0.3, 600, 3000)),
             "gauntlets": (("Dagger Swing", "Axe Swing"), 0.8, 0.15, 0.075, (0.7, 300, 1500)),
+            "greatblade": (("Sabre Swing", "Axe Swing"), 0.62, 0.45, 0.25, (0.8, 200, 1100)),
+            "rapier": (("Dagger Swing", "Spear Swing"), 1.7, 0.14, 0.07, (0.45, 1100, 5200)),
+            "lance": (("Spear Swing",), 0.62, 0.3, 0.21, (0.8, 260, 1600)),
+            "mace": (("Axe Swing",), 0.78, 0.34, 0.2, (0.7, 220, 1100)),
+            "flail": (("Axe Swing", "Spear Swing"), 0.72, 0.42, 0.25, (0.6, 260, 1300)),
+            "talons": (("Dagger Swing", "Seax Swing"), 1.6, 0.12, 0.055, (0.5, 1200, 5000)),
+            "breakers": (("Axe Swing",), 0.6, 0.42, 0.27, (1.0, 170, 850)),
+            "whoosh": (("Axe Swing", "Sabre Swing"), 0.95, 0.28, 0.15, (0.6, 380, 1900)),
+            "whoosh_heavy": (("Axe Swing", "Sabre Swing"), 0.62, 0.45, 0.26, (0.8, 200, 1000)),
         }[what]
         m = int(length * SR)
         at = 1 - peak / length   # bell() peaks at 1 - its argument; approved sounds rely on that, so mirror here
         add(o, swing_take(pick, src, pitch * rng.uniform(0.94, 1.06), length, peak))
         add(o, F._swing(rng, length, air[1], j(air[2]), 1.0, at, 2.4, 0.12)[:m], 0.0, air[0])
-        if what == "warhammer":
+        if what == "longblade":      # a breath of steel as it passes
+            add(o, F.ring(rng, m, j(2350, 0.02), 0.09) * F.bell(m, at, 5), 0.0, 0.16)
+        elif what == "flail":        # the chain comes round with it
+            lay(pool("keys_0", dur=(0.15, 0.5)), 0.22, 0.03, pitch=0.7, hp=1500, length=0.3)
+        elif what == "breakers":     # stone knuckles grinding
+            add(o, F.particles(rng, n, 0.05, 0.25, 22, 400, 1800, 0.001, 0.004), 0.0, 0.16)
+        if what in ("warhammer", "greatblade", "breakers", "whoosh_heavy"):
             add(o, F.norm(F.lp(F.pink(rng, m), 260, 2)) * F.bell(m, at, 2.4), 0.0, 0.4)
         return o
     if name == "hit_longblade":
@@ -192,6 +222,9 @@ def combat(F, rng, name, variant):
         lay(punches(cen=(900, 2100)), 0.8, pitch=1.05, hp=150, tau=0.08)
         lay(pool("splatter/", "wood_cracking", top=16), 0.4, 0.006, pitch=0.9, hp=700, tau=0.05)
         add(o, F.thump(n, j(240), j(120), 0.05, 0.01, 1.8), 0.0, 0.3)
+        # The blade sings on: tuned, so a combo's climb is heard as a rising line (lost in the pilot).
+        add(o, F.ring(rng, n, 2349.3 * rng.uniform(0.995, 1.005), 0.26), 0.003, 0.34)
+        lay(blade((3500, 9000)), 0.2, 0.004, pitch=0.8, hp=2000, length=0.4, tau=0.16)
     elif name == "hit_twinblades":
         for at, g in ((0.0, 1.0), (j(0.058, 0.15), 0.5)):
             lay(pool("Dagger Katana", "Dagger Norse", "Dagger Spear Blade on Blade", top=14), 0.5 * g, at, pitch=1.05, hp=2200, tau=0.025)
@@ -205,6 +238,54 @@ def combat(F, rng, name, variant):
         lay(pool("wood_breaking", "wood_cracking", "splatter/", top=14), 0.55, 0.008, pitch=0.62, hp=400, tau=0.09)
         lay(pool("wood_falling", "misc_07"), 0.22, j(0.13), pitch=0.6, hp=200, lp=4000, length=0.35)
         add(o, F.thump(n, j(150), j(58), 0.12, 0.018, 2.4), 0.0, 0.34)
+    elif name == "hit_greatblade":
+        # A cleave: a broad bright bite, a deep body, bone going, the long slab of steel groaning on.
+        lay(blade((2500, 9000)), 0.65, pitch=0.6, hp=900, tau=0.09)
+        lay(punches(cen=(500, 1800)), 1.0, pitch=0.8, hp=100, tau=0.14)
+        lay(pool("wood_breaking", "wood_cracking", "splatter/", top=14), 0.6, 0.006, pitch=0.75, hp=500, tau=0.08)
+        lay(pool("Sabre Draw Fast", dur=(0.15, 0.5), top=16), 0.4, 0.01, pitch=0.75, hp=1000, length=0.3, tau=0.1)
+        add(o, F.modal(rng, n, j(587, 0.02), [1.0, 2.0, 3.4], [0.35, 0.22, 0.12], [1, .5, .3], beat=0.004), 0.003, 0.14)
+        add(o, F.thump(n, j(160), j(62), 0.11, 0.015, 2.4), 0.0, 0.32)
+    elif name == "hit_rapier":
+        # A needle: a tick, a thin bright ring, almost no body.
+        lay(pool("Dagger Norse", "Dagger Katana", cen=(5000, 12000), top=14), 0.8, pitch=1.25, hp=2600, tau=0.05)
+        lay(pool("wet_squish/", dur=(0.05, 1), top=14), 0.35, 0.004, pitch=1.4, hp=900, length=0.08, tau=0.025)
+        lay(punches(cen=(900, 2100)), 0.4, pitch=1.6, hp=280, tau=0.03)
+        add(o, F.ring(rng, n, j(4186, 0.02), 0.1), 0.001, 0.22)
+    elif name == "hit_lance":
+        # A charge landing: timber splintering round a deep drive.
+        lay(pool("wood_slam", "wood_hammer", "wood_close"), 0.9, pitch=0.85, hp=130, tau=0.12)
+        lay(punches(lo=(0.4, 0.8), cen=(500, 2100)), 0.8, pitch=0.85, hp=100, tau=0.12)
+        lay(pool("wood_cracking", "wood_breaking", top=14), 0.85, 0.005, pitch=0.9, hp=700, tau=0.12)
+        lay(pool("wood_cracking", "wood_falling", top=14), 0.3, j(0.07), pitch=1.1, hp=900, length=0.2)
+        add(o, F.thump(n, j(170), j(66), 0.09, 0.015, 2.4), 0.0, 0.3)
+    elif name == "hit_mace":
+        # Studs: a hard iron clank driven into a body, short and square.
+        lay(pool("Mace Axe", "Mace Seax", "Mace Spear Blade", top=12), 0.75, pitch=0.62, hp=350, tau=0.075)
+        lay(punches(lo=(0.4, 0.8), cen=(500, 2100)), 0.95, pitch=0.9, hp=110, tau=0.1)
+        lay(pool("shield_blocks/"), 0.45, pitch=0.8, hp=250, tau=0.06)
+        lay(pool("wood_cracking", top=14), 0.35, 0.005, pitch=0.8, hp=700, tau=0.05)
+        add(o, F.thump(n, j(180), j(75), 0.07, 0.012, 2.2), 0.0, 0.28)
+    elif name == "hit_flail":
+        # The head lands, then the chain arrives after it.
+        lay(pool("Mace Axe", "Mace Spear Haft", top=12), 0.45, pitch=0.6, hp=300, tau=0.06)
+        lay(punches(lo=(0.4, 0.85), cen=(400, 2100)), 1.0, pitch=0.8, hp=100, tau=0.13)
+        lay(pool("keys_0", "metal_falling_01", dur=(0.1, 0.5)), 0.42, 0.02, pitch=0.75, hp=1300, length=0.2, tau=0.09)
+        lay(pool("keys_0", dur=(0.1, 0.5)), 0.32, j(0.12), pitch=0.65, hp=1300, length=0.25, tau=0.1)
+        add(o, F.thump(n, j(155), j(60), 0.1, 0.015, 2.4), 0.0, 0.3)
+    elif name == "hit_talons":
+        # Three claws: a quick rip, not one blow.
+        for i in range(3):
+            lay(pool("splatter/", "Dagger Sheath Fast", dur=(0.05, 0.4), top=14), 0.75 - 0.12 * i, i * j(0.017, 0.2), pitch=1.3 + 0.12 * i, hp=1300, tau=0.02, length=0.07)
+        lay(punches(cen=(900, 2100)), 0.55, pitch=1.5, hp=200, tau=0.035)
+        lay(pool("wet_squish/", dur=(0.05, 1), top=14), 0.35, 0.02, pitch=1.2, hp=600, length=0.1, tau=0.04)
+    elif name == "hit_breakers":
+        # Siege fists: rock on rock, then rubble.
+        lay(pool("wood_slam", "wood_hammer", "metal_slam"), 0.8, pitch=0.6, hp=95, lp=5000, tau=0.13)
+        lay(punches(lo=(0.45, 0.85), cen=(400, 2100)), 1.0, pitch=0.75, hp=95, tau=0.15)
+        lay(pool("ice_shatter/", "wood_breaking"), 0.6, 0.004, pitch=0.4, hp=350, lp=5000, tau=0.09)
+        add(o, F.particles(rng, n, 0.05, 0.35, 34, 400, 2400, 0.001, 0.005, front=1.6), 0.0, 0.36)
+        add(o, F.thump(n, j(140), j(55), 0.12, 0.018, 2.4), 0.0, 0.34)
     elif name == "hit_spear":
         # The point drives in, "thuk", and the shaft shivers.
         lay(pool("Spear Spear Blade on Haft", "Seax Spear Blade on Haft", "Dagger Spear Blade on Haft", top=12), 1.0, pitch=0.72, hp=180, tau=0.07)
@@ -230,6 +311,48 @@ def combat(F, rng, name, variant):
                 lay(pool("Crossbow Shoot", top=12), 0.5, hp=2500, tau=0.02)
             lay(pool("splatter/", "wood_cracking", top=14), 0.55, pitch=1.1 if rifle else 0.8, hp=1000, tau=0.03)
             lay(pool("wet_towel/", dur=(0.2, 1)), 0.4, 0.006, pitch=1.2, hp=400, tau=0.05)
+    elif name == "hit_launcher":     # shrapnel arriving; the blast is its own sound
+        lay(punches(cen=(500, 1800)), 0.9, pitch=0.95, hp=130, tau=0.08)
+        for i in range(3):
+            lay(pool("metal_hit", "Dagger Axe Blade on Haft", top=14), 0.35, rng.uniform(0, 0.06), pitch=j(1.0, 0.2), hp=900, tau=0.035)
+    elif name == "hit_lobber":       # the brew splashing on a body
+        lay(pool("wet_towel/", dur=(0.2, 1)), 1.0, hp=200, tau=0.1)
+        lay(pool("wet_squish/", dur=(0.05, 1), top=14), 0.6, 0.01, hp=500, length=0.25, tau=0.1)
+        add(o, F.noise_burst(rng, n, 4000, 15000, 0.16, 0.02), 0.02, 0.16)
+    elif name == "hit_burner":       # fire catching on it
+        lay(pool("flare/"), 0.8, pitch=1.2, hp=300, length=0.4, tau=0.13)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.4, pitch=1.1, hp=250, lp=3500, tau=0.06)
+        add(o, F.particles(rng, n, 0.01, 0.35, 34, 1500, 7000, 0.0003, 0.0012, front=1.5), 0.0, 0.3)
+    elif name == "fire_launcher":    # a tube's cough, a mortar lift, the round hissing off
+        lay(pool("cannon_02", "bang_10", "bang_08", "bang_07"), 1.0, pitch=0.85, hp=85, length=0.5, tau=0.12)
+        add(o, F.hollow(rng, n, j(190), 5.0, 0.07), 0.0, 0.4)
+        lay(pool("flare/"), 0.3, 0.03, pitch=1.5, hp=1500, length=0.55, tau=0.25)
+    elif name == "fire_lobber":      # cork, flask, a wobble of air
+        add(o, F.hollow(rng, n, j(330), 7.0, 0.045), 0.0, 0.9)
+        lay(pool("wood_hit_05", "wood_hit_07", "wood_hit_08", "wood_hammer_02"), 0.8, pitch=1.15, hp=150, tau=0.06)
+        lay(pool("Heavy Arrow Pass", "Bolt Passby", dur=(0.15, 1), top=12), 0.25, 0.05, pitch=0.7, hp=500, length=0.35, tau=0.18)
+    elif name == "fire_burner":      # gas catching, a gout, a flicker
+        lay(pool("flare/"), 0.9, pitch=j(0.75, 0.12), hp=180, length=0.7, tau=0.24)
+        m = int(0.6 * SR)
+        fc = 250 + 2600 * (1 - np.exp(-F.tt(m) / 0.03))
+        body = F.svf(F.pink(rng, m), fc, 0.8, "low") * F.env(m, 0.02, 0.17) * (1 + 0.5 * F.lp(F.white(rng, m), 25, 1) / 2)
+        add(o, F.norm(F.hp(body, 110, 2)), 0.0, 0.7)
+        add(o, F.particles(rng, n, 0.05, 0.5, 34, 1500, 7000, 0.0003, 0.001, front=1.4), 0.0, 0.2)
+    elif kind == "blast":
+        # The explosion: a real charge going off, its roll, then what it threw coming down.
+        big = what == "launcher"
+        lay(pool("cannon_01", "cannon_04", "bang_01", "bang_04", "bang_09"), 1.0, pitch=0.72 if big else 1.05, hp=65 if big else 110, length=0.9, tau=0.24 if big else 0.13)
+        lay(pool("N_26P", "K_17P", "B_16P", top=7), 0.6, pitch=0.6 if big else 0.95, hp=140, length=0.9, tau=0.28 if big else 0.12)
+        if big:
+            lay(pool("wood_falling", "wood_breaking", "metal_falling_01", top=16), 0.25, j(0.2), pitch=0.8, hp=400, length=0.4)
+            add(o, F.particles(rng, n, 0.12, 0.8, 46, 500, 3500, 0.001, 0.004, front=1.7), 0.0, 0.25)
+            add(o, F.thump(n, j(110), j(42), 0.25, 0.03, 2.6), 0.0, 0.35)
+        else:                        # a flask bursting: glass, then the brew
+            lay(pool("ice_shatter/"), 0.6, pitch=0.95, hp=1500, length=0.4, tau=0.15)
+            lay(pool("wet_towel/", dur=(0.2, 1)), 0.6, 0.015, hp=250, tau=0.12)
+            add(o, F.noise_burst(rng, n, 4000, 15000, 0.25, 0.04), 0.04, 0.1)
+        o *= np.clip(np.linspace(3.0, 0, n), 0, 1)
+        o = peak_mid(o, 420, 4.0)
     elif kind == "fire":
         # A real shot, close, with a tail from the same gun further off; then its action.
         near, far, pitch, tau, sub = {

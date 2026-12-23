@@ -1629,7 +1629,7 @@ def render(name, variant):
         x = room(rng, x, 0.09 if name.startswith(("hit", "impact")) else 0.14, 0.1)
     x = finish(x)
     if FOLEY and name in foley.PILOT:
-        x *= 10 ** ((foley.HEARD.get(name, -14.5) - foley.heard_db(x)) / 20)
+        x *= 10 ** ((foley.HEARD.get(foley.ALIAS.get(name, name), -14.5) - foley.heard_db(x)) / 20)
     else:
         x *= 10 ** ((target_loudness(name) - short_rms_db(x)) / 20)
     if np.max(np.abs(x)) > 0.97:

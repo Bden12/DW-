@@ -174,6 +174,11 @@ def sequence(kind, row, args, rng):
 # (label, [(time, sound, variant, dB, pitch)]), length. Volumes and pitches as the game's code plays them.
 SCENES = {
     "duel_sword": (("A whole fight, longblade: walk in, combo, block, parry, get hit, finish it", "fight", "longblade", "flesh"), 12.6),
+    "duel_sword_b": (("The same fight, second version: the old swing with the new blow", "fight", "longblade", "flesh", True), 0),
+    "duel_blasts": (("Launcher, lobber, burner", "blasts"), 0),
+    **{"arms_" + f: ((l + ": a combo on flesh, then a killing combo on shell", "arms", f), 0) for f, l in (
+        ("greatblade", "Greatblade"), ("rapier", "Rapier"), ("lance", "Lance"), ("mace", "Mace"),
+        ("flail", "Flail"), ("talons", "Talons"), ("breakers", "Breakers"))},
     "duel_hammer": (("A whole fight, warhammer against a shelled enemy", "fight", "warhammer", "shell"), 15.5),
     "duel_daggers": (("A whole fight, twinblades", "fight", "twinblades", "flesh"), 11.6),
     "duel_guns": (("Gunfight: handcannon, rifle, scattergun, with enemies pressing in", "guns"), 13.0),
@@ -209,11 +214,11 @@ SCENES = {
 }
 
 
-def blow(ev, t, c, kind, args, fam, i, mat="flesh", pitch=1.0, heavy=False, crit=False, kill=False, swing=-9):
+def blow(ev, t, c, kind, args, fam, i, mat="flesh", pitch=1.0, heavy=False, crit=False, kill=False, swing=-9, old_swing=False):
     """One melee blow as the game layers it: "old" at today's volumes, "new" at the proposed ones."""
     N = kind == "new"
     g = lambda name, v, p=1.0: get(kind, name, v % 5, args, p)
-    ev.append((t, g("swing_" + fam, i, pitch), swing))
+    ev.append((t, get("old", "swing_" + fam, i % 5, args, pitch), swing - 3) if old_swing and N else (t, g("swing_" + fam, i, pitch), swing))
     ev += [(t + c, g("hit_" + fam, i, pitch), -2, 1), (t + c + (0.006 if N else 0), g("impact_" + mat, i), -5 if N else -7, 1)]
     if heavy:
         ev += [(t, g("whoosh_heavy", i, 0.85), -20 if N else -14), (t + c, g("impact_heavy", i), -7 if N else -5, 1)]
@@ -223,7 +228,14 @@ def blow(ev, t, c, kind, args, fam, i, mat="flesh", pitch=1.0, heavy=False, crit
         ev.append((t + c, g("kill", i), -3, 1))
 
 
-def combat_scene(kind, args, what, fam="", mat=""):
+# Per family: time between hits, contact, the finisher's contact, hits in the combo (SliceContent, MoveSets).
+TIMES = {"longblade": (0.34, 0.134, 0.19, 4), "twinblades": (0.18, 0.076, 0.16, 6), "warhammer": (0.6, 0.386, 0.45, 3),
+         "greatblade": (0.44, 0.27, 0.39, 3), "rapier": (0.2, 0.08, 0.16, 5), "lance": (0.44, 0.22, 0.39, 3),
+         "mace": (0.4, 0.22, 0.33, 4), "flail": (0.45, 0.265, 0.47, 4), "talons": (0.16, 0.063, 0.17, 7),
+         "breakers": (0.5, 0.3, 0.39, 3)}
+
+
+def combat_scene(kind, args, what, fam="", mat="", old_swing=False):
     ev, N = [], kind == "new"
     g = lambda name, v, p=1.0: get(kind, name, v % 5, args, p)
     semis = lambda s: 2 ** (s / 12)
@@ -245,17 +257,28 @@ def combat_scene(kind, args, what, fam="", mat=""):
             ev.append((at, g("whoosh", i, 0.85), -8))
         ev += [(5.35, g("hurt", 0), -1, 1), (0.9, g("step_grass", 2), -6), (3.4, g("step_grass", 5), -6), (3.75, g("step_grass", 1), -6)]
         return ev
-    # The game's own timings: time between hits, contact, the finisher's contact, hits in the combo.
-    gap, c, fc, hits = {"longblade": (0.34, 0.134, 0.19, 4), "twinblades": (0.18, 0.076, 0.16, 6),
-                        "warhammer": (0.6, 0.386, 0.45, 3)}[fam]
+    if what == "blasts":
+        for i in range(2):
+            ev += [(0.1 + i * 1.6, g("fire_launcher", i), -6, 1), (0.65 + i * 1.6, g("blast_launcher", i), -2, 1), (0.66 + i * 1.6, g("hit_launcher", i), -6)]
+            ev += [(3.7 + i * 1.3, g("fire_lobber", i), -6, 1), (4.35 + i * 1.3, g("blast_lobber", i), -3, 1), (4.36 + i * 1.3, g("hit_lobber", i), -6)]
+        for i in range(5):
+            ev += [(6.7 + i * 0.375, g("fire_burner", i), -6, 1), (6.8 + i * 0.375, g("hit_burner", i), -5)]
+        return ev + [(8.3, g("kill", 1), -3, 1)]
+    gap, c, fc, hits = TIMES[fam]
 
     def combo(t, first, n, crit=-1, kill=False):
         for i in range(n):
             fin = i == hits - 1
             blow(ev, t, fc if fin else c, kind, args, fam, i + first, mat, semis(-2 if fin else i),
-                 heavy=fin or fam == "warhammer", crit=i == crit, kill=kill and i == n - 1)
+                 heavy=fin or fam == "warhammer", crit=i == crit, kill=kill and i == n - 1, old_swing=old_swing)
             t += gap * (1.6 if fin else 1.0)
         return t
+    if what == "arms":
+        mat = "flesh"
+        t = combo(0.1, 0, hits, crit=hits - 1) + 0.5
+        mat = "shell"
+        combo(t, 2, hits, crit=1, kill=True)
+        return ev
     ev += [(0.1 + 0.34 * i, g("step_grass", i), -4) for i in range(4)]
     t = combo(1.5, 0, hits, crit=hits - 1) + 0.35
     ev += [(t, g("whoosh", 1, 0.8), -9), (t + 0.3, g("block", 0), -3, 1)]          # it swings back: you block
@@ -312,6 +335,8 @@ def group(row):
         return "Already in the game, never judged"
     if row.startswith("scene:duel"):
         return "Whole fights"
+    if row.startswith("scene:arms"):
+        return "The other weapons"
     if row.startswith("scene:"):
         return "In context"
     if row in ("block", "parry", "hurt", "kill", "crit_ring"):
