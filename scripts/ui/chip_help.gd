@@ -28,10 +28,9 @@ static func effect_line(c: ChipDef) -> String:
 
 ## The card shown when a chip is highlighted.
 static func tooltip(c: ChipDef) -> String:
-	var lines: Array[String] = [effect_line(c), what(c), "Grade: %s (%d of 3)" % [Enums.GRADE_NAMES[c.grade], c.grade + 1]]
-	if c.grade < 2:
-		var nxt := ChipDef.make(c.family, c.grade + 1, c.element, c.trig)
-		nxt.glass = c.glass
+	var lines: Array[String] = [effect_line(c), what(c), "Grade: %s (%d of %d)" % [Enums.GRADE_NAMES[c.grade], c.grade + 1, Tuning.CHIP_GRADES]]
+	if c.grade < Tuning.CHIP_GRADES - 1:
+		var nxt := c.at_grade(c.grade + 1)
 		lines.append("Next grade, %s: %s" % [Enums.GRADE_NAMES[nxt.grade], nxt._describe_base()])
 	else:
 		lines.append("Top grade.")

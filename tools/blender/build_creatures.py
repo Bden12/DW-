@@ -2662,6 +2662,7 @@ BUILDERS = {
     "glimmerwick": monsters_deep.glimmerwick,
     "lode_warden": monsters_deep.lode_warden,
     "tolmarrow": monsters_knell.tolmarrow,
+    "bellwether": monsters_knell.bellwether,
 }
 
 

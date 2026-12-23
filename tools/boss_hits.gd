@@ -384,7 +384,10 @@ func _hard_moves() -> void:
 ## The Knellborn (step 427; `-- boss=knellborn`): each blow through `blow_on`, on the measured kits (BuildStages) that start Hard, Very Hard and
 ## Nightmare, at the level their floor meets them. Target: a third to a half of max HP for a big blow, a tenth to a fifth for a ring.
 const KNELL_MOVES := {"Tolmarrow": [["ring (each)", Tuning.KB_RING_BLOW], ["roll (each lane)", Tuning.KB_ROLL_BLOW], ["claw slam", 2.9], ["brine rain (each)", 1.9],
-	["tide cross (each arm)", 2.4], ["storm (off a safe tile)", 3.2]]}
+	["tide cross (each arm)", 2.4], ["storm (off a safe tile)", 3.2]],
+	"Bellwether": [["ring (each)", Tuning.KB_RING_BLOW], ["charge (each lane)", Tuning.KB_ROLL_BLOW], ["horn hook", 2.9], ["rot rain (each)", 1.5],
+	["roots (each)", 2.2], ["rot tide", 2.6], ["ghost ram / flock", 1.9]]}
+const KNELL_ZONE := {"Tolmarrow": [DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX], "Bellwether": [BlightrootHollow.ZONE_MIN, BlightrootHollow.ZONE_MAX]}
 
 
 func _knellborn() -> void:
@@ -399,8 +402,8 @@ func _knellborn() -> void:
 				var pc := PlayerController.new()
 				pc.setup(p, SliceContent.form(p.form_id))
 				pc.recompute_stats(true)
-				var lv := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, p.level, s.mode) + Tuning.KB_FLOOR_LEVELS + 3
-				var boss: Knellborn = Tolmarrow.new()
+				var lv := Difficulty.enemy_level(KNELL_ZONE[kind][0], KNELL_ZONE[kind][1], p.level, s.mode) + Tuning.KB_FLOOR_LEVELS + 3
+				var boss: Knellborn = SliceContent.make_enemy(kind)
 				boss.setup(kind, lv, Enums.Variant.NORMAL, 7, s.mode)
 				var hp: float = pc.stats.hp
 				var line := PackedStringArray()

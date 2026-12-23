@@ -27,6 +27,7 @@ const ROAR_TIME := 1.8
 const ROAR_PUSH := 8.0
 const RECOVER_TIME := 0.6
 const WALL_MARGIN := 2.6
+const PASS_OUT := 8.0            # m/s: how fast it slides you out from under it
 const POST_CLEAR := 2.8          # metres its middle keeps from a standing post
 const RAKE_REACH := 7.5
 const RAKE_ANGLE := 105.0
@@ -81,6 +82,7 @@ var _worn: Array[Node3D] = []
 var _layer_saved := 1
 var _last_at := Vector3.ZERO
 var _back := Vector3.ZERO       # metres it still backs off a post
+var _passing: Array = []        # players its rush has run over and who still stand in it (_pass_players)
 
 
 func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
@@ -421,6 +423,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	moves.tick(delta)
+	_pass_players()
 	pressure.tick(delta, true)
 	if stage not in [Stage.TOPPLED, Stage.ROAR] and break_gauge >= break_max and not moves.committed() and not under:
 		_topple()
@@ -474,6 +477,33 @@ func _tick_move(delta: float) -> void:
 			_turn_to(post, delta, 9.0)
 	elif _cur != null and _cur.beat == BossMove.Beat.TELL and _cur.id != "throw":
 		_turn_to(target.global_position, delta, 2.4)
+
+
+## A rush runs over whoever is in its lane and on, never carrying them into the wall (as the Knellborn's, step 434). Solid for each of
+## them again once they are clear; if it stops on top of them they slide out to the open side.
+func _pass_players() -> void:
+	if not is_inside_tree():
+		return
+	var rushing: bool = _cur is LaneRush and _cur.is_running() and (_cur as LaneRush).running
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p is PhysicsBody3D:
+			continue
+		if rushing:
+			if p not in _passing:
+				_passing.append(p)
+				add_collision_exception_with(p)
+		elif p in _passing:
+			var off := _flat(p.global_position - global_position)
+			if off.length() > body_radius + 0.7:
+				_passing.erase(p)
+				remove_collision_exception_with(p)
+			else:
+				var open_side := (center() - _flat(global_position)).normalized()
+				var out := off.normalized() + open_side * 0.6
+				if off.normalized().dot(open_side) < -0.3:      # between it and the wall: along the wall first
+					var along := open_side.cross(Vector3.UP)
+					out = along if off.dot(along) >= 0.0 else -along
+				move_shove(p, (out.normalized() if out.length() > 0.1 else Vector3.BACK) * PASS_OUT)
 
 
 ## Off the post: it tears itself loose and backs away, so its next lane has room.

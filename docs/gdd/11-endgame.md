@@ -86,7 +86,7 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 - Ascended weapons get cracked-crystal veins in their power's colour, never red (step 419, `ModelLibrary.VEIN_COLORS`; art README §7).
 - Armor that ascends gains an epithet but keeps its base name. List rows show the short form ("Oathblade Gamma +10, the Stormcaller"); the card has the full name.
 
-**Next, planned:** Delta chips and empowerment, more Wardens and the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md).
+**Next, planned:** chip empowerment (Delta chips themselves are built, GDD 06) and the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md).
 
 ## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,
@@ -191,4 +191,4 @@ co-op runs [their own records, never on the solo board].
 - **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.
 - **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is built (step 169; at the Blightwell since step 398, GDD 06); full corruption (above) is built (steps 405-406).
-- **Delta-grade chips**: from the Shardkeeper with Very Hard materials.
+- **Delta-grade chips**: built in step 433 (GDD 06).

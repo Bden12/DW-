@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"lode_warden", &"tolmarrow"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"lode_warden"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -282,6 +282,10 @@ const HIDES := {
 	&"astrarch": {
 		"main": [Color("7f93b8"), FUR, 0.6, 0.9, 0.0], "belly": [Color("f4f1e8"), FUR, 0.5, 0.9, 0.0], "dark": [Color("2c3856"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("f0d890"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"bellwether": {
+		"main": [null, FUR, 0.9, 0.95, 0.0], "belly": [Color("5c4a3e"), FUR, 0.8, 0.9, 0.0], "dark": [Color("33302a"), FUR, 0.7, 0.9, 0.0],
+		"accent": [Color("cdbb8c"), Vector3(6.0, 2.0, 6.0), 0.9, 0.7, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
+		"claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"tolmarrow": {
 		"main": [Color("5f8578"), Vector3(3.0, 1.4, 3.0), 0.9, 0.55, 0.35], "belly": [Color("8c7f74"), Vector3.ONE * 5.0, 0.9, 0.85, 0.0],
 		"dark": [Color("2c383c"), Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "accent": [Color("b08a4a"), Vector3.ONE * 4.0, 0.6, 0.35, 0.75],
@@ -1479,6 +1483,36 @@ func _r_tolmarrow() -> void:
 			part(p, "pill", Vector3(0.14, 0.4, 0.14), Vector3(0, -0.05, -0.18), dark, Vector3(-70, 0, 0))
 			part(p, "ball", Vector3(0.2, 0.17, 0.3), Vector3(0, -0.06, -0.42), main)
 		)
+
+
+## Bellwether (step 434) - the Rot Shepherd: a colossal ram, wool matted with root and rot over bare ribs, great curled horns, and its piece of the
+## bell hung before its chest (the part named "bellpiece" breaks off in the fight). Its forelegs are the arms. The game scales it x2.3.
+func _r_bellwether() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.36, 0.86, 0.62), "legs", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.4, 0.62, 0.52), Vector3(0.02 * s, 0.02, 0.0), main)
+		part(p, "pill", Vector3(0.15, 0.8, 0.15), Vector3(0.03 * s, -0.5, -0.02), dark)
+		part(p, "ball", Vector3(0.19, 0.14, 0.26), Vector3(0.03 * s, -0.8, -0.06), dark))
+	var h := hips_at(1.12)
+	part(h, "ball", Vector3(1.15, 1.05, 1.85), Vector3(0, 0.08, 0.0), main)
+	part(h, "ball", Vector3(0.95, 0.8, 0.8), Vector3(0, 0.36, -0.4), main)
+	part(h, "ball", Vector3(0.8, 0.5, 1.3), Vector3(0, -0.24, 0.0), belly)
+	part(h, "cyl", Vector3(0.95, 0.7, 0.95), Vector3(0, -0.42, -1.12), accent)                       # the bell
+	var hd := pivot(h, Vector3(0, 0.42, -0.98), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.44, 0.42, 0.66), Vector3(0, 0, -0.14), dark)
+	part(hd, "ball", Vector3(0.28, 0.26, 0.3), Vector3(0, -0.12, -0.42), belly)
+	eyes(hd, 0.05, Vector3(0.17, 0.05, -0.24), Vector3(0.6, 0.0, -1.0), 0.3, dark)
+	for side in [1.0, -1.0]:
+		part(hd, "ball", Vector3(0.3, 0.72, 0.72), Vector3(0.38 * side, 0.02, 0.1), accent)
+	limbs(h, Vector3(0.36, -0.1, -0.6), "arms", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.36, 0.6, 0.44), Vector3(0.0, -0.04, 0.0), main)
+		part(p, "pill", Vector3(0.15, 0.86, 0.15), Vector3(0.02 * s, -0.55, -0.02), dark)
+		part(p, "ball", Vector3(0.19, 0.14, 0.26), Vector3(0.02 * s, -0.95, -0.06), dark)
+		hand(p, Vector3(0, -0.92, -0.06), s))
+	var t0 := pivot(h, Vector3(0, 0.12, 0.92))
+	part(t0, "ball", Vector3(0.2, 0.36, 0.24), Vector3(0, -0.1, 0.08), main)
+	model.tail.assign([t0])
 
 
 ## Starstag (step 305, R4-09) — the Star guard: a tall, slender stag of pale blue-grey with a star-field

@@ -658,6 +658,11 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
   `tools/sovereign_run.gd [gems=keep] [shield=25] [echo=ignore]`; `render.sh screenshot_orrery out.png phase3`
   (`docs/art/orrery_phase3.png`). No new poses: echoes use the Royals' clips, the Sovereign its part A clips.
 
+## The Lode Warden (step 435; the Lantern Deep's boss, depth 12)
+Its design, phases and numbers are in [GDD 20](20-the-deep.md#the-lode-warden-look-and-fight-approved-by-the-owner-22-dec-2026-fight-and-hall-built-step-435).
+In one line: a magnet on its back that iron lamp-posts catch, so **every big opening costs you a light**; the breakable part is its five
+back lamps, each a safe circle once freed. Template rules kept: three phases (65 / 30%), break gauge, no adds, the Royals' hold on HP.
+
 ## The Knellborn (step 427, [PLAN-knellborn](../PLAN-knellborn.md)): the bosses of the second floors
 Four pieces of one great bell fell under the four dungeons, and something grew round each. They share one kit (`Knellborn`, `Knell`, `BellWound`, `PatternMove`), so each new
 one is a body, a signature and an arena. Level: their floor's +3. Base row Specimen Zero's: HP x`KB_HP_MULT` 7, blows x`KB_DMG_MULT` 1.75. The hold and topple rules are the Royals'
@@ -667,6 +672,7 @@ one is a body, a signature and an arena. Level: their floor's +3. Base row Speci
   phase; the HP bar shows the line to be above from the first toll on. Above it you always live.
 - **Bell-wounds:** a heavy blow comes back for 40% after 6 s unless you heal that much first (hatched on the HP bar). It never kills.
 - **They ring back:** each one borrows the signature of every *other* Knellborn you have beaten, from phase 2.
+- **A charge goes past you:** it hits whoever stands in its lane once and runs on; it never carries you along or pins you to the wall, and if it stops on top of you, you slide out from under it (`Knellborn._pass_players`, step 434).
 - **The bell piece** breaks in its openings: later shells are 30% thinner, and the kill pays one more roll and shard.
 
 ![Tolmarrow's Knell: the shell, the first ring, the line to stay above and a wound on the HP bar](../art/knell_tolmarrow.png)
@@ -678,3 +684,19 @@ A colossal hermit crab in a green bronze bell. Water. It walks to you between mo
 - **Phase 2:** the water rises at the walls and rings come in pairs. **Phase 3:** its rolls leave deep water, and the storm grid comes down while it tolls.
 - **Numbers** (`tools/boss_hits.gd -- boss=knellborn`; a build at the start of its mode, expected kit): Hard / Very Hard / Nightmare: ring 27 / 27 / 33% of max HP, roll 48 / 49 / 60%, slam 51 / 52 / 64%,
   storm 57 / 58 / 71%. Length (`tools/royal_run.gd`, Lv 63 Hard): 154 s at 1500 damage a second, 106 s at 3000, 96 s at 6000; the bot's run took 117 s.
+
+### Bellwether, the Rot Shepherd (the Wether Barrow, step 434)
+A colossal ram that led its flock down and never let it leave: wool gone to felt and root, ribs open on a cold light, a shepherd's crook still in its back, its piece of the bell hung before its
+chest where the steep camera sees it. Dark. It walks to you between moves.
+
+![Bellwether's Knell in the Wether Barrow](../art/knell_bellwether.png)
+
+- **The Drive** (signature): three charges, each lane drawn where you are then; the last leaves its horns in the wall (opening). From phase 2 a red ghost ram (the pale blue lambs of the puzzles are friends; these hurt) runs a second lane beside each one, a beat
+  later: dodge to the other side. As an echo: two charges, always with the ghost. **Horn hook:** a wide cone in front; the horns stay in the turf (opening).
+- Shared with the Matriarch: **poison rain** (two falls), **root lines** (a fan, then the ground between), **the Rot Tide** from phase 2 (the half of the hall you stand in, then the other: cross the middle
+  once the first has gone). Rain and tide poison.
+- **Phase 2, the Rot:** the ground sours where it walks and charges (at most 9 pools, 9 s each): don't be led in circles. **Phase 3, the Lost Flock:** its dead cross the hall wall to wall with a gap two lanes wide, then
+  again from the other side with the gap two lanes over; and once more while it tolls. They are lanes, not adds.
+- **Echoes are real both ways** now: Tolmarrow drives on its feet, claw first; Bellwether runs Tolmarrow's roll with its head down.
+- **Numbers** (the same tools and kits as Tolmarrow's): Hard / Very Hard / Nightmare: ring 23 / 24 / 29% of max HP, charge 42 / 43 / 52%, hook 45 / 46 / 56%, tide 40 / 41 / 50%, a ghost or the flock
+  29 / 30 / 37%. Length (Lv 73 Hard): 172 s at 1500 damage a second, 109 s at 3000, 95 s at 6000.

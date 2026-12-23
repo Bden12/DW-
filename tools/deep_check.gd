@@ -477,6 +477,19 @@ func _gate_run() -> void:
 	await _wait(func(): return b.stage == LodeWarden.Stage.IDLE, 8.0)
 	var gaps: Array = range(4).map(func(i): return snappedf(b.global_position.distance_to(h.post_at(i)), 0.1))
 	_ok(gaps[hung] > 6.0 and gaps.min() >= LodeWarden.POST_CLEAR - 0.1, "it tears loose of post %d and backs off, clear of the others (%s m)" % [hung, gaps])
+	# In the open lane, standing still: it runs you over and on.
+	b.moves.cancel_all()
+	b._idle(5.0)
+	b.global_position = h.global_position + Vector3(0, 0, -8)
+	_stand(h.global_position + Vector3(0, 0, 0.5))
+	await _frames(2)
+	b.target = p
+	b.use("rush")
+	ok = await _wait(func(): return not (b._cur is LaneRush), 8.0)
+	await _wait(func(): return false, 1.5)
+	var moved: float = p.global_position.distance_to(h.global_position + Vector3(0, 0, 0.5))
+	_ok(ok and moved < 6.0 and p.global_position.distance_to(b.global_position) > b.body_radius and d.seg.rock.edge_distance(p.global_position.x, p.global_position.z) < -0.5,
+		"a rush runs over you, not into the wall with you (you moved %.1f m, it is %.1f m off)" % [moved, p.global_position.distance_to(b.global_position)])
 	# The Pull.
 	b.hp = b.max_hp * 0.6
 	ok = await _wait(func(): return b.phase == 2, 40.0, behind)

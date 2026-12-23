@@ -213,7 +213,7 @@ func test_chip_upgrade_fuses_duplicates() -> void:
 	eq(p.shards_carried, 500)
 	eq(p.inventory.chip_count(&"keen_0"), 0)
 	eq(p.inventory.chip_count(&"keen_1"), 1)
-	check(Shardkeeper.chip_upgrade_cost(ChipDef.make(ChipDef.Family.KEEN, 2)).is_empty(), "Gamma is the top")
+	check(Shardkeeper.chip_upgrade_cost(ChipDef.make(ChipDef.Family.KEEN, 3)).is_empty(), "Delta is the top")
 
 
 func test_loot_factory_kinds_and_rolls() -> void:

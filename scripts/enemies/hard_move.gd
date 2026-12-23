@@ -34,6 +34,8 @@ const DATA := {
 		"clips": ["tm_call", "tm_slam", "tm_ready"], "reach": 18.0},
 	"Lode Warden": {"shape": HardStrike.Shape.RINGS, "name": "Aftershock!", "element": Enums.Element.GROUND, "col": Color(1.0, 0.72, 0.36),
 		"clips": ["lw_raise", "lw_slam", "lw_ready"], "reach": 18.0},
+	"Bellwether": {"shape": HardStrike.Shape.LANES, "name": "Stampede!", "element": Enums.Element.DARK, "col": Color(0.62, 0.86, 1.0),
+		"clips": ["be_rear", "be_hook", "be_ready"]},
 	"Zenith Sovereign": {"shape": HardStrike.Shape.LANES, "name": "Zenith cross!", "element": Enums.Element.NEUTRAL, "col": Color(1.0, 0.92, 0.6),
 		"clips": ["zv_raise", "zv_strike", "zv_ready"], "step": 2},
 }

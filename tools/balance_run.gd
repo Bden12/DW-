@@ -176,7 +176,7 @@ func _track(player: PlayerController) -> void:
 		var id: int = e.get_instance_id()
 		if _seen.has(id):
 			continue
-		var rec := {"kind": e.kind, "v": e.variant, "lv": e.level, "area": area, "hp": e.max_hp,
+		var rec := {"kind": e.kind, "v": e.get("variant"), "lv": e.level, "area": area, "hp": e.max_hp,
 			"first": -1.0, "t": -1.0, "hits": 0, "top": 0.0}
 		_seen[id] = rec
 		var lv: Array = _enemy_levels.get(area, [999, 0])

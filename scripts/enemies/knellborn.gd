@@ -54,6 +54,8 @@ var uses := {}
 
 var _anchored := false
 var _cur: BossMove
+const PASS_OUT := 8.0   # m/s; faster than a walk, so walking in never holds you there
+var _passing: Array = []   # players it has run through and who still stand in it (_pass_players)
 var _stage_t := 0.0
 var _attack_timer := 2.0
 var _move_index := 0
@@ -130,6 +132,7 @@ static func echoes_for(p_kind: String, kills: Dictionary) -> Array:
 static func signature(p_kind: String, who: Knellborn) -> BossMove:
 	match p_kind:
 		"Tolmarrow": return Tolmarrow.bell_roll(who, 2)
+		"Bellwether": return Bellwether.drive(who, 2, true)
 	return null
 
 
@@ -385,6 +388,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	moves.tick(delta)
+	_pass_players()
 	pressure.tick(delta, true)
 	_tick_arena(delta)
 	if stage not in [Stage.TOPPLED, Stage.ROAR, Stage.KNELL] and break_gauge >= break_max and not moves.committed():
@@ -425,6 +429,33 @@ func _tick_move(delta: float) -> void:
 		_turn_to(global_position + (_cur as LaneRush).dir * 4.0, delta, 12.0)
 	elif _cur != null and _cur.beat == BossMove.Beat.TELL:
 		_turn_to(target.global_position, delta, 2.6)
+
+
+## A body at a run isn't a wall: it hits whoever stands in its lane and goes on past, instead of carrying them along and pressing them into the far wall
+## (step 434). Solid for each of them again once they are clear of it.
+func _pass_players() -> void:
+	if not is_inside_tree():
+		return
+	var rushing: bool = _cur is LaneRush and _cur.is_running() and (_cur as LaneRush).running
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p is PhysicsBody3D:
+			continue
+		if rushing:
+			if p not in _passing:
+				_passing.append(p)
+				add_collision_exception_with(p)
+		elif p in _passing:
+			var off := _flat(p.global_position) - _flat(global_position)
+			if off.length() > body_radius + 0.7:
+				_passing.erase(p)
+				remove_collision_exception_with(p)
+			else:   # it stopped on top of them: out from under it, to the open side
+				var open_side := (_flat(center) - _flat(global_position)).normalized()
+				var out := off.normalized() + open_side * 0.6
+				if off.normalized().dot(open_side) < -0.3:   # behind it, against the wall: along the wall first
+					var along := open_side.cross(Vector3.UP)
+					out = along if off.dot(along) >= 0.0 else -along
+				move_shove(p, (out.normalized() if out.length() > 0.1 else Vector3.BACK) * PASS_OUT)
 
 
 func _walk(delta: float) -> void:
