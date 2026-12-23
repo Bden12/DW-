@@ -140,6 +140,7 @@ var map_rects: Array = []
 var exit_door: DungeonDoor
 var _extra_index := 0
 ## Creeping floor (B13b): the hazards that may grow a copy, the copies left, and the clock.
+var borrowed: Array[FloorHazard] = []   # what Borrowed floor laid
 var _spread_sources: Array = []
 var _spread_left := 0
 var _spread_t := 0.0
@@ -740,6 +741,11 @@ func _corridor_cells(avoid: Array[Vector3], gap: float) -> Array[Vector2i]:
 	return out
 
 
+## Cells for Borrowed floor when the passages are full (a second floor's hub, step 452).
+func _mix_ground(_avoid: Array[Vector3]) -> Array[Vector2i]:
+	return []
+
+
 ## Borrowed floor (B13b): a few of the other dungeon's hazards on plain corridor cells, far from the
 ## mouth, the doors and everything else on the floor. They warn like any hazard (GDD 14).
 func _mix_hazards() -> void:
@@ -751,6 +757,9 @@ func _mix_hazards() -> void:
 		avoid.append_array(dressing.prop_points)
 	var cells := _corridor_cells(avoid, 9.0)
 	Distortion._shuffle(cells, rng)
+	var more := _mix_ground(avoid)
+	Distortion._shuffle(more, rng)
+	cells.append_array(more)
 	var placed: Array[Vector3] = []
 	for cell in cells:
 		if placed.size() >= Tuning.DISTORT_MIX_COUNT[mode] or kinds.is_empty():
@@ -762,6 +771,7 @@ func _mix_hazards() -> void:
 		var sz := Vector2.ZERO if kind == FloorHazard.Kind.GEYSER else Vector2.ONE * TileLayout.CELL
 		var h := _hazard(kind, at, sz, rng.randf() * 3.0)
 		h.rest_mult = distortion.hazard_rest_mult()
+		borrowed.append(h)
 		placed.append(at)
 
 
