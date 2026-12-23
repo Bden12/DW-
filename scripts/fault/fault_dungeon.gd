@@ -20,26 +20,35 @@ var plan := {}
 var sources: Array[StringName] = [DrownedSpire.ID]
 var warden_room: AmbushRoom
 var gate: LeverGate
+var star_map: StarMap   # the Astrarch's floor, when it is the Warden
 var _source_of := {}      # room id -> source
 var _tally := {}          # room id -> [Elites, Super Elites] down since its gates last shut
 var _checkpoint := Vector3.INF
 
 
 ## Before it enters the tree: `tier`, the seed everything is rolled from, and the dungeons it may borrow from.
-func prepare(tier: int, seed_value: int, p_sources: Array[StringName]) -> void:
+## `wardens`: who may end it (empty = any those dungeons bring).
+func prepare(tier: int, seed_value: int, p_sources: Array[StringName], wardens: Array[StringName] = []) -> void:
 	mode = OverloadLadder.BASE_MODE
 	overload = tier
 	sources = p_sources
 	rng.seed = seed_value
-	plan = FaultMap.make(seed_value, sources)
+	plan = FaultMap.make(seed_value, sources, Tuning.FAULT_ROOMS, wardens)
 	fault = FaultRun.new(tier, plan.rooms.size())
+	fault.warden = warden().title
+	boss_title = "Fault Warden\n%s" % warden().title
 	theme = FaultRooms.theme(plan.look)
+	theme.room_lights[FaultMap.WARDEN] = warden().light
+
+
+## Its Warden's row (FaultWardens.DATA).
+func warden() -> Dictionary:
+	return FaultWardens.row(plan.warden)
 
 
 func _init() -> void:
 	dungeon_id = &"fault"
 	dungeon_name = NAME
-	boss_title = "Fault Warden\nSpire Leviathan"
 
 
 func _build() -> void:
@@ -89,16 +98,16 @@ func _build() -> void:
 		dressing = DungeonDressing.build(self, layout, theme, _keep_clear(), rng.randi())
 
 
-## The Fault Warden (GDD 18, the Leviathan as in its own hall) with the run's twist. Set as each one spawns, so a
-## Warden met again after a fall has it too.
+## The Fault Warden (GDD 18, as in its own hall) with the run's twist and its share of HP. Set as each one spawns, so a
+## Warden met again after a fall has them too.
 func _build_warden() -> void:
 	warden_room = _ambush(FaultMap.WARDEN, &"boss", [
-		[{"kind": "Spire Leviathan", "count": 1, "at": Vector3.ZERO, "variant": Enums.Variant.NORMAL}]], "boss")
+		[{"kind": warden().kind, "count": 1, "at": warden().start, "variant": Enums.Variant.NORMAL}]], "boss")
 	warden_room.level_bonus = 3
-	warden_room.enemy_spawned.connect(func(e):
-		if e is SpireLeviathan:
-			(e as SpireLeviathan).twist = plan.twist)
-	CrownChamber.build(self, warden_room.position, theme)
+	warden_room.enemy_spawned.connect(func(e): FaultWardens.ready_for_fault(e, plan.warden, plan.twist))
+	match warden().kind:   # the others bring their own floor
+		"Spire Leviathan": CrownChamber.build(self, warden_room.position, theme)
+		"Astrarch": star_map = StarMap.build(self, warden_room.position)
 	rooms.append(warden_room)
 
 
@@ -163,6 +172,12 @@ func _on_cleared(r: AmbushRoom) -> void:
 				x.set_physics_process(false)
 		gate.open()
 	meter_changed.emit(full)
+
+
+## The Astrarch turns its stars (TestArena passes it on).
+func set_arena_angle(turn: float) -> void:
+	if star_map != null:
+		star_map.set_angle(turn)
 
 
 # --- Per dungeon ------------------------------------------------------------------------------------

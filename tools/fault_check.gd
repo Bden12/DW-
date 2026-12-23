@@ -3,14 +3,15 @@ extends SceneTree
 ## Warden, the key, the way home, a save, a late run, walking out, and the Gate Disk. Enemies are felled by script: this
 ## checks the plumbing, not the fight.
 ## Run both parts side by side: $GODOT --headless --fixed-fps 60 --path . --script res://tools/fault_check.gd -- run
-## and the same with -- late.
+## and the same with -- late, and -- run warden=crucible (or starfall_sanctum) for another Warden.
 
 const TIER := 3
 var arena
 var p: PlayerController
 var fails := 0
 var late := "late" in OS.get_cmdline_user_args()
-var SAVE := "user://fault_check_%s.json" % ("late" if late else "run")
+var who := &"drowned_spire"
+var SAVE := "user://fault_check_%d.json" % OS.get_process_id()
 
 
 func _ok(cond: bool, what: String) -> void:
@@ -20,9 +21,13 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("warden="):
+			who = StringName(a.trim_prefix("warden="))
 	SaveService.erase(SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SAVE
+	arena.forced_warden = who
 	root.add_child(arena)
 	_run.call_deferred()
 
@@ -135,12 +140,13 @@ func _run() -> void:
 		n += 1
 	_ok(f.fault.state == FaultRun.State.WARDEN and f.gate.is_open, "the meter wakes the Warden")
 	_stand(f.warden_room.global_position + Vector3(0, 0.1, 11))
-	var boss: SpireLeviathan
+	var boss: Enemy
+	var pay := [pr.quests_done.duplicate(), pr.kills.duplicate()]
 	for i in 3000:
 		await physics_frame
 		_heal()
-		boss = get_first_node_in_group(f.warden_room.group_name()) as SpireLeviathan
-		if boss != null and boss._anchored:
+		boss = get_first_node_in_group(f.warden_room.group_name()) as Enemy
+		if boss != null and boss.get("_anchored"):
 			break
 	_ok(boss != null and boss.overload == TIER and boss.twist == f.plan.twist and boss.mode == Enums.Mode.NIGHTMARE,
 		"the Warden is on the tier with its twist (%s)" % f.plan.twist)
@@ -154,12 +160,32 @@ func _run() -> void:
 			break
 		if seen.is_empty() or seen[-1] != boss.stage:
 			seen.append(boss.stage)
-		if boss.stage == SpireLeviathan.Stage.SUBMERGED and SpireLeviathan.Stage.STRANDED in seen:
+		if boss is SpireLeviathan and boss.stage == SpireLeviathan.Stage.SUBMERGED and SpireLeviathan.Stage.STRANDED in seen:
 			break
-	_ok(SpireLeviathan.Stage.LUNGE in seen and SpireLeviathan.Stage.STRANDED in seen and seen[-1] == SpireLeviathan.Stage.SUBMERGED,
-		"it fights here, a whole loop: %s" % [seen.map(func(x): return SpireLeviathan.Stage.keys()[x])])
+		if boss is SpecimenZero and boss.stage == SpecimenZero.Stage.IDLE and SpecimenZero.Stage.VENT in seen and SpecimenZero.Stage.LUNGE in seen:
+			break
+		if boss is Astrarch and boss.starfalls > 0 and boss.line_runs > 0 and boss.comet_runs > 0:
+			break
+	if boss is SpecimenZero:
+		_ok(SpecimenZero.Stage.SWEEP in seen and SpecimenZero.Stage.VENT in seen and SpecimenZero.Stage.LUNGE in seen and boss.phase >= 2 and boss.rails.size() == 2,
+			"it fights here, sweep to vent and a lunge, in the Breach: %s" % [seen.map(func(x): return SpecimenZero.Stage.keys()[x])])
+		boss.hp = boss.max_hp * 0.6
+		await _frames(5)
+		_ok(boss.gates_done == 0 and boss.gate_adds == null, "no elite gate")
+	elif boss is Astrarch:
+		_ok(boss.starfalls > 0 and boss.line_runs > 0 and boss.comet_runs > 0 and boss.phase >= 2 and f.star_map != null and f.star_map.nodes[0].position.distance_to(
+			boss.node_points()[0]) < 0.5, "it fights here, all three moves, its stars turning with it")
+	else:
+		_ok(SpireLeviathan.Stage.LUNGE in seen and SpireLeviathan.Stage.STRANDED in seen and seen[-1] == SpireLeviathan.Stage.SUBMERGED,
+			"it fights here, a whole loop: %s" % [seen.map(func(x): return SpireLeviathan.Stage.keys()[x])])
+	boss.set(f.warden().part, true)
 	_ok(await _clear(f.warden_room), "the Warden falls")
 	await _frames(5)
+	var id := BossUniques.boss_for_kind(f.warden().kind)
+	_ok(pr.kills.get(id, 0) == pay[1].get(id, 0) + 1 and pr.kills.get(f.warden().counter, 0) == 1, "its counters move once")
+	_ok(var_to_str(pr.quests_done) == var_to_str(pay[0]) and not pr.inventory.materials.has(Tuning.STAR_SEAL), "no seal, no story flag")
+	var cores: int = arena.get_children().filter(func(n): return n is Pickup and str(n.loot.get("item", "")) == str(f.warden().core.item)).size()
+	_ok(cores == 2, "two cores for a broken part (%d)" % cores)
 	_ok(f.fault.gained == 3 and pr.fault_key == TIER + 3 and pr.fault_best == TIER, "the key climbs three tiers, once")
 	_ok(f.portal != null, "a portal opens")
 	_ok(var_to_str(pr.dungeon_records) == records and OverloadLadder.best_any(pr) == 0, "no dungeon record, no Overload best")

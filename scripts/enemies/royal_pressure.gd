@@ -16,8 +16,7 @@ var boss: Enemy
 var kinds: Array = []
 var element: int = Enums.Element.NEUTRAL
 var phase_moves := 0
-## Moves it must finish in a phase before its HP can pass the end of it (the Knellborn ask for more).
-var phase_min := Tuning.RP_PHASE_MOVES
+var hold_moves: int = Tuning.RP_PHASE_MOVES   # moves a phase must see; fewer against a Fault's clock (FaultWardens)
 var since_topple := 99
 var adds: Array[BossAdds] = []
 var calls := 0          # add waves called (tests, tools)
@@ -66,14 +65,14 @@ func gauge_open() -> bool:
 ## The HP a blow can't take it below right now. A point above a threshold until the phase's moves are done, so the phase can't
 ## turn early; then the threshold after it, so one great blow never skips a phase.
 func hp_floor() -> float:
-	var next: int = boss.phase if phase_moves < phase_min else boss.phase + 1
+	var next: int = boss.phase if phase_moves < hold_moves else boss.phase + 1
 	if next < boss.PHASE_HP.size():
 		return boss.max_hp * float(boss.PHASE_HP[next]) + 1.0
 	return boss.max_hp * Tuning.RP_LAST_HOLD if next == boss.PHASE_HP.size() else 0.0
 
 
 func holding() -> bool:
-	return phase_moves < phase_min and boss.hp <= hp_floor() + 0.5
+	return phase_moves < hold_moves and boss.hp <= hp_floor() + 0.5
 
 
 ## A held Royal attacks at once: the quiet between its moves shrinks, so the hold is short and dangerous.

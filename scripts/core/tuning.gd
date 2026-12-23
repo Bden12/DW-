@@ -347,7 +347,7 @@ const RP_STRIKE_BLOW := 1.4
 ## x KB_DMG_MULT; an opening takes x KB_OPEN_MULT and its gauge x KB_OPEN_GAUGE; the gauge is KB_BREAK_SHARE of the base HP (x KB_BREAK_GROWTH
 ## a topple), the bell piece KB_BELL_SHARE. KB_GAP: the quiet between moves by phase.
 const KB_HP_MULT := 7.0
-const KB_PHASE_MOVES := 4               # moves it finishes in a phase before its HP can pass the end of it (RoyalPressure.phase_min)
+const KB_PHASE_MOVES := 4               # moves it finishes in a phase before its HP can pass the end of it (RoyalPressure.hold_moves)
 const KB_DEF_MULT := 1.3
 const KB_DMG_MULT := 1.75
 const KB_OPEN_MULT := 1.5
@@ -1704,6 +1704,8 @@ const FAULT_BONUS_CAP := 0.06
 const FAULT_TIER_SHARES := [0.2, 0.4]
 ## A Distorted clear on Nightmare is worth a key of its distortion value over this.
 const FAULT_KEY_DISTORT := 3
+## Step 426: moves a Royal Warden's phase must see before it can end (RP_PHASE_MOVES in its own hall): the hold must not eat the clock.
+const FAULT_HOLD_MOVES := 1
 ## Step 410 (docs/PLAN-top-tier.md D3, D7): a Fault closed inside the clock at this tier or higher pays one Faultglass, and
 ## every FAULT_CACHE_EVERY-th of them a themed cache: one Mythic in a theme you pick, always of FAULT_CACHE_GRADE.
 const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier 10 (GDD 09)

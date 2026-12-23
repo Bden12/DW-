@@ -143,7 +143,7 @@ func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: 
 	set_stats(stats)
 	if model:
 		model.scale = Vector3.ONE * model_scale()
-	pressure.phase_min = Tuning.KB_PHASE_MOVES
+	pressure.hold_moves = Tuning.KB_PHASE_MOVES
 	break_max = max_hp / Tuning.KB_HP_MULT * Tuning.KB_BREAK_SHARE   # of the base HP: the tankier body doesn't stretch topples
 	bell_max = max_hp / Tuning.KB_HP_MULT * Tuning.KB_BELL_SHARE
 	bell_hp = bell_max
