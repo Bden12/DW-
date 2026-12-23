@@ -2,7 +2,7 @@
 Branch: a new `claude/<topic>` from main (steps 427 and 434, rows K1 and K2, are merged)
 Model/effort suggested: big, because each floor is a new boss, three new puzzles and a look of its own
 ## Done (verified)
-- K1: the shared kit, the Sunken Belfry, Tolmarrow. K2: the Wether Barrow, Bellwether - @@CHECKS@@
+- K1: the shared kit, the Sunken Belfry, Tolmarrow. K2: the Wether Barrow, Bellwether - unit 2039 tests, 0 failures; `--split` and `--region gloamfen` all PASS; `--at below` 11 PASS on both floors; hitbox audit 0 flagged
 ## Not done / rough
 - K3 Strike Floor + Klaxon, K4 Nadir + Vesper + The Whole Bell, K5 the Knellborn in other modes (`docs/PLAN-knellborn.md`)
 - Nobody has played the Barrow as a person: how hard the flock is to herd, how long the lanterns' slabs should glow (`GraveLanterns.GLOW`), and Bellwether's flock lanes are best guesses
