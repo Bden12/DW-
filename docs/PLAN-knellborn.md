@@ -35,7 +35,7 @@ Region 4's three sanctums get no second floor (one per area). They can get one l
 - **They carry their own arena:** a centre and a half-size in, everything else built by the boss, so Faults, the Wager and later modes can take them.
 
 ## 3. What all four floors share
-- **Way in:** the dungeon's boss falls on Hard or up (a plain run: not Distorted, not Overload, for now): a stair opens beside the return portal. "Yes"
+- **Way in:** the dungeon's boss falls on Hard or up (any run; a Distorted or Overload one goes on as one below, step 452): a stair opens beside the return portal. "Yes"
   sweeps up the loot, writes the dungeon's clear, and builds the floor. Its own records id, timer and best time.
 - **Three chimes.** The boss door is a gate with three locks. Each puzzle ends at a hand-bell; ringing all three opens it. Any order.
 - **Shrine on arrival** (a fall never costs the climb down), a second before the boss. No Gate Disk; the way out leads to camp.
@@ -82,4 +82,11 @@ A bell tower built downwards. Green bronze, drowned stone, ropes going up into t
 | K2 | **The Wether Barrow and Bellwether** | built (step 434) |
 | K3 | **The Strike Floor and Klaxon** | built (step 438) |
 | K4 | **The Nadir and Vesper**, The Whole Bell | built (step 445) |
-| K5 | Knellborn in other modes: Fault Wardens (after PLAN-faults-2 C2), Distorted and Overload runs of the floors | |
+| K5 | Knellborn in other modes: Fault Wardens (after PLAN-faults-2 C2), Distorted and Overload runs of the floors | built (step 452) |
+
+## 8. For a playtest (best guesses nobody has played as a person)
+- The Barrow: how hard the flock is to herd, the lanterns' glow (`GraveLanterns.GLOW`). The Strike Floor: how long the Test Circuit takes to read, the Hammer Line's three tempos
+  (`HammerLine.STRETCHES`), how busy Klaxon's phase 3 is (`Tuning.KB_METRONOME`). The Nadir: how long the bridge's glass stays lit (`UnseenBridge.GLOW`), whether "folded" is understood,
+  the Eclipse Walk's grace (`EclipseWalk.GRACE`), how dark Lights Out is (`Tuning.DISTORT_DARK_LIGHT`, shared with the Distorted "dark" rule).
+- Distorted floors (step 452): the Grave Lanterns under Lanternlight, and a hub with borrowed hazards in it.
+- Fight lengths on their own floors at 1500 damage a second: Bellwether 172 s, Klaxon 195 s, Vesper 211 s. Rank times are provisional (`Records.TIMES`).

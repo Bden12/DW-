@@ -4,7 +4,7 @@ extends SceneTree
 ##   view: a room's letter on the floor's map (Q H P C ...), `X+dx+dz` off its middle, `stair` (the way down in the boss hall above),
 ##   `locks` / `lockslow` (the Belfry's tides), `boss` (the Knellborn waking), `knell` (mid-Knell).
 ##   `flock` / `lamps` / `ways` (the Barrow's three puzzles, awake); `circuit` / `belts` / `hammers` (the Strike Floor's); `glass` / `folded` / `rings` / `eclipse` (the Nadir's).
-##   DIST=26 PITCH=50 pull the camera back. Enemies are kept out of every view but the boss's.
+##   DISTORT=darkness,hazard_mix renders the floor Distorted. DIST=26 PITCH=50 pull the camera back. Enemies are kept out of every view but the boss's.
 
 var arena: Node
 var out_dir := ""
@@ -60,6 +60,13 @@ func _process(_delta: float) -> bool:
 			t = 10
 			_put(player, s.global_position + Vector3(3.0, 0, 5.0))
 			return false
+		if OS.get_environment("DISTORT") != "":   # the floor as a Distorted run meets it
+			var d := Distortion.new()
+			d.dungeon_id = arena.dungeon.dungeon_id
+			d.mode = arena.dungeon.mode
+			for m in OS.get_environment("DISTORT").split(","):
+				d.mods.append(StringName(m))
+			arena.dungeon.distortion = d
 		UnderTrip.go_down(arena, player)
 		_next(player)
 		return false
