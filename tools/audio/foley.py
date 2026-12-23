@@ -320,7 +320,7 @@ def combat(F, rng, name, variant):
         lay(pool("wet_squish/", dur=(0.05, 1), top=14), 0.6, 0.01, hp=500, length=0.25, tau=0.1)
         add(o, F.noise_burst(rng, n, 4000, 15000, 0.16, 0.02), 0.02, 0.16)
     elif name == "hit_burner":       # fire catching on it
-        lay(pool("flare/"), 0.8, pitch=1.2, hp=300, length=0.4, tau=0.13)
+        lay(pool("flare/"), 0.8, pitch=1.2, hp=300, length=0.3, tau=0.08)
         lay(pool("wet_towel/", dur=(0.2, 1)), 0.4, pitch=1.1, hp=250, lp=3500, tau=0.06)
         add(o, F.particles(rng, n, 0.01, 0.35, 34, 1500, 7000, 0.0003, 0.0012, front=1.5), 0.0, 0.3)
     elif name == "fire_launcher":    # a tube's cough, a mortar lift, the round hissing off
@@ -332,12 +332,12 @@ def combat(F, rng, name, variant):
         lay(pool("wood_hit_05", "wood_hit_07", "wood_hit_08", "wood_hammer_02"), 0.8, pitch=1.15, hp=150, tau=0.06)
         lay(pool("Heavy Arrow Pass", "Bolt Passby", dur=(0.15, 1), top=12), 0.25, 0.05, pitch=0.7, hp=500, length=0.35, tau=0.18)
     elif name == "fire_burner":      # gas catching, a gout, a flicker
-        lay(pool("flare/"), 0.9, pitch=j(0.75, 0.12), hp=180, length=0.7, tau=0.24)
+        lay(pool("flare/"), 0.9, pitch=j(0.75, 0.12), hp=180, length=0.4, tau=0.1)
         m = int(0.6 * SR)
         fc = 250 + 2600 * (1 - np.exp(-F.tt(m) / 0.03))
-        body = F.svf(F.pink(rng, m), fc, 0.8, "low") * F.env(m, 0.02, 0.17) * (1 + 0.5 * F.lp(F.white(rng, m), 25, 1) / 2)
+        body = F.svf(F.pink(rng, m), fc, 0.8, "low") * F.env(m, 0.02, 0.1) * (1 + 0.5 * F.lp(F.white(rng, m), 25, 1) / 2)
         add(o, F.norm(F.hp(body, 110, 2)), 0.0, 0.7)
-        add(o, F.particles(rng, n, 0.05, 0.5, 34, 1500, 7000, 0.0003, 0.001, front=1.4), 0.0, 0.2)
+        add(o, F.particles(rng, n, 0.05, 0.4, 26, 1500, 7000, 0.0003, 0.001, front=1.8), 0.0, 0.2)
     elif kind == "blast":
         # The explosion: a real charge going off, its roll, then what it threw coming down.
         big = what == "launcher"

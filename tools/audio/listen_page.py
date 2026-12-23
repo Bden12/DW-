@@ -386,9 +386,18 @@ def main():
         r = {"g": group(row), "id": rid, "label": label(row), "note": notes.get(row, "")}
         now = row.startswith("now:")
         r["now"] = now
+        old_level = None
         for kind in ("old", "new"):
             s = None if now and kind == "new" else sequence(kind, row[4:] if now else row, args, rng)
-            r[kind] = write_mp3(mix(s[0], s[1], rng, kind == "new" and row.startswith("scene:")), os.path.join(args.out, "audio", "%s_%s.mp3" % (rid, kind)), tmp) if s else None
+            o = mix(s[0], s[1], rng, kind == "new" and row.startswith("scene:")) if s else None
+            if s and row.startswith("scene:"):
+                # Judged on sound, not volume: a louder "new" is turned down to the old one's overall level.
+                level = F.foley.heard_db(o, 9e9)
+                if kind == "old":
+                    old_level = level
+                elif old_level is not None:
+                    o = o * 10 ** (min(0.0, old_level - level) / 20)
+            r[kind] = write_mp3(o, os.path.join(args.out, "audio", "%s_%s.mp3" % (rid, kind)), tmp) if s else None
         rows.append(r)
         print("%-24s old %s" % (row, "yes" if r["old"] else "none"))
     os.remove(tmp)
