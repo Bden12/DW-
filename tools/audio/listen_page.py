@@ -49,7 +49,11 @@ F.foley.WAITING = ()   # the page is where waiting sounds get judged
 SR = F.SR
 HEAVY = {"greatblade", "warhammer", "mace", "flail", "lance", "breakers"}
 # A new name that takes over a moment another sound covers today: what "Old" plays for it.
-OLD_AS = {"status_burn": ("status_on", 1.0), "status_bleed": ("status_on", 1.0), "buff_self": ("status_on", 1.15), "status_spark": ("status_shock", 1.0)}
+OLD_AS = {"status_burn": ("status_on", 1.0), "status_bleed": ("status_on", 1.0), "buff_self": ("status_on", 1.15), "status_spark": ("status_shock", 1.0),
+          # Step 412: what one thud and one pop used to play for, at the pitch they played.
+          "slam_heavy": ("hit_blunt", 0.57), "slam_light": ("hit_blunt", 0.7), "slam_water": ("hit_blunt", 0.85), "beast_roar": ("hit_blunt", 0.5),
+          "jaw_snap": ("hit_crush", 0.8), "strike_metal": ("hit_blunt", 1.45), "strike_wood": ("hit_blunt", 1.3),
+          **{"hit_spell_" + e: ("hit_shot", 1.0) for e in ("fire", "water", "thunder", "dark", "ground")}}
 _cache = {}
 
 
@@ -181,6 +185,9 @@ SCENES = {
     "st_sword": (("Your hits set Burn, Bleed, Chill into Numb, Shock into a Jolt, Exposed", "statuses", "longblade"), 0),
     "st_daggers": (("Fast daggers stacking Poison, then Shock into a Jolt", "statuses", "twinblades"), 0),
     "st_you": (("Enemies hitting you: Poison, Bleed, Burn, Weaken, Exposed, Blind, then a cleanse", "onyou"), 0),
+    "slams": (("Big enemies attacking: a sweep, a slam, a water burst, jaws, another slam", "slams"), 0),
+    "spells": (("You casting on a pack: neutral, fire, water, thunder, dark, earth, then a fire kill", "spells"), 0),
+    "objects": (("You breaking things: a metal post, a wooden banner", "objects"), 0),
     "duel_blasts": (("Launcher, lobber, burner", "blasts"), 0),
     **{"arms_" + f: ((l + ": a combo on flesh, then a killing combo on shell", "arms", f), 0) for f, l in (
         ("greatblade", "Greatblade"), ("rapier", "Rapier"), ("lance", "Lance"), ("mace", "Mace"),
@@ -258,6 +265,24 @@ def combat_scene(kind, args, what, fam="", mat="", old_swing=False):
             ev.append((at, g("whoosh", i, 0.85), -8))
         ev += [(5.35, g("hurt", 0), -1, 1), (0.9, g("step_grass", 2), -6), (3.4, g("step_grass", 5), -6), (3.75, g("step_grass", 1), -6)]
         return ev
+    if what in ("slams", "spells", "objects"):
+        h = lambda name, v, p=1.0: get("new", name, v % 5, args, p)      # everything else is today's, on both sides
+        if what == "slams":
+            for i, (nm, db, hurt) in enumerate((("slam_light", -3, 0), ("slam_heavy", 0, 1), ("slam_water", -2, 0), ("jaw_snap", -2, 1), ("slam_heavy", 0, 0))):
+                t = 0.1 + i * 1.5
+                ev += [(t, h("whoosh_heavy", i, 0.8), -4), (t + 0.42, g(nm, i), db, 0, 0)] + ([(t + 0.43, h("hurt", i), -1, 1)] if hurt else [])
+                ev += [(t + 0.85 + 0.32 * k, h("step_dirt", i + k), -4) for k in range(2)]
+            return ev
+        if what == "objects":
+            for i, nm in enumerate(("strike_metal",) * 3 + ("strike_wood",) * 3):
+                t = 0.1 + i * 0.55 + (0.4 if i > 2 else 0)
+                ev += [(t, h("swing_longblade", i), -9), (t + 0.13, g(nm, i), -6, 1)]
+            return ev
+        for i, e in enumerate(("hit_shot", "hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground", "hit_spell_fire")):
+            for k in range(2):
+                t = 0.1 + i * 1.3 + k * 0.5
+                ev += [(t, g(e, i + k), -2, 1)] + ([(t + 0.0, h("impact_flesh", i + k), -7, 1)] if N else [])
+        return ev + [(t, h("kill", 0), -3, 1)]
     if what in ("statuses", "onyou"):
         # The fight itself is today's on both sides; only the statuses differ. New ones answer 70 ms after the blow.
         lag = 0.07 if N else 0.0
@@ -365,13 +390,13 @@ def group(row):
         return "The other weapons"
     if row.startswith("scene:"):
         return "In context"
-    if row in F.STATUS:
+    if row in F.STATUS or row in F.foley.STRIKES:
         return "Each on its own"
     if row in ("block", "parry", "hurt", "kill", "crit_ring"):
         return "The big moments"
     if row in F.UI:
         return "Menu sounds"
-    if row in F.STATUS:
+    if row in F.STATUS or row in F.foley.STRIKES:
         return "Buffs and shield" if row in ("cleanse", "buff_on", "buff_self", "guard_up") else "Statuses"
     if row in F.PLACES:
         return "Places"
@@ -424,7 +449,7 @@ def main():
         old_level = None
         for kind in ("old", "new"):
             s = None if now and kind == "new" else sequence(kind, row[4:] if now else row, args, rng)
-            o = mix(s[0], s[1], rng, (kind == "new" or row.startswith("scene:st_")) and row.startswith("scene:")) if s else None
+            o = mix(s[0], s[1], rng, (kind == "new" or row in ("scene:slams", "scene:spells", "scene:objects") or row.startswith("scene:st_")) and row.startswith("scene:")) if s else None
             if s and row.startswith("scene:"):
                 # Judged on sound, not volume: both at the same overall level.
                 o = o / max(1.0, np.abs(o).max() / 0.98)   # as write_mp3 will

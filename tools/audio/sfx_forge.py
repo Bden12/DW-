@@ -1458,7 +1458,8 @@ OTHER = ["block", "parry", "crit_ring", "hurt", "kill"]
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
-          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + UI + PLACES + STATUS)
+          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + UI + PLACES + STATUS
+          + [n for n in foley.STRIKES if n not in HITS])
 
 # Loudness of the old GDScript recipe for each sound (peak 50 ms RMS in dBFS, mean of the
 # variants), so the in-game mix as tuned still holds. Hits and their layers sit HOT dB above it.

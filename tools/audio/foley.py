@@ -150,7 +150,12 @@ PILOT += ["swing_greatblade", "swing_rapier", "swing_lance", "swing_mace", "swin
 STATUSES = ["status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_spark", "status_numb",
             "status_weaken", "status_exposed", "jolt", "guard_up"]
 PILOT += STATUSES
-WAITING = ()
+# One thud (hit_blunt) used to stand for every slam, water burst, struck object and a boss's roar, and one pop
+# (hit_shot) for every spell. Each moment has its own now.
+STRIKES = ["slam_heavy", "slam_light", "slam_water", "beast_roar", "jaw_snap", "strike_metal", "strike_wood",
+           "hit_blunt", "hit_shot", "hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground"]
+PILOT += STRIKES
+WAITING = tuple(STRIKES)
 
 
 def owns(name):
@@ -172,6 +177,9 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "status_on": -10.0, "status_burn": -9.5, "status_bleed": -9.5, "status_poison": -9.5, "status_chill": -9.5,
          "status_spark": -9.0, "status_numb": -10.0, "status_weaken": -10.0, "status_exposed": -9.0, "jolt": -7.5,
          "guard_up": -11.0,
+         "slam_heavy": -8.0, "slam_light": -10.0, "slam_water": -9.0, "beast_roar": -8.0, "jaw_snap": -9.0,
+         "strike_metal": -11.0, "strike_wood": -11.5, "hit_blunt": -11.0, "hit_shot": -11.5, "hit_spell_fire": -10.5,
+         "hit_spell_water": -10.5, "hit_spell_thunder": -10.0, "hit_spell_dark": -10.5, "hit_spell_ground": -10.0,
          "whoosh": -12.0, "whoosh_heavy": -12.0,
          "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
@@ -189,6 +197,8 @@ def combat(F, rng, name, variant):
 
     kind, _, what = name.partition("_")
     punches = lambda **k: pool("punches/", **k)
+    if name in STRIKES:
+        return strike(F, rng, name, o, j, add, lay)
     if name in STATUSES:
         return status(F, rng, name, o, j, add, lay)
     if name in ("whoosh", "whoosh_heavy"):
@@ -445,6 +455,116 @@ def combat(F, rng, name, variant):
     if kind == "impact" and name != "impact_heavy":   # what was struck answers just after the snap
         o = np.concatenate([np.zeros(int(0.006 * SR)), o])
     return o
+
+
+def strike(F, rng, name, o, j, add, lay):
+    """Enemy slams, struck objects and spells landing."""
+    n = len(o)
+    punches = lambda **k: pool("punches/", **k)
+    if name == "slam_heavy":
+        # A body's whole weight into the ground: a slap of the first contact, the drop, stone cracking, earth coming down.
+        lay(pool("wood_slam", "metal_slam", "wood_close"), 0.9, pitch=0.58, hp=70, tau=0.2)
+        lay(punches(lo=(0.45, 0.9), cen=(300, 2100)), 1.0, pitch=0.62, hp=75, tau=0.2)
+        lay(pool("wood_breaking", "wood_cracking", top=14), 0.65, 0.01, pitch=0.5, hp=300, tau=0.14)
+        lay(pool("cannon_01", "cannon_04", "bang_09"), 0.5, pitch=0.6, hp=60, lp=900, length=0.8, tau=0.22)
+        add(o, F.particles(rng, n, 0.06, 0.6, 50, 350, 2600, 0.001, 0.005, front=1.6), 0.0, 0.4)
+        add(o, F.thump(n, j(120), j(46), 0.2, 0.02, 2.4), 0.0, 0.45)
+    elif name == "slam_light":
+        # A limb, not a body: a quick thud with a scrape of claw and thrown dirt.
+        lay(punches(lo=(0.4, 0.9), cen=(300, 2100)), 1.0, pitch=0.82, hp=95, tau=0.11)
+        lay(pool("wood_hammer", "wood_hit_08", "wood_misc_07"), 0.7, pitch=0.8, hp=120, tau=0.08)
+        m = int(0.22 * SR)
+        add(o, F.norm(F.svf(F.pink(rng, m), np.linspace(1500, 500, m), 1.2) * F.env(m, 0.03, 0.07)), 0.03, 0.4)
+        add(o, F.particles(rng, n, 0.02, 0.22, 18, 400, 1800, 0.0008, 0.004, front=1.5), 0.0, 0.28)
+    elif name == "slam_water":
+        # A mass of water thrown down: a flat slap, the sheet spreading, drops falling back.
+        lay(pool("wet_towel/", dur=(0.2, 1)), 1.0, pitch=0.7, hp=90, tau=0.18)
+        lay(pool("wet_squish/", dur=(0.1, 1), top=14), 0.55, 0.01, pitch=0.8, hp=350, length=0.4, tau=0.16)
+        m = int(0.7 * SR)
+        add(o, F.norm(F.svf(F.pink(rng, m), 3200 * np.exp(-F.tt(m) / 0.2) + 500, 0.8, "low") * F.env(m, 0.012, 0.18)), 0.0, 0.6)
+        add(o, F.droplets(rng, n, 0.15, 0.55, 14), 0.0, 0.3)
+        add(o, F.thump(n, j(140), j(62), 0.1, 0.015, 2.0), 0.0, 0.3)
+    elif name == "beast_roar":
+        # The Thornwarden: bark and lung. A groan of splitting timber inside a rough, falling bellow.
+        m = int(1.1 * SR)
+        t = F.tt(m)
+        f = j(118, 0.05) * (1 + 0.35 * np.exp(-((t - 0.18) / 0.16) ** 2)) * (1 - 0.25 * np.clip((t - 0.4) / 0.7, 0, 1))
+        f = f * (1 + 0.03 * F.norm(F.lp(F.white(rng, m), 28, 1)))
+        voice = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR) * (0.65 + 0.35 * np.sin(2 * np.pi * np.cumsum(f / 3) / SR))
+        shape = np.clip(t / 0.07, 0, 1) * np.exp(-np.maximum(t - 0.45, 0) / 0.2)
+        mouth = 0.5 * F.norm(F.svf(voice, 420 + 500 * np.exp(-((t - 0.25) / 0.2) ** 2), 3.0)) + 0.35 * F.norm(F.svf(voice, 1250, 4.0)) + 0.4 * F.norm(F.lp(voice, 380))
+        add(o, F.norm(F.sat(mouth, 1.8) * shape), 0.0, 1.0)
+        add(o, F.norm(F.svf(F.pink(rng, m), 900, 1.0) * shape), 0.0, 0.4)
+        for i in range(3):
+            lay(pool("wood_breaking", "wood_squeak", "wood_cracking", top=16), 0.3, 0.05 + i * j(0.17), pitch=0.42, hp=150, length=0.35, tau=0.16)
+        return glue(o, 1.5)
+    elif name == "jaw_snap":
+        # Huge jaws: a hard clop of bone, teeth grating, spray off the lips.
+        lay(pool("wood_hit_07", "wood_hit_08", "wood_hammer", "wood_close"), 1.0, pitch=0.62, hp=110, tau=0.09)
+        lay(pool("shield_blocks/"), 0.6, 0.006, pitch=0.55, hp=200, tau=0.08)
+        lay(pool("wood_cracking", top=14), 0.55, 0.012, pitch=0.6, hp=700, tau=0.07)
+        lay(pool("wet_squish/", dur=(0.1, 1), top=14), 0.4, 0.03, pitch=0.75, hp=400, length=0.3, tau=0.12)
+        add(o, F.thump(n, j(150), j(64), 0.09, 0.012, 2.2), 0.0, 0.35)
+    elif name == "strike_metal":
+        # A post or a module taking your blow: a real plate, clanking and buzzing in its frame.
+        lay(pool("metal_hit", "metal_sheet_05", "metal_sheet_04", "hammer_0"), 0.9, pitch=j(0.8, 0.1), hp=300, length=0.4, tau=0.11)
+        lay(pool("shield_blocks/"), 0.7, pitch=0.8, hp=180, tau=0.06)
+        lay(punches(cen=(500, 2100)), 0.45, pitch=1.0, hp=130, tau=0.06)
+        lay(pool("metal_falling_01", "tools_03", top=16), 0.2, j(0.08), hp=1200, length=0.15, tau=0.05)
+    elif name == "strike_wood":
+        # A pole, a pot, an old beast's part: a hollow knock and splinters.
+        lay(pool("wood_hit_0", "wood_hammer", "wood_misc_08"), 1.0, pitch=j(0.95, 0.08), hp=160, tau=0.08)
+        lay(pool("Axe Spear Blade on haft", "Spear Spear Haft on Haft", top=12), 0.6, pitch=0.85, hp=250, tau=0.06)
+        lay(pool("wood_cracking", top=14), 0.45, 0.01, pitch=1.0, hp=900, length=0.15, tau=0.05)
+    elif name == "hit_blunt":
+        # A plain blunt blow (a parry's counter, thorned armour giving it back): short, hard, dry.
+        lay(punches(lo=(0.3, 0.8), cen=(500, 2100)), 1.0, pitch=0.95, hp=110, tau=0.08)
+        lay(pool("wood_hammer", "wood_hit_08", "wood_hit_05"), 0.65, pitch=0.95, hp=150, tau=0.06)
+        lay(pool("shield_blocks/"), 0.3, pitch=1.1, hp=600, tau=0.03)
+    elif name == "hit_shot":
+        # A bolt with no element: a clean "pmf" of force, a short glassy edge.
+        lay(punches(cen=(700, 2100)), 0.9, pitch=1.2, hp=160, tau=0.05)
+        add(o, F.sweep_band(rng, n, 2800, 500, 1.4, F.env(n, 0.002, 0.06), src=F.pink(rng, n)), 0.0, 0.7)
+        add(o, F.glass(rng, n, 1174.66, 0.07, 0.6, 0.002), 0.0, 0.25)
+    elif name == "hit_spell_fire":
+        # A burst of flame on a body: "fwoomp", a lick of fire, embers.
+        lay(punches(lo=(0.3, 0.9), cen=(400, 2100)), 0.7, pitch=0.85, hp=100, tau=0.08)
+        lay(pool("flare/"), 0.95, pitch=j(0.85, 0.12), hp=280, length=0.5, tau=0.16)
+        m = int(0.5 * SR)
+        add(o, F.norm(F.svf(F.pink(rng, m), 300 + 2600 * np.exp(-F.tt(m) / 0.07), 0.9, "low") * F.env(m, 0.006, 0.11)), 0.0, 0.8)
+        for i in range(int(rng.integers(3, 6))):
+            lay(pool("fw_02", "fw_loop", cen=(1200, 9000), dur=(0.02, 0.4)), rng.uniform(0.2, 0.4), rng.uniform(0.08, 0.4), pitch=j(0.75, 0.2), hp=800, tau=0.012, length=0.05)
+    elif name == "hit_spell_water":
+        # A slug of water breaking on it: slap, spray, drips.
+        lay(pool("wet_towel/", dur=(0.2, 1)), 1.0, pitch=1.05, hp=160, tau=0.09)
+        lay(pool("wet_squish/", dur=(0.05, 1), top=14), 0.5, 0.005, pitch=1.1, hp=600, length=0.25, tau=0.09)
+        add(o, F.sweep_band(rng, n, 4200, 1100, 1.0, F.env(n, 0.004, 0.09), src=F.pink(rng, n)), 0.0, 0.55)
+        add(o, F.droplets(rng, n, 0.08, 0.32, 9), 0.0, 0.4)
+    elif name == "hit_spell_thunder":
+        # Lightning grounding through it: a whip crack, a short rip of current, a little thunder.
+        lay(pool("shot_01", "shot_02", "shot_03"), 1.0, pitch=1.05, hp=300, length=0.25, tau=0.045)
+        add(o, F.zing(rng, n, j(3400), j(300), 0.07, 0.09), 0.0, 0.55)
+        for i in range(int(rng.integers(5, 8))):
+            lay(pool("fw_02", "fw_loop", cen=(1000, 9000), dur=(0.02, 0.4)), rng.uniform(0.35, 0.7), rng.uniform(0.03, 0.26), pitch=j(1.2, 0.25), hp=1200, tau=0.01, length=0.04)
+        lay(pool("bang_07", "bang_02", "cannon_02"), 0.4, 0.015, pitch=0.8, hp=110, lp=900, length=0.6, tau=0.16)
+    elif name == "hit_spell_dark":
+        # The void biting: air sucked backwards into it, a hollow knock, a low sour note.
+        m = int(0.075 * SR)
+        add(o, F.norm(F.svf(F.pink(rng, m), np.linspace(700, 2600, m), 1.6)) * np.linspace(0, 1, m) ** 2.2, 0.0, 0.7)
+        at = 0.07
+        lay(punches(lo=(0.5, 0.95)), 0.9, at, pitch=0.7, hp=80, tau=0.13)
+        add(o, F.hollow(rng, n, j(205), 7.0, 0.09), at, 0.6)
+        for f, g in ((j(233.1, 0.01), 0.45), (j(329.6, 0.01), 0.3)):   # a tritone: wrong on purpose
+            add(o, F.tone(n, [(0, f), (0.4, f * 0.86)], (1, 0.3, 0.12)) * F.env(n, 0.01, 0.13), at, g)
+        lay(pool("ice_shatter/"), 0.16, at, pitch=0.35, hp=500, lp=3500, length=0.3, tau=0.1)
+    elif name == "hit_spell_ground":
+        # A thrown boulder: rock on a body, breaking up, gravel running off.
+        lay(pool("wood_slam", "wood_hammer", "wood_hit_08"), 0.9, pitch=0.72, hp=110, tau=0.1)
+        lay(punches(lo=(0.4, 0.9), cen=(300, 2100)), 0.9, pitch=0.8, hp=90, tau=0.11)
+        lay(pool("ice_shatter/"), 0.95, 0.006, pitch=0.5, hp=500, lp=6500, length=0.4, tau=0.12)
+        add(o, F.particles(rng, n, 0.05, 0.5, 44, 900, 5000, 0.001, 0.004, front=1.2), 0.0, 0.6)
+    o = o * np.clip(np.linspace(2.5, 0, n), 0, 1)
+    return glue(snap(o), 3.0 if name == "slam_heavy" else 1.7)
 
 
 def status(F, rng, name, o, j, add, lay):
