@@ -1010,8 +1010,33 @@ func _unstack() -> void:
 			return
 
 
+## Step 443: however it happened, an enemy that has dropped FELL_FOR under the last ground it stood on is put back there
+## (or beside its target, when it never stood anywhere): one falling for ever kept its sealed room shut.
+const FELL_FOR := 12.0
+var _footing := Vector3.INF
+
+
+func _mind_the_floor() -> void:
+	if is_on_floor():
+		_footing = global_position
+		return
+	var back := _footing
+	if back == Vector3.INF:
+		if not is_instance_valid(target):
+			return
+		back = target.global_position
+	if global_position.y > back.y - FELL_FOR:
+		return
+	global_position = back + Vector3(0, 0.1, 0)
+	velocity = Vector3.ZERO
+	_knock = Vector3.ZERO
+	snap_visual()
+
+
 func _physics_process(delta: float) -> void:
 	_unstack()
+	if _state != State.LATCHED:
+		_mind_the_floor()
 	_plate_t -= delta
 	if _plate_t <= 0.0:
 		_plate_t = 0.25
@@ -1223,6 +1248,8 @@ func make_rot() -> void:
 	var sm := SphereMesh.new()
 	sm.radius = 0.5
 	sm.height = 1.0
+	sm.radial_segments = 8   # 5-9 cm motes, ten a walker: a full sphere each drew over a million triangles in a siege (step 442)
+	sm.rings = 4
 	spores.mesh = sm
 	var sp := StandardMaterial3D.new()
 	sp.albedo_color = Color(0.38, 0.55, 0.18)

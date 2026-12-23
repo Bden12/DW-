@@ -15,21 +15,7 @@ extends SceneTree
 ## clock can stop the build: the upper limit.
 ## Not played: spells, parry and guard triggers, dodging that costs swings beyond `up`.
 
-## The finished builds, weakest first. Extends BuildStages' kits: `asc_on` = ascended (GDD 11), `perfect` = every roll at its
-## top (Pure-cut), `aether` = Aetherforged's +25%, `delta` / `plus5` = Delta chips in every slot, at level 0 / 5 (step 436). Tech is the grade's requirement where nobody has measured it.
-const KITS := {
-	"expected": {"stage": &"expected"},
-	"strong": {"stage": &"strong"},
-	"zeta": {"grade": 5, "rarity": 4, "tech": 1900},
-	"omega": {"grade": 6, "rarity": 4, "tech": 2600},
-	"ascended": {"grade": 6, "rarity": 4, "tech": 2600, "asc_on": true},
-	"perfect": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true},
-	"aether": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true},
-	"delta": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3},
-	"plus5": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3, "chip_level": 5},
-}
-const FULL := {"chips": 2, "shards": 400000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}
-const FILL := {&"weapon": [&"power", &"keen", &"haste"], &"core": [&"ward", &"ward", &"ward"], &"board": [&"ward", &"ward", &"ward"]}
+## The finished builds are BuildStages.FINISHED (moved there at step 431: balance_run.gd plays them too).
 const DODGE_TAKEN := 0.25   # as balance_run.gd
 const PARRIED := 0.25
 const GUARDED := 0.5
@@ -71,8 +57,8 @@ func _initialize() -> void:
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
 			opt[kv[0]] = kv[1]
-	if not KITS.has(opt.kit):
-		print("FAIL no kit '%s' (known: %s)" % [opt.kit, KITS.keys()])
+	if not BuildStages.FINISHED.has(opt.kit):
+		print("FAIL no kit '%s' (known: %s)" % [opt.kit, BuildStages.FINISHED.keys()])
 		quit(1)
 		return
 	dice.seed = hash("%s%s%s" % [opt.kit, opt.tier, opt.seed])
@@ -86,46 +72,13 @@ func _initialize() -> void:
 
 
 func _build() -> PlayerProgress:
-	var kit: Dictionary = KITS[opt.kit]
-	var line := StringName(opt.form)
 	var pr := PlayerProgress.new()
 	pr.level = Tuning.LEVEL_CAP
 	pr.mode = Enums.Mode.NIGHTMARE
 	pr.modes_unlocked = [1, 2, 3]
-	var k: Dictionary = BuildStages.KITS[&"nightmare"][kit.stage] if kit.has("stage") else FULL.merged(kit)
-	BuildStages.equip_kit(pr, k, line, StringName(opt.build), true)
-	if not kit.has("stage"):
-		for slot in [[&"weapon", pr.equipment.weapon], [&"core", pr.equipment.core], [&"board", pr.equipment.board]]:
-			_finish(slot[1], slot[0], kit)
+	BuildStages.equip_finished(pr, StringName(opt.kit), StringName(opt.form), StringName(opt.build))
 	pr.inventory.add_disk(SliceContent.disk(&"hp_disk_a"), DISKS)
 	return pr
-
-
-func _finish(g: GearItem, slot: StringName, kit: Dictionary) -> void:
-	var want: Array = FILL[slot].duplicate()
-	for i in g.chip_slots:   # the preset's kit leaves a Mythic's last slots empty
-		while g.chips[i] == null and not want.is_empty():
-			var chip := BuildPresets._chip([want.pop_front(), 2])
-			if g.can_socket(chip, i):
-				g.socket(chip, i)
-	if kit.has("chip"):   # step 436: every chip a Delta, and at its level
-		for i in g.chips.size():
-			if g.chips[i] != null:
-				g.chips[i] = g.chips[i].at_grade(kit.chip)
-				g.chips[i].level = kit.get("chip_level", 0)
-	g.unique = _implicit(slot, 1)
-	if kit.get("asc_on", false):
-		g.implicit = _implicit(slot, 0)
-	if kit.get("perfect", false):
-		g.stat_roll = Tuning.STAT_ROLL[g.rarity][1]
-		for a in g.affixes:
-			a.value = float(a.value) * Tuning.AFFIX_ROLL[1]
-	if kit.get("aether", false):
-		g.stat_roll *= 1.25
-
-
-static func _implicit(slot: StringName, n: int) -> StringName:
-	return ([&"stormcaller", &"bloodletter"] if slot == &"weapon" else [&"sheltered", &"thorned"])[n]
 
 
 func _run() -> void:

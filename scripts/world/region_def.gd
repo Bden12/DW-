@@ -216,6 +216,8 @@ static func aetherworks() -> RegionDef:
 	d.unlock_after = BlightrootHollow.ID
 	d.unlock_text = "Defeat the Hollow's boss to open the way."
 	d.listed = true
+	d.lower = _dungeon("below", StrikeFloor.NAME, d.dungeon_band, StrikeFloor.ID, &"", [], "")
+	d.lower.dungeon_script = StrikeFloor
 	return d
 
 

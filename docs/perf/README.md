@@ -372,5 +372,17 @@ RTX 3080, Vulkan, 1600x900, 120 frames, 300 warm-up, one run each. The machine w
 - **The Blender siege models cost about the same as, or less than, the primitives they replaced.** Wards add 40-235 draw calls and at most about 215k triangles.
 - Draw calls are inside the crowd budget (3,500). **Triangles are not** (1.6M): sieges 2 and 3 draw about twice that. The yards alone are 1.25-1.3M; most of the rest is not models but the
   spores `Enemy.make_rot` hangs on each walker, 10 particles that are each a full-detail `SphereMesh` for a 5-9 cm ball. With `nospores`: siege1 1,363k, siege2 1,674k, siege3 1,851k, so 1.3M triangles in sieges 2 and 3.
-  A sphere with 8 segments and 4 rings would save nearly all of it (recommended, not applied).
+  A sphere with 8 segments and 4 rings saves most of it (step 442, below).
 - The triangle budgets above are out of date: on the same machine and day `meadow` draws 1,652k (budget 1.2M) and `crowd` 2,560k at 3,622 calls (budget 1.6M / 3,500).
+
+### Step 442: lighter walker spores
+`Enemy.make_rot`'s motes are spheres of 8 segments and 4 rings; close-up renders (3.5 m) look the same. Both versions with `--fixed-fps 60`, so they are counted at the same moment
+of the siege (without it the counts drift by hundreds of thousands of triangles with the machine's load). Draw calls / triangles:
+
+| Scenario | Full spheres | Light spheres |
+|---|---|---|
+| siege1 | 1,319 / 1,755k | 1,305 / 1,396k |
+| siege2 | 2,369 / 2,807k | 2,426 / 1,857k |
+| siege3 | 2,286 / 2,995k | 2,503 / 1,979k |
+
+Sieges 2 and 3 are still over the old 1.6M crowd budget. The full-sphere counts differ from the step 429 table because the lane fix lets the walkers move up.

@@ -26,14 +26,15 @@ signal rooted
 
 enum Stage { RISING, GUARDED, OPEN }
 
-const HP_MULT := 16.0           # of a Rustcarapace of the same level
+const HP_MULT := 16.0           # of a Rustcarapace of the same level: the base its spore sacs are cut from...
+const STRETCH := 3.0            # ...and how much longer the heart itself lasts (step 442: it died in 4-9 s, each phase in 1-3)
 const RISE_TIME := 2.2
 const OPEN_TIME := 6.0
 const OPEN_MULT := 1.5          # damage taken while open
 const BREAK_SHARE := 0.10       # of max HP fills the gauge the first time...
 const BREAK_GROWTH := 1.25      # ...and this much more each time after
 const SAC_BREAK_FILL := 0.35    # a broken sac fills this share of the gauge
-const SAC_HP_SHARE := 0.05      # of the heart's max HP
+const SAC_HP_SHARE := 0.05      # of the heart's HP before STRETCH: breaking them opens it as fast as ever
 const PHASE_AT := [0.66, 0.33]  # HP shares where phases 2 and 3 begin
 const ATTACK_GAP := [3.2, 2.8, 2.3]  # by phase
 const RUNNER_GAP := [13.0, 0.0, 0.0]  # a phase-1 trickle only: later phases have the elites instead
@@ -68,6 +69,7 @@ const NAME := "Rotbloom Heart"
 ## leave Poison) and the Leech Tether from phase 2 on. Cutting the tether (hitting its knot) opens the heart.
 const BLIGHT_NAME := "Blightheart"
 const BLIGHT_HP_MULT := 1.5     # a bit harder than the Rotbloom heart (the balance pass, row 139, tunes it)
+const BLIGHT_STRETCH := 2.0
 const TETHER_TIME := 4.0        # seconds before the drained ward is choked
 const TETHER_CHOKE := 8.0
 const TETHER_STUN := 3.0
@@ -80,6 +82,7 @@ const VENOM_POWER := 0.2        # Poison from a venom burst, as a share of the h
 ## unless the relay coil that appears is broken first (3 s stun: the opening).
 const CORE_NAME := "Door Core"
 const CORE_HP_MULT := 1.35
+const CORE_STRETCH := 2.0
 const SWEEP_TELL := 1.9
 const SWEEP_LENGTH := 36.0
 const SWEEP_WIDTH := 2.6
@@ -155,7 +158,7 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	var s := StatBlock.make(d.stats[0], d.stats[1], d.stats[2], d.stats[3], d.stats[4], d.stats[5], d.stats[6])
 	var g := StatBlock.make(d.growth[0], d.growth[1], d.growth[2], d.growth[3], d.growth[4], d.growth[5], d.growth[6])
 	var at_lv := StatBlock.at_level(s, g, level)
-	at_lv.hp *= HP_MULT * Difficulty.mode_hp_mult(mode) * (BLIGHT_HP_MULT if blight else (CORE_HP_MULT if core else 1.0))
+	at_lv.hp *= HP_MULT * Difficulty.mode_hp_mult(mode) * (BLIGHT_HP_MULT if blight else (CORE_HP_MULT if core else 1.0)) * stretch()
 	dmg_mult = Difficulty.mode_dmg_mult(mode)
 	set_stats(at_lv)
 	position = at
@@ -196,7 +199,7 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 		sac.venom = blight
 		if core:
 			sac.art_key = "door_core/sac"
-		sac.setup(self, max_hp * SAC_HP_SHARE, level)
+		sac.setup(self, sac_hp(), level)
 		sac.position = Vector3(cos(a), 0, sin(a)) * 2.9
 		add_child(sac)
 		sac.broken.connect(_on_sac_broken)
@@ -442,6 +445,15 @@ func can_be_stunned() -> bool:
 	return false
 
 
+## How many times longer this heart lasts than its base HP (step 442).
+func stretch() -> float:
+	return BLIGHT_STRETCH if blight else (CORE_STRETCH if core else STRETCH)
+
+
+func sac_hp() -> float:
+	return max_hp / stretch() * SAC_HP_SHARE
+
+
 func _add_break(amount: float) -> void:
 	if _locked or (stage != Stage.GUARDED and not (stage == Stage.OPEN and is_rooted)):
 		return
@@ -492,7 +504,7 @@ func _enter_phase(p: int) -> void:
 			sac.venom = blight
 			if core:
 				sac.art_key = "door_core/sac"
-			sac.setup(self, max_hp * SAC_HP_SHARE, level)
+			sac.setup(self, sac_hp(), level)
 			sac.position = Vector3(cos(a), 0, sin(a)) * 2.9
 			add_child(sac)
 			sac.broken.connect(_on_sac_broken)

@@ -20,6 +20,8 @@ TONES = {
                   "accent": ((.5, .42, .3), BRONZE), "metal": ((.42, .36, .3), (26, 6, 26)), "claw": BONE},
     "bellwether": {"main": ((.5, .47, .38), FUR), "belly": ((.36, .29, .25), FUR), "dark": ((.2, .19, .17), FUR), "accent": ((.5, .44, .33), SHELL),
                    "metal": ((.44, .4, .24), BRONZE), "claw": BONE},
+    "klaxon": {"main": ((.36, .35, .355), SHELL), "belly": ((.42, .41, .4), SHELL), "dark": ((.17, .175, .19), SHELL), "accent": ((.46, .3, .17), SHELL),
+               "metal": ((.44, .4, .24), BRONZE), "claw": ((.52, .53, .54), SHELL)},
 }
 
 
@@ -270,3 +272,130 @@ def bellwether(c):
     t = Sculpt("main"); t.add(blob((0, -.06, .04), (.12, .2, .12))); [t.add(tip((sn(72*j)*.06, -.1, .05 + cs(72*j)*.05), (sn(72*j)*.09, -.36 - .05*(j % 2), .08 + cs(72*j)*.08), .06), k=.03) for j in range(5)]
     c.sculpt("Tail0", "tail", t, .009, 400)
     c.paint_hide(TONES["bellwether"])
+
+
+def rivets(c, joint, pts, r=.024, slot="claw"):
+    """Rivet heads as six-sided balls (a sculpted one costs ten times as much and crumbles)."""
+    c.balls(joint, "rivets", [(tup(V(p, float)), (r, r, r), slot) for p in pts], 6)
+
+
+def hose(g, pts, r, slot="dark"):
+    """A ribbed hose sagging through pts."""
+    chain(g, pts, [r]*len(pts), slot, .01)
+    for a, b in zip(pts, pts[1:]):
+        a, b = V(a, float), V(b, float); u = (b - a)/np.linalg.norm(b - a); n = max(1, int(np.linalg.norm(b - a)/(r*3)))
+        for i in range(n): m = a + (b - a)*(i + .5)/n; g.add(cyl(tup(m - u*r*.4), tup(m + u*r*.4), r*1.3, r*.3), slot, k=.004)
+
+
+def flare(base, to, r0, r1, wall=.02):
+    """A horn's bell mouth from `base` out to `to`."""
+    b, t = V(base, float), V(to, float); L = float(np.linalg.norm(t - b)); u = (t - b)/L
+    prof = [(r0 + (r1 - r0)*q**2.4, L*q) for q in np.linspace(0, 1, 8)]
+    return spun(prof + [(max(r - wall, .004), y) for r, y in reversed(prof)], base, (math.degrees(math.atan2(math.hypot(u[0], u[2]), u[1])), math.degrees(math.atan2(u[0], u[2])), 0))
+
+
+def klaxon(c):
+    """An iron scorpion the works built to strike bells: rolled plate and rivets, siren horns at its brow, shears for hands, and a sledge for a sting."""
+    c.detail = .78
+    for i in range(6):   # girder legs on pistons, the feet spiked into the deck
+        s = side(c, f"Leg{i}"); g = Sculpt("main"); f = (-.13, 0., .15)[i//2]
+        g.add(ball((0, .02, 0), .15), "dark"); g.add(cyl((0, .02, -.1), (0, .02, .1), .11, .02), "belly", k=.01)
+        g.add(rbox((.25*s, .17, f*.4), (.27, .085, .075), .02, (0, -f*55*s, 30*s)), k=.02); g.add(rbox((.25*s, .17, f*.4), (.2, .03, .092), .01, (0, -f*55*s, 30*s)), "accent", k=.006)
+        kn = V((.5*s, .27, f)); g.add(cyl(tup(kn - V((0, 0, .1))), tup(kn + V((0, 0, .1))), .098, .02), "dark", k=.012); g.add(cyl(tup(kn - V((0, 0, .118))), tup(kn + V((0, 0, .118))), .05, .01), "belly", k=.006)
+        g.add(tip(tup(kn + V((0, .04, 0))), tup(kn + V((.1*s, .2, 0))), .07), "dark", k=.02)
+        ft = V((.72*s, -.57, f*1.7)); mid = kn*.45 + ft*.55
+        g.add(limb(tup(kn), tup(mid), .075, .062), k=.02); g.add(limb(tup(mid), tup(ft*.97 + kn*.03 + V((0, .05, 0))), .056, .044), "belly", k=.008); g.add(cyl(tup(mid*1.04 - kn*.04), tup(mid*.93 + kn*.07), .076, .014), "accent", k=.008)
+        g.add(tip(tup(ft + V((0, .13, 0))), tup(ft + V((.05*s, -.03, 0))), .085), "dark", k=.014)
+        g.add(limb((.2*s, .02, f*.4), tup(kn*.62 + ft*.38 + V((-.05*s, 0, 0))), .036, .03), "belly", k=.006)
+        c.sculpt(f"Leg{i}", "leg", g, .0085, 740)
+    b = Sculpt("main")
+    b.add(blob((0, .0, .05), (.56, .25, .86))); b.add(blob((0, .04, -.5), (.56, .23, .42)), k=.08)
+    b.add(blob((0, -.17, .0), (.42, .14, .8)), "belly", k=.04)
+    rv = []
+    for k in range(5):   # rolled plates lapping back over one another
+        z = -.62 + .33*k; w = (.56, .635, .65, .59, .46)[k]; h = (.24, .275, .27, .245, .2)[k]
+        q = both(blob((0, .03, z), (w, h + .03, .4)), rbox((0, .22, z + .02), (.8, .3, .165), .012, (-7, 0, 0)))
+        b.add(q, k=.008)
+        b.paint(both(q, rbox((0, .22, z + .155), (.8, .4, .036), 0.)), "accent")
+        rv += [(sn(a)*w*.99, .03 + cs(a)*(h + .03), z + .05) for a in (-66, -46, 46, 66)]
+    for s in (1., -1.):
+        b.add(limb((.6*s, .0, -.62), (.57*s, -.02, .66), .05, .045), "dark", k=.012)                      # a bus bar down each flank
+        for k in range(5): b.add(cyl((.61*s, 0, -.5 + .25*k), (.61*s, 0, -.42 + .25*k), .066, .012), "accent", k=.006)
+        hose(b, [(.3*s, .24, .5), (.46*s, .36, .38), (.5*s, .24, .16)], .034)
+        for k in range(3): b.add(cyl((.26*s + .09*k*s, .2, .72 - .06*k), (.3*s + .1*k*s, .42 - .05*k, .84 - .05*k), .044, .008), "accent", k=.008); b.carve(cyl((.29*s + .1*k*s, .37 - .05*k, .82 - .05*k), (.31*s + .1*k*s, .46 - .05*k, .86 - .05*k), .03, .004), k=.004, slot="pupil")   # exhausts
+    b.add(cyl((0, .1, .6), (0, .13, .84), .2, .03), "dark", k=.03)                                         # the tail's socket
+    b.carve(rbox((0, -.31, 0), (.2, .06, .5), .01), k=.01, slot="glow")
+    c.sculpt("Hips", "body", b, .0105, 2750); rivets(c, "Hips", rv)
+    F, at, lean = .5, (0, .3, .1), (5, 0, 0); m = _rot(lean)
+    big = Shape(lambda p: spun(BELL)(((p - V(at)) @ m)/F)*F, V(at) - 1.0, V(at) + 1.0)
+    on = lambda h, a, out=0.: tup(V(at) + m @ (V((sn(a)*(wall(h) + out), h, -cs(a)*(wall(h) + out)))*F))
+    bite = [ball(on(.1, -58), .13), ball(on(.34, -74), .09), ball(on(.06, -92), .1)]
+    p = Sculpt("metal"); p.add(big)
+    for h, r in ((.2, .017), (.29, .01), (1.05, .014)): p.add(torus(tup(V(at) + m @ V((0, h*F, 0))), wall(h)*F + .002, r, lean), "metal", k=.005)
+    p.add(torus(tup(V(at) + m @ V((0, .01, 0))), .97*F, .025, lean), "metal", k=.008)
+    for q in bite: p.carve(q, k=.006, slot="dark")
+    for (h0, a0, h1, a1) in ((.12, 24, .5, 8), (.5, 8, .85, 26), (.5, 8, .95, -14), (.2, 128, .6, 142), (.6, 142, 1.0, 120), (.25, -130, .7, -146)): p.paint(limb(on(h0, a0), on(h1, a1), .03, .02), "glow")
+    for k in range(12): a = 30*k; p.add(torus(on(.68, a, -.01), .046, .012, (90, -a, 0)), "metal", k=.006)
+    p.add(cyl(tup(V(at) + m @ V((0, 1.42*F, 0))), tup(V(at) + m @ V((0, 1.62*F, 0))), .15, .014), "belly", k=.012)   # an anvil cap where the sledge falls
+    c.sculpt("Hips", "bellpiece", p, .008, 2450)
+    y = Sculpt("dark")                                                                    # the cradle it is bolted into
+    y.add(torus((0, .27, .1), .54, .036, (5, 0, 0))); y.add(torus((0, .27, .1), .555, .022, (5, 0, 0)), "accent", k=.01)
+    for a in (45, 135, 225, 315):
+        o = V((sn(a)*.54, .27, .1 - cs(a)*.54)); y.add(limb(tup(o), tup(o*V((1.06, 1, 1.02)) + V((0, -.13, 0))), .05, .06), k=.012)
+        y.add(rbox(tup(o + V((0, .06, 0))), (.05, .075, .05), .012, (0, -a, 0)), "belly", k=.01)
+        w = V(on(.72, a, .03)); y.add(limb(tup(o + V((0, .1, 0))), tup(w), .024, .02), "accent", k=.008)
+    c.sculpt("Hips", "cradle", y, .008, 1100)
+    rv = []
+    h = Sculpt("main")
+    h.add(blob((0, .0, -.03), (.33, .17, .28))); h.add(rbox((0, .08, -.12), (.3, .055, .22), .03, (10, 0, 0)), k=.02)     # a visor of plate
+    h.paint(rbox((0, .1, -.32), (.4, .1, .024), 0., (10, 0, 0)), "accent")
+    h.carve(rbox((0, -.02, -.31), (.235, .042, .1), .01), k=.008, slot="pupil")                                         # the slot it looks out of
+    for x in (-.085, 0, .085): h.add(rbox((x, -.115, -.245), (.022, .06, .035), .006), "belly", k=.004)                    # a grille
+    h.add(blob((0, -.11, -.16), (.2, .07, .13)), "dark", k=.012)
+    for s in (1., -1.):
+        chain(h, [(.12*s, -.08, -.22), (.17*s, -.16, -.4), (.08*s, -.21, -.52)], [.06, .046, .018], "claw", .012)          # shears for jaws
+        h.add(cyl((.17*s, -.2, -.36), (.17*s, -.1, -.38), .04, .008), "dark", k=.006)
+        h.add(limb((.15*s, .1, .0), (.2*s, .27, .03), .06, .055), "dark", k=.012)                                        # the klaxons: horns out of its brow
+        h.add(ball((.2*s, .27, .03), .072), "dark", k=.012)
+        n = Sculpt("accent"); n.add(flare((.2*s, .27, .02), (.29*s, .35, -.36), .055, .185, .03)); n.add(torus((.29*s, .35, -.355), .175, .021, (90 - 11, -14*s, 0)), k=.006)
+        n.add(ball((.245*s, .31, -.17), .05), "glow", k=.002); c.sculpt("Head", f"horn{s:.0f}", n, .009, 900, max_cell=.012)
+        rv += [(.25*s, .135, -.06), (.23*s, .125, -.2), (.09*s, .155, -.08)]
+    rivets(c, "Head", rv, .02); c.sculpt("Head", "head", h, .0068, 2100); eyes(c, "Head", [(.12, -.018, -.262, .046)])
+    for i in range(2):   # riveted shears
+        s = side(c, f"Arm{i}"); a = Sculpt("main")
+        a.add(ball((0, 0, 0), .15), "dark"); a.add(limb((0, .0, 0), (.24*s, .05, -.3), .115, .1), k=.02); a.add(cyl((.09*s, .02, -.11), (.15*s, .03, -.19), .135, .015), "accent", k=.008)
+        a.add(cyl((.25*s, -.08, -.32), (.25*s, .18, -.32), .12, .02), "dark", k=.012); a.add(cyl((.25*s, -.1, -.32), (.25*s, .2, -.32), .06, .01), "belly", k=.006)
+        a.add(limb((.02*s, .12, -.05), (.24*s, .13, -.52), .038, .036), "belly", k=.006); a.add(cyl((.06*s, .122, -.13), (.16*s, .127, -.34), .046, .01), "dark", k=.006)       # a ram over the elbow
+        a.add(blob((.25*s, .03, -.66), (.25, .16, .3), (0, 8*s, 0)), k=.03); a.add(rbox((.25*s, .12, -.64), (.17, .065, .2), .03, (6, 8*s, 0)), k=.02)
+        a.paint(rbox((.25*s, .1, -.8), (.4, .3, .036), 0., (0, 8*s, 0)), "accent")
+        rivets(c, f"Arm{i}", [(.25*s + x, .19 - abs(x)*.12, z) for x in (-.12, .12) for z in (-.56, -.72)])
+        chain(a, [(.38*s, .03, -.78), (.46*s, .03, -1.0), (.4*s, .02, -1.22), (.24*s, .0, -1.4)], [.13, .11, .08, .03], None, .025)                                  # the outer jaw
+        chain(a, [(.1*s, .02, -.8), (.04*s, .01, -.98), (.08*s, .0, -1.14), (.17*s, .0, -1.27)], [.1, .08, .06, .025], "dark", .02)                                  # the inner one
+        chain(a, [(.34*s, .02, -.9), (.36*s, .02, -1.02), (.31*s, .01, -1.2), (.21*s, .0, -1.35)], [.03, .034, .03, .014], "claw", .008)                               # its worn edge
+        for j in range(4): a.add(tip(((.35 - .025*j)*s, .02, -.93 - .09*j), ((.24 - .012*j)*s, .015, -.95 - .085*j), .034), "claw", k=.006); a.add(tip(((.06 + .015*j)*s, .01, -.93 - .075*j), ((.15 + .01*j)*s, .01, -.94 - .075*j), .028), "claw", k=.006)
+        c.sculpt(f"Arm{i}", "shears", a, .0085, 2100)
+    J = [V((0, .58, .55)), V((0, .75, -.05)), V((0, .5, -.6)), V((0, .0, -.8))]
+    for i, r in enumerate((.2, .185, .165, .14)):   # the tail: four drums on hinges, hoses down its back
+        e = J[i]; L = float(np.linalg.norm(e)); u = e/L; back = V((0, -u[2], u[1])); back = back if back[2] > 0 or i == 3 else -back
+        if i == 3: back = V((0, 1., 0))
+        t = Sculpt("main"); P = lambda q, o=0.: tup(u*q*L + back*o)
+        t.add(cyl((-r*1.05, 0, 0), (r*1.05, 0, 0), r*.86, .02), "dark"); t.add(cyl((-r*1.2, 0, 0), (r*1.2, 0, 0), r*.42, .012), "belly", k=.008)
+        t.add(limb((0, 0, 0), P(.86 if i < 3 else .8), r*.62, r*.56), "dark", k=.02)
+        for q in (((.2, .5), (.54, .84)) if i < 3 else ((.18, .42),)): t.add(cyl(P(q[0]), P(q[1]), r*.98, .03), k=.012); t.add(cyl(P(q[1] - .06), P(q[1] + .005), r*1.05, .01), "accent", k=.006)
+        for s in (1., -1.): t.add(limb(tup(V((r*.7*s, 0, 0)) + u*.1*L + back*r*.6), tup(V((r*.6*s, 0, 0)) + u*.88*L + back*r*.55), .034, .03), "belly", k=.005)
+        if i < 3:
+            hose(t, [P(.1, r*.9), P(.5, r*1.45), P(.92, r*.85)], .03)
+            t.add(tip(P(.34, r*.9), tup(u*.42*L + back*(r + .17)), .07), "dark", k=.02)
+            t.add(cyl(P(.49), P(.55), r*.9, .004), "glow", k=.002)
+        if i == 3:   # the sledge, hooked over like a sting: its face is flat when the tail is down
+            o = e; ax = _rot((40, 0, 0)) @ V((0, 1., 0)); ax = ax if ax[1] < 0 else -ax
+            if ax[2] > 0: ax = V((0, ax[1], -ax[2]))
+            rot = (-math.degrees(math.atan2(-ax[2], -ax[1])), 0, 0)
+            rot = min(((x, 0, 0) for x in (rot[0], -rot[0])), key=lambda q: -abs(float((_rot(q) @ V((0, 1., 0))) @ ax)))
+            t.add(rbox(tup(o), (.235, .27, .235), .035, rot), "dark", k=.02)
+            t.add(rbox(tup(o + ax*.3), (.275, .1, .275), .03, rot), "claw", k=.02); t.add(rbox(tup(o - ax*.29), (.2, .075, .2), .03, rot), "main", k=.02)
+            t.add(rbox(tup(o), (.25, .06, .25), .02, rot), "accent", k=.01); t.add(cyl(tup(o - ax*.33), tup(o - ax*.46), .1, .02), "belly", k=.012)
+            t.add(rbox(tup(o + ax*.165), (.243, .026, .243), .008, rot), "glow", k=.002); t.add(rbox(tup(o - ax*.165), (.243, .022, .243), .008, rot), "glow", k=.002)
+            for (x, z) in ((.2, .1), (-.24, -.05), (.05, -.25), (-.1, .24)): t.carve(ball(tup(o + ax*.4 + V((x, 0, 0)) + _rot(rot) @ V((0, 0, z))), .05), k=.012, slot="dark")   # chipped
+        c.sculpt(f"Tail{i}", "tail", t, .0085, 740 if i < 3 else 1400)
+    c.paint_hide(TONES["klaxon"])

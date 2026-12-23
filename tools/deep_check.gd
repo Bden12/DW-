@@ -36,7 +36,7 @@ func _initialize() -> void:
 ## A script error stops `_run` without ending the process: give up after a while.
 func _physics_process(_delta: float) -> bool:
 	_ticks += 1
-	if _ticks > 60 * (1600 if gen else 400):
+	if _ticks > 60 * (1600 if gen else (800 if gate else 400)):
 		print("FAIL ran out of time")
 		quit(1)
 		return true
@@ -431,17 +431,123 @@ func _wait(until: Callable, seconds: float, each := Callable()) -> bool:
 	return until.call()
 
 
-## The Lode Warden, met as a trip meets it and played by a script that knows the fight.
+# --- The Drowned Gate (step 441) ----------------------------------------------------------------------
+
+## Cells from here to there, never through a wall, a shut door or a cracked seam.
+func _path(from: Vector3, to: Vector3) -> Array[Vector3]:
+	var d := _deep()
+	var goal := d.layout.cell_of(d.to_local(to))
+	var start := d.layout.cell_of(d.to_local(from))
+	var back := {start: start}
+	var ring: Array[Vector2i] = [start]
+	while not ring.is_empty() and not back.has(goal):
+		var c: Vector2i = ring.pop_front()
+		for q: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n := c + q
+			if not back.has(n) and d.layout.is_floor(n.x, n.y) and not d.is_blocked(n) and d.layout.at(n.x, n.y) != "c":
+				back[n] = c
+				ring.append(n)
+	var out: Array[Vector3] = [to]
+	var c := goal
+	while back.has(c) and back[c] != c and back[c] != start:
+		c = back[c]
+		out.push_front(d.to_global(d.layout.center_v(c)))
+	return out
+
+
+## Goes there on foot, at your own speed, healed and with the way kept clear, lighting every waylamp passed if told to.
+## Returns how low the flame got, and how long it took.
+func _carry(to: Vector3, lamps: bool) -> Dictionary:
+	var d := _deep()
+	var least := INF
+	var ticks := 0
+	for spot in _path(p.global_position, to):
+		while Vector2(p.global_position.x - spot.x, p.global_position.z - spot.z).length() > 0.25 and ticks < 60 * 60:
+			ticks += 1
+			_stand(p.global_position.move_toward(Vector3(spot.x, 0, spot.z), PlayerController.BASE_MOVE_SPEED / 60.0) * Vector3(1, 0, 1))
+			await physics_frame
+			_heal()
+			if d.carrying():
+				least = minf(least, d.flame.left)
+			else:
+				least = 0.0
+			if lamps:
+				for w in d.seg.waylamps:
+					if not w.lit and w.in_range(p):
+						w.interact(p)
+			for e in get_nodes_in_group("enemies"):
+				if e is Enemy and not e.is_dead() and ticks % 20 == 0:
+					_fell(e)
+	return {"least": least, "took": ticks / 60.0}
+
+
+func _beside(at: Vector3, from: Vector3) -> Vector3:
+	return at + (from - at).normalized() * Vector3(1, 0, 1) * 1.8
+
+
+func _open_the_gate(d: DeepDungeon) -> void:
+	var r: Dictionary = await _follow(func(): return d.seg.beetle.halted_at() == d.gate_stop(), 60.0)
+	_ok(r.ok and d.gate.global_position.distance_to(d.seg.beetle.global_position) > 5.0, "the beetle stops short of the doors and waits")
+	await _frames(120)
+	_ok(d.seg.beetle.halted_at() == d.gate_stop() and d.stops[d.gate_stop()].alive() == 0 and d.panel_text().contains("Gate lamps 0 / 3"), "no fight, only the doors (%s)" % d.panel_text())
+	var lit := d.gate_lamps
+	_stand(lit[0].global_position + Vector3(0, 0, 1.8))
+	await _frames(3)
+	arena._on_interact(p)
+	_ok(not lit[0].lit and not lit[0].needs_button(), "a dead lamp wants a flame")
+	for i in 3:
+		_stand(d.seg.beetle.global_position + d.seg.beetle.global_basis.x * 2.2)
+		await _frames(3)
+		if not d.carrying():
+			_ok(arena._nearest_interactable(p) is FlameSource, "the Glimmerwick has a flame to give")
+			arena._on_interact(p)
+		await _frames(2)
+		_ok(d.carrying() and d.flame.left > Tuning.DEEP_GATE.flame - 1.0, "you carry one")
+		var way: Dictionary = await _carry(_beside(lit[i].global_position, _path(p.global_position, lit[i].global_position)[-2]), i > 0)
+		print("     lamp %d: %.1f s on foot, the flame never under %.1f s" % [i + 1, way.took, way.least])
+		_ok(way.least > 1.5 and arena._nearest_interactable(p) == lit[i], "it lasts as far as lamp %d" % (i + 1))
+		_ok(i == 0 or not d.triggers[1].is_sealed(), "nothing stirs yet")
+		arena._on_interact(p)
+		await _frames(90)
+		_ok(lit[i].lit and d.gate.lit == i + 1 and d.seg.light.light_at(lit[i].global_position) > 7.0, "it burns, and so does one on the doors")
+		if i == 2:
+			_ok(not d.gate.is_open and not d.gate.moving, "the doors wait for you to come and see")
+			var woke: bool = await _wait(func(): return d.triggers[1].alive() > 0, 6.0)
+			_ok(woke, "the last lamp wakes something")
+			for k in 1200:
+				await physics_frame
+				_heal()
+				if d.triggers[1].is_cleared():
+					break
+				for e in get_nodes_in_group("enemies"):
+					if e is Enemy and not e.is_dead() and k % 30 == 0:
+						_fell(e)
+			_ok(d.triggers[1].is_cleared(), "and it can be beaten")
+	var home: Dictionary = await _carry(d.seg.beetle.global_position + d.seg.beetle.global_basis.x * 2.4, false)
+	print("     back at the doors in %.1f s" % home.took)
+	await _frames(30)
+	_ok(d.gate.moving, "you are back: the lock turns")
+	var open: bool = await _wait(func(): return d.gate.is_open, 10.0)
+	_ok(open and not d.carrying() and d.stops[d.gate_stop()].is_cleared() and not d.is_blocked(d.layout.cell_of(d.gate.position)), "the wings lift, and the way is open")
+	r = await _follow(func(): return d.seg.beetle.global_position.z < d.gate.global_position.z - 3.0, 20.0)
+	_ok(r.ok, "the beetle goes through")
+
+
+## The dungeon, and then the Lode Warden, met as a trip meets them and played by a script that knows the way.
 func _gate_run() -> void:
 	var pr: PlayerProgress = arena.progress
 	pr.deep_best = 11
 	_ok(arena.enter_deep(p, DeepChart.GATE), "down to the gate")
 	var d := _deep()
-	_ok(d.hall != null and d.hall.lit_posts() == 4 and d.hall.asleep and d.hazards.is_empty() and d.falls.is_empty(), "its hall waits in the dark, with no hazards of the cave's own")
+	_ok(d.hall != null and d.hall.lit_posts() == 4 and d.hall.asleep, "its hall waits in the dark")
+	_ok(d.gate != null and not d.gate.is_open and d.gate_lamps.size() == 3 and d.lamps_lit() == 0 and d.hazards.size() + d.falls.size() == 8, "the doors are shut, three lamps dead, eight hazards on the side roads")
 	await _frames(60)
 	_stand(d.seg.road.sample_baked(8.0))
 	await _frames(10)
 	for k in d.stops.size():
+		if k == d.gate_stop():
+			await _open_the_gate(d)
+			continue
 		var r: Dictionary = await _follow(func(): return d.stops[k].is_cleared(), 90.0)
 		_ok(r.ok and r.rock < -0.6, "stop %d won over %d" % [k + 1, r.seen])
 	var got: Dictionary = await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.DONE, 60.0)

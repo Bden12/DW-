@@ -700,3 +700,21 @@ chest where the steep camera sees it. Dark. It walks to you between moves.
 - **Echoes are real both ways** now: Tolmarrow drives on its feet, claw first; Bellwether runs Tolmarrow's roll with its head down.
 - **Numbers** (the same tools and kits as Tolmarrow's): Hard / Very Hard / Nightmare: ring 23 / 24 / 29% of max HP, charge 42 / 43 / 52%, hook 45 / 46 / 56%, tide 40 / 41 / 50%, a ghost or the flock
   29 / 30 / 37%. Length (Lv 73 Hard): 172 s at 1500 damage a second, 109 s at 3000, 95 s at 6000.
+
+### Klaxon, the Hammer-Tail (the Strike Floor, step 438)
+An iron scorpion the works built to strike bells and never told to stop: rolled plate and rivets, siren horns at its brow, shears for hands, its piece of the bell bolted into its back and a sledge for a sting.
+Thunder, with Specimen Zero's light and heat above it. It walks to you between moves.
+
+![Klaxon's Hammerfall on the Strike Floor](../art/knell_klaxon.png)
+
+- **Hammerfall** (signature, `Hammerfall`): the sledge comes down where you were as its red circle appeared, three times (four in phase 3), 1.25 s apart, and each blow runs a short low ring out: step off the mark, then
+  jump. It glides in under its own tail to reach you, and through you rather than carrying you. The last blow sticks in the floor (the long opening). As an echo: two blows. Its rings carry no element, so a ring can't add to a Jolt.
+- **Pincer snap:** a wide cone in front; the pincers jam (a short opening). Out of their reach it vents instead.
+- From Specimen Zero, by its own works: **the low sweep** (two arms of light turn once about it; a red wedge shows which way: two jumps, and it Burns), **core vents** (circles marching out in five spokes, then the spokes between),
+  **the rails** (every second lane of the hall, then the others; in phase 3 a third time, across).
+- **Phase 2, Live Floor:** the deck is a chequerboard of 6 m plates. Those of one colour (12 of 25) go live by turns, in two groups; the other 13 never do. All current is off while it is open or toppled.
+- **Phase 3, The Hammer Never Stops:** its bell beats time every `KB_METRONOME` (2.6) s under everything else, and on each beat the deck arcs where you stand, 0.95 s after its circle shows; silent while it is open. The rails light
+  once while it tolls.
+- **All six echoes are real:** Tolmarrow pounds with its great claw, Bellwether stamps with both forefeet; Klaxon runs the roll and the Drive flat out behind its pincers, and they stay in the wall.
+- **Numbers** (the same tools and kits): Hard / Very Hard / Nightmare: ring 23 / 24 / 29% of max HP, hammer 42 / 43 / 52%, snap 45 / 46 / 56%, rails 36 / 36 / 44%, vents 28 / 28 / 35%, each arm of the sweep 26 / 27 / 33%, a beat
+  23 / 24 / 29%. Length (Lv 80 Hard): 195 s at 1500 damage a second, 125 s at 3000, 110 s at 6000.

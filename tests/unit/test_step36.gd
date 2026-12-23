@@ -107,6 +107,51 @@ func test_burrow_bumps_you_and_comes_out_beside_you() -> void:
 	_free(made + [pc])
 
 
+## Step 443: a wall beside a corridor. The free spot a metre aside lay inside it, and the enemy fell out of the world.
+## The unit runner never steps the physics, so this corridor (5 m wide, walls beyond) is told, not built; the real rooms are
+## walked by tools/spawn_spots.gd.
+class Corridor extends SpawnStyle:
+	var mid := 0.0
+	func standable(at: Vector3) -> bool:
+		return absf(at.x - mid) <= 2.1
+	func _in_sight(_at: Vector3) -> bool:
+		return true
+
+
+func test_nothing_comes_out_inside_a_wall_or_off_the_floor() -> void:
+	var at := FAR + Vector3(300, 0, 0)
+	var sp := Corridor.new()
+	sp.mid = at.x
+	_root().add_child(sp)
+	for x in [-2.0, -1.0, 0.0, 1.0, 2.0]:   # where the player stands across the corridor
+		var pc := _player(at + Vector3(x, 0, 0))
+		for off in [-3.4, -2.0, -0.4, 0.0, 0.4, 2.0, 3.4]:   # and where it was meant to come out, walls and beyond included
+			var spot := sp._free_spot(at + Vector3(off, 0, 0.1))
+			check(sp.standable(spot) and sp._clearance(spot) > 0.5,
+				"player at %.1f, meant for %.1f: comes out at %.2f, %.2f m from the player" % [x, off, spot.x - at.x, sp._clearance(spot)])
+		pc.free()
+	sp.free()
+
+
+func test_an_enemy_that_fell_is_put_back() -> void:
+	var at := FAR + Vector3(600, 0, 0)
+	var pc := _player(at)
+	var made: Array = []
+	var e: Enemy = _maker(made).call(at + Vector3(4, 0, 0))
+	e.target = pc
+	e.global_position = at + Vector3(4, -Enemy.FELL_FOR + 1.0, 0)
+	e._mind_the_floor()
+	check(e.global_position.y < -5.0, "a short drop is its own business")
+	e.global_position.y = at.y - 5000.0
+	e._mind_the_floor()
+	check(_flat(e.global_position, at) < 1.0 and absf(e.global_position.y - at.y) < 1.0, "never stood anywhere: back beside its target")
+	e._footing = at + Vector3(7, 0, 0)
+	e.global_position.y = at.y - 5000.0
+	e._mind_the_floor()
+	check(_flat(e.global_position, e._footing) < 0.1 and absf(e.global_position.y - at.y) < 1.0, "back where it last stood")
+	_free(made + [pc])
+
+
 func test_rooms_wait_for_what_is_still_emerging() -> void:
 	var pc := _player(FAR)
 	var room := AmbushRoom.new()

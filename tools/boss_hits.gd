@@ -386,8 +386,11 @@ func _hard_moves() -> void:
 const KNELL_MOVES := {"Tolmarrow": [["ring (each)", Tuning.KB_RING_BLOW], ["roll (each lane)", Tuning.KB_ROLL_BLOW], ["claw slam", 2.9], ["brine rain (each)", 1.9],
 	["tide cross (each arm)", 2.4], ["storm (off a safe tile)", 3.2]],
 	"Bellwether": [["ring (each)", Tuning.KB_RING_BLOW], ["charge (each lane)", Tuning.KB_ROLL_BLOW], ["horn hook", 2.9], ["rot rain (each)", 1.5],
-	["roots (each)", 2.2], ["rot tide", 2.6], ["ghost ram / flock", 1.9]]}
-const KNELL_ZONE := {"Tolmarrow": [DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX], "Bellwether": [BlightrootHollow.ZONE_MIN, BlightrootHollow.ZONE_MAX]}
+	["roots (each)", 2.2], ["rot tide", 2.6], ["ghost ram / flock", 1.9]],
+	"Klaxon": [["ring (each)", Tuning.KB_RING_BLOW], ["hammer (each)", Tuning.KB_HAMMER_BLOW], ["pincer snap", 2.9], ["low sweep (each arm)", 1.7],
+	["vents (each)", 1.8], ["rails (each)", 2.3], ["beat (each)", 1.5]]}
+const KNELL_ZONE := {"Tolmarrow": [DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX], "Bellwether": [BlightrootHollow.ZONE_MIN, BlightrootHollow.ZONE_MAX],
+	"Klaxon": [Crucible.ZONE_MIN, Crucible.ZONE_MAX]}
 
 
 func _knellborn() -> void:

@@ -7,10 +7,12 @@ extends BossMove
 ## Keys of a shot: `at` (s after the move began when its warning is drawn), `tell` (s of warning, never shortened), `live` (s it hurts),
 ## `shape` "circle" (pos, r) / "line" (pos, dir, len, w) / "cone" (pos, dir, r, ang) / "tiles" (tiles, size, safe: every tile but
 ## the safe ones, drawn blue) / "run" (pos, dir, len, w, speed, runner(node): a lane something runs down, drawn whole; it hurts where the runner
-## is, and `live` is the time it takes), `status` (left on whoever it hurts), `blow`, `elem`, `low` (feet over RK_TIDE_HEIGHT are clear), `aim` (called as the warning is drawn: fill
+## is, and `live` is the time it takes) / "turn" (pos, dir at the start, len, w, rate in rad/s, beam(node, len): a bar turning about `pos` for `live` s,
+## its first wedge drawn to show the way it goes), `status` (left on whoever it hurts), `blow`, `elem`, `low` (feet over RK_TIDE_HEIGHT are clear), `aim` (called as the warning is drawn: fill
 ## in where), `fx` (called as it strikes). Each shot hurts a player at most once. `opening` is what the move leaves the boss open for.
 
 const LIVE := 0.12
+const TURN_WEDGE := 0.6   # rad of a turning bar's way drawn in its warning
 const RUNNER := 2.4      # metres of lane behind a runner's nose that hurt
 
 var shots: Array[Dictionary] = []
@@ -69,6 +71,9 @@ func _step_shots() -> void:
 			s.state = 1
 			if s.has("aim"):
 				s.aim.call(s)
+			if s.get("skip", false):   # `aim` found no room for it
+				s.state = 3
+				continue
 			_warn(s)
 		if s.state == 1 and _clock >= s.at + s.tell - 0.0001:
 			s.state = 2
@@ -78,10 +83,20 @@ func _step_shots() -> void:
 				s.fx.call(s)
 			if _in_tree() and s.has("runner"):
 				_send(s)
+			if _in_tree() and s.has("beam"):
+				s.node = Node3D.new()
+				s.beam.call(s.node, s.len)
+				host.move_parent().add_child(s.node)
+				_decal(s.node)
 		elif s.state == 2 and _clock > s.at + s.tell + s.live:
 			s.state = 3
 			if s.has("node") and is_instance_valid(s.node):
 				s.node.queue_free()
+		if s.state == 2 and s.shape == "turn":
+			s.now = (s.dir as Vector3).rotated(Vector3.UP, s.rate * (_clock - s.at - s.tell))
+			if s.has("node") and is_instance_valid(s.node):
+				s.node.position = s.pos
+				s.node.rotation.y = atan2(-s.now.x, -s.now.z)
 		if s.state == 2 and s.shape == "run":
 			s.ran = clampf((_clock - s.at - s.tell) * s.speed, 0.0, s.len)
 			if s.has("node") and is_instance_valid(s.node):
@@ -107,6 +122,9 @@ func _warn(s: Dictionary) -> void:
 		"circle": _decal(AttackTelegraph.circle(parent, s.pos, s.r, s.tell))
 		"line", "run": _decal(AttackTelegraph.line(parent, s.pos, s.dir, s.len, s.w, s.tell))
 		"cone": _decal(AttackTelegraph.cone(parent, s.pos, s.dir, s.r, s.ang, s.tell))
+		"turn":
+			_decal(AttackTelegraph.line(parent, s.pos, s.dir, s.len, s.w, s.tell))
+			_decal(AttackTelegraph.cone(parent, s.pos, (s.dir as Vector3).rotated(Vector3.UP, signf(s.rate) * TURN_WEDGE * 0.5), s.len * 0.6, rad_to_deg(TURN_WEDGE), s.tell))
 		"tiles":
 			for c in s.tiles:
 				_decal(AttackTelegraph.line(parent, c + Vector3(0, 0, s.size * 0.5 - 0.1), Vector3.FORWARD, s.size - 0.2, s.size - 0.2, s.tell,
@@ -123,6 +141,7 @@ static func shot_hits(s: Dictionary, point: Vector3, margin: float = 0.0) -> boo
 		"run":   # the runner's own body, never where it has yet to come
 			var back := minf(s.get("ran", 0.0), RUNNER)
 			return AttackTelegraph.point_in_line(point, s.pos + s.dir * (s.get("ran", 0.0) - back), s.dir, back + RUNNER * 0.3, s.w, margin)
+		"turn": return AttackTelegraph.point_in_line(point, s.pos, s.get("now", s.dir), s.len, s.w, margin)
 		"cone": return AttackTelegraph.point_in_cone(point, s.pos, s.dir, s.r, s.ang, margin)
 		"tiles": return not s.safe.any(func(c): return absf(point.x - c.x) <= s.size * 0.5 and absf(point.z - c.z) <= s.size * 0.5)
 	return false

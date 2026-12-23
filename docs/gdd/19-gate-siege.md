@@ -255,7 +255,7 @@ reverse).
 
 ## Siege measurements (step 429)
 All three sieges played headless by `tools/siege_run.gd` and summed up by `tools/siege_report.py` (69 runs; medians, range in brackets).
-**Nothing was retuned.** The bot stands by the Wardheart, gathers sap, buys wards and fights what comes, with a Cindrel longblade. "Skilled damage"
+These numbers are from before the lane fix and the retune (below). The bot stands by the Wardheart, gathers sap, buys wards and fights what comes, with a Cindrel longblade. "Skilled damage"
 is the share of what hit the bot that a player who dodges and guards still takes. Normal is played at the level a player arrives with: Saltmere Lv 5
 (walkers 3), Gloamfen Lv 18 (walkers 16), Aetherworks Lv 43 (walkers 30); 18 and 43 were measured by playing the fields. Hard is Lv 58 / 64 / 70 (58 and 70 are estimates).
 
@@ -298,6 +298,28 @@ Tried from the tool only (`--rejoin`, `--heart-hp`, `--siege-lv`; 3 runs each, N
 
 Not measured: people playing, replays, Very Hard and Nightmare, tier 3 ward forks, the walk to a plinth to build, other forms and weapons. The Wardheart figure swings a lot
 between runs (three or four runs a case), so read differences under about 20 points as noise.
+
+### After the lane fix (step 437) and the retune (step 442)
+The tables above are from **before** both. The owner approved: Saltmere's heart x3 health, the Blightheart x2, the Door Core x2 (`RotHeart.STRETCH`, `BLIGHT_STRETCH`, `CORE_STRETCH`; the
+spore sacs keep their old health), and on Normal the Lockdown's walkers and heart 8 levels up (`AetherworksField.SIEGE_LEVELS`; from Hard up they already stand 8 above the player).
+Same bot; medians, range in brackets; expected build unless named.
+
+| Case | Runs (fix only / retune) | Won on try, retune | Wardheart left %: before, fix only, retune | Heart fight s: before, fix only, retune | Phases s, retune | Skilled damage in waves %: fix only, retune |
+|---|---|---|---|---|---|---|
+| Saltmere, Normal | 4 / 3 | 1, 1, 1 | 97, 94, 100 | 4.2, 4.6, 14.0 (12.0-14.2) | 6.0 / 4.2 / 3.6 | 26, 26 |
+| Saltmere, Hard | 4 / 3 | 1, 1, 1 | 88, 91, 58 | 8.0, 7.9, 23.9 (23.0-25.6) | 8.5 / 7.4 / 8.0 | 124, 111 |
+| Saltmere, Hard, thin | - / 3 | 1, 1, 1 | -, -, 82 (40-94) | -, -, 35.3 | 13.6 / 11.0 / 10.6 | -, 205 |
+| Gloamfen, Normal | 4 / 3 | 1, 1, 1 | 97, 72, 82 | 8.6, 8.9, 18.0 (17.5-18.7) | 6.5 / 6.1 / 5.8 | 114, 107 |
+| Gloamfen, Hard | 4 / 7 | 3, then 1 six times | 94, 82, 50 | 13.0, 12.8, 24.0 (22.7-25.7) | 8.9 / 7.7 / 7.4 | 257, 241 |
+| Gloamfen, Hard, thin | - / 3 | 1, 2, 1 | -, -, 40 (35-68) | -, -, 40.3 | 14.9 / 14.1 / 11.6 | -, 361 |
+| Aetherworks, Normal | 4 / 3 | 1, 1, 1 | 95, 82 (15-100), 90 | 8.5, 10.7, 20.6 (18.1-25.0) | 5.3 / 9.7 / 5.4 | 7, 21 |
+| Aetherworks, Hard | 4 / 3 | 1, 1, 1 | 58, 32, 28 (19-80) | 16.0, 15.3, 27.3 (27.0-32.0) | 7.6 / 12.8 / 8.2 | 82, 82 |
+| Aetherworks, Hard, thin | 3 / 3 | 1, 3, 1 | 21, 53, 33 (4-41) | 18.7, 22.0, 37.2 | 13.8 / 12.6 / 10.3 | 196, 227 |
+
+- Lanes no longer jam: 0 walkers in a typical win, 2 at most, against 7 / 16 / 20 before.
+- Every case is won; on Hard 20 of 22 runs within two tries (12 of 13 with the expected build on the first). The Lockdown on Hard has the least room left.
+- **Kept on purpose:** Gloamfen hurts far more than its neighbours (107% of max HP in the waves on Normal, against 26% and 21%), much of it poison. The owner chose to leave the siege's poison as it is (23 Dec 2026): don't propose a cut again in a balance pass.
+- Still open: Gloamfen's Hard siege leaves over 200 sap with nothing to buy.
 
 ## Build plan (for the steps in the roadmap)
 1. **Step A: the siege core.**

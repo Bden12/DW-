@@ -1135,21 +1135,26 @@ static func _chart_view(player: PlayerController, from: int, look: bool) -> Call
 
 
 ## A card for every cave you can make out: those you can set off for first, deepest first.
+static func c_kind(chart: Dictionary, id: int) -> StringName:
+	return chart[id].kind
+
+
 static func _chart_entries(player: PlayerController, scene: Node, from: int, before: Callable, look: bool) -> Array:
 	var p := player.progress
 	var chart := DeepChart.of(p)
 	var out: Array = []
 	for id: int in chart:
 		var st := DeepChart.state(p, id)
-		if st == DeepChart.State.DARK and id != DeepChart.GATE:
+		var is_gate: bool = c_kind(chart, id) == DeepChart.SHUT
+		if st == DeepChart.State.DARK and not is_gate:
 			continue
 		var c: Dictionary = chart[id]
 		var why := DeepChart.blocker(p, id, from)
 		var lines: Array[String] = [DeepChart.about(c.kind)]
-		if id != DeepChart.GATE:
+		if st != DeepChart.State.DARK:
 			var over := DeepChart.overload(c.depth)
 			lines.append(DeepBiome.ABOUT[DeepBiome.at(c.depth)])
-			lines.append("%d stops, then the lampstead.%s" % [DeepMap.stops_at(c.depth),
+			lines.append("%s%s" % ["The gate, then the Lode Warden." if is_gate else "%d stops, then the lampstead." % DeepMap.stops_at(c.depth),
 				" Enemies have %d%% more HP and hit %d%% harder than at depth 1." % [roundi((Difficulty.overload_hp_mult(over) - 1.0) * 100.0),
 					roundi((Difficulty.overload_dmg_mult(over) - 1.0) * 100.0)] if over > 0 else ""])
 			if st >= DeepChart.State.OPEN and not why.begins_with("no road"):
@@ -1160,10 +1165,11 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 			if why != "":
 				lines.append(why.left(1).to_upper() + why.substr(1) + ".")
 			elif st == DeepChart.State.HELD:
-				lines.append("You have held this lampstead. The cave is as you left it, but the walls have filled again.")
-		out.append({"text": DeepChart.title(c.kind), "chart_id": id, "chart_state": st, "icon": "lamp" if st == DeepChart.State.HELD else ("lock" if id == DeepChart.GATE else "map"),
+				lines.append("You have opened the gate and beaten what was behind it. Both are shut again, and it has eaten the lamps." if is_gate
+					else "You have held this lampstead. The cave is as you left it, but the walls have filled again.")
+		out.append({"text": DeepChart.title(c.kind), "chart_id": id, "chart_state": st, "icon": "lamp" if st == DeepChart.State.HELD else ("lock" if is_gate and st != DeepChart.State.OPEN else "map"),
 			"color": UiStyle.GOLD if st == DeepChart.State.HELD else (UiStyle.AQUA if st == DeepChart.State.OPEN else UiStyle.DIM),
-			"subtitle": "Depth %d  ·  %s" % [c.depth, "sealed" if id == DeepChart.GATE else "%s  ·  %s" % [
+			"subtitle": "Depth %d  ·  %s" % [c.depth, "past the last road" if st == DeepChart.State.DARK else "%s  ·  %s" % [
 				DeepBiome.NAMES[DeepBiome.at(c.depth)], ["", "farther on", "within reach", "held"][st]]],
 			"desc": "\n\n".join(lines), "disabled": look or why != "",
 			"action": func(): scene.travel_deep(id, from, before)})

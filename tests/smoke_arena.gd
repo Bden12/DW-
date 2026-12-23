@@ -356,7 +356,7 @@ func _initialize() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
-	if spire_only or late_only:
+	if spire_only or late_only or _staged_field():
 		var entry := SaveService.load_progress(spire_entry_path())
 		if entry == null:
 			push_error("--spire found neither %s nor %s" % [SPIRE_ENTRY, SPIRE_ENTRY_FIXTURE])
@@ -420,6 +420,11 @@ func _stage_entry(p: PlayerProgress) -> void:
 			p.modes_unlocked.append(m)
 	BuildStages.equip_kit(p, BuildStages.KITS[s.key][tier], BuildStages.form_at(s.key, line), &"crit", s.key != &"spire")
 	print("STAGE %s:%s %s Lv %d mode %d" % [s.key, tier, line, p.level, p.mode])
+
+
+## `--region saltmere --stage <key>` (step 431): region 1's field alone, met by that stage's build in its mode (no camp first).
+func _staged_field() -> bool:
+	return quick and region_key == "saltmere" and _flag_value("--stage") != ""
 
 
 ## The `--build` preset onto the player (trees, ascendancy, element tree, chips, perk, relics).
@@ -621,6 +626,11 @@ func _camp_phase(player: PlayerController) -> void:
 					player.progress.grant_tool(ToolItem.STARHOOK)
 			_field_route = _field_route.slice(first)
 			_fwp_base = first
+		next_phase("field")
+		return
+	if _staged_field():
+		arena.travel_to_region(player, SaltmereFlats.ID)
+		_hook_region()
 		next_phase("field")
 		return
 	if late_only:
@@ -872,7 +882,8 @@ func _field_phase(player: PlayerController) -> void:
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
 			f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(),
 			f.pack_enemies.size(), field_chests, blooms_harvested, bloom_shards, field_map_share])
-		SaveService.save(player.progress, SPIRE_ENTRY)   # where a --spire run starts
+		if not _staged_field():
+			SaveService.save(player.progress, SPIRE_ENTRY)   # where a --spire run starts
 		next_phase("dungeon")
 		return
 	var wp: Dictionary = _field_route[_fwp]
@@ -1457,6 +1468,11 @@ func _cycle_weapons(player: PlayerController) -> void:
 			return
 
 
+## Whether the bot leaves this enemy alone (tools/balance_run.gd: one it chased for a minute and never reached).
+func _passes_by(_e: Node3D) -> bool:
+	return false
+
+
 func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 	var best: Node3D = null
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
@@ -1472,6 +1488,8 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 			continue   # a Rootstalker's ridge or a burrower under the ground can't be hit: wait for it to surface
 		if arena.zone == "dungeon" and arena.dungeon is Crucible and (arena.dungeon as Crucible).below(e.global_position) != (arena.dungeon as Crucible).below(player.global_position):
 			continue   # step 294: Specimen Zero stands in the arena under the lift; from the lift's top the bot can't reach it (step 328: only inside the Crucible, its grid means nothing in the field)
+		if _passes_by(e):
+			continue
 		if e is Enemy and e.gated():
 			continue   # step 294: a boss in its elite gate is Immune; the elites it called are the targets
 		if e is Enemy and e.shielded():

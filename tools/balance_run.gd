@@ -12,6 +12,20 @@ extends "res://tests/smoke_arena.gd"
 ##   (without --full the smoke part stops in the Spire). `-- --spire` skips camp and field: it starts at the
 ##   gate as the last full run did (SmokeArena.SPIRE_ENTRY), plays the Normal Spire, then Hard.
 
+## Step 431, the mortal player: `--person` gives the bot real HP and the skilled player's odds, rolled per blow (as tools/fault_ceiling.gd:
+## main bosses land BOSS_CARE of them), HP disks below half, and counts a fall and stands up again where the game would send it to
+## the shrine or camp. `--up 0.6` = the share of the time it swings (default 1: the old bot's pace, comparable with GDD 09's tables).
+##   `--no-siege` ends a field run at the gate's waystone; `--boss-only` starts a sanctum run (`--at moon|star`) at the Royal's door;
+##   `--overload N` arms that dungeon (`--spire` or `--region .. --at ..`; implies Nightmare); `--kit omega` = BuildStages.FINISHED;
+##   `--wall N` ends the run at N falls in one room; `--no-hud` skips the HUD (faster); `--cap <s>` = game seconds. `tools/hard_pass.py` runs and reads sets of these.
+const BOSS_CARE := 0.3
+const PERSON_DISKS := 10
+const PERSON_DISK_AT := 0.5
+const BEAT := 2.5           # seconds of one attack-then-back-off beat
+const FIGHT_GAP := 5.0      # a fight is over after this long without a blow either way
+const MAIN_BOSSES := ["Spire Leviathan", "Gloam Matriarch", "Specimen Zero", "Solarch", "Lunarch", "Astrarch", "Zenith Sovereign"]
+const ROYAL_MOVES := ["wells", "rings", "mirrors", "flights", "copy_strikes", "starfalls", "line_runs", "comet_runs", "kneels", "pins", "trickles", "topples"]
+
 const HARD_MAX_FRAMES := 70000
 ## The disks a player carries into a run: the 3 you start with plus the one bought in camp.
 const RUN_DISKS := 4
@@ -47,10 +61,58 @@ var _hard_time := {}
 var _clock := 0.0
 var _checkpoint: StringName = &""
 var _normal_end := {}
+var _person := OS.get_cmdline_user_args().has("--person")
+var _up := float(_flag_value("--up")) if _flag_value("--up") != "" else 1.0
+var _overload := int(_flag_value("--overload"))
+var _dice := RandomNumberGenerator.new()
+var _hp := 0.0
+var _ward := 0.0
+var _falls: Array = []     # {area, by, t}
+var _disks_used := 0
+var _fights: Array = []    # finished fights: {area, dur, low, took, skilled, kills, falls, top}
+var _fight_rec := {}
+var _bosses := {}          # main boss instance id -> its record (phases, moves, holds)
+var _boss_nodes := {}
+var _boss_started := false
+var _run_clear := false
+var _wall := int(_flag_value("--wall"))   # this many falls in one room end the run: it can't be beaten in one life
+var _walled := ""
+var _quiet := 0.0          # seconds at the gate with nothing left to fight (--no-siege)
 
 
 func holds_bosses() -> bool:
 	return false
+
+
+func _initialize() -> void:
+	_dice.randomize()
+	immortal = not _person   # before the first frame: once max HP was the immortal bot's 1e9, wards (a share of it) swallow every blow
+	super()
+	if arena != null and _overload > 0:
+		var id: StringName = DrownedSpire.ID
+		if not spire_only:
+			id = {"moon": SkyreachField.MOONWELL_ID, "star": SkyreachField.STARFALL_ID, "sun": SkyreachField.DAWN_ID}.get(region_at,
+				RegionDef.by_key(region_key).records_id)
+		arena.overload_armed = {"id": id, "level": _overload}
+
+
+func _stage_entry(p: PlayerProgress) -> void:
+	super(p)
+	var kit := _flag_value("--kit")
+	if kit != "":
+		p.level = Tuning.LEVEL_CAP
+		p.inventory.gear.clear()
+		p.equipment = Equipment.new()
+		p.tree_nodes.clear()
+		p.ascendancy.clear()
+		BuildStages.equip_finished(p, StringName(kit), StringName(_flag_value("--line")) if _flag_value("--line") != "" else &"pyrefang", &"crit")
+		print("KIT %s" % kit)
+	if _person:
+		p.inventory.add_disk(SliceContent.disk(&"hp_disk_a"), PERSON_DISKS)
+
+
+func _max_seconds() -> float:
+	return float(_flag_value("--cap")) if _flag_value("--cap") != "" else super()
 
 
 func _process(delta: float) -> bool:
@@ -59,6 +121,12 @@ func _process(delta: float) -> bool:
 	if frames == 1:
 		player.damaged.connect(_on_hit_taken)
 		_reset_sims()
+		if _person:
+			player.damaged.connect(_person_blow)
+			_hp = player.hp
+		if OS.get_cmdline_user_args().has("--no-hud"):   # nobody is watching: a third of the run's time (no map share)
+			arena.hud.process_mode = Node.PROCESS_MODE_DISABLED
+			arena.hud.hide()
 	if phase == "hard_run":
 		_hard_frames += 1
 		frames -= 1   # the smoke run's cap doesn't count the extra run (frames or game time)
@@ -67,10 +135,26 @@ func _process(delta: float) -> bool:
 			print("BALANCE hard run timed out at waypoint %d" % _wp)
 			_hard_done = true
 			next_phase("done")
+	if _person:
+		if _up < 1.0 and fmod(_clock, BEAT) >= BEAT * _up:
+			player._swing_cd = maxf(player._swing_cd, 0.05)
+		if player.hp < player.max_hp * PERSON_DISK_AT and player._disk_cd <= 0.0 and not player.is_dead() and player.use_disk_id(&"hp_disk_a"):
+			_disks_used += 1
+	if _person and phase in ["field", "dungeon"] and player.max_hp > player.stats.hp * 3.0:
+		print("FAIL the mortal bot has %d HP, its build %d" % [player.max_hp, player.stats.hp])
+		quit(1)
+		return true
+	_steer(player)
 	var out: bool = super(delta)
 	if out:
 		return true
+	_hp = player.hp
+	_ward = player.barrier
 	_track(player)
+	_track_fight()
+	_track_bosses(delta)
+	if _person:
+		_count_chase(player, delta)
 	if phase == "hard_run":
 		_hard_run(player)
 	return false
@@ -83,8 +167,12 @@ func next_phase(p: String) -> void:
 		_normal_end = {"level": arena.progress.level, "xp": arena.progress.xp, "tech": _tech_now()}
 		if OS.get_cmdline_user_args().has("--normal-only"):
 			_hard_done = true
+			_run_clear = arena.last_result.get("time", -1.0) > 0.0
 		else:
 			p = "hard"
+	elif p == "done" and OS.get_cmdline_user_args().has("--normal-only"):
+		_hard_done = true   # step 431: a region run has no Hard run of the Spire after it
+		_run_clear = true
 	elif p == "done" and not _hard_done:
 		_hard_done = true
 		p = "hard_run"
@@ -108,12 +196,16 @@ func next_phase(p: String) -> void:
 
 
 func _report() -> void:
+	_close_fight()
 	var out := {
 		"build": String(BuildPresets.active), "stage": _flag_value("--stage"),
 		"kills": _kills, "hits": _hits, "area_level": _area_level, "enemy_levels": _enemy_levels,
 		"loot": _loot, "loot_sources": arena.loot.tally, "econ": _econ, "sims": _sims, "boss_time": boss_time, "hard_boss_time": _hard_time,
 		"normal_run": run_record.get("time", -1.0), "hard_run": _hard_record.get("time", -1.0),
 		"level_end": arena.progress.level, "normal_end_level": _normal_end.get("level", -1),
+		"person": _person, "up": _up, "overload": _overload, "kit": _flag_value("--kit"), "line": _flag_value("--line"), "at": region_at if region_key != "" else "spire",
+		"region": region_key, "mode": arena.mode, "falls": _falls, "disks_used": _disks_used, "fights": _fights, "bosses": _bosses.values(),
+		"clear": _run_clear and _walled == "", "walled": _walled, "game_s": snappedf(_clock, 0.1), "real_hp": roundi(arena.player.stats.hp),
 		"reactions": Reactions.tally, "area_tech": _area_tech, "normal_end_tech": _normal_end.get("tech", {}), "tech_end": _tech_now(),
 	}
 	print("BALANCE " + JSON.stringify(out))
@@ -157,6 +249,175 @@ func _room_in(d) -> String:
 	return "open"
 
 
+# --- The mortal player, fights and bosses (step 431) ------------------------------------------------
+
+## Ends or starts a run where its flags say.
+func _steer(player: PlayerController) -> void:
+	if _walled != "" and phase == "dungeon":
+		next_phase("done")
+		return
+	var args := OS.get_cmdline_user_args()
+	if phase == "field" and args.has("--no-siege") and is_instance_valid(_field) and _field.siege != null \
+			and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "waystone" and _nearest_enemy(player, 22.0) == null:
+		_quiet += _last_delta   # a trap sprung on the last steps has time to wake
+		if _quiet > 8.0:
+			_field_route = _field_route.slice(0, _fwp)   # what is left alive on the way is still hunted down
+			if not _region_run():
+				next_phase("done")
+	if phase == "dungeon" and args.has("--boss-only") and not _boss_started and is_instance_valid(_first_dungeon) and not _route.is_empty():
+		_boss_started = true
+		_wp = _route.size() - 1
+		player.global_position = _route[_wp].at + Vector3(0, 0.1, 0)
+		player.snap_visual()
+	if phase == "dungeon" and args.has("--boss-only") and not _bosses.is_empty() and _bosses.values()[0].t_dead > 0.0:
+		next_phase("done")
+
+
+func _main_boss() -> Enemy:
+	for id in _boss_nodes:
+		var e = _boss_nodes[id]
+		if is_instance_valid(e) and not e.is_dead() and e.is_inside_tree() and _bosses[id].start >= 0.0:
+			return e
+	return null
+
+
+## As fault_ceiling.gd's: the share of this blow the skilled player takes, rolled.
+func _rolled(r: Dictionary) -> float:
+	var share := 1.0
+	if r.get("dot", false):
+		share = DODGE_TAKEN
+	elif r.get("hazard", false):
+		share = 1.0 if _dice.randf() < TRAP_TAKEN else 0.0
+	elif r.get("telegraphed", false):
+		share = 1.0 if _dice.randf() < DODGE_TAKEN else 0.0
+	elif r.get("guardable", false):
+		var x := _dice.randf()
+		if x < PARRIED:
+			share = 0.0
+		elif x < PARRIED + GUARDED:
+			share = 1.0 if r.get("blocked", false) else Tuning.GUARD_DAMAGE_MULT
+	if _main_boss() != null:
+		if r.get("dot", false):
+			return share * BOSS_CARE
+		return share if _dice.randf() < BOSS_CARE else 0.0
+	return share
+
+
+## `damaged` fires after the HP is off and before the death check, so what a person would have avoided goes back here.
+func _person_blow(_w, r: Dictionary) -> void:
+	if r.get("heal", false):
+		_hp = arena.player.hp
+		return
+	var p: PlayerController = arena.player
+	var dmg := float(r.get("damage", 0))
+	var share := _rolled(r)
+	if share <= 0.0 and p.barrier < _ward:
+		p.barrier = _ward
+	var full := p.hp + dmg if p.hp > 0.0 else _hp
+	p.hp = maxf(0.0, minf(full, p.max_hp) - dmg * share)
+	_ward = p.barrier
+	_note_fight()
+	if not _fight_rec.is_empty():
+		_fight_rec.took += dmg * share / p.max_hp
+		_fight_rec.top = maxf(_fight_rec.top, dmg * share / p.max_hp)
+		_fight_rec.low = minf(_fight_rec.low, p.hp / p.max_hp)
+	if p.hp <= 0.0:
+		var by: String = r.get("by", "trap" if r.get("hazard", false) else ("status" if r.get("dot", false) else "other"))
+		_falls.append({"area": _area(), "by": by, "t": snappedf(_clock, 0.1), "blow": snappedf(dmg / p.max_hp, 0.01), "boss": _main_boss() != null})
+		if not _fight_rec.is_empty():
+			_fight_rec.falls += 1
+		var b := _main_boss()
+		if b != null:
+			_bosses[b.get_instance_id()].falls += 1
+		p.hp = p.max_hp
+		p.statuses.active.clear()
+		var room := _area()
+		if _wall > 0 and phase == "dungeon" and room != "N:open" and _falls.filter(func(x): return x.area == room).size() >= _wall:
+			_walled = room
+	_hp = p.hp
+
+
+## An enemy it can't get at (left over the far side of a jump course): after a minute as the nearest one with not a scratch taken,
+## a person walks on. Bosses are never passed by.
+const PASS_AFTER := 60.0
+var _unhurt: Dictionary = {}   # instance id -> [hp, seconds chased]
+var passed_by := 0
+
+
+func _passes_by(e: Node3D) -> bool:
+	return _person and _unhurt.has(e.get_instance_id()) and _unhurt[e.get_instance_id()][1] >= PASS_AFTER
+
+
+func _count_chase(player: PlayerController, delta: float) -> void:
+	var e := _nearest_enemy(player, 22.0) as Enemy
+	if e == null or _boss_nodes.has(e.get_instance_id()):
+		return
+	var id := e.get_instance_id()
+	if not _unhurt.has(id) or _unhurt[id][0] != e.hp:
+		_unhurt[id] = [e.hp, 0.0]
+	_unhurt[id][1] += delta
+	if _unhurt[id][1] >= PASS_AFTER:
+		passed_by += 1
+		print("passed by %s at %s: a minute's chase and not a scratch" % [e.kind, e.global_position])
+
+
+## A blow either way: opens a fight or keeps it going.
+func _note_fight() -> void:
+	var area := _area()
+	if area == "":
+		return
+	if _fight_rec.is_empty():
+		_fight_rec = {"area": area, "from": _clock, "last": _clock, "low": arena.player.hp / arena.player.max_hp, "took": 0.0, "top": 0.0, "kills": 0, "falls": 0}
+	elif not _fight_rec.area.contains("ambush"):
+		_fight_rec.area = area
+	_fight_rec.last = _clock
+
+
+func _track_fight() -> void:
+	if _fight_rec.is_empty() or _clock - _fight_rec.last < FIGHT_GAP:
+		return
+	_close_fight()
+
+
+func _close_fight() -> void:
+	if _fight_rec.is_empty():
+		return
+	_fight_rec["dur"] = snappedf(_fight_rec.last - _fight_rec.from, 0.1)
+	for k in ["from", "last", "low", "took", "top"]:
+		_fight_rec[k] = snappedf(_fight_rec[k], 0.001)
+	_fights.append(_fight_rec)
+	_fight_rec = {}
+
+
+## Every main boss met: when it was first struck, how long each phase lasted, the moves it finished in each and how long it was held.
+func _track_bosses(delta: float) -> void:
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if not e.kind in MAIN_BOSSES or _bosses.has(e.get_instance_id()):
+			continue
+		var rec := {"kind": e.kind, "lv": e.level, "hp": roundi(e.max_hp), "start": -1.0, "t_dead": -1.0, "phases": {}, "held": {}, "moves": {}, "falls": 0}
+		_bosses[e.get_instance_id()] = rec
+		_boss_nodes[e.get_instance_id()] = e
+		e.damaged.connect(func(_w, r):
+			if rec.start < 0.0 and float(r.get("damage", 0)) > 0.0:
+				rec.start = _clock)
+		e.died.connect(func(_w): rec.t_dead = _clock)
+	for id in _bosses:
+		var rec: Dictionary = _bosses[id]
+		var e = _boss_nodes[id]
+		if rec.start < 0.0 or rec.t_dead > 0.0 or not is_instance_valid(e) or e.is_dead() or e.get("phase") == null:
+			continue
+		var ph := str(e.phase)
+		rec.phases[ph] = snappedf(rec.phases.get(ph, 0.0) + delta, 0.001)
+		var pr = e.get("pressure")
+		if pr is RoyalPressure and pr.holding():
+			rec.held[ph] = snappedf(rec.held.get(ph, 0.0) + delta, 0.001)
+		var now := {}
+		for k in ROYAL_MOVES:
+			if e.get(k) != null:
+				now[k] = int(e.get(k))
+		rec.moves[ph] = now   # running totals at the end of the phase
+
+
 # --- Per-frame tracking ----------------------------------------------------------------------------
 
 func _track(player: PlayerController) -> void:
@@ -184,6 +445,7 @@ func _track(player: PlayerController) -> void:
 		e.damaged.connect(func(_w, r):
 			var dmg := float(r.get("damage", 0))
 			if dmg > 0.0:
+				_note_fight()
 				rec.hits += 1   # hits to kill: every blow that did damage (step 45 C)
 				rec.top = maxf(rec.top, dmg / maxf(rec.hp, 1.0))   # the biggest single blow, share of max HP
 			if rec.first < 0.0 and dmg > 0.0:
@@ -193,6 +455,8 @@ func _track(player: PlayerController) -> void:
 		e.died.connect(func(_w):
 			if rec.first >= 0.0 and rec.t < 0.0:
 				rec.t = snappedf(_now() - rec.first, 0.01)
+				if not _fight_rec.is_empty():
+					_fight_rec.kills += 1
 				_kills.append(rec))
 	for n in arena.get_children():
 		if n is Pickup and n.kind == Pickup.Kind.ITEM and not _pickups_seen.has(n.get_instance_id()):

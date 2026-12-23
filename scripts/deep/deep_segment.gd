@@ -168,6 +168,12 @@ func _dress() -> void:
 				_solid_box(at, deg_to_rad(p[3]), SOLID_BOX[p[0]])
 	if map.has("marrow"):
 		_points.append(place(map.marrow))
+	if map.has("gate"):      # nothing leans where the doors swing, nor on a gate lamp
+		for l: Vector2 in map.gate.lamps:
+			_points.append(place(l))
+		for x: float in [-5.5, -3.0, 0.0, 3.0, 5.5]:
+			for z: float in [-6.0, -3.5, -1.0, 1.0]:
+				_points.append(place(map.gate.at) + Vector3(x, 0, z))
 	for h in hazards:
 		_points.append_array(DeepHazards.rim(h.what, h.at, h.along))
 	var rng := RandomNumberGenerator.new()

@@ -8,7 +8,7 @@ rock and sea-glass seams. Worn by water and use, never tech. Godot coordinates (
 room for wall pieces, whose foot is at z = 0). Material slots are names only; `DeepKit` swaps each by name:
     timber  endgrain (pale cut ends)  iron  brass  rock  glass (deepglass, aether)  moss (glowmoss)  canvas
     rope  bone  pane (lamp glass)  wick (a lit lamp)  dark  quartz (the Crystal Galleries, step 422)
-    globe (a great lamp's glass, burning, step 435)
+    globe (a great lamp's glass, burning, step 435)  shell (beaten metal gone dark green: the Drowned Gate's beetle, step 441)
 Every piece has a triangle budget (BUDGET); the build fails if one goes over.
 """
 import math
@@ -31,7 +31,7 @@ SRC = os.path.join(OUT, "src")
 COLORS = {"timber": (0.2, 0.14, 0.09, 1), "endgrain": (0.42, 0.31, 0.2, 1), "iron": (0.12, 0.12, 0.13, 1),
           "brass": (0.62, 0.42, 0.18, 1), "rock": (0.2, 0.21, 0.24, 1), "glass": (0.25, 0.9, 0.7, 1),
           "moss": (0.55, 0.8, 0.35, 1), "canvas": (0.4, 0.34, 0.25, 1), "rope": (0.45, 0.36, 0.22, 1),
-          "bone": (0.7, 0.64, 0.5, 1), "pane": (0.7, 0.6, 0.4, 0.4), "wick": (1.0, 0.7, 0.3, 1), "quartz": (0.8, 0.78, 0.76, 1), "globe": (1.0, 0.72, 0.36, 1), "dark": (0.02, 0.02, 0.03, 1)}
+          "bone": (0.7, 0.64, 0.5, 1), "pane": (0.7, 0.6, 0.4, 0.4), "wick": (1.0, 0.7, 0.3, 1), "shell": (0.1, 0.15, 0.13, 1), "quartz": (0.8, 0.78, 0.76, 1), "globe": (1.0, 0.72, 0.36, 1), "dark": (0.02, 0.02, 0.03, 1)}
 SLOTS = list(COLORS)
 BUDGET = {"frame": 1500, "half_frame": 900, "cart": 1900, "cart_wreck": 1700, "crook_lamp": 1000, "crook_lamp_lit": 1000,
           "seam_a": 900, "seam_b": 900, "seam_c": 500, "seam_cracked": 1500, "column": 700, "stalagmites": 800,
@@ -39,6 +39,7 @@ BUDGET = {"frame": 1500, "half_frame": 900, "cart": 1900, "cart_wreck": 1700, "c
           "lampstead": 5600, "rail": 480, "ribs": 1500,
           "lamp_bench": 5200, "glowseed": 500, "blast_cap": 300,
           "gate_post": 3000, "gate_post_lit": 3000, "great_lamp": 1200, "iron_scrap": 1500, "gate_bars": 1600,      # step 435, the Lode Warden's hall
+          "door_leaf_l": 4200, "door_leaf_r": 4200, "door_jamb": 2600, "door_lock": 2600, "great_lamp_out": 1200,      # step 441, the Drowned Gate
           # Step 422, the biomes. Each stands in for a mine piece and keeps its footprint (DeepBiome.SWAP).
           "quartz_arch": 900, "quartz_half": 500, "quartz_column": 700, "quartz_cluster": 500, "quartz_chips": 700, "geode": 700, "quartz_fang": 300, "quartz_log": 500,
           "rib_arch": 1700, "rib_half": 700, "spine_column": 1500, "tusks": 700, "bone_rubble": 900, "vertebra": 600, "ammonite": 1300, "skull": 2200}
@@ -402,6 +403,158 @@ def gate_post_lit(p):
 def great_lamp(p):
     """One broken free: it rolls, and it still burns."""
     _great(p, (0, 0, 0), .42, True)
+
+
+def great_lamp_out(p):
+    """And one that has gone cold."""
+    _great(p, (0, 0, 0), .42, False)
+
+
+# --- The Drowned Gate (step 441) ----------------------------------------------------------------
+# Two leaves, 4.6 m wide each and taller to the middle, between stone jambs. Shut, they are one picture: the Glimmerwick seen from
+# above in brass, a wing case to a leaf, and the round lock is the lamp in its belly. They open away from you (-z), as wings lift.
+
+def _tube(p, pts, r0, r1, slot, segs=6):
+    n = len(pts) - 1
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        p.cyl(a, b, r0 + (r1 - r0) * i / n, slot, segs=segs, r2=r0 + (r1 - r0) * (i + 1) / n, caps=i in (0, n - 1))
+
+
+def _bend(pts, n=4):
+    """More points along the same bend (Catmull-Rom)."""
+    out = []
+    for i in range(len(pts) - 1):
+        a, b, c, d = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+        for k in range(n):
+            t = k / n
+            out.append(tuple(.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3) for j in range(2)))
+    return out + [tuple(pts[-1])]
+
+
+def _plate(p, pts, z0, z1, slot, inset=.0):
+    """A sheet cut to an outline [(x, y)], domed: its rim at z0, its middle at z1."""
+    cx, cy = sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts)
+    loops = []
+    for u, z in ((1.0, z0), (.8, z0 + (z1 - z0) * .62), (.45, z1)):
+        loops.append([p.bm.verts.new((cx + (x - cx) * u, cy + (y - cy) * u, z)) for x, y in pts])
+    mid = p.bm.verts.new((cx, cy, z1))
+    faces = []
+    n = len(pts)
+    for a, b in zip(loops, loops[1:]):
+        faces += [p.bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])) for i in range(n)]
+    faces += [p.bm.faces.new((loops[-1][i], loops[-1][(i + 1) % n], mid)) for i in range(n)]
+    for f in faces:
+        f.normal_update()
+        if f.normal.z < 0:
+            f.normal_flip()
+        f.material_index = SLOTS.index(slot)
+        f.smooth = True
+
+
+def _leaf_top(x):
+    """How high the leaf is, x metres from its hinge: a pointed arch with its fellow."""
+    return 6.1 + 2.1 * math.sin(math.pi / 2 * x / 4.6) ** 1.25
+
+
+def _leaf(p, s):
+    """The hinge is at the origin and the leaf runs to x = 4.6 s. Its face is at z = +.2."""
+    rng = random.Random(17 if s > 0 else 23)
+    n = 9
+    for i in range(n):                                                    # the planks, no two quite level
+        x0, x1 = 4.56 * i / n, 4.56 * (i + 1) / n
+        top = _leaf_top((x0 + x1) / 2) - .12 - rng.uniform(0, .1)
+        z = rng.uniform(-.035, .035)
+        p.box((s * (x0 + x1) / 2, top / 2 + .05, z), (x1 - x0 - .035, top - .1, .3), "timber", .02)
+        p.box((s * (x0 + x1) / 2, top + .005, z), (x1 - x0 - .06, .02, .26), "endgrain", 0)
+    p.box((s * 2.28, 3.4, -.05), (4.5, 6.4, .12), "dark", 0)              # no light through the joints
+    arch = [(s * x, _leaf_top(x), 0) for x in (0, .6, 1.3, 2.0, 2.8, 3.6, 4.2, 4.56)]
+    for a, b in zip(arch, arch[1:]):                                      # an iron rim round the top and down the meeting edge
+        m = [(a[k] + b[k]) / 2 for k in range(3)]
+        p.box(m, (math.dist(a, b) + .05, .2, .5), "iron", .02, rot=(0, 0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))))
+    p.box((s * 4.5, 4.1, 0), (.14, 8.1, .48), "iron", .015)
+    p.box((s * .1, 3.05, 0), (.22, 6.1, .46), "iron", .02)
+    for y in (.45, 5.55):                                                 # the great strap hinges: a knuckle, a bar, a forked end
+        p.cyl((0, y - .34, 0), (0, y + .34, 0), .3, "iron", segs=12)
+        p.cyl((0, y - .42, 0), (0, y - .34, 0), .22, "brass", segs=12)
+        p.cyl((0, y + .34, 0), (0, y + .42, 0), .22, "brass", segs=12)
+        p.box((s * 1.7, y, .2), (3.3, .32, .1), "iron", .02)
+        _tube(p, [(s * 3.3, y, .22), (s * 3.75, y + .16, .22), (s * 4.0, y + .44, .22), (s * 3.86, y + .62, .22)], .085, .035, "iron")
+        _tube(p, [(s * 3.3, y, .22), (s * 3.75, y - .16, .22), (s * 4.0, y - .4, .22)], .085, .035, "iron")
+        for i in range(6):
+            p.cyl((s * (.5 + .52 * i), y, .24), (s * (.5 + .52 * i), y, .33), .075, "brass", segs=7, r2=.04)
+    # The wing case: from the shoulder by the lock, out and down to a point, with its ridges and its spots.
+    rim = [(4.38, 5.35), (3.7, 5.6), (2.7, 5.35), (1.75, 4.65), (1.2, 3.6), (1.3, 2.55), (2.05, 1.7), (3.1, 1.2), (4.0, 1.05), (4.38, 1.02)]
+    rim = _bend(rim, 3)
+    _plate(p, [(s * x, y) for x, y in rim], .2, .46, "shell")
+    _tube(p, [(s * x, y, .24) for x, y in rim], .12, .09, "brass", 7)
+    for u in (.55, .78):
+        ridge = [(4.38 + (x - 4.38) * u, 3.2 + (y - 3.2) * (u * .55 + .45)) for x, y in rim[2:-2]]
+        _tube(p, [(s * x, y, .29 + .1 * (1 - abs(u - .5))) for x, y in ridge if math.hypot(x - 4.55, y - 3.4) > 1.3], .055, .035, "brass", 5)
+    for x, y, r in ((2.5, 4.55, .2), (1.72, 3.3, .15), (2.6, 2.05, .18)):
+        p.cyl((s * x, y, .26), (s * x, y, .42), r, "brass", segs=10, r2=r * .7)
+    # Half its head, over the lock.
+    head = _bend([(4.4, 6.35), (4.05, 6.3), (3.75, 6.0), (3.82, 5.65), (4.1, 5.5), (4.4, 5.48)], 3)
+    _plate(p, [(s * x, y) for x, y in head], .22, .44, "shell")
+    _tube(p, [(s * x, y, .24) for x, y in head], .07, .07, "brass", 6)
+    p.cyl((s * 4.08, 5.92, .3), (s * 4.08, 5.92, .5), .13, "brass", segs=10, r2=.08)
+    # Its legs and the long feeler, reaching over the planks.
+    for pts in (((1.45, 4.35), (.85, 4.75), (.42, 4.5)), ((1.2, 3.3), (.7, 3.35), (.36, 2.95)), ((1.5, 2.2), (.95, 1.75), (.5, 1.75), (.36, 1.4))):
+        _tube(p, [(s * x, y, .22) for x, y in _bend(pts, 2)], .085, .04, "brass")
+    _tube(p, [(s * x, y, .24) for x, y in _bend(((3.95, 6.25), (3.65, 6.7), (3.1, 6.85), (2.5, 6.6), (2.25, 6.25), (2.5, 6.05)))], .06, .03, "brass")
+    p.cyl((s * 2.5, 6.05, .2), (s * 2.5, 6.05, .3), .12, "brass", segs=8)
+    for i in range(5):                                                    # barnacles and scars low down, where the sea stood
+        lump(p, (s * rng.uniform(.6, 4.0), rng.uniform(.15, .8), .17), (.13, .11, .08), i * 2.3, "bone", sub=1)
+
+
+def door_leaf_l(p):
+    _leaf(p, 1)
+
+
+def door_leaf_r(p):
+    _leaf(p, -1)
+
+
+def door_jamb(p):
+    """A pillar of cut stone 7 m tall beside a leaf, bound in iron, with claws at its head for a great lamp (its middle: 7.55 up)."""
+    rng = random.Random(41)
+    y = -.1
+    for i, h in enumerate((.9, 1.1, 1.0, 1.15, 1.0, 1.05, .85)):
+        w = 1.75 - .07 * i
+        p.box((rng.uniform(-.04, .04), y + h / 2, rng.uniform(-.04, .04)), (w, h - .05, w * .95), "rock", .09, rot=(0, rng.uniform(-3, 3), 0))
+        y += h
+    for yy, w in ((1.0, 1.76), (3.15, 1.62), (5.4, 1.48)):
+        p.box((0, yy, 0), (w + .1, .2, w * .95 + .1), "iron", .025)
+        for k in (-1, 0, 1):
+            p.cyl((k * w * .34, yy, w * .475 + .03), (k * w * .34, yy, w * .475 + .13), .07, "brass", segs=7, r2=.035)
+    # A drowned miner's lamp cut into each face, worn shallow.
+    p.ring((0, 4.3, .78), .36, .08, .1, "brass", segs=16, axis="z")
+    p.cyl((0, 4.3, .74), (0, 4.3, .84), .16, "brass", segs=8)
+    p.cyl((0, y - .02, 0), (0, y + .16, 0), .62, "iron", segs=12, r2=.5)
+    for k in range(4):
+        a = math.tau * k / 4 + math.pi / 4
+        pts = [(.36, y + .06), (.7, y + .22), (.78, y + .6), (.62, y + 1.0)]
+        _tube(p, [(math.cos(a) * r, yy, math.sin(a) * r) for r, yy in pts], .095, .04, "iron")
+    for k in range(7):
+        a = math.tau * k / 7
+        lump(p, (math.cos(a) * 1.0, 0, math.sin(a) * .95), (.42, .4, .4), k * 1.9 + 2, sub=1)
+
+
+def door_lock(p):
+    """The round lock over the meeting edge, the lamp in the beetle's belly: rings, eight bolts, a cradle. Centred; it turns about z."""
+    p.cyl((0, 0, -.06), (0, 0, .12), 1.12, "iron", segs=28)
+    p.ring((0, 0, .14), 1.02, .17, .16, "brass", segs=28, axis="z", bevel=.02)
+    p.ring((0, 0, .16), .68, .09, .16, "brass", segs=24, axis="z")
+    for k in range(8):
+        a = math.tau * k / 8
+        c, d = math.cos(a), math.sin(a)
+        p.cyl((c * .72, d * .72, .13), (c * 1.42, d * 1.42, .13), .085, "iron", segs=7)
+        p.cyl((c * 1.42, d * 1.42, .13), (c * 1.56, d * 1.56, .13), .12, "brass", segs=8, r2=.07)
+        a += math.tau / 16
+        p.cyl((math.cos(a) * .86, math.sin(a) * .86, .2), (math.cos(a) * .86, math.sin(a) * .86, .28), .06, "brass", segs=7, r2=.03)
+    p.cyl((0, 0, .1), (0, 0, .2), .56, "dark", segs=20)
+    for k in range(4):                                                    # the cradle that holds the lamp out
+        a = math.tau * k / 4 + math.pi / 4
+        _tube(p, [(math.cos(a) * r, math.sin(a) * r, z) for r, z in ((.56, .16), (.6, .5), (.5, .82))], .06, .03, "iron")
 
 
 def iron_scrap(p):

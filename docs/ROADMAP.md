@@ -29,8 +29,8 @@ Mythic uniques, mythic names and the Blightwell's pages. Steps 410 and 418-420 a
 Step 407 measured the Fault ceiling: about tier 10 for a finished build, not 40 (GDD 09). **Planned next:** [PLAN-faults-2.md](PLAN-faults-2.md):
 more Fault Wardens (built, steps 425-432), Delta chips with levels, and the weekly Fault.
 
-**In work, 23 Dec 2026 (steps 427, 434): second floors from Hard up** ([PLAN-knellborn.md](PLAN-knellborn.md)). A stair opens under a dungeon when its boss falls, down to a harder floor with three
-puzzles and a Knellborn. The Sunken Belfry (under the Spire) with Tolmarrow and the Wether Barrow (under the Hollow) with Bellwether are built; areas 3 and 4 follow, one step each.
+**In work, 23 Dec 2026 (steps 427, 434, 438): second floors from Hard up** ([PLAN-knellborn.md](PLAN-knellborn.md)). A stair opens under a dungeon when its boss falls, down to a harder floor with three
+puzzles and a Knellborn. The Sunken Belfry (under the Spire) with Tolmarrow, the Wether Barrow (under the Hollow) with Bellwether and the Strike Floor (under the Crucible) with Klaxon are built; area 4 follows.
 
 **Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),
 two Zelda-style tools (Starhook, Sunlens), three Royal sanctums (Sun, Moon, Star) each with a Royal Celestial boss, and the
@@ -269,8 +269,8 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
     seed are built (step 408); the chart you pick from, its great lamps and its glowmoss cost too (step 413); the biomes and their hazards (step 422).*
 15. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
     scaling and loot. *Marrow, his upgrades, glowseeds and blast caps are built (step 409), glowmoss and depth scaling too (step 413).*
-16. **The Drowned Gate and the Lode Warden:** *the boss and its hall are built (step 435)*; next the short dungeon that leads to it,
-    which unseals depth 12; its win opens the endless, ranked Deep.
+16. **The Drowned Gate and the Lode Warden:** *built (the boss and its hall, step 435; the dungeon that leads to it, step 441)*.
+    Next: the endless, ranked Deep its win opens.
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
 **Built (steps 121-157; [PLAN-region2.md](PLAN-region2.md)), ahead of Phase 4:** region 2 opens through the

@@ -123,6 +123,13 @@ static func all() -> Array:
 			{"shards": 900}, true),
 		_g("barrow_fast", "Counting Sheep", "Clear the Wether Barrow in 18 minutes.", "clear_under",
 			&"wether_barrow", 1080, {"shards": 1100}, true),
+		# Step 438 (PLAN-knellborn row K3)
+		_g("klaxon", "Off the Clock", "Defeat Klaxon under the Crucible.", "count", &"klaxon", 1,
+			{"shards": 1900}, true),
+		_g("klaxon_bell", "Out of Tune", "Break the bell in Klaxon's back.", "count", &"klaxon_bell", 1,
+			{"shards": 1000}, true),
+		_g("strike_fast", "Double Shift", "Clear the Strike Floor in 20 minutes.", "clear_under",
+			&"strike_floor", 1200, {"shards": 1200}, true),
 		# Step 340 (R4-24): the Zenith Sovereign and the Orrery Citadel's clears (hidden until met).
 		_g("zenith_sovereign", "Master of the Orrery", "Defeat the Zenith Sovereign.", "count", &"zenith_sovereign", 1,
 			{"shards": 1500}, true),

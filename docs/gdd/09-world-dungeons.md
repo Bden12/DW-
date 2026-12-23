@@ -112,6 +112,11 @@ Tests: `tests/unit/test_step72.gd`.
 Trip zones (`z` on the field's map, step 36) are always there: step on one and its `trip_waves` come
 out of the ground (spawn styles, GDD 17 D). Saltmere's is on the lake path.
 
+**Open ground (step 443):** whatever comes out does so on floor, clear of walls, pillars and props, on the players' side of any wall
+(`SpawnStyle._free_spot`, up to 3 m from where it was meant to). Before, a spot beside a corridor wall could lie inside it, and the enemy
+fell out of the world and kept a sealed room shut. `tools/spawn_spots.gd` checks every dungeon room (610 bad spots of 21552 before, 0 after;
+run it after changing a map or a spawn style). The net under it: an enemy 12 m below the last ground it stood on is put back there (`Enemy.FELL_FOR`).
+
 The tests and screenshot tools can force the roll (`FieldArea.forced_events`).
 
 ### Slice field: Saltmere Flats (level band 3–8; 1–6 before step 209)
@@ -666,7 +671,7 @@ Entered through the field's citadel door, which holds all three Royal seals. ~30
 
 ### Second floors (step 427, [PLAN-knellborn](../PLAN-knellborn.md))
 From **Hard** up, a dungeon's boss leaves a stair open beside its portal (`UnderTrip`, `UnderStair`; plain runs only: not Distorted, not Overload). "Yes" writes the dungeon's
-clear, sweeps up what lies in it, and builds the floor below in its place, on the same mode and at the same entry level. Built so far: **the Sunken Belfry** under the Drowned Spire and **the Wether Barrow** under Blightroot Hollow (step 434).
+clear, sweeps up what lies in it, and builds the floor below in its place, on the same mode and at the same entry level. Built so far: **the Sunken Belfry** under the Drowned Spire, **the Wether Barrow** under Blightroot Hollow (step 434) and **the Strike Floor** under the Crucible (step 438).
 - **Shared by all of them (`UnderFloor`):** enemies stand `KB_FLOOR_LEVELS` (3) over the floor above and an Elite leads each room's last wave; three puzzles, each ending at a **chime**;
   three chimes, in any order, open the great door; a shrine at the foot of the stair and one behind the door; two secrets; a **Knellborn** alone in its hall (GDD 18). The Gate Disk won't
   open; the way out leads to camp and ends the run. Its own record and best time. It is `RegionDef.lower` (key `below`), not one of the region's `dungeons`.
@@ -686,7 +691,16 @@ clear, sweeps up what lies in it, and builds the floor below in its place, on th
   - **The Rootways:** turn the root stumps so the sap from the tap washes both galls and reaches the bell. The sap runs live, 1.5 s a stump, and you may still turn those ahead of it. Spilt sap is a toxic
     pool and three Leechlings (worth nothing); the stumps stay as you left them. Never starts solved.
   - Each of the three is framed whole by the camera while it is live (`puzzle_frame`).
-- **Bot:** `check.sh --region saltmere --at below`, `--region gloamfen --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
+- **The Strike Floor** (`StrikeFloor`, map and reach check `tools/strike_map.py`): the works that cast and struck the Crucible's bells: riveted deck, rust and copper, porcelain insulators, worklamps. The
+  Crucible's lasers, belts and shock floors, together from the start.
+  - **The Test Circuit** (`StrikeCircuit`): fifteen turntables of copper bar. Turn them a quarter at a time until the dynamo's current reaches the bell and both fuses at once: one line must fork. The current shows
+    at once where it runs; only a live end that meets nothing arcs, over and over (a red circle first). Any wiring that feeds all three counts. New every run, never starts solved.
+    ![The Circuit half joined](../art/strike_circuit.png)
+  - **The Proving Belts** (`ProvingBelts`): three prisms ride to and fro on belts. A belt's brake lets it run on to the next marked station and holds it there; a blow or a hand turns the prism. Lead the lamp's
+    beam over them to the eye and hold it for a second. It lies low, red before it burns (`KB_PROVING_BEAM`): jump it.
+  - **The Hammer Line** (`HammerLine`): 70 m of drop hammers in two lanes, off one beat that never changes: columns by turns, then a wave, then both lanes together. A bed fills red before the head comes down; the iron
+    between is safe. A blow costs `KB_DROP_HAMMER` of max HP and throws you back to the last safe plate. The chime at the far end stops it.
+- **Bot:** `check.sh --region saltmere --at below`, `--region gloamfen --at below`, `--region aetherworks --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
 
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a

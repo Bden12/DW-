@@ -362,6 +362,9 @@ const KB_GAP := [1.3, 1.3, 1.05, 0.85]
 ## broken, the last toll takes KB_KNELL_SHARE[phase] of a player's max HP, on every mode.
 const KB_WRONG_BELL := 0.08             # a wrong bell of the Peal: its low ring, a share of max HP (x the mode, as every hazard)
 const KB_HOLLOW_SLAB := 0.09            # a hollow slab of the Grave Lanterns bursting: a share of max HP (x the mode), and Poison
+const KB_LOOSE_END := 0.08             # a live end of the Test Circuit arcing: a share of max HP (x the mode), and Shock
+const KB_PROVING_BEAM := 0.09          # the Proving Belts' beam: a share of max HP (x the mode), and Burn
+const KB_DROP_HAMMER := 0.16           # a drop hammer of the Hammer Line: a share of max HP (x the mode), and thrown back a plate
 const KB_ROPE_TIME := 20.0              # seconds the Bell Rope holds its grille open
 const KB_SHARD_HITS := 200              # a Bell Shard: the held weapon type's tech, as this many hits on the Knellborn that dropped it
 const KB_FLOOR_LEVELS := 3              # the under-floors' enemies stand this many levels over the floor above
@@ -384,6 +387,12 @@ const KB_RING_REACH := 24.0
 const KB_RING_SPEED := 8.0
 const KB_RING_MARK := 2.6
 const KB_RING_BLOW := 1.5
+## Hammerfall (Klaxon): KB_HAMMER_GAP s from blow to blow (at least KB_RING_GAP: each runs a ring out), the tail's reach before it, the mark's radius.
+const KB_HAMMER_GAP := 1.25
+const KB_HAMMER_REACH := 4.9
+const KB_HAMMER_RADIUS := 2.8
+const KB_HAMMER_BLOW := 2.7
+const KB_METRONOME := 2.6              # Klaxon's phase 3: s between two beats of its bell
 const KB_ROLL_LANES := 3
 const KB_ROLL_TELL := 1.0
 const KB_ROLL_NEXT_TELL := 0.7
@@ -760,6 +769,12 @@ const LW_FREE_LIGHT := 3.6
 const LW_FREE_ROLL := 5.0
 const LW_BACK_LIGHT := [4.0, 7.5]
 const LW_UNDER_LIGHT := 0.7
+## Step 441, the Drowned Gate. A carried flame burns `flame` s away from any lamp; its circle draws in from `most` to `least` m; a blow costs
+## it `blow` s, and it warns with `low` s left. `lamp`: the circle of a gate lamp once it is lit; `doors`: the one round the doors with all
+## three of theirs burning.
+const DEEP_GATE := {"flame": 9.0, "most": 4.2, "least": 1.9, "blow": 1.5, "low": 3.0, "lamp": 8.0, "doors": 11.0}
+## The view of the doors from the court: metres back, degrees down, and how near you must be for it.
+const DEEP_GATE_VIEW := {"back": 25.0, "pitch": 36.0, "near": 19.0}
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per

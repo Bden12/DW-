@@ -67,6 +67,9 @@ func clip(move: String, beat: String) -> String:
 		["bell_roll", "tell"]: return "be_paw"
 		["bell_roll", "strike"]: return "be_charge"
 		["bell_roll", "recover"]: return "be_wall"
+		["hammerfall", "tell"]: return "be_rear"
+		["hammerfall", "strike"]: return "be_stomp"
+		["hammerfall", "recover"]: return "be_stuck"
 		["", "ready"]: return "be_ready"
 		["", "roar"]: return "be_roar"
 		["", "knell"]: return "be_bow"
@@ -77,7 +80,7 @@ func clip(move: String, beat: String) -> String:
 
 
 func open_text(m: BossMove) -> String:
-	return "HORNS IN THE TURF" if m.id == "hook" else "HORNS IN THE WALL"
+	return "HORNS IN THE TURF" if m.id in ["hook", "hammerfall"] else "HORNS IN THE WALL"
 
 
 func make_move(which: String) -> BossMove:
