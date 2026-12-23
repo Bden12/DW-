@@ -33,6 +33,9 @@ var save_path := SaveService.DEFAULT_PATH
 ## Tests and screenshot tools: false = no music thread, no scene change.
 var live := true
 var summary: Dictionary = {}
+## Step 486: what became of the save (SaveService.state), and the backup's summary when the save itself is damaged.
+var save_state := SaveService.State.NONE
+var backup: Dictionary = {}
 var field: SaltmereFlats
 var hero: CreatureModel
 var camera: Camera3D
@@ -56,6 +59,9 @@ func _ready() -> void:
 	Sfx.instance()
 	SfxSynth.prewarm()
 	summary = SaveService.summary(save_path)
+	save_state = SaveService.state(save_path)
+	if save_state == SaveService.State.BROKEN:
+		backup = SaveService.summary(save_path + SaveService.BACKUP)
 	var look := WorldLook.build(self)
 	_env = look.env
 	_sun = look.sun
@@ -69,6 +75,9 @@ func _ready() -> void:
 	_build_motes()
 	ui = TitleUI.new()
 	ui.summary = summary
+	ui.save_state = save_state
+	ui.backup = backup
+	ui.restore = func() -> bool: return SaveService.restore(save_path)
 	add_child(ui)
 	ui.continue_chosen.connect(func(): start_game(false))
 	ui.new_game_chosen.connect(func(): start_game(true))
@@ -118,7 +127,11 @@ func _quiet_enemy(e: Enemy) -> void:
 
 ## The hero: the save's creature with its equipped weapon (a fresh Cindrel without a save).
 func _build_hero() -> void:
-	var progress: PlayerProgress = SaveService.load_progress(save_path) if not summary.is_empty() else null
+	var progress: PlayerProgress = null
+	if not summary.is_empty():
+		progress = SaveService.load_progress(save_path)
+	elif not backup.is_empty():
+		progress = SaveService.load_progress(save_path + SaveService.BACKUP)
 	if progress == null:
 		progress = PlayerProgress.new()
 		progress.form_id = &"cindrel"
@@ -285,6 +298,8 @@ func start_game(fresh: bool) -> void:
 		return
 	_leaving = true
 	if fresh:
+		if save_state == SaveService.State.BROKEN:
+			SaveService.set_aside(save_path)
 		SaveService.erase(save_path)
 	# The camp track carries on into the game: the player outlives this scene and the camp's
 	# MusicPlayer adopts it. Any other music (the synth fallback) fades out.

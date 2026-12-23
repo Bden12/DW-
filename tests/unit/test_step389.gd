@@ -133,4 +133,4 @@ func test_a_damaged_save_is_handled_quietly() -> void:
 	f.store_string("{ not json")
 	f.close()
 	check(SaveService.summary(path).is_empty(), "no Continue card, and no engine error (check.sh fails on one)")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	SaveService.erase(path)

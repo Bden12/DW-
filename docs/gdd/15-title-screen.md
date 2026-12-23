@@ -37,6 +37,10 @@ They are practitioners' advice, not studies.
 3. **Main menu**: Continue (with a save) · New Game · Options · Credits · Quit.
    - **New Game over a save** opens a warning page in red (danger): *Keep my save* (focused) or
      *Erase and start over*. Without a save it starts at once.
+   - **A damaged save** (step 486): *Restore Backup* stands in Continue's place, with the backup's card (the save before the damaged one). Without a backup,
+     New Game says so. The damaged file is kept beside the new one (`.broken`). **A save from a newer version** shows *Update Needed* and is left alone.
+     How saving works: `SaveService` (written beside, checked, swapped in; the last one stays as `.bak`). If the game is started past the title on
+     such a save, it plays without saving. Raise `SaveService.VERSION` with every public build.
    - **Options > Controls**: rebind keyboard, mouse and gamepad actions (press the new input; a taken input swaps; Esc cancels; Reset to defaults), stored by `PlayerInput` in `user://controls.cfg`. A **Gamepad layout** row switches between the PlayStation and Xbox profiles (`PlayerInput.pad_layout`; researched from Diablo, Kingdoms of Amalur and Elden Ring: face buttons attack/spell/disk/use, left side guards); picking one replaces the pad buttons, which stay rebindable.
    - **Options**: Master, Music and Effects volume (10% steps), Display (windowed/fullscreen),
      V-Sync, Screen shake (Full/Reduced/Off), Goal line (On/Off, step 383, GDD 16), Tips (On/Off, step 481, GDD 21), Text size (Normal/Large/Larger, step 387, GDD 16; the logo keeps its size), and the loot filter (Auto-dismantle rarity / grade,
