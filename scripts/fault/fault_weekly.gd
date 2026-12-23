@@ -77,7 +77,7 @@ static func beats(tier: int, time: float, old: Dictionary) -> bool:
 static func record(p: PlayerProgress, week: int, tier: int, time: float) -> bool:
 	var old := best(p, week)
 	if beats(tier, time, old):
-		p.fault_weeks[week] = {"tier": tier, "time": time, "level": p.level, "form": String(p.form_id),
+		p.fault_weeks[week] = {"rules": RULES, "tier": tier, "time": time, "level": p.level, "form": String(p.form_id),
 			"family": p.equipment.weapon.weapon.family if p.equipment.weapon != null else ""}
 	var weeks := p.fault_weeks.keys()
 	weeks.sort()

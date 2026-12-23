@@ -208,9 +208,7 @@ func test_the_page_follows_you_down() -> void:
 		view._from = view._to
 		check(view._shows(es[i].chart_id), "%d scrolls into the window" % es[i].chart_id)
 	view.free()
-	var row: Array = GameMenus._deep_record_row(pc.progress)
-	check(row.is_empty(), "no row before you have been down")
-	pc.progress.deep_open = true
-	eq(GameMenus._deep_record_row(pc.progress)[0].tag, "none yet")
+	eq(GameMenus._deep_record_row(PlayerProgress.new()).tag, "none yet")
 	DeepChart.record(pc.progress, 402, "Cindrel", "Longblade")
-	eq(GameMenus._deep_record_row(pc.progress)[0].tag, "depth 40")
+	var row := GameMenus._deep_record_row(pc.progress)
+	check(row.tag == "depth 40" and "Longblade" in row.desc and "Cindrel" in row.desc, "the Records page says how deep, as whom and with what")

@@ -97,6 +97,7 @@ var engine := DistortionEngine.new()
 var blightwell := Blightwell.new()
 var wager := WagerTable.new()
 var fault_gate := FaultGate.new()
+var plaque := RecordsPlaque.new()
 var shaft := CampShaft.new()
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
@@ -109,7 +110,6 @@ var progress: PlayerProgress
 var stage := -1
 var hooks := {}
 var _growth: Array = []   # [node, min_stage]
-var _plaque_label: Label3D
 
 signal grown(stage: int)
 ## Someone in camp said something (the scene shows it).
@@ -225,8 +225,8 @@ func grow(node: Node3D, min_stage: int, at_hook: String = "") -> Node3D:
 func apply_progress(p: PlayerProgress) -> void:
 	progress = p
 	stage = stage_of(p)
-	if _plaque_label:
-		_plaque_label.text = plaque_text(p)
+	if plaque.plate:
+		plaque.plate.text = RecordsPlaque.text(p)
 	shaft.progress = p
 	shaft.refresh()
 	for f in folk:
@@ -237,23 +237,12 @@ func apply_progress(p: PlayerProgress) -> void:
 	grown.emit(stage)
 
 
-## What the records plaque says: the Spire's name, best time and rank.
-static func plaque_text(p: PlayerProgress) -> String:
-	return "%s\n%s" % [DrownedSpire.NAME, Records.line(p, DrownedSpire.ID)]
-
-
-## A slab on the north wall, aether-blue text (blue: friendly).
+## The slab on the north wall; RecordsPlaque writes it and is what you use.
 func _build_plaque() -> void:
-	var at: Vector3 = ORIGIN + HOOKS["plaque"]
-	_mesh(at + Vector3(0, 1.7, 0), Vector3(3.4, 1.0, 0.1), _trim)
-	_plaque_label = Label3D.new()
-	_plaque_label.name = "RecordsPlaque"   # live text: not a floating name label
-	_plaque_label.font_size = 36
-	_plaque_label.pixel_size = 0.0065
-	_plaque_label.modulate = THEME.glow.lightened(0.3)
-	_plaque_label.outline_size = 6
-	_plaque_label.position = at + Vector3(0, 1.7, 0.08)
-	add_child(_plaque_label)
+	plaque.position = ORIGIN + HOOKS["plaque"]
+	_mesh(plaque.position + Vector3(0, 1.75, 0), Vector3(3.6, 1.8, 0.1), _trim)
+	plaque.color = THEME.glow.lightened(0.3)
+	add_child(plaque)
 
 
 func _build_hooks() -> void:

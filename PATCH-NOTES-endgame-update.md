@@ -110,6 +110,7 @@ Beat the boss on a normal run of the Drowned Spire, Blightroot Hollow or the Cru
 - **Overload:** each level adds 18% enemy health and 10% damage, compounding, for more XP, shards, gold and Omega drops. The first clears at 25, 50 and 100 each pay a sure Mythic.
 - **Aether Faults:** beat the clock to raise your key by 1 to 3 tiers. The final boss comes from a dungeon you've cleared: the Leviathan, Matriarch, Specimen Zero, Solarch or Astrarch.
 - **The weekly Fault:** the same run for everyone, new each Monday at 00:00 UTC. Your first timed clear pays 3 chip attempts and a Blightseed of your choice.
+- **Run codes and records:** a timed weekly close gives you a short code to send to a friend, who can compare it with their own run. A Records page, at the Fault gate and the plaque in camp, lists your last ten weeks and other bests.
 
 ## Builds
 Last time these were listed as still being built. All of them are in the game now.
@@ -245,6 +246,5 @@ Plans, not promises. These may change.
 
 - **The last second floor:** under the Orrery Citadel, with a fourth bell boss and a special relic for beating all four.
 - **The endless Deep** past the Drowned Gate.
-- **Fault run codes** to share, and a page of records.
 - **A new opening** that teaches the basics in the first ten minutes.
 - **More for the Long Wager:** new burdens, rewards and somewhere to spend your marks.

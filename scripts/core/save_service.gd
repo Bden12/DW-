@@ -266,7 +266,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			for w in weeks:
 				var r = weeks[w]
 				if r is Dictionary and int(r.get("tier", 0)) > 0:
-					p.fault_weeks[int(w)] = {"tier": int(r.tier), "time": float(r.get("time", 0.0)), "level": int(r.get("level", 1)),
+					p.fault_weeks[int(w)] = {"rules": int(r.get("rules", 1)), "tier": int(r.tier), "time": float(r.get("time", 0.0)), "level": int(r.get("level", 1)),
 						"form": str(r.get("form", "")), "family": str(r.get("family", ""))}
 	var deep = d.get("deep", {})   # step 404: older saves have none
 	if deep is Dictionary:

@@ -206,7 +206,7 @@ Glimmerwick can be fed in its hall, and you go on.
 - A great lamp every third depth, as above. From 17 on a cave also has one hazard from another biome.
 - Harder at every depth by the rule the chart already has (half an Overload level a depth, no cap), and paying more by the same rule.
 - The glowmoss a trip costs stops growing at 10 (`Tuning.DEEP_MOSS.most`), plus any walk: a bare pouch holds 12, so moss never ends the Deep.
-- **Ranked:** your deepest lampstead below the Gate, with when, with whom and with what: **Deepest lampstead**, beside Best Fault where Faults are opened (`DeepChart.record`; saved as `deep.record`).
+- **Ranked:** your deepest lampstead below the Gate, with when, with whom and with what: the **Lantern Deep** row of the Records page (camp plaque and Fault page, step 447) (`DeepChart.record`; saved as `deep.record`).
 
 **The look.** The rock skin is built as real columns (`DeepRock.pipes`) on the same six-sided grid the floor shader draws (`hex` in `deep_marks`), so walls stand up out of the floor's
 own honeycomb. Pieces `pipe_*` in the kit; the landmark is a wall of pipes bowed like an organ's front.
