@@ -31,7 +31,7 @@ const PRIORITY := {"step": 0, "whoosh": 1, "swing": 1, "fire": 2, "hit": 2, "bla
 	# Step 132: a rot bulb swelling and bursting is a tell: always heard.
 	"bulb": 3,
 	# Step 412: a big body landing and a boss's roar are heard over the fight; so is your blow on an object.
-	"slam": 4, "beast": 4, "strike": 3}
+	"slam": 4, "beast": 4, "jaw": 4, "strike": 3}
 const BUS := &"SFX"
 ## Step 412: the combat mix. Your blows, parries and wounds go to LEAD, and while they sound the air
 ## and movement on WORLD dip under them (a compressor on WORLD listening to LEAD), so the blow that

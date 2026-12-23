@@ -5875,7 +5875,7 @@ func _pincer_strike() -> void:
 ## Volley: the drum beats the count over the commander.
 func volley_beat(n: int) -> void:
 	popup_text(str(n), ORDER_COLOR)
-	Sfx.play("war_drum", global_position + Vector3(0, 1.0, 0), -4.0, 1.15)
+	Sfx.play("war_beat", global_position + Vector3(0, 1.0, 0), -4.0)
 
 
 ## Volley: a shooter fires on the beat (an order, so no ranged slot needed).

@@ -52,7 +52,7 @@ HEAVY = {"greatblade", "warhammer", "mace", "flail", "lance", "breakers"}
 OLD_AS = {"status_burn": ("status_on", 1.0), "status_bleed": ("status_on", 1.0), "buff_self": ("status_on", 1.15), "status_spark": ("status_shock", 1.0),
           # Step 412: what one thud and one pop used to play for, at the pitch they played.
           "slam_heavy": ("hit_blunt", 0.57), "slam_light": ("hit_blunt", 0.7), "slam_water": ("hit_blunt", 0.85), "beast_roar": ("hit_blunt", 0.5),
-          "jaw_snap": ("hit_crush", 0.8), "strike_metal": ("hit_blunt", 1.45), "strike_wood": ("hit_blunt", 1.3),
+          "war_beat": ("war_drum", 1.15), "flash_blast": ("blast", 1.0), "jaw_snap": ("hit_crush", 0.8), "strike_metal": ("hit_blunt", 1.45), "strike_wood": ("hit_blunt", 1.3),
           **{"hit_spell_" + e: ("hit_shot", 1.0) for e in ("fire", "water", "thunder", "dark", "ground")}}
 _cache = {}
 
@@ -94,7 +94,7 @@ def old(name, v, args):
 
 
 def get(kind, name, v, args, pitch=1.0):
-    if kind == "old" and name in OLD_AS:
+    if kind == "old" and name in OLD_AS and old(name, v, args) is None:   # once shipped, a name is its own "old"
         name, k = OLD_AS[name]
         pitch *= k
     x = new(name, v) if kind == "new" else old(name, v, args)
@@ -188,6 +188,9 @@ SCENES = {
     "slams": (("Big enemies attacking: a sweep, a slam, a water burst, jaws, another slam", "slams"), 0),
     "spells": (("You casting on a pack: neutral, fire, water, thunder, dark, earth, then a fire kill", "spells"), 0),
     "objects": (("You breaking things: a metal post, a wooden banner", "objects"), 0),
+    "orders": (("A commander: drum order, banner planted, a counted Volley, the rally horn, and you break the banner", "orders"), 0),
+    "fields": (("Fields: poison set down and live, fire touches it and it blows; then frost meets fire", "fields"), 0),
+    "bosses": (("Bosses: the ground erupts, a shockwave, jaws, Specimen Zero overheats", "bosses"), 0),
     "duel_blasts": (("Launcher, lobber, burner", "blasts"), 0),
     **{"arms_" + f: ((l + ": a combo on flesh, then a killing combo on shell", "arms", f), 0) for f, l in (
         ("greatblade", "Greatblade"), ("rapier", "Rapier"), ("lance", "Lance"), ("mace", "Mace"),
@@ -264,6 +267,32 @@ def combat_scene(kind, args, what, fam="", mat="", old_swing=False):
         for i, at in enumerate((1.4, 3.0, 5.1, 8.0, 9.9)):
             ev.append((at, g("whoosh", i, 0.85), -8))
         ev += [(5.35, g("hurt", 0), -1, 1), (0.9, g("step_grass", 2), -6), (3.4, g("step_grass", 5), -6), (3.75, g("step_grass", 1), -6)]
+        return ev
+    if what in ("orders", "fields", "bosses"):
+        h = lambda name, v, p=1.0: get("new", name, v % 5, args, p)      # the fight round it is today's, on both sides
+        fight = lambda t, m, k=0: [blow(ev, t + 0.36 * i, 0.134, "new", args, "longblade", i + k, "flesh", semis(i % 3)) for i in range(m)]
+        s = lambda t, name, v, db, p=1.0: ev.append((t, g(name, v, p), db, 0, 0))
+        if what == "orders":
+            s(0.1, "war_drum", 0, 0); fight(0.9, 4)
+            s(2.9, "banner_plant", 0, -3); fight(3.5, 3, 1)
+            for i in range(3):
+                s(5.0 + 1.1 * i, "war_beat", i, -4)
+                ev.append((5.35 + 1.1 * i, h("whoosh", i, 1.2), -8))
+            fight(6.3, 4, 2)
+            s(8.3, "war_horn", 0, 2); fight(9.0, 3, 3)
+            for i in range(3):
+                ev += [(10.7 + 0.42 * i, h("swing_longblade", i), -9), (10.83 + 0.42 * i, h("strike_wood", i), -6, 1)]
+            s(11.67, "banner_break", 0, 0)
+            s(13.3, "war_drum", 2, -6, 1.35)
+        elif what == "fields":
+            s(0.1, "field_place", 0, -8); fight(0.5, 2)
+            s(1.1, "field_arm", 0, -5)
+            s(2.6, "field_place", 1, -8); s(3.6, "field_arm", 1, -5)
+            s(4.6, "flash_ignite", 0, -4); s(5.4, "flash_blast", 0, -2)
+            s(7.6, "field_place", 2, -8); s(8.6, "field_arm", 2, -5); s(9.7, "steam_hiss", 0, -3); fight(10.1, 3, 2)
+        else:
+            s(0.1, "blast", 0, 0); s(2.0, "blast", 1, 3, 0.6); s(4.4, "jaw_snap", 0, -2); s(5.6, "jaw_snap", 1, -2); s(7.0, "steam_hiss", 1, 3, 0.7)
+            ev.append((8.6, h("whoosh", 0), -40))
         return ev
     if what in ("slams", "spells", "objects"):
         h = lambda name, v, p=1.0: get("new", name, v % 5, args, p)      # everything else is today's, on both sides
@@ -390,13 +419,13 @@ def group(row):
         return "The other weapons"
     if row.startswith("scene:"):
         return "In context"
-    if row in F.STATUS or row in F.foley.STRIKES:
+    if row in F.STATUS or row in F.foley.STRIKES + F.foley.SIGNALS:
         return "Each on its own"
     if row in ("block", "parry", "hurt", "kill", "crit_ring"):
         return "The big moments"
     if row in F.UI:
         return "Menu sounds"
-    if row in F.STATUS or row in F.foley.STRIKES:
+    if row in F.STATUS or row in F.foley.STRIKES + F.foley.SIGNALS:
         return "Buffs and shield" if row in ("cleanse", "buff_on", "buff_self", "guard_up") else "Statuses"
     if row in F.PLACES:
         return "Places"
@@ -449,7 +478,7 @@ def main():
         old_level = None
         for kind in ("old", "new"):
             s = None if now and kind == "new" else sequence(kind, row[4:] if now else row, args, rng)
-            o = mix(s[0], s[1], rng, (kind == "new" or row in ("scene:slams", "scene:spells", "scene:objects") or row.startswith("scene:st_")) and row.startswith("scene:")) if s else None
+            o = mix(s[0], s[1], rng, (kind == "new" or row in ("scene:slams", "scene:spells", "scene:objects", "scene:orders", "scene:fields", "scene:bosses") or row.startswith("scene:st_")) and row.startswith("scene:")) if s else None
             if s and row.startswith("scene:"):
                 # Judged on sound, not volume: both at the same overall level.
                 o = o / max(1.0, np.abs(o).max() / 0.98)   # as write_mp3 will

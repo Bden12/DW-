@@ -12,7 +12,7 @@ func test_blows_lead_and_air_goes_under_them() -> void:
 
 
 func test_tells_are_never_dipped() -> void:
-	for n in ["war_horn", "lev_roar", "status_shock", "burrow_burst", "hit_blunt", "hit_shot", "slam_heavy", "beast_roar", "ui_move", "flash_ignite"]:
+	for n in ["war_horn", "lev_roar", "status_shock", "burrow_burst", "hit_blunt", "hit_shot", "slam_heavy", "beast_roar", "jaw_snap", "war_beat", "field_arm", "ui_move", "flash_ignite"]:
 		eq(Sfx.bus_of(n), Sfx.BUS, "%s goes straight to the SFX bus" % n)
 
 

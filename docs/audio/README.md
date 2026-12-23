@@ -264,8 +264,11 @@ with synthesis for weight, air and magic.
   the bosses' lightning (Leviathan, Tolmarrow), whose old recipe the user preferred.
 - **One moment, one sound:** `hit_blunt` played for every slam, a roar and struck objects, `hit_shot` for every spell. Now a body
   (`slam_heavy`), a limb (`slam_light`), water (`slam_water`) and `beast_roar` go straight to `SFX`; `strike_metal`/`strike_wood` and
-  `hit_spell_<element>` (`SfxHits.spell_sound`, with the struck body 5 dB under it) lead. All approved in round 1 but
-  `jaw_snap` (the Leviathan's bite), unmarked: in `foley.WAITING`, and the game still plays `hit_crush`.
+  `hit_spell_<element>` (`SfxHits.spell_sound`, with the struck body 5 dB under it) lead. Approved in round 1.
+- **Commanders and fields:** no drum or horn is among the recordings, so their pitch is modelled (`_war_skin`: a membrane's modes;
+  `_brass`: harder breath is brighter, not only louder) under real hands and wood. The old drum was 99 % below 150 Hz: silent on small
+  speakers. A Volley's count is `war_beat`, one stroke a beat; the flashfire bursts with `flash_blast`; the Leviathan bites with
+  `jaw_snap`. The user said to put this batch in whole, without marking the sounds one by one.
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
@@ -305,7 +308,7 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `hit_pierce` | a spear, rapier or lance stabs | very bright short snap, high noise tear, light thump |
 | `hit_crush` | a hammer, mace or flail lands | dull crack, deep thump falling a long way, low noise, gravel grains |
 | `hit_force` | a fist lands | tight dry smack, chesty mid thump, short mid noise |
-| `blast` | a Blast round bursts (quieter and higher for the Burner's small ones) | hard low crack, deep boom dropping away, low noise, long rumble tail |
+| `blast` | a Blast round bursts (quieter and higher for the Burner's small ones) | a charge, stone breaking, the roll, rubble coming down |
 | `crit_ring` | on top of a critical hit | three-partial metallic ring |
 | `block` | a blow is blocked (auto-block or the guard's shield) | sharp transient + four-partial metal clank |
 | `guard_up` | the guard's shield pops up | rising airy sweep + soft rising tone + low swell |
@@ -334,12 +337,15 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `status_exposed` | Exposed | dry crack, a short brittle rattle, a small thump |
 | `cleanse` | a Purge, Cure or Minor Mend takes a debuff off you | rising airy sweep, an upward chirp, a bright chime (modal) |
 | `buff_on` | an enemy is Rallied, Fortified or Hastened (gold) | warm rising brassy tone and its octave, a glittering shimmer |
-| `field_place` | an enemy sets down a field | dull thud into the ground, a low whisper spreading out |
-| `field_arm` | a field's circle has filled and it's live | low swell landing in two close rings (a dark wobble), low noise |
-| `war_drum` | a commander gives an order (and each beat of a Volley's count) | skin slap and a deep hollow boom, a lighter second beat, the gourd's seeds rattling |
-| `war_horn` | the Warcaller's rally horn (its 1.2 s tell) | a long rough brass call (five harmonics) that swells and bends up, breath under it |
-| `banner_plant` | a war banner lands and is planted | woody knock into earth, grit, a cloth flap |
-| `banner_break` | you break a war banner | sharp splintering crack, the pole's dry ring, splinters, a late thud as it falls |
+| `field_place` | an enemy sets down a field | a soft pat, then breath creeping outward |
+| `field_arm` | a field's circle has filled and it's live | a pull inward, a hard shut, a sour hum (D against E flat) that throbs |
+| `war_drum` | a commander gives an order | two strokes on a big skin (membrane modes), recorded slap and wood, seed rattles |
+| `war_beat` | each beat of a Volley's count | one stroke, stick on the rim |
+| `flash_blast` | a flashfire goes off (0.8 s after `flash_ignite`) | a wide whoomph of burning gas, fire raining down |
+| `jaw_snap` | the Spire Leviathan's bite | bone clop, teeth, spray |
+| `war_horn` | the Warcaller's rally horn (its 1.2 s tell) | two modelled horns: a scoop, a leap of a fourth, blown harder; breath, a hall |
+| `banner_plant` | a war banner lands and is planted | wood rammed into earth, the shaft shivering, two snaps of cloth |
+| `banner_break` | you break a war banner | real wood splitting, cloth ripping, splinters, the pole falling at 0.42 s |
 | `flask_smash` | a Torpor sigil or blight flask bursts where it lands | glassy crack, shards tinkling (high rings), a puff of dust |
 | `burrow_rumble` | a burrow's tell starts (the ripple runs toward its spot) | a low rumble swelling and fading, a higher partial, gravel ticking |
 | `hook_throw` / `hook_latch` | the Starhook leaves the hand / bites its star (a semitone up each link of a chain) | a climbing bright swish and a silver thread / a hard clink, the line's twang, a star's ring |
