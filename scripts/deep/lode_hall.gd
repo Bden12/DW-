@@ -43,7 +43,7 @@ func _ready() -> void:
 	for at: Vector3 in POSTS:
 		_build_post(at)
 	for w: Array in IRON:
-		var n := piece(&"iron_scrap")
+		var n := scrap()
 		irons.append({"at": Vector3(w[0].x * half.x, 0, w[0].z * half.y), "yaw": deg_to_rad(w[1]), "node": n})
 		add_child(n)
 		_hang(irons.back())
@@ -56,6 +56,13 @@ func _exit_tree() -> void:
 	light.remove_lamp(_all)
 	for l in posts + free_lamps:
 		light.remove_lamp(l.circle)
+
+
+## A tangle of the mine's iron, in the brighter metal of what the lode has scoured.
+static func scrap() -> MeshInstance3D:
+	var m := piece(&"iron_scrap")
+	m.material_override = DeepKit.material("scrap")
+	return m
 
 
 static func piece(id: StringName) -> MeshInstance3D:

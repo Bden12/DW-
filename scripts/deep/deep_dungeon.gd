@@ -146,6 +146,7 @@ func _boss_hall() -> DeepStop:
 	r.door_width = TileLayout.CELL
 	r = _stop(&"boss", hall.position, 0.0, [], true, r)
 	r.sealed.connect(func(_r): hall.wake())
+	seg.beetle.arrived.connect(func(): room_frame = Tuning.CAMERA_ROOM_FRAME_LODE)      # the hall alone: the stops keep theirs
 	return r
 
 

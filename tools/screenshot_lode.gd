@@ -89,7 +89,7 @@ func _arrange(s: Array) -> void:
 	boss._attack_timer = 999.0
 	rig.target = hero
 	rig.global_position = hero.global_position
-	rig.frame_room(hall.position, DeepDungeon.HALL, Tuning.CAMERA_ROOM_FRAME)
+	rig.frame_room(hall.position, DeepDungeon.HALL, Tuning.CAMERA_ROOM_FRAME_LODE)
 
 
 func _play(s: Array) -> void:

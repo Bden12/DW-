@@ -116,7 +116,7 @@ class Burrow extends BossMove:
 		match step:
 			Step.CHASE:
 				var to := LaneRush._flat(target.global_position) - at if is_instance_valid(target) else Vector3.ZERO
-				at = LaneRush._flat(host.move_clamp(at + to.limit_length(1.0) * Tuning.LW_CHASE_SPEED * delta))
+				at = host.clear_of_posts(LaneRush._flat(host.move_clamp(at + to.limit_length(1.0) * Tuning.LW_CHASE_SPEED * delta)))
 				host.move_set_pos(at)
 				if _step_t <= 0.0:
 					step = Step.RISE

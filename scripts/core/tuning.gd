@@ -636,6 +636,7 @@ const CAMERA_LOOKAHEAD_SPEED := 6.0   # walking speed (m/s) at which the look-ah
 const CAMERA_ROOM_FRAME := 1.05
 ## Blightroot Hollow's big rooms: ~15% less pull-back (playtest: "a LITTLE too much", Step 202).
 const CAMERA_ROOM_FRAME_HOLLOW := 0.9
+const CAMERA_ROOM_FRAME_LODE := 0.8     # the Lode Warden's hall: wide, but dark at its edges, so nothing is lost by standing closer
 ## Gamepad stick: radial deadzone, then a response curve (exponent > 1 = finer near the centre).
 const PAD_DEADZONE := 0.18
 const PAD_CURVE := 1.5
@@ -706,8 +707,8 @@ const DEEP_HAZARDS := {"base": 3, "deeper": 1}
 ## Step 435 (GDD 20), the Lode Warden, on Specimen Zero's base row. HP x LW_HP_MULT, blows (LW_BLOWS) x LW_DMG_MULT. An opening takes
 ## x LW_OPEN_MULT and fills the gauge x LW_OPEN_GAUGE; the gauge is LW_BREAK_SHARE of its HP, x LW_BREAK_GROWTH a topple. A back lamp
 ## takes LW_LAMP_SHARE of its HP, in openings. Wearing the iron it takes x LW_IRON_TAKEN. LW_GAP: the quiet between moves by phase.
-const LW_HP_MULT := 2.2
-const LW_DMG_MULT := 1.15
+const LW_HP_MULT := 1.6      # depth 12 adds its own Overload (5) on top of both
+const LW_DMG_MULT := 1.0
 const LW_PHASE_MOVES := 3
 const LW_OPEN_MULT := 1.5
 const LW_OPEN_GAUGE := 2.0

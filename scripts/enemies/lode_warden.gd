@@ -27,12 +27,14 @@ const ROAR_TIME := 1.8
 const ROAR_PUSH := 8.0
 const RECOVER_TIME := 0.6
 const WALL_MARGIN := 2.6
+const POST_CLEAR := 2.8          # metres its middle keeps from a standing post
 const RAKE_REACH := 7.5
 const RAKE_ANGLE := 105.0
 const SLAM_REACH := 3.4          # metres ahead of it its hands come down
 const SLAM_RING := 4.6
 const THROW_RING := 8.5
 const DEPTH := 3.8               # metres its body goes down
+const HALF_OUT := 1.2            # and how far it is still down when it came up and missed
 const GLOW_UP := 4.6             # how high its lamps' light hangs
 const BLUE := Color(0.55, 0.8, 1.0)
 const DUST := Color(0.6, 0.56, 0.5)
@@ -115,8 +117,8 @@ func _dress() -> void:
 	if hips == null:
 		return
 	for w: Array in WORN:
-		var m := LodeHall.piece(&"iron_scrap")
-		m.transform = Transform3D(Basis.from_euler(w[1]) * Basis.from_scale(Vector3.ONE * 0.46), w[0])
+		var m := LodeHall.scrap()
+		m.transform = Transform3D(Basis.from_euler(w[1]) * Basis.from_scale(Vector3.ONE * 0.62), w[0])
 		m.visible = false
 		hips.add_child(m)
 		_worn.append(m)
@@ -158,6 +160,19 @@ func _clamp_in_arena(p: Vector3, margin: float) -> Vector3:
 	var c := center()
 	return Vector3(clampf(p.x, c.x - hall.half.x + margin, c.x + hall.half.x - margin), 0.0,
 		clampf(p.z, c.z - hall.half.y + margin, c.z + hall.half.y - margin))
+
+
+## `p`, moved off any post that still stands: it walks and comes up beside them, never through them.
+func clear_of_posts(p: Vector3) -> Vector3:
+	if hall == null:
+		return p
+	for i in hall.posts.size():
+		if hall.posts[i].state == LodeHall.Post.FELLED:
+			continue
+		var off := _flat(p - hall.post_at(i))
+		if off.length() < POST_CLEAR:
+			p = _flat(hall.post_at(i)) + (off.normalized() if off.length() > 0.05 else Vector3.BACK) * POST_CLEAR
+	return p
 
 
 func drop_point() -> Vector3:
@@ -429,11 +444,12 @@ func _physics_process(delta: float) -> void:
 		Stage.TOPPLED:
 			if _stage_t <= 0.0:
 				_enter(Stage.RECOVER, RECOVER_TIME)
+				_back = _off_post()
 				animate("lw_up", RECOVER_TIME)
 		Stage.RECOVER:
 			if _back != Vector3.ZERO:
 				velocity = _back / RECOVER_TIME
-				global_position = _clamp_in_arena(global_position + velocity * delta, WALL_MARGIN)
+				global_position = clear_of_posts(_clamp_in_arena(global_position + velocity * delta, WALL_MARGIN))
 			if _stage_t <= 0.0:
 				_idle(0.8)
 		Stage.ROAR:
@@ -465,9 +481,18 @@ func _wrench() -> void:
 	_cur = null
 	_enter(Stage.RECOVER, RECOVER_TIME)
 	animate("lw_wrench", RECOVER_TIME)
-	_back = -forward() * Tuning.LW_BACK_OFF
+	_back = _off_post()
 	if is_inside_tree():
 		Sfx.play("lode_clang", global_position + Vector3(0, 1.5, 0), -4.0, 0.7)
+
+
+## How far it backs from the post it hangs on (none within reach: it stays).
+func _off_post() -> Vector3:
+	for i in hall.posts.size() if hall != null else 0:
+		var off := _flat(global_position - hall.post_at(i))
+		if off.length() < Tuning.LW_POST_STAND + 1.5:
+			return (off.normalized() if off.length() > 0.05 else -forward()) * Tuning.LW_BACK_OFF
+	return Vector3.ZERO
 
 
 func _walk(delta: float) -> void:
@@ -475,7 +500,7 @@ func _walk(delta: float) -> void:
 	if to.length() < Tuning.LW_NEAR:
 		return
 	velocity = to.normalized() * Tuning.LW_WALK
-	global_position = _clamp_in_arena(global_position + velocity * delta, WALL_MARGIN)
+	global_position = clear_of_posts(_clamp_in_arena(global_position + velocity * delta, WALL_MARGIN))
 
 
 static func _flat(p: Vector3) -> Vector3:
@@ -755,6 +780,8 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if model == null:
 		return
+	if not under:
+		_down_goal = HALF_OUT if stage == Stage.MOVE and _cur is LodeMoves.Burrow and _cur.is_open() else 0.0
 	_down = move_toward(_down, _down_goal, delta * DEPTH / (0.35 if _down_goal > 0.0 else 0.14))
 	model.position.y = -_down
 	model.visible = _down < DEPTH - 0.05

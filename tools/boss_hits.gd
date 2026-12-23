@@ -50,6 +50,10 @@ func _initialize() -> void:
 		_knellborn()
 		quit(0)
 		return
+	if OS.get_cmdline_user_args().has("boss=warden"):
+		_warden()
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("boss=solarch"):
 		_solarch()
 		quit(0)
@@ -105,6 +109,28 @@ func _stage(label: String, p: PlayerProgress, lv: int, boss_lv: int, mode: int) 
 	boss.free()
 	pc.free()
 	p.level = keep
+
+
+## The Lode Warden (step 435; `-- boss=warden`): each blow at depth 12, on the kits the two later regions are entered with, at the level that
+## goes with depth 12 (the lighter kit is well behind it by then). Target: a quarter to a half of max HP, and two blows of one move never the whole of it.
+func _warden() -> void:
+	for at: Array in [["gloamfen", 24], ["aetherworks", 41]]:
+		for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+			var p := SaveService.load_progress("res://tests/fixtures/%s_entry.json" % at[0])
+			p.level = at[1] + (10 if m == Enums.Mode.HARD else 0)
+			var pc := PlayerController.new()
+			pc.setup(p, SliceContent.form(p.form_id))
+			pc.recompute_stats(true)
+			var lv := Difficulty.enemy_level(Tuning.DEEP_LEVELS.x + 11, Tuning.DEEP_LEVELS.y, p.level, m) + 3
+			var boss := LodeWarden.new()
+			boss.overload = DeepChart.overload(12)      # as the hall adds it
+			boss.setup("Lode Warden", lv, Enums.Variant.NORMAL, 7, m)
+			var line := PackedStringArray()
+			for k: String in Tuning.LW_BLOWS:
+				line.append("%s %.0f%%" % [k, boss.blow_on(pc, Tuning.LW_BLOWS[k], Enums.Element.GROUND) / pc.stats.hp * 100.0])
+			print("%s kit, %s: Lv %d (HP %d) vs Lv %d (HP %d): %s" % [at[0], Enums.MODE_NAMES[m], p.level, pc.stats.hp, lv, boss.max_hp, ", ".join(line)])
+			boss.free()
+			pc.free()
 
 
 func _zero() -> void:

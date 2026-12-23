@@ -62,6 +62,8 @@ func _fight(kind: String, lv: int, dps: float, hit: float, mode: int) -> void:
 	pc.max_hp = 1.0e9
 	pc.hp = pc.max_hp
 	var e := SliceContent.make_enemy(kind)
+	if kind == "Lode Warden":
+		e.overload = DeepChart.overload(12)
 	e.setup(kind, lv, Enums.Variant.NORMAL, 7, mode as Enums.Mode)
 	world.add_child(e)
 	e.global_position = Vector3.ZERO
