@@ -488,7 +488,7 @@ in `docs/PLAN-vfx.md`, frames in `docs/art/fx/` (`tools/sh/render.sh fx_gallery`
 
 **Done when** a menu still at "EVOLUTION READY" shows the explainer with the next forms previewed, and a camp still of the practice ring shows its current prompt and the dummy's tell.
 
-Built with the story frame (roadmap Phase 3), but O1 can ship on its own. The plan, beat by beat and in rows:
+Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The owner replaced O1's ring with an intro zone** (a star lands, a villager guides you, real enemies). The plan, beat by beat and in rows:
 [PLAN-first-ten.md](../PLAN-first-ten.md) (step 440).
 
 ---

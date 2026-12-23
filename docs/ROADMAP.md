@@ -260,7 +260,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 12. **Onboarding** (GDD 21 §6). O1 a practice ring in camp (a dummy with a slow tell; prompts that
     finish when you hit, charge, guard, parry and swap); O2 first-time prompts in the field; O3 the
     first evolution explained when it's close.
-    **Planned (step 440), with a short story opening and a gentler first trip:** [PLAN-first-ten.md](PLAN-first-ten.md), 8 rows.
+    **Planned (step 440, the owner's calls in):** a falling-star intro zone with a guide replaces the ring, and the Compendium gets a new player section: [PLAN-first-ten.md](PLAN-first-ten.md), 8 rows.
 
 ### Phase 4: the Lantern Deep, [GDD 20](gdd/20-the-deep.md) (4 steps)
 13. **The beetle and the Hush:** one segment, the light mask and **DEEP_LOOK** (built and approved,
