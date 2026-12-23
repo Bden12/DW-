@@ -15,7 +15,7 @@
 
 | What | Where |
 |---|---|
-| The opening: the watch test | PLAN-first-ten T8 |
+| The opening: the game now takes notes (488); waits for the owner to watch three new players | PLAN-first-ten T8, section 12 |
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |

@@ -2220,6 +2220,10 @@ func enter_dell() -> void:
 	_frame_map()
 	opening.road_reached.connect(leave_dell)
 	opening.start(rig, player, hud, dell)
+	if use_save:   # step 488: notes for the watch test, in a file on this computer
+		var notes := FirstTenLog.new()
+		add_child(notes)
+		notes.start(self)
 
 
 ## Down the road (or skipped): the camp, with the first core and board on, and the game's first save.

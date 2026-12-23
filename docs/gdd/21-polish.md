@@ -178,6 +178,9 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
   a reward for the siege (the stall line is dropped unless the owner wants it back).
 
+### Built (step 488): notes for the watch test
+`FirstTenLog` writes how a new game's first minutes went to `user://first_ten.log`, on this computer only ([PLAN-first-ten](../PLAN-first-ten.md) T8 and section 12).
+
 ### Built (step 481): later cards
 Four one-line cards after the opening, each once per save: the first aether bloom, the first plainly better gear, a second favourite weapon, and being
 one step from evolving. Never in a fight, never two together. Options > Tips turns them off.

@@ -1,4 +1,4 @@
-# The first ten minutes: a falling star, a villager and your first armor (plan; T1 to T7 built)
+# The first ten minutes: a falling star, a villager and your first armor (plan; T1 to T7 built, T8 waits for the watch test)
 
 Owner's ask (22 Dec 2026): plan the first ten minutes. It builds on [GDD 21 §6](gdd/21-polish.md) and roadmap Phase 3. **The owner answered the
 first draft's questions the same day** (section 1), and this version is written round those answers. Facts about today's game are read from the
@@ -164,7 +164,7 @@ One row, one session.
 | T5 | ✅ step 473. **The armor, the boxes and the pointer** (needs T3, T4) | new `scripts/ui/tip_box.gd`, `menu_screen.gd`, `game_menus.gd`, `lessons.gd` | `ui-feature`, `menu-fit` | unit on pad and keyboard, 2 renders |
 | T6 | ✅ step 454. **The quiet camp** (stands alone): sleeping devices, First steps, the shorter first message | `frontier_camp.gd`, the device scripts, `goals.gd` | `ui-feature` | unit, `--smoke`, one render |
 | T7 | ✅ step 481. **The later cards,** and a Tips on / off option (needs T3) | `lessons.gd`, `option_rows.gd` | `ui-feature`, `settings-option` | unit |
-| T8 | **The watch test:** `user://first_ten.log` (local only: a time per beat, falls, lessons missed), fixes, sounds, docs | `opening.gd`, GDD 03, 09, 15, 16, 21, ROADMAP | `playtest-round`, `sfx`, `docs-sync` | section 12 |
+| T8 | **The watch test:** `user://first_ten.log` (✅ step 488), then **the owner watches three new players**; fixes, sounds, docs after that | `opening.gd`, GDD 03, 09, 15, 16, 21, ROADMAP | `playtest-round`, `sfx`, `docs-sync` | section 12 |
 
 **T1 done (step 448); the owner approved the look on 23 Dec 2026: keep it.** `FirstlightDell`, `WorldLook.apply_dell` / `leave_dell`, `tools/screenshot_dell.gd` (views `crater`, `clearing`, `road`, `wide`, `top`; `walk` walks it with the real controls).
 
@@ -176,9 +176,17 @@ One row, one session.
 
 **T7 done (step 481).** `LaterCards` in the arena: four cards on the lesson card, once per save (`tip_*` in `quests_done`), 20 s apart and never within 3 s of a blow. `bloom` near an aether bloom; `better` when the bag holds gear that loses nothing against what you wear; `swap` after the first pack while only one weapon is a favourite; `evolve` when a branch lacks one need. The first three stop at level 12. Options > Tips turns them off; the opening's own lessons always play.
 
+**T8's notes done (step 488).** `FirstTenLog` writes the file from New Game on, for any game that saves: when you get control and first move, each part of
+the dell, each lesson learnt or let go, knock-outs, the armor put on by hand, camp, the New players pages opened alone, the first portal, where you are at
+ten minutes, then a yes / no list for section 12. It stops after 90 minutes or when the game closes. Times are real time, menus included. A new game adds to
+the file; past 200 KB it starts over and keeps the old one as `.old`. Nothing is sent anywhere. `tools/opening_bot.gd` (`walk`, `pad`, `skip`, `again`) reads it back.
+
 **Order:** T1 first, because its look needs an OK. T4 and T6 touch other files and can run beside it. Then T2, T3, T5, T7, T8.
 
 ## 12. How we know it worked
+The game takes its own notes: on Windows, `%APPDATA%\Godot\app_userdata\ShardFall\first_ten.log`. Start each person with **New Game**, on a computer or
+Windows account where the opening hasn't been finished (else it offers to be skipped).
+
 Watch **three people who have never played**, say nothing, and don't help. It passes when all three:
 - are moving within 40 s of New Game;
 - finish both fights having guarded once and avoided a red circle;
