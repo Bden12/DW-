@@ -118,6 +118,8 @@ dumps), when hunting a flake, or before a balance run (skill `balance-pass`).
   Boss fights, siege waves and a log's pause all show one of those, so they don't trip it. A
   `--region` run also has its own cap by start point (`REGION_CAPS`: field 1800, siege 900, dungeon 1500 game s; raise it when a
   route grows) and `check.sh` kills it after 1200 s (900 until step 247: the Crucible route with R3-14 and its boss fight outgrew it; the whole Gloamfen route takes about 8 min). A deliberate unreachable waypoint failed in about 2 min.
+- **Loot the bot can't reach** (step 453): `ItemChase` (`tests/item_chase.gd`) gives up on an item after 6 s in one go or 12 s in
+  all, for good. The log says `gave up on ...`; a stall on one item after that line is a new bug, not a known flake.
 - `--region saltmere` is still region 1's normal run (no fixture).
 - The later regions' fixtures are written from `BuildStages`' expected build (step 369): `tools/power_table.gd -- write=fixtures`, never by hand.
 
