@@ -257,3 +257,18 @@ func test_the_grounds_alarm_doesnt_hear_the_crucible() -> void:
 	eq(f.puzzles.alarm.pips, 0, "a Crucible Sentry is not the Grounds' business")
 	d.free()
 	f.free()
+
+
+## Step 430: a generator used to deploy a Sentry in the middle of the safe room `Q` (GDD 09: no spawns).
+func test_no_sentry_post_lies_in_a_safe_room() -> void:
+	var l := Crucible.make_layout(Enums.Mode.HARD)
+	var posts: Array[Vector2i] = []
+	for gen: int in Crucible.REARM:
+		posts.append_array(Crucible.REARM[gen].posts)
+	for wing: StringName in Crucible.ALARMS:
+		for post: Array in Crucible.ALARMS[wing].posts:
+			posts.append(l.cell_of(l.center_v(post[0]) + post[1]))
+	for cell in posts:
+		check(l.is_floor(cell.x, cell.y), "the post at %s stands on floor" % cell)
+		check(not l.at(cell.x, cell.y) in ["Q", "q", "u", "z"], "the post at %s is outside the safe room and the shrine rooms" % cell)
+	check(posts.size() >= 6, "the wings still have their Sentries (%d)" % posts.size())
