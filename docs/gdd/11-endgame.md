@@ -92,7 +92,7 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,
 in the spirit of a well-known ARPG's ranked rifts; only the general mechanic carries over).
 
-**Built (step 401): one timed run.** The Fault gate stands at the north end of the camp's Market street and opens with
+**Built (step 401): one timed run.** The Fault gate stands on the camp's north terrace (step 417) and opens with
 Overload (the Zenith Sovereign on Nightmare).
 - **The key** is one number, the highest tier you may open (`PlayerProgress.fault_key`, tier 1 to start). It is never
   spent: you may open any tier up to it, and leaving, quitting or being late costs only the run. An Overload N clear

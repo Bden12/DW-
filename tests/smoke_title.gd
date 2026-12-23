@@ -4,8 +4,9 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/smoke_title.gd
 ## Prints PASS/FAIL per check; tools/sh/check.sh --smoke runs it after the arena bot.
 
-const SAVE := "user://smoke_title_save.json"
-const CFG := "user://smoke_title_settings.cfg"
+# One file per run: sessions on one PC share user://, and two title runs at once erased each other's save (step 417).
+var SAVE := "user://smoke_title_save_%d.json" % OS.get_process_id()
+var CFG := "user://smoke_title_settings_%d.cfg" % OS.get_process_id()
 
 var title: TitleScreen
 var t := 0.0

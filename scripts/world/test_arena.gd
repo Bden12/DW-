@@ -267,6 +267,9 @@ func _build_camp() -> void:
 	camp.fault_gate.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_fault(menu, p, self))
+	camp.shaft.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_chart(menu, p, self))
 
 
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
@@ -584,7 +587,7 @@ func _refresh_gate_portal() -> void:
 	gate_portal.prompt_text = "go back through the Gate"
 	gate_portal.tint = UiStyle.AQUA
 	camp.add_child(gate_portal)
-	gate_portal.position = CAMP_SPAWN + Vector3(4.0, 0.0, 1.5)
+	gate_portal.position = CAMP_SPAWN + Vector3(7.5, 0.0, 0.0)   # clear of the stair, the portal and the shaft
 	gate_portal.used.connect(_on_gate_portal_used)
 
 

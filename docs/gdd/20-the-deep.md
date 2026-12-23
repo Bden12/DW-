@@ -7,7 +7,7 @@
 > says it leads to region 2, this note wins.
 >
 > **Playable so far (step 404): one trip, depth 1** (`DeepDungeon`, `TestArena.enter_deep`). In by the shaft in the
-> Leviathan's hall, then by the Realm Portal. The Glimmerwick walks you through two stops to a last stand at the
+> Leviathan's hall, then by its own shaft on the camp's north terrace (`CampShaft`, step 417). The Glimmerwick walks you through two stops to a last stand at the
 > lampstead. Seams, waylamps you light, sleepers in the dark pockets, a cache behind a cracked seam. Fall or leave
 > early and you keep half the deepglass. Numbers: `Tuning.DEEP_*`. **Not yet:** the glowmoss cost (nothing drops or
 > sells it, so it would lock the mode; it comes with the chart, and so does the Moss pack), the chart, deeper depths.
@@ -32,7 +32,7 @@
 > Check it with `tools/deep_check.gd` (`-- run`, `-- fall`, `-- gen 1 2`); look at it with `tools/screenshot_descent.gd`.
 >
 > **The Deep Chart (step 413).** `DeepChart` (rules) and `DeepChartView` (the page) are the map you choose your road from: 12 depths,
-> three or four caves a depth, drawn once per player from a seed and saved. It opens from the Realm Portal, the Spire's shaft and
+> three or four caves a depth, drawn once per player from a seed and saved. It opens from the camp's shaft, the Spire's shaft and
 > a held lampstead; Marrow has a copy to look at. A cave is the same cave every time (its seed comes from the chart).
 > - **Reach:** you can try any cave next to one you hold; one further shows its kind; the rest is a glimmer.
 > - **Kinds:** old road; cache (a second chest at the end); rich vein (seams pay half again); something big (from depth 3: a Super
@@ -96,7 +96,7 @@ Only the general mechanic carries over. The names, creatures, art and progressio
    At its foot is the **Deep Camp**, a small rest stop that has (built: Marrow, step 409; the beetle waits beside him):
    - the delver NPC, **Marrow the lampwright**;
    - the Glimmerwick's pen;
-   - a waystone (fast travel from the Frontier Camp's Realm Portal once reached).
+   - a waystone (fast travel from the Frontier Camp's shaft once reached).
 2. **Fuel.** Each trip costs **glowmoss**, food for the beetle's lamp. It drops in region 1 (field
    blooms, Spire chests, Rare enemies) and Marrow sells a little. Deeper segments cost more.
    This ties the Deep to the region above it, like the reference's fuel does.

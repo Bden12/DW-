@@ -314,6 +314,7 @@ The building faces lie flat on walls that already cast, so their own shadows onl
 | after | 930 | 1,448 | 499k | 1.3 | 6.4 |
 | stalls rebuilt (step 310) | 1,042 | 1,561 | 537k | 1.3 | 6.3 |
 | holo signs rebuilt (step 317) | 1,042 | 1,562 | 537k | 1.3 | 7.7 |
+| north terrace (step 417, 120 frames, with everything since 317) | 1,460 | 2,023 | 581k | 1.3 | 8.5 |
 
 The blob trees (a sphere per lobe) became MultiMeshes, which paid for the new pieces. Counts here are from a real
 GPU, so compare them with each other, not with the llvmpipe tables above.

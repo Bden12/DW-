@@ -8,7 +8,7 @@ Faults (GDD 11), has no timer to beat and no ranked board.
 number here is proposed until the balance pass.
 
 ## Built so far (step 397: build order 1)
-**In the game:** a gold table at the north end of the camp's Services street, one arena (30 x 30 m, four geyser vents),
+**In the game:** a gold table on the camp's north terrace (step 417), one arena (30 x 30 m, four geyser vents),
 endless waves drawn from every region's `Encounter` recipes, the pot, cash out or lose it, and six modifiers: Rolling
 tide, The crown, Weakening kills, Pickpocket, Storm chaser, Your shadow. Everything marked *proposed* in
 [The loop](#the-loop) is built that way. The marks add up but buy nothing yet.
