@@ -49,6 +49,7 @@ var _sky: Node3D
 var _from := Transform3D()
 var card: LessonCard
 var lessons: Lessons
+var menu: MenuScreen          ## set before `start`: the first armor points the way in it
 
 
 func start(rig: CameraRig, player: PlayerController, hud: Hud, place: FirstlightDell) -> void:
@@ -73,6 +74,7 @@ func start(rig: CameraRig, player: PlayerController, hud: Hud, place: Firstlight
 	add_child(card)
 	lessons = Lessons.new()
 	add_child(lessons)
+	_hud.visibility_changed.connect(func(): card.visible = _hud.visible and beat == Beat.WALK)   # a menu stops this node: hide it here
 	if GameSettings.get_value("opening_seen"):
 		_skip_hint = _label("%s: skip to the camp" % button("menu"), 18, UiStyle.DIM)
 		_skip_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -293,7 +295,7 @@ func _walk() -> void:
 	_rig._current_distance = _rig.distance
 	_rig.set_process(true)
 	_hud.visible = true
-	lessons.start(dell, _player, card)
+	lessons.start(dell, _player, card, menu)
 	lessons.begin()
 
 
@@ -302,7 +304,7 @@ func _guide() -> void:
 		return
 	var at := _player.global_position
 	light = maxf(light, dell.dawn_at(at))
-	card.visible = _hud.visible   # menus hide it with the rest of the screen
+	card.visible = _hud.visible
 	if not _player.is_dead() and Vector2(at.x - dell.exit_at.x, at.z - dell.exit_at.z).length() < EXIT_NEAR:
 		if lessons.road_open:
 			_leave()
@@ -351,5 +353,10 @@ static func grant_armor(p: PlayerProgress) -> void:
 	for family in [CORE, BOARD]:
 		var g := GearItem.of_armor(SliceContent.armor(family), Enums.Rarity.COMMON, 1)
 		var worn: GearItem = p.equipment.core if g.armor.slot == ArmorDef.Slot.CORE else p.equipment.board
-		if worn == null and p.inventory.add_gear(g):
+		if worn != null:
+			continue
+		var mine := p.inventory.armor(g.armor.slot)   # picked up in the dell and never put on
+		if not mine.is_empty():
+			p.equipment.equip(mine[0], p)
+		elif p.inventory.add_gear(g):
 			p.equipment.equip(g, p)

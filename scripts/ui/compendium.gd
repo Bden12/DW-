@@ -130,7 +130,7 @@ static func root(menu: MenuScreen, p: PlayerProgress) -> Array:
 		elif id != "more":
 			tag = str(items.size())
 		var sec_title: String = s.title
-		out.append({"text": sec_title, "icon": s.icon, "tag": tag, "subtitle": "SECTION", "rich": true,
+		out.append({"id": id, "text": sec_title, "icon": s.icon, "tag": tag, "subtitle": "SECTION", "rich": true,
 			"desc": B.p(s.blurb) + B.h("In this section") + "\n".join(items.map(func(e): return "• " + String(e.text).strip_edges())),
 			"action": func(): menu.push(sec_title, func(): return section_entries(id, c), String(s.blurb), true)})
 	return out

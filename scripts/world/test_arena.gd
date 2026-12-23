@@ -2176,6 +2176,7 @@ func enter_dell() -> void:
 	var dell := FirstlightDell.new()
 	field = dell
 	opening = Opening.new()
+	opening.menu = menu
 	add_child(dell)
 	add_child(opening)
 	hud.minimap.rects = dell.map_rects
