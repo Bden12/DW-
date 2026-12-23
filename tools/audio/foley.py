@@ -144,7 +144,8 @@ PILOT = ["swing_longblade", "swing_twinblades", "swing_warhammer", "swing_spear"
 
 
 # How loud each is to the ear (heard_db), by its role: the blow leads, air and colour stay under it.
-# Steps 50-52 matched raw RMS, which deep bass fills: hits came out 10 dB quieter to the ear than swings.
+# Steps 50-52 matched raw RMS, which deep bass fills: with the game's volumes on top, spear, hammer and fist
+# blows came out about level with their own swing.
 HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "hit_gauntlets": -10.5, "hit_warhammer": -9.0,
          "hit_handcannon": -11.0, "hit_rifle": -11.5, "hit_scattergun": -10.5,
          "fire_handcannon": -11.0, "fire_rifle": -10.5, "fire_scattergun": -9.5,

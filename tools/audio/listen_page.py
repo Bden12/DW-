@@ -173,7 +173,7 @@ def sequence(kind, row, args, rng):
 
 # (label, [(time, sound, variant, dB, pitch)]), length. Volumes and pitches as the game's code plays them.
 SCENES = {
-    "duel_sword": (("A whole fight, longblade: walk in, combo, block, parry, get hit, burn it, finish it", "fight", "longblade", "flesh"), 12.6),
+    "duel_sword": (("A whole fight, longblade: walk in, combo, block, parry, get hit, finish it", "fight", "longblade", "flesh"), 12.6),
     "duel_hammer": (("A whole fight, warhammer against a shelled enemy", "fight", "warhammer", "shell"), 15.5),
     "duel_daggers": (("A whole fight, twinblades", "fight", "twinblades", "flesh"), 11.6),
     "duel_guns": (("Gunfight: handcannon, rifle, scattergun, with enemies pressing in", "guns"), 13.0),
