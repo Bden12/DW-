@@ -1520,6 +1520,8 @@ func _track_enemy(e: Enemy) -> void:
 		hud.boss = e
 		if e is Knellborn:
 			UnderTrip.track(self, e)
+		elif e is LodeWarden:
+			_track_warden(e)
 		elif e is SpireLeviathan:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -1602,6 +1604,20 @@ func _award_xp(xp: int) -> void:
 		rig.push_in()
 
 
+## Step 435: what the fight under the Drowned Gate says as it turns.
+func _track_warden(w: LodeWarden) -> void:
+	w.caught_fast.connect(func(_i): hud.message("The iron post holds it by the back! Strike while it hangs there.", 5.0), CONNECT_ONE_SHOT)
+	w.lamp_broke.connect(func(left):
+		if left == LodeWarden.LAMPS - 1:
+			hud.message("A great lamp rolls free. It holds off the Hush where it lies, and the Pull is weaker.", 6.0)
+		elif left == 0:
+			hud.message("Its back is bare: every lamp is free.", 4.0))
+	w.phase_changed.connect(func(ph):
+		_stinger(&"boss_phase")
+		hud.message("It pulls! Walk away from it, and watch for the iron off the walls." if ph == 2
+			else "It drinks every light. Stay by its glow or a lamp you broke free: the Hush has the rest.", 6.0))
+
+
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
 	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult * Difficulty.overload_xp_mult(e.overload))
@@ -1631,7 +1647,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.has_meta(&"den") and e.module_broken:   # the burst sac: a trophy
 		drop_item(e.global_position, {"type": "material", "item": Tuning.DEN_TROPHY, "name": "Den trophy",
 			"color": Color(0.75, 0.5, 0.25)})
-	var at: Vector3 = (e as Knellborn).drop_point() if e is Knellborn else (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
+	var at: Vector3 = (e as Knellborn).drop_point() if e is Knellborn else (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (e as LodeWarden).drop_point() if e is LodeWarden else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
 		(e as Solarch).drop_point() if e is Solarch else (
@@ -1802,6 +1818,14 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Lunarch folds its wings and fades. The Moon Seal is yours. A portal opens.", 6.0)
+		"Lode Warden":   # step 435: the Deep's own stand pays the glass, the chest and the way up (DeepDungeon._win)
+			progress.add_kill(&"lode_warden")
+			if (e as LodeWarden).lamps < LodeWarden.LAMPS:
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
+			if (e as LodeWarden).lamps <= 0:
+				progress.add_kill(&"lode_lamps")
+			hud.boss = null
+			hud.message("The Lode Warden is down, and the lamps it ate burn again.", 6.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
 			if (e as SpireLeviathan).crown_broken:

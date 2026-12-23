@@ -332,7 +332,8 @@ def lode_warden(c):
     hulls(c, "Hips", "crown_crags", rocks, 12)
     c.sculpt("Hips", "crown_bed", q, .012, 900)
     lamps = [((.02, -.02), .17, .13), ((.27, -.42), .13, .1), ((-.3, -.44), .12, .09), ((-.3, .06), .13, .09), ((.27, .08), .11, .08)]
-    c.balls("Hips", "sac_lamps", [((lambda p, nm: tuple(p + nm * up))(*top(x, z)), (r, r * 1.08, r), "glow") for (x, z), r, up in lamps], 14)
+    for k, ((x, z), r, up) in enumerate(lamps):                     # a mesh each: they break off one at a time (LodeWarden)
+        p, nm = top(x, z); c.balls("Hips", f"sac{k + 1}", [(tuple(p + nm * up), (r, r * 1.08, r), "glow")], 14)
     g = Sculpt("metal")
     for (x, z), r, up in lamps:                                     # what is left of their brass: a cap and bent bars
         p, nm = top(x, z); o = p + nm * up

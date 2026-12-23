@@ -9,6 +9,7 @@ const PIECES: Array[StringName] = [&"frame", &"half_frame", &"cart", &"cart_wrec
 	&"seam_a", &"seam_b", &"seam_c", &"seam_cracked", &"column", &"stalagmites", &"rubble", &"boulder", &"stores",
 	&"tools", &"hoist", &"glowmoss", &"planks", &"lampstead", &"rail", &"ribs",
 	&"lamp_bench", &"glowseed", &"blast_cap",
+	&"gate_post", &"gate_post_lit", &"great_lamp", &"iron_scrap", &"gate_bars",      # step 435: LodeHall
 	&"quartz_arch", &"quartz_half", &"quartz_column", &"quartz_cluster", &"quartz_chips", &"geode", &"quartz_log", &"quartz_fang",      # step 422: DeepBiome.SWAP
 	&"rib_arch", &"rib_half", &"spine_column", &"tusks", &"bone_rubble", &"vertebra", &"ammonite", &"skull"]
 const ROCK_SHADER := "res://scripts/visuals/shaders/deep_rock.gdshader"
@@ -89,6 +90,8 @@ static func material(slot: String) -> Material:
 			m = _worn(Color(0.66, 0.59, 0.45), Color(0.2, 0.17, 0.12), 0.4, 0.7)
 		"wick":
 			m = EnvMaterials.flat(WICK.darkened(0.4), WICK, 3.2, 0.5)
+		"globe":
+			m = EnvMaterials.shader_material("res://scripts/visuals/shaders/lode_lamp.gdshader", {"power": 1.25})
 		"pane":
 			var g := StandardMaterial3D.new()
 			g.albedo_color = Color(0.5, 0.42, 0.28, 0.35)

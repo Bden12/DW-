@@ -29,7 +29,7 @@ const LENGTHS := {
 ## What each enemy kind is made of (the layer under the weapon's own sound).
 const MATERIAL := {
 	"Rustcarapace": "shell", "Sluiceguard": "shell", "Thornwarden": "earth", "SpireLeviathan": "earth", "Spire Leviathan": "earth", "Gloam Matriarch": "earth",
-	"Siltmaw": "earth", "Hexlantern": "spirit", "Rootstalker": "earth",
+	"Siltmaw": "earth", "Lode Warden": "earth", "Hexlantern": "spirit", "Rootstalker": "earth",
 }
 
 

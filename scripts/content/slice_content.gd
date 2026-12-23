@@ -557,6 +557,12 @@ static func relics() -> Array[RelicDef]:
 		"status": Enums.Status.CHILL}}))
 	out.append(_unique(&"hermits_vow", "Hermit's Vow", "A reaction heals you for 3% of your HP",
 		&"tolmarrow", "Tolmarrow", {"trigger": "reaction", "effect": {"kind": "heal", "v": 0.03}}))
+	# Step 435: the Lode Warden's two uniques: standing your ground, and crits that break armour open.
+	out.append(_unique(&"keepers_wick", "Keeper's Wick", "A parry wards you for 7% of your HP",
+		&"lode_warden", "Lode Warden", {"trigger": "parry", "effect": {"kind": "barrier", "v": 0.07}}))
+	out.append(_unique(&"lodestone_tooth", "Lodestone Tooth", "Charged blows on Elites and stronger Expose them",
+		&"lode_warden", "Lode Warden", {"trigger": "charged", "conds": [{"k": "elite"}],
+		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
 	# Step 340 (R4-24): the Zenith Sovereign's two uniques (step 206's rule), in the shared status language.
 	out.append(_unique(&"orrery_gear", "Orrery Gear", "Crits have a 15% chance to Expose the enemy",
 		&"zenith_sovereign", "Zenith Sovereign", {"trigger": "crit", "chance": 0.15,
@@ -928,6 +934,11 @@ const BOSSES := {
 	"Tolmarrow":       {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.3, 0.42, 0.42), "speed": 0.0, "radius": 2.6, "hit": 3.0, "height": 5.6, "reward": 36.0},
+	# Step 435 (GDD 20): the Drowned Gate's boss, a blind burrower with the miners' great lamps on its back; LodeWarden drives it.
+	# Specimen Zero's row, scaled by Tuning.LW_*.
+	"Lode Warden":     {"role": "boss", "element": Enums.Element.GROUND, "boss": "boss",
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color("b8b4a4"), "speed": 0.0, "radius": 2.8, "hit": 3.5, "height": 4.0, "reward": 30.0},
 	# Step 331 (R4-20): the Starfall Sanctum's Royal, a stag whose body is a constellation; Astrarch drives its Royal kit
 	# moves. Specimen Zero's row (its HP and blows are scaled by Tuning.AS_*, at least 1.3x Zero's).
 	"Astrarch":        {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
@@ -963,6 +974,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Solarch": return Solarch.new()
 		"Astrarch": return Astrarch.new()
 		"Tolmarrow": return Tolmarrow.new()
+		"Lode Warden": return LodeWarden.new()
 		"Lunarch": return Lunarch.new()
 		"Zenith Sovereign": return ZenithSovereign.new()
 		"Spout Pup": return SpoutPup.new()
