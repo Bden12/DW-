@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays the opening (step 455, PLAN-first-ten T2) as a new game does, with the real controls, and checks how it ends.
 ##   walk   the lines, the fall, up out of the crater, down the road, into camp   (headless; exit 1 on any failure)
 ##   skip   the same new game, skipped from the pause menu's row
+##   again  a computer that has seen it: a button moves the beats on, the menu button skips from the story lines
 ##   shots  a PNG of each moment into the folder given: tools/sh/render.sh opening_bot shots <dir>
 ## Its save and settings are scratch files: the player's own are never touched.
 
@@ -34,7 +35,7 @@ func _initialize() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 	GameSettings.ensure_loaded()
 	GameSettings.path = SETTINGS
-	GameSettings.values["opening_seen"] = false
+	GameSettings.values["opening_seen"] = mode == "again"
 	IntroSequence.pending = true
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SAVE
@@ -56,6 +57,11 @@ func _process(delta: float) -> bool:
 		ok(arena.in_dell() and arena.field is FirstlightDell, "a new game starts in the dell")
 		ok(not p.visible and not arena.hud.visible, "nothing shows before the star lands")
 		ok(not arena.autosave() and not FileAccess.file_exists(SAVE), "nothing is saved there")
+	if mode == "again" and frames == 10:
+		ok(arena.opening._skip_hint != null and arena.opening._skip_hint.text.begins_with(Opening.button("menu")), "the lines offer to skip, by the button's name")
+		_press("menu")
+	if mode == "walk" and frames == 10:
+		ok(arena.opening._skip_hint == null, "a first game doesn't offer it there")
 	if mode == "shots":
 		if shot < SHOTS.size() and arena.opening.beat == SHOTS[shot][1] and arena.opening._t >= SHOTS[shot][2]:
 			root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, SHOTS[shot][0]])
@@ -107,6 +113,16 @@ func _walk(p: PlayerController, delta: float) -> void:
 	if _stuck > 1.1:
 		_stuck = 0.0
 		print("jumped at %.1f m from the star" % Vector2(p.global_position.x, p.global_position.z - arena.field.star_at.z).length())
+
+
+func _press(act: String) -> void:
+	for e in InputMap.action_get_events(PlayerInput.action(0, act)):
+		if e is InputEventKey:
+			var k: InputEventKey = e.duplicate()
+			k.pressed = true
+			root.push_input(k)
+			return
+	ok(false, "%s has a key" % act)
 
 
 func _hold(act: String, on: bool) -> void:
