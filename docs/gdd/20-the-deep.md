@@ -255,6 +255,9 @@ for the one nearest you.
 that, and an extra drop. **Hard's extra attack:** rings (*Backwash*). No adds.
 - **Pays:** 30 more deepglass (`DEEP_DEPTH.colossus`), a second chest, and on Nightmare a **Fault Key** as strong as the depth's own Overload level (depth 20:
   tier 9, 30: 14, 40: 19), once Faults are open. A key only ever raises the one you have (`FaultRun.colossus_key`).
+- **Rewards** (step 482): the unique **Swallowed Ember** (a charged blow bursts: 25% of the blow round the enemy, and it Burns; with the Burn about 44%, no more than
+  Second Voice's 45%, but on every enemy within 4 m; first estimate), at a mini-boss's chance; the goal *What Ate the Lamps* (800 shards, hidden until met); a plinth
+  trophy; a mini-boss job once you have beaten it.
 - **Numbers** (`Tuning.WG_*`, first estimates; `boss_hits.gd -- boss=gulper`, `royal_run.gd -- boss=Wickgulper`): at depth 20 on Normal a big blow is a third
   of max HP on region 3's and 4's kits, at depth 40 about three quarters; the fight takes 1.7 minutes at 330 damage a second, and never under 35 s.
   **For the balance pass:** not measured on a Nightmare kit yet, the only mode that pays the key (on region 3 and 4 kits one blow there kills). And the Deep's lowest

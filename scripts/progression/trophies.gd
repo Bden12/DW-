@@ -10,7 +10,7 @@ const BOSSES := {
 	&"thornwarden": "Thornwarden", &"gloam_matriarch": "Gloam Matriarch", &"bellwether": "Bellwether",
 	&"patient_nine": "Patient Nine", &"custodian": "Custodian", &"specimen_zero": "Specimen Zero", &"klaxon": "Klaxon",
 	&"solarch": "Solarch", &"lunarch": "Lunarch", &"astrarch": "Astrarch", &"zenith_sovereign": "Zenith Sovereign", &"vesper": "Vesper",
-	&"lode_warden": "Lode Warden",
+	&"lode_warden": "Lode Warden", &"wickgulper": "Wickgulper",
 }
 ## Banner: [where along the north wall, cloth, emblem in camp_cloth.gdshader].
 const BANNERS := {

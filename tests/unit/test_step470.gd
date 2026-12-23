@@ -62,7 +62,7 @@ func test_the_page_and_the_save() -> void:
 	(Engine.get_main_loop() as SceneTree).root.add_child(menu)
 	var rows := GameMenus._trophies_page(menu, p, null, func(): pass)
 	eq(rows.size(), 3, "two beaten and the rest unnamed")
-	check("14" in rows[2].tag, rows[2].tag)
+	check("15" in rows[2].tag, rows[2].tag)
 	rows[1].action.call()
 	eq(p.trophy, &"gloam_matriarch")
 	var d: Dictionary = JSON.parse_string(JSON.stringify(SaveService.to_dict(p)))

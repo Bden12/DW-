@@ -27,6 +27,7 @@ const BOSSES := {
 	&"specimen_zero": ["Specimen Zero", "the Crucible", "boss"], &"solarch": ["the Solarch", "the Dawn Sanctum", "boss"],
 	&"lunarch": ["the Lunarch", "the Moonwell Sanctum", "boss"], &"astrarch": ["the Astrarch", "the Starfall Sanctum", "boss"],
 	&"zenith_sovereign": ["the Zenith Sovereign", "the Orrery Citadel", "boss"], &"lode_warden": ["the Lode Warden", "the Lantern Deep", "boss"],
+	&"wickgulper": ["the Wickgulper", "the Lantern Deep", "mini"],
 }
 const SIEGES := {
 	&"siege_wins": "the Drowned Spire's gate", &"siege_wins_gloamfen": "the Hollow's gate", &"siege_wins_aetherworks": "the Crucible's gate",
