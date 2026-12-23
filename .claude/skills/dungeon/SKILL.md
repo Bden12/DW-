@@ -149,3 +149,9 @@ a puzzle that counts hooks ignores a repeat of the node just hooked (`Constellat
 ## The Orrery Citadel (step 333, region 4)
 Model for a long multi-wing dungeon: `orrery_citadel.gd` (map and checks `tools/citadel_map.py`, test `test_orrery_citadel.gd`, bot `check.sh --region skyreach --at citadel`, `_citadel_phase`).
 It reuses the sanctums' pieces (Dawn's mirror room and chasm, Moonwell's veil chasm with a lens-shown anchor, Starfall's board); a third shrine is `shrine3` (checkpoint id `shrine3`, handled in `checkpoint_position`). A dungeon's waystone: `Waystone` with `attuned_prompt`, wired in `TestArena._make_dungeon` (`stone_attuned` makes `arrival_point()` start beside it). Arena contract constants sit at the top of the class for the boss session.
+
+## Second floors (step 427; plan `docs/PLAN-knellborn.md`)
+Extend `UnderFloor` (`scripts/world/under/`), model `sunken_belfry.gd`: `_way_out`, `_boss_gate`, `_hall` / `_path` (levels and the Elite are set for you), `_chime` at each puzzle's end, `_boss_hall(ch, kind)`.
+Set the region's `lower` in `RegionDef`, the stair's clear spot in `UnderTrip.STAIR_AT` and the boss's phase lines in `UnderTrip.PHASE_LINES`; nothing else in `TestArena` changes.
+A puzzle is its own node with a pure `advance(delta)` (unit-testable), a `said(text)` signal, and a `_bot_*` step in `route()` (`do`: Callable(player) -> bool; `retry`; `leg` marks where a fall resumes).
+Everything a puzzle asks you to watch must fit one screen (about 20 m wide from the game camera). Look with `render.sh screenshot_under <dir> <region> stair,Q,H,...`; bot `check.sh --region <key> --at below`.

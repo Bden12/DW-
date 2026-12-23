@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders an Aether Fault from the game camera (step 401):
 ##   tools/sh/render.sh screenshot_fault out.png [look] [room]
 ##   look: the dungeon whose stone it wears (drowned_spire, blightroot_hollow, crucible, dawn_sanctum, starfall_sanctum);
-##   room: 1..6 a room, "path" the passage before room 2, "warden" the hall. DIST=60 PITCH=60 pull the camera back.
+##   room: 1..6 a room, "path" the passage before room 2, "warden" the hall (WARDEN=<FaultWardens row> picks whose). DIST=60 PITCH=60 pull the camera back.
 
 var arena: Node
 var frames := 0
@@ -40,6 +40,7 @@ func _process(_delta: float) -> bool:
 		while String(FaultMap.make(s, from).look) != look and s < 500:
 			s += 1
 		arena.forced_fault_seed = s
+		arena.forced_warden = StringName(OS.get_environment("WARDEN"))
 		arena.enter_fault(player, 5)
 	var d := arena.dungeon as FaultDungeon
 	if frames == 5:

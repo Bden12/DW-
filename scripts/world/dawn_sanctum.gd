@@ -154,11 +154,10 @@ var lens_dial: SunDial
 var lens_origin := Vector3.ZERO     # the middle of room L
 var chasm: JumpCourse
 var anchors: Array[StarAnchor] = []
+var court: SunCourt
 var court_posts: Array[MirrorPost] = []
 var court_pillars: Array[Vector3] = []
 var court_shades: Array[Rect2] = []
-var court_pillar_nodes: Array[StaticBody3D] = []
-var court_live: Array[bool] = []          # a pillar that has fallen casts no shade (the Solarch's phase 3)
 var court_flares: Array[SunHazard] = []   # asleep until the Solarch's phases wake them
 var court_eyes: Array[SunHazard] = []     # the sun-eyes, the same
 var solarch_room: AmbushRoom
@@ -319,7 +318,10 @@ func reset_unfinished_rooms() -> void:
 	if hall_glare:
 		hall_glare.set_active(false)
 		hall_beam.set_active(false)
-	wake_court(0)
+	if solarch_room != null and not solarch_room.is_cleared():
+		court.mend()   # step 432: a new try has all four shades again
+	else:
+		wake_court(0)
 
 
 # --- Puzzle 1: the mirror room ---------------------------------------------------------------------------
@@ -426,50 +428,12 @@ func court_center() -> Vector3:
 func _build_court() -> void:
 	var c := court_center()
 	_plain("M")
-	# A pale disc and a gold ring: a round sun-court inside the square room.
-	var disc := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 20.0
-	cm.bottom_radius = 20.0
-	cm.height = 0.02   # its top stays at 1 cm: any higher hides the red tells drawn on the floor (step 365)
-	disc.mesh = cm
-	var dm := StandardMaterial3D.new()
-	dm.albedo_color = Color(0.82, 0.8, 0.72)
-	disc.material_override = dm
-	disc.position = c
-	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(disc)
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 19.4
-	tm.outer_radius = 20.0
-	ring.mesh = tm
-	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(1.0, 0.74, 0.28)
-	rm.emission_enabled = true
-	rm.emission = Color(1.0, 0.74, 0.28)
-	rm.emission_energy_multiplier = 0.5
-	ring.material_override = rm
-	ring.scale = Vector3(1, 0.05, 1)
-	ring.position = c + Vector3(0, 0.05, 0)
-	add_child(ring)
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			var at: Vector3 = c + Vector3(sx * COURT_PILLAR, 0, sz * COURT_PILLAR)
-			court_pillar_nodes.append(LevelGeometry.box(self, at + Vector3(0, 2.5, 0), Vector3(2.4, 5.0, 2.4), Color(0.7, 0.68, 0.62)))
-			court_live.append(true)
-			court_pillars.append(at)
-			court_shades.append(Rect2(at.x - COURT_SHADE * 0.5, at.z - COURT_SHADE * 0.5, COURT_SHADE, COURT_SHADE))
-	# The four mirrors face the middle (yaw: 90 faces west, -90 east, 0 north, 180 south).
-	for e in [[Vector3(COURT_MIRROR, 0, 0), 90.0], [Vector3(-COURT_MIRROR, 0, 0), -90.0],
-			[Vector3(0, 0, COURT_MIRROR), 0.0], [Vector3(0, 0, -COURT_MIRROR), 180.0]]:
-		var p := MirrorPost.new()
-		p.mirror_name = "court mirror"
-		p.start_yaw = e[1]
-		p.half_width = 2.0
-		p.position = c + e[0]
-		add_child(p)
-		court_posts.append(p)
+	court = SunCourt.build(self, c)
+	court_posts = court.court_posts
+	court_pillars = court.court_pillars
+	court_shades = court.shades
+	court_flares = court.flares
+	court_eyes = court.eyes
 	# The Solarch (step 329, R4-16; GDD 18): alone in the court (a placed entry, no adds), built without moving the dungeon's
 	# random stream so every later roll stays as R4-15 tuned it. Its flares sleep until its phases wake them.
 	var rng_state := rng.state
@@ -478,78 +442,15 @@ func _build_court() -> void:
 	], "boss")
 	rng.state = rng_state
 	solarch_room.level_bonus = 3
-	for at in FLARE_AT:
-		var f := _sun(SunHazard.flare(c + at, 0.0, mode))
-		f.set_active(false)
-		court_flares.append(f)
-	var mirrors: Array = court_posts.map(func(p): return p.mirror)
-	for e in COURT_EYES:
-		var d: Vector3 = e.to - e.at
-		var h := _sun(SunHazard.beam(c + e.at, atan2(-d.x, -d.z), 0.0, mode))
-		h.mirrors_override = mirrors
-		h.range_m = COURT_EYE_RANGE
-		h.set_active(false)
-		court_eyes.append(h)
 
 
-## The court's shade right now: one rect per pillar still standing.
+## The Solarch reads the court through its sanctum (SunCourt has the rules).
 func live_shades() -> Array:
-	var out: Array = []
-	for i in court_shades.size():
-		if court_live[i]:
-			out.append(court_shades[i])
-	return out
+	return court.live_shades()
 
 
-## Phase 3: pillar `i` falls (its stone and its shade go). Never the last one: a Glare always has one cool place.
-func fall_pillar(i: int) -> void:
-	if i < 0 or i >= court_live.size() or not court_live[i] or court_live.count(true) <= 1:
-		return
-	court_live[i] = false
-	var n := court_pillar_nodes[i]
-	if is_instance_valid(n):
-		n.collision_layer = 0   # the way is clear at once; only the stone takes its time
-		if not n.is_inside_tree():
-			n.queue_free()
-			return
-		var tw := n.create_tween().set_parallel()
-		tw.tween_property(n, "position:y", n.position.y - 5.4, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_property(n, "rotation", Vector3(0.16, 0.0, 0.2 if i % 2 == 0 else -0.2), 0.55)
-		tw.chain().tween_callback(n.queue_free)
-		WaveRing.pulse(self, court_pillars[i], 1.2, 5.0, 0.6, Color(0.75, 0.7, 0.62), 0.6)
-
-
-## The warning before it falls: the stone trembles harder and harder (looks only).
-func shake_pillar(i: int, seconds: float) -> void:
-	var n := court_pillar_nodes[i]
-	if not is_instance_valid(n) or not n.is_inside_tree():
-		return
-	var stone := n.get_child(0) as Node3D
-	if stone == null:
-		return
-	var tw := n.create_tween()
-	tw.tween_method(func(k: float): stone.position = Vector3(sin(k * 90.0), 0.0, cos(k * 71.0)) * 0.09 * k, 0.0, 1.0, seconds)
-	tw.tween_callback(func(): stone.position = Vector3.ZERO)
-
-
-func pillars_standing() -> int:
-	return court_live.count(true)
-
-
-## The sanctum's own hazards join the fight as it goes on (step 365): `level` is the Solarch's phase, 0 puts them all to sleep.
-## `beams` false rests the sun-eyes alone (a Glare: their bounces could cross the shade you must stand in). One that wakes
-## always starts with its quiet part, then its whole warning (SunHazard.wake).
 func wake_court(level: int, beams: bool = true) -> void:
-	for i in court_flares.size():
-		if i < Tuning.SOL_FLARES[level]:
-			court_flares[i].wake(FLARE_SHARE_AT[i])
-		else:
-			court_flares[i].set_active(false)
-	for i in court_eyes.size():
-		if beams and i < Tuning.SOL_EYES[level]:
-			court_eyes[i].wake(0.5 * i)
-		else:
-			court_eyes[i].set_active(false)
+	court.wake_court(level, beams)
 
 
 func in_boss_arena(p: Vector3) -> bool:

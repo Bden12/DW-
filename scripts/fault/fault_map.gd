@@ -8,24 +8,27 @@ const WARDEN := "W"
 const GATE := "G"
 const HAZARD := "x"
 const COLS := 23
-## The Warden's hall is the Drowning Well's own size (SpireLeviathan.ARENA_HALF).
-const HALL := 6
-## The hall's column its door opens on: by the middle, clear of the wells and of the south wall's two pipes.
-const HALL_DOOR := 3
 ## Cells of passage: before the first room, between rooms (the middle one holds the hazard), before the hall.
 const ENTRY := 3
 const PASSAGE := 3
 const WAVES := 2
 const WAVES_MAX := 3
-const TWISTS: Array[StringName] = [&"phase2", &"borrow"]
 
 
 ## {"rows": Array[String], "origin": int, "rooms": [{"ch", "source", "waves"}] in the order you meet them,
-##  "look": the dungeon whose stone it wears, "twist": the Warden's (SpireLeviathan.twist)}
+##  "look": the dungeon whose stone it wears, "warden": a FaultWardens row, "twist": the boss twist it has}
 ## The passage before each room but the first holds one HAZARD cell, that room's dungeon's.
-static func make(seed_value: int, sources: Array[StringName], n: int = Tuning.FAULT_ROOMS) -> Dictionary:
+## `wardens`: who may end it (empty = every one those dungeons bring, FaultWardens.pool).
+static func make(seed_value: int, sources: Array[StringName], n: int = Tuning.FAULT_ROOMS, wardens: Array[StringName] = []) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	# The Warden, its twist and the look have a stream of their own: who it is changes no room.
+	var pick := RandomNumberGenerator.new()
+	pick.seed = hash([seed_value, "warden"])
+	var from := wardens if not wardens.is_empty() else FaultWardens.pool(sources)
+	var warden: StringName = from[pick.randi_range(0, from.size() - 1)]
+	var hall: Vector2i = FaultWardens.row(warden).hall
+	var door: int = FaultWardens.row(warden).door
 	@warning_ignore("integer_division")
 	var col := COLS / 2
 	var origin := col
@@ -54,19 +57,28 @@ static func make(seed_value: int, sources: Array[StringName], n: int = Tuning.FA
 		rooms.append({"ch": ROOM_LETTERS[i], "source": source, "waves": fights.waves})
 		var ways: Array[int] = []
 		for c in range(left, left + w):
-			if c != col and (i < n - 1 or (c > HALL_DOOR and c < COLS - HALL + HALL_DOOR)):
+			if c != col:
 				ways.append(c)
+		if i == n - 1:   # the hall must fit round its door: by a column that allows it, if the room has one
+			var fit := ways.filter(func(c): return c > door and c < COLS - hall.x + door)
+			if not fit.is_empty():
+				ways.assign(fit)
 		col = ways[rng.randi_range(0, ways.size() - 1)]
 	_line(rows, col, ".")
+	var at := clampi(col, door + 1, COLS - hall.x + door - 1)
+	if at != col:   # a wide hall and a room by the wall: the passage steps sideways
+		_block(rows, mini(at, col), absi(at - col) + 1, ".")
+		col = at
 	_line(rows, col, GATE)
 	_line(rows, col, ".")
-	for _r in HALL:
-		_block(rows, col - HALL_DOOR, HALL, WARDEN)
+	for _r in hall.y:
+		_block(rows, col - door, hall.x, WARDEN)
 	rows.append("#".repeat(COLS))
 	rows.reverse()
 	rows.append("#".repeat(COLS))
-	return {"rows": rows, "origin": origin, "rooms": rooms, "look": sources[rng.randi_range(0, sources.size() - 1)],
-		"twist": TWISTS[rng.randi_range(0, TWISTS.size() - 1)]}
+	var twists: Array = FaultWardens.row(warden).twists
+	return {"rows": rows, "origin": origin, "rooms": rooms, "look": sources[pick.randi_range(0, sources.size() - 1)],
+		"warden": warden, "twist": twists[pick.randi_range(0, twists.size() - 1)]}
 
 
 static func room_chars() -> String:

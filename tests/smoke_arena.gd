@@ -40,7 +40,7 @@ extends SceneTree
 const MAX_GAME_SECONDS := 1500.0
 ## A --region run's own cap (game seconds) by start point: the route is short, so a run that is still
 ## going well past it is stuck. Raise a point's cap when its route grows.
-const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0, "citadel": 2400.0, "orrery": 1500.0}
+const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0, "citadel": 2400.0, "below": 1500.0, "orrery": 1500.0}
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
 ## The Hard hidden room (_hard_phase): game seconds without progress that fail it, and its cap whatever happens.
@@ -73,7 +73,7 @@ var region_key := _flag_value("--region")
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var _fwp_base := 0   # --at wpN: the route was cut to start at this waypoint
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
-const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star", "citadel", "orrery"]
+const REGION_STARTS := ["below", "field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star", "citadel", "orrery"]
 ## --at stand (step 258, R3-17): the boss start with a mortal bot that only stands and hits (no prisms, no dodging):
 ## Specimen Zero must win that one (D12: standing still to trade blows loses).
 var zero_stand := region_at == "stand"
@@ -309,8 +309,8 @@ var _hunt_name := ""
 static func _region_run() -> bool:
 	var a := OS.get_cmdline_user_args()
 	var i := a.find("--region")
-	# Step 429: region 1's siege alone (`--region saltmere --at siege`) starts like a later region's; its other points are the default run.
-	return i >= 0 and i + 1 < a.size() and (String(a[i + 1]) != "saltmere" or a.has("siege"))
+	# Region 1's own starts: its siege (`--region saltmere --at siege`, step 429) and the Belfry (`--at below`); the rest is the default run.
+	return i >= 0 and i + 1 < a.size() and (String(a[i + 1]) != "saltmere" or a.has("siege") or a.has("below"))
 
 
 ## The value after a `--flag` on the command line ("" if the flag is absent or last).
@@ -375,7 +375,7 @@ func _initialize() -> void:
 			quit(1)
 			return
 		_stage_entry(entry)
-		if region_key == "saltmere":   # the Spire's entry save has already won the siege: it stands again
+		if region_key == "saltmere" and region_at == "siege":   # the Spire's entry save has already won the siege: it stands again
 			entry.quests_done.erase(GateSiege.FLAG)
 			entry.quests_done.erase(RegionDef.by_key(region_key).gate_stone)
 			entry.kills.erase(&"siege_wins")
@@ -400,6 +400,8 @@ func _initialize() -> void:
 ## unless named), in that row's mode, e.g. `--spire --stage hard`. `--line magmaul` for the other form, `--lv N` moves the level.
 func _stage_entry(p: PlayerProgress) -> void:
 	var want := _flag_value("--stage").split(":")
+	if region_at == "below" and want[0] == "":
+		want = PackedStringArray(["hard"])   # step 427: the second floors open on Hard
 	var s := BuildStages.stage(StringName(want[0]))
 	if s.is_empty():
 		return
@@ -564,6 +566,12 @@ func _camp_phase(player: PlayerController) -> void:
 		region_spawn_ok = region_spawn_ok and is_instance_valid(arena.field) and arena.zone == "field" \
 			and arena.field.contains(player.global_position) and arena.region == RegionDef.by_key(region_key).id
 		_hook_region()
+		print("start: region_at %s, spawn ok %s" % [region_at, region_spawn_ok])
+		if region_at == "below" and region_spawn_ok:   # step 427: the second floor, by the stair in the dungeon's boss hall
+			_under = SmokeUnder.new()
+			_under.start(self, player)
+			next_phase("dungeon")
+			return
 		if region_at == "moon" and region_spawn_ok:   # step 323 (R4-17): the Moonwell Sanctum from the entry fixture
 			_start_at_moonwell(player)
 			next_phase("dungeon")
@@ -592,7 +600,7 @@ func _camp_phase(player: PlayerController) -> void:
 		if region_at == "siege" and region_spawn_ok:
 			# Straight to the Blight Siege: idols lit, causeway up, the player at its end, the route's last steps.
 			var gl = arena.field   # Gloamfen or Aetherworks: both have skip_to_siege / siege_arrival
-			if region_key == "saltmere":
+			if region_key == "saltmere" and region_at == "siege":
 				player.global_position = gl.waystone.global_position + Vector3(0, 0.1, 2.2)
 			else:
 				gl.skip_to_siege()
@@ -1095,7 +1103,13 @@ func _pull_latch(player: PlayerController, latch: Node3D) -> void:
 
 # --- The Drowned Spire ---------------------------------------------------------------------------
 
+var _under: SmokeUnder   # step 427: --at below
+
+
 func _dungeon_phase(player: PlayerController) -> void:
+	if _under != null:
+		_under.step(player, _last_delta)
+		return
 	var d: DrownedSpire = null
 	if is_instance_valid(_first_dungeon):
 		if _first_dungeon is BlightrootHollow:
@@ -2622,7 +2636,7 @@ func _report() -> void:
 
 ## A --region run (a region after the first): only that region's checks, from its direct start.
 func _report_region() -> void:
-	if region_key == "saltmere":   # step 429: the Gate Siege alone
+	if region_key == "saltmere" and region_at == "siege":   # step 429: the Gate Siege alone
 		var held := siege_seen and siege_won and siege_waves >= siege_total and siege_total >= 5
 		print("%s saltmere siege: all %d waves came and the Wardheart held (%d leaks, %d lost tries)" % ["PASS" if held else "FAIL",
 			siege_total, siege_leaks, siege_lost])
@@ -3417,7 +3431,7 @@ func _crucible_checks() -> Dictionary:
 		"aetherworks dungeon: both path ambushes cleared": d.triggers.all(func(t): return t.is_cleared()),
 		"aetherworks dungeon: all three generators started, both lift stages lowered and the north door open":
 			d.generators.all(func(v): return v.is_turned) and d.stages_lowered() == 2 and d.north_door.is_open,
-		"aetherworks dungeon: every wing woke its security (%d Sentries deployed)" % d.deployed: d.deployed >= 6,
+		"aetherworks dungeon: every wing woke its security (%d Sentries deployed)" % d.deployed: d.deployed == Crucible.REARM.values().reduce(func(n, w): return n + w.posts.size(), 0),
 		"aetherworks dungeon: the combination room's breakers opened its fence": d.breakers.is_solved,
 		"aetherworks dungeon: the Reactor Climb crossed (%d of %d links, %d falls)" % [links, d.courses.values()[0].links.size(), _jump_bot.fell]:
 			links >= d.courses.values()[0].links.size() - 1,

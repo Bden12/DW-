@@ -8,6 +8,8 @@ enum State { WAITING, OPEN, WARDEN, DONE }
 
 var tier := 1
 var rooms := 6
+## Who waits at its end, for the panel.
+var warden := ""
 var state: State = State.WAITING
 var elapsed := 0.0
 ## Seconds the falls have cost so far, and how many there were.
@@ -107,7 +109,12 @@ func panel_text() -> String:
 		out += "%s left" % clock(left())
 	else:
 		out += "Out of time"
-	out += "\nWarden awake" if state == State.WARDEN else "\nMeter %d%%" % roundi(meter() * 100.0)
+	if state == State.WARDEN:
+		out += "\n%s awake" % (warden if warden != "" else "Warden")
+	else:
+		out += "\nMeter %d%%" % roundi(meter() * 100.0)
+		if warden != "" and state != State.DONE:
+			out += "\nWarden: %s" % warden
 	if state == State.OPEN or state == State.WARDEN:
 		out += "\nNext fall: -%d s" % roundi(next_fall_cost())
 	return out

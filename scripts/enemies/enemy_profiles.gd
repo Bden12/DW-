@@ -545,7 +545,7 @@ const DATA := {
 
 ## Kinds that deliberately run on Gristlehop's profile (the boss and its adds drive themselves).
 ## Anything else without a DATA entry is a data bug and errors in `of`.
-const DEFAULT_PROFILE_KINDS := ["Spire Leviathan", "Spout Pup", "Gloam Matriarch", "Specimen Zero", "Solarch", "Astrarch", "Lunarch", "Zenith Sovereign"]
+const DEFAULT_PROFILE_KINDS := ["Spire Leviathan", "Spout Pup", "Gloam Matriarch", "Specimen Zero", "Solarch", "Astrarch", "Lunarch", "Zenith Sovereign", "Tolmarrow"]
 
 
 ## The profile of `kind`, or {} if the kind has none.

@@ -1815,6 +1815,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 	var leech := progress.equipment.leech()
 	if leech > 0.0 and result.damage > 0:
 		hp = minf(hp + result.damage * leech, max_hp)
+		healed.emit(result.damage * leech)
 	weapon_hit.emit(enemy, result, gained)
 	return result
 
@@ -2842,6 +2843,7 @@ func _tick_perks(delta: float) -> void:
 	_weave_t = maxf(_weave_t - delta, 0.0)
 	if _perk(&"lifebloom") and caster.since_hit >= ArmorPerks.value(&"lifebloom", "after") and hp < max_hp and not is_dead():
 		hp = minf(hp + max_hp * ArmorPerks.value(&"lifebloom") * delta, max_hp)   # quiet: no number every frame
+		healed.emit(max_hp * ArmorPerks.value(&"lifebloom") * delta)
 	_tick_roots(delta)
 	_tick_embers(delta)
 

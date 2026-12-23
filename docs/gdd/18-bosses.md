@@ -657,3 +657,24 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
 - **Check:** `test_step342.gd` (13 cases) and `test_step334.gd`; `boss_hits -- boss=sovereign` (pair sums);
   `tools/sovereign_run.gd [gems=keep] [shield=25] [echo=ignore]`; `render.sh screenshot_orrery out.png phase3`
   (`docs/art/orrery_phase3.png`). No new poses: echoes use the Royals' clips, the Sovereign its part A clips.
+
+## The Knellborn (step 427, [PLAN-knellborn](../PLAN-knellborn.md)): the bosses of the second floors
+Four pieces of one great bell fell under the four dungeons, and something grew round each. They share one kit (`Knellborn`, `Knell`, `BellWound`, `PatternMove`), so each new
+one is a body, a signature and an arena. Level: their floor's +3. Base row Specimen Zero's: HP x`KB_HP_MULT` 7, blows x`KB_DMG_MULT` 1.75. The hold and topple rules are the Royals'
+(`RoyalPressure`, `hold_moves` 4), with no guards and no adds.
+- **The Knell**, at the end of every rotation and at each phase change: it plants itself in a bell-shell and tolls three times. **Move:** each toll sends a low ring; jump it. **Build:** the shell holds
+  5% of its HP and takes 12% more a different status on it (up to four). Break it before the third toll and it topples. **Heal:** if you don't, the third toll takes 35 / 45 / 55% of your max HP by
+  phase; the HP bar shows the line to be above from the first toll on. Above it you always live.
+- **Bell-wounds:** a heavy blow comes back for 40% after 6 s unless you heal that much first (hatched on the HP bar). It never kills.
+- **They ring back:** each one borrows the signature of every *other* Knellborn you have beaten, from phase 2.
+- **The bell piece** breaks in its openings: later shells are 30% thinner, and the kill pays one more roll and shard.
+
+![Tolmarrow's Knell: the shell, the first ring, the line to stay above and a wound on the HP bar](../art/knell_tolmarrow.png)
+
+### Tolmarrow, the Drowned Bell (the Sunken Belfry)
+A colossal hermit crab in a green bronze bell. Water. It walks to you between moves.
+- **Bell roll** (signature): three lanes, wall to wall, each marked before it goes; the last leaves it overturned (opening). **Claw slam:** a cone in front; the claw sticks (opening).
+- **Rings** out from it to jump, **brine rain** on where you stand. Shared with the Leviathan: the geyser chase, the tide cross, the storm's safe tiles. Hard's extra attack applies.
+- **Phase 2:** the water rises at the walls and rings come in pairs. **Phase 3:** its rolls leave deep water, and the storm grid comes down while it tolls.
+- **Numbers** (`tools/boss_hits.gd -- boss=knellborn`; a build at the start of its mode, expected kit): Hard / Very Hard / Nightmare: ring 27 / 27 / 33% of max HP, roll 48 / 49 / 60%, slam 51 / 52 / 64%,
+  storm 57 / 58 / 71%. Length (`tools/royal_run.gd`, Lv 63 Hard): 154 s at 1500 damage a second, 106 s at 3000, 96 s at 6000; the bot's run took 117 s.

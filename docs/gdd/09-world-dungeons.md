@@ -500,7 +500,7 @@ back is harder than the way in.
 | Entrance corridor, hall `A` | a shock floor alone, then shock panels in the hall's corners and its two-wave ambush (no sweep: never the region's first ambush) |
 | West: Research Labs | a **laser gate** taught alone, lab `B` (**scan bar** sweep), a **low sweeper** to jump, lab `C` (**twin bars**), generator 1 in `D` (opens the north door `g`: backtrack 1; the way back loops to the hall); shrine 2 `u`; secret `Y` (the vent duct) |
 | North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (step 246: the mini-boss, six tanks and their pipes; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
-| East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the **Custodian** guards generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
+| East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal; generator 3's Sentry stands outside it, step 430), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the **Custodian** guards generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
 | Below the lift | `<` shrine 3 `z` then the arena `M` (Specimen Zero's arena, GDD 18) |
 
 **Look (step 274): a run-down lab, never a ruin.** Rooms are grimy lab tiles with patches lifted off the screed, corridors steel deck
@@ -663,6 +663,20 @@ Entered through the field's citadel door, which holds all three Royal seals. ~30
 - Three secret walls (urn vault, Moon reward room, Star vault), one event spot, three shrines, a Dawn Lion patrol. Both tools are needed on the route.
 - **The arena contract (R4-22 reads these):** the room `O` is a 13 x 13 cell square: a pale dais, the three inlaid ring bands (step 339) and the Sovereign's ambush room. `OrreryCitadel.arena_center()` is its middle; `ARENA_RADIUS` 30 m is the walkable disc, `DAIS_RADIUS` 7, the rings' bands are centred on `RING_RADII` [12, 17, 22] and `RING_WIDTH` 3 (Sun, Moon, Star, inside out), and phase 3's floating isles stand between `ISLE_EDGE` 26 and `ARENA_RADIUS` over the cloud sea. `open_portal()` and `in_boss_arena()` exist; R4-22 adds its own ambush room on `O`.
 - **Phase 3's isles (step 342, R4-23; amends the line above):** the band `ISLE_EDGE`..`ARENA_RADIUS` holds the **door ledge** (the isle that runs on to the door and the portal); the fight needs isles further in too, so `OrreryCitadel.ISLES` is five discs round `arena_center()`: the dais (radius 7.5), the Sun, Moon and Star isles (4.5, 18 m out to the south, west and east: 6 m from the dais, too far to jump) and the door ledge (4.5 at 29.5 m south). `SPANS`: four moonlight bridges (MoonHazard BRIDGE, 3 m wide, offset cycles), dais to each Royal isle and Sun isle to the ledge. `HOOKS`: eight rim star anchors, one at each end of every span (7-8 m hooks, inside `HOOK_RANGE`). `SUN_MIRROR` on the Sun isle with `LENS_SPOT`/`LENS_AIM`: the one way to bounce sunlight onto the crown (16 m of beam, inside `LENS_RANGE`). `shatter()` drops room O's floor strips (collision at once, a 2 s sink) and raises all of it with a cloud sea under; `mend()` puts the floor back when the Sovereign falls or the fight resets. Shot: `docs/art/orrery_phase3.png`.
+
+### Second floors (step 427, [PLAN-knellborn](../PLAN-knellborn.md))
+From **Hard** up, a dungeon's boss leaves a stair open beside its portal (`UnderTrip`, `UnderStair`; plain runs only: not Distorted, not Overload). "Yes" writes the dungeon's
+clear, sweeps up what lies in it, and builds the floor below in its place, on the same mode and at the same entry level. Built so far: **the Sunken Belfry** under the Drowned Spire.
+- **Shared by all of them (`UnderFloor`):** enemies stand `KB_FLOOR_LEVELS` (3) over the floor above and an Elite leads each room's last wave; three puzzles, each ending at a **chime**;
+  three chimes, in any order, open the great door; a shrine at the foot of the stair and one behind the door; two secrets; a **Knellborn** alone in its hall (GDD 18). The Gate Disk won't
+  open; the way out leads to camp and ends the run. Its own record and best time. It is `RegionDef.lower` (key `below`), not one of the region's `dungeons`.
+- **The Sunken Belfry** (`SunkenBelfry`, map and reach check `tools/belfry_map.py`): slate laid in herringbone, bronze inlay, hung and fallen bells.
+  - **The Peal:** four bells of four sizes and notes play a phrase of 3, then 4, then 5; strike it back. A wrong bell sends a low ring to jump, and the phrase plays again. New every run.
+  - **The Tide Locks:** isles in a flooded hall. Round bronze floats stand at high tide, square stone ones at low; four of the isles have a wheel that turns it. What is under leaves its outline
+    on the water. The short way only reaches a chest. A fall puts you on the last isle.
+    ![The Tide Locks at high tide](../art/belfry_locks.png)
+  - **The Bell Rope:** opens a grille for 20 s, past a run of shock panels and geysers. Too late: walk back and pull again.
+- **Bot:** `check.sh --region saltmere --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
 
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a

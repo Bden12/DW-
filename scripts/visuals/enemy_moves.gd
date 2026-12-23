@@ -942,6 +942,51 @@ const KEYS := {
 		[0.8, {"lean": -0.45, "rise": 0.14, "head": -0.75, "sq": 0.22, "arm": -0.9, "off": -0.9, "stance": 0.45}, "io"],
 		[1.0, {}, "io"]],
 
+	# --- Tolmarrow (step 427): a crab under a bell; "arm" is the great claw, "off" the small one. Raise (held: the claw high and back, the bell
+	# tipped away), the slam (contact at once), stuck (held: it strains at the claw), tuck (held: legs in, bell down on the floor: the roll and the
+	# Knell), the toll (the bell swings once), flail (held: on its crown, legs kicking), call (held: reared, both claws wide), up, the roar.
+	"tm_ready": [
+		[0.5, {"sq": 0.03, "rise": 0.02, "head": -0.08, "stance": 0.3, "arm": -0.1, "off": -0.12}, "io"],
+		[1.0, {"sq": -0.01, "rise": 0.0, "head": 0.02, "stance": 0.3, "arm": 0.0, "off": 0.05}, "io"]],
+	"tm_raise": [
+		[0.45, {"lean": -0.22, "rise": 0.1, "head": -0.25, "sq": 0.14, "stance": 0.5, "arm": -1.35, "off": -0.4, "twist": -0.18}, "io"],
+		[1.0, {"lean": -0.28, "rise": 0.12, "head": -0.3, "sq": 0.17, "stance": 0.55, "arm": -1.55, "off": -0.5, "twist": -0.24}, "io"]],
+	"tm_slam": [
+		[0.18, {"lean": 0.34, "rise": -0.12, "head": 0.2, "sq": -0.24, "stance": 0.6, "arm": 0.55, "off": 0.2, "twist": 0.2, "lunge": 0.25}, "in"],
+		[1.0, {"lean": 0.28, "rise": -0.08, "head": 0.15, "sq": -0.14, "stance": 0.6, "arm": 0.5, "off": 0.15, "twist": 0.16, "lunge": 0.22}, "io"]],
+	"tm_stuck": [
+		[0.15, {"lean": 0.28, "rise": -0.08, "head": 0.15, "sq": -0.14, "stance": 0.6, "arm": 0.5, "off": 0.1, "twist": 0.16, "lunge": 0.2}, "io"],
+		[0.32, {"lean": 0.02, "rise": 0.05, "head": -0.2, "sq": 0.1, "stance": 0.65, "arm": 0.42, "off": -0.5, "twist": 0.05, "lunge": 0.08}, "out"],
+		[0.5, {"lean": 0.28, "rise": -0.08, "head": 0.15, "sq": -0.12, "stance": 0.6, "arm": 0.5, "off": 0.1, "twist": 0.18, "lunge": 0.2}, "io"],
+		[0.7, {"lean": 0.0, "rise": 0.06, "head": -0.22, "sq": 0.12, "stance": 0.65, "arm": 0.4, "off": -0.55, "twist": -0.02, "lunge": 0.06}, "out"],
+		[1.0, {"lean": 0.24, "rise": -0.06, "head": 0.1, "sq": -0.1, "stance": 0.6, "arm": 0.48, "off": 0.05, "twist": 0.14, "lunge": 0.18}, "io"]],
+	"tm_tuck": [
+		[0.12, {"rise": -0.5, "sq": -0.16, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "in"],
+		[0.2, {"rise": -0.46, "sq": -0.08, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "out"],
+		[1.0, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "io"]],
+	"tm_toll": [
+		[0.12, {"rise": -0.48, "sq": 0.12, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": 0.28}, "out"],
+		[0.35, {"rise": -0.48, "sq": -0.06, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": -0.2}, "io"],
+		[0.6, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": 0.1}, "io"],
+		[1.0, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": -0.04}, "io"]],
+	"tm_flail": [
+		[0.08, {"rise": -0.1, "sq": 0.1, "head": -0.6, "arm": -1.0, "off": -0.6, "stance": 0.8}, "out"],
+		[0.25, {"rise": -0.14, "sq": -0.04, "head": -0.3, "arm": -0.4, "off": -1.2, "stance": 0.4, "roll": 0.1}, "io"],
+		[0.42, {"rise": -0.1, "sq": 0.06, "head": -0.7, "arm": -1.1, "off": -0.4, "stance": 0.85, "roll": -0.1}, "io"],
+		[0.58, {"rise": -0.14, "sq": -0.04, "head": -0.3, "arm": -0.4, "off": -1.2, "stance": 0.4, "roll": 0.1}, "io"],
+		[0.76, {"rise": -0.1, "sq": 0.06, "head": -0.7, "arm": -1.1, "off": -0.4, "stance": 0.85, "roll": -0.12}, "io"],
+		[1.0, {"rise": -0.12, "head": -0.4, "arm": -0.7, "off": -0.8, "stance": 0.5}, "io"]],
+	"tm_call": [
+		[0.4, {"lean": -0.25, "rise": 0.12, "head": -0.4, "sq": 0.16, "stance": 0.5, "arm": -0.8, "off": -1.1, "twist": 0.1}, "io"],
+		[1.0, {"lean": -0.3, "rise": 0.14, "head": -0.45, "sq": 0.19, "stance": 0.55, "arm": -0.9, "off": -1.25, "twist": -0.1}, "io"]],
+	"tm_up": [
+		[0.5, {"rise": 0.05, "sq": 0.1, "head": -0.15, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	"tm_roar": [
+		[0.25, {"lean": -0.36, "rise": 0.16, "head": -0.6, "sq": 0.24, "arm": -1.2, "off": -1.5, "stance": 0.5}, "out"],
+		[0.8, {"lean": -0.32, "rise": 0.14, "head": -0.55, "sq": 0.21, "arm": -1.1, "off": -1.4, "stance": 0.5, "roll": 0.06}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- The Zenith Sovereign (step 334, R4-22): a robed figure (its sleeves are the "arm" channels). Raise (held: both arms up, head
 	# back: every own move's tell), cast (held: arms wide, leaning in: a ring's chime, then the borrowed move's tell), the strike
 	# (contact at once), the lock (held: it kneels, arms drooping: the opening), the topple and the roar.

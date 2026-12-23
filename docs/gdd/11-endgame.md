@@ -50,7 +50,7 @@ Blightseeds are **not guaranteed drops**. They only come from **high-level bosse
 | Overload N | 10% + 0.25% × N (cap 25%) |
 
 - Seeds are **typed**, and you need the matching seed to corrupt an item: **Slash, Pierce, Blunt, Crush, Shot, Blast, Force** (weapons) and **Armor**. The **Prism** (the Relic seed before step 405, same save id) fits any weapon or armor.
-- **Each boss has its own seed pool** of 2–3 types, so hunting a specific seed means farming the right boss. Spire Leviathan (and the Fault Warden) Shot, Pierce · Gloam Matriarch Slash, Crush · Specimen Zero Shot, Blunt · Solarch Slash, Force · Lunarch Pierce, Blast, Armor · Astrarch Blunt, Crush, Armor · Zenith Sovereign Force, Blast, Prism (`BlightSeeds.POOLS`).
+- **Each boss has its own seed pool** of 2–3 types, so hunting a specific seed means farming the right boss (a Fault Warden drops its own). Spire Leviathan Shot, Pierce · Gloam Matriarch Slash, Crush · Specimen Zero Shot, Blunt · Solarch Slash, Force · Lunarch Pierce, Blast, Armor · Astrarch Blunt, Crush, Armor · Zenith Sovereign Force, Blast, Prism (`BlightSeeds.POOLS`).
 - There is **no bad-luck protection** on seeds. They are meant to be a chase. The Blightwell trades **3 seeds for 1 of your choice** (never a Prism).
 - In co-op, each player rolls for seeds separately.
 
@@ -86,7 +86,7 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 - Ascended weapons get cracked-crystal veins in their power's colour, never red (step 419, `ModelLibrary.VEIN_COLORS`; art README §7).
 - Armor that ascends gains an epithet but keeps its base name. List rows show the short form ("Oathblade Gamma +10, the Stormcaller"); the card has the full name.
 
-**Next, planned:** Delta chips and empowerment, more Wardens and the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md) (waiting for the owner's answers).
+**Next, planned:** Delta chips and empowerment, more Wardens and the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md).
 
 ## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,
@@ -112,9 +112,16 @@ Overload (the Zenith Sovereign on Nightmare).
   `FaultDungeon` (a `DungeonBase` on Nightmare with the tier as its Overload level), `FaultGate`;
   `TestArena.enter_fault`, `GameMenus._fault_page`, `Tuning.FAULT_*`. Checks: `tests/unit/test_step401.gd`,
   `tools/fault_check.gd`; view: `screenshot_fault`.
-- **Not built:** everything under Leaderboard, most of Chase layers, the other Wardens, the Moonwell Sanctum's and the Orrery
+- **Not built:** everything under Leaderboard, most of Chase layers, the Moonwell Sanctum's and the Orrery
   Citadel's rooms, keys from the Deep. Step 407 measured how high builds get on these numbers
   (GDD 09); whether 11 minutes, six rooms and the fall costs feel right is for a playtest.
+
+**Wardens** (steps 425-426 and 432, `FaultWardens`): the Spire Leviathan, Gloam Matriarch, Specimen Zero, Solarch and Astrarch, each in a hall of its own size. The seed
+draws one among the dungeons you have cleared, never the last one again; the panel names it from the start. Each brings its own core, unique relics
+and Blightseeds, never a seal, a story flag or a first-clear bonus (`TestArena._pay_warden`). Against the clock, Zero comes without its elite gates
+and a Royal's phases need one move instead of two (`Tuning.FAULT_HOLD_MOVES`). HP shares (Matriarch 0.78, Zero 0.88, Solarch 0.33, Astrarch 0.28 of
+their own) make the fights about equally long: measured medians 56-78 s (`fault_ceiling.py set=wardens`). Every one can start in phase 2; the Leviathan and the
+Matriarch also have the borrowed fury. The sun-court is `SunCourt`, the mere `BlightrootHollow.build_mere`, the star floor `StarMap`.
 
 **Where it sits** (owner: "Fault is the one ladder" + "the Deep is ranked too"):
 - **Aether Faults** are the fast, competitive endless: the main ranked ladder.
