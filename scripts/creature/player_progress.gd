@@ -50,6 +50,8 @@ var locked_forms: Dictionary = {}
 var goals_claimed: Dictionary = {}
 ## Step 383: the goal pinned to the HUD's goal line (&"" none: it picks one itself).
 var goal_pinned: StringName = &""
+## Step 468: the coat worn (Coats; which are owned is worked out from goals and jobs).
+var coat: StringName = Coats.PLAIN
 ## Step 206: boss uniques that have dropped (relic id -> true), and each boss's unique pity (kill key -> misses).
 var relics_found: Dictionary = {}
 var unique_pity: Dictionary = {}

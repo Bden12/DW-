@@ -278,9 +278,15 @@ func evolve(evo: EvolutionDef, all: Array) -> bool:
 
 ## The form's model (docs/art) with the equipped weapon in its hand.
 func _dress(f: CreatureFormDef) -> void:
-	attach_model(ModelLibrary.build(f.id, f.color, f.element), f.body_height)
+	attach_model(ModelLibrary.build(f.id, f.color, f.element, Coats.color(progress)), f.body_height)
 	if model:
 		_arm_model()
+
+
+## Puts on a coat (step 468): the model is made again in its colour.
+func wear_coat(id: StringName) -> void:
+	progress.coat = id
+	_dress(form)
 
 
 ## The weapon in the model's hand (and a second one in the other hand for a pair).

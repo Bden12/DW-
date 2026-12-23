@@ -8,7 +8,7 @@
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
-- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450) and the quiet camp (454); region 1's quest log and story (458), the job board (467).
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450) and the quiet camp (454); region 1's quest log and story (458), the job board (467), coats for your creature (468).
 
 **Open now**
 
@@ -21,7 +21,7 @@
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Quest chapters for regions 2-4 (region 1's is built, step 458; its lines wait for the owner's read) | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
-| Second starter, bestiary (being built), cosmetics, co-op, Steam release | Phases 5 and 6 |
+| Second starter, bestiary (being built), camp decorations, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the
 Lockdown Siege and the Crucible (Patient Nine, the Custodian, Specimen Zero) per [PLAN-region3.md](PLAN-region3.md).
@@ -208,7 +208,7 @@ take them in its order: what the player meets first and most often, divided by c
 
 Onboarding (GDD 21 §6, O1–O3) is step 12, with the story frame.
 
-**Left over from Phase 1:** in GDD 21 the bestiary (G2) and cosmetics (G3), which wait for Phase 6.
+**Left over from Phase 1:** in GDD 21 the bestiary (G2, being built); the coats of G3 are in (step 468), its camp decorations are not.
 
 **Also done outside the plan:**
 - Sound reworks by ear (steps 50-52: weapon contacts, hazards, the Leviathan).

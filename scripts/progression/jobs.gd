@@ -135,6 +135,9 @@ static func collect(p: PlayerProgress, i: int, rng: RandomNumberGenerator) -> St
 		p.items_held[BuildTargets.CHEST_ITEM] = BuildTargets.chests(p) + 1
 		text += " + a targeted chest (open it at the Forge)"
 	p.add_kill(DONE)
+	var coat := Coats.of_job(int(p.kills[DONE]))   # step 468
+	if coat != &"":
+		text += " + the %s coat (Equipment, Coat)" % Coats.ALL[coat][0]
 	p.jobs.remove_at(i)
 	fill(p, rng, job.id, i)
 	return text

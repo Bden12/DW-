@@ -569,7 +569,7 @@ Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds ever
   each harder mode judges against times 25% longer). The camp plaque (north wall, hook `plaque`)
   and a plate on the gate's waystone read "Best 08:32.3 · Rank A · Hard", or "Not cleared yet".
 - The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer step 462; region 2's lore step 466; the lore past region 2 is still to come.
-- Not done: the cosmetics (G3); rewards are shards and disks only.
+- The coats (G3) came later: step 468, below.
 - **First steps** (step 454): *Reach the Frontier Camp*, *Step through the Realm Portal*, *Beat your first pack* (30 shards each)
   come before the hunts on the goal line, and a done one hands the line to the next (`Goals.FIRST_STEPS`, flags in `quests_done`).
   A save from before them counts all three as done and claimed (`Goals.settle_first_steps`).
@@ -584,6 +584,16 @@ Three small repeatable jobs on a board by the foot of the camp stairs (`Jobs` fo
 - **Seen from anywhere:** a finished job's card burns gold with a tick, a message says so in the field, and the Quest log lists the jobs with their counts.
 - **First guesses,** not measured: the pay and the hunt sizes.
 - See it: `render.sh screenshot_camp jobs|jobboard out.png`.
+
+### Built (step 468: G3, the coats)
+Nine colours for your creature (`Coats`), one to start with. Looks only, never stats.
+- **How they look:** the fur is white with black markings, so a coat washes the white; markings, eyes and flame stay. One coat fits every form.
+- **Earned** from goals: Russet (clear the Spire), Tide (every Spire secret), Moss (the Hollow), Brass (the Crucible), Dusk (the Zenith Sovereign),
+  Gold (the Spire on Nightmare). From the job board: Sand (5 jobs), Rose (15). The ledger names the coat in the goal's reward.
+- **Worn** from Equipment > Coat, anywhere; the figure beside the list, the title screen and the field all change. A coat whose goal is still hidden shows as "? ? ?".
+- What you own is worked out from claimed goals and jobs, so old saves have theirs at once; only the one worn is saved (`coat`).
+- Still to come: camp decorations.
+- See them: `render.sh screenshot_camp coats out.png`, `render.sh coat_sheet out.png` (every coat on every form).
 
 The siege and the Deep (GDD 19, 20) are the large between-run structure; these are the small
 ones that run under everything.

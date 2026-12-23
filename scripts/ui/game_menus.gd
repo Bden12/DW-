@@ -355,6 +355,9 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 	out.append({"text": "Loadouts", "icon": "bag", "tag": "%d / %d" % [Loadouts.filled_count(p), Loadouts.SLOTS],
 		"desc": "Save what you wear (weapon, armor, relics and spells) and put it all back on at once. Chips stay in their gear.",
 		"action": func(): menu.push("Loadouts", func(): return _loadouts_page(menu, player))})
+	out.append({"text": "Coat", "icon": "relic", "tag": Coats.ALL[Coats.worn(p)][0], "subtitle": "%d of %d earned" % [Coats.owned_count(p), Coats.ALL.size()],
+		"desc": "The colour of your fur. Looks only. Goals and the job board pay in coats.",
+		"action": func(): menu.push("Coats", func(): return coats_page(menu, player, p))})
 	out.append({"text": "Stats", "icon": "stats", "desc": _stats_text(player), "rich": true,
 		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
 		"action": func(): menu.push("Stats: what each number does", func(): return _stats_page(player))})
@@ -380,6 +383,22 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		"desc": "Look at the five element trees and the nodes you own. %s" % TREES_AT_CAMP,
 		"action": func(): menu.push("Element trees", func(): return _element_trees_view_page(menu, player))})
 	return out
+
+
+## Step 468 (GDD 21 G3): the coats, worn on the spot (the figure beside the list changes too).
+static func coats_page(menu: MenuScreen, player: PlayerController, p: PlayerProgress) -> Array:
+	return Coats.ALL.keys().map(func(id: StringName) -> Dictionary:
+		var c: Array = Coats.ALL[id]
+		var how := Coats.how(p, id)
+		if not Coats.owns(p, id):
+			return {"text": c[0] if how != "" else "? ? ?", "icon": "lock", "tag": "LOCKED", "disabled": true,
+				"desc": how if how != "" else "It comes with a goal you haven't met yet."}
+		var on: bool = Coats.worn(p) == id
+		return {"text": c[0], "icon": "relic", "color": c[1], "tag": "WORN" if on else "WEAR", "tag_color": UiStyle.AQUA if on else UiStyle.DIM,
+			"desc": "%s\n\n%s" % [c[3], how],
+			"action": func():
+				player.wear_coat(id)
+				menu.flash("You are wearing %s." % c[0])})
 
 
 const TREES_AT_CAMP := "Nodes are bought, given up and respecced at the Shardkeeper in camp."

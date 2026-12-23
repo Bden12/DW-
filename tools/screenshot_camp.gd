@@ -18,6 +18,7 @@ extends SceneTree
 ##   fault  — the Aether Fault gate's page (step 401)
 ##   talk / quests — the Shardkeeper's first words, and the quest log part-way (step 458)
 ##   jobs / jobboard — the job board's page, and the board, one job done (step 467)
+##   coats — the coats page with most coats earned and Russet worn (step 468)
 ##   records / compare / plaque — the records page, a friend's code beside yours, and the plaque on the wall (step 447)
 ##   weekly — this week's Fault (step 439)
 ##   overload — Overload's level page (step 400)
@@ -301,6 +302,14 @@ func _process(_delta: float) -> bool:
 					player.global_position = FrontierCamp.ORIGIN + FrontierCamp.HOOKS["jobs"] + Vector3(-0.8, 0.1, 2.0)
 					player.rotation.y = 0.0
 					arena.rig.distance = 10.0
+			"coats":   # step 468
+				for id in Coats.ALL:
+					if Coats.ALL[id][2] is StringName and id != &"dusk":
+						p.goals_claimed[Coats.ALL[id][2]] = true
+				p.kills[Jobs.DONE] = 7
+				player.wear_coat(&"russet")
+				GameMenus.open_bag(arena.menu, player, arena)
+				arena.menu.push("Coats", func(): return GameMenus.coats_page(arena.menu, player, p))
 			"talk":   # step 458
 				arena._tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], func(): pass)
 			"quests":

@@ -66,6 +66,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"quests_aware": 1,
 		"jobs": Jobs.to_save(p), "job_swaps": p.job_swaps,   # step 467
 		"goal_pinned": String(p.goal_pinned),   # step 383
+		"coat": String(p.coat),   # step 468
 		"relics_found": _keys(p.relics_found),   # step 206
 		"schematics": _keys(p.schematics),   # step 223 (R3-18)
 		"studied": _string_keys(p.studied),   # step 227 (R3-09)
@@ -316,6 +317,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	if not d.has("quests_aware"):   # a save from before the quest log (step 458)
 		QuestLog.settle(p)
 	p.goal_pinned = StringName(d.get("goal_pinned", ""))   # step 383: older saves pin nothing
+	p.coat = StringName(d.get("coat", Coats.PLAIN))   # step 468
 	for sid in d.get("schematics", []):   # step 223: older saves have none; an unknown id is dropped
 		if Schematics.DATA.has(StringName(sid)):
 			p.schematics[StringName(sid)] = true
