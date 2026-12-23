@@ -20,6 +20,9 @@ func test_lore_is_whole_for_every_kind_that_has_it() -> void:
 	for kind in ["Sporewing", "Hollowstump", "Gloomtoad", "Brood Frog", "Leechling", "Rootstalker", "Bogmarshal",
 			"Thornwarden", "Gloam Matriarch"]:
 		check(Bestiary.has_lore(kind), "region 2's %s has lore" % kind)
+	for kind in ["Sentry", "Overseer", "Guard Drone", "Repair Drone", "Bulwark", "Voltoad", "Splicerling", "Cablestalker",
+			"Patient Nine", "Custodian", "Specimen Zero"]:
+		check(Bestiary.has_lore(kind), "region 3's %s has lore" % kind)
 
 
 func test_kills_open_lines_once_at_their_steps() -> void:
