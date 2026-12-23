@@ -193,13 +193,19 @@ static func shard(level: int) -> Dictionary:
 	return {"type": "bell_shard", "item": &"bell_shard", "level": level, "name": "Bell Shard", "color": Color(0.7, 0.92, 1.0)}
 
 
+## Adds a shard's worth of blows to `tech` and returns the gain. Step 487: the Skyreach's bigger late bonus is for blows you land, so a
+## shard keeps the first band's.
+static func shard_tech(tech: TechProgress, type: Enums.WeaponType, specialist: bool, level: int, boss_level: int, mode: Enums.Mode) -> float:
+	var got := 0.0
+	for i in Tuning.KB_SHARD_HITS:
+		got += tech.add_hit(type, specialist, level, boss_level, false, mode, Tuning.TECH_LATE_BANDS[0][1])
+	return got
+
+
 ## It rings in the weapon you hold as you pick it up: that type's tech rises as if you had landed KB_SHARD_HITS blows on the one that dropped it.
 static func take_shard(arena, p: PlayerController, item: Dictionary) -> void:
 	var t: Enums.WeaponType = p.weapon.type
-	var before: float = p.progress.tech.get_tech(t)
-	for i in Tuning.KB_SHARD_HITS:
-		p.progress.tech.add_hit(t, p.form.is_specialist(p.weapon.family), p.progress.level, int(item.get("level", p.progress.level)), false, arena._run_mode())
-	var got: float = p.progress.tech.get_tech(t) - before
+	var got := shard_tech(p.progress.tech, t, p.form.is_specialist(p.weapon.family), p.progress.level, int(item.get("level", p.progress.level)), arena._run_mode())
 	p.recompute_stats(false)
 	p.popup_text("+%.1f %s tech" % [got, Enums.WEAPON_TYPE_NAMES[t]], Color(0.7, 0.92, 1.0))
 	Sfx.play("bell_toll", p.global_position, -4.0, 1.6)

@@ -230,7 +230,5 @@ func test_a_bell_shard_raises_the_held_weapon_type() -> void:
 	var item := UnderTrip.shard(70)
 	eq(item.type, "bell_shard", "its own type")
 	var t := TechProgress.new()
-	var one := 0.0
-	for i in Tuning.KB_SHARD_HITS:
-		one += t.add_hit(Enums.WeaponType.values()[0], false, 60, 70, false, Enums.Mode.HARD)
+	var one := UnderTrip.shard_tech(t, Enums.WeaponType.values()[0], false, 60, 70, Enums.Mode.HARD)
 	check(one > 5.0 and one < 60.0, "worth a few minutes of blows (%.1f)" % one)

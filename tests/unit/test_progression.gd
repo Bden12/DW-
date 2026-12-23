@@ -151,9 +151,16 @@ func test_late_enemies_raise_low_tech_faster() -> void:
 	var t := TechProgress.new()
 	t.values[slash] = 530.0
 	near(t.late_mult(slash, 40), 1.0, 0.0001, "Lv 40 is not over it")
-	near(t.late_mult(slash, 41), Tuning.TECH_LATE_MULT, 0.0001, "Lv 41 is")
+	near(t.late_mult(slash, 41), 1.65, 0.0001, "Lv 41 is: the Aetherworks")
+	near(t.late_mult(slash, 53), 1.65, 0.0001, "and its top level, 53")
+	near(t.late_mult(slash, 54), 4.0, 0.0001, "the Skyreach's floor gives the bigger bonus (step 487)")
 	near(t.late_mult(Enums.WeaponType.CAST, 70), 1.0, 0.0001, "Cast is not a weapon")
-	near(t.add_hit(slash, true, 58, 66), TechProgress.gain_per_hit(true, 58, 66, false, 530.0) * Tuning.TECH_LATE_MULT, 0.0001, "it reaches the hit")
+	near(t.add_hit(slash, true, 58, 66), TechProgress.gain_per_hit(true, 58, 66, false, 530.0) * 4.0, 0.0001, "it reaches the hit")
 	t.values[slash] = Tuning.TECH_LATE_BELOW
 	near(t.late_mult(slash, 70), 1.0, 0.0001, "gone at Delta's requirement")
 	eq(int(Tuning.TECH_LATE_BELOW), Tuning.GRADE_TECH_REQ[Enums.Grade.DELTA], "that is Delta's")
+	# Step 487: the bands sit on the regions' Normal levels, so a retuned region has to move them too.
+	var sky := RegionDef.by_id(&"skyreach")
+	var lab := RegionDef.by_id(&"aetherworks")
+	check(sky.field_band_for(Enums.Mode.NORMAL).x > Tuning.TECH_LATE_BANDS[1][0], "every Skyreach enemy is over the last band")
+	check(lab.dungeon_band_for(Enums.Mode.NORMAL).y + 1 <= Tuning.TECH_LATE_BANDS[1][0], "no Aetherworks enemy is")

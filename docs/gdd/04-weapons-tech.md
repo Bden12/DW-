@@ -124,10 +124,10 @@ curve_factor      = (1 + current_tech / 400) ^ −1.2     # the higher your tech
 specialty_mult    = 2.0 if the weapon's family is in your form's group (GDD 02 Weapon groups), else 1.0
 level_factor      = 1.0 (Lv 1–20), 0.66 (Lv 21–40), 0.40 (Lv 41–60), 0.25 (Lv 61+)
 enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
-late_mult         = 1.65 if the enemy is over Lv 40 and this weapon type is under 800 tech, else 1.0
+late_mult         = while this weapon type is under 800 tech: 1.65 if the enemy is over Lv 40, 4.0 if over Lv 53, else 1.0
 ```
 **Bell Shards** (step 427): a Knellborn (GDD 18) drops one or more. Picked up, a shard rings in the weapon you hold: its type gains the tech of `KB_SHARD_HITS` (200) blows on the boss that
-dropped it, by the same curve, mode and level rules as real blows. So you choose the weapon type by what you hold when you walk over it.
+dropped it, by the same curve, mode and level rules as real blows (its `late_mult` stops at 1.65, step 487). So you choose the weapon type by what you hold when you walk over it.
 
 ### The tech curve
 > **Step 195 (playtest 2):** the base is now **0.22** per hit (was 1.2): at the old pace a normal Region 1 + 2 run ended near 1200 tech in the main weapon type, now about 400 for the same hits (each step below takes about 5.5x the hits the table shows; the table is the 2.4-per-hit era and kept for its shape).
@@ -135,6 +135,8 @@ dropped it, by the same curve, mode and level rules as real blows. So you choose
 > **Step 235: accepted.** The 18 Dec 2026 Normal playtest (region 1, region 2 to the dungeon gate) found this pace right. Measured: about 160 tech in the main type after the region 1 Normal clear (Beta opens at the Leviathan). `tests/unit/test_progression.gd` pins it; change it only after a new playtest (GDD 09 "Accepted baseline").
 
 > **Step 373 (owner's call after a Normal clear at about 530 tech):** the base goes 0.22 to **0.24** (+9%), and hits on enemies **over Lv 55** give **×1.35** while that weapon type is **under 800** (Delta's requirement; `TECH_LATE_*`; not Cast). Worked out from the same hits, not played: a Normal clear ends near 590 (still Gamma), Delta opens a bit before the middle of Hard (was near its end), Hard ends near 950 and Very Hard near 1,300 (Epsilon). **Step 374 (owner):** the bonus is now **×1.65 over Lv 40** (was ×1.35 over 55), so most of the Aetherworks and all of Skyreach give it. Estimated again, replacing the figures above: a Normal clear ends near 640, Delta opens about a quarter into Hard (step 385's bot runs: around the end of the first dungeon), Hard ends near 1,040 and Very Hard near 1,370.
+
+> **Step 487 (owner):** Delta should be ready near the end of the fourth region, not earlier. Enemies **over Lv 53** (all of the Skyreach on Normal; the Aetherworks ends at 53) now give **×4** while the weapon type is under 800; Lv 41-53 keeps ×1.65, and regions 1-3 don't change (`TECH_LATE_BANDS`). Worked out from the same hits, not played, replacing the figures above: Delta opens about 90% through the Skyreach, a Normal clear ends near 810, Hard near 1,120 and Very Hard near 1,430. Normal still drops nothing above Gamma, so the first Delta weapon comes from Hard. On Hard and up every enemy is over Lv 53, so a second weapon type also climbs to 800 fast.
 
 Each weapon type's tech gets **progressively harder to raise as it climbs**, like an XP curve. Hits needed per grade for a specialty weapon at low level against even-level enemies (2.4 tech per hit before the curve; the base was cut from 3 to 2.25, then to 1.2, in Dec 2026 after play-testers skipped the early grades):
 
