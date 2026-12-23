@@ -163,10 +163,10 @@ func _boss_hall() -> void:
 	var c := layout.room_center("M")
 	for i in 40:
 		var a := TAU * i / 40.0
-		BellKit.box(self, Vector3(1.55, 0.05, 0.5), BarrowKit.stone(1.05 if i % 2 == 0 else 0.92), c + Vector3(sin(a) * 11.0, -0.005, cos(a) * 11.0), Vector3(0, a, 0))
+		BellKit.box(self, Vector3(1.55, 0.05, 0.5), BarrowKit.kerb(1.05 if i % 2 == 0 else 0.92), c + Vector3(sin(a) * 11.0, -0.005, cos(a) * 11.0), Vector3(0, a, 0))
 	for i in 12:
 		var a := TAU * i / 12.0
-		BellKit.box(self, Vector3(0.45, 0.05, 1.3), BarrowKit.stone(0.96), c + Vector3(sin(a) * 4.2, -0.005, cos(a) * 4.2), Vector3(0, a, 0))
+		BellKit.box(self, Vector3(0.45, 0.05, 1.3), BarrowKit.kerb(0.96), c + Vector3(sin(a) * 4.2, -0.005, cos(a) * 4.2), Vector3(0, a, 0))
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var n := _spot(c + Vector3(sx * 14.0, 0, sz * 14.0), "stones")

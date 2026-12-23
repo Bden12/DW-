@@ -14,6 +14,7 @@ var at_view := -1
 var t := 0
 var ready_ := false
 var boss: Knellborn
+var waited := 0
 
 
 func _initialize() -> void:
@@ -64,6 +65,8 @@ func _process(_delta: float) -> bool:
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
 			if e is Knellborn:
 				boss = e
+		t = mini(t, 10) if boss == null and waited < 900 else t   # the clock starts when it stands there, however slow the frames
+		waited += 1
 	if v == "knell" and boss != null and t == 90:   # straight into it, with a wound to show on the HP bar
 		boss._begin_knell()
 	if v == "knell" and boss != null and t == 118:

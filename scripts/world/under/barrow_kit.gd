@@ -27,6 +27,11 @@ static func stone(shade := 1.0) -> Material:
 	return EnvMaterials.stone_wall(CHALK * shade, Color(0.3, 0.38, 0.2), GHOST, 9.0, 0.0, 4)
 
 
+## Kerbstones let into the floor: worn bare, no turf on top.
+static func kerb(shade := 1.0) -> Material:
+	return EnvMaterials.flat(CHALK * shade)
+
+
 static func turf() -> Material:
 	return EnvMaterials.flat(Color(0.24, 0.31, 0.14))
 
