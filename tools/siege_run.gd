@@ -9,8 +9,7 @@ extends "res://tools/balance_run.gd"
 ## meets there: it lets whole columns past, so don't judge leaks by it. Both walk at the player's real speed (the smoke bot's 0.18 m
 ## a frame is 10.8 m/s), swing without pause, never dodge and can't be knocked out; the damage is worked out for the skilled player too (balance_run). `--wards spend` (default): sap goes
 ## into wards the moment it is there, nearest plinths to the Wardheart first, then tier 2 (built from anywhere: no walk to the plinth).
-## `--rejoin` tries a fix without touching the game: a walker struck by a ward goes on from where it was on its lane. As the game stands
-## it rejoins at the nearest lane point, which can lie behind it: it turns back, meets the next one head on, and the lane jams (`jams`).
+## `--rejoin` was the trial of the lane fix now in the game (step 437, `SiegeLane.rejoin_index`); `jams` counts walkers standing still.
 ## Times are game seconds. A wave's `len` runs to the next wave's start (the heart's rise for the last), `clear` to its own last walker.
 
 const FIGHT_CAP := 2400.0

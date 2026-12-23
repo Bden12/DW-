@@ -1223,6 +1223,8 @@ func make_rot() -> void:
 	var sm := SphereMesh.new()
 	sm.radius = 0.5
 	sm.height = 1.0
+	sm.radial_segments = 8   # 5-9 cm motes, ten a walker: a full sphere each drew over a million triangles in a siege (step 439)
+	sm.rings = 4
 	spores.mesh = sm
 	var sp := StandardMaterial3D.new()
 	sp.albedo_color = Color(0.38, 0.55, 0.18)
