@@ -72,8 +72,8 @@ func _process(delta: float) -> void:
 
 
 func prompt() -> String:
-	return "open an Aether Fault"
+	return sleep_line if asleep() else "open an Aether Fault"
 
 
 func map_icon() -> String:
-	return "shop" if enabled else ""
+	return "shop" if enabled and not asleep() else ""

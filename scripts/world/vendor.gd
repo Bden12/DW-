@@ -174,14 +174,14 @@ func greet() -> void:
 
 
 func interact(p: PlayerController) -> void:
-	if keeper:
+	if keeper and not asleep():
 		keeper.trigger("talk", 2.2)
 	super(p)
 
 
 func prompt() -> String:
-	return "talk to %s" % display_name
+	return sleep_line if asleep() else "talk to %s" % display_name
 
 
 func map_icon() -> String:
-	return "shop"
+	return "" if asleep() else "shop"

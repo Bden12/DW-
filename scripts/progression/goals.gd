@@ -13,6 +13,11 @@ const ENEMY_KINDS := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "He
 	"Warcaller", "Siltmaw", "Reedlash", "Brinecrab Sentinel", "Gullrake", "Tidepot"]
 const SPIRE := &"drowned_spire"
 const HOLLOW := &"blightroot_hollow"
+## First steps (step 454, PLAN-first-ten T6): quests_done flags the scene sets, and the goals that read them.
+const FIRST_CAMP := &"first_camp"
+const FIRST_PORTAL := &"first_portal"
+const FIRST_PACK := &"first_pack"
+const FIRST_STEPS := [FIRST_CAMP, FIRST_PORTAL, FIRST_PACK]
 
 
 static func kill_key(kind: String) -> StringName:
@@ -36,7 +41,12 @@ static func _after(g: Dictionary, flag: StringName) -> Dictionary:
 
 
 static func all() -> Array:
-	var out: Array = []
+	var out: Array = [
+		_g("first_camp", "Reach the Frontier Camp", "Find your way to the camp.", "flag", FIRST_CAMP, 1, {"shards": 30}),
+		_g("first_portal", "Step through the Realm Portal", "Take the lit portal in camp to Saltmere Flats.", "flag",
+			FIRST_PORTAL, 1, {"shards": 30}),
+		_g("first_pack", "Beat your first pack", "Defeat every enemy in a pack.", "flag", FIRST_PACK, 1, {"shards": 30}),
+	]
 	for k in ENEMY_KINDS:
 		out.append(_g("kill_" + k.to_snake_case().replace(" ", "_"), "Hunt: %s" % k,
 			"Defeat 10 %s." % k, "count", kill_key(k), 10, {"shards": 60}))
@@ -257,13 +267,25 @@ static func _spire_found(p: PlayerProgress) -> bool:
 		or int(p.kills.get(&"sluiceguard", 0)) > 0 or int(p.kills.get(&"spire_leviathan", 0)) > 0
 
 
+## A save from before step 454 took its first steps long ago: done and claimed, so nothing pops up.
+static func settle_first_steps(p: PlayerProgress) -> void:
+	for id in FIRST_STEPS:
+		p.quests_done[id] = true
+		p.goals_claimed[id] = true
+
+
+## A first step that is done gives the line to the next one instead of waiting to be claimed.
+static func _steps_on(p: PlayerProgress, g: Dictionary) -> bool:
+	return g.id in FIRST_STEPS and FIRST_STEPS.any(func(id): return not p.quests_done.has(id))
+
+
 ## The goal the line shows ({} for none): the pinned one; else `current` (what it showed last) while that
 ## waits to be claimed; else the first unfinished goal the player can see.
 static func tracked(p: PlayerProgress, current: StringName = &"") -> Dictionary:
 	var goals := all()
 	for id in [p.goal_pinned, current]:
 		for g in goals:
-			if g.id == id and not is_claimed(p, g) and is_visible(p, g) and (id == p.goal_pinned or is_done(p, g)):
+			if g.id == id and not is_claimed(p, g) and is_visible(p, g) and (id == p.goal_pinned or (is_done(p, g) and not _steps_on(p, g))):
 				return g
 	var found := _spire_found(p)
 	for g in goals:
