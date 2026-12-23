@@ -92,10 +92,11 @@ const KEY_ID := &"override_key"
 const KEY_NAME := "Override Key"
 const PATROLS := ["Gristlehop", "Bulwark"]
 ## Corridor cells whose lasers sleep until a generator starts (rearm_<n>), and where its Sentries deploy.
+## No post stands in a safe room (step 430: one stood in the middle of `Q`).
 const REARM := {
 	1: {"wires": [Vector2i(16, 41), Vector2i(20, 41)], "gates": [Vector2i(19, 25), Vector2i(12, 25), Vector2i(18, 41)], "posts": [Vector2i(21, 25), Vector2i(11, 41)]},
 	2: {"gates": [Vector2i(19, 3), Vector2i(31, 3), Vector2i(16, 12)], "posts": [Vector2i(25, 3), Vector2i(15, 12)]},
-	3: {"gates": [Vector2i(36, 25), Vector2i(40, 21)], "posts": [Vector2i(32, 25), Vector2i(34, 25)]},
+	3: {"gates": [Vector2i(36, 25), Vector2i(40, 21)], "posts": [Vector2i(32, 25)]},
 }
 ## The alarm (step 411, `CrucibleAlarm`; the plan: wings 1 and 3). `gen` re-arms the wing; `zone` its cells (the hall, the
 ## atrium and the key door are outside); `boxes` [cell, offset]; `posts` [cell, offset] a Sentry on watch from the start, its
