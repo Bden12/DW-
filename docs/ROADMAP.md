@@ -16,7 +16,7 @@
 | What | Where |
 |---|---|
 | The opening: the watch test | PLAN-first-ten T8 |
-| The Deep: its balance pass (the Wickgulper on a Nightmare kit; Nightmare's level floor falls with depth) | GDD 20 |
+| The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Quest chapters for regions 3 and 4 (region 1's lines are approved; region 2's, step 476, wait for the owner's read) | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |

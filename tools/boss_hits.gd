@@ -125,7 +125,7 @@ func _warden() -> void:
 			var pc := PlayerController.new()
 			pc.setup(p, SliceContent.form(p.form_id))
 			pc.recompute_stats(true)
-			var lv := Difficulty.enemy_level(Tuning.DEEP_LEVELS.x + 11, Tuning.DEEP_LEVELS.y, p.level, m) + 3
+			var lv := _deep_level(12, p.level, m) + 3
 			var boss := LodeWarden.new()
 			boss.overload = DeepChart.overload(12)      # as the hall adds it
 			boss.setup("Lode Warden", lv, Enums.Variant.NORMAL, 7, m)
@@ -137,6 +137,11 @@ func _warden() -> void:
 			pc.free()
 
 
+func _deep_level(depth: int, lv: int, m: Enums.Mode) -> int:
+	var b := DeepChart.band(depth, m)
+	return Difficulty.enemy_level(b.x, b.y, lv, m)
+
+
 ## The Wickgulper (step 474; `-- boss=gulper`): each blow at depths 20 and 40, on the later regions' kits. Target: as the Lode Warden's.
 func _gulper() -> void:
 	for at: Array in [["aetherworks", 48, 20], ["skyreach", 58, 20], ["skyreach", 60, 40]]:
@@ -146,7 +151,7 @@ func _gulper() -> void:
 			var pc := PlayerController.new()
 			pc.setup(p, SliceContent.form(p.form_id))
 			pc.recompute_stats(true)
-			var lv := Difficulty.enemy_level(Tuning.DEEP_LEVELS.x + int(at[2]) - 1, Tuning.DEEP_LEVELS.y, p.level, m) + 3
+			var lv := _deep_level(at[2], p.level, m) + 3
 			var boss := Wickgulper.new()
 			boss.overload = DeepChart.overload(at[2])
 			boss.setup("Wickgulper", lv, Enums.Variant.NORMAL, 7, m)
