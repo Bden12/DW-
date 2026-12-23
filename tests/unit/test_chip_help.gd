@@ -4,7 +4,7 @@ extends TestCase
 
 func test_effect_text_matches_chip_values() -> void:
 	for f in ChipDef.Family.values():
-		for g in 3:
+		for g in Tuning.CHIP_GRADES:
 			var c := ChipDef.make(f, g, Enums.Element.FIRE)
 			var v: float = Tuning.CHIP_VALUES[ChipDef.FAMILY_KEYS[f]][g]
 			eq(c.value(), v)
@@ -19,7 +19,7 @@ func test_tooltip_names_grade_and_next() -> void:
 	var a := ChipDef.make(ChipDef.Family.POWER, 0)
 	var t := ChipHelp.tooltip(a)
 	check(t.contains("Alpha") and t.contains("Beta") and t.contains("+%d%% weapon damage" % roundi(Tuning.CHIP_VALUES.power[1] * 100)), t)
-	check(ChipHelp.tooltip(ChipDef.make(ChipDef.Family.POWER, 2)).contains("Top grade"), "top")
+	check(ChipHelp.tooltip(ChipDef.make(ChipDef.Family.POWER, 3)).contains("Top grade"), "top")
 
 
 func test_remove_all_returns_every_chip() -> void:

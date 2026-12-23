@@ -41,7 +41,7 @@ What the [top-tier patch notes](../PATCH-NOTES-top-tier.md) list as "still to co
 | Resist | 200 | 260 | 325 |
 | Glass Power / Focus / Haste / Keen | 24 / 30 / 12 / 20% | 32 / 40 / 16 / 26% | 40 / 50 / 20 / 32% (the damage you take rises with it) |
 | Trigger, chance under 100% | | next step of its row (Brace 25% to 30%) | +5% of that a level |
-| Trigger, chance at 100% | | its status or buff lasts 25% longer | 50% longer |
+| Trigger, chance at 100% (and Static) | | its status or buff lasts 25% longer | 50% longer |
 
 **Empowerment** (GDD 11, proposed numbers): each Fault closed inside the clock pays **one attempt** that remembers its tier. Spend it at the
 Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delta value.
@@ -105,7 +105,7 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 | C1 ✅ 425 | Kill rewards split: what a Warden pays apart from what the story pays (catch 1). No change in play | `test_arena.gd` | `dungeon` | unit, `fault_check`, the runs `scope.py` names |
 | C2 ✅ 426 | Warden pool: `FaultWardens` table, hall size per Warden, the draw, panel name, health shares; **Astrarch** and **Specimen Zero** | new `fault_wardens.gd`, `fault_map.gd`, `fault_dungeon.gd` | `dungeon` | unit, `fault_check` once per Warden, one render each |
 | C3 ✅ 432 | **Matriarch** and **Solarch**: the mere and the sun-court become shared builders | `blightroot_hollow.gd`, `dawn_sanctum.gd` | `dungeon` | as C2, plus `--region gloamfen` and `skyreach --at sun` |
-| C4 | Delta chips: a fourth grade in every table, the upgrade, old saves, chip help, Compendium | `chip_def.gd`, `tuning.gd`, `shardkeeper.gd`, `chip_triggers.gd` | `item-economy` | unit |
+| C4 ✅ 433 | Delta chips: a fourth grade in every table, the upgrade, old saves, chip help, Compendium | `chip_def.gd`, `tuning.gd`, `shardkeeper.gd`, `chip_triggers.gd` | `item-economy` | unit |
 | C5 | Empowerment: attempts from Faults, levels, the Shardkeeper page; then measure the ceiling again with every Warden | `fault_run.gd`, `chip_def.gd`, `game_menus.gd`, `fault_ceiling.py` | `item-economy`, `balance-pass` | unit, `fault_ceiling.py` |
 | C6 | The weekly: week seed, all five dungeons, split random stream, the page, its reward | `fault_map.gd`, `ambush_room.gd`, `game_menus.gd` | `ui-feature` | unit (same seed, same fights from two different players), `fault_check` |
 | C7 | Run code, records, plaque, page | new `fault_code.gd`, `records.gd`, `frontier_camp.gd` | `ui-feature`, `menu-fit` | unit, one render |
