@@ -133,6 +133,6 @@ func test_the_board_in_camp() -> void:
 	eq(rows[2].tag, "COLLECT")
 	rows[2].action.call()
 	eq(saves[0], 1, "saved")
-	eq(GameMenus.quest_page(p).filter(func(r): return r.get("header", false)).size(), 1, "the quest log lists them too")
+	eq(GameMenus.quest_page(p).filter(func(r): return r.get("header", false) and r.text == "Jobs").size(), 1, "the quest log lists them too")
 	menu.free()
 	camp.free()

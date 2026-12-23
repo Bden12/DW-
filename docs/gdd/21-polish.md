@@ -178,6 +178,10 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
   a reward for the siege (the stall line is dropped unless the owner wants it back).
 
+### Built (step 473): the first armor explains itself
+The last enemy of the opening drops a Common core and board. Four boxes stop the game (armor, your gear, reading gear, the Compendium), with
+something to do between each, and a gold arrow in the menu marks the next row until both are worn and New players is open. Nothing is locked.
+
 ### Built (step 469): Pell and the two taught fights
 From [PLAN-first-ten.md](../PLAN-first-ten.md) T3. Pell the forager leads you from the crater to the road. One Gristlehop teaches striking and guarding
 (you can't drop below 1 HP), then two teach red circles and the charged blow, with the parry as a bonus. One card at a time, with your
@@ -517,8 +521,25 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 
 ---
 
+### Built (step 476): Gloamfen's story, "What the Mere Swallowed"
+`QuestLog.CHAPTERS`, second row. **The lines are proposals until the owner has read them.**
+
+| Step | Done when |
+|---|---|
+| Find Scout Wren in Stilthome | Wren tells you what became of the village |
+| Light the three Bloom Idols | the third is lit and the causeway rises |
+| Reach the Hollow's gate | you touch the waystone and the siege wakes |
+| Break the blight at the gate | the siege is won |
+| Quiet Blightroot Hollow | the Hollow is cleared |
+| Tell the Shardkeeper about the Hollow | 600 banked shards, and word of the Aetherworks |
+
+- **Opens** when the Spire is cleared. The goal line keeps to region 1's last errands until you begin it, then follows it; what is left of region 1 comes back after.
+- **Saves:** `quests_aware` counts the chapters a save knows. One from before a chapter that has cleared its dungeon counts it as heard, nothing paid.
+- **Add a chapter:** its steps, road and pages, a row in `CHAPTERS`, its talks in `beat`, its reward in `PAID`, its gate in `GATES`, a block in `settle`.
+- See it: `render.sh screenshot_camp quests2 out.png`.
+
 ### Built (step 458): region 1's story, "The Drowned Light"
-Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds every word of it. **The lines are proposals until the owner has read them.**
+Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds every word of it. The owner approved the lines (23 Dec 2026).
 
 | Step | Done when |
 |---|---|
@@ -578,7 +599,7 @@ Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds ever
 - **Records on show**: `Records` ranks the best time S/A/B/C/D (Spire: 7, 10, 14, 20 minutes;
   each harder mode judges against times 25% longer). The camp plaque (north wall, hook `plaque`)
   and a plate on the gate's waystone read "Best 08:32.3 · Rank A · Hard", or "Not cleared yet".
-- The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer step 462; region 2's lore step 466, region 3's step 472; the lore past region 3 is still to come.
+- The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer step 462; region 2's lore step 466, region 3's step 472, region 4's step 475, the Knellborn's and the Lode Warden's step 480.
 - The coats (G3) came later: step 468, below.
 - **First steps** (step 454): *Reach the Frontier Camp*, *Step through the Realm Portal*, *Beat your first pack* (30 shards each)
   come before the hunts on the goal line, and a done one hands the line to the next (`Goals.FIRST_STEPS`, flags in `quests_done`).

@@ -2,11 +2,11 @@ class_name Lessons
 extends Node
 ## What Pell and two small fights teach on the way down from the crater (step 469, PLAN-first-ten sections 5 and 6):
 ##   CLIMB move, jump  ->  MEET talk  ->  LEAD to the clearing  ->  ONE strike, guard  ->  BREATH  ->  TWO red circles,
-##   the charged blow, a parry as a bonus  ->  AFTER  ->  ROAD (Opening lets you leave once `road_open`)
+##   the charged blow, a parry as a bonus  ->  AFTER  ->  ARMOR (FirstArmor)  ->  ROAD (Opening lets you leave once `road_open`)
 ## A lesson ends when you have done it, with a tick; after WAIT s of trying it lets go, so nobody is stuck. The enemies
 ## can't be beaten before their lessons end (TaughtHop.held), and in the first fight neither can you.
 
-enum Part { CLIMB, MEET, LEAD, ONE, BREATH, TWO, AFTER, ROAD }
+enum Part { CLIMB, MEET, LEAD, ONE, BREATH, TWO, AFTER, ARMOR, ROAD }
 
 const WAIT := 20.0
 const NEXT := 1.2         # s between a lesson's tick and the next card
@@ -21,6 +21,7 @@ const TEXT := {
 	"parry": "Press [block] just as it lands.",
 	"finish": "Finish it!",
 	"heal": "[disk] uses an HP Disk.",
+	"menu": "[menu] opens your menu",
 }
 const SAY := {
 	"up": "It landed. It landed, and it... stood up. You stood up!",
@@ -29,6 +30,9 @@ const SAY := {
 	"one": "Behind you! They always come for the light. You've got a blade, use it!",
 	"two": "Two more! When the ground goes red, don't be standing on it!",
 	"after": "You're really on our side, aren't you?",
+	"drop": "Look, they dropped something. Put it on.",
+	"bag": "It's still in your bag. Put it on before we go.",
+	"book": "One more look in there. The book has everything.",
 	"road": "That's the camp. They'll want to meet you. The Spire's been humming since the moment you landed.",
 	"wait": "Not without me! It isn't safe yet.",
 }
@@ -37,6 +41,7 @@ var part := Part.CLIMB
 var pell: Pell
 var card: LessonCard
 var road_open := false
+var armor: FirstArmor
 ## Lesson -> true if the player did it, false if it was let go.
 var results := {}
 var hops: Array[TaughtHop] = []
@@ -51,9 +56,10 @@ var _hits := 0
 var _parries := 0
 var _said := {}
 var _nag := 0.0
+var _last_at := Vector3.ZERO   # where the last enemy standing was
 
 
-func start(dell: FirstlightDell, player: PlayerController, words: LessonCard) -> void:
+func start(dell: FirstlightDell, player: PlayerController, words: LessonCard, menu: MenuScreen) -> void:
 	_dell = dell
 	_player = player
 	card = words
@@ -63,6 +69,9 @@ func start(dell: FirstlightDell, player: PlayerController, words: LessonCard) ->
 	pell.position = Vector3(dell.pell_at.x, dell.ground_y(dell.pell_at.x, dell.pell_at.z), dell.pell_at.z)
 	pell.used.connect(func(_p): _talked())
 	dell.add_child(pell)
+	armor = FirstArmor.new()
+	armor.setup(menu, player, self)
+	add_child(armor)
 	player.weapon_hit.connect(_on_hit)
 	player.damaged.connect(_on_hurt)
 
@@ -122,6 +131,11 @@ func _process(delta: float) -> void:
 			if _t > 1.0:
 				_say("after")
 			if _t > 4.0:
+				_say("drop")
+				_to(Part.ARMOR)
+		Part.ARMOR:
+			armor.ready_to_talk = _t > 1.8
+			if not armor.busy():
 				pell.send(_dell.exit_at)
 				road_open = true
 				_to(Part.ROAD)
@@ -148,10 +162,24 @@ func _talked() -> void:
 
 ## At the road's end too soon.
 func not_yet() -> void:
-	if _nag <= 0.0:
-		_nag = 8.0
-		_said.erase("wait")
-		_say("wait")
+	if _nag > 0.0:
+		return
+	_nag = 8.0
+	if part == Part.ARMOR:
+		armor.remind()
+	else:
+		repeat("wait")
+
+
+func repeat(id: String) -> void:
+	_said.erase(id)
+	_say(id)
+
+
+## A card that teaches nothing to tick off ("" takes it down).
+func show_card(id: String) -> void:
+	if card != null:
+		card.teach(TEXT.get(id, ""))
 
 
 func _say(id: String) -> void:
@@ -193,7 +221,9 @@ func _alive() -> Array[TaughtHop]:
 
 func _fight(delta: float) -> void:
 	var left := _alive()
-	if left.is_empty():
+	if not left.is_empty():
+		_last_at = left[0].global_position
+	else:
 		_won()
 		return
 	if _now == "":
@@ -304,6 +334,8 @@ func _won() -> void:
 		_now = ""
 		card.teach("")
 	_player.floor_hp = 0.0
+	if part == Part.TWO:
+		armor.drop(_dell, _dell.settle(_last_at, clearing()))
 	_to(Part.BREATH if part == Part.ONE else Part.AFTER)
 
 
@@ -323,6 +355,8 @@ func fallen() -> void:
 
 ## The opening is over (camp reached or skipped).
 func finish() -> void:
+	if armor != null:
+		armor.stop()
 	if is_instance_valid(_player):
 		_player.floor_hp = 0.0
 	card = null

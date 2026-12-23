@@ -63,7 +63,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"locked_forms": _keys(p.locked_forms),
 		"goals_claimed": _keys(p.goals_claimed),
 		"steps_aware": 1,
-		"quests_aware": 1,
+		"quests_aware": QuestLog.CHAPTERS.size(),
 		"jobs": Jobs.to_save(p), "job_swaps": p.job_swaps,   # step 467
 		"goal_pinned": String(p.goal_pinned),   # step 383
 		"coat": String(p.coat),   # step 468
@@ -315,8 +315,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.goals_claimed[StringName(gid)] = true
 	if not d.has("steps_aware"):   # a save from before the First steps (step 454)
 		Goals.settle_first_steps(p)
-	if not d.has("quests_aware"):   # a save from before the quest log (step 458)
-		QuestLog.settle(p)
+	QuestLog.settle(p, int(d.get("quests_aware", 0)))   # a save from before a chapter was written (steps 458, 476)
 	p.goal_pinned = StringName(d.get("goal_pinned", ""))   # step 383: older saves pin nothing
 	p.coat = StringName(d.get("coat", Coats.PLAIN))   # step 468
 	p.trophy = StringName(d.get("trophy", Trophies.FIRST))   # step 470

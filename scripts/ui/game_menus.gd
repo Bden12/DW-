@@ -143,25 +143,40 @@ static func talk(menu: MenuScreen, who: String, model: StringName, beat: Diction
 					menu.refresh()}])
 
 
-## Step 458: region 1's story so far, one row a step, the one you are on first.
+## Steps 458 and 476: the story so far. The step you are on leads, then a row a step under each chapter you have opened, newest first.
 static func quest_page(p: PlayerProgress) -> Array:
 	var rows: Array = []
-	var now := QuestLog.current(p)
+	var on := QuestLog.chapter(p)
+	var open := range(QuestLog.CHAPTERS.size()).filter(func(c): return QuestLog.is_open(p, c))
+	open.reverse()
+	if on >= 0:   # the chapter you are in comes first, whichever it is
+		open.erase(on)
+		open.push_front(on)
+	for c: int in open:
+		if open.size() > 1:
+			rows.append(header_row(QuestLog.CHAPTERS[c].title, QuestLog.CHAPTERS[c].steps.size(), "book"))
+		rows.append_array(_chapter_rows(p, c))
+	if not p.jobs.is_empty():   # step 467: what the camp's board has asked of you, to read anywhere
+		rows.append(header_row("Jobs", p.jobs.size(), "map"))
+		for j in p.jobs:
+			rows.append(_job_row(p, j, "Collect the pay at the job board in camp."))
+	return rows
+
+
+static func _chapter_rows(p: PlayerProgress, c: int) -> Array:
+	var rows: Array = []
+	var now := QuestLog.step_in(p, c)
 	var ahead := 0
-	for i in QuestLog.STEPS.size():
-		var s: Array = QuestLog.STEPS[i]
+	for i in QuestLog.CHAPTERS[c].steps.size():
+		var s: Array = QuestLog.CHAPTERS[c].steps[i]
 		if s == now:
 			rows.push_front({"text": s[1], "icon": "map", "tag": "NOW", "tag_color": UiStyle.AQUA, "desc": s[2]})
-		elif QuestLog.is_past(p, i):
+		elif QuestLog.is_past(p, i, c):
 			rows.append({"text": s[1], "icon": "book", "tag": "DONE", "tag_color": UiStyle.DIM, "desc": s[3]})
 		else:
 			ahead += 1
 	if ahead > 0:
 		rows.append({"text": "? ? ?", "icon": "lock", "tag": "%d ahead" % ahead, "disabled": true, "desc": "The rest of the story."})
-	if not p.jobs.is_empty():   # step 467: what the camp's board has asked of you, to read anywhere
-		rows.append(header_row("Jobs", p.jobs.size(), "map"))
-		for j in p.jobs:
-			rows.append(_job_row(p, j, "Collect the pay at the job board in camp."))
 	return rows
 
 
@@ -253,7 +268,7 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		out.append({"text": "Equipment", "icon": "lock", "tag": "LOCKED", "disabled": true,
 			"desc": "Your gear is locked for the whole wager. Favourite weapons still swap with their key."})
 	else:
-		out.append({"text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
+		out.append({"id": "equipment", "text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
 			"tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
 			"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
 			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
@@ -261,8 +276,8 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	var step := QuestLog.current(p)   # step 458
 	out.append({"text": "Quest log", "icon": "map", "tag": "" if not step.is_empty() else "DONE", "subtitle": step[1] if not step.is_empty() else "",
 		"desc": "The story so far, and what to do next.",
-		"action": func(): menu.push(QuestLog.CHAPTER, func(): return quest_page(p))})
-	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
+		"action": func(): menu.push(QuestLog.page_title(p), func(): return quest_page(p))})
+	out.append({"id": "compendium", "text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
 	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
 		"action": func(): menu.push("Options", func(): return options_page(menu))})
@@ -366,9 +381,9 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		var go := func(): menu.push("Choose an %s" % label, func(): return _armor_page(player, slot))
 		var slot_tag := short_new_tag(p.inventory.armor(slot), label.to_upper(), "CORE" if slot == ArmorDef.Slot.CORE else "BOARD")
 		if worn:
-			out.append(gear_entry(player, worn, {"tag": slot_tag, "equipped": false, "action": go}))
+			out.append(gear_entry(player, worn, {"id": ["core", "board"][slot], "tag": slot_tag, "equipped": false, "action": go}))
 		else:
-			out.append({"text": "(nothing worn)", "desc": "Nothing worn. Pick one from your bag.", "tag": slot_tag,
+			out.append({"id": ["core", "board"][slot], "text": "(nothing worn)", "desc": "Nothing worn. Pick one from your bag.", "tag": slot_tag,
 				"icon": "core" if slot == ArmorDef.Slot.CORE else "board", "action": go})
 	var off1: bool = player.relic != null and not player.relic.active_for(player.weapon)   # a word besides the colour
 	out.append({"text": ("(inactive) " if off1 else "") + player.relic.display_name if player.relic else "(no relic)",
