@@ -2661,6 +2661,7 @@ BUILDERS = {
     "prism_sentry": monsters_sky.prism_sentry,
     "glimmerwick": monsters_deep.glimmerwick,
     "lode_warden": monsters_deep.lode_warden,
+    "wickgulper": monsters_deep.wickgulper,
     "tolmarrow": monsters_knell.tolmarrow,
     "bellwether": monsters_knell.bellwether,
     "klaxon": monsters_knell.klaxon,
