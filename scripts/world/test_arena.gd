@@ -804,6 +804,11 @@ func build_field() -> void:
 		hud.message("A sap-swollen %s walks lane %d, glowing green. Slay it before it reaches the Wardheart for sap and a richer cache." % [e.kind, lane + 1], 7.0))
 	field.siege.bounty_slain.connect(func(lane: int):
 		hud.message("The sap-swollen walker bursts. Lane %d's cache will be richer." % (lane + 1), 4.0))
+	field.siege.offer_opened.connect(func():
+		hud.message("The Wardheart offers a deal: a boon with a drawback. Go to the stone to hear it, or leave it be.", 6.0))
+	field.siege.deal_taken.connect(func(id: StringName):
+		hud.message("%s, until the siege ends. %s %s" % [SiegeOffers.deal_name(id), field.siege.offers.boon_text(id) if id != &"mended" else "The Wardheart mends.",
+			field.siege.offers.price_text(id)], 6.0))
 	field.siege.state_changed.connect(func(s):
 		if s == GateSiege.State.BREATHER and field.siege.wave == 0 and field.siege.core():
 			hud.message("The Lockdown wakes. The station's robots march down the amber lanes to the Wardheart, and drop pods land more mid-lane from wave 4. A switch beside each lane raises a fence that holds walkers for %d s." % int(LaneFence.HOLD_TIME), 10.0)

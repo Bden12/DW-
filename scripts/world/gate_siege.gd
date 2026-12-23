@@ -27,6 +27,9 @@ signal called_early(sap: int)
 ## Step 199: the sap-swollen walker came out on `lane` / was slain before it leaked.
 signal bounty_spawned(e: Enemy, lane: int)
 signal bounty_slain(lane: int)
+## The Wardheart offers its deals (`SiegeOffers`); one was taken.
+signal offer_opened
+signal deal_taken(id: StringName)
 
 ## The save flag (progress.quests_done) for Saltmere's siege: set on a win, and on every save that
 ## predates the siege (SaveService.from_dict).
@@ -134,6 +137,8 @@ var wards := {}
 ## The scene supplies these: menu_open(title, items_fn, subtitle) and menu_close().
 var menu_open := Callable()
 var menu_close := Callable()
+var offers := SiegeOffers.new(self)
+var _offer_ring: MeshInstance3D
 var state: State = State.DORMANT
 ## The Rotbloom's heart, the last stage (step 10); null before it rises.
 var rot_heart: RotHeart
@@ -261,6 +266,13 @@ func wave_entries(n: int) -> Array:
 		if n > waves.size():
 			c.count += n - waves.size()
 		out.append(c)
+	var extra := offers.extra_walkers(n)
+	if extra > 0 and not out.is_empty():
+		var big: Dictionary = out[0]
+		for c in out:
+			if c.count > big.count:
+				big = c
+		big.count += extra
 	return out
 
 
@@ -340,6 +352,8 @@ func start(keep_wards: bool = false) -> void:
 	reward = {}
 	bounty_lanes.clear()
 	_queued = -1.0
+	offers.clear()
+	offers.rng.seed = hash(rng.state)   # read, not rolled: the siege's own dice stay as they were
 	heart_hp = HEART_MAX
 	sap = start_sap
 	wave = 0
@@ -381,6 +395,9 @@ func _process(delta: float) -> void:
 		_aura.visible = active()
 		var m := _aura.material_override as StandardMaterial3D
 		m.emission_energy_multiplier = 0.8 + 0.3 * sin(_t * 2.0) + _flash * 4.0
+	if _offer_ring:
+		_offer_ring.visible = active() and offers.is_open()
+		_offer_ring.rotation = Vector3(0.3, _t * 1.6, 0.0)
 	match state:
 		State.BREATHER:
 			timer -= delta
@@ -400,7 +417,7 @@ func _process(delta: float) -> void:
 					_launch(wave + 1)
 			elif clear:
 				_wave_done()
-			elif wave < total_waves() and _launched_t >= Tuning.SIEGE_WAVE_OVERLAP:
+			elif wave < total_waves() and _launched_t >= wave_gap():
 				_queue_next(PULSE)
 		State.HEART:
 			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
@@ -416,6 +433,11 @@ func _emerging() -> bool:
 		if s.room == &"siege":
 			return true
 	return false
+
+
+## Seconds after a wave comes out until the next is queued.
+func wave_gap() -> float:
+	return Tuning.SIEGE_WAVE_OVERLAP + offers.wave_delay()
 
 
 ## The next wave comes out in `seconds` while this one is still on the lanes (step 199): the flood
@@ -442,7 +464,7 @@ func call_early_sap() -> int:
 	if state == State.BREATHER:
 		skipped = timer - PULSE
 	elif state == State.WAVE:
-		skipped = Tuning.SIEGE_WAVE_OVERLAP - _launched_t
+		skipped = wave_gap() - _launched_t
 	return clampi(floori(maxf(skipped, 0.0) * Tuning.SIEGE_CALL_SAP_PER_S), 0, Tuning.SIEGE_CALL_SAP_MAX)
 
 
@@ -461,8 +483,53 @@ func call_early() -> bool:
 	return true
 
 
-## The waystone's prompt while a call is possible, else "".
+## Using the Wardheart mid-siege: its offer's page while one is open (the call is a row there), else the early call.
+func use_stone() -> bool:
+	if active() and offers.is_open() and menu_open.is_valid():
+		menu_open.call("The Wardheart's offer", offer_items, "One deal, until the siege ends")
+		return true
+	return call_early()
+
+
+func take_offer(id: StringName) -> bool:
+	if not active() or not offers.take(id):
+		return false
+	for e in walkers:
+		if is_instance_valid(e):
+			e.hunted = offers.hunter()
+	_play("plinth_upgrade", heart)
+	deal_taken.emit(id)
+	return true
+
+
+## The offer page's rows: the deals, the early call when there is one to make, and a way out.
+func offer_items() -> Array:
+	var items: Array = []
+	var shut := func() -> void:
+		if menu_close.is_valid():
+			menu_close.call()
+	for id in offers.options:
+		var deal: StringName = id
+		items.append({"text": SiegeOffers.deal_name(deal), "desc": "Boon: %s\n\nDrawback: %s" % [offers.boon_text(deal), offers.price_text(deal)],
+			"action": func():
+				take_offer(deal)
+				shut.call()})
+	if can_call_early():
+		var n := call_early_sap()
+		items.append({"text": "Call the next wave now" + ("  ·  +%d sap" % n if n > 0 else ""),
+			"desc": "The offer stays open until wave %d comes out." % offers.closes_at,
+			"action": func():
+				call_early()
+				shut.call()})
+	items.append({"text": "Leave it", "desc": "The offer stays open until wave %d comes out." % offers.closes_at,
+		"action": func(): shut.call()})
+	return items
+
+
+## The waystone's prompt while an offer is open or a call is possible, else "".
 func call_text() -> String:
+	if active() and offers.is_open():
+		return "hear the Wardheart's offer"
 	if not can_call_early():
 		return ""
 	var n := call_early_sap()
@@ -473,7 +540,7 @@ func _wave_done() -> void:
 	if wave >= total_waves():
 		_start_heart()
 		return
-	timer = BREATHER
+	timer = BREATHER + offers.wave_delay()
 	_drain_flood()
 	_mark_flood(wave + 1)
 	_set_state(State.BREATHER)
@@ -520,6 +587,7 @@ func _start_heart() -> void:
 	h.blight = blight()
 	h.core = core()
 	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
+	h.hp_deal = offers.heart_hp()
 	h.setup(maws[i] + Vector3(0, 0, 0), lv, mode, rng.randi() | 1)
 	h.send_runners = _send_runners
 	h.siege = self
@@ -584,15 +652,22 @@ func _launch(n: int) -> void:
 			continue
 		var maker := _maker(entry.kind, lanes[lane_i], lv)
 		_column(SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege"))
+	var prize_lane := -1
 	if n == bounty_wave():
-		_send_bounty(n, lv)
+		prize_lane = _send_bounty(n, lv)
+	if offers.prize_wave(n):
+		_send_bounty(n, lv, prize_lane)
 	_start_flood()
 	for p in _lane_pods:
 		if is_instance_valid(p):
 			p.queue_free()
 	_lane_pods.clear()
+	var offered := offers.on_wave(n, total_waves())
 	_set_state(State.WAVE)
 	wave_started.emit(n, total_waves())
+	if offered:
+		_play("siege_offer", heart)
+		offer_opened.emit()
 
 
 ## A lane's group comes out as a column: one every 0.6-1.2 s (Tuning), each gap jittered. A wave is
@@ -604,10 +679,12 @@ func _column(s: SpawnStyle) -> SpawnStyle:
 	return s
 
 
-func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1, from_at := Vector3.INF) -> Callable:
+## `from_wave`: the wave it belongs to (a column that surfaces or lands late may come out in the next one).
+func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1, from_at := Vector3.INF, from_wave := -1) -> Callable:
+	var n := from_wave if from_wave > 0 else wave
 	return func(at: Vector3) -> Enemy:
 		var e := SliceContent.make_enemy(kind)
-		var variant := Enums.Variant.ELITE if rng.randf() < elite_odds() else Enums.Variant.NORMAL
+		var variant := Enums.Variant.ELITE if rng.randf() < elite_odds() + offers.extra_elites(n) else Enums.Variant.NORMAL
 		if forced >= 0:
 			variant = forced as Enums.Variant
 		e.setup(kind, lv, variant, rng.randi() | 1, mode, 0)
@@ -617,7 +694,10 @@ func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1, from_at := Vec
 		if from_at != Vector3.INF:   # surfaced mid-lane: on to the next point down
 			e.lane_i = mini(lane.nearest_index(from_at) + 1, lane.points.size() - 1)
 		e.lane_leak = _on_leak
-		e.move_speed *= walker_speed_mult(mode)
+		e.move_speed *= offers.walker_speed(n)
+		e.hunted = offers.hunter()
+		if offers.bites(&"golden_lanes", n):
+			e.gain_trait(EliteTraits.Trait.SHIELDED)
 		add_child(e)
 		var on_floor := floor_point(at)
 		e.global_position = Vector3(on_floor.x, maxf(at.y, 0.1), on_floor.z)
@@ -637,22 +717,28 @@ func bounty_wave() -> int:
 ## The mid-siege target (step 199; GDD 19): one forced Elite of the wave's biggest walking group,
 ## glowing with sap, at the back of its lane's column. Slay it before it leaks for a pile of sap
 ## and the better cache on its lane.
-func _send_bounty(n: int, lv: int) -> void:
+## Returns its lane (-1 if none could come); `not_lane` is left out when another lane has walkers this wave.
+func _send_bounty(n: int, lv: int, not_lane := -1) -> int:
 	var best: Dictionary = {}
+	var elsewhere := wave_entries(n).any(func(e): return e.lane != not_lane and e.lane < lanes.size() and e.kind != "Leechling" and not e.get("burrow", false))
 	for entry in wave_entries(n):
 		if entry.get("burrow", false) or entry.kind == "Leechling" or entry.lane >= lanes.size():
+			continue
+		if entry.lane == not_lane and elsewhere:
 			continue
 		if best.is_empty() or entry.count > best.count:
 			best = entry
 	if best.is_empty():
-		return
+		return -1
 	var li: int = best.lane
 	var base := _maker(best.kind, lanes[li], lv, Enums.Variant.ELITE)
 	var maker := func(at: Vector3) -> Enemy:
 		var e: Enemy = base.call(at)
 		_mark_bounty(e, li)
+		e.set_meta(&"bounty_leak", offers.prize_leak(n))
 		return e
 	_column(SpawnStyle.start(self, "swarm", maws[li], maker, 1, &"siege"))
+	return li
 
 
 func _mark_bounty(e: Enemy, li: int) -> void:
@@ -683,10 +769,11 @@ func _on_walker_died(who: Combatant) -> void:
 		if not bounty_lanes.has(li):
 			bounty_lanes.append(li)
 		bounty_slain.emit(li)
-		Pickup.spawn(self, WorldPos.of(e), Pickup.Kind.SAP, Tuning.SIEGE_BOUNTY_SAP, {}, func(_p) -> bool:
-			add_sap(Tuning.SIEGE_BOUNTY_SAP)
+		var prize := offers.sap(Tuning.SIEGE_BOUNTY_SAP)
+		Pickup.spawn(self, WorldPos.of(e), Pickup.Kind.SAP, prize, {}, func(_p) -> bool:
+			add_sap(prize)
 			return true, rng)
-	var n: int = SAP.get(Encounter.role(e.kind), 2)
+	var n := offers.sap(int(SAP.get(Encounter.role(e.kind), 2)))
 	Pickup.spawn(self, WorldPos.of(e), Pickup.Kind.SAP, n, {}, func(_p) -> bool:
 		add_sap(n)
 		return true, rng)
@@ -703,6 +790,7 @@ func _on_leak(e: Enemy) -> void:
 	var amount: float = LEAK.get(Encounter.role(e.kind), 6.0)
 	if e.has_meta(&"venom"):
 		amount *= VENOM_LEAK
+	amount *= float(e.get_meta(&"bounty_leak", 1.0))
 	leaks += 1
 	var li := lanes.find(e.lane)
 	if li >= 0 and li < lane_leaks.size():
@@ -794,7 +882,7 @@ func choke_wards_near(p: Vector3, radius: float, seconds: float) -> int:
 	for i in wards.keys():
 		var w := ward_at(i)
 		if w and _flat_dist(WorldPos.of(w), p) <= radius:
-			w.choke(seconds)
+			w.choke(offers.choke_time(seconds))
 			n += 1
 	return n
 
@@ -848,6 +936,7 @@ func _lose() -> void:
 	_clear_flood()
 	_clear_heart()
 	clear_wards()
+	offers.clear()
 	if is_inside_tree():
 		for s in get_tree().get_nodes_in_group("emerging"):
 			if s.room == &"siege":
@@ -866,6 +955,7 @@ func _win() -> void:
 				s.remove_from_group("emerging")
 				s.queue_free()
 	_pay_out()
+	offers.clear()
 	gate_open = true
 	_set_state(State.WON)
 	for p in _pods + _lane_pods:
@@ -898,7 +988,7 @@ func _pay_out() -> void:
 		stones[0] += mini(wins_before, MAX_REPLAY_WAVES)
 	var clean: Array = []
 	for i in lanes.size():
-		clean.append((i < lane_leaks.size() and lane_leaks[i] == 0) or bounty_lanes.has(i))
+		clean.append((i < lane_leaks.size() and lane_leaks[i] == 0) or bounty_lanes.has(i) or offers.has(&"golden_lanes"))
 	reward = {"stones": stones, "first": first, "clean": clean, "leaks": leaks}
 	_clear_caches()
 	for i in lanes.size():
@@ -1020,7 +1110,7 @@ func _sink_column(lane_i: int, entry: Dictionary) -> void:
 	var at := l.point_at(l.length * BURROW_AT)
 	var run := l.length * BURROW_AT / (BURROW_SPEED * walker_speed_mult(mode))
 	_burrows.append({"t": maxf(run, RIPPLE_WARN + 0.5), "at": at, "lane": lane_i, "kind": entry.kind,
-		"count": entry.count, "warned": false, "ring": null})
+		"count": entry.count, "warned": false, "ring": null, "wave": wave})
 
 
 func _tick_burrows(delta: float) -> void:
@@ -1034,7 +1124,7 @@ func _tick_burrows(delta: float) -> void:
 			_burrows.erase(b)
 			if is_instance_valid(b.ring):
 				b.ring.queue_free()
-			var maker := _maker(b.kind, lanes[b.lane], lv, -1, b.at)
+			var maker := _maker(b.kind, lanes[b.lane], lv, -1, b.at, b.wave)
 			_column(SpawnStyle.start(self, "swarm", b.at, maker, b.count, &"siege"))
 
 
@@ -1283,7 +1373,7 @@ func build_ward(i: int, id: StringName) -> String:
 		return "No plinth there."
 	if ward_at(i) != null:
 		return "A ward stands here."
-	var cost := WardDef.cost_to(1)
+	var cost := offers.ward_cost(1)
 	if sap < cost:
 		return "Not enough sap (%d)." % cost
 	sap -= cost
@@ -1309,7 +1399,7 @@ func upgrade_ward(i: int, fork: StringName = &"") -> String:
 	var next := w.tier + 1
 	if next == 3 and not WardDef.forks(w.id).has(fork):
 		return "Choose a fork."
-	var cost := WardDef.cost_to(next)
+	var cost := offers.ward_cost(next)
 	if sap < cost:
 		return "Not enough sap (%d)." % cost
 	sap -= cost
@@ -1324,7 +1414,7 @@ func sell_ward(i: int) -> String:
 	var w := ward_at(i)
 	if w == null:
 		return "Nothing stands here."
-	sap += WardDef.sell_value(w.tier)
+	sap += offers.sell_value(w.tier)
 	wards.erase(i)
 	_play("plinth_sell", w.position)
 	w.queue_free()
@@ -1361,19 +1451,20 @@ func plinth_items(i: int, say: Callable = Callable()) -> Array:
 		for id in WardDef.ORDER:
 			var ward_id: StringName = id
 			var d: Dictionary = WardDef.DATA[ward_id]
-			items.append({"text": "%s  ·  %d sap" % [d.name, WardDef.cost_to(1)], "desc": d.desc,
+			items.append({"text": "%s  ·  %d sap" % [d.name, offers.ward_cost(1)], "desc": d.desc,
 				"action": func(): done.call(build_ward(i, ward_id))})
 	else:
 		if w.tier == 2:
 			for fk in WardDef.forks(w.id):
 				var fork_id: StringName = fk
 				var f: Dictionary = WardDef.forks(w.id)[fork_id]
-				items.append({"text": "Tier 3 · %s  ·  %d sap" % [f.name, WardDef.cost_to(3)], "desc": f.desc,
+				items.append({"text": "Tier 3 · %s  ·  %d sap" % [f.name, offers.ward_cost(3)], "desc": f.desc,
 					"action": func(): done.call(upgrade_ward(i, fork_id))})
 		elif w.tier < 2:
-			items.append({"text": "Upgrade to tier %d  ·  %d sap" % [w.tier + 1, WardDef.cost_to(w.tier + 1)],
+			items.append({"text": "Upgrade to tier %d  ·  %d sap" % [w.tier + 1, offers.ward_cost(w.tier + 1)],
 				"desc": WardDef.DATA[w.id].desc, "action": func(): done.call(upgrade_ward(i))})
-		items.append({"text": "Sell  ·  +%d sap" % WardDef.sell_value(w.tier), "desc": "Half of what it cost.",
+		items.append({"text": "Sell  ·  +%d sap" % offers.sell_value(w.tier),
+			"desc": "Thrifty Roots: a ward you let go gives nothing back." if offers.has(&"thrifty") else "Half of what it cost.",
 			"action": func(): done.call(sell_ward(i))})
 	items.append({"text": "Leave it", "desc": "", "action": func(): done.call("")})
 	return items
@@ -1433,6 +1524,9 @@ func _tick_wards(delta: float) -> void:
 				w.boost.power = maxf(w.boost.power, float(s.power))
 				w.boost.range = maxf(w.boost.range, float(s.nrange))
 				w.boost.rate = minf(w.boost.rate, float(s.nrate))
+	for w in live:
+		w.boost.power *= offers.ward_power()
+		w.boost.range *= offers.ward_range()
 	var targets := ward_targets()
 	var players: Array = []
 	if is_inside_tree():
@@ -1457,6 +1551,17 @@ func _build_aura() -> void:
 	_aura.position = heart + Vector3(0, 0.15, 0)
 	_aura.visible = false
 	add_child(_aura)
+	# A second, tilted ring turns round the stone while it has an offer.
+	_offer_ring = MeshInstance3D.new()
+	var om := TorusMesh.new()
+	om.inner_radius = 1.75
+	om.outer_radius = 1.87
+	_offer_ring.mesh = om
+	_offer_ring.material_override = EnvMaterials.flat(Color(0.6, 0.85, 1.0), Color(0.6, 0.88, 1.0), 2.2)
+	_offer_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_offer_ring.position = heart + Vector3(0, 2.6, 0)
+	_offer_ring.visible = false
+	add_child(_offer_ring)
 
 
 func _animate_lanes() -> void:
@@ -1521,7 +1626,7 @@ func status_text() -> String:
 				return "WAVE %d / %d  ·  NEXT IN %d S%s" % [wave, total_waves(), ceili(_queued), _replay_tag()]
 			if wave < total_waves():
 				return "WAVE %d / %d  ·  NEXT IN %d S%s" % [wave, total_waves(),
-					ceili(maxf(Tuning.SIEGE_WAVE_OVERLAP - _launched_t, 0.0) + PULSE), _replay_tag()]
+					ceili(maxf(wave_gap() - _launched_t, 0.0) + PULSE), _replay_tag()]
 			return "WAVE %d / %d%s" % [wave, total_waves(), _replay_tag()]
 		State.HEART:
 			return "%s%s" % [heart_name(), _replay_tag()]
@@ -1584,7 +1689,7 @@ func floor_point(p: Vector3) -> Vector3:
 func _schedule_drop(lane_i: int, entry: Dictionary) -> void:
 	var l := lanes[lane_i]
 	_drops.append({"t": POD_DELAY, "at": floor_point(l.point_at(l.length * POD_AT)), "lane": lane_i, "kind": entry.kind,
-		"count": entry.count, "warned": false, "ring": null, "pod": null})
+		"count": entry.count, "warned": false, "ring": null, "pod": null, "wave": wave})
 
 
 func _tick_drops(delta: float) -> void:
@@ -1613,7 +1718,7 @@ func _tick_drops(delta: float) -> void:
 				else:
 					pod.queue_free()
 			ImpactFx.burst(self, d.at + Vector3(0, 0.5, 0), Vector3.UP, Color(1.0, 0.75, 0.3), 14)
-			var maker := _maker(d.kind, lanes[d.lane], lv, -1, d.at)
+			var maker := _maker(d.kind, lanes[d.lane], lv, -1, d.at, d.wave)
 			_column(SpawnStyle.start(self, "swarm", d.at, maker, d.count, &"siege"))
 
 
