@@ -104,11 +104,11 @@ func _process(_delta: float) -> bool:
 	elif v in PUZZLES:
 		wait = 150
 	elif v in STAGED:
-		wait = 100
+		wait = 94 if v in KLAXON else 100
 		var m = boss._cur if boss != null and t >= 90 else null
-		var ready_now: bool = m != null and (m.beat == BossMove.Beat.TELL if v in ["cross", "vents", "hammerfall"] else (m.beat == BossMove.Beat.ACTIVE and (v != "drive" or m.running)))
+		var ready_now: bool = m != null and (v not in KLAXON or m.id == KLAXON[v]) and (m.beat == BossMove.Beat.TELL if v in ["cross", "vents", "hammerfall", "live"] else (m.beat == BossMove.Beat.ACTIVE and (v != "drive" or m.running)))
 		_shown = _shown + 1 if ready_now else 0
-		if _shown < (6 if v == "drive" else 12) and t < 700:
+		if _shown < (6 if v == "drive" else 4 if v in KLAXON else 12) and t < 700:
 			return false
 	if t < wait:
 		return false
@@ -140,7 +140,7 @@ func _next(player: PlayerController) -> void:
 	var v := views[at_view]
 	var f: UnderFloor = arena.dungeon
 	match v:
-		"boss", "knell", "drive", "cross", "crossing":
+		_ when v in BOSS_VIEWS:
 			_put(player, f.boss_centre() + Vector3(0, 0, 9))
 		"locks", "lockslow":
 			if v == "lockslow":
