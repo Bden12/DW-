@@ -188,6 +188,23 @@ you spend, before you meet him.
 - **Going again:** once held, a new trip finds the doors shut and the lamps eaten, like any cave that fills back up.
 - See it: `tools/screenshot_gate.gd` (one picture a beat).
 
+## The endless Deep (step 446, being built)
+*Past the Drowned Gate the tunnel goes on, off the bottom of any map Marrow has.* Opened by beating the Lode Warden. No last depth.
+
+**A fourth biome: the Basalt Organ** (depths 13-16, then in the draw). Under the fossils the stone is black and cooled into six-sided pipes, floor to
+roof, stepped like stairs. The sea breathes through them and the whole place sounds, low, like an organ. Charcoal stone, ash-pale pipe tops you walk
+on, a crust of dull sulphur in the joints. Dry. The other three are round, spiked and banded; this one is all straight edges.
+| Hazard | Warns | Does |
+|---|---|---|
+| **Pipes**: a run of six-sided columns in the floor | the tops they will come up through ring red, one after another | they slam up in a run and throw you; they stand a while, then sink |
+| **Breath**: a row of holes low in the rock | a rising note and a red lane that fills | a long gust down the lane: barely hurts, but **pushes you**, out of the light if you let it |
+
+**The chart goes on.** Rows are drawn from your own chart's seed, as deep as you have gone and a little further, so nothing you hold ever changes.
+- Biomes: 13-16 the Basalt Organ; then a new one every four depths, drawn from all four, never the same twice running.
+- A great lamp every third depth, as above. From 17 on a cave also has one hazard from another biome.
+- Harder at every depth by the rule the chart already has (half an Overload level a depth, no cap), and paying more by the same rule.
+- **Ranked:** your deepest lampstead below the Gate, with when and with what, on the board beside the Aether Faults.
+
 ## The Lode Warden (look and fight approved by the owner, 22 Dec 2026; fight and hall built, step 435)
 *A blind burrower, half mole and half pangolin, that ate the miners' great lamps. The lode on its back is a magnet, and the mine's iron
 is stuck to it.* Depth 12, in the hall behind the Drowned Gate. The fight is about **light**, like the Deep itself.
