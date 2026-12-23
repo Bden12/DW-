@@ -67,6 +67,12 @@ func _process(_delta: float) -> bool:
 				boss = e
 		t = mini(t, 10) if boss == null and waited < 900 else t   # the clock starts when it stands there, however slow the frames
 		waited += 1
+	if v == "knell" and boss != null and t < 90:   # nothing of its own first: a charge would leave it off the picture
+		boss.hold = true
+		boss.global_position = (arena.dungeon as UnderFloor).boss_centre() + Vector3(0, 0, 2)
+		_put(player, (arena.dungeon as UnderFloor).boss_centre() + Vector3(0, 0, 8.5))
+	if v == "knell" and boss != null and t == 90:
+		boss.hold = false
 	if v == "knell" and boss != null and t == 90:   # straight into it, with a wound to show on the HP bar
 		boss._begin_knell()
 	if v == "knell" and boss != null and t == 118:
