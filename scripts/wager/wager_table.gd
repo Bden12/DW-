@@ -78,8 +78,10 @@ func _process(delta: float) -> void:
 
 
 func prompt() -> String:
+	if asleep():
+		return sleep_line
 	return "weigh your wager" if in_arena else "play The Long Wager"
 
 
 func map_icon() -> String:
-	return "shop" if enabled else ""
+	return "shop" if enabled and not asleep() else ""

@@ -66,8 +66,8 @@ func _process(delta: float) -> void:
 
 
 func prompt() -> String:
-	return "distort a dungeon"
+	return sleep_line if asleep() else "distort a dungeon"
 
 
 func map_icon() -> String:
-	return "shop"
+	return "" if asleep() else "shop"

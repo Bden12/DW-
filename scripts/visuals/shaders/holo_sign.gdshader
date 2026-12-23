@@ -11,6 +11,7 @@ uniform vec2 size = vec2(2.6, 1.2);   // metres
 uniform float backing : hint_range(0.0, 1.0) = 0.9;
 uniform float seed = 0.0;
 uniform float lit : hint_range(0.0, 1.0) = 0.0;   // 1 while someone stands at it
+uniform float asleep : hint_range(0.0, 1.0) = 0.0;   // 1 on a device that has not woken: the light is out of it
 
 const float BEHIND = 0.07;   // how far the panel lies behind the name (m)
 
@@ -55,6 +56,7 @@ void fragment() {
 	vec4 f = texture(face, UV);
 	float scan = 0.95 + 0.05 * sin(UV.y * size.y * 150.0 - t * 2.0);
 	col = mix(col, f.rgb * scan * (1.1 + 0.2 * lit), f.a);
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))) * vec3(0.26, 0.29, 0.34), asleep);
 	ALBEDO = col;
 	ALPHA = max(max(backing, f.a), max(edge, corner) * 0.9);
 }
