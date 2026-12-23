@@ -29,6 +29,7 @@ const CRUCIBLE_ID := &"crucible"
 const CRUCIBLE_NAME := "The Crucible"
 ## Base bands; Tuning.AETHERWORKS_LEVEL_BONUS lifts them (Normal: Grounds 38-43, Crucible 38-52).
 const FIELD_BAND := Vector2i(30, 35)
+const SIEGE_LEVELS := 8   # the siege stands this far above the field on Normal: players reach it near Lv 43 (step 429)
 const CRUCIBLE_BAND := Vector2i(30, 44)
 const SIEGE_FLAG := &"siege_aetherworks"
 ## The Lockdown Siege: 7 waves (the plan's table), about +20% walkers a wave over the Blight Siege. Lanes 0-3 are the
@@ -761,8 +762,10 @@ func _gate() -> void:
 func _build_siege() -> void:
 	siege = GateSiege.new()
 	siege.mode = mode
-	# The siege keeps the plain band (no level bonus), as the Blight Siege does; its knobs scale it by mode.
+	# No mode bonus on the band, as in the Blight Siege: its knobs scale it by mode.
 	var band: Vector2i = def.field_band if def != null else FIELD_BAND
+	if mode == Enums.Mode.NORMAL:   # step 442; from Hard up the walkers follow the player's level anyway
+		band += Vector2i.ONE * SIEGE_LEVELS
 	siege.zone_min = band.x
 	siege.zone_max = band.y
 	siege.entry_level = entry_level
