@@ -217,6 +217,8 @@ var tide_drained := 0
 ## and hatchlings. All freed by clear_arena (a retry starts with the tide down).
 var tide: Array = []
 var arena_valves: Array = []
+## Players she came down on or up under: no collision with them until they are clear (step 456).
+var _passing: Array = []
 var clutches: Array = []
 var brood: Array = []
 ## Where the current leap lands and the lane of the current tongue.
@@ -517,6 +519,7 @@ func _physics_process(delta: float) -> void:
 			_tick_death(delta)
 		return
 	_tick_air(delta)
+	_tick_passing()
 	_tick_waves(delta)
 	_tick_tongue(delta)
 	pressure.tick(delta, stage in [Stage.TOPPLED, Stage.ROAR])
@@ -801,6 +804,7 @@ func _leave_reach() -> void:
 func _come_back() -> void:
 	if _in_group:
 		return
+	_pass_through()   # before she is solid again
 	collision_layer = _layer_saved
 	add_to_group("enemies")
 	_in_group = true
@@ -853,14 +857,48 @@ func _settle(seconds: float) -> void:
 	pressure.move_done()
 
 
+## How far from her middle a player is clear of her body.
+func _clear_radius() -> float:
+	return float(SliceContent.enemy_data(kind).radius) + 0.6
+
+
 ## Whoever is under her body is pushed out from it.
 func _push_clear(c: Vector3) -> void:
-	var body := float(SliceContent.enemy_data(kind).radius) + 0.6
-	for pc in _players_where(func(p): return p.global_position.distance_to(c) < body):
-		var away: Vector3 = pc.global_position - c
-		away.y = 0.0
-		if pc.has_method("shove"):
-			pc.shove((away.normalized() if away.length() > 0.05 else Vector3.BACK) * 10.0)
+	for pc in _players_where(func(p): return p.global_position.distance_to(c) < _clear_radius()):
+		_push_from(pc, c)
+
+
+func _push_from(pc: Node3D, c: Vector3) -> void:
+	var away: Vector3 = pc.global_position - c
+	away.y = 0.0
+	if pc.has_method("shove"):
+		pc.shove((away.normalized() if away.length() > 0.05 else Vector3.BACK) * 10.0)
+
+
+## Step 456: she turns solid in one tick, and a shove takes several. A body on top of a player was resolved straight down, through
+## the arena's floor. So whoever is under her passes through her until the shove has them clear.
+func _pass_through() -> void:
+	if not is_inside_tree():
+		return
+	for p in get_tree().get_nodes_in_group("players"):
+		if p is PhysicsBody3D and p not in _passing and _flat_gap(p) < _clear_radius():
+			_passing.append(p)
+			add_collision_exception_with(p)
+
+
+func _tick_passing() -> void:
+	for p in _passing.duplicate():
+		if not is_instance_valid(p):
+			_passing.erase(p)
+		elif _flat_gap(p) >= _clear_radius():
+			_passing.erase(p)
+			remove_collision_exception_with(p)
+		elif _in_group and not p.is_dead():
+			_push_from(p, global_position)
+
+
+func _flat_gap(p: Node3D) -> float:
+	return Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
 
 
 # --- The mudwave (step 391) -------------------------------------------------------------------
