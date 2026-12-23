@@ -86,6 +86,8 @@ const DUNGEONS := {
 }
 
 var dungeon_id: StringName
+## The second floor it went on to (step 452, `for_floor`), &"" in the dungeon itself. The roll stays the dungeon's: its Aether Core, its own hazards.
+var floor_id: StringName = &""
 var mode: Enums.Mode = Enums.Mode.HARD
 var mods: Array[StringName] = []
 var curses: Array[StringName] = []
@@ -152,6 +154,25 @@ static func _shuffle(a: Array, rng: RandomNumberGenerator) -> void:
 		var t = a[i]
 		a[i] = a[j]
 		a[j] = t
+
+
+## The same run a floor further down (UnderTrip.go_down): the same modifiers and curses. A second floor has no event spots, so Restless halls becomes
+## Shuffled halls there (the same family and value).
+func for_floor(id: StringName) -> Distortion:
+	var d := Distortion.new()
+	d.dungeon_id = dungeon_id
+	d.floor_id = id
+	d.mode = mode
+	for m in mods:
+		d.mods.append(&"reshuffle" if m == &"event_every_spot" else m)
+	d.curses = curses.duplicate()
+	d.rerolled = true
+	return d
+
+
+## The records id of the place it is for.
+func place() -> StringName:
+	return floor_id if floor_id != &"" else dungeon_id
 
 
 func has(id: StringName) -> bool:
@@ -247,6 +268,8 @@ func empower(e: Enemy) -> void:
 		(e as SpireLeviathan).twist = boss_twist()
 	elif e is GloamMatriarch:
 		(e as GloamMatriarch).twist = boss_twist()
+	elif e is Knellborn:
+		(e as Knellborn).twist = boss_twist()
 	var t := pack_trait()
 	if t >= 0 and e.boss_rank == "":
 		e.gain_trait(t)

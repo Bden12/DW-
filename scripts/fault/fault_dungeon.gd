@@ -112,11 +112,14 @@ func _build_warden() -> void:
 	warden_room.enemy_spawned.connect(func(e):
 		FaultWardens.ready_for_fault(e, plan.warden, plan.twist)
 		if e is Solarch:
-			e.arena = court)
+			e.arena = court
+		if e is Knellborn:
+			e.set_arena(warden_room.position, warden_room.size * 0.5))
 	match warden().kind:   # the others bring their own floor
 		"Spire Leviathan": CrownChamber.build(self, warden_room.position, theme)
 		"Astrarch": star_map = StarMap.build(self, warden_room.position)
 		"Solarch": court = SunCourt.build(self, warden_room.position)
+		"Vesper": NadirDressing.circles(self, warden_room.position)   # its comets run on them
 		"Gloam Matriarch": BlightrootHollow.build_mere(self, warden_room.position)
 	rooms.append(warden_room)
 

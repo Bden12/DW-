@@ -179,11 +179,16 @@ func _along_paths() -> void:
 				break
 
 
+## The circles let into Vesper's floor, the two its comets run on among them (Vesper.COMET_RINGS); a Fault lays them in its Warden's hall.
+static func circles(parent: Node3D, c: Vector3) -> void:
+	for r in [[3.6, 0.08, NadirKit.gold()], [8.0, 0.07, NadirKit.silver()], [11.4, 0.13, NadirKit.gold()], [12.0, 0.06, NadirKit.silver()]]:
+		BellKit.ring(parent, r[0], r[1], r[2], c).scale.y = 0.25
+
+
 ## The hall Vesper keeps: a great compass let into the floor, silver and gold, and a roost of dead bells in each corner.
 func _boss_hall() -> void:
 	var c := layout.room_center("M")
-	for r in [[3.6, 0.08, NadirKit.gold()], [8.0, 0.07, NadirKit.silver()], [11.4, 0.13, NadirKit.gold()], [12.0, 0.06, NadirKit.silver()]]:
-		BellKit.ring(self, r[0], r[1], r[2], c).scale.y = 0.25
+	circles(self, c)
 	for i in 36:
 		var a := TAU * i / 36.0
 		BellKit.box(self, Vector3(0.1, 0.04, 0.8 if i % 9 == 0 else 0.4), NadirKit.silver(), c + Vector3(sin(a) * 10.9, -0.005, cos(a) * 10.9), Vector3(0, a, 0))
