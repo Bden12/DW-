@@ -106,6 +106,8 @@ const PEOPLE := {
 		"hello": "wave_small", "posture": {"lean": 0.04, "hp": 0.02}, "calm": 1.2, "lid": 0.14, "beat": true},
 	&"traveler": {"stands": [[L_LAMP, R_HIP], [L_LAMP]], "idles": ["lift_lamp", "scratch_head", "lift_lamp", "look_round"],
 		"hello": "wave_r", "posture": {"lean": 0.06, "hp": 0.04}, "calm": 1.0, "lid": 0.08},
+	&"marrow": {"stands": [[L_LAMP, R_HIP], [L_LAMP]], "idles": ["lift_lamp", "wipe_brow_r", "lift_lamp", "roll_shoulders"],
+		"hello": "nod_up", "posture": {"lean": 0.11, "hp": 0.08, "drop": 0.012}, "calm": 1.35, "lid": 0.14},
 }
 
 
@@ -186,6 +188,7 @@ const MOVES := {
 		[0.74, {"lh": Vector3(-0.07, 0.15, -0.27), "lc": 0.75, "brow": -0.4}, L_BEARD], [1.0, {}]]],
 	"lift_lamp": [4.2, [[0.18, {"lh": Vector3(-0.25, 0.2, -0.34), "hy": 0.35, "gaze": 0.0}, L_LAMP], [0.4, {"lh": Vector3(-0.3, 0.24, -0.32), "hy": 0.6, "twist": 0.25, "lean": 0.06, "gaze": 0.0, "brow": 0.5}, L_LAMP],
 		[0.66, {"lh": Vector3(-0.14, 0.22, -0.38), "hy": -0.45, "twist": -0.25, "lean": 0.06, "gaze": 0.0, "brow": 0.5}, L_LAMP], [1.0, {}]]],
+	"wipe_brow_r": [2.6, [[0.22, {"rh": Vector3(0.17, 0.42, -0.21), "rf": Vector3(-0.9, 0.3, 0.1), "rp": Vector3(-0.1, -0.2, 1.0), "hp": 0.06}, R_SCRATCH], [0.45, {"rh": Vector3(0.05, 0.43, -0.23), "rf": Vector3(-0.9, 0.3, 0.1), "rp": Vector3(-0.1, -0.2, 1.0), "hr": -0.08}, R_SCRATCH], [0.62, {"shrug": 0.02, "lean": -0.03, "hp": 0.1}], [1.0, {}]]],
 	"scratch_head": [2.8, [[0.2, {"hr": -0.12}, R_SCRATCH], [0.32, {"rh": Vector3(0.21, 0.48, -0.05), "rc": 0.75, "hr": -0.14}, R_SCRATCH], [0.44, {"hr": -0.14, "brow": -0.5}, R_SCRATCH],
 		[0.56, {"rh": Vector3(0.21, 0.48, -0.05), "rc": 0.75, "hr": -0.1}, R_SCRATCH], [0.74, {"shrug": 0.03, "brow": 0.8}], [1.0, {}]]],
 }

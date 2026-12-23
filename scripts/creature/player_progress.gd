@@ -92,11 +92,24 @@ var wager_pending: Dictionary = {}
 var fault_key := 0
 var fault_best := 0
 var fault_time := 0.0
+## Step 410: Faults closed inside the clock at Tuning.AETHERFORGE_TIER or higher; every 10th pays a themed cache.
+var fault_timed := 0
+## Step 418: the first, certain Pure Cut has been paid.
+var fault_pure := false
 ## Step 404 (GDD 20), the Lantern Deep: whether you have been down (the Realm Portal then takes you), the deepglass
 ## banked, and the deepest lampstead held.
 var deep_open := false
 var deepglass := 0
 var deep_best := 0
+## Step 409 (DeepShop): Marrow's upgrades (id -> rank), whether you have met him, and the quick slot each thing you throw
+## had on your last trip.
+var deep_ranks: Dictionary = {}
+var deep_met := false
+var deep_slots: Dictionary = {}
+## Step 413 (DeepChart): the seed your chart is drawn from (0: not drawn yet), the caves you hold on it, and glowmoss.
+var deep_seed := 0
+var deep_held: Array[int] = []
+var deep_moss := 0
 
 
 ## The Long Wager opens with the first Zenith Sovereign kill, on any mode.
@@ -229,3 +242,12 @@ func lab_open() -> bool:
 			if EnemyProfiles.family(String(k)) != &"":
 				return true
 	return false
+
+
+## Every piece of gear once, worn first (step 420): worn gear usually sits in the bag's list too.
+func all_gear() -> Array[GearItem]:
+	var out := equipment.pieces()
+	for g in inventory.gear:
+		if not out.has(g):
+			out.append(g)
+	return out

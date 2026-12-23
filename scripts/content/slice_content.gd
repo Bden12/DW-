@@ -1028,6 +1028,14 @@ static func disk(id: StringName) -> DiskDef:
 			d.kind = DiskDef.Kind.CURE
 			d.price = 500
 			d.description = "Removes burn, bleed, poison and other statuses"
+		&"glowseed":
+			d.display_name = "Glowseed"
+			d.kind = DiskDef.Kind.SEED
+			d.description = "Throw it: lights a %d m safe circle in the Lantern Deep, then burns down" % roundi(Tuning.DEEP_SEED.radius)
+		&"blast_cap":
+			d.display_name = "Blast Cap"
+			d.kind = DiskDef.Kind.CAP
+			d.description = "Throw it in the Lantern Deep: a short fuse, then a blast that breaks cracked seams and hurts enemies, never you"
 		&"gate_disk":
 			d.display_name = "Gate Disk"
 			d.kind = DiskDef.Kind.GATE

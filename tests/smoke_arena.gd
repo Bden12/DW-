@@ -2948,6 +2948,9 @@ var cr_key_seen := false
 var cr_laser_hits := 0
 var cr_sweep_seen := {}
 var cr_alarm_hooked := false
+var cr_alarm_max := {}            # step 411: wing -> seconds of its longest lockdown
+var cr_alarm_now := {}
+var cr_squad := 0
 ## Step 374: the Crucible's route passes no event spot on purpose, so whether the bot met an event was the roll's luck.
 ## It now walks by one that was rolled: four of the five spots are, so one of these two in the north wing always is.
 func _with_event_stop(route: Array, d: Crucible) -> Array:
@@ -2982,6 +2985,15 @@ func _crucible_phase(player: PlayerController) -> void:
 	if not cr_alarm_hooked:
 		cr_alarm_hooked = true
 		d.laser_hit.connect(func(_l, _p, _a): cr_laser_hits += 1)
+	# Step 411: the bot's walk raises too few pips on its own, so one real lockdown is called on the way back from generator 1.
+	var west: CrucibleAlarm = d.alarms[&"west"]
+	if d.started[0] and west.pods == 0 and not west.alarm.silenced and not west.alarm.in_lockdown() and west.player_inside() != null and not west.room_sealed():
+		west.alarm.pips = LabAlarm.MAX_PIPS - 1
+		west.alarm.raise()
+	cr_squad = maxi(cr_squad, west.squad.size())
+	for id in d.alarms:
+		cr_alarm_now[id] = cr_alarm_now.get(id, 0.0) + _last_delta if d.alarms[id].alarm.in_lockdown() else 0.0
+		cr_alarm_max[id] = maxf(cr_alarm_max.get(id, 0.0), cr_alarm_now[id])
 	explored = arena.hud.minimap.explored_share(d.layout.bounds())
 	if phase_frame == 30:
 		map_at_start = explored
@@ -3391,6 +3403,10 @@ func _crucible_checks() -> Dictionary:
 			cr_key_seen and d.key_door.is_open and door_opened,
 		"aetherworks dungeon: the security sweeps ran (%s) and the lasers hurt (%d hits)" % [cr_sweep_seen.keys(), cr_laser_hits]:
 			cr_sweep_seen.size() == 4 and cr_laser_hits >= 1,
+		"aetherworks dungeon: the alarm was raised, a lockdown was played through (squad of %d) and none stuck (pips, lockdowns, pods, longest s, boxes smashed: %s)" % [cr_squad, d.alarms.keys().map(func(id):
+				return [id, d.alarms[id].alarm.raised_total, d.alarms[id].alarm.lockdowns, d.alarms[id].pods, snappedf(cr_alarm_max.get(id, 0.0), 0.1), d.alarms[id].boxes.map(func(b): return b.broken)])]:
+			d.alarms.values().any(func(al): return al.alarm.raised_total >= 1) and d.alarms[&"west"].alarm.lockdowns >= 1 and cr_squad > 0
+				and cr_alarm_max.values().all(func(t): return t <= LabAlarm.LOCKDOWN + 1.0),
 		"aetherworks dungeon: the Trial of the Swarm ended (%s) and its chest was opened" % d.swarm_state:
 			d.swarm_state in ["won", "lost"] and d.swarm_chest != null and d.swarm_chest.opened,
 		"aetherworks dungeon: the Trial of the Grid's plates solved (%s)" % d.grid_plates.is_solved: d.grid_plates.is_solved,

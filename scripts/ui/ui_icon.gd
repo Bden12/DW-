@@ -6,7 +6,7 @@ extends Control
 
 const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "relic", "chip", "disk",
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade", "corrupt",
-	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
+	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "disk_seed", "disk_cap", "lamp", "moss", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
 	"st_bind", "st_blind", "st_rallied", "st_fortified", "st_hastened", "st_sundered", "st_hush",
 	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
@@ -124,6 +124,28 @@ func _draw() -> void:
 			draw_line(c + Vector2(-k * 0.25, -k * 0.95), c + Vector2(-k * 0.25, -k * 0.1), col, w)
 			draw_line(c + Vector2(k * 0.25, -k * 0.95), c + Vector2(k * 0.25, -k * 0.1), col, w)
 			draw_circle(c + Vector2(0, k * 0.4), k * 0.6, col)
+		"disk_seed":   # step 409: a seed in a claw, light coming off it
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k * 0.62), c + Vector2(k * 0.42, 0), c + Vector2(0, k * 0.55), c + Vector2(-k * 0.42, 0)]), col)
+			draw_arc(c + Vector2(0, k * 0.1), k * 0.72, 0.35, PI - 0.35, 12, col, w)
+			for a in [-2.45, -PI / 2.0, -0.7]:
+				draw_line(c + Vector2.from_angle(a) * k * 0.85, c + Vector2.from_angle(a) * k * 1.25, col, w)
+		"lamp":   # step 409: a lantern, its flame showing
+			draw_arc(c + Vector2(0, -k * 0.8), k * 0.3, PI, TAU, 10, col, w)
+			draw_line(c + Vector2(-k * 0.55, -k * 0.72), c + Vector2(k * 0.55, -k * 0.72), col, w * 1.3)
+			draw_polyline(PackedVector2Array([c + Vector2(-k * 0.45, -k * 0.66), c + Vector2(-k * 0.62, k * 0.7), c + Vector2(k * 0.62, k * 0.7), c + Vector2(k * 0.45, -k * 0.66)]), col, w)
+			draw_line(c + Vector2(-k * 0.75, k * 0.86), c + Vector2(k * 0.75, k * 0.86), col, w * 1.6)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k * 0.4), c + Vector2(k * 0.24, k * 0.15), c + Vector2(0, k * 0.45), c + Vector2(-k * 0.24, k * 0.15)]), col)
+		"moss":   # step 413: a tuft of glowmoss, three beads of light on stalks
+			for v in [Vector2(-0.6, -0.15), Vector2(0, -0.6), Vector2(0.6, -0.05)]:
+				draw_line(c + Vector2(v.x * 0.35, 0.75) * k, c + v * k, col, w)
+				draw_circle(c + v * k, k * 0.27, col)
+			draw_arc(c + Vector2(0, k * 0.95), k * 0.75, PI * 1.1, PI * 1.9, 12, col, w * 1.4)
+		"disk_cap":   # step 409: a squat iron pot, its fuse lit
+			draw_circle(c + Vector2(-k * 0.12, k * 0.3), k * 0.68, col)
+			draw_line(c + Vector2(k * 0.28, -k * 0.25), c + Vector2(k * 0.62, -k * 0.66), col, w * 1.4)
+			for a in [-2.0, -1.0, 0.0, 0.9]:
+				var at := c + Vector2(k * 0.72, -k * 0.78)
+				draw_line(at + Vector2.from_angle(a) * k * 0.14, at + Vector2.from_angle(a) * k * 0.44, col, w)
 		"disk_purge":   # something driven out: four arrowheads flying from an empty middle
 			for i in 4:
 				var d := Vector2.from_angle(TAU * i / 4.0 + PI / 4.0)

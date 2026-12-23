@@ -9,6 +9,7 @@ const STEAD_RADIUS := 11.0            # the lampstead's, once the beetle has lit
 
 ## Pieces you walk round: [radius, height] of their solid middle, at size 1.
 const SOLID := {"column": [0.75, 3.0], "hoist": [1.15, 2.0], "cart": [0.8, 1.1], "cart_wreck": [0.75, 0.9]}
+const SOLID_BOX := {"lamp_bench": Vector3(2.5, 1.6, 0.95)}      # those with a flat back: their size, standing out from z = 0
 const BAND := 6                       # rows of map to a strip of rock and dressing: what is off screen is not drawn
 
 var map := {}
@@ -113,6 +114,10 @@ func _dress() -> void:
 			_put(StringName(p[0]), at, deg_to_rad(p[3]), p[4])
 			if SOLID.has(p[0]):
 				_solid(at, SOLID[p[0]][0] * p[4], SOLID[p[0]][1] * p[4])
+			elif SOLID_BOX.has(p[0]):
+				_solid_box(at, deg_to_rad(p[3]), SOLID_BOX[p[0]])
+	if map.has("marrow"):
+		_points.append(place(map.marrow))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.seed
 	# Along the walls: fallen rock, stone teeth, props holding the roof.
@@ -179,6 +184,19 @@ func _solid(at: Vector3, radius: float, high: float) -> void:
 	shape.position.y = high * 0.5
 	body.add_child(shape)
 	body.position = at
+	add_child(body)
+
+
+func _solid_box(at: Vector3, yaw: float, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = Vector3(0, size.y * 0.5, size.z * 0.5)
+	body.add_child(shape)
+	body.position = at
+	body.rotation.y = yaw
 	add_child(body)
 
 

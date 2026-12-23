@@ -242,6 +242,7 @@ func _build_terminals() -> void:
 # --- The alarm -------------------------------------------------------------------------------
 func _build_alarm() -> void:
 	alarm = LabAlarm.new()
+	alarm.accepts = func(by: Node) -> bool: return by == null or field.is_ancestor_of(by)   # not the Crucible's Sentries (step 411)
 	add_child(alarm)
 	for cell in TRIPWIRES:
 		var h := LaserHazard.tripwire(_c(cell) - Vector3(0, 0, 2.5), PI * 0.5, 5.0)
@@ -263,7 +264,7 @@ func _build_alarm() -> void:
 func sentries_alive() -> int:
 	var n := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is Enemy and e.kind == "Sentry" and not e.is_dead():
+		if e is Enemy and e.kind == "Sentry" and not e.is_dead() and field.is_ancestor_of(e):
 			n += 1
 	return n
 
@@ -279,16 +280,7 @@ func _on_lockdown() -> void:
 
 ## The pod: a red circle for POD_WARN seconds, then the squad stands where it landed.
 func drop_pod(at: Vector3) -> MeshInstance3D:
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 3.1
-	tm.outer_radius = 3.3
-	ring.mesh = tm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.2, 0.15)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.2, 0.15)
-	ring.material_override = m
+	var ring := LabAlarm.pod_ring(3.2)
 	ring.position = at + Vector3(0, 0.08, 0)
 	field.add_child(ring)
 	var t := get_tree().create_timer(POD_WARN)

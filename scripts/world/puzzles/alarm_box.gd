@@ -53,6 +53,13 @@ func hit_by_segment(from: Vector3, to: Vector3, pad: float) -> bool:
 	return (rel - seg * t).length() <= 0.45 + pad and y > -0.2 and y < 2.0
 
 
+## A saved run laid back (step 411): smashed already, without the noise.
+func restore_broken() -> void:
+	broken = true
+	if _mat != null:
+		_paint()
+
+
 ## A blow. Returns true when this broke it.
 func strike() -> bool:
 	if broken:

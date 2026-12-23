@@ -710,8 +710,89 @@ def traveler():
     return P
 
 
+def marrow():
+    """Marrow the lampwright (step 409): old, stooped and broad in a tar-black apron, a brass helmet with a wick burning on its
+    brow, great pale side-whiskers, a rack of glowseed jars on the back and a lantern in the left hand."""
+    P = person(1.1, 0.95, skin="b98a6c", hair="d8d2c4", cloth="7a5a34", cloth2="26221f", trim="c8923e", pants="3a332c", boots="1f1b18",
+               iris="d8a050", leather="4a3524", glow=("ffb050", 0.4, 0, 1.0))
+    h = face(P, jaw=1.05, nose=1.45, cheeks=1.1, brow=1.25, smile=0.003, blush=0.45, wrinkles=True)
+    h.tint(blob((0.05, 1.57, -0.11), (0.03, 0.018, 0.04)), "4a3c34", 0.55, 0.02)                      # lamp soot
+    h.tint(blob((-0.03, 1.655, -0.12), (0.035, 0.014, 0.04)), "4a3c34", 0.45, 0.02)
+    brows(P, 1.8, 8, y=0.003)
+    bd = P.part("whiskers", 0.0058, 1900, "hair", beardw)
+    for sx in (1, -1):                                                                                # swept out past the jaw, chin bare
+        for i in range(4):
+            bd.add(curve([(0.108 * sx, 1.625 - 0.022 * i, -0.012 - 0.014 * i), (0.142 * sx, 1.575 - 0.024 * i, -0.03 - 0.014 * i),
+                          ((0.185 - 0.016 * i) * sx, 1.535 - 0.034 * i, -0.012 - 0.018 * i)], 0.026, 0.006, n=6), k=0.012, bone={"Head": 0.6, "Jaw": 0.4})
+        bd.add(curve([(0.004 * sx, 1.55, -0.14), (0.045 * sx, 1.547, -0.135), (0.1 * sx, 1.553, -0.095), (0.15 * sx, 1.585, -0.06)], 0.019, 0.006, n=6), k=0.007, bone="Head")
+        bd.add(curve([(0.1 * sx, 1.64, 0.04), (0.125 * sx, 1.58, 0.05), (0.118 * sx, 1.52, 0.065)], 0.03, 0.008, n=5), k=0.012, bone="Head")
+    ht = P.part("helmet", 0.0062, 2300, "gold", "Head")
+    ht.add(blob((0, 1.715, 0.012), (0.137, 0.105, 0.146)))
+    ht.carve(blob((0, 1.61, -0.02), (0.128, 0.075, 0.15)), "dark", k=0.006)
+    ht.add(brim((0, 1.69, 0.012), 0.12, lambda t: 0.183 + 0.012 * np.cos(t), lambda t: -0.012 + 0.0 * t, 0.0125, 0.02), k=0.014)
+    ht.add(torus((0, 1.703, 0.012), 0.137, 0.011), "leather", k=0.003)
+    ht.add(curve([(0, 1.735, -0.128), (0, 1.812, -0.062), (0, 1.826, 0.02), (0, 1.79, 0.11), (0, 1.72, 0.156)], 0.012, n=8), k=0.006)   # the comb
+    for i in range(6):
+        a = math.radians(30 + 60 * i)
+        ht.add(ball((0.126 * math.sin(a), 1.735, 0.012 - 0.134 * math.cos(a)), 0.0075), k=0.002)
+    ht.add(cyl((0, 1.752, -0.118), (0, 1.752, -0.172), 0.044, 0.008), "metal", k=0.004)               # the brow lamp
+    ht.add(torus((0, 1.752, -0.174), 0.043, 0.0075, (90, 0, 0)), "gold", k=0.002)
+    ht.add(limb((0, 1.79, -0.146), (0, 1.822, -0.15), 0.011, 0.007), "metal", k=0.004)
+    P.ball((0, 1.752, -0.168), (0.035, 0.035, 0.016), "glow", "Head", 12)
+    lp = P.part("loupe", 0.0042, 700, "gold", "Head")                                                 # a jeweller's glass over one eye
+    lp.add(cyl((0.043, 1.603, -0.118), (0.046, 1.6, -0.158), 0.026, 0.004))
+    lp.add(curve([(0.06, 1.612, -0.118), (0.1, 1.64, -0.08), (0.125, 1.685, -0.02)], 0.0045, n=5), "leather", k=0.002)
+    lp.carve(cyl((0.046, 1.6, -0.15), (0.047, 1.599, -0.17), 0.019, 0.002), "dark", k=0.002)
+    b = P.part("body", 0.0093, 5400, "cloth", torso)
+    legs(b, P, "pants", "boots", 1.06, boot_top=0.36, cuff="leather")
+    trunk(b, P, "cloth", belly=0.7)
+    b.add(skirt(1.02, 0.62, 0.148, 0.205, 0.92, 7, 0.012, seed=2.1, c=(0, -0.01)), k=0.02, bone=coatw)
+    b.add(blob((0, 1.16, -0.05), (0.158 * P.w, 0.16, 0.112)), "cloth2", k=0.006, bone=torso)          # the tarred apron
+    b.add(rbox((0, 0.76, -0.196), (0.135, 0.2, 0.013), 0.012, (-5, 0, 0)), "cloth2", k=0.02, bone=coatw)
+    b.paint(rbox((0, 0.575, -0.2), (0.16, 0.012, 0.06), 0, (-5, 0, 0)), "trim")
+    b.add(rbox((0.05, 0.84, -0.214), (0.052, 0.042, 0.009), 0.008, (-5, 0, 0)), "leather", k=0.004, bone=coatw)
+    for i in range(3):                                                                                # tools in its pocket
+        b.add(limb((0.022 + 0.027 * i, 0.85, -0.222), (0.02 + 0.03 * i, 0.925 + 0.016 * (i % 2), -0.226), 0.0065), ("metal", "gold", "leather")[i], k=0.002, bone=coatw)
+    belt(b, P, "leather", 0.955, 1.04, 0.024, "gold", 0.98, -0.02)
+    pouch(b, (0.175, 0.9, -0.03), 1.1, rot=(0, -70, 0))
+    pouch(b, (-0.175, 0.9, -0.03), 1.0, rot=(0, 70, 0))
+    arms(b, P, "cloth", 1.06, cuff="leather")
+    b.add(torus((0, 1.378, 0.01), 0.09, 0.034, (10, 0, 0)), "trim", k=0.012, bone={"Chest": 0.7, "Neck": 0.3})   # a wick-yellow scarf
+    b.add(limb((0.03, 1.35, -0.09), (0.055, 1.22, -0.16), 0.025, 0.017), "trim", k=0.008, bone="Chest")
+    hands(P, "cloth2", 1.14)
+    k = P.part("rack", 0.0078, 2600, "leather", "Chest")                                              # a frame of glowseed jars
+    for sx in (1, -1):
+        k.add(limb((0.155 * sx, 0.98, 0.215), (0.165 * sx, 1.66, 0.255), 0.0145))
+        k.add(curve([(0.1 * sx, 1.34, 0.19), (0.12 * sx, 1.41, 0.03), (0.118 * sx, 1.28, -0.13), (0.15 * sx, 1.09, -0.08), (0.15 * sx, 1.04, 0.18)], 0.016, n=6), k=0.004)
+    for y in (1.04, 1.3, 1.56):
+        k.add(rbox((0, y, 0.285), (0.175, 0.012, 0.075), 0.006), k=0.004)
+        k.add(limb((-0.17, y + 0.09, 0.352), (0.17, y + 0.09, 0.352), 0.0055), "gold", k=0.002)
+    k.add(cyl((-0.2, 1.7, 0.255), (0.2, 1.7, 0.255), 0.058, 0.018), "linen", k=0.008)                 # a bolt of wick cloth
+    k.add(torus((0.1, 1.7, 0.255), 0.059, 0.009, (0, 0, 90)), "dark", k=0.003, sym=True)
+    for y, xs in ((1.115, (-0.1, 0.01, 0.115)), (1.375, (-0.105, 0.1))):
+        for x in xs:
+            k.add(cyl((x, y + 0.048, 0.295), (x, y + 0.064, 0.295), 0.03, 0.005), "gold", k=0.003)
+            k.add(cyl((x, y - 0.062, 0.295), (x, y - 0.05, 0.295), 0.036, 0.004), "metal", k=0.003)
+            P.ball((x, y, 0.295), (0.036, 0.047, 0.036), "glow", "Chest", 10)
+    k.add(torus((0.0, 1.37, 0.31), 0.04, 0.013, (80, 0, 0)), "linen", k=0.003)                        # a coil of fuse
+    ln = P.part("lantern", 0.0048, 1000, "gold", "HandL")
+
+    def H(s):
+        return P.hand("L", s)
+    ln.add(H(torus((0.026, -0.115, 0), 0.026, 0.0052, (0, 0, 90))))
+    ln.add(H(cyl((0.026, -0.138, 0), (0.026, -0.165, 0), 0.041, 0.008)), k=0.004)
+    ln.add(H(cyl((0.026, -0.285, 0), (0.026, -0.308, 0), 0.05, 0.006)), k=0.003)
+    for i in range(4):
+        a = 0.785 + i * 1.571
+        x, z = 0.026 + 0.042 * math.cos(a), 0.042 * math.sin(a)
+        ln.add(H(limb((x, -0.16, z), (x, -0.29, z), 0.0055)), k=0.002)
+    c = H(ball((0.026, -0.225, 0), 0.02))
+    P.ball((c.lo + c.hi) / 2, (0.032, 0.048, 0.032), "glow", "HandL", 10)
+    return P
+
+
 BUILDERS = {f.__name__: f for f in (scout, scout_wren, scout_imre, traveler, keeper_disk, keeper_chip, keeper_armory,
-                                    keeper_arms, keeper_forge, keeper_shrine, keeper_modes, keeper_shard, keeper_curio)}
+                                    keeper_arms, keeper_forge, keeper_shrine, keeper_modes, keeper_shard, keeper_curio, marrow)}
 
 
 def main(ids):

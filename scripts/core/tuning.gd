@@ -637,6 +637,23 @@ const DEEP_HUSH := {"grace": 2.0, "rate": 1.0, "max": 10, "share": 0.008, "fade"
 const DEEP_LEVELS := Vector2i(14, 60)   # the first depth's enemy levels: they follow yours
 const DEEP_SEAM_GLASS := [3, 6]         # deepglass from a seam by the road, and out in a dark pocket
 const DEEP_TRIP_GLASS := 10             # for holding the lampstead
+## Step 409, Marrow's trade. What each of an upgrade's five ranks costs in deepglass: the first is about one good trip.
+const DEEP_PRICES := [50, 75, 105, 140, 180]
+const DEEP_LAMP := Vector2(9.0, 1.0)    # the beetle's circle, and metres a rank
+const DEEP_WARD := 0.1                  # share a rank takes off how fast the Hush builds
+## What you throw: deepglass each, how many you carry, how many he gives you when you meet.
+const DEEP_STOCK := {&"glowseed": {"price": 4, "carry": 3, "gift": 2}, &"blast_cap": {"price": 6, "carry": 2, "gift": 1}}
+const DEEP_SEED := {"radius": 6.0, "burn": 25.0, "burn_rank": 3.0}
+const DEEP_CAP := {"fuse": 1.1, "radius": 3.0, "radius_rank": 0.3, "power": 2.0, "power_rank": 0.3}   # power: x a weapon blow
+const DEEP_THROW := Vector3(2.0, 7.0, 11.0)     # metres: nearest, straight ahead, farthest
+const DEEP_THROW_GAP := 0.6                     # seconds between throws
+## Step 413, the Deep Chart. Glowmoss a trip costs: `base`, one more every other depth, and `walk` for each held cave the
+## beetle passes on the way. What the pack holds (and more a rank), what you start with, Marrow's price in deepglass,
+## and what region 1 gives: a bloom, a Spire chest, and a Rare, Elite or Super Elite.
+const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "start": 6, "price": 5, "bloom": 1, "chest": 2, "kill": [0, 1, 2, 3]}
+## What a depth adds: Overload levels a depth, the share more every find of deepglass pays, a rich vein's multiplier, and
+## what beating something big adds to the lampstead's glass.
+const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15}
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per
@@ -780,6 +797,7 @@ const PRIME_FODDER_EXP := 1.6
 const PRIME_MATERIAL_LEVELS := [3, 6, 8, 10]
 const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
+const PRIME_IMPRINT_CORES := 1          # Spire Cores to move a Prime onto another weapon of its type (step 420)
 const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
 const MOON_SEAL := &"moon_seal"               # the Lunarch's (step 330, R4-18): its seal, kept for the citadel door
 const ZERO_CORE := &"zero_core"               # Specimen Zero's (step 258, R3-17): held for evolutions
@@ -1637,6 +1655,15 @@ const FAULT_BONUS_CAP := 0.06
 const FAULT_TIER_SHARES := [0.2, 0.4]
 ## A Distorted clear on Nightmare is worth a key of its distortion value over this.
 const FAULT_KEY_DISTORT := 3
+## Step 410 (docs/PLAN-top-tier.md D3, D7): a Fault closed inside the clock at this tier or higher pays one Faultglass, and
+## every FAULT_CACHE_EVERY-th of them a themed cache: one Mythic in a theme you pick, always of FAULT_CACHE_GRADE.
+const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier 10 (GDD 09)
+const AETHERFORGE_COST := 5            # Faultglass
+const AETHERFORGE_BONUS := 0.25        # of the piece's own ATK or armor stats
+const FAULT_CACHE_EVERY := 10
+const PURE_CUT_TIER := 9               # 90% of the ceiling (step 418): the first timed Fault here pays a Pure Cut,
+const PURE_CUT_CHANCE := 0.05          # each later one this often
+const FAULT_CACHE_GRADE := Enums.Grade.OMEGA
 
 # --- The Long Wager (step 397; GDD 23) --------------------------------------------------------
 ## Every number here is a first guess: the owner's playtest and the balance pass set them.

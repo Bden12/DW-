@@ -255,6 +255,11 @@ func set_active(on: bool) -> void:
 	toggled.emit(on)
 
 
+## Starts a gate's cycle at the top of its quiet gap, whatever its offset (step 411: a lockdown wakes gates near you).
+func start_quiet() -> void:
+	_t = gate_period() - phase_offset
+
+
 ## Switches every laser in `tree` carrying `tag`. Returns how many changed.
 static func set_group_active(tree: SceneTree, p_tag: StringName, on: bool) -> int:
 	var n := 0

@@ -1713,6 +1713,26 @@ func _check_frenzy() -> void:
 		popup_text("FRENZY!", Color(1.0, 0.3, 0.2))
 
 
+## `at`, or the nearest spot to it on the way back to this enemy that is floor clear of the walls, or else one round it. Only a dungeon with
+## walls of no straight line says which floor is open (`open_at`: the Lantern Deep's caves); anywhere else, `at`.
+func _open_towards(at: Vector3) -> Vector3:
+	var place := get_parent()
+	if place == null or not place.has_method("open_at"):
+		return at
+	for k in 6:
+		var p := at.lerp(global_position, k / 5.0)
+		if place.open_at(p):
+			return p
+	var arm := at - global_position      # its back is to the wall: look round it, nearest to `at` first
+	for k in range(1, 13):
+		@warning_ignore("integer_division")
+		var turn := (k + 1) / 2 * (1.0 if k % 2 else -1.0) * PI / 6.0
+		var p := global_position + arm.rotated(Vector3.UP, turn)
+		if place.open_at(p):
+			return p
+	return global_position
+
+
 func _check_summon() -> void:
 	if variant != Enums.Variant.SUPER_ELITE or _summoned_once or hp > max_hp * EliteTraits.SUPER_SUMMON_HP:
 		return
@@ -1722,12 +1742,13 @@ func _check_summon() -> void:
 		var add := Enemy.new()
 		add.overload = overload
 		add.setup(kind, level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
+		add.can_leash = can_leash      # where nobody may wander off (a sealed room, a stop in the Deep), the helpers don't either
 		for g in get_groups():
 			if String(g).begins_with("room_"):
 				add.add_to_group(g)
 		get_parent().add_child(add)
 		var ang := TAU * i / EliteTraits.SUPER_SUMMON_COUNT
-		add.global_position = global_position + Vector3(cos(ang), 0, sin(ang)) * 2.5 * scale.x
+		add.global_position = _open_towards(global_position + Vector3(cos(ang), 0, sin(ang)) * 2.5 * scale.x)
 		summoned.emit(add)
 
 

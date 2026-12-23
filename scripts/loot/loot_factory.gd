@@ -114,6 +114,12 @@ static func roll_affix(rng: RandomNumberGenerator, grade: int, lean_stats: Array
 	return {"kind": "crit", "key": 0, "value": Tuning.AFFIX_STAT_BASE.crit * (1.0 + grade * 0.25)}
 
 
+## A new affix for `g`: its family's lean, and always top size on a Pure-cut piece (step 418).
+static func affix_for(rng: RandomNumberGenerator, g: GearItem) -> Dictionary:
+	var a := roll_affix(rng, g.grade(), _lean_stats(g), _lean_res(g))
+	return PureCut.topped(a, g.grade()) if g.pure else a
+
+
 ## Makes sure gear resists `elem`: its first resistance affix turns to it, or (with none) it gains
 ## one, worth what a rolled resistance affix of its grade would be.
 static func lean_affix(rng: RandomNumberGenerator, g: GearItem, elem: Enums.Element) -> void:

@@ -10,17 +10,40 @@
 > Leviathan's hall, then by the Realm Portal. The Glimmerwick walks you through two stops to a last stand at the
 > lampstead. Seams, waylamps you light, sleepers in the dark pockets, a cache behind a cracked seam. Fall or leave
 > early and you keep half the deepglass. Numbers: `Tuning.DEEP_*`. **Not yet:** the glowmoss cost (nothing drops or
-> sells it, so it would lock the mode; it comes with Marrow), anything to spend deepglass on, the chart, deeper depths.
+> sells it, so it would lock the mode; it comes with the chart, and so does the Moss pack), the chart, deeper depths.
 >
 > **Generated caves (step 408).** Until you first hold a lampstead you get the hand-made cave (`DeepMap.first`); every trip
 > after that is drawn from a seed (`DeepMap.make(seed, depth)`), and the same seed is always the same trip. How:
-> `DeepSections` holds hand-made sections as text maps (3 arrivals, 4 galleries, 4 caverns, 4 side workings, 4 lampsteads).
+> `DeepSections` holds hand-made sections as text maps (3 arrivals, 4 galleries, 4 caverns, 4 side workings, 3 lampsteads).
 > The seed picks a chain of them, mirrors some, **weathers** each (corners fallen in, alcoves worn out), then places lamps,
 > seams, sleepers, caches, moss and water by rule. `DeepFights` rolls what attacks. Two stops at depths 1-4, three at 5-8,
 > four after. To add a section: add it to `DeepSections`; `tests/unit/test_step408.gd` builds 150 trips and says what is
 > wrong with it. See one with `SEED=12 tools/sh/render.sh screenshot_deep out.png plan`. A whole depth 1 map holds about
 > 50-55 deepglass (for Marrow's prices).
+>
+> **Marrow's shop (step 409).** Marrow stands at a bench at the foot of the shaft, where every trip begins, by a lamp that
+> never goes out. He is a place in the arrival section (`"marrow"`, `"lamp_bench"`), so he moves with the cave. Four
+> upgrades of five ranks at **50, 75, 105, 140, 180** deepglass (owner's rule: an early rank is about one good trip), and
+> glowseeds (4) and blast caps (6) to throw. The first time you meet he gives you two seeds and a cap. Rules: `DeepShop`;
+> numbers: `Tuning.DEEP_PRICES`, `DEEP_STOCK`, `DEEP_SEED`, `DEEP_CAP`; throwing: `DeepDungeon.throw`, `DeepThrown`. Only
+> banked deepglass spends, so what a trip finds is spent before the next one.
+> **Quick slots:** seeds and caps are `DiskDef`s thrown from the quick slots, outside the shared disk cooldown. Going
+> down they take the slots you last gave them, or empty ones; back in camp your own slots return (`Inventory.camp_quick`).
 > Check it with `tools/deep_check.gd` (`-- run`, `-- fall`, `-- gen 1 2`); look at it with `tools/screenshot_descent.gd`.
+>
+> **The Deep Chart (step 413).** `DeepChart` (rules) and `DeepChartView` (the page) are the map you choose your road from: 12 depths,
+> three or four caves a depth, drawn once per player from a seed and saved. It opens from the Realm Portal, the Spire's shaft and
+> a held lampstead; Marrow has a copy to look at. A cave is the same cave every time (its seed comes from the chart).
+> - **Reach:** you can try any cave next to one you hold; one further shows its kind; the rest is a glimmer.
+> - **Kinds:** old road; cache (a second chest at the end); rich vein (seams pay half again); something big (from depth 3: a Super
+>   Elite leads the last stand, 15 more deepglass); great lamp (exactly one each at depths 3, 6 and 9).
+> - **Glowmoss:** a trip costs 2, one more every other depth, and 1 for each held cave the beetle walks through from the nearest
+>   great lamp or the shaft. Your first trip is free. Saltmere gives it once you have been down (bloom 1, Spire chest 2, Rare / Elite /
+>   Super Elite 1 / 2 / 3); Marrow sells it for 5 deepglass. The pack holds 12, 4 more a rank of Moss pack.
+> - **Pressing on:** at a held lampstead, feed the beetle to go straight to a cave next to it: the walk is free and the deepglass is banked.
+> - **Depth:** half an Overload level a depth (depth 11: Overload 5), enemy level +1, and 10% more deepglass.
+> - **Not built:** biomes, hazard and colossus caves (with the biomes), the Drowned Gate at 12 (shown, sealed).
+> Check: `tools/deep_check.gd -- chart`. All numbers (`Tuning.DEEP_MOSS`, `DEEP_DEPTH`) are first estimates.
 
 Under the Drowned Spire, an old flooded mine runs out beneath the sea. It's the only road to the
 next region. The mine is pitch dark, and the dark itself hurts. You go down behind a **Glimmerwick**,
@@ -56,7 +79,7 @@ Only the general mechanic carries over. The names, creatures, art and progressio
 
 ## The run
 1. **Getting in.** After the Spire Leviathan falls, a cracked floor in its arena opens a shaft down.
-   At its foot is the **Deep Camp**, a small rest stop that has:
+   At its foot is the **Deep Camp**, a small rest stop that has (built: Marrow, step 409; the beetle waits beside him):
    - the delver NPC, **Marrow the lampwright**;
    - the Glimmerwick's pen;
    - a waystone (fast travel from the Frontier Camp's Realm Portal once reached).
@@ -100,7 +123,7 @@ It follows the hazard rules (GDD 14), so it's fair:
 ## Tools: flares and blast caps
 - **Glowseeds** (flares): throw one to light a 6 m circle for 25 s. You carry a few (upgradable).
   For side passages, or a fight that spills out of the beetle's light.
-- **Blast caps** (explosives): thrown, then a short fuse with a red ring. They break **cracked
+- **Blast caps** (explosives): thrown, then a 1.1 s fuse with a **blue** ring (it can never hurt you, and red means danger). They break **cracked
   seams** (side caches, shortcuts) and hurt enemies, but not you (players only).
 - Both are bought from Marrow with deepglass, the same currency as the upgrades. That's the
   reference's deliberate temptation: spend now for safety and loot, or save for a permanent upgrade.
@@ -109,10 +132,10 @@ It follows the hazard rules (GDD 14), so it's fair:
 | Upgrade | Effect per rank (5 ranks each) |
 |---|---|
 | Lamp | the beetle's light radius +1 m |
-| Moss pack | carry more glowmoss |
+| Moss pack | carry 4 more glowmoss (12 at first) |
 | Hush ward | Hush stacks build 10% slower |
 | Seed pouch | +1 glowseed carried, +3 s burn |
-| Cap belt | +1 blast cap carried, bigger blast |
+| Cap belt | +1 blast cap carried, bigger blast (3 m, +0.3 m; twice a weapon blow, +0.3) |
 
 ## Depth
 - **Depth** is the chart's row. Each depth adds enemy level and an Overload-style multiplier (HP,
@@ -144,10 +167,10 @@ It follows the hazard rules (GDD 14), so it's fair:
    - Hush stacks as a status;
    - a stop ambush; glowmoss cost.
 2. **Step B: the chart and segments.**
-   - `DeepChart` (seeded node grid, saved);
+   - `DeepChart` (seeded node grid, saved) *(built, step 413; biomes are next)*;
    - segments stitched from `TileLayout` chunks per biome;
    - side passages, deepglass seams, cracked seams with caches; waypoints.
-3. **Step C: Marrow and the economy.** The Deep Camp, upgrades, glowseeds and blast caps,
+3. **Step C: Marrow and the economy.** The Deep Camp, upgrades, glowseeds and blast caps *(built, step 409)*,
    glowmoss drops in region 1, depth scaling and loot.
 4. **Step D: the Drowned Gate and the Lode Warden.** The dungeon, the boss (GDD 18), and the unlock
    into region 2's field (needs region 2's field to exist; until then the tunnel ends at a sealed
