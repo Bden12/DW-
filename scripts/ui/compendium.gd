@@ -90,6 +90,8 @@ static func enemy_numbers(kind: String, level: int, mode: Enums.Mode, variant: E
 		at.hp *= Tuning.MATRIARCH_HP_MULT
 	elif kind == "Lode Warden":
 		at.hp *= Tuning.LW_HP_MULT
+	elif kind == "Wickgulper":
+		at.hp *= Tuning.WG_HP_MULT
 	var dmg: float = m.dmg * Difficulty.mode_dmg_mult(mode) * Difficulty.elite_dmg_mult(variant, mode)
 	if not boss:
 		dmg *= Tuning.regular_dmg(level)

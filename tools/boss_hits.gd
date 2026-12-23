@@ -54,6 +54,10 @@ func _initialize() -> void:
 		_warden()
 		quit(0)
 		return
+	if OS.get_cmdline_user_args().has("boss=gulper"):
+		_gulper()
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("boss=solarch"):
 		_solarch()
 		quit(0)
@@ -129,6 +133,27 @@ func _warden() -> void:
 			for k: String in Tuning.LW_BLOWS:
 				line.append("%s %.0f%%" % [k, boss.blow_on(pc, Tuning.LW_BLOWS[k], Enums.Element.GROUND) / pc.stats.hp * 100.0])
 			print("%s kit, %s: Lv %d (HP %d) vs Lv %d (HP %d): %s" % [at[0], Enums.MODE_NAMES[m], p.level, pc.stats.hp, lv, boss.max_hp, ", ".join(line)])
+			boss.free()
+			pc.free()
+
+
+## The Wickgulper (step 474; `-- boss=gulper`): each blow at depths 20 and 40, on the later regions' kits. Target: as the Lode Warden's.
+func _gulper() -> void:
+	for at: Array in [["aetherworks", 48, 20], ["skyreach", 58, 20], ["skyreach", 60, 40]]:
+		for m in [Enums.Mode.NORMAL, Enums.Mode.NIGHTMARE]:
+			var p := SaveService.load_progress("res://tests/fixtures/%s_entry.json" % at[0])
+			p.level = at[1]
+			var pc := PlayerController.new()
+			pc.setup(p, SliceContent.form(p.form_id))
+			pc.recompute_stats(true)
+			var lv := Difficulty.enemy_level(Tuning.DEEP_LEVELS.x + int(at[2]) - 1, Tuning.DEEP_LEVELS.y, p.level, m) + 3
+			var boss := Wickgulper.new()
+			boss.overload = DeepChart.overload(at[2])
+			boss.setup("Wickgulper", lv, Enums.Variant.NORMAL, 7, m)
+			var line := PackedStringArray()
+			for k: String in Tuning.WG_BLOWS:
+				line.append("%s %.0f%%" % [k, boss.blow_on(pc, Tuning.WG_BLOWS[k], Enums.Element.DARK) / pc.stats.hp * 100.0])
+			print("%s kit, depth %d, %s: Lv %d (HP %d) vs Lv %d (HP %d): %s" % [at[0], at[2], Enums.MODE_NAMES[m], p.level, pc.stats.hp, lv, boss.max_hp, ", ".join(line)])
 			boss.free()
 			pc.free()
 

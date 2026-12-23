@@ -43,7 +43,8 @@ func _ready() -> void:
 	for s: Vector2 in map.stops:
 		halts.append(road.get_closest_offset(place(s)))
 	beetle.set_road(road, halts, light)
-	beetle.arrived.connect(light_stead)
+	if not map.has("lair"):      # a colossus has to be beaten first (DeepDungeon._win)
+		beetle.arrived.connect(light_stead)
 
 
 func _exit_tree() -> void:

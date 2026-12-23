@@ -24,7 +24,8 @@ func test_no_road_and_no_other_cave_changes() -> void:
 		var ids := c.keys().filter(func(i: int) -> bool: return c[i].depth <= 45)      # another test may have drawn it deeper
 		ids.sort()
 		var all := ids.map(func(i: int) -> Array:
-			return [i, "road" if c[i].kind == DeepChart.HAZARD else String(c[i].kind), Array(c[i].links).filter(func(k: int) -> bool: return k < 460)])
+			var kind: StringName = c[i].get("was", c[i].kind)      # step 474 gave one cave of every tenth row to the colossus
+			return [i, "road" if kind == DeepChart.HAZARD else String(kind), Array(c[i].links).filter(func(k: int) -> bool: return k < 460)])
 		eq(hash(var_to_str(all)), BEFORE[s], "chart %d, but for old roads gone bad" % s)
 
 
