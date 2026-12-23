@@ -1,0 +1,113 @@
+extends SceneTree
+## Renders a second floor (step 427, docs/PLAN-knellborn.md) from the game camera, several views in one run:
+##   tools/sh/render.sh screenshot_under <out_dir> <region key> <view>[,<view>...]
+##   view: a room's letter on the floor's map (Q H P C ...), `X+dx+dz` off its middle, `stair` (the way down in the boss hall above),
+##   `locks` / `lockslow` (the Belfry's tides), `boss` (the Knellborn waking), `knell` (mid-Knell).
+##   DIST=26 PITCH=50 pull the camera back. Enemies are kept out of every view but the boss's.
+
+var arena: Node
+var out_dir := ""
+var region := "saltmere"
+var views: PackedStringArray = []
+var at_view := -1
+var t := 0
+var ready_ := false
+var boss: Knellborn
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	out_dir = args[0]
+	region = args[1] if args.size() > 1 else region
+	views = (args[2] if args.size() > 2 else "Q").split(",")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var p := SaveService.load_progress("res://tests/fixtures/%s_entry.json" % ("spire" if region == "saltmere" else region))
+	p.modes_unlocked.append(Enums.Mode.HARD)
+	p.mode = Enums.Mode.HARD
+	p.level = 58
+	var scratch := "user://under_shot_%d.json" % OS.get_process_id()
+	SaveService.save(p, scratch)
+	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.save_path = scratch
+	root.add_child(arena)
+
+
+func _process(_delta: float) -> bool:
+	var player: PlayerController = arena.player
+	t += 1
+	if player == null or t < 3:
+		return t > 5000
+	player.max_hp = maxf(player.max_hp, 1.0e7)
+	player.hp = player.max_hp
+	if not ready_:
+		ready_ = true
+		arena.travel_to_region(player, RegionDef.by_key(region).id)
+		arena.enter_dungeon(player)
+		arena.dungeon.run.start()
+		arena.dungeon.open_portal()
+		var s := UnderTrip.open_stair(arena)
+		if views[0] == "stair":
+			at_view = 0
+			t = 10
+			_put(player, s.global_position + Vector3(3.0, 0, 5.0))
+			return false
+		UnderTrip.go_down(arena, player)
+		_next(player)
+		return false
+	var v := views[at_view]
+	if v not in ["boss", "knell"]:
+		for e in arena.get_tree().get_nodes_in_group("enemies"):
+			if e.global_position.distance_to(player.global_position) < 40.0:
+				e.queue_free()
+	elif boss == null:
+		for e in arena.get_tree().get_nodes_in_group("enemies"):
+			if e is Knellborn:
+				boss = e
+	if v == "knell" and boss != null and boss.knell == null and t == 200:
+		boss.hp = boss.max_hp * 0.6
+	var wait := 28
+	if v == "boss":
+		wait = 190
+	elif v == "knell":
+		wait = 100000 if boss == null or boss.knell == null else mini(t, 700)
+		if boss != null and boss.knell != null and _knell_t < 0:
+			_knell_t = t
+		wait = 1600 if _knell_t < 0 else _knell_t + 150
+	if t < wait:
+		return false
+	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, v])
+	print("saved %s at %s" % [v, player.global_position])
+	if at_view + 1 >= views.size():
+		return true
+	if v == "stair":
+		UnderTrip.go_down(arena, player)
+	_next(player)
+	return false
+
+
+var _knell_t := -1
+
+
+func _put(player: PlayerController, at: Vector3) -> void:
+	player.global_position = at + Vector3(0, 0.1, 0)
+	player.snap_visual()
+	if OS.get_environment("DIST") != "":
+		arena.rig.distance = float(OS.get_environment("DIST"))
+		arena.rig.pitch_degrees = float(OS.get_environment("PITCH")) if OS.get_environment("PITCH") != "" else 45.0
+
+
+func _next(player: PlayerController) -> void:
+	at_view += 1
+	t = 3
+	var v := views[at_view]
+	var f: UnderFloor = arena.dungeon
+	match v:
+		"boss", "knell":
+			_put(player, f.boss_centre() + Vector3(0, 0, 9))
+		"locks", "lockslow":
+			if v == "lockslow":
+				f.locks.turn()
+			_put(player, f.locks.global_position + TideLocks.ISLES["middle" if v == "locks" else "south"] + Vector3(0, 0, 1))
+		_:
+			var parts := v.split("+")
+			_put(player, f.layout.room_center(parts[0]) + (Vector3(float(parts[1]), 0, float(parts[2])) if parts.size() > 2 else Vector3(0, 0, 3)))

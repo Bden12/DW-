@@ -360,6 +360,10 @@ const KB_GAP := [1.3, 1.3, 1.05, 0.85]
 ## The Knell: three tolls, the first KB_KNELL_RAISE s after it begins, KB_KNELL_GAP s apart. The shell holds KB_KNELL_SHELL of its max
 ## HP (x KB_KNELL_THIN with the bell piece broken) and takes KB_KNELL_STATUS more a different status, KB_KNELL_STATUS_MAX of them. Not
 ## broken, the last toll takes KB_KNELL_SHARE[phase] of a player's max HP, on every mode.
+const KB_WRONG_BELL := 0.08             # a wrong bell of the Peal: its low ring, a share of max HP (x the mode, as every hazard)
+const KB_ROPE_TIME := 20.0              # seconds the Bell Rope holds its grille open
+const KB_SHARD_HITS := 200              # a Bell Shard: the held weapon type's tech, as this many hits on the Knellborn that dropped it
+const KB_FLOOR_LEVELS := 3              # the under-floors' enemies stand this many levels over the floor above
 const KB_KNELL_RAISE := 2.0
 const KB_KNELL_GAP := 2.7
 const KB_KNELL_TOLLS := 3

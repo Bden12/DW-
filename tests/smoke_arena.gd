@@ -40,7 +40,7 @@ extends SceneTree
 const MAX_GAME_SECONDS := 1500.0
 ## A --region run's own cap (game seconds) by start point: the route is short, so a run that is still
 ## going well past it is stuck. Raise a point's cap when its route grows.
-const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0, "citadel": 2400.0, "orrery": 1500.0}
+const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0, "citadel": 2400.0, "below": 1500.0, "orrery": 1500.0}
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
 ## The Hard hidden room (_hard_phase): game seconds without progress that fail it, and its cap whatever happens.
@@ -73,7 +73,7 @@ var region_key := _flag_value("--region")
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var _fwp_base := 0   # --at wpN: the route was cut to start at this waypoint
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
-const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star", "citadel", "orrery"]
+const REGION_STARTS := ["below", "field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star", "citadel", "orrery"]
 ## --at stand (step 258, R3-17): the boss start with a mortal bot that only stands and hits (no prisms, no dodging):
 ## Specimen Zero must win that one (D12: standing still to trade blows loses).
 var zero_stand := region_at == "stand"
@@ -309,7 +309,7 @@ var _hunt_name := ""
 static func _region_run() -> bool:
 	var a := OS.get_cmdline_user_args()
 	var i := a.find("--region")
-	return i >= 0 and i + 1 < a.size() and String(a[i + 1]) != "saltmere"
+	return i >= 0 and i + 1 < a.size() and (String(a[i + 1]) != "saltmere" or a.has("below"))   # the Belfry is its own start
 
 
 ## The value after a `--flag` on the command line ("" if the flag is absent or last).
@@ -368,6 +368,8 @@ func _initialize() -> void:
 		SaveService.save(entry, SMOKE_SAVE)   # a scratch copy: the run autosaves over it
 	if _region_run():
 		var fx := RegionDef.by_key(region_key).entry_fixture()
+		if region_at == "below" and region_key == "saltmere":
+			fx = SPIRE_ENTRY_FIXTURE
 		var entry := SaveService.load_progress(fx)
 		if entry == null:
 			print("FAIL --region %s: no entry fixture %s" % [region_key, fx])
@@ -395,6 +397,8 @@ func _initialize() -> void:
 ## unless named), in that row's mode, e.g. `--spire --stage hard`. `--line magmaul` for the other form, `--lv N` moves the level.
 func _stage_entry(p: PlayerProgress) -> void:
 	var want := _flag_value("--stage").split(":")
+	if region_at == "below" and want[0] == "":
+		want = PackedStringArray(["hard"])   # step 427: the second floors open on Hard
 	var s := BuildStages.stage(StringName(want[0]))
 	if s.is_empty():
 		return
@@ -559,6 +563,12 @@ func _camp_phase(player: PlayerController) -> void:
 		region_spawn_ok = region_spawn_ok and is_instance_valid(arena.field) and arena.zone == "field" \
 			and arena.field.contains(player.global_position) and arena.region == RegionDef.by_key(region_key).id
 		_hook_region()
+		print("start: region_at %s, spawn ok %s" % [region_at, region_spawn_ok])
+		if region_at == "below" and region_spawn_ok:   # step 427: the second floor, by the stair in the dungeon's boss hall
+			_under = SmokeUnder.new()
+			_under.start(self, player)
+			next_phase("dungeon")
+			return
 		if region_at == "moon" and region_spawn_ok:   # step 323 (R4-17): the Moonwell Sanctum from the entry fixture
 			_start_at_moonwell(player)
 			next_phase("dungeon")
@@ -1077,7 +1087,13 @@ func _pull_latch(player: PlayerController, latch: Node3D) -> void:
 
 # --- The Drowned Spire ---------------------------------------------------------------------------
 
+var _under: SmokeUnder   # step 427: --at below
+
+
 func _dungeon_phase(player: PlayerController) -> void:
+	if _under != null:
+		_under.step(player, _last_delta)
+		return
 	var d: DrownedSpire = null
 	if is_instance_valid(_first_dungeon):
 		if _first_dungeon is BlightrootHollow:

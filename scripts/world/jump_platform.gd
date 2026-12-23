@@ -488,6 +488,9 @@ func _build() -> void:
 	if skin == "fen" and kind in [Kind.CRUMBLE, Kind.VENT]:
 		_build_cap(depth)
 		return
+	if skin in ["bronze", "slate", "isle"]:
+		_build_float(depth)
+		return
 	var body_col := STONE
 	var top_col := MOSS
 	match kind:
@@ -557,6 +560,32 @@ func _build() -> void:
 		_puff = _part(puff, pm)
 		_puff.position.y = 1.2
 		_puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The Tide Locks' floats and isles (step 427): bronze ones are drums, stone ones square blocks, so the shape tells them apart as well
+## as the colour; an isle is a stub of the tower with a bronze kerb.
+func _build_float(depth: float) -> void:
+	if skin == "bronze":
+		var drum := CylinderMesh.new()
+		drum.top_radius = size.x * 0.56
+		drum.bottom_radius = size.x * 0.4
+		drum.height = depth
+		drum.radial_segments = 16
+		_part(drum, EnvMaterials.shader_material(BellKit.BRONZE_SHADER, {"glow": 0.0, "shade": 1.15})).position.y = -depth * 0.5
+		BellKit.ring(_mesh_root, size.x * 0.52, 0.07, EnvMaterials.flat(Color(0.72, 0.54, 0.3), Color(0.8, 0.55, 0.25), 0.12, 0.5), Vector3(0, 0.01, 0))
+		BellKit.ring(_mesh_root, size.x * 0.27, 0.035, EnvMaterials.flat(Color(0.62, 0.46, 0.26), Color.BLACK, 0.0, 0.5), Vector3(0, 0.005, 0))
+		return
+	var stone := EnvMaterials.stone_wall(Color(0.42, 0.46, 0.5), Color(0.13, 0.26, 0.22), BellKit.AETHER, 0.0, 0.0, 3 if skin == "isle" else 0)
+	var block := BoxMesh.new()
+	block.size = Vector3(size.x, depth, size.z)
+	_part(block, stone).position.y = -depth * 0.5
+	var rim := EnvMaterials.flat(Color(0.5, 0.41, 0.25)) if skin == "isle" else EnvMaterials.flat(Color(0.66, 0.7, 0.74))
+	for side in 4:
+		var along := side < 2
+		var s := -1.0 if side % 2 == 0 else 1.0
+		var b := BoxMesh.new()
+		b.size = Vector3(size.x if along else 0.16, 0.08, 0.16 if along else size.z)
+		_part(b, rim).position = Vector3(0.0 if along else s * (size.x - 0.16) * 0.5, 0.0, s * (size.z - 0.16) * 0.5 if along else 0.0)
 
 
 ## Lab floor grating: dark slats across the top (a shape cue that this floor gives way).

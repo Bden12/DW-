@@ -315,6 +315,8 @@ func zone_band(m: int = -1) -> Vector2i:
 ## A region with several dungeons (region 4, step 324): which one is built next (`DungeonDef.key`: sun, moon, star,
 ## citadel). Set it before `build_dungeon` / `travel_to_region`; "" means the region's one dungeon (regions 1-3).
 var dungeon_key := ""
+## The entry level a second floor takes over from the one above (step 427, UnderTrip); 0: the player's own.
+var carry_level := 0
 
 
 ## The DungeonDef the key names in the current region (null for a one-dungeon region or no key).
@@ -554,6 +556,9 @@ func _on_gate_requested(p: PlayerController) -> void:
 		return
 	if in_fault():
 		hud.message("The Gate Disk can't open here. Leave through the way out, or from the menu.", 4.0)
+		return
+	if is_instance_valid(dungeon) and dungeon is UnderFloor:
+		hud.message("The Gate Disk can't open this deep. The way out leads to camp.", 4.0)
 		return
 	if region == &"" or not is_instance_valid(dungeon):
 		hud.message("You're already in camp.", 3.0)
@@ -816,6 +821,8 @@ func build_dungeon() -> void:
 		dungeon.queue_free()
 		for e in get_tree().get_nodes_in_group("enemies"):
 			e.remove_from_group("enemies")
+	if dungeon_key == UnderTrip.KEY:
+		dungeon_key = ""   # a rebuilt region starts at its upper floor
 	build_field()
 	if current_dungeon_script() == null:   # a region whose dungeon is not built yet (field only)
 		dungeon = null
@@ -850,9 +857,12 @@ func _make_dungeon() -> void:
 	var built_band := current_def().dungeon_band_for_key(dungeon_key, dungeon.mode)
 	dungeon.zone_min = built_band.x
 	dungeon.zone_max = built_band.y
-	dungeon.entry_level = Difficulty.entry_level(progress.level, dungeon.mode)
+	dungeon.entry_level = carry_level if carry_level > 0 else Difficulty.entry_level(progress.level, dungeon.mode)
+	carry_level = 0
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
+	if dungeon is UnderFloor:
+		UnderTrip.made(self, dungeon)
 	dungeon.room_sealed.connect(_on_room_sealed)
 	dungeon.room_cleared.connect(_on_room_cleared)
 	dungeon.enemy_spawned.connect(_track_enemy)
@@ -907,7 +917,7 @@ func _make_dungeon() -> void:
 			return
 		menu.footer = Callable()
 		menu.ask(question, "", "Yes", "Not yet", func(): _place(p, at)))
-	dungeon.exit_requested.connect(ask_leave_dungeon)
+	dungeon.exit_requested.connect(func(p): UnderTrip.ask_leave(self, p) if dungeon is UnderFloor else ask_leave_dungeon(p))
 	if dungeon.events:
 		var ev_host := dungeon.events
 		ev_host.event_started.connect(func(_k, text, _at): hud.message(text, 6.0))
@@ -1285,6 +1295,8 @@ func _timer_text() -> String:
 		heading = "%s (Overload %d)" % [title, dungeon.overload]
 	if is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING:
 		var line := "%s  %s\nBest %s" % [heading, DungeonRun.format_time(dungeon.run.elapsed), best]
+		if dungeon is UnderFloor and (dungeon as UnderFloor).status_text() != "":
+			line += "\n" + (dungeon as UnderFloor).status_text()
 		if dungeon.distortion:
 			line += "\n" + dungeon.distortion.short_line()
 		return line
@@ -1504,7 +1516,9 @@ func _track_enemy(e: Enemy) -> void:
 		e.summoned.connect(_track_enemy)
 	if e.boss_rank != "":
 		hud.boss = e
-		if e is SpireLeviathan:
+		if e is Knellborn:
+			UnderTrip.track(self, e)
+		elif e is SpireLeviathan:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
 				hud.message(
@@ -1615,7 +1629,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.has_meta(&"den") and e.module_broken:   # the burst sac: a trophy
 		drop_item(e.global_position, {"type": "material", "item": Tuning.DEN_TROPHY, "name": "Den trophy",
 			"color": Color(0.75, 0.5, 0.25)})
-	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
+	var at: Vector3 = (e as Knellborn).drop_point() if e is Knellborn else (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
 		(e as Solarch).drop_point() if e is Solarch else (
@@ -1778,6 +1792,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
+	UnderTrip.after_kill(self, e, drops, at)   # step 427: a Knellborn's purse; the stair to the second floor
 	if e.boss_rank == "boss" and is_instance_valid(dungeon) and dungeon.distortion:
 		_distorted_boss_core(dungeon.distortion, at)
 	# Step 206 (grind pass): a boss's own unique relics, rare, with a pity; never from a kill that pays nothing.
@@ -1864,6 +1879,8 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 			if is_instance_valid(dungeon):
 				dungeon.run.add_key(item.item)
 			hud.message("Got the %s!" % item.name, 5.0)
+		"bell_shard":
+			UnderTrip.take_shard(self, p, item)
 		"material":
 			inv.add_material(item.item)
 			hud.message("Got %s." % item.name, 6.0)

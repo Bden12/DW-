@@ -42,7 +42,7 @@ func mend(amount: float) -> void:
 	if left < 1.0:
 		_who.popup_text("Wound mended", Color(0.5, 1.0, 0.8))
 		if is_inside_tree():
-			Sfx.play("status_off", global_position, -2.0, 1.2, true)
+			Sfx.play("cleanse", global_position, -2.0, 1.2, true)
 		_end()
 
 
