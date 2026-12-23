@@ -1267,6 +1267,138 @@ def leviathan(rng, name):
     raise KeyError(name)
 
 
+# ---------------------------------------------------------------- UI and places (step 412)
+# The menus are one small family: the same pane of aether glass touched in different ways, tuned to
+# D because the title theme and the stingers are in D minor (README, Ambience). Going in rises
+# (A to D), backing out is the same two notes falling. The pitch never wanders between variants;
+# what varies is the touch: how hard, which part speaks first, how bright.
+UI = ["ui_move", "ui_confirm", "ui_back", "ui_start"]
+PLACES = ["void_pass", "keeper_chirp"]
+GLASS = [1.0, 2.32, 4.25, 6.63]   # a struck wine glass (Csound's table of modal ratios)
+
+
+def glass(rng, n, f, tau, bright=1.0, strike=0.002):
+    """A pane of aether glass touched softly: a pure note, a few quick glassy partials over it."""
+    b = bright
+    return modal(rng, n, f, GLASS, [tau, tau * 0.35, tau * 0.16, tau * 0.08],
+                 [1.0, 0.2 * b, 0.1 * b, 0.05 * b], beat=0.0012, strike=strike)
+
+
+def touch(rng, n, f, tau=0.014, gain=1.0):
+    """The fingertip: a tiny soft knock, felt rather than heard. Keeps the glass from beeping."""
+    o = thump(n, f * 1.6, f, tau, 0.004, 1.1) + 0.5 * noise_burst(rng, n, 300, 1800, tau * 0.6, 0.001, src=pink(rng, n))
+    return gain * norm(o)
+
+
+def whistle(rng, n, points, length, breath=0.12):
+    """A person's whistle: one gliding tone through (time, Hz) points, light vibrato, breath round it."""
+    t = tt(n)
+    f = np.exp(np.interp(t, [a for a, _ in points], [np.log(b) for _, b in points]))
+    f = lp(np.concatenate([np.full(4800, f[0]), f]), 45, 1)[4800:]
+    f = f * (1 + 0.006 * np.sin(2 * np.pi * 6.5 * t + rng.uniform(0, 6.28)))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    air = svf(white(rng, n), f, 7, "band")
+    return (np.sin(ph) + 0.05 * np.sin(2 * ph) + breath * norm(air)) * np.clip((length - t) / 0.03, 0, 1)
+
+
+def places(rng, name):
+    j = jit(rng)
+    lead = int(rng.integers(3))
+    D, A = 1174.66, 880.0          # D6 and the A below it
+    if name == "ui_move":
+        # The cursor: a fingertip brushing the glass. Heard hundreds of times, so it is the softest
+        # and shortest of all: more touch than note, no bright snap.
+        n = int(SR * 0.13)
+        o = touch(rng, n, j(430, 0.08), j(0.011, 0.2), rng.uniform(0.75, 1.0))
+        add(o, glass(rng, n, D, j(0.026, 0.15), rng.uniform(0.4, 1.0), j(0.003, 0.4)), [0.0, 0.002, 0.005][lead], 0.42)
+        return o
+    if name == "ui_confirm":
+        # A press that lands: a soft knock, then A rising to D, the second note rounder and longer,
+        # with its low octave under it for warmth.
+        n = int(SR * 0.55)
+        o = 0.6 * touch(rng, n, j(230, 0.06), 0.03)
+        gap = j(0.062, 0.08)
+        add(o, glass(rng, n, A, 0.07, rng.uniform(0.7, 1.2), j(0.003, 0.4)), [0.0, 0.004, 0.008][lead], 0.42)
+        add(o, glass(rng, n, D, 0.13, rng.uniform(0.6, 1.0)), gap, 0.55)
+        add(o, glass(rng, n, D / 2, 0.11, 0.2, 0.004), gap, 0.32)
+        return o
+    if name == "ui_back":
+        # The same two notes falling, duller and shorter: the pane let go of, a breath of air.
+        n = int(SR * 0.34)
+        o = 0.4 * touch(rng, n, j(300, 0.06), 0.018)
+        gap = j(0.052, 0.08)
+        add(o, glass(rng, n, D, 0.035, rng.uniform(0.3, 0.7), j(0.003, 0.4)), [0.0, 0.004, 0.008][lead], 0.36)
+        add(o, glass(rng, n, A, 0.07, 0.35, 0.004), gap, 0.5)
+        add(o, glass(rng, n, A / 2, 0.06, 0.1, 0.004), gap, 0.28)
+        add(o, sweep_band(rng, n, 1500, 500, 1.0, env(n, 0.03, 0.05), src=pink(rng, n)), 0.02, 0.1)
+        return o
+    if name == "ui_start":
+        # Press start: the door into the game opening. A deep soft drum, an open chord on D strummed
+        # upward (no third, so it sits over any of the music), a swell of air and glass dust
+        # rising out of it, a long quiet ring-out.
+        n = int(SR * 2.4); t = tt(n)
+        o = 0.42 * thump(n, 146.8, 73.4, 0.24, 0.03, 1.3) + 0.35 * touch(rng, n, 240, 0.04)
+        at = 0.0
+        for i, f in enumerate([146.83, 220.0, 293.66, 440.0, 587.33, 659.26, 880.0, 1174.66]):   # D A D A D E A D
+            add(o, glass(rng, n, f, 1.0 - 0.06 * i, 0.8, 0.005), at, (0.2 + 0.022 * i) * rng.uniform(0.85, 1.1))
+            at += j(0.03 + 0.005 * i, 0.12)
+        air = np.exp(-((t - 0.55) / 0.33) ** 2)
+        o += sweep_band(rng, n, j(500), j(3800), 1.1, air, 0.34, src=pink(rng, n))
+        for k in range(int(rng.integers(9, 13))):              # dust: the chord's own notes, high up
+            f = [2349.3, 2637.0, 3520.0, 4698.6][int(rng.integers(4))]
+            add(o, glass(rng, int(0.5 * SR), f, rng.uniform(0.05, 0.14), 0.3), rng.uniform(0.3, 1.25), rng.uniform(0.04, 0.1))
+        return o * np.clip((2.35 - t) / 1.3, 0, 1) ** 1.5      # rings out, never cut off
+    if name == "void_pass":
+        # Through a dungeon door. The void draws you in (air rushing up a tube, a deep note
+        # swelling, glass rung backwards), everything stops for a heartbeat, then you land: a soft
+        # deep "fwoomp" with a chest to it, and the new place breathing out round you.
+        n = int(SR * 2.1); t = tt(n)
+        land = j(0.98, 0.03)      # the old recipe's moment, so the arrival still matches
+        u = np.clip(t / land, 0, 1)
+        gate = np.clip((land - 0.055 - t) / 0.03, 0, 1)
+        swell = u ** 2.4 * gate
+        air = svf(pink(rng, n) + 0.3 * white(rng, n), j(260) * j(9.0, 0.1) ** (u ** 1.4), 2.6, "band")
+        air *= 1 + 0.35 * np.sin(2 * np.pi * np.cumsum(3 + 11 * u ** 2) / SR + rng.uniform(0, 6.28))
+        o = 1.0 * norm(norm(air) * swell)
+        low = np.sin(2 * np.pi * np.cumsum(j(62, 0.04) * (1 + 0.8 * u ** 2)) / SR)
+        o += 0.17 * norm(sat(low, 1.6) * swell) + 0.3 * norm(hollow(rng, n, j(230), 7, 9.0) * swell)
+        back = np.zeros(n)
+        m = int(land * SR) - int(0.05 * SR)
+        for f in (587.33, 880.0, 1318.5):
+            back[:m] += glass(rng, m, f, j(0.24, 0.15), 0.8)[::-1] * rng.uniform(0.6, 1.0)
+        o += 0.3 * norm(back)
+        k = int(land * SR); r = n - k
+        out = 0.34 * thump(r, j(125, 0.06), 56, 0.16, 0.03, 1.5)
+        out += 1.0 * norm(svf(hp(pink(rng, r), 140), 260 + 1900 * np.exp(-tt(r) / 0.05), 0.9, "low") * env(r, 0.012, 0.13))
+        out += 0.4 * thump(r, j(330, 0.06), 185, 0.08, 0.02, 1.3)
+        out += 0.4 * sweep_band(rng, r, j(1700), 420, 0.9, env(r, 0.09, 0.28), src=pink(rng, r))
+        for i in range(int(rng.integers(4, 8))):              # a little glass dust settling
+            f = [1174.66, 1760.0, 2349.3, 2637.0][int(rng.integers(4))]
+            add(out, glass(rng, int(0.5 * SR), f, rng.uniform(0.05, 0.13), 0.4), rng.uniform(0.08, 0.6), rng.uniform(0.03, 0.08))
+        o[k:] += out
+        return o
+    if name == "keeper_chirp":
+        # A stall keeper sees you coming: a short friendly two-note whistle that ends upward like
+        # "hey there?", and the stall's sign warming up behind it (it lights on the same beat).
+        # Three little phrases at slightly different heights, so two greetings in a row differ.
+        n = int(SR * 0.62)
+        phrase = [([(0, 1175), (0.07, 1480), (0.12, 1400)], [(0, 1480), (0.05, 1500), (0.17, 1980)]),
+                  ([(0, 1480), (0.10, 1245)], [(0, 1320), (0.06, 1420), (0.18, 1860)]),
+                  ([(0, 1050), (0.06, 1175), (0.11, 1175)], [(0, 1400), (0.10, 1760), (0.18, 1680)])][lead]
+        k = rng.uniform(0.94, 1.07)
+        ph = [[(a, f * k) for a, f in part] for part in phrase]
+        la, lb = j(0.125, 0.12), j(0.2, 0.1)
+        o = whistle(rng, n, ph[0], la) * env(n, j(0.012, 0.4), 0.2) * 0.75
+        m = int(SR * 0.3)
+        add(o, whistle(rng, m, ph[1], lb) * env(m, 0.014, 0.16), la + j(0.035, 0.3))
+        add(o, noise_burst(rng, n, 900, 3200, 0.02, 0.008, src=pink(rng, n)), 0.0, 0.1)     # the lips
+        sign = np.sin(2 * np.pi * 293.66 * tt(n)) + 0.5 * np.sin(2 * np.pi * 440 * tt(n))
+        add(o, norm(sign) * env(n, 0.05, 0.12), 0.05, 0.16)
+        add(o, glass(rng, n, 2349.3, 0.08, 0.5), la + lb * 0.8, 0.07)
+        return o
+    raise KeyError(name)
+
+
 def sin_ramp(n, f0, f1):
     f = np.linspace(f0, f1, n)
     return np.sin(2 * np.pi * np.cumsum(f) / SR)
@@ -1283,7 +1415,7 @@ OTHER = ["block", "parry", "crit_ring", "hurt", "kill"]
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
-          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN)
+          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + UI + PLACES)
 
 # Loudness of the old GDScript recipe for each sound (peak 50 ms RMS in dBFS, mean of the
 # variants), so the in-game mix as tuned still holds. Hits and their layers sit HOT dB above it.
@@ -1293,7 +1425,9 @@ OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_
             "lev_roar": -7.6, "lev_breach": -8.0, "lev_crash": -8.0, "crystal_shatter": -10.3, "water_jet": -9.2,
             "flask_smash": -11.7, "burrow_rumble": -7.5,
             # step 51: the wall pipes and the Spout Pups (new sounds: matched to their neighbours)
-            "pipe_charge": -11.0, "pipe_beam": -6.5, "pup_spit": -10.5, "pup_splash": -8.5}
+            "pipe_charge": -11.0, "pipe_beam": -6.5, "pup_spit": -10.5, "pup_splash": -8.5,
+            # step 412: the menus and places
+            "ui_move": -12.5, "ui_confirm": -8.8, "ui_back": -8.2, "ui_start": -9.6, "void_pass": -5.6, "keeper_chirp": -5.0}
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.
@@ -1330,6 +1464,10 @@ def render(name, variant):
         x = room(rng, sat(norm(blast(rng, name[6:])), 1.5), 0.25, 0.15)
     elif name in LEVIATHAN:
         x = room(rng, sat(norm(leviathan(rng, name)), 1.2), 0.2 if name != "flask_smash" else 0.1, 0.14)
+    elif name in UI:
+        x = room(rng, sat(norm(places(rng, name)), 1.05), 0.16, 0.05)   # played flat, never in the world
+    elif name in PLACES:
+        x = room(rng, sat(norm(places(rng, name)), 1.15), 0.3 if name == "void_pass" else 0.12, 0.13)
     elif name in HAZARDS:
         x = room(rng, sat(norm(hazard(rng, name)), 1.2), 0.18, 0.12)   # the Spire's stone hall
     else:
