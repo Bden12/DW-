@@ -34,7 +34,8 @@ func test_the_chapter_from_wren_to_the_shardkeeper() -> void:
 	eq(QuestLog.hear(p, QuestLog.beat(p, "keeper").flag), 600)
 	eq(QuestLog.hear(p, QuestLog.TOLD2), 0, "paid once")
 	eq(p.shards_banked, had + 600)
-	check(QuestLog.beat(p, "keeper").is_empty() and QuestLog.current(p).is_empty(), "all told")
+	check(QuestLog.beat(p, "keeper").is_empty() and QuestLog.is_over(p, 1), "all told")
+	eq(_now(p), QuestLog.IMRE, "and the Aetherworks' begins (step 478)")
 
 
 func test_the_mine_waits_without_holding_gloamfen_up() -> void:
@@ -91,4 +92,4 @@ func test_every_step_has_its_words() -> void:
 			eq(s.size(), 4)
 		for id in QuestLog.CHAPTERS[c].road:
 			check(QuestLog.index_of(id, c) >= 0, "%s is a step" % id)
-	eq(QuestLog.GATES.keys(), [SaltmereFlats.ID, GloamfenField.ID])
+	eq(QuestLog.GATES.keys(), [SaltmereFlats.ID, GloamfenField.ID, AetherworksField.ID])
