@@ -138,9 +138,30 @@ func _process(delta: float) -> bool:
 			checks["Esc on the main menu goes back to the attract screen"] = ui.state == TitleUI.State.ATTRACT
 			checks["menu sounds played"] = Sfx.played.get("ui_move", 0) > 0 and Sfx.played.get("ui_confirm", 0) > 0 \
 				and Sfx.played.get("ui_back", 0) > 0 and Sfx.played.get("ui_start", 0) > 0
+			# Step 486: a damaged save, with its backup.
+			var p := PlayerProgress.new()
+			p.form_id = &"pyrefang"
+			SliceContent.starter_kit(p)
+			for lv in [6, 7]:
+				p.level = lv
+				SaveService.save(p, SAVE)
+			var f := FileAccess.open(SAVE, FileAccess.WRITE)
+			f.store_string("{ cut off")
+			f.close()
+			cont_chosen = false
+			_boot())
+		12: _at(1.0, func():
+			_key(KEY_ENTER))
+		13: _at(1.5, func():
+			checks["a damaged save offers its backup first"] = _focused() == "Restore Backup" and title.hero.id == &"pyrefang"
+			_key(KEY_ENTER))
+		14: _at(0.6, func():
+			var back := SaveService.load_progress(SAVE)
+			checks["and goes on from it"] = cont_chosen and back != null and back.level == 6
 			for k in checks:
 				print(("PASS " if checks[k] else "FAIL ") + k)
 			SaveService.erase(SAVE)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE + SaveService.BROKEN))
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(CFG))
 			quit(0 if checks.values().all(func(v): return v) else 1))
 	return false
