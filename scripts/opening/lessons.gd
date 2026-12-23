@@ -166,6 +166,7 @@ func _say(id: String) -> void:
 
 func _teach(id: String) -> void:
 	_now = id
+	_parries = _player.parries
 	_lesson_t = 0.0
 	card.teach(TEXT[id])
 
@@ -201,8 +202,9 @@ func _fight(delta: float) -> void:
 			_next_lesson()
 		return
 	_lesson_t += delta
-	if _now == "parry" and _player.parries > _parries:
-		_done("parry", true)
+	if _now in ["guard", "parry"] and _player.parries > _parries:   # a parry is a guard and more
+		results["parry"] = true
+		_done(_now, true)
 	elif _now == "heal" and (_player.hp > _player.max_hp * 0.5 or _lesson_t > 8.0):
 		_done("heal", _player.hp > _player.max_hp * 0.5)
 	elif _lesson_t > WAIT and _now in ["strike", "guard", "red", "charge"]:
@@ -220,7 +222,6 @@ func _next_lesson() -> void:
 		for h in _alive():
 			h.held = false
 		if part == Part.TWO and not results.has("parry"):
-			_parries = _player.parries
 			_teach("parry")
 		else:
 			_teach("finish")
