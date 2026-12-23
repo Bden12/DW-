@@ -86,7 +86,7 @@ func break_down() -> void:
 	is_broken = true
 	remove_from_group("breakables")
 	remove_from_group(ShotBreak.GROUP)
-	Sfx.play("urn_smash", global_position + Vector3(0, 0.6, 0), -2.0, 1.3)
+	Sfx.play("break_metal", global_position + Vector3(0, 0.6, 0), -2.0)
 	if is_inside_tree():
 		ImpactFx.burst(get_parent(), tip(), Vector3.UP, Color(1.0, 0.5, 0.2), 10)
 	broken_down.emit(self)

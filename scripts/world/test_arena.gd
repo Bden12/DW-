@@ -267,6 +267,9 @@ func _build_camp() -> void:
 	camp.fault_gate.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_fault(menu, p, self))
+	camp.plaque.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_records(menu, p))
 	camp.shaft.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_chart(menu, p, self))
@@ -2157,7 +2160,7 @@ func _on_fault_closed(tiers: int) -> void:
 	get_tree().create_timer(5.0, false).timeout.connect(func():
 		hud.banner("")
 		if in_fault():
-			hud.message(_fault_line() + (" New best!" if best else (" Your best this week!" if f.fault.week_best else "")), 10.0, true))
+			hud.message(_fault_line() + (" New best!" if best else (" Your best this week: the Fault gate has its code to share." if f.fault.week_best else "")), 10.0, true))
 
 
 ## The level a Fault's enemies stand at.

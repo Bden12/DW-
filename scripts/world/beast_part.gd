@@ -73,7 +73,7 @@ func break_off() -> void:
 		enemy.apply_status(Enums.Status.NUMB, 0.0, false, 9999.0)
 		if is_inside_tree():
 			ImpactFx.burst(enemy.get_parent(), global_position, Vector3.UP, Color(0.6, 0.9, 0.3), 12)
-	Sfx.play("urn_smash", global_position, -2.0, 0.9)
+	Sfx.play("break_flesh", global_position, -2.0)
 	visible = false
 
 

@@ -98,6 +98,9 @@ func _setup() -> void:
 			m.push("Raise Delta chips", func(): return GameMenus._chip_level_page(m, player, null))],
 		["evolution", func(): GameMenus.open_evolution(m, player, arena.evolutions)],
 		["forge", func(): GameMenus.open_forge(m, player)],
+		["records", func():
+			player.progress.fault_weeks[2972] = {"rules": 1, "tier": 12, "time": 512.0, "level": 87, "form": "pyrefang", "family": "Double-Head Axe"}
+			GameMenus.open_records(m, player)],
 		["blightwell", func(): GameMenus.open_corruption(m, player)],
 		["modes", func(): GameMenus.open_modes(m, player, arena)],
 		["realms", func(): GameMenus.open_realm_portal(m, player, arena)],

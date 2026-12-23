@@ -2777,9 +2777,10 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 		"desc": "One Fault a week, the same for everyone. Its first close inside the clock pays %d extra chip attempts and a Blightseed of your choice." % Tuning.WEEKLY_TRIES,
 		"action": func(): menu.push("This week's Fault", func(): return _weekly_page(menu, player, scene, st))})
 	out.append_array(_tier_rows(menu, st, key))
-	out.append({"text": "Best Fault", "icon": "book", "disabled": true,
+	out.append({"text": "Records", "icon": "book",
 		"tag": "tier %d in %s" % [p.fault_best, FaultRun.clock(p.fault_time)] if p.fault_best > 0 else "none yet",
-		"desc": "The highest tier you have closed inside the clock, and your best time on it."})
+		"desc": "Your best Fault, your last weekly ones with their run codes, and a friend's code to compare.",
+		"action": func(): menu.push("Records", func(): return _records_page(menu, player))})
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 	return out
 
@@ -2806,10 +2807,74 @@ static func _weekly_page(menu: MenuScreen, player: PlayerController, scene: Node
 			menu.close()
 			ScreenTransition.run(scene, player, "Weekly Fault", func(): scene.enter_fault(player, n, week))}]
 	out.append_array(_tier_rows(menu, st, FaultRun.key_of(p)))
-	out.append({"text": "Best this week", "icon": "book", "disabled": true,
-		"tag": "tier %d in %s" % [best.tier, FaultRun.clock(best.time)] if not best.is_empty() else "none yet", "desc": pays})
+	if best.is_empty():
+		out.append({"text": "Best this week", "icon": "book", "disabled": true, "tag": "none yet", "desc": pays})
+	else:
+		out.append(_run_row(menu, "Best this week", week, best))
+	out.append(_compare_row(menu, player))
 	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
+
+
+## Step 447: your records, from the camp's plaque (and the Fault page): dungeon times, Faults, the Deep, the last weeks' Faults.
+static func open_records(menu: MenuScreen, player: PlayerController) -> void:
+	menu.footer = footer_for(player)
+	menu.open("Records", func(): return _records_page(menu, player), "Your best runs.")
+
+
+static func _records_page(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var weeks := p.fault_weeks.keys()
+	weeks.sort()
+	weeks.reverse()
+	if not weeks.is_empty():
+		out.append(header_row("Weekly Faults", weeks.size(), "mode"))
+		for w in weeks:
+			out.append(_run_row(menu, "This week" if w == FaultWeekly.now() else FaultWeekly.label(w), w, p.fault_weeks[w]))
+	out.append(_compare_row(menu, player))
+	out.append({"text": "Best Fault", "icon": "mode", "tag": "tier %d in %s" % [p.fault_best, FaultRun.clock(p.fault_time)] if p.fault_best > 0 else "none yet",
+		"desc": "The highest tier you have closed inside the clock, and your best time on it.", "action": func(): pass})
+	out.append({"text": "Lantern Deep", "icon": "map", "tag": "depth %d" % p.deep_best if p.deep_best > 0 else "none yet",
+		"desc": "The deepest lampstead you have held.", "action": func(): pass})
+	var cleared: Array = Records.TIMES.keys().filter(func(id): return p.dungeon_records.has(id))
+	if not cleared.is_empty():
+		out.append(header_row("Dungeons", cleared.size(), "map"))
+		for id in cleared:
+			var r: Dictionary = p.dungeon_records[id]
+			out.append({"text": String(id).capitalize(), "icon": "map", "tag": "rank %s" % Records.rank(id, r.best_time, int(r.best_mode)),
+				"desc": "%s\n\nRanks are by time, on the hardest mode you have cleared; harder modes allow more of it." % Records.line(p, id), "action": func(): pass})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+## One weekly run; choosing it copies its code.
+static func _run_row(menu: MenuScreen, text: String, week: int, r: Dictionary) -> Dictionary:
+	var code := FaultCode.of(week, r)
+	return {"text": text, "icon": "book", "tag": "tier %d in %s" % [r.tier, FaultRun.clock(r.time)],
+		"desc": "Week %s: tier %d closed in %s, at level %d as %s%s.\n\nRun code:\n%s\n\nSelect to copy the code and send it to a friend. They can compare it with their own run here." % [FaultWeekly.label(week),
+			r.tier, FaultRun.clock(r.time), int(r.get("level", Tuning.LEVEL_CAP)), SliceContent.form(StringName(str(r.get("form", "")))).display_name,
+			" with a %s" % r.family if str(r.get("family", "")) != "" else "", code],
+		"action": func(): menu.flash("Copied: %s" % code if FaultCode.copy(code) else "Copying isn't possible here. Write it down: %s" % code)}
+
+
+static func _compare_row(menu: MenuScreen, player: PlayerController) -> Dictionary:
+	return {"text": "Compare a code", "icon": "quick", "desc": "Copy a friend's run code, then select this to set it beside your own run of that week.",
+		"action": func():
+			var theirs := FaultCode.read(FaultCode.pasted())
+			if theirs.has("error"):
+				menu.flash("Copy a friend's run code first." if FaultCode.pasted() == "" else theirs.error)
+				return
+			menu.push("Compare a run", func(): return _compare_page(menu, player.progress, theirs))}
+
+
+static func _compare_page(menu: MenuScreen, p: PlayerProgress, theirs: Dictionary) -> Array:
+	var mine := FaultWeekly.best(p, theirs.week)
+	var says := "Week %s.\n\n%s\n\nTheirs: level %d, %s, %s." % [FaultWeekly.label(theirs.week), FaultCode.verdict(theirs, mine), theirs.level, theirs.form, theirs.family]
+	return [{"text": "Their run", "icon": "book", "color": UiStyle.AQUA, "tag": "tier %d in %s" % [theirs.tier, FaultRun.clock(theirs.time)],
+			"desc": says, "action": func(): pass},
+		{"text": "Your run", "icon": "book", "tag": "tier %d in %s" % [mine.tier, FaultRun.clock(mine.time)] if not mine.is_empty() else "none", "desc": says, "action": func(): pass},
+		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
 
 
 ## The rows that raise and lower the tier a Fault opens at.

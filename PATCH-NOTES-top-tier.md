@@ -44,6 +44,11 @@ the endgame. Nobody has played the whole road by hand yet: the odds and costs ar
 - Pick any tier up to your key and try as often as you like. Your best of the week is kept: a higher tier beats a better time.
 - The first close inside the clock each week pays **3 extra chip attempts** and **a Blightseed of your choice** (not a Prism), which you take at the Blightwell.
 
+## New: run codes and records
+- Closing the weekly Fault in time gives you a **run code**, a short line like `SF1-2026W52-T8-0912-PYR-LONG-PM`. Copy it from the Fault gate and send it to a friend.
+- **Compare a code** sets a friend's run beside yours for that week and says who is ahead.
+- A **Records page** lists your last ten weekly Faults, best Fault, deepest Lantern Deep and dungeon ranks. Open it at the Fault gate or the records plaque in camp, which now shows your Fault and Deep bests too.
+
 ## New: Aether Fault rewards
 Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed inside the clock pay these:
 - **Faultglass:** one from each Fault of tier 6 or higher. Five **Aetherforge** a Mythic at the Forge: +25% to its own attack or armor
@@ -73,10 +78,8 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - Ascended weapons show glowing veins in their power's colour. Aetherforged ones have a gold wash and a gleam that runs to the tip.
 
 ## Fixes
+- Loot that lands inside something solid, like the wells in the Spire Leviathan's arena, now slides out to open floor on your side. It used to stay there, out of reach.
 - Grafting a trigger or glass chip no longer strips its trigger or its glass. What a chip lost this way wasn't saved, so spoiled ones stay as they are.
 - Upgrading three grafted chips keeps the graft.
 - Worn gear no longer appears twice in the Forge and Blightwell lists.
 - The Compendium has pages for all of the above.
-
-## Still to come
-- A code to share your weekly run, and a page of records.

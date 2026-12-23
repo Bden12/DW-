@@ -104,9 +104,9 @@ func test_rank_by_time_and_mode() -> void:
 
 func test_plaque_text() -> void:
 	var p := _p()
-	check(FrontierCamp.plaque_text(p).contains("Not cleared"), "empty before a clear")
+	check(RecordsPlaque.text(p).contains("Not cleared"), "empty before a clear")
 	p.record_clear(&"drowned_spire", 512.3, Enums.Mode.NORMAL)
-	var t := FrontierCamp.plaque_text(p)
+	var t := RecordsPlaque.text(p)
 	check(t.contains("08:32.3") and t.contains("Rank A") and t.contains(DrownedSpire.NAME), "time and rank: " + t)
 
 

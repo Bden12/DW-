@@ -26,8 +26,8 @@ gaps and its court runs flares and sunbeams; no footsteps while airborne; `check
 **Progress, 22 Dec 2026 (steps 405-421): the top-tier gear plan is done** ([patch notes](../PATCH-NOTES-top-tier.md)). Full corruption is playable: Blightseeds from all seven bosses, implicits,
 Mythic uniques, mythic names and the Blightwell's pages. Steps 410 and 418-420 added the rest of
 [PLAN-top-tier.md](PLAN-top-tier.md): Aetherforged and Fault caches, Pure Cut, the look of both layers, and Prime Imprint.
-Step 407 measured the Fault ceiling: about tier 10 for a finished build, not 40 (GDD 09). **Planned next:** [PLAN-faults-2.md](PLAN-faults-2.md):
-more Fault Wardens (built, steps 425-432), Delta chips with levels, and the weekly Fault.
+Step 407 measured the Fault ceiling: about tier 10 for a finished build, not 40 (GDD 09). **Built since** (steps 425-447, [PLAN-faults-2.md](PLAN-faults-2.md)):
+more Fault Wardens, Delta chips with levels, the weekly Fault, run codes and a records page.
 
 **Built, 23 Dec 2026 (steps 427, 434, 438, 445): second floors from Hard up** ([PLAN-knellborn.md](PLAN-knellborn.md)). A stair opens under a dungeon when its boss falls, down to a harder floor with three
 puzzles and a Knellborn. The Sunken Belfry (under the Spire) with Tolmarrow, the Wether Barrow (under the Hollow) with Bellwether the Strike Floor (under the Crucible) with Klaxon and the Nadir (under the Orrery Citadel) with Vesper; beat all four for The Whole Bell. **Next:** row K5, the Knellborn in Faults, Distorted and Overload runs.
