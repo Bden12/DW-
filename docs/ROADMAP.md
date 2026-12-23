@@ -8,13 +8,13 @@
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
-- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469); region 1's quest log and story (458), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469), the first armor with its pausing boxes and pointer (473); region 1's quest log and story (458), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
 
 **Open now**
 
 | What | Where |
 |---|---|
-| The opening: armor boxes, later cards, the watch test | PLAN-first-ten T5, T7, T8 |
+| The opening: later cards, the watch test | PLAN-first-ten T7, T8 |
 | The Deep: colossus caves and Fault Keys; then its balance pass | GDD 20 |
 | Hard-and-up fields, region 4's level gap and Overload's reach: being measured | GDD 09 |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
