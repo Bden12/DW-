@@ -9,7 +9,7 @@ const PIECES: Array[StringName] = [&"frame", &"half_frame", &"cart", &"cart_wrec
 	&"seam_a", &"seam_b", &"seam_c", &"seam_cracked", &"column", &"stalagmites", &"rubble", &"boulder", &"stores",
 	&"tools", &"hoist", &"glowmoss", &"planks", &"lampstead", &"rail", &"ribs",
 	&"lamp_bench", &"glowseed", &"blast_cap",
-	&"quartz_arch", &"quartz_half", &"quartz_column", &"quartz_cluster", &"quartz_chips", &"geode", &"quartz_log",      # step 422: DeepBiome.SWAP
+	&"quartz_arch", &"quartz_half", &"quartz_column", &"quartz_cluster", &"quartz_chips", &"geode", &"quartz_log", &"quartz_fang",      # step 422: DeepBiome.SWAP
 	&"rib_arch", &"rib_half", &"spine_column", &"tusks", &"bone_rubble", &"vertebra", &"ammonite", &"skull"]
 const ROCK_SHADER := "res://scripts/visuals/shaders/deep_rock.gdshader"
 const MOSS_SHADER := "res://scripts/visuals/shaders/glowmoss.gdshader"

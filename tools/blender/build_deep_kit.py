@@ -38,7 +38,7 @@ BUDGET = {"frame": 1500, "half_frame": 900, "cart": 1900, "cart_wreck": 1700, "c
           "lampstead": 5600, "rail": 480, "ribs": 1500,
           "lamp_bench": 5200, "glowseed": 500, "blast_cap": 300,
           # Step 422, the biomes. Each stands in for a mine piece and keeps its footprint (DeepBiome.SWAP).
-          "quartz_arch": 900, "quartz_half": 500, "quartz_column": 700, "quartz_cluster": 500, "quartz_chips": 700, "geode": 700, "quartz_log": 500,
+          "quartz_arch": 900, "quartz_half": 500, "quartz_column": 700, "quartz_cluster": 500, "quartz_chips": 700, "geode": 700, "quartz_fang": 300, "quartz_log": 500,
           "rib_arch": 1700, "rib_half": 700, "spine_column": 1500, "tusks": 700, "bone_rubble": 900, "vertebra": 600, "ammonite": 1300, "skull": 2200}
 
 bp.SLOTS[:] = SLOTS
@@ -548,8 +548,8 @@ def blast_cap(p):
 def quartz_arch(p):
     """Two great crystals leaning together over the road, in place of a pit frame (same 5 m opening)."""
     for s in (-1, 1):
-        shard(p, (2.62 * s, -.25, 0), (2.3 * s, 3.5, .08 * s), .44, "quartz", seed=3 + s)
-        shard(p, (2.75 * s, 2.35, .12 * s), (-.55 * s, 4.15 + .2 * s, -.1 * s), .33, "quartz", seed=8 + s)
+        shard(p, (2.62 * s, -.25, 0), (2.3 * s, 3.5, .08 * s), .38, "quartz", seed=3 + s)
+        shard(p, (2.75 * s, 2.35, .12 * s), (.75 * s, 3.95 + .1 * s, -.1 * s), .22, "quartz", seed=8 + s)      # the middle stays open: the camera looks through it
         shard(p, (2.95 * s, -.2, .5), (3.35 * s, 2.1, 1.0), .26, "quartz", seed=13 + s)
         shard(p, (2.85 * s, -.2, -.5), (2.75 * s, 1.5, -1.1), .22, "quartz", seed=17 + s)
         shard(p, (2.5 * s, -.1, .42), (2.05 * s, .85, .85), .13, "quartz", seed=23 + s)
@@ -599,6 +599,14 @@ def geode(p):
     """A split boulder, its hollow full of teeth."""
     lump(p, (0, .25, 0), (1.0, .8, .9), 23.0, sub=2)
     cluster(p, (.12, .72, .3), 9, .62, .24, 71, lean=(.15, .5), r=.1, slot="quartz")
+
+
+def quartz_fang(p):
+    """What lets go of the roof: a great crystal, point down, its tip driven into the floor at y = 0."""
+    shard(p, (0, 3.1, 0), (0, -.5, 0), .62, "quartz", seed=95)
+    for i, (x, z, ln, r) in enumerate(((.42, .2, 1.5, .27), (-.4, .26, 1.9, .3), (.05, -.46, 1.2, .24))):
+        shard(p, (x, 3.0, z), (x * 1.35, 3.0 - ln, z * 1.35), r, "quartz", seed=96 + i)
+    lump(p, (0, 3.05, 0), (.72, .34, .68), 9.0, sub=1)
 
 
 def quartz_log(p):

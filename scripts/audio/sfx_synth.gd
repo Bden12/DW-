@@ -124,6 +124,8 @@ const SOUNDS := {
 	# Step 306 (R4-11, GDD 14 Moon set): the well's rising pull, the bridge's chime (and its fading), the tide's roll.
 	"moon_well": 2.0, "moon_chime": 1.0, "moon_gone": 0.8, "moon_tide": 1.4,
 	# Step 314 (R4-12, GDD 14 Star set): a star falling, its crash, the updraft's rush.
+	# Step 422 (the Lantern Deep's roof): quartz about to let go and landing, stone the same.
+	"crystal_groan": 1.2, "crystal_crash": 1.3, "roof_groan": 1.2, "rock_crash": 0.9,
 	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
 	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
 	"sun_beam": 0.7, "sun_flare_warn": 1.0, "sun_flare": 1.0,
@@ -719,6 +721,29 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(110.0), 50.0, j.call(0.18), 0.6)
 			_sweep_air(buf, rng, 0.0, j.call(1.3, 0.03), j.call(900.0), j.call(2800.0), 0.4)
 			_noise_band(buf, rng, 0.1, j.call(0.9), 200.0, 1400.0, 0.3)
+		"crystal_groan":
+			# A fang about to let go: a thin glass whine bending up, ticks of it cracking, grit coming down.
+			_swell(buf, 0.0, j.call(1.1), 0.7, j.call(880.0, 0.03), j.call(1180.0, 0.03), 0.3, 0.2)
+			_grains(buf, rng, 0.0, j.call(1.05), 22, j.call(4200.0), 0.22)
+			for i in 4:
+				_transient_at(buf, rng, 0.12 + 0.26 * i + rng.randf() * 0.05, 0.002, 5200.0, 0.2 + 0.09 * i)
+		"crystal_crash":
+			# It lands point first: a deep blow through the floor, a hard bright break, splinters ringing away.
+			_thump(buf, j.call(95.0), 38.0, j.call(0.24), 0.95)
+			_transient(buf, rng, j.call(0.004), 5200.0, 0.85)
+			_modal(buf, j.call(1350.0, 0.04), [1.0, 1.62, 2.41, 3.37], [0.5, 0.36, 0.26, 0.16], [0.3, 0.22, 0.16, 0.1])
+			_grains(buf, rng, 0.04, j.call(0.8), 36, j.call(5200.0), 0.3)
+		"roof_groan":
+			# Stone shifting overhead: a low grind that swells, and gravel starting to run.
+			_noise_band(buf, rng, 0.0, j.call(1.1), 50.0, 240.0, 0.6)
+			_swell(buf, 0.0, j.call(1.1), 0.8, j.call(74.0, 0.04), j.call(58.0, 0.04), 0.4, 0.35)
+			_grains(buf, rng, 0.15, j.call(0.95), 28, j.call(1500.0), 0.22)
+		"rock_crash":
+			# A boulder down: a dead heavy thud, a crack of stone, rubble settling.
+			_thump(buf, j.call(82.0), 32.0, j.call(0.26), 1.0)
+			_transient(buf, rng, j.call(0.007), 1300.0, 0.7)
+			_noise_band(buf, rng, 0.0, j.call(0.2), 80.0, 700.0, 0.5)
+			_grains(buf, rng, 0.08, j.call(0.6), 22, j.call(1200.0), 0.3)
 		"star_fall":
 			# A star coming down: a thin whistle sliding down and a rising hiss (the red ring is closing).
 			_chirp(buf, 0.0, j.call(2600.0, 0.03), j.call(500.0), 1.2, 0.3)

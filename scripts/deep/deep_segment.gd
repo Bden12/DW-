@@ -13,7 +13,8 @@ const SOLID_BOX := {"lamp_bench": Vector3(2.5, 1.6, 0.95)}      # those with a f
 const BAND := 6                       # rows of map to a strip of rock and dressing: what is off screen is not drawn
 
 var map := {}
-var biome := DeepBiome.WORKINGS
+var biome := &""                 # DeepBiome: from the map's depth, unless set first
+var hazards: Array[Dictionary] = []      # DeepHazards.place: the dungeon makes them live
 var layout: TileLayout
 var rock: DeepRock
 var light: DeepLight
@@ -29,8 +30,8 @@ var _points: Array[Vector3] = []
 
 
 func _ready() -> void:
-	DeepKit.biome = biome
 	prepare(map if not map.is_empty() else DeepMap.first())
+	DeepKit.biome = biome
 	_build_ground()
 	light = DeepLight.new()
 	add_child(light)
@@ -56,6 +57,9 @@ func prepare(p_map: Dictionary) -> void:
 	layout.open_south = ""
 	rock = DeepRock.new(layout)
 	_build_road()
+	if biome == &"":
+		biome = DeepBiome.at(map.get("depth", 1))
+	hazards = DeepHazards.place(self)
 
 
 ## A map spot in metres. In map units a cell is 1 wide: (9.0, 3.0) is a corner, (9.5, 3.5) that cell's middle.
@@ -104,6 +108,11 @@ func _build_ground() -> void:
 		skin.mesh = strip
 		skin.material_override = skin_mat
 		add_child(skin)
+
+
+func _on_hazard(at: Vector3) -> bool:
+	return hazards.any(func(h: Dictionary) -> bool:
+		return at.distance_to(h.at) < maxf(DeepHazards.REACH[h.what].x, DeepHazards.REACH[h.what].y) + 0.3)
 
 
 # --- Dressing -------------------------------------------------------------------------------------
@@ -159,6 +168,8 @@ func _dress() -> void:
 				_solid_box(at, deg_to_rad(p[3]), SOLID_BOX[p[0]])
 	if map.has("marrow"):
 		_points.append(place(map.marrow))
+	for h in hazards:
+		_points.append_array(DeepHazards.rim(h.what, h.at, h.along))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.seed
 	# Along the walls: fallen rock, stone teeth, props holding the roof.
@@ -187,7 +198,7 @@ func _dress() -> void:
 	# Loose stone over the open ground, so no stretch of floor is bare.
 	for i in roundi(layout.width * layout.height * 0.23):
 		var at := spot(rng.randf_range(1.5, layout.width - 0.5), rng.randf_range(1.5, layout.height - 0.5))
-		if rock.edge_distance(at.x, at.z) < -0.7 and road.get_closest_point(at).distance_to(at) > 2.0:
+		if rock.edge_distance(at.x, at.z) < -0.7 and road.get_closest_point(at).distance_to(at) > 2.0 and not _on_hazard(at):
 			_put(&"rubble" if i % 3 else &"boulder", at, rng.randf() * TAU, rng.randf_range(0.22, 0.45))
 	# The old sledge track beside the road, broken where it has been robbed.
 	var s := 3.0
@@ -196,7 +207,7 @@ func _dress() -> void:
 			var a := road.sample_baked(s)
 			var f := (road.sample_baked(s + 1.0) - a).normalized()
 			var at := a + Vector3(-f.z, 0, f.x) * 2.7
-			if rock.edge_distance(at.x, at.z) < -0.9:
+			if rock.edge_distance(at.x, at.z) < -0.9 and not _on_hazard(at):
 				_put(&"rail", at, atan2(-f.x, -f.z), 1.0)
 		s += 2.5
 	_grow()

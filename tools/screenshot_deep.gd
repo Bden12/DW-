@@ -3,6 +3,7 @@ extends SceneTree
 ##   tools/sh/render.sh screenshot_deep out.png [view]        view: arrive gallery cavern hush stead dock over
 ##   FRAMES=<dir> SECONDS=8 ... also saves the walk as numbered frames, 30 per second of game time (for a clip; run Godot with --fixed-fps 30).
 ##   BIOME=crystal ... dresses it as another biome (step 422: workings crystal fossil).
+##   view haz1, haz2...: the cave's hazards one by one, caught warning (POSE=idle|warn|lying).
 ##   SEED=12 DEPTH=1 ... a generated cave (step 408) instead of the hand-made one. Two more views for those: stop1, stop2...
 ##   (the beetle halted there) and plan (straight down on the whole map with the dark lifted).
 ## Stage only: the segment, the beetle, a player's model and a few things in the dark. No game scene, no save.
@@ -49,14 +50,31 @@ func _build() -> void:
 	root.add_child(stage)
 	var look := WorldLook.build(stage)
 	WorldLook.apply(look.env, look.sun, 0.0)
-	var biome := StringName(OS.get_environment("BIOME")) if OS.get_environment("BIOME") != "" else DeepBiome.WORKINGS
+	var deep := maxi(int(OS.get_environment("DEPTH")), 1)
+	var biome := StringName(OS.get_environment("BIOME")) if OS.get_environment("BIOME") != "" else DeepBiome.at(deep)
 	WorldLook.apply_deep(look.env, look.sun, biome)
 	var t0 := Time.get_ticks_msec()
 	seg = DeepSegment.new()
 	seg.biome = biome
 	if OS.get_environment("SEED") != "":
-		seg.map = DeepMap.make(int(OS.get_environment("SEED")), maxi(int(OS.get_environment("DEPTH")), 1))
+		seg.map = DeepMap.make(int(OS.get_environment("SEED")), deep)
 	stage.add_child(seg)
+	for h in seg.hazards:
+		for n in DeepHazards.build(h):
+			seg.add_child(n)
+			var pose := OS.get_environment("POSE") if OS.get_environment("POSE") != "" else "warn"
+			if n is DeepFall:
+				n.pose(pose, 0.8)
+			elif pose != "live":
+				var f := n as FloorHazard
+				f.set_physics_process(false)
+				f.phase_offset = 0.0
+				f._t = 0.2 if pose == "idle" else {FloorHazard.Kind.SHOCK: FloorHazard.SHOCK_OFF + 0.6, FloorHazard.Kind.GEYSER: FloorHazard.GEYSER_PERIOD - 0.35}.get(f.kind, 0.2)
+				if f.kind == FloorHazard.Kind.GEYSER and pose == "warn":
+					f._warned = true
+				elif f.kind == FloorHazard.Kind.POISON and pose == "warn":
+					f._set_trap(FloorHazard.Trap.HISSING)
+	print("hazards ", seg.hazards.map(func(h: Dictionary) -> String: return h.what))
 	print("sections ", seg.map.sections, ", road ", int(seg.road.get_baked_length()), " m")
 	print("segment built in ", Time.get_ticks_msec() - t0, " ms")
 	PlayerInput.ensure(0)
@@ -93,6 +111,8 @@ func _setup() -> void:
 		v[0] = b.halts[int(view.trim_prefix("stop")) - 1]
 	elif view == "plan":
 		seg.light.mat.set_shader_parameter(&"strength", 0.0)
+	if view.begins_with("haz"):
+		v = [seg.road.get_closest_offset(seg.hazards[int(view.trim_prefix("haz")) - 1].at), Vector2.ZERO, 14.0, []]
 	b.place_at(v[0] if v[0] >= 0.0 else b.road.get_baked_length() + v[0])   # below zero: metres before the lampstead
 	if v[0] >= 999.0:
 		b.state = Glimmerwick.State.DONE
@@ -103,6 +123,9 @@ func _setup() -> void:
 		b.go()
 	var off: Vector2 = v[1]
 	hero.global_position = b.global_position + b.global_basis * Vector3(off.x, 0, off.y)
+	if view.begins_with("haz"):
+		var h: Vector3 = seg.hazards[int(view.trim_prefix("haz")) - 1].at
+		hero.global_position = h.move_toward(b.global_position, 3.4)
 	hero.rotation.y = b.rotation.y + (0.5 if off.x < 0.0 else -0.6)
 	rig.distance = v[2]
 	rig._current_distance = v[2]

@@ -9,6 +9,10 @@ const CRYSTAL := &"crystal"
 const FOSSIL := &"fossil"
 
 const NAMES := {WORKINGS: "Flooded Workings", CRYSTAL: "Crystal Galleries", FOSSIL: "Fossil Beds"}
+const ABOUT := {
+	WORKINGS: "The Flooded Workings: black water, geysers under the floor, and mire that holds your feet.",
+	CRYSTAL: "The Crystal Galleries: quartz that holds a charge underfoot, and fangs of it that let go of the roof.",
+	FOSSIL: "The Fossil Beds: old bones, spore mounds that burst when stepped on, and a roof that comes down in runs."}
 
 ## Mine piece -> what stands there instead: [pieces to choose from, size].
 const SWAP := {
