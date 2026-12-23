@@ -40,6 +40,7 @@ var _pay_t := 0.0
 var _beat := 0.0
 var _pulse := 0.0
 var _eyes: OmniLight3D
+var _veil := DeepVeil.new()      # which enemies the dark hides (step 451)
 
 
 func _init() -> void:
@@ -118,6 +119,10 @@ func _build() -> void:
 		_build_gate()
 	seg.beetle.arrived.connect(func(): _after(1.6, stead.wake))
 	run_started.connect(seg.beetle.go)
+	run_started.connect(func():
+		for i in triggers.size():
+			if (map.lurks[i] as Array).size() <= 4:      # not the ones a gate lamp wakes: those come up as it catches
+				(triggers[i] as DeepStop).settle(seg.to_global(seg.road.get_closest_point(seg.to_local(triggers[i].global_position)))))
 	for s in seg.seams:
 		s.mined.connect(func(_s, n: int): _gain(DeepChart.glass(n, depth, kind == DeepChart.VEIN)))
 	for crack in seg.cracks:
@@ -448,6 +453,7 @@ func _physics_process(delta: float) -> void:
 				"dot": true, "hazard": true})
 		_owed = 0.0
 	_heart(delta, p)
+	seg.light.veil(_veil.tick(delta, get_tree().get_nodes_in_group("enemies"), seg.light, done))
 
 
 ## The dark closing in: the screen's edge tightens and a heartbeat quickens, each beat on its own pulse.
