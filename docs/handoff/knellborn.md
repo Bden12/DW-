@@ -7,8 +7,9 @@ Model/effort suggested: big, because each floor is a new boss, three new puzzles
 - K2 Wether Barrow + Bellwether, K3 Strike Floor + Klaxon, K4 Nadir + Vesper + The Whole Bell, K5 the Knellborn in other modes (`docs/PLAN-knellborn.md`)
 - Echoes ("they ring back") are unit-tested with stand-ins only: no second Knellborn exists yet - `Knellborn.signature`
 - The bot can't be knocked out, so nobody has yet died on the floor or timed it as a person; rank times are provisional - `Records.TIMES`
-- The seven bell sounds pass the automatic checks; nobody has listened to them yet
 ## Decisions already made (don't reopen)
+- Tolmarrow's difficulty is fine (owner): aim the other three at its numbers (GDD 18: big blows about half of max HP on Hard, a fight of about two minutes)
+- The bell sounds need no listening pass for now (owner)
 - One floor per shipped step, never half a floor - the owner asked for the most care
 - Plain runs only (no Distorted, no Overload) until K5; gate on `dungeon.mode`; mode unlocks and story stay on the upper boss
 - `RegionDef.lower`, never in `dungeons` - doors, seals and Overload list those
