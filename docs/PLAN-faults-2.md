@@ -106,7 +106,7 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 | C2 ✅ 426 | Warden pool: `FaultWardens` table, hall size per Warden, the draw, panel name, health shares; **Astrarch** and **Specimen Zero** | new `fault_wardens.gd`, `fault_map.gd`, `fault_dungeon.gd` | `dungeon` | unit, `fault_check` once per Warden, one render each |
 | C3 ✅ 432 | **Matriarch** and **Solarch**: the mere and the sun-court become shared builders | `blightroot_hollow.gd`, `dawn_sanctum.gd` | `dungeon` | as C2, plus `--region gloamfen` and `skyreach --at sun` |
 | C4 ✅ 433 | Delta chips: a fourth grade in every table, the upgrade, old saves, chip help, Compendium | `chip_def.gd`, `tuning.gd`, `shardkeeper.gd`, `chip_triggers.gd` | `item-economy` | unit |
-| C5 | Empowerment: attempts from Faults, levels, the Shardkeeper page; then measure the ceiling again with every Warden | `fault_run.gd`, `chip_def.gd`, `game_menus.gd`, `fault_ceiling.py` | `item-economy`, `balance-pass` | unit, `fault_ceiling.py` |
+| C5 ✅ 436 | Empowerment: attempts from Faults, levels, the Shardkeeper page; then measure the ceiling again with every Warden | `fault_run.gd`, `chip_def.gd`, `game_menus.gd`, `fault_ceiling.py` | `item-economy`, `balance-pass` | unit, `fault_ceiling.py` |
 | C6 | The weekly: week seed, all five dungeons, split random stream, the page, its reward | `fault_map.gd`, `ambush_room.gd`, `game_menus.gd` | `ui-feature` | unit (same seed, same fights from two different players), `fault_check` |
 | C7 | Run code, records, plaque, page | new `fault_code.gd`, `records.gd`, `frontier_camp.gd` | `ui-feature`, `menu-fit` | unit, one render |
 | C8 | Docs and patch notes | docs | `docs-sync` | none |
