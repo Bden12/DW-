@@ -145,7 +145,8 @@ func _ready() -> void:
 			hud.message("The Long Wager paid out the pot you left: %s Wagermarks." % WagerRun.marks(settled), 8.0)
 			autosave()
 	else:
-		hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then step through the Realm Portal to Saltmere Flats and cross it to the Drowned Spire.", 10.0)
+		progress.quests_done[Goals.FIRST_CAMP] = true
+		hud.message("Welcome to the Frontier Camp. The lit portal ahead leads to Saltmere Flats.", 8.0)
 
 
 func _process(delta: float) -> void:
@@ -255,6 +256,7 @@ func _build_camp() -> void:
 	camp.progress = progress
 	vendors = camp.vendors
 	camp.folk_spoke.connect(func(text): hud.message(text, 7.0))
+	camp.woke.connect(func(names): hud.message("Awake in camp: %s." % ", ".join(names), 8.0))
 	camp.engine.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_distorter(menu, p, self))
@@ -374,6 +376,7 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 	drop_gate_return()   # a new trip out: the old run's return point is gone
 	region = id
 	zone = "field"
+	progress.quests_done[Goals.FIRST_PORTAL] = true
 	build_dungeon()
 	var info := region_info(id)
 	if at == &"gate":
@@ -523,6 +526,8 @@ func _on_interact(p: PlayerController) -> void:
 		return
 	var i := _nearest_interactable(p)
 	if i == null:
+		return
+	if i.asleep():
 		return
 	if i is Vendor:
 		if i.vendor_id == &"shardkeeper":
@@ -1346,6 +1351,7 @@ func _on_wave_started(r: AmbushRoom, i: int, total: int) -> void:
 
 
 func _on_room_cleared(r: AmbushRoom) -> void:
+	progress.quests_done[Goals.FIRST_PACK] = true
 	if r.seals:
 		# Step 391: a boss that dies in a scene of its own keeps the room in the picture until it is over.
 		var hold := 0.0
