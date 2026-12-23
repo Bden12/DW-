@@ -7,6 +7,8 @@ signal used(player: PlayerController)
 
 var talk_range: float = 2.6
 var enabled: bool = true
+## Set while a camp device sleeps (CampSleep, step 454): the line it shows in place of its prompt. "" = awake.
+var sleep_line := ""
 
 
 func _enter_tree() -> void:
@@ -14,13 +16,17 @@ func _enter_tree() -> void:
 
 
 func prompt() -> String:
-	return ""
+	return sleep_line
+
+
+func asleep() -> bool:
+	return sleep_line != ""
 
 
 ## False for things you use by other means (e.g. a cracked wall you hit); the prompt then
 ## shows without "F / A:".
 func needs_button() -> bool:
-	return true
+	return not asleep()
 
 
 func in_range(p: Node3D) -> bool:
@@ -30,7 +36,8 @@ func in_range(p: Node3D) -> bool:
 
 
 func interact(p: PlayerController) -> void:
-	used.emit(p)
+	if not asleep():
+		used.emit(p)
 
 
 ## Minimap icon: "" for none, or "chest", "shrine", "door", "shop", "portal".

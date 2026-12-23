@@ -1,4 +1,4 @@
-# The first ten minutes: a falling star, a villager and your first armor (plan, not built)
+# The first ten minutes: a falling star, a villager and your first armor (plan; T4 and T6 built)
 
 Owner's ask (22 Dec 2026): plan the first ten minutes. It builds on [GDD 21 §6](gdd/21-polish.md) and roadmap Phase 3. **The owner answered the
 first draft's questions the same day** (section 1), and this version is written round those answers. Facts about today's game are read from the
@@ -162,9 +162,11 @@ One row, one session.
 | T3 | **Pell and the two fights:** model, walking ahead, lines, lesson cards, waiting enemies (needs T2) | new `scripts/opening/lessons.gd`, `pell.gd`, `build_people.py`, `hud.gd`, `enemy.gd` | `creature-model`, `enemy-kind`, `ui-feature` | unit, the bot finishes every lesson, 2 renders |
 | T4 | ✅ step 450. **New players in the Compendium** (stands alone: helps every player today) | `compendium_text.gd`, `compendium_pages.gd`, `compendium.gd` | `ui-feature`, `menu-fit` | unit, one render |
 | T5 | **The armor, the boxes and the pointer** (needs T3, T4) | new `scripts/ui/tip_box.gd`, `menu_screen.gd`, `game_menus.gd`, `lessons.gd` | `ui-feature`, `menu-fit` | unit on pad and keyboard, 2 renders |
-| T6 | **The quiet camp** (stands alone): sleeping devices, First steps, the shorter first message | `frontier_camp.gd`, the device scripts, `goals.gd` | `ui-feature` | unit, `--smoke`, one render |
+| T6 | ✅ step 454. **The quiet camp** (stands alone): sleeping devices, First steps, the shorter first message | `frontier_camp.gd`, the device scripts, `goals.gd` | `ui-feature` | unit, `--smoke`, one render |
 | T7 | **The later cards,** and a Tips on / off option (needs T3) | `lessons.gd`, `option_rows.gd` | `ui-feature`, `settings-option` | unit |
 | T8 | **The watch test:** `user://first_ten.log` (local only: a time per beat, falls, lessons missed), fixes, sounds, docs | `opening.gd`, GDD 03, 09, 15, 16, 21, ROADMAP | `playtest-round`, `sfx`, `docs-sync` | section 12 |
+
+**T1 done (step 448); the owner approved the look on 23 Dec 2026: keep it.** `FirstlightDell`, `WorldLook.apply_dell` / `leave_dell`, `tools/screenshot_dell.gd` (views `crater`, `clearing`, `road`, `wide`, `top`; `walk` walks it with the real controls). Left for T2: entering it from New Game, the falling star itself, the low jump at the crater's lip, and light that never turns back to night when you walk back.
 
 **Order:** T1 first, because its look needs an OK. T4 and T6 touch other files and can run beside it. Then T2, T3, T5, T7, T8.
 

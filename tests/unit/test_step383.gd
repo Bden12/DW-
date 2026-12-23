@@ -4,6 +4,7 @@ extends TestCase
 func _p() -> PlayerProgress:
 	var p := PlayerProgress.new()
 	p.form_id = &"cindrel"
+	Goals.settle_first_steps(p)   # step 454: past the First steps, which come before the hunts
 	return p
 
 
@@ -17,7 +18,7 @@ func _row(rows: Array, title: String) -> Dictionary:
 func test_the_default_is_the_first_unfinished_goal_you_can_see() -> void:
 	var p := _p()
 	var g := Goals.tracked(p)
-	eq(g.id, Goals.all()[0].id)
+	eq(g.id, Goals.all()[Goals.FIRST_STEPS.size()].id)
 	eq(Goals.line_text(p, g), "Hunt: %s  0 / 10" % Goals.ENEMY_KINDS[0])
 	p.add_kill(Goals.kill_key(Goals.ENEMY_KINDS[0]), 4)
 	eq(Goals.line_text(p, Goals.tracked(p, g.id)), "Hunt: %s  4 / 10" % Goals.ENEMY_KINDS[0])
@@ -25,13 +26,14 @@ func test_the_default_is_the_first_unfinished_goal_you_can_see() -> void:
 
 func test_a_finished_goal_waits_to_be_claimed_then_the_line_moves_on() -> void:
 	var p := _p()
-	var id: StringName = Goals.all()[0].id
+	var at := Goals.FIRST_STEPS.size()
+	var id: StringName = Goals.all()[at].id
 	p.add_kill(Goals.kill_key(Goals.ENEMY_KINDS[0]), 12)
 	var g := Goals.tracked(p, id)
 	eq(g.id, id, "what it was showing stays")
 	check(Goals.line_text(p, g).ends_with("Done: claim it at the Shardkeeper"), "says to claim")
 	check(Goals.claim(p, id), "claims")
-	eq(Goals.tracked(p, id).id, Goals.all()[1].id)
+	eq(Goals.tracked(p, id).id, Goals.all()[at + 1].id)
 
 
 func test_hidden_goals_and_unfound_places_are_never_picked() -> void:

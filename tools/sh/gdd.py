@@ -16,7 +16,10 @@ import re
 import signal
 import sys
 
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # piping into head is normal
+if hasattr(signal, "SIGPIPE"):   # Windows has none
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # piping into head is normal
+for out in (sys.stdout, sys.stderr):   # a Windows console is cp1252: the pages have arrows and ticks
+    out.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 GDD = os.path.join(ROOT, "docs", "gdd")
