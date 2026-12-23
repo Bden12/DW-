@@ -84,6 +84,7 @@ func _process(_delta: float) -> bool:
 		Compendium.push(m, p)
 		if cp.size() > 1:
 			var c := Compendium.context(p)
+			c["menu"] = m
 			var sec: Dictionary = CompendiumText.SECTIONS.filter(func(s): return s.id == cp[1])[0]
 			m.push(sec.title, func(): return Compendium.section_entries(cp[1], c), sec.blurb, true)
 	elif frames == 3 and view.begins_with("look"):
@@ -564,6 +565,10 @@ func _process(_delta: float) -> bool:
 		var m: MenuScreen = arena.menu
 		if cp.size() > 2:
 			(m._list.get_child(int(cp[2])) as Button).grab_focus()
+	if frames == 42 and view.begins_with("compendium") and view.split(":").size() > 4:   # compendium:enemies:1:0:<pose> opens the model viewer
+		var m: MenuScreen = arena.menu
+		m._entries[int(view.split(":")[2])].action.call()
+		(m._view as BestiaryView).show_pose(int(view.split(":")[4]))
 	if frames == 50 and view.begins_with("compendium"):
 		var cp2 := view.split(":")
 		if cp2.size() > 3:

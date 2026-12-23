@@ -77,6 +77,53 @@ const GALLERIES := [
 		"pools": [[7.2, 2.5, 1.8]], "pieces": [["hoist", 6.9, 2.6, -20, 0.9]]},
 ]
 
+## Bad ground (step 460): a passage two cells wide with hazards laid right across the beetle's road, one band to each of `bands` (its middle).
+## Only a hazard cave has one, after its first stop. The road runs straight north through a band, bands lie 1.4 cells or more apart, and the
+## first is 1.4 cells in: the frame that marks the way in stands before it. test_step460 checks each can be crossed in the lamp's light.
+const GAUNTLETS := [
+	{"id": "throat", "rows": [
+		"##..##",
+		"##..##",
+		"##..##",
+		"##..##",
+		"##..##",
+		"##..##",
+		"##..##",
+		"##..##",
+		"##..##"],
+		"way": [Vector2(3.0, 7.4), Vector2(3.0, 4.4), Vector2(3.0, 1.4)], "pools": [], "pieces": [],
+		"bands": [Vector2(3.0, 7.4), Vector2(3.0, 5.9), Vector2(3.0, 4.4), Vector2(3.0, 2.9), Vector2(3.0, 1.4)]},
+	{"id": "dogleg", "rows": [
+		"####..##",
+		"####..##",
+		"####..##",
+		"##....##",
+		"##....##",
+		"##..####",
+		"##..####",
+		"##..####",
+		"##..####"],
+		"way": [Vector2(3.0, 7.5), Vector2(3.0, 5.4), Vector2(3.4, 4.4), Vector2(4.6, 3.6), Vector2(5.0, 2.7), Vector2(5.0, 1.0)], "pools": [], "pieces": [],
+		"bands": [Vector2(3.0, 7.5), Vector2(3.0, 6.0), Vector2(5.0, 2.4), Vector2(5.0, 1.0)]},
+	{"id": "chicane", "rows": [
+		"##..####",
+		"##..####",
+		"##..####",
+		"##....##",
+		"##....##",
+		"####..##",
+		"####..##",
+		"##....##",
+		"##....##",
+		"##..####",
+		"##..####",
+		"##..####",
+		"##..####"],
+		"way": [Vector2(3.0, 11.5), Vector2(3.0, 9.6), Vector2(3.4, 8.4), Vector2(4.6, 7.6), Vector2(5.0, 6.7), Vector2(5.0, 5.3), Vector2(4.6, 4.4),
+			Vector2(3.4, 3.6), Vector2(3.0, 2.7), Vector2(3.0, 1.0)], "pools": [], "pieces": [],
+		"bands": [Vector2(3.0, 11.5), Vector2(3.0, 10.0), Vector2(5.0, 6.0), Vector2(3.0, 2.4), Vector2(3.0, 1.0)]},
+]
+
 const CAVERNS := [
 	{"id": "flooded", "rows": [
 		"#########..##",

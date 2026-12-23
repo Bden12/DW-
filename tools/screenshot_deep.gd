@@ -58,7 +58,7 @@ func _build() -> void:
 	seg = DeepSegment.new()
 	seg.biome = biome
 	if OS.get_environment("SEED") != "":
-		seg.map = DeepMap.make(int(OS.get_environment("SEED")), deep)
+		seg.map = DeepMap.make(int(OS.get_environment("SEED")), deep, StringName(OS.get_environment("KIND")))
 	stage.add_child(seg)
 	for h in seg.hazards if not view.begins_with("warden") else []:
 		for n in DeepHazards.build(h):

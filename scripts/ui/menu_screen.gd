@@ -181,6 +181,40 @@ func _list_width() -> void:
 	_scroll.custom_minimum_size.x = 400.0 if wide else 500.0 + UiStyle.grown(270.0)
 
 
+## The air and the two lamps a creature is shown in (the hero column, the bestiary's viewer). `lamps` is what the lamps hang from.
+static func light_stage(vp: SubViewport, lamps: Node) -> void:
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.62, 0.68, 0.78)
+	e.ambient_light_energy = 0.55
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.glow_enabled = true
+	e.glow_hdr_threshold = 1.4
+	env.environment = e
+	vp.add_child(env)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-35, -40, 0)
+	key.light_color = Color(1.0, 0.9, 0.76)
+	key.light_energy = 1.6
+	lamps.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-20, 150, 0)
+	rim.light_color = Color(0.5, 0.85, 1.0)
+	rim.light_energy = 1.1
+	lamps.add_child(rim)
+
+
+static func plate_material() -> StandardMaterial3D:
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.08, 0.16, 0.22)
+	pm.emission_enabled = true
+	pm.emission = UiStyle.AQUA
+	pm.emission_energy_multiplier = 0.25
+	return pm
+
+
 func _build_hero(body: HBoxContainer) -> void:
 	_hero_col = VBoxContainer.new()
 	_hero_col.custom_minimum_size = Vector2(290, 0)
@@ -199,27 +233,7 @@ func _build_hero(body: HBoxContainer) -> void:
 	_viewport.transparent_bg = true
 	_viewport.msaa_3d = Viewport.MSAA_4X
 	vc.add_child(_viewport)
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_CLEAR_COLOR
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.62, 0.68, 0.78)
-	e.ambient_light_energy = 0.55
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.glow_enabled = true
-	e.glow_hdr_threshold = 1.4
-	env.environment = e
-	_viewport.add_child(env)
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-35, -40, 0)
-	key.light_color = Color(1.0, 0.9, 0.76)
-	key.light_energy = 1.6
-	_viewport.add_child(key)
-	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-20, 150, 0)
-	rim.light_color = Color(0.5, 0.85, 1.0)
-	rim.light_energy = 1.1
-	_viewport.add_child(rim)
+	light_stage(_viewport, _viewport)
 	var cam := Camera3D.new()
 	cam.fov = 30.0
 	cam.position = Vector3(0, 1.05, 4.6)
@@ -234,12 +248,7 @@ func _build_hero(body: HBoxContainer) -> void:
 	disc.bottom_radius = 0.8
 	disc.height = 0.06
 	plate.mesh = disc
-	var pm := StandardMaterial3D.new()
-	pm.albedo_color = Color(0.08, 0.16, 0.22)
-	pm.emission_enabled = true
-	pm.emission = UiStyle.AQUA
-	pm.emission_energy_multiplier = 0.25
-	plate.material_override = pm
+	plate.material_override = plate_material()
 	plate.position.y = -0.03
 	_viewport.add_child(plate)
 	_hero_name = UiStyle.label(_hero_col, "", 24, UiStyle.TEXT, UiStyle.font(0.45, 1))
@@ -942,11 +951,12 @@ func _refresh_hints(focus: int = -2) -> void:
 	if _view != null:   # step 255: the tree map moves in four directions and has no pages
 		var acts: bool = not ("preview" in _view and _view.preview)   # step 350: a preview buys nothing
 		var verb: String = _view.accept_text if "accept_text" in _view else "Buy / give up"   # step 413: the Deep Chart sets off
+		var moves: Array = _view.move_hints(PlayerInput.using_pad()) if _view.has_method("move_hints") else []   # the bestiary's viewer turns and zooms
 		if PlayerInput.using_pad():
-			UiStyle.hints(_hints, [["D-PAD", "Move"], ["R STICK", "Read"]] + ([[PlayerInput.pad_text("A"), verb]] if acts else []) +
+			UiStyle.hints(_hints, (moves if not moves.is_empty() else [["D-PAD", "Move"]]) + [["R STICK", "Read"]] + ([[PlayerInput.pad_text("A"), verb]] if acts else []) +
 				[[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]], true)
 		else:
-			UiStyle.hints(_hints, [["← → ↑ ↓", "Move"], ["Q E", "Read"]] + ([["ENTER", verb]] if acts else []) +
+			UiStyle.hints(_hints, (moves if not moves.is_empty() else [["← → ↑ ↓", "Move"]]) + [["Q E", "Read"]] + ([["ENTER", verb]] if acts else []) +
 				[["ESC", "Back"], [PlayerInput.short_name("menu", "key"), "Close"]], false)
 		return
 	if PlayerInput.using_pad():

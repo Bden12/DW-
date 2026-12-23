@@ -5,6 +5,7 @@ extends SceneTree
 ## and the same with -- fall (the way in from the Spire, a knock-out, leaving early), and -- gen [seed...] (generated
 ## caves, step 408: each played from the shaft to the lampstead and home; at depths and kinds from the chart, step 413),
 ## -- endless [depth...] (step 446: the same played below the Drowned Gate, the Basalt Organ first),
+## -- bad [depth...] (step 460: the same in a hazard cave),
 ## -- gate (step 435: the Lode Warden's hall as a trip meets it: bars, posts, each phase, the way home),
 ## and -- chart (step 413: choosing, paying, pressing on from a held lampstead, great lamps, glowmoss from region 1).
 
@@ -12,11 +13,12 @@ var arena
 var p: PlayerController
 var fails := 0
 var fall := "fall" in OS.get_cmdline_user_args()
-var endless := "endless" in OS.get_cmdline_user_args()
+var bad := "bad" in OS.get_cmdline_user_args()
+var endless := bad or "endless" in OS.get_cmdline_user_args()
 var gen := endless or "gen" in OS.get_cmdline_user_args()
 var chart := "chart" in OS.get_cmdline_user_args()
 var gate := "gate" in OS.get_cmdline_user_args()
-var part := "fall" if fall else ("endless" if endless else "gen" if gen else ("chart" if chart else ("gate" if gate else "run")))
+var part := "fall" if fall else ("bad" if bad else "endless" if endless else "gen" if gen else ("chart" if chart else ("gate" if gate else "run")))
 var SAVE := "user://deep_check_%s_%d.json" % [part, OS.get_process_id()]
 var _ticks := 0
 
@@ -261,6 +263,11 @@ func _gen_run() -> void:
 				var below: Array = DeepChart.of(pr)[id].links.filter(func(k: int) -> bool: return DeepChart.of(pr)[k].depth == pr.deep_best + 1)
 				id = below[0]
 				if pr.deep_best == n - 1:
+					if bad:      # step 460: the road to this depth is held; any bad ground there will do
+						id = DeepChart.of(pr).values().filter(func(c): return c.depth == n and c.kind == DeepChart.HAZARD)[0].id
+						for k: int in DeepChart.of(pr)[id].links:
+							if DeepChart.of(pr)[k].depth < n:
+								DeepChart.hold(pr, k)
 					break
 				DeepChart.hold(pr, id)
 		_ok(arena.enter_deep(p, id), "seed %d: down" % n)
@@ -295,7 +302,10 @@ func _gen_run() -> void:
 			var r: Dictionary = await _follow(func(): return d.stops[k].is_cleared(), 120.0)
 			_ok(r.ok and r.seen > 0 and r.rock < -0.6, "stop %d won over %d (%.1f m clear of rock)" % [k + 1, r.seen, -r.rock])
 			await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.CRAWL, 5.0)
-		_ok(struck[0] == 0, "beside the beetle no hazard ever reached you (%d hits)" % struck[0])
+		if d.kind == DeepChart.HAZARD:      # this bot walks beside the beetle and never waits
+			_ok(d.map.bands.size() >= 4 and struck[0] > 0, "the bad ground is live: %d hits on one who never looks" % struck[0])
+		else:
+			_ok(struck[0] == 0, "beside the beetle no hazard ever reached you (%d hits)" % struck[0])
 		d.seg.beetle.set_physics_process(false)
 		for h: Node3D in (d.hazards + d.falls).filter(func(x): return x is DeepFall or x.kind != FloorHazard.Kind.MIRE).slice(0, 4):
 			struck[0] = 0
@@ -358,7 +368,7 @@ func _room_at_the_end(d: DeepDungeon) -> void:
 	for c in d.chests:
 		_ok(d.seg.rock.edge_distance(c.position.x, c.position.z) < -0.7, "a chest stands clear of the rock")
 	var stead := d.chests.filter(func(c): return c.position.distance_to(d.chest.position) < 6.0)
-	_ok(stead.size() == (2 if d.kind == DeepChart.CACHE else 1), "%d chest(s) at the lampstead (%s)" % [stead.size(), d.kind])
+	_ok(stead.size() == (2 if d.kind in [DeepChart.CACHE, DeepChart.HAZARD] else 1), "%d chest(s) at the lampstead (%s)" % [stead.size(), d.kind])
 
 
 ## Wins the cave you are in by script.
