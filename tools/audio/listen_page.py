@@ -49,7 +49,7 @@ F.foley.WAITING = ()   # the page is where waiting sounds get judged
 SR = F.SR
 HEAVY = {"greatblade", "warhammer", "mace", "flail", "lance", "breakers"}
 # A new name that takes over a moment another sound covers today: what "Old" plays for it.
-OLD_AS = {"status_burn": ("status_on", 1.0), "status_bleed": ("status_on", 1.0), "buff_self": ("status_on", 1.15)}
+OLD_AS = {"status_burn": ("status_on", 1.0), "status_bleed": ("status_on", 1.0), "buff_self": ("status_on", 1.15), "status_spark": ("status_shock", 1.0)}
 _cache = {}
 
 
@@ -100,11 +100,12 @@ def get(kind, name, v, args, pitch=1.0):
 
 
 def mix(events, length, rng, duck=False):
-    """An event is (time, sound, dB[, 1]). The 1 marks a lead sound (your blow, a parry, you being hurt).
+    """An event is (time, sound, dB[, 1]); five parts = a status or tell, never pushed down. The 1 marks a lead sound (your blow, a parry, you being hurt).
     duck: the proposed mix, where lead sounds push everything else down 8 dB for a moment."""
     if duck:
-        lead = mix([e for e in events if len(e) > 3], length, rng)
+        lead = mix([e for e in events if len(e) == 4], length, rng)
         rest = mix([e for e in events if len(e) == 3], length, rng)
+        plain = mix([e for e in events if len(e) == 5], length, rng)
         a = np.abs(lead)
         hold = np.maximum.reduceat(a, np.arange(0, len(a), 480))
         env, y = np.zeros(len(hold)), 0.0
@@ -112,7 +113,7 @@ def mix(events, length, rng, duck=False):
             y = max(v, y * np.exp(-0.01 / 0.12))
             env[i] = y
         g = 10 ** (-8 * np.clip(env / 0.25, 0, 1) / 20)
-        return lead + rest * np.interp(np.arange(len(a)), np.arange(len(g)) * 480, g)
+        return plain + lead + rest * np.interp(np.arange(len(a)), np.arange(len(g)) * 480, g)
     o = np.zeros(int(length * SR))
     for t, x, db, *_ in events:
         if x is None:
@@ -177,6 +178,9 @@ def sequence(kind, row, args, rng):
 SCENES = {
     "duel_sword": (("A whole fight, longblade: walk in, combo, block, parry, get hit, finish it", "fight", "longblade", "flesh"), 12.6),
     "duel_sword_b": (("The same fight, second version: the old swing with the new blow", "fight", "longblade", "flesh", True), 0),
+    "st_sword": (("Your hits set Burn, Bleed, Chill into Numb, Shock into a Jolt, Exposed", "statuses", "longblade"), 0),
+    "st_daggers": (("Fast daggers stacking Poison, then Shock into a Jolt", "statuses", "twinblades"), 0),
+    "st_you": (("Enemies hitting you: Poison, Bleed, Burn, Weaken, Exposed, Blind, then a cleanse", "onyou"), 0),
     "duel_blasts": (("Launcher, lobber, burner", "blasts"), 0),
     **{"arms_" + f: ((l + ": a combo on flesh, then a killing combo on shell", "arms", f), 0) for f, l in (
         ("greatblade", "Greatblade"), ("rapier", "Rapier"), ("lance", "Lance"), ("mace", "Mace"),
@@ -192,18 +196,13 @@ SCENES = {
     "guard": (("Blocking: shield up, a blow lands on it, then the parry flash and a parry",
               [(0.1, "guard_up", 0, -8, 1.0), (0.7, "block", 0, 0, 1.0), (1.9, "guard_up", 1, -8, 1.0), (2.5, "block", 1, 0, 1.0),
                (3.7, "guard_up", 2, -2, 1.8), (3.95, "parry", 0, 0, 1.0)]), 5.2),
-    "fight": (("A fight: your hits set Burn, stack Chill into Numb, stack Shock into a Jolt",
-              [e for i, (n, db) in enumerate([("status_burn", -6), ("status_chill", -6), ("status_chill", -9), ("status_numb", -4),
-                                               ("status_shock", -6), ("status_shock", -9), ("jolt", -4)])
-               for e in ((0.1 + 0.75 * i, "hit_longblade", i % 5, -2, 1.0), (0.1 + 0.75 * i, "impact_flesh", i % 5, -7, 1.0),
-                         (0.1 + 0.75 * i, n, i % 5, db, 1.0))]), 6.0),
     "onyou": (("Bad things landing on you: Poison, Bleed, Weaken, Exposed, then a cleanse",
               [(0.1, "status_poison", 0, -6, 1.0), (1.0, "status_bleed", 1, -6, 1.0), (1.9, "status_weaken", 0, -6, 1.0),
                (2.9, "status_exposed", 2, -6, 1.0), (4.0, "cleanse", 0, -6, 1.0)]), 5.4),
     "buffs": (("An enemy is buffed (twice), then you are (twice)",
               [(0.1, "buff_on", 0, -8, 1.0), (1.1, "buff_on", 1, -8, 0.85), (2.4, "buff_self", 0, -8, 1.0), (3.4, "buff_self", 1, -8, 1.0)]), 4.6),
     "wards": (("Siege wards firing: frost, spark, ember, thorn",
-              [(0.1, "status_chill", 1, -10, 1.0), (1.1, "status_shock", 1, -10, 1.0), (2.1, "status_on", 1, -8, 1.0), (3.1, "status_numb", 1, -8, 1.0)]), 4.4),
+              [(0.1, "status_chill", 1, -10, 1.0), (1.1, "status_spark", 1, -10, 1.0), (2.1, "status_on", 1, -8, 1.0), (3.1, "status_numb", 1, -8, 1.0)]), 4.4),
     "arcs": (("Spire Leviathan's lightning: the same spark, played low and loud",
               [(0.1, "status_shock", 0, 2, 0.7), (1.1, "status_shock", 1, 1, 0.8), (1.5, "status_shock", 2, 1, 0.65), (2.6, "status_shock", 3, 6, 0.5)]), 4.2),
     "door": (("A dungeon door: going in, then coming back out",
@@ -258,6 +257,29 @@ def combat_scene(kind, args, what, fam="", mat="", old_swing=False):
         for i, at in enumerate((1.4, 3.0, 5.1, 8.0, 9.9)):
             ev.append((at, g("whoosh", i, 0.85), -8))
         ev += [(5.35, g("hurt", 0), -1, 1), (0.9, g("step_grass", 2), -6), (3.4, g("step_grass", 5), -6), (3.75, g("step_grass", 1), -6)]
+        return ev
+    if what in ("statuses", "onyou"):
+        # The fight itself is today's on both sides; only the statuses differ. New ones answer 70 ms after the blow.
+        lag = 0.07 if N else 0.0
+        h = lambda name, v, p=1.0: get("new", name, v % 5, args, p)
+        if what == "onyou":
+            for i, st in enumerate(("status_poison", "status_bleed", "status_burn", "status_weaken", "status_exposed", "status_on")):
+                t = 0.1 + i * 1.15
+                ev += [(t, h("whoosh", i, 0.8), -9), (t + 0.3, h("hurt", i), -1, 1), (t + 0.3 + lag, g(st, i), -6, 0, 0)]
+            return ev + [(7.5, g("cleanse", 0), -6, 0, 0)]
+        if fam == "longblade":
+            seq = ["status_burn", "", "status_bleed", "", "status_chill", "status_chill", "status_numb", "", "status_spark", "status_spark", "jolt", "", "status_exposed", ""]
+        else:
+            seq = ["status_poison", "", "status_poison", "", "", "status_poison", "", "", "status_spark", "", "status_spark", "", "jolt", "", ""]
+        gap, c, _, hits = TIMES[fam]
+        t, seen = 0.1, set()
+        for i, st in enumerate(seq):
+            blow(ev, t, c, "new", args, fam, i, "flesh", semis(i % 3))
+            if st:
+                db = -4 if st in ("jolt", "status_numb") else (-9 if st in seen else -6)
+                ev.append((t + c + lag, g(st, i), db, 0, 0))
+                seen.add(st)
+            t += gap * (1.7 if fam == "longblade" else 1.3)
         return ev
     if what == "blasts":
         for i in range(2):
@@ -337,10 +359,14 @@ def group(row):
         return "Already in the game, never judged"
     if row.startswith("scene:duel"):
         return "Whole fights"
+    if row.startswith("scene:st_"):
+        return "Statuses in a fight"
     if row.startswith("scene:arms"):
         return "The other weapons"
     if row.startswith("scene:"):
         return "In context"
+    if row in F.STATUS:
+        return "Each on its own"
     if row in ("block", "parry", "hurt", "kill", "crit_ring"):
         return "The big moments"
     if row in F.UI:
@@ -398,7 +424,7 @@ def main():
         old_level = None
         for kind in ("old", "new"):
             s = None if now and kind == "new" else sequence(kind, row[4:] if now else row, args, rng)
-            o = mix(s[0], s[1], rng, kind == "new" and row.startswith("scene:")) if s else None
+            o = mix(s[0], s[1], rng, (kind == "new" or row.startswith("scene:st_")) and row.startswith("scene:")) if s else None
             if s and row.startswith("scene:"):
                 # Judged on sound, not volume: both at the same overall level.
                 o = o / max(1.0, np.abs(o).max() / 0.98)   # as write_mp3 will

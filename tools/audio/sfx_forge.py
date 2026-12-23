@@ -1406,7 +1406,7 @@ def places(rng, name):
 # ---------------------------------------------------------------- statuses and buffs (step 412, group 2)
 # Heard in the thick of a fight, over the hits: each is short, says its material in the first
 # instant, and owns a band. A debuff falls or falls apart; a buff rises and stays in tune (D).
-STATUS = ["status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_shock",
+STATUS = ["status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_spark",
           "status_numb", "status_weaken", "status_exposed", "jolt", "cleanse", "buff_on", "buff_self", "guard_up"]
 
 

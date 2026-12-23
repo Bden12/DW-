@@ -147,7 +147,10 @@ PILOT += ["swing_greatblade", "swing_rapier", "swing_lance", "swing_mace", "swin
           "hit_launcher", "hit_lobber", "hit_burner", "fire_launcher", "fire_lobber", "fire_burner",
           "blast_launcher", "blast_lobber", "whoosh", "whoosh_heavy"]
 # Rebuilt but not yet approved by ear: the listening page plays the new one, a bake keeps the old.
-WAITING = ("swing_lance", "hit_lance")
+STATUSES = ["status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_spark", "status_numb",
+            "status_weaken", "status_exposed", "jolt", "buff_on", "guard_up"]
+PILOT += STATUSES
+WAITING = ("swing_lance", "hit_lance", *STATUSES)
 
 
 def owns(name):
@@ -165,6 +168,10 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "hit_greatblade": -9.5, "hit_rapier": -12.0, "hit_lance": -10.0, "hit_mace": -10.0, "hit_flail": -10.0,
          "hit_talons": -12.0, "hit_breakers": -9.0, "hit_launcher": -10.5, "hit_lobber": -11.5, "hit_burner": -12.5,
          "fire_launcher": -11.0, "fire_lobber": -12.5, "fire_burner": -12.5, "blast_launcher": -8.5, "blast_lobber": -10.0,
+         # Statuses answer 70 ms after the blow (Combatant.STATUS_LAG), in the space it leaves.
+         "status_on": -10.0, "status_burn": -9.5, "status_bleed": -9.5, "status_poison": -9.5, "status_chill": -9.5,
+         "status_spark": -9.0, "status_numb": -10.0, "status_weaken": -10.0, "status_exposed": -9.0, "jolt": -7.5,
+         "buff_on": -9.5, "guard_up": -11.0,
          "whoosh": -12.0, "whoosh_heavy": -12.0,
          "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
@@ -182,6 +189,8 @@ def combat(F, rng, name, variant):
 
     kind, _, what = name.partition("_")
     punches = lambda **k: pool("punches/", **k)
+    if name in STATUSES:
+        return status(F, rng, name, o, j, add, lay)
     if name in ("whoosh", "whoosh_heavy"):
         kind, what = "swing", name
     if kind == "swing":
@@ -436,6 +445,106 @@ def combat(F, rng, name, variant):
     if kind == "impact" and name != "impact_heavy":   # what was struck answers just after the snap
         o = np.concatenate([np.zeros(int(0.006 * SR)), o])
     return o
+
+
+def status(F, rng, name, o, j, add, lay):
+    """A status taking hold: a real material leads, a tuned gesture says which. Each keeps its own band and rhythm."""
+    n = len(o)          # `o` is combat()'s buffer: lay() adds into it too
+
+    def glide(f0, f1, dur, tau, harm=(1.0,), attack=0.008):
+        m = int(dur * SR)
+        return F.tone(m, [(0, f0), (dur * 0.8, f1)], harm) * F.env(m, attack, tau)
+
+    if name == "status_burn":
+        # Fire takes: a real flare catching, a low "whuff" of air sucked in, sap spitting.
+        lay(pool("flare/"), 1.0, pitch=j(0.95, 0.15), hp=350, length=0.45, tau=0.15)
+        m = int(0.4 * SR)
+        t = F.tt(m)
+        add(o, F.norm(F.svf(F.pink(rng, m), 300 + 1500 * np.exp(-((t - 0.05) / 0.05) ** 2), 1.0, "low") * F.env(m, 0.02, 0.09)), 0.0, 0.7)
+        for i in range(int(rng.integers(3, 6))):
+            lay(pool("fw_02", "fw_loop", cen=(1200, 9000), dur=(0.02, 0.4)), rng.uniform(0.25, 0.5), rng.uniform(0.06, 0.36), pitch=j(0.8, 0.2), hp=900, tau=0.012, length=0.05)
+    elif name == "status_bleed":
+        # A cut that stays open: a wet rip, then heavy drops.
+        lay(pool("splatter/", cen=(1500, 9000), top=12), 0.9, pitch=j(0.95), hp=700, length=0.16, tau=0.06)
+        lay(pool("wet_squish/", dur=(0.1, 1), top=12), 0.8, 0.012, pitch=j(0.9), hp=300, length=0.25, tau=0.09)
+        at = j(0.17, 0.15)
+        for _ in range(int(rng.integers(2, 4))):
+            m = int(0.09 * SR)
+            f = j(480, 0.2)
+            add(o, F.tone(m, [(0, f), (0.03, f * 1.9)]) * F.env(m, 0.002, 0.016), at, rng.uniform(0.4, 0.6))
+            lay(pool("wet_squish/", dur=(0.02, 1), top=16), 0.25, at, pitch=1.5, hp=900, length=0.05, tau=0.02)
+            at += j(0.1, 0.3)
+    elif name == "status_poison":
+        # Sick and wet: a slurp dragged down, fat bubbles climbing out of it.
+        lay(pool("wet_squish/", dur=(0.1, 1), top=14), 1.0, pitch=j(0.62), hp=180, lp=3500, length=0.4, tau=0.16)
+        add(o, F.bubbles(rng, n, 0.05, 0.36, int(j(10, 0.25)), 260, 900), 0.0, 0.85)
+        add(o, glide(j(330), j(200), 0.2, 0.06, (1, 0.4)), 0.0, 0.35)
+    elif name == "status_chill":
+        # Frost biting: real ice cracking in small plates, faster and higher, over one thin cold note.
+        at, gap = 0.0, j(0.075, 0.15)
+        for i in range(6):
+            lay(pool("ice_shatter/"), 1.0 - 0.1 * i, at, pitch=0.8 + 0.09 * i, hp=1100, length=0.09, tau=0.028)
+            at += gap * rng.uniform(0.7, 1.3)
+            gap *= 0.8
+        add(o, F.modal(rng, n, j(2637, 0.01), [1.0, 1.51, 2.37], [0.26, 0.17, 0.1], [1, .5, .3]), 0.0, 0.32)
+    elif name == "status_spark":
+        # One arc: a snap, dry real crackle, a buzz falling away.
+        lay(pool("shot_02", "fw_02", dur=(0.03, 0.5)), 1.0, pitch=j(1.25), hp=1000, length=0.1, tau=0.02)
+        for i in range(int(rng.integers(4, 7))):
+            lay(pool("fw_02", "fw_loop", cen=(1000, 9000), dur=(0.02, 0.4)), rng.uniform(0.4, 0.8), 0.02 + 0.24 * rng.uniform(0, 1) ** 1.3, pitch=j(1.3, 0.25), hp=1300, tau=0.01, length=0.04)
+        add(o, F.zing(rng, n, j(2900), j(520), 0.05, 0.06), 0.002, 0.55)
+        add(o, F.norm(F.fm(n, j(420), j(110), 2.2)) * F.env(n, 0.002, 0.06), 0.0, 0.5)
+    elif name == "jolt":
+        # Three sparks at once: a hard double crack, the body seizing, arcs crawling off.
+        for at in (0.0, j(0.05, 0.25)):
+            lay(pool("shot_01", "shot_02", "shot_03"), 1.0, at, pitch=j(1.0), hp=350, length=0.2, tau=0.04)
+        t = F.tt(n)
+        jerk = F.norm(F.sat(F.fm(n, j(185), j(92), 3.2), 1.8)) * F.env(n, 0.002, 0.04, 0.13) * (0.75 + 0.25 * np.sign(np.sin(2 * np.pi * j(31) * t)))
+        add(o, F.hp(jerk, 140), 0.0, 0.8)
+        add(o, F.zing(rng, n, j(2400), 260, 0.11, 0.11), 0.0, 0.45)
+        lay(pool("punches/", cen=(500, 2100)), 0.6, pitch=0.9, hp=110, tau=0.09)
+        for i in range(int(rng.integers(6, 9))):
+            lay(pool("fw_02", "fw_loop", cen=(1000, 9000), dur=(0.02, 0.4)), rng.uniform(0.35, 0.7), rng.uniform(0.1, 0.45), pitch=j(1.1, 0.25), hp=1000, tau=0.012, length=0.05)
+    elif name == "status_exposed":
+        # Guard splitting: plate cracks, runs, and chips drop.
+        lay(pool("shield_blocks/"), 0.8, pitch=j(1.1), hp=400, tau=0.05)
+        lay(pool("wood_cracking", "wood_breaking", top=12), 1.0, pitch=j(0.95), hp=600, length=0.2, tau=0.07)
+        lay(pool("wood_cracking", "splatter/", top=12), 0.7, j(0.07, 0.25), pitch=j(1.15), hp=900, length=0.15, tau=0.04)
+        for i in range(int(rng.integers(3, 5))):
+            lay(pool("metal_falling_01", "misc_12", "misc_14", top=16), rng.uniform(0.2, 0.4), rng.uniform(0.13, 0.36), pitch=j(1.0, 0.2), hp=1400, length=0.08, tau=0.025)
+    elif name == "status_on":
+        # Any other debuff (Blind, Hush): the old sour two-note drop, in a muffling cloth.
+        f = j(620, 0.04)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.7, pitch=0.8, hp=200, lp=2200, tau=0.08)
+        add(o, F.ring(rng, n, f, 0.09), 0.0, 0.7)
+        add(o, F.ring(rng, n, f * 0.84, 0.17), j(0.075, 0.1), 0.85)
+        add(o, F.sweep_band(rng, n, 2600, 900, 1.2, F.env(n, 0.03, 0.09), src=F.pink(rng, n)), 0.0, 0.25)
+    elif name == "status_numb":
+        # The old one's shape kept: a muffled swell sagging in pitch. Now with a body going slack under it.
+        add(o, glide(j(240, 0.04), j(130, 0.04), 0.6, 0.2, (1, 0.45, 0.2), 0.02), 0.0, 1.0)
+        add(o, F.norm(F.svf(F.pink(rng, n), 600 * np.exp(-F.tt(n) / 0.2) + 200, 1.3, "low") * F.env(n, 0.01, 0.17)), 0.0, 0.5)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.6, pitch=0.6, hp=110, lp=1200, tau=0.14)
+        lay(pool("ice_shatter/"), 0.14, pitch=0.5, hp=700, lp=3500, length=0.2, tau=0.05)
+    elif name == "status_weaken":
+        # The old falling tone and its fifth, kept; the sigh is real air now.
+        add(o, glide(j(520, 0.04), j(210, 0.04), 0.5, 0.18, (1, 0.2), 0.015), 0.0, 0.9)
+        add(o, glide(j(780, 0.04), j(330, 0.04), 0.45, 0.15, (1,), 0.015), 0.0, 0.42)
+        lay(pool("Heavy Arrow Passby", "Bolt Passby", dur=(0.12, 1), top=12), 0.5, 0.02, pitch=j(0.6), hp=350, lp=4000, length=0.4, tau=0.17)
+    elif name == "buff_on":
+        # The old warm brassy rise, kept, with iron in it: an enemy steeled.
+        add(o, glide(j(300, 0.03), j(450, 0.03), 0.5, 0.17, (1, 0.5, 0.3, 0.15), 0.03), 0.0, 0.9)
+        add(o, glide(j(600, 0.03), j(900, 0.03), 0.45, 0.15, (1, 0.3), 0.03), 0.0, 0.45)
+        lay(pool("Sabre Draw Fast", "Katana Draw Fast", dur=(0.12, 0.6), top=14), 0.4, 0.03, pitch=j(0.7), hp=900, length=0.35, tau=0.14)
+        add(o, F.particles(rng, n, 0.08, 0.4, 14, 3500, 7000, 0.006, 0.02, front=1.0), 0.0, 0.22)
+    elif name == "guard_up":
+        # The old airy rise, kept, with a shield's frame snapping firm at the top of it.
+        m = int(0.3 * SR)
+        add(o, F.sweep_band(rng, m, j(500), j(2200), 1.2, F.bell(m, 0.5, 2.0), src=F.pink(rng, m)), 0.0, 0.8)
+        add(o, glide(j(320, 0.04), j(760, 0.04), 0.26, 0.1, (1, 0.25), 0.02), 0.0, 0.5)
+        lay(pool("shield_blocks/", "wood_hit_05", "wood_hit_08"), 0.4, 0.015, pitch=j(1.15), hp=250, lp=3500, tau=0.035)
+        add(o, F.thump(n, 110, 140, 0.06, 0.02, 1.0), 0.0, 0.2)
+    o = o * np.clip(np.linspace(2.5, 0, n), 0, 1)
+    return glue(o, 1.3)
 
 
 def swing_take(pick, src, pitch, length, peak):
