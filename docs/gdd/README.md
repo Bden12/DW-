@@ -46,6 +46,7 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Sapstones**: leftover siege sap turned into a graft for a chip at the Forge (GDD 19).
 - **Favourites**: up to four weapons marked to cycle with the swap key (GDD 03).
 - **Compendium**: the in-game reference book (GDD 16).
+- **Bestiary**: the Compendium's enemy pages: kills per kind, a model viewer, and three lore lines opened by kills (GDD 16).
 - **Keystone / notable**: the big passive-tree nodes. A notable is a strong node on the way; a keystone changes a rule and carries a trade-off (GDD 22).
 - **Ascendancy**: a form's extra sub-tree, filled with points from boss and dungeon feats (GDD 22).
 - **Reaction**: two statuses meeting on a target to make a bigger effect, with a cue on the body (GDD 22).

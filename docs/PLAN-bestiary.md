@@ -1,4 +1,7 @@
-# The bestiary (GDD 21 §7, G2): plan, not built
+# The bestiary (GDD 21 §7, G2): plan, built
+
+**Status: done (steps 457-480).** B1 step 457, B2 step 462, B3 steps 466 (region 2), 472 (region 3), 475 (region 4) and 480 (the Knellborn and the
+Lode Warden). The owner took all six recommendations and approved every line. A new kind brings its own three lines (`BestiaryText.LORE`).
 
 Kills per enemy, a model you can turn, and lore that opens as you defeat more. It extends the Compendium's **Enemies** section; it is not a
 second book. Facts are from the code on `main` at step 453. Names, counts and sample lines are proposals.
