@@ -188,7 +188,7 @@ you spend, before you meet him.
 - **Going again:** once held, a new trip finds the doors shut and the lamps eaten, like any cave that fills back up.
 - See it: `tools/screenshot_gate.gd` (one picture a beat).
 
-## The endless Deep (step 446, being built)
+## The endless Deep (built, step 446)
 *Past the Drowned Gate the tunnel goes on, off the bottom of any map Marrow has.* Opened by beating the Lode Warden. No last depth.
 
 **A fourth biome: the Basalt Organ** (depths 13-16, then in the draw). Under the fossils the stone is black and cooled into six-sided pipes, floor to
@@ -196,14 +196,20 @@ roof, stepped like stairs. The sea breathes through them and the whole place sou
 on, a crust of dull sulphur in the joints. Dry. The other three are round, spiked and banded; this one is all straight edges.
 | Hazard | Warns | Does |
 |---|---|---|
-| **Pipes**: a run of six-sided columns in the floor | the tops they will come up through ring red, one after another | they slam up in a run and throw you; they stand a while, then sink |
-| **Breath**: a row of holes low in the rock | a rising note and a red lane that fills | a long gust down the lane: barely hurts, but **pushes you**, out of the light if you let it |
+| **Pipes**: a run of six-sided columns in the floor | the tops they will come up through ring red, one after another | they slam up in a run (9% max HP) and throw you clear; they stand a while, then sink. `DeepFall.Kind.PIPES` |
+| **Breath**: a row of holes low in the rock | a rising note and a red lane that fills | a long gust down the lane: barely hurts, but **pushes you** (7.5 m/s; you run at 6), out of the light if you let it. Step out sideways. It always blows away from the road, and takes enemies too. `DeepBreath` |
 
-**The chart goes on.** Rows are drawn from your own chart's seed, as deep as you have gone and a little further, so nothing you hold ever changes.
+**The chart goes on.** Rows are drawn from your own chart's seed, each by its own dice, three further than you have gone, so nothing you hold ever changes
+(`DeepChart.make`, `bottom`). The page is a window of twelve rows that follows the cave in focus; the mouse wheel scrolls it. After the Warden falls the
+Glimmerwick can be fed in its hall, and you go on.
 - Biomes: 13-16 the Basalt Organ; then a new one every four depths, drawn from all four, never the same twice running.
 - A great lamp every third depth, as above. From 17 on a cave also has one hazard from another biome.
 - Harder at every depth by the rule the chart already has (half an Overload level a depth, no cap), and paying more by the same rule.
-- **Ranked:** your deepest lampstead below the Gate, with when and with what, on the board beside the Aether Faults.
+- The glowmoss a trip costs stops growing at 10 (`Tuning.DEEP_MOSS.most`), plus any walk: a bare pouch holds 12, so moss never ends the Deep.
+- **Ranked:** your deepest lampstead below the Gate, with when, with whom and with what: **Deepest lampstead**, beside Best Fault where Faults are opened (`DeepChart.record`; saved as `deep.record`).
+
+**The look.** The rock skin is built as real columns (`DeepRock.pipes`) on the same six-sided grid the floor shader draws (`hex` in `deep_marks`), so walls stand up out of the floor's
+own honeycomb. Pieces `pipe_*` in the kit; the landmark is a wall of pipes bowed like an organ's front.
 
 ## The Lode Warden (look and fight approved by the owner, 22 Dec 2026; fight and hall built, step 435)
 *A blind burrower, half mole and half pangolin, that ate the miners' great lamps. The lode on its back is a magnet, and the mine's iron
@@ -264,7 +270,7 @@ Check: `tools/deep_check.gd -- gate` plays the dungeon and the fight end to end 
 3. **Step C: Marrow and the economy.** The Deep Camp, upgrades, glowseeds and blast caps *(built, step 409)*,
    glowmoss drops in region 1, depth scaling and loot.
 4. **Step D: the Drowned Gate and the Lode Warden.** The boss and its hall *(built, step 435)*; the short dungeon that
-   leads to it, which unseals depth 12 on the chart *(built, step 441)*. Next: its win opens the endless Deep.
+   leads to it, which unseals depth 12 on the chart *(built, step 441)*. Its win opens the endless Deep *(built, step 446)*.
 5. **Checks.**
    - Unit tests for the Hush math, chart generation (seeded, every node reachable), costs and saves.
    - Teach the bot to follow the beetle, clear stops and finish a trip.

@@ -1,6 +1,7 @@
 class_name DeepChartView
 extends Control
-## Step 413 (GDD 20): the Deep Chart as one drawn page: the shaft at the top, twelve depths below it, lamplight on the
+## Step 413 (GDD 20): the Deep Chart as one drawn page: the shaft at the top, twelve depths below it (a window that follows you down once
+## you are past the Drowned Gate, step 446), lamplight on the
 ## roads you hold and the dark closing in under them. A MenuScreen page view, as TreeMap is: MenuScreen shows the card for
 ## `entries[focus]` and runs its action on `chosen`. Entries carry `chart_id`; caves with no entry are only a glimmer.
 ## Colour is never the only cue: a held cave is filled, an open one carries its price, one further off is a thin ring,
@@ -26,6 +27,8 @@ var here := 0                 ## the cave you stand in, 0 in camp
 var _chart := {}
 var _t := 0.0
 var _hover := -1
+var _from := 0.0              ## rows scrolled past the top, and where that is heading
+var _to := 0.0
 
 
 func _init(p_entries: Array = [], p_focus: int = 0, p: PlayerProgress = null) -> void:
@@ -34,6 +37,8 @@ func _init(p_entries: Array = [], p_focus: int = 0, p: PlayerProgress = null) ->
 	progress = p
 	if p != null:
 		_chart = DeepChart.of(p)
+		_follow()
+		_from = _to
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -43,7 +48,22 @@ func _init(p_entries: Array = [], p_focus: int = 0, p: PlayerProgress = null) ->
 
 func _process(delta: float) -> void:
 	_t += delta
+	_from = _to if absf(_to - _from) < 0.01 else lerpf(_from, _to, MoveFeel.smooth(12.0, delta))
 	queue_redraw()
+
+
+## The rows that can be scrolled past.
+func _spare() -> float:
+	return maxf(DeepChart.bottom(progress) - DeepChart.LAST, 0.0) if progress != null else 0.0
+
+
+## Scrolls just enough that the cave in focus has a row or two either side of it.
+func _follow() -> void:
+	if focus < 0 or focus >= entries.size():
+		return
+	@warning_ignore("integer_division")
+	var d := float(int(entries[focus].chart_id) / 10)
+	_to = clampf(clampf(_to, d - DeepChart.LAST + 2.0, d - 2.0), 0.0, _spare())
 
 
 # --- Layout -------------------------------------------------------------------------------------------
@@ -56,15 +76,15 @@ static func legend_h() -> float:
 	return 30.0 * (2.0 if UiStyle.text_scale() > 1.0 else 1.0)
 
 
-## Where a cave sits in a view of size `s`. Depth 0, lane 2 is the shaft.
-static func spot(id: int, s: Vector2) -> Vector2:
+## Where a cave sits in a view of size `s`, `from` rows down. Depth 0, lane 2 is the shaft.
+static func spot(id: int, s: Vector2, from := 0.0) -> Vector2:
 	@warning_ignore("integer_division")
 	var depth := id / 10
 	var lane := id % 10
 	var step := (s.y - head_h() - legend_h() - 34.0) / DeepChart.LAST
 	var wide := minf((s.x - 130.0) / (DeepChart.LANES - 1), 118.0)
-	var at := Vector2(s.x * 0.5 + 18.0 + (lane - 2) * wide, head_h() + 8.0 + depth * step)
-	if depth > 0 and depth < DeepChart.LAST:      # a little off the grid, the same way each time: roads, not a table
+	var at := Vector2(s.x * 0.5 + 18.0 + (lane - 2) * wide, head_h() + 8.0 + (depth - from) * step)
+	if depth > 0 and depth != DeepChart.LAST:      # a little off the grid, the same way each time: roads, not a table
 		at += Vector2(sin(id * 12.9) * 15.0, sin(id * 7.3) * 4.0)
 	return at
 
@@ -72,8 +92,17 @@ static func spot(id: int, s: Vector2) -> Vector2:
 func points() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for e: Dictionary in entries:
-		out.append(spot(e.chart_id, size))
+		out.append(_at(e.chart_id))
 	return out
+
+
+func _at(id: int) -> Vector2:
+	return spot(id, size, _from)
+
+
+func _shows(id: int) -> bool:
+	var y := _at(id).y
+	return y > head_h() - 14.0 and y < size.y - legend_h() - 4.0
 
 
 # --- Input --------------------------------------------------------------------------------------------
@@ -86,6 +115,9 @@ func handle_input(event: InputEvent) -> bool:
 			if h >= 0 and h != focus:
 				move_to(h)
 		return false
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _spare() > 0.0:
+		_to = clampf(_to + (1.5 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.5), 0.0, _spare())
+		return true
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var h := hit(get_local_mouse_position())
 		if h < 0:
@@ -109,6 +141,7 @@ func move_to(i: int) -> void:
 	if i < 0 or i >= entries.size():
 		return
 	focus = i
+	_follow()
 	focused.emit(i)
 	queue_redraw()
 
@@ -116,7 +149,7 @@ func move_to(i: int) -> void:
 func hit(at: Vector2) -> int:
 	var pts := points()
 	for i in pts.size():
-		if at.distance_to(pts[i]) <= R + 8.0:
+		if at.distance_to(pts[i]) <= R + 8.0 and _shows(entries[i].chart_id):
 			return i
 	return -1
 
@@ -128,28 +161,38 @@ func _draw() -> void:
 		return
 	var f := UiStyle.font(0.22, 1)
 	_draw_rock()
-	var states := {}
+	var states := {}      # of the caves in the window, and those a road leads to from there
+	var near: Array[int] = []
 	for id: int in _chart:
-		states[id] = DeepChart.state(progress, id)
-	var mouth := spot(2, size)
+		if _shows(id):
+			near.append(id)
+			states[id] = DeepChart.state(progress, id)
+			for n: int in _chart[id].links:
+				if not states.has(n):
+					states[n] = DeepChart.state(progress, n)
+	var mouth := _at(2)
+	var top := _from < 0.9      # the shaft is still in the window
 	# Lamplight pools under everything: the shaft's, then each cave you hold; a great lamp's reaches farther.
-	_glow(mouth, 84.0, 0.5)
-	for id: int in _chart:
+	if top:
+		_glow(mouth, 84.0, 0.5)
+	for id: int in near:
 		if states[id] == DeepChart.State.HELD:
-			_glow(spot(id, size), 104.0 if _chart[id].kind == DeepChart.LAMP else 62.0, 0.5)
-	for id: int in _chart:
+			_glow(_at(id), 104.0 if _chart[id].kind == DeepChart.LAMP else 62.0, 0.5)
+	for id: int in near:
 		if _chart[id].depth == 1:
-			_road(mouth, spot(id, size), 4 if states[id] == DeepChart.State.HELD else (2 if states[id] == DeepChart.State.OPEN else 1))
+			_road(mouth, _at(id), 4 if states[id] == DeepChart.State.HELD else (2 if states[id] == DeepChart.State.OPEN else 1))
 		for n: int in _chart[id].links:
-			if n > id:
+			if n > id or not _shows(n):
 				var a: int = states[id]
 				var b: int = states[n]
 				var held := DeepChart.State.HELD
-				_road(spot(id, size), spot(n, size), 4 if a == held and b == held else (2 if a == held or b == held else (
+				_road(_at(mini(id, n)), _at(maxi(id, n)), 4 if a == held and b == held else (2 if a == held or b == held else (
 					1 if mini(a, b) >= DeepChart.State.SEEN else 0)))
+	_draw_ends()
 	_draw_depths(f)
-	_draw_mouth(mouth)
-	for id: int in _chart:
+	if top:
+		_draw_mouth(mouth)
+	for id: int in near:
 		_draw_cave(id, states[id], f)
 	if focus >= 0 and focus < entries.size():
 		_draw_focus(f)
@@ -219,10 +262,29 @@ func _road(a: Vector2, b: Vector2, way: int) -> void:
 			draw_polyline(line, Color(UiStyle.FAINT, 0.1), 1.0, true)
 
 
+## Where the window cuts the chart off, roads fade out under the title and the legend, and a chevron says there is more.
+func _draw_ends() -> void:
+	for end in 2:
+		var more := clampf(_from if end == 0 else _spare() - _from, 0.0, 1.0)
+		if more <= 0.0:
+			continue
+		var edge := head_h() - 16.0 if end == 0 else size.y - legend_h() + 2.0
+		var far := 0.0 if end == 0 else size.y
+		var soft := edge + (22.0 if end == 0 else -16.0)
+		var col := Color(TOP if end == 0 else BOTTOM, more)
+		draw_rect(Rect2(0, minf(edge, far), size.x, absf(edge - far)), col)
+		draw_polygon(PackedVector2Array([Vector2(0, edge), Vector2(size.x, edge), Vector2(size.x, soft), Vector2(0, soft)]),
+			PackedColorArray([col, col, Color(col, 0.0), Color(col, 0.0)]))
+		var s := -1.0 if end == 0 else 1.0
+		var c := Vector2(size.x * 0.5 + 18.0, edge + 2.0 * sin(_t * 3.0) * s)
+		draw_polyline(PackedVector2Array([c + Vector2(-9, -4 * s), c + Vector2(0, 4 * s), c + Vector2(9, -4 * s)]), Color(UiStyle.DIM, more), 2.5, true)
+
+
 func _draw_depths(f: Font) -> void:
 	var fs := UiStyle.px(13)
-	for d in range(1, DeepChart.LAST + 1):
-		var y := head_h() + 8.0 + d * (size.y - head_h() - legend_h() - 34.0) / DeepChart.LAST
+	var step := (size.y - head_h() - legend_h() - 34.0) / DeepChart.LAST
+	for d in range(maxi(ceili(_from), 1), floori(_from) + DeepChart.LAST + 1):
+		var y := head_h() + 8.0 + (d - _from) * step
 		var lit := d <= progress.deep_best
 		draw_line(Vector2(34, y), Vector2(42, y), Color(WARM if lit else UiStyle.FAINT, 0.7), 1.5)
 		draw_string(f, Vector2(46, y + fs * 0.36), str(d), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, WARM if lit else UiStyle.FAINT)
@@ -236,7 +298,7 @@ func _draw_mouth(at: Vector2) -> void:
 
 
 func _draw_cave(id: int, st: DeepChart.State, f: Font) -> void:
-	var at := spot(id, size)
+	var at := _at(id)
 	var kind: StringName = _chart[id].kind
 	if kind == DeepChart.SHUT and st == DeepChart.State.DARK:      # the one place you can see from anywhere
 		draw_circle(at, R + 5.0, UiStyle.INK)
@@ -295,7 +357,9 @@ func _draw_price(at: Vector2, id: int, f: Font) -> void:
 
 func _draw_focus(f: Font) -> void:
 	var e: Dictionary = entries[focus]
-	var at := spot(e.chart_id, size)
+	var at := _at(e.chart_id)
+	if not _shows(e.chart_id):
+		return
 	var r := R + 7.0 + sin(_t * 5.0) * 1.5
 	draw_arc(at, r, 0.0, TAU, 40, UiStyle.TEXT, 2.5, true)
 	var text: String = e.text
@@ -312,7 +376,7 @@ func _draw_focus(f: Font) -> void:
 			continue
 		if p == Vector2.INF:
 			p = q
-		if entries.all(func(o: Dictionary) -> bool: return o.chart_id == e.chart_id or not box.grow(R - 2.0).has_point(spot(o.chart_id, size))):
+		if entries.all(func(o: Dictionary) -> bool: return o.chart_id == e.chart_id or not box.grow(R - 2.0).has_point(_at(o.chart_id))):
 			p = q
 			break
 	if p == Vector2.INF:

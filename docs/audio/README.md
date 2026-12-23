@@ -425,6 +425,10 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `flame_take` | a carried flame taken from a lamp (step 441) | a gulp of air, a small warm note going up |
 | `flame_gutter` | a blow nearly putting it out (step 441) | two quick flaps of air |
 | `flame_out` | it goes out (step 441) | the air falling away, a wet hiss, one low note |
+| `pipe_groan` | basalt columns about to come up (step 446) | stone shuddering and ticking in its sockets, climbing |
+| `pipe_slam` | they come up (step 446) | a hard stone punch, two hollow pipes a fifth apart, chips |
+| `organ_draw` | the Basalt Organ breathing in (step 446) | air pulled in, a low pipe starting to speak, rising |
+| `organ_blow` | and out (step 446) | an open chord with the wind roaring over it, running out |
 | `iron_fly` | each piece of iron torn off the walls in the Pull (step 435) | a rivet's screech, weight cutting the air |
 | `lode_clang` | the lode catching on iron; a blow on it while it wears the iron (step 435) | a dead heavy knock, a bitter ring choked off |
 | `lamp_roll` | a great lamp rolling free (step 435) | three bounces on brass, a roll to rest |

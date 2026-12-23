@@ -11,7 +11,9 @@ const PIECES: Array[StringName] = [&"frame", &"half_frame", &"cart", &"cart_wrec
 	&"lamp_bench", &"glowseed", &"blast_cap",
 	&"gate_post", &"gate_post_lit", &"great_lamp", &"iron_scrap", &"gate_bars",      # step 435: LodeHall
 	&"quartz_arch", &"quartz_half", &"quartz_column", &"quartz_cluster", &"quartz_chips", &"geode", &"quartz_log", &"quartz_fang",      # step 422: DeepBiome.SWAP
-	&"rib_arch", &"rib_half", &"spine_column", &"tusks", &"bone_rubble", &"vertebra", &"ammonite", &"skull"]
+	&"rib_arch", &"rib_half", &"spine_column", &"tusks", &"bone_rubble", &"vertebra", &"ammonite", &"skull",
+	&"door_leaf_l", &"door_leaf_r", &"door_jamb", &"door_lock", &"great_lamp_out",      # step 441: DrownedGate
+	&"pipe_arch", &"pipe_half", &"pipe_column", &"pipe_steps", &"pipe_rubble", &"pipe_drum", &"pipe_log", &"pipe_organ", &"pipe_fist", &"pipe_vent"]      # step 446
 const ROCK_SHADER := "res://scripts/visuals/shaders/deep_rock.gdshader"
 const MOSS_SHADER := "res://scripts/visuals/shaders/glowmoss.gdshader"
 const GLASS_SHADER := "res://scripts/visuals/shaders/deepglass.gdshader"

@@ -1146,14 +1146,14 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 	for id: int in chart:
 		var st := DeepChart.state(p, id)
 		var is_gate: bool = c_kind(chart, id) == DeepChart.SHUT
-		if st == DeepChart.State.DARK and not is_gate:
+		if (st == DeepChart.State.DARK and not is_gate) or chart[id].depth > DeepChart.bottom(p):
 			continue
 		var c: Dictionary = chart[id]
 		var why := DeepChart.blocker(p, id, from)
 		var lines: Array[String] = [DeepChart.about(c.kind)]
 		if st != DeepChart.State.DARK:
 			var over := DeepChart.overload(c.depth)
-			lines.append(DeepBiome.ABOUT[DeepBiome.at(c.depth)])
+			lines.append(DeepBiome.ABOUT[DeepBiome.at(c.depth, p.deep_seed)])
 			lines.append("%s%s" % ["The gate, then the Lode Warden." if is_gate else "%d stops, then the lampstead." % DeepMap.stops_at(c.depth),
 				" Enemies have %d%% more HP and hit %d%% harder than at depth 1." % [roundi((Difficulty.overload_hp_mult(over) - 1.0) * 100.0),
 					roundi((Difficulty.overload_dmg_mult(over) - 1.0) * 100.0)] if over > 0 else ""])
@@ -1170,7 +1170,7 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 		out.append({"text": DeepChart.title(c.kind), "chart_id": id, "chart_state": st, "icon": "lamp" if st == DeepChart.State.HELD else ("lock" if is_gate and st != DeepChart.State.OPEN else "map"),
 			"color": UiStyle.GOLD if st == DeepChart.State.HELD else (UiStyle.AQUA if st == DeepChart.State.OPEN else UiStyle.DIM),
 			"subtitle": "Depth %d  ·  %s" % [c.depth, "past the last road" if st == DeepChart.State.DARK else "%s  ·  %s" % [
-				DeepBiome.NAMES[DeepBiome.at(c.depth)], ["", "farther on", "within reach", "held"][st]]],
+				DeepBiome.NAMES[DeepBiome.at(c.depth, p.deep_seed)], ["", "farther on", "within reach", "held"][st]]],
 			"desc": "\n\n".join(lines), "disabled": look or why != "",
 			"action": func(): scene.travel_deep(id, from, before)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -2763,6 +2763,7 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 	if key == 0:
 		out.append({"text": "Locked", "icon": "lock", "disabled": true, "tag": "Sovereign on Nightmare",
 			"desc": "Beat the Zenith Sovereign on Nightmare to open Overload and Aether Faults.\n\n" + rules})
+		out.append_array(_deep_record_row(p))
 		out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 		return out
 	var n: int = st.tier
@@ -2780,8 +2781,20 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 	out.append({"text": "Best Fault", "icon": "book", "disabled": true,
 		"tag": "tier %d in %s" % [p.fault_best, FaultRun.clock(p.fault_time)] if p.fault_best > 0 else "none yet",
 		"desc": "The highest tier you have closed inside the clock, and your best time on it."})
+	out.append_array(_deep_record_row(p))
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 	return out
+
+
+## Step 446: the ranked Deep, beside the Faults' best: the deepest lampstead you have held below the Drowned Gate.
+static func _deep_record_row(p: PlayerProgress) -> Array:
+	if not p.deep_open:
+		return []
+	var r := p.deep_record
+	return [{"text": "Deepest lampstead", "icon": "lamp", "disabled": true,
+		"tag": "depth %d" % r.depth if not r.is_empty() else "none yet",
+		"desc": "The deepest lampstead you have held below the Drowned Gate, where the Lantern Deep has no end." + (
+			"" if r.is_empty() else "\n\nDepth %d, on %s: %s, level %d, with %s." % [r.depth, r.day, r.form, r.level, r.weapon])}]
 
 
 ## Step 439: the weekly Fault: who and what waits, your best this week, and the tier to open it at.

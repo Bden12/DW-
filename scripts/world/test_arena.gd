@@ -2287,7 +2287,7 @@ func enter_deep(p: PlayerController, id := DeepChart.FIRST) -> bool:
 	var d := DeepDungeon.new()
 	d.cave = id
 	d.prepare(on_chart.depth, mode, forced_deep_seed if forced_deep_seed != 0 else DeepChart.cave_seed(progress, id),
-		id == DeepChart.FIRST and forced_deep_seed == 0, on_chart.kind)
+		id == DeepChart.FIRST and forced_deep_seed == 0, on_chart.kind, DeepBiome.at(on_chart.depth, progress.deep_seed))
 	d.entry_level = Difficulty.entry_level(progress.level, mode)
 	dungeon = d
 	add_child(d)
@@ -2347,13 +2347,17 @@ func deep_level() -> int:
 func _on_deep_held() -> void:
 	var d := dungeon as DeepDungeon
 	var fresh := DeepChart.hold(progress, d.cave)
+	var deepest := DeepChart.record(progress, d.cave, player.form.display_name, player.weapon_item.display_name() if player.weapon_item != null else "bare claws")
 	autosave()
 	_stinger(&"cleared")
 	if d.hall != null:
 		_brief_banner("The great lamps are home")
-		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. The way up is open.", 9.0, true)
+		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. Climb out here, or feed the Glimmerwick and go on.", 9.0, true)
 		return
 	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
+	if deepest:
+		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on." % d.depth, 9.0, true)
+		return
 	hud.message("%s Climb out here, or feed the Glimmerwick and go on." % (
 		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light."), 9.0, true)
 
@@ -2508,7 +2512,7 @@ func _update_zone(delta: float) -> void:
 ## Blends the environment between the Spire's look (0) and outdoors (1).
 func apply_look(t: float) -> void:
 	if in_deep():
-		var biome := DeepBiome.at((dungeon as DeepDungeon).depth)
+		var biome := (dungeon as DeepDungeon).seg.biome
 		if _deep_look != biome:
 			_deep_look = biome
 			WorldLook.apply(_env, _sun, 0.0)

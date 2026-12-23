@@ -68,6 +68,12 @@ func _process(_delta: float) -> bool:
 					var lamp := down.filter(func(k: int) -> bool: return DeepChart.of(pr)[k].kind == DeepChart.LAMP)
 					at = lamp[0] if not lamp.is_empty() else down[0]
 					pr.deep_held.append(at)
+				if OS.get_environment("DEPTH") != "":      # the endless Deep: one road held down to there, and a few beside it (step 446)
+					pr.deep_moss = 14
+					for deep in range(1, int(OS.get_environment("DEPTH")) + 1):
+						var row: Array = DeepChart.make(pr.deep_seed, deep).values().filter(func(c: Dictionary) -> bool: return c.depth == deep and (deep == 1 or c.links.any(func(k: int) -> bool: return DeepChart.is_held(pr, k))))
+						for c: Dictionary in row.slice(0, 1 + deep % 2):
+							DeepChart.hold(pr, c.id)
 				GameMenus.open_chart(arena.menu, p, arena)
 			"held":
 				d.run.start()
