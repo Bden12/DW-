@@ -18,6 +18,8 @@ uniform float path_amount : hint_range(0.0, 1.0) = 0.0;
 // Step 180, swamps (Gloamfen): 0 draws exactly the old ground. 1: the shore is black wet mud, glossy
 // at the water; puddles stand in hollows of the meadow and in the track's ruts; the peat shows more.
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
+// The small stones on bare earth (0: none, the crater of Firstlight Dell).
+uniform float pebbles : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 wpos;
 
@@ -67,7 +69,7 @@ void fragment() {
 	c *= 1.0 - smoothstep(0.55, 0.8, fbm(p * 0.7 + 41.0)) * track * 0.1;
 	// A few small stones on the track and the sand.
 	vec2 g = floor(p * 2.2);
-	float peb = step(0.975, hash12(g)) * smoothstep(0.3, 0.18, length(fract(p * 2.2) - 0.5)) * max(track, sand * 0.6);
+	float peb = step(0.975, hash12(g)) * smoothstep(0.3, 0.18, length(fract(p * 2.2) - 0.5)) * max(track, sand * 0.6) * pebbles;
 	c = mix(c, vec3(0.5, 0.48, 0.45) * (0.8 + 0.3 * hash12(g + 1.0)), peb * 0.7);
 	float rough = 0.95;
 	if (wet > 0.0) {

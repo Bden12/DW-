@@ -50,6 +50,9 @@ func clip(move: String, beat: String) -> String:
 		["hammerfall", "tell"]: return "tm_raise"
 		["hammerfall", "strike"]: return "tm_pound"
 		["hammerfall", "recover"]: return "tm_stuck"
+		["resound", "tell"]: return "tm_call"   # Vesper's, as a crab does it: the claw beats its own bell (step 445)
+		["resound", "strike"]: return "tm_toll"
+		["resound", "recover"]: return "tm_flail"
 		["", "ready"]: return "tm_ready"
 		["", "roar"]: return "tm_roar"
 		["", "knell"]: return "tm_tuck"

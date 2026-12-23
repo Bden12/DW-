@@ -160,6 +160,17 @@ PILOT += STRIKES
 SIGNALS = ["war_drum", "war_beat", "war_horn", "banner_plant", "banner_break", "field_place", "field_arm",
            "flash_ignite", "flash_blast", "steam_hiss", "blast"]
 PILOT += SIGNALS
+# What comes out of the world, props that aren't props, what bursts or breaks, and the per-type blows. The user asked
+# for this last batch straight in, with no listening page.
+EMERGE = ["burrow_burst", "rise_crack", "hatch_crack", "mimic_breath", "vent_rattle", "pot_gurgle", "urn_smash", "rust_burst",
+          "spore_pop", "break_metal", "break_flesh", "break_stone", "hit_slash", "hit_pierce", "hit_crush", "hit_force"]
+PILOT += EMERGE
+# The Gate Sieges (step 449): wards borrowed the statuses' sounds, the fence and pods whatever was near, and the Door Core,
+# a machine, the Rotbloom's wet ones.
+SIEGE = ["siege_frost", "siege_spark", "siege_ember", "siege_thorn", "siege_sentinel", "choke_rot", "choke_cables", "fence_up",
+         "drop_fall", "drop_land", "core_rise", "core_tell", "core_open", "core_blast", "core_lash", "core_beam", "core_reboot",
+         "core_surge", "core_cap"]
+PILOT += SIEGE
 WAITING = ()
 
 
@@ -187,6 +198,14 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "hit_spell_water": -10.5, "hit_spell_thunder": -10.0, "hit_spell_dark": -10.5, "hit_spell_ground": -10.0,
          "war_drum": -8.5, "war_beat": -9.0, "war_horn": -8.0, "banner_plant": -11.0, "banner_break": -8.5, "field_place": -11.5,
          "field_arm": -10.0, "flash_ignite": -9.5, "flash_blast": -8.0, "steam_hiss": -10.5, "blast": -8.0,
+         "burrow_burst": -9.0, "rise_crack": -9.5, "hatch_crack": -10.5, "mimic_breath": -14.0, "vent_rattle": -10.5,
+         "pot_gurgle": -13.0, "urn_smash": -10.5, "rust_burst": -8.0, "spore_pop": -9.0,
+         "break_metal": -10.0, "break_flesh": -10.5, "break_stone": -10.5,
+         "hit_slash": -10.5, "hit_pierce": -11.5, "hit_crush": -10.0, "hit_force": -10.5,
+         "siege_frost": -11.0, "siege_spark": -10.5, "siege_ember": -10.0, "siege_thorn": -10.0, "siege_sentinel": -11.0,
+         "choke_rot": -9.5, "choke_cables": -9.5, "fence_up": -10.0, "drop_fall": -9.5, "drop_land": -8.0,
+         "core_rise": -9.0, "core_tell": -9.5, "core_open": -9.0, "core_blast": -9.0, "core_lash": -9.5, "core_beam": -9.0,
+         "core_reboot": -9.5, "core_surge": -8.5, "core_cap": -9.0,
          "whoosh": -12.0, "whoosh_heavy": -12.0,
          "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
@@ -195,7 +214,7 @@ def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
     j = F.jit(rng)
-    add, n = F.add, int((2.2 if name in SIGNALS else 1.2) * SR)
+    add, n = F.add, int((2.2 if name in SIGNALS + EMERGE + SIEGE else 1.2) * SR)
     o = np.zeros(n)
 
     def lay(ev, gain, at=0.0, **k):
@@ -206,6 +225,10 @@ def combat(F, rng, name, variant):
     punches = lambda **k: pool("punches/", **k)
     if name in SIGNALS:
         return signals(F, rng, name, o, j, add, lay)
+    if name in SIEGE:
+        return siege(F, rng, name, o, j, add, lay)
+    if name in EMERGE:
+        return emerge(F, rng, name, o, j, add, lay)
     if name in STRIKES:
         return strike(F, rng, name, o, j, add, lay)
     if name in STATUSES:
@@ -611,6 +634,358 @@ def signals(F, rng, name, o, j, add, lay):
     if name not in ("war_horn", "steam_hiss"):
         o = snap(o)
     return glue(o, drive)
+
+
+def emerge(F, rng, name, o, j, add, lay):
+    """Things coming out of the world, props that aren't props, things bursting, and the four per-type blows."""
+    n = len(o)
+    punches = lambda **k: pool("punches/", **k)
+    wet = lambda lo=0.1: pool("wet_squish/", dur=(lo, 1), top=14)
+    length = {"burrow_burst": 0.95, "rise_crack": 1.4, "hatch_crack": 0.8, "mimic_breath": 1.3, "vent_rattle": 1.05,
+              "pot_gurgle": 0.95, "urn_smash": 0.75, "rust_burst": 1.3, "spore_pop": 1.1,
+              "break_metal": 0.9, "break_flesh": 0.7, "break_stone": 0.9}.get(name, 0.6)
+    drive, snappy = 1.6, True
+
+    def band(at, dur, f0, f1, q, shape, g, pink=True):
+        m = int(dur * SR)
+        src = F.pink(rng, m) if pink else F.white(rng, m)
+        add(o, F.norm(F.svf(src, np.linspace(f0, f1, m), q) * shape(m)), at, g)
+
+    if name == "burrow_burst":
+        # The ground gives way under your feet: a deep heave, roots and crust tearing, a fan of soil, clods coming down.
+        lay(punches(lo=(0.45, 0.95), cen=(200, 1800)), 1.0, pitch=0.62, hp=75, tau=0.15)
+        lay(pool("wood_slam", "wood_close", "wood_hammer"), 0.55, pitch=0.6, hp=90, lp=2500, tau=0.12)
+        lay(pool("wood_breaking", "splatter/", top=14), 0.6, 0.008, pitch=0.6, hp=350, lp=5000, length=0.3, tau=0.1)
+        band(0.02, 0.5, 2400, 500, 0.9, lambda m: F.env(m, 0.03, 0.12), 0.65)
+        add(o, F.particles(rng, n, 0.05, 0.6, 60, 400, 2600, 0.001, 0.005, front=1.4), 0.0, 0.4)
+        for i in range(3):
+            lay(punches(lo=(0.4, 0.95)), 0.16, 0.3 + i * j(0.12), pitch=0.9, hp=120, lp=1500, tau=0.03)
+        add(o, F.thump(n, j(125), j(48), 0.16, 0.02, 2.4), 0.0, 0.25)
+        o = peak_mid(o, 380, 5.0)
+    elif name == "rise_crack":
+        # The tell: slabs crack closer together, each harder, over stone dragging; at 1.0 s (SpawnStyle.TELL) it heaves out.
+        at = 0.0
+        for i, gap in enumerate((0.26, 0.22, 0.18, 0.14, 0.11, 0.09)):
+            g = 0.45 + 0.09 * i
+            lay(pool("wood_breaking", "wood_cracking", "splatter/", top=14), g, at, pitch=0.55 + 0.03 * i, hp=300, lp=6000, length=0.2, tau=0.055)
+            lay(punches(lo=(0.4, 0.9), cen=(300, 2100)), 0.6 * g, at, pitch=0.8, hp=110, tau=0.05)
+            at += gap * rng.uniform(0.88, 1.08)
+        band(0.0, 1.05, 260, 700, 1.4, lambda m: np.linspace(0.25, 1, m) * F.sputter(rng, m, 26, 0.25), 0.4)
+        lay(pool("wood_slam", "wood_close"), 0.9, 1.0, pitch=0.6, hp=85, tau=0.1)
+        lay(punches(lo=(0.45, 0.95)), 0.8, 1.0, pitch=0.65, hp=80, tau=0.12)
+        add(o, F.particles(rng, n, 0.05, 1.25, 70, 500, 3000, 0.001, 0.005, front=0.8), 0.0, 0.3)
+    elif name == "hatch_crack":
+        # Shell gives, then what was in it: a brittle split, a wet gush, small legs already running.
+        lay(pool("wood_cracking", "splatter/", cen=(2500, 9000), top=14), 1.0, pitch=0.95, hp=600, length=0.18, tau=0.055)
+        lay(pool("ice_shatter/"), 0.28, 0.004, pitch=0.6, hp=900, lp=6000, length=0.2, tau=0.05)
+        lay(wet(), 0.85, 0.02, pitch=0.85, hp=250, length=0.35, tau=0.12)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.45, 0.03, pitch=0.95, hp=180, lp=3000, tau=0.09)
+        at = 0.2
+        while at < 0.62:             # skitter: ticks in bunches, not an even patter
+            for _ in range(int(rng.integers(3, 6))):
+                lay(pool("Crossbow Lever Trigger", "wood_cracking", top=16), rng.uniform(0.12, 0.26), at, pitch=j(1.7, 0.2), hp=1200, length=0.03, tau=0.008)
+                at += rng.uniform(0.014, 0.028)
+            at += rng.uniform(0.03, 0.07)
+    elif name == "mimic_breath":
+        # Faint: air drawn in through teeth and let go through a wooden box, a hinge giving with it. No attack, no menace of its own.
+        band(0.0, 0.55, 380, 900, 1.6, lambda m: F.bell(m, 0.7, 1.6), 0.6)
+        band(0.6, 0.68, 620, 240, 1.5, lambda m: F.bell(m, 0.28, 1.4) * F.sputter(rng, m, 14, 0.5), 1.0)
+        m = int(0.6 * SR)            # a throat behind it, more felt than heard
+        add(o, F.tone(m, [(0, j(118)), (0.6, j(88))], (1, 0.6, 0.45, 0.3, 0.2)) * F.bell(m, 0.3, 1.5) * F.sputter(rng, m, 24, 0.3), 0.62, 0.35)
+        for at in (j(0.3, 0.15), j(0.74, 0.1)):
+            lay(pool("wood_squeak", top=20), 0.32, at, pitch=0.55, hp=250, lp=3500, length=0.28, tau=0.12)
+        snappy, drive = False, 1.2
+    elif name == "vent_rattle":
+        # The grate shaking in its frame, faster and harder, air pushing up behind it; 0.9 s, then they come.
+        at, k = 0.0, 0.0
+        while at < 0.88:
+            k = at / 0.88
+            lay(pool("metal_hit", "metal_sheet", "tools_0", "metal_falling", cen=(1500, 7000), top=16), (0.35 + 0.65 * k) * rng.uniform(0.7, 1.0), at, pitch=j(0.75, 0.1), hp=450, lp=6500, length=0.07, tau=0.02)
+            if rng.random() < 0.5:
+                lay(pool("shield_blocks/", "wood_hit_0"), 0.3 + 0.35 * k, at, pitch=0.8, hp=180, lp=2500, tau=0.022)
+            at += (0.085 - 0.05 * k) * rng.uniform(0.75, 1.25)
+        band(0.0, 0.98, 380, 1900, 1.1, lambda m: np.linspace(0.1, 1, m) ** 1.5 * F.sputter(rng, m, 20, 0.5), 0.6)
+        snappy = False
+    elif name == "pot_gurgle":
+        # Something alive in a jar: fat bubbles and a slop of water, all of it heard through clay.
+        add(o, F.bubbles(rng, n, 0.03, 0.62, int(rng.integers(9, 13)), 200, 620), 0.0, 1.0)
+        lay(wet(), 0.4, j(0.08), pitch=0.6, hp=180, lp=2200, length=0.35, tau=0.12)
+        lay(wet(), 0.3, j(0.42, 0.1), pitch=0.7, hp=180, lp=2200, length=0.3, tau=0.1)
+        f = j(265, 0.05)
+        o += 0.7 * F.peak(o, f, 7) + 0.35 * F.peak(o, f * 2.7, 8)      # the jar's own note
+        snappy, drive = False, 1.3
+    elif name == "urn_smash":
+        # Fired clay: a hard pop as the belly goes, thick shards knocking about, the last of the brine.
+        lay(pool("wood_hit_07", "wood_hit_08", "shield_blocks/"), 0.7, pitch=1.15, hp=220, tau=0.035)
+        lay(pool("ice_shatter/"), 1.0, 0.002, pitch=0.62, hp=450, lp=8000, length=0.4, tau=0.09)
+        add(o, F.modal(rng, n, j(780, 0.1), (1, 1.62, 2.41, 3.3), (0.035, 0.028, 0.02, 0.014), (1, 0.8, 0.5, 0.3)), 0.0, 0.5)
+        for _ in range(int(rng.integers(6, 9))):          # each shard is its own little dull bell
+            f = rng.uniform(900, 2600)
+            add(o, F.modal(rng, int(0.12 * SR), f, (1, 1.71, 2.6), (0.018, 0.012, 0.008), (1, 0.6, 0.35)), 0.05 + 0.4 * rng.uniform(0, 1) ** 1.4, rng.uniform(0.12, 0.34))
+        lay(wet(), 0.35, 0.02, pitch=1.0, hp=300, length=0.3, tau=0.09)
+        add(o, F.droplets(rng, n, 0.08, 0.35, 7), 0.0, 0.14)
+    elif name == "rust_burst":
+        # The shell goes like a boiler: a charge inside sheet iron, plates thrown, spinning down on the ground after.
+        lay(pool("cannon_01", "cannon_04", "bang_01", "bang_09"), 1.0, pitch=0.8, hp=75, length=0.8, tau=0.18)
+        lay(pool("metal_slam", "metal_sheet_05", "metal_sheet_04"), 0.8, 0.003, pitch=0.6, hp=180, lp=6000, length=0.5, tau=0.15)
+        lay(pool("wood_breaking", "splatter/", top=14), 0.5, 0.006, pitch=0.6, hp=400, tau=0.08)
+        for _ in range(6):
+            t = 0.22 + 0.75 * rng.uniform(0, 1)
+            lay(pool("metal_falling", "metal_hit", top=18), rng.uniform(0.2, 0.42) * (1.2 - t * 0.7), t, pitch=j(0.62, 0.2), hp=450, lp=6000, length=0.2, tau=0.055)
+        add(o, F.particles(rng, n, 0.12, 0.9, 44, 700, 3200, 0.001, 0.004, front=1.4), 0.0, 0.3)
+        add(o, F.thump(n, j(120), j(45), 0.2, 0.025, 2.5), 0.0, 0.35)
+        o = peak_mid(o, 420, 4.0)
+    elif name == "spore_pop":
+        # A bulb stretched too far: a rubbery wet pop, a soft push of gas, then the cloud fizzing outward. That hiss is the warning.
+        m = int(0.07 * SR)
+        add(o, F.tone(m, [(0, j(170)), (0.045, j(620))], (1, 0.4)) * F.env(m, 0.001, 0.022), 0.0, 0.6)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, pitch=1.0, hp=130, tau=0.07)
+        lay(wet(), 0.75, 0.008, pitch=0.85, hp=300, length=0.3, tau=0.09)
+        band(0.01, 0.3, 900, 220, 0.9, lambda m: F.env(m, 0.015, 0.08), 0.6)
+        band(0.05, 1.0, 3000, 1300, 0.9, lambda m: F.env(m, 0.08, 0.26) * F.sputter(rng, m, 24, 0.5), 0.6)
+        add(o, F.particles(rng, n, 0.08, 0.7, 40, 2200, 6500, 0.0005, 0.002, front=1.3), 0.0, 0.18)
+    elif name == "break_metal":
+        # A post, module or core scrapped: the frame buckles, a spark of current dies, bolts and plates scatter.
+        lay(pool("metal_slam", "metal_sheet_05", "metal_sheet_04", "shield_blocks/"), 1.0, pitch=0.7, hp=130, length=0.45, tau=0.12)
+        lay(pool("Mace Axe", "Mace Spear Blade", top=12), 0.55, pitch=0.6, hp=350, tau=0.07)
+        lay(punches(cen=(500, 2100)), 0.6, pitch=0.85, hp=110, tau=0.08)
+        add(o, F.zing(rng, n, j(1900), j(180), 0.12, 0.1), 0.02, 0.3)
+        for i in range(6):
+            lay(pool("metal_falling", "tools_0", "metal_spring", top=18), rng.uniform(0.2, 0.42), 0.1 + 0.6 * rng.uniform(0, 1) ** 1.3, pitch=j(0.85, 0.2), hp=700, length=0.16, tau=0.045)
+    elif name == "break_flesh":
+        # A sac bursting on a beast: the skin splits, it empties, heavy drops.
+        lay(pool("wet_towel/", dur=(0.2, 1)), 1.0, pitch=0.85, hp=110, tau=0.11)
+        lay(pool("splatter/", cen=(1500, 9000), top=12), 0.75, pitch=0.85, hp=500, length=0.2, tau=0.07)
+        lay(wet(), 0.9, 0.015, pitch=0.75, hp=250, length=0.4, tau=0.14)
+        add(o, F.droplets(rng, n, 0.14, 0.4, 9), 0.0, 0.22)
+        add(o, F.thump(n, j(170), j(75), 0.07, 0.012, 2.0), 0.0, 0.25)
+    elif name == "break_stone":
+        # A slab letting go: a grinding crack, the break, blocks tumbling off it.
+        lay(pool("wood_breaking", "wood_cracking", top=14), 0.8, pitch=0.5, hp=250, lp=5000, length=0.35, tau=0.1)
+        lay(pool("ice_shatter/"), 0.5, 0.004, pitch=0.42, hp=300, lp=4500, length=0.4, tau=0.1)
+        lay(punches(lo=(0.45, 0.95), cen=(200, 2000)), 0.9, pitch=0.7, hp=80, tau=0.11)
+        for i in range(5):
+            lay(pool("wood_hammer", "wood_hit_08", "wood_close"), rng.uniform(0.2, 0.4), 0.12 + 0.5 * rng.uniform(0, 1), pitch=j(0.72, 0.15), hp=140, lp=2800, tau=0.035)
+        add(o, F.particles(rng, n, 0.04, 0.7, 56, 450, 2600, 0.001, 0.005, front=1.3), 0.0, 0.4)
+    # The per-type blows: a weapon with no family sound of its own. Plainer than any family's.
+    elif name == "hit_slash":
+        lay(blade((3000, 9000)), 0.7, pitch=0.95, hp=1500, tau=0.045)
+        lay(punches(cen=(900, 2100)), 0.85, pitch=1.1, hp=150, tau=0.07)
+        lay(pool("splatter/", top=16), 0.45, 0.005, pitch=1.0, hp=800, tau=0.045)
+    elif name == "hit_pierce":
+        lay(pool("Dagger Spear Blade on Haft", "Seax Spear Blade on Haft", top=12), 0.9, pitch=0.95, hp=300, tau=0.05)
+        lay(punches(cen=(900, 2100)), 0.6, pitch=1.35, hp=180, tau=0.04)
+        lay(wet(0.05), 0.4, 0.006, pitch=1.2, hp=600, length=0.1, tau=0.04)
+    elif name == "hit_crush":
+        lay(punches(lo=(0.45, 0.85), cen=(400, 2100)), 1.0, pitch=0.78, hp=95, tau=0.13)
+        lay(pool("wood_slam", "wood_hammer"), 0.8, pitch=0.8, hp=120, tau=0.1)
+        lay(pool("wood_cracking", "wood_breaking", top=14), 0.5, 0.006, pitch=0.75, hp=500, tau=0.07)
+        add(o, F.thump(n, j(155), j(62), 0.1, 0.015, 2.3), 0.0, 0.3)
+    elif name == "hit_force":
+        lay(punches(cen=(700, 2100)), 1.0, pitch=1.08, hp=120, tau=0.09)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.45, pitch=1.5, hp=400, tau=0.04)
+        add(o, F.thump(n, j(220), j(110), 0.045, 0.01, 1.9), 0.0, 0.28)
+    m = int(length * SR)
+    o = o[:m] * np.clip(np.linspace(4.0, 0, m), 0, 1)
+    return glue(snap(o) if snappy else o, drive)
+
+
+def siege(F, rng, name, o, j, add, lay):
+    """The Gate Sieges: wards firing, a ward choked, the lab's fence and drop pods, the Door Core's machine voice."""
+    n = len(o)
+    punches = lambda **k: pool("punches/", **k)
+    spark = lambda: pool("fw_02", "fw_loop", cen=(1000, 9000), dur=(0.02, 0.4))
+    clank = lambda: pool("metal_slam", "metal_sheet_05", "metal_sheet_04", "shield_blocks/")
+    length = {"siege_frost": 0.55, "siege_spark": 0.4, "siege_ember": 0.75, "siege_thorn": 0.6, "siege_sentinel": 0.45,
+              "choke_rot": 0.9, "choke_cables": 0.85, "fence_up": 0.95, "drop_fall": 1.5, "drop_land": 1.4,
+              "core_rise": 2.15, "core_tell": 0.95, "core_open": 1.2, "core_blast": 0.9, "core_lash": 0.7, "core_beam": 0.9,
+              "core_reboot": 2.0, "core_surge": 1.3, "core_cap": 0.9}[name]
+    drive, snappy = 1.6, True
+
+    def band(at, dur, f0, f1, q, shape, g):
+        m = int(dur * SR)
+        add(o, F.norm(F.svf(F.pink(rng, m), np.geomspace(f0, f1, m), q) * shape(m)), at, g)
+
+    def motor(at, dur, f0, f1, shape, g, buzz=0.35):
+        """A big electric machine: a hum and its harmonics gliding, roughened by its own current."""
+        m = int(dur * SR)
+        f = np.geomspace(f0, f1, m)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        y = sum(a * np.sin(k * ph) for k, a in ((1, 0.7), (2, 1.0), (3, 0.55), (4, 0.5), (6, 0.35), (8, 0.2), (11, 0.12)))
+        add(o, F.norm(y * (1 - buzz + buzz * np.sign(np.sin(ph * 0.5))) * shape(m)), at, g)
+
+    rise = lambda p: (lambda m: np.linspace(0.05, 1, m) ** p * np.clip(np.linspace(m / SR / 0.02, 0, m), 0, 1))
+    fall = lambda a, t: (lambda m: F.env(m, a, t))
+    if name == "siege_frost":
+        # A ring of cold let go: one soft glass note, frost running outward. Heard every second, so small and round.
+        band(0.0, 0.5, 3200, 1100, 1.1, fall(0.03, 0.11), 0.6)
+        lay(pool("ice_shatter/"), 0.45, 0.01, pitch=1.15, hp=1600, length=0.14, tau=0.045)
+        add(o, F.glass(rng, n, j(1318.5, 0.01), 0.16, 0.7, 0.004), 0.0, 0.55)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.25, pitch=1.1, hp=220, lp=1800, tau=0.05)
+        snappy = False
+    elif name == "siege_spark":
+        # The coil lets one bolt go: a tight snap and a tail of current.
+        lay(pool("shot_02", "shot_03", "fw_02"), 0.85, pitch=1.2, hp=600, length=0.12, tau=0.025)
+        add(o, F.zing(rng, n, j(2500), j(420), 0.04, 0.06), 0.0, 0.55)
+        for i in range(3):
+            lay(spark(), rng.uniform(0.25, 0.45), rng.uniform(0.04, 0.2), pitch=j(1.2, 0.2), hp=1200, tau=0.01, length=0.04)
+    elif name == "siege_ember":
+        # A coal lobbed and bursting on the lane.
+        lay(pool("flare/"), 0.8, pitch=j(0.8, 0.1), hp=240, length=0.55, tau=0.15)
+        lay(punches(lo=(0.4, 0.95)), 0.75, pitch=0.8, hp=100, tau=0.08)
+        m = int(0.55 * SR)
+        add(o, F.norm(F.svf(F.pink(rng, m), 280 + 1900 * np.exp(-F.tt(m) / 0.08), 0.9, "low") * F.env(m, 0.01, 0.12)), 0.0, 0.8)
+        for i in range(4):
+            lay(spark(), rng.uniform(0.15, 0.32), rng.uniform(0.1, 0.5), pitch=j(0.75, 0.2), hp=800, tau=0.012, length=0.05)
+    elif name == "siege_thorn":
+        # Roots snatch: a creak drawn tight, a lash, the grip closing.
+        lay(pool("wood_squeak", top=20), 0.5, pitch=0.75, hp=300, length=0.16, tau=0.09)
+        band(0.02, 0.12, 700, 3000, 1.3, rise(1.6), 0.5)
+        lay(pool("wood_cracking", "wood_breaking", top=14), 0.9, 0.13, pitch=0.85, hp=350, length=0.22, tau=0.07)
+        lay(pool("wood_hammer", "wood_hit_08", "wood_hit_05"), 0.6, 0.13, pitch=0.85, hp=130, tau=0.06)
+        for i in range(3):
+            lay(pool("wood_cracking", top=20), 0.22, 0.2 + i * j(0.07), pitch=1.3, hp=1000, length=0.06, tau=0.02)
+    elif name == "siege_sentinel":
+        # A shard guard's blow: hard crystal driven like a spear.
+        lay(pool("Spear Spear Blade on Haft", "Spear Spear Haft on Haft", top=12), 0.8, pitch=0.9, hp=200, tau=0.06)
+        lay(punches(cen=(500, 2100)), 0.7, pitch=1.05, hp=120, tau=0.06)
+        add(o, F.glass(rng, n, j(880, 0.015), 0.1, 1.0, 0.001), 0.0, 0.4)
+        lay(pool("ice_shatter/"), 0.22, 0.008, pitch=0.8, hp=1200, length=0.12, tau=0.04)
+    elif name == "choke_rot":
+        # Your ward goes under: growth slaps over it and tightens, its note sagging out.
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, pitch=0.75, hp=110, tau=0.12)
+        lay(pool("wet_squish/", dur=(0.1, 1), top=14), 0.8, 0.02, pitch=0.7, hp=220, lp=4000, length=0.45, tau=0.17)
+        for i in range(3):
+            lay(pool("wood_squeak", "wood_cracking", top=18), 0.32, 0.1 + i * j(0.12), pitch=0.6, hp=250, length=0.18, tau=0.07)
+        m = int(0.7 * SR)
+        add(o, F.tone(m, [(0, 660), (0.08, 640), (0.65, 233)], (1, 0.35, 0.15)) * F.env(m, 0.005, 0.2), 0.0, 0.55)
+    elif name == "choke_cables":
+        # The lab's way of it: cables whip round the ward and clamp, its power browning out.
+        lay(pool("keys_0", "metal_spring", dur=(0.08, 0.5)), 0.5, pitch=0.6, hp=600, length=0.2, tau=0.08)
+        for i, at in enumerate((0.05, j(0.14), j(0.22))):
+            lay(clank(), 0.6 + 0.12 * i, at, pitch=0.8, hp=170, length=0.2, tau=0.05)
+        motor(0.0, 0.8, 330, 70, fall(0.005, 0.24), 0.75, 0.5)
+        for i in range(4):
+            lay(spark(), 0.35, rng.uniform(0.2, 0.55), pitch=j(1.0, 0.2), hp=1000, tau=0.012, length=0.05)
+    elif name == "fence_up":
+        # Two pylons strike a beam between them: breaker thrown, a hard ignition, then the steady hum that holds.
+        lay(pool("lock_open", "metal_close", "metal_slam"), 0.9, pitch=0.8, hp=150, tau=0.07)
+        lay(pool("shot_01", "shot_02"), 0.6, 0.07, pitch=0.9, hp=400, length=0.15, tau=0.035)
+        band(0.03, 0.2, 500, 4200, 1.3, rise(1.3), 0.45)
+        motor(0.07, 0.85, 196, 220, lambda m: F.env(m, 0.02, 0.22, 0.22), 0.85, 0.3)
+        for f, g in ((880, 0.22), (1318.5, 0.14)):
+            m = int(0.7 * SR)
+            add(o, F.tone(m, [(0, f * 0.9), (0.06, f)], (1, 0.3)) * F.env(m, 0.02, 0.18), 0.08, g)
+        add(o, F.crackles(rng, n, 0.08, 0.5, 8, 1.6, 3000), 0.0, 0.2)
+    elif name == "drop_fall":
+        # Something heavy on its way down, 1.5 s (GateSiege.POD_WARN): a falling note under a roar that closes in, cut by the landing.
+        m = int(1.48 * SR)
+        t = F.tt(m)
+        u = np.linspace(0, 1, m)
+        close = np.clip((1.48 - t) / 0.03, 0, 1)
+        add(o, F.norm(F.svf(F.pink(rng, m), 420 + 1900 * u ** 2, 0.8) * (0.08 + 0.92 * u ** 2.2) * F.sputter(rng, m, 18, 0.55) * close), 0.0, 1.0)
+        add(o, F.tone(m, [(0, j(1250, 0.03)), (1.48, j(420, 0.03))], (1, 0.35, 0.12), 0.006, 9) * (0.25 + 0.75 * u) * np.clip(t / 0.05, 0, 1) * close, 0.0, 0.5)
+        add(o, F.norm(F.lp(F.pink(rng, m), 220, 2)) * u ** 2.5 * close, 0.0, 0.35)
+        for i in range(6):           # its plates shaking
+            at = 1.4 * np.sqrt((i + rng.uniform(0.1, 0.9)) / 6)
+            lay(pool("metal_hit", "metal_sheet", top=16), 0.1 + 0.16 * at, at, pitch=j(0.8, 0.1), hp=700, length=0.07, tau=0.025)
+        snappy = False
+    elif name == "drop_land":
+        # It hits: iron into the ground, the hull ringing, bolts blown and three plates thrown down.
+        lay(pool("metal_slam", "metal_sheet_05", "metal_sheet_04"), 1.0, pitch=0.55, hp=85, lp=6000, length=0.6, tau=0.17)
+        lay(pool("cannon_01", "cannon_04", "bang_09"), 0.75, pitch=0.7, hp=70, lp=2500, length=0.7, tau=0.16)
+        lay(punches(lo=(0.45, 0.95)), 0.8, pitch=0.6, hp=75, tau=0.14)
+        add(o, F.modal(rng, n, j(233, 0.03), (1, 1.52, 2.44, 3.6), (0.3, 0.22, 0.14, 0.08), (1, 0.8, 0.5, 0.3), beat=0.006), 0.0, 0.3)
+        band(0.34, 0.6, 4200, 1500, 0.9, fall(0.01, 0.16), 0.4)                     # its seal letting go
+        lay(pool("Crossbow Shoot", "metal_spring", top=14), 0.5, 0.33, pitch=0.7, hp=400, tau=0.04)
+        for i in range(3):
+            lay(clank(), 0.5 - 0.07 * i, 0.5 + i * j(0.1, 0.25), pitch=0.65, hp=160, length=0.25, tau=0.07)
+        add(o, F.particles(rng, n, 0.05, 0.6, 36, 400, 2600, 0.001, 0.005, front=1.5), 0.0, 0.3)
+        o = peak_mid(o, 420, 4.0)
+    elif name == "core_rise":
+        # The security core comes up on its lift: clamps, a turbine winding up out of nothing, one lock at the top (RISE_TIME 2.2 s).
+        for at in (0.0, j(0.16, 0.05)):
+            lay(clank(), 0.75, at, pitch=0.6, hp=100, length=0.35, tau=0.1)
+        motor(0.05, 1.95, 48, 196, rise(1.1), 0.95, 0.4)
+        band(0.2, 1.75, 300, 2600, 1.2, rise(1.8), 0.4)
+        for i in range(9):           # the ratchet under it, quicker as it climbs
+            lay(pool("lock_open", "Crossbow Set Nut", "tools_0", top=18), 0.22 + 0.02 * i, 0.3 + 1.5 * ((i / 9.0) ** 0.8), pitch=0.8, hp=300, length=0.08, tau=0.03)
+        lay(clank(), 1.0, 1.9, pitch=0.55, hp=90, tau=0.09)
+        lay(punches(lo=(0.45, 0.95)), 0.7, 1.9, pitch=0.65, hp=80, tau=0.09)
+        o = peak_mid(o, 420, 3.0)
+    elif name == "core_tell":
+        # It has picked a target: a relay shuts, two hard warning notes, charge building behind them.
+        lay(pool("lock_open", "metal_close"), 0.6, pitch=0.9, hp=250, tau=0.04)
+        for at, f in ((0.03, 466.2), (0.27, 622.3)):
+            m = int(0.2 * SR)
+            y = F.tone(m, [(0, f)], (1, 0, 0.5, 0, 0.3, 0, 0.18))
+            add(o, y * np.clip(np.minimum(F.tt(m) / 0.006, (0.2 - F.tt(m)) / 0.04), 0, 1), at, 0.6)
+        motor(0.0, 0.9, 82, 175, rise(1.2), 0.6, 0.5)
+        band(0.1, 0.8, 500, 3000, 1.4, rise(1.8), 0.4)
+        snappy = False
+    elif name == "core_open":
+        # Its shutters fail: power falls away, plates swing back, then a clear bell: strike now.
+        motor(0.0, 0.9, 262, 41, fall(0.004, 0.27), 0.8, 0.45)
+        for at in (0.05, j(0.18), j(0.3)):
+            lay(clank(), 0.6, at, pitch=0.7, hp=140, length=0.3, tau=0.07)
+        band(0.1, 0.8, 3600, 900, 0.9, fall(0.03, 0.2), 0.4)
+        for f, g in ((659.3, 0.5), (987.8, 0.4), (1318.5, 0.2)):
+            add(o, F.glass(rng, n, f, 0.28, 0.8, 0.002), 0.36, g)
+    elif name == "core_blast":
+        # A capacitor's charge going off in its circle: a crack, a flat electric thud, current crawling off the floor.
+        lay(pool("shot_01", "shot_03", "bang_07"), 0.9, pitch=0.8, hp=160, length=0.35, tau=0.06)
+        lay(pool("cannon_02", "bang_01", "bang_09"), 0.7, pitch=0.8, hp=80, length=0.6, tau=0.13)
+        add(o, F.hp(F.norm(F.sat(F.fm(n, j(150), j(75), 3.0), 1.8)) * F.env(n, 0.002, 0.08), 110), 0.0, 0.6)
+        add(o, F.zing(rng, n, j(1800), j(160), 0.09, 0.12), 0.0, 0.4)
+        for i in range(7):
+            lay(spark(), rng.uniform(0.25, 0.5), rng.uniform(0.08, 0.6), pitch=j(1.0, 0.25), hp=900, tau=0.012, length=0.05)
+    elif name == "core_lash":
+        # A power cable tears out along the line and strikes the end of it.
+        band(0.0, 0.14, 500, 3400, 1.2, rise(1.5), 0.5)
+        lay(pool("keys_0", "metal_spring", dur=(0.08, 0.5)), 0.4, 0.02, pitch=0.6, hp=600, length=0.2, tau=0.08)
+        lay(clank(), 1.0, 0.13, pitch=0.7, hp=120, length=0.35, tau=0.09)
+        lay(punches(lo=(0.4, 0.9)), 0.8, 0.13, pitch=0.75, hp=90, tau=0.09)
+        lay(pool("shot_02", "shot_03"), 0.5, 0.135, pitch=1.0, hp=400, length=0.15, tau=0.03)
+        for i in range(4):
+            lay(spark(), 0.35, rng.uniform(0.18, 0.5), pitch=j(1.0, 0.2), hp=1000, tau=0.012, length=0.05)
+    elif name == "core_beam":
+        # The sweeper fires: a hard light all at once, held a moment, then gone.
+        lay(pool("shot_01", "shot_02"), 0.7, pitch=0.85, hp=250, length=0.2, tau=0.04)
+        motor(0.0, 0.75, 311, 277, lambda m: F.env(m, 0.004, 0.13, 0.2), 0.9, 0.5)
+        add(o, F.zing(rng, n, j(3200), j(900), 0.12, 0.18, 220.0, 1.2), 0.0, 0.45)
+        band(0.0, 0.6, 5200, 1800, 0.9, lambda m: F.env(m, 0.003, 0.1, 0.15), 0.5)
+        lay(punches(lo=(0.4, 0.95)), 0.6, pitch=0.7, hp=85, tau=0.09)
+    elif name == "core_reboot":
+        # It is waking the wrecks, and you have 4 s to break the coil: relays closing one after another up a ladder of notes.
+        for i, f in enumerate((220.0, 261.6, 311.1, 370.0, 440.0, 523.3)):      # stacked minor thirds: never at rest
+            at = 0.27 * i
+            lay(pool("lock_open", "metal_close", "Crossbow Set Nut", top=18), 0.5, at, pitch=0.85, hp=250, length=0.12, tau=0.035)
+            m = int(0.3 * SR)
+            add(o, F.tone(m, [(0, f)], (1, 0.5, 0.35, 0.2)) * F.env(m, 0.004, 0.09), at, 0.45 + 0.05 * i)
+        motor(0.0, 1.95, 55, 165, rise(1.0), 0.6, 0.5)
+        band(0.0, 1.95, 400, 2400, 1.2, rise(1.8), 0.35)
+        snappy = False
+    elif name == "core_surge":
+        # The pulse goes out across the yard: one deep wave of current, and scrap stirring.
+        lay(pool("cannon_01", "cannon_04"), 0.7, pitch=0.65, hp=70, length=0.9, tau=0.2)
+        motor(0.0, 1.1, 247, 55, fall(0.004, 0.3), 0.9, 0.5)
+        band(0.0, 0.9, 700, 3600, 1.0, fall(0.05, 0.22), 0.5)
+        for i in range(8):
+            lay(pool("metal_hit", "tools_0", "metal_falling", top=18), rng.uniform(0.15, 0.32), rng.uniform(0.2, 1.05), pitch=j(0.7, 0.15), hp=450, length=0.14, tau=0.04)
+        o = peak_mid(o, 420, 4.0)
+    elif name == "core_cap":
+        # One of its capacitors, or the relay coil, blown by you: glass and plate go, the charge squeals out.
+        lay(pool("ice_shatter/"), 0.75, pitch=0.8, hp=700, length=0.35, tau=0.08)
+        lay(clank(), 0.9, pitch=0.8, hp=140, length=0.35, tau=0.08)
+        lay(pool("shot_02", "shot_03"), 0.6, 0.01, pitch=1.0, hp=350, length=0.2, tau=0.04)
+        motor(0.0, 0.7, 660, 82, fall(0.003, 0.14), 0.5, 0.3)
+        for i in range(5):
+            lay(pool("metal_falling", "tools_0", top=18), rng.uniform(0.15, 0.32), rng.uniform(0.12, 0.65), pitch=j(0.95, 0.15), hp=800, length=0.12, tau=0.035)
+    m = int(length * SR)
+    o = o[:m]
+    if name not in ("drop_fall", "core_rise", "core_reboot"):     # these build to their end
+        o = o * np.clip(np.linspace(4.0, 0, m), 0, 1)
+    return glue(snap(o) if snappy else o, drive)
 
 
 def strike(F, rng, name, o, j, add, lay):

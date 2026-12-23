@@ -315,12 +315,12 @@ func _advance_crumble() -> void:
 		"idle":
 			if not _riders().is_empty():
 				_set_state("cracking")
-				_sound("urn_smash", -14.0, 0.6)
+				_sound("break_stone", -14.0, 1.2)
 		"cracking":
 			if _t >= CRUMBLE_DELAY:
 				_set_state("broken")
 				_set_solid(false)
-				_sound("urn_smash", -6.0, 0.5)
+				_sound("break_stone", -6.0)
 		"broken":
 			if _t >= CRUMBLE_REGROW and not occupied():
 				_set_state("idle")
@@ -385,7 +385,7 @@ func _advance_gantry(delta: float) -> void:
 	if state != was and was == "in":
 		visible = true
 		_set_solid(true)
-		_sound("urn_smash", -10.0, 0.5)
+		_sound("strike_metal", -10.0, 0.6)
 	elif state == "in" and was != "in":
 		visible = false
 		_set_solid(false)

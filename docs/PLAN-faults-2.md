@@ -1,6 +1,6 @@
-# Faults, part 2: chips past Gamma, more Wardens, the weekly Fault (plan, not built)
+# Faults, part 2: chips past Gamma, more Wardens, the weekly Fault (built, steps 425-447)
 
-What the [top-tier patch notes](../PATCH-NOTES-top-tier.md) list as "still to come". It builds on [GDD 11](gdd/11-endgame.md)
+What the [top-tier patch notes](../PATCH-NOTES-top-tier.md) listed as "still to come". It builds on [GDD 11](gdd/11-endgame.md)
 (owner's picks: chip empowerment, a Warden pool, the weekly seeded run first) and on step 407's measured ceiling of about tier 10.
 **The owner took every default in section 5** (23 Dec 2026), so "proposed" reads as decided. Numbers are worked out from `Tuning`, not played.
 
@@ -80,7 +80,7 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 - **Same fights:** waves, Elites, affinities and traits get their own random stream, apart from spawn points. Exactly the same at the same tier; a higher tier turns more of the same enemies into Rares and Elites. Enemy moves stay live.
 - **Reward** (proposed): the first timed close each week pays **3 chip attempts at that tier, on top of the usual one, and one Blightseed of your choice** (not a Prism). Nothing is only
   available there, and a missed week costs nothing else.
-- **Run code:** a short line to share, for example `SF1-2026W52-T8-0912-PYR-LONG-K7`: rules version, week, tier, time, form, weapon family, two check letters. The
+- **Run code:** a short line to share, for example `SF1-2026W52-T8-0912-PYR-LONG-PM`: rules version, week, tier, time, form, weapon family, two check letters. The
   Fault page copies it to the clipboard. The check letters catch typos, not cheats: there is no server.
 - **Hall of Records** (proposed: small): the camp plaque gains this week's best, your best Fault and your deepest Lantern Deep run; a page lists your last ten weeks.
 - **Fairness limits:** enemies follow your level, so the code carries it if you are under 99; a change to rooms or Wardens raises the rules version, and codes compare only
@@ -108,8 +108,8 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 | C4 ✅ 433 | Delta chips: a fourth grade in every table, the upgrade, old saves, chip help, Compendium | `chip_def.gd`, `tuning.gd`, `shardkeeper.gd`, `chip_triggers.gd` | `item-economy` | unit |
 | C5 ✅ 436 | Empowerment: attempts from Faults, levels, the Shardkeeper page; then measure the ceiling again with every Warden | `fault_run.gd`, `chip_def.gd`, `game_menus.gd`, `fault_ceiling.py` | `item-economy`, `balance-pass` | unit, `fault_ceiling.py` |
 | C6 ✅ 439 | The weekly: week seed, all five dungeons, split random stream, the page, its reward | `fault_map.gd`, `ambush_room.gd`, `game_menus.gd` | `ui-feature` | unit (same seed, same fights from two different players), `fault_check` |
-| C7 | Run code, records, plaque, page | new `fault_code.gd`, `records.gd`, `frontier_camp.gd` | `ui-feature`, `menu-fit` | unit, one render |
-| C8 | Docs and patch notes | docs | `docs-sync` | none |
+| C7 ✅ 447 | Run code, records, plaque, page | new `fault_code.gd`, `records.gd`, `frontier_camp.gd` | `ui-feature`, `menu-fit` | unit, one render |
+| C8 ✅ 447 | Docs and patch notes | docs | `docs-sync` | none |
 
 - **Order:** C1 and C2 first: every Fault since step 401 has ended with the same boss, so this is what a player notices most. C4 and C5 can run
   beside C3. C6 comes after C3, so the first week already has the full pool. C7 needs C6.

@@ -194,7 +194,7 @@ var _fight_hp := 0.0
 var _fight_clock := 0.0
 var _circle := 0.0
 var _item_chase := {}
-var _last_chased := 0
+var _chaser := ItemChase.new(_item_chase)
 var unreachable_items := 0
 ## Stall report: where the bot stood 20 s ago, and what it is chasing now.
 var _stall_from := Vector3.INF
@@ -244,6 +244,7 @@ var _gate_frame := -1
 
 # Deterministic checks
 var lightning_hits_danger := false
+var _own_weapon: WeaponDef
 var lightning_spares_safe := false
 var respawned_at_shrine := false
 var ward_applied := false
@@ -1252,13 +1253,9 @@ func _dungeon_phase(player: PlayerController) -> void:
 	# Then pick up loot lying close by.
 	var item := _nearest_item(player, 16.0)
 	if item:
-		# Give up on an item it can't reach after 6 s of walking at it (counted in unreachable_items).
+		# Give up on an item it can't reach after 6 s of walking at it (ItemChase; counted in unreachable_items).
 		var id := item.get_instance_id()
-		if id != _last_chased:   # only continuous chasing counts
-			_item_chase[_last_chased] = 0.0
-			_last_chased = id
-		_item_chase[id] = _item_chase.get(id, 0.0) + _last_delta
-		if _item_chase[id] >= 6.0:
+		if _chaser.tick(id, _last_delta):
 			unreachable_items += 1
 			print("gave up on %s at %s (bot at %s, phase %s)" % [item.loot.get("name", "?"), item.global_position,
 				player.global_position, phase])
@@ -1795,6 +1792,8 @@ func _lightning_phase(player: PlayerController) -> void:
 	var c := Vector3(90, 0, 21)
 	if phase_frame == 1:
 		LevelGeometry.floor_rect(arena, c, Vector2(34, 34))
+		_own_weapon = player.weapon
+		player.weapon = SliceContent.weapon("Longblade")   # its save may hold a light weapon: a passive dodge reads as no hit
 		_boss_test = SpireLeviathan.new()
 		_boss_test.setup("Spire Leviathan", 10, Enums.Variant.NORMAL, 99)
 		_boss_test.remove_from_group("enemies")    # the bot shouldn't chase it
@@ -1816,6 +1815,7 @@ func _lightning_phase(player: PlayerController) -> void:
 		phase_time = 0.0
 	elif _lightning_step == 1 and phase_time > 3.8:
 		lightning_hits_danger = _damage_events > _hits_mark
+		print("lightning: hit %s, dodge chance %.2f (own weapon %s, %.2f)" % [lightning_hits_danger, player.dodge_chance(), _own_weapon.family, _own_weapon.dodge_chance()])
 		_boss_test._lightning()
 		player.global_position = _boss_test.safe_tiles[0] + Vector3(0, 0.1, 0)
 		_hits_mark = _damage_events
@@ -1823,6 +1823,7 @@ func _lightning_phase(player: PlayerController) -> void:
 		phase_time = 0.0
 	elif _lightning_step == 2 and phase_time > 3.8:
 		lightning_spares_safe = _damage_events == _hits_mark
+		player.weapon = _own_weapon
 		_boss_test.queue_free()
 		next_phase("hazards")
 

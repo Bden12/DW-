@@ -10,6 +10,17 @@ float veins(vec2 p, float turn, float gap, float wide) {
 	return body * smoothstep(w, w * 0.45, abs(fract(x) - 0.5) * gap);
 }
 
+// The six-sided cell of the Basalt Organ a point is in (step 446; DeepRock.pipe_at finds the same one): xy its middle, z metres in from its edge.
+const float PIPE = 0.62;
+vec3 hex(vec2 p) {
+	vec2 s = vec2(1.7320508 * PIPE, 3.0 * PIPE);
+	vec2 a = floor(p / s + 0.5) * s;
+	vec2 b = (floor(p / s) + 0.5) * s;
+	vec2 c = dot(p - a, p - a) < dot(p - b, p - b) ? a : b;
+	vec2 q = abs(p - c);
+	return vec3(c, 0.8660254 * PIPE - max(q.x, q.x * 0.5 + q.y * 0.8660254));
+}
+
 // A coiled shell cut through. Somewhere in this 2.3 m square, `share` of the time: x how much bone, y its relief.
 vec2 shell(vec2 p, float share) {
 	vec2 cell = floor(p / 2.3);

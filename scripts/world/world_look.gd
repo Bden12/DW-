@@ -55,7 +55,7 @@ static func build(parent: Node) -> Dictionary:
 	# The sun: low enough for shadows you can read (about 48° up), from the south-west, so
 	# shadows fall north-east, away from the camera and across the ground.
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -38, 0)
+	sun.rotation_degrees = SUN_ANGLE
 	sun.shadow_enabled = true
 	sun.light_energy = 1.1
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -174,3 +174,45 @@ static func apply_deep(env: Environment, sun: DirectionalLight3D, biome := DeepB
 static func leave_deep(env: Environment, sun: DirectionalLight3D) -> void:
 	env.volumetric_fog_enabled = false
 	sun.shadow_enabled = true
+
+
+## Firstlight Dell (step 448, PLAN-first-ten): the opening's night, darker than region 4's so the fallen star is the
+## brightest thing in the picture, turning to a low, rosy first light by the road. Same order as the looks above. Used
+## only in the dell: `apply` sets every value back, and `leave_dell` the sun's height.
+const DELL_NIGHT_LOOK := [Color(0.02, 0.03, 0.07), Color(0.46, 0.50, 0.68), 1.0, Color(0.06, 0.08, 0.17), 0.0020,
+	Color(0.70, 0.78, 0.98), 1.05, 0.7, 1.06]
+const DELL_DAWN_LOOK := [Color(0.62, 0.54, 0.58), Color(0.64, 0.63, 0.80), 0.68, Color(0.80, 0.66, 0.68), 0.0030,
+	Color(1.0, 0.82, 0.70), 1.4, 1.0, 1.08]
+const DELL_DAWN_SKY := [Color(0.40, 0.48, 0.74), Color(0.88, 0.68, 0.62), Color(0.48, 0.42, 0.4), Color(0.22, 0.2, 0.2)]
+const SUN_ANGLE := Vector3(-48, -38, 0)
+const DELL_MOON_ANGLE := Vector3(-52, -38, 0)
+const DELL_DAWN_ANGLE := Vector3(-27, -38, 0)
+
+
+## `t`: 0 the night the star falls on, 1 first light (FirstlightDell.dawn_at).
+static func apply_dell(env: Environment, sun: DirectionalLight3D, t: float) -> void:
+	var a := DELL_NIGHT_LOOK
+	var b := DELL_DAWN_LOOK
+	env.background_color = (a[0] as Color).lerp(b[0], t)
+	env.ambient_light_color = (a[1] as Color).lerp(b[1], t)
+	env.ambient_light_energy = lerpf(a[2], b[2], t)
+	env.fog_light_color = (a[3] as Color).lerp(b[3], t)
+	env.fog_density = lerpf(a[4], b[4], t)
+	env.fog_sun_scatter = 0.0
+	env.fog_height_density = 0.0
+	sun.light_color = (a[5] as Color).lerp(b[5], t)
+	sun.light_energy = lerpf(a[6], b[6], t)
+	sun.rotation_degrees = DELL_MOON_ANGLE.lerp(DELL_DAWN_ANGLE, t)
+	env.ambient_light_sky_contribution = lerpf(a[7], b[7], t)
+	env.adjustment_contrast = lerpf(a[8], b[8], t)
+	if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
+		var m := env.sky.sky_material as ProceduralSkyMaterial
+		m.sky_top_color = (NIGHT_SKY[0] as Color).lerp(DELL_DAWN_SKY[0], t)
+		m.sky_horizon_color = (NIGHT_SKY[1] as Color).lerp(DELL_DAWN_SKY[1], t)
+		m.ground_horizon_color = (NIGHT_SKY[2] as Color).lerp(DELL_DAWN_SKY[2], t)
+		m.ground_bottom_color = (NIGHT_SKY[3] as Color).lerp(DELL_DAWN_SKY[3], t)
+
+
+## Puts back what `apply` does not set.
+static func leave_dell(sun: DirectionalLight3D) -> void:
+	sun.rotation_degrees = SUN_ANGLE

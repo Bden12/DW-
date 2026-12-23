@@ -269,6 +269,12 @@ with synthesis for weight, air and magic.
   `_brass`: harder breath is brighter, not only louder) under real hands and wood. The old drum was 99 % below 150 Hz: silent on small
   speakers. A Volley's count is `war_beat`, one stroke a beat; the flashfire bursts with `flash_blast`; the Leviathan bites with
   `jaw_snap`. The user said to put this batch in whole, without marking the sounds one by one.
+- **The last batch** (`foley.EMERGE`: emergence, props, on-death, the per-type blows) went in at the user's word with no listening page.
+  A tell's rhythm runs to its real length (`rise_crack` heaves at 1.0 s, `vent_rattle` peaks at 0.9 s). `urn_smash` is only clay now:
+  what else used it breaks as `break_metal`, `break_flesh` or `break_stone`.
+- **The sieges** (`foley.SIEGE`, step 449, in at the user's word with no listening page): a ward no longer sounds like a status landing on you, and
+  fires quietly (`siege`, priority 1). `RotHeart.voice` swaps every Rotbloom sound for the Door Core's; the Rotbloom keeps its own.
+  Synthesis plus the recordings in the table below; nothing new was downloaded.
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
@@ -298,16 +304,16 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `hit_<family>` (18, `SfxHits`) | a weapon family's blow lands | one voice per family: longblade a bright steel cut, twinblades two quick slices, greatblade a heavy cleave, spear/rapier/lance a stab, a needle tick, a driving crack, warhammer/mace/flail deep thump, bong, chain jingle, gauntlets a smack, talons raking tears, breakers a rubble crash, guns a crack, a ricochet, a pellet spray, blasts and flame |
 | `impact_flesh/shell/spirit/earth` | what the blow struck | quieter layer under the weapon sound, chosen by enemy kind (`SfxHits.MATERIAL`) |
 | `impact_heavy` | charged blow or finisher (mult 1.5+) | sub-thump under everything |
-| `hit_slash` | a blade lands | bright transient, mid noise band, short falling thump, low tail |
+| `hit_slash` | a blade lands | steel's bite, a punch under it, a split |
 | `hit_blunt` | a parry's counter, Thornbark, a star node | a short, hard, dry punch and knock |
 | `hit_shot` | a spell without an element, any hit with no sound of its own | a small "pmf" of force, a glassy edge |
 | `hit_spell_fire/water/thunder/dark/ground` | your spell lands | flame and embers / slap and drips / crack and crackle / air sucked in, a sour note / rock breaking up |
 | `slam_heavy` / `slam_light` / `slam_water` | an enemy's body / limb / water burst lands | drop, cracking, debris / thud and drag / slap, spray, drops |
 | `beast_roar` | the Thornwarden's roar | a rough falling bellow (synthesised) in splitting timber |
 | `strike_metal` / `strike_wood` | your blow on a post, module, parried Sluiceguard / a banner, pot, beast part | plate clank / hollow knock, splinters |
-| `hit_pierce` | a spear, rapier or lance stabs | very bright short snap, high noise tear, light thump |
-| `hit_crush` | a hammer, mace or flail lands | dull crack, deep thump falling a long way, low noise, gravel grains |
-| `hit_force` | a fist lands | tight dry smack, chesty mid thump, short mid noise |
+| `hit_pierce` | a spear, rapier or lance stabs | a point driven into a haft-hard body, a small wet tick |
+| `hit_crush` | a hammer, mace or flail lands | a heavy real blow, wood slam, something cracking |
+| `hit_force` | a fist lands | a clean punch and a slap |
 | `blast` | a Blast round bursts (quieter and higher for the Burner's small ones) | a charge, stone breaking, the roll, rubble coming down |
 | `crit_ring` | on top of a critical hit | three-partial metallic ring |
 | `block` | a blow is blocked (auto-block or the guard's shield) | sharp transient + four-partial metal clank |
@@ -352,20 +358,28 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `mirror_notch` | a sun mirror turns a notch | a short stone grind, a click home, the glass ringing faintly |
 | `lens_hum` | each 0.8 s breath of a held Sunlens beam (higher as the thing under it fills) | a warm fifth swelling and falling, soft shimmer |
 | `glass_burn` / `veil_part` | thornglass gives way / a shadow veil parts | a sizzle, a crack, bright splinters / a rising breath, two high chimes |
-| `burrow_burst` | it bursts up (also, quieter and higher, a mimic unfolding) | a heavy thud from below, earth flung up, grit settling |
-| `rise_crack` | a rise's tell (spines through the floor) | five cracks getting louder over stone grinding, a late wet heave |
-| `hatch_crack` | pods split and the swarm spills out | a wet shell crack, a gush, little scrabbling chirps |
-| `mimic_breath` | a mimic breathing (faint, every 3.5 s within 10 m), and higher as it twitches | a slow hollow inhale, a low swell, a creak |
+| `burrow_burst` | it bursts up (also, quieter and higher, a mimic unfolding) | a deep heave, crust tearing, a fan of soil, clods coming down |
+| `rise_crack` | a rise's tell (spines through the floor) | slabs cracking faster and harder over dragging stone, the heave at 1.0 s (`SpawnStyle.TELL`) |
+| `hatch_crack` | pods split and the swarm spills out | a brittle split, a wet gush, small legs skittering off in bunches |
+| `mimic_breath` | a mimic breathing (faint, every 3.5 s within 10 m), and higher as it twitches | air drawn in, let go through a wooden box, a hinge creaking |
 | `water_jet` | a Tidepot's jet (and, lower, its splash ring and unfolding) | a hard spit, a hissing gush that narrows, a low surge, drips |
-| `urn_smash` | an urn breaking under a blow | a bright crack, ringing clay shards, a slosh of brine, grit settling |
-| `pot_gurgle` | a Tidepot waiting as an urn (faint, every 3.5 s within 10 m), its jet's tell and clam-up | slow wet bubbles rising, a hollow pot-shaped hum |
-| `vent_rattle` | a swarm vent about to spew | a fast rattle building, air hissing up through it, a low swell |
+| `siege_frost` / `siege_spark` / `siege_ember` / `siege_thorn` / `siege_sentinel` | a siege ward fires (step 449) | a soft glass note, frost running out / a tight snap and current / a coal bursting / roots creak, lash, grip / a crystal spear blow |
+| `choke_rot` / `choke_cables` | a ward is choked, by rot or in the lab by cables (step 449) | growth slapping over it, its note sagging / cables clamping, power browning out |
+| `fence_up` | a lane fence is raised (step 449) | a breaker, a hard ignition, a steady hum |
+| `drop_fall` / `drop_land` | a drop pod on its way down (1.5 s, `POD_WARN`) / landing (step 449) | a falling note under a roar closing in / iron into the ground, seal hissing, plates thrown down |
+| `core_rise` / `core_open` | the Door Core comes up or enters a phase / is stunned or laid open (step 449) | clamps, a turbine winding up, a lock / power falling away, plates, a clear bell: strike now |
+| `core_tell` / `core_blast` / `core_lash` / `core_beam` | its warning / a burst or ring / the cable / the sweeper (step 449) | two hard notes over a building charge / an electric thud / a cable tearing out / a hard held light |
+| `core_reboot` / `core_surge` / `core_cap` | the Reboot starts / lands / you break a capacitor or the relay coil (step 449) | relays climbing a ladder of notes / a deep wave of current, scrap stirring / glass and plate, the charge squealing out |
+| `break_metal` / `break_flesh` / `break_stone` | a lockdown post, module or robot core scrapped / a beast's sac bursting / a crumbling platform | buckling plate, a dying spark, bolts scattering / skin splitting, it empties, drops / a grinding crack, blocks tumbling |
+| `urn_smash` | an urn breaking under a blow | a clay pop, thick shards knocking about, a little brine |
+| `pot_gurgle` | a Tidepot waiting as an urn (faint, every 3.5 s within 10 m), its jet's tell and clam-up | fat bubbles and slopping water heard through a jar's own note |
+| `vent_rattle` | a swarm vent about to spew | a metal grate shaking faster and harder, air pushing up behind it |
 | `lev_roar` | the Spire Leviathan's roar at each new phase (and, quieter and higher, as it rears for a lunge) | a low rough bellow that bends down, a gargle of bubbles in it, breath over the top, a rattling growl at the end |
 | `lev_breach` | the Leviathan bursting out of its well (and, lower, diving back in) | a hollow boom, a roaring sheet of spray, droplets raining back |
 | `lev_crash` | its lunge landing on the stones, and toppling | a deep body thud, a crack of stone, a slap of water, grit skittering out |
 | `crystal_shatter` | its crown breaking | a glassy crack, bright ringing shards that chime away, a fizz of released charge |
-| `rust_burst` | a dead Rustcarapace's shell bursting (the contact frame of `rc_burst`) | a hard crack, a deep boom, rusty plates ringing as they fly, grit raining down |
-| `spore_pop` | a dead Mirebulb popping into its spore cloud (`mb_pop`'s contact); a Sporewing's spore bomb blooming | a wet pop, a soft gassy whoomp, spores hissing outward |
+| `rust_burst` | a dead Rustcarapace's shell bursting (the contact frame of `rc_burst`) | a charge inside sheet iron, plates thrown and landing |
+| `spore_pop` | a dead Mirebulb popping into its spore cloud (`mb_pop`'s contact); a Sporewing's spore bomb blooming | a rubbery wet pop, a push of gas, the cloud fizzing outward |
 | `spore_drop` | a Sporewing shaking a spore bomb loose (each drop along its dive, each bomb of its rain) (step 125) | a soft papery flap, a puff, a falling wobble |
 | `stump_creak` | a Hollowstump's spit, root-lane and root-burst tells (its `pot_gurgle`) (step 125) | old wood straining: a slow scraped creak, a hollow knock, a wet squelch of rot |
 | `poison_spit` | a Hollowstump's spit leaving (its `water_jet`) (step 125) | a wet hawk, a sputtering stream, a sizzle as it lands |
@@ -425,6 +439,10 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `flame_take` | a carried flame taken from a lamp (step 441) | a gulp of air, a small warm note going up |
 | `flame_gutter` | a blow nearly putting it out (step 441) | two quick flaps of air |
 | `flame_out` | it goes out (step 441) | the air falling away, a wet hiss, one low note |
+| `pipe_groan` | basalt columns about to come up (step 446) | stone shuddering and ticking in its sockets, climbing |
+| `pipe_slam` | they come up (step 446) | a hard stone punch, two hollow pipes a fifth apart, chips |
+| `organ_draw` | the Basalt Organ breathing in (step 446) | air pulled in, a low pipe starting to speak, rising |
+| `organ_blow` | and out (step 446) | an open chord with the wind roaring over it, running out |
 | `iron_fly` | each piece of iron torn off the walls in the Pull (step 435) | a rivet's screech, weight cutting the air |
 | `lode_clang` | the lode catching on iron; a blow on it while it wears the iron (step 435) | a dead heavy knock, a bitter ring choked off |
 | `lamp_roll` | a great lamp rolling free (step 435) | three bounces on brass, a roll to rest |

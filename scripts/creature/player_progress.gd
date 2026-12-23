@@ -118,6 +118,8 @@ var deep_slots: Dictionary = {}
 var deep_seed := 0
 var deep_held: Array[int] = []
 var deep_moss := 0
+## Step 446 (DeepChart.record): {"depth", "day", "form", "weapon", "level"} of the deepest lampstead below the Drowned Gate; {} before one.
+var deep_record: Dictionary = {}
 
 
 ## The Long Wager opens with the first Zenith Sovereign kill, on any mode.

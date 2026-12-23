@@ -17,6 +17,8 @@ uniform vec3 water_color : source_color = vec3(0.010, 0.040, 0.046);
 uniform float chips : hint_range(0.0, 1.0) = 0.0;      // quartz splinters trodden in
 uniform float dry : hint_range(0.0, 1.0) = 0.0;        // no water: silt baked into plates
 uniform float shells : hint_range(0.0, 1.0) = 0.0;     // shell and bone in the silt
+uniform float pipes : hint_range(0.0, 1.0) = 0.0;      // the tops of basalt columns, on the grid the walls stand up from (step 446)
+uniform vec3 sulphur_color : source_color = vec3(0.40, 0.365, 0.205);
 
 varying vec3 wpos;
 
@@ -135,6 +137,24 @@ void fragment() {
 		c = mix(c, vec3(0.66, 0.64, 0.62) * (0.22 + 0.45 * fract(ch * 91.0) + 0.25 * step(0.0, cd.y)), chip_q * 0.85);
 		n = normalize(n + vec3(fract(ch * 37.0) - 0.5, 0.0, fract(ch * 53.0) - 0.5) * 1.3 * chip_q);
 		gloss = max(chip_q, max(vein * 0.7, polish * 0.72));
+	}
+	if (pipes > 0.0) {
+		vec3 hx6 = hex(p);
+		float id6 = hash12(floor(hx6.xy * 10.0 + 0.5));
+		float off = (1.0 - keep) * pipes;
+		float gap = smoothstep(0.012, 0.055, hx6.z + (vnoise(p * 9.0) - 0.5) * 0.02);
+		float lip = smoothstep(0.13, 0.04, hx6.z) * gap;
+		vec3 top6 = mix(rock_color, silt_color, 0.35 + 0.5 * fract(id6 * 5.7)) * (0.70 + 0.46 * id6) * (0.72 + 0.5 * grain);
+		top6 *= 1.0 + 0.16 * lip;
+		float ash = smoothstep(0.50, 0.72, fbm(p * 0.30 + 17.0));      // drifts of ash lie over some of them
+		float joint6 = mix(0.30, 1.0, gap);
+		float sul = smoothstep(0.56, 0.70, fbm(p * 0.21 + 9.0)) * smoothstep(0.16, 0.0, hx6.z) * smoothstep(0.35, 0.6, vnoise(p * 3.0));
+		vec3 f6 = mix(top6 * joint6, silt_color * (0.80 + 0.4 * grain) * mix(0.78, 1.0, gap), ash * 0.75);
+		f6 = mix(f6, sulphur_color * (0.5 + 0.6 * grain), sul * 0.6);
+		f6 *= mix(1.0, 0.55, smoothstep(0.45, 1.0, m.b));
+		c = mix(c, f6, off);
+		vec2 lean = vec2(fract(id6 * 17.0), fract(id6 * 29.0)) - 0.5;
+		n = normalize(mix(n, normalize(vec3(lean.x * 0.13, 1.0, lean.y * 0.13) + (n - vec3(0.0, 1.0, 0.0)) * 0.35), off * (1.0 - ash * 0.5)));
 	}
 	// Damp, then standing water.
 	float level = (m.g + (fbm(p * 0.7 + 50.0) - 0.5) * 0.34 - keep * 0.12) * (1.0 - dry);

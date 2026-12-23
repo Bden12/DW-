@@ -10,6 +10,21 @@ static func _e(title: String, icon: String, body: String, subtitle: String = "",
 	return Compendium.entry(title, icon, body, subtitle, extra)
 
 
+# --- New players ------------------------------------------------------------------------------------
+
+## Step 450 (PLAN-first-ten T4): the first section, for someone in their first hour. Seven pages of at most
+## START_WORDS words each (tested), buttons named from the player's own bindings on the device in hand.
+const START_WORDS := 80
+
+static func start_entries(_c: Dictionary) -> Array:
+	var out: Array = []
+	for i in T.START_PAGES.size():
+		var pg: Array = T.START_PAGES[i]
+		out.append(_e("%d  %s" % [i + 1, pg[1]], pg[2], T.start_body(pg[0]), "START HERE" if i == 0 else "NEW PLAYERS",
+			{"names_buttons": true}))
+	return out
+
+
 # --- Modifiers and modes ----------------------------------------------------------------------------
 
 ## Step 353 (C1, playtest 4 "it should have tables"): every modifier in one table, with its number
@@ -684,6 +699,7 @@ static func _chest_entry(c: Dictionary) -> Dictionary:
 	b += B.table(["", "Detail"], [
 		["Targeted chests", "Some Ledger goals reward one. Open it at the Forge and choose the theme; the gear lands in your bag."],
 		["Curio Trader", "A stall in camp's Market. Every time you come back to camp it shows a new theme: %d pieces at %s the usual price, each with a %s chance to be Epic." % [Tuning.CURIO_STOCK, B.mult(Tuning.CURIO_PREMIUM), B.pct(Tuning.CURIO_EPIC_CHANCE)]],
+		["Run codes", "Closing the weekly Fault in time gives a short code of your run. Copy it at the Fault gate or the camp's records plaque and send it to a friend; Compare a code there sets theirs beside yours. It catches typing mistakes, not cheating."],
 		["The weekly Fault", "One Fault a week, the same for everyone, turning over Monday 00:00 UTC. Its first close inside the clock pays %d extra chip attempts of its tier and a Blightseed of your choice (not a Prism), taken at the Blightwell." % Tuning.WEEKLY_TRIES],
 		["Themed Fault cache", "Every %dth Aether Fault of tier %d or higher closed inside the clock pays one. Open it at the Forge: a Mythic in your theme, always %s." % [Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]]],
 		["Grade (chests, trader)", "Alpha at first, Beta once Hard is open, Gamma once Very Hard is."],
@@ -725,7 +741,7 @@ static func _guide_entry(c: Dictionary) -> Dictionary:
 	b += B.example(["%s Lv %d on %s, holding a %s (%s, applies %s)." % [(c.form as CreatureFormDef).display_name, c.level, Enums.MODE_NAMES[c.mode], w.family, Enums.WEAPON_TYPE_NAMES[w.type], Enums.STATUS_NAMES[w.status] if w.status != Enums.Status.NONE else "no status"],
 		"Element on hits: %s. Relics: %s / %s." % ["none" if el[0] == Enums.Element.NEUTRAL else ChipDef.ELEMENT_NAMES[el[0]], p.equipment.relic.display_name if p.equipment.relic else "none", p.equipment.relic2.display_name if p.equipment.relic2 else "none"],
 		"Passive nodes: %d. Ascendancy points: %d of %d. Shards banked: %d." % [PassiveTrees.lineage(p.form_id).reduce(func(a, f): return a + PassiveTree.held(p, f).size(), 0), Ascendancy.earned(p), Ascendancy.MAX_POINTS, p.shards_banked]])
-	return _e("How to build your character", "book", b, "START HERE")
+	return _e("How to build your character", "book", b, "GUIDE")
 
 
 ## Step 184: the forms, their numbers, and how to reach each.

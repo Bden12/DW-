@@ -70,6 +70,9 @@ func clip(move: String, beat: String) -> String:
 		["hammerfall", "tell"]: return "be_rear"
 		["hammerfall", "strike"]: return "be_stomp"
 		["hammerfall", "recover"]: return "be_stuck"
+		["resound", "tell"]: return "be_call"   # Vesper's, as a ram does it: it tosses the bell at its throat (step 445)
+		["resound", "strike"]: return "be_toll"
+		["resound", "recover"]: return "be_stuck"
 		["", "ready"]: return "be_ready"
 		["", "roar"]: return "be_roar"
 		["", "knell"]: return "be_bow"
@@ -80,7 +83,7 @@ func clip(move: String, beat: String) -> String:
 
 
 func open_text(m: BossMove) -> String:
-	return "HORNS IN THE TURF" if m.id in ["hook", "hammerfall"] else "HORNS IN THE WALL"
+	return "HORNS IN THE TURF" if m.id in ["hook", "hammerfall", "resound"] else "HORNS IN THE WALL"
 
 
 func make_move(which: String) -> BossMove:

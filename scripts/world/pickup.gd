@@ -19,6 +19,10 @@ var _beam: MeshInstance3D
 var _beam_pulse := 0.0
 var _pull := 0.0          # seconds spent inside the magnet: the fly-in speeds up with it
 var _popping := true      # still in the pop-out arc; once landed the magnet may lift it freely
+const SLIDE_SPEED := 7.0
+const SLIDE_REACH := 7.0    # how far it looks for open floor (a Crown Chamber well is 2.7 m to the rim)
+const STAND := 0.45         # room a player needs to stand there
+var _slide_to := Vector3.INF   # items: open floor to slide to, when it landed inside something solid (step 444)
 var _collected := false   # a pickup gives its value once, then is gone this frame
 var _orbit: Node3D        # items: small crystals circling the main one
 var _ring: MeshInstance3D # items: glow on the floor under the drop
@@ -254,8 +258,15 @@ func _physics_process(delta: float) -> void:
 			global_position.y = 0.25
 			_velocity = Vector3.ZERO
 			_popping = false
+			if kind == Kind.ITEM and _solid(global_position, 0.05):
+				var player_near := _nearest_player()
+				_slide_to = open_spot(global_position, player_near.global_position if player_near else global_position, _solid.bind(STAND))
 		return
 	_popping = false
+	if _slide_to != Vector3.INF:
+		global_position = global_position.move_toward(_slide_to, SLIDE_SPEED * delta)
+		if global_position.is_equal_approx(_slide_to):
+			_slide_to = Vector3.INF
 	if _age < 0.4:
 		return
 	var player := _nearest_player()
@@ -277,6 +288,33 @@ func _physics_process(delta: float) -> void:
 	if d < Tuning.PICKUP_TOUCH and _retry <= 0.0:
 		if not try_collect(player):
 			_retry = 2.0
+
+
+## Step 444: open floor near `from`, on the side facing `toward` (the player, so never through a wall into the next
+## room), or INF when there is none. `solid(at) -> bool`: is there no room to stand there? Loot used to stay inside
+## the Crown Chamber's wells, out of anyone's reach.
+static func open_spot(from: Vector3, toward: Vector3, solid: Callable) -> Vector3:
+	var best := Vector3.INF
+	var best_cost := INF
+	for ring in range(1, roundi(SLIDE_REACH / 0.35) + 1):
+		var r := ring * 0.35
+		for i in 24:
+			var at := from + Vector3(cos(TAU * i / 24.0), 0, sin(TAU * i / 24.0)) * r
+			var cost := r + Vector2(at.x - toward.x, at.z - toward.z).length() * 0.9
+			if cost < best_cost and not solid.call(at):
+				best = at
+				best_cost = cost
+	return best
+
+
+## Something that never moves away (a wall, a well, a prop) within `radius` of `at`, at knee height.
+func _solid(at: Vector3, radius: float) -> bool:
+	var ball := SphereShape3D.new()
+	ball.radius = radius
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.transform.origin = at + Vector3(0, 0.35, 0)
+	return get_world_3d().direct_space_state.intersect_shape(q, 8).any(func(h): return h.collider is StaticBody3D)
 
 
 ## Takes every pickup in `pickups` lying inside `area` (x, z) for `p`, as if they'd walked over it;

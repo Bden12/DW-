@@ -263,6 +263,8 @@ static func skyreach() -> RegionDef:
 	d.dungeon("moon").dungeon_script = MoonwellSanctum   # step 323 (R4-17)
 	d.dungeon("star").dungeon_script = StarfallSanctum
 	d.dungeon("citadel").dungeon_script = OrreryCitadel   # step 333 (R4-21)
+	d.lower = _dungeon("below", Nadir.NAME, d.dungeon_band, Nadir.ID, &"", [], "")
+	d.lower.dungeon_script = Nadir
 	return d
 
 

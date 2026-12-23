@@ -73,7 +73,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"overload_open": p.overload_open,   # step 400
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
 			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots),   # step 409
-			"seed": p.deep_seed, "held": p.deep_held.duplicate(), "moss": p.deep_moss},   # step 413
+			"seed": p.deep_seed, "held": p.deep_held.duplicate(), "moss": p.deep_moss, "record": p.deep_record.duplicate()},   # step 413, 446
 		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed, "pure": p.fault_pure, "warden": String(p.fault_warden), "tries": _tier_keys(p.chip_attempts),
 			"weeks": _tier_keys(p.fault_weeks), "picks": p.seed_picks},   # steps 401, 410, 418
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
@@ -266,7 +266,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			for w in weeks:
 				var r = weeks[w]
 				if r is Dictionary and int(r.get("tier", 0)) > 0:
-					p.fault_weeks[int(w)] = {"tier": int(r.tier), "time": float(r.get("time", 0.0)), "level": int(r.get("level", 1)),
+					p.fault_weeks[int(w)] = {"rules": int(r.get("rules", 1)), "tier": int(r.tier), "time": float(r.get("time", 0.0)), "level": int(r.get("level", 1)),
 						"form": str(r.get("form", "")), "family": str(r.get("family", ""))}
 	var deep = d.get("deep", {})   # step 404: older saves have none
 	if deep is Dictionary:
@@ -284,10 +284,14 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 				p.deep_slots[StringName(id)] = int(slots[id])
 		p.deep_moss = maxi(int(deep.get("moss", Tuning.DEEP_MOSS.start if p.deep_open else 0)), 0)   # step 413: older saves get the starting handful
 		p.deep_seed = maxi(int(deep.get("seed", 0)), 0)
+		var record = deep.get("record", {})      # step 446
+		if record is Dictionary and int(record.get("depth", 0)) > DeepChart.LAST:
+			p.deep_record = {"depth": int(record.depth), "day": str(record.get("day", "")), "form": str(record.get("form", "")),
+				"weapon": str(record.get("weapon", "")), "level": int(record.get("level", 1))}
 		var held: Variant = deep.get("held", [])
 		if held is Array and p.deep_seed != 0:
 			for id in held:
-				if DeepChart.make(p.deep_seed).has(int(id)) and not int(id) in p.deep_held:
+				if DeepChart.knows(p.deep_seed, int(id)) and not int(id) in p.deep_held:
 					p.deep_held.append(int(id))
 	p.wagermarks = maxi(int(d.get("wagermarks", 0)), 0)   # step 397: older saves have none
 	var best = d.get("wager_best", [])

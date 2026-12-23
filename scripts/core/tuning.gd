@@ -365,6 +365,9 @@ const KB_HOLLOW_SLAB := 0.09            # a hollow slab of the Grave Lanterns bu
 const KB_LOOSE_END := 0.08             # a live end of the Test Circuit arcing: a share of max HP (x the mode), and Shock
 const KB_PROVING_BEAM := 0.09          # the Proving Belts' beam: a share of max HP (x the mode), and Burn
 const KB_DROP_HAMMER := 0.16           # a drop hammer of the Hammer Line: a share of max HP (x the mode), and thrown back a plate
+const KB_NADIR_FALL := 0.08            # a fall from the Unseen Bridge: a share of max HP (x the mode), and back to the last ledge
+const KB_RING_COMET := 0.08            # a comet on the Three Rings: a share of max HP (x the mode)
+const KB_STARBURN := 0.07              # every EclipseWalk.TICK s in the Eclipse Walk's light: a share of max HP (x the mode), and Burn
 const KB_ROPE_TIME := 20.0              # seconds the Bell Rope holds its grille open
 const KB_SHARD_HITS := 200              # a Bell Shard: the held weapon type's tech, as this many hits on the Knellborn that dropped it
 const KB_FLOOR_LEVELS := 3              # the under-floors' enemies stand this many levels over the floor above
@@ -393,6 +396,13 @@ const KB_HAMMER_REACH := 4.9
 const KB_HAMMER_RADIUS := 2.8
 const KB_HAMMER_BLOW := 2.7
 const KB_METRONOME := 2.6              # Klaxon's phase 3: s between two beats of its bell
+## Resound (Vesper): each mark's warning, s between two of them the first time and when they sound again, the rest between; radius and blow by pass.
+const KB_RESOUND_TELL := 1.0
+const KB_RESOUND_STEP := 0.72
+const KB_RESOUND_BACK := 0.58
+const KB_RESOUND_REST := 0.3
+const KB_RESOUND_R := [2.4, 3.1, 3.7]
+const KB_RESOUND_BLOW := [1.6, 1.9, 1.9]
 const KB_ROLL_LANES := 3
 const KB_ROLL_TELL := 1.0
 const KB_ROLL_NEXT_TELL := 0.7
@@ -708,7 +718,7 @@ const DEEP_THROW_GAP := 0.6                     # seconds between throws
 ## Step 413, the Deep Chart. Glowmoss a trip costs: `base`, one more every other depth, and `walk` for each held cave the
 ## beetle passes on the way. What the pack holds (and more a rank), what you start with, Marrow's price in deepglass,
 ## and what region 1 gives: a bloom, a Spire chest, and a Rare, Elite or Super Elite.
-const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "start": 6, "price": 5, "bloom": 1, "chest": 2, "kill": [0, 1, 2, 3]}
+const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "most": 8, "start": 6, "price": 5, "bloom": 1, "chest": 2, "kill": [0, 1, 2, 3]}
 ## What a depth adds: Overload levels a depth, the share more every find of deepglass pays, a rich vein's multiplier, and
 ## what beating something big adds to the lampstead's glass.
 const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15}

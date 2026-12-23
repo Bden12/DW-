@@ -149,7 +149,7 @@ func strike() -> bool:
 	scrapped = true
 	remove_from_group("breakables")
 	remove_from_group(ShotBreak.GROUP)
-	Sfx.play("urn_smash", global_position + Vector3(0, 0.4, 0), -2.0, 1.4)
+	Sfx.play("break_metal", global_position + Vector3(0, 0.4, 0), -2.0, 1.1)
 	ImpactFx.burst(get_parent(), global_position + Vector3(0, 0.45, 0), Vector3.UP, SPARK, 12)
 	queue_free()
 	return true

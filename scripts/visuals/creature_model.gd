@@ -135,6 +135,8 @@ const CONTACT := {"parry": 0.15, "attack": 0.32, "attack2": 0.32, "charge": 0.44
 ## Gait constants (see gait_cycle / cadence).
 const WALK_DUTY := 0.62       # share of a cycle each foot is down when walking
 const RUN_DUTY := 0.38        # ... when running (both feet off the ground between steps)
+const WING_SHUT := -1.5        # rad: a folded wing hangs straight down from the shoulder ("fold")
+const TIP_FLARE := 0.42        # rad: and its outer half stands out at the hem
 const SHUTTER_SWING := 1.0     # rad: wing-case shutters from shut to wide open
 const MAX_SWING := 0.8        # rad: how far a leg swings either side of straight down
 const MIN_CADENCE := 1.6      # steps per second at the slowest shuffle
@@ -173,6 +175,9 @@ var tail_sway := 1.0
 var legs: Array[Node3D] = []      # alternating right/left; with four, front pair first
 var arms: Array[Node3D] = []      # arms[0] is the weapon arm
 var wings: Array[Node3D] = []
+## The outer halves of `wings`, hinged at the wrist (step 445, Vesper): they trail the beat, and with the "fold" channel (0 spread .. 1 shut) both halves
+## come down round the body and flare at the hem, so it hangs like a bell. "wing" lifts (+) or drops (-) the spread wings (rad).
+var wing_tips: Array[Node3D] = []
 ## Wing cases that work as shutters (the Glimmerwick, GDD 20): 0 shut .. 1 wide open. Below 0 the wings flap.
 var shutters := -1.0
 var glows: Array[StandardMaterial3D] = []
@@ -908,8 +913,13 @@ func _animate(delta: float) -> void:
 		var rate := 7.0 + 5.0 * moving + 6.0 * acting
 		var ph := fposmod(_t * rate / TAU, 1.0)
 		var flap := -cos(ph / 0.4 * PI) if ph < 0.4 else cos((ph - 0.4) / 0.6 * PI)
-		wings[i].rotation.z = side * (0.55 * flap + 0.35 * _ch("lean") + 0.15)
+		var fold := clampf(_ch("fold"), 0.0, 1.0)
+		var beat := 1.0 - clampf(fold + absf(_ch("wing")) * 0.7, 0.0, 0.95)   # held up, held out or shut, they stop beating
+		wings[i].rotation.z = side * lerpf(0.55 * flap * beat + 0.35 * _ch("lean") + 0.15 + _ch("wing"), WING_SHUT, fold)
 		wings[i].rotation.x = 0.15 * moving
+		if i < wing_tips.size():
+			wing_tips[i].rotation.z = side * lerpf(0.4 * sin(ph * TAU - 1.0) * beat - 0.12 + 0.3 * _ch("wing"), TIP_FLARE, fold)
+			wings[i].rotation.y = side * _ch("sweep")
 	var cast_glow := 2.5 * clampf(-_ch("off") / 2.5, 0.0, 1.0) if _action in ["cast", "special"] else 0.0
 	var pulse := 1.0 + 0.35 * sin(_t * 3.0) + cast_glow
 	for g in glows:

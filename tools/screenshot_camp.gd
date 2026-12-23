@@ -16,6 +16,7 @@ extends SceneTree
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   fault  — the Aether Fault gate's page (step 401)
+##   records / compare / plaque — the records page, a friend's code beside yours, and the plaque on the wall (step 447)
 ##   weekly — this week's Fault (step 439)
 ##   overload — Overload's level page (step 400)
 ##   portal — the Realm Portal in the middle of the plaza, its region menu open
@@ -414,6 +415,22 @@ func _process(_delta: float) -> bool:
 				var m: MenuScreen = arena.menu
 				GameMenus.open_modes(m, player, arena)
 				m._focus_later.call_deferred(m._list.get_child(1))
+			"records", "compare", "plaque":
+				FaultWeekly.forced_week = 2972
+				p.record_clear(DrownedSpire.ID, 512.3, Enums.Mode.HARD)
+				p.record_clear(&"crucible", 1100.0, Enums.Mode.NORMAL)
+				p.fault_best = 9
+				p.fault_time = 601.0
+				p.deep_best = 6
+				for i in 10:
+					p.fault_weeks[2963 + i] = {"rules": 1, "tier": 3 + i % 7, "time": 500.0 + i * 9, "level": 99 if i % 3 else 87, "form": "pyrefang", "family": "Double-Head Axe"}
+				arena.camp.apply_progress(p)
+				if view == "plaque":
+					player.global_position = arena.camp.plaque.global_position + Vector3(0, 0.1, 2.0)
+				else:
+					GameMenus.open_records(arena.menu, player)
+				if view == "compare":
+					arena.menu.push("Compare a run", func(): return GameMenus._compare_page(arena.menu, p, FaultCode.read(FaultCode.of(2972, {"tier": 6, "time": 480.0, "level": 99, "form": "magmaul", "family": "Lance"}))))
 			"weekly":
 				p.overload_open = true
 				p.fault_key = 9

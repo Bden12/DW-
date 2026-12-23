@@ -53,13 +53,15 @@ func _init() -> void:
 
 ## Before it enters the tree. `first`: the hand-made cave every player meets first; after it each trip is drawn from
 ## its seed.
-func prepare(p_depth: int, p_mode: Enums.Mode, seed_value: int, first := false, p_kind := DeepChart.ROAD) -> void:
+func prepare(p_depth: int, p_mode: Enums.Mode, seed_value: int, first := false, p_kind := DeepChart.ROAD, biome := &"") -> void:
 	depth = p_depth
 	kind = p_kind
 	overload = DeepChart.overload(p_depth)
 	mode = p_mode
 	rng.seed = seed_value
 	map = DeepMap.first() if first else (DeepMap.gate() if p_kind == DeepChart.SHUT else DeepMap.make(seed_value, p_depth))
+	if biome != &"":
+		map.biome = biome
 
 
 func _build() -> void:
@@ -324,9 +326,6 @@ func _win() -> void:
 	if kind == DeepChart.CACHE:
 		_put_chest(_beside_chest(), -0.4)
 	open_portal()
-	if hall != null:      # the chart ends here (until the endless Deep is built)
-		finished.emit()
-		return
 	var on := DeepOnward.new()
 	on.position = to_local(seg.beetle.global_position)
 	add_child(on)

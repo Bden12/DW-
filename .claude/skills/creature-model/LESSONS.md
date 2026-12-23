@@ -74,3 +74,5 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   decimation chews it. Region 4 is lit by night: gold at metallic .85 goes black and at .25 olive; .45 with a warm tint reads as gold.
 - **A machine of many small parts** (step 438, Klaxon: 51k on the first build): every `claw`-slot piece that isn't a cone goes to a second mesh cut to 300 triangles, so pistons and pins in `claw` vanish: give them the body's
   slots. Rivets are six-sided `c.balls`. A thin glowing line is an `add` band at least 0.05 wide, not a `paint` of 0.02. A flared horn needs its own sculpt. Print each part's triangles before trimming.
+- **Wings that become something else** (step 445, Vesper): give each wing a second joint (`CreatureModel.wing_tips`, `Tip0`/`Tip1` in the rig) and cup the skin in its own space (a height field, `sail` in `monsters_knell.py`), with bands
+  *across* the wing: shut (`"fold"`), they run round the body like a bell's. Keyed `"wing"` lifts and `"sweep"` throws the spread wings; a held wing stops beating. `peek` the filmstrip at full size: the sheet frames a 5.6 m boss by its game height.

@@ -105,6 +105,15 @@ static func enemy_clips(id: StringName) -> Array:
 				["dive", [[0.0, "lw_dive", 0.8], [0.8, "lw_erupt", 0.6], [1.4, "lw_half", 3.2]], []],
 				["topple", [[0.0, "lw_topple", 5.0]], []],
 				["roar", [[0.0, "lw_roar", 1.8]], []]]
+		&"vesper":
+			c = [["cut", [[0.0, "vs_spread", 0.95], [0.95, "vs_cut", 0.4], [1.35, "vs_spent", 2.4], [3.75, "vs_up", 0.5]], []],
+				["resound", [[0.0, "vs_draw", 1.0], [1.0, "vs_sing", 0.7], [1.7, "vs_sing", 0.6], [2.3, "vs_spent", 2.0]], []],
+				["knell", [[0.0, "vs_fold", 1.6], [1.6, "vs_toll", 2.4]], []],
+				["dive", [[0.0, "vs_tuck", 1.0], [1.0, "vs_dive", 1.0], [2.0, "vs_fallen", 2.0]], [[1.0, 12.0], [2.0, 0.0]]],
+				["drop", [[0.0, "vs_rear", 1.1], [1.1, "vs_drop", 0.4], [1.5, "vs_stuck", 2.0]], []],
+				["fly", [[0.0, "vs_ready", 2.0]], [[0.0, 3.4]]],
+				["call", [[0.0, "vs_call", 1.2], [1.2, "vs_ready", 1.0]], []],
+				["roar", [[0.0, "vs_roar", 1.8]], []]]
 		&"klaxon":
 			c = [["snap", [[0.0, "kx_open", 0.95], [0.95, "kx_snap", 0.4], [1.35, "kx_jam", 2.6], [3.95, "kx_up", 0.5]], []],
 				["hammer", [[0.0, "kx_raise", 1.15], [1.15, "kx_fall", 0.35], [1.5, "kx_raise", 1.0], [2.5, "kx_fall", 0.3], [2.8, "kx_stuck", 2.4]], []],

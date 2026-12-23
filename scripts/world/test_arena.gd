@@ -267,6 +267,9 @@ func _build_camp() -> void:
 	camp.fault_gate.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_fault(menu, p, self))
+	camp.plaque.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_records(menu, p))
 	camp.shaft.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_chart(menu, p, self))
@@ -2157,7 +2160,7 @@ func _on_fault_closed(tiers: int) -> void:
 	get_tree().create_timer(5.0, false).timeout.connect(func():
 		hud.banner("")
 		if in_fault():
-			hud.message(_fault_line() + (" New best!" if best else (" Your best this week!" if f.fault.week_best else "")), 10.0, true))
+			hud.message(_fault_line() + (" New best!" if best else (" Your best this week: the Fault gate has its code to share." if f.fault.week_best else "")), 10.0, true))
 
 
 ## The level a Fault's enemies stand at.
@@ -2287,7 +2290,7 @@ func enter_deep(p: PlayerController, id := DeepChart.FIRST) -> bool:
 	var d := DeepDungeon.new()
 	d.cave = id
 	d.prepare(on_chart.depth, mode, forced_deep_seed if forced_deep_seed != 0 else DeepChart.cave_seed(progress, id),
-		id == DeepChart.FIRST and forced_deep_seed == 0, on_chart.kind)
+		id == DeepChart.FIRST and forced_deep_seed == 0, on_chart.kind, DeepBiome.at(on_chart.depth, progress.deep_seed))
 	d.entry_level = Difficulty.entry_level(progress.level, mode)
 	dungeon = d
 	add_child(d)
@@ -2347,13 +2350,17 @@ func deep_level() -> int:
 func _on_deep_held() -> void:
 	var d := dungeon as DeepDungeon
 	var fresh := DeepChart.hold(progress, d.cave)
+	var deepest := DeepChart.record(progress, d.cave, player.form.display_name, player.weapon_item.display_name() if player.weapon_item != null else "bare claws")
 	autosave()
 	_stinger(&"cleared")
 	if d.hall != null:
 		_brief_banner("The great lamps are home")
-		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. The way up is open.", 9.0, true)
+		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. Climb out here, or feed the Glimmerwick and go on.", 9.0, true)
 		return
 	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
+	if deepest:
+		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on." % d.depth, 9.0, true)
+		return
 	hud.message("%s Climb out here, or feed the Glimmerwick and go on." % (
 		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light."), 9.0, true)
 
@@ -2508,7 +2515,7 @@ func _update_zone(delta: float) -> void:
 ## Blends the environment between the Spire's look (0) and outdoors (1).
 func apply_look(t: float) -> void:
 	if in_deep():
-		var biome := DeepBiome.at((dungeon as DeepDungeon).depth)
+		var biome := (dungeon as DeepDungeon).seg.biome
 		if _deep_look != biome:
 			_deep_look = biome
 			WorldLook.apply(_env, _sun, 0.0)
@@ -2522,6 +2529,9 @@ func apply_look(t: float) -> void:
 	WorldLook.apply(_env, _sun, t, def.look if def else {})
 	# Lanternlight (Distorted, GDD 22): only the Spire-side light dims; the outdoor look is untouched.
 	var dark := (1.0 - t) if _dungeon_dark() and _env and _sun else 0.0
+	if is_inside_tree() and _env and _sun:   # step 445: Vesper puts the hall's lights out in its second phase
+		for n in get_tree().get_nodes_in_group(&"darkens"):
+			dark = maxf(dark, float(n.dark) * (1.0 - t))
 	if dark > 0.0:
 		var m := lerpf(1.0, Tuning.DISTORT_DARK_LIGHT, dark)
 		_env.ambient_light_energy *= m

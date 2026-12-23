@@ -56,6 +56,9 @@ func _run(e: Enemy, done: Callable, steps: int = 120, dt: float = 0.05) -> void:
 		if done.call():
 			return
 		e._physics_process(dt)
+		if e.global_position.y < FAR.y:   # no floor in this world: held at the ground's height, or step 443 puts a faller back mid-dive
+			e.global_position.y = FAR.y
+			e.velocity.y = 0.0
 
 
 func test_base_inheritance() -> void:

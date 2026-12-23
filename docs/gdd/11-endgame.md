@@ -91,7 +91,10 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 your key, as often as you like. The first timed close pays 3 chip attempts on top of the usual one and a Blightseed of your choice (`seed_picks`, taken at the Blightwell).
 `fault_weeks` keeps the best of the last ten weeks. Raise `FaultWeekly.RULES` when a change to rooms, waves or Wardens would alter a week.
 
-**Next, planned:** run codes and a records page: [PLAN-faults-2.md](../PLAN-faults-2.md).
+**Run codes and records** (step 447, `FaultCode`): each week's best has a line to share, `SF1-2026W52-T8-0912-PYR-LONG-L87-MK`: rules version, week, tier, time, form,
+weapon family, level (only under 99) and two check characters, which catch any one wrong or swapped character but not cheats (there is no server). The Records page (Fault gate, or the camp's
+plaque) lists the last ten weeks, best Fault, deepest lampstead and dungeon ranks; Compare a code reads a friend's from the clipboard. Codes compare only within one rules version,
+which each record keeps. Plan: [PLAN-faults-2.md](../PLAN-faults-2.md), all built.
 
 ## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,

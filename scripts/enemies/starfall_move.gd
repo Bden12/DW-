@@ -11,6 +11,7 @@ var count := Tuning.RK_STARFALL_COUNT
 var radius := Tuning.RK_STARFALL_RADIUS
 var spread := Tuning.RK_STARFALL_SPREAD
 var kneel := Tuning.RK_STARFALL_KNEEL
+var leaves_craters := true         # false: the stars burn out where they land (Vesper, step 445)
 var crater_life := Tuning.RK_CRATER_LIFE
 var crater_burn := Tuning.RK_CRATER_BURN
 ## Called with (player, position) when a burning star is pulled (the host throws it where it likes).
@@ -75,6 +76,9 @@ func _contact() -> void:
 	if not _in_tree():
 		return
 	for p in points:
+		if not leaves_craters:
+			ImpactFx.burst(host.move_parent(), p + Vector3(0, 0.3, 0), Vector3.UP, Color(0.72, 0.88, 1.0), 14)
+			continue
 		var crater := StarCrater.new()
 		crater.life = crater_life
 		crater.burn = crater_burn

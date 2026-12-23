@@ -32,7 +32,7 @@ func test_hazards_keep_off_the_road_and_away_from_what_you_stop_for() -> void:
 	var seen := {}
 	var least := 99
 	for n in 72:
-		var depth := 1 + n % 12
+		var depth := 1 + n % 16
 		var m := DeepMap.make(n * 6151 + 5, depth)
 		var s := DeepSegment.new()
 		s.prepare(m)
@@ -54,7 +54,7 @@ func test_hazards_keep_off_the_road_and_away_from_what_you_stop_for() -> void:
 			eq(var_to_str(again.hazards), var_to_str(s.hazards), who + ": the same cave, the same hazards")
 			again.free()
 		s.free()
-	eq(seen.size(), 6, "all six turn up: %s" % seen)
+	eq(seen.size(), 8, "all eight turn up: %s" % seen)
 	check(least >= 2, "no cave is without (fewest %d)" % least)
 
 

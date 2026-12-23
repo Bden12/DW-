@@ -11,7 +11,7 @@ extends Node
 ##   the same footstep rings in the Spire and stays dry in the field.
 
 const VOICES := 24
-const MAX_SAME := {"step": 6, "hit": 4, "default": 3}
+const MAX_SAME := {"step": 6, "hit": 4, "core": 5, "default": 3}
 const REPEAT_GAP := 0.03
 ## Lower plays first to go when voices run out.
 const PRIORITY := {"step": 0, "whoosh": 1, "swing": 1, "fire": 2, "hit": 2, "blast": 2, "block": 2, "crit": 3, "finish": 3, "hurt": 3, "kill": 3, "void": 4,
@@ -31,7 +31,9 @@ const PRIORITY := {"step": 0, "whoosh": 1, "swing": 1, "fire": 2, "hit": 2, "bla
 	# Step 132: a rot bulb swelling and bursting is a tell: always heard.
 	"bulb": 3,
 	# Step 412: a big body landing and a boss's roar are heard over the fight; so is your blow on an object.
-	"slam": 4, "beast": 4, "jaw": 4, "strike": 3}
+	"slam": 4, "beast": 4, "jaw": 4, "strike": 3, "break": 3,
+	# Step 449: the sieges. A ward firing is background; a ward choked, a pod falling and the Door Core are news.
+	"siege": 1, "choke": 3, "fence": 2, "drop": 3, "core": 4}
 const BUS := &"SFX"
 ## Step 412: the combat mix. Your blows, parries and wounds go to LEAD, and while they sound the air
 ## and movement on WORLD dip under them (a compressor on WORLD listening to LEAD), so the blow that
