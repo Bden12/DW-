@@ -1595,10 +1595,11 @@ func _tick_drops(delta: float) -> void:
 			d.warned = true
 			d.ring = AttackTelegraph.circle(self, d.at, POD_RADIUS, maxf(d.t, 0.1), AttackTelegraph.SPAWN)
 			d.pod = _pod_mesh(d.at)
-			_play("rot_tell", d.at)
+			_play("drop_fall", d.at)
 		if d.t <= 0.0:
 			_drops.erase(d)
 			pods_landed += 1
+			_play("drop_land", d.at)
 			if is_instance_valid(d.pod):
 				d.pod.position.y = 0.0
 				_open_pod(d.pod)

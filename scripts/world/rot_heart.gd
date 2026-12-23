@@ -353,7 +353,7 @@ func _ready() -> void:
 	# It rises out of the ground.
 	if body_mesh:
 		create_tween().tween_property(body_mesh, "position:y", 1.6, RISE_TIME).set_ease(Tween.EASE_OUT)
-	Sfx.play("heart_rise", global_position + Vector3(0, 1.0, 0), 0.0, 1.0)
+	Sfx.play(voice("heart_rise"), global_position + Vector3(0, 1.0, 0), 0.0, 1.0)
 
 
 func sacs_left() -> int:
@@ -471,7 +471,7 @@ func _open() -> void:
 	_timer = OPEN_TIME
 	popup_text("Open!", Color(1.0, 0.85, 0.35))
 	if is_inside_tree():
-		Sfx.play("heart_open", global_position + Vector3(0, 1.5, 0), 0.0, 1.0)
+		Sfx.play(voice("heart_open"), global_position + Vector3(0, 1.5, 0), 0.0, 1.0)
 	opened.emit()
 
 
@@ -710,7 +710,8 @@ func _attack() -> void:
 			t.landed.connect(func(ctr: Vector3, r: float):
 				_play("rot_burst", ctr, 0.7)
 				_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.7, "ring"))
-	_play("rot_tell", global_position + Vector3(0, 1.5, 0), 1.0)
+	if m != "reboot":   # its relays are the tell
+		_play("rot_tell", global_position + Vector3(0, 1.5, 0), 1.0)
 
 
 ## Taproot: a root runs from the heart to the ward nearest `near` (or the Wardheart when none is
@@ -893,7 +894,7 @@ func _sweep(near: Vector3) -> void:
 		var t := AttackTelegraph.line(get_parent(), origin - d * SWEEP_LENGTH * 0.5, d, SWEEP_LENGTH, SWEEP_WIDTH, SWEEP_TELL)
 		_tells.append(t)
 		t.landed.connect(func(start: Vector3, length: float):
-			_play("rot_lash", start, 1.3)
+			_play("core_beam", start, 1.0)
 			_blast(func(p): return AttackTelegraph.point_in_line(p.global_position, start, d, length, SWEEP_WIDTH, p.telegraph_margin()), 1.5, "sweep"))
 
 
@@ -914,7 +915,7 @@ func _reboot() -> void:
 	_coil_tell = AttackTelegraph.circle(get_parent(), global_position, REBOOT_RADIUS, REBOOT_TELL, AttackTelegraph.SPAWN)
 	_coil_tell.landed.connect(func(_c: Vector3, _r: float): _reboot_lands())
 	popup_text("Reboot!", Color(1.0, 0.8, 0.4))
-	_play("heart_rise", global_position + Vector3(0, 1.0, 0), 1.6)
+	_play("core_reboot", global_position + Vector3(0, 1.0, 0), 1.0)
 
 
 func _tick_reboot(delta: float) -> void:
@@ -944,7 +945,7 @@ func _reboot_lands() -> void:
 	reboots_landed += 1
 	if not is_inside_tree():
 		return
-	_play("rot_burst", global_position, 0.5)
+	_play("core_surge", global_position, 1.0)
 	for w in get_tree().get_nodes_in_group("robot_wrecks"):
 		var wreck := w as RobotWreck
 		if wreck != null and not wreck.scrapped and not wreck.rebooted \
@@ -964,9 +965,19 @@ func _cancel_reboot() -> void:
 	_coil = null
 
 
+## The Door Core is a machine: each of the Rotbloom's sounds has its counterpart (step 449).
+const CORE_VOICE := {"heart_rise": "core_rise", "heart_open": "core_open", "rot_tell": "core_tell",
+	"rot_burst": "core_blast", "rot_lash": "core_lash"}
+
+
+func voice(p_name: String) -> String:
+	return CORE_VOICE.get(p_name, p_name) if core else p_name
+
+
 func _play(p_name: String, at: Vector3, pitch: float) -> void:
 	if is_inside_tree():
-		Sfx.play(p_name, at, -2.0, pitch)
+		# The heart's pitches stretch far (0.5-1.6); a machine's voice moves less.
+		Sfx.play(voice(p_name), at, -2.0, lerpf(1.0, pitch, 0.35) if core else pitch)
 
 
 func _blast(pred: Callable, mult: float, move: String = "") -> void:

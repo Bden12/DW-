@@ -163,6 +163,11 @@ const SOUNDS := {
 	# spore sac popping, a rot cache growing, and building, upgrading and selling a ward at a plinth.
 	"rot_tell": 1.0, "rot_burst": 0.8, "rot_lash": 0.6, "heart_open": 1.1, "heart_rise": 2.2,
 	"sac_pop": 0.5, "cache_grow": 1.0, "plinth_build": 0.55, "plinth_upgrade": 0.6, "plinth_sell": 0.4,
+	# Step 449: the sieges' own: wards firing and choked, the lab's fence and drop pods, the Door Core.
+	"siege_frost": 0.55, "siege_spark": 0.4, "siege_ember": 0.75, "siege_thorn": 0.6, "siege_sentinel": 0.45, "choke_rot": 0.9,
+	"choke_cables": 0.85, "fence_up": 0.95, "drop_fall": 1.5, "drop_land": 1.4, "core_rise": 2.2, "core_tell": 0.95,
+	"core_open": 1.2, "core_blast": 0.9, "core_lash": 0.7, "core_beam": 0.9, "core_reboot": 2.2, "core_surge": 1.3,
+	"core_cap": 0.9,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
@@ -242,6 +247,18 @@ static func _recipe_of(name: String) -> String:
 		"war_beat": return "war_drum"
 		"flash_blast": return "blast"
 		"jaw_snap": return "hit_crush"
+		"siege_frost": return "status_chill"
+		"siege_spark": return "status_shock"
+		"siege_ember": return "status_on"
+		"siege_thorn": return "status_numb"
+		"siege_sentinel": return "hit_blunt"
+		"choke_rot", "choke_cables", "core_cap": return "sac_pop"
+		"fence_up": return "plinth_upgrade"
+		"drop_fall", "core_tell": return "rot_tell"
+		"drop_land", "core_blast", "core_surge": return "rot_burst"
+		"core_rise", "core_reboot": return "heart_rise"
+		"core_open": return "heart_open"
+		"core_lash", "core_beam": return "rot_lash"
 		"break_metal", "break_flesh", "break_stone": return "urn_smash"
 		"slam_heavy", "slam_light", "slam_water", "beast_roar", "strike_metal", "strike_wood": return "hit_blunt"
 		"hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground": return "hit_shot"
