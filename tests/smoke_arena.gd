@@ -309,7 +309,8 @@ var _hunt_name := ""
 static func _region_run() -> bool:
 	var a := OS.get_cmdline_user_args()
 	var i := a.find("--region")
-	return i >= 0 and i + 1 < a.size() and (String(a[i + 1]) != "saltmere" or a.has("below"))   # the Belfry is its own start
+	# Region 1's own starts: its siege (`--region saltmere --at siege`, step 429) and the Belfry (`--at below`); the rest is the default run.
+	return i >= 0 and i + 1 < a.size() and (String(a[i + 1]) != "saltmere" or a.has("siege") or a.has("below"))
 
 
 ## The value after a `--flag` on the command line ("" if the flag is absent or last).
@@ -367,15 +368,17 @@ func _initialize() -> void:
 			entry.inventory.add_material(Tuning.PRIME_MATERIAL)
 		SaveService.save(entry, SMOKE_SAVE)   # a scratch copy: the run autosaves over it
 	if _region_run():
-		var fx := RegionDef.by_key(region_key).entry_fixture()
-		if region_at == "below" and region_key == "saltmere":
-			fx = SPIRE_ENTRY_FIXTURE
+		var fx := SPIRE_ENTRY_FIXTURE if region_key == "saltmere" else RegionDef.by_key(region_key).entry_fixture()
 		var entry := SaveService.load_progress(fx)
 		if entry == null:
 			print("FAIL --region %s: no entry fixture %s" % [region_key, fx])
 			quit(1)
 			return
 		_stage_entry(entry)
+		if region_key == "saltmere" and region_at == "siege":   # the Spire's entry save has already won the siege: it stands again
+			entry.quests_done.erase(GateSiege.FLAG)
+			entry.quests_done.erase(RegionDef.by_key(region_key).gate_stone)
+			entry.kills.erase(&"siege_wins")
 		SaveService.save(entry, SMOKE_SAVE)
 	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
 	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
@@ -597,13 +600,16 @@ func _camp_phase(player: PlayerController) -> void:
 		if region_at == "siege" and region_spawn_ok:
 			# Straight to the Blight Siege: idols lit, causeway up, the player at its end, the route's last steps.
 			var gl = arena.field   # Gloamfen or Aetherworks: both have skip_to_siege / siege_arrival
-			gl.skip_to_siege()
-			player.global_position = gl.siege_arrival()
+			if region_key == "saltmere" and region_at == "siege":
+				player.global_position = gl.waystone.global_position + Vector3(0, 0.1, 2.2)
+			else:
+				gl.skip_to_siege()
+				player.global_position = gl.siege_arrival()
 			player.snap_visual()
 			var first := 0
 			for i in _field_route.size():
 				if _field_route[i].get("action", "") == "waystone":
-					first = maxi(i - (0 if gl is AetherworksField else 1), 0)   # Aetherworks: the step before the stone is the console, far off
+					first = maxi(i - (1 if gl is GloamfenField else 0), 0)   # Aetherworks: the step before the stone is the console, far off
 			_field_route = _field_route.slice(first)
 		elif region_at.begins_with("wp") and region_spawn_ok:
 			# --at wpN (debugging a stall): drop the player on waypoint N-1 and play the route from there.
@@ -770,6 +776,37 @@ var chain_rewinds := 0
 var _last_ground := Vector3.ZERO   # step 345: where the bot last stood on the floor (the fall log prints it)
 
 
+## Whether the bot spends its sap on wards now: region 3, in each breather. `tools/siege_run.gd` does it in every siege.
+func _siege_spends(sg: GateSiege) -> bool:
+	return sg.core() and sg.state == GateSiege.State.BREATHER
+
+
+## The bot's work at a siege besides fighting: region 3's fence switches, and wards where `_siege_spends` says so.
+func _siege_upkeep(sg: GateSiege) -> void:
+	if sg.state == GateSiege.State.WAVE:   # region 3: pull each lane's fence switch once a lane has walkers on it
+		for fence in sg.fences:
+			if fence.ready_to_raise() and sg.walkers.any(func(w): return is_instance_valid(w) and w.lane == sg.lanes[fence.lane_i]):
+				fence.raise()
+				fences_raised += 1
+	if _siege_spends(sg):
+		# Region 3: spend the sap on wards round the stone each breather (nearest plinths first), so the bot's
+		# losses show a tuning problem rather than a bot that never builds.
+		var near: Array = []
+		for i in sg.plinths.size():
+			near.append([Vector2(sg.plinths[i].x - sg.heart.x, sg.plinths[i].z - sg.heart.z).length(), i])
+		near.sort()
+		var picks := [&"spark", &"ember", &"frost", &"spark", &"ember", &"frost", &"thorn"]
+		var built := 0
+		for k in near.size():
+			if sg.ward_at(near[k][1]) == null and sg.sap >= WardDef.cost_to(1) and built < 3:
+				if sg.build_ward(near[k][1], picks[(sg.ward_count()) % picks.size()]) == "":
+					built += 1
+		for i in sg.plinths.size():   # then tier 2 on what stands, while the sap lasts
+			var w := sg.ward_at(i)
+			if w != null and w.tier < 2 and sg.sap >= WardDef.cost_to(2):
+				sg.upgrade_ward(i)
+
+
 func _field_phase(player: PlayerController) -> void:
 	var f := _field
 	if player.is_on_floor():
@@ -898,29 +935,8 @@ func _field_phase(player: PlayerController) -> void:
 					print("  siege t=%d s: state %s wave %d, Wardheart %d%%, sap %d, walkers %d, wards %d" % [roundi(_game_time),
 						GateSiege.State.keys()[sg.state], sg.wave, roundi(sg.heart_hp), sg.sap, sg.walkers.size(), sg.wards.size()])
 				siege_total = sg.total_waves()
-				if sg.state == GateSiege.State.WAVE:   # region 3: pull each lane's fence switch once a lane has walkers on it
-					for fence in sg.fences:
-						if fence.ready_to_raise() and sg.walkers.any(func(w): return is_instance_valid(w) and w.lane == sg.lanes[fence.lane_i]):
-							fence.raise()
-							fences_raised += 1
-				if sg.core() and sg.state == GateSiege.State.BREATHER:
-					# Region 3: spend the sap on wards round the stone each breather (nearest plinths first), so the bot's
-					# losses show a tuning problem rather than a bot that never builds.
-					var near: Array = []
-					for i in sg.plinths.size():
-						near.append([Vector2(sg.plinths[i].x - sg.heart.x, sg.plinths[i].z - sg.heart.z).length(), i])
-					near.sort()
-					var picks := [&"spark", &"ember", &"frost", &"spark", &"ember", &"frost", &"thorn"]
-					var built := 0
-					for k in near.size():
-						if sg.ward_at(near[k][1]) == null and sg.sap >= WardDef.cost_to(1) and built < 3:
-							if sg.build_ward(near[k][1], picks[(sg.ward_count()) % picks.size()]) == "":
-								built += 1
-					for i in sg.plinths.size():   # then tier 2 on what stands, while the sap lasts
-						var w := sg.ward_at(i)
-						if w != null and w.tier < 2 and sg.sap >= WardDef.cost_to(2):
-							sg.upgrade_ward(i)
-				elif sg.wants_bot_wards() and sg.state == GateSiege.State.BREATHER and sg.wards.is_empty() and not _siege_warded:
+				_siege_upkeep(sg)
+				if not _siege_spends(sg) and sg.wants_bot_wards() and sg.state == GateSiege.State.BREATHER and sg.wards.is_empty() and not _siege_warded:
 					_siege_warded = true   # region 2: two wards by the rush lane, so the leeches have something to latch onto
 					var east: Array = []
 					for i in sg.plinths.size():
@@ -2620,6 +2636,13 @@ func _report() -> void:
 
 ## A --region run (a region after the first): only that region's checks, from its direct start.
 func _report_region() -> void:
+	if region_key == "saltmere" and region_at == "siege":   # step 429: the Gate Siege alone
+		var held := siege_seen and siege_won and siege_waves >= siege_total and siege_total >= 5
+		print("%s saltmere siege: all %d waves came and the Wardheart held (%d leaks, %d lost tries)" % ["PASS" if held else "FAIL",
+			siege_total, siege_leaks, siege_lost])
+		print("%s saltmere siege: the heart rose, reached phase 3 and fell" % ("PASS" if heart_fell and heart_phase_max == 3 else "FAIL"))
+		quit(0 if held and heart_fell and heart_phase_max == 3 else 1)
+		return
 	if region_key == "skyreach":   # region 4's skeleton (R4-01): loads, arrives, band; the route grows with R4-13+
 		_report_skyreach()
 		return

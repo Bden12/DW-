@@ -10,6 +10,7 @@ const TIMES := {
 	&"blightroot_hollow": [600.0, 840.0, 1140.0, 1560.0],   # step 157, provisional (row 139 tunes)
 	&"crucible": [720.0, 1020.0, 1380.0, 1860.0],           # step 258, provisional (R3-19 tunes)
 	&"orrery_citadel": [1500.0, 2040.0, 2700.0, 3600.0],    # step 340 (R4-24), provisional: a ~30 min dungeon (R4-27 tunes)
+	&"wether_barrow": [660.0, 900.0, 1200.0, 1620.0],        # step 434, provisional, as the Belfry's
 	&"sunken_belfry": [600.0, 840.0, 1140.0, 1560.0],        # step 427, provisional; Hard's slack is on top, and it is never played below Hard
 }
 const LETTERS := ["S", "A", "B", "C"]

@@ -12,6 +12,10 @@ extends SceneTree
 ##   boss    - the Spire's boss arena with the boss awake
 ##   skyreach / citadel / sovereign3 - region 4 (step 344): the Skyreach field's widest view, the citadel's sealed
 ##             arena (Sovereign in phase 1), the master sent into phase 3 (the shattered isles)
+##   siege1 / siege2 / siege3 - the three sieges at their heaviest (step 429): a tier-2 ward on every plinth, the last wave
+##             on its lanes, seen from the Wardheart. siege1_heart / 2 / 3 - the same yard at the risen heart, sacs up.
+##             siegeN_yard is the same view with the wards and no walkers, siegeN_bare before any ward (named only, not in `all`).
+##             `prim` draws the primitives the siege models replaced (steps 413-415), for a before / after; `nospores` takes the walkers' drifting spores off.
 ## Usage (any renderer; on a real machine leave out xvfb):
 ##   godot --path . --script res://tools/benchmark.gd -- [scenarios,...|all] [frames=600]
 ##       [warmup=120] [out=user://bench.json] [off=ssao,msaa,glow,fog,shadows,ink] [scale=0.5] [ink] [toon]
@@ -20,7 +24,9 @@ extends SceneTree
 ## triangle counts depend only on the scene, not the GPU; the timings only mean something on
 ## real hardware (the software Vulkan driver here is ~100x slower than a GPU).
 
-const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen", "hollow", "aetherworks", "crucible", "skyreach", "citadel", "sovereign3"]
+const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen", "hollow", "aetherworks", "crucible", "skyreach", "citadel", "sovereign3",
+	"siege1", "siege1_heart", "siege2", "siege2_heart", "siege3", "siege3_heart"]
+const SIEGE_PARTS := ["siege1_bare", "siege1_yard", "siege2_bare", "siege2_yard", "siege3_bare", "siege3_yard"]
 const CROWD := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Gristlehop",
 	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace",
 	"Gristlehop", "Mirebulb", "Stormwing", "Gristlehop"]   # step 45 C: 12 → 16 (+30% density)
@@ -59,11 +65,13 @@ func _initialize() -> void:
 			scale = float(a.substr(6))
 		elif a == "all":
 			scenarios = SCENARIOS.duplicate()
-		elif a in ["ink", "toon"]:
+		elif a == "prim":
+			SiegeKit.use_art = false
+		elif a in ["ink", "toon", "nospores"]:
 			pass
 		else:
 			for s in a.split(",", false):
-				if s in SCENARIOS:
+				if s in SCENARIOS or s in SIEGE_PARTS:
 					scenarios.append(s)
 				else:
 					push_error("benchmark: unknown scenario '%s' (have %s)" % [s, ", ".join(SCENARIOS)])
@@ -125,6 +133,8 @@ func _process(_delta: float) -> bool:
 				zs._advance_phase()
 				_p3 = true
 				print("benchmark: sovereign3 pushed to phase 3 at frame %d" % _f)
+	if name.begins_with("siege"):
+		_hold_siege(player)
 	var start := SETTLE + warmup
 	if _f > start:
 		# The camera circles once over the sample.
@@ -142,11 +152,66 @@ func _process(_delta: float) -> bool:
 	return false
 
 
+## Step 429: keeps the siege on its lanes while it is measured (the Wardheart never falls, the next stage never comes).
+func _hold_siege(player: PlayerController) -> void:
+	var sg: GateSiege = arena.field.siege if is_instance_valid(arena.field) else null
+	if sg == null or not sg.active():
+		return
+	sg.heart_hp = GateSiege.HEART_MAX
+	if is_instance_valid(sg.rot_heart):
+		sg.rot_heart.hp = sg.rot_heart.max_hp
+	player.global_position = _siege_at
+	if OS.get_cmdline_user_args().has("nospores"):
+		for e in sg.walkers:
+			if is_instance_valid(e):
+				for n in e.find_children("*", "CPUParticles3D", true, false):
+					(n as CPUParticles3D).hide()
+
+
+var _siege_at := Vector3.ZERO
+
+
+## Step 429: a siege scenario. A ward of each kind in turn on every plinth, tier 2; then the last wave, or the heart.
+func _enter_siege(name: String, player: PlayerController) -> void:
+	var id: StringName = [SaltmereFlats.ID, GloamfenField.ID, AetherworksField.ID][int(name.substr(5, 1)) - 1]
+	for n in [1, 2]:   # the clears that open regions 2 and 3, on this throwaway profile
+		var d := RegionDef.by_id([&"", GloamfenField.ID, AetherworksField.ID][n])
+		if not arena.region_open(d.id):
+			arena.progress.record_clear(d.unlock_after, 900.0, Enums.Mode.NORMAL)
+	if arena.region != &"":
+		arena.go_to_hub(player)
+	arena.travel_to_region(player, id)
+	if id == GloamfenField.ID:
+		arena.field.skip_to_siege()
+	var sg: GateSiege = arena.field.siege
+	sg.start()
+	sg.sap = 10000
+	for i in (0 if name.ends_with("_bare") else sg.plinths.size()):
+		sg.build_ward(i, WardDef.ORDER[i % WardDef.ORDER.size()])
+		sg.upgrade_ward(i)
+	var at: Vector3 = arena.field.waystone.global_position + Vector3(0, 0, 2.2)
+	if name.ends_with("_heart"):
+		sg.wave = sg.total_waves()
+		sg._start_heart()
+		at = sg.rot_heart.global_position + Vector3(0, 0, 6.0)
+	elif name.ends_with("_yard") or name.ends_with("_bare"):
+		sg.timer = 100000.0   # the breather holds: nothing on the lanes
+	else:
+		sg._launch(sg.total_waves())
+	_siege_at = at + Vector3(0, 0.1, 0)
+	player.global_position = _siege_at
+	arena.rig.distance = 24.0
+	arena.rig.global_position = _siege_at
+
+
 func _enter(name: String, player: PlayerController) -> void:
 	var rig: CameraRig = arena.rig
 	rig.distance = 14.0
 	rig.pitch_degrees = 55.0
 	rig.clear_frame()
+	if name.begins_with("siege"):
+		_enter_siege(name, player)
+		return
 	# The camp is a hub of its own: the other scenarios go through the Realm Portal first, so the
 	# region (field and Spire) is loaded.
 	# Region 2 opens after the Spire's clear: give this throwaway profile (no save) that clear first.
