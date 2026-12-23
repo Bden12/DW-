@@ -226,7 +226,7 @@ func _play_ui(p_name: String, volume_db: float) -> bool:
 	_last_variant[p_name] = variant
 	p.stream = SfxSynth.stream(p_name, variant)
 	p.volume_db = volume_db + _rng.randf_range(-1.0, 1.0)
-	p.pitch_scale = _rng.randf_range(0.98, 1.02)
+	p.pitch_scale = _rng.randf_range(0.997, 1.003)   # the menu family is tuned to the music (step 412)
 	p.play()
 	played[p_name] = played.get(p_name, 0) + 1
 	return true

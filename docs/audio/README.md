@@ -225,6 +225,20 @@ Sources: [creature vocal layering](https://violetrecording.com/how-to-design-a-c
 [glass shatter layers](https://pixflow.net/blog/?p=90147).
 Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` and listed in `BAKED`.
 
+## 1g. Menus and places (step 412, the sfx-rework loop)
+`ui_move` `ui_confirm` `ui_back` `ui_start` `void_pass` `keeper_chirp`, baked from `places()` in the forge.
+- **Menu sounds must survive the hundredth repeat** ([UI sound for indie games](https://bugnet.io/blog/ui-sound-design-for-indie-games)):
+  the cursor is mostly touch, quieter and shorter than before; only a pick has weight.
+- **Direction carries meaning** ([UI audio from a UI design view](https://www.audiokinetic.com/en/blog/approaching-ui-audio-ui-design-perspective-1)):
+  picking rises A to D, backing out is the same two notes falling.
+- **One key.** The title theme and stingers are in D minor; the old `ui_start` rang an A major chord over them. The family
+  is tuned to D, the start chord has no third, and `Sfx.ui` shifts pitch by 0.3 % at most. Variants differ in touch, never in note.
+- **Glass** uses a struck wine glass's partials, 1 : 2.32 : 4.25 : 6.63 ([modal ratios](https://csound.com/manual/misc/modalfreq/)).
+- **`void_pass`** measured 85 % below 150 Hz (a rumble on small speakers); now 30 %, with a short gap before the landing.
+- **`keeper_chirp`**: the keepers are people since step 301, so it is a whistle, high and rising to read as friendly
+  ([robot sounds](https://spectrum.ieee.org/robot-sounds)).
+Verdicts: all six "New is better" in round 1. The step 51 pipes and pups and the five `elem_*` were judged too: good as they are.
+
 ## 2. The sounds
 | Sound | When | Layers |
 |---|---|---|
@@ -338,11 +352,12 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `marrow_hum` | Marrow greeting you at his bench (step 409) | two low closed-mouth notes, the creak of a lamp ring |
 | `lamp_work` | one of Marrow's upgrades fitted (step 409) | a brass ratchet, a lid pressed home, a flame coming up warmer |
 | `seam_break` | deepglass broken out of a seam (step 404) | a crack of rock, a bright inharmonic ring, splinters pattering |
-| `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
-| `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
-| `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |
-| `ui_start` | press start, Continue, New Game | low struck swell under an open A chord, a falling arpeggio of glass, airy shimmer |
-| `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | 1.6 s: rising airy inhale + low swell gliding up to the landing at ~1 s, glassy aether sparkles on top, then a soft deep whump, low rumble and a falling breath of air |
+| `ui_move` | a menu cursor moves | baked: a fingertip on glass, more touch than note, the softest and shortest of the family (D) |
+| `ui_confirm` | a menu pick | baked: soft knock, then two glass notes rising, A to D, the second with a low octave under it |
+| `ui_back` | back out of a page | baked: the same two notes falling, duller and shorter, a breath of air |
+| `ui_start` | press start, Continue, New Game | baked: soft deep drum, an open D chord (no third) strummed upward, a swell of air, glass dust, a long fade |
+| `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | baked, 2.1 s: air rushing up a tube, a swell and glass rung backwards, a 55 ms gap, then at ~1 s a soft "fwoomp" and the new place breathing out |
+| `keeper_chirp` | a stall keeper greets you as you walk up | baked: a short friendly two-note whistle ending upward, the stall sign warming up behind it |
 
 22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 330 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
@@ -501,10 +516,10 @@ broadband roaring jet that opens and settles, fine spray, far-wall slap, droplet
 at the pipe and again at the far end), `pup_spit` (0.8 s: wet gurgle, pop, rising whoosh) and
 `pup_splash` (1.0 s: hollow bloom, slap, spray, droplets, bubbles settling). Band check on the first
 bake caught the beam and charge 60-85% below 150 Hz; sub was cut until the energy spread (beam 8 /
-11 / 33 / 23 / 24 % across 20-150 / -600 / -2.5k / -6k / -16k Hz). Not yet judged by ear.
+11 / 33 / 23 / 24 % across 20-150 / -600 / -2.5k / -6k / -16k Hz). Judged by ear in step 412: good as it is.
 
 ## Element keystones (step 167, GDD 22)
 Five layered GDScript recipes, 5 variants each, played by `ElementBurst` at the moment the burst goes off (`own` = true):
 `elem_pyre` (breath, whump, climbing flame roar, embers), `elem_tide` (rush, crash, run-off and drips), `elem_storm` (charge hiss,
 lightning crack, rolling thunder), `elem_maw` (falling groan, suction, hollow thud, shimmer), `elem_quake` (deep blow, stone crack, rubble).
-Not yet judged by ear: needs the user's listen (`tools/export_sfx.gd`).
+Judged by ear in step 412: all five good as they are.
