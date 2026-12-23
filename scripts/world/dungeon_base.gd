@@ -761,18 +761,19 @@ func _mix_hazards() -> void:
 	Distortion._shuffle(more, rng)
 	cells.append_array(more)
 	var placed: Array[Vector3] = []
-	for cell in cells:
-		if placed.size() >= Tuning.DISTORT_MIX_COUNT[mode] or kinds.is_empty():
-			break
-		var at := layout.center_v(cell)
-		if placed.any(func(q): return Vector2(q.x - at.x, q.z - at.z).length() < 12.0):
-			continue
-		var kind: int = kinds[rng.randi() % kinds.size()]
-		var sz := Vector2.ZERO if kind == FloorHazard.Kind.GEYSER else Vector2.ONE * TileLayout.CELL
-		var h := _hazard(kind, at, sz, rng.randf() * 3.0)
-		h.rest_mult = distortion.hazard_rest_mult()
-		borrowed.append(h)
-		placed.append(at)
+	for gap in [12.0, 8.0]:   # closer together only when the ground runs out (a second floor)
+		for cell in cells:
+			if placed.size() >= Tuning.DISTORT_MIX_COUNT[mode] or kinds.is_empty():
+				return
+			var at := layout.center_v(cell)
+			if placed.any(func(q): return Vector2(q.x - at.x, q.z - at.z).length() < gap):
+				continue
+			var kind: int = kinds[rng.randi() % kinds.size()]
+			var sz := Vector2.ZERO if kind == FloorHazard.Kind.GEYSER else Vector2.ONE * TileLayout.CELL
+			var h := _hazard(kind, at, sz, rng.randf() * 3.0)
+			h.rest_mult = distortion.hazard_rest_mult()
+			borrowed.append(h)
+			placed.append(at)
 
 
 ## A Rampager roams (B13b): an Elite brute of one of the dungeon's own kinds stands on a far corridor

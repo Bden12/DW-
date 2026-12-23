@@ -105,6 +105,7 @@ func _run() -> void:
 	pr.overload_open = true
 	pr.fault_key = TIER
 	var records := var_to_str(pr.dungeon_records)
+	arena.camp.apply_progress(pr)   # step 454: the gate sleeps until the camp sees Faults are open
 	_stand(FrontierCamp.ORIGIN + FrontierCamp.HOOKS["fault"] + Vector3(0, 0.1, 2.2))
 	await _frames(20)
 	_ok(arena._nearest_interactable(p) is FaultGate, "the camp's gate is in reach")
@@ -203,6 +204,11 @@ func _run() -> void:
 	else:
 		_ok(SpireLeviathan.Stage.LUNGE in seen and SpireLeviathan.Stage.STRANDED in seen and seen[-1] == SpireLeviathan.Stage.SUBMERGED,
 			"it fights here, a whole loop: %s" % [seen.map(func(x): return SpireLeviathan.Stage.keys()[x])])
+	if boss is Knellborn:
+		boss = await _fall_in_hall(boss, f)
+		if boss == null:
+			_done()
+			return
 	boss.set(f.warden().part, true)
 	_off = Vector3(0, 0.1, -9)   # the far end from where the portal opens: a knock into it would take us home before the checks (step 452)
 	_ok(await _clear(f.warden_room), "the Warden falls")
@@ -240,6 +246,31 @@ func _knellborn_fought(k: Knellborn, f: FaultDungeon) -> void:
 
 func _loop_seen(k: Knellborn) -> bool:
 	return k.uses.size() >= 3 and (k.echoes_played > 0 or k.twist == &"phase2")
+
+
+## A fall in its hall: the room resets, and it stands there again as it first did, with nothing of the old fight left.
+func _fall_in_hall(old: Knellborn, f: FaultDungeon) -> Knellborn:
+	var was := [old.kind, old.twist, old.max_hp]
+	if old is Vesper:
+		var lit: float = WorldLook.DUNGEON_LOOK[2]
+		_ok(old.dark > 0.9 and arena._env.ambient_light_energy < lit * 0.8, "Lights Out dims the Fault: %.2f of %.2f" % [arena._env.ambient_light_energy, lit])
+	p.hp = 0.0
+	p.died.emit(p)
+	await _frames(400)
+	_ok(not p.is_dead() and get_nodes_in_group(f.warden_room.group_name()).filter(func(e): return e is Knellborn and not e.is_dead()).is_empty(), "a fall in the hall empties it")
+	if was[0] == "Vesper":
+		_ok(get_nodes_in_group(&"darkens").is_empty() and not arena._lantern.visible, "and the lights come back")
+	_stand(f.warden_room.global_position + Vector3(0, 0.1, 11))
+	for i in 1500:
+		await physics_frame
+		_heal()
+		var again := get_nodes_in_group(f.warden_room.group_name()).filter(func(e): return e is Knellborn and not e.is_dead())
+		if again.size() > 0 and again[0]._anchored:
+			var k: Knellborn = again[0]
+			_ok(again.size() == 1 and [k.kind, k.twist, k.max_hp] == was and k.center.distance_to(f.warden_room.global_position) < 0.1, "it waits there again, one of it, with its twist and share")
+			return k
+	_ok(false, "it waits there again")
+	return null
 
 
 func _done() -> void:

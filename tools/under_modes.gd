@@ -3,7 +3,7 @@ extends SceneTree
 ## stair, the floor below on the same terms, its boss, what is written, and a plain run after it. Enemies are felled by script: the plumbing, not the fight.
 ## Run: $GODOT --headless --fixed-fps 60 --path . --script res://tools/under_modes.gd -- region=saltmere|gloamfen|aetherworks|skyreach
 
-const N := 27   # past the first cache level
+const N := 27   # past every cache level
 var arena
 var p: PlayerController
 var fails := 0
@@ -66,7 +66,7 @@ func _run() -> void:
 		return
 	await _frames(3)
 	if Distortion.DUNGEONS.has(def.records_id):   # region 4 has no Distorted dungeon
-		for mods in [[&"hastened", &"darkness", &"boss_borrow", &"hazard_spread", &"boss_guard"], [&"event_every_spot", &"boss_phase2", &"hazard_mix", &"roaming_rampager"]]:
+		for mods in [[&"hastened", &"quick_hazards", &"darkness", &"boss_borrow", &"hazard_spread", &"boss_guard"], [&"event_every_spot", &"boss_phase2", &"hazard_mix", &"roaming_rampager"]]:
 			await _distorted(def, mods)
 	await _overload(def)
 	print("under_modes %s: %d failure(s)" % [key, fails])
@@ -183,6 +183,9 @@ func _ground(f: UnderFloor) -> void:
 	_ok(bad.is_empty(), "%d hazards more than the map's %d, all on plain passages: %s" % [added.size(), map.size(), bad])
 	var rope: Array = f.get("run_hazards") if f.get("run_hazards") != null else []
 	_ok(rope.all(func(h): return h.rest_mult == 1.0), "a timed run's own hazards keep their pace")
+	if f.distortion.has(&"quick_hazards"):
+		var rest: Array = f.hazards.filter(func(h): return is_instance_valid(h) and not h in rope)
+		_ok(not rest.is_empty() and rest.all(func(h): return h.rest_mult < 1.0), "and every other rests less")
 
 
 ## A fall below: back to its shrine, on the same terms, with nothing armed again.
@@ -216,8 +219,9 @@ func _overload(def: RegionDef) -> void:
 	await _fall(f)
 	var b := await _fell(f)
 	_ok(b != null and b.overload == N and b.twist == &"", "%s on the level" % (b.kind if b else "none"))
-	var gear := pr.inventory.gear.size()
+	var mythics := func(): return pr.inventory.gear.filter(func(g): return g.rarity == Enums.Rarity.MYTHIC).size()
+	var had: int = mythics.call()
 	await _finish(f)
-	_ok(OverloadLadder.best(pr, def.lower.records_id) == N and pr.inventory.gear.size() > gear, "the floor's own best and its first cache")
+	_ok(OverloadLadder.best(pr, def.lower.records_id) == N and mythics.call() - had >= Tuning.OVERLOAD_CACHES.size(), "the floor's own best and its three caches")
 	_ok(OverloadLadder.dungeons(pr).all(func(x): return x.id != def.lower.records_id), "the Mode Stone lists only the dungeon above: the stair is the way")
 	_ok(pr.overload_open and OverloadLadder.top_pick(pr) == N + Tuning.OVERLOAD_REACH, "the ladder climbs as it did (open %s, best %d, pick %d)" % [pr.overload_open, OverloadLadder.best_any(pr), OverloadLadder.top_pick(pr)])

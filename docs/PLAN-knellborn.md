@@ -88,5 +88,5 @@ A bell tower built downwards. Green bronze, drowned stone, ropes going up into t
 - The Barrow: how hard the flock is to herd, the lanterns' glow (`GraveLanterns.GLOW`). The Strike Floor: how long the Test Circuit takes to read, the Hammer Line's three tempos
   (`HammerLine.STRETCHES`), how busy Klaxon's phase 3 is (`Tuning.KB_METRONOME`). The Nadir: how long the bridge's glass stays lit (`UnseenBridge.GLOW`), whether "folded" is understood,
   the Eclipse Walk's grace (`EclipseWalk.GRACE`), how dark Lights Out is (`Tuning.DISTORT_DARK_LIGHT`, shared with the Distorted "dark" rule).
-- Distorted floors (step 452): the Grave Lanterns under Lanternlight, and a hub with borrowed hazards in it.
+- Distorted floors (step 452): the puzzles with the curses on (only plain runs were played through by the bot), and a hub with borrowed hazards in it.
 - Fight lengths on their own floors at 1500 damage a second: Bellwether 172 s, Klaxon 195 s, Vesper 211 s. Rank times are provisional (`Records.TIMES`).

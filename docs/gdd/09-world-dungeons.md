@@ -676,7 +676,7 @@ clear, sweeps up what lies in it, and builds the floor below in its place, on th
   three chimes, in any order, open the great door; a shrine at the foot of the stair and one behind the door; two secrets; a **Knellborn** alone in its hall (GDD 18). The Gate Disk won't
   open; the way out leads to camp and ends the run. Its own record and best time. It is `RegionDef.lower` (key `below`), not one of the region's `dungeons`.
 - **Overload and Distorted runs go down too (step 452):** the stair takes the run's level, or its modifiers and curses, with it (`UnderTrip.go_down`, `Distortion.for_floor`) and says so first.
-  The floor keeps its own Overload best and caches, and its own Distorted best; it can't be armed by itself, the stair is the way. Down there Restless halls becomes Shuffled halls (no event spots),
+  The floor keeps its own Overload best and caches (three more guaranteed Mythics per floor, at levels 5, 10 and 15), and its own Distorted best; it can't be armed by itself, the stair is the way. Down there Restless halls becomes Shuffled halls (no event spots),
   Borrowed floor lays what the short passages can't hold in the hub (`UnderFloor._mix_ground`), and the Bell Rope's own hazards neither quicken nor spread, as it is a timed run. Roused boss and
   Borrowed fury work on a Knellborn (GDD 18). The Orrery Citadel can't be Distorted, so neither can the Nadir. Check: `tools/under_modes.gd -- region=<key>`.
 - **The Sunken Belfry** (`SunkenBelfry`, map and reach check `tools/belfry_map.py`): slate laid in herringbone, bronze inlay, hung and fallen bells.
