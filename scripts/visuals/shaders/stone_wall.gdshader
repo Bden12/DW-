@@ -13,6 +13,7 @@ uniform float vein_share : hint_range(0.0, 1.0) = 0.04;
 // 0: ashlar (as before). 1 (step 180, Blightroot Hollow): dug peat in strata bound by hanging root
 // cords; the `vein` glow becomes the odd fungus speck on a root.
 // 3 (step 427, the Sunken Belfry): small drowned brick between bands of green bronze, streaked where they weep.
+// 4 (step 434, the Wether Barrow): drystone, long flat fieldstones laid dry in uneven courses, turf growing over the top.
 uniform int style = 0;
 
 varying vec3 wpos;
@@ -71,6 +72,23 @@ void fragment() {
 		c = mix(c, br * (1.0 + 0.6 * stud), band);
 		block = max(block, band);
 	}
+	if (style == 4) {
+		vec2 db = uv;
+		db.y += 0.05 * (fbm(vec2(uv.x * 0.7, 3.0)) - 0.5);
+		float row = floor(db.y / 0.19);
+		float len = 0.5 + 0.55 * hash12(vec2(row, 5.0));
+		float x = db.x / len + hash12(vec2(row, 9.0)) * 7.0;
+		vec2 dc = vec2(floor(x), row);
+		float dx = min(fract(x), 1.0 - fract(x)) * len;
+		float dy = min(fract(db.y / 0.19), 1.0 - fract(db.y / 0.19)) * 0.19;
+		float thin = 0.012 + 0.018 * hash12(dc + 3.0);
+		block = top ? 1.0 : smoothstep(thin * 0.4, thin + 0.012, min(dx, dy) + 0.012 * (grain - 0.5));
+		cell = dc;
+		c = stone_color * (0.7 + 0.5 * hash12(dc)) * (0.78 + 0.44 * grain);
+		c = mix(c, c * vec3(1.08, 0.98, 0.82), hash12(dc + 21.0));
+		// Pale lichen on the odd stone.
+		c = mix(c, vec3(0.62, 0.62, 0.5), 0.5 * smoothstep(0.62, 0.74, fbm(uv * 2.6 + 40.0)));
+	}
 	// Wet, darker stone below the waterline, with a greenish tide stain.
 	float wet = 1.0 - smoothstep(waterline - 0.1, waterline + 0.15 + 0.15 * grain, wpos.y);
 	c = mix(c, c * vec3(0.55, 0.68, 0.62), wet);
@@ -78,6 +96,9 @@ void fragment() {
 	// Patchy on top (stone shows through), creeping a little way down the faces.
 	float moss = top ? 0.75 : smoothstep(wall_top - 0.5, wall_top, wpos.y + 0.3 * fbm(uv * 1.3));
 	moss *= smoothstep(0.45, 0.72, fbm(uv * 0.55 + 5.0) + (top ? 0.08 : 0.0));
+	if (style == 4 && top) {
+		moss = 1.0;   // turf
+	}
 	c = mix(c, moss_color * (0.6 + 0.5 * grain), moss * 0.85);
 	c = mix(c * 0.45, c, block);
 	ALBEDO = c;

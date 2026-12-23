@@ -84,6 +84,15 @@ func step(player: PlayerController, delta: float) -> void:
 		bot._wp -= 1
 		retries += 1
 		return
+	if wp.get("straight", false):   # slab by slab over the Grave Lanterns: straight there, never by the grid's cell middles
+		var to: Vector3 = wp.at - player.global_position
+		to.y = 0.0
+		if to.length() < 0.3:
+			bot._wp += 1
+			return
+		player.global_position += to.normalized() * minf(0.12, to.length())
+		player.velocity = to.normalized() * 6.0
+		return
 	if bot._flat_dist(player.global_position, wp.at) > bot._near():
 		bot._walk_to(player, wp.at)
 		return

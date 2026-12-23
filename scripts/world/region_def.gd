@@ -179,6 +179,8 @@ static func gloamfen() -> RegionDef:
 	d.recipes = Encounter.recipe_set("gloamfen")
 	d.siege = {"waves": GloamfenField.SIEGE_WAVES, "lanes": 4, "phase_elites": GloamfenField.SIEGE_ELITES,
 		"heart": &"blightheart", "start_sap": GloamfenField.SIEGE_START_SAP, "flood": true}
+	d.lower = _dungeon("below", WetherBarrow.NAME, d.dungeon_band, WetherBarrow.ID, &"", [], "")
+	d.lower.dungeon_script = WetherBarrow
 	d.look = GloamfenField.LOOK
 	d.unlock_after = DrownedSpire.ID
 	d.unlock_text = "Defeat the Spire Leviathan to open the way."

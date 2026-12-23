@@ -877,6 +877,9 @@ func _build_geometry() -> void:
 	elif theme.get("floor_style", "") == "belfry":   # step 427: drowned slate and bronze
 		room_floor = EnvMaterials.belfry_floor(theme.room_floor, theme.moss, 1)
 		path_floor = EnvMaterials.belfry_floor(theme.floor, theme.moss, 0)
+	elif theme.get("floor_style", "") == "barrow":   # step 434: turf, chalk and fieldstone
+		room_floor = EnvMaterials.barrow_floor(theme.room_floor, theme.moss, 1)
+		path_floor = EnvMaterials.barrow_floor(theme.floor, theme.moss, 0)
 	var wall := EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT, 0.04,
 		theme.get("wall_style", 0))
 	for f in layout.floor_runs(true):
