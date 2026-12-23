@@ -318,7 +318,8 @@ Same bot; medians, range in brackets; expected build unless named.
 
 - Lanes no longer jam: 0 walkers in a typical win, 2 at most, against 7 / 16 / 20 before.
 - Every case is won; on Hard 20 of 22 runs within two tries (12 of 13 with the expected build on the first). The Lockdown on Hard has the least room left.
-- Still open: Gloamfen hurts far more than its neighbours (107% of max HP in the waves on Normal, against 26% and 21%), and its Hard siege still leaves over 200 sap with nothing to buy.
+- **Kept on purpose:** Gloamfen hurts far more than its neighbours (107% of max HP in the waves on Normal, against 26% and 21%), much of it poison. The owner chose to leave the siege's poison as it is (23 Dec 2026): don't propose a cut again in a balance pass.
+- Still open: Gloamfen's Hard siege leaves over 200 sap with nothing to buy.
 
 ## Build plan (for the steps in the roadmap)
 1. **Step A: the siege core.**
