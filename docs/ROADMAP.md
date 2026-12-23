@@ -15,7 +15,7 @@
 | What | Where |
 |---|---|
 | The opening: armor boxes, later cards, the watch test | PLAN-first-ten T5, T7, T8 |
-| The Deep: its balance pass | GDD 20 |
+| The Deep: its balance pass (the Wickgulper on a Nightmare kit; Nightmare's level floor falls with depth) | GDD 20 |
 | Hard-and-up fields, region 4's level gap and Overload's reach: being measured | GDD 09 |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Quest chapters for regions 2-4 (region 1's is built, step 458; its lines wait for the owner's read) | Phase 3, item 11 |

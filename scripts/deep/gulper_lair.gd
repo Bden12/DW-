@@ -15,6 +15,7 @@ const ENERGY := 2.6
 const COLOR := DeepThrown.SEED_COLOR
 
 var half := Vector2(15.5, 12.0)
+var _lamp_fade: Tween
 var light: DeepLight
 var beetle: Glimmerwick
 var biome := DeepBiome.WORKINGS
@@ -235,7 +236,11 @@ func reset() -> void:
 		_show(c, true, 0.0)
 
 
+## One fade at a time: a lamp given back while it is still going out must not be put out by the older fade.
 func _beetle(power: float, seconds: float) -> void:
+	if _lamp_fade != null:
+		_lamp_fade.kill()
+		_lamp_fade = null
 	if not is_instance_valid(beetle) or beetle.circle.is_empty():
 		return
 	var circle := beetle.circle
@@ -243,7 +248,8 @@ func _beetle(power: float, seconds: float) -> void:
 		circle.power = power
 		beetle.dim = power
 		return
-	var t := create_tween().set_parallel()
+	_lamp_fade = create_tween().set_parallel()
+	var t := _lamp_fade
 	t.tween_method(func(v: float) -> void: circle.power = v, float(circle.power), power, seconds)
 	t.tween_property(beetle, "dim", power, seconds)
 

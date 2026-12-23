@@ -256,7 +256,10 @@ that, and an extra drop. **Hard's extra attack:** rings (*Backwash*). No adds.
 - **Pays:** 30 more deepglass (`DEEP_DEPTH.colossus`), a second chest, and on Nightmare a **Fault Key** as strong as the depth's own Overload level (depth 20:
   tier 9, 30: 14, 40: 19), once Faults are open. A key only ever raises the one you have (`FaultRun.colossus_key`).
 - **Numbers** (`Tuning.WG_*`, first estimates; `boss_hits.gd -- boss=gulper`, `royal_run.gd -- boss=Wickgulper`): at depth 20 on Normal a big blow is a third
-  of max HP on region 3's and 4's kits; the fight takes 1.7 minutes at 330 damage a second, and never under 35 s.
+  of max HP on region 3's and 4's kits, at depth 40 about three quarters; the fight takes 1.7 minutes at 330 damage a second, and never under 35 s.
+  **For the balance pass:** not measured on a Nightmare kit yet, the only mode that pays the key (on region 3 and 4 kits one blow there kills). And the Deep's lowest
+  enemy level on Nightmare *falls* with depth (120 at depth 20, 97 at 30, 80 at 40): its band narrows as you go down, and `Difficulty.mode_shift` counts its width.
+  Your own level hides that once you are past it.
 - Its look is step 464 (`wickgulper`, `monsters_deep.py`).
 
 Check: `tools/deep_check.gd -- colossus 20` (or `30 nightmare`) plays a trip and the fight by script. See it: `tools/sh/render.sh screenshot_gulper <dir> [shot...]`.

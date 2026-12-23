@@ -346,6 +346,27 @@ func test_dark_water_and_the_topple_that_ends_it() -> void:
 	_end()
 
 
+func test_a_lamp_given_back_stays_lit() -> void:
+	for how in ["cough", "reset"]:
+		var l := _lair()
+		var b := Glimmerwick.new()
+		_root().add_child(b)
+		b.set_physics_process(false)
+		b.circle = l.light.add_lamp(b, 9.0)
+		l.beetle = b
+		l.drink(l)
+		var going := l._lamp_fade
+		going.custom_step(0.5)
+		check(b.dim < 0.9, "it is going out")
+		l.call(how)
+		if l._lamp_fade != null:
+			l._lamp_fade.custom_step(2.0)
+		going.custom_step(2.0)      # the old fade, driven on to its end, does nothing
+		near(b.dim, 1.0, 0.01, how)
+		near(b.circle.power, 1.0, 0.01, how)
+		_end()
+
+
 func test_left_and_tried_again() -> void:
 	var l := _lair()
 	var pc := _player(Vector3(6, 0, 3))

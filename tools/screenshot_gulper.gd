@@ -3,18 +3,19 @@ extends SceneTree
 ##   $GODOT --path . --fixed-fps 60 --script res://tools/screenshot_gulper.gd -- <out dir> [shot...]
 ## The real boss, hall and light; the player only stands there. SHOTS: what is set up, and when it is taken.
 
-## shot: [phase, boss spot, player spot, move ("" none), seconds in]
+## shot: [phase, boss spot, player spot, move ("" none), seconds in, where the player steps to once the lane is locked]
 const SHOTS := {
 	"lair": [1, Vector3(0, 0, -5), Vector3(0, 0, 7), "", 0.6],
 	"gulp": [1, Vector3(-4, 0, 4), Vector3(8.0, 0, -5.5), "gulp", 0.95],
 	"choke": [1, Vector3(-4, 0, 4), Vector3(2.0, 0, -3.0), "gulp", 2.9],
 	"seed": [1, Vector3(3, 0, -5), Vector3(4, 0, 6), "seed", 0.95],
 	"lunge": [1, Vector3(6, 0, -3), Vector3(-2.0, 0, 3.0), "lunge", 0.8],
-	"stuck": [1, Vector3(6, 0, -3), Vector3(-2.0, 0, 3.0), "lunge", 3.0],
+	"stuck": [1, Vector3(6, 0, -3), Vector3(-3.0, 0, 3.0), "lunge", 2.6, Vector3(-8, 0, 0)],
 	"snap": [1, Vector3(0, 0, -3), Vector3(1.0, 0, 3.0), "snap", 0.8],
-	"lamps": [1, Vector3(0, 0, -5), Vector3(-1.0, 0, 4.5), "lamps", 1.0],
+	"lamps": [1, Vector3(0, 0, -5), Vector3(-1.0, 0, 4.5), "lamps", 1.55, Vector3(4, 0, 6)],
 	"roar": [1, Vector3(0, 0, -4), Vector3(2.0, 0, 5.0), "roar", 0.8],
-	"dark": [2, Vector3(0, 0, -4), Vector3(3.0, 0, 4.0), "lamps", 1.6],
+	"dark": [2, Vector3(0, 0, -4), Vector3(-9.0, 0, 5.0), "lamps", 1.6],
+	"wakes": [2, Vector3(0, 0, -4), Vector3(9.0, 0, -4.0), "", 3.4],
 	"toppled": [2, Vector3(0, 0, -2), Vector3(2.0, 0, 4.0), "topple", 1.6],
 	"won": [2, Vector3(0, 0, -2), Vector3(2.0, 0, 5.0), "die", 4.0],
 }
@@ -90,7 +91,7 @@ func _arrange(s: Array) -> void:
 	boss._attack_timer = 999.0
 	rig.target = hero
 	rig.global_position = hero.global_position
-	rig.frame_room(hall.position, seg.map.get("half", Vector2(15.5, 12.0)), Tuning.CAMERA_ROOM_FRAME_LODE)
+	rig.frame_room(hall.position, DeepDungeon.HALL, Tuning.CAMERA_ROOM_FRAME_LODE)
 
 
 func _play(s: Array) -> void:
@@ -138,6 +139,9 @@ func _process(_delta: float) -> bool:
 		_arrange(SHOTS[list[at]])
 		played = false
 		wait = now + 40
+	elif played and SHOTS[list[at]].size() > 5 and now >= wait - roundi((float(SHOTS[list[at]][4]) - 0.9) * 60.0):
+		hero.global_position = hall.position + SHOTS[list[at]][5]
+		hero.snap_visual()
 	elif not played and now >= wait:
 		played = true
 		_play(SHOTS[list[at]])
