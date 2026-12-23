@@ -54,10 +54,10 @@ You can arm up to **5 levels past your best clear in any dungeon** (`Tuning.OVER
 
 - **Base: Nightmare** (step 400; it was Very Hard on paper, from before Nightmare existed). On Very Hard, level 1 would have been easier than the mode that opens it.
 - **The best level is kept per dungeon** (`kills["overload_best_<dungeon>"]`). A run parked with a Gate Disk keeps its level, across a quit too.
-- The **first clear of a dungeon at 25, 50 and 100** pays a guaranteed Mythic (`Tuning.OVERLOAD_CACHES`), straight into the bag.
+- The **first clear of a dungeon at 5, 10 and 15** pays a guaranteed Mythic (`Tuning.OVERLOAD_CACHES`), straight into the bag (step 458, owner; were 25, 50 and 100). A save already past one is paid at its next new best there.
 - **Rewards follow the enemy's own level**, so a field kill beside an Overload dungeon pays as always.
 - **In code:** `OverloadLadder` (the rules and `of(node)`, which tells anything standing in a dungeon its level), `Difficulty.overload_*`, `DungeonBase.overload`, `Enemy.overload` (set before `setup`), `TestArena.arm_overload`, `GameMenus._overload_page`. Checks: `tests/unit/test_step400.gd`, `tools/overload_check.gd`.
-- **Not built:** item level for affix rolls (+N; drops have no item level yet), cosmetic and title rewards at 25 / 50 / 100, Overload clears as requirements for Mythic-stage forms and corruption. **Not measured:** where a full build's ceiling lies.
+- **Not built:** item level for affix rolls (+N; drops have no item level yet), cosmetic and title rewards, Overload clears as requirements for Mythic-stage forms and corruption. **Ceiling** (step 431, [09](09-world-dungeons.md)): about level 4 for a strong Nightmare build, 11 for a finished Omega one, 11-14 for the best.
 
 Example: Overload 10 → enemy HP ×5.2, damage ×2.6, XP ×2.2, shards ×2.5.
 

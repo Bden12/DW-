@@ -135,15 +135,25 @@ func test_saves() -> void:
 func test_the_ladder() -> void:
 	var p := PlayerProgress.new()
 	eq(OverloadLadder.top_pick(p), Tuning.OVERLOAD_REACH, "the first rungs")
-	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 24), [] as Array[int])
-	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 27), [25] as Array[int], "the first cache")
-	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 27), [] as Array[int], "paid once")
 	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 4), [] as Array[int])
-	eq(OverloadLadder.best(p, DrownedSpire.ID), 27, "a lower clear changes nothing")
-	eq(OverloadLadder.top_pick(p), 27 + Tuning.OVERLOAD_REACH)
+	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 7), [5] as Array[int], "the first cache")
+	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 7), [] as Array[int], "paid once")
+	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 3), [] as Array[int])
+	eq(OverloadLadder.best(p, DrownedSpire.ID), 7, "a lower clear changes nothing")
+	eq(OverloadLadder.top_pick(p), 7 + Tuning.OVERLOAD_REACH)
 	p.record_clear(DrownedSpire.ID, 600.0, Enums.Mode.NORMAL)
 	p.record_clear(SkyreachField.DAWN_ID, 600.0, Enums.Mode.NORMAL)
 	eq(OverloadLadder.dungeons(p).map(func(e): return e.id), [DrownedSpire.ID, SkyreachField.DAWN_ID], "cleared ones, sanctums too")
+
+
+## Step 458: the caches came down from 25, 50 and 100, so an older save can be past some it was never paid for.
+func test_an_older_save_is_paid_the_caches_it_passed() -> void:
+	var p := PlayerProgress.new()
+	p.kills[OverloadLadder.best_key(DrownedSpire.ID)] = 11
+	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 11), [] as Array[int], "not a new best")
+	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 12), [5, 10] as Array[int], "the next new best pays both")
+	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 16), [15] as Array[int], "then only what is new")
+	eq(OverloadLadder.record_clear(p, DrownedSpire.ID, 60), [] as Array[int], "and that was the last")
 
 
 func test_a_parked_run_remembers_its_level() -> void:

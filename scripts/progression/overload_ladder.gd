@@ -22,6 +22,12 @@ static func best_key(dungeon_id: StringName) -> StringName:
 	return StringName("overload_best_" + String(dungeon_id))
 
 
+## The `kills` counter that keeps the level a dungeon's caches are paid up to (step 458; a save from before it reads 0, so
+## its next new best pays the ones it had passed).
+static func paid_key(dungeon_id: StringName) -> StringName:
+	return StringName("overload_paid_" + String(dungeon_id))
+
+
 static func best(p: PlayerProgress, dungeon_id: StringName) -> int:
 	return int(p.kills.get(best_key(dungeon_id), 0))
 
@@ -57,16 +63,18 @@ static func dungeons(p: PlayerProgress) -> Array:
 	return out
 
 
-## Writes a clear. Returns the cache levels (Tuning.OVERLOAD_CACHES) it reached for the first time in this dungeon.
+## Writes a clear. Returns the cache levels (Tuning.OVERLOAD_CACHES) it pays in this dungeon, each once.
 static func record_clear(p: PlayerProgress, dungeon_id: StringName, n: int) -> Array[int]:
 	var out: Array[int] = []
 	var was := best(p, dungeon_id)
 	if n <= was:
 		return out
 	p.kills[best_key(dungeon_id)] = n
+	var paid := int(p.kills.get(paid_key(dungeon_id), 0))
 	for at in Tuning.OVERLOAD_CACHES:
-		if was < at and n >= at:
+		if paid < at and n >= at:
 			out.append(at)
+	p.kills[paid_key(dungeon_id)] = n
 	return out
 
 
