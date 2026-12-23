@@ -684,6 +684,7 @@ static func _chest_entry(c: Dictionary) -> Dictionary:
 	b += B.table(["", "Detail"], [
 		["Targeted chests", "Some Ledger goals reward one. Open it at the Forge and choose the theme; the gear lands in your bag."],
 		["Curio Trader", "A stall in camp's Market. Every time you come back to camp it shows a new theme: %d pieces at %s the usual price, each with a %s chance to be Epic." % [Tuning.CURIO_STOCK, B.mult(Tuning.CURIO_PREMIUM), B.pct(Tuning.CURIO_EPIC_CHANCE)]],
+		["The weekly Fault", "One Fault a week, the same for everyone, turning over Monday 00:00 UTC. Its first close inside the clock pays %d extra chip attempts of its tier and a Blightseed of your choice (not a Prism), taken at the Blightwell." % Tuning.WEEKLY_TRIES],
 		["Themed Fault cache", "Every %dth Aether Fault of tier %d or higher closed inside the clock pays one. Open it at the Forge: a Mythic in your theme, always %s." % [Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]]],
 		["Grade (chests, trader)", "Alpha at first, Beta once Hard is open, Gamma once Very Hard is."],
 		["Themes", "Statuses: %s. A weapon type or an armor family; a chest may also pick one weapon family." % ", ".join(BuildTargets.statuses().map(func(t): return Enums.STATUS_NAMES[t.status]))]], true)

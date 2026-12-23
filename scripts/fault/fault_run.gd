@@ -10,6 +10,11 @@ var tier := 1
 var rooms := 6
 ## Who waits at its end, for the panel.
 var warden := ""
+## The weekly Fault it is (step 439), or none.
+var week := FaultWeekly.NONE
+## Set by `settle`: the week's first timed close, and a new best for the week.
+var week_paid := false
+var week_best := false
 var state: State = State.WAITING
 var elapsed := 0.0
 ## Seconds the falls have cost so far, and how many there were.
@@ -103,7 +108,7 @@ static func tiers_for(share: float) -> int:
 
 
 func panel_text() -> String:
-	var out := "Aether Fault  ·  Tier %d\n" % tier
+	var out := "%s  ·  Tier %d\n" % ["Aether Fault" if week == FaultWeekly.NONE else "Weekly Fault", tier]
 	if state == State.DONE:
 		out += "Closed in %s" % clock(used())
 	elif left() > 0.0:
@@ -171,7 +176,13 @@ func settle(p: PlayerProgress, rng: RandomNumberGenerator = null) -> bool:
 func _pay_chase(p: PlayerProgress, rng: RandomNumberGenerator) -> void:
 	if tries == 0:   # step 436: every tier pays its chip attempt
 		tries = 1
-		ChipLevels.give(p, tier)
+		if week != FaultWeekly.NONE:
+			week_best = FaultWeekly.beats(tier, used(), FaultWeekly.best(p, week))
+			week_paid = FaultWeekly.record(p, week, tier, used())
+			if week_paid:
+				tries += Tuning.WEEKLY_TRIES
+				p.seed_picks += 1
+		ChipLevels.give(p, tier, tries)
 	if tier < Tuning.AETHERFORGE_TIER or glass > 0:
 		return
 	glass = 1
@@ -194,6 +205,8 @@ func chase_text() -> String:
 	var got: Array[String] = []
 	if tries > 0:
 		got.append("%d tier %d chip attempt%s" % [tries, tier, "" if tries == 1 else "s"])
+	if week_paid:
+		got.append("a Blightseed of your choice")
 	if glass > 0:
 		got.append("%d Faultglass" % glass)
 	if cuts > 0:
@@ -201,6 +214,8 @@ func chase_text() -> String:
 	if caches > 0:
 		got.append("a themed cache")
 	var tail := " Open the cache at the Forge." if caches > 0 else (" The Forge can use it." if cuts > 0 else "")
+	if week_paid:
+		tail += " Choose the seed at the Blightwell."
 	if got.is_empty():
 		return ""
 	var last: String = got.pop_back()

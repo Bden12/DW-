@@ -2088,8 +2088,10 @@ func in_fault() -> bool:
 
 ## Into a Fault of tier `tier` from the camp's gate, as the Wager: the camp waits out of the tree and a run parked by a
 ## Gate Disk keeps waiting. The key is never spent, so leaving or quitting costs only the run.
-func enter_fault(p: PlayerController, tier: int) -> bool:
-	var from := FaultRooms.open_for(progress)
+## `week`: the weekly Fault of that week (step 439), the same for everyone, so drawn from every dungeon.
+func enter_fault(p: PlayerController, tier: int, week: int = FaultWeekly.NONE) -> bool:
+	var weekly := week != FaultWeekly.NONE
+	var from := FaultWeekly.sources() if weekly else FaultRooms.open_for(progress)
 	if region != &"" or in_fault() or tier < 1 or tier > FaultRun.key_of(progress) or from.is_empty():
 		return false
 	if menu.is_open():
@@ -2102,8 +2104,11 @@ func enter_fault(p: PlayerController, tier: int) -> bool:
 	region = &"fault"
 	_disk_base = -1
 	var f := FaultDungeon.new()
-	f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from,
-		[forced_warden] as Array[StringName] if forced_warden != &"" else FaultWardens.pool(from, progress.fault_warden))
+	if weekly:
+		f.prepare(tier, FaultWeekly.seed_of(week), from, [], week)
+	else:
+		f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from,
+			[forced_warden] as Array[StringName] if forced_warden != &"" else FaultWardens.pool(from, progress.fault_warden))
 	progress.fault_warden = f.plan.warden
 	f.entry_level = Difficulty.entry_level(progress.level, f.mode)
 	dungeon = f
@@ -2152,7 +2157,7 @@ func _on_fault_closed(tiers: int) -> void:
 	get_tree().create_timer(5.0, false).timeout.connect(func():
 		hud.banner("")
 		if in_fault():
-			hud.message(_fault_line() + (" New best!" if best else ""), 10.0, true))
+			hud.message(_fault_line() + (" New best!" if best else (" Your best this week!" if f.fault.week_best else "")), 10.0, true))
 
 
 ## The level a Fault's enemies stand at.

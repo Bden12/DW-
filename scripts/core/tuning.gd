@@ -1780,6 +1780,9 @@ const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier
 const AETHERFORGE_COST := 5            # Faultglass
 const AETHERFORGE_BONUS := 0.25        # of the piece's own ATK or armor stats
 const FAULT_CACHE_EVERY := 10
+## Step 439: chip attempts the week's first timed close of the weekly Fault pays on top of the usual one (and a
+## Blightseed of your choice).
+const WEEKLY_TRIES := 3
 const PURE_CUT_TIER := 9               # 90% of the ceiling (step 418): the first timed Fault here pays a Pure Cut,
 const PURE_CUT_CHANCE := 0.05          # each later one this often
 const FAULT_CACHE_GRADE := Enums.Grade.OMEGA
