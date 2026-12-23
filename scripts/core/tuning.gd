@@ -465,6 +465,26 @@ const SIEGE_CALL_SAP_MAX := 12
 ## The sap-swollen walker (one forced Elite halfway through): its sap when slain before it leaks.
 ## Slaying it also gives its lane's rot cache the better table.
 const SIEGE_BOUNTY_SAP := 15
+## Siege offers (GDD 19, `SiegeOffers`): each deal's boon and its drawback. Overcharge: ward damage x, walker speed x and
+## the most a walker's speed x may reach with the mode's own (Nightmare is 1.5 already). Thrifty Roots: ward cost x (and no sap back).
+## Rich Sap: walkers' sap x, walkers added to a wave's biggest group. Mended Stone: Wardheart % back, Elite chance added.
+const OFFER_WARD_POWER := 1.3
+const OFFER_WALKER_SPEED := 1.15
+const OFFER_WALKER_SPEED_CAP := 1.65
+const OFFER_WARD_COST := 0.6
+const OFFER_SAP := 1.5
+const OFFER_EXTRA_WALKERS := 2
+const OFFER_MEND := 25.0
+const OFFER_ELITE := 0.15
+## Long Reach: ward range x, choke length x. Slow Tide: seconds each wave comes later, the final heart's health x. Second
+## Prize: a sap-swollen walker's leak x. Lone Hunter: your damage to walkers x, ward damage x. (Golden Lanes has no number.)
+const OFFER_WARD_RANGE := 1.25
+const OFFER_CHOKE := 1.5
+const OFFER_WAVE_DELAY := 8.0
+const OFFER_HEART_HP := 1.2
+const OFFER_PRIZE_LEAK := 2.0
+const OFFER_HUNTER := 1.25
+const OFFER_HUNTER_WARDS := 0.75
 
 ## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
 ## (share of full speed), how fast those slowdowns ease in and out, and how much of a blow's
