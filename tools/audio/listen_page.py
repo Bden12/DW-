@@ -358,6 +358,13 @@ def group(row):
     return row.split("_")[0].capitalize()
 
 
+def lufs(o, tmp):
+    """Overall loudness (EBU R128, the broadcast standard)."""
+    sf.write(tmp, o, SR)
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-i", tmp, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    return float([l for l in out.splitlines() if l.strip().startswith("I:")][-1].split()[1])
+
+
 def write_mp3(o, path, tmp):
     o = o / max(1.0, np.abs(o).max() / 0.98)
     sf.write(tmp, o.astype(np.float32), SR)
@@ -393,7 +400,7 @@ def main():
             if s and row.startswith("scene:"):
                 # Judged on sound, not volume: both at the same overall level.
                 o = o / max(1.0, np.abs(o).max() / 0.98)   # as write_mp3 will
-                level = F.foley.heard_db(o, 9e9)
+                level = lufs(o, tmp)
                 if kind == "old":
                     keep, old_level = o, level
                     continue
