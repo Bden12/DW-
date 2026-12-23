@@ -166,6 +166,33 @@ It follows the hazard rules (GDD 14), so it's fair:
 - **Past the gate** the chart keeps going down for the endgame: endless depth, a best-depth record (ranked, the second board beside the Aether Faults, GDD 11),
   and every 10th depth a colossus node.
 
+## The Lode Warden (step 428: look and fight design, waiting for the owner's yes; nothing of the fight is built)
+*A blind burrower, half mole and half pangolin, that ate the miners' great lamps. The lode on its back is a magnet, and the mine's iron
+is stuck to it.* Depth 12, in the hall behind the Drowned Gate. The fight is about **light**, like the Deep itself.
+
+**Look** (`lode_warden`, `monsters_deep.py`, drawn at ×2.4: about 5 m wide): low and very wide, bone-pale plates over sooty fur so it
+reads in the dark, digging hands out to the sides, a star of feelers for a face. Meshes of their own on the
+hips and head: the crag (`crown`), the lamps in it (`sac`, one mesh so far: split it in five for the fight; `lode_lamp.gdshader`), the
+iron (`array`), the star (`mane`).
+
+**The trick: its own magnet.** Four iron lamp-posts light the hall. It can't see, so it finds you by scent: the star opens, a red lane locks
+on you, and it rushes. If a post stands in that lane, the lode slams onto the iron: **Stuck fast!** (4 s, the main opening). But the blow puts
+that lamp out, and a second one fells the post. **Every big opening costs you a light, and you choose which.** Miss the posts and it only skids (1 s).
+
+**The breakable part: the five lamps on its back.** Each one you break in an opening rolls free and burns where it lies: a small safe
+circle for the rest of the fight. Fewer lamps also mean a weaker Pull.
+
+| Phase | The hall | New |
+|---|---|---|
+| 1 Lamplight (100-65%) | four posts lit, the beetle's lamp by the gate | Rush, a claw rake (cone), a two-handed slam that brings down rockfall |
+| 2 The Pull (65-30%) | iron tears off the walls | The Pull: loose rails fly to it down red lanes, and it drags you in unless you walk against it. It wears the iron (less damage taken) until it throws it off in a ring, open for 3 s after |
+| 3 Lights out (30-0%) | it drinks every lamp left, the beetle's too | **Its lode is the only light.** The Hush is everywhere but beside it (7.5 m) and by the lamps you broke free. It burrows: follow the glow under the floor |
+
+Hard's extra attack: rings (*Aftershock*, jump each one): nothing else here asks for a jump. Win, and the lamps it held light the hall for
+good: the Gate opens, and with it the endless Deep.
+
+See it: `DEPTH=12 SEED=31 tools/sh/render.sh screenshot_deep out.png warden` (`warden_side`, `_back`, `_rear`, `_dark`, `_close`).
+
 ## Look
 - A new **DEEP_LOOK** next to `OUTDOOR_LOOK` / `DUNGEON_LOOK`: near-black ambient, warm lamp light
   from the beetle, aether glow on deepglass seams only (`WorldLook.DEEP_LOOK`). **Approved in step 402**, as the

@@ -20,6 +20,12 @@ class Dry(tracer.C):
     def paint_hide(self, tones):
         pass
 
+    def _cones(self, joint, what, ops, segs=7):
+        q = Sculpt("accent")
+        for o in ops:
+            q.add(o[1], o[2], k=0.002)
+        self.parts.append((self.o(joint), q))
+
     def crystals(self, joint, what, shapes, segs=6):
         q = Sculpt("glow")
         for a in shapes:

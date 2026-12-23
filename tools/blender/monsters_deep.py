@@ -10,11 +10,13 @@ import math
 import numpy as np
 
 from kit import Sculpt, ball, blob, cyl, limb, rbox, tip, torus
-from monsters import BONE, SHELL, chain, side
+from monsters import BONE, FUR, SHELL, chain, side
 
 HIDE = ((.34, .3, .26), SHELL)
 TONES = {"glimmerwick": {"main": ((.3, .34, .32), (7, 7, 7)), "belly": ((.46, .38, .32), (14, 14, 14)), "dark": HIDE,
-                         "accent": ((.46, .38, .28), (12, 12, 12)), "metal": ((.42, .32, .22), (16, 16, 16)), "claw": BONE}}
+                         "accent": ((.46, .38, .28), (12, 12, 12)), "metal": ((.42, .32, .22), (16, 16, 16)), "claw": BONE},
+         "lode_warden": {"main": ((.42, .37, .31), (9, 9, 9)), "belly": ((.62, .42, .4), (16, 16, 16)), "dark": ((.38, .33, .3), FUR),
+                         "accent": ((.4, .42, .48), (8, 8, 8)), "metal": ((.4, .28, .2), (14, 14, 14)), "claw": BONE}}
 
 
 def _rng(i, k):
@@ -177,3 +179,291 @@ def glimmerwick(c):
             a.add(tip((x, -.42, -.52 + .02 * abs(k - 2)), (x + (k - 2) * .025, -.64, -.8 + .05 * abs(k - 2)), .055), "claw", k=.012)
         c.sculpt(j, "spade", a, .008, 950)
     c.paint_hide(TONES["glimmerwick"])
+
+
+# --- The Lode Warden (step 428) -----------------------------------------------------------------
+
+def _unit(v):
+    v = np.array(v, float)
+    return v / max(np.linalg.norm(v), 1e-9)
+
+
+def _skin(sc, a, d, far=1.6):
+    """Where a ray from inside a sculpt leaves it, and the surface's normal there."""
+    a, d = np.array(a, float), _unit(d)
+    t = np.linspace(0, far, 400)
+    f = sc.field(a + d * t[:, None])
+    out = np.nonzero(f > 0)[0]
+    p = a + d * (t[out[0]] if len(out) else far)
+    n = np.array([sc.field((p + e)[None])[0] - sc.field((p - e)[None])[0] for e in np.eye(3) * .01])
+    return p, _unit(n)
+
+
+def _frame(n, back, lift=0.):
+    n = _unit(n); b = _unit(np.array(back, float) - n * np.dot(back, n)); b = _unit(b + n * lift); u = _unit(np.cross(n, b))
+    return u, np.cross(b, u), b
+
+
+def scale(c, n, back, w, ln, th=.03, lift=.0):
+    """A pangolin's scale at c: a keeled shield, its point along `back`, lying on the normal n. Corner points (their hull is the scale)."""
+    u, n, b = _frame(n, back, lift); c = np.array(c, float); out = []
+    for z, x, y in ((-1., .5, 0), (-.45, .95, .25), (.1, 1., .3), (.55, .74, .1), (.86, .36, -.1)):
+        for s in (1, -1):
+            out.append(c + b * z * ln + u * s * x * w + n * (y - .9) * th)
+            out.append(c + b * z * ln + u * s * x * w * .42 + n * (y + .55) * th)
+        out.append(c + b * z * ln + n * (y + 1.) * th)
+    out.append(c + b * ln * 1.08 - n * th * .5)
+    return out
+
+
+def crystal(a, d, ln, r, seed=0, sides=5):
+    """A stout magnetite crystal: a flaring shaft under an off-centre point."""
+    u, d, b = _frame(d, (.3, .1, 1)); a = np.array(a, float); out = []
+    for k in range(sides):
+        t = 2 * math.pi * (k + .5 * _rng(seed, k)) / sides; e = u * math.cos(t) + b * math.sin(t)
+        out += [a + e * r * .82, a + e * r * (.9 + .16 * _rng(seed, k + 9)) + d * ln * (.42 + .24 * _rng(seed, k + 20))]
+    out.append(a + d * ln + (u * (_rng(seed, 3) - .5) + b * (_rng(seed, 4) - .5)) * r * .7)
+    return out
+
+
+def hulls(c, joint, what, items, sharp=28):
+    """Crisp convex pieces as one mesh: items are (corner points, slot). They still throw contact shadow in paint_hide."""
+    import bmesh
+    import bpy
+    from kit import SLOTS, new_object
+    verts, faces, labels = [], [], []
+    for pts, slot in items:
+        bm = bmesh.new()
+        for q in pts:
+            bm.verts.new(tuple(q))
+        r = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+        bmesh.ops.delete(bm, geom=[v for v in r["geom_interior"] + r["geom_unused"] if isinstance(v, bmesh.types.BMVert)], context="VERTS")
+        bmesh.ops.triangulate(bm, faces=bm.faces[:]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.verts.index_update()
+        base = len(verts); verts += [tuple(v.co) for v in bm.verts]
+        for f in bm.faces:
+            faces.append([base + v.index for v in f.verts]); labels.append(SLOTS.index(slot))
+        bm.free()
+    ob = new_object(f"{joint}__{what}", np.array(verts), faces, labels, c.origin(joint), c.colors)
+    ob.data.normals_split_custom_set([(0, 0, 0)] * len(ob.data.loops)); ob.data.shade_smooth()
+    ob.data.set_sharp_from_angle(angle=math.radians(sharp))
+    c.objects.append(ob)
+    shade = Sculpt("main")
+    for pts, _slot in items:
+        q = np.array(pts); shade.add(blob(tuple((q.min(0) + q.max(0)) / 2), tuple(np.maximum((q.max(0) - q.min(0)) * .36, .012))), k=.002)
+    c.sculpts.append((c.origin(joint), shade))
+
+
+def rods(c, joint, what, items):
+    """Clean swept bars as one mesh: items are (points, half sizes (across, up), up hint, slot, sides, closed)."""
+    from kit import SLOTS, new_object
+    verts, faces, labels = [], [], []
+    shade = Sculpt("metal")
+    for pts, size, up, slot, sides, closed in items:
+        P = [np.array(q, float) for q in pts]; n = len(P); base = len(verts)
+        sizes = size if isinstance(size, list) else [size] * n
+        for i, q in enumerate(P):
+            a, b = (P[(i - 1) % n], P[(i + 1) % n]) if closed else (P[max(i - 1, 0)], P[min(i + 1, n - 1)])
+            t = _unit(b - a); h = np.array(up[i] if isinstance(up, list) else up, float); w = _unit(np.cross(t, h)); v = np.cross(w, t)
+            for k in range(sides):
+                g = 2 * math.pi * (k + .5) / sides; f = 1.414 if sides == 4 else 1.
+                verts.append(tuple(q + w * math.cos(g) * sizes[i][0] * f + v * math.sin(g) * sizes[i][1] * f))
+            if i:
+                shade.add(limb(tuple(P[i - 1]), tuple(q), min(sizes[i]), min(sizes[i])), k=.002)
+        for i in range(n if closed else n - 1):
+            j = (i + 1) % n
+            for k in range(sides):
+                k2 = (k + 1) % sides; A, B, C, D = base + i * sides + k, base + i * sides + k2, base + j * sides + k2, base + j * sides + k
+                faces += [[A, C, B], [A, D, C]]; labels += [SLOTS.index(slot)] * 2
+        if not closed:
+            for k in range(1, sides - 1):
+                e = base + (n - 1) * sides
+                faces += [[base, base + k, base + k + 1], [e, e + k + 1, e + k]]; labels += [SLOTS.index(slot)] * 2
+    ob = new_object(f"{joint}__{what}", np.array(verts), faces, labels, c.origin(joint), c.colors)
+    ob.data.normals_split_custom_set([(0, 0, 0)] * len(ob.data.loops)); ob.data.shade_smooth()
+    ob.data.set_sharp_from_angle(angle=math.radians(40))
+    c.objects.append(ob); c.sculpts.append((c.origin(joint), shade))
+
+
+def lode_warden(c):
+    """The Drowned Gate's boss: a blind burrower, half mole, half pangolin, that ate the miners' great lamps. Low and very
+    wide. Bone-pale plates over sooty fur (it must read in the dark), digging hands like barn doors, a star of feelers for a
+    face, and on its back the lode: black magnetite, the lamps burning in it, the mine's iron stuck to it."""
+    c.detail = 1.0
+    # --- Body: a mountain of shoulder falling away to narrow hips
+    b = Sculpt("dark")
+    b.add(blob((0, .1, -.34), (.84, .56, .7)))
+    b.add(blob((0, .22, -.2), (.62, .56, .6)), k=.2)
+    b.add(blob((0, -.02, .5), (.56, .42, .74)), k=.25)
+    b.add(blob((0, .0, -.82), (.56, .42, .34)), k=.2)
+    b.add(blob((0, -.02, 1.02), (.36, .27, .3)), k=.15)
+    hide = b                                                       # the bare hide: where scales sit
+    plates = []
+    for row in range(11):                                          # overlapping rows, laid from the tail forward
+        z = 1.08 - .185 * row; n = 7 if row > 2 else 5
+        for k in range(n + row % 2):
+            m = n + row % 2; a = math.radians((k - (m - 1) / 2) * (206. / m))
+            p, nm = _skin(hide, (0, .02, z), (math.sin(a), math.cos(a), 0))
+            w = (.15 if row > 2 else .115) + .03 * math.cos(a) + .012 * (_rng(k, row) - .5)
+            plates.append((scale(p + nm * .03, nm, (0, -.1, 1), w, w * 1.3, .03, .2), "main"))
+    b = Sculpt("dark"); b.ops = list(hide.ops)
+    for k in range(26):                                            # rags of fur under the plates
+        s = 1. if k % 2 else -1.; z = -.85 + .16 * (k // 2)
+        p, nm = _skin(hide, (0, -.02, z), (s, -.42 - .2 * _rng(k, 1), 0))
+        b.add(tip(p - nm * .05, (p[0] + .05 * s, p[1] - .1 - .08 * _rng(k, 2), p[2] + .12), .1), "dark", k=.03)
+    c.sculpt("Hips", "body", b, .012, 4200)
+    hulls(c, "Hips", "plates", plates)
+
+    # --- The lode: magnetite crags bursting out of the hump, and the lamps it swallowed
+    top = lambda x, z: _skin(hide, (0, .0, z), (x, .62, 0))
+    rocks = []
+    q = Sculpt("accent")
+    crags = [(.0, -.3, .62, .2, 0, -10), (.24, -.12, .5, .17, 22, 8), (-.26, -.16, .54, .18, -24, 4), (.1, .16, .44, .16, 10, 26), (-.14, .2, .38, .15, -14, 30),
+             (.42, -.38, .36, .14, 42, -12), (-.44, -.42, .34, .14, -44, -14), (.12, -.62, .4, .15, 10, -34), (-.18, -.64, .34, .13, -18, -36), (.34, .2, .26, .12, 38, 26),
+             (-.38, .16, .28, .12, -40, 22), (.0, .46, .24, .11, 2, 40)]
+    for i, (x, z, ln, r, roll, pitch) in enumerate(crags):
+        p, nm = top(x, z)
+        d = _unit((math.sin(math.radians(roll)), 1, math.sin(math.radians(pitch))))
+        rocks.append((crystal(p - d * .1, d, ln + .1, r * .86, i), "accent"))
+        q.add(blob(p - nm * .02, (r * 1.25, r * .7, r * 1.25)), k=.03)
+        for j in range(3):                                          # smaller crystals at each one's foot
+            t = 2.1 * j + i; o = np.array((math.cos(t), 0, math.sin(t))) * r * 1.0
+            e = _unit(d + o * 3.2)
+            rocks.append((crystal(p + o * .8 - e * .06, e, ln * (.4 + .22 * _rng(i, j)), r * .42, i * 7 + j), "accent"))
+    hulls(c, "Hips", "crown_crags", rocks, 12)
+    c.sculpt("Hips", "crown_bed", q, .012, 900)
+    lamps = [((.02, -.02), .17, .13), ((.27, -.42), .13, .1), ((-.3, -.44), .12, .09), ((-.3, .06), .13, .09), ((.27, .08), .11, .08)]
+    c.balls("Hips", "sac_lamps", [((lambda p, nm: tuple(p + nm * up))(*top(x, z)), (r, r * 1.08, r), "glow") for (x, z), r, up in lamps], 14)
+    g = Sculpt("metal")
+    for (x, z), r, up in lamps:                                     # what is left of their brass: a cap and bent bars
+        p, nm = top(x, z); o = p + nm * up
+        g.add(cyl(o + nm * r * .92, o + nm * r * 1.2, r * .55), "metal", k=.004)
+        g.add(torus(o + nm * r * 1.32, r * .22, r * .07, (90, 0, 30)), "metal", k=.004)
+        for j in range(4):
+            t = math.radians(90 * j + 30); e = np.array((math.cos(t), 0, math.sin(t)))
+            chain(g, [tuple(o + nm * r * 1.0 + e * r * .4), tuple(o + e * r * 1.08 + nm * r * .3), tuple(o + e * r * 1.05 - nm * r * .6)], [.014] * 3, "metal", .004)
+    c.sculpt("Hips", "crown_brass", g, .008, 1500, max_cell=.013)
+
+    # --- The mine's iron, dragged on by the lode's pull
+    iron = []
+
+    def lies(z, ang, up=.07):                                       # a spot on the plates: ang round from the top
+        a = math.radians(ang); p, nm = _skin(hide, (0, .02, z), (math.sin(a), math.cos(a), 0)); return p + nm * up, nm
+
+    def bend(keys, n=11):                                           # a smooth bent path of (z, angle, lift) keys over its back
+        q = np.array(keys, float); t = np.linspace(0, len(q) - 1, n); at = [lies(*(np.interp(x, np.arange(len(q)), q[:, k]) for k in range(3))) for x in t]
+        P = [a for a, _n in at]
+        for _ in range(2):
+            P = [P[0]] + [(P[i - 1] + P[i] * 2 + P[i + 1]) / 4 for i in range(1, n - 1)] + [P[-1]]
+        return P, [m for _a, m in at]
+    for keys in (((1.18, 34, .26), (.75, 52, .12), (.2, 62, .11), (-.3, 56, .11), (-.8, 40, .14), (-1.12, 50, .34)),
+                 ((.86, -24, .22), (.4, -48, .12), (-.02, -64, .11), (-.5, -66, .11), (-.86, -52, .3))):       # two rails, bent round it
+        P, N = bend(keys)
+        iron.append(([a - m * .034 for a, m in zip(P, N)], (.05, .011), N, "metal", 4, False))                  # foot, web and head: a real rail
+        iron.append((P, (.012, .03), N, "metal", 4, False))
+        iron.append(([a + m * .034 for a, m in zip(P, N)], (.026, .015), N, "metal", 4, False))
+    W, ax = lies(.6, -66, .13); ax = _unit(ax + (0, 0, .25)); u = _unit(np.cross(ax, (0, 0, 1))); v = np.cross(ax, u)       # a cart wheel
+    on = lambda t, r: W + (u * math.cos(t) + v * math.sin(t)) * r
+    iron.append(([on(2 * math.pi * k / 18, .27) for k in range(18)], (.045, .022), [_unit(on(2 * math.pi * k / 18, 1.) - W) for k in range(18)], "metal", 4, True))
+    iron.append(([on(2 * math.pi * k / 18, .3) - ax * .045 for k in range(18)], (.014, .035), [_unit(on(2 * math.pi * k / 18, 1.) - W) for k in range(18)], "metal", 4, True))
+    for k in range(6):
+        t = math.pi * k / 3 + .3; iron.append(([on(t, .03), on(t, .15), on(t, .26)], [(.034, .02), (.022, .014), (.032, .018)], ax, "metal", 4, False))
+    iron.append(([W - ax * .07, W + ax * .06, W + ax * .1], [(.075, .075), (.07, .07), (.04, .04)], u, "metal", 8, False))
+    P0, n0 = lies(.72, 22, .1); P1, n1 = lies(.3, 36, .11); e = _unit(np.cross(P1 - P0, n1))                                # a pick, flat on its back
+    iron.append(([P0, (P0 + P1) / 2 + n1 * .015, P1 + (P1 - P0) * .08], (.02, .026), n1, "dark", 6, False))
+    iron.append(([P1 + e * x - n1 * x * x * 1.3 + n1 * .015 for x in (-.27, -.16, -.05, .05, .16, .27)], [(.004, .006), (.022, .022), (.036, .034), (.036, .034), (.022, .022), (.004, .006)], n1, "metal", 4, False))
+    L = [lies(-.42 + .075 * k, 58 + 5.5 * k, .1 + .02 * math.sin(k)) for k in range(12)]                                    # a length of chain down the flank
+    for k in range(11):
+        a, b = L[k][0], L[k + 1][0]; d = _unit(b - a); m = L[k][1] if k % 2 else np.cross(d, L[k][1]); o = np.cross(d, m); q = (a + b) / 2
+        iron.append(([q + d * math.cos(t) * .062 + m * math.sin(t) * .034 for t in np.linspace(0, 2 * math.pi, 9)[:-1]], (.012, .012), o, "metal", 4, True))
+    rods(c, "Hips", "array_iron", iron)
+
+    # --- Head: a plated shovel, eyes long since closed, the star
+    h = Sculpt("dark")
+    h.add(blob((0, .02, -.1), (.42, .3, .36)))
+    h.add(blob((0, -.02, -.4), (.27, .19, .34)), k=.12)
+    h.add(blob((0, -.17, -.3), (.24, .09, .3), (-6, 0, 0)), k=.04)      # lower jaw
+    skull = Sculpt("dark"); skull.ops = list(h.ops); plates = []
+    for row in range(4):
+        z = .1 - .15 * row; n = (5, 5, 4, 3)[row]
+        for k in range(n):
+            a = math.radians((k - (n - 1) / 2) * (38, 36, 36, 34)[row])
+            p, nm = _skin(skull, (0, .0, z), (math.sin(a), math.cos(a), 0)); w = (.13, .125, .105, .085)[row]
+            plates.append((scale(p + nm * .024, nm, (0, 0, 1), w, w * 1.3, .026, .16), "main"))
+    h.add(blob((0, .1, -.6), (.12, .07, .12), (20, 0, 0)), "main", k=.03)
+    h.carve(limb((.2, -.13, -.42), (-.2, -.13, -.42), .03, .03), k=.02, slot="belly")
+    h.carve(blob((0, -.135, -.56), (.17, .045, .14)), k=.02, slot="belly")
+    for s in (1., -1.):
+        h.add(blob((.285 * s, .07, -.33), (.05, .035, .07), (0, 12 * s, -14 * s)), "belly", k=.02)               # a sealed eye
+        h.paint(limb((.33 * s, .065, -.38), (.325 * s, .07, -.27), .012, .012), "dark")
+        for k in range(4):
+            x = (.17 - .022 * k) * s; z = -.4 - .075 * k
+            h.add(tip((x, -.11, z), (x * 1.04, -.2 - .02 * (k == 2), z - .02), .024), "claw", k=.004)
+            h.add(tip((x * .94, -.19, z + .035), (x * .98, -.1, z + .02), .02), "claw", k=.004)
+        h.add(limb((.17 * s, -.2, -.4), (.36 * s, -.24, -.62), .055, .045), "claw", k=.01); h.add(limb((.36 * s, -.24, -.62), (.44 * s, -.06, -.86), .045, .008), "claw", k=.012)                             # tusks, like a boar's
+    c.sculpt("Head", "head", h, .008, 2600)
+    hulls(c, "Head", "plates", plates)
+    c.balls("Head", "eyes", [((.31 * s, .085, -.345), (.018, .012, .02), "glint") for s in (1, -1)], 8)
+    st = Sculpt("belly")                                            # the star: twenty-two feelers, two short ones in the middle
+    N = (0, -.01, -.73)
+    st.add(blob(N, (.12, .1, .07)))
+    st.carve(blob((.045, -.015, -.8), (.02, .026, .04)), k=.01, slot="dark", sym=True)
+    for k in range(22):
+        t = 2 * math.pi * (k + .5) / 22; ln = .25 + .05 * math.sin(t * 2 + .6) + .03 * _rng(k, 7); e = np.array((math.cos(t), math.sin(t), 0))
+        p0 = np.array(N) + e * np.array((.095, .08, 0)); p1 = p0 + e * ln * .55 + (0, 0, -.09); p2 = p0 + e * ln + (0, 0, -.05 - .06 * _rng(k, 8))
+        st.add(limb(tuple(p0), tuple(p1), .03, .027), k=.012); st.add(limb(tuple(p1), tuple(p2), .027, .012), k=.01)
+    c.sculpt("Head", "mane_star", st, .007, 2300, max_cell=.012)
+
+    # --- Digging hands: palms turned out, five claws as long as your arm
+    for i in range(2):
+        j = f"Arm{i}"; s = side(c, j); a = Sculpt("dark")
+        a.add(blob((.08 * s, .04, 0), (.3, .32, .34)))
+        a.add(limb((.12 * s, .0, -.02), (.42 * s, -.22, -.12), .25, .19), k=.06)
+        a.add(limb((.42 * s, -.22, -.12), (.46 * s, -.5, -.3), .18, .16), k=.05)
+        arm = Sculpt("dark"); arm.ops = list(a.ops); plates = []
+        for k, (o, d, w) in enumerate((((.08, .04, .0), (.3, 1, .25), .18), ((.08, .04, .0), (.55, 1, -.55), .16), ((.24, -.08, -.05), (.7, 1, .1), .17), ((.3, -.12, -.08), (.8, 1, -.7), .15),
+                                       ((.42, -.22, -.12), (1, .55, .2), .16), ((.42, -.24, -.14), (.9, .6, -.8), .14), ((.44, -.38, -.2), (1, .2, .1), .14), ((.44, -.4, -.22), (.8, .2, -1), .12))):
+            p, nm = _skin(arm, (o[0] * s, o[1], o[2]), (d[0] * s, d[1], d[2]))
+            plates.append((scale(p + nm * .026, nm, (.5 * s, -1, .35), w, w * 1.3, .03, .16), "main"))
+        a.add(blob((.48 * s, -.58, -.42), (.29, .09, .28), (22, -12 * s, 0)), "belly", k=.04)
+        a.add(blob((.49 * s, -.655, -.36), (.17, .045, .12), (22, -12 * s, 0)), "belly", k=.015)                   # pads for a palm
+        for k in range(4):
+            a.add(blob(((.48 + (k - 1.5) * .125) * s, -.64 + .012 * abs(k - 1.5), -.55), (.052, .035, .06), (22, 0, 0)), "belly", k=.012)
+        a.carve(limb((.27 * s, -.67, -.47), (.7 * s, -.67, -.47), .016), k=.012, slot="dark")
+        a.add(blob((.47 * s, -.5, -.42), (.27, .1, .25), (24, -12 * s, 0)), "dark", k=.03)
+        for k in range(5):
+            x = .48 + (k - 2) * .125; z = -.6 - .05 * (2 - abs(k - 2)); f = 1 - .1 * abs(k - 2)
+            a.add(limb((x * s, -.55, z + .1), ((x + (k - 2) * .02) * s, -.55, z - .04), .072, .062), "belly", k=.02)
+            p0 = ((x + (k - 2) * .02) * s, -.53, z - .02); p1 = ((x + (k - 2) * .045) * s, -.56, z - .26 * f); p2 = ((x + (k - 2) * .06) * s, -.75, z - .46 * f)
+            a.add(limb(p0, p1, .058, .045), "claw", k=.006); a.add(limb(p1, p2, .045, .008), "claw", k=.012)
+        c.sculpt(j, "arm", a, .009, 2500)
+        hulls(c, j, "plates", plates)
+
+    # --- Hind legs: short, tucked under
+    for i in range(2):
+        j = f"Leg{i}"; s = side(c, j); g = Sculpt("dark")
+        g.add(blob((.03 * s, .0, .0), (.22, .28, .29)))
+        g.add(limb((.08 * s, -.12, -.06), (.11 * s, -.38, .02), .14, .1), k=.05)
+        g.add(blob((.12 * s, -.45, -.1), (.13, .065, .2)), "belly", k=.04)
+        leg = Sculpt("dark"); leg.ops = list(g.ops); plates = []
+        for o, d, w in (((.03, .0, .0), (1, .7, .1), .15), ((.05, -.06, -.02), (1, .1, -.3), .14), ((.08, -.2, -.02), (1, .0, .1), .11)):
+            p, nm = _skin(leg, (o[0] * s, o[1], o[2]), (d[0] * s, d[1], d[2]))
+            plates.append((scale(p + nm * .024, nm, (.2 * s, -.6, 1), w, w * 1.3, .028, .16), "main"))
+        for k in range(4):
+            x = (.12 + (k - 1.5) * .06) * s
+            g.add(tip((x, -.45, -.25), (x * 1.08, -.505, -.43), .032), "claw", k=.006)
+        c.sculpt(j, "leg", g, .009, 900)
+        hulls(c, j, "plates", plates)
+
+    # --- Tail: a plated paddle
+    for n, (w0, w1, ln) in enumerate(((.33, .24, .56), (.23, .05, .72))):
+        t = Sculpt("dark"); plates = []
+        t.add(blob((0, -.02, .0), (w0, .19 - .06 * n, .2)))
+        t.add(limb((0, -.02, .0), (0, -.09, ln), w0 * .55, max(w1 * .55, .03)), k=.08)
+        rows = 4 if n == 0 else 5
+        for r in range(rows):
+            u = 1 - r / (rows - .4); z = ln * u - .02; w = w0 + (w1 - w0) * u
+            for k in (-1, 1, 0):
+                plates.append((scale((k * w * .62, .12 - .035 * n - .06 * u - .06 * abs(k), z), (k * .8, 1, .1), (k * .22, -.1, 1), w * .5 + .035, .17, .028, .12), "main"))
+        c.sculpt(f"Tail{n}", "tail", t, .01, 420)
+        hulls(c, f"Tail{n}", "plates", plates)
+    c.paint_hide(TONES["lode_warden"])
