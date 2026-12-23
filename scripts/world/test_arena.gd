@@ -750,7 +750,9 @@ func build_field() -> void:
 	var gate_stone := current_def().gate_stone
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(gate_stone)
 	var records_id := current_def().records_id
-	field.waystone.plaque = func() -> String: return Records.line(progress, records_id)
+	var lower := current_def().lower   # step 427: the floor under it, once you have cleared that too
+	field.waystone.plaque = func() -> String: return Records.line(progress, records_id) + ("\n%s: %s" % [lower.name, Records.line(progress, lower.records_id)]
+		if lower != null and progress.dungeon_records.has(lower.records_id) else "")
 	field.waystone.refresh()
 	for w in field.extra_waystones:
 		var stone := w

@@ -222,6 +222,7 @@ func test_every_region_knows_its_lower_floor() -> void:
 	var s := RegionDef.saltmere()
 	check(s.lower != null and s.dungeon(UnderTrip.KEY) == s.lower, "the Spire has one")
 	check(s.lower.dungeon_script == SunkenBelfry and s.lower.records_id == SunkenBelfry.ID, "the Sunken Belfry")
+	check(Records.TIMES.has(s.lower.records_id), "its clears are ranked")
 	check(not s.dungeons.has(s.lower), "and it is not one of the region's dungeons (doors, seals and Overload list those)")
 
 
