@@ -3,7 +3,7 @@ extends TestCase
 ## off straight, the lane is only centimetres long; it used to wait for ever to run it.
 
 const DT := 1.0 / 60.0
-const RUSHES := {"Tolmarrow": "roll", "Bellwether": "drive", "Lode Warden": "rush"}
+const RUSHES := {"Tolmarrow": "roll", "Bellwether": "drive", "Lode Warden": "rush", "Wickgulper": "lunge"}
 
 var _stage: Node3D
 
@@ -33,6 +33,13 @@ func _ends(kind: String, deg: float) -> bool:
 		h.add_child(h.light)
 		_root().add_child(h)
 		e.set_hall(h)
+	elif kind == "Wickgulper":
+		var l := GulperLair.new()
+		l.light = DeepLight.new()
+		l.add_child(l.light)
+		_root().add_child(l)
+		l.set_physics_process(false)
+		e.set_lair(l)
 	e.target = pc
 	e._physics_process(0.0)
 	e.global_position = e.move_clamp(Vector3(0, 0, -100))
