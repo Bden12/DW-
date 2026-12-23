@@ -1577,6 +1577,8 @@ func _track_enemy(e: Enemy) -> void:
 			UnderTrip.track(self, e)
 		elif e is LodeWarden:
 			_track_warden(e)
+		elif e is Wickgulper:
+			_track_gulper(e)
 		elif e is SpireLeviathan:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -1673,6 +1675,17 @@ func _track_warden(w: LodeWarden) -> void:
 			else "It drinks every light. Stay by its glow or a lamp you broke free: the Hush has the rest.", 6.0))
 
 
+## Step 474: and what the colossus's does.
+func _track_gulper(w: Wickgulper) -> void:
+	hud.message("It lies in the dark behind a lamp of its own. It wants the lights: leave the one it goes for, and strike while it chokes.", 7.0)
+	w.fed_on.connect(func(seed: bool): hud.message("Your glowseed is stuck in its throat! Strike." if seed
+		else "It has a light stuck in its throat! Strike, and stand close: it shines through.", 5.0), CONNECT_ONE_SHOT)
+	w.lure_broke.connect(func(): hud.message("Its lure is broken: hardly a false lamp left in it.", 4.0))
+	w.phase_changed.connect(func(_ph):
+		_stinger(&"boss_phase")
+		hud.message("It drinks the Glimmerwick's lamp, and the cave wakes. Topple it, and it will cough the light up again.", 6.0))
+
+
 ## Step 457: the kill counters, and a word when this one opens a line of the bestiary.
 func _count_kill(e: Enemy) -> void:
 	var line := Bestiary.count_kill(progress, e.kind, e.variant)
@@ -1705,7 +1718,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.has_meta(&"den") and e.module_broken:   # the burst sac: a trophy
 		drop_item(e.global_position, {"type": "material", "item": Tuning.DEN_TROPHY, "name": "Den trophy",
 			"color": Color(0.75, 0.5, 0.25)})
-	var at: Vector3 = (e as Knellborn).drop_point() if e is Knellborn else (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (e as LodeWarden).drop_point() if e is LodeWarden else (
+	var at: Vector3 = (e as Knellborn).drop_point() if e is Knellborn else (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (e as LodeWarden).drop_point() if e is LodeWarden else (e as Wickgulper).drop_point() if e is Wickgulper else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
 		(e as Solarch).drop_point() if e is Solarch else (
@@ -1884,6 +1897,12 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				progress.add_kill(&"lode_lamps")
 			hud.boss = null
 			hud.message("The Lode Warden is down, and the lamps it ate burn again.", 6.0)
+		"Wickgulper":   # step 474: the glass, the chests and the way up are the Deep's (DeepDungeon._win), the Fault Key _on_deep_held's
+			progress.add_kill(&"wickgulper")
+			if (e as Wickgulper).lure_broken:
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
+			hud.boss = null
+			hud.message("The Wickgulper is down, and every light it ate gets out.", 6.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
 			if (e as SpireLeviathan).crown_broken:
@@ -2495,6 +2514,11 @@ func _on_deep_held() -> void:
 	var d := dungeon as DeepDungeon
 	var fresh := DeepChart.hold(progress, d.cave)
 	var deepest := DeepChart.record(progress, d.cave, player.form.display_name, player.weapon_item.display_name() if player.weapon_item != null else "bare claws")
+	var key := ""
+	if d.kind == DeepChart.COLOSSUS:      # step 474; before the save, and on every win: it only ever raises yours
+		var tier := FaultRun.colossus_key(d.depth, d.mode)
+		if tier > 0 and FaultRun.give_key(progress, tier):
+			key = " Your Fault Key is tier %d now." % tier
 	autosave()
 	_stinger(&"cleared")
 	if d.hall != null:
@@ -2503,10 +2527,10 @@ func _on_deep_held() -> void:
 		return
 	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
 	if deepest:
-		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on." % d.depth, 9.0, true)
+		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on.%s" % [d.depth, key], 9.0, true)
 		return
-	hud.message("%s Climb out here, or feed the Glimmerwick and go on." % (
-		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light."), 9.0, true)
+	hud.message("%s Climb out here, or feed the Glimmerwick and go on.%s" % [
+		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light.", key], 9.0, true)
 
 
 ## Banks a share of the trip's deepglass (`_leave_place` then saves). Returns the line to say in camp. Pays once a trip.

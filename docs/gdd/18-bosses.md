@@ -664,6 +664,10 @@ Its design, phases and numbers are in [GDD 20](20-the-deep.md#the-lode-warden-lo
 In one line: a magnet on its back that iron lamp-posts catch, so **every big opening costs you a light**; the breakable part is its five
 back lamps, each a safe circle once freed. Template rules kept: three phases (65 / 30%), break gauge, no adds, the Royals' hold on HP.
 
+## The Wickgulper (step 474; the endless Deep's colossus, every tenth depth)
+A mini-boss: two phases (50%), break gauge, a breakable lure, no adds. Its design and numbers are in [GDD 20](20-the-deep.md#the-wickgulper-step-474-the-colossus-caves).
+In one line: it eats the light you stand in and chokes on it, so **leave the light it goes for, then hit it beside the glow in its belly**.
+
 ## The Knellborn (step 427, [PLAN-knellborn](../PLAN-knellborn.md)): the bosses of the second floors
 Four pieces of one great bell fell under the four dungeons, and something grew round each. They share one kit (`Knellborn`, `Knell`, `BellWound`, `PatternMove`), so each new
 one is a body, a signature and an arena. Level: their floor's +3. Base row Specimen Zero's: HP x`KB_HP_MULT` 7, blows x`KB_DMG_MULT` 1.75. The hold and topple rules are the Royals'

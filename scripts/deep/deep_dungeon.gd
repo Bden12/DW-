@@ -14,7 +14,7 @@ signal onward_requested(player: PlayerController)
 
 const NAME := "The Lantern Deep"
 const SLACK := 0.4             # metres past the edge that still count as lit
-const HALL := Vector2(35.0, 30.0)      # the Lode Warden's hall, wall to wall
+const HALL := Vector2(35.0, 30.0)      # the Lode Warden's hall, wall to wall, and a colossus's
 const EYES := 5.0              # the sight you keep out there (the Hush pass dims it)
 
 var depth := 1
@@ -27,6 +27,7 @@ var glass := 0
 var stops: Array[DeepStop] = []
 var stead: DeepStop
 var hall: LodeHall              # the Lode Warden's, where the map has one (step 435)
+var lair: GulperLair            # a colossus's, where the chart has one (step 474)
 var gate: DrownedGate           # the doors across the road, and what opens them (step 441; only where the map has them)
 var gate_lamps: Array[GateLamp] = []
 var flame: DeepFlame            # the one you carry, if you do
@@ -78,7 +79,7 @@ func _build() -> void:
 		_bad_from = seg.road.get_closest_offset(seg.place(map.bad_from)) - 7.0
 	for f in layout.floor_runs(false):
 		_map_rect(f[0], f[1], "path")
-	_map_rect(seg.place(map.get("hall", map.stead)), HALL if map.has("hall") else Vector2.ONE * 20.0, "room")
+	_map_rect(seg.place(map.get("hall", map.get("lair", map.stead))), HALL if map.has("hall") or map.has("lair") else Vector2.ONE * 20.0, "room")
 	_eyes = OmniLight3D.new()      # what you still make out round your feet in the dark; it closes with the Hush
 	_eyes.light_color = Color(0.62, 0.66, 1.0)
 	_eyes.light_energy = 0.0
@@ -100,7 +101,7 @@ func _build() -> void:
 	for i in map.stops.size():
 		var at := seg.road.sample_baked(seg.beetle.halts[i])
 		stops.append(_stop(StringName("deep_%d" % i), at, 24.0, [] if i == gate_stop() else fights.stops[i], true))
-	stead = _boss_hall() if map.has("hall") else _stop(&"deep_stead", seg.place(map.stead), 22.0, fights.stead, true)
+	stead = _boss_hall() if map.has("hall") else _colossus() if map.has("lair") else _stop(&"deep_stead", seg.place(map.stead), 22.0, fights.stead, true)
 	for l in map.lurks:
 		var on_lamp: bool = l.size() > 4      # wakes as that gate lamp catches, not as you come near
 		triggers.append(_stop(StringName("deep_lurk_%d" % triggers.size()), seg.spot(l[0], l[1]), l[2] * 2.0, DeepFights.GATE_LAMP if on_lamp else DeepFights.lurk(l[3]), on_lamp))
@@ -276,12 +277,35 @@ func _boss_hall() -> DeepStop:
 	hall.overload = overload
 	hall.position = seg.place(map.hall)
 	add_child(hall)
+	var r := _barred(hall.position, [[{"kind": "Lode Warden", "count": 1, "at": Vector3(0, 0, -4.0), "style": "burrow"}]])
+	r.sealed.connect(func(_r): hall.wake())
+	return r
+
+
+## A colossus's lair in place of a last stand (step 474): bars rise behind you, its glowcaps open, and a lamp comes on that is not one.
+func _colossus() -> DeepStop:
+	boss_title = "The Wickgulper"
+	lair = GulperLair.new()
+	lair.asleep = true
+	lair.light = seg.light
+	lair.beetle = seg.beetle
+	lair.biome = seg.biome
+	lair.mode = mode
+	lair.overload = overload
+	lair.position = seg.place(map.lair)
+	add_child(lair)
+	var r := _barred(lair.position, [[{"kind": "Wickgulper", "count": 1, "at": Vector3(0, 0, -5.0), "style": "rise"}]])
+	r.sealed.connect(func(_r): lair.wake())
+	return r
+
+
+## A hall with bars in its south doorway and one fight in it, the camera held on the whole of it.
+func _barred(at: Vector3, waves: Array) -> DeepStop:
 	var r := DeepStop.new()
 	r.seals = true
 	r.doors = {"s": [0.0]}
 	r.door_width = TileLayout.CELL
-	r = _stop(&"boss", hall.position, 0.0, [], true, r)
-	r.sealed.connect(func(_r): hall.wake())
+	r = _stop(&"boss", at, 0.0, waves, true, r)
 	seg.beetle.arrived.connect(func(): room_frame = Tuning.CAMERA_ROOM_FRAME_LODE)      # the hall alone: the stops keep theirs
 	return r
 
@@ -289,7 +313,7 @@ func _boss_hall() -> DeepStop:
 func _stop(id: StringName, at: Vector3, width: float, waves: Array, sleeps: bool, r := DeepStop.new()) -> DeepStop:
 	r.room_id = id
 	r.size = Vector2.ONE * width if width > 0.0 else HALL
-	r.waves = _hard_mix(waves) if width > 0.0 else [[{"kind": "Lode Warden", "count": 1, "at": Vector3(0, 0, -4.0), "style": "burrow"}]]
+	r.waves = _hard_mix(waves) if width > 0.0 else waves
 	r.zone_min = zone_min + depth - 1
 	r.zone_max = zone_max
 	r.entry_level = entry_level
@@ -329,9 +353,12 @@ func _win() -> void:
 	for h: Node in hazards + falls:      # held: the cave is quiet, and the walk to the last seams is yours
 		h.set("active", false) if h is DeepFall else (h as FloorHazard).set_active(false)
 	hush.clear()
-	_gain(DeepChart.glass(Tuning.DEEP_TRIP_GLASS + int({DeepChart.DEN: Tuning.DEEP_DEPTH.den, DeepChart.HAZARD: Tuning.DEEP_DEPTH.bad}.get(kind, 0)), depth))
+	_gain(DeepChart.glass(Tuning.DEEP_TRIP_GLASS + int({DeepChart.DEN: Tuning.DEEP_DEPTH.den, DeepChart.HAZARD: Tuning.DEEP_DEPTH.bad,
+		DeepChart.COLOSSUS: Tuning.DEEP_DEPTH.colossus}.get(kind, 0)), depth))
 	chest = _put_chest(seg.place(map.end_chest), 0.5)
-	if kind in [DeepChart.CACHE, DeepChart.HAZARD]:
+	if lair != null:
+		seg.light_stead()
+	if kind in [DeepChart.CACHE, DeepChart.HAZARD, DeepChart.COLOSSUS]:
 		_put_chest(_beside_chest(), -0.4)
 	open_portal()
 	var on := DeepOnward.new()
@@ -495,7 +522,7 @@ func panel_text() -> String:
 	elif seg.beetle.state == Glimmerwick.State.WAIT:
 		out += "Follow the Glimmerwick"
 	elif seg.beetle.state == Glimmerwick.State.DONE:
-		out += "Hold the lampstead" if hall == null else "The Lode Warden"
+		out += "Put out its lamp" if lair != null else "Hold the lampstead" if hall == null else "The Lode Warden"
 	elif gate != null and seg.beetle.state == Glimmerwick.State.HALT and seg.beetle.halted_at() == gate_stop():
 		out += "The doors open" if gate.moving or gate.is_open else "Gate lamps %d / %d" % [lamps_lit(), gate_lamps.size()]
 	else:

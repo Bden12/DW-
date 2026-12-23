@@ -143,6 +143,10 @@ static func _fits(seg: DeepSegment, what: StringName, at: Vector3, along: float,
 	var clear := func(p: Vector3, gap: float) -> bool: return _off(p, at, along, r) > gap if lane else at.distance_to(p) > wide + gap
 	if not clear.call(seg.place(seg.map.arrive), KEEP.arrive) or not clear.call(seg.place(seg.map.stead), KEEP.stead):
 		return false
+	if seg.map.has("lair"):      # what lies there wakes its own (GulperLair)
+		var in_hall := (at - seg.place(seg.map.lair)).abs()
+		if in_hall.x < DeepDungeon.HALL.x * 0.5 + wide and in_hall.z < DeepDungeon.HALL.y * 0.5 + wide:
+			return false
 	for s: Vector2 in seg.map.stops:
 		if not clear.call(seg.place(s), KEEP.stop):
 			return false
