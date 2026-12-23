@@ -32,3 +32,12 @@ func test_the_mix_buses_feed_the_sfx_bus() -> void:
 func test_a_round_lands_under_its_report() -> void:
 	check(SfxHits.hit_db("hit_rifle") < SfxHits.hit_db("hit_longblade"), "quieter than a blade landing")
 	check(SfxHits.material_db("hit_rifle") < SfxHits.material_db("hit_longblade"), "and so is what it struck")
+
+
+func test_each_status_has_its_own_sound_and_the_bosses_keep_their_lightning() -> void:
+	var c := Combatant.STATUS_SFX
+	eq(c[Enums.Status.SHOCK], "status_spark")
+	eq(c[Enums.Status.BURN], "status_burn")
+	eq(c[Enums.Status.BLEED], "status_bleed")
+	check(SfxSynth.stream("status_shock", 0) is AudioStreamWAV, "the bosses' lightning keeps its old recipe")
+	check(SfxSynth.stream("buff_on", 0) is AudioStreamWAV, "so does an enemy's buff")

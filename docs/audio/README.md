@@ -259,8 +259,13 @@ with synthesis for weight, air and magic.
   semitone climb can't be heard.
 - **Compare at equal loudness:** the listening page matches old and new fights by LUFS; louder always seems better.
 
-Verdicts: two rounds, everything "New is better" after the longblade got its ring back. `swing_lance` and `hit_lance` are
-rebuilt but unjudged (`foley.WAITING`): the game keeps the old ones.
+- **Statuses answer the blow** (`Combatant.STATUS_LAG`, 70 ms): in round 1 they won alone and vanished in a fight, because they
+  sounded in the blow's own instant. Now each has a real material (flare, ice, slurp, firework crackle) and its own rhythm.
+  Burn, Bleed and your own buff (`buff_self`) no longer share `status_on`. Shock is `status_spark`; `status_shock` is only
+  the bosses' lightning (Leviathan, Tolmarrow), whose old recipe the user preferred.
+
+Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
+`buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
 
 **Recordings.** All CC0 1.0 (public domain, no credit needed), from OpenGameArt, unpacked in `SF_SOUND_SOURCES`
 (default `D:/CLAUDESF/sound-sources`), outside the repo. After adding a pack run `foley_slice.py`, and add its row here.
@@ -309,11 +314,14 @@ rebuilt but unjudged (`foley.WAITING`): the game keeps the old ones.
 | `step_water` | river | splash noise + little bubble chirps |
 | `step_mire` | a Spire mire (step E) | heavy wet squelch, a low thud, the suck of the foot pulling out |
 | `step_metal` | the camp's alloy deck, a shock grating | bright tap, hollow deck thud, short damped plate ring (modal) |
-| `status_on` | a status takes hold (red popup) | soft tick, a sour two-note drop, a hiss of air |
+| `status_burn` / `status_bleed` | Burn / Bleed takes hold | a real flare catching, sap spitting / a wet rip, then drops |
+| `status_spark` | a Shock stack (the third is a `jolt`) | a snap, dry firework crackle, a falling buzz |
+| `buff_self` | your own buff | a low glass fifth opening upward |
+| `status_on` | any other debuff (Blind, Hush) | soft tick, a sour two-note drop, a hiss of air |
 | `jolt` | three Shock stacks jolt you or a foe | crackling snap, buzzing falling chirp, fizzing high noise |
 | `status_poison` | a Poison stack takes hold | soft wet splat, little rising blips that pop, a low thump |
 | `status_chill` | a Chill stack | brittle crackle of grains over a thin cold glass ring |
-| `status_shock` | a Shock stack (the third is a `jolt`) | sharp snap, a fading square-wave buzz (`_buzz`), high fizz |
+| `status_shock` | the bosses' lightning (Leviathan, Tolmarrow) | sharp snap, a fading square-wave buzz (`_buzz`), high fizz |
 | `status_numb` | Chill turns to Numb; Bind roots you | muffled low tone sagging in pitch, low rumble, soft thud |
 | `status_weaken` | Weaken | hollow falling tone and its fifth, a breathy downward sigh |
 | `status_exposed` | Exposed | dry crack, a short brittle rattle, a small thump |

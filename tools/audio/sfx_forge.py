@@ -1406,8 +1406,8 @@ def places(rng, name):
 # ---------------------------------------------------------------- statuses and buffs (step 412, group 2)
 # Heard in the thick of a fight, over the hits: each is short, says its material in the first
 # instant, and owns a band. A debuff falls or falls apart; a buff rises and stays in tune (D).
-STATUS = ["status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_spark",
-          "status_numb", "status_weaken", "status_exposed", "jolt", "cleanse", "buff_on", "buff_self", "guard_up"]
+# An enemy's `buff_on` is not here: the user preferred its GDScript recipe twice (step 412).
+STATUS = foley.STATUSES + ["cleanse", "buff_self"]
 
 
 def tone(n, points, harm=(1.0,), wob=0.0, rate=6.0):
@@ -1421,89 +1421,6 @@ def tone(n, points, harm=(1.0,), wob=0.0, rate=6.0):
 def status(rng, name):
     j = jit(rng)
     lead = int(rng.integers(3))
-    if name == "status_on":
-        # Any other debuff (Blind, Hush): a dull knock, two felted notes sagging a tritone apart.
-        n = int(SR * 0.4)
-        o = 0.6 * touch(rng, n, j(260), 0.03)
-        for at, f, g in ((0.0, j(560, 0.03), 0.6), (j(0.07, 0.15), j(396, 0.03), 0.8)):
-            m = int(SR * 0.3)
-            add(o, tone(m, [(0, f * 1.03), (0.2, f * 0.93)], (1, 0.35, 0.12)) * env(m, 0.004, 0.075), at + [0, 0.004, 0.01][lead], g)
-        return o + 0.2 * sweep_band(rng, n, 1800, 500, 1.2, env(n, 0.02, 0.09), src=pink(rng, n))
-    if name == "status_burn":
-        # Catching fire: a soft "fwuff" as it takes, then sap popping in the flame.
-        n = int(SR * 0.6); t = tt(n)
-        catch = svf(pink(rng, n), 350 + 1500 * np.exp(-((t - 0.05) / 0.06) ** 2), 0.9, "low") * env(n, [0.006, 0.014, 0.026][lead], 0.09)
-        flame = norm(bp(pink(rng, n), 300, 2200)) * (0.5 + 0.5 * sputter(rng, n, 24, 0.2)) * env(n, 0.06, 0.16)
-        o = norm(hp(catch, 120)) + 0.35 * thump(n, j(210), 120, 0.05, 0.02, 1.2) + 0.4 * flame
-        return o + 0.6 * particles(rng, n, 0.05, 0.4, int(j(17, 0.3)), 1400, 5200, 0.0008, 0.003, front=1.2)
-    if name == "status_bleed":
-        # A cut that stays open: a short wet rip, then two or three heavy drops.
-        n = int(SR * 0.5)
-        o = 0.9 * tear(rng, n, j(3400), j(900), 0.035) * np.clip(tt(n) / [0.001, 0.006, 0.012][lead], 0, 1)
-        o += 0.45 * squelch(rng, n, j(1100), 420, 0.05) + 0.3 * thump(n, j(230), 130, 0.03)
-        at = j(0.15, 0.2)
-        for _ in range(int(rng.integers(2, 4))):
-            m = int(SR * 0.09); f = j(430, 0.25)
-            add(o, tone(m, [(0, f), (0.03, f * 1.9)]) * env(m, 0.002, 0.014) + 0.3 * noise_burst(rng, m, 800, 3000, 0.004), at, rng.uniform(0.35, 0.6))
-            at += j(0.1, 0.3)
-        return o
-    if name == "status_poison":
-        # Sick and wet: a gulp going down, thick bubbles swelling and popping, a faint acid fizz.
-        n = int(SR * 0.62)
-        o = 0.6 * squelch(rng, n, j(700), 260, 0.06)
-        g = tone(n, [(0, j(330)), (0.05, 210), (0.12, j(420))], (1, 0.4)) * env(n, 0.006, 0.05)
-        add(o, g, [0.0, 0.012, 0.03][lead], 0.6)
-        o += 0.95 * bubbles(rng, n, 0.05, 0.38, int(j(11, 0.25)), 240, 900)
-        return o + 0.4 * norm(bp(white(rng, n), 2500, 7000) * sputter(rng, n, 40, 0.1)) * env(n, 0.08, 0.14)
-    if name == "status_chill":
-        # Frost running over you: small thin plates of ice snapping faster and higher as they spread,
-        # a cold thin breath. High and dry, with nothing underneath.
-        n = int(SR * 0.55); o = np.zeros(n); at = [0.0, 0.004, 0.012][lead]; gap = j(0.05, 0.2); f = j(1900, 0.1)
-        while at < 0.36:
-            m = int(SR * 0.12)
-            snap = modal(rng, m, f * rng.uniform(0.85, 1.2), [1.0, 1.73, 2.61, 3.9], [0.014, 0.01, 0.007, 0.004], [1, 0.7, 0.5, 0.3]) + 0.7 * click(rng, m, 4500, 0.0006)
-            add(o, norm(snap), at, rng.uniform(0.45, 1.0))
-            at += gap * rng.uniform(0.6, 1.4); gap = max(gap * 0.84, 0.011); f = min(f * 1.06, 4600)
-        o += 0.5 * particles(rng, n, 0.02, 0.4, int(j(50, 0.2)), 3500, 9000, 0.0003, 0.001, front=0.9)
-        return o + 0.3 * sweep_band(rng, n, j(2600), 5200, 3.0, env(n, 0.12, 0.13), src=pink(rng, n))
-    if name == "status_shock":
-        # One spark jumping: a crisp snap, a short falling "zing", dry crackle. Small and quick.
-        n = int(SR * 0.38)
-        o = 0.8 * crack(rng, n, 1800, 7500, 0.005, 1.6)
-        add(o, zing(rng, n, j(3000), j(520), 0.05, 0.06), [0.0, 0.005, 0.012][lead], 0.7)
-        o += 0.45 * norm(fm(n, j(420), j(105), 2.2)) * env(n, 0.002, 0.045)
-        return o + 0.5 * crackles(rng, n, 0.03, 0.22, int(rng.integers(3, 6)))
-    if name == "jolt":
-        # Three Shocks at once: the big one. A double snap, a hard buzzing jerk with a body in it,
-        # arcs crawling off after.
-        n = int(SR * 0.65); t = tt(n)
-        o = 1.0 * crack(rng, n, 1200, 7000, 0.008, 2.0)
-        add(o, crack(rng, n, 1500, 8000, 0.006, 1.8), j(0.045, 0.3), 0.8)
-        jerk = norm(sat(fm(n, j(190), j(95), 3.2), 1.8)) * env(n, 0.002, 0.03, 0.12) * (0.75 + 0.25 * np.sign(np.sin(2 * np.pi * j(31) * t)))
-        o += 0.75 * jerk + 0.6 * thump(n, j(300), 130, 0.07, 0.012, 1.8) + 0.55 * zing(rng, n, j(2400), 260, 0.11, 0.11)
-        return o + 0.55 * crackles(rng, n, 0.12, 0.42, int(rng.integers(5, 8)))
-    if name == "status_numb":
-        # Too heavy to move: a muffled thud and the world going under water, sagging and slow.
-        n = int(SR * 0.65); t = tt(n)
-        o = 0.4 * thump(n, j(190), 92, 0.09, 0.02, 1.4)
-        sag = tone(n, [(0, j(310)), (0.5, j(165))], (1, 0.55, 0.3, 0.12), 0.012, 5) * env(n, [0.02, 0.035, 0.05][lead], 0.17)
-        o += 0.8 * sag + 0.75 * norm(svf(pink(rng, n), 900 * np.exp(-t / 0.16) + 190, 1.6, "low") * env(n, 0.01, 0.15))
-        return hp(o, 90)
-    if name == "status_weaken":
-        # Strength running out: a breath let go through a hollow pipe, its note bending down.
-        n = int(SR * 0.62); t = tt(n); f0 = j(610, 0.05)
-        f = f0 * (1 - 0.5 * np.clip(t / 0.45, 0, 1) ** 0.8)
-        shape = env(n, [0.02, 0.04, 0.065][lead], 0.15)
-        o = 0.8 * norm(svf(pink(rng, n), f * 1.02, 11) * shape) + 0.6 * norm(svf(pink(rng, n), f * 2.4, 6) * shape)
-        o += 0.4 * tone(n, [(0, f0), (0.45, f0 * 0.5)], (1, 0.1, 0.25), 0.015, 7) * shape
-        return o + 0.3 * sweep_band(rng, n, 3200, 700, 1.0, env(n, 0.02, 0.1), src=pink(rng, n))
-    if name == "status_exposed":
-        # Your guard splitting: a dry crack, a second one running on, chips of plate dropping.
-        n = int(SR * 0.45)
-        o = 0.9 * crack(rng, n, 900, 4500, 0.008, 2.0) + 0.55 * thump(n, j(290), 170, 0.03, 0.006)
-        o += 0.5 * modal(rng, n, j(760, 0.12), [1, 1.53, 2.27, 3.4], [0.03, 0.022, 0.015, 0.01], [1, 0.7, 0.5, 0.3])
-        add(o, crack(rng, n, 1300, 5500, 0.005, 1.8), [0.035, 0.055, 0.08][lead], rng.uniform(0.45, 0.75))
-        return o + 0.6 * particles(rng, n, 0.08, 0.28, int(j(13, 0.3)), 900, 3400, 0.002, 0.006, front=1.3)
     if name == "cleanse":
         # Washed clean: water sweeping up and off you, drops flicking away, an open D chord of glass
         # climbing out of it. A reward, so it is in tune.
@@ -1522,26 +1439,6 @@ def status(rng, name):
         for f, g in ((293.66, 0.5), (440.0, 0.55), (587.33, 0.6)):
             add(o, glass(rng, n, f, 0.17, rng.uniform(0.8, 1.3), 0.009), at, g); at += j(0.06, 0.1)
         return o * np.clip((0.73 - t) / 0.35, 0, 1)
-    if name == "buff_on":
-        # An enemy steeled: a low bronze swell shoving upward with a growl in it, a hard bright rim.
-        # Rises like a buff but rough: a warning, and nothing like the soft glass of your own.
-        n = int(SR * 0.68); t = tt(n)
-        shape = np.clip(t / [0.05, 0.08, 0.11][lead], 0, 1) ** 1.5 * np.exp(-np.maximum(t - 0.2, 0) / 0.13)
-        k = j(1.0, 0.04)
-        brass = tone(n, [(0, 147 * k), (0.2, 220 * k)], (1, 0.9, 0.8, 0.65, 0.5, 0.35, 0.22, 0.14)) * (0.8 + 0.2 * np.sin(2 * np.pi * 34 * t))
-        o = norm(svf(brass, 500 + 2200 * np.clip(t / 0.2, 0, 1), 1.0, "low") * shape)
-        add(o, ring(rng, n, j(1240, 0.04), 0.1), 0.16, 0.16)
-        return o + 0.2 * noise_burst(rng, n, 200, 900, 0.08, 0.03, src=pink(rng, n))
-    if name == "guard_up":
-        # The shield opening: a soft round "vwomp" of air pushed out, the pane's edge snapping to
-        # full size, a ripple running round it. Quick on, short off: you hear it all fight long.
-        n = int(SR * 0.42); t = tt(n)
-        o = 0.75 * tone(n, [(0, j(170, 0.04)), (0.07, j(330, 0.04)), (0.3, 293.66)], (1, 0.35, 0.12)) * env(n, [0.004, 0.008, 0.014][lead], 0.07)
-        o += 0.7 * sweep_band(rng, n, j(450), j(2600), 1.3, env(n, 0.02, 0.06), src=pink(rng, n))
-        rim = glass(rng, n, 880.0, 0.09, rng.uniform(0.5, 0.9), 0.005) * (0.65 + 0.35 * np.cos(2 * np.pi * j(17, 0.15) * t))
-        add(o, rim, j(0.035, 0.2), 0.5)
-        add(o, noise_burst(rng, n, 1500, 5000, 0.02, 0.004), 0.03, 0.22)
-        return o
     raise KeyError(name)
 
 
@@ -1649,7 +1546,7 @@ def main(argv):
         else:
             names.append(a)
         i += 1
-    names = names or [n for n in SOUNDS if n not in STATUS]   # STATUS isn't approved yet (step 412)
+    names = names or SOUNDS
     if FOLEY and any(foley.owns(n) for n in names) and not os.path.exists(os.path.join(foley.SRC, "catalogue.json")):
         sys.exit("These need the CC0 recordings (docs/audio/README.md 1h): set SF_SOUND_SOURCES, or bake other names.")
     os.makedirs(out, exist_ok=True)

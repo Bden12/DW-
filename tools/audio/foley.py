@@ -148,9 +148,9 @@ PILOT += ["swing_greatblade", "swing_rapier", "swing_lance", "swing_mace", "swin
           "blast_launcher", "blast_lobber", "whoosh", "whoosh_heavy"]
 # Rebuilt but not yet approved by ear: the listening page plays the new one, a bake keeps the old.
 STATUSES = ["status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_spark", "status_numb",
-            "status_weaken", "status_exposed", "jolt", "buff_on", "guard_up"]
+            "status_weaken", "status_exposed", "jolt", "guard_up"]
 PILOT += STATUSES
-WAITING = ("swing_lance", "hit_lance", *STATUSES)
+WAITING = ()
 
 
 def owns(name):
@@ -171,7 +171,7 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          # Statuses answer 70 ms after the blow (Combatant.STATUS_LAG), in the space it leaves.
          "status_on": -10.0, "status_burn": -9.5, "status_bleed": -9.5, "status_poison": -9.5, "status_chill": -9.5,
          "status_spark": -9.0, "status_numb": -10.0, "status_weaken": -10.0, "status_exposed": -9.0, "jolt": -7.5,
-         "buff_on": -9.5, "guard_up": -11.0,
+         "guard_up": -11.0,
          "whoosh": -12.0, "whoosh_heavy": -12.0,
          "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
@@ -530,12 +530,6 @@ def status(F, rng, name, o, j, add, lay):
         add(o, glide(j(520, 0.04), j(210, 0.04), 0.5, 0.18, (1, 0.2), 0.015), 0.0, 0.9)
         add(o, glide(j(780, 0.04), j(330, 0.04), 0.45, 0.15, (1,), 0.015), 0.0, 0.42)
         lay(pool("Heavy Arrow Passby", "Bolt Passby", dur=(0.12, 1), top=12), 0.5, 0.02, pitch=j(0.6), hp=350, lp=4000, length=0.4, tau=0.17)
-    elif name == "buff_on":
-        # The old warm brassy rise, kept, with iron in it: an enemy steeled.
-        add(o, glide(j(300, 0.03), j(450, 0.03), 0.5, 0.17, (1, 0.5, 0.3, 0.15), 0.03), 0.0, 0.9)
-        add(o, glide(j(600, 0.03), j(900, 0.03), 0.45, 0.15, (1, 0.3), 0.03), 0.0, 0.45)
-        lay(pool("Sabre Draw Fast", "Katana Draw Fast", dur=(0.12, 0.6), top=14), 0.4, 0.03, pitch=j(0.7), hp=900, length=0.35, tau=0.14)
-        add(o, F.particles(rng, n, 0.08, 0.4, 14, 3500, 7000, 0.006, 0.02, front=1.0), 0.0, 0.22)
     elif name == "guard_up":
         # The old airy rise, kept, with a shield's frame snapping firm at the top of it.
         m = int(0.3 * SR)
