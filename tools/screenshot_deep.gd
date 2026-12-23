@@ -29,6 +29,7 @@ var seg: DeepSegment
 var rig: CameraRig
 var hero: Node3D
 var frames := 0
+var gpu: Array[float] = []
 var clip_dir := ""
 var clip_n := 0
 
@@ -132,6 +133,8 @@ func _setup() -> void:
 	rig.global_position = hero.global_position
 	if view.begins_with("warden"):      # the Lode Warden beside a stop's lamp (step 428)
 		_warden(b)
+	if view.begins_with("eyes"):
+		_eyes(b)
 	for e in v[3]:
 		var d := SliceContent.enemy_data(e[0])
 		var em := ModelLibrary.build(ModelLibrary.id_for(e[0]), d.color, d.element)
@@ -139,6 +142,39 @@ func _setup() -> void:
 		em.global_position = b.global_position + e[1]
 		var to := hero.global_position - em.global_position
 		em.rotation.y = atan2(-to.x, -to.z)
+
+
+## eyes (step 451): the same three enemies in the light and out in the dark, one winding up (its red ring shows), and a fire that lights.
+## eyes_off: the dark ones not hidden, to compare.
+func _eyes(b: Glimmerwick) -> void:
+	b.place_at(b.halts[1])
+	b.state = Glimmerwick.State.HALT
+	hero.global_position = b.global_position + Vector3(2.4, 0, -3.0)
+	rig.distance = 16.0
+	rig._current_distance = 16.0
+	var veils: Array[Vector4] = []
+	var kinds := ["Gristlehop", "Siltmaw", "Rustcarapace", "Hexlantern", "Mirebulb"]
+	b.radius = 5.0
+	for i in kinds.size() * 2:
+		var d := SliceContent.enemy_data(kinds[i % kinds.size()])
+		var em := ModelLibrary.build(ModelLibrary.id_for(kinds[i % kinds.size()]), d.color, d.element)
+		var at := Node3D.new()      # the model turns itself, so the way it faces is its parent's
+		seg.add_child(at)
+		at.add_child(em)
+		var dark := i >= kinds.size()
+		at.global_position = b.global_position + Vector3(-4.2 + 2.4 * (i % kinds.size()), 0, -6.6 if dark else 3.5)
+		at.rotation.y = PI
+		if dark and view == "eyes":
+			em.set_veil(1.0)
+			veils.append(Vector4(em.global_position.x, em.global_position.z, maxf(float(d.get("hit", d.radius)), 0.6) * DeepVeil.WIDE + 0.5, 1.0))
+		if dark and i == kinds.size() + 1:
+			var ring := GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.FILL, Vector2(1.6, 1.6), Color(1.0, 0.12, 0.08), Color(1.0, 0.2, 0.15, 0.3), 0.12, 0.05)
+			seg.add_child(ring)
+			ring.global_position = em.global_position + Vector3(0, 0.05, 1.8)
+			GroundFx.set_param(ring, &"progress", 0.6)
+	seg.light.veil(veils)
+	FinisherFx.ground_fire(seg, b.global_position + Vector3(-5.6, 0, 0.6), 1.6, 30.0)
+	DeepLight.fire(self, b.global_position + Vector3(-5.6, 0, 0.6), 1.6, 30.0)
 
 
 ## warden: facing the camera, warden_side, warden_back, warden_rear: up on its hind legs over you, warden_dark: every lamp
@@ -202,7 +238,10 @@ func _process(delta: float) -> bool:
 		_build()
 	if frames == 2:
 		_setup()
-	if frames < 100:
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	if frames > 40:
+		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
+	if frames < (400 if OS.get_environment("GPU") != "" else 100):      # GPU=1: a longer look, for a steadier time
 		return false
 	if clip_dir != "" and clip_n < int(float(OS.get_environment("SECONDS")) * 30.0):
 		var b := seg.beetle
@@ -217,6 +256,8 @@ func _process(delta: float) -> bool:
 		return false
 	var img := root.get_viewport().get_texture().get_image()
 	img.save_png(out_path)
+	gpu.sort()
+	print("gpu ms, median ", snappedf(gpu[gpu.size() / 2], 0.001))
 	print("saved ", out_path, " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		" tris ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	return true

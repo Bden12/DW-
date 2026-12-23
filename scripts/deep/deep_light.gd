@@ -5,7 +5,12 @@ extends Node3D
 ## edge that counts. One full-screen pass however many lamps there are; no light nodes of its own.
 
 const SHADER := "res://scripts/visuals/shaders/hush.gdshader"
-const MAX := 12              # the shader's array
+const MAX := 24              # the shader's array
+const MAX_VEILS := 16        # and that of the enemies the dark hides (step 451)
+const GROUP := &"deep_light"
+const FLAME := Color(1.0, 0.62, 0.28)
+const FLAMES := 4            # fires that cast real light; the rest only hold off the Hush
+const DYING := 0.5           # seconds a fire's circle takes to go
 
 ## Each: {node: Node3D (or null), at: Vector3, radius: float, power: float 0..1}
 var lamps: Array[Dictionary] = []
@@ -13,10 +18,13 @@ var mat: ShaderMaterial
 var grip := 0.0            # 0..1: how far the dark has closed on the player (DeepHush.grip)
 var eyes := Vector4(0, 0, 1, 0)      # x, z, radius, strength: the little you still see round you in the dark
 var _quad: MeshInstance3D
+var _fires: Array[Dictionary] = []      # {lamp, left, on: what burns, or null}
+var _veils: Array[Vector4] = []         # x, z, radius, strength 0..1
 
 
 func _init() -> void:
 	name = "DeepLight"
+	add_to_group(GROUP)
 	mat = ShaderMaterial.new()
 	mat.shader = load(SHADER)
 	mat.render_priority = Material.RENDER_PRIORITY_MIN   # before every other see-through thing: danger marks stay bright
@@ -44,6 +52,44 @@ func remove_lamp(l: Dictionary) -> void:
 			return
 
 
+## Fire is light (step 451): a circle `radius` wide at `at` for `life` seconds, a little wider than the flames. `on`: what burns, if it is
+## a node; the circle goes when it does. Outside the Lantern Deep there is no DeepLight, and this does nothing.
+static func fire(tree: SceneTree, at: Vector3, radius: float, life: float, on: Node3D = null) -> void:
+	var here := tree.get_first_node_in_group(GROUP) as DeepLight if tree != null else null
+	if here == null or here.is_queued_for_deletion():
+		return
+	var wide: float = radius + Tuning.DEEP_FIRE_REACH
+	var glow: OmniLight3D = null
+	if here._fires.filter(func(f: Dictionary) -> bool: return f.glow != null).size() < FLAMES:
+		glow = OmniLight3D.new()
+		glow.light_color = FLAME
+		glow.omni_range = wide * 1.7
+		glow.light_specular = 0.2
+		here.add_child(glow)
+		glow.global_position = at + Vector3(0, 1.1, 0)
+	here._fires.append({"lamp": here.add_lamp(on, wide, 1.0, at), "left": life, "on": on, "tied": on != null, "glow": glow})
+
+
+func burn(delta: float) -> void:
+	for i in range(_fires.size() - 1, -1, -1):
+		var f := _fires[i]
+		f.left -= delta
+		if f.left <= 0.0 or (f.tied and not is_instance_valid(f.on)):
+			remove_lamp(f.lamp)
+			if f.glow != null:
+				f.glow.queue_free()
+			_fires.remove_at(i)
+		else:
+			f.lamp.power = clampf(f.left / DYING, 0.0, 1.0)
+			if f.glow != null:
+				f.glow.light_energy = f.lamp.power * (1.6 + 0.25 * sin(f.left * 13.0) + 0.15 * sin(f.left * 29.0))
+
+
+## The enemies the dark hides this frame (DeepVeil): their bodies sink into the smoke and only what glows is left.
+func veil(list: Array[Vector4]) -> void:
+	_veils = list.slice(0, MAX_VEILS)
+
+
 static func spot(l: Dictionary) -> Vector3:
 	return (l.node as Node3D).global_position if is_instance_valid(l.node) else l.at
 
@@ -59,7 +105,8 @@ func light_at(p: Vector3) -> float:
 	return best
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	burn(delta)
 	# The nearest lamps to the camera, if there are ever more than the shader holds.
 	var use := lamps.filter(func(l: Dictionary) -> bool: return l.power > 0.01)
 	if use.size() > MAX:
@@ -74,6 +121,12 @@ func _process(_delta: float) -> void:
 		out.append(Vector4(s.x, s.z, l.radius, l.power))
 	while out.size() < MAX:
 		out.append(Vector4.ZERO)
+	var hid := _veils.duplicate()
+	while hid.size() < MAX_VEILS:
+		hid.append(Vector4.ZERO)
+	mat.set_shader_parameter(&"veils", hid)
+	mat.set_shader_parameter(&"veil_count", _veils.size())
+	mat.set_shader_parameter(&"floor_y", global_position.y)
 	mat.set_shader_parameter(&"grip", grip)
 	mat.set_shader_parameter(&"eyes", eyes)
 	mat.set_shader_parameter(&"lights", out)

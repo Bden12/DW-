@@ -166,6 +166,8 @@ func advance(delta: float, targets: Variant = null) -> void:
 				_set_field_look()
 				Sfx.play("field_arm", global_position + Vector3(0, 0.3, 0), -5.0, 1.15 if is_buff() else 1.0)
 				armed.emit(self)
+				if Enums.Status.BURN in [kind] + also:
+					DeepLight.fire(get_tree(), global_position, radius, duration, self)   # step 451: it burns you, but it is light
 		Phase.ACTIVE:
 			_affect(delta, targets)
 			GroupTactics.check_reactions(self)

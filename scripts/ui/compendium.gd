@@ -124,7 +124,8 @@ static func root(menu: MenuScreen, p: PlayerProgress) -> Array:
 		var items := section_entries(id, c)
 		var tag := ""
 		if id == "enemies":
-			tag = "%d / %d" % [CompendiumPages.met_count(p), CompendiumPages.kind_count()]
+			var lore := Bestiary.lore_total(p)
+			tag = "%d / %d met  ·  %d / %d lore" % [CompendiumPages.met_count(p), CompendiumPages.kind_count(), lore[0], lore[1]]
 		elif id != "more":
 			tag = str(items.size())
 		var sec_title: String = s.title

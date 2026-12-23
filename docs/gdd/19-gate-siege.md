@@ -68,7 +68,7 @@ then 8 s of waiting, five times. Now:
   wave's biggest walking group comes last down its lane with a green sap orb over it and a message naming the lane.
   Slay it before it leaks: `SIEGE_BOUNTY_SAP` (15) sap and its lane's rot cache uses the better table even if the
   lane leaked (`bounty_lanes`).
-- Not built: a boon/bane pick between waves (Infernal Hordes' offers): a new menu and data, left for a later step.
+- Not built: a boon/bane pick between waves (Infernal Hordes' offers): planned in [PLAN-siege-offers](../PLAN-siege-offers.md).
   Untested by eye and unbalanced; the bot builds no wards in Saltmere and still has to win (smoke).
 
 **Step 130: region 2's Blight Siege** reuses all of this through the `RegionDef` siege slot (waves, lanes, phase elites, heart,
@@ -319,7 +319,8 @@ Same bot; medians, range in brackets; expected build unless named.
 - Lanes no longer jam: 0 walkers in a typical win, 2 at most, against 7 / 16 / 20 before.
 - Every case is won; on Hard 20 of 22 runs within two tries (12 of 13 with the expected build on the first). The Lockdown on Hard has the least room left.
 - **Kept on purpose:** Gloamfen hurts far more than its neighbours (107% of max HP in the waves on Normal, against 26% and 21%), much of it poison. The owner chose to leave the siege's poison as it is (23 Dec 2026): don't propose a cut again in a balance pass.
-- Still open: Gloamfen's Hard siege leaves over 200 sap with nothing to buy.
+- Gloamfen's Hard siege leaves the bot over 200 sap, but the bot never buys a tier 3 fork (50 sap each, five plinths): measure again with forks before
+  calling it a surplus (`docs/PLAN-siege-offers.md`, row O3).
 
 ## Build plan (for the steps in the roadmap)
 1. **Step A: the siege core.**

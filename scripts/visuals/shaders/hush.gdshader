@@ -9,8 +9,11 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shad
 
 uniform sampler2D screen : hint_screen_texture, filter_nearest, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
-uniform vec4 lights[12];          // x, z, radius, strength 0..1
+uniform vec4 lights[24];          // x, z, radius, strength 0..1
 uniform int light_count = 0;
+uniform vec4 veils[16];           // x, z, radius, strength 0..1: enemies the dark hides (step 451)
+uniform int veil_count = 0;
+uniform float floor_y = 0.0;
 uniform float grip : hint_range(0.0, 1.0) = 0.0;      // the dark closing on you: the edge of the screen
 uniform vec4 eyes = vec4(0.0, 0.0, 1.0, 0.0);         // x, z, radius, strength: what you make out round your own feet
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
@@ -46,6 +49,13 @@ void fragment() {
 	float deep = smoothstep(-1.0, -7.0, inside);
 	float own = smoothstep(eyes.z, eyes.z * 0.15, distance(w.xz, eyes.xy)) * eyes.w;
 	vec3 haze = hush_color * (0.09 + 0.36 * smoothstep(0.36, 0.78, smoke) * (0.6 + 0.8 * fbm(q * 4.1 + warp * 5.0 - vec2(t * 2.0, 0.0)))) * mix(1.0, 0.22, deep);
+	// A hidden enemy: its body, off the floor, goes into the smoke. What glows (its eyes) still shows; close to your feet you half see it.
+	float hid = 0.0;
+	for (int i = 0; i < veil_count; i++) {
+		hid = max(hid, smoothstep(veils[i].z, veils[i].z * 0.75, distance(w.xz, veils[i].xy)) * veils[i].w);
+	}
+	hid *= smoothstep(0.03, 0.15, w.y - floor_y) * (1.0 - 0.6 * own);
+	cold *= 1.0 - 0.93 * hid;
 	vec3 hush = mix(cold * mix(mix(1.0, 0.5, deep), 2.6, own) + haze * 0.6, col * 0.7, glows);
 	float rim = smoothstep(1.4, 0.0, abs(inside + 0.25)) * smoothstep(0.40, 0.75, smoke) * smoothstep(0.25, 0.8, fbm(q * 5.3 + warp * 4.0));
 	hush += rim_color * rim * 0.34;
