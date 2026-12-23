@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""ShardFall foley (step 412): combat sounds layered from real CC0 recordings plus the forge's synthesis.
+
+The recordings (docs/audio/README.md "Recordings") sit outside the repo, in SF_SOUND_SOURCES (default
+D:/CLAUDESF/sound-sources); foley_slice.py cuts them into single events and writes catalogue.json.
+Only the finished, layered sounds are baked into assets/audio/sfx.
+
+Each sound has ONE job in the mix, so six at once still read as one blow:
+  swing_*   air, 250 Hz up, gone by the moment of contact
+  hit_*     the lead: the snap and the body of the blow, 80 Hz - 8 kHz, loudest in its first 60 ms
+  impact_*  what was struck: a material colour just behind the snap, no low end of its own
+  impact_heavy  only weight: 40-200 Hz, nothing above
+  crit_ring only sparkle, above 2.5 kHz
+  kill      the body's end: starts 70 ms late, after the blow that caused it
+"""
+import json
+import os
+
+import numpy as np
+import soundfile as sf
+from scipy import signal
+
+SR = 48000
+SRC = os.environ.get("SF_SOUND_SOURCES", "D:/CLAUDESF/sound-sources")
+_cat = None
+_files = {}
+
+
+def catalogue():
+    global _cat
+    if _cat is None:
+        _cat = json.load(open(os.path.join(SRC, "catalogue.json"), encoding="utf-8"))
+    return _cat
+
+
+def _load(p):
+    if p not in _files:
+        x, sr = sf.read(os.path.join(SRC, p), always_2d=True)
+        x = x[:, int(np.argmax(np.abs(x).max(0)))]
+        if sr != SR:
+            g = np.gcd(sr, SR)
+            x = signal.resample_poly(x, SR // g, sr // g)
+        _files[p] = (x, sr)
+    return _files[p]
+
+
+def pool(*pats, cen=(0, 1e9), dur=(0, 9), lo=(0, 1), top=None, clip=True):
+    """Events whose path holds one of `pats`, within the given ranges. top: keep only events within
+    that many dB of their file's loudest (a session's real blows, not its handling noise)."""
+    ev = [e for e in catalogue() if any(s in e["p"] for s in pats)]
+    if top is not None:
+        peak = {}
+        for e in ev:
+            peak[e["p"]] = max(peak.get(e["p"], -200), e["db"])
+        ev = [e for e in ev if e["db"] >= peak[e["p"]] - top]
+    ev = [e for e in ev if cen[0] <= e["cen"] <= cen[1] and dur[0] <= e["dur"] <= dur[1]
+          and lo[0] <= e["lo"] <= lo[1] and (clip or e["clip"] < 4)]
+    if not ev:
+        raise ValueError("no takes for %s" % (pats,))
+    return ev
+
+
+def _f(kind, x, f, order=4):
+    return signal.sosfilt(signal.butter(order, f, kind, fs=SR, output="sos"), x)
+
+
+def take(e, n, pitch=1.0, hp=60, lp=None, length=None, tau=None, lead=0.0015):
+    """One recorded event: cut, lined up on its attack, pitched, filtered, shaped, peak 1."""
+    x, sr = _load(e["p"])
+    a = int(e["a"] * SR / sr)
+    b = int(e["b"] * SR / sr) if length is None else a + int(length * pitch * SR)
+    s = x[max(0, a - 480):min(len(x), b)].copy()
+    s = _f("high", s, hp)
+    if lp:
+        s = _f("low", s, lp)
+    if pitch != 1.0:
+        s = np.interp(np.arange(0, len(s) - 1, pitch), np.arange(len(s)), s)
+    k = int(0.35 * SR) if len(s) > 0.35 * SR else len(s)
+    on = int(np.argmax(np.abs(s[:k]) > 0.3 * np.abs(s[:k]).max()))
+    s = s[max(0, on - int(lead * SR)):]
+    m = min(int(0.02 * SR), len(s) // 3)
+    s[-m:] *= np.linspace(1, 0, m) ** 2
+    if tau:
+        s *= np.exp(-np.arange(len(s)) / SR / tau)
+    o = np.zeros(n)
+    s = s[:n]
+    o[:len(s)] = s
+    return o / (np.abs(o).max() + 1e-9)
+
+
+class Picker:
+    """Deals takes so the variants of one sound never share a recording while there are enough."""
+
+    def __init__(self, name, variant):
+        import zlib
+        self.v, self.seed, self.k = variant, zlib.crc32(name.encode()), 0
+
+    def __call__(self, ev):
+        self.k += 1
+        order = np.random.default_rng(self.seed + self.k).permutation(len(ev))
+        return ev[int(order[self.v % len(ev)])]
+
+
+def snap(x, amount=0.8):
+    """Transient shaping: lifts the attack over the body, so a blow reads as a hit and not a thud."""
+    a = np.abs(x)
+    fast = _f("low", a, 220, 1)
+    slow = _f("low", a, 18, 1)
+    g = 1 + amount * np.clip((fast - slow) / (slow + 0.08 * a.max()), 0, 2.5)
+    return x * g
+
+
+def glue(x, drive=1.6):
+    """Bus saturation: layers squeezed together until they are one object, peaks rounded off."""
+    x = x / (np.abs(x).max() + 1e-9)
+    return np.tanh(drive * x) / np.tanh(drive)
+
+
+def peak_mid(x, f, db):
+    """A broad lift around f: the chest of a shot, where small speakers can still play it."""
+    b = _f("low", _f("high", x, f / 1.6, 1), f * 1.6, 1)
+    return x + (10 ** (db / 20) - 1) * b
+
+
+def heard_db(x, win=0.05):
+    """Loudness as the ear weighs it (roughly A-weighting): deep bass counts for little."""
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1 / SR) + 1e-9
+    a = 1.2589 * 12194.0 ** 2 * f ** 4 / ((f ** 2 + 20.6 ** 2) * np.sqrt((f ** 2 + 107.7 ** 2) * (f ** 2 + 737.9 ** 2)) * (f ** 2 + 12194.0 ** 2))
+    y = np.fft.irfft(X * a, len(x))
+    w = min(int(win * SR), len(y))
+    return 10 * np.log10(np.convolve(y * y, np.ones(w) / w, mode="valid").max() + 1e-12)
+
+
+def blade(cen=(0, 1e9)):
+    return pool("Sword Katana Blade", "Sabre Katana Blade", "Sabre Norse Sword Blade", "Katana Blade on Blade", cen=cen, dur=(0.1, 0.6), top=14)
+
+
+PILOT = ["swing_longblade", "swing_twinblades", "swing_warhammer", "swing_spear", "swing_gauntlets",
+         "hit_longblade", "hit_twinblades", "hit_warhammer", "hit_spear", "hit_gauntlets",
+         "hit_handcannon", "hit_rifle", "hit_scattergun", "fire_handcannon", "fire_rifle", "fire_scattergun",
+         "impact_flesh", "impact_shell", "impact_spirit", "impact_earth", "impact_heavy",
+         "block", "parry", "crit_ring", "hurt", "kill"]
+
+
+# How loud each is to the ear (heard_db), by its role: the blow leads, air and colour stay under it.
+# Steps 50-52 matched raw RMS, which deep bass fills: hits came out 10 dB quieter to the ear than swings.
+HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "hit_gauntlets": -10.5, "hit_warhammer": -9.0,
+         "hit_handcannon": -11.0, "hit_rifle": -11.5, "hit_scattergun": -10.5,
+         "fire_handcannon": -11.0, "fire_rifle": -10.5, "fire_scattergun": -9.5,
+         "impact_flesh": -12.5, "impact_shell": -11.5, "impact_spirit": -12.5, "impact_earth": -12.0, "impact_heavy": -24.0,
+         "block": -10.0, "parry": -7.5, "crit_ring": -12.0, "hurt": -9.5, "kill": -10.0,
+         "swing_warhammer": -13.0}   # other swings: -14.5
+
+
+def combat(F, rng, name, variant):
+    """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
+    pick = Picker(name, variant)
+    j = F.jit(rng)
+    add, n = F.add, int(1.2 * SR)
+    o = np.zeros(n)
+
+    def lay(ev, gain, at=0.0, **k):
+        k["pitch"] = k.get("pitch", 1.0) * rng.uniform(0.96, 1.04)
+        add(o, take(pick(ev), n, **k), at, gain * rng.uniform(0.9, 1.1))
+
+    kind, _, what = name.partition("_")
+    punches = lambda **k: pool("punches/", **k)
+    if kind == "swing":
+        # Real blades through air (their wind rumble cut away), a shaped rush under the heavy ones. `peak`
+        # is just before the family's real contact (MoveSets.TIME x CONTACT), so the blow lands as the air passes.
+        src, pitch, length, peak, air = {
+            "longblade": (("Katana Swing", "Sabre Swing"), 1.15, 0.24, 0.12, (0.35, 500, 2600)),
+            "twinblades": (("Dagger Swing", "Seax Swing"), 1.35, 0.14, 0.065, (0.25, 800, 4200)),
+            "warhammer": (("Axe Swing",), 0.55, 0.55, 0.35, (0.9, 160, 800)),
+            "spear": (("Spear Swing",), 1.1, 0.19, 0.13, (0.3, 600, 3000)),
+            "gauntlets": (("Dagger Swing", "Axe Swing"), 0.8, 0.15, 0.075, (0.7, 300, 1500)),
+        }[what]
+        m = int(length * SR)
+        add(o, swing_take(pick, src, pitch * rng.uniform(0.94, 1.06), length, peak))
+        add(o, F._swing(rng, length, air[1], j(air[2]), 1.0, peak / length, 2.4, 0.12)[:m], 0.0, air[0])
+        if what == "warhammer":
+            add(o, F.norm(F.lp(F.pink(rng, m), 260, 2)) * F.bell(m, peak / length, 2.4), 0.0, 0.4)
+        return o
+    if name == "hit_longblade":
+        # A cut that lands: the edge's bright bite, a wet split under it, the thump of a body, and
+        # a short breath of the blade itself.
+        lay(blade((3000, 9000)), 0.7, pitch=0.86, hp=1400, tau=0.05)
+        lay(pool("Sabre Draw Fast", "Sabre Sheath Fast", dur=(0.1, 0.5), top=16), 0.55, pitch=1.1, hp=1800, tau=0.05, length=0.16)
+        lay(punches(cen=(900, 2100)), 0.8, pitch=1.05, hp=150, tau=0.08)
+        lay(pool("splatter/", "wood_cracking", top=16), 0.4, 0.006, pitch=0.9, hp=700, tau=0.05)
+        add(o, F.thump(n, j(240), j(120), 0.05, 0.01, 1.8), 0.0, 0.3)
+    elif name == "hit_twinblades":
+        for at, g in ((0.0, 1.0), (j(0.058, 0.15), 0.5)):
+            lay(pool("Dagger Katana", "Dagger Norse", "Dagger Spear Blade on Blade", top=14), 0.5 * g, at, pitch=1.05, hp=2200, tau=0.025)
+            lay(pool("Dagger Sheath Fast", "splatter/", dur=(0.05, 0.4), top=16), 0.5 * g, at, pitch=1.15, hp=1200, tau=0.03, length=0.1)
+            lay(punches(cen=(900, 2100)), 0.75 * g, at, pitch=1.4, hp=180, tau=0.04)
+    elif name == "hit_warhammer":
+        # A ton of iron: a blunt smack, something breaking, the head's dull clank, the ground taking it.
+        lay(punches(lo=(0.45, 0.8), cen=(500, 2100)), 1.0, pitch=0.7, hp=95, tau=0.17)
+        lay(pool("wood_slam", "metal_slam", "wood_hammer"), 1.0, pitch=0.72, hp=130, tau=0.13)
+        lay(pool("Mace Axe", "Mace Seax", top=12), 0.32, pitch=0.42, hp=250, lp=5000, tau=0.09)
+        lay(pool("wood_breaking", "wood_cracking", "splatter/", top=14), 0.55, 0.008, pitch=0.62, hp=400, tau=0.09)
+        lay(pool("wood_falling", "misc_07"), 0.22, j(0.13), pitch=0.6, hp=200, lp=4000, length=0.35)
+        add(o, F.thump(n, j(150), j(58), 0.12, 0.018, 2.4), 0.0, 0.34)
+    elif name == "hit_spear":
+        # The point drives in, "thuk", and the shaft shivers.
+        lay(pool("Spear Spear Blade on Haft", "Seax Spear Blade on Haft", "Dagger Spear Blade on Haft", top=12), 1.0, pitch=0.72, hp=180, tau=0.07)
+        lay(punches(cen=(500, 1500)), 0.55, pitch=1.2, hp=150, tau=0.05)
+        lay(pool("wet_squish/", dur=(0.05, 1), top=14), 0.45, 0.01, hp=500, length=0.14, tau=0.06)
+        lay(pool("Spear Spear Haft on Haft", top=12), 0.25, 0.012, pitch=0.8, hp=200, lp=3500, tau=0.1)
+    elif name == "hit_gauntlets":
+        # Knuckles: the real punch leads and nothing gets in its way; a plate knocks on it.
+        lay(punches(cen=(700, 2100)), 1.0, hp=110, tau=0.12)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.55, pitch=1.35, hp=350, tau=0.05)
+        lay(pool("shield_blocks/"), 0.32, pitch=0.9, hp=600, tau=0.035)
+        add(o, F.thump(n, j(230), j(105), 0.045, 0.01, 1.9), 0.0, 0.35)
+    elif name in ("hit_handcannon", "hit_rifle", "hit_scattergun"):
+        # A round striking a body: a slap and a puff of what it hit, no second gunshot.
+        if name == "hit_scattergun":
+            for i in range(5):
+                lay(punches(cen=(900, 2100)), rng.uniform(0.4, 0.9), 0.0 if i == 0 else rng.uniform(0.012, 0.085), pitch=j(1.0, 0.3), hp=130, tau=0.04)
+            lay(pool("splatter/", top=16), 0.5, 0.01, hp=900, tau=0.06)
+        else:
+            rifle = name == "hit_rifle"
+            lay(punches(cen=(900, 2100)), 1.0, pitch=1.45 if rifle else 0.85, hp=190 if rifle else 120, lp=None if rifle else 5000, tau=0.035 if rifle else 0.09)
+            if rifle:   # the round's own crack going by
+                lay(pool("Crossbow Shoot", top=12), 0.5, hp=2500, tau=0.02)
+            lay(pool("splatter/", "wood_cracking", top=14), 0.55, pitch=1.1 if rifle else 0.8, hp=1000, tau=0.03)
+            lay(pool("wet_towel/", dur=(0.2, 1)), 0.4, 0.006, pitch=1.2, hp=400, tau=0.05)
+    elif kind == "fire":
+        # A real shot, close, with a tail from the same gun further off; then its action.
+        near, far, pitch, tau, sub = {
+            "handcannon": (("A_42P", "V_27P"), ("A_34P", "V_22P"), 0.92, 0.09, 0.2),
+            "rifle": (("M_21P", "D_32P"), ("M_26P", "B_16P", "D_24P"), 1.04, 0.08, 0.14),
+            "scattergun": (("N_30P", "O_21P", "K_22P"), ("N_26P", "K_17P"), 0.78, 0.17, 0.3)}[what]
+        lay(pool(*near, top=7), 1.0, pitch=pitch, hp={'handcannon': 110, 'rifle': 150, 'scattergun': 80}[what], length=0.5, tau=tau)
+        lay(pool(*far, top=7), 0.4, 0.004, pitch=pitch, hp=140, length=0.8, tau=0.24)
+        add(o, F.thump(n, j(170), j(58), 0.08, 0.014, 2.6), 0.0, sub)
+        o = glue(peak_mid(o, 420 if what == 'scattergun' else 750, 5.0), 2.2)
+        act = pool("Crossbow Place Bolt", "Crossbow Set Nut", "lock_open", "metal_close", top=16)
+        if what != "handcannon":
+            t = j(0.34 if what == "rifle" else 0.4)
+            lay(act, 0.2, t, hp=400, length=0.12)
+            lay(act, 0.26, t + j(0.11), pitch=1.1, hp=400, length=0.12)
+        return o
+    elif name == "impact_flesh":
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, hp=220, lp=4200, tau=0.08, pitch=1.1)
+        lay(pool("wet_squish/", dur=(0.05, 1), top=14), 0.7, 0.012, hp=350, lp=5000, length=0.2, tau=0.09)
+    elif name == "impact_shell":
+        # Hard plate: a hollow knock with a dull metal edge, a chip skittering off.
+        lay(pool("shield_blocks/"), 0.9, hp=350, tau=0.09)
+        lay(pool("Mace Spear Haft", "Axe Spear Haft on Haft", top=12), 0.6, pitch=0.85, hp=400, tau=0.06)
+        lay(pool("Mace Sabre", "Mace Katana", top=10), 0.35, pitch=0.7, hp=1200, tau=0.1)
+        lay(pool("wood_falling", "misc_12", "misc_11"), 0.2, j(0.09), pitch=1.3, hp=1500, length=0.2)
+    elif name == "impact_spirit":
+        # Nothing solid: the blow passes through glassy cold, a breath sucked after it.
+        lay(pool("ice_shatter/"), 0.6, pitch=0.6, hp=900, tau=0.1)
+        for f in (1318.5, 1760.0, 2637.0):
+            add(o, F.glass(rng, n, f * rng.uniform(0.99, 1.01), 0.13, 1.0, 0.004), rng.uniform(0, 0.03), 0.22)
+        add(o, F.sweep_band(rng, n, 2600, 600, 2.0, F.env(n, 0.05, 0.09), src=F.pink(rng, n)), 0.01, 0.5)
+    elif name == "impact_earth":
+        lay(pool("wood_hammer", "wood_hit_05", "wood_hit_07", "wood_close"), 0.9, pitch=0.75, hp=180, lp=3500, tau=0.07)
+        lay(pool("wood_cracking", "wood_breaking", top=14), 0.5, 0.004, pitch=0.7, hp=600, tau=0.06)
+        add(o, F.particles(rng, n, 0.03, 0.22, 26, 700, 3800, 0.0008, 0.004, front=1.4), 0.0, 0.4)
+    elif name == "impact_heavy":
+        lay(punches(lo=(0.85, 1)), 0.8, pitch=0.7, hp=38, lp=230, tau=0.2)
+        lay(pool("cannon_01", "cannon_04", "bang_01"), 0.45, pitch=0.6, hp=38, lp=260, length=0.5, tau=0.16)
+        add(o, F.thump(n, j(115), j(44), 0.17, 0.02, 2.2), 0.0, 0.9)
+        return F.lp(o, 420, 2)
+    elif name == "block":
+        # The shield takes it: a real blow on a shield, wood and leather behind it, your arm giving.
+        lay(pool("shield_blocks/"), 0.85, pitch=0.85, hp=160, tau=0.13)
+        lay(pool("Haft on Hilt", "Spear Sabre Haft on Blade", top=12), 0.5, pitch=0.75, hp=300, tau=0.1)
+        lay(pool("wood_slam", "wood_hammer"), 0.7, pitch=0.9, hp=90, tau=0.09)
+        add(o, F.thump(n, j(200), j(100), 0.06, 0.012, 1.8), 0.0, 0.25)
+    elif name == "parry":
+        # The best sound in the game: real steel meeting steel, ringing on in the music's key.
+        lay(pool("Sabre Norse Sword Blade", "Norse Sword Katana", "Spear Norse Sword Blade", dur=(0.22, 1), top=9), 1.0, hp=700, length=0.55, tau=0.24)
+        lay(pool("shield_blocks/"), 0.4, hp=250, tau=0.05)
+        for f, g in ((1174.66, 0.26), (1760.0, 0.24), (2349.3, 0.14)):
+            add(o, F.glass(rng, n, f, 0.3, 0.8, 0.002), 0.004, g)
+        add(o, F.sweep_band(rng, n, 5000, 900, 1.0, F.env(n, 0.004, 0.09), src=F.pink(rng, n)), 0.0, 0.18)
+        return o
+    elif name == "crit_ring":
+        lay(blade((4500, 9000)), 0.7, pitch=1.15, hp=2600, length=0.4, tau=0.12)
+        for i, f in enumerate((2349.3, 3520.0)):
+            add(o, F.glass(rng, n, f, 0.16, 0.7, 0.001), 0.012 * i, 0.3)
+        return F.hp(o, 1900, 2)
+    elif name == "hurt":
+        # You: a blow heard from inside, dull and close, cloth and breath, your creature's own "hff".
+        lay(punches(lo=(0.6, 1)), 0.95, pitch=0.9, hp=60, lp=5000, tau=0.13)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.6, hp=250, tau=0.08)
+        add(o, F.grunt(rng, n, j(330, 0.08), j(0.13, 0.12)), 0.035, 0.42)
+    elif name == "kill":
+        # Falls after the blow: the last breath of it, the body dropping, shards let go.
+        t0 = 0.07
+        lay(pool("splatter/", "wood_breaking", top=12), 0.6, t0, pitch=0.8, hp=500, length=0.2, tau=0.1)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.95, t0 + j(0.03), pitch=0.8, hp=90, tau=0.2)
+        add(o, F.thump(n, j(150), j(65), 0.1, 0.02, 2.0), t0 + 0.02, 0.22)
+        add(o, F.sweep_band(rng, n, 700, 3200, 1.1, F.env(n, 0.09, 0.16), src=F.pink(rng, n)), t0 + 0.03, 0.3)
+        for k in range(int(rng.integers(4, 7))):
+            f = (1174.66, 1760.0, 2349.3, 2637.0, 3520.0)[int(rng.integers(5))]
+            add(o, F.glass(rng, int(0.5 * SR), f, rng.uniform(0.08, 0.18), 0.6), t0 + 0.06 + 0.05 * k * rng.uniform(0.7, 1.3), rng.uniform(0.08, 0.17))
+        return o
+    else:
+        raise KeyError(name)
+    return glue(snap(o), 1.7)
+
+
+def swing_take(pick, src, pitch, length, peak):
+    """A recorded swing: the takes are mostly wind rumble, so cut below 250 Hz and find the pass itself."""
+    ev = []
+    for p in sorted({e["p"] for e in catalogue() if any(s in e["p"] for s in src)}):
+        x, _ = _load(p)
+        y = _f("high", x, 250)
+        h = int(0.01 * SR)
+        e = 20 * np.log10(np.sqrt((y[:len(y) // h * h].reshape(-1, h) ** 2).mean(1)) + 1e-7)
+        for k in signal.find_peaks(e, height=e.max() - 12, distance=30, prominence=8)[0]:
+            ev.append((p, k * h))
+    p, c = pick(ev)
+    y = _f("high", _load(p)[0], 250)
+    a0 = c - int(peak * pitch * SR)
+    s = y[max(0, a0):c + int((length - peak) * pitch * SR) + 480]
+    s = np.pad(s, (max(0, -a0), 0))
+    s = np.interp(np.arange(0, len(s) - 1, pitch), np.arange(len(s)), s)
+    m = int(length * SR)
+    s = np.pad(s, (0, max(0, m - len(s))))[:m]
+    t = np.arange(m) / SR
+    s *= np.where(t < peak, (t / peak) ** 1.6, np.cos(0.5 * np.pi * np.clip((t - peak) / (length - peak), 0, 1)) ** 1.5)
+    return s / (np.abs(s).max() + 1e-9)

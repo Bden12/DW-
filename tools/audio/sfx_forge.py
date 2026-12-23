@@ -29,6 +29,10 @@ import numpy as np
 import soundfile as sf
 from scipy import signal
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import foley  # noqa: E402  (recordings layered with this file's synthesis)
+
+FOLEY = os.environ.get("SF_FOLEY", "1") == "1"   # 0 = the pure synthesis of steps 50-52
 SR = 48000
 VARIANTS = 5
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -1595,7 +1599,9 @@ def target_loudness(name):
 
 def render(name, variant):
     rng = np.random.default_rng(zlib.crc32(name.encode()) * 31 + variant * 7919 + 17)
-    if name.startswith("step_"):
+    if FOLEY and name in foley.PILOT:
+        x = room(rng, norm(foley.combat(sys.modules[__name__], rng, name, variant)), 0.08 if name.startswith(("hit", "impact", "swing")) else 0.16, 0.07)
+    elif name.startswith("step_"):
         x = footstep(rng, name[5:])
     elif name in ("whoosh", "whoosh_heavy"):
         x = whoosh(rng, name == "whoosh_heavy")
@@ -1622,7 +1628,10 @@ def render(name, variant):
         x = sat(norm(x), 1.15)   # round 3: cleaner (was 1.3)
         x = room(rng, x, 0.09 if name.startswith(("hit", "impact")) else 0.14, 0.1)
     x = finish(x)
-    x *= 10 ** ((target_loudness(name) - short_rms_db(x)) / 20)
+    if FOLEY and name in foley.PILOT:
+        x *= 10 ** ((foley.HEARD.get(name, -14.5) - foley.heard_db(x)) / 20)
+    else:
+        x *= 10 ** ((target_loudness(name) - short_rms_db(x)) / 20)
     if np.max(np.abs(x)) > 0.97:
         x = 0.97 * np.tanh(x / 0.97)   # a soft ceiling rather than squashing it all
     return x.astype(np.float32)

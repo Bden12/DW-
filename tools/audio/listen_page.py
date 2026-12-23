@@ -97,9 +97,22 @@ def get(kind, name, v, args, pitch=1.0):
     return resample(x, int(len(x) / pitch)) if pitch != 1.0 else x
 
 
-def mix(events, length, rng):
+def mix(events, length, rng, duck=False):
+    """An event is (time, sound, dB[, 1]). The 1 marks a lead sound (your blow, a parry, you being hurt).
+    duck: the proposed mix, where lead sounds push everything else down 8 dB for a moment."""
+    if duck:
+        lead = mix([e for e in events if len(e) > 3], length, rng)
+        rest = mix([e for e in events if len(e) == 3], length, rng)
+        a = np.abs(lead)
+        hold = np.maximum.reduceat(a, np.arange(0, len(a), 480))
+        env, y = np.zeros(len(hold)), 0.0
+        for i, v in enumerate(hold):
+            y = max(v, y * np.exp(-0.01 / 0.12))
+            env[i] = y
+        g = 10 ** (-8 * np.clip(env / 0.25, 0, 1) / 20)
+        return lead + rest * np.interp(np.arange(len(a)), np.arange(len(g)) * 480, g)
     o = np.zeros(int(length * SR))
-    for t, x, db in events:
+    for t, x, db, *_ in events:
         if x is None:
             continue
         s = int(t * SR)
@@ -142,6 +155,9 @@ def sequence(kind, row, args, rng):
         return hazard_cycle(kind, row[6:], args, rng)
     if row.startswith("scene:"):
         sc, length = SCENES[row[6:]]
+        if isinstance(sc[1], str):
+            ev = combat_scene(kind, args, *sc[1:])
+            return ev, max(e[0] for e in ev) + 1.3
         return [(t, get(kind, n, v, args, p), db) for t, n, v, db, p in sc[1]], length
     name = row
     if kind == "old" and get(kind, name, 0, args) is None:
@@ -157,6 +173,11 @@ def sequence(kind, row, args, rng):
 
 # (label, [(time, sound, variant, dB, pitch)]), length. Volumes and pitches as the game's code plays them.
 SCENES = {
+    "duel_sword": (("A whole fight, longblade: walk in, combo, block, parry, get hit, burn it, finish it", "fight", "longblade", "flesh"), 12.6),
+    "duel_hammer": (("A whole fight, warhammer against a shelled enemy", "fight", "warhammer", "shell"), 15.5),
+    "duel_daggers": (("A whole fight, twinblades", "fight", "twinblades", "flesh"), 11.6),
+    "duel_guns": (("Gunfight: handcannon, rifle, scattergun, with enemies pressing in", "guns"), 13.0),
+    "struck": (("The same longblade on four enemies: flesh, shell, spirit, stone", "struck"), 6.4),
     "menu": (("Using a menu: move down a list, pick, move, back out",
               [(0.1 + 0.19 * i, "ui_move", i, -8, 1.0) for i in range(5)] + [(1.45, "ui_confirm", 0, -6, 1.0)]
               + [(2.3 + 0.19 * i, "ui_move", i + 1, -8, 1.0) for i in range(4)] + [(3.4, "ui_back", 1, -6, 1.0)]
@@ -186,6 +207,64 @@ SCENES = {
     "pup": (("Spout Pup: it spits a gob of water, the gob lands",
              [(0.1 + 2.4 * i + d, n, i, 0, 1.0) for i in range(3) for d, n in ((0, "pup_spit"), (1.15, "pup_splash"))]), 7.4),
 }
+
+
+def blow(ev, t, c, kind, args, fam, i, mat="flesh", pitch=1.0, heavy=False, crit=False, kill=False, swing=-9):
+    """One melee blow as the game layers it: "old" at today's volumes, "new" at the proposed ones."""
+    N = kind == "new"
+    g = lambda name, v, p=1.0: get(kind, name, v % 5, args, p)
+    ev.append((t, g("swing_" + fam, i, pitch), swing))
+    ev += [(t + c, g("hit_" + fam, i, pitch), -2, 1), (t + c + (0.006 if N else 0), g("impact_" + mat, i), -5 if N else -7, 1)]
+    if heavy:
+        ev += [(t, g("whoosh_heavy", i, 0.85), -20 if N else -14), (t + c, g("impact_heavy", i), -7 if N else -5, 1)]
+    if crit:
+        ev.append((t + c + (0.02 if N else 0), g("crit_ring", i), -7, 1))
+    if kill:
+        ev.append((t + c, g("kill", i), -3, 1))
+
+
+def combat_scene(kind, args, what, fam="", mat=""):
+    ev, N = [], kind == "new"
+    g = lambda name, v, p=1.0: get(kind, name, v % 5, args, p)
+    semis = lambda s: 2 ** (s / 12)
+    if what == "struck":
+        for i, m in enumerate(("flesh", "shell", "spirit", "earth")):
+            for k in range(2):
+                blow(ev, 0.1 + i * 1.55 + k * 0.55, 0.11, kind, args, "longblade", i * 2 + k, m, semis(k))
+        return ev
+    if what == "guns":
+        t = 0.2
+        for gun, shots, gap, fly in (("handcannon", 6, 0.36, 0.05), ("rifle", 4, 0.78, 0.06), ("scattergun", 4, 0.64, 0.05)):
+            for i in range(shots):
+                ev += [(t, g("fire_" + gun, i), -6, 1), (t + fly, g("hit_" + gun, i), -4 if N else -2), (t + fly, g("impact_" + ("shell" if gun == "rifle" else "flesh"), i), -7)]
+                if i == shots - 1:
+                    ev.append((t + fly, g("kill", i), -3, 1))
+                t += gap
+            t += 0.8
+        for i, at in enumerate((1.4, 3.0, 5.1, 8.0, 9.9)):
+            ev.append((at, g("whoosh", i, 0.85), -8))
+        ev += [(5.35, g("hurt", 0), -1, 1), (0.9, g("step_grass", 2), -6), (3.4, g("step_grass", 5), -6), (3.75, g("step_grass", 1), -6)]
+        return ev
+    # The game's own timings: time between hits, contact, the finisher's contact, hits in the combo.
+    gap, c, fc, hits = {"longblade": (0.34, 0.134, 0.19, 4), "twinblades": (0.18, 0.076, 0.16, 6),
+                        "warhammer": (0.6, 0.386, 0.45, 3)}[fam]
+
+    def combo(t, first, n, crit=-1, kill=False):
+        for i in range(n):
+            fin = i == hits - 1
+            blow(ev, t, fc if fin else c, kind, args, fam, i + first, mat, semis(-2 if fin else i),
+                 heavy=fin or fam == "warhammer", crit=i == crit, kill=kill and i == n - 1)
+            t += gap * (1.6 if fin else 1.0)
+        return t
+    ev += [(0.1 + 0.34 * i, g("step_grass", i), -4) for i in range(4)]
+    t = combo(1.5, 0, hits, crit=hits - 1) + 0.35
+    ev += [(t, g("whoosh", 1, 0.8), -9), (t + 0.3, g("block", 0), -3, 1)]          # it swings back: you block
+    ev += [(t + 1.0, g("whoosh", 2, 0.8), -9), (t + 1.3, g("parry", 0), 0, 1)]     # and parry
+    t = combo(t + 1.75, 2, hits - 1, crit=1) + 0.1
+    ev += [(t, g("whoosh_heavy", 0), -6), (t + 0.32, g("hurt", 1), -1, 1)]
+    ev += [(t + 0.75 + 0.32 * i, g("step_grass", i + 4), -4) for i in range(2)]
+    combo(t + 1.5, 1, hits, crit=hits - 1, kill=True)
+    return ev
 
 
 # floor_hazard.gd's timings and the dB each phase plays its sound at.
@@ -231,8 +310,12 @@ def label(row):
 def group(row):
     if row.startswith("now:"):
         return "Already in the game, never judged"
+    if row.startswith("scene:duel"):
+        return "Whole fights"
     if row.startswith("scene:"):
         return "In context"
+    if row in ("block", "parry", "hurt", "kill", "crit_ring"):
+        return "The big moments"
     if row in F.UI:
         return "Menu sounds"
     if row in F.STATUS:
@@ -280,7 +363,7 @@ def main():
         r["now"] = now
         for kind in ("old", "new"):
             s = None if now and kind == "new" else sequence(kind, row[4:] if now else row, args, rng)
-            r[kind] = write_mp3(mix(s[0], s[1], rng), os.path.join(args.out, "audio", "%s_%s.mp3" % (rid, kind)), tmp) if s else None
+            r[kind] = write_mp3(mix(s[0], s[1], rng, kind == "new" and row.startswith("scene:")), os.path.join(args.out, "audio", "%s_%s.mp3" % (rid, kind)), tmp) if s else None
         rows.append(r)
         print("%-24s old %s" % (row, "yes" if r["old"] else "none"))
     os.remove(tmp)
