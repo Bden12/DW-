@@ -523,7 +523,7 @@ func _on_interact(p: PlayerController) -> void:
 		return
 	if i is Vendor:
 		if i.vendor_id == &"shardkeeper":
-			GameMenus.open_shardkeeper(menu, p)
+			GameMenus.open_shardkeeper(menu, p, self)
 		elif i.vendor_id == &"forge":
 			GameMenus.open_forge(menu, p)
 		elif i.vendor_id == &"evolution":

@@ -22,6 +22,8 @@ const FAMILY_NAMES := ["Power", "Ward", "Focus", "Haste", "Resist", "Keen", "Lee
 ## Step 169 (B11): a GLASS chip: a bigger upside (Tuning.GLASS_CHIP_VALUES) and extra damage taken. Only
 ## Power, Focus, Haste and Keen come in glass; it stacks apart from the plain chip.
 @export var glass := false
+## Step 436 (ChipLevels): a Delta chip's level, 0 to Tuning.CHIP_LEVEL_TOP. A levelled chip is its own stack.
+@export var level := 0
 
 
 static func make(f: Family, g: int = 0, e: Enums.Element = Enums.Element.NEUTRAL, t: StringName = &"") -> ChipDef:
@@ -39,6 +41,7 @@ func at_grade(g: int) -> ChipDef:
 	c.glass = glass
 	c.graft = graft
 	c.graft_grade = graft_grade
+	c.level = level if c.grade == grade else 0
 	return c
 
 
@@ -56,6 +59,8 @@ func id() -> StringName:
 		base += "+%s%d" % [graft, graft_grade]
 	if glass:
 		base += "+glass"
+	if level > 0:
+		base += "+l%d" % level
 	return StringName(base)
 
 
@@ -64,9 +69,18 @@ const ELEMENT_NAMES := ["Neutral", "Fire", "Water", "Thunder", "Dark", "Ground"]
 
 
 func value() -> float:
-	if glass and Tuning.GLASS_CHIP_VALUES.has(FAMILY_KEYS[family]):
-		return Tuning.GLASS_CHIP_VALUES[FAMILY_KEYS[family]][grade]
-	return Tuning.CHIP_VALUES[FAMILY_KEYS[family]][grade]
+	var table: Dictionary = Tuning.GLASS_CHIP_VALUES if glass and Tuning.GLASS_CHIP_VALUES.has(FAMILY_KEYS[family]) else Tuning.CHIP_VALUES
+	return float(table[FAMILY_KEYS[family]][grade]) * level_mult()
+
+
+## What its level multiplies its numbers by.
+func level_mult() -> float:
+	return 1.0 + level * Tuning.CHIP_LEVEL_SHARE
+
+
+## A share as a percentage, with a decimal only when it has one: "16", "16.8".
+static func pct(v: float) -> String:
+	return String.num(v * 100.0, 1).trim_suffix(".0")
 
 
 ## The Tuning.TRIGGER_CHIPS entry of a trigger chip ({} for other chips and unknown keys).
@@ -104,7 +118,7 @@ func weapon_only() -> bool:
 
 
 func display_name() -> String:
-	var g: String = Enums.GRADE_NAMES[grade]
+	var g: String = Enums.GRADE_NAMES[grade] + (" +%d" % level if level > 0 else "")
 	if glass:
 		return "Glass %s Chip %s%s" % [FAMILY_NAMES[family], g, "" if graft == &"" else " (%s)" % Sapstones.graft_name(graft)]
 	var tail := "" if graft == &"" else " (%s)" % Sapstones.graft_name(graft)
@@ -127,22 +141,22 @@ func describe() -> String:
 func _describe_base() -> String:
 	var v := value()
 	if glass:
-		return "%s; GLASS: you take +%d%% damage" % [_plain_text(v), roundi(glass_taken() * 100)]
+		return "%s; GLASS: you take +%s%% damage" % [_plain_text(v), pct(glass_taken())]
 	return _plain_text(v)
 
 
 func _plain_text(v: float) -> String:
 	match family:
-		Family.POWER: return "+%d%% weapon damage" % roundi(v * 100)
-		Family.WARD: return "+%d%% DEF" % roundi(v * 100)
-		Family.FOCUS: return "+%d%% spell power and healing" % roundi(v * 100)
-		Family.HASTE: return "+%d%% attack and run speed" % roundi(v * 100)
+		Family.POWER: return "+%s%% weapon damage" % pct(v)
+		Family.WARD: return "+%s%% DEF" % pct(v)
+		Family.FOCUS: return "+%s%% spell power and healing" % pct(v)
+		Family.HASTE: return "+%s%% attack and run speed" % pct(v)
 		Family.TRIGGER: return ChipTriggers.text(self)
 		Family.RESIST: return "+%d %s resistance" % [v, ELEMENT_NAMES[element]]
-		Family.KEEN: return "+%d%% crit chance" % roundi(v * 100)
-		Family.LEECH: return "heal %d%% of weapon damage dealt" % roundi(v * 100)
+		Family.KEEN: return "+%s%% crit chance" % pct(v)
+		Family.LEECH: return "heal %s%% of weapon damage dealt" % pct(v)
 		Family.ELEMENT:
-			var extra := "" if v <= 0.0 else ", +%d%% damage" % roundi(v * 100)
+			var extra := "" if v <= 0.0 else ", +%s%% damage" % pct(v)
 			return "weapon only: hits deal %s damage%s" % [ELEMENT_NAMES[element], extra]
 	return ""
 

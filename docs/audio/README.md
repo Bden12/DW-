@@ -1,8 +1,11 @@
 # ShardFall – sound effects
 
-Every sound in the game is **synthesised**: no recorded samples ship. That keeps the project free of
-licensed or recognisable audio and lets each sound come in several variants for nothing. There are
-two places a sound is made:
+Sounds are **synthesised**, except the combat sounds, which since step 412 are layered from **CC0 recordings**
+and synthesis (§1h: every source and its licence). Only CC0 is allowed: the repo is public, and no raw recording ships,
+only the finished, layered sound. There are three places a sound is made:
+
+- **Foley (step 412): combat.** `tools/audio/foley.py` layers recordings with the forge's synthesis; baked by
+  `sfx_forge.py` like the rest. `SF_FOLEY=0` renders the older pure synthesis.
 
 - **Baked (step 50): footsteps, swings, weapon hits, impact layers, block, parry, crit, hurt,
   kill; (step 51) the floor hazards.** `tools/audio/sfx_forge.py` (numpy/scipy) renders them offline at 48 kHz into
@@ -239,6 +242,50 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
   ([robot sounds](https://spectrum.ieee.org/robot-sounds)).
 Verdicts: all six "New is better" in round 1. The step 51 pipes and pups and the five `elem_*` were judged too: good as they are.
 
+## 1h. Combat from real recordings (step 412)
+The user's verdict on the synthesised combat: fake, weightless, blurred together, not fitting the moment. Now
+every swing, blow, report, blast, impact, block, parry, crit, hurt and kill is a recording (or several) for the contact,
+with synthesis for weight, air and magic.
+- **One job each**, so six sounds at once read as one blow: the swing is air above 250 Hz; the hit leads (80 Hz-8 kHz);
+  the material is a colour with no low end of its own, 6 ms behind; `impact_heavy` is only 40-200 Hz; `crit_ring` only sparkle,
+  20 ms behind; `kill` starts 70 ms late.
+- **Loudness as heard** (`foley.HEARD`, A-weighted 50 ms peak), not raw RMS: matched by RMS, a bassy blow came out about level
+  with its own swing.
+- **Swings peak at contact:** each family's `peak` comes from `MoveSets.TIME` x `CONTACT`. A new or retimed weapon needs its own.
+- **The mix** (`Sfx.bus_of`): blows go to `SFXLead`; steps, swings and whooshes to `SFXWorld`, whose compressor listens to
+  `SFXLead` and dips up to 8 dB for about a quarter second; tells, statuses and menus go straight to `SFX`, never dipped.
+  A round's hit sits under its report (`SfxHits.SHOT_HIT_DB`).
+- **A blade needs its ring.** The pilot's longblade won alone and lost in the fight: without a pitched ring, the combo's
+  semitone climb can't be heard.
+- **Compare at equal loudness:** the listening page matches old and new fights by LUFS; louder always seems better.
+
+- **Statuses answer the blow** (`Combatant.STATUS_LAG`, 70 ms): in round 1 they won alone and vanished in a fight, because they
+  sounded in the blow's own instant. Now each has a real material (flare, ice, slurp, firework crackle) and its own rhythm.
+  Burn, Bleed and your own buff (`buff_self`) no longer share `status_on`. Shock is `status_spark`; `status_shock` is only
+  the bosses' lightning (Leviathan, Tolmarrow), whose old recipe the user preferred.
+
+Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
+`buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
+
+**Recordings.** All CC0 1.0 (public domain, no credit needed), from OpenGameArt, unpacked in `SF_SOUND_SOURCES`
+(default `D:/CLAUDESF/sound-sources`), outside the repo. After adding a pack run `foley_slice.py`, and add its row here.
+
+| Folder | Page (opengameart.org/content/...) | Used for |
+|---|---|---|
+| `weapon_impacts` | medieval-sound-effects-weapon-impacts (Ben Jaszczak, Brian Nelson) | blades, hafts, maces, parry |
+| `weapon_textures` | medieval-sound-effects-weapon-textures (the same) | swings, draws, arrows |
+| `firearms` | the-free-firearm-sound-library (Jaszczak, Nelson, Kevin Heras, Matthew Nanney) | reports, the launcher's blast |
+| `punches` | 37-hitspunches | the body of most blows |
+| `wet_towel` | 12-wet-towel-hittingfallingpunching-floor-sounds | flesh, falling bodies |
+| `wet_squish` | 8-wet-squish-slurp-impacts | flesh |
+| `splatter` | 2-wooden-squish-splatter-sequences | cracks and splits |
+| `shield_blocks` | 10-impactshield-blocks | block, shell |
+| `bangs` | 25-cc0-bang-firework-sfx | blasts, launcher, `impact_heavy` |
+| `flare` | flare-ignition | burner, launcher |
+| `ice_shatter` | ice-breakingshattering | spirit, lobber, breakers |
+| `metal_wood` | 100-cc0-metal-and-wood-sfx | wood, chain, gun actions, shell |
+| `swishes` | swishes-sound-pack | (not used yet) |
+
 ## 2. The sounds
 | Sound | When | Layers |
 |---|---|---|
@@ -267,11 +314,14 @@ Verdicts: all six "New is better" in round 1. The step 51 pipes and pups and the
 | `step_water` | river | splash noise + little bubble chirps |
 | `step_mire` | a Spire mire (step E) | heavy wet squelch, a low thud, the suck of the foot pulling out |
 | `step_metal` | the camp's alloy deck, a shock grating | bright tap, hollow deck thud, short damped plate ring (modal) |
-| `status_on` | a status takes hold (red popup) | soft tick, a sour two-note drop, a hiss of air |
+| `status_burn` / `status_bleed` | Burn / Bleed takes hold | a real flare catching, sap spitting / a wet rip, then drops |
+| `status_spark` | a Shock stack (the third is a `jolt`) | a snap, dry firework crackle, a falling buzz |
+| `buff_self` | your own buff | a low glass fifth opening upward |
+| `status_on` | any other debuff (Blind, Hush) | soft tick, a sour two-note drop, a hiss of air |
 | `jolt` | three Shock stacks jolt you or a foe | crackling snap, buzzing falling chirp, fizzing high noise |
 | `status_poison` | a Poison stack takes hold | soft wet splat, little rising blips that pop, a low thump |
 | `status_chill` | a Chill stack | brittle crackle of grains over a thin cold glass ring |
-| `status_shock` | a Shock stack (the third is a `jolt`) | sharp snap, a fading square-wave buzz (`_buzz`), high fizz |
+| `status_shock` | the bosses' lightning (Leviathan, Tolmarrow) | sharp snap, a fading square-wave buzz (`_buzz`), high fizz |
 | `status_numb` | Chill turns to Numb; Bind roots you | muffled low tone sagging in pitch, low rumble, soft thud |
 | `status_weaken` | Weaken | hollow falling tone and its fifth, a breathy downward sigh |
 | `status_exposed` | Exposed | dry crack, a short brittle rattle, a small thump |
@@ -388,7 +438,7 @@ the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them
 - `Sfx.play(name, position, volume_db, pitch, own)` – positional (`AudioStreamPlayer3D`), one
-  shared pool of 24 voices on the `SFX` bus. Limits: 6 steps, 4 hits, 3 of anything else at once,
+  shared pool of 24 voices on `SFXLead`, `SFXWorld` or `SFX` (`Sfx.bus_of`, §1h). Limits: 6 steps, 4 hits, 3 of anything else at once,
   nothing past 60 m; `own = true` for the player's sounds lifts the limits. Audio rolls its own
   dice, so sounds never shift the game's random rolls.
 - Footsteps: `CreatureModel` emits `stepped(at, weight)` when a foot plants (walk/run step, hop
@@ -521,8 +571,8 @@ weight, the crossfade length. `tools/export_score.gd -- <dir>` writes explore, c
    be baked too: the GDScript recipe alone sounds thin next to the baked ones.
 
 
-## Music tracks (the one exception to "no sample files")
-Sound effects stay synthesised. Music may also be a streamed track in `assets/music/`, played by
+## Music tracks
+Sound effects follow §1h. Music may also be a streamed track in `assets/music/`, played by
 `MusicPlayer` (loops, fades, Music bus and the Options volume). Each track's source and licence is
 listed here.
 

@@ -1266,6 +1266,12 @@ const ELEMENT_BURSTS := {
 const CHIP_UPGRADE_SHARDS := [500, 3000, 9000]
 const CHIP_GRADES := 4   ## Alpha to Delta: the length of every per-grade chip array
 const CHIP_UPGRADE_DUPES := 3
+## Step 436 (ChipLevels): a Delta chip's levels. Each is worth this share of its Delta value; an attempt works this
+## often when its Fault's tier is at least twice the level wanted, and this much less for each tier short.
+const CHIP_LEVEL_TOP := 5
+const CHIP_LEVEL_SHARE := 0.05
+const CHIP_LEVEL_CHANCE := 0.8
+const CHIP_LEVEL_SHORT := 0.2
 
 # --- Items & equipment (GDD 06) ----------------------------------------------------
 const BAG_SIZE := 60   ## the bag on Normal; see PlayerProgress.bag_size
@@ -1476,7 +1482,7 @@ const TRIGGER_CHIPS := {
 	# Step 223 (R3-18, region 3): the lab's two passive chips. "passive" never fires a BuildEvents trigger; the
 	# game reads them with Equipment.lab_chip(key) where the moment happens. Lab band only (LAB_CHIP_SHARE).
 	&"grounding": {"name": "Grounding", "slot": "armor", "drop": false, "lab": true, "trigger": "passive",
-		"effect": {"kind": "passive"}, "v": [0.35, 0.5, 0.65, 0.8],
+		"effect": {"kind": "passive"}, "v": [0.35, 0.5, 0.65, 0.8], "cap": 0.9,
 		"text": "Shock on you lasts %v shorter"},
 	&"plate_breaker": {"name": "Plate Breaker", "slot": "weapon", "drop": false, "lab": true, "trigger": "passive",
 		"effect": {"kind": "passive"}, "v": [0.3, 0.6, 0.9, 1.2],

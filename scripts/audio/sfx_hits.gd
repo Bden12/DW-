@@ -50,6 +50,25 @@ static func blast_sound(family: String) -> String:
 	return n if SfxSynth.SOUNDS.has(n) else "blast"
 
 
+## A gun's round arriving. It sits under the report and the blast, so it plays quieter than a blade
+## or fist landing, which is the lead itself (step 412).
+const SHOT_HIT_DB := {"hit_handcannon": -4.0, "hit_rifle": -4.0, "hit_scattergun": -4.0,
+	"hit_launcher": -6.0, "hit_lobber": -6.0, "hit_burner": -5.0}
+
+
+static func is_shot_hit(p_name: String) -> bool:
+	return SHOT_HIT_DB.has(p_name)
+
+
+static func hit_db(p_name: String) -> float:
+	return SHOT_HIT_DB.get(p_name, -2.0)
+
+
+## The material layer's volume: up front for melee (what you hit should tell), under a gun's report.
+static func material_db(p_name: String) -> float:
+	return -7.0 if is_shot_hit(p_name) else -5.0
+
+
 ## How a combo builds (fighting games: a combo should climb, not repeat). Round 3: a musical
 ## ladder, a semitone a step, and the finisher a whole tone below where it started.
 static func combo_pitch(step: int, finisher: bool) -> float:

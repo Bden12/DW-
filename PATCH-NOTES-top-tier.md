@@ -51,6 +51,9 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
   Delta chips never drop and no shop sells them.
 - Power goes from 12% to 16%, Ward and Focus from 16% to 21%, Keen from 10% to 13%, Haste from 6% to 8% (all Haste chips still stop at 20%).
 - Trigger chips take their next step too. One that already works every time, such as Rend, lasts 25% longer instead.
+- **Levels:** a Delta chip can go up to **+5** at the Shardkeeper, worn or in the bag. Each level adds 5% of its Delta value: Power ends at 20%.
+  Every Fault closed inside the clock pays **one attempt** of that Fault's tier. It works 80% of the time when the tier is at least twice
+  the level you want, and 20% less for each tier short. A failure costs only the attempt. A levelled chip can't be fused.
 
 ## New: Prime Imprint
 - The Forge can use up a Prime weapon to make another weapon of the same type Prime, for one Spire Core. Its level, progress and chosen
@@ -70,4 +73,4 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - The Compendium has pages for all of the above.
 
 ## Still to come
-- Raising a Delta chip's level with timed Faults, and a weekly Fault.
+- A weekly Fault.
