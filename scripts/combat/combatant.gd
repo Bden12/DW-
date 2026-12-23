@@ -4,6 +4,8 @@ extends CharacterBody3D
 
 signal died(who: Combatant)
 signal damaged(who: Combatant, result: Dictionary)
+## `amount` was healed, also what spilled over a full bar (a bell-wound counts all of it).
+signal healed(amount: float)
 
 var stats: StatBlock = StatBlock.new()
 var statuses := StatusEffects.new()
@@ -191,6 +193,7 @@ func heal(amount: float) -> void:
 		return
 	var before := hp
 	hp = minf(hp + amount, max_hp)
+	healed.emit(amount)
 	popup_text("+%d" % roundi(hp - before), Color(0.4, 1.0, 0.5))
 
 

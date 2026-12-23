@@ -122,6 +122,8 @@ const SOUNDS := {
 	# Step 270 (GDD 09 Sinking sands): sand pouring, a muffled heartbeat while you sink, the drag under, a slab cracking, a mound rising.
 	"sand_pour": 1.6, "sand_heartbeat": 0.5, "sand_drag": 1.6, "slab_crack": 0.5, "sand_ripple": 1.0,
 	# Step 306 (R4-11, GDD 14 Moon set): the well's rising pull, the bridge's chime (and its fading), the tide's roll.
+	# Step 427: the Knellborn's bells: a toll, a blow on the bronze, the shell closing, the bell cracking, a rolling bell, a Belfry hand-bell.
+	"bell_toll": 3.2, "bell_hit": 0.9, "bell_raise": 1.8, "bell_crack": 1.8, "bell_roll": 1.5, "peal_bell": 1.8, "peal_wrong": 0.9,
 	"moon_well": 2.0, "moon_chime": 1.0, "moon_gone": 0.8, "moon_tide": 1.4,
 	# Step 314 (R4-12, GDD 14 Star set): a star falling, its crash, the updraft's rush.
 	# Step 422 (the Lantern Deep's roof): quartz about to let go and landing, stone the same.
@@ -707,6 +709,63 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_swell(buf, 0.0, j.call(1.9, 0.04), 0.55, j.call(70.0), j.call(150.0), 1.0, 0.7)
 			_swell(buf, 0.1, j.call(1.8, 0.04), 0.5, j.call(420.0), j.call(900.0), 1.0, 0.18)
 			_sweep_air(buf, rng, 0.0, j.call(1.9, 0.03), j.call(700.0), j.call(3200.0), 0.3)
+		"bell_toll":
+			# A bronze bell as tall as a house: the clapper's knock, a low hum note, the strike note a tenth over it, and a slow beat between two
+			# near partials that makes it throb as it dies.
+			var f: float = j.call(98.0, 0.015)
+			_transient(buf, rng, j.call(0.006), 900.0, 0.5)
+			_thump(buf, f * 0.9, f * 0.5, j.call(0.12), 0.5)
+			_modal(buf, f * 0.5, [1.0, 1.008], [1.9, 1.8], [0.5, 0.35])
+			_modal(buf, f, [1.0, 1.006, 1.19, 1.5, 2.0, 2.52, 2.66, 3.01, 4.1], [1.5, 1.4, 1.1, 0.8, 0.9, 0.45, 0.4, 0.3, 0.18],
+				[0.5, 0.35, 0.4, 0.22, 0.4, 0.2, 0.16, 0.14, 0.1])
+			_noise_band(buf, rng, 0.0, j.call(0.05), 1500.0, 5200.0, 0.18)
+		"bell_hit":
+			# A blow on thick bronze from outside: a dull knock first, then a short, half-choked ring.
+			var f: float = j.call(210.0, 0.06)
+			_transient(buf, rng, j.call(0.004), 1800.0, 0.8)
+			_thump(buf, j.call(150.0), j.call(70.0), j.call(0.08), 0.7)
+			_modal(buf, f, [1.0, 1.19, 1.5, 2.01, 2.7, 3.9], [0.32, 0.26, 0.2, 0.16, 0.1, 0.06], [0.4, 0.3, 0.22, 0.25, 0.16, 0.1])
+			_noise_band(buf, rng, 0.0, j.call(0.03), 2200.0, 6500.0, 0.3)
+		"bell_raise":
+			# The bell of sound closing: a rising hum gathered out of the air, water drawn up with it, and a glassy edge as it locks.
+			var f: float = j.call(98.0, 0.02)
+			var length: float = j.call(1.35, 0.04)
+			for h in [[1.0, 0.45], [1.5, 0.25], [2.0, 0.3], [3.0, 0.14]]:
+				_swell(buf, 0.0, length, 0.85, f * h[0] * 0.7, f * h[0], 1.0, h[1])
+			_sweep_air(buf, rng, 0.0, length, j.call(300.0), j.call(2600.0), 0.25)
+			_ring(buf, length * 0.95, f * 8.0, 0.3, 0.2)
+			_ring(buf, length * 0.95, f * 10.7, 0.22, 0.14)
+		"bell_crack":
+			# Bronze giving way: a splitting report, the bell's note bent flat and buzzing on the crack, and shards ringing off the floor.
+			var f: float = j.call(116.0, 0.03)
+			_transient(buf, rng, j.call(0.008), 2600.0, 1.0)
+			_thump(buf, j.call(130.0), j.call(36.0), j.call(0.22), 0.9)
+			_modal(buf, f, [1.0, 1.13, 1.41, 2.21, 2.9], [0.5, 0.45, 0.32, 0.25, 0.15], [0.45, 0.4, 0.3, 0.25, 0.15])
+			_buzz(buf, rng, 0.0, j.call(0.35), f * 1.5, 0.25)
+			for k in 8:
+				_ring(buf, rng.randf_range(0.12, 1.1), rng.randf_range(700.0, 2400.0), rng.randf_range(0.06, 0.2), 0.13)
+			_grains(buf, rng, 0.08, j.call(0.7), 30, j.call(2400.0), 0.25)
+		"bell_roll":
+			# A bell the size of a cart rolling on stone: a grinding rumble that comes and goes with each turn, the lip clanking as it comes round.
+			for k in 4:
+				var at: float = 0.02 + k * j.call(0.33, 0.04)
+				_thump_at(buf, at, j.call(88.0), j.call(46.0), 0.1, 0.6)
+				_noise_band(buf, rng, at, j.call(0.22), 90.0, 900.0, 0.45)
+				_ring(buf, at, j.call(236.0, 0.08), 0.18, 0.2)
+				_ring(buf, at, j.call(281.0, 0.08), 0.14, 0.14)
+			_grains(buf, rng, 0.0, j.call(1.25), 60, j.call(1600.0), 0.22)
+		"peal_bell":
+			# A hung bronze bell a creature can strike: a wooden knock, then a clean, warm note (the bell's size is its pitch).
+			var f: float = j.call(392.0, 0.004)
+			_transient(buf, rng, j.call(0.004), 1600.0, 0.4)
+			_modal(buf, f, [0.5, 1.0, 1.004, 1.2, 1.5, 2.0, 2.67, 3.0], [1.1, 0.95, 0.9, 0.6, 0.4, 0.5, 0.22, 0.18],
+				[0.25, 0.5, 0.25, 0.22, 0.12, 0.28, 0.1, 0.08])
+		"peal_wrong":
+			# Two bells against each other: a sour, choked clang and a low growl of bronze.
+			var f: float = j.call(330.0, 0.02)
+			_transient(buf, rng, j.call(0.005), 1400.0, 0.7)
+			_modal(buf, f, [1.0, 1.06, 1.42, 1.51, 2.1], [0.3, 0.3, 0.22, 0.22, 0.12], [0.4, 0.4, 0.3, 0.3, 0.2])
+			_buzz(buf, rng, 0.0, j.call(0.25), f * 0.25, 0.3)
 		"moon_chime":
 			# The bridge's warning: a clear two-note chime, the second a fifth up (a flicker you can hear).
 			_modal(buf, j.call(880.0, 0.03), [1.0, 2.76, 5.4], [0.5, 0.25, 0.1], [0.5, 0.2, 0.08])

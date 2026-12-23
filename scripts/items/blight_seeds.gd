@@ -18,6 +18,7 @@ const POOLS := {
 	&"solarch": [&"slash", &"force"],
 	&"lunarch": [&"pierce", &"blast", &"armor"],
 	&"astrarch": [&"blunt", &"crush", &"armor"],
+	&"tolmarrow": [&"blunt", &"crush", &"armor"],   # step 427
 	&"zenith_sovereign": [&"force", &"blast", &"relic"],
 }
 
