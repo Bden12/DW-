@@ -27,7 +27,10 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"slam_heavy", "slam_light", "slam_water", "beast_roar", "strike_metal", "strike_wood",
 	"hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground",
 	"war_drum", "war_beat", "war_horn", "banner_plant", "banner_break", "field_place", "field_arm",
-	"flash_ignite", "flash_blast", "steam_hiss", "jaw_snap"]
+	"flash_ignite", "flash_blast", "steam_hiss", "jaw_snap",
+	# Step 412: what comes out of the world, bursts or breaks.
+	"burrow_burst", "rise_crack", "hatch_crack", "mimic_breath", "vent_rattle", "pot_gurgle", "urn_smash",
+	"rust_burst", "spore_pop", "break_metal", "break_flesh", "break_stone"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:
