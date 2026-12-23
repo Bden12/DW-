@@ -2,12 +2,13 @@
 """Step 407 (PLAN-top-tier row T8): how high can a finished build climb the Aether Faults? Plays whole Faults with
 tools/fault_ceiling.gd, a few at once, and works out the tier at which each build runs out of clock.
 
-  . tools/sh/env.sh; python3 tools/fault_ceiling.py [seeds=3] [jobs=4] [out=.logs/ceiling.jsonl] [set=builds|sides|check|wardens] [kits=strong,omega]
+  . tools/sh/env.sh; python3 tools/fault_ceiling.py [seeds=3] [jobs=4] [out=.logs/ceiling.jsonl] [set=builds|sides|check|chips|wardens] [kits=strong,omega]
 
 Time spent hitting grows with the enemies' HP (x OVERLOAD_HP_BASE a tier), as does the whole Warden fight (its dives come
 with every opening); walking, waiting for waves and falls do not. So one Fault played to its end by a player who is never felled (care=clean) gives that build's
 limit: the tier where the two add up to the clock. `set=check` plays two
 tiers below the limits found so far, and the limits, against the clock with a player who can fall (care=person).
+`set=chips` (step 436) plays the top build with Gamma, Delta and Delta +5 chips, each seed with another Warden, the same for all three.
 `set=wardens` times each Warden's fight alone (step 426), for the HP shares in FaultWardens.DATA; it is not kept in `out`.
 Runs append to `out`, one JSON line each, so a set can be stopped and rerun: a line already there is not played again.
 A whole Fault takes about 3 minutes; the sets take 10 to 20.
@@ -16,7 +17,7 @@ import json, math, os, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 CLOCK, GROWTH = 660.0, 1.18   # Tuning.FAULT_TIME, OVERLOAD_HP_BASE
-KITS = {"expected": 1, "strong": 2, "zeta": 5, "omega": 7, "ascended": 8, "perfect": 9, "aether": 10}   # tier to play first
+KITS = {"expected": 1, "strong": 2, "zeta": 5, "omega": 7, "ascended": 8, "perfect": 9, "aether": 10, "delta": 10, "plus5": 10}   # tier to play first
 SIDES = [("omega", 7, "pyrefang", "burn", 0.6), ("omega", 6, "pyrefang", "tank", 0.6),
          ("omega", 7, "magmaul", "crit", 0.6), ("omega", 10, "pyrefang", "crit", 1.0),
          ("aether", 14, "pyrefang", "burn", 1.0)]
@@ -42,9 +43,9 @@ def load():
 
 
 def play(job):
-    kit, tier, form, build, up, seed, secs, care = job
+    kit, tier, form, build, up, seed, secs, care, warden = job
     cmd = [os.environ["GODOT"], "--headless", "--fixed-fps", "60", "--path", ".", "--script", "res://tools/fault_ceiling.gd", "--",
-           f"kit={kit}", f"tier={tier}", f"form={form}", f"build={build}", f"up={up}", f"seed={seed}", f"secs={secs}", f"care={care}"]
+           f"kit={kit}", f"tier={tier}", f"form={form}", f"build={build}", f"up={up}", f"seed={seed}", f"secs={secs}", f"care={care}", f"warden={warden}"]
     line = None
     for _try in range(2):   # about 1 start in 25 died before its first line when four began together: say so, once more
         try:
@@ -65,9 +66,13 @@ def play(job):
           "" if r["done"] else ", not done"), flush=True)
 
 
+def pool():
+    return re.findall(r'^\t&"(\w+)": \{"kind"', open("scripts/fault/fault_wardens.gd").read(), re.M)
+
+
 def wardens():
     """Seconds from the hall's door to the Warden's fall, each Warden, the same builds and seeds."""
-    ids = [w for w in re.findall(r'^\t&"(\w+)": \{"kind"', open("scripts/fault/fault_wardens.gd").read(), re.M) if not opt.get("only") or w in opt["only"].split(",")]
+    ids = [w for w in pool() if not opt.get("only") or w in opt["only"].split(",")]
     kits = opt["kits"].split(",") if opt["kits"] else ["strong", "omega"]
     def one(job):
         w, k, s = job
@@ -79,8 +84,8 @@ def wardens():
                     r = json.loads(x[6:])
                     return w, k, r["used"], r["done"], r["twist"], r["boss_hp"]
         return w, k, 0.0, False, "no result", 1.0
-    with ThreadPoolExecutor(int(opt["jobs"])) as pool:
-        got = list(pool.map(one, [(w, k, s) for k in kits for s in range(1, int(opt["seeds"]) + 1) for w in ids]))
+    with ThreadPoolExecutor(int(opt["jobs"])) as ex:
+        got = list(ex.map(one, [(w, k, s) for k in kits for s in range(1, int(opt["seeds"]) + 1) for w in ids]))
     for k in kits:
         for w in ids:
             rs = [r for r in got if r[:2] == (w, k)]
@@ -100,16 +105,19 @@ def main():
                 full.setdefault(key(r), []).append(limit(r))
         jobs = [(*[k[0]], max(1, math.floor(statistics.median(v)) + up), *k[1:], s, CLOCK, "person") for k, v in full.items() if k[3] == 0.6
                 and k[1:3] == ("pyrefang", "crit") for up in (-2, 0) for s in seeds]
+    elif opt["set"] == "chips":
+        jobs = [(k, 10, "pyrefang", "crit", 0.6, s, 1500.0, "clean", pool()[(s - 1) % len(pool())]) for s in seeds for k in ("aether", "delta", "plus5")]
     elif opt["set"] == "sides":
         jobs = [(*x, s, 1500.0, "clean") for x in SIDES for s in seeds]
     else:
         jobs = [(k, n, "pyrefang", "crit", 0.6, s, 1500.0, "clean") for s in seeds for k, n in KITS.items()]
     if opt["kits"]:
         jobs = [j for j in jobs if j[0] in opt["kits"].split(",")]
-    had = {(*key(r), r["tier"], r["seed"], r["secs"], r["care"]) for r in runs}
-    jobs = [j for j in dict.fromkeys(jobs) if (j[0], j[2], j[3], j[4], j[1], j[5], j[6], j[7]) not in had]
-    with ThreadPoolExecutor(int(opt["jobs"])) as pool:
-        list(pool.map(play, jobs))
+    jobs = [j if len(j) == 9 else (*j, "drowned_spire") for j in jobs]
+    had = {(*key(r), r["tier"], r["seed"], r["secs"], r["care"], r.get("warden", "drowned_spire")) for r in runs}
+    jobs = [j for j in dict.fromkeys(jobs) if (j[0], j[2], j[3], j[4], j[1], j[5], j[6], j[7], j[8]) not in had]
+    with ThreadPoolExecutor(int(opt["jobs"])) as ex:
+        list(ex.map(play, jobs))
     report(load())
 
 

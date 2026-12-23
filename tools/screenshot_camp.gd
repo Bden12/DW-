@@ -28,6 +28,7 @@ extends SceneTree
 ##   masteries — the same page, the card scrolled to its end (step 368)
 ##   baglist / bagtype — a full bag, cursor on the last row / sorted by Type under group headers (step 361)
 ##   bagchips — the chip picker in groups (step 361)
+##   chiplevels / chiptry — Delta chips' levels: the list, and one chip's attempts (step 436)
 ##   chipup — the Shardkeeper's chip upgrades, a Gamma Rend ready for Delta (step 433)
 ##   lootfilter — the loot filter page: rule sentence and bag preview (step 372)
 ##   tree   — step 255: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
@@ -123,6 +124,23 @@ func _process(_delta: float) -> bool:
 				player.global_position = FrontierCamp.SPAWN
 				player.rotation.y = 0.0
 				GameMenus.open_realm_portal(arena.menu, player, arena)
+			"chiplevels", "chiptry":
+				p.overload_open = true
+				p.chip_attempts = {3: 2, 6: 1, 8: 4}
+				var worn := ChipDef.make(ChipDef.Family.POWER, 3)
+				worn.level = 3
+				var lw := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.OMEGA), Enums.Rarity.MYTHIC, 4, 1.1)
+				lw.socket(worn, 0)
+				p.inventory.add_gear(lw)
+				p.equipment.weapon = lw
+				var top := ChipDef.make(ChipDef.Family.KEEN, 3)
+				top.level = 5
+				p.inventory.add_chip(top)
+				p.inventory.add_chip(ChipDef.make(ChipDef.Family.TRIGGER, 3, Enums.Element.NEUTRAL, &"rend"), 2)
+				GameMenus.open_shardkeeper(arena.menu, player)
+				arena.menu.push("Raise Delta chips", func(): return GameMenus._chip_level_page(arena.menu, player, null))
+				if view == "chiptry":
+					arena.menu.push("Raise a chip", func(): return GameMenus._chip_attempt_page(arena.menu, player, null, {"gear": lw, "slot": 0}))
 			"chipup":
 				p.overload_open = true
 				p.shards_carried = 24000

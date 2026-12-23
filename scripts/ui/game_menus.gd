@@ -1305,7 +1305,7 @@ static func _sell_page(menu: MenuScreen, player: PlayerController) -> Array:
 
 # --- Shardkeeper ------------------------------------------------------------------------
 
-static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void:
+static func open_shardkeeper(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
 	var p := player.progress
@@ -1318,6 +1318,11 @@ static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void
 			"action": func(): menu.push("Element trees", func(): return ElementTreesPage.list_page(menu, player))},
 		{"text": "Upgrade chips", "icon": "upgrade", "desc": "Fuse %d copies of a chip and some shards into one chip a grade higher." % Tuning.CHIP_UPGRADE_DUPES,
 			"action": func(): menu.push("Upgrade chips", func(): return _chip_upgrade_page(menu, player))},
+		{"text": "Raise Delta chips", "icon": "upgrade", "tag": "%d attempts" % ChipLevels.total(p) if p.overload_open else "locked",
+			"disabled": not p.overload_open,
+			"desc": "Spend chip attempts to raise a Delta chip's level, up to +%d. Each Aether Fault closed inside the clock pays one. A failed attempt never harms the chip." % Tuning.CHIP_LEVEL_TOP \
+				if p.overload_open else "Opens with Aether Faults: beat the Zenith Sovereign on Nightmare.",
+			"action": func(): menu.push("Raise Delta chips", func(): return _chip_level_page(menu, player, scene))},
 		{"text": "Fuse chips", "icon": "upgrade", "tag": "%d recipes" % Shardkeeper.fusions_available(p).size(),
 			"desc": "Two different chips and some shards make one trigger chip (Keen + an Element chip: crits apply that element's status). The result has the lower grade of the two.",
 			"action": func(): menu.push("Fuse chips", func(): return _chip_fusion_page(menu, player))},
@@ -1592,6 +1597,54 @@ static func _chip_upgrade_page(menu: MenuScreen, player: PlayerController) -> Ar
 				menu.flash("Made a %s!" % up.display_name() if up else "Needs %d copies and %d shards." % [cost[1], cost[0]])})
 	if out.is_empty():
 		out.append({"text": "(no chips in the bag)", "icon": "lock", "desc": ""})
+	return out
+
+
+## Step 436: every Delta chip you wear or carry, and what its next level would do.
+static func _chip_level_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for ref in ChipLevels.refs(p):
+		var c := ChipLevels.chip_of(p, ref)
+		var top := not ChipLevels.can_level(c)
+		var where: String = "In %s" % (ref.gear as GearItem).display_name() if ref.has("gear") else "In the bag"
+		out.append({"text": c.display_name().replace(" Chip", ""), "icon": "chip", "pips": c.grade + 1, "color": UiStyle.AQUA,
+			"tag": "top level" if top else ("worn" if ref.has("gear") else "x%d" % p.inventory.chip_count(ref.id)), "disabled": top,
+			"desc": "%s.\n%s" % [where, ChipHelp.tooltip(c)],
+			"action": func(): menu.push("Raise a chip", func(): return _chip_attempt_page(menu, player, scene, ref))})
+	if out.is_empty():
+		out.append({"text": "(no Delta chips)", "icon": "lock", "disabled": true,
+			"desc": "Make one under Upgrade chips: %d Gamma copies and %d shards." % [Tuning.CHIP_UPGRADE_DUPES, Tuning.CHIP_UPGRADE_SHARDS[2]]})
+	return out
+
+
+## The attempts held for one chip, the best for its next level first.
+static func _chip_attempt_page(menu: MenuScreen, player: PlayerController, scene: Node, ref: Dictionary) -> Array:
+	var p := player.progress
+	var c := ChipLevels.chip_of(p, ref)
+	var out: Array = []
+	if not ChipLevels.can_level(c):
+		return [{"text": c.display_name() if c != null else "(gone)", "icon": "chip", "tag": "top level", "disabled": true,
+			"desc": ChipHelp.tooltip(c) if c != null else ""}]
+	for t in ChipLevels.tiers_for(p, c):
+		var tier: int = t
+		var odds := ChipLevels.chance(c.level + 1, tier)
+		out.append({"text": "Tier %d attempt" % tier, "icon": "upgrade", "disabled": odds <= 0.0,
+			"tag": "x%d · %s%%" % [ChipLevels.attempts(p, tier), ChipDef.pct(odds)],
+			"desc": "%s\n\nRaises it to +%d in %s%% of tries. If it fails, only the attempt is spent.\nA Fault of tier %d or higher gives the best odds for this level (%s%%)." % [
+				ChipHelp.tooltip(c), c.level + 1, ChipDef.pct(odds), (c.level + 1) * 2, ChipDef.pct(Tuning.CHIP_LEVEL_CHANCE)],
+			"action": func():
+				var rng := RandomNumberGenerator.new()
+				rng.randomize()
+				var got := ChipLevels.try_level(p, ref, tier, rng)
+				if got == "up":
+					player.recompute_stats()
+				if got != "" and scene != null and scene.has_method("autosave"):
+					scene.autosave()   # at once: quitting can't take a roll back
+				menu.flash("It holds: %s!" % ChipLevels.chip_of(p, ref).display_name() if got == "up" else "It didn't take. The chip is unharmed.")})
+	if out.is_empty():
+		out.append({"text": "(no chip attempts)", "icon": "lock", "disabled": true,
+			"desc": "Close an Aether Fault inside the clock for one. It remembers the Fault's tier.\n\n" + ChipHelp.tooltip(c)})
 	return out
 
 
@@ -2690,7 +2743,7 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 	var p := player.progress
 	var out: Array = []
 	var key := FaultRun.key_of(p)
-	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers; too late and it keeps its tier, but the run still pays. From tier %d, a Fault closed in time also pays a Faultglass, and every %dth a themed cache: a Mythic %s of a kind you pick. From tier %d it can pay a Pure Cut, the first time for certain.\n\nA fall costs %d seconds, and each one costs more than the last." % [
+	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers and you get a chip attempt of that tier; too late and it keeps its tier, but the run still pays. From tier %d, a Fault closed in time also pays a Faultglass, and every %dth a themed cache: a Mythic %s of a kind you pick. From tier %d it can pay a Pure Cut, the first time for certain.\n\nA fall costs %d seconds, and each one costs more than the last." % [
 		roundi(Tuning.FAULT_TIME / 60.0), Tuning.AETHERFORGE_TIER, Tuning.FAULT_CACHE_EVERY, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE],
 		Tuning.PURE_CUT_TIER, roundi(Tuning.FAULT_FALL_COST)]
 	if key == 0:

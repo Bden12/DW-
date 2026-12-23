@@ -86,7 +86,7 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 - Ascended weapons get cracked-crystal veins in their power's colour, never red (step 419, `ModelLibrary.VEIN_COLORS`; art README §7).
 - Armor that ascends gains an epithet but keeps its base name. List rows show the short form ("Oathblade Gamma +10, the Stormcaller"); the card has the full name.
 
-**Next, planned:** chip empowerment (Delta chips themselves are built, GDD 06) and the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md).
+**Next, planned:** the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md).
 
 ## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,
@@ -167,7 +167,7 @@ Matriarch also have the borrowed fury. The sun-court is `SunCourt`, the mere `Bl
   not give the Pure Cut back (`PureCut`).
 - The dream item stacks every layer, each from a different activity:
   "Pure-cut Prime Oathblade Omega +10, *the Stormcaller*" (boss drop → Fault tier → Forge → Blightseed).
-- **Chip empowerment**: each timed Fault clear gives one attempt to raise a Delta chip's level; the
+- **Chip empowerment** (built, step 436, GDD 06): each timed Fault clear gives one attempt to raise a Delta chip's level; the
   chance falls as the chip's level passes the tier cleared. A reason to push when loot is dry. Relics
   stay untiered (step 153).
 - **Prismatic forms**: evolving after a high-tier clear has a small chance of a rare alternate-colour
@@ -175,7 +175,7 @@ Matriarch also have the borrowed fury. The sun-court is `SunCourt`, the mere `Bl
 - **Camp trophies**: boss trophies, tier banners and the Hall of Records grow in the camp.
 
 **Not chosen (for now):** Attunement points past the level cap and seasons. Without some player
-scaling past gear, the ×1.18^N curve gives a hard ceiling: **about tier 10** for a finished build, measured in step 407
+scaling past gear, the ×1.18^N curve gives a hard ceiling: **about tier 10** for a finished build, measured in step 407 (about one more with every chip at Delta +5, step 436)
 ([GDD 09](09-world-dungeons.md) "The Aether Fault ceiling"); the guess was 40.
 
 **Rules:** stats stay % shares (GDD 22), no set multipliers; Mythic uniques change how a weapon plays
