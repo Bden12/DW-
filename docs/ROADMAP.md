@@ -320,7 +320,7 @@ below are the original outline.
   and a bounty board in camp (built as the job board, step 467).
 - Local co-op (GDD 12).
 - Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
-  Before any store work: the new name (EvoShard, chosen 23 Dec 2026, trademark check still to do) and a new starter model.
+  Before any store work: the new name (EvoShard, chosen 23 Dec 2026, first trademark check looks clear, lawyer's search still to do) and a new starter model.
 
 ## Why this order
 - Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. Readability
