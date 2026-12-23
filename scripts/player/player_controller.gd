@@ -2019,6 +2019,7 @@ func _special_blast(at: Vector3, radius: float, mult: float) -> void:
 				_blast(at, radius * 1.4, mult * Tuning.AFTERBURST_POWER)
 		"Burner":     # the ground keeps burning
 			FinisherFx.ground_fire(get_parent(), at, radius * 0.9, 0.5 * Tuning.FIRE_PULSES + 0.3)
+			DeepLight.fire(get_tree(), at, radius * 0.9, 0.5 * Tuning.FIRE_PULSES + 0.3)   # step 451
 			for i in Tuning.FIRE_PULSES:
 				await get_tree().create_timer(0.5).timeout
 				if not is_inside_tree() or is_dead():
@@ -3003,6 +3004,7 @@ func _tick_embers(delta: float) -> void:
 			_embers.append([at, ArmorPerks.value(&"ember_trail", "life")])
 			if is_inside_tree():
 				ImpactFx.burst(get_parent(), at + Vector3(0, 0.15, 0), Vector3.UP, Color(1.0, 0.5, 0.15), 4)
+				DeepLight.fire(get_tree(), at, ArmorPerks.value(&"ember_trail", "radius"), ArmorPerks.value(&"ember_trail", "life"))   # step 451
 	if _embers.is_empty() or not is_inside_tree():
 		return
 	var r := ArmorPerks.value(&"ember_trail", "radius")
