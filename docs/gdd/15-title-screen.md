@@ -39,7 +39,7 @@ They are practitioners' advice, not studies.
      *Erase and start over*. Without a save it starts at once.
    - **Options > Controls**: rebind keyboard, mouse and gamepad actions (press the new input; a taken input swaps; Esc cancels; Reset to defaults), stored by `PlayerInput` in `user://controls.cfg`. A **Gamepad layout** row switches between the PlayStation and Xbox profiles (`PlayerInput.pad_layout`; researched from Diablo, Kingdoms of Amalur and Elden Ring: face buttons attack/spell/disk/use, left side guards); picking one replaces the pad buttons, which stay rebindable.
    - **Options**: Master, Music and Effects volume (10% steps), Display (windowed/fullscreen),
-     V-Sync, Screen shake (Full/Reduced/Off), Goal line (On/Off, step 383, GDD 16), Text size (Normal/Large/Larger, step 387, GDD 16; the logo keeps its size), and the loot filter (Auto-dismantle rarity / grade,
+     V-Sync, Screen shake (Full/Reduced/Off), Goal line (On/Off, step 383, GDD 16), Tips (On/Off, step 481, GDD 21), Text size (Normal/Large/Larger, step 387, GDD 16; the logo keeps its size), and the loot filter (Auto-dismantle rarity / grade,
      Off by default; step 208, GDD 06). ←/→ change; mouse: click the bar, or left/right
      click a choice. Saved to `user://settings.cfg` on the way out (not in the save, so starting
      over keeps them).

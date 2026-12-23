@@ -8,14 +8,14 @@
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
-- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469), the first armor with its pausing boxes and pointer (473); the quest log with region 1's story (458), Gloamfen's (476), the Aetherworks' (478) and the Skyreach's with the ending (479), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469), the first armor with its pausing boxes and pointer (473), later cards and a Tips option (481); the quest log with region 1's story (458), Gloamfen's (476), the Aetherworks' (478) and the Skyreach's with the ending (479), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
 - **The bestiary** ([PLAN-bestiary.md](PLAN-bestiary.md)): kills per kind on every enemy page (457), a model viewer (462), and three lore lines for all 57 kinds (457, 466-480).
 
 **Open now**
 
 | What | Where |
 |---|---|
-| The opening: later cards, the watch test | PLAN-first-ten T7, T8 |
+| The opening: the watch test | PLAN-first-ten T8 |
 | The Deep: colossus caves and Fault Keys; then its balance pass | GDD 20 |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | The last quest chapter and the ending are built (step 479); its lines wait for the owner's read | Phase 3, item 11 |
@@ -320,7 +320,7 @@ below are the original outline.
   and a bounty board in camp (built as the job board, step 467).
 - Local co-op (GDD 12).
 - Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
-  Before any store work: a new name (this one is taken on Steam) and a new starter model.
+  Before any store work: the new name (EvoShard, chosen 23 Dec 2026, trademark check still to do) and a new starter model.
 
 ## Why this order
 - Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. Readability
