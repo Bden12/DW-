@@ -723,6 +723,9 @@ const STATUSES := {
 ## stacks, the share of max HP a second each one drains, and stacks a second any light takes off.
 const DEEP_HUSH := {"grace": 2.0, "rate": 1.0, "max": 10, "share": 0.008, "fade": 4.0}
 const DEEP_LEVELS := Vector2i(14, 60)   # the first depth's enemy levels: they follow yours
+## Step 484: how wide a band the modes above Normal count for the Deep (as the regions' dungeons, 7 to 15). Its own 14-60 is that wide only so that
+## Normal can follow you; counted whole it put depth 1 at level 155 on Nightmare, falling to 115 further down.
+const DEEP_BAND := 15
 const DEEP_SEAM_GLASS := [3, 6]         # deepglass from a seam by the road, and out in a dark pocket
 const DEEP_TRIP_GLASS := 10             # for holding the lampstead
 ## Step 409, Marrow's trade. What each of an upgrade's five ranks costs in deepglass: the first is about one good trip.

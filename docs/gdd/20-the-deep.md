@@ -43,7 +43,7 @@
 > - **Pressing on:** at a held lampstead, feed the beetle to go straight to a cave next to it: the walk is free and the deepglass is banked.
 > - **Depth:** half an Overload level a depth (depth 11: Overload 5), enemy level +1, and 10% more deepglass.
 > - **Bad ground** (hazard caves) and **colossus caves** turn up below the Gate only (steps 460, 474).
-> Check: `tools/deep_check.gd -- chart` (`-- gate`: the Lode Warden). All numbers (`Tuning.DEEP_MOSS`, `DEEP_DEPTH`) are first estimates.
+> Check: `tools/deep_check.gd -- chart` (`-- gate`: the Lode Warden). Numbers: `Tuning.DEEP_MOSS`, `DEEP_DEPTH`; checked in step 484 (Balance pass, below).
 >
 > **Biomes and hazards (step 422).** `DeepBiome` says what a cave is made of from its depth: rock, floor, air, which pieces stand in for
 > the mine kit's, and what grows from the walls. The map, the fights and the footprints are the same in all three. **Looks approved by the owner
@@ -255,14 +255,39 @@ for the one nearest you.
 that, and an extra drop. **Hard's extra attack:** rings (*Backwash*). No adds.
 - **Pays:** 30 more deepglass (`DEEP_DEPTH.colossus`), a second chest, and on Nightmare a **Fault Key** as strong as the depth's own Overload level (depth 20:
   tier 9, 30: 14, 40: 19), once Faults are open. A key only ever raises the one you have (`FaultRun.colossus_key`).
+- **Rewards** (step 482): the unique **Swallowed Ember** (a charged blow bursts: 25% of the blow round the enemy, and it Burns; with the Burn about 44%, no more than
+  Second Voice's 45%, but on every enemy within 4 m; first estimate), at a mini-boss's chance; the goal *What Ate the Lamps* (800 shards, hidden until met); a plinth
+  trophy; a mini-boss job once you have beaten it.
 - **Numbers** (`Tuning.WG_*`, first estimates; `boss_hits.gd -- boss=gulper`, `royal_run.gd -- boss=Wickgulper`): at depth 20 on Normal a big blow is a third
   of max HP on region 3's and 4's kits, at depth 40 about three quarters; the fight takes 1.7 minutes at 330 damage a second, and never under 35 s.
-  **For the balance pass:** not measured on a Nightmare kit yet, the only mode that pays the key (on region 3 and 4 kits one blow there kills). And the Deep's lowest
-  enemy level on Nightmare *falls* with depth (120 at depth 20, 97 at 30, 80 at 40): its band narrows as you go down, and `Difficulty.mode_shift` counts its width.
-  Your own level hides that once you are past it.
+  On every kit and mode: [Balance pass](#balance-pass-step-484).
 - Its look is step 464 (`wickgulper`, `monsters_deep.py`).
 
 Check: `tools/deep_check.gd -- colossus 20` (or `30 nightmare`) plays a trip and the fight by script. See it: `tools/sh/render.sh screenshot_gulper <dir> [shot...]`.
+
+## Balance pass (step 484)
+Worked out by `tools/deep_table.gd` (`-- fights`, `-- economy`; a minute): the measured builds of `BuildStages` against the Deep's own fights, bosses and seams.
+Seconds are nonstop hitting. **Nobody plays the Deep here**: no bot fights its stops, so this says how big things are, not how a trip feels.
+
+**One change: the level floor above Normal.** The modes raise a dungeon's floor by its band's width; the Deep's band is 14-60 only so that Normal can follow you, so
+Nightmare met level 155 at depth 1, **falling** to 115 by depth 21. It now counts a band of 15, as the regions' dungeons do (`Tuning.DEEP_BAND`, `DeepChart.band`).
+Normal is unchanged and Hard's builds never touched its floor. Chests roll at the same level, so early Nightmare caves also pay a little less.
+
+| Entering build, expected / strong | Enemy level | Regular dead, s | Lode Warden, s | Its biggest blow |
+|---|---|---|---|---|
+| Very Hard, depth 1 | 108 → 97 | 3.0 / 1.8 → 2.6 / 1.6 | | |
+| Nightmare, depth 1 | 155 → 115 | 5.7 / 2.7 → 3.5 / 1.7 | | |
+| Nightmare, depth 12 | 133 → 115 | 10.1 / 4.8 → 8.0 / 3.8 | 168 / 80 → 134 / 64 | 59 / 49% → 52 / 43% |
+
+**In range, left alone**
+- **Fights:** every wave is light or standard (1.8-6.3 threat points, GDD 08); a trip costs a skilled player about 80 / 95 / 110% of max HP at 2 / 3 / 4 stops.
+- **Normal:** a regular takes 1.8 s at depth 1 with the kit you leave the Spire with, 4.6 s at the Gate at level 24. The Warden takes 94 s there, its biggest blow 46%.
+- **The Wickgulper** at depth 20: 56 / 36 s on region 3's kit (Normal), 64 / 36 s on Hard's, 105 / 50 s on Nightmare's, 25 s on a finished Omega; biggest blow 35, 51, 64 / 53, 37%.
+- **Deepglass:** a trip's every seam pays 49 at depth 1, 114 at 5, 170 at 11, 244 at 20, so a first rank (50) is still one good trip; all 25 ranks cost 2,750. The moss to go there
+  costs 10-50 deepglass at Marrow's price, about a fifth of the trip or less.
+
+**How deep a build goes** (the depth's Overload against step 431's limits, GDD 09): on Nightmare the entering build about depth 4, a strong one 10, a finished Omega 20-24, the best
+about 30. So the first colossus's key (depth 20, tier 9) is a finished build's, near where its Faults stop too. **Still open:** a person playing it.
 
 ## The Lode Warden (look and fight approved by the owner, 22 Dec 2026; fight and hall built, step 435)
 *A blind burrower, half mole and half pangolin, that ate the miners' great lamps. The lode on its back is a magnet, and the mine's iron

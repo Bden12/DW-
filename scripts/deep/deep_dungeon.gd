@@ -61,6 +61,9 @@ func prepare(p_depth: int, p_mode: Enums.Mode, seed_value: int, first := false, 
 	kind = p_kind
 	overload = DeepChart.overload(p_depth)
 	mode = p_mode
+	var levels := DeepChart.band(depth, mode)
+	zone_min = levels.x
+	zone_max = levels.y
 	rng.seed = seed_value
 	map = DeepMap.first() if first else (DeepMap.gate() if p_kind == DeepChart.SHUT else DeepMap.make(seed_value, p_depth, p_kind))
 	if biome != &"":
@@ -314,7 +317,7 @@ func _stop(id: StringName, at: Vector3, width: float, waves: Array, sleeps: bool
 	r.room_id = id
 	r.size = Vector2.ONE * width if width > 0.0 else HALL
 	r.waves = _hard_mix(waves) if width > 0.0 else waves
-	r.zone_min = zone_min + depth - 1
+	r.zone_min = zone_min
 	r.zone_max = zone_max
 	r.entry_level = entry_level
 	r.mode = mode

@@ -563,6 +563,10 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"lodestone_tooth", "Lodestone Tooth", "Charged blows on Elites and stronger Expose them",
 		&"lode_warden", "Lode Warden", {"trigger": "charged", "conds": [{"k": "elite"}],
 		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
+	# Step 482: the Wickgulper's: what it swallowed, still burning. With its Burn (75% of the burst more) it adds as much as Second Voice's 45%.
+	out.append(_unique(&"swallowed_ember", "Swallowed Ember", "Charged blows burst: 25% of the blow round the enemy, and it Burns",
+		&"wickgulper", "Wickgulper", {"trigger": "charged", "effect": {"kind": "nova", "at": "enemy", "radius": 4.0, "mult": 0.25,
+		"status": Enums.Status.BURN}}))
 	# Step 434: Bellwether's two uniques: poison that spreads by itself, and a ward for a build that poisons.
 	out.append(_unique(&"shepherds_crook", "Shepherd's Crook", "Killing a Poisoned enemy bursts it: 1.4x STR round it, and it Poisons",
 		&"bellwether", "Bellwether", {"trigger": "kill", "conds": [{"k": "enemy_has", "status": Enums.Status.POISON}],
