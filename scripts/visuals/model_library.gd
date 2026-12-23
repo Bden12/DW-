@@ -287,8 +287,8 @@ const HIDES := {
 		"accent": [Color("cdbb8c"), Vector3(6.0, 2.0, 6.0), 0.9, 0.7, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
 		"claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"klaxon": {
-		"main": [null, Vector3.ONE * 3.0, 0.8, 0.5, 0.4], "belly": [Color("5a5148"), Vector3.ONE * 4.0, 0.7, 0.6, 0.3], "dark": [Color("202228"), Vector3.ONE * 5.0, 0.6, 0.55, 0.35],
-		"accent": [Color("8a5e38"), Vector3.ONE * 4.0, 0.6, 0.4, 0.5], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
+		"main": [null, Vector3.ONE * 3.0, 0.8, 0.5, 0.4], "belly": [Color("85827c"), Vector3.ONE * 4.0, 0.7, 0.6, 0.3], "dark": [Color("30333b"), Vector3.ONE * 5.0, 0.6, 0.55, 0.35],
+		"accent": [Color("a06c3c"), Vector3.ONE * 4.0, 0.6, 0.4, 0.5], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
 		"claw": [Color("8f9296"), Vector3.ONE * 5.0, 0.4, 0.35, 0.5]},
 	&"tolmarrow": {
 		"main": [Color("5f8578"), Vector3(3.0, 1.4, 3.0), 0.9, 0.55, 0.35], "belly": [Color("8c7f74"), Vector3.ONE * 5.0, 0.9, 0.85, 0.0],
@@ -1480,11 +1480,11 @@ func _r_klaxon() -> void:
 	var last: Node3D = h
 	for i in 4:
 		var t := pivot(last, at[i])
-		var to: Vector3 = at[i + 1] if i < 3 else Vector3(0, -0.25, -0.75)
+		var to: Vector3 = at[i + 1] if i < 3 else Vector3(0, 0, -0.8)
 		part(t, "ball", Vector3(0.36, 0.36, 0.36), Vector3.ZERO, dark)
 		part(t, "pill", Vector3(0.26, to.length(), 0.26), to * 0.5, main, Vector3(rad_to_deg(atan2(to.z, to.y)), 0, 0))
 		if i == 3:
-			part(t, "box", Vector3(0.62, 1.1, 0.62), to, dark, Vector3(rad_to_deg(atan2(to.z, to.y)) + 90.0, 0, 0))   # the sledge
+			part(t, "box", Vector3(0.56, 0.86, 0.56), to, dark, Vector3(40, 0, 0))   # the sledge
 		model.tail.append(t)
 		last = t
 	model.tail_sway = 0.3

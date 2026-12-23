@@ -84,6 +84,7 @@ func _fight(kind: String, lv: int, dps: float, hit: float, mode: int) -> void:
 				n._process(dt)
 		t += dt
 		phase_t[e.phase] += dt
+		pc.hp = pc.max_hp   # step 438: three Knells left to ring killed the stand-in, and the boss then stood without a target
 		if e._move_index != last:   # a new phase may start the rotation over
 			moves_by[e.phase] += e._move_index - last if e._move_index > last else e._move_index
 		last = e._move_index
