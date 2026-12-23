@@ -2,7 +2,8 @@ class_name DeepHazards
 extends RefCounted
 ## Which hazards a cave of the Lantern Deep has and where (step 422, GDD 20 Biomes): each biome its pair. Drawn from the
 ## cave's own seed, so a cave keeps its hazards. The rules:
-## - the beetle's road, and the ground beside it, is always safe: a hazard is what straying costs, never a toll;
+## - the beetle's road, and the ground beside it, is always safe: a hazard is what straying costs, never a toll. The one exception is a
+##   hazard cave's bad ground (step 460, `_gauntlet`), which says so on the chart and at its own way in;
 ## - none where you arrive, at Marrow, by a lamp, a seam, a chest, the way up or the lampstead;
 ## - your first trip (the hand-made cave) has none, nor the way to the Lode Warden's hall.
 
@@ -29,6 +30,8 @@ const ROAD := 3.0                 # metres either side of the road's middle that
 const KEEP := {"arrive": 11.0, "stead": 10.0, "stop": 3.0, "piece": 1.3, "chest": 2.6}      # and of these
 const APART := 1.4
 const TRIES := 240
+const BEAT := 1.3                 # seconds one band of bad ground runs behind the last
+const STILL := [MIRE, SPORES]     # those with no rhythm to read: they lie to one side, then the other, and you weave
 const FAR := 9.0                  # none further than this from the road: the lamp shows them as it goes by
 
 
@@ -48,6 +51,7 @@ static func place(seg: DeepSegment) -> Array[Dictionary]:
 	rng.seed = hash([seg.map.seed, "hazards"])
 	var pair: Array = PAIR[seg.biome]
 	var turn := rng.randi() % 2
+	_gauntlet(seg, pair, turn, rng, out)      # first, so nothing else lies where it goes
 	if int(seg.map.depth) >= STRAY:      # first, so there is room for it; one kind after another till one fits
 		var others: Array = []
 		for b: StringName in PAIR:
@@ -62,6 +66,37 @@ static func place(seg: DeepSegment) -> Array[Dictionary]:
 		if out.size() < LEAST:
 			_lay(seg, pair[i % 2], rng, out)
 	return out
+
+
+## Bad ground: the biome's own pair by turns, a band of it right across the road at each of the map's `bands`. What has a rhythm fills the passage
+## and you cross in its quiet; what lies still leaves one side open.
+static func _gauntlet(seg: DeepSegment, pair: Array, turn: int, rng: RandomNumberGenerator, out: Array[Dictionary]) -> void:
+	var bands: Array = seg.map.get("bands", [])
+	if bands.is_empty():      # and no dice rolled: every other cave keeps the hazards it had
+		return
+	var start := rng.randf() * 3.0
+	var side := 1.0 if rng.randf() < 0.5 else -1.0
+	var lead := turn      # the one you have to time gets the odd band
+	for k in 2:
+		if pair[1 - k] in STILL:
+			lead = k
+	for i in bands.size():
+		var what: StringName = pair[(i + lead) % 2]
+		var at := seg.place(bands[i])
+		var beat := start + i * BEAT
+		var spots: Array = [[0.0, PI / 2.0, 0.0]]      # [metres east, along, seconds behind]
+		if what in STILL:
+			spots = [[1.8 * side, 0.0, 0.0]]
+			side = -side
+		elif what == GEYSER:
+			spots = [[-3.1, 0.0, 0.0], [0.0, 0.0, 0.0], [3.1, 0.0, 0.0]]
+		elif what == CRYSTAL:
+			spots = [[-2.2, 0.0, 0.0], [2.2, 0.0, 0.0]]
+		elif what == BREATH:
+			spots = [[0.0, PI / 2.0 * side, 0.0]]
+			side = -side
+		for s: Array in spots:
+			out.append({"what": what, "at": at + Vector3(s[0], 0, 0), "along": s[1], "offset": beat + s[2], "band": i})
 
 
 ## Finds one `what` a place and adds it to `out`. False if there is none.
