@@ -534,7 +534,9 @@ func _on_interact(p: PlayerController) -> void:
 		return
 	if i is Vendor:
 		if i.vendor_id == &"shardkeeper":
-			GameMenus.open_shardkeeper(menu, p, self)
+			var shop := func(): GameMenus.open_shardkeeper(menu, p, self)
+			if not _tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], shop):
+				shop.call()
 		elif i.vendor_id == &"forge":
 			GameMenus.open_forge(menu, p)
 		elif i.vendor_id == &"evolution":
@@ -545,8 +547,24 @@ func _on_interact(p: PlayerController) -> void:
 			GameMenus.open_shop(menu, p, shops[i.vendor_id])
 	elif i is RealmPortal and not i.home:
 		GameMenus.open_realm_portal(menu, p, self)
+	elif i is Npc and i.display_name == "Scout Tamsin" and _tell("tamsin", i.display_name, i.model_id, func(): pass):
+		pass   # step 458: news first, directions after
 	else:
 		i.interact(p)
+
+
+## Step 458 (QuestLog): if `who` has something new to say, they say it, then `after` runs. False = nothing new.
+func _tell(who: String, title: String, model: StringName, after: Callable) -> bool:
+	var beat := QuestLog.beat(progress, who)
+	if beat.is_empty():
+		return false
+	GameMenus.talk(menu, title, model, beat, func():
+		var paid := QuestLog.hear(progress, beat.flag)
+		if paid > 0:
+			hud.message("The Shardkeeper banks %d shards for you." % paid, 6.0)
+		autosave()
+		after.call())
+	return true
 
 
 ## A glowseed or blast cap (step 409): they only wake in the Lantern Deep.
@@ -813,6 +831,8 @@ func build_field() -> void:
 		if s == GateSiege.State.BREATHER and field.siege.wave == 0 and field.siege.core():
 			hud.message("The Lockdown wakes. The station's robots march down the amber lanes to the Wardheart, and drop pods land more mid-lane from wave 4. A switch beside each lane raises a fence that holds walkers for %d s." % int(LaneFence.HOLD_TIME), 10.0)
 		elif s == GateSiege.State.BREATHER and field.siege.wave == 0:
+			if region == SaltmereFlats.ID:
+				progress.quests_done[QuestLog.GATE] = true   # step 458
 			hud.message("The %s wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.%s" % [
 				_rot_name(), " One lane floods each wave from the third: venom walkers leak harder." if field.siege.flood_lanes else ""], 9.0))
 	field.siege.heart_risen.connect(func(_h):

@@ -8,7 +8,7 @@
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
-- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455).
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455); region 1's quest log and story (458).
 
 **Open now**
 
@@ -19,7 +19,7 @@
 | Knellborn in Faults, Distorted and Overload runs: being built (step 452) | PLAN-knellborn K5 |
 | Hard-and-up fields, region 4's level gap and Overload's reach: being measured | GDD 09 |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
-| The quest chain and quest log for region 1 | Phase 3, item 11 |
+| Quest chapters for regions 2-4 (region 1's is built, step 458; its lines wait for the owner's read) | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
 | Second starter, bestiary, cosmetics, bounty board, co-op, Steam release | Phases 5 and 6 |
 
@@ -271,7 +271,7 @@ measures the sieges (step 429).
 Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 and 10.
 
 ### Phase 3: a story frame and the first ten minutes (2 steps)
-11. **Premise and quest chain for region 1.**
+11. **Premise and quest chain for region 1.** ✓ (step 458, GDD 21 §6)
     - Why aether shards fall and what the Rotbloom is.
     - The scout's and the Shardkeeper's short chain: reach the gate, win the siege, clear the
       Spire, find the shaft.

@@ -991,7 +991,8 @@ func _update_goal(delta: float) -> void:
 		_goal_wait = GOAL_TICK
 		var g := Goals.tracked(progress, _goal_id)
 		_goal_id = g.get("id", &"")
-		_goal.text = Goals.line_text(progress, g)
+		var quest := QuestLog.line(progress, g)   # step 458: the story's next step, ahead of the default goals
+		_goal.text = quest if quest != "" else Goals.line_text(progress, g)
 	_goal.visible = _goal.text != "" and bool(GameSettings.get_value("goal_line")) \
 		and not _boss_box.visible and not _siege_box.visible and not minimap.expanded
 	_goal.position.y = _timer_box.position.y + _timer_box.get_combined_minimum_size().y + 6.0 \

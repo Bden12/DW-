@@ -124,6 +124,43 @@ static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = n
 	menu.open("Menu", func(): return _bag_root(menu, player, scene))
 
 
+## Step 458: someone tells you something, a page at a time, with their portrait beside it. `done` runs once the last page is
+## answered; closing early leaves it to be told again.
+static func talk(menu: MenuScreen, who: String, model: StringName, beat: Dictionary, done: Callable) -> void:
+	var at := [0]
+	menu.hero = null
+	menu.footer = Callable()
+	menu.speaker = model
+	menu.open(who, func():
+		var last: bool = at[0] >= beat.pages.size() - 1
+		return [{"text": beat.reply if last else "Go on", "title": who, "icon": "shard", "desc": beat.pages[at[0]],
+			"action": func():
+				if last:
+					menu.close()
+					done.call()
+				else:
+					at[0] += 1
+					menu.refresh()}])
+
+
+## Step 458: region 1's story so far, one row a step, the one you are on first.
+static func quest_page(p: PlayerProgress) -> Array:
+	var rows: Array = []
+	var now := QuestLog.current(p)
+	var ahead := 0
+	for i in QuestLog.STEPS.size():
+		var s: Array = QuestLog.STEPS[i]
+		if s == now:
+			rows.push_front({"text": s[1], "icon": "map", "tag": "NOW", "tag_color": UiStyle.AQUA, "desc": s[2]})
+		elif QuestLog.is_past(p, i):
+			rows.append({"text": s[1], "icon": "book", "tag": "DONE", "tag_color": UiStyle.DIM, "desc": s[3]})
+		else:
+			ahead += 1
+	if ahead > 0:
+		rows.append({"text": "? ? ?", "icon": "lock", "tag": "%d ahead" % ahead, "disabled": true, "desc": "The rest of the story."})
+	return rows
+
+
 ## Step 354 (playtest 4 M1, GDD 16 Pause menu): the first page is short. Equipment (everything about your
 ## build) comes first so the cursor lands there; the rest is the book, the controls and the save rows.
 static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
@@ -139,6 +176,10 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 			"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
 			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
 	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
+	var step := QuestLog.current(p)   # step 458
+	out.append({"text": "Quest log", "icon": "map", "tag": "" if not step.is_empty() else "DONE", "subtitle": step[1] if not step.is_empty() else "",
+		"desc": "The story so far, and what to do next.",
+		"action": func(): menu.push(QuestLog.CHAPTER, func(): return quest_page(p))})
 	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
 	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
