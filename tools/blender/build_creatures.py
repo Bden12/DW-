@@ -2664,6 +2664,7 @@ BUILDERS = {
     "tolmarrow": monsters_knell.tolmarrow,
     "bellwether": monsters_knell.bellwether,
     "klaxon": monsters_knell.klaxon,
+    "vesper": monsters_knell.vesper,
 }
 
 

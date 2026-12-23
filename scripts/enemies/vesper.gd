@@ -22,12 +22,11 @@ const COMET_RINGS := [8.0, 12.0]        # the inlaid circles they run on (NadirD
 const COMET_SPEED := [4.4, -5.0]        # m/s
 const COMET_BLOW := 1.3
 const COMET_WAKE := 1.1                 # s a comet shows before it can hurt
-const SIZE := 2.3
+const SIZE := 2.1
 
 ## How far the lights are out, 0..1 (TestArena dims the hall by it and lights your lantern).
 var dark := 0.0
 var comets: Array[Dictionary] = []      # {ring, a, node, wake}
-var craters: Array = []
 var _comet_cd := {}
 
 
@@ -170,9 +169,8 @@ func _starfall() -> PatternMove:
 	stars.element = Enums.Element.NEUTRAL
 	stars.kneel = 0.0
 	stars.silent = true
-	craters = craters.filter(func(c): return is_instance_valid(c))
+	stars.leaves_craters = false   # their blue would lie under the red of the next pass
 	moves.start(stars, self, target, 1.0, false)
-	stars.craters = craters
 	var m := PatternMove.new("starfall", Enums.Element.NEUTRAL)
 	m.opening = 2.2
 	for k in passes() - 1:
@@ -291,7 +289,3 @@ func clear_arena() -> void:
 		if is_instance_valid(c.node):
 			c.node.queue_free()
 	comets.clear()
-	for c in craters:
-		if is_instance_valid(c):
-			c.queue_free()
-	craters.clear()

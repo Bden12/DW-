@@ -22,6 +22,8 @@ TONES = {
                    "metal": ((.44, .4, .24), BRONZE), "claw": BONE},
     "klaxon": {"main": ((.36, .35, .355), SHELL), "belly": ((.42, .41, .4), SHELL), "dark": ((.17, .175, .19), SHELL), "accent": ((.46, .3, .17), SHELL),
                "metal": ((.44, .4, .24), BRONZE), "claw": ((.52, .53, .54), SHELL)},
+    "vesper": {"main": ((.2, .215, .37), FUR), "belly": ((.5, .47, .6), FUR), "dark": ((.095, .095, .17), FUR), "accent": ((.7, .75, .87), SHELL),
+               "metal": ((.44, .4, .24), BRONZE), "claw": BONE},
 }
 
 
@@ -399,3 +401,99 @@ def klaxon(c):
             for (x, z) in ((.2, .1), (-.24, -.05), (.05, -.25), (-.1, .24)): t.carve(ball(tup(o + ax*.4 + V((x, 0, 0)) + _rot(rot) @ V((0, 0, z))), .05), k=.012, slot="dark")   # chipped
         c.sculpt(f"Tail{i}", "tail", t, .0085, 740 if i < 3 else 1400)
     c.paint_hide(TONES["klaxon"])
+
+
+def sail(outline, height, thick):
+    """A skin stretched over `outline` [(x, z), ...] (seen from above), lying at y = height(x, z)."""
+    q = V(outline, float); a, b = q, np.roll(q, -1, axis=0)
+
+    def fn(p):
+        s = p[:, [0, 2]]; d = np.full(len(p), 9e9); ins = np.zeros(len(p), bool)
+        for i in range(len(a)):
+            e = b[i] - a[i]; w = s - a[i]; t = np.clip((w @ e)/max(float(e @ e), 1e-12), 0, 1)
+            d = np.minimum(d, ((w - t[:, None]*e)**2).sum(1)); c = (a[i][1] > s[:, 1]) != (b[i][1] > s[:, 1])
+            with np.errstate(divide="ignore", invalid="ignore"): x = a[i][0] + (s[:, 1] - a[i][1])*(e[0]/(e[1] if e[1] else 1e-12))
+            ins ^= c & (s[:, 0] < x)
+        y, h = height(p[:, 0], p[:, 2]), .004
+        slope = np.sqrt(1 + ((height(p[:, 0] + h, p[:, 2]) - y)/h)**2 + ((height(p[:, 0], p[:, 2] + h) - y)/h)**2)
+        return np.maximum((np.abs(p[:, 1] - y) - thick)/slope, np.sqrt(d)*np.where(ins, -1., 1.))
+    ys = [float(height(V([x]), V([z]))[0]) for x, z in outline] + [float(height(V([x]), V([.08]))[0]) for x, _ in outline]
+    return Shape(fn, (q[:, 0].min(), min(ys) - .05, q[:, 1].min()), (q[:, 0].max(), max(ys) + .05, q[:, 1].max()))
+
+
+def vesper(c):
+    """A great night bat that sleeps under its piece of the sky bell: broken bronze for a cowl, and wings cupped and banded so that shut they are the
+    rest of the bell. Pale fingers and starlit seams, to read in the dark."""
+    c.detail = .85
+    b = Sculpt("main")
+    b.add(limb((0, .3, .02), (0, -.22, .04), .27, .19)); b.add(blob((0, .22, -.1), (.27, .25, .2)), k=.08)     # a deep keeled chest
+    b.paint(blob((0, .02, -.24), (.2, .5, .16)), "belly")
+    for r in range(4):                                                                                          # ragged fur, in tiers down to the hips
+        for k in range(13):
+            a = 360*(k + .5*(r % 2))/13; R = (.27, .27, .24, .2)[r]; y = (.34, .14, -.05, -.22)[r]; o = V((sn(a), 0, -cs(a)))
+            L = .2 + .05*jit(k, r)
+            b.add(ribbon([o*R*.8 + V((0, y, .02)), o*(R + .035) + V((0, y - L*.55, .02)), o*(R + .05) + V((0, y - L*1.15, .02))], (.05, .055, .008), tup(o + V((0, .3, 0))), .018), "belly" if abs(a - 360*(a > 180)) < 45 else ("main" if (k + r) % 3 else "dark"), k=.014)
+    for k in range(15):                                                                                         # a pale ruff at the throat
+        a = -140 + 20*k; o = V((sn(a), .1, -cs(a)))
+        b.add(ribbon([o*.12 + V((0, .43, -.1)), o*.24 + V((0, .4, -.1)), o*.31 + V((0, .27 - .05*(k % 2), -.1))], (.05, .06, .01), tup(o + V((0, .8, 0))), .018), "accent" if k % 2 else "belly", k=.012)
+    c.sculpt("Hips", "body", b, .0085, 4200)
+    # --- the bell, worn as a cowl: its mouth down, its front bitten out where the head comes through, an arch each side for a wing
+    F, at, lean = .46, (0, .13, .13), (-10, 0, 0); m = _rot(lean)
+    big = Shape(lambda p: spun(BELL)(((p - V(at)) @ m)/F)*F, V(at) - 1.0, V(at) + 1.0)
+    on = lambda h, a, out=0.: tup(V(at) + m @ (V((sn(a)*(wall(h) + out), h, -cs(a)*(wall(h) + out)))*F))
+    p = Sculpt("metal"); p.add(big)
+    for h, r in ((.2, .016), (.29, .009), (1.05, .013)): p.add(torus(tup(V(at) + m @ V((0, h*F, 0))), wall(h)*F + .002, r, lean), "metal", k=.005)
+    p.add(torus(tup(V(at) + m @ V((0, .01, 0))), .97*F, .024, lean), "metal", k=.008)
+    for k in range(12): a = 30*k + 15; p.add(torus(on(.68, a, -.01), .044, .011, (90, -a, 0)), "metal", k=.006)
+    p.add(torus(tup(V(at) + m @ V((0, 1.58*F, 0))), .07, .026, (90, 30, 0)), "metal", k=.01)                    # its crown loop: it hung by this
+    for q in (ball(on(.15, 0), .3), ball(on(.55, 0), .25), ball(on(.95, 8), .17), ball(on(1.12, -24), .1), ball(on(.1, 46), .15), ball(on(.05, -50), .17), ball(on(.42, -40), .09)): p.carve(q, k=.006, slot="dark")
+    for s in (1., -1.): p.carve(limb((.2*s, .36, .04), (.7*s, .28, .04), .16, .2), k=.01, slot="dark"); p.carve(limb((.2*s, .2, .04), (.7*s, .0, .04), .15, .18), k=.01, slot="dark")
+    for (h0, a0, h1, a1) in ((.12, 160, .55, 176), (.55, 176, .95, 158), (.55, 176, .8, 196), (1.0, 60, 1.25, 86), (1.0, -80, 1.2, -110), (.2, 214, .62, 226)): p.paint(limb(on(h0, a0), on(h1, a1), .034, .026), "glow")
+    c.sculpt("Hips", "bellpiece", p, .0075, 3300)
+    # --- the head: a short snarling muzzle, a leaf nose, ears as tall again as the skull
+    h = Sculpt("main")
+    h.add(blob((0, .02, .0), (.2, .18, .19))); h.add(blob((0, -.05, -.16), (.115, .085, .13)), "belly", k=.05); h.add(blob((0, .1, -.08), (.17, .07, .12)), k=.04)
+    h.carve(blob((0, -.12, -.2), (.085, .035, .13), (12, 0, 0)), k=.012, slot="pupil"); h.add(blob((0, -.155, -.15), (.085, .032, .12), (14, 0, 0)), "dark", k=.015)
+    h.add(ribbon([(0, -.03, -.29), (0, .06, -.285), (0, .16, -.235)], (.05, .042, .006), (0, .25, -1), .014), "accent", k=.008)                       # the nose leaf
+    for s in (1., -1.):
+        h.add(blob((.045*s, -.035, -.29), (.024, .018, .02)), "dark", k=.008)
+        h.add(tip((.052*s, -.085, -.275), (.056*s, -.2, -.27), .024), "claw", k=.004); h.add(tip((.03*s, -.15, -.245), (.034*s, -.08, -.255), .014), "claw", k=.004)
+        for k in range(3): h.add(tip((.07*s, -.085, -.24 + .045*k), (.074*s, -.13, -.235 + .045*k), .012), "claw", k=.004)
+        h.add(ribbon([(.13*s, .13, .02), (.24*s, .36, .05), (.27*s, .62, .1), (.24*s, .82, .15)], (.085, .125, .085, .008), (.25*s, .12, -1), .022), k=.02)         # ears
+        h.paint(ribbon([(.14*s, .18, -.03), (.235*s, .38, -.01), (.26*s, .6, .05), (.243*s, .72, .1)], (.045, .08, .05, .006), (.25*s, .12, -1), .03), "belly")
+        for k in range(3): h.add(limb((.2*s, .26 + .12*k, .0 + .03*k), (.29*s + .01*k*s, .31 + .12*k, .02 + .03*k), .009, .006), "accent", k=.005)
+        h.add(ribbon([(.16*s, .03, -.06), (.25*s, -.02, .02), (.33*s, -.1, .1)], (.05, .055, .008), (1*s, 0, -.5), .016), k=.015)       # cheek fur
+        h.add(limb((.05*s, .12, -.16), (.17*s, .15, -.09), .03, .024), "dark", k=.018)                                                                   # brow
+    c.sculpt("Head", "head", h, .0068, 3300); eyes(c, "Head", [(.105, .055, -.145, .052)], (.2, .7))
+    # --- wings: a skin cupped front and back over four pale fingers. The bands run across it, so that shut they go round
+    IN = lambda x, z: -((.06 + .24*np.clip(x, 0, 1))*((z - .08)/.55)**2)*(1.) + .03*np.sin(np.clip(x, 0, 1)*math.pi)
+    OUT = lambda x, z: -((.3 + .14*np.clip(x, 0, 1))*((z - .08)/.55)**2)
+    for i in range(2):
+        s = side(c, f"Wing{i}"); w = Sculpt("main"); f = lambda x, z: tup((x*s, float(IN(V([x]), V([z]))[0]), z))
+        ln = [(-.04, -.12), (.2, -.33), (.45, -.45), (.93, -.5), (.95, .1), (.95, .66), (.84, .57), (.7, .6), (.55, .69), (.42, .53), (.28, .5), (.12, .55), (-.03, .36)]
+        skin = sail(ln, IN, .013); w.add(skin if s > 0 else skin.mirror(), k=.004)
+        for x in (.13, .23): w.paint(rbox((x*s, 0, .08), (.022, .6, .8), 0.), "accent")
+        chain(w, [(0, .0, -.06), f(.24, -.32), f(.5, -.44), f(.94, -.48)], [.075, .055, .045, .04], "dark", .02)                                          # the arm
+        chain(w, [f(.94, -.48), f(.95, -.1), f(.95, .3), f(.95, .66)], [.034, .026, .02, .009], "accent", .01)                                              # the hinge finger
+        chain(w, [f(.02, -.05), f(.3, .2), f(.55, .69)], [.03, .02, .008], "accent", .01)
+        w.add(tip(f(.93, -.48), (.9*s, .02, -.72), .035), "claw", k=.006)                                                                                      # a thumb hook
+        for (a, d) in (((.32, -.3), (.42, .1)), ((.42, .1), (.68, .5)), ((.6, -.4), (.72, .05)), ((.72, .05), (.88, .3))): w.add(limb(f(*a), f(*d), .026, .02), "glow", k=.002)
+        c.sculpt(f"Wing{i}", "wing", w, .0065, 3300, max_cell=.0095)
+        w = Sculpt("main"); f = lambda x, z: tup((x*s, float(OUT(V([x]), V([z]))[0]), z))
+        ln = [(-.02, -.5), (.4, -.48), (.8, -.42), (.9, -.3), (.86, -.17), (.93, .0), (.87, .14), (.93, .3), (.86, .43), (.86, .62), (.6, .64), (.44, .56), (.28, .67), (.12, .6), (-.02, .66)]
+        skin = sail(ln, OUT, .012); w.add(skin if s > 0 else skin.mirror(), k=.004)
+        for x, t in ((.6, .018), (.72, .036)): w.paint(rbox((x*s, 0, .08), (t, .6, .8), 0.), "accent")
+        for (x, z, r) in ((.9, -.3, .022), (.93, .0, .024), (.93, .3, .022), (.86, .62, .018)):                                                                   # fingers, hooked where they pass the lip
+            chain(w, [f(0, -.46), f(x*.5, -.46*.45 + z*.5), f(x, z)], [.034, r, .012], "accent", .01); g = V(f(x, z)); w.add(tip(tup(g), tup(g + V((.1*s, -.03, .02))), .024), "claw", k=.004)
+        chain(w, [f(0, -.48), f(.45, -.47), f(.9, -.3)], [.038, .028, .014], "dark", .012)
+        for (a, d) in (((.12, -.28), (.34, -.02)), ((.34, -.02), (.58, .1)), ((.34, -.02), (.4, .3)), ((.4, .3), (.56, .5)), ((.2, .2), (.3, .46))): w.add(limb(f(*a), f(*d), .024, .018), "glow", k=.002)
+        c.sculpt(f"Tip{i}", "wing", w, .0065, 3300, max_cell=.0095)
+    for i in range(2):                                                                                                                                                     # hooked feet
+        s = side(c, f"Leg{i}"); g = Sculpt("main")
+        g.add(limb((0, .06, .0), (.03*s, -.17, .03), .09, .055)); g.add(limb((.03*s, -.17, .03), (.03*s, -.34, -.03), .042, .035), "dark", k=.02)
+        for k in range(4): x = .03*s + (k - 1.5)*.045; chain(g, [(.03*s, -.34, -.03), (x*1.3, -.39, -.12), (x*1.5, -.37, -.19)], [.034, .024, .02], "dark", .01); g.add(tip((x*1.5, -.365, -.19), (x*1.6, -.47, -.26), .022), "claw", k=.005)
+        c.sculpt(f"Leg{i}", "leg", g, .007, 800)
+    t = Sculpt("main")
+    t.add(ribbon([(0, .02, -.02), (0, -.14, .1), (0, -.32, .2), (0, -.46, .26)], (.13, .17, .11, .012), (0, .5, 1), .016)); chain(t, [(0, .02, .0), (0, -.2, .15), (0, -.5, .29)], [.035, .024, .008], "accent", .01)
+    c.sculpt("Tail0", "tail", t, .007, 700)
+    c.paint_hide(TONES["vesper"])

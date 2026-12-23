@@ -18,6 +18,7 @@ var waited := 0
 const STAGED := ["knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
 const BOSS_VIEWS := ["boss", "knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall"]
 const KLAXON := {"resound": "resound", "again": "resound", "cut": "cut", "starfall": "starfall", "hammerfall": "hammerfall", "sweep": "sweep", "vents": "vents", "live": "rails"}   # view -> the move; "live" in phase 2
+const AT := {"resound": 2.4, "again": 4.4, "cut": 0.6, "starfall": 2.4}   # view -> seconds into the move
 const PUZZLES := ["flock", "lamps", "ways", "circuit", "belts", "hammers", "glass", "folded", "rings", "eclipse"]
 var _shown := 0
 
@@ -110,7 +111,9 @@ func _process(_delta: float) -> bool:
 		var m = boss._cur if boss != null and t >= 90 else null
 		var ready_now: bool = m != null and (v not in KLAXON or m.id == KLAXON[v]) and (m.beat == BossMove.Beat.TELL if v in ["cross", "vents", "hammerfall", "live", "resound", "cut", "starfall"] else (m.beat == BossMove.Beat.ACTIVE and (v != "drive" or m.running)))
 		_shown = _shown + 1 if ready_now else 0
-		if _shown < (110 if v == "again" else 40 if v in ["resound", "starfall"] else 6 if v == "drive" else 4 if v in KLAXON else 12) and t < 700:
+		if v in AT:   # by the move's own clock
+			_shown = 99 if m is PatternMove and m.id == KLAXON[v] and m._t >= AT[v] else 0
+		if _shown < (6 if v == "drive" else 4 if v in KLAXON else 12) and t < 700:
 			return false
 	if t < wait:
 		return false
@@ -161,8 +164,10 @@ func _next(player: PlayerController) -> void:
 		"glass", "folded":
 			var leg := 0 if v == "glass" else 2
 			_put(player, f.bridge.global_position + UnseenBridge.ledge(leg) + Vector3(2.4, 0, 0))
+			f.bridge._echo = {}
 			f.bridge.ring(leg)
-			for i in 20:
+			f.bridge.set_physics_process(false)   # held as the echo nears the far side
+			for i in (30 if leg == 0 else 34):
 				f.bridge.advance(0.05, [])
 		"rings":
 			f.rings.wake()

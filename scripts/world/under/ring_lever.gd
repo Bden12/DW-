@@ -14,7 +14,7 @@ func _ready() -> void:
 	for i in tones.size():
 		BellKit.part(self, StrikeKit.drum(0.3, 0.3, 0.2, 16), tones[i], Vector3(0.75, 0.5 + 0.36 * i, 0))
 	BellKit.rod(self, Vector3(0.75, 0, 0), Vector3(0.75, 1.15, 0), 0.09, NadirKit.stone())
-	BarrowKit.sign_text(self, label_text, Color(0.85, 0.9, 1.0), 2.1, 44)
+	BarrowKit.sign_text(self, label_text, Color(0.85, 0.9, 1.0), 2.6, 84)
 
 
 func prompt() -> String:

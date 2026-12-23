@@ -322,3 +322,28 @@ func test_it_hangs_under_the_orrery() -> void:
 	check(not def.dungeons.has(def.lower), "never one of the region's own dungeons")
 	eq(def.dungeon("citadel").records_id, &"orrery_citadel")
 	check(UnderTrip.STAIR_AT.has(&"orrery_citadel"), "its stair has a place")
+
+
+## The Sovereign's third phase drops the orrery's floor; its death mends it. The stair has to stand on something, clear of the portal and the rings.
+func test_the_stair_stands_on_the_mended_disc() -> void:
+	var d := OrreryCitadel.new()
+	d.mode = Enums.Mode.HARD
+	TestCase.tree.root.add_child(d)
+	d.shatter()
+	d.mend()
+	var portal := d.open_portal()
+	var at: Vector3 = portal.position + UnderTrip.STAIR_AT[&"orrery_citadel"]
+	var off := at - d.arena_center()
+	var r := Vector2(off.x, off.z).length()
+	check(r > OrreryCitadel.RING_RADII[2] + 1.5 and r < OrreryCitadel.ARENA_RADIUS - 1.5, "between the outer ring's band and the edge (%.1f m)" % r)
+	check(at.distance_to(portal.position) > 6.0, "clear of the portal")
+	for corner in [Vector3.ZERO, Vector3(1.6, 0, 0), Vector3(-1.6, 0, 0), Vector3(0, 0, 1.6), Vector3(0, 0, -1.6)]:
+		var held := false
+		for n in d.get_children():
+			if n is StaticBody3D and n.collision_layer != 0:
+				for cs in n.get_children():
+					if cs is CollisionShape3D and cs.shape is BoxShape3D:
+						var l: Vector3 = at + corner + Vector3(0, -0.2, 0) - n.position - cs.position
+						held = held or (absf(l.x) <= cs.shape.size.x * 0.5 and absf(l.y) <= cs.shape.size.y * 0.5 and absf(l.z) <= cs.shape.size.z * 0.5)
+		check(held, "there is floor under it at %s" % (at + corner))
+	d.free()

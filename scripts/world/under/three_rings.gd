@@ -84,6 +84,7 @@ func _ready() -> void:
 	BellKit.part(self, BarrowKit.ball(), NadirKit.star(2.6), Vector3(0, 1.45, 0), Vector3.ONE * 0.8)
 	BellKit.ring(self, 0.62, 0.05, NadirKit.gold(), Vector3(0, 1.45, 0), Vector3(0.4, 0, 0.3))
 	NadirKit.glow(self, Vector3(0, 2.2, 0), NadirKit.STARLIGHT, 1.4, 11.0)
+	BellKit.box(self, Vector3(0.16, 0.03, -GATE_Z), NadirKit.silver(), Vector3(0, 0.012, GATE_Z * 0.5))   # where the light has to go
 	for i in LEVERS.size():
 		var l := RingLever.new()
 		l.number = i
@@ -103,7 +104,7 @@ func _build_ring(r: int) -> void:
 		BellKit.ring(self, rad + e, 0.05, tone(r), Vector3(0, 0.02, 0)).scale.y = 0.5
 	for k in NOTCHES:                              # where a lens can stand; north is marked
 		var p := at(rad, TAU * k / NOTCHES)
-		BellKit.part(self, StrikeKit.drum(0.42, 0.42, 0.04, 16), NadirKit.stone(1.5) if k > 0 else NadirKit.star(0.9), p + Vector3(0, 0.02, 0))
+		BellKit.part(self, StrikeKit.drum(0.5, 0.5, 0.04, 16), NadirKit.stone(2.4) if k > 0 else NadirKit.star(0.9), p + Vector3(0, 0.02, 0))
 	var n := Node3D.new()
 	_angle[r] = TAU * int(board.turn[r]) / NOTCHES
 	n.rotation.y = -_angle[r]
@@ -111,6 +112,7 @@ func _build_ring(r: int) -> void:
 	_nodes.append(n)
 	var stand := Node3D.new()
 	stand.position = Vector3(0, 0, -rad)
+	stand.scale = Vector3.ONE * 1.4
 	n.add_child(stand)
 	BellKit.part(stand, StrikeKit.drum(0.5, 0.34, 0.3, 14), tone(r), Vector3(0, 0.15, 0))
 	BellKit.rod(stand, Vector3(0, 0.2, 0), Vector3(0, 0.85, 0), 0.07, NadirKit.silver())

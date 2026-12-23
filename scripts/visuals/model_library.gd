@@ -123,9 +123,9 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 		out[m.hips] = "Hips"
 	if m.head:
 		out[m.head] = "Head"
-	for list in ["arms", "legs", "wings", "tail"]:
+	for list in ["arms", "legs", "wings", "wing_tips", "tail"]:
 		var nodes: Array = m.get(list)
-		var stem: String = {"arms": "Arm", "legs": "Leg", "wings": "Wing", "tail": "Tail"}[list]
+		var stem: String = {"arms": "Arm", "legs": "Leg", "wings": "Wing", "wing_tips": "Tip", "tail": "Tail"}[list]
 		for i in nodes.size():
 			out[nodes[i]] = stem + str(i)
 	return out
@@ -290,6 +290,10 @@ const HIDES := {
 		"main": [null, Vector3.ONE * 3.0, 0.8, 0.5, 0.4], "belly": [Color("85827c"), Vector3.ONE * 4.0, 0.7, 0.6, 0.3], "dark": [Color("474c57"), Vector3.ONE * 5.0, 0.6, 0.55, 0.35],
 		"accent": [Color("a06c3c"), Vector3.ONE * 4.0, 0.6, 0.4, 0.5], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
 		"claw": [Color("8f9296"), Vector3.ONE * 5.0, 0.4, 0.35, 0.5]},
+	&"vesper": {
+		"main": [null, FUR, 0.8, 0.9, 0.0], "belly": [Color("8f86a8"), FUR, 0.7, 0.9, 0.0], "dark": [Color("26243c"), FUR, 0.6, 0.8, 0.0],
+		"accent": [Color("cfd6ea"), Vector3.ONE * 2.5, 0.4, 0.55, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
+		"claw": [Color("d8d4e4"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"tolmarrow": {
 		"main": [Color("5f8578"), Vector3(3.0, 1.4, 3.0), 0.9, 0.55, 0.35], "belly": [Color("8c7f74"), Vector3.ONE * 5.0, 0.9, 0.85, 0.0],
 		"dark": [Color("2c383c"), Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "accent": [Color("b08a4a"), Vector3.ONE * 4.0, 0.6, 0.35, 0.75],
@@ -1528,7 +1532,10 @@ func _r_klaxon() -> void:
 ## off), wings in two halves that shut round it into the bell's own shape ("fold", CreatureModel), hooked feet, a short tail.
 func _r_vesper() -> void:
 	model.flyer = true
-	var h := hips_at(1.35)
+	for m in [glow, eye]:   # starlight, not its element's lime
+		m.albedo_color = Color(0.72, 0.88, 1.0)
+		m.emission = Color(0.72, 0.88, 1.0)
+	var h := hips_at(1.5)
 	part(h, "ball", Vector3(0.62, 0.95, 0.6), Vector3(0, 0.0, 0.0), main)
 	part(h, "ball", Vector3(0.44, 0.7, 0.4), Vector3(0, -0.05, -0.14), belly)
 	part(h, "cyl", Vector3(0.95, 0.42, 0.95), Vector3(0, 0.42, 0.06), accent)                        # the bell, worn as a mantle

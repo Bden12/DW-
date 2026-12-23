@@ -39,7 +39,7 @@ void fragment() {
 	vec3 c = stone_color * (0.8 + 0.34 * hash12(cell)) * (0.84 + 0.3 * grain);
 	// Cloudy veins in the stone, as if it held a sky.
 	float veil = smoothstep(0.45, 0.75, fbm(q * 0.9 + vec2(broad * 3.0)));
-	c = mix(c, c * vec3(0.95, 1.12, 1.5), veil * 0.55);
+	c = mix(c, c * vec3(0.98, 1.08, 1.26), veil * 0.55);
 	c *= mix(0.45, 1.0, smoothstep(0.012, 0.035, edge));
 	float inlay = 0.0;
 	float star = 0.0;

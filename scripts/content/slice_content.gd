@@ -975,7 +975,7 @@ const BOSSES := {
 	# Tolmarrow's row.
 	"Vesper":          {"role": "boss", "element": Enums.Element.NEUTRAL, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
-		"color": Color(0.36, 0.38, 0.56), "speed": 0.0, "radius": 2.2, "hit": 2.9, "height": 5.6, "reward": 36.0},
+		"color": Color(0.36, 0.38, 0.56), "speed": 0.0, "radius": 2.2, "hit": 3.9, "height": 5.6, "reward": 36.0},
 	# Step 331 (R4-20): the Starfall Sanctum's Royal, a stag whose body is a constellation; Astrarch drives its Royal kit
 	# moves. Specimen Zero's row (its HP and blows are scaled by Tuning.AS_*, at least 1.3x Zero's).
 	"Astrarch":        {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",

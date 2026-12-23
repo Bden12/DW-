@@ -128,7 +128,7 @@ void fragment() {
 		cell = vec2(floor(x), 1.0);
 		float veil = smoothstep(0.45, 0.75, fbm(uv * vec2(0.9, 0.6) + 7.0));
 		c = stone_color * (0.8 + 0.3 * hash12(cell)) * (0.82 + 0.36 * grain);
-		c = mix(c, c * vec3(0.95, 1.1, 1.45), veil * 0.5);
+		c = mix(c, c * vec3(0.98, 1.08, 1.26), veil * 0.5);
 		block = top ? 1.0 : smoothstep(0.01, 0.028, pe);
 		if (!top) {
 			vec3 silver = moss_color * (0.75 + 0.5 * grain);

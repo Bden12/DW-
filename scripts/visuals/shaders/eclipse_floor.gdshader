@@ -7,7 +7,7 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 uniform vec4 shade[10];
 uniform vec4 rests[4];          // x from, x to
 uniform float strength = 1.0;
-uniform vec3 hot : source_color = vec3(1.0, 0.62, 0.3);
+uniform vec3 hot : source_color = vec3(1.0, 0.36, 0.14);
 uniform vec3 safe : source_color = vec3(0.45, 0.8, 1.0);
 
 varying vec3 lpos;
@@ -20,8 +20,8 @@ void fragment() {
 	vec2 q = lpos.xz;
 	float w = fbm(q * 0.7 + vec2(TIME * 0.35, TIME * 0.2));
 	float lines = pow(1.0 - abs(fract(w * 5.0 + TIME * 0.12) - 0.5) * 2.0, 5.0);
-	float a = 0.34 + 0.4 * lines;
-	vec3 c = mix(hot, vec3(1.0, 0.92, 0.72), lines);
+	float a = 0.46 + 0.36 * lines;
+	vec3 c = mix(hot, vec3(1.0, 0.86, 0.55), lines);
 	for (int i = 0; i < 4; i++) {
 		float d = max(rests[i].x - q.x, q.x - rests[i].y);
 		a *= smoothstep(-0.05, 0.12, d);
