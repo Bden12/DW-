@@ -476,6 +476,15 @@ const OFFER_SAP := 1.5
 const OFFER_EXTRA_WALKERS := 2
 const OFFER_MEND := 25.0
 const OFFER_ELITE := 0.15
+## Long Reach: ward range x, choke length x. Slow Tide: seconds each wave comes later, the final heart's health x. Second
+## Prize: a sap-swollen walker's leak x. Lone Hunter: your damage to walkers x, ward damage x. (Golden Lanes has no number.)
+const OFFER_WARD_RANGE := 1.25
+const OFFER_CHOKE := 1.5
+const OFFER_WAVE_DELAY := 8.0
+const OFFER_HEART_HP := 1.2
+const OFFER_PRIZE_LEAK := 2.0
+const OFFER_HUNTER := 1.25
+const OFFER_HUNTER_WARDS := 0.75
 
 ## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
 ## (share of full speed), how fast those slowdowns ease in and out, and how much of a blow's

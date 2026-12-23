@@ -7,8 +7,9 @@ extends RefCounted
 ## How many deals an offer holds, and how many waves it stays open.
 const CHOICES := 3
 const OPEN_WAVES := 2
-const ORDER: Array[StringName] = [&"overcharge", &"thrifty", &"rich_sap", &"mended"]
-const NAMES := {&"overcharge": "Overcharge", &"thrifty": "Thrifty Roots", &"rich_sap": "Rich Sap", &"mended": "Mended Stone"}
+const ORDER: Array[StringName] = [&"overcharge", &"thrifty", &"rich_sap", &"mended", &"long_reach", &"slow_tide", &"second_prize", &"golden_lanes", &"lone_hunter"]
+const NAMES := {&"overcharge": "Overcharge", &"thrifty": "Thrifty Roots", &"rich_sap": "Rich Sap", &"mended": "Mended Stone",
+	&"long_reach": "Long Reach", &"slow_tide": "Slow Tide", &"second_prize": "Second Prize", &"golden_lanes": "Golden Lanes", &"lone_hunter": "Lone Hunter"}
 
 var siege: GateSiege
 ## The deals on the table now (empty = no offer), and the wave that takes them away.
@@ -72,7 +73,13 @@ func useful(id: StringName) -> bool:
 	if held.has(id):
 		return false
 	match id:
-		&"overcharge":
+		&"long_reach":
+			for i in siege.plinths.size():
+				var w := siege.ward_at(i)
+				if w != null and WardDef.attacks(w.id):
+					return true
+			return false
+		&"overcharge", &"lone_hunter":   # one lifts ward damage, the other pays with it
 			for i in siege.plinths.size():
 				var w := siege.ward_at(i)
 				if w != null and float(w.stats().get("dmg", 0.0)) > 0.0:
@@ -103,7 +110,38 @@ func take(id: StringName) -> bool:
 # --- What the deals change ----------------------------------------------------------------------------------
 
 func ward_power() -> float:
-	return Tuning.OFFER_WARD_POWER if has(&"overcharge") else 1.0
+	return (Tuning.OFFER_WARD_POWER if has(&"overcharge") else 1.0) * (Tuning.OFFER_HUNTER_WARDS if has(&"lone_hunter") else 1.0)
+
+
+func ward_range() -> float:
+	return Tuning.OFFER_WARD_RANGE if has(&"long_reach") else 1.0
+
+
+func choke_time(seconds: float) -> float:
+	return seconds * (Tuning.OFFER_CHOKE if has(&"long_reach") else 1.0)
+
+
+## Seconds each wave comes later.
+func wave_delay() -> float:
+	return Tuning.OFFER_WAVE_DELAY if has(&"slow_tide") else 0.0
+
+
+func heart_hp() -> float:
+	return Tuning.OFFER_HEART_HP if has(&"slow_tide") else 1.0
+
+
+## True for the one wave that carries Second Prize's own sap-swollen walker.
+func prize_wave(n: int) -> bool:
+	return has(&"second_prize") and n == int(held[&"second_prize"])
+
+
+func prize_leak(n: int) -> float:
+	return Tuning.OFFER_PRIZE_LEAK if bites(&"second_prize", n) else 1.0
+
+
+## Your damage to the siege's walkers x (`Enemy.hunted`).
+func hunter() -> float:
+	return Tuning.OFFER_HUNTER if has(&"lone_hunter") else 1.0
 
 
 ## Wave `n`'s walker speed on top of its kind's own: the mode's, then Overcharge's, never past the cap.
@@ -161,6 +199,16 @@ func boon_text(id: StringName) -> String:
 			return "Walkers drop %d%% more sap." % roundi((Tuning.OFFER_SAP - 1.0) * 100.0)
 		&"mended":
 			return "The Wardheart regains %d%% now." % roundi(minf(Tuning.OFFER_MEND, GateSiege.HEART_MAX - siege.heart_hp))
+		&"long_reach":
+			return "Your wards reach %d%% further." % roundi((Tuning.OFFER_WARD_RANGE - 1.0) * 100.0)
+		&"slow_tide":
+			return "Each wave comes %d seconds later." % roundi(Tuning.OFFER_WAVE_DELAY)
+		&"second_prize":
+			return "One more sap-swollen walker comes with the next wave: +%d sap and a richer cache if you slay it." % Tuning.SIEGE_BOUNTY_SAP
+		&"golden_lanes":
+			return "Win, and every lane's cache is the richer kind, leaks or not."
+		&"lone_hunter":
+			return "Your own hits do %d%% more to walkers." % roundi((Tuning.OFFER_HUNTER - 1.0) * 100.0)
 	return ""
 
 
@@ -175,6 +223,17 @@ func price_text(id: StringName) -> String:
 			return "From the next wave, the biggest group has %d more walkers." % Tuning.OFFER_EXTRA_WALKERS
 		&"mended":
 			return "From the next wave, %d%% more of the walkers are Elite." % roundi(Tuning.OFFER_ELITE * 100.0)
+		&"long_reach":
+			return "A choked ward stays choked %d%% longer." % roundi((Tuning.OFFER_CHOKE - 1.0) * 100.0)
+		&"slow_tide":
+			return "The final heart has %d%% more health." % roundi((Tuning.OFFER_HEART_HP - 1.0) * 100.0)
+		&"second_prize":
+			return "From the next wave, a sap-swollen walker that leaks hurts the Wardheart %s." % (
+				"twice as much" if Tuning.OFFER_PRIZE_LEAK == 2.0 else "%d%% more" % roundi((Tuning.OFFER_PRIZE_LEAK - 1.0) * 100.0))
+		&"golden_lanes":
+			return "From the next wave, every walker carries a shield that halves damage until it breaks."
+		&"lone_hunter":
+			return "Your wards hit %d%% weaker." % roundi((1.0 - Tuning.OFFER_HUNTER_WARDS) * 100.0)
 	return ""
 
 

@@ -417,7 +417,7 @@ func _process(delta: float) -> void:
 					_launch(wave + 1)
 			elif clear:
 				_wave_done()
-			elif wave < total_waves() and _launched_t >= Tuning.SIEGE_WAVE_OVERLAP:
+			elif wave < total_waves() and _launched_t >= wave_gap():
 				_queue_next(PULSE)
 		State.HEART:
 			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
@@ -433,6 +433,11 @@ func _emerging() -> bool:
 		if s.room == &"siege":
 			return true
 	return false
+
+
+## Seconds after a wave comes out until the next is queued.
+func wave_gap() -> float:
+	return Tuning.SIEGE_WAVE_OVERLAP + offers.wave_delay()
 
 
 ## The next wave comes out in `seconds` while this one is still on the lanes (step 199): the flood
@@ -459,7 +464,7 @@ func call_early_sap() -> int:
 	if state == State.BREATHER:
 		skipped = timer - PULSE
 	elif state == State.WAVE:
-		skipped = Tuning.SIEGE_WAVE_OVERLAP - _launched_t
+		skipped = wave_gap() - _launched_t
 	return clampi(floori(maxf(skipped, 0.0) * Tuning.SIEGE_CALL_SAP_PER_S), 0, Tuning.SIEGE_CALL_SAP_MAX)
 
 
@@ -489,6 +494,9 @@ func use_stone() -> bool:
 func take_offer(id: StringName) -> bool:
 	if not active() or not offers.take(id):
 		return false
+	for e in walkers:
+		if is_instance_valid(e):
+			e.hunted = offers.hunter()
 	_play("plinth_upgrade", heart)
 	deal_taken.emit(id)
 	return true
@@ -532,7 +540,7 @@ func _wave_done() -> void:
 	if wave >= total_waves():
 		_start_heart()
 		return
-	timer = BREATHER
+	timer = BREATHER + offers.wave_delay()
 	_drain_flood()
 	_mark_flood(wave + 1)
 	_set_state(State.BREATHER)
@@ -579,6 +587,7 @@ func _start_heart() -> void:
 	h.blight = blight()
 	h.core = core()
 	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
+	h.hp_deal = offers.heart_hp()
 	h.setup(maws[i] + Vector3(0, 0, 0), lv, mode, rng.randi() | 1)
 	h.send_runners = _send_runners
 	h.siege = self
@@ -643,8 +652,11 @@ func _launch(n: int) -> void:
 			continue
 		var maker := _maker(entry.kind, lanes[lane_i], lv)
 		_column(SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege"))
+	var prize_lane := -1
 	if n == bounty_wave():
-		_send_bounty(n, lv)
+		prize_lane = _send_bounty(n, lv)
+	if offers.prize_wave(n):
+		_send_bounty(n, lv, prize_lane)
 	_start_flood()
 	for p in _lane_pods:
 		if is_instance_valid(p):
@@ -683,6 +695,9 @@ func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1, from_at := Vec
 			e.lane_i = mini(lane.nearest_index(from_at) + 1, lane.points.size() - 1)
 		e.lane_leak = _on_leak
 		e.move_speed *= offers.walker_speed(n)
+		e.hunted = offers.hunter()
+		if offers.bites(&"golden_lanes", n):
+			e.gain_trait(EliteTraits.Trait.SHIELDED)
 		add_child(e)
 		var on_floor := floor_point(at)
 		e.global_position = Vector3(on_floor.x, maxf(at.y, 0.1), on_floor.z)
@@ -702,22 +717,28 @@ func bounty_wave() -> int:
 ## The mid-siege target (step 199; GDD 19): one forced Elite of the wave's biggest walking group,
 ## glowing with sap, at the back of its lane's column. Slay it before it leaks for a pile of sap
 ## and the better cache on its lane.
-func _send_bounty(n: int, lv: int) -> void:
+## Returns its lane (-1 if none could come); `not_lane` is left out when another lane has walkers this wave.
+func _send_bounty(n: int, lv: int, not_lane := -1) -> int:
 	var best: Dictionary = {}
+	var elsewhere := wave_entries(n).any(func(e): return e.lane != not_lane and e.lane < lanes.size() and e.kind != "Leechling" and not e.get("burrow", false))
 	for entry in wave_entries(n):
 		if entry.get("burrow", false) or entry.kind == "Leechling" or entry.lane >= lanes.size():
+			continue
+		if entry.lane == not_lane and elsewhere:
 			continue
 		if best.is_empty() or entry.count > best.count:
 			best = entry
 	if best.is_empty():
-		return
+		return -1
 	var li: int = best.lane
 	var base := _maker(best.kind, lanes[li], lv, Enums.Variant.ELITE)
 	var maker := func(at: Vector3) -> Enemy:
 		var e: Enemy = base.call(at)
 		_mark_bounty(e, li)
+		e.set_meta(&"bounty_leak", offers.prize_leak(n))
 		return e
 	_column(SpawnStyle.start(self, "swarm", maws[li], maker, 1, &"siege"))
+	return li
 
 
 func _mark_bounty(e: Enemy, li: int) -> void:
@@ -769,6 +790,7 @@ func _on_leak(e: Enemy) -> void:
 	var amount: float = LEAK.get(Encounter.role(e.kind), 6.0)
 	if e.has_meta(&"venom"):
 		amount *= VENOM_LEAK
+	amount *= float(e.get_meta(&"bounty_leak", 1.0))
 	leaks += 1
 	var li := lanes.find(e.lane)
 	if li >= 0 and li < lane_leaks.size():
@@ -860,7 +882,7 @@ func choke_wards_near(p: Vector3, radius: float, seconds: float) -> int:
 	for i in wards.keys():
 		var w := ward_at(i)
 		if w and _flat_dist(WorldPos.of(w), p) <= radius:
-			w.choke(seconds)
+			w.choke(offers.choke_time(seconds))
 			n += 1
 	return n
 
@@ -966,7 +988,7 @@ func _pay_out() -> void:
 		stones[0] += mini(wins_before, MAX_REPLAY_WAVES)
 	var clean: Array = []
 	for i in lanes.size():
-		clean.append((i < lane_leaks.size() and lane_leaks[i] == 0) or bounty_lanes.has(i))
+		clean.append((i < lane_leaks.size() and lane_leaks[i] == 0) or bounty_lanes.has(i) or offers.has(&"golden_lanes"))
 	reward = {"stones": stones, "first": first, "clean": clean, "leaks": leaks}
 	_clear_caches()
 	for i in lanes.size():
@@ -1504,6 +1526,7 @@ func _tick_wards(delta: float) -> void:
 				w.boost.rate = minf(w.boost.rate, float(s.nrate))
 	for w in live:
 		w.boost.power *= offers.ward_power()
+		w.boost.range *= offers.ward_range()
 	var targets := ward_targets()
 	var players: Array = []
 	if is_inside_tree():
@@ -1603,7 +1626,7 @@ func status_text() -> String:
 				return "WAVE %d / %d  ·  NEXT IN %d S%s" % [wave, total_waves(), ceili(_queued), _replay_tag()]
 			if wave < total_waves():
 				return "WAVE %d / %d  ·  NEXT IN %d S%s" % [wave, total_waves(),
-					ceili(maxf(Tuning.SIEGE_WAVE_OVERLAP - _launched_t, 0.0) + PULSE), _replay_tag()]
+					ceili(maxf(wave_gap() - _launched_t, 0.0) + PULSE), _replay_tag()]
 			return "WAVE %d / %d%s" % [wave, total_waves(), _replay_tag()]
 		State.HEART:
 			return "%s%s" % [heart_name(), _replay_tag()]

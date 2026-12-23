@@ -1,4 +1,4 @@
-# Siege offers (GDD 19): O1 built (step 461), O2 and O3 to do
+# Siege offers (GDD 19): O1 and O2 built (steps 461, 463), O3 to do
 
 **The owner took all six recommendations (23 Dec 2026).**
 
@@ -43,12 +43,12 @@ So offers are not needed as something to spend sap on, and they should stand on 
 | **Thrifty Roots** | Wards cost 40% less | Selling a ward returns nothing | `WardDef.cost_to`, `sell_value` |
 | **Rich Sap** | Walkers drop 50% more sap | Each wave's biggest group has 2 more walkers | `SAP`, `wave_entries` |
 | **Mended Stone** | The Wardheart regains 25% now | 15% more walkers are Elite | `heart_hp`, `elite_odds` |
-| **Slow Tide** | Waves come 8 s later | The final heart has 20% more health | wave overlap, `RotHeart` |
+| **Slow Tide** | Waves come 8 s later | The final heart (and so its sacs) has 20% more health | wave overlap, `RotHeart` |
 | **Second Prize** | One more sap-swollen walker comes | Both cost double if they leak | `_send_bounty`, `_on_leak` |
 | **Golden Lanes** | Every rot cache uses the richer table | Walkers carry a shield that halves damage until it breaks | `_pay_out`, `EliteTraits` |
-| **Lone Hunter** | You deal 25% more to walkers | Wards hit 25% weaker | player damage (hook to find in O1), `Ward.boost` |
+| **Lone Hunter** | You deal 25% more to walkers | Wards hit 25% weaker | `Enemy.hunted` (your hits, not statuses), `Ward.boost` |
 
-With only four deals built, an offer can hold fewer than three. The deals on offer are always different, never one you hold, and never one that would do nothing (no Mended Stone at full health, no
+The deals on offer are always different, never one you hold, and never one that would do nothing (no Mended Stone at full health, no
 ward deal with every plinth empty).
 
 ## 4. The owner's choices
@@ -67,7 +67,7 @@ ward deal with every plinth empty).
 | Row | What | Main files | Skill | Check |
 |---|---|---|---|---|
 | O1 ✅ step 461 | The deals as data, opening and closing, the page, the siege bar, the ring and sound; four deals (Overcharge, Thrifty Roots, Rich Sap, Mended Stone) | new `siege_offers.gd`, `gate_siege.gd`, `hud.gd`, new `test_siege_offers.gd` | `ui-feature`, `sfx` | unit, quick bot, one render |
-| O2 | The other five deals | `siege_offers.gd`, `gate_siege.gd`, `ward.gd`, `rot_heart.gd` | `test-scope` | unit, one siege bot run |
+| O2 ✅ step 463 | The other five deals | `siege_offers.gd`, `gate_siege.gd`, `ward.gd`, `rot_heart.gd` | `test-scope` | unit, one siege bot run |
 | O3 | Measure each deal, set the numbers, then GDD 19 and the Compendium | `tools/siege_run.gd` (`--offer <id>`, and tier 3 forks for the bot) | `balance-pass`, `docs-sync` | siege runs |
 
 O1 can ship alone. Nothing is saved, because a siege in progress isn't either.

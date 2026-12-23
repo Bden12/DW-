@@ -30,7 +30,10 @@ Wardheart offers up to three deals, each a boon with its own drawback; a tilted 
 Using the stone then opens the page (deals, the early call, leave it). One deal per offer, held until the siege ends; a drawback on walkers starts with the
 next wave. Only deals that would do something are offered. Built: **Overcharge** (wards +30% damage / walkers +15% speed, capped at x1.65 with the
 mode's), **Thrifty Roots** (wards 40% cheaper / nothing back for one let go), **Rich Sap** (+50% walker sap / 2 more in each wave's biggest group),
-**Mended Stone** (Wardheart +25% now / 15% more Elites). Numbers in `Tuning` (`OFFER_*`), unmeasured. The bots never take one. See it: `render.sh screenshot_field siege_offer|siege_offer_page out.png`.
+**Mended Stone** (Wardheart +25% now / 15% more Elites). Numbers in `Tuning` (`OFFER_*`), unmeasured. The bots never take one.
+Step 463 added five: **Long Reach** (ward range +25% / chokes last 50% longer), **Slow Tide** (waves 8 s later / the final heart +20% health), **Second Prize** (one more
+sap-swollen walker with the next wave, on a lane of its own / a leaking one hurts double), **Golden Lanes** (every cache the richer kind / walkers carry the Elite shield)
+and **Lone Hunter** (your hits on walkers +25%, statuses excluded / wards 25% weaker). See it: `render.sh screenshot_field siege_offer|siege_offer_page out.png`.
 
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
