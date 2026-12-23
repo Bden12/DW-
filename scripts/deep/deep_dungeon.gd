@@ -28,6 +28,7 @@ var stead: DeepStop
 var done := false
 var chest: Chest
 var marrow: Marrow
+var falls: Array[DeepFall] = []
 var _owed := 0.0
 var _pay_t := 0.0
 var _beat := 0.0
@@ -115,6 +116,15 @@ func _build() -> void:
 		add_child(marrow)
 	for c: Vector2 in map.chests:
 		_put_chest(seg.place(c), 0.0)
+	for h in seg.hazards:
+		for n in DeepHazards.build(h, mode, overload):
+			if n is FloorHazard:
+				_floor_hazard(n)
+			else:
+				add_child(n)
+				falls.append(n)
+				var foot := (n as DeepFall).footprint()
+				_map_rect(Vector3(foot.get_center().x, 0, foot.get_center().y), foot.size, (n as DeepFall).map_kind())
 
 
 func _stop(id: StringName, at: Vector3, width: float, waves: Array, sleeps: bool) -> DeepStop:
@@ -158,6 +168,8 @@ func _gain(n: int) -> void:
 
 func _win() -> void:
 	done = true
+	for h: Node in hazards + falls:      # held: the cave is quiet, and the walk to the last seams is yours
+		h.set("active", false) if h is DeepFall else (h as FloorHazard).set_active(false)
 	hush.clear()
 	_gain(DeepChart.glass(Tuning.DEEP_TRIP_GLASS + (int(Tuning.DEEP_DEPTH.den) if kind == DeepChart.DEN else 0), depth))
 	chest = _put_chest(seg.place(map.end_chest), 0.5)
@@ -310,9 +322,10 @@ func _heart(delta: float, p: PlayerController) -> void:
 # --- Per dungeon ------------------------------------------------------------------------------------
 
 func panel_text() -> String:
-	var out := "%s  ·  Depth %d\n" % [NAME, depth]
+	var place: String = DeepBiome.NAMES[seg.biome]
+	var out := "%s  ·  Depth %d\n" % [place, depth]
 	if kind != DeepChart.ROAD:
-		out = "%s  ·  Depth %d: %s\n" % [NAME, depth, DeepChart.title(kind)]
+		out = "%s  ·  Depth %d: %s\n" % [place, depth, DeepChart.title(kind)]
 	if done:
 		out += "The lampstead is lit"
 	elif seg.beetle.state == Glimmerwick.State.WAIT:
@@ -337,7 +350,7 @@ func is_blocked(cell: Vector2i) -> bool:
 
 
 func surface_at(p: Vector3) -> String:
-	for q in map.pools:
+	for q in ([] if DeepBiome.is_dry(seg.biome) else map.pools):
 		if seg.spot(q[0], q[1]).distance_to(Vector3(p.x, 0, p.z)) < float(q[2]) * 0.8:
 			return "water"
 	return "stone"

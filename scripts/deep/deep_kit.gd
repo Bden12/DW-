@@ -8,10 +8,13 @@ const DIR := "res://art/deep/"
 const PIECES: Array[StringName] = [&"frame", &"half_frame", &"cart", &"cart_wreck", &"crook_lamp", &"crook_lamp_lit",
 	&"seam_a", &"seam_b", &"seam_c", &"seam_cracked", &"column", &"stalagmites", &"rubble", &"boulder", &"stores",
 	&"tools", &"hoist", &"glowmoss", &"planks", &"lampstead", &"rail", &"ribs",
-	&"lamp_bench", &"glowseed", &"blast_cap"]
+	&"lamp_bench", &"glowseed", &"blast_cap",
+	&"quartz_arch", &"quartz_half", &"quartz_column", &"quartz_cluster", &"quartz_chips", &"geode", &"quartz_log", &"quartz_fang",      # step 422: DeepBiome.SWAP
+	&"rib_arch", &"rib_half", &"spine_column", &"tusks", &"bone_rubble", &"vertebra", &"ammonite", &"skull"]
 const ROCK_SHADER := "res://scripts/visuals/shaders/deep_rock.gdshader"
 const MOSS_SHADER := "res://scripts/visuals/shaders/glowmoss.gdshader"
 const GLASS_SHADER := "res://scripts/visuals/shaders/deepglass.gdshader"
+const QUARTZ_SHADER := "res://scripts/visuals/shaders/quartz.gdshader"
 const TIMBER := Color(0.25, 0.185, 0.125)
 const TAR := Color(0.055, 0.05, 0.045)
 const BRASS := Color(0.66, 0.45, 0.2)
@@ -19,6 +22,8 @@ const WICK := Color(1.0, 0.62, 0.24)
 const GLASS := Color(0.22, 1.0, 0.72)
 const MOSS := Color(0.62, 0.86, 0.34)
 
+## The biome whose stone loose rock is cut from: DeepSegment sets it before it builds, and puts it back when it goes.
+static var biome := DeepBiome.WORKINGS
 static var _meshes := {}
 static var _mats := {}
 
@@ -29,8 +34,9 @@ static func has(id: StringName) -> bool:
 
 ## The piece's mesh with the game's materials on its surfaces (cached).
 static func mesh(id: StringName) -> ArrayMesh:
-	if _meshes.has(id):
-		return _meshes[id]
+	var key := [id, biome]
+	if _meshes.has(key):
+		return _meshes[key]
 	if not has(id):
 		push_warning("deep kit piece missing: %s" % id)
 		return null
@@ -49,13 +55,14 @@ static func mesh(id: StringName) -> ArrayMesh:
 		if orig != null and orig.resource_name != "":
 			slot = orig.resource_name
 		found.surface_set_material(i, material(slot))
-	_meshes[id] = found
+	_meshes[key] = found
 	return found
 
 
 static func material(slot: String) -> Material:
-	if _mats.has(slot):
-		return _mats[slot]
+	var key := [slot, biome]
+	if _mats.has(key):
+		return _mats[key]
 	var m: Material
 	match slot:
 		"timber":
@@ -76,6 +83,8 @@ static func material(slot: String) -> Material:
 			m = _worn(Color(0.42, 0.36, 0.27), TAR, 0.4, 0.95)
 		"rope":
 			m = EnvMaterials.flat(Color(0.42, 0.33, 0.2), Color.BLACK, 0.0, 1.0)
+		"quartz":
+			m = EnvMaterials.shader_material(QUARTZ_SHADER, {})
 		"bone":
 			m = _worn(Color(0.66, 0.59, 0.45), Color(0.2, 0.17, 0.12), 0.4, 0.7)
 		"wick":
@@ -89,13 +98,15 @@ static func material(slot: String) -> Material:
 			m = g
 		_:
 			m = EnvMaterials.flat(Color(0.012, 0.014, 0.018), Color.BLACK, 0.0, 0.3)
-	_mats[slot] = m
+	_mats[key] = m
 	return m
 
 
 ## The mine's stone: `seams` is how much deepglass threads its faces (0 on loose rock).
 static func rock(seams: float) -> ShaderMaterial:
-	return EnvMaterials.shader_material(ROCK_SHADER, {"seam_share": seams})
+	var look := {"seam_share": seams}
+	look.merge(DeepBiome.ROCK[biome])
+	return EnvMaterials.shader_material(ROCK_SHADER, look)
 
 
 static func _worn(color: Color, under: Color, wear: float, rough: float, metal: float = 0.0) -> ShaderMaterial:

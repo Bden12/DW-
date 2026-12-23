@@ -7,7 +7,7 @@ A flooded mine the drowned kingdom dug by lantern light: tarred timber, iron str
 rock and sea-glass seams. Worn by water and use, never tech. Godot coordinates (x right, y up, +z into the
 room for wall pieces, whose foot is at z = 0). Material slots are names only; `DeepKit` swaps each by name:
     timber  endgrain (pale cut ends)  iron  brass  rock  glass (deepglass, aether)  moss (glowmoss)  canvas
-    rope  bone  pane (lamp glass)  wick (a lit lamp)  dark
+    rope  bone  pane (lamp glass)  wick (a lit lamp)  dark  quartz (the Crystal Galleries, step 422)
 Every piece has a triangle budget (BUDGET); the build fails if one goes over.
 """
 import math
@@ -30,13 +30,16 @@ SRC = os.path.join(OUT, "src")
 COLORS = {"timber": (0.2, 0.14, 0.09, 1), "endgrain": (0.42, 0.31, 0.2, 1), "iron": (0.12, 0.12, 0.13, 1),
           "brass": (0.62, 0.42, 0.18, 1), "rock": (0.2, 0.21, 0.24, 1), "glass": (0.25, 0.9, 0.7, 1),
           "moss": (0.55, 0.8, 0.35, 1), "canvas": (0.4, 0.34, 0.25, 1), "rope": (0.45, 0.36, 0.22, 1),
-          "bone": (0.7, 0.64, 0.5, 1), "pane": (0.7, 0.6, 0.4, 0.4), "wick": (1.0, 0.7, 0.3, 1), "dark": (0.02, 0.02, 0.03, 1)}
+          "bone": (0.7, 0.64, 0.5, 1), "pane": (0.7, 0.6, 0.4, 0.4), "wick": (1.0, 0.7, 0.3, 1), "quartz": (0.8, 0.78, 0.76, 1), "dark": (0.02, 0.02, 0.03, 1)}
 SLOTS = list(COLORS)
 BUDGET = {"frame": 1500, "half_frame": 900, "cart": 1900, "cart_wreck": 1700, "crook_lamp": 1000, "crook_lamp_lit": 1000,
           "seam_a": 900, "seam_b": 900, "seam_c": 500, "seam_cracked": 1500, "column": 700, "stalagmites": 800,
           "rubble": 900, "boulder": 340, "stores": 1500, "tools": 900, "hoist": 1900, "glowmoss": 900, "planks": 700,
           "lampstead": 5600, "rail": 480, "ribs": 1500,
-          "lamp_bench": 5200, "glowseed": 500, "blast_cap": 300}
+          "lamp_bench": 5200, "glowseed": 500, "blast_cap": 300,
+          # Step 422, the biomes. Each stands in for a mine piece and keeps its footprint (DeepBiome.SWAP).
+          "quartz_arch": 900, "quartz_half": 500, "quartz_column": 700, "quartz_cluster": 500, "quartz_chips": 700, "geode": 700, "quartz_fang": 300, "quartz_log": 500,
+          "rib_arch": 1700, "rib_half": 700, "spine_column": 1500, "tusks": 700, "bone_rubble": 900, "vertebra": 600, "ammonite": 1300, "skull": 2200}
 
 bp.SLOTS[:] = SLOTS
 bp.COLORS.update(COLORS)
@@ -79,7 +82,7 @@ def shard(p, foot, tip_at, r, slot="glass", segs=6, seed=0):
         f.smooth = False
 
 
-def cluster(p, c, n, h, spread, seed, lean=(0, 0), r=.13):
+def cluster(p, c, n, h, spread, seed, lean=(0, 0), r=.13, slot="glass"):
     """Shards fanning out of one root, tall in the middle."""
     rng = random.Random(seed)
     for i in range(n):
@@ -88,7 +91,7 @@ def cluster(p, c, n, h, spread, seed, lean=(0, 0), r=.13):
         x, z = math.cos(a) * spread * u, math.sin(a) * spread * u
         ln = h * (1.05 - .62 * u) * rng.uniform(.8, 1.15)
         tip_at = (c[0] + x * 2.1 + lean[0] * ln, c[1] + ln, c[2] + z * 2.1 + lean[1] * ln)
-        shard(p, (c[0] + x, c[1] - .1, c[2] + z), tip_at, r * (1.15 - .5 * u) * rng.uniform(.8, 1.2), seed=seed * 31 + i)
+        shard(p, (c[0] + x, c[1] - .1, c[2] + z), tip_at, r * (1.15 - .5 * u) * rng.uniform(.8, 1.2), slot, seed=seed * 31 + i)
 
 
 def beam(p, a, b, w=.26, d=.26, slot="timber", bevel=.03, ends=True):
@@ -538,6 +541,229 @@ def glowseed(p):
 def blast_cap(p):
     """Thrown to break rock: iron, brass and a stub of fuse."""
     _cap(p, (0, 0, 0), 1.5)
+
+
+# --- The Crystal Galleries (step 422): milky quartz, taller than you, grown through the mine ----------------
+
+def quartz_arch(p):
+    """Two great crystals leaning together over the road, in place of a pit frame (same 5 m opening)."""
+    for s in (-1, 1):
+        shard(p, (2.62 * s, -.25, 0), (2.3 * s, 3.5, .08 * s), .38, "quartz", seed=3 + s)
+        shard(p, (2.75 * s, 2.35, .12 * s), (.75 * s, 3.95 + .1 * s, -.1 * s), .22, "quartz", seed=8 + s)      # the middle stays open: the camera looks through it
+        shard(p, (2.95 * s, -.2, .5), (3.35 * s, 2.1, 1.0), .26, "quartz", seed=13 + s)
+        shard(p, (2.85 * s, -.2, -.5), (2.75 * s, 1.5, -1.1), .22, "quartz", seed=17 + s)
+        shard(p, (2.5 * s, -.1, .42), (2.05 * s, .85, .85), .13, "quartz", seed=23 + s)
+        lump(p, (2.75 * s, 0, .1), (.62, .34, .62), 4.0 + s, sub=1)
+
+
+def quartz_half(p):
+    """A fan of crystals bursting from the wall at z = 0."""
+    for i, (x, y, tx, ty, tz, r) in enumerate(((0, .3, .1, 3.0, 1.0, .3), (-.5, .2, -1.0, 2.1, 1.25, .22), (.5, .25, 1.15, 1.9, 1.05, .2),
+                                               (-.15, .1, -.3, 1.3, 1.6, .17), (.3, .05, .55, .9, 1.5, .13), (-.8, .1, -1.5, 1.1, .8, .13))):
+        shard(p, (x, y, -.1), (tx, ty, tz), r, "quartz", seed=31 + i)
+    for i, x in enumerate((-.6, .1, .7)):
+        lump(p, (x, .05, .15), (.42, .36, .34), 7.3 + i, sub=1)
+
+
+def quartz_column(p):
+    """A bundle of prisms from floor to roof."""
+    for i in range(9):
+        a, d = math.tau * i * .618, .1 + .52 * math.sqrt(i / 8)
+        x, z = math.cos(a) * d, math.sin(a) * d
+        shard(p, (x, -.2, z), (x * 1.25, 4.1 - 2.3 * (d / .62) ** 2 * (.6 + .1 * (i % 4)), z * 1.25), .34 - .02 * i, "quartz", seed=41 + i)
+    for k in range(5):
+        a = math.tau * k / 5
+        lump(p, (math.cos(a) * .92, 0, math.sin(a) * .92), (.3, .24, .3), k * 2.6, sub=1)
+
+
+def quartz_cluster(p):
+    cluster(p, (0, 0, 0), 9, 1.55, .3, 53, r=.17, slot="quartz")
+    for ob_i in range(3):
+        a = math.tau * ob_i / 3 + .4
+        lump(p, (math.cos(a) * .45, 0, math.sin(a) * .45), (.3, .2, .28), ob_i * 3.1, sub=1)
+
+
+def quartz_chips(p):
+    rng = random.Random(61)
+    for i in range(13):
+        a, d = rng.uniform(0, math.tau), rng.uniform(.05, 1.1)
+        x, z, t, ln = math.cos(a) * d, math.sin(a) * d, rng.uniform(0, math.tau), rng.uniform(.25, .75)
+        shard(p, (x, .05, z), (x + math.cos(t) * ln, rng.uniform(.06, .3), z + math.sin(t) * ln), rng.uniform(.05, .13), "quartz", seed=62 + i)
+    for i in range(5):
+        a, d = rng.uniform(0, math.tau), rng.uniform(.2, .9)
+        r = rng.uniform(.14, .32)
+        lump(p, (math.cos(a) * d, 0, math.sin(a) * d), (r, r * .7, r), i * 4.7, sub=1)
+
+
+def geode(p):
+    """A split boulder, its hollow full of teeth."""
+    lump(p, (0, .25, 0), (1.0, .8, .9), 23.0, sub=2)
+    cluster(p, (.12, .72, .3), 9, .62, .24, 71, lean=(.15, .5), r=.1, slot="quartz")
+
+
+def quartz_fang(p):
+    """What lets go of the roof: a great crystal, point down, its tip driven into the floor at y = 0."""
+    shard(p, (0, 3.1, 0), (0, -.5, 0), .62, "quartz", seed=95)
+    for i, (x, z, ln, r) in enumerate(((.42, .2, 1.5, .27), (-.4, .26, 1.9, .3), (.05, -.46, 1.2, .24))):
+        shard(p, (x, 3.0, z), (x * 1.35, 3.0 - ln, z * 1.35), r, "quartz", seed=96 + i)
+    lump(p, (0, 3.05, 0), (.72, .34, .68), 9.0, sub=1)
+
+
+def quartz_log(p):
+    """A giant crystal, fallen and snapped."""
+    shard(p, (-.1, .3, 1.75), (.25, .5, -.5), .46, "quartz", seed=81)
+    shard(p, (.15, .28, -.65), (-.35, .34, -1.95), .4, "quartz", seed=82)
+    for i, (x, z) in enumerate(((.6, -.4), (-.55, -.2), (.5, .9))):
+        shard(p, (x, .05, z), (x * 1.6, .3, z + .4), .11, "quartz", seed=84 + i)
+    lump(p, (.1, 0, 1.6), (.62, .3, .5), 6.0, sub=1)
+
+
+# --- The Fossil Beds (step 422): the leviathans' boneyard, dry and very old -------------------------------------
+
+def _bone(p, pts, r0, r1, segs=7, slot="bone"):
+    """One smooth bone swept along pts, a little knuckled, its ends closed."""
+    pts = [Vector(v) for v in pts]
+    n = len(pts) - 1
+    side = None
+    rows = []
+    for i, c in enumerate(pts):
+        d = (pts[min(i + 1, n)] - pts[max(i - 1, 0)]).normalized()
+        if side is None:
+            side = d.orthogonal().normalized()
+        side = (side - d * side.dot(d)).normalized()      # carried along, so the tube never twists
+        up = d.cross(side)
+        r = (r0 + (r1 - r0) * i / n) * (1 + .07 * math.sin(i * 2.3 + r0 * 40))
+        rows.append([p.bm.verts.new(c + (side * math.cos(math.tau * k / segs) + up * math.sin(math.tau * k / segs)) * r) for k in range(segs)])
+    faces = []
+    for a, b in zip(rows, rows[1:]):
+        for k in range(segs):
+            j = (k + 1) % segs
+            faces.append(p.bm.faces.new([a[k], a[j], b[j], b[k]]))
+    for f in faces:
+        f.smooth = True
+    ends = [p.bm.faces.new(list(reversed(rows[0]))), p.bm.faces.new(rows[-1])]
+    for f in faces + ends:
+        f.material_index = SLOTS.index(slot)
+
+
+def _curve(ctrl, n):
+    """Points along a Catmull-Rom curve through ctrl."""
+    c = [Vector(v) for v in ctrl]
+    c = [c[0] * 2 - c[1]] + c + [c[-1] * 2 - c[-2]]
+    out = []
+    for i in range(1, len(c) - 2):
+        for k in range(n):
+            t = k / n
+            out.append(tuple(.5 * (2 * c[i] + (c[i + 1] - c[i - 1]) * t + (2 * c[i - 1] - 5 * c[i] + 4 * c[i + 1] - c[i + 2]) * t * t
+                                   + (3 * c[i] - c[i - 1] - 3 * c[i + 1] + c[i + 2]) * t ** 3)))
+    return out + [tuple(c[-2])]
+
+
+def _vertebra(p, c, r, axis="z", seed=0.0):
+    """A spool of bone with a spine and two wings, its hole along `axis` ("z" lies in a backbone, "y" stands in a stack)."""
+    x, y, z = c
+    def at(u, v, w):
+        return (x + u, y + v, z + w) if axis == "z" else (x + u, y + w, z - v)
+    p.cyl(at(0, 0, -.42 * r), at(0, 0, 0), .72 * r, "bone", segs=11, r2=.54 * r)
+    p.cyl(at(0, 0, 0), at(0, 0, .42 * r), .54 * r, "bone", segs=11, r2=.72 * r)
+    p.cyl(at(0, .4 * r, .05 * r), at(0, 1.25 * r, .3 * r), .2 * r, "bone", segs=6, r2=.08 * r)
+    for s in (-1, 1):
+        p.cyl(at(.45 * r * s, .2 * r, 0), at(1.15 * r * s, .38 * r, .12 * r), .17 * r, "bone", segs=6, r2=.08 * r)
+
+
+def rib_arch(p):
+    """Two pairs of ribs meeting over the road under a run of backbone, in place of a pit frame."""
+    for z in (-.55, .55):
+        for s in (-1, 1):
+            _bone(p, _curve([(2.45 * s, -.15, z), (2.78 * s, 1.3, z), (2.4 * s, 2.75, z + .05), (1.3 * s, 3.7, z + .08), (.2 * s, 3.95, z + .1)], 3), .27, .13, 8)
+            lump(p, (2.5 * s, 0, z), (.42, .26, .4), z * 3 + s, sub=1)
+    for k in range(4):
+        _vertebra(p, (0, 4.08, -1.05 + .7 * k), .42, seed=k)
+
+
+def rib_half(p):
+    """A rib and a stump against the wall at z = 0."""
+    _bone(p, _curve([(-.05, -.1, 1.15), (0, 1.2, 1.35), (.03, 2.4, .85), (.05, 2.75, -.1), (.06, 2.2, -1.0), (.06, 1.0, -1.5)], 4), .24, .13, 8)
+    _bone(p, _curve([(.75, -.1, .95), (.8, .75, 1.15), (.8, 1.35, 1.0)], 3), .21, .15, 8)
+    lump(p, (0, 0, 1.15), (.42, .26, .4), 2.0, sub=1)
+    lump(p, (.8, 0, .95), (.36, .22, .34), 5.0, sub=1)
+
+
+def spine_column(p):
+    """A backbone standing where the floor fell away from it, holding the roof."""
+    y = .22
+    for k in range(6):
+        r = (.98, .9, .84, .82, .86, .96)[k]
+        _vertebra(p, (.09 * math.sin(k * 1.7), y, .08 * math.cos(k * 2.1)), r * .92, "y", k)
+        y += .84 * r * .8
+    for k in range(6):
+        a = math.tau * k / 6
+        lump(p, (math.cos(a) * .95, 0, math.sin(a) * .95), (.34, .24, .32), k * 1.9, sub=1)
+
+
+def tusks(p):
+    """Teeth and tusks standing out of the silt."""
+    for i, (x, z, h, lx, lz, r) in enumerate(((0, 0, 1.6, .45, .1, .2), (.5, .25, 1.05, .35, .2, .16), (-.45, .3, .8, -.2, .3, .15), (.1, -.5, .6, .1, -.2, .12), (-.4, -.32, 1.15, -.4, -.1, .17))):
+        _bone(p, _curve([(x, -.1, z), (x + lx * .15, h * .5, z + lz * .15), (x + lx, h, z + lz)], 3), r, .02, 7)
+    for i in range(4):
+        a = i * 1.7
+        lump(p, (math.cos(a) * .6, 0, math.sin(a) * .55), (.22, .14, .2), i * 2.9, sub=1)
+
+
+def bone_rubble(p):
+    rng = random.Random(91)
+    for i in range(6):
+        a, d = rng.uniform(0, math.tau), rng.uniform(0, 1.0)
+        r = rng.uniform(.15, .38)
+        lump(p, (math.cos(a) * d, 0, math.sin(a) * d * .8), (r, r * .6, r * .9), i * 3.7, sub=1)
+    for i in range(6):
+        a, d, t, ln = rng.uniform(0, math.tau), rng.uniform(.2, .95), rng.uniform(0, math.tau), rng.uniform(.2, .42)
+        c, q = (math.cos(a) * d, .1, math.sin(a) * d), (math.cos(t) * ln, rng.uniform(0, .12), math.sin(t) * ln)
+        a0, b0 = tuple(c[k] - q[k] for k in range(3)), tuple(c[k] + q[k] for k in range(3))
+        p.cyl(a0, b0, .045, "bone", segs=6)
+        for e in (a0, b0):
+            lump(p, e, (.085, .08, .085), i * 1.3, "bone", sub=1)
+    _vertebra(p, (.35, .18, .4), .26)
+
+
+def vertebra(p):
+    _vertebra(p, (0, .62, 0), 1.0)
+    lump(p, (.1, 0, 0), (1.0, .26, .8), 3.3, sub=1)
+
+
+def ammonite(p):
+    """A coiled shell as wide as a cart, tilted out of the silt."""
+    m = bp._euler((-58, 0, 14))
+    turns, n = 2.35, 40
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        a, r = t * turns * math.tau, .16 + .84 * t ** 1.55
+        pts.append((m @ Vector((math.cos(a) * r, 0, math.sin(a) * r)) + Vector((0, .82, 0)), .05 + .27 * t ** 1.4))
+    for (a, r0), (b, r1) in zip(pts, pts[1:]):
+        p.cyl(tuple(a), tuple(b), r0 * 1.1, "bone", segs=8, r2=r1 * .94, caps=False)      # each chamber steps in: the ribs
+    a, r0 = pts[-1]
+    p.cyl(tuple(a), tuple(a + (a - pts[-2][0]).normalized() * .02), r0 * .92, "dark", segs=8)
+    lump(p, (0, 0, .1), (1.05, .28, .7), 8.8, sub=1)
+
+
+def skull(p):
+    """What the ribs belonged to: a long-jawed head, half sunk, looking down the road (+z)."""
+    lump(p, (0, .95, -.75), (.98, .8, .85), 12.0, "bone", sub=2, flat=1.6)
+    for i, (z, w, h, y) in enumerate(((-.15, .74, .5, .88), (.4, .56, .4, .76), (.9, .43, .32, .66), (1.32, .33, .25, .58))):
+        lump(p, (0, y, z), (w, h, .48), 13.0 + i, "bone", sub=1, flat=1.6)
+    for s in (-1, 1):
+        _bone(p, _curve([(.95 * s, 1.0, -1.1), (1.05 * s, 1.12, -.55), (.78 * s, 1.18, -.05), (.4 * s, 1.0, .5)], 3), .17, .1, 7)      # brow
+        p.cyl((.55 * s, 1.0, -.2), (.86 * s, 1.03, -.28), .27, "dark", segs=10, r2=.25)
+        p.cyl((.1 * s, .8, 1.5), (.14 * s, .84, 1.66), .06, "dark", segs=6)
+        _bone(p, _curve([(.92 * s, .5, -1.0), (.82 * s, .2, -.2), (.5 * s, .12, .8), (.16 * s, .16, 1.55)], 3), .17, .1, 7)      # jaw
+        _bone(p, _curve([(.6 * s, 1.5, -.9), (1.0 * s, 2.0, -1.35), (1.15 * s, 2.15, -2.0)], 3), .17, .03, 7)      # horn
+        for k in range(7):
+            z, w = -.05 + .24 * k, .62 - .07 * k
+            p.cyl((w * s, .62 - .02 * k, z), (w * s * .96, .3, z + .03), .065, "bone", segs=5, r2=.008)
+    for k in range(6):
+        a = math.tau * k / 6 + .3
+        lump(p, (math.cos(a) * 1.0, 0, math.sin(a) * 1.15 - .1), (.4, .22, .38), k * 2.3, sub=1)
 
 
 BUILDERS = {k: globals()[k] for k in BUDGET}

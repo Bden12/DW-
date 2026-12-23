@@ -654,6 +654,8 @@ const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "start": 6, 
 ## What a depth adds: Overload levels a depth, the share more every find of deepglass pays, a rich vein's multiplier, and
 ## what beating something big adds to the lampstead's glass.
 const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15}
+## Step 422: a cave's hazards: this many, one more a stop, and this many more each depth into its biome.
+const DEEP_HAZARDS := {"base": 3, "deeper": 1}
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per
