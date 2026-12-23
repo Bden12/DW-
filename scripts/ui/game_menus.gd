@@ -143,6 +143,11 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		"action": func(): Compendium.push(menu, p)})
 	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
 		"action": func(): menu.push("Options", func(): return options_page(menu))})
+	var opening: bool = scene != null and scene.has_method("in_dell") and scene.in_dell()
+	if opening:   # step 455
+		out.append({"text": "Skip the opening", "icon": "quit", "desc": "Goes straight to the camp, with the same first armor you would have won on the way.",
+			"action": func(): menu.ask("Skip the opening?", "You arrive in camp with your first core and board on.", "Yes, go to the camp", "No, keep playing",
+				func(): scene.opening.skip())})
 	if scene and scene.has_method("in_fault") and scene.in_fault():   # step 401: the way out from deep inside
 		out.append({"text": "Leave the Fault", "icon": "quit", "desc": "Ends the run and goes back to camp. Your key keeps its tier.",
 			"action": func():
@@ -156,9 +161,11 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	if scene:
 		out.append({"text": "Controls", "icon": "controls", "desc": controls_text(), "rich": true})
 		out.append({"text": "Save game", "icon": "save",
-			"desc": "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
+			"disabled": opening,
+			"desc": "The game saves by itself when you reach the camp." if opening else "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
 			"action": func(): menu.flash("Saved." if scene.autosave() else "Couldn't save.")})
-		out.append({"text": "Quit to title", "icon": "quit", "desc": "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp." if not wagering
+		out.append({"text": "Quit to title", "icon": "quit", "desc": "Goes back to the title screen. Nothing is saved until you reach the camp, so the opening starts again." if opening
+				else "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp." if not wagering
 				else "Saves and goes back to the title screen. Between waves your pot is paid out; during a wave it is lost.",
 			"action": func():
 				menu.close()
