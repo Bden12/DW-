@@ -27,7 +27,7 @@ gaps and its court runs flares and sunbeams; no footsteps while airborne; `check
 Mythic uniques, mythic names and the Blightwell's pages. Steps 410 and 418-420 added the rest of
 [PLAN-top-tier.md](PLAN-top-tier.md): Aetherforged and Fault caches, Pure Cut, the look of both layers, and Prime Imprint.
 Step 407 measured the Fault ceiling: about tier 10 for a finished build, not 40 (GDD 09). **Planned next:** [PLAN-faults-2.md](PLAN-faults-2.md):
-more Fault Wardens, Delta chips with levels, and the weekly Fault.
+more Fault Wardens (built, steps 425-432), Delta chips with levels, and the weekly Fault.
 
 **Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),
 two Zelda-style tools (Starhook, Sunlens), three Royal sanctums (Sun, Moon, Star) each with a Royal Celestial boss, and the

@@ -112,15 +112,16 @@ Overload (the Zenith Sovereign on Nightmare).
   `FaultDungeon` (a `DungeonBase` on Nightmare with the tier as its Overload level), `FaultGate`;
   `TestArena.enter_fault`, `GameMenus._fault_page`, `Tuning.FAULT_*`. Checks: `tests/unit/test_step401.gd`,
   `tools/fault_check.gd`; view: `screenshot_fault`.
-- **Not built:** everything under Leaderboard, most of Chase layers, the Matriarch and Solarch as Wardens, the Moonwell Sanctum's and the Orrery
+- **Not built:** everything under Leaderboard, most of Chase layers, the Moonwell Sanctum's and the Orrery
   Citadel's rooms, keys from the Deep. Step 407 measured how high builds get on these numbers
   (GDD 09); whether 11 minutes, six rooms and the fall costs feel right is for a playtest.
 
-**Wardens** (steps 425-426, `FaultWardens`): the Spire Leviathan, Specimen Zero and the Astrarch, each in a hall of its own size. The seed
+**Wardens** (steps 425-426 and 432, `FaultWardens`): the Spire Leviathan, Gloam Matriarch, Specimen Zero, Solarch and Astrarch, each in a hall of its own size. The seed
 draws one among the dungeons you have cleared, never the last one again; the panel names it from the start. Each brings its own core, unique relics
 and Blightseeds, never a seal, a story flag or a first-clear bonus (`TestArena._pay_warden`). Against the clock, Zero comes without its elite gates
-and a Royal's phases need one move instead of two (`Tuning.FAULT_HOLD_MOVES`). HP shares (Zero 0.88, Astrarch 0.28 of their own) make the fights
-equally long: measured medians 62-78 s (`fault_ceiling.py set=wardens`). The new ones start in phase 2; only the Leviathan also has the borrowed fury.
+and a Royal's phases need one move instead of two (`Tuning.FAULT_HOLD_MOVES`). HP shares (Matriarch 0.78, Zero 0.88, Solarch 0.33, Astrarch 0.28 of
+their own) make the fights about equally long: measured medians 56-78 s (`fault_ceiling.py set=wardens`). Every one can start in phase 2; the Leviathan and the
+Matriarch also have the borrowed fury. The sun-court is `SunCourt`, the mere `BlightrootHollow.build_mere`, the star floor `StarMap`.
 
 **Where it sits** (owner: "Fault is the one ladder" + "the Deep is ranked too"):
 - **Aether Faults** are the fast, competitive endless: the main ranked ladder.
