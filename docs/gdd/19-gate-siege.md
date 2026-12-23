@@ -1,5 +1,30 @@
 # 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
 
+**Step 413: the wards and plinths have real models** (looks only; no number, reach or timing changed). `SiegeKit`
+(`scripts/visuals/siege_kit.gd`) loads `art/siege/<id>.glb`, built by `tools/blender/build_siege_kit.py`. A ward's file holds
+a model per state (`t1`, `t2` and its two forks) and a head for each that turns and kicks on every pulse. How to read them:
+- **Kind by silhouette:** ice spire, wound coil with a charged ball, fire bowl, ring of thorn claws, lamp column, armed statues round a post.
+- **Tier by count:** one, two or three lit standing stones on the plinth's rim, and a taller ward each tier.
+- **Fork by shape:** Rime a flat snowflake, Hail a ring of darts; Chain three linked coils, Overload one great charge; Wildfire three side
+  bowls, Kiln a closed oven; Bramble a thicket, Spike a lance; Lens a great ring, Rally three banners; Garrison three guards, Bulwark two with tower shields.
+- **Choked:** rot roots wrap the ward, its light goes out and its head stops.
+Without the kit the old primitives stand in (`SiegeKit.use_art`). See it: `render.sh screenshot_siege wards out.png` (`ward:<id>`, `choke`; `prim` for the old look).
+
+**Step 414: the Rotbloom has real models** (looks only: hit areas, tells and timings are the old ones).
+- **Maw:** a squat fleshy pod, its ember throat ringed by teeth, hooked limbs over it, roots out over the ground.
+- **Lanes:** one ribbon of braided roots per lane with a red glow that runs down it to the Wardheart (`root_lane.gdshader`; the pulses are as before).
+- **Heart:** guarded it is a closed green bud; open, six toothed petals splay to raw flesh round a beating core. It greys as it is hurt; roots
+  thrash and sacs swell on the same cues. The Blight Siege's maws, heart and sacs are violet (`SiegeKit.VENOM`).
+- **Rot caches** stand in a split husk: sap beads for a leaked lane, clear crystal for a clean one. **Sap pods** are ribbed bulbs in torn sepals.
+
+**Step 415: region 3's siege has real models** in the lab's palette: the maw is a floor hatch forced from below, the lanes clamped conduits,
+the drop pod a riveted hull whose three plates fall open when it lands, the fence two laser pylons with a hooded switch, the Door Core a reactor
+drum behind shutters (its sacs are capacitors, its roots conduits, its relay coil a stacked coil), the sap comes bottled, a choked ward is bound in cables.
+
+**Step 416: the siege on the map.** `GateSiege.map_marks` / `map_lanes`, drawn by `Minimap._draw_siege`, only in uncovered cells and until the siege
+is won (again in a replay): red lines for lanes, a red spiked mouth for a maw (bigger and ringed where the heart rose), a blue ring for a plinth
+(filled = a ward stands, crossed out = choked), a blue diamond for the Wardheart that flashes when it takes a leak.
+
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
 `X` fence switches), the Crucible's stone `w` as the Wardheart, the blast doors as the gate. What is new in `GateSiege`:
@@ -13,7 +38,10 @@
   cable, tide) with **sweeper beams** (a line, a cross from phase 2; 1.9 s tell, step out of it) and, from phase 2, a **Reboot pulse**: a 4 s amber ring
   of 12 m, and a relay coil grows beside the core. Break the coil first (a small `RotSac`) and the pulse is cancelled and the core is stunned open for
   3 s; if the ring fills every wreck inside it (`RobotWreck.reboot`) stands up again.
-- Rough / not yet: no models for the pods, fences or core beyond primitives; sounds borrow existing cues; numbers untuned (R3-19). (R3-09's three relays and the blast-door console, step 227, power the doors before the siege can start.) Check: `check.sh --region aetherworks --at siege`.
+  **Phase hold (step 424):** it can't be burst past a phase before that phase's move has come (as the Royals): phase 1 owes a sweep, phase 2 a Reboot,
+  answered or landed. Struck down to the floor first, it slams shut ("Locked down!") and throws that move at once. HP and damage are unchanged, and so are the
+  other two hearts. Why: with the fixtures at real strength (step 370) all three phases passed in one 6 s opening.
+- Rough / not yet: sounds borrow existing cues; numbers untuned (R3-19). (R3-09's three relays and the blast-door console, step 227, power the doors before the siege can start.) Check: `check.sh --region aetherworks --at siege`.
 
 **Siege table (R3-20, after R3-19: no retune)**
 | | Saltmere Gate Siege | Blight Siege | Lockdown Siege |
@@ -63,7 +91,7 @@ now fights the siege, not just the player (GDD 18 rules):
   working ward within reach of it costs the Wardheart 4%. The heart is left **Withered** 4 s (same opening).
 - With nobody in reach it turns on the lanes (Taproot) instead of idling. Hard shortens the gaps and adds the ring.
 - Rough: sounds reuse the heart's existing cues (pitched); the Tide is a lane pulse plus a circle at the Wardheart,
-  not a travelling wave; no new model.
+  not a travelling wave.
 
 **Lanes and towers (step 75, D1, D3).** A lane's group comes out as a **column**, each walker 0.42 to 0.84 s after the last (30% tighter after playtest 1) (jittered, `Tuning.SIEGE_STAGGER_MIN/MAX/JITTER`), not all in one frame. Sentinel Post range is +15% (5.2 / 5.5 / 5.75 by tier; the Bulwark 6.9). Not yet seen on screen: the new telegraphs, the pods, the column spacing, and whether the longer range reaches a second lane; the bot builds no wards, and `balance_run.gd` has no siege mode, so no pass rates exist.
 
@@ -92,7 +120,7 @@ now fights the siege, not just the player (GDD 18 rules):
   `sac_pop`, `cache_grow`, `plinth_build/upgrade/sell`; synthesised, unheard by the author). Wards now reach the
   heart and its sacs (edge of the body, not the middle): hits are a share of `ward_ref_hp()` (4% of the heart's
   HP, half a sac's), burns too; Chill, Shock and Bind skip them.
-- Rough: the heart, sacs and caches are still primitives (no Blender model), no map icons; all numbers (heart HP
+- Rough: all numbers (heart HP
   is 16x a Rustcarapace's, blow sizes, gaps, rewards, ward share) are untuned; no bot can win the siege yet.
 
 **Built in step 9 (`WardDef`, `Ward`, `WardPlinth`, `GateSiege` ward API):**
@@ -105,7 +133,7 @@ now fights the siege, not just the player (GDD 18 rules):
 - Effects go through the status system (Chill, Shock, Burn, Bind). A Beacon lifts the power of wards
   within its range by 20% (Lens: +25% their range; Rally: they pulse 20% faster).
 - Rough: the Sentinel Post's sentinels are a stand-in (it roots and strikes walkers beside the post, no
-  figures yet); wards have no HP, since no walker shoots them yet; models are primitives and sounds borrow
+  figures that move yet: step 413's statues stand still); wards have no HP, since no walker shoots them yet; sounds borrow
   the status sounds; numbers are untuned (balance pass still to do).
 
 **Built in step 8 (`GateSiege`, `SiegeLane`, `SapPod`, `Enemy.lane`):**
@@ -116,8 +144,8 @@ now fights the siege, not just the player (GDD 18 rules):
   only when hit or blocked; reaching the Wardheart is a leak. Kills drop sap (counted, nothing to buy until step 9).
 - The Spire's `DungeonDoor` is shut (`set_lock`) until the siege is won; the win saves `siege_saltmere` and
   attunes the waystone. Saves written before step 8 count as won (`siege_aware` key).
-- HUD panel (wave, Wardheart bar in blue with percent, sap, next wave by lane). Maws and plinths are primitives.
-- Not yet (step 8's list; wards came in step 9, the rest in step 10): map icons, siege sounds and models.
+- HUD panel (wave, Wardheart bar in blue with percent, sap, next wave by lane).
+- Step 8's "not yet" list is done: wards (step 9), siege sounds (step 10), models (steps 413-415), map icons (step 416).
 
 Every dungeon's gate is choked by a **Rotbloom**, a growth of corrupted aether. The first time you reach a
 gate, you have to burn the Rotbloom out before the door will open. The Rotbloom fights back:

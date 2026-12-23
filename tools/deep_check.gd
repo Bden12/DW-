@@ -3,14 +3,17 @@ extends SceneTree
 ## checks the plumbing (the shaft, the beetle's halts, the Hush, seams, lamps, the cache, the save), not the fight.
 ## Run the parts side by side: $GODOT --headless --fixed-fps 60 --path . --script res://tools/deep_check.gd -- run
 ## and the same with -- fall (the way in from the Spire, a knock-out, leaving early), and -- gen [seed...] (generated
-## caves, step 408: each played from the shaft to the lampstead and home).
+## caves, step 408: each played from the shaft to the lampstead and home; at depths and kinds from the chart, step 413),
+## and -- chart (step 413: choosing, paying, pressing on from a held lampstead, great lamps, glowmoss from region 1).
 
 var arena
 var p: PlayerController
 var fails := 0
 var fall := "fall" in OS.get_cmdline_user_args()
 var gen := "gen" in OS.get_cmdline_user_args()
-var SAVE := "user://deep_check_%s.json" % ("fall" if fall else ("gen" if gen else "run"))
+var chart := "chart" in OS.get_cmdline_user_args()
+var part := "fall" if fall else ("gen" if gen else ("chart" if chart else "run"))
+var SAVE := "user://deep_check_%s_%d.json" % [part, OS.get_process_id()]
 var _ticks := 0
 
 
@@ -49,6 +52,13 @@ func _stand(at: Vector3) -> void:
 	p.snap_visual()
 
 
+## Dies as it would to a blow: the signal, then its own end (which frees it; without that a dead body can walk home and heal).
+func _fell(e: Enemy) -> void:
+	e.hp = 0.0
+	e.died.emit(e)
+	e._on_died()
+
+
 func _heal() -> void:
 	p.hp = p.max_hp
 
@@ -75,10 +85,14 @@ func _follow(until: Callable, seconds: float) -> Dictionary:
 		for e in get_nodes_in_group("enemies"):
 			if e is Enemy and not e.is_dead() and not seen.has(e.get_instance_id()):
 				seen[e.get_instance_id()] = true
-				rock = maxf(rock, d.seg.rock.edge_distance(e.global_position.x, e.global_position.z))
+				var gap: float = d.seg.rock.edge_distance(e.global_position.x, e.global_position.z)
+				rock = maxf(rock, gap)
+				if gap > -0.9:      # close to the wall: say who, and who is about
+					print("     %s (variant %d) arrived %.2f m clear of rock; others: %s" % [e.kind, e.variant, -gap, get_nodes_in_group("enemies").filter(
+						func(o): return o is Enemy and o != e and not o.is_dead()).map(func(o): return "%s v%d at %.1f m, %.2f clear" % [o.kind, o.variant,
+							o.global_position.distance_to(e.global_position), -d.seg.rock.edge_distance(o.global_position.x, o.global_position.z)])])
 			elif e is Enemy and not e.is_dead() and i % 20 == 0:
-				e.hp = 0.0
-				e.died.emit(e)
+				_fell(e)
 	return {"ok": false, "seen": seen.size(), "rock": rock}
 
 
@@ -92,6 +106,9 @@ func _run() -> void:
 		return
 	if gen:
 		await _gen_run()
+		return
+	if chart:
+		await _chart_run()
 		return
 	var pr: PlayerProgress = arena.progress
 	_ok(arena.enter_deep(p), "down from camp")
@@ -183,7 +200,7 @@ func _marrow(d: DeepDungeon, pr: PlayerProgress) -> void:
 	_ok(arena.menu.is_open() and pr.inventory.disk_count(DeepShop.SEED) == 2, "he trades, and gives a newcomer something to throw")
 	var page := GameMenus._marrow_page(arena.menu, p, arena)
 	page[0].action.call()
-	page[5].action.call()
+	page[6].action.call()
 	arena.menu.close()
 	_ok(pr.inventory.quick_slots.has(DeepShop.SEED) and pr.inventory.quick_slots.has(DeepShop.CAP), "both are on a quick slot")
 	await _frames(100)
@@ -215,8 +232,7 @@ func _throws(d: DeepDungeon) -> void:
 	_ok(d.seg.cracks[0].is_broken and p.hp >= hp, "the seam breaks and you are unhurt (%d of %d HP before)" % [roundi(p.hp), roundi(hp)])
 	_ok(foe.is_dead() or foe.hp < foe.max_hp, "the enemy beside it is not")
 	if not foe.is_dead():
-		foe.hp = 0.0
-		foe.died.emit(foe)
+		_fell(foe)
 
 
 func _gen_run() -> void:
@@ -227,8 +243,11 @@ func _gen_run() -> void:
 		seeds = [1, 2, 3, 4]
 	for n: int in seeds:
 		arena.forced_deep_seed = n
-		_ok(arena.enter_deep(p), "seed %d: down" % n)
+		pr.deep_seed = 402
+		var ids: Array = DeepChart.of(pr).keys().filter(func(id): return id != DeepChart.GATE)
+		_ok(arena.enter_deep(p, ids[(n * 11) % ids.size()]), "seed %d: down" % n)
 		var d := _deep()
+		print("     depth %d, %s, Overload %d" % [d.depth, d.kind, d.overload])
 		print("     ", ", ".join(d.map.sections))
 		_ok(d.map.seed == n, "a generated cave, not the first one")
 		await _frames(60)
@@ -251,8 +270,7 @@ func _gen_run() -> void:
 				await physics_frame
 				for e in get_nodes_in_group("enemies"):
 					if e is Enemy and not e.is_dead() and i % 20 == 0:
-						e.hp = 0.0
-						e.died.emit(e)
+						_fell(e)
 			_ok(t.is_cleared(), "the pocket's sleepers wake and fall")
 		for c in d.seg.cracks:
 			for i in BreakableWall.HITS_TO_BREAK:
@@ -266,10 +284,113 @@ func _gen_run() -> void:
 		d.seg.beetle.set_physics_process(true)
 		var end: Dictionary = await _follow(func(): return d.done, 150.0)
 		_ok(end.ok, "the lampstead is held against %d" % end.seen)
+		_room_at_the_end(d)
 		print("     %d deepglass on the whole map" % d.glass)
 		arena._on_portal_used(p)
 		await _frames(200)
 		_ok(not arena.in_deep() and arena.zone == "camp", "home")
+	_done()
+
+
+## A held lampstead: the beetle can be fed without stepping in the way up, and every chest stands clear.
+func _room_at_the_end(d: DeepDungeon) -> void:
+	var on: DeepOnward = d.find_children("*", "DeepOnward", true, false)[0]
+	var at := Vector3.INF
+	for i in 24:
+		var q := on.global_position + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 24.0) * 2.0
+		if d.open_at(q) and q.distance_to(d.portal.global_position) > 2.4:
+			at = q
+			break
+	_ok(at != Vector3.INF, "there is room to feed the beetle, clear of the way up")
+	_stand(at)
+	_ok(on.in_range(p), "within its reach")
+	for c in d.chests:
+		_ok(d.seg.rock.edge_distance(c.position.x, c.position.z) < -0.7, "a chest stands clear of the rock")
+	var stead := d.chests.filter(func(c): return c.position.distance_to(d.chest.position) < 6.0)
+	_ok(stead.size() == (2 if d.kind == DeepChart.CACHE else 1), "%d chest(s) at the lampstead (%s)" % [stead.size(), d.kind])
+
+
+## Wins the cave you are in by script.
+func _hold() -> DeepDungeon:
+	var d := _deep()
+	d.run.start()
+	d.seg.beetle.place_at(d.seg.road.get_baked_length())
+	d._win()
+	await _frames(5)
+	return d
+
+
+func _chart_run() -> void:
+	var pr: PlayerProgress = arena.progress
+	pr.deep_seed = 402
+	arena.enter_deep(p)
+	_ok(pr.deep_moss == Tuning.DEEP_MOSS.start, "your first time down comes with a handful of glowmoss")
+	await _frames(30)
+	arena.menu.close()
+	_ok(not arena.travel_deep(11, DeepChart.FIRST), "no going on before the lampstead is held")
+	var d: DeepDungeon = await _hold()
+	_ok(pr.deep_held == ([DeepChart.FIRST] as Array[int]) and SaveService.load_progress(SAVE).deep_held == pr.deep_held, "the first cave is held, and saved at once")
+	_room_at_the_end(d)
+	await _frames(3)
+	_ok(arena._nearest_interactable(p) is DeepOnward, "the beetle is in reach")
+	arena._on_interact(p)
+	_ok(arena.menu.is_open() and arena.menu._view is DeepChartView and arena.menu._view.accept_text == "Go on", "it opens the chart")
+	var links: Array = DeepChart.of(pr)[DeepChart.FIRST].links
+	var es: Array = arena.menu._entries
+	_ok(es[0].chart_id in links and not es[0].disabled, "on a cave you can go on to")
+	var to: int = es[0].chart_id
+	var glass := d.glass
+	var cost := DeepChart.cost(pr, to, DeepChart.FIRST)
+	es[0].action.call()
+	await _frames(20)
+	d = _deep()
+	_ok(d != null and d.cave == to and d.depth == 2 and not arena.menu.is_open(), "down to depth 2 without going home")
+	_ok(pr.deepglass == glass and d.glass == 0 and pr.deep_moss == Tuning.DEEP_MOSS.start - cost, "the glass is banked and the beetle fed")
+	_ok(not arena.camp.is_inside_tree() and root.find_children("*", "DeepDungeon", true, false).size() == 1, "one cave at a time, the camp still away")
+	_ok(p.global_position.distance_to(d.arrival_point()) < 3.0, "you stand at its shaft")
+	d.marrow.interact(p)
+	await _frames(2)
+	GameMenus._marrow_page(arena.menu, p, arena).filter(func(e): return e.text == "The Deep Chart")[0].action.call()
+	_ok(arena.menu._entries.all(func(e): return e.disabled) and arena.menu._view.preview, "Marrow's copy is only to look at")
+	arena.menu.close()
+	d = await _hold()
+	arena._on_portal_used(p)
+	await _frames(200)
+	_ok(arena.zone == "camp" and to in pr.deep_held, "home, with both held")
+	# From the Realm Portal, to a great lamp and past it.
+	var lamp: int = DeepChart.of(pr).keys().filter(func(id): return DeepChart.of(pr)[id].kind == DeepChart.LAMP)[0]
+	pr.deep_held.assign(DeepChart.of(pr).keys().filter(func(id): return id < 30))
+	arena.menu.open("Realm Portal", func(): return GameMenus._realm_page(arena.menu, p, arena))
+	arena.menu._entries.filter(func(e): return e.text == DeepDungeon.NAME)[0].action.call()
+	_ok(arena.menu._view is DeepChartView and arena.menu._view.accept_text == "Set off", "the Realm Portal shows the chart")
+	pr.deep_moss = 0
+	_ok(not arena.travel_deep(lamp) and arena.zone == "camp", "no moss, no trip")
+	pr.deep_moss = 12
+	_ok(DeepChart.walk(pr, lamp) == 2 and arena.travel_deep(lamp), "and with moss you go")
+	await _frames(20)
+	_ok(_deep().depth == 3 and _deep().overload == 1 and arena._timer_text().contains("Great lamp") and pr.deep_moss == 12 - 5, "depth 3, a great lamp, five glowmoss")
+	var foe: Enemy = _deep().stops[0]._materialize("Gristlehop", 20, 0, _deep().stops[0].global_position)
+	_ok(foe.overload == 1, "its enemies are tougher")
+	foe.free()
+	await _hold()
+	var past: int = DeepChart.of(pr)[lamp].links.filter(func(id): return id > 40)[0]
+	_ok(DeepChart.walk(pr, past) == 0, "a lit great lamp is a way in")
+	arena._on_portal_used(p)
+	await _frames(200)
+	# Region 1 pays in glowmoss; the Spire's shaft opens the chart once you hold a cave.
+	arena.travel_to_region(p, arena.regions()[0].id)
+	await _frames(10)
+	pr.deep_moss = 0
+	arena._drop_moss(p.global_position, 2)
+	await _frames(150)
+	_ok(pr.deep_moss == 2, "glowmoss lands in the pack")
+	arena.dungeon.run.start()
+	arena.dungeon.open_portal()
+	arena.ask_descend(p)
+	_ok(arena.menu.is_open() and arena.menu._view is DeepChartView, "the shaft asks where to")
+	_ok(arena.travel_deep(11, 0, arena._leave_spire_downward), "and takes you there")
+	await _frames(20)
+	_ok(arena.in_deep() and _deep().cave == 11 and pr.deep_moss == 0 and not pr.dungeon_records.get(DrownedSpire.ID, {}).is_empty(), "with the Spire's clear written")
 	_done()
 
 
@@ -319,6 +440,6 @@ func _fall_run() -> void:
 
 
 func _done() -> void:
-	print("deep_check %s: %d failure(s)" % ["fall" if fall else ("gen" if gen else "run"), fails])
+	print("deep_check %s: %d failure(s)" % [part, fails])
 	SaveService.erase(SAVE)
 	quit(1 if fails > 0 else 0)

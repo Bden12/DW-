@@ -136,9 +136,9 @@ func _build_hero() -> void:
 	pivot.add_child(hero)
 	var g: GearItem = progress.equipment.weapon
 	if g and g.weapon:
-		hero.hold(ModelLibrary.weapon_shape(g.weapon))
+		hero.hold(ModelLibrary.item_shape(g))
 		if MoveSets.of(g.weapon.family).get("dual", false):
-			hero.hold_off(ModelLibrary.weapon_shape(g.weapon))
+			hero.hold_off(ModelLibrary.item_shape(g))
 
 
 ## Hides the field's small props (rocks, crystals, ruins, bushes) that would stand between the

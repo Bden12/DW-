@@ -320,7 +320,7 @@ func is_open() -> bool:
 
 
 ## Opens the menu on a first page.
-func open(title: String, build: Callable, subtitle: String = "", wide: bool = false) -> void:
+func open(title: String, build: Callable, subtitle: String = "", wide: bool = false, view: Callable = Callable()) -> void:
 	_stack.clear()
 	show()
 	get_tree().paused = pauses_tree
@@ -332,7 +332,7 @@ func open(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_dim, "color:a", 0.62, 0.2).from(0.0)
 	Sfx.ui("ui_confirm", -10.0)
-	push(title, build, subtitle, wide)
+	push(title, build, subtitle, wide, view)
 
 
 ## `wide` pages (the Compendium) hide the character column and give the detail card the room.
@@ -842,7 +842,7 @@ func _refresh_hero() -> void:
 	_mp_bar.max_value = hero.caster.max_mp
 	_mp_bar.value = hero.caster.mp
 	# The model: rebuilt only when the form or weapon changes.
-	var key := "%s/%d" % [hero.form.id, hero.weapon_item.uid if hero.weapon_item else -1]
+	var key := "%s/%d/%s" % [hero.form.id, hero.weapon_item.uid if hero.weapon_item else -1, hero.weapon_item.aetherforged if hero.weapon_item else false]
 	if key != _model_key:
 		_model_key = key
 		for c in _model_pivot.get_children():
@@ -852,9 +852,9 @@ func _refresh_hero() -> void:
 		var scale_k := 1.25 / maxf(hero.form.body_height, 0.6)
 		_model_pivot.scale = Vector3.ONE * clampf(scale_k, 0.55, 1.3)
 		if hero.weapon:
-			m.hold(ModelLibrary.weapon_shape(hero.weapon))
+			m.hold(hero._held_shape())
 			if hero.moves().get("dual", false):
-				m.hold_off(ModelLibrary.weapon_shape(hero.weapon))
+				m.hold_off(hero._held_shape())
 	_show_compare({})
 
 
@@ -900,12 +900,13 @@ func _refresh_hints(focus: int = -2) -> void:
 			break
 	var reads: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
 	if _view != null:   # step 255: the tree map moves in four directions and has no pages
-		var acts: bool = not (_view is TreeMap and (_view as TreeMap).preview)   # step 350: a preview buys nothing
+		var acts: bool = not ("preview" in _view and _view.preview)   # step 350: a preview buys nothing
+		var verb: String = _view.accept_text if "accept_text" in _view else "Buy / give up"   # step 413: the Deep Chart sets off
 		if PlayerInput.using_pad():
-			UiStyle.hints(_hints, [["D-PAD", "Move"], ["R STICK", "Read"]] + ([[PlayerInput.pad_text("A"), "Buy / give up"]] if acts else []) +
+			UiStyle.hints(_hints, [["D-PAD", "Move"], ["R STICK", "Read"]] + ([[PlayerInput.pad_text("A"), verb]] if acts else []) +
 				[[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]], true)
 		else:
-			UiStyle.hints(_hints, [["← → ↑ ↓", "Move"], ["Q E", "Read"]] + ([["ENTER", "Buy / give up"]] if acts else []) +
+			UiStyle.hints(_hints, [["← → ↑ ↓", "Move"], ["Q E", "Read"]] + ([["ENTER", verb]] if acts else []) +
 				[["ESC", "Back"], [PlayerInput.short_name("menu", "key"), "Close"]], false)
 		return
 	if PlayerInput.using_pad():

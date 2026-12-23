@@ -5,6 +5,7 @@ extends SceneTree
 ##   xvfb-run godot --path . --rendering-driver vulkan --script res://tools/weapon_sheet.gd -- <out.png> [family ...]
 ## GRADES=1 (environment): the grade ladder instead, one band per family, Alpha → Omega across (step 138).
 
+## LAYERS=1: an Omega bare, Aetherforged, Ascended (two powers), then both (two powers) (step 419).
 ## PANEL_SCALE=2 (environment) draws bigger panels, to judge a model rather than a lineup.
 var PANEL := Vector2i(220, 240) * maxi(1, int(OS.get_environment("PANEL_SCALE"))) if true else Vector2i(220, 240)
 const BG := Color(0.86, 0.87, 0.89)
@@ -36,6 +37,9 @@ func _initialize() -> void:
 		if OS.get_environment("GRADES") != "":
 			for g in Enums.GRADE_NAMES.size():
 				entries.append([f, g])
+		elif OS.get_environment("LAYERS") != "":
+			for l in [[&"", false], [&"", true], [&"stormcaller", false], [&"quaking", false], [&"hungering", true], [&"searing", true]]:
+				entries.append([f, Enums.Grade.OMEGA] + l)
 		else:
 			entries.append([f, 0])
 	vp = SubViewport.new()
@@ -72,6 +76,14 @@ func _initialize() -> void:
 			_jobs.append([r, c])
 
 
+func _shape(w: WeaponDef, e: Array) -> Node3D:
+	var g := GearItem.of_weapon(w)
+	if e.size() > 2:
+		g.implicit = e[2]
+		g.aetherforged = e[3]
+	return ModelLibrary.item_shape(g)
+
+
 func _show(job: Array) -> void:
 	if _cur:
 		_cur.queue_free()
@@ -83,12 +95,12 @@ func _show(job: Array) -> void:
 		var m := ModelLibrary.build(&"pyrefang", SliceContent.form(&"pyrefang").color, Enums.Element.FIRE)
 		stage.add_child(m)
 		m.set_process(false)
-		m.hold(ModelLibrary.weapon_shape(w))
-		m.hold_off(ModelLibrary.weapon_shape(w) if MoveSets.of(w.family).get("dual", false) else null)
+		m.hold(_shape(w, entries[job[1]]))
+		m.hold_off(_shape(w, entries[job[1]]) if MoveSets.of(w.family).get("dual", false) else null)
 		_cur = m
 		at = Vector3(0, 0.9, -0.3)
 	else:
-		var wp := ModelLibrary.weapon_shape(w)
+		var wp := _shape(w, entries[job[1]])
 		stage.add_child(wp)
 		_cur = wp
 		# Framed on the weapon itself, zoomed out for the long ones (spear, lance).

@@ -19,6 +19,10 @@ var bonus := 0.0
 var gained := 0
 ## How far the key really moved (`settle`): a Fault below your key's tier may not reach past it.
 var climbed := 0
+## What `settle` paid besides the key (step 410): Faultglass and themed caches.
+var glass := 0
+var caches := 0
+var cuts := 0
 
 
 func _init(p_tier: int = 1, p_rooms: int = Tuning.FAULT_ROOMS) -> void:
@@ -140,14 +144,53 @@ static func distorted_key(d: Distortion) -> int:
 
 ## Writes a finished run: the key climbs from the tier just closed, and the best tier (then the best time on it) is
 ## kept for runs inside the clock. Returns true on a new best.
-func settle(p: PlayerProgress) -> bool:
+func settle(p: PlayerProgress, rng: RandomNumberGenerator = null) -> bool:
 	if state != State.DONE or gained <= 0:
 		return false
 	var from := key_of(p)
 	p.fault_key = maxi(from, tier + gained)
 	climbed = p.fault_key - from
+	_pay_chase(p, rng)
 	if tier > p.fault_best or (tier == p.fault_best and used() < p.fault_time):
 		p.fault_best = tier
 		p.fault_time = used()
 		return true
 	return false
+
+
+## Step 410 (docs/PLAN-top-tier.md D3, D7): a timed Fault at the Aetherforge tier pays a Faultglass, every 10th a cache too.
+## Step 418 (D4): at the Pure-cut tier maybe a Pure Cut, the first for certain. `rng` null = a fresh one.
+func _pay_chase(p: PlayerProgress, rng: RandomNumberGenerator) -> void:
+	if tier < Tuning.AETHERFORGE_TIER or glass > 0:
+		return
+	glass = 1
+	p.inventory.add_material(Aetherforge.GLASS, glass)
+	p.fault_timed += 1
+	if p.fault_timed % Tuning.FAULT_CACHE_EVERY == 0:
+		caches = 1
+		p.items_held[BuildTargets.CACHE_ITEM] = BuildTargets.caches(p) + caches
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	if rng.randf() < PureCut.chance(p, tier):
+		cuts = 1
+		p.fault_pure = true
+		p.inventory.add_material(PureCut.CUT, cuts)
+
+
+## " You gain 1 Faultglass and a themed cache: ..." ("" when it paid neither).
+func chase_text() -> String:
+	if glass == 0:
+		return ""
+	var got: Array[String] = ["%d Faultglass" % glass]
+	if cuts > 0:
+		got.append("a PURE CUT")
+	if caches > 0:
+		got.append("a themed cache")
+	var tail := " Open the cache at the Forge." if caches > 0 else (" The Forge can use it." if cuts > 0 else "")
+	return " You gain %s.%s" % [" and ".join(got) if got.size() < 3 else "%s, %s and %s" % got, tail]
+
+
+## Timed Faults still to go until the next themed cache.
+static func to_next_cache(p: PlayerProgress) -> int:
+	return Tuning.FAULT_CACHE_EVERY - p.fault_timed % Tuning.FAULT_CACHE_EVERY

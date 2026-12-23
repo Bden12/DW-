@@ -70,7 +70,7 @@ static func corrupt(rng: RandomNumberGenerator, p: PlayerProgress, g: GearItem, 
 		"reforge":
 			if not g.affixes.is_empty():
 				for i in g.affixes.size():
-					g.affixes[i] = LootFactory.roll_affix(rng, g.grade(), LootFactory.lean_stats_for(g), LootFactory.lean_res_for(g))
+					g.affixes[i] = LootFactory.affix_for(rng, g)
 				return {"kind": kind, "text": "Every affix is new: %s." % ", ".join(g.affixes.map(func(a): return Reroll.affix_text(a)))}
 		"twist":
 			var t := _twist(rng, g)
@@ -95,7 +95,7 @@ static func affix_top(a: Dictionary, grade: int) -> float:
 	return float(a.value)   # crit affixes have one size
 
 
-## One affix up (to its top roll at most), another down. "" when there is nothing to move.
+## One affix up (to its top roll at most), another down. "" when there is nothing to move: a Pure-cut piece never twists.
 static func _twist(rng: RandomNumberGenerator, g: GearItem) -> String:
 	var can_rise := range(g.affixes.size()).filter(func(i): return float(g.affixes[i].value) < affix_top(g.affixes[i], g.grade()) - 0.0001)
 	if can_rise.is_empty() or g.affixes.size() < 2:
@@ -114,9 +114,9 @@ static func _twist(rng: RandomNumberGenerator, g: GearItem) -> String:
 
 # --- Shatter ----------------------------------------------------------------------------------------
 
-## What a shatter gives back besides the chips: {"cores", "parts", "stones"}, worked out from the piece's levels.
+## What a shatter gives back besides the chips: {"cores", "parts", "stones", "glass"}, worked out from the piece's levels.
 static func refund(g: GearItem) -> Dictionary:
-	var out := {"cores": 0, "parts": 0, "stones": 0}
+	var out := {"cores": 0, "parts": 0, "stones": 0, "glass": Tuning.AETHERFORGE_COST if g.aetherforged else 0}
 	if g.is_weapon() and g.prime:
 		for l in range(1, g.prime_level + 1):
 			out.parts += Dismantle.upgrade_cost(l)
@@ -137,6 +137,8 @@ static func refund_text(g: GearItem) -> String:
 		parts.append("%d %s" % [r.parts, Dismantle.component_name(g)])
 	if r.stones > 0:
 		parts.append("%d %s" % [r.stones, Sapstones.name_of(Reroll.stone_grade(g))])
+	if r.glass > 0:
+		parts.append("%d Faultglass" % r.glass)
 	return ", ".join(parts)
 
 
@@ -152,4 +154,6 @@ static func _shatter(p: PlayerProgress, g: GearItem) -> void:
 		m[Dismantle.component_id(g)] = int(m.get(Dismantle.component_id(g), 0)) + int(r.parts)
 	if r.stones > 0:
 		Sapstones.add(p, Reroll.stone_grade(g), r.stones)
+	if r.glass > 0:
+		p.inventory.add_material(Aetherforge.GLASS, r.glass)
 	p.inventory.remove_gear(g)

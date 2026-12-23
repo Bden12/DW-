@@ -37,6 +37,13 @@ func setup(p_lane: int, at: Vector3, p_dir: Vector3) -> void:
 func _build() -> void:
 	_post_glow = EnvMaterials.flat(Color(0.25, 0.3, 0.28), BEAM, 0.5).duplicate()
 	for s in [-1.0, 1.0]:
+		var pylon := SiegeKit.place(self, "lane_fence/post")
+		if pylon != null:   # its emitters face across the lane; its lamps brighten while the fence is up
+			pylon.position.x = HALF_WIDTH * s
+			pylon.rotation.y = PI if s > 0.0 else 0.0
+			var lit := SiegeKit.place(pylon, "lane_fence/lamp", SiegeKit.AMBER, false)
+			lit.material_override = _post_glow
+			continue
 		var post := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.5, 3.2, 0.5)

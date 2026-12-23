@@ -49,10 +49,10 @@ const MAP := [
 	"#########################.##############.######",
 	"#########################.##############.######",
 	"################nnn##.........##########.######",
-	"############...#nnn##.........##########.######",
+	"############...#nnn##.........##########T######",
 	"#####BBBBBB#.e.#nnn##..11111..#######OOOOOO####",
 	"#####BBBBBB#...##Y###..12221..###QQQ#OOOOOO#hhh",
-	"#####BBBBBB..T..L......12>21...K.QQQ.OOOOOOZhhh",
+	"#####BBBBBB..T..L......12>21...KTQQQ.OOOOOOZhhh",
 	"#####BBBBBB###.######..12221..###QQQ#OOOOOO#hhh",
 	"#####BBBBBB###.######..11111..#######OOOOOO####",
 	"#######.######.######.........#################",
@@ -93,9 +93,18 @@ const KEY_NAME := "Override Key"
 const PATROLS := ["Gristlehop", "Bulwark"]
 ## Corridor cells whose lasers sleep until a generator starts (rearm_<n>), and where its Sentries deploy.
 const REARM := {
-	1: {"gates": [Vector2i(19, 25), Vector2i(12, 25), Vector2i(18, 41)], "posts": [Vector2i(21, 25), Vector2i(11, 41)]},
+	1: {"wires": [Vector2i(16, 41), Vector2i(20, 41)], "gates": [Vector2i(19, 25), Vector2i(12, 25), Vector2i(18, 41)], "posts": [Vector2i(21, 25), Vector2i(11, 41)]},
 	2: {"gates": [Vector2i(19, 3), Vector2i(31, 3), Vector2i(16, 12)], "posts": [Vector2i(25, 3), Vector2i(15, 12)]},
 	3: {"gates": [Vector2i(36, 25), Vector2i(40, 21)], "posts": [Vector2i(32, 25), Vector2i(34, 25)]},
+}
+## The alarm (step 411, `CrucibleAlarm`; the plan: wings 1 and 3). `gen` re-arms the wing; `zone` its cells (the hall, the
+## atrium and the key door are outside); `boxes` [cell, offset]; `posts` [cell, offset] a Sentry on watch from the start, its
+## back to the way in. The wing's tripwires are the map's `T` in its zone, and REARM's `wires`, asleep until the generator.
+const ALARMS := {
+	&"west": {"name": "Research Labs", "gen": 0, "zone": [Rect2i(0, 21, 22, 27)],
+		"boxes": [[Vector2i(11, 25), Vector3(1.0, 0, -1.9)], [Vector2i(17, 41), Vector3(0, 0, -1.9)]], "posts": []},
+	&"east": {"name": "Reactor", "gen": 2, "zone": [Rect2i(32, 22, 15, 6), Rect2i(39, 6, 8, 16)],
+		"boxes": [[Vector2i(40, 22), Vector3(1.9, 0, -1.6)]], "posts": [[Vector2i(40, 20), Vector3(-1.5, 0, 0)]]},
 }
 ## The Trial of the Swarm: smash every clutch before they hatch (seconds of pulse, by mode).
 const SWARM_PULSE := [14.0, 12.0, 11.0, 10.0]
@@ -141,6 +150,8 @@ const BREAKER_RULES := {&"n_fence": {"on": [0, 2], "off": [1]}, &"n_decoy": {"on
 const GEN_SPOTS := {"D": Vector3(0, 0, -6.0), "G": Vector3(0, 0, -5.0), "U": Vector3(0, 0, -4.0)}
 
 signal lab_log(entry: Dictionary)
+signal alarm_said(text: String)
+signal alarm_text(text: String)      # the HUD's bell and pips ("" hides it)
 
 ## Generators 1-3 (D, G, U), the stages of the lift lowered so far.
 var generators: Array[Valve] = []
@@ -159,6 +170,7 @@ var zero_room: AmbushRoom         # step 247 (R3-16): Specimen Zero's arena (M)
 var hidden_room: AmbushRoom
 var hidden_chests: Array[Chest] = []
 var sweeps := {}                  # room id -> its security sweep
+var alarms := {}                  # wing ("west", "east") -> its CrucibleAlarm
 var deployed := 0                 # Sentries a generator has put on its wing's posts
 var eggs: Array[EggCluster] = []
 var swarm_state := ""
@@ -332,6 +344,7 @@ func _build() -> void:
 	for room in URNS:
 		_urns(String(room))
 	_build_hazards()
+	_build_alarms()
 	_build_terminal()
 	_seal_secrets()
 	rooms = [a, b, c, d, h, i_room, n, patient_room, g, o, custodian_room, zero_room]
@@ -368,6 +381,8 @@ func reset_unfinished_rooms() -> void:
 	super.reset_unfinished_rooms()
 	for l in sweeps.values():
 		l.set_active(false)
+	for al in alarms.values():
+		al.reset()
 
 
 # --- Generators and the lift ------------------------------------------------------------------------------
@@ -417,6 +432,9 @@ func _start_generator(k: int, silent := false) -> void:
 	if not is_inside_tree():
 		return
 	LaserHazard.set_group_active(get_tree(), StringName("rearm_%d" % (k + 1)), true)
+	for al in alarms.values():
+		if al.gen == k:
+			al.rearm(silent)
 	if not silent:
 		for cell in REARM[k + 1].posts:
 			_patrol("Sentry", layout.center_v(cell) + Vector3(0, 0.1, 0))
@@ -537,6 +555,8 @@ func restore_run() -> void:
 	grid_plates.apply_solved()
 	if breakers.is_solved:
 		_n_fence_off()
+	for al in alarms.values():
+		al.restore()
 
 
 # --- Hazards -----------------------------------------------------------------------------------------------
@@ -647,14 +667,24 @@ func _build_hazards() -> void:
 			-PI * 0.5 if west else PI * 0.5, 4.6, mode)
 		_laser(l)
 	for cell in layout.find("T"):
-		var tw := LaserHazard.tripwire(layout.center_v(cell) - Vector3(0, 0, 2.5), PI * 0.5, 5.0)
-		tw.tag = &"tripwire"
-		_laser(tw)
+		_wire_at(cell, &"tripwire")
 	for gen in REARM:   # dormant until the wing's generator starts
 		var phase := 0.0
 		for cell in REARM[gen].gates:
 			_gate_at(cell, phase, StringName("rearm_%d" % gen), false)
 			phase += 0.9
+		for cell in REARM[gen].get("wires", []):
+			_wire_at(cell, StringName("rearm_%d" % gen), false)
+
+
+## A tripwire across the corridor cell (turned to its run).
+func _wire_at(cell: Vector2i, tag: StringName, awake := true) -> LaserHazard:
+	var at := layout.center_v(cell)
+	var tw := LaserHazard.tripwire(at - Vector3(2.5, 0, 0), 0.0, TileLayout.CELL) if _corridor_ns(cell) \
+		else LaserHazard.tripwire(at - Vector3(0, 0, 2.5), PI * 0.5, TileLayout.CELL)
+	tw.tag = tag
+	tw.active = awake
+	return _laser(tw)
 
 
 ## A laser gate across the corridor cell (turned to its run).
@@ -669,6 +699,35 @@ func _gate_at(cell: Vector2i, offset: float, tag: StringName, awake := true) -> 
 	l.tag = tag
 	l.active = awake
 	return _laser(l)
+
+
+# --- The alarm (step 411) -----------------------------------------------------------------------------------
+
+func _build_alarms() -> void:
+	var rng_state := rng.state   # the Sentry's roll mustn't move the events' and the dressing's (as for arena M)
+	for id in ALARMS:
+		var spec: Dictionary = ALARMS[id]
+		var al := CrucibleAlarm.new()
+		al.name = "Alarm_%s" % id
+		al.setup(self, id, spec)
+		add_child(al)
+		alarms[id] = al
+		var tag := StringName("rearm_%d" % (int(spec.gen) + 1))
+		for l in lasers:
+			if l.kind == LaserHazard.Kind.TRIPWIRE and (l.tag == tag or al.has_point(l.position)):
+				al.add_wire(l, l.tag == tag)
+			elif l.kind == LaserHazard.Kind.GATE and l.tag == tag:
+				al.gates.append(l)
+		for b in spec.boxes:
+			var box := AlarmBox.new()
+			box.position = layout.center_v(b[0]) + b[1]
+			add_child(box)
+			al.add_box(box)
+		for post in spec.posts:
+			_patrol("Sentry", layout.center_v(post[0]) + post[1] + Vector3(0, 0.1, 0))
+		al.said.connect(func(t): alarm_said.emit(t))
+		al.text_changed.connect(func(t): alarm_text.emit(t))
+	rng.state = rng_state
 
 
 # --- The safe room ----------------------------------------------------------------------------------------
@@ -918,6 +977,9 @@ func _keep_clear() -> Array[Vector3]:
 		out.append(breakers.position)
 	for cell in layout.find("e"):
 		out.append(layout.center_v(cell))
+	for al in alarms.values():
+		for b in al.boxes:
+			out.append(b.position)
 	return out
 
 

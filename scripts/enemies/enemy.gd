@@ -1713,7 +1713,7 @@ func _check_frenzy() -> void:
 		popup_text("FRENZY!", Color(1.0, 0.3, 0.2))
 
 
-## `at`, or the nearest spot to it on the way back to this enemy that is floor clear of the walls. Only a dungeon with
+## `at`, or the nearest spot to it on the way back to this enemy that is floor clear of the walls, or else one round it. Only a dungeon with
 ## walls of no straight line says which floor is open (`open_at`: the Lantern Deep's caves); anywhere else, `at`.
 func _open_towards(at: Vector3) -> Vector3:
 	var place := get_parent()
@@ -1721,6 +1721,13 @@ func _open_towards(at: Vector3) -> Vector3:
 		return at
 	for k in 6:
 		var p := at.lerp(global_position, k / 5.0)
+		if place.open_at(p):
+			return p
+	var arm := at - global_position      # its back is to the wall: look round it, nearest to `at` first
+	for k in range(1, 13):
+		@warning_ignore("integer_division")
+		var turn := (k + 1) / 2 * (1.0 if k % 2 else -1.0) * PI / 6.0
+		var p := global_position + arm.rotated(Vector3.UP, turn)
 		if place.open_at(p):
 			return p
 	return global_position
@@ -1735,6 +1742,7 @@ func _check_summon() -> void:
 		var add := Enemy.new()
 		add.overload = overload
 		add.setup(kind, level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
+		add.can_leash = can_leash      # where nobody may wander off (a sealed room, a stop in the Deep), the helpers don't either
 		for g in get_groups():
 			if String(g).begins_with("room_"):
 				add.add_to_group(g)

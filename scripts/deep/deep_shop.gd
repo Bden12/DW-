@@ -6,7 +6,7 @@ extends RefCounted
 const SEED := &"glowseed"
 const CAP := &"blast_cap"
 const THROWN: Array[StringName] = [SEED, CAP]
-const UPGRADES: Array[StringName] = [&"lamp", &"ward", &"pouch", &"belt"]
+const UPGRADES: Array[StringName] = [&"lamp", &"ward", &"pouch", &"belt", &"moss"]
 
 
 static func rank(p: PlayerProgress, id: StringName) -> int:
@@ -52,6 +52,22 @@ static func buy_stock(p: PlayerProgress, id: StringName) -> bool:
 	return true
 
 
+## Glowmoss, one at a time (step 413).
+static func moss_blocker(p: PlayerProgress) -> String:
+	if p.deep_moss >= moss_cap(p):
+		return "can't carry more"
+	var cost: int = Tuning.DEEP_MOSS.price
+	return "" if p.deepglass >= cost else "needs %d more" % (cost - p.deepglass)
+
+
+static func buy_moss(p: PlayerProgress) -> bool:
+	if moss_blocker(p) != "":
+		return false
+	p.deepglass -= int(Tuning.DEEP_MOSS.price)
+	p.deep_moss += 1
+	return true
+
+
 ## The first time you meet him he hands you a few to throw. True if he just did.
 static func meet(p: PlayerProgress) -> bool:
 	if p.deep_met:
@@ -90,6 +106,10 @@ static func cap_power(p: PlayerProgress) -> float:
 	return Tuning.DEEP_CAP.power + Tuning.DEEP_CAP.power_rank * rank(p, &"belt")
 
 
+static func moss_cap(p: PlayerProgress) -> int:
+	return int(Tuning.DEEP_MOSS.cap) + int(Tuning.DEEP_MOSS.cap_rank) * rank(p, &"moss")
+
+
 ## What an upgrade gives at its present rank, in words.
 static func effect_text(p: PlayerProgress, id: StringName) -> String:
 	match id:
@@ -99,6 +119,8 @@ static func effect_text(p: PlayerProgress, id: StringName) -> String:
 			return "the Hush builds at %d%% speed" % roundi(hush_rate(p) * 100.0)
 		&"pouch":
 			return "carry %d glowseeds, each burns %d s" % [carry(p, SEED), roundi(seed_burn(p))]
+		&"moss":
+			return "carry %d glowmoss" % moss_cap(p)
 		_:
 			return "carry %d blast caps, each clears %.1f m" % [carry(p, CAP), cap_radius(p)]
 

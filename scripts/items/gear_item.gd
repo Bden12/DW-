@@ -43,6 +43,10 @@ var warped := false
 ## Step 405 (Implicits ids; "" = none): what full corruption's Ascend gave it, and a Mythic drop's own unique.
 var implicit: StringName = &""
 var unique: StringName = &""
+## Step 410: Aetherforged at the Forge (Aetherforge; once, Mythic only).
+var aetherforged := false
+## Step 418: Pure-cut at the Forge (PureCut; once, Mythic only): every roll at its top, now and after any reroll.
+var pure := false
 ## Step 154 (Builds B4): a weapon's picked mastery perks, one entry per slot (WeaponPerks ids; "" = no pick,
 ## the first unlocked one is used). One slot; an Epic or better drop rarely has two. `perk` is the rolled one.
 var mastery: Array = [&""]
@@ -96,7 +100,7 @@ func set_chip_slots(n: int) -> void:
 func atk() -> float:
 	if not is_weapon():
 		return 0.0
-	var a := weapon.atk() * stat_roll * masterwork_mult()
+	var a := weapon.atk() * stat_roll * masterwork_mult() * aether_mult()
 	if prime:
 		a *= PrimeUpgrade.atk_mult(prime_level)
 	return a
@@ -112,7 +116,7 @@ func stat_bonus() -> StatBlock:
 	var s := StatBlock.new()
 	if not is_weapon():
 		var own := armor.stats()
-		s = own.scaled(stat_roll * masterwork_mult())
+		s = own.scaled(stat_roll * masterwork_mult() * aether_mult())
 		s.resistances = own.resistances.duplicate()
 	for a in affixes:
 		match a.kind:
@@ -259,6 +263,15 @@ func base_name() -> String:
 
 
 func display_name() -> String:
+	return "".join(layers().map(func(l): return l + " ")) + _plain_name()
+
+
+## The Fault's layers on this piece, in name order (steps 410, 418).
+func layers() -> Array:
+	return (["Pure-cut"] if pure else []) + (["Aetherforged"] if aetherforged else [])
+
+
+func _plain_name() -> String:
 	var n := base_name()
 	if prime:
 		n = "Prime " + n + ("" if prime_level == 0 else " +%d" % prime_level)
@@ -271,10 +284,11 @@ func display_name() -> String:
 	return n
 
 
-## What list rows and the HUD show: full_name, but an ascended piece leaves its rarity, Prime, Mk and perk to the card.
+## What list rows and the HUD show: full_name without "Pure-cut" and "Aetherforged" (the card's subtitle says it), and an ascended piece
+## leaves its rarity, Prime, Mk and perk to the card too.
 func row_name() -> String:
 	if not is_ascended():
-		return full_name()
+		return "%s %s" % [Enums.RARITY_NAMES[rarity], _plain_name()]
 	return "%s%s, %s" % [base_name(), " +%d" % prime_level if prime and prime_level > 0 else "", Implicits.epithet(implicit)]
 
 
@@ -349,6 +363,10 @@ func sections(tech: float = -1.0) -> Array:
 		out.append({"title": "Stats", "lines": [", ".join(stats)]})
 	if is_ascended():
 		out.append({"title": "Ascended", "lines": [full_name(), Implicits.describe(implicit)]})
+	if pure:
+		out.append({"title": "Pure-cut", "lines": ["Every roll is at its top, also after a reroll."]})
+	if aetherforged:
+		out.append({"title": "Aetherforged", "lines": ["+%d%% to its own %s (counted above)" % [roundi(Tuning.AETHERFORGE_BONUS * 100), "ATK" if is_weapon() else "armor stats"]]})
 	if unique != &"":
 		out.append({"title": "Unique", "lines": [Implicits.describe(unique, Tuning.UNIQUE_STRENGTH)]})
 	if perk != &"":
@@ -412,6 +430,11 @@ const STAT_SHORT := ["HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 ## Step 205: the masterwork share on the piece's own stats (1.0 at level 0).
 func masterwork_mult() -> float:
 	return 1.0 + Tuning.MASTERWORK_PER_LEVEL * masterwork
+
+
+## Step 410: the Aetherforged share on the piece's own stats (1.0 without it).
+func aether_mult() -> float:
+	return 1.0 + Tuning.AETHERFORGE_BONUS if aetherforged else 1.0
 
 
 ## Step 204: where the stat roll sits in its rarity's range, 0 (worst) to 1 (best); outside it (old saves, the

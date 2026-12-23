@@ -9,12 +9,16 @@ signal said(text: String)
 signal glass_found(amount: int, total: int)
 ## The lampstead is held: the trip is won, and `glass` is safe.
 signal finished
+## The beetle, fed at a held lampstead: the player wants to go on from here (step 413).
+signal onward_requested(player: PlayerController)
 
 const NAME := "The Lantern Deep"
 const SLACK := 0.4             # metres past the edge that still count as lit
 const EYES := 5.0              # the sight you keep out there (the Hush pass dims it)
 
 var depth := 1
+var cave := DeepChart.FIRST     # its id on the Deep Chart, and what the chart says it holds
+var kind := DeepChart.ROAD
 var map := {}                  # DeepMap: what this trip looks like
 var seg: DeepSegment
 var hush := DeepHush.new()
@@ -42,8 +46,10 @@ func _init() -> void:
 
 ## Before it enters the tree. `first`: the hand-made cave every player meets first; after it each trip is drawn from
 ## its seed.
-func prepare(p_depth: int, p_mode: Enums.Mode, seed_value: int, first := false) -> void:
+func prepare(p_depth: int, p_mode: Enums.Mode, seed_value: int, first := false, p_kind := DeepChart.ROAD) -> void:
 	depth = p_depth
+	kind = p_kind
+	overload = DeepChart.overload(p_depth)
 	mode = p_mode
 	rng.seed = seed_value
 	map = DeepMap.first() if first else DeepMap.make(seed_value, p_depth)
@@ -77,7 +83,7 @@ func _build() -> void:
 	exit_door.rotation.y = PI
 	add_child(exit_door)
 	exit_door.used.connect(func(p): exit_requested.emit(p))
-	var fights := DeepFights.roll(map.seed, map.stops.size(), map.sections == ["first"])
+	var fights := DeepFights.roll(map.seed, map.stops.size(), map.sections == ["first"], kind == DeepChart.DEN)
 	for i in map.stops.size():
 		var at := seg.road.sample_baked(seg.beetle.halts[i])
 		stops.append(_stop(StringName("deep_%d" % i), at, 24.0, fights.stops[i], true))
@@ -95,7 +101,7 @@ func _build() -> void:
 	seg.beetle.arrived.connect(func(): _after(1.6, stead.wake))
 	run_started.connect(seg.beetle.go)
 	for s in seg.seams:
-		s.mined.connect(func(_s, n: int): _gain(n))
+		s.mined.connect(func(_s, n: int): _gain(DeepChart.glass(n, depth, kind == DeepChart.VEIN)))
 	for crack in seg.cracks:
 		crack.broken.connect(func(_w):
 			wall_broken.emit()
@@ -153,10 +159,27 @@ func _gain(n: int) -> void:
 func _win() -> void:
 	done = true
 	hush.clear()
-	_gain(Tuning.DEEP_TRIP_GLASS)
+	_gain(DeepChart.glass(Tuning.DEEP_TRIP_GLASS + (int(Tuning.DEEP_DEPTH.den) if kind == DeepChart.DEN else 0), depth))
 	chest = _put_chest(seg.place(map.end_chest), 0.5)
+	if kind == DeepChart.CACHE:
+		_put_chest(_beside_chest(), -0.4)
 	open_portal()
+	var on := DeepOnward.new()
+	on.position = to_local(seg.beetle.global_position)
+	add_child(on)
+	on.used.connect(func(p): onward_requested.emit(p))
 	finished.emit()
+
+
+## Clear floor for a second chest near the first, away from the way up and the lampstead.
+func _beside_chest() -> Vector3:
+	var at := seg.place(map.end_chest)
+	for i in 48:
+		@warning_ignore("integer_division")
+		var p := at + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 12.0) * (2.4 + 0.5 * (i / 12))
+		if open_at(to_global(p)) and p.distance_to(seg.place(map.portal)) > 3.2 and p.distance_to(seg.place(map.stead)) > 3.4:
+			return p
+	return at + Vector3(0, 0, 2.0)
 
 
 # --- What Marrow sells ------------------------------------------------------------------------------
@@ -288,6 +311,8 @@ func _heart(delta: float, p: PlayerController) -> void:
 
 func panel_text() -> String:
 	var out := "%s  ·  Depth %d\n" % [NAME, depth]
+	if kind != DeepChart.ROAD:
+		out = "%s  ·  Depth %d: %s\n" % [NAME, depth, DeepChart.title(kind)]
 	if done:
 		out += "The lampstead is lit"
 	elif seg.beetle.state == Glimmerwick.State.WAIT:

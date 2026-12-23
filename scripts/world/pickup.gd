@@ -4,7 +4,7 @@ extends Node3D
 ## to you when you're close; items sit under a light beam in their rarity color until you
 ## walk over them. `on_collect(player) -> bool` decides whether it was taken.
 
-enum Kind { SHARDS, GOLD, ITEM, SAP }
+enum Kind { SHARDS, GOLD, ITEM, SAP, MOSS }
 
 var kind: Kind = Kind.SHARDS
 var amount: int = 0
@@ -37,6 +37,8 @@ static func spawn(parent: Node, at: Vector3, p_kind: Kind, p_amount: int, p_loot
 		p.color = p_loot.get("color", Color.WHITE)
 	elif p_kind == Kind.SAP:
 		p.color = Color(0.62, 0.92, 0.3)   # the siege's sap (GDD 19)
+	elif p_kind == Kind.MOSS:
+		p.color = Color(0.36, 0.95, 0.72)  # glowmoss, the Glimmerwick's food (GDD 20)
 	var ang := rng.randf() * TAU
 	var spd := rng.randf_range(1.0, 2.6) if p_kind != Kind.ITEM else rng.randf_range(0.6, 1.4)
 	p._velocity = Vector3(cos(ang) * spd, 4.5, sin(ang) * spd)
@@ -58,7 +60,7 @@ func _ready() -> void:
 			_mesh.mesh = _crystal(0.13, 0.24)
 			mat.emission_energy_multiplier = 1.6
 			_add_halo(_mesh, 0.34, 0.5)
-		Kind.SAP:
+		Kind.SAP, Kind.MOSS:
 			var m := SphereMesh.new()
 			m.radius = 0.15
 			m.height = 0.3
