@@ -89,6 +89,7 @@ var _siege_box: VBoxContainer
 var _siege_title: Label
 var _siege_bar: Bar
 var _siege_next: Label
+var _siege_offer: Label
 var _heart_bar: Bar
 var _heart_break: Bar
 var _controls: PanelContainer
@@ -245,8 +246,6 @@ func _layout_text() -> void:
 	_spell.position.y = y + roundf(45.0 * s)
 	_favs.position.y = y + roundf(130.0 * s)   # _layout_relics closes it up under the relics worn
 	_timer_box.position.y = 304.0 + UiStyle.grown(28.0)
-	_timer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if s > 1.0 else TextServer.AUTOWRAP_OFF
-	_timer.custom_minimum_size.x = 232.0 if s > 1.0 else 0.0
 	_timer_box.size = Vector2(248, 0)
 	for i in _slots.size():
 		var p: Control = _slots[i][0]
@@ -397,6 +396,8 @@ func _build_right() -> void:
 	add_child(_timer_box)
 	_timer = UiStyle.label(_timer_box, "", 15, UiStyle.TEXT, UiStyle.font(0.25, 1))
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_timer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # at every text size (step 465): a Distorted run's list ran off the screen
+	_timer.custom_minimum_size.x = 232.0
 	_goal = UiStyle.label(self, "", 15, Color(UiStyle.TEXT, 0.85), UiStyle.font(0.25, 1), 5)
 	_goal.position = Vector2(1284, GOAL_Y)
 	_goal.custom_minimum_size = Vector2(300, 0)
@@ -541,6 +542,10 @@ func _build_siege() -> void:
 	_siege_next = UiStyle.label(_siege_box, "", 13, UiStyle.AQUA, UiStyle.font(0.35, 4), 4)
 	_siege_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_siege_next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# The Wardheart's open offer and the deals you hold (`SiegeOffers`), in white so it doesn't read as the next wave.
+	_siege_offer = UiStyle.label(_siege_box, "", 14, UiStyle.TEXT, UiStyle.font(0.45, 4), 5)
+	_siege_offer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_siege_offer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_siege_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_siege_box.visible = false
 
@@ -554,6 +559,8 @@ func _update_siege() -> void:
 	_siege_title.text = "%s   ·   WARDHEART %d%%   ·   SAP %d" % [
 		siege.status_text(), roundi(siege.heart_fraction() * 100.0), siege.sap]
 	_siege_next.text = siege.next_wave_text()
+	_siege_offer.text = siege.offers.status_text()
+	_siege_offer.visible = _siege_offer.text != ""
 	var h := siege.rot_heart if is_instance_valid(siege.rot_heart) else null
 	_heart_bar.visible = h != null
 	_heart_break.visible = h != null
@@ -738,6 +745,8 @@ func _process(delta: float) -> void:
 	var tt: String = timer_source.call() if timer_source.is_valid() else ""
 	_timer.text = tt
 	_timer_box.visible = tt != ""
+	if _timer_box.size != _timer_box.get_combined_minimum_size():
+		_timer_box.reset_size()   # a box grows with its text but never shrinks by itself
 	_update_boss()
 	_update_siege()
 	_stack_top()

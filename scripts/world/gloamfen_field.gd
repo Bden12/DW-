@@ -730,7 +730,7 @@ func _build_siege() -> void:
 	waystone.before_attune = siege.touch
 	waystone.prompt_override = siege.prompt_text
 	waystone.early_prompt = siege.call_text
-	waystone.early_call = siege.call_early
+	waystone.early_call = siege.use_stone
 	gate_door.set_lock(GATE_SHUT)
 	siege.state_changed.connect(func(_s):
 		gate_door.set_lock("" if siege.gate_open else GATE_SHUT))

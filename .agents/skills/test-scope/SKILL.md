@@ -36,6 +36,9 @@ merging several branches, run what scope.py names for the merged files. `--full`
 Shared tables (`Tuning`, `Enums`, `EnemyProfiles`, `Encounter`, `SliceContent`) follow the other files
 changed with them: a region-3 enemy's `Tuning` row needs `--region aetherworks`, not `--full`.
 A region change does not need `--smoke` or `--full` "to be safe" unless scope.py names region-1 files too.
+**Two bot runs at once need a log folder each** (`SF_LOGS=<own dir> tools/sh/check.sh ...`): `--smoke`, `--spire`, `--late` and `--region` all write
+`smoke.log`, so side by side they overwrite and count each other's PASS lines (step 461). `--split` handles this itself.
+
 Logs are per worktree: `check.sh` writes `.logs/<kind>.log` in this worktree (`$SF_LOGS`, `tools/sh/env.sh`;
 git-ignored) and prints their paths last. Never read or write a fixed `/tmp/*.log`: on Windows every worktree shares one
 `/tmp`, and in playtest 4 two sessions read each other's results that way (step 359).

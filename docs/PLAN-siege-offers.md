@@ -1,4 +1,6 @@
-# Siege offers (GDD 19): plan, not built
+# Siege offers (GDD 19): O1 and O2 built (steps 461, 463), O3 to do
+
+**The owner took all six recommendations (23 Dec 2026).**
 
 During a siege the Wardheart offers three deals. Each is a boon with its own drawback; take one or none. The idea was left over from the
 pacing rework (step 199), which borrowed it from Diablo IV's Infernal Hordes; no new research was done for this plan. Facts are from the code
@@ -22,11 +24,11 @@ So offers are not needed as something to spend sap on, and they should stand on 
 - **An offer opens when wave 2, 4 or 6 comes out,** if at least two more waves are left. It closes when the wave after next comes out, about a
   minute later. That gives:
 
-| | Saltmere (5 waves) | Gloamfen (6, Hard 7) | Lockdown (7, Hard 8) |
+| | Saltmere (5 waves, Hard 6) | Gloamfen (6, Hard 7) | Lockdown (7, Hard 8) |
 |---|---|---|---|
-| Offers | 1 | 2 | 2, Hard 3 |
+| Offers | 1, Hard 2 | 2 | 2, Hard 3 |
 
-- **The Wardheart shows it:** a second ring turns round the stone, the siege bar reads "OFFER AT THE WARDHEART · 41 S", and one short sound plays.
+- **The Wardheart shows it:** a second ring turns round the stone, the siege bar reads "OFFER AT THE WARDHEART UNTIL WAVE 4" (a wave, not seconds: waves can be called early), and one short sound plays.
 - **Using the stone opens the page** (the game pauses): three deals, then "Call the next wave now" and "Leave it". With no offer open, the
   stone calls the wave at once, as today.
 - **A deal lasts until the siege ends,** the heart fight included. A wave's drawback starts with the next wave, never on walkers already out.
@@ -41,12 +43,12 @@ So offers are not needed as something to spend sap on, and they should stand on 
 | **Thrifty Roots** | Wards cost 40% less | Selling a ward returns nothing | `WardDef.cost_to`, `sell_value` |
 | **Rich Sap** | Walkers drop 50% more sap | Each wave's biggest group has 2 more walkers | `SAP`, `wave_entries` |
 | **Mended Stone** | The Wardheart regains 25% now | 15% more walkers are Elite | `heart_hp`, `elite_odds` |
-| **Slow Tide** | Waves come 8 s later | The final heart has 20% more health | wave overlap, `RotHeart` |
+| **Slow Tide** | Waves come 8 s later | The final heart (and so its sacs) has 20% more health | wave overlap, `RotHeart` |
 | **Second Prize** | One more sap-swollen walker comes | Both cost double if they leak | `_send_bounty`, `_on_leak` |
 | **Golden Lanes** | Every rot cache uses the richer table | Walkers carry a shield that halves damage until it breaks | `_pay_out`, `EliteTraits` |
-| **Lone Hunter** | You deal 25% more to walkers | Wards hit 25% weaker | player damage (hook to find in O1), `Ward.boost` |
+| **Lone Hunter** | You deal 25% more to walkers | Wards hit 25% weaker | `Enemy.hunted` (your hits, not statuses), `Ward.boost` |
 
-The three on offer are always different, never one you hold, and never one that would do nothing (no Mended Stone at full health, no
+The deals on offer are always different, never one you hold, and never one that would do nothing (no Mended Stone at full health, no
 ward deal with every plinth empty).
 
 ## 4. The owner's choices
@@ -64,8 +66,8 @@ ward deal with every plinth empty).
 
 | Row | What | Main files | Skill | Check |
 |---|---|---|---|---|
-| O1 | The deals as data, opening and closing, the page, the siege bar, the ring and sound; four deals (Overcharge, Thrifty Roots, Rich Sap, Mended Stone) | new `siege_offers.gd`, `gate_siege.gd`, `hud.gd`, new `test_siege_offers.gd` | `ui-feature`, `sfx` | unit, quick bot, one render |
-| O2 | The other five deals | `siege_offers.gd`, `gate_siege.gd`, `ward.gd`, `rot_heart.gd` | `test-scope` | unit, one siege bot run |
+| O1 ✅ step 461 | The deals as data, opening and closing, the page, the siege bar, the ring and sound; four deals (Overcharge, Thrifty Roots, Rich Sap, Mended Stone) | new `siege_offers.gd`, `gate_siege.gd`, `hud.gd`, new `test_siege_offers.gd` | `ui-feature`, `sfx` | unit, quick bot, one render |
+| O2 ✅ step 463 | The other five deals | `siege_offers.gd`, `gate_siege.gd`, `ward.gd`, `rot_heart.gd` | `test-scope` | unit, one siege bot run |
 | O3 | Measure each deal, set the numbers, then GDD 19 and the Compendium | `tools/siege_run.gd` (`--offer <id>`, and tier 3 forks for the bot) | `balance-pass`, `docs-sync` | siege runs |
 
 O1 can ship alone. Nothing is saved, because a siege in progress isn't either.
@@ -73,6 +75,6 @@ O1 can ship alone. Nothing is saved, because a siege in progress isn't either.
 ## 6. Risks
 - **Bots never take a deal,** so today's bot runs stay valid but say nothing about offers until O3.
 - **Hard Lockdown** has little room. A drawback that hurts there needs a smaller number on that siege, not a bigger boon.
-- **Speed stacks:** Overcharge multiplies the mode's own walker speed (1.5 on Nightmare). O1 needs a cap.
+- **Speed stacks:** Overcharge multiplies the mode's own walker speed (1.5 on Nightmare). Capped at x1.65 (`OFFER_WALKER_SPEED_CAP`), so on Nightmare the drawback is 10%, and the page says so.
 - **Beacons** set `Ward.boost` afresh every frame; deals must multiply it after them, not replace it.
 - **The stone does two jobs.** While an offer is open, calling a wave early takes one more press.

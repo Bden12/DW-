@@ -111,7 +111,7 @@ Overload (the Zenith Sovereign on Nightmare).
   dungeons' stone.
 - **The meter**: a sixth per room, plus 2% per Elite and 4% per Super Elite, at most 6% a room; a very Elite-heavy run may
   skip the last room. Full, it opens the Warden's gate and the rooms left over sleep.
-- **The Warden** is the Spire Leviathan with one twist (Roused boss or Borrowed fury).
+- **The Warden** is a boss you have beaten (see Wardens) with one twist (Roused boss or Borrowed fury).
 - **A fall** costs 15 seconds, then 30, 45 and so on, no shards, and puts you back in the last room you cleared.
 - **The result**: any time left is 1 tier, 20% left 2, 40% left 3, with a chest's worth of loot per tier. Past the clock
   the run and the Warden still pay, and the key stays. Your best tier and its best time are kept.
@@ -129,7 +129,10 @@ draws one among the dungeons you have cleared, never the last one again; the pan
 and Blightseeds, never a seal, a story flag or a first-clear bonus (`TestArena._pay_warden`). Against the clock, Zero comes without its elite gates
 and a Royal's phases need one move instead of two (`Tuning.FAULT_HOLD_MOVES`). HP shares (Matriarch 0.78, Zero 0.88, Solarch 0.33, Astrarch 0.28 of
 their own) make the fights about equally long: measured medians 56-78 s (`fault_ceiling.py set=wardens`). Every one can start in phase 2; the Leviathan and the
-Matriarch also have the borrowed fury. The sun-court is `SunCourt`, the mere `BlightrootHollow.build_mere`, the star floor `StarMap`.
+Matriarch also have the borrowed fury.
+**The four Knellborn** (step 452) join once you have beaten them on their own floors (`FaultWardens.felled`), in 30 m halls, with both twists and Bell Shards as their core (a second for a
+cracked bell). HP shares: Tolmarrow 0.26, Bellwether 0.27, Klaxon 0.28, Vesper 0.29; measured 58-68 s beside the Leviathan's 61-72 s. The weekly Fault may draw any of them for everyone, with all three
+siblings' voices; one you haven't beaten on its floor pays its loot but doesn't count as beaten. The weekly's rules went to version 2, so older codes and bests aren't compared. The sun-court is `SunCourt`, the mere `BlightrootHollow.build_mere`, the star floor `StarMap`.
 
 **Where it sits** (owner: "Fault is the one ladder" + "the Deep is ranked too"):
 - **Aether Faults** are the fast, competitive endless: the main ranked ladder.

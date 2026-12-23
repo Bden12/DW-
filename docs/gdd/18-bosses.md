@@ -673,6 +673,8 @@ one is a body, a signature and an arena. Level: their floor's +3. Base row Speci
   phase; the HP bar shows the line to be above from the first toll on. Above it you always live.
 - **Bell-wounds:** a heavy blow comes back for 40% after 6 s unless you heal that much first (hatched on the HP bar). It never kills.
 - **They ring back:** each one borrows the signature of every *other* Knellborn you have beaten, from phase 2.
+- **Twists** (`Knellborn.twist`, step 452; Distorted runs and Faults): *Roused* starts it in phase 2, without that turn's Knell. *Borrowed fury* has it ring back from phase 1, with the next of the four's
+  voice if you have beaten none.
 - **A charge goes past you:** it hits whoever stands in its lane once and runs on; it never carries you along or pins you to the wall, and if it stops on top of you, you slide out from under it (`Knellborn._pass_players`, step 434).
 - **The bell piece** breaks in its openings: later shells are 30% thinner, and the kill pays one more roll and shard.
 

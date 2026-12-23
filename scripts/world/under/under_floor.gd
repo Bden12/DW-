@@ -107,6 +107,18 @@ func checkpoint_position() -> Vector3:
 	return s.position + Vector3(-2.5, 0.1, 0)
 
 
+## Borrowed floor (step 452): the passages down here are short and full, so the hub takes the rest: a cell in from its walls, clear of its doors
+## and of everything `avoid` names. No puzzle stands in a hub.
+func _mix_ground(avoid: Array[Vector3]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var inner := layout.room_rect("H").grow(-1)
+	for cell in layout.find("H"):
+		var p := layout.center_v(cell)
+		if inner.has_point(cell) and avoid.all(func(a): return Vector2(a.x - p.x, a.z - p.z).length() >= 6.0):
+			out.append(cell)
+	return out
+
+
 func _keep_clear() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for h in hazards:

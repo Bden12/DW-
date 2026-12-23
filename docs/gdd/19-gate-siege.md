@@ -25,6 +25,16 @@ drum behind shutters (its sacs are capacitors, its roots conduits, its relay coi
 is won (again in a replay): red lines for lanes, a red spiked mouth for a maw (bigger and ringed where the heart rose), a blue ring for a plinth
 (filled = a ward stands, crossed out = choked), a blue diamond for the Wardheart that flashes when it takes a leak.
 
+**Step 461: the Wardheart's offers** (`SiegeOffers`, `docs/PLAN-siege-offers.md` row O1). When wave 2, 4 or 6 comes out and two more waves are left, the
+Wardheart offers up to three deals, each a boon with its own drawback; a tilted ring turns round the stone, a sound plays and the siege bar says until which wave.
+Using the stone then opens the page (deals, the early call, leave it). One deal per offer, held until the siege ends; a drawback on walkers starts with the
+next wave. Only deals that would do something are offered. Built: **Overcharge** (wards +30% damage / walkers +15% speed, capped at x1.65 with the
+mode's), **Thrifty Roots** (wards 40% cheaper / nothing back for one let go), **Rich Sap** (+50% walker sap / 2 more in each wave's biggest group),
+**Mended Stone** (Wardheart +25% now / 15% more Elites). Numbers in `Tuning` (`OFFER_*`), unmeasured. The bots never take one.
+Step 463 added five: **Long Reach** (ward range +25% / chokes last 50% longer), **Slow Tide** (waves 8 s later / the final heart +20% health), **Second Prize** (one more
+sap-swollen walker with the next wave, on a lane of its own / a leaking one hurts double), **Golden Lanes** (every cache the richer kind / walkers carry the Elite shield)
+and **Lone Hunter** (your hits on walkers +25%, statuses excluded / wards 25% weaker). See it: `render.sh screenshot_field siege_offer|siege_offer_page out.png`.
+
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
 `X` fence switches), the Crucible's stone `w` as the Wardheart, the blast doors as the gate. What is new in `GateSiege`:
@@ -68,7 +78,7 @@ then 8 s of waiting, five times. Now:
   wave's biggest walking group comes last down its lane with a green sap orb over it and a message naming the lane.
   Slay it before it leaks: `SIEGE_BOUNTY_SAP` (15) sap and its lane's rot cache uses the better table even if the
   lane leaked (`bounty_lanes`).
-- Not built: a boon/bane pick between waves (Infernal Hordes' offers): planned in [PLAN-siege-offers](../PLAN-siege-offers.md).
+- A boon/bane pick between waves (Infernal Hordes' offers): built in step 461, [PLAN-siege-offers](../PLAN-siege-offers.md).
   Untested by eye and unbalanced; the bot builds no wards in Saltmere and still has to win (smoke).
 
 **Step 130: region 2's Blight Siege** reuses all of this through the `RegionDef` siege slot (waves, lanes, phase elites, heart,

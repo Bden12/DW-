@@ -33,6 +33,7 @@ func _run() -> void:
 	var p: PlayerController = arena.player
 	_ok(arena.distortable().is_empty(), "nothing to distort before a clear")
 	arena.progress.record_clear(DrownedSpire.ID, 600.0, Enums.Mode.NORMAL)
+	arena.progress.unlock_after_master(Enums.Mode.NORMAL)   # step 341: a mode opens from the Sovereign, not from this clear
 	var list: Array = arena.distortable()
 	_ok(list.size() == 1 and list[0].id == DrownedSpire.ID, "the cleared Spire is offered")
 	# The menu's three pages build (dungeon, mode, roll).

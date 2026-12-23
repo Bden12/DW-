@@ -95,7 +95,8 @@ func test_every_map_is_walkable_and_the_hall_fits_the_warden() -> void:
 	var wardens := {}
 	for s in 300:
 		var from := _all().slice(0, 1 + s % FaultRooms.DATA.size())
-		var plan := FaultMap.make(s, from)
+		var pool := FaultWardens.pool(from + (FaultWardens.all().filter(func(id): return not id in FaultRooms.DATA) as Array[StringName]))
+		var plan := FaultMap.make(s, from, Tuning.FAULT_ROOMS, pool)
 		looks[plan.look] = true
 		var l := TileLayout.new(plan.rows, plan.origin, 10.0, FaultMap.room_chars())
 		var why := "seed %d" % s
@@ -104,11 +105,11 @@ func test_every_map_is_walkable_and_the_hall_fits_the_warden() -> void:
 		eq(plan.rooms.size(), Tuning.FAULT_ROOMS, why + ": the same number of rooms every time")
 		var w := FaultWardens.row(plan.warden)
 		wardens[plan.warden] = true
-		check(plan.warden in FaultWardens.pool(from), why + ": a boss you have beaten")
+		check(plan.warden in pool, why + ": a boss you have beaten")
 		check(plan.twist in w.twists, why + ": a twist it knows")
 		var size := {"Spire Leviathan": Vector2.ONE * SpireLeviathan.ARENA_HALF, "Specimen Zero": SpecimenZero.HALF, "Astrarch": Astrarch.HALF,
 			"Gloam Matriarch": Vector2.ONE * GloamMatriarch.ARENA_HALF, "Solarch": Vector2.ONE * 22.5}
-		eq(l.room_size(FaultMap.WARDEN), size[w.kind] * 2.0, why + ": the hall is its own size")
+		eq(l.room_size(FaultMap.WARDEN), size.get(w.kind, Vector2(15, 15)) * 2.0, why + ": the hall is its own size")
 		var hall_door: float = l.room_doors(FaultMap.WARDEN).s[0]
 		if w.kind == "Spire Leviathan":
 			check(SpireLeviathan.pipe_points(Vector3.ZERO).all(func(pp): return pp.pos.z < 10.0 or absf(pp.pos.x - hall_door) > 4.0),
