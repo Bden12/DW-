@@ -204,6 +204,8 @@ class Part:
         self.R, self.at = _rot(rot), np.array(at, float)
         self.flow = flow if callable(flow) else (lambda p, f=unit(np.array(flow, float)): np.tile(f, (len(p), 1)))
         self.marks = []
+        self.group = self.weights = None     # rigged builds: which mesh it goes to, and bone weights of points
+        self.ghost = False                   # casts no contact shade (a closed eyelid)
 
     def mark(self, shape, colour, tuft=0.0, soft=0.0025, alpha=1.0, fine=None):
         """Paint inside `shape` (a Shape or any function of points). tuft: how far fur ends reach past the edge."""
@@ -234,8 +236,16 @@ class Part:
             c = mix(c, k, a)
             dark = dark * (1 - a) + a * (np.mean(k, axis=-1) < 0.3)
         s = (0.65 * fine + 0.35 * broad - 0.5) * 2
+        self.height = (s if self.streak else s * 0) * (1 + 0.4 * dark)
         amt = self.streak * (1 + 1.6 * dark)
         return np.clip(c * (1 + amt * s)[:, None] + (dark * np.clip(s, 0, 1) * 0.05 * (self.streak > 0))[:, None], 0, 1)
+
+
+RELIEF = 0.0011     # metres the fur strokes stand proud, for the normal map
+
+
+def have0(face):
+    return face >= 0
 
 
 def streaks(p, t, width, length, seed):
@@ -249,6 +259,8 @@ def streaks(p, t, width, length, seed):
 
 
 def mesh_part(part):
+    if hasattr(part, "ready"):
+        return part.ready
     sc = part.sc
     v, f, _ = sc._mesh_nets(part.cell, labels=False)
     v = snap(sc, v, part.cell)
@@ -285,7 +297,7 @@ class Hero:
     def field(self, p, reach=0.2):
         d = np.full(len(p), 9.0)
         for part in self.parts:
-            if part.mat == "glow":
+            if part.mat == "glow" or part.ghost:
                 continue
             q = part.local(p)
             lo, hi = part.sc.bounds()
@@ -295,8 +307,8 @@ class Hero:
                 d[m] = np.minimum(d[m], part.sc.field(q[m]))
         return d
 
-    def build(self, path, size=2048, ground=True):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+    def surface(self, ground=True):
+        """Meshes every part: vertices, faces, normals (model space), the part of each face, the same in part space, contact shade."""
         V, F, N, PL, own, base = [], [], [], [], [], 0
         for i, part in enumerate(self.parts):
             v, f, n = mesh_part(part)
@@ -317,7 +329,11 @@ class Hero:
                 d = np.minimum(d, np.maximum((V + N * h)[:, 1], 0) + 0.02)
             ao += w * np.clip(1 - d / h, 0, 1)
         ao = np.clip(ao * 1.15, 0, 1)
+        return V, F, N, own, L, LN, ao
 
+    def build(self, path, size=2048, ground=True):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        V, F, N, own, L, LN, ao = self.surface(ground)
         me = bpy.data.meshes.new("Cindrel")
         me.from_pydata(to_blender(V).tolist(), [], F.tolist())
         mats = ["fur", "eyes", "glow"]
@@ -330,7 +346,7 @@ class Hero:
         bpy.context.scene.collection.objects.link(ob)
         uv = self._unwrap(ob, own)
         print(f"  unwrapped {time.time() - T0:.0f}s", flush=True)
-        img = self._bake(uv, F, own, L, LN, ao, size)
+        img, _ = self._bake(uv, F, own, L, LN, ao, size)
         im = bpy.data.images.new("cindrel_coat", size, size)
         im.pixels.foreach_set(np.concatenate([img, np.ones((size, size, 1))], axis=2).astype(np.float32).ravel())
         im.filepath_raw = path + "_coat.png"
@@ -402,6 +418,7 @@ class Hero:
         n = unit((LN[F[ft]] * bw).sum(1))
         sh = (ao[F[ft]] * bw[:, :, 0]).sum(1)
         out = np.zeros((len(p), 3))
+        hgt = np.zeros(len(p))
         pi = own[ft]
         for i, part in enumerate(self.parts):
             idx = np.nonzero(pi == i)[0]
@@ -409,6 +426,7 @@ class Hero:
                 k = idx[s:s + 200000]
                 q = snap(part.sc, p[k], part.cell, 1) if part.mat != "fur" else p[k]
                 c = part.paint(q, n[k])
+                hgt[k] = part.height
                 if part.shade:
                     a = sh[k]
                     c = c * mix(np.ones(3), np.array([0.62, 0.56, 0.62]), a ** 1.15)
@@ -416,6 +434,22 @@ class Hero:
         img = np.zeros((size, size, 3))
         have = face >= 0
         img[ys, xs] = out
+        # fur relief: the strokes' height as a normal map, worked out in texture space inside each island
+        ab, ac = L[F[:, 1]] - L[F[:, 0]], L[F[:, 2]] - L[F[:, 0]]
+        area = np.linalg.norm(np.cross(ab, ac), axis=1)
+        ua, ub = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
+        mpt = np.sqrt(area / np.maximum(np.abs(ua[:, 0] * ub[:, 1] - ua[:, 1] * ub[:, 0]), 1e-12)) / size
+        H, P = np.zeros((size, size)), np.full((size, size, 3), 9.0)
+        H[ys, xs], P[ys, xs] = hgt, p
+        nm = np.zeros((size, size, 3))
+        nm[:, :, 2] = 1
+        per = np.ones((size, size))
+        per[ys, xs] = np.clip(mpt[ft], 1e-4, 0.01)
+        for ax, ch in ((1, 0), (0, 1)):
+            f1, b1 = np.roll(H, -1, ax), np.roll(H, 1, ax)
+            near = (np.abs(np.roll(P, -1, ax) - P).max(2) < 0.008) & (np.abs(np.roll(P, 1, ax) - P).max(2) < 0.008) & have0(face)
+            nm[:, :, ch] = np.where(near, -(f1 - b1) / 2 * RELIEF / per, 0)
+        nm /= np.linalg.norm(nm, axis=2, keepdims=True)
         for _ in range(8):   # bleed past the seams
             acc, cnt = np.zeros_like(img), np.zeros((size, size))
             for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)):
@@ -425,4 +459,136 @@ class Hero:
             new = ~have & (cnt > 0)
             img[new] = acc[new] / cnt[new][:, None]
             have |= new
-        return img
+        return img, nm * 0.5 + 0.5
+
+    # --- the game's model: one skeleton, one mesh per region ------------------------------------------
+
+    def build_rigged(self, name, joints, out_glb, out_blend, size=2048):
+        """joints = [(bone, parent or "", (x, y, z)), ...] in model space. Every part needs .group (its mesh's name) and
+        .weights(points) -> {bone: 0-1}. A part with .open (points) gets a shape key "blink" from open to its own form."""
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        V, F, N, own, L, LN, ao = self.surface()
+        me = bpy.data.meshes.new("all")
+        me.from_pydata(to_blender(V).tolist(), [], F.tolist())
+        ob = bpy.data.objects.new("all", me)
+        bpy.context.scene.collection.objects.link(ob)
+        uv = self._unwrap(ob, own)
+        bpy.data.objects.remove(ob)
+        print(f"  unwrapped {time.time() - T0:.0f}s", flush=True)
+        img, nrm = self._bake(uv, F, own, L, LN, ao, size)
+        ims = {}
+        for key, px, space in (("coat", img, "sRGB"), ("fur_n", nrm, "Non-Color")):
+            im = ims[key] = bpy.data.images.new(f"{key}", size, size)
+            im.colorspace_settings.name = space
+            im.pixels.foreach_set(np.concatenate([px, np.ones((size, size, 1))], axis=2).astype(np.float32).ravel())
+            im.filepath_raw = out_glb[:-4] + f"_{key}.tmp.png"
+            im.file_format = "PNG"
+            im.save()
+            im.pack()
+        mats = {m: self._material(f"fox_{m}", m, ims) for m in ("fur", "eyes", "glow")}
+
+        arm = bpy.data.armatures.new(name)
+        rig = bpy.data.objects.new(name, arm)
+        bpy.context.scene.collection.objects.link(rig)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode="EDIT")
+        for b, parent, at in joints:
+            e = arm.edit_bones.new(b)
+            e.head = to_blender(np.array(at, float)).tolist()
+            e.tail = to_blender(np.array(at, float) + (0, 0.08, 0)).tolist()
+            if parent:
+                e.parent = arm.edit_bones[parent]
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+        groups = {}
+        for i, part in enumerate(self.parts):
+            groups.setdefault(part.group, []).append(i)
+        total = 0
+        for g, idx in groups.items():
+            sel = np.isin(own, idx)
+            f, fu, fo = F[sel], uv[sel], own[sel]
+            used, inv = np.unique(f, return_inverse=True)
+            inv = inv.reshape(-1, 3)
+            who = np.zeros(len(V), int)
+            who[F.ravel()] = np.repeat(own, 3)
+            vp = who[used]
+            m = bpy.data.meshes.new(g)
+            m.from_pydata(to_blender(V[used]).tolist(), [], inv.tolist())
+            kinds = sorted({self.parts[i].mat for i in idx})
+            for k in kinds:
+                m.materials.append(mats[k])
+            m.polygons.foreach_set("material_index", [kinds.index(self.parts[i].mat) for i in fo])
+            lay = m.uv_layers.new(name="UVMap")
+            lay.data.foreach_set("uv", fu.ravel())
+            m.shade_smooth()
+            m.normals_split_custom_set_from_vertices(to_blender(N[used]).tolist())
+            o = bpy.data.objects.new(g, m)
+            bpy.context.scene.collection.objects.link(o)
+            wt = {}
+            for i in idx:
+                k = np.nonzero(vp == i)[0]
+                for b, w in self.parts[i].weights(V[used[k]]).items():
+                    wt.setdefault(b, np.zeros(len(used)))[k] += w
+            tot = np.maximum(sum(wt.values()), 1e-9)
+            for b, w in wt.items():
+                vg = o.vertex_groups.new(name=b)
+                for j in np.nonzero(w / tot > 0.004)[0]:
+                    vg.add([int(j)], float(w[j] / tot[j]), "REPLACE")
+            if any(hasattr(self.parts[i], "fire") for i in idx):    # how far up the flame: the game's flame shader reads it
+                at = m.color_attributes.new("Fire", "FLOAT_COLOR", "POINT")
+                k = np.zeros((len(used), 4), np.float32)
+                k[:, 3] = 1
+                for i in idx:
+                    sel2 = vp == i
+                    k[sel2, 0] = self.parts[i].fire(V[used[sel2]])
+                at.data.foreach_set("color", k.ravel())
+                m.color_attributes.active_color = at
+            if any(hasattr(self.parts[i], "open") for i in idx):
+                o.shape_key_add(name="Basis")
+                key = o.shape_key_add(name="blink")
+                shut = V[used]
+                wide = shut.copy()
+                for i in idx:
+                    wide[vp == i] = self.parts[i].open
+                o.data.shape_keys.key_blocks["Basis"].data.foreach_set("co", to_blender(wide).astype(np.float32).ravel())
+                key.data.foreach_set("co", to_blender(shut).astype(np.float32).ravel())
+                m.vertices.foreach_set("co", to_blender(wide).astype(np.float32).ravel())
+            o.parent = rig
+            md = o.modifiers.new("rig", "ARMATURE")
+            md.object = rig
+            total += len(f)
+            print(f"  {g}: {len(f)} triangles, bones {sorted(wt)}", flush=True)
+        bpy.context.view_layer.update()
+        bpy.ops.export_scene.gltf(filepath=out_glb, export_format="GLB", export_yup=True, export_animations=False, export_skins=True,
+                                  export_morph=True, export_morph_normal=False, export_def_bones=False, export_tangents=False,
+                                  export_vertex_color="ACTIVE", export_all_influences=False)
+        if out_blend:
+            bpy.context.preferences.filepaths.save_version = 0
+            bpy.ops.wm.save_as_mainfile(filepath=out_blend, compress=True)
+        import os
+        for key in ims:
+            os.remove(out_glb[:-4] + f"_{key}.tmp.png")
+        print(f"{name}: {total} triangles, {len(groups)} meshes, {V[:, 1].max():.2f} m tall", flush=True)
+
+    def _material(self, mname, kind, ims):
+        mt = bpy.data.materials.new(mname)
+        mt.use_nodes = True
+        nt = mt.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = ims["coat"]
+        bsdf.inputs["Roughness"].default_value = {"fur": 0.82, "eyes": 0.12, "glow": 0.8}[kind]
+        if kind == "glow":
+            bsdf.inputs["Base Color"].default_value = (0.02, 0.01, 0.005, 1)
+        else:
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        if kind != "fur":
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+            bsdf.inputs["Emission Strength"].default_value = {"eyes": 0.22, "glow": 1.25}[kind]
+        else:
+            nn = nt.nodes.new("ShaderNodeTexImage")
+            nn.image = ims["fur_n"]
+            nm = nt.nodes.new("ShaderNodeNormalMap")
+            nt.links.new(nn.outputs["Color"], nm.inputs["Color"])
+            nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+        return mt

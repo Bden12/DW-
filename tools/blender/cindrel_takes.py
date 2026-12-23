@@ -55,6 +55,13 @@ def stroke(sc, a, b, ra, rb, middle=None):
     return tube(rows, 14)
 
 
+def onto(sc, p):
+    """The point of the sculpt's surface straight out from its middle through p."""
+    d = unit(np.array(p, float))
+    t = np.linspace(0.5, 0.0, 400)
+    return d * t[int(np.argmax(sc.field(d * t[:, None]) < 0))]
+
+
 def union(shapes, k=0.02):
     def fn(p):
         d = shapes[0](p)
@@ -110,11 +117,11 @@ def head(h, P):
         if abs(s.lo[0] + s.hi[0]) > 1e-6:
             sc.add(s.mirror(), k=k)
     for a, b, r, bend in P["tufts"]:
-        q = lock(a, b, r, bend)
+        q = lock(a, b, r, bend, n=P.get("fine", 8))
         sc.add(q, k=0.03)
         sc.add(q.mirror(), k=0.03)
     for a, b, r, bend in P["crown"]:
-        sc.add(lock(a, b, r, bend), k=0.022)
+        sc.add(lock(a, b, r, bend, n=P.get("fine", 8)), k=0.022)
     eyes = []
     for s in (1.0, -1.0):
         e = P["eye"]
@@ -124,11 +131,13 @@ def head(h, P):
         q = P["ear"] if s > 0 else P.get("ear2", P["ear"])
         ears.append(Ear((q["base"][0] * s, *q["base"][1:]), (q["tip"][0] * s, *q["tip"][1:]), (q["face"][0] * s, *q["face"][1:]),
                         q["w"], q.get("t", 0.022), q.get("cup", 0.05), q.get("bend", 0.0)))
+    fluffs = []
     for ear in ears:
         sc.add(ear.shape(), k=0.035)
-        for dx, ln, up in ((-0.3, 0.42, 0.03), (0.0, 0.52, 0.04), (0.28, 0.38, 0.03)):   # white fluff at the root of each ear
+        for dx, ln, up in P.get("fluffs", ((-0.3, 0.42, 0.03), (0.0, 0.52, 0.04), (0.28, 0.38, 0.03))):   # white fluff at the root of each ear
             a = ear.a + ear.x * dx * ear.w + ear.z * 0.018 - ear.y * 0.01
-            sc.add(lock(a, a + ear.y * ear.L * ln + ear.z * up - ear.x * dx * ear.w * 0.5, 0.024 * P.get("fluff", 1.0), ear.z * 0.012), k=0.012)
+            fluffs.append(lock(a, a + ear.y * ear.L * ln + ear.z * up - ear.x * dx * ear.w * 0.5, 0.024 * P.get("fluff", 1.0), ear.z * 0.012))
+            sc.add(fluffs[-1], k=0.008)
     for i, e in enumerate(eyes):
         s = 1.0 - 2 * i
         sc.carve(e.ball(0.003), k=0.008)
@@ -158,6 +167,7 @@ def head(h, P):
     nose = np.array(P["nose"][0], float)
     flow = lambda p: unit(p - nose + np.array([0, 0.0, -0.05])) + np.array([0, 0.0, 0.25])   # noqa: E731
     f = Part("head", sc, P.get("cell", 0.0052), P.get("tris", 9500), coat, flow, rot=rot, at=at, texel=1.5)
+    f.ears, f.eyes, f.fluffs = ears, eyes, fluffs
 
     # blush, mask, brows
     if "blush" in P:
@@ -171,6 +181,10 @@ def head(h, P):
         masks.append(lambda p, e=e, mg=mg: (np.hypot(e.local(p)[0] / (e.r[0] + mg[0]), (e.local(p)[1] - mg[2]) / (e.r[1] + mg[1])) - 1) * (e.r[0] + mg[0])
                      + np.maximum(-0.09 - e.local(p)[2], 0) * 3)
         for a, b, ra, rb in P["mask"]["wings"]:
+            if P["mask"].get("swept"):       # a stroke that hugs the head, so it never sinks under the fur
+                rows = [(*onto(sc, np.array(a) * (1 - u) * (s, 1, 1) + np.array(b) * u * (s, 1, 1)), ra + (rb - ra) * u) for u in np.linspace(0, 1, 6)]
+                masks.append(tube(rows, 12))
+                continue
             masks.append(limb((a[0] * s, *a[1:]), (b[0] * s, *b[1:]), ra, rb))
     f.mark(union(masks, 0.025), soot, tuft=P["mask"].get("tuft", 0.022))
     for a, b, ra, rb in P.get("brows", []):
@@ -205,7 +219,13 @@ def head(h, P):
             return np.maximum(np.maximum((u - 0.13 + 0.10 * np.abs(x)) * ear.L, 0.004 - z), np.maximum((np.abs(x) - 0.8) * ear.w, (-0.03 - u) * ear.L))
         f.mark(back, soot, tuft=0.03)
         f.mark(inside, glow, tuft=0.008)
-        f.mark(fluff, CREAM, tuft=0.05)
+        f.mark(fluff, CREAM, tuft=0.015 if P.get("whitefluff") else 0.05)
+    if P.get("whitefluff"):
+        # a tuft is what lies nearer its own lock than the ear's cup: that gives a clean edge however they blend
+        def tuft(p):
+            d = np.min([q(p) for q in fluffs], axis=0)
+            return np.maximum((d - np.min([e.shape()(p) for e in ears], axis=0)) * 0.5 + 0.002, d - 0.008)
+        f.mark(tuft, CREAM)
     # mouth paint, nose
     if "open" in M:
         for s, k in M["open"]:
@@ -223,7 +243,7 @@ def head(h, P):
         g = q.get("gaze", (0, 0))
         b = Sculpt()
         b.add(e.ball())
-        h.add(Part("eye", b, 0.0055, 620, iris(e, q["iris"], (g[0] - s * q.get("cross", 0.0), g[1]), q.get("pupil", 0.5)), mat="eyes", rot=rot, at=at, streak=0, texel=2.4, shade=False))
+        h.add(Part("eye", b, 0.0055, P.get("eyetris", 620), iris(e, q["iris"], (g[0] - s * q.get("cross", 0.0), g[1]), q.get("pupil", 0.5)), mat="eyes", rot=rot, at=at, streak=0, texel=2.4, shade=False))
     c, r = P["nose"]
     b = Sculpt()
     b.add(blob(c, r))
@@ -248,7 +268,7 @@ def frame(d, up):
     return d, s, np.cross(s, d)
 
 
-def arm(h, name, S, E, W, D, palm, r=(0.06, 0.05, 0.046), fist=True, size=1.0, cuff=0.075, cufflen=0.09):
+def arm(h, name, S, E, W, D, palm, r=(0.06, 0.05, 0.046), fist=True, size=1.0, cuff=0.075, cufflen=0.09, tris=2100):
     """One arm: shoulder, elbow, wrist, which way the hand points (D) and which way its palm looks."""
     S, E, W = (np.array(q, float) for q in (S, E, W))
     d, side, up = frame(D, palm)     # up = the palm's own direction
@@ -283,7 +303,8 @@ def arm(h, name, S, E, W, D, palm, r=(0.06, 0.05, 0.046), fist=True, size=1.0, c
         o = side * (1 if name.endswith("0") else -1)
         sc.add(tube([(*q, 0.021 * z), (*(q + d * 0.02 * z + o * 0.03 * z + up * 0.01), 0.019 * z), (*(q + d * 0.045 * z + o * 0.042 * z + up * 0.018), 0.015 * z)], 8), k=0.01)
     ln = along(path.path)
-    f = Part(name, sc, 0.005, 2100, coat, lambda p: ln(p)[1])
+    f = Part(name, sc, 0.005, tris, coat, lambda p: ln(p)[1])
+    f.grip = pal + up * 0.018 * z
     f.mark(beyond(W - fore * (cufflen + 0.004), fore), soot, tuft=0.022)
     f.mark(lambda p: np.min([q(p) for q in edge], axis=0) - 0.0035, soot)
     for i in range(3):   # ember pads
@@ -363,7 +384,7 @@ def torso(h, blobs, ruff, core, flame, extra=(), back=(), tris=5200):
     h.add(Part("core", b, 0.005, 420, lit, mat="glow", streak=0, shade=False))
 
 
-def tail(h, rows, tufts, flames, band=(0.8, 0.045), strokes=((-100, 0.36), (-30, 0.24), (40, 0.32), (110, 0.2), (180, 0.3)), tris=4300):
+def tail(h, rows, tufts, flames, band=(0.8, 0.045), strokes=((-100, 0.36), (-30, 0.24), (40, 0.32), (110, 0.2), (180, 0.3)), tris=4300, deep=0.5, flametris=1500, neat=False):
     """A bushy tail along rows, tufts [(u, angle, length, r)], a black end with ragged edges, then the flame."""
     sc = Sculpt()
     path = tube(rows, 26)
@@ -380,12 +401,27 @@ def tail(h, rows, tufts, flames, band=(0.8, 0.045), strokes=((-100, 0.36), (-30,
         i2 = min(i + ln / 0.045, len(q) - 1)
         c2, t2 = (np.array([np.interp(i2, np.arange(len(q)), a[:, k]) for k in range(a.shape[1])]) for a in (q, tan))
         o2 = unit(o - t2 * (o @ t2))
-        sc.add(lock(c[:3] + o * c[3] * 0.5, c2[:3] + o2 * (c2[3] * 1.18 + 0.03) + t2 * 0.02, r, o * 0.012, n=10, belly=0.42), k=0.035)
+        out = c2[3] * 1.10 + 0.012 if neat else c2[3] * 1.18 + 0.03
+        sc.add(lock(c[:3] + o * c[3] * deep, c2[:3] + o2 * out + t2 * 0.02, r, o * 0.012, n=10, belly=0.42), k=0.022 if neat else 0.035)
     ln = along(q)
+    h.tail_along = ln
     f = Part("tail", sc, 0.0062, tris, coat, lambda p: ln(p)[1])
     L = np.linalg.norm(np.diff(q[:, :3], axis=0), axis=1).sum()
     f.mark(lambda p: (band[0] - ln(p)[0]) * L, soot, tuft=band[1] * 2.2)
-    for ang, reach in strokes:      # black strokes running down the tail into the end
+    for ang, reach in strokes if neat else ():      # the same strokes by angle round the tail, so locks standing proud don't break them
+        def band_at(p, g=math.radians(ang), reach=reach):
+            u = ln(p)[0]
+            i = u * (len(q) - 1)
+            c, t = (np.stack([np.interp(i, np.arange(len(q)), a[:, k]) for k in range(3)], 1) for a in (q, tan))
+            s1 = unit(np.cross(unit(t), np.array([1.0, 0.1, 0.2])))
+            s2 = np.cross(s1, unit(t))
+            o = p - c
+            a = np.arctan2((o * s2).sum(1), (o * s1).sum(1)) - g
+            a = np.abs((a + math.pi) % (2 * math.pi) - math.pi)
+            k = np.clip((band[0] + 0.03 - u) / (reach + 0.03), 0, 1.2)
+            return a * np.linalg.norm(o, axis=1) - 0.046 * (1 - k)
+        f.mark(band_at, soot, tuft=0.018)
+    for ang, reach in () if neat else strokes:      # black strokes running down the tail into the end
         rows2 = []
         for k in range(6):
             i = (band[0] + 0.03 - (reach + 0.03) * k / 5) * (len(q) - 1)
@@ -406,7 +442,7 @@ def tail(h, rows, tufts, flames, band=(0.8, 0.045), strokes=((-100, 0.36), (-30,
         d = np.linalg.norm(p - base, axis=1) / top
         w = streaks(p, np.tile(unit(np.array(flames[0][-1][:3]) - base), (len(p), 1)), 0.03, 0.2, 5) - 0.5
         return ramp(np.clip(d + 0.16 * w, 0, 1), [(0.0, col("ffe58a")), (0.2, col("ffc93f")), (0.42, col("ff9a22")), (0.7, col("fb6410")), (1.0, col("d93406"))])
-    h.add(Part("flame", b, 0.006, 1500, fire, mat="glow", streak=0, shade=False))
+    h.add(Part("flame", b, 0.006, flametris, fire, mat="glow", streak=0, shade=False))
 
 
 # --- the takes ---------------------------------------------------------------------------------------
