@@ -943,7 +943,7 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 		var e := Compendium.enemy_numbers(kind, level, cur, v)
 		var hit := Compendium.your_hit(c, e)
 		rows.append([Enums.VARIANT_NAMES[v], B.num(e.hp), B.num(e.def), "%s (%s on you)" % [B.num(e.blow), B.num(Compendium.blow_on_you(c, e))], "%d hits" % ceili(e.hp / maxf(hit, 1.0))])
-	var body := B.p(String(info.get("what", ""))) + _bestiary(p, kind)
+	var body := B.p(String(info.get("what", ""))) + _bestiary(p, kind) + _model_line(p, kind)
 	var elem: Enums.Element = d.element
 	body += B.table(["Stat", "Value"], [
 		["Kind", ("Boss" if d.get("boss", "") == "boss" else ("Mini-boss" if boss else Encounter.role(kind).capitalize()))],
@@ -970,7 +970,23 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 		body += B.note("You studied it at a lab terminal: you deal +%d%% damage to it for good." % roundi(LabStudy.BONUS * 100.0))
 	var hit1 := Compendium.your_hit(c, Compendium.enemy_numbers(kind, level, cur))
 	body += B.example(["Your hit: %s. A normal one has %s HP: %d hits." % [B.num(hit1), B.num(rows[0][1].to_float()), ceili(rows[0][1].to_float() / maxf(hit1, 1.0))]])
-	return _e(kind, "enemy", body, "BOSS" if boss else Encounter.role(kind).to_upper(), {"tag": "Lv %d" % level})
+	var extra := {"tag": "Lv %d" % level}
+	if c.get("menu") != null and BestiaryView.can_view(p, kind):
+		extra["action"] = func(): open_model(c, kind)
+	return _e(kind, "enemy", body, "BOSS" if boss else Encounter.role(kind).to_upper(), extra)
+
+
+static func _model_line(p: PlayerProgress, kind: String) -> String:
+	return B.note("Select it to see its model." if BestiaryView.can_view(p, kind) else "Its model opens here once you have beaten it.")
+
+
+## The bestiary's viewer (PLAN-bestiary row B2): the creature on the plate, its lore on the card.
+static func open_model(c: Dictionary, kind: String) -> void:
+	var p: PlayerProgress = c.p
+	var info: Dictionary = T.ENEMY_TEXT.get(kind, {})
+	var body := B.p(String(info.get("what", ""))) + _bestiary(p, kind)
+	(c.menu as MenuScreen).push(kind, func(): return [_e(kind, "enemy", body, "BESTIARY")],
+		"", true, func(_entries: Array, _at: int): return BestiaryView.new(kind))
 
 
 # --- Hazards ------------------------------------------------------------------------------------------
