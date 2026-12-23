@@ -437,7 +437,7 @@ func _draw() -> void:
 				draw_circle(Vector2(tp.x, tp.z) - origin, 0.7 if not expanded else 1.4,
 					Color(1.0, 0.55, 0.25, 0.25 + 0.6 * float(i + 1) / n))
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.is_dead() or not _revealed(e.global_position):
+		if e.is_dead() or not _revealed(e.global_position) or (e is Enemy and e.veiled):
 			continue
 		var at := Vector2(e.global_position.x, e.global_position.z) - origin
 		var big: bool = e is Enemy and (e.boss_rank != "" or e.title != "")

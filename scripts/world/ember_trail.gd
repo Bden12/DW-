@@ -28,6 +28,7 @@ static func lay(p: PlayerController, at: Vector3) -> EmberTrail:
 	t.owner_player = p
 	p.get_parent().add_child(t)
 	t.global_position = Vector3(at.x, p.global_position.y, at.z)
+	DeepLight.fire(p.get_tree(), t.global_position, RADIUS, LIFE, t)   # step 451: in the Lantern Deep, fire is light
 	Sfx.play("ember_lay", t.global_position, -8.0, 1.0, true)
 	return t
 
