@@ -22,6 +22,7 @@ var viewport: SubViewport
 var label: Label
 var _mat: ShaderMaterial
 var _lit: Tween
+var _asleep := false
 
 
 static func make(p_text: String, p_icon: String, p_color: Color, p_width: float = 2.0, p_frame := true) -> HoloSign:
@@ -60,6 +61,7 @@ func _ready() -> void:
 	_mat.set_shader_parameter("face", viewport.get_texture())
 	_mat.set_shader_parameter("tint", color)
 	_mat.set_shader_parameter("lit", 0.0)   # set, so set_lit can tween it
+	_mat.set_shader_parameter("asleep", 1.0 if _asleep else 0.0)
 	_mat.set_shader_parameter("size", size)
 	_mat.set_shader_parameter("backing", 0.9 if frame else 0.78)
 	_mat.set_shader_parameter("seed", fmod(absf(position.x * 0.37 + position.z * 0.11), 1.0))
@@ -76,6 +78,13 @@ func set_lit(on: bool) -> void:
 		_lit.kill()
 	_lit = create_tween()
 	_lit.tween_property(_mat, "shader_parameter/lit", 1.0 if on else 0.0, 0.35)
+
+
+## Grey and unlit, over a device that sleeps (CampSleep).
+func set_asleep(on: bool) -> void:
+	_asleep = on
+	if _mat:
+		_mat.set_shader_parameter("asleep", 1.0 if on else 0.0)
 
 
 ## Only the icon and the name: the panel behind them is drawn by the shader.
