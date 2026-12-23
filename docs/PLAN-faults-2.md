@@ -2,7 +2,7 @@
 
 What the [top-tier patch notes](../PATCH-NOTES-top-tier.md) list as "still to come". It builds on [GDD 11](gdd/11-endgame.md)
 (owner's picks: chip empowerment, a Warden pool, the weekly seeded run first) and on step 407's measured ceiling of about tier 10.
-Everything marked **proposed** waits for the owner (section 5). Numbers are worked out from `Tuning`, not played.
+**The owner took every default in section 5** (23 Dec 2026), so "proposed" reads as decided. Numbers are worked out from `Tuning`, not played.
 
 ## 1. Where it stands
 
@@ -86,9 +86,9 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 - **Fairness limits:** enemies follow your level, so the code carries it if you are under 99; a change to rooms or Wardens raises the rules version, and codes compare only
   within one version.
 
-## 5. Decisions for the owner
+## 5. Decisions (the owner took every default, 23 Dec 2026)
 
-| | Question | Proposed |
+| | Question | Decided |
 |---|---|---|
 | **E1** | How do you get a Delta chip? | Upgrade only: 3 Gamma + 9,000 shards. The other way is a rare drop from tier 6 |
 | **E2** | Can an empowerment fail? | Yes, and only the attempt is lost. The other way: it always works but costs several attempts |

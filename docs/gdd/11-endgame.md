@@ -86,7 +86,7 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 - Ascended weapons get cracked-crystal veins in their power's colour, never red (step 419, `ModelLibrary.VEIN_COLORS`; art README §7).
 - Armor that ascends gains an epithet but keeps its base name. List rows show the short form ("Oathblade Gamma +10, the Stormcaller"); the card has the full name.
 
-**Next, planned:** Delta chips and empowerment, more Wardens and the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md) (waiting for the owner's answers).
+**Next, planned:** Delta chips and empowerment, more Wardens and the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md).
 
 ## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,
