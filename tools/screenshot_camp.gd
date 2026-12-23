@@ -16,6 +16,7 @@ extends SceneTree
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   fault  — the Aether Fault gate's page (step 401)
+##   talk / quests — the Shardkeeper's first words, and the quest log part-way (step 458)
 ##   records / compare / plaque — the records page, a friend's code beside yours, and the plaque on the wall (step 447)
 ##   weekly — this week's Fault (step 439)
 ##   overload — Overload's level page (step 400)
@@ -283,6 +284,13 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_shardkeeper(m, player)
 				m.push("Passive trees", func(): return GameMenus._trees_page(m, player))
 				GameMenus.push_tree_map(m, player, tree)
+			"talk":   # step 458
+				arena._tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], func(): pass)
+			"quests":
+				p.quests_done[QuestLog.KEEPER] = true
+				p.quests_done[QuestLog.GATE] = true
+				GameMenus.open_bag(arena.menu, player, arena)
+				arena.menu.push(QuestLog.CHAPTER, func(): return GameMenus.quest_page(p))
 			"controls":   # step 387: the H overlay
 				arena.hud.toggle_controls()
 			"shop":

@@ -22,6 +22,8 @@ signal closed
 var footer: Callable
 ## The player whose character column to show (the bag); null for shops and shrines.
 var hero: PlayerController
+## Someone who is talking to you (step 458, GameMenus.talk): a person's model id. The character column shows them instead.
+var speaker: StringName = &""
 var _stack: Array = []        # [{"title", "subtitle", "build", "focus"}]
 var _entries: Array = []
 var _dim: ColorRect
@@ -35,6 +37,7 @@ var _viewport: SubViewport
 var _model_pivot: Node3D
 var _model_key := ""
 var _hero_name: Label
+var _plate: MeshInstance3D   # the disc your creature stands on
 var _hero_line: Label
 var _hp_bar: ProgressBar
 var _mp_bar: ProgressBar
@@ -224,7 +227,8 @@ func _build_hero(body: HBoxContainer) -> void:
 	_viewport.add_child(cam)
 	_model_pivot = Node3D.new()
 	_viewport.add_child(_model_pivot)
-	var plate := MeshInstance3D.new()
+	_plate = MeshInstance3D.new()
+	var plate := _plate
 	var disc := CylinderMesh.new()
 	disc.top_radius = 0.75
 	disc.bottom_radius = 0.8
@@ -324,7 +328,7 @@ func open(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 	_stack.clear()
 	show()
 	get_tree().paused = pauses_tree
-	_hero_col.visible = hero != null
+	_hero_col.visible = hero != null or speaker != &""
 	_panel.modulate.a = 0.0
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.16)
@@ -411,6 +415,7 @@ func close() -> void:
 	_shown_page = null
 	hide()
 	hero = null
+	speaker = &""
 	_model_key = ""
 	for c in _model_pivot.get_children():
 		c.queue_free()
@@ -520,7 +525,7 @@ func refresh(restore := false) -> void:
 	_crumb.text = "  ›  ".join(_stack.slice(0, _stack.size() - 1).map(func(p): return String(p.title).to_upper()))
 	_crumb.visible = _stack.size() > 1
 	var wide: bool = page.get("wide", false)
-	_hero_col.visible = hero != null and not wide
+	_hero_col.visible = (hero != null or speaker != &"") and not wide
 	_list_width()
 	_title.text = page.title
 	_subtitle.text = page.subtitle
@@ -826,7 +831,34 @@ func _refresh_money() -> void:
 		_money.add_child(h)
 
 
+## Head and shoulders: a person about 1.8 m tall, hat and all, brought close.
+const SPEAKER_SCALE := 1.6
+const SPEAKER_DROP := -1.4
+
+
+## The person talking, in the character column: no bars, no stats.
+func _show_speaker() -> void:
+	_hero_col.visible = true
+	_hero_name.text = _stack[-1].title if not _stack.is_empty() else ""
+	if _model_key == String(speaker):
+		return
+	_model_key = String(speaker)
+	for c in _model_pivot.get_children():
+		c.queue_free()
+	var m := ModelLibrary.build(speaker, Color(0.75, 0.65, 0.45), Enums.Element.WATER)
+	_model_pivot.add_child(m)
+	_model_pivot.scale = Vector3.ONE * SPEAKER_SCALE
+	_model_pivot.position.y = SPEAKER_DROP
+
+
 func _refresh_hero() -> void:
+	var talking := speaker != &""
+	for n in [_hero_line, _hp_bar, _mp_bar, _stat_grid]:
+		n.visible = not talking
+	_plate.visible = not talking
+	if talking:
+		_show_speaker()
+		return
 	var wide: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
 	_hero_col.visible = hero != null and is_instance_valid(hero) and not wide
 	if not _hero_col.visible:
@@ -851,6 +883,7 @@ func _refresh_hero() -> void:
 		_model_pivot.add_child(m)
 		var scale_k := 1.25 / maxf(hero.form.body_height, 0.6)
 		_model_pivot.scale = Vector3.ONE * clampf(scale_k, 0.55, 1.3)
+		_model_pivot.position.y = 0.0
 		if hero.weapon:
 			m.hold(hero._held_shape())
 			if hero.moves().get("dual", false):
@@ -1020,7 +1053,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	if _model_pivot:
-		_model_pivot.rotation.y += delta * 0.45
+		_model_pivot.rotation.y = PI - 0.25 if speaker != &"" else _model_pivot.rotation.y + delta * 0.45   # someone talking faces you
 	if _status_time > 0.0:
 		_status_time -= delta
 		_status.modulate.a = clampf(_status_time / 0.5, 0.0, 1.0)

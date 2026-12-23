@@ -507,6 +507,26 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 
 ---
 
+### Built (step 458): region 1's story, "The Drowned Light"
+Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds every word of it. **The lines are proposals until the owner has read them.**
+
+| Step | Done when |
+|---|---|
+| Talk to the Shardkeeper | you hear why shards fall |
+| Find Scout Tamsin in Saltmere | Tamsin tells you what the Rotbloom is |
+| Reach the Drowned Spire's gate | you touch the waystone and the siege wakes |
+| Break the Rotbloom at the gate | the siege is won |
+| Quiet the Drowned Spire | the Spire is cleared |
+| Tell the Shardkeeper it is done | the closing beat: 300 banked shards, and word of the old mine |
+| Find the old mine under the Spire | you go down into the Lantern Deep |
+
+- **Someone talking** is a menu page with their portrait (`GameMenus.talk`, `MenuScreen.speaker`): one page of text at a time. Leave early and they
+  say it again next time. The Shardkeeper's shop opens straight after.
+- **The goal line** shows the step after a pinned goal, the First steps and a goal waiting to be claimed (`QuestLog.line`).
+- **Nothing blocks:** reaching the gate, the siege or the clear settles the steps before it. The game's own flags drive it; the talks and the gate are `quests_done` flags.
+- **Old saves:** one that has cleared the Spire counts the talks as heard (nothing paid) and is sent to the mine if it never found it.
+- See it: `render.sh screenshot_camp talk|quests out.png`.
+
 ## 7. Goals between runs
 
 ### What well-regarded games do
