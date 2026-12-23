@@ -363,6 +363,7 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `hatch_crack` | pods split and the swarm spills out | a brittle split, a wet gush, small legs skittering off in bunches |
 | `mimic_breath` | a mimic breathing (faint, every 3.5 s within 10 m), and higher as it twitches | air drawn in, let go through a wooden box, a hinge creaking |
 | `water_jet` | a Tidepot's jet (and, lower, its splash ring and unfolding) | a hard spit, a hissing gush that narrows, a low surge, drips |
+| `siege_offer` | the Wardheart has a deal to offer (step 461) | a low swell, then two glass notes, the second higher |
 | `siege_frost` / `siege_spark` / `siege_ember` / `siege_thorn` / `siege_sentinel` | a siege ward fires (step 449) | a soft glass note, frost running out / a tight snap and current / a coal bursting / roots creak, lash, grip / a crystal spear blow |
 | `choke_rot` / `choke_cables` | a ward is choked, by rot or in the lab by cables (step 449) | growth slapping over it, its note sagging / cables clamping, power browning out |
 | `fence_up` | a lane fence is raised (step 449) | a breaker, a hard ignition, a steady hum |
