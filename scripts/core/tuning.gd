@@ -946,12 +946,12 @@ const TECH_CAP := 3000.0
 ## hits give 1200 tech at 1.2 and about 400 at 0.22 (the gain integral is 5.6x smaller at 400 than at 1200).
 ## Step 373 (owner, after a Normal clear at about 530 tech): 0.22 -> 0.24, a little faster everywhere.
 const TECH_PER_HIT := 0.24
-## Step 373 (owner): hits on enemies over this level raise a weapon's tech faster while it is under Delta's requirement, so
-## Delta (800) opens in the first third of Hard. Weapon types only, not Cast. Step 374 (owner): x1.65 (was 1.35) over Lv 40 (was 55), so it
-## starts in the Aetherworks.
-const TECH_LATE_ENEMY_LV := 40
+## Steps 373-374 (owner): hits on higher-level enemies raise a weapon's tech faster while it is under Delta's requirement
+## (TECH_LATE_BELOW). Weapon types only, not Cast. [enemy level it must be over, factor], lowest first; the last band
+## reached counts. Lv 41+ is the Aetherworks. Step 487 (owner): Lv 54+ is the Skyreach (its floor on Normal; the Aetherworks
+## ends at 53), x4 so Delta (800) opens near the end of it, just before Hard starts dropping Delta (was early Hard).
+const TECH_LATE_BANDS := [[40, 1.65], [53, 4.0]]
 const TECH_LATE_BELOW := 800.0
-const TECH_LATE_MULT := 1.65
 const SPECIALTY_MULT := 2.0
 const BLOCKED_TECH_MULT := 0.5
 ## Catch-up tech (B12, GDD 04): a weapon type whose tech is below CATCHUP_FRACTION of your best
