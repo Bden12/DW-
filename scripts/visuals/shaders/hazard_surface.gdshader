@@ -23,6 +23,10 @@ uniform vec4 danger : source_color = vec4(1.0, 0.08, 0.05, 1.0);
 uniform vec4 storm : source_color = vec4(1.0, 0.92, 0.3, 1.0);
 uniform vec4 ripples[4];
 uniform float off = 0.0;
+// GRATE: 1 = a bed of charged quartz instead of the iron lattice (the Lantern Deep, step 422). Same warning, same live look.
+uniform float quartz = 0.0;
+// MIRE: 1 = an oval pool (step 422).
+uniform float oval = 0.0;
 // TOXIC: sides that join a neighbouring pool (-x, +x, -z, +z: 1 = joined), so a run reads as one pond.
 uniform vec4 join = vec4(0.0);
 // TOXIC: 0 at the surface, more for a deeper stage of the Hollow's vat (darker sludge, fewer bubbles).
@@ -37,7 +41,10 @@ void vertex() {
 }
 
 float hash(vec2 q) {
-	return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
+	// Not the usual fract(sin()): on some cards neighbouring calls round differently and the noise breaks into squares (step 422).
+	vec3 k = fract(vec3(q.xyx) * 0.1031);
+	k += dot(k, k.yzx + 33.33);
+	return fract((k.x + k.y) * k.z);
 }
 
 float vnoise(vec2 q) {
@@ -49,6 +56,40 @@ float vnoise(vec2 q) {
 
 float fbm(vec2 q) {
 	return 0.55 * vnoise(q) + 0.3 * vnoise(q * 2.1 + 3.1) + 0.15 * vnoise(q * 4.3 + 7.7);
+}
+
+void quartz_bed(float t, out vec3 alb, out float met, out float rough, out vec3 nmap, out vec3 em, out float alpha) {
+	vec2 d = size - abs(p);
+	float edge = min(d.x, d.y);
+	float ragged = 0.22 * vnoise(wp * 3.1) + 0.10 * vnoise(wp * 8.0);
+	// Prisms seen end on, packed together: nearest and second-nearest middles.
+	vec2 q = wp / 0.46;
+	vec2 i = floor(q);
+	vec2 f = fract(q);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = g + 0.5 + 0.38 * (vec2(hash(i + g), hash(i + g + 19.0)) * 2.0 - 1.0) - f;
+			float k = max(abs(o.x) * 0.87 + abs(o.y) * 0.5, abs(o.y));      // six-sided
+			if (k < d1) { d2 = d1; d1 = k; id = hash(i + g + 7.0); } else if (k < d2) { d2 = k; }
+		}
+	}
+	float gap = 1.0 - smoothstep(0.03, 0.10, d2 - d1);
+	float rim = 1.0 - smoothstep(ragged + 0.07, ragged + 0.13, edge);
+	met = 0.0;
+	alb = mix(vec3(0.42, 0.41, 0.42) * (0.45 + 0.75 * id), vec3(0.02, 0.022, 0.03), gap);
+	rough = mix(0.12 + 0.2 * id, 0.9, gap);
+	nmap = vec3(0.5 + 0.3 * (fract(id * 17.0) - 0.5), 0.5 + 0.3 * (fract(id * 31.0) - 0.5), 1.0);
+	float lit = step(0.001, warn + live);
+	float reach = warn * max(size.x, size.y) * 1.15;
+	float creep = gap * (1.0 - smoothstep(reach - 0.3, reach, edge)) * step(0.001, warn);
+	alb = mix(alb, vec3(0.03, 0.0, 0.0), rim * lit);
+	em = danger.rgb * (rim * lit * 0.9 + creep * 0.5 * (1.0 - live)) * mix(flicker, 1.0, live);
+	em += storm.rgb * live * (1.0 - rim) * (0.10 * gap + 0.20 * step(0.62, fract(id + floor(t * 9.0) * 0.37)) * (1.0 - gap));
+	alpha = step(ragged, edge);
 }
 
 void grate(float t, out vec3 alb, out float met, out float rough, out vec3 nmap, out vec3 em, out float alpha) {
@@ -118,7 +159,8 @@ void mire(float t, out vec3 alb, out float met, out float rough, out vec3 nmap, 
 	nmap = vec3(0.5, 0.5, 1.0);
 	met = 0.0;
 	vec2 d = size - abs(p);
-	float edge = min(d.x, d.y) + (fbm(p * 0.9) - 0.5) * 0.9;   // an uneven outline
+	float in_from = mix(min(d.x, d.y), (1.0 - length(p / size)) * min(size.x, size.y), oval);
+	float edge = in_from + (fbm(p * 0.9) - 0.5) * 0.9;   // an uneven outline
 	float n = fbm(p * 1.3 + vec2(t * 0.03, 0.0));
 	float scum = smoothstep(0.55, 0.7, fbm(p * 0.8 + 11.0));
 	vec3 peat = mix(vec3(0.05, 0.04, 0.025), vec3(0.09, 0.075, 0.045), n);
@@ -216,7 +258,11 @@ void fragment() {
 	vec3 alb, nmap, em;
 	float met, rough, alpha;
 	if (kind == 0) {
-		grate(TIME, alb, met, rough, nmap, em, alpha);
+		if (quartz > 0.5) {
+			quartz_bed(TIME, alb, met, rough, nmap, em, alpha);
+		} else {
+			grate(TIME, alb, met, rough, nmap, em, alpha);
+		}
 	} else if (kind == 1) {
 		pool(TIME, alb, met, rough, nmap, em, alpha);
 	} else if (kind == 3) {

@@ -2,7 +2,7 @@ class_name Blightwell
 extends Interactable
 ## The camp's Blightwell (GDD 06, step 398): where gear is corrupted. A device like the Distortion Engine, not a
 ## stall, so nobody keeps it: an eight-sided well of soured aether, held in by four leaning clamps, with a jagged
-## shard of it hanging over the pool. It stands south of the Services street (GameMenus.open_corruption).
+## shard of it hanging over the pool. It stands on the Services street, across from the Forge (GameMenus.open_corruption).
 ## Violet, the colour of a corruption's twist (ForgeFlourish), never red: the well itself can't hurt you.
 
 const COLOR := Color(0.66, 0.34, 0.95)

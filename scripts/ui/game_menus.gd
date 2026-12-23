@@ -1148,6 +1148,7 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 		var lines: Array[String] = [DeepChart.about(c.kind)]
 		if id != DeepChart.GATE:
 			var over := DeepChart.overload(c.depth)
+			lines.append(DeepBiome.ABOUT[DeepBiome.at(c.depth)])
 			lines.append("%d stops, then the lampstead.%s" % [DeepMap.stops_at(c.depth),
 				" Enemies have %d%% more HP and hit %d%% harder than at depth 1." % [roundi((Difficulty.overload_hp_mult(over) - 1.0) * 100.0),
 					roundi((Difficulty.overload_dmg_mult(over) - 1.0) * 100.0)] if over > 0 else ""])
@@ -1162,7 +1163,8 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 				lines.append("You have held this lampstead. The cave is as you left it, but the walls have filled again.")
 		out.append({"text": DeepChart.title(c.kind), "chart_id": id, "chart_state": st, "icon": "lamp" if st == DeepChart.State.HELD else ("lock" if id == DeepChart.GATE else "map"),
 			"color": UiStyle.GOLD if st == DeepChart.State.HELD else (UiStyle.AQUA if st == DeepChart.State.OPEN else UiStyle.DIM),
-			"subtitle": "Depth %d  ·  %s" % [c.depth, "sealed" if id == DeepChart.GATE else ["", "farther on", "within reach", "held"][st]],
+			"subtitle": "Depth %d  ·  %s" % [c.depth, "sealed" if id == DeepChart.GATE else "%s  ·  %s" % [
+				DeepBiome.NAMES[DeepBiome.at(c.depth)], ["", "farther on", "within reach", "held"][st]]],
 			"desc": "\n\n".join(lines), "disabled": look or why != "",
 			"action": func(): scene.travel_deep(id, from, before)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -2785,10 +2787,6 @@ static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node)
 			"action": func():
 				menu.close()
 				ScreenTransition.run(scene, player, r.name, func(): scene.travel_to_region(player, id, &"gate"))})
-	if player != null and player.progress.deep_open and scene.has_method("enter_deep"):   # step 404: once you have been down the Spire's shaft
-		out.append({"text": DeepDungeon.NAME, "tag": "Glowmoss %d" % player.progress.deep_moss,
-			"desc": "The old mine under the Drowned Spire. Follow the Glimmerwick and keep to its light: the dark down there hurts.",
-			"action": func(): push_chart(menu, player, scene)})
 	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
 	return out
 

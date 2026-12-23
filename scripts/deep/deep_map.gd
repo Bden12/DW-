@@ -7,7 +7,7 @@ extends RefCounted
 ## A map: {"rows", "origin", "way": Array[Vector2], "stops": Array[Vector2], "stead", "door", "arrive": Vector2, "line": the
 ##  row you cross to start the clock, "marrow": Vector2, "pools", "pieces" (as DeepSections, for the whole map), "lit": Array[Vector2] (waylamps
 ##  already burning), "chests": Array[Vector2] (caches), "lurks": [[column, row, half-width m, fight index]],
-##  "end_chest", "portal": Vector2, "sections": Array[String], "seed": int}. All in map units (see DeepSections).
+##  "end_chest", "portal": Vector2, "sections": Array[String], "seed": int, "depth": int (not on the first)}. All in map units (see DeepSections).
 
 const POCKETS := "dk"           # dark ground off the road: richer seams
 const LAMP_GAP := 2.9           # cells of road between waylamps
@@ -76,7 +76,9 @@ static func stops_at(depth: int) -> int:
 static func make(seed_value: int, depth: int = 1) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	return stitch(_plan(rng, stops_at(depth)), rng, seed_value)
+	var m := stitch(_plan(rng, stops_at(depth)), rng, seed_value)
+	m.depth = depth      # its biome and hazards
+	return m
 
 
 ## Which sections, south to north: stops alternate gallery and cavern, one side working lies between two of them, or just

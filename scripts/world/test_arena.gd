@@ -267,6 +267,9 @@ func _build_camp() -> void:
 	camp.fault_gate.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_fault(menu, p, self))
+	camp.shaft.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_chart(menu, p, self))
 
 
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
@@ -584,7 +587,7 @@ func _refresh_gate_portal() -> void:
 	gate_portal.prompt_text = "go back through the Gate"
 	gate_portal.tint = UiStyle.AQUA
 	camp.add_child(gate_portal)
-	gate_portal.position = CAMP_SPAWN + Vector3(4.0, 0.0, 1.5)
+	gate_portal.position = CAMP_SPAWN + Vector3(7.5, 0.0, 0.0)   # clear of the stair, the portal and the shaft
 	gate_portal.used.connect(_on_gate_portal_used)
 
 
@@ -2145,7 +2148,7 @@ func _fall_in_fault() -> void:
 
 # --- The Lantern Deep (step 404; GDD 20) ---------------------------------------------------------
 
-var _deep_look := false
+var _deep_look := &""      # the biome whose air is up (DeepBiome), none out of the Deep
 ## Tools: the seed of the next trip (0: your first is the hand-made cave, the rest are rolled).
 var forced_deep_seed := 0
 
@@ -2453,14 +2456,15 @@ func _update_zone(delta: float) -> void:
 ## Blends the environment between the Spire's look (0) and outdoors (1).
 func apply_look(t: float) -> void:
 	if in_deep():
-		if not _deep_look:
-			_deep_look = true
+		var biome := DeepBiome.at((dungeon as DeepDungeon).depth)
+		if _deep_look != biome:
+			_deep_look = biome
 			WorldLook.apply(_env, _sun, 0.0)
-			WorldLook.apply_deep(_env, _sun)
+			WorldLook.apply_deep(_env, _sun, biome)
 			_lantern_set(false)
 		return
-	if _deep_look:
-		_deep_look = false
+	if _deep_look != &"":
+		_deep_look = &""
 		WorldLook.leave_deep(_env, _sun)
 	var def := RegionDef.by_id(region) if region != &"" else null
 	WorldLook.apply(_env, _sun, t, def.look if def else {})

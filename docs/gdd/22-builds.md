@@ -260,7 +260,7 @@ best. Specialty ×2 stays. Tune in `Tuning`.
 
 **Built (step 161, plan row B13a).** `Distortion` (`scripts/world/distortion.gd`) holds the roll; numbers in
 `Tuning` "Distorted dungeons".
-- **The Distortion Engine** (`DistortionEngine`) stands on the camp's stall line, south of the Market. It is an
+- **The Distortion Engine** (`DistortionEngine`) stands at the west end of the camp's north terrace (step 417). It is an
   aether-violet device, not a stall. It lists the dungeons you have cleared (listed regions only) and the modes
   from Hard up that are open for that dungeon. Then it shows the roll: the value, the reward multiplier, the
   core chance, each modifier and curse with its points. **Reroll** once for 40 carried shards, then **Arm it**.

@@ -83,7 +83,7 @@ func _process(_delta: float) -> bool:
 			m.push(sec.title, func(): return Compendium.section_entries(cp[1], c), sec.blurb, true)
 	elif frames == 3 and view.begins_with("look"):
 		var a := view.split(":")
-		player.global_position = FrontierCamp.ORIGIN + Vector3(float(a[1]), 0.1, float(a[2]))
+		player.global_position = FrontierCamp.ORIGIN + Vector3(float(a[1]), 0.1 + FrontierCamp.floor_y(Vector3(float(a[1]), 0, float(a[2]))), float(a[2]))
 		if a.size() > 3:
 			arena.rig.distance = float(a[3])
 		if a.size() > 4 and int(a[4]) > 0:

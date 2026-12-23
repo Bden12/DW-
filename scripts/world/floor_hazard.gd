@@ -107,6 +107,10 @@ var active := true
 var heading := 0.0
 ## SHOCK: the lab reskin (cracked grating over cable, aether-blue arcs). Same rules.
 var lab := false
+## SHOCK: a bed of charged quartz instead of a grating (the Lantern Deep's Crystal Galleries, step 422).
+var quartz := false
+## MIRE: an oval pool instead of a rectangle (the Lantern Deep's caves, step 422); what it covers is the oval you see.
+var oval := false
 var tag: StringName = &""
 var _t: float = 0.0
 var _hit_cd: Dictionary = {}   # player instance id -> seconds until it can be zapped again
@@ -380,6 +384,8 @@ func covers(p: Vector3) -> bool:
 		return local.length() <= cloud_radius   # the cloud, not just the plate
 	if kind == Kind.ROOTS:
 		return local.length() <= ROOTS_RADIUS
+	if oval:
+		return (local / (size * 0.5)).length() <= 1.0
 	return absf(local.x) <= size.x * 0.5 and absf(local.y) <= size.y * 0.5
 
 
@@ -758,6 +764,11 @@ func _build_shock() -> void:
 	_panel = _surface(0, dims * 0.5, dims, 0.025)
 	if lab:
 		_build_lab_grate(dims)
+	_set_surface("quartz", 1.0 if quartz else 0.0)
+	if quartz:      # the Hush dims the floor itself: a mark drawn over it, so the dark never hides the warning
+		_ring = GroundFx.decal(GroundFx.Shape.RECT, GroundFx.Mode.CLOSING, dims * 0.5, GroundFx.DANGER, Color(GroundFx.DANGER, 0.10), 0.09, 0.05)
+		_ring.visible = false
+		add_child(_ring)
 	_arcs = MeshInstance3D.new()
 	var am := StandardMaterial3D.new()
 	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -862,8 +873,10 @@ func _build_mire() -> void:
 	var damp := GroundFx.decal(GroundFx.Shape.RECT, GroundFx.Mode.STAIN, size * 0.5 + Vector2(0.5, 0.5),
 			Color.BLACK, Color(0.04, 0.035, 0.02, 0.45), 0.7, 0.01)
 	GroundFx.set_param(damp, &"noise_amount", 0.8)
+	damp.visible = not oval      # its square stain would show past the round lip
 	add_child(damp)
 	_panel = _surface(2, size * 0.5, size + Vector2(1.0, 1.0), 0.02)
+	_set_surface("oval", 1.0 if oval else 0.0)
 	var reeds := MeshInstance3D.new()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -876,6 +889,9 @@ func _build_mire() -> void:
 		var u := rng.randf_range(-1.0, 1.0)
 		var at := Vector3(half.x * u, 0, half.y * (1 if side == 0 else -1)) if side < 2 else Vector3(half.x * (1 if side == 2 else -1), 0, half.y * u)
 		at -= Vector3(signf(at.x) * rng.randf_range(0.1, 0.5) * float(side >= 2), 0, signf(at.z) * rng.randf_range(0.1, 0.5) * float(side < 2))
+		if oval:
+			var turn := (float(side) + u * 0.5) * PI * 0.5
+			at = Vector3(cos(turn) * half.x, 0, sin(turn) * half.y) * rng.randf_range(0.82, 0.96)
 		for k in 3:
 			var h := rng.randf_range(0.45, 0.9)
 			var lean := Vector3(rng.randf_range(-0.15, 0.15), 0, rng.randf_range(-0.15, 0.15))
@@ -1148,6 +1164,9 @@ func _animate_shock(delta: float) -> void:
 		# Blinks faster as it gets closer to going live.
 		flick = 1.0 if fmod(_vis_t * (5.0 + 12.0 * warn), 1.0) < 0.55 else 0.2
 	var live := ph == Phase.LIVE
+	if quartz and _ring:
+		_ring.visible = live or warn > 0.0
+		GroundFx.set_param(_ring, &"progress", 1.0 if live else warn)
 	_set_surface(&"warn", 1.0 if live else warn)
 	_set_surface(&"flicker", flick)
 	_set_surface(&"live", 1.0 if live else 0.0)

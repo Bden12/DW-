@@ -15,6 +15,7 @@ const MASK_RES := 0.5        # metres per mask pixel
 const FAR := 99.0
 
 var layout: TileLayout
+var _skin := PackedFloat32Array()             # the built skin's heights, STEP apart
 var _near: Array[PackedVector2Array] = []   # per cell: the floor cells within two of it (their centres)
 
 
@@ -111,6 +112,7 @@ func build(seed_value: int, band: int) -> Array[ArrayMesh]:
 			h += maxf(d - 1.0, 0.0) * lerpf(0.42, 0.1, near_side) * (1.0 + big)   # the roof's shoulder
 			h += n.get_noise_2d(x * 3.7 + 90.0, z * 3.7) * 0.28 * u
 			hs[j * nx + i] = h
+	_skin = hs
 	var out: Array[ArrayMesh] = []
 	var step := int(band * TileLayout.CELL / STEP)
 	var from := 0
@@ -120,6 +122,15 @@ func build(seed_value: int, band: int) -> Array[ArrayMesh]:
 			out.append(m)
 		from += step
 	return out
+
+
+## How high the rock stands at (x, z), once built (below 0 on open floor).
+func height(x: float, z: float) -> float:
+	var b := layout.bounds()
+	var nx := int(b.size.x / STEP) + 1
+	var i := roundi((x - b.position.x) / STEP)
+	var k := roundi((z - b.position.y) / STEP) * nx + i
+	return _skin[k] if i >= 0 and i < nx and k >= 0 and k < _skin.size() else -0.4
 
 
 func _strip(b: Rect2, nx: int, nz: int, hs: PackedFloat32Array, ds: PackedFloat32Array, from: int, to: int) -> ArrayMesh:

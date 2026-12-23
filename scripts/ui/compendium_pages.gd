@@ -644,7 +644,7 @@ static func _forge_entry(_c: Dictionary) -> Dictionary:
 
 ## The Blightwell's corruption (steps 169, 398).
 static func _corruption_entry(_c: Dictionary) -> Dictionary:
-	var b := B.p("The Blightwell stands south of the Services street in camp. It offers two gambles. Stirring an item is the light one, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist marks the piece warped, and a warped piece can't be corrupted again; if nothing happens, it may try again.")
+	var b := B.p("The Blightwell stands on the Services street in camp, across from the Forge. It offers two gambles. Stirring an item is the light one, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist marks the piece warped, and a warped piece can't be corrupted again; if nothing happens, it may try again.")
 	b += B.table(["Outcome", "Chance", "What happens"], [
 		["Reroll", B.pct(Tuning.CORRUPT_ODDS.reroll), "one random perk or affix changes"],
 		["Twist", B.pct(Tuning.CORRUPT_ODDS.twist), "the perk becomes a glass perk: a big upside, and you take more damage"],
@@ -1080,6 +1080,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			var b := B.p("The Frontier Camp is home between trips. It never holds a fight. Everything you build with lives here:")
 			b += B.table(["Station", "What it is for"], [
 				["Realm Portal", "Takes you to a region's field, or to a gate waystone you have touched. Regions open as you clear the last one."],
+				["Lantern Deep shaft", "Opens the Deep Chart. Boarded up until you have gone down under the Drowned Spire once."],
 				["Shardkeeper", "Bank shards; passive, element and ascendancy trees; chip upgrades and fusion; the Ledger of goals."],
 				["Forge", "Prime upgrades and effect switches, rerolls, masterwork, targeted chests."],
 				["Blightwell", "Corrupt a piece once: a gamble for gold and a Sapstone. It never breaks the item."],

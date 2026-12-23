@@ -4,6 +4,7 @@ shader_type spatial;
 // Silt and flat bedrock, a causeway of worn slabs down the lampway, and black water with slow rings. Low contrast
 // under the lamp, so red and blue marks read on top (docs/art 6).
 #include "res://scripts/visuals/shaders/common.gdshaderinc"
+#include "res://scripts/visuals/shaders/deep_marks.gdshaderinc"
 
 uniform sampler2D mask : hint_default_black, filter_linear, repeat_disable;
 uniform vec4 area = vec4(0.0, 0.0, 1.0, 1.0);        // x, z, width, depth of the map (m)
@@ -11,6 +12,11 @@ uniform vec3 silt_color : source_color = vec3(0.25, 0.235, 0.225);
 uniform vec3 rock_color : source_color = vec3(0.24, 0.255, 0.295);
 uniform vec3 slab_color : source_color = vec3(0.33, 0.325, 0.325);
 uniform vec3 water_color : source_color = vec3(0.010, 0.040, 0.046);
+
+// The biomes (step 422, DeepBiome); at 0 the floor is the Flooded Workings' own.
+uniform float chips : hint_range(0.0, 1.0) = 0.0;      // quartz splinters trodden in
+uniform float dry : hint_range(0.0, 1.0) = 0.0;        // no water: silt baked into plates
+uniform float shells : hint_range(0.0, 1.0) = 0.0;     // shell and bone in the silt
 
 varying vec3 wpos;
 
@@ -99,8 +105,39 @@ void fragment() {
 	c *= mix(1.0, 0.45, smoothstep(0.35, 1.0, m.b));
 	float peb = step(0.955, hash12(floor(p * 5.0))) * smoothstep(0.34, 0.16, length(fract(p * 5.0) - 0.5)) * (1.0 - keep);
 	c = mix(c, rock_color * 1.7, peb * 0.6);
+	float gloss = 0.0;
+	if (dry > 0.0) {
+		vec2 pl = cells(p * 1.25 + vnoise(p * 1.7) * 0.35);
+		float plates = smoothstep(0.35, 0.6, fbm(p * 0.21 + 80.0)) * silt * (1.0 - keep) * dry;
+		c *= mix(1.0, mix(0.34, 0.92 + 0.2 * pl.y, smoothstep(0.02, 0.10, pl.x)), plates);
+		n = normalize(n + vec3(pl.y - 0.5, 0.0, fract(pl.y * 7.0) - 0.5) * 0.16 * plates);
+	}
+	if (shells > 0.0) {      // coils trodden flat, a few to a cave, and crumbs of bone
+		vec2 sh = shell(p * 1.45 + 4.0, 0.09) * vec2(1.0 - keep, 1.0);
+		c = mix(c, vec3(0.42, 0.365, 0.285) * (0.4 + 0.6 * sh.y) * (0.6 + 0.6 * grain), sh.x * smoothstep(0.25, 0.6, grain) * 0.7 * shells);
+		float crumb = step(0.93, hash12(floor(p * 3.3) + 5.0)) * smoothstep(0.20, 0.12, length((fract(p * 3.3) - 0.3 - 0.4 * hash12(floor(p * 3.3) + 9.0)) * vec2(1.0, 2.1)));
+		c = mix(c, vec3(0.50, 0.44, 0.35) * (0.6 + 0.6 * grain), crumb * 0.6 * (1.0 - keep) * shells);
+	}
+	if (chips > 0.0) {
+		// The veins come up through the floor, and the bare stone between them is worn to a polish.
+		float vein = max(veins(p, 0.35, 5.2, 0.17), veins(p, -1.1, 6.4, 0.10)) * (1.0 - keep) * chips;
+		c = mix(c, vec3(0.50, 0.49, 0.49) * (0.45 + 0.65 * grain), vein * smoothstep(0.2, 0.55, grain) * 0.62);
+		float polish = (1.0 - silt) * (1.0 - keep) * chips;
+		n = normalize(mix(n, vec3(0.0, 1.0, 0.0), polish * 0.55));
+		vec2 cc = floor(p * 2.6);
+		float ch = hash12(cc + 21.0);
+		vec2 cd = fract(p * 2.6) - 0.28 - 0.44 * vec2(hash12(cc + 51.0), hash12(cc + 87.0));
+		float ca = ch * 60.0;
+		cd = vec2(cd.x * cos(ca) - cd.y * sin(ca), cd.x * sin(ca) + cd.y * cos(ca));
+		// In drifts, thickest at the foot of the walls; swept off the road.
+		float many = 1.0 - 0.5 * smoothstep(0.52, 0.74, fbm(p * 0.45 + 33.0) + 0.22 * m.b) * (1.0 - m.r * 0.8);
+		float chip_q = step(many, ch) * smoothstep(0.25, 0.225, abs(cd.x) * (0.9 + 1.8 * fract(ch * 17.0)) + abs(cd.y) * (1.8 + 2.2 * fract(ch * 71.0)) + 0.35 * cd.x * step(0.0, cd.x)) * chips;
+		c = mix(c, vec3(0.66, 0.64, 0.62) * (0.22 + 0.45 * fract(ch * 91.0) + 0.25 * step(0.0, cd.y)), chip_q * 0.85);
+		n = normalize(n + vec3(fract(ch * 37.0) - 0.5, 0.0, fract(ch * 53.0) - 0.5) * 1.3 * chip_q);
+		gloss = max(chip_q, max(vein * 0.7, polish * 0.72));
+	}
 	// Damp, then standing water.
-	float level = m.g + (fbm(p * 0.7 + 50.0) - 0.5) * 0.34 - keep * 0.12;
+	float level = (m.g + (fbm(p * 0.7 + 50.0) - 0.5) * 0.34 - keep * 0.12) * (1.0 - dry);
 	float damp = smoothstep(0.12, 0.42, level);
 	float water = smoothstep(0.44, 0.5, level);
 	c *= mix(1.0, 0.5, damp);
@@ -130,6 +167,7 @@ void fragment() {
 	}
 	// A pale tide line where the water has stood higher.
 	c = mix(c, vec3(0.36, 0.35, 0.31), 0.18 * smoothstep(0.03, 0.0, abs(level - 0.4)) * (1.0 - water) * grain);
+	r = mix(r, 0.12, gloss * (1.0 - water));
 	ALBEDO = c;
 	EMISSION = sheen;
 	ROUGHNESS = r;

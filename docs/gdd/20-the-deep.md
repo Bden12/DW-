@@ -7,7 +7,7 @@
 > says it leads to region 2, this note wins.
 >
 > **Playable so far (step 404): one trip, depth 1** (`DeepDungeon`, `TestArena.enter_deep`). In by the shaft in the
-> Leviathan's hall, then by the Realm Portal. The Glimmerwick walks you through two stops to a last stand at the
+> Leviathan's hall, then by its own shaft on the camp's north terrace (`CampShaft`, step 417). The Glimmerwick walks you through two stops to a last stand at the
 > lampstead. Seams, waylamps you light, sleepers in the dark pockets, a cache behind a cracked seam. Fall or leave
 > early and you keep half the deepglass. Numbers: `Tuning.DEEP_*`. **Not yet:** the glowmoss cost (nothing drops or
 > sells it, so it would lock the mode; it comes with the chart, and so does the Moss pack), the chart, deeper depths.
@@ -32,7 +32,7 @@
 > Check it with `tools/deep_check.gd` (`-- run`, `-- fall`, `-- gen 1 2`); look at it with `tools/screenshot_descent.gd`.
 >
 > **The Deep Chart (step 413).** `DeepChart` (rules) and `DeepChartView` (the page) are the map you choose your road from: 12 depths,
-> three or four caves a depth, drawn once per player from a seed and saved. It opens from the Realm Portal, the Spire's shaft and
+> three or four caves a depth, drawn once per player from a seed and saved. It opens from the camp's shaft, the Spire's shaft and
 > a held lampstead; Marrow has a copy to look at. A cave is the same cave every time (its seed comes from the chart).
 > - **Reach:** you can try any cave next to one you hold; one further shows its kind; the rest is a glimmer.
 > - **Kinds:** old road; cache (a second chest at the end); rich vein (seams pay half again); something big (from depth 3: a Super
@@ -42,8 +42,22 @@
 >   Super Elite 1 / 2 / 3); Marrow sells it for 5 deepglass. The pack holds 12, 4 more a rank of Moss pack.
 > - **Pressing on:** at a held lampstead, feed the beetle to go straight to a cave next to it: the walk is free and the deepglass is banked.
 > - **Depth:** half an Overload level a depth (depth 11: Overload 5), enemy level +1, and 10% more deepglass.
-> - **Not built:** biomes, hazard and colossus caves (with the biomes), the Drowned Gate at 12 (shown, sealed).
+> - **Not built:** hazard and colossus caves on the chart, the Drowned Gate at 12 (shown, sealed).
 > Check: `tools/deep_check.gd -- chart`. All numbers (`Tuning.DEEP_MOSS`, `DEEP_DEPTH`) are first estimates.
+>
+> **Biomes and hazards (step 422).** `DeepBiome` says what a cave is made of from its depth: rock, floor, air, which pieces stand in for
+> the mine kit's, and what grows from the walls. The map, the fights and the footprints are the same in all three. **Looks approved by the owner
+> (22 Dec 2026): keep them.** `DeepHazards` places each biome's pair from the cave's own seed.
+> | Depths | Biome | Look | Hazards |
+> |---|---|---|---|
+> | 1-4 | Flooded Workings | the approved mine: adds nothing | geysers, mire (an oval pool) |
+> | 5-8 | Crystal Galleries | cold blue-grey stone, white quartz (never blue, violet or deepglass green) | shock beds (three plates of charged quartz, live one after another), falling crystal |
+> | 9-12 | Fossil Beds | dry, banded, warm; ribs, tusks, shells, a skull for the hoist; no water | spore traps, rockfall (three boulders along a line) |
+> - **Where:** never within 3 m of the beetle's road (you can always walk beside it), never by the arrival, a lamp, a seam, a chest or the
+>   lampstead, and none further than 9 m off the road, so the lamp shows them. Your first trip has none. They stop once the lampstead is held.
+> - **How many:** 3, one a stop, and one more each depth into the biome (`Tuning.DEEP_HAZARDS`; first estimates).
+> - The Hush never hides a warning: every ring is drawn over it (the shock bed has its own for this).
+> See one: `SEED=23 DEPTH=6 tools/sh/render.sh screenshot_deep out.png haz1`.
 
 Under the Drowned Spire, an old flooded mine runs out beneath the sea. It's the only road to the
 next region. The mine is pitch dark, and the dark itself hurts. You go down behind a **Glimmerwick**,
@@ -82,7 +96,7 @@ Only the general mechanic carries over. The names, creatures, art and progressio
    At its foot is the **Deep Camp**, a small rest stop that has (built: Marrow, step 409; the beetle waits beside him):
    - the delver NPC, **Marrow the lampwright**;
    - the Glimmerwick's pen;
-   - a waystone (fast travel from the Frontier Camp's Realm Portal once reached).
+   - a waystone (fast travel from the Frontier Camp's shaft once reached).
 2. **Fuel.** Each trip costs **glowmoss**, food for the beetle's lamp. It drops in region 1 (field
    blooms, Spire chests, Rare enemies) and Marrow sells a little. Deeper segments cost more.
    This ties the Deep to the region above it, like the reference's fuel does.
@@ -167,7 +181,7 @@ It follows the hazard rules (GDD 14), so it's fair:
    - Hush stacks as a status;
    - a stop ambush; glowmoss cost.
 2. **Step B: the chart and segments.**
-   - `DeepChart` (seeded node grid, saved) *(built, step 413; biomes are next)*;
+   - `DeepChart` (seeded node grid, saved) *(built, step 413; biomes, step 422)*;
    - segments stitched from `TileLayout` chunks per biome;
    - side passages, deepglass seams, cracked seams with caches; waypoints.
 3. **Step C: Marrow and the economy.** The Deep Camp, upgrades, glowseeds and blast caps *(built, step 409)*,

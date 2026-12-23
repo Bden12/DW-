@@ -46,7 +46,7 @@ a poison hazard set, a jump-course kit, 6 new or evolved kinds, region framework
 audit, siege pacing, level bands (Gloamfen field 22-27, Hollow 22-36 on Normal; region 1 +2), boss unique relics. Alongside:
 the builds system (trees, ascendancy, Distorted dungeons, Forge reroll and masterwork), the economy passes, the Compendium
 as a play guide, loot filter and bulk bag tools. Left from region 2: the balance pass (skipped by the owner), the trailer shot and bench scenarios
-(not now), and three look items (Stilthome huts, mist cards, Tanglewood roots). Detail: [PLAN-region2.md](PLAN-region2.md).
+(not now), and nothing else: the three look items (Stilthome huts, mist cards, Tanglewood roots) were built in step 248. Detail: [PLAN-region2.md](PLAN-region2.md).
 
 **Progress, 15 Dec 2026 (steps 71-117):** the batches A-F (steps 72-78: weapon feel and damage, second
 enemy specials, siege lanes, the Rotbloom heart rebuild, Blender trees and the Spire gate, dismantling and
