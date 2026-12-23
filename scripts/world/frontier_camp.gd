@@ -12,11 +12,12 @@ extends Node3D
 ## (camp_deck.gdshader), real planting, banners and pennants, the frontier outside the walls
 ## (CampDressing), service drones (CampDrones), people passing through (CampFolk), a map on the holo
 ## table, and the first things the camp gains as you progress.
-## The layout, 56 x 40 m: the Realm Portal on its dais in the middle of the central plaza, inside
-## the deck's ring of light (you arrive in front of it), the holo table in the north square, the
-## Market street to the west (Disk, Chip, Armory, Arms Dealer facing each other), the Services
-## street to the east (Forge, Evolution Shrine, Mode Stone; the Blightwell south of it, The Long Wager north), the Shardkeeper's counter at the
-## south end of the main walkway, and lit walkways, planters with trees and lamps between them.
+## The layout, 56 x 54 m: a raised terrace along the north end (step 417) holds everything that takes you
+## somewhere, side by side: the Distortion Engine, the Aether Fault gate and the Mode Stone, the Realm Portal in the
+## middle (you arrive in front of it), the shaft into the Lantern Deep and The Long Wager. Three stairs lead down to
+## the deck: the plaza with the holo table in its ring of light, the Market street to the west (Disk, Chip, Armory,
+## Arms Dealer facing each other), the Services street to the east (Forge, Evolution Shrine, Blightwell, Curio
+## Trader), the Shardkeeper's counter at the south end of the main walkway, planters and lamps between them.
 ## Progress hooks (C4/C5): named spots a later step fills as the camp grows (`hook`, `grow`,
 ## `apply_progress`).
 
@@ -42,7 +43,7 @@ const TABLE_AT := Vector3(ORIGIN.x, 0, ORIGIN.z)
 ## Spots a later step fills as the camp grows (GDD 21 §2 C5), relative to ORIGIN.
 const HOOKS := {
 	"spire_banner": Vector3(0, RISE, -33.4),    # on the north wall, over the Realm Portal
-	"trophy": Vector3(-4.5, 0, -12.5),          # the Leviathan's trophy, on the north square
+	"trophy": Vector3(-4.5, 0, -12.5),          # the Leviathan's trophy, by the foot of the stairs
 	"engine": Vector3(-22.5, RISE, -27.4),      # the Distortion Engine
 	"blightwell": Vector3(13.4, 0, -6),         # the Blightwell, on the Services street with the Forge
 	"plaque": Vector3(22.5, RISE, -33.3),       # the records plaque on the north wall (GDD 21 G4)
@@ -167,7 +168,7 @@ func _ready() -> void:
 		v.rotation.y = st[4]
 		add_child(v)
 		vendors.append(v)
-	# The Distortion Engine (GDD 22, plan row B13) on the stall line south of the Market: aether
+	# The Distortion Engine (GDD 22, plan row B13) at the west end of the terrace: aether
 	# violet-blue, never red (it is a friendly device; the danger is in the dungeons it bends).
 	engine.position = ORIGIN + HOOKS["engine"]
 	add_child(engine)
@@ -427,7 +428,7 @@ func _pylon(at: Vector3, inward: Vector3) -> void:
 	_mesh(face + Vector3(0, 1.75, 0), strip, _glow, false)
 
 
-## The holo table in the north square, and the shards turning slowly round the portal.
+## The holo table in the plaza, and the shards turning slowly round the portal.
 func _build_centre() -> void:
 	var c := ORIGIN
 	var orbit := Node3D.new()
@@ -456,7 +457,7 @@ func _build_centre() -> void:
 	shards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	orbit.add_child(shards)
 	orbit.create_tween().set_loops().tween_property(orbit, "rotation:y", TAU, 48.0).from(0.0)
-	# The table, in the north square on a raised pad: a short pedestal (solid) with a turning
+	# The table, in the plaza on a raised pad: a short pedestal (solid) with a turning
 	# hologram of a crystal above it.
 	c = TABLE_AT
 	PropKit.place(self, &"deck_plate", Transform3D(Basis.from_scale(Vector3(1.6, 1.0, 1.6)), c))

@@ -357,12 +357,15 @@ func _chart_run() -> void:
 	arena._on_portal_used(p)
 	await _frames(200)
 	_ok(arena.zone == "camp" and to in pr.deep_held, "home, with both held")
-	# From the Realm Portal, to a great lamp and past it.
+	# From the camp's shaft, to a great lamp and past it.
 	var lamp: int = DeepChart.of(pr).keys().filter(func(id): return DeepChart.of(pr)[id].kind == DeepChart.LAMP)[0]
 	pr.deep_held.assign(DeepChart.of(pr).keys().filter(func(id): return id < 30))
-	arena.menu.open("Realm Portal", func(): return GameMenus._realm_page(arena.menu, p, arena))
-	arena.menu._entries.filter(func(e): return e.text == DeepDungeon.NAME)[0].action.call()
-	_ok(arena.menu._view is DeepChartView and arena.menu._view.accept_text == "Set off", "the Realm Portal shows the chart")
+	_stand(arena.camp.shaft.global_position + Vector3(0, 0.1, 2.6))
+	await _frames(20)
+	_ok(arena._nearest_interactable(p) == arena.camp.shaft, "the camp's shaft is in reach")
+	arena._on_interact(p)
+	await _frames(2)
+	_ok(arena.menu._view is DeepChartView and arena.menu._view.accept_text == "Set off", "it shows the chart")
 	pr.deep_moss = 0
 	_ok(not arena.travel_deep(lamp) and arena.zone == "camp", "no moss, no trip")
 	pr.deep_moss = 12
@@ -396,7 +399,7 @@ func _chart_run() -> void:
 
 func _fall_run() -> void:
 	var pr: PlayerProgress = arena.progress
-	_ok(GameMenus._realm_page(arena.menu, p, arena).all(func(x): return x.text != DeepDungeon.NAME), "the portal does not know the Deep yet")
+	_ok(not arena.camp.shaft.is_open() and not arena.camp.shaft.needs_button(), "the camp's shaft is boarded up")
 	arena.travel_to_region(p, arena.regions()[0].id)
 	await _frames(10)
 	arena.ask_descend(p)
@@ -425,7 +428,8 @@ func _fall_run() -> void:
 	await _frames(400)
 	_ok(not arena.in_deep() and not p.is_dead() and arena.zone == "camp", "a fall ends the trip in camp")
 	_ok(pr.deepglass == 4, "with half the deepglass (%d of 9)" % pr.deepglass)
-	_ok(GameMenus._realm_page(arena.menu, p, arena).any(func(x): return x.text == DeepDungeon.NAME), "now the portal knows the way")
+	_ok(arena.camp.shaft.is_open() and arena.camp.shaft.needs_button(), "now the camp's shaft is open")
+	_ok(GameMenus._realm_page(arena.menu, p, arena).all(func(x): return x.text != DeepDungeon.NAME), "and the Realm Portal only lists regions")
 	arena.enter_deep(p)
 	d = _deep()
 	d._gain(10)

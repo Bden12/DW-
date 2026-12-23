@@ -2785,10 +2785,6 @@ static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node)
 			"action": func():
 				menu.close()
 				ScreenTransition.run(scene, player, r.name, func(): scene.travel_to_region(player, id, &"gate"))})
-	if player != null and player.progress.deep_open and scene.has_method("enter_deep"):   # step 404: once you have been down the Spire's shaft
-		out.append({"text": DeepDungeon.NAME, "tag": "Glowmoss %d" % player.progress.deep_moss,
-			"desc": "The old mine under the Drowned Spire. Follow the Glimmerwick and keep to its light: the dark down there hurts.",
-			"action": func(): push_chart(menu, player, scene)})
 	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
 	return out
 

@@ -269,7 +269,7 @@ func _build_camp() -> void:
 			GameMenus.open_fault(menu, p, self))
 	camp.shaft.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
-			ScreenTransition.run(self, p, DeepDungeon.NAME, func(): enter_deep(p)))
+			GameMenus.open_chart(menu, p, self))
 
 
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
