@@ -12,6 +12,9 @@ ROW is one of:
     gun:family      three shots, each landing (blasts for launcher and lobber)
     cycle:hazard    a floor hazard's cycle at its in-game timings and volumes (floor_hazard.gd):
                     cycle:shock, cycle:geyser, cycle:spore
+    scene:<name>    sounds in context, at in-game timings and volumes (SCENES below)
+    now:<row>       a sound already in the game that nobody has judged: one player, the game's
+                    current version, marked "Good as it is" or "Needs work"
 
 New = rendered now by tools/audio/sfx_forge.py (your working copy).
 Old = the baked file at --ref (git), else the GDScript recipe exported to --old-wav
@@ -132,6 +135,9 @@ def sequence(kind, row, args, rng):
         return ev, t + 1.0
     if row.startswith("cycle:"):
         return hazard_cycle(kind, row[6:], args, rng)
+    if row.startswith("scene:"):
+        sc, length = SCENES[row[6:]]
+        return [(t, get(kind, n, v, args, p), db) for t, n, v, db, p in sc[1]], length
     name = row
     if kind == "old" and get(kind, name, 0, args) is None:
         return None
@@ -142,6 +148,22 @@ def sequence(kind, row, args, rng):
     xs = [get(kind, name, v, args) for v in range(F.VARIANTS)]
     gap = max(0.5, max(len(x) for x in xs if x is not None) / SR + 0.15)
     return [(0.05 + gap * v, x, 0) for v, x in enumerate(xs)], gap * F.VARIANTS + 0.3
+
+
+# (label, [(time, sound, variant, dB, pitch)]), length. Volumes and pitches as the game's code plays them.
+SCENES = {
+    "menu": (("Using a menu: move down a list, pick, move, back out",
+              [(0.1 + 0.19 * i, "ui_move", i, -8, 1.0) for i in range(5)] + [(1.45, "ui_confirm", 0, -6, 1.0)]
+              + [(2.3 + 0.19 * i, "ui_move", i + 1, -8, 1.0) for i in range(4)] + [(3.4, "ui_back", 1, -6, 1.0)]
+              + [(4.1, "ui_move", 3, -8, 1.0), (4.6, "ui_confirm", 2, -6, 1.0)]), 5.4),
+    "door": (("A dungeon door: going in, then coming back out",
+              [(0.1, "void_pass", 0, 0, 1.0), (2.9, "void_pass", 2, -1, 1.12)]), 5.4),
+    "pipe": (("Wall pipe: it builds pressure, then blasts across the arena",
+              [(0.1, "pipe_charge", 0, 2, 1.0), (1.8, "pipe_beam", 0, 4, 1.0), (1.8, "pipe_beam", 1, 0, 1.1),
+               (4.4, "pipe_charge", 1, 2, 1.0), (5.9, "pipe_beam", 2, 4, 1.0), (5.9, "pipe_beam", 3, 0, 1.1)]), 8.0),
+    "pup": (("Spout Pup: it spits a gob of water, the gob lands",
+             [(0.1 + 2.4 * i + d, n, i, 0, 1.0) for i in range(3) for d, n in ((0, "pup_spit"), (1.15, "pup_splash"))]), 7.4),
+}
 
 
 # floor_hazard.gd's timings and the dB each phase plays its sound at.
@@ -169,6 +191,10 @@ def hazard_cycle(kind, h, args, rng):
 
 
 def label(row):
+    if row.startswith("now:"):
+        return label(row[4:])
+    if row.startswith("scene:"):
+        return SCENES[row[6:]][0][0]
     if row.startswith("cycle:"):
         return row[6:].capitalize() + ": its cycle, at in-game timings and volumes"
     if row.startswith("combo:"):
@@ -181,6 +207,14 @@ def label(row):
 
 
 def group(row):
+    if row.startswith("now:"):
+        return "Already in the game, never judged"
+    if row.startswith("scene:"):
+        return "In context"
+    if row in F.UI:
+        return "Menu sounds"
+    if row in F.PLACES:
+        return "Places"
     if row.startswith("cycle:"):
         return "In context"
     if row.startswith("combo:"):
@@ -209,26 +243,28 @@ def main():
     ap.add_argument("--old-wav", default="")
     ap.add_argument("--notes", default="")
     args = ap.parse_args()
-    notes = json.load(open(args.notes)) if args.notes else {}
+    notes = json.load(open(args.notes, encoding="utf-8")) if args.notes else {}
     shutil.rmtree(args.out, ignore_errors=True)
     os.makedirs(os.path.join(args.out, "audio"))
     tmp = os.path.join(args.out, "tmp.wav")
     rng = np.random.default_rng(5)
     rows = []
     for row in args.rows:
-        rid = row.replace(":", "_")
+        rid = row.replace("now:", "").replace(":", "_")
         r = {"g": group(row), "id": rid, "label": label(row), "note": notes.get(row, "")}
+        now = row.startswith("now:")
+        r["now"] = now
         for kind in ("old", "new"):
-            s = sequence(kind, row, args, rng)
+            s = None if now and kind == "new" else sequence(kind, row[4:] if now else row, args, rng)
             r[kind] = write_mp3(mix(s[0], s[1], rng), os.path.join(args.out, "audio", "%s_%s.mp3" % (rid, kind)), tmp) if s else None
         rows.append(r)
         print("%-24s old %s" % (row, "yes" if r["old"] else "none"))
     os.remove(tmp)
-    page = open(os.path.join(HERE, "listen_page.html")).read()
+    page = open(os.path.join(HERE, "listen_page.html"), encoding="utf-8").read()
     esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     page = (page.replace("__ROWS__", json.dumps(rows)).replace("__TITLE__", esc(args.title))
             .replace("__INTRO__", esc(args.intro)).replace("__KEY__", "sf-verdicts-%d" % int(time.time())))
-    open(os.path.join(args.out, "index.html"), "w").write(page)
+    open(os.path.join(args.out, "index.html"), "w", encoding="utf-8").write(page)
     out = os.path.abspath(args.out)
     files = [{"as": "index.html", "path": os.path.join(out, "index.html")}] + \
             [{"as": "audio/" + f, "path": os.path.join(out, "audio", f)} for f in sorted(os.listdir(os.path.join(out, "audio")))]

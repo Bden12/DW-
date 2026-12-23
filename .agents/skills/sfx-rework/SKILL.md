@@ -73,7 +73,8 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
 
    Fix those before the user hears them. Don't chase anything else in the numbers.
 8. **Listening page:** `python3 tools/audio/listen_page.py DIR --title "..." --intro "..." --notes notes.json --old-wav OLDDIR <rows>`.
-   - Rows are a sound name, `combo:<family>`, `gun:<family>` or `cycle:<hazard>` (a floor hazard's loop at in-game timings and volumes).
+   - Rows are a sound name, `combo:<family>`, `gun:<family>`, `cycle:<hazard>` (a floor hazard's loop at in-game timings and volumes),
+     `scene:<name>` (`SCENES` in the script: a menu, a door) or `now:<row>` (already in the game, never judged: one player, "Good as it is" / "Needs work").
    - Put the sounds in context: a walk, a combo, three shots, the tell then the blast.
    - `notes.json` says in a few words what to listen for on each row.
    - Publish with `publish_files`, using `DIR/files.json` as `files`. The first round is a new artifact; later rounds republish the same slug with `mode: "replace"`.
@@ -95,5 +96,6 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
 The GDScript-recipe sounds not yet baked, by group. Read it when choosing the next batch.
 
 ## Costs
+- No Python on this Windows PC has the forge's packages: make a scratch venv (`pip install numpy scipy soundfile`), and source the ffmpeg path.
 - A full bake is about 15 s; one page is 2-6 MB of MP3 for 15-30 rows. Keep a round to one batch.
 - A cold Godot import after a bake takes about a minute.
