@@ -113,8 +113,8 @@ func _process(delta: float) -> void:
 
 
 func prompt() -> String:
-	return "corrupt an item"
+	return sleep_line if asleep() else "corrupt an item"
 
 
 func map_icon() -> String:
-	return "shop"
+	return "" if asleep() else "shop"

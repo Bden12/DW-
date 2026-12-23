@@ -1,4 +1,27 @@
-# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 117)
+# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 454)
+
+**Progress, 23 Dec 2026 (steps 373-454): the endgame, the Lantern Deep and the lower floors are built.** [Patch notes](../PATCH-NOTES-endgame-update.md).
+- **UI polish** ([PLAN-ui-polish.md](PLAN-ui-polish.md)): goal line, loadouts, text size, HUD and menu passes.
+- **Endgame** ([GDD 11](gdd/11-endgame.md)): Overload, timed Aether Faults with five Wardens, Delta chips and chip levels, the weekly Fault, run codes and
+  records ([PLAN-faults-2.md](PLAN-faults-2.md)); Ascended, Aetherforged and Pure Cut gear ([PLAN-top-tier.md](PLAN-top-tier.md)); the Long Wager's first playable ([GDD 23](gdd/23-long-wager.md)).
+- **The Lantern Deep** ([GDD 20](gdd/20-the-deep.md)): caves, chart, Marrow, four biomes, the Drowned Gate, the Lode Warden and the endless Deep.
+- **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
+- **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
+- **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450) and the quiet camp (454).
+
+**Open now**
+
+| What | Where |
+|---|---|
+| The opening: Firstlight Dell, the star, Pell and the fights, armor boxes, later cards, the watch test | PLAN-first-ten T1-T3, T5, T7, T8 |
+| The Deep: enemies hiding in the dark, fire as light, hazard caves, colossus caves, Fault Keys; then its balance pass | GDD 20 |
+| Knellborn in Faults, Distorted and Overload runs: being built (step 452) | PLAN-knellborn K5 |
+| Hard-and-up fields, region 4's level gap and Overload's reach: being measured | GDD 09 |
+| The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
+| The quest chain and quest log for region 1 | Phase 3, item 11 |
+| Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
+| Second starter, bestiary, cosmetics, bounty board, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the
 Lockdown Siege and the Crucible (Patient Nine, the Custodian, Specimen Zero) per [PLAN-region3.md](PLAN-region3.md).
@@ -13,8 +36,8 @@ the field and its portal entry, three sanctums with the Solarch, Lunarch and Ast
 borrowed rotation, Conjunction, Royal echoes, shattered-isle phase 3, soft enrage), rewards (Zenith Core, uniques, Blightseed pools,
 goals), sanctum resistance chips and star-mural studies, the **mode chain** (the Sovereign opens each mode; old saves grandfathered),
 the region 4 balance pass (GDD 09), bench scenarios and a trailer shot (step 344). Also since step 294: the Ascended and Royal kits,
-the laser-run kit, the rebuilt camp stalls and signs, and redrawn region 1 and 2 monsters. Left from region 4: the plan's open
-items below, region 4's trailer cut, and the endgame ladder.
+the laser-run kit, the rebuilt camp stalls and signs, and redrawn region 1 and 2 monsters. Left from region 4: its level gap
+(see Open now).
 
 **Progress, 21 Dec 2026 (steps 353-372): playtest 4 is fixed.** [PLAN-playtest-4.md](PLAN-playtest-4.md), [patch notes](../PATCH-NOTES-playtest-4.md):
 the pause menu opens on Menu with an Equipment page for every build page; the bag sorts by Rarity, Type or Newest under group
@@ -158,7 +181,7 @@ take them in its order: what the player meets first and most often, divided by c
      with their own silhouettes, crates, conduits;
    - C2: holo signs instead of floating labels; C3: the Realm Portal as the centrepiece;
    - C4: a keeper at each stall; hooks for C5 (the camp changing with progress).
-   - C5 has hooks only (`FrontierCamp.HOOKS`, `apply_progress`); still to build: the Spire banner, the Leviathan trophy, the stall line after the siege, the lights that come on as the camp grows.
+   - C5: the Spire banner, the Leviathan trophy and the growth lights are built (step 309); the stall line after the siege is dropped unless the owner wants it back.
 
    Skills: `creature-model` (prop kit), GDD 16. Bigger model.
 4. **Music and ambience** ✓ (steps 53 and 54: M1 beds, M3 stingers, M2 scores for the field and Spire; M4 is the owner's own camp track, so the camp has no synth score; §4; synthesised, no sample files; extend `docs/audio` first):
@@ -185,8 +208,7 @@ take them in its order: what the player meets first and most often, divided by c
 
 Onboarding (GDD 21 §6, O1–O3) is step 12, with the story frame.
 
-**Left over from Phase 1:** C5 (the camp changing with progress; hooks exist), and in GDD 21 the
-bestiary (G2) and cosmetics (G3), which wait for Phase 6.
+**Left over from Phase 1:** in GDD 21 the bestiary (G2) and cosmetics (G3), which wait for Phase 6.
 
 **Also done outside the plan:**
 - Sound reworks by ear (steps 50-52: weapon contacts, hazards, the Leviathan).
@@ -230,22 +252,21 @@ bestiary (G2) and cosmetics (G3), which wait for Phase 6.
   that Prime upgrades now cost (GDD 04, 06, 16). Yields and costs are first guesses.
 - Windows works as a dev machine: Git Bash, `env.sh` and `render.sh` detect it (skill `setup`).
 
-**Known issues:** the Normal boss is far over its balance target and the Spire-only ambush rooms are
-off target after the batch A damage change (GDD 09); `balance_run.gd` has no siege mode.
+**Known issues then:** the owner has since accepted the Normal Leviathan's difficulty (18 Dec playtest), and `tools/siege_run.gd`
+measures the sieges (step 429).
 
-### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) (3 steps; core, wards and heart built, polish open)
+### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) ✓ (built; models 413-416, balance 442, sounds 449)
 8. **Siege core ✓ (built, on `main`; win attunes the waystone)** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
    waves, HUD, save flag. The Spire's door stays shut until it's won (existing saves count as won).
 9. **Wards (logic built, on `main`):** six wards, three tiers, the tier-3 forks, plinth
-   menu, Beacon boosts, sap spending, wards crumble on a lost siege, unit tests. Models and sounds are
-   stand-ins. Still to do: real models and sounds, ward HP and caster walkers, a bot
-   that builds a layout and wins, the balance pass.
+   menu, Beacon boosts, sap spending, wards crumble on a lost siege, unit tests. Real models came in
+   step 413, their own sounds in step 449, the bot and balance in steps 429-442. Not built: ward HP and caster walkers.
 10. **Heart wave, rewards, replays (built, on `main`):** the
    Rotbloom heart (GDD 18 rules: telegraphed spore bursts, root lashes, a Hard-only ring, a break gauge,
    three spore sacs), rot caches richer where the lane never leaked, sapstones that combine
    three-to-one and graft a small passive onto a loose chip at the Forge, harder replays
-   from the attuned waystone. Ten sounds and ward-vs-heart damage are done. Still to do: models
-   for the heart, sacs and caches, map icons, a bot that wins the siege, the balance pass on Normal and Hard.
+   from the attuned waystone. Ten sounds and ward-vs-heart damage are done. The models
+   and map icons came in steps 414-416, the balance pass on Normal and Hard in step 442.
 
 Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 and 10.
 
@@ -262,7 +283,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
     first evolution explained when it's close.
     **Planned (step 440, the owner's calls in):** a falling-star intro zone with a guide replaces the ring, and the Compendium gets a new player section: [PLAN-first-ten.md](PLAN-first-ten.md), 8 rows.
 
-### Phase 4: the Lantern Deep, [GDD 20](gdd/20-the-deep.md) (4 steps)
+### Phase 4: the Lantern Deep, [GDD 20](gdd/20-the-deep.md) ✓ (built; what is left is under Open now)
 13. **The beetle and the Hush:** one segment, the light mask and **DEEP_LOOK** (built and approved,
     step 402), a stop ambush: **a first trip is playable (step 404)**; its glowmoss cost came with the chart (step 413).
 14. **The chart and segments:** the seeded node grid, biome chunks, seams, caches, waypoints. *Caves generated from a
