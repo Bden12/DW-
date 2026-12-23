@@ -46,6 +46,10 @@ func _initialize() -> void:
 		_hard_moves()
 		quit(0)
 		return
+	if OS.get_cmdline_user_args().has("boss=knellborn"):
+		_knellborn()
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("boss=solarch"):
 		_solarch()
 		quit(0)
@@ -349,3 +353,33 @@ func _hard_moves() -> void:
 			boss.free()
 			pc.free()
 		print(row)
+
+
+## The Knellborn (step 427; `-- boss=knellborn`): each blow through `blow_on`, on the measured kits (BuildStages) that start Hard, Very Hard and
+## Nightmare, at the level their floor meets them. Target: a third to a half of max HP for a big blow, a tenth to a fifth for a ring.
+const KNELL_MOVES := {"Tolmarrow": [["ring (each)", Tuning.KB_RING_BLOW], ["roll (each lane)", Tuning.KB_ROLL_BLOW], ["claw slam", 2.9], ["brine rain (each)", 1.9],
+	["tide cross (each arm)", 2.4], ["storm (off a safe tile)", 3.2]]}
+
+
+func _knellborn() -> void:
+	for kind in KNELL_MOVES:
+		for key in [&"hard", &"very_hard", &"nightmare"]:
+			for tier in BuildStages.TIERS:
+				var s := BuildStages.stage(key)
+				var p := PlayerProgress.new()
+				p.level = s.level
+				p.mode = s.mode
+				BuildStages.equip_kit(p, BuildStages.KITS[key][tier], BuildStages.form_at(key), &"crit", true)
+				var pc := PlayerController.new()
+				pc.setup(p, SliceContent.form(p.form_id))
+				pc.recompute_stats(true)
+				var lv := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, p.level, s.mode) + Tuning.KB_FLOOR_LEVELS + 3
+				var boss: Knellborn = Tolmarrow.new()
+				boss.setup(kind, lv, Enums.Variant.NORMAL, 7, s.mode)
+				var hp: float = pc.stats.hp
+				var line := PackedStringArray()
+				for mv in KNELL_MOVES[kind]:
+					line.append("%s %.0f%%" % [mv[0], boss.blow_on(pc, mv[1], boss.element) / hp * 100.0])
+				print("%s %s:%s Lv %d (HP %d) vs Lv %d (HP %d): %s" % [kind, key, tier, p.level, hp, lv, boss.max_hp, ", ".join(line)])
+				boss.free()
+				pc.free()

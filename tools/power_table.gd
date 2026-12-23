@@ -185,7 +185,7 @@ func _write_fixtures() -> void:
 
 ## Step 385: every boss in every mode. Levels a region is met at (Hard's are the Hard start plus what the bot gained per dungeon; Very
 ## Hard's and Nightmare's are guesses); damage a second between two measured rows is interpolated by level.
-const BOSSES := {"saltmere": ["Sluiceguard", "Spire Leviathan"], "gloamfen": ["Thornwarden", "Gloam Matriarch"],
+const BOSSES := {"saltmere": ["Sluiceguard", "Spire Leviathan", "Tolmarrow"], "gloamfen": ["Thornwarden", "Gloam Matriarch"],
 	"aetherworks": ["Patient Nine", "Custodian", "Specimen Zero"], "skyreach": ["Solarch", "Lunarch", "Astrarch", "Zenith Sovereign"]}
 const MET_AT := {"saltmere": [8, 60, 87, 99], "gloamfen": [18, 66, 91, 99], "aetherworks": [44, 74, 95, 99], "skyreach": [54, 80, 98, 99]}
 
@@ -207,7 +207,7 @@ func _boss_grid() -> void:
 				var r := RegionDef.by_key(region)
 				var band := r.dungeon_band_for(m)
 				var e := SliceContent.make_enemy(b)
-				e.setup(b, Difficulty.enemy_level(band.x, band.y, plv, m) + BOSS_LEAD, Enums.Variant.NORMAL, 3, m)
+				e.setup(b, Difficulty.enemy_level(band.x, band.y, plv, m) + BOSS_LEAD + (Tuning.KB_FLOOR_LEVELS if e is Knellborn else 0), Enums.Variant.NORMAL, 3, m)
 				var ts: Array = BuildStages.TIERS.map(func(t): return "%d" % roundi(e.max_hp / (_at_level(raw[t], plv) * DamageCalc.mitigation(e.stats.defense))))
 				cols.append("%-22s" % (" / ".join(ts)))
 				e.free()

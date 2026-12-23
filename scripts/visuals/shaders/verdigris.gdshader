@@ -18,9 +18,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 uv = vec2(atan(opos.z, opos.x) * 1.6 + opos.x * 0.3, opos.y);
+	// A flat top (a float) takes its patina from above; round a waist it runs in streaks.
+	vec2 uv = onorm.y > 0.8 ? opos.xz * 1.3 : vec2(atan(opos.z, opos.x) * 1.6 + opos.x * 0.3, opos.y);
 	float n = fbm(uv * vec2(3.0, 2.2) + opos.xz);
-	float streak = fbm(vec2(uv.x * 7.0, uv.y * 0.6));
+	float streak = onorm.y > 0.8 ? fbm(uv * 2.6 + 4.0) : fbm(vec2(uv.x * 7.0, uv.y * 0.6));
 	float p = smoothstep(0.38, 0.62, n * 0.6 + streak * 0.5);
 	vec3 c = mix(bronze, patina, p * 0.85) * (0.75 + 0.5 * fbm(uv * 9.0)) * shade;
 	float band = smoothstep(0.035, 0.02, abs(opos.y - 0.27)) + smoothstep(0.02, 0.008, abs(opos.y - 1.07));
