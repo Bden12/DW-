@@ -178,6 +178,11 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
   a reward for the siege (the stall line is dropped unless the owner wants it back).
 
+### Built (step 455): a new game starts under a falling star
+From [PLAN-first-ten.md](../PLAN-first-ten.md) T2. Three lines of story, the star's fall, and you come up out of its crater in Firstlight
+Dell at night; it is dawn by the end of the road, which leads to camp with a first core and board on. No save until then; a fall there
+costs nothing. The test keys (R, F1-F4) now work in developer builds only.
+
 ### Built (step 454): the quiet camp
 From [PLAN-first-ten.md](../PLAN-first-ten.md) T6. A device you can't use yet **sleeps** (`CampSleep`): its glow, light, motion and sign go
 dark, it leaves the map, and in reach it shows a line, not a button. `FrontierCamp.apply_progress` asks on every return to

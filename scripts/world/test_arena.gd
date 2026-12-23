@@ -136,7 +136,10 @@ func _ready() -> void:
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_refresh_gate_portal()
 	var settled := progress.settle_wager()   # step 397: a wager left at a break was cashed out
-	if IntroSequence.pending:
+	if IntroSequence.pending and not loaded_from_save:
+		IntroSequence.pending = false
+		enter_dell()   # step 455: a new game begins where its star lands
+	elif IntroSequence.pending:
 		IntroSequence.start(self, rig, player, hud, "FRONTIER CAMP", "The last light before the Shardfall")
 	if loaded_from_save:
 		hud.message("Welcome back, %s (Lv %d, %s mode). Your save is loaded." % [player.form.display_name,
@@ -144,13 +147,12 @@ func _ready() -> void:
 		if settled > 0:
 			hud.message("The Long Wager paid out the pot you left: %s Wagermarks." % WagerRun.marks(settled), 8.0)
 			autosave()
-	else:
-		progress.quests_done[Goals.FIRST_CAMP] = true
-		hud.message("Welcome to the Frontier Camp. The lit portal ahead leads to Saltmere Flats.", 8.0)
+	elif not in_dell():
+		_first_arrival()
 
 
 func _process(delta: float) -> void:
-	if Input.is_physical_key_pressed(KEY_R) and not menu.is_open():
+	if OS.is_debug_build() and Input.is_physical_key_pressed(KEY_R) and not menu.is_open() and not in_dell():   # a developer's key
 		get_tree().reload_current_scene()   # back to the last save
 	_update_zone(delta)
 	_met_t += delta
@@ -188,7 +190,7 @@ func _on_evolved(p: PlayerController, from_form: CreatureFormDef, to_form: Creat
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo:   # developers only (step 455)
 		var k: int = event.physical_keycode
 		if k >= KEY_F1 and k <= KEY_F4:
 			spawn_test_enemy(ENEMY_KINDS[rng.randi() % ENEMY_KINDS.size()], k - KEY_F1)
@@ -458,7 +460,7 @@ func _notification(what: int) -> void:
 
 ## Writes the save (no-op when saving is off). Never mid-menu: a menu might be half done.
 func autosave() -> bool:
-	if not use_save:
+	if not use_save or in_dell():   # the opening isn't saved: a new game that is left there starts again
 		return false
 	progress.mode = mode
 	if SaveService.save(progress, save_path):
@@ -496,6 +498,7 @@ func quit_to_title() -> void:
 func new_game() -> void:
 	SaveService.erase(save_path)
 	get_tree().paused = false
+	IntroSequence.pending = true   # with the opening, as from the title
 	get_tree().reload_current_scene()
 
 
@@ -577,6 +580,9 @@ func _on_throw_requested(p: PlayerController, id: StringName) -> void:
 
 
 func _on_gate_requested(p: PlayerController) -> void:
+	if in_dell():
+		hud.message("The Gate Disk has nowhere to go yet. Follow the lanterns.", 4.0)
+		return
 	if in_wager():
 		hud.message("The Gate Disk can't open here. Cash out between waves instead.", 4.0)
 		return
@@ -1314,6 +1320,8 @@ func dungeon_records_id() -> StringName:
 
 
 func _timer_text() -> String:
+	if in_dell():
+		return ""
 	if in_wager():
 		return wager.panel_text()
 	if in_fault():
@@ -1431,7 +1439,7 @@ func _on_field_trade(ev: Dictionary, p: PlayerController) -> void:
 
 ## Step 68: crossing 25 / 50 / 75 / 100% of the field's map pays a little and says so.
 func _on_milestone(i: int) -> void:
-	if zone != "field" or not is_instance_valid(field):
+	if zone != "field" or in_dell() or not is_instance_valid(field):
 		return
 	_drop_currency(player.global_position + Vector3(0, 0.5, 1.2), ExploreMilestones.SHARDS[i], ExploreMilestones.GOLD[i])
 	hud.message(ExploreMilestones.toast(i), 6.0)
@@ -2119,6 +2127,88 @@ func _leave_place(line: String) -> void:
 		hud.message(line, 8.0))
 
 
+# --- The opening (step 455; docs/PLAN-first-ten.md) ---------------------------------------------------
+
+## The first minutes of a new game, while they play (null once you have reached the camp).
+var opening: Opening
+
+
+func in_dell() -> bool:
+	return is_instance_valid(opening)
+
+
+## A new game starts in Firstlight Dell: the camp waits out of the tree, and nothing is saved until you reach it.
+func enter_dell() -> void:
+	if camp.is_inside_tree():
+		remove_child(camp)
+	if music:
+		music.stop()
+	region = FirstlightDell.ID
+	var dell := FirstlightDell.new()
+	field = dell
+	opening = Opening.new()
+	add_child(dell)
+	add_child(opening)
+	hud.minimap.rects = dell.map_rects
+	_place(player, dell.arrival_point())
+	_frame_map()
+	opening.road_reached.connect(leave_dell)
+	opening.start(rig, player, hud, dell)
+
+
+## Down the road (or skipped): the camp, with the first core and board on, and the game's first save.
+func leave_dell() -> void:
+	if menu.is_open():
+		menu.close()
+	ScreenTransition.run(self, player, "Frontier Camp", func():
+		if not in_dell():
+			return
+		opening.queue_free()
+		opening = null
+		remove_child(field)
+		field.queue_free()
+		field = null
+		_clear_loose()
+		WorldLook.leave_dell(_sun)
+		region = &""
+		zone = "camp"
+		add_child(camp)
+		if music:
+			music.play(MusicPlayer.CAMP)
+		hud.minimap.rects = FrontierCamp.map_rects()
+		_frame_map()
+		rig.set_process(true)
+		player.visible = true
+		player.set_physics_process(true)
+		hud.visible = true
+		Opening.grant_armor(progress)
+		player.recompute_stats(true)
+		player.revive()
+		_place(player, CAMP_SPAWN)
+		_first_arrival()
+		GameSettings.set_value("opening_seen", true)
+		if use_save:
+			GameSettings.save_to()
+		autosave())
+
+
+## A new creature's first moment in camp, by the road or straight there (bots, tools).
+func _first_arrival() -> void:
+	progress.quests_done[Goals.FIRST_CAMP] = true
+	hud.message("Welcome to the Frontier Camp. The lit portal ahead leads to Saltmere Flats.", 8.0)
+
+
+## Nobody is lost here: you wake where the star did.
+func _fall_in_dell() -> void:
+	hud.banner("Not yet.")
+	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func():
+		_respawning = false
+		hud.banner("")
+		player.revive()
+		if in_dell():
+			_place(player, (field as FirstlightDell).arrival_point()))
+
+
 # --- Aether Faults (step 401; GDD 11) ---------------------------------------------------------
 
 ## For tests and tools: the next Fault is drawn from this seed (0 = a fresh one).
@@ -2451,6 +2541,9 @@ func _on_player_died(_who: Combatant) -> void:
 		return
 	_respawning = true
 	player.statuses.active.clear()
+	if in_dell():
+		_fall_in_dell()
+		return
 	if in_wager():
 		_fall_in_wager()
 		return
@@ -2556,6 +2649,9 @@ func _update_zone(delta: float) -> void:
 
 ## Blends the environment between the Spire's look (0) and outdoors (1).
 func apply_look(t: float) -> void:
+	if in_dell():
+		WorldLook.apply_dell(_env, _sun, opening.light)
+		return
 	if in_deep():
 		var biome := (dungeon as DeepDungeon).seg.biome
 		if _deep_look != biome:
