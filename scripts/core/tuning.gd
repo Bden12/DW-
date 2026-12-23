@@ -343,6 +343,53 @@ const RP_STRIKE_STEP := 0.7
 const RP_STRIKE_TELL := 1.1
 const RP_STRIKE_RADIUS := 2.6
 const RP_STRIKE_BLOW := 1.4
+## Step 427 (PLAN-knellborn): the Knellborn, the second floors' bosses, on Specimen Zero's base row. HP x KB_HP_MULT, blows
+## x KB_DMG_MULT; an opening takes x KB_OPEN_MULT and its gauge x KB_OPEN_GAUGE; the gauge is KB_BREAK_SHARE of the base HP (x KB_BREAK_GROWTH
+## a topple), the bell piece KB_BELL_SHARE. KB_GAP: the quiet between moves by phase.
+const KB_HP_MULT := 7.0
+const KB_PHASE_MOVES := 4               # moves it finishes in a phase before its HP can pass the end of it (RoyalPressure.hold_moves)
+const KB_DEF_MULT := 1.3
+const KB_DMG_MULT := 1.75
+const KB_OPEN_MULT := 1.5
+const KB_OPEN_GAUGE := 2.0
+const KB_BREAK_SHARE := 0.10
+const KB_BREAK_GROWTH := 1.25
+const KB_BELL_SHARE := 0.14
+const KB_TOPPLE := 5.0
+const KB_GAP := [1.3, 1.3, 1.05, 0.85]
+## The Knell: three tolls, the first KB_KNELL_RAISE s after it begins, KB_KNELL_GAP s apart. The shell holds KB_KNELL_SHELL of its max
+## HP (x KB_KNELL_THIN with the bell piece broken) and takes KB_KNELL_STATUS more a different status, KB_KNELL_STATUS_MAX of them. Not
+## broken, the last toll takes KB_KNELL_SHARE[phase] of a player's max HP, on every mode.
+const KB_WRONG_BELL := 0.08             # a wrong bell of the Peal: its low ring, a share of max HP (x the mode, as every hazard)
+const KB_ROPE_TIME := 20.0              # seconds the Bell Rope holds its grille open
+const KB_SHARD_HITS := 200              # a Bell Shard: the held weapon type's tech, as this many hits on the Knellborn that dropped it
+const KB_FLOOR_LEVELS := 3              # the under-floors' enemies stand this many levels over the floor above
+const KB_KNELL_RAISE := 2.0
+const KB_KNELL_GAP := 2.7
+const KB_KNELL_TOLLS := 3
+const KB_KNELL_SHELL := 0.05
+const KB_KNELL_THIN := 0.7
+const KB_KNELL_STATUS := 0.12
+const KB_KNELL_STATUS_MAX := 4
+const KB_KNELL_SHARE := [0.35, 0.35, 0.45, 0.55]
+## Bell-wounds: a blow of at least KB_WOUND_MIN leaves KB_WOUND_SHARE of what it took, taken again after KB_WOUND_TIME s unless healed first.
+const KB_WOUND_MIN := 2.0
+const KB_WOUND_SHARE := 0.4
+const KB_WOUND_TIME := 6.0
+## Rings of sound (RingVolley; their band and height are the tide ring's) and rushes in lanes (LaneRush).
+const KB_RING_TELL := 0.8
+const KB_RING_GAP := 1.1
+const KB_RING_REACH := 24.0
+const KB_RING_SPEED := 8.0
+const KB_RING_MARK := 2.6
+const KB_RING_BLOW := 1.5
+const KB_ROLL_LANES := 3
+const KB_ROLL_TELL := 1.0
+const KB_ROLL_NEXT_TELL := 0.7
+const KB_ROLL_SPEED := 21.0
+const KB_ROLL_WIDTH := 4.6
+const KB_ROLL_BLOW := 2.7
+const KB_ROLL_STUCK := 3.6
 ## Step 388 (owner: "another attack you have to deal with ... at a faster interval ... scale up as you increase the difficulty"), one
 ## value per Enums.Mode. BOSS_GAP: every boss's quiet between moves x this, never under BOSS_GAP_MIN s (was 0.85 / 0.72 / 0.6 and
 ## seven bosses only; a mini-boss's cooldowns run down that much faster). The warnings never shorten.
@@ -654,6 +701,8 @@ const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "start": 6, 
 ## What a depth adds: Overload levels a depth, the share more every find of deepglass pays, a rich vein's multiplier, and
 ## what beating something big adds to the lampstead's glass.
 const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15}
+## Step 422: a cave's hazards: this many, one more a stop, and this many more each depth into its biome.
+const DEEP_HAZARDS := {"base": 3, "deeper": 1}
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per
@@ -1155,8 +1204,10 @@ const ELEMENT_BURSTS := {
 	&"maw": {"mult": 1.4, "radius": 4.5, "cd": 1.5, "heal": 0.05},
 	&"quake": {"mult": 2.0, "radius": 5.5, "stagger": 1.0, "cd": 2.0},
 }
-## Chip upgrades: shards and duplicate chips needed to go from grade g to g + 1.
-const CHIP_UPGRADE_SHARDS := [500, 3000]
+## Chip upgrades: shards and duplicate chips needed to go from grade g to g + 1. Step 433: the last one makes a Delta
+## chip, once Aether Faults are open (Shardkeeper.chip_upgrade_lock); Delta never drops and no shop sells it.
+const CHIP_UPGRADE_SHARDS := [500, 3000, 9000]
+const CHIP_GRADES := 4   ## Alpha to Delta: the length of every per-grade chip array
 const CHIP_UPGRADE_DUPES := 3
 
 # --- Items & equipment (GDD 06) ----------------------------------------------------
@@ -1253,20 +1304,20 @@ const PERK := {
 }
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]
-## Chip values by grade (Alpha, Beta, Gamma). Step 152 (Builds B3, GDD 22): power, ward, focus and haste are
+## Chip values by grade (Alpha, Beta, Gamma, Delta). Step 152 (Builds B3, GDD 22): power, ward, focus and haste are
 ## FRACTIONS now (power: weapon damage, ward: DEF, focus: spell power and healing, haste: attack and run speed);
 ## resist stays flat, keen and leech were already shares. Sized so a chip is worth about what the old flat one was
 ## at the level its grade drops (old +8/+20/+45 STR was about 3/6/12% of a mid-game hit).
 const CHIP_VALUES := {
-	"power": [0.04, 0.08, 0.12], "ward": [0.05, 0.10, 0.16], "focus": [0.05, 0.10, 0.16],
-	"haste": [0.02, 0.04, 0.06], "resist": [40.0, 100.0, 200.0], "keen": [0.03, 0.06, 0.10],
-	"leech": [0.01, 0.02, 0.04], "element": [0.0, 0.05, 0.10], "trigger": [0.0, 0.0, 0.0],
+	"power": [0.04, 0.08, 0.12, 0.16], "ward": [0.05, 0.10, 0.16, 0.21], "focus": [0.05, 0.10, 0.16, 0.21],
+	"haste": [0.02, 0.04, 0.06, 0.08], "resist": [40.0, 100.0, 200.0, 260.0], "keen": [0.03, 0.06, 0.10, 0.13],
+	"leech": [0.01, 0.02, 0.04, 0.05], "element": [0.0, 0.05, 0.10, 0.14], "trigger": [0.0, 0.0, 0.0, 0.0],
 }
 ## Step 169 (Builds B11, GDD 22 Trade-offs, GDD 06): GLASS chips and perks, from Hard. A big upside and a real
 ## downside: every point of upside costs GLASS_DOWN_RATIO of itself as extra damage TAKEN (owner: about half to
 ## two-thirds, e.g. +30% damage, +20% taken). Chip upsides by grade (about twice a normal chip of the family).
 const GLASS_CHIP_VALUES := {
-	"power": [0.08, 0.16, 0.24], "focus": [0.10, 0.20, 0.30], "haste": [0.04, 0.08, 0.12], "keen": [0.06, 0.12, 0.20],
+	"power": [0.08, 0.16, 0.24, 0.32], "focus": [0.10, 0.20, 0.30, 0.40], "haste": [0.04, 0.08, 0.12, 0.16], "keen": [0.06, 0.12, 0.20, 0.26],
 }
 const GLASS_DOWN_RATIO := {"power": 0.6, "focus": 0.5, "haste": 0.6, "keen": 0.5}
 ## Per Enums.Mode: the share of chip drops that are glass, and of gear drops that roll a glass perk instead of
@@ -1299,76 +1350,79 @@ const CHIP_HASTE_CAP := 0.20
 const AFFIX_PCT_BASE := {"hp": 0.03, "stat": 0.02}
 const AFFIX_PCT_GRADE_MULT := [1.0, 1.4, 1.9, 2.5, 3.2, 4.0, 5.0]
 ## Chip fusion at the Shardkeeper (GDD 22): shards by the lower grade of the two chips.
-const CHIP_FUSE_SHARDS := [400, 1500, 4000]
+const CHIP_FUSE_SHARDS := [400, 1500, 4000, 9000]
+const LONG_AT_DELTA := [1.0, 1.0, 1.0, 1.25]   ## see `long` below
 ## Trigger chips (step 152). id -> {name, slot: weapon|armor, drop: bool (false = fusion only), rule, text}.
 ## `rule` is a BuildEvents rule ({trigger, conds, effect}); `chance` and effect numbers come from the
 ## per-grade arrays `a` (chance) and `v` (effect size), index = chip grade. `text` is filled by ChipTriggers.
+## A chip that already fires every time at Gamma has nothing left to raise there, so `long` stretches its status or
+## buff at each grade instead (step 433: x1.25 at Delta).
 const TRIGGER_CHIPS := {
 	&"rend": {"name": "Rend", "slot": "weapon", "drop": true, "trigger": "finisher",
-		"effect": {"kind": "apply_status", "status": Enums.Status.BLEED}, "a": [0.5, 0.75, 1.0],
+		"effect": {"kind": "apply_status", "status": Enums.Status.BLEED}, "a": [0.5, 0.75, 1.0, 1.0], "long": LONG_AT_DELTA,
 		"text": "finishers apply Bleed (%a)"},
 	&"mark": {"name": "Mark", "slot": "weapon", "drop": true, "trigger": "crit",
-		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}, "a": [0.5, 0.75, 1.0],
+		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}, "a": [0.5, 0.75, 1.0, 1.0], "long": LONG_AT_DELTA,
 		"text": "crits apply Exposed (%a)"},
 	&"crush": {"name": "Crush", "slot": "weapon", "drop": true, "trigger": "charged",
-		"effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}, "a": [0.6, 0.8, 1.0],
+		"effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}, "a": [0.6, 0.8, 1.0, 1.0], "long": LONG_AT_DELTA,
 		"text": "charged blows apply Weaken (%a)"},
 	&"bloodrush": {"name": "Bloodrush", "slot": "weapon", "drop": true, "trigger": "kill",
-		"effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 4.0}, "a": [0.5, 0.75, 1.0],
-		"text": "kills make you Hastened for 4 s (%a)"},
+		"effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 4.0}, "a": [0.5, 0.75, 1.0, 1.0], "long": LONG_AT_DELTA,
+		"text": "kills make you Hastened for %s (%a)"},
 	&"riposte": {"name": "Riposte", "slot": "weapon", "drop": true, "trigger": "parry",
-		"effect": {"kind": "damage_buff", "secs": 4.0}, "v": [0.20, 0.30, 0.40],
+		"effect": {"kind": "damage_buff", "secs": 4.0}, "v": [0.20, 0.30, 0.40, 0.50],
 		"text": "on parry, +%v damage for 4 s"},
-	&"static": {"name": "Static", "slot": "weapon", "drop": true, "trigger": "hit", "every": [5, 4, 3],
+	&"static": {"name": "Static", "slot": "weapon", "drop": true, "trigger": "hit", "every": [5, 4, 3, 3], "long": LONG_AT_DELTA,
 		"effect": {"kind": "apply_status", "status": Enums.Status.SHOCK}, "conds": [{"k": "unblocked"}],
 		"text": "every %e hit applies Shock"},
 	&"brace": {"name": "Brace", "slot": "armor", "drop": true, "trigger": "taken",
-		"effect": {"kind": "buff_self", "status": Enums.Status.FORTIFIED, "secs": 4.0}, "a": [0.15, 0.2, 0.25],
+		"effect": {"kind": "buff_self", "status": Enums.Status.FORTIFIED, "secs": 4.0}, "a": [0.15, 0.2, 0.25, 0.30],
 		"text": "taking a hit makes you Fortified for 4 s (%a)"},
 	&"bulwark": {"name": "Bulwark", "slot": "armor", "drop": true, "trigger": "guard",
-		"effect": {"kind": "heal"}, "v": [0.02, 0.03, 0.04],
+		"effect": {"kind": "heal"}, "v": [0.02, 0.03, 0.04, 0.05],
 		"text": "a blocked blow heals %v of your HP"},
 	&"salvage": {"name": "Salvage", "slot": "armor", "drop": true, "trigger": "kill",
-		"effect": {"kind": "heal"}, "v": [0.02, 0.03, 0.05],
+		"effect": {"kind": "heal"}, "v": [0.02, 0.03, 0.05, 0.065],
 		"text": "kills heal %v of your HP"},
 	&"aegis": {"name": "Aegis", "slot": "armor", "drop": true, "trigger": "taken",
-		"effect": {"kind": "barrier"}, "a": [0.10, 0.15, 0.20], "v": [0.08, 0.08, 0.08],
+		"effect": {"kind": "barrier"}, "a": [0.10, 0.15, 0.20, 0.25], "v": [0.08, 0.08, 0.08, 0.08],
 		"text": "taking a hit may raise a ward of %v of your HP (%a)"},
 	&"last_stand": {"name": "Last Stand", "slot": "armor", "drop": true, "trigger": "taken",
-		"conds": [{"k": "hp_below", "v": 0.35}], "effect": {"kind": "heal"}, "a": [0.3, 0.3, 0.3], "v": [0.05, 0.08, 0.12],
+		"conds": [{"k": "hp_below", "v": 0.35}], "effect": {"kind": "heal"}, "a": [0.3, 0.3, 0.3, 0.3], "v": [0.05, 0.08, 0.12, 0.16],
 		"text": "below 35% HP, a hit may heal %v (%a)"},
 	&"aether_tap": {"name": "Aether Tap", "slot": "armor", "drop": true, "trigger": "disk",
-		"effect": {"kind": "mp"}, "v": [0.05, 0.08, 0.12],
+		"effect": {"kind": "mp"}, "v": [0.05, 0.08, 0.12, 0.16],
 		"text": "using a disk restores %v of your MP"},
 	# Fusion only (Shardkeeper recipes, GDD 22).
 	&"crit_fire": {"name": "Cinder Crit", "slot": "weapon", "drop": false, "trigger": "crit",
-		"effect": {"kind": "apply_status", "status": Enums.Status.BURN}, "a": [0.6, 0.8, 1.0],
+		"effect": {"kind": "apply_status", "status": Enums.Status.BURN}, "a": [0.6, 0.8, 1.0, 1.0], "long": LONG_AT_DELTA,
 		"text": "crits apply Burn (%a)"},
 	&"crit_water": {"name": "Rime Crit", "slot": "weapon", "drop": false, "trigger": "crit",
-		"effect": {"kind": "apply_status", "status": Enums.Status.CHILL}, "a": [0.6, 0.8, 1.0],
+		"effect": {"kind": "apply_status", "status": Enums.Status.CHILL}, "a": [0.6, 0.8, 1.0, 1.0], "long": LONG_AT_DELTA,
 		"text": "crits apply Chill (%a)"},
 	&"crit_thunder": {"name": "Storm Crit", "slot": "weapon", "drop": false, "trigger": "crit",
-		"effect": {"kind": "apply_status", "status": Enums.Status.SHOCK}, "a": [0.6, 0.8, 1.0],
+		"effect": {"kind": "apply_status", "status": Enums.Status.SHOCK}, "a": [0.6, 0.8, 1.0, 1.0], "long": LONG_AT_DELTA,
 		"text": "crits apply Shock (%a)"},
 	&"crit_dark": {"name": "Blight Crit", "slot": "weapon", "drop": false, "trigger": "crit",
-		"effect": {"kind": "apply_status", "status": Enums.Status.POISON}, "a": [0.6, 0.8, 1.0],
+		"effect": {"kind": "apply_status", "status": Enums.Status.POISON}, "a": [0.6, 0.8, 1.0, 1.0], "long": LONG_AT_DELTA,
 		"text": "crits apply Poison (%a)"},
 	&"crit_ground": {"name": "Quake Crit", "slot": "weapon", "drop": false, "trigger": "crit",
-		"effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}, "a": [0.6, 0.8, 1.0],
+		"effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}, "a": [0.6, 0.8, 1.0, 1.0], "long": LONG_AT_DELTA,
 		"text": "crits apply Weaken (%a)"},
 	&"executioner": {"name": "Executioner", "slot": "weapon", "drop": false, "trigger": "crit",
-		"effect": {"kind": "damage_buff", "secs": 1.8}, "v": [0.15, 0.22, 0.30],
+		"effect": {"kind": "damage_buff", "secs": 1.8}, "v": [0.15, 0.22, 0.30, 0.38],
 		"text": "on crit, +%v damage for 1.8 s"},
 	&"lifeguard": {"name": "Lifeguard", "slot": "armor", "drop": false, "trigger": "taken",
-		"effect": {"kind": "heal"}, "a": [0.2, 0.25, 0.3], "v": [0.03, 0.04, 0.05],
+		"effect": {"kind": "heal"}, "a": [0.2, 0.25, 0.3, 0.35], "v": [0.03, 0.04, 0.05, 0.06],
 		"text": "taking a hit may heal %v of your HP (%a)"},
 	# Step 223 (R3-18, region 3): the lab's two passive chips. "passive" never fires a BuildEvents trigger; the
 	# game reads them with Equipment.lab_chip(key) where the moment happens. Lab band only (LAB_CHIP_SHARE).
 	&"grounding": {"name": "Grounding", "slot": "armor", "drop": false, "lab": true, "trigger": "passive",
-		"effect": {"kind": "passive"}, "v": [0.35, 0.5, 0.65],
+		"effect": {"kind": "passive"}, "v": [0.35, 0.5, 0.65, 0.8],
 		"text": "Shock on you lasts %v shorter"},
 	&"plate_breaker": {"name": "Plate Breaker", "slot": "weapon", "drop": false, "lab": true, "trigger": "passive",
-		"effect": {"kind": "passive"}, "v": [0.3, 0.6, 0.9],
+		"effect": {"kind": "passive"}, "v": [0.3, 0.6, 0.9, 1.2],
 		"text": "+%v damage to robot plates"},
 }
 ## Step 223: the share of chip drops from the lab band (robots and experiments) that are lab chips.
@@ -1393,7 +1447,7 @@ const AFFIX_STAT_BASE := {"hp": 30.0, "stat": 5.0, "res": 25.0, "crit": 0.02}
 ## Gold prices. Weapons and armor by grade; chips by grade; disks by id.
 const PRICE_WEAPON := [100, 400, 1200, 3000, 6500, 12000, 20000]
 const PRICE_ARMOR := [120, 450, 1300, 3200, 7000, 13000, 22000]
-const PRICE_CHIP := [150, 900, 4000]
+const PRICE_CHIP := [150, 900, 4000, 12000]
 ## Step 197 (owner's call, for now): the Arms Dealer, Armory and Curio Trader sell gear up to this grade and
 ## no higher, whatever modes are open. Higher grades come from drops (GDD 06, GDD 10).
 const SHOP_TOP_GRADE := Enums.Grade.GAMMA
@@ -1655,6 +1709,8 @@ const FAULT_BONUS_CAP := 0.06
 const FAULT_TIER_SHARES := [0.2, 0.4]
 ## A Distorted clear on Nightmare is worth a key of its distortion value over this.
 const FAULT_KEY_DISTORT := 3
+## Step 426: moves a Royal Warden's phase must see before it can end (RP_PHASE_MOVES in its own hall): the hold must not eat the clock.
+const FAULT_HOLD_MOVES := 1
 ## Step 410 (docs/PLAN-top-tier.md D3, D7): a Fault closed inside the clock at this tier or higher pays one Faultglass, and
 ## every FAULT_CACHE_EVERY-th of them a themed cache: one Mythic in a theme you pick, always of FAULT_CACHE_GRADE.
 const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier 10 (GDD 09)

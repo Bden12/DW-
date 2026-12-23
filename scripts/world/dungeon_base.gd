@@ -237,12 +237,15 @@ func restore_run() -> void:
 # --- Building helpers -----------------------------------------------------------------------------
 
 func _hazard(kind: FloorHazard.Kind, at: Vector3, sz: Vector2, offset: float = 0.0) -> FloorHazard:
-	var h := FloorHazard.make(kind, at, sz, offset, mode)
+	return _floor_hazard(FloorHazard.make(kind, at, sz, offset, mode))
+
+
+func _floor_hazard(h: FloorHazard) -> FloorHazard:
 	add_child(h)
 	h.hurt.connect(func(p, amount): hazard_hit.emit(h, p, amount))
 	hazards.append(h)
-	var foot := sz if not kind in [FloorHazard.Kind.GEYSER, FloorHazard.Kind.COOLANT] else Vector2.ONE * FloorHazard.GEYSER_RADIUS * 2.0
-	_map_rect(at, foot, h.map_kind())
+	var foot := h.size if not h.kind in [FloorHazard.Kind.GEYSER, FloorHazard.Kind.COOLANT] else Vector2.ONE * FloorHazard.GEYSER_RADIUS * 2.0
+	_map_rect(h.position, foot, h.map_kind())
 	return h
 
 
@@ -871,6 +874,9 @@ func _build_geometry() -> void:
 	elif theme.get("floor_style", "") == "lab":   # step 274: the Crucible is a lab, not a ruin
 		room_floor = EnvMaterials.lab_floor(theme.room_floor, theme.moss, 0.35, 0)
 		path_floor = EnvMaterials.lab_floor(theme.floor, theme.moss, 0.5, 1)
+	elif theme.get("floor_style", "") == "belfry":   # step 427: drowned slate and bronze
+		room_floor = EnvMaterials.belfry_floor(theme.room_floor, theme.moss, 1)
+		path_floor = EnvMaterials.belfry_floor(theme.floor, theme.moss, 0)
 	var wall := EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT, 0.04,
 		theme.get("wall_style", 0))
 	for f in layout.floor_runs(true):

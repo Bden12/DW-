@@ -359,7 +359,7 @@ static func damage_entries(c: Dictionary) -> Array:
 		["Power chip, Glass Edge, trigger-chip buffs", "weapon damage × (1 + their shares added together)", "Step 3"],
 		["Focus chip, Glass Mind", "spell damage and healing × (1 + share)", "Spell damage"],
 		["Keen chip, crit affixes, Glass Fury", "crit chance", "Step 8"],
-		["Element chip", "hit element, and +%s to +%s damage" % [B.pct(Tuning.CHIP_VALUES.element[1]), B.pct(Tuning.CHIP_VALUES.element[2])], "Steps 4 and 6"],
+		["Element chip", "hit element, and +%s to +%s damage" % [B.pct(Tuning.CHIP_VALUES.element[1]), B.pct(Tuning.CHIP_VALUES.element[3])], "Steps 4 and 6"],
 		["Leech chip", "heals you after the hit", "After step 8"],
 		["Weapon and armor perks, trigger chips, tree notables", "an effect when their moment comes (a hit, a crit, a kill, a parry...)", "After the hit"],
 		["Relic", "an extra effect from your attacks (wave, ring, echo, split) at a share of the hit", "After the hit"],
@@ -445,8 +445,8 @@ static func element_entries(c: Dictionary) -> Array:
 			b += B.table(["Rule", "For " + name], [
 				["Your resistance", "%+d  →  %s" % [roundi(s.resistances[el]), B.res_word(s.resistances[el])]],
 				["Status it cuts short", ", ".join(st_names) if not st_names.is_empty() else "none"],
-				["Resist chip", "%s / %s / %s" % [ChipDef.make(ChipDef.Family.RESIST, 0, el).describe(), ChipDef.make(ChipDef.Family.RESIST, 1, el).describe(), ChipDef.make(ChipDef.Family.RESIST, 2, el).describe()]],
-				["Element chip", "your weapon deals %s (+%s / +%s damage at Beta / Gamma)" % [name, B.pct(Tuning.CHIP_VALUES.element[1]), B.pct(Tuning.CHIP_VALUES.element[2])]],
+				["Resist chip", " / ".join(range(Tuning.CHIP_GRADES).map(func(g): return ChipDef.make(ChipDef.Family.RESIST, g, el).describe()))],
+				["Element chip", "your weapon deals %s (+%s / +%s / +%s damage at Beta / Gamma / Delta)" % [name, B.pct(Tuning.CHIP_VALUES.element[1]), B.pct(Tuning.CHIP_VALUES.element[2]), B.pct(Tuning.CHIP_VALUES.element[3])]],
 				["Affinities", "; ".join(aff) if not aff.is_empty() else "none"]], false)
 		out.append(entry(name, "shard" if el == 0 else "spell", b, "ELEMENT", {"tag": "%+d" % roundi(s.resistances[el]) if el > 0 else ""}))
 	# Affinities.

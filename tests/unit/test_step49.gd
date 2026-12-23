@@ -57,7 +57,8 @@ func test_every_stall_has_its_own_prop_sign_and_keeper() -> void:
 
 func test_portal_is_the_centrepiece() -> void:
 	var camp := _camp()
-	check(camp.portal.position.distance_to(FrontierCamp.ORIGIN) < 1.0, "the portal stands in the middle of the plaza")
+	near(camp.portal.position.x, FrontierCamp.ORIGIN.x, 0.01, "the portal stands on the camp's middle line")
+	near(camp.portal.position.y, FrontierCamp.RISE, 0.01, "up on the terrace")
 	check(camp.portal.get_node_or_null("portal_ring") != null, "built from the kit")
 	var d := FrontierCamp.SPAWN - camp.portal.position
 	d.y = 0

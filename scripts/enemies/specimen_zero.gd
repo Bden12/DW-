@@ -113,6 +113,9 @@ var array_max := 1.0
 var is_array_broken := false
 ## Tests and tools: freeze the brain.
 var hold := false
+## Step 426, an Aether Fault's Warden: `gates` false leaves the elite gates out; twist &"phase2" starts it in the Breach.
+var gates := true
+var twist: StringName = &""
 ## Counters (tests and the bot).
 var sweeps := 0
 var low_hits := 0
@@ -325,6 +328,10 @@ func _physics_process(delta: float) -> void:
 	if not _anchored:
 		_anchored = true
 		center = Vector3(global_position.x, 0.0, global_position.z) - START
+		if twist == &"phase2" and phase == 1:
+			phase = 2
+			_breach()
+			phase_changed.emit(phase)
 	_tick_flashes(delta)
 	if is_dead():
 		return
@@ -830,7 +837,7 @@ const PATTERN_KINDS := [LaserHazard.Kind.CROSS, LaserHazard.Kind.PAIR, LaserHaza
 
 
 func _check_gates() -> void:
-	if is_dead() or not is_inside_tree() or gated():
+	if not gates or is_dead() or not is_inside_tree() or gated():
 		return
 	if gates_done == 0 and hp <= max_hp * Tuning.SZ_GATE1_AT:
 		gates_done = 1

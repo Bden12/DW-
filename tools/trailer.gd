@@ -416,7 +416,7 @@ func _setup_camp(player: PlayerController) -> void:
 	if shot == "portal":
 		_grow(player)
 		player.evolve(EvolutionService.options(arena.evolutions, player.progress)[0], arena.evolutions)   # the new body walks on
-		player.global_position = FrontierCamp.PORTAL_AT + Vector3(0.5, 0.1, 15.0)
+		player.global_position = Vector3(0.5, 0.1, FrontierCamp.PORTAL_AT.z + 15.0)   # on the walkway, below the stair
 		player.snap_visual()
 	if shot == "evolve":
 		player.global_position = FrontierCamp.ORIGIN + Vector3(20.5, 0.1, 5.0)

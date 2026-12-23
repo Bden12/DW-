@@ -28,6 +28,7 @@ extends SceneTree
 ##   masteries — the same page, the card scrolled to its end (step 368)
 ##   baglist / bagtype — a full bag, cursor on the last row / sorted by Type under group headers (step 361)
 ##   bagchips — the chip picker in groups (step 361)
+##   chipup — the Shardkeeper's chip upgrades, a Gamma Rend ready for Delta (step 433)
 ##   lootfilter — the loot filter page: rule sentence and bag preview (step 372)
 ##   tree   — step 255: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
 ##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
@@ -83,7 +84,7 @@ func _process(_delta: float) -> bool:
 			m.push(sec.title, func(): return Compendium.section_entries(cp[1], c), sec.blurb, true)
 	elif frames == 3 and view.begins_with("look"):
 		var a := view.split(":")
-		player.global_position = FrontierCamp.ORIGIN + Vector3(float(a[1]), 0.1, float(a[2]))
+		player.global_position = FrontierCamp.ORIGIN + Vector3(float(a[1]), 0.1 + FrontierCamp.floor_y(Vector3(float(a[1]), 0, float(a[2]))), float(a[2]))
 		if a.size() > 3:
 			arena.rig.distance = float(a[3])
 		if a.size() > 4 and int(a[4]) > 0:
@@ -122,6 +123,14 @@ func _process(_delta: float) -> bool:
 				player.global_position = FrontierCamp.SPAWN
 				player.rotation.y = 0.0
 				GameMenus.open_realm_portal(arena.menu, player, arena)
+			"chipup":
+				p.overload_open = true
+				p.shards_carried = 24000
+				p.inventory.add_chip(ChipDef.make(ChipDef.Family.TRIGGER, 2, Enums.Element.NEUTRAL, &"rend"), 3)
+				p.inventory.add_chip(ChipDef.make(ChipDef.Family.TRIGGER, 3, Enums.Element.NEUTRAL, &"mark"))
+				p.inventory.add_chip(ChipDef.make(ChipDef.Family.KEEN, 1), 2)
+				GameMenus.open_shardkeeper(arena.menu, player)
+				arena.menu.push("Upgrade chips", func(): return GameMenus._chip_upgrade_page(arena.menu, player))
 			"menu":
 				var inv := p.inventory
 				inv.add_chip(ChipDef.make(ChipDef.Family.POWER), 2)

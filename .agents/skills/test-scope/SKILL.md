@@ -108,7 +108,7 @@ dumps), when hunting a flake, or before a balance run (skill `balance-pass`).
   `RegionDef.entry_fixture()` (`tests/fixtures/<key>_entry.json`, a player as they arrive after the
   previous region's boss: Lv 13, Spire cleared, region 1's stone and siege done), travels straight
   into the region (no camp, no region 1) and reports only that region's checks (`_report_region`).
-- `--at <point>` picks the start (`REGION_STARTS` in the bot: `field`, and `siege` for Gloamfen: the three idols
+- `--at <point>` picks the start (`REGION_STARTS` in the bot: `field`, and `siege` for Saltmere (that siege only), Gloamfen: the three idols
   lit, the causeway up, the player at its end, about 3 min, 9 checks). A row that adds a
   part (dungeon, boss) adds its point there plus what the bot does from it; an unknown point
   fails loudly. An unfinished region has `RegionDef.listed = false` (off the Realm Portal).

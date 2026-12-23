@@ -74,7 +74,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
 			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots),   # step 409
 			"seed": p.deep_seed, "held": p.deep_held.duplicate(), "moss": p.deep_moss},   # step 413
-		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed, "pure": p.fault_pure},   # steps 401, 410, 418
+		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed, "pure": p.fault_pure, "warden": String(p.fault_warden)},   # steps 401, 410, 418
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
 		"wager_pending": p.wager_pending.duplicate(),
@@ -253,6 +253,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.fault_time = maxf(float(fault.get("time", 0.0)), 0.0)
 		p.fault_timed = maxi(int(fault.get("timed", 0)), 0)   # step 410: older saves have none
 		p.fault_pure = bool(fault.get("pure", false))   # step 418
+		p.fault_warden = StringName(str(fault.get("warden", "")))   # step 426
 	var deep = d.get("deep", {})   # step 404: older saves have none
 	if deep is Dictionary:
 		p.deep_open = bool(deep.get("open", false))
@@ -591,7 +592,8 @@ static func _chip_to(c: ChipDef) -> Dictionary:
 
 
 static func _chip_from(d: Dictionary) -> ChipDef:
-	var c := ChipDef.make(int(d.family), int(d.grade), int(d.element), StringName(str(d.get("trig", ""))))
+	var g := int(d.grade)   # a grade this version doesn't know loads as Gamma (step 433)
+	var c := ChipDef.make(int(d.family), g if g < Tuning.CHIP_GRADES else int(Enums.Grade.GAMMA), int(d.element), StringName(str(d.get("trig", ""))))
 	c.glass = bool(d.get("glass", false)) and ChipDef.glass_family(c.family)   # step 169 (B11)
 	if d.has("graft") and Sapstones.GRAFTS.has(StringName(d.graft)):
 		c.graft = StringName(d.graft)

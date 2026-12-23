@@ -12,6 +12,7 @@ uniform float waterline = 0.45;
 uniform float vein_share : hint_range(0.0, 1.0) = 0.04;
 // 0: ashlar (as before). 1 (step 180, Blightroot Hollow): dug peat in strata bound by hanging root
 // cords; the `vein` glow becomes the odd fungus speck on a root.
+// 3 (step 427, the Sunken Belfry): small drowned brick between bands of green bronze, streaked where they weep.
 uniform int style = 0;
 
 varying vec3 wpos;
@@ -53,6 +54,22 @@ void fragment() {
 		vec3 rc = moss_color * vec3(0.55, 0.42, 0.4) + vec3(0.08, 0.06, 0.04);
 		c = mix(c * (1.0 - 0.35 * smoothstep(-0.4, 0.0, prof) * (1.0 - cord)), rc * (0.6 + 0.6 * clamp(prof, 0.0, 1.0)), cord);
 		block = 1.0;
+	}
+	if (style == 3) {
+		vec2 bb = uv / vec2(0.62, 0.24);
+		bb.x += step(1.0, mod(floor(bb.y), 2.0)) * 0.5;
+		vec2 bf = fract(bb);
+		block = top ? 1.0 : smoothstep(0.008, 0.022, min(min(bf.x, 1.0 - bf.x) * 0.62, min(bf.y, 1.0 - bf.y) * 0.24));
+		cell = floor(bb);
+		c = stone_color * (0.78 + 0.4 * hash12(cell)) * (0.8 + 0.4 * grain);
+		vec3 br = vec3(0.3, 0.27, 0.17) * (0.7 + 0.6 * grain);
+		br = mix(br, vec3(0.16, 0.33, 0.29), smoothstep(0.4, 0.6, fbm(uv * vec2(4.0, 1.5) + 9.0)));
+		float weep = smoothstep(0.55, 0.75, fbm(vec2(uv.x * 5.0, uv.y * 0.35))) * (top ? 0.0 : 1.0);
+		c = mix(c, vec3(0.12, 0.25, 0.22), weep * 0.45);
+		float band = max(1.0 - smoothstep(0.1, 0.12, abs(uv.y - 0.72)), 1.0 - smoothstep(0.07, 0.09, abs(uv.y - 2.02))) * (top ? 0.0 : 1.0);
+		float stud = smoothstep(0.055, 0.035, length(vec2(fract(uv.x * 1.6) / 1.6 - 0.31, uv.y - 0.72)));
+		c = mix(c, br * (1.0 + 0.6 * stud), band);
+		block = max(block, band);
 	}
 	// Wet, darker stone below the waterline, with a greenish tide stain.
 	float wet = 1.0 - smoothstep(waterline - 0.1, waterline + 0.15 + 0.15 * grain, wpos.y);

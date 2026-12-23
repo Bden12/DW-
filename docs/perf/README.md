@@ -314,6 +314,7 @@ The building faces lie flat on walls that already cast, so their own shadows onl
 | after | 930 | 1,448 | 499k | 1.3 | 6.4 |
 | stalls rebuilt (step 310) | 1,042 | 1,561 | 537k | 1.3 | 6.3 |
 | holo signs rebuilt (step 317) | 1,042 | 1,562 | 537k | 1.3 | 7.7 |
+| north terrace (step 417, 120 frames, with everything since 317) | 1,460 | 2,023 | 581k | 1.3 | 8.5 |
 
 The blob trees (a sphere per lobe) became MultiMeshes, which paid for the new pieces. Counts here are from a real
 GPU, so compare them with each other, not with the llvmpipe tables above.
@@ -352,3 +353,24 @@ The field sits under the field budget (2,000 / 1.2M); the arena well under the d
 arena is mostly bare dais and rings). Phase 3 adds about 90 draw calls and 95k
 triangles over phase 1 (the isles and their anchors). No budget change. Re-measure these three after any look or
 pack-size change in region 4; the master's own fight (echoes, shards, beams in flight) is not in the numbers, only its stage.
+
+## Step 429: the three gate sieges (2026-12-22)
+New scenarios in `tools/benchmark.gd`: `siege1`, `siege2`, `siege3` (Saltmere, Gloamfen, Aetherworks: the last wave out on its lanes, tier 2 wards on the plinths) and
+`siege1_heart` ... (the heart awake). By name only: `siegeN_bare` (nothing built or spawned), `siegeN_yard` (wards, no walkers). Options: `prim` draws the old primitive shapes, `nospores` drops the walkers' drifting spores.
+
+RTX 3080, Vulkan, 1600x900, 120 frames, 300 warm-up, one run each. The machine was shared, so only counts are given. VRAM 551 MB.
+
+| Scenario | Draw calls avg | Objects avg | Triangles avg | Same with the old primitives (calls / triangles) |
+|---|---|---|---|---|
+| siege1 | 1,261 | 1,610 | 1,610k | 1,304 / 1,808k |
+| siege1_heart | 1,078 | 1,593 | 1,534k | 1,590 / 1,749k |
+| siege2 | 2,422 | 2,755 | 2,983k | 2,409 / 3,020k |
+| siege2_heart | 1,491 | 2,013 | 1,348k | 2,047 / 1,741k |
+| siege3 | 2,137 | 2,483 | 3,190k | 2,074 / 3,394k |
+| siege3_heart | 1,455 | 2,147 | 1,484k | 1,370 / 1,794k |
+
+- **The Blender siege models cost about the same as, or less than, the primitives they replaced.** Wards add 40-235 draw calls and at most about 215k triangles.
+- Draw calls are inside the crowd budget (3,500). **Triangles are not** (1.6M): sieges 2 and 3 draw about twice that. The yards alone are 1.25-1.3M; most of the rest is not models but the
+  spores `Enemy.make_rot` hangs on each walker, 10 particles that are each a full-detail `SphereMesh` for a 5-9 cm ball. With `nospores`: siege1 1,363k, siege2 1,674k, siege3 1,851k, so 1.3M triangles in sieges 2 and 3.
+  A sphere with 8 segments and 4 rings would save nearly all of it (recommended, not applied).
+- The triangle budgets above are out of date: on the same machine and day `meadow` draws 1,652k (budget 1.2M) and `crowd` 2,560k at 3,622 calls (budget 1.6M / 3,500).

@@ -9,6 +9,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
 - **Dungeons** (skill `dungeon`; GDD 09, 14): text maps from `TileLayout` (model: `drowned_spire.gd`);
   themed floor hazards that warn before they hurt (GDD 14); dressed with `DungeonDressing`; 2–4 secret
   walls; built far from the field, entered through a `DungeonDoor` that asks first (`MenuScreen.ask`).
+- **Second floors** (Hard and up; GDD 09 "Second floors", `docs/PLAN-knellborn.md`): `UnderFloor` + a `Knellborn`, reached by the stair the upper boss leaves; `RegionDef.lower`, never in `dungeons`.
 - **Bosses** follow GDD 18: tell → attack → opening its own move creates, a break gauge, a breakable
   part, three phases that change the arena, the dungeon's hazards combined, no padding adds (the Royals' guards and the Sovereign's phase 1 warband are the owner's exceptions)
   (the Spire Leviathan is the template).
@@ -91,7 +92,7 @@ lesson, update its skill.
 - Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
 - Unit tests: `tools/sh/check.sh` (~1 min; imports when needed, skips what already passed on these files; read `.logs/` to see output again, never rerun). The bot run a change needs: `python3 tools/sh/scope.py` (from the
   changed files; the hook uses the same table). `--smoke` camp/field/menus, `--spire` the Spire,
-  `--late` forge/evolution/save/Hard/hazards/traits, `--region <key>` (`gloamfen`, `aetherworks`, `skyreach`;
+  `--late` forge/evolution/save/Hard/hazards/traits, `--region <key>` (`gloamfen`, `aetherworks`, `skyreach`; `saltmere --at below` for the Sunken Belfry;
   `--at siege|dungeon`; skyreach `--at sun|moon|star|citadel|orrery`) a later region; `--split` (those three side by side, ~5 min) when region 1
   changes span two of them; `--full` only for its FULL_ONLY_CHECKS (it never plays regions 2-3). Tests/tools: unit tests alone. Ladder: skill `test-scope`.
 - Balance pass: skill `balance-pass` (`tools/balance_run.gd`, `tools/balance_report.py`; targets in

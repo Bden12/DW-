@@ -51,6 +51,7 @@ var mane_hp := 1.0
 var mane_max := 1.0
 var is_mane_broken := false
 var hold := false
+var twist: StringName = &""   # &"phase2": it starts at Zenith (an Aether Fault's Warden, step 432)
 
 var beams := 0
 var pounces := 0
@@ -60,7 +61,7 @@ var mirror_turns := 0
 var pillars_fallen := 0
 var burns := 0
 
-var arena: Node
+var arena: Node   # the SunCourt it fights in; a Fault sets it, else its sanctum's
 var moves := BossMoveSet.new()
 var move_name := ""
 var last_beam: CoronaBeam
@@ -314,7 +315,12 @@ func _physics_process(delta: float) -> void:
 		_anchored = true
 		_ground_y = global_position.y
 		center = Vector3(global_position.x, 0.0, global_position.z) - START
-		arena = get_parent()
+		if arena == null:
+			arena = get_parent().court if get_parent() is DawnSanctum else get_parent()
+		if twist == &"phase2" and phase == 1:
+			phase = 2
+			_turn_t = Tuning.SOL_TURN_EVERY * 0.6
+			phase_changed.emit(phase)
 	if is_dead():
 		return
 	if hold:

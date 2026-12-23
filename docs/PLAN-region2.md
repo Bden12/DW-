@@ -1,6 +1,6 @@
 # Region 2 plan: Gloamfen + Blightroot Hollow (swamp, poison)
 
-**Status (18 Dec 2026): built.** Rows 121-138 and 140 merged (steps 121-157, then the follow-ups below); row 139 (balance pass) skipped by the owner. Open: three look items (see "After the rows"), no trailer shot and no bench scenarios (owner: not now). Region 1's formula, rebuilt as a swamp. Names are working titles.
+**Status (18 Dec 2026): built.** Rows 121-138 and 140 merged (steps 121-157, then the follow-ups below); row 139 (balance pass) skipped by the owner. The three look items (see "After the rows") were built in step 248. Open: no trailer shot and no bench scenarios (owner: not now). Region 1's formula, rebuilt as a swamp. Names are working titles.
 Each step below is one fresh session: `lean-session` + `session-sync` first, claim the next free step number, then
 the skill named. **Claude Code sessions run on Sonnet with Opus as the `advisor`** (CLAUDE.md); the Model column
 says how much design the step holds (**big**: one advisor call on the design; **light/medium**: none needed). Merge each verified step to `main` before the next one that depends on it. Update the status column as steps merge.

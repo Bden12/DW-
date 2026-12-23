@@ -2,16 +2,17 @@
 """Step 407 (PLAN-top-tier row T8): how high can a finished build climb the Aether Faults? Plays whole Faults with
 tools/fault_ceiling.gd, a few at once, and works out the tier at which each build runs out of clock.
 
-  . tools/sh/env.sh; python3 tools/fault_ceiling.py [seeds=3] [jobs=4] [out=.logs/ceiling.jsonl] [set=builds|sides|check] [kits=strong,omega]
+  . tools/sh/env.sh; python3 tools/fault_ceiling.py [seeds=3] [jobs=4] [out=.logs/ceiling.jsonl] [set=builds|sides|check|wardens] [kits=strong,omega]
 
 Time spent hitting grows with the enemies' HP (x OVERLOAD_HP_BASE a tier), as does the whole Warden fight (its dives come
 with every opening); walking, waiting for waves and falls do not. So one Fault played to its end by a player who is never felled (care=clean) gives that build's
 limit: the tier where the two add up to the clock. `set=check` plays two
 tiers below the limits found so far, and the limits, against the clock with a player who can fall (care=person).
+`set=wardens` times each Warden's fight alone (step 426), for the HP shares in FaultWardens.DATA; it is not kept in `out`.
 Runs append to `out`, one JSON line each, so a set can be stopped and rerun: a line already there is not played again.
 A whole Fault takes about 3 minutes; the sets take 10 to 20.
 """
-import json, math, os, statistics, subprocess, sys
+import json, math, os, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 CLOCK, GROWTH = 660.0, 1.18   # Tuning.FAULT_TIME, OVERLOAD_HP_BASE
@@ -64,7 +65,32 @@ def play(job):
           "" if r["done"] else ", not done"), flush=True)
 
 
+def wardens():
+    """Seconds from the hall's door to the Warden's fall, each Warden, the same builds and seeds."""
+    ids = [w for w in re.findall(r'^\t&"(\w+)": \{"kind"', open("scripts/fault/fault_wardens.gd").read(), re.M) if not opt.get("only") or w in opt["only"].split(",")]
+    kits = opt["kits"].split(",") if opt["kits"] else ["strong", "omega"]
+    def one(job):
+        w, k, s = job
+        for _try in range(2):
+            done = subprocess.run([os.environ["GODOT"], "--headless", "--fixed-fps", "60", "--path", ".", "--script", "res://tools/fault_ceiling.gd", "--",
+                f"kit={k}", f"tier={KITS[k]}", f"seed={s}", "secs=600", "care=clean", "only=warden", f"warden={w}"], capture_output=True, text=True, timeout=900)
+            for x in done.stdout.splitlines():
+                if x.startswith("FAULT "):
+                    r = json.loads(x[6:])
+                    return w, k, r["used"], r["done"], r["twist"], r["boss_hp"]
+        return w, k, 0.0, False, "no result", 1.0
+    with ThreadPoolExecutor(int(opt["jobs"])) as pool:
+        got = list(pool.map(one, [(w, k, s) for k in kits for s in range(1, int(opt["seeds"]) + 1) for w in ids]))
+    for k in kits:
+        for w in ids:
+            rs = [r for r in got if r[:2] == (w, k)]
+            print("%-9s %-18s median %4.0f s   %s" % (k, w, statistics.median(r[2] for r in rs),
+                  "  ".join("%d%s%s" % (r[2], "p" if r[4] == "phase2" else "b", "" if r[3] else " NOT DONE (%.2f left)" % r[5]) for r in rs)))
+
+
 def main():
+    if opt["set"] == "wardens":
+        return wardens()
     seeds = range(1, int(opt["seeds"]) + 1)
     runs = load()
     if opt["set"] == "check":

@@ -20,6 +20,7 @@ sys.path.insert(0, HERE)
 from kit import Creature, Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, tip, torus  # noqa: E402
 import monsters  # noqa: E402
 import monsters_deep
+import monsters_knell
 import monsters_gloam
 import monsters_guard
 import monsters_lab
@@ -2659,6 +2660,7 @@ BUILDERS = {
     "voidstalker": monsters_sky.voidstalker,
     "prism_sentry": monsters_sky.prism_sentry,
     "glimmerwick": monsters_deep.glimmerwick,
+    "tolmarrow": monsters_knell.tolmarrow,
 }
 
 

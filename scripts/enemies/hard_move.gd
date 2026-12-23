@@ -30,6 +30,8 @@ const DATA := {
 		"clips": ["td_pulse", "td_spit", ""]},
 	"Astrarch": {"shape": HardStrike.Shape.WEDGE, "name": "Eclipse!", "element": Enums.Element.THUNDER, "col": Color(0.85, 0.9, 1.0),
 		"clips": ["as_lines", "as_stamp", "as_ready"], "reach": 18.0},
+	"Tolmarrow": {"shape": HardStrike.Shape.WEDGE, "name": "Undertow!", "element": Enums.Element.WATER, "col": Color(0.4, 0.8, 1.0),
+		"clips": ["tm_call", "tm_slam", "tm_ready"], "reach": 18.0},
 	"Zenith Sovereign": {"shape": HardStrike.Shape.LANES, "name": "Zenith cross!", "element": Enums.Element.NEUTRAL, "col": Color(1.0, 0.92, 0.6),
 		"clips": ["zv_raise", "zv_strike", "zv_ready"], "step": 2},
 }

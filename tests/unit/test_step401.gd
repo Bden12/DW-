@@ -92,6 +92,7 @@ func test_saved_and_older_saves_load() -> void:
 
 func test_every_map_is_walkable_and_the_hall_fits_the_warden() -> void:
 	var looks := {}
+	var wardens := {}
 	for s in 300:
 		var from := _all().slice(0, 1 + s % FaultRooms.DATA.size())
 		var plan := FaultMap.make(s, from)
@@ -101,10 +102,21 @@ func test_every_map_is_walkable_and_the_hall_fits_the_warden() -> void:
 		check(plan.rows.all(func(r): return r.length() == FaultMap.COLS and r[0] == "#" and r[-1] == "#"), why + ": walled in")
 		check(l.rooms_are_rectangles(), why + ": rooms are rectangles")
 		eq(plan.rooms.size(), Tuning.FAULT_ROOMS, why + ": the same number of rooms every time")
-		eq(l.room_size(FaultMap.WARDEN), Vector2.ONE * SpireLeviathan.ARENA_HALF * 2.0, why + ": the hall is the Leviathan's")
+		var w := FaultWardens.row(plan.warden)
+		wardens[plan.warden] = true
+		check(plan.warden in FaultWardens.pool(from), why + ": a boss you have beaten")
+		check(plan.twist in w.twists, why + ": a twist it knows")
+		var size := {"Spire Leviathan": Vector2.ONE * SpireLeviathan.ARENA_HALF, "Specimen Zero": SpecimenZero.HALF, "Astrarch": Astrarch.HALF,
+			"Gloam Matriarch": Vector2.ONE * GloamMatriarch.ARENA_HALF, "Solarch": Vector2.ONE * 22.5}
+		eq(l.room_size(FaultMap.WARDEN), size[w.kind] * 2.0, why + ": the hall is its own size")
 		var hall_door: float = l.room_doors(FaultMap.WARDEN).s[0]
-		check(SpireLeviathan.pipe_points(Vector3.ZERO).all(func(pp): return pp.pos.z < 10.0 or absf(pp.pos.x - hall_door) > 4.0),
-			why + ": no pipe over the hall's door")
+		if w.kind == "Spire Leviathan":
+			check(SpireLeviathan.pipe_points(Vector3.ZERO).all(func(pp): return pp.pos.z < 10.0 or absf(pp.pos.x - hall_door) > 4.0),
+				why + ": no pipe over the hall's door")
+		elif w.kind == "Solarch":
+			check(absf(hall_door) > 4.0 and absf(DawnSanctum.COURT_EYES[1].at.x - hall_door) > 4.0, why + ": no mirror or sun-eye in the door")
+		elif w.kind == "Specimen Zero":
+			check(absf(SpecimenZero.EMITTER_AT.x - hall_door) > 4.0, why + ": the emitter is clear of the door")
 		var start: Vector2i = l.find("E")[0]
 		var hall := l.cell_of(l.room_center(FaultMap.WARDEN) + Vector3(1, 0, 1))
 		check(not l.path(start, hall).is_empty(), why + ": the Warden can be reached")
@@ -116,6 +128,7 @@ func test_every_map_is_walkable_and_the_hall_fits_the_warden() -> void:
 			check(r.source in from, why + ": only from cleared dungeons")
 			check(r.waves.size() >= 2 and r.waves.size() <= 3, why + ": two or three waves")
 	eq(looks.size(), FaultRooms.DATA.size(), "every look turns up")
+	eq(wardens.size(), FaultWardens.DATA.size(), "and every Warden")
 
 
 func test_the_same_seed_draws_the_same_fault() -> void:
@@ -157,7 +170,8 @@ func test_built_on_its_tier_with_clear_doors() -> void:
 		for list in [d.hazards, d.suns, d.stars]:
 			for h in list:
 				eq(h.overload, 12, "hazards are on the tier")
-				spots.append(h.position)
+				if not d.warden_room.contains(h.position):   # the Solarch's court brings its own
+					spots.append(h.position)
 		eq(spots.size(), Tuning.FAULT_ROOMS * 2 + Tuning.FAULT_ROOMS - 1, "two a room, one a passage between rooms")
 		for r in d.rooms:
 			var c: Vector3 = r.position
@@ -169,7 +183,7 @@ func test_built_on_its_tier_with_clear_doors() -> void:
 					for x in r.doors.get(side, []):
 						var door := c + Vector3(x, 0, r.size.y * 0.5 * (-1.0 if side == "n" else 1.0))
 						check(at.distance_to(door) > 4.0, "a hazard keeps off the doors")
-		check(not d.warden_room.waves[0].any(func(e): return e.kind != "Spire Leviathan"), "the Warden stands alone")
+		check(not d.warden_room.waves[0].any(func(e): return e.kind != d.warden().kind), "the Warden stands alone")
 		d.free()
 
 

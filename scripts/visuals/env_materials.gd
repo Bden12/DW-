@@ -13,6 +13,7 @@ const TECH_PANEL := "res://scripts/visuals/shaders/tech_panel.gdshader"
 const MONOLITH := "res://scripts/visuals/shaders/monolith.gdshader"
 const VOID := "res://scripts/visuals/shaders/void.gdshader"
 const LAB_FLOOR := "res://scripts/visuals/shaders/lab_floor.gdshader"
+const BELFRY_FLOOR := "res://scripts/visuals/shaders/belfry_floor.gdshader"
 const LAB_WALL := "res://scripts/visuals/shaders/lab_wall.gdshader"
 
 static var _cache := {}
@@ -59,6 +60,11 @@ static func root_floor(earth: Color, moss: Color, root: Color, moss_amount: floa
 ## The Crucible's floors (step 274): lab tiles in the rooms (0), steel deck in the corridors (1).
 static func lab_floor(tile: Color, moss: Color, moss_amount: float, style: int) -> ShaderMaterial:
 	return shader_material(LAB_FLOOR, {"tile_color": tile, "moss_color": moss, "moss_amount": moss_amount, "style": style})
+
+
+## The Sunken Belfry's floors (step 427): herringbone slate in bronze-framed bays; rooms (1) have a bell mouth inlaid in every fourth.
+static func belfry_floor(slate: Color, weed: Color, style: int) -> ShaderMaterial:
+	return shader_material(BELFRY_FLOOR, {"slate_color": slate, "weed_color": weed, "style": style})
 
 
 static func water(deep: Color, shallow: Color) -> ShaderMaterial:

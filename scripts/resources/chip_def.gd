@@ -1,7 +1,7 @@
 class_name ChipDef
 extends Resource
 ## A chip (GDD 06): socketed into gear for a stat, resistance or weapon effect.
-## Grades Alpha → Beta → Gamma (0..2). Chips can be removed for free.
+## Grades Alpha → Beta → Gamma → Delta (0..3; Delta is upgrade only, step 433). Chips can be removed for free.
 
 ## Step 152: stat chips are shares (Power % weapon damage, Ward % DEF, Focus % spell power, Haste % attack and
 ## run speed); TRIGGER chips (index 8, saves store the number: only ever append) carry a rule from
@@ -28,8 +28,17 @@ static func make(f: Family, g: int = 0, e: Enums.Element = Enums.Element.NEUTRAL
 	var c := ChipDef.new()
 	c.family = f
 	c.trig = t
-	c.grade = clampi(g, 0, 2)
+	c.grade = clampi(g, 0, Tuning.CHIP_GRADES - 1)
 	c.element = e
+	return c
+
+
+## The same chip at another grade: its trigger, glass and graft come along.
+func at_grade(g: int) -> ChipDef:
+	var c := ChipDef.make(family, g, element, trig)
+	c.glass = glass
+	c.graft = graft
+	c.graft_grade = graft_grade
 	return c
 
 

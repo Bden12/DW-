@@ -39,6 +39,7 @@ func prompt() -> String:
 
 func interact(p: PlayerController) -> void:
 	p.hp = p.max_hp
+	p.healed.emit(p.max_hp)
 	p.caster.mp = p.caster.max_mp
 	p.statuses.active.clear()
 	p.popup_text("Restored", Color(0.5, 1.0, 0.9))

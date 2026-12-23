@@ -49,6 +49,8 @@ var unlock_text := ""
 ## one dungeon is `dungeon_script` above. For such a region the single-dungeon fields (`records_id`,
 ## `dungeon_band`, `dungeon_name`) name the last one, the end of the region (the citadel).
 var dungeons: Array[DungeonDef] = []
+## The second floor under the region's (last) dungeon, open from Hard up (step 427, UnderTrip): its key is "below". null: not built yet.
+var lower: DungeonDef
 ## The bot's saved player for a direct start in this region (`tests/fixtures/<key>_entry.json`).
 func entry_fixture() -> String:
 	return "res://tests/fixtures/%s_entry.json" % key
@@ -102,6 +104,8 @@ static func saltmere() -> RegionDef:
 		"events": {&"elite": "elite", &"rockslide": "rockslide", &"burrow": "burrow_ambush",
 			&"colour": "colour_pack"},
 		"affinity": Tuning.AFFINITY_WEIGHTS.saltmere}
+	d.lower = _dungeon("below", SunkenBelfry.NAME, d.dungeon_band, SunkenBelfry.ID, &"", [], "")
+	d.lower.dungeon_script = SunkenBelfry
 	d.siege = {"waves": GateSiege.WAVES, "lanes": 3, "phase_elites": GateSiege.PHASE_ELITE,
 		"heart": &"rotbloom"}
 	return d
@@ -135,6 +139,8 @@ func _raised(band: Vector2i, m: Enums.Mode) -> Vector2i:
 
 ## One of this region's several dungeons by `--at` key (`sun`, `moon`, `star`, `citadel`); null if none.
 func dungeon(k: String) -> DungeonDef:
+	if lower != null and k == lower.key:
+		return lower
 	for dd in dungeons:
 		if dd.key == k:
 			return dd

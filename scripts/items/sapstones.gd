@@ -114,7 +114,7 @@ static func graft_chip(p: PlayerProgress, chip_id: StringName, graft: StringName
 	if old == null:
 		return null
 	p.items_held[item_id(grade)] = count(p, grade) - 1
-	var c := ChipDef.make(old.family, old.grade, old.element)
+	var c := old.at_grade(old.grade)   # step 433: a trigger or glass chip stays one
 	c.graft = graft
 	c.graft_grade = grade
 	p.inventory.add_chip(c)
