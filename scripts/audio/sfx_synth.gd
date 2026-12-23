@@ -58,6 +58,8 @@ const SOUNDS := {
 	"war_drum": 0.7, "war_horn": 1.5, "banner_plant": 0.5, "banner_break": 0.75, "flask_smash": 0.45,
 	# Emergence (GDD 17 D): each spawn style's tell or arrival has its own sound.
 	"burrow_rumble": 1.3, "burrow_burst": 0.6, "rise_crack": 1.25, "hatch_crack": 0.6,
+	# Step 412: a machine, a beast's sac and a stone slab each break as what they are (all three used the urn).
+	"break_metal": 0.9, "break_flesh": 0.7, "break_stone": 0.9,
 	"mimic_breath": 1.2, "vent_rattle": 1.1,
 	# Step 40: the Tidepot (an urn mimic) and the real urns it hides among.
 	"water_jet": 0.9, "urn_smash": 0.6, "pot_gurgle": 0.9,
@@ -240,6 +242,7 @@ static func _recipe_of(name: String) -> String:
 		"war_beat": return "war_drum"
 		"flash_blast": return "blast"
 		"jaw_snap": return "hit_crush"
+		"break_metal", "break_flesh", "break_stone": return "urn_smash"
 		"slam_heavy", "slam_light", "slam_water", "beast_roar", "strike_metal", "strike_wood": return "hit_blunt"
 		"hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground": return "hit_shot"
 	return name

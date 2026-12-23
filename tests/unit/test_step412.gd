@@ -53,6 +53,15 @@ func test_each_element_lands_with_its_own_sound() -> void:
 	check(SfxHits.material_db("hit_spell_fire") < SfxHits.material_db("hit_longblade"), "the body sits under the spell")
 
 
+func test_what_breaks_sounds_like_what_it_is() -> void:
+	for n in ["break_metal", "break_flesh", "break_stone"]:
+		check(SfxSynth.SOUNDS.has(n), "%s is a sound" % n)
+		eq(Sfx.bus_of(n), Sfx.BUS, "%s goes straight to the SFX bus" % n)
+		check(not SfxSynth.render(n, 0).is_empty(), "%s has a fallback" % n)
+	for n in ["burrow_burst", "rust_burst", "hit_crush"]:
+		check(SfxSynth.stream(n, 0) is AudioStreamOggVorbis, "%s plays from its file" % n)
+
+
 func test_a_real_spell_plays_its_elements_sound() -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
 	var e := Enemy.new()
