@@ -58,6 +58,6 @@ func _on_died() -> void:
 	remove_from_group("enemies")
 	broken.emit(self)
 	if is_inside_tree():
-		Sfx.play("sac_pop", global_position + Vector3(0, 1.0, 0), -1.0, 1.0)
+		Sfx.play("core_cap" if art_key.begins_with("door_core") else "sac_pop", global_position + Vector3(0, 1.0, 0), -1.0, 1.0)
 		ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(0.6, 0.9, 0.25), 12)
 	queue_free()

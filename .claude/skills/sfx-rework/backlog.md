@@ -5,6 +5,7 @@ Part of the `sfx-rework` skill; `SKILL.md` says when to read this.
 ## What's left
 Nothing from the original backlog. Any other sound still on a GDScript recipe (no `.ogg` in `assets/audio/sfx/`) was never queued; ask the user before starting one.
 
+Done in step 449: the sieges (`foley.SIEGE`: wards, chokes, fence, drop pods, Door Core), also not yet judged by ear. The Rotbloom's `rot_*`, `heart_*`, `sac_pop` and the shared `plinth_*`, `cache_grow` keep their recipes.
 Done in step 412: emergence, props, on-death and the per-type blows (`foley.EMERGE`), plus `break_metal`, `break_flesh`, `break_stone`. In at the user's word with no listening page, so not yet judged by ear.
 
 Done in step 412: UI and places (`ui_*`, `void_pass`, `keeper_chirp`; README §1g), passed in round 1. The user also judged `pipe_*`, `pup_*` and `elem_*`: good as they are.

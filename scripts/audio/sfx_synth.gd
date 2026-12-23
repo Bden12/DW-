@@ -137,7 +137,7 @@ const SOUNDS := {
 	"crystal_groan": 1.5, "crystal_crash": 1.4, "roof_groan": 1.5, "rock_crash": 0.9,
 	# Step 435 (the Lode Warden): a lamp's glass going, an iron post coming down, iron off a wall, iron on the lode, a lamp rolling, the Pull's
 	# hum, its roar, its run and its skid, claws on stone, its hands coming down, digging, the iron thrown off.
-	"lamp_burst": 1.0, "post_fall": 1.5, "iron_fly": 0.6, "lode_clang": 1.3, "lamp_roll": 1.3, "lode_hum": 5.1, "gate_lock": 2.1, "gate_open": 4.4, "flame_take": 0.8, "flame_gutter": 0.5, "flame_out": 0.8, "lode_roar": 2.0, "lode_run": 1.1,
+	"lamp_burst": 1.0, "post_fall": 1.5, "iron_fly": 0.6, "lode_clang": 1.3, "lamp_roll": 1.3, "lode_hum": 5.1, "pipe_groan": 1.3, "pipe_slam": 1.3, "organ_draw": 1.5, "organ_blow": 2.4, "gate_lock": 2.1, "gate_open": 4.4, "flame_take": 0.8, "flame_gutter": 0.5, "flame_out": 0.8, "lode_roar": 2.0, "lode_run": 1.1,
 	"lode_skid": 0.9, "lode_rake": 0.55, "lode_slam": 1.3, "lode_dig": 1.1, "iron_burst": 1.4,
 	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
 	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
@@ -163,6 +163,11 @@ const SOUNDS := {
 	# spore sac popping, a rot cache growing, and building, upgrading and selling a ward at a plinth.
 	"rot_tell": 1.0, "rot_burst": 0.8, "rot_lash": 0.6, "heart_open": 1.1, "heart_rise": 2.2,
 	"sac_pop": 0.5, "cache_grow": 1.0, "plinth_build": 0.55, "plinth_upgrade": 0.6, "plinth_sell": 0.4,
+	# Step 449: the sieges' own: wards firing and choked, the lab's fence and drop pods, the Door Core.
+	"siege_frost": 0.55, "siege_spark": 0.4, "siege_ember": 0.75, "siege_thorn": 0.6, "siege_sentinel": 0.45, "choke_rot": 0.9,
+	"choke_cables": 0.85, "fence_up": 0.95, "drop_fall": 1.5, "drop_land": 1.4, "core_rise": 2.2, "core_tell": 0.95,
+	"core_open": 1.2, "core_blast": 0.9, "core_lash": 0.7, "core_beam": 0.9, "core_reboot": 2.2, "core_surge": 1.3,
+	"core_cap": 0.9,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
@@ -242,6 +247,18 @@ static func _recipe_of(name: String) -> String:
 		"war_beat": return "war_drum"
 		"flash_blast": return "blast"
 		"jaw_snap": return "hit_crush"
+		"siege_frost": return "status_chill"
+		"siege_spark": return "status_shock"
+		"siege_ember": return "status_on"
+		"siege_thorn": return "status_numb"
+		"siege_sentinel": return "hit_blunt"
+		"choke_rot", "choke_cables", "core_cap": return "sac_pop"
+		"fence_up": return "plinth_upgrade"
+		"drop_fall", "core_tell": return "rot_tell"
+		"drop_land", "core_blast", "core_surge": return "rot_burst"
+		"core_rise", "core_reboot": return "heart_rise"
+		"core_open": return "heart_open"
+		"core_lash", "core_beam": return "rot_lash"
 		"break_metal", "break_flesh", "break_stone": return "urn_smash"
 		"slam_heavy", "slam_light", "slam_water", "beast_roar", "strike_metal", "strike_wood": return "hit_blunt"
 		"hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground": return "hit_shot"
@@ -814,6 +831,32 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_noise_band(buf, rng, 0.24, j.call(0.2), 200.0, 2200.0, 0.5)
 			_thump_at(buf, 0.62, j.call(120.0), 55.0, j.call(0.1), 0.45)
 			_grains(buf, rng, 0.3, j.call(0.7), 24, j.call(2200.0), 0.2)
+		"pipe_groan":
+			# The Basalt Organ (step 446): columns shuddering in their sockets, stone ticking on stone, climbing.
+			_swell(buf, 0.0, 1.15, 0.8, j.call(52.0), j.call(84.0), 1.4, 0.4)
+			_grains(buf, rng, 0.05, 1.0, 34, j.call(1300.0), 0.3)
+			for k in 5:
+				_ring(buf, 0.1 + 0.95 * sqrt(k / 5.0), j.call(410.0 + 30.0 * k, 0.04), 0.05, 0.16)
+		"pipe_slam":
+			# They come up: a hard stone punch, the pipes ringing hollow a fifth apart, chips falling back.
+			_thump_at(buf, 0.0, j.call(125.0), 40.0, j.call(0.16), 1.0)
+			_transient(buf, rng, j.call(0.004), 2600.0, 0.5)
+			_noise_band(buf, rng, 0.0, j.call(0.16), 200.0, 1900.0, 0.5)
+			_ring(buf, 0.02, j.call(147.0, 0.02), 0.26, 0.26)
+			_ring(buf, 0.03, j.call(220.0, 0.02), 0.2, 0.16)
+			_grains(buf, rng, 0.15, 0.6, 20, j.call(2100.0), 0.2)
+		"organ_draw":
+			# The sea drawing breath through the mouths: air pulled in, one low pipe starting to speak, rising.
+			_sweep_air(buf, rng, 0.0, 1.35, j.call(180.0), j.call(1300.0), 0.42)
+			_swell(buf, 0.1, 1.25, 0.88, j.call(98.0, 0.015), j.call(147.0, 0.015), 1.3, 0.3)
+			_swell(buf, 0.3, 1.05, 0.88, j.call(196.0, 0.015), j.call(294.0, 0.015), 1.3, 0.14)
+		"organ_blow":
+			# And letting it go: a great open chord with the wind roaring over it, dying as the breath runs out.
+			_sweep_air(buf, rng, 0.0, 2.0, j.call(1500.0), j.call(420.0), 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 120.0, 900.0, 0.35)
+			for k in 4:
+				var f: float = [73.5, 147.0, 220.0, 294.0][k]
+				_swell(buf, 0.0, 2.1, 0.12, j.call(f, 0.008), j.call(f * 0.985, 0.008), 1.0, [0.34, 0.26, 0.18, 0.1][k])
 		"gate_lock":
 			# The Drowned Gate's lock (step 441): eight bolts drawn one after another, quickening, then a deep brass boom.
 			for k in 8:

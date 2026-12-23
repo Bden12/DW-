@@ -272,6 +272,9 @@ with synthesis for weight, air and magic.
 - **The last batch** (`foley.EMERGE`: emergence, props, on-death, the per-type blows) went in at the user's word with no listening page.
   A tell's rhythm runs to its real length (`rise_crack` heaves at 1.0 s, `vent_rattle` peaks at 0.9 s). `urn_smash` is only clay now:
   what else used it breaks as `break_metal`, `break_flesh` or `break_stone`.
+- **The sieges** (`foley.SIEGE`, step 449, in at the user's word with no listening page): a ward no longer sounds like a status landing on you, and
+  fires quietly (`siege`, priority 1). `RotHeart.voice` swaps every Rotbloom sound for the Door Core's; the Rotbloom keeps its own.
+  Synthesis plus the recordings in the table below; nothing new was downloaded.
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
@@ -360,6 +363,13 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `hatch_crack` | pods split and the swarm spills out | a brittle split, a wet gush, small legs skittering off in bunches |
 | `mimic_breath` | a mimic breathing (faint, every 3.5 s within 10 m), and higher as it twitches | air drawn in, let go through a wooden box, a hinge creaking |
 | `water_jet` | a Tidepot's jet (and, lower, its splash ring and unfolding) | a hard spit, a hissing gush that narrows, a low surge, drips |
+| `siege_frost` / `siege_spark` / `siege_ember` / `siege_thorn` / `siege_sentinel` | a siege ward fires (step 449) | a soft glass note, frost running out / a tight snap and current / a coal bursting / roots creak, lash, grip / a crystal spear blow |
+| `choke_rot` / `choke_cables` | a ward is choked, by rot or in the lab by cables (step 449) | growth slapping over it, its note sagging / cables clamping, power browning out |
+| `fence_up` | a lane fence is raised (step 449) | a breaker, a hard ignition, a steady hum |
+| `drop_fall` / `drop_land` | a drop pod on its way down (1.5 s, `POD_WARN`) / landing (step 449) | a falling note under a roar closing in / iron into the ground, seal hissing, plates thrown down |
+| `core_rise` / `core_open` | the Door Core comes up or enters a phase / is stunned or laid open (step 449) | clamps, a turbine winding up, a lock / power falling away, plates, a clear bell: strike now |
+| `core_tell` / `core_blast` / `core_lash` / `core_beam` | its warning / a burst or ring / the cable / the sweeper (step 449) | two hard notes over a building charge / an electric thud / a cable tearing out / a hard held light |
+| `core_reboot` / `core_surge` / `core_cap` | the Reboot starts / lands / you break a capacitor or the relay coil (step 449) | relays climbing a ladder of notes / a deep wave of current, scrap stirring / glass and plate, the charge squealing out |
 | `break_metal` / `break_flesh` / `break_stone` | a lockdown post, module or robot core scrapped / a beast's sac bursting / a crumbling platform | buckling plate, a dying spark, bolts scattering / skin splitting, it empties, drops / a grinding crack, blocks tumbling |
 | `urn_smash` | an urn breaking under a blow | a clay pop, thick shards knocking about, a little brine |
 | `pot_gurgle` | a Tidepot waiting as an urn (faint, every 3.5 s within 10 m), its jet's tell and clam-up | fat bubbles and slopping water heard through a jar's own note |
@@ -429,6 +439,10 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `flame_take` | a carried flame taken from a lamp (step 441) | a gulp of air, a small warm note going up |
 | `flame_gutter` | a blow nearly putting it out (step 441) | two quick flaps of air |
 | `flame_out` | it goes out (step 441) | the air falling away, a wet hiss, one low note |
+| `pipe_groan` | basalt columns about to come up (step 446) | stone shuddering and ticking in its sockets, climbing |
+| `pipe_slam` | they come up (step 446) | a hard stone punch, two hollow pipes a fifth apart, chips |
+| `organ_draw` | the Basalt Organ breathing in (step 446) | air pulled in, a low pipe starting to speak, rising |
+| `organ_blow` | and out (step 446) | an open chord with the wind roaring over it, running out |
 | `iron_fly` | each piece of iron torn off the walls in the Pull (step 435) | a rivet's screech, weight cutting the air |
 | `lode_clang` | the lode catching on iron; a blow on it while it wears the iron (step 435) | a dead heavy knock, a bitter ring choked off |
 | `lamp_roll` | a great lamp rolling free (step 435) | three bounces on brass, a roll to rest |

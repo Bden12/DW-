@@ -150,7 +150,7 @@ trips, and a commander leads 40% of first packs. If new players still fall there
 5. **The menu pauses the game,** so the pointer and Pell's reminder have to work while paused, with mouse, keyboard and pad.
 6. **`quests_done` can hold the flags and `Goals` already reads it,** so no new save field is needed.
 7. **`test_compendium` checks every section.** The new one needs its own check: no page over 80 words, and every button name comes from the bindings.
-8. **GDD 03 says the parry window is 0.2 s; `Tuning.PARRY_WINDOW` is 0.28.** The page is out of date.
+8. **GDD 03 says the parry window is 0.2 s; `Tuning.PARRY_WINDOW` is 0.28.** The page is out of date. *(Fixed, step 450.)*
 
 ## 11. Rows
 One row, one session.
@@ -160,7 +160,7 @@ One row, one session.
 | T1 | **The dell's look:** map, crater, night into dawn. **Stop for the owner's OK on the renders** | new `scripts/opening/firstlight_dell.gd`, `world_look.gd` | `field-area` | unit, 3 renders |
 | T2 | **The star and the start:** the lines, the fall, coming up out of it, the way into camp, skip, quit, no save (needs T1) | new `scripts/opening/opening.gd`, `intro_sequence.gd`, `test_arena.gd` | `field-area` | unit, a bot that walks it through, `--smoke` |
 | T3 | **Pell and the two fights:** model, walking ahead, lines, lesson cards, waiting enemies (needs T2) | new `scripts/opening/lessons.gd`, `pell.gd`, `build_people.py`, `hud.gd`, `enemy.gd` | `creature-model`, `enemy-kind`, `ui-feature` | unit, the bot finishes every lesson, 2 renders |
-| T4 | **New players in the Compendium** (stands alone: helps every player today) | `compendium_text.gd`, `compendium_pages.gd`, `compendium.gd` | `ui-feature`, `menu-fit` | unit, one render |
+| T4 | ✅ step 450. **New players in the Compendium** (stands alone: helps every player today) | `compendium_text.gd`, `compendium_pages.gd`, `compendium.gd` | `ui-feature`, `menu-fit` | unit, one render |
 | T5 | **The armor, the boxes and the pointer** (needs T3, T4) | new `scripts/ui/tip_box.gd`, `menu_screen.gd`, `game_menus.gd`, `lessons.gd` | `ui-feature`, `menu-fit` | unit on pad and keyboard, 2 renders |
 | T6 | **The quiet camp** (stands alone): sleeping devices, First steps, the shorter first message | `frontier_camp.gd`, the device scripts, `goals.gd` | `ui-feature` | unit, `--smoke`, one render |
 | T7 | **The later cards,** and a Tips on / off option (needs T3) | `lessons.gd`, `option_rows.gd` | `ui-feature`, `settings-option` | unit |

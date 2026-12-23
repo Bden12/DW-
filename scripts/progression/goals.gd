@@ -130,6 +130,15 @@ static func all() -> Array:
 			{"shards": 1000}, true),
 		_g("strike_fast", "Double Shift", "Clear the Strike Floor in 20 minutes.", "clear_under",
 			&"strike_floor", 1200, {"shards": 1200}, true),
+		# Step 445 (PLAN-knellborn row K4)
+		_g("vesper", "Lights Out", "Defeat Vesper under the Orrery Citadel.", "count", &"vesper", 1,
+			{"shards": 2100}, true),
+		_g("vesper_bell", "Uncrowned Night", "Break the bell on Vesper's shoulders.", "count", &"vesper_bell", 1,
+			{"shards": 1100}, true),
+		_g("nadir_fast", "Straight Down", "Clear the Nadir in 20 minutes.", "clear_under",
+			&"nadir", 1200, {"shards": 1300}, true),
+		_g("whole_bell", "The Whole Bell", "Defeat all four Knellborn, in any order.", "count", &"whole_bell", 1,
+			{"shards": 3000, "relic": &"whole_bell"}, true),
 		# Step 340 (R4-24): the Zenith Sovereign and the Orrery Citadel's clears (hidden until met).
 		_g("zenith_sovereign", "Master of the Orrery", "Defeat the Zenith Sovereign.", "count", &"zenith_sovereign", 1,
 			{"shards": 1500}, true),

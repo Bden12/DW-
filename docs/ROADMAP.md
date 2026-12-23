@@ -29,8 +29,8 @@ Mythic uniques, mythic names and the Blightwell's pages. Steps 410 and 418-420 a
 Step 407 measured the Fault ceiling: about tier 10 for a finished build, not 40 (GDD 09). **Built since** (steps 425-447, [PLAN-faults-2.md](PLAN-faults-2.md)):
 more Fault Wardens, Delta chips with levels, the weekly Fault, run codes and a records page.
 
-**In work, 23 Dec 2026 (steps 427, 434, 438): second floors from Hard up** ([PLAN-knellborn.md](PLAN-knellborn.md)). A stair opens under a dungeon when its boss falls, down to a harder floor with three
-puzzles and a Knellborn. The Sunken Belfry (under the Spire) with Tolmarrow, the Wether Barrow (under the Hollow) with Bellwether and the Strike Floor (under the Crucible) with Klaxon are built; area 4 follows.
+**Built, 23 Dec 2026 (steps 427, 434, 438, 445): second floors from Hard up** ([PLAN-knellborn.md](PLAN-knellborn.md)). A stair opens under a dungeon when its boss falls, down to a harder floor with three
+puzzles and a Knellborn. The Sunken Belfry (under the Spire) with Tolmarrow, the Wether Barrow (under the Hollow) with Bellwether, the Strike Floor (under the Crucible) with Klaxon and the Nadir (under the Orrery Citadel) with Vesper; beat all four for The Whole Bell. **Next:** row K5, the Knellborn in Faults, Distorted and Overload runs.
 
 **Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),
 two Zelda-style tools (Starhook, Sunlens), three Royal sanctums (Sun, Moon, Star) each with a Royal Celestial boss, and the
@@ -270,7 +270,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 15. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
     scaling and loot. *Marrow, his upgrades, glowseeds and blast caps are built (step 409), glowmoss and depth scaling too (step 413).*
 16. **The Drowned Gate and the Lode Warden:** *built (the boss and its hall, step 435; the dungeon that leads to it, step 441)*.
-    Next: the endless, ranked Deep its win opens.
+17. **The endless Deep:** *built (step 446)*: the chart goes on below the Gate without end, a fourth biome (the Basalt Organ) with its two hazards, and your deepest lampstead on the Records page.
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
 **Built (steps 121-157; [PLAN-region2.md](PLAN-region2.md)), ahead of Phase 4:** region 2 opens through the

@@ -58,7 +58,7 @@ func prepare(p_map: Dictionary) -> void:
 	rock = DeepRock.new(layout)
 	_build_road()
 	if biome == &"":
-		biome = DeepBiome.at(map.get("depth", 1))
+		biome = map.get("biome", DeepBiome.at(map.get("depth", 1)))
 	hazards = DeepHazards.place(self)
 
 
@@ -88,6 +88,7 @@ func _build_ground() -> void:
 	road.get_baked_length()      # baked here, so the worker only reads it
 	var img: Array[Image] = [null]
 	var job := WorkerThreadPool.add_task(func() -> void: img[0] = rock.mask(road, pools))
+	rock.pipes = biome == DeepBiome.BASALT
 	var strips := rock.build(map.seed, BAND)
 	WorkerThreadPool.wait_for_task_completion(job)
 	var b := layout.bounds()

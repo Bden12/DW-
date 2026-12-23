@@ -100,7 +100,7 @@ func raise() -> bool:
 	raises += 1
 	_set_solid(true)
 	if is_inside_tree():
-		Sfx.play("plinth_upgrade", global_position + Vector3(0, 1.5, 0), -2.0, 1.2)
+		Sfx.play("fence_up", global_position + Vector3(0, 1.5, 0), -2.0)
 	raised.emit()
 	return true
 

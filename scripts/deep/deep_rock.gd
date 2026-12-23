@@ -13,6 +13,10 @@ const TALL := 3.5            # the face's height on the far side of a room
 const LOW := 1.5             # and on the camera's side, so it never hides the floor behind it
 const MASK_RES := 0.5        # metres per mask pixel
 const FAR := 99.0
+const PIPE := 0.62           # the Basalt Organ (step 446): the skin is six-sided columns this wide (corner to middle), on the floor shader's grid
+const CHAMFER := 0.06
+
+var pipes := false           # set before `build`: columns instead of one skin
 
 var layout: TileLayout
 var _skin := PackedFloat32Array()             # the built skin's heights, STEP apart
@@ -113,6 +117,8 @@ func build(seed_value: int, band: int) -> Array[ArrayMesh]:
 			h += n.get_noise_2d(x * 3.7 + 90.0, z * 3.7) * 0.28 * u
 			hs[j * nx + i] = h
 	_skin = hs
+	if pipes:
+		return _build_pipes(b, nx, nz, ds, band, seed_value)
 	var out: Array[ArrayMesh] = []
 	var step := int(band * TileLayout.CELL / STEP)
 	var from := 0
@@ -122,6 +128,105 @@ func build(seed_value: int, band: int) -> Array[ArrayMesh]:
 			out.append(m)
 		from += step
 	return out
+
+
+## The middles of the six-sided cells inside `b`: two square lattices, one in the gaps of the other (deep_marks' `hex` finds the same).
+static func pipe_cells(b: Rect2) -> PackedVector2Array:
+	var s := Vector2(sqrt(3.0) * PIPE, 3.0 * PIPE)
+	var out := PackedVector2Array()
+	for half: float in [0.0, 0.5]:
+		for j in range(floori(b.position.y / s.y), ceili(b.end.y / s.y) + 1):
+			for i in range(floori(b.position.x / s.x), ceili(b.end.x / s.x) + 1):
+				var c := Vector2((i + half) * s.x, (j + half) * s.y)
+				if b.has_point(c):
+					out.append(c)
+	return out
+
+
+## The same cave in columns: each stands as high as the skin would, in steps, its top chamfered where you come near it.
+func _build_pipes(b: Rect2, nx: int, nz: int, ds: PackedFloat32Array, band: int, seed_value: int) -> Array[ArrayMesh]:
+	var smooth := _skin.duplicate()
+	var tall := {}                       # cell middle, rounded to cm -> height
+	var key := func(c: Vector2) -> Vector2i: return Vector2i(roundi(c.x * 100.0), roundi(c.y * 100.0))
+	var cells := pipe_cells(b)
+	for c in cells:
+		var k := clampi(roundi((c.y - b.position.y) / STEP), 0, nz - 1) * nx + clampi(roundi((c.x - b.position.x) / STEP), 0, nx - 1)
+		if ds[k] < 0.22 or ds[k] > REACH:      # its near corners then reach about the cell's edge, where the wall is
+			continue
+		var luck := (absi(hash([seed_value, key.call(c)])) % 1000) / 999.0
+		var h: float = maxf(smooth[k], 0.25)
+		if ds[k] < 1.3 and luck < 0.34:      # a broken one here and there at the foot: a step, not a wall
+			h *= 0.25 + luck
+		h = maxf(roundf(h / 0.34) * 0.34, 0.34) + (luck - 0.5) * 0.24
+		tall[key.call(c)] = h
+	_skin.fill(-0.4)
+	for j in nz:                         # what `height` answers with: the column over each point
+		for i in nx:
+			var p := Vector2(b.position.x + i * STEP, b.position.y + j * STEP)
+			_skin[j * nx + i] = tall.get(key.call(pipe_at(p)), -0.4)
+	var bands := {}
+	for c in cells:
+		var h: float = tall.get(key.call(c), -1.0)
+		if h > 0.0:
+			var row := int((c.y - b.position.y) / (band * TileLayout.CELL))
+			if not bands.has(row):
+				bands[row] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "i": PackedInt32Array()}
+			_pipe(bands[row], c, h, tall, key, (absi(hash([key.call(c), 3])) % 1000) / 999.0)
+	var out: Array[ArrayMesh] = []
+	for row in bands:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = bands[row].v
+		arr[Mesh.ARRAY_NORMAL] = bands[row].n
+		arr[Mesh.ARRAY_COLOR] = bands[row].c
+		arr[Mesh.ARRAY_INDEX] = bands[row].i
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.append(m)
+	return out
+
+
+## The middle of the cell `p` is in.
+static func pipe_at(p: Vector2) -> Vector2:
+	var s := Vector2(sqrt(3.0) * PIPE, 3.0 * PIPE)
+	var a := (p / s).round() * s
+	var c := ((p / s - Vector2.ONE * 0.5).round() + Vector2.ONE * 0.5) * s
+	return a if p.distance_squared_to(a) < p.distance_squared_to(c) else c
+
+
+## One column: its top, a chamfer round it, and the sides that show. Colour: r its own number, g how high up its side (0 foot, 1 top).
+func _pipe(o: Dictionary, c: Vector2, h: float, tall: Dictionary, key: Callable, tone: float) -> void:
+	var quad := func(a: Vector3, e: Vector3, f: Vector3, d: Vector3, n: Vector3, low: float) -> void:
+		var at: int = o.v.size()
+		for p: Vector3 in [a, e, f, d]:
+			o.v.append(p)
+			o.n.append(n)
+		o.c.append_array([Color(tone, 1, 0), Color(tone, 1, 0), Color(tone, low, 0), Color(tone, low, 0)])
+		o.i.append_array([at, at + 2, at + 1, at, at + 3, at + 2])
+	var r := PIPE * 0.975
+	var rim := PackedVector2Array()
+	for k in 6:
+		rim.append(Vector2.from_angle(deg_to_rad(60.0 * k - 30.0)))      # corners either side of the side facing 60 k degrees
+	var from: int = o.v.size()
+	for k in 6:
+		var q := c + rim[k] * (r - CHAMFER)
+		o.v.append(Vector3(q.x, h, q.y))
+		o.n.append(Vector3.UP)
+		o.c.append(Color(tone, 1, 1))
+	for k in range(1, 5):
+		o.i.append_array([from, from + k, from + k + 1])
+	for k in 6:
+		var out := Vector2.from_angle(deg_to_rad(60.0 * k))
+		var a := c + rim[k] * r
+		var e := c + rim[(k + 1) % 6] * r
+		var ia := c + rim[k] * (r - CHAMFER)
+		var ie := c + rim[(k + 1) % 6] * (r - CHAMFER)
+		var next: float = tall.get(key.call(pipe_at(c + out * PIPE * sqrt(3.0))), 0.0)
+		if next >= h:
+			continue
+		var foot := maxf(next - 0.1, -0.2)
+		quad.call(Vector3(ia.x, h, ia.y), Vector3(ie.x, h, ie.y), Vector3(e.x, h - CHAMFER, e.y), Vector3(a.x, h - CHAMFER, a.y), Vector3(out.x, 1.0, out.y).normalized(), 1.0)
+		quad.call(Vector3(a.x, h - CHAMFER, a.y), Vector3(e.x, h - CHAMFER, e.y), Vector3(e.x, foot, e.y), Vector3(a.x, foot, a.y), Vector3(out.x, 0.0, out.y), 0.0)
 
 
 ## How high the rock stands at (x, z), once built (below 0 on open floor).

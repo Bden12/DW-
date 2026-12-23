@@ -13,10 +13,16 @@ const CRYSTAL := &"crystal"
 const SPORES := &"spores"
 const ROCKS := &"rocks"
 
-const PAIR := {DeepBiome.WORKINGS: [GEYSER, MIRE], DeepBiome.CRYSTAL: [SHOCK, CRYSTAL], DeepBiome.FOSSIL: [SPORES, ROCKS]}
+const PIPES := &"pipes"
+const BREATH := &"breath"
+
+const PAIR := {DeepBiome.BASALT: [PIPES, BREATH], DeepBiome.WORKINGS: [GEYSER, MIRE], DeepBiome.CRYSTAL: [SHOCK, CRYSTAL], DeepBiome.FOSSIL: [SPORES, ROCKS]}
 ## How far from its middle each reaches, sideways and along its run (m).
 const REACH := {GEYSER: Vector2(1.8, 1.8), MIRE: Vector2(2.9, 2.2), SHOCK: Vector2(1.3, 3.9), CRYSTAL: Vector2(2.2, 2.2),
-	SPORES: Vector2(2.5, 2.5), ROCKS: Vector2(1.6, 4.1)}
+	SPORES: Vector2(2.5, 2.5), ROCKS: Vector2(1.6, 4.1),
+	PIPES: Vector2(1.7, 4.1), BREATH: Vector2(1.6, 4.2)}
+const STRAY := 17                 # from this depth a cave also has one hazard that belongs to another biome (step 446)
+const LEAST := 3
 const PANELS := 3                 # a shock run: this many plates, live one after another
 const PANEL := 2.6
 const ROAD := 3.0                 # metres either side of the road's middle that stay clear: room to walk beside the beetle
@@ -42,20 +48,39 @@ static func place(seg: DeepSegment) -> Array[Dictionary]:
 	rng.seed = hash([seg.map.seed, "hazards"])
 	var pair: Array = PAIR[seg.biome]
 	var turn := rng.randi() % 2
-	for i in count(seg.map):
-		var what: StringName = pair[(i + turn) % 2]
-		for t in TRIES:
-			var on := rng.randf() * seg.road.get_baked_length()
-			var way := seg.road.sample_baked(minf(on + 1.0, seg.road.get_baked_length())) - seg.road.sample_baked(maxf(on - 1.0, 0.0))
-			var at := seg.road.sample_baked(on) + Vector3(way.z, 0, -way.x).normalized() * rng.randf_range(ROAD + 1.3, FAR) * (1.0 if rng.randf() < 0.5 else -1.0)
-			at.y = 0.0
-			var along := (PI / 2.0) * (rng.randi() % 2)      # plates and pools lie square to the map
-			if what == ROCKS:
-				along = rng.randf() * PI
-			if _fits(seg, what, at, along, out):
-				out.append({"what": what, "at": at, "along": along, "offset": rng.randf() * 3.0})
+	if int(seg.map.depth) >= STRAY:      # first, so there is room for it; one kind after another till one fits
+		var others: Array = []
+		for b: StringName in PAIR:
+			if b != seg.biome:
+				others.append_array(PAIR[b].filter(func(w: StringName) -> bool: return w != MIRE or not DeepBiome.is_dry(seg.biome)))
+		while not others.is_empty():
+			if _lay(seg, others.pop_at(rng.randi() % others.size()), rng, out):
 				break
+	for i in count(seg.map):
+		_lay(seg, pair[(i + turn) % 2], rng, out)
+	for i in 4:      # a cramped cave gets another go at both, so none goes without
+		if out.size() < LEAST:
+			_lay(seg, pair[i % 2], rng, out)
 	return out
+
+
+## Finds one `what` a place and adds it to `out`. False if there is none.
+static func _lay(seg: DeepSegment, what: StringName, rng: RandomNumberGenerator, out: Array[Dictionary]) -> bool:
+	for t in TRIES:
+		var on := rng.randf() * seg.road.get_baked_length()
+		var way := seg.road.sample_baked(minf(on + 1.0, seg.road.get_baked_length())) - seg.road.sample_baked(maxf(on - 1.0, 0.0))
+		var at := seg.road.sample_baked(on) + Vector3(way.z, 0, -way.x).normalized() * rng.randf_range(ROAD + 1.3, FAR) * (1.0 if rng.randf() < 0.5 else -1.0)
+		at.y = 0.0
+		var along := (PI / 2.0) * (rng.randi() % 2)      # plates and pools lie square to the map
+		if what in [ROCKS, PIPES]:
+			along = rng.randf() * PI
+		elif what == BREATH:      # it blows away from the road: what it costs you is the light
+			var off := at - seg.road.sample_baked(on)
+			along = snappedf(atan2(off.x, off.z), PI / 2.0)
+		if _fits(seg, what, at, along, out):
+			out.append({"what": what, "at": at, "along": along, "offset": rng.randf() * 3.0})
+			return true
+	return false
 
 
 ## The spots a hazard covers, to its edge: its middle, and points round it.
@@ -68,12 +93,19 @@ static func rim(what: StringName, at: Vector3, along: float) -> Array[Vector3]:
 	return out
 
 
+## How far `p` is from the sides of a hazard that reaches `r` from `at` (0 inside).
+static func _off(p: Vector3, at: Vector3, along: float, r: Vector2) -> float:
+	var q := (p - at).rotated(Vector3.UP, -along)
+	return Vector2(maxf(absf(q.x) - r.x, 0.0), maxf(absf(q.z) - r.y, 0.0)).length()
+
+
 static func _fits(seg: DeepSegment, what: StringName, at: Vector3, along: float, others: Array[Dictionary]) -> bool:
 	if seg.rock.edge_distance(at.x, at.z) > -1.5:
 		return false
 	var r: Vector2 = REACH[what]
 	var wide := maxf(r.x, r.y)
-	var clear := func(p: Vector3, gap: float) -> bool: return at.distance_to(p) > wide + gap
+	var lane := what in [PIPES, BREATH]      # long and thin: measured from its sides, or a narrow cave would have none (step 446)
+	var clear := func(p: Vector3, gap: float) -> bool: return _off(p, at, along, r) > gap if lane else at.distance_to(p) > wide + gap
 	if not clear.call(seg.place(seg.map.arrive), KEEP.arrive) or not clear.call(seg.place(seg.map.stead), KEEP.stead):
 		return false
 	for s: Vector2 in seg.map.stops:
@@ -86,6 +118,11 @@ static func _fits(seg: DeepSegment, what: StringName, at: Vector3, along: float,
 		if not clear.call(seg.place(c), KEEP.chest):
 			return false
 	for o in others:
+		if lane:
+			if rim(o.what, o.at, o.along).any(func(p: Vector3) -> bool: return _off(p, at, along, r) < APART) \
+					or rim(what, at, along).any(func(p: Vector3) -> bool: return _off(p, o.at, o.along, REACH[o.what]) < APART):
+				return false
+			continue
 		if at.distance_to(o.at) < wide + maxf(REACH[o.what].x, REACH[o.what].y) + APART:
 			return false
 	for p in rim(what, at, along):
@@ -117,6 +154,10 @@ static func build(h: Dictionary, mode: Enums.Mode = Enums.Mode.NORMAL, overload:
 			out.append(DeepFall.make(DeepFall.Kind.CRYSTAL, h.at, 0.0, h.offset, mode, overload))
 		ROCKS:
 			out.append(DeepFall.make(DeepFall.Kind.ROCK, h.at, h.along, h.offset, mode, overload))
+		PIPES:
+			out.append(DeepFall.make(DeepFall.Kind.PIPES, h.at, h.along, h.offset, mode, overload))
+		BREATH:
+			out.append(DeepBreath.lane(h.at, h.along, h.offset, mode, overload))
 	for n in out:
 		if n is FloorHazard:
 			(n as FloorHazard).tag = &"deep"      # nothing spreads or borrows these (they would land on the road)

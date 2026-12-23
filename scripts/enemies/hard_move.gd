@@ -38,6 +38,8 @@ const DATA := {
 		"clips": ["be_rear", "be_hook", "be_ready"]},
 	"Klaxon": {"shape": HardStrike.Shape.RINGS, "name": "Alarm!", "element": Enums.Element.NEUTRAL, "col": Color(0.55, 0.85, 1.0),
 		"clips": ["kx_ring", "kx_toll", "kx_ready"], "reach": 20.0},
+	"Vesper": {"shape": HardStrike.Shape.WEDGE, "name": "Nightfall!", "element": Enums.Element.NEUTRAL, "col": Color(0.72, 0.88, 1.0),
+		"clips": ["vs_call", "vs_cut", "vs_ready"], "reach": 18.0},
 	"Zenith Sovereign": {"shape": HardStrike.Shape.LANES, "name": "Zenith cross!", "element": Enums.Element.NEUTRAL, "col": Color(1.0, 0.92, 0.6),
 		"clips": ["zv_raise", "zv_strike", "zv_ready"], "step": 2},
 }
