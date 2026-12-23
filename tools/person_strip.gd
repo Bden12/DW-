@@ -1,7 +1,7 @@
 extends SceneTree
 ## Filmstrips of people (step 301): one row per move, eight moments across it, so you can judge the motion.
 ##   tools/sh/render.sh person_strip <out_dir> <id> [move ...]     (no moves = stands, hello, talk and every idle)
-## Writes <out_dir>/<id>.png. "stand" shows 16 s of just standing; "turn" walks a player round them.
+## Writes <out_dir>/<id>.png. "stand" shows 16 s of just standing; "turn" walks a player round them; "walk" is one stride, from the side.
 
 const PANEL := Vector2i(170, 300)
 const FRAMES := 8
@@ -15,6 +15,7 @@ var sheet: Image
 var row := 0
 var col := -1
 var walker: Node3D
+var cam: Camera3D
 var wait := 0
 
 
@@ -46,7 +47,7 @@ func _initialize() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45, 150, 0)
 	vp.add_child(sun)
-	var cam := Camera3D.new()
+	cam = Camera3D.new()
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 2.25
@@ -70,8 +71,21 @@ func _start() -> void:
 	m._idle_left = 1e9
 	m._stand_left = 2.0 if moves[row] == "stand" else 1e9
 	m.settle(2.0)
+	cam.look_at_from_position(Vector3(2.2, 2.4, -5.5), Vector3(0, 0.98, 0))
+	if moves[row] == "walk":
+		m._seen = null
+		_stroll(1.5)
+		return
 	if not moves[row] in ["stand", "turn"]:
 		m.trigger(moves[row], 3.0 if moves[row] == "talk" else -1.0)
+
+
+## Moves them on at Pell's pace, the camera beside them.
+func _stroll(seconds: float) -> void:
+	for i in int(seconds * 60.0):
+		m.position.z -= 2.7 / 60.0
+		m._pose_body(1.0 / 60.0)
+	cam.look_at_from_position(m.position + Vector3(5.5, 1.6, -0.6), m.position + Vector3(0, 0.98, 0))
 
 
 func _process(_d: float) -> bool:
@@ -95,6 +109,10 @@ func _process(_d: float) -> bool:
 	col += 1
 	var span := 16.0 if moves[row] == "stand" else (6.0 if moves[row] == "turn" else maxf(m._action_len, 3.0 if moves[row] == "talk" else 0.5))
 	var t := 0.0
+	if moves[row] == "walk":
+		_stroll(0.075)
+		wait = 3
+		return false
 	while t < span / FRAMES:
 		if moves[row] == "turn":
 			walker.position = Vector3(0, 0, -3).rotated(Vector3.UP, (m._t - 2.5) / span * 3.6)

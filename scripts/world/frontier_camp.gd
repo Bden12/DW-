@@ -71,7 +71,7 @@ const TOWERS := [
 	[Vector3(-43, 0, -10), Vector3(4.5, 8, 5)], [Vector3(43, 0, -6), Vector3(4.5, 8, 4.5)],
 ]
 ## Who is passing through: [model, name, place, its companion's index, lines per camp stage]. Pairs
-## face each other; the first of a pair starts the talking.
+## face each other; the first of a pair starts the talking. A companion of -1: alone, looking up the walkway you come down.
 const FOLK := [
 	[&"scout_wren", "Wren", Vector3(-3.6, 0, -2.4), 1, [
 		["The table draws what our scouts have walked. The tall spike is the Drowned Spire.", "Out past the portal it is all meadow and salt water. Keep to the track until you know the packs."],
@@ -89,6 +89,10 @@ const FOLK := [
 		["Off duty. If something growls, ask Wren.", "Those drones have dropped one crate this month. It was mine."],
 		["Off duty, and celebrating. The Spire has been a thorn in us for years."],
 		["I used to guard this camp. Now I think you do."]]],
+	[&"pell", "Pell", Vector3(4, 0, -6), -1, [   # step 469: saw you land (scripts/opening)
+		["I told them all I saw you land. Nobody believes the part where you stood up.", "The Shardkeeper tends the spring, right at the south end. Go and say hello."],
+		["The Spire went quiet and the moon-caps opened all at once. That was you, wasn't it?", "I still go up to the dell before dawn. No one else has stood up yet."],
+		["When I tell it now, they all say they believed me from the start."]]],
 ]
 
 var vendors: Array[Vendor] = []
@@ -708,14 +712,15 @@ func _build_folk() -> void:
 		n.display_name = f[1]
 		n.lines_at = f[4]
 		n.position = ORIGIN + f[2]
-		var to: Vector3 = FOLK[f[3]][2] - f[2]
+		var to: Vector3 = FOLK[f[3]][2] - f[2] if f[3] >= 0 else Vector3.FORWARD
 		n.rotation.y = atan2(-to.x, -to.z)
 		n.spoke.connect(func(who: Npc, text: String): folk_spoke.emit("%s: %s" % [who.display_name, text]))
 		add_child(n)
 		folk.append(n)
 	for i in FOLK.size():
-		folk[i].partner = folk[FOLK[i][3]]
-		folk[i].leads = i % 2 == 0
+		if FOLK[i][3] >= 0:
+			folk[i].partner = folk[FOLK[i][3]]
+			folk[i].leads = i % 2 == 0
 
 
 ## What the camp gains (GDD 21 C5). Stage 1, the Spire cleared: its banner on the north wall and the

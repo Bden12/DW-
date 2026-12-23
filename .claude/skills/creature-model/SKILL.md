@@ -49,6 +49,7 @@ People do not use the creature rig: one skinned mesh each, on a 45-bone skeleton
 | Stands, fidgets, greetings | `scripts/visuals/person_moves.gd` (data: poses as hand positions from the chest joint) |
 | The animator | `scripts/visuals/person_model.gd`: leg and arm IK, weight shifts, breathing, gaze, blinking, stepping turns, cloth springs |
 
+- People walk by themselves when their owner moves them (step 469, `PersonModel._walk_feet`; sheet: `person_strip <dir> <id> walk`). No `BLENDER` found in a worktree: `export BLENDER=/d/CLAUDESF/blender/blender-5.3.1-windows-x64/blender.exe`.
 - A new person = a builder + `PersonMoves.PEOPLE` row + `ModelLibrary.NPC_IDS`; `test_people` holds one mesh, 6-22k triangles, known channels.
 - Colour is baked per vertex (alpha = glow, UV = roughness/metal), so everyone shares `person.tres`: one draw each.
 - Heads are modelled life-size, then enlarged and lowered at the end (`HEAD_SIZE`, `HEAD_DROP`), hats and hair with them. Judge hands-to-face moves on the filmstrip, not from the numbers.

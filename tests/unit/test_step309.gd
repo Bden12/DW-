@@ -22,9 +22,10 @@ func test_people_stand_in_pairs_with_room_round_them() -> void:
 	eq(camp.folk.size(), FrontierCamp.FOLK.size(), "everyone is in camp")
 	for f in camp.folk:
 		check(f.person != null, "%s has a body" % f.display_name)
-		check(f.partner != null and f.partner.partner == f and f.partner.leads != f.leads, "%s talks with one other" % f.display_name)
-		var d := f.position.distance_to(f.partner.position)
-		check(d > 0.9 and d < 2.5, "%s stands beside their companion (%.1f m)" % [f.display_name, d])
+		if f.display_name != "Pell":   # step 469: Pell stands alone, waiting for you
+			check(f.partner != null and f.partner.partner == f and f.partner.leads != f.leads, "%s talks with one other" % f.display_name)
+			var d := f.position.distance_to(f.partner.position)
+			check(d > 0.9 and d < 2.5, "%s stands beside their companion (%.1f m)" % [f.display_name, d])
 		# You must always be able to reach a stall without someone's prompt in the way.
 		for v in camp.vendors:
 			check(f.position.distance_to(v.position) > 4.0, "%s is clear of %s" % [f.display_name, v.vendor_id])

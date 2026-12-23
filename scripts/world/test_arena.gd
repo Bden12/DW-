@@ -2203,6 +2203,7 @@ func _first_arrival() -> void:
 
 ## Nobody is lost here: you wake where the star did.
 func _fall_in_dell() -> void:
+	opening.lessons.fallen()
 	hud.banner("Not yet.")
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func():
 		_respawning = false
