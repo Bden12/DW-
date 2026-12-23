@@ -18,7 +18,6 @@
 | The opening: the watch test | PLAN-first-ten T8 |
 | The Deep: its balance pass (the Wickgulper on a Nightmare kit; Nightmare's level floor falls with depth) | GDD 20 |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
-| The last quest chapter and the ending are built (step 479); its lines wait for the owner's read | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
 | Second starter, co-op, Steam release | Phases 5 and 6 |
 

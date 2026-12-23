@@ -526,7 +526,7 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 ---
 
 ### Built (step 479): the Skyreach's story and the ending, "The Hand That Held the Sky"
-`QuestLog.CHAPTERS`, fourth and last row. **The lines are proposals until the owner has read them.**
+`QuestLog.CHAPTERS`, fourth and last row. The owner approved the lines and the ending (23 Dec 2026).
 
 | Step | Done when |
 |---|---|
