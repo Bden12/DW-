@@ -96,6 +96,13 @@ static func enemy_clips(id: StringName) -> Array:
 				["borrow", [[0.0, "zv_cast", 1.4], [1.4, "zv_strike", 0.6], [2.0, "zv_lock", 3.0], [5.0, "zv_recover", 0.5]], []],
 				["topple", [[0.0, "zv_topple", 2.0]], []],
 				["roar", [[0.0, "zv_roar", 1.8]], []]]
+		&"tolmarrow":
+			c = [["slam", [[0.0, "tm_raise", 0.95], [0.95, "tm_slam", 0.4], [1.35, "tm_stuck", 2.6], [3.95, "tm_up", 0.5]], []],
+				["roll", [[0.0, "tm_tuck", 1.0], [1.0, "tm_flail", 3.0], [4.0, "tm_up", 0.5]], []],
+				["knell", [[0.0, "tm_tuck", 1.6], [1.6, "tm_toll", 2.4]], []],
+				["call", [[0.0, "tm_call", 1.2], [1.2, "tm_ready", 1.0]], []],
+				["walk", [[0.0, "tm_ready", 2.0]], [[0.0, 3.0]]],
+				["roar", [[0.0, "tm_roar", 1.6]], []]]
 		&"astrarch":
 			c = [["starfall", [[0.0, "as_starfall", 1.2], [1.2, "as_stamp", 0.6], [1.8, "as_kneel", 2.0], [3.8, "as_recover", 0.5]], []],
 				["lines", [[0.0, "as_lines", 4.7], [4.7, "as_recover", 0.5]], []],

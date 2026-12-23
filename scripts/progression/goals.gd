@@ -102,6 +102,15 @@ static func all() -> Array:
 			{"shards": 800}, true),
 		_g("astrarch_crown", "Crownless", "Shatter the Astrarch's antler crown.", "count", &"astrarch_crown", 1,
 			{"shards": 450}, true),
+		# Step 427 (PLAN-knellborn): the Knellborn and the second floors (hidden until met).
+		_g("tolmarrow", "The Drowned Bell", "Defeat Tolmarrow under the Drowned Spire.", "count", &"tolmarrow", 1,
+			{"shards": 1500}, true),
+		_g("tolmarrow_bell", "Cracked", "Break the bell on Tolmarrow's back.", "count", &"tolmarrow_bell", 1,
+			{"shards": 800}, true),
+		_g("knell_broken", "Silenced", "Break a Knell before its third toll.", "count", &"knell_broken", 1,
+			{"shards": 600}, true),
+		_g("belfry_fast", "Before the Water Rises", "Clear the Sunken Belfry in 16 minutes.", "clear_under",
+			&"sunken_belfry", 960, {"shards": 1000}, true),
 		# Step 340 (R4-24): the Zenith Sovereign and the Orrery Citadel's clears (hidden until met).
 		_g("zenith_sovereign", "Master of the Orrery", "Defeat the Zenith Sovereign.", "count", &"zenith_sovereign", 1,
 			{"shards": 1500}, true),

@@ -104,6 +104,8 @@ func test_every_slot2_relic_fires() -> void:
 				ok = _fire_until(pc, r, ctx, func(): return e.statuses.has(st))
 			"chain_status":
 				ok = _fire_until(pc, r, ctx, func(): return other.statuses.has(int(r.rule.effect.status)))
+			"nova":
+				ok = _fire_until(pc, r, ctx, func(): return other.hp < other.max_hp and other.statuses.has(int(r.rule.effect.status)))
 			"reaction_blast":
 				ok = _fire_until(pc, r, ctx, func(): return e.hp < e.max_hp)
 			"scrap_wreck":

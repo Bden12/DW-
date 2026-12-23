@@ -267,6 +267,9 @@ func _build_camp() -> void:
 	camp.fault_gate.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_fault(menu, p, self))
+	camp.shaft.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_chart(menu, p, self))
 
 
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
@@ -312,6 +315,8 @@ func zone_band(m: int = -1) -> Vector2i:
 ## A region with several dungeons (region 4, step 324): which one is built next (`DungeonDef.key`: sun, moon, star,
 ## citadel). Set it before `build_dungeon` / `travel_to_region`; "" means the region's one dungeon (regions 1-3).
 var dungeon_key := ""
+## The entry level a second floor takes over from the one above (step 427, UnderTrip); 0: the player's own.
+var carry_level := 0
 
 
 ## The DungeonDef the key names in the current region (null for a one-dungeon region or no key).
@@ -552,6 +557,9 @@ func _on_gate_requested(p: PlayerController) -> void:
 	if in_fault():
 		hud.message("The Gate Disk can't open here. Leave through the way out, or from the menu.", 4.0)
 		return
+	if is_instance_valid(dungeon) and dungeon is UnderFloor:
+		hud.message("The Gate Disk can't open this deep. The way out leads to camp.", 4.0)
+		return
 	if region == &"" or not is_instance_valid(dungeon):
 		hud.message("You're already in camp.", 3.0)
 		return
@@ -584,7 +592,7 @@ func _refresh_gate_portal() -> void:
 	gate_portal.prompt_text = "go back through the Gate"
 	gate_portal.tint = UiStyle.AQUA
 	camp.add_child(gate_portal)
-	gate_portal.position = CAMP_SPAWN + Vector3(4.0, 0.0, 1.5)
+	gate_portal.position = CAMP_SPAWN + Vector3(7.5, 0.0, 0.0)   # clear of the stair, the portal and the shaft
 	gate_portal.used.connect(_on_gate_portal_used)
 
 
@@ -742,7 +750,9 @@ func build_field() -> void:
 	var gate_stone := current_def().gate_stone
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(gate_stone)
 	var records_id := current_def().records_id
-	field.waystone.plaque = func() -> String: return Records.line(progress, records_id)
+	var lower := current_def().lower   # step 427: the floor under it, once you have cleared that too
+	field.waystone.plaque = func() -> String: return Records.line(progress, records_id) + ("\n%s: %s" % [lower.name, Records.line(progress, lower.records_id)]
+		if lower != null and progress.dungeon_records.has(lower.records_id) else "")
 	field.waystone.refresh()
 	for w in field.extra_waystones:
 		var stone := w
@@ -813,6 +823,8 @@ func build_dungeon() -> void:
 		dungeon.queue_free()
 		for e in get_tree().get_nodes_in_group("enemies"):
 			e.remove_from_group("enemies")
+	if dungeon_key == UnderTrip.KEY:
+		dungeon_key = ""   # a rebuilt region starts at its upper floor
 	build_field()
 	if current_dungeon_script() == null:   # a region whose dungeon is not built yet (field only)
 		dungeon = null
@@ -847,9 +859,12 @@ func _make_dungeon() -> void:
 	var built_band := current_def().dungeon_band_for_key(dungeon_key, dungeon.mode)
 	dungeon.zone_min = built_band.x
 	dungeon.zone_max = built_band.y
-	dungeon.entry_level = Difficulty.entry_level(progress.level, dungeon.mode)
+	dungeon.entry_level = carry_level if carry_level > 0 else Difficulty.entry_level(progress.level, dungeon.mode)
+	carry_level = 0
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
+	if dungeon is UnderFloor:
+		UnderTrip.made(self, dungeon)
 	dungeon.room_sealed.connect(_on_room_sealed)
 	dungeon.room_cleared.connect(_on_room_cleared)
 	dungeon.enemy_spawned.connect(_track_enemy)
@@ -904,7 +919,7 @@ func _make_dungeon() -> void:
 			return
 		menu.footer = Callable()
 		menu.ask(question, "", "Yes", "Not yet", func(): _place(p, at)))
-	dungeon.exit_requested.connect(ask_leave_dungeon)
+	dungeon.exit_requested.connect(func(p): UnderTrip.ask_leave(self, p) if dungeon is UnderFloor else ask_leave_dungeon(p))
 	if dungeon.events:
 		var ev_host := dungeon.events
 		ev_host.event_started.connect(func(_k, text, _at): hud.message(text, 6.0))
@@ -1282,6 +1297,8 @@ func _timer_text() -> String:
 		heading = "%s (Overload %d)" % [title, dungeon.overload]
 	if is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING:
 		var line := "%s  %s\nBest %s" % [heading, DungeonRun.format_time(dungeon.run.elapsed), best]
+		if dungeon is UnderFloor and (dungeon as UnderFloor).status_text() != "":
+			line += "\n" + (dungeon as UnderFloor).status_text()
 		if dungeon.distortion:
 			line += "\n" + dungeon.distortion.short_line()
 		return line
@@ -1501,7 +1518,9 @@ func _track_enemy(e: Enemy) -> void:
 		e.summoned.connect(_track_enemy)
 	if e.boss_rank != "":
 		hud.boss = e
-		if e is SpireLeviathan:
+		if e is Knellborn:
+			UnderTrip.track(self, e)
+		elif e is SpireLeviathan:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
 				hud.message(
@@ -1612,13 +1631,44 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.has_meta(&"den") and e.module_broken:   # the burst sac: a trophy
 		drop_item(e.global_position, {"type": "material", "item": Tuning.DEN_TROPHY, "name": "Den trophy",
 			"color": Color(0.75, 0.5, 0.25)})
-	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
+	var at: Vector3 = (e as Knellborn).drop_point() if e is Knellborn else (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
 		(e as Solarch).drop_point() if e is Solarch else (
 		(e as Astrarch).drop_point() if e is Astrarch else (
 		(e as Lunarch).drop_point() if e is Lunarch else (
 		(e as ZenithSovereign).drop_point() if e is ZenithSovereign else e.global_position))))))
+	if in_fault() and e.boss_rank == "boss":
+		_pay_warden(e, at, drops)
+	else:
+		_pay_story(e, at, drops)
+		UnderTrip.after_kill(self, e, drops, at)   # step 427: a Knellborn's purse; the stair to the second floor
+	if e.boss_rank == "boss" and is_instance_valid(dungeon) and dungeon.distortion:
+		_distorted_boss_core(dungeon.distortion, at)
+	# Step 206 (grind pass): a boss's own unique relics, rare, with a pity; never from a kill that pays nothing.
+	var ub := BossUniques.boss_for_kind(e.kind)
+	if ub != &"" and e.reward_mult > 0.0:
+		var found := BossUniques.roll(rng, progress, ub, _run_mode(), e.boss_rank != "boss")
+		if found != null:
+			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
+	# Step 340 (R4-24, GDD 11): a boss's Blightseed, from its own pool, on Hard+ at level 50+; no pity.
+	if ub != &"" and e.boss_rank == "boss" and e.reward_mult > 0.0:
+		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode(), e.overload)
+		if seed_type != &"":
+			var seed_name := BlightSeeds.name_of(seed_type)
+			drop_item(at, {"type": "material", "item": BlightSeeds.material_id(seed_type), "name": seed_name,
+				"color": Color(0.7, 0.85, 0.35)})
+			hud.message("%s!" % seed_name, 8.0)
+	var lab := RobotRules.is_robot(e) or RobotRules.is_experiment(e)   # step 223: the lab band's drops
+	for d in drops:
+		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity), lab))
+	if RobotRules.is_robot(e) and e.reward_mult > 0.0 and rng.randf() < Tuning.LAB_SCRAP_CHANCE:
+		drop_item(at, {"type": "material", "item": Tuning.LAB_SCRAP, "name": "Lab Scrap", "color": Color(1.0, 0.72, 0.25)})
+
+
+## Step 425: what a boss or mini-boss pays in its own dungeon: its counters, seals, first-clear loot and way out. Its uniques,
+## seeds and `drops` follow in `_on_enemy_died`.
+func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 	match e.kind:
 		"Custodian":
 			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
@@ -1775,27 +1825,22 @@ func _on_enemy_died(who: Combatant) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
-	if e.boss_rank == "boss" and is_instance_valid(dungeon) and dungeon.distortion:
-		_distorted_boss_core(dungeon.distortion, at)
-	# Step 206 (grind pass): a boss's own unique relics, rare, with a pity; never from a kill that pays nothing.
-	var ub := BossUniques.boss_for_kind(e.kind)
-	if ub != &"" and e.reward_mult > 0.0:
-		var found := BossUniques.roll(rng, progress, ub, _run_mode(), e.boss_rank != "boss")
-		if found != null:
-			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
-	# Step 340 (R4-24, GDD 11): a boss's Blightseed, from its own pool, on Hard+ at level 50+; no pity.
-	if ub != &"" and e.boss_rank == "boss" and e.reward_mult > 0.0:
-		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode(), e.overload)
-		if seed_type != &"":
-			var seed_name := BlightSeeds.name_of(seed_type)
-			drop_item(at, {"type": "material", "item": BlightSeeds.material_id(seed_type), "name": seed_name,
-				"color": Color(0.7, 0.85, 0.35)})
-			hud.message("%s!" % seed_name, 8.0)
-	var lab := RobotRules.is_robot(e) or RobotRules.is_experiment(e)   # step 223: the lab band's drops
-	for d in drops:
-		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity), lab))
-	if RobotRules.is_robot(e) and e.reward_mult > 0.0 and rng.randf() < Tuning.LAB_SCRAP_CHANCE:
-		drop_item(at, {"type": "material", "item": Tuning.LAB_SCRAP, "name": "Lab Scrap", "color": Color(1.0, 0.72, 0.25)})
+
+
+## Step 425 (GDD 11): the same boss as an Aether Fault's Warden: its counters and cores, one more roll for its broken part, and
+## the way home. Nothing of its own dungeon's story.
+func _pay_warden(e: Enemy, at: Vector3, drops: Array) -> void:
+	var w := (dungeon as FaultDungeon).warden()
+	progress.add_kill(BossUniques.boss_for_kind(e.kind))
+	var core: Dictionary = {"type": "material"}.merged(w.core)
+	drop_item(at, core)
+	if e.get(w.part) == true:
+		progress.add_kill(w.counter)
+		drop_item(at, core.duplicate())
+		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
+	dungeon.open_portal()
+	hud.boss = null
+	hud.message("%s A portal opens." % w.falls, 6.0)
 
 
 ## Shards split into a few crystals; gold is one coin pile.
@@ -1861,6 +1906,8 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 			if is_instance_valid(dungeon):
 				dungeon.run.add_key(item.item)
 			hud.message("Got the %s!" % item.name, 5.0)
+		"bell_shard":
+			UnderTrip.take_shard(self, p, item)
 		"material":
 			inv.add_material(item.item)
 			hud.message("Got %s." % item.name, 6.0)
@@ -2007,6 +2054,8 @@ func _leave_place(line: String) -> void:
 
 ## For tests and tools: the next Fault is drawn from this seed (0 = a fresh one).
 var forced_fault_seed := 0
+## And its Warden is this FaultWardens row (&"" = drawn).
+var forced_warden := &""
 
 
 func in_fault() -> bool:
@@ -2029,7 +2078,9 @@ func enter_fault(p: PlayerController, tier: int) -> bool:
 	region = &"fault"
 	_disk_base = -1
 	var f := FaultDungeon.new()
-	f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from)
+	f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from,
+		[forced_warden] as Array[StringName] if forced_warden != &"" else FaultWardens.pool(from, progress.fault_warden))
+	progress.fault_warden = f.plan.warden
 	f.entry_level = Difficulty.entry_level(progress.level, f.mode)
 	dungeon = f
 	add_child(f)
@@ -2041,7 +2092,7 @@ func enter_fault(p: PlayerController, tier: int) -> bool:
 	f.meter_changed.connect(_on_fault_meter)
 	f.closed.connect(_on_fault_closed)
 	f.said.connect(func(text): hud.message(text, 7.0, true))
-	f.run_started.connect(func(): hud.message("The clock is running. Clear rooms to fill the meter and wake the Warden.", 6.0))
+	f.run_started.connect(func(): hud.message("The clock is running. Clear rooms to fill the meter and wake the Warden: %s." % f.warden().title, 6.0))
 	for r in f.rooms:
 		r.wave_started.connect(_on_wave_started)
 	hud.minimap.rects = f.map_rects

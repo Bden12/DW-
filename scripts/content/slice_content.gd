@@ -551,6 +551,12 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"sunward_mantle", "Sunward Mantle", "Crits on Burning enemies ward you for 4% of your HP",
 		&"solarch", "Solarch", {"trigger": "crit", "conds": [{"k": "enemy_has", "status": Enums.Status.BURN}],
 		"effect": {"kind": "barrier", "v": 0.04}}))
+	# Step 427: Tolmarrow's two uniques: a parry's ring, and healing for a build that wears its foe down.
+	out.append(_unique(&"drowned_clapper", "Drowned Clapper", "A parry rings out round you: 1.5x STR, and it Chills",
+		&"tolmarrow", "Tolmarrow", {"trigger": "parry", "effect": {"kind": "nova", "at": "self", "radius": 5.0, "mult": 1.5,
+		"status": Enums.Status.CHILL}}))
+	out.append(_unique(&"hermits_vow", "Hermit's Vow", "A reaction heals you for 3% of your HP",
+		&"tolmarrow", "Tolmarrow", {"trigger": "reaction", "effect": {"kind": "heal", "v": 0.03}}))
 	# Step 340 (R4-24): the Zenith Sovereign's two uniques (step 206's rule), in the shared status language.
 	out.append(_unique(&"orrery_gear", "Orrery Gear", "Crits have a 15% chance to Expose the enemy",
 		&"zenith_sovereign", "Zenith Sovereign", {"trigger": "crit", "chance": 0.15,
@@ -917,6 +923,11 @@ const BOSSES := {
 	"Solarch":         {"role": "boss", "element": Enums.Element.FIRE, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.9, 0.62, 0.22), "speed": 0.0, "radius": 2.7, "hit": 3.1, "height": 4.2, "reward": 30.0},
+	# Step 427 (PLAN-knellborn): the Knellborn under the Drowned Spire, a colossal hermit crab in a piece of the great bell; Tolmarrow
+	# drives it. Specimen Zero's row, scaled by Tuning.KB_*.
+	"Tolmarrow":       {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.3, 0.42, 0.42), "speed": 0.0, "radius": 2.6, "hit": 3.0, "height": 5.6, "reward": 36.0},
 	# Step 331 (R4-20): the Starfall Sanctum's Royal, a stag whose body is a constellation; Astrarch drives its Royal kit
 	# moves. Specimen Zero's row (its HP and blows are scaled by Tuning.AS_*, at least 1.3x Zero's).
 	"Astrarch":        {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
@@ -951,6 +962,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Specimen Zero": return SpecimenZero.new()
 		"Solarch": return Solarch.new()
 		"Astrarch": return Astrarch.new()
+		"Tolmarrow": return Tolmarrow.new()
 		"Lunarch": return Lunarch.new()
 		"Zenith Sovereign": return ZenithSovereign.new()
 		"Spout Pup": return SpoutPup.new()

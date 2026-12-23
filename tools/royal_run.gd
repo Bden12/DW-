@@ -8,6 +8,7 @@ extends SceneTree
 ## Magmaul (a full build, playtest of 21 Dec 2026) is about 3500: 15 s a Royal before step 360.
 
 const BOSSES := {"Solarch": 58, "Lunarch": 61, "Astrarch": 61,   # Normal: the band's floor + 3
+	"Tolmarrow": 63,   # step 427: its Hard band + 3 + 3; run it with mode=1
 	"Gloam Matriarch": 25}   # step 391: she shares the Royals' hold
 
 

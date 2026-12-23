@@ -149,7 +149,7 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   `holo_sign.gdshader` (drifting scanlines, soft flicker, an edge in the stall's colour). Stall
   signs are blades over the stall turned to face the camera's way, so every name reads from the
   walkway; MARKET / SERVICES hang from their lamp posts; no `Label3D` is left in camp.
-- **C3 the Realm Portal** moved to the middle of the plaza, inside the deck's ring of light, at
+- **C3 the Realm Portal** moved to the middle of the plaza (since step 417 it stands on the north terrace), inside the deck's ring of light, at
   1.4× the kit piece: a shallow octagonal dais with lit rings, an upright ring of twelve alloy
   segments over a lit core, keystones, finned pylons with light strips, conduits into the cradle,
   a turning aether sheet (`portal_sheet.gdshader`, blue: friendly), its lights and a holo sign.
@@ -176,7 +176,19 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   you; what they say follows `FrontierCamp.stage_of` (`FOLK`). They stand clear of every stall's prompt.
 - **C5, first pieces:** at stage 1 the Spire's banner hangs on the north wall and the Leviathan's likeness turns
   on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
-  the new stall line after the siege.
+  a reward for the siege (the stall line is dropped unless the owner wants it back).
+
+### Built (step 417): the north terrace
+The owner's idea: every portal and endgame activity in one raised place on the camp's north side.
+- **The terrace** (`FrontierCamp._build_terrace`; `RISE` 1.6 m, `TERRACE_D` 14 m): past the old north wall, so the two
+  streets kept their room. A 9 m stair ends the main walkway and a 4 m one each street (`STAIRS`); they are smooth
+  ramps to walk on, with drawn steps. A rail closes the edge between them. `floor_y` gives the ground's height.
+- **On it, west to east:** Distortion Engine, Aether Fault gate, Mode Stone, Realm Portal, the Lantern Deep's shaft,
+  The Long Wager, and an open spot by the records plaque for the Hall of Records.
+- **The Deep's shaft** (`CampShaft`): the mine's own frame, stores and lamp. Boarded up and dark until
+  `deep_open`; then it opens the Deep Chart. The Realm Portal no longer lists the Deep: each gate does one thing.
+- **You arrive on the terrace** in front of the portal, the stalls down the stairs behind you.
+- **Below:** the holo table took the portal's place in the plaza, and the Blightwell the Mode Stone's on the Services street.
 
 ### Built (step 310): the stalls and counters
 - All nine stalls rebuilt to match (art README §6, "Camp stalls"): framed counters with goods laid out on top,

@@ -27,7 +27,10 @@ gaps and its court runs flares and sunbeams; no footsteps while airborne; `check
 Mythic uniques, mythic names and the Blightwell's pages. Steps 410 and 418-420 added the rest of
 [PLAN-top-tier.md](PLAN-top-tier.md): Aetherforged and Fault caches, Pure Cut, the look of both layers, and Prime Imprint.
 Step 407 measured the Fault ceiling: about tier 10 for a finished build, not 40 (GDD 09). **Planned next:** [PLAN-faults-2.md](PLAN-faults-2.md):
-more Fault Wardens, Delta chips with levels, and the weekly Fault (the owner's answers are open).
+more Fault Wardens (built, steps 425-432), Delta chips with levels, and the weekly Fault.
+
+**In work, 23 Dec 2026 (step 427): second floors from Hard up** ([PLAN-knellborn.md](PLAN-knellborn.md)). A stair opens under a dungeon when its boss falls, down to a harder floor with three
+puzzles and a Knellborn. The Sunken Belfry (under the Spire) and Tolmarrow are built; the other three areas follow, one step each.
 
 **Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),
 two Zelda-style tools (Starhook, Sunlens), three Royal sanctums (Sun, Moon, Star) each with a Royal Celestial boss, and the
@@ -46,7 +49,7 @@ a poison hazard set, a jump-course kit, 6 new or evolved kinds, region framework
 audit, siege pacing, level bands (Gloamfen field 22-27, Hollow 22-36 on Normal; region 1 +2), boss unique relics. Alongside:
 the builds system (trees, ascendancy, Distorted dungeons, Forge reroll and masterwork), the economy passes, the Compendium
 as a play guide, loot filter and bulk bag tools. Left from region 2: the balance pass (skipped by the owner), the trailer shot and bench scenarios
-(not now), and three look items (Stilthome huts, mist cards, Tanglewood roots). Detail: [PLAN-region2.md](PLAN-region2.md).
+(not now), and nothing else: the three look items (Stilthome huts, mist cards, Tanglewood roots) were built in step 248. Detail: [PLAN-region2.md](PLAN-region2.md).
 
 **Progress, 15 Dec 2026 (steps 71-117):** the batches A-F (steps 72-78: weapon feel and damage, second
 enemy specials, siege lanes, the Rotbloom heart rebuild, Blender trees and the Spire gate, dismantling and

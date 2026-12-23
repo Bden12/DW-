@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"lode_warden"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"lode_warden", &"tolmarrow"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -282,6 +282,10 @@ const HIDES := {
 	&"astrarch": {
 		"main": [Color("7f93b8"), FUR, 0.6, 0.9, 0.0], "belly": [Color("f4f1e8"), FUR, 0.5, 0.9, 0.0], "dark": [Color("2c3856"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("f0d890"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"tolmarrow": {
+		"main": [Color("5f8578"), Vector3(3.0, 1.4, 3.0), 0.9, 0.55, 0.35], "belly": [Color("8c7f74"), Vector3.ONE * 5.0, 0.9, 0.85, 0.0],
+		"dark": [Color("2c383c"), Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "accent": [Color("b08a4a"), Vector3.ONE * 4.0, 0.6, 0.35, 0.75],
+		"metal": [Color("6f5a3e"), Vector3(7.0, 1.5, 7.0), 1.1, 0.95, 0.0], "claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"lunarch": {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("3a3468"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
@@ -1446,6 +1450,35 @@ func _r_tidemoth() -> void:
 ## goes dark when the crown breaks). Without the mesh the boss draws a ring of spikes itself.
 func _r_astrarch() -> void:
 	_r_starstag()
+
+
+## Tolmarrow (step 427) — the Drowned Bell: a hermit crab on six long legs under a piece of a great bronze bell (Hips; the part
+## named "bellpiece" is the lip plate that breaks off), a shield-broad crusher claw (arm 0) and a small one. Drawn x Knellborn.model_scale().
+func _r_tolmarrow() -> void:
+	for z in [-0.42, 0.0, 0.42]:
+		for side in [1.0, -1.0]:
+			var p := pivot(model, Vector3(0.5 * side, 0.55, z))
+			part(p, "pill", Vector3(0.16, 0.5, 0.16), Vector3(0.22 * side, 0.08, 0), dark, Vector3(0, 0, 60 * side))
+			part(p, "pill", Vector3(0.12, 0.7, 0.12), Vector3(0.5 * side, -0.2, 0), dark, Vector3(0, 0, -12 * side))
+			model.legs.append(p)
+	var h := hips_at(0.7)
+	part(h, "cyl", Vector3(1.7, 0.9, 1.7), Vector3(0, 0.45, 0.1), main)
+	part(h, "ball", Vector3(1.5, 1.0, 1.5), Vector3(0, 0.95, 0.1), main)
+	part(h, "ball", Vector3(1.0, 0.4, 1.0), Vector3(0, -0.05, 0), belly)
+	part(h, "cyl", Vector3(1.85, 0.12, 1.85), Vector3(0, 0.05, 0.1), accent)
+	var hd := pivot(h, Vector3(0, -0.02, -0.78), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.5, 0.3, 0.3), Vector3(0, 0, -0.02), dark)
+	eyes(hd, 0.06, Vector3(0.16, 0.26, -0.14), Vector3(0.4, 0.05, -1.0), 0.35, dark)
+	limbs(h, Vector3(0.58, -0.05, -0.6), "arms", func(p: Node3D, s: float):
+		if s > 0.0:
+			part(p, "pill", Vector3(0.22, 0.45, 0.22), Vector3(0.05, 0.0, -0.2), dark, Vector3(-60, 0, 0))
+			part(p, "ball", Vector3(0.6, 0.5, 0.75), Vector3(0.08, 0.05, -0.62), main)
+			hand(p, Vector3(0.08, 0.05, -0.7), s)
+		else:
+			part(p, "pill", Vector3(0.14, 0.4, 0.14), Vector3(0, -0.05, -0.18), dark, Vector3(-70, 0, 0))
+			part(p, "ball", Vector3(0.2, 0.17, 0.3), Vector3(0, -0.06, -0.42), main)
+		)
 
 
 ## Starstag (step 305, R4-09) — the Star guard: a tall, slender stag of pale blue-grey with a star-field

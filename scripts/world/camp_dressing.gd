@@ -129,9 +129,9 @@ func outskirts(c: Vector3) -> void:
 	ground.position = c + Vector3(0, -0.1, 0)
 	root.add_child(ground)
 	var trees := 0
-	for i in 620:
-		var p := Vector3(rng.randf_range(-58, 58), 0, rng.randf_range(-42, 30))
-		var out := maxf(absf(p.x) - 33.5, maxf(-p.z - 25.0, p.z - 26.0))
+	for i in 740:
+		var p := Vector3(rng.randf_range(-58, 58), 0, rng.randf_range(-56, 30))
+		var out := maxf(absf(p.x) - 33.5, maxf(-p.z - 25.0 - FrontierCamp.TERRACE_D, p.z - 26.0))
 		if out < 0.0 or rng.randf() > 0.25 + out * 0.06:
 			continue
 		if p.z > 20.0 and absf(p.x) < 34.0:
@@ -151,7 +151,7 @@ func outskirts(c: Vector3) -> void:
 		var id: StringName = FieldKit.CLIFFS[i % 3]
 		var s := rng.randf_range(0.95, 1.4)
 		add("cliff_%s" % id, FieldKit.mesh(id, LAND), null, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.15, 0.15)).scaled(Vector3(s, s, s)),
-			c + Vector3(x, -0.4, -45.0 + rng.randf_range(-2.0, 2.0))))
+			c + Vector3(x, -0.4, -45.0 - FrontierCamp.TERRACE_D + rng.randf_range(-2.0, 2.0))))
 
 
 static func _near_tower(p: Vector3) -> bool:

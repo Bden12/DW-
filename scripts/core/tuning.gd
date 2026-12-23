@@ -343,6 +343,53 @@ const RP_STRIKE_STEP := 0.7
 const RP_STRIKE_TELL := 1.1
 const RP_STRIKE_RADIUS := 2.6
 const RP_STRIKE_BLOW := 1.4
+## Step 427 (PLAN-knellborn): the Knellborn, the second floors' bosses, on Specimen Zero's base row. HP x KB_HP_MULT, blows
+## x KB_DMG_MULT; an opening takes x KB_OPEN_MULT and its gauge x KB_OPEN_GAUGE; the gauge is KB_BREAK_SHARE of the base HP (x KB_BREAK_GROWTH
+## a topple), the bell piece KB_BELL_SHARE. KB_GAP: the quiet between moves by phase.
+const KB_HP_MULT := 7.0
+const KB_PHASE_MOVES := 4               # moves it finishes in a phase before its HP can pass the end of it (RoyalPressure.hold_moves)
+const KB_DEF_MULT := 1.3
+const KB_DMG_MULT := 1.75
+const KB_OPEN_MULT := 1.5
+const KB_OPEN_GAUGE := 2.0
+const KB_BREAK_SHARE := 0.10
+const KB_BREAK_GROWTH := 1.25
+const KB_BELL_SHARE := 0.14
+const KB_TOPPLE := 5.0
+const KB_GAP := [1.3, 1.3, 1.05, 0.85]
+## The Knell: three tolls, the first KB_KNELL_RAISE s after it begins, KB_KNELL_GAP s apart. The shell holds KB_KNELL_SHELL of its max
+## HP (x KB_KNELL_THIN with the bell piece broken) and takes KB_KNELL_STATUS more a different status, KB_KNELL_STATUS_MAX of them. Not
+## broken, the last toll takes KB_KNELL_SHARE[phase] of a player's max HP, on every mode.
+const KB_WRONG_BELL := 0.08             # a wrong bell of the Peal: its low ring, a share of max HP (x the mode, as every hazard)
+const KB_ROPE_TIME := 20.0              # seconds the Bell Rope holds its grille open
+const KB_SHARD_HITS := 200              # a Bell Shard: the held weapon type's tech, as this many hits on the Knellborn that dropped it
+const KB_FLOOR_LEVELS := 3              # the under-floors' enemies stand this many levels over the floor above
+const KB_KNELL_RAISE := 2.0
+const KB_KNELL_GAP := 2.7
+const KB_KNELL_TOLLS := 3
+const KB_KNELL_SHELL := 0.05
+const KB_KNELL_THIN := 0.7
+const KB_KNELL_STATUS := 0.12
+const KB_KNELL_STATUS_MAX := 4
+const KB_KNELL_SHARE := [0.35, 0.35, 0.45, 0.55]
+## Bell-wounds: a blow of at least KB_WOUND_MIN leaves KB_WOUND_SHARE of what it took, taken again after KB_WOUND_TIME s unless healed first.
+const KB_WOUND_MIN := 2.0
+const KB_WOUND_SHARE := 0.4
+const KB_WOUND_TIME := 6.0
+## Rings of sound (RingVolley; their band and height are the tide ring's) and rushes in lanes (LaneRush).
+const KB_RING_TELL := 0.8
+const KB_RING_GAP := 1.1
+const KB_RING_REACH := 24.0
+const KB_RING_SPEED := 8.0
+const KB_RING_MARK := 2.6
+const KB_RING_BLOW := 1.5
+const KB_ROLL_LANES := 3
+const KB_ROLL_TELL := 1.0
+const KB_ROLL_NEXT_TELL := 0.7
+const KB_ROLL_SPEED := 21.0
+const KB_ROLL_WIDTH := 4.6
+const KB_ROLL_BLOW := 2.7
+const KB_ROLL_STUCK := 3.6
 ## Step 388 (owner: "another attack you have to deal with ... at a faster interval ... scale up as you increase the difficulty"), one
 ## value per Enums.Mode. BOSS_GAP: every boss's quiet between moves x this, never under BOSS_GAP_MIN s (was 0.85 / 0.72 / 0.6 and
 ## seven bosses only; a mini-boss's cooldowns run down that much faster). The warnings never shorten.
@@ -1657,6 +1704,8 @@ const FAULT_BONUS_CAP := 0.06
 const FAULT_TIER_SHARES := [0.2, 0.4]
 ## A Distorted clear on Nightmare is worth a key of its distortion value over this.
 const FAULT_KEY_DISTORT := 3
+## Step 426: moves a Royal Warden's phase must see before it can end (RP_PHASE_MOVES in its own hall): the hold must not eat the clock.
+const FAULT_HOLD_MOVES := 1
 ## Step 410 (docs/PLAN-top-tier.md D3, D7): a Fault closed inside the clock at this tier or higher pays one Faultglass, and
 ## every FAULT_CACHE_EVERY-th of them a themed cache: one Mythic in a theme you pick, always of FAULT_CACHE_GRADE.
 const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier 10 (GDD 09)

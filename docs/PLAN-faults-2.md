@@ -2,7 +2,7 @@
 
 What the [top-tier patch notes](../PATCH-NOTES-top-tier.md) list as "still to come". It builds on [GDD 11](gdd/11-endgame.md)
 (owner's picks: chip empowerment, a Warden pool, the weekly seeded run first) and on step 407's measured ceiling of about tier 10.
-Everything marked **proposed** waits for the owner (section 5). Numbers are worked out from `Tuning`, not played.
+**The owner took every default in section 5** (23 Dec 2026), so "proposed" reads as decided. Numbers are worked out from `Tuning`, not played.
 
 ## 1. Where it stands
 
@@ -65,8 +65,8 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 
 - **Which one you meet** (proposed): drawn from the seed, only among bosses you have beaten, never the same twice running outside the weekly.
   The run panel names it from the first room, so you can plan.
-- **Fair health:** a `FaultWardens` row gives each a health share so that it takes as long as the Leviathan: about x0.85 Matriarch, x0.8 Zero, x0.45 Solarch,
-  x0.4 Astrarch to start, then measured. Gauges and parts are shares of health, so they follow.
+- **Fair health:** a `FaultWardens` row gives each a health share so that it takes as long as the Leviathan: measured in step 426: x0.88 Zero, x0.28 Astrarch; in step 432: x0.78 Matriarch,
+  x0.33 Solarch. Gauges and parts are shares of health, so they follow.
 - **Twists:** *Roused* (starts in phase 2) works for all. *Borrowed fury* means the last phase's hazard early; each boss needs its own, or it only gets Roused at first.
 - **Pay:** its own Blightseeds, unique relics and core. No seal, story flag, first-clear bonus or dungeon record. This makes Faults a source of 7 of the
   8 weapon and armor seeds; today they give only Shot and Pierce.
@@ -86,9 +86,9 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 - **Fairness limits:** enemies follow your level, so the code carries it if you are under 99; a change to rooms or Wardens raises the rules version, and codes compare only
   within one version.
 
-## 5. Decisions for the owner
+## 5. Decisions (the owner took every default, 23 Dec 2026)
 
-| | Question | Proposed |
+| | Question | Decided |
 |---|---|---|
 | **E1** | How do you get a Delta chip? | Upgrade only: 3 Gamma + 9,000 shards. The other way is a rare drop from tier 6 |
 | **E2** | Can an empowerment fail? | Yes, and only the attempt is lost. The other way: it always works but costs several attempts |
@@ -102,9 +102,9 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 
 | Row | What | Main files | Skill | Check |
 |---|---|---|---|---|
-| C1 | Kill rewards split: what a Warden pays apart from what the story pays (catch 1). No change in play | `test_arena.gd` | `dungeon` | unit, `fault_check`, the runs `scope.py` names |
-| C2 | Warden pool: `FaultWardens` table, hall size per Warden, the draw, panel name, health shares; **Astrarch** and **Specimen Zero** | new `fault_wardens.gd`, `fault_map.gd`, `fault_dungeon.gd` | `dungeon` | unit, `fault_check` once per Warden, one render each |
-| C3 | **Matriarch** and **Solarch**: the mere and the sun-court become shared builders | `blightroot_hollow.gd`, `dawn_sanctum.gd` | `dungeon` | as C2, plus `--region gloamfen` and `skyreach --at sun` |
+| C1 ✅ 425 | Kill rewards split: what a Warden pays apart from what the story pays (catch 1). No change in play | `test_arena.gd` | `dungeon` | unit, `fault_check`, the runs `scope.py` names |
+| C2 ✅ 426 | Warden pool: `FaultWardens` table, hall size per Warden, the draw, panel name, health shares; **Astrarch** and **Specimen Zero** | new `fault_wardens.gd`, `fault_map.gd`, `fault_dungeon.gd` | `dungeon` | unit, `fault_check` once per Warden, one render each |
+| C3 ✅ 432 | **Matriarch** and **Solarch**: the mere and the sun-court become shared builders | `blightroot_hollow.gd`, `dawn_sanctum.gd` | `dungeon` | as C2, plus `--region gloamfen` and `skyreach --at sun` |
 | C4 | Delta chips: a fourth grade in every table, the upgrade, old saves, chip help, Compendium | `chip_def.gd`, `tuning.gd`, `shardkeeper.gd`, `chip_triggers.gd` | `item-economy` | unit |
 | C5 | Empowerment: attempts from Faults, levels, the Shardkeeper page; then measure the ceiling again with every Warden | `fault_run.gd`, `chip_def.gd`, `game_menus.gd`, `fault_ceiling.py` | `item-economy`, `balance-pass` | unit, `fault_ceiling.py` |
 | C6 | The weekly: week seed, all five dungeons, split random stream, the page, its reward | `fault_map.gd`, `ambush_room.gd`, `game_menus.gd` | `ui-feature` | unit (same seed, same fights from two different players), `fault_check` |
@@ -115,7 +115,7 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
   beside C3. C6 comes after C3, so the first week already has the full pool. C7 needs C6.
 - **Saves:** a chip gains `level` (default 0), progress gains `chip_attempts` (tier to count) and `fault_weeks`; all read with defaults. An unknown grade loads as Gamma.
 - **Risks:** C1 and C3 touch four story bosses, so their own dungeons are replayed. A Warden's phase hold (`RoyalPressure`) sets a shortest fight whatever your damage;
-  if that eats the clock at high tiers, C2 shortens it in Faults only.
+  it did (about 18 s for the Astrarch), so Faults ask for one move a phase (step 426).
 
 ## 7. Left out
 - Rooms from the Moonwell Sanctum and the Orrery Citadel, keys from the Deep, online boards, replaying a friend's code, prismatic forms, camp trophies.
