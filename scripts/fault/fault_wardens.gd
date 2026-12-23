@@ -35,16 +35,16 @@ const DATA := {
 		"part": "crown_broken", "counter": &"astrarch_crown", "falls": "The Astrarch falls, and its stars go out."},
 	# Step 452 (PLAN-knellborn row K5): the four of the second floors, once felled there (`felled`). Each carries its own arena.
 	&"sunken_belfry": {"kind": "Tolmarrow", "title": "Tolmarrow", "hall": Vector2i(6, 6), "door": 3, "start": Vector3(0, 0, -6),
-		"hp": 1.0, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.42, 0.7, 1.0),
+		"hp": 0.26, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.42, 0.7, 1.0),
 		"core": BELL_SHARD, "part": "bell_broken", "counter": &"tolmarrow_bell", "falls": "Tolmarrow falls silent."},
 	&"wether_barrow": {"kind": "Bellwether", "title": "Bellwether", "hall": Vector2i(6, 6), "door": 3, "start": Vector3(0, 0, -6),
-		"hp": 1.0, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.68, 0.72, 0.95),
+		"hp": 0.27, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.68, 0.72, 0.95),
 		"core": BELL_SHARD, "part": "bell_broken", "counter": &"bellwether_bell", "falls": "Bellwether falls silent."},
 	&"strike_floor": {"kind": "Klaxon", "title": "Klaxon", "hall": Vector2i(6, 6), "door": 3, "start": Vector3(0, 0, -6),
-		"hp": 1.0, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.7, 0.8, 1.0),
+		"hp": 0.28, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.7, 0.8, 1.0),
 		"core": BELL_SHARD, "part": "bell_broken", "counter": &"klaxon_bell", "falls": "Klaxon falls silent."},
 	&"nadir": {"kind": "Vesper", "title": "Vesper", "hall": Vector2i(6, 6), "door": 3, "start": Vector3(0, 0, -6),
-		"hp": 1.0, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.8, 0.84, 1.0),
+		"hp": 0.29, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.8, 0.84, 1.0),
 		"core": BELL_SHARD, "part": "bell_broken", "counter": &"vesper_bell", "falls": "Vesper falls silent."},
 }
 const FALLBACK := &"drowned_spire"
