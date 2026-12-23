@@ -568,7 +568,7 @@ Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds ever
 - **Records on show**: `Records` ranks the best time S/A/B/C/D (Spire: 7, 10, 14, 20 minutes;
   each harder mode judges against times 25% longer). The camp plaque (north wall, hook `plaque`)
   and a plate on the gate's waystone read "Best 08:32.3 · Rank A · Hard", or "Not cleared yet".
-- The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer step 462; the lore past region 1 is still to come.
+- The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer step 462; region 2's lore step 466; the lore past region 2 is still to come.
 - Not done: the cosmetics (G3); rewards are shards and disks only.
 - **First steps** (step 454): *Reach the Frontier Camp*, *Step through the Realm Portal*, *Beat your first pack* (30 shards each)
   come before the hunts on the goal line, and a done one hands the line to the next (`Goals.FIRST_STEPS`, flags in `quests_done`).
