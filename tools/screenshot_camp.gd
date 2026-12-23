@@ -16,6 +16,7 @@ extends SceneTree
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   fault  — the Aether Fault gate's page (step 401)
+##   weekly — this week's Fault (step 439)
 ##   overload — Overload's level page (step 400)
 ##   portal — the Realm Portal in the middle of the plaza, its region menu open
 ##   plaza  — where you arrive: the Realm Portal ahead (step 49)
@@ -413,6 +414,13 @@ func _process(_delta: float) -> bool:
 				var m: MenuScreen = arena.menu
 				GameMenus.open_modes(m, player, arena)
 				m._focus_later.call_deferred(m._list.get_child(1))
+			"weekly":
+				p.overload_open = true
+				p.fault_key = 9
+				p.fault_weeks = {2972: {"tier": 7, "time": 512.0, "level": 99, "form": "pyrefang", "family": "Longblade"}}
+				FaultWeekly.forced_week = 2972
+				GameMenus.open_fault(arena.menu, player, arena)
+				arena.menu.push("This week's Fault", func(): return GameMenus._weekly_page(arena.menu, player, arena, {"tier": 9}))
 			"fault":   # step 401: the Fault gate's page
 				p.overload_open = true
 				p.fault_key = 9

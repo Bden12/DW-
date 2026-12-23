@@ -38,6 +38,12 @@ the endgame. Nobody has played the whole road by hand yet: the odds and costs ar
 - After a fall against the Solarch, its shade pillars stand again (in the Dawn Sanctum too).
 - Each drops its own core, unique relics and Blightseeds.
 
+## New: the weekly Fault
+- One Fault a week, **the same for everyone**, changing on Monday at 00:00 UTC. Find it on the Fault gate's page, which names the Warden and the dungeons.
+- It draws on all five dungeons, even ones you haven't cleared. At the same tier, everyone meets the same enemies, Elites and Warden.
+- Pick any tier up to your key and try as often as you like. Your best of the week is kept: a higher tier beats a better time.
+- The first close inside the clock each week pays **3 extra chip attempts** and **a Blightseed of your choice** (not a Prism), which you take at the Blightwell.
+
 ## New: Aether Fault rewards
 Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed inside the clock pay these:
 - **Faultglass:** one from each Fault of tier 6 or higher. Five **Aetherforge** a Mythic at the Forge: +25% to its own attack or armor
@@ -73,4 +79,4 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - The Compendium has pages for all of the above.
 
 ## Still to come
-- A weekly Fault.
+- A code to share your weekly run, and a page of records.

@@ -74,7 +74,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
 			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots),   # step 409
 			"seed": p.deep_seed, "held": p.deep_held.duplicate(), "moss": p.deep_moss},   # step 413
-		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed, "pure": p.fault_pure, "warden": String(p.fault_warden), "tries": _tier_keys(p.chip_attempts)},   # steps 401, 410, 418
+		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed, "pure": p.fault_pure, "warden": String(p.fault_warden), "tries": _tier_keys(p.chip_attempts),
+			"weeks": _tier_keys(p.fault_weeks), "picks": p.seed_picks},   # steps 401, 410, 418
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
 		"wager_pending": p.wager_pending.duplicate(),
@@ -259,6 +260,14 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			for t in tries:
 				if int(t) > 0 and int(tries[t]) > 0:
 					p.chip_attempts[int(t)] = int(tries[t])
+		p.seed_picks = maxi(int(fault.get("picks", 0)), 0)   # step 439
+		var weeks = fault.get("weeks", {})
+		if weeks is Dictionary:
+			for w in weeks:
+				var r = weeks[w]
+				if r is Dictionary and int(r.get("tier", 0)) > 0:
+					p.fault_weeks[int(w)] = {"tier": int(r.tier), "time": float(r.get("time", 0.0)), "level": int(r.get("level", 1)),
+						"form": str(r.get("form", "")), "family": str(r.get("family", ""))}
 	var deep = d.get("deep", {})   # step 404: older saves have none
 	if deep is Dictionary:
 		p.deep_open = bool(deep.get("open", false))

@@ -1458,7 +1458,8 @@ OTHER = ["block", "parry", "crit_ring", "hurt", "kill"]
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
-          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + UI + PLACES + STATUS)
+          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + UI + PLACES + STATUS
+          + [n for n in foley.STRIKES + foley.SIGNALS if n not in HITS and n != "blast"])
 
 # Loudness of the old GDScript recipe for each sound (peak 50 ms RMS in dBFS, mean of the
 # variants), so the in-game mix as tuned still holds. Hits and their layers sit HOT dB above it.
@@ -1546,7 +1547,7 @@ def main(argv):
         else:
             names.append(a)
         i += 1
-    names = names or SOUNDS
+    names = names or [n for n in SOUNDS if n not in foley.WAITING]
     if FOLEY and any(foley.owns(n) for n in names) and not os.path.exists(os.path.join(foley.SRC, "catalogue.json")):
         sys.exit("These need the CC0 recordings (docs/audio/README.md 1h): set SF_SOUND_SOURCES, or bake other names.")
     os.makedirs(out, exist_ok=True)
