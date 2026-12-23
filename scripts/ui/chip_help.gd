@@ -33,7 +33,13 @@ static func tooltip(c: ChipDef) -> String:
 		var nxt := c.at_grade(c.grade + 1)
 		lines.append("Next grade, %s: %s" % [Enums.GRADE_NAMES[nxt.grade], nxt._describe_base()])
 	else:
-		lines.append("Top grade.")
+		if c.level < Tuning.CHIP_LEVEL_TOP:
+			var up := c.at_grade(c.grade)
+			up.level += 1
+			lines.append("Level +%d of +%d. Next level: %s" % [c.level, Tuning.CHIP_LEVEL_TOP, up._describe_base()])
+			lines.append("Top grade. The Shardkeeper raises its level with chip attempts, one from each Aether Fault closed inside the clock.")
+		else:
+			lines.append("Top grade, top level.")
 	return "\n".join(lines)
 
 

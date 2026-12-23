@@ -12,6 +12,22 @@ static func _at(d: Dictionary, key: String, grade: int, fallback: float) -> floa
 	return float(arr[clampi(grade, 0, arr.size() - 1)]) if not arr.is_empty() else fallback
 
 
+## A chip's own number for `key`: its grade's, then its level (step 436). A level raises one thing only, whatever the
+## chip does best at: how long it lasts when it always fires, else its chance, else its size.
+static func _num(c: ChipDef, key: String, fallback: float) -> float:
+	var d := c.trig_data()
+	var v := _at(d, key, c.grade, fallback)
+	if c.level <= 0 or key != grows(d):
+		return v
+	if key == "long":
+		return v + c.level * Tuning.CHIP_LEVEL_SHARE
+	return minf(v * c.level_mult(), float(d.get("cap", INF)))
+
+
+static func grows(d: Dictionary) -> String:
+	return "long" if d.has("long") else ("a" if d.has("a") else "v")
+
+
 ## The rule ({} when the key is unknown, so a stale save's chip is just inert).
 static func rule(c: ChipDef) -> Dictionary:
 	var d := c.trig_data()
@@ -19,14 +35,14 @@ static func rule(c: ChipDef) -> Dictionary:
 		return {}
 	var eff: Dictionary = (d.effect as Dictionary).duplicate()
 	if d.has("v"):
-		eff["v"] = _at(d, "v", c.grade, 0.0)
-	var long := _at(d, "long", c.grade, 1.0)
+		eff["v"] = _num(c, "v", 0.0)
+	var long := _num(c, "long", 1.0)
 	if long != 1.0:   # step 433: a chip that already always fires lasts longer at Delta
 		if eff.has("secs"):
 			eff["secs"] = float(eff.secs) * long
 		else:
 			eff["secs_mult"] = long
-	var r := {"trigger": StringName(d.trigger), "chance": _at(d, "a", c.grade, 1.0),
+	var r := {"trigger": StringName(d.trigger), "chance": _num(c, "a", 1.0),
 		"conds": (d.get("conds", []) as Array).duplicate(true), "effect": eff, "source": SOURCE}
 	if d.has("every"):
 		r["every"] = int(_at(d, "every", c.grade, 0.0))
@@ -41,11 +57,11 @@ static func text(c: ChipDef) -> String:
 	if d.is_empty():
 		return "does nothing (unknown trigger)"
 	var t: String = d.text
-	t = t.replace("%a", "%d%% of the time" % roundi(_at(d, "a", c.grade, 1.0) * 100) if _at(d, "a", c.grade, 1.0) < 1.0 else "always")
-	t = t.replace("%v", "%d%%" % roundi(_at(d, "v", c.grade, 0.0) * 100))
+	t = t.replace("%a", "%s%% of the time" % ChipDef.pct(_num(c, "a", 1.0)) if _num(c, "a", 1.0) < 1.0 else "always")
+	t = t.replace("%v", "%s%%" % ChipDef.pct(_num(c, "v", 0.0)))
 	var every := roundi(_at(d, "every", c.grade, 0.0))
 	t = t.replace("%e", "%d%s" % [every, "th" if every >= 4 else "rd"])
-	var long := _at(d, "long", c.grade, 1.0)
+	var long := _num(c, "long", 1.0)
 	if t.contains("%s"):
 		t = t.replace("%s", "%s s" % String.num(float(d.effect.get("secs", 0.0)) * long, 1).trim_suffix(".0"))
 	elif long != 1.0:
@@ -59,7 +75,7 @@ static func passive_value(pieces: Array, key: StringName) -> float:
 	for g in pieces:
 		for c in (g as GearItem).chips:
 			if c != null and (c as ChipDef).family == ChipDef.Family.TRIGGER and (c as ChipDef).trig == key:
-				v += _at((c as ChipDef).trig_data(), "v", (c as ChipDef).grade, 0.0)
+				v += _num(c, "v", 0.0)
 	return v
 
 

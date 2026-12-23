@@ -92,6 +92,10 @@ func _setup() -> void:
 		["chipup", func():
 			GameMenus.open_shardkeeper(m, player)
 			m.push("Upgrade chips", func(): return GameMenus._chip_upgrade_page(m, player))],
+		["chiplevels", func():
+			player.progress.chip_attempts = {8: 3}
+			GameMenus.open_shardkeeper(m, player)
+			m.push("Raise Delta chips", func(): return GameMenus._chip_level_page(m, player, null))],
 		["evolution", func(): GameMenus.open_evolution(m, player, arena.evolutions)],
 		["forge", func(): GameMenus.open_forge(m, player)],
 		["blightwell", func(): GameMenus.open_corruption(m, player)],

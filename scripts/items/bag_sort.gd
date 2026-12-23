@@ -99,6 +99,8 @@ static func chip_groups(chips: Array, by_grade: bool) -> Array:
 			return a.family < b.family
 		if a.grade != b.grade:
 			return a.grade > b.grade
+		if a.level != b.level:
+			return a.level > b.level
 		return String(a.id()) < String(b.id()))
 	var out: Array = []
 	for c in list:

@@ -22,6 +22,7 @@ var gained := 0
 ## How far the key really moved (`settle`): a Fault below your key's tier may not reach past it.
 var climbed := 0
 ## What `settle` paid besides the key (step 410): Faultglass and themed caches.
+var tries := 0      # step 436: the chip attempts it paid
 var glass := 0
 var caches := 0
 var cuts := 0
@@ -168,6 +169,9 @@ func settle(p: PlayerProgress, rng: RandomNumberGenerator = null) -> bool:
 ## Step 410 (docs/PLAN-top-tier.md D3, D7): a timed Fault at the Aetherforge tier pays a Faultglass, every 10th a cache too.
 ## Step 418 (D4): at the Pure-cut tier maybe a Pure Cut, the first for certain. `rng` null = a fresh one.
 func _pay_chase(p: PlayerProgress, rng: RandomNumberGenerator) -> void:
+	if tries == 0:   # step 436: every tier pays its chip attempt
+		tries = 1
+		ChipLevels.give(p, tier)
 	if tier < Tuning.AETHERFORGE_TIER or glass > 0:
 		return
 	glass = 1
@@ -185,17 +189,22 @@ func _pay_chase(p: PlayerProgress, rng: RandomNumberGenerator) -> void:
 		p.inventory.add_material(PureCut.CUT, cuts)
 
 
-## " You gain 1 Faultglass and a themed cache: ..." ("" when it paid neither).
+## " You gain 1 Faultglass and a themed cache: ..." ("" when it paid nothing).
 func chase_text() -> String:
-	if glass == 0:
-		return ""
-	var got: Array[String] = ["%d Faultglass" % glass]
+	var got: Array[String] = []
+	if tries > 0:
+		got.append("%d tier %d chip attempt%s" % [tries, tier, "" if tries == 1 else "s"])
+	if glass > 0:
+		got.append("%d Faultglass" % glass)
 	if cuts > 0:
 		got.append("a PURE CUT")
 	if caches > 0:
 		got.append("a themed cache")
 	var tail := " Open the cache at the Forge." if caches > 0 else (" The Forge can use it." if cuts > 0 else "")
-	return " You gain %s.%s" % [" and ".join(got) if got.size() < 3 else "%s, %s and %s" % got, tail]
+	if got.is_empty():
+		return ""
+	var last: String = got.pop_back()
+	return " You gain %s.%s" % [last if got.is_empty() else "%s and %s" % [", ".join(got), last], tail]
 
 
 ## Timed Faults still to go until the next themed cache.
