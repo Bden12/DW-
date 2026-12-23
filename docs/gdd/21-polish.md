@@ -517,8 +517,25 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 
 ---
 
+### Built (step 476): Gloamfen's story, "What the Mere Swallowed"
+`QuestLog.CHAPTERS`, second row. **The lines are proposals until the owner has read them.**
+
+| Step | Done when |
+|---|---|
+| Find Scout Wren in Stilthome | Wren tells you what became of the village |
+| Light the three Bloom Idols | the third is lit and the causeway rises |
+| Reach the Hollow's gate | you touch the waystone and the siege wakes |
+| Break the blight at the gate | the siege is won |
+| Quiet Blightroot Hollow | the Hollow is cleared |
+| Tell the Shardkeeper about the Hollow | 600 banked shards, and word of the Aetherworks |
+
+- **Opens** when the Spire is cleared. The goal line keeps to region 1's last errands until you begin it, then follows it; what is left of region 1 comes back after.
+- **Saves:** `quests_aware` counts the chapters a save knows. One from before a chapter that has cleared its dungeon counts it as heard, nothing paid.
+- **Add a chapter:** its steps, road and pages, a row in `CHAPTERS`, its talks in `beat`, its reward in `PAID`, its gate in `GATES`, a block in `settle`.
+- See it: `render.sh screenshot_camp quests2 out.png`.
+
 ### Built (step 458): region 1's story, "The Drowned Light"
-Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds every word of it. **The lines are proposals until the owner has read them.**
+Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds every word of it. The owner approved the lines (23 Dec 2026).
 
 | Step | Done when |
 |---|---|

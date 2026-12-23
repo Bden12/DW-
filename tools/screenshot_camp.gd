@@ -326,11 +326,14 @@ func _process(_delta: float) -> bool:
 				arena.menu.push("Coats", func(): return GameMenus.coats_page(arena.menu, player, p))
 			"talk":   # step 458
 				arena._tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], func(): pass)
-			"quests":
+			"quests", "quests2":
 				p.quests_done[QuestLog.KEEPER] = true
 				p.quests_done[QuestLog.GATE] = true
+				if view == "quests2":   # step 476: two chapters open
+					p.record_clear(Goals.SPIRE, 700.0, Enums.Mode.NORMAL)
+					p.quests_done[QuestLog.IDOLS] = true
 				GameMenus.open_bag(arena.menu, player, arena)
-				arena.menu.push(QuestLog.CHAPTER, func(): return GameMenus.quest_page(p))
+				arena.menu.push(QuestLog.page_title(p), func(): return GameMenus.quest_page(p))
 			"controls":   # step 387: the H overlay
 				arena.hud.toggle_controls()
 			"shop":
