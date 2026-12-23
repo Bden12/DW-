@@ -319,8 +319,8 @@ below are the original outline.
   viewer and lore), dungeon and siege challenges with cosmetic rewards (creature colour variants),
   and a bounty board in camp (built as the job board, step 467).
 - Local co-op (GDD 12).
-- Steam release prep (a separate session already listed the steps: Steamworks, store page,
-  SteamPipe, a name check).
+- Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
+  Before any store work: a new name (this one is taken on Steam) and a new starter model.
 
 ## Why this order
 - Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. Readability
