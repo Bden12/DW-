@@ -60,6 +60,7 @@ var open_hits := 0
 var trickles := 0
 var rim_angle := 0.0
 var hold := false
+var twist: StringName = &""   # &"phase2": it starts in The Turning (an Aether Fault's Warden, step 426)
 var moves := BossMoveSet.new()
 
 var _cur: BossMove
@@ -347,6 +348,9 @@ func _physics_process(delta: float) -> void:
 		_anchored = true
 		center = Vector3(global_position.x, 0.0, global_position.z) - START
 		_ensure_crown()
+		if twist == &"phase2" and phase == 1:
+			phase = 2
+			phase_changed.emit(phase)
 	if is_dead():
 		return
 	if hold:

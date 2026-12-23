@@ -98,6 +98,7 @@ var board_gate: PuzzleGate
 var crater_stars: Array[StarHazard] = []
 var gaps: Array[StarHazard] = []
 var arena_nodes: Array[Node3D] = []
+var star_map: StarMap
 var arena_lines: Array[MeshInstance3D] = []   # one per ARENA_PAIRS entry, redrawn when the Astrarch turns the nodes
 var astrarch_room: AmbushRoom   # step 331 (R4-20): the Astrarch's arena (M)
 var hall_room: AmbushRoom
@@ -311,48 +312,14 @@ func _build_arena() -> void:
 	], "boss")
 	rng.state = rng_state
 	astrarch_room.level_bonus = 3
-	var pts := arena_node_points(c)
-	var glyph := SkyKit.material("glyph")
-	for pr in ARENA_PAIRS:
-		var a: Vector3 = pts[pr[0]]
-		var b: Vector3 = pts[pr[1]]
-		var line := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.35, 0.04, a.distance_to(b))
-		line.mesh = bm
-		line.material_override = glyph
-		line.position = (a + b) * 0.5 + Vector3(0, 0.03, 0)
-		add_child(line)
-		line.look_at_from_position(line.position, b + Vector3(0, 0.03, 0), Vector3.UP)
-		arena_lines.append(line)
-	for p in pts:
-		var n := Node3D.new()
-		n.position = p
-		var disc := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 1.5
-		cm.bottom_radius = 1.5
-		cm.height = 0.06
-		disc.mesh = cm
-		disc.material_override = glyph
-		disc.position.y = 0.04
-		n.add_child(disc)
-		add_child(n)
-		arena_nodes.append(n)
+	star_map = StarMap.build(self, c)
+	arena_nodes = star_map.nodes
+	arena_lines = star_map.lines
 
 
 ## The Astrarch turns the nodes round the rim (phase 2): the discs and the glyph lines follow.
 func set_arena_angle(turn: float) -> void:
-	var c := layout.room_center("M")
-	var pts := arena_node_points(c, turn)
-	for i in mini(pts.size(), arena_nodes.size()):
-		arena_nodes[i].position = pts[i]
-	for k in mini(ARENA_PAIRS.size(), arena_lines.size()):
-		var a: Vector3 = pts[ARENA_PAIRS[k][0]]
-		var b: Vector3 = pts[ARENA_PAIRS[k][1]]
-		var line := arena_lines[k]
-		(line.mesh as BoxMesh).size = Vector3(0.35, 0.04, a.distance_to(b))
-		line.look_at_from_position((a + b) * 0.5 + Vector3(0, 0.03, 0), b + Vector3(0, 0.03, 0), Vector3.UP)
+	star_map.set_angle(turn)
 
 
 ## The return portal waits in the arena for the Astrarch's fall (R4-20 calls it).

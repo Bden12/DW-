@@ -31,6 +31,12 @@ the endgame. Nobody has played the whole road by hand yet: the odds and costs ar
 - **Trade 3 seeds for 1** of your choice at the Blightwell (not a Prism). Old Relic seeds are now **Prism** seeds and fit any weapon or armor.
 - The gentler gamble is still there as **Stir an item**. It never breaks anything.
 
+## New: Fault Wardens
+- A Fault no longer always ends with the Spire Leviathan: **Specimen Zero** or the **Astrarch** can be waiting instead, in a hall of its own.
+- You only meet bosses whose dungeon you have cleared, and never the same Warden twice in a row. The run panel names it from the start.
+- Their health is set so each fight takes about as long. Specimen Zero comes without its Elite shields.
+- Each drops its own core, unique relics and Blightseeds.
+
 ## New: Aether Fault rewards
 Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed inside the clock pay these:
 - **Faultglass:** one from each Fault of tier 6 or higher. Five **Aetherforge** a Mythic at the Forge: +25% to its own attack or armor
@@ -55,4 +61,4 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - The Compendium has pages for all of the above.
 
 ## Still to come
-- Raising chips past Gamma, more Fault Wardens, and a weekly Fault.
+- Raising chips past Gamma, two more Fault Wardens (the Gloam Matriarch and the Solarch), and a weekly Fault.

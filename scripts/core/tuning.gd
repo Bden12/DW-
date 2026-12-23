@@ -1657,6 +1657,8 @@ const FAULT_BONUS_CAP := 0.06
 const FAULT_TIER_SHARES := [0.2, 0.4]
 ## A Distorted clear on Nightmare is worth a key of its distortion value over this.
 const FAULT_KEY_DISTORT := 3
+## Step 426: moves a Royal Warden's phase must see before it can end (RP_PHASE_MOVES in its own hall): the hold must not eat the clock.
+const FAULT_HOLD_MOVES := 1
 ## Step 410 (docs/PLAN-top-tier.md D3, D7): a Fault closed inside the clock at this tier or higher pays one Faultglass, and
 ## every FAULT_CACHE_EVERY-th of them a themed cache: one Mythic in a theme you pick, always of FAULT_CACHE_GRADE.
 const AETHERFORGE_TIER := 6            # 60% of the measured ceiling, about tier 10 (GDD 09)
