@@ -1205,7 +1205,40 @@ Whole Faults in the real scene (`tools/fault_ceiling.py`: six rooms, the Warden,
 - **Chips past Gamma (step 436, `set=chips`):** the last build (ascended, Pure-cut, Aetherforged) at tier 10, five layouts, each with another Warden, the same five for each chip set.
   Against Gamma chips, damage per second of hitting rises **8% with Delta chips and 20% at Delta +5**: about **0.5 and 1.1 tiers**, as planned. Clock limits, median of five: 10.9 Gamma, 11.8 Delta, 11.2 at +5;
   single layouts swing by up to two tiers (one +5 run was slower than its Gamma run), so trust the damage figures over these. Nothing was tuned.
-- Nothing was tuned. The owner keeps the ten-tier ladder for now (22 Dec 2026). **Still open:** Overload shares `OVERLOAD_HP_BASE` and its caches sit at 25, 50 and 100; it has no clock and was not measured.
+- Nothing was tuned. The owner keeps the ten-tier ladder for now (22 Dec 2026). **Still open:** Overload shares `OVERLOAD_HP_BASE` ; measured in step 431.
+
+### Balance pass (step 431): fields, Lunarch, Astrarch and Overload; measured, nothing tuned
+`tools/hard_pass.py`: a mortal bot (real HP, the skilled player's odds per blow, 10 disks, swinging 60% of the time), three runs a case. A fall is a knock-out.
+
+| Fields, all four regions | Hard | Very Hard | Nightmare | Target (GDD 22) |
+|---|---|---|---|---|
+| Regular dead, s: thin | 2.9-5.6 | 4.0-**8.1** | 5.0-**9.0** | 1-6 |
+| ... expected | 1.9-3.5 | 2.2-**4.5** | 2.3-**4.6** | 1-4 |
+| ... strong | 1.0-2.3 | 1.1-2.7 | 1.5-2.5 | 0.7-3 |
+| Median falls a route: thin / expected / strong | 2-6 / 0 / 0 | **4-30** / 0-1 / 0 | 1-19 / 0-1 / 0 | |
+| Thin build's fights lost with a Super Elite in them | 8 of 14 | **17 of 21** | 13 of 25 | |
+
+- **Very Hard is harder than Nightmare on a thin build in every region:** `ELITE_MODE_DMG` eases Elites on Nightmare only (the likely cause). The expected build lost no fight without an Elite or Super Elite in it.
+
+| Royals, median fight s (thin / expected / strong) | Hard | Very Hard | Nightmare |
+|---|---|---|---|
+| Lunarch | 299 / 162 / 81 | 476 / 188 / 101 | 504 / 256 / 108 |
+| Astrarch | 208 / 174 / 114 | 246 / 169 / 115 | 359 / 228 / 133 |
+
+- Every phase lasted 16 s or more and showed its moves; one fall in 54 fights, biggest blow 48%. Nothing to change.
+
+| Overload, runs cleared (Spire + Hollow) | Clears | Stops |
+|---|---|---|
+| Expected | level 0: 4 of 6 | 1: 2 of 6; 2: 0 of 6 |
+| Strong | 2: 6 of 6; 4: 4 of 6 | 6: 1 of 6; 8: 0 of 6 |
+| Finished Omega | 5-9: 17 of 18; 11: 4 of 6 | Spire 15: 0 of 1 |
+| ... ascended, Pure-cut, Aetherforged | 7, 9: 12 of 12; 11: 3 of 6; 14: Hollow 3 of 3, Spire 0 of 3 | Spire 20: 0 of 1 |
+
+- **"Stops" = five falls in one room.** It is nearly always one room with a long-lived Elite, not the boss. Single tries at Spire 8 (best build) and 10 (Omega) were lost too.
+  Aether Faults (step 407) end at 0.5 / 2.0 / 8.2 / 9.9: Overload has no clock, so all but the first go a little further.
+- Spire, strong build, levels 0 / 4 / 8: regular kill 2.2 / 4.7 / 9.7 s, damage taken 102 / 212 / 369% of max HP a minute of fighting. Shards **a minute** stay flat or fall (15,300 / 15,000 / 11,400), since runs get longer.
+- **How far to trust it:** assumed builds, one weapon line (Pyrefang crit), a bot; two dungeons. The Hollow runs that hit the bug of step 456 were replayed. **Then (step 458, owner):** the caches
+  moved from 25 / 50 / 100, past every build, to 5 / 10 / 15. The owner leaves Very Hard's Elites as they are for now (offered: ×0.85).
 
 ### Balance pass (step 105, P1): Very Hard opens
 Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers

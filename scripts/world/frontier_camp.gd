@@ -112,6 +112,8 @@ var hooks := {}
 var _growth: Array = []   # [node, min_stage]
 
 signal grown(stage: int)
+## Devices that slept the last time you were here and are awake now (their names).
+signal woke(names: Array)
 ## Someone in camp said something (the scene shows it).
 signal folk_spoke(text: String)
 
@@ -229,12 +231,31 @@ func apply_progress(p: PlayerProgress) -> void:
 		plaque.plate.text = RecordsPlaque.text(p)
 	shaft.progress = p
 	shaft.refresh()
+	_wake_devices(p)
 	for f in folk:
 		f.set_stage(stage)
 	for g in _growth:
 		if is_instance_valid(g[0]):
 			(g[0] as Node3D).visible = stage >= int(g[1])
 	grown.emit(stage)
+
+
+## The devices a new player can't use yet sleep until they open (CampSleep, step 454).
+func _wake_devices(p: PlayerProgress) -> void:
+	var rows := [
+		[engine, "Distortion Engine", CampSleep.any_clear(p), CampSleep.CLEAR_LINE],
+		[blightwell, "Blightwell", CampSleep.any_clear(p), CampSleep.CLEAR_LINE],
+		[wager, "Long Wager", CampSleep.wager_open(p), CampSleep.MASTER_LINE],
+		[fault_gate, "Aether Fault gate", CampSleep.faults_open(p), CampSleep.NIGHTMARE_LINE]]
+	for v in vendors:
+		if v.vendor_id == &"modes":
+			rows.append([v, "Mode Stone", CampSleep.modes_open(p), CampSleep.MASTER_LINE])
+	var names: Array = []
+	for r in rows:
+		if CampSleep.set_awake(r[0], r[2], r[3]):
+			names.append(r[1])
+	if not names.is_empty():
+		woke.emit(names)
 
 
 ## The slab on the north wall; RecordsPlaque writes it and is what you use.

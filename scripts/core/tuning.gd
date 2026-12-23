@@ -785,6 +785,10 @@ const LW_UNDER_LIGHT := 0.7
 const DEEP_GATE := {"flame": 9.0, "most": 4.2, "least": 1.9, "blow": 1.5, "low": 3.0, "lamp": 8.0, "doors": 11.0}
 ## The view of the doors from the court: metres back, degrees down, and how near you must be for it.
 const DEEP_GATE_VIEW := {"back": 25.0, "pitch": 36.0, "near": 19.0}
+## Step 451 (GDD 20): fire's circle of safe light is this much wider than the flames (m); how long a blow keeps an enemy in sight out in the
+## dark, and how long it takes to sink back into it or come out (s).
+const DEEP_FIRE_REACH := 0.9
+const DEEP_VEIL := {"hurt": 2.0, "in": 0.6, "out": 0.12}
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per
@@ -1194,8 +1198,9 @@ const OVERLOAD_HAZARD_CAP := 2.0
 ## A drop worth Omega becomes one OMEGA_CHANCE of the time, + this per level, capped.
 const OVERLOAD_OMEGA_PER := 0.005
 const OVERLOAD_OMEGA_CAP := 0.20
-## The first clear of a dungeon at each of these levels pays a guaranteed Mythic.
-const OVERLOAD_CACHES := [25, 50, 100]
+## The first clear of a dungeon at each of these levels pays a guaranteed Mythic. Step 458 (owner): were 25, 50 and 100, past every
+## build; a strong one stops at about 4, the best at 11-14 (step 431).
+const OVERLOAD_CACHES := [5, 10, 15]
 const COOP_HP_PER_EXTRA_PLAYER := 0.75
 ## Enemy HP and damage by Mode (Normal, Hard, Very Hard), bosses included; rewards unchanged.
 ## Balance pass (step 31): a Hard entrant (evolved, Prime +3, Beta armor) took about 0.75x the

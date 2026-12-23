@@ -145,7 +145,8 @@ func _ready() -> void:
 			hud.message("The Long Wager paid out the pot you left: %s Wagermarks." % WagerRun.marks(settled), 8.0)
 			autosave()
 	else:
-		hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then step through the Realm Portal to Saltmere Flats and cross it to the Drowned Spire.", 10.0)
+		progress.quests_done[Goals.FIRST_CAMP] = true
+		hud.message("Welcome to the Frontier Camp. The lit portal ahead leads to Saltmere Flats.", 8.0)
 
 
 func _process(delta: float) -> void:
@@ -255,6 +256,7 @@ func _build_camp() -> void:
 	camp.progress = progress
 	vendors = camp.vendors
 	camp.folk_spoke.connect(func(text): hud.message(text, 7.0))
+	camp.woke.connect(func(names): hud.message("Awake in camp: %s." % ", ".join(names), 8.0))
 	camp.engine.used.connect(func(p):
 		if not menu.is_open() and not p.is_dead():
 			GameMenus.open_distorter(menu, p, self))
@@ -374,6 +376,7 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 	drop_gate_return()   # a new trip out: the old run's return point is gone
 	region = id
 	zone = "field"
+	progress.quests_done[Goals.FIRST_PORTAL] = true
 	build_dungeon()
 	var info := region_info(id)
 	if at == &"gate":
@@ -523,6 +526,8 @@ func _on_interact(p: PlayerController) -> void:
 		return
 	var i := _nearest_interactable(p)
 	if i == null:
+		return
+	if i.asleep():
 		return
 	if i is Vendor:
 		if i.vendor_id == &"shardkeeper":
@@ -1346,6 +1351,7 @@ func _on_wave_started(r: AmbushRoom, i: int, total: int) -> void:
 
 
 func _on_room_cleared(r: AmbushRoom) -> void:
+	progress.quests_done[Goals.FIRST_PACK] = true
 	if r.seals:
 		# Step 391: a boss that dies in a scene of its own keeps the room in the picture until it is over.
 		var hold := 0.0
@@ -1621,14 +1627,19 @@ func _track_warden(w: LodeWarden) -> void:
 			else "It drinks every light. Stay by its glow or a lamp you broke free: the Hush has the rest.", 6.0))
 
 
+## Step 457: the kill counters, and a word when this one opens a line of the bestiary.
+func _count_kill(e: Enemy) -> void:
+	var line := Bestiary.count_kill(progress, e.kind, e.variant)
+	if line > 0:
+		hud.message(Bestiary.toast(e.kind, line))
+
+
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
 	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult * Difficulty.overload_xp_mult(e.overload))
 	if in_wager():   # step 397: everything it pays is in the pot; only the XP lands at once
 		_award_xp(xp)
-		progress.add_kill(Goals.kill_key(e.kind))
-		if e.variant >= Enums.Variant.ELITE:
-			progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
+		_count_kill(e)
 		return
 	var pay := e.reward_mult * Difficulty.overload_shard_mult(e.overload)   # step 400: the enemy's own level, never a field's
 	_drop_currency(e.global_position, roundi(Tuning.ENEMY_SHARDS_PER_LEVEL * e.level * pay),
@@ -1636,9 +1647,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	_award_xp(xp)
 	if e.reward_mult > 0.0:
 		_drop_moss(e.global_position, Tuning.DEEP_MOSS.kill[mini(e.variant, 3)])
-	progress.add_kill(Goals.kill_key(e.kind))
-	if e.variant >= Enums.Variant.ELITE:
-		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
+	_count_kill(e)
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
 	if e.has_meta(&"den"):
 		table = "super_elite"   # step 272 (HR-5): a Beast's den Elite pays one tier up

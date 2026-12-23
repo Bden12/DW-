@@ -178,6 +178,20 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
   a reward for the siege (the stall line is dropped unless the owner wants it back).
 
+### Built (step 454): the quiet camp
+From [PLAN-first-ten.md](../PLAN-first-ten.md) T6. A device you can't use yet **sleeps** (`CampSleep`): its glow, light, motion and sign go
+dark, it leaves the map, and in reach it shows a line, not a button. `FrontierCamp.apply_progress` asks on every return to
+camp; what woke is named once in the message log (`woke`).
+
+| Device | Wakes when |
+|---|---|
+| Distortion Engine, Blightwell | any dungeon is cleared |
+| Mode Stone | the Zenith Sovereign falls (or an old save already has a mode above Normal) |
+| The Long Wager | the Zenith Sovereign falls |
+| Aether Fault gate | the Sovereign falls on Nightmare |
+
+A new game's first message now has one job: the portal ahead leads to Saltmere Flats.
+
 ### Built (step 417): the north terrace
 The owner's idea: every portal and endgame activity in one raised place on the camp's north side.
 - **The terrace** (`FrontierCamp._build_terrace`; `RISE` 1.6 m, `TERRACE_D` 14 m): past the old north wall, so the two
@@ -534,7 +548,11 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 - **Records on show**: `Records` ranks the best time S/A/B/C/D (Spire: 7, 10, 14, 20 minutes;
   each harder mode judges against times 25% longer). The camp plaque (north wall, hook `plaque`)
   and a plate on the gate's waystone read "Best 08:32.3 · Rank A · Hard", or "Not cleared yet".
-- Not done: the cosmetics (G3) and the bestiary (G2); rewards are shards and disks only.
+- The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer and the lore past region 1 are still to come.
+- Not done: the cosmetics (G3); rewards are shards and disks only.
+- **First steps** (step 454): *Reach the Frontier Camp*, *Step through the Realm Portal*, *Beat your first pack* (30 shards each)
+  come before the hunts on the goal line, and a done one hands the line to the next (`Goals.FIRST_STEPS`, flags in `quests_done`).
+  A save from before them counts all three as done and claimed (`Goals.settle_first_steps`).
 
 The siege and the Deep (GDD 19, 20) are the large between-run structure; these are the small
 ones that run under everything.
