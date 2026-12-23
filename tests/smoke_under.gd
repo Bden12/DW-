@@ -25,6 +25,10 @@ var elites := 0
 var last := {"secrets": 0, "chests": 0, "cleared": false, "id": &"", "kind": ""}   # the floor as the bot left it
 
 
+var _hopping := false   # the jump key is held
+var _hop_t := 0.0
+
+
 func start(p_bot, player: PlayerController) -> void:
 	bot = p_bot
 	var arena = bot.arena
@@ -104,7 +108,9 @@ func step(player: PlayerController, delta: float) -> void:
 	if wp.get("straight", false):   # slab by slab over the Grave Lanterns, or behind a lamb: straight there, never by the grid's cell middles
 		var to: Vector3 = wp.at - player.global_position
 		to.y = 0.0
-		if wp.do.call(player) if wp.has("do") else to.length() < 0.3:
+		var there: bool = wp.do.call(player) if wp.has("do") else to.length() < 0.3
+		_hop(player, not there and wp.has("do") and to.length() > 0.5)
+		if there:
 			bot._wp += 1
 			return
 		player.global_position += to.limit_length(6.0 * delta)
@@ -117,6 +123,19 @@ func step(player: PlayerController, delta: float) -> void:
 		return
 	if _act(player, wp):
 		bot._wp += 1
+
+
+## Behind a lamb it walks straight, so a hurdle of the pen can stand in the way: over it, as a player goes (step 445).
+func _hop(player: PlayerController, wanted: bool) -> void:
+	var act := PlayerInput.action(player.player_id, "jump")
+	_hop_t += player.get_physics_process_delta_time()
+	if wanted and not _hopping and player.is_on_wall() and player.is_on_floor():
+		Input.action_press(act)
+		_hop_t = 0.0
+		_hopping = true
+	elif _hopping and (not wanted or _hop_t > 0.4):
+		Input.action_release(act)
+		_hopping = false
 
 
 ## The waypoint's named action; true once it is over.
