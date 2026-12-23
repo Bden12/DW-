@@ -137,6 +137,7 @@ static func root(menu: MenuScreen, p: PlayerProgress) -> Array:
 ## The rows of one section.
 static func section_entries(id: String, c: Dictionary) -> Array:
 	match id:
+		"start": return CompendiumPages.start_entries(c)
 		"stats": return stat_entries(c)
 		"damage": return damage_entries(c)
 		"elements": return element_entries(c)

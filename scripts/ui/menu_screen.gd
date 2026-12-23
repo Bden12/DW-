@@ -880,6 +880,13 @@ func _show_compare(cmp: Dictionary) -> void:
 func _on_device_changed() -> void:
 	if is_inside_tree() and visible:
 		_refresh_hints()
+		# Step 450: rows whose text names buttons (the Compendium's New players) are rebuilt for the new device.
+		if names_buttons():
+			refresh.call_deferred()
+
+
+func names_buttons() -> bool:
+	return _entries.any(func(e): return e.get("names_buttons", false))
 
 
 func _refresh_hints(focus: int = -2) -> void:

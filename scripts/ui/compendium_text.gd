@@ -13,8 +13,10 @@ const REF := "\u0001"
 
 ## The sections, in the order of the root page. `icon` is a UiIcon kind.
 const SECTIONS := [
+	{"id": "start", "title": "New players", "icon": "new",
+		"blurb": "Start here: seven short pages with all you need for your first hours. The rest of the book has the details."},
 	{"id": "builds", "title": "Trees, traits and ascendancy", "icon": "stats",
-		"blurb": "Start here: how a build fits together, forms and evolution, passive and element trees, traits and ascendancy."},
+		"blurb": "How a build fits together, forms and evolution, passive and element trees, traits and ascendancy."},
 	{"id": "stats", "title": "Stats", "icon": "stats",
 		"blurb": "Every number on your character sheet: what it does, the rule behind it, and a worked example with your own numbers."},
 	{"id": "damage", "title": "How damage works", "icon": "weapon",
@@ -36,6 +38,73 @@ const SECTIONS := [
 	{"id": "more", "title": "Everything else", "icon": "book",
 		"blurb": "The camp, the regions and what fields and dungeons hold, the Ledger of goals, guard and parry, packs, saving and more."},
 ]
+
+# --- New players (step 450) --------------------------------------------------------------------
+
+## [id, title, icon], in reading order.
+const START_PAGES := [["fight", "Moving and fighting", "weapon"], ["alive", "Staying alive", "disk_hp"], ["gear", "Your gear", "core"],
+	["stronger", "Getting stronger", "upgrade"], ["money", "Shards and gold", "bank"], ["camp", "The camp", "map"], ["where", "Where to go", "quick"]]
+
+
+## The bound button for an action on the device last used, in bold.
+static func key(act: String) -> String:
+	return "[b]%s[/b]" % PlayerInput.short_name(act, "pad" if PlayerInput.using_pad() else "key")
+
+
+## The four move keys, or the stick.
+static func move_keys() -> String:
+	if PlayerInput.using_pad():
+		return "[b]%s[/b]" % "Left stick"
+	return "[b]%s[/b]" % " ".join(["up", "left", "down", "right"].map(func(a): return PlayerInput.short_name(a, "key")))
+
+
+## A signal colour's name as the player sees it: the colourblind palettes swap red, green and coral.
+static func colour_word(id: String) -> String:
+	var words: Array = {"telegraph": ["red", "orange", "orange", "red"], "gain": ["green", "blue", "blue", "teal"],
+		"loss": ["coral", "orange", "orange", "coral"]}[id]
+	return words[SignalPalette.mode()]
+
+
+static func start_body(id: String) -> String:
+	match id:
+		"fight":
+			return B.p("%s to move, %s to jump." % [move_keys(), key("jump")]) \
+				+ B.p("%s strikes. Keep pressing for a combo; its last blow is the strongest. Hold it, then let go, for a charged blow." % key("attack")) \
+				+ B.p("%s casts your spell and spends MP. %s swaps to your other spell." % [key("spell"), key("spell_swap")]) \
+				+ B.p("%s swaps between the weapons you mark as favourites." % key("weapon_swap"))
+		"alive":
+			var red := colour_word("telegraph")
+			return B.p("Hold %s to guard: most blows do only %s damage. Press it just as a blow lands to parry and take none." % [key("block"), B.pct(Tuning.GUARD_DAMAGE_MULT)]) \
+				+ B.p("[b]%s on the ground goes through a held guard.[/b] Get out before it fills. Blue is safe or friendly." % red.capitalize()) \
+				+ B.p("%s uses the disk you have picked. HP Disks heal you, and the Disk Shop sells more." % key("disk"))
+		"gear":
+			return B.p("You wear a weapon, a core and a board. A core takes the hits; a board adjusts your stats.") \
+				+ B.p("Colour and pips show [b]rarity[/b], from Common (1) to Mythic (5). The Greek letter is the [b]grade[/b], from %s up to %s." % [Enums.GRADE_NAMES[0], Enums.GRADE_NAMES[-1]]) \
+				+ B.p("Next to a new piece, %s numbers are better than what you wear and %s ones are worse; + and − show which way they move." % [colour_word("gain"), colour_word("loss")]) \
+				+ B.p("%s opens the menu. Change gear under Equipment." % key("menu"))
+		"stronger":
+			return B.p("Kills give XP, and each level raises every stat.") \
+				+ B.p("Hitting things with a weapon raises your [b]tech[/b] with its type. More tech means harder hits and better grades you can use, so stick with a type you like.") \
+				+ B.p("At the Evolution Shrine you can become a new form once you meet its needs. [b]Evolving is for good[/b], so look at both paths first.")
+		"money":
+			return B.p("[b]Gold[/b] pays at the shops and the Forge. Sell spare gear for more.") \
+				+ B.p("[b]Shards[/b] make you stronger: spend them at the Shardkeeper on your passive tree and chips.") \
+				+ B.p("If you are knocked out you lose %s of the shards you carry, and wake at a shrine or in camp. Shards banked at the Shardkeeper are safe. So is your gear." % B.pct(Tuning.KO_SHARD_LOSS))
+		"camp":
+			return B.p("Nothing attacks you here. %s talks and uses." % key("interact")) \
+				+ B.table(["Who", "What for"], [
+					["Realm Portal", "travel"], ["Shardkeeper", "bank, tree, goals"], ["Forge", "improve gear"],
+					["Evolution Shrine", "new form"], ["Arms Dealer", "weapons"], ["Armory", "armor"],
+					["Chip Shop", "chips for gear"], ["Disk Shop", "healing disks"], ["Curio Trader", "rarer gear"]]) \
+				+ B.p("The other devices can wait until you have cleared a dungeon.")
+		"where":
+			return B.p("1. Take the Realm Portal to [b]%s[/b]." % SaltmereFlats.NAME) \
+				+ B.p("2. Cross it to the Gate at the far end.") \
+				+ B.p("3. Touch the waystone there and win the siege. The Gate opens, and the portal can bring you straight back to it.") \
+				+ B.p("4. Go into the [b]%s[/b] and beat its boss." % DrownedSpire.NAME) \
+				+ B.p("The goal line on your screen shows something to aim for. Claim finished goals at the Shardkeeper. %s opens the map." % key("map"))
+	return ""
+
 
 # --- Stats -------------------------------------------------------------------------------------
 

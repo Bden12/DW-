@@ -44,7 +44,7 @@ Enemies roll the same formula against your hits, so very slow builds see more of
 As in the original, a **block button** throws up a big shield around you.
 
 - **Guard (hold block):** a blue bubble shield pops up. You stand your ground (you can still turn) and can't attack or cast while it's up. Every **blow and shot** that hits it is blocked: **30% damage** (70% off), a clank, the shield jolts, no flinch. **Telegraphed specials go through the guard** (circles, lines, cones): step out of them, or parry.
-- **Parry (raise the guard just as a hit lands):** a fresh press opens a **0.2 s parry window**. Any enemy hit that lands in it, telegraphed specials included, is **negated completely**, with a white flash, a ringing clang, sparks, a short hitstop and a shake. Then:
+- **Parry (raise the guard just as a hit lands):** a fresh press opens a **0.28 s parry window** (`Tuning.PARRY_WINDOW`). Any enemy hit that lands in it, telegraphed specials included, is **negated completely**, with a white flash, a ringing clang, sparks, a short hitstop and a shake. Then:
   - the attacker is **stunned for 1.6 s** if it's within 4 m (it's knocked back off balance, sways, has stars over its head and drops whatever it was about to do, even mid-roll or mid-dive), so you can punish it;
   - if it's further away (a shot, a bulb, a dive from range) or a **boss**, it takes a **small counter** instead: 0.6 × your STR, unblockable.
 - **No mashing:** a new parry window opens at most once every 0.6 s, and only on a fresh press (holding the guard through a swing doesn't count). A swing's last 0.12 s can be cut short by the guard.
