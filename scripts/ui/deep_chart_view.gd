@@ -16,7 +16,7 @@ const TOP := Color(0.085, 0.062, 0.045)
 const BOTTOM := Color(0.03, 0.02, 0.06)
 const ROCK := Color(0.012, 0.012, 0.02)
 const LEGEND := [DeepChart.CACHE, DeepChart.VEIN, DeepChart.DEN, DeepChart.LAMP]
-const LEGEND_BELOW := [DeepChart.CACHE, DeepChart.VEIN, DeepChart.DEN, DeepChart.LAMP, DeepChart.HAZARD]      # once your chart goes on past the Gate
+const LEGEND_BELOW := [DeepChart.CACHE, DeepChart.VEIN, DeepChart.DEN, DeepChart.LAMP, DeepChart.HAZARD, DeepChart.COLOSSUS]      # once your chart goes on past the Gate
 
 var entries: Array = []
 var focus := 0
@@ -404,7 +404,7 @@ func _draw_legend(f: Font) -> void:
 			x += wide.call(k)
 
 
-## What a cave holds, as a small mark: a chest, a crystal, a pair of eyes under horns, a lamp, a shut gate, a road broken by teeth.
+## What a cave holds, as a small mark: a chest, a crystal, a pair of eyes under horns, a lamp, a shut gate, a road broken by teeth, a jaw under a light.
 static func mark(ci: CanvasItem, at: Vector2, kind: StringName, col: Color) -> void:
 	match kind:
 		DeepChart.CACHE:
@@ -425,6 +425,12 @@ static func mark(ci: CanvasItem, at: Vector2, kind: StringName, col: Color) -> v
 		DeepChart.HAZARD:
 			for y in [-5.0, 1.0, 7.0]:
 				ci.draw_polyline(PackedVector2Array([at + Vector2(-8, y), at + Vector2(-4, y - 4), at + Vector2(0, y), at + Vector2(4, y - 4), at + Vector2(8, y)]), col, 2.0, true)
+		DeepChart.COLOSSUS:      # a jaw full of teeth, and a light held over it
+			ci.draw_arc(at + Vector2(0, -1), 8.0, 0.25, PI - 0.25, 16, col, 2.4, true)
+			for x in [-4.6, 0.0, 4.6]:
+				ci.draw_colored_polygon(PackedVector2Array([at + Vector2(x - 2, 5.5 - absf(x) * 0.35), at + Vector2(x + 2, 5.5 - absf(x) * 0.35), at + Vector2(x, 0)]), col)
+			ci.draw_arc(at + Vector2(-3, -1), 5.0, PI * 1.05, PI * 1.75, 10, col, 1.6, true)
+			ci.draw_circle(at + Vector2(2.4, -5.4), 2.3, col)
 		DeepChart.SHUT:
 			ci.draw_arc(at + Vector2(0, -1), 8.0, PI, TAU, 16, col, 2.2, true)
 			for x in [-8.0, 0.0, 8.0]:
