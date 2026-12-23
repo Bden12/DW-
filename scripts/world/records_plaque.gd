@@ -3,6 +3,7 @@ extends Interactable
 ## The camp's records plaque (GDD 21 G4; step 447: Fault and Deep records, and a page): a slab on the north wall, aether-blue
 ## text (blue: friendly).
 
+var color := Color.WHITE
 var plate: Label3D
 
 
@@ -13,6 +14,7 @@ func _ready() -> void:
 	plate.font_size = 36
 	plate.pixel_size = 0.0065
 	plate.outline_size = 6
+	plate.modulate = color
 	plate.position = Vector3(0, 1.75, 0.08)
 	add_child(plate)
 

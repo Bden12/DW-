@@ -241,8 +241,8 @@ func apply_progress(p: PlayerProgress) -> void:
 func _build_plaque() -> void:
 	plaque.position = ORIGIN + HOOKS["plaque"]
 	_mesh(plaque.position + Vector3(0, 1.75, 0), Vector3(3.6, 1.8, 0.1), _trim)
+	plaque.color = THEME.glow.lightened(0.3)
 	add_child(plaque)
-	plaque.plate.modulate = THEME.glow.lightened(0.3)
 
 
 func _build_hooks() -> void:
