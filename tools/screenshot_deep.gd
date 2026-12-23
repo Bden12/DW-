@@ -2,6 +2,7 @@ extends SceneTree
 ## Renders the Lantern Deep's first segment from the game camera (step 402, GDD 20):
 ##   tools/sh/render.sh screenshot_deep out.png [view]        view: arrive gallery cavern hush stead dock over
 ##   FRAMES=<dir> SECONDS=8 ... also saves the walk as numbered frames, 30 per second of game time (for a clip; run Godot with --fixed-fps 30).
+##   BIOME=crystal ... dresses it as another biome (step 422: workings crystal fossil).
 ##   SEED=12 DEPTH=1 ... a generated cave (step 408) instead of the hand-made one. Two more views for those: stop1, stop2...
 ##   (the beetle halted there) and plan (straight down on the whole map with the dark lifted).
 ## Stage only: the segment, the beetle, a player's model and a few things in the dark. No game scene, no save.
@@ -48,9 +49,11 @@ func _build() -> void:
 	root.add_child(stage)
 	var look := WorldLook.build(stage)
 	WorldLook.apply(look.env, look.sun, 0.0)
-	WorldLook.apply_deep(look.env, look.sun)
+	var biome := StringName(OS.get_environment("BIOME")) if OS.get_environment("BIOME") != "" else DeepBiome.WORKINGS
+	WorldLook.apply_deep(look.env, look.sun, biome)
 	var t0 := Time.get_ticks_msec()
 	seg = DeepSegment.new()
+	seg.biome = biome
 	if OS.get_environment("SEED") != "":
 		seg.map = DeepMap.make(int(OS.get_environment("SEED")), maxi(int(OS.get_environment("DEPTH")), 1))
 	stage.add_child(seg)

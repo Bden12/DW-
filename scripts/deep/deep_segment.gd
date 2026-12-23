@@ -13,6 +13,7 @@ const SOLID_BOX := {"lamp_bench": Vector3(2.5, 1.6, 0.95)}      # those with a f
 const BAND := 6                       # rows of map to a strip of rock and dressing: what is off screen is not drawn
 
 var map := {}
+var biome := DeepBiome.WORKINGS
 var layout: TileLayout
 var rock: DeepRock
 var light: DeepLight
@@ -28,6 +29,7 @@ var _points: Array[Vector3] = []
 
 
 func _ready() -> void:
+	DeepKit.biome = biome
 	prepare(map if not map.is_empty() else DeepMap.first())
 	_build_ground()
 	light = DeepLight.new()
@@ -41,6 +43,10 @@ func _ready() -> void:
 		halts.append(road.get_closest_offset(place(s)))
 	beetle.set_road(road, halts, light)
 	beetle.arrived.connect(light_stead)
+
+
+func _exit_tree() -> void:
+	DeepKit.biome = DeepBiome.WORKINGS
 
 
 ## The rules of a map, without building anything (tests): its layout, rock and road.
@@ -73,7 +79,7 @@ func _build_road() -> void:
 
 func _build_ground() -> void:
 	var pools := []
-	for q in map.pools:
+	for q in ([] if DeepBiome.is_dry(biome) else map.pools):
 		pools.append([spot(q[0], q[1]), q[2]])
 	road.get_baked_length()      # baked here, so the worker only reads it
 	var img: Array[Image] = [null]
@@ -81,8 +87,9 @@ func _build_ground() -> void:
 	var strips := rock.build(map.seed, BAND)
 	WorkerThreadPool.wait_for_task_completion(job)
 	var b := layout.bounds()
-	var floor_mat := EnvMaterials.shader_material("res://scripts/visuals/shaders/deep_floor.gdshader", {
-		"mask": ImageTexture.create_from_image(img[0]), "area": Vector4(b.position.x, b.position.y, b.size.x, b.size.y)})
+	var look := {"mask": ImageTexture.create_from_image(img[0]), "area": Vector4(b.position.x, b.position.y, b.size.x, b.size.y)}
+	look.merge(DeepBiome.FLOOR[biome])
+	var floor_mat := EnvMaterials.shader_material("res://scripts/visuals/shaders/deep_floor.gdshader", look)
 	for f in layout.floor_runs(false):
 		# Wider than its cells, so the skin's wandering foot always meets ground.
 		LevelGeometry.floor_rect(self, f[0], f[1] + Vector2.ONE * 1.6, LevelGeometry.FLOOR_COLOR, floor_mat)
@@ -101,7 +108,41 @@ func _build_ground() -> void:
 
 # --- Dressing -------------------------------------------------------------------------------------
 
-func _put(id: StringName, at: Vector3, yaw: float, k: float) -> void:
+## What the biome grows out of its walls (its own dice, so the rest of the dressing is the same in every biome).
+func _grow() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.seed + 422
+	for r in layout.height:
+		for c in layout.width:
+			if not layout.is_floor(c, r):
+				continue
+			for d: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+				if not layout._edge(c, r, d.x, d.y):
+					continue
+				for g: Array in DeepBiome.GROWTH[biome]:
+					if rng.randf() > g[1]:
+						continue
+					var out := Vector3(d.x, 0, d.y)
+					var k := rng.randf_range(g[2], g[3])
+					var back: float = rng.randf() * g[5]
+					if d.y > 0:      # the camera's side: small and low, so it hides nothing
+						k *= 0.55
+						back = 0.2
+					var at := layout.center(c, r) + out * (TileLayout.CELL * 0.5 + 0.15 + back) + Vector3(-d.y, 0, d.x) * rng.randf_range(-2.2, 2.2)
+					if not _points.all(func(q: Vector3) -> bool: return q.distance_to(at) > 1.5):
+						continue
+					_points.append(at)
+					at.y = maxf(rock.height(at.x, at.z) - 0.2, 0.0) if g[4] > 0.0 else 0.0
+					var lean := Basis(Vector3(-out.z, 0, out.x).normalized(), g[4] * rng.randf_range(0.6, 1.1))
+					var spin := atan2(-out.x, -out.z) if g[4] == 0.0 else rng.randf() * TAU
+					@warning_ignore("integer_division")
+					(_batches.get_or_add([g[0], r / BAND], []) as Array).append(Transform3D(lean * Basis(Vector3.UP, spin) * Basis.from_scale(Vector3.ONE * k), at))
+
+
+func _put(mine: StringName, at: Vector3, yaw: float, size: float) -> void:
+	var stand: Array = DeepBiome.piece(biome, mine, at)
+	var id: StringName = stand[0]
+	var k: float = size * stand[1]
 	@warning_ignore("integer_division")
 	(_batches.get_or_add([id, layout.cell_of(at).y / BAND], []) as Array).append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * k), at))
 
@@ -158,6 +199,7 @@ func _dress() -> void:
 			if rock.edge_distance(at.x, at.z) < -0.9:
 				_put(&"rail", at, atan2(-f.x, -f.z), 1.0)
 		s += 2.5
+	_grow()
 	for key: Array in _batches:
 		var mesh := DeepKit.mesh(key[0])
 		if mesh == null:

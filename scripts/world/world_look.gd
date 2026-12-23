@@ -142,7 +142,8 @@ const DEEP_LOOK := [Color(0.004, 0.005, 0.010), Color(0.50, 0.55, 0.74), 0.42, C
 	Color(0.62, 0.70, 0.95), 0.40, 0.0, 1.06]
 
 
-static func apply_deep(env: Environment, sun: DirectionalLight3D) -> void:
+## `biome`: the air over the approved look (step 422, DeepBiome.AIR); the Flooded Workings add nothing.
+static func apply_deep(env: Environment, sun: DirectionalLight3D, biome := DeepBiome.WORKINGS) -> void:
 	env.background_color = DEEP_LOOK[0]
 	env.ambient_light_color = DEEP_LOOK[1]
 	env.ambient_light_energy = DEEP_LOOK[2]
@@ -161,6 +162,12 @@ static func apply_deep(env: Environment, sun: DirectionalLight3D) -> void:
 	env.volumetric_fog_anisotropy = 0.35
 	env.volumetric_fog_length = 40.0
 	env.volumetric_fog_ambient_inject = 0.0
+	var air: Array = DeepBiome.AIR[biome]
+	if not air.is_empty():
+		env.ambient_light_color = air[0]
+		env.fog_light_color = air[1]
+		env.volumetric_fog_albedo = air[2]
+		env.volumetric_fog_density = air[3]
 
 
 ## Puts back what `apply` does not set.
