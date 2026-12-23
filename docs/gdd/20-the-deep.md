@@ -166,6 +166,17 @@ It follows the hazard rules (GDD 14), so it's fair:
 - **Past the gate** the chart keeps going down for the endgame: endless depth, a best-depth record (ranked, the second board beside the Aether Faults, GDD 11),
   and every 10th depth a colossus node.
 
+## The Drowned Gate (step 441, being built)
+*Doors taller than the shaft, shut from the other side.* Depth 12's trip, hand-made: it teaches the boss's one idea, that light is something
+you spend, before you meet him.
+1. **The doors stop you.** The beetle walks you to two huge doors with three dead iron lamps beside them (the hall's own posts) and waits.
+2. **You carry the light.** Take a flame from the beetle, or from any lamp that burns, and run it through the dark. It is a small safe circle that
+   shrinks as you go; passing a lit lamp tops it up. Bring it to a dead lamp and that lamp burns for good, with its own safe circle.
+3. **Three lamps, three places:** one close by and safe (the lesson); one through flooded workings, among geysers; one out in the fossil beds, under
+   falling rock, with an ambush when it catches.
+4. **The doors open**, the beetle goes through, one last stop, and the Lode Warden's hall. Beating it opens the endless Deep.
+5. **Two or three caches** behind cracked seams, for whoever strays.
+
 ## The Lode Warden (look and fight approved by the owner, 22 Dec 2026; fight and hall built, step 435)
 *A blind burrower, half mole and half pangolin, that ate the miners' great lamps. The lode on its back is a magnet, and the mine's iron
 is stuck to it.* Depth 12, in the hall behind the Drowned Gate. The fight is about **light**, like the Deep itself.
