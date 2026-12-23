@@ -2,7 +2,7 @@ class_name BestiaryText
 extends RefCounted
 ## The bestiary's lore (docs/PLAN-bestiary.md): three lines a kind, opened by kills (`Bestiary.steps`).
 ## What the creature is and where it comes from, never how to fight it: that is `CompendiumText.ENEMY_TEXT`.
-## A kind missing here shows its count and no lore. Regions 1 and 2 are written; row B3 adds the rest.
+## A kind missing here shows its count and no lore. Regions 1 to 3 are written; row B3 adds the rest.
 
 const LORE := {
 	"Gristlehop": ["It hops because the ground hurts it. Nobody has found out why.",
@@ -81,4 +81,38 @@ const LORE := {
 	"Gloam Matriarch": ["She was the smallest thing in the mere when a shard fell into it. She swallowed it.",
 		"The sac on her back holds the rot she has drunk. Without her, the fen would have drowned in it years ago.",
 		"Some nights she stops in the middle of a croak, and leaves room for something under the mud to answer."],
+	# Region 3: the Aetherworks Grounds and the Crucible.
+	"Sentry": ["It was bolted down facing the gate, to watch for visitors. In its last year it was turned to face the lab.",
+		"It still files a report each morning. The tray under the printer is full of moss.",
+		"Swallows nest on the barrel. It has logged every egg."],
+	"Overseer": ["It was built to run the night shift. Nobody came in to end it.",
+		"It reads out the names at every change of shift, leaves a gap for each answer, and marks them all late.",
+		"It gets its robots up again because the work is not finished. It has lost the page that said what the work was."],
+	"Guard Drone": ["The founders made it to carry umbrellas between the domes. The shield came later.",
+		"It was made cheap, so that nobody would mind losing one. The Overseer minds.",
+		"Switched off, it drifts a little toward whoever is nearest."],
+	"Repair Drone": ["The service drones at camp are the same make. They were carried out. This one was on its rounds.",
+		"It ran out of spare parts long ago. It has been mending robots with pieces of other robots.",
+		"There is a kettle in the Field Office with eleven neat welds in it."],
+	"Bulwark": ["It carried crates. The shield is a cargo door, and still has the loading marks on it.",
+		"It sets down anything stamped FRAGILE before it fights, and looks for it afterwards.",
+		"They go back to their racks by themselves when the lights fail. It is the nearest they have to sleep."],
+	"Voltoad": ["A Gloomtoad brought here from the fen in a crate with holes in the lid. The glass was put in later.",
+		"The pens were kept dry. It makes its own puddles now, and none of them are right.",
+		"When the lamps flicker, every toad in the building croaks at once. Then they wait for the rain."],
+	"Splicerling": ["The label on the tank says Leechling, crossed out, and then a number, crossed out.",
+		"The founders wanted something that could hold aether without souring. It holds it for about a minute.",
+		"A tank hatches in the order it was filled. The last one out always looks back."],
+	"Cablestalker": ["A Rootstalker, dug up in the fen and planted in a floor with no soil. It took to the wiring instead.",
+		"It runs the same conduits every night, as roots do, looking for water. It has only ever found current.",
+		"Where the cable has split there is bark underneath, and once or twice a leaf."],
+	"Patient Nine": ["It was a Gristlehop. In the tank there was no ground to hurt it, and for a while that seemed kind.",
+		"The first eight have their names on the wall. By the ninth they had stopped giving names.",
+		"It knows every pipe in the building. None of them go outside. It has checked."],
+	"Custodian": ["It was the caretaker. It had a broom before it had a beam, and it sweeps the same way with both.",
+		"Its last order was to let nothing out. The founders were already on the road when they sent it.",
+		"The gantry is the only clean floor in the Crucible."],
+	"Specimen Zero": ["The founders asked the aether for a creature, and it gave them one. They built the harness the same night.",
+		"The harness was meant to come off after a week. The date is still written on the clasp.",
+		"The walls of its hall are scratched from the inside, all but one patch, low down, where the floor hums."],
 }
