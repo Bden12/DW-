@@ -127,6 +127,32 @@ static func worklamp(parent: Node3D, at: Vector3, lit := true, color := HOT) -> 
 		parent.add_child(l)
 
 
+## A burning beam from a to b, as the Crucible's lasers are: a pale core in a red sheath, and red on the deck under it, `wide` across (where it burns).
+static func hot_beam(parent: Node3D, a: Vector3, b: Vector3, wide: float) -> Node3D:
+	var n := Node3D.new()
+	parent.add_child(n)
+	BellKit.rod(n, a, b, 0.045, _light(Color(1.0, 0.9, 0.8), false))
+	BellKit.rod(n, a, b, 0.19, _light(Color(1.0, 0.16, 0.08, 0.85), true))
+	var strip := BoxMesh.new()
+	strip.size = Vector3(wide, 0.02, a.distance_to(b))
+	var m := BellKit.part(n, strip, _light(Color(1.0, 0.1, 0.06, 0.45), false), Vector3((a.x + b.x) * 0.5, 0.05, (a.z + b.z) * 0.5))
+	m.rotation.y = atan2(b.x - a.x, b.z - a.z)
+	for c in n.get_children():
+		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+
+static func _light(color: Color, glow: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	if color.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if glow:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	return m
+
+
 ## The word a puzzle says at a place: read from the pulled-back camera too.
 static func sign_text(parent: Node3D, text: String, height: float, color := Color(0.98, 0.86, 0.62), size := 72) -> Label3D:
 	return BarrowKit.sign_text(parent, text, color, height, size)

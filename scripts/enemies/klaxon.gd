@@ -155,9 +155,7 @@ func _sweep() -> PatternMove:
 
 ## What a sweep's arm looks like: along -z, `length` long.
 func _beam(parent: Node3D, length: float) -> void:
-	var hot := EnvMaterials.flat(Color(1.0, 0.6, 0.45), Color(1.0, 0.35, 0.2), 3.2)
-	var rod := BellKit.rod(parent, Vector3(0, 0.45, 0), Vector3(0, 0.45, -length), 0.13, hot)
-	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	StrikeKit.hot_beam(parent, Vector3(0, 0.45, 0), Vector3(0, 0.45, -length), BEAM_W)
 
 
 ## Its core blows off through the deck: spokes of vents marching out, then the spokes between them.

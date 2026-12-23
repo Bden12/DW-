@@ -264,8 +264,7 @@ func _beam_node(a: Vector3, b: Vector3) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
 	var up := Vector3(0, BEAM_Y, 0)
-	var rod := BellKit.rod(n, a + up, b + up, 0.07, EnvMaterials.flat(Color(1.0, 0.6, 0.45), Color(1.0, 0.35, 0.2), 3.2))
-	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var rod := StrikeKit.hot_beam(n, a + up, b + up, BEAM_R * 2.0)
 	rod.visible = false
 	return n
 
@@ -308,7 +307,9 @@ func _finish() -> void:
 	if is_inside_tree():
 		for b in beams.values():   # the light is let through: safe now, so blue
 			if is_instance_valid(b.node):
-				b.node.get_child(0).material_override = StrikeKit.live()
+				b.node.get_child(0).visible = false
+				var up := Vector3(0, BEAM_Y, 0)
+				BellKit.rod(b.node, b.a + up, b.b + up, 0.07, StrikeKit.live()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		Sfx.play("plate_solved", global_position, 1.0)
 		WaveRing.pulse(self, to_global(board.target), 0.6, 8.0, 1.0, StrikeKit.CURRENT, 0.4)
 	solved.emit()
