@@ -33,8 +33,12 @@ GAME = ("scripts/", "scenes/", "assets/", "project.godot")
 # A region's part of the route ("region <key> at <start>", the --at start points of smoke_arena.gd)
 # comes before the whole region: a file only one part plays starts the bot there.
 RULES = [
+    (r"wether_barrow|barrow_|bellwether|lost_flock|grave_lantern|rootways|root_stump|sap_tap",
+     ["region gloamfen at below"], "the Wether Barrow under Blightroot Hollow and Bellwether (starts at the stair)"),
+    (r"sunken_belfry|belfry|tolmarrow|tide_lock|peal_",
+     ["region saltmere at below"], "the Sunken Belfry under the Spire and Tolmarrow (starts at the stair)"),
     (r"world/under/|knellborn|tolmarrow|scripts/enemies/knell|bell_wound|ring_volley|lane_rush|pattern_move|belfry|verdigris|smoke_under",
-     ["region saltmere at below"], "the second floors under the dungeons and their bosses (starts at the stair)"),
+     ["region saltmere at below", "region gloamfen at below"], "the second floors under the dungeons and their bosses (starts at the stair)"),
     (r"lockdown_",
      ["region aetherworks at siege"], "region 3's Lockdown Siege (starts at the siege)"),
     (r"gate_siege|siege_lane",
@@ -137,6 +141,7 @@ def infra_files(files):
 # (files, expected runs): `python3 tools/sh/scope.py --test` checks the table still says these.
 CASES = [
     (["scripts/world/under/tide_locks.gd", "scripts/enemies/tolmarrow.gd"], ["--region saltmere --at below"]),
+    (["scripts/world/under/rootways.gd", "scripts/enemies/bellwether.gd"], ["--region gloamfen --at below"]),
     (["scripts/economy/shardkeeper.gd"], ["--smoke"]),            # "shard" is not "hard"
     (["scripts/world/puzzles/puzzle_save.gd"], ["--spire"]),
     (["scripts/core/save_service.gd"], ["--late"]),

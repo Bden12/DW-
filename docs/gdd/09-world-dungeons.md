@@ -666,7 +666,7 @@ Entered through the field's citadel door, which holds all three Royal seals. ~30
 
 ### Second floors (step 427, [PLAN-knellborn](../PLAN-knellborn.md))
 From **Hard** up, a dungeon's boss leaves a stair open beside its portal (`UnderTrip`, `UnderStair`; plain runs only: not Distorted, not Overload). "Yes" writes the dungeon's
-clear, sweeps up what lies in it, and builds the floor below in its place, on the same mode and at the same entry level. Built so far: **the Sunken Belfry** under the Drowned Spire.
+clear, sweeps up what lies in it, and builds the floor below in its place, on the same mode and at the same entry level. Built so far: **the Sunken Belfry** under the Drowned Spire and **the Wether Barrow** under Blightroot Hollow (step 434).
 - **Shared by all of them (`UnderFloor`):** enemies stand `KB_FLOOR_LEVELS` (3) over the floor above and an Elite leads each room's last wave; three puzzles, each ending at a **chime**;
   three chimes, in any order, open the great door; a shrine at the foot of the stair and one behind the door; two secrets; a **Knellborn** alone in its hall (GDD 18). The Gate Disk won't
   open; the way out leads to camp and ends the run. Its own record and best time. It is `RegionDef.lower` (key `below`), not one of the region's `dungeons`.
@@ -676,7 +676,17 @@ clear, sweeps up what lies in it, and builds the floor below in its place, on th
     on the water. The short way only reaches a chest. A fall puts you on the last isle.
     ![The Tide Locks at high tide](../art/belfry_locks.png)
   - **The Bell Rope:** opens a grille for 20 s, past a run of shock panels and geysers. Too late: walk back and pull again.
-- **Bot:** `check.sh --region saltmere --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
+- **The Wether Barrow** (`WetherBarrow`, map and reach check `tools/barrow_map.py`): drystone under turf, standing stones, cup-and-ring carvings, hurdles, rams' skulls, roots through
+  the roof. The Hollow's toxic pools, root snares and spores, together from the start.
+  - **The Lost Flock:** when the yard is won six ghost lambs wake and run from you. Get behind them and drive them into the fold; closer than 2.3 m they bolt past you. They slip out of corners
+    by themselves and one that is in stays in. They are not enemies.
+    ![Driving the lost flock](../art/barrow_flock.png)
+  - **The Grave Lanterns:** three stretches of hollow slabs. Light a lantern and a ghost lamb runs the safe way once, its slabs glowing behind it for 2-3 s; the third comes from the far side. A
+    wrong slab hisses for 0.45 s, then bursts (`KB_HOLLOW_SLAB` of max HP, Poison). Light it again as often as you like. New every run.
+  - **The Rootways:** turn the root stumps so the sap from the tap washes both galls and reaches the bell. The sap runs live, 1.5 s a stump, and you may still turn those ahead of it. Spilt sap is a toxic
+    pool and three Leechlings (worth nothing); the stumps stay as you left them. Never starts solved.
+  - Each of the three is framed whole by the camera while it is live (`puzzle_frame`).
+- **Bot:** `check.sh --region saltmere --at below`, `--region gloamfen --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
 
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a

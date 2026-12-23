@@ -9,6 +9,7 @@ extends SceneTree
 
 const BOSSES := {"Solarch": 58, "Lunarch": 61, "Astrarch": 61,   # Normal: the band's floor + 3
 	"Tolmarrow": 63,   # step 427: its Hard band + 3 + 3; run it with mode=1
+	"Bellwether": 73,   # step 434: its Hard level + 3 + 3; mode=1 too
 	"Gloam Matriarch": 25}   # step 391: she shares the Royals' hold
 
 

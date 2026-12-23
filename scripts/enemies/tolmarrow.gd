@@ -43,6 +43,10 @@ func clip(move: String, beat: String) -> String:
 		["slam", "recover"]: return "tm_stuck"
 		["bell_roll", "tell"], ["bell_roll", "strike"]: return "tm_tuck"
 		["bell_roll", "recover"]: return "tm_flail"
+		# Bellwether's Drive, as a crab does it: claw first, and the claw stays in the wall.
+		["drive", "tell"]: return "tm_raise"
+		["drive", "strike"]: return "tm_call"
+		["drive", "recover"]: return "tm_stuck"
 		["", "ready"]: return "tm_ready"
 		["", "roar"]: return "tm_roar"
 		["", "knell"]: return "tm_tuck"
@@ -53,7 +57,7 @@ func clip(move: String, beat: String) -> String:
 
 
 func open_text(m: BossMove) -> String:
-	return "CLAW STUCK" if m.id == "slam" else "OVERTURNED"
+	return "CLAW STUCK" if m.id in ["slam", "drive"] else "OVERTURNED"
 
 
 func make_move(which: String) -> BossMove:
@@ -249,11 +253,12 @@ func clear_arena() -> void:
 
 ## Rolling, it turns by the metres it has run; overturned or toppled it lies on its crown; else it stands.
 func _tick_turn(delta: float) -> void:
-	var rolling := _cur is LaneRush and _cur.is_running() and not _cur.is_open()
+	var roll := _cur is LaneRush and _cur.id == "bell_roll"   # a borrowed Drive is run on its feet
+	var rolling := roll and _cur.is_running() and not _cur.is_open()
 	if rolling:
 		_angle = (_cur as LaneRush).ran / (HUB * model_scale())
 		return
-	var over := stage == Stage.TOPPLED or (_cur is LaneRush and _cur.is_open())
+	var over := stage == Stage.TOPPLED or (roll and _cur.is_open())
 	_angle_goal = PI if over else 0.0
 	_angle = lerp_angle(_angle, _angle_goal, MoveFeel.smooth(9.0, delta))
 
