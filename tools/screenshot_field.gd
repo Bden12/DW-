@@ -100,6 +100,17 @@ func _process(_delta: float) -> bool:
 					arena.rig.distance = 70.0
 					arena.rig.yaw = deg_to_rad(40.0)
 				f.gate_door.set_lock("")
+			"siege_offer", "siege_offer_page":   # step 461: the Wardheart with an offer open (and its page)
+				at = f.waystone.position + Vector3(0, 0.5, 4.0)
+				arena.rig.distance = 20.0
+				var sg: GateSiege = f.siege
+				sg.start()
+				sg.add_sap(60)
+				sg.build_ward(0, &"spark")
+				sg.heart_hp = 62.0
+				sg._launch(2)
+				sg.offers.held[&"rich_sap"] = 1
+				sg.offers.options = [&"overcharge", &"thrifty", &"mended"] as Array[StringName]
 			"grove":   # the first grove of trees, from above and a little south (use with "collisions")
 				at = l.center_v(l.find("T")[0]) + Vector3(0, 0, 4.0)
 				arena.rig.distance = 16.0
@@ -303,6 +314,8 @@ func _process(_delta: float) -> bool:
 		for ev in f.events:
 			if ev.kind == &"traveler":
 				ev.node.interact(player)
+	if view == "siege_offer_page" and frames == 30:
+		f.siege.use_stone()
 	if view == "combat":
 		return _combat(player, f)
 	if view in ["guard", "parry"]:

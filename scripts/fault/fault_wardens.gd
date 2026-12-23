@@ -10,6 +10,8 @@ class_name FaultWardens
 ##   twists        the boss twists it takes (`twist`, GDD 22)
 ##   core          the material it drops; part: the field that says its part broke; counter: the kill counter for that
 
+const BELL_SHARD := {"item": &"bell_shard"}   # a Knellborn's "core": UnderTrip.shard makes it, on the Warden's level
+
 const DATA := {
 	&"drowned_spire": {"kind": "Spire Leviathan", "title": "Spire Leviathan", "hall": Vector2i(6, 6), "door": 3, "start": Vector3.ZERO,
 		"hp": 1.0, "gauges": [], "twists": [&"phase2", &"borrow"], "light": Color(0.45, 0.6, 1.0),
@@ -31,6 +33,19 @@ const DATA := {
 		"hp": 0.28, "gauges": ["break_max", "crown_max", "crown_hp"], "twists": [&"phase2"], "light": Color(0.7, 0.72, 1.0),
 		"core": {"item": Tuning.STAR_CORE, "name": "Star Core", "color": Color(1.0, 0.85, 0.5)},
 		"part": "crown_broken", "counter": &"astrarch_crown", "falls": "The Astrarch falls, and its stars go out."},
+	# Step 452 (PLAN-knellborn row K5): the four of the second floors, once felled there (`felled`). Each carries its own arena.
+	&"sunken_belfry": {"kind": "Tolmarrow", "title": "Tolmarrow", "hall": Vector2i(6, 6), "door": 3, "start": Vector3(0, 0, -6),
+		"hp": 0.26, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.42, 0.7, 1.0),
+		"core": BELL_SHARD, "part": "bell_broken", "counter": &"tolmarrow_bell", "falls": "Tolmarrow falls silent."},
+	&"wether_barrow": {"kind": "Bellwether", "title": "Bellwether", "hall": Vector2i(6, 6), "door": 3, "start": Vector3(0, 0, -6),
+		"hp": 0.27, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.68, 0.72, 0.95),
+		"core": BELL_SHARD, "part": "bell_broken", "counter": &"bellwether_bell", "falls": "Bellwether falls silent."},
+	&"strike_floor": {"kind": "Klaxon", "title": "Klaxon", "hall": Vector2i(6, 6), "door": 3, "start": Vector3(0, 0, -6),
+		"hp": 0.28, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.7, 0.8, 1.0),
+		"core": BELL_SHARD, "part": "bell_broken", "counter": &"klaxon_bell", "falls": "Klaxon falls silent."},
+	&"nadir": {"kind": "Vesper", "title": "Vesper", "hall": Vector2i(6, 6), "door": 3, "start": Vector3(0, 0, -6),
+		"hp": 0.29, "gauges": ["break_max", "bell_max", "bell_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.8, 0.84, 1.0),
+		"core": BELL_SHARD, "part": "bell_broken", "counter": &"vesper_bell", "falls": "Vesper falls silent."},
 }
 const FALLBACK := &"drowned_spire"
 
@@ -45,6 +60,21 @@ static func pool(sources: Array[StringName], last: StringName = &"") -> Array[St
 		out.append(FALLBACK)
 	if out.size() > 1:
 		out.erase(last)
+	return out
+
+
+## The second floors whose Knellborn this player has felled there: their Wardens join the pool beside the cleared dungeons'.
+static func felled(p: PlayerProgress) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in DATA:
+		if DATA[id].kind in Knellborn.KINDS and int(p.kills.get(Knellborn.kill_key(DATA[id].kind), 0)) > 0:
+			out.append(id)
+	return out
+
+
+static func all() -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(DATA.keys())
 	return out
 
 

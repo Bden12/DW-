@@ -258,6 +258,8 @@ func _spill(at: Vector3) -> void:
 		e.overload = overload
 		e.setup("Leechling", Difficulty.enemy_level(zone_min, zone_max, entry_level, mode) + Tuning.KB_FLOOR_LEVELS, Enums.Variant.NORMAL, 0, mode)
 		e.reward_mult = 0.0
+		if distortion:
+			distortion.empower(e)
 		add_child(e)
 		WorldPos.place(e, at + Vector3(cos(i * 2.1), 0.1, sin(i * 2.1)) * 1.4)
 		spilled_leeches.append(e)

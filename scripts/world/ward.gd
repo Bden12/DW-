@@ -269,7 +269,7 @@ func _hit(e: Combatant, share: float) -> void:
 	if not is_instance_valid(e) or e.is_dead():
 		return
 	e.receive({"damage": maxi(1, roundi(_ref_hp(e) * share * float(boost.power))), "crit": false,
-		"blocked": false}, null)
+		"blocked": false, "ward": true}, null)
 
 
 ## How far along its lane a target is (the heart and sacs count as the least: walkers are rooted first).

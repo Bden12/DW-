@@ -88,6 +88,7 @@ var _siege_box: VBoxContainer
 var _siege_title: Label
 var _siege_bar: Bar
 var _siege_next: Label
+var _siege_offer: Label
 var _heart_bar: Bar
 var _heart_break: Bar
 var _controls: PanelContainer
@@ -540,6 +541,10 @@ func _build_siege() -> void:
 	_siege_next = UiStyle.label(_siege_box, "", 13, UiStyle.AQUA, UiStyle.font(0.35, 4), 4)
 	_siege_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_siege_next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# The Wardheart's open offer and the deals you hold (`SiegeOffers`), in white so it doesn't read as the next wave.
+	_siege_offer = UiStyle.label(_siege_box, "", 14, UiStyle.TEXT, UiStyle.font(0.45, 4), 5)
+	_siege_offer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_siege_offer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_siege_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_siege_box.visible = false
 
@@ -553,6 +558,8 @@ func _update_siege() -> void:
 	_siege_title.text = "%s   ·   WARDHEART %d%%   ·   SAP %d" % [
 		siege.status_text(), roundi(siege.heart_fraction() * 100.0), siege.sap]
 	_siege_next.text = siege.next_wave_text()
+	_siege_offer.text = siege.offers.status_text()
+	_siege_offer.visible = _siege_offer.text != ""
 	var h := siege.rot_heart if is_instance_valid(siege.rot_heart) else null
 	_heart_bar.visible = h != null
 	_heart_break.visible = h != null

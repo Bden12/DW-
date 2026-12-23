@@ -66,7 +66,7 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 - **Which one you meet** (proposed): drawn from the seed, only among bosses you have beaten, never the same twice running outside the weekly.
   The run panel names it from the first room, so you can plan.
 - **Fair health:** a `FaultWardens` row gives each a health share so that it takes as long as the Leviathan: measured in step 426: x0.88 Zero, x0.28 Astrarch; in step 432: x0.78 Matriarch,
-  x0.33 Solarch. Gauges and parts are shares of health, so they follow.
+  x0.33 Solarch; in step 452 the four Knellborn, x0.26-0.29. Gauges and parts are shares of health, so they follow.
 - **Twists:** *Roused* (starts in phase 2) works for all. *Borrowed fury* means the last phase's hazard early; each boss needs its own, or it only gets Roused at first.
 - **Pay:** its own Blightseeds, unique relics and core. No seal, story flag, first-clear bonus or dungeon record. This makes Faults a source of 7 of the
   8 weapon and armor seeds; today they give only Shot and Pierce.

@@ -37,6 +37,9 @@ var moves := BossMoveSet.new()
 var pressure := RoyalPressure.new(self, [], Enums.Element.NEUTRAL)
 var knell: Knell
 var echoes: Array = []
+## A Distorted run's or a Fault's boss twist (step 452): &"phase2" starts it in its second phase, &"borrow" has it ring back with a sibling's voice from
+## the first (one it knows, or the next of the four when none has been beaten).
+var twist: StringName = &""
 var break_gauge := 0.0
 var break_max := 1.0
 var bell_hp := 1.0
@@ -496,6 +499,10 @@ func _turn_to(p: Vector3, delta: float, speed: float) -> void:
 
 
 func _next_move() -> void:
+	if twist == &"phase2" and phase == 1:
+		_advance_phase()
+		_knell_next = false   # roused, not turned: no Knell before it has fought at all
+		return
 	if phase < MAX_PHASE and hp / max_hp <= PHASE_HP[phase]:
 		_advance_phase()
 		return
@@ -508,6 +515,8 @@ func _next_move() -> void:
 		_attack_timer = extra + gap()
 		return
 	var list := rotation_of(phase)
+	if twist == &"borrow" and not "echo" in list:
+		list = list + ["echo"]
 	for _try in list.size() + 1:
 		var which: String = list[_move_index % list.size()]
 		_move_index += 1
@@ -536,8 +545,11 @@ func use(which: String) -> bool:
 
 
 func _next_echo() -> BossMove:
-	for _try in echoes.size():
-		var k: String = echoes[_echo_i % echoes.size()]
+	var voices := echoes
+	if voices.is_empty() and twist == &"borrow":
+		voices = [KINDS[(KINDS.find(kind) + 1) % KINDS.size()]]
+	for _try in voices.size():
+		var k: String = voices[_echo_i % voices.size()]
 		_echo_i += 1
 		var m := signature(k, self)
 		if m != null:

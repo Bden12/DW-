@@ -30,6 +30,8 @@ var role: String = "melee"
 var element: Enums.Element = Enums.Element.NEUTRAL
 var variant: Enums.Variant = Enums.Variant.NORMAL
 var traits: Array = []
+## Damage taken x from anything but a siege ward, a status or a hazard (a siege walker under the Lone Hunter deal).
+var hunted := 1.0
 ## Affinity.Kind (NONE for most): rolled by whoever spawns it, passed to setup.
 var affinity: int = 0
 var shield: float = 0.0
@@ -771,6 +773,8 @@ func _affinity_field(at: Vector3) -> void:
 func modify_incoming(damage: float, result: Dictionary) -> float:
 	damage = RobotRules.incoming(self, damage, result)   # step 219: a robot's plates
 	damage *= LabStudy.mult(kind)   # step 227: a studied kind takes +10% (a lab terminal's log)
+	if hunted != 1.0 and not (result.get("ward", false) or result.get("dot", false) or result.get("hazard", false)):
+		damage *= hunted   # step 463: the siege's Lone Hunter deal
 	if ward_mult < 1.0:
 		damage *= ward_mult
 		if not result.get("dot", false):
