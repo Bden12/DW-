@@ -20,7 +20,22 @@ static func build(parent: Node3D, p_layout: TileLayout, p_avoid: Array[Vector3],
 	d._corners()
 	d._ropes()
 	d._boss_hall()
+	d._dial(p_layout.room_center("H"), 8.0, 12)
+	d._dial(p_layout.room_center("R"), 5.5, 8)
+	d._dial(p_layout.room_center("P") + SunkenBelfry.LISTEN, 1.9, 4)   # stand here: all four bells are on the screen
 	return d
+
+
+## Bronze let into the slate: two rings and the strokes of a clock face between them, the hour strokes longer.
+func _dial(c: Vector3, r: float, strokes: int) -> void:
+	var br := BellKit.bronze(0.0, 1.25)
+	var w := 0.09 if r > 3.0 else 0.05
+	for k in [r, r * 0.86, r * 0.34]:
+		BellKit.ring(self, k, w, br, c + Vector3(0, -w * 0.45, 0))
+	for i in strokes:
+		var a := TAU * i / strokes
+		var long := i % 3 == 0 or strokes < 9
+		BellKit.box(self, Vector3(w * 1.6, 0.03, r * (0.3 if long else 0.12)), br, c + Vector3(sin(a), 0, cos(a)) * r * (0.7 if long else 0.93) + Vector3(0, 0.006, 0), Vector3(0, a, 0))
 
 
 func _clear(at: Vector3, r: float) -> bool:

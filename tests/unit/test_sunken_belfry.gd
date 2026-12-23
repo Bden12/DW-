@@ -39,6 +39,9 @@ func test_the_map_and_its_pieces() -> void:
 	eq(d.chimes.size(), 3, "three chimes")
 	eq(d.secret_walls.size(), 2, "two secrets")
 	check(d.chests.size() >= 6, "a chest behind each puzzle and secret (%d)" % d.chests.size())
+	for b in SunkenBelfry.BELLS:
+		var off: Vector3 = b - SunkenBelfry.LISTEN
+		check(absf(off.x) < 9.5 and off.z > -9.5 and off.z < 0.0, "a bell of the Peal is on the screen from the listening mark (%s)" % off)
 	check(d.hazards.size() >= 10, "shock panels and geysers (%d)" % d.hazards.size())
 	eq(d.boss_room.level_bonus, Tuning.KB_FLOOR_LEVELS + 3, "the boss stands over its floor")
 	for r in [d.hall, d.peal_room, d.rope_room]:

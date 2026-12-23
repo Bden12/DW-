@@ -345,6 +345,10 @@ func leave_corpse(linger: float = 1.1) -> Node3D:
 	return corpse
 
 
+## Metres its popups start above the usual height: a body taller than they are would swallow them (step 427).
+var popup_lift := 0.0
+
+
 func popup_text(text: String, color: Color) -> void:
 	if not is_inside_tree() or get_parent() == null:
 		return
@@ -359,7 +363,7 @@ func popup_text(text: String, color: Color) -> void:
 	# Opaque (alpha-cut) text renders reliably on every renderer; it shrinks away instead of fading.
 	l.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	get_parent().add_child(l)
-	l.global_position = global_position + Vector3(randf_range(-0.7, 0.7), randf_range(2.0, 2.6), randf_range(-0.3, 0.3))
+	l.global_position = global_position + Vector3(randf_range(-0.7, 0.7), randf_range(2.0, 2.6) + popup_lift, randf_range(-0.3, 0.3))
 	var tw := l.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(l, "global_position:y", l.global_position.y + 1.2, 0.7)

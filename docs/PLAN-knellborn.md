@@ -19,7 +19,7 @@ Normal lets them ring**, which is also what opens Hard. So on Hard a stair stand
 Region 4's three sanctums get no second floor (one per area). They can get one later: a floor is one `DungeonDef`.
 
 ## 2. What all four bosses share (and why it asks for skill, a build and healing)
-- **The Knell** (each phase change, then once a rotation in phase 3). It plants itself, raises a **bell-shell**, and tolls three times.
+- **The Knell** (at the end of every rotation, and at each phase change). It plants itself, raises a **bell-shell**, and tolls three times.
   - *Movement:* every toll sends a low ring across the floor. Jump it.
   - *Build:* the shell is a damage race. Each **different status** on the boss makes the shell take 12% more (up to four), so a build that
     works together breaks it. Broken before the third toll: "The bell cracks!", the boss is toppled and nothing rings.
@@ -49,9 +49,9 @@ Region 4's three sanctums get no second floor (one per area). They can get one l
 A bell tower built downwards. Green bronze, drowned stone, ropes going up into the dark.
 1. **The Peal:** four bronze bells of four sizes. They play a phrase (light, swing and pitch); strike it back. Three phrases, 3, 4 and 5 long. A wrong bell sends a
    low ring across the room.
-2. **The Tide Locks:** a flooded hall crossed on two sets of floats. Bronze floats stand when the tide is high, stone ones when it is low; a sluice wheel on each isle turns
+2. **The Tide Locks:** a flooded hall crossed on two sets of floats. Bronze floats stand when the tide is high, stone ones when it is low; wheels on four of the isles turn
    the tide. Read which way round you need it before you turn it.
-3. **The Bell Rope:** pull the rope and the grille opens for 16 s: a corridor of shock panels and geysers, on a clock.
+3. **The Bell Rope:** pull the rope and the grille opens for 20 s: a corridor of shock panels and geysers, on a clock.
 ### The Wether Barrow (region 2) - rot, roots, a lost flock
 1. **The Lost Flock:** six wisp-lambs that run *from* you. Herd them into the fold. 2. **Grave Lanterns:** a spore maze; lit lanterns show the safe path, for a while. 3. **Rootways:** turn root junctions so the sap reaches the bell.
 ### The Strike Floor (region 3) - circuits and current
@@ -69,7 +69,8 @@ A bell tower built downwards. Green bronze, drowned stone, ropes going up into t
 | Phase 3 | rolls leave water; storm tiles while it tolls | the flock's ghosts charge with it | the hammer never stops | the echo becomes a triple |
 
 ## 6. Rewards
-- **Bell Shard** (material, one per kill, more per sibling heard and for a broken bell). **Two uniques** per Knellborn, in the trigger language. Blightseeds as a boss.
+- **Bell Shard** (one a kill, one more for each sibling heard and for a broken bell). It rings in the weapon you hold as you pick it up: that weapon type gains the tech of 200
+  blows on the boss that dropped it. **Two uniques** per Knellborn, in the trigger language. Blightseeds as a boss.
 - All four beaten: **The Whole Bell**, a relic you can get no other way.
 - First clear: Epic or better, as every boss. Records, goals and Compendium as the others.
 - Weapon tech: long fights and packs at your level +11 and up, so each hit is worth the most a hit can be (the ×1.5 enemy-level cap).
@@ -77,7 +78,7 @@ A bell tower built downwards. Green bronze, drowned stone, ropes going up into t
 ## 7. Build rows (one step each, shipped on its own)
 | Row | What | State |
 |---|---|---|
-| K1 | Framework (stair, `UnderFloor`, `Knellborn`, pattern moves, Knell, wounds, echoes) + **the Sunken Belfry and Tolmarrow** | in work (step 427) |
+| K1 | Framework (stair, `UnderFloor`, `Knellborn`, pattern moves, Knell, wounds, echoes) + **the Sunken Belfry and Tolmarrow** | built (step 427) |
 | K2 | **The Wether Barrow and Bellwether** | |
 | K3 | **The Strike Floor and Klaxon** | |
 | K4 | **The Nadir and Vesper**, The Whole Bell | |

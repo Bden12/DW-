@@ -126,6 +126,9 @@ level_factor      = 1.0 (Lv 1–20), 0.66 (Lv 21–40), 0.40 (Lv 41–60), 0.25 
 enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
 late_mult         = 1.65 if the enemy is over Lv 40 and this weapon type is under 800 tech, else 1.0
 ```
+**Bell Shards** (step 427): a Knellborn (GDD 18) drops one or more. Picked up, a shard rings in the weapon you hold: its type gains the tech of `KB_SHARD_HITS` (200) blows on the boss that
+dropped it, by the same curve, mode and level rules as real blows. So you choose the weapon type by what you hold when you walk over it.
+
 ### The tech curve
 > **Step 195 (playtest 2):** the base is now **0.22** per hit (was 1.2): at the old pace a normal Region 1 + 2 run ended near 1200 tech in the main weapon type, now about 400 for the same hits (each step below takes about 5.5x the hits the table shows; the table is the 2.4-per-hit era and kept for its shape).
 >

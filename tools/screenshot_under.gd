@@ -91,6 +91,8 @@ var _knell_t := -1
 func _put(player: PlayerController, at: Vector3) -> void:
 	player.global_position = at + Vector3(0, 0.1, 0)
 	player.snap_visual()
+	arena.rig.clear_frame()
+	arena.rig.global_position = player.global_position
 	if OS.get_environment("DIST") != "":
 		arena.rig.distance = float(OS.get_environment("DIST"))
 		arena.rig.pitch_degrees = float(OS.get_environment("PITCH")) if OS.get_environment("PITCH") != "" else 45.0

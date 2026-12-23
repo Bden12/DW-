@@ -144,6 +144,7 @@ func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: 
 	if model:
 		model.scale = Vector3.ONE * model_scale()
 	pressure.hold_moves = Tuning.KB_PHASE_MOVES
+	popup_lift = maxf(float(SliceContent.enemy_data(p_kind).get("height", 2.0)) - 2.2, 0.0)
 	break_max = max_hp / Tuning.KB_HP_MULT * Tuning.KB_BREAK_SHARE   # of the base HP: the tankier body doesn't stretch topples
 	bell_max = max_hp / Tuning.KB_HP_MULT * Tuning.KB_BELL_SHARE
 	bell_hp = bell_max

@@ -57,6 +57,7 @@ const URNS := {"N": [Vector3(4.5, 0, -4.5), Vector3(5.2, 0, -3.0), Vector3(-1.0,
 const HARD_EXTRAS := ["Gullrake", "Siltmaw", "Mirebulb", "Stormwing"]
 ## The Peal's four bells, off its middle: big to small, all on one screen from where you stand to listen, far enough apart that a sweep meets one at a time.
 const BELLS := [Vector3(-8.4, 0, -2.6), Vector3(-3.1, 0, -5.4), Vector3(3.1, 0, -5.4), Vector3(8.4, 0, -2.6)]
+const LISTEN := Vector3(0, 0, 3)   # the mark to listen from, off the same middle
 const DRESSING := {
 	"floor": Color(0.17, 0.21, 0.25), "room_floor": Color(0.2, 0.25, 0.29),
 	"wall": Color(0.27, 0.31, 0.36), "trim": Color(0.33, 0.31, 0.24),
@@ -287,8 +288,8 @@ func route() -> Array:
 		{"at": secret_front("Y"), "action": "secret", "mark": "Y"},
 		{"at": layout.room_center("N") + Vector3(-1.0, 0, 1.5), "action": "chests"},
 		{"at": layout.room_center("H")},
-		{"at": layout.room_center("P") + Vector3(0, 0, 3)},
-		{"at": layout.room_center("P") + Vector3(0, 0, 3), "do": _bot_peal},
+		{"at": layout.room_center("P") + LISTEN},
+		{"at": layout.room_center("P") + LISTEN, "do": _bot_peal},
 		{"at": chimes[0].position + Vector3(0, 0, 2.0), "do": func(p): return _bot_ring(p, 0)},
 		{"at": layout.room_center("C") + Vector3(-2.5, 0, 2.0), "action": "chests"},
 		{"at": layout.room_center("H") + Vector3(18, 0, 0)},

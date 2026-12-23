@@ -123,7 +123,7 @@ const SOUNDS := {
 	"sand_pour": 1.6, "sand_heartbeat": 0.5, "sand_drag": 1.6, "slab_crack": 0.5, "sand_ripple": 1.0,
 	# Step 306 (R4-11, GDD 14 Moon set): the well's rising pull, the bridge's chime (and its fading), the tide's roll.
 	# Step 427: the Knellborn's bells: a toll, a blow on the bronze, the shell closing, the bell cracking, a rolling bell, a Belfry hand-bell.
-	"bell_toll": 3.2, "bell_hit": 0.9, "bell_raise": 1.8, "bell_crack": 1.8, "bell_roll": 1.5, "peal_bell": 1.8, "peal_wrong": 0.9,
+	"bell_toll": 3.2, "bell_hit": 0.9, "bell_raise": 2.2, "bell_crack": 1.8, "bell_roll": 1.5, "peal_bell": 1.8, "peal_wrong": 0.9,
 	"moon_well": 2.0, "moon_chime": 1.0, "moon_gone": 0.8, "moon_tide": 1.4,
 	# Step 314 (R4-12, GDD 14 Star set): a star falling, its crash, the updraft's rush.
 	# Step 422 (the Lantern Deep's roof): quartz about to let go and landing, stone the same.
