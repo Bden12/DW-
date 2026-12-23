@@ -1255,7 +1255,8 @@ func _dungeon_phase(player: PlayerController) -> void:
 		# Give up on an item it can't reach after 6 s of walking at it (counted in unreachable_items).
 		var id := item.get_instance_id()
 		if id != _last_chased:   # only continuous chasing counts
-			_item_chase[_last_chased] = 0.0
+			if _item_chase.get(_last_chased, 0.0) < 6.0:   # given up on stays given up on
+				_item_chase[_last_chased] = 0.0
 			_last_chased = id
 		_item_chase[id] = _item_chase.get(id, 0.0) + _last_delta
 		if _item_chase[id] >= 6.0:

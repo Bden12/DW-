@@ -151,7 +151,7 @@ func break_off() -> void:
 			enemy.statuses.active.erase(Enums.Status.RALLIED)
 		if is_inside_tree():
 			ImpactFx.burst(enemy.get_parent(), global_position, Vector3.UP, Color(1.0, 0.6, 0.2), 10)
-	Sfx.play("urn_smash", global_position, -2.0, 1.4)
+	Sfx.play("break_metal", global_position, -2.0, 1.15)
 	visible = false
 
 
