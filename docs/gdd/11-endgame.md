@@ -175,7 +175,7 @@ Matriarch also have the borrowed fury. The sun-court is `SunCourt`, the mere `Bl
 - **Camp trophies**: boss trophies, tier banners and the Hall of Records grow in the camp.
 
 **Not chosen (for now):** Attunement points past the level cap and seasons. Without some player
-scaling past gear, the ×1.18^N curve gives a hard ceiling: **about tier 10** for a finished build, measured in step 407
+scaling past gear, the ×1.18^N curve gives a hard ceiling: **about tier 10** for a finished build, measured in step 407 (about one more with every chip at Delta +5, step 436)
 ([GDD 09](09-world-dungeons.md) "The Aether Fault ceiling"); the guess was 40.
 
 **Rules:** stats stay % shares (GDD 22), no set multipliers; Mythic uniques change how a weapon plays

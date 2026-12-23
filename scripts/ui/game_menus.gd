@@ -1631,7 +1631,7 @@ static func _chip_attempt_page(menu: MenuScreen, player: PlayerController, scene
 		var odds := ChipLevels.chance(c.level + 1, tier)
 		out.append({"text": "Tier %d attempt" % tier, "icon": "upgrade", "disabled": odds <= 0.0,
 			"tag": "x%d · %s%%" % [ChipLevels.attempts(p, tier), ChipDef.pct(odds)],
-			"desc": "%s\n\nThis attempt reaches +%d %s%% of the time. If it fails, only the attempt is spent.\nA Fault of tier %d or higher gives the best odds for this level (%s%%)." % [
+			"desc": "%s\n\nRaises it to +%d in %s%% of tries. If it fails, only the attempt is spent.\nA Fault of tier %d or higher gives the best odds for this level (%s%%)." % [
 				ChipHelp.tooltip(c), c.level + 1, ChipDef.pct(odds), (c.level + 1) * 2, ChipDef.pct(Tuning.CHIP_LEVEL_CHANCE)],
 			"action": func():
 				var rng := RandomNumberGenerator.new()

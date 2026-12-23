@@ -1163,6 +1163,9 @@ Whole Faults in the real scene (`tools/fault_ceiling.py`: six rooms, the Warden,
 - **Tech is no gap:** a Fault gave about 100 tech from 1,370-1,580, 80 at 1,900, 60 at 2,600 (Slash): about 6 more Faults to Zeta, then about 10 to Omega.
 - **How far to trust it:** layouts swing a build by about 2 tiers; the finished builds are assumed, not saves; spells, parry and guard triggers aren't played. The bot's damage a second matches `power_table.gd` (7,100 against 7,152).
   "Able to fall" takes 30% of the skilled model's Warden blows, because that model puts the Normal Leviathan at 630% of max HP and the owner cleared it on 0-2 disks. The clock limits don't depend on it.
+- **Chips past Gamma (step 436, `set=chips`):** the last build (ascended, Pure-cut, Aetherforged) at tier 10, five layouts, each with another Warden, the same five for each chip set.
+  Against Gamma chips, damage per second of hitting rises **8% with Delta chips and 20% at Delta +5**: about **0.5 and 1.1 tiers**, as planned. Clock limits, median of five: 10.9 Gamma, 11.8 Delta, 11.2 at +5;
+  single layouts swing by up to two tiers (one +5 run was slower than its Gamma run), so trust the damage figures over these. Nothing was tuned.
 - Nothing was tuned. The owner keeps the ten-tier ladder for now (22 Dec 2026). **Still open:** Overload shares `OVERLOAD_HP_BASE` and its caches sit at 25, 50 and 100; it has no clock and was not measured.
 
 ### Balance pass (step 105, P1): Very Hard opens

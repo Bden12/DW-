@@ -48,7 +48,7 @@ Shardkeeper on any Delta chip, levels +1 to +5, each worth 5% of the chip's Delt
 - **Chance:** 80% when the Fault's tier is at least twice the level you want, 20% less for each tier short. A tier 8 attempt: +1 to +4 at 80%, +5 at 40%.
 - **A failure costs only the attempt.** The chip never drops a level or breaks: the Blightwell is the gamble, this is the steady road.
 - **Length:** about 7 to 8 tier 8 attempts for one chip, 9 to 13 chips in a full kit, so roughly 70 to 100 timed Faults (13 to 18 hours).
-- **Power:** worked out by hand, Delta everywhere is worth roughly half a tier and +5 everywhere about as much again. C5 measures it.
+- **Power:** worked out by hand, Delta everywhere is worth roughly half a tier and +5 everywhere about as much again. Measured in step 436: 0.5 and 1.1 tiers.
 - **Why it fits:** chips can still be swapped on an ascended piece, so this is the one thing left to raise on a finished weapon.
 - **Copies:** a levelled chip is its own stack (as a grafted one is) and keeps its graft. It can be pulled out and moved freely, and a shatter returns it.
 
