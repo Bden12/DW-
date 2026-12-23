@@ -4,6 +4,7 @@ extends SceneTree
 ## Run the parts side by side: $GODOT --headless --fixed-fps 60 --path . --script res://tools/deep_check.gd -- run
 ## and the same with -- fall (the way in from the Spire, a knock-out, leaving early), and -- gen [seed...] (generated
 ## caves, step 408: each played from the shaft to the lampstead and home; at depths and kinds from the chart, step 413),
+## -- endless [depth...] (step 446: the same played below the Drowned Gate, the Basalt Organ first),
 ## -- gate (step 435: the Lode Warden's hall as a trip meets it: bars, posts, each phase, the way home),
 ## and -- chart (step 413: choosing, paying, pressing on from a held lampstead, great lamps, glowmoss from region 1).
 
@@ -11,10 +12,11 @@ var arena
 var p: PlayerController
 var fails := 0
 var fall := "fall" in OS.get_cmdline_user_args()
-var gen := "gen" in OS.get_cmdline_user_args()
+var endless := "endless" in OS.get_cmdline_user_args()
+var gen := endless or "gen" in OS.get_cmdline_user_args()
 var chart := "chart" in OS.get_cmdline_user_args()
 var gate := "gate" in OS.get_cmdline_user_args()
-var part := "fall" if fall else ("gen" if gen else ("chart" if chart else ("gate" if gate else "run")))
+var part := "fall" if fall else ("endless" if endless else "gen" if gen else ("chart" if chart else ("gate" if gate else "run")))
 var SAVE := "user://deep_check_%s_%d.json" % [part, OS.get_process_id()]
 var _ticks := 0
 
@@ -245,12 +247,23 @@ func _gen_run() -> void:
 	pr.deep_best = 1
 	var seeds: Array = Array(OS.get_cmdline_user_args()).filter(func(a): return a.is_valid_int()).map(func(a): return int(a))
 	if seeds.is_empty():
-		seeds = [1, 2, 3, 4]
+		seeds = [13, 18] if endless else [1, 2, 3, 4]
 	for n: int in seeds:
 		arena.forced_deep_seed = n
 		pr.deep_seed = 402
 		var ids: Array = DeepChart.of(pr).keys().filter(func(id): return id != DeepChart.GATE)
-		_ok(arena.enter_deep(p, ids[(n * 11) % ids.size()]), "seed %d: down" % n)
+		var id: int = ids[(n * 11) % ids.size()]
+		if endless:      # `n` is the depth: one road held down to it
+			pr.deep_held.assign([DeepChart.FIRST])
+			pr.deep_best = 1
+			id = DeepChart.FIRST
+			while pr.deep_best < n:
+				var below: Array = DeepChart.of(pr)[id].links.filter(func(k: int) -> bool: return DeepChart.of(pr)[k].depth == pr.deep_best + 1)
+				id = below[0]
+				if pr.deep_best == n - 1:
+					break
+				DeepChart.hold(pr, id)
+		_ok(arena.enter_deep(p, id), "seed %d: down" % n)
 		var d := _deep()
 		print("     depth %d, %s, Overload %d" % [d.depth, d.kind, d.overload])
 		print("     ", ", ".join(d.map.sections))
@@ -258,7 +271,7 @@ func _gen_run() -> void:
 		await _frames(60)
 		_ok(d.seg.beetle.state == Glimmerwick.State.WAIT, "the beetle waits")
 		var live := d.hazards.size() + d.falls.size()
-		_ok(d.seg.biome == DeepBiome.at(d.depth) and arena._deep_look == d.seg.biome and live >= 2, "%s, its own air, %d hazards" % [DeepBiome.NAMES[d.seg.biome], live])
+		_ok(d.seg.biome == DeepBiome.at(d.depth, arena.progress.deep_seed) and arena._deep_look == d.seg.biome and live >= 2, "%s, its own air, %d hazards" % [DeepBiome.NAMES[d.seg.biome], live])
 		var struck := [0]
 		d.hazard_hit.connect(func(_h, _q, _a): struck[0] += 1)
 		for f in d.falls:
@@ -307,6 +320,10 @@ func _gen_run() -> void:
 		var end: Dictionary = await _follow(func(): return d.done, 150.0)
 		_ok(end.ok, "the lampstead is held against %d" % end.seen)
 		_room_at_the_end(d)
+		if endless:
+			await _frames(5)
+			_ok(int(pr.deep_record.get("depth", 0)) == n and int(SaveService.load_progress(SAVE).deep_record.depth) == n, "the record says depth %d, and is saved" % n)
+			_ok(DeepChart.bottom(pr) == n + DeepChart.AHEAD, "and the chart goes on")
 		print("     %d deepglass on the whole map" % d.glass)
 		arena._on_portal_used(p)
 		await _frames(200)
@@ -650,6 +667,23 @@ func _gate_run() -> void:
 	_ok(h.free_lamps.size() == 5, "all five great lamps lie in the hall")
 	_ok(int(pr.kills.get(&"lode_warden", 0)) == 1, "it counts as beaten")
 	_ok(d.seg.rock.edge_distance(d.chest.position.x, d.chest.position.z) < -0.7, "the chest stands clear of the rock")
+	# And on, below any map (step 446).
+	_ok(DeepChart.GATE in pr.deep_held and pr.deep_record.is_empty(), "the Gate is held; it is not ranked")
+	_room_at_the_end(d)
+	await _frames(3)
+	_ok(arena._nearest_interactable(p) is DeepOnward, "the beetle can be fed in the hall")
+	pr.deep_moss = 12
+	arena._on_interact(p)
+	await _frames(2)
+	var under: Array = arena.menu._entries.filter(func(e: Dictionary) -> bool: return not e.disabled and e.chart_id > DeepChart.GATE)
+	@warning_ignore("integer_division")
+	_ok(under.size() >= 3 and under.all(func(e: Dictionary) -> bool: return e.chart_id / 10 == 13), "%d roads lead on" % under.size())
+	if not under.is_empty():
+		under[0].action.call()
+		await _frames(30)
+		_ok(_deep() != null and _deep().depth == 13 and _deep().seg.biome == DeepBiome.BASALT and arena._deep_look == DeepBiome.BASALT, "down into the Basalt Organ")
+		await _hold()
+		_ok(int(pr.deep_record.get("depth", 0)) == 13, "its lampstead is the first on the board")
 	arena._on_portal_used(p)
 	await _frames(200)
 	_ok(not arena.in_deep() and arena.zone == "camp" and get_nodes_in_group("lode_hall").is_empty(), "home, and the hall is gone")

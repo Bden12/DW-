@@ -42,7 +42,9 @@ BUDGET = {"frame": 1500, "half_frame": 900, "cart": 1900, "cart_wreck": 1700, "c
           "door_leaf_l": 4200, "door_leaf_r": 4200, "door_jamb": 2600, "door_lock": 2600, "great_lamp_out": 1200,      # step 441, the Drowned Gate
           # Step 422, the biomes. Each stands in for a mine piece and keeps its footprint (DeepBiome.SWAP).
           "quartz_arch": 900, "quartz_half": 500, "quartz_column": 700, "quartz_cluster": 500, "quartz_chips": 700, "geode": 700, "quartz_fang": 300, "quartz_log": 500,
-          "rib_arch": 1700, "rib_half": 700, "spine_column": 1500, "tusks": 700, "bone_rubble": 900, "vertebra": 600, "ammonite": 1300, "skull": 2200}
+          "rib_arch": 1700, "rib_half": 700, "spine_column": 1500, "tusks": 700, "bone_rubble": 900, "vertebra": 600, "ammonite": 1300, "skull": 2200,
+          # Step 446, the Basalt Organ.
+          "pipe_arch": 1700, "pipe_half": 700, "pipe_column": 1000, "pipe_steps": 500, "pipe_rubble": 700, "pipe_drum": 300, "pipe_log": 600, "pipe_organ": 2600, "pipe_fist": 500, "pipe_vent": 600}
 
 bp.SLOTS[:] = SLOTS
 bp.COLORS.update(COLORS)
@@ -861,6 +863,148 @@ def quartz_log(p):
     for i, (x, z) in enumerate(((.6, -.4), (-.55, -.2), (.5, .9))):
         shard(p, (x, .05, z), (x * 1.6, .3, z + .4), .11, "quartz", seed=84 + i)
     lump(p, (.1, 0, 1.6), (.62, .3, .5), 6.0, sub=1)
+
+
+# --- The Basalt Organ (step 446): stone cooled into six-sided pipes ----------------------------------------------
+
+HEX = .5      # corner to middle; the cave's own columns are .62
+
+
+def pipe(p, a, b, r=HEX, turn=0.0, cut=0.0, bevel=.045):
+    """A basalt column from a to b, six-sided; `cut` tilts its broken top."""
+    a, b = Vector(a), Vector(b)
+    m = bp._align_z(b - a)
+    lo, hi, rim = [], [], []
+    ln = (b - a).length
+    for k in range(6):
+        t = math.radians(60 * k + turn)
+        c, s = math.cos(t), math.sin(t)
+        tip = ln + cut * c * r
+        lo.append(p.bm.verts.new(a + m @ Vector((c * r, s * r, 0))))
+        rim.append(p.bm.verts.new(a + m @ Vector((c * r, s * r, tip - bevel))))
+        hi.append(p.bm.verts.new(a + m @ Vector((c * (r - bevel), s * (r - bevel), tip))))
+    fs = [p.bm.faces.new(hi), p.bm.faces.new(list(reversed(lo)))]
+    for k in range(6):
+        j = (k + 1) % 6
+        fs += [p.bm.faces.new([lo[k], lo[j], rim[j], rim[k]]), p.bm.faces.new([rim[k], rim[j], hi[j], hi[k]])]
+    for f in fs:
+        f.material_index = SLOTS.index("rock")
+        f.smooth = False
+
+
+def bundle(p, c, heights, r=HEX, seed=0, lean=(0, 0)):
+    """Columns packed like honeycomb round c, one per height: the middle first, then round it."""
+    rng = random.Random(seed)
+    w = r * math.sqrt(3) * 1.015
+    spots = [(0, 0)] + [(math.cos(math.radians(60 * k)) * w, math.sin(math.radians(60 * k)) * w) for k in range(6)]
+    spots += [(math.cos(math.radians(60 * k + 30)) * w * math.sqrt(3), math.sin(math.radians(60 * k + 30)) * w * math.sqrt(3)) for k in range(6)]
+    for (x, z), h in zip(spots, heights):
+        if h > 0:
+            q = (c[0] + x, c[1] - .2, c[2] + z)
+            pipe(p, q, (q[0] + lean[0] * h, c[1] + h, q[2] + lean[1] * h), r, 30, rng.uniform(-.12, .12) if rng.random() < .4 else 0)
+
+
+def pipe_arch(p):
+    """Two stacks of columns, and one long one fallen across them, in place of a pit frame (same 5 m opening)."""
+    for s in (-1, 1):
+        bundle(p, (2.95 * s, 0, 0), (3.7, 3.35 if s > 0 else 2.6, 3.1, 2.7, 3.3 if s < 0 else 2.3, 1.7, 2.1), .44, 3 + s)
+        for k in range(3):
+            pipe(p, (2.35 * s + .12 * k * s, 0, .95 - .95 * k), (2.35 * s + .12 * k * s, .55 + .3 * ((k + s) % 2), .95 - .95 * k), .3, 30)
+    pipe(p, (-3.3, 3.55, .25), (.35, 3.95, .1), .3, 12)
+    pipe(p, (.4, 3.96, .1), (3.4, 3.72, -.05), .3, 20)
+    pipe(p, (1.7, 3.3, -.55), (3.3, 3.45, -.6), .24, 5)
+
+
+def pipe_half(p):
+    """Steps of columns against the wall at z = 0."""
+    w = HEX * math.sqrt(3) * .9
+    for i, (x, z, h) in enumerate(((-1.35, .1, 1.9), (-.45, .1, 3.1), (.45, .1, 2.6), (1.35, .1, 1.3), (-.9, .88, 1.1), (0, .88, 1.95), (.9, .88, .75), (-.45, 1.66, .45), (.45, 1.66, .8))):
+        pipe(p, (x, -.2, z), (x, h, z), HEX * .97 * w / (w or 1), 30, .1 if i % 4 == 1 else 0)
+
+
+def pipe_column(p):
+    """A bundle from floor to roof."""
+    bundle(p, (0, 0, 0), (4.4, 4.1, 3.6, 4.2, 3.2, 3.9, 2.7), .42, 7)
+    for k, h in enumerate((.9, .35, 1.3, .5, .75, .3)):
+        a = math.radians(60 * k + 30)
+        d = .42 * 3.05
+        pipe(p, (math.cos(a) * d, -.2, math.sin(a) * d), (math.cos(a) * d, h, math.sin(a) * d), .4, 30)
+
+
+def pipe_steps(p):
+    bundle(p, (0, 0, 0), (1.35, .95, .6, 1.1, .35, .7, .5), .36, 13)
+
+
+def _drum(p, c, r, ln, rot):
+    """A length snapped off a column, lying anyhow."""
+    m = bp._euler(rot)
+    d = m @ Vector((0, ln / 2, 0))
+    pipe(p, tuple(Vector(c) - d), tuple(Vector(c) + d), r, 10, .08)
+
+
+def pipe_rubble(p):
+    rng = random.Random(29)
+    for i in range(9):
+        a, d = rng.uniform(0, math.tau), rng.uniform(.1, 1.05)
+        r = rng.uniform(.14, .3)
+        flat = rng.random() < .5
+        _drum(p, (math.cos(a) * d, r * (.55 if not flat else .8), math.sin(a) * d * .85), r, r * rng.uniform(1.0, 1.9), (rng.uniform(70, 100) if flat else rng.uniform(-14, 14), rng.uniform(0, 360), rng.uniform(-12, 12)))
+    for i in range(5):
+        a, d = rng.uniform(0, math.tau), rng.uniform(.3, 1.1)
+        lump(p, (math.cos(a) * d, 0, math.sin(a) * d), (.14, .1, .13), i * 4.1, sub=1)
+
+
+def pipe_drum(p):
+    """One great drum, toppled, and the stump it came from."""
+    _drum(p, (.25, .5, .1), .56, 1.35, (82, 35, 6))
+    pipe(p, (-.75, -.1, -.35), (-.75, .5, -.35), .46, 30, .3)
+    _drum(p, (-.35, .16, .75), .2, .4, (88, 100, 0))
+
+
+def pipe_log(p):
+    """A whole column, fallen, and broken where its joints were."""
+    x, z = 0.0, 1.95
+    for i, ln in enumerate((1.25, .95, 1.05, .5)):
+        pipe(p, (x, .42 - .02 * i, z), (x + (.05, -.09, .12, .1)[i], .42 - .04 * i, z - ln), .43, 8 * i, .1)
+        x += (.02, -.06, .1, 0)[i]
+        z -= ln + (.05, .12, .07, 0)[i]
+    lump(p, (.45, 0, .6), (.24, .16, .22), 3.3, sub=1)
+    lump(p, (-.45, 0, -.9), (.2, .15, .22), 6.3, sub=1)
+
+
+def pipe_fist(p):
+    """What slams up out of the floor: a clenched bundle, tallest in the middle (2.6 m at most)."""
+    bundle(p, (0, 0, 0), (2.5, 1.9, 2.15, 1.7, 2.05, 1.6, 2.2), .5, 19)
+
+
+def pipe_vent(p):
+    """Three short pipes lying side by side with their mouths to +z, where the sea breathes; a stub or two behind."""
+    for i, x in enumerate((-.95, 0, .95)):
+        r = .5
+        pipe(p, (x, .36, -.75), (x, .36, .28), r, 0)
+        p.cyl((x, .36, .2), (x, .36, .295), .33, "dark", segs=6)
+        p.ring((x, .36, .29), .34, .07, .07, "rock", segs=6, axis="z")
+    for x, z, h in ((-1.5, -.5, .75), (-.5, -.95, 1.15), (.5, -1.0, .9), (1.45, -.6, 1.05), (0, -1.55, 1.5)):
+        pipe(p, (x, -.2, z), (x, h, z), .42, 30)
+
+
+def pipe_organ(p):
+    """The landmark: a wall of pipes bowed round like an organ's front, tallest in the middle, its bench of steps before it."""
+    n = 11
+    for i in range(n):
+        u = (i - (n - 1) / 2) / ((n - 1) / 2)
+        a = u * 1.05
+        x, z = math.sin(a) * 2.5, 1.35 - math.cos(a) * 2.5
+        h = 2.2 + 2.9 * (1 - abs(u)) ** .8 + (.18 if i % 2 else 0)
+        pipe(p, (x, -.2, z), (x * 1.02, h, z - .1), .3, math.degrees(-a), 0)
+        pipe(p, (x * 1.17, -.2, z - .45), (x * 1.2, h * .72, z - .55), .3, math.degrees(-a) + 30, .1)
+        if i % 2 == 0:                                                     # the mouth in every other one, where the sea breathes
+            f = Vector((-math.sin(a), 0, math.cos(a))) * .262
+            p.box((x + f.x, .95, z + f.z), (.3, .17, .06), "dark", .01, rot=(0, math.degrees(-a), 0))
+            p.box((x + f.x * 1.08, .82, z + f.z * 1.08), (.4, .07, .12), "rock", .015, rot=(0, math.degrees(-a), 0))
+    for i in range(6):
+        u = (i - 2.5) / 2.5
+        pipe(p, (u * 1.5, -.1, .15 + .25 * abs(u)), (u * 1.5, .32 + .12 * (i % 2), .15 + .25 * abs(u)), .29, 30)
 
 
 # --- The Fossil Beds (step 422): the leviathans' boneyard, dry and very old -------------------------------------

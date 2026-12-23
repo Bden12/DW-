@@ -17,6 +17,9 @@ uniform float quartz : hint_range(0.0, 1.0) = 0.0;     // milky veins and glinti
 uniform float strata : hint_range(0.0, 1.0) = 0.0;     // heavy, even beds
 uniform float fossils : hint_range(0.0, 1.0) = 0.0;    // coiled shells bedded in the faces
 uniform vec3 quartz_color : source_color = vec3(0.72, 0.70, 0.68);
+uniform float basalt : hint_range(0.0, 1.0) = 0.0;     // cooled in columns: smooth faces cut across by joints, ash on every top (step 446)
+uniform vec3 ash_color : source_color = vec3(0.47, 0.455, 0.43);
+uniform vec3 sulphur_color : source_color = vec3(0.40, 0.365, 0.205);
 uniform vec3 fossil_color : source_color = vec3(0.70, 0.62, 0.48);
 
 varying vec3 wpos;
@@ -97,6 +100,25 @@ void fragment() {
 		c = mix(c, quartz_color * (0.7 + 0.45 * grain), max(line, glint * 0.8));
 		gloss = max(line * 0.8, glint);
 		nn = normalize(nn + (vec3(hash12(gc + 1.0), hash12(gc + 2.0), hash12(gc + 3.0)) - 0.5) * 1.1 * glint);
+	}
+	if (basalt > 0.0) {      // COLOR.r: the column's own number, on the cave's skin; loose pieces have the one shade
+		float tone = COLOR.r;
+		float top = smoothstep(0.80, 0.97, n.y);
+		vec3 stone = rock_color * (0.62 + 0.62 * fract(tone * 7.31)) * (0.74 + 0.5 * grain);
+		stone = mix(stone, band_color * (0.7 + 0.5 * grain), step(0.80, fract(tone * 13.7)) * 0.55);
+		float jy = wpos.y * (0.95 + 0.5 * fract(tone * 3.7)) + tone * 9.0 + 0.05 * vnoise(fuv * 2.0);
+		float joint = smoothstep(0.0, 0.05, abs(fract(jy) - 0.5) * 0.9);
+		stone *= mix(1.0, mix(0.35, 1.0, joint), side);
+		stone *= 0.86 + 0.22 * smoothstep(0.3, 0.7, vnoise(vec2(fuv.x * 9.0, fuv.y * 0.6 + tone * 30.0)));      // drawn out as it cooled
+		vec3 ash = ash_color * (0.60 + 0.34 * fract(tone * 5.3)) * (0.66 + 0.55 * grain);
+		stone = mix(stone, ash, top * smoothstep(0.10, 0.42, grain + 0.35 * big));
+		float crust_s = smoothstep(0.54, 0.70, fbm(wpos.xz * 0.21 + 9.0)) * smoothstep(0.42, 0.66, vnoise(mix(wpos.xz, fuv, side) * 4.0) + 0.25 * (1.0 - joint) * side);
+		stone = mix(stone, sulphur_color * (0.55 + 0.6 * grain), crust_s * 0.36);
+		c = mix(c, stone, basalt);
+		wet *= 1.0 - basalt;
+		thread *= 1.0 - 0.85 * basalt;
+		nn = normalize(mix(nn, normalize(n + (nn - n) * 0.28), basalt));
+		gloss = max(gloss, side * 0.34 * (1.0 - crust_s) * basalt);
 	}
 	ALBEDO = mix(c, seam_color * 0.35, thread);
 	ROUGHNESS = mix(mix(0.92 - 0.12 * grain, 0.24, wet), 0.14, gloss);

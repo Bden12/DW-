@@ -107,7 +107,7 @@ Beat the boss on a normal run of the Drowned Spire, Blightroot Hollow, the Cruci
 | **Aether Faults** | The Sovereign falls on Nightmare | Six rooms and a boss against an 11-minute clock |
 
 - **Distorted dungeons:** faster packs, darkness with only a lantern, a roaming Rampager, bosses that start in phase 2, and more. Bosses can drop Aether Cores for the element trees.
-- **The Lantern Deep:** twelve depths on a chart where you choose the road. Mine deepglass, spend it with Marrow on lamp and gear upgrades, and throw glowseeds to light the dark. It has three looks on the way down: flooded workings, crystal galleries and fossil beds. The Drowned Gate and the Lode Warden wait at depth 12.
+- **The Lantern Deep:** twelve depths on a chart where you choose the road. Mine deepglass, spend it with Marrow on lamp and gear upgrades, and throw glowseeds to light the dark. It has three looks on the way down: flooded workings, crystal galleries and fossil beds. The Drowned Gate and the Lode Warden wait at depth 12. Beat it and the chart goes on with no last depth, starting in a fourth kind of cave: the Basalt Organ, where stone pipes slam up out of the floor and the wind carries you out of the light. Your deepest lampstead goes on your Records page.
 - **The Long Wager:** after each wave, cash out or take one more burden and push on. This is a first version: the marks you win can't be spent yet.
 - **Overload:** each level adds 18% enemy health and 10% damage, compounding, for more XP, shards, gold and Omega drops. The first clears at 25, 50 and 100 each pay a sure Mythic.
 - **Aether Faults:** beat the clock to raise your key by 1 to 3 tiers. The final boss comes from a dungeon you've cleared: the Leviathan, Matriarch, Specimen Zero, Solarch or Astrarch.
@@ -246,6 +246,5 @@ A new camp device for gambling with gear. A Blightseed, dropped by bosses at Lv 
 ## Still to come
 Plans, not promises. These may change.
 
-- **The endless Deep** past the Drowned Gate.
 - **A new opening** that teaches the basics in the first ten minutes.
 - **More for the Long Wager:** new burdens, rewards and somewhere to spend your marks.

@@ -5,10 +5,15 @@ extends RefCounted
 ## feeds the beetle glowmoss: more for a deeper cave, and one for every held cave it walks through to get there from the
 ## nearest great lamp (or the shaft). DeepChartView draws it. Numbers: Tuning.DEEP_MOSS, DEEP_DEPTH.
 ##
+## Below the Drowned Gate it has no end (step 446): past the first twelve rows each is drawn by its own dice from the same seed, a few
+## further than you have been. Rows once drawn never change.
+##
 ## A cave's id is depth * 10 + lane. The chart: {id: {"id", "depth", "lane", "kind", "links": Array[int]}}.
 
 const LANES := 5
-const LAST := 12                 # the Drowned Gate's depth: one cave, shut until it is built
+const LAST := 12                 # the Drowned Gate's depth: one cave. The endless Deep starts under it
+const FLOOR := 999               # nobody gets here; it keeps a broken save from drawing for ever
+const AHEAD := 3                 # rows drawn past the deepest you hold: open, seen, and a glimmer
 const FIRST := 12                # depth 1, middle lane: the hand-made cave every player meets first
 const GATE := LAST * 10 + 2
 const LAMP_ROWS := [3, 6, 9]     # each has exactly one great lamp
@@ -23,14 +28,45 @@ const KINDS: Array[StringName] = [ROAD, CACHE, VEIN, DEN, LAMP]
 
 enum State { DARK, SEEN, OPEN, HELD }
 
+static var _rows := {}           # seed -> how many rows of it are drawn
 static var _drawn := {}          # seed -> chart: it never changes, and the page asks for it often
 
 
 ## Same seed, same chart. Neighbouring rows are joined like a zip, so roads never cross, every cave can be reached from
 ## the top and none is a dead end.
-static func make(seed_value: int) -> Dictionary:
-	if _drawn.has(seed_value):
-		return _drawn[seed_value]
+static func make(seed_value: int, to := LAST) -> Dictionary:
+	if not _drawn.has(seed_value):
+		_drawn[seed_value] = _first_rows(seed_value)
+		_rows[seed_value] = LAST
+	var out: Dictionary = _drawn[seed_value]
+	while _rows[seed_value] < mini(to, FLOOR):
+		_rows[seed_value] += 1
+		_add_row(out, _rows[seed_value], seed_value)
+	return out
+
+
+## One row of the endless Deep, joined to the one above it.
+static func _add_row(chart: Dictionary, depth: int, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, "row", depth])
+	var above: Array[int] = []
+	for lane in LANES:
+		if chart.has((depth - 1) * 10 + lane):
+			above.append((depth - 1) * 10 + lane)
+	var row: Array[int] = []
+	for lane: int in _lanes(rng):
+		var id := depth * 10 + lane
+		row.append(id)
+		chart[id] = {"id": id, "depth": depth, "lane": lane, "kind": _kind(depth, rng), "links": [] as Array[int]}
+	if depth % 3 == 0:
+		chart[row[rng.randi_range(0, row.size() - 1)]].kind = LAMP
+	_zip(chart, above, row, rng)
+	for i in row.size() - 1:
+		if rng.randf() < 0.3:
+			_join(chart, row[i], row[i + 1])
+
+
+static func _first_rows(seed_value: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var out := {}
@@ -52,7 +88,6 @@ static func make(seed_value: int) -> Dictionary:
 		above = row
 	out[FIRST].kind = ROAD
 	out[GATE].kind = SHUT
-	_drawn[seed_value] = out
 	return out
 
 
@@ -103,7 +138,19 @@ static func of(p: PlayerProgress) -> Dictionary:
 		p.deep_seed = randi_range(1, 0x7ffffffe)
 	if p.deep_best > 0 and p.deep_held.is_empty():
 		p.deep_held.append(FIRST)
-	return make(p.deep_seed)
+	return make(p.deep_seed, bottom(p))
+
+
+## The deepest row on your chart: the Gate's, until what waits behind it is beaten.
+static func bottom(p: PlayerProgress) -> int:
+	return mini(p.deep_best + AHEAD, FLOOR) if GATE in p.deep_held else LAST
+
+
+## Whether a chart from this seed has a cave `id` (saves).
+static func knows(seed_value: int, id: int) -> bool:
+	@warning_ignore("integer_division")
+	var depth := id / 10
+	return depth >= 1 and depth <= FLOOR and make(seed_value, depth).has(id)
 
 
 static func is_held(p: PlayerProgress, id: int) -> bool:
@@ -158,7 +205,7 @@ static func cost(p: PlayerProgress, id: int, from := 0) -> int:
 	if p.deep_held.is_empty() and id == FIRST:
 		return 0      # the beetle has been fed for your first trip
 	@warning_ignore("integer_division")
-	return Tuning.DEEP_MOSS.base + (id / 10 - 1) / 2 + (0 if from != 0 else walk(p, id) * int(Tuning.DEEP_MOSS.walk))
+	return Tuning.DEEP_MOSS.base + mini((id / 10 - 1) / 2, int(Tuning.DEEP_MOSS.most)) + (0 if from != 0 else walk(p, id) * int(Tuning.DEEP_MOSS.walk))
 
 
 ## Why you can't set off for `id` ("" when you can).
@@ -189,6 +236,16 @@ static func hold(p: PlayerProgress, id: int) -> bool:
 	if is_held(p, id):
 		return false
 	p.deep_held.append(id)
+	return true
+
+
+## The ranked Deep (step 446): the deepest lampstead held below the Gate, when, and with whom and what. True if it is a new one.
+static func record(p: PlayerProgress, id: int, form: String, weapon: String) -> bool:
+	@warning_ignore("integer_division")
+	var depth := id / 10
+	if depth <= LAST or depth <= int(p.deep_record.get("depth", 0)):
+		return false
+	p.deep_record = {"depth": depth, "day": Time.get_date_string_from_system(), "form": form, "weapon": weapon, "level": p.level}
 	return true
 
 
