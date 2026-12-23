@@ -107,6 +107,11 @@ static func all() -> Array:
 			{"shards": 1500}, true),
 		_g("tolmarrow_bell", "Cracked", "Break the bell on Tolmarrow's back.", "count", &"tolmarrow_bell", 1,
 			{"shards": 800}, true),
+		# Step 435 (GDD 20): the Lantern Deep's gate boss (hidden until met).
+		_g("lode_warden", "Lights On", "Defeat the Lode Warden in the Lantern Deep.", "count", &"lode_warden", 1,
+			{"shards": 800}, true),
+		_g("lode_lamps", "Give Them Back", "Break all five great lamps off the Lode Warden's back in one fight.", "count", &"lode_lamps", 1,
+			{"shards": 450}, true),
 		_g("knell_broken", "Silenced", "Break a Knell before its third toll.", "count", &"knell_broken", 1,
 			{"shards": 600}, true),
 		_g("belfry_fast", "Before the Water Rises", "Clear the Sunken Belfry in 16 minutes.", "clear_under",

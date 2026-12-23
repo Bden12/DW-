@@ -658,6 +658,11 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
   `tools/sovereign_run.gd [gems=keep] [shield=25] [echo=ignore]`; `render.sh screenshot_orrery out.png phase3`
   (`docs/art/orrery_phase3.png`). No new poses: echoes use the Royals' clips, the Sovereign its part A clips.
 
+## The Lode Warden (step 435; the Lantern Deep's boss, depth 12)
+Its design, phases and numbers are in [GDD 20](20-the-deep.md#the-lode-warden-look-and-fight-approved-by-the-owner-22-dec-2026-fight-and-hall-built-step-435).
+In one line: a magnet on its back that iron lamp-posts catch, so **every big opening costs you a light**; the breakable part is its five
+back lamps, each a safe circle once freed. Template rules kept: three phases (65 / 30%), break gauge, no adds, the Royals' hold on HP.
+
 ## The Knellborn (step 427, [PLAN-knellborn](../PLAN-knellborn.md)): the bosses of the second floors
 Four pieces of one great bell fell under the four dungeons, and something grew round each. They share one kit (`Knellborn`, `Knell`, `BellWound`, `PatternMove`), so each new
 one is a body, a signature and an arena. Level: their floor's +3. Base row Specimen Zero's: HP x`KB_HP_MULT` 7, blows x`KB_DMG_MULT` 1.75. The hold and topple rules are the Royals'

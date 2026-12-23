@@ -96,6 +96,15 @@ static func enemy_clips(id: StringName) -> Array:
 				["borrow", [[0.0, "zv_cast", 1.4], [1.4, "zv_strike", 0.6], [2.0, "zv_lock", 3.0], [5.0, "zv_recover", 0.5]], []],
 				["topple", [[0.0, "zv_topple", 2.0]], []],
 				["roar", [[0.0, "zv_roar", 1.8]], []]]
+		&"lode_warden":
+			c = [["rush", [[0.0, "lw_scent", 1.1], [1.1, "lw_rush", 0.7], [1.8, "lw_stuck", 4.0], [5.8, "lw_wrench", 0.6]], []],
+				["rake", [[0.0, "lw_cock", 0.9], [0.9, "lw_rake", 0.6]], []],
+				["slam", [[0.0, "lw_raise", 1.1], [1.1, "lw_slam", 0.2], [1.3, "lw_hands", 1.6]], []],
+				["pull", [[0.0, "lw_pull", 4.9], [4.9, "lw_slam", 0.7]], []],
+				["throw", [[0.0, "lw_brace", 1.5], [1.5, "lw_throw", 0.4], [1.9, "lw_spent", 3.0]], []],
+				["dive", [[0.0, "lw_dive", 0.8], [0.8, "lw_erupt", 0.6], [1.4, "lw_half", 3.2]], []],
+				["topple", [[0.0, "lw_topple", 5.0]], []],
+				["roar", [[0.0, "lw_roar", 1.8]], []]]
 		&"bellwether":
 			c = [["hook", [[0.0, "be_rear", 0.95], [0.95, "be_hook", 0.4], [1.35, "be_stuck", 2.6], [3.95, "be_up", 0.5]], []],
 				["drive", [[0.0, "be_paw", 1.0], [1.0, "be_charge", 1.0], [2.0, "be_wall", 2.0]], [[1.0, 12.0], [2.0, 0.0]]],

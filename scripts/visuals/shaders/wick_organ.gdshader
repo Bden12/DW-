@@ -23,7 +23,7 @@ void fragment() {
 	float beat = 1.0 + 0.07 * sin(TIME * 1.9) + 0.05 * sin(TIME * 3.8 + 0.6);
 	vec3 c = mix(skin_color, core_color, smoothstep(0.35, 0.95, face * (0.65 + 0.7 * well)));
 	c *= 1.0 - 0.62 * net;
-	ALBEDO = skin_color * 0.25;
+	ALBEDO = mix(vec3(0.06, 0.055, 0.045), skin_color * 0.25, min(power, 1.0));   // out: grey, never red
 	ROUGHNESS = 0.22;
 	SPECULAR = 0.5;
 	EMISSION = c * (0.55 + 1.5 * well * face + 0.35 * face) * beat * power * 1.25;

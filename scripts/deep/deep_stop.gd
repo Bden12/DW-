@@ -9,6 +9,7 @@ var asleep := true
 
 
 func _init() -> void:
+	# A room of its own (DeepDungeon: the Lode Warden's hall) sets `seals` and `doors` after this: gate bars then rise in its doorways.
 	seals = false
 	build_geometry = false
 
@@ -16,6 +17,15 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	set_physics_process(not asleep)
+
+
+func _build_gates() -> void:
+	super()
+	for g in _gates:
+		var bars := g.get_child(0) as MeshInstance3D
+		bars.mesh = DeepKit.mesh(&"gate_bars")
+		bars.material_override = null
+		bars.position.y = -LevelGeometry.WALL_HEIGHT * 0.5
 
 
 func wake() -> void:

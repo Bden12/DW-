@@ -8,6 +8,7 @@ rock and sea-glass seams. Worn by water and use, never tech. Godot coordinates (
 room for wall pieces, whose foot is at z = 0). Material slots are names only; `DeepKit` swaps each by name:
     timber  endgrain (pale cut ends)  iron  brass  rock  glass (deepglass, aether)  moss (glowmoss)  canvas
     rope  bone  pane (lamp glass)  wick (a lit lamp)  dark  quartz (the Crystal Galleries, step 422)
+    globe (a great lamp's glass, burning, step 435)
 Every piece has a triangle budget (BUDGET); the build fails if one goes over.
 """
 import math
@@ -30,13 +31,14 @@ SRC = os.path.join(OUT, "src")
 COLORS = {"timber": (0.2, 0.14, 0.09, 1), "endgrain": (0.42, 0.31, 0.2, 1), "iron": (0.12, 0.12, 0.13, 1),
           "brass": (0.62, 0.42, 0.18, 1), "rock": (0.2, 0.21, 0.24, 1), "glass": (0.25, 0.9, 0.7, 1),
           "moss": (0.55, 0.8, 0.35, 1), "canvas": (0.4, 0.34, 0.25, 1), "rope": (0.45, 0.36, 0.22, 1),
-          "bone": (0.7, 0.64, 0.5, 1), "pane": (0.7, 0.6, 0.4, 0.4), "wick": (1.0, 0.7, 0.3, 1), "quartz": (0.8, 0.78, 0.76, 1), "dark": (0.02, 0.02, 0.03, 1)}
+          "bone": (0.7, 0.64, 0.5, 1), "pane": (0.7, 0.6, 0.4, 0.4), "wick": (1.0, 0.7, 0.3, 1), "quartz": (0.8, 0.78, 0.76, 1), "globe": (1.0, 0.72, 0.36, 1), "dark": (0.02, 0.02, 0.03, 1)}
 SLOTS = list(COLORS)
 BUDGET = {"frame": 1500, "half_frame": 900, "cart": 1900, "cart_wreck": 1700, "crook_lamp": 1000, "crook_lamp_lit": 1000,
           "seam_a": 900, "seam_b": 900, "seam_c": 500, "seam_cracked": 1500, "column": 700, "stalagmites": 800,
           "rubble": 900, "boulder": 340, "stores": 1500, "tools": 900, "hoist": 1900, "glowmoss": 900, "planks": 700,
           "lampstead": 5600, "rail": 480, "ribs": 1500,
           "lamp_bench": 5200, "glowseed": 500, "blast_cap": 300,
+          "gate_post": 3000, "gate_post_lit": 3000, "great_lamp": 1200, "iron_scrap": 1500, "gate_bars": 1600,      # step 435, the Lode Warden's hall
           # Step 422, the biomes. Each stands in for a mine piece and keeps its footprint (DeepBiome.SWAP).
           "quartz_arch": 900, "quartz_half": 500, "quartz_column": 700, "quartz_cluster": 500, "quartz_chips": 700, "geode": 700, "quartz_fang": 300, "quartz_log": 500,
           "rib_arch": 1700, "rib_half": 700, "spine_column": 1500, "tusks": 700, "bone_rubble": 900, "vertebra": 600, "ammonite": 1300, "skull": 2200}
@@ -342,6 +344,96 @@ def lampstead(p):
             lump(p, (math.cos(b) * (4.2 + .16 * (i % 2)), 0, math.sin(b) * (4.2 + .16 * (i % 2))), (.38, .32, .36), i * 1.3 + k * 3, sub=1)
         chain_links(p, (cx * 2.3, 3.5, cz * 2.3), (cx * 2.3, 3.2, cz * 2.3), 4, .045)
         lantern(p, (cx * 2.3, 3.2, cz * 2.3), .2, True)
+
+
+def _great(p, c, r, lit):
+    """One of the mine's great lamps: a glass globe in a brass cage. The Lode Warden ate five of them."""
+    res = bmesh.ops.create_uvsphere(p.bm, u_segments=18, v_segments=11, radius=r)
+    for v in res["verts"]:
+        v.co = Vector((v.co.x, v.co.z * 1.06, v.co.y)) + Vector(c)
+    p._finish(res["verts"], "globe" if lit else "pane", 0.0, smooth=True)
+    x, y, z = c
+    if not lit:                                                           # the cold wick inside
+        p.cyl((x, y - r * .8, z), (x, y - r * .1, z), r * .1, "dark", segs=6)
+    for k in range(6):
+        a = math.tau * k / 6
+        pts = [(x + math.cos(a) * math.sin(t) * r * 1.07, y - math.cos(t) * r * 1.13, z + math.sin(a) * math.sin(t) * r * 1.07) for t in (.35, .85, 1.35, 1.85, 2.35, 2.8)]
+        for q0, q1 in zip(pts, pts[1:]):
+            p.cyl(q0, q1, r * .055, "brass", segs=5, caps=False)
+    p.ring((x, y, z), r * 1.1, r * .07, r * .16, "brass", segs=18, axis="y")
+    p.cyl((x, y + r * .95, z), (x, y + r * 1.3, z), r * .5, "brass", segs=12, r2=r * .26)
+    p.cyl((x, y - r * 1.25, z), (x, y - r * .92, z), r * .36, "brass", segs=12, r2=r * .52)
+
+
+def _post(p, lit):
+    """An iron lamp-post of the hall behind the Drowned Gate: four metres of cast iron on a cut-stone foot, a great lamp in the
+    claws at its head. Thick enough to stop something very big, once."""
+    for k in range(8):                                                    # the foot: worn blocks round a stepped plinth
+        a = math.tau * (k + .5) / 8
+        lump(p, (math.cos(a) * .86, 0, math.sin(a) * .86), (.34, .3, .34), k * 1.7 + 5, sub=1)
+    p.cyl((0, -.1, 0), (0, .34, 0), .74, "rock", segs=8, r2=.7)
+    p.cyl((0, .34, 0), (0, .62, 0), .52, "iron", segs=8, r2=.44)
+    p.ring((0, .64, 0), .46, .07, .1, "brass", segs=16, axis="y")
+    for k in range(4):                                                    # buttress fins
+        a = math.tau * k / 4 + math.pi / 4
+        for r0, y0, r1, y1 in ((.5, .3, .34, .95), (.34, .95, .22, 1.7)):
+            p.cyl((math.cos(a) * r0, y0, math.sin(a) * r0), (math.cos(a) * r1, y1, math.sin(a) * r1), .085, "iron", segs=5)
+    p.cyl((0, .6, 0), (0, 2.1, 0), .24, "iron", segs=10, r2=.19)
+    p.cyl((0, 2.1, 0), (0, 3.55, 0), .19, "iron", segs=10, r2=.15)
+    for y, r in ((1.72, .27), (2.1, .25), (2.95, .215)):
+        p.cyl((0, y - .05, 0), (0, y + .05, 0), r, "brass", segs=12)
+    p.cyl((0, 3.5, 0), (0, 3.72, 0), .16, "brass", segs=12, r2=.34)
+    for k in range(4):                                                    # the claws that hold the lamp
+        a = math.tau * k / 4
+        pts = [(.2, 3.6), (.52, 3.74), (.66, 4.1), (.6, 4.5), (.42, 4.78)]
+        for i, ((r0, y0), (r1, y1)) in enumerate(zip(pts, pts[1:])):
+            p.cyl((math.cos(a) * r0, y0, math.sin(a) * r0), (math.cos(a) * r1, y1, math.sin(a) * r1), .075 - .012 * i, "iron", segs=6, r2=.075 - .012 * (i + 1))
+    _great(p, (0, 4.2, 0), .44, lit)
+
+
+def gate_post(p):
+    _post(p, False)
+
+
+def gate_post_lit(p):
+    _post(p, True)
+
+
+def great_lamp(p):
+    """One broken free: it rolls, and it still burns."""
+    _great(p, (0, 0, 0), .42, True)
+
+
+def iron_scrap(p):
+    """The mine's loose iron, dragged together by the lode: bent rails, a cart wheel, a length of chain. Centred, two metres long."""
+    rng = random.Random(9)
+    for i, (y, z, tilt) in enumerate(((.12, .1, .16), (-.16, -.08, -.22), (.02, -.24, .05))):
+        pts = [(x, y + tilt * x + .16 * math.sin(x * 1.7 + i), z + .1 * math.cos(x * 2.1 + i * 2)) for x in (-1.15 + .1 * i, -.55, 0, .6, 1.2 - .15 * i)]
+        for a, b in zip(pts, pts[1:]):
+            m = [(a[k] + b[k]) / 2 for k in range(3)]
+            ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+            for dy, h, w in ((-.055, .025, .13), (0, .1, .035), (.055, .04, .075)):
+                p.box((m[0], m[1] + dy, m[2]), (math.dist(a, b) + .02, h, w), "iron", 0, rot=(0, 0, ang))
+    p.ring((.42, .02, .3), .36, .07, .08, "iron", segs=18, axis="z")
+    for k in range(6):
+        a = math.tau * k / 6
+        p.cyl((.42, .02, .3), (.42 + math.cos(a) * .33, .02 + math.sin(a) * .33, .3), .028, "iron", segs=5)
+    p.cyl((.42, .02, .2), (.42, .02, .42), .075, "iron", segs=8)
+    chain_links(p, (-.9, .2, .22), (.1, -.35, .3), 5, .1)
+    for i in range(3):
+        p.box((rng.uniform(-.8, .8), rng.uniform(-.2, .25), rng.uniform(-.15, .2)), (.42, .3, .03), "iron", .01, rot=(rng.uniform(-50, 50), rng.uniform(-40, 40), rng.uniform(-60, 60)))
+
+
+def gate_bars(p):
+    """The way in, shut behind you: iron bars as wide as one cell that come up out of the floor. Its foot is at y = 0."""
+    for k in range(9):
+        x = -2.4 + .6 * k; top = 3.0 + .22 * (k % 2)
+        p.cyl((x, -.1, 0), (x, top, 0), .075, "iron", segs=6)
+        p.cyl((x, top, 0), (x, top + .34, 0), .1, "iron", segs=6, r2=.012)
+    for y in (.5, 1.65, 2.7):
+        p.box((0, y, 0), (5.1, .16, .12), "iron", .012)
+        for k in range(9):
+            p.cyl((-2.4 + .6 * k, y, .04), (-2.4 + .6 * k, y, .11), .05, "brass", segs=6)
 
 
 # --- Rock and glass ---------------------------------------------------------------------------

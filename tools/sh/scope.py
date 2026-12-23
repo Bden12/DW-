@@ -33,6 +33,10 @@ GAME = ("scripts/", "scenes/", "assets/", "project.godot")
 # A region's part of the route ("region <key> at <start>", the --at start points of smoke_arena.gd)
 # comes before the whole region: a file only one part plays starts the bot there.
 RULES = [
+    (r"scripts/enemies/lode_|scripts/deep/lode_",
+     ["smoke"], "the Lode Warden: no bot plays the Deep, so also run tools/deep_check.gd -- gate"),
+    (r"scripts/deep/",
+     ["smoke"], "the Lantern Deep: no bot plays it, so also run the tools/deep_check.gd parts it touches"),
     (r"wether_barrow|barrow_|bellwether|lost_flock|grave_lantern|rootways|root_stump|sap_tap",
      ["region gloamfen at below"], "the Wether Barrow under Blightroot Hollow and Bellwether (starts at the stair)"),
     (r"sunken_belfry|belfry|tolmarrow|tide_lock|peal_",
@@ -140,6 +144,7 @@ def infra_files(files):
 
 # (files, expected runs): `python3 tools/sh/scope.py --test` checks the table still says these.
 CASES = [
+    (["scripts/enemies/lode_warden.gd", "scripts/deep/deep_dungeon.gd", "scripts/core/tuning.gd"], ["--smoke"]),
     (["scripts/world/under/tide_locks.gd", "scripts/enemies/tolmarrow.gd"], ["--region saltmere --at below"]),
     (["scripts/world/under/rootways.gd", "scripts/enemies/bellwether.gd"], ["--region gloamfen --at below"]),
     (["scripts/economy/shardkeeper.gd"], ["--smoke"]),            # "shard" is not "hard"

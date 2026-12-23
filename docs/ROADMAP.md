@@ -260,16 +260,17 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 12. **Onboarding** (GDD 21 §6). O1 a practice ring in camp (a dummy with a slow tell; prompts that
     finish when you hit, charge, guard, parry and swap); O2 first-time prompts in the field; O3 the
     first evolution explained when it's close.
+    **Planned (step 440, the owner's calls in):** a falling-star intro zone with a guide replaces the ring, and the Compendium gets a new player section: [PLAN-first-ten.md](PLAN-first-ten.md), 8 rows.
 
 ### Phase 4: the Lantern Deep, [GDD 20](gdd/20-the-deep.md) (4 steps)
 13. **The beetle and the Hush:** one segment, the light mask and **DEEP_LOOK** (built and approved,
     step 402), a stop ambush: **a first trip is playable (step 404)**; its glowmoss cost came with the chart (step 413).
 14. **The chart and segments:** the seeded node grid, biome chunks, seams, caches, waypoints. *Caves generated from a
-    seed are built (step 408); the chart you pick from, its great lamps and its glowmoss cost too (step 413); the biomes are next.*
+    seed are built (step 408); the chart you pick from, its great lamps and its glowmoss cost too (step 413); the biomes and their hazards (step 422).*
 15. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
     scaling and loot. *Marrow, his upgrades, glowseeds and blast caps are built (step 409), glowmoss and depth scaling too (step 413).*
-16. **The Drowned Gate and the Lode Warden:** the boss; the tunnel opens on region 2 (a sealed
-    door until region 2's field exists).
+16. **The Drowned Gate and the Lode Warden:** *the boss and its hall are built (step 435)*; next the short dungeon that leads to it,
+    which unseals depth 12; its win opens the endless, ranked Deep.
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
 **Built (steps 121-157; [PLAN-region2.md](PLAN-region2.md)), ahead of Phase 4:** region 2 opens through the
