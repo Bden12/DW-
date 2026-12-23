@@ -149,7 +149,7 @@ func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool =
 		"jolt":
 			popup_text("Jolt!", Color(1.0, 0.95, 0.5))
 			if is_inside_tree():
-				Sfx.play("jolt", global_position + Vector3(0, 1.0, 0), -4.0, 1.0, team == 0)
+				_play_lagged("jolt", -4.0, 1.0, team == 0)
 			_on_jolt(float(c.jolt))
 		"numb":
 			popup_text("Numb", Color(0.7, 0.9, 1.0))
@@ -163,24 +163,32 @@ func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool =
 	return ev
 
 
-## Each debuff's own sound as it takes hold (SfxSynth); the rest use the generic one.
+## A status is heard this long after the blow that set it: at the same instant the blow buries it (step 412).
+const STATUS_LAG := 0.07
+## Each debuff's own sound as it takes hold; the rest use the generic one. Shock is `status_spark`:
+## `status_shock` is the bosses' lightning.
 const STATUS_SFX := {
 	Enums.Status.POISON: "status_poison", Enums.Status.CHILL: "status_chill",
 	Enums.Status.NUMB: "status_numb", Enums.Status.BIND: "status_numb",
-	Enums.Status.SHOCK: "status_shock", Enums.Status.WEAKEN: "status_weaken",
+	Enums.Status.SHOCK: "status_spark", Enums.Status.WEAKEN: "status_weaken",
 	Enums.Status.EXPOSED: "status_exposed", Enums.Status.SUNDERED: "status_exposed",
+	Enums.Status.BURN: "status_burn", Enums.Status.BLEED: "status_bleed",
 }
 
 
-## The sound of a status taking hold: an enemy's buff shimmers; a debuff has its own sound.
+## The sound of a status taking hold: an enemy's buff is a brassy warning, yours a warm glass rise; a debuff has its own.
 func _status_sound(kind: Enums.Status, volume_db: float) -> void:
 	if not is_inside_tree():
 		return
-	var at := global_position + Vector3(0, 1.0, 0)
 	if StatusEffects.is_buff(kind):
-		Sfx.play("buff_on" if team != 0 else "status_on", at, volume_db - 2.0, size_pitch() if team != 0 else 1.15)
+		_play_lagged("buff_on" if team != 0 else "buff_self", volume_db - 2.0, size_pitch() if team != 0 else 1.0, false)
 	else:
-		Sfx.play(STATUS_SFX.get(kind, "status_on"), at, volume_db + 2.0, 1.0, team == 0)
+		_play_lagged(STATUS_SFX.get(kind, "status_on"), volume_db + 2.0, 1.0, team == 0)
+
+
+func _play_lagged(p_name: String, volume_db: float, pitch: float, own: bool) -> void:
+	var at := global_position + Vector3(0, 1.0, 0)   # where the blow landed, even if the body is gone by then
+	get_tree().create_timer(STATUS_LAG, false).timeout.connect(Sfx.play.bind(p_name, at, volume_db, pitch, own))
 
 
 ## Shock at full stacks: a short stagger (the player's swing is interrupted; an enemy reels).
@@ -297,12 +305,13 @@ func _hit_sound(result: Dictionary) -> void:
 	if team == 0:
 		Sfx.play("hurt", at, -1.0, 1.0, true)
 	else:
-		Sfx.play(result.get("sfx", "hit_shot"), at, -2.0, sqrt(size_pitch()) * float(result.get("sfx_pitch", 1.0)))
+		var hit: String = result.get("sfx", "hit_shot")
+		Sfx.play(hit, at, SfxHits.hit_db(hit), sqrt(size_pitch()) * float(result.get("sfx_pitch", 1.0)))
 		# What was struck rings under the weapon's own sound; charged blows add a sub-thump.
 		if result.has("sfx"):
-			Sfx.play(SfxHits.material_sound(str(get("kind"))), at, -7.0, size_pitch())
+			Sfx.play(SfxHits.material_sound(str(get("kind"))), at, SfxHits.material_db(hit), size_pitch())
 			if result.get("heavy", false):
-				Sfx.play("impact_heavy", at, -5.0, size_pitch())
+				Sfx.play("impact_heavy", at, -7.0, size_pitch())
 	if result.get("crit", false):
 		Sfx.play("crit_ring", at, -7.0)
 	if is_dead() and team != 0:

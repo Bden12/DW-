@@ -19,6 +19,7 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
 |---|---|
 | Recipes, layers, loudness, bake | `tools/audio/sfx_forge.py`: `SOUNDS` lists, `render()`, `OLD_LOUD` / `NEW_LOUD`, `STEP_VARIANTS` |
 | Shared layers to build from | in the forge: `click`, `thump`, `crack`, `tear`, `hollow`, `ring`, `modal`, `particles`, `bubbles`, `sweep_band`, `svf`, `clack`, `nwave`, `grunt`, `echo`, `room`, `pad`, `claws` |
+| Layers from CC0 recordings | `tools/audio/foley.py` (`PILOT`, `WAITING` = unjudged, `HEARD`), `foley_slice.py`; sources in README §1h |
 | Listening page | `tools/audio/listen_page.py` (+ `listen_page.html`) |
 | Numbers | `tools/audio/sfx_measure.py` |
 | The old sounds as WAVs | `$GODOT --headless --path . --script res://tools/export_sfx.gd -- DIR all` (writes `name_v0..4.wav`) |
@@ -72,6 +73,8 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
    - closest pair under about 1.0 in a family that should differ.
 
    Fix those before the user hears them. Don't chase anything else in the numbers.
+   **Judge combat in a whole fight** (`scene:duel_*`, `scene:arms_<family>`), at the game's real timings (`TIMES`): step 412's statuses won
+   alone and vanished in the mix, and its longblade won alone and lost the fight. Fights are matched by LUFS.
 8. **Listening page:** `python3 tools/audio/listen_page.py DIR --title "..." --intro "..." --notes notes.json --old-wav OLDDIR <rows>`.
    - Rows are a sound name, `combo:<family>`, `gun:<family>`, `cycle:<hazard>` (a floor hazard's loop at in-game timings and volumes),
      `scene:<name>` (`SCENES` in the script: a menu, a door) or `now:<row>` (already in the game, never judged: one player, "Good as it is" / "Needs work").
