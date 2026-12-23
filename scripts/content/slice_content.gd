@@ -961,6 +961,10 @@ const BOSSES := {
 	"Lode Warden":     {"role": "boss", "element": Enums.Element.GROUND, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color("b8b4a4"), "speed": 0.0, "radius": 2.8, "hit": 3.5, "height": 4.0, "reward": 30.0},
+	# Step 474 (GDD 20): the endless Deep's colossus, a cave angler that eats light; Wickgulper drives it. The Custodian's row, scaled by Tuning.WG_*.
+	"Wickgulper":      {"role": "melee", "element": Enums.Element.DARK, "boss": "mini_boss",
+		"stats": [1350, 0, 34, 76, 50, 26, 30], "growth": [115, 0, 3.1, 3.0, 2.2, 1.2, 0.5],
+		"color": Color("c4b9ac"), "speed": 0.0, "radius": 2.0, "hit": 2.9, "height": 4.0, "reward": 12.0},
 	# Step 434 (PLAN-knellborn row K2): the Knellborn under Blightroot Hollow, a colossal rotting ram with its piece of the bell at its throat;
 	# Bellwether drives it. Tolmarrow's row.
 	"Bellwether":      {"role": "boss", "element": Enums.Element.DARK, "boss": "boss",
@@ -1012,6 +1016,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Astrarch": return Astrarch.new()
 		"Tolmarrow": return Tolmarrow.new()
 		"Lode Warden": return LodeWarden.new()
+		"Wickgulper": return Wickgulper.new()
 		"Bellwether": return Bellwether.new()
 		"Klaxon": return Klaxon.new()
 		"Vesper": return Vesper.new()

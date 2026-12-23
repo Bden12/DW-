@@ -180,4 +180,7 @@ const LORE := {
 	"Lode Warden": ["The miners drove their tunnel through its ceiling. They had not asked who else was digging.",
 		"It is blind, and has no use for the lamps. It took them because they were warm.",
 		"All the iron the miners dropped has come to it in the end: picks, nails, and forty-one door keys."],
+	"Wickgulper": ["There was no light this far down until someone carried one in. It has been following the taste ever since.",
+		"The lamp it carries is its own. Nothing has ever come to it that was not hungry too.",
+		"It is nearly blind. It has eaten every light it ever saw, and is still looking for one that lasts."],
 }

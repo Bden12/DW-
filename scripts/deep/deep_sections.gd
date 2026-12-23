@@ -250,3 +250,18 @@ const STEADS := [
 		"way": [Vector2(4.9, 5.6), Vector2(4.6, 4.7)], "stead": Vector2(4.5, 3.4), "chest": Vector2(3.4, 4.3), "portal": Vector2(5.7, 4.4),
 		"pools": [[1.4, 3.5, 3.0], [8.0, 3.9, 3.4], [2.6, 1.7, 1.7]], "pieces": [["column", 7.4, 2.6, 30, 1.0], ["column", 1.8, 4.6, 0, 0.9], ["planks", 7.3, 3.9, 90, 1.1]]},
 ]
+
+## Where a colossus lies (step 474), in a lampstead's place: a hall seven cells by six, square, because the fight's walls are a rectangle; a doorway
+## one cell wide that bars close. The lampstead stands by it, out of the fight's way. `lair`: the hall's middle.
+const LAIR := {"id": "lair", "rows": [
+	"#########",
+	"#LLLLLLL#",
+	"#LLLLLLL#",
+	"#LLLLLLL#",
+	"#LLLLLLL#",
+	"#LLLLLLL#",
+	"#LLLLLLL#",
+	"####.####",
+	"####..###"],
+	"way": [Vector2(4.65, 8.2), Vector2(4.5, 7.6), Vector2(4.3, 6.8), Vector2(3.4, 6.45)], "stead": Vector2(2.3, 6.3), "lair": Vector2(4.5, 4.0),
+	"chest": Vector2(3.4, 3.4), "portal": Vector2(5.6, 3.4), "pools": [], "pieces": []}

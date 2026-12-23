@@ -138,6 +138,7 @@ const SOUNDS := {
 	# Step 435 (the Lode Warden): a lamp's glass going, an iron post coming down, iron off a wall, iron on the lode, a lamp rolling, the Pull's
 	# hum, its roar, its run and its skid, claws on stone, its hands coming down, digging, the iron thrown off.
 	"lamp_burst": 1.0, "post_fall": 1.5, "iron_fly": 0.6, "lode_clang": 1.3, "lamp_roll": 1.3, "lode_hum": 5.1, "pipe_groan": 1.3, "pipe_slam": 1.3, "organ_draw": 1.5, "organ_blow": 2.4, "gate_lock": 2.1, "gate_open": 4.4, "flame_take": 0.8, "flame_gutter": 0.5, "flame_out": 0.8, "lode_roar": 2.0, "lode_run": 1.1,
+	"wick_inhale": 1.6, "wick_crawl": 0.9, "wick_gulp": 1.0, "wick_snap": 0.5, "wick_roar": 1.9,      # step 474: the Wickgulper
 	"lode_skid": 0.9, "lode_rake": 0.55, "lode_slam": 1.3, "lode_dig": 1.1, "iron_burst": 1.4,
 	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
 	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
@@ -927,6 +928,38 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			for i in 14:      # the growl's flutter
 				_thump_at(buf, 0.06 + i * 0.075, j.call(130.0), 70.0, 0.03, 0.3 * (1.0 - i / 16.0))
 			_sweep_air(buf, rng, 0.05, j.call(1.6), j.call(240.0), j.call(1100.0), 0.5)
+		"wick_inhale":
+			# A cave's worth of air going in through teeth: a long rising draught, wet flutter under it.
+			_sweep_air(buf, rng, 0.0, j.call(1.2), j.call(180.0), j.call(1500.0), 0.8)
+			for i in 9:
+				_thump_at(buf, 0.1 + i * 0.12, j.call(95.0 + i * 5.0), 60.0, 0.035, 0.12 + 0.03 * i)
+		"wick_crawl":
+			# Fins on wet stone, one after the other, and what it drags behind them.
+			for i in 5:
+				_noise_band(buf, rng, i * 0.16, 0.06, 220.0, 1500.0, 0.42)
+				_thump_at(buf, i * 0.16, j.call(105.0), 52.0, 0.06, 0.55)
+			_noise_band(buf, rng, 0.0, j.call(0.7), 120.0, 700.0, 0.18)
+		"wick_gulp":
+			# Jaws over the light, a swallow going down in three, and something in there that rings.
+			_noise_band(buf, rng, 0.0, 0.05, 300.0, 2600.0, 0.6)
+			_thump(buf, j.call(120.0), 45.0, j.call(0.16), 0.9)
+			for i in 3:
+				_thump_at(buf, 0.18 + i * 0.13, j.call(150.0 - 25.0 * i), 58.0, 0.08, 0.6 - 0.1 * i)
+				_noise_band(buf, rng, 0.18 + i * 0.13, 0.04, 200.0, 900.0, 0.25)
+			_swell(buf, 0.45, j.call(0.5), 0.3, j.call(420.0, 0.03), j.call(310.0, 0.03), 0.6, 0.16)
+		"wick_snap":
+			# A gate of needles shutting: the clack, its two dozen teeth a hair apart, the weight behind it.
+			_transient(buf, rng, j.call(0.005), 2100.0, 0.9)
+			for i in 6:
+				_noise_band(buf, rng, 0.004 + i * 0.011, 0.014, 1700.0, 5600.0, 0.32)
+			_thump(buf, j.call(130.0), 52.0, j.call(0.13), 0.85)
+		"wick_roar":
+			# No voice to speak of: a drowned moan through a throat too wide, sinking, with water moving in it.
+			_swell(buf, 0.0, j.call(1.7, 0.04), 0.35, j.call(88.0, 0.03), j.call(52.0, 0.03), 0.9, 0.6)
+			_swell(buf, 0.08, j.call(1.5, 0.04), 0.3, j.call(133.0, 0.03), j.call(80.0, 0.03), 0.9, 0.35)
+			for i in 11:
+				_thump_at(buf, 0.15 + i * 0.12, j.call(170.0), 85.0, 0.04, 0.22 * (1.0 - i / 14.0))
+			_sweep_air(buf, rng, 0.0, j.call(1.6), j.call(900.0), j.call(200.0), 0.45)
 		"lode_run":
 			# Tons of it at a gallop: the falls of its feet, plates rattling, gravel thrown.
 			for i in 5:
