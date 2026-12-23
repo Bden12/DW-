@@ -667,7 +667,7 @@ one is a body, a signature and an arena. Level: their floor's +3. Base row Speci
   phase; the HP bar shows the line to be above from the first toll on. Above it you always live.
 - **Bell-wounds:** a heavy blow comes back for 40% after 6 s unless you heal that much first (hatched on the HP bar). It never kills.
 - **They ring back:** each one borrows the signature of every *other* Knellborn you have beaten, from phase 2.
-- **A charge goes past you:** it hits whoever stands in its lane once and runs on; it never carries you along or pins you to the wall (`Knellborn._pass_players`, step 434).
+- **A charge goes past you:** it hits whoever stands in its lane once and runs on; it never carries you along or pins you to the wall, and if it stops on top of you, you slide out from under it (`Knellborn._pass_players`, step 434).
 - **The bell piece** breaks in its openings: later shells are 30% thinner, and the kill pays one more roll and shard.
 
 ![Tolmarrow's Knell: the shell, the first ring, the line to stay above and a wound on the HP bar](../art/knell_tolmarrow.png)
@@ -683,6 +683,9 @@ A colossal hermit crab in a green bronze bell. Water. It walks to you between mo
 ### Bellwether, the Rot Shepherd (the Wether Barrow, step 434)
 A colossal ram that led its flock down and never let it leave: wool gone to felt and root, ribs open on a cold light, a shepherd's crook still in its back, its piece of the bell hung before its
 chest where the steep camera sees it. Dark. It walks to you between moves.
+
+![Bellwether's Knell in the Wether Barrow](../art/knell_bellwether.png)
+
 - **The Drive** (signature): three charges, each lane drawn where you are then; the last leaves its horns in the wall (opening). From phase 2 a ram of light runs a second lane beside each one, a beat
   later: dodge to the other side. As an echo: two charges, always with the ghost. **Horn hook:** a wide cone in front; the horns stay in the turf (opening).
 - Shared with the Matriarch: **poison rain** (two falls), **root lines** (a fan, then the ground between), **the Rot Tide** from phase 2 (the half of the hall you stand in, then the other: cross the middle

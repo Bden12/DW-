@@ -96,6 +96,11 @@ func test_a_charge_runs_past_you_and_never_carries_you() -> void:
 		b.global_position = pc.global_position
 		b._pass_players()
 		check(pc in b.get_collision_exceptions(), "%s: standing in it, you can still walk out" % kind)
+		check(pc._shove.length() >= 6.0, "%s: and it slides you out from under it" % kind)
+		b.global_position = b.center + Vector3(11, 0, 0)
+		pc.global_position = b.global_position + Vector3(1.5, 0, 0)
+		b._pass_players()
+		check(absf(pc._shove.z) > absf(pc._shove.x), "%s: along the wall when you are behind it" % kind)
 		b.global_position = pc.global_position + Vector3(8, 0, 0)
 		b._pass_players()
 		check(pc not in b.get_collision_exceptions(), "%s: clear of it, it is solid again" % kind)

@@ -54,6 +54,7 @@ var uses := {}
 
 var _anchored := false
 var _cur: BossMove
+const PASS_OUT := 8.0   # m/s; faster than a walk, so walking in never holds you there
 var _passing: Array = []   # players it has run through and who still stand in it (_pass_players)
 var _stage_t := 0.0
 var _attack_timer := 2.0
@@ -443,9 +444,18 @@ func _pass_players() -> void:
 			if p not in _passing:
 				_passing.append(p)
 				add_collision_exception_with(p)
-		elif p in _passing and _flat(p.global_position).distance_to(_flat(global_position)) > body_radius + 0.7:
-			_passing.erase(p)
-			remove_collision_exception_with(p)
+		elif p in _passing:
+			var off := _flat(p.global_position) - _flat(global_position)
+			if off.length() > body_radius + 0.7:
+				_passing.erase(p)
+				remove_collision_exception_with(p)
+			else:   # it stopped on top of them: out from under it, to the open side
+				var open_side := (_flat(center) - _flat(global_position)).normalized()
+				var out := off.normalized() + open_side * 0.6
+				if off.normalized().dot(open_side) < -0.3:   # behind it, against the wall: along the wall first
+					var along := open_side.cross(Vector3.UP)
+					out = along if off.dot(along) >= 0.0 else -along
+				move_shove(p, (out.normalized() if out.length() > 0.1 else Vector3.BACK) * PASS_OUT)
 
 
 func _walk(delta: float) -> void:
