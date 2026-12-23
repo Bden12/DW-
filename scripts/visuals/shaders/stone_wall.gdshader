@@ -14,6 +14,7 @@ uniform float vein_share : hint_range(0.0, 1.0) = 0.04;
 // cords; the `vein` glow becomes the odd fungus speck on a root.
 // 3 (step 427, the Sunken Belfry): small drowned brick between bands of green bronze, streaked where they weep.
 // 4 (step 434, the Wether Barrow): drystone, long flat fieldstones laid dry in uneven courses, turf growing over the top.
+// 5 (step 438, the Strike Floor): riveted iron panels to head height with a copper conduit along them, sooted firebrick above.
 uniform int style = 0;
 
 varying vec3 wpos;
@@ -89,8 +90,39 @@ void fragment() {
 		// Pale lichen on the odd stone.
 		c = mix(c, vec3(0.62, 0.62, 0.5), 0.5 * smoothstep(0.62, 0.74, fbm(uv * 2.6 + 40.0)));
 	}
+	float wet_share = 1.0;
+	if (style == 5) {
+		wet_share = 0.35;
+		vec2 bb = uv / vec2(0.5, 0.2);
+		bb.x += step(1.0, mod(floor(bb.y), 2.0)) * 0.5;
+		vec2 bf = fract(bb);
+		block = top ? 1.0 : smoothstep(0.006, 0.018, min(min(bf.x, 1.0 - bf.x) * 0.5, min(bf.y, 1.0 - bf.y) * 0.2));
+		cell = floor(bb);
+		c = stone_color * vec3(1.12, 0.92, 0.8) * (0.72 + 0.45 * hash12(cell)) * (0.75 + 0.5 * grain);
+		c *= mix(0.55, 1.0, smoothstep(0.3, 0.62, fbm(vec2(uv.x * 0.8, uv.y * 0.3) + 4.0)));   // soot
+		if (top) {
+			c = vec3(0.13, 0.135, 0.145) * (0.8 + 0.4 * grain);
+		} else if (uv.y < 1.72) {
+			vec2 pf = vec2((fract(uv.x / 1.25) - 0.5) * 1.25, uv.y);
+			float pe = min(0.625 - abs(pf.x), 1.72 - uv.y);
+			vec3 iron = vec3(0.175, 0.18, 0.19) * (0.8 + 0.4 * hash12(vec2(floor(uv.x / 1.25), 2.0))) * (0.8 + 0.4 * grain);
+			float rv = length(vec2(abs(pf.x) - 0.54, (fract(uv.y / 0.3) - 0.5) * 0.3));
+			iron = mix(iron, iron * 1.8, 1.0 - smoothstep(0.022, 0.036, rv));
+			iron = mix(iron, vec3(0.27, 0.13, 0.07) * (0.6 + 0.8 * grain), 0.7 * smoothstep(0.58, 0.78, fbm(uv * vec2(3.0, 0.8) + 12.0)));
+			c = iron * mix(0.4, 1.0, smoothstep(0.008, 0.024, pe));
+			float pipe = (uv.y - 1.2) / 0.085;
+			if (abs(pipe) < 1.0) {
+				float joint = step(0.46, abs(fract(uv.x / 2.5) - 0.5));
+				c = mix(vec3(0.46, 0.22, 0.12), vec3(0.45, 0.36, 0.17), joint) * (0.45 + 0.75 * sqrt(1.0 - pipe * pipe)) * (0.85 + 0.3 * pipe);
+			} else {
+				c *= 1.0 - 0.45 * (1.0 - smoothstep(1.0, 1.7, -pipe)) * step(pipe, 0.0);
+			}
+			block = 1.0;
+		}
+	}
 	// Wet, darker stone below the waterline, with a greenish tide stain.
 	float wet = 1.0 - smoothstep(waterline - 0.1, waterline + 0.15 + 0.15 * grain, wpos.y);
+	wet *= wet_share;
 	c = mix(c, c * vec3(0.55, 0.68, 0.62), wet);
 	// Moss over the top and creeping down the upper course.
 	// Patchy on top (stone shows through), creeping a little way down the faces.
@@ -98,6 +130,9 @@ void fragment() {
 	moss *= smoothstep(0.45, 0.72, fbm(uv * 0.55 + 5.0) + (top ? 0.08 : 0.0));
 	if (style == 4 && top) {
 		moss = 1.0;   // turf
+	}
+	if (style == 5) {
+		moss *= 0.5;   // rust, and less of it
 	}
 	c = mix(c, moss_color * (0.6 + 0.5 * grain), moss * 0.85);
 	c = mix(c * 0.45, c, block);
@@ -109,7 +144,7 @@ void fragment() {
 		vec2 sp = uv * 4.0;
 		vein = cord * step(1.0 - vein_share * 0.6, hash12(floor(sp))) * smoothstep(0.35, 0.15, length(fract(sp) - 0.5)) * 0.45;
 	}
-	if (style == 4) {   // drystone holds no aether
+	if (style == 4 || style == 5) {   // drystone and iron hold no aether
 		vein = 0.0;
 	}
 	EMISSION = vein_color * vein * 1.6;

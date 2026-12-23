@@ -6,12 +6,15 @@ extends RefCounted
 const KEY := "below"   # RegionDef.dungeon(KEY): the region's `lower`
 ## Where the stair opens in each upper hall, off its return portal, clear of what the boss's arena is made of. Unlisted: beside the portal.
 const STAIR_AT := {&"drowned_spire": Vector3(-6.3, 0, -9.0),   # between the two west wells, across from the Lode Shaft
-	&"blightroot_hollow": Vector3(-8.0, 0, -9.0)}   # between the two west pillars, off the drained mere's edge
+	&"blightroot_hollow": Vector3(-8.0, 0, -9.0),   # between the two west pillars, off the drained mere's edge
+	&"crucible": Vector3(-8.0, 0, -9.0)}   # west of the arena's middle: Zero's channels, rails and prisms are gone with it
 const PHASE_LINES := {
 	"Tolmarrow": ["", "", "High water! The walls are drowned: keep to the middle. Rings come in pairs now.",
 		"The Drowned Peal! Its rolls leave deep water behind, and the storm comes down while it tolls."],
 	"Bellwether": ["", "", "The Rot! The ground sours where it treads and where it has run: don't be led in circles.",
 		"The Lost Flock! Its ghosts run with it now, wall to wall: find the gap between them."],
+	"Klaxon": ["", "", "Live Floor! The hammer drives current into the deck: every second plate is safe, and they change places.",
+		"The Hammer Never Stops! Its tail beats time whatever else it does: listen, and move on the beat."],
 }
 
 

@@ -3,7 +3,7 @@ extends SceneTree
 ##   tools/sh/render.sh screenshot_under <out_dir> <region key> <view>[,<view>...]
 ##   view: a room's letter on the floor's map (Q H P C ...), `X+dx+dz` off its middle, `stair` (the way down in the boss hall above),
 ##   `locks` / `lockslow` (the Belfry's tides), `boss` (the Knellborn waking), `knell` (mid-Knell).
-##   `flock` / `lamps` / `ways` (the Barrow's three puzzles, awake).
+##   `flock` / `lamps` / `ways` (the Barrow's three puzzles, awake); `circuit` / `belts` / `hammers` (the Strike Floor's).
 ##   DIST=26 PITCH=50 pull the camera back. Enemies are kept out of every view but the boss's.
 
 var arena: Node
@@ -17,6 +17,7 @@ var boss: Knellborn
 var waited := 0
 const STAGED := ["knell", "drive", "cross", "crossing"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
 const BOSS_VIEWS := ["boss", "knell", "drive", "cross", "crossing"]
+const PUZZLES := ["flock", "lamps", "ways", "circuit", "belts", "hammers"]
 var _shown := 0
 
 
@@ -93,7 +94,7 @@ func _process(_delta: float) -> bool:
 		wait = 190
 	elif v == "knell":
 		wait = 124
-	elif v in ["flock", "lamps", "ways"]:
+	elif v in PUZZLES:
 		wait = 150
 	elif v in STAGED:
 		wait = 100
@@ -106,7 +107,7 @@ func _process(_delta: float) -> bool:
 		return false
 	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, v])
 	print("saved %s at %s" % [v, player.global_position])
-	if v in ["flock", "lamps", "ways"]:
+	if v in PUZZLES:
 		print("  frame %s, on %s, rig framing %s at %.1f m" % [arena.dungeon.puzzle_frame(player.global_position), arena.dungeon._framed, arena.rig._framing, arena.rig.frame_distance])
 	if at_view + 1 >= views.size():
 		return true
@@ -148,6 +149,19 @@ func _next(player: PlayerController) -> void:
 			f.ways.wake()
 			f.ways.open_tap()
 			_put(player, f.ways.global_position + Vector3(0, 0, 3))
+		"circuit":
+			f.circuit.wake()
+			var fed := 0
+			for cell in f.circuit.board.answer:   # half solved
+				fed += 1
+				while fed % 3 != 0 and f.circuit.plates[cell].turned != f.circuit.board.answer[cell]:
+					f.circuit.plates[cell].interact(player)
+			_put(player, f.circuit.global_position + Vector3(2.3, 0, 2.3))
+		"belts":
+			f.belts.wake()
+			_put(player, f.belts.global_position + Vector3(0, 0, 3))
+		"hammers":
+			_put(player, f.hammers.global_position + HammerLine.at_u(34.0, 0))
 		_:
 			var parts := v.split("+")
 			_put(player, f.layout.room_center(parts[0]) + (Vector3(float(parts[1]), 0, float(parts[2])) if parts.size() > 2 else Vector3(0, 0, 3)))
