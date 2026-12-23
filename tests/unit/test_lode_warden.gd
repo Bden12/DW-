@@ -216,7 +216,7 @@ func test_a_retry_puts_the_hall_back() -> void:
 func test_the_gate_map_fits_its_hall() -> void:
 	var seg := DeepSegment.new()
 	seg.prepare(DeepMap.gate())
-	eq(seg.hazards.size(), 0)
+	check(seg.hazards.all(func(h): return h.at.distance_to(seg.place(seg.map.hall)) > 25.0), "none of the cave's hazards in the hall")
 	var mid := seg.place(seg.map.hall)
 	var half := LodeHall.new()
 	for x in [-1.0, 1.0]:

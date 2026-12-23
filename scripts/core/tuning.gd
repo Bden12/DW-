@@ -769,6 +769,12 @@ const LW_FREE_LIGHT := 3.6
 const LW_FREE_ROLL := 5.0
 const LW_BACK_LIGHT := [4.0, 7.5]
 const LW_UNDER_LIGHT := 0.7
+## Step 441, the Drowned Gate. A carried flame burns `flame` s away from any lamp; its circle draws in from `most` to `least` m; a blow costs
+## it `blow` s, and it warns with `low` s left. `lamp`: the circle of a gate lamp once it is lit; `doors`: the one round the doors with all
+## three of theirs burning.
+const DEEP_GATE := {"flame": 9.0, "most": 4.2, "least": 1.9, "blow": 1.5, "low": 3.0, "lamp": 8.0, "doors": 11.0}
+## The view of the doors from the court: metres back, degrees down, and how near you must be for it.
+const DEEP_GATE_VIEW := {"back": 25.0, "pitch": 36.0, "near": 19.0}
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per

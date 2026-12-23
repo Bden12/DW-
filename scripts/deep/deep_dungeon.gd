@@ -27,6 +27,10 @@ var glass := 0
 var stops: Array[DeepStop] = []
 var stead: DeepStop
 var hall: LodeHall              # the Lode Warden's, where the map has one (step 435)
+var gate: DrownedGate           # the doors across the road, and what opens them (step 441; only where the map has them)
+var gate_lamps: Array[GateLamp] = []
+var flame: DeepFlame            # the one you carry, if you do
+var _viewing := false
 var done := false
 var chest: Chest
 var marrow: Marrow
@@ -89,18 +93,27 @@ func _build() -> void:
 	var fights := DeepFights.roll(map.seed, map.stops.size(), map.sections == ["first"], kind == DeepChart.DEN)
 	for i in map.stops.size():
 		var at := seg.road.sample_baked(seg.beetle.halts[i])
-		stops.append(_stop(StringName("deep_%d" % i), at, 24.0, fights.stops[i], true))
+		stops.append(_stop(StringName("deep_%d" % i), at, 24.0, [] if i == gate_stop() else fights.stops[i], true))
 	stead = _boss_hall() if map.has("hall") else _stop(&"deep_stead", seg.place(map.stead), 22.0, fights.stead, true)
 	for l in map.lurks:
-		triggers.append(_stop(StringName("deep_lurk_%d" % triggers.size()), seg.spot(l[0], l[1]), l[2] * 2.0, DeepFights.lurk(l[3]), false))
+		var on_lamp: bool = l.size() > 4      # wakes as that gate lamp catches, not as you come near
+		triggers.append(_stop(StringName("deep_lurk_%d" % triggers.size()), seg.spot(l[0], l[1]), l[2] * 2.0, DeepFights.GATE_LAMP if on_lamp else DeepFights.lurk(l[3]), on_lamp))
 	rooms.append_array(stops)
 	rooms.append(stead)
 	for s in stops:
+		if stops.find(s) == gate_stop():
+			continue
 		s.cleared.connect(func(_r):
 			said.emit("The walls go quiet. The Glimmerwick moves on: stay in its light.")
 			_after(1.2, seg.beetle.go))
 	stead.cleared.connect(func(_r): _win())
-	seg.beetle.halted.connect(func(i: int): stops[i].wake())
+	seg.beetle.halted.connect(func(i: int):
+		if i == gate_stop():
+			_at_the_gate()
+		else:
+			stops[i].wake())
+	if map.has("gate"):
+		_build_gate()
 	seg.beetle.arrived.connect(func(): _after(1.6, stead.wake))
 	run_started.connect(seg.beetle.go)
 	for s in seg.seams:
@@ -127,6 +140,119 @@ func _build() -> void:
 				falls.append(n)
 				var foot := (n as DeepFall).footprint()
 				_map_rect(Vector3(foot.get_center().x, 0, foot.get_center().y), foot.size, (n as DeepFall).map_kind())
+
+
+# --- The Drowned Gate (step 441) ----------------------------------------------------------------------
+
+## Which of the beetle's halts is the one before the doors (-1: no doors here).
+func gate_stop() -> int:
+	return int(map.gate.stop) if map.has("gate") else -1
+
+
+func _build_gate() -> void:
+	gate = DrownedGate.new()
+	gate.position = seg.place(map.gate.at)
+	gate.deep_light = seg.light
+	add_child(gate)
+	gate.opened.connect(_gate_opened)
+	_source(seg.beetle, Vector3.ZERO, 3.4)
+	for i in (map.gate.lamps as Array).size():
+		var l := GateLamp.new()
+		l.light = seg.light
+		l.position = seg.place(map.gate.lamps[i])
+		l.has_flame = carrying
+		add_child(l)
+		gate_lamps.append(l)
+		l.caught.connect(_lamp_caught.bind(i))
+	for w in seg.waylamps:
+		if w.lit:
+			_source(w, Vector3.ZERO, w.talk_range)
+		else:
+			w.used.connect(func(_p): _source(w, Vector3.ZERO, w.talk_range))
+
+
+func carrying() -> bool:
+	return is_instance_valid(flame) and not flame.is_queued_for_deletion()
+
+
+## `on` gives a flame to whoever carries none, until the doors are open.
+func _source(on: Node3D, at: Vector3, reach: float) -> void:
+	var s := FlameSource.new()
+	s.position = at
+	s.talk_range = reach
+	s.free = func() -> bool: return not carrying() and not gate.is_open and not gate.moving and run.state == DungeonRun.State.RUNNING
+	on.add_child(s)
+	s.used.connect(take_flame)
+
+
+func take_flame(p: PlayerController) -> void:
+	if carrying():
+		return
+	flame = DeepFlame.new()
+	flame.who = p
+	flame.light = seg.light
+	flame.low.connect(func(): said.emit("The flame is nearly out! Any lamp that burns will feed it."))
+	flame.went_out.connect(func(): said.emit("The flame is out. Take another from the Glimmerwick, or from a lamp you have lit."))
+	add_child(flame)
+	said.emit("You carry a flame. It holds off the Hush, but it burns down: bring it to a dead gate lamp.")
+
+
+func lamps_lit() -> int:
+	return gate_lamps.filter(func(l: GateLamp) -> bool: return l.lit).size()
+
+
+func _lamp_caught(l: GateLamp, i: int) -> void:
+	_source(l, Vector3.ZERO, l.talk_range)
+	gate.light()
+	for k in (map.lurks as Array).size():
+		if map.lurks[k].size() > 4 and int(map.lurks[k][4]) == i:
+			triggers[k].wake()
+	if lamps_lit() < gate_lamps.size():
+		said.emit("It burns, and a lamp on the doors with it: %d of %d. This one will feed your flame, or give you a new one." % [lamps_lit(), gate_lamps.size()])
+	else:
+		said.emit("The last lamp burns. Go back to the doors.")
+	_try_gate()
+
+
+func _at_the_gate() -> void:
+	if lamps_lit() < gate_lamps.size():
+		said.emit("The Drowned Gate. Three lamps hold it shut, and all of them are dead. Take a flame from the Glimmerwick and carry it to them."
+			if lamps_lit() == 0 else "The Drowned Gate. %d of its lamps still want a flame." % (gate_lamps.size() - lamps_lit()))
+	_try_gate()
+
+
+## Three lamps, the beetle before the doors, and you there to see it: they open.
+func _try_gate() -> void:
+	if gate == null or gate.is_open or gate.moving or lamps_lit() < gate_lamps.size() or seg.beetle.state != Glimmerwick.State.HALT:
+		return
+	var p := get_tree().get_first_node_in_group("players") as Node3D
+	if p != null and p.global_position.distance_to(gate.global_position) < 17.0:
+		if carrying():
+			flame.queue_free()
+		gate.open()
+
+
+## While the beetle waits before the doors and you stand in the court, the camera draws back and down far enough to see them whole.
+func _view_gate(p: Node3D) -> void:
+	if gate == null:
+		return
+	var on := seg.beetle.halted_at() == gate_stop() and p.global_position.distance_to(gate.global_position) < Tuning.DEEP_GATE_VIEW.near \
+		and p.global_position.z > gate.global_position.z and not (rooms + triggers).any(func(r: DeepStop) -> bool: return r.is_sealed())
+	if on == _viewing:
+		return
+	_viewing = on
+	if on:
+		get_tree().call_group("camera_rig", "frame_room", gate.global_position + Vector3(0, 2.4, 4.0), Vector2.ONE * Tuning.DEEP_GATE_VIEW.back, 1.0, Tuning.DEEP_GATE_VIEW.pitch)
+	else:
+		get_tree().call_group("camera_rig", "clear_frame")
+
+
+func _gate_opened() -> void:
+	var s := stops[gate_stop()]
+	s.logic.state = AmbushRoomState.State.CLEARED
+	s.cleared.emit(s)
+	said.emit("The Drowned Gate stands open. Whatever was shut in here has heard it.")
+	_after(1.6, seg.beetle.go)
 
 
 ## The Lode Warden's hall in place of a last stand: bars rise behind you, its posts catch, and it comes up in the middle.
@@ -198,6 +324,9 @@ func _win() -> void:
 	if kind == DeepChart.CACHE:
 		_put_chest(_beside_chest(), -0.4)
 	open_portal()
+	if hall != null:      # the chart ends here (until the endless Deep is built)
+		finished.emit()
+		return
 	var on := DeepOnward.new()
 	on.position = to_local(seg.beetle.global_position)
 	add_child(on)
@@ -305,6 +434,8 @@ func _physics_process(delta: float) -> void:
 	var p := get_tree().get_first_node_in_group("players") as PlayerController
 	if p == null or run.state != DungeonRun.State.RUNNING:
 		return
+	_try_gate()
+	_view_gate(p)
 	if p.is_dead() or done:
 		hush.clear()
 	var lit := done or p.is_dead() or seg.light.light_at(p.global_position) > -SLACK
@@ -346,16 +477,21 @@ func _heart(delta: float, p: PlayerController) -> void:
 func panel_text() -> String:
 	var place: String = DeepBiome.NAMES[seg.biome]
 	var out := "%s  ·  Depth %d\n" % [place, depth]
-	if kind != DeepChart.ROAD:
-		out = "%s  ·  Depth %d: %s\n" % [place, depth, DeepChart.title(kind)]
+	if kind != DeepChart.ROAD:      # on a line of its own: the panel is 26 letters wide
+		out += DeepChart.title(kind) + "\n"
 	if done:
 		out += "The lampstead is lit" if hall == null else "The hall is lit"
 	elif seg.beetle.state == Glimmerwick.State.WAIT:
 		out += "Follow the Glimmerwick"
 	elif seg.beetle.state == Glimmerwick.State.DONE:
 		out += "Hold the lampstead" if hall == null else "The Lode Warden"
+	elif gate != null and seg.beetle.state == Glimmerwick.State.HALT and seg.beetle.halted_at() == gate_stop():
+		out += "The doors open" if gate.moving or gate.is_open else "Gate lamps %d / %d" % [lamps_lit(), gate_lamps.size()]
 	else:
-		out += "Stops %d / %d" % [stops.filter(func(s): return s.is_cleared()).size(), stops.size()]
+		var fought := stops.filter(func(s): return stops.find(s) != gate_stop())
+		out += "Stops %d / %d" % [fought.filter(func(s): return s.is_cleared()).size(), fought.size()]
+	if carrying():
+		out += "\nFlame %d s" % ceili(flame.left)
 	return out + "\nDeepglass %d" % glass
 
 
@@ -365,6 +501,8 @@ func open_at(p: Vector3) -> bool:
 
 
 func is_blocked(cell: Vector2i) -> bool:
+	if layout.at(cell.x, cell.y) == "G":
+		return gate != null and not gate.is_open
 	if layout.at(cell.x, cell.y) != "k":
 		return false
 	var at := layout.center_v(cell)
