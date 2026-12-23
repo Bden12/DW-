@@ -54,6 +54,7 @@ var uses := {}
 
 var _anchored := false
 var _cur: BossMove
+var _passing: Array = []   # players it has run through and who still stand in it (_pass_players)
 var _stage_t := 0.0
 var _attack_timer := 2.0
 var _move_index := 0
@@ -386,6 +387,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	moves.tick(delta)
+	_pass_players()
 	pressure.tick(delta, true)
 	_tick_arena(delta)
 	if stage not in [Stage.TOPPLED, Stage.ROAR, Stage.KNELL] and break_gauge >= break_max and not moves.committed():
@@ -426,6 +428,24 @@ func _tick_move(delta: float) -> void:
 		_turn_to(global_position + (_cur as LaneRush).dir * 4.0, delta, 12.0)
 	elif _cur != null and _cur.beat == BossMove.Beat.TELL:
 		_turn_to(target.global_position, delta, 2.6)
+
+
+## A body at a run isn't a wall: it hits whoever stands in its lane and goes on past, instead of carrying them along and pressing them into the far wall
+## (step 434). Solid for each of them again once they are clear of it.
+func _pass_players() -> void:
+	if not is_inside_tree():
+		return
+	var rushing: bool = _cur is LaneRush and _cur.is_running() and (_cur as LaneRush).running
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p is PhysicsBody3D:
+			continue
+		if rushing:
+			if p not in _passing:
+				_passing.append(p)
+				add_collision_exception_with(p)
+		elif p in _passing and _flat(p.global_position).distance_to(_flat(global_position)) > body_radius + 0.7:
+			_passing.erase(p)
+			remove_collision_exception_with(p)
 
 
 func _walk(delta: float) -> void:

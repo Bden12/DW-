@@ -76,6 +76,32 @@ func test_the_drive_runs_three_lanes_and_leaves_its_horns_in_the_wall() -> void:
 	_free([p, e])
 
 
+func test_a_charge_runs_past_you_and_never_carries_you() -> void:
+	for kind in ["Bellwether", "Tolmarrow"]:
+		var pc := _player(Vector3(0, 0, 8))
+		var b := _boss(pc, kind)
+		var rush: LaneRush = Knellborn.signature(kind, b)
+		rush.start(b, pc)
+		b._cur = rush
+		b._pass_players()
+		check(pc not in b.get_collision_exceptions(), "%s: solid while it only marks the lane" % kind)
+		for i in 200:
+			if rush.running:
+				break
+			rush.tick(0.05)
+		b._pass_players()
+		check(pc in b.get_collision_exceptions(), "%s: at a run it goes through whoever it hits" % kind)
+		rush.cancel()
+		b._cur = null
+		b.global_position = pc.global_position
+		b._pass_players()
+		check(pc in b.get_collision_exceptions(), "%s: standing in it, you can still walk out" % kind)
+		b.global_position = pc.global_position + Vector3(8, 0, 0)
+		b._pass_players()
+		check(pc not in b.get_collision_exceptions(), "%s: clear of it, it is solid again" % kind)
+		_free([b, pc])
+
+
 func test_a_ghost_runs_beside_it_from_phase_two_and_hurts_only_where_it_is() -> void:
 	var p := _player(FAR)
 	var e := _boss(p)
