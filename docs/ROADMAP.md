@@ -6,7 +6,7 @@
   records ([PLAN-faults-2.md](PLAN-faults-2.md)); Ascended, Aetherforged and Pure Cut gear ([PLAN-top-tier.md](PLAN-top-tier.md)); the Long Wager's first playable ([GDD 23](gdd/23-long-wager.md)).
 - **The Lantern Deep** ([GDD 20](gdd/20-the-deep.md)): caves, chart, Marrow, four biomes, the Drowned Gate, the Lode Warden and the endless Deep.
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
-- **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
+- **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449), the Wardheart's nine deals (461, 463; measured, 471).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
 - **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469), the first armor with its pausing boxes and pointer (473), later cards and a Tips option (481); the quest log with region 1's story (458), Gloamfen's (476), the Aetherworks' (478) and the Skyreach's with the ending (479), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
 - **The bestiary** ([PLAN-bestiary.md](PLAN-bestiary.md)): kills per kind on every enemy page (457), a model viewer (462), and three lore lines for all 57 kinds (457, 466-480).

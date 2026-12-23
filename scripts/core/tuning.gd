@@ -469,7 +469,7 @@ const SIEGE_BOUNTY_SAP := 15
 ## the most a walker's speed x may reach with the mode's own (Nightmare is 1.5 already). Thrifty Roots: ward cost x (and no sap back).
 ## Rich Sap: walkers' sap x, walkers added to a wave's biggest group. Mended Stone: Wardheart % back, Elite chance added.
 const OFFER_WARD_POWER := 1.3
-const OFFER_WALKER_SPEED := 1.15
+const OFFER_WALKER_SPEED := 1.1
 const OFFER_WALKER_SPEED_CAP := 1.65
 const OFFER_WARD_COST := 0.6
 const OFFER_SAP := 1.5
@@ -481,7 +481,7 @@ const OFFER_ELITE := 0.15
 const OFFER_WARD_RANGE := 1.25
 const OFFER_CHOKE := 1.5
 const OFFER_WAVE_DELAY := 8.0
-const OFFER_HEART_HP := 1.2
+const OFFER_HEART_HP := 1.35
 const OFFER_PRIZE_LEAK := 2.0
 const OFFER_HUNTER := 1.25
 const OFFER_HUNTER_WARDS := 0.75

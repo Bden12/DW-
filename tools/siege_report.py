@@ -13,7 +13,7 @@ for path in sys.argv[1:]:
             if line.startswith("SIEGE "):
                 d = json.loads(line[6:])
                 if d["tries"]:
-                    runs[(d["region"], d["stage"], d["wards"] + " bot " + d.get("bot", "chase") + (" rejoin" if d.get("rejoin") else "")
+                    runs[(d["region"], d["stage"], d["wards"] + " bot " + d.get("bot", "chase") + (f" deal {d['offer']}" if d.get("offer") else "") + (" forks" if d.get("forks") else "") + (" rejoin" if d.get("rejoin") else "")
                           + (f" heart x{d['heart_hp']}" if d.get("heart_hp") else "")
                           + (f" siege +{d['siege_lv']} Lv" if d.get("siege_lv") else ""), d["arrival_lv"])].append(d)
 
@@ -40,6 +40,9 @@ for key in sorted(runs):
     if not wins:
         wins = first
     print(f"  length of a win {rng([t['len'] for t in wins])} s; Wardheart left {rng([t.get('wardheart', 0) for t in wins])}%, leaks {rng([t.get('leaks', 0) for t in wins])}; walkers jammed on their lane {rng([t.get('jams', 0) for t in wins])}")
+    if wins[0].get("lived"):   # step 471: how long a walker lasts and how close it gets, steadier than the Wardheart's figure
+        print(f"  a walker lives {rng([sum(t['lived']) / len(t['lived']) for t in wins], '{:.1f}')} s and comes within {rng([sum(t['near']) / len(t['near']) for t in wins], '{:.1f}')} m;"
+              f" deal taken in wave {rng([t['deal']['wave'] for t in wins if 'deal' in t])}")
     n = max(len(t["waves"]) for t in wins)
     row = []
     for i in range(n):

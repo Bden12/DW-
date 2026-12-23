@@ -3,6 +3,8 @@ extends "res://tools/balance_run.gd"
 ## "SIEGE " JSON line per run; `python tools/siege_report.py <logs>` turns them into tables.
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/siege_run.gd -- --region <saltmere|gloamfen|aetherworks> --at siege
 ##        --stage <key>[:thin|:strong] [--lv N] [--wards spend|none|stock] [--tries 3] [--bot hold|chase] [--rejoin] [--heart-hp 2.5] [--siege-lv 8] [--trace]
+## `--offer <deal>` (step 471): the bot takes that deal (SiegeOffers.ORDER) at the first offer where it is worth anything, on the table or not;
+## without it no deal is taken. `--forks`: once every plinth is tier 2, leftover sap buys tier 3 (each ward's first fork).
 ## `--at field` plays the region's route first (to read the level a player arrives with).
 ## The bot (`--bot hold`, the default): stands by the Wardheart, takes the walker closest to it once it is within HOLD m, gathers sap
 ## pods and pickups while nothing is near. `--bot chase` is the smoke bot, which runs out to the lanes and is caught by whatever it
@@ -34,6 +36,9 @@ var _still := {}   # walker instance id -> [seconds without a step, where, jam c
 var _wedge_t := 0.0
 var _wedge_at := Vector3.INF
 var _unwedged := 0
+var _offer := &""
+var _forks := false
+var _came := {}   # walker instance id -> [when it came out, how close it has come to the Wardheart]
 
 
 func _initialize() -> void:
@@ -42,6 +47,9 @@ func _initialize() -> void:
 		_bot_wards = _flag_value("--wards")
 	if _flag_value("--bot") != "":
 		_bot = _flag_value("--bot")
+	_offer = StringName(_flag_value("--offer"))
+	assert(_offer == &"" or SiegeOffers.ORDER.has(_offer), "no such deal")
+	_forks = OS.get_cmdline_user_args().has("--forks")
 	if _flag_value("--tries") != "":
 		_max_tries = int(_flag_value("--tries"))
 	super()
@@ -95,6 +103,32 @@ func _field_phase(player: PlayerController) -> void:
 		_walk_to(player, post)
 
 
+## The smoke bot's shopping, at the price the deals make it, and tier 3 with `--forks`.
+func _siege_upkeep(sg: GateSiege) -> void:
+	super(sg)
+	if not _siege_spends(sg):
+		return
+	for i in sg.plinths.size():   # Thrifty Roots: what the smoke bot thinks it can't pay for
+		var w := sg.ward_at(i)
+		if w != null and w.tier < 2 and sg.sap >= sg.offers.ward_cost(2):
+			sg.upgrade_ward(i)
+	if not _forks or range(sg.plinths.size()).any(func(i): return sg.ward_at(i) == null or sg.ward_at(i).tier < 2):
+		return
+	for i in sg.plinths.size():
+		var w := sg.ward_at(i)
+		if w.tier == 2 and sg.sap >= sg.offers.ward_cost(3):
+			sg.upgrade_ward(i, WardDef.forks(w.id).keys()[0])
+
+
+func _take_offer(sg: GateSiege) -> void:
+	if _offer == &"" or _try.is_empty() or _try.has("deal") or not sg.offers.is_open() or not sg.offers.useful(_offer):
+		return
+	if not sg.offers.options.has(_offer):
+		sg.offers.options[0] = _offer
+	if sg.take_offer(_offer):
+		_try.deal = {"id": String(_offer), "wave": sg.wave, "wardheart": sg.heart_hp}
+
+
 func _walk_to(player: Node3D, p: Vector3) -> void:
 	var from := player.global_position
 	super(player, p)
@@ -134,13 +168,14 @@ func _hook_region() -> void:
 		_open_seg("w%d" % n))
 	sg.enemy_spawned.connect(func(e):
 		if sg.state == GateSiege.State.WAVE and not _try.is_empty() and not _try.waves.is_empty():
-			_tagged.append([e, sg.wave])
+			_tagged.append([e, sg.wave, e.get_instance_id()])
+			_came[e.get_instance_id()] = [_clock, INF]
 			_try.waves[sg.wave - 1].walkers += 1)
 	sg.heart_leaked.connect(func(n):
 		if _try.has("segs") and _try.segs.has(_seg):
 			_try.segs[_seg].wardheart += n)
-	sg.ward_built.connect(func(_i, _w): _spend(WardDef.cost_to(1), "built"))
-	sg.ward_upgraded.connect(func(_i, w): _spend(WardDef.cost_to(w.tier), "upgraded"))
+	sg.ward_built.connect(func(_i, _w): _spend(sg.offers.ward_cost(1), "built"))
+	sg.ward_upgraded.connect(func(_i, w): _spend(sg.offers.ward_cost(w.tier), "upgraded"))
 	sg.heart_risen.connect(_on_heart)
 
 
@@ -162,10 +197,11 @@ func _open_seg(s: String) -> void:
 func _on_state(s: GateSiege.State, sg: GateSiege) -> void:
 	if s == GateSiege.State.BREATHER and sg.wave == 0:
 		_try = {"t": _clock, "lv": arena.progress.level, "enemy_lv": Difficulty.enemy_level(sg.zone_min, sg.zone_max, sg.entry_level, sg.mode),
-			"waves": [], "segs": {}, "spent": 0, "built": 0, "upgraded": 0, "chokes": 0, "choked_s": 0.0, "jams": 0, "ward_s": 0.0, "heart": {}}
+			"waves": [], "segs": {}, "spent": 0, "built": 0, "upgraded": 0, "chokes": 0, "choked_s": 0.0, "jams": 0, "ward_s": 0.0, "heart": {}, "lived": [], "near": []}
 		if _arrival_lv == 0:
 			_arrival_lv = arena.progress.level
 		_tagged.clear()
+		_came.clear()
 		_still.clear()
 		_choked.clear()
 		_reset_sims()
@@ -237,6 +273,7 @@ func _process(delta: float) -> bool:
 
 func _watch(delta: float) -> void:
 	var sg: GateSiege = _field.siege
+	_take_offer(sg)
 	if OS.get_cmdline_user_args().has("--trace") and int(_clock) != _traced:
 		_traced = int(_clock)
 		var p: PlayerController = arena.player
@@ -247,6 +284,12 @@ func _watch(delta: float) -> void:
 		if not is_instance_valid(row[0]) or row[0].is_dead():
 			_tagged.erase(row)
 			_try.waves[row[1] - 1].clear = _clock
+			var was: Array = _came.get(row[2], [])
+			if not was.is_empty():
+				_try.lived.append(snappedf(_clock - was[0], 0.1))
+				_try.near.append(snappedf(minf(was[1], 99.0), 0.1))   # one freed as it came out was never measured
+		elif _came.has(row[2]):
+			_came[row[2]][1] = minf(_came[row[2]][1], _flat_dist(row[0].global_position, sg.heart))
 	for e in sg.walkers:
 		if not is_instance_valid(e) or e.is_dead():
 			continue
@@ -294,7 +337,7 @@ func _report() -> void:
 		_try.len = _clock - _try.t
 		_tries.append(_try)
 	SaveService.erase(SMOKE_SAVE)
-	print("SIEGE " + JSON.stringify({"region": region_key, "stage": _flag_value("--stage"), "mode": int(arena.mode), "wards": _bot_wards, "bot": _bot, "unwedged": _unwedged, "heart_hp": _flag_value("--heart-hp"), "siege_lv": _flag_value("--siege-lv"), "rejoin": OS.get_cmdline_user_args().has("--rejoin"),
+	print("SIEGE " + JSON.stringify({"region": region_key, "stage": _flag_value("--stage"), "mode": int(arena.mode), "wards": _bot_wards, "bot": _bot, "offer": String(_offer), "forks": _forks, "unwedged": _unwedged, "heart_hp": _flag_value("--heart-hp"), "siege_lv": _flag_value("--siege-lv"), "rejoin": OS.get_cmdline_user_args().has("--rejoin"),
 		"arrival_lv": _arrival_lv, "speed": snappedf(arena.player.move_speed(), 0.01), "max_hp": arena.player.stats.hp,
 		"weapon": arena.player.weapon_item.full_name(), "tries": _tries, "by": _hits}))
 	quit(0)

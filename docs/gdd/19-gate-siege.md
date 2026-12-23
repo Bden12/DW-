@@ -28,10 +28,10 @@ is won (again in a replay): red lines for lanes, a red spiked mouth for a maw (b
 **Step 461: the Wardheart's offers** (`SiegeOffers`, `docs/PLAN-siege-offers.md` row O1). When wave 2, 4 or 6 comes out and two more waves are left, the
 Wardheart offers up to three deals, each a boon with its own drawback; a tilted ring turns round the stone, a sound plays and the siege bar says until which wave.
 Using the stone then opens the page (deals, the early call, leave it). One deal per offer, held until the siege ends; a drawback on walkers starts with the
-next wave. Only deals that would do something are offered. Built: **Overcharge** (wards +30% damage / walkers +15% speed, capped at x1.65 with the
+next wave. Only deals that would do something are offered. Built: **Overcharge** (wards +30% damage / walkers +10% speed, capped at x1.65 with the
 mode's), **Thrifty Roots** (wards 40% cheaper / nothing back for one let go), **Rich Sap** (+50% walker sap / 2 more in each wave's biggest group),
-**Mended Stone** (Wardheart +25% now / 15% more Elites). Numbers in `Tuning` (`OFFER_*`), unmeasured. The bots never take one.
-Step 463 added five: **Long Reach** (ward range +25% / chokes last 50% longer), **Slow Tide** (waves 8 s later / the final heart +20% health), **Second Prize** (one more
+**Mended Stone** (Wardheart +25% now / 15% more Elites). Numbers in `Tuning` (`OFFER_*`), measured in step 471 (Siege offers, measured). The bots take one only with `siege_run.gd --offer <id>`.
+Step 463 added five: **Long Reach** (ward range +25% / chokes last 50% longer), **Slow Tide** (waves 8 s later / the final heart +35% health), **Second Prize** (one more
 sap-swollen walker with the next wave, on a lane of its own / a leaking one hurts double), **Golden Lanes** (every cache the richer kind / walkers carry the Elite shield)
 and **Lone Hunter** (your hits on walkers +25%, statuses excluded / wards 25% weaker). See it: `render.sh screenshot_field siege_offer|siege_offer_page out.png`.
 
@@ -329,8 +329,34 @@ Same bot; medians, range in brackets; expected build unless named.
 - Lanes no longer jam: 0 walkers in a typical win, 2 at most, against 7 / 16 / 20 before.
 - Every case is won; on Hard 20 of 22 runs within two tries (12 of 13 with the expected build on the first). The Lockdown on Hard has the least room left.
 - **Kept on purpose:** Gloamfen hurts far more than its neighbours (107% of max HP in the waves on Normal, against 26% and 21%), much of it poison. The owner chose to leave the siege's poison as it is (23 Dec 2026): don't propose a cut again in a balance pass.
-- Gloamfen's Hard siege leaves the bot over 200 sap, but the bot never buys a tier 3 fork (50 sap each, five plinths): measure again with forks before
-  calling it a surplus (`docs/PLAN-siege-offers.md`, row O3).
+- Gloamfen's Hard siege leaves the bot over 200 sap, but the bot never buys a tier 3 fork (50 sap each, five plinths): with `--forks` (step 471) it still ends with about 45 of the 450 it earned, so there is no surplus.
+
+### Siege offers, measured (step 471)
+Hard sieges, expected build, `siege_run.gd --forks --offer <id>`, the deal taken as soon as it is offered. First try only; medians. Leaks are the steadiest figure.
+
+| Deal | Lockdown (Lv 70): won, leaks, sap earned | Gloamfen (Lv 64): won, leaks, sap earned |
+|---|---|---|
+| None | 10/14, 11, 362 | 8/8, 4.5, 450 |
+| Overcharge, walkers +15% (old) | 6/10, 14, 398 | 4/4, 5.5, 467 |
+| **Overcharge, walkers +10%** | 8/10, 8.5, 378 | 3/4, 7.5, 449 |
+| Thrifty Roots | 4/4, 8, 372 | 4/4, 4, 454 |
+| Rich Sap | 4/4, 7.5, 500 | 4/4, 5, 553 |
+| Mended Stone (taken from wave 3-5) | 2/4, 13, 358 | 4/4, 5, 460 |
+| Long Reach | 3/4, 4.5, 410 | 4/4, 4.5, 448 |
+| Slow Tide, 8 s, heart +20% (old) | 10/10, 6, 557 | 4/4, 2.5, 595 |
+| Slow Tide, 6 s, heart +20% (tried) | 2/10, 18, 428 | 4/4, 2.5, 573 |
+| **Slow Tide, 8 s, heart +35%** | 3/4, 8.5, 547 | 4/4, 4, 561 |
+| Second Prize | 3/4, 9, 366 | 4/4, 6, 446 |
+| Golden Lanes | 2/4, 12.5, 338 | 4/4, 4.5, 403 |
+| Lone Hunter | 2/4, 10, 346 | 4/4, 4.5, 432 |
+
+- **Changed:** Overcharge's walkers +15% → **+10%** (the old speed cancelled the damage: walkers died sooner and got just as close). Slow Tide's final heart
+  +20% → **+35%** (it was the best deal by far; the heart fight goes from 26-31 s to 35 s).
+- **Don't shorten Slow Tide's 8 s.** At 6 s the Lockdown was lost on 8 of 10 first tries, worse than no deal, in two separate batches. Why is not known.
+- The other seven stay: none was a clear free win or a trap at four runs a case, which can't show small differences. Golden Lanes and Second Prize pay in loot,
+  and Lone Hunter in your own hits, so those need a person's judgement.
+- Not measured: Saltmere, Normal, Very Hard and Nightmare, two deals at once.
+
 
 ## Build plan (for the steps in the roadmap)
 1. **Step A: the siege core.**
