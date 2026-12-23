@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"lode_warden", &"klaxon", &"vesper"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"lode_warden", &"wickgulper", &"klaxon", &"vesper"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -130,6 +130,8 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 		var stem: String = {"arms": "Arm", "legs": "Leg", "wings": "Wing", "wing_tips": "Tip", "tail": "Tail"}[list]
 		for i in nodes.size():
 			out[nodes[i]] = stem + str(i)
+	for k: String in m.extra_joints:
+		out[m.extra_joints[k]] = k
 	return out
 
 
@@ -368,6 +370,10 @@ const HIDES := {
 		"main": [null, Vector3.ONE * 2.5, 0.7, 0.42, 0.25], "belly": [Color("9a6a42"), Vector3(6.0, 6.0, 6.0), 0.7, 0.85, 0.0],
 		"dark": [Color("40352c"), Vector3.ONE * 4.0, 0.8, 0.7, 0.0], "accent": [Color("c2a878"), Vector3.ONE * 4.0, 0.5, 0.5, 0.0],
 		"metal": [Color("c08a44"), Vector3.ONE * 5.0, 0.5, 0.4, 0.6], "claw": [Color("e2d2ac"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"wickgulper": {
+		"main": [null, Vector3(5.0, 5.0, 3.0), 0.7, 0.38, 0.0], "belly": [Color("a85f66"), Vector3.ONE * 5.0, 0.5, 0.3, 0.0],
+		"dark": [Color("4a4252"), Vector3.ONE * 4.0, 0.7, 0.5, 0.0], "accent": [Color("7d6678"), Vector3.ONE * 4.0, 0.6, 0.4, 0.0],
+		"metal": [Color("6b5a4c"), Vector3.ONE * 5.0, 0.9, 0.6, 0.4], "claw": [Color("efe6cc"), Vector3.ONE * 4.0, 0.3, 0.32, 0.0]},
 	&"lode_warden": {
 		"main": [null, Vector3(6.0, 6.0, 3.0), 0.8, 0.6, 0.0], "belly": [Color("c79a92"), Vector3.ONE * 5.0, 0.5, 0.45, 0.0],
 		"dark": [Color("3a322e"), CLOTH, 1.0, 0.95, 0.0], "accent": [Color("34363c"), Vector3.ONE * 2.5, 0.3, 0.38, 0.2],
@@ -1026,6 +1032,38 @@ func _r_lode_warden() -> void:
 	part(t0, "ball", Vector3(0.75, 0.42, 0.8), Vector3(0, -0.02, 0.24), main)
 	var t1 := pivot(t0, Vector3(0, -0.1, 0.56))
 	part(t1, "ball", Vector3(0.46, 0.24, 0.8), Vector3(0, -0.05, 0.3), main)
+	model.tail.assign([t0, t1])
+
+
+## The Wickgulper (step 464, GDD 20): the endless Deep's colossus. A pale cave angler, all mouth, that crawls on its fins. "Jaw" and "Stalk"
+## hang off the head: the fight opens one and swings the other. "Hips__sac" is the see-through gullet, "Stalk__sac" the false lamp and
+## "Stalk__crown" what holds it (both break off). The game scales it up.
+func _r_wickgulper() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.44, 0.42, 0.62), "legs", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.4, 0.3, 0.4), Vector3(0.18 * s, -0.12, 0.0), dark))
+	var h := hips_at(0.6)
+	part(h, "ball", Vector3(1.5, 0.95, 1.7), Vector3(0, 0, 0.05), main)
+	part(h, "ball", Vector3(1.2, 0.5, 0.9), Vector3(0, -0.03, 0.1), glow)
+	var hd := pivot(h, Vector3(0, 0.12, -0.62), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(1.2, 0.5, 0.8), Vector3(0, 0.08, -0.14), main)
+	pair(hd, "ball", Vector3(0.1, 0.1, 0.1), Vector3(0.42, 0.25, -0.28), eye)
+	var jaw := pivot(hd, Vector3(0, -0.12, -0.02), "Jaw")
+	model.extra_joints["Jaw"] = jaw
+	part(jaw, "ball", Vector3(1.35, 0.4, 1.0), Vector3(0, -0.1, -0.3), belly)
+	var stalk := pivot(hd, Vector3(0, 0.3, -0.06), "Stalk")
+	model.extra_joints["Stalk"] = stalk
+	part(stalk, "pill", Vector3(0.08, 0.8, 0.08), Vector3(0, 0.5, -0.3), dark, Vector3(-40, 0, 0))
+	part(stalk, "ball", Vector3(0.25, 0.3, 0.25), Vector3(0, 0.45, -0.88), glow)
+	limbs(h, Vector3(0.52, -0.1, -0.4), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.24, 0.6, 0.24), Vector3(0.3 * s, 0, -0.05), main, Vector3(0, 0, 70 * s))
+		part(p, "ball", Vector3(0.7, 0.08, 0.8), Vector3(0.7 * s, -0.42, -0.2), accent)
+		hand(p, Vector3(0.6 * s, -0.42, -0.2), s))
+	var t0 := pivot(h, Vector3(0, 0.02, 1.14))
+	part(t0, "ball", Vector3(0.5, 0.45, 0.8), Vector3(0, 0, 0.25), main)
+	var t1 := pivot(t0, Vector3(0, -0.02, 0.6))
+	part(t1, "ball", Vector3(0.3, 0.2, 0.8), Vector3(0, -0.03, 0.3), main)
 	model.tail.assign([t0, t1])
 
 

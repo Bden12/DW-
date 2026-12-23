@@ -8,7 +8,7 @@
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
-- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469), the first armor with its pausing boxes and pointer (473); region 1's quest log and story (458), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469), the first armor with its pausing boxes and pointer (473); the quest log with region 1's story (458) and Gloamfen's (476), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
 
 **Open now**
 
@@ -16,9 +16,8 @@
 |---|---|
 | The opening: later cards, the watch test | PLAN-first-ten T7, T8 |
 | The Deep: colossus caves and Fault Keys; then its balance pass | GDD 20 |
-| Hard-and-up fields, region 4's level gap and Overload's reach: being measured | GDD 09 |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
-| Quest chapters for regions 2-4 (region 1's is built, step 458; its lines wait for the owner's read) | Phase 3, item 11 |
+| Quest chapters for regions 3 and 4 (region 1's lines are approved; region 2's, step 476, wait for the owner's read) | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
 | Second starter, bestiary (being built), co-op, Steam release | Phases 5 and 6 |
 
@@ -35,8 +34,8 @@ the field and its portal entry, three sanctums with the Solarch, Lunarch and Ast
 borrowed rotation, Conjunction, Royal echoes, shattered-isle phase 3, soft enrage), rewards (Zenith Core, uniques, Blightseed pools,
 goals), sanctum resistance chips and star-mural studies, the **mode chain** (the Sovereign opens each mode; old saves grandfathered),
 the region 4 balance pass (GDD 09), bench scenarios and a trailer shot (step 344). Also since step 294: the Ascended and Royal kits,
-the laser-run kit, the rebuilt camp stalls and signs, and redrawn region 1 and 2 monsters. Left from region 4: its level gap
-(see Open now).
+the laser-run kit, the rebuilt camp stalls and signs, and redrawn region 1 and 2 monsters. Region 4's level gap stays as it is
+(owner, 23 Dec 2026).
 
 **Progress, 21 Dec 2026 (steps 353-372): playtest 4 is fixed.** [PLAN-playtest-4.md](PLAN-playtest-4.md), [patch notes](../PATCH-NOTES-playtest-4.md):
 the pause menu opens on Menu with an Equipment page for every build page; the bag sorts by Rarity, Type or Newest under group
@@ -320,8 +319,8 @@ below are the original outline.
   viewer and lore), dungeon and siege challenges with cosmetic rewards (creature colour variants),
   and a bounty board in camp (built as the job board, step 467).
 - Local co-op (GDD 12).
-- Steam release prep (a separate session already listed the steps: Steamworks, store page,
-  SteamPipe, a name check).
+- Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
+  Before any store work: a new name (this one is taken on Steam) and a new starter model.
 
 ## Why this order
 - Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. Readability

@@ -35,8 +35,8 @@ func test_the_chapter_from_first_word_to_the_mine() -> void:
 	eq(p.shards_banked, had + QuestLog.TOLD_SHARDS)
 	eq(_now(p), &"deep")
 	p.deep_open = true
-	check(QuestLog.current(p).is_empty(), "the chapter is over")
-	eq(QuestLog.line(p, {}), "", "and the line goes back to goals")
+	check(QuestLog.is_over(p, 0), "the chapter is over")
+	eq(_now(p), QuestLog.WREN, "and Gloamfen's begins (step 476)")
 
 
 func test_walking_past_people_never_holds_the_story_up() -> void:
@@ -51,7 +51,7 @@ func test_walking_past_people_never_holds_the_story_up() -> void:
 	p.record_clear(Goals.SPIRE, 700.0, Enums.Mode.NORMAL)
 	eq(QuestLog.beat(p, "keeper").flag, QuestLog.TOLD, "one talk, the later one")
 	QuestLog.hear(p, QuestLog.TOLD)
-	check(QuestLog.beat(p, "keeper").is_empty() and QuestLog.current(p).is_empty(), "all told")
+	check(QuestLog.beat(p, "keeper").is_empty() and QuestLog.is_over(p, 0), "all told")
 
 
 func test_the_goal_line_puts_the_story_after_first_steps_and_pins() -> void:

@@ -133,6 +133,8 @@ func _setup() -> void:
 	rig.global_position = hero.global_position
 	if view.begins_with("warden"):      # the Lode Warden beside a stop's lamp (step 428)
 		_warden(b)
+	if view.begins_with("wick"):        # the Wickgulper (step 464)
+		_wick(b)
 	if view.begins_with("eyes"):
 		_eyes(b)
 	for e in v[3]:
@@ -142,6 +144,58 @@ func _setup() -> void:
 		em.global_position = b.global_position + e[1]
 		var to := hero.global_position - em.global_position
 		em.rotation.y = atan2(-to.x, -to.z)
+
+
+## wick: coming at you, mouth open, wick_side, wick_back, wick_fed: a glowseed gone down, wick_close: its face, wick_dark: all you see of it
+## out of the light. Under a stop's lamp but for the last.
+func _wick(b: Glimmerwick) -> void:
+	b.place_at(b.halts[1])
+	b.state = Glimmerwick.State.HALT
+	var how: Array = {"wick": [Vector3(0.2, 0, -5.4), 12.0, 16.0, -0.55], "wick_side": [Vector3(0.4, 0, -4.6), -70.0, 16.0, -0.15], "wick_back": [Vector3(1.0, 0, -3.6), 155.0, 16.0, -0.15],
+		"wick_fed": [Vector3(0.4, 0, -4.6), -48.0, 15.0, 0.0], "wick_close": [Vector3(0.2, 0, -5.0), 16.0, 8.5, -0.5], "wick_dark": [Vector3(0.4, 0, -6.4), 20.0, 16.0, -0.4]}[view]
+	hero.global_position = b.global_position + Vector3(4.6, 0, 2.6)
+	hero.rotation.y = 0.0
+	rig.distance = how[2]
+	rig._current_distance = how[2]
+	var at := Node3D.new()
+	seg.add_child(at)
+	at.global_position = hero.global_position + how[0]
+	at.rotation.y = PI + deg_to_rad(how[1])
+	var w := ModelLibrary.build(&"wickgulper", Color("c4b9ac"), Enums.Element.DARK)
+	w.scale = Vector3.ONE * 2.1
+	at.add_child(w)
+	(w.extra_joints["Jaw"] as Node3D).rotation.x = how[3]
+	w.head.rotation.x = -how[3] * 0.25
+	var fed := view == "wick_fed"
+	for mi: MeshInstance3D in w.find_children("*sac*", "MeshInstance3D", true, false):
+		var m := ShaderMaterial.new()
+		var lure := String(mi.name).begins_with("Stalk")
+		m.shader = load("res://scripts/visuals/shaders/%s.gdshader" % ("lode_lamp" if lure else "wick_throat"))
+		if lure:
+			m.set_shader_parameter(&"power", 1.9)
+			var glow := OmniLight3D.new()
+			glow.light_color = Glimmerwick.LAMP_COLOR
+			glow.light_energy = 2.2
+			glow.omni_range = 4.5
+			glow.position = Vector3(0, 0.45, -0.88)
+			w.extra_joints["Stalk"].add_child(glow)
+		else:
+			var noise := NoiseTexture2D.new()
+			noise.seamless = true
+			noise.noise = FastNoiseLite.new()
+			(noise.noise as FastNoiseLite).frequency = 0.02
+			m.set_shader_parameter(&"grain", noise)
+			m.set_shader_parameter(&"power", 1.0 if fed else 0.0)
+		mi.material_override = m
+	if view == "wick_dark":
+		b.radius = 3.4
+		b.circle.radius = 3.4
+		seg.light.veil([Vector4(at.global_position.x, at.global_position.z, 5.0, 1.0)] as Array[Vector4])
+	var mid := Node3D.new()             # the camera looks between the two of you
+	seg.add_child(mid)
+	mid.global_position = hero.global_position.lerp(at.global_position, 0.75) + Vector3(0, 0.6, 0)
+	rig.target = mid
+	rig.global_position = mid.global_position
 
 
 ## eyes (step 451): the same three enemies in the light and out in the dark, one winding up (its red ring shows), and a fire that lights.

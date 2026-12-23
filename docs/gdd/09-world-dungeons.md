@@ -617,7 +617,7 @@ carries `SZ_DMG_MULT` 1.2); now its tide ring costs 29% of the arriving player's
 | The master at Zero's pace (`sovereign_run.gd`, Lv 51) | **11.8 min** (gems broken; 12.3 `gems=keep`, 12.2 `shield=45`, 14.5 at 160 HP/s); phases 4.3 / 4.5 / 3.0 min. Part A was 11.7. About 3x Zero on this model only; by the bot about 1.8x | about 3x Zero's 3-4 min |
 | Mode ladder, the master's worst blow or pair (Cindrel line) | no chip: Normal 36%, Hard 55%, Very Hard 74%, Nightmare 92% (the tide + starfall pair at the arrival-mapped level; 101% before the cut); a chip per element: 31 / 48 / 65 / 81%, then the Neutral lance, which no chip cuts, is the biggest | no one-shot; enrage cap 1.4-2.0 by mode |
 
-**Still open (reported, not tuned):** the master stands up to 8-9 levels over the arriving player, the Royals 5-7; one
+**Kept as it is (owner, 23 Dec 2026: region 4 stays this hard; don't ease it):** the master stands up to 8-9 levels over the arriving player, the Royals 5-7; one
 `SKYREACH_LEVEL_BONUS` cannot fix both, and Normal at 54+ is what makes every Skyreach drop the mode's top grade (`SkyLoot`), so
 the band (or `SkyreachField.CITADEL_BAND`, or a refreshed Lv 50-51 fixture) is the owner's call. By the bot the Royals are shorter
 than Zero (Zero's Elite gates cost it time) and the Astrarch is light (one run: 118 s, no would-be KO). The master's room is +3,
