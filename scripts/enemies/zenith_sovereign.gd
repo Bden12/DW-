@@ -466,10 +466,7 @@ func _on_star_pulled(_p: Node3D, pos: Vector3) -> void:
 	var dest := _crown_point()
 	var tw := bolt.create_tween()
 	tw.tween_property(bolt, "global_position", dest, clampf(pos.distance_to(dest) / 16.0, 0.3, 1.2))
-	tw.tween_callback(func():
-		bolt.queue_free()
-		if is_instance_valid(self) and not is_dead():
-			star_hit())
+	tw.tween_callback(landing(bolt, self, &"star_hit"))
 	Sfx.play("whoosh", pos, 0.0, 1.2)
 
 

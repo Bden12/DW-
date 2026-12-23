@@ -5726,11 +5726,20 @@ func _throw(at: Vector3, what: String) -> void:
 			if is_instance_valid(ball):
 				ball.global_position = from.lerp(at_flat + Vector3(0, 0.2, 0), k) + Vector3(0, sin(k * PI) * 2.2, 0),
 			0.0, 1.0, flight)
-		tw.tween_callback(func():
-			ball.queue_free()
-			_thrown_landed(at_flat, what))
+		tw.tween_callback(landing(ball, self, &"_thrown_landed", [at_flat, what]))
 	var delay := CreatureModel.contact_time("wc_throw", length)
 	get_tree().create_timer(maxf(delay, 0.01), false).timeout.connect(go)
+
+
+## For the end of a flying thing's own tween: clears it away, then calls `method` on `who` if they are still alive. Static, and
+## `who` held weakly: a lambda using `self` here breaks (and leaves `ball` lying there) once the thrower has been freed.
+static func landing(ball: Node3D, who: Enemy, method: StringName, args: Array = []) -> Callable:
+	var ref: WeakRef = weakref(who)
+	return func():
+		ball.queue_free()
+		var e = ref.get_ref()
+		if e != null and not e.is_dead():
+			e.callv(method, args)
 
 
 func _thrown_look(what: String) -> MeshInstance3D:
