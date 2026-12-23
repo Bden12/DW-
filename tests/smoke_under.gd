@@ -47,6 +47,10 @@ func step(player: PlayerController, delta: float) -> void:
 			stage = "done"
 			finish()
 		return
+	if fell and stage == "floor" and arena.zone == "camp":   # the loot lay in the portal's way and it stepped through (step 434)
+		print("  the portal took the bot home while it was looting")
+		stage = "home"
+		return
 	if stage == "done" or not is_instance_valid(floor_) or not floor_.is_inside_tree():
 		return
 	_watch(player, delta)
@@ -150,14 +154,14 @@ func _take_stair(player: PlayerController) -> void:
 ## The Knellborn is down: its drops picked up (at most 25 s), then the portal.
 func _go_home(player: PlayerController, delta: float) -> void:
 	after += delta
+	last = {"secrets": floor_.secrets_found, "chests": floor_.chests.filter(func(c): return c.opened).size(), "id": floor_.dungeon_id,
+		"cleared": (floor_.rooms + floor_.triggers).all(func(r): return r.is_cleared()), "kind": floor_.KIND}
 	var item = bot._nearest_item(player, 20.0)
 	if after < 2.0:
 		return
 	if item and after < 25.0:
 		bot._walk_to(player, item.global_position)
 		return
-	last = {"secrets": floor_.secrets_found, "chests": floor_.chests.filter(func(c): return c.opened).size(), "id": floor_.dungeon_id,
-		"cleared": (floor_.rooms + floor_.triggers).all(func(r): return r.is_cleared()), "kind": floor_.KIND}
 	stage = "home"
 	player.global_position = floor_.portal.global_position + Vector3(0, 0.1, 4.0)
 	bot.arena._on_portal_used(player)

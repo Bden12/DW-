@@ -7,6 +7,7 @@ Model/effort suggested: big, because each floor is a new boss, three new puzzles
 - K3 Strike Floor + Klaxon, K4 Nadir + Vesper + The Whole Bell, K5 the Knellborn in other modes (`docs/PLAN-knellborn.md`)
 - Nobody has played the Barrow as a person: how hard the flock is to herd, how long the lanterns' slabs should glow (`GraveLanterns.GLOW`), and Bellwether's flock lanes are best guesses
 - Rank times are provisional (`Records.TIMES`); the Barrow's sounds are existing ones at other pitches (no sound pass, owner)
+- A boss that dies by the portal's spot (south of the middle) drops loot in its way: walking over it takes you home at once, loot swept up. Same as every dungeon; the bot now accepts it
 ## Decisions already made (don't reopen)
 - Tolmarrow's difficulty is fine (owner): aim at its numbers (GDD 18: big blows about half of max HP on Hard, a fight of about two minutes)
 - The bell sounds need no listening pass for now (owner)
