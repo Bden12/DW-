@@ -46,6 +46,8 @@ import sfx_forge as F  # noqa: E402
 
 SR = F.SR
 HEAVY = {"greatblade", "warhammer", "mace", "flail", "lance", "breakers"}
+# A new name that takes over a moment another sound covers today: what "Old" plays for it.
+OLD_AS = {"status_burn": ("status_on", 1.0), "status_bleed": ("status_on", 1.0), "buff_self": ("status_on", 1.15)}
 _cache = {}
 
 
@@ -86,6 +88,9 @@ def old(name, v, args):
 
 
 def get(kind, name, v, args, pitch=1.0):
+    if kind == "old" and name in OLD_AS:
+        name, k = OLD_AS[name]
+        pitch *= k
     x = new(name, v) if kind == "new" else old(name, v, args)
     if x is None:
         return None
@@ -156,6 +161,23 @@ SCENES = {
               [(0.1 + 0.19 * i, "ui_move", i, -8, 1.0) for i in range(5)] + [(1.45, "ui_confirm", 0, -6, 1.0)]
               + [(2.3 + 0.19 * i, "ui_move", i + 1, -8, 1.0) for i in range(4)] + [(3.4, "ui_back", 1, -6, 1.0)]
               + [(4.1, "ui_move", 3, -8, 1.0), (4.6, "ui_confirm", 2, -6, 1.0)]), 5.4),
+    "guard": (("Blocking: shield up, a blow lands on it, then the parry flash and a parry",
+              [(0.1, "guard_up", 0, -8, 1.0), (0.7, "block", 0, 0, 1.0), (1.9, "guard_up", 1, -8, 1.0), (2.5, "block", 1, 0, 1.0),
+               (3.7, "guard_up", 2, -2, 1.8), (3.95, "parry", 0, 0, 1.0)]), 5.2),
+    "fight": (("A fight: your hits set Burn, stack Chill into Numb, stack Shock into a Jolt",
+              [e for i, (n, db) in enumerate([("status_burn", -6), ("status_chill", -6), ("status_chill", -9), ("status_numb", -4),
+                                               ("status_shock", -6), ("status_shock", -9), ("jolt", -4)])
+               for e in ((0.1 + 0.75 * i, "hit_longblade", i % 5, -2, 1.0), (0.1 + 0.75 * i, "impact_flesh", i % 5, -7, 1.0),
+                         (0.1 + 0.75 * i, n, i % 5, db, 1.0))]), 6.0),
+    "onyou": (("Bad things landing on you: Poison, Bleed, Weaken, Exposed, then a cleanse",
+              [(0.1, "status_poison", 0, -6, 1.0), (1.0, "status_bleed", 1, -6, 1.0), (1.9, "status_weaken", 0, -6, 1.0),
+               (2.9, "status_exposed", 2, -6, 1.0), (4.0, "cleanse", 0, -6, 1.0)]), 5.4),
+    "buffs": (("An enemy is buffed (twice), then you are (twice)",
+              [(0.1, "buff_on", 0, -8, 1.0), (1.1, "buff_on", 1, -8, 0.85), (2.4, "buff_self", 0, -8, 1.0), (3.4, "buff_self", 1, -8, 1.0)]), 4.6),
+    "wards": (("Siege wards firing: frost, spark, ember, thorn",
+              [(0.1, "status_chill", 1, -10, 1.0), (1.1, "status_shock", 1, -10, 1.0), (2.1, "status_on", 1, -8, 1.0), (3.1, "status_numb", 1, -8, 1.0)]), 4.4),
+    "arcs": (("Spire Leviathan's lightning: the same spark, played low and loud",
+              [(0.1, "status_shock", 0, 2, 0.7), (1.1, "status_shock", 1, 1, 0.8), (1.5, "status_shock", 2, 1, 0.65), (2.6, "status_shock", 3, 6, 0.5)]), 4.2),
     "door": (("A dungeon door: going in, then coming back out",
               [(0.1, "void_pass", 0, 0, 1.0), (2.9, "void_pass", 2, -1, 1.12)]), 5.4),
     "pipe": (("Wall pipe: it builds pressure, then blasts across the arena",
@@ -213,6 +235,8 @@ def group(row):
         return "In context"
     if row in F.UI:
         return "Menu sounds"
+    if row in F.STATUS:
+        return "Buffs and shield" if row in ("cleanse", "buff_on", "buff_self", "guard_up") else "Statuses"
     if row in F.PLACES:
         return "Places"
     if row.startswith("cycle:"):
