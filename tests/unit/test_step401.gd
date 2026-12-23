@@ -106,12 +106,15 @@ func test_every_map_is_walkable_and_the_hall_fits_the_warden() -> void:
 		wardens[plan.warden] = true
 		check(plan.warden in FaultWardens.pool(from), why + ": a boss you have beaten")
 		check(plan.twist in w.twists, why + ": a twist it knows")
-		var size := {"Spire Leviathan": Vector2.ONE * SpireLeviathan.ARENA_HALF, "Specimen Zero": SpecimenZero.HALF, "Astrarch": Astrarch.HALF}
+		var size := {"Spire Leviathan": Vector2.ONE * SpireLeviathan.ARENA_HALF, "Specimen Zero": SpecimenZero.HALF, "Astrarch": Astrarch.HALF,
+			"Gloam Matriarch": Vector2.ONE * GloamMatriarch.ARENA_HALF, "Solarch": Vector2.ONE * 22.5}
 		eq(l.room_size(FaultMap.WARDEN), size[w.kind] * 2.0, why + ": the hall is its own size")
 		var hall_door: float = l.room_doors(FaultMap.WARDEN).s[0]
 		if w.kind == "Spire Leviathan":
 			check(SpireLeviathan.pipe_points(Vector3.ZERO).all(func(pp): return pp.pos.z < 10.0 or absf(pp.pos.x - hall_door) > 4.0),
 				why + ": no pipe over the hall's door")
+		elif w.kind == "Solarch":
+			check(absf(hall_door) > 4.0 and absf(DawnSanctum.COURT_EYES[1].at.x - hall_door) > 4.0, why + ": no mirror or sun-eye in the door")
 		elif w.kind == "Specimen Zero":
 			check(absf(SpecimenZero.EMITTER_AT.x - hall_door) > 4.0, why + ": the emitter is clear of the door")
 		var start: Vector2i = l.find("E")[0]
@@ -167,7 +170,8 @@ func test_built_on_its_tier_with_clear_doors() -> void:
 		for list in [d.hazards, d.suns, d.stars]:
 			for h in list:
 				eq(h.overload, 12, "hazards are on the tier")
-				spots.append(h.position)
+				if not d.warden_room.contains(h.position):   # the Solarch's court brings its own
+					spots.append(h.position)
 		eq(spots.size(), Tuning.FAULT_ROOMS * 2 + Tuning.FAULT_ROOMS - 1, "two a room, one a passage between rooms")
 		for r in d.rooms:
 			var c: Vector3 = r.position

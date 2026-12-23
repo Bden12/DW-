@@ -3,7 +3,7 @@ extends SceneTree
 ## Warden, the key, the way home, a save, a late run, walking out, and the Gate Disk. Enemies are felled by script: this
 ## checks the plumbing, not the fight.
 ## Run both parts side by side: $GODOT --headless --fixed-fps 60 --path . --script res://tools/fault_check.gd -- run
-## and the same with -- late, and -- run warden=crucible (or starfall_sanctum) for another Warden.
+## and the same with -- late, and -- run warden=<FaultWardens row> for another Warden.
 
 const TIER := 3
 var arena
@@ -164,6 +164,10 @@ func _run() -> void:
 			break
 		if boss is SpecimenZero and boss.stage == SpecimenZero.Stage.IDLE and SpecimenZero.Stage.VENT in seen and SpecimenZero.Stage.LUNGE in seen:
 			break
+		if boss is GloamMatriarch and GloamMatriarch.Stage.SUNK in seen and (GloamMatriarch.Stage.LASH in seen or GloamMatriarch.Stage.ERUPT in seen):
+			break
+		if boss is Solarch and boss.beams > 0 and boss.pounces > 0 and boss.glares > 0 and boss.mirror_turns > 0:
+			break
 		if boss is Astrarch and boss.starfalls > 0 and boss.line_runs > 0 and boss.comet_runs > 0:
 			break
 	if boss is SpecimenZero:
@@ -172,6 +176,15 @@ func _run() -> void:
 		boss.hp = boss.max_hp * 0.6
 		await _frames(5)
 		_ok(boss.gates_done == 0 and boss.gate_adds == null, "no elite gate")
+	elif boss is GloamMatriarch:
+		_ok(GloamMatriarch.Stage.LEAP in seen and GloamMatriarch.Stage.SUNK in seen and boss._pillars.size() == 4 and not boss._mere.is_empty(),
+			"it fights here, leap to sink, among four root pillars and the mere: %s" % [seen.map(func(x): return GloamMatriarch.Stage.keys()[x])])
+	elif boss is Solarch:
+		_ok(boss.beams > 0 and boss.pounces > 0 and boss.glares > 0 and boss.mirror_turns > 0 and boss.arena == f.court and boss._court_level == boss.phase,
+			"it fights here: beam %d, pounce %d, glare %d, the mirrors turn %d" % [boss.beams, boss.pounces, boss.glares, boss.mirror_turns])
+		f.court.fall_pillar(0)
+		f.court.mend()
+		_ok(f.court.pillars_standing() == 4 and f.court.live_shades().size() == 4, "a new try has every shade again")
 	elif boss is Astrarch:
 		_ok(boss.starfalls > 0 and boss.line_runs > 0 and boss.comet_runs > 0 and boss.phase >= 2 and f.star_map != null and f.star_map.nodes[0].position.distance_to(
 			boss.node_points()[0]) < 0.5, "it fights here, all three moves, its stars turning with it")

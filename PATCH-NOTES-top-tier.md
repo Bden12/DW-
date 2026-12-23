@@ -32,9 +32,10 @@ the endgame. Nobody has played the whole road by hand yet: the odds and costs ar
 - The gentler gamble is still there as **Stir an item**. It never breaks anything.
 
 ## New: Fault Wardens
-- A Fault no longer always ends with the Spire Leviathan: **Specimen Zero** or the **Astrarch** can be waiting instead, in a hall of its own.
+- A Fault no longer always ends with the Spire Leviathan: the **Gloam Matriarch**, **Specimen Zero**, the **Solarch** or the **Astrarch** can be waiting instead, in a hall of its own.
 - You only meet bosses whose dungeon you have cleared, and never the same Warden twice in a row. The run panel names it from the start.
 - Their health is set so each fight takes about as long. Specimen Zero comes without its Elite shields.
+- After a fall against the Solarch, its shade pillars stand again (in the Dawn Sanctum too).
 - Each drops its own core, unique relics and Blightseeds.
 
 ## New: Aether Fault rewards
@@ -61,4 +62,4 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - The Compendium has pages for all of the above.
 
 ## Still to come
-- Raising chips past Gamma, two more Fault Wardens (the Gloam Matriarch and the Solarch), and a weekly Fault.
+- Raising chips past Gamma, and a weekly Fault.

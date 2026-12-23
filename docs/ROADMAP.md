@@ -27,7 +27,7 @@ gaps and its court runs flares and sunbeams; no footsteps while airborne; `check
 Mythic uniques, mythic names and the Blightwell's pages. Steps 410 and 418-420 added the rest of
 [PLAN-top-tier.md](PLAN-top-tier.md): Aetherforged and Fault caches, Pure Cut, the look of both layers, and Prime Imprint.
 Step 407 measured the Fault ceiling: about tier 10 for a finished build, not 40 (GDD 09). **Planned next:** [PLAN-faults-2.md](PLAN-faults-2.md):
-more Fault Wardens, Delta chips with levels, and the weekly Fault.
+more Fault Wardens (built, steps 425-432), Delta chips with levels, and the weekly Fault.
 
 **In work, 23 Dec 2026 (step 427): second floors from Hard up** ([PLAN-knellborn.md](PLAN-knellborn.md)). A stair opens under a dungeon when its boss falls, down to a harder floor with three
 puzzles and a Knellborn. The Sunken Belfry (under the Spire) and Tolmarrow are built; the other three areas follow, one step each.

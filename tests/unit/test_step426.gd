@@ -13,7 +13,7 @@ func test_never_the_same_warden_twice_running() -> void:
 		check(not id in FaultWardens.pool(_all(), id), "%s steps back" % id)
 	var one: Array[StringName] = [&"crucible"]
 	eq(FaultWardens.pool(one, &"crucible"), one, "unless it is the only one")
-	var none: Array[StringName] = [&"dawn_sanctum"]
+	var none: Array[StringName] = [&"nowhere"]
 	eq(FaultWardens.pool(none), [FaultWardens.FALLBACK] as Array[StringName], "a dungeon that brings none falls back")
 
 
