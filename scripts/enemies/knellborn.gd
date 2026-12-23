@@ -56,7 +56,7 @@ var _anchored := false
 var _cur: BossMove
 var _stage_t := 0.0
 var _attack_timer := 2.0
-var _index := 0
+var _move_index := 0
 var _echo_i := 0
 var _knell_next := false
 var _step_v := Vector3.ZERO
@@ -143,6 +143,7 @@ func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: 
 	set_stats(stats)
 	if model:
 		model.scale = Vector3.ONE * model_scale()
+	pressure.phase_min = Tuning.KB_PHASE_MOVES
 	break_max = max_hp / Tuning.KB_HP_MULT * Tuning.KB_BREAK_SHARE   # of the base HP: the tankier body doesn't stretch topples
 	bell_max = max_hp / Tuning.KB_HP_MULT * Tuning.KB_BELL_SHARE
 	bell_hp = bell_max
@@ -471,8 +472,8 @@ func _next_move() -> void:
 		return
 	var list := rotation_of(phase)
 	for _try in list.size() + 1:
-		var which: String = list[_index % list.size()]
-		_index += 1
+		var which: String = list[_move_index % list.size()]
+		_move_index += 1
 		if use(which):
 			return
 
@@ -564,7 +565,7 @@ func _clear_marks() -> void:
 func _advance_phase() -> void:
 	phase += 1
 	pressure.phase_began()
-	_index = 0
+	_move_index = 0
 	_knell_next = true
 	_enter(Stage.ROAR, ROAR_TIME)
 	_play(clip("", "roar"), ROAR_TIME)

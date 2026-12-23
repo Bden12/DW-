@@ -346,7 +346,8 @@ const RP_STRIKE_BLOW := 1.4
 ## Step 427 (PLAN-knellborn): the Knellborn, the second floors' bosses, on Specimen Zero's base row. HP x KB_HP_MULT, blows
 ## x KB_DMG_MULT; an opening takes x KB_OPEN_MULT and its gauge x KB_OPEN_GAUGE; the gauge is KB_BREAK_SHARE of the base HP (x KB_BREAK_GROWTH
 ## a topple), the bell piece KB_BELL_SHARE. KB_GAP: the quiet between moves by phase.
-const KB_HP_MULT := 4.6
+const KB_HP_MULT := 7.0
+const KB_PHASE_MOVES := 4               # moves it finishes in a phase before its HP can pass the end of it (RoyalPressure.phase_min)
 const KB_DEF_MULT := 1.3
 const KB_DMG_MULT := 1.75
 const KB_OPEN_MULT := 1.5

@@ -19,7 +19,7 @@ const TILE := 6.0
 const FLOOD_DEPTH := 2.6
 const POOL_LIFE := 10.0
 const POOL_MAX := 6
-const HUB := 1.05        # of its model scale: how high the middle of the bell is (it turns round that)
+const HUB := 1.12        # of its model scale: how high the middle of the bell is (it turns round that)
 
 var flooded := false
 var _flood: Array = []
