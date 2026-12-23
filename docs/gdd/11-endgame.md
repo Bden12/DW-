@@ -86,7 +86,12 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 - Ascended weapons get cracked-crystal veins in their power's colour, never red (step 419, `ModelLibrary.VEIN_COLORS`; art README §7).
 - Armor that ascends gains an epithet but keeps its base name. List rows show the short form ("Oathblade Gamma +10, the Stormcaller"); the card has the full name.
 
-**Next, planned:** the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md).
+**The weekly Fault** (step 439, `FaultWeekly`): one a week, Monday 00:00 UTC, drawn from the week's number and every dungeon, cleared or not. Its fights come from
+`AmbushRoom.fight_seed`, so two players at one tier meet the same enemies, Elites, affinities and traits; spawn points and enemy moves stay live. You pick the tier, up to
+your key, as often as you like. The first timed close pays 3 chip attempts on top of the usual one and a Blightseed of your choice (`seed_picks`, taken at the Blightwell).
+`fault_weeks` keeps the best of the last ten weeks. Raise `FaultWeekly.RULES` when a change to rooms, waves or Wardens would alter a week.
+
+**Next, planned:** run codes and a records page: [PLAN-faults-2.md](../PLAN-faults-2.md).
 
 ## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,

@@ -22,7 +22,12 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"ui_move", "ui_confirm", "ui_back", "ui_start", "void_pass", "keeper_chirp",
 	# Step 412: statuses and your own buff (an enemy's `buff_on` keeps its recipe: the user preferred it).
 	"status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_spark",
-	"status_numb", "status_weaken", "status_exposed", "jolt", "cleanse", "buff_self", "guard_up"]
+	"status_numb", "status_weaken", "status_exposed", "jolt", "cleanse", "buff_self", "guard_up",
+	# Step 412: slams, struck objects, spells landing.
+	"slam_heavy", "slam_light", "slam_water", "beast_roar", "strike_metal", "strike_wood",
+	"hit_spell_fire", "hit_spell_water", "hit_spell_thunder", "hit_spell_dark", "hit_spell_ground",
+	"war_drum", "war_beat", "war_horn", "banner_plant", "banner_break", "field_place", "field_arm",
+	"flash_ignite", "flash_blast", "steam_hiss", "jaw_snap"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:
@@ -38,7 +43,7 @@ func test_the_baked_file_wins_and_the_recipe_is_the_fallback() -> void:
 	check(not (s as AudioStreamOggVorbis).loop, "one-shots don't loop")
 	check(s != SfxSynth.stream("step_grass", 2), "variants are different files")
 	check(s.get_length() > 0.1 and s.get_length() < 1.0, "a step is a short one-shot")
-	check(SfxSynth.stream("war_drum", 0) is AudioStreamWAV, "an unbaked sound still uses its recipe")
+	check(SfxSynth.stream("status_shock", 0) is AudioStreamWAV, "an unbaked sound still uses its recipe")
 	SfxSynth.use_baked = false
 	check(SfxSynth.stream("step_grass", 1) is AudioStreamWAV, "use_baked off plays the recipe")
 	SfxSynth.use_baked = true

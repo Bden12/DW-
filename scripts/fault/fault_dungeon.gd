@@ -28,8 +28,9 @@ var _checkpoint := Vector3.INF
 
 
 ## Before it enters the tree: `tier`, the seed everything is rolled from, and the dungeons it may borrow from.
-## `wardens`: who may end it (empty = any those dungeons bring).
-func prepare(tier: int, seed_value: int, p_sources: Array[StringName], wardens: Array[StringName] = []) -> void:
+## `wardens`: who may end it (empty = any those dungeons bring). `week`: the weekly Fault it is, if it is one.
+func prepare(tier: int, seed_value: int, p_sources: Array[StringName], wardens: Array[StringName] = [],
+		week: int = FaultWeekly.NONE) -> void:
 	mode = OverloadLadder.BASE_MODE
 	overload = tier
 	sources = p_sources
@@ -37,6 +38,7 @@ func prepare(tier: int, seed_value: int, p_sources: Array[StringName], wardens: 
 	plan = FaultMap.make(seed_value, sources, Tuning.FAULT_ROOMS, wardens)
 	fault = FaultRun.new(tier, plan.rooms.size())
 	fault.warden = warden().title
+	fault.week = week
 	boss_title = "Fault Warden\n%s" % warden().title
 	theme = FaultRooms.theme(plan.look)
 	theme.room_lights[FaultMap.WARDEN] = warden().light
@@ -74,6 +76,8 @@ func _build() -> void:
 		affinity = FaultRooms.affinity(spec.source)
 		var r := _ambush(spec.ch, StringName("fault_%d" % i), spec.waves)
 		r.affinity_weights = affinity
+		if fault.week != FaultWeekly.NONE:
+			r.fight_seed = hash([FaultWeekly.seed_of(fault.week), i]) | 1
 		_source_of[r.room_id] = spec.source
 		r.sealed.connect(func(x): _tally[x.room_id] = [0, 0])
 		r.enemy_spawned.connect(_count.bind(r.room_id))

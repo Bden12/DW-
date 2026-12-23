@@ -73,7 +73,7 @@ func strike() -> bool:
 	if is_broken:
 		return false
 	hits += 1
-	Sfx.play("hit_blunt", global_position + Vector3(0, 1.2, 0), -6.0, 1.3)
+	Sfx.play("strike_wood", global_position + Vector3(0, 1.2, 0), -6.0)
 	var tw := create_tween()
 	tw.tween_property(self, "rotation:z", 0.12 * (1 if hits % 2 else -1), 0.06)
 	tw.tween_property(self, "rotation:z", 0.0, 0.12)

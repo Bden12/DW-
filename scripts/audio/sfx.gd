@@ -29,7 +29,9 @@ const PRIORITY := {"step": 0, "whoosh": 1, "swing": 1, "fire": 2, "hit": 2, "bla
 	# On-death blasts (GDD 08): a hit you must have dodged; always heard.
 	"rust": 3, "spore": 3,
 	# Step 132: a rot bulb swelling and bursting is a tell: always heard.
-	"bulb": 3}
+	"bulb": 3,
+	# Step 412: a big body landing and a boss's roar are heard over the fight; so is your blow on an object.
+	"slam": 4, "beast": 4, "jaw": 4, "strike": 3}
 const BUS := &"SFX"
 ## Step 412: the combat mix. Your blows, parries and wounds go to LEAD, and while they sound the air
 ## and movement on WORLD dip under them (a compressor on WORLD listening to LEAD), so the blow that
@@ -37,7 +39,7 @@ const BUS := &"SFX"
 ## Both send to SFX, so the Options volume, the reverb and the limiter still cover everything.
 const LEAD := &"SFXLead"
 const WORLD := &"SFXWorld"
-const LEAD_GROUPS := ["impact", "crit", "kill", "block", "parry", "hurt", "blast"]
+const LEAD_GROUPS := ["impact", "crit", "kill", "block", "parry", "hurt", "blast", "strike"]
 const WORLD_GROUPS := ["step", "whoosh", "swing"]
 ## Sounds further than this from the camera aren't started (they'd be inaudible anyway).
 const HEAR := 60.0
@@ -110,13 +112,13 @@ static func group_of(p_name: String) -> String:
 
 
 ## The bus a sound plays on. A gun's report leads and its round's hit sits under it; the shared
-## `hit_blunt` and its like stay on SFX, because enemies' slams and tells use them.
+## `hit_blunt` and its like stay on SFX, and so do enemies' slams: you must hear those whole.
 static func bus_of(p_name: String, own: bool = false) -> StringName:
 	var g := group_of(p_name)
 	if g == "hit":
 		if SfxHits.is_shot_hit(p_name):
 			return WORLD
-		return LEAD if p_name in SfxHits.FAMILY.values() else BUS
+		return LEAD if p_name in SfxHits.FAMILY.values() or p_name.begins_with("hit_spell_") else BUS
 	if g == "fire":
 		return LEAD if own else BUS
 	if g in LEAD_GROUPS:
