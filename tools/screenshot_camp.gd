@@ -330,6 +330,10 @@ func _process(_delta: float) -> bool:
 				arena.menu.push("Coats", func(): return GameMenus.coats_page(arena.menu, player, p))
 			"talk":   # step 458
 				arena._tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], func(): pass)
+			"talk3":   # step 478: the longest page anyone says
+				p.record_clear(QuestLog.CRUCIBLE, 1000.0, Enums.Mode.NORMAL)
+				arena._tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], func(): pass)
+				arena.menu._entries[0].action.call()
 			"quests", "quests2":
 				p.quests_done[QuestLog.KEEPER] = true
 				p.quests_done[QuestLog.GATE] = true

@@ -8,7 +8,7 @@
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449).
 - **Sound** (412): combat, statuses and arrivals layered from CC0 recordings.
-- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469), the first armor with its pausing boxes and pointer (473), later cards and a Tips option (481); the quest log with region 1's story (458) and Gloamfen's (476), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
+- **First ten minutes** ([PLAN-first-ten.md](PLAN-first-ten.md)): the Compendium's New players section (450), the quiet camp (454), Firstlight Dell (448) and the falling star that starts a new game there (455), Pell and the two taught fights (469), the first armor with its pausing boxes and pointer (473), later cards and a Tips option (481); the quest log with region 1's story (458), Gloamfen's (476), the Aetherworks' (478) and the Skyreach's with the ending (479), the job board (467), coats for your creature (468), a trophy you choose and region banners in camp (470).
 - **The bestiary** ([PLAN-bestiary.md](PLAN-bestiary.md)): kills per kind on every enemy page (457), a model viewer (462), and three lore lines for all 57 kinds (457, 466-480).
 
 **Open now**
@@ -18,7 +18,6 @@
 | The opening: the watch test | PLAN-first-ten T8 |
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
-| Quest chapters for regions 3 and 4 (region 1's lines are approved; region 2's, step 476, wait for the owner's read) | Phase 3, item 11 |
 | Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
 | Second starter, co-op, Steam release | Phases 5 and 6 |
 

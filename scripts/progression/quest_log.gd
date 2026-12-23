@@ -1,9 +1,10 @@
 class_name QuestLog
 extends RefCounted
-## The story, a chapter a region (steps 458 and 476, roadmap Phase 3 item 11): what to do next, who tells you why, and the
+## The story, a chapter a region (steps 458, 476, 478 and 479, roadmap Phase 3 item 11): what to do next, who tells you why, and the
 ## page that remembers it. A step reads flags the game already keeps (quests_done, the dungeons' records, deep_open); the only
-## new ones are the talks, reaching a gate and Gloamfen's idols, also in quests_done. The words live here and nowhere else.
-## To add a chapter: its steps, road and pages, a row in CHAPTERS, its talks in `beat`, its reward in PAID.
+## new ones are the talks, reaching a gate, Gloamfen's idols and the Aetherworks' relays, also in quests_done. The words live here and nowhere else.
+## To add a chapter: its steps, road and pages, a row in CHAPTERS, its talks in `beat`, its reward in PAID, its gate in GATES, its scout
+## in SCOUTS, a line in `settle`.
 
 const KEEPER := &"q1_keeper"
 const TAMSIN := &"q1_tamsin"
@@ -13,13 +14,28 @@ const WREN := &"q2_wren"
 const IDOLS := &"q2_idols"
 const GATE2 := &"q2_gate"
 ## Region -> the flag its siege sets as it wakes.
-const GATES := {&"saltmere_flats": GATE, &"gloamfen": GATE2}
+const GATES := {&"saltmere_flats": GATE, &"gloamfen": GATE2, &"aetherworks": GATE3}
+## Who `beat` knows a scout as.
+const SCOUTS := {"Scout Tamsin": "tamsin", "Scout Wren": "wren", "Scout Imre": "imre", "Aurelle, a Celestial": "aurelle"}
 const SIEGE2 := &"siege_gloamfen"
 const HOLLOW := Goals.HOLLOW
 const TOLD2 := &"q2_told"
+const IMRE := &"q3_imre"
+const RELAYS := &"q3_relays"
+const GATE3 := &"q3_gate"
+const SIEGE3 := AetherworksField.SIEGE_FLAG
+const CRUCIBLE := AetherworksField.CRUCIBLE_ID
+const TOLD3 := &"q3_told"
+const AURELLE := &"q4_aurelle"
+const HOOK := SkyreachField.TRIAL_FLAG
+const SUN := SkyreachField.SEAL_DAWN
+const MOON := SkyreachField.SEAL_MOONWELL
+const STAR := SkyreachField.SEAL_STARFALL
+const CITADEL := SkyreachField.CITADEL_ID
+const TOLD4 := &"q4_told"   # the ending
 ## What the Shardkeeper gives you at a chapter's end (banked; the ledger pays for the fights themselves).
 const TOLD_SHARDS := 300
-const PAID := {TOLD: TOLD_SHARDS, TOLD2: 600}
+const PAID := {TOLD: TOLD_SHARDS, TOLD2: 600, TOLD3: 1000, TOLD4: 2000}
 
 ## Saltmere, "The Drowned Light". [id, the goal line, what the log says while it is next, what it says once done]
 const STEPS := [
@@ -57,10 +73,46 @@ const STEPS2 := [
 		"She drank the rot so the fen would not drown in it. The portal opens on the Aetherworks now."],
 ]
 const ROAD2 := [IDOLS, GATE2, SIEGE2, HOLLOW]
+## The Aetherworks, "The One They Left".
+const STEPS3 := [
+	[IMRE, "Find Scout Imre at the Field Office", "Imre has a room on the Cargo Dock, just in from the Aetherworks portal.",
+		"The founders gathered shards here, and learned to wake creatures on purpose. Then it soured, and they locked the doors."],
+	[RELAYS, "Wake the three power relays", "West to the Gardens, north to the Test Range, east to the Reactor Yard. Each one wakes its guards. Light all three in one visit.",
+		"Three relays humming. The blast doors have power for the first time in years."],
+	[GATE3, "Reach the Crucible's blast doors", "Take the service lane up the east edge from the Reactor Yard, and touch the waystone by the doors.",
+		"The doors knew you were there. So did everything else."],
+	[SIEGE3, "Break the Lockdown", "Touch the waystone, build wards beside the amber lanes and keep the Wardheart standing. The switch by each lane raises a fence across it.",
+		"The last order has run out. The blast doors stand open."],
+	[CRUCIBLE, "Quiet the Crucible", "Something under the dome has been awake since the founders left. Go down and find it.",
+		"Specimen Zero is at rest, and the harness is off."],
+	[TOLD3, "Tell the Shardkeeper about the Crucible", "Go back to camp and talk to the Shardkeeper.",
+		"The founders left one behind. The portal opens on the Skyreach Isles now, where the shards fall from."],
+]
+const ROAD3 := [RELAYS, GATE3, SIEGE3, CRUCIBLE]
+## The Skyreach, "The Hand That Held the Sky". The Moon and Star seals come in either order, so neither is on the road.
+const STEPS4 := [
+	[AURELLE, "Speak to Aurelle in the Skyreach", "Aurelle waits on the isle where the portal sets you down.",
+		"The Zenith Sovereign loved the sky too well to let any of it set. What it could not hold fell as shards."],
+	[HOOK, "Win the Starhook", "Take it from the altar on the isle west of the hub, and pass its three rooms.",
+		"A hook, for crossing a sky that is mostly gaps."],
+	[SUN, "Win the Sun seal", "Follow the star anchors north from the hub to the Dawn Sanctum. The Solarch keeps the seal, and the Sunlens.",
+		"The sun over the Dawn Sanctum went down, for the first time in an age."],
+	[MOON, "Win the Moon seal", "The Sunlens fades the veil on the Moon's bridge. The Lunarch keeps the Moonwell Sanctum. The Star seal can come first if you like.",
+		"The tide has gone out in the Moonwell."],
+	[STAR, "Win the Star seal", "The Sunlens fades the veil on the Star's bridge. The Astrarch keeps the Starfall Sanctum.",
+		"The stars over Starfall have stopped falling."],
+	[CITADEL, "Still the great orrery", "Three seals open the Orrery Citadel, on the hub, under the orrery. The Zenith Sovereign is at the top.",
+		"The Zenith Sovereign let go, and the orrery stopped."],
+	[TOLD4, "Go home", "The Shardkeeper asked to be told this one in person.",
+		"The sky is quiet, and nobody is throwing it down any more."],
+]
+const ROAD4 := [HOOK, SUN, CITADEL]
 ## In order. A later chapter leads as soon as any of its steps is done, so the last errand of the one before never holds it up.
 const CHAPTERS := [
 	{"title": "The Drowned Light", "steps": STEPS, "road": ROAD, "after": &""},
 	{"title": "What the Mere Swallowed", "steps": STEPS2, "road": ROAD2, "after": Goals.SPIRE},
+	{"title": "The One They Left", "steps": STEPS3, "road": ROAD3, "after": HOLLOW},
+	{"title": "The Hand That Held the Sky", "steps": STEPS4, "road": ROAD4, "after": CRUCIBLE},
 ]
 
 const KEEPER_PAGES := [
@@ -88,11 +140,33 @@ const TOLD2_PAGES := [
 	"\"She was a frog, you know. The smallest one there. She swallowed a shard, and year after year she drank the rot, so the fen would not drown in it. You did not kill a monster. You let somebody put down something heavy.\"",
 	"\"Shards fall where they fall. That is weather. But past the fen there is a place where people gathered them up, locked the doors and learned to make creatures on purpose. The portal opens on the Aetherworks now. Scout Imre is at the dock. Go carefully.\"",
 ]
+const IMRE_PAGES := [
+	"\"You're the one from the fen. Wren's letter got here first. Come in, and wipe your feet: I have one clean room and I am fond of it.\"",
+	"\"This is the Aetherworks. The founders built it before they built your camp. They wanted creatures to wake on purpose, so they gathered up shards and tried. It worked once. I have read what they wrote that week, and nobody sounds happy. Then the aether soured, and they locked the doors and left.\"",
+	"\"Something under the dome is still awake. I feel it through the floor, about suppertime. Three power relays run the blast doors: west in the Gardens, north on the Test Range, east in the Reactor Yard. Wake one and you wake the robots that guard it. Don't take it to heart. Nobody ever told them they could stop.\"",
+]
+const TOLD3_PAGES := [
+	"\"Imre says the floor has stopped shaking. Sit down. There is something I should have told you before you went.\"",
+	"\"I knew the founders. When they left that place they carried out the lamps and the little drones, and built this camp beside a spring they swore never to touch. They told me nothing had been left behind. I believed them, because I wanted to. It woke the way you did. But it woke in a harness, and you woke under the sky. That is all the difference there is.\"",
+	"\"I told you once that whatever took the sky had not noticed you. It has now. The portal opens on the Skyreach Isles, where the shards fall from. Three Royals keep them, and above the Royals sits the one who took it all. Take these. And come home after. I would like to be told this one in person.\"",
+]
+const AURELLE_PAGES := [
+	"\"You came up by the door. Most things only ever leave here the other way. Forgive me for staring. I have watched shards fall all my life, and never once saw where one landed.\"",
+	"\"All of this was the sky. We kept a great orrery that turned the stars, slowly, as you would wind a clock. Then one of us loved the light too well to let any of it set. The Zenith Sovereign closed a hand on the sky, and turned the orrery faster to hold it. The light ground down to shards, and the shards fell between its fingers.\"",
+	"\"Three Royals kept the watch: Sun, Moon and Star. They have soured, and each still wears a seal. The Citadel opens to all three. Begin with the altar to the west, and win the Starhook. You will want it. The sky is mostly gaps now.\"",
+]
+const TOLD4_PAGES := [
+	"\"You came home. No, don't tell me yet. Come and look at the spring.\"",
+	"\"It is flat. All the years I have tended it, there was a ring on the water every time a shard came down somewhere. I thought that was simply what water did.\"",
+	"\"There will be more. What was shaken loose is still up there, and it will come down when it comes down. But nobody is throwing it any more. That is only weather, and we can live with weather.\"",
+	"\"You had the whole sky in reach, you know. You let it go, and came back here to tell somebody. I said on the first day that waking without going sour was rare. I never knew what it was for. I think it was for that.\"",
+	"\"Now go and rest. The Mode Stone woke when the orrery stopped, but it will keep. And if you hear a bell in the night, from somewhere under the Spire, then your ears are better than mine, and we will talk about it in the morning.\"",
+]
 
 
 static func is_done(p: PlayerProgress, id: StringName) -> bool:
 	match id:
-		Goals.SPIRE, HOLLOW: return p.dungeon_records.has(id)
+		Goals.SPIRE, HOLLOW, CRUCIBLE, CITADEL: return p.dungeon_records.has(id)
 		&"deep": return p.deep_open
 	return p.quests_done.has(id)
 
@@ -162,7 +236,7 @@ static func line(p: PlayerProgress, g: Dictionary) -> String:
 	return step[1]
 
 
-## What someone has to tell you now: {"pages", "flag", "reply"}, or {} for nothing new. `who` = "keeper", "tamsin" or "wren".
+## What someone has to tell you now: {"pages", "flag", "reply"}, or {} for nothing new ("end": the story's last words). `who` = "keeper" or one of SCOUTS.
 ## The Shardkeeper tells the oldest news first; what a later chapter has overtaken is left unsaid.
 static func beat(p: PlayerProgress, who: String) -> Dictionary:
 	match who:
@@ -172,11 +246,21 @@ static func beat(p: PlayerProgress, who: String) -> Dictionary:
 		"wren":
 			if not is_past(p, 0, 1):
 				return {"pages": WREN_PAGES, "flag": WREN, "reply": "I'll light them"}
+		"imre":
+			if not is_past(p, 0, 2):
+				return {"pages": IMRE_PAGES, "flag": IMRE, "reply": "I'll wake them"}
+		"aurelle":
+			if not is_past(p, 0, 3):
+				return {"pages": AURELLE_PAGES, "flag": AURELLE, "reply": "I'll win the Starhook"}
 		"keeper":
 			if is_done(p, Goals.SPIRE) and not p.quests_done.has(TOLD):
 				return {"pages": TOLD_PAGES, "flag": TOLD, "reply": "I'll go and see"}
 			if is_done(p, HOLLOW) and not p.quests_done.has(TOLD2):
 				return {"pages": TOLD2_PAGES, "flag": TOLD2, "reply": "I'll be careful"}
+			if is_done(p, CRUCIBLE) and not p.quests_done.has(TOLD3):
+				return {"pages": TOLD3_PAGES, "flag": TOLD3, "reply": "I'll come back"}
+			if is_done(p, CITADEL) and not p.quests_done.has(TOLD4):
+				return {"pages": TOLD4_PAGES, "flag": TOLD4, "reply": "Good night", "end": true}
 			if not is_done(p, Goals.SPIRE) and not p.quests_done.has(KEEPER):
 				return {"pages": KEEPER_PAGES, "flag": KEEPER, "reply": "I'll find Tamsin"}
 	return {}
@@ -203,3 +287,8 @@ static func settle(p: PlayerProgress, aware := 0) -> void:
 	if aware < 2 and is_done(p, HOLLOW):
 		for f in [WREN, IDOLS, GATE2, TOLD2]:
 			p.quests_done[f] = true
+	if aware < 3 and is_done(p, CRUCIBLE):
+		for f in [IMRE, RELAYS, GATE3, TOLD3]:
+			p.quests_done[f] = true
+	if aware < 4 and is_done(p, CITADEL):   # but never the ending: everyone gets to hear that
+		p.quests_done[AURELLE] = true

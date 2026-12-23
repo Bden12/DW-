@@ -525,8 +525,41 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 
 ---
 
+### Built (step 479): the Skyreach's story and the ending, "The Hand That Held the Sky"
+`QuestLog.CHAPTERS`, fourth and last row. The owner approved the lines and the ending (23 Dec 2026).
+
+| Step | Done when |
+|---|---|
+| Speak to Aurelle in the Skyreach | Aurelle tells you what the Sovereign did to the sky |
+| Win the Starhook | the trial's three rooms are passed |
+| Win the Sun seal | the Solarch falls |
+| Win the Moon seal, Win the Star seal | in either order, so neither is on the chapter's road |
+| Still the great orrery | the Orrery Citadel is cleared |
+| Go home | the ending: 2000 banked shards |
+
+- **The ending** (`beat`'s `"end"`): no shop opens after it; `TestArena._story_told` plays the cleared stinger, the banner "The sky is still" and one line
+  saying the game goes on. Shards still fall ("that is only weather"), so later modes make sense, and the bell under the Spire points at the
+  [Knellborn](../PLAN-knellborn.md) on Hard.
+- **Old saves** past the Sovereign count Aurelle as heard but still get the ending, and its shards, once. Every other chapter pays them nothing.
+
+### Built (step 478): the Aetherworks' story, "The One They Left"
+`QuestLog.CHAPTERS`, third row; built as Gloamfen's (below). The owner approved the lines (23 Dec 2026).
+
+| Step | Done when |
+|---|---|
+| Find Scout Imre at the Field Office | Imre tells you what the founders did here |
+| Wake the three power relays | the third is lit (all in one visit: the field forgets them when you leave) |
+| Reach the Crucible's blast doors | you touch the waystone and the siege wakes |
+| Break the Lockdown | the siege is won |
+| Quiet the Crucible | the Crucible is cleared |
+| Tell the Shardkeeper about the Crucible | 1000 banked shards, and word of the Skyreach Isles |
+
+- **New to the story here:** the Shardkeeper knew the founders, who said they had left nothing behind; and the Sovereign has now noticed you (region 1's
+  closing beat promised it would).
+- See it: `render.sh screenshot_camp talk3 out.png` (the longest page).
+
 ### Built (step 476): Gloamfen's story, "What the Mere Swallowed"
-`QuestLog.CHAPTERS`, second row. **The lines are proposals until the owner has read them.**
+`QuestLog.CHAPTERS`, second row. The owner approved the lines (23 Dec 2026).
 
 | Step | Done when |
 |---|---|
@@ -539,7 +572,7 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 
 - **Opens** when the Spire is cleared. The goal line keeps to region 1's last errands until you begin it, then follows it; what is left of region 1 comes back after.
 - **Saves:** `quests_aware` counts the chapters a save knows. One from before a chapter that has cleared its dungeon counts it as heard, nothing paid.
-- **Add a chapter:** its steps, road and pages, a row in `CHAPTERS`, its talks in `beat`, its reward in `PAID`, its gate in `GATES`, a block in `settle`.
+- **Add a chapter:** its steps, road and pages, a row in `CHAPTERS`, its talks in `beat`, its reward in `PAID`, its gate in `GATES`, its scout in `SCOUTS`, a block in `settle`.
 - See it: `render.sh screenshot_camp quests2 out.png`.
 
 ### Built (step 458): region 1's story, "The Drowned Light"

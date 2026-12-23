@@ -561,12 +561,17 @@ func _on_interact(p: PlayerController) -> void:
 			GameMenus.open_shop(menu, p, shops[i.vendor_id])
 	elif i is RealmPortal and not i.home:
 		GameMenus.open_realm_portal(menu, p, self)
-	elif i is Npc and i.display_name == "Scout Tamsin" and _tell("tamsin", i.display_name, i.model_id, func(): pass):
+	elif i is Npc and QuestLog.SCOUTS.has(i.display_name) and _tell(QuestLog.SCOUTS[i.display_name], i.display_name, i.model_id, func(): pass):
 		pass   # step 458: news first, directions after
-	elif i is Npc and i.display_name == "Scout Wren" and _tell("wren", i.display_name, i.model_id, func(): pass):
-		pass
 	else:
 		i.interact(p)
+
+
+## A step of the story that only the field can see, once.
+func _quest_done(flag: StringName) -> void:
+	if not progress.quests_done.has(flag):
+		progress.quests_done[flag] = true
+		autosave()
 
 
 ## Step 458 (QuestLog): if `who` has something new to say, they say it, then `after` runs. False = nothing new.
@@ -579,8 +584,19 @@ func _tell(who: String, title: String, model: StringName, after: Callable) -> bo
 		if paid > 0:
 			hud.message("The Shardkeeper banks %d shards for you." % paid, 6.0)
 		autosave()
-		after.call())
+		if beat.get("end", false):   # step 479: no shop on top of the last words
+			_story_told()
+		else:
+			after.call())
 	return true
+
+
+## Step 479: the story is over; the game isn't.
+func _story_told() -> void:
+	_stinger(&"cleared")
+	hud.banner("The sky is still")
+	hud.message("Your story is told. The camp, the Lantern Deep and the harder modes are here whenever you want them.", 10.0)
+	get_tree().create_timer(6.0, false).timeout.connect(func(): hud.banner(""))
 
 
 ## A glowseed or blast cap (step 409): they only wake in the Lantern Deep.
@@ -808,9 +824,12 @@ func build_field() -> void:
 		stone.refresh()
 	if field is GloamfenField:   # step 476
 		field.idol_lit.connect(func(_i, lit):
-			if lit == field.idols.size() and not progress.quests_done.has(QuestLog.IDOLS):
-				progress.quests_done[QuestLog.IDOLS] = true
-				autosave())
+			if lit == field.idols.size():
+				_quest_done(QuestLog.IDOLS))
+	elif field is AetherworksField:   # step 478
+		field.puzzles.relay_lit.connect(func(_i):
+			if field.puzzles.relays_lit() == field.puzzles.relays.size():
+				_quest_done(QuestLog.RELAYS))
 	if field.siege == null:   # a region whose siege is not built yet: its gate stays shut
 		hud.siege = null
 		field.waystone.attuned_menu = _on_attuned_stone
