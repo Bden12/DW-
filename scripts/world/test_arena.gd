@@ -1619,6 +1619,36 @@ func _on_enemy_died(who: Combatant) -> void:
 		(e as Astrarch).drop_point() if e is Astrarch else (
 		(e as Lunarch).drop_point() if e is Lunarch else (
 		(e as ZenithSovereign).drop_point() if e is ZenithSovereign else e.global_position))))))
+	if in_fault() and e.boss_rank == "boss":
+		_pay_warden(e, at, drops)
+	else:
+		_pay_story(e, at, drops)
+	if e.boss_rank == "boss" and is_instance_valid(dungeon) and dungeon.distortion:
+		_distorted_boss_core(dungeon.distortion, at)
+	# Step 206 (grind pass): a boss's own unique relics, rare, with a pity; never from a kill that pays nothing.
+	var ub := BossUniques.boss_for_kind(e.kind)
+	if ub != &"" and e.reward_mult > 0.0:
+		var found := BossUniques.roll(rng, progress, ub, _run_mode(), e.boss_rank != "boss")
+		if found != null:
+			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
+	# Step 340 (R4-24, GDD 11): a boss's Blightseed, from its own pool, on Hard+ at level 50+; no pity.
+	if ub != &"" and e.boss_rank == "boss" and e.reward_mult > 0.0:
+		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode(), e.overload)
+		if seed_type != &"":
+			var seed_name := BlightSeeds.name_of(seed_type)
+			drop_item(at, {"type": "material", "item": BlightSeeds.material_id(seed_type), "name": seed_name,
+				"color": Color(0.7, 0.85, 0.35)})
+			hud.message("%s!" % seed_name, 8.0)
+	var lab := RobotRules.is_robot(e) or RobotRules.is_experiment(e)   # step 223: the lab band's drops
+	for d in drops:
+		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity), lab))
+	if RobotRules.is_robot(e) and e.reward_mult > 0.0 and rng.randf() < Tuning.LAB_SCRAP_CHANCE:
+		drop_item(at, {"type": "material", "item": Tuning.LAB_SCRAP, "name": "Lab Scrap", "color": Color(1.0, 0.72, 0.25)})
+
+
+## Step 425: what a boss or mini-boss pays in its own dungeon: its counters, seals, first-clear loot and way out. Its uniques,
+## seeds and `drops` follow in `_on_enemy_died`.
+func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 	match e.kind:
 		"Custodian":
 			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
@@ -1775,27 +1805,22 @@ func _on_enemy_died(who: Combatant) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
-	if e.boss_rank == "boss" and is_instance_valid(dungeon) and dungeon.distortion:
-		_distorted_boss_core(dungeon.distortion, at)
-	# Step 206 (grind pass): a boss's own unique relics, rare, with a pity; never from a kill that pays nothing.
-	var ub := BossUniques.boss_for_kind(e.kind)
-	if ub != &"" and e.reward_mult > 0.0:
-		var found := BossUniques.roll(rng, progress, ub, _run_mode(), e.boss_rank != "boss")
-		if found != null:
-			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
-	# Step 340 (R4-24, GDD 11): a boss's Blightseed, from its own pool, on Hard+ at level 50+; no pity.
-	if ub != &"" and e.boss_rank == "boss" and e.reward_mult > 0.0:
-		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode(), e.overload)
-		if seed_type != &"":
-			var seed_name := BlightSeeds.name_of(seed_type)
-			drop_item(at, {"type": "material", "item": BlightSeeds.material_id(seed_type), "name": seed_name,
-				"color": Color(0.7, 0.85, 0.35)})
-			hud.message("%s!" % seed_name, 8.0)
-	var lab := RobotRules.is_robot(e) or RobotRules.is_experiment(e)   # step 223: the lab band's drops
-	for d in drops:
-		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity), lab))
-	if RobotRules.is_robot(e) and e.reward_mult > 0.0 and rng.randf() < Tuning.LAB_SCRAP_CHANCE:
-		drop_item(at, {"type": "material", "item": Tuning.LAB_SCRAP, "name": "Lab Scrap", "color": Color(1.0, 0.72, 0.25)})
+
+
+## Step 425 (GDD 11): the same boss as an Aether Fault's Warden: its counters and cores, one more roll for its broken part, and
+## the way home. Nothing of its own dungeon's story.
+func _pay_warden(e: Enemy, at: Vector3, drops: Array) -> void:
+	var w := (dungeon as FaultDungeon).warden()
+	progress.add_kill(BossUniques.boss_for_kind(e.kind))
+	var core: Dictionary = {"type": "material"}.merged(w.core)
+	drop_item(at, core)
+	if e.get(w.part) == true:
+		progress.add_kill(w.counter)
+		drop_item(at, core.duplicate())
+		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
+	dungeon.open_portal()
+	hud.boss = null
+	hud.message("%s A portal opens." % w.falls, 6.0)
 
 
 ## Shards split into a few crystals; gold is one coin pile.
@@ -2007,6 +2032,8 @@ func _leave_place(line: String) -> void:
 
 ## For tests and tools: the next Fault is drawn from this seed (0 = a fresh one).
 var forced_fault_seed := 0
+## And its Warden is this FaultWardens row (&"" = drawn).
+var forced_warden := &""
 
 
 func in_fault() -> bool:
@@ -2029,7 +2056,9 @@ func enter_fault(p: PlayerController, tier: int) -> bool:
 	region = &"fault"
 	_disk_base = -1
 	var f := FaultDungeon.new()
-	f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from)
+	f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from,
+		[forced_warden] as Array[StringName] if forced_warden != &"" else FaultWardens.pool(from, progress.fault_warden))
+	progress.fault_warden = f.plan.warden
 	f.entry_level = Difficulty.entry_level(progress.level, f.mode)
 	dungeon = f
 	add_child(f)
@@ -2041,7 +2070,7 @@ func enter_fault(p: PlayerController, tier: int) -> bool:
 	f.meter_changed.connect(_on_fault_meter)
 	f.closed.connect(_on_fault_closed)
 	f.said.connect(func(text): hud.message(text, 7.0, true))
-	f.run_started.connect(func(): hud.message("The clock is running. Clear rooms to fill the meter and wake the Warden.", 6.0))
+	f.run_started.connect(func(): hud.message("The clock is running. Clear rooms to fill the meter and wake the Warden: %s." % f.warden().title, 6.0))
 	for r in f.rooms:
 		r.wave_started.connect(_on_wave_started)
 	hud.minimap.rects = f.map_rects

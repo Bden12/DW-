@@ -50,7 +50,7 @@ Blightseeds are **not guaranteed drops**. They only come from **high-level bosse
 | Overload N | 10% + 0.25% × N (cap 25%) |
 
 - Seeds are **typed**, and you need the matching seed to corrupt an item: **Slash, Pierce, Blunt, Crush, Shot, Blast, Force** (weapons) and **Armor**. The **Prism** (the Relic seed before step 405, same save id) fits any weapon or armor.
-- **Each boss has its own seed pool** of 2–3 types, so hunting a specific seed means farming the right boss. Spire Leviathan (and the Fault Warden) Shot, Pierce · Gloam Matriarch Slash, Crush · Specimen Zero Shot, Blunt · Solarch Slash, Force · Lunarch Pierce, Blast, Armor · Astrarch Blunt, Crush, Armor · Zenith Sovereign Force, Blast, Prism (`BlightSeeds.POOLS`).
+- **Each boss has its own seed pool** of 2–3 types, so hunting a specific seed means farming the right boss (a Fault Warden drops its own). Spire Leviathan Shot, Pierce · Gloam Matriarch Slash, Crush · Specimen Zero Shot, Blunt · Solarch Slash, Force · Lunarch Pierce, Blast, Armor · Astrarch Blunt, Crush, Armor · Zenith Sovereign Force, Blast, Prism (`BlightSeeds.POOLS`).
 - There is **no bad-luck protection** on seeds. They are meant to be a chase. The Blightwell trades **3 seeds for 1 of your choice** (never a Prism).
 - In co-op, each player rolls for seeds separately.
 
@@ -112,9 +112,15 @@ Overload (the Zenith Sovereign on Nightmare).
   `FaultDungeon` (a `DungeonBase` on Nightmare with the tier as its Overload level), `FaultGate`;
   `TestArena.enter_fault`, `GameMenus._fault_page`, `Tuning.FAULT_*`. Checks: `tests/unit/test_step401.gd`,
   `tools/fault_check.gd`; view: `screenshot_fault`.
-- **Not built:** everything under Leaderboard, most of Chase layers, the other Wardens, the Moonwell Sanctum's and the Orrery
+- **Not built:** everything under Leaderboard, most of Chase layers, the Matriarch and Solarch as Wardens, the Moonwell Sanctum's and the Orrery
   Citadel's rooms, keys from the Deep. Step 407 measured how high builds get on these numbers
   (GDD 09); whether 11 minutes, six rooms and the fall costs feel right is for a playtest.
+
+**Wardens** (steps 425-426, `FaultWardens`): the Spire Leviathan, Specimen Zero and the Astrarch, each in a hall of its own size. The seed
+draws one among the dungeons you have cleared, never the last one again; the panel names it from the start. Each brings its own core, unique relics
+and Blightseeds, never a seal, a story flag or a first-clear bonus (`TestArena._pay_warden`). Against the clock, Zero comes without its elite gates
+and a Royal's phases need one move instead of two (`Tuning.FAULT_HOLD_MOVES`). HP shares (Zero 0.88, Astrarch 0.28 of their own) make the fights
+equally long: measured medians 62-78 s (`fault_ceiling.py set=wardens`). The new ones start in phase 2; only the Leviathan also has the borrowed fury.
 
 **Where it sits** (owner: "Fault is the one ladder" + "the Deep is ranked too"):
 - **Aether Faults** are the fast, competitive endless: the main ranked ladder.

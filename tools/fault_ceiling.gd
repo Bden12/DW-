@@ -4,7 +4,7 @@ extends SceneTree
 ## these side by side and works out the highest tier each build closes in time.
 ##
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/fault_ceiling.gd -- kit=omega tier=20 seed=1
-##       [form=pyrefang|magmaul] [build=crit|burn|tank] [up=0.6] [care=clean|person|model] [secs=660: play on past the clock, for the driver]
+##       [form=pyrefang|magmaul] [build=crit|burn|tank] [up=0.6] [care=clean|person|model] [warden=<FaultWardens row>] [only=warden: its fight alone] [secs=660: play on past the clock, for the driver]
 ##   $GODOT --headless --path . --script res://tools/fault_ceiling.gd -- tech        (the tech road on Nightmare, no fight)
 ##
 ## The player is a person, not the smoke bot: real HP, walks at the form's own speed, swings `up` of the time, uses HP
@@ -37,7 +37,7 @@ const BOSS_CARE := 0.3
 const DISKS := 10
 const DISK_AT := 0.5
 
-var opt := {"kit": "omega", "tier": "20", "seed": "1", "form": "pyrefang", "build": "crit", "up": "0.6", "care": "clean", "secs": str(Tuning.FAULT_TIME)}
+var opt := {"kit": "omega", "tier": "20", "seed": "1", "form": "pyrefang", "build": "crit", "up": "0.6", "care": "clean", "warden": "drowned_spire", "only": "", "secs": str(Tuning.FAULT_TIME)}
 var arena
 var p: PlayerController
 var f: FaultDungeon
@@ -133,6 +133,7 @@ func _run() -> void:
 	pr.overload_open = true
 	pr.fault_key = tier
 	arena.forced_fault_seed = 4070 + int(opt.seed)
+	arena.forced_warden = StringName(opt.warden)
 	if not p.weapon_item or p.weapon_item != pr.equipment.weapon or not arena.enter_fault(p, tier):
 		print("FAIL the build or the Fault did not start (weapon %s)" % p.weapon_item)
 		_quit(1)
@@ -142,11 +143,17 @@ func _run() -> void:
 		r.enemy_spawned.connect(func(e):
 			e.damaged.connect(func(_w, hit): _dealt += float(hit.get("damage", 0)) if not hit.get("heal", false) else 0.0)
 			e.died.connect(func(w): _pool += w.max_hp)
-			if e is SpireLeviathan:
+			if e.has_signal(&"aimed_miss"):
 				e.aimed_miss.connect(func(who, hit): if who == p: _missed(hit)))
 	p.damaged.connect(_blow)
 	arena.hud.process_mode = Node.PROCESS_MODE_DISABLED   # nobody is watching: a third of the run's time
 	arena.hud.hide()
+	if opt.only == "warden":
+		f.fault.start()
+		f.fault.state = FaultRun.State.WARDEN
+		f.gate.open()
+		p.global_position = f.warden_room.global_position + Vector3(0, 0.1, f.warden_room.size.y * 0.5 - 3.0)
+		p.snap_visual()
 	_tech0 = pr.tech.get_tech(p.weapon.type)
 	_hp = p.hp
 	var dt := 1.0 / Engine.physics_ticks_per_second
@@ -161,7 +168,7 @@ func _run() -> void:
 		_hp = p.hp
 		_ward = p.barrier
 	var won := f.fault.state == FaultRun.State.DONE and f.fault.used() < Tuning.FAULT_TIME
-	print("FAULT " + JSON.stringify({"kit": opt.kit, "form": opt.form, "build": opt.build, "up": float(opt.up), "care": opt.care, "tier": tier, "seed": int(opt.seed),
+	print("FAULT " + JSON.stringify({"kit": opt.kit, "form": opt.form, "build": opt.build, "up": float(opt.up), "care": opt.care, "warden": opt.warden, "only": opt.only, "twist": f.plan.twist, "tier": tier, "seed": int(opt.seed),
 		"won": won, "done": f.fault.state == FaultRun.State.DONE, "used": snappedf(f.fault.used(), 0.1), "meter": snappedf(f.fault.meter(), 0.01), "falls": f.fault.falls,
 		"boss_from": snappedf(_boss_from, 0.1), "boss_hp": 0.0 if f.fault.state == FaultRun.State.DONE else snappedf(_boss_hp, 0.01), "fell_in": _room_falls,
 		"hp": roundi(p.stats.hp), "atk": roundi(p.weapon_item.shown_atk()), "time": _t, "tech": roundi(_tech0), "tech_up": snappedf(pr.tech.get_tech(p.weapon.type) - _tech0, 0.1), "dealt": roundi(_dealt), "pool": roundi(_pool),
@@ -193,7 +200,7 @@ func _step(dt: float) -> void:
 		_t[part + "wait"] += dt
 		_walk(room.global_position, dt, 1.0)
 		return
-	if foe is SpireLeviathan:
+	if foe.boss_rank == "boss":
 		_boss_hp = foe.hp / foe.max_hp
 	var to := foe.global_position - p.global_position
 	to.y = 0.0
@@ -294,7 +301,7 @@ func _missed(hit: Dictionary) -> void:
 	if p.is_dead() or _taken(hit) <= 0.0:
 		return
 	var r := hit.duplicate()
-	r["by"] = "Spire Leviathan"
+	r["by"] = f.warden().kind
 	p.damaged.disconnect(_blow)
 	p.damaged.connect(_note_landed)
 	p.receive(r)
