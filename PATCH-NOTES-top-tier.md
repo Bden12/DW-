@@ -64,7 +64,7 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - Ascended weapons show glowing veins in their power's colour. Aetherforged ones have a gold wash and a gleam that runs to the tip.
 
 ## Fixes
-- Grafting a trigger or glass chip no longer strips its trigger or its glass. A chip already spoiled this way can't be told apart, so it stays as it is.
+- Grafting a trigger or glass chip no longer strips its trigger or its glass. What a chip lost this way wasn't saved, so spoiled ones stay as they are.
 - Upgrading three grafted chips keeps the graft.
 - Worn gear no longer appears twice in the Forge and Blightwell lists.
 - The Compendium has pages for all of the above.
