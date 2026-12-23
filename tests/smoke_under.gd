@@ -114,7 +114,7 @@ func step(player: PlayerController, delta: float) -> void:
 			bot._wp += 1
 			return
 		player.global_position += to.limit_length(6.0 * delta)
-		player.velocity = to.normalized() * 6.0
+		player.velocity = to.normalized() * 6.0 + Vector3(0, player.velocity.y, 0)   # a jump goes on
 		return
 	if bot._flat_dist(player.global_position, wp.at) > bot._near():
 		bot._walk_to(player, wp.at)
