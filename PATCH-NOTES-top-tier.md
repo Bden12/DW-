@@ -46,6 +46,12 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - **Pure Cut:** certain from your first Fault of tier 9 or higher, then 5% each. It sets a Mythic's stat roll and every affix to the top of
   their range, and later rerolls stay at the top.
 
+## New: Delta chips
+- Chips no longer stop at Gamma. Once Faults are open, the Shardkeeper turns **3 Gamma copies and 9,000 shards** into a **Delta** chip.
+  Delta chips never drop and no shop sells them.
+- Power goes from 12% to 16%, Ward and Focus from 16% to 21%, Keen from 10% to 13%, Haste from 6% to 8% (all Haste chips still stop at 20%).
+- Trigger chips take their next step too. One that already works every time, such as Rend, lasts 25% longer instead.
+
 ## New: Prime Imprint
 - The Forge can use up a Prime weapon to make another weapon of the same type Prime, for one Spire Core. Its level, progress and chosen
   effects move over and its chips come back. Its masterwork levels, affixes and other upgrades are lost.
@@ -58,8 +64,10 @@ Faults open once the Zenith Sovereign falls on Nightmare. Only runs closed insid
 - Ascended weapons show glowing veins in their power's colour. Aetherforged ones have a gold wash and a gleam that runs to the tip.
 
 ## Fixes
+- Grafting a trigger or glass chip no longer strips its trigger or its glass. A chip already spoiled this way can't be told apart, so it stays as it is.
+- Upgrading three grafted chips keeps the graft.
 - Worn gear no longer appears twice in the Forge and Blightwell lists.
 - The Compendium has pages for all of the above.
 
 ## Still to come
-- Raising chips past Gamma, and a weekly Fault.
+- Raising a Delta chip's level with timed Faults, and a weekly Fault.

@@ -1581,10 +1581,11 @@ static func _chip_upgrade_page(menu: MenuScreen, player: PlayerController) -> Ar
 				"color": UiStyle.AQUA, "desc": ChipHelp.tooltip(c), "disabled": true,
 				"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name()})
 			continue
-		var ok: bool = inv.chip_count(id) >= cost[1] and Shardkeeper.total(p) >= cost[0]
-		out.append({"text": "%s  →  %s" % [c.display_name(), Enums.GRADE_NAMES[c.grade + 1]], "icon": "chip", "pips": c.grade + 1,
-			"color": UiStyle.AQUA, "tag": "%d/%d · %d shards" % [inv.chip_count(id), cost[1], cost[0]],
-			"desc": ChipHelp.tooltip(c),
+		var lock := Shardkeeper.chip_upgrade_lock(p, c)
+		var ok: bool = lock == "" and inv.chip_count(id) >= cost[1] and Shardkeeper.total(p) >= cost[0]
+		out.append({"text": "%s  →  %s" % [c.display_name().replace(" Chip", ""), Enums.GRADE_NAMES[c.grade + 1]], "icon": "chip", "pips": c.grade + 1,
+			"color": UiStyle.AQUA, "tag": "%d/%d · %d shards" % [inv.chip_count(id), cost[1], cost[0]] if lock == "" else "locked",
+			"desc": ChipHelp.tooltip(c) + ("" if lock == "" else "\n\n" + lock),
 			"disabled": not ok, "on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
 			"action": func():
 				var up := Shardkeeper.upgrade_chip(p, id)

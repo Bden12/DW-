@@ -592,7 +592,8 @@ static func _chip_to(c: ChipDef) -> Dictionary:
 
 
 static func _chip_from(d: Dictionary) -> ChipDef:
-	var c := ChipDef.make(int(d.family), int(d.grade), int(d.element), StringName(str(d.get("trig", ""))))
+	var g := int(d.grade)   # a grade this version doesn't know loads as Gamma (step 433)
+	var c := ChipDef.make(int(d.family), g if g < Tuning.CHIP_GRADES else int(Enums.Grade.GAMMA), int(d.element), StringName(str(d.get("trig", ""))))
 	c.glass = bool(d.get("glass", false)) and ChipDef.glass_family(c.family)   # step 169 (B11)
 	if d.has("graft") and Sapstones.GRAFTS.has(StringName(d.graft)):
 		c.graft = StringName(d.graft)
