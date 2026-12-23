@@ -14,7 +14,7 @@
 
 | What | Where |
 |---|---|
-| The opening: Firstlight Dell, the star, Pell and the fights, armor boxes, later cards, the watch test | PLAN-first-ten T1-T3, T5, T7, T8 |
+| The opening: the star, Pell and the fights, armor boxes, later cards, the watch test (Firstlight Dell's look is built and approved, step 448) | PLAN-first-ten T2, T3, T5, T7, T8 |
 | The Deep: enemies hiding in the dark, fire as light, hazard caves, colossus caves, Fault Keys; then its balance pass | GDD 20 |
 | Knellborn in Faults, Distorted and Overload runs: being built (step 452) | PLAN-knellborn K5 |
 | Hard-and-up fields, region 4's level gap and Overload's reach: being measured | GDD 09 |
