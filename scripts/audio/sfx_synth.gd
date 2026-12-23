@@ -129,6 +129,10 @@ const SOUNDS := {
 	# Step 314 (R4-12, GDD 14 Star set): a star falling, its crash, the updraft's rush.
 	# Step 422 (the Lantern Deep's roof): quartz about to let go and landing, stone the same.
 	"crystal_groan": 1.5, "crystal_crash": 1.4, "roof_groan": 1.5, "rock_crash": 0.9,
+	# Step 435 (the Lode Warden): a lamp's glass going, an iron post coming down, iron off a wall, iron on the lode, a lamp rolling, the Pull's
+	# hum, its roar, its run and its skid, claws on stone, its hands coming down, digging, the iron thrown off.
+	"lamp_burst": 1.0, "post_fall": 1.5, "iron_fly": 0.6, "lode_clang": 1.3, "lamp_roll": 1.3, "lode_hum": 5.1, "lode_roar": 2.0, "lode_run": 1.1,
+	"lode_skid": 0.9, "lode_rake": 0.55, "lode_slam": 1.3, "lode_dig": 1.1, "iron_burst": 1.4,
 	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
 	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
 	"sun_beam": 0.7, "sun_flare_warn": 1.0, "sun_flare": 1.0,
@@ -783,6 +787,92 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(110.0), 50.0, j.call(0.18), 0.6)
 			_sweep_air(buf, rng, 0.0, j.call(1.3, 0.03), j.call(900.0), j.call(2800.0), 0.4)
 			_noise_band(buf, rng, 0.1, j.call(0.9), 200.0, 1400.0, 0.3)
+		"lamp_burst":
+			# A great lamp's globe goes: a thick glass pop, a gulp of flame, shards over stone.
+			_transient(buf, rng, j.call(0.004), 4200.0, 0.8)
+			_thump(buf, j.call(170.0), 70.0, j.call(0.1), 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.16), 300.0, 1600.0, 0.5)
+			_modal(buf, j.call(1750.0, 0.04), [1.0, 1.47, 2.09, 2.9], [0.2, 0.16, 0.12, 0.09], [0.2, 0.16, 0.12, 0.08])
+			_grains(buf, rng, 0.05, j.call(0.6), 26, j.call(5000.0), 0.3)
+		"post_fall":
+			# Four metres of iron go over: a groan as it leans, the long ringing crash, one bounce.
+			_swell(buf, 0.0, j.call(0.35), 0.7, j.call(110.0), j.call(82.0), 0.5, 0.25)
+			_thump_at(buf, 0.24, j.call(88.0), 34.0, j.call(0.22), 1.0)
+			_modal(buf, j.call(210.0, 0.03), [1.0, 1.58, 2.32, 3.4, 4.7], [0.3, 0.26, 0.2, 0.14, 0.1], [0.3, 0.26, 0.2, 0.14, 0.08])
+			_noise_band(buf, rng, 0.24, j.call(0.2), 200.0, 2200.0, 0.5)
+			_thump_at(buf, 0.62, j.call(120.0), 55.0, j.call(0.1), 0.45)
+			_grains(buf, rng, 0.3, j.call(0.7), 24, j.call(2200.0), 0.2)
+		"iron_fly":
+			# Scrap torn off a wall: a screech of a rivet, then its weight cutting the air.
+			_transient(buf, rng, j.call(0.004), 3200.0, 0.5)
+			_modal(buf, j.call(640.0, 0.06), [1.0, 1.71, 2.6], [0.09, 0.07, 0.05], [0.24, 0.18, 0.12])
+			_sweep_noise(buf, rng, j.call(260.0), j.call(1500.0), 0.7)
+		"lode_clang":
+			# Iron slams onto the lode and holds: a dead, heavy knock, a short bitter ring that is choked off.
+			_transient(buf, rng, j.call(0.004), 2600.0, 0.8)
+			_thump(buf, j.call(120.0), 44.0, j.call(0.18), 1.0)
+			_modal(buf, j.call(330.0, 0.03), [1.0, 1.52, 2.27, 3.13, 4.4], [0.26, 0.22, 0.17, 0.12, 0.08], [0.36, 0.3, 0.22, 0.14, 0.1])
+			_noise_band(buf, rng, 0.0, j.call(0.07), 700.0, 3200.0, 0.35)
+		"lamp_roll":
+			# A great lamp drops, bounces twice on its brass cage and rolls to rest, glass humming inside it.
+			for i in 3:
+				var at: float = [0.0, 0.24, 0.42][i]
+				_thump_at(buf, at, j.call(240.0), 120.0, 0.06, [0.7, 0.45, 0.28][i])
+				_ring(buf, at, j.call(980.0, 0.04), 0.14, [0.2, 0.14, 0.1][i])
+			_noise_band(buf, rng, 0.4, j.call(0.2), 160.0, 900.0, 0.35)
+			_grains(buf, rng, 0.42, j.call(0.5), 16, j.call(1800.0), 0.18)
+		"lode_hum":
+			# The Pull: a beating magnet hum that climbs all the while it drags, iron ticking as it creeps.
+			_swell(buf, 0.0, 4.5, 0.86, j.call(48.0, 0.02), j.call(74.0, 0.02), 1.6, 0.6)
+			_swell(buf, 0.0, 4.5, 0.86, j.call(50.5, 0.02), j.call(78.5, 0.02), 1.6, 0.5)
+			_swell(buf, 0.4, 4.1, 0.88, j.call(145.0, 0.02), j.call(228.0, 0.02), 1.8, 0.16)
+			_sweep_air(buf, rng, 0.0, 4.4, j.call(120.0), j.call(900.0), 0.28)
+			_grains(buf, rng, 0.6, 3.5, 40, j.call(3000.0), 0.12)
+		"lode_roar":
+			# A blind thing as big as a tunnel: a wet growl from the chest that opens to a bellow, stone shaking under it.
+			_swell(buf, 0.0, j.call(1.8, 0.04), 0.3, j.call(66.0, 0.03), j.call(46.0, 0.03), 0.8, 0.7)
+			_swell(buf, 0.05, j.call(1.6, 0.04), 0.28, j.call(99.0, 0.03), j.call(71.0, 0.03), 0.8, 0.4)
+			_swell(buf, 0.12, j.call(1.3), 0.3, j.call(213.0, 0.03), j.call(150.0, 0.03), 0.9, 0.2)
+			for i in 14:      # the growl's flutter
+				_thump_at(buf, 0.06 + i * 0.075, j.call(130.0), 70.0, 0.03, 0.3 * (1.0 - i / 16.0))
+			_sweep_air(buf, rng, 0.05, j.call(1.6), j.call(240.0), j.call(1100.0), 0.5)
+		"lode_run":
+			# Tons of it at a gallop: the falls of its feet, plates rattling, gravel thrown.
+			for i in 5:
+				_thump_at(buf, i * 0.15, j.call(84.0), 40.0, 0.09, 0.6 + 0.08 * i)
+				_noise_band(buf, rng, i * 0.15, 0.05, 250.0, 1400.0, 0.25)
+			_grains(buf, rng, 0.0, j.call(0.8), 34, j.call(2000.0), 0.22)
+		"lode_skid":
+			# Claws dragging it to a halt: a long grinding scrape, a shoulder into the wall.
+			_noise_band(buf, rng, 0.0, j.call(0.16), 350.0, 2400.0, 0.6)
+			_thump_at(buf, 0.1, j.call(90.0), 42.0, j.call(0.14), 0.8)
+			_grains(buf, rng, 0.0, j.call(0.6), 38, j.call(2600.0), 0.3)
+		"lode_rake":
+			# Five long claws across stone: a heavy swing of air, five ticks of edge.
+			_sweep_noise(buf, rng, j.call(220.0), j.call(1700.0), 0.9)
+			for i in 5:
+				_noise_band(buf, rng, 0.12 + i * 0.022, 0.035, 1500.0, 5200.0, 0.3)
+			_thump_at(buf, 0.1, j.call(140.0), 62.0, 0.08, 0.6)
+		"lode_slam":
+			# Both hands through the floor: the deepest blow it has, slabs breaking, the hall answering.
+			_thump(buf, j.call(74.0), 27.0, j.call(0.26), 1.0)
+			_transient(buf, rng, j.call(0.007), 1500.0, 0.8)
+			_noise_band(buf, rng, 0.0, j.call(0.2), 70.0, 900.0, 0.6)
+			_thump_at(buf, 0.13, j.call(58.0), 30.0, j.call(0.18), 0.4)
+			_grains(buf, rng, 0.05, j.call(0.8), 40, j.call(1800.0), 0.28)
+		"lode_dig":
+			# Down it goes: earth shovelled in three great strokes, closing over it.
+			for i in 3:
+				_noise_band(buf, rng, i * 0.2, 0.1, 90.0, 900.0, 0.7 - 0.12 * i)
+				_thump_at(buf, i * 0.2, j.call(90.0), 44.0, 0.09, 0.6 - 0.1 * i)
+			_grains(buf, rng, 0.0, j.call(0.85), 44, j.call(1500.0), 0.3)
+		"iron_burst":
+			# Every piece it wore flung off at once: a crack, a spray of ringing iron going away from you.
+			_transient(buf, rng, j.call(0.005), 2400.0, 0.9)
+			_thump(buf, j.call(105.0), 40.0, j.call(0.2), 0.9)
+			for i in 5:
+				_ring(buf, 0.03 * i, j.call(420.0 + 170.0 * i, 0.05), 0.18, 0.16)
+			_noise_band(buf, rng, 0.02, j.call(0.22), 400.0, 3000.0, 0.45)
 		"crystal_groan":
 			# A fang about to let go: a thin glass whine bending up, ticks of it cracking, grit coming down.
 			_swell(buf, 0.0, j.call(1.0), 0.7, j.call(880.0, 0.03), j.call(1180.0, 0.03), 0.3, 0.2)

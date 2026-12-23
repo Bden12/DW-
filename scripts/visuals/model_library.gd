@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"klaxon"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"lode_warden", &"klaxon"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -362,6 +362,10 @@ const HIDES := {
 		"main": [null, Vector3.ONE * 2.5, 0.7, 0.42, 0.25], "belly": [Color("9a6a42"), Vector3(6.0, 6.0, 6.0), 0.7, 0.85, 0.0],
 		"dark": [Color("40352c"), Vector3.ONE * 4.0, 0.8, 0.7, 0.0], "accent": [Color("c2a878"), Vector3.ONE * 4.0, 0.5, 0.5, 0.0],
 		"metal": [Color("c08a44"), Vector3.ONE * 5.0, 0.5, 0.4, 0.6], "claw": [Color("e2d2ac"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"lode_warden": {
+		"main": [null, Vector3(6.0, 6.0, 3.0), 0.8, 0.6, 0.0], "belly": [Color("c79a92"), Vector3.ONE * 5.0, 0.5, 0.45, 0.0],
+		"dark": [Color("3a322e"), CLOTH, 1.0, 0.95, 0.0], "accent": [Color("34363c"), Vector3.ONE * 2.5, 0.3, 0.38, 0.2],
+		"metal": [Color("6b5a4c"), Vector3.ONE * 5.0, 0.9, 0.6, 0.55], "claw": [Color("e6d8b6"), Vector3.ONE * 4.0, 0.4, 0.45, 0.0]},
 }
 const HIDE_HEADROOM := 0.52   # kit.py HIDE_HEADROOM (0.8) times the paint's and the mottle texture's average, divided out here
 
@@ -971,6 +975,36 @@ func _r_glimmerwick() -> void:
 		part(p, "pill", Vector3(0.18, 0.4, 0.18), Vector3(0.12 * s, -0.12, -0.12), dark, Vector3(-40, 0, 40 * s))
 		part(p, "ball", Vector3(0.34, 0.2, 0.44), Vector3(0.16 * s, -0.42, -0.32), accent)
 		hand(p, Vector3(0.16 * s, -0.5, -0.4), s))
+
+
+## The Lode Warden (step 428, GDD 20): the Drowned Gate's boss. A blind burrower, half mole and half pangolin, low and very
+## wide: digging forelimbs out to the sides (arms), short hind legs, a plated tail. On its back the lode, a crag of magnetite
+## with the great lamps it swallowed ("crown_lode", "sac_lamps") and the mine's iron stuck to it ("array_iron"); round its
+## snout a star of feelers ("mane_star") it finds you with. The game scales it up.
+func _r_lode_warden() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.46, 0.52, 0.72), "legs", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.4, 0.5, 0.52), Vector3(0.04 * s, 0.0, 0.0), dark)
+		part(p, "ball", Vector3(0.28, 0.14, 0.42), Vector3(0.1 * s, -0.44, -0.12), belly))
+	var h := hips_at(0.78)
+	part(h, "ball", Vector3(1.75, 1.2, 1.5), Vector3(0, 0.1, -0.32), main)
+	part(h, "ball", Vector3(1.25, 0.95, 1.5), Vector3(0, 0.0, 0.45), main)
+	part(h, "cone", Vector3(0.9, 0.7, 0.9), Vector3(0, 0.85, -0.1), accent)
+	part(h, "ball", Vector3(0.36, 0.36, 0.36), Vector3(0, 0.85, 0.25), glow)
+	var hd := pivot(h, Vector3(0, -0.06, -0.98), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.8, 0.5, 0.9), Vector3(0, 0, -0.2), main)
+	part(hd, "ball", Vector3(0.55, 0.55, 0.16), Vector3(0, -0.06, -0.68), belly)
+	pair(hd, "ball", Vector3(0.05, 0.04, 0.04), Vector3(0.27, 0.12, -0.36), eye)
+	limbs(h, Vector3(0.7, 0.0, -0.52), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.4, 0.7, 0.4), Vector3(0.2 * s, -0.12, -0.1), dark, Vector3(-20, 0, 55 * s))
+		part(p, "ball", Vector3(0.5, 0.2, 0.56), Vector3(0.46 * s, -0.58, -0.36), belly)
+		hand(p, Vector3(0.46 * s, -0.6, -0.5), s))
+	var t0 := pivot(h, Vector3(0, -0.06, 1.08))
+	part(t0, "ball", Vector3(0.75, 0.42, 0.8), Vector3(0, -0.02, 0.24), main)
+	var t1 := pivot(t0, Vector3(0, -0.1, 0.56))
+	part(t1, "ball", Vector3(0.46, 0.24, 0.8), Vector3(0, -0.05, 0.3), main)
+	model.tail.assign([t0, t1])
 
 
 ## Stormwing — thunder flyer; slate beak, lightning-edged wings, tail streamers.

@@ -76,7 +76,7 @@ func test_every_boss_has_one_and_normal_has_none() -> void:
 				if h.data.clips[c] != "":
 					check(h.data.clips[c].begins_with({"Sluiceguard": "sg", "Spire Leviathan": "lev", "Thornwarden": "tw", "Gloam Matriarch": "gm",
 						"Patient Nine": "pn", "Custodian": "cu", "Specimen Zero": "sz", "Solarch": "so", "Lunarch": "td", "Astrarch": "as",
-						"Zenith Sovereign": "zv", "Tolmarrow": "tm", "Bellwether": "be", "Klaxon": "kx"}[k]), "its own clip")
+						"Zenith Sovereign": "zv", "Tolmarrow": "tm", "Bellwether": "be", "Lode Warden": "lw", "Klaxon": "kx"}[k]), "its own clip")
 			e.free()
 	pc.free()
 

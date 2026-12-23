@@ -59,7 +59,7 @@ func _build() -> void:
 	if OS.get_environment("SEED") != "":
 		seg.map = DeepMap.make(int(OS.get_environment("SEED")), deep)
 	stage.add_child(seg)
-	for h in seg.hazards:
+	for h in seg.hazards if not view.begins_with("warden") else []:
 		for n in DeepHazards.build(h):
 			seg.add_child(n)
 			var pose := OS.get_environment("POSE") if OS.get_environment("POSE") != "" else "warn"
@@ -130,6 +130,8 @@ func _setup() -> void:
 	rig.distance = v[2]
 	rig._current_distance = v[2]
 	rig.global_position = hero.global_position
+	if view.begins_with("warden"):      # the Lode Warden beside a stop's lamp (step 428)
+		_warden(b)
 	for e in v[3]:
 		var d := SliceContent.enemy_data(e[0])
 		var em := ModelLibrary.build(ModelLibrary.id_for(e[0]), d.color, d.element)
@@ -137,6 +139,61 @@ func _setup() -> void:
 		em.global_position = b.global_position + e[1]
 		var to := hero.global_position - em.global_position
 		em.rotation.y = atan2(-to.x, -to.z)
+
+
+## warden: facing the camera, warden_side, warden_back, warden_rear: up on its hind legs over you, warden_dark: every lamp
+## out but the ones it swallowed, warden_close: its face.
+func _warden(b: Glimmerwick) -> void:
+	b.place_at(b.halts[1])
+	b.state = Glimmerwick.State.HALT
+	var how: Array = {"warden": [Vector3(0.0, 0, -6.2), 20.0, 17.0], "warden_side": [Vector3(3.6, 0, -4.4), -62.0, 17.0], "warden_back": [Vector3(1.0, 0, -3.0), 160.0, 17.0],
+		"warden_rear": [Vector3(0.2, 0, -5.6), 14.0, 15.0], "warden_dark": [Vector3(0.6, 0, -5.4), 24.0, 16.0], "warden_close": [Vector3(0.2, 0, -5.2), 24.0, 9.0]}[view]
+	hero.global_position = b.global_position + Vector3(4.6, 0, 2.6)
+	hero.rotation.y = 0.0
+	rig.distance = how[2]
+	rig._current_distance = how[2]
+	var at := Node3D.new()
+	seg.add_child(at)
+	at.global_position = hero.global_position + how[0]
+	at.rotation.y = PI + deg_to_rad(how[1])
+	var w := ModelLibrary.build(&"lode_warden", Color("b8b4a4"), Enums.Element.GROUND)
+	w.scale = Vector3.ONE * 2.4
+	at.add_child(w)
+	for mi: MeshInstance3D in w.find_children("*sac*", "MeshInstance3D", true, false):
+		var organ := ShaderMaterial.new()
+		organ.shader = load("res://scripts/visuals/shaders/lode_lamp.gdshader")
+		organ.set_shader_parameter(&"power", 1.9 if view == "warden_dark" else 1.3)
+		mi.material_override = organ
+	var glow := OmniLight3D.new()
+	glow.light_color = Glimmerwick.LAMP_COLOR
+	glow.light_energy = 1.2
+	glow.omni_range = 7.0
+	glow.position = Vector3(0, 4.6, 0)
+	at.add_child(glow)
+	if view == "warden_rear":
+		w.set_process(false)
+		w.hips.rotation.x = 0.42
+		w.hips.position.y += 0.3
+		w.head.rotation.x = -0.35
+		w.arms[0].rotation = Vector3(1.0, -0.2, 0.5)
+		w.arms[1].rotation = Vector3(0.7, 0.2, -0.35)
+	if view == "warden_dark":
+		b.radius = 0.01
+		b.lamp.visible = false
+		for mi: MeshInstance3D in b.model.find_children("*sac*", "MeshInstance3D", true, false):
+			(mi.material_override as ShaderMaterial).set_shader_parameter(&"power", 0.0)
+		b.set_process(false)
+		b.set_physics_process(false)
+		b.circle.radius = 0.01
+		seg.light.add_lamp(at, 7.5)
+		glow.light_energy = 6.0
+		glow.omni_range = 13.0
+		glow.shadow_enabled = false
+	var mid := Node3D.new()             # the camera looks between the two of you
+	seg.add_child(mid)
+	mid.global_position = hero.global_position.lerp(at.global_position, 0.75 if view != "warden_close" else 0.72) + Vector3(0, 0.6, 0)
+	rig.target = mid
+	rig.global_position = mid.global_position
 
 
 func _process(delta: float) -> bool:

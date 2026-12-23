@@ -96,6 +96,15 @@ static func enemy_clips(id: StringName) -> Array:
 				["borrow", [[0.0, "zv_cast", 1.4], [1.4, "zv_strike", 0.6], [2.0, "zv_lock", 3.0], [5.0, "zv_recover", 0.5]], []],
 				["topple", [[0.0, "zv_topple", 2.0]], []],
 				["roar", [[0.0, "zv_roar", 1.8]], []]]
+		&"lode_warden":
+			c = [["rush", [[0.0, "lw_scent", 1.1], [1.1, "lw_rush", 0.7], [1.8, "lw_stuck", 4.0], [5.8, "lw_wrench", 0.6]], []],
+				["rake", [[0.0, "lw_cock", 0.9], [0.9, "lw_rake", 0.6]], []],
+				["slam", [[0.0, "lw_raise", 1.1], [1.1, "lw_slam", 0.2], [1.3, "lw_hands", 1.6]], []],
+				["pull", [[0.0, "lw_pull", 4.9], [4.9, "lw_slam", 0.7]], []],
+				["throw", [[0.0, "lw_brace", 1.5], [1.5, "lw_throw", 0.4], [1.9, "lw_spent", 3.0]], []],
+				["dive", [[0.0, "lw_dive", 0.8], [0.8, "lw_erupt", 0.6], [1.4, "lw_half", 3.2]], []],
+				["topple", [[0.0, "lw_topple", 5.0]], []],
+				["roar", [[0.0, "lw_roar", 1.8]], []]]
 		&"klaxon":
 			c = [["snap", [[0.0, "kx_open", 0.95], [0.95, "kx_snap", 0.4], [1.35, "kx_jam", 2.6], [3.95, "kx_up", 0.5]], []],
 				["hammer", [[0.0, "kx_raise", 1.15], [1.15, "kx_fall", 0.35], [1.5, "kx_raise", 1.0], [2.5, "kx_fall", 0.3], [2.8, "kx_stuck", 2.4]], []],

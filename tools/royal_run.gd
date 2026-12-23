@@ -9,6 +9,7 @@ extends SceneTree
 
 const BOSSES := {"Solarch": 58, "Lunarch": 61, "Astrarch": 61,   # Normal: the band's floor + 3
 	"Tolmarrow": 63,   # step 427: its Hard band + 3 + 3; run it with mode=1
+	"Lode Warden": 25,   # step 435: depth 12 at the levels it is first met
 	"Bellwether": 73,   # step 434: its Hard level + 3 + 3; mode=1 too
 	"Klaxon": 80,   # step 438: likewise; mode=1 too
 	"Gloam Matriarch": 25}   # step 391: she shares the Royals' hold
@@ -63,6 +64,8 @@ func _fight(kind: String, lv: int, dps: float, hit: float, mode: int) -> void:
 	pc.max_hp = 1.0e9
 	pc.hp = pc.max_hp
 	var e := SliceContent.make_enemy(kind)
+	if kind == "Lode Warden":
+		e.overload = DeepChart.overload(12)
 	e.setup(kind, lv, Enums.Variant.NORMAL, 7, mode as Enums.Mode)
 	world.add_child(e)
 	e.global_position = Vector3.ZERO
