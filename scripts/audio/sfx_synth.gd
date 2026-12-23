@@ -138,7 +138,7 @@ const SOUNDS := {
 	# Step 435 (the Lode Warden): a lamp's glass going, an iron post coming down, iron off a wall, iron on the lode, a lamp rolling, the Pull's
 	# hum, its roar, its run and its skid, claws on stone, its hands coming down, digging, the iron thrown off.
 	"lamp_burst": 1.0, "post_fall": 1.5, "iron_fly": 0.6, "lode_clang": 1.3, "lamp_roll": 1.3, "lode_hum": 5.1, "pipe_groan": 1.3, "pipe_slam": 1.3, "organ_draw": 1.5, "organ_blow": 2.4, "gate_lock": 2.1, "gate_open": 4.4, "flame_take": 0.8, "flame_gutter": 0.5, "flame_out": 0.8, "lode_roar": 2.0, "lode_run": 1.1,
-	"wick_inhale": 1.3, "wick_crawl": 0.9, "wick_gulp": 1.0, "wick_snap": 0.5, "wick_roar": 1.9,      # step 474: the Wickgulper
+	"wick_inhale": 1.6, "wick_crawl": 0.9, "wick_gulp": 1.0, "wick_snap": 0.5, "wick_roar": 1.9,      # step 474: the Wickgulper
 	"lode_skid": 0.9, "lode_rake": 0.55, "lode_slam": 1.3, "lode_dig": 1.1, "iron_burst": 1.4,
 	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
 	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.

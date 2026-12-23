@@ -42,7 +42,7 @@
 >   Super Elite 1 / 2 / 3); Marrow sells it for 5 deepglass. The pack holds 12, 4 more a rank of Moss pack.
 > - **Pressing on:** at a held lampstead, feed the beetle to go straight to a cave next to it: the walk is free and the deepglass is banked.
 > - **Depth:** half an Overload level a depth (depth 11: Overload 5), enemy level +1, and 10% more deepglass.
-> - **Bad ground** (hazard caves) turns up below the Gate only (step 460). **Not built:** colossus caves.
+> - **Bad ground** (hazard caves) and **colossus caves** turn up below the Gate only (steps 460, 474).
 > Check: `tools/deep_check.gd -- chart` (`-- gate`: the Lode Warden). All numbers (`Tuning.DEEP_MOSS`, `DEEP_DEPTH`) are first estimates.
 >
 > **Biomes and hazards (step 422).** `DeepBiome` says what a cave is made of from its depth: rock, floor, air, which pieces stand in for
@@ -135,7 +135,7 @@ Only the general mechanic carries over. The names, creatures, art and progressio
    nodes are special:
    - **cache** nodes with a guaranteed chest;
    - **hazard** nodes (built as bad ground, step 460: a corridor of the biome's own hazards);
-   - **colossus** nodes, a mini-boss with GDD 18 rules;
+   - **colossus** nodes, a mini-boss with GDD 18 rules (built, step 474: the Wickgulper, below);
    - **waypoint** nodes, a lamp you light that becomes a checkpoint you can start from next trip.
 6. **Ending a trip.** Reach the chosen node and the trip ends. Rewards are banked and you go back
    to the Deep Camp. If you're knocked out, you keep half the deepglass and the beetle crawls home.
@@ -231,6 +231,35 @@ Glimmerwick can be fed in its hall, and you go on.
 
 **The look.** The rock skin is built as real columns (`DeepRock.pipes`) on the same six-sided grid the floor shader draws (`hex` in `deep_marks`), so walls stand up out of the floor's
 own honeycomb. Pieces `pipe_*` in the kit; the landmark is a wall of pipes bowed like an organ's front.
+
+## The Wickgulper (step 474): the colossus caves
+*A cave angler as big as a cart, nearly blind, that crawls on its fins and eats light.* One cave in every tenth row below the Gate (depths 20, 30, 40...)
+is a colossus cave (`DeepChart.COLOSSUS`). It takes the place of an old road where the row has one, never of the great lamp, and always leaves other
+roads past it; no other cave of any chart moved. The way there is an ordinary cave; its last hall is the lair (`DeepSections.LAIR`), 31 x 24 m with one
+doorway, whose bars rise behind you.
+
+**The trick: it wants the light, you need it.** The Lode Warden hunts you; this one hunts lamps. Four glowcaps light the lair (`GulperLair`), and it goes
+for the one nearest you.
+- **Gulp:** a red lane to that light. Step out of it: the light goes down, sticks, and it is **choking** for 3.6 s, the main opening. The light shines
+  through its side, a safe circle beside it. The cap grows back after 16 s, and it never takes the last one: then it lunges.
+- **A glowseed is bait:** one on the floor is what it wants before any cap; it chokes 1.2 s longer, and you keep the cap. Never needed.
+- **Lunge:** a red lane through you to the wall; if it caught nobody its jaws hang there (2.6 s). **Snap:** a red cone up close.
+- **False lamps:** little lamps flung off its lure, each in a red ring, that burst. They look like light and hold off nothing.
+
+| Phase | The lair | New |
+|---|---|---|
+| 1 Hungry (100-50%) | four caps and the beetle's lamp in the doorway | Gulp, Snap, three false lamps, Lunge |
+| 2 Dark Water (50-0%) | it drinks the beetle's lamp; the cave's own two hazards wake along the walls | two lunges, five false lamps |
+
+**Break gauge:** full, it topples for 5 s and coughs the beetle's lamp up for good. **Breakable part:** its lure, in openings: one false lamp a fling after
+that, and an extra drop. **Hard's extra attack:** rings (*Backwash*). No adds.
+- **Pays:** 30 more deepglass (`DEEP_DEPTH.colossus`), a second chest, and on Nightmare a **Fault Key** as strong as the depth's own Overload level (depth 20:
+  tier 9, 30: 14, 40: 19), once Faults are open. A key only ever raises the one you have (`FaultRun.colossus_key`).
+- **Numbers** (`Tuning.WG_*`, first estimates; `boss_hits.gd -- boss=gulper`, `royal_run.gd -- boss=Wickgulper`): at depth 20 on Normal a big blow is a third
+  of max HP on region 3's and 4's kits; the fight takes 1.7 minutes at 330 damage a second, and never under 35 s.
+- Its look is step 464 (`wickgulper`, `monsters_deep.py`).
+
+Check: `tools/deep_check.gd -- colossus 20` (or `30 nightmare`) plays a trip and the fight by script. See it: `tools/sh/render.sh screenshot_gulper <dir> [shot...]`.
 
 ## The Lode Warden (look and fight approved by the owner, 22 Dec 2026; fight and hall built, step 435)
 *A blind burrower, half mole and half pangolin, that ate the miners' great lamps. The lode on its back is a magnet, and the mine's iron
