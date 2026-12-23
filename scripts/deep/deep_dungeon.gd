@@ -40,6 +40,7 @@ var _pay_t := 0.0
 var _beat := 0.0
 var _pulse := 0.0
 var _eyes: OmniLight3D
+var _bad_from := -1.0            # metres of road at which a hazard cave warns you (step 460); -1: said, or no bad ground
 var _veil := DeepVeil.new()      # which enemies the dark hides (step 451)
 
 
@@ -60,7 +61,7 @@ func prepare(p_depth: int, p_mode: Enums.Mode, seed_value: int, first := false, 
 	overload = DeepChart.overload(p_depth)
 	mode = p_mode
 	rng.seed = seed_value
-	map = DeepMap.first() if first else (DeepMap.gate() if p_kind == DeepChart.SHUT else DeepMap.make(seed_value, p_depth))
+	map = DeepMap.first() if first else (DeepMap.gate() if p_kind == DeepChart.SHUT else DeepMap.make(seed_value, p_depth, p_kind))
 	if biome != &"":
 		map.biome = biome
 
@@ -73,6 +74,8 @@ func _build() -> void:
 	add_child(seg)
 	layout = seg.layout
 	entrance_z = seg.spot(0.0, map.line).z
+	if map.has("bad_from"):
+		_bad_from = seg.road.get_closest_offset(seg.place(map.bad_from)) - 7.0
 	for f in layout.floor_runs(false):
 		_map_rect(f[0], f[1], "path")
 	_map_rect(seg.place(map.get("hall", map.stead)), HALL if map.has("hall") else Vector2.ONE * 20.0, "room")
@@ -326,9 +329,9 @@ func _win() -> void:
 	for h: Node in hazards + falls:      # held: the cave is quiet, and the walk to the last seams is yours
 		h.set("active", false) if h is DeepFall else (h as FloorHazard).set_active(false)
 	hush.clear()
-	_gain(DeepChart.glass(Tuning.DEEP_TRIP_GLASS + (int(Tuning.DEEP_DEPTH.den) if kind == DeepChart.DEN else 0), depth))
+	_gain(DeepChart.glass(Tuning.DEEP_TRIP_GLASS + int({DeepChart.DEN: Tuning.DEEP_DEPTH.den, DeepChart.HAZARD: Tuning.DEEP_DEPTH.bad}.get(kind, 0)), depth))
 	chest = _put_chest(seg.place(map.end_chest), 0.5)
-	if kind == DeepChart.CACHE:
+	if kind in [DeepChart.CACHE, DeepChart.HAZARD]:
 		_put_chest(_beside_chest(), -0.4)
 	open_portal()
 	var on := DeepOnward.new()
@@ -452,6 +455,9 @@ func _physics_process(delta: float) -> void:
 			p.receive({"damage": FloorHazard.damage_for(p, _owed, Enums.Element.DARK), "crit": false, "blocked": false,
 				"dot": true, "hazard": true})
 		_owed = 0.0
+	if _bad_from >= 0.0 and seg.beetle.along > _bad_from:
+		_bad_from = -1.0
+		said.emit("Bad ground ahead, right across the road. The Glimmerwick will not wait: cross when it goes quiet, and stay in the light.")
 	_heart(delta, p)
 	seg.light.veil(_veil.tick(delta, get_tree().get_nodes_in_group("enemies"), seg.light, done))
 

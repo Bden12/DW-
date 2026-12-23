@@ -721,7 +721,7 @@ const DEEP_THROW_GAP := 0.6                     # seconds between throws
 const DEEP_MOSS := {"base": 2, "walk": 1, "cap": 12, "cap_rank": 4, "most": 8, "start": 6, "price": 5, "bloom": 1, "chest": 2, "kill": [0, 1, 2, 3]}
 ## What a depth adds: Overload levels a depth, the share more every find of deepglass pays, a rich vein's multiplier, and
 ## what beating something big adds to the lampstead's glass.
-const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15}
+const DEEP_DEPTH := {"overload": 0.5, "glass": 0.1, "vein": 1.5, "den": 15, "bad": 15}
 ## Step 422: a cave's hazards: this many, one more a stop, and this many more each depth into its biome.
 const DEEP_HAZARDS := {"base": 3, "deeper": 1}
 ## Step 435 (GDD 20), the Lode Warden, on Specimen Zero's base row. HP x LW_HP_MULT, blows (LW_BLOWS) x LW_DMG_MULT. An opening takes

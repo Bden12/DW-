@@ -8,6 +8,7 @@ extends RefCounted
 ##  row you cross to start the clock, "marrow": Vector2, "pools", "pieces" (as DeepSections, for the whole map), "lit": Array[Vector2] (waylamps
 ##  already burning), "chests": Array[Vector2] (caches), "lurks": [[column, row, half-width m, fight index]],
 ##  "hall": Vector2 (its middle; only the Lode Warden's, step 435: it takes the lampstead's place),
+##  "bands": Array[Vector2], "bad_from": Vector2 (a hazard cave's bad ground, step 460: where hazards cross the road, and where it starts),
 ##  "end_chest", "portal": Vector2, "sections": Array[String], "seed": int, "depth": int (not on the first)}. All in map units (see DeepSections).
 
 const POCKETS := "dk"           # dark ground off the road: richer seams
@@ -129,10 +130,13 @@ static func stops_at(depth: int) -> int:
 	return clampi(2 + int((depth - 1) / 4.0), 2, 4)
 
 
-static func make(seed_value: int, depth: int = 1) -> Dictionary:
+static func make(seed_value: int, depth: int = 1, kind := &"") -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var m := stitch(_plan(rng, stops_at(depth)), rng, seed_value)
+	var plan := _plan(rng, stops_at(depth))
+	if kind == DeepChart.HAZARD:      # after the arrival and the first stop
+		plan.insert(2, DeepSections.GAUNTLETS[rng.randi_range(0, DeepSections.GAUNTLETS.size() - 1)])
+	var m := stitch(plan, rng, seed_value)
 	m.depth = depth      # its biome and hazards
 	return m
 
@@ -167,6 +171,8 @@ static func mirrored(s: Dictionary) -> Dictionary:
 	for k in ["stop", "stead", "door", "arrive", "marrow", "chest", "portal"]:
 		if s.has(k):
 			out[k] = Vector2(w - s[k].x, s[k].y)
+	if s.has("bands"):
+		out.bands = (s.bands as Array).map(func(v: Vector2) -> Vector2: return Vector2(w - v.x, v.y))
 	out.pools = (s.pools as Array).map(func(q: Array) -> Array: return [w - q[0], q[1], q[2]])
 	out.pieces = (s.pieces as Array).map(func(p: Array) -> Array: return [p[0], w - p[1], p[2], -p[3], p[4]])
 	return out
@@ -176,6 +182,8 @@ static func mirrored(s: Dictionary) -> Dictionary:
 ## same and no cavern is a box. Never by the road, a stop, a hand-placed piece or a cache, nor in the rows that join.
 static func weathered(s: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var out := s.duplicate()
+	if s.has("bands"):      # bad ground keeps its walls: an alcove there would be a way round
+		return out
 	var rows: Array = (s.rows as Array).duplicate()
 	out.rows = rows
 	var keep: Array = [s.get("stop"), s.get("stead"), s.get("chest"), s.get("portal"), s.get("arrive"), s.get("marrow"), s.get("door")].filter(
@@ -262,6 +270,9 @@ static func stitch(plan: Array, rng: RandomNumberGenerator, seed_value: int = 0)
 		for k in ["door", "arrive", "marrow", "stead", "portal"]:
 			if s.has(k):
 				m[k] = s[k] + off
+		if s.has("bands"):
+			m.bands = (s.bands as Array).map(func(v: Vector2) -> Vector2: return v + off)
+			m.bad_from = Vector2(port(s.rows[s.rows.size() - 1]), s.rows.size()) + off
 		if s.has("chest"):
 			m.end_chest = s.chest + off
 		if s.has("line"):
@@ -288,6 +299,14 @@ static func _dress(m: Dictionary, rng: RandomNumberGenerator) -> void:
 		taken.append(m.marrow)
 	for p in m.pieces:
 		taken.append(Vector2(p[1], p[2]))
+	# Bad ground: a frame says where it starts, and nothing you would stop for stands on a band.
+	if m.has("bands"):
+		var into: Vector2 = m.bad_from - Vector2(0, 0.5)
+		m.pieces.append(["frame", into.x, into.y, 0, 1.75])
+		taken.append(into)
+		for b: Vector2 in m.bands:
+			for x in [-0.94, 0.0, 0.94]:
+				taken.append(b + Vector2(x, 0.0))
 	# Frames over the joins, where no fight hides behind the beam.
 	for r in range(1, rows.size()):
 		var way := _road_at(m.way, r)
