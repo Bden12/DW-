@@ -162,7 +162,7 @@ const SOUNDS := {
 	# Step 10 polish (GDD 19): the Rotbloom heart's tell, burst and lash, its opening and rising, a
 	# spore sac popping, a rot cache growing, and building, upgrading and selling a ward at a plinth.
 	"rot_tell": 1.0, "rot_burst": 0.8, "rot_lash": 0.6, "heart_open": 1.1, "heart_rise": 2.2,
-	"sac_pop": 0.5, "cache_grow": 1.0, "plinth_build": 0.55, "plinth_upgrade": 0.6, "plinth_sell": 0.4,
+	"sac_pop": 0.5, "cache_grow": 1.0, "siege_offer": 1.1, "plinth_build": 0.55, "plinth_upgrade": 0.6, "plinth_sell": 0.4,
 	# Step 449: the sieges' own: wards firing and choked, the lab's fence and drop pods, the Door Core.
 	"siege_frost": 0.55, "siege_spark": 0.4, "siege_ember": 0.75, "siege_thorn": 0.6, "siege_sentinel": 0.45, "choke_rot": 0.9,
 	"choke_cables": 0.85, "fence_up": 0.95, "drop_fall": 1.5, "drop_land": 1.4, "core_rise": 2.2, "core_tell": 0.95,
@@ -414,6 +414,11 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_grains(buf, rng, 0.0, 0.25, 14, 3000.0, 0.3)
 			_ring(buf, 0.18, j.call(784.0, 0.03), 0.18, 0.3)
 			_ring(buf, 0.26, j.call(1175.0, 0.03), 0.14, 0.2)
+		"siege_offer":
+			# The Wardheart has something to say: a low swell, then two glass notes that ask (the second higher).
+			_swell(buf, 0.0, 0.3, 0.35, j.call(150.0), j.call(220.0), 0.8, 0.25)
+			_ring(buf, 0.12, j.call(587.0, 0.02), 0.3, 0.3)
+			_ring(buf, 0.36, j.call(880.0, 0.02), 0.32, 0.28)
 		"plinth_build":
 			# A ward set on its plinth: a stone thunk and a blue ring.
 			_transient(buf, rng, j.call(0.004), 1800.0, 0.7)
