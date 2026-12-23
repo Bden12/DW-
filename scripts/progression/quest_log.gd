@@ -1,18 +1,27 @@
 class_name QuestLog
 extends RefCounted
-## Region 1's story in seven steps (step 458, roadmap Phase 3 item 11): what to do next, who tells you why, and the page
-## that remembers it. A step reads flags the game already keeps (quests_done, the Spire's record, deep_open); the only new
-## ones are the talks and reaching the gate, also in quests_done. The words live here and nowhere else.
+## The story, a chapter a region (steps 458 and 476, roadmap Phase 3 item 11): what to do next, who tells you why, and the
+## page that remembers it. A step reads flags the game already keeps (quests_done, the dungeons' records, deep_open); the only
+## new ones are the talks, reaching a gate and Gloamfen's idols, also in quests_done. The words live here and nowhere else.
+## To add a chapter: its steps, road and pages, a row in CHAPTERS, its talks in `beat`, its reward in PAID.
 
-const CHAPTER := "The Drowned Light"
 const KEEPER := &"q1_keeper"
 const TAMSIN := &"q1_tamsin"
 const GATE := &"q1_gate"
 const TOLD := &"q1_told"
-## What the Shardkeeper gives you for quieting the Spire (banked; the ledger pays for the fights themselves).
+const WREN := &"q2_wren"
+const IDOLS := &"q2_idols"
+const GATE2 := &"q2_gate"
+## Region -> the flag its siege sets as it wakes.
+const GATES := {&"saltmere_flats": GATE, &"gloamfen": GATE2}
+const SIEGE2 := &"siege_gloamfen"
+const HOLLOW := Goals.HOLLOW
+const TOLD2 := &"q2_told"
+## What the Shardkeeper gives you at a chapter's end (banked; the ledger pays for the fights themselves).
 const TOLD_SHARDS := 300
+const PAID := {TOLD: TOLD_SHARDS, TOLD2: 600}
 
-## [id, the goal line, what the log says while it is next, what it says once done]
+## Saltmere, "The Drowned Light". [id, the goal line, what the log says while it is next, what it says once done]
 const STEPS := [
 	[KEEPER, "Talk to the Shardkeeper", "The Shardkeeper tends the spring in the Frontier Camp, and wants a word with you.",
 		"The sky is breaking, and what falls wakes things. Most of them wake sour. You didn't."],
@@ -32,6 +41,28 @@ const STEPS := [
 ## Steps you can walk past: getting further along the road settles the ones before.
 const ROAD := [GATE, GateSiege.FLAG, Goals.SPIRE]
 
+## Gloamfen, "What the Mere Swallowed".
+const STEPS2 := [
+	[WREN, "Find Scout Wren in Stilthome", "Wren is camped in the stilt village, north along the boardwalk from Gloamfen's portal.",
+		"Stilthome was a village of healers. A shard fell in the mere, the water turned, and they left."],
+	[IDOLS, "Light the three Bloom Idols", "North to the lilies, west into the Tanglewood, east to the spore flats. Clear each idol's guards and touch it, all three in one visit.",
+		"Three lights over bad water, and the causeway rose."],
+	[GATE2, "Reach the Hollow's gate", "Cross the causeway to the dead tree in the north-east, and touch the waystone by its gate.",
+		"There is a door in the dead tree, and something was waiting on the step."],
+	[SIEGE2, "Break the blight at the gate", "Touch the waystone, build wards beside the red lanes and keep the Wardheart standing. One lane floods each wave from the third.",
+		"The blight let go. The gate stands open."],
+	[HOLLOW, "Quiet Blightroot Hollow", "Something under the tree croaks at night, and the houses shake. Go down and find it.",
+		"The Gloam Matriarch is at rest, and the mere is clearing."],
+	[TOLD2, "Tell the Shardkeeper about the Hollow", "Go back to camp and talk to the Shardkeeper.",
+		"She drank the rot so the fen would not drown in it. The portal opens on the Aetherworks now."],
+]
+const ROAD2 := [IDOLS, GATE2, SIEGE2, HOLLOW]
+## In order. A later chapter leads as soon as any of its steps is done, so the last errand of the one before never holds it up.
+const CHAPTERS := [
+	{"title": "The Drowned Light", "steps": STEPS, "road": ROAD, "after": &""},
+	{"title": "What the Mere Swallowed", "steps": STEPS2, "road": ROAD2, "after": Goals.SPIRE},
+]
+
 const KEEPER_PAGES := [
 	"\"There you are. The spring has been restless since you landed. Let me look at you... Yes. Awake, and not sour. That is rare.\"",
 	"\"The sky is breaking, a little more each night. Something up there took hold of it long ago, and what it cannot keep falls as shards. Where they land, things wake.\"",
@@ -47,33 +78,76 @@ const TOLD_PAGES := [
 	"\"You did a kind thing down there, as well as a hard one. But look up. The shards are still falling. Whatever took the sky has not noticed you yet. It will.\"",
 	"\"The portal opens on Gloamfen now, when you are ready. And Tamsin swears there are lamps creaking in the old mine, under the Spire's lever room. Nobody should be down there. Take these, and go and see.\"",
 ]
+const WREN_PAGES := [
+	"\"Tamsin's friend? Then mind the third plank. This is Stilthome. It was a village once: healers, mostly, and a clean pond with small frogs in it. I sleep in somebody's kitchen.\"",
+	"\"Then a shard fell in the mere. The water turned and the people left. The frogs stayed. See the dead tree, off to the north-east? The Hollow is under it, and so is whatever turned the water. It croaks at night, and the houses shake.\"",
+	"\"There is no way over while the moat is up. The healers left three Bloom Idols, north, west and east, each at the end of a bad jump. Clear the guards and light it. Light all three and the water lets you by.\"",
+]
+const TOLD2_PAGES := [
+	"\"You are quiet. Sit by the water a moment. Wren sent word ahead of you: the mere is clearing, and something small is singing in it.\"",
+	"\"She was a frog, you know. The smallest one there. She swallowed a shard, and year after year she drank the rot, so the fen would not drown in it. You did not kill a monster. You let somebody put down something heavy.\"",
+	"\"Shards fall where they fall. That is weather. But past the fen there is a place where people gathered them up, locked the doors and learned to make creatures on purpose. The portal opens on the Aetherworks now. Scout Imre is at the dock. Go carefully.\"",
+]
 
 
 static func is_done(p: PlayerProgress, id: StringName) -> bool:
 	match id:
-		Goals.SPIRE: return p.dungeon_records.has(Goals.SPIRE)
+		Goals.SPIRE, HOLLOW: return p.dungeon_records.has(id)
 		&"deep": return p.deep_open
 	return p.quests_done.has(id)
 
 
-static func is_past(p: PlayerProgress, i: int) -> bool:
-	if is_done(p, STEPS[i][0]):
+## Step `i` of chapter `c` is behind you: done, or something further along its road is.
+static func is_past(p: PlayerProgress, i: int, c := 0) -> bool:
+	var steps: Array = CHAPTERS[c].steps
+	if is_done(p, steps[i][0]):
 		return true
-	return ROAD.any(func(id): return is_done(p, id) and i < index_of(id))
+	return CHAPTERS[c].road.any(func(id): return is_done(p, id) and i < index_of(id, c))
 
 
-static func index_of(id: StringName) -> int:
-	for i in STEPS.size():
-		if STEPS[i][0] == id:
+static func index_of(id: StringName, c := 0) -> int:
+	var steps: Array = CHAPTERS[c].steps
+	for i in steps.size():
+		if steps[i][0] == id:
 			return i
 	return -1
 
 
-## The step you are on ([] once the chapter is over).
+## What the log page is called: the chapter's name while there is only one to read.
+static func page_title(p: PlayerProgress) -> String:
+	return "Quest log" if is_open(p, 1) else CHAPTERS[0].title
+
+
+## Its region is open to you.
+static func is_open(p: PlayerProgress, c: int) -> bool:
+	return CHAPTERS[c].after == &"" or is_done(p, CHAPTERS[c].after)
+
+
+static func is_over(p: PlayerProgress, c: int) -> bool:
+	return range(CHAPTERS[c].steps.size()).all(func(i): return is_past(p, i, c))
+
+
+## The chapter you are in: the furthest one you have begun and not finished, else the first unfinished one that is open (-1: none).
+static func chapter(p: PlayerProgress) -> int:
+	var first := -1
+	for c in CHAPTERS.size():
+		if not is_open(p, c) or is_over(p, c):
+			continue
+		if first < 0 or CHAPTERS[c].steps.any(func(s): return is_done(p, s[0])):
+			first = c
+	return first
+
+
+## The step you are on ([] once the story so far is told).
 static func current(p: PlayerProgress) -> Array:
-	for i in STEPS.size():
-		if not is_past(p, i):
-			return STEPS[i]
+	var c := chapter(p)
+	return step_in(p, c) if c >= 0 else []
+
+
+static func step_in(p: PlayerProgress, c: int) -> Array:
+	for i in CHAPTERS[c].steps.size():
+		if not is_past(p, i, c):
+			return CHAPTERS[c].steps[i]
 	return []
 
 
@@ -88,16 +162,23 @@ static func line(p: PlayerProgress, g: Dictionary) -> String:
 	return step[1]
 
 
-## What someone has to tell you now: {"pages", "flag", "reply"}, or {} for nothing new. `who` = "keeper" or "tamsin".
+## What someone has to tell you now: {"pages", "flag", "reply"}, or {} for nothing new. `who` = "keeper", "tamsin" or "wren".
+## The Shardkeeper tells the oldest news first; what a later chapter has overtaken is left unsaid.
 static func beat(p: PlayerProgress, who: String) -> Dictionary:
-	if who == "tamsin":
-		if not p.quests_done.has(TAMSIN) and not is_done(p, GateSiege.FLAG) and not is_done(p, Goals.SPIRE):
-			return {"pages": TAMSIN_PAGES, "flag": TAMSIN, "reply": "I'll break it"}
-	elif is_done(p, Goals.SPIRE):
-		if not p.quests_done.has(TOLD):
-			return {"pages": TOLD_PAGES, "flag": TOLD, "reply": "I'll go and see"}
-	elif not p.quests_done.has(KEEPER):
-		return {"pages": KEEPER_PAGES, "flag": KEEPER, "reply": "I'll find Tamsin"}
+	match who:
+		"tamsin":
+			if not p.quests_done.has(TAMSIN) and not is_done(p, GateSiege.FLAG) and not is_done(p, Goals.SPIRE):
+				return {"pages": TAMSIN_PAGES, "flag": TAMSIN, "reply": "I'll break it"}
+		"wren":
+			if not is_past(p, 0, 1):
+				return {"pages": WREN_PAGES, "flag": WREN, "reply": "I'll light them"}
+		"keeper":
+			if is_done(p, Goals.SPIRE) and not p.quests_done.has(TOLD):
+				return {"pages": TOLD_PAGES, "flag": TOLD, "reply": "I'll go and see"}
+			if is_done(p, HOLLOW) and not p.quests_done.has(TOLD2):
+				return {"pages": TOLD2_PAGES, "flag": TOLD2, "reply": "I'll be careful"}
+			if not is_done(p, Goals.SPIRE) and not p.quests_done.has(KEEPER):
+				return {"pages": KEEPER_PAGES, "flag": KEEPER, "reply": "I'll find Tamsin"}
 	return {}
 
 
@@ -106,16 +187,19 @@ static func hear(p: PlayerProgress, flag: StringName) -> int:
 	if p.quests_done.has(flag):
 		return 0
 	p.quests_done[flag] = true
-	if flag != TOLD:
-		return 0
-	p.quests_done[KEEPER] = true
-	p.shards_banked += TOLD_SHARDS
-	return TOLD_SHARDS
+	if flag == TOLD:
+		p.quests_done[KEEPER] = true
+	var paid: int = PAID.get(flag, 0)
+	p.shards_banked += paid
+	return paid
 
 
-## A save from before step 458 that has cleared the Spire heard all this long ago (nothing paid). One that hasn't picks
-## the chapter up where it stands.
-static func settle(p: PlayerProgress) -> void:
-	if is_done(p, Goals.SPIRE):
+## A save from before a chapter was written (`aware` chapters known to it) that has finished its dungeon heard all this long
+## ago: nothing paid. One that hasn't picks the chapter up where it stands.
+static func settle(p: PlayerProgress, aware := 0) -> void:
+	if aware < 1 and is_done(p, Goals.SPIRE):
 		for f in [KEEPER, TAMSIN, GATE, TOLD]:
+			p.quests_done[f] = true
+	if aware < 2 and is_done(p, HOLLOW):
+		for f in [WREN, IDOLS, GATE2, TOLD2]:
 			p.quests_done[f] = true

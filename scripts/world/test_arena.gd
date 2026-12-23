@@ -555,6 +555,8 @@ func _on_interact(p: PlayerController) -> void:
 		GameMenus.open_realm_portal(menu, p, self)
 	elif i is Npc and i.display_name == "Scout Tamsin" and _tell("tamsin", i.display_name, i.model_id, func(): pass):
 		pass   # step 458: news first, directions after
+	elif i is Npc and i.display_name == "Scout Wren" and _tell("wren", i.display_name, i.model_id, func(): pass):
+		pass
 	else:
 		i.interact(p)
 
@@ -796,6 +798,11 @@ func build_field() -> void:
 		var stone := w
 		stone.is_attuned = func() -> bool: return progress.quests_done.has(stone.stone_id)
 		stone.refresh()
+	if field is GloamfenField:   # step 476
+		field.idol_lit.connect(func(_i, lit):
+			if lit == field.idols.size() and not progress.quests_done.has(QuestLog.IDOLS):
+				progress.quests_done[QuestLog.IDOLS] = true
+				autosave())
 	if field.siege == null:   # a region whose siege is not built yet: its gate stays shut
 		hud.siege = null
 		field.waystone.attuned_menu = _on_attuned_stone
@@ -837,8 +844,8 @@ func build_field() -> void:
 		if s == GateSiege.State.BREATHER and field.siege.wave == 0 and field.siege.core():
 			hud.message("The Lockdown wakes. The station's robots march down the amber lanes to the Wardheart, and drop pods land more mid-lane from wave 4. A switch beside each lane raises a fence that holds walkers for %d s." % int(LaneFence.HOLD_TIME), 10.0)
 		elif s == GateSiege.State.BREATHER and field.siege.wave == 0:
-			if region == SaltmereFlats.ID:
-				progress.quests_done[QuestLog.GATE] = true   # step 458
+			if QuestLog.GATES.has(region):
+				progress.quests_done[QuestLog.GATES[region]] = true   # step 458
 			hud.message("The %s wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.%s" % [
 				_rot_name(), " One lane floods each wave from the third: venom walkers leak harder." if field.siege.flood_lanes else ""], 9.0))
 	field.siege.heart_risen.connect(func(_h):

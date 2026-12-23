@@ -16,7 +16,9 @@ HIDE = ((.34, .3, .26), SHELL)
 TONES = {"glimmerwick": {"main": ((.3, .34, .32), (7, 7, 7)), "belly": ((.46, .38, .32), (14, 14, 14)), "dark": HIDE,
                          "accent": ((.46, .38, .28), (12, 12, 12)), "metal": ((.42, .32, .22), (16, 16, 16)), "claw": BONE},
          "lode_warden": {"main": ((.42, .37, .31), (9, 9, 9)), "belly": ((.62, .42, .4), (16, 16, 16)), "dark": ((.38, .33, .3), FUR),
-                         "accent": ((.4, .42, .48), (8, 8, 8)), "metal": ((.4, .28, .2), (14, 14, 14)), "claw": BONE}}
+                         "accent": ((.4, .42, .48), (8, 8, 8)), "metal": ((.4, .28, .2), (14, 14, 14)), "claw": BONE},
+         "wickgulper": {"main": ((.66, .62, .58), (8, 8, 8)), "belly": ((.56, .3, .33), (14, 14, 14)), "dark": ((.3, .26, .32), (10, 10, 10)),
+                        "accent": ((.42, .34, .42), (12, 12, 12)), "metal": ((.4, .3, .24), (14, 14, 14)), "claw": BONE}}
 
 
 def _rng(i, k):
@@ -468,3 +470,162 @@ def lode_warden(c):
         c.sculpt(f"Tail{n}", "tail", t, .01, 420)
         hulls(c, f"Tail{n}", "plates", plates)
     c.paint_hide(TONES["lode_warden"])
+
+
+# --- The Wickgulper (step 464) -------------------------------------------------------------------
+
+def _fan(c, joint, what, root, tips, r=.03, sag=.16, slot="accent", th=.008):
+    """A ragged fin: a ray to each of `tips`, thin web between them, its edge torn in between the rays."""
+    root = np.array(root, float); T = [np.array(t, float) for t in tips]
+    g = Sculpt("dark")
+    for i, t in enumerate(T):
+        m = root + (t - root) * .5 + np.array((0, .03, 0))
+        g.add(limb(tuple(root), tuple(m), r, r * .72), k=.012)
+        g.add(tip(tuple(m), tuple(t), r * .74), k=.008)
+    c.sculpt(joint, what + "_rays", g, .009, 520, max_cell=.014)
+    webs = []
+    for i in range(len(T) - 1):
+        a, b = root + (T[i] - root) * .9, root + (T[i + 1] - root) * .9
+        mid = root + ((a + b) / 2 - root) * (1 - sag * (.7 + .8 * _rng(i, 5)))
+        n = _unit(np.cross(a - root, b - root)) * th
+        for u, v in ((a, mid), (mid, b)):
+            webs.append(([root + n, root - n, u + n, u - n, v + n, v - n], slot))
+    hulls(c, joint, what + "_web", webs, 40)
+
+
+def wickgulper(c):
+    """The endless Deep's colossus: a cave angler as big as a cart, bone-pale and nearly blind, that crawls on its fins and eats light.
+    All mouth: a jaw like an open grave, turned up so you see the teeth from above. Behind it the gullet, a skin you can see through,
+    slung either side of the spine behind a cage of gill bars. Over the mouth, a lamp on a stalk, a fair copy of the beetle's."""
+    c.detail = .74
+    # --- Body: a high thin spine, a heavy shoulder, a belly skirt; the gullet bulges out between them
+    b = Sculpt("main")
+    b.add(blob((0, .24, -.02), (.26, .24, .78)))
+    b.add(blob((0, .1, -.46), (.6, .34, .24)), k=.12)                 # the shoulder girdle
+    b.add(blob((0, .04, .82), (.36, .3, .48)), k=.16)                  # the root of the tail
+    b.add(blob((0, -.34, .14), (.62, .12, .74)), "belly", k=.06)       # what it drags along the floor
+    for k in range(9):                                                 # the knuckles of its back
+        z = -.52 + .19 * k
+        b.add(ball((0, .44 - .012 * (k - 3) ** 2, z), .075 - .004 * abs(k - 3)), "main", k=.05)
+    for s in (1., -1.):
+        for k in range(7):                                             # a line of sunken pores down the tail, one a hand wide
+            p = (.33 * s * (1 - .05 * k), .12 - .02 * k, .52 + .1 * k)
+            b.carve(ball(p, .032), k=.012, slot="dark")
+        for k in range(8):                                             # rags of skin
+            z = -.4 + .2 * k; x = (.6 - .03 * k) * s
+            b.add(tip((x * .9, -.34, z), (x * 1.12, -.5 - .05 * _rng(k, 2), z + .12), .05), "belly", k=.03)
+    c.sculpt("Hips", "body", b, .011, 4300)
+
+    g = Sculpt("glow")                                                 # the gullet: its own mesh, its own see-through skin
+    g.add(blob((0, -.03, .1), (.76, .33, .56)))
+    for s in (1., -1.):
+        g.add(blob((.44 * s, -.02, .3), (.32, .27, .34)), k=.12)
+    c.sculpt("Hips", "sac_throat", g, .016, 1500)
+
+    e = Sculpt("dark")                                                 # gill bars over it, spine to skirt
+    for k in range(5):
+        z = -.26 + .2 * k; w = .79 * math.sqrt(max(.2, 1 - ((z - .14) / .72) ** 2)) + .035
+        for s in (1., -1.):
+            pts = [(.16 * s, .36, z - .04), (w * .66 * s, .3, z), (w * .97 * s, .08, z + .05), (w * .98 * s, -.14, z + .07), (w * .74 * s, -.33, z + .05)]
+            chain(e, pts, [.045, .036, .03, .028, .036], "main", .012)
+    c.sculpt("Hips", "cage", e, .009, 1500, max_cell=.018)
+
+    back = [(0, .8 - .02 * (k - 2) ** 2, -.42 + .24 * k + .16) for k in range(6)]       # the back fin: spines leaning aft, torn web
+    d = Sculpt("dark")
+    webs = []
+    for k, t in enumerate(back):
+        r0 = np.array((0, .42 - .012 * (k * 1.2 - 3) ** 2, -.48 + .24 * k)); t = np.array(t)
+        d.add(tip(tuple(r0), tuple(t), .034), k=.01)
+        if k:
+            m = (q0 + (p0 - q0) * .8 + r0 + (t - r0) * .8) / 2 - np.array((0, .09 + .06 * _rng(k, 7), 0)); n = np.array((.007, 0, 0))
+            a, z = q0 + (p0 - q0) * .82, r0 + (t - r0) * .82
+            webs += [([q0 + n, q0 - n, a + n, a - n, m + n, m - n], "accent"), ([q0 + n, q0 - n, r0 + n, r0 - n, m + n, m - n], "accent"), ([r0 + n, r0 - n, z + n, z - n, m + n, m - n], "accent")]
+        q0, p0 = r0, t
+    c.sculpt("Hips", "fin_spines", d, .009, 600, max_cell=.014)
+    hulls(c, "Hips", "fin_web", webs, 40)
+
+    # --- Head: a flat broad skull that is only a lid for the mouth
+    h = Sculpt("main")
+    h.add(blob((0, .1, -.12), (.58, .22, .36)))
+    h.add(blob((0, .16, .06), (.42, .24, .28)), k=.12)
+    lip = [(.64 * math.sin(math.radians(a)), .03 + .05 * math.cos(math.radians(a)), -.08 - .44 * math.cos(math.radians(a))) for a in range(-96, 97, 16)]
+    chain(h, lip, [.06] * len(lip), "main", .05)
+    h.carve(blob((0, -.12, -.16), (.52, .17, .36)), k=.04, slot="belly")
+    for s in (1., -1.):
+        h.add(blob((.36 * s, .27, -.18), (.13, .1, .15), (0, 20 * s, -18 * s)), "main", k=.05)          # brows
+        h.carve(ball((.415 * s, .25, -.27), .066), k=.02, slot="dark")
+        h.add(tip((.4 * s, .34, -.12), (.52 * s, .5, .1), .05), "claw", k=.02)                              # a broken horn over each eye
+        for k in range(5):                                                                                 # wattles along the cheek
+            h.add(tip((.62 * s, .04, .0 + .06 * k), (.76 * s, -.04 - .05 * _rng(k, 1), .07 + .07 * k), .035), "belly", k=.02)
+    for n in range(12):
+        a = -80 + 14 * n; p = _on((0, .1, -.12), (.57, .21, .35), 180 + a, 40 + 20 * _rng(n, 3))
+        h.add(ball(p, .022 + .02 * _rng(n, 4)), "main", k=.02)
+    c.sculpt("Head", "skull", h, .01, 2300)
+    c.balls("Head", "eyes", [((.425 * s, .255, -.285), (.044, .044, .042), "sclera") for s in (1, -1)], 9)      # milk-white: it has no use for them
+    teeth = []
+    for k in range(15):                                                                                    # needles, long and short by turns
+        a = math.radians(-84 + 12 * k); ln = (.3, .17, .23)[k % 3] * (.8 + .4 * _rng(k, 6))
+        p = (.61 * math.sin(a), .0, -.09 - .42 * math.cos(a))
+        teeth.append(("add", tip(p, (p[0] * .9 + .03 * (_rng(k, 8) - .5), -ln, p[2] + .05), .034), "claw", 0))
+    c._cones("Head", "fangs", teeth, segs=6)
+
+    # --- Jaw: a scoop that juts past the skull and turns up
+    j = Sculpt("main")
+    j.add(blob((0, -.1, -.3), (.68, .24, .5)))
+    j.add(blob((0, -.17, .02), (.5, .16, .3)), k=.1)
+    j.carve(blob((0, .13, -.32), (.57, .28, .42)), k=.03, slot="belly")
+    rim = [(.68 * math.sin(math.radians(a)), .03 + .07 * math.cos(math.radians(a)), -.27 - .52 * math.cos(math.radians(a))) for a in range(-100, 101, 20)]
+    chain(j, rim, [.058] * len(rim), "main", .04)
+    j.add(blob((0, -.06, -.42), (.24, .06, .28), (8, 0, 0)), "belly", k=.05)                                  # a tongue like a doormat
+    for k in range(9):                                                                                     # chin tassels
+        a = math.radians(-70 + 17.5 * k); p = (.6 * math.sin(a), -.2, -.3 - .44 * math.cos(a))
+        j.add(tip(p, (p[0] * 1.12, -.4 - .12 * _rng(k, 9), p[2] - .05), .036), "belly", k=.02)
+    c.sculpt("Jaw", "jaw", j, .011, 2300)
+    teeth = []
+    for k in range(17):
+        a = math.radians(-92 + 11.5 * k); ln = (.24, .42, .3)[k % 3] * (.8 + .4 * _rng(k, 11))
+        p = (.67 * math.sin(a), .07, -.28 - .51 * math.cos(a))
+        teeth.append(("add", tip(p, (p[0] * .93 + .05 * (_rng(k, 12) - .5), .07 + ln, p[2] + .02 - .1 * math.cos(a)), .042), "claw", 0))
+    c._cones("Jaw", "fangs", teeth, segs=6)
+
+    # --- The lure: a stalk off the brow, and on its end a lamp that is not one
+    k = Sculpt("dark")
+    chain(k, [(0, 0, 0), (0, .3, -.03), (0, .58, -.2), (0, .72, -.46), (0, .7, -.7), (0, .6, -.84)], [.062, .046, .036, .03, .026, .03], "main", .03)
+    for i, (y, z) in enumerate(((.16, 0.), (.45, -.11), (.66, -.33))):
+        k.add(torus((0, y, z), .05 - .006 * i, .014, (12 + 26 * i, 0, 0)), "main", k=.01)
+    c.sculpt("Stalk", "crown_stalk", k, .008, 800, max_cell=.014)
+    c.balls("Stalk", "sac_lure", [((0, .45, -.88), (.125, .15, .125), "glow")], 16)
+    m = Sculpt("dark")                                                                                    # the cap, and claws of skin round the light: a lantern's cage, near enough
+    m.add(blob((0, .575, -.87), (.085, .05, .085)), "main")
+    for i in range(6):
+        a = math.radians(60 * i + 15); x, z = math.cos(a), math.sin(a)
+        chain(m, [(.06 * x, .57, -.88 + .06 * z), (.145 * x, .49, -.88 + .145 * z), (.14 * x, .38, -.88 + .14 * z), (.03 * x, .24 - .06 * _rng(i, 2), -.88 + .03 * z)], [.02, .015, .012, .007], "main", .006)
+    c.sculpt("Stalk", "crown_cap", m, .007, 800, max_cell=.01)
+
+    # --- Fins it walks on: an elbow out of water, a hand of spines
+    for i in range(2):
+        J = f"Arm{i}"; s = side(c, J); a = Sculpt("main")
+        a.add(limb((0, 0, 0), (.34 * s, .1, -.02), .16, .11))
+        a.add(limb((.34 * s, .1, -.02), (.52 * s, -.24, -.14), .11, .085), k=.03)
+        a.add(tip((.34 * s, .16, .0), (.4 * s, .34, .14), .05), "claw", k=.02)
+        a.add(blob((.55 * s, -.32, -.17), (.13, .07, .13)), k=.03)
+        c.sculpt(J, "arm", a, .01, 900)
+        _fan(c, J, "hand", (.55 * s, -.32, -.17), [(.55 * s + .5 * math.sin(math.radians(t)) * s, -.4, -.17 - .5 * math.cos(math.radians(t))) for t in (-28, 0, 28, 58, 90, 124)])
+        J = f"Leg{i}"; s = side(c, J); a = Sculpt("main")
+        a.add(limb((0, 0, 0), (.24 * s, -.02, .04), .12, .08)); a.add(limb((.24 * s, -.02, .04), (.34 * s, -.26, .0), .08, .055), k=.02)
+        c.sculpt(J, "leg", a, .01, 420)
+        _fan(c, J, "foot", (.35 * s, -.28, .0), [(.35 * s + .34 * math.sin(math.radians(t)) * s, -.34, -.34 * math.cos(math.radians(t))) for t in (10, 48, 86, 124)], .022)
+
+    # --- Tail: an eel's, with a torn fan down each side so it reads from above
+    t = Sculpt("main")
+    t.add(limb((0, 0, -.05), (0, -.02, .62), .27, .17))
+    for i in range(4):
+        t.add(ball((0, .22 - .03 * i, .04 + .16 * i), .055), k=.04)
+    c.sculpt("Tail0", "tail", t, .011, 900)
+    for s in (1., -1.):
+        _fan(c, "Tail0", f"side{int(s > 0)}", (.16 * s, -.02, .1), [(.5 * s, -.06, .1), (.54 * s, -.08, .3), (.46 * s, -.08, .5), (.3 * s, -.06, .64)], .02)
+    t = Sculpt("main")
+    t.add(limb((0, 0, -.03), (0, -.03, .5), .17, .06))
+    c.sculpt("Tail1", "tail", t, .01, 500)
+    _fan(c, "Tail1", "fluke", (0, -.03, .42), [(.5 * math.sin(math.radians(q)), -.03 + .1 * math.cos(math.radians(q * 2)), .42 + .56 * math.cos(math.radians(q))) for q in (-78, -52, -26, 0, 26, 52, 78)], .024, .22)
+    c.paint_hide(TONES["wickgulper"])
