@@ -1621,14 +1621,19 @@ func _track_warden(w: LodeWarden) -> void:
 			else "It drinks every light. Stay by its glow or a lamp you broke free: the Hush has the rest.", 6.0))
 
 
+## Step 457: the kill counters, and a word when this one opens a line of the bestiary.
+func _count_kill(e: Enemy) -> void:
+	var line := Bestiary.count_kill(progress, e.kind, e.variant)
+	if line > 0:
+		hud.message(Bestiary.toast(e.kind, line))
+
+
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
 	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult * Difficulty.overload_xp_mult(e.overload))
 	if in_wager():   # step 397: everything it pays is in the pot; only the XP lands at once
 		_award_xp(xp)
-		progress.add_kill(Goals.kill_key(e.kind))
-		if e.variant >= Enums.Variant.ELITE:
-			progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
+		_count_kill(e)
 		return
 	var pay := e.reward_mult * Difficulty.overload_shard_mult(e.overload)   # step 400: the enemy's own level, never a field's
 	_drop_currency(e.global_position, roundi(Tuning.ENEMY_SHARDS_PER_LEVEL * e.level * pay),
@@ -1636,9 +1641,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	_award_xp(xp)
 	if e.reward_mult > 0.0:
 		_drop_moss(e.global_position, Tuning.DEEP_MOSS.kill[mini(e.variant, 3)])
-	progress.add_kill(Goals.kill_key(e.kind))
-	if e.variant >= Enums.Variant.ELITE:
-		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
+	_count_kill(e)
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
 	if e.has_meta(&"den"):
 		table = "super_elite"   # step 272 (HR-5): a Beast's den Elite pays one tier up
