@@ -46,6 +46,14 @@ func _initialize() -> void:
 		_hard_moves()
 		quit(0)
 		return
+	if OS.get_cmdline_user_args().has("boss=knellborn"):
+		_knellborn()
+		quit(0)
+		return
+	if OS.get_cmdline_user_args().has("boss=warden"):
+		_warden()
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("boss=solarch"):
 		_solarch()
 		quit(0)
@@ -101,6 +109,28 @@ func _stage(label: String, p: PlayerProgress, lv: int, boss_lv: int, mode: int) 
 	boss.free()
 	pc.free()
 	p.level = keep
+
+
+## The Lode Warden (step 435; `-- boss=warden`): each blow at depth 12, on the kits the two later regions are entered with, at the level that
+## goes with depth 12 (the lighter kit is well behind it by then). Target: a quarter to a half of max HP, and two blows of one move never the whole of it.
+func _warden() -> void:
+	for at: Array in [["gloamfen", 24], ["aetherworks", 41]]:
+		for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+			var p := SaveService.load_progress("res://tests/fixtures/%s_entry.json" % at[0])
+			p.level = at[1] + (10 if m == Enums.Mode.HARD else 0)
+			var pc := PlayerController.new()
+			pc.setup(p, SliceContent.form(p.form_id))
+			pc.recompute_stats(true)
+			var lv := Difficulty.enemy_level(Tuning.DEEP_LEVELS.x + 11, Tuning.DEEP_LEVELS.y, p.level, m) + 3
+			var boss := LodeWarden.new()
+			boss.overload = DeepChart.overload(12)      # as the hall adds it
+			boss.setup("Lode Warden", lv, Enums.Variant.NORMAL, 7, m)
+			var line := PackedStringArray()
+			for k: String in Tuning.LW_BLOWS:
+				line.append("%s %.0f%%" % [k, boss.blow_on(pc, Tuning.LW_BLOWS[k], Enums.Element.GROUND) / pc.stats.hp * 100.0])
+			print("%s kit, %s: Lv %d (HP %d) vs Lv %d (HP %d): %s" % [at[0], Enums.MODE_NAMES[m], p.level, pc.stats.hp, lv, boss.max_hp, ", ".join(line)])
+			boss.free()
+			pc.free()
 
 
 func _zero() -> void:
@@ -349,3 +379,39 @@ func _hard_moves() -> void:
 			boss.free()
 			pc.free()
 		print(row)
+
+
+## The Knellborn (step 427; `-- boss=knellborn`): each blow through `blow_on`, on the measured kits (BuildStages) that start Hard, Very Hard and
+## Nightmare, at the level their floor meets them. Target: a third to a half of max HP for a big blow, a tenth to a fifth for a ring.
+const KNELL_MOVES := {"Tolmarrow": [["ring (each)", Tuning.KB_RING_BLOW], ["roll (each lane)", Tuning.KB_ROLL_BLOW], ["claw slam", 2.9], ["brine rain (each)", 1.9],
+	["tide cross (each arm)", 2.4], ["storm (off a safe tile)", 3.2]],
+	"Bellwether": [["ring (each)", Tuning.KB_RING_BLOW], ["charge (each lane)", Tuning.KB_ROLL_BLOW], ["horn hook", 2.9], ["rot rain (each)", 1.5],
+	["roots (each)", 2.2], ["rot tide", 2.6], ["ghost ram / flock", 1.9]],
+	"Klaxon": [["ring (each)", Tuning.KB_RING_BLOW], ["hammer (each)", Tuning.KB_HAMMER_BLOW], ["pincer snap", 2.9], ["low sweep (each arm)", 1.7],
+	["vents (each)", 1.8], ["rails (each)", 2.3], ["beat (each)", 1.5]]}
+const KNELL_ZONE := {"Tolmarrow": [DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX], "Bellwether": [BlightrootHollow.ZONE_MIN, BlightrootHollow.ZONE_MAX],
+	"Klaxon": [Crucible.ZONE_MIN, Crucible.ZONE_MAX]}
+
+
+func _knellborn() -> void:
+	for kind in KNELL_MOVES:
+		for key in [&"hard", &"very_hard", &"nightmare"]:
+			for tier in BuildStages.TIERS:
+				var s := BuildStages.stage(key)
+				var p := PlayerProgress.new()
+				p.level = s.level
+				p.mode = s.mode
+				BuildStages.equip_kit(p, BuildStages.KITS[key][tier], BuildStages.form_at(key), &"crit", true)
+				var pc := PlayerController.new()
+				pc.setup(p, SliceContent.form(p.form_id))
+				pc.recompute_stats(true)
+				var lv := Difficulty.enemy_level(KNELL_ZONE[kind][0], KNELL_ZONE[kind][1], p.level, s.mode) + Tuning.KB_FLOOR_LEVELS + 3
+				var boss: Knellborn = SliceContent.make_enemy(kind)
+				boss.setup(kind, lv, Enums.Variant.NORMAL, 7, s.mode)
+				var hp: float = pc.stats.hp
+				var line := PackedStringArray()
+				for mv in KNELL_MOVES[kind]:
+					line.append("%s %.0f%%" % [mv[0], boss.blow_on(pc, mv[1], boss.element) / hp * 100.0])
+				print("%s %s:%s Lv %d (HP %d) vs Lv %d (HP %d): %s" % [kind, key, tier, p.level, hp, lv, boss.max_hp, ", ".join(line)])
+				boss.free()
+				pc.free()

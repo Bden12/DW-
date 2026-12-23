@@ -29,6 +29,10 @@ import numpy as np
 import soundfile as sf
 from scipy import signal
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import foley  # noqa: E402  (recordings layered with this file's synthesis)
+
+FOLEY = os.environ.get("SF_FOLEY", "1") == "1"   # 0 = the pure synthesis of steps 50-52
 SR = 48000
 VARIANTS = 5
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -1399,6 +1403,45 @@ def places(rng, name):
     raise KeyError(name)
 
 
+# ---------------------------------------------------------------- statuses and buffs (step 412, group 2)
+# Heard in the thick of a fight, over the hits: each is short, says its material in the first
+# instant, and owns a band. A debuff falls or falls apart; a buff rises and stays in tune (D).
+# An enemy's `buff_on` is not here: the user preferred its GDScript recipe twice (step 412).
+STATUS = foley.STATUSES + ["cleanse", "buff_self"]
+
+
+def tone(n, points, harm=(1.0,), wob=0.0, rate=6.0):
+    """A gliding tone through (time, Hz) points with a few harmonics and an optional slow waver."""
+    t = tt(n)
+    f = np.exp(np.interp(t, [a for a, _ in points], [np.log(b) for _, b in points]))
+    ph = 2 * np.pi * np.cumsum(f * (1 + wob * np.sin(2 * np.pi * rate * t))) / SR
+    return norm(sum(g * np.sin((k + 1) * ph) for k, g in enumerate(harm)))
+
+
+def status(rng, name):
+    j = jit(rng)
+    lead = int(rng.integers(3))
+    if name == "cleanse":
+        # Washed clean: water sweeping up and off you, drops flicking away, an open D chord of glass
+        # climbing out of it. A reward, so it is in tune.
+        n = int(SR * 0.95); t = tt(n)
+        o = 0.5 * sweep_band(rng, n, j(700), j(5200), 1.1, np.exp(-((t - 0.17) / 0.12) ** 2), src=pink(rng, n))
+        o += 0.35 * droplets(rng, n, 0.12, 0.35, int(j(12, 0.3)))
+        at = [0.05, 0.065, 0.085][lead]
+        for f, g in ((587.33, 0.45), (880.0, 0.45), (1174.66, 0.5), (1760.0, 0.3)):
+            add(o, glass(rng, n, f, 0.19, rng.uniform(0.5, 1.0), 0.004), at, g); at += j(0.05, 0.12)
+        return o * np.clip((0.93 - t) / 0.4, 0, 1)
+    if name == "buff_self":
+        # Your own buff: warm and close. A low glass fifth opening upward under a breath of air.
+        n = int(SR * 0.75); t = tt(n)
+        o = 0.3 * touch(rng, n, j(240), 0.03) + 0.3 * sweep_band(rng, n, j(400), j(1900), 1.1, np.exp(-((t - 0.13) / 0.1) ** 2), src=pink(rng, n))
+        at = [0.0, 0.008, 0.02][lead]
+        for f, g in ((293.66, 0.5), (440.0, 0.55), (587.33, 0.6)):
+            add(o, glass(rng, n, f, 0.17, rng.uniform(0.8, 1.3), 0.009), at, g); at += j(0.06, 0.1)
+        return o * np.clip((0.73 - t) / 0.35, 0, 1)
+    raise KeyError(name)
+
+
 def sin_ramp(n, f0, f1):
     f = np.linspace(f0, f1, n)
     return np.sin(2 * np.pi * np.cumsum(f) / SR)
@@ -1415,7 +1458,8 @@ OTHER = ["block", "parry", "crit_ring", "hurt", "kill"]
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
-          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + UI + PLACES)
+          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + UI + PLACES + STATUS
+          + [n for n in foley.STRIKES + foley.SIGNALS if n not in HITS and n != "blast"])
 
 # Loudness of the old GDScript recipe for each sound (peak 50 ms RMS in dBFS, mean of the
 # variants), so the in-game mix as tuned still holds. Hits and their layers sit HOT dB above it.
@@ -1427,7 +1471,8 @@ OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_
             # step 51: the wall pipes and the Spout Pups (new sounds: matched to their neighbours)
             "pipe_charge": -11.0, "pipe_beam": -6.5, "pup_spit": -10.5, "pup_splash": -8.5,
             # step 412: the menus and places
-            "ui_move": -12.5, "ui_confirm": -8.8, "ui_back": -8.2, "ui_start": -9.6, "void_pass": -5.6, "keeper_chirp": -5.0}
+            "ui_move": -12.5, "ui_confirm": -8.8, "ui_back": -8.2, "ui_start": -9.6, "void_pass": -5.6, "keeper_chirp": -5.0,
+            "status_on": -8.2, "status_burn": -8.2, "status_bleed": -8.2, "status_poison": -10.6, "status_chill": -10.5, "status_shock": -7.7, "status_numb": -6.0, "status_weaken": -7.4, "status_exposed": -11.5, "jolt": -9.8, "cleanse": -8.5, "buff_on": -6.8, "buff_self": -8.2, "guard_up": -8.4}
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.
@@ -1452,7 +1497,9 @@ def target_loudness(name):
 
 def render(name, variant):
     rng = np.random.default_rng(zlib.crc32(name.encode()) * 31 + variant * 7919 + 17)
-    if name.startswith("step_"):
+    if FOLEY and foley.owns(name):
+        x = room(rng, norm(foley.combat(sys.modules[__name__], rng, name, variant)), 0.08 if name.startswith(("hit", "impact", "swing")) else 0.16, 0.07)
+    elif name.startswith("step_"):
         x = footstep(rng, name[5:])
     elif name in ("whoosh", "whoosh_heavy"):
         x = whoosh(rng, name == "whoosh_heavy")
@@ -1466,6 +1513,10 @@ def render(name, variant):
         x = room(rng, sat(norm(leviathan(rng, name)), 1.2), 0.2 if name != "flask_smash" else 0.1, 0.14)
     elif name in UI:
         x = room(rng, sat(norm(places(rng, name)), 1.05), 0.16, 0.05)   # played flat, never in the world
+    elif name in STATUS:
+        x = status(rng, name)
+        x *= np.clip(np.linspace(2.5, 0, len(x)), 0, 1)   # the last 40 % fades: never cut off mid-note
+        x = room(rng, sat(norm(x), 1.15), 0.1, 0.09)
     elif name in PLACES:
         x = room(rng, sat(norm(places(rng, name)), 1.15), 0.3 if name == "void_pass" else 0.12, 0.13)
     elif name in HAZARDS:
@@ -1475,7 +1526,10 @@ def render(name, variant):
         x = sat(norm(x), 1.15)   # round 3: cleaner (was 1.3)
         x = room(rng, x, 0.09 if name.startswith(("hit", "impact")) else 0.14, 0.1)
     x = finish(x)
-    x *= 10 ** ((target_loudness(name) - short_rms_db(x)) / 20)
+    if FOLEY and foley.owns(name):
+        x *= 10 ** ((foley.HEARD.get(name, -14.5) - foley.heard_db(x)) / 20)
+    else:
+        x *= 10 ** ((target_loudness(name) - short_rms_db(x)) / 20)
     if np.max(np.abs(x)) > 0.97:
         x = 0.97 * np.tanh(x / 0.97)   # a soft ceiling rather than squashing it all
     return x.astype(np.float32)
@@ -1493,7 +1547,9 @@ def main(argv):
         else:
             names.append(a)
         i += 1
-    names = names or SOUNDS
+    names = names or [n for n in SOUNDS if n not in foley.WAITING]
+    if FOLEY and any(foley.owns(n) for n in names) and not os.path.exists(os.path.join(foley.SRC, "catalogue.json")):
+        sys.exit("These need the CC0 recordings (docs/audio/README.md 1h): set SF_SOUND_SOURCES, or bake other names.")
     os.makedirs(out, exist_ok=True)
     for name in names:
         for v in range(STEP_VARIANTS if name.startswith("step_") else VARIANTS):

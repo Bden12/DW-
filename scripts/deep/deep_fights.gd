@@ -32,6 +32,9 @@ const STANDS := [
 		[{"kind": "Gristlehop", "count": 1, "style": "rise", "variant": Enums.Variant.ELITE}, {"kind": "Rustcarapace", "count": 1, "style": "burrow"},
 			{"kind": "Hexlantern", "count": 1, "style": "rise"}]],
 ]
+## What the Drowned Gate's third lamp wakes (step 441).
+const GATE_LAMP := [[{"kind": "Siltmaw", "count": 2, "style": "burrow"}, {"kind": "Gristlehop", "count": 2, "style": "rise"}],
+	[{"kind": "Rustcarapace", "count": 1, "style": "burrow", "variant": Enums.Variant.ELITE}, {"kind": "Hexlantern", "count": 1, "style": "rise"}]]
 ## Asleep in the dark pockets.
 const LURKS := [
 	[[{"kind": "Gristlehop", "count": 2, "style": "rise"}]],

@@ -942,6 +942,286 @@ const KEYS := {
 		[0.8, {"lean": -0.45, "rise": 0.14, "head": -0.75, "sq": 0.22, "arm": -0.9, "off": -0.9, "stance": 0.45}, "io"],
 		[1.0, {}, "io"]],
 
+	# --- Tolmarrow (step 427): a crab under a bell; "arm" is the great claw, "off" the small one. Raise (held: the claw high and back, the bell
+	# tipped away), the slam (contact at once), stuck (held: it strains at the claw), tuck (held: legs in, bell down on the floor: the roll and the
+	# Knell), the toll (the bell swings once), flail (held: on its crown, legs kicking), call (held: reared, both claws wide), up, the roar.
+	"tm_ready": [
+		[0.5, {"sq": 0.03, "rise": 0.02, "head": -0.08, "stance": 0.3, "arm": -0.1, "off": -0.12}, "io"],
+		[1.0, {"sq": -0.01, "rise": 0.0, "head": 0.02, "stance": 0.3, "arm": 0.0, "off": 0.05}, "io"]],
+	"tm_raise": [
+		[0.45, {"lean": -0.22, "rise": 0.1, "head": -0.25, "sq": 0.14, "stance": 0.5, "arm": -1.35, "off": -0.4, "twist": -0.18}, "io"],
+		[1.0, {"lean": -0.28, "rise": 0.12, "head": -0.3, "sq": 0.17, "stance": 0.55, "arm": -1.55, "off": -0.5, "twist": -0.24}, "io"]],
+	"tm_slam": [
+		[0.18, {"lean": 0.34, "rise": -0.12, "head": 0.2, "sq": -0.24, "stance": 0.6, "arm": 0.55, "off": 0.2, "twist": 0.2, "lunge": 0.25}, "in"],
+		[1.0, {"lean": 0.28, "rise": -0.08, "head": 0.15, "sq": -0.14, "stance": 0.6, "arm": 0.5, "off": 0.15, "twist": 0.16, "lunge": 0.22}, "io"]],
+	"tm_stuck": [
+		[0.15, {"lean": 0.28, "rise": -0.08, "head": 0.15, "sq": -0.14, "stance": 0.6, "arm": 0.5, "off": 0.1, "twist": 0.16, "lunge": 0.2}, "io"],
+		[0.32, {"lean": 0.02, "rise": 0.05, "head": -0.2, "sq": 0.1, "stance": 0.65, "arm": 0.42, "off": -0.5, "twist": 0.05, "lunge": 0.08}, "out"],
+		[0.5, {"lean": 0.28, "rise": -0.08, "head": 0.15, "sq": -0.12, "stance": 0.6, "arm": 0.5, "off": 0.1, "twist": 0.18, "lunge": 0.2}, "io"],
+		[0.7, {"lean": 0.0, "rise": 0.06, "head": -0.22, "sq": 0.12, "stance": 0.65, "arm": 0.4, "off": -0.55, "twist": -0.02, "lunge": 0.06}, "out"],
+		[1.0, {"lean": 0.24, "rise": -0.06, "head": 0.1, "sq": -0.1, "stance": 0.6, "arm": 0.48, "off": 0.05, "twist": 0.14, "lunge": 0.18}, "io"]],
+	"tm_tuck": [
+		[0.12, {"rise": -0.5, "sq": -0.16, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "in"],
+		[0.2, {"rise": -0.46, "sq": -0.08, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "out"],
+		[1.0, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "io"]],
+	"tm_toll": [
+		[0.12, {"rise": -0.48, "sq": 0.12, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": 0.28}, "out"],
+		[0.35, {"rise": -0.48, "sq": -0.06, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": -0.2}, "io"],
+		[0.6, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": 0.1}, "io"],
+		[1.0, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": -0.04}, "io"]],
+	"tm_flail": [
+		[0.08, {"rise": -0.1, "sq": 0.1, "head": -0.6, "arm": -1.0, "off": -0.6, "stance": 0.8}, "out"],
+		[0.25, {"rise": -0.14, "sq": -0.04, "head": -0.3, "arm": -0.4, "off": -1.2, "stance": 0.4, "roll": 0.1}, "io"],
+		[0.42, {"rise": -0.1, "sq": 0.06, "head": -0.7, "arm": -1.1, "off": -0.4, "stance": 0.85, "roll": -0.1}, "io"],
+		[0.58, {"rise": -0.14, "sq": -0.04, "head": -0.3, "arm": -0.4, "off": -1.2, "stance": 0.4, "roll": 0.1}, "io"],
+		[0.76, {"rise": -0.1, "sq": 0.06, "head": -0.7, "arm": -1.1, "off": -0.4, "stance": 0.85, "roll": -0.12}, "io"],
+		[1.0, {"rise": -0.12, "head": -0.4, "arm": -0.7, "off": -0.8, "stance": 0.5}, "io"]],
+	"tm_call": [
+		[0.4, {"lean": -0.25, "rise": 0.12, "head": -0.4, "sq": 0.16, "stance": 0.5, "arm": -0.8, "off": -1.1, "twist": 0.1}, "io"],
+		[1.0, {"lean": -0.3, "rise": 0.14, "head": -0.45, "sq": 0.19, "stance": 0.55, "arm": -0.9, "off": -1.25, "twist": -0.1}, "io"]],
+	"tm_pound": [   # Klaxon's Hammerfall, as a crab does it: the great claw brought straight down (step 438)
+		[0.3, {"lean": 0.24, "rise": -0.16, "head": 0.2, "sq": -0.2, "stance": 0.6, "arm": 0.35, "lunge": 0.4}, "in"],
+		[1.0, {"lean": 0.2, "rise": -0.12, "head": 0.15, "sq": -0.1, "stance": 0.6, "arm": 0.3, "lunge": 0.35}, "io"]],
+	"tm_up": [
+		[0.5, {"rise": 0.05, "sq": 0.1, "head": -0.15, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	"tm_roar": [
+		[0.25, {"lean": -0.36, "rise": 0.16, "head": -0.6, "sq": 0.24, "arm": -1.2, "off": -1.5, "stance": 0.5}, "out"],
+		[0.8, {"lean": -0.32, "rise": 0.14, "head": -0.55, "sq": 0.21, "arm": -1.1, "off": -1.4, "stance": 0.5, "roll": 0.06}, "io"],
+		[1.0, {}, "io"]],
+
+	# --- The Lode Warden (step 435): low and wide, blind. Scent (held: nose down and swinging, haunches winding up), the rush (held: flat out),
+	# stuck (held: its back dragged up to the post, all fours scrabbling), wrench (tears loose), skid (held: turned side on, shaking its head);
+	# cock (held) and rake: one hand high, then across; raise (held: up on its hind legs), slam (contact at once), hands (held: pulling at them);
+	# pull (held: back arched to the roof, arms wide), brace (held: curled in on itself), throw, spent (held: sunk, panting); dive, erupt, half
+	# (held: half out, clawing), topple, up, roar.
+	"lw_ready": [
+		[0.5, {"sq": 0.03, "rise": 0.015, "head": 0.1, "twist": 0.05, "stance": 0.15}, "io"],
+		[1.0, {"sq": -0.01, "head": 0.16, "twist": -0.05, "stance": 0.15}, "io"]],
+	"lw_scent": [
+		[0.3, {"lean": 0.12, "rise": -0.08, "head": 0.35, "sq": -0.1, "lunge": -0.15, "stance": 0.3, "arm": 0.25, "off": 0.25, "twist": 0.14}, "io"],
+		[0.65, {"lean": 0.16, "rise": -0.11, "head": 0.3, "sq": -0.14, "lunge": -0.24, "stance": 0.35, "arm": 0.3, "off": 0.3, "twist": -0.12}, "io"],
+		[1.0, {"lean": 0.2, "rise": -0.13, "head": 0.22, "sq": -0.17, "lunge": -0.3, "stance": 0.4, "arm": 0.35, "off": 0.35}, "io"]],
+	"lw_rush": [
+		[0.1, {"lean": 0.2, "rise": -0.04, "head": -0.15, "sq": 0.14, "lunge": 0.25, "arm": -0.7, "off": 0.5}, "out"],
+		[0.3, {"lean": 0.16, "rise": 0.02, "head": -0.1, "sq": 0.05, "lunge": 0.2, "arm": 0.5, "off": -0.7, "roll": 0.05}, "io"],
+		[0.5, {"lean": 0.2, "rise": -0.04, "head": -0.15, "sq": 0.12, "lunge": 0.25, "arm": -0.7, "off": 0.5}, "io"],
+		[0.75, {"lean": 0.16, "rise": 0.02, "head": -0.1, "sq": 0.05, "lunge": 0.2, "arm": 0.5, "off": -0.7, "roll": -0.05}, "io"],
+		[1.0, {"lean": 0.2, "rise": -0.04, "head": -0.15, "sq": 0.12, "lunge": 0.25, "arm": -0.7, "off": 0.5}, "io"]],
+	"lw_stuck": [
+		[0.06, {"lean": 0.5, "rise": 0.2, "head": 0.5, "sq": -0.2, "lunge": 0.35, "arm": -1.1, "off": -1.0, "stance": 0.6}, "out"],
+		[0.22, {"lean": 0.4, "rise": 0.12, "head": 0.1, "sq": 0.08, "lunge": 0.1, "arm": 0.4, "off": -0.8, "stance": 0.65, "roll": 0.08}, "io"],
+		[0.4, {"lean": 0.46, "rise": 0.17, "head": 0.45, "sq": -0.1, "lunge": 0.3, "arm": -1.0, "off": 0.3, "stance": 0.6, "roll": -0.06}, "io"],
+		[0.6, {"lean": 0.38, "rise": 0.11, "head": 0.05, "sq": 0.1, "lunge": 0.06, "arm": 0.4, "off": -0.9, "stance": 0.65, "roll": 0.09}, "io"],
+		[0.8, {"lean": 0.46, "rise": 0.17, "head": 0.4, "sq": -0.08, "lunge": 0.28, "arm": -0.9, "off": 0.3, "stance": 0.6, "roll": -0.07}, "io"],
+		[1.0, {"lean": 0.42, "rise": 0.14, "head": 0.2, "sq": 0.0, "lunge": 0.2, "arm": -0.4, "off": -0.5, "stance": 0.6}, "io"]],
+	"lw_wrench": [
+		[0.3, {"lean": 0.45, "rise": 0.1, "head": 0.3, "sq": -0.18, "lunge": 0.3, "arm": 0.4, "off": 0.4, "stance": 0.5}, "in"],
+		[0.55, {"lean": -0.22, "rise": 0.05, "head": -0.4, "sq": 0.2, "lunge": -0.35, "arm": -0.6, "off": -0.6, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	"lw_skid": [
+		[0.2, {"lean": -0.1, "rise": -0.08, "head": -0.25, "sq": -0.12, "twist": 0.45, "roll": 0.12, "arm": -0.5, "off": 0.3, "stance": 0.6}, "out"],
+		[0.6, {"lean": 0.05, "rise": -0.06, "head": 0.2, "sq": -0.05, "twist": 0.3, "roll": 0.05, "stance": 0.5}, "io"],
+		[1.0, {"head": 0.05, "twist": 0.05, "stance": 0.25}, "io"]],
+	"lw_cock": [
+		[0.45, {"lean": -0.14, "rise": 0.08, "head": -0.1, "sq": 0.08, "stance": 0.45, "arm": -1.5, "off": 0.15, "twist": -0.35, "roll": -0.1}, "io"],
+		[1.0, {"lean": -0.18, "rise": 0.1, "head": -0.14, "sq": 0.11, "stance": 0.5, "arm": -1.75, "off": 0.2, "twist": -0.45, "roll": -0.13}, "io"]],
+	"lw_rake": [
+		[0.2, {"lean": 0.2, "rise": -0.06, "head": 0.15, "sq": -0.12, "stance": 0.5, "arm": 0.5, "off": -0.5, "twist": 0.55, "roll": 0.1, "lunge": 0.3}, "in"],
+		[0.55, {"lean": 0.12, "rise": -0.04, "sq": -0.05, "stance": 0.45, "arm": 0.35, "off": -1.2, "twist": 0.4, "lunge": 0.2}, "io"],
+		[1.0, {"stance": 0.2}, "io"]],
+	"lw_raise": [
+		[0.4, {"lean": -0.42, "rise": 0.24, "head": 0.25, "sq": 0.14, "stance": 0.35, "arm": -1.5, "off": -1.4}, "io"],
+		[1.0, {"lean": -0.5, "rise": 0.3, "head": 0.35, "sq": 0.18, "stance": 0.4, "arm": -1.9, "off": -1.8}, "io"]],
+	"lw_slam": [
+		[0.18, {"lean": 0.3, "rise": -0.14, "head": 0.25, "sq": -0.26, "stance": 0.6, "arm": 0.55, "off": 0.55, "lunge": 0.35}, "in"],
+		[1.0, {"lean": 0.24, "rise": -0.1, "head": 0.2, "sq": -0.16, "stance": 0.55, "arm": 0.5, "off": 0.5, "lunge": 0.3}, "io"]],
+	"lw_hands": [
+		[0.2, {"lean": 0.24, "rise": -0.1, "head": 0.2, "sq": -0.16, "stance": 0.55, "arm": 0.5, "off": 0.5, "lunge": 0.3}, "io"],
+		[0.45, {"lean": -0.05, "rise": 0.06, "head": -0.15, "sq": 0.12, "stance": 0.6, "arm": 0.42, "off": 0.42, "lunge": 0.05}, "out"],
+		[0.65, {"lean": 0.2, "rise": -0.08, "head": 0.15, "sq": -0.12, "stance": 0.55, "arm": 0.5, "off": 0.5, "lunge": 0.26}, "io"],
+		[0.85, {"lean": -0.1, "rise": 0.07, "head": -0.2, "sq": 0.14, "stance": 0.6, "arm": 0.3, "off": 0.42, "lunge": 0.0, "roll": 0.06}, "out"],
+		[1.0, {"stance": 0.3}, "io"]],
+	"lw_pull": [
+		[0.12, {"lean": 0.25, "rise": 0.1, "head": 0.5, "sq": 0.12, "stance": 0.6, "arm": -0.8, "off": -0.8}, "out"],
+		[0.35, {"lean": 0.3, "rise": 0.14, "head": 0.55, "sq": 0.18, "stance": 0.65, "arm": -1.0, "off": -1.0, "roll": 0.04}, "io"],
+		[0.6, {"lean": 0.28, "rise": 0.12, "head": 0.5, "sq": 0.13, "stance": 0.65, "arm": -1.1, "off": -1.1, "roll": -0.04}, "io"],
+		[1.0, {"lean": 0.34, "rise": 0.16, "head": 0.6, "sq": 0.2, "stance": 0.7, "arm": -1.3, "off": -1.3}, "io"]],
+	"lw_brace": [
+		[0.5, {"lean": 0.15, "rise": -0.2, "head": 0.6, "sq": -0.2, "stance": -0.15, "arm": 0.5, "off": 0.5}, "io"],
+		[1.0, {"lean": 0.18, "rise": -0.24, "head": 0.7, "sq": -0.26, "stance": -0.2, "arm": 0.55, "off": 0.55}, "io"]],
+	"lw_throw": [
+		[0.2, {"lean": -0.25, "rise": 0.2, "head": -0.5, "sq": 0.32, "stance": 0.6, "arm": -1.2, "off": -1.2}, "out"],
+		[0.6, {"lean": -0.15, "rise": 0.06, "head": -0.3, "sq": 0.1, "stance": 0.6, "arm": -0.7, "off": -0.7}, "io"],
+		[1.0, {"rise": -0.1, "head": 0.2, "sq": -0.06, "stance": 0.5}, "io"]],
+	"lw_spent": [
+		[0.15, {"rise": -0.24, "head": 0.4, "sq": -0.14, "stance": 0.7, "arm": -0.25, "off": -0.25}, "in"],
+		[0.4, {"rise": -0.2, "head": 0.3, "sq": 0.0, "stance": 0.7, "arm": -0.25, "off": -0.25}, "io"],
+		[0.62, {"rise": -0.25, "head": 0.42, "sq": -0.13, "stance": 0.7, "arm": -0.25, "off": -0.25}, "io"],
+		[0.85, {"rise": -0.2, "head": 0.3, "sq": 0.0, "stance": 0.7, "arm": -0.25, "off": -0.25}, "io"],
+		[1.0, {"rise": -0.12, "head": 0.15, "stance": 0.5}, "io"]],
+	"lw_dive": [
+		[0.35, {"lean": -0.3, "rise": 0.2, "head": 0.4, "sq": 0.16, "stance": 0.3, "arm": -1.6, "off": -1.6}, "io"],
+		[0.7, {"lean": 0.55, "rise": -0.2, "head": 0.4, "sq": -0.1, "stance": 0.3, "arm": 0.5, "off": 0.5, "lunge": 0.4}, "in"],
+		[1.0, {"lean": 0.7, "rise": -0.5, "head": 0.4, "sq": 0.05, "stance": 0.2, "arm": 0.6, "off": 0.6, "lunge": 0.5}, "io"]],
+	"lw_erupt": [
+		[0.22, {"lean": -0.6, "rise": 0.45, "head": -0.3, "sq": 0.3, "arm": -1.9, "off": -1.9, "stance": 0.3}, "out"],
+		[0.6, {"lean": 0.1, "rise": -0.1, "head": 0.1, "sq": -0.2, "arm": 0.3, "off": 0.3, "stance": 0.6}, "in"],
+		[1.0, {}, "io"]],
+	"lw_half": [
+		[0.1, {"lean": -0.35, "rise": -0.6, "head": -0.2, "sq": 0.1, "arm": -1.2, "off": -0.4, "stance": 0.2}, "out"],
+		[0.3, {"lean": -0.28, "rise": -0.66, "head": 0.1, "sq": -0.04, "arm": 0.1, "off": -1.2, "stance": 0.2, "roll": 0.07}, "io"],
+		[0.5, {"lean": -0.35, "rise": -0.6, "head": -0.2, "sq": 0.08, "arm": -1.2, "off": 0.0, "stance": 0.2, "roll": -0.07}, "io"],
+		[0.7, {"lean": -0.28, "rise": -0.66, "head": 0.1, "sq": -0.04, "arm": 0.1, "off": -1.2, "stance": 0.2, "roll": 0.07}, "io"],
+		[0.88, {"lean": -0.35, "rise": -0.56, "head": -0.2, "sq": 0.1, "arm": -1.2, "off": -1.0, "stance": 0.2}, "io"],
+		[1.0, {"rise": -0.1, "stance": 0.3}, "out"]],
+	"lw_topple": [
+		[0.06, {"lean": -0.2, "rise": 0.12, "head": -0.5, "sq": 0.2, "roll": 0.35, "arm": -1.0, "off": -0.6}, "out"],
+		[0.14, {"rise": -0.2, "head": 0.3, "sq": -0.16, "roll": 0.75, "arm": -0.6, "off": 0.4, "stance": 0.7}, "in"],
+		[0.4, {"rise": -0.18, "head": 0.1, "sq": -0.06, "roll": 0.68, "arm": -0.9, "off": 0.2, "stance": 0.5}, "io"],
+		[0.65, {"rise": -0.18, "head": 0.3, "sq": -0.1, "roll": 0.74, "arm": -0.4, "off": 0.4, "stance": 0.75}, "io"],
+		[1.0, {"rise": -0.18, "head": 0.15, "sq": -0.06, "roll": 0.7, "arm": -0.8, "off": 0.2, "stance": 0.55}, "io"]],
+	"lw_up": [
+		[0.5, {"rise": 0.05, "sq": 0.1, "head": -0.2, "stance": 0.4, "roll": -0.05}, "out"],
+		[1.0, {}, "io"]],
+	"lw_roar": [
+		[0.2, {"lean": 0.1, "rise": -0.12, "head": 0.4, "sq": -0.18, "stance": 0.4, "arm": 0.3, "off": 0.3}, "io"],
+		[0.38, {"lean": -0.45, "rise": 0.24, "head": -0.3, "sq": 0.26, "arm": -1.3, "off": -1.3, "stance": 0.5}, "out"],
+		[0.82, {"lean": -0.4, "rise": 0.2, "head": -0.25, "sq": 0.2, "arm": -1.2, "off": -1.4, "stance": 0.5, "twist": 0.08}, "io"],
+		[1.0, {}, "io"]],
+	# --- Bellwether (step 434): a ram (its forelegs are the "arm" channels), a bell before its chest. Rear (held: up on its haunches, head cocked to
+	# one side), the hook (contact at once: down and across), stuck (held: horns in the turf, heaving), paw (held: head low, a foreleg raking), charge
+	# (held: head down, flat out; the gait runs the legs), wall (held: horns in the stone, hauling back), call (held: braced, shaking the bell), bow
+	# (held: the bell on the floor, the Knell), the toll (the bell swung up and let fall), topple, up, the roar.
+	"be_ready": [
+		[0.5, {"sq": 0.03, "rise": 0.02, "head": 0.08, "stance": 0.3}, "io"],
+		[1.0, {"sq": 0.0, "rise": 0.0, "head": 0.16, "stance": 0.3}, "io"]],
+	"be_rear": [
+		[0.45, {"lean": -0.42, "rise": 0.12, "head": -0.1, "sq": 0.12, "stance": 0.5, "arm": -1.0, "off": -0.8, "twist": -0.3, "roll": -0.12}, "io"],
+		[1.0, {"lean": -0.5, "rise": 0.15, "head": 0.1, "sq": 0.16, "stance": 0.55, "arm": -1.2, "off": -0.9, "twist": -0.42, "roll": -0.16}, "io"]],
+	"be_hook": [
+		[0.16, {"lean": 0.36, "rise": -0.1, "head": 0.75, "sq": -0.18, "stance": 0.6, "arm": 0.3, "off": 0.3, "twist": 0.1, "lunge": 0.4}, "in"],
+		[0.45, {"lean": 0.34, "rise": -0.12, "head": 0.85, "sq": -0.14, "stance": 0.6, "arm": 0.35, "off": 0.3, "twist": 0.42, "roll": 0.14, "lunge": 0.35}, "out"],
+		[1.0, {"lean": 0.34, "rise": -0.12, "head": 0.8, "sq": -0.12, "stance": 0.6, "arm": 0.35, "off": 0.3, "twist": 0.36, "roll": 0.12, "lunge": 0.3}, "io"]],
+	"be_stuck": [
+		[0.15, {"lean": 0.36, "rise": -0.13, "head": 0.8, "sq": -0.14, "stance": 0.6, "arm": 0.35, "off": 0.3, "twist": 0.3, "lunge": 0.3}, "io"],
+		[0.3, {"lean": 0.22, "rise": -0.02, "head": 0.62, "sq": 0.08, "stance": 0.7, "arm": 0.5, "off": 0.45, "twist": 0.16, "lunge": 0.05}, "out"],
+		[0.5, {"lean": 0.36, "rise": -0.13, "head": 0.8, "sq": -0.13, "stance": 0.6, "arm": 0.35, "off": 0.3, "twist": 0.32, "lunge": 0.28}, "io"],
+		[0.68, {"lean": 0.2, "rise": 0.0, "head": 0.6, "sq": 0.1, "stance": 0.7, "arm": 0.55, "off": 0.45, "twist": 0.1, "lunge": 0.02}, "out"],
+		[1.0, {"lean": 0.34, "rise": -0.12, "head": 0.78, "sq": -0.1, "stance": 0.6, "arm": 0.35, "off": 0.3, "twist": 0.28, "lunge": 0.24}, "io"]],
+	"be_paw": [
+		[0.25, {"lean": 0.12, "rise": -0.06, "head": 0.55, "sq": -0.1, "stance": 0.45, "arm": -0.9, "off": 0.15, "lunge": -0.25}, "out"],
+		[0.45, {"lean": 0.2, "rise": -0.09, "head": 0.65, "sq": -0.13, "stance": 0.45, "arm": 0.5, "off": 0.15, "lunge": -0.3}, "in"],
+		[0.68, {"lean": 0.14, "rise": -0.07, "head": 0.6, "sq": -0.12, "stance": 0.5, "arm": -0.9, "off": 0.15, "lunge": -0.35}, "out"],
+		[0.85, {"lean": 0.22, "rise": -0.1, "head": 0.7, "sq": -0.16, "stance": 0.5, "arm": 0.5, "off": 0.15, "lunge": -0.4}, "in"],
+		[1.0, {"lean": 0.22, "rise": -0.12, "head": 0.75, "sq": -0.2, "stance": 0.55, "arm": 0.1, "off": 0.1, "lunge": -0.45}, "io"]],
+	"be_charge": [
+		[0.1, {"lean": 0.24, "rise": 0.05, "head": 0.8, "sq": 0.14, "lunge": 0.5}, "out"],
+		[1.0, {"lean": 0.2, "rise": 0.02, "head": 0.8, "sq": 0.08, "lunge": 0.4}, "io"]],
+	"be_wall": [
+		[0.06, {"lean": 0.24, "rise": -0.05, "head": 0.5, "sq": -0.3, "stance": 0.5, "lunge": 0.35, "arm": 0.2, "off": 0.2}, "out"],
+		[0.24, {"lean": 0.08, "rise": -0.08, "head": 0.4, "sq": 0.1, "stance": 0.75, "lunge": 0.1, "arm": -0.6, "off": -0.5, "twist": 0.12}, "io"],
+		[0.42, {"lean": 0.18, "rise": -0.04, "head": 0.55, "sq": -0.08, "stance": 0.6, "lunge": 0.3, "arm": -0.2, "off": -0.2, "twist": -0.05}, "io"],
+		[0.62, {"lean": 0.06, "rise": -0.09, "head": 0.36, "sq": 0.12, "stance": 0.8, "lunge": 0.06, "arm": -0.65, "off": -0.6, "twist": -0.14}, "io"],
+		[0.82, {"lean": 0.18, "rise": -0.04, "head": 0.55, "sq": -0.08, "stance": 0.6, "lunge": 0.3, "arm": -0.2, "off": -0.2, "twist": 0.06}, "io"],
+		[1.0, {"lean": 0.08, "rise": -0.06, "head": 0.4, "sq": 0.06, "stance": 0.7, "lunge": 0.12, "arm": -0.5, "off": -0.4}, "io"]],
+	"be_call": [
+		[0.3, {"lean": -0.12, "rise": 0.08, "head": -0.5, "sq": 0.14, "stance": 0.6, "roll": 0.16, "twist": 0.1}, "io"],
+		[0.55, {"lean": -0.14, "rise": 0.07, "head": -0.55, "sq": 0.1, "stance": 0.6, "roll": -0.16, "twist": -0.1}, "io"],
+		[0.8, {"lean": -0.16, "rise": 0.09, "head": -0.6, "sq": 0.16, "stance": 0.6, "roll": 0.14, "twist": 0.08}, "io"],
+		[1.0, {"lean": -0.16, "rise": 0.09, "head": -0.6, "sq": 0.16, "stance": 0.6}, "io"]],
+	"be_bow": [
+		[0.14, {"lean": 0.2, "rise": -0.26, "head": 0.6, "sq": -0.12, "stance": 0.6, "arm": 1.0, "off": 1.0}, "in"],
+		[1.0, {"lean": 0.17, "rise": -0.24, "head": 0.55, "sq": -0.08, "stance": 0.6, "arm": 0.95, "off": 0.95}, "io"]],
+	"be_toll": [
+		[0.12, {"lean": -0.3, "rise": 0.02, "head": -0.4, "sq": 0.16, "stance": 0.6, "arm": -0.6, "off": -0.6}, "out"],
+		[0.24, {"lean": 0.26, "rise": -0.28, "head": 0.7, "sq": -0.2, "stance": 0.6, "arm": 1.0, "off": 1.0}, "in"],
+		[0.5, {"lean": 0.15, "rise": -0.23, "head": 0.5, "sq": -0.05, "stance": 0.6, "arm": 0.95, "off": 0.95, "roll": 0.06}, "io"],
+		[1.0, {"lean": 0.17, "rise": -0.24, "head": 0.55, "sq": -0.08, "stance": 0.6, "arm": 0.95, "off": 0.95}, "io"]],
+	"be_topple": [
+		[0.1, {"sq": -0.25, "lean": -0.15, "roll": 1.1, "rise": -0.3, "head": 0.2, "arm": -1.0, "off": 0.5, "stance": 0.6}, "out"],
+		[0.35, {"sq": -0.1, "lean": -0.1, "roll": 1.2, "rise": -0.34, "head": -0.3, "arm": -0.4, "off": -0.5, "stance": 0.8}, "io"],
+		[0.6, {"sq": -0.16, "lean": -0.12, "roll": 1.15, "rise": -0.33, "head": 0.3, "arm": -1.1, "off": 0.4, "stance": 0.5}, "io"],
+		[1.0, {"sq": -0.12, "lean": -0.1, "roll": 1.2, "rise": -0.34, "head": -0.1, "arm": -0.6, "off": -0.2, "stance": 0.7}, "io"]],
+	"be_stomp": [   # Klaxon's Hammerfall, as a ram does it: down with both forefeet (step 438)
+		[0.3, {"lean": 0.3, "rise": -0.14, "head": 0.6, "sq": -0.22, "stance": 0.6, "arm": 0.25, "off": 0.25, "lunge": 0.3}, "in"],
+		[1.0, {"lean": 0.24, "rise": -0.1, "head": 0.5, "sq": -0.12, "stance": 0.6, "arm": 0.2, "off": 0.2, "lunge": 0.25}, "io"]],
+	"be_up": [
+		[0.5, {"rise": 0.05, "sq": 0.1, "head": -0.2, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"be_roar": [
+		[0.25, {"lean": -0.46, "rise": 0.16, "head": -0.6, "sq": 0.22, "arm": -1.2, "off": -0.9, "stance": 0.5}, "out"],
+		[0.75, {"lean": -0.42, "rise": 0.14, "head": -0.55, "sq": 0.18, "arm": -0.9, "off": -1.2, "stance": 0.5, "roll": 0.08}, "io"],
+		[1.0, {}, "io"]],
+
+	# --- Klaxon (step 438): a scorpion of iron whose tail is a hammer ("tail" tips it over the back, "curl" bends its joints; CreatureModel). Open (held:
+	# pincers wide), snap (contact at once), jam (held: pincers shut on the deck, hauling), raise (the hammer drawn back and up), fall (contact at once: flat out
+	# over its head), stuck (held: the hammer in the floor, hauling), crouch (held: belly to the deck under its own beam), dash (held: flat out; the gait runs
+	# the legs), ring (the hammer taps its bell twice), wind (held: the Knell, the hammer cocked over the bell), the toll, topple, up, the roar.
+	"kx_ready": [
+		[0.5, {"sq": 0.03, "rise": 0.02, "head": 0.04, "stance": 0.3, "tail": -0.05, "arm": -0.05, "off": -0.05}, "io"],
+		[1.0, {"sq": 0.0, "rise": 0.0, "head": 0.08, "stance": 0.3, "tail": 0.05}, "io"]],
+	"kx_open": [
+		[0.45, {"lean": -0.2, "rise": 0.06, "head": -0.2, "sq": 0.1, "stance": 0.5, "arm": -0.55, "off": -0.55, "arm_yaw": -0.6, "lunge": -0.25, "tail": -0.2, "curl": 0.1}, "io"],
+		[1.0, {"lean": -0.25, "rise": 0.08, "head": -0.25, "sq": 0.13, "stance": 0.55, "arm": -0.7, "off": -0.7, "arm_yaw": -0.75, "lunge": -0.35, "tail": -0.3, "curl": 0.12}, "io"]],
+	"kx_snap": [
+		[0.14, {"lean": 0.24, "rise": -0.1, "head": 0.3, "sq": -0.15, "stance": 0.6, "arm": 0.15, "off": 0.15, "arm_yaw": 0.35, "lunge": 0.55, "tail": 0.2}, "in"],
+		[0.4, {"lean": 0.2, "rise": -0.12, "head": 0.25, "sq": -0.08, "stance": 0.6, "arm": 0.22, "off": 0.22, "arm_yaw": 0.4, "lunge": 0.5, "tail": 0.12}, "out"],
+		[1.0, {"lean": 0.2, "rise": -0.12, "head": 0.25, "sq": -0.06, "stance": 0.6, "arm": 0.22, "off": 0.22, "arm_yaw": 0.4, "lunge": 0.45, "tail": 0.05}, "io"]],
+	"kx_jam": [
+		[0.15, {"lean": 0.22, "rise": -0.12, "head": 0.25, "sq": -0.1, "stance": 0.6, "arm": 0.22, "off": 0.22, "arm_yaw": 0.4, "lunge": 0.42}, "io"],
+		[0.32, {"lean": 0.08, "rise": -0.02, "head": 0.05, "sq": 0.08, "stance": 0.75, "arm": 0.0, "off": 0.05, "arm_yaw": 0.4, "lunge": 0.1, "twist": 0.16, "tail": -0.2}, "out"],
+		[0.5, {"lean": 0.22, "rise": -0.12, "head": 0.28, "sq": -0.1, "stance": 0.6, "arm": 0.22, "off": 0.22, "arm_yaw": 0.4, "lunge": 0.4, "tail": 0.1}, "io"],
+		[0.7, {"lean": 0.06, "rise": -0.02, "head": 0.05, "sq": 0.09, "stance": 0.75, "arm": 0.05, "off": 0.0, "arm_yaw": 0.4, "lunge": 0.06, "twist": -0.18, "tail": -0.22}, "out"],
+		[1.0, {"lean": 0.2, "rise": -0.1, "head": 0.2, "sq": -0.06, "stance": 0.6, "arm": 0.2, "off": 0.2, "arm_yaw": 0.35, "lunge": 0.32, "tail": 0.0}, "io"]],
+	"kx_raise": [
+		[0.55, {"lean": -0.14, "rise": 0.05, "head": -0.1, "sq": 0.08, "stance": 0.5, "arm": -0.25, "off": -0.25, "tail": -0.5, "curl": 0.12}, "io"],
+		[0.85, {"lean": -0.2, "rise": 0.08, "head": -0.18, "sq": 0.14, "stance": 0.6, "arm": -0.35, "off": -0.35, "tail": -0.7, "curl": 0.2}, "io"],
+		[1.0, {"lean": -0.12, "rise": 0.07, "head": -0.1, "sq": 0.14, "stance": 0.6, "arm": -0.25, "off": -0.25, "tail": -0.35, "curl": 0.1}, "in"]],
+	"kx_fall": [
+		[0.16, {"lean": 0.12, "rise": -0.14, "head": 0.1, "sq": -0.22, "stance": 0.75, "arm": -0.2, "off": -0.2, "lunge": 0.12, "tail": 1.76, "curl": -0.38}, "in"],
+		[0.4, {"lean": 0.08, "rise": -0.08, "head": 0.05, "sq": -0.1, "stance": 0.7, "arm": -0.15, "off": -0.15, "lunge": 0.12, "tail": 1.69, "curl": -0.35}, "out"],
+		[1.0, {"lean": 0.08, "rise": -0.09, "head": 0.05, "sq": -0.1, "stance": 0.7, "arm": -0.15, "off": -0.15, "lunge": 0.12, "tail": 1.74, "curl": -0.37}, "io"]],
+	"kx_stuck": [
+		[0.12, {"lean": 0.08, "rise": -0.09, "head": 0.05, "sq": -0.1, "stance": 0.7, "lunge": 0.12, "tail": 1.76, "curl": -0.38}, "io"],
+		[0.28, {"lean": -0.02, "rise": 0.0, "head": -0.15, "sq": 0.1, "stance": 0.8, "arm": -0.4, "off": -0.3, "lunge": 0.0, "tail": 1.82, "curl": -0.41, "twist": 0.08}, "out"],
+		[0.45, {"lean": 0.1, "rise": -0.1, "head": 0.1, "sq": -0.12, "stance": 0.7, "lunge": 0.14, "tail": 1.74, "curl": -0.37}, "io"],
+		[0.62, {"lean": -0.03, "rise": 0.01, "head": -0.18, "sq": 0.11, "stance": 0.85, "arm": -0.3, "off": -0.45, "lunge": 0.0, "tail": 1.82, "curl": -0.41, "twist": -0.08}, "out"],
+		[0.8, {"lean": 0.08, "rise": -0.09, "head": 0.05, "sq": -0.1, "stance": 0.7, "lunge": 0.12, "tail": 1.76, "curl": -0.38}, "io"],
+		[1.0, {"lean": 0.0, "rise": -0.02, "head": -0.05, "sq": 0.05, "stance": 0.75, "lunge": 0.05, "tail": 1.6, "curl": -0.32}, "io"]],
+	"kx_crouch": [
+		[0.4, {"lean": 0.03, "rise": -0.2, "head": 0.1, "sq": -0.14, "stance": 0.85, "arm": 0.05, "off": 0.05, "arm_yaw": -0.35, "tail": -0.25, "curl": 0.2}, "io"],
+		[1.0, {"lean": 0.03, "rise": -0.22, "head": 0.12, "sq": -0.17, "stance": 0.9, "arm": 0.08, "off": 0.08, "arm_yaw": -0.4, "tail": -0.3, "curl": 0.24}, "io"]],
+	"kx_dash": [
+		[0.1, {"lean": -0.2, "rise": -0.04, "head": 0.1, "sq": 0.12, "arm": -0.1, "off": -0.1, "arm_yaw": 0.2, "lunge": 0.4, "tail": -0.55, "curl": -0.1}, "out"],
+		[1.0, {"lean": -0.22, "rise": -0.05, "head": 0.1, "sq": 0.07, "arm": -0.05, "off": -0.05, "arm_yaw": 0.2, "lunge": 0.35, "tail": -0.5, "curl": -0.1}, "io"]],
+	"kx_ring": [
+		[0.22, {"lean": -0.05, "rise": 0.05, "head": -0.2, "sq": 0.08, "stance": 0.5, "arm": -0.4, "off": -0.4, "tail": -0.6, "curl": 0.08}, "io"],
+		[0.34, {"lean": 0.04, "rise": -0.04, "head": 0.05, "sq": -0.08, "stance": 0.55, "arm": -0.3, "off": -0.3, "tail": -0.34, "curl": 0.16}, "in"],
+		[0.56, {"lean": -0.05, "rise": 0.05, "head": -0.2, "sq": 0.08, "stance": 0.5, "arm": -0.45, "off": -0.45, "tail": -0.6, "curl": 0.08}, "io"],
+		[0.7, {"lean": 0.04, "rise": -0.05, "head": 0.05, "sq": -0.1, "stance": 0.55, "arm": -0.3, "off": -0.3, "tail": -0.34, "curl": 0.16}, "in"],
+		[1.0, {"lean": -0.06, "rise": 0.06, "head": -0.25, "sq": 0.1, "stance": 0.55, "arm": -0.5, "off": -0.5, "tail": -0.2, "curl": 0.05}, "io"]],
+	"kx_wind": [
+		[0.14, {"lean": -0.03, "rise": -0.2, "head": 0.35, "sq": -0.12, "stance": 0.9, "arm": 0.05, "off": 0.05, "arm_yaw": 0.3, "tail": -0.6, "curl": 0.14}, "io"],
+		[1.0, {"lean": -0.03, "rise": -0.18, "head": 0.32, "sq": -0.08, "stance": 0.9, "arm": 0.05, "off": 0.05, "arm_yaw": 0.3, "tail": -0.75, "curl": 0.16}, "io"]],
+	"kx_toll": [
+		[0.1, {"lean": -0.06, "rise": -0.14, "head": 0.2, "sq": 0.05, "stance": 0.9, "arm_yaw": 0.3, "tail": -0.95, "curl": 0.12}, "out"],
+		[0.2, {"lean": 0.05, "rise": -0.27, "head": 0.45, "sq": -0.24, "stance": 0.95, "arm": 0.12, "off": 0.12, "arm_yaw": 0.3, "tail": -0.4, "curl": 0.22}, "in"],
+		[0.45, {"lean": -0.03, "rise": -0.18, "head": 0.3, "sq": -0.04, "stance": 0.9, "arm_yaw": 0.3, "tail": -0.55, "curl": 0.2}, "out"],
+		[1.0, {"lean": -0.03, "rise": -0.18, "head": 0.32, "sq": -0.08, "stance": 0.9, "arm_yaw": 0.3, "tail": -0.75, "curl": 0.16}, "io"]],
+	"kx_topple": [
+		[0.1, {"sq": -0.22, "lean": -0.1, "roll": 1.0, "rise": -0.12, "head": 0.2, "arm": -0.9, "off": 0.3, "stance": 0.9, "tail": -0.9, "curl": -0.35}, "out"],
+		[0.35, {"sq": -0.08, "lean": -0.06, "roll": 1.12, "rise": -0.16, "head": -0.3, "arm": -0.3, "off": -0.6, "stance": 1.1, "tail": -1.0, "curl": -0.3}, "io"],
+		[0.6, {"sq": -0.13, "lean": -0.08, "roll": 1.05, "rise": -0.15, "head": 0.3, "arm": -1.0, "off": 0.2, "stance": 0.7, "tail": -0.95, "curl": -0.38}, "io"],
+		[1.0, {"sq": -0.1, "lean": -0.06, "roll": 1.12, "rise": -0.16, "head": -0.1, "arm": -0.5, "off": -0.2, "stance": 1.0, "tail": -1.0, "curl": -0.32}, "io"]],
+	"kx_up": [
+		[0.5, {"rise": 0.05, "sq": 0.1, "head": -0.15, "stance": 0.5, "tail": -0.3}, "out"],
+		[1.0, {}, "io"]],
+	"kx_roar": [
+		[0.25, {"lean": -0.32, "rise": 0.14, "head": -0.5, "sq": 0.2, "arm": -1.1, "off": -1.1, "arm_yaw": -0.5, "stance": 0.5, "tail": -0.5, "curl": -0.12}, "out"],
+		[0.8, {"lean": -0.28, "rise": 0.12, "head": -0.45, "sq": 0.17, "arm": -1.0, "off": -1.0, "arm_yaw": -0.65, "stance": 0.5, "roll": 0.05, "tail": -0.4, "curl": -0.16}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- The Zenith Sovereign (step 334, R4-22): a robed figure (its sleeves are the "arm" channels). Raise (held: both arms up, head
 	# back: every own move's tell), cast (held: arms wide, leaning in: a ring's chime, then the borrowed move's tell), the strike
 	# (contact at once), the lock (held: it kneels, arms drooping: the opening), the topple and the roar.
@@ -1518,7 +1798,7 @@ const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp"
 	"cx_swipe": 0.25, "cx_slam": 0.7, "vd_rake": 0.22, "vd_drag": 0.4, "pm_lock": 0.9, "pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15, "so_land": 0.15, "as_stamp": 0.15, "zv_strike": 0.15,
 	"dl_swipe": 0.25, "td_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
 
-const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "as_starfall", "as_kneel", "as_lines", "as_coil", "as_pinned", "zv_raise", "zv_cast", "zv_lock", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
+const HOLDS := ["lw_scent", "lw_cock", "lw_raise", "lw_brace", "bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "as_starfall", "as_kneel", "as_lines", "as_coil", "as_pinned", "be_charge", "kx_crouch", "kx_dash", "zv_raise", "zv_cast", "zv_lock", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]

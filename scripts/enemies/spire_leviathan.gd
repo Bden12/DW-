@@ -815,7 +815,7 @@ func _snap() -> void:
 	t.landed.connect(func(a, r):
 		if not is_inside_tree() or is_dead():
 			return
-		Sfx.play("hit_crush", a, -2.0, 0.8)
+		Sfx.play("jaw_snap", a, -2.0)
 		var bite := func(pc): return DamageCalc.physical(0.0, stats.strength * dmg_mult * BLOWS.snap, 0.0, 1.0,
 			pc.stats.defense, pc.stats.get_res(Enums.Element.WATER))
 		var hit := _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, a, dir, r, SNAP_ANGLE, p.telegraph_margin()))

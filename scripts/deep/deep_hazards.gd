@@ -4,7 +4,7 @@ extends RefCounted
 ## cave's own seed, so a cave keeps its hazards. The rules:
 ## - the beetle's road, and the ground beside it, is always safe: a hazard is what straying costs, never a toll;
 ## - none where you arrive, at Marrow, by a lamp, a seam, a chest, the way up or the lampstead;
-## - your first trip (the hand-made cave) has none.
+## - your first trip (the hand-made cave) has none, nor the way to the Lode Warden's hall.
 
 const GEYSER := &"geyser"
 const MIRE := &"mire"
@@ -34,7 +34,9 @@ static func count(map: Dictionary) -> int:
 ## [{"what", "at": Vector3, "along": radians, "offset": seconds}], for a segment whose rules are prepared.
 static func place(seg: DeepSegment) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not seg.map.has("depth"):
+	for h: Array in seg.map.get("hazards", []):      # a hand-made map says where
+		out.append({"what": StringName(h[0]), "at": seg.spot(h[1], h[2]), "along": deg_to_rad(h[3]), "offset": h[4]})
+	if not seg.map.has("depth") or seg.map.has("hall"):      # the Warden brings its own
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seg.map.seed, "hazards"])

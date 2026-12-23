@@ -74,7 +74,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
 			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots),   # step 409
 			"seed": p.deep_seed, "held": p.deep_held.duplicate(), "moss": p.deep_moss},   # step 413
-		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed, "pure": p.fault_pure, "warden": String(p.fault_warden)},   # steps 401, 410, 418
+		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed, "pure": p.fault_pure, "warden": String(p.fault_warden), "tries": _tier_keys(p.chip_attempts),
+			"weeks": _tier_keys(p.fault_weeks), "picks": p.seed_picks},   # steps 401, 410, 418
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
 		"wager_pending": p.wager_pending.duplicate(),
@@ -254,6 +255,19 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.fault_timed = maxi(int(fault.get("timed", 0)), 0)   # step 410: older saves have none
 		p.fault_pure = bool(fault.get("pure", false))   # step 418
 		p.fault_warden = StringName(str(fault.get("warden", "")))   # step 426
+		var tries = fault.get("tries", {})   # step 436
+		if tries is Dictionary:
+			for t in tries:
+				if int(t) > 0 and int(tries[t]) > 0:
+					p.chip_attempts[int(t)] = int(tries[t])
+		p.seed_picks = maxi(int(fault.get("picks", 0)), 0)   # step 439
+		var weeks = fault.get("weeks", {})
+		if weeks is Dictionary:
+			for w in weeks:
+				var r = weeks[w]
+				if r is Dictionary and int(r.get("tier", 0)) > 0:
+					p.fault_weeks[int(w)] = {"tier": int(r.tier), "time": float(r.get("time", 0.0)), "level": int(r.get("level", 1)),
+						"form": str(r.get("form", "")), "family": str(r.get("family", ""))}
 	var deep = d.get("deep", {})   # step 404: older saves have none
 	if deep is Dictionary:
 		p.deep_open = bool(deep.get("open", false))
@@ -588,12 +602,17 @@ static func _chip_to(c: ChipDef) -> Dictionary:
 		d["trig"] = String(c.trig)
 	if c.glass:
 		d["glass"] = true   # step 169 (B11)
+	if c.level > 0:
+		d["level"] = c.level   # step 436
 	return d
 
 
 static func _chip_from(d: Dictionary) -> ChipDef:
-	var c := ChipDef.make(int(d.family), int(d.grade), int(d.element), StringName(str(d.get("trig", ""))))
+	var g := int(d.grade)   # a grade this version doesn't know loads as Gamma (step 433)
+	var c := ChipDef.make(int(d.family), g if g < Tuning.CHIP_GRADES else int(Enums.Grade.GAMMA), int(d.element), StringName(str(d.get("trig", ""))))
 	c.glass = bool(d.get("glass", false)) and ChipDef.glass_family(c.family)   # step 169 (B11)
+	if c.grade == Enums.Grade.DELTA:
+		c.level = clampi(int(d.get("level", 0)), 0, Tuning.CHIP_LEVEL_TOP)   # step 436
 	if d.has("graft") and Sapstones.GRAFTS.has(StringName(d.graft)):
 		c.graft = StringName(d.graft)
 		c.graft_grade = clampi(int(d.get("graft_grade", 0)), 0, 2)
@@ -602,6 +621,14 @@ static func _chip_from(d: Dictionary) -> ChipDef:
 
 static func _keys(d: Dictionary) -> Array:
 	return d.keys().map(func(k): return String(k))
+
+
+## Step 436: a table keyed by a number, as JSON wants it.
+static func _tier_keys(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d:
+		out[str(k)] = d[k]
+	return out
 
 
 static func _string_keys(d: Dictionary) -> Dictionary:

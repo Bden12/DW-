@@ -96,6 +96,38 @@ static func enemy_clips(id: StringName) -> Array:
 				["borrow", [[0.0, "zv_cast", 1.4], [1.4, "zv_strike", 0.6], [2.0, "zv_lock", 3.0], [5.0, "zv_recover", 0.5]], []],
 				["topple", [[0.0, "zv_topple", 2.0]], []],
 				["roar", [[0.0, "zv_roar", 1.8]], []]]
+		&"lode_warden":
+			c = [["rush", [[0.0, "lw_scent", 1.1], [1.1, "lw_rush", 0.7], [1.8, "lw_stuck", 4.0], [5.8, "lw_wrench", 0.6]], []],
+				["rake", [[0.0, "lw_cock", 0.9], [0.9, "lw_rake", 0.6]], []],
+				["slam", [[0.0, "lw_raise", 1.1], [1.1, "lw_slam", 0.2], [1.3, "lw_hands", 1.6]], []],
+				["pull", [[0.0, "lw_pull", 4.9], [4.9, "lw_slam", 0.7]], []],
+				["throw", [[0.0, "lw_brace", 1.5], [1.5, "lw_throw", 0.4], [1.9, "lw_spent", 3.0]], []],
+				["dive", [[0.0, "lw_dive", 0.8], [0.8, "lw_erupt", 0.6], [1.4, "lw_half", 3.2]], []],
+				["topple", [[0.0, "lw_topple", 5.0]], []],
+				["roar", [[0.0, "lw_roar", 1.8]], []]]
+		&"klaxon":
+			c = [["snap", [[0.0, "kx_open", 0.95], [0.95, "kx_snap", 0.4], [1.35, "kx_jam", 2.6], [3.95, "kx_up", 0.5]], []],
+				["hammer", [[0.0, "kx_raise", 1.15], [1.15, "kx_fall", 0.35], [1.5, "kx_raise", 1.0], [2.5, "kx_fall", 0.3], [2.8, "kx_stuck", 2.4]], []],
+				["dash", [[0.0, "kx_open", 1.0], [1.0, "kx_dash", 1.0], [2.0, "kx_jam", 2.0]], [[1.0, 12.0], [2.0, 0.0]]],
+				["knell", [[0.0, "kx_wind", 1.6], [1.6, "kx_toll", 2.4]], []],
+				["ring", [[0.0, "kx_ring", 1.3], [1.3, "kx_crouch", 1.2]], []],
+				["topple", [[0.0, "kx_topple", 2.0]], []],
+				["roar", [[0.0, "kx_roar", 1.8]], []]]
+		&"bellwether":
+			c = [["hook", [[0.0, "be_rear", 0.95], [0.95, "be_hook", 0.4], [1.35, "be_stuck", 2.6], [3.95, "be_up", 0.5]], []],
+				["drive", [[0.0, "be_paw", 1.0], [1.0, "be_charge", 1.0], [2.0, "be_wall", 2.0]], [[1.0, 12.0], [2.0, 0.0]]],
+				["knell", [[0.0, "be_bow", 1.6], [1.6, "be_toll", 2.4]], []],
+				["call", [[0.0, "be_call", 1.2], [1.2, "be_ready", 1.0]], []],
+				["walk", [[0.0, "be_ready", 2.0]], [[0.0, 3.4]]],
+				["topple", [[0.0, "be_topple", 2.5], [2.5, "be_up", 0.5]], []],
+				["roar", [[0.0, "be_roar", 1.6]], []]]
+		&"tolmarrow":
+			c = [["slam", [[0.0, "tm_raise", 0.95], [0.95, "tm_slam", 0.4], [1.35, "tm_stuck", 2.6], [3.95, "tm_up", 0.5]], []],
+				["roll", [[0.0, "tm_tuck", 1.0], [1.0, "tm_flail", 3.0], [4.0, "tm_up", 0.5]], []],
+				["knell", [[0.0, "tm_tuck", 1.6], [1.6, "tm_toll", 2.4]], []],
+				["call", [[0.0, "tm_call", 1.2], [1.2, "tm_ready", 1.0]], []],
+				["walk", [[0.0, "tm_ready", 2.0]], [[0.0, 3.0]]],
+				["roar", [[0.0, "tm_roar", 1.6]], []]]
 		&"astrarch":
 			c = [["starfall", [[0.0, "as_starfall", 1.2], [1.2, "as_stamp", 0.6], [1.8, "as_kneel", 2.0], [3.8, "as_recover", 0.5]], []],
 				["lines", [[0.0, "as_lines", 4.7], [4.7, "as_recover", 0.5]], []],

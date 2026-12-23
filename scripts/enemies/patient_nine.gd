@@ -396,7 +396,7 @@ func _pn_burst_landed(at: Vector3, radius: float) -> void:
 	if _bulge:
 		_bulge.visible = false
 	var caught := _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, at, radius, p.telegraph_margin()))
-	Sfx.play("hit_blunt", at, -2.0, 0.9)
+	Sfx.play("slam_water", at, -2.0)
 	ImpactFx.burst(get_parent(), mouth(_exit_tank) + Vector3(0, 0.8, 0), Vector3.UP, Color(0.4, 0.9, 1.0), 16)
 	if caught.is_empty():
 		_pn_stuck()
@@ -472,7 +472,7 @@ func _pn_land(from: Vector3, i: int) -> void:
 		for p in [mid, global_position]:
 			var h := FloorHazard.shock_puddle(Vector3(p.x, 0.02, p.z), PUDDLE_RADIUS, PUDDLE_TIME, mode)
 			get_parent().add_child(h)
-		Sfx.play("hit_blunt", global_position, -6.0, 1.2)
+		Sfx.play("slam_water", global_position, -6.0)
 	_pn_pounce(i + 1)
 
 
@@ -521,7 +521,7 @@ func _pn_blast(at: Vector3, radius: float, mult: float, puddle: bool) -> void:
 	if not is_inside_tree() or is_dead():
 		return
 	var caught := _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, at, radius, p.telegraph_margin()))
-	Sfx.play("hit_blunt", at, -3.0, 0.8)
+	Sfx.play("slam_water", at, -3.0)
 	ImpactFx.burst(get_parent(), at + Vector3(0, 0.8, 0), Vector3.UP, Color(0.5, 0.9, 1.0), 14)
 	for pc in caught:
 		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * mult, pc.stats.spirit,

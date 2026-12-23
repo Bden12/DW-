@@ -57,10 +57,18 @@ static func make(seed_value: int, sources: Array[StringName], n: int = Tuning.FA
 		rooms.append({"ch": ROOM_LETTERS[i], "source": source, "waves": fights.waves})
 		var ways: Array[int] = []
 		for c in range(left, left + w):
-			if c != col and (i < n - 1 or (c > door and c < COLS - hall.x + door)):
+			if c != col:
 				ways.append(c)
+		if i == n - 1:   # the hall must fit round its door: by a column that allows it, if the room has one
+			var fit := ways.filter(func(c): return c > door and c < COLS - hall.x + door)
+			if not fit.is_empty():
+				ways.assign(fit)
 		col = ways[rng.randi_range(0, ways.size() - 1)]
 	_line(rows, col, ".")
+	var at := clampi(col, door + 1, COLS - hall.x + door - 1)
+	if at != col:   # a wide hall and a room by the wall: the passage steps sideways
+		_block(rows, mini(at, col), absi(at - col) + 1, ".")
+		col = at
 	_line(rows, col, GATE)
 	_line(rows, col, ".")
 	for _r in hall.y:

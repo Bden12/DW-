@@ -664,6 +664,39 @@ Entered through the field's citadel door, which holds all three Royal seals. ~30
 - **The arena contract (R4-22 reads these):** the room `O` is a 13 x 13 cell square: a pale dais, the three inlaid ring bands (step 339) and the Sovereign's ambush room. `OrreryCitadel.arena_center()` is its middle; `ARENA_RADIUS` 30 m is the walkable disc, `DAIS_RADIUS` 7, the rings' bands are centred on `RING_RADII` [12, 17, 22] and `RING_WIDTH` 3 (Sun, Moon, Star, inside out), and phase 3's floating isles stand between `ISLE_EDGE` 26 and `ARENA_RADIUS` over the cloud sea. `open_portal()` and `in_boss_arena()` exist; R4-22 adds its own ambush room on `O`.
 - **Phase 3's isles (step 342, R4-23; amends the line above):** the band `ISLE_EDGE`..`ARENA_RADIUS` holds the **door ledge** (the isle that runs on to the door and the portal); the fight needs isles further in too, so `OrreryCitadel.ISLES` is five discs round `arena_center()`: the dais (radius 7.5), the Sun, Moon and Star isles (4.5, 18 m out to the south, west and east: 6 m from the dais, too far to jump) and the door ledge (4.5 at 29.5 m south). `SPANS`: four moonlight bridges (MoonHazard BRIDGE, 3 m wide, offset cycles), dais to each Royal isle and Sun isle to the ledge. `HOOKS`: eight rim star anchors, one at each end of every span (7-8 m hooks, inside `HOOK_RANGE`). `SUN_MIRROR` on the Sun isle with `LENS_SPOT`/`LENS_AIM`: the one way to bounce sunlight onto the crown (16 m of beam, inside `LENS_RANGE`). `shatter()` drops room O's floor strips (collision at once, a 2 s sink) and raises all of it with a cloud sea under; `mend()` puts the floor back when the Sovereign falls or the fight resets. Shot: `docs/art/orrery_phase3.png`.
 
+### Second floors (step 427, [PLAN-knellborn](../PLAN-knellborn.md))
+From **Hard** up, a dungeon's boss leaves a stair open beside its portal (`UnderTrip`, `UnderStair`; plain runs only: not Distorted, not Overload). "Yes" writes the dungeon's
+clear, sweeps up what lies in it, and builds the floor below in its place, on the same mode and at the same entry level. Built so far: **the Sunken Belfry** under the Drowned Spire, **the Wether Barrow** under Blightroot Hollow (step 434) and **the Strike Floor** under the Crucible (step 438).
+- **Shared by all of them (`UnderFloor`):** enemies stand `KB_FLOOR_LEVELS` (3) over the floor above and an Elite leads each room's last wave; three puzzles, each ending at a **chime**;
+  three chimes, in any order, open the great door; a shrine at the foot of the stair and one behind the door; two secrets; a **Knellborn** alone in its hall (GDD 18). The Gate Disk won't
+  open; the way out leads to camp and ends the run. Its own record and best time. It is `RegionDef.lower` (key `below`), not one of the region's `dungeons`.
+- **The Sunken Belfry** (`SunkenBelfry`, map and reach check `tools/belfry_map.py`): slate laid in herringbone, bronze inlay, hung and fallen bells.
+  - **The Peal:** four bells of four sizes and notes play a phrase of 3, then 4, then 5; strike it back. A wrong bell sends a low ring to jump, and the phrase plays again. New every run.
+  - **The Tide Locks:** isles in a flooded hall. Round bronze floats stand at high tide, square stone ones at low; four of the isles have a wheel that turns it. What is under leaves its outline
+    on the water. The short way only reaches a chest. A fall puts you on the last isle.
+    ![The Tide Locks at high tide](../art/belfry_locks.png)
+  - **The Bell Rope:** opens a grille for 20 s, past a run of shock panels and geysers. Too late: walk back and pull again.
+- **The Wether Barrow** (`WetherBarrow`, map and reach check `tools/barrow_map.py`): drystone under turf, standing stones, cup-and-ring carvings, hurdles, rams' skulls, roots through
+  the roof. The Hollow's toxic pools, root snares and spores, together from the start.
+  - **The Lost Flock:** when the yard is won six ghost lambs wake and run from you. Get behind them and drive them into the fold; closer than 2.3 m they bolt past you. They slip out of corners
+    by themselves and one that is in stays in. They are not enemies.
+    ![Driving the lost flock](../art/barrow_flock.png)
+  - **The Grave Lanterns:** three stretches of hollow slabs. Light a lantern and a ghost lamb runs the safe way once, its slabs glowing behind it for 2-3 s; the third comes from the far side. A
+    wrong slab hisses for 0.45 s, then bursts (`KB_HOLLOW_SLAB` of max HP, Poison). Light it again as often as you like. New every run.
+  - **The Rootways:** turn the root stumps so the sap from the tap washes both galls and reaches the bell. The sap runs live, 1.5 s a stump, and you may still turn those ahead of it. Spilt sap is a toxic
+    pool and three Leechlings (worth nothing); the stumps stay as you left them. Never starts solved.
+  - Each of the three is framed whole by the camera while it is live (`puzzle_frame`).
+- **The Strike Floor** (`StrikeFloor`, map and reach check `tools/strike_map.py`): the works that cast and struck the Crucible's bells: riveted deck, rust and copper, porcelain insulators, worklamps. The
+  Crucible's lasers, belts and shock floors, together from the start.
+  - **The Test Circuit** (`StrikeCircuit`): fifteen turntables of copper bar. Turn them a quarter at a time until the dynamo's current reaches the bell and both fuses at once: one line must fork. The current shows
+    at once where it runs; only a live end that meets nothing arcs, over and over (a red circle first). Any wiring that feeds all three counts. New every run, never starts solved.
+    ![The Circuit half joined](../art/strike_circuit.png)
+  - **The Proving Belts** (`ProvingBelts`): three prisms ride to and fro on belts. A belt's brake lets it run on to the next marked station and holds it there; a blow or a hand turns the prism. Lead the lamp's
+    beam over them to the eye and hold it for a second. It lies low, red before it burns (`KB_PROVING_BEAM`): jump it.
+  - **The Hammer Line** (`HammerLine`): 70 m of drop hammers in two lanes, off one beat that never changes: columns by turns, then a wave, then both lanes together. A bed fills red before the head comes down; the iron
+    between is safe. A blow costs `KB_DROP_HAMMER` of max HP and throws you back to the last safe plate. The chime at the far end stops it.
+- **Bot:** `check.sh --region saltmere --at below`, `--region gloamfen --at below`, `--region aetherworks --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
+
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
 ring of props fits), 6 spots a dungeon, **4 events a run**, never on a spot the route doubles back through
@@ -1149,6 +1182,9 @@ Whole Faults in the real scene (`tools/fault_ceiling.py`: six rooms, the Warden,
 - **Tech is no gap:** a Fault gave about 100 tech from 1,370-1,580, 80 at 1,900, 60 at 2,600 (Slash): about 6 more Faults to Zeta, then about 10 to Omega.
 - **How far to trust it:** layouts swing a build by about 2 tiers; the finished builds are assumed, not saves; spells, parry and guard triggers aren't played. The bot's damage a second matches `power_table.gd` (7,100 against 7,152).
   "Able to fall" takes 30% of the skilled model's Warden blows, because that model puts the Normal Leviathan at 630% of max HP and the owner cleared it on 0-2 disks. The clock limits don't depend on it.
+- **Chips past Gamma (step 436, `set=chips`):** the last build (ascended, Pure-cut, Aetherforged) at tier 10, five layouts, each with another Warden, the same five for each chip set.
+  Against Gamma chips, damage per second of hitting rises **8% with Delta chips and 20% at Delta +5**: about **0.5 and 1.1 tiers**, as planned. Clock limits, median of five: 10.9 Gamma, 11.8 Delta, 11.2 at +5;
+  single layouts swing by up to two tiers (one +5 run was slower than its Gamma run), so trust the damage figures over these. Nothing was tuned.
 - Nothing was tuned. The owner keeps the ten-tier ladder for now (22 Dec 2026). **Still open:** Overload shares `OVERLOAD_HP_BASE` and its caches sit at 25, 50 and 100; it has no clock and was not measured.
 
 ### Balance pass (step 105, P1): Very Hard opens

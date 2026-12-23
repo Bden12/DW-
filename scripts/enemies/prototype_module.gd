@@ -130,7 +130,7 @@ func strike() -> bool:
 	if broken:
 		return false
 	hits += 1
-	Sfx.play("hit_blunt", global_position, -6.0, 1.5)
+	Sfx.play("strike_metal", global_position, -6.0)
 	if hits >= HITS:
 		break_off()
 		return true

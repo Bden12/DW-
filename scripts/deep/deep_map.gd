@@ -7,6 +7,7 @@ extends RefCounted
 ## A map: {"rows", "origin", "way": Array[Vector2], "stops": Array[Vector2], "stead", "door", "arrive": Vector2, "line": the
 ##  row you cross to start the clock, "marrow": Vector2, "pools", "pieces" (as DeepSections, for the whole map), "lit": Array[Vector2] (waylamps
 ##  already burning), "chests": Array[Vector2] (caches), "lurks": [[column, row, half-width m, fight index]],
+##  "hall": Vector2 (its middle; only the Lode Warden's, step 435: it takes the lampstead's place),
 ##  "end_chest", "portal": Vector2, "sections": Array[String], "seed": int, "depth": int (not on the first)}. All in map units (see DeepSections).
 
 const POCKETS := "dk"           # dark ground off the road: richer seams
@@ -65,6 +66,61 @@ static func first() -> Dictionary:
 			["glowmoss", 6.4, 14.2, 0, 1.2], ["glowmoss", 10.7, 12.4, 60, 1.1], ["glowmoss", 7.3, 10.3, 10, 1.3], ["glowmoss", 11.6, 1.5, 0, 1.2],
 			["glowmoss", 7.4, 5.6, 90, 1.0], ["glowmoss", 12.4, 14.25, 40, 1.0], ["glowmoss", 5.7, 9.4, 0, 1.4],
 		],
+	}
+
+
+## The Drowned Gate (step 441, GDD 20): depth 12, hand-made. South to north: a stop on the way up; the court, where the doors shut the
+## road; a stop behind them; the Lode Warden's hall (step 435), a doorway in its south wall. The three lamps that hold the doors: one in
+## the court, one past the geysers to the west, one under the falling rock to the east. Three caches behind cracked seams.
+## Its own keys: "gate": {"at": the doors' middle, "stop": which stop halts before them, "lamps": Array[Vector2]}, "hazards": [[what,
+## column, row, turn (deg), offset (s)]], and each lurk's fifth entry names the gate lamp whose lighting wakes it (none: you do).
+static func gate() -> Dictionary:
+	return {
+		"rows": [
+			"#########################",
+			"########LLLLLLL##########",
+			"########LLLLLLL##########",
+			"########LLLLLLL##########",
+			"########LLLLLLL##########",
+			"########LLLLLLL##########",
+			"########LLLLLLL##########",
+			"###########.#############",
+			"##########...#####dddd###",
+			"##########...#####dddd###",
+			"##########...##kk#dddd###",
+			"###kkk####GG###kk#dss####",
+			"###kkk##ppppppp#c#ss#####",
+			"####c###pppppppssss######",
+			"####ssssppppppp##########",
+			"###ss###ppppppp##########",
+			"###ss#kk##...############",
+			"##ddd##c##..#############",
+			"##ddd##ss...#############",
+			"##ddd####..##############",
+			"##########AA#############",
+			"##########AA#############",
+			"#########################",
+		],
+		"origin": 11, "seed": 435, "sections": ["gate"], "depth": 12,
+		"way": [Vector2(10.75, 20.6), Vector2(10.55, 19.5), Vector2(10.4, 18.5), Vector2(10.9, 17.3), Vector2(11.4, 16.3), Vector2(11.1, 14.8), Vector2(11.0, 13.3),
+			Vector2(11.0, 11.6), Vector2(11.2, 10.3), Vector2(11.5, 9.1), Vector2(11.5, 7.7), Vector2(11.3, 6.9), Vector2(9.6, 6.4)],
+		"stops": [Vector2(10.4, 18.4), Vector2(11.0, 13.3), Vector2(11.5, 9.1)], "stead": Vector2(9.4, 6.35), "hall": Vector2(11.5, 4.0),
+		"gate": {"at": Vector2(11.0, 11.8), "stop": 1, "lamps": [Vector2(14.2, 12.75), Vector2(3.4, 18.7), Vector2(20.3, 8.8)]},
+		"door": Vector2(11.0, 21.85), "arrive": Vector2(11.35, 21.05), "line": 20.2, "marrow": Vector2(11.6, 20.5),
+		"chests": [Vector2(4.5, 11.75), Vector2(16.0, 10.75), Vector2(6.8, 16.45)], "end_chest": Vector2(10.4, 3.4), "portal": Vector2(12.6, 3.4),
+		"lurks": [[4.0, 17.4, 5.0, 1], [20.0, 9.4, 11.0, 4, 2]], "lit": [Vector2(11.75, 17.45)],
+		"hazards": [["geyser", 6.75, 14.55, 0, 0.0], ["geyser", 5.05, 14.4, 0, 1.1], ["geyser", 3.85, 15.75, 0, 2.2], ["geyser", 3.4, 17.05, 0, 0.6],
+			["rocks", 16.9, 13.5, 0, 0.0], ["rocks", 18.75, 12.75, 90, 1.6], ["rocks", 18.9, 11.3, 0, 3.0], ["spores", 19.2, 10.3, 0, 0.0]],
+		"pools": [],
+		"pieces": [["frame", 11.0, 20.1, 0, 1.75], ["stores", 10.06, 20.9, 90, 1.0], ["lamp_bench", 11.94, 20.5, -90, 1.0],
+			["crook_lamp", 11.75, 17.45, 200, 1.0], ["crook_lamp", 7.35, 14.2, 160, 1.0], ["crook_lamp", 3.2, 16.4, 90, 1.0],
+			["crook_lamp", 15.4, 13.15, 160, 1.0], ["crook_lamp", 19.75, 11.8, -90, 1.0], ["crook_lamp", 12.75, 8.3, -120, 1.0],
+			["hoist", 9.0, 15.3, 24, 1.0], ["column", 13.6, 15.2, 20, 1.0], ["column", 8.9, 12.9, 0, 1.0], ["cart_wreck", 12.5, 15.3, 30, 1.0],
+			["ribs", 10.3, 9.4, 60, 1.0], ["ribs", 20.9, 10.6, -30, 1.1], ["cart", 9.4, 18.3, 70, 1.0], ["tools", 13.2, 12.06, 0, 1.0],
+			["seam_cracked", 4.5, 13.2, 0, 1.0], ["seam_cracked", 16.5, 12.2, 0, 1.0], ["seam_cracked", 7.5, 17.2, 0, 1.0],
+			["seam_b", 2.06, 18.2, 90, 1.2], ["seam_a", 4.94, 18.6, -90, 1.1], ["seam_b", 19.4, 8.06, 0, 1.2], ["seam_c", 21.94, 9.6, -90, 1.0],
+			["seam_a", 8.06, 14.0, 90, 1.0], ["seam_a", 10.06, 8.7, 90, 1.0],
+			["glowmoss", 4.7, 19.4, 0, 1.2], ["glowmoss", 21.5, 10.4, 40, 1.2], ["glowmoss", 14.5, 14.7, 0, 1.1], ["glowmoss", 5.6, 12.4, 10, 1.0]],
 	}
 
 

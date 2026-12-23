@@ -27,6 +27,7 @@ tools/sh/bench.sh crowd,dungeon out=/tmp/after.json   # just the scenarios the c
   - `flock` (a Gullrake flock of 7 and a Brinecrab, awake: many cheap bodies at once; step 39)
   - `dungeon` (a sealed ambush room)
   - `boss` (the boss arena)
+  - `siege1|2|3` (last wave with tier 2 wards) and `siegeN_heart` (step 429); by name only `siegeN_bare`, `siegeN_yard`; options `prim`, `nospores`; compare sieges with Godot's `--fixed-fps 60`, or the walkers are counted at different moments
 - Each scenario: teleport, settle, warm up (`warmup=`, default 30 here), then sample `frames=` frames (default 120 here, 600 on a real machine) while the camera circles the player once.
 - Run one benchmark at a time (memory), and not alongside renders or the smoke run. Run it in the background: `tools/sh/bench.sh > /tmp/b.txt 2>&1 &`.
 - The table is printed and the JSON is written. Each scenario has fps avg and 1% low, frame ms p50/p95/p99/max, GPU ms, render CPU ms, script (process) and physics ms, and draw calls, objects and triangles (avg and max). The header also has the adapter, resolution, VRAM, node count and settings.

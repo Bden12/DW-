@@ -41,7 +41,7 @@ func _setup() -> void:
 		i += 1
 	inv.add_gear(GearItem.of_armor(SliceContent.armor("Bark Plate", Enums.Grade.BETA), Enums.Rarity.EPIC, 1))
 	for f in [ChipDef.Family.WARD, ChipDef.Family.POWER, ChipDef.Family.KEEN]:
-		for gr in 3:
+		for gr in Tuning.CHIP_GRADES:
 			inv.add_chip(ChipDef.make(f, gr))
 	Sapstones.add(p, 0, 3)
 	var w: GearItem = inv.gear[0]
@@ -89,9 +89,13 @@ func _setup() -> void:
 		["elements", func():
 			GameMenus.open_shardkeeper(m, player)
 			m.push("Element trees", func(): return ElementTreesPage.list_page(m, player))],
-		["fusion", func():
+		["chipup", func():
 			GameMenus.open_shardkeeper(m, player)
-			m.push("Fuse chips", func(): return GameMenus._chip_upgrade_page(m, player))],
+			m.push("Upgrade chips", func(): return GameMenus._chip_upgrade_page(m, player))],
+		["chiplevels", func():
+			player.progress.chip_attempts = {8: 3}
+			GameMenus.open_shardkeeper(m, player)
+			m.push("Raise Delta chips", func(): return GameMenus._chip_level_page(m, player, null))],
 		["evolution", func(): GameMenus.open_evolution(m, player, arena.evolutions)],
 		["forge", func(): GameMenus.open_forge(m, player)],
 		["blightwell", func(): GameMenus.open_corruption(m, player)],

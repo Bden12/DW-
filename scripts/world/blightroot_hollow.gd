@@ -286,7 +286,7 @@ func _build() -> void:
 		[{"kind": "Gloam Matriarch", "count": 1, "at": GloamMatriarch.START, "variant": Enums.Variant.NORMAL}],
 	], "boss")
 	matriarch_room.level_bonus = 3
-	_build_mere(layout.room_center("M"))
+	build_mere(self, layout.room_center("M"))
 	_build_courses()
 	_build_valves()
 	_build_vat()
@@ -318,12 +318,12 @@ func open_portal() -> ReturnPortal:
 
 
 ## The Matriarch's arena: four root pillars (they stop her tongue and shots) and lily islands where
-## the Bloom's spores open (GloamMatriarch.pillar_points / spore_points).
-func _build_mere(c: Vector3) -> void:
+## the Bloom's spores open (GloamMatriarch.pillar_points / spore_points). A Fault's hall is given the same (FaultDungeon).
+static func build_mere(host: Node, c: Vector3) -> void:
 	var wall_mat := EnvMaterials.stone_wall(DRESSING.wall, DRESSING.moss, DRESSING.vein, GloamMatriarch.PILLAR_SIZE.y, 0.06, 1)
 	var pts := GloamMatriarch.pillar_points(c)
 	for k in pts.size():   # step 391: she can haul one down on herself (RootPillar)
-		add_child(RootPillar.make(pts[k], GloamMatriarch.PILLAR_SIZE, k, wall_mat, Color(0.3, 0.22, 0.13)))
+		host.add_child(RootPillar.make(pts[k], GloamMatriarch.PILLAR_SIZE, k, wall_mat, Color(0.3, 0.22, 0.13)))
 	# The islands are lily pads (step 188: the jump courses' pad mesh, round, not a flat green disc).
 	var i := 0
 	for p in GloamMatriarch.spore_points(c):
@@ -332,7 +332,7 @@ func _build_mere(c: Vector3) -> void:
 		mi.material_override = JumpPlatform.pad_material()
 		mi.position = p + Vector3(0, 0.04, 0)
 		mi.rotation.y = i * 1.3
-		add_child(mi)
+		host.add_child(mi)
 		i += 1
 
 

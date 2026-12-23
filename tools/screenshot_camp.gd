@@ -16,6 +16,7 @@ extends SceneTree
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   fault  — the Aether Fault gate's page (step 401)
+##   weekly — this week's Fault (step 439)
 ##   overload — Overload's level page (step 400)
 ##   portal — the Realm Portal in the middle of the plaza, its region menu open
 ##   plaza  — where you arrive: the Realm Portal ahead (step 49)
@@ -28,6 +29,8 @@ extends SceneTree
 ##   masteries — the same page, the card scrolled to its end (step 368)
 ##   baglist / bagtype — a full bag, cursor on the last row / sorted by Type under group headers (step 361)
 ##   bagchips — the chip picker in groups (step 361)
+##   chiplevels / chiptry — Delta chips' levels: the list, and one chip's attempts (step 436)
+##   chipup — the Shardkeeper's chip upgrades, a Gamma Rend ready for Delta (step 433)
 ##   lootfilter — the loot filter page: rule sentence and bag preview (step 372)
 ##   tree   — step 255: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
 ##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
@@ -122,6 +125,31 @@ func _process(_delta: float) -> bool:
 				player.global_position = FrontierCamp.SPAWN
 				player.rotation.y = 0.0
 				GameMenus.open_realm_portal(arena.menu, player, arena)
+			"chiplevels", "chiptry":
+				p.overload_open = true
+				p.chip_attempts = {3: 2, 6: 1, 8: 4}
+				var worn := ChipDef.make(ChipDef.Family.POWER, 3)
+				worn.level = 3
+				var lw := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.OMEGA), Enums.Rarity.MYTHIC, 4, 1.1)
+				lw.socket(worn, 0)
+				p.inventory.add_gear(lw)
+				p.equipment.weapon = lw
+				var top := ChipDef.make(ChipDef.Family.KEEN, 3)
+				top.level = 5
+				p.inventory.add_chip(top)
+				p.inventory.add_chip(ChipDef.make(ChipDef.Family.TRIGGER, 3, Enums.Element.NEUTRAL, &"rend"), 2)
+				GameMenus.open_shardkeeper(arena.menu, player)
+				arena.menu.push("Raise Delta chips", func(): return GameMenus._chip_level_page(arena.menu, player, null))
+				if view == "chiptry":
+					arena.menu.push("Raise a chip", func(): return GameMenus._chip_attempt_page(arena.menu, player, null, {"gear": lw, "slot": 0}))
+			"chipup":
+				p.overload_open = true
+				p.shards_carried = 24000
+				p.inventory.add_chip(ChipDef.make(ChipDef.Family.TRIGGER, 2, Enums.Element.NEUTRAL, &"rend"), 3)
+				p.inventory.add_chip(ChipDef.make(ChipDef.Family.TRIGGER, 3, Enums.Element.NEUTRAL, &"mark"))
+				p.inventory.add_chip(ChipDef.make(ChipDef.Family.KEEN, 1), 2)
+				GameMenus.open_shardkeeper(arena.menu, player)
+				arena.menu.push("Upgrade chips", func(): return GameMenus._chip_upgrade_page(arena.menu, player))
 			"menu":
 				var inv := p.inventory
 				inv.add_chip(ChipDef.make(ChipDef.Family.POWER), 2)
@@ -386,6 +414,13 @@ func _process(_delta: float) -> bool:
 				var m: MenuScreen = arena.menu
 				GameMenus.open_modes(m, player, arena)
 				m._focus_later.call_deferred(m._list.get_child(1))
+			"weekly":
+				p.overload_open = true
+				p.fault_key = 9
+				p.fault_weeks = {2972: {"tier": 7, "time": 512.0, "level": 99, "form": "pyrefang", "family": "Longblade"}}
+				FaultWeekly.forced_week = 2972
+				GameMenus.open_fault(arena.menu, player, arena)
+				arena.menu.push("This week's Fault", func(): return GameMenus._weekly_page(arena.menu, player, arena, {"tier": 9}))
 			"fault":   # step 401: the Fault gate's page
 				p.overload_open = true
 				p.fault_key = 9

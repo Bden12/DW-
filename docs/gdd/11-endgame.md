@@ -86,7 +86,12 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 - Ascended weapons get cracked-crystal veins in their power's colour, never red (step 419, `ModelLibrary.VEIN_COLORS`; art README §7).
 - Armor that ascends gains an epithet but keeps its base name. List rows show the short form ("Oathblade Gamma +10, the Stormcaller"); the card has the full name.
 
-**Next, planned:** Delta chips and empowerment, more Wardens and the weekly Fault: [PLAN-faults-2.md](../PLAN-faults-2.md).
+**The weekly Fault** (step 439, `FaultWeekly`): one a week, Monday 00:00 UTC, drawn from the week's number and every dungeon, cleared or not. Its fights come from
+`AmbushRoom.fight_seed`, so two players at one tier meet the same enemies, Elites, affinities and traits; spawn points and enemy moves stay live. You pick the tier, up to
+your key, as often as you like. The first timed close pays 3 chip attempts on top of the usual one and a Blightseed of your choice (`seed_picks`, taken at the Blightwell).
+`fault_weeks` keeps the best of the last ten weeks. Raise `FaultWeekly.RULES` when a change to rooms, waves or Wardens would alter a week.
+
+**Next, planned:** run codes and a records page: [PLAN-faults-2.md](../PLAN-faults-2.md).
 
 ## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,
@@ -112,15 +117,16 @@ Overload (the Zenith Sovereign on Nightmare).
   `FaultDungeon` (a `DungeonBase` on Nightmare with the tier as its Overload level), `FaultGate`;
   `TestArena.enter_fault`, `GameMenus._fault_page`, `Tuning.FAULT_*`. Checks: `tests/unit/test_step401.gd`,
   `tools/fault_check.gd`; view: `screenshot_fault`.
-- **Not built:** everything under Leaderboard, most of Chase layers, the Matriarch and Solarch as Wardens, the Moonwell Sanctum's and the Orrery
+- **Not built:** everything under Leaderboard, most of Chase layers, the Moonwell Sanctum's and the Orrery
   Citadel's rooms, keys from the Deep. Step 407 measured how high builds get on these numbers
   (GDD 09); whether 11 minutes, six rooms and the fall costs feel right is for a playtest.
 
-**Wardens** (steps 425-426, `FaultWardens`): the Spire Leviathan, Specimen Zero and the Astrarch, each in a hall of its own size. The seed
+**Wardens** (steps 425-426 and 432, `FaultWardens`): the Spire Leviathan, Gloam Matriarch, Specimen Zero, Solarch and Astrarch, each in a hall of its own size. The seed
 draws one among the dungeons you have cleared, never the last one again; the panel names it from the start. Each brings its own core, unique relics
 and Blightseeds, never a seal, a story flag or a first-clear bonus (`TestArena._pay_warden`). Against the clock, Zero comes without its elite gates
-and a Royal's phases need one move instead of two (`Tuning.FAULT_HOLD_MOVES`). HP shares (Zero 0.88, Astrarch 0.28 of their own) make the fights
-equally long: measured medians 62-78 s (`fault_ceiling.py set=wardens`). The new ones start in phase 2; only the Leviathan also has the borrowed fury.
+and a Royal's phases need one move instead of two (`Tuning.FAULT_HOLD_MOVES`). HP shares (Matriarch 0.78, Zero 0.88, Solarch 0.33, Astrarch 0.28 of
+their own) make the fights about equally long: measured medians 56-78 s (`fault_ceiling.py set=wardens`). Every one can start in phase 2; the Leviathan and the
+Matriarch also have the borrowed fury. The sun-court is `SunCourt`, the mere `BlightrootHollow.build_mere`, the star floor `StarMap`.
 
 **Where it sits** (owner: "Fault is the one ladder" + "the Deep is ranked too"):
 - **Aether Faults** are the fast, competitive endless: the main ranked ladder.
@@ -166,7 +172,7 @@ equally long: measured medians 62-78 s (`fault_ceiling.py set=wardens`). The new
   not give the Pure Cut back (`PureCut`).
 - The dream item stacks every layer, each from a different activity:
   "Pure-cut Prime Oathblade Omega +10, *the Stormcaller*" (boss drop → Fault tier → Forge → Blightseed).
-- **Chip empowerment**: each timed Fault clear gives one attempt to raise a Delta chip's level; the
+- **Chip empowerment** (built, step 436, GDD 06): each timed Fault clear gives one attempt to raise a Delta chip's level; the
   chance falls as the chip's level passes the tier cleared. A reason to push when loot is dry. Relics
   stay untiered (step 153).
 - **Prismatic forms**: evolving after a high-tier clear has a small chance of a rare alternate-colour
@@ -174,7 +180,7 @@ equally long: measured medians 62-78 s (`fault_ceiling.py set=wardens`). The new
 - **Camp trophies**: boss trophies, tier banners and the Hall of Records grow in the camp.
 
 **Not chosen (for now):** Attunement points past the level cap and seasons. Without some player
-scaling past gear, the ×1.18^N curve gives a hard ceiling: **about tier 10** for a finished build, measured in step 407
+scaling past gear, the ×1.18^N curve gives a hard ceiling: **about tier 10** for a finished build, measured in step 407 (about one more with every chip at Delta +5, step 436)
 ([GDD 09](09-world-dungeons.md) "The Aether Fault ceiling"); the guess was 40.
 
 **Rules:** stats stay % shares (GDD 22), no set multipliers; Mythic uniques change how a weapon plays
@@ -190,4 +196,4 @@ co-op runs [their own records, never on the solo board].
 - **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.
 - **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is built (step 169; at the Blightwell since step 398, GDD 06); full corruption (above) is built (steps 405-406).
-- **Delta-grade chips**: from the Shardkeeper with Very Hard materials.
+- **Delta-grade chips**: built in step 433 (GDD 06).

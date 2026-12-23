@@ -18,6 +18,10 @@ const POOLS := {
 	&"solarch": [&"slash", &"force"],
 	&"lunarch": [&"pierce", &"blast", &"armor"],
 	&"astrarch": [&"blunt", &"crush", &"armor"],
+	&"tolmarrow": [&"blunt", &"crush", &"armor"],   # step 427
+	&"lode_warden": [&"blunt", &"force", &"armor"],   # step 435
+	&"bellwether": [&"slash", &"force", &"armor"],   # step 434
+	&"klaxon": [&"blunt", &"shot", &"armor"],   # step 438
 	&"zenith_sovereign": [&"force", &"blast", &"relic"],
 }
 

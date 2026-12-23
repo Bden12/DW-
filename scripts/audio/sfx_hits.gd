@@ -29,7 +29,7 @@ const LENGTHS := {
 ## What each enemy kind is made of (the layer under the weapon's own sound).
 const MATERIAL := {
 	"Rustcarapace": "shell", "Sluiceguard": "shell", "Thornwarden": "earth", "SpireLeviathan": "earth", "Spire Leviathan": "earth", "Gloam Matriarch": "earth",
-	"Siltmaw": "earth", "Hexlantern": "spirit", "Rootstalker": "earth",
+	"Siltmaw": "earth", "Lode Warden": "earth", "Hexlantern": "spirit", "Rootstalker": "earth",
 }
 
 
@@ -48,6 +48,40 @@ static func fire_sound(family: String) -> String:
 static func blast_sound(family: String) -> String:
 	var n := "blast_" + family.to_lower()
 	return n if SfxSynth.SOUNDS.has(n) else "blast"
+
+
+## A gun's round arriving. It sits under the report and the blast, so it plays quieter than a blade
+## or fist landing, which is the lead itself (step 412).
+const SHOT_HIT_DB := {"hit_handcannon": -4.0, "hit_rifle": -4.0, "hit_scattergun": -4.0,
+	"hit_launcher": -6.0, "hit_lobber": -6.0, "hit_burner": -5.0}
+
+
+static func is_shot_hit(p_name: String) -> bool:
+	return SHOT_HIT_DB.has(p_name)
+
+
+static func hit_db(p_name: String) -> float:
+	return SHOT_HIT_DB.get(p_name, -2.0)
+
+
+## A spell landing sounds like its element; one without an element is the plain bolt (step 412).
+static func spell_sound(element: Enums.Element) -> String:
+	match element:
+		Enums.Element.FIRE: return "hit_spell_fire"
+		Enums.Element.WATER: return "hit_spell_water"
+		Enums.Element.THUNDER: return "hit_spell_thunder"
+		Enums.Element.DARK: return "hit_spell_dark"
+		Enums.Element.GROUND: return "hit_spell_ground"
+	return "hit_shot"
+
+
+static func is_spell_hit(p_name: String) -> bool:
+	return p_name == "hit_shot" or p_name.begins_with("hit_spell_")
+
+
+## The material layer's volume: up front for melee (what you hit should tell), under a round or a spell.
+static func material_db(p_name: String) -> float:
+	return -7.0 if is_shot_hit(p_name) or is_spell_hit(p_name) else -5.0
 
 
 ## How a combo builds (fighting games: a combo should climb, not repeat). Round 3: a musical

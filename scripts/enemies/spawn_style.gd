@@ -40,6 +40,8 @@ const STREAM_GAP := 0.3
 ## It comes out within this of its spot, as far from players as it can.
 const FREE := 1.0
 const PLAYER_CLEAR := 0.9
+const FAR_FREE := 3   # times FREE, when nothing nearer is open ground
+const BODY := 0.4     # the open space a body needs round it
 ## A burrow bursting under you: a share of max HP and a shove aside.
 const BUMP_SHARE := 0.04
 const BUMP_SPEED := 7.0
@@ -441,7 +443,7 @@ func strike() -> bool:
 	if _phase != Phase.WAIT:
 		return false
 	_struck = true
-	Sfx.play("hit_blunt", global_position + Vector3(0, 0.6, 0), -6.0, 1.4)
+	Sfx.play("strike_wood", global_position + Vector3(0, 0.6, 0), -6.0)
 	_wake()
 	return true
 
@@ -552,20 +554,82 @@ func _come_out(want: Vector3) -> void:
 	emerged.emit(e)
 
 
-## Within FREE of `want`, as clear of players as it can be (never inside one).
+## Within FREE of `want`, as clear of players as it can be (never inside one), and on open ground: step 443, beside a
+## corridor's wall a spot a metre aside lay inside the wall, and the enemy was pushed out of the world and fell for ever.
+## Only where nothing within FREE will do does it look further (up to FAR_FREE).
 func _free_spot(want: Vector3) -> Vector3:
-	if _clearance(want) >= PLAYER_CLEAR:
+	if _clearance(want) >= PLAYER_CLEAR and standable(want):
 		return want
 	var best := want
-	var best_d := _clearance(want)
+	var best_d := -1.0
+	for seen in [true, false]:   # on the players' side of any wall first
+		for r in range(1, FAR_FREE + 1):
+			for i in 12:
+				var a := TAU * i / 12.0
+				var p := want + Vector3(cos(a), 0, sin(a)) * FREE * r
+				var d := _clearance(p)
+				if d > best_d and standable(p) and (not seen or _in_sight(p)):
+					best_d = d
+					best = p
+			if best_d >= 0.0:
+				return best
+	# No open ground anywhere near (a scene without a floor): only keep clear of the players.
+	best_d = _clearance(want)
+	if best_d >= PLAYER_CLEAR:
+		return want
 	for i in 12:
 		var a := TAU * i / 12.0
 		var p := want + Vector3(cos(a), 0, sin(a)) * FREE
-		var d := _clearance(p)
-		if d > best_d:
-			best_d = d
+		if _clearance(p) > best_d:
+			best_d = _clearance(p)
 			best = p
 	return best
+
+
+## True where a body can stand: ground just below, and no wall, pillar or prop in the way (people, enemies and this
+## emergence's own prop don't count).
+func standable(at: Vector3) -> bool:
+	if not is_inside_tree():
+		return true
+	var p := Vector3(at.x, ground_y(get_parent(), at), at.z)
+	var space := get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p - Vector3(0, 1.0, 0))
+	ray.exclude = _bodies()
+	if space.intersect_ray(ray).is_empty():
+		return false
+	var body := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = BODY
+	body.shape = ball
+	body.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
+	body.exclude = ray.exclude
+	return space.intersect_shape(body, 1).is_empty()
+
+
+## No wall between the spot and the nearest player (so nothing comes out in the corridor next door).
+func _in_sight(at: Vector3) -> bool:
+	var near: Node3D = null
+	for pl in get_tree().get_nodes_in_group("players"):
+		if not pl.is_dead() and (near == null or at.distance_to(pl.global_position) < at.distance_to(near.global_position)):
+			near = pl
+	if near == null:
+		return true
+	var ray := PhysicsRayQueryParameters3D.create(near.global_position + Vector3(0, 1.0, 0),
+		Vector3(at.x, near.global_position.y + 1.0, at.z))
+	ray.exclude = _bodies()
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Everyone's bodies, and this emergence's own prop: none of them is ground or wall.
+func _bodies() -> Array[RID]:
+	var out: Array[RID] = []
+	for group in ["players", "enemies"]:
+		for c in get_tree().get_nodes_in_group(group):
+			if c is CollisionObject3D:
+				out.append(c.get_rid())
+	for c in find_children("*", "CollisionObject3D", true, false):
+		out.append((c as CollisionObject3D).get_rid())
+	return out
 
 
 func _clearance(p: Vector3) -> float:

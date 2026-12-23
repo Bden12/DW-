@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"lode_warden", &"klaxon"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -282,6 +282,18 @@ const HIDES := {
 	&"astrarch": {
 		"main": [Color("7f93b8"), FUR, 0.6, 0.9, 0.0], "belly": [Color("f4f1e8"), FUR, 0.5, 0.9, 0.0], "dark": [Color("2c3856"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("f0d890"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"bellwether": {
+		"main": [null, FUR, 0.9, 0.95, 0.0], "belly": [Color("5c4a3e"), FUR, 0.8, 0.9, 0.0], "dark": [Color("33302a"), FUR, 0.7, 0.9, 0.0],
+		"accent": [Color("cdbb8c"), Vector3(6.0, 2.0, 6.0), 0.9, 0.7, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
+		"claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"klaxon": {
+		"main": [null, Vector3.ONE * 3.0, 0.8, 0.5, 0.4], "belly": [Color("85827c"), Vector3.ONE * 4.0, 0.7, 0.6, 0.3], "dark": [Color("474c57"), Vector3.ONE * 5.0, 0.6, 0.55, 0.35],
+		"accent": [Color("a06c3c"), Vector3.ONE * 4.0, 0.6, 0.4, 0.5], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
+		"claw": [Color("8f9296"), Vector3.ONE * 5.0, 0.4, 0.35, 0.5]},
+	&"tolmarrow": {
+		"main": [Color("5f8578"), Vector3(3.0, 1.4, 3.0), 0.9, 0.55, 0.35], "belly": [Color("8c7f74"), Vector3.ONE * 5.0, 0.9, 0.85, 0.0],
+		"dark": [Color("2c383c"), Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "accent": [Color("b08a4a"), Vector3.ONE * 4.0, 0.6, 0.35, 0.75],
+		"metal": [Color("6f5a3e"), Vector3(7.0, 1.5, 7.0), 1.1, 0.95, 0.0], "claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"lunarch": {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("3a3468"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
@@ -350,6 +362,10 @@ const HIDES := {
 		"main": [null, Vector3.ONE * 2.5, 0.7, 0.42, 0.25], "belly": [Color("9a6a42"), Vector3(6.0, 6.0, 6.0), 0.7, 0.85, 0.0],
 		"dark": [Color("40352c"), Vector3.ONE * 4.0, 0.8, 0.7, 0.0], "accent": [Color("c2a878"), Vector3.ONE * 4.0, 0.5, 0.5, 0.0],
 		"metal": [Color("c08a44"), Vector3.ONE * 5.0, 0.5, 0.4, 0.6], "claw": [Color("e2d2ac"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"lode_warden": {
+		"main": [null, Vector3(6.0, 6.0, 3.0), 0.8, 0.6, 0.0], "belly": [Color("c79a92"), Vector3.ONE * 5.0, 0.5, 0.45, 0.0],
+		"dark": [Color("3a322e"), CLOTH, 1.0, 0.95, 0.0], "accent": [Color("34363c"), Vector3.ONE * 2.5, 0.3, 0.38, 0.2],
+		"metal": [Color("6b5a4c"), Vector3.ONE * 5.0, 0.9, 0.6, 0.55], "claw": [Color("e6d8b6"), Vector3.ONE * 4.0, 0.4, 0.45, 0.0]},
 }
 const HIDE_HEADROOM := 0.52   # kit.py HIDE_HEADROOM (0.8) times the paint's and the mottle texture's average, divided out here
 
@@ -961,6 +977,36 @@ func _r_glimmerwick() -> void:
 		hand(p, Vector3(0.16 * s, -0.5, -0.4), s))
 
 
+## The Lode Warden (step 428, GDD 20): the Drowned Gate's boss. A blind burrower, half mole and half pangolin, low and very
+## wide: digging forelimbs out to the sides (arms), short hind legs, a plated tail. On its back the lode, a crag of magnetite
+## with the great lamps it swallowed ("crown_lode", "sac_lamps") and the mine's iron stuck to it ("array_iron"); round its
+## snout a star of feelers ("mane_star") it finds you with. The game scales it up.
+func _r_lode_warden() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.46, 0.52, 0.72), "legs", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.4, 0.5, 0.52), Vector3(0.04 * s, 0.0, 0.0), dark)
+		part(p, "ball", Vector3(0.28, 0.14, 0.42), Vector3(0.1 * s, -0.44, -0.12), belly))
+	var h := hips_at(0.78)
+	part(h, "ball", Vector3(1.75, 1.2, 1.5), Vector3(0, 0.1, -0.32), main)
+	part(h, "ball", Vector3(1.25, 0.95, 1.5), Vector3(0, 0.0, 0.45), main)
+	part(h, "cone", Vector3(0.9, 0.7, 0.9), Vector3(0, 0.85, -0.1), accent)
+	part(h, "ball", Vector3(0.36, 0.36, 0.36), Vector3(0, 0.85, 0.25), glow)
+	var hd := pivot(h, Vector3(0, -0.06, -0.98), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.8, 0.5, 0.9), Vector3(0, 0, -0.2), main)
+	part(hd, "ball", Vector3(0.55, 0.55, 0.16), Vector3(0, -0.06, -0.68), belly)
+	pair(hd, "ball", Vector3(0.05, 0.04, 0.04), Vector3(0.27, 0.12, -0.36), eye)
+	limbs(h, Vector3(0.7, 0.0, -0.52), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.4, 0.7, 0.4), Vector3(0.2 * s, -0.12, -0.1), dark, Vector3(-20, 0, 55 * s))
+		part(p, "ball", Vector3(0.5, 0.2, 0.56), Vector3(0.46 * s, -0.58, -0.36), belly)
+		hand(p, Vector3(0.46 * s, -0.6, -0.5), s))
+	var t0 := pivot(h, Vector3(0, -0.06, 1.08))
+	part(t0, "ball", Vector3(0.75, 0.42, 0.8), Vector3(0, -0.02, 0.24), main)
+	var t1 := pivot(t0, Vector3(0, -0.1, 0.56))
+	part(t1, "ball", Vector3(0.46, 0.24, 0.8), Vector3(0, -0.05, 0.3), main)
+	model.tail.assign([t0, t1])
+
+
 ## Stormwing — thunder flyer; slate beak, lightning-edged wings, tail streamers.
 func _r_stormwing() -> void:
 	model.flyer = true
@@ -1412,6 +1458,100 @@ func _r_tidemoth() -> void:
 ## goes dark when the crown breaks). Without the mesh the boss draws a ring of spikes itself.
 func _r_astrarch() -> void:
 	_r_starstag()
+
+
+## Tolmarrow (step 427) — the Drowned Bell: a hermit crab on six long legs under a piece of a great bronze bell (Hips; the part
+## named "bellpiece" is the lip plate that breaks off), a shield-broad crusher claw (arm 0) and a small one. Drawn x Knellborn.model_scale().
+func _r_tolmarrow() -> void:
+	for z in [-0.42, 0.0, 0.42]:
+		for side in [1.0, -1.0]:
+			var p := pivot(model, Vector3(0.5 * side, 0.55, z))
+			part(p, "pill", Vector3(0.16, 0.5, 0.16), Vector3(0.22 * side, 0.08, 0), dark, Vector3(0, 0, 60 * side))
+			part(p, "pill", Vector3(0.12, 0.7, 0.12), Vector3(0.5 * side, -0.2, 0), dark, Vector3(0, 0, -12 * side))
+			model.legs.append(p)
+	var h := hips_at(0.7)
+	part(h, "cyl", Vector3(1.7, 0.9, 1.7), Vector3(0, 0.45, 0.1), main)
+	part(h, "ball", Vector3(1.5, 1.0, 1.5), Vector3(0, 0.95, 0.1), main)
+	part(h, "ball", Vector3(1.0, 0.4, 1.0), Vector3(0, -0.05, 0), belly)
+	part(h, "cyl", Vector3(1.85, 0.12, 1.85), Vector3(0, 0.05, 0.1), accent)
+	var hd := pivot(h, Vector3(0, -0.02, -0.78), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.5, 0.3, 0.3), Vector3(0, 0, -0.02), dark)
+	eyes(hd, 0.06, Vector3(0.16, 0.26, -0.14), Vector3(0.4, 0.05, -1.0), 0.35, dark)
+	limbs(h, Vector3(0.58, -0.05, -0.6), "arms", func(p: Node3D, s: float):
+		if s > 0.0:
+			part(p, "pill", Vector3(0.22, 0.45, 0.22), Vector3(0.05, 0.0, -0.2), dark, Vector3(-60, 0, 0))
+			part(p, "ball", Vector3(0.6, 0.5, 0.75), Vector3(0.08, 0.05, -0.62), main)
+			hand(p, Vector3(0.08, 0.05, -0.7), s)
+		else:
+			part(p, "pill", Vector3(0.14, 0.4, 0.14), Vector3(0, -0.05, -0.18), dark, Vector3(-70, 0, 0))
+			part(p, "ball", Vector3(0.2, 0.17, 0.3), Vector3(0, -0.06, -0.42), main)
+		)
+
+
+## Klaxon (step 438) - the Hammer-Tail: a low scorpion of riveted iron on six legs, great pincers, its piece of the bell slung in a cradle on its back,
+## and a tail of four joints over it that ends in a sledge. "tail" and "curl" (EnemyMoves) swing it.
+func _r_klaxon() -> void:
+	for z in [-0.4, 0.1, 0.6]:
+		for side in [1.0, -1.0]:
+			var p := pivot(model, Vector3(0.5 * side, 0.6, z))
+			part(p, "pill", Vector3(0.17, 0.6, 0.17), Vector3(0.27 * side, 0.1, 0), dark, Vector3(0, 0, 62 * side))
+			part(p, "pill", Vector3(0.12, 0.85, 0.12), Vector3(0.62 * side, -0.2, 0), dark, Vector3(0, 0, -14 * side))
+			model.legs.append(p)
+	var h := hips_at(0.66)
+	part(h, "ball", Vector3(1.25, 0.6, 1.9), Vector3(0, 0.02, 0.0), main)
+	part(h, "ball", Vector3(0.95, 0.34, 1.5), Vector3(0, -0.16, 0.0), belly)
+	part(h, "cyl", Vector3(0.9, 0.62, 0.9), Vector3(0, 0.55, 0.12), accent)                          # the bell
+	var hd := pivot(h, Vector3(0, 0.06, -0.9), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.62, 0.36, 0.46), Vector3(0, 0, -0.08), main)
+	eyes(hd, 0.06, Vector3(0.18, 0.06, -0.26), Vector3(0.4, 0.05, -1.0), 0.3, dark)
+	limbs(h, Vector3(0.52, -0.02, -0.72), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.2, 0.6, 0.2), Vector3(0.16 * s, 0.0, -0.22), dark, Vector3(-80, -30 * s, 0))
+		part(p, "ball", Vector3(0.5, 0.38, 0.85), Vector3(0.24 * s, 0.02, -0.82), main)
+		hand(p, Vector3(0.2 * s, 0.02, -1.1), s))
+	var at := [Vector3(0, 0.12, 0.78), Vector3(0, 0.58, 0.55), Vector3(0, 0.75, -0.05), Vector3(0, 0.5, -0.6)]
+	var last: Node3D = h
+	for i in 4:
+		var t := pivot(last, at[i])
+		var to: Vector3 = at[i + 1] if i < 3 else Vector3(0, 0, -0.8)
+		part(t, "ball", Vector3(0.36, 0.36, 0.36), Vector3.ZERO, dark)
+		part(t, "pill", Vector3(0.26, to.length(), 0.26), to * 0.5, main, Vector3(rad_to_deg(atan2(to.z, to.y)), 0, 0))
+		if i == 3:
+			part(t, "box", Vector3(0.56, 0.86, 0.56), to, dark, Vector3(40, 0, 0))   # the sledge
+		model.tail.append(t)
+		last = t
+	model.tail_sway = 0.3
+
+
+## Bellwether (step 434) - the Rot Shepherd: a colossal ram, wool matted with root and rot over bare ribs, great curled horns, and its piece of the
+## bell hung before its chest (the part named "bellpiece" breaks off in the fight). Its forelegs are the arms. The game scales it x2.3.
+func _r_bellwether() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.36, 0.86, 0.62), "legs", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.4, 0.62, 0.52), Vector3(0.02 * s, 0.02, 0.0), main)
+		part(p, "pill", Vector3(0.15, 0.8, 0.15), Vector3(0.03 * s, -0.5, -0.02), dark)
+		part(p, "ball", Vector3(0.19, 0.14, 0.26), Vector3(0.03 * s, -0.8, -0.06), dark))
+	var h := hips_at(1.12)
+	part(h, "ball", Vector3(1.15, 1.05, 1.85), Vector3(0, 0.08, 0.0), main)
+	part(h, "ball", Vector3(0.95, 0.8, 0.8), Vector3(0, 0.36, -0.4), main)
+	part(h, "ball", Vector3(0.8, 0.5, 1.3), Vector3(0, -0.24, 0.0), belly)
+	part(h, "cyl", Vector3(0.95, 0.7, 0.95), Vector3(0, -0.42, -1.12), accent)                       # the bell
+	var hd := pivot(h, Vector3(0, 0.42, -0.98), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.44, 0.42, 0.66), Vector3(0, 0, -0.14), dark)
+	part(hd, "ball", Vector3(0.28, 0.26, 0.3), Vector3(0, -0.12, -0.42), belly)
+	eyes(hd, 0.05, Vector3(0.17, 0.05, -0.24), Vector3(0.6, 0.0, -1.0), 0.3, dark)
+	for side in [1.0, -1.0]:
+		part(hd, "ball", Vector3(0.3, 0.72, 0.72), Vector3(0.38 * side, 0.02, 0.1), accent)
+	limbs(h, Vector3(0.36, -0.1, -0.6), "arms", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.36, 0.6, 0.44), Vector3(0.0, -0.04, 0.0), main)
+		part(p, "pill", Vector3(0.15, 0.86, 0.15), Vector3(0.02 * s, -0.55, -0.02), dark)
+		part(p, "ball", Vector3(0.19, 0.14, 0.26), Vector3(0.02 * s, -0.95, -0.06), dark)
+		hand(p, Vector3(0, -0.92, -0.06), s))
+	var t0 := pivot(h, Vector3(0, 0.12, 0.92))
+	part(t0, "ball", Vector3(0.2, 0.36, 0.24), Vector3(0, -0.1, 0.08), main)
+	model.tail.assign([t0])
 
 
 ## Starstag (step 305, R4-09) — the Star guard: a tall, slender stag of pale blue-grey with a star-field

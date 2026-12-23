@@ -234,6 +234,8 @@ const FINISHED := {
 	"ascended": {"grade": 6, "rarity": 4, "tech": 2600, "asc_on": true},
 	"perfect": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true},
 	"aether": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true},
+	"delta": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3},
+	"plus5": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3, "chip_level": 5},
 }
 const FULL := {"chips": 2, "shards": 400000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}
 const FILL := {&"weapon": [&"power", &"keen", &"haste"], &"core": [&"ward", &"ward", &"ward"], &"board": [&"ward", &"ward", &"ward"]}
@@ -255,6 +257,11 @@ static func _finish(g: GearItem, slot: StringName, kit: Dictionary) -> void:
 			var chip := BuildPresets._chip([want.pop_front(), 2])
 			if g.can_socket(chip, i):
 				g.socket(chip, i)
+	if kit.has("chip"):   # step 436: every chip a Delta, and at its level
+		for i in g.chips.size():
+			if g.chips[i] != null:
+				g.chips[i] = g.chips[i].at_grade(kit.chip)
+				g.chips[i].level = kit.get("chip_level", 0)
 	g.unique = _implicit(slot, 1)
 	if kit.get("asc_on", false):
 		g.implicit = _implicit(slot, 0)

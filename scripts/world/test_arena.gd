@@ -315,6 +315,8 @@ func zone_band(m: int = -1) -> Vector2i:
 ## A region with several dungeons (region 4, step 324): which one is built next (`DungeonDef.key`: sun, moon, star,
 ## citadel). Set it before `build_dungeon` / `travel_to_region`; "" means the region's one dungeon (regions 1-3).
 var dungeon_key := ""
+## The entry level a second floor takes over from the one above (step 427, UnderTrip); 0: the player's own.
+var carry_level := 0
 
 
 ## The DungeonDef the key names in the current region (null for a one-dungeon region or no key).
@@ -521,7 +523,7 @@ func _on_interact(p: PlayerController) -> void:
 		return
 	if i is Vendor:
 		if i.vendor_id == &"shardkeeper":
-			GameMenus.open_shardkeeper(menu, p)
+			GameMenus.open_shardkeeper(menu, p, self)
 		elif i.vendor_id == &"forge":
 			GameMenus.open_forge(menu, p)
 		elif i.vendor_id == &"evolution":
@@ -554,6 +556,9 @@ func _on_gate_requested(p: PlayerController) -> void:
 		return
 	if in_fault():
 		hud.message("The Gate Disk can't open here. Leave through the way out, or from the menu.", 4.0)
+		return
+	if is_instance_valid(dungeon) and dungeon is UnderFloor:
+		hud.message("The Gate Disk can't open this deep. The way out leads to camp.", 4.0)
 		return
 	if region == &"" or not is_instance_valid(dungeon):
 		hud.message("You're already in camp.", 3.0)
@@ -745,7 +750,9 @@ func build_field() -> void:
 	var gate_stone := current_def().gate_stone
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(gate_stone)
 	var records_id := current_def().records_id
-	field.waystone.plaque = func() -> String: return Records.line(progress, records_id)
+	var lower := current_def().lower   # step 427: the floor under it, once you have cleared that too
+	field.waystone.plaque = func() -> String: return Records.line(progress, records_id) + ("\n%s: %s" % [lower.name, Records.line(progress, lower.records_id)]
+		if lower != null and progress.dungeon_records.has(lower.records_id) else "")
 	field.waystone.refresh()
 	for w in field.extra_waystones:
 		var stone := w
@@ -816,6 +823,8 @@ func build_dungeon() -> void:
 		dungeon.queue_free()
 		for e in get_tree().get_nodes_in_group("enemies"):
 			e.remove_from_group("enemies")
+	if dungeon_key == UnderTrip.KEY:
+		dungeon_key = ""   # a rebuilt region starts at its upper floor
 	build_field()
 	if current_dungeon_script() == null:   # a region whose dungeon is not built yet (field only)
 		dungeon = null
@@ -850,9 +859,12 @@ func _make_dungeon() -> void:
 	var built_band := current_def().dungeon_band_for_key(dungeon_key, dungeon.mode)
 	dungeon.zone_min = built_band.x
 	dungeon.zone_max = built_band.y
-	dungeon.entry_level = Difficulty.entry_level(progress.level, dungeon.mode)
+	dungeon.entry_level = carry_level if carry_level > 0 else Difficulty.entry_level(progress.level, dungeon.mode)
+	carry_level = 0
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
+	if dungeon is UnderFloor:
+		UnderTrip.made(self, dungeon)
 	dungeon.room_sealed.connect(_on_room_sealed)
 	dungeon.room_cleared.connect(_on_room_cleared)
 	dungeon.enemy_spawned.connect(_track_enemy)
@@ -907,7 +919,7 @@ func _make_dungeon() -> void:
 			return
 		menu.footer = Callable()
 		menu.ask(question, "", "Yes", "Not yet", func(): _place(p, at)))
-	dungeon.exit_requested.connect(ask_leave_dungeon)
+	dungeon.exit_requested.connect(func(p): UnderTrip.ask_leave(self, p) if dungeon is UnderFloor else ask_leave_dungeon(p))
 	if dungeon.events:
 		var ev_host := dungeon.events
 		ev_host.event_started.connect(func(_k, text, _at): hud.message(text, 6.0))
@@ -1285,6 +1297,8 @@ func _timer_text() -> String:
 		heading = "%s (Overload %d)" % [title, dungeon.overload]
 	if is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING:
 		var line := "%s  %s\nBest %s" % [heading, DungeonRun.format_time(dungeon.run.elapsed), best]
+		if dungeon is UnderFloor and (dungeon as UnderFloor).status_text() != "":
+			line += "\n" + (dungeon as UnderFloor).status_text()
 		if dungeon.distortion:
 			line += "\n" + dungeon.distortion.short_line()
 		return line
@@ -1504,7 +1518,11 @@ func _track_enemy(e: Enemy) -> void:
 		e.summoned.connect(_track_enemy)
 	if e.boss_rank != "":
 		hud.boss = e
-		if e is SpireLeviathan:
+		if e is Knellborn:
+			UnderTrip.track(self, e)
+		elif e is LodeWarden:
+			_track_warden(e)
+		elif e is SpireLeviathan:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
 				hud.message(
@@ -1586,6 +1604,20 @@ func _award_xp(xp: int) -> void:
 		rig.push_in()
 
 
+## Step 435: what the fight under the Drowned Gate says as it turns.
+func _track_warden(w: LodeWarden) -> void:
+	w.caught_fast.connect(func(_i): hud.message("The iron post holds it by the back! Strike while it hangs there.", 5.0), CONNECT_ONE_SHOT)
+	w.lamp_broke.connect(func(left):
+		if left == LodeWarden.LAMPS - 1:
+			hud.message("A great lamp rolls free. It holds off the Hush where it lies, and the Pull is weaker.", 6.0)
+		elif left == 0:
+			hud.message("Its back is bare: every lamp is free.", 4.0))
+	w.phase_changed.connect(func(ph):
+		_stinger(&"boss_phase")
+		hud.message("It pulls! Walk away from it, and watch for the iron off the walls." if ph == 2
+			else "It drinks every light. Stay by its glow or a lamp you broke free: the Hush has the rest.", 6.0))
+
+
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
 	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult * Difficulty.overload_xp_mult(e.overload))
@@ -1615,7 +1647,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.has_meta(&"den") and e.module_broken:   # the burst sac: a trophy
 		drop_item(e.global_position, {"type": "material", "item": Tuning.DEN_TROPHY, "name": "Den trophy",
 			"color": Color(0.75, 0.5, 0.25)})
-	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
+	var at: Vector3 = (e as Knellborn).drop_point() if e is Knellborn else (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (e as LodeWarden).drop_point() if e is LodeWarden else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
 		(e as Solarch).drop_point() if e is Solarch else (
@@ -1626,6 +1658,7 @@ func _on_enemy_died(who: Combatant) -> void:
 		_pay_warden(e, at, drops)
 	else:
 		_pay_story(e, at, drops)
+		UnderTrip.after_kill(self, e, drops, at)   # step 427: a Knellborn's purse; the stair to the second floor
 	if e.boss_rank == "boss" and is_instance_valid(dungeon) and dungeon.distortion:
 		_distorted_boss_core(dungeon.distortion, at)
 	# Step 206 (grind pass): a boss's own unique relics, rare, with a pity; never from a kill that pays nothing.
@@ -1785,6 +1818,14 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Lunarch folds its wings and fades. The Moon Seal is yours. A portal opens.", 6.0)
+		"Lode Warden":   # step 435: the Deep's own stand pays the glass, the chest and the way up (DeepDungeon._win)
+			progress.add_kill(&"lode_warden")
+			if (e as LodeWarden).lamps < LodeWarden.LAMPS:
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
+			if (e as LodeWarden).lamps <= 0:
+				progress.add_kill(&"lode_lamps")
+			hud.boss = null
+			hud.message("The Lode Warden is down, and the lamps it ate burn again.", 6.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
 			if (e as SpireLeviathan).crown_broken:
@@ -1889,6 +1930,8 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 			if is_instance_valid(dungeon):
 				dungeon.run.add_key(item.item)
 			hud.message("Got the %s!" % item.name, 5.0)
+		"bell_shard":
+			UnderTrip.take_shard(self, p, item)
 		"material":
 			inv.add_material(item.item)
 			hud.message("Got %s." % item.name, 6.0)
@@ -2045,8 +2088,10 @@ func in_fault() -> bool:
 
 ## Into a Fault of tier `tier` from the camp's gate, as the Wager: the camp waits out of the tree and a run parked by a
 ## Gate Disk keeps waiting. The key is never spent, so leaving or quitting costs only the run.
-func enter_fault(p: PlayerController, tier: int) -> bool:
-	var from := FaultRooms.open_for(progress)
+## `week`: the weekly Fault of that week (step 439), the same for everyone, so drawn from every dungeon.
+func enter_fault(p: PlayerController, tier: int, week: int = FaultWeekly.NONE) -> bool:
+	var weekly := week != FaultWeekly.NONE
+	var from := FaultWeekly.sources() if weekly else FaultRooms.open_for(progress)
 	if region != &"" or in_fault() or tier < 1 or tier > FaultRun.key_of(progress) or from.is_empty():
 		return false
 	if menu.is_open():
@@ -2059,8 +2104,11 @@ func enter_fault(p: PlayerController, tier: int) -> bool:
 	region = &"fault"
 	_disk_base = -1
 	var f := FaultDungeon.new()
-	f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from,
-		[forced_warden] as Array[StringName] if forced_warden != &"" else FaultWardens.pool(from, progress.fault_warden))
+	if weekly:
+		f.prepare(tier, FaultWeekly.seed_of(week), from, [], week)
+	else:
+		f.prepare(tier, forced_fault_seed if forced_fault_seed != 0 else rng.randi(), from,
+			[forced_warden] as Array[StringName] if forced_warden != &"" else FaultWardens.pool(from, progress.fault_warden))
 	progress.fault_warden = f.plan.warden
 	f.entry_level = Difficulty.entry_level(progress.level, f.mode)
 	dungeon = f
@@ -2109,7 +2157,7 @@ func _on_fault_closed(tiers: int) -> void:
 	get_tree().create_timer(5.0, false).timeout.connect(func():
 		hud.banner("")
 		if in_fault():
-			hud.message(_fault_line() + (" New best!" if best else ""), 10.0, true))
+			hud.message(_fault_line() + (" New best!" if best else (" Your best this week!" if f.fault.week_best else "")), 10.0, true))
 
 
 ## The level a Fault's enemies stand at.
@@ -2301,6 +2349,10 @@ func _on_deep_held() -> void:
 	var fresh := DeepChart.hold(progress, d.cave)
 	autosave()
 	_stinger(&"cleared")
+	if d.hall != null:
+		_brief_banner("The great lamps are home")
+		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. The way up is open.", 9.0, true)
+		return
 	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
 	hud.message("%s Climb out here, or feed the Glimmerwick and go on." % (
 		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light."), 9.0, true)

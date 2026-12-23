@@ -17,17 +17,20 @@
 
 **Step 152 (Builds B3, GDD 22): stat chips are shares.** They scale with the build instead of a flat number, and Power/Focus apply where damage is dealt (`Equipment.power()`, `focus()`, `stat_pct()`, `total_stats()`), never inside the stat block.
 
-| Chip family | Alpha | Beta | Gamma |
-|---|---|---|---|
-| Power | +4% weapon damage | +8% | +12% |
-| Ward | +5% DEF | +10% | +16% |
-| Focus | +5% spell power and healing | +10% | +16% |
-| Haste | +2% attack and run speed | +4% | +6% (all Haste chips together stop at 20%, `CHIP_HASTE_CAP`; the Scout Board adds on top) |
-| Resist (per element) | +40 res | +100 res | +200 res (stays flat) |
-| Element (weapon only, 1 per weapon) | Hits deal that element (Fire, Water, Thunder, Dark or Ground) | + 5% damage | + 10% damage |
-| Keen | +3% crit | +6% | +10% |
-| Leech | 1% of damage healed | 2% | 4% |
-| **Trigger** (drop; 25% of chip drops) | one rule each, grade sets the chance or size | | |
+| Chip family | Alpha | Beta | Gamma | Delta |
+|---|---|---|---|---|
+| Power | +4% weapon damage | +8% | +12% | +16% |
+| Ward | +5% DEF | +10% | +16% | +21% |
+| Focus | +5% spell power and healing | +10% | +16% | +21% |
+| Haste | +2% attack and run speed | +4% | +6% (all Haste chips together stop at 20%, `CHIP_HASTE_CAP`; the Scout Board adds on top) | +8% |
+| Resist (per element) | +40 res | +100 res | +200 res (stays flat) | +260 res |
+| Element (weapon only, 1 per weapon) | Hits deal that element (Fire, Water, Thunder, Dark or Ground) | + 5% damage | + 10% damage | + 14% damage |
+| Keen | +3% crit | +6% | +10% | +13% |
+| Leech | 1% of damage healed | 2% | 4% | 5% |
+| **Trigger** (drop; 25% of chip drops) | one rule each, grade sets the chance or size | | | |
+
+- **Delta chips (step 433):** upgrade only: 3 Gamma copies and 9,000 shards at the Shardkeeper, once Aether Faults are open (`PlayerProgress.overload_open`, `Shardkeeper.chip_upgrade_lock`). They never drop and no shop sells them. A trigger chip takes the next step of its row; one that already works every time at Gamma (Rend, Mark, Crush, Bloodrush, Static, the crit chips) has its status or buff last 25% longer (`long`). Glass at Delta: Power 32%, Focus 40%, Haste 16%, Keen 26%. Two Delta chips can still be fused (9,000 shards). Upgrading and grafting go through `ChipDef.at_grade`, so trigger, glass and graft are always kept.
+- **Chip levels (step 436, `ChipLevels`):** a Delta chip rises to +5 at the Shardkeeper (Raise Delta chips), worn or in the bag. Each level is worth 5% of its Delta value. A trigger chip grows in one thing only: how long it lasts if it always fires, else its chance, else its size. Each Aether Fault closed inside the clock pays one attempt that remembers its tier (`PlayerProgress.chip_attempts`): 80% when the tier is at least twice the level wanted, 20% less for each tier short. A failure costs only the attempt, and the game saves at once. A levelled chip is its own stack, keeps its graft, and can't be fused.
 
 - **Old Haste** added SPD (a sliver of run speed and block chance); the new one is real attack and run speed, so it is capped. Old chips keep their family and grade, so they simply become the % version.
 - **Gear affixes are shares too:** a stat affix rolls "+x% of that stat" (`Tuning.AFFIX_PCT_BASE` x `AFFIX_PCT_GRADE_MULT`), applied to the total after form, bought stats and flat gear. Resistance and crit affixes are unchanged. **Old saves:** a flat `stat` affix converts on load to the nearest `pct` one, keeping its roll quality (`SaveService._affix_from`); the kind itself is the marker, so nothing converts twice. Sapstone grafts stay flat (open: B10).
@@ -131,7 +134,7 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 - At the **Shardkeeper** in town you spend shards to:
   - **Buy passive tree nodes** (step 158, GDD 22): % stat nodes, notables and keystones in one tree per form. This replaced stat buying (+10 HP / +5 MP / +1 per purchase, `20 × (n + 1)^1.5`), which is retired: old saves get the shards back.
   - **Fuse chips** (step 152): two different chips make a trigger chip (see Chips).
-  - **Upgrade chips**: fuse 3 copies of a chip plus shards into one chip a grade higher. Alpha → Beta costs 500 shards, Beta → Gamma 3000.
+  - **Upgrade chips**: fuse 3 copies of a chip plus shards into one chip a grade higher. Alpha → Beta costs 500 shards, Beta → Gamma 3000, Gamma → Delta 9000 (once Aether Faults are open).
   - **Identify** hidden evolution requirements (costs scale with stage).
 - You lose 10% of carried (unbanked) shards if knocked out. Shards spent or **banked** at the Shardkeeper are safe.
 

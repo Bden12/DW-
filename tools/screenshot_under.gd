@@ -1,0 +1,174 @@
+extends SceneTree
+## Renders a second floor (step 427, docs/PLAN-knellborn.md) from the game camera, several views in one run:
+##   tools/sh/render.sh screenshot_under <out_dir> <region key> <view>[,<view>...]
+##   view: a room's letter on the floor's map (Q H P C ...), `X+dx+dz` off its middle, `stair` (the way down in the boss hall above),
+##   `locks` / `lockslow` (the Belfry's tides), `boss` (the Knellborn waking), `knell` (mid-Knell).
+##   `flock` / `lamps` / `ways` (the Barrow's three puzzles, awake); `circuit` / `belts` / `hammers` (the Strike Floor's).
+##   DIST=26 PITCH=50 pull the camera back. Enemies are kept out of every view but the boss's.
+
+var arena: Node
+var out_dir := ""
+var region := "saltmere"
+var views: PackedStringArray = []
+var at_view := -1
+var t := 0
+var ready_ := false
+var boss: Knellborn
+var waited := 0
+const STAGED := ["knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
+const BOSS_VIEWS := ["boss", "knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live"]
+const KLAXON := {"hammerfall": "hammerfall", "sweep": "sweep", "vents": "vents", "live": "rails"}   # view -> the move; "live" in phase 2
+const PUZZLES := ["flock", "lamps", "ways", "circuit", "belts", "hammers"]
+var _shown := 0
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	out_dir = args[0]
+	region = args[1] if args.size() > 1 else region
+	views = (args[2] if args.size() > 2 else "Q").split(",")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var p := SaveService.load_progress("res://tests/fixtures/%s_entry.json" % ("spire" if region == "saltmere" else region))
+	p.modes_unlocked.append(Enums.Mode.HARD)
+	p.mode = Enums.Mode.HARD
+	p.level = 58
+	var scratch := "user://under_shot_%d.json" % OS.get_process_id()
+	SaveService.save(p, scratch)
+	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.save_path = scratch
+	root.add_child(arena)
+
+
+func _process(_delta: float) -> bool:
+	var player: PlayerController = arena.player
+	t += 1
+	if player == null or t < 3:
+		return t > 5000
+	player.max_hp = maxf(player.max_hp, 1.0e7)
+	player.hp = player.max_hp * (0.62 if views[maxi(at_view, 0)] == "knell" else 1.0)
+	if not ready_:
+		ready_ = true
+		arena.travel_to_region(player, RegionDef.by_key(region).id)
+		arena.enter_dungeon(player)
+		arena.dungeon.run.start()
+		arena.dungeon.open_portal()
+		var s := UnderTrip.open_stair(arena)
+		if views[0] == "stair":
+			at_view = 0
+			t = 10
+			_put(player, s.global_position + Vector3(3.0, 0, 5.0))
+			return false
+		UnderTrip.go_down(arena, player)
+		_next(player)
+		return false
+	var v := views[at_view]
+	if v not in BOSS_VIEWS:
+		for e in arena.get_tree().get_nodes_in_group("enemies"):
+			if e.global_position.distance_to(player.global_position) < 40.0:
+				e.queue_free()
+	elif boss == null:
+		for e in arena.get_tree().get_nodes_in_group("enemies"):
+			if e is Knellborn:
+				boss = e
+		t = mini(t, 10) if boss == null and waited < 900 else t   # the clock starts when it stands there, however slow the frames
+		waited += 1
+	if v in STAGED and boss != null and t < 90:   # nothing of its own first: a charge would leave it off the picture
+		boss.hold = true
+		boss.global_position = (arena.dungeon as UnderFloor).boss_centre() + Vector3(0, 0, 2)
+		_put(player, (arena.dungeon as UnderFloor).boss_centre() + Vector3(0, 0, 8.5))
+	if v in STAGED and boss != null and t == 90:
+		boss.hold = false
+		if v != "knell":   # as a sealed boss room is framed (TestArena)
+			arena.rig.frame_room(arena.dungeon.boss_centre(), arena.dungeon.boss_half() * 2.0, arena.dungeon.room_frame)
+			arena.rig._current_distance = arena.rig.frame_distance
+	if v in STAGED and boss != null and t == 90:   # straight into it, with a wound to show on the HP bar
+		if v == "knell":
+			boss._begin_knell()
+		else:
+			boss.phase = 2 if v == "drive" else 3
+			boss.moves.cancel_all()
+			if v in KLAXON:
+				boss.phase = 2 if v == "live" else 1
+				boss.use(KLAXON[v])
+				if v == "live":
+					boss._phase_began()
+			else:
+				boss.use("drive" if v == "drive" else "flock")
+	if v == "knell" and boss != null and t == 118:
+		BellWound.add(player, player.max_hp * 0.2)
+	var wait := 28
+	if v == "boss":
+		wait = 190
+	elif v == "knell":
+		wait = 124
+	elif v in PUZZLES:
+		wait = 150
+	elif v in STAGED:
+		wait = 94 if v in KLAXON else 100
+		var m = boss._cur if boss != null and t >= 90 else null
+		var ready_now: bool = m != null and (v not in KLAXON or m.id == KLAXON[v]) and (m.beat == BossMove.Beat.TELL if v in ["cross", "vents", "hammerfall", "live"] else (m.beat == BossMove.Beat.ACTIVE and (v != "drive" or m.running)))
+		_shown = _shown + 1 if ready_now else 0
+		if _shown < (6 if v == "drive" else 4 if v in KLAXON else 12) and t < 700:
+			return false
+	if t < wait:
+		return false
+	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, v])
+	print("saved %s at %s" % [v, player.global_position])
+	if v in PUZZLES:
+		print("  frame %s, on %s, rig framing %s at %.1f m" % [arena.dungeon.puzzle_frame(player.global_position), arena.dungeon._framed, arena.rig._framing, arena.rig.frame_distance])
+	if at_view + 1 >= views.size():
+		return true
+	if v == "stair":
+		UnderTrip.go_down(arena, player)
+	_next(player)
+	return false
+
+
+func _put(player: PlayerController, at: Vector3) -> void:
+	player.global_position = at + Vector3(0, 0.1, 0)
+	player.snap_visual()
+	arena.rig.clear_frame()
+	arena.rig.global_position = player.global_position
+	if OS.get_environment("DIST") != "":
+		arena.rig.distance = float(OS.get_environment("DIST"))
+		arena.rig.pitch_degrees = float(OS.get_environment("PITCH")) if OS.get_environment("PITCH") != "" else 45.0
+
+
+func _next(player: PlayerController) -> void:
+	at_view += 1
+	t = 3
+	var v := views[at_view]
+	var f: UnderFloor = arena.dungeon
+	match v:
+		_ when v in BOSS_VIEWS:
+			_put(player, f.boss_centre() + Vector3(0, 0, 9))
+		"locks", "lockslow":
+			if v == "lockslow":
+				f.locks.turn()
+			_put(player, f.locks.global_position + TideLocks.ISLES["middle" if v == "locks" else "south"] + Vector3(0, 0, 1))
+		"flock":
+			f.flock.wake()
+			_put(player, f.flock.global_position + Vector3(1.5, 0, 1))
+		"lamps":
+			_put(player, f.graves.global_position + GraveLanterns.lamp_point(1) + Vector3(0, 0, 1.6))
+			f.graves.light(1)
+		"ways":
+			f.ways.wake()
+			f.ways.open_tap()
+			_put(player, f.ways.global_position + Vector3(0, 0, 3))
+		"circuit":
+			f.circuit.wake()
+			var fed := 0
+			for cell in f.circuit.board.answer:   # half solved
+				fed += 1
+				while fed % 3 != 0 and f.circuit.plates[cell].turned != f.circuit.board.answer[cell]:
+					f.circuit.plates[cell].interact(player)
+			_put(player, f.circuit.global_position + Vector3(2.3, 0, 2.3))
+		"belts":
+			f.belts.wake()
+			_put(player, f.belts.global_position + Vector3(0, 0, 3))
+		"hammers":
+			_put(player, f.hammers.global_position + HammerLine.at_u(34.0, 0))
+		_:
+			var parts := v.split("+")
+			_put(player, f.layout.room_center(parts[0]) + (Vector3(float(parts[1]), 0, float(parts[2])) if parts.size() > 2 else Vector3(0, 0, 3)))

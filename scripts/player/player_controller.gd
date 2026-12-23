@@ -1465,7 +1465,7 @@ func swing() -> void:
 	# The family's own swing (step 50), climbing through the combo; a finisher adds the heavy rush.
 	Sfx.play(SfxHits.swing_sound(weapon.family, heavy), global_position + Vector3(0, 1, 0), -9.0, pitch, true)
 	if finisher:
-		Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -14.0, 0.85, true)
+		Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -20.0, 0.85, true)
 	var serial := _swing_serial
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return   # gone, or a jolt cut the swing short
@@ -1815,6 +1815,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 	var leech := progress.equipment.leech()
 	if leech > 0.0 and result.damage > 0:
 		hp = minf(hp + result.damage * leech, max_hp)
+		healed.emit(result.damage * leech)
 	weapon_hit.emit(enemy, result, gained)
 	return result
 
@@ -2032,7 +2033,7 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 		return
 	_show_ring_at(at, radius, weapon.color)
 	FinisherFx.flash(get_parent(), at + Vector3(0, 0.6, 0), weapon.color.lightened(0.4), radius * 0.8, 0.16)
-	Sfx.play(SfxHits.blast_sound(weapon.family), at + Vector3(0, 0.5, 0), -4.0 if radius > 1.5 else -9.0,
+	Sfx.play(SfxHits.blast_sound(weapon.family), at + Vector3(0, 0.5, 0), -3.0 if radius > 1.5 else -9.0,
 		1.0 if radius > 1.5 else 1.25)
 	ShotBreak.in_radius(get_tree(), at, radius)   # secret walls and rot bulbs in the burst (step 196)
 	var rocket := weapon.family == "Launcher"
@@ -2430,6 +2431,7 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 	build.fire(BuildEvents.SPELL_HIT, sctx)
 	if spell_crit and result.crit:
 		build.fire(BuildEvents.CRIT, sctx)
+	result["sfx"] = SfxHits.spell_sound(s.element)
 	enemy.receive(result, self)
 	_perk_after_hit(enemy, result)
 	if enemy.is_dead():
@@ -2842,6 +2844,7 @@ func _tick_perks(delta: float) -> void:
 	_weave_t = maxf(_weave_t - delta, 0.0)
 	if _perk(&"lifebloom") and caster.since_hit >= ArmorPerks.value(&"lifebloom", "after") and hp < max_hp and not is_dead():
 		hp = minf(hp + max_hp * ArmorPerks.value(&"lifebloom") * delta, max_hp)   # quiet: no number every frame
+		healed.emit(max_hp * ArmorPerks.value(&"lifebloom") * delta)
 	_tick_roots(delta)
 	_tick_embers(delta)
 

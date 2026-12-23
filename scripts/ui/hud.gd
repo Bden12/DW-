@@ -103,6 +103,9 @@ class Bar:
 	var fill := SignalPalette.get_color("hp_ok")
 	var back := Color(0, 0, 0, 0.45)
 	var edge := Color(1, 1, 1, 0.18)
+	## Shares of the bar (step 427): `line` a mark to be above (a Knell's toll), `tail` the last part of the fill about to go (a bell-wound). 0: none.
+	var line := 0.0
+	var tail := 0.0
 
 	func set_value(v: float, m: float) -> void:
 		max_value = maxf(m, 0.001)
@@ -138,6 +141,18 @@ class Bar:
 			# A highlight along the top: reads as a lit glass tube rather than a flat stripe.
 			draw_rect(Rect2(inner.position + Vector2(r * 0.5, 1), Vector2(maxf(vw - r, 0.0), maxf(inner.size.y * 0.25, 1.0))),
 				Color(1, 1, 1, 0.22))
+		var tw := minf(inner.size.x * tail, vw)
+		if tw > 0.5:   # hatched, so it reads without its colour
+			var at := inner.position + Vector2(vw - tw, 0)
+			draw_rect(Rect2(at, Vector2(tw, inner.size.y)), Color(1.0, 0.86, 0.66, 0.5))
+			var x := 0.0
+			while x < tw - 2.0:
+				draw_line(at + Vector2(x, inner.size.y), at + Vector2(minf(x + 6.0, tw), 0), Color(0.25, 0.1, 0.05, 0.7), 1.5)
+				x += 7.0
+		if line > 0.0:
+			var lx := inner.position.x + inner.size.x * line
+			draw_rect(Rect2(lx - 2.5, -4, 5, size.y + 8), Color(0, 0, 0, 0.7))
+			draw_rect(Rect2(lx - 1.0, -3, 2, size.y + 6), UiStyle.danger().lightened(0.35) if value / max_value <= line else Color.WHITE)
 
 
 ## Your medallion: a ring in your element's glow, a shard at its heart, your level on a badge.
@@ -795,6 +810,9 @@ func _update_vitals() -> void:
 	_medal.queue_redraw()
 	_name.text = player.form.display_name
 	_hp.fill = UiStyle.hp_color(frac)
+	_hp.line = float(player.get_meta(&"knell_share", 0.0))
+	var wound := BellWound.on(player)
+	_hp.tail = wound.share() if wound != null else 0.0
 	_hp.set_value(player.hp, player.max_hp)
 	_hp_text.text = "%d / %d" % [player.hp, player.max_hp]
 	_hp_text.add_theme_color_override("font_color", UiStyle.danger().lightened(0.2) if frac <= 0.25 else UiStyle.TEXT)

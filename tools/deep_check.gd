@@ -4,6 +4,7 @@ extends SceneTree
 ## Run the parts side by side: $GODOT --headless --fixed-fps 60 --path . --script res://tools/deep_check.gd -- run
 ## and the same with -- fall (the way in from the Spire, a knock-out, leaving early), and -- gen [seed...] (generated
 ## caves, step 408: each played from the shaft to the lampstead and home; at depths and kinds from the chart, step 413),
+## -- gate (step 435: the Lode Warden's hall as a trip meets it: bars, posts, each phase, the way home),
 ## and -- chart (step 413: choosing, paying, pressing on from a held lampstead, great lamps, glowmoss from region 1).
 
 var arena
@@ -12,7 +13,8 @@ var fails := 0
 var fall := "fall" in OS.get_cmdline_user_args()
 var gen := "gen" in OS.get_cmdline_user_args()
 var chart := "chart" in OS.get_cmdline_user_args()
-var part := "fall" if fall else ("gen" if gen else ("chart" if chart else "run"))
+var gate := "gate" in OS.get_cmdline_user_args()
+var part := "fall" if fall else ("gen" if gen else ("chart" if chart else ("gate" if gate else "run")))
 var SAVE := "user://deep_check_%s_%d.json" % [part, OS.get_process_id()]
 var _ticks := 0
 
@@ -34,7 +36,7 @@ func _initialize() -> void:
 ## A script error stops `_run` without ending the process: give up after a while.
 func _physics_process(_delta: float) -> bool:
 	_ticks += 1
-	if _ticks > 60 * (1600 if gen else 400):
+	if _ticks > 60 * (1600 if gen else (800 if gate else 400)):
 		print("FAIL ran out of time")
 		quit(1)
 		return true
@@ -109,6 +111,9 @@ func _run() -> void:
 		return
 	if chart:
 		await _chart_run()
+		return
+	if gate:
+		await _gate_run()
 		return
 	var pr: PlayerProgress = arena.progress
 	_ok(arena.enter_deep(p), "down from camp")
@@ -411,6 +416,243 @@ func _chart_run() -> void:
 	_ok(arena.travel_deep(11, 0, arena._leave_spire_downward), "and takes you there")
 	await _frames(20)
 	_ok(arena.in_deep() and _deep().cave == 11 and pr.deep_moss == 0 and not pr.dungeon_records.get(DrownedSpire.ID, {}).is_empty(), "with the Spire's clear written")
+	_done()
+
+
+## Waits up to `seconds` for `until`, healing you; `each` runs every step.
+func _wait(until: Callable, seconds: float, each := Callable()) -> bool:
+	for i in int(seconds * 60.0):
+		if until.call():
+			return true
+		_heal()
+		if each.is_valid():
+			each.call()
+		await physics_frame
+	return until.call()
+
+
+# --- The Drowned Gate (step 441) ----------------------------------------------------------------------
+
+## Cells from here to there, never through a wall, a shut door or a cracked seam.
+func _path(from: Vector3, to: Vector3) -> Array[Vector3]:
+	var d := _deep()
+	var goal := d.layout.cell_of(d.to_local(to))
+	var start := d.layout.cell_of(d.to_local(from))
+	var back := {start: start}
+	var ring: Array[Vector2i] = [start]
+	while not ring.is_empty() and not back.has(goal):
+		var c: Vector2i = ring.pop_front()
+		for q: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n := c + q
+			if not back.has(n) and d.layout.is_floor(n.x, n.y) and not d.is_blocked(n) and d.layout.at(n.x, n.y) != "c":
+				back[n] = c
+				ring.append(n)
+	var out: Array[Vector3] = [to]
+	var c := goal
+	while back.has(c) and back[c] != c and back[c] != start:
+		c = back[c]
+		out.push_front(d.to_global(d.layout.center_v(c)))
+	return out
+
+
+## Goes there on foot, at your own speed, healed and with the way kept clear, lighting every waylamp passed if told to.
+## Returns how low the flame got, and how long it took.
+func _carry(to: Vector3, lamps: bool) -> Dictionary:
+	var d := _deep()
+	var least := INF
+	var ticks := 0
+	for spot in _path(p.global_position, to):
+		while Vector2(p.global_position.x - spot.x, p.global_position.z - spot.z).length() > 0.25 and ticks < 60 * 60:
+			ticks += 1
+			_stand(p.global_position.move_toward(Vector3(spot.x, 0, spot.z), PlayerController.BASE_MOVE_SPEED / 60.0) * Vector3(1, 0, 1))
+			await physics_frame
+			_heal()
+			if d.carrying():
+				least = minf(least, d.flame.left)
+			else:
+				least = 0.0
+			if lamps:
+				for w in d.seg.waylamps:
+					if not w.lit and w.in_range(p):
+						w.interact(p)
+			for e in get_nodes_in_group("enemies"):
+				if e is Enemy and not e.is_dead() and ticks % 20 == 0:
+					_fell(e)
+	return {"least": least, "took": ticks / 60.0}
+
+
+func _beside(at: Vector3, from: Vector3) -> Vector3:
+	return at + (from - at).normalized() * Vector3(1, 0, 1) * 1.8
+
+
+func _open_the_gate(d: DeepDungeon) -> void:
+	var r: Dictionary = await _follow(func(): return d.seg.beetle.halted_at() == d.gate_stop(), 60.0)
+	_ok(r.ok and d.gate.global_position.distance_to(d.seg.beetle.global_position) > 5.0, "the beetle stops short of the doors and waits")
+	await _frames(120)
+	_ok(d.seg.beetle.halted_at() == d.gate_stop() and d.stops[d.gate_stop()].alive() == 0 and d.panel_text().contains("Gate lamps 0 / 3"), "no fight, only the doors (%s)" % d.panel_text())
+	var lit := d.gate_lamps
+	_stand(lit[0].global_position + Vector3(0, 0, 1.8))
+	await _frames(3)
+	arena._on_interact(p)
+	_ok(not lit[0].lit and not lit[0].needs_button(), "a dead lamp wants a flame")
+	for i in 3:
+		_stand(d.seg.beetle.global_position + d.seg.beetle.global_basis.x * 2.2)
+		await _frames(3)
+		if not d.carrying():
+			_ok(arena._nearest_interactable(p) is FlameSource, "the Glimmerwick has a flame to give")
+			arena._on_interact(p)
+		await _frames(2)
+		_ok(d.carrying() and d.flame.left > Tuning.DEEP_GATE.flame - 1.0, "you carry one")
+		var way: Dictionary = await _carry(_beside(lit[i].global_position, _path(p.global_position, lit[i].global_position)[-2]), i > 0)
+		print("     lamp %d: %.1f s on foot, the flame never under %.1f s" % [i + 1, way.took, way.least])
+		_ok(way.least > 1.5 and arena._nearest_interactable(p) == lit[i], "it lasts as far as lamp %d" % (i + 1))
+		_ok(i == 0 or not d.triggers[1].is_sealed(), "nothing stirs yet")
+		arena._on_interact(p)
+		await _frames(90)
+		_ok(lit[i].lit and d.gate.lit == i + 1 and d.seg.light.light_at(lit[i].global_position) > 7.0, "it burns, and so does one on the doors")
+		if i == 2:
+			_ok(not d.gate.is_open and not d.gate.moving, "the doors wait for you to come and see")
+			var woke: bool = await _wait(func(): return d.triggers[1].alive() > 0, 6.0)
+			_ok(woke, "the last lamp wakes something")
+			for k in 1200:
+				await physics_frame
+				_heal()
+				if d.triggers[1].is_cleared():
+					break
+				for e in get_nodes_in_group("enemies"):
+					if e is Enemy and not e.is_dead() and k % 30 == 0:
+						_fell(e)
+			_ok(d.triggers[1].is_cleared(), "and it can be beaten")
+	var home: Dictionary = await _carry(d.seg.beetle.global_position + d.seg.beetle.global_basis.x * 2.4, false)
+	print("     back at the doors in %.1f s" % home.took)
+	await _frames(30)
+	_ok(d.gate.moving, "you are back: the lock turns")
+	var open: bool = await _wait(func(): return d.gate.is_open, 10.0)
+	_ok(open and not d.carrying() and d.stops[d.gate_stop()].is_cleared() and not d.is_blocked(d.layout.cell_of(d.gate.position)), "the wings lift, and the way is open")
+	r = await _follow(func(): return d.seg.beetle.global_position.z < d.gate.global_position.z - 3.0, 20.0)
+	_ok(r.ok, "the beetle goes through")
+
+
+## The dungeon, and then the Lode Warden, met as a trip meets them and played by a script that knows the way.
+func _gate_run() -> void:
+	var pr: PlayerProgress = arena.progress
+	pr.deep_best = 11
+	_ok(arena.enter_deep(p, DeepChart.GATE), "down to the gate")
+	var d := _deep()
+	_ok(d.hall != null and d.hall.lit_posts() == 4 and d.hall.asleep, "its hall waits in the dark")
+	_ok(d.gate != null and not d.gate.is_open and d.gate_lamps.size() == 3 and d.lamps_lit() == 0 and d.hazards.size() + d.falls.size() == 8, "the doors are shut, three lamps dead, eight hazards on the side roads")
+	await _frames(60)
+	_stand(d.seg.road.sample_baked(8.0))
+	await _frames(10)
+	for k in d.stops.size():
+		if k == d.gate_stop():
+			await _open_the_gate(d)
+			continue
+		var r: Dictionary = await _follow(func(): return d.stops[k].is_cleared(), 90.0)
+		_ok(r.ok and r.rock < -0.6, "stop %d won over %d" % [k + 1, r.seen])
+	var got: Dictionary = await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.DONE, 60.0)
+	_ok(got.ok and d.hall.asleep, "the beetle comes in through the doorway, and it is still dark")
+	await _wait(func(): return d.stead.is_sealed(), 8.0, func(): _stand(d.hall.global_position + Vector3(0, 0, 5)))
+	_ok(d.stead.is_sealed() and d.stead.gates_closed(), "you walk in and the bars rise")
+	var found := func() -> Array: return get_nodes_in_group("enemies").filter(func(e): return e is LodeWarden)
+	await _wait(func(): return not found.call().is_empty(), 10.0)
+	_ok(found.call().size() == 1, "it comes up out of the floor")
+	var b: LodeWarden = found.call()[0]
+	await _frames(100)
+	_ok(b.hall == d.hall and not d.hall.asleep and arena.hud.boss == b, "in this hall, its posts lit, its name on the bar")
+	_ok(is_equal_approx(arena.rig.frame_distance, 35.0 * Tuning.CAMERA_ROOM_FRAME_LODE), "the camera holds the hall (%.0f m)" % arena.rig.frame_distance)
+	print("     Lv %d, %d HP, Overload %d" % [b.level, b.max_hp, b.overload])
+	# Lamplight: keep a post between you and it.
+	var h := d.hall
+	var behind := func() -> void:
+		var best := 0
+		for i in 4:
+			if h.posts[i].state != LodeHall.Post.FELLED and (h.posts[best].state == LodeHall.Post.FELLED or h.post_at(i).distance_to(b.global_position) > h.post_at(best).distance_to(b.global_position)):
+				best = i
+		var away: Vector3 = h.post_at(best) - b.global_position
+		away.y = 0.0
+		_stand(h.post_at(best) + away.normalized() * 1.6)
+	var ok: bool = await _wait(func(): return b.caught > 0, 40.0, behind)
+	_ok(ok and b.is_open() and h.lit_posts() == 3, "a post between you and its rush: stuck fast, and that post is dark")
+	_ok(b.bar_state_text().begins_with("STUCK FAST"), "the bar says so (%s)" % b.bar_state_text())
+	b.receive({"damage": roundi(b.lamp_hp / Tuning.LW_OPEN_MULT) + 40, "crit": false, "blocked": false}, p)
+	await _frames(100)
+	_ok(b.lamps == 4 and h.free_lamps.size() == 1 and d.seg.light.light_at(h.free_lamps[0].node.global_position) > 2.0, "a lamp breaks free, rolls out and holds off the dark")
+	_ok(d.seg.rock.edge_distance(h.free_lamps[0].node.global_position.x, h.free_lamps[0].node.global_position.z) < -1.0, "clear of the rock")
+	var hung := h.posts.find(h.posts.filter(func(q): return q.state == LodeHall.Post.DARK)[0])
+	await _wait(func(): return b.stage == LodeWarden.Stage.IDLE, 8.0)
+	var gaps: Array = range(4).map(func(i): return snappedf(b.global_position.distance_to(h.post_at(i)), 0.1))
+	_ok(gaps[hung] > 6.0 and gaps.min() >= LodeWarden.POST_CLEAR - 0.1, "it tears loose of post %d and backs off, clear of the others (%s m)" % [hung, gaps])
+	# In the open lane, standing still: it runs you over and on.
+	b.moves.cancel_all()
+	b._idle(5.0)
+	b.global_position = h.global_position + Vector3(0, 0, -8)
+	_stand(h.global_position + Vector3(0, 0, 0.5))
+	await _frames(2)
+	b.target = p
+	b.use("rush")
+	ok = await _wait(func(): return not (b._cur is LaneRush), 8.0)
+	await _wait(func(): return false, 1.5)
+	var moved: float = p.global_position.distance_to(h.global_position + Vector3(0, 0, 0.5))
+	_ok(ok and moved < 6.0 and p.global_position.distance_to(b.global_position) > b.body_radius and d.seg.rock.edge_distance(p.global_position.x, p.global_position.z) < -0.5,
+		"a rush runs over you, not into the wall with you (you moved %.1f m, it is %.1f m off)" % [moved, p.global_position.distance_to(b.global_position)])
+	# The Pull.
+	b.hp = b.max_hp * 0.6
+	ok = await _wait(func(): return b.phase == 2, 40.0, behind)
+	_ok(ok, "at 65% it turns")
+	ok = await _wait(func(): return b._cur is LodeMoves.Pull and b._cur.pulling, 30.0)
+	_stand(b.global_position + (h.global_position - b.global_position).normalized() * 9.0 + Vector3(0, 0, 0.5))
+	var was: float = p.global_position.distance_to(b.global_position)
+	await _frames(60)
+	var drag: float = was - p.global_position.distance_to(b.global_position)
+	_ok(ok and drag > 1.5 and drag < 5.5, "the Pull drags you in, slower than you run (%.1f m in a second)" % drag)
+	ok = await _wait(func(): return b.armoured, 8.0)
+	_ok(ok and h.irons.all(func(w): return not w.node.visible), "the iron is off the walls and on its back")
+	var before := b.hp
+	b.receive({"damage": 100, "crit": false, "blocked": false}, p)
+	_ok(before - b.hp < 60.0, "and turns blows (%d of 100)" % roundi(before - b.hp))
+	ok = await _wait(func(): return not b.armoured and b.is_open(), 30.0)
+	_ok(ok and h.iron_home, "it throws the iron off, and is open")
+	# Lights Out.
+	b.hp = b.max_hp * 0.25
+	ok = await _wait(func(): return b.phase == 3, 60.0, behind)
+	await _wait(func(): return false, 2.5)
+	_ok(ok and h.lit_posts() == 0 and d.seg.beetle.circle.power < 0.01, "at 30% it drinks every lamp")
+	_ok(d.seg.light.light_at(h.free_lamps[0].node.global_position) > 2.0 and d.seg.light.light_at(b.global_position) > 2.0, "but not the one you freed, nor its own")
+	ok = await _wait(func(): return b.under, 20.0)
+	_ok(ok and b.out_of_reach() and not b.is_in_group("enemies") and not d.stead.is_cleared() and d.stead.alive() == 1, "it goes under, out of reach, and the fight goes on")
+	ok = await _wait(func(): return not b.under, 10.0)
+	_ok(ok and b.is_in_group("enemies"), "and comes up again")
+	var far := h.global_position + Vector3(13.0, 0, 10.5)
+	b.hold = true
+	b.moves.cancel_all()
+	_stand(far)
+	print("     falls %d, HP %d" % [h.falls.size(), roundi(p.hp)])
+	await _wait(func(): return d.hush.count() > 0, 8.0)
+	print("     HP %d of %d" % [roundi(p.hp), roundi(p.max_hp)])
+	_ok(d.hush.count() > 0, "stand away from every lamp and the Hush builds (%d; light %.1f, it %.1f m off, freed %s)" % [d.hush.count(), d.seg.light.light_at(p.global_position),
+		p.global_position.distance_to(b.global_position), h.free_lamps.map(func(f): return snappedf(f.node.global_position.distance_to(p.global_position), 0.1))])
+	b.hold = false
+	_heal()
+	# Won.
+	b.hp = 1.0
+	var fell := [false]
+	b.died.connect(func(_w): fell[0] = true)
+	await _wait(func(): return fell[0], 40.0, func():
+		if not fell[0] and not b.under:
+			b.pressure.clear()
+			b.receive({"damage": 50, "crit": false, "blocked": false}, p))
+	_ok(fell[0], "it falls")
+	ok = await _wait(func(): return d.done, 15.0)
+	await _wait(func(): return false, 4.0)
+	_ok(ok and d.chest != null and d.portal != null and not d.stead.gates_closed(), "won: a chest, a way up, and the bars are down")
+	_ok(h.lit_posts() == h.standing() and h.standing() > 0 and d.seg.light.light_at(far) > 2.0 and d.seg.beetle.circle.power > 0.9, "every lamp is back, to the last corner (%d posts still standing, %.1f in the corner, beetle %.2f)" % [h.lit_posts(), d.seg.light.light_at(far), d.seg.beetle.circle.power])
+	_ok(h.free_lamps.size() == 5, "all five great lamps lie in the hall")
+	_ok(int(pr.kills.get(&"lode_warden", 0)) == 1, "it counts as beaten")
+	_ok(d.seg.rock.edge_distance(d.chest.position.x, d.chest.position.z) < -0.7, "the chest stands clear of the rock")
+	arena._on_portal_used(p)
+	await _frames(200)
+	_ok(not arena.in_deep() and arena.zone == "camp" and get_nodes_in_group("lode_hall").is_empty(), "home, and the hall is gone")
 	_done()
 
 

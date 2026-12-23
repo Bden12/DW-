@@ -33,6 +33,18 @@ GAME = ("scripts/", "scenes/", "assets/", "project.godot")
 # A region's part of the route ("region <key> at <start>", the --at start points of smoke_arena.gd)
 # comes before the whole region: a file only one part plays starts the bot there.
 RULES = [
+    (r"scripts/enemies/lode_|scripts/deep/lode_",
+     ["smoke"], "the Lode Warden: no bot plays the Deep, so also run tools/deep_check.gd -- gate"),
+    (r"scripts/deep/",
+     ["smoke"], "the Lantern Deep: no bot plays it, so also run the tools/deep_check.gd parts it touches"),
+    (r"wether_barrow|barrow_|bellwether|lost_flock|grave_lantern|rootways|root_stump|sap_tap",
+     ["region gloamfen at below"], "the Wether Barrow under Blightroot Hollow and Bellwether (starts at the stair)"),
+    (r"strike_|circuit_plate|belt_prism|belt_brake|proving_belts|hammer_line|klaxon|hammerfall",
+     ["region aetherworks at below"], "the Strike Floor under the Crucible and Klaxon (starts at the stair)"),
+    (r"sunken_belfry|belfry|tolmarrow|tide_lock|peal_",
+     ["region saltmere at below"], "the Sunken Belfry under the Spire and Tolmarrow (starts at the stair)"),
+    (r"world/under/|knellborn|tolmarrow|scripts/enemies/knell|bell_wound|ring_volley|lane_rush|pattern_move|belfry|verdigris|smoke_under",
+     ["region saltmere at below", "region gloamfen at below", "region aetherworks at below"], "the second floors under the dungeons and their bosses (starts at the stair)"),
     (r"lockdown_",
      ["region aetherworks at siege"], "region 3's Lockdown Siege (starts at the siege)"),
     (r"gate_siege|siege_lane",
@@ -134,6 +146,10 @@ def infra_files(files):
 
 # (files, expected runs): `python3 tools/sh/scope.py --test` checks the table still says these.
 CASES = [
+    (["scripts/enemies/lode_warden.gd", "scripts/deep/deep_dungeon.gd", "scripts/core/tuning.gd"], ["--smoke"]),
+    (["scripts/world/under/tide_locks.gd", "scripts/enemies/tolmarrow.gd"], ["--region saltmere --at below"]),
+    (["scripts/world/under/rootways.gd", "scripts/enemies/bellwether.gd"], ["--region gloamfen --at below"]),
+    (["scripts/world/under/hammer_line.gd", "scripts/enemies/klaxon.gd"], ["--region aetherworks --at below"]),
     (["scripts/economy/shardkeeper.gd"], ["--smoke"]),            # "shard" is not "hard"
     (["scripts/world/puzzles/puzzle_save.gd"], ["--spire"]),
     (["scripts/core/save_service.gd"], ["--late"]),

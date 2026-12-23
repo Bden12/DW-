@@ -48,7 +48,7 @@ func on_parried() -> void:
 	_parried_t = Tuning.SLUICEGUARD_OPEN
 	if was and is_inside_tree():
 		popup_text("Guard broken!", Color(1.0, 0.95, 0.6))
-		Sfx.play("hit_blunt", global_position + Vector3(0, 1.0, 0), -2.0, 1.4)
+		Sfx.play("strike_metal", global_position + Vector3(0, 1.0, 0), -2.0)
 		ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.1, 0), Vector3.UP, Color(0.75, 0.88, 1.0), 14)
 		_aegis_alpha = 1.0   # it flashes, then drains away
 

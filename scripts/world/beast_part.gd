@@ -54,7 +54,7 @@ func strike() -> bool:
 	if broken:
 		return false
 	hits += 1
-	Sfx.play("hit_blunt", global_position, -6.0, 1.3)
+	Sfx.play("strike_wood", global_position, -6.0)
 	if hits >= Tuning.DEN_PART_HITS:
 		break_off()
 		return true

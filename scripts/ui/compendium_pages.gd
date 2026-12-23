@@ -391,13 +391,13 @@ static func gear_entries(c: Dictionary) -> Array:
 			whats.append("[b]Trigger[/b]: " + ChipHelp.WHAT[f])
 			continue
 		var vals := []
-		for g in 3:
+		for g in Tuning.CHIP_GRADES:
 			var ch := ChipDef.make(f, g, Enums.Element.FIRE)
 			vals.append(ch._describe_base().replace("weapon only: hits deal Fire damage", "element damage"))
 		rows.append([ChipDef.FAMILY_NAMES[f]] + vals)
 		whats.append("[b]%s[/b]: %s" % [ChipDef.FAMILY_NAMES[f], ChipHelp.WHAT[f]])
-	var cb := B.p("Chips are small parts socketed into weapons and armor. Every chip has a family and a grade (Alpha, Beta, Gamma). Stat chips add a SHARE (a percentage) of what you already have, so they grow with your build; only Resist chips add a flat number. Trigger chips do something when their moment comes. Rarer gear has more sockets; taking a chip out is free and returns it to your bag.")
-	cb += B.table(["Family", "Alpha", "Beta", "Gamma"], rows)
+	var cb := B.p("Chips are small parts socketed into weapons and armor. Every chip has a family and a grade (Alpha, Beta, Gamma, Delta). Stat chips add a SHARE (a percentage) of what you already have, so they grow with your build; only Resist chips add a flat number. Trigger chips do something when their moment comes. Rarer gear has more sockets; taking a chip out is free and returns it to your bag.")
+	cb += B.table(["Family", "Alpha", "Beta", "Gamma", "Delta"], rows)
 	cb += B.h("What each does") + "\n".join(whats) + "\n\n"
 	var chiprows := []   # step 152 (GDD 22): the trigger chips, with their Alpha text; fusion-only ones are marked
 	for k in Tuning.TRIGGER_CHIPS:
@@ -407,12 +407,15 @@ static func gear_entries(c: Dictionary) -> Array:
 	cb += B.table(["Rule", "Detail"], [
 		["Sockets", ", ".join(Enums.Rarity.values().map(func(r): return "%s %d–%d" % [Enums.RARITY_NAMES[r], Tuning.CHIP_SLOTS[r][0], Tuning.CHIP_SLOTS[r][1]]))],
 		["One element chip", "A weapon holds one Element chip. It cannot go in armor."],
-		["Fusion", "At the Shardkeeper two chips become one trigger chip: %s. The grade is the lower of the two; it costs %d / %d / %d shards by that grade." % ["; ".join(Tuning.CHIP_RECIPES.map(func(r): return "%s + %s → %s" % [String(r[0]).capitalize(), String(r[1]).capitalize(), "that element's crit chip" if String(r[2]).ends_with("*") else Tuning.TRIGGER_CHIPS[r[2]].name])), Tuning.CHIP_FUSE_SHARDS[0], Tuning.CHIP_FUSE_SHARDS[1], Tuning.CHIP_FUSE_SHARDS[2]]],
+		["Fusion", "At the Shardkeeper two chips become one trigger chip: %s. The grade is the lower of the two; it costs %d / %d / %d / %d shards by that grade." % ["; ".join(Tuning.CHIP_RECIPES.map(func(r): return "%s + %s → %s" % [String(r[0]).capitalize(), String(r[1]).capitalize(), "that element's crit chip" if String(r[2]).ends_with("*") else Tuning.TRIGGER_CHIPS[r[2]].name])), Tuning.CHIP_FUSE_SHARDS[0], Tuning.CHIP_FUSE_SHARDS[1], Tuning.CHIP_FUSE_SHARDS[2], Tuning.CHIP_FUSE_SHARDS[3]]],
 		["Trigger drops", "%s of chip drops are trigger chips. Weapons take the offensive ones, armor the defensive ones." % B.pct(Tuning.TRIGGER_DROP_SHARE)],
 		["Haste cap", "Haste from chips and gear together stops at %s (the Scout Board's own haste adds on top)." % B.pct(Tuning.CHIP_HASTE_CAP)],
 		["Glass chips", "From Hard, some %s chips drop as glass: about twice the bonus, and you take more damage. See Glass gear." % ", ".join(Tuning.GLASS_CHIP_VALUES.keys().map(func(k): return String(k).capitalize()))],
 		["Same chip twice", "Equal chips stack in your bag and can be upgraded."],
 		["Upgrading", "Alpha → Beta: %d shards and %d copies; Beta → Gamma: %d shards and %d copies (Shardkeeper)." % [Tuning.CHIP_UPGRADE_SHARDS[0], Tuning.CHIP_UPGRADE_DUPES, Tuning.CHIP_UPGRADE_SHARDS[1], Tuning.CHIP_UPGRADE_DUPES]],
+		["Delta chips", "Gamma → Delta: %d shards and %d copies, once Aether Faults are open. Delta chips never drop and no shop sells them. A trigger chip that already works every time at Gamma lasts %d%% longer at Delta instead." % [Tuning.CHIP_UPGRADE_SHARDS[2], Tuning.CHIP_UPGRADE_DUPES, roundi((Tuning.LONG_AT_DELTA[3] - 1.0) * 100)]],
+		["Chip levels", "A Delta chip goes up to +%d at the Shardkeeper, worn or in the bag. Each level adds %s of its Delta value (a chip that always works lasts longer). Each Aether Fault closed inside the clock pays one attempt of its tier: %s when the tier is at least twice the level you want, %s less for each tier short. A failure costs only the attempt. A levelled chip can't be fused." % [
+			Tuning.CHIP_LEVEL_TOP, B.pct(Tuning.CHIP_LEVEL_SHARE), B.pct(Tuning.CHIP_LEVEL_CHANCE), B.pct(Tuning.CHIP_LEVEL_SHORT)]],
 		["Prices", "Alpha %d gold, Beta %d, Gamma %d" % [Tuning.PRICE_CHIP[0], Tuning.PRICE_CHIP[1], Tuning.PRICE_CHIP[2]]],
 		["Sapstones", "%s (from the gate siege). A sapstone grafts a small passive onto a loose chip (%s); it also pays for a Forge reroll or a corruption at the Blightwell." % [" / ".join(Sapstones.GRADE_NAMES), ", ".join(Sapstones.ORDER.map(func(k): return Sapstones.GRAFTS[k].name))]]], true)
 	var worn := 0
@@ -565,12 +568,12 @@ static func _glass_entry(c: Dictionary) -> Dictionary:
 	for k in Tuning.GLASS_CHIP_VALUES:
 		var f: int = ChipDef.FAMILY_KEYS.find(k)
 		var vals := []
-		for g in 3:
+		for g in Tuning.CHIP_GRADES:
 			var ch := ChipDef.make(f, g)
 			ch.glass = true
 			vals.append(ch._describe_base().replace("; GLASS: you take", ", take"))
 		crow.append([ChipDef.FAMILY_NAMES[f]] + vals)
-	b += B.h("Glass chips") + B.table(["Family", "Alpha", "Beta", "Gamma"], crow)
+	b += B.h("Glass chips") + B.table(["Family", "Alpha", "Beta", "Gamma", "Delta"], crow)
 	b += B.table(["Mode"] + Enums.MODE_NAMES.map(func(n): return n), [
 		["Chip drops that are glass"] + Tuning.GLASS_CHIP_CHANCE.map(func(v): return B.pct(v)),
 		["Gear drops with a glass perk"] + Tuning.GLASS_PERK_CHANCE.map(func(v): return B.pct(v))])
@@ -681,6 +684,7 @@ static func _chest_entry(c: Dictionary) -> Dictionary:
 	b += B.table(["", "Detail"], [
 		["Targeted chests", "Some Ledger goals reward one. Open it at the Forge and choose the theme; the gear lands in your bag."],
 		["Curio Trader", "A stall in camp's Market. Every time you come back to camp it shows a new theme: %d pieces at %s the usual price, each with a %s chance to be Epic." % [Tuning.CURIO_STOCK, B.mult(Tuning.CURIO_PREMIUM), B.pct(Tuning.CURIO_EPIC_CHANCE)]],
+		["The weekly Fault", "One Fault a week, the same for everyone, turning over Monday 00:00 UTC. Its first close inside the clock pays %d extra chip attempts of its tier and a Blightseed of your choice (not a Prism), taken at the Blightwell." % Tuning.WEEKLY_TRIES],
 		["Themed Fault cache", "Every %dth Aether Fault of tier %d or higher closed inside the clock pays one. Open it at the Forge: a Mythic in your theme, always %s." % [Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]]],
 		["Grade (chests, trader)", "Alpha at first, Beta once Hard is open, Gamma once Very Hard is."],
 		["Themes", "Statuses: %s. A weapon type or an armor family; a chest may also pick one weapon family." % ", ".join(BuildTargets.statuses().map(func(t): return Enums.STATUS_NAMES[t.status]))]], true)

@@ -28,6 +28,7 @@ var lamp: OmniLight3D
 var circle := {}              # this lamp's entry in DeepLight
 var _organ: ShaderMaterial
 var _halt := 0
+var dim := 1.0                # its flame: 0 when something has drunk it (LodeHall)
 var _flare := 0.0             # 0 crawling .. 1 flared at a halt
 var _t := 0.0
 
@@ -128,6 +129,11 @@ func set_road(p_road: Curve3D, p_halts: Array[float], light: DeepLight) -> void:
 	place_at(0.0)
 
 
+## Which halt it stands at (-1: none).
+func halted_at() -> int:
+	return _halt - 1 if state == State.HALT else -1
+
+
 func go() -> void:
 	if state == State.WAIT or state == State.HALT:
 		state = State.CRAWL
@@ -182,9 +188,9 @@ func _process(delta: float) -> void:
 func _light(flare: float) -> void:
 	# A living flame: two slow beats and a faint quick one, never a strobe.
 	var beat := 1.0 + 0.035 * sin(_t * 1.9) + 0.025 * sin(_t * 3.8 + 0.6) + 0.012 * sin(_t * 11.3)
-	lamp.light_energy = lerpf(6.6, 8.2, flare) * beat
+	lamp.light_energy = lerpf(6.6, 8.2, flare) * beat * dim
 	lamp.omni_range = radius * 1.9
 	if _organ != null:
-		_organ.set_shader_parameter(&"power", lerpf(1.0, 1.45, flare) * beat)
+		_organ.set_shader_parameter(&"power", lerpf(1.0, 1.45, flare) * beat * dim)
 	if not circle.is_empty():
 		circle.radius = radius
