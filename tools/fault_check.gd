@@ -100,6 +100,8 @@ func _run() -> void:
 	_ok(GameMenus._fault_page(arena.menu, p, arena, {"tier": 0})[0].disabled, "the page says so")
 	for id in FaultRooms.DATA:
 		pr.record_clear(id, 600.0, Enums.Mode.NIGHTMARE)
+	if FaultWardens.row(who).kind in Knellborn.KINDS:
+		pr.kills[Knellborn.kill_key(FaultWardens.row(who).kind)] = 1   # felled on its own floor before
 	pr.overload_open = true
 	pr.fault_key = TIER
 	var records := var_to_str(pr.dungeon_records)
@@ -171,6 +173,8 @@ func _run() -> void:
 			break
 		if boss is GloamMatriarch and GloamMatriarch.Stage.SUNK in seen and (GloamMatriarch.Stage.LASH in seen or GloamMatriarch.Stage.ERUPT in seen):
 			break
+		if boss is Knellborn and boss.phase >= (2 if boss.twist == &"phase2" else 1) and boss.uses.size() >= 3 and (boss.echoes_played > 0 or boss.twist == &"phase2"):
+			break
 		if boss is Solarch and boss.beams > 0 and boss.pounces > 0 and boss.glares > 0 and boss.mirror_turns > 0:
 			break
 		if boss is Astrarch and boss.starfalls > 0 and boss.line_runs > 0 and boss.comet_runs > 0:
@@ -184,6 +188,9 @@ func _run() -> void:
 	elif boss is GloamMatriarch:
 		_ok(GloamMatriarch.Stage.LEAP in seen and GloamMatriarch.Stage.SUNK in seen and boss._pillars.size() == 4 and not boss._mere.is_empty(),
 			"it fights here, leap to sink, among four root pillars and the mere: %s" % [seen.map(func(x): return GloamMatriarch.Stage.keys()[x])])
+	elif boss is Knellborn:
+		_ok(boss.uses.size() >= 3 and boss.center.distance_to(f.warden_room.global_position) < 0.1 and boss.arena_half == Vector2(15, 15) and (boss.phase >= 2 if boss.twist == &"phase2"
+			else boss.phase == 1 and boss.echoes_played > 0), "it fights here: %s, phase %d, %d echoes" % [boss.uses, boss.phase, boss.echoes_played])
 	elif boss is Solarch:
 		_ok(boss.beams > 0 and boss.pounces > 0 and boss.glares > 0 and boss.mirror_turns > 0 and boss.arena == f.court and boss._court_level == boss.phase,
 			"it fights here: beam %d, pounce %d, glare %d, the mirrors turn %d" % [boss.beams, boss.pounces, boss.glares, boss.mirror_turns])

@@ -6,7 +6,7 @@ extends RefCounted
 ## `PlayerProgress.fault_weeks` keeps your best timed close of each of the last KEEP weeks (week -> record).
 
 ## Raise it when a change to rooms, waves or Wardens gives an old week another Fault: codes only compare within one.
-const RULES := 1
+const RULES := 2   # 2: the four Knellborn joined the Wardens (step 452)
 const KEEP := 10
 const WEEK := 604800
 const FIRST_MONDAY := 345600   # Unix time 0 was a Thursday
@@ -61,7 +61,7 @@ static func sources() -> Array[StringName]:
 
 ## The week's plan (FaultMap.make): what the page tells you before you go in.
 static func plan(week: int) -> Dictionary:
-	return FaultMap.make(seed_of(week), sources())
+	return FaultMap.make(seed_of(week), sources(), Tuning.FAULT_ROOMS, FaultWardens.all())
 
 
 static func best(p: PlayerProgress, week: int) -> Dictionary:
@@ -76,7 +76,7 @@ static func beats(tier: int, time: float, old: Dictionary) -> bool:
 ## Writes a weekly run closed inside the clock. True when it is the week's first, which is the one that pays.
 static func record(p: PlayerProgress, week: int, tier: int, time: float) -> bool:
 	var old := best(p, week)
-	if beats(tier, time, old):
+	if beats(tier, time, old) or int(old.get("rules", 1)) != RULES:   # another Fault then: not one to compare with
 		p.fault_weeks[week] = {"rules": RULES, "tier": tier, "time": time, "level": p.level, "form": String(p.form_id),
 			"family": p.equipment.weapon.weapon.family if p.equipment.weapon != null else ""}
 	var weeks := p.fault_weeks.keys()
