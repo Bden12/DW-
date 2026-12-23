@@ -12,6 +12,10 @@ const DEFAULTS := {
 	"ambience": 0.8,     # 0..1, the Ambience bus (area beds: wind, hum, drips)
 	"fullscreen": false,
 	"vsync": true,
+	"quality": 2,        # step 485, graphics quality: 0 low, 1 medium, 2 high = the approved look (GraphicsQuality.LEVELS)
+	"render_scale": 5,   # the 3D world's resolution: an index into RENDER_SCALES (5 = 100%)
+	"frame_cap": 0,      # most frames a second: an index into FRAME_CAPS (0 = no limit)
+	"away_pause": true,  # stop the game when its window loses focus or the pad disconnects (AwayPause)
 	"shake": 1.0,        # camera shake: 1 full, 0.5 reduced, 0 off
 	"numbers": 0,        # damage numbers: 0 all, 1 crits and big hits, 2 off (DamageNumbers.Mode)
 	"camera": 1,         # camera distance: 0 near, 1 normal, 2 far (CAMERA_METERS)
@@ -40,6 +44,10 @@ const TEXT_NAMES := ["Normal", "Large", "Larger"]
 ## Nodes in this group have `apply_text_size()`, called when the Text size option changes.
 const TEXT_GROUP := &"text_sized"
 const VOLUME_STEP := 0.1
+const RENDER_SCALES := [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+const FRAME_CAPS := [0, 30, 40, 60, 90, 120, 144]
+## Choices with their own number of values (every other whole-number choice has three).
+const CHOICE_COUNTS := {"render_scale": 6, "frame_cap": 7}
 
 ## Where they're kept (tests point this at a scratch file).
 static var path := PATH
@@ -101,9 +109,9 @@ static func shake_index() -> int:
 	return best
 
 
-## Cycles a three-way choice (numbers, camera) by one step (dir = ±1), wrapping.
+## Cycles a choice by one step (dir = ±1), wrapping: three values unless CHOICE_COUNTS says otherwise.
 static func step_choice(key: String, dir: int) -> void:
-	set_value(key, posmod(int(get_value(key)) + dir, 3))
+	set_value(key, posmod(int(get_value(key)) + dir, CHOICE_COUNTS.get(key, 3)))
 
 
 ## Cycles the colourblind mode through all four (dir = ±1), wrapping.
@@ -130,7 +138,7 @@ static func _clean(key: String, v: Variant) -> Variant:
 	if key == "loot_tier":
 		return clampi(int(v), 0, LootFilter.TIER_NAMES.size() - 1)
 	if DEFAULTS[key] is int:
-		return clampi(int(v), 0, 2)
+		return clampi(int(v), 0, CHOICE_COUNTS.get(key, 3) - 1)
 	return clampf(float(v), 0.0, 1.0)
 
 
@@ -162,6 +170,12 @@ static func apply_key(key: String) -> void:
 			var t := Engine.get_main_loop() as SceneTree
 			if t:
 				t.call_group(TEXT_GROUP, "apply_text_size")
+		"quality":
+			GraphicsQuality.use(values.quality)
+		"render_scale":
+			GraphicsQuality.use_scale(RENDER_SCALES[values.render_scale])
+		"frame_cap":
+			Engine.max_fps = FRAME_CAPS[values.frame_cap]
 		"fullscreen", "vsync":
 			if DisplayServer.get_name() == "headless":
 				return

@@ -66,7 +66,7 @@ func _process(delta: float) -> bool:
 	elif stage == 2 and t > 3.6:
 		stage = 3
 		if view == "options":
-			ui._set_focus(2)
+			ui._set_focus(int(OS.get_environment("ROW")) if OS.get_environment("ROW") != "" else 2)   # ROW=6: another row
 	elif stage == 3 and t > (6.0 if view == "attract" else 5.0):
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)

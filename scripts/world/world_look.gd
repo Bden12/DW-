@@ -51,6 +51,8 @@ static func build(parent: Node) -> Dictionary:
 	e.glow_bloom = 0.05
 	e.glow_hdr_threshold = 1.4   # aether glows; sunlit white flowers and sand don't
 	env.environment = e
+	env.add_to_group(GraphicsQuality.ENV_GROUP)
+	GraphicsQuality.dress_env(e)   # step 485: High leaves all of this as it is
 	parent.add_child(env)
 	# The sun: low enough for shadows you can read (about 48° up), from the south-west, so
 	# shadows fall north-east, away from the camera and across the ground.
@@ -64,6 +66,8 @@ static func build(parent: Node) -> Dictionary:
 	sun.shadow_blur = 1.4
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
+	sun.add_to_group(GraphicsQuality.SUN_GROUP)
+	GraphicsQuality.dress_sun(sun)
 	parent.add_child(sun)
 	return {"env": e, "sun": sun}
 
@@ -156,7 +160,8 @@ static func apply_deep(env: Environment, sun: DirectionalLight3D, biome := DeepB
 	env.ambient_light_sky_contribution = DEEP_LOOK[7]
 	env.adjustment_contrast = DEEP_LOOK[8]
 	# Damp air, so the lamp has a body and its shutters throw shafts.
-	env.volumetric_fog_enabled = true
+	env.set_meta(GraphicsQuality.DAMP, true)
+	GraphicsQuality.dress_env(env)
 	env.volumetric_fog_density = 0.011
 	env.volumetric_fog_albedo = Color(0.75, 0.78, 0.9)
 	env.volumetric_fog_anisotropy = 0.35
@@ -172,7 +177,8 @@ static func apply_deep(env: Environment, sun: DirectionalLight3D, biome := DeepB
 
 ## Puts back what `apply` does not set.
 static func leave_deep(env: Environment, sun: DirectionalLight3D) -> void:
-	env.volumetric_fog_enabled = false
+	env.remove_meta(GraphicsQuality.DAMP)
+	GraphicsQuality.dress_env(env)
 	sun.shadow_enabled = true
 
 

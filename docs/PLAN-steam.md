@@ -216,7 +216,7 @@ Agents never sign, pay, accept terms, enter bank or ID details, or press publish
 |---|---|---|---|---|---|
 | S7 | Windows export: settings, templates, one build command, version number; leave out tests and tools | new `export_presets.cfg`, `tools/sh/export.sh`, `.gitignore` | `setup` | S5 | Runs on a PC without Godot, from a new game to camp |
 | S8 | Safe saves: write a new file then swap, keep a backup, offer it when a save is broken, refuse newer saves | `save_service.gd`, `title_ui.gd` | `verify-and-ship` | S5 | Tests with a cut-off, a broken and a newer save |
-| S9 | Graphics options: quality levels, render scale, frame cap; pause on lost focus or pad | `game_settings.gd`, `option_rows.gd`, `world_look.gd` | `settings-option`, `menu-fit` | none | Each level measured. The approved look stays the default on strong PCs |
+| S9 | **Done (step 485).** Graphics options: quality levels, render scale, frame cap; pause on lost focus or pad | `game_settings.gd`, `option_rows.gd`, `world_look.gd` | `settings-option`, `menu-fit` | none | Each level measured. The approved look stays the default on strong PCs |
 | S10 | Measure all four regions on a modest PC and a Steam Deck, and fix the worst | `tools/benchmark.gd`, `docs/perf/` | `benchmark` | S7, S9 | 30 fps at 1280x800 on a Deck. Sets the minimum PC. **You need to borrow or buy the hardware** |
 | S11 | Crash help: keep the last log and add an "open log folder" button; nothing is sent by itself | `project.godot`, `option_rows.gd` | `settings-option` | S7 | A forced crash leaves a readable log |
 
@@ -301,7 +301,7 @@ The next are June and October 2027.
 | Order | What | Date set by Steam |
 |---|---|---|
 | 1 | O1 decisions; S1 to S6; O2 to O4 alongside | none |
-| 2 | S7 to S11; S12 to S14 | none |
+| 2 | S7, S8, S10, S11 (S9 is done); S12 to S14 | none |
 | 3 | Page reviewed and up as Coming Soon (O7) | before 25 April |
 | 4 | S15 to S19, then the playtest (S21) | none |
 | 5 | Register for the June fest (O8) | **25 April 2027** |

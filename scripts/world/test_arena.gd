@@ -138,6 +138,9 @@ func _ready() -> void:
 	later_cards.hushed = func(): return in_dell() or in_wager()
 	later_cards.setup(player, hud)
 	add_child(later_cards)
+	var away := AwayPause.new()   # step 485
+	away.held = func(): return menu.visible
+	add_child(away)
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_refresh_gate_portal()
 	var settled := progress.settle_wager()   # step 397: a wager left at a break was cashed out

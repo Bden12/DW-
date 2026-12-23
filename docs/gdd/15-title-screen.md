@@ -43,6 +43,10 @@ They are practitioners' advice, not studies.
      Off by default; step 208, GDD 06). ←/→ change; mouse: click the bar, or left/right
      click a choice. Saved to `user://settings.cfg` on the way out (not in the save, so starting
      over keeps them).
+   - **Graphics (step 485):** Graphics quality (Low / Medium / **High**, the approved look and the default), Render scale
+     (50-**100%**, world only: menus and the HUD stay sharp), Frame limit (**Off**, 30, 40, 60, 90, 120, 144) and Pause when
+     away (**On**; GDD 16). What each level draws is `GraphicsQuality.LEVELS` (counts in `docs/perf/README.md`). A level
+     never changes the light, the colours, the aether glow or a warning; it only takes cost off.
    - **One list, two places (step 376):** these rows and the Controls rows come from `OptionRows`
      (`scripts/ui/option_rows.gd`); the in-game menu's **Options** page is built from the same list
      (GDD 16), so a new option shows in both.
