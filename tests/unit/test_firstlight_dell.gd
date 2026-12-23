@@ -25,11 +25,16 @@ func test_the_crater_can_be_walked_out_of() -> void:
 	check(d.ground_y(d.star_at.x, d.star_at.z) < -1.4, "the bowl is sunk")
 	check(d.ground_y(d.star_at.x, d.star_at.z - 6.4) > 0.3, "it has a raised rim")
 	check(d.ground_y(d.star_at.x + 12.0, d.star_at.z) == 0.0, "it meets the meadow flat")
-	var steepest := 0.0
-	for i in 26:   # straight north, the way on
-		var z := d.star_at.z - i * 0.5
-		steepest = maxf(steepest, absf(d.ground_y(d.star_at.x, z - 0.5) - d.ground_y(d.star_at.x, z)) / 0.5)
-	check(rad_to_deg(atan(steepest)) < 43.0, "no slope north is too steep to walk (%.0f degrees)" % rad_to_deg(atan(steepest)))
+	# One ledge on the way north, too steep to walk and low enough to jump; the rest is walkable.
+	var ledge := 0.0
+	for i in 26:
+		var r := i * 0.5
+		var rise := absf(d.ground_y(d.star_at.x, d.star_at.z - r - 0.5) - d.ground_y(d.star_at.x, d.star_at.z - r))
+		if absf(r + 0.25 - FirstlightDell.LIP_R) < 0.8:
+			ledge += rise
+		else:
+			check(rad_to_deg(atan(rise / 0.5)) < 43.0, "walkable %.1f m out (%.0f degrees)" % [r, rad_to_deg(atan(rise / 0.5))])
+	check(ledge > 0.7 and ledge < 1.6, "a ledge to jump (%.2f m)" % ledge)
 	d.free()
 
 
@@ -61,3 +66,30 @@ func test_night_turns_to_dawn_and_is_put_back() -> void:
 	for i in was.size():
 		check(is_equal_approx(was[i], now[i]) if was[i] is float else was[i].is_equal_approx(now[i]), "the approved day look comes back exactly (%d)" % i)
 	host.free()
+
+
+func test_the_meadow_before_and_after_the_star() -> void:
+	var d := _dell()
+	var crater := d.get_node("Crater") as Node3D
+	d.set_landed(false)
+	check(not crater.visible and not d.star_light.visible, "no crater before the star lands")
+	d.set_landed(true)
+	check(crater.visible and d.star_light.visible, "the crater after")
+	d.free()
+
+
+func test_first_armor_fills_only_empty_slots() -> void:
+	var p := PlayerProgress.new()
+	p.form_id = &"cindrel"
+	SliceContent.starter_kit(p)
+	var had := p.inventory.gear.size()
+	Opening.grant_armor(p)
+	check(p.equipment.core.armor.family == Opening.CORE and p.equipment.board.armor.family == Opening.BOARD, "a core and a board, worn")
+	check(p.inventory.gear.size() == had + 2, "and in the bag")
+	Opening.grant_armor(p)
+	check(p.inventory.gear.size() == had + 2, "never twice")
+
+
+func test_every_line_is_short() -> void:
+	for l in Opening.LINES:
+		check(l.length() <= 60, "one line on screen: %s" % l)

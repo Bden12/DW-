@@ -49,6 +49,7 @@ const HOOKS := {
 	"plaque": Vector3(22.5, RISE, -33.3),       # the records plaque on the north wall (GDD 21 G4)
 	"wager": Vector3(16.2, RISE, -26.8),        # The Long Wager's table (step 397)
 	"fault": Vector3(-16.2, RISE, -27.4),       # the Aether Fault gate (step 401)
+	"jobs": Vector3(6.6, 0, -13.2),             # the job board (step 467), by the foot of the stairs
 	"deep": Vector3(9.8, RISE, -27.6),          # the shaft down into the Lantern Deep (step 417)
 	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
 }
@@ -70,7 +71,7 @@ const TOWERS := [
 	[Vector3(-43, 0, -10), Vector3(4.5, 8, 5)], [Vector3(43, 0, -6), Vector3(4.5, 8, 4.5)],
 ]
 ## Who is passing through: [model, name, place, its companion's index, lines per camp stage]. Pairs
-## face each other; the first of a pair starts the talking.
+## face each other; the first of a pair starts the talking. A companion of -1: alone, looking up the walkway you come down.
 const FOLK := [
 	[&"scout_wren", "Wren", Vector3(-3.6, 0, -2.4), 1, [
 		["The table draws what our scouts have walked. The tall spike is the Drowned Spire.", "Out past the portal it is all meadow and salt water. Keep to the track until you know the packs."],
@@ -88,6 +89,10 @@ const FOLK := [
 		["Off duty. If something growls, ask Wren.", "Those drones have dropped one crate this month. It was mine."],
 		["Off duty, and celebrating. The Spire has been a thorn in us for years."],
 		["I used to guard this camp. Now I think you do."]]],
+	[&"pell", "Pell", Vector3(4, 0, -6), -1, [   # step 469: saw you land (scripts/opening)
+		["I told them all I saw you land. Nobody believes the part where you stood up.", "The Shardkeeper tends the spring, right at the south end. Go and say hello."],
+		["The Spire went quiet and the moon-caps opened all at once. That was you, wasn't it?", "I still go up to the dell before dawn. No one else has stood up yet."],
+		["When I tell it now, they all say they believed me from the start."]]],
 ]
 
 var vendors: Array[Vendor] = []
@@ -99,6 +104,10 @@ var wager := WagerTable.new()
 var fault_gate := FaultGate.new()
 var plaque := RecordsPlaque.new()
 var shaft := CampShaft.new()
+var jobs := JobBoard.new()
+var trophy := TrophyPlinth.new()
+## Step 470: Trophies.BANNERS key -> the cloth on the north wall.
+var region_banners := {}
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
 var _plate: ShaderMaterial
@@ -184,6 +193,8 @@ func _ready() -> void:
 	shaft.position = ORIGIN + HOOKS["deep"]
 	shaft.progress = progress
 	add_child(shaft)
+	jobs.position = ORIGIN + HOOKS["jobs"]
+	add_child(jobs)
 	portal = RealmPortal.new()
 	portal.tech = true
 	portal.position = PORTAL_AT
@@ -232,6 +243,14 @@ func apply_progress(p: PlayerProgress) -> void:
 	shaft.progress = p
 	shaft.refresh()
 	_wake_devices(p)
+	if p != null and not jobs.asleep():
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		Jobs.fill(p, rng)
+	jobs.refresh(p)
+	trophy.refresh(p)
+	for id in region_banners:
+		region_banners[id].visible = Trophies.hangs(p, id)
 	for f in folk:
 		f.set_stage(stage)
 	for g in _growth:
@@ -246,7 +265,8 @@ func _wake_devices(p: PlayerProgress) -> void:
 		[engine, "Distortion Engine", CampSleep.any_clear(p), CampSleep.CLEAR_LINE],
 		[blightwell, "Blightwell", CampSleep.any_clear(p), CampSleep.CLEAR_LINE],
 		[wager, "Long Wager", CampSleep.wager_open(p), CampSleep.MASTER_LINE],
-		[fault_gate, "Aether Fault gate", CampSleep.faults_open(p), CampSleep.NIGHTMARE_LINE]]
+		[fault_gate, "Aether Fault gate", CampSleep.faults_open(p), CampSleep.NIGHTMARE_LINE],
+		[jobs, "Job board", CampSleep.any_clear(p), CampSleep.CLEAR_LINE]]
 	for v in vendors:
 		if v.vendor_id == &"modes":
 			rows.append([v, "Mode Stone", CampSleep.modes_open(p), CampSleep.MASTER_LINE])
@@ -692,14 +712,15 @@ func _build_folk() -> void:
 		n.display_name = f[1]
 		n.lines_at = f[4]
 		n.position = ORIGIN + f[2]
-		var to: Vector3 = FOLK[f[3]][2] - f[2]
+		var to: Vector3 = FOLK[f[3]][2] - f[2] if f[3] >= 0 else Vector3.FORWARD
 		n.rotation.y = atan2(-to.x, -to.z)
 		n.spoke.connect(func(who: Npc, text: String): folk_spoke.emit("%s: %s" % [who.display_name, text]))
 		add_child(n)
 		folk.append(n)
 	for i in FOLK.size():
-		folk[i].partner = folk[FOLK[i][3]]
-		folk[i].leads = i % 2 == 0
+		if FOLK[i][3] >= 0:
+			folk[i].partner = folk[FOLK[i][3]]
+			folk[i].leads = i % 2 == 0
 
 
 ## What the camp gains (GDD 21 C5). Stage 1, the Spire cleared: its banner on the north wall and the
@@ -719,19 +740,14 @@ func _build_growth() -> void:
 		m.material_override = r[2]
 		m.position = r[0]
 		plinth.add_child(m)
-	var likeness := ModelLibrary.build(&"spire_leviathan", Color(0.3, 0.6, 0.7), Enums.Element.WATER)
-	var holo := EnvMaterials.shader_material("res://scripts/visuals/shaders/holo_body.gdshader", {})
-	for m in likeness.find_children("*", "MeshInstance3D", true, false):
-		(m as MeshInstance3D).material_override = holo
-		(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	likeness.process_mode = Node.PROCESS_MODE_DISABLED   # a still likeness, not a creature
-	var turn := Node3D.new()
-	turn.name = "Trophy"
-	turn.position.y = 0.75
-	turn.scale = Vector3.ONE * 0.8
-	turn.add_child(likeness)
-	grow(turn, 1, "trophy")
-	turn.create_tween().set_loops().tween_property(turn, "rotation:y", TAU, 24.0).from(0.0)
+	plinth.add_child(trophy)
+	for id in Trophies.BANNERS:   # step 470: over the plain blue ones that hang there
+		var b: Array = Trophies.BANNERS[id]
+		var hung := CampDressing.banner_node(Vector2(1.5, 2.6), b[1], b[2])
+		hung.position = ORIGIN + Vector3(b[0], 2.7 + RISE, -SIZE.y * 0.5 - TERRACE_D + 0.3)
+		hung.visible = false
+		add_child(hung)
+		region_banners[id] = hung
 	var lights := Node3D.new()
 	lights.name = "GrowthLights"
 	for sx in [-1.0, 1.0]:

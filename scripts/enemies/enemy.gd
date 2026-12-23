@@ -30,6 +30,8 @@ var role: String = "melee"
 var element: Enums.Element = Enums.Element.NEUTRAL
 var variant: Enums.Variant = Enums.Variant.NORMAL
 var traits: Array = []
+## Damage taken x from anything but a siege ward, a status or a hazard (a siege walker under the Lone Hunter deal).
+var hunted := 1.0
 ## Affinity.Kind (NONE for most): rolled by whoever spawns it, passed to setup.
 var affinity: int = 0
 var shield: float = 0.0
@@ -771,6 +773,8 @@ func _affinity_field(at: Vector3) -> void:
 func modify_incoming(damage: float, result: Dictionary) -> float:
 	damage = RobotRules.incoming(self, damage, result)   # step 219: a robot's plates
 	damage *= LabStudy.mult(kind)   # step 227: a studied kind takes +10% (a lab terminal's log)
+	if hunted != 1.0 and not (result.get("ward", false) or result.get("dot", false) or result.get("hazard", false)):
+		damage *= hunted   # step 463: the siege's Lone Hunter deal
 	if ward_mult < 1.0:
 		damage *= ward_mult
 		if not result.get("dot", false):
@@ -5726,11 +5730,20 @@ func _throw(at: Vector3, what: String) -> void:
 			if is_instance_valid(ball):
 				ball.global_position = from.lerp(at_flat + Vector3(0, 0.2, 0), k) + Vector3(0, sin(k * PI) * 2.2, 0),
 			0.0, 1.0, flight)
-		tw.tween_callback(func():
-			ball.queue_free()
-			_thrown_landed(at_flat, what))
+		tw.tween_callback(landing(ball, self, &"_thrown_landed", [at_flat, what]))
 	var delay := CreatureModel.contact_time("wc_throw", length)
 	get_tree().create_timer(maxf(delay, 0.01), false).timeout.connect(go)
+
+
+## For the end of a flying thing's own tween: clears it away, then calls `method` on `who` if they are still alive. Static, and
+## `who` held weakly: a lambda using `self` here breaks (and leaves `ball` lying there) once the thrower has been freed.
+static func landing(ball: Node3D, who: Enemy, method: StringName, args: Array = []) -> Callable:
+	var ref: WeakRef = weakref(who)
+	return func():
+		ball.queue_free()
+		var e = ref.get_ref()
+		if e != null and not e.is_dead():
+			e.callv(method, args)
 
 
 func _thrown_look(what: String) -> MeshInstance3D:

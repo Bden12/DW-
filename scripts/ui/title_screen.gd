@@ -126,7 +126,7 @@ func _build_hero() -> void:
 	var f := SliceContent.form(progress.form_id)
 	if f == null:
 		f = SliceContent.form(&"cindrel")
-	hero = ModelLibrary.build(f.id, f.color, f.element)
+	hero = ModelLibrary.build(f.id, f.color, f.element, Coats.color(progress))
 	# The model leans and turns itself as it animates, so it is turned through a pivot:
 	# three-quarters toward the camera, looking out toward the menu side of the valley.
 	var pivot := Node3D.new()

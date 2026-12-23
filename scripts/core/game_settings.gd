@@ -23,6 +23,7 @@ const DEFAULTS := {
 	"colorblind": 0,     # signal colours: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia (SignalPalette)
 	"text_size": 0,      # step 387: HUD, menu and title text: 0 Normal, 1 Large, 2 Larger (TEXT_SCALES)
 	"loot_rarity": 0,    # loot filter: 0 off, n = auto-dismantle drops of rarity <= n-1 (LootFilter.RARITY_NAMES)
+	"opening_seen": false, # not an option: this computer has reached camp once, so a new game offers to skip the opening
 	"loot_tier": 0,      # loot filter: 0 off, n = auto-dismantle drops of grade <= n-1 (LootFilter.TIER_NAMES)
 }
 const SHAKE_STEPS := [1.0, 0.5, 0.0]

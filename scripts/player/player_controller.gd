@@ -278,9 +278,15 @@ func evolve(evo: EvolutionDef, all: Array) -> bool:
 
 ## The form's model (docs/art) with the equipped weapon in its hand.
 func _dress(f: CreatureFormDef) -> void:
-	attach_model(ModelLibrary.build(f.id, f.color, f.element), f.body_height)
+	attach_model(ModelLibrary.build(f.id, f.color, f.element, Coats.color(progress)), f.body_height)
 	if model:
 		_arm_model()
+
+
+## Puts on a coat (step 468): the model is made again in its colour.
+func wear_coat(id: StringName) -> void:
+	progress.coat = id
+	_dress(form)
 
 
 ## The weapon in the model's hand (and a second one in the other hand for a pair).
@@ -2673,6 +2679,14 @@ func guard_down() -> void:
 		var tw := _shield.create_tween()
 		tw.tween_property(_shield, "scale", Vector3.ONE * 0.2, 0.08)
 		tw.tween_callback(_shield.hide)
+
+
+## Step 469: no blow takes it below this (the opening's first fight; 0 = no floor, everywhere else).
+var floor_hp := 0.0
+
+
+func hp_floor() -> float:
+	return floor_hp
 
 
 func parry_open() -> bool:

@@ -30,7 +30,7 @@ const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristleho
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
 const NPC_IDS: Array[StringName] = [&"scout", &"scout_wren", &"scout_imre", &"traveler", &"keeper_disk", &"keeper_chip",
-	&"keeper_armory", &"keeper_arms", &"keeper_forge", &"keeper_shrine", &"keeper_modes", &"keeper_shard", &"keeper_curio", &"marrow"]
+	&"keeper_armory", &"keeper_arms", &"keeper_forge", &"keeper_shrine", &"keeper_modes", &"keeper_shard", &"keeper_curio", &"marrow", &"pell"]
 
 static var _unit := {}
 
@@ -78,7 +78,8 @@ static func glow_color(element: Enums.Element) -> Color:
 
 
 ## The model for a creature: an imported one if present, else the recipe, else a plain capsule.
-static func build(id: StringName, color: Color, element: Enums.Element) -> CreatureModel:
+## `p_coat` washes a player form's fur (Coats, step 468); white leaves it as it is.
+static func build(id: StringName, color: Color, element: Enums.Element, p_coat := Color.WHITE) -> CreatureModel:
 	if NPC_IDS.has(id):
 		var person := PersonModel.make(id)
 		if person:
@@ -96,7 +97,8 @@ static func build(id: StringName, color: Color, element: Enums.Element) -> Creat
 			m.anim_player = _find_anim(inst)
 			return m
 	var b := ModelLibrary.new()
-	b._begin(m, color, element)
+	b.coat = p_coat
+	b._begin(m, color if id == &"cindrel" else color * p_coat, element)   # Cindrel's fur is painted: _skin washes that
 	if IDS.has(id):
 		b.call("_r_" + String(id))
 		var art := art_path(id)
@@ -405,6 +407,8 @@ func _skin(mi: MeshInstance3D) -> void:
 			mi.set_surface_override_material(s, mat)
 		elif src is StandardMaterial3D:
 			mi.set_meta(&"coat", true)   # a painted coat (Cindrel's fox fur) stays as authored; flashes use an overlay
+			if coat != Color.WHITE and (src as StandardMaterial3D).albedo_texture:
+				mi.set_surface_override_material(s, _washed(src, coat))
 	if only_eyes:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -413,6 +417,20 @@ func _skin(mi: MeshInstance3D) -> void:
 ## their surfaces' draw calls (about 4 each, times the sun's cascades) on every creature (step 116).
 const EYE_SLOTS := ["eye", "sclera", "pupil", "glint"]
 const SLOTS := ["main", "belly", "dark", "accent", "glow", "eye", "sclera", "pupil", "glint", "claw", "metal"]
+
+
+## The painted fur in another colour, made once per coat. The markings are black, so they stay black.
+static var _washes := {}
+var coat := Color.WHITE
+
+
+static func _washed(src: StandardMaterial3D, c: Color) -> StandardMaterial3D:
+	var key := [src, c]
+	if not _washes.has(key):
+		var m := src.duplicate() as StandardMaterial3D
+		m.albedo_color = src.albedo_color * c
+		_washes[key] = m
+	return _washes[key]
 
 
 static func _find_anim(n: Node) -> AnimationPlayer:

@@ -91,3 +91,18 @@ func test_wall_segments_leave_door_gaps() -> void:
 	eq(segs, [[-10.0, -2.0], [2.0, 10.0]])
 	eq(LevelGeometry.wall_segments(20.0, [], 4.0), [[-10.0, 10.0]])
 	eq(LevelGeometry.wall_segments(20.0, [-5.0, 5.0], 2.0).size(), 3)
+
+
+## What a Warcaller, the Astrarch or the Sovereign has in the air outlives them: it still lands, and nobody is called.
+func test_a_throw_lands_after_its_thrower_is_gone() -> void:
+	for gone in [false, true]:
+		var who := Enemy.new()
+		var ball := Node3D.new()
+		var land := Enemy.landing(ball, who, &"set_meta", [&"landed", true])
+		if gone:
+			who.free()
+		land.call()
+		check(ball.is_queued_for_deletion(), "cleared away (thrower gone: %s)" % gone)
+		if not gone:
+			check(who.has_meta(&"landed"), "a living thrower hears of it")
+			who.free()

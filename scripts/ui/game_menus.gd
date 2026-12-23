@@ -124,6 +124,125 @@ static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = n
 	menu.open("Menu", func(): return _bag_root(menu, player, scene))
 
 
+## Step 458: someone tells you something, a page at a time, with their portrait beside it. `done` runs once the last page is
+## answered; closing early leaves it to be told again.
+static func talk(menu: MenuScreen, who: String, model: StringName, beat: Dictionary, done: Callable) -> void:
+	var at := [0]
+	menu.hero = null
+	menu.footer = Callable()
+	menu.speaker = model
+	menu.open(who, func():
+		var last: bool = at[0] >= beat.pages.size() - 1
+		return [{"text": beat.reply if last else "Go on", "title": who, "icon": "shard", "desc": beat.pages[at[0]],
+			"action": func():
+				if last:
+					menu.close()
+					done.call()
+				else:
+					at[0] += 1
+					menu.refresh()}])
+
+
+## Step 458: region 1's story so far, one row a step, the one you are on first.
+static func quest_page(p: PlayerProgress) -> Array:
+	var rows: Array = []
+	var now := QuestLog.current(p)
+	var ahead := 0
+	for i in QuestLog.STEPS.size():
+		var s: Array = QuestLog.STEPS[i]
+		if s == now:
+			rows.push_front({"text": s[1], "icon": "map", "tag": "NOW", "tag_color": UiStyle.AQUA, "desc": s[2]})
+		elif QuestLog.is_past(p, i):
+			rows.append({"text": s[1], "icon": "book", "tag": "DONE", "tag_color": UiStyle.DIM, "desc": s[3]})
+		else:
+			ahead += 1
+	if ahead > 0:
+		rows.append({"text": "? ? ?", "icon": "lock", "tag": "%d ahead" % ahead, "disabled": true, "desc": "The rest of the story."})
+	if not p.jobs.is_empty():   # step 467: what the camp's board has asked of you, to read anywhere
+		rows.append(header_row("Jobs", p.jobs.size(), "map"))
+		for j in p.jobs:
+			rows.append(_job_row(p, j, "Collect the pay at the job board in camp."))
+	return rows
+
+
+# --- The trophy plinth (step 470) -----------------------------------------------------------
+
+static func open_trophies(menu: MenuScreen, player: PlayerController, plinth: TrophyPlinth, saved: Callable) -> void:
+	menu.hero = null
+	menu.footer = footer_for(player)
+	menu.open("Trophies", func(): return _trophies_page(menu, player.progress, plinth, saved),
+		"%d of %d bosses beaten." % [Trophies.count(player.progress), Trophies.BOSSES.size()])
+
+
+static func _trophies_page(menu: MenuScreen, p: PlayerProgress, plinth: TrophyPlinth, saved: Callable) -> Array:
+	var rows: Array = []
+	for id: StringName in Trophies.BOSSES:
+		if not Trophies.beaten(p, id):
+			continue
+		var on := Trophies.shown(p) == id
+		rows.append({"text": Trophies.BOSSES[id], "icon": "enemy", "tag": "SHOWN" if on else "SHOW", "tag_color": UiStyle.AQUA if on else UiStyle.DIM,
+			"desc": "Beaten once." if int(p.kills.get(id, 0)) <= 1 else "Beaten %d times." % int(p.kills[id]),
+			"action": func():
+				p.trophy = id
+				if is_instance_valid(plinth):
+					plinth.refresh(p)
+				saved.call()
+				menu.flash("%s stands on the plinth." % Trophies.BOSSES[id])})
+	var left := Trophies.BOSSES.size() - rows.size()
+	if left > 0:
+		rows.append({"text": "? ? ?", "icon": "lock", "tag": "%d to beat" % left, "disabled": true, "desc": "Bosses you haven't beaten yet."})
+	return rows
+
+
+# --- The job board (step 467) ---------------------------------------------------------------
+
+static func open_jobs(menu: MenuScreen, player: PlayerController, board: JobBoard, saved: Callable) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	menu.hero = null
+	menu.footer = footer_for(player)
+	menu.open("Job board", func(): return _jobs_page(menu, player.progress, board, saved, rng),
+		"Small jobs, paid on the spot. Collect one and the next goes up.")
+
+
+static func _job_row(p: PlayerProgress, j: Dictionary, hint: String) -> Dictionary:
+	var r := Jobs.read(j.id)
+	var done := Jobs.is_done(p, j)
+	return {"text": r.title, "icon": "map", "tag": "DONE" if done else "%d / %d" % [Jobs.done_so_far(p, j), r.need],
+		"tag_color": UiStyle.AQUA if done else UiStyle.DIM, "subtitle": "Pays %d shards" % j.pay,
+		"desc": "%s\n\n%s" % [r.desc, hint]}
+
+
+static func _jobs_page(menu: MenuScreen, p: PlayerProgress, board: JobBoard, saved: Callable, rng: RandomNumberGenerator) -> Array:
+	var rows: Array = []
+	for i in p.jobs.size():
+		var j: Dictionary = p.jobs[i]
+		var done := Jobs.is_done(p, j)
+		var hint := "Select to collect." if done else ("Select to swap it for another." if p.job_swaps > 0
+			else "Clear a dungeon to swap a job you don't like.")
+		var row := _job_row(p, j, hint)
+		if done:
+			row.tag = "COLLECT"
+		row["action"] = func():
+			if Jobs.is_done(p, j):
+				menu.flash("Paid: %s." % Jobs.collect(p, i, rng))
+				saved.call()
+			elif Jobs.swap(p, i, rng):
+				menu.flash("Swapped. Clear a dungeon to swap again.")
+				saved.call()
+			else:
+				menu.flash("Nothing else to ask of you yet." if p.job_swaps > 0 else "Clear a dungeon to swap a job.")
+			if is_instance_valid(board):
+				board.refresh(p)
+		rows.append(row)
+	if rows.is_empty():
+		rows.append({"text": "Nothing pinned up", "icon": "lock", "disabled": true, "desc": "Come back once you have met more of what is out there."})
+	var left := Jobs.CHEST_EVERY - int(p.kills.get(Jobs.DONE, 0)) % Jobs.CHEST_EVERY
+	rows.append({"text": "Targeted chest", "icon": "bag", "tag": "in %d" % left if left > 1 else "NEXT JOB", "disabled": true,
+		"desc": "Every fifth job also pays a targeted chest, opened at the Forge."})
+	return rows
+
+
 ## Step 354 (playtest 4 M1, GDD 16 Pause menu): the first page is short. Equipment (everything about your
 ## build) comes first so the cursor lands there; the rest is the book, the controls and the save rows.
 static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
@@ -139,10 +258,19 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 			"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
 			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
 	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
+	var step := QuestLog.current(p)   # step 458
+	out.append({"text": "Quest log", "icon": "map", "tag": "" if not step.is_empty() else "DONE", "subtitle": step[1] if not step.is_empty() else "",
+		"desc": "The story so far, and what to do next.",
+		"action": func(): menu.push(QuestLog.CHAPTER, func(): return quest_page(p))})
 	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
 	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
 		"action": func(): menu.push("Options", func(): return options_page(menu))})
+	var opening: bool = scene != null and scene.has_method("in_dell") and scene.in_dell()
+	if opening:   # step 455
+		out.append({"text": "Skip the opening", "icon": "quit", "desc": "Goes straight to the camp, with the same first armor you would have won on the way.",
+			"action": func(): menu.ask("Skip the opening?", "You arrive in camp with your first core and board on.", "Yes, go to the camp", "No, keep playing",
+				func(): scene.opening.skip())})
 	if scene and scene.has_method("in_fault") and scene.in_fault():   # step 401: the way out from deep inside
 		out.append({"text": "Leave the Fault", "icon": "quit", "desc": "Ends the run and goes back to camp. Your key keeps its tier.",
 			"action": func():
@@ -156,9 +284,11 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	if scene:
 		out.append({"text": "Controls", "icon": "controls", "desc": controls_text(), "rich": true})
 		out.append({"text": "Save game", "icon": "save",
-			"desc": "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
+			"disabled": opening,
+			"desc": "The game saves by itself when you reach the camp." if opening else "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
 			"action": func(): menu.flash("Saved." if scene.autosave() else "Couldn't save.")})
-		out.append({"text": "Quit to title", "icon": "quit", "desc": "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp." if not wagering
+		out.append({"text": "Quit to title", "icon": "quit", "desc": "Goes back to the title screen. Nothing is saved until you reach the camp, so the opening starts again." if opening
+				else "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp." if not wagering
 				else "Saves and goes back to the title screen. Between waves your pot is paid out; during a wave it is lost.",
 			"action": func():
 				menu.close()
@@ -261,6 +391,9 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 	out.append({"text": "Loadouts", "icon": "bag", "tag": "%d / %d" % [Loadouts.filled_count(p), Loadouts.SLOTS],
 		"desc": "Save what you wear (weapon, armor, relics and spells) and put it all back on at once. Chips stay in their gear.",
 		"action": func(): menu.push("Loadouts", func(): return _loadouts_page(menu, player))})
+	out.append({"text": "Coat", "icon": "relic", "tag": Coats.ALL[Coats.worn(p)][0], "subtitle": "%d of %d earned" % [Coats.owned_count(p), Coats.ALL.size()],
+		"desc": "The colour of your fur. Looks only. Goals and the job board pay in coats.",
+		"action": func(): menu.push("Coats", func(): return coats_page(menu, player, p))})
 	out.append({"text": "Stats", "icon": "stats", "desc": _stats_text(player), "rich": true,
 		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
 		"action": func(): menu.push("Stats: what each number does", func(): return _stats_page(player))})
@@ -286,6 +419,22 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		"desc": "Look at the five element trees and the nodes you own. %s" % TREES_AT_CAMP,
 		"action": func(): menu.push("Element trees", func(): return _element_trees_view_page(menu, player))})
 	return out
+
+
+## Step 468 (GDD 21 G3): the coats, worn on the spot (the figure beside the list changes too).
+static func coats_page(menu: MenuScreen, player: PlayerController, p: PlayerProgress) -> Array:
+	return Coats.ALL.keys().map(func(id: StringName) -> Dictionary:
+		var c: Array = Coats.ALL[id]
+		var how := Coats.how(p, id)
+		if not Coats.owns(p, id):
+			return {"text": c[0] if how != "" else "? ? ?", "icon": "lock", "tag": "LOCKED", "disabled": true,
+				"desc": how if how != "" else "It comes with a goal you haven't met yet."}
+		var on: bool = Coats.worn(p) == id
+		return {"text": c[0], "icon": "relic", "color": c[1], "tag": "WORN" if on else "WEAR", "tag_color": UiStyle.AQUA if on else UiStyle.DIM,
+			"desc": "%s\n\n%s" % [c[3], how],
+			"action": func():
+				player.wear_coat(id)
+				menu.flash("You are wearing %s." % c[0])})
 
 
 const TREES_AT_CAMP := "Nodes are bought, given up and respecced at the Shardkeeper in camp."

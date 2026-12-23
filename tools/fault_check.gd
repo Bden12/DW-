@@ -100,9 +100,12 @@ func _run() -> void:
 	_ok(GameMenus._fault_page(arena.menu, p, arena, {"tier": 0})[0].disabled, "the page says so")
 	for id in FaultRooms.DATA:
 		pr.record_clear(id, 600.0, Enums.Mode.NIGHTMARE)
+	if FaultWardens.row(who).kind in Knellborn.KINDS:
+		pr.kills[Knellborn.kill_key(FaultWardens.row(who).kind)] = 1   # felled on its own floor before
 	pr.overload_open = true
 	pr.fault_key = TIER
 	var records := var_to_str(pr.dungeon_records)
+	arena.camp.apply_progress(pr)   # step 454: the gate sleeps until the camp sees Faults are open
 	_stand(FrontierCamp.ORIGIN + FrontierCamp.HOOKS["fault"] + Vector3(0, 0.1, 2.2))
 	await _frames(20)
 	_ok(arena._nearest_interactable(p) is FaultGate, "the camp's gate is in reach")
@@ -171,6 +174,9 @@ func _run() -> void:
 			break
 		if boss is GloamMatriarch and GloamMatriarch.Stage.SUNK in seen and (GloamMatriarch.Stage.LASH in seen or GloamMatriarch.Stage.ERUPT in seen):
 			break
+		if boss is Knellborn:
+			if _loop_seen(boss):
+				break
 		if boss is Solarch and boss.beams > 0 and boss.pounces > 0 and boss.glares > 0 and boss.mirror_turns > 0:
 			break
 		if boss is Astrarch and boss.starfalls > 0 and boss.line_runs > 0 and boss.comet_runs > 0:
@@ -184,6 +190,8 @@ func _run() -> void:
 	elif boss is GloamMatriarch:
 		_ok(GloamMatriarch.Stage.LEAP in seen and GloamMatriarch.Stage.SUNK in seen and boss._pillars.size() == 4 and not boss._mere.is_empty(),
 			"it fights here, leap to sink, among four root pillars and the mere: %s" % [seen.map(func(x): return GloamMatriarch.Stage.keys()[x])])
+	elif boss is Knellborn:
+		_knellborn_fought(boss, f)
 	elif boss is Solarch:
 		_ok(boss.beams > 0 and boss.pounces > 0 and boss.glares > 0 and boss.mirror_turns > 0 and boss.arena == f.court and boss._court_level == boss.phase,
 			"it fights here: beam %d, pounce %d, glare %d, the mirrors turn %d" % [boss.beams, boss.pounces, boss.glares, boss.mirror_turns])
@@ -196,9 +204,19 @@ func _run() -> void:
 	else:
 		_ok(SpireLeviathan.Stage.LUNGE in seen and SpireLeviathan.Stage.STRANDED in seen and seen[-1] == SpireLeviathan.Stage.SUBMERGED,
 			"it fights here, a whole loop: %s" % [seen.map(func(x): return SpireLeviathan.Stage.keys()[x])])
+	if boss is Knellborn:
+		boss = await _fall_in_hall(boss, f)
+		if boss == null:
+			_done()
+			return
 	boss.set(f.warden().part, true)
+	_off = Vector3(0, 0.1, -9)   # the far end from where the portal opens: a knock into it would take us home before the checks (step 452)
 	_ok(await _clear(f.warden_room), "the Warden falls")
 	await _frames(5)
+	if not is_instance_valid(f):
+		_ok(false, "still in the Fault after the kill")
+		_done()
+		return
 	var id := BossUniques.boss_for_kind(f.warden().kind)
 	_ok(pr.kills.get(id, 0) == pay[1].get(id, 0) + 1 and pr.kills.get(f.warden().counter, 0) == 1, "its counters move once")
 	_ok(var_to_str(pr.quests_done) == var_to_str(pay[0]) and not pr.inventory.materials.has(Tuning.STAR_SEAL), "no seal, no story flag")
@@ -216,16 +234,65 @@ func _run() -> void:
 	_done()
 
 
+func _knellborn_fought(k: Knellborn, f: FaultDungeon) -> void:
+	var roused := k.twist == &"phase2"
+	_ok(k.center.distance_to(f.warden_room.global_position) < 0.1 and k.arena_half == Vector2(15, 15), "it carries its hall with it")
+	_ok(k.uses.size() >= 3, "it fights here: %s" % str(k.uses))
+	if roused:
+		_ok(k.phase >= 2, "roused: phase %d" % k.phase)
+	else:
+		_ok(k.phase == 1 and k.echoes_played > 0, "a borrowed fury: %d echoes in phase %d" % [k.echoes_played, k.phase])
+
+
+func _loop_seen(k: Knellborn) -> bool:
+	return k.uses.size() >= 3 and (k.echoes_played > 0 or k.twist == &"phase2")
+
+
+## A fall in its hall: the room resets, and it stands there again as it first did, with nothing of the old fight left.
+func _fall_in_hall(old: Knellborn, f: FaultDungeon) -> Knellborn:
+	var was := [old.kind, old.twist, old.max_hp]
+	if old is Vesper:
+		var lit: float = WorldLook.DUNGEON_LOOK[2]
+		_ok(old.dark > 0.9 and arena._env.ambient_light_energy < lit * 0.8, "Lights Out dims the Fault: %.2f of %.2f" % [arena._env.ambient_light_energy, lit])
+	p.hp = 0.0
+	p.died.emit(p)
+	await _frames(400)
+	_ok(not p.is_dead() and get_nodes_in_group(f.warden_room.group_name()).filter(func(e): return e is Knellborn and not e.is_dead()).is_empty(), "a fall in the hall empties it")
+	if was[0] == "Vesper":
+		_ok(get_nodes_in_group(&"darkens").is_empty() and not arena._lantern.visible, "and the lights come back")
+	_stand(f.warden_room.global_position + Vector3(0, 0.1, 11))
+	for i in 1500:
+		await physics_frame
+		_heal()
+		var again := get_nodes_in_group(f.warden_room.group_name()).filter(func(e): return e is Knellborn and not e.is_dead())
+		if again.size() > 0 and again[0]._anchored:
+			var k: Knellborn = again[0]
+			_ok(again.size() == 1 and [k.kind, k.twist, k.max_hp] == was and k.center.distance_to(f.warden_room.global_position) < 0.1, "it waits there again, one of it, with its twist and share")
+			return k
+	_ok(false, "it waits there again")
+	return null
+
+
 func _done() -> void:
 	print("fault_check %s: %d failure(s)" % ["late" if late else ("weekly" if weekly else "run"), fails])
 	SaveService.erase(SAVE)
 	quit(1 if fails > 0 else 0)
 
 
+func _hear(k: Knellborn, into: Array) -> void:
+	into.append(k.echoes.duplicate())
+
+
 ## The week's Fault met by a player who has cleared everything and by one who has cleared nothing, standing elsewhere, at
 ## another level: the same enemies, Elites, affinities and traits.
 func _weekly(pr: PlayerProgress) -> void:
-	FaultWeekly.forced_week = 2972
+	var no := 2972
+	for a in OS.get_cmdline_user_args():
+		if a == "knell":   # the first week whose Warden is a Knellborn: its voices are the same for everyone too
+			while not FaultWardens.row(FaultWeekly.plan(no).warden).kind in Knellborn.KINDS:
+				no += 1
+	FaultWeekly.forced_week = no
+	var heard: Array = []
 	var met: Array = []
 	for turn in 2:
 		pr.level = 60 if turn == 0 else 99
@@ -250,6 +317,7 @@ func _weekly(pr: PlayerProgress) -> void:
 		for r in f.rooms:
 			if r != f.warden_room and f.fault.state != FaultRun.State.WARDEN:
 				_ok(await _clear(r), "%s clears" % r.room_id)
+		f.warden_room.enemy_spawned.connect(func(e): if e is Knellborn: _hear.call_deferred(e, heard))
 		_ok(await _clear(f.warden_room), "the Warden falls: %s" % f.plan.warden)
 		for k in seen:
 			seen[k].sort()
@@ -260,11 +328,14 @@ func _weekly(pr: PlayerProgress) -> void:
 		await _frames(200)
 		_ok(not arena.in_fault(), "home")
 	_ok(met[0] == met[1], "both met the same fights")
+	if FaultWardens.row(met[0][0]).kind in Knellborn.KINDS:
+		_ok(heard.size() == 2 and heard[0].size() == 3 and heard[0] == heard[1], "with all three siblings' voices, both times: %s" % [heard])
+		_ok(FaultWardens.felled(pr).is_empty() and pr.kills.get(Knellborn.kill_key(FaultWardens.row(met[0][0]).kind), 0) == 0, "and it still has to be felled on its own floor")
 	if met[0] != met[1]:
 		print(met[0], "\n", met[1])
 	print("MET ", met[0][2].replace("\n", " ").left(700))
 	var back := SaveService.load_progress(SAVE)
-	_ok(back != null and FaultWeekly.best(back, 2972).tier == 5 and back.seed_picks == 1, "saved")
+	_ok(back != null and FaultWeekly.best(back, no).tier == 5 and back.seed_picks == 1, "saved")
 	_done()
 
 

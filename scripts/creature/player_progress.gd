@@ -25,6 +25,9 @@ var shards_banked: int = 0
 var gold: int = 0
 var quests_done: Dictionary = {}                 # quest id -> true
 var kills: Dictionary = {}                       # counter id -> int
+## The camp's job board (step 467, Jobs): {id, from, pay} each, and how many can be swapped (one a dungeon clear).
+var jobs: Array = []
+var job_swaps := 0
 var items_held: Dictionary = {}                  # item id -> count
 var inventory := Inventory.new()
 var equipment := Equipment.new()
@@ -47,6 +50,10 @@ var locked_forms: Dictionary = {}
 var goals_claimed: Dictionary = {}
 ## Step 383: the goal pinned to the HUD's goal line (&"" none: it picks one itself).
 var goal_pinned: StringName = &""
+## Step 468: the coat worn (Coats; which are owned is worked out from goals and jobs).
+var coat: StringName = Coats.PLAIN
+## Step 470: the boss on the camp's trophy plinth (Trophies).
+var trophy: StringName = Trophies.FIRST
 ## Step 206: boss uniques that have dropped (relic id -> true), and each boss's unique pity (kill key -> misses).
 var relics_found: Dictionary = {}
 var unique_pity: Dictionary = {}
@@ -167,6 +174,7 @@ func record_clear(dungeon_id: StringName, seconds: float, p_mode: Enums.Mode) ->
 	rec.best_time = minf(rec.best_time, seconds)
 	rec.best_mode = maxi(rec.best_mode, p_mode)
 	dungeon_records[dungeon_id] = rec
+	job_swaps = 1
 	refresh_bag()
 
 

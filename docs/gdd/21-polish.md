@@ -178,6 +178,16 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
   a reward for the siege (the stall line is dropped unless the owner wants it back).
 
+### Built (step 469): Pell and the two taught fights
+From [PLAN-first-ten.md](../PLAN-first-ten.md) T3. Pell the forager leads you from the crater to the road. One Gristlehop teaches striking and guarding
+(you can't drop below 1 HP), then two teach red circles and the charged blow, with the parry as a bonus. One card at a time, with your
+own buttons; a lesson ends when you do it, or lets go after 20 s. Pell lives in camp afterwards.
+
+### Built (step 455): a new game starts under a falling star
+From [PLAN-first-ten.md](../PLAN-first-ten.md) T2. Three lines of story, the star's fall, and you come up out of its crater in Firstlight
+Dell at night; it is dawn by the end of the road, which leads to camp with a first core and board on. No save until then; a fall there
+costs nothing. The test keys (R, F1-F4) now work in developer builds only.
+
 ### Built (step 454): the quiet camp
 From [PLAN-first-ten.md](../PLAN-first-ten.md) T6. A device you can't use yet **sleeps** (`CampSleep`): its glow, light, motion and sign go
 dark, it leaves the map, and in reach it shows a line, not a button. `FrontierCamp.apply_progress` asks on every return to
@@ -185,7 +195,7 @@ camp; what woke is named once in the message log (`woke`).
 
 | Device | Wakes when |
 |---|---|
-| Distortion Engine, Blightwell | any dungeon is cleared |
+| Distortion Engine, Blightwell, the job board (step 467) | any dungeon is cleared |
 | Mode Stone | the Zenith Sovereign falls (or an old save already has a mode above Normal) |
 | The Long Wager | the Zenith Sovereign falls |
 | Aether Fault gate | the Sovereign falls on Nightmare |
@@ -507,6 +517,26 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 
 ---
 
+### Built (step 458): region 1's story, "The Drowned Light"
+Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds every word of it. **The lines are proposals until the owner has read them.**
+
+| Step | Done when |
+|---|---|
+| Talk to the Shardkeeper | you hear why shards fall |
+| Find Scout Tamsin in Saltmere | Tamsin tells you what the Rotbloom is |
+| Reach the Drowned Spire's gate | you touch the waystone and the siege wakes |
+| Break the Rotbloom at the gate | the siege is won |
+| Quiet the Drowned Spire | the Spire is cleared |
+| Tell the Shardkeeper it is done | the closing beat: 300 banked shards, and word of the old mine |
+| Find the old mine under the Spire | you go down into the Lantern Deep |
+
+- **Someone talking** is a menu page with their portrait (`GameMenus.talk`, `MenuScreen.speaker`): one page of text at a time. Leave early and they
+  say it again next time. The Shardkeeper's shop opens straight after.
+- **The goal line** shows the step after a pinned goal, the First steps and a goal waiting to be claimed (`QuestLog.line`).
+- **Nothing blocks:** reaching the gate, the siege or the clear settles the steps before it. The game's own flags drive it; the talks and the gate are `quests_done` flags.
+- **Old saves:** one that has cleared the Spire counts the talks as heard (nothing paid) and is sent to the mine if it never found it.
+- See it: `render.sh screenshot_camp talk|quests out.png`.
+
 ## 7. Goals between runs
 
 ### What well-regarded games do
@@ -548,11 +578,40 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 - **Records on show**: `Records` ranks the best time S/A/B/C/D (Spire: 7, 10, 14, 20 minutes;
   each harder mode judges against times 25% longer). The camp plaque (north wall, hook `plaque`)
   and a plate on the gate's waystone read "Best 08:32.3 · Rank A · Hard", or "Not cleared yet".
-- The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer step 462; the lore past region 1 is still to come.
-- Not done: the cosmetics (G3); rewards are shards and disks only.
+- The bestiary (G2) came later: step 457, [the plan](../PLAN-bestiary.md); its model viewer step 462; region 2's lore step 466; the lore past region 2 is still to come.
+- The coats (G3) came later: step 468, below.
 - **First steps** (step 454): *Reach the Frontier Camp*, *Step through the Realm Portal*, *Beat your first pack* (30 shards each)
   come before the hunts on the goal line, and a done one hands the line to the next (`Goals.FIRST_STEPS`, flags in `quests_done`).
   A save from before them counts all three as done and claimed (`Goals.settle_first_steps`).
+
+### Built (step 467): the job board
+Three small repeatable jobs on a board by the foot of the camp stairs (`Jobs` for the rules, `JobBoard` for the slab). The field's **bounty post** is another thing.
+- **What it asks:** more of something the game already counts, and only what you have met, beaten or won before: a hunt (2-15 of a kind, by its role),
+  Elites, chests, parries, a boss again, a siege again. At most two hunts at once. Kills from before a job went up don't count.
+- **Pay** (`Jobs.PAY`): 150 shards for a hunt or a count, 250 for a mini-boss, 400 for a boss or a siege, times 1-4 by the highest mode open. Three
+  jobs are about an eighth of a Normal Spire clear, so they sweeten a run and never replace one. Every fifth also pays a targeted chest.
+- **No clock:** collect one and the next goes up. Each dungeon clear lets you swap one job.
+- **Seen from anywhere:** a finished job's card burns gold with a tick, a message says so in the field, and the Quest log lists the jobs with their counts.
+- **First guesses,** not measured: the pay and the hunt sizes.
+- See it: `render.sh screenshot_camp jobs|jobboard out.png`.
+
+### Built (step 468: G3, the coats)
+Nine colours for your creature (`Coats`), one to start with. Looks only, never stats.
+- **How they look:** the fur is white with black markings, so a coat washes the white; markings, eyes and flame stay. One coat fits every form.
+- **Earned** from goals: Russet (clear the Spire), Tide (every Spire secret), Moss (the Hollow), Brass (the Crucible), Dusk (the Zenith Sovereign),
+  Gold (the Spire on Nightmare). From the job board: Sand (5 jobs), Rose (15). The ledger names the coat in the goal's reward.
+- **Worn** from Equipment > Coat, anywhere; the figure beside the list, the title screen and the field all change. A coat whose goal is still hidden shows as "? ? ?".
+- What you own is worked out from claimed goals and jobs, so old saves have theirs at once; only the one worn is saved (`coat`).
+- The camp decorations are step 470, below.
+- See them: `render.sh screenshot_camp coats out.png`, `render.sh coat_sheet out.png` (every coat on every form).
+
+### Built (step 470: G3 and C5, camp decorations)
+The camp shows where you have been (`Trophies`).
+- **The trophy** by the stairs (`TrophyPlinth`) is any of the 16 bosses and mini-bosses you have beaten: use it to choose. The Leviathan stands there until you
+  do. The plinth is empty until the first one falls; the page counts the rest without naming them. Saved as `trophy`.
+- **A banner per region** on the north wall once its dungeon is cleared, beside the Spire's: the Hollow (a toadstool, green), the Crucible (a cog, copper),
+  the Citadel (a star in its orbit, indigo), and the Lantern Deep once the Lode Warden falls (a lamp, gold). Emblems are drawn in `camp_cloth.gdshader`.
+- See them: `render.sh screenshot_camp banners|trophies|trophy:<boss> out.png`.
 
 The siege and the Deep (GDD 19, 20) are the large between-run structure; these are the small
 ones that run under everything.

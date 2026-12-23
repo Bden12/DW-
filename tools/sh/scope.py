@@ -49,7 +49,7 @@ RULES = [
      ["region saltmere at below", "region gloamfen at below", "region aetherworks at below", "region skyreach at below"], "the second floors under the dungeons and their bosses (starts at the stair)"),
     (r"lockdown_",
      ["region aetherworks at siege"], "region 3's Lockdown Siege (starts at the siege)"),
-    (r"gate_siege|siege_lane",
+    (r"gate_siege|siege_lane|siege_offers",
      ["region gloamfen at siege", "region aetherworks at siege"], "the shared gate siege (both regions' sieges)"),
     (r"specimen_zero",
      ["region aetherworks at boss"], "the Crucible's boss Specimen Zero (starts at the lift's landing)"),

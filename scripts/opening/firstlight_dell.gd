@@ -37,12 +37,15 @@ const MAP := [
 const ORIGIN_COL := 7
 const TOP_Z := 1200.0
 ## The crater's shape (m): the bowl's floor below the meadow, the rim's radius and height, where the rim meets the field.
+## At LIP_R the bowl's side breaks off in a ledge LIP high: too steep to walk, an easy jump (the first one you make).
 const DEPTH := 1.7
+const LIP_R := 5.3
+const LIP := 0.8
 const RIM_R := 6.4
 const RIM_H := 0.75
 const FOOT_R := 11.0
 const PATCH := 25.0          # the square of ground it replaces (the 5 x 5 x cells)
-const PATCH_STEP := 0.5
+const PATCH_STEP := 0.25
 ## Grass lies flat, blown outward, from the rim to here.
 const BLOWN_R := 19.0
 const STAR := Color(0.36, 0.74, 1.0)
@@ -53,9 +56,14 @@ const SCORCH_LAYER := 1 << 9
 var star_at := Vector3.ZERO
 var pell_at := Vector3.ZERO
 var exit_at := Vector3.ZERO
+## The middle of the clearing by the tarn, where the fights are.
+var clearing_at := Vector3.ZERO
 var star_light: OmniLight3D
 var lanterns: Array[Vector3] = []
 var _dent := FastNoiseLite.new()
+## What the star made (its ground, crystals, scorch, thrown rock, light), and the plain meadow shown before it lands.
+var _star_things: Array = []
+var _before: MeshInstance3D
 
 
 func _init() -> void:
@@ -131,7 +139,8 @@ func ground_y(x: float, z: float) -> float:
 	var ragged := _dent.get_noise_2d(x, z)
 	var h: float
 	if d < RIM_R:
-		h = lerpf(-DEPTH, RIM_H, pow(d / RIM_R, 2.1))
+		var ledge := smoothstep(LIP_R - 0.12, LIP_R + 0.16, d + ragged * 0.5)
+		h = lerpf(-DEPTH, RIM_H - LIP, pow(d / RIM_R, 2.1)) + LIP * ledge
 	else:
 		var k := 1.0 - (d - RIM_R) / (FOOT_R - RIM_R)
 		h = RIM_H * k * k * (3.0 - 2.0 * k)
@@ -166,6 +175,7 @@ func _build_ground() -> void:
 	star_at = layout.center_v(layout.find("X")[0])
 	pell_at = layout.center_v(layout.find("N")[0])
 	exit_at = layout.center_v(layout.find("E")[0])
+	clearing_at = layout.center_v(Vector2i(8, 8))
 	super()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -188,10 +198,7 @@ func _build_ground() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	# The field's ground without its scattered stones: stretched down the bowl they read as pale discs.
-	mi.material_override = EnvMaterials.shader_material(EnvMaterials.GROUND, {"grass_color": theme.grass, "dry_color": theme.dry,
-		"earth_color": theme.earth, "sand_color": theme.sand, "use_mask": 1.0, "path_amount": 0.0, "pebbles": 0.0,
-		"field_mask": (_ground_mat() as ShaderMaterial).get_shader_parameter("field_mask"),
-		"mask_rect": (_ground_mat() as ShaderMaterial).get_shader_parameter("mask_rect")})
+	mi.material_override = _ground_like((_ground_mat() as ShaderMaterial).get_shader_parameter("field_mask"))
 	mi.layers = 1 | SCORCH_LAYER
 	body.add_child(mi)
 	var cs := CollisionShape3D.new()
@@ -229,12 +236,44 @@ func _grass_ok(at: Vector3) -> bool:
 
 
 func _build_dressing() -> void:
+	_road_lanterns()
+	_flush()   # everything the star didn't bring, in its own batches
+	var first := get_child_count()
 	_scorch()
 	_crystals()
 	_blown_grass()
 	_thrown()
-	_road_lanterns()
-	_motes()
+	_flush()
+	_star_dust()
+	_star_things = get_children().slice(first)
+	_star_things.append(get_node("Crater"))
+	_fireflies()
+
+
+## False: the meadow as it lay before the star came down (Opening shows it for the fall). True: the crater.
+func set_landed(on: bool) -> void:
+	for n in _star_things:
+		if n is Node3D:
+			n.visible = on
+	if on and _before:
+		_before.queue_free()
+		_before = null
+	elif not on and _before == null:
+		_before = MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(PATCH, PATCH)
+		_before.mesh = pm
+		_before.material_override = _ground_like(super._paint_mask(layout.bounds()))
+		_before.position = star_at
+		add_child(_before)
+
+
+## The field's ground material without its scattered stones, over `mask`.
+func _ground_like(mask: Texture2D) -> ShaderMaterial:
+	var b := layout.bounds()
+	return EnvMaterials.shader_material(EnvMaterials.GROUND, {"grass_color": theme.grass, "dry_color": theme.dry,
+		"earth_color": theme.earth, "sand_color": theme.sand, "use_mask": 1.0, "path_amount": 0.0, "pebbles": 0.0,
+		"field_mask": mask, "mask_rect": Vector4(b.position.x, b.position.y, b.size.x, b.size.y)})
 
 
 ## Burnt earth and glowing cracks, drawn onto the crater's ground alone.
@@ -436,8 +475,8 @@ func _lantern(at: Vector3, side: float) -> void:
 	add_child(light)
 
 
-## Star dust lifting out of the crater, and fireflies over the meadow.
-func _motes() -> void:
+## Star dust lifting out of the crater.
+func _star_dust() -> void:
 	var dust := []
 	for i in 46:
 		var a := rng.randf() * TAU
@@ -445,6 +484,10 @@ func _motes() -> void:
 		dust.append({"at": at + Vector3(0, ground_y(at.x, at.z) + rng.randf_range(0.5, 4.5), 0),
 			"size": rng.randf_range(0.05, 0.11), "extent": rng.randf_range(0.5, 1.4), "speed": rng.randf_range(0.5, 1.0)})
 	_specks("StarDust", dust, Color(0.6, 0.86, 1.0), 2.4)
+	counts["ambient_mote"] = dust.size()
+
+
+func _fireflies() -> void:
 	var flies := []
 	for r in range(1, 13):
 		for c in layout.width:
@@ -452,7 +495,7 @@ func _motes() -> void:
 				flies.append({"at": layout.center(c, r) + Vector3(rng.randf_range(-2.4, 2.4), rng.randf_range(0.5, 1.7), rng.randf_range(-2.4, 2.4)),
 					"size": rng.randf_range(0.08, 0.13), "extent": rng.randf_range(0.6, 1.6), "speed": rng.randf_range(0.6, 1.1)})
 	_specks("Fireflies", flies, Color(0.95, 0.95, 0.45), 2.4)
-	counts["ambient_mote"] = dust.size() + flies.size()
+	counts["ambient_mote"] += flies.size()
 
 
 func _specks(id: String, items: Array, color: Color, emit: float) -> void:

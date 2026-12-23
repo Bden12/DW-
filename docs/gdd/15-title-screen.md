@@ -15,7 +15,7 @@ few things, and each became a rule here:
 |---|---|
 | The menu sets the tone: a scene behind the options can sum up the game's world in one image. | The backdrop is the game itself, live: Saltmere Flats under the approved outdoor light, packs ambling about, aether motes drifting up, and your own creature (the save's form and weapon) on the river bank while the camera sways slowly round it. |
 | Make playing the dominant action; put Continue first. | With a save, Continue is first and focused, with a card saying where you left off (creature, level, mode, gold, shards, best Spire time, "saved 3 hours ago"). Without one, New Game is first. |
-| Get players in fast; no unskippable intros. | The attract screen takes any key, button or click, even while the logo is still coming in. Quitting from the game comes back straight to the menu. |
+| Get players in fast; no unskippable intros. | The attract screen takes any key, button or click, even while the logo is still coming in. Quitting from the game comes back straight to the menu. A new game opens on the falling star (step 455, [PLAN-first-ten.md](../PLAN-first-ten.md)): any button moves it on, and it can be skipped whole. |
 | A menu must feel responsive: animate and give feedback for every action. | Focus lights the entry, slides it right and draws a shard marker and underline; pages slide in entry by entry; the card slides in with each focus; every move, pick and back has a sound. |
 | Sound is a strong differentiator. | An original, synthesised theme and menu sounds that are the same glass as the shards. |
 | Consistency helps people map the interface. | One list everywhere (main, Options, Credits, the warning); the same keys everywhere; the in-game menus got the same sounds. |

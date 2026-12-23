@@ -2,7 +2,7 @@ class_name BestiaryText
 extends RefCounted
 ## The bestiary's lore (docs/PLAN-bestiary.md): three lines a kind, opened by kills (`Bestiary.steps`).
 ## What the creature is and where it comes from, never how to fight it: that is `CompendiumText.ENEMY_TEXT`.
-## A kind missing here shows its count and no lore. Region 1 is written; row B3 adds the rest.
+## A kind missing here shows its count and no lore. Regions 1 and 2 are written; row B3 adds the rest.
 
 const LORE := {
 	"Gristlehop": ["It hops because the ground hurts it. Nobody has found out why.",
@@ -53,4 +53,32 @@ const LORE := {
 	"Spire Leviathan": ["The Spire was a lighthouse. The storm that came to put it out never left.",
 		"It has worn the pylon smooth. It is not guarding the tower; it is holding on.",
 		"On still nights, under the thunder, it seems to be listening to something further down."],
+	# Region 2: the Gloamfen and Blightroot Hollow.
+	"Sporewing": ["A Stormwing that came down in the fen to wait out the rain. The caps took root before it stopped.",
+		"The spores do the steering now. It still tries to climb when it hears thunder.",
+		"Where one dies, a ring of caps is up by morning, every one of them leaning at the sky."],
+	"Hollowstump": ["A Tidepot's urn does not last in the fen. When the clay gave way, it moved into the nearest dead tree.",
+		"The stump puts out one green shoot each spring. The grub inside waters it.",
+		"The treasure it guards is mostly buttons and spoons. They came from Stilthome."],
+	"Gloomtoad": ["Every wart is a year of bad water. The old ones have run out of room.",
+		"There was a clean pond here once, with small frogs in it. These are the frogs.",
+		"On dry nights they sit in rows along the Stilthome boardwalk, facing the empty houses."],
+	"Brood Frog": ["She calls and it comes. It has never been told what for.",
+		"The ones that go back to her are eaten. They still go back.",
+		"Most have never seen the sky. They take the glow of the caps for stars."],
+	"Leechling": ["It hatches hungry, and the first warm thing it meets is the only mother it will know.",
+		"It lets go when it is full. Hardly any have lived long enough to be full.",
+		"The healers of Stilthome kept leeches in jars. The jars are still on the shelves, all broken from the inside."],
+	"Rootstalker": ["The great tree over the Hollow died standing. Some of its roots got up and left.",
+		"It reaches for feet because feet are warm, and the ground down there no longer is.",
+		"Follow the trail of any one of them and it starts at the tree. None of the trails lead home again."],
+	"Bogmarshal": ["A Warcaller that marched its squad into the fen on an old order. The order did not say how to come out.",
+		"Its banner rotted on the pole. It salutes what grows there now.",
+		"It calls the roll every night. The mud answers for the ones who are missing."],
+	"Thornwarden": ["It put the roots on as armour, for one season. That was a long time ago.",
+		"It was given one key to keep. The roots have grown shut round the hand that holds it.",
+		"There are nests in its shoulders. It turns slowly so that nothing falls out."],
+	"Gloam Matriarch": ["She was the smallest thing in the mere when a shard fell into it. She swallowed it.",
+		"The sac on her back holds the rot she has drunk. Without her, the fen would have drowned in it years ago.",
+		"Some nights she stops in the middle of a croak, and leaves room for something under the mud to answer."],
 }

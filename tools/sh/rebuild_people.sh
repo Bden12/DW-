@@ -13,7 +13,7 @@ fi
 out=$1; shift
 ids=("$@")
 if [ ${#ids[@]} -eq 0 ]; then
-  ids=(scout scout_wren scout_imre traveler keeper_disk keeper_chip keeper_armory keeper_arms keeper_forge keeper_shrine keeper_modes keeper_shard keeper_curio marrow)
+  ids=(scout scout_wren scout_imre traveler keeper_disk keeper_chip keeper_armory keeper_arms keeper_forge keeper_shrine keeper_modes keeper_shard keeper_curio marrow pell)
 fi
 mkdir -p "$out"
 build() {   # one Blender per person, JOBS at a time
