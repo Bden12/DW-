@@ -143,9 +143,10 @@ func test_every_table_has_a_header_row() -> void:
 
 func test_section_list_matches_the_sections() -> void:
 	var ids: Array = CompendiumText.SECTIONS.map(func(s): return s.id)
-	for id in ["stats", "damage", "elements", "status", "modifiers", "weapons", "gear", "builds", "enemies", "hazards", "more"]:
+	for id in ["start", "stats", "damage", "elements", "status", "modifiers", "weapons", "gear", "builds", "enemies", "hazards", "more"]:
 		check(id in ids, "section " + id)
-	eq(ids.size(), 11, "eleven sections")
+	eq(ids.size(), 12, "twelve sections")
+	eq(ids[0], "start", "New players comes first")
 
 
 func test_enemy_numbers_match_the_real_enemy() -> void:
@@ -359,7 +360,105 @@ func test_title_and_menu_wiring() -> void:
 	Compendium.open_alone(m, _progress())
 	check(m.is_open(), "opens on its own")
 	check(not m._hero_col.visible, "no hero column on the wide pages")
-	check(m._list.get_child_count() == 11, "eleven sections")
+	check(m._list.get_child_count() == 12, "twelve sections")
 	m.close()
 	check(not m.is_open(), "closes")
 	m.free()
+
+
+## Step 450 (PLAN-first-ten T4): New players. Seven pages, each short enough to read standing up, on every device
+## and in every colour mode.
+func _press(event: InputEvent, joy: String = "") -> void:
+	PlayerInput.note_event(event, joy)
+
+
+func _pad_press() -> InputEventJoypadButton:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = JOY_BUTTON_A
+	ev.pressed = true
+	return ev
+
+
+func _start_text() -> Array:
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	var out: Array = []
+	for e in CompendiumPages.start_entries({}):
+		label.text = e.desc
+		out.append(label.get_parsed_text())
+	label.free()
+	return out
+
+
+func test_new_player_pages_are_short() -> void:
+	var words := RegEx.create_from_string("\\S*\\w\\S*")
+	for joy in ["", "Xbox Controller", "PS5 Controller"]:
+		PlayerInput.reset_device()
+		if joy != "":
+			_press(_pad_press(), joy)
+		var pages := _start_text()
+		eq(pages.size(), 7, "seven pages")
+		for i in pages.size():
+			var n := words.search_all(pages[i]).size()
+			check(n >= 20 and n <= CompendiumPages.START_WORDS, "page %d is 20 to %d words on '%s' (%d)" % [i + 1, CompendiumPages.START_WORDS, joy, n])
+			check(not pages[i].contains("%"  + "s"), "page %d is filled in" % (i + 1))
+	PlayerInput.reset_device()
+
+
+func test_new_player_pages_name_the_bound_buttons() -> void:
+	PlayerInput.reset_device()
+	var used := {0: ["jump", "attack", "spell", "spell_swap", "weapon_swap"], 1: ["block", "disk"], 2: ["menu"], 5: ["interact"], 6: ["map"]}
+	for kind in ["key", "pad"]:
+		if kind == "pad":
+			_press(_pad_press(), "PS5 Controller")
+		var descs: Array = CompendiumPages.start_entries({}).map(func(e): return e.desc)
+		for i in used:
+			for act in used[i]:
+				var nm := PlayerInput.short_name(act, kind)
+				check(nm != "-" and descs[i].contains("[b]%s[/b]" % nm), "page %d names %s's %s (%s)" % [i + 1, act, kind, nm])
+	PlayerInput.reset_device()
+	# A rebound key shows at once (bindings restored without touching the saved file).
+	var old: Array = PlayerInput.bindings["jump"]["key"]
+	PlayerInput.bindings["jump"]["key"] = [PlayerInput.key_spec(KEY_F9)]
+	check(CompendiumText.start_body("fight").contains("[b]F9[/b]"), "a rebound jump key shows")
+	PlayerInput.bindings["jump"]["key"] = old
+
+
+func test_new_player_colour_words_follow_the_palette() -> void:
+	var was = GameSettings.values["colorblind"]
+	for m in SignalPalette.MODE_NAMES.size():
+		GameSettings.values["colorblind"] = m
+		for id in ["telegraph", "gain", "loss"]:
+			check(CompendiumText.colour_word(id) != "", "%s has a word in %s" % [id, SignalPalette.MODE_NAMES[m]])
+		var orange := SignalPalette.get_color("telegraph").g > 0.3
+		eq(CompendiumText.colour_word("telegraph"), "orange" if orange else "red", "danger's name matches its colour")
+	GameSettings.values["colorblind"] = was
+
+
+func test_only_new_players_says_start_here() -> void:
+	var c := Compendium.context(_progress())
+	for s in CompendiumText.SECTIONS:
+		if s.id == "start":
+			check(String(s.blurb).begins_with("Start here"), "the blurb says so")
+			continue
+		check(not String(s.blurb).to_lower().contains("start here"), s.id + " does not")
+		for e in Compendium.section_entries(s.id, c):
+			check(String(e.get("subtitle", "")) != "START HERE", "%s / %s does not" % [s.id, e.text])
+
+
+func test_new_player_page_follows_a_device_change() -> void:
+	PlayerInput.reset_device()
+	var sc := (Engine.get_main_loop() as SceneTree)
+	var m := MenuScreen.new()
+	sc.root.add_child(m)
+	m.pauses_tree = false
+	Compendium.open_alone(m, _progress())
+	m.push("New players", func(): return CompendiumPages.start_entries({}), "", true)
+	check(String(m._entries[0].desc).contains("[b]%s[/b]" % PlayerInput.short_name("attack", "key")), "keyboard names first")
+	_press(_pad_press(), "PS5 Controller")
+	check(m.names_buttons(), "the page asks for a rebuild on a device change")
+	m.refresh()   # the menu defers this one; the runner has no frame to wait for
+	check(String(m._entries[0].desc).contains("[b]Square[/b]"), "the pad's names after a pad press")
+	m.close()
+	m.free()
+	PlayerInput.reset_device()
