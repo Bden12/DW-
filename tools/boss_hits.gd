@@ -388,9 +388,11 @@ const KNELL_MOVES := {"Tolmarrow": [["ring (each)", Tuning.KB_RING_BLOW], ["roll
 	"Bellwether": [["ring (each)", Tuning.KB_RING_BLOW], ["charge (each lane)", Tuning.KB_ROLL_BLOW], ["horn hook", 2.9], ["rot rain (each)", 1.5],
 	["roots (each)", 2.2], ["rot tide", 2.6], ["ghost ram / flock", 1.9]],
 	"Klaxon": [["ring (each)", Tuning.KB_RING_BLOW], ["hammer (each)", Tuning.KB_HAMMER_BLOW], ["pincer snap", 2.9], ["low sweep (each arm)", 1.7],
-	["vents (each)", 1.8], ["rails (each)", 2.3], ["beat (each)", 1.5]]}
+	["vents (each)", 1.8], ["rails (each)", 2.3], ["beat (each)", 1.5]],
+	"Vesper": [["ring (each)", Tuning.KB_RING_BLOW], ["resound, a mark", Tuning.KB_RESOUND_BLOW[0]], ["it again", Tuning.KB_RESOUND_BLOW[1]],
+	["both", Tuning.KB_RESOUND_BLOW[0] + Tuning.KB_RESOUND_BLOW[1]], ["wing cut", 2.6], ["cut again", 1.6], ["star / well again", 1.7], ["comet", Vesper.COMET_BLOW]]}
 const KNELL_ZONE := {"Tolmarrow": [DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX], "Bellwether": [BlightrootHollow.ZONE_MIN, BlightrootHollow.ZONE_MAX],
-	"Klaxon": [Crucible.ZONE_MIN, Crucible.ZONE_MAX]}
+	"Klaxon": [Crucible.ZONE_MIN, Crucible.ZONE_MAX], "Vesper": [SkyreachField.CITADEL_BAND.x + Tuning.SKYREACH_LEVEL_BONUS[1], SkyreachField.CITADEL_BAND.y + Tuning.SKYREACH_LEVEL_BONUS[1]]}
 
 
 func _knellborn() -> void:

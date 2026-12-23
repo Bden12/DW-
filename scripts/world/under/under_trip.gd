@@ -7,7 +7,8 @@ const KEY := "below"   # RegionDef.dungeon(KEY): the region's `lower`
 ## Where the stair opens in each upper hall, off its return portal, clear of what the boss's arena is made of. Unlisted: beside the portal.
 const STAIR_AT := {&"drowned_spire": Vector3(-6.3, 0, -9.0),   # between the two west wells, across from the Lode Shaft
 	&"blightroot_hollow": Vector3(-8.0, 0, -9.0),   # between the two west pillars, off the drained mere's edge
-	&"crucible": Vector3(-8.0, 0, -9.0)}   # west of the arena's middle: Zero's channels, rails and prisms are gone with it
+	&"crucible": Vector3(-8.0, 0, -9.0),   # west of the arena's middle: Zero's channels, rails and prisms are gone with it
+	&"orrery_citadel": Vector3(-8.5, 0, -0.5)}   # on the disc's rim: outside the Star ring's band, inside the edge
 const PHASE_LINES := {
 	"Tolmarrow": ["", "", "High water! The walls are drowned: keep to the middle. Rings come in pairs now.",
 		"The Drowned Peal! Its rolls leave deep water behind, and the storm comes down while it tolls."],
@@ -15,6 +16,8 @@ const PHASE_LINES := {
 		"The Lost Flock! Its ghosts run with it now, wall to wall: find the gap between them."],
 	"Klaxon": ["", "", "Live Floor! The hammer drives current into the deck: every second plate is safe, and stays safe.",
 		"The Hammer Never Stops! Its tail beats time whatever else it does: listen, and move on the beat."],
+	"Vesper": ["", "", "Lights Out! Comets run the silver circle: jump them. What it rings still sounds twice.",
+		"The Third Echo! Everything rings three times now, wider each time: don't go back too soon."],
 }
 
 
@@ -141,6 +144,10 @@ static func _pay(arena, k: Knellborn, drops: Array, at: Vector3) -> void:
 		p.add_kill(StringName("%s_bell" % Knellborn.kill_key(k.kind)))
 	if k.knells_broken > 0:
 		p.add_kill(&"knell_broken")
+	var all := ""
+	if whole(p):
+		p.add_kill(WHOLE)   # its goal is done: The Whole Bell is yours
+		all = " Four pieces ring as one: The Whole Bell is yours, a trigger relic."
 	var under: UnderFloor = arena.dungeon as UnderFloor if is_instance_valid(arena.dungeon) else null
 	if under != null and DungeonRun.is_first_clear(p, under.dungeon_id) and not drops.is_empty():
 		drops[0] = LootRoller.bump(arena.rng, drops[0], Enums.Rarity.EPIC)
@@ -153,7 +160,15 @@ static func _pay(arena, k: Knellborn, drops: Array, at: Vector3) -> void:
 	if under != null:
 		under.open_portal()
 		arena.hud.boss = null
-		arena.hud.message("%s falls silent. Its piece of the bell is yours to ring. A portal opens." % k.kind, 7.0)
+		arena.hud.message("%s falls silent. Its piece of the bell is yours to ring. A portal opens.%s" % [k.kind, all], 7.0 if all == "" else 11.0)
+
+
+const WHOLE := &"whole_bell"
+
+
+## All four Knellborn beaten, and the relic not yet given.
+static func whole(p: PlayerProgress) -> bool:
+	return int(p.kills.get(WHOLE, 0)) == 0 and Knellborn.KINDS.all(func(k): return int(p.kills.get(Knellborn.kill_key(k), 0)) > 0)
 
 
 # --- Bell Shards --------------------------------------------------------------------------------------------------------

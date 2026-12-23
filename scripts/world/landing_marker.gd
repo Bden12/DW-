@@ -71,6 +71,8 @@ func track() -> void:
 	var from := player.global_position + Vector3.UP * 0.2
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * RANGE, player.collision_mask, [player.get_rid()])
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit.collider.has_meta(UnseenBridge.HIDDEN):   # step 445: glass nobody can see looks like the drop beside it
+		hit = {}
 	var ground := from + Vector3.DOWN * 3.0
 	if not hit.is_empty():
 		ground = hit.position

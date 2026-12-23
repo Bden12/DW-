@@ -134,6 +134,7 @@ static func signature(p_kind: String, who: Knellborn) -> BossMove:
 		"Tolmarrow": return Tolmarrow.bell_roll(who, 2)
 		"Bellwether": return Bellwether.drive(who, 2, true)
 		"Klaxon": return Klaxon.hammerfall(who, 2)
+		"Vesper": return Vesper.resound(who, 2)
 	return null
 
 

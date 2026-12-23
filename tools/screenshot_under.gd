@@ -3,7 +3,7 @@ extends SceneTree
 ##   tools/sh/render.sh screenshot_under <out_dir> <region key> <view>[,<view>...]
 ##   view: a room's letter on the floor's map (Q H P C ...), `X+dx+dz` off its middle, `stair` (the way down in the boss hall above),
 ##   `locks` / `lockslow` (the Belfry's tides), `boss` (the Knellborn waking), `knell` (mid-Knell).
-##   `flock` / `lamps` / `ways` (the Barrow's three puzzles, awake); `circuit` / `belts` / `hammers` (the Strike Floor's).
+##   `flock` / `lamps` / `ways` (the Barrow's three puzzles, awake); `circuit` / `belts` / `hammers` (the Strike Floor's); `glass` / `folded` / `rings` / `eclipse` (the Nadir's).
 ##   DIST=26 PITCH=50 pull the camera back. Enemies are kept out of every view but the boss's.
 
 var arena: Node
@@ -15,10 +15,10 @@ var t := 0
 var ready_ := false
 var boss: Knellborn
 var waited := 0
-const STAGED := ["knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
-const BOSS_VIEWS := ["boss", "knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live"]
-const KLAXON := {"hammerfall": "hammerfall", "sweep": "sweep", "vents": "vents", "live": "rails"}   # view -> the move; "live" in phase 2
-const PUZZLES := ["flock", "lamps", "ways", "circuit", "belts", "hammers"]
+const STAGED := ["knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
+const BOSS_VIEWS := ["boss", "knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall"]
+const KLAXON := {"resound": "resound", "again": "resound", "cut": "cut", "starfall": "starfall", "hammerfall": "hammerfall", "sweep": "sweep", "vents": "vents", "live": "rails"}   # view -> the move; "live" in phase 2
+const PUZZLES := ["flock", "lamps", "ways", "circuit", "belts", "hammers", "glass", "folded", "rings", "eclipse"]
 var _shown := 0
 
 
@@ -49,6 +49,7 @@ func _process(_delta: float) -> bool:
 	if not ready_:
 		ready_ = true
 		arena.travel_to_region(player, RegionDef.by_key(region).id)
+		SmokeUnder.above(arena, player)
 		arena.enter_dungeon(player)
 		arena.dungeon.run.start()
 		arena.dungeon.open_portal()
@@ -90,7 +91,8 @@ func _process(_delta: float) -> bool:
 			if v in KLAXON:
 				boss.phase = 2 if v == "live" else 1
 				boss.use(KLAXON[v])
-				if v == "live":
+				if v == "live" or boss is Vesper and v != "cut":
+					boss.phase = 2
 					boss._phase_began()
 			else:
 				boss.use("drive" if v == "drive" else "flock")
@@ -106,9 +108,9 @@ func _process(_delta: float) -> bool:
 	elif v in STAGED:
 		wait = 94 if v in KLAXON else 100
 		var m = boss._cur if boss != null and t >= 90 else null
-		var ready_now: bool = m != null and (v not in KLAXON or m.id == KLAXON[v]) and (m.beat == BossMove.Beat.TELL if v in ["cross", "vents", "hammerfall", "live"] else (m.beat == BossMove.Beat.ACTIVE and (v != "drive" or m.running)))
+		var ready_now: bool = m != null and (v not in KLAXON or m.id == KLAXON[v]) and (m.beat == BossMove.Beat.TELL if v in ["cross", "vents", "hammerfall", "live", "resound", "cut", "starfall"] else (m.beat == BossMove.Beat.ACTIVE and (v != "drive" or m.running)))
 		_shown = _shown + 1 if ready_now else 0
-		if _shown < (6 if v == "drive" else 4 if v in KLAXON else 12) and t < 700:
+		if _shown < (110 if v == "again" else 40 if v in ["resound", "starfall"] else 6 if v == "drive" else 4 if v in KLAXON else 12) and t < 700:
 			return false
 	if t < wait:
 		return false
@@ -156,6 +158,17 @@ func _next(player: PlayerController) -> void:
 			f.ways.wake()
 			f.ways.open_tap()
 			_put(player, f.ways.global_position + Vector3(0, 0, 3))
+		"glass", "folded":
+			var leg := 0 if v == "glass" else 2
+			_put(player, f.bridge.global_position + UnseenBridge.ledge(leg) + Vector3(2.4, 0, 0))
+			f.bridge.ring(leg)
+			for i in 20:
+				f.bridge.advance(0.05, [])
+		"rings":
+			f.rings.wake()
+			_put(player, f.rings.global_position + Vector3(-3, 0, 6))
+		"eclipse":
+			_put(player, f.walk.global_position + EclipseWalk.at_u(26.0))
 		"circuit":
 			f.circuit.wake()
 			var fed := 0

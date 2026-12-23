@@ -28,11 +28,24 @@ var last := {"secrets": 0, "chests": 0, "cleared": false, "id": &"", "kind": ""}
 func start(p_bot, player: PlayerController) -> void:
 	bot = p_bot
 	var arena = bot.arena
+	above(arena, player)
 	arena.enter_dungeon(player)
 	var up: DungeonBase = arena.dungeon
 	up.run.start()
 	up.open_portal()
 	UnderTrip.open_stair(arena)
+
+
+## Region 4 has no dungeon of its own until a door is chosen (step 445): the Citadel, with its seals.
+static func above(arena, player: PlayerController) -> void:
+	if arena.current_def().key != SkyreachField.KEY:
+		return
+	player.progress.grant_tool(ToolItem.STARHOOK)
+	player.progress.grant_tool(ToolItem.SUNLENS)
+	for flag in [SkyreachField.TRIAL_FLAG, SkyreachField.SEAL_DAWN, SkyreachField.SEAL_MOONWELL, SkyreachField.SEAL_STARFALL]:
+		arena.progress.quests_done[flag] = true
+	arena.dungeon_key = "citadel"
+	arena.build_dungeon()
 
 
 func step(player: PlayerController, delta: float) -> void:

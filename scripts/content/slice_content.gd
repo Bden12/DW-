@@ -577,6 +577,14 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"foremans_whistle", "Foreman's Whistle", "Killing a Shocked enemy hastens you for 3 s",
 		&"klaxon", "Klaxon", {"trigger": "kill", "conds": [{"k": "enemy_has", "status": Enums.Status.SHOCK}],
 		"effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 3.0}}))
+	# Step 445: Vesper's two uniques, both an echo; and the relic for beating all four Knellborn (a goal's reward: no kill or shop can roll it).
+	out.append(_unique(&"second_voice", "Second Voice", "Charged blows sound again a moment later at 45% damage",
+		&"vesper", "Vesper", {"trigger": "charged", "effect": {"kind": "extra_strike", "v": 0.45, "delay": 0.4}}))
+	out.append(_unique(&"night_mantle", "Night Mantle", "Hits you take have a 20% chance to fold a ward round you for 6% of your HP",
+		&"vesper", "Vesper", {"trigger": "taken", "chance": 0.2, "effect": {"kind": "barrier", "v": 0.06}}))
+	out.append(_reward_trigger(&"whole_bell", "The Whole Bell", "Every 12th attack that hits tolls: 1.8x STR to all within 6 m of the enemy, and it Exposes them",
+		&"whole_bell", {"trigger": "hit", "every": 12,
+		"effect": {"kind": "nova", "at": "enemy", "radius": 6.0, "mult": 1.8, "status": Enums.Status.EXPOSED}}))
 	# Step 340 (R4-24): the Zenith Sovereign's two uniques (step 206's rule), in the shared status language.
 	out.append(_unique(&"orrery_gear", "Orrery Gear", "Crits have a 15% chance to Expose the enemy",
 		&"zenith_sovereign", "Zenith Sovereign", {"trigger": "crit", "chance": 0.15,
@@ -963,6 +971,11 @@ const BOSSES := {
 	"Klaxon":          {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.5, 0.48, 0.48), "speed": 0.0, "radius": 2.5, "hit": 2.9, "height": 5.6, "reward": 36.0},
+	# Step 445 (PLAN-knellborn row K4): the Knellborn under the Orrery Citadel, a night bat that is a bell with its wings shut; Vesper drives it.
+	# Tolmarrow's row.
+	"Vesper":          {"role": "boss", "element": Enums.Element.NEUTRAL, "boss": "boss",
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.36, 0.38, 0.56), "speed": 0.0, "radius": 2.2, "hit": 2.9, "height": 5.6, "reward": 36.0},
 	# Step 331 (R4-20): the Starfall Sanctum's Royal, a stag whose body is a constellation; Astrarch drives its Royal kit
 	# moves. Specimen Zero's row (its HP and blows are scaled by Tuning.AS_*, at least 1.3x Zero's).
 	"Astrarch":        {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
@@ -1001,6 +1014,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Lode Warden": return LodeWarden.new()
 		"Bellwether": return Bellwether.new()
 		"Klaxon": return Klaxon.new()
+		"Vesper": return Vesper.new()
 		"Lunarch": return Lunarch.new()
 		"Zenith Sovereign": return ZenithSovereign.new()
 		"Spout Pup": return SpoutPup.new()

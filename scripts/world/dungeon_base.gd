@@ -883,6 +883,9 @@ func _build_geometry() -> void:
 	elif theme.get("floor_style", "") == "strike":   # step 438: riveted iron and checkerplate
 		room_floor = EnvMaterials.strike_floor(theme.room_floor, theme.moss, 1)
 		path_floor = EnvMaterials.strike_floor(theme.floor, theme.moss, 0)
+	elif theme.get("floor_style", "") == "nadir":   # step 445: night stone and silver, a sky chart in the rooms
+		room_floor = EnvMaterials.nadir_floor(theme.room_floor, theme.moss, 1)
+		path_floor = EnvMaterials.nadir_floor(theme.floor, theme.moss, 0)
 	var wall := EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT, 0.04,
 		theme.get("wall_style", 0))
 	for f in layout.floor_runs(true):

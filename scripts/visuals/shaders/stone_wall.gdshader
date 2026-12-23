@@ -15,6 +15,7 @@ uniform float vein_share : hint_range(0.0, 1.0) = 0.04;
 // 3 (step 427, the Sunken Belfry): small drowned brick between bands of green bronze, streaked where they weep.
 // 4 (step 434, the Wether Barrow): drystone, long flat fieldstones laid dry in uneven courses, turf growing over the top.
 // 5 (step 438, the Strike Floor): riveted iron panels to head height with a copper conduit along them, sooted firebrick above.
+// 6 (step 445, the Nadir): tall honed panels of night stone, a graduated silver scale round the room at eye height, small stars above it.
 uniform int style = 0;
 
 varying vec3 wpos;
@@ -120,6 +121,31 @@ void fragment() {
 			block = 1.0;
 		}
 	}
+	if (style == 6) {
+		wet_share = 0.0;
+		float x = uv.x / 1.25;
+		float pe = min(fract(x), 1.0 - fract(x)) * 1.25;
+		cell = vec2(floor(x), 1.0);
+		float veil = smoothstep(0.45, 0.75, fbm(uv * vec2(0.9, 0.6) + 7.0));
+		c = stone_color * (0.8 + 0.3 * hash12(cell)) * (0.82 + 0.36 * grain);
+		c = mix(c, c * vec3(0.95, 1.1, 1.45), veil * 0.5);
+		block = top ? 1.0 : smoothstep(0.01, 0.028, pe);
+		if (!top) {
+			vec3 silver = moss_color * (0.75 + 0.5 * grain);
+			float band = 1.0 - smoothstep(0.012, 0.02, abs(uv.y - 1.62));
+			band = max(band, 1.0 - smoothstep(0.012, 0.02, abs(uv.y - 1.38)));
+			float t = fract(uv.x * 8.0);
+			float major = step(0.99, 1.0 - mod(floor(uv.x * 8.0), 10.0) * 0.1);
+			float tick = (1.0 - smoothstep(0.07, 0.13, abs(t - 0.5))) * step(1.38, uv.y) * step(uv.y, mix(1.46, 1.62, major));
+			band = max(band, tick);
+			c = mix(c, silver, band);
+			vec2 sg = floor(uv * 2.2);
+			vec2 sp = fract(uv * 2.2) - 0.2 - 0.6 * vec2(hash12(sg + 3.0), hash12(sg + 8.0));
+			float st = (1.0 - smoothstep(0.03, 0.075, length(sp))) * step(0.72, hash12(sg)) * step(1.7, uv.y);
+			c = mix(c, vec3(0.7, 0.8, 0.95), st);
+			block = max(block, band);
+		}
+	}
 	// Wet, darker stone below the waterline, with a greenish tide stain.
 	float wet = 1.0 - smoothstep(waterline - 0.1, waterline + 0.15 + 0.15 * grain, wpos.y);
 	wet *= wet_share;
@@ -134,6 +160,10 @@ void fragment() {
 	if (style == 5) {
 		moss *= 0.5;   // rust, and less of it
 	}
+	if (style == 6) {
+		moss = top ? 1.0 - smoothstep(0.02, 0.05, abs(min(fract(uv.x / 1.25), 1.0 - fract(uv.x / 1.25)) - 0.1)) : 0.0;   // a silver coping line
+		moss *= 0.5;
+	}
 	c = mix(c, moss_color * (0.6 + 0.5 * grain), moss * 0.85);
 	c = mix(c * 0.45, c, block);
 	ALBEDO = c;
@@ -144,7 +174,7 @@ void fragment() {
 		vec2 sp = uv * 4.0;
 		vein = cord * step(1.0 - vein_share * 0.6, hash12(floor(sp))) * smoothstep(0.35, 0.15, length(fract(sp) - 0.5)) * 0.45;
 	}
-	if (style == 4 || style == 5) {   // drystone and iron hold no aether
+	if (style >= 4) {   // drystone, iron and night stone hold no aether
 		vein = 0.0;
 	}
 	EMISSION = vein_color * vein * 1.6;

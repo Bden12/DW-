@@ -2522,6 +2522,9 @@ func apply_look(t: float) -> void:
 	WorldLook.apply(_env, _sun, t, def.look if def else {})
 	# Lanternlight (Distorted, GDD 22): only the Spire-side light dims; the outdoor look is untouched.
 	var dark := (1.0 - t) if _dungeon_dark() and _env and _sun else 0.0
+	if is_inside_tree() and _env and _sun:   # step 445: Vesper puts the hall's lights out in its second phase
+		for n in get_tree().get_nodes_in_group(&"darkens"):
+			dark = maxf(dark, float(n.dark) * (1.0 - t))
 	if dark > 0.0:
 		var m := lerpf(1.0, Tuning.DISTORT_DARK_LIGHT, dark)
 		_env.ambient_light_energy *= m

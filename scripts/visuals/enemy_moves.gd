@@ -1222,6 +1222,77 @@ const KEYS := {
 		[0.8, {"lean": -0.28, "rise": 0.12, "head": -0.45, "sq": 0.17, "arm": -1.0, "off": -1.0, "arm_yaw": -0.65, "stance": 0.5, "roll": 0.05, "tail": -0.4, "curl": -0.16}, "io"],
 		[1.0, {}, "io"]],
 
+	# --- Vesper (step 445): a great bat ("wing" lifts the spread wings, "sweep" throws them forward, "fold" shuts them into a bell; CreatureModel). Spread
+	# (held: up and back), cut (contact at once: both wings scissor in front), spent (held: hanging on dragging wings), draw (held: a long breath, half shut),
+	# sing (each blast), call (held: wings high, head up), tuck (held: shut, nose down), dive (held: a stoop), fallen (held: on its back), rear and drop (feet
+	# first), stuck (held), fold (held: the Knell, the bell itself), the toll, up, the roar.
+	"vs_ready": [
+		[0.5, {"rise": 0.05, "head": 0.05, "lean": 0.02}, "io"],
+		[1.0, {"rise": 0.0, "head": 0.08, "lean": 0.05}, "io"]],
+	"vs_spread": [
+		[0.45, {"lean": -0.32, "rise": 0.16, "head": -0.25, "wing": 0.55, "sweep": -0.45, "lunge": -0.3, "tail": 0.3}, "io"],
+		[1.0, {"lean": -0.4, "rise": 0.2, "head": -0.3, "wing": 0.68, "sweep": -0.6, "lunge": -0.42, "tail": 0.4}, "io"]],
+	"vs_cut": [
+		[0.14, {"lean": 0.42, "rise": -0.14, "head": 0.2, "wing": -0.25, "sweep": 1.15, "lunge": 0.6, "tail": -0.3}, "in"],
+		[0.4, {"lean": 0.36, "rise": -0.18, "head": 0.15, "wing": -0.3, "sweep": 1.25, "lunge": 0.55, "tail": -0.2}, "out"],
+		[1.0, {"lean": 0.1, "rise": 0.0, "head": 0.0, "wing": 0.35, "sweep": -0.2, "lunge": 0.0}, "io"]],
+	"vs_spent": [
+		[0.2, {"lean": 0.42, "rise": -0.4, "head": 0.5, "wing": -0.72, "sweep": 0.2, "sq": -0.1}, "out"],
+		[0.45, {"lean": 0.34, "rise": -0.32, "head": 0.35, "wing": -0.55, "sweep": 0.1, "sq": 0.04, "roll": 0.08}, "io"],
+		[0.7, {"lean": 0.44, "rise": -0.42, "head": 0.55, "wing": -0.74, "sweep": 0.2, "sq": -0.08, "roll": -0.06}, "io"],
+		[1.0, {"lean": 0.36, "rise": -0.35, "head": 0.4, "wing": -0.6, "sweep": 0.12, "sq": 0.02}, "io"]],
+	"vs_draw": [
+		[0.5, {"lean": -0.24, "rise": 0.1, "head": -0.5, "fold": 0.45, "sq": 0.14, "tail": 0.3}, "io"],
+		[1.0, {"lean": -0.3, "rise": 0.14, "head": -0.6, "fold": 0.55, "sq": 0.2, "tail": 0.35}, "io"]],
+	"vs_sing": [
+		[0.18, {"lean": 0.24, "rise": -0.02, "head": 0.1, "wing": 0.25, "sweep": 0.35, "sq": -0.14, "lunge": 0.2}, "in"],
+		[0.5, {"lean": 0.12, "rise": 0.02, "head": -0.1, "wing": 0.2, "sweep": 0.15, "sq": -0.03, "lunge": 0.1}, "out"],
+		[1.0, {"lean": -0.2, "rise": 0.08, "head": -0.45, "fold": 0.4, "sq": 0.12}, "io"]],
+	"vs_call": [
+		[0.4, {"lean": -0.25, "rise": 0.18, "head": -0.5, "wing": 0.75, "sq": 0.1, "tail": 0.4}, "io"],
+		[1.0, {"lean": -0.3, "rise": 0.22, "head": -0.55, "wing": 0.9, "sq": 0.12, "tail": 0.45}, "io"]],
+	"vs_tuck": [
+		[0.5, {"lean": 0.3, "rise": 0.25, "head": 0.1, "fold": 0.75, "sq": -0.08, "lunge": -0.3}, "io"],
+		[1.0, {"lean": 0.55, "rise": 0.3, "head": -0.1, "fold": 0.85, "sq": -0.1, "lunge": -0.45}, "io"]],
+	"vs_dive": [
+		[0.1, {"lean": 1.25, "rise": -0.45, "head": -0.6, "fold": 0.8, "sq": 0.16, "lunge": 0.3}, "out"],
+		[1.0, {"lean": 1.3, "rise": -0.5, "head": -0.65, "fold": 0.86, "sq": 0.14, "lunge": 0.3}, "io"]],
+	"vs_fallen": [
+		[0.12, {"lean": -0.5, "rise": -0.75, "roll": 0.8, "head": 0.4, "wing": 0.4, "sq": -0.2}, "out"],
+		[0.35, {"lean": -0.35, "rise": -0.85, "roll": 1.0, "head": -0.3, "wing": -0.1, "sq": -0.05, "sweep": 0.3}, "io"],
+		[0.6, {"lean": -0.45, "rise": -0.82, "roll": 0.9, "head": 0.35, "wing": 0.45, "sq": -0.12, "sweep": -0.2}, "io"],
+		[1.0, {"lean": -0.35, "rise": -0.85, "roll": 1.0, "head": -0.1, "wing": 0.05, "sq": -0.06}, "io"]],
+	"vs_rear": [
+		[0.55, {"lean": -0.4, "rise": 0.45, "head": 0.3, "wing": 0.7, "sq": 0.12, "tail": 0.5}, "io"],
+		[1.0, {"lean": -0.5, "rise": 0.6, "head": 0.4, "wing": 0.85, "sq": 0.16, "tail": 0.6}, "io"]],
+	"vs_drop": [
+		[0.16, {"lean": -0.15, "rise": -0.62, "head": 0.4, "wing": 0.95, "sq": -0.26}, "in"],
+		[0.4, {"lean": -0.05, "rise": -0.52, "head": 0.3, "wing": 0.6, "sq": -0.1}, "out"],
+		[1.0, {"lean": -0.05, "rise": -0.55, "head": 0.3, "wing": 0.4, "sq": -0.08}, "io"]],
+	"vs_stuck": [
+		[0.15, {"lean": 0.1, "rise": -0.56, "head": 0.3, "wing": 0.1, "sq": -0.12}, "io"],
+		[0.32, {"lean": -0.2, "rise": -0.4, "head": -0.25, "wing": 0.7, "sq": 0.16, "twist": 0.12}, "out"],
+		[0.5, {"lean": 0.12, "rise": -0.56, "head": 0.3, "wing": -0.2, "sq": -0.14}, "io"],
+		[0.7, {"lean": -0.2, "rise": -0.4, "head": -0.25, "wing": 0.7, "sq": 0.16, "twist": -0.12}, "out"],
+		[1.0, {"lean": 0.1, "rise": -0.55, "head": 0.3, "wing": 0.0, "sq": -0.1}, "io"]],
+	"vs_fold": [
+		[0.1, {"lean": -0.05, "rise": 0.12, "head": 0.6, "fold": 0.9, "sq": 0.08}, "io"],
+		[1.0, {"lean": 0.0, "rise": 0.1, "head": 0.85, "fold": 1.0, "sq": 0.04}, "io"]],
+	"vs_toll": [
+		[0.1, {"lean": -0.2, "rise": 0.16, "head": 0.8, "fold": 1.0, "sq": 0.1}, "out"],
+		[0.2, {"lean": 0.22, "rise": 0.02, "head": 0.9, "fold": 0.82, "sq": -0.16}, "in"],
+		[0.45, {"lean": -0.12, "rise": 0.1, "head": 0.85, "fold": 0.96, "sq": 0.05}, "io"],
+		[0.7, {"lean": 0.06, "rise": 0.1, "head": 0.85, "fold": 1.0, "sq": 0.02}, "io"],
+		[1.0, {"lean": 0.0, "rise": 0.1, "head": 0.85, "fold": 1.0, "sq": 0.04}, "io"]],
+	"vs_up": [
+		[0.5, {"rise": 0.2, "wing": 0.5, "sq": 0.12, "head": -0.2}, "out"],
+		[1.0, {}, "io"]],
+	"vs_roar": [
+		[0.2, {"lean": -0.1, "rise": 0.05, "fold": 0.9, "head": 0.5, "sq": -0.1}, "io"],
+		[0.36, {"lean": -0.38, "rise": 0.3, "head": -0.6, "wing": 0.55, "sweep": -0.2, "sq": 0.22, "lunge": 0.1}, "out"],
+		[0.8, {"lean": -0.34, "rise": 0.26, "head": -0.55, "wing": 0.45, "sweep": -0.1, "sq": 0.18, "roll": 0.05}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- The Zenith Sovereign (step 334, R4-22): a robed figure (its sleeves are the "arm" channels). Raise (held: both arms up, head
 	# back: every own move's tell), cast (held: arms wide, leaning in: a ring's chime, then the borrowed move's tell), the strike
 	# (contact at once), the lock (held: it kneels, arms drooping: the opening), the topple and the roar.
@@ -1798,7 +1869,7 @@ const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp"
 	"cx_swipe": 0.25, "cx_slam": 0.7, "vd_rake": 0.22, "vd_drag": 0.4, "pm_lock": 0.9, "pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15, "so_land": 0.15, "as_stamp": 0.15, "zv_strike": 0.15,
 	"dl_swipe": 0.25, "td_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
 
-const HOLDS := ["lw_scent", "lw_cock", "lw_raise", "lw_brace", "bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "as_starfall", "as_kneel", "as_lines", "as_coil", "as_pinned", "be_charge", "kx_crouch", "kx_dash", "zv_raise", "zv_cast", "zv_lock", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
+const HOLDS := ["vs_ready", "vs_spread", "vs_spent", "vs_draw", "vs_call", "vs_tuck", "vs_dive", "vs_fallen", "vs_rear", "vs_stuck", "vs_fold", "lw_scent", "lw_cock", "lw_raise", "lw_brace", "bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "as_starfall", "as_kneel", "as_lines", "as_coil", "as_pinned", "be_charge", "kx_crouch", "kx_dash", "zv_raise", "zv_cast", "zv_lock", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
