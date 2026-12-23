@@ -178,6 +178,10 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
   a reward for the siege (the stall line is dropped unless the owner wants it back).
 
+### Built (step 473): the first armor explains itself
+The last enemy of the opening drops a Common core and board. Four boxes stop the game (armor, your gear, reading gear, the Compendium), with
+something to do between each, and a gold arrow in the menu marks the next row until both are worn and New players is open. Nothing is locked.
+
 ### Built (step 469): Pell and the two taught fights
 From [PLAN-first-ten.md](../PLAN-first-ten.md) T3. Pell the forager leads you from the crater to the road. One Gristlehop teaches striking and guarding
 (you can't drop below 1 HP), then two teach red circles and the charged blow, with the parry as a bonus. One card at a time, with your

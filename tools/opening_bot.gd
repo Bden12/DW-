@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays the opening (step 455, PLAN-first-ten T2) as a new game does, with the real controls, and checks how it ends.
 ##   walk   the lines, the fall, up out of the crater, Pell, both fights with every lesson done by hand, the road, camp
 ##          (headless; exit 1 on any failure)
+##   pad    the walk again, with the armor and the Compendium done on a pad
 ##   skip   the same new game, skipped from the pause menu's row
 ##   again  a computer that has seen it: a button moves the beats on, the menu button skips from the story lines
 ##   film   the walk again with a PNG of Pell and each lesson, into the folder given (through render.sh)
@@ -36,6 +37,11 @@ var lowest := INF
 var fell_in_two := false
 var filmed: Array[String] = []
 var _last := Vector3.ZERO
+var _wait := 0.0
+var _dress_step := -1
+var _boxes: Array[String] = []
+var _was_page := 0
+var _left_early := false
 
 
 func _initialize() -> void:
@@ -84,7 +90,7 @@ func _process(delta: float) -> bool:
 		return shot >= SHOTS.size()
 	if not arena.in_dell():
 		return _arrived(p)
-	if t > 200.0:
+	if t > 260.0:
 		ok(false, "the camp is reached (stuck at %s, part %d, lesson %s, done %s)" % [p.global_position, arena.opening.lessons.part, arena.opening.lessons._now, arena.opening.lessons.results])
 		quit(1)
 		return true
@@ -147,10 +153,100 @@ func _play(p: PlayerController, delta: float) -> void:
 			_goto(p, l.clearing(), delta)
 		Lessons.Part.ONE, Lessons.Part.TWO:
 			_brawl(p, l, delta)
+		Lessons.Part.ARMOR:
+			_dress(p, l.armor, delta)
 		Lessons.Part.ROAD:
 			_goto(p, arena.field.exit_at, delta)
 		_:
 			_let_go()
+
+
+## The first armor, by following what the boxes and the pointer say, with real key or pad presses.
+func _dress(p: PlayerController, a: FirstArmor, delta: float) -> void:
+	_wait -= delta
+	if a.step != _dress_step:
+		_dress_step = a.step
+		print("%.1f s:   armor %s, boxes %s" % [t, FirstArmor.Step.keys()[a.step], a.shown])
+	var left := a.drops.filter(func(d): return is_instance_valid(d) and not d._collected)
+	if a.step == FirstArmor.Step.DROPS and not left.is_empty():
+		_goto(p, left[0].global_position, delta)
+		return
+	_let_go()
+	if _wait > 0.0 or (a.step == FirstArmor.Step.DROPS and a.box == null):   # Pell is still talking
+		return
+	_wait = 0.25
+	var m: MenuScreen = arena.menu
+	if a.box != null:
+		var id: String = a.shown[-1]
+		if not id in _boxes:
+			_boxes.append(id)
+			ok(paused, "box '%s' stops the game" % id)
+			_was_page = m._stack.size()
+			_wait = 0.7
+			if mode == "film":
+				_snap("t5_box_" + id)
+		else:
+			_key("ui_accept")
+			ok(a.box == null, "and one press closes it")
+			ok(m._stack.size() == _was_page, "the menu under it heard nothing")
+	elif not m.is_open():
+		if a.step == FirstArmor.Step.WEAR and not _left_early and a.shown.has("gear"):
+			_left_early = true
+			ok(l_card().contains("menu"), "leaving early: the card says how to get back")
+		_key("menu")
+		ok(m.is_open(), "the menu opens")
+	elif not _left_early and a.step == FirstArmor.Step.WEAR and a.shown.has("gear"):
+		_key("menu")   # leaves once before it's done
+		_wait = 0.6
+	else:
+		var to: Dictionary = m.pointer.call(m._entries) if m.pointer.is_valid() else {}
+		if to.is_empty():
+			ok(a.step == FirstArmor.Step.DONE and m._focused_index() == 0, "done, on the first of the New players pages")
+			_key("menu")
+			ok(not m.is_open() and not paused, "and the game goes on")
+			return
+		var marked := m._list.get_children().filter(func(c): return c.has_node("Pointed"))
+		if to.row < 0:
+			ok(marked.is_empty() and m._status.text.contains("back"), "it says to go back")
+			_key("ui_cancel")
+			return
+		ok(marked.size() == 1 and marked[0].get_index() == to.row, "the arrow is on '%s'" % m._entries[to.row].text)
+		if mode == "film":
+			_snap("t5_row_%d_%d" % [m._stack.size(), to.row])
+		for i in 12:
+			if m._focused_index() == to.row:
+				break
+			_key("ui_down" if m._focused_index() < to.row else "ui_up")
+		ok(m._focused_index() == to.row, "the cursor gets there")
+		_key("ui_accept")
+
+
+func l_card() -> String:
+	return arena.opening.lessons.card._text
+
+
+func _snap(id: String) -> void:
+	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, id])
+
+
+## A real press and release of an action's button on the device this run holds.
+func _key(act: String) -> void:
+	var pads := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_down": JOY_BUTTON_DPAD_DOWN, "ui_up": JOY_BUTTON_DPAD_UP, "menu": JOY_BUTTON_START}
+	var keys := {"ui_accept": KEY_ENTER, "ui_cancel": KEY_ESCAPE, "ui_down": KEY_DOWN, "ui_up": KEY_UP, "menu": KEY_I}
+	for down in [true, false]:
+		var e: InputEvent
+		if mode == "pad":
+			e = InputEventJoypadButton.new()
+			e.button_index = pads[act]
+		else:
+			e = InputEventKey.new()
+			e.keycode = keys[act]
+			e.physical_keycode = keys[act]
+		e.pressed = down
+		if act == "menu" and not arena.menu.is_open() and down:
+			arena._on_menu_requested(arena.player)   # the player reads this one by polling
+			continue
+		root.push_input(e)
 
 
 ## A picture the first time each moment comes up.
@@ -280,7 +376,10 @@ func _hold(act: String, on: bool) -> void:
 
 func _arrived(p: PlayerController) -> bool:
 	_let_go()
-	if mode == "walk":
+	if mode in ["walk", "pad"]:
+		ok(_boxes == ["armor", "gear", "reading", "book"], "four boxes, in order (%s)" % [_boxes])
+		ok(arena.progress.inventory.gear.filter(func(g): return not g.is_weapon()).size() == 2, "one core and one board, not two of each")
+		ok(not arena.menu.pointer.is_valid() and not paused, "nothing left pointing or paused")
 		for id in ["move", "jump", "strike", "guard", "red", "charge"]:
 			ok(lessons_done.get(id, false), "learnt by doing: %s" % id)
 		print("lowest health %d, parry %s" % [lowest, lessons_done.get("parry", "-")])

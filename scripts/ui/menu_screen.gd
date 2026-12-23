@@ -66,6 +66,11 @@ var _capture_age := 0.0
 var _hold_nav := false       ## the input just bound may still be held: no list movement until it is let go
 var _stick_x := 0            ## the left stick's last left / right, so one push is one step
 const CAPTURE_SECONDS := 8.0
+## Step 473: a lesson pointing the way. (entries) -> {"row": the row that leads on, or -1, "line": words for the foot}, or {}.
+## The row gets a gold arrow and frame; every other row still works.
+var pointer := Callable()
+var covered := false          ## a TipBox lies over the menu: it hears nothing
+var _point_line := ""
 
 const PANEL_RECT := Rect2(110, 48, 1380, 804)
 const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
@@ -524,11 +529,11 @@ func refresh(restore := false) -> void:
 	if _stack.is_empty():
 		return
 	var page: Dictionary = _stack[-1]
-	var keep: int = -1 if restore else (_view.focus if _view != null else _focused_index())
-	if keep < 0:
-		keep = page.focus
 	# Step 371 (playtest 4 M3): a rebuild of the same page (a mark, a lock) leaves the list scrolled where it was.
 	var same_page := not restore and is_same(page, _shown_page)
+	var keep: int = -1 if restore else (_view.focus if _view != null else _focused_index())
+	if keep < 0 or (not same_page and not _compact):   # step 473: a new page opens on its own first row, not the last page's
+		keep = page.focus
 	var keep_scroll: int = _scroll.scroll_vertical if same_page else 0
 	_shown_page = page
 	_crumb.text = "  ›  ".join(_stack.slice(0, _stack.size() - 1).map(func(p): return String(p.title).to_upper()))
@@ -570,6 +575,31 @@ func refresh(restore := false) -> void:
 	else:
 		_show_detail(-1)
 	_refresh_hints()
+	_point()
+
+
+func _point() -> void:
+	var to: Dictionary = pointer.call(_entries) if pointer.is_valid() and not _compact else {}
+	_point_line = to.get("line", "")
+	if _status_time <= 0.0:
+		_status.text = _point_line
+		_status.modulate.a = 1.0
+	var i: int = to.get("row", -1)
+	if i < 0 or i >= _list.get_child_count():
+		return
+	var b := _list.get_child(i) as Control
+	var arrow := UiStyle.label(b.get_child(0), "▶", 20, UiStyle.GOLD)
+	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	b.get_child(0).move_child(arrow, 0)
+	var frame := Panel.new()
+	frame.name = "Pointed"
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", UiStyle.panel(Color(UiStyle.GOLD, 0.1), UiStyle.GOLD, Color(0, 0, 0, 0), 5, 0))
+	b.add_child(frame)
+	var tw := b.create_tween().set_loops()
+	tw.tween_property(frame, "modulate:a", 0.35, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(frame, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
 
 
 ## A view is any Control with `focus`, `handle_input(event) -> bool` and the signals `focused(i)` and
@@ -1068,7 +1098,8 @@ func _process(delta: float) -> void:
 		_status_time -= delta
 		_status.modulate.a = clampf(_status_time / 0.5, 0.0, 1.0)
 		if _status_time <= 0.0:
-			_status.text = ""
+			_status.text = _point_line
+			_status.modulate.a = 1.0
 	if _capture.is_valid():
 		_capture_age += delta
 		if _capture_age > CAPTURE_SECONDS:
@@ -1077,7 +1108,7 @@ func _process(delta: float) -> void:
 	if _hold_nav:
 		_hold_nav = Input.is_action_pressed("ui_down") or Input.is_action_pressed("ui_up")
 	var dir := 0
-	if not _compact and not _hold_nav and _list != null and _sequence == null and _view == null:
+	if not covered and not _compact and not _hold_nav and _list != null and _sequence == null and _view == null:
 		if Input.is_action_pressed("ui_down"):
 			dir += 1
 		if Input.is_action_pressed("ui_up"):
@@ -1194,7 +1225,7 @@ func _nav_event(event: InputEvent) -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or covered:
 		return
 	if _sequence != null:   # the evolution sequence plays out; nothing else listens
 		get_viewport().set_input_as_handled()
