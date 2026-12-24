@@ -206,6 +206,13 @@ SKY = ["aurora_chime", "zenith_drum", "zenith_chime", "star_drain", "star_flare"
        "sun_flare_warn", "sun_flare", "glass_burn", "veil_part", "lion_roar", "lion_pounce", "glare_hum", "glare_burn", "moth_hum",
        "moth_pulse", "stag_call", "star_node_charge", "constellation_zap", "star_node_break"]
 PILOT += SKY
+# The Deep and the last few (step 496).
+DEEP = ["hush_heart", "glim_chirr", "glim_flare", "deep_throw", "seed_wake", "cap_fuse", "cap_blast", "marrow_hum", "lamp_work",
+        "seam_break", "status_shock", "crystal_groan", "crystal_crash", "roof_groan", "rock_crash", "lamp_burst", "post_fall", "iron_fly",
+        "lode_clang", "lamp_roll", "lode_hum", "pipe_groan", "pipe_slam", "organ_draw", "organ_blow", "gate_lock", "gate_open",
+        "flame_take", "flame_gutter", "flame_out", "lode_roar", "lode_run", "wick_inhale", "wick_crawl", "wick_gulp", "wick_snap",
+        "wick_roar", "lode_skid", "lode_rake", "lode_slam", "lode_dig", "iron_burst"]
+PILOT += DEEP
 WAITING = ()
 
 
@@ -270,6 +277,13 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "star_crash": -9.5, "star_updraft": -13.0, "sun_beam": -10.0, "sun_flare_warn": -11.0, "sun_flare": -9.5, "glass_burn": -11.0,
          "veil_part": -12.5, "lion_roar": -10.0, "lion_pounce": -10.0, "glare_hum": -11.0, "glare_burn": -11.0, "moth_hum": -13.5,
          "moth_pulse": -10.5, "stag_call": -11.5, "star_node_charge": -10.5, "constellation_zap": -9.5, "star_node_break": -10.0,
+         "hush_heart": -18.0, "glim_chirr": -14.0, "glim_flare": -11.5, "deep_throw": -12.0, "seed_wake": -12.0, "cap_fuse": -12.0,
+         "cap_blast": -9.0, "marrow_hum": -14.0, "lamp_work": -12.0, "seam_break": -10.5, "status_shock": -10.5, "crystal_groan": -12.0,
+         "crystal_crash": -10.0, "roof_groan": -13.0, "rock_crash": -10.0, "lamp_burst": -10.0, "post_fall": -10.5, "iron_fly": -11.0,
+         "lode_clang": -10.5, "lamp_roll": -12.0, "lode_hum": -14.0, "pipe_groan": -13.0, "pipe_slam": -10.5, "organ_draw": -13.0,
+         "organ_blow": -11.0, "gate_lock": -12.0, "gate_open": -13.0, "flame_take": -13.0, "flame_gutter": -12.5, "flame_out": -12.5,
+         "lode_roar": -10.0, "lode_run": -12.5, "wick_inhale": -12.0, "wick_crawl": -13.5, "wick_gulp": -11.5, "wick_snap": -10.0,
+         "wick_roar": -11.0, "lode_skid": -11.5, "lode_rake": -10.0, "lode_slam": -9.0, "lode_dig": -12.0, "iron_burst": -10.0,
          "whoosh": -12.0, "whoosh_heavy": -12.0,
          "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
@@ -278,7 +292,7 @@ def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
     j = F.jit(rng)
-    add, n = F.add, int((4.5 if name == "bell_toll" else 4.0 if name == "peal_bell" else 3.0 if name in ("heart_rise", "vault_seal", "power_down", "bell_raise", "moon_well") else 2.2 if name in PUZZLES + SWAMP + MACHINES + SKY + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
+    add, n = F.add, int((5.6 if name == "lode_hum" else 4.8 if name == "gate_open" else 4.5 if name == "bell_toll" else 4.0 if name == "peal_bell" else 3.0 if name in ("heart_rise", "vault_seal", "power_down", "bell_raise", "moon_well", "organ_blow", "gate_lock", "lode_roar", "wick_roar") else 2.2 if name in PUZZLES + SWAMP + MACHINES + SKY + DEEP + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
     o = np.zeros(n)
 
     def lay(ev, gain, at=0.0, **k):
@@ -291,6 +305,8 @@ def combat(F, rng, name, variant):
         return signals(F, rng, name, o, j, add, lay)
     if name in SIEGE:
         return siege(F, rng, name, o, j, add, lay)
+    if name in DEEP:
+        return deep(F, rng, name, o, j, add, lay)
     if name in SKY:
         return sky(F, rng, name, o, j, add, lay)
     if name in MACHINES:
@@ -1233,6 +1249,344 @@ def spell(F, rng, name, o, j, add, lay):
     else:
         raise KeyError(name)
     return glue(snap(fade(o), 0.6), 1.6)
+
+
+def deep(F, rng, name, o, j, add, lay):
+    """The Deep: its lamps, falling stone and iron, the Drowned Gate, the Lode-Warden and the Wickgulper (step 496). Dark and close: the
+    blow first, then the cave giving some of it back. The Warden is a throat and iron; the Gulper has no voice, only air and water."""
+    n = len(o)
+    K = kit(F, rng, o, j, add, lay)
+    late, rise, fall, hump, glassy = K.late, K.rise, K.fall, K.hump, K.glassy
+    snappy, drive, cave = 0.3, 1.6, 0.0
+
+    def goo(at, g, pitch=0.8, length=0.35, tau=0.1):
+        lay(pool("wet_squish/", "wet_towel/", dur=(0.08, 1), top=16), g, at, pitch=pitch, hp=110, length=length, tau=tau)
+
+    def scrape(at, g, pitch=0.5, length=0.4, tau=0.17):
+        lay(pool("Seax Sheath Slow", "Katana Sheath Slow", "Dagger Sheath Slow", dur=(0.2, 3)), g, at, pitch=pitch, hp=160, lp=5000, length=length, tau=tau)
+
+    def groan(at, g, pitch=0.45, length=0.5, tau=0.22):
+        lay(K.draw(), g, at, pitch=pitch, hp=110, length=length, tau=tau)
+
+    def iron(at, g, pitch=0.6, tau=0.13):
+        lay(pool("metal_slam", "metal_sheet_05", "metal_sheet_06", "metal_sheet_03"), g, at, pitch=pitch, hp=95, length=0.8, tau=tau)
+        lay(pool("shield_blocks/", "metal_hit_03"), 0.7 * g, at, pitch=pitch * 1.1, hp=120, tau=0.08)
+
+    def scraps(count, t0, t1, g, pitch=0.9):
+        for _ in range(count):
+            lay(pool("metal_falling_01", "metal_hit_0", "keys_0", "tools_0", top=16), g * rng.uniform(0.4, 1), rng.uniform(t0, t1), pitch=j(pitch, 0.25), hp=500, length=0.18, tau=0.05)
+
+    def step(at, g, pitch=0.6):
+        lay(pool("punches/", lo=(0.3, 0.95)), g, at, pitch=pitch, hp=80, tau=0.08)
+        lay(K.stone(), 0.6 * g, at + late(8), pitch=pitch, hp=110, tau=0.05)
+
+    def pipe(f, at, length, g, shape):
+        m = int(length * SR)
+        y = F.tone(m, [(0, f * 0.985), (min(0.15, length / 3), f), (length, f)], (1, 0.55, 0.45, 0.2, 0.16, 0.08), 0.004, 5)
+        add(o, (F.norm(y) + 0.25 * F.norm(F.svf(K.pink(m), f * 3, 1.5))) * shape(m), at, g)
+
+    if name == "hush_heart":
+        for i in range(2):
+            lay(pool("punches/", lo=(0.3, 0.98)), 0.9 - 0.3 * i, 0.01 + 0.2 * i, pitch=0.75 - 0.08 * i, hp=100, lp=900, tau=0.07)
+            add(o, F.thump(int(0.3 * SR), 240 - 30 * i, 150 - 15 * i, 0.06, 0.02, 2.0), 0.01 + 0.2 * i, 0.6 - 0.15 * i)
+        snappy = 0.0
+    elif name == "glim_chirr":
+        m = int(0.8 * SR)
+        t = F.tt(m)
+        k = t / 0.8
+        ph = 2 * np.pi * np.cumsum(26 + 14 * k ** 2) / SR
+        v = F.norm(F.peak(F.tone(m, [(0, 196), (0.6, 220), (0.8, 293.66)], [1 / h for h in range(1, 12)], 0.01, 6), 620, 9))
+        add(o, v * np.clip(np.cos(ph), 0, 1) ** 2 * hump(0.6)(m), 0.0, 0.9)
+        for i in range(12):
+            lay(pool("wood_hit_0", cen=(400, 3600)), 0.14, 0.03 + 0.72 * i / 12 * j(1, 0.04), pitch=1.7, hp=600, tau=0.01)
+        snappy, drive = 0.0, 1.2
+    elif name == "glim_flare":
+        for i in range(2):
+            lay(pool("wood_hit_0", "shield_blocks/", cen=(400, 3000)), 0.6, late(6) + 0.09 * i, pitch=1.1 + 0.1 * i, hp=250, tau=0.04)
+        lay(pool("flare/"), 0.6, 0.1, pitch=j(0.75, 0.08), hp=200, lp=5000, length=0.8, tau=0.24)
+        K.pad(0.1, 1.2, (293.66, 440.0, 587.33), 0.5, fall(0.08, 0.35))
+        for i, f in enumerate((587.33, 880.0, 1174.66)):
+            glassy(f, 0.14 + 0.06 * i, 0.35, 0.45, 0.01)
+        snappy, drive = 0.1, 1.2
+    elif name == "deep_throw":
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.6, late(5), pitch=1.6, hp=500, tau=0.025)
+        lay(pool("Spear Swing", "Dagger Swing"), 0.9, late(5), pitch=0.95, hp=250, length=0.3, tau=0.08)
+        K.rush(0.0, 0.32, 400, 1300, 0.5, 0.05, 0.09)
+    elif name == "seed_wake":
+        goo(late(5), 0.6, 1.1, 0.2, 0.05)
+        K.air(0.05, 0.9, 500, 1900, 0.3, hump(1.0))
+        for i, f in enumerate((587.33, 880.0, 1174.66)):
+            glassy(f, 0.12 + 0.13 * i, 0.5, 0.35, 0.012)
+        snappy, drive = 0.1, 1.2
+    elif name == "cap_fuse":
+        lay(pool("metal_hit_03", "shield_blocks/", "metal_slam"), 0.8, late(5), pitch=0.95, hp=180, tau=0.05)
+        K.air(0.05, 1.08, 2400, 4600, 0.6, rise(0.9), 1.0)
+        for i in range(16):
+            t = 0.08 + 1.0 * (i / 16) ** 0.75
+            K.spit(1, t, t + 0.03, 0.35 + 0.02 * i, 1.0)
+        snappy = 0.1
+    elif name == "cap_blast":
+        lay(pool("bang_01", "bang_09", "cannon_01", "cannon_04"), 1.0, late(4), pitch=0.8, hp=85, length=1.1, tau=0.2)
+        lay(pool("shot_01", "shot_02", "shot_03"), 0.6, 0.0, pitch=0.75, hp=250, length=0.3, tau=0.05)
+        for i in range(5):
+            K.rock(0.12 + 0.13 * i * j(1, 0.3), 0.45 - 0.06 * i, j(0.6, 0.15))
+        K.grit(0.1, 1.1, 90, 0.35)
+        snappy, drive, cave = 0.5, 1.9, 0.4
+    elif name == "marrow_hum":
+        for i, f in enumerate((146.83, 130.81)):
+            m = int(0.36 * SR)
+            y = F.tone(m, [(0, f * 1.03), (0.08, f), (0.36, f * 0.97)], [1 / h ** 1.1 for h in range(1, 14)], 0.008, 5)
+            add(o, F.norm(F.peak(F.peak(y, 290, 8), 950, 4)) * hump(0.6)(m), 0.02 + 0.36 * i, 0.9 - 0.15 * i)
+        lay(pool("metal_spring", "wood_squeak"), 0.15, 0.5, pitch=0.7, hp=600, tau=0.05)
+        snappy, drive = 0.0, 1.3
+    elif name == "lamp_work":
+        for i in range(5):
+            lay(pool("Crossbow Set Nut", "lock_open", "tools_0", top=14), 0.55, late(5) + 0.085 * i, pitch=1.15, hp=400, tau=0.022)
+        lay(pool("metal_close", "metal_open"), 0.8, 0.52, pitch=0.9, hp=220, tau=0.06)
+        lay(pool("flare/"), 0.55, 0.68, pitch=0.75, hp=200, lp=4500, length=0.6, tau=0.18)
+        for f, at in ((587.33, 0.76), (880.0, 0.84)):
+            glassy(f, at, 0.45, 0.4, 0.015)
+    elif name == "seam_break":
+        lay(K.wood(), 0.9, late(4), pitch=0.75, hp=230, tau=0.05)
+        K.rock(0.0, 0.7, 0.7)
+        lay(pool("ice_shatter/"), 0.8, 0.005, pitch=0.9, hp=400, length=0.5, tau=0.12)
+        add(o, F.modal(rng, n, j(784, 0.02), (1, 1.41, 2.27, 3.1), (0.3, 0.2, 0.12, 0.07), (0.6, 0.4, 0.25, 0.15)), 0.0, 0.4)
+        K.shards(6, 0.1, 0.7, 0.35)
+        snappy = 0.5
+    elif name == "status_shock":
+        # The Leviathan's lightning (played down to half speed) and a robot's short circuit.
+        lay(pool("shot_01", "shot_02", "shot_03"), 1.0, late(3), pitch=1.0, hp=300, length=0.3, tau=0.05)
+        K.zap(0.0, 3600, 350, 0.8, 0.07)
+        K.spit(6, 0.01, 0.25, 0.5)
+        snappy = 0.5
+    elif name in ("crystal_groan", "roof_groan", "pipe_groan"):
+        d = {"crystal_groan": 1.45, "roof_groan": 1.45, "pipe_groan": 1.25}[name]
+        if name == "crystal_groan":
+            m = int(d * SR)
+            add(o, F.tone(m, [(0, 880), (d * 0.6, 932), (d, 1108)], (1, 0.3, 0.45, 0.12), 0.006, 8) * rise(1.4)(m), 0.0, 0.35)
+            for i in range(9):
+                t = d * (i / 9) ** 0.7
+                lay(pool("ice_shatter/", "wood_cracking"), 0.25 + 0.04 * i, t + late(30), pitch=1.2, hp=900, length=0.08, tau=0.02)
+        else:
+            for i in range(4):
+                groan(0.05 + d * 0.23 * i, 0.4 + 0.13 * i, 0.4 + 0.03 * i)
+                scrape(0.02 + d * 0.23 * i, 0.3 + 0.1 * i, 0.42)
+            if name == "pipe_groan":
+                for i in range(12):
+                    t = d * (i / 12) ** 0.7
+                    lay(K.stone(), 0.25 + 0.03 * i, t, pitch=0.85 + 0.03 * i, hp=250, tau=0.025)
+                pipe(110.0, 0.1, d - 0.1, 0.3, rise(1.4))
+            else:
+                K.rush(0.0, d, 230, 420, 0.5, 0.9, 0.4, 0.8, "low")
+        K.grit(0.1, d - 0.1, 70, 0.4, 700, 4500, 0.6)
+        snappy = 0.0
+    elif name in ("crystal_crash", "rock_crash", "pipe_slam"):
+        lay(K.boom(), 0.8, late(4), pitch=0.7, hp=90, length=0.6, tau=0.12)
+        K.rock(0.0, 1.0, 0.5)
+        lay(K.wood(), 0.6, 0.0, pitch=0.7, hp=260, tau=0.05)
+        if name == "crystal_crash":
+            lay(pool("ice_shatter/"), 1.0, 0.01, pitch=0.7, hp=320, length=0.9, tau=0.2)
+            K.shards(10, 0.12, 1.0, 0.4, 1.2)
+        elif name == "pipe_slam":
+            for f in (110.0, 164.81, 220.0):
+                pipe(f, 0.02, 0.9, 0.35, fall(0.01, 0.26))
+            for i in range(4):
+                lay(K.stone(), 0.25, rng.uniform(0.2, 0.8), pitch=j(0.9, 0.2), hp=250, tau=0.03)
+        else:
+            for i in range(5):
+                lay(K.stone(), rng.uniform(0.2, 0.4), rng.uniform(0.1, 0.6), pitch=j(0.7, 0.2), hp=170, tau=0.04)
+        K.grit(0.03, 0.7, 50, 0.35)
+        snappy, cave = 0.5, 0.25
+    elif name == "lamp_burst":
+        lay(pool("ice_shatter/"), 1.0, late(4), pitch=0.65, hp=250, length=0.7, tau=0.15)
+        lay(pool("bang_08", "bang_10", "cannon_02"), 0.6, 0.0, pitch=0.95, hp=110, tau=0.07)
+        lay(pool("flare/"), 0.7, 0.02, pitch=0.7, hp=180, length=0.6, tau=0.15)
+        K.shards(8, 0.12, 0.85, 0.35)
+        snappy = 0.5
+    elif name == "post_fall":
+        for i in range(2):
+            groan(0.04 + 0.22 * i, 0.6, 0.5 + 0.1 * i, 0.4, 0.16)
+        for at, g in ((0.5, 1.0), (0.98, 0.5)):
+            iron(at, g, 0.5, 0.17)
+            K.rock(at, 0.5 * g, 0.55)
+        K.bronze(j(110, 0.03), 0.5, 0.35, 0.5, 1.0, 0.1)
+        scraps(5, 0.6, 1.4, 0.3)
+        snappy, cave = 0.4, 0.25
+    elif name == "iron_fly":
+        lay(pool("metal_hit_0", "metal_sheet_04", "metal_sheet_01"), 0.8, late(5), pitch=0.85, hp=300, tau=0.05)
+        lay(K.draw(), 0.5, 0.0, pitch=1.6, hp=600, length=0.15, tau=0.06)
+        lay(pool("Axe Swing", "Sabre Swing"), 0.8, 0.12, pitch=0.7, hp=180, length=0.4, tau=0.11)
+        K.rush(0.1, 0.45, 500, 1500, 0.5, 0.12, 0.12, 1.2)
+    elif name == "lode_clang":
+        iron(late(5), 1.0, 0.6, 0.1)
+        K.rock(0.0, 0.4, 0.5)
+        K.bronze(j(196, 0.03), 0.0, 0.4, 0.22, 0.97)
+        scraps(2, 0.15, 0.5, 0.25)
+        snappy, cave = 0.5, 0.25
+    elif name == "lamp_roll":
+        for at, g in ((late(4), 1.0), (0.3, 0.6), (0.52, 0.35)):
+            lay(pool("metal_hit_0", "shield_blocks/", "metal_slam"), g, at, pitch=0.85, hp=160, tau=0.06)
+            glassy(j(1174.66, 0.01), at, 0.25 * g, 0.25)
+        m = int(0.7 * SR)
+        add(o, F.norm(F.svf(K.pink(m), 700, 1.2)) * (0.5 + 0.5 * np.sin(2 * np.pi * 7 * F.tt(m))) * np.linspace(1, 0, m), 0.58, 0.35)
+        for i in range(6):
+            lay(pool("tools_0", "metal_hit_0", top=14), 0.2 - 0.025 * i, 0.6 + 0.11 * i, pitch=1.0, hp=500, tau=0.02)
+        cave = 0.2
+    elif name == "lode_hum":
+        d = 5.05
+        m = int(d * SR)
+        t = F.tt(m)
+        beat = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(2.0 + 7.0 * (t / d) ** 1.5) / SR)
+        for f, g in ((73.42, 0.5), (110.3, 0.7), (147.4, 0.8)):
+            y = F.tone(m, [(0, f), (d, f * 1.8)], (0.5, 1, 0.7, 0.4, 0.25, 0.12), 0.004, 3)
+            add(o, F.norm(y) * beat * rise(0.9)(m), 0.0, g)
+        K.air(0.0, d, 500, 2200, 0.3, rise(1.5), 2.0)
+        for i in range(26):
+            at = 0.2 + 4.7 * (i / 26) ** 0.75
+            lay(pool("tools_0", "metal_hit_0", "keys_0", top=16), 0.1 + 0.012 * i, at + late(40), pitch=j(0.9, 0.2), hp=450, tau=0.025)
+        for i in range(5):
+            scrape(0.6 + 0.9 * i, 0.12 + 0.04 * i, 0.5)
+        snappy = 0.0
+    elif name == "organ_draw":
+        K.air(0.0, 1.5, 350, 1700, 0.8, rise(1.2))
+        pipe(110.0, 0.35, 1.12, 0.6, rise(1.5))
+        pipe(164.81, 0.7, 0.78, 0.3, rise(1.6))
+        snappy = 0.0
+    elif name == "organ_blow":
+        blow = lambda m: np.clip(np.linspace(0, 25, m), 0, 1) * np.linspace(1, 0, m) ** 1.1
+        for f, g in ((110.0, 0.6), (146.83, 0.6), (220.0, 0.6), (293.66, 0.45), (440.0, 0.25)):
+            pipe(f, late(15), 2.4, g, blow)
+        K.air(0.0, 2.4, 1500, 420, 0.8, blow, 0.8)
+        snappy = 0.0
+    elif name == "gate_lock":
+        t = late(5)
+        for i in range(8):
+            lay(pool("lock_open", "Crossbow Set Nut", "metal_close", top=14), 0.8, t, pitch=0.75 + 0.03 * i, hp=180, tau=0.04)
+            lay(K.stone(), 0.5, t, pitch=0.7, hp=110, tau=0.045)
+            t += 0.21 * 0.88 ** i
+        iron(1.32, 1.0, 0.5, 0.16)
+        K.bronze(98.0, 1.32, 0.6, 0.5)
+        cave = 0.3
+    elif name == "gate_open":
+        for i in range(12):
+            groan(0.1 + 0.27 * i * j(1, 0.06), 0.35 + 0.3 * np.sin(np.pi * i / 12), 0.36 + 0.015 * i, 0.6, 0.25)
+            if i % 2:
+                scrape(0.1 + 0.27 * i, 0.4, 0.38, 0.5, 0.22)
+        K.air(0.2, 3.6, 900, 500, 0.6, hump(0.8), 0.7)
+        add(o, F.bubbles(rng, n, 0.3, 3.0, 50, 250, 1400), 0.0, 0.3)
+        add(o, F.droplets(rng, n, 1.0, 3.0, 40), 0.0, 0.25)
+        K.pad(1.9, 2.6, (146.83, 220.0, 293.66, 440.0), 0.6, hump(0.8))
+        iron(3.7, 0.7, 0.45, 0.18)
+        K.rock(3.7, 0.6, 0.45)
+        snappy, cave = 0.0, 0.2
+    elif name in ("flame_take", "flame_gutter", "flame_out"):
+        if name == "flame_take":
+            lay(pool("flare/"), 0.7, late(6), pitch=0.95, hp=220, lp=6000, length=0.4, tau=0.1)
+            K.air(0.0, 0.4, 350, 1300, 0.6, hump(0.8))
+            glassy(587.33, 0.1, 0.4, 0.3, 0.02)
+            glassy(880.0, 0.2, 0.3, 0.3, 0.02)
+        elif name == "flame_gutter":
+            for i in range(2):
+                lay(pool("flare/", "wet_towel/", dur=(0.1, 1)), 0.8 - 0.2 * i, late(5) + 0.14 * i, pitch=1.0, hp=200, lp=5000, length=0.15, tau=0.045)
+                K.rush(0.14 * i, 0.16, 900, 400, 0.6, 0.015, 0.05)
+        else:
+            K.rush(0.0, 0.5, 1500, 260, 0.9, 0.02, 0.13)
+            K.rush(0.08, 0.6, 5200, 3400, 0.5, 0.02, 0.16)
+            m = int(0.7 * SR)
+            add(o, F.tone(m, [(0, 233), (0.7, 146.83)], (1, 0.5, 0.2)) * F.env(m, 0.03, 0.2), 0.05, 0.45)
+        snappy, drive = 0.0, 1.3
+    elif name == "lode_roar":
+        K.growl(0.0, 0.7, 72, 0.6, 19, (380, 900))
+        K.growl(0.4, 1.5, j(98, 0.04), 1.0, 24, (520, 1200))
+        goo(0.05, 0.4, 0.55)
+        for i in range(4):
+            lay(K.stone(), 0.25, rng.uniform(0.6, 1.7), pitch=j(0.7, 0.2), hp=170, tau=0.04)
+        K.grit(0.5, 1.3, 60, 0.25)
+        snappy, cave = 0.0, 0.35
+    elif name == "lode_run":
+        for i in range(4):
+            step(late(6) + 0.26 * i * j(1, 0.05), 1.0 - 0.08 * i, 0.55)
+            lay(K.clank(), 0.35, 0.05 + 0.26 * i, pitch=0.8, hp=250, tau=0.05)
+        K.grit(0.0, 1.0, 70, 0.4)
+        snappy = 0.4
+    elif name == "wick_inhale":
+        K.air(0.0, 1.55, 320, 2100, 1.0, rise(1.0), 1.0)
+        m = int(1.55 * SR)
+        add(o, F.norm(F.svf(K.pink(m), 600, 1.5)) * np.clip(np.sin(2 * np.pi * np.cumsum(np.linspace(9, 24, m)) / SR), 0, 1) * rise(1.2)(m), 0.0, 0.5)
+        for i in range(4):
+            goo(0.2 + 0.32 * i, 0.25 + 0.05 * i, 0.65)
+        snappy = 0.0
+    elif name == "wick_crawl":
+        for i in range(3):
+            lay(pool("wet_towel/", dur=(0.2, 1)), 0.8, late(8) + 0.25 * i, pitch=0.75, hp=100, tau=0.07)
+            goo(0.04 + 0.25 * i, 0.4, 0.75)
+        scrape(0.1, 0.4, 0.42, 0.7, 0.3)
+        snappy = 0.1
+    elif name == "wick_gulp":
+        lay(pool("wood_slam", "punches/", lo=(0.2, 0.95)), 0.8, late(5), pitch=0.6, hp=90, tau=0.08)
+        gulp = ((0.16, 330), (0.38, 262), (0.62, 208))
+        for at, f in gulp:
+            m = int(0.18 * SR)
+            add(o, F.tone(m, [(0, f), (0.18, f * 0.55)], (1, 0.4, 0.15)) * F.env(m, 0.008, 0.06), at, 0.7)
+            goo(at, 0.5, 0.65, 0.25, 0.07)
+        glassy(880.0, 0.75, 0.25, 0.3)
+    elif name == "wick_snap":
+        for i in range(9):
+            lay(pool("Crossbow Set Nut", "wood_hit_0", "tools_0", cen=(900, 7500)), 0.5, i * 0.006 * j(1, 0.4), pitch=1.25, hp=700, tau=0.014)
+        lay(pool("wood_slam", "wood_hammer"), 1.0, 0.012, pitch=0.7, hp=100, tau=0.07)
+        lay(pool("punches/", lo=(0.3, 0.95)), 0.6, 0.01, pitch=0.7, hp=90, tau=0.07)
+        snappy = 0.6
+    elif name == "wick_roar":
+        m = int(1.85 * SR)
+        k = np.linspace(0, 1, m)
+        y = F.tone(m, [(0, 196), (0.4, 220), (1.85, 104)], [1 / h ** 0.9 for h in range(1, 16)], 0.03, 4.5) + 0.8 * F.norm(F.svf(K.pink(m), 500, 1.2))
+        y = F.peak(F.peak(y, 420, 9), 820, 6) * (0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(11 - 5 * k) / SR))
+        add(o, np.tanh(1.8 * F.norm(F.hp(y, 100, 2))) * hump(0.6)(m), 0.0, 0.9)
+        add(o, F.bubbles(rng, n, 0.2, 1.5, 34, 180, 800), 0.0, 0.45)
+        goo(0.1, 0.4, 0.55)
+        snappy, cave = 0.0, 0.35
+    elif name == "lode_skid":
+        for i in range(4):
+            scrape(late(6) + 0.13 * i, 0.8 - 0.1 * i, 0.5 - 0.03 * i, 0.4, 0.16)
+        K.grit(0.0, 0.6, 80, 0.5)
+        K.rock(0.6, 0.9, 0.5)
+        lay(K.clank(), 0.4, 0.6, pitch=0.7, hp=180, tau=0.07)
+    elif name == "lode_rake":
+        lay(pool("Axe Swing", "Sabre Swing"), 0.8, late(4), pitch=0.65, hp=150, length=0.35, tau=0.1)
+        for i in range(5):
+            at = 0.1 + 0.028 * i * j(1, 0.2)
+            lay(pool("Dagger Draw Fast", "Sabre Draw Fast", "metal_hit_0"), 0.45, at, pitch=0.75, hp=500, length=0.2, tau=0.05)
+            lay(K.stone(), 0.4, at, pitch=0.8, hp=170, tau=0.035)
+        K.grit(0.12, 0.35, 40, 0.4)
+        snappy = 0.4
+    elif name == "lode_slam":
+        lay(pool("cannon_01", "cannon_04", "bang_09"), 1.0, late(4), pitch=0.65, hp=75, length=0.9, tau=0.18)
+        for i in range(4):
+            K.rock(0.015 * i + (0.12 * i if i > 1 else 0), 0.9 - 0.15 * i, 0.46)
+        lay(K.wood(), 0.7, 0.0, pitch=0.6, hp=240, tau=0.06)
+        lay(K.clank(), 0.4, 0.01, pitch=0.6, hp=150, tau=0.08)
+        K.grit(0.05, 0.9, 80, 0.4)
+        snappy, drive, cave = 0.5, 1.9, 0.4
+    elif name == "lode_dig":
+        for i in range(3):
+            at = late(8) + 0.31 * i
+            lay(pool("wood_misc_07", "misc_06", "wood_slam_04", "wet_towel/", dur=(0.1, 1)), 0.9 - 0.12 * i, at, pitch=0.5, hp=85, tau=0.1)
+            scrape(at, 0.6, 0.45, 0.3, 0.12)
+            K.grit(at + 0.03, 0.25, 40, 0.5 - 0.1 * i, 400, 3000)
+        K.rush(0.75, 0.4, 420, 190, 0.5, 0.05, 0.15, 0.8, "low")
+    elif name == "iron_burst":
+        lay(K.boom(), 0.7, late(4), pitch=0.9, hp=100, tau=0.09)
+        iron(0.0, 1.0, 0.75, 0.12)
+        for i in range(12):
+            t = 0.03 + 1.1 * (i / 12) ** 1.2
+            lay(pool("metal_hit_0", "metal_falling_01", "metal_sheet_0", "tools_0", top=18), 0.55 * (1 - 0.6 * i / 12), t + late(25), pitch=j(0.9, 0.25), hp=350, length=0.25, tau=0.06)
+        snappy, cave = 0.5, 0.25
+    else:
+        raise KeyError(name)
+    x = K.lean(K.fade(o), 0.45)
+    if cave:
+        x = x + cave * F.echo(x, [(0.13, 0.5), (0.24, 0.35), (0.39, 0.22)], 1800)[:n]
+    return glue(snap(x, snappy) if snappy else x, drive)
 
 
 def sky(F, rng, name, o, j, add, lay):

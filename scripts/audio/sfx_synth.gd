@@ -210,7 +210,8 @@ static func stream(name: String, variant: int = 0) -> AudioStream:
 	return s
 
 
-## Builds every variant of every sound up front (a few hundred ms), so the first hit doesn't hitch.
+## Loads every variant of every sound up front, so the first hit doesn't hitch. A baked file takes about 1 ms, a recipe about
+## 40 ms: bake anything new (step 496 took this from about 41 s to 3.5 s on the owner's PC).
 static func prewarm() -> void:
 	for n in SOUNDS:
 		for v in variants_of(n):

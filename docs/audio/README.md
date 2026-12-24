@@ -296,6 +296,7 @@ with synthesis for weight, air and magic.
   (`sentry_lock`, `prism_charge`, `laser_charge`) climbs for exactly as long as its danger takes to come. The robot toad is the swamp toad with current in it.
 - **Skyreach and the bells** (`foley.SKY`, step 495; not yet judged by ear). Sun is flare and glass, moon is held notes drawn inward, stars are glass and a
   falling whistle, all on notes of D minor. Every bell is `kit.bronze`: a real bell's partials, the high ones dying first, so it stays bronze at any pitch.
+- **The Deep and the last few** (`foley.DEEP`, step 496; not yet judged by ear). Lamps, iron, water and the two bosses' voices (`kit.growl`).
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
@@ -320,6 +321,8 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `swishes` | swishes-sound-pack | (not used yet) |
 
 ## 2. The sounds
+Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and when it plays; where a row still names recipe helpers such as `_buzz`, the layers are now in `tools/audio/foley.py`.
+
 | Sound | When | Layers |
 |---|---|---|
 | `hit_<family>` (18, `SfxHits`) | a weapon family's blow lands | one voice per family: longblade a bright steel cut, twinblades two quick slices, greatblade a heavy cleave, spear/rapier/lance a stab, a needle tick, a driving crack, warhammer/mace/flail deep thump, bong, chain jingle, gauntlets a smack, talons raking tears, breakers a rubble crash, guns a crack, a ricochet, a pellet spray, blasts and flame |
