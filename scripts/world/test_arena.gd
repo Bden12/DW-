@@ -1479,15 +1479,17 @@ func _on_field_choice(title: String, subtitle: String, options: Array) -> void:
 	menu.open(title, build, subtitle)
 
 
-## The wandering trader's one bargain.
+## The wandering trader's three bargains: one of them is yours.
 func _on_field_trade(ev: Dictionary, p: PlayerController) -> void:
 	if menu.is_open() or ev.done:
 		return
-	var o: Dictionary = ev.offer
-	menu.ask("Wandering Trader", "%s: %d gold (usually %d). You have %d." % [o.name, o.price, o.was, progress.gold],
-		"Buy", "Leave", func():
+	var opts: Array = []
+	for o in ev.offers:
+		opts.append({"text": "%s: %d gold" % [o.name, o.price], "desc": "Usually %d. %s" % [o.was, o.get("desc", "")], "action": func():
+			ev.offer = o
 			var why := field.trade_buy(ev, p)
-			hud.message(why if why != "" else "Bought %s." % o.name, 4.0))
+			hud.message(why if why != "" else "Bought %s." % o.name, 4.0)})
+	_on_field_choice("Wandering Trader", "Take one, at half price. You have %d gold." % progress.gold, opts)
 
 
 ## Step 68: crossing 25 / 50 / 75 / 100% of the field's map pays a little and says so.

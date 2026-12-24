@@ -59,19 +59,23 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 
 | Event | What happens |
 |---|---|
-| Shard meteor | A blazing aether bloom falls from the sky and lands nearby: harvest it for 30–40 shards |
-| Lost traveller | A traveller who's lost their way; talk to them for 2 HP Disk α and 1 MP Disk α (once) |
-| Elite pack | A pack led by an **Elite** one level up (it wakes from 9 m); the field's `event_pack()` |
-| Rockslide | Rocks crash down and enemies drop in around you in two waves (no gates); the field's `event_ambush()` |
-| Burrow ambush | Step 36: the ground trembles; step onto the spot and diggers burrow up, the first under your feet (a ripple, then a red circle: move); the field's `event_burrow()` |
-| Bloom surge | Step 68: an overgrown aether bloom with a ring (6 m). Stand in the ring 25 s (the clock only runs inside) while 2 Gristlehops boil out every 7 s; the bloom then settles into a 70-shard bloom |
-| Caged scout | A guard pack (`guard`) stands round a cage. Clear it, then 3 melee blows smash the cage: 2 HP Disks + 1 MP Disk, and the map reveals a chest 10–18 m away |
-| Cairn lights | Three cairns within 25 m of the spot; light all three within 30 s of the first (too slow and they go dark) for a `hidden_chest` chest |
-| Wandering trader | A cart with one shop item (disk or chip) at half price (`TRADER_DISCOUNT`); buying completes it |
-| Fallen satchel | A glinting trail of six lights leads 9–15 m off the track to a buried cache: interact to dig (35 shards + 45 gold) |
-| Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move) |
+| Shard meteor | `StarShower`: six small stars land on closing red circles (a few shards each), then the heart of it: a wide circle, a crater, and a crust of star iron. Break the crust (4 hits) and harvest the 30–40 shard bloom inside |
+| Lost traveller | Cornered by three of the valley's small fry. Drive them off and choose the thanks: 2 HP Disks + an MP Disk, 70 gold, or 3 minutes of -25% damage taken |
+| Elite pack | A pack led by an **Elite** one level up (it wakes from 9 m) round its **war banner**: while it stands the pack within 9 m is Fortified and Rallied; 4 hits fell it. The pack down: 20 shards and a chest |
+| Colour pack | A one-affinity pack guards an altar crystal: each one that falls feeds it its light, and full it bursts for 45 shards + 25 gold |
+| Rockslide | Enemies drop in around you in two waves (no gates) while six rocks come down on red circles; the slide leaves a crystal seam to break (3 hits, 35 shards) |
+| Burrow ambush | Step 36: the ground trembles; step onto the spot and diggers burrow up, the first under your feet (a ripple, then a red circle: move); the last one down brings the tunnel in: 25 shards + 30 gold |
+| Bloom surge | Stand in the ring (6 m, it fills as you hold it) for 25 s of being inside while waves boil out. Each wave leaves a **root pod** on the rim (up to 3): a standing pod adds an enemy to the next wave, a smashed one (2 hits) calms the bloom by 3 s. Ends in a 70-shard bloom |
+| Caged scout | A guard pack (`guard`) stands round a cage. Clear it, then 3 blows burst the bars: 2 HP Disks + 1 MP Disk, and the scout runs to a chest 10–18 m away (on the map, under a pillar of light) |
+| Cairn lights | Three cairns round a sleeping stone; each one lit throws a beam to it and sounds the next note. All three within 30 s (the last ten tick) wake it: a `hidden_chest` chest |
+| Wandering trader | A loaded cart with **three** different items (disks or chips) at half price (`TRADER_DISCOUNT`); you may take one |
+| Runaway hoard | `HoardRunner` (in the fallen satchel's place): a chest lies half buried; come close and something drags it off under the ground. Hit it when it surfaces, three times: one mound, then two, then three (only the true one sheds gold as it runs; a wrong one lets 2 diggers out). Each hit spills 15 shards + 20 gold, the third gives up the chest; after 9 runs it gets away with it |
+| Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move). Or wish, for 60 gold: a `hidden_chest` chest (65%) or an Elite keeper that gives it up when beaten |
+| Will-o'-wisp | `WispRun`: touch it and run its line of light rings along the field's paths; each gives back 2.1 s of a 5 s bank and pays 6 shards. All of them: a `hidden_chest` chest. The one event about moving, not fighting |
 
-**Feedback (step 68).** A seen event spot shows an amber "!" on the minimap (a check mark once done; the shapes differ, so colour is never the only signal), and finishing one toasts "Event complete: <name>" with a chime. **Exploration milestones** (`ExploreMilestones`): the share of the field's walkable map cells revealed this trip (`Minimap.trip_share`, from `reveal_around`, nothing is ever revealed early) pays 10/15/20/30 shards and 12/20/30/50 gold at 25/50/75/100%, each with a toast; 100% also puts a chest by the portal home. Knobs: `FieldEventKit` consts, `BloomSurge`, `CairnLights`, `ScoutCage`, `ExploreMilestones`. Tests: `tests/unit/test_field_events.gd`.
+**What every event owes you (step 513).** One thing to do that is its own, shown in the world and not only in the message; red closing circles under whatever will hurt; everything you must break answers melee, shots and spells alike (`StrikeProp`); and an end you can see from across the meadow (`EventStage.payoff`, chests that are thrown up out of the ground with `EventStage.toss`). What an event lets loose is that region's own small fry (`FieldEventKit.SMALL_FRY`). No field event is locked to a difficulty. Staging lives in `EventStage`; the fights' in `FieldFights`. Look at one: `EVENT=<kind> STATE=start|live|done DIST=15 tools/sh/render.sh screenshot_field event out.png`.
+
+**Feedback (step 68).** A seen event spot shows an amber "!" on the minimap (a check mark once done; the shapes differ, so colour is never the only signal), and finishing one toasts "Event complete: <name>" with a chime. **Exploration milestones** (`ExploreMilestones`): the share of the field's walkable map cells revealed this trip (`Minimap.trip_share`, from `reveal_around`, nothing is ever revealed early) pays 10/15/20/30 shards and 12/20/30/50 gold at 25/50/75/100%, each with a toast; 100% also puts a chest by the portal home. Knobs: `FieldEventKit` and `FieldFights` consts, `BloomSurge`, `CairnLights`, `ScoutCage`, `HoardRunner`, `StarShower`, `WispRun`, `ExploreMilestones`. Tests: `tests/unit/test_field_events.gd`.
 
 **The hunt (step 43).** Separately from the events, a quarter of trips (`FieldArea.HUNT_CHANCE`)
 send a **named Rare** roaming the field: a Gristlehop, Rustcarapace or Brinecrab Sentinel two levels

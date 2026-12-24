@@ -383,8 +383,8 @@ func _initialize() -> void:
 		SaveService.save(entry, SMOKE_SAVE)
 	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
 	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
-	# Step 68: nine spots in reading order; the four nooks stay quiet bar the fallen satchel, which the
-	# bot digs up (the other new kinds are unit-tested; a quiet spot is skipped safely).
+	# Step 68: nine spots in reading order; the four nooks stay quiet bar the runaway hoard, which the
+	# bot runs down (the other new kinds are unit-tested; a quiet spot is skipped safely).
 	arena.forced_field_events = [&"meteor", &"", &"", &"elite", &"", &"rockslide", &"colour", &"satchel", &"burrow"]
 	if _region_run():   # Gloamfen's seven event spots, reading order
 		arena.forced_field_events = [&"elite", &"burrow", &"meteor", &"", &"rockslide", &"colour", &"satchel"]
@@ -1024,7 +1024,11 @@ func _field_phase(player: PlayerController) -> void:
 							ev.node.interact(player)
 					&"meteor":
 						var b: AetherBloom = ev.node
-						if b.position.y > 0.3:
+						if not ev.shower.down:   # step 513: the small stars, then the heart
+							return
+						if not b.enabled:
+							player.global_position = ev.at + Vector3(-1.6, 0.1, 0)
+							ev.shower.crust.strike()
 							return
 						if not b.harvested_already:
 							player.global_position = b.global_position + Vector3(-1.4, 0.1, 0)
@@ -1039,9 +1043,17 @@ func _field_phase(player: PlayerController) -> void:
 						if not ev.node.is_cleared():
 							return
 					&"satchel":
+						# Step 513: wake it, hit the true mound each time it is up, then see to the thief.
+						var h: HoardRunner = ev.node
+						if h.phase == HoardRunner.Phase.PEEK:
+							player.global_position = h.true_mound().global_position + Vector3(-1.4, 0.1, 0)
+							h.true_mound().strike()
 						if not ev.done:
-							player.global_position = ev.cache.global_position + Vector3(-1.2, 0.1, 0)
-							ev.cache.interact(player)
+							return
+						for e in f.event_enemies:
+							if is_instance_valid(e) and not e.is_dead() and _flat_dist(e.global_position, ev.at) < 14.0:
+								_fight(player, e)
+								return
 		"run_plate":   # step 300 (R3-23): use a laser run's start plate
 			var lr: LaserRun = (f as AetherworksField).runs.runs[wp.i]
 			if lr.state == LaserRun.State.READY:

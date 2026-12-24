@@ -41,7 +41,7 @@ RULES = [
      ["region gloamfen at below"], "the Wether Barrow under Blightroot Hollow and Bellwether (starts at the stair)"),
     (r"nadir|echo_bell|unseen_bridge|three_rings|ring_lever|eclipse|vesper",
      ["region skyreach at below"], "the Nadir under the Orrery Citadel and Vesper (starts at the stair)"),
-    (r"strike_|circuit_plate|belt_prism|belt_brake|proving_belts|hammer_line|klaxon|hammerfall",
+    (r"strike_(?!prop)|circuit_plate|belt_prism|belt_brake|proving_belts|hammer_line|klaxon|hammerfall",
      ["region aetherworks at below"], "the Strike Floor under the Crucible and Klaxon (starts at the stair)"),
     (r"sunken_belfry|belfry|tolmarrow|tide_lock|peal_",
      ["region saltmere at below"], "the Sunken Belfry under the Spire and Tolmarrow (starts at the stair)"),

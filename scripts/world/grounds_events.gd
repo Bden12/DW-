@@ -44,7 +44,7 @@ static func _own(f: FieldArea, made: Array) -> void:
 
 static func _supply(f: FieldArea, ev: Dictionary) -> void:
 	var pod := EventProp.new()
-	pod.style = "cache"
+	pod.style = "pod"
 	pod.text = "open the supply pod"
 	pod.position = ev.at
 	f.add_child(pod)

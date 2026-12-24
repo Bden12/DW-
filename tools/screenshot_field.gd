@@ -47,6 +47,8 @@ func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]
+	if view == "event":   # step 513: any one kind, `EVENT=<kind>` and `STATE=start|live|done`
+		arena.forced_field_events = [StringName(OS.get_environment("EVENT"))]
 	arena.forced_field_hunt = 0   # the hunt is its own unit test; keep the run the same each time
 	root.add_child(arena)
 
@@ -171,6 +173,10 @@ func _process(_delta: float) -> bool:
 				arena.rig.pitch_degrees = 50.0
 			"meteor":
 				at = l.center(11, 9) + Vector3(0, 0, 2.0)
+			"event":
+				at = f.events[0].at + Vector3(0, 0, 3.6)
+				arena.rig.distance = float(OS.get_environment("DIST")) if OS.get_environment("DIST") != "" else 13.0
+				player.rotation.y = 0.0
 			"elite":
 				at = l.center(19, 14)
 			"affinities":
@@ -318,6 +324,9 @@ func _process(_delta: float) -> bool:
 		for ev in f.events:
 			if ev.kind == &"traveler":
 				ev.node.interact(player)
+	if view == "event" and frames >= 12:
+		player.hp = player.max_hp
+		_event_act(f, player)
 	if view == "siege_offer_page" and frames == 30:
 		f.siege.use_stone()
 	if view == "combat":
@@ -359,11 +368,97 @@ func _process(_delta: float) -> bool:
 		var n := (frames - 70) / 6
 		root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % n))
 		return n >= 2
-	var wait := 150 if view in ["pass", "meteor"] else 75
+	var wait := 150 if view in ["pass", "meteor", "event"] else 75
 	if frames == wait and view != "wildlife":
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		return true
 	return false
+
+
+## The event view (step 513): the one forced event, brought to its showiest moment on its own clock.
+func _event_act(f: FieldArea, player: PlayerController) -> void:
+	var ev: Dictionary = f.events[0]
+	var state := OS.get_environment("STATE")
+	if frames == 12:
+		f.set_process(false)   # only this steps it from here
+		for e in f.pack_enemies:
+			if is_instance_valid(e) and e.global_position.distance_to(ev.at) < 30.0:
+				e.queue_free()
+		for e in f.event_enemies:
+			if is_instance_valid(e):
+				e.set_physics_process(false)
+		if state != "start":
+			f.fire_event(ev)
+	if frames < 30 or state == "start":
+		return
+	match ev.kind:
+		&"satchel":
+			var h: HoardRunner = ev.node
+			if frames == 30:
+				h.wake()
+				h.grabs = 2 if state == "live" else 0
+			if h.phase == HoardRunner.Phase.RUN or frames < 100:
+				h.tick(0.03, [] as Array[Vector3])
+				if h.phase == HoardRunner.Phase.PEEK and h._t > 0.5:
+					h._t = 0.5
+			if state == "done" and h.phase == HoardRunner.Phase.PEEK:
+				if h.grabs < 2 or frames == 104:
+					h.true_mound().strike()
+		&"meteor":
+			var s: StarShower = ev.shower
+			if state == "live" and frames == 118:   # the heart coming down
+				s.tick(StarShower.heart_time() + 0.01, [])
+			elif state != "live" and frames < 130:
+				s.tick(0.1, [])
+			if state == "done" and frames > 131 and s.crust != null and s.crust.live:
+				s.crust.strike()
+			elif state == "live" and frames > 118:
+				s.tick(0.03, [])
+		&"wisp":
+			var w: WispRun = ev.node
+			if frames == 60:
+				w.tick(0.01, [w.rings[0]] as Array[Vector3])
+				player.global_position = w.rings[0]
+				var way: Vector3 = w.rings[2] - w.rings[0]
+				arena.rig.yaw = atan2(-way.x, -way.z)
+			w.tick(0.001, [] as Array[Vector3])
+			w._wisp.position = w.rings[w.next] + Vector3(0, 1.35, 0)
+			player.rotation.y = arena.rig.yaw
+		&"surge":
+			var b: BloomSurge = ev.node
+			if frames == 30:
+				for i in 22:
+					b.tick(1.0, true)
+				for e in f.event_enemies:
+					e.set_physics_process(false)
+			if state == "done" and frames == 125:
+				b.tick(60.0, true)
+		&"cairns":
+			var c: CairnLights = ev.node
+			if frames == 40:
+				c.light(c.cairns[0])
+				c.light(c.cairns[1])
+			if state == "done" and frames == 122:
+				c.light(c.cairns[2])
+		&"rockslide":
+			if frames == 90:
+				FieldFights.slide(ev)
+			if frames > 90:
+				FieldFights.slide_tick(f, ev, 0.03, [])
+			if state == "done" and frames == 125:
+				f.finish_event(ev)
+		_:
+			FieldEventKit.tick(f, ev, 0.02)
+			if state == "live" and ev.kind == &"colour" and frames == 40:
+				for i in ev.enemies.size() - 1:
+					ev.enemies[i].hp = 0.0
+			if state == "done" and frames == 125:
+				if ev.kind == &"scout":
+					ev.enemies.clear()
+					for i in ScoutCage.HITS_TO_BREAK:
+						ev.cage.strike()
+				else:
+					f.finish_event(ev, player)
 
 
 var _hits := 0
