@@ -37,13 +37,14 @@ The numbers below were written for a leaner body: row F1 decides whether its DEF
 | Resistances | Fire +200, Water -50 |
 | Group | "Gunner's arms": Handcannon, Rifle, Scattergun, Launcher, Lobber, Burner |
 | Spells | Ember Bolt, Flare Burst |
-| Gate | Lv 15, 300 tech in **Shot or Blast**, a Drowned Spire clear in any mode |
+| Gate | Lv 15, **150** tech in **Shot or Blast** (row F0), a Drowned Spire clear in any mode |
 | Signature trait | **Ember Load:** every 5th shot bursts in fire. Counted per shot, never per pellet |
 | Minor traits (pick 1) | **Last Cartridge:** a kill fully charges your next shot · **Soot Cloak:** a fifth of the hits you take raise a barrier worth 4% of max HP · **Marker Round:** a quarter of crits apply Exposed |
 | Ascendancy | **Pyre Marshal**, 10 nodes (row F2) |
 
-**The gate needs a check.** Cindrel's x2 tech covers blades only, so a gun player reaches 300 more slowly than a blade player. If a guns-only
-player arrives more than one Spire clear later, lower the number (row F0 measures it; step 501 also changed tech per hit).
+**The gate, measured (row F0, 24 Dec 2026).** Cindrel's x2 tech covers blades only. Time of landed hits on one enemy of the player's level until 300 tech, against a Longblade's:
+Scattergun 1.4x, Burner 1.5x, Handcannon 2.0x, Rifle 2.9x, Launcher 3.5x, Lobber 3.7x. When the blade has 300, the guns have 104 to 233. So the gate is 150, which is also the Beta grade's.
+Worked out from `TechProgress`, not played: it counts every shot as a hit and gives blasts no credit for hitting groups.
 
 **Tree: Flarelock's battery** (the usual web: 3 either/or hubs, 6 paths, 3 keystones, 34 nodes)
 
@@ -147,7 +148,7 @@ needs no code, only a test.
 
 | Row | Work | Skill | Check | After | Status |
 |---|---|---|---|---|---|
-| F0 | **Measure:** when a guns-only Cindrel reaches 300 tech against a blade player; Cast tech at Lv 15 for a caster; gun builds on today's two forms as the baseline | `balance-pass` | report only | - | open |
+| F0 | **Measure:** when a guns-only Cindrel reaches 300 tech against a blade player; Cast tech at Lv 15 for a caster; gun builds on today's two forms as the baseline | `balance-pass` | report only | - | gun gate **done** (section 3); the caster's waits for the staff (SP5), the baseline for F5 |
 | F1 | **Owner picks** Flarelock's notables and numbers, then the **engine pieces** of section 5 (not Ashveil's) | `item-economy` | unit + `--smoke` | F0 | open |
 | F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | open |
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
