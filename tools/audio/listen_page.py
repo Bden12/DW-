@@ -191,6 +191,13 @@ SCENES = {
     "orders": (("A commander: drum order, banner planted, a counted Volley, the rally horn, and you break the banner", "orders"), 0),
     "fields": (("Fields: poison set down and live, fire touches it and it blows; then frost meets fire", "fields"), 0),
     "bosses": (("Bosses: the ground erupts, a shockwave, jaws, Specimen Zero overheats", "bosses"), 0),
+    # Step 489: only the finisher differs between the sides; the combo or shots round it are today's.
+    **{"fin_" + f: ((l, "finisher", f), 0) for f, l in (
+        ("warhammer", "Warhammer: a combo, twice; the last blow shakes the ground"), ("longblade", "Longblade: a combo, twice; the last cut throws a wave"),
+        ("spear", "Spear: a combo, twice; the last thrust sends a bolt"), ("gauntlets", "Gauntlets: a combo, twice; the last palm pushes the air"),
+        ("handcannon", "Handcannon: every third shot jumps on to more enemies"), ("rifle", "Rifle: every third shot goes straight through"),
+        ("scattergun", "Scattergun: every third shot is a double load"), ("launcher", "Launcher: the third shell scatters bomblets"),
+        ("lobber", "Lobber: the third flask bursts twice"), ("burner", "Burner: the third shot leaves the ground burning"))},
     "duel_blasts": (("Launcher, lobber, burner", "blasts"), 0),
     **{"arms_" + f: ((l + ": a combo on flesh, then a killing combo on shell", "arms", f), 0) for f, l in (
         ("greatblade", "Greatblade"), ("rapier", "Rapier"), ("lance", "Lance"), ("mace", "Mace"),
@@ -335,6 +342,53 @@ def combat_scene(kind, args, what, fam="", mat="", old_swing=False):
                 seen.add(st)
             t += gap * (1.7 if fam == "longblade" else 1.3)
         return ev
+    if what == "finisher":
+        h = lambda name, v, p=1.0: get("new", name, v % 5, args, p)
+        fin = lambda t, name, v, db, p=1.0: ev.append((t, g("finish_" + name, v, p), db, 0, 0))
+        if fam in TIMES or fam in ("spear", "gauntlets"):
+            gap, c, fc, hits = TIMES.get(fam, (0.3, 0.13, 0.2, 4) if fam == "spear" else (0.24, 0.08, 0.16, 5))
+            name, lag, db = {"warhammer": ("quake", 0.12, -3), "longblade": ("wave", 0.0, -6), "spear": ("spike", 0.0, -6), "gauntlets": ("palm", 0.0, -5)}[fam]
+            t = 0.1
+            for r in range(2):
+                for i in range(hits):
+                    last = i == hits - 1
+                    at = fc if last else c
+                    blow(ev, t, at, "new", args, fam, i + r, "flesh", semis(-2 if last else i), heavy=last or fam == "warhammer", crit=last and r == 1)
+                    if last:
+                        fin(t + at + lag, name, r, db)
+                        ev.append((t + at + lag + 0.05, h("hit_" + fam, r + 2), -8))      # it reaches a second enemy
+                    t += gap
+                t += 1.1
+            return ev
+        shots = {"handcannon": 0.36, "rifle": 0.78, "scattergun": 0.64, "launcher": 0.95, "lobber": 0.8, "burner": 0.375}[fam]
+        t = 0.1
+        for r in range(2):
+            for i in range(3):
+                k, fly = r * 3 + i, {"launcher": 0.35, "lobber": 0.4}.get(fam, 0.06)
+                ev += [(t, h("fire_" + fam, k), -6, 1), (t + fly, h("hit_" + fam, k), -5), (t + fly, h("impact_flesh", k), -7)]
+                boom = {"launcher": "blast_launcher", "lobber": "blast_lobber", "burner": "blast"}.get(fam)
+                if boom:
+                    ev.append((t + fly, h(boom, k), -3 if fam != "burner" else -9, 1))
+                if i == 2:
+                    if fam == "handcannon":
+                        for b in range(2):
+                            fin(t + fly + 0.13 * b, "ricochet", r * 2 + b, -7)
+                            ev.append((t + fly + 0.13 * b + 0.1, h("hit_handcannon", k + b), -5))
+                    elif fam == "launcher":
+                        fin(t + fly + 0.15, "cluster", r, -5)
+                        ev += [(t + fly + 0.15, h(boom, k + b, 1.25), -9) for b in range(3)]
+                    elif fam == "lobber":
+                        fin(t + fly + 0.4, "afterburst", r, -4)
+                        ev.append((t + fly + 0.4, h(boom, k + 1), -3, 1))
+                    elif fam == "burner":
+                        for b in range(3):
+                            fin(t + fly + 0.5 * (b + 1), "fire", r * 3 + b, -8, 1.0 + 0.08 * b)
+                            ev.append((t + fly + 0.5 * (b + 1), h(boom, k + b, 1.25), -9))
+                    else:
+                        fin(t, "pierce" if fam == "rifle" else "scatter", r, -6)
+                t += shots
+            t += 1.6 if fam == "burner" else 1.1
+        return ev
     if what == "blasts":
         for i in range(2):
             ev += [(0.1 + i * 1.6, g("fire_launcher", i), -6, 1), (0.65 + i * 1.6, g("blast_launcher", i), -2, 1), (0.66 + i * 1.6, g("hit_launcher", i), -6)]
@@ -411,6 +465,10 @@ def label(row):
 def group(row):
     if row.startswith("now:"):
         return "Already in the game, never judged"
+    if row.startswith("scene:fin_"):
+        return "Finishers where you hear them"
+    if row.startswith("finish_"):
+        return "Each on its own"
     if row.startswith("scene:duel"):
         return "Whole fights"
     if row.startswith("scene:st_"):
@@ -478,7 +536,7 @@ def main():
         old_level = None
         for kind in ("old", "new"):
             s = None if now and kind == "new" else sequence(kind, row[4:] if now else row, args, rng)
-            o = mix(s[0], s[1], rng, (kind == "new" or row in ("scene:slams", "scene:spells", "scene:objects", "scene:orders", "scene:fields", "scene:bosses") or row.startswith("scene:st_")) and row.startswith("scene:")) if s else None
+            o = mix(s[0], s[1], rng, (kind == "new" or row in ("scene:slams", "scene:spells", "scene:objects", "scene:orders", "scene:fields", "scene:bosses") or row.startswith(("scene:st_", "scene:fin_"))) and row.startswith("scene:")) if s else None
             if s and row.startswith("scene:"):
                 # Judged on sound, not volume: both at the same overall level.
                 o = o / max(1.0, np.abs(o).max() / 0.98)   # as write_mp3 will
