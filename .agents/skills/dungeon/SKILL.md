@@ -109,7 +109,7 @@ Model for a lab dungeon: `crucible.gd` (map and checks in `tools/crucible_map.py
   Gallery: `render.sh laser_run_gallery out.png <run|caught|done|wide>`.
 
 ## Dungeon events (step 134)
-Event spots are `e` cells in the text map (a room of at least 3x3 cells; mark spots the route doubles back through as `backtrack_cells`). Add a `DungeonEvents` node as a child (in the tree first), set `layout`, `rng`, `mode`, zone levels, call `build()`; wire `event_reward`, `shop_requested`, `enemy_spawned`, `chest_spawned` and `hud.minimap.event_marks = host.events`. Kinds, tuning and gallery: GDD 09 "Dungeon events", `scripts/world/dungeon_event_kit.gd`, `tools/event_gallery.gd`.
+Event spots are `e` cells in the text map (a room of at least 3x3 cells; mark spots the route doubles back through as `backtrack_cells`). Add a `DungeonEvents` node as a child (in the tree first), set `layout`, `rng`, `mode`, zone levels, call `build()`; wire `event_reward`, `shop_requested`, `enemy_spawned`, `chest_spawned` and `hud.minimap.event_marks = host.events`. A new dungeon: set `event_set` in `_init` (no set = no events at all), give the map 3-6 `e` alcoves off the route, add them to `_keep_clear()`, and add its set to `WanderEvents.FOES` and `DungeonEventKit.kinds_for`. Kinds, tuning and gallery: GDD 09 "Dungeon events", `dungeon_event_kit.gd`, `wander_events.gd` (the shared six), `crucible_events.gd`, `tools/event_gallery.gd`; staging in `event_stage.gd`.
 
 ## Distorted runs (step 161)
 A dungeon may be built with a `Distortion` (GDD 22 "Built"): `DungeonBase._apply_distortion` hands it to every

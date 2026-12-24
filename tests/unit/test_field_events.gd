@@ -1,6 +1,7 @@
 extends TestCase
 ## Step 68: field exploration events (bloom surge, caged scout, cairn lights, wandering trader,
-## fallen satchel, aether well), the nine event spots, and the exploration milestones.
+## aether well), the nine event spots, and the exploration milestones. Step 513: the runaway hoard (in the
+## satchel's place), the wisp, the star shower, and the fights' staging (banner, altar, rocks, ore).
 
 var _done_kinds: Array = []
 var _rewards: Array = []
@@ -165,6 +166,8 @@ func test_wandering_trader() -> void:
 	var f := _field([&"trader"])
 	var pc := _player()
 	var ev: Dictionary = f.events[0]
+	eq(ev.offers.size(), FieldEventKit.TRADER_OFFERS, "three bargains")
+	check(ev.offers[0].name != ev.offers[1].name and ev.offers[1].name != ev.offers[2].name, "all different")
 	var o: Dictionary = ev.offer
 	eq(o.price, maxi(1, roundi(o.was * FieldEventKit.TRADER_DISCOUNT)), "one discounted item")
 	check(o.price < o.was or o.was == 1, "cheaper than the shop")
@@ -184,40 +187,230 @@ func test_wandering_trader() -> void:
 	_drop(f, pc)
 
 
-func test_fallen_satchel() -> void:
+## Steps the hoard until its mounds are up.
+func _to_peek(h: HoardRunner) -> void:
+	for i in 400:
+		if h.phase == HoardRunner.Phase.PEEK or h.is_over():
+			return
+		h.tick(0.05, [] as Array[Vector3])
+
+
+func test_runaway_hoard() -> void:
 	var f := _field([&"satchel"])
+	var ev: Dictionary = f.events[0]
+	var h: HoardRunner = ev.node
+	h.tick(0.1, [ev.at + Vector3(HoardRunner.WAKE + 1.0, 0, 0)] as Array[Vector3])
+	eq(h.phase, HoardRunner.Phase.BAIT, "it lies still until you are close")
+	h.tick(0.1, [ev.at + Vector3(1, 0, 0)] as Array[Vector3])
+	eq(h.phase, HoardRunner.Phase.RUN, "then it bolts")
+	check(not h.true_mound().strike(), "nothing to hit while it is under the ground")
+	for i in HoardRunner.HITS:
+		_to_peek(h)
+		eq(h.mounds.size(), HoardRunner.MOUNDS[i], "one mound, then two, then three")
+		for m in h.mounds:
+			check(f.open_at(ev.at + m.to), "a mound comes up on open ground")
+		check(h.true_mound().strike(), "one blow while it is up")
+	eq(h.phase, HoardRunner.Phase.CAUGHT, "three hits and it lets go")
+	eq(_rewards.size(), 3, "each hit spills some")
+	eq(_rewards[0], [FieldEventKit.HOARD_SHARDS, FieldEventKit.HOARD_GOLD])
+	eq(_done_kinds, [&"satchel"], "done once")
+	check(ev.reward_chest is Chest, "and the chest is yours")
+	eq(f.event_enemies.size(), 1, "the thief comes up with it")
+	h.tick(5.0, [] as Array[Vector3])
+	eq(_done_kinds.size(), 1, "nothing more")
+	_drop(f)
+
+
+func test_hoard_decoys_and_escape() -> void:
+	var f := _field([&"satchel"])
+	var ev: Dictionary = f.events[0]
+	var h: HoardRunner = ev.node
+	h.wake()
+	_to_peek(h)
+	h.true_mound().strike()
+	_to_peek(h)
+	var wrong: Array = h.mounds.filter(func(m): return not m.real)
+	eq(wrong.size(), 1, "two mounds: one is a burrow")
+	wrong[0].node.strike()
+	eq(f.event_enemies.size(), FieldEventKit.HOARD_DECOY, "the wrong one lets diggers out")
+	check(not ev.done and h.grabs == 1, "and costs you nothing else")
+	for i in 3000:
+		h.tick(0.05, [] as Array[Vector3])
+	eq(h.phase, HoardRunner.Phase.GONE, "left alone it gets away")
+	check(h.runs <= HoardRunner.MAX_RUNS, "after its last run")
+	eq(_done_kinds, [&"satchel"], "which ends the event")
+	check(not ev.has("reward_chest"), "without the chest")
+	eq(_rewards.size(), 1, "but what it spilled is yours")
+	_drop(f)
+
+
+func test_wisp_run() -> void:
+	var f := _field([&"wisp"])
+	var ev: Dictionary = f.events[0]
+	var w: WispRun = ev.node
+	check(w.rings.size() >= WispRun.RINGS_MIN, "a run worth the name (%d rings)" % w.rings.size())
+	for i in range(1, w.rings.size()):
+		check(f.open_at(w.rings[i]), "ring %d on open ground" % i)
+		var gap := EventStage.flat(w.rings[i], w.rings[i - 1])
+		check(gap / WispRun.PER_RING < 7.5, "ring %d within reach (%.1f m)" % [i, gap])
+	w.tick(60.0, [] as Array[Vector3])
+	eq(w.state, WispRun.State.WAIT, "the clock waits for you")
+	for at in w.rings:
+		w.tick(0.5, [at] as Array[Vector3])
+	eq(_done_kinds, [&"wisp"], "every ring: done")
+	eq(_rewards.size(), w.rings.size() - 1, "each ring after the first pays")
+	eq(ev.reward_chest.loot_table, "hidden_chest", "all of them: a hidden chest")
+	_drop(f)
+	f = _field([&"wisp"])
+	ev = f.events[0]
+	w = ev.node
+	w.tick(0.1, [w.rings[0]] as Array[Vector3])
+	w.tick(WispRun.BANK + 0.1, [] as Array[Vector3])
+	check(ev.done and not ev.has("reward_chest"), "too slow: over, no chest")
+	_drop(f)
+
+
+func test_star_shower() -> void:
+	var f := _field([&"meteor"])
+	var ev: Dictionary = f.events[0]
+	f.fire_event(ev)
+	var s: StarShower = ev.shower
+	check(not ev.node.enabled, "no crystal yet")
+	s.tick(StarShower.FIRST + 0.01, [])
+	eq(s.falling.size(), 1, "the first small star is on its way, with a red circle under it")
+	for i in 200:
+		s.tick(0.05, [])
+	eq(_rewards.size(), StarShower.SMALL, "each small one leaves a few shards")
+	check(s.down, "the heart is down")
+	check(not ev.node.enabled, "under its crust")
+	for i in StarShower.CRUST_HITS:
+		s.crust.strike()
+	check(ev.node.enabled and ev.node.visible, "crack it and the bloom is free")
+	_drop(f)
+
+
+func test_star_shower_hurts_only_inside_the_circle() -> void:
+	var f := _field([&"meteor"])
 	var pc := _player()
 	var ev: Dictionary = f.events[0]
-	var cache: EventProp = ev.cache
-	check(not f.on_track(cache.position), "the cache is off the track")
-	check(cache.position.distance_to(ev.at) >= FieldEventKit.SATCHEL_FROM - 0.1, "away from the spot")
-	eq(ev.trail.get_child_count(), 18, "three glinting trails")
-	eq(ev.decoys.size(), 2, "two decoy dig spots")
-	cache.interact(pc)
-	eq(_rewards, [[FieldEventKit.SATCHEL_SHARDS, FieldEventKit.SATCHEL_GOLD]], "dug up once, paid once")
-	eq(_done_kinds, [&"satchel"], "done once")
-	cache.interact(pc)
-	eq(_rewards.size(), 1, "nothing left to dig")
-	for d in ev.decoys:
-		check(not d.enabled, "decoys are gone once the cache is found")
+	pc.global_position = ev.at
+	f.fire_event(ev)
+	var s: StarShower = ev.shower
+	s._sent = StarShower.SMALL
+	s.t = StarShower.heart_time()
+	s.tick(0.01, [pc])
+	var hp := pc.hp
+	pc.global_position = ev.at + Vector3(StarShower.HEART_R + 0.5, 0, 0)
+	s.tick(StarShower.HEART_WARN, [pc])
+	eq(pc.hp, hp, "out of the circle in time: unhurt")
 	_drop(f, pc)
 
 
-func test_satchel_decoys() -> void:
-	var f := _field([&"satchel"])
+func test_war_banner() -> void:
+	var f := _field([&"elite"])
+	var ev: Dictionary = f.events[0]
+	f.fire_event(ev)
+	FieldEventKit.tick(f, ev, 0.1)
+	check(ev.enemies[0].statuses.has(Enums.Status.FORTIFIED), "the standing banner covers the pack")
+	for i in FieldFights.BANNER_HITS:
+		ev.banner.strike()
+	check(not ev.banner.live, "it breaks")
+	check(ev.banner.break_note() != "", "and says so")
+	for e in ev.enemies:
+		e.hp = 0.0
+	f._process(0.016)
+	eq(_done_kinds, [&"elite"], "the pack down: done")
+	check(ev.reward_chest is Chest, "their spoils")
+	_drop(f)
+
+
+func test_colour_altar_fills() -> void:
+	var f := _field([&"colour"])
+	var ev: Dictionary = f.events[0]
+	f.fire_event(ev)
+	FieldEventKit.tick(f, ev, 0.1)
+	eq(ev.fed.size(), 0, "dark while they all stand")
+	ev.enemies[0].hp = 0.0
+	FieldEventKit.tick(f, ev, 0.1)
+	eq(ev.fed.size(), 1, "one down feeds it")
+	FieldEventKit.tick(f, ev, 0.1)
+	eq(ev.fed.size(), 1, "once")
+	for e in ev.enemies:
+		e.hp = 0.0
+	f._process(0.016)
+	eq(_rewards, [[FieldFights.COLOUR_SHARDS, FieldFights.COLOUR_GOLD]], "full, it bursts")
+	_drop(f)
+
+
+func test_rockslide_rocks_and_ore() -> void:
+	var f := _field([&"rockslide"])
+	var ev: Dictionary = f.events[0]
+	FieldFights.slide_tick(f, ev, 5.0, [])
+	check(not ev.has("slide"), "nothing falls before the ambush springs")
+	FieldFights.slide(ev)
+	for i in 200:
+		FieldFights.slide_tick(f, ev, 0.05, [])
+	eq(ev.slide.sent, FieldFights.SLIDE_ROCKS, "a set number of rocks")
+	check(ev.slide.rocks.is_empty(), "all down")
+	f.finish_event(ev)
+	for i in FieldFights.ORE_HITS:
+		ev.ore.strike()
+	eq(_rewards, [[FieldFights.ORE_SHARDS, 0]], "the ore pays when it is broken")
+	_drop(f)
+
+
+func test_traveler_thanks() -> void:
+	var f := _field([&"traveler"])
 	var pc := _player()
 	var ev: Dictionary = f.events[0]
-	var before: int = f.event_enemies.size()
-	ev.decoys[0].interact(pc)
-	eq(_rewards, [[FieldEventKit.DECOY_STASH_SHARDS, FieldEventKit.DECOY_STASH_GOLD]], "decoy one: a small stash")
-	eq(f.event_enemies.size(), before, "no ambush from the stash")
-	check(not ev.done, "a decoy does not finish the event")
-	ev.decoys[1].interact(pc)
-	eq(f.event_enemies.size(), before + FieldEventKit.DECOY_AMBUSH_SIZE, "decoy two: an ambush")
-	ev.decoys[1].interact(pc)
-	eq(f.event_enemies.size(), before + FieldEventKit.DECOY_AMBUSH_SIZE, "springs once")
-	ev.cache.interact(pc)
-	eq(_done_kinds, [&"satchel"], "the real cache still finishes it")
+	check(not ev.node.enabled and not ev.enemies.is_empty(), "cornered: nobody to talk to yet")
+	for e in ev.enemies:
+		e.hp = 0.0
+	FieldEventKit.tick(f, ev, 0.1)
+	check(ev.safe and ev.node.enabled, "safe: now they can thank you")
+	var got := []
+	f.choice_requested.connect(func(_t, _s, opts): got.append(opts))
+	f._gift(ev, pc)
+	eq(got[0].size(), FieldEventKit.THANKS.size(), "a choice of thanks")
+	got[0][1].action.call()
+	eq(_rewards, [[0, FieldEventKit.PURSE_GOLD]], "the purse")
+	got[0][0].action.call()
+	eq(pc.progress.inventory.disk_counts.get(&"hp_disk_a", 0), 0, "one of them, not all")
+	_drop(f, pc)
+
+
+func test_surge_pods() -> void:
+	var f := _field([&"surge"])
+	var ev: Dictionary = f.events[0]
+	var s: BloomSurge = ev.node
+	f.fire_event(ev)
+	s.tick(BloomSurge.WAVE_EVERY, true)
+	eq(s.live_pods(), 1, "the wave leaves a root pod")
+	var before := f.event_enemies.size()
+	s.tick(BloomSurge.WAVE_EVERY, true)
+	eq(f.event_enemies.size(), before + BloomSurge.WAVE_SIZE + 1, "which feeds the next wave")
+	var held := s.held
+	for i in 2:
+		s.pods[0].strike()
+	near(s.held, held + BloomSurge.POD_CALM, 0.01, "smashed, it calms the bloom")
+	_drop(f)
+
+
+func test_well_wish() -> void:
+	var f := _field([&"well"])
+	var pc := _player()
+	var ev: Dictionary = f.events[0]
+	pc.progress.gold = FieldEventKit.WISH_GOLD - 1
+	f.take_well(ev, pc, "wish")
+	check(not ev.done, "too little gold: nothing happens, nothing spent")
+	eq(pc.progress.gold, FieldEventKit.WISH_GOLD - 1)
+	pc.progress.gold = FieldEventKit.WISH_GOLD + 5
+	f.take_well(ev, pc, "wish")
+	eq(pc.progress.gold, 5, "paid")
+	check(ev.done and (ev.has("reward_chest") or ev.has("keeper")), "a chest, or its keeper")
+	if ev.has("keeper"):
+		ev.keeper.died.emit(ev.keeper)
+	check(ev.reward_chest is Chest, "the chest either way")
 	_drop(f, pc)
 
 
@@ -229,8 +422,8 @@ func test_aether_well() -> void:
 	f.choice_requested.connect(func(t, _s, opts): got.append([t, opts]))
 	ev.node.interact(pc)
 	eq(got.size(), 1, "asks")
-	eq(got[0][1].size(), 3, "three gifts")
-	for o in got[0][1]:
+	eq(got[0][1].size(), 4, "three gifts and a wish")
+	for o in got[0][1].slice(0, 3):
 		check(String(o.desc).contains("3 minutes"), "each says what it does and for how long")
 	f.take_well(ev, pc, "ward")
 	eq(f.well_left, FieldEventKit.WELL_SECONDS, "three minutes")

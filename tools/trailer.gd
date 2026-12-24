@@ -554,10 +554,12 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 				_did["fire_f"] = frames
 				_ev.fired = false
 				arena.field.fire_event(_ev)
+				_ev.shower._sent = StarShower.SMALL   # step 513: straight to the heart of the shower
+				_ev.shower.t = StarShower.heart_time()
 			# The fall is slow motion, the camera riding it down to the landing.
 			var slow := 1.0
 			if _did.has("fire_f") and _since("fire_f") < 2.8:
-				slow = 0.33
+				slow = 0.7
 			Engine.time_scale = slow
 			var want: Vector3 = _ev.at + V(0, 14, 0)
 			if _did.has("fire") and _ev.has("node") and is_instance_valid(_ev.node):

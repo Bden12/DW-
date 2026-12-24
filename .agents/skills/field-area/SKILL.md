@@ -40,7 +40,7 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - **A winding route**, walked in order: each leg is a meadow with its own pack, bloom and side pocket, and ridges stop shortcuts. Expect 110+ cells from the portal home to the gate.
 - **A track** from the portal home to the dungeon gate, with branches to chests, blooms and packs.
 - **Something to cross:** a river and/or chasms on trestle bridges, with no other way over.
-- **Random field events** at `e` spots (step 68: nine spots, five events a trip; the new kinds live in `FieldEventKit`, `BloomSurge`, `CairnLights`, `ScoutCage`, `EventProp`; a new kind = a `FieldEventKit.KINDS` entry with `_set_up`, `pay`, and `finish_event`; add the spot to `route()`) (`_roll_events`; each trip rolls what happens), including a
+- **Random field events** at `e` spots (step 68: nine spots, five events a trip; staged with `EventStage` (props, warnings, payoffs) and `StrikeProp` (anything you break); render one with `EVENT=<kind> STATE=start|live|done tools/sh/render.sh screenshot_field event out.png`; the kinds live in `FieldEventKit` (fights' staging: `FieldFights`), `HoardRunner`, `StarShower`, `WispRun`, `BloomSurge`, `CairnLights`, `ScoutCage`, `EventProp`; a new kind = a `FieldEventKit.KINDS` entry with `_set_up`, `pay`, and `finish_event`; add the spot to `route()`) (`_roll_events`; each trip rolls what happens), including a
   burrow ambush (`event_burrow()`), and at least one trip zone (`z`) where something emerges.
   Emergence spots use `open_at` so nothing comes out of rock or water.
 - **The hunt** comes free with `FieldArea` (`_roll_hunt`, step 43): the quarry roams between the

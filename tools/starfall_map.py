@@ -64,6 +64,14 @@ put("b", 35, 6)
 rect("U", 26, 5, 28, 7)
 rect(".", 23, 6, 25, 6)
 rect("M", 14, 1, 22, 8)
+# step 514: more event alcoves (3x3, off the route, `e` in the middle)
+for ec, er, neck in [(22, 35, [(19, 35), (20, 35)]), (22, 23, [(19, 23), (20, 23)]), (46, 13, [(43, 13), (44, 13)])]:
+    for ex, ey in neck + [(ec + i, er + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+        assert g[ey][ex] == "#", (ex, ey)
+        g[ey][ex] = "."
+    g[er][ec] = "e"
+
+
 MAP = ["".join(r) for r in g]
 ORIGIN_COL = 18
 ROOMS = "ABKQUMNV"

@@ -93,6 +93,12 @@ func test_each_event_kind() -> void:
 	eq(said.size(), 4, "each event speaks once")
 	# The meteor lands as a rich bloom.
 	eq(f.event_blooms.size(), 1, "a meteor bloom")
+	check(not f.event_blooms[0].enabled, "out of reach until the shower has ended and its crust is broken (step 513)")
+	var sky: StarShower = f.events.filter(func(e): return e.kind == &"meteor")[0].shower
+	for i in 200:
+		sky.tick(0.05, [])
+	for i in StarShower.CRUST_HITS:
+		sky.crust.strike()
 	var got := []
 	f.bloom_harvested.connect(func(_b, _p, n): got.append(n))
 	f.event_blooms[0].interact(pc)
@@ -100,6 +106,10 @@ func test_each_event_kind() -> void:
 	check(not f.event_blooms[0] in f.blooms, "and not counted with the regular blooms")
 	# The traveller gives disks, once.
 	var trav: Dictionary = f.events.filter(func(e): return e.kind == &"traveler")[0]
+	check(not trav.node.enabled, "not while the pack has them cornered")
+	for e in trav.enemies:
+		e.hp = 0.0
+	FieldEventKit.tick(f, trav, 0.1)
 	var before: int = pc.progress.inventory.disk_counts.get(&"hp_disk_a", 0)
 	trav.node.interact(pc)
 	trav.node.interact(pc)

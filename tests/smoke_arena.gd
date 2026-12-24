@@ -211,7 +211,8 @@ var _fwp := 0
 var _hook_bot := HookBot.new()   # "hook" waypoints on star anchors (step 299)
 var _jump_bot := JumpBot.new()   # "jump" waypoints on jump courses (step 124)
 var scout_spoke := false
-var field_chests := 0
+var field_chests := 0        # the map's own
+var event_chests := 0        # what the events gave up (step 513)
 var blooms_harvested := 0
 var bloom_shards := 0
 var pass_ambush := false
@@ -383,8 +384,8 @@ func _initialize() -> void:
 		SaveService.save(entry, SMOKE_SAVE)
 	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
 	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
-	# Step 68: nine spots in reading order; the four nooks stay quiet bar the fallen satchel, which the
-	# bot digs up (the other new kinds are unit-tested; a quiet spot is skipped safely).
+	# Step 68: nine spots in reading order; the four nooks stay quiet bar the runaway hoard, which the
+	# bot runs down (the other new kinds are unit-tested; a quiet spot is skipped safely).
 	arena.forced_field_events = [&"meteor", &"", &"", &"elite", &"", &"rockslide", &"colour", &"satchel", &"burrow"]
 	if _region_run():   # Gloamfen's seven event spots, reading order
 		arena.forced_field_events = [&"elite", &"burrow", &"meteor", &"", &"rockslide", &"colour", &"satchel"]
@@ -699,7 +700,11 @@ func _hook_region() -> void:
 	_field_id = _field.get_instance_id()
 	_field_route = _field.route()
 	_field.npc_spoke.connect(func(_n, _t): scout_spoke = true)
-	_field.chest_opened.connect(func(_c, _p): field_chests += 1)
+	_field.chest_opened.connect(func(c, _p):
+		if _field.events.any(func(ev): return ev.get("reward_chest") == c):
+			event_chests += 1
+		else:
+			field_chests += 1)
 	_field.bloom_harvested.connect(func(b, _p, n):
 		if b in _field.blooms:
 			blooms_harvested += 1
@@ -1024,7 +1029,11 @@ func _field_phase(player: PlayerController) -> void:
 							ev.node.interact(player)
 					&"meteor":
 						var b: AetherBloom = ev.node
-						if b.position.y > 0.3:
+						if not ev.shower.down:   # step 513: the small stars, then the heart
+							return
+						if not b.enabled:
+							player.global_position = ev.at + Vector3(-1.6, 0.1, 0)
+							ev.shower.crust.strike()
 							return
 						if not b.harvested_already:
 							player.global_position = b.global_position + Vector3(-1.4, 0.1, 0)
@@ -1039,9 +1048,24 @@ func _field_phase(player: PlayerController) -> void:
 						if not ev.node.is_cleared():
 							return
 					&"satchel":
+						# Step 513: wake it, hit the true mound each time it is up, then see to the thief.
+						var h: HoardRunner = ev.node
+						if h.phase == HoardRunner.Phase.PEEK:
+							player.global_position = h.true_mound().global_position + Vector3(-1.4, 0.1, 0)
+							h.true_mound().strike()
 						if not ev.done:
-							player.global_position = ev.cache.global_position + Vector3(-1.2, 0.1, 0)
-							ev.cache.interact(player)
+							return
+						for e in f.event_enemies:
+							if is_instance_valid(e) and not e.is_dead() and _flat_dist(e.global_position, ev.at) < 14.0:
+								_fight(player, e)
+								return
+				if ev.kind == &"elite" and not ev.done:   # the pack is down: its chest is on the way
+					return
+				var prize = ev.get("reward_chest")   # step 513: open what it gave up
+				if is_instance_valid(prize) and not prize.opened:
+					player.global_position = prize.global_position + Vector3(0, 0.1, 1.4)
+					prize.interact(player)
+					return
 		"run_plate":   # step 300 (R3-23): use a laser run's start plate
 			var lr: LaserRun = (f as AetherworksField).runs.runs[wp.i]
 			if lr.state == LaserRun.State.READY:
@@ -2714,7 +2738,8 @@ func _report_region() -> void:
 			_jump_landed.size() >= links,
 		"%s: all three Bloom Idols lit" % region_key: g.lit_count() == 3,
 		"%s: the causeway rose" % region_key: g.causeway_up,
-		"%s: all %d chests opened" % [region_key, f.chests.size()]: field_chests >= f.chests.size(),
+		"%s: all %d chests opened, and the %d the events gave up" % [region_key, field_chests, event_chests]:
+			field_chests + event_chests >= f.chests.size(),
 		"%s: all %d blooms harvested" % [region_key, f.blooms.size()]: blooms_harvested >= f.blooms.size(),
 		"%s: the gate waystone and Stilthome's stone attuned" % region_key:
 			waystone_attuned and arena.progress.quests_done.has(GloamfenField.STILTHOME_STONE_ID),
@@ -4307,7 +4332,7 @@ func _starfall_checks() -> Dictionary:
 			d.rooms.all(func(r): return r.is_cleared()) and d.triggers.all(func(t): return t.is_cleared()),
 		"%s %s: the hall, hex room and board room cast region 4's kinds (%s)" % [region_key, key, sf.kinds.keys()]:
 			sf.kinds.size() >= 6,
-		"%s %s: the event spot is built" % [region_key, key]: d.events != null and d.events.events.size() == 1,
+		"%s %s: the event spots are built" % [region_key, key]: d.events != null and d.events.events.size() == 4,
 		"%s %s: the bot reached the arena and every room, the Astrarch's included, cleared (six star nodes)" % [region_key, key]:
 			sf.arena and d.arena_nodes.size() == 6,
 		"%s %s: the Astrarch fought (%.0f s): %d Starfalls, %d line runs, %d charges, %d kneels, %d pins, %d topples, %d open hits" % [
@@ -4512,7 +4537,7 @@ func _citadel_checks() -> Dictionary:
 			ct.sun_hits >= 1 and ct.moon_hits >= 1 and ct.star_hits >= 1,
 		k + "every ambush room cleared, the crown hall included": d.rooms.all(func(r): return r == d.sovereign_room or r.is_cleared()),
 		k + "the ambushes cast region 4's kinds (%d)" % ct.kinds.size(): ct.kinds.size() >= 8,
-		k + "the event spot is built": d.events != null and d.events.events.size() == 1,
+		k + "the event spots are built": d.events != null and d.events.events.size() == 4,
 		k + "the orrery door opened and the bot stands in the arena": ct.arena and d.orrery_door.is_open,
 		k + "the waystone stands at the door and attunes": d.waystone != null and _stone_check(d),
 	}

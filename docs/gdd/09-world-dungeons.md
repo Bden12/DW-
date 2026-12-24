@@ -59,19 +59,23 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 
 | Event | What happens |
 |---|---|
-| Shard meteor | A blazing aether bloom falls from the sky and lands nearby: harvest it for 30–40 shards |
-| Lost traveller | A traveller who's lost their way; talk to them for 2 HP Disk α and 1 MP Disk α (once) |
-| Elite pack | A pack led by an **Elite** one level up (it wakes from 9 m); the field's `event_pack()` |
-| Rockslide | Rocks crash down and enemies drop in around you in two waves (no gates); the field's `event_ambush()` |
-| Burrow ambush | Step 36: the ground trembles; step onto the spot and diggers burrow up, the first under your feet (a ripple, then a red circle: move); the field's `event_burrow()` |
-| Bloom surge | Step 68: an overgrown aether bloom with a ring (6 m). Stand in the ring 25 s (the clock only runs inside) while 2 Gristlehops boil out every 7 s; the bloom then settles into a 70-shard bloom |
-| Caged scout | A guard pack (`guard`) stands round a cage. Clear it, then 3 melee blows smash the cage: 2 HP Disks + 1 MP Disk, and the map reveals a chest 10–18 m away |
-| Cairn lights | Three cairns within 25 m of the spot; light all three within 30 s of the first (too slow and they go dark) for a `hidden_chest` chest |
-| Wandering trader | A cart with one shop item (disk or chip) at half price (`TRADER_DISCOUNT`); buying completes it |
-| Fallen satchel | A glinting trail of six lights leads 9–15 m off the track to a buried cache: interact to dig (35 shards + 45 gold) |
-| Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move) |
+| Shard meteor | `StarShower`: six small stars land on closing red circles (a few shards each), then the heart of it: a wide circle, a crater, and a crust of star iron. Break the crust (4 hits) and harvest the 30–40 shard bloom inside |
+| Lost traveller | Cornered by three of the valley's small fry. Drive them off and choose the thanks: 2 HP Disks + an MP Disk, 70 gold, or 3 minutes of -25% damage taken |
+| Elite pack | A pack led by an **Elite** one level up (it wakes from 9 m) round its **war banner**: while it stands the pack within 9 m is Fortified and Rallied; 4 hits fell it. The pack down: 20 shards and a chest |
+| Colour pack | A one-affinity pack guards an altar crystal: each one that falls feeds it its light, and full it bursts for 45 shards + 25 gold |
+| Rockslide | Enemies drop in around you in two waves (no gates) while six rocks come down on red circles; the slide leaves a crystal seam to break (3 hits, 35 shards) |
+| Burrow ambush | Step 36: the ground trembles; step onto the spot and diggers burrow up, the first under your feet (a ripple, then a red circle: move); the last one down brings the tunnel in: 25 shards + 30 gold |
+| Bloom surge | Stand in the ring (6 m, it fills as you hold it) for 25 s of being inside while waves boil out. Each wave leaves a **root pod** on the rim (up to 3): a standing pod adds an enemy to the next wave, a smashed one (2 hits) calms the bloom by 3 s. Ends in a 70-shard bloom |
+| Caged scout | A guard pack (`guard`) stands round a cage. Clear it, then 3 blows burst the bars: 2 HP Disks + 1 MP Disk, and the scout runs to a chest 10–18 m away (on the map, under a pillar of light) |
+| Cairn lights | Three cairns round a sleeping stone; each one lit throws a beam to it and sounds the next note. All three within 30 s (the last ten tick) wake it: a `hidden_chest` chest |
+| Wandering trader | A loaded cart with **three** different items (disks or chips) at half price (`TRADER_DISCOUNT`); you may take one |
+| Runaway hoard | `HoardRunner` (in the fallen satchel's place): a chest lies half buried; come close and something drags it off under the ground. Hit it when it surfaces, three times: one mound, then two, then three (only the true one sheds gold as it runs; a wrong one lets 2 diggers out). Each hit spills 15 shards + 20 gold, the third gives up the chest; after 9 runs it gets away with it |
+| Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move). Or wish, for 60 gold: a `hidden_chest` chest (65%) or an Elite keeper that gives it up when beaten |
+| Will-o'-wisp | `WispRun`: touch it and run its line of light rings along the field's paths; each gives back 2.1 s of a 5 s bank and pays 6 shards. All of them: a `hidden_chest` chest. The one event about moving, not fighting |
 
-**Feedback (step 68).** A seen event spot shows an amber "!" on the minimap (a check mark once done; the shapes differ, so colour is never the only signal), and finishing one toasts "Event complete: <name>" with a chime. **Exploration milestones** (`ExploreMilestones`): the share of the field's walkable map cells revealed this trip (`Minimap.trip_share`, from `reveal_around`, nothing is ever revealed early) pays 10/15/20/30 shards and 12/20/30/50 gold at 25/50/75/100%, each with a toast; 100% also puts a chest by the portal home. Knobs: `FieldEventKit` consts, `BloomSurge`, `CairnLights`, `ScoutCage`, `ExploreMilestones`. Tests: `tests/unit/test_field_events.gd`.
+**What every event owes you (step 513).** One thing to do that is its own, shown in the world and not only in the message; red closing circles under whatever will hurt; everything you must break answers melee, shots and spells alike (`StrikeProp`); and an end you can see from across the meadow (`EventStage.payoff`, chests that are thrown up out of the ground with `EventStage.toss`). What an event lets loose is that region's own small fry (`FieldEventKit.SMALL_FRY`). No field event is locked to a difficulty. Staging lives in `EventStage`; the fights' in `FieldFights`. Look at one: `EVENT=<kind> STATE=start|live|done DIST=15 tools/sh/render.sh screenshot_field event out.png`.
+
+**Feedback (step 68).** A seen event spot shows an amber "!" on the minimap (a check mark once done; the shapes differ, so colour is never the only signal), and finishing one toasts "Event complete: <name>" with a chime. **Exploration milestones** (`ExploreMilestones`): the share of the field's walkable map cells revealed this trip (`Minimap.trip_share`, from `reveal_around`, nothing is ever revealed early) pays 10/15/20/30 shards and 12/20/30/50 gold at 25/50/75/100%, each with a toast; 100% also puts a chest by the portal home. Knobs: `FieldEventKit` and `FieldFights` consts, `BloomSurge`, `CairnLights`, `ScoutCage`, `HoardRunner`, `StarShower`, `WispRun`, `ExploreMilestones`. Tests: `tests/unit/test_field_events.gd`.
 
 **The hunt (step 43).** Separately from the events, a quarter of trips (`FieldArea.HUNT_CHANCE`)
 send a **named Rare** roaming the field: a Gristlehop, Rustcarapace or Brinecrab Sentinel two levels
@@ -719,35 +723,54 @@ clear, sweeps up what lies in it, and builds the floor below in its place, on th
     ![In the shade on the Eclipse Walk](../art/nadir_eclipse.png)
 - **Bot:** `check.sh --region saltmere --at below`, `--region gloamfen --at below`, `--region aetherworks --at below`, `--region skyreach --at below` (`tests/smoke_under.gd`, one phase for every floor: a floor's `route()` says what to do). About 7 minutes.
 
-### Dungeon events (step 134)
-The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
-ring of props fits), 6 spots a dungeon, **4 events a run**, never on a spot the route doubles back through
-(`backtrack_cells`), so clear times stay comparable. Built by `DungeonEventKit` (the six kinds, all static, like
-`FieldEventKit`) and hosted by `DungeonEvents` (a node a dungeon adds as a child: `build(layout)` rolls, `advance(delta)`
-starts, ticks and pays; `forced_events` picks the kinds one per spot in reading order for tests and the bot;
-`hud.minimap.event_marks = host.events` shows "!" then a check mark). Each event's `set_up`, `fire` and `pay` run once
-(`ev.calls`); every clock runs through `advance`. The Spire has no event spots; adding the node and some `e` cells is all it
-needs. Fights draw from `Encounter.SETS.gloamfen`; Hard and up add an Elite Gloomtoad to the fight events;
-rewards scale by mode (`Tuning.DEVENT_REWARD_MULT`, one entry per `Enums.Mode`). Numbers: `Tuning` "Dungeon events".
+### Dungeon events (steps 134, 244, 514)
+The dungeon twin of the field events: `e` event spots in a `TileLayout` map (3x3 cells or more, so a ring of props fits),
+**up to 4 events a run**, never on a spot the route doubles back through (`backtrack_cells`), so clear times stay
+comparable. Hosted by `DungeonEvents` (a node `DungeonBase._build_events` adds when the dungeon names an `event_set`:
+`build(layout)` rolls, `advance(delta)` starts, ticks and pays; `forced_events` picks the kinds one per spot in reading
+order for tests and the bot). Each event's `set_up`, `fire` and `pay` run once (`ev.calls`); every clock runs through
+`advance`. Rewards scale by mode (`Tuning.DEVENT_REWARD_MULT`); numbers: `Tuning` "Dungeon events", `WanderEvents` consts.
+
+**No event is locked to a difficulty.** Hard and up only add an Elite of the dungeon's own to the fight events, one more
+swap to the stumps and bigger rewards.
+
+| Dungeon | `event_set` | Spots (rolled) | Pool |
+|---|---|---|---|
+| Drowned Spire | `saltmere` | 3 (3) | the shared six, rising tide (a live grating), hermit |
+| Blightroot Hollow | `gloamfen` | 6 (4) | its own six, the shared six |
+| The Crucible | `aetherworks` | 6 (4) | its own six (`CrucibleEvents`), the shared six |
+| Dawn, Starfall / Moonwell / Orrery Citadel | `skyreach` | 4 (4) / 3 (3) / 5 (4) | the shared six, hermit |
+
+**The memory** (`EventStage.remember`, on in the real game only): the kinds the last two runs or trips showed come up last,
+so back-to-back runs differ. Kept for the sitting, never saved. The fields use it too.
+
+The shared six (`WanderEvents`), met in every dungeon; who they let loose comes from `WanderEvents.FOES`:
+
+| Event | What you do | Reward |
+|---|---|---|
+| **Runaway hoard** | the field's `HoardRunner` through broken floor: hit the chest as it surfaces, three times | 15 shards and 15 gold a hit; the chest |
+| **Falling lights** | 14 fall: catch them in blue rings under a pillar of light, keep off the red closing ones (every third) | 6 shards each; a chest for 6 |
+| **Wager flame** | each wave you beat raises the pot (30/75/140 shards, 25/60/110 gold): take it or feed the fire; the third brings an Elite | the pot; a hidden chest after all three |
+| **Bargain stone** | one offering: 35% of your health now, a limp until you leave (-15% move), or 80 gold | a chest, a hidden chest, or 110 shards |
+| **The hungry skull** | stand in its mouth to pull three jewels (1.25 s each, two an opening); the ring turns red for a second before it snaps (22% of max HP) | 25 shards each, then a chest |
+| **Bound champion** | an Elite in three chains: each post you break pays and wakes it stronger; it tears free 9 s after the last one, or when hurt | 25 shards a chain; a chest, a hidden one for all three |
+
+The Hollow's own (the lab's six are the same kinds in lab dress plus the racks and the overclocked Sentry, `CrucibleEvents`):
 
 | Event | What happens (telegraph) | Reward |
 |---|---|---|
 | **Hatching clutch** | 3 egg clusters pulse (`EggCluster`); smash all within 20 s or the Leechlings hatch as a swarm | shards; a chest if none hatched |
-| **Rot bloom** | a giant fungus opens; hold its blue ring 25 s: red discs mark each spore pulse 1.6 s before it bursts, two waves (`fen_pass`, `fen_skirmish`) | shards and a Bog Spore material |
-| **Cocooned delver** | a Rootstalker pack (`fen_cocoon`) guards a cocoon; clear them, then cut it open | 2 Cure disks, gold, a line of lore |
-| **Rot tide** | the vat surges: a red flood plane for 2.5 s, then a toxic pool for 30 s and a wave (`fen_crossfire`); three crates (jump course, rises 0.9 m, `validate()` clean) put you above the pool (`FloorHazard.safe_above`) | a chest on the top crate |
-| **Stump circle** | three stumps: fresh-turned earth and a gold glint (cache), a rotten rim weeping green spores (Hollowstump, unfolds with a tell), plain moss (empty) | the cache; the Hollowstump fight comes first if you wake it |
-| **Mycel hermit** | a hooded fungus trader (blue lantern = friendly): Cure disks and Dark/venom chips at `DEVENT_HERMIT_DISCOUNT` (half) | the shop; the first purchase marks the event done |
+| **Rot bloom** | a giant fungus opens; hold its blue ring 25 s (it fills): red closing circles mark each spore pulse 1.6 s before it bursts, two waves | shards and a Bog Spore material |
+| **Cocooned delver** | a pack guards someone wound in roots; clear them, then cut them free (they step out and cheer) | 2 Cure disks, gold, a line of lore |
+| **Rising tide** | the floor's exact square turns red for 2.5 s, then a pool for 30 s and a wave; three crates put you above it (`FloorHazard.safe_above`) | a chest on the top crate |
+| **Stump circle** | a shell game: the gold shows under one of three stumps, they trade places faster and faster (5 swaps, one more a mode), and you pick | the cache; a Hollowstump if you pick its stump |
+| **Mycel hermit** | a trader under a grown cap among glowcaps: Cure disks and Dark/venom chips at `DEVENT_HERMIT_DISCOUNT` (half) | the shop; the first purchase marks the event done |
 
-Gallery: `tools/sh/render.sh event_gallery out.png <clutch|bloom|cocoon|tide|stumps|hermit> [start|live]` (an event in
-the Spire's room C, nothing added to its map). Unit tests: `tests/unit/test_dungeon_events.gd`. Nothing is saved: events
-are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them over its six `e` alcoves (4 a run; the two on the way back are never rolled).
+Gallery: `tools/sh/render.sh event_gallery out.png <kind> [start|live] [saltmere|gloamfen|aetherworks|skyreach]` (any
+kind above, stood in the Spire's room C). Unit tests: `tests/unit/test_dungeon_events.gd`. Nothing is saved: events
+are rolled per run, so old saves are unaffected.
 
-![The rot tide: the pool is up, the player stands on the high crate](../screenshots/s134-event-tide.png)
-
-![Rot bloom: the blue hold ring and a red spore-pulse disc](../screenshots/s134-event-bloom.png)
-
-![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
+![Skull, bound champion, wager flame, falling lights, bargain stone, stump circle](../screenshots/s514-dungeon-events.png)
 
 ### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266; HR-3 built, step 270; HR-4 built, step 271; HR-5 built, step 272)
 A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their

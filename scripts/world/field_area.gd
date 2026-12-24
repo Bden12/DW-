@@ -1402,6 +1402,8 @@ func _roll_events() -> void:
 	else:
 		var pool := event_kinds().duplicate()
 		_shuffle(pool)
+		var place := "field:%s" % (def.key if def != null else "")
+		pool = EventStage.fresh_first(pool, place)   # step 514: what you didn't meet last time comes first
 		# Step 69: a colour pack is a bit more common (resistances and elements matter).
 		var ci := pool.find(&"colour")
 		if ci >= EVENTS_PER_TRIP and rng.randf() < Tuning.COLOUR_PACK_BOOST:
@@ -1413,6 +1415,7 @@ func _roll_events() -> void:
 		kinds.fill(&"")
 		for i in mini(EVENTS_PER_TRIP, mini(pool.size(), spots.size())):
 			kinds[order[i]] = pool[i]
+		EventStage.met(pool.slice(0, mini(EVENTS_PER_TRIP, spots.size())), place, EVENTS_PER_TRIP)
 	for i in spots.size():
 		var kind: StringName = StringName(kinds[i]) if i < kinds.size() else &""
 		if kind == &"":
@@ -1436,7 +1439,7 @@ func _set_up_event(ev: Dictionary) -> void:
 	var at: Vector3 = ev.at
 	match ev.kind:
 		&"meteor":
-			ev.text = "A shard meteor streaks down close by! Harvest it before it fades."
+			ev.text = "The sky is falling! Keep off the red circles until the heart of the meteor comes down."
 		&"traveler":
 			var lines: Array[String] = ["You came from the camp? Thank the tides. Take this for your trouble.",
 				"I'll wait here for the next patrol. Mind the chasms."]
@@ -1445,10 +1448,12 @@ func _set_up_event(ev: Dictionary) -> void:
 			ev["node"] = n
 			ev["gifted"] = false
 			n.used.connect(func(p): _gift(ev, p))
-			ev.text = "Someone is calling for help nearby."
+			FieldEventKit.beset(self, ev)
+			ev.text = "Someone is calling for help! A traveller is cornered. Drive the pack off them."
 		&"elite":
 			var p := Encounter.pack(event_recipe(&"elite"), rng, mode, affinity_weights)
 			var kinds: Array = p.kinds
+			FieldFights.banner(self, ev)
 			ev["enemies"] = []
 			for i in kinds.size():
 				var e := Enemy.new()
@@ -1462,10 +1467,11 @@ func _set_up_event(ev: Dictionary) -> void:
 				add_child(e)
 				event_enemies.append(e)
 				enemy_spawned.emit.call_deferred(e)
-			ev.text = "An Elite %s leads a pack here. It hits hard and drops better loot." % kinds[0]
+			ev.text = "An Elite %s has raised its war banner. While it stands the pack is tougher and faster: break it." % kinds[0]
 		&"colour":
 			# A colour pack (GDD 17 G): every one of them steeped in the same affinity, so one
 			# resistance answers the lot (and one weakness is shared).
+			FieldFights.altar(self, ev)
 			var made := _pack_recipe(at, event_recipe(&"colour"))
 			for e in made:
 				pack_enemies.erase(e)
@@ -1474,13 +1480,15 @@ func _set_up_event(ev: Dictionary) -> void:
 			ev["enemies"] = made
 			var k: int = made[0].affinity if not made.is_empty() else 0
 			ev["affinity"] = k
-			ev.text = "A pack steeped in %s prowls here, every one the same colour." % Affinity.name_of(k)
+			FieldFights.light_altar(ev)
+			ev.text = "A pack steeped in %s guards an altar here. Every one that falls feeds the crystal." % Affinity.name_of(k)
 		&"rockslide":
 			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell,
 				Encounter.waves(event_recipe(&"rockslide"), rng, mode, affinity_weights))
 			triggers.erase(r)
 			event_triggers.append(r)
 			ev["node"] = r
+			r.wave_started.connect(func(_r, _i, _n): FieldFights.slide(ev))
 			ev.text = "Rocks clatter down the slope... it's an ambush!"
 		&"burrow":
 			# A burrow ambush (GDD 17 D): step onto the spot and diggers come up under you.
@@ -1502,14 +1510,17 @@ func event_recipe(kind: StringName) -> String:
 		&"colour": "colour_pack"}[kind]
 
 
-## The traveller's thanks: a couple of disks, once.
+## The traveller's thanks, once: one of three things (the disks where nothing can ask).
 func _gift(ev: Dictionary, p: PlayerController) -> void:
 	if ev.gifted or p == null:
 		return
-	ev.gifted = true
-	p.progress.inventory.add_disk(SliceContent.disk(&"hp_disk_a"), 2)
-	p.progress.inventory.add_disk(SliceContent.disk(&"mp_disk_a"), 1)
-	field_event.emit(&"gift", "The traveller gives you 2 HP Disks and an MP Disk.", ev.at)
+	if choice_requested.get_connections().is_empty():
+		FieldEventKit.thank(self, ev, p, "disks")
+		return
+	var opts: Array = []
+	for c in FieldEventKit.THANKS:
+		opts.append({"text": c.text, "desc": c.desc, "action": func(): FieldEventKit.thank(self, ev, p, c.id)})
+	choice_requested.emit("Lost Traveller", "I owe you my life. Choose something, please.", opts)
 
 
 func _process(delta: float) -> void:
@@ -1520,8 +1531,10 @@ func _process(delta: float) -> void:
 		return
 	for ev in events:
 		if ev.fired:
-			if not ev.done and event_done(ev):
-				finish_event(ev, nearest_player(ev.at))
+			if not ev.done:
+				FieldEventKit.tick(self, ev, delta)
+				if event_done(ev):
+					finish_event(ev, nearest_player(ev.at))
 			continue
 		for pl in get_tree().get_nodes_in_group("players"):
 			var q: Vector3 = (pl as Node3D).global_position
@@ -1535,8 +1548,6 @@ func fire_event(ev: Dictionary) -> void:
 	if ev.fired:
 		return
 	ev.fired = true
-	if ev.kind == &"meteor":
-		_meteor(ev)
 	FieldEventKit.fire(self, ev)
 	field_event.emit(ev.kind, ev.text, ev.at)
 
@@ -1603,15 +1614,28 @@ var _well_refresh := 0.0
 func take_well(ev: Dictionary, p: PlayerController, id: String) -> void:
 	if ev.done:
 		return
-	for c in FieldEventKit.WELL_CHOICES:
+	if id == "wish":   # step 513
+		if FieldEventKit.wish(self, ev, p):
+			ev["choice"] = id
+			(ev.node as EventProp).enabled = false
+			finish_event(ev, p)
+		return
+	for i in FieldEventKit.WELL_CHOICES.size():
+		var c: Dictionary = FieldEventKit.WELL_CHOICES[i]
 		if c.id == id:
-			well_status = c.status
-			well_left = FieldEventKit.WELL_SECONDS
-			_well_refresh = 0.0
+			start_boon(c.status)
+			EventStage.payoff(self, ev.at, FieldEventKit.WELL_COLORS[i], 1)
 			ev["choice"] = id
 			(ev.node as EventProp).enabled = false
 			finish_event(ev, p)
 			return
+
+
+## Keeps `status` up for three minutes (the well's gift, a traveller's blessing); the newest one counts.
+func start_boon(status: Enums.Status) -> void:
+	well_status = status
+	well_left = FieldEventKit.WELL_SECONDS
+	_well_refresh = 0.0
 
 
 func tick_well(delta: float) -> void:
@@ -1638,29 +1662,6 @@ func trade_buy(ev: Dictionary, p: PlayerController) -> String:
 		(ev.node as EventProp).enabled = false
 		finish_event(ev, p)
 	return why
-
-
-## A crystal falls out of the sky in a streak of light and lands as a rich aether bloom.
-func _meteor(ev: Dictionary) -> void:
-	var at: Vector3 = ev.at
-	var b := AetherBloom.new()
-	b.shards = 30 + rng.randi_range(0, 10)
-	b.position = at + Vector3(0, 30, 0)
-	add_child(b)
-	b.harvested.connect(func(x, p, n): bloom_harvested.emit(x, p, n))
-	event_blooms.append(b)
-	ev["node"] = b
-	var trail := OmniLight3D.new()
-	trail.light_color = Color(0.5, 0.85, 1.0)
-	trail.light_energy = 6.0
-	trail.omni_range = 14.0
-	b.add_child(trail)
-	if not is_inside_tree():
-		b.position = at
-		return
-	var tw := create_tween()
-	tw.tween_property(b, "position", at, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(trail, "light_energy", 1.2, 1.5)
 
 
 # --- Navigation ------------------------------------------------------------------------------

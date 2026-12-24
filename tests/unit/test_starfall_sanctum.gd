@@ -32,7 +32,7 @@ func test_layout_rooms_and_markers() -> void:
 	eq(l.find("t").size(), 1, "one thornglass")
 	eq(l.find("b").size(), 1, "one board gate")
 	eq(l.find("g").size(), 18, "three cloud gaps of 2 x 3 cells")
-	eq(l.find("e").size(), 1, "one event spot")
+	eq(l.find("e").size(), 4, "four event spots")
 	for dr in [-1, 0, 1]:
 		for dc in [-1, 0, 1]:
 			var c: Vector2i = l.find("e")[0]

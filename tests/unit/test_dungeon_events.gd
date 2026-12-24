@@ -103,7 +103,7 @@ func test_build_finds_the_layout_spots() -> void:
 
 
 func test_every_event_sets_up_fires_and_pays_once() -> void:
-	for kind in DungeonEventKit.KINDS:
+	for kind in DungeonEventKit.KINDS + WanderEvents.KINDS:
 		var h := _host()
 		var pc := _player()
 		pc.global_position = Vector3(100, 0, 100)
@@ -228,7 +228,8 @@ func test_rot_tide_floods_for_thirty_seconds_and_the_crates_are_safe() -> void:
 	check(pool.active, "the pool is on after the warning")
 	eq(ev.phase, "live", "live")
 	check(not ev.flood.visible, "the warning plane is gone")
-	check(pool.covers(Vector3(8, 0, 0)), "the floor is flooded")
+	check(pool.covers(Vector3(6.8, 0, 6.8)), "the floor is flooded, corner to corner")
+	check(not pool.covers(Vector3(8, 0, 0)), "and not past the alcove's wall")
 	var top: Vector3 = ev.top
 	check(not pool.covers(top), "the top crate is above the flood")
 	check(not pool.covers(ev.course.position + ev.course.platforms[1].position), "so is the middle crate")
@@ -244,7 +245,7 @@ func test_rot_tide_floods_for_thirty_seconds_and_the_crates_are_safe() -> void:
 	_drop(h)
 
 
-func test_stump_circle_has_one_of_each_tell() -> void:
+func test_stump_circle_hides_one_of_each() -> void:
 	for s in 12:
 		var h := _host()
 		h.rng.seed = s
@@ -255,10 +256,37 @@ func test_stump_circle_has_one_of_each_tell() -> void:
 		_drop(h)
 
 
+## Runs the shell game to the end: the gold shows, the stumps trade places, then you pick.
+func _shuffle_stumps(h: DungeonEvents, ev: Dictionary) -> void:
+	h.fire_event(ev)
+	h.advance(0.1)
+	check(ev.glint.visible and ev.props.all(func(p): return not p.enabled), "the gold shows and nothing can be picked yet")
+	for i in 600:
+		if ev.phase == "pick":
+			break
+		h.advance(0.05)
+
+
+func test_stumps_trade_places_and_the_gold_goes_with_its_own() -> void:
+	for mode in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+		var h := _host(mode)
+		var ev := h.add_event(&"stumps", Vector3.ZERO)
+		var spots: Array = ev.props.map(func(p): return p.position)
+		_shuffle_stumps(h, ev)
+		eq(ev.phase, "pick", "the game ends in a pick")
+		eq(ev.swaps, DungeonEventKit.STUMP_SWAPS + mode, "one more swap a mode")
+		check(not ev.glint.visible and ev.props.all(func(p): return p.enabled), "all three look alike")
+		for p in ev.props:
+			check(spots.any(func(q): return q.distance_to(p.position) < 0.01), "each stands on one of the three spots")
+		near(ev.cache_at.distance_to(ev.props[ev.cache_i].position), 0.0, 0.01, "the cache is under its own stump")
+		_drop(h)
+
+
 func test_stump_cache_pays_and_the_hollow_fights_first() -> void:
 	var h := _host()
 	var pc := _player()
 	var ev := h.add_event(&"stumps", Vector3.ZERO)
+	_shuffle_stumps(h, ev)
 	var hollow: int = ev.roles.find("hollow")
 	var empty: int = ev.roles.find("empty")
 	ev.props[empty].interact(pc)
@@ -1311,4 +1339,167 @@ func test_hoard_rewards_scale_per_mode() -> void:
 	var h := _host(Enums.Mode.NIGHTMARE)
 	eq(h.scaled(Tuning.HOARD_CHEST_SHARDS), roundi(Tuning.HOARD_CHEST_SHARDS * Tuning.DEVENT_REWARD_MULT[Enums.Mode.NIGHTMARE]),
 		"a real chest's shards scale by DEVENT_REWARD_MULT")
+	_drop(h)
+
+
+# --- Step 514: the six that turn up in every dungeon, and what each set rolls --------------------------------
+
+func test_every_set_rolls_its_own_and_the_shared_six() -> void:
+	for key in WanderEvents.FOES:
+		var kinds := DungeonEventKit.kinds_for(key)
+		var once := {}
+		for k in kinds:
+			once[k] = true
+			check(DungeonEventKit.title_of(k) != String(k), "%s has a title" % k)
+		eq(once.size(), kinds.size(), "%s: no kind twice" % key)
+		check(kinds.size() >= 7, "%s: at least seven kinds" % key)
+		for k in WanderEvents.KINDS:
+			check(kinds.has(k), "%s rolls %s" % [key, k])
+		var f: Dictionary = WanderEvents.FOES[key]
+		for r in f.waves:
+			check(Encounter.RECIPES.has(r), "%s: the recipe %s exists" % [key, r])
+		check(not SliceContent.enemy_data(f.small).is_empty() and not SliceContent.enemy_data(f.elite).is_empty(), "%s: its foes exist" % key)
+
+
+func test_the_last_runs_kinds_come_up_last() -> void:
+	EventStage._seen = {}
+	EventStage.remember = true
+	EventStage.met([&"a", &"b"], "here", 3)
+	eq(EventStage.fresh_first([&"a", &"c", &"b", &"d"], "here"), [&"c", &"d", &"a", &"b"], "unmet ones first")
+	eq(EventStage.fresh_first([&"a", &"c"], "there"), [&"a", &"c"], "each place remembers its own")
+	EventStage.met([&"c", &"d"], "here", 3)
+	eq(EventStage._seen.here, [&"c", &"d", &"a"], "only so far back")
+	EventStage.remember = false
+	eq(EventStage.fresh_first([&"a", &"z"], "here"), [&"a", &"z"], "off: a plain roll")
+	EventStage._seen = {}
+
+
+func test_falling_lights_are_caught_in_blue_rings() -> void:
+	for stay in [true, false]:
+		var h := _host()
+		var pc := _player()
+		h.who = [pc]
+		var ev := h.add_event(&"motes", Vector3.ZERO)
+		pc.global_position = Vector3(0, 0, 2)
+		h.fire_event(ev)
+		for i in 1200:
+			if ev.done:
+				break
+			var good: Array = ev.falling.filter(func(f): return not f.ember)
+			pc.global_position = good[0].at if stay and not good.is_empty() else Vector3(0, 0, 60)
+			if not ev.begun:
+				pc.global_position = Vector3(0, 0, 2)
+			h.advance(0.05)
+		check(ev.done, "it ends by itself")
+		eq(ev.caught >= WanderEvents.MOTES_NEED, stay, "caught %d" % ev.caught)
+		eq(h.chests.size(), 1 if stay else 0, "a chest for enough of them")
+		_drop(h, pc)
+
+
+func test_wager_grows_the_pot_a_wave_at_a_time() -> void:
+	var h := _host()
+	var pc := _player()
+	var ev := h.add_event(&"wager", Vector3.ZERO)
+	var asked: Array = []
+	h.choice_requested.connect(func(_t, _s, o): asked.append(o))
+	h.fire_event(ev)
+	ev.prop.interact(pc)
+	eq(asked[0].size(), 1, "nothing to take yet")
+	asked[0][0].action.call()
+	h.advance(0.1)
+	eq(ev.beaten, 1, "the wave (nobody, here) is beaten")
+	check(ev.pot.visible and not ev.done, "the pot shows")
+	ev.prop.interact(pc)
+	eq(asked[1].size(), 2, "take it or raise it")
+	asked[1][1].action.call()
+	h.advance(0.1)
+	eq(ev.beaten, 2, "raised")
+	ev.prop.interact(pc)
+	asked[2][0].action.call()
+	check(ev.done, "taking the pot ends it")
+	eq(_rewards, [[h.scaled(WanderEvents.POT_SHARDS[1]), h.scaled(WanderEvents.POT_GOLD[1])]], "the second pot, once")
+	_drop(h, pc)
+	h = _host()
+	ev = h.add_event(&"wager", Vector3.ZERO)
+	h.fire_event(ev)
+	for i in 3:
+		WanderEvents.wager_raise(h, ev)
+		h.advance(0.1)
+	check(ev.done and h.chests.size() == 1, "all three waves: the pot and a chest")
+	check(_spawned.any(func(s): return s[1] == Enums.Variant.ELITE), "the last wave brings an Elite, on Normal too")
+	_drop(h)
+
+
+func test_bargain_stone_takes_its_price_and_always_pays() -> void:
+	for what in ["blood", "stride", "gold"]:
+		var h := _host()
+		var pc := _player()
+		var ev := h.add_event(&"altar", Vector3.ZERO)
+		h.fire_event(ev)
+		pc.progress.gold = 0
+		if what == "gold":
+			check(not WanderEvents.bargain(h, ev, pc, what) and not ev.done, "no gold, no bargain")
+			pc.progress.gold = 500
+		var hp := pc.hp
+		check(WanderEvents.bargain(h, ev, pc, what), "%s: taken" % what)
+		check(ev.done, "%s: done" % what)
+		check(not WanderEvents.bargain(h, ev, pc, what), "%s: only one" % what)
+		match what:
+			"blood":
+				near(pc.hp, hp - pc.max_hp * WanderEvents.BLOOD_SHARE, 0.5, "the blood")
+				eq(h.chests.size(), 1, "a chest")
+			"stride":
+				check(pc.statuses.move_mult() < 1.0, "a limp")
+				eq(h.chests.size(), 1, "a hidden chest")
+			"gold":
+				eq(pc.progress.gold, 500 - WanderEvents.OFFER_GOLD, "the gold")
+				eq(_rewards.size(), 1, "shards")
+		_drop(h, pc)
+
+
+func test_hungry_skull_bites_whoever_stays() -> void:
+	for greedy in [true, false]:
+		var h := _host()
+		var pc := _player()
+		h.who = [pc]
+		var ev := h.add_event(&"jaws", Vector3.ZERO)
+		h.fire_event(ev)
+		var hp := pc.hp
+		var bitten := false
+		for i in 800:
+			if ev.done:
+				break
+			var stay: bool = greedy or ev.phase == "open"
+			pc.global_position = ev.reach_at if stay else ev.reach_at + Vector3(0, 0, 6)
+			h.advance(0.05)
+			bitten = bitten or pc.hp < hp
+			pc.hp = pc.max_hp
+		check(ev.done and ev.taken == WanderEvents.JEWELS, "all three jewels")
+		eq(bitten, greedy, "bitten only if you stay through the red")
+		eq(h.chests.size(), 1, "and what it swallowed")
+		_drop(h, pc)
+
+
+func test_bound_champion_pays_for_each_chain() -> void:
+	var h := _host()
+	var ev := h.add_event(&"bound", Vector3.ZERO)
+	h.fire_event(ev)
+	ev.chains[0].broken.emit()
+	check(ev.broken == 1 and not ev.loose, "one chain: it still hangs")
+	eq(_rewards.size(), 1, "each chain pays")
+	h.advance(WanderEvents.CHAIN_PATIENCE + 0.1)
+	check(ev.loose, "left alone it tears free")
+	h.advance(0.1)
+	check(ev.done, "beaten (nobody, here)")
+	eq(h.chests.size(), 1, "a chest")
+	_drop(h)
+
+
+func test_waves_keep_to_the_floor_of_a_small_alcove() -> void:
+	var h := _host()
+	h.layout = TileLayout.new(["#######", "##...##", "##.e.##", "##...##", "###.###", "#######"], 3, 0.0)
+	var ev := h.add_event(&"wager", h.layout.center_v(h.layout.find("e")[0]))
+	for a in 16:
+		var p: Vector3 = ev.at + Vector3(cos(TAU * a / 16.0), 0, sin(TAU * a / 16.0)) * 11.0
+		check(h.open_at(h.settle(p)), "%s is brought in" % p)
 	_drop(h)

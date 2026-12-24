@@ -29,7 +29,7 @@ func test_layout_parses_with_rectangle_rooms_and_the_plans_shape() -> void:
 	check(l.rooms_are_rectangles(), "rooms are rectangles")
 	for ch in "ALNSWRzqpncm":
 		check(not l.find(ch).is_empty(), "room %s is on the map" % ch)
-	eq(l.find("e").size(), 1, "one dungeon event spot")
+	eq(l.find("e").size(), 3, "three event spots")
 	eq(l.find("Y").size() + l.find("V").size(), 2, "two secret walls")
 	for ch in "gtl":
 		check(not l.find(ch).is_empty(), "%s is taught on its own corridor" % ch)
@@ -144,7 +144,9 @@ func test_two_secrets_two_shrines_and_the_empty_royal_arena() -> void:
 	var arena := d.lunarch_arena()
 	eq(arena.isles.size(), 5, "the arena gives its five isles")
 	eq(arena.spans.size(), 4, "and the four bridges")
-	eq(d.events.events.size() if d.events else 1, 1 if d.events == null else d.events.events.size(), "events build with the scene")
+	eq(d.event_set, "skyreach", "its event spots are switched on (step 514)")
+	d._build_events()
+	eq(d.events.events.size(), 3, "an event on each")
 	d.free()
 
 

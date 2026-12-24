@@ -288,15 +288,15 @@ func test_hard_has_a_fifth_sweep_room() -> void:
 	d.free()
 
 
-func test_events_roll_from_the_crucibles_six() -> void:
-	eq(DungeonEventKit.kinds_for("aetherworks"), CrucibleEvents.KINDS, "the set's kinds")
+func test_events_roll_from_the_crucibles_pool() -> void:
+	eq(DungeonEventKit.kinds_for("aetherworks"), CrucibleEvents.KINDS + WanderEvents.KINDS, "its own six and the shared six")
 	eq(CrucibleEvents.KINDS.size(), 6, "six events")
 	var d := _crucible()
 	d.event_set = "aetherworks"
 	d._build_events()
 	eq(d.events.events.size(), 4, "four rolled of the five eligible spots")
 	for ev in d.events.events:
-		check(ev.kind in CrucibleEvents.KINDS, "a Crucible kind")
+		check(ev.kind in DungeonEventKit.kinds_for("aetherworks"), "a Crucible kind")
 		check(ev.cell != Vector2i(13, 23), "never the backtrack alcove")
 	d.free()
 

@@ -87,6 +87,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	rng.randomize()
 	add_to_group("surface_provider")
+	EventStage.remember = true   # events you met lately come up last (step 514)
 	SfxSynth.prewarm()   # load every sound now, not on the first hit (no cost after the title screen: they're cached)
 	_build_environment()
 	var saved: PlayerProgress = SaveService.load_progress(save_path) if use_save else null
@@ -1026,6 +1027,7 @@ func _make_dungeon() -> void:
 			hud.message("Event complete: %s" % DungeonEventKit.title_of(ev.kind), 4.0)
 			Sfx.ui("ui_confirm", -2.0))
 		ev_host.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
+		ev_host.choice_requested.connect(_on_field_choice)
 		ev_host.shop_requested.connect(func(ev, p):
 			if menu.is_open():
 				return
@@ -1482,15 +1484,17 @@ func _on_field_choice(title: String, subtitle: String, options: Array) -> void:
 	menu.open(title, build, subtitle)
 
 
-## The wandering trader's one bargain.
+## The wandering trader's three bargains: one of them is yours.
 func _on_field_trade(ev: Dictionary, p: PlayerController) -> void:
 	if menu.is_open() or ev.done:
 		return
-	var o: Dictionary = ev.offer
-	menu.ask("Wandering Trader", "%s: %d gold (usually %d). You have %d." % [o.name, o.price, o.was, progress.gold],
-		"Buy", "Leave", func():
+	var opts: Array = []
+	for o in ev.offers:
+		opts.append({"text": "%s: %d gold" % [o.name, o.price], "desc": "Usually %d. %s" % [o.was, o.get("desc", "")], "action": func():
+			ev.offer = o
 			var why := field.trade_buy(ev, p)
-			hud.message(why if why != "" else "Bought %s." % o.name, 4.0))
+			hud.message(why if why != "" else "Bought %s." % o.name, 4.0)})
+	_on_field_choice("Wandering Trader", "Take one, at half price. You have %d gold." % progress.gold, opts)
 
 
 ## Step 68: crossing 25 / 50 / 75 / 100% of the field's map pays a little and says so.
