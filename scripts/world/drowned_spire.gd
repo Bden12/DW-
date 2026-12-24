@@ -44,9 +44,9 @@ const MAP := [
 	"######TTTTT###.####.####.Xgggg#",
 	"######TTTTT#CCCCC##.####x#gggg#",
 	"#########V##CCCCC##.####x#gggg#",
-	"########....CCCCC...####.#gggg#",
-	"###ddd##.###CCCCC#######2#gggg#",
-	"###ddd##.###CCCCC#######.#gggg#",
+	"########....CCCCC......#.#gggg#",
+	"###ddd##.###CCCCC###.e.#2#gggg#",
+	"###ddd##.###CCCCC###...#.#gggg#",
 	"###ddd##Z###############x######",
 	"####m###.###############x######",
 	"####m###v######...x..x..h######",
@@ -55,20 +55,20 @@ const MAP := [
 	"##SSSSS...#####.######DDDD#ooo#",
 	"##SSSSS##.####rrr#####DDDD#ooo#",
 	"##SSSSS##P.v..rrr#####DDDD##.##",
-	"##SSSSS#######rrr#######.###.##",
-	"###############.########.###.##",
-	"###############G########.###.##",
-	"#HHH#ccc#######.########.###.##",
+	"##SSSSS###.###rrr#######.###.##",
+	"##########...##.########.###.##",
+	"##########.e.##G########.###.##",
+	"#HHH#ccc##...##.########.###.##",
 	"#HHHWccc..###AAAA######BBBB#.##",
 	"#HHH#ccc#.###AAAA######BBBB..##",
 	"#########....AAAA.mmm.#BBBB####",
 	"#############AAAA####.#BBBB####",
 	"##############.######1##.######",
 	"##############.######....######",
-	"#######nnn####.################",
-	"#######nnnY..v.################",
-	"#######nnn#P###################",
-	"###########..P..###############",
+	"#######nnn####.########.#######",
+	"#######nnnY..v.#######...######",
+	"#######nnn#P##########.e.######",
+	"###########..P..######...######",
 	"###############E###############",
 ]
 const ORIGIN_COL := 15
@@ -153,6 +153,7 @@ func _init() -> void:
 	trap_rooms = TRAPS
 	key_line = "The Spire Key turns. The way north is open."
 	boss_title = "The Spire Leviathan"
+	event_set = "saltmere"   # step 514: three alcoves off the route (it had no events at all)
 
 
 # --- Layout -------------------------------------------------------------------------------
@@ -329,6 +330,8 @@ func _keep_clear() -> Array[Vector3]:
 		out.append_array(r.emergence_spots())
 	out.append(layout.room_center("L"))
 	out.append(exit_door.position)
+	for cell in layout.find("e"):
+		out.append(layout.center_v(cell))
 	return out
 
 

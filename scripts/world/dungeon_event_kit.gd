@@ -1,7 +1,8 @@
 class_name DungeonEventKit
 extends RefCounted
-## Step 134: the six dungeon events (GDD 09 "Dungeon events"), the dungeon twin of FieldEventKit:
-## hatching clutch, rot bloom, cocooned delver, rot tide, stump circle and Mycel hermit. All static;
+## Step 134: the dungeon events (GDD 09 "Dungeon events"), the dungeon twin of FieldEventKit. The six here are the
+## Hollow's: hatching clutch, rot bloom, cocooned delver, rising tide, stump circle and Mycel hermit; the lab's are
+## CrucibleEvents, and the six any dungeon can roll are WanderEvents (step 514; `kinds_for` says who rolls what). All static;
 ## `h` is a DungeonEvents host. Per event: `set_up` builds what stands there, `fire` starts it when a
 ## player comes near, `tick` runs its clocks (every one through delta, never a Timer), `is_done`
 ## says its goal is met and `pay` is the reward; each runs once (`ev.calls` counts them).
@@ -11,7 +12,7 @@ extends RefCounted
 
 const KINDS: Array[StringName] = [&"clutch", &"bloom", &"cocoon", &"tide", &"stumps", &"hermit"]
 const TITLES := {&"clutch": "hatching clutch", &"bloom": "rot bloom", &"cocoon": "cocooned delver",
-	&"tide": "rot tide", &"stumps": "stump circle", &"hermit": "Mycel hermit"}
+	&"tide": "rising tide", &"stumps": "stump circle", &"hermit": "Mycel hermit"}
 ## The fight events' waves, drawn from Encounter.SETS.gloamfen (packs and "more").
 const RECIPES := {&"bloom": ["fen_pass", "fen_skirmish"], &"cocoon": "fen_cocoon", &"tide": "fen_crossfire"}
 
@@ -25,7 +26,9 @@ const STUMP_SHARDS := 50
 const STUMP_GOLD := 50
 const TIDE_SHARDS := 30
 const HERMIT_STOCK := 4
-const HARD_ELITE := "Gloomtoad"
+const STUMP_SHOW := 1.7      # seconds the gold shows before the stumps move
+const STUMP_SWAPS := 5       # one more for each mode over Normal
+const STUMP_R := 2.6
 const DELVER_LORE := [
 	"\"The vat did not always weep green. Follow the roots down; they remember the old gate.\"",
 	"\"Three of us went in for the rot-key. The Thornwarden does not sleep, it only waits.\"",
@@ -33,9 +36,15 @@ const DELVER_LORE := [
 ]
 
 
-## The kinds a dungeon's set rolls from (step 244: the Crucible's own six, CrucibleEvents).
+## The kinds a dungeon's set rolls from: its own, then the six that turn up anywhere (step 514).
 static func kinds_for(set_key: String) -> Array[StringName]:
-	return CrucibleEvents.KINDS if set_key == "aetherworks" else KINDS
+	var own: Array[StringName] = []
+	match set_key:
+		"aetherworks": own.assign(CrucibleEvents.KINDS)
+		"saltmere": own.assign([&"tide", &"hermit"])
+		"skyreach": own.assign([&"hermit"])
+		_: own.assign(KINDS)
+	return own + WanderEvents.KINDS
 
 
 ## Step 264 (GDD 09 Hidden-room events): what a sealed room can hold, by region. HR-0 has one
@@ -83,7 +92,7 @@ static func tick_sealed(h: DungeonEvents, room: Dictionary, delta: float) -> voi
 
 
 static func title_of(kind: StringName) -> String:
-	return TITLES.get(kind, CrucibleEvents.TITLES.get(kind, String(kind)))
+	return TITLES.get(kind, CrucibleEvents.TITLES.get(kind, WanderEvents.TITLES.get(kind, String(kind))))
 
 
 ## A fresh event record (the shape the minimap reads: `at`, `done`).
@@ -111,6 +120,7 @@ static func roll(spots: Array, backtrack: Array, rng: RandomNumberGenerator, for
 	_shuffle(eligible, rng)
 	var pool: Array = kinds.duplicate()
 	_shuffle(pool, rng)
+	pool = EventStage.fresh_first(pool, "dungeon")   # step 514: what the last runs didn't show comes first
 	var picked: Array = []
 	# Distinct kinds, unless more events than kinds are asked for (a Distorted run's Restless halls):
 	# then kinds repeat round the shuffled pool.
@@ -140,11 +150,14 @@ static func set_up(h: DungeonEvents, ev: Dictionary) -> void:
 	if ev.kind in CrucibleEvents.KINDS:
 		CrucibleEvents.set_up(h, ev)
 		return
+	if ev.kind in WanderEvents.KINDS:
+		WanderEvents.set_up(h, ev)
+		return
 	match ev.kind:
 		&"clutch": _clutch(h, ev)
 		&"bloom": _bloom(h, ev)
 		&"cocoon": _cocoon(h, ev)
-		&"tide": _tide(h, ev)
+		&"tide": _tide(h, ev, FloorHazard.Kind.SHOCK if h.set_key == "saltmere" else FloorHazard.Kind.TOXIC)
 		&"stumps": _stumps(h, ev)
 		&"hermit": _hermit(h, ev)
 
@@ -154,6 +167,9 @@ static func fire(h: DungeonEvents, ev: Dictionary) -> void:
 	ev.calls.fire += 1
 	if ev.kind in CrucibleEvents.KINDS:
 		CrucibleEvents.fire(h, ev)
+		return
+	if ev.kind in WanderEvents.KINDS:
+		WanderEvents.fire(h, ev)
 		return
 	match ev.kind:
 		&"clutch":
@@ -168,7 +184,12 @@ static func fire(h: DungeonEvents, ev: Dictionary) -> void:
 			ev.t = 0.0
 			ev.flood.visible = true
 			Sfx.play("toxic_bubble", ev.at, -2.0)
-			h.say("The vat surges! A flood is coming. Get up on the high crates!")
+			h.say("The floor is about to go live! Get up on the high crates!" if h.set_key == "saltmere"
+				else "A flood is coming! Get up on the high crates!")
+		&"stumps":
+			ev.phase = "show"
+			ev.t = 0.0
+			h.say("Watch the gold!")
 
 
 ## Runs the event's clocks. (Egg clusters keep their own pulse clock; tests step them by hand.)
@@ -178,17 +199,22 @@ static func tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
 	if ev.kind in CrucibleEvents.KINDS:
 		CrucibleEvents.tick(h, ev, delta)
 		return
+	if ev.kind in WanderEvents.KINDS:
+		WanderEvents.tick(h, ev, delta)
+		return
 	match ev.kind:
 		&"bloom": _bloom_tick(h, ev, delta)
 		&"cocoon": _cocoon_tick(ev)
 		&"tide": _tide_tick(h, ev, delta)
-		&"stumps": _stumps_tick(ev)
+		&"stumps": _stumps_tick(h, ev, delta)
 
 
 ## Whether the event's own goal is met (the ones that finish through a prop's use return false).
 static func is_done(h: DungeonEvents, ev: Dictionary) -> bool:
 	if ev.kind in CrucibleEvents.KINDS:
 		return CrucibleEvents.is_done(h, ev)
+	if ev.kind in WanderEvents.KINDS:
+		return WanderEvents.is_done(h, ev)
 	match ev.kind:
 		&"clutch":
 			for c in ev.clusters:
@@ -216,11 +242,16 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 	if ev.kind in CrucibleEvents.KINDS:
 		CrucibleEvents.pay(h, ev, p)
 		return
+	if ev.kind in WanderEvents.KINDS:
+		WanderEvents.pay(h, ev, p)
+		return
 	match ev.kind:
 		&"clutch":
 			h.event_reward.emit(h.scaled(CLUTCH_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
 			if ev.hatched == 0:
 				ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 0))
+				EventStage.toss(ev.chest)
+				EventStage.payoff(h, ev.at, EventStage.GOLD, 1)
 				h.say("Not one hatched. A chest lay under the clutch.")
 		&"bloom":
 			h.event_reward.emit(h.scaled(BLOOM_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
@@ -228,6 +259,7 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 				p.progress.inventory.add_material(BLOOM_MATERIAL, 1)
 			ev["material"] = BLOOM_MATERIAL
 			_clear_bloom(ev)
+			EventStage.payoff(h, ev.at, EventStage.AETHER, 1)
 			h.say("The bloom settles, heavy with spores.")
 		&"cocoon":
 			if p:
@@ -235,15 +267,20 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 			h.event_reward.emit(0, h.scaled(COCOON_GOLD), ev.at + Vector3(0, 0.5, 0))
 			ev["lore"] = DELVER_LORE[h.rng.randi_range(0, DELVER_LORE.size() - 1)]
 			ev.prop.enabled = false
-			ev.prop.visible = false
-			h.say("The delver crawls free. %s" % ev.lore)
+			ev.shell.visible = false
+			_freed(h, ev)
+			h.say("The delver steps free. %s" % ev.lore)
 		&"tide":
 			h.event_reward.emit(h.scaled(TIDE_SHARDS), 0, ev.top + Vector3(0, 0.5, 0))
 			ev["chest"] = h.spawn_chest(ev.top + Vector3(0, 0.08, 0))
+			EventStage.payoff(h, ev.top, EventStage.GOLD, 1)
 			h.say("The tide ebbs. A chest sits on the crates.")
 		&"stumps":
 			h.event_reward.emit(h.scaled(STUMP_SHARDS), h.scaled(STUMP_GOLD), ev.cache_at + Vector3(0, 0.5, 0))
+			ev.phase = "over"
 			ev.props[ev.cache_i].enabled = false
+			ev.glint.visible = true
+			EventStage.payoff(h, ev.cache_at, EventStage.GOLD, 1)
 			h.say("Under the roots: a hidden cache!")
 		&"hermit":
 			pass   # buying is the reward (trade_buy); the first purchase marks the "!" done
@@ -258,7 +295,7 @@ static func _all_down(enemies: Array) -> bool:
 	return true
 
 
-## A wave from one of the gloamfen recipes, spread round `at`, plus an Elite on Hard and up.
+## A wave from one of the set's recipes, spread round `at`, plus an Elite on Hard and up.
 static func _wave(h: DungeonEvents, ev: Dictionary, recipe: String, at: Vector3, radius: float, sentry := false) -> Array:
 	var made: Array = []
 	var n := 0
@@ -273,7 +310,7 @@ static func _wave(h: DungeonEvents, ev: Dictionary, recipe: String, at: Vector3,
 					e.make_sentry(2.5, 1.15)
 				made.append(e)
 	if h.mode >= Enums.Mode.HARD:
-		var el := h.spawn_enemy("Voltoad" if h.set_key == "aetherworks" else HARD_ELITE, Enums.Variant.ELITE, at + Vector3(radius, 0, 0))
+		var el := h.spawn_enemy(WanderEvents.foes(h).elite, Enums.Variant.ELITE, at + Vector3(radius, 0, 0))
 		ev["elites"] = ev.get("elites", 0) + 1
 		if el:
 			if sentry:
@@ -320,17 +357,6 @@ static func _glow(color: Color, energy := 1.6) -> StandardMaterial3D:
 	return EnvMaterials.flat(color, color, energy, 0.3)
 
 
-static func _disc(parent: Node3D, at: Vector3, radius: float, color: Color, alpha := 0.28) -> MeshInstance3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(color.r, color.g, color.b, alpha)
-	m.emission_enabled = true
-	m.emission = color
-	m.emission_energy_multiplier = alpha * 2.0
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _mesh(parent, _cyl(radius, radius, 0.04), at, m)
-
-
 # --- Hatching clutch ----------------------------------------------------------------------------
 
 static func _clutch(h: DungeonEvents, ev: Dictionary) -> void:
@@ -356,8 +382,18 @@ static func _bloom(h: DungeonEvents, ev: Dictionary) -> void:
 	root.position = ev.at
 	h.add_child(root)
 	_mesh(root, _cyl(0.35, 0.5, 1.6), Vector3(0, 0.8, 0), EnvMaterials.flat(Color(0.55, 0.48, 0.6)))
-	_mesh(root, _ball(1.6, 0.45), Vector3(0, 1.8, 0), EnvMaterials.flat(Color(0.42, 0.3, 0.5), Color(0.6, 0.9, 0.3), 0.5, 0.6))
-	_disc(root, Vector3(0, 0.06, 0), Tuning.DEVENT_BLOOM_RADIUS, Color(0.3, 0.7, 1.0), 0.14)   # blue: safe to hold
+	_mesh(root, _ball(1.6, 0.45), Vector3(0, 1.8, 0), EnvMaterials.flat(Color(0.34, 0.2, 0.42), Color(0.6, 0.9, 0.3), 0.04, 0.6))
+	for i in 13:   # pale warts over the cap
+		var u := i * 2.4
+		var r := 1.35 * sqrt((i + 0.5) / 13.0)
+		_mesh(root, _ball(0.13 + 0.05 * (i % 3), 0.6), Vector3(cos(u) * r, 1.8 + 0.72 * sqrt(maxf(0.0, 1.0 - r * r / 2.56)), sin(u) * r),
+			EnvMaterials.flat(Color(0.8, 0.78, 0.6), Color(0.75, 0.95, 0.35), 0.25))
+	for i in 9:   # its lamps, under the rim, and a crowd of small ones at its foot
+		var a := TAU * i / 9.0
+		_mesh(root, _ball(0.12), Vector3(cos(a) * 1.25, 1.55, sin(a) * 1.25), _glow(Color(0.75, 0.95, 0.35), 0.7))
+		EventStage.field(root, &"glowcap", {}, Vector3(cos(a), 0, sin(a)) * (1.1 + 0.5 * (i % 3)), 0.8 + 0.3 * (i % 2), a)
+	EventStage.solid(root, 0.6, 1.8)
+	ev["ring"] = EventStage.safe_ring(root, Vector3.ZERO, Tuning.DEVENT_BLOOM_RADIUS)   # blue: safe to hold; it fills
 	ev["root"] = root
 	ev["label"] = Interactable.label(root, "", Color(0.7, 0.92, 1.0), 3.4, 44)
 	ev.label.visible = false
@@ -377,16 +413,18 @@ static func _bloom_tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
 	if not h.players_near(ev.at, Tuning.DEVENT_BLOOM_RADIUS).is_empty():
 		ev.held = minf(ev.held + delta, Tuning.DEVENT_BLOOM_SECONDS)
 	ev.label.text = "%d" % ceili(Tuning.DEVENT_BLOOM_SECONDS - ev.held)
+	EventStage.warn_to(ev.ring, ev.held / Tuning.DEVENT_BLOOM_SECONDS)
 	# Spore pulses: a red disc for DEVENT_PULSE_WARN s, then the cloud.
 	ev.pulse_t += delta
 	if ev.pulse_t >= Tuning.DEVENT_BLOOM_PULSE_EVERY and ev.held < Tuning.DEVENT_BLOOM_SECONDS:
 		ev.pulse_t = 0.0
 		var a: float = h.rng.randf() * TAU
 		var at: Vector3 = ev.at + Vector3(cos(a), 0, sin(a)) * h.rng.randf_range(1.5, Tuning.DEVENT_BLOOM_RADIUS - 1.0)
-		var warn := _disc(h, at + Vector3(0, 0.08, 0), FloorHazard.POISON_RADIUS, Color(1.0, 0.2, 0.15), 0.4)
+		var warn := EventStage.warn(h, at, FloorHazard.POISON_RADIUS)
 		ev.pulses.append({"at": at, "t": 0.0, "node": warn})
 	for pu in ev.pulses.duplicate():
 		pu.t += delta
+		EventStage.warn_to(pu.node, pu.t / Tuning.DEVENT_PULSE_WARN)
 		if pu.t >= Tuning.DEVENT_PULSE_WARN:
 			ev.pulses.erase(pu)
 			pu.node.queue_free()
@@ -406,6 +444,7 @@ static func _clear_bloom(ev: Dictionary) -> void:
 		if is_instance_valid(pu.node):
 			pu.node.queue_free()
 	ev.pulses.clear()
+	ev.ring.visible = false
 	ev.label.visible = false
 	ev.active = false
 
@@ -414,16 +453,46 @@ static func _clear_bloom(ev: Dictionary) -> void:
 
 static func _cocoon(h: DungeonEvents, ev: Dictionary) -> void:
 	var prop := _prop(h, ev.at, "cut the delver free")
-	_mesh(prop, _ball(0.75, 1.5), Vector3(0, 1.1, 0), EnvMaterials.flat(Color(0.5, 0.42, 0.3)))
-	for i in 5:
-		var a := TAU * i / 5.0
-		_mesh(prop, _cyl(0.05, 0.12, 1.5), Vector3(cos(a) * 0.7, 0.75, sin(a) * 0.7), EnvMaterials.flat(Color(0.3, 0.22, 0.14)))
+	ev["person"] = _person(prop, &"scout_imre")
+	var shell := Node3D.new()   # roots wound round them, close enough to see who is inside
+	prop.add_child(shell)
+	ev["shell"] = shell
+	var bark := EnvMaterials.flat(Color(0.3, 0.22, 0.14))
+	EventStage.light(shell, EventStage.AETHER, 1.6, 3.5, 1.1)   # so you can see who it holds
+	for i in 8:
+		if i == 2:   # a gap in front, toward the camera
+			continue
+		var a := TAU * i / 8.0
+		var root := _mesh(shell, _cyl(0.05, 0.13, 2.3), Vector3(cos(a) * 0.55, 1.05, sin(a) * 0.55), bark)
+		root.rotation = Vector3(-sin(a) * 0.12, 0.0, cos(a) * 0.12) + Vector3(cos(a), 0, sin(a)) * 0.28   # leaning in, and twisted
+	for y: float in [0.3, 0.75]:
+		var band := TorusMesh.new()
+		band.inner_radius = 0.5
+		band.outer_radius = 0.64
+		_mesh(shell, band, Vector3(0, y, 0), bark).rotation = Vector3(0.2 * sin(y * 9.0), 0, 0.2 * cos(y * 7.0))
+	EventStage.deep(shell, &"boulder", Vector3(0, -0.35, 0), 0.6)
 	prop.enabled = false   # until the guard is down
 	prop.used.connect(func(p): h.finish_event(ev, p))
 	ev["prop"] = prop
 	ev["enemies"] = []
 	_wave(h, ev, RECIPES.cocoon, ev.at, 3.2, true)
 	ev.text = "A delver hangs wrapped in roots, and Rootstalkers guard the cocoon. Clear them, then cut the delver free."
+
+
+## Someone to rescue, standing in `parent` (the people of `ModelLibrary`; they breathe and look about by themselves).
+static func _person(parent: Node3D, id: StringName) -> CreatureModel:
+	var m := ModelLibrary.build(id, Color(0.7, 0.6, 0.45), Enums.Element.WATER)
+	parent.add_child(m)
+	return m
+
+
+## The one you freed steps out of it and cheers.
+static func _freed(h: DungeonEvents, ev: Dictionary) -> void:
+	EventStage.payoff(h, ev.at, EventStage.AETHER, 0)
+	EventStage.thud(h, ev.at, 1.4, Color(0.6, 0.45, 0.3))
+	if h.is_inside_tree():
+		Sfx.play("roots_creak", ev.at + Vector3(0, 1, 0), 0.0, 1.2)
+	ev.person.trigger("cheer")
 
 
 static func _cocoon_tick(ev: Dictionary) -> void:
@@ -433,6 +502,9 @@ static func _cocoon_tick(ev: Dictionary) -> void:
 
 
 # --- Rot tide -------------------------------------------------------------------------------------
+
+const TIDE_SIZE := Vector2(14.6, 14.6)
+
 
 ## The crate stack: three stone pads the flood cannot reach from the top two (Tuning "Jump courses").
 static func tide_course() -> JumpCourse:
@@ -452,23 +524,26 @@ static func _tide(h: DungeonEvents, ev: Dictionary, pool_kind: FloorHazard.Kind 
 	h.add_child(course)
 	ev["course"] = course
 	ev["top"] = course.position + course.platforms[2].position
-	var pool := FloorHazard.make(pool_kind, ev.at + Vector3(0, 0, 0), Vector2(26, 12), 0.0, h.mode)
-	if pool_kind == FloorHazard.Kind.SHOCK:
+	# The pool stays inside its 15 m alcove (step 514: it was 26 m wide and reached through the wall).
+	var pool := FloorHazard.make(pool_kind, ev.at, TIDE_SIZE, 0.0, h.mode)
+	if pool_kind == FloorHazard.Kind.SHOCK and h.set_key == "aetherworks":
 		pool.lab = true
 	pool.safe_above = Tuning.DEVENT_TIDE_SAFE_ABOVE
 	pool.tag = StringName("devent_tide_%d_%d" % [ev.cell.x, ev.cell.y])
 	h.add_child(pool)
 	pool.set_active(false)
 	ev["pool"] = pool
-	var flood := _disc(h, ev.at + Vector3(0, 0.1, 0), 7.0, Color(1.0, 0.2, 0.15))   # the red warning
-	flood.scale = Vector3(1.0, 1.0, 12.0 / 14.0)
+	var flood := GroundFx.decal(GroundFx.Shape.RECT, GroundFx.Mode.FILL, TIDE_SIZE * 0.5, GroundFx.DANGER, Color(GroundFx.DANGER, 0.3), 0.16, 0.05)
+	flood.position = ev.at + Vector3(0, 0.08, 0)   # the red warning: exactly where the pool will be
+	h.add_child(flood)
 	flood.visible = false
 	ev["flood"] = flood
 	ev["phase"] = "idle"
 	ev["t"] = 0.0
 	ev["enemies"] = []
-	ev.text = "The vat is straining. When it surges the gallery floods with toxic rot for %d seconds: get up on the high crates and fight from there." \
-		% int(Tuning.DEVENT_TIDE_SECONDS)
+	ev.text = ("Storm charge is gathering under the grating. When it lets go the whole floor is live" if h.set_key == "saltmere"
+		else "The vat is straining. When it surges the gallery floods with toxic rot") \
+		+ " for %d seconds: get up on the high crates and fight from there." % int(Tuning.DEVENT_TIDE_SECONDS)
 
 
 static func _tide_tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
@@ -480,34 +555,19 @@ static func _tide_tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
 				ev.t = 0.0
 				ev.flood.visible = false
 				ev.pool.set_active(true)
-				_wave(h, ev, "aw_crossfire" if h.set_key == "aetherworks" else RECIPES.tide, ev.at + Vector3(-4.0, 0, 0), 6.0)
+				_wave(h, ev, WanderEvents.foes(h).waves[2], ev.at + Vector3(-1.0, 0, 0), 5.5)
 		"live":
 			ev.t += delta
 			if ev.t >= Tuning.DEVENT_TIDE_SECONDS:
 				ev.phase = "ebb"
 				ev.pool.set_active(false)
-				h.say("The rot ebbs away.")
+				h.say("The floor goes dead." if ev.pool.kind == FloorHazard.Kind.SHOCK else "The flood drains away.")
 
 
 # --- Stump circle ---------------------------------------------------------------------------------
 
-## What each stump shows: the tells. Cache: fresh dug soil and a warm gold glint. Hollow: rotten
-## rim weeping green spores. Empty: plain moss and a toadstool.
-static func _stump_look(prop: EventProp, role: String) -> void:
-	_mesh(prop, _cyl(0.55, 0.7, 0.8), Vector3(0, 0.4, 0), EnvMaterials.flat(Color(0.34, 0.25, 0.17)))
-	match role:
-		"cache":
-			_mesh(prop, _cyl(1.0, 1.0, 0.04), Vector3(0, 0.03, 0), EnvMaterials.flat(Color(0.2, 0.14, 0.1)))   # turned earth
-			_mesh(prop, _ball(0.1), Vector3(0.15, 0.95, 0), _glow(Color(1.0, 0.85, 0.4)))
-		"hollow":
-			_mesh(prop, _cyl(0.4, 0.4, 0.05), Vector3(0, 0.82, 0), EnvMaterials.flat(Color(0.05, 0.07, 0.04)))   # the black hollow
-			_mesh(prop, _ball(0.09), Vector3(0.1, 1.15, 0), _glow(Color(0.6, 1.0, 0.3), 2.0))
-			_mesh(prop, _ball(0.07), Vector3(-0.15, 1.45, 0.1), _glow(Color(0.6, 1.0, 0.3), 2.0))
-		_:
-			_mesh(prop, _cyl(0.57, 0.57, 0.06), Vector3(0, 0.81, 0), EnvMaterials.flat(Color(0.3, 0.38, 0.22)))   # moss
-			_mesh(prop, _ball(0.16, 0.7), Vector3(0.25, 0.95, 0), EnvMaterials.flat(Color(0.75, 0.72, 0.6)))   # toadstool
-
-
+## Step 514: a shell game. The gold shows under one stump, then the three of them get up and change places, faster
+## and faster, and you pick. All three look alike once they stand still; the only tell is having watched.
 static func _stumps(h: DungeonEvents, ev: Dictionary) -> void:
 	var roles := ["cache", "hollow", "empty"]
 	_shuffle(roles, h.rng)
@@ -516,17 +576,32 @@ static func _stumps(h: DungeonEvents, ev: Dictionary) -> void:
 	ev["fighting"] = false
 	ev["hollow_enemy"] = null
 	ev["hollow_made"] = false   # true once the Hollowstump has come out of its stump
+	ev["phase"] = "wait"
+	ev["t"] = 0.0
+	ev["swaps"] = 0
+	ev["pair"] = []
 	for i in 3:
 		var a := TAU * i / 3.0 + PI / 2.0
-		var at: Vector3 = ev.at + Vector3(cos(a), 0, sin(a)) * 2.3
+		var at: Vector3 = ev.at + Vector3(cos(a), 0, sin(a)) * STUMP_R
 		var prop := _prop(h, at, "search the stump")
-		_stump_look(prop, roles[i])
+		EventStage.field(prop, &"stump", {}, Vector3.ZERO, 1.15, a)
+		for k in 5:   # root feet
+			var b := TAU * k / 5.0
+			_mesh(prop, _cyl(0.05, 0.14, 0.75), Vector3(cos(b) * 0.62, 0.16, sin(b) * 0.62), EnvMaterials.flat(Color(0.25, 0.19, 0.13))).rotation = \
+				Vector3(sin(b) * 1.1, 0, -cos(b) * 1.1)
+		prop.enabled = false
 		ev.props.append(prop)
 		if roles[i] == "cache":
 			ev["cache_i"] = i
 			ev["cache_at"] = at
+			var glint := Node3D.new()
+			prop.add_child(glint)
+			_mesh(glint, _ball(0.17), Vector3(0, 1.15, 0), _glow(EventStage.GOLD, 1.4))
+			EventStage.beacon(glint, Vector3(0, 0.8, 0), EventStage.GOLD, 3.0)
+			glint.visible = false
+			ev["glint"] = glint
 		prop.used.connect(func(p): _stump_used(h, ev, i, p))
-	ev.text = "Three stumps stand in a ring. One has fresh-turned earth and a gold glint, one is rotten and weeps green spores, one is only moss. Pick well."
+	ev.text = "Three stumps stand in a ring. One keeps gold under its roots, one keeps something worse, one nothing. Watch the gold!"
 
 
 static func _stump_used(h: DungeonEvents, ev: Dictionary, i: int, p: PlayerController) -> void:
@@ -540,26 +615,73 @@ static func _stump_used(h: DungeonEvents, ev: Dictionary, i: int, p: PlayerContr
 				return
 			ev.fighting = true
 			ev.props[i].enabled = false
+			ev.props[i].visible = false
 			var v := Enums.Variant.ELITE if h.mode >= Enums.Mode.HARD else Enums.Variant.NORMAL
 			var maker := func(at: Vector3) -> Enemy:
 				ev.hollow_enemy = h.spawn_enemy("Hollowstump", v, at)
 				ev.hollow_made = true
 				return ev.hollow_enemy
 			SpawnStyle.start(h, "unfold", ev.props[i].position, maker, 1)
-			h.say("The rotten stump unfolds: a Hollowstump!")
+			h.say("That one was never a stump: a Hollowstump!")
 		_:
 			ev.props[i].enabled = false
 			h.say("Only moss and termites.")
 
 
-## The cache waits while a Hollowstump fight is on: a fight, then the cache.
-static func _stumps_tick(ev: Dictionary) -> void:
+static func _stumps_tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
+	ev.t += delta
+	match ev.phase:
+		"show":
+			ev.glint.visible = true
+			if ev.t >= STUMP_SHOW:
+				ev.glint.visible = false
+				ev.phase = "swap"
+				ev.t = 0.0
+		"swap":
+			_stumps_swap(h, ev)
 	if not ev.fighting:
 		return
+	# The cache waits while a Hollowstump fight is on; beaten, it gives the right one away.
 	var en = ev.hollow_enemy
 	var over: bool = ev.hollow_made and (not is_instance_valid(en) or en.is_dead())
 	ev.props[ev.cache_i].enabled = over and not ev.done
 	ev.props[ev.cache_i].text = "dig up the cache" if over else "the stump's guardian stirs"
+	ev.glint.visible = over
+
+
+## Two stumps walk half round each other; each swap is a little quicker than the last.
+static func _stumps_swap(h: DungeonEvents, ev: Dictionary) -> void:
+	var secs := maxf(0.34, 0.72 - 0.06 * ev.swaps)
+	if ev.pair.is_empty():
+		var lone := h.rng.randi_range(0, 2)
+		var two: Array = [0, 1, 2].filter(func(k): return k != lone)
+		ev.pair = [two[0], two[1], ev.props[two[0]].position, ev.props[two[1]].position]
+		if h.is_inside_tree():
+			Sfx.play("stump_creak", ev.at + Vector3(0, 0.6, 0), -3.0, 0.9 + 0.06 * ev.swaps)
+	var k := clampf(ev.t / secs, 0.0, 1.0)
+	var mid: Vector3 = (ev.pair[2] + ev.pair[3]) * 0.5
+	for n in 2:
+		var off: Vector3 = (ev.pair[2 + n] as Vector3) - mid
+		var prop: EventProp = ev.props[ev.pair[n]]
+		prop.position = mid + off.rotated(Vector3.UP, PI * k * k * (3.0 - 2.0 * k)) + Vector3(0, 0.12 * absf(sin(k * PI * 3.0)), 0)
+		prop.rotation.z = 0.12 * sin(k * PI * 4.0)
+	if k < 1.0:
+		return
+	for n in 2:
+		ev.props[ev.pair[n]].position = ev.pair[3 - n]
+		ev.props[ev.pair[n]].rotation.z = 0.0
+		EventStage.dust(h, ev.pair[3 - n], 0.7)
+	ev.pair = []
+	ev.swaps += 1
+	ev.t = 0.0
+	if ev.swaps < STUMP_SWAPS + h.mode:
+		return
+	ev.phase = "pick"
+	ev.cache_at = ev.props[ev.cache_i].position
+	for p in ev.props:
+		p.enabled = true
+		EventStage.solid(p, 0.6, 0.8)
+	h.say("Which one? Pick well.")
 
 
 # --- Mycel hermit ---------------------------------------------------------------------------------
@@ -587,9 +709,17 @@ static func hermit_shop() -> Shop:
 
 static func _hermit(h: DungeonEvents, ev: Dictionary) -> void:
 	var prop := _prop(h, ev.at, "trade with the Mycel hermit")
-	_mesh(prop, _cyl(0.3, 0.5, 1.5), Vector3(0, 0.75, 0), EnvMaterials.flat(Color(0.28, 0.22, 0.32)))   # the hooded robe
-	_mesh(prop, _ball(0.95, 0.5), Vector3(0, 1.6, 0), EnvMaterials.flat(Color(0.4, 0.27, 0.45)))   # the cap-hood
-	_mesh(prop, _ball(0.12), Vector3(0, 1.1, 0.35), _glow(Color(0.45, 0.8, 1.0)))   # blue: friendly
+	prop.trader = _person(prop, &"traveler")
+	var cap := _mesh(prop, _ball(0.62, 0.42), Vector3(0, 1.98, 0), EnvMaterials.flat(Color(0.42, 0.25, 0.42)))   # the cap they grew
+	for i in 6:
+		var a := TAU * i / 6.0
+		_mesh(cap, _ball(0.07), Vector3(cos(a) * 0.4, 0.16, sin(a) * 0.4), EnvMaterials.flat(Color(0.86, 0.82, 0.7)))
+	EventStage.deep(prop, &"stores", Vector3(-1.3, 0, -0.3), 0.75, 0.4)
+	EventStage.deep(prop, &"crook_lamp_lit", Vector3(1.2, 0, -0.5), 0.8, -0.5)
+	for i in 5:
+		EventStage.field(prop, &"glowcap", {}, Vector3(-1.6 + 0.8 * i, 0, 0.9 + 0.25 * (i % 2)), 0.8, i)
+	EventStage.light(prop, EventStage.AETHER, 1.2, 5.0)   # blue: friendly
+	EventStage.solid(prop, 0.5, 1.8)
 	prop.used.connect(func(p): h.shop_requested.emit(ev, p))
 	ev["prop"] = prop
 	ev["shop"] = hermit_shop()

@@ -48,9 +48,9 @@ func test_roll_takes_at_most_one_modifier_per_family() -> void:
 				cs[c] = true
 
 
-func test_spire_never_rolls_what_it_lacks() -> void:
-	for s in 60:
-		check(not _roll(s, &"drowned_spire").has(&"event_every_spot"), "the Spire has no event spots")
+func test_every_dungeon_with_event_spots_can_roll_restless_halls() -> void:
+	for id in [&"drowned_spire", &"blightroot_hollow", &"crucible"]:
+		check(range(200).any(func(s): return _roll(s, id).has(&"event_every_spot")), "%s has event spots" % id)
 
 
 func test_value_and_rewards_grow_with_the_roll() -> void:

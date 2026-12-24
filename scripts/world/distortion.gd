@@ -76,12 +76,12 @@ const MP_REGEN_MULT := 0.5
 ## can start in phase 2 or borrow a move (the Spire Leviathan, the Gloam Matriarch).
 ## `mix`: the hazard kinds another dungeon's Borrowed floor drops in (this dungeon's own set).
 const DUNGEONS := {
-	&"drowned_spire": {"hazards": true, "events": false, "boss_twists": true, "element": Enums.Element.WATER,
+	&"drowned_spire": {"hazards": true, "events": true, "boss_twists": true, "element": Enums.Element.WATER,
 		"mix": [FloorHazard.Kind.SHOCK, FloorHazard.Kind.GEYSER, FloorHazard.Kind.MIRE]},
 	&"blightroot_hollow": {"hazards": true, "events": true, "boss_twists": true, "element": Enums.Element.DARK,
 		"mix": [FloorHazard.Kind.POISON, FloorHazard.Kind.TOXIC, FloorHazard.Kind.ROOTS]},
 	# Step 233 (R3-13): the Crucible. Events and the boss twist come with R3-14 and R3-16.
-	&"crucible": {"hazards": true, "events": false, "boss_twists": false, "element": Enums.Element.THUNDER,
+	&"crucible": {"hazards": true, "events": true, "boss_twists": false, "element": Enums.Element.THUNDER,
 		"mix": [FloorHazard.Kind.SHOCK, FloorHazard.Kind.COOLANT, FloorHazard.Kind.CONVEYOR]},
 }
 

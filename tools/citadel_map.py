@@ -77,6 +77,14 @@ rect("U", 28, 18, 32, 20)
 rect(".", 30, 15, 30, 17)
 put("d", 30, 15)
 rect("O", 24, 2, 36, 14)
+# step 514: more event alcoves (3x3, off the route, `e` in the middle)
+for ec, er, neck in [(34, 115, [(31, 115), (32, 115)]), (34, 96, [(31, 96), (32, 96)]), (34, 65, [(31, 65), (32, 65)]), (34, 56, [(31, 56), (32, 56)])]:
+    for ex, ey in neck + [(ec + i, er + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+        assert g[ey][ex] == "#", (ex, ey)
+        g[ey][ex] = "."
+    g[er][ec] = "e"
+
+
 MAP = ["".join(r) for r in g]
 ORIGIN_COL = 30
 ROOMS = "ACqnHNBmSvKDUO"

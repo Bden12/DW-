@@ -87,6 +87,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	rng.randomize()
 	add_to_group("surface_provider")
+	EventStage.remember = true   # events you met lately come up last (step 514)
 	SfxSynth.prewarm()   # load every sound now, not on the first hit (no cost after the title screen: they're cached)
 	_build_environment()
 	var saved: PlayerProgress = SaveService.load_progress(save_path) if use_save else null
@@ -1023,6 +1024,7 @@ func _make_dungeon() -> void:
 			hud.message("Event complete: %s" % DungeonEventKit.title_of(ev.kind), 4.0)
 			Sfx.ui("ui_confirm", -2.0))
 		ev_host.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
+		ev_host.choice_requested.connect(_on_field_choice)
 		ev_host.shop_requested.connect(func(ev, p):
 			if menu.is_open():
 				return

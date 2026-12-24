@@ -52,8 +52,7 @@ func test_every_dungeon_room_and_event_locks_the_level() -> void:
 		for r in d.rooms:
 			eq(r.entry_level, 55, "room %s" % r.room_id)
 			eq(Difficulty.enemy_level(r.zone_min, r.zone_max, r._player_level(), r.mode), 63, "room %s spawns at +8" % r.room_id)
-		if d.events != null:   # the Spire has no event set
-			eq(d.events.entry_level, 55, "events too")
+		eq(d.events.entry_level, 55, "events too")
 		d.free()
 
 

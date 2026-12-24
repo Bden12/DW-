@@ -37,7 +37,7 @@ func test_layout_parses_with_rectangle_rooms_secrets_and_an_event_alcove() -> vo
 		check(not l.find(String(ch)).is_empty(), "room %s is on the map" % ch)
 	eq(l.find("E").size(), 1, "one entrance")
 	eq(l.find("f").size(), 20, "the chasm is 5 x 4")
-	eq(l.find("e").size(), 1, "one dungeon event spot")
+	eq(l.find("e").size(), 4, "four event spots")
 	for c in l.find("e"):
 		for dr in [-1, 0, 1]:
 			for dc in [-1, 0, 1]:

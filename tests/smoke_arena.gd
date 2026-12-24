@@ -4332,7 +4332,7 @@ func _starfall_checks() -> Dictionary:
 			d.rooms.all(func(r): return r.is_cleared()) and d.triggers.all(func(t): return t.is_cleared()),
 		"%s %s: the hall, hex room and board room cast region 4's kinds (%s)" % [region_key, key, sf.kinds.keys()]:
 			sf.kinds.size() >= 6,
-		"%s %s: the event spot is built" % [region_key, key]: d.events != null and d.events.events.size() == 1,
+		"%s %s: the event spots are built" % [region_key, key]: d.events != null and d.events.events.size() == 4,
 		"%s %s: the bot reached the arena and every room, the Astrarch's included, cleared (six star nodes)" % [region_key, key]:
 			sf.arena and d.arena_nodes.size() == 6,
 		"%s %s: the Astrarch fought (%.0f s): %d Starfalls, %d line runs, %d charges, %d kneels, %d pins, %d topples, %d open hits" % [
@@ -4537,7 +4537,7 @@ func _citadel_checks() -> Dictionary:
 			ct.sun_hits >= 1 and ct.moon_hits >= 1 and ct.star_hits >= 1,
 		k + "every ambush room cleared, the crown hall included": d.rooms.all(func(r): return r == d.sovereign_room or r.is_cleared()),
 		k + "the ambushes cast region 4's kinds (%d)" % ct.kinds.size(): ct.kinds.size() >= 8,
-		k + "the event spot is built": d.events != null and d.events.events.size() == 1,
+		k + "the event spots are built": d.events != null and d.events.events.size() == 4,
 		k + "the orrery door opened and the bot stands in the arena": ct.arena and d.orrery_door.is_open,
 		k + "the waystone stands at the door and attunes": d.waystone != null and _stone_check(d),
 	}

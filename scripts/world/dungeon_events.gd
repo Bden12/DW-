@@ -16,6 +16,9 @@ signal event_reward(shards: int, gold: int, at: Vector3)
 ## The Mycel hermit was used: the scene opens his shop (`ev.shop`) and calls `trade_buy`.
 @warning_ignore("unused_signal")
 signal shop_requested(ev: Dictionary, player: PlayerController)
+## Step 514: something to choose (the wager flame, the bargain stone): [{text, desc, action}], as the field's.
+@warning_ignore("unused_signal")
+signal choice_requested(title: String, subtitle: String, options: Array)
 signal enemy_spawned(enemy: Enemy)
 signal chest_spawned(chest: Chest)
 signal message(text: String)
@@ -30,7 +33,7 @@ var zone_max := 15
 ## The player's level when the place was built (TestArena sets it through Difficulty.entry_level): what Hard
 ## and up scale to, so a level-up mid-trip never moves the enemies. 1 on Normal, whose bands stay fixed.
 var entry_level := 1
-## Which Encounter.SETS entry the fight waves draw from.
+## The dungeon's event set: which kinds it rolls (DungeonEventKit.kinds_for) and who they let loose (WanderEvents.FOES).
 var set_key := "gloamfen"
 ## The dungeon's chest mimic (DungeonBase.mimic_kind): what the mimic hoard's mimics unfold into (step 267).
 var mimic_kind := "Tidepot"
@@ -43,6 +46,7 @@ var forced_events: Array = []
 var backtrack_cells: Array[Vector2i] = []
 var per_run := Tuning.DEVENT_PER_RUN
 var events: Array[Dictionary] = []
+var _building := {}   # the event being set up (not in `events` yet)
 var event_enemies: Array[Enemy] = []
 var chests: Array[Chest] = []
 ## Step 264 (GDD 09 Hidden-room events): every sealed room on the map, rolled or not:
@@ -68,8 +72,12 @@ func build(p_layout: TileLayout = null) -> void:
 	var spots := layout.find("e")
 	for pick in DungeonEventKit.roll(spots, backtrack_cells, rng, forced_events, per_run, DungeonEventKit.kinds_for(set_key)):
 		var ev := DungeonEventKit.new_event(pick.kind, pick.cell, layout.center_v(pick.cell))
+		_building = ev
 		DungeonEventKit.set_up(self, ev)
+		_building = {}
 		events.append(ev)
+	if forced_events.is_empty():
+		EventStage.met(events.map(func(e): return e.kind), "dungeon", Tuning.DEVENT_PER_RUN * 2)
 	_roll_sealed(spots.size())
 
 
@@ -238,7 +246,38 @@ func nearest_player(at: Vector3) -> PlayerController:
 
 
 func affinity_weights() -> Array:
-	return Encounter.recipe_set(set_key).get("affinity", Tuning.AFFINITY_WEIGHTS.default)
+	return Encounter.SETS.get(set_key, {}).get("affinity", Tuning.AFFINITY_WEIGHTS.default)
+
+
+## Whether `p` is floor with room for a body round it (always, with no map: tests, the gallery).
+func open_at(p: Vector3) -> bool:
+	if layout == null:
+		return true
+	for off: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var c := layout.cell_of(p + off)
+		if not layout.is_floor(c.x, c.y):
+			return false
+	return true
+
+
+## `p`, drawn in toward the nearest event's middle until it is open floor (an alcove is 15 m across; a wave's
+## ring may not be).
+func settle(p: Vector3) -> Vector3:
+	if open_at(p) or events.is_empty() and _building.is_empty():
+		return p
+	var mid := p
+	var best := INF
+	for ev in events + ([_building] if not _building.is_empty() else []):
+		if EventStage.flat(ev.at, p) < best:
+			best = EventStage.flat(ev.at, p)
+			mid = ev.at
+	if best > 16.0:
+		return p
+	for k in range(1, 10):
+		var q := p.lerp(Vector3(mid.x, p.y, mid.z), k * 0.1)
+		if open_at(q):
+			return q
+	return p
 
 
 ## An enemy of the zone's level at `at` (added here, announced, counted as this event's).
@@ -253,7 +292,7 @@ func spawn_enemy(kind: String, variant: Enums.Variant, at: Vector3) -> Enemy:
 	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), variant, rng.randi() | 1, mode,
 		Affinity.roll(rng, variant, mode, affinity_weights()))
 	add_child(e)
-	e.position = at + Vector3(0, 0.1, 0)
+	e.position = settle(at) + Vector3(0, 0.1, 0)
 	event_enemies.append(e)
 	enemy_spawned.emit(e)
 	return e

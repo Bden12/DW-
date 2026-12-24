@@ -1,8 +1,8 @@
 extends SceneTree
 ## A gallery of the dungeon events (step 134; GDD 09 "Dungeon events"): one event at a time, standing
 ## at a spot in the Spire's room C (the approved DUNGEON_LOOK) and seen from the game camera. The
-## Spire's map gets no event spots: the host is added at run time with a hand-placed event.
-##   tools/sh/render.sh event_gallery out.png <clutch|bloom|cocoon|tide|stumps|hermit> [start|live]
+## Spire's own events stay where they are: the host is added at run time with a hand-placed event.
+##   tools/sh/render.sh event_gallery out.png <clutch|bloom|cocoon|tide|stumps|hermit|runaway|motes|wager|altar|jaws|bound|...> [start|live] [saltmere|gloamfen|aetherworks|skyreach]
 ## "start": the event as it waits. "live": fired and advanced to its showiest moment (eggs pulsing,
 ## a spore pulse's red disc, the flood's warning then the pool, ...). Enemies are not spawned.
 ## Step 264: `sealed` shows Blightroot Hollow's first sealed room (GDD 09 Hidden-room events) instead:
@@ -21,6 +21,7 @@ var frames := 0
 var time := 0.0
 var out_path := "user://event_gallery.png"
 var kind := &"tide"
+var set_key := ""   # DungeonEvents.set_key (a fourth argument): whose foes and which flood
 var state := "live"
 ## The sealed view's room kind (step 266): `cache` (HR-0), `vault`, and the later rooms (`hoard`, step 267).
 var sealed_kind := &"cache"
@@ -36,6 +37,8 @@ func _initialize() -> void:
 		kind = StringName(args[1])
 	if args.size() > 2:
 		state = args[2]
+	if args.size() > 3:
+		set_key = args[3]
 	if kind == &"sealed" and args.size() > 2 and (DungeonEventKit.SEALED_KINDS.has(StringName(args[2])) or args[2] == "cache"):
 		sealed_kind = StringName(args[2])
 		state = args[3] if args.size() > 3 else "open"
@@ -210,7 +213,10 @@ func _process(delta: float) -> bool:
 		arena.rig.yaw = 0.0
 	if frames == 20 and host == null:
 		host = DungeonEvents.new()
-		host.make_enemy = func(_k, _v, _a): return null
+		if kind != &"bound":   # its champion is the picture
+			host.make_enemy = func(_k, _v, _a): return null
+		if set_key != "":
+			host.set_key = set_key
 		d.add_child(host)
 		host.set_process(false)   # frozen: only _go() steps it, so the picture is the moment chosen
 		ev = host.add_event(kind, c + Vector3(0, 0, 1.0))
@@ -235,6 +241,28 @@ func _go(player: PlayerController) -> void:
 				host.advance(0.1)
 			player.global_position = ev.top + Vector3(0, 0.2, 0)
 			player.snap_visual()
+		&"stumps":   # two of them half way round each other
+			for i in int((DungeonEventKit.STUMP_SHOW + 1.0) / 0.05):
+				host.advance(0.05)
+		&"runaway":
+			ev.node.wake()
+			for i in 30:
+				host.advance(0.1)
+		&"motes":
+			for i in 55:
+				host.advance(0.1)
+		&"wager":
+			WanderEvents.wager_raise(host, ev)
+			host.advance(0.1)
+			WanderEvents.wager_raise(host, ev)
+			host.advance(0.1)
+		&"altar":
+			WanderEvents.bargain(host, ev, player, "blood")
+		&"jaws":
+			player.global_position = ev.reach_at
+			player.snap_visual()
+			for i in 33:
+				host.advance(0.1)
 		&"clutch":
 			for cl in ev.clusters:
 				cl.advance(Tuning.DEVENT_CLUTCH_SECONDS * 0.5)

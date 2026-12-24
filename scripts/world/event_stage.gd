@@ -10,6 +10,24 @@ const GOLD := Color(1.0, 0.78, 0.32)
 const AETHER := Color(0.45, 0.82, 1.0)
 const EARTH := Color(0.33, 0.25, 0.17)
 
+## Which event kinds the last trips showed, by place ("field:<region>", "dungeon"), so the next roll starts with
+## the ones you haven't met lately. For the sitting only (never saved); TestArena turns it on, tests roll plain.
+static var remember := false
+static var _seen := {}
+
+
+## `pool` (already shuffled) with the kinds met lately moved to its end.
+static func fresh_first(pool: Array, place: String) -> Array:
+	var old: Array = _seen.get(place, []) if remember else []
+	return pool.filter(func(k): return not old.has(k)) + pool.filter(func(k): return old.has(k))
+
+
+## Notes this trip's kinds; `keep` is how many of them back the memory goes.
+static func met(kinds: Array, place: String, keep: int) -> void:
+	if remember:
+		var all: Array = kinds + _seen.get(place, []).filter(func(k): return not kinds.has(k))
+		_seen[place] = all.slice(0, keep)
+
 
 ## A Lantern Deep kit piece (rock, bone, quartz, timber) as a plain prop.
 static func deep(parent: Node3D, id: StringName, at := Vector3.ZERO, size := 1.0, yaw := 0.0) -> MeshInstance3D:

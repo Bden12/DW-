@@ -353,11 +353,11 @@ func _animate(_delta: float) -> void:
 		var left_k := clampf(left / _pulse_time, 0.05, 1.0)
 		_eggs[0].scale = Vector3(1.0, left_k, 1.0)
 		_eggs[0].position.y = 0.18 + 0.8 * left_k
-		_glow.emission_energy_multiplier = 0.6 + (0.5 + 0.5 * sin(_t * lerpf(4.0, 16.0, 1.0 - left_k))) * 1.4
+		_glow.emission_energy_multiplier = 0.2 + (0.5 + 0.5 * sin(_t * lerpf(4.0, 16.0, 1.0 - left_k))) * 0.6   # step 514: throbs, no longer washes white
 		return
 	var rate := lerpf(5.0, 14.0, 1.0 - clampf(left / _pulse_time, 0.0, 1.0))
 	var beat := 0.5 + 0.5 * sin(_t * rate)
-	_glow.emission_energy_multiplier = 0.4 + beat * 1.6
+	_glow.emission_energy_multiplier = 0.15 + beat * 0.8
 	for i in _eggs.size():
 		_eggs[i].scale = _base[i] * (1.0 + 0.1 * beat * (1.0 if i % 2 == 0 else 0.7))
 

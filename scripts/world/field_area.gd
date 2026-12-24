@@ -1402,6 +1402,8 @@ func _roll_events() -> void:
 	else:
 		var pool := event_kinds().duplicate()
 		_shuffle(pool)
+		var place := "field:%s" % (def.key if def != null else "")
+		pool = EventStage.fresh_first(pool, place)   # step 514: what you didn't meet last time comes first
 		# Step 69: a colour pack is a bit more common (resistances and elements matter).
 		var ci := pool.find(&"colour")
 		if ci >= EVENTS_PER_TRIP and rng.randf() < Tuning.COLOUR_PACK_BOOST:
@@ -1413,6 +1415,7 @@ func _roll_events() -> void:
 		kinds.fill(&"")
 		for i in mini(EVENTS_PER_TRIP, mini(pool.size(), spots.size())):
 			kinds[order[i]] = pool[i]
+		EventStage.met(pool.slice(0, mini(EVENTS_PER_TRIP, spots.size())), place, EVENTS_PER_TRIP)
 	for i in spots.size():
 		var kind: StringName = StringName(kinds[i]) if i < kinds.size() else &""
 		if kind == &"":

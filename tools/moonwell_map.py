@@ -78,6 +78,14 @@ rect(15, 50, 15, 55)
 put(15, 52, "g")
 put(15, 56, "E")
 
+# step 514: more event alcoves (3x3, off the route, `e` in the middle)
+for ec, er, neck in [(19, 25, [(16, 25), (17, 25)]), (19, 54, [(16, 54), (17, 54)])]:
+    for ex, ey in neck + [(ec + i, er + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+        assert g[ey][ex] == "#", (ex, ey)
+        g[ey][ex] = "."
+    g[er][ec] = "e"
+
+
 rows = ["".join(r) for r in g]
 
 

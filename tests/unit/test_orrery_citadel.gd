@@ -36,7 +36,7 @@ func test_layout_rooms_and_markers() -> void:
 	eq(l.find("f").size(), 20, "the sun chasm is five by four cells")
 	eq(l.find("V").size(), 4, "the veil chasm is four cells")
 	eq(l.find("b").size(), 2, "the fading span is two cells")
-	eq(l.find("e").size(), 1, "one event spot")
+	eq(l.find("e").size(), 5, "five event spots")
 	var e: Vector2i = l.find("e")[0]
 	for dr in [-1, 0, 1]:
 		for dc in [-1, 0, 1]:

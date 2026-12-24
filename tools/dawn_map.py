@@ -62,6 +62,14 @@ rect("L", 29, 3, 33, 7)
 cell(".", 34, 7)
 rect("P", 35, 6, 37, 8)
 
+# step 514: more event alcoves (3x3, off the route, `e` in the middle)
+for ec, er, neck in [(29, 27, [(23, 27), (24, 27), (25, 27), (26, 27), (27, 27)]), (19, 41, [(21, 41)]), (16, 12, [(18, 12), (19, 12)])]:
+    for ex, ey in neck + [(ec + i, er + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+        assert g[ey][ex] == "#", (ex, ey)
+        g[ey][ex] = "."
+    g[er][ec] = "e"
+
+
 MAP = ["".join(r) for r in g[:44]]   # the entrance is the last row
 
 ROOMS = "MLPNHBAqCnm"

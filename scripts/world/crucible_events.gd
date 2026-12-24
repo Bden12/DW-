@@ -89,10 +89,13 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 			h.event_reward.emit(h.scaled(BREACH_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
 			if ev.hatched == 0:
 				ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 0))
+				EventStage.toss(ev.chest)
+				EventStage.payoff(h, ev.at, EventStage.GOLD, 1)
 				h.say("Not one hatched. A chest lay under the tanks.")
 		&"surge":
 			h.event_reward.emit(h.scaled(SURGE_SHARDS), 0, ev.top + Vector3(0, 0.5, 0))
 			ev["chest"] = h.spawn_chest(ev.top + Vector3(0, 0.08, 0))
+			EventStage.payoff(h, ev.top, EventStage.GOLD, 1)
 			h.say("The grating dies. A chest sits on the crates.")
 		&"researcher":
 			if p:
@@ -100,17 +103,24 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 				ev["log"] = LabTerminal.apply(p.progress, RESEARCHER_LOG)
 			h.event_reward.emit(0, h.scaled(RESEARCHER_GOLD), ev.at + Vector3(0, 0.5, 0))
 			ev.prop.enabled = false
-			ev.prop.visible = false
-			h.say("The researcher crawls free and presses a lab log into your hand.")
+			ev.person.rotation = Vector3.ZERO
+			ev.person.position = Vector3.ZERO
+			ev.shell.position.z = -1.2   # heaved off them
+			DungeonEventKit._freed(h, ev)
+			h.say("The researcher gets up and presses a lab log into your hand.")
 		&"racks":
 			h.event_reward.emit(h.scaled(RACKS_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
 			ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 3.0))
+			EventStage.toss(ev.chest)
+			EventStage.payoff(h, ev.at, EventStage.GOLD, 2 if ev.woken else 1)
 			h.say("The rack's cache lies open.")
 		&"drone":
 			pass   # buying is the reward (trade_buy)
 		&"overclock":
 			h.event_reward.emit(h.scaled(OVERCLOCK_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
 			ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 2.5))
+			EventStage.toss(ev.chest)
+			EventStage.payoff(h, ev.at, EventStage.GOLD, 1)
 			h.say("The module goes dark. It was guarding a cache.")
 
 
@@ -144,9 +154,15 @@ static func _surge(h: DungeonEvents, ev: Dictionary) -> void:
 
 static func _researcher(h: DungeonEvents, ev: Dictionary) -> void:
 	var prop := DungeonEventKit._prop(h, ev.at, "free the researcher")
-	DungeonEventKit._mesh(prop, DungeonEventKit._cyl(0.35, 0.45, 1.2), Vector3(0, 0.6, 0), EnvMaterials.flat(Color(0.7, 0.72, 0.75)))
-	DungeonEventKit._mesh(prop, DungeonEventKit._ball(0.3), Vector3(0, 1.4, 0), EnvMaterials.flat(Color(0.8, 0.65, 0.55)))
-	DungeonEventKit._mesh(prop, DungeonEventKit._cyl(1.1, 1.1, 0.12), Vector3(0, 1.9, 0), EnvMaterials.flat(Color(0.3, 0.34, 0.36)))   # the rack on them
+	var person := DungeonEventKit._person(prop, &"scout_wren")   # step 514: on their back under a real rack
+	person.position = Vector3(0, 0.25, -0.5)   # head and shoulders toward you, legs under it
+	person.rotation = Vector3(-PI * 0.5, PI, 0)
+	ev["person"] = person
+	var rack := Node3D.new()
+	prop.add_child(rack)
+	EventStage.lab(rack, &"server_fallen", Vector3(0, 0.15, -0.9), 0.7)
+	EventStage.lab(prop, &"debris", Vector3(1.2, 0, 0.6), 0.6, 1.0)
+	ev["shell"] = rack
 	prop.enabled = false
 	prop.used.connect(func(p): h.finish_event(ev, p))
 	ev["prop"] = prop
@@ -168,10 +184,12 @@ static func _racks(h: DungeonEvents, ev: Dictionary) -> void:
 		var rack := Node3D.new()
 		rack.position = at
 		h.add_child(rack)
-		DungeonEventKit._mesh(rack, BoxMesh.new(), Vector3(0, 0.1, 0), EnvMaterials.flat(Color(0.24, 0.27, 0.28)))
-		rack.get_child(0).scale = Vector3(2.0, 0.2, 2.0)
-		if i == ev.awake_i:   # the faint amber eye: the one that is awake
-			DungeonEventKit._mesh(rack, DungeonEventKit._ball(0.1), Vector3(0, 1.9, 0.5), DungeonEventKit._glow(Color(1.0, 0.7, 0.2), 1.2))
+		if i == ev.awake_i:   # out of its cradle already, lit by its own amber eye
+			DungeonEventKit._mesh(rack, BoxMesh.new(), Vector3(0, 0.08, 0), EnvMaterials.flat(Color(0.16, 0.18, 0.18))).scale = Vector3(1.5, 0.16, 1.1)
+			EventStage.light(rack, Color(1.0, 0.7, 0.2), 1.0, 4.0, 2.0)
+		else:   # step 514: two Bulwarks you can see, switched off in their racks
+			SpawnStyle.rack_look(rack, false).rotation.y = PI
+			ev["sleepers"] = ev.get("sleepers", []) + [rack]
 	var e := h.spawn_enemy("Bulwark", Enums.Variant.NORMAL, ev.slots[ev.awake_i])
 	if e:
 		e.make_sentry(2.5, 1.15)
@@ -184,6 +202,11 @@ static func _racks_tick(h: DungeonEvents, ev: Dictionary) -> void:
 	if ev.woken or h.players_near(ev.at, RACK_WAKE).is_empty():
 		return
 	ev.woken = true
+	for r in ev.get("sleepers", []):
+		r.visible = false
+		EventStage.thud(h, r.position, 1.2, Color(1.0, 0.7, 0.3))
+	if h.is_inside_tree():
+		Sfx.play("iron_burst", ev.at + Vector3(0, 1.5, -2.0), -2.0, 0.85)
 	for i in 3:
 		if i != ev.awake_i:
 			var e := h.spawn_enemy("Bulwark", Enums.Variant.NORMAL, ev.slots[i])
@@ -216,9 +239,13 @@ static func drone_shop() -> Shop:
 
 static func _drone(h: DungeonEvents, ev: Dictionary) -> void:
 	var prop := DungeonEventKit._prop(h, ev.at, "trade with the salvage drone")
-	DungeonEventKit._mesh(prop, DungeonEventKit._ball(0.55, 0.8), Vector3(0, 1.3, 0), EnvMaterials.flat(Color(0.4, 0.5, 0.52)))
-	DungeonEventKit._mesh(prop, DungeonEventKit._cyl(0.08, 0.08, 0.7), Vector3(0, 0.7, 0), EnvMaterials.flat(Color(0.3, 0.34, 0.36)))
-	DungeonEventKit._mesh(prop, DungeonEventKit._ball(0.12), Vector3(0, 1.35, 0.5), DungeonEventKit._glow(Color(0.45, 0.8, 1.0)))   # blue: friendly
+	var drone := ModelLibrary.build(&"repair_drone", Color(0.4, 0.55, 0.6), Enums.Element.WATER)   # step 514: a real one, and its stock
+	drone.position.y = 0.4
+	prop.add_child(drone)
+	EventStage.lab(prop, &"drums", Vector3(-1.6, 0, -0.4), 0.7)
+	EventStage.lab(prop, &"lockers", Vector3(1.6, 0, -0.9), 0.7)
+	EventStage.light(prop, EventStage.AETHER, 1.6, 5.0, 1.8)   # blue: friendly
+	EventStage.solid(prop, 0.6, 1.6)
 	prop.used.connect(func(p): h.shop_requested.emit(ev, p))
 	ev["prop"] = prop
 	ev["shop"] = drone_shop()
@@ -235,7 +262,12 @@ static func _overclock(h: DungeonEvents, ev: Dictionary) -> void:
 		ev.enemies.append(elite)
 	for i in 3:   # cover: low crates round it
 		var a := TAU * i / 3.0 + 0.9
-		var crate := DungeonEventKit._mesh(h, BoxMesh.new(), ev.at + Vector3(cos(a), 0.5, sin(a)) * 3.6 - Vector3(0, 0.5, 0) + Vector3(0, 0.5, 0), EnvMaterials.flat(Color(0.3, 0.34, 0.33)))
-		crate.scale = Vector3(1.6, 1.0, 1.6)
+		# Step 514: cover that is really there (the crates had no collider).
+		var at: Vector3 = ev.at + Vector3(cos(a) * 3.6, 0, sin(a) * 3.6)
+		var wall := EventStage.lab(h, &"barrier", at, 1.0, PI * 0.5 - a)
+		var bulk: Vector3 = wall.mesh.get_aabb().size if wall.mesh else Vector3(1.6, 1.0, 0.5)
+		var body := LevelGeometry.box(h, at + Vector3(0, bulk.y * 0.5, 0), bulk, Color.GRAY)
+		body.rotation.y = PI * 0.5 - a
+		body.get_child(0).visible = false
 	DungeonEventKit._wave(h, ev, "aw_skirmish", ev.at, 5.5, true)
 	ev.text = "An Elite Sentry has been overclocked: its module glows. A squad holds the gallery with it. Take the module down for the cache."
