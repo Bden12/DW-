@@ -26,6 +26,8 @@ var relic_id: StringName = &""
 var chip_slots: int = 0
 ## Socketed chips; null = empty slot. Always chip_slots long.
 var chips: Array = []
+## Step 515: each slot's modifier (SocketMods id; "" = a plain socket). Always chip_slots long.
+var socket_mods: Array = []
 ## Set when a shop sold it to the player: it can be sold or destroyed but never dismantled.
 var bought: bool = false
 ## The player locked it: it can't be sold, dismantled, destroyed or used as forge fodder.
@@ -92,6 +94,16 @@ func grade() -> Enums.Grade:
 func set_chip_slots(n: int) -> void:
 	chip_slots = clampi(n, 0, 6 if implicit == &"overfull" else 5)
 	chips.resize(chip_slots)
+	var had := socket_mods.size()
+	socket_mods.resize(chip_slots)
+	for i in range(had, chip_slots):
+		socket_mods[i] = &""
+
+
+## The chip in a slot as it really works there, its socket's modifier counted (null = empty). Every sum, rule and text
+## about worn chips reads this; `chips` holds the plain ones, which go back to the bag and into saves.
+func worn_chip(slot: int) -> ChipDef:
+	return SocketMods.worn(socket_mods[slot], chips[slot])
 
 
 # --- Numbers ----------------------------------------------------------------------
@@ -124,9 +136,10 @@ func stat_bonus() -> StatBlock:
 				s.set_stat(a.key, s.get_stat(a.key) + a.value)
 			"res":
 				s.resistances[a.key] += a.value
-	for c in chips:
+	for i in chip_slots:
+		var c := worn_chip(i)
 		if c:
-			(c as ChipDef).add_to(s)
+			c.add_to(s)
 	return s
 
 
@@ -143,9 +156,9 @@ func stat_pct() -> StatBlock:
 ## Sum of the values of this piece's chips of one family.
 func chip_sum(f: ChipDef.Family) -> float:
 	var v := 0.0
-	for c in chips:
-		if c and (c as ChipDef).family == f:
-			v += (c as ChipDef).value()
+	for i in chip_slots:
+		if chips[i] and chips[i].family == f:
+			v += worn_chip(i).value()
 	return v
 
 
@@ -159,9 +172,9 @@ func glass_up(stat: String) -> float:
 ## Step 169: the extra damage taken from this piece's glass chips and glass perk.
 func glass_taken() -> float:
 	var v := GlassPerks.down(perk)
-	for c in chips:
-		if c:
-			v += (c as ChipDef).glass_taken()
+	for i in chip_slots:
+		if chips[i] and chips[i].glass:
+			v += worn_chip(i).glass_taken()
 	return v
 
 
@@ -171,26 +184,19 @@ func crit_bonus() -> float:
 	for a in affixes:
 		if a.kind == "crit":
 			v += a.value
-	for c in chips:
-		if c and c.family == ChipDef.Family.KEEN:
-			v += c.value()
-	return v + glass_up("crit")
+	return v + chip_sum(ChipDef.Family.KEEN) + glass_up("crit")
 
 
 func leech() -> float:
-	var v := 0.0
-	for c in chips:
-		if c and c.family == ChipDef.Family.LEECH:
-			v += c.value()
-	return v
+	return chip_sum(ChipDef.Family.LEECH)
 
 
 ## The element this weapon hits with: an Element chip overrides the weapon's own.
 ## Returns [element, damage bonus].
 func hit_element() -> Array:
-	for c in chips:
-		if c and c.family == ChipDef.Family.ELEMENT:
-			return [c.element, c.value()]
+	for i in chip_slots:
+		if chips[i] and chips[i].family == ChipDef.Family.ELEMENT:
+			return [chips[i].element, worn_chip(i).value()]
 	return [weapon.element if is_weapon() else Enums.Element.NEUTRAL, 0.0]
 
 
@@ -384,12 +390,17 @@ func sections(tech: float = -1.0) -> Array:
 		out.append({"title": "Prime effects", "lines": effects})
 	if chip_slots > 0:
 		var fitted: Array[String] = []
-		for c in chips:
-			if c:
-				fitted.append(ChipHelp.effect_line(c))
-		var used := fitted.size()
-		if used < chip_slots:
-			fitted.append("%d empty slot%s" % [chip_slots - used, "" if chip_slots - used == 1 else "s"])
+		var used := chip_count()
+		var bare := 0
+		for i in chip_slots:
+			if socket_mods[i] != &"":
+				fitted.append(ChipHelp.socket_line(self, i))
+			elif chips[i]:
+				fitted.append(ChipHelp.effect_line(chips[i]))
+			else:
+				bare += 1
+		if bare > 0:
+			fitted.append("%d empty slot%s" % [bare, "" if bare == 1 else "s"])
 		out.append({"title": "Chips %d / %d" % [used, chip_slots], "lines": fitted})
 	out.append({"title": "", "lines": ["%s · sells for %d gold" % [roll_line(), sell_price()]]})
 	if is_weapon() and tech >= 0.0:

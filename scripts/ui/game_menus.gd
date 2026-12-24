@@ -1098,9 +1098,10 @@ static func _chip_piece_page(menu: MenuScreen, player: PlayerController) -> Arra
 static func _chip_slot_page(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
 	var out: Array = []
 	for i in g.chip_slots:
-		var c: ChipDef = g.chips[i]
-		out.append({"text": c.display_name() if c else "(empty)", "tag": "SLOT %d" % (i + 1), "icon": "chip",
-			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.tooltip(c) if c else "Empty slot.",
+		var c := g.worn_chip(i)
+		var mod: StringName = g.socket_mods[i]
+		out.append({"text": c.display_name() if c else "(empty)", "tag": "SLOT %d" % (i + 1) + ("" if mod == &"" else "  ·  " + String(Tuning.SOCKET_MODS[mod].name).to_upper()), "icon": "chip",
+			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.socket_note(mod, c) + (ChipHelp.tooltip(c) if c else "Empty slot."),
 			"action": func(): menu.push("Slot %d of %s" % [i + 1, g.display_name()],
 				func(): return _chip_pick_page(menu, player, g, i))})
 	var n := g.chip_count()
@@ -1125,8 +1126,9 @@ static func remove_all_chips(player: PlayerController, g: GearItem) -> int:
 static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearItem, slot: int) -> Array:
 	var inv := player.progress.inventory
 	var out: Array = []
+	var mod: StringName = g.socket_mods[slot]   # step 515: each chip is shown as it would work in this socket
 	if g.chips[slot]:
-		out.append({"text": "Take out %s" % g.chips[slot].display_name(), "icon": "back", "desc": "%s\nBack into the bag, free." % ChipHelp.effect_line(g.chips[slot]),
+		out.append({"text": "Take out %s" % g.chips[slot].display_name(), "icon": "back", "desc": "%s%s\nBack into the bag, free." % [ChipHelp.socket_note(mod, g.chips[slot]), ChipHelp.effect_line(g.worn_chip(slot))],
 			"action": func():
 				inv.add_chip(g.unsocket(slot))
 				player.recompute_stats()
@@ -1138,7 +1140,7 @@ static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearI
 		var id: StringName = c.id()
 		var ok: bool = g.can_socket(c, slot)
 		out.append({"text": c.display_name(), "tag": "x%d" % inv.chip_count(id) if ok else "weapons only", "icon": "chip",
-			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.tooltip(c), "disabled": not ok,
+			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.socket_note(mod, c) + ChipHelp.tooltip(SocketMods.worn(mod, c)), "disabled": not ok,
 			"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
 			"action": func():
 				if not g.can_socket(c, slot):
