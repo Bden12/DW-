@@ -230,6 +230,8 @@ class Part:
             d = shape(p)
             if tuft:
                 w = np.clip(0.62 * broad + 0.38 * fine, 0, 1)
+                if fn:      # hair by hair instead of torn patches
+                    w = 0.4 * w + 0.6 * streaks(p, t, 0.0046, 0.050, 5 + seed)
                 d = d - tuft * (w ** 1.5 * 1.7 - 0.45)
             a = smooth(soft, -soft, d) * alpha
             k = colour(p, n) if callable(colour) else colour

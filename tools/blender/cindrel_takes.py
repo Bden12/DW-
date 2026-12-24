@@ -125,9 +125,12 @@ def brushed_iris(eye, r, gaze, pupil, lid, side):
         body = body * (1 + 0.55 * fibre + 0.10 * grain)[:, None] * (0.98 - 0.20 * v)[:, None]
         c = mix(c, col("3a2220"), smooth(1.14, 0.99, q) * 0.6)
         c = mix(c, body, smooth(1.05, 0.90, q))
-        c = mix(c, col("1d1115"), smooth(1.14, 0.90, np.hypot(u, v * 0.90) / pupil + 0.09 * fibre))
+        c = mix(c, col("1d1115"), smooth(1.14, 0.90, np.hypot(u, v * 0.90) / pupil + 0.05 * fibre))
         hood = lid["top"] - side * lid.get("tilt", 0) * X + lid.get("curve", -0.18) * X ** 2 - Y      # how far below the upper lid
         c = c * (1 - 0.50 * smooth(0.42, 0.0, hood) - 0.10 * smooth(1.1, 0.4, hood))[:, None]
+        if "low" in lid:
+            sill = Y - (lid["low"] - side * lid.get("lowtilt", 0) * X + lid.get("lowcurve", 0.12) * X ** 2)       # how far above the lower lid
+            c = c * (1 - 0.30 * smooth(0.22, 0.0, sill))[:, None]
         c = mix(c, col("2c2026"), smooth(0.89, 1.0, np.hypot(X, Y) + 0.04 * broad) * 0.85)            # into the fur round it
         g = np.hypot((u + 0.27) / 0.23, (v - 0.29) / 0.26) + 0.25 * broad + 0.10 * grain
         c = mix(c, col("f1ebe4"), smooth(1.25, 0.55, g) * 0.92)
@@ -151,6 +154,9 @@ def head(h, P):
         sc.add(q.mirror(), k=0.03)
     for a, b, r, bend in P["crown"]:
         sc.add(lock(a, b, r, bend, n=P.get("fine", 8)), k=0.022)
+    for s, k in P.get("form", []):          # brow ridges, cheekbones: on both sides
+        sc.add(s, k=k)
+        sc.add(s.mirror(), k=k)
     eyes = []
     for s in (1.0, -1.0):
         e = P["eye"]
@@ -165,18 +171,18 @@ def head(h, P):
         sc.add(ear.shape(), k=0.035)
         for dx, ln, up in P.get("fluffs", ((-0.3, 0.42, 0.03), (0.0, 0.52, 0.04), (0.28, 0.38, 0.03))):   # white fluff at the root of each ear
             a = ear.a + ear.x * dx * ear.w + ear.z * 0.018 - ear.y * 0.01
-            fluffs.append(lock(a, a + ear.y * ear.L * ln + ear.z * up - ear.x * dx * ear.w * 0.5, 0.024 * P.get("fluff", 1.0), ear.z * 0.012))
-            sc.add(fluffs[-1], k=0.008)
+            fluffs.append(lock(a, a + ear.y * ear.L * ln + ear.z * up - ear.x * dx * ear.w * P.get("fan", 0.5), 0.024 * P.get("fluff", 1.0), ear.z * 0.012))
+            sc.add(fluffs[-1], k=P.get("fluffk", 0.008))
     for i, e in enumerate(eyes):
         s = 1.0 - 2 * i
         sc.carve(e.ball(0.003), k=0.008)
         u = P["lid"] if s > 0 else P.get("lid2", P["lid"])
-        sc.add(e.lid(u["top"], -s * u.get("tilt", 0), 0.0085, curve=u.get("curve", -0.18)), k=0.006)
+        sc.add(e.lid(u["top"], -s * u.get("tilt", 0), P.get("lidthick", 0.0085), curve=u.get("curve", -0.18)), k=0.006)
         if "low" in u:
             sc.add(e.lid(u["low"], -s * u.get("lowtilt", 0), 0.007, lower=True, curve=u.get("lowcurve", 0.12)), k=0.006)
     # mouth: a cut for the open part, a drawn line for the smile
     M = P["mouth"]
-    line = spline(M["line"], 26)
+    line = spline(M["line"], M.get("n", 26))
 
     def on_face(pt):    # out to the surface, straight at the viewer
         z = np.linspace(-0.45, 0.0, 180)
@@ -184,38 +190,61 @@ def head(h, P):
         d = sc.field(q)
         i = int(np.argmax(d < 0))
         return q[i]
-    drawn = np.array([on_face(q) for q in line])
-    lip = tube(np.column_stack([drawn, np.full(len(drawn), 0.0052)]), 40)
+    if len(line[0]) == 3:         # given in space: settle each point on the skin, so the smile wraps round the muzzle into the cheek
+        drawn = np.array(line)
+        for _ in range(12):
+            d = sc.field(drawn)
+            g = np.stack([sc.field(drawn + o) - sc.field(drawn - o) for o in np.eye(3) * 0.002], axis=1)
+            drawn = drawn - d[:, None] * unit(g) * 0.8
+            if _ < 9:            # and iron out the bumps it settled into
+                drawn[1:-1] = drawn[1:-1] * 0.4 + (drawn[:-2] + drawn[2:]) * 0.3
+    else:
+        drawn = np.array([on_face(q) for q in line])
+    lw = np.full(len(drawn), 0.0052) if "width" not in M else M["width"] * np.sin(np.linspace(0.12, math.pi - 0.12, len(drawn))) ** 0.6 + 0.0008
+    lip = tube(np.column_stack([drawn, lw]), 40)
     if "open" in M:
         for s, k in M["open"]:
             sc.carve(s, k=k)
         for s, k in M.get("inside", []):
             sc.add(s, k=k)
-    sc.carve(tube(np.column_stack([drawn + (0, 0, -0.003), np.full(len(drawn), 0.0055)]), 40), k=0.006)
+    sc.carve(tube(np.column_stack([drawn + (0, 0, -0.003), lw * 1.06]), 40), k=0.006)
+    cleft = None
+    if "cleft" in M:        # the groove from the nose down to the lips
+        a, b = M["cleft"]
+        cleft = tube([(*on_face((0, a + (b - a) * u)), 0.0032) for u in np.linspace(0, 1, 5)], 12)
+        sc.carve(cleft, k=0.006)
 
     nose = np.array(P["nose"][0], float)
     flow = lambda p: unit(p - nose + np.array([0, 0.0, -0.05])) + np.array([0, 0.0, 0.25])   # noqa: E731
-    f = Part("head", sc, P.get("cell", 0.0052), P.get("tris", 9500), coat, flow, rot=rot, at=at, texel=1.5)
+    f = Part("head", sc, P.get("cell", 0.0052), P.get("tris", 9500), coat, flow, rot=rot, at=at, texel=P.get("texel", 1.5))
     f.ears, f.eyes, f.fluffs = ears, eyes, fluffs
 
     # blush, mask, brows
     if "blush" in P:
         c, r = P["blush"]
         for s in (1, -1):
-            f.mark(ball((c[0] * s, c[1], c[2]), r), col("ff9a55"), soft=r * 0.8, alpha=0.5)
+            f.mark(ball((c[0] * s, c[1], c[2]), r), col("ff9a55"), soft=r * 0.8, alpha=P.get("blushed", 0.5))
     masks = []
     for i, e in enumerate(eyes):
         s = 1.0 - 2 * i
         mg = P["mask"]["margin"]
         masks.append(lambda p, e=e, mg=mg: (np.hypot(e.local(p)[0] / (e.r[0] + mg[0]), (e.local(p)[1] - mg[2]) / (e.r[1] + mg[1])) - 1) * (e.r[0] + mg[0])
                      + np.maximum(-0.09 - e.local(p)[2], 0) * 3)
+        if "under" in P["mask"]:         # below the eye only a liner this wide, or the fox turns raccoon
+            u, whole = P["lid"] if s > 0 else P.get("lid2", P["lid"]), masks.pop()
+
+            def liner(p, e=e, u=u, whole=whole, s=s):
+                x, y, _ = e.local(p)
+                X = np.clip(x / e.r[0], -1.1, 1.1)
+                return np.maximum(whole(p), (u["low"] - s * u.get("lowtilt", 0) * X + u.get("lowcurve", 0.12) * X ** 2) * e.r[1] - P["mask"]["under"] - y)
+            masks.append(liner)
         for a, b, ra, rb in P["mask"]["wings"]:
             if P["mask"].get("swept"):       # a stroke that hugs the head, so it never sinks under the fur
                 rows = [(*onto(sc, np.array(a) * (1 - u) * (s, 1, 1) + np.array(b) * u * (s, 1, 1)), ra + (rb - ra) * u) for u in np.linspace(0, 1, 6)]
                 masks.append(tube(rows, 12))
                 continue
             masks.append(limb((a[0] * s, *a[1:]), (b[0] * s, *b[1:]), ra, rb))
-    f.mark(union(masks, 0.025), soot, tuft=P["mask"].get("tuft", 0.022))
+    f.mark(union(masks, 0.025), soot, tuft=P["mask"].get("tuft", 0.022), fine="under" in P["mask"])
     for a, b, ra, rb in P.get("brows", []):
         for s in (1, -1):
             f.mark(limb((a[0] * s, *a[1:]), (b[0] * s, *b[1:]), ra, rb), P.get("browcol", CREAM), tuft=0.002)
@@ -227,11 +256,17 @@ def head(h, P):
         for s in (1, -1):
             f.mark(ball((c[0] * s, c[1], c[2]), r), EMBER, soft=0.002)
 
+    locks = [lock(a, b, r, bend) for a, b, r, bend in P["crown"]]
+
+    def hair(p):
+        return np.min([q(p) for q in locks], axis=0)
+
     # ears: black outside and rim, ember inside, white fluff
     for ear in ears:
         def back(p, ear=ear):
             x, u, z = ear.local(p)
-            return np.maximum(np.maximum(-(u - P.get("earline", 0.12)) * ear.L, (np.abs(x) - 1.12) * ear.w), np.abs(z) - 0.045)
+            d = np.maximum(np.maximum(-(u - P.get("earline", 0.12)) * ear.L, (np.abs(x) - 1.12) * ear.w), np.abs(z) - 0.045)
+            return np.maximum(d, ear.shape()(p) - 0.025 + 1.5 * np.maximum(0.03 - hair(p), 0)) if P.get("whitefluff") else d
 
         def inside(p, ear=ear):
             x, u, z = ear.local(p)
@@ -264,6 +299,8 @@ def head(h, P):
         for t in M.get("teeth", []):
             f.mark(t, col("fffdf6"))
     f.mark(lip, col("2a1c22"), soft=0.0015)
+    if cleft is not None:
+        f.mark(cleft, col("4a3a40"), soft=0.002)
     h.add(f)
 
     for i, e in enumerate(eyes):
@@ -280,6 +317,10 @@ def head(h, P):
     b = Sculpt()
     b.add(blob(c, r))
     b.add(blob((c[0], c[1] - r[1] * 0.45, c[2] + 0.004), (r[0] * 0.55, r[1] * 0.75, r[2] * 0.8)), k=0.01)
+    if P.get("nostrils"):
+        q = blob((c[0] + r[0] * 0.52, c[1] - r[1] * 0.18, c[2] - r[2] * 0.75), (r[0] * 0.20, r[1] * 0.26, r[2] * 0.5), (0, 0, 25))
+        b.carve(q, k=0.004)
+        b.carve(q.mirror(), k=0.004)
 
     def shiny(p, n, c=c, r=r):
         k = np.hypot((p[:, 0] - c[0]) / (r[0] * 0.5), (p[:, 1] - c[1] - r[1] * 0.45) / (r[1] * 0.28))
@@ -289,7 +330,7 @@ def head(h, P):
         b = Sculpt()
         for a, t, r in M["fang"]:
             b.add(limb(a, t, r, r * 0.2), k=0.002)
-        h.add(Part("fang", b, 0.0025, 200, col("fffdf4"), mat="eyes", rot=rot, at=at, streak=0, shade=False))
+        h.add(Part("fang", b, 0.0025, 200, P.get("ivory", col("fffdf4")), mat="eyes", rot=rot, at=at, streak=0, shade=False))
 
 
 # --- body -------------------------------------------------------------------------------------------

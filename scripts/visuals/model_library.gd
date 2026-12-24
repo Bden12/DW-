@@ -185,6 +185,8 @@ func _dress_skinned(art: Node, joints: Dictionary) -> void:
 		old.free()
 	model.skin = SkinRig.fit(model, art, joints)
 	for mi: MeshInstance3D in model.skin.skeleton.find_children("*", "MeshInstance3D", true, false):
+		for s in mi.mesh.get_surface_count():
+			_finish(mi.mesh.surface_get_material(s) as StandardMaterial3D)
 		_skin(mi)
 		var what := String(mi.name).get_slice("__", 1)
 		if what in ["eyes", "lids", "core", "flame"]:
@@ -192,6 +194,18 @@ func _dress_skinned(art: Node, joints: Dictionary) -> void:
 		if what == "flame":
 			mi.set_surface_override_material(0, _flame_mat(mi.mesh.surface_get_material(0)))
 	art.free()
+
+
+## What a glb cannot carry: fur that catches the light round its edge, and a wet film over the eyes and nose.
+static func _finish(m: StandardMaterial3D) -> void:
+	if m and m.resource_name == "fox_fur":
+		m.rim_enabled = true
+		m.rim = 0.35
+		m.rim_tint = 0.6
+	elif m and m.resource_name == "fox_eyes":
+		m.clearcoat_enabled = true
+		m.clearcoat = 0.7
+		m.clearcoat_roughness = 0.12
 
 
 static var _flame: ShaderMaterial
