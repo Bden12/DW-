@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The sound tracks of the evolution films (step 502): music and effects mixed to the picture.
 
-    python3 tools/audio/evolution_score.py [hunt] [mountain] [battery] [--out DIR]
+    python3 tools/audio/evolution_score.py [hunt] [mountain] [battery] [wick] [--out DIR]
 
 Writes assets/audio/cinematics/<film>_score.ogg (the Music volume) and <film>_fx.ogg (the Effects volume), stereo, 48 kHz.
 The times come from the films themselves: every `const NAME := 1.23` in scripts/cinematics/evolution_<film>.gd, so move a beat
@@ -603,6 +603,142 @@ def battery(b):
     return m.master(-23.6), f.master(-25.0)
 
 
+# ---------------------------------------------------------------- the Wick: D minor in three, bells and voices, then D major
+
+def gust(secs, f0=1800, f1=220):
+    """A breath of wind that puts a flame out: bright, then low, then nothing."""
+    n = int(secs * SR)
+    k = np.linspace(0, 1, n)
+    x = svf(RNG.standard_normal(n), f0 * (f1 / f0) ** (k ** 0.6), 1.1)
+    return norm(x) * np.sin(np.pi * k ** 0.32) ** 1.4
+
+
+def scratch(secs):
+    """A claw writing on the air: a hiss in strokes, one for each line of a letter."""
+    n = int(secs * SR)
+    t = tt(n)
+    x = bp(RNG.standard_normal(n), 2200, 6500)
+    return norm(x * (0.15 + np.abs(np.sin(np.pi * 9.5 * t + 1.2 * np.sin(2 * np.pi * 1.7 * t))) ** 3)) * shape(n, 0.05, 0.1)
+
+
+def wick(b):
+    m, f = Track(b["END"]), Track(b["END"])
+    write, wrote, rings, feed, snuff = b["WRITE"], b["WROTE"], b["RINGS"], b["FEED"], b["SNUFF"]
+    spark, catch, hit, eyes, step = b["SPARK"], b["CATCH"], b["HIT"], b["EYES"], b["STEP"]
+    lift, cast, pillars, name = b["RAISE"], b["CAST"], b["PILLARS"], b["NAME"]
+    m.held = f.held = (snuff + 0.35, catch - 0.05)
+    opening(m, f, b)
+    # It writes: a bell for every letter, over a low figure in three.
+    turn = wrote - write
+    hiss = scratch(turn)
+    k = tt(len(hiss)) / turn
+    pan = (np.sin(k * 2 * np.pi) * -0.7 + 1) * np.pi / 4      # up the left side, down the right
+    f.put(np.stack([hiss * np.cos(pan), hiss * np.sin(pan)], 1), write, 0.26, wet=0.3)
+    f.put(fire(turn + 0.2, 0.1, 0.3), write, 0.07)
+    f.put(sfx("flash_ignite", 0, 1.1), write, 0.35, 0.0, 0.4)
+    tune = (74, 77, 81, 80, 77, 74, 76, 82, 81, 77, 76, 73)
+    for i, note in enumerate(tune):
+        at = write + turn * i / len(tune)
+        m.put(bell(note, 1.6), at, 0.10 + 0.006 * i, -0.6 * np.sin(2 * np.pi * i / len(tune)), 0.6)
+    m.put(drone(38, feed - write + 0.6, 0.4, 0.5), write, 0.34)
+    q = (feed - write) / 15                                    # five bars of three to the fire
+    for i in range(15):
+        at, g = write + i * q, i / 15
+        note = (38, 45, 50, 38, 46, 50, 41, 48, 53, 43, 50, 55, 45, 49, 57)[i]
+        m.put(pluck(note, 0.4, 1200 + 1800 * g), at, 0.40 + 0.18 * g, 0.2 * (-1) ** i, 0.25)
+        if i % 3 == 0:
+            m.put(drum(56, 0.35, 0.4, 1.0), at, 0.34 + 0.3 * g, 0.0, 0.3)
+    m.put(choir([62, 65, 69], turn, 0.9, 0.4), write, 0.16, wet=0.7)
+    # The others answer: each ring a chord of voices higher than the last.
+    for i, at in enumerate(rings):
+        ch = ([50, 57, 65], [53, 62, 69], [57, 64, 73])[i]
+        m.put(choir(ch, feed + 0.7 - at, 0.05, 0.4), at, 0.26 + 0.05 * i, (-0.3, 0.3, 0.0)[i], 0.7)
+        m.put(bell((86, 89, 93)[i], 2.0), at, 0.14, (-0.4, 0.4, 0.0)[i], 0.6)
+        m.put(drum(48, 0.5, 0.5, 1.2), at, 0.50 + 0.08 * i, 0.0, 0.35)
+        f.put(sfx("spell_quick", i, 0.6 + 0.08 * i), at, 0.38, (-0.4, 0.4, 0.0)[i], 0.45)
+        f.put(sfx("flash_ignite", i + 1, 0.75), at, 0.36, (0.4, -0.4, 0.0)[i], 0.45)
+    # Everything into the fire: it climbs, burns, and is cut off.
+    burn = snuff - feed
+    m.put(riser(0.75, 260, 5200, 62), feed, 0.32)
+    m.put(strings([50, 57, 62, 65, 69], burn, 0.3, 0.03, (700, 4200), 0.25), feed, 0.80, wet=0.4)
+    m.put(choir([62, 65, 69, 74], burn - 0.7, 0.05, 0.04), feed + 0.72, 0.85, wet=0.6)
+    m.put(brass([38, 45, 50, 57], burn - 0.7, 0.04, 0.05, 2600), feed + 0.72, 0.36, wet=0.35)
+    m.put(boom(2.0, 46), feed + 0.75, 0.6, wet=0.4)
+    f.put(sfx("spell_flare", 0, 0.6), feed + 0.1, 0.55, 0.0, 0.4)
+    f.put(sfx("flash_blast", 0, 0.7), feed + 0.72, 0.65, 0.0, 0.4)
+    f.put(fire(burn, 0.5, 0.03), feed, 0.5)
+    f.put(rumble(burn, 0.6, 0.04), feed, 0.26)
+    # Out. One long breath, then the thread: a single high string and a drop of a bell.
+    wind = gust(0.75)
+    k = np.linspace(0, 1, len(wind))
+    pan = (0.8 - 1.7 * k + 1) * np.pi / 4     # the way the sparks fly
+    f.put(np.stack([wind * np.cos(pan), wind * np.sin(pan)], 1), snuff - 0.12, 0.95, wet=0.35)
+    f.put(sfx("whoosh_heavy", 0, 0.7), snuff - 0.1, 0.45, -0.2, 0.3)
+    m.put(strings([86], catch - snuff - 0.2, 0.9, 0.3, (900, 2400)), snuff + 0.45, 0.07, wet=0.1)
+    f.put(heart(1.3), snuff + 0.75, 0.5, 0.0, 0.05)
+    m.put(bell(93, 1.6), spark, 0.13, 0.25, 0.4)
+    m.put(bell(88, 1.4), spark + 0.35, 0.09, 0.1, 0.4)
+    # The top takes, and the flame runs down: a fuse, a scale that falls with it.
+    run = hit - catch
+    f.put(sfx("flash_ignite", 2, 1.0), catch, 0.65, 0.05, 0.4)
+    f.put(fuse(run, 0.02, 0.03), catch, 0.5, wet=0.2)
+    f.put(whistle(run, 1500, 240), catch, 0.18, 0.0, 0.2)
+    f.put(fire(run, 0.1, 0.05), catch, 0.22)
+    for i, note in enumerate((93, 89, 86, 82, 81, 77, 74, 70, 69, 65, 62, 58)):
+        m.put(bell(note, 0.9), catch + run * (i / 12) ** 0.72, 0.13 + 0.012 * i, 0.3 * (-1) ** i, 0.4)
+    m.put(riser(run, 200, 6200), catch, 0.34)
+    # Alight.
+    m.put(boom(3.6, 38), hit, 1.05, wet=0.4)
+    m.put(drum(44, 0.8, 0.8, 2.0), hit, 0.85)
+    m.put(choir([50, 57, 62, 65], 1.6, 0.03, 1.2), hit, 0.50, wet=0.7)
+    f.put(sfx("flash_blast", 1, 0.55), hit, 1.0, 0.0, 0.4)
+    f.put(sfx("core_blast", 0, 0.65), hit, 0.75, 0.0, 0.4)
+    f.put(fire(step - hit + 0.4, 0.02, 0.9), hit, 0.24)
+    # In the smoke: a low pulse; the eyes come with the first letters of its tune, an octave down.
+    m.put(drone(26, step - hit, 0.5, 0.5), hit + 0.3, 0.42)
+    m.put(strings([38, 45, 53], step - eyes + 0.7, 0.4, 0.3, (400, 1000)), eyes - 0.45, 0.30, wet=0.5)
+    for at in (eyes - 0.4, eyes, eyes + 0.4):
+        m.put(drum(50, 0.4, 0.5, 1.0), at, 0.42, 0.0, 0.3)
+    m.put(bell(62, 2.2), eyes, 0.24, -0.15, 0.6)
+    m.put(bell(65, 2.2), eyes + 0.1, 0.20, 0.15, 0.6)
+    m.put(brass([26, 38, 45], step - eyes + 0.1, 0.05, 0.25, 1500), eyes, 0.40, wet=0.45)
+    # It draws the smoke in, and the staff goes up; the ring writes itself, the whole tune at a run.
+    f.put(suck(gust(0.7, 1500, 260)), step - 0.05, 0.55, 0.0, 0.3)
+    f.put(sfx("swing_staff", 0, 0.7), lift, 0.45, 0.2, 0.35)
+    turn = cast - 0.1 - lift
+    f.put(scratch(turn), lift, 0.22, 0.1, 0.35)
+    f.put(sfx("flash_ignite", 3, 0.9), lift, 0.38, -0.1, 0.4)
+    for i, note in enumerate(tune):
+        m.put(bell(note, 1.2), lift + turn * i / len(tune), 0.12 + 0.008 * i, 0.5 * np.sin(2 * np.pi * i / len(tune)), 0.5)
+    m.put(strings([38, 50, 57, 62, 65], lift - step + 0.1, 0.2, 0.15, (700, 1500)), step, 0.36, wet=0.45)
+    m.put(strings([45, 57, 61, 64, 69, 73], cast - lift - 0.03, 0.1, 0.03, (1000, 4000), 0.4), lift, 0.48, wet=0.4)
+    m.put(choir([57, 61, 64, 69], cast - lift - 0.03, 0.2, 0.03), lift, 0.36, wet=0.6)
+    m.put(riser(cast - lift, 280, 5800), lift, 0.24)
+    # Down: the staff on the stone, and the alley takes, pair after pair, toward you.
+    m.put(boom(2.8, 42), cast, 0.95, wet=0.4)
+    m.put(drum(46, 0.7, 0.8, 1.6), cast, 0.8)
+    f.put(sfx("hit_staff", 0, 0.6), cast, 0.8, 0.0, 0.4)
+    f.put(sfx("slam_heavy", 0, 0.8), cast, 0.75, 0.0, 0.4)
+    f.put(sfx("bell_hit", 0, 0.8), cast, 0.30, 0.0, 0.5)
+    for i, at in enumerate(pillars):
+        g = 0.42 + 0.09 * i
+        f.put(sfx("flash_blast", i % 3, 0.8 + 0.04 * i), at, g, -0.25 - 0.13 * i, 0.35)
+        f.put(sfx("spell_flare", i % 3, 0.75), at + 0.02, g, 0.25 + 0.13 * i, 0.35)
+        m.put(drum(58 - 2 * i, 0.4, 0.7, 1.0), at, 0.36 + 0.07 * i, 0.15 * (-1) ** i)
+        m.put(brass([38 + (0, 3, 7, 10, 11)[i], 50 + (0, 3, 7, 10, 11)[i]], name - at, 0.02, 0.06, 1600 + 300 * i), at, 0.24, 0.3 * (-1) ** i, 0.35)
+    # The name: D major with the open second in it, and the tune once more on top.
+    left = b["END"] - name
+    m.put(boom(3.2, 38), name, 0.8, wet=0.35)
+    m.put(brass([26, 38, 45, 50, 54, 57], left, 0.03, 1.2, 2700), name, 0.56, wet=0.45)
+    m.put(strings([38, 50, 57, 62, 64, 66, 69], left, 0.05, 1.3, (3000, 1500)), name, 0.46, wet=0.5)
+    m.put(choir([57, 62, 66, 69, 74], left, 0.08, 1.3), name, 0.56, wet=0.65)
+    for i, note in enumerate((74, 78, 81, 85, 88, 86)):
+        m.put(bell(note, 2.4), name + 0.35 + 0.16 * i, 0.15, 0.4 * (-1) ** i, 0.6)
+    f.put(fire(left, 0.05, 1.0), name, 0.30)
+    f.put(sfx("flash_blast", 2, 0.7), name, 0.5, 0.0, 0.4)
+    return m.master(-23.6), f.master(-25.0)
+
+
 def main(argv):
     out = OUT
     if "--out" in argv:
@@ -610,8 +746,8 @@ def main(argv):
         out = argv[i + 1]
         del argv[i:i + 2]
     os.makedirs(out, exist_ok=True)
-    for film in argv or ["hunt", "mountain", "battery"]:
-        for part, x in zip(("score", "fx"), {"hunt": hunt, "mountain": mountain, "battery": battery}[film](beats(film))):
+    for film in argv or ["hunt", "mountain", "battery", "wick"]:
+        for part, x in zip(("score", "fx"), {"hunt": hunt, "mountain": mountain, "battery": battery, "wick": wick}[film](beats(film))):
             path = os.path.join(out, "%s_%s.ogg" % (film, part))
             sf.write(path, x, SR, format="OGG", subtype="VORBIS")
             print("%-16s %.1fs  peak %.2f  rms %.1f dB  %d KB" % (os.path.basename(path), len(x) / SR, np.abs(x).max(),

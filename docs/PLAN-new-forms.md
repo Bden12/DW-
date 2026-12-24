@@ -180,7 +180,7 @@ A new form is missed wherever a list is typed out. Prefer `SliceContent.FORM_IDS
 - **Looks:** `ModelLibrary` (`IDS`, a rig function, `WEAPON_SCALE`), `build_creatures.py`, `hitbox_audit.gd`, `anim_sheet.gd`, `model_sheet.gd`, `coat_sheet.gd`.
 - **Balance tools:** `build_stages.gd`, `build_table.gd`, `build_dump.gd`, `power_table.gd`, `fault_ceiling`.
 - **Tests:** `test_step399` (Pyrefang and Magmaul still split every family; Flarelock shares), `test_evolution`, `test_step350`, `test_step8`, `test_compendium`.
-- **The evolution film:** one scene per form (GDD 21 "The evolution films"); Flarelock's is `EvolutionBattery`. Ashveil needs its own in A4, and a name in `EvolutionSequence.film_of` and `seconds`.
+- **The evolution film:** one scene per form (GDD 21 "The evolution films"); Flarelock's is `EvolutionBattery`. Ashveil's is `EvolutionWick` (step 541): made and wired in, nobody sees it until A4 opens the branch.
 
 Saves need no new field: `form_id`, trees, traits and ascendancy are already kept by form id. An evolved save has no way back to Cindrel, so "no re-pick"
 needs no code, only a test.
@@ -205,7 +205,7 @@ needs no code, only a test.
 | A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | **done** (step 538) |
 | A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | **done** (step 539) |
 | A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | - | **done** (step 521); SP5 and SP6 check their grips |
-| A4 | **Open the branch**, as F4 (four rows at the shrine), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
+| A4 | **Open the branch**, as F4 (four rows at the shrine; its film is made, step 541), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
 | A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | open |
 
 F0 can start now; SP1 is built (step 509). The SP rows don't wait for Flarelock, and the armor plan's row CB1 that SP2 and SP3 waited for is on `main` (step 507).

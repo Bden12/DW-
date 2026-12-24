@@ -509,6 +509,25 @@ func dust(at: Vector3, amount: int, speed: float, color := Color(0.11, 0.095, 0.
 	p.emitting = true
 
 
+## Smoke that hangs, in a box (half sizes) round `at`; `size` across a puff.
+func smoke_bank(at: Vector3, box: Vector3, amount: int, color: Color, parent: Node3D = null, size := 2.6) -> GPUParticles3D:
+	var p := GroundFx._particles(amount, 2.6, size, false)
+	var pm: ParticleProcessMaterial = p.process_material
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = box
+	pm.direction = Vector3.UP
+	pm.spread = 60.0
+	pm.initial_velocity_min = 0.1
+	pm.initial_velocity_max = 0.45
+	pm.gravity = Vector3(0, 0.12, 0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.4
+	pm.scale_curve = GroundFx._curve(0.6, 1.0)
+	pm.color_ramp = GroundFx._ramp([Color(color, 0.0), Color(color, 0.34), Color(color, 0.24), Color(color, 0.0)])
+	p.explosiveness = 0.0
+	return _add(p, at, parent)
+
+
 ## A lump of rock: a ball pushed in and out, with flat faces.
 func boulder() -> ArrayMesh:
 	var st := SurfaceTool.new()

@@ -46,6 +46,7 @@ static func seconds(form_id: StringName) -> float:
 	match form_id:
 		&"magmaul": return EvolutionMountain.END
 		&"flarelock": return EvolutionBattery.END
+		&"ashveil": return EvolutionWick.END
 	return EvolutionHunt.END
 
 
@@ -54,6 +55,7 @@ static func film_of(form_id: StringName) -> EvolutionStage:
 	match form_id:
 		&"magmaul": return EvolutionMountain.new()
 		&"flarelock": return EvolutionBattery.new()
+		&"ashveil": return EvolutionWick.new()
 	return EvolutionHunt.new()
 
 
