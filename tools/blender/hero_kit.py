@@ -577,14 +577,14 @@ class Hero:
         bsdf = nt.nodes.get("Principled BSDF")
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.image = ims["coat"]
-        bsdf.inputs["Roughness"].default_value = {"fur": 0.82, "eyes": 0.12, "glow": 0.8}[kind]
+        bsdf.inputs["Roughness"].default_value = {"fur": 0.82, "eyes": 0.42, "glow": 0.8}[kind]
         if kind == "glow":
             bsdf.inputs["Base Color"].default_value = (0.02, 0.01, 0.005, 1)
         else:
             nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
         if kind != "fur":
             nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
-            bsdf.inputs["Emission Strength"].default_value = {"eyes": 0.22, "glow": 1.25}[kind]
+            bsdf.inputs["Emission Strength"].default_value = {"eyes": 0.05, "glow": 1.25}[kind]
         else:
             nn = nt.nodes.new("ShaderNodeTexImage")
             nn.image = ims["fur_n"]

@@ -13,7 +13,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hero_kit import Ear, Eye, Hero, Part, col, flat, lock, mix, ramp, smooth, spline, streaks, tube, unit  # noqa: E402
+from hero_kit import Ear, Eye, Hero, Part, col, flat, lock, mix, ramp, smooth, spline, streaks, tube, unit, vnoise  # noqa: E402
 from kit import Sculpt, ball, blob, limb, rbox  # noqa: E402
 
 WHITE, CREAM, LILAC = col("d9d1c7"), col("ece0cc"), col("b5aec0")
@@ -104,6 +104,35 @@ def iris(eye, r, gaze=(0.0, 0.0), pupil=0.5, lidline=1.0, glint=(0.30, 0.38)):
         g2 = np.hypot((u - 0.34) / 0.13, (v + 0.42) / 0.14)
         c = mix(c, np.ones(3), smooth(1.1, 0.9, g1))
         return mix(c, col("fff3d8"), smooth(1.15, 0.8, g2) * 0.9)
+    return fn
+
+
+def brushed_iris(eye, r, gaze, pupil, lid, side):
+    """The final fox's eye, painted like its coat (the owner: the first ones looked like a picture stuck on): brushed fibres in muted
+    amber, soft edges, the brow's shade across the top, an off-white that darkens into the fur, and one small soft highlight."""
+    def fn(p, n):
+        x, y, _ = eye.local(p)
+        X, Y = x / eye.r[0], y / eye.r[1]
+        grain = vnoise(p / 0.006 + 9.0, 21) - 0.5
+        broad = vnoise(p / 0.02 + 5.0, 22) - 0.5
+        c = np.tile(col("ddd0c2"), (len(p), 1)) * (1 + 0.10 * broad + 0.05 * grain)[:, None]
+        u, v = (x - gaze[0]) / r, (y - gaze[1]) / (r * 1.12)
+        a = np.arctan2(v, u)
+        q = np.hypot(u, v) + 0.035 * broad
+        ring = np.stack([np.cos(a), np.sin(a)], axis=1)
+        fibre = 0.6 * vnoise(np.column_stack([ring * 7.0, q * 1.3]) + 30.0, 23) + 0.4 * vnoise(np.column_stack([ring * 17.0, q * 2.2]) + 30.0, 24) - 0.5
+        body = ramp(np.clip(q + 0.16 * fibre, 0, 1), [(0.0, col("e3a848")), (0.52, col("eaae4c")), (0.72, col("db8226")), (0.88, col("a84a15")), (1.0, col("4d2012"))])
+        body = body * (1 + 0.55 * fibre + 0.10 * grain)[:, None] * (0.98 - 0.20 * v)[:, None]
+        c = mix(c, col("3a2220"), smooth(1.14, 0.99, q) * 0.6)
+        c = mix(c, body, smooth(1.05, 0.90, q))
+        c = mix(c, col("1d1115"), smooth(1.14, 0.90, np.hypot(u, v * 0.90) / pupil + 0.09 * fibre))
+        hood = lid["top"] - side * lid.get("tilt", 0) * X + lid.get("curve", -0.18) * X ** 2 - Y      # how far below the upper lid
+        c = c * (1 - 0.50 * smooth(0.42, 0.0, hood) - 0.10 * smooth(1.1, 0.4, hood))[:, None]
+        c = mix(c, col("2c2026"), smooth(0.89, 1.0, np.hypot(X, Y) + 0.04 * broad) * 0.85)            # into the fur round it
+        g = np.hypot((u + 0.27) / 0.23, (v - 0.29) / 0.26) + 0.25 * broad + 0.10 * grain
+        c = mix(c, col("f1ebe4"), smooth(1.25, 0.55, g) * 0.92)
+        g2 = np.hypot((u - 0.34) / 0.30, (v + 0.46) / 0.17) + 0.3 * broad
+        return np.clip(mix(c, col("f3c274"), smooth(1.3, 0.3, g2) * 0.38), 0, 1)
     return fn
 
 
@@ -243,7 +272,10 @@ def head(h, P):
         g = q.get("gaze", (0, 0))
         b = Sculpt()
         b.add(e.ball())
-        h.add(Part("eye", b, 0.0055, P.get("eyetris", 620), iris(e, q["iris"], (g[0] - s * q.get("cross", 0.0), g[1]), q.get("pupil", 0.5)), mat="eyes", rot=rot, at=at, streak=0, texel=2.4, shade=False))
+        look = (g[0] - s * q.get("cross", 0.0), g[1])
+        lid = P["lid"] if s > 0 else P.get("lid2", P["lid"])
+        paint = brushed_iris(e, q["iris"], look, q.get("pupil", 0.5), lid, s) if q.get("brushed") else iris(e, q["iris"], look, q.get("pupil", 0.5))
+        h.add(Part("eye", b, 0.0055, P.get("eyetris", 620), paint, mat="eyes", rot=rot, at=at, streak=0, texel=2.4, shade=False))
     c, r = P["nose"]
     b = Sculpt()
     b.add(blob(c, r))
