@@ -43,8 +43,8 @@ func test_a_walker_hit_by_a_ward_keeps_going_with_another_close_behind() -> void
 		ward += DT
 		if ward >= 0.3:
 			ward = 0.0
-			front.hp -= 0.01
-			back.hp -= 0.01
+			for e: Enemy in [front, back]:
+				e.receive({"damage": 1, "crit": false, "blocked": false, "ward": true}, null)
 		for pair in [[front, back], [back, front]]:
 			var e: Enemy = pair[0]
 			_step(e)

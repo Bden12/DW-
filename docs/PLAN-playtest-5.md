@@ -35,10 +35,10 @@ never both.
 | "Pells walking animation is a little awkward and needs that smoothing we applied to our main character" | T | done, step 498 |
 | "The rabbit attack is a bit hard to parry … it winds up and then the hit lands immediately" | T | done, step 498 |
 | "Launching the game … says not responding for a long time. You suggested a loading screen too" | L | done, step 497: loading screen; longest frozen frame at launch: headless 7.7 s → 0.7 s; software Vulkan about 12 s → 3.5-5.0 s (the first draw of the valley). Total launch time is no shorter. Owner to judge on Windows |
-| "The forge sign is blocked by its chimney a bit" | S | open |
-| "First siege event enemies from the far west kind of sometimes stop going towards the tower" | G | open |
-| "After you clear and need to attack the rotbloom in the siege event it should tell you like go attack it" | G | open |
-| "Drowned spire text is half cut off by the portal to the dungeon and needs to appear in front of it" | S | open |
+| "The forge sign is blocked by its chimney a bit" | S | done, step 499 |
+| "First siege event enemies from the far west kind of sometimes stop going towards the tower" | G | done, step 500: wards no longer pull walkers off their lanes; one left alone for 2 s returns; stuck ones step round. A few more leaks (GDD 19) |
+| "After you clear and need to attack the rotbloom in the siege event it should tell you like go attack it" | G | done, step 500: banner, a line that stays, an edge marker with distance and a map pin, in each region's words |
+| "Drowned spire text is half cut off by the portal to the dungeon and needs to appear in front of it" | S | done, step 499 |
 | "I beat the spire leviathan with the twinblades at 311 tech. Im not sure if they gain tech faster" | X | done (step 501) |
 
 ## Batch 1

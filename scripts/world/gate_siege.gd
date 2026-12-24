@@ -195,6 +195,9 @@ func map_marks() -> Array:
 	for i in maws.size():
 		out.append({"kind": "maw", "at": _on_map(maws[i]), "heart": state == State.HEART and i == heart_maw()})
 	out.append({"kind": "wardheart", "at": _on_map(heart), "hit": clampf(_flash / 0.6, 0.0, 1.0)})
+	var h := target_heart()
+	if h != null:
+		out.append({"kind": "target", "at": _on_map(maws[heart_maw()])})
 	return out
 
 
@@ -568,6 +571,26 @@ func heart_name() -> String:
 	if core():
 		return "THE DOOR CORE"
 	return "THE BLIGHTHEART" if blight() else "THE ROTBLOOM HEART"
+
+
+## Step 500: the last stage's order, in each region's words: the banner when the heart rises, and the line that stays.
+func order_banner() -> String:
+	if core():
+		return "ATTACK THE DOOR CORE"
+	return "ATTACK THE BLIGHTHEART" if blight() else "ATTACK THE ROTBLOOM"
+
+
+func order_text() -> String:
+	if core():
+		return "Attack the Door Core: break its capacitors, then strike the core"
+	if blight():
+		return "Attack the Blightheart: burst its venom sacs, then strike its heart"
+	return "Attack the Rotbloom: break its spore sacs, then strike its heart"
+
+
+## The heart to go and hit, while it stands.
+func target_heart() -> RotHeart:
+	return rot_heart if state == State.HEART and is_instance_valid(rot_heart) and not rot_heart.is_dead() else null
 
 
 func heart_maw() -> int:
@@ -1644,8 +1667,9 @@ func next_wave_text() -> String:
 			return ""
 		if rot_heart.is_open():
 			return ("IT IS ROOTED  ·  STRIKE NOW" if rot_heart.is_rooted else "IT IS OPEN  ·  STRIKE NOW")
-		return "PHASE %d  ·  BREAK THE %d SPORE SAC%s  ·  FILL ITS BREAK GAUGE" % [rot_heart.phase,
-			rot_heart.sacs_left(), "" if rot_heart.sacs_left() == 1 else "S"]
+		var part := "CAPACITOR" if core() else ("VENOM SAC" if blight() else "SPORE SAC")
+		return "PHASE %d  ·  BREAK THE %d %s%s  ·  FILL ITS BREAK GAUGE" % [rot_heart.phase,
+			rot_heart.sacs_left(), part, "" if rot_heart.sacs_left() == 1 else "S"]
 	var n := wave + 1 if state == State.BREATHER else wave + 1
 	if n > total_waves():
 		return ""

@@ -87,6 +87,9 @@ var _grade_row: HBoxContainer      # step 295: the laser run grade banner's mark
 var _grade_t := 0.0
 var _siege_box: VBoxContainer
 var _siege_title: Label
+var _order_row: HBoxContainer      # step 500: "Attack the Rotbloom: ..." for the whole last stage
+var _order: Label
+var _heart_marker: HeartMarker
 var _siege_bar: Bar
 var _siege_next: Label
 var _siege_offer: Label
@@ -523,6 +526,18 @@ func _build_siege() -> void:
 	add_child(_siege_box)
 	_siege_title = UiStyle.label(_siege_box, "", 18, UiStyle.TEXT, UiStyle.font(0.45, 5), 6)
 	_siege_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_order_row = HBoxContainer.new()
+	_order_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_order_row.add_theme_constant_override("separation", 8)
+	_order_row.visible = false
+	_siege_box.add_child(_order_row)
+	_order_row.add_child(UiIcon.make("enemy", UiStyle.danger(), 30.0))
+	_order = UiStyle.label(_order_row, "", 17, UiStyle.danger(), UiStyle.font(0.5, 1), 7)
+	_order.custom_minimum_size.x = 600.0   # the panel's own width: it wraps, never widens over the vitals
+	_order.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_order.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_heart_marker = HeartMarker.new()
+	add_child(_heart_marker)
 	# The Wardheart's bar is blue (friendly, art README §2); its percent is written too.
 	_siege_bar = Bar.new()
 	_siege_bar.fill = Color(0.3, 0.65, 1.0)
@@ -553,8 +568,13 @@ func _build_siege() -> void:
 func _update_siege() -> void:
 	var on := is_instance_valid(siege) and siege.active()
 	_siege_box.visible = on
+	var target: RotHeart = siege.target_heart() if on else null
+	_heart_marker.point_at(null if minimap.expanded else target, player)
+	_order_row.visible = target != null
 	if not on:
 		return
+	if target != null:
+		_order.text = siege.order_text()
 	_siege_bar.set_value(siege.heart_hp, GateSiege.HEART_MAX)
 	_siege_title.text = "%s   ·   WARDHEART %d%%   ·   SAP %d" % [
 		siege.status_text(), roundi(siege.heart_fraction() * 100.0), siege.sap]
@@ -567,6 +587,72 @@ func _update_siege() -> void:
 	if h:
 		_heart_bar.set_value(h.hp, h.max_hp)
 		_heart_break.set_value(h.break_gauge, h.break_max)
+
+
+## Step 500: where the thing to attack is, while it is off the screen or far off: its skull and the distance, held at
+## the screen's edge with an arrow toward it.
+class HeartMarker:
+	extends Control
+	const FAR := 16.0                       # m: nearer than this and on screen, it speaks for itself
+	const INSET := Vector4(90, 230, 90, 170)   # left, top, right, bottom: clear of the bars and the siege panel
+	var _dir := Vector2.RIGHT
+	var _icon: UiIcon
+	var _dist: Label
+
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+		_icon = UiIcon.make("enemy", UiStyle.danger(), 40.0)
+		_icon.position = Vector2(-20, -20)
+		add_child(_icon)
+		_dist = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.5, 4), 6)
+		_dist.position = Vector2(-40, 22)
+		_dist.size = Vector2(80, 20)
+		_dist.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+	func point_at(heart: Node3D, player: Node3D) -> void:
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if heart == null or cam == null or not is_instance_valid(player):
+			visible = false
+			return
+		var at := heart.global_position + Vector3(0, 2.0, 0)
+		var view := get_viewport().get_visible_rect().size
+		var far := Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length()
+		var spot := HeartMarker.place(view, cam.unproject_position(at), cam.to_local(at), far)
+		visible = not spot.is_empty()
+		if not visible:
+			return
+		position = spot.at
+		_dir = spot.dir
+		_dist.text = "%d m" % roundi(far)
+		queue_redraw()
+
+
+	## {} when it needs no marker; else where it goes and which way its arrow points. `screen` is the target's
+	## projection, `local` its place in the camera's own space (-z ahead), `far` the distance in metres.
+	static func place(view: Vector2, screen: Vector2, local: Vector3, far: float) -> Dictionary:
+		var ahead := local.z < 0.0
+		var box := Rect2(Vector2(INSET.x, INSET.y), view - Vector2(INSET.x + INSET.z, INSET.y + INSET.w))
+		if ahead and Rect2(Vector2.ZERO, view).has_point(screen):
+			if far <= FAR:
+				return {}
+			return {"at": screen.clamp(box.position, box.end) + Vector2(0, -30), "dir": Vector2.DOWN}
+		var mid := box.get_center()
+		var dir := (screen - mid if ahead else Vector2(local.x, -local.y)).normalized()
+		if dir == Vector2.ZERO:
+			dir = Vector2.DOWN
+		var reach := minf(box.size.x * 0.5 / maxf(absf(dir.x), 0.001), box.size.y * 0.5 / maxf(absf(dir.y), 0.001))
+		return {"at": mid + dir * reach, "dir": dir}
+
+
+	func _draw() -> void:
+		var side := Vector2(-_dir.y, _dir.x)
+		var tip := _dir * 40.0
+		var tri := PackedVector2Array([tip, _dir * 25.0 + side * 11.0, _dir * 25.0 - side * 11.0])
+		draw_colored_polygon(tri, UiStyle.danger())
+		draw_polyline(tri + PackedVector2Array([tri[0]]), Color(0.02, 0.02, 0.04), 2.0)
 
 
 func _build_controls() -> void:

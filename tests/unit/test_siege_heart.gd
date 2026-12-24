@@ -59,10 +59,26 @@ func test_the_heart_rises_after_the_last_wave_and_only_its_death_wins() -> void:
 	for i in s.lanes.size():
 		check(s.lanes[s.heart_maw()].length >= s.lanes[i].length, "no lane is longer than the heart's")
 	check(s.next_wave_text().find("SPORE SAC") >= 0, "the HUD says what to do")
+	eq(s.order_banner(), "ATTACK THE ROTBLOOM", "the banner is an order")
+	check(s.order_text().begins_with("Attack the Rotbloom: break its spore sacs"), "and a line says how")
+	check(s.target_heart() == s.rot_heart, "with something to point at")
+	check(s.map_marks().any(func(m): return m.kind == "target"), "and a pin on the map")
 	s._on_heart_died(null)
 	eq(s.state, GateSiege.State.WON, "its death wins the siege")
 	eq(won.size(), 1, "won signalled")
+	check(s.target_heart() == null and not s.map_marks().any(func(m): return m.kind == "target"), "the order goes with it")
 	_free(f)
+
+
+func test_the_heart_marker_shows_off_screen_or_far_and_points_the_way() -> void:
+	var view := Vector2(1600, 900)
+	eq(Hud.HeartMarker.place(view, Vector2(800, 400), Vector3(0, 0, -10), 8.0), {}, "on screen and near: no marker")
+	var far := Hud.HeartMarker.place(view, Vector2(800, 400), Vector3(0, 0, -40), 30.0)
+	check(far.dir == Vector2.DOWN and far.at.y < 400.0, "on screen but far: it hangs over it")
+	var left := Hud.HeartMarker.place(view, Vector2(-900, 450), Vector3(-30, 0, -10), 30.0)
+	check(left.dir.x < -0.9 and left.at.x <= Hud.HeartMarker.INSET.x + 1.0, "off to the left: at the left edge, pointing left")
+	var behind := Hud.HeartMarker.place(view, Vector2(800, 100), Vector3(0, -3, 20), 30.0)
+	check(behind.dir.y > 0.9 and behind.at.y > 700.0, "behind you: at the bottom edge, pointing down")
 
 
 func test_a_lost_siege_takes_the_heart_away() -> void:
