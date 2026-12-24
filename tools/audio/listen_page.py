@@ -198,6 +198,14 @@ SCENES = {
         ("handcannon", "Handcannon: every third shot jumps on to more enemies"), ("rifle", "Rifle: every third shot goes straight through"),
         ("scattergun", "Scattergun: every third shot is a double load"), ("launcher", "Launcher: the third shell scatters bomblets"),
         ("lobber", "Lobber: the third flask bursts twice"), ("burner", "Burner: the third shot leaves the ground burning"))},
+    # Step 491: your spells and the element reactions; the fight round them is today's on both sides.
+    **{"sp_" + k: ((l, "casting", k), 0) for k, l in (
+        ("bolt", "Ember Bolt: five casts at an enemy"), ("flare", "Flare Burst: twice on a pack"), ("frost", "Frost Breath: twice on a pack"),
+        ("snare", "Root Snare: twice, in the middle of a fight"), ("help", "Helping yourself: Guard Up, Quickstep, Minor Mend, Purge"),
+        ("embers", "Ember Trail: running, leaving fire behind you; an enemy steps in it"))},
+    **{"re_" + k: ((l, "reaction", k), 0) for k, l in (
+        ("shatter", "Shatter: ice and fire"), ("conduct", "Conduct: ice and lightning, jumping through the pack"), ("blight", "Blight: poison catches fire"),
+        ("sunder", "Sunder: armor splits"), ("arc_bleed", "Arc Bleed: a cut that jumps to others"), ("overload", "Overload: fire and lightning"))},
     "duel_blasts": (("Launcher, lobber, burner", "blasts"), 0),
     **{"arms_" + f: ((l + ": a combo on flesh, then a killing combo on shell", "arms", f), 0) for f, l in (
         ("greatblade", "Greatblade"), ("rapier", "Rapier"), ("lance", "Lance"), ("mace", "Mace"),
@@ -389,6 +397,42 @@ def combat_scene(kind, args, what, fam="", mat="", old_swing=False):
                 t += shots
             t += 1.6 if fam == "burner" else 1.1
         return ev
+    if what in ("casting", "reaction"):
+        h = lambda name, v, p=1.0: get("new", name, v % 5, args, p)
+        s = lambda t, name, v, db, p=1.0: ev.append((t, g(name, v, p), db, 0, 0))
+        fight = lambda t, m, k=0: [blow(ev, t + 0.36 * i, 0.134, "new", args, "longblade", i + k, "flesh", semis(i % 3)) for i in range(m)]
+        land = lambda t, e, k: ev.extend([(t, h("hit_spell_" + e, k), -2, 1), (t, h("impact_flesh", k), -7, 1)])
+        if what == "reaction":
+            for r in range(2):
+                t = 0.1 + r * 2.9
+                fight(t, 3, r * 2)
+                s(t + 0.72 + 0.134, "react_" + fam, r, -2)
+                s(t + 0.72 + 0.134, "react_burst_" + fam, r, -1)
+                fight(t + 1.75, 2, r + 3)
+        elif fam == "bolt":
+            for i in range(5):
+                s(0.1 + 0.62 * i, "spell_bolt", i, -5)
+                land(0.1 + 0.62 * i + 0.3, "fire", i)
+        elif fam in ("flare", "frost"):
+            for r in range(2):
+                fight(0.1 + 2.5 * r, 2, r)
+                s(1.0 + 2.5 * r, "spell_" + fam, r, -3)
+                for k in range(3):
+                    land(1.02 + 2.5 * r + 0.012 * k, "fire" if fam == "flare" else "water", r + k)
+        elif fam == "snare":
+            for r in range(2):
+                fight(0.1 + 2.6 * r, 2, r); s(1.0 + 2.6 * r, "spell_snare", r, -3); fight(1.8 + 2.6 * r, 2, r + 2)
+        elif fam == "help":
+            for i, n in enumerate(("guard", "quick", "mend", "purge")):
+                s(0.1 + 1.7 * i, "spell_" + n, i, -3)
+        else:
+            for i in range(9):
+                ev.append((0.1 + 0.3 * i, h("step_grass", i), -4))
+            for i in range(7):
+                s(0.2 + 0.35 * i, "ember_lay", i, -8)
+            for i in range(4):
+                s(2.9 + 0.5 * i, "ember_burn", i, -10)
+        return ev
     if what == "blasts":
         for i in range(2):
             ev += [(0.1 + i * 1.6, g("fire_launcher", i), -6, 1), (0.65 + i * 1.6, g("blast_launcher", i), -2, 1), (0.66 + i * 1.6, g("hit_launcher", i), -6)]
@@ -467,7 +511,11 @@ def group(row):
         return "Already in the game, never judged"
     if row.startswith("scene:fin_"):
         return "Finishers where you hear them"
-    if row.startswith("finish_"):
+    if row.startswith("scene:sp_"):
+        return "Your spells where you hear them"
+    if row.startswith("scene:re_"):
+        return "Two elements meeting, in a fight"
+    if row in F.foley.FINISH + F.foley.SPELLS:
         return "Each on its own"
     if row.startswith("scene:duel"):
         return "Whole fights"
@@ -536,7 +584,7 @@ def main():
         old_level = None
         for kind in ("old", "new"):
             s = None if now and kind == "new" else sequence(kind, row[4:] if now else row, args, rng)
-            o = mix(s[0], s[1], rng, (kind == "new" or row in ("scene:slams", "scene:spells", "scene:objects", "scene:orders", "scene:fields", "scene:bosses") or row.startswith(("scene:st_", "scene:fin_"))) and row.startswith("scene:")) if s else None
+            o = mix(s[0], s[1], rng, (kind == "new" or row in ("scene:slams", "scene:spells", "scene:objects", "scene:orders", "scene:fields", "scene:bosses") or row.startswith(("scene:st_", "scene:fin_", "scene:sp_", "scene:re_"))) and row.startswith("scene:")) if s else None
             if s and row.startswith("scene:"):
                 # Judged on sound, not volume: both at the same overall level.
                 o = o / max(1.0, np.abs(o).max() / 0.98)   # as write_mp3 will
