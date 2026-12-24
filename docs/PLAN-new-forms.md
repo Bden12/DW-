@@ -119,6 +119,7 @@ The six path notables and the minor traits are picked in row A1, after the owner
 | Later, for Ashveil: MP conditions, reaction damage, HP for MP, a reaction that keeps the Burn | Omen and Well hubs, its keystones |
 
 With no rule using them, every hook must read as today (a unit test, as in step 241).
+The Longsight Board ([PLAN-armor-builds.md](PLAN-armor-builds.md), row CB4) needs the distance, once-per-shot, push and aim-speed pieces too: whichever row starts first builds them.
 
 ## 6. Places that name the forms by hand
 A new form is missed wherever a list is typed out. Prefer `SliceContent.FORM_IDS` over a longer list.

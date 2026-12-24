@@ -527,6 +527,7 @@ cores are the gate (12 clears) shards are a flood; the shard sinks do not stop t
 `DISTORT_REWARD_PER_POINT`). Bot Distorted runs, Very Hard and Overload income: still open.
 
 ## Open questions (for the steps that build them)
+- **Armor for crits, damage over time, reactions, guns and low HP:** planned in [PLAN-armor-builds.md](../PLAN-armor-builds.md).
 - **Shard economy:** set in step 172, build variety re-measured in step 183 (above); open: the Distorted shard flood.
 - The camp tree page is a list since step 158 (GDD 16); a drawn radial map and the node contents per form are B7.
 - Distortion values per modifier and the reward curve (B13).
