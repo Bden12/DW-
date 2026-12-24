@@ -617,3 +617,27 @@ Delta weapon still drops on Hard), and ends Hard near 1,120 and Very Hard near 1
 
 **What it shows** (step 509's numbers): a charging Magmaul's strong tier is about 3x its thin one at Hard and Very Hard. The Leviathan at Hard start dies in about
 15-30 s of nonstop hits (expected and strong). Neither is tuned.
+
+## Armor builds (step 519, plan row CB6)
+What the six new families and 18 new perks do ([PLAN-armor-builds.md](../PLAN-armor-builds.md)). **The table:** `power_table.gd -- armor` swaps one armor piece at a time on the same Hard-start kit; three fights of 30 s a row,
+in shares of Bark Plate + Bulwark Board without perks. Rows wander by about 5%, up to 10% where charged blows are mixed in. "Blows" = plain blows survived.
+
+| Pair | Damage | Blows (Bark + Bulwark: 18.5) |
+|---|---|---|
+| Storm Harness: Live Wire + Scout: Hit and Run | 121% (one enemy, so the arcs don't count) | 11.8 |
+| Storm Harness: Overcharge + Longsight: Steady Hand | 125% | 11.8 |
+| Bloodrust Cage + Siege Board, plain swings | 122% | 11.9 |
+| Gloam Shroud: Harvest + Catalyst: Volatile | 106-110% (one enemy: no spreading, no bursts on others) | 12.8 |
+| Longsight Board alone, Rifle / Scattergun | 105% / 109%; Spotter +2 points on the Rifle | 15.8 |
+| *Already in the game:* Cinder Coat: Stoke + Scout: Slipstream | **151%**; magmaul at the settings below **141%** | 12.3 |
+| Magmaul, a boss, every 4th blow charged, held at 35% HP (Bark: 34.6 blows): Blood Price + Breaker | 152% | 23.8 |
+| the same with Red Line + Breaker | 158% | 23.8 |
+
+- **Nothing changed.** The new pairs pay a third of their toughness for 21-25% damage, and pass 150% only on charged blows against a boss, or under 40% HP. The old Cinder + Scout pair gives about that all the time.
+  `build_table.gd` flags no armor perk. Spotter reads dear there (+20%) and small in the fights (+2 points), so the two signals disagree.
+- **The stacks the plan asked about.** Red Line and Blood Price are both core perks, so only one is ever worn. Storm's crit chance reaches 51% at a strong Hard start and 54% on Nightmare with a Longblade (8% weapon, 29-32% gear, 14% tree
+  and perks); a Rapier adds 10 points. Tailwind and Afterimage are both Scout perks, one at a time; Pyrefang's dodge nodes with one keystone (35%) and a light weapon (15%) already reach `DODGE_CAP` (50%), so there their dodge adds nothing.
+  Festering with the Catalyst Board holds Poison about 9 s instead of 6, worth 1-3% on one enemy: you keep refreshing it anyway.
+- **A Ground chip is the best element on a single enemy**, +25% over Dark or Thunder on the same kit, because its Weaken meets any Exposed as Sunder (+30% taken). Not an armor matter and not changed; it lifts the executioner and tank presets.
+
+**The bots** (Spire on Normal from the Hard-start kit, two runs a build): running.

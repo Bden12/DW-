@@ -4,6 +4,7 @@
 - **Aether shards** always drop.
 - **Gold** from most enemies.
 - **Items** (a chance per enemy): weapons, armor cores, boards, chips, disks, relics (rare), boss materials (bosses and Elite+ only). Chips drop 15% more often than the base weight (`Tuning.CHIP_DROP_MULT`). **Glass** chips and glass perks (a big upside, extra damage taken; GDD 06) drop only from Hard up (`Tuning.GLASS_CHIP_CHANCE`, `GLASS_PERK_CHANCE`, one entry per mode).
+- **Armor families** (step 510): six from the start, six more after the first Spire Leviathan clear. From then on a region's armor drops lean 3 to 1 to its own two families (GDD 06 "Where the later families come from").
 
 ## Item rarity
 Rarity sits **on top of** grade. A Beta Longblade can be Common or Legendary. Rarity controls chip slots, bonus affixes and stat rolls.

@@ -73,9 +73,10 @@ python3 tools/balance_report.py /tmp/run*.log
    passes, and tell the user what moved. Then `verify-and-ship`.
 
 ## 5. Builds (step 183, GDD 22 "Build variety")
-- `--build <id>` on `balance_run.gd` / `smoke_arena.gd` puts a `BuildPresets` kit on the player: `cindrel_crit|parry|burn|tank|caster` (full kit),
+- `--build <id>` on `balance_run.gd` / `smoke_arena.gd` puts a `BuildPresets` kit on the player: `cindrel_crit|parry|burn|tank|caster|storm|plague|executioner` (full kit; the last three also swap in their armor),
   `..._early` (Normal-entry kit), `..._probe_etree|echip|arm|chips|perk|relic2` (one piece). `none` = old baseline. `--normal-only` ends after Normal.
   Run **at most 3 bot runs at once** (more distorts the room numbers). Compare: `python3 tools/build_compare.py logs...`.
+- Armor: `power_table.gd -- armor part=1/3` ... `3/3` side by side (over a minute; `only=Siege,Bloodrust weapon=Rifle play=mix hp=0.35 boss` narrow it). Kinds carry different element chips: compare kits with the same one.
 - Alone-numbers: `tools/build_table.gd` (damage, sustain, uptime per piece), `tools/tree_cost.gd -- build=<id>` (price), `tools/distort_income.gd`.
 - The bot only plays Cindrel with whatever weapon it picks up; small kits drown in that noise, only full kits show. Judge room/boss targets on `none`.
 
