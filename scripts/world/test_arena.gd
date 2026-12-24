@@ -193,14 +193,22 @@ func _hint_evolution() -> void:
 
 func _on_evolved(p: PlayerController, from_form: CreatureFormDef, to_form: CreatureFormDef) -> void:
 	hud.banner("%s evolved into %s!" % [from_form.display_name, to_form.display_name])
-	_stinger(&"evolution")
-	RewardFx.evolution(self, p.global_position)
-	rig.push_in()
+	if menu.is_open():   # chosen at a shrine: the film plays first (it has its own music), then the light in the world
+		menu.closed.connect(_evolution_light.bind(p), CONNECT_ONE_SHOT)
+	else:
+		_stinger(&"evolution")
+		_evolution_light(p)
 	hud.message("You are %s now. Specialty: %s (their tech grows faster). Spells: %s." % [to_form.display_name,
 		to_form.arms_name,
 		", ".join(to_form.spells.map(func(id): return SliceContent.spell(id).display_name))], 8.0)
 	get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner(""))
 	p.hp = p.max_hp
+
+
+func _evolution_light(p: PlayerController) -> void:
+	if is_instance_valid(p):
+		RewardFx.evolution(self, p.global_position)
+		rig.push_in()
 
 
 func _unhandled_input(event: InputEvent) -> void:

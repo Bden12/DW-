@@ -15,6 +15,7 @@ var _lids: Array = []                # [MeshInstance3D, blend shape index]
 var _rng := RandomNumberGenerator.new()
 var _wait := 1.0
 var _shut := 0.0
+var lids := 0.0                      # 0..1: held shut by a scene (the evolution films)
 
 
 ## Hangs `art` (an instanced glb with a Skeleton3D) in `model`. joints: name -> Node3D.
@@ -42,6 +43,12 @@ static func fit(model: CreatureModel, art: Node, joints: Dictionary) -> SkinRig:
 	return r
 
 
+## No blinks of its own for a while: a scene that shuts and opens the eyes (`lids`) calls it every frame.
+func hold_blinks() -> void:
+	_wait = 1.0
+	_shut = 0.0
+
+
 ## Called after the joints are posed.
 func follow(model: CreatureModel, dt: float) -> void:
 	for e in _bones:
@@ -63,5 +70,6 @@ func follow(model: CreatureModel, dt: float) -> void:
 	var k := sin(_shut / BLINK * PI)
 	if model.is_dead() or act == "hit":
 		k = 1.0
+	k = maxf(k, lids)
 	for e in _lids:
 		(e[0] as MeshInstance3D).set_blend_shape_value(e[1], k)

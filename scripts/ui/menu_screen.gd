@@ -77,7 +77,7 @@ const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 ## The yes / no question (ask) is a small centred box with no card or character column.
 var _compact := false
 var _view: Control   ## step 255: a page's own view (the tree map) in place of the list, or null
-var _sequence: Control
+var _sequence: EvolutionSequence
 var _rule: Control
 var _portrait: Control
 var _card_rule: Control
@@ -380,13 +380,12 @@ func back() -> void:
 		refresh(true)
 
 
-## The short evolution sequence (GDD 21 V1): the card falls away, a gold light swells behind the
-## old name, rings open out from the middle, and the new name arrives. About 2 s; nothing can
-## be pressed meanwhile; then the menu closes and the world's column and ring take over.
-func play_evolution(from_name: String, to_name: String) -> void:
+## The evolution film (GDD 21 V1, step 502): the card falls away and the new form's film plays, about 15 s (two presses skip
+## it); then the menu closes and the world's column and ring take over.
+func play_evolution(from_form: CreatureFormDef, to_form: CreatureFormDef, coat := Color.WHITE) -> void:
 	if _sequence != null:
 		return
-	_sequence = EvolutionSequence.new(from_name, to_name)
+	_sequence = EvolutionSequence.new(from_form, to_form, coat)
 	add_child(_sequence)
 	_panel.visible = false
 	_sequence.finished.connect(func():
@@ -1227,7 +1226,8 @@ func _nav_event(event: InputEvent) -> bool:
 func _input(event: InputEvent) -> void:
 	if not visible or covered:
 		return
-	if _sequence != null:   # the evolution sequence plays out; nothing else listens
+	if _sequence != null:   # the evolution film is on; it alone listens, for a skip
+		_sequence.press(event)
 		get_viewport().set_input_as_handled()
 		return
 	PlayerInput.note_event(event)

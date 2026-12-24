@@ -102,12 +102,3 @@ func test_effects_free_themselves() -> void:
 	RewardFx.level_up(holder, Vector3.ZERO)
 	check(holder.get_child_count() >= 4, "column, two rings and sparks")
 	holder.free()
-
-
-func test_evolution_sequence_beats() -> void:
-	eq(EvolutionSequence.flash_at(0.0), 0.0, "no flash at the start")
-	eq(EvolutionSequence.flash_at(EvolutionSequence.SWAP), 1.0, "full flash at the swap")
-	eq(EvolutionSequence.flash_at(EvolutionSequence.DURATION), 0.0, "none at the end")
-	eq(EvolutionSequence.name_at(0.2, "A", "B"), "A", "the old name first")
-	eq(EvolutionSequence.name_at(1.5, "A", "B"), "B", "then the new one")
-	check(EvolutionSequence.DURATION <= 2.5, "short")

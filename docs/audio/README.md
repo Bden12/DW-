@@ -535,6 +535,13 @@ partials) falling through a D-minor pentatonic, and low-passed wind that rises a
 loop. Every layer wraps around the loop point, so the 24 s loop is seamless. 16 kHz mono,
 rendered on a worker thread in about 1.5 s and faded in on the `Music` bus.
 
+## The evolution films (step 502)
+`tools/audio/evolution_score.py` mixes each film's sound track to the picture, in stereo: `assets/audio/cinematics/<film>_score.ogg` (the
+Music volume) and `<film>_fx.ogg` (the Effects volume). It reads the beat times from `scripts/cinematics/evolution_<film>.gd`, so after
+moving a beat run it again and import. The music is synthesised there (strings, brass, choir, drums, risers; the Hunt runs at 128 bpm in
+D minor, both end in D major); effects are synthesis plus the game's own baked sounds from `assets/audio/sfx/`, no new recordings.
+Together the two peak below full scale. While a film plays the game's own music, ambience and effects sink away. Not yet judged by ear.
+
 ## Ambience and stingers (step 53, GDD 21 §4 M1 and M3)
 Still no sample files: `AmbienceSynth` renders every loop, one-shot and stinger at 16 kHz mono in
 GDScript (like `TitleTheme`), on a worker thread when an area is first entered. Playback is
