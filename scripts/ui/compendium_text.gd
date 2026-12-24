@@ -684,7 +684,7 @@ const MORE_TITLES := {
 	"elites": ["Elite traits", "enemy"], "forge": ["The Forge", "upgrade"],
 	"shardkeeper": ["Shards and the Shardkeeper", "shard"], "levels": ["Levels and experience", "stats"],
 	"siege": ["The gate siege", "mode"], "saving": ["Saving and knock-outs", "save"],
-	"controls": ["Controls", "controls"], "tools": ["Tools: Starhook and Sunlens", "quick"], "kit": ["Loadouts, locks and the loot filter", "bag"],
+	"controls": ["Controls", "controls"], "tools": ["Tools: Starhook and Sunlens", "quick"], "kit": ["Loadouts, locks and loot", "bag"],
 }
 
 const ELITE_TRAIT_TEXT := {
