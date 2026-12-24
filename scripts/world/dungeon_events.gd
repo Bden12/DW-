@@ -99,7 +99,9 @@ func _roll_sealed(e_spots: int) -> void:
 	srng.seed = rng.seed ^ 0x5EA1ED
 	var n := srng.randi_range(int(Tuning.SEALED_PER_RUN[0]), int(Tuning.SEALED_PER_RUN[1]))
 	var picks := DungeonEventKit.roll(mouths, backtrack_cells, srng, forced, n,
-		DungeonEventKit.sealed_kinds_for(set_key))
+		DungeonEventKit.sealed_kinds_for(set_key), "sealed")
+	if forced.is_empty():   # step 534: the rooms you didn't get last time come first (3 of the 5 kinds back)
+		EventStage.met(picks.map(func(p): return p.kind), "sealed", Tuning.SEALED_MEMORY)
 	for room in rooms:
 		var w: SealedWall = sealed_walls.get(room.mouth)
 		if w == null:
@@ -255,7 +257,7 @@ func open_at(p: Vector3) -> bool:
 		return true
 	for off: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
 		var c := layout.cell_of(p + off)
-		if not layout.is_floor(c.x, c.y):
+		if not layout.is_floor(c.x, c.y) or layout.at(c.x, c.y) == TileLayout.SEALED and not sealed_open_at(c):
 			return false
 	return true
 
@@ -263,10 +265,14 @@ func open_at(p: Vector3) -> bool:
 ## `p`, drawn in toward the nearest event's middle until it is open floor (an alcove is 15 m across; a wave's
 ## ring may not be).
 func settle(p: Vector3) -> Vector3:
-	if open_at(p) or events.is_empty() and _building.is_empty():
+	if open_at(p):
 		return p
 	var mid := p
 	var best := INF
+	for room in sealed:   # step 534: what an open sealed room calls up stays in that room
+		if room.open and EventStage.flat(room.at, p) < 12.0:
+			mid = room.at
+			best = 0.0
 	for ev in events + ([_building] if not _building.is_empty() else []):
 		if EventStage.flat(ev.at, p) < best:
 			best = EventStage.flat(ev.at, p)

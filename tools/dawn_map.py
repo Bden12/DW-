@@ -70,6 +70,12 @@ for ec, er, neck in [(29, 27, [(23, 27), (24, 27), (25, 27), (26, 27), (27, 27)]
     g[er][ec] = "e"
 
 
+# step 534: the sealed event rooms (TileLayout.SEALED): a one-cell neck and a 3x3 body, off a corridor
+for (nx, ny), (mx, my) in [((15, 22), (15, 20)), ((31, 27), (33, 27))]:
+    for ex, ey in [(nx, ny)] + [(mx + i, my + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+        assert g[ey][ex] == "#", (ex, ey)
+        g[ey][ex] = "?"
+
 MAP = ["".join(r) for r in g[:44]]   # the entrance is the last row
 
 ROOMS = "MLPNHBAqCnm"

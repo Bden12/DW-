@@ -1751,6 +1751,8 @@ const DEVENT_RANGE := 7.0
 ## and the opening tell (rumble, dust, a crack of light) before the wall falls.
 const SEALED_PER_RUN := [1, 2]
 const SEALED_TELL := 1.5
+## Step 534: how many room kinds back the roll remembers (this session): those come up last.
+const SEALED_MEMORY := 3
 ## Lasting injuries from hidden rooms: one entry per effect, a multiplier per stat it touches (move,
 ## attack_speed, dealt), shown as a HUD trait until you leave the dungeon. HR-1/HR-3 use them.
 const LASTING_INJURIES := {
@@ -1823,6 +1825,18 @@ const DEN_POOL_GROW := 0.9
 const DEN_POOL_MAX := 4.5
 const DEN_POOL_DPS := 0.03
 const DEN_PART_HITS := 3
+## Step 534, the other dungeons' dens. Spire: a geyser also throws you, the tide slows you (DEN_TIDE_SLOW).
+## Crucible: an arc beam in place of the pool, every DEN_BEAM_REST s, warned DEN_VENT_WARN s by a red line, then it
+## turns DEN_BEAM_TURN degrees in DEN_BEAM_SWEEP s (DEN_BEAM_SHARE of max HP, once a sweep; jump it: it passes under
+## feet higher than DEN_BEAM_HIGH m). Skyreach: the vents are stars that fall where you stand.
+const DEN_TIDE_SLOW := 0.75
+const DEN_BEAM_REST := 5.0
+const DEN_BEAM_SWEEP := 3.0
+const DEN_BEAM_TURN := 90.0
+const DEN_BEAM_LENGTH := 12.0
+const DEN_BEAM_WIDTH := 0.45
+const DEN_BEAM_HIGH := 0.7
+const DEN_BEAM_SHARE := 0.12
 const DEN_TROPHY := &"den_trophy"
 ## Step 270 (GDD 09 Hidden-room events, HR-3; GDD 14 Quicksand): Sinking sands. Quicksand slows you a
 ## little (SAND_SLOW) and fills a sink meter in SAND_SINK_TIME s while you stand or crawl (under

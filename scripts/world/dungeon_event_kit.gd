@@ -105,7 +105,7 @@ static func new_event(kind: StringName, cell: Vector2i, at: Vector3) -> Dictiona
 ## in reading order, "" for none, taken literally. Otherwise `per_run` of the spots that are not
 ## `backtrack` cells get distinct kinds. Returns [{kind, cell}] in reading order.
 static func roll(spots: Array, backtrack: Array, rng: RandomNumberGenerator, forced: Array = [],
-		per_run: int = Tuning.DEVENT_PER_RUN, kinds: Array = KINDS) -> Array[Dictionary]:
+		per_run: int = Tuning.DEVENT_PER_RUN, kinds: Array = KINDS, place := "dungeon") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not forced.is_empty():
 		for i in spots.size():
@@ -120,7 +120,7 @@ static func roll(spots: Array, backtrack: Array, rng: RandomNumberGenerator, for
 	_shuffle(eligible, rng)
 	var pool: Array = kinds.duplicate()
 	_shuffle(pool, rng)
-	pool = EventStage.fresh_first(pool, "dungeon")   # step 514: what the last runs didn't show comes first
+	pool = EventStage.fresh_first(pool, place)   # step 514: what the last runs didn't show comes first
 	var picked: Array = []
 	# Distinct kinds, unless more events than kinds are asked for (a Distorted run's Restless halls):
 	# then kinds repeat round the shuffled pool.
