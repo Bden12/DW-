@@ -237,8 +237,8 @@ static func stat_body(id: String) -> String:
 		"TECH":
 			out += B.h("The rule")
 			out += B.formula("hit × (1 + TECH / %d)" % int(Tuning.TECH_DIVISOR))
-			out += B.p("Tech is a separate number for each weapon type. It grows by %s per hit you land, times: %s with a weapon your creature specialises in, a falling curve as the number rises, your level band, and the enemy's level against yours. Blocked hits teach half. It stops at %d." % [
-				B.num(Tuning.TECH_PER_HIT), B.mult(Tuning.SPECIALTY_MULT), int(Tuning.TECH_CAP)])
+			out += B.p("Tech is a separate number for each weapon type. It grows by %s per hit you land, times: %s with a weapon your creature specialises in, a falling curve as the number rises, your level band, the enemy's level against yours, and the weapon's speed (%s to %s, a Longblade being x1, so a second of swinging earns about the same with any weapon). Blocked hits teach half. It stops at %d." % [
+				B.num(Tuning.TECH_PER_HIT), B.mult(Tuning.SPECIALTY_MULT), B.mult(Tuning.TECH_SPEED_MIN), B.mult(Tuning.TECH_SPEED_MAX), int(Tuning.TECH_CAP)])
 			out += B.p("Tech also unlocks weapons: each grade needs a minimum tech in its type (see ATK, Grades).")
 			out += REF
 			var lv := []

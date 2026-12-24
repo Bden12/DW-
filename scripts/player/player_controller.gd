@@ -1786,7 +1786,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		if shot_type and Ascended1.shell_guards(enemy as Enemy, true):
 			Ascended1.reflect(enemy as Enemy, self)   # step 311: the shell throws the shot back
 	var gained := progress.tech.add_hit(weapon.type, form.is_specialist(weapon.family),
-		progress.level, enemy.level, result.blocked, progress.mode)
+		progress.level, enemy.level, result.blocked, progress.mode, INF, TechProgress.speed_factor(weapon))
 	_sync_build_rules()
 	var ctx := {"enemy": enemy, "result": result, "charged": _charged_blow}
 	build.fire(BuildEvents.HIT, ctx)   # family and element statuses ride this (rules from _sync_build_rules)

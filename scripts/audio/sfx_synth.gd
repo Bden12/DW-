@@ -213,9 +213,29 @@ static func stream(name: String, variant: int = 0) -> AudioStream:
 ## Loads every variant of every sound up front, so the first hit doesn't hitch. A baked file takes about 1 ms, a recipe about
 ## 40 ms: bake anything new (step 496 took this from about 41 s to 3.5 s on the owner's PC).
 static func prewarm() -> void:
+	prewarm_some(prewarm_list(), 0, INF)
+
+
+## Every [name, variant] there is.
+static func prewarm_list() -> Array:
+	var out: Array = []
 	for n in SOUNDS:
 		for v in variants_of(n):
-			stream(n, v)
+			out.append([n, v])
+	return out
+
+
+## Step 497: loads `list` from entry `from` for about `budget_ms` (at least one), so the loading screen can draw between
+## slices. Returns the next entry to load: list.size() when done.
+static func prewarm_some(list: Array, from: int, budget_ms: float) -> int:
+	var start := Time.get_ticks_usec()
+	var i := from
+	while i < list.size():
+		stream(list[i][0], list[i][1])
+		i += 1
+		if (Time.get_ticks_usec() - start) / 1000.0 >= budget_ms:
+			break
+	return i
 
 
 static func to_wav(samples: PackedFloat32Array) -> AudioStreamWAV:

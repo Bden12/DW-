@@ -42,7 +42,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
 - **Sound** (skills `sfx`, `sfx-rework`): synthesised, or layered from CC0 recordings (step 412; only CC0, each listed in
   `docs/audio/README.md` §1h, raw files never in the repo); layered, 5 variants, played
   through `Sfx.play` from the animation moment it belongs to, never on a timer.
-- **Title screen** is the main scene (`scenes/title.tscn`, GDD 15); new options go in `GameSettings`
+- **Title screen** (`scenes/title.tscn`, GDD 15) comes after the loading screen, the main scene (`scenes/boot.tscn`); new options go in `GameSettings`
   and `Sfx.ui` (skill `settings-option`).
 - **Builds** (GDD 22; skills `item-economy`, `ui-feature`): every piece (chip, perk, trait, relic, tree node,
   Prime option, gear spell) speaks the shared trigger/status language of `BuildEvents`; stats are % shares,

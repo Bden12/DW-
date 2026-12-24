@@ -29,6 +29,12 @@ const ICONS := {
 	&"forge": "upgrade", &"evolution": "evolve", &"modes": "mode", &"shardkeeper": "shard", &"curio": "gold",
 }
 const GREET_RANGE := 4.5
+## Where each sign hangs, in the stall's own space; the others hang at SIGN_AT.
+const SIGN_AT := Vector3(0, 3.25, -1.15)
+## The Curio's clears its tent's finial. The forge's chimney rises just behind the middle of its
+## sign (step 499), and the forge stands side-on, so its local +x is toward the camera: hung that
+## way, the whole board, leaning back, stays in front of the chimney and its smoke.
+const SIGN_OWN := {&"curio": Vector3(0, 3.9, -1.15), &"forge": Vector3(1.0, 3.25, -1.15)}
 
 var vendor_id: StringName = &""
 var display_name: String = ""
@@ -60,7 +66,7 @@ func _ready() -> void:
 	# The sign: a blade over the stall, turned to face the camera's way (world +z) whichever way
 	# the stall faces, so every name reads from the walkway.
 	sign = HoloSign.make(display_name, ICONS.get(vendor_id, "none"), color.lightened(0.15), 3.4 if vendor_id == &"shardkeeper" else 2.8)
-	sign.position = Vector3(0, 3.9 if vendor_id == &"curio" else 3.25, -1.15)   # over the tent's finial
+	sign.position = SIGN_OWN.get(vendor_id, SIGN_AT)
 	sign.rotation = Vector3(HoloSign.LEAN, -rotation.y, 0)
 	add_child(sign)
 	_add_keeper(w)

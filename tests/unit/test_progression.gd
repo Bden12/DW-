@@ -145,6 +145,34 @@ func test_tech_pace_is_the_accepted_one() -> void:
 	eq(TechProgress.hits_between(150, 400, Tuning.TECH_PER_HIT * 2.0), 977, "Gamma: 977 more")
 
 
+## Step 501: a second of swinging earns about the same tech with any family.
+func test_tech_speed_factor() -> void:
+	var lb := SliceContent.weapon("Longblade")
+	var tw := SliceContent.weapon("Twinblades")
+	eq(TechProgress.speed_factor(lb), 1.0, "the pace was measured with a Longblade")
+	var lb_rate := 1.0 / TechProgress.seconds_per_hit(lb)
+	var tw_rate := TechProgress.speed_factor(tw) / TechProgress.seconds_per_hit(tw)
+	near(tw_rate, lb_rate, lb_rate * 0.1, "Twinblades earn a Longblade's tech per second")
+	eq(TechProgress.speed_factor(SliceContent.weapon("Launcher")), Tuning.TECH_SPEED_MAX, "slow: capped")
+	eq(TechProgress.speed_factor(SliceContent.weapon("Scattergun")), Tuning.TECH_SPEED_MIN, "every pellet is a hit")
+	for f in SliceContent.FAMILIES:
+		var v := TechProgress.speed_factor(SliceContent.weapon(f))
+		check(v >= Tuning.TECH_SPEED_MIN and v <= Tuning.TECH_SPEED_MAX, "%s: %f" % [f, v])
+	var t := TechProgress.new()
+	var half := t.add_hit(Enums.WeaponType.SLASH, false, 1, 1, false, Enums.Mode.NORMAL, INF, 0.5)
+	near(half, TechProgress.gain_per_hit(false, 1, 1, false) * 0.5, 0.0001, "it reaches the hit")
+
+
+## A Bell Shard is worth the same whatever is held: it never takes the speed factor.
+func test_bell_shard_ignores_weapon_speed() -> void:
+	var shard := TechProgress.new()
+	var plain := TechProgress.new()
+	UnderTrip.shard_tech(shard, Enums.WeaponType.SLASH, false, 1, 1, Enums.Mode.NORMAL)
+	for i in Tuning.KB_SHARD_HITS:
+		plain.add_hit(Enums.WeaponType.SLASH, false, 1, 1)
+	near(shard.get_tech(Enums.WeaponType.SLASH), plain.get_tech(Enums.WeaponType.SLASH), 0.0001)
+
+
 ## Step 373: tougher enemies teach faster until Delta opens.
 func test_late_enemies_raise_low_tech_faster() -> void:
 	var slash := Enums.WeaponType.SLASH
