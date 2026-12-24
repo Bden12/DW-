@@ -226,7 +226,7 @@ func test_spell_cost_mod() -> void:
 	var pc := _player()
 	var s: SpellDef = SliceContent.spell(pc.spell_pool()[0])
 	pc.caster.cost_mult = 0.75
-	near(pc.caster.cost(s), s.mp_cost * 0.75, 0.0001, "Mana Coal: 25% less")
+	near(pc.caster.cost(s), roundf(pc.caster.form_mp * s.mp_share) * 0.75, 0.0001, "Mana Coal: 25% less")
 	_free([pc])
 
 

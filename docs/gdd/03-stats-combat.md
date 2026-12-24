@@ -4,7 +4,7 @@
 | Stat | Effect |
 |---|---|
 | **HP** | Health. You're knocked out at 0, revive in town, and lose 10% of carried shards. |
-| **MP** | Spends on spells. Slowly regenerates out of combat (2%/s after 4 s without taking damage). |
+| **MP** | Spends on spells. Regenerates 2%/s after 4 s without taking damage, and every weapon hit that lands gives some back (about 2.5% of the form's own MP per second of hitting, the same for fast and slow weapons). |
 | **STR** | Weapon damage. |
 | **DEF** | Reduces physical damage taken. |
 | **SPI** | Reduces spell and **unblockable** damage taken (boss telegraphs, elemental ground effects). |
@@ -28,7 +28,7 @@ dmg     = raw × 100 / (100 + target_DEF) × elem_mult(weapon element) × varian
 ```
 **Spell hit:**
 ```
-raw  = (spell_power + WIS) × (1 + cast_tech / 2000)
+raw  = (WIS + share × weapon_atk) × spell_power × (1 + cast_tech / 2000) × (1 + Focus)      # share 1; a casting weapon 4
 dmg  = raw × 100 / (100 + target_SPI) × elem_mult(spell element) × variance
 ```
 **Critical:** each weapon family has its own crit chance and multiplier (3–18%, ×1.4–×2.2; [04 Crits and stuns](04-weapons-tech.md#crits-and-stuns)). Affixes and Keen chips add to the chance, Prime +6 adds +0.2 to the multiplier. Impact weapons can also **stun**.

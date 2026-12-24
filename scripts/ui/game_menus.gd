@@ -651,9 +651,9 @@ static func _spell_pick_page(menu: MenuScreen, player: PlayerController, slot: i
 	for id in player.spell_pool():
 		var s := SliceContent.spell(id)
 		var from_gear := granted.has(id) and not player.form.spells.has(id)
-		var line := s.blurb if s.blurb != "" else "%s spell, power %d." % [Enums.Element.keys()[s.element].capitalize(), roundi(s.power)]
+		var line := s.blurb if s.blurb != "" else "%s spell, power ×%.1f." % [Enums.Element.keys()[s.element].capitalize(), s.mult]
 		out.append({"text": s.display_name, "icon": "spell", "tag": "GEAR" if from_gear else "FORM",
-			"subtitle": "%d MP" % roundi(s.mp_cost), "desc": "%s\n%s" % [line, "Granted by your worn gear." if from_gear else "One of your form's spells."],
+			"subtitle": "%d MP" % roundi(player.caster.cost(s)), "desc": "%s\n%s" % [line, "Granted by your worn gear." if from_gear else "One of your form's spells."],
 			"equipped": slot < player.caster.slots.size() and player.caster.slots[slot].id == id,
 			"action": func():
 				player.pick_spell(slot, id)

@@ -26,7 +26,7 @@
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Sounds the owner dislikes in play: the old generated ones were replaced (steps 489-496; 7 kept by choice), 163 of them not yet judged by ear | `sfx-rework` backlog |
 | Three new armor cores, three boards and more Scout Board perks: all built; row CB6 (balance) can start | [PLAN-armor-builds.md](PLAN-armor-builds.md) |
-| Two new evolutions for Cindrel, Flarelock (guns) then Ashveil (spells), with a staff, a wand and stronger spells before it: planned; Flarelock's model (F3) and the balance tool's spell page (SP1) are built; rows F0, SP2 and SP3 can start | [PLAN-new-forms.md](PLAN-new-forms.md) |
+| Two new evolutions for Cindrel, Flarelock (guns) then Ashveil (spells), with a staff, a wand and stronger spells before it: planned; Flarelock's model (F3), the balance tool's spell page (SP1) and the new spell damage and MP (SP2) are built; rows F0, SP3 and SP4 can start | [PLAN-new-forms.md](PLAN-new-forms.md) |
 | Second starter, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the
