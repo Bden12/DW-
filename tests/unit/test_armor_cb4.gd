@@ -25,9 +25,11 @@ func _player(weapon: String, family: String = "", perk: StringName = &"") -> Pla
 		pc.progress.inventory.add_gear(g)
 		pc.progress.equipment.equip(g, pc.progress)
 	pc._sync_chip_rules()
+	pc.rng.seed = 511   # blocks are dice, and never under 5%
 	own(pc)
 	_root().add_child(pc)
 	pc.model = null
+	pc.build.rng.seed = 511
 	pc.global_position = FAR
 	return pc
 
@@ -75,14 +77,15 @@ func test_every_gun_fires_one_shot_hit_a_pull() -> void:
 		if pc.weapon.lob:
 			e.global_position = FAR + pc.forward() * 3.0
 		var shots := _count(pc, BuildEvents.SHOT_HIT)
-		var hits := _count(pc, BuildEvents.HIT)
+		var hits := []   # was each hit blocked?
+		pc.build.fired.connect(func(t, c): if t == BuildEvents.HIT: hits.append(c.result.blocked))
 		pc.shoot()
 		for i in 80:
 			for r in _root().get_children():
 				if r is Projectile and not r.is_queued_for_deletion():
 					r._physics_process(1.0 / 60.0)
 		check(hits.size() >= 1, "%s: it hits" % fam)
-		eq(shots.size(), 1, "%s: one shot (%d hits)" % [fam, hits.size()])
+		eq(shots.size(), 1 if hits.has(false) else 0, "%s: one shot (hits blocked: %s)" % [fam, hits])
 		check(pc._shot.is_empty(), "%s: nothing left behind" % fam)
 		free_owned()
 
@@ -186,7 +189,8 @@ func test_spotter_is_one_roll_a_shot_from_far_away() -> void:
 				if rule.get("trigger", &"") == BuildEvents.SHOT_HIT:
 					rule.chance = 1.0   # sure, to see where it can happen
 			var e := _enemy(pc, metres)
-			var landed := _count(pc, BuildEvents.STATUS)
+			var landed := []   # only the Expose: the gun's own status lands too
+			pc.build.fired.connect(func(t, c): if t == BuildEvents.STATUS and c.status == S.EXPOSED: landed.append(1))
 			_pull(pc, e, 5)
 			eq(e.statuses.has(S.EXPOSED), metres > 8.0, "%s at %.0f m" % [fam, metres])
 			check(landed.size() <= 1, "%s: once" % fam)
