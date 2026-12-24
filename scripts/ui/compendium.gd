@@ -54,7 +54,7 @@ static func spell_cost(c: Dictionary, s: SpellDef) -> float:
 
 
 static func spell_atk(c: Dictionary) -> float:
-	return float(c.atk) * SpellCaster.atk_share((c.w as WeaponDef).type)
+	return float(c.atk) * SpellCaster.atk_share(c.w as WeaponDef)
 
 
 static func spell_hit(c: Dictionary, s: SpellDef, spi: float, res: float = 0.0) -> float:

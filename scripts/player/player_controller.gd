@@ -2940,7 +2940,7 @@ func cast_secs(s: SpellDef) -> float:
 
 ## Step 512: how much of the held weapon's ATK your spells use. A casting weapon gives them far more.
 func spell_atk_share() -> float:
-	return SpellCaster.atk_share(weapon.type) if weapon else 0.0
+	return SpellCaster.atk_share(weapon) if weapon else 0.0
 
 
 func spell_crit_mult(enemy: Combatant) -> float:

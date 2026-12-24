@@ -87,7 +87,7 @@ A slight fox whose mane and tail stream back as smoke: the owner's pick of three
 |---|---|
 | Archetype | Caster |
 | Base HP / MP / STR / DEF / SPI / WIS / SPD | 175 / 120 / 65 / 90 / 95 / 115 / 80 |
-| Growth | 15 / 8 / 2 / 3 / 3 / 5 / 2 |
+| Growth | 15 / 8 / 2 / 3 / 3 / 4 / 2 (WIS 5 until step 543) |
 | Resistances | Fire +150, Dark +75, Water -50 |
 | Group | **Staff and Wand** (section 10), x2 tech like every other form's group |
 | Spells | Ember Bolt, Flare Burst and **Inferno Pillar** (new: a line of fire; GDD 05 had it for the Apex stage) |
@@ -99,30 +99,30 @@ A slight fox whose mane and tail stream back as smoke: the owner's pick of three
 weak spells: rows SP2 and SP4 to SP6 do that for everyone who holds a casting weapon. A fire spell already trains Cast x2 for every fire form (GDD 05); for Ashveil
 every spell counts as matching, gear spells too.
 
-**Tree: Ashveil's script**
+**Tree: Ashveil's script** (numbers after the balance pass, step 543)
 
 | Hub | Pick one |
 |---|---|
-| Brand | **Cinder Script** (Burn from spells lasts 40% longer) or **Fanned Embers** (spells hit Burning enemies 15% harder) |
-| Omen | **Twin Verse** (a quarter of spell hits apply Weaken) or **Loose Thread** (reactions you set off hit 25% harder) |
-| Well | **Borrowed Breath** (your weapon hits give back 60% more MP) or **Deep Draught** (spells cost 12% less) |
+| Brand | **Cinder Script** (Burn from spells lasts 40% longer) or **Fanned Embers** (spells hit Burning enemies 10% harder) |
+| Omen | **Twin Verse** (15% of spell hits apply Weaken) or **Loose Thread** (reactions you set off hit 25% harder) |
+| Well | **Borrowed Breath** (your weapon hits give back 60% more MP) or **Deep Draught** (spells cost 8% less) |
 
 | Keystone (own one) | Effect | Drawback |
 |---|---|---|
 | Brand x Omen: **Carried Flame** | a reaction your spell sets off leaves the enemy Burning | -15% weapon damage |
 | Omen x Well: **Blood Ink** | a spell you can't afford takes the missing MP from your HP, never your last | healing 25% weaker |
-| Well x Brand: **Full Well** | spells hit 25% harder above 70% MP | spells hit 15% weaker below 30% MP |
+| Well x Brand: **Full Well** | spells hit 15% harder above 70% MP | spells hit 15% weaker below 30% MP |
 
 **Picked by the owner (row A1, step 538): the "Weaver", who mixes weapon hits and spells;** the body stays as drafted.
 
 | Path notable | Effect |
 |---|---|
-| Brand to Omen: **Ember Hex** | a third of spell hits on Burning enemies leave them Exposed |
-| Omen to Brand: **Last Word** | a reaction makes your next damaging spell 30% stronger |
-| Omen to Well: **Unwritten** | a reaction restores 5% of max MP |
+| Brand to Omen: **Ember Hex** | a fifth of spell hits on Burning enemies leave them Exposed |
+| Omen to Brand: **Last Word** | a reaction makes your next damaging spell 20% stronger |
+| Omen to Well: **Unwritten** | a reaction restores 3% of max MP |
 | Well to Omen: **Dry Quill** | below half MP, your weapon hits 15% harder |
 | Well to Brand: **Kept Embers** | a Burning enemy that dies restores 4% of max MP |
-| Brand to Well: **Smoke Veil** | casting raises a ward worth 3% of max HP |
+| Brand to Well: **Smoke Veil** | casting makes you take 10% less damage for 3 s |
 
 **Minor traits (pick 1):** every 5th spell makes you Hastened for 4 s · a quarter of the hits you take Weaken the attacker · above 70% MP you take 8% less damage. Names in row A2.
 
@@ -137,11 +137,11 @@ every spell counts as matching, gear spells too.
 - **Kept Embers** needs two rules, `kill` and `dot_kill`, both with `enemy_has` Burn.
 
 **As built (step 539);** the shrine offers it since step 542:
-- **Inferno Pillar:** 5.4 x, 32% of the form's MP, 4 s cooldown, 0.65 s cast. Seven pillars rise 0.05 s apart along 9 m, 1.3 m to a side; each enemy is hit once and always Burns; a wall ends the line. Charged with a staff it is a third longer and wider.
+- **Inferno Pillar:** 4.0 x, 40% of the form's MP (5.4 x and 32% until step 543), 4 s cooldown, 0.65 s cast. Seven pillars rise 0.05 s apart along 9 m, 1.3 m to a side; each enemy is hit once and always Burns; a wall ends the line. Charged with a staff it is a third longer and wider.
 - **Renamed:** the Brand hub is *Fanned Embers*, because the wand has a perk called Afterglow. **Minor traits:** *Rising Smoke*, *Bitter Ash*, *Full Inkwell*.
 - **Ash Oracle:** an arm for casting, one for reactions and kills, one for staying alive; capstone *Second telling*. Presets for all eight build kinds.
 - **Blood Ink's price shows:** the HUD reads "12 MP", "3 MP + 40 HP" or "52 HP" (`PlayerController.spell_price`).
-- **Far too strong, for row A5.** Casting and swinging with real MP, against Pyrefang's sword build (target 90-110%):
+- **Far too strong as built, settled in step 543 (below).** Casting and swinging with real MP, against Pyrefang's sword build (target 90-110%):
 
 | | Aetherworks | Skyreach | Nightmare |
 |---|---|---|---|
@@ -150,7 +150,21 @@ every spell counts as matching, gear spells too.
 
   Left out one at a time at Nightmare (staff): without its tree it does 37% of its damage, without Inferno Pillar 71%, without its ascendancy 83%. In the tree Ember Hex is worth the most (without it 79%), then the keystone (86%) and Twin Verse
   (88%); the rest is small bonuses multiplying each other. `power_table.gd -- spells form=ashveil without=tree` (or `asc`, `pillar`, a node id) repeats it.
-- **Also for A5:** late in the game a staff does as much only casting as mixing, so the Weaver has no reason to swing (at the Aetherworks mixing is 8% better; with a wand it is 29% better at Nightmare).
+- **Also settled there:** late in the game a staff does as much only casting as mixing, so the Weaver has no reason to swing (at the Aetherworks mixing is 8% better; with a wand it is 29% better at Nightmare).
+
+**Balance pass (step 543, row A5).** Casting and swinging with real MP, against Pyrefang's sword build at the same stage; the range covers every slot-1 relic, with Inferno Pillar or Flare Burst in the second slot:
+
+| | Aetherworks | Skyreach | Hard | Very Hard | Nightmare |
+|---|---|---|---|---|---|
+| Staff | 101-104% | 107-119% | 75-92% | 95-105% | 94-105% |
+| Wand | 96-101% | 105-110% | 89-103% | 98-116% | 112-124% |
+
+- **Why MP never ran out:** *Smoke Veil* raised a barrier with every cast, and Cindrel's *Mana Coal* takes 25% off spells while one is up. It now cuts the damage you take instead. No cast of Ashveil's may raise a barrier at full HP (`test_step539`).
+- **Mixing pays:** with a staff 0-49% over only casting (least at Nightmare, where Flare Burst instead of the Pillar just breaks even), with a wand 2.2 to 3.4 times. Only swinging is weak on purpose (44-69% with a staff, 35-48% with a wand).
+- **The wand** adds its ATK to spells 1.2 times, not twice (`Tuning.SPELL_ATK_SHARE_WAND`): it casts nearly twice as often as a staff. For other forms it now does: Pyrefang 54-72%, Magmaul 45-65% (target 60-80%; both are low on Hard).
+- **Trimmed:** WIS growth, Inferno Pillar, seven tree notables or keystones, five small nodes, *Two inks* and *Long verse*.
+- **Bot, Hard Spire:** 8:15 against Pyrefang's 6:33, both bosses down. It casts an Ember Bolt every few seconds and never charges one, so a person should be faster. It took about 1.4 times the damage, measured in max HP.
+- **Watch in play:** a very strong staff kit at the Skyreach does 153%; groups were not measured; Nightmare is an estimated stage.
 
 **Known problems**
 - **Two spell slots.** Three form spells plus gear spells share two slots. Keep two; row SP3 gives each its own button. A third slot is still its own decision.
@@ -206,7 +220,7 @@ needs no code, only a test.
 | A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | **done** (step 539) |
 | A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | - | **done** (step 521); SP5 and SP6 check their grips |
 | A4 | **Open the branch**, as F4 (four rows at the shrine; its film is made, step 541), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | **done** (step 542) |
-| A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | open |
+| A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | **done** (step 543); the owner plays it next |
 
 F0 can start now; SP1 is built (step 509). The SP rows don't wait for Flarelock, and the armor plan's row CB1 that SP2 and SP3 waited for is on `main` (step 507).
 `SliceContent.flarelock()` holds the body and the proposed stats; F2 fills in the rest and adds it to `FORM_IDS`.
@@ -245,7 +259,7 @@ Adding a weapon's attack to that is not enough: at Nightmare it is worth about +
 
 `(WIS + share x weapon ATK) x spell multiplier x Cast tech x Focus`
 
-- **Share, as built:** any weapon's ATK once, a staff's or wand's **twice** (`Tuning.SPELL_ATK_SHARE_CAST`; four times until step 528 measured it). ATK is small beside WIS, so "all of it against a quarter" would have made a
+- **Share, as built:** any weapon's ATK once, a staff's **twice** and a wand's 1.2 times since step 543 (`Tuning.SPELL_ATK_SHARE_CAST`, `_WAND`; four times until step 528 measured it). ATK is small beside WIS, so "all of it against a quarter" would have made a
   staff worth only a third more. Twice makes them 1.2 (early) to 1.3 times (Nightmare) as hard, and the staff's own crit and its charged casts add the rest.
 - **Multiplier:** for spells alone to match the weapon column on endless MP with a staff in hand, they need on average x3.6 at the Spire, x3.4 at Gloamfen, x3.0 at the Aetherworks,
   x2.9 at Skyreach, x4.2 at Hard, x3.9 at Very Hard and x4.0 at Nightmare (worked out from the table, not played). It stays within 2.9 to 4.2, so one number per spell fits the whole game, with

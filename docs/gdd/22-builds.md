@@ -210,6 +210,8 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
   The owner wants the six guns left as they are for every form (24 Dec 2026): do not even them out in a later pass.
 - **Ashveil** (content step 539, evolvable since step 542). Tree *Ashveil's script*: hubs Brand, Omen and Well; keystones Carried Flame, Blood Ink, Full Well. Signature *Warm Ink* (every 4th weapon hit restores MP; an
   `mp` effect with `"by_pace": true` pays by the weapon's swing time, so a wand and a staff earn the same a second). Minor traits: Rising Smoke, Bitter Ash, Full Inkwell. Ascendancy *Ash Oracle*, capstone Second telling.
+  **Balance pass (step 543):** mixing swings and spells does 94-119% of a Pyrefang's sword from the Aetherworks on with a staff (75-92% entering Hard), 89-124% with a wand; tables in `docs/PLAN-new-forms.md` section 4. A piece that raises a barrier with
+  every cast also keeps *Mana Coal* (spells 25% cheaper) on for good: don't add one.
 - The trigger count is now 14 (`stun`).
 - **Radial map (step 255, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,

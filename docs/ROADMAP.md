@@ -35,7 +35,7 @@
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Sounds the owner dislikes in play: the old generated ones were replaced (steps 489-496; 7 kept by choice), 163 of them not yet judged by ear | `sfx-rework` backlog |
 | Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
-| Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; next is its balance (A5: it does about twice the damage it should), then the owner plays it | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |
+| Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; its balance pass is done (step 543); the owner's playtest is next | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |
 | Second starter, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the

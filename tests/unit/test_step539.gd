@@ -99,7 +99,7 @@ func test_brand() -> void:
 	pc.inflict(e, St.CHILL)
 	pc.spell_strike(e, _bolt(1.0))
 	check(e.statuses.has(St.BURN), "Carried Flame: Shatter leaves it Burning")
-	near(pc.build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": e}), 0.15, 0.0001, "Fanned Embers")
+	near(pc.build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": e}), 0.1, 0.0001, "Fanned Embers")
 	near(pc.build.mod(BuildEvents.MOD_HIT_DMG, {"enemy": e}), -0.15, 0.0001, "the drawback")
 
 
@@ -123,7 +123,7 @@ func test_full_well_and_dry_quill() -> void:
 	var pc := _player("Staff", ["key_2", "well_omen_3"])
 	var e := _enemy(pc)
 	var spells := func(at): return pc.build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": e, "mp_at": at})
-	near(spells.call(0.8), 0.25)
+	near(spells.call(0.8), 0.15)
 	near(spells.call(0.5), 0.0)
 	near(spells.call(0.2), -0.15)
 	pc.caster.mp = pc.caster.max_mp * 0.4
@@ -168,9 +168,17 @@ func test_the_whole_kit_fires() -> void:
 			pc.weapon_strike(e, 1.0, false)
 		check(int(fired.get(BuildEvents.REACTION, 0)) > 4, "%s: reactions" % fam)
 		check(pc.statuses.has(St.HASTENED), "%s: Rising Smoke" % fam)
-		check(pc.barrier > 0.0, "%s: Smoke Veil" % fam)
+		check(pc.build.timed.any(func(t): return t.mod == BuildEvents.MOD_DMG_TAKEN and is_equal_approx(t.v, -0.1)), "%s: Smoke Veil" % fam)
 		check(pc.chip_dmg_t > 0.0, "%s: Two inks or Foretold" % fam)
 		free_owned()
+
+
+## Step 543: Smoke Veil used to raise a barrier, and with one up Cindrel's Mana Coal takes 25% off every spell: MP never ran out.
+func test_its_casts_never_hold_mana_coal_open() -> void:
+	var rules := PassiveTrees.for_form(&"ashveil").nodes.values().map(func(n): return n.get("rule", {}))
+	for r in rules:
+		for one in (r if r is Array else [r]):
+			check(not (one.get("trigger", &"") == BuildEvents.SPELL_CAST and one.get("effect", {}).get("kind", "") == "barrier"), "no barrier for a cast")
 
 
 # --- Inferno Pillar ----------------------------------------------------------------------------------

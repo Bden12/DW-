@@ -25,8 +25,9 @@ func test_spell_formula() -> void:
 	near(DamageCalc.player_spell(2.0, 60.0, 40.0, 1.0, 0.0, 100.0, 0.0), 100.0, 0.001, "(60 + 40) x 2, halved by 100 SPI")
 	near(DamageCalc.player_spell(2.0, 60.0, 10.0, 4.0, 0.0, 100.0, 0.0), 100.0, 0.001, "a casting weapon's ATK counts for more")
 	near(DamageCalc.player_spell(2.0, 60.0, 40.0, 1.0, 2000.0, 100.0, 0.0), 200.0, 0.001, "Cast tech multiplies")
-	eq(SpellCaster.atk_share(Enums.WeaponType.SLASH), Tuning.SPELL_ATK_SHARE)
-	check(SpellCaster.atk_share(Enums.WeaponType.CAST) > SpellCaster.atk_share(Enums.WeaponType.BLAST), "a staff feeds spells more than a gun")
+	var share := func(fam: String) -> float: return SpellCaster.atk_share(SliceContent.weapon(fam))
+	eq(share.call("Longblade"), Tuning.SPELL_ATK_SHARE)
+	check(share.call("Staff") > share.call("Wand") and share.call("Wand") > share.call("Launcher"), "a staff feeds spells most, a wand more than a gun")
 
 
 func test_a_better_weapon_makes_a_better_spell() -> void:

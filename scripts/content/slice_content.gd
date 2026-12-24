@@ -113,7 +113,7 @@ static func ashveil() -> CreatureFormDef:
 	f.arms_name = "Caster's arms"
 	f.base_stats = StatBlock.make(175, 120, 65, 90, 95, 115, 80)
 	f.base_stats.resistances = [0.0, 150.0, -50.0, 0.0, 75.0, 0.0]
-	f.growth = StatBlock.make(15, 8, 2, 3, 3, 5, 2)
+	f.growth = StatBlock.make(15, 8, 2, 3, 3, 4, 2)
 	f.spells = [&"ember_bolt", &"inferno_pillar", &"flare_burst"]   # the first two are slotted when you evolve
 	f.blurb = "A slight fox whose mane and tail stream back as smoke. It fights with fire spells, and masters the staff and the wand."
 	f.archetype = "Caster"

@@ -2,7 +2,7 @@
 
 Cindrel has a fourth evolution, and the game has two new weapons. **Ashveil** is a slight fox whose mane and tail stream back as smoke. It fights with fire spells and a **staff** or a **wand**.
 
-**Ashveil hits about twice as hard as it should right now.** Its balance pass comes next, so expect its numbers to drop.
+Its numbers come from the balance tables; nobody has played it for long by hand yet, so your notes will move them.
 
 ## The staff and the wand
 Any creature can use them. They drop, the Arms Dealer sells them from Alpha, and the Forge sells their parts. Their blows use WIS, train Cast tech and win back MP.
@@ -21,7 +21,7 @@ Choosing one evolution closes the other three for good. If your creature has alr
 - **Specialty:** Staff and Wand (Cast tech grows twice as fast).
 - **Stats:** the most MP and WIS, the least HP. +150 Fire resistance, +75 Dark, -50 Water.
 - **Inferno Pillar,** its new spell: seven pillars of fire rise one after another along a 9 m line and set everything Burning.
-- **Warm Ink** (always on): every 4th weapon hit restores 3% of your max MP (less with a fast weapon).
+- **Warm Ink** (always on): every 4th weapon hit restores 3% of your max MP (less with a fast weapon). Swing between spells: casting alone runs you dry.
 - **Pick one:** *Rising Smoke* (every 5th spell makes you Hastened), *Bitter Ash* (a quarter of the hits you take Weaken the attacker) or *Full Inkwell* (above 70% MP you take 8% less damage).
 
 ## Its skill tree
@@ -31,7 +31,7 @@ Choosing one evolution closes the other three for good. If your creature has alr
 |---|---|---|
 | **Carried Flame** | Reactions your spells set off leave the enemy Burning | Weapon hits deal 15% less |
 | **Blood Ink** | With too little MP, a spell takes HP instead | Healing is 25% weaker |
-| **Full Well** | Spells hit 25% harder above 70% MP | 15% weaker below 30% MP |
+| **Full Well** | Spells hit 15% harder above 70% MP | 15% weaker below 30% MP |
 
 Its ascendancy is the **Ash Oracle**, ten nodes for your feats.
 

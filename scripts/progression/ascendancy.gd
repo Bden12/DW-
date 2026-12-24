@@ -244,10 +244,10 @@ static func _ashveil() -> Array:
 	var St := Enums.Status
 	return [
 		_n("oa1", "Fine hand", "+8% wisdom.", {}, {S.WIS: 0.08}),
-		_n("oa2", "Two inks", "Every 3rd spell you cast makes your weapon hits 25% harder for 4 s.",
-			_r(B.SPELL_CAST, {"kind": "damage_buff", "v": 0.25, "secs": 4.0}, 1.0, [], 3)),
-		_n("oa3", "Long verse", "Every 4th spell you cast makes your spells hit 25% harder for 5 s.",
-			_r(B.SPELL_CAST, {"kind": "timed_mod", "mod": B.MOD_SPELL_DMG, "v": 0.25, "secs": 5.0}, 1.0, [], 4)),
+		_n("oa2", "Two inks", "Every 3rd spell you cast makes your weapon hits 20% harder for 4 s.",
+			_r(B.SPELL_CAST, {"kind": "damage_buff", "v": 0.2, "secs": 4.0}, 1.0, [], 3)),
+		_n("oa3", "Long verse", "Every 4th spell you cast makes your spells hit 10% harder for 5 s.",
+			_r(B.SPELL_CAST, {"kind": "timed_mod", "mod": B.MOD_SPELL_DMG, "v": 0.1, "secs": 5.0}, 1.0, [], 4)),
 		_n("ob1", "Clear reading", "+5% wisdom, +5% MP.", {}, {S.WIS: 0.05, S.MP: 0.05}),
 		_n("ob2", "Foretold", "Your reactions make your weapon hits 30% harder for 4 s.", _r(B.REACTION, {"kind": "damage_buff", "v": 0.3, "secs": 4.0})),
 		_n("ob3", "Written in fire", "Burning enemies you kill burst in fire (3.5 m) for 60% of the blow.",

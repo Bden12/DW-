@@ -94,8 +94,11 @@ func tick(delta: float) -> void:
 		mp = minf(mp + max_mp * Tuning.MP_REGEN_PER_SEC * regen_mult * delta, max_mp)
 
 
-static func atk_share(type: Enums.WeaponType) -> float:
-	return Tuning.SPELL_ATK_SHARE_CAST if type == Enums.WeaponType.CAST else Tuning.SPELL_ATK_SHARE
+## How often a weapon's ATK counts in your spells: a staff's twice, a wand's a little more than any other's.
+static func atk_share(w: WeaponDef) -> float:
+	if not w.uses_wisdom():
+		return Tuning.SPELL_ATK_SHARE
+	return Tuning.SPELL_ATK_SHARE_CAST if w.charges_spells else Tuning.SPELL_ATK_SHARE_WAND
 
 
 ## Heal amount for HEAL spells: a flat part, WIS and max HP (Tuning.SPELL_MEND_*), scaled by cast tech.

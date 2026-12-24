@@ -43,7 +43,7 @@ All names, creatures, places and assets in this project are original.
 - **The opening:** a new game starts with a falling star in Firstlight Dell, then a guide, two taught fights and your first armor.
 - **Special chip sockets:** Zeta and Omega gear can drop with a Surge, Spark or Tempered socket that strengthens the chip in it.
 - **Spells:** damage follows your weapon, speed and crits, and each spell slot has its own button.
-- **New evolutions:** Flarelock (guns) and Ashveil (spells), with a staff and a wand ([plan](docs/PLAN-new-forms.md)). Ashveil's balance pass is next; see the roadmap's "Open now".
+- **New evolutions:** Flarelock (guns) and Ashveil (spells), with a staff and a wand ([plan](docs/PLAN-new-forms.md)). Both are ready to play.
 
 ## Running it
 1. Install **Godot 4.4** (4.4.1 or later 4.4.x, standard build, not .NET): https://godotengine.org/download/archive/4.4.1-stable/
