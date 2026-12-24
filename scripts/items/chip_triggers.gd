@@ -12,16 +12,16 @@ static func _at(d: Dictionary, key: String, grade: int, fallback: float) -> floa
 	return float(arr[clampi(grade, 0, arr.size() - 1)]) if not arr.is_empty() else fallback
 
 
-## A chip's own number for `key`: its grade's, then its level (step 436). A level raises one thing only, whatever the
+## A chip's own number for `key`: its grade's, then its level (step 436) and its socket (step 515). Both raise one thing only, whatever the
 ## chip does best at: how long it lasts when it always fires, else its chance, else its size.
 static func _num(c: ChipDef, key: String, fallback: float) -> float:
 	var d := c.trig_data()
 	var v := _at(d, key, c.grade, fallback)
-	if c.level <= 0 or key != grows(d):
+	if key != grows(d):
 		return v
 	if key == "long":
-		return v + c.level * Tuning.CHIP_LEVEL_SHARE
-	return minf(v * c.level_mult(), float(d.get("cap", INF)))
+		return (v + c.level * Tuning.CHIP_LEVEL_SHARE) * c.boost
+	return minf(v * c.level_mult(), float(d.get("cap", 1.0 if key == "a" else INF)))
 
 
 static func grows(d: Dictionary) -> String:
@@ -73,8 +73,9 @@ static func text(c: ChipDef) -> String:
 static func passive_value(pieces: Array, key: StringName) -> float:
 	var v := 0.0
 	for g in pieces:
-		for c in (g as GearItem).chips:
-			if c != null and (c as ChipDef).family == ChipDef.Family.TRIGGER and (c as ChipDef).trig == key:
+		for i in (g as GearItem).chip_slots:
+			var c: ChipDef = g.worn_chip(i)
+			if c != null and c.family == ChipDef.Family.TRIGGER and c.trig == key:
 				v += _num(c, "v", 0.0)
 	return v
 
@@ -83,8 +84,9 @@ static func passive_value(pieces: Array, key: StringName) -> float:
 static func rules_for(pieces: Array) -> Array:
 	var out: Array = []
 	for g in pieces:
-		for c in (g as GearItem).chips:
-			if c != null and (c as ChipDef).family == ChipDef.Family.TRIGGER:
+		for i in (g as GearItem).chip_slots:
+			var c: ChipDef = g.worn_chip(i)
+			if c != null and c.family == ChipDef.Family.TRIGGER:
 				var r := rule(c)
 				if not r.is_empty():
 					out.append(r)

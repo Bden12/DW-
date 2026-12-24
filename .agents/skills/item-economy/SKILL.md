@@ -32,6 +32,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 | Prime Imprint (step 420): `PrimeUpgrade.imprint*`, pages `GameMenus._forge_imprint_from/_to` | `scripts/items/prime_upgrade.gd` |
 | Pure Cut (step 418): `GearItem.pure`; every new affix on gear goes through `LootFactory.affix_for`, which keeps a pure piece at its top. A gear layer's look: `ModelLibrary.dress_layers` | `scripts/items/pure_cut.gd` |
 | Fault chase layers (step 410): Faultglass and the Aetherforge (`GearItem.aetherforged`, `aether_mult`), paid in `FaultRun.settle`; themed caches `BuildTargets.open_cache` (always Omega); numbers `Tuning.AETHERFORGE_*`, `FAULT_CACHE_*` | `scripts/items/aetherforge.gd`, `build_targets.gd`, `scripts/fault/fault_run.gd` |
+| Special sockets (step 515): `SocketMods` (roll, text, `worn`), `GearItem.socket_mods`, numbers `Tuning.SOCKET_MODS`. Anything that reads a worn chip's numbers goes through `GearItem.worn_chip(i)`; `chips` holds the plain ones (bag, saves) | `scripts/items/socket_mods.gd`, `gear_item.gd` |
 | Menu pages for all of this | `scripts/ui/game_menus.gd` (bag, sell, buy, quantity, chips, forge) |
 
 ## Checklist

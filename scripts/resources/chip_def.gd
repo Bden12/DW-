@@ -24,6 +24,10 @@ const FAMILY_NAMES := ["Power", "Ward", "Focus", "Haste", "Resist", "Keen", "Lee
 @export var glass := false
 ## Step 436 (ChipLevels): a Delta chip's level, 0 to Tuning.CHIP_LEVEL_TOP. A levelled chip is its own stack.
 @export var level := 0
+## Step 515 (SocketMods.worn): what a special socket multiplies this chip's numbers and its glass downside by. Only ever
+## set on the copy a socket works with: not in the id, never saved.
+var boost := 1.0
+var glass_cost := 1.0
 
 
 static func make(f: Family, g: int = 0, e: Enums.Element = Enums.Element.NEUTRAL, t: StringName = &"") -> ChipDef:
@@ -42,6 +46,8 @@ func at_grade(g: int) -> ChipDef:
 	c.graft = graft
 	c.graft_grade = graft_grade
 	c.level = level if c.grade == grade else 0
+	c.boost = boost
+	c.glass_cost = glass_cost
 	return c
 
 
@@ -73,9 +79,9 @@ func value() -> float:
 	return float(table[FAMILY_KEYS[family]][grade]) * level_mult()
 
 
-## What its level multiplies its numbers by.
+## What its level, and the special socket it sits in, multiply its numbers by.
 func level_mult() -> float:
-	return 1.0 + level * Tuning.CHIP_LEVEL_SHARE
+	return (1.0 + level * Tuning.CHIP_LEVEL_SHARE) * boost
 
 
 ## A share as a percentage, with a decimal only when it has one: "16", "16.8".
@@ -97,7 +103,7 @@ static func glass_family(f: Family) -> bool:
 func glass_taken() -> float:
 	if not glass:
 		return 0.0
-	return value() * float(Tuning.GLASS_DOWN_RATIO.get(FAMILY_KEYS[family], 0.6))
+	return value() * float(Tuning.GLASS_DOWN_RATIO.get(FAMILY_KEYS[family], 0.6)) * glass_cost
 
 
 ## Which gear takes it: "weapon", "armor", or "any" (stat chips).

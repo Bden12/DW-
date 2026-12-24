@@ -1,8 +1,8 @@
 # 05 · MP spells
 
-Every form has a short spell list. You equip **2 spell slots** and swap between them with a button.
+Every form has a short spell list. You equip **2 spell slots**, and each has its own button (step 516): K and U, Triangle / Y and L1 / LB.
 
-**Planned:** a button for each spell, and a staff and a wand ([PLAN-new-forms.md](../PLAN-new-forms.md) sections 9 to 12).
+**Planned:** a staff and a wand ([PLAN-new-forms.md](../PLAN-new-forms.md) sections 9 to 12).
 
 ## Spell lines
 Each starter has an **elemental attack line** that grows with evolution, plus **utility spells** that come from **gear** (armor and relics grant them while worn; see Utility spells below and GDD 22).

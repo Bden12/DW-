@@ -62,7 +62,6 @@ func test_unequip_falls_back_to_a_form_spell() -> void:
 	var g := _board(&"quickstep")
 	_wear(pc, g)
 	pc.pick_spell(1, &"quickstep")
-	pc.caster.active_slot = 1
 	pc.toggle_armor(g)   # off
 	eq(pc.caster.slots[1].id, &"minor_mend", "the slot falls back to the form's spell")
 	pc.toggle_armor(g)   # on again: the pick is remembered
