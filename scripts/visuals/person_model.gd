@@ -26,6 +26,9 @@ const ARM_REST := 25.0         # degrees the arms stand out in the rest pose (pe
 var skel: Skeleton3D
 ## How far it may turn its body from where it was placed (a keeper stays at the counter).
 var max_turn := PI
+## Where whoever walks it is headed (world, flat; zero = no hint): it turns there at once instead of after the
+## first step, so it never sets off backwards.
+var walk_toward := Vector3.ZERO
 
 var _who := {}
 var _b := {}                   # bone name -> index
@@ -64,6 +67,7 @@ var _walk_from := Vector3.INF
 var _walk_vel := Vector3.ZERO       # m/s, in the model's own space
 var _walk_in := 0.0                 # 0 standing .. 1 walking
 var _walk_at := 0.0              # 0..1 through a full stride (both feet)
+var _planted: Array[Vector3] = [Vector3.INF, Vector3.INF]   # where on the ground each walking foot is down
 
 
 static func art_of(who: StringName) -> String:
@@ -160,6 +164,8 @@ func _process(delta: float) -> void:
 		_off_screen = _check_off_screen()
 	if not _off_screen:
 		_pose_body(minf(delta, 0.1))
+	elif is_inside_tree() and _walk_from != Vector3.INF:
+		_walk_from = global_position   # or the walk done unseen would all count as one frame's
 
 
 func _with_posture(p: Dictionary) -> Dictionary:
@@ -415,6 +421,7 @@ func _step_feet(dt: float) -> void:
 	if _walk_in > 0.0:
 		_walk_feet(dt)
 		return
+	_planted = [Vector3.INF, Vector3.INF]
 	for i in 2:
 		var f: Array = _feet[i]
 		var sgn := 1.0 if i == 0 else -1.0
@@ -434,9 +441,10 @@ func _step_feet(dt: float) -> void:
 
 
 ## A walk: each foot stays where it landed while the body passes over it, then swings through. The stride follows the
-## speed, so nothing slides.
+## speed, and a foot that is down is held to its spot on the ground, so nothing slides through a start, turn or stop.
 func _walk_feet(dt: float) -> void:
 	const DOWN := 0.6   # share of a stride each foot is on the ground
+	const STRETCH := 0.55   # m: further from under the hip than this and a planted foot is dragged along
 	var speed := _walk_vel.length()
 	var stride := (0.7 + 0.24 * speed) * _size
 	_walk_at = fposmod(_walk_at + speed * dt / stride, 1.0)
@@ -446,19 +454,31 @@ func _walk_feet(dt: float) -> void:
 		var sgn := 1.0 if i == 0 else -1.0
 		var u := fposmod(_walk_at + 0.5 * i, 1.0)
 		var reach := DOWN * stride * 0.5
-		var lift := 0.0
-		var ahead := 0.0
+		var home := _foot_home(sgn)
 		var before: float = f[2]
 		if u < DOWN:
-			ahead = lerpf(reach, -reach, u / DOWN)
 			f[2] = 1.0
+			if not is_inside_tree():   # a model on its own (sheets, tests): slide it back at the body's speed
+				f[0] = home + dir * lerpf(reach, -reach, u / DOWN) * _walk_in
+				f[1] = _foot_turn(sgn * 0.4)
+			else:
+				if _planted[i] == Vector3.INF:
+					_planted[i] = global_transform * (f[0] as Vector3)
+				var at := global_transform.affine_inverse() * _planted[i]
+				at.y = home.y
+				if at.distance_to(home) > STRETCH * _size:
+					at = home + (at - home).limit_length(STRETCH * _size)
+					_planted[i] = global_transform * at
+				f[0] = at
 		else:
+			if before >= 1.0:
+				f[3] = f[0]
+			_planted[i] = Vector3.INF
 			var k := (u - DOWN) / (1.0 - DOWN)
-			ahead = lerpf(-reach, reach, smoothstep(0.0, 1.0, k))
-			lift = 0.085 * _size * sin(PI * k)
+			var land := home + dir * reach * _walk_in
+			f[0] = (f[3] as Vector3).lerp(land, smoothstep(0.0, 1.0, k)) + Vector3(0, 0.085 * _size * sin(PI * k) * _walk_in, 0)
+			f[1] = lerp_angle(f[1], _foot_turn(sgn * 0.4), minf(1.0, k * 1.5))
 			f[2] = minf(k, 0.99)
-		f[0] = _foot_home(sgn) + (dir * ahead + Vector3(0, lift, 0)) * _walk_in
-		f[1] = _foot_turn(sgn * 0.4)
 		if before < 1.0 and f[2] >= 1.0:
 			stepped.emit(global_position if is_inside_tree() else position, 0.7)
 	if _walk_in < 0.05:
@@ -492,8 +512,16 @@ func _turn_to_look(dt: float) -> void:
 	if _walk_in > 0.2 and _walk_vel.length() > 0.2:   # walking: the feet go where it goes, the head may still look at you
 		turn = atan2(-_walk_vel.x, -_walk_vel.z)
 		goal.x = clampf(goal.x, -0.7, 0.7)
+	var k := Vector2(14.0, 7.5)   # spring and damping of the turn
+	var top := 3.2
+	if walk_toward != Vector3.ZERO and is_inside_tree():
+		var way := global_basis.orthonormalized().inverse() * walk_toward
+		turn = atan2(-way.x, -way.z)
+		goal.x = clampf(goal.x, -0.7, 0.7)
+		k = Vector2(60.0, 15.0)
+		top = 7.0
 	# A damped turn, so it starts and stops softly.
-	_yaw_v = clampf(_yaw_v + (wrapf(turn - _yaw, -PI, PI) * 14.0 - _yaw_v * 7.5) * dt, -3.2, 3.2)
+	_yaw_v = clampf(_yaw_v + (wrapf(turn - _yaw, -PI, PI) * k.x - _yaw_v * k.y) * dt, -top, top)
 	_yaw = wrapf(_yaw + _yaw_v * dt, -PI, PI)
 	_look = _look.lerp(goal, MoveFeel.smooth(5.0, dt))
 	_glance_left -= dt

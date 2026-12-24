@@ -31,6 +31,14 @@ const KEYS := {
 		[0.25, {"sq": 0.22, "lean": 0.45, "lunge": 0.5, "head": 0.4, "air": 0.25}, "out"],
 		[0.6, {"sq": -0.1, "lean": 0.35, "lunge": 0.45, "head": 0.25, "air": 0.1}, "out"],
 		[1.0, {}, "io"]],
+	# The taught bite (step 498, Firstlight Dell): after the held crouch it rears up and draws back, the "now" cue,
+	# hangs there a beat, then lunges. Contact 0.4 s after the cue starts, so it can be answered.
+	"gh_bite_slow": [
+		[0.22, {"sq": 0.2, "lean": -0.22, "air": 0.3, "head": -0.3, "lunge": -0.12, "arm": -1.8, "off": -1.8}, "out"],
+		[0.36, {"sq": 0.22, "lean": -0.25, "air": 0.34, "head": -0.35, "lunge": -0.14, "arm": -2.0, "off": -2.0}, "io"],
+		[0.5, {"sq": 0.12, "lean": 0.48, "lunge": 0.55, "head": 0.35, "air": 0.1, "arm": -1.3, "off": -1.3}, "in"],
+		[0.72, {"sq": -0.1, "lean": 0.3, "lunge": 0.45, "head": 0.2, "arm": -0.9, "off": -0.9}, "out"],
+		[1.0, {}, "io"]],
 	"gh_hop_back": [
 		[0.3, {"air": 0.35, "lean": -0.25, "sq": 0.1, "head": -0.1}, "out"],
 		[0.75, {"air": 0.0, "sq": -0.15, "lean": 0.05}, "in"],
@@ -1920,7 +1928,7 @@ const KEYS := {
 
 }
 
-const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
+const CONTACT := {"bf_bite": 0.25, "gh_bite_slow": 0.5, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
 	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "wd_bolt": 0.5, "mn_pulse": 0.5, "ov_lash": 0.3, "ov_cast": 0.55, "gd_bolt": 0.5, "rd_pulse": 0.5, "lev_sweep": 0.55,
 	"lev_snap": 0.42, "lev_spit": 0.5, "lev_lunge": 0.6,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,

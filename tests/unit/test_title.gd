@@ -111,3 +111,55 @@ func test_world_look_shared() -> void:
 	WorldLook.apply(env, sun, 0.0)
 	near(env.fog_density, WorldLook.DUNGEON_LOOK[4], 0.0001, "the Spire's fog")
 	sun.free()
+
+
+## Step 497: with live = false the title is ready at once, with every sound loaded.
+func test_ready_at_once_with_every_sound() -> void:
+	var sounds: Dictionary = SfxSynth._cache.duplicate()
+	var masks: Dictionary = FieldArea._masks.duplicate()
+	var terrains: Dictionary = FieldArea._terrains.duplicate()
+	SfxSynth._cache.clear()
+	FieldArea._masks.clear()
+	FieldArea._terrains.clear()
+	var title: TitleScreen = load("res://scenes/title.tscn").instantiate()
+	title.save_path = SAVE
+	title.live = false
+	tree.root.add_child(own(title))
+	check(not title.loading and title.ui != null and title.field != null and title.camera != null, "ready as soon as it is added")
+	var missing := SfxSynth.prewarm_list().filter(func(s): return not SfxSynth._cache.has("%s#%d#%s" % [s[0], s[1], SfxSynth.use_baked]))
+	eq(missing, [], "every variant of every sound is loaded")
+	# The warming steps fill the very entries the valley then uses (a second one would mean the warm-up missed).
+	eq(FieldArea._masks.size(), 1, "one ground mask")
+	eq(FieldArea._terrains.size(), 1, "one terrain")
+	SfxSynth._cache.merge(sounds)
+	FieldArea._masks.merge(masks)
+	FieldArea._terrains.merge(terrains)
+
+
+func test_sound_slices_cover_the_list() -> void:
+	var list := SfxSynth.prewarm_list().slice(0, 7)
+	var at := 0
+	var slices := 0
+	while at < list.size():
+		var next := SfxSynth.prewarm_some(list, at, 0.0)
+		check(next > at, "a slice always moves on")
+		at = next
+		slices += 1
+	eq(slices, 7, "no budget: one sound a slice")
+	eq(SfxSynth.prewarm_some(list, 0, INF), 7, "no limit: all at once")
+
+
+## The first frames: nothing the boot scene touches may pull the game's scripts in before the screen is drawn.
+func test_loading_screen_stays_light() -> void:
+	eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/boot.tscn", "the game starts at the boot scene")
+	for path in ["res://scripts/ui/boot.gd", "res://scripts/ui/loading_screen.gd"]:
+		var code := ""
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			code += line.get_slice("#", 0) + "\n"
+		for c in ProjectSettings.get_global_class_list():
+			var word := RegEx.create_from_string("\\b%s\\b" % c["class"])
+			check(word.search(code) == null, "%s must not name %s" % [path.get_file(), c["class"]])
+	var screen := load("res://scripts/ui/loading_screen.gd") as GDScript
+	var k := screen.get_script_constant_map()
+	for pair in [["INK", UiStyle.INK], ["AQUA", UiStyle.AQUA], ["DEEP", UiStyle.DEEP], ["TEXT", UiStyle.TEXT], ["DIM", UiStyle.DIM]]:
+		eq(k[pair[0]], pair[1], "the loading screen's %s is UiStyle's" % pair[0])

@@ -946,6 +946,10 @@ const TECH_CAP := 3000.0
 ## hits give 1200 tech at 1.2 and about 400 at 0.22 (the gain integral is 5.6x smaller at 400 than at 1200).
 ## Step 373 (owner, after a Normal clear at about 530 tech): 0.22 -> 0.24, a little faster everywhere.
 const TECH_PER_HIT := 0.24
+## Step 501: a family's tech per hit is scaled so a second of swinging earns about what a Longblade's does
+## (TechProgress.speed_factor). The top is under the slowest guns' due, as heavy blows often hit several enemies.
+const TECH_SPEED_MIN := 0.5
+const TECH_SPEED_MAX := 1.5
 ## Steps 373-374 (owner): hits on higher-level enemies raise a weapon's tech faster while it is under Delta's requirement
 ## (TECH_LATE_BELOW). Weapon types only, not Cast. [enemy level it must be over, factor], lowest first; the last band
 ## reached counts. Lv 41+ is the Aetherworks. Step 487 (owner): Lv 54+ is the Skyreach (its floor on Normal; the Aetherworks

@@ -48,3 +48,8 @@ The rules are in `docs/art/README.md` §7 (read it first); the code is `scripts/
   - Except leaning back: the body is one rigid piece pivoting at the hips (no spine), so `lean` below -0.3 folds it at the waist over bent legs and reads as a broken back. `CreatureModel.MAX_BACK_LEAN` caps it; put a recoil into `lunge` (step back) and `head` instead (step 256: the flinch).
 - Whole-body turns (`spin`, `tumble`) never unwind when the next action blends in; end them on a full turn.
 - Moves that travel use real movement (`Enemy._begin_travel` / the player's lunge), and the action only animates the body. Never teleport.
+- Someone who walks (Pell, step 498): hang them on `DrawnFrame` (`Npc._carrier`), ease speed and heading in
+  the owner, tell `PersonModel.walk_toward` where they head (or they set off backwards), and hold a planted
+  foot to its spot on the ground: a stride computed from speed alone slides whenever the speed changes.
+- A blow meant to be parried needs a moving cue (rise and draw back) about 0.4 s before contact; a held
+  crouch followed by a 0.1 s strike says nothing about when (`gh_bite_slow`).
