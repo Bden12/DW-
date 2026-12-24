@@ -52,6 +52,28 @@ const KEYS := {
 	"evo_loom": [
 		[0.15, {"sq": -0.05, "lean": 0.16, "arm": -0.25, "arm_yaw": -0.45, "off": -0.25, "off_yaw": -0.45, "stance": 0.34, "head": 0.05}, "out"],
 		[1.0, {"sq": 0.02, "lean": 0.1, "arm": -0.18, "arm_yaw": -0.4, "off": -0.18, "off_yaw": -0.4, "stance": 0.34, "head": 0.0}, "io"]],
+	# The Battery (step 530). Head back, arms loose: watching the shells hang.
+	"evo_look_up": [
+		[0.12, {"head": -0.85, "lean": -0.1, "sq": 0.04, "arm": 0.15, "off": 0.15, "stance": 0.22}, "io"],
+		[1.0, {"head": -0.95, "lean": -0.14, "sq": 0.05, "arm": 0.12, "off": 0.12, "arm_yaw": -0.3, "off_yaw": -0.3, "stance": 0.24}, "io"]],
+	# In the smoke: bent over, then slowly up as the chimneys light.
+	"evo_bow": [
+		[0.01, {"sq": -0.22, "lean": 0.6, "head": 0.45, "arm": -0.4, "off": -0.4, "stance": 0.32}, "out"],
+		[0.25, {"sq": -0.2, "lean": 0.55, "head": 0.42, "arm": -0.4, "off": -0.4, "stance": 0.32}, "io"],
+		[0.75, {"sq": 0.03, "lean": 0.02, "head": 0.1, "arm": 0.0, "off": 0.0, "stance": 0.3}, "io"],
+		[1.0, {"sq": 0.03, "lean": 0.0, "head": 0.0, "stance": 0.3}, "io"]],
+	# The gun comes up level and stays there (arm + blade = 0, as in every shot of the game).
+	"evo_aim": [
+		[0.3, {"arm": -1.4, "blade": -1.4, "off": -0.25, "off_yaw": -0.3, "twist": 0.22, "lean": 0.04, "sq": -0.05, "stance": 0.4, "head": 0.08}, "out"],
+		[1.0, {"arm": -1.42, "blade": -1.42, "off": -0.25, "off_yaw": -0.3, "twist": 0.22, "lean": 0.06, "sq": -0.07, "stance": 0.4, "head": 0.1}, "io"]],
+	"evo_fire": [
+		[0.05, {"arm": -2.15, "blade": -1.4, "off": -0.1, "twist": 0.32, "lean": -0.16, "lunge": -0.1, "sq": -0.02, "stance": 0.42, "head": -0.08}, "out"],
+		[0.4, {"arm": -1.7, "blade": -1.4, "off": -0.2, "twist": 0.25, "lean": 0.0, "stance": 0.4, "head": 0.05}, "io"],
+		[1.0, {"arm": -1.42, "blade": -1.4, "off": -0.25, "twist": 0.22, "lean": 0.05, "stance": 0.4, "head": 0.08}, "io"]],
+	# The Battery's last pose: square to you, the gun low and ready, chin down.
+	"evo_captain": [
+		[0.1, {"arm": -0.55, "blade": -0.25, "arm_yaw": -0.25, "off": 0.12, "off_yaw": -0.45, "twist": 0.16, "sq": -0.05, "lean": 0.1, "stance": 0.4, "head": 0.1}, "out"],
+		[1.0, {"arm": -0.5, "blade": -0.25, "arm_yaw": -0.25, "off": 0.1, "off_yaw": -0.4, "twist": 0.14, "sq": 0.0, "lean": 0.06, "stance": 0.4, "head": 0.04}, "io"]],
 }
 ## The share of `evo_slam` at which the fists meet the ground (the film's cue and the sound share it).
 const SLAM_AT := 0.38
