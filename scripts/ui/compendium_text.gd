@@ -32,7 +32,7 @@ const SECTIONS := [
 	{"id": "gear", "title": "Chips, relics, tech and disks", "icon": "chip",
 		"blurb": "Chips and fusion, affixes, relics, weapon and armor perks, glass gear, spells from gear, the Forge, targeted chests, tech, disks, prices and dismantling."},
 	{"id": "endgame", "title": "The endgame", "icon": "corrupt",
-		"blurb": "How to make a top weapon, step by step, and every endgame activity: how it works, what it pays and why you want that."},
+		"blurb": "The road to a top weapon, and every endgame activity: what it pays, and why you want it."},
 	{"id": "enemies", "title": "Enemies", "icon": "enemy",
 		"blurb": "Every kind you have met, with numbers at your current mode, weak points and how to answer its tell."},
 	{"id": "hazards", "title": "Hazards", "icon": "hazard",

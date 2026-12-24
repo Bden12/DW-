@@ -264,7 +264,7 @@ static func _ladder(c: Dictionary) -> Dictionary:
 			need = v
 			break
 	b += B.example(["Your %s tech is %d. %s" % [Enums.WEAPON_TYPE_NAMES[c.w.type], floori(tech), ("%s weapons open at %d." % [Enums.GRADE_NAMES[Tuning.GRADE_TECH_REQ.find(need)], need]) if need > 0 else "Every grade is open to you."]])
-	return _e("Getting there: modes and grades", "mode", b, "THE CLIMB")
+	return _e("Modes and gear grades", "mode", b, "THE CLIMB")
 
 
 # --- Aether Faults ------------------------------------------------------------------------------------------
