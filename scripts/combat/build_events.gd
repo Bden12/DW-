@@ -403,6 +403,7 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 
 
 ## Step 241: the "nova" effect. Comet (a fire burst when you dodge), Quake Step and Fault Wall (Numb round you).
+## Step 529: "blast": it grows with MOD_BLAST_WIDTH; "whole_shot": a gun's hit counts for all the pellets of its shot.
 static func nova(p: PlayerController, e: Dictionary, ctx: Dictionary) -> void:
 	if not p.is_inside_tree():
 		return
@@ -414,6 +415,8 @@ static func nova(p: PlayerController, e: Dictionary, ctx: Dictionary) -> void:
 	var radius := float(e.get("radius", 4.0)) * (p.blast_mult() if e.get("blast", false) else 1.0)
 	var mult := float(e.get("mult", 0.0))
 	var hit_dmg := float(ctx.get("result", {}).get("damage", 0))
+	if e.get("whole_shot", false) and ctx.has("shot") and p.weapon != null:
+		hit_dmg *= maxi(p.weapon.pellets, 1)   # step 529: sized by the shot, not by one pellet of it
 	var dmg := (hit_dmg if hit_dmg > 0.0 else p.stats.strength * Tuning.REACTION_STR_BASIS) * mult
 	var status := int(e.get("status", Enums.Status.NONE))
 	for n in p.get_tree().get_nodes_in_group("enemies"):

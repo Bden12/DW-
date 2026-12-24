@@ -18,7 +18,7 @@ func _tree() -> PassiveTree:
 
 
 func test_data_is_well_formed() -> void:
-	for form in PassiveTrees.lineage(&"pyrefang") + PassiveTrees.lineage(&"magmaul"):
+	for form in PassiveTrees.lineage(&"pyrefang") + PassiveTrees.lineage(&"magmaul") + [&"flarelock"]:
 		_check_shape(PassiveTrees.for_form(form))
 	var t := _tree()
 	eq(t.start_id, &"start")
@@ -288,15 +288,15 @@ func test_menu_pages_list_and_act() -> void:
 
 func test_every_tree_rule_uses_an_effect_the_bus_runs() -> void:
 	var kinds := ["apply_status", "buff_self", "heal", "mp", "damage_buff", "barrier", "extra_strike", "nova", "reflect",
-		"timed_mod", "dmg_stack", "detonate"]
+		"timed_mod", "dmg_stack", "detonate", "push", "focus", "next_shot", "spread_status"]
 	var mods := []
 	var consts: Dictionary = (load("res://scripts/combat/build_events.gd") as GDScript).get_script_constant_map()
 	for c in consts:
 		if str(c).begins_with("MOD_") or str(c).begins_with("LOCK_"):
 			mods.append(consts[c])
 	var conds := ["enemy_has", "boss", "elite", "unblocked", "hp_below", "hp_above", "enemy_hp_below", "stacks_on_you",
-		"self_has", "enemy_full_hp", "has_barrier", "enemy_stunned", "charging", "charged", "near", "status_is"]
-	for form in [&"cindrel", &"pyrefang", &"magmaul"]:
+		"self_has", "enemy_full_hp", "has_barrier", "enemy_stunned", "charging", "charged", "near", "status_is", "gun", "aimed", "aiming", "shot_first", "enemy_within", "enemy_beyond"]
+	for form in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
 		var t := PassiveTrees.for_form(form)
 		for id in t.nodes:
 			for r in T.node_rules(t.nodes[id]):
@@ -312,7 +312,7 @@ func test_every_tree_rule_uses_an_effect_the_bus_runs() -> void:
 ## node or a trigger chip (the camp shows them side by side).
 func test_names_are_unique_and_clear_of_other_systems() -> void:
 	var others := {}
-	for form in [&"cindrel", &"pyrefang", &"magmaul"]:
+	for form in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
 		var sig := FormTraits.signature(form)
 		if not sig.is_empty():
 			others[sig.name.to_lower()] = "trait"
@@ -329,7 +329,7 @@ func test_names_are_unique_and_clear_of_other_systems() -> void:
 	for key in Tuning.TRIGGER_CHIPS:
 		others[str(Tuning.TRIGGER_CHIPS[key].name).to_lower()] = "chip"
 	var seen := {}
-	for form in [&"cindrel", &"pyrefang", &"magmaul"]:
+	for form in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
 		var t := PassiveTrees.for_form(form)
 		for id in t.nodes:
 			if id == t.start_id:

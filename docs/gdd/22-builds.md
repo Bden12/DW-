@@ -182,6 +182,9 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
 - **Respec:** a respec stone on the ascendancy page empties that sub-tree and gives the points back; shards never change (the form tree's own stone refunds shards, as before). No single-node refund.
 - **Signature traits** (always on, earlier forms' too): Cindrel *Smouldering hide* (every 4th hit Burns), Pyrefang *Fang-fire* (crits add 2 s to a Burn already on the enemy: new effect `extend_status`), Magmaul *Slagbound will* (each stun builds a Fortified stack: new trigger `stun`, fired by **weapon** stuns only, not parries, reactions or bursts; `buff_self` takes `add_stack`).
 - **Minor traits** (`FormTraits`, save `minor_traits`: form -> id): 3 per evolved form, one picked at the shrine, permanent. Pyrefang: Keen nose, Cinder pelt, Hunter's rest. Magmaul: Slag plate, Tremor, Molten calm. Compendium > More > "Form traits and ascendancy".
+- **Flarelock** (step 529; not evolvable until plan row F4 of `docs/PLAN-new-forms.md`, which holds its full tables). Tree *Flarelock's battery*: hubs Sight, Powder and Point-blank, each useful to all six guns; keystones Long Watch,
+  Powder Keg, Snap Shot. Signature *Ember Load* (every 5th shot that lands bursts for half its damage and Burns). Minor traits: Last Cartridge, Soot Cloak, Marker Round. Ascendancy *Pyre Marshal*: aim, powder, nerve, capstone
+  Rolling barrage. "Every Nth shot" and bursts go by the shot (`shot_hit`, `nova` with `"whole_shot": true`), so a gun with many pellets is neither favoured nor cheated.
 - The trigger count is now 14 (`stun`).
 - **Radial map (step 255, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
@@ -215,7 +218,7 @@ new layout refunds every form-tree shard. Content, the radial page and balance a
 
 ### Form traits
 - Every form has **one signature trait** in the shared language (e.g. Pyrefang: crits extend Burn;
-  Magmaul: stuns build Fortify).
+  Magmaul: stuns build Fortify; Flarelock: every 5th shot bursts in fire).
 - **On evolving, pick 1 of 3 minor traits** for that form. The choice is permanent, like the branch.
 
 ### Spells

@@ -140,6 +140,7 @@ static func tree_for(form: StringName) -> PassiveTree:
 	match form:
 		&"pyrefang": return _build(&"pyrefang", "Ember Stalker", _pyrefang())
 		&"magmaul": return _build(&"magmaul", "Slag Colossus", _magmaul())
+		&"flarelock": return _build(&"flarelock", "Pyre Marshal", _flarelock())
 	return null
 
 
@@ -211,4 +212,27 @@ static func _magmaul() -> Array:
 			_r(B.TAKEN, {"kind": "barrier", "v": 0.10}, 0.4, [{"k": "hp_below", "v": 0.35}])),
 		_n("mcap", "Living volcano", "Enemies you stun are set Burning.",
 			_r(B.STUN, {"kind": "apply_status", "status": St.BURN})),
+	]
+
+
+## Step 529: three arms, aim, powder and nerve. Nothing here makes standing far away safer.
+static func _flarelock() -> Array:
+	var B := BuildEvents
+	var St := Enums.Status
+	return [
+		_n("fa1", "Cold sights", "+8% strength.", {}, {S.STR: 0.08}),
+		_n("fa2", "Called shot", "Crits with aimed shots make your hits 25% harder for 2.5 s.",
+			_r(B.CRIT, {"kind": "damage_buff", "v": 0.25, "secs": 2.5}, 1.0, [{"k": "aimed"}])),
+		_n("fa3", "Measured fire", "Every 6th shot that lands makes your hits 40% harder for 2 s.",
+			_r(B.SHOT_HIT, {"kind": "damage_buff", "v": 0.4, "secs": 2.0}, 1.0, [], 6)),
+		_n("fb1", "Dense powder", "+5% strength, +5% HP.", {}, {S.STR: 0.05, S.HP: 0.05}),
+		_n("fb2", "Tracer", "Half of your crits set the enemy Burning.", _r(B.CRIT, {"kind": "apply_status", "status": St.BURN}, 0.5)),
+		_n("fb3", "Fire for effect", "Kills of a Burning enemy make your hits 30% harder for 4 s.",
+			_r(B.KILL, {"kind": "damage_buff", "v": 0.3, "secs": 4.0}, 1.0, [{"k": "enemy_has", "status": St.BURN}])),
+		_n("fc1", "Marching order", "+8% speed.", {}, {S.SPD: 0.08}),
+		_n("fc2", "New position", "Kills make you Hastened for 3 s.", _r(B.KILL, {"kind": "buff_self", "status": St.HASTENED, "secs": 3.0})),
+		_n("fc3", "Point defence", "Crits on enemies within 5 m raise a barrier worth 3% of max HP.",
+			_r(B.CRIT, {"kind": "barrier", "v": 0.03}, 1.0, [{"k": "enemy_within", "v": 5.0}])),
+		_n("fcap", "Rolling barrage", "Every 4th shot that lands bursts for 60% of its damage.",
+			_r(B.SHOT_HIT, {"kind": "nova", "at": "enemy", "radius": 3.5, "mult": 0.6, "blast": true, "whole_shot": true}, 1.0, [], 4)),
 	]

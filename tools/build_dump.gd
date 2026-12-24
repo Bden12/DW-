@@ -1,6 +1,6 @@
 extends SceneTree
 func _init() -> void:
-	for f in [&"cindrel", &"pyrefang", &"magmaul"]:
+	for f in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
 		var t = PassiveTrees.for_form(f)
 		for id in t.nodes:
 			var n = t.nodes[id]
