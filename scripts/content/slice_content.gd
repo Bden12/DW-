@@ -1074,20 +1074,13 @@ static func make_enemy(kind: String) -> Enemy:
 
 # --- Armor (GDD 06): cores and boards, stats at Alpha ------------------------------
 
-## A "# slot:" line (step 507, docs/PLAN-armor-builds.md section 5) marks where a planned family's entry goes, right under it.
 const ARMOR_FAMILIES := [
 	"Bark Plate", "Tide Mail", "Cinder Coat", "Scout Board", "Sage Board", "Bulwark Board",
-	# slot: Storm Harness
 	"Storm Harness",
-	# slot: Gloam Shroud
 	"Gloam Shroud",
-	# slot: Bloodrust Cage
 	"Bloodrust Cage",
-	# slot: Catalyst Board
 	"Catalyst Board",
-	# slot: Siege Board
 	"Siege Board",
-	# slot: Longsight Board
 	"Longsight Board",
 ]
 ## Step 128: each family's lean (the stats its bonus affixes favour, Tuning.AFFIX_FAMILY_LEAN).
@@ -1095,17 +1088,11 @@ const ARMOR_LEAN := {
 	"Bark Plate": [Enums.Stat.HP, Enums.Stat.DEF], "Tide Mail": [Enums.Stat.MP, Enums.Stat.SPI],
 	"Cinder Coat": [Enums.Stat.STR], "Scout Board": [Enums.Stat.SPD],
 	"Sage Board": [Enums.Stat.MP, Enums.Stat.WIS], "Bulwark Board": [Enums.Stat.HP, Enums.Stat.DEF],
-	# slot: Storm Harness
 	"Storm Harness": [Enums.Stat.STR, Enums.Stat.SPD],
-	# slot: Gloam Shroud
 	"Gloam Shroud": [Enums.Stat.HP, Enums.Stat.SPI],
-	# slot: Bloodrust Cage
 	"Bloodrust Cage": [Enums.Stat.STR],
-	# slot: Catalyst Board
 	"Catalyst Board": [Enums.Stat.SPI, Enums.Stat.WIS],
-	# slot: Siege Board
 	"Siege Board": [Enums.Stat.STR, Enums.Stat.DEF],
-	# slot: Longsight Board
 	"Longsight Board": [Enums.Stat.STR, Enums.Stat.SPD],
 }
 
@@ -1136,29 +1123,23 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 		"Bulwark Board":
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(40, 0, 0, 5, 0, 0, 0)
-		# slot: Storm Harness
 		"Storm Harness":   # step 510: crits
 			a.base = StatBlock.make(0, 0, 4, 6, 10, 0, 4)
 			a.base.resistances[Enums.Element.THUNDER] = 60.0
 			a.bonus = &"crit"
-		# slot: Gloam Shroud
 		"Gloam Shroud":   # step 510: damage over time
 			a.base = StatBlock.make(25, 0, 0, 6, 12, 0, 0)
 			a.base.resistances[Enums.Element.DARK] = 60.0
-		# slot: Bloodrust Cage
 		"Bloodrust Cage":   # step 511: low HP and charged blows; no resistance at all
 			a.base = StatBlock.make(0, 0, 16, 4, 0, 0, 0)
-		# slot: Catalyst Board
 		"Catalyst Board":   # step 510: reactions
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 0, 0, 6, 4, 0)
 			a.bonus = &"status_secs"
-		# slot: Siege Board
 		"Siege Board":   # step 510: charged blows
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 6, 3, 0, 0, 0)
 			a.bonus = &"charge"
-		# slot: Longsight Board
 		"Longsight Board":   # step 511: guns
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 5, 0, 0, 0, 3)

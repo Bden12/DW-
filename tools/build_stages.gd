@@ -127,6 +127,8 @@ static func equip_kit(p: PlayerProgress, k: Dictionary, form: StringName, kind: 
 	for g in [w, core, board]:
 		p.inventory.add_gear(g)
 		p.equipment.equip(g, p)
+	for a in d.armor:
+		BuildPresets.wear(p, a[0], a[1])
 	var owned := RelicDef.owned_list(SliceContent.relics(), p)
 	var fits := RelicDef.usable(owned, wdef.type)
 	p.equipment.relic = fits[0] if not fits.is_empty() else null

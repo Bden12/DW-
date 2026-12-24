@@ -1,6 +1,6 @@
 # New armor cores and boards: more builds
 
-**Status: CB1 (step 507), CB2 and CB3 (step 510), CB4 and CB5 (step 511) are built; CB6 (balance and docs) can start.** The owner approved the content and the order on 24 Dec 2026. Numbers are starting values until row CB6.
+**Status: all six rows are built (steps 507, 510, 511, 519). Still open: the owner has to play at least one of the new builds.** The owner approved the content and the order on 24 Dec 2026. The balance pass changed no number: results in GDD 22 "Armor builds". [Patch notes](../PATCH-NOTES-armor-builds.md).
 Facts are from the code on `main` at step 505's claim.
 
 Today's armor supports blocking, parries, burn, speed, spells and health. Nothing supports crits, damage over time, reactions, guns or low HP, charged blows
@@ -11,12 +11,12 @@ Six sessions in four batches. Copy one prompt from section 6 into a fresh sessio
 
 | Row | Batch | Session | Owns (besides its slots, section 5) | Model | Size | Status |
 |---|---|---|---|---|---|---|
-| CB1 | 1, alone | The shared pieces and the Scout Board's perks | `build_events.gd`, `player_controller.gd`, `reactions.gd`, `reaction_fx.gd`, `armor_def.gd`, `equipment.gd`, `build_table.gd` | the bigger one | large | ☐ |
-| CB2 | 2, together | Storm Harness, Gloam Shroud, and where new armor drops and sells | `loot_factory.gd`, `build_targets.gd`, `shop.gd`, `region_def.gd`, `test_arena.gd` | default | medium | ☐ |
-| CB3 | 2, together | Catalyst Board, Siege Board | nothing else | default | small | ☐ |
-| CB4 | 3, together | Longsight Board | the gun hooks in `build_events.gd` and `player_controller.gd` | default | medium | ☐ |
-| CB5 | 3, together | Bloodrust Cage | the HP-cost effect in `build_events.gd` | default | small | ☐ |
-| CB6 | 4, last | Balance, patch notes, docs | `tuning.gd` numbers, `build_presets.gd` | the bigger one | medium | ☐ |
+| CB1 | 1, alone | The shared pieces and the Scout Board's perks | `build_events.gd`, `player_controller.gd`, `reactions.gd`, `reaction_fx.gd`, `armor_def.gd`, `equipment.gd`, `build_table.gd` | the bigger one | large | ✅ step 507 |
+| CB2 | 2, together | Storm Harness, Gloam Shroud, and where new armor drops and sells | `loot_factory.gd`, `build_targets.gd`, `shop.gd`, `region_def.gd`, `test_arena.gd` | default | medium | ✅ step 510 |
+| CB3 | 2, together | Catalyst Board, Siege Board | nothing else | default | small | ✅ step 510 |
+| CB4 | 3, together | Longsight Board | the gun hooks in `build_events.gd` and `player_controller.gd` | default | medium | ✅ step 511 |
+| CB5 | 3, together | Bloodrust Cage | the HP-cost effect in `build_events.gd` | default | small | ✅ step 511 |
+| CB6 | 4, last | Balance, patch notes, docs | `tuning.gd` numbers, `build_presets.gd` | the bigger one | medium | ✅ step 519 |
 
 **Why this is cheap:** CB1 does all the shared engine work once. After it, most perks are one line of data plus one test, and `build_table.gd` prices them
 without a bot run. Only CB6 runs balance bots.
@@ -109,7 +109,7 @@ without a bot run. Only CB6 runs balance bots.
   effect on `attack`: guns fire no `attack` event at all.
 - **For CB6, charged blows:** `_charged_blow` was never cleared before step 511, so Magmaul's nodes and about 25 other "charged blows" pieces worked on every blow after the first charged one. They now do what they
   say, which makes them weaker in mixed play. No bot run has measured that; `power_table.gd` holds every swing (`play=charge`) or none, so it can't show it.
-- **For CB6, guns:** no gun fires `attack`, so Quick Draw ("every 6th shot") and Overwatch ("every 5th shot") do nothing. Not fixed: it is a gun buff the owner should pick.
+- **For CB6, guns:** no gun fired `attack`, so Quick Draw ("every 6th shot") and Overwatch ("every 5th shot") did nothing. Fixed in step 520 at the owner's word.
 - **For CB6, prices:** Spotter is the dearest armor perk in the table (+20% damage, Exposed up over half the time; the median is 3%).
 - **For CB6:** `build_table.gd` has Momentum at only +1.1% damage, and keeps Hit and Run's Hastened up all the time for someone who never stops swinging.
 

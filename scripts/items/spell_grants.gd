@@ -12,16 +12,10 @@ const POOLS := {
 	"Scout Board": [&"quickstep"],
 	"Cinder Coat": [&"quickstep"],
 	"Bulwark Board": [&"guard_up", &"purge"],
-	# slot: Storm Harness
 	"Storm Harness": [&"quickstep"],
-	# slot: Gloam Shroud
 	"Gloam Shroud": [&"root_snare"],
-	# slot: Bloodrust Cage
-	# slot: Catalyst Board
 	"Catalyst Board": [&"frost_breath"],
-	# slot: Siege Board
 	"Siege Board": [&"guard_up"],
-	# slot: Longsight Board
 	"Longsight Board": [&"quickstep"],
 }
 ## Relic id -> the spell it grants while it is the worn relic.
