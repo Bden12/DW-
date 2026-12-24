@@ -93,7 +93,7 @@ func test_the_taught_bite_shows_itself() -> void:
 	var action: String = h.profile.string[0]
 	check(CreatureModel.contact_time(action, float(h.profile.string_time[0])) >= 0.35, "contact well after the cue starts")
 	var cue: Dictionary = EnemyMoves.KEYS[action][0][1]
-	check(float(cue.lunge) < -0.2 and float(cue.rise) > 0.1, "it rears up and draws back first, out of the crouch")
+	check(float(cue.air) >= 0.25 and float(cue.lean) < -0.15, "it rears up and draws back first, out of the crouch")
 	eq(EnemyProfiles.of("Gristlehop").string, ["gh_bite", "gh_bite2"], "Saltmere's keep theirs")
 	near(CreatureModel.contact_time("gh_bite", 1.0), 0.25, 0.001)
 	h.free()
@@ -123,6 +123,8 @@ func test_no_pounce_while_you_learn_to_parry() -> void:
 		h.combo_pounce(Vector3.ZERO, 1.0)
 		h.relay_pounce(0.5)
 		check(not h._queued.is_valid(), "and the pack's plays don't start one")
+		h.ready_special()
+		check(not h._special_ready(Vector3(0, 0, 5)), "nor by readying it")
 
 
 func test_the_parry_lesson_ends() -> void:

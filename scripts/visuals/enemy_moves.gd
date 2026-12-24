@@ -34,8 +34,8 @@ const KEYS := {
 	# The taught bite (step 498, Firstlight Dell): after the held crouch it rears up and draws back, the "now" cue,
 	# hangs there a beat, then lunges. Contact 0.4 s after the cue starts, so it can be answered.
 	"gh_bite_slow": [
-		[0.22, {"sq": 0.24, "lean": -0.28, "rise": 0.2, "air": 0.12, "head": -0.5, "lunge": -0.4, "arm": -1.9, "off": -1.9}, "out"],
-		[0.36, {"sq": 0.26, "lean": -0.3, "rise": 0.22, "air": 0.14, "head": -0.55, "lunge": -0.44, "arm": -2.0, "off": -2.0}, "io"],
+		[0.22, {"sq": 0.2, "lean": -0.22, "air": 0.3, "head": -0.3, "lunge": -0.12, "arm": -1.8, "off": -1.8}, "out"],
+		[0.36, {"sq": 0.22, "lean": -0.25, "air": 0.34, "head": -0.35, "lunge": -0.14, "arm": -2.0, "off": -2.0}, "io"],
 		[0.5, {"sq": 0.12, "lean": 0.48, "lunge": 0.55, "head": 0.35, "air": 0.1, "arm": -1.3, "off": -1.3}, "in"],
 		[0.72, {"sq": -0.1, "lean": 0.3, "lunge": 0.45, "head": 0.2, "arm": -0.9, "off": -0.9}, "out"],
 		[1.0, {}, "io"]],

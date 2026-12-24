@@ -41,7 +41,11 @@ func _next_blow() -> void:
 	super()
 
 
-## The pack's plays don't get a pounce out of it either.
+## The pack's plays don't get a pounce out of it either (one may ready its special in the middle of a step).
+func _special_ready(to: Vector3) -> bool:
+	return may_pounce and super(to)
+
+
 func relay_pounce(delay: float) -> void:
 	if may_pounce:
 		super(delay)
