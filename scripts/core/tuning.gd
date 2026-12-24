@@ -935,10 +935,14 @@ const SPELL_MEND_COOLDOWN := 5.0
 const SPELL_GRANT_CHANCE := {"Sage Board": 0.5, "Bark Plate": 0.12, "Tide Mail": 0.12, "Scout Board": 0.12,
 	"Cinder Coat": 0.08, "Bulwark Board": 0.12,
 	# slot: Storm Harness
+	"Storm Harness": 0.12,
 	# slot: Gloam Shroud
+	"Gloam Shroud": 0.12,
 	# slot: Bloodrust Cage
 	# slot: Catalyst Board
+	"Catalyst Board": 0.12,
 	# slot: Siege Board
+	"Siege Board": 0.12,
 	# slot: Longsight Board
 }
 
@@ -1428,6 +1432,8 @@ const ARMOR_BONUS := {
 	&"status_secs": {"v": [0.10, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16], "text": "Statuses you apply last +%d%% longer"},
 	&"charge": {"v": [0.08, 0.09, 0.10, 0.12, 0.14, 0.16, 0.18], "text": "Charging +%d%% faster"},
 }
+## Step 510: how much likelier a region's two favourite armor families are (RegionDef.armor, ArmorPool).
+const ARMOR_FAVOURITE_WEIGHT := 3
 ## Step 507: unbroken running that fires BuildEvents.RUN, and the pace (m/s) that counts as moving.
 const RUN_TRIGGER_SECS := 2.0
 const MOVING_SPEED := 1.0
@@ -1478,10 +1484,22 @@ const PERK := {
 	&"momentum": {"v": 0.25, "secs": 3.0},                   # after RUN_TRIGGER_SECS of running: the next blow within 3 s +25%
 	&"skirmisher": {"v": 0.15},                              # -15% damage taken while moving
 	# slot: Storm Harness
+	&"live_wire": {"v": 0.4, "jumps": 2, "radius": 7.0},      # a crit on a Shocked enemy arcs to 2 more for 40%
+	&"overcharge": {"v": 1.0, "every": 5},                   # every 5th crit strikes again at full damage
+	&"static_skin": {"v": 1.0},                              # whoever hurts you is Shocked
 	# slot: Gloam Shroud
+	&"festering": {"v": 0.4},                                # Poison and Bleed last 40% longer
+	&"contagion": {"v": 1.0, "radius": 6.0},                 # Poison passes on from a dying enemy within 6 m
+	&"harvest": {"v": 1.0},                                  # a finisher deals the Poison left at once
 	# slot: Bloodrust Cage
 	# slot: Catalyst Board
+	&"volatile": {"v": 2.0},                                 # reaction bursts reach 2 m further (4 -> 6)
+	&"chain_lab": {"v": 2.0},                                # an enemy you made react can again after 2 s (REACTION_CD 3)
+	&"residue": {"v": 0.4, "secs": 4.0},                     # a reaction: the next blow within 4 s +40%
 	# slot: Siege Board
+	&"braced": {"v": 0.25},                                  # -25% damage taken while charging
+	&"breaker": {"v": 0.25},                                 # charged blows +25% on bosses and mini-bosses
+	&"aftershock": {"v": 1.0, "secs": 4.0},                  # a charged kill: a charge within 4 s starts full
 	# slot: Longsight Board
 }
 ## Level needed to wear armor of each grade.

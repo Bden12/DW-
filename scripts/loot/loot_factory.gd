@@ -9,14 +9,15 @@ const RARITY_COLORS := [Color(0.92, 0.92, 0.92), Color(0.35, 0.6, 1.0), Color(0.
 
 ## `lean`: an affinity enemy's element (GDD 17 B). Its gear drops carry that resistance and its
 ## resistance chips lean to it, so the game hands you the answer to what's been hurting you.
+## `armor`: family -> weight (ArmorPool.weights); empty is an even pick of the first six.
 static func make(rng: RandomNumberGenerator, drop: Dictionary, mode: Enums.Mode,
-		lean: Enums.Element = Enums.Element.NEUTRAL, lab: bool = false) -> Dictionary:
+		lean: Enums.Element = Enums.Element.NEUTRAL, lab: bool = false, armor: Dictionary = {}) -> Dictionary:
 	match _pick_kind(rng):
 		"weapon":
 			var fam: String = SliceContent.FAMILIES[rng.randi() % SliceContent.FAMILIES.size()]
 			return _gear(rng, GearItem.of_weapon(SliceContent.weapon(fam, drop.grade)), drop, lean, mode)
 		"armor":
-			var fam: String = SliceContent.ARMOR_FAMILIES[rng.randi() % SliceContent.ARMOR_FAMILIES.size()]
+			var fam := ArmorPool.pick(rng, armor)
 			return _gear(rng, GearItem.of_armor(SliceContent.armor(fam, drop.grade)), drop, lean, mode)
 		"chip":
 			var c := random_chip(rng, mode, lean, lab)

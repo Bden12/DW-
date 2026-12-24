@@ -309,7 +309,7 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 					dt.statuses.active.erase(int(e.get("status", Enums.Status.BURN)))
 					dt.receive({"damage": maxi(1, roundi(left)), "crit": false, "blocked": false, "reaction": true,
 						"sfx": "impact_spirit"}, p)
-					dt.popup_text("Flash!", Color(1.0, 0.6, 0.2))
+					dt.popup_text(String(e.get("name", "Flash!")), Color(1.0, 0.6, 0.2))
 		"nova":   # step 241: an area round you ("at": "self") or the enemy: mult x the hit (or STR basis) and/or a status
 			if p != null:
 				BuildEvents.nova(p, e, ctx)

@@ -56,10 +56,22 @@ const INFO := {
 	&"heartguard": ["Heartguard", "An HP disk also makes you Fortified (takes less damage)."],
 	&"endurance": ["Endurance", "You take less damage while your HP is high."],
 	# slot: Storm Harness
+	&"live_wire": ["Live Wire", "A critical hit on a Shocked enemy arcs on to two more."],
+	&"overcharge": ["Overcharge", "Every fifth critical hit strikes again at full strength."],
+	&"static_skin": ["Static Skin", "An enemy that hurts you is Shocked."],
 	# slot: Gloam Shroud
+	&"festering": ["Festering", "Your Poison and Bleed last longer."],
+	&"contagion": ["Contagion", "A Poisoned enemy that dies passes its Poison to the nearest one, also when the Poison killed it."],
+	&"harvest": ["Harvest", "Your combo finisher deals all the Poison an enemy has left at once."],
 	# slot: Bloodrust Cage
 	# slot: Catalyst Board
+	&"volatile": ["Volatile", "Your reactions burst over a wider area."],
+	&"chain_lab": ["Chain Lab", "An enemy you set a reaction off on can react again sooner."],
+	&"residue": ["Residue", "A reaction makes your next blow hit much harder."],
 	# slot: Siege Board
+	&"braced": ["Braced", "You take less damage while holding a charge."],
+	&"breaker": ["Breaker", "Your charged blows hit bosses and mini-bosses harder (their break gauges fill faster)."],
+	&"aftershock": ["Aftershock", "A kill with a charged blow readies your next charge at once."],
 	# slot: Longsight Board
 }
 
@@ -72,10 +84,14 @@ const POOLS := {
 	"Sage Board": [&"arcane_echo", &"leyline", &"quickcast", &"mana_shield", &"spellweave", &"wellspring"],
 	"Bulwark Board": [&"second_wind", &"bloodwell", &"lifebloom", &"overflow", &"heartguard", &"endurance"],
 	# slot: Storm Harness
+	"Storm Harness": [&"live_wire", &"overcharge", &"static_skin", &"insulated"],
 	# slot: Gloam Shroud
+	"Gloam Shroud": [&"festering", &"contagion", &"harvest", &"insulated"],
 	# slot: Bloodrust Cage
 	# slot: Catalyst Board
+	"Catalyst Board": [&"volatile", &"chain_lab", &"residue"],
 	# slot: Siege Board
+	"Siege Board": [&"braced", &"breaker", &"aftershock"],
 	# slot: Longsight Board
 }
 
@@ -98,10 +114,38 @@ static func rules(id: StringName) -> Array:
 		&"skirmisher":
 			out = [{"mod": B.MOD_DMG_TAKEN, "v": -value(id), "conds": [{"k": "moving"}]}]
 		# slot: Storm Harness
+		&"live_wire":
+			out = [{"trigger": B.CRIT, "conds": [{"k": "unblocked"}, {"k": "enemy_has", "status": S.SHOCK}],
+				"effect": {"kind": "arc", "v": value(id), "jumps": int(value(id, "jumps")), "radius": value(id, "radius")}}]
+		&"overcharge":
+			out = [{"trigger": B.CRIT, "every": int(value(id, "every")), "effect": {"kind": "extra_strike", "v": value(id)}}]
+		&"static_skin":
+			out = [{"trigger": B.TAKEN, "effect": {"kind": "apply_status", "status": S.SHOCK}}]
 		# slot: Gloam Shroud
+		&"festering":
+			for st in [S.POISON, S.BLEED]:
+				out.append({"mod": B.MOD_STATUS_SECS, "status": st, "v": value(id)})
+		&"contagion":
+			for t in [B.KILL, B.DOT_KILL]:   # a no-op when it carried no Poison
+				out.append({"trigger": t, "effect": {"kind": "spread_status", "status": S.POISON, "radius": value(id, "radius")}})
+		&"harvest":
+			out = [{"trigger": B.FINISHER, "conds": [{"k": "enemy_has", "status": S.POISON}],
+				"effect": {"kind": "detonate", "status": S.POISON, "name": display_name(id)}}]
 		# slot: Bloodrust Cage
 		# slot: Catalyst Board
+		&"volatile":
+			out = [{"mod": B.MOD_BURST_RADIUS, "v": value(id)}]
+		&"chain_lab":
+			out = [{"mod": B.MOD_REACT_CD, "v": value(id) / Tuning.REACTION_CD - 1.0}]
+		&"residue":
+			out = [{"trigger": B.REACTION, "effect": {"kind": "next_hit", "name": display_name(id), "v": value(id), "secs": value(id, "secs")}}]
 		# slot: Siege Board
+		&"braced":
+			out = [{"mod": B.MOD_DMG_TAKEN, "v": -value(id), "conds": [{"k": "charging"}]}]
+		&"breaker":
+			out = [{"mod": B.MOD_HIT_DMG, "v": value(id), "conds": [{"k": "charged"}, {"k": "boss"}]}]
+		&"aftershock":
+			out = [{"trigger": B.KILL, "conds": [{"k": "charged"}], "effect": {"kind": "timed_mod", "mod": B.MOD_CHARGE_READY, "v": 1.0, "secs": value(id, "secs")}}]
 		# slot: Longsight Board
 	for r in out:
 		r["source"] = SOURCE

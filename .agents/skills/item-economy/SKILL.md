@@ -21,6 +21,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 | Loot filter: auto-dismantle drops on pickup (`matches`, `salvage`; options `loot_rarity`/`loot_tier`; hooked in `TestArena._collect_item`; payout via `Dismantle.pay`) | `scripts/items/loot_filter.gd` |
 | Shop compare arrows | `scripts/economy/shop_compare.gd` |
 | Sorting, favourites, Prime upgrades, sapstones | `bag_sort.gd`, `weapon_favourites.gd`, `prime_upgrade.gd`, `sapstones.gd` (all in `scripts/items/`) |
+| Which armor families a save and a region can give (step 510): `ArmorPool`, `RegionDef.armor` | `scripts/loot/armor_pool.gd` |
 | Drops and rolls by mode | `scripts/loot/loot_factory.gd`, `loot_roller.gd`; `Tuning.PRIME_CHANCE`, `GRADE_MODE_BONUS` |
 | Goals that award relics, disks, shards | `scripts/progression/goals.gd` (`Goals.all()`) |
 | Saving and loading | `scripts/core/save_service.gd` (`to_dict`, `from_dict`, `_gear_to/_gear_from`) |
