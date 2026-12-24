@@ -32,7 +32,8 @@ static func make(p_kind: Kind, p_amount: float = 0.0, p_id: StringName = &"") ->
 func describe() -> String:
 	match kind:
 		Kind.LEVEL: return "Level %d" % amount
-		Kind.TECH: return "%s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon_type], amount]
+		Kind.TECH: return "%s tech %d%s" % [Enums.WEAPON_TYPE_NAMES[weapon_type], amount,
+			" (fight with a staff or a wand)" if weapon_type == Enums.WeaponType.CAST else ""]   # spells alone barely train it
 		Kind.TECH_ANY: return "%s tech %d" % [" or ".join(weapon_types.map(func(t): return Enums.WEAPON_TYPE_NAMES[t])), amount]
 		Kind.BEST_TECH: return "Tech %d in any weapon type" % amount
 		Kind.TECH_DOMINANT: return "%s is your highest tech" % Enums.WEAPON_TYPE_NAMES[weapon_type]

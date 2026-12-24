@@ -370,8 +370,8 @@ blow or the enemy's red telegraphs. Crush impact rings use the same mesh as a fu
 | Gauntlets | a fist in each hand: left jab, right cross, left hook, right uppercut | a double hammer-fist | fists drawn back at the hips → a double palm thrust |
 | Talons | crouched: rakes down, right then left, ×2; a low rake at the legs; a rising double rake | a pounce, claws first | crouched low → the pounce |
 | Breakers | a wide right hammer, a driving left | both fists pounded into the ground | fists raised high together → the pound |
-| Staff (step 528, held back) | two hands: a sweep rising from low right to high left, then back down the same line | heaved upright and its foot driven into the ground: a ring of light and a crown of crystals all round you | upright before the chest, its crystals brightening → the ring tips over at the target and your spell goes, bigger; with no spell to charge, the plant |
-| Wand (step 535, held back) | one hand, all wrist: a flick in from the right, one back from the left, the first again; a star bolt leaves the tip as each points at the target | drawn back over the shoulder and thrown with a step: a bigger star | raised high, its star brightening → swept down across the front: five stars at once |
+| Staff (step 528) | two hands: a sweep rising from low right to high left, then back down the same line | heaved upright and its foot driven into the ground: a ring of light and a crown of crystals all round you | upright before the chest, its crystals brightening → the ring tips over at the target and your spell goes, bigger; with no spell to charge, the plant |
+| Wand (step 535) | one hand, all wrist: a flick in from the right, one back from the left, the first again; a star bolt leaves the tip as each points at the target | drawn back over the shoulder and thrown with a step: a bigger star | raised high, its star brightening → swept down across the front: five stars at once |
 
 What makes a weapon feel like itself is timing as much as shape: light weapons snap (short
 anticipation, contact at about 30% of a 0.22–0.3 s swing), heavy ones load up (long, deep

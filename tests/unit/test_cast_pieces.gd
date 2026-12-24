@@ -1,12 +1,12 @@
 extends TestCase
 ## Step 536 (docs/PLAN-new-forms.md row SP7): Cast's relics, Prime effects, perks and seed, for the staff and the wand. They work with either
-## weapon, and nothing shows them to a player until a Cast weapon can be had.
+## weapon.
 
 const CAST := Enums.WeaponType.CAST
 
 
 func _relic(id: StringName) -> RelicDef:
-	return SliceContent.known_relics().filter(func(r): return r.id == id)[0]
+	return SliceContent.relics().filter(func(r): return r.id == id)[0]
 
 
 func _player(family: String, relic: StringName = &"") -> PlayerController:
@@ -46,46 +46,27 @@ func _bolts() -> Array:
 	return out
 
 
-func _open(body: Callable) -> void:
-	SliceContent.held_open = true
-	body.call()
-	SliceContent.held_open = false
+# --- Where players meet them ---------------------------------------------------------------------------
 
-
-# --- Out of sight until Ashveil ---------------------------------------------------------------------
-
-func test_nothing_shows_them_before_the_weapons() -> void:
+func test_players_meet_them() -> void:
 	var c := Compendium.context(_player("Longblade").progress)
-	var told := func(): return str(CompendiumPages.weapon_entries(c)) + str(CompendiumPages.gear_entries(c) + CompendiumPages.modifier_entries(c) + CompendiumPages.build_entries(c)) + str(CompendiumEndgame.entries(c))
-	var shown: String = told.call()
+	var shown := str(CompendiumPages.gear_entries(c) + CompendiumPages.modifier_entries(c) + CompendiumPages.build_entries(c)) + str(CompendiumEndgame.entries(c))
 	for word in ["Twin Chime", "Kindled Rim", "Answering Star", "Cast Blightseed"]:
-		check(not shown.contains(word), "%s is not in the Compendium" % word)
-	check(not Goals.reward_text(Goals.find(&"hollow_hard")).contains("Answering Star"), "nor in the ledger")
-	check(not SliceContent.relics().any(func(r): return r.slot == 1 and r.weapon_type == CAST), "nor on the relic list")
-	check(not BlightSeeds.open_types().has(&"cast"), "no seed page row")
-	for b in BlightSeeds.POOLS:
-		check(not BlightSeeds.pool(b).has(&"cast"), "%s drops no Cast seed" % b)
-	var p := PlayerProgress.new()
-	p.seed_picks = 1
-	check(not FaultWeekly.pick_seed(p, &"cast"), "nor does the weekly Fault")
-	for fam in SliceContent.HELD_BACK:
-		check(not WeaponPerks.families().has(fam), "no themed chest rolls a %s" % fam)
-	_open(func():
-		check(told.call().contains("Kindled Rim"), "the option shows them")
-		check(Goals.reward_text(Goals.find(&"hollow_hard")).contains("Answering Star"), "the ledger too")
-		check(BlightSeeds.open_types().has(&"cast") and BlightSeeds.sources(&"cast").size() >= 2, "and the seed has its bosses")
-		check(BlightSeeds.pool(&"solarch").has(&"cast"), "which drop it")
-		check(WeaponPerks.families().has("Wand"), "and themed chests roll them"))
+		check(shown.contains(word), "%s is in the Compendium" % word)
+	check(Goals.reward_text(Goals.find(&"hollow_hard")).contains("Answering Star"), "the ledger names what it earns")
+	check(BlightSeeds.sources(&"cast").size() >= 2, "the seed has its bosses")
+	check(BlightSeeds.pool(&"solarch").has(&"cast"), "which drop it")
+	check(WeaponPerks.families().has("Staff") and WeaponPerks.families().has("Wand"), "and themed chests roll them")
 
 
 func test_cast_has_as_many_relics_as_the_others_and_a_save_keeps_them() -> void:
-	var mine := RelicDef.usable(SliceContent.known_relics(), CAST)
+	var mine := RelicDef.usable(SliceContent.relics(), CAST)
 	check(mine.size() in [3, 4], "%d relics" % mine.size())
 	eq(mine.filter(func(r): return r.is_reward()).size(), 1, "one of them earned")
 	var pc := _player("Staff", &"kindled_rim")
 	eq(pc.relic.id, &"kindled_rim", "a staff wears one")
 	var back := SaveService.from_dict(SaveService.to_dict(pc.progress))
-	eq(back.equipment.relic.id, &"kindled_rim", "and a save keeps it, option or not")
+	eq(back.equipment.relic.id, &"kindled_rim", "and a save keeps it")
 	check(not _player("Longblade").set_relic(_relic(&"kindled_rim")), "a blade can't")
 
 

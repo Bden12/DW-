@@ -102,8 +102,7 @@ static func flarelock() -> CreatureFormDef:
 const CASTER_ARMS := ["Staff", "Wand"]
 
 
-## Advanced, the spells (docs/PLAN-new-forms.md section 4). Its body, stats, traits and trees are done (rows A2, A3), but it is not in
-## FORM_IDS or evolutions(): nobody can become it until row A4 opens the branch (`ashveil_evolution`).
+## Advanced, the spells (docs/PLAN-new-forms.md section 4).
 static func ashveil() -> CreatureFormDef:
 	var f := CreatureFormDef.new()
 	f.id = &"ashveil"
@@ -125,7 +124,7 @@ static func ashveil() -> CreatureFormDef:
 	return f
 
 
-const FORM_IDS := [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]
+const FORM_IDS := [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]
 
 
 static func form(id: StringName) -> CreatureFormDef:
@@ -137,7 +136,7 @@ static func form(id: StringName) -> CreatureFormDef:
 	return cindrel()
 
 
-## The slice's evolution tree (GDD 02): Cindrel → Pyrefang, Magmaul or Flarelock (step 530).
+## The slice's evolution tree (GDD 02): Cindrel → Pyrefang, Magmaul, Flarelock (step 530) or Ashveil (step 542).
 static func evolutions() -> Array:
 	var py := EvolutionDef.new()
 	py.from_form = &"cindrel"
@@ -158,7 +157,7 @@ static func evolutions() -> Array:
 		str_req,
 		EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_TIME, 1200, &"drowned_spire"),
 	]
-	return [py, mm, flarelock_evolution()]
+	return [py, mm, flarelock_evolution(), ashveil_evolution()]
 
 
 ## Step 529: Flarelock's gate. Shot and Blast tech grow at half a blade's pace on Cindrel, so it asks for half (docs/PLAN-new-forms.md,
@@ -182,11 +181,6 @@ static func ashveil_evolution() -> EvolutionDef:
 	tech.weapon_type = Enums.WeaponType.CAST
 	av.requirements = [EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15), tech, _mode_req(&"drowned_spire", Enums.Mode.NORMAL)]
 	return av
-
-
-## Every evolution there is, the closed one too: what a form grew from.
-static func known_evolutions() -> Array:
-	return evolutions() + [ashveil_evolution()]
 
 
 static func _mode_req(dungeon: StringName, m: Enums.Mode) -> EvolutionRequirement:
@@ -477,7 +471,7 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.combo = [1.0, 1.15, 1.8]
 			w.swing_time = 0.5
 			w.hitstop = 0.08
-		# --- Cast: a blow swung with WIS against SPI; it feeds your spells (Tuning.SPELL_ATK_SHARE_CAST). Held back (HELD_BACK).
+		# --- Cast: a blow swung with WIS against SPI; it feeds your spells (Tuning.SPELL_ATK_SHARE_CAST).
 		"Staff":
 			w.crit_chance = 0.05
 			w.crit_mult = 1.6
@@ -514,31 +508,12 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 	return w
 
 
-## The weapon families every player can get. What the game GIVES (drops, shops, caches, the Compendium) asks `families()`; what it must
-## RECOGNISE (saves, sorting, components, Fault codes) asks `known_families()`.
+## The weapon families. A save drops any weapon whose family isn't here.
 const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "Lance",
 	"Double-Head Axe", "Honed Axe", "Thin Axe", "Warhammer", "Mace", "Flail",
 	"Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner",
-	"Gauntlets", "Talons", "Breakers"]
-
-## Step 517 (docs/PLAN-new-forms.md section 10): families the game knows but doesn't give out yet, until Ashveil opens (row A4 moves them into
-## FAMILIES). Starting the game with HELD_OPTION gives them out now, for the owner's playtests; what you find stays in the save without it.
-const HELD_BACK := ["Staff", "Wand"]
-const HELD_OPTION := "--held-weapons"
-static var held_open: bool = HELD_OPTION in OS.get_cmdline_args() or HELD_OPTION in OS.get_cmdline_user_args()
-
-
-static func families() -> Array:
-	return known_families() if held_open else FAMILIES
-
-
-static func known_families() -> Array:
-	return FAMILIES + HELD_BACK
-
-
-## Step 536: whether players can get a Cast weapon yet. Its relics, Prime page and seeds stay out of sight until then.
-static func cast_open() -> bool:
-	return families().has("Staff")
+	"Gauntlets", "Talons", "Breakers",
+	"Staff", "Wand"]
 
 
 ## One upgrade component per weapon family (GDD 04). A new family needs an entry here
@@ -563,14 +538,7 @@ static func component_name(family: String) -> String:
 	return FAMILY_COMPONENT.get(family, "Components")
 
 
-## The relics players can meet now. As with the families: what the game SHOWS asks this, what it must RECOGNISE (saves, what you own) asks
-## `known_relics()`.
 static func relics() -> Array[RelicDef]:
-	var out := known_relics()
-	return out if cast_open() else out.filter(func(r): return r.slot == 2 or r.weapon_type != Enums.WeaponType.CAST)
-
-
-static func known_relics() -> Array[RelicDef]:
 	var out: Array[RelicDef] = []
 	out.append(_relic(&"echo_edge", "Echo Edge", Enums.WeaponType.SLASH, RelicDef.Effect.ECHO_FINISHER,
 		"Combo finishers repeat once at 50% damage", 0.5))

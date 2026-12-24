@@ -24,7 +24,7 @@ func _dummy(at: Vector3) -> Combatant:
 
 
 func test_every_type_has_three_families() -> void:
-	eq(SliceContent.FAMILIES.size(), 21, "7 weapon types × 3 families")
+	eq(SliceContent.FAMILIES.size(), 23, "7 weapon types × 3 families, and the staff and wand")
 	var by_type := {}
 	var mythic := {}
 	for fam in SliceContent.FAMILIES:
@@ -235,10 +235,10 @@ func test_shop_and_hud_cover_every_type() -> void:
 	var groups := {}
 	for e in shop.entries:
 		groups[e.group] = true
-	eq(groups.size(), 7, "the arms dealer stocks every weapon type")
+	eq(groups.size(), 8, "the arms dealer stocks every weapon type")
 	var pc := _player("Mace")
 	var page := GameMenus._buy_page(own(MenuScreen.new()), pc, shop)
-	eq(page.size(), 7, "its buy page starts with a page per type")
+	eq(page.size(), 8, "its buy page starts with a page per type")
 	var t := pc.progress.tech
 	t.values[Enums.WeaponType.PIERCE] = 120.0
 	var line := Hud.tech_line(t, Enums.WeaponType.CRUSH)

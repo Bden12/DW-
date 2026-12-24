@@ -2,13 +2,14 @@ extends TestCase
 ## Step 399: an evolution specialises in a group of weapon families (across types), not in one type.
 
 
-## Pyrefang and Magmaul share the weapons out between them; the forms of step 530 on borrow a group from both.
+## Pyrefang and Magmaul share the weapons out between them, but for the casting ones, Ashveil's alone; Flarelock borrows its guns from both.
 func test_every_family_has_exactly_one_evolution() -> void:
 	var py := SliceContent.pyrefang()
 	var mm := SliceContent.magmaul()
+	var av := SliceContent.ashveil()
 	for fam in SliceContent.FAMILIES:
-		check(py.is_specialist(fam) != mm.is_specialist(fam), "%s belongs to one evolved form" % fam)
-	eq(py.arms.size() + mm.arms.size(), SliceContent.FAMILIES.size(), "no unknown family names")
+		eq([py, mm, av].filter(func(f): return f.is_specialist(fam)).size(), 1, "%s belongs to one evolved form" % fam)
+	eq(py.arms.size() + mm.arms.size() + av.arms.size(), SliceContent.FAMILIES.size(), "no unknown family names")
 	for id in SliceContent.FORM_IDS:
 		check(SliceContent.form(id).arms_name != "", "%s names its group" % id)
 

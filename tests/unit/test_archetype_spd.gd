@@ -11,7 +11,7 @@ func _player(family: String) -> PlayerController:
 
 
 func test_table_covers_every_family() -> void:
-	for f in SliceContent.known_families():
+	for f in SliceContent.FAMILIES:
 		check(Tuning.ARCHETYPE_SPD.has(f), "%s has an archetype bonus" % f)
 	check(Tuning.archetype_spd("Rapier") == 0.10, "light")
 	check(Tuning.archetype_spd("Longblade") == 0.05, "medium")

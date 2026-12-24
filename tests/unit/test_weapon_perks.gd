@@ -6,7 +6,7 @@ func _drop(rarity: Enums.Rarity = Enums.Rarity.COMMON) -> Dictionary:
 
 
 func test_every_family_has_four_mastery_and_three_rolled() -> void:
-	for fam in SliceContent.known_families():
+	for fam in SliceContent.FAMILIES:
 		eq(WeaponPerks.mastery(fam).size(), 4, fam + " mastery")
 		eq(WeaponPerks.pool(fam).size(), 3, fam + " rolled")
 		for id in WeaponPerks.mastery(fam) + WeaponPerks.pool(fam):

@@ -122,7 +122,7 @@ func _go() -> void:
 	while t < SECS:
 		await physics_frame
 		var step := 1.0 / Engine.physics_ticks_per_second
-		if Engine.time_scale < 1.0:
+		if root.get_physics_process_delta_time() < step * 0.99:   # the tick itself, not time_scale: a bolt that lands sets that just before this, and _thaw undoes it in time (step 542)
 			print("FAIL a freeze got through: the fights are slowing each other")
 			quit(1)
 			return

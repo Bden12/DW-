@@ -145,7 +145,7 @@ static func newest_less(a: GearItem, b: GearItem) -> bool:
 
 static func _type_key(g: GearItem) -> int:
 	if g.is_weapon():
-		var i := SliceContent.known_families().find(g.weapon.family)
-		return (i if i >= 0 else SliceContent.known_families().size())
+		var i := SliceContent.FAMILIES.find(g.weapon.family)
+		return (i if i >= 0 else SliceContent.FAMILIES.size())
 	var j := SliceContent.ARMOR_FAMILIES.find(g.armor.family)
 	return 100 + int(g.armor.slot) * 20 + (j if j >= 0 else 19)

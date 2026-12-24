@@ -36,7 +36,7 @@ func test_family_traits() -> void:
 
 func test_relics_only_work_with_their_type() -> void:
 	var relics := SliceContent.relics()
-	eq(relics.filter(func(r): return r.slot == 1 and not r.is_reward()).size(), 13, "thirteen starter slot-1 relics, two for Slash")
+	eq(relics.filter(func(r): return r.slot == 1 and not r.is_reward()).size(), 15, "fifteen starter slot-1 relics")
 	var quake: RelicDef = relics.filter(func(r): return r.id == &"quake_brand")[0]
 	check(quake.active_for(SliceContent.weapon("Honed Axe")), "quake brand works with axes")
 	check(not quake.active_for(SliceContent.weapon("Longblade")), "not with blades")

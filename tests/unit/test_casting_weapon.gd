@@ -1,12 +1,12 @@
 extends TestCase
-## Step 517 (docs/PLAN-new-forms.md sections 10 and 11, row SP4): Cast as a weapon type, and weapon families the game knows but doesn't give out yet.
+## Step 517 (docs/PLAN-new-forms.md sections 10 and 11, row SP4): Cast as a weapon type. Players can get its weapons since step 542.
 
 const CAST := Enums.WeaponType.CAST
-const HELD := "Staff"   # tests/unit/test_wand.gd has the wand's own
+const FAM := "Staff"   # tests/unit/test_wand.gd has the wand's own
 
 
 func _staff(grade: Enums.Grade = Enums.Grade.ALPHA, rarity: Enums.Rarity = Enums.Rarity.COMMON) -> GearItem:
-	return GearItem.of_weapon(SliceContent.weapon(HELD, grade), rarity)
+	return GearItem.of_weapon(SliceContent.weapon(FAM, grade), rarity)
 
 
 func _player(form: StringName = &"cindrel", weapon: GearItem = null) -> PlayerController:
@@ -33,24 +33,7 @@ func _enemy(defense: float, spirit: float) -> Combatant:
 	return e
 
 
-## Runs `body` with the held-back families given out, as the launch option does.
-func _open(body: Callable) -> void:
-	SliceContent.held_open = true
-	body.call()
-	SliceContent.held_open = false
-
-
-# --- The held-back list -----------------------------------------------------------------------------
-
-func test_held_back_families_are_known_but_not_given() -> void:
-	check(not SliceContent.held_open, "off unless the game starts with the option")
-	eq(SliceContent.families(), SliceContent.FAMILIES)
-	for f in SliceContent.HELD_BACK:
-		check(not SliceContent.FAMILIES.has(f), "%s is on one list only" % f)
-		check(SliceContent.known_families().has(f), f)
-		eq(SliceContent.weapon(f).type, CAST, "%s has its own data" % f)
-	_open(func(): eq(SliceContent.families(), SliceContent.known_families(), "the option gives them out"))
-
+# --- Getting one -------------------------------------------------------------------------------------
 
 func _names(shop: Shop) -> Array:
 	return shop.entries.map(func(e): return e.name)
@@ -61,36 +44,30 @@ func _drops_staff() -> bool:
 	rng.seed = 517
 	for i in 1500:
 		var d := LootFactory.make(rng, {"rarity": i % 5, "grade": i % 4, "prime": i % 9 == 0, "chip_slots": 1, "stat_roll": 1.0, "affixes": 1}, Enums.Mode.HARD)
-		if d.type == "gear" and d.item.is_weapon() and d.item.weapon.family == HELD:
+		if d.type == "gear" and d.item.is_weapon() and d.item.weapon.family == FAM:
 			return true
 	return false
 
 
-func test_nothing_gives_one_out() -> void:
-	var part := SliceContent.component_name(HELD)
+func test_drops_shops_and_the_compendium_have_it() -> void:
 	var c := Compendium.context(_player().progress)
-	var told := func(): return str(CompendiumPages.weapon_entries(c)) + str(Compendium.element_entries(c)) + str(BuildTargets.weapon_families())
-	check(not _drops_staff(), "no drop")
-	check(not _names(Shop.arms_dealer(true)).any(func(n): return n.contains(HELD)), "not at the Arms Dealer")
-	check(not _names(Shop.forge_stock()).has(part), "nor its parts at the Forge")
-	check(not told.call().contains(HELD), "not in the Compendium or the cache list")
-	_open(func():
-		check(_drops_staff(), "it drops with the option")
-		check(_names(Shop.arms_dealer(true)).any(func(n): return n.contains(HELD)), "sold with it")
-		check(_names(Shop.forge_stock()).has(part), "and its parts")
-		check(told.call().contains(HELD), "and the Compendium has it"))
+	check(_drops_staff(), "it drops")
+	check(_names(Shop.arms_dealer()).any(func(n): return n.contains(FAM)), "the Arms Dealer sells it from the start")
+	check(_names(Shop.forge_stock()).has(SliceContent.component_name(FAM)), "and the Forge its parts")
+	check((str(CompendiumPages.weapon_entries(c)) + str(Compendium.element_entries(c))).contains(FAM), "the Compendium has its page")
+	check(str(BuildTargets.weapon_families()).contains(FAM), "and a cache can be made of it")
 
 
-func test_a_save_keeps_a_held_back_weapon() -> void:
+func test_a_save_keeps_it() -> void:
 	var g := _staff(Enums.Grade.ALPHA, Enums.Rarity.RARE)
 	var p := _player(&"cindrel", g).progress
 	p.tech.values[CAST] = 321.0
 	var back := SaveService.from_dict(SaveService.to_dict(p))
-	eq(back.equipment.weapon.weapon.family, HELD, "still in hand without the option")
+	eq(back.equipment.weapon.weapon.family, FAM, "still in hand")
 	eq(back.equipment.weapon.rarity, Enums.Rarity.RARE)
 	near(back.tech.get_tech(CAST), 321.0)
 	check(BagSort._type_key(g) < 100, "and sorts among the weapons")
-	eq(FaultCode._family(FaultCode.tag(HELD, 4)), HELD, "a Fault code names it")
+	eq(FaultCode._family(FaultCode.tag(FAM, 4)), FAM, "a Fault code names it")
 
 
 # --- Cast tech ---------------------------------------------------------------------------------------
@@ -154,7 +131,7 @@ func test_every_form_can_hold_swing_and_read_one() -> void:
 		g.prime = true
 		g.prime_level = 10
 		var pc := _player(id, g)
-		eq(pc.weapon.family, HELD, "%s holds it" % id)
+		eq(pc.weapon.family, FAM, "%s holds it" % id)
 		eq(pc.relic, null, "no slot-1 relic fits Cast yet (row SP7)")
 		for i in pc.weapon.combo.size():
 			pc._swing_cd = 0.0

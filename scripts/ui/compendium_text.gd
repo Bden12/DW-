@@ -333,7 +333,7 @@ const TYPE_TEXT := {
 	Enums.WeaponType.SHOT: "Guns. Every third shot is a special round by family. Hold the aim button to strafe and aim.",
 	Enums.WeaponType.BLAST: "Shells and flame. Round bursts on contact, hitting everything in its radius.",
 	Enums.WeaponType.FORCE: "Fists and claws. Fastest combos, short reach. The finisher is a pressure cone.",
-	Enums.WeaponType.CAST: "Spells. Use WIS, your weapon's ATK and cast tech, ignore Defense, cost MP.",
+	Enums.WeaponType.CAST: "Spells, and the blows of staves and wands. Both use WIS and Cast tech, and meet SPI instead of Defense. Spells cost MP; the blows win it back.",
 }
 
 # --- Weapon families ---------------------------------------------------------------------------

@@ -71,7 +71,7 @@ static func _form(short: String) -> String:
 
 
 static func _family(short: String) -> String:
-	for f in SliceContent.known_families():
+	for f in SliceContent.FAMILIES:
 		if tag(f, 4) == short:
 			return f
 	return "No weapon" if short == "NONE" else short

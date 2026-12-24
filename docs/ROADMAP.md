@@ -2,7 +2,7 @@
 
 **Progress, 24 Dec 2026 (steps 505-531): armor builds, spells, and the endgame explained.**
 - **Armor builds** ([PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md)): three cores, three boards and more Scout Board perks (507, 510, 511, 519).
-- **Spells** ([PLAN-new-forms.md](PLAN-new-forms.md)): damage from weapon, speed and crit (512), a button for each slot (516), Cast as a held-back weapon type (517).
+- **Spells** ([PLAN-new-forms.md](PLAN-new-forms.md)): damage from weapon, speed and crit (512), a button for each slot (516), Cast as a weapon type (517).
 - **Evolutions:** Pyrefang and Magmaul redrawn (505); Flarelock's engine pieces and content (527, 529) and Ashveil's body (521), neither playable yet.
 - **Gear and guns:** special chip sockets on Zeta and Omega drops (515); every attack-counting perk and node works on guns (520).
 - **Readability and speed:** damage numbers that are never black (518), first-time tips for chips and the tree (526), cheaper crowds (522).
@@ -35,7 +35,7 @@
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Sounds the owner dislikes in play: the old generated ones were replaced (steps 489-496; 7 kept by choice), 163 of them not yet judged by ear | `sfx-rework` backlog |
 | Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
-| Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): the body is done (A3); the staff, the wand and their relics, Prime effects and perks (SP1 to SP7) are built but held back until Ashveil opens; the owner plays them. Ashveil's picks, engine pieces and content are done (A1, A2), Inferno Pillar included; next it opens to players (A4), then its balance (A5: it does about twice the damage it should) | [PLAN-new-forms.md](PLAN-new-forms.md), [patch notes](../PATCH-NOTES-flarelock.md) |
+| Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; next is its balance (A5: it does about twice the damage it should), then the owner plays it | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |
 | Second starter, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the

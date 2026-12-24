@@ -209,7 +209,7 @@ static func _road(c: Dictionary) -> Dictionary:
 ## [name, from, used for, how many you have]
 static func materials(p: PlayerProgress) -> Array:
 	var comps := 0
-	for fam in SliceContent.families():
+	for fam in SliceContent.FAMILIES:
 		comps += Dismantle.count(p, fam)
 	var cores := 0
 	for el in ElementTrees.ORDER:
@@ -471,7 +471,7 @@ static func _seeds(c: Dictionary) -> Dictionary:
 	var b := B.p("A Blightseed is one try at ascending a piece of its own type. Bosses of level %d and up drop them from Hard on. The outcomes and the powers are under Chips, relics, tech and disks, The Blightwell: ascending." % Tuning.SEED_MIN_LEVEL)
 	b += B.table(["Mode", "Chance per boss"], Enums.Mode.values().filter(func(m): return Tuning.SEED_CHANCE[m] > 0.0).map(func(m): return [Enums.MODE_NAMES[m], B.pct(Tuning.SEED_CHANCE[m])])
 		+ [["Overload", "+%s a level, up to %s" % [_pct2(Tuning.SEED_OVERLOAD_STEP), B.pct(Tuning.SEED_CAP)]]])
-	b += B.table(["Seed", "Fits", "Dropped by", "You have"], BlightSeeds.open_types().map(func(t):
+	b += B.table(["Seed", "Fits", "Dropped by", "You have"], BlightSeeds.TYPES.map(func(t):
 		return [BlightSeeds.name_of(t), "any piece" if t == BlightSeeds.PRISM else ("armor" if t == &"armor" else "%s weapons" % String(t).capitalize()),
 			", ".join(BlightSeeds.sources(t).map(func(x): return String(x).capitalize())), str(BlightSeeds.count(p, t))]))
 	b += B.p("Wrong type? The Blightwell takes any %d seeds for one you choose. A %s can't be traded for." % [Tuning.SEED_TRADE, BlightSeeds.name_of(BlightSeeds.PRISM)])

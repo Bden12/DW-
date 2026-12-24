@@ -32,7 +32,7 @@ static func lineage(form_id: StringName) -> Array[StringName]:
 	while guard < 8:
 		guard += 1
 		var prev := &""
-		for e in SliceContent.known_evolutions():
+		for e in SliceContent.evolutions():
 			if e.to_form == cur:
 				prev = e.from_form
 		if prev == &"":

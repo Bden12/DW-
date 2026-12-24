@@ -172,6 +172,8 @@ static func data(id: StringName) -> Dictionary:
 			d.armor = [["Bloodrust Cage", &"blood_price"], ["Siege Board", &"breaker"]]
 			asc_by_form = {&"pyrefang": ["pb1", "pb2", "pb3"], &"magmaul": ["mb1", "mb2", "mb3"], &"flarelock": ["fa1", "fa2", "fa3"], &"ashveil": ["oa1", "oa2", "oa3"]}
 	d.asc = asc_by_form.get(f, [])
+	if f == &"ashveil":
+		d.relic = &"kindled_rim"
 	if early:   # what a player has when they walk into the Normal Spire: one notable of an arm, a few Beta chips, no element tree
 		d.tree = _path(f, arm, 3)
 		d.asc = []
@@ -290,12 +292,24 @@ static func apply_progress(p: PlayerProgress, id: StringName) -> void:
 		p.element_primary = d.primary
 
 
+## Ashveil fights with a staff: one at the grade and rarity of what was in hand, with the tech to hold it (step 542).
+static func _hand_staff(player: PlayerController) -> void:
+	var p := player.progress
+	var old := p.equipment.weapon
+	var g := GearItem.of_weapon(SliceContent.weapon("Staff", old.weapon.grade), old.rarity)
+	p.tech.values[Enums.WeaponType.CAST] = maxf(p.tech.get_tech(Enums.WeaponType.CAST), p.tech.get_tech(old.weapon.type))
+	p.inventory.add_gear(g)
+	player.equip_weapon(g)
+
+
 ## Chips, perk, relics on what the player wears now (call after the weapon or armor changed too).
 static func apply_gear(player: PlayerController, id: StringName) -> void:
 	var d := data(id)
 	if d.is_empty() or player.progress == null:
 		return
 	var eq := player.progress.equipment
+	if form_of(id) == &"ashveil" and eq.weapon != null and eq.weapon.weapon.type != Enums.WeaponType.CAST:
+		_hand_staff(player)
 	for a in d.get("armor", []):
 		wear(player.progress, a[0], a[1])
 	for slot in [[&"weapon", eq.weapon], [&"core", eq.core], [&"board", eq.board]]:

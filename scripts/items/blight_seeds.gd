@@ -27,11 +27,6 @@ const POOLS := {
 }
 
 
-## Step 536: the types players can meet. Cast's drops from no boss and is on no page until a Cast weapon can be had.
-static func open_types() -> Array:
-	return TYPES.filter(func(t): return t != &"cast" or SliceContent.cast_open())
-
-
 static func material_id(type: StringName) -> StringName:
 	return StringName("seed_" + String(type))
 
@@ -92,7 +87,7 @@ static func trade(p: PlayerProgress, want: StringName) -> bool:
 
 
 static func pool(boss: StringName) -> Array:
-	return POOLS.get(boss, []).filter(func(t): return t != &"cast" or SliceContent.cast_open())
+	return POOLS.get(boss, [])
 
 
 ## The chance of a seed from one kill (0 on Normal, below the level floor, or for a boss with no pool).

@@ -59,7 +59,7 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
 - **Rolled perk:** every weapon that *drops* rolls one of its family's 3 perks (`GearItem.perk`, shown after the name, e.g.
   "Rapier · Needle"); shop weapons have none. Like armor: saved by id, an unknown id loads as none, an old dropped
   weapon rolls once on load (`wperk` key), an old bought one stays plain.
-- **Mastery perks:** each of the 21 families has 4 fixed perks that unlock at **150 / 400 / 800 / 1300** tech of the
+- **Mastery perks:** each of the 23 families has 4 fixed perks that unlock at **150 / 400 / 800 / 1300** tech of the
   weapon's type (`Tuning.MASTERY_TECH`; settled). A weapon has **one** mastery slot; an **Epic or better drop has a 12%
   chance** (`Tuning.MASTERY_SECOND_CHANCE`) of a second. You pick the active perk per slot (weapons page: **P** / pad
   Select, or the "Mastery perks" row on a bag weapon); a slot with no pick, or whose pick is not unlocked, uses the first
@@ -86,7 +86,7 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
 | Crush | **Fault Stone** (charge: ground ring) · **Gravestone** (+45% under 25% HP) · *Sinkhole Seal* (charge drags enemies in; Crowned No More) |
 | Blast | **Cluster Cap** (every 4th round splits) · **Short Fuse** (+40% under 25% HP) · *Bounce Core* (a bomblet to the nearest other enemy; Very Hard clear) |
 | Force | **Twin Pulse** (finisher strikes again at 50%) · **Static Charge** (charge: 90% pulse, 10 m) · *Arc Lattice* (charge arcs through 4 more; Nightmare clear) |
-| Cast (held back) | **Twin Chime** (finisher strikes again at 50%) · **Kindled Rim** (every 4th weapon hit: your next damaging spell +25%) · *Answering Star* (a damaging spell: your next weapon hit +60%; Hollow Hard clear) |
+| Cast | **Twin Chime** (finisher strikes again at 50%) · **Kindled Rim** (every 4th weapon hit: your next damaging spell +25%) · *Answering Star* (a damaging spell: your next weapon hit +60%; Hollow Hard clear) |
 
 (Bold = starter, italic = reward.) Effects: **Execute** (+power damage under 25% HP), **Chain arc**, **Vortex** (bosses resist the pull), **Ricochet**.
 

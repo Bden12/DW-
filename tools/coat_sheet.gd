@@ -9,7 +9,7 @@ var frames := 0
 
 
 func _initialize() -> void:
-	var forms: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]
+	var forms: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]
 	var coats: Array = Coats.ALL.keys()
 	vp = SubViewport.new()
 	vp.size = Vector2i(CELL.x * coats.size(), CELL.y * forms.size())

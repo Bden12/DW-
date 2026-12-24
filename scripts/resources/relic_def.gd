@@ -59,7 +59,7 @@ func types_text() -> String:
 ## Slot 1: the weapon families this relic works with, for tooltips ("Double-Head Axe, Honed Axe, Thin Axe").
 func families_text() -> String:
 	var names: Array[String] = []
-	for f in SliceContent.families():
+	for f in SliceContent.FAMILIES:
 		if works_with(SliceContent.weapon(f).type):
 			names.append(f)
 	return ", ".join(names)

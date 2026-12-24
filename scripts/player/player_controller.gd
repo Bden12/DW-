@@ -652,7 +652,7 @@ func load_weapon_relic() -> String:
 
 ## Re-reads which relics are owned (a goal may have been completed since): starters plus earned rewards.
 func refresh_relics() -> void:
-	relics = RelicDef.owned_list(SliceContent.known_relics(), progress)
+	relics = RelicDef.owned_list(SliceContent.relics(), progress)
 
 
 ## Slot 1: only a relic made for the weapon in hand (or null to take it off). The weapon remembers it.

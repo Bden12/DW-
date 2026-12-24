@@ -480,7 +480,7 @@ in `docs/PLAN-vfx.md`, frames in `docs/art/fx/` (`tools/sh/render.sh fx_gallery`
     straight up; silence and four new stars, which come down on it; in the smoke four chimneys light, then two eyes; it walks out, levels its gun at you, fires.
   - **The Wick** (Ashveil, `EvolutionWick`, step 541): the fox writes a ring of burning letters on the air, bigger rings answer, all of them fall into it and
     it burns like a candle; a wind blows it out; dark, one thread of smoke; a spark lands on its top and the flame runs down it; in the smoke two eyes;
-    Ashveil stands with its staff under a ring that stays broken, brings it down, and an alley of fire opens. Plays once the shrine offers Ashveil (row A4).
+    Ashveil stands with its staff under a ring that stays broken, brings it down, and an alley of fire opens.
   - **Skipping**: the first press shows "Press again to skip", a second within 3 s skips. Camera shake follows the Screen shake option.
   - **A film for another form**: extend `EvolutionStage` with the beats as `const`s, `cue`s and `shot`s, name it in `film_name()`, add it to
     `EvolutionSequence.film_of()` and `seconds()` (a form without one plays the Hunt), compose it in `tools/audio/evolution_score.py`

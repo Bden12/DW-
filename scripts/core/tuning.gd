@@ -866,6 +866,7 @@ const FAMILY_STATUS := {
 	"Burner": [Enums.Status.BURN, 0.30, false],
 	"Gauntlets": [Enums.Status.WEAKEN, 0.08, false], "Talons": [Enums.Status.BLEED, 0.15, false],
 	"Breakers": [Enums.Status.EXPOSED, 0.08, false],
+	"Staff": [Enums.Status.WEAKEN, 0.08, false], "Wand": [Enums.Status.SHOCK, 0.05, false],   # step 542
 }
 ## Step 154 (Builds B4): weapon mastery perks unlock at these tech levels of the weapon's type (GDD 22). An Epic
 ## or better drop has this chance to carry a second mastery slot.

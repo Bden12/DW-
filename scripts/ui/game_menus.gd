@@ -676,7 +676,7 @@ static func _relic_page(player: PlayerController) -> Array:
 			"equipped": player.relic != null and r.id == player.relic.id, "subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[t],
 			"action": func(): player.set_relic(r)})
 	# Rewards not won yet: listed with how to get them (a word, not just a grey-out).
-	var locked := RelicDef.usable(SliceContent.known_relics(), t).filter(func(r): return not player.relics.any(func(o): return o.id == r.id))
+	var locked := RelicDef.usable(SliceContent.relics(), t).filter(func(r): return not player.relics.any(func(o): return o.id == r.id))
 	if not locked.is_empty():
 		out.append(header_row("Locked", locked.size(), "lock"))
 	for r in locked:
@@ -962,7 +962,7 @@ static func _component_page(player: PlayerController) -> Array:
 	var out: Array = []
 	var p := player.progress
 	var by_type := {}   # weapon type -> families held, so each type gets a header
-	for fam in SliceContent.known_families():
+	for fam in SliceContent.FAMILIES:
 		if Dismantle.count(p, fam) > 0:
 			by_type.get_or_add(int(SliceContent.weapon(fam).type), []).append(fam)
 	for t in Enums.WEAPON_TYPE_NAMES.size():
@@ -2027,13 +2027,16 @@ static func push_tree_preview(menu: MenuScreen, tree: PassiveTree, f: CreatureFo
 			return v)
 
 
-## What choosing this branch shuts: "Magmaul and Flarelock will be closed for good." ("" if it is the only one).
+## What choosing this branch shuts: "Pyrefang, Magmaul and Flarelock will be closed for good." ("" if it is the only one).
 static func _closes(player: PlayerController, all: Array, evo: EvolutionDef) -> String:
 	var others: Array = []
 	for e in EvolutionService.options(all, player.progress):
 		if e.to_form != evo.to_form:
 			others.append(SliceContent.form(e.to_form).display_name)
-	return "" if others.is_empty() else "%s will be closed for good." % " and ".join(others)
+	if others.is_empty():
+		return ""
+	var last: String = others.pop_back()
+	return "%s will be closed for good." % (last if others.is_empty() else "%s and %s" % [", ".join(others), last])
 
 
 static func _evolve_confirm(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef,
@@ -2139,7 +2142,7 @@ static func _ascend_confirm(menu: MenuScreen, player: PlayerController, g: GearI
 static func _seed_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
 	var p := player.progress
 	var out: Array = []
-	for t in BlightSeeds.open_types():
+	for t in BlightSeeds.TYPES:
 		var type: StringName = t
 		var prism := type == BlightSeeds.PRISM
 		var free := p.seed_picks > 0 and not prism   # step 439: the weekly Fault's seed

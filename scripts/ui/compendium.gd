@@ -445,7 +445,7 @@ static func element_entries(c: Dictionary) -> Array:
 	var rows := []
 	for t in Enums.WeaponType.values():
 		var fams := []
-		for f in SliceContent.families():
+		for f in SliceContent.FAMILIES:
 			if SliceContent.weapon(f).type == t:
 				fams.append(f)
 		rows.append([Enums.WEAPON_TYPE_NAMES[t], ", ".join(fams) if not fams.is_empty() else "spells only", B.num(c.p.tech.get_tech(t))])

@@ -1,5 +1,5 @@
 extends TestCase
-## Step 521: Ashveil's body (the spell evolution) is a skinned model like Cindrel's, with a mane that streams, and nobody can become it yet.
+## Step 521: Ashveil's body (the spell evolution) is a skinned model like Cindrel's, with a mane that streams.
 
 
 func _build() -> CreatureModel:
@@ -33,9 +33,3 @@ func test_the_mane_moves_and_stays_on_the_neck() -> void:
 	check(turned.y > 0.15 and turned.y <= 0.5, "it follows the head part of the way: %.2f" % turned.y)
 	check(sk.get_bone_pose_position(b).is_equal_approx(rest), "it turns on the spot")
 	m.free()
-
-
-func test_not_offered_yet() -> void:
-	check(not SliceContent.FORM_IDS.has(&"ashveil"), "not a playable form until row A4 opens the branch")
-	for e: EvolutionDef in SliceContent.evolutions():
-		check(e.to_form != &"ashveil", "no branch leads to it (row A4)")

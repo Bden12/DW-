@@ -29,7 +29,7 @@ Each form has a **growth row** (stat gained per level). Example for Cindrel's ba
 - **On evolving:** your model, base stats, growth row, specialty, spell line and resistance profile change. **Your level, tech levels, gear and shards all carry over.** Stats are recalculated as the new form's base plus growth × level, so the evolution is felt immediately.
 - At the **Evolution Shrine** in town (or at a shrine checkpoint in a dungeon), you see every form your creature could become, each requirement with a check or a cross, and a progress bar. Some requirements are hidden until you discover them (shown as `???`).
 
-**Traits and ascendancy (step 170, Builds B7; GDD 22).** Every form has a **signature trait** (Cindrel: every 4th hit Burns; Pyrefang: crits add 2 s to a Burn on the enemy; Magmaul: each stun you land builds Fortified; Flarelock: every 5th shot that lands bursts in fire). On evolving you **pick 1 of 3 minor traits** for the new form at the Evolution Shrine (a "Choose a minor trait" row; an older evolved save gets the row at its next visit). The pick is permanent, like the branch. Earlier forms' traits stay active. Each evolved form also has an **ascendancy** sub-tree (Shardkeeper > Passive trees) with points from boss and dungeon feats.
+**Traits and ascendancy (step 170, Builds B7; GDD 22).** Every form has a **signature trait** (Cindrel: every 4th hit Burns; Pyrefang: crits add 2 s to a Burn on the enemy; Magmaul: each stun you land builds Fortified; Flarelock: every 5th shot that lands bursts in fire; Ashveil: every 4th weapon hit restores MP). On evolving you **pick 1 of 3 minor traits** for the new form at the Evolution Shrine (a "Choose a minor trait" row; an older evolved save gets the row at its next visit). The pick is permanent, like the branch. Earlier forms' traits stay active. Each evolved form also has an **ascendancy** sub-tree (Shardkeeper > Passive trees) with points from boss and dungeon feats.
 
 ### Requirement types
 | Type | Example |
@@ -57,9 +57,10 @@ One specialist per weapon type or family would need an evolution for each. Inste
 | Pyrefang | Hunter's arms | Longblade, Twinblades, Thin Axe, Honed Axe, Spear, Rapier, Gauntlets, Talons, Handcannon, Rifle, Scattergun, Burner | crits, Bleed, Burn, dodge, Haste: quick or precise weapons |
 | Magmaul | Titan's arms | Greatblade, Double-Head Axe, Lance, Warhammer, Mace, Flail, Breakers, Launcher, Lobber | charged blows, guard, stuns: heavy weapons |
 | Flarelock | Gunner's arms | Handcannon, Rifle, Scattergun, Launcher, Lobber, Burner | aiming, blasts, point-blank shots: every gun |
+| Ashveil | Caster's arms | Staff, Wand | spells, and the weapon hits that pay for them |
 
-- Pyrefang and Magmaul share every family out between them (`test_step399`). A form added later borrows its group from both: Flarelock takes all six guns (step 530).
-- The tech gate asks for **300 tech in any weapon type**, because a group spans types: a hammer or lance player can reach Magmaul without training axes. **Flarelock** asks for **150 in Shot or Blast**: gun tech grows at about half a blade's pace (measured, PLAN-new-forms).
+- Pyrefang and Magmaul share every family but the staff and wand out between them (`test_step399`); those two are Ashveil's alone. A form added later borrows its group from both: Flarelock takes all six guns (step 530).
+- The tech gate asks for **300 tech in any weapon type**, because a group spans types: a hammer or lance player can reach Magmaul without training axes. **Flarelock** asks for **150 in Shot or Blast**: gun tech grows at about half a blade's pace (measured, PLAN-new-forms). **Ashveil** asks for **150 in Cast**, for the same reason: it takes fighting with a staff or a wand, which the requirement says (spells alone barely train it).
 - A specialty weapon says **Specialty** on its card; the form's page lists the group and whether the weapon in your hand gains or loses it.
 
 ### Example tree: Cindrel
@@ -70,11 +71,12 @@ Cindrel (Base)
 │   └── Cinder Warden (Apex) ─ Lv 35, Slash ≥ 900, Cast ≥ 600, quest "Keeper of Embers"
 ├── Magmaul (Advanced) ─ Lv 15, any weapon tech ≥ 300, STR ≥ 120, clear Drowned Spire < 20:00
 │   └── Caldera Titan (Apex) ─ Lv 35, Blunt ≥ 1100, DEF ≥ 220, clear Ashen Spire on Hard
-└── Flarelock (Advanced) ─ Lv 15, Shot or Blast tech ≥ 150, clear Drowned Spire (any mode)
+├── Flarelock (Advanced) ─ Lv 15, Shot or Blast tech ≥ 150, clear Drowned Spire (any mode)
+└── Ashveil (Advanced) ─ Lv 15, Cast tech ≥ 150, clear Drowned Spire (any mode)
 ```
-The branch decides your weapon group for good: Pyrefang keeps the quick blades, Magmaul keeps the Greatblade and adds every heavy weapon, Flarelock leaves blades for guns. (Apex gates above are drafts from before step 399.)
+The branch decides your weapon group for good: Pyrefang keeps the quick blades, Magmaul keeps the Greatblade and adds every heavy weapon, Flarelock leaves blades for guns, Ashveil for the staff and the wand. (Apex gates above are drafts from before step 399.)
 
-**Flarelock** is in the game since step 530. **Planned:** one more Advanced form, **Ashveil** (spells, with a staff or a wand): [PLAN-new-forms.md](../PLAN-new-forms.md). Characters that have already evolved are offered neither (owner).
+**Flarelock** is in the game since step 530, **Ashveil** since step 542: [PLAN-new-forms.md](../PLAN-new-forms.md). Characters that had already evolved are offered neither (owner).
 
 ### Slice forms (as built)
 | Form | Stage | Specialty | Spells | Base HP / MP / STR / DEF / SPI / WIS / SPD | Growth per level | Feel |
@@ -83,10 +85,11 @@ The branch decides your weapon group for good: Pyrefang keeps the quick blades, 
 | Pyrefang | Advanced | Hunter's arms | Ember Bolt, Flare Burst | 200 / 80 / 95 / 105 / 65 / 70 / 105 | 17 / 5 / 4 / 3 / 2 / 3 / 3 | fast, sharp; +200 Fire res |
 | Magmaul | Advanced | Titan's arms | Flare Burst, Minor Mend | 250 / 65 / 110 / 135 / 70 / 50 / 60 | 21 / 4 / 4 / 4 / 3 / 2 / 1 | big, slow, tough; +100 Ground res |
 | Flarelock | Advanced | Gunner's arms | Ember Bolt, Flare Burst | 185 / 85 / 110 / 100 / 65 / 90 / 80 | 16 / 5 / 4 / 3 / 2 / 4 / 2 | steady, hard-hitting, fragile up close; +200 Fire res, -50 Water |
+| Ashveil | Advanced | Caster's arms | Ember Bolt, Inferno Pillar, Flare Burst | 175 / 120 / 65 / 90 / 95 / 115 / 80 | 15 / 8 / 2 / 3 / 3 / 5 / 2 | the caster: most MP and WIS, least HP; +150 Fire and +75 Dark res, -50 Water |
 
 - **Where:** the **Evolution Shrine** in camp, or a dungeon shrine once you've rested at it (use it a second time).
-- **The page** (step 350) lists every branch (three since step 530); every row opens, ready or not. A row's card gives the form's **archetype** (Cindrel All-rounder, Pyrefang Skirmisher, Magmaul Bruiser, Flarelock Marksman), its blurb and a short playstyle, the requirement checklist, and lights your stat column with the change if you evolved now. Selecting it opens the form's own page: who it is and what changes (specialty), its **skill tree** (summary of hubs and keystones, then a read-only map of every node: nothing can be bought there), its spells (new / kept / given up), its signature and minor traits, the requirements, and **Evolve into X** (only when ready). Evolving asks once more and names the branches that will close; the form's page says it too.
+- **The page** (step 350) lists every branch (four since step 542); every row opens, ready or not. A row's card gives the form's **archetype** (Cindrel All-rounder, Pyrefang Skirmisher, Magmaul Bruiser, Flarelock Marksman, Ashveil Caster), its blurb and a short playstyle, the requirement checklist, and lights your stat column with the change if you evolved now. Selecting it opens the form's own page: who it is and what changes (specialty), its **skill tree** (summary of hubs and keystones, then a read-only map of every node: nothing can be bought there), its spells (new / kept / given up), its signature and minor traits, the requirements, and **Evolve into X** (only when ready). Evolving asks once more and names the branches that will close; the form's page says it too.
 - **When a branch opens** a message says so (once per form). On evolving the body, spells and stats change on the spot and HP/MP refill. Level, tech, gear, shards and records stay.
 - **Pacing in the slice:** one full run takes a Slash player to about Lv 9 and Slash tech 300+, so Pyrefang usually opens on the second run. Magmaul has the same tech gate and also asks for STR 120 (gear, chips or the Shardkeeper) and a Spire clear in under 20 minutes.
 
-Each starter has about 2 Advanced (Cindrel 3, 4 once Ashveil is built), 4 Apex and 2–3 Mythic forms in the full game, around 36 forms in total.
+Each starter has about 2 Advanced (Cindrel 4), 4 Apex and 2–3 Mythic forms in the full game, around 36 forms in total.

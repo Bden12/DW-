@@ -23,7 +23,7 @@ Both are **Advanced** forms beside Pyrefang and Magmaul: Cindrel chooses one of 
 | Flarelock's kit (24 Dec 2026) | Section 3's draft, **a bit tougher and slower** to match the broad body; its weak spots stay |
 | Playtest stops (24 Dec 2026) | **None:** build straight through on this plan's defaults and our own balance tests; the owner plays both forms at the end |
 | Casting weapons (24 Dec 2026) | A **staff** and a **wand**, the staff first. Ashveil specialises in them |
-| When players get them | Built early but **held back until Ashveil opens** (row A4) |
+| When players get them | Built early but held back until Ashveil opened (row A4, step 542): now anyone finds and buys them |
 
 ## 3. Flarelock, the marksman
 A broad fox with chimneys of cooling slag on its shoulders and a tail like a powder keg: the owner's pick of three looks ("Cannoneer", step 503, [flarelock.md](art/creatures/flarelock.md)).
@@ -136,7 +136,7 @@ every spell counts as matching, gear spells too.
 - **Blood Ink:** a spell short of its whole cost takes 7% of max HP for Ember Bolt and 11% for Flare Burst (`Tuning.BLOOD_CAST_HP`); refused, not free, if that would kill you; heals always need MP. The HUD still shows only the MP price: show the HP too.
 - **Kept Embers** needs two rules, `kill` and `dot_kill`, both with `enemy_has` Burn.
 
-**As built (step 539),** content only; nobody is offered the form until row A4 (`SliceContent.known_evolutions()` has it, `evolutions()` doesn't):
+**As built (step 539);** the shrine offers it since step 542:
 - **Inferno Pillar:** 5.4 x, 32% of the form's MP, 4 s cooldown, 0.65 s cast. Seven pillars rise 0.05 s apart along 9 m, 1.3 m to a side; each enemy is hit once and always Burns; a wall ends the line. Charged with a staff it is a third longer and wider.
 - **Renamed:** the Brand hub is *Fanned Embers*, because the wand has a perk called Afterglow. **Minor traits:** *Rising Smoke*, *Bitter Ash*, *Full Inkwell*.
 - **Ash Oracle:** an arm for casting, one for reactions and kills, one for staying alive; capstone *Second telling*. Presets for all eight build kinds.
@@ -180,7 +180,7 @@ A new form is missed wherever a list is typed out. Prefer `SliceContent.FORM_IDS
 - **Looks:** `ModelLibrary` (`IDS`, a rig function, `WEAPON_SCALE`), `build_creatures.py`, `hitbox_audit.gd`, `anim_sheet.gd`, `model_sheet.gd`, `coat_sheet.gd`.
 - **Balance tools:** `build_stages.gd`, `build_table.gd`, `build_dump.gd`, `power_table.gd`, `fault_ceiling`.
 - **Tests:** `test_step399` (Pyrefang and Magmaul still split every family; Flarelock shares), `test_evolution`, `test_step350`, `test_step8`, `test_compendium`.
-- **The evolution film:** one scene per form (GDD 21 "The evolution films"); Flarelock's is `EvolutionBattery`. Ashveil's is `EvolutionWick` (step 541): made and wired in, nobody sees it until A4 opens the branch.
+- **The evolution film:** one scene per form (GDD 21 "The evolution films"); Flarelock's is `EvolutionBattery`. Ashveil's is `EvolutionWick` (step 541): it plays when you choose Ashveil.
 
 Saves need no new field: `form_id`, trees, traits and ascendancy are already kept by form id. An evolved save has no way back to Cindrel, so "no re-pick"
 needs no code, only a test.
@@ -205,7 +205,7 @@ needs no code, only a test.
 | A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | **done** (step 538) |
 | A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | **done** (step 539) |
 | A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | - | **done** (step 521); SP5 and SP6 check their grips |
-| A4 | **Open the branch**, as F4 (four rows at the shrine; its film is made, step 541), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
+| A4 | **Open the branch**, as F4 (four rows at the shrine; its film is made, step 541), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | **done** (step 542) |
 | A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | open |
 
 F0 can start now; SP1 is built (step 509). The SP rows don't wait for Flarelock, and the armor plan's row CB1 that SP2 and SP3 waited for is on `main` (step 507).
@@ -305,7 +305,6 @@ typical enemy is the Starshell Sentinel, whose shell stops shots, so a wand does
 - **Prime:** every 4th blow calls a star down on its target; or: spells give +20% weapon damage, every 4th blow gives +15% spell damage, every 4th spell hit rings again for 50%. **Perks:** seven each in `WeaponPerks`; the staff's look after a few big
   spells, the wand's after many small ones. **Seed:** Cast, from the Gloam Matriarch and the Solarch.
 - **Nothing for a staff may hang on a finisher:** a held spell restarts the combo, so a caster never reaches one (measured: Kindled Rim did nothing until it counted hits).
-- **Held back like the weapons** (`SliceContent.cast_open()`): no relic list, Compendium page, ledger line, chest, drop or seed names them; saves keep them (`known_relics()`).
 - **Measured, a caster build with *Kindled Rim* against the same form's weapon build** (after taking ATK down, staff 1.0 to 0.8, wand 0.75 to 0.6, and the wand's bolts 0.75 to 0.6, to pay for the pieces above):
 
 | | Gloamfen | Aetherworks | Skyreach | Nightmare | Magmaul, Nightmare |
@@ -320,21 +319,13 @@ typical enemy is the Starshell Sentinel, whose shell stops shots, so a wand does
 - It pays that spell's MP and cooldown, and counts as a spell (`SPELL_CAST`, `SPELL_HIT`), not as a charged blow.
 - Bigger: a wider burst or a thicker bolt, about 1.8x damage. Not enough MP, or a spell that does no damage (Minor Mend, Guard Up): the staff lets off its own blast instead, a normal charged blow.
 
-**Held back until row A4.** `SliceContent.FAMILIES` is one list for everything, and `save_service.gd` **deletes any item whose family isn't on it**. Row SP4 splits it:
-- **known** families: saves, lookups, model and move sets, bag sort, Fault codes;
-- **obtainable** families: drops, the arms dealer, forge stock, build targets and the Compendium.
-
-**Built (step 517):** `SliceContent.known_families()` and `families()`, with `HELD_BACK = ["Staff", "Wand"]`. The Staff got its moves, model, sounds and final numbers in step 528.
-Its blows already use WIS against SPI and train Cast. The first reading (step 517, before step 528's numbers): a caster build that swings and casts does about 7,900 a second at Nightmare, against 7,025
-for Pyrefang's crit build with a Longblade.
-
-Until A4 the launch option **`--held-weapons`** (`EvoShard.exe --held-weapons`) makes them obtainable, so the owner can play the staff after SP5. What you find stays in the save without it. "Held back" means until that release, not per character: from A4 on any Cindrel can find a staff
-and train Cast toward Ashveil.
+**Out since step 542.** The split between families the game knows and families it gives out (step 517: `HELD_BACK`, `known_families()`, `cast_open()`, the `--held-weapons` option) is gone: `SliceContent.FAMILIES` is one list again, 23 long,
+and `save_service.gd` drops any weapon whose family isn't on it. The Arms Dealer sells both from Alpha, so a Lv 1 Cindrel can start on Cast tech. Each got a default status like every family (staff Weaken 8%, wand Shock 5%; the staff's damage moved by 5% at most).
 
 ## 11. Places that skip Cast today (row SP4)
 Cast was never a weapon, so much of the code leaves it out or loops "up to Cast".
 **Done in step 517:** tech, saves and lists, the component, the archetype, the Compendium's sums and type page, `power_table.gd weapon=`. **Done in step 528:** finisher, sounds, `MoveSets`, `ModelLibrary`,
-`CompendiumText.FAMILY_TEXT`, the Mythic name. **Left for A4:** a caster kit that holds it (`BuildPresets`), since players can't get one before. **Done in step 536:** Prime effects, slot-1 relics, `WeaponPerks`, the Cast seed (`BlightSeeds.TYPES`).
+`CompendiumText.FAMILY_TEXT`, the Mythic name. **Done in step 542:** every `ashveil_*` preset holds a staff (or the wand in hand) and *Kindled Rim*. **Done in step 536:** Prime effects, slot-1 relics, `WeaponPerks`, the Cast seed (`BlightSeeds.TYPES`).
 - **Tech:** `TechProgress.best_tech`, `dominant_type`, `catchup_mult`, `late_mult`. Keep `best_tech` without Cast: it is Pyrefang's and Magmaul's gate, and Ashveil's gate reads Cast itself.
   Give staff and wand **hits** the catch-up and late bonuses other weapons get; spells stay as they are.
 - **Items:** `PrimeUpgrade.effect_texts`, slot-1 relics (none for Cast), `WeaponPerks`, `Implicits`, `SliceContent.FAMILY_COMPONENT`, `Tuning.ARCHETYPE_SPD`.

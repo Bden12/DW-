@@ -2324,7 +2324,7 @@ func _evolve_phase(player: PlayerController) -> void:
 		# form now, the closed menu and running tree once it is over.
 		_evo_form_ok = player.form.id == &"pyrefang" and p.form_id == &"pyrefang" and shapes == 1
 		_evo_t0 = phase_time
-		sibling_closed = p.locked_forms.has(&"magmaul") and p.locked_forms.has(&"flarelock")
+		sibling_closed = p.locked_forms.has(&"magmaul") and p.locked_forms.has(&"flarelock") and p.locked_forms.has(&"ashveil")
 		evo_stats_ok = player.max_hp > _evo_hp_before and player.caster.slots[1].id == &"flare_burst" \
 			and player.form.is_specialist("Longblade")
 	if phase_frame > 3 and (not arena.menu.is_open() or phase_time > _evo_t0 + EvolutionSequence.seconds(&"pyrefang") * 2.0):

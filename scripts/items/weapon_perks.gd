@@ -261,10 +261,10 @@ static func _ehas(status: int) -> Dictionary:
 
 # --- Lookups --------------------------------------------------------------------------
 
-## The families players can get (themed chests and caches roll from these); a held-back one has its perks, but isn't here.
+## The families with perks (themed chests and caches roll from these).
 static func families() -> Array:
 	_build()
-	return _data.keys().filter(func(f): return SliceContent.families().has(f))
+	return _data.keys()
 
 
 ## The 4 mastery ids of a family, in unlock order.

@@ -206,7 +206,7 @@ func test_armory_stocks_what_is_open() -> void:
 func test_curio_keeps_its_mix() -> void:
 	var c := _cleared()
 	var fresh := {}
-	for v in 300:
+	for v in 600:
 		var a := BuildTargets.curio_theme(v)
 		var b := BuildTargets.curio_theme(v, c)
 		eq(a.kind, b.kind, "visit %d keeps its kind" % v)

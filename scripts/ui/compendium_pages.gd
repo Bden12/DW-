@@ -238,7 +238,7 @@ static func _hard_move_text(md: int) -> String:
 static func weapon_overview(c: Dictionary) -> Dictionary:
 	var cur: WeaponDef = c.w
 	var rows := []
-	for f in SliceContent.families():
+	for f in SliceContent.FAMILIES:
 		var w := SliceContent.weapon(f)
 		var extra: Array = []
 		if w.stun_chance > 0.0:
@@ -264,7 +264,7 @@ static func weapon_overview(c: Dictionary) -> Dictionary:
 static func weapon_entries(c: Dictionary) -> Array:
 	var out: Array = [weapon_overview(c)]
 	var cur: WeaponDef = c.w
-	for f in SliceContent.families():
+	for f in SliceContent.FAMILIES:
 		var w := SliceContent.weapon(f)
 		var info: Dictionary = T.FAMILY_TEXT.get(f, {})
 		var body := B.p(String(info.get("play", "")))
@@ -325,7 +325,7 @@ static func _weapon_build(c: Dictionary, f: String, w: WeaponDef) -> String:
 		for tier in Tuning.PRIME_EFFECT_LEVELS.size():
 			pr.append(["+%d" % Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(w.type, tier, 0), PrimeEffects.text(w.type, tier, 1)])
 		b += B.table(["Prime level", "Choice A", "Choice B"], pr)
-	var rel: Array = SliceContent.known_relics().filter(func(r): return r.slot != 2 and r.works_with(w.type))
+	var rel: Array = SliceContent.relics().filter(func(r): return r.slot != 2 and r.works_with(w.type))
 	if not rel.is_empty():
 		b += B.table(["Slot 1 relic", "Effect"], rel.map(func(r): return [r.display_name, r.description]))
 	if w.status != Enums.Status.NONE:
@@ -422,7 +422,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	# Weapon perks (step 154).
 	var wb := B.p("Weapons have two kinds of perk. MASTERY perks are fixed per family and unlock as your tech with that weapon type rises (%s). You pick which one is active on each weapon; a weapon has one slot, and an Epic or better drop has a %s chance of a second. A ROLLED perk comes with every weapon that drops (shop weapons have none) and shows after its name; from Hard it may be a glass perk instead, and the Forge can reroll it. Press P (pad Select) on the weapons page to choose your mastery perk." % [" / ".join(Tuning.MASTERY_TECH.map(func(t): return str(t))), B.pct(Tuning.MASTERY_SECOND_CHANCE)])
 	var wrows := []
-	for fam in SliceContent.families():
+	for fam in SliceContent.FAMILIES:
 		var tech: float = p.tech.get_tech(SliceContent.weapon(fam).type)
 		var ms := WeaponPerks.mastery(fam)
 		for i in ms.size():
@@ -652,7 +652,7 @@ static func _ascend_entry(_c: Dictionary) -> Dictionary:
 		var d: Dictionary = Tuning.IMPLICITS[id]
 		return [d.name, "Prime +10" if d.get("prime", false) else String(d.slot), Implicits.describe(id)]))
 	b += B.p("A Mythic drop carries one of these as its unique, at %s strength. Ascending adds a different one." % B.pct(Tuning.UNIQUE_STRENGTH))
-	b += B.table(["Seed", "Dropped by"], BlightSeeds.open_types().map(func(t):
+	b += B.table(["Seed", "Dropped by"], BlightSeeds.TYPES.map(func(t):
 		return [BlightSeeds.name_of(t), ", ".join(BlightSeeds.sources(t).map(func(x): return String(x).capitalize()))]))
 	b += B.note("Seeds drop from bosses of level %d or more, from Hard up. The Blightwell trades %d seeds for one of your choice, except the Prism, which fits anything." % [Tuning.SEED_MIN_LEVEL, Tuning.SEED_TRADE])
 	return _e("The Blightwell: ascending", "corrupt", b, "CRAFTING")

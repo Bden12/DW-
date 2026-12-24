@@ -26,10 +26,9 @@ func test_each_type_has_three_or_four_slot_one_relics_and_no_tiers() -> void:
 		if r.slot == 1:
 			count[r.weapon_type] = int(count.get(r.weapon_type, 0)) + 1
 	for t in [Enums.WeaponType.SLASH, Enums.WeaponType.BLUNT, Enums.WeaponType.SHOT, Enums.WeaponType.PIERCE,
-			Enums.WeaponType.CRUSH, Enums.WeaponType.BLAST, Enums.WeaponType.FORCE]:
+			Enums.WeaponType.CRUSH, Enums.WeaponType.BLAST, Enums.WeaponType.FORCE, Enums.WeaponType.CAST]:
 		var n := int(count.get(t, 0))
 		check(n >= 3 and n <= 4, "%s has %d slot-1 relics (want 3-4)" % [Enums.WEAPON_TYPE_NAMES[t], n])
-	check(not count.has(Enums.WeaponType.CAST), "no slot-1 relic for Cast on show until its weapons are (test_cast_pieces)")
 
 
 func test_slot_two_relics_are_valid_rules_and_include_the_cast_pair() -> void:

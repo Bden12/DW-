@@ -5,7 +5,7 @@
 **Concept:** Cindrel grown slight and wild, leaning into its spell while its own coat burns off behind it as smoke. The owner's pick, "C Smoulder", from
 [three looks](../concepts/ashveil_takes.jpg) (step 521).
 
-**Status:** the body is in the game's files, but nobody can become it yet (rows A1, A2 and A4 of `docs/PLAN-new-forms.md`).
+**Status:** playable since step 542 (`docs/PLAN-new-forms.md`).
 
 **Original work:** sculpted and painted from nothing by our own scripts, as Cindrel.
 

@@ -401,16 +401,17 @@ func _process(_delta: float) -> bool:
 				p.tech.values[Enums.WeaponType.SLASH] = 312.0
 				p.tech.values[Enums.WeaponType.BLUNT] = 140.0
 				p.tech.values[Enums.WeaponType.SHOT] = 162.0
+				p.tech.values[Enums.WeaponType.CAST] = 96.0
 				p.record_clear(DrownedSpire.ID, 803.0, Enums.Mode.NORMAL)
 				player.recompute_stats(true)
 				var m: MenuScreen = arena.menu
 				GameMenus.open_evolution(m, player, arena.evolutions)
-			"evoform", "evotree", "evogun", "evoguntree":   # step 350: one branch's page (Magmaul, not ready; evogun: Flarelock), and its read-only tree map
+			"evoform", "evotree", "evogun", "evoguntree", "evocast", "evocasttree":   # step 350: one branch's page (Magmaul, not ready; evogun: Flarelock; evocast: Ashveil), and its read-only tree map
 				p.level = 15
 				p.tech.values[Enums.WeaponType.BLUNT] = 140.0
 				player.recompute_stats(true)
 				var m: MenuScreen = arena.menu
-				var evo: EvolutionDef = arena.evolutions[2 if view.begins_with("evogun") else 1]
+				var evo: EvolutionDef = arena.evolutions[2 if view.begins_with("evogun") else (3 if view.begins_with("evocast") else 1)]
 				var to := SliceContent.form(evo.to_form)
 				GameMenus.open_evolution(m, player, arena.evolutions)
 				GameMenus._push_evolution_form(m, player, arena.evolutions, evo, to)
@@ -549,7 +550,7 @@ func _process(_delta: float) -> bool:
 					other.remove_from_group("players")
 					other.set_physics_process(false)
 					other.set_process(false)
-					other.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3([-3.2, 3.2, 1.6][i - 1], 0.1, 0)
+					other.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3([-3.2, 3.2, 1.6, -1.6][i - 1], 0.1, 0)
 					Interactable.label(other, SliceContent.form(fid).display_name, Color(1, 0.9, 0.6), 2.6)
 					i += 1
 				Interactable.label(player, "Cindrel", Color(1, 0.9, 0.6), 2.3)

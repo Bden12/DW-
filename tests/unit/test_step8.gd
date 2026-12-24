@@ -12,10 +12,11 @@ func _ready_for_both(p: PlayerProgress) -> void:
 
 func test_slice_tree_matches_gdd() -> void:
 	var evos := SliceContent.evolutions()
-	eq(evos.size(), 3)
+	eq(evos.size(), 4)
 	eq(evos[0].to_form, &"pyrefang")
 	eq(evos[1].to_form, &"magmaul")
 	eq(evos[2].to_form, &"flarelock")
+	eq(evos[3].to_form, &"ashveil")
 	var p := PlayerProgress.new()
 	p.form_id = &"cindrel"
 	var weak := StatBlock.make(150, 60, 110, 95, 55, 55, 75)

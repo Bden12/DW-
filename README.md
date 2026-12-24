@@ -16,7 +16,7 @@ All names, creatures, places and assets in this project are original.
 - **Region 1 is built and polished:** a built camp (Blender prop kit, holo signs, the Realm Portal, eight stall keepers), Saltmere Flats with sculpted cliffs and ambient life, the Gate Siege, and the Drowned Spire with its own wall kit.
 - **Sound:** effects layered from CC0 recordings or synthesised, ambience beds per area, stingers and adaptive scores for the field and the Spire.
 - **Combat:** a damage-number hierarchy, stacked telegraphs that stay readable, a camera-distance option, combo finishers on every melee family, special rounds on ranged weapons, pack plays and commanders that bring a Warden or Mender.
-- **Weapons:** 21 families with their own move sets and models; weight sets speed (light +10%, medium +5%), light weapons and the Rapier carry a passive dodge chance, gun aim mode (hold Aim to strafe with a reticle), four favourite weapons with a swap key.
+- **Weapons:** 23 families with their own move sets and models; weight sets speed (light +10%, medium +5%), light weapons and the Rapier carry a passive dodge chance, gun aim mode (hold Aim to strafe with a reticle), four favourite weapons with a swap key.
 - **Between runs:** a goal ledger at the Shardkeeper with challenge relics for every weapon type, records on a plaque and the waystone, sapstone grafting at the Forge, siege replays, and the Gate Disk's return portal.
 - **Items and menus:** sell and dismantle rules (equipped gear can't be sold, shop gear is destroyed rather than dismantled), item lock, sorting by Rarity, Type or Newest under group headers, a pause menu with an Equipment page, a one-rule loot filter, fast scrolling, shop compare and buy-multiple, chip tooltips and mass removal, and a bag that grows 15 slots per unlocked mode.
 - **Builds:** a shared trigger and status language with reactions; % stat chips and trigger chips (fusions, glass chips on Hard and up); weapon mastery perks and rolled perks; a passive tree per form with ascendancy and signature traits; two relic slots (the second opens after the first Leviathan clear); utility spells granted by gear; Prime choices; Forge reroll; early corruption at the Blightwell; the Curio Trader; element trees; Distorted dungeons. Design and prices: [GDD 22](docs/gdd/22-builds.md).
@@ -43,7 +43,7 @@ All names, creatures, places and assets in this project are original.
 - **The opening:** a new game starts with a falling star in Firstlight Dell, then a guide, two taught fights and your first armor.
 - **Special chip sockets:** Zeta and Omega gear can drop with a Surge, Spark or Tempered socket that strengthens the chip in it.
 - **Spells:** damage follows your weapon, speed and crits, and each spell slot has its own button.
-- **Next:** two new evolutions, Flarelock (guns) and Ashveil (spells), with a staff and a wand ([plan](docs/PLAN-new-forms.md)). See the roadmap's "Open now".
+- **New evolutions:** Flarelock (guns) and Ashveil (spells), with a staff and a wand ([plan](docs/PLAN-new-forms.md)). Ashveil's balance pass is next; see the roadmap's "Open now".
 
 ## Running it
 1. Install **Godot 4.4** (4.4.1 or later 4.4.x, standard build, not .NET): https://godotengine.org/download/archive/4.4.1-stable/
@@ -87,7 +87,7 @@ All names, creatures, places and assets in this project are original.
 
 ![Lily pools on a Gloamfen jump course](docs/screenshots/s141-after-lily-pools.png)
 
-**Evolution.** Cindrel (the white and black fox) evolves permanently into **Pyrefang** (Lv 15, 300 tech in any weapon type, clear the Spire; quick weapons), **Magmaul** (Lv 15, 300 tech in any weapon type, STR 120, clear the Spire in under 20:00; heavy weapons) or **Flarelock** (Lv 15, 150 Shot or Blast tech, clear the Spire; guns). Choosing one closes the others for good, and plays a short film of the change (press twice to skip). Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
+**Evolution.** Cindrel (the white and black fox) evolves permanently into **Pyrefang** (Lv 15, 300 tech in any weapon type, clear the Spire; quick weapons), **Magmaul** (Lv 15, 300 tech in any weapon type, STR 120, clear the Spire in under 20:00; heavy weapons), **Flarelock** (Lv 15, 150 Shot or Blast tech, clear the Spire; guns) or **Ashveil** (Lv 15, 150 Cast tech, clear the Spire; spells, with a staff or a wand). Choosing one closes the others for good, and plays a short film of the change (press twice to skip). Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
 
 **Prime weapons and the Forge.** Prime weapons are rare drops (0.5%). Your first Leviathan clear always gives a Prime Longblade. At the Forge, feed it spare weapons to raise it +1 to +10 (+6% ATK a level; a Spire Core at +3, +6, +8, +10). At +3, +6 and +10 it unlocks effects, e.g. every 4th swing of a Prime Longblade releases a slash wave. The Forge also has a Sapstones page (see the Gate Siege).
 
@@ -101,7 +101,7 @@ All names, creatures, places and assets in this project are original.
 
 ![Loot beams from a burst chest](site/media/reward-960.jpg)
 
-**Models.** Creatures, the scout and traveler, the camp keepers, the camp props and all 21 weapon families are built in Blender from scripts under `tools/blender/` and loaded as glTF, with procedural animation in code: idle and walk, swing, wind-up, cast, flinch and special poses, and a glowing aether core in its element's colour. Your equipped weapon shows in your creature's hand. Primitive stand-in recipes remain as the fallback; a real model dropped in at `art/models/<id>.glb` replaces a stand-in with no code changes (see the import contract in [docs/art](docs/art/README.md#5-import-contract-replacing-a-stand-in-with-a-real-model)).
+**Models.** Creatures, the scout and traveler, the camp keepers, the camp props and all 23 weapon families are built in Blender from scripts under `tools/blender/` and loaded as glTF, with procedural animation in code: idle and walk, swing, wind-up, cast, flinch and special poses, and a glowing aether core in its element's colour. Your equipped weapon shows in your creature's hand. Primitive stand-in recipes remain as the fallback; a real model dropped in at `art/models/<id>.glb` replaces a stand-in with no code changes (see the import contract in [docs/art](docs/art/README.md#5-import-contract-replacing-a-stand-in-with-a-real-model)).
 
 ![Every creature at true scale](docs/art/sheets/lineup.png)
 

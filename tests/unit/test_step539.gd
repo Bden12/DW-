@@ -56,9 +56,9 @@ func test_stats_and_arms() -> void:
 	var f := SliceContent.form(&"ashveil")
 	for id in SliceContent.FORM_IDS:
 		var o := SliceContent.form(id)
-		if o.stage == Enums.Stage.ADVANCED:
+		if id != f.id and o.stage == Enums.Stage.ADVANCED:
 			check(f.base_stats.wisdom > o.base_stats.wisdom and f.base_stats.mp > o.base_stats.mp and f.base_stats.hp < o.base_stats.hp, "more WIS and MP, less HP than %s" % id)
-	for fam in SliceContent.known_families():
+	for fam in SliceContent.FAMILIES:
 		eq(f.is_specialist(fam), SliceContent.weapon(fam).type == CAST, fam)
 	check(f.trains_spell(SliceContent.spell(&"frost_breath")), "every spell trains Cast fast")
 	eq(f.spells.slice(0, 2), [&"ember_bolt", &"inferno_pillar"] as Array[StringName], "the new spell is in hand from the start")
@@ -74,7 +74,6 @@ func test_gate_and_lineage() -> void:
 	check(not EvolutionService.can_evolve(evo, p, StatBlock.new()), "a blade master has not earned it")
 	p.tech.values[CAST] = 150.0
 	check(EvolutionService.can_evolve(evo, p, StatBlock.new()), "150 Cast")
-	check(not SliceContent.evolutions().any(func(e): return e.to_form == &"ashveil"), "and nobody is offered it yet")
 	eq(PassiveTrees.lineage(&"ashveil"), [&"cindrel", &"ashveil"] as Array[StringName], "it keeps Cindrel's tree")
 
 

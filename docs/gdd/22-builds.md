@@ -124,7 +124,7 @@ Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measure
   Double-Head Axe Weaken 8%, Honed Axe Bleed 25%, Thin Axe Exposed 8%, Spear Bleed 8%, Rapier Exposed 35% on crit, Lance
   Shock 6%, Warhammer Weaken 10%, Mace Exposed 8%, Flail Bleed 8%, Handcannon Exposed 8%, Rifle Exposed 25% on crit,
   Scattergun Bleed 5% (per pellet), Launcher Weaken 8%, Lobber Poison 8%, Burner Burn 30%, Gauntlets Weaken 8%, Talons
-  Bleed 15%, Breakers Exposed 8%. Element infusion: 20% per hit; if it gives the status the family already applies, one roll.
+  Bleed 15%, Breakers Exposed 8%, Staff Weaken 8%, Wand Shock 5% (step 542). Element infusion: 20% per hit; if it gives the status the family already applies, one roll.
 - **Every reaction leaves a status (step 234).** Sunder's +30% taken is the status **Sundered** (`Enums.Status.SUNDERED`,
   `Tuning.STATUSES`, 4 s, ×1.3 taken, multiplies with Exposed; it was a hidden meta multiplier before). Only Sunder applies
   it; bosses and mini-bosses get it (it is not control). It shows as a split-shield-and-X glyph (`UiIcon` `st_sundered`) in
@@ -208,7 +208,7 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
   a crit did nothing beside the Rifle's own mastery perk, and a Handcannon perk has the old name). Long Watch is worth +26% on one enemy and stays. Bot, Hard Spire, never aiming: 438 and 478 s, Pyrefang 411 s; boss 32 s for both.
   **Still open, for every form:** the Scattergun and Burner do 2-4 times what the other guns do, and a strong Prime Launcher or Handcannon kit does 4-7 times a thin one's (target 3).
   The owner wants the six guns left as they are for every form (24 Dec 2026): do not even them out in a later pass.
-- **Ashveil** (content step 539, not evolvable until row A4 of the same plan). Tree *Ashveil's script*: hubs Brand, Omen and Well; keystones Carried Flame, Blood Ink, Full Well. Signature *Warm Ink* (every 4th weapon hit restores MP; an
+- **Ashveil** (content step 539, evolvable since step 542). Tree *Ashveil's script*: hubs Brand, Omen and Well; keystones Carried Flame, Blood Ink, Full Well. Signature *Warm Ink* (every 4th weapon hit restores MP; an
   `mp` effect with `"by_pace": true` pays by the weapon's swing time, so a wand and a staff earn the same a second). Minor traits: Rising Smoke, Bitter Ash, Full Inkwell. Ascendancy *Ash Oracle*, capstone Second telling.
 - The trigger count is now 14 (`stun`).
 - **Radial map (step 255, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.

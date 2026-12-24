@@ -238,7 +238,7 @@ func test_the_wells_pages() -> void:
 	check(not GameMenus._ascend_items(menu, player, null)[0].disabled, "a seed opens it")
 	var row: Dictionary = GameMenus._ascend_confirm(menu, player, g, null)[0]
 	check(String(row.desc).contains("SHATTER 10%") and String(row.desc).contains("Ascend 20%"), "the odds are shown first")
-	eq(GameMenus._seed_page(menu, player, null).size(), BlightSeeds.open_types().size() + 1)
+	eq(GameMenus._seed_page(menu, player, null).size(), BlightSeeds.TYPES.size() + 1)
 	menu.free()
 	player.free()
 
