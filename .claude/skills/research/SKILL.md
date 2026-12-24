@@ -1,6 +1,6 @@
 ---
 name: research
-description: Do web research properly for ShardFall: read the repo first, one narrow search per subject, sources that fit 3D games, read the best pages, finish with a sourced comparison and recommendation before building. Use for research, compare, survey, "look at other games".
+description: Do web research properly for EvoShard: read the repo first, one narrow search per subject, sources that fit 3D games, read the best pages, finish with a sourced comparison and recommendation before building. Use for research, compare, survey, "look at other games".
 ---
 
 # Research
@@ -12,7 +12,7 @@ research. Never design from search snippets alone.
 - Read the anchors for the thing being changed (the matching skill, GDD page, the one function).
   Note what exists now and what the pipeline can actually do (e.g. weapons: `ModelLibrary.weapon_shape`,
   skill `weapon-family`, Blender via `creature-model`, triangle budgets).
-- Write down the question in one line and the **medium**: ShardFall is 3D, scripted Blender,
+- Write down the question in one line and the **medium**: EvoShard is 3D, scripted Blender,
   low triangle budgets, procedural animation. Sources about 2D drawing or painting rarely apply.
 
 ## 2. Split the question

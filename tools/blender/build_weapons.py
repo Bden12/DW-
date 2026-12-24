@@ -1,4 +1,4 @@
-"""Builds ShardFall's held weapons in Blender: art/weapons/<family>.glb for the game and
+"""Builds EvoShard's held weapons in Blender: art/weapons/<family>.glb for the game and
 art/weapons/src/<family>.blend to open by hand (art README §7, Weapon models; skill weapon-family).
 
     python build_weapons.py [id ...]          # with Blender's Python module (pip install bpy)

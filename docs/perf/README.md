@@ -1,6 +1,6 @@
 # Performance
 
-How ShardFall is measured, the budgets new work must stay under, and the numbers so far. Procedure:
+How EvoShard is measured, the budgets new work must stay under, and the numbers so far. Procedure:
 the `benchmark` skill (`.claude/skills/benchmark/SKILL.md`). Tool: `tools/benchmark.gd`.
 
 ## What the benchmark measures

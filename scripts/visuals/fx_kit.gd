@@ -5,13 +5,13 @@ extends RefCounted
 ## ring, a shard, a soft puff) and `life()`, which runs the three phases every effect has (build-up
 ## grows the shape on an ease-out curve, impact holds it at full contrast, dissipation erodes it
 ## away), so no effect just pops in or stops. Everything frees itself with its root.
-## SHARDFALL_NO_BUILDFX turns the effects that use it off (before/after renders, benchmarks).
+## EVOSHARD_NO_BUILDFX turns the effects that use it off (before/after renders, benchmarks).
 
 const RIBBON := 0
 const SOLID := 1
 const PUFF := 2
 
-static var enabled := not OS.has_environment("SHARDFALL_NO_BUILDFX")
+static var enabled := not OS.has_environment("EVOSHARD_NO_BUILDFX")
 static var _mats := {}
 static var _ring: ArrayMesh
 static var _shard: ArrayMesh

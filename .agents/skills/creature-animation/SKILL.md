@@ -1,6 +1,6 @@
 ---
 name: creature-animation
-description: Animate a ShardFall creature (CreatureModel): gaits, keyed actions, hitstop/contact frames, held tells, filmstrip review. Use when adding or retiming an action, giving a creature a gait, fixing foot sliding or popping, or reviewing how anything moves.
+description: Animate an EvoShard creature (CreatureModel): gaits, keyed actions, hitstop/contact frames, held tells, filmstrip review. Use when adding or retiming an action, giving a creature a gait, fixing foot sliding or popping, or reviewing how anything moves.
 ---
 
 # Creature animation

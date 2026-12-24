@@ -1,4 +1,4 @@
-# ShardFall – notes for working on this repo
+# EvoShard – notes for working on this repo
 
 An original Godot 4.4 (GDScript) action RPG that pays homage to the loop of a mid-2000s creature
 action RPG without using its IP. Design doc: `docs/gdd/` (start at `docs/gdd/README.md`).

@@ -1,6 +1,6 @@
 # Game Design Document
 
-Title: **ShardFall**. Setting: **the Aether Frontier** ([01-vision.md](01-vision.md)).
+Title: **EvoShard**. Setting: **the Aether Frontier** ([01-vision.md](01-vision.md)).
 
 This is an original action RPG that pays homage to the loop and feel of a mid-2000s creature action RPG. You play as a creature, level weapon techs by using them, evolve permanently, gear up with chips, disks and armor, and push through ambush-filled dungeons from a high camera. Every name, creature, place and asset here is original. Only general mechanics are carried over.
 

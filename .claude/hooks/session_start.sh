@@ -18,7 +18,7 @@ if command -v timeout >/dev/null 2>&1; then T="timeout 15"; else T=""; fi
 $T git fetch origin '+refs/heads/*:refs/remotes/origin/*' --prune >/dev/null 2>&1 || echo "SYNC WARNING: fetch failed, origin/main may be stale."
 b=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
 behind=$(git rev-list --count HEAD..origin/main 2>/dev/null)
-echo "ShardFall: branch ${b:-?}, ${behind:-?} commits behind origin/main."
+echo "EvoShard: branch ${b:-?}, ${behind:-?} commits behind origin/main."
 if [ "${behind:-0}" -gt 0 ] 2>/dev/null; then
   echo "SYNC WARNING: $behind commits behind origin/main. Before any work: git switch -c claude/<topic> origin/main."
 fi

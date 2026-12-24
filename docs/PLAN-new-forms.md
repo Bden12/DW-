@@ -313,7 +313,7 @@ typical enemy is the Starshell Sentinel, whose shell stops shots, so a wand does
 Its blows already use WIS against SPI and train Cast. The first reading (step 517, before step 528's numbers): a caster build that swings and casts does about 7,900 a second at Nightmare, against 7,025
 for Pyrefang's crit build with a Longblade.
 
-Until A4 the launch option **`--held-weapons`** (`ShardFall.exe --held-weapons`) makes them obtainable, so the owner can play the staff after SP5. What you find stays in the save without it. "Held back" means until that release, not per character: from A4 on any Cindrel can find a staff
+Until A4 the launch option **`--held-weapons`** (`EvoShard.exe --held-weapons`) makes them obtainable, so the owner can play the staff after SP5. What you find stays in the save without it. "Held back" means until that release, not per character: from A4 on any Cindrel can find a staff
 and train Cast toward Ashveil.
 
 ## 11. Places that skip Cast today (row SP4)

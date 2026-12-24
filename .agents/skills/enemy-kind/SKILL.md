@@ -1,6 +1,6 @@
 ---
 name: enemy-kind
-description: Add or rework a ShardFall enemy kind: behaviour profile (perception, pattern, leash, special), keyed moves with telegraphed tells, travel, attack tokens, variants, model and sounds. Use for any new enemy, boss or mini-boss, or how an enemy notices, moves or attacks.
+description: Add or rework an EvoShard enemy kind: behaviour profile (perception, pattern, leash, special), keyed moves with telegraphed tells, travel, attack tokens, variants, model and sounds. Use for any new enemy, boss or mini-boss, or how an enemy notices, moves or attacks.
 ---
 
 # Enemy kinds

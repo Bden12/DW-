@@ -1,6 +1,6 @@
 ---
 name: field-area
-description: Build a ShardFall field area (a region's outdoor valley between camp and dungeon) with FieldArea from a text map: route, crossings, packs, events, chests, NPC, dungeon gate, waystone. Use for a new region's field or changes to Saltmere Flats.
+description: Build an EvoShard field area (a region's outdoor valley between camp and dungeon) with FieldArea from a text map: route, crossings, packs, events, chests, NPC, dungeon gate, waystone. Use for a new region's field or changes to Saltmere Flats.
 ---
 
 # Field areas

@@ -1,4 +1,4 @@
-# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 531)
+# EvoShard roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 531)
 
 **Progress, 24 Dec 2026 (steps 505-531): armor builds, spells, and the endgame explained.**
 - **Armor builds** ([PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md)): three cores, three boards and more Scout Board perks (507, 510, 511, 519).

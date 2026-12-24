@@ -73,7 +73,7 @@ sound plays from the effect's own moment (`Sfx.play`).
   drawn at once.
 - **Cost**: today each reaction bar is its own draw call. Measure with `tools/sh/bench.sh` before
   and after (count-based in this container), and keep every effect under ~1 s except loops.
-- **Switch**: `SHARDFALL_NO_BUILDFX`, as `SpellFx` has, for before/after renders.
+- **Switch**: `EVOSHARD_NO_BUILDFX`, as `SpellFx` has, for before/after renders.
 
 ## 4. Look per effect (first proposal, to be judged in the gallery)
 
@@ -114,7 +114,7 @@ Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit te
   reaction on a Gloomtoad with two Gristlehops beside it in Spire room C, seen from the game camera,
   and stitches frames at 60/180/360/600 ms into one row per reaction (about 5 minutes). Game time
   runs at 0.15 while effects play, so the frames land on time under the software renderer.
-  `SHARDFALL_NO_BUILDFX=1` turns the new effects off.
+  `EVOSHARD_NO_BUILDFX=1` turns the new effects off.
 - `fx_erode.gdshader` (ribbon, solid and puff modes; reveal, tail, erode, two colours per
   instance) and `FxKit` (cached ring, shard, puff and shell meshes, crossed ribbons through points,
   bolt and arc paths, and `life()` for the three phases).
@@ -154,7 +154,7 @@ Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit te
   rings and arcing droplet ribbons; storm: a slanted bolt with a soft wide twin, forks and a ring; maw:
   a collapsing dark core, a tilted rim and shards pulled in; quake: two rings and a ring of rock slabs).
   Same shapes, same single light flash, but built up, held and eroded away. The flat-solid version stays
-  as `_play_old` for `SHARDFALL_NO_BUILDFX`.
+  as `_play_old` for `EVOSHARD_NO_BUILDFX`.
 - The five old status loops now live in `StatusFx` beside the other nine: Burn (flame tongues up the skin),
   Shock (flickering jagged arcs round the torso), Chill (see-through frost crust with crystals), Numb
   (pale rings settling over the legs), Poison (stain ring and rising green clouds). `Combatant._sync_status_fx`

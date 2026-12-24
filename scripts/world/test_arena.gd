@@ -90,6 +90,8 @@ func _ready() -> void:
 	EventStage.remember = true   # events you met lately come up last (step 514)
 	SfxSynth.prewarm()   # load every sound now, not on the first hit (no cost after the title screen: they're cached)
 	_build_environment()
+	if use_save and save_path == SaveService.DEFAULT_PATH:   # step 537: started past the title screen
+		OldSave.bring()
 	var saved: PlayerProgress = SaveService.load_progress(save_path) if use_save else null
 	# Step 486: a save that is there but can't be read is never written over; the title screen offers its backup.
 	var locked := use_save and saved == null and SaveService.state(save_path) != SaveService.State.NONE
@@ -156,7 +158,7 @@ func _ready() -> void:
 		IntroSequence.pending = false
 		enter_dell()   # step 455: a new game begins where its star lands
 	elif IntroSequence.pending:
-		IntroSequence.start(self, rig, player, hud, "FRONTIER CAMP", "The last light before the Shardfall")
+		IntroSequence.start(self, rig, player, hud, "FRONTIER CAMP", "The last light before the wilds")
 	if loaded_from_save:
 		hud.message("Welcome back, %s (Lv %d, %s mode). Your save is loaded." % [player.form.display_name,
 			progress.level, Enums.MODE_NAMES[mode]], 8.0)

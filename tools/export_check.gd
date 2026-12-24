@@ -1,7 +1,7 @@
 extends SceneTree
 ## Checks an exported pack: every script, scene, model, sound, picture and shader the game has in the repo is in it and loads,
 ## and no tests or tools are. Run by tools/sh/export.sh, from outside the project so nothing can come from the repo:
-##   godot --headless --main-pack ShardFall.pck --script /abs/tools/export_check.gd -- <file list> [licence file to write]
+##   godot --headless --main-pack EvoShard.pck --script /abs/tools/export_check.gd -- <file list> [licence file to write]
 
 func _initialize() -> void:
 	var missing: Array[String] = []

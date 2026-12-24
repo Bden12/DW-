@@ -5,7 +5,7 @@ extends RefCounted
 ## jagged ground cracks, a crescent, and a streak. Each effect is layered so the eye reads
 ## "contact -> spread -> settle": a bright flash first, a ring and the main shape next, dust,
 ## debris and embers last. Player effects stay warm-white, gold, tan or pale blue (never red,
-## which means danger) and everything frees itself. SHARDFALL_NO_SPELLFX turns them off, like
+## which means danger) and everything frees itself. EVOSHARD_NO_SPELLFX turns them off, like
 ## SpellFx, for before/after renders and benchmarks.
 
 const DUST := Color(0.78, 0.66, 0.5)
@@ -14,7 +14,7 @@ const PALE := Color(0.55, 0.8, 1.0)
 const FLAME := Color(1.0, 0.62, 0.18)
 
 static var _flame_tex: ImageTexture
-static var enabled := not OS.has_environment("SHARDFALL_NO_SPELLFX")
+static var enabled := not OS.has_environment("EVOSHARD_NO_SPELLFX")
 
 
 # --- Shared helpers -------------------------------------------------------------------------------

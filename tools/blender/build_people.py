@@ -1,4 +1,4 @@
-"""ShardFall's people (step 301): the camp's keepers, the scouts, the traveller and the Curio Trader.
+"""EvoShard's people (step 301): the camp's keepers, the scouts, the traveller and the Curio Trader.
 
     blender --background --factory-startup --python tools/blender/build_people.py -- [id ...]
     (or tools/sh/rebuild_people.sh <sheet_dir> [id ...]: builds, imports and renders the sheets)

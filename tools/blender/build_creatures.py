@@ -1,4 +1,4 @@
-"""Builds ShardFall's creature models in Blender: art/creatures/<id>.glb for the game and
+"""Builds EvoShard's creature models in Blender: art/creatures/<id>.glb for the game and
 art/creatures/src/<id>.blend to open and edit by hand.
 
     python build_creatures.py [id ...]          # with Blender's Python module (pip install bpy)

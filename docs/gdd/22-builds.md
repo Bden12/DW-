@@ -394,7 +394,7 @@ session, so details marked *(search)* are unverified. Re-read them when those ho
 - Respec is good because play preferences change; balance mastery against choice paralysis
   ([Hedlund](https://www.gamedeveloper.com/design/the-future-of-the-arpg)).
 
-**What this means for ShardFall's trees:**
+**What this means for EvoShard's trees:**
 - Every few nodes, one changes how you play; no node exists only to connect two others (ours are 35, not 2,000).
 - Small nodes are **%**, written as a concrete effect ("+6% damage on finishers", not "+6 Finesse").
 - Keystones are exclusive within a tree (owner), so no keystone may be best for every build. Each one is

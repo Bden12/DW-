@@ -1,6 +1,6 @@
 ---
 name: balance-pass
-description: Run and read a ShardFall balance pass (hits to kill, Spire-only or full runs, report vs GDD 09 targets, a small tuning diff). Use after changing enemy HP, damage, cooldowns, counts, weapons or waves, or for "is it balanced / too hard / too easy".
+description: Run and read an EvoShard balance pass (hits to kill, Spire-only or full runs, report vs GDD 09 targets, a small tuning diff). Use after changing enemy HP, damage, cooldowns, counts, weapons or waves, or for "is it balanced / too hard / too easy".
 ---
 
 # Balance pass

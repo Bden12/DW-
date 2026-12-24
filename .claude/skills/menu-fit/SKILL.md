@@ -1,6 +1,6 @@
 ---
 name: menu-fit
-description: Check ShardFall menus still fit 1600x900 and scroll after a UI change or new setting; update row counts, hints, docs. Use after adding rows, options, pages or long text, or for "menu is cut off".
+description: Check EvoShard menus still fit 1600x900 and scroll after a UI change or new setting; update row counts, hints, docs. Use after adding rows, options, pages or long text, or for "menu is cut off".
 ---
 
 # Menus fit and scroll (run after every UI or settings change)

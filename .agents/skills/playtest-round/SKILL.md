@@ -1,6 +1,6 @@
 ---
 name: playtest-round
-description: Turn ShardFall playtest notes into shipped fixes and patch notes: sort notes, one self-contained prompt per item with hot files and phase order, decisions with defaults, tracking, player-facing patch notes. Use when the user pastes playtest feedback or asks for patch notes.
+description: Turn EvoShard playtest notes into shipped fixes and patch notes: sort notes, one self-contained prompt per item with hot files and phase order, decisions with defaults, tracking, player-facing patch notes. Use when the user pastes playtest feedback or asks for patch notes.
 ---
 
 # Playtest rounds
