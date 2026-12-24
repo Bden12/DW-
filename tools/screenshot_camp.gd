@@ -516,7 +516,7 @@ func _process(_delta: float) -> bool:
 				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(0.0, 0.1, 0)
 				player.rotation.y = 0.0
 				var i := 1
-				for fid in [&"pyrefang", &"magmaul", &"flarelock"]:
+				for fid in [&"pyrefang", &"magmaul", &"flarelock", &"ashveil"]:
 					var pp := PlayerProgress.new()
 					pp.player_id = i
 					pp.form_id = fid

@@ -142,7 +142,7 @@ Cindrel line, feature by form:
 Cindrel is our own sculpted and painted fox (step 483, `tools/blender/cindrel_hero.py`, [cindrel.md](creatures/cindrel.md)); the whole line follows the fox.
 Pyrefang and Magmaul were redrawn with the same kit in step 505: [pyrefang.md](creatures/pyrefang.md), [magmaul.md](creatures/magmaul.md). On every
 form: a white coat, the black mask with a scowl over amber eyes, black gauntlets and boots that end in ragged tufts, and a black chest flame round the ember core.
-Flarelock (step 503) is made with Cindrel's own kit, skinned and hand-painted: feature by feature in [flarelock.md](creatures/flarelock.md).
+Flarelock (step 503) is made with Cindrel's own kit, skinned and hand-painted: feature by feature in [flarelock.md](creatures/flarelock.md); so is Ashveil (step 521, [ashveil.md](creatures/ashveil.md)).
 
 **Step 337:** the Lunarch has its own art (`monsters_sky.lunarch`: the Tidemoth's body with a cratered moon-disk, mesh `Hips__disk`, wing crescents, a crescent crown and tail veils). A redraw of the player's line was tried and reverted; the line above stands.
 

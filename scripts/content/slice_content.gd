@@ -92,6 +92,23 @@ static func flarelock() -> CreatureFormDef:
 	return f
 
 
+## The spell form's body and proposed stats (docs/PLAN-new-forms.md section 4). Rows A1 and A2 fill in the rest and add it to FORM_IDS.
+static func ashveil() -> CreatureFormDef:
+	var f := CreatureFormDef.new()
+	f.id = &"ashveil"
+	f.display_name = "Ashveil"
+	f.stage = Enums.Stage.ADVANCED
+	f.element = Enums.Element.FIRE
+	f.base_stats = StatBlock.make(175, 120, 65, 90, 95, 115, 80)
+	f.base_stats.resistances = [0.0, 150.0, -50.0, 0.0, 75.0, 0.0]
+	f.growth = StatBlock.make(15, 8, 2, 3, 3, 5, 2)
+	f.spells = [&"ember_bolt", &"flare_burst"]
+	f.color = Color(0.93, 0.91, 0.88)
+	f.body_radius = 0.5
+	f.body_height = 1.75
+	return f
+
+
 const FORM_IDS := [&"cindrel", &"pyrefang", &"magmaul"]
 
 
@@ -100,6 +117,7 @@ static func form(id: StringName) -> CreatureFormDef:
 		&"pyrefang": return pyrefang()
 		&"magmaul": return magmaul()
 		&"flarelock": return flarelock()
+		&"ashveil": return ashveil()
 	return cindrel()
 
 

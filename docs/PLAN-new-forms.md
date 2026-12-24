@@ -1,6 +1,6 @@
 # Two new evolutions for Cindrel: Flarelock (guns) and Ashveil (spells)
 
-**Status: Flarelock's model is done (row F3, step 503); nothing is playable yet.** The owner approved the direction on 23 Dec 2026. Names, numbers and node lists are proposals until the owner
+**Status: both models are done (row F3, step 503; row A3, step 521); nothing is playable yet.** The owner approved the direction on 23 Dec 2026. Names, numbers and node lists are proposals until the owner
 picks them (rows F1 and A1). Facts are from the code on `main` at step 499.
 
 **24 Dec 2026 (step 508): casting gets its own weapons.** The owner added a **staff** and a **wand** to the Ashveil half: sections 9 to 11, rows SP1 to SP7.
@@ -20,6 +20,8 @@ Both are **Advanced** forms beside Pyrefang and Magmaul: Cindrel chooses one of 
 | Guns in two groups | **Shared.** Flarelock specialises in all six gun families; Pyrefang and Magmaul keep theirs, so nobody loses the x2 tech. Changes step 399's "one group each" |
 | Second form | A caster |
 | Order | Flarelock first |
+| Flarelock's kit (24 Dec 2026) | Section 3's draft, **a bit tougher and slower** to match the broad body; its weak spots stay |
+| Playtest stops (24 Dec 2026) | **None:** build straight through on this plan's defaults and our own balance tests; the owner plays both forms at the end |
 | Casting weapons (24 Dec 2026) | A **staff** and a **wand**, the staff first. Ashveil specialises in them |
 | When players get them | Built early but **held back until Ashveil opens** (row A4) |
 
@@ -74,7 +76,7 @@ player arrives more than one Spire clear later, lower the number (row F0 measure
 - **Voltail** (the planned Thunder starter) also specialises in Shot. Flarelock is fire, blasts and one target at a time; fast chaining shots stay Voltail's.
 
 ## 4. Ashveil, the caster
-A slight, robed-looking fire creature trailing ash (look: row A3).
+A slight fox whose mane and tail stream back as smoke: the owner's pick of three looks ("Smoulder", step 521, [ashveil.md](art/creatures/ashveil.md)).
 
 | | Proposal |
 |---|---|
@@ -160,7 +162,7 @@ needs no code, only a test.
 | SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | open |
 | A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | open |
 | A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | open |
-| A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | SP6 | open |
+| A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | - | **done** (step 521); SP5 and SP6 check their grips |
 | A4 | **Open the branch**, as F4 (four rows at the shrine), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
 | A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | open |
 

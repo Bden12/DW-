@@ -22,7 +22,7 @@ const ELEMENT_PALETTE := {
 }
 
 ## Every creature with a stand-in recipe.
-const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"gristlehop", &"mirebulb",
+const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
 	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"lode_warden", &"wickgulper", &"klaxon", &"vesper"]
@@ -119,7 +119,7 @@ static func art_path(id: StringName) -> String:
 
 
 ## Forms whose fur is a painted texture on a skinned mesh (SkinRig).
-const PAINTED: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]
+const PAINTED: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]
 
 
 ## The joints CreatureModel animates, by name: Hips, Head, Arm0.., Leg0.., Wing0.., Tail0...
@@ -815,6 +815,40 @@ func _r_flarelock() -> void:
 	part(t2, "ball", Vector3(0.36, 0.4, 0.36), Vector3(0, 0.12, 0.05), dark)
 	var t3 := pivot(t2, Vector3(0, 0.26, 0.06))
 	part(t3, "tip", Vector3(0.11, 0.4, 0.11), Vector3(0, 0.3, -0.06), glow)
+	model.tail.assign([t0, t1, t2, t3])
+
+
+## Ashveil - the spell form, a slight fox whose mane and tail stream back as smoke (step 521). The joints are
+## tools/blender/ashveil_hero.py's JOINTS: change both together ("Mane" is the skin's own bone, sprung by SkinRig).
+func _r_ashveil() -> void:
+	model.heft = 0.9
+	var h := hips_at(0.90)
+	part(h, "ball", Vector3(0.25, 0.24, 0.22), Vector3(0, 0.03, 0.03), main)
+	part(h, "ball", Vector3(0.30, 0.44, 0.24), Vector3(0, 0.27, -0.02), main)
+	part(h, "ball", Vector3(0.08, 0.10, 0.06), Vector3(0, 0.22, -0.13), glow)
+	part(h, "tip", Vector3(0.3, 0.5, 0.26), Vector3(0, 0.5, 0.2), belly, Vector3(80, 0, 0))   # mane
+	var hd := pivot(h, Vector3(0, 0.55, -0.12), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.38, 0.33, 0.37), Vector3(0, 0.14, -0.05), main)
+	part(hd, "ball", Vector3(0.12, 0.10, 0.26), Vector3(0, 0.07, -0.28), belly)
+	part(hd, "ball", Vector3(0.05, 0.04, 0.04), Vector3(0, 0.08, -0.40), dark)
+	pair(hd, "tip", Vector3(0.15, 0.32, 0.06), Vector3(0.20, 0.37, 0.04), dark, Vector3(12, 0, -30))
+	eyes(hd, 0.055, Vector3(0.08, 0.13, -0.20), Vector3(0.3, 0.0, -1.0), 0.3)
+	limbs(h, Vector3(0.185, 0.39, -0.045), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.11, 0.42, 0.11), Vector3(0.02 * s, -0.18, 0.02), main, Vector3(0, 0, 14 * s))
+		part(p, "ball", Vector3(0.15, 0.2, 0.15), Vector3(0.05 * s, -0.47, -0.06), dark)
+		hand(p, Vector3(0.031 * s, -0.497, -0.065), s))   # where ashveil_hero.py says the fist grips
+	limbs(model, Vector3(0.10, 0.86, 0.02), "legs", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.18, 0.66, 0.19), Vector3(0.03 * s, -0.3, 0), main)
+		foot(p, Vector3(0.2, 0.16, 0.32), Vector3(0.045 * s, -0.78, -0.05), dark, 3))
+	var t0 := pivot(h, Vector3(0, 0, 0.13))
+	part(t0, "pill", Vector3(0.14, 0.42, 0.14), Vector3(0, -0.09, 0.16), main, Vector3(65, 0, 0))
+	var t1 := pivot(t0, Vector3(0, -0.18, 0.32))
+	part(t1, "ball", Vector3(0.24, 0.24, 0.36), Vector3(0, 0, 0.16), main)
+	var t2 := pivot(t1, Vector3(0, 0.04, 0.34))
+	part(t2, "ball", Vector3(0.3, 0.32, 0.32), Vector3(0, 0.1, 0.1), dark)
+	var t3 := pivot(t2, Vector3(0, 0.19, 0.18))
+	part(t3, "tip", Vector3(0.16, 0.45, 0.16), Vector3(0, 0.36, 0.04), glow)
 	model.tail.assign([t0, t1, t2, t3])
 
 
@@ -2444,7 +2478,7 @@ const PUP_JAW := Vector3(0, -0.25, -0.125)
 
 
 ## Held weapons are built for a 1.6 m creature; bigger forms hold them scaled up to their size.
-const WEAPON_SCALE := {&"pyrefang": 1.15, &"magmaul": 1.4, &"flarelock": 1.2}
+const WEAPON_SCALE := {&"pyrefang": 1.15, &"magmaul": 1.4, &"flarelock": 1.2, &"ashveil": 1.1}
 
 
 static func weapon_scale(id: StringName) -> float:

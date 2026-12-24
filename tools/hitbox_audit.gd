@@ -28,6 +28,8 @@ const KNOWN := {
 	"Starshell Sentinel": {"capsule": "the Ascended Brinecrab Sentinel: the same wide shell and claw"},
 	"Skyrake": {"capsule": "the Ascended Gullrake: the same narrow flyer capsule; hits reach the wings"},
 	"Aurorawing": {"capsule": "the Ascended Stormwing: the same narrow flyer capsule; hits reach the wings"},
+	"player ashveil": {"hit": "step 521: the smoke mane and the long curling tail count as body and pull the volume core back; the torso and arms reach 0.34 m to each side",
+		"capsule": "step 521: the smoke mane and the long curling tail count as body and pull the volume core back; the torso and arms reach 0.34 m to each side"},
 	"Zenith Sovereign": {"hit": "step 367: the planet ring and the mantle's tails widen the one body mesh; hits reach the robe's hem (1.35 m)",
 		"capsule": "step 367: the same ring and tails; the capsule is the robe"},
 	"Solarch": {"capsule": "step 329: the spread wings and the corona mane widen the model; the capsule is the body (a 20 m court)"},
@@ -62,7 +64,7 @@ func _process(_delta: float) -> bool:
 ## Every body to check: {name, node}, set up but not in the tree.
 static func bodies() -> Array:
 	var out := []
-	for id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
+	for id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]:
 		var pc := PlayerController.new()
 		pc.setup(PlayerProgress.new(), SliceContent.form(id))
 		out.append({"name": "player " + String(id), "node": pc})
