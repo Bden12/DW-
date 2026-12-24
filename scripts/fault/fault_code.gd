@@ -64,7 +64,7 @@ static func week_of(year: int, number: int) -> int:
 
 
 static func _form(short: String) -> String:
-	for id in [&"cindrel", &"pyrefang", &"magmaul"]:
+	for id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
 		if tag(id, 3) == short:
 			return SliceContent.form(id).display_name
 	return short

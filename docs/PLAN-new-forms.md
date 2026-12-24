@@ -69,6 +69,11 @@ Worked out from `TechProgress`, not played: it counts every shot as a hit and gi
 | Point-blank to Sight: **Fall Back** | 30% of the hits you take make you Hastened for 3 s |
 | Sight to Point-blank: **Holdout** | 10% less damage taken from enemies within 5 m |
 
+**As built (step 529).** Differences from the tables above, all so that every gun gets the same deal: Marked Target counts shots, not pellets; Powder Keg and Ember Load go by the whole shot's damage (all of it, and half);
+Backblast pushes Elites half as far; Bank the Fire speeds up every charge for 4 s after a kill; Last Cartridge waits 6 s. **Pyre Marshal's arms:** Cold sights, Called shot, Measured fire; Dense powder, Tracer, Fire for effect;
+Marching order, New position, Point defence; capstone Rolling barrage. **For F5:** `build_table.gd` puts Snap Shot at about nothing when half the shots are aimed (its -15% eats the crits), Long Watch at +15%,
+Measured fire at +40% like Pyrefang's Apex hunter.
+
 **Rules for its content**
 - **Every hub works for all six guns.** The Burner reaches 5.5 m and the Scattergun is short too, so distance may only reward one hub.
 - **Distance bonuses say "gun hits".** Otherwise Muzzle Flash is +20% for every melee weapon.
@@ -150,7 +155,7 @@ needs no code, only a test.
 |---|---|---|---|---|---|
 | F0 | **Measure:** when a guns-only Cindrel reaches 300 tech against a blade player; Cast tech at Lv 15 for a caster; gun builds on today's two forms as the baseline | `balance-pass` | report only | - | gun gate **done** (section 3); the caster's waits for the staff (SP5), the baseline for F5 |
 | F1 | **Owner picks** Flarelock's notables and numbers, then the **engine pieces** of section 5 (not Ashveil's) | `item-economy` | unit + `--smoke` | F0 | **done** (step 527) |
-| F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | open |
+| F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | **done** (step 529); the Compendium lists come with F4 |
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | open |
 | F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |

@@ -9,6 +9,8 @@ class_name SliceContent
 const HUNTER_ARMS := ["Longblade", "Twinblades", "Thin Axe", "Honed Axe", "Spear", "Rapier", "Gauntlets", "Talons",
 	"Handcannon", "Rifle", "Scattergun", "Burner"]
 const TITAN_ARMS := ["Greatblade", "Double-Head Axe", "Lance", "Warhammer", "Mace", "Flail", "Breakers", "Launcher", "Lobber"]
+## Step 529: the guns, all six. Flarelock shares them with the two above: a gun player may pick any of the three.
+const GUNNER_ARMS := ["Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner"]
 
 
 static func cindrel() -> CreatureFormDef:
@@ -74,21 +76,26 @@ static func magmaul() -> CreatureFormDef:
 	return f
 
 
-## Advanced, the guns (docs/PLAN-new-forms.md). Not in FORM_IDS or evolutions(), so nobody can become it yet: only its body
-## is final (row F3); its stats are the plan's proposal and its arms, tree and traits come with row F2.
+## Advanced, the guns (docs/PLAN-new-forms.md section 3). Its body, stats, traits and trees are done (rows F2, F3), but it is not in
+## FORM_IDS or evolutions(): nobody can become it until row F4 opens the branch (`flarelock_evolution`).
 static func flarelock() -> CreatureFormDef:
 	var f := CreatureFormDef.new()
 	f.id = &"flarelock"
 	f.display_name = "Flarelock"
 	f.stage = Enums.Stage.ADVANCED
 	f.element = Enums.Element.FIRE
-	f.base_stats = StatBlock.make(185, 85, 110, 90, 65, 90, 90)
-	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 50.0]
+	f.arms.assign(GUNNER_ARMS)
+	f.arms_name = "Gunner's arms"
+	f.base_stats = StatBlock.make(185, 85, 110, 100, 65, 90, 80)
+	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 0.0]
 	f.growth = StatBlock.make(16, 5, 4, 3, 2, 4, 2)
 	f.spells = [&"ember_bolt", &"flare_burst"]
 	f.color = Color(0.93, 0.91, 0.88)
 	f.body_radius = 0.55
 	f.body_height = 1.85
+	f.blurb = "A broad fox with chimneys of cooling slag on its shoulders. Steady and slow: it masters every kind of gun."
+	f.archetype = "Marksman"
+	f.playstyle = "High STR, the lowest HP of the three and little speed. It fights by where it stands: its tree rewards careful aim from afar, wide fiery blasts, or shots at arm's length. Every fifth shot that lands bursts in fire, whatever gun fired it."
 	return f
 
 
@@ -143,6 +150,18 @@ static func evolutions() -> Array:
 		EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_TIME, 1200, &"drowned_spire"),
 	]
 	return [py, mm]
+
+
+## Step 529: Flarelock's gate. Shot and Blast tech grow at half a blade's pace on Cindrel, so it asks for half (docs/PLAN-new-forms.md,
+## "The gate, measured"). Not in evolutions() until row F4.
+static func flarelock_evolution() -> EvolutionDef:
+	var fl := EvolutionDef.new()
+	fl.from_form = &"cindrel"
+	fl.to_form = &"flarelock"
+	var tech := EvolutionRequirement.make(EvolutionRequirement.Kind.TECH_ANY, 150)
+	tech.weapon_types.assign([Enums.WeaponType.SHOT, Enums.WeaponType.BLAST])
+	fl.requirements = [EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15), tech, _mode_req(&"drowned_spire", Enums.Mode.NORMAL)]
+	return fl
 
 
 static func _mode_req(dungeon: StringName, m: Enums.Mode) -> EvolutionRequirement:

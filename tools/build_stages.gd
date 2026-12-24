@@ -62,7 +62,7 @@ const KITS := {
 }
 
 ## The weapon each evolved form carries (one of its specialty weapons), and the bonus affixes a piece gets, best first.
-const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe"}
+const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe", &"flarelock": "Handcannon"}
 static var weapon_instead := ""   # power_table.gd's weapon=<family>: every kit holds this one
 const AFFIXES := {
 	&"weapon": [["pct", Enums.Stat.STR], ["crit", 0], ["pct", Enums.Stat.SPD]],

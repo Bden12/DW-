@@ -13,6 +13,7 @@ const ARMS := {
 	&"cindrel": {"crit": "claw", "guard": "hide", "burn": "ember", "tank": "hide", "spell": "spark"},
 	&"pyrefang": {"crit": "fang", "guard": "pelt", "burn": "flame", "tank": "pelt", "spell": "flame"},
 	&"magmaul": {"crit": "quake", "guard": "wall", "burn": "slag", "tank": "slag", "spell": "fist"},
+	&"flarelock": {"crit": "sight", "guard": "point", "burn": "powder", "tank": "point", "spell": "powder"},
 }
 ## Step 251 (tree rework T3): an "arm" is now a route through the web: a hub, the path it sends toward a neighbour
 ## (3 smalls and a notable) and the keystone that path ends at. Six nodes, the keystone last.
@@ -31,6 +32,10 @@ const ROUTES := {
 		"wall": ["wall_b", "wall_quake_0", "wall_quake_1", "wall_quake_2", "wall_quake_3", "key_1"],
 		"slag": ["fist_b", "fist_wall_0", "fist_wall_1", "fist_wall_2", "fist_wall_3", "key_0"],
 		"fist": ["fist_a", "fist_quake_0", "fist_quake_1", "fist_quake_2", "fist_quake_3", "key_2"]},
+	&"flarelock": {
+		"sight": ["sight_a", "sight_powder_0", "sight_powder_1", "sight_powder_2", "sight_powder_3", "key_0"],
+		"powder": ["powder_b", "powder_point_0", "powder_point_1", "powder_point_2", "powder_point_3", "key_1"],
+		"point": ["point_a", "point_sight_0", "point_sight_1", "point_sight_2", "point_sight_3", "key_2"]},
 }
 const KINDS := [&"crit", &"parry", &"burn", &"tank", &"caster"]
 ## Each build's primary element tree and weapon element chip (the themes: crit = Dark, parry = Thunder, burn = Fire, ...).
@@ -108,25 +113,25 @@ static func data(id: StringName) -> Dictionary:
 			d.core = [[&"ward", 2], [&"trigger", 2, "salvage"]]
 			d.board = [[&"ward", 2], [&"leech", 2]]
 			d.relic2 = &"hunters_lens"
-			asc_by_form = {&"pyrefang": ["pb1", "pb2", "pb3"], &"magmaul": ["mb1", "mb2", "mb3"]}
+			asc_by_form = {&"pyrefang": ["pb1", "pb2", "pb3"], &"magmaul": ["mb1", "mb2", "mb3"], &"flarelock": ["fa1", "fa2", "fa3"]}
 		&"parry":
 			d.tree = _path(f, arm, 5)
 			d.weapon += [[&"trigger", 2, "riposte"], [&"power", 2], [&"haste", 2]]
 			d.core = [[&"trigger", 2, "bulwark"], [&"ward", 2]]
 			d.board = [[&"trigger", 2, "brace"], [&"ward", 2]]
 			d.relic2 = &"parry_ember"
-			asc_by_form = {&"pyrefang": ["pc1", "pc2", "pc3"], &"magmaul": ["ma1", "ma2", "ma3"]}
+			asc_by_form = {&"pyrefang": ["pc1", "pc2", "pc3"], &"magmaul": ["ma1", "ma2", "ma3"], &"flarelock": ["fc1", "fc2", "fc3"]}
 		&"burn":
 			d.weapon += [[&"trigger", 2, "crit_fire"], [&"power", 2], [&"keen", 2]]
 			d.core = [[&"ward", 2], [&"ward", 2]]
 			d.board = [[&"ward", 2], [&"resist", 2]]
-			asc_by_form = {&"pyrefang": ["pa1", "pa2", "pa3"], &"magmaul": ["mc1", "mc2"]}
+			asc_by_form = {&"pyrefang": ["pa1", "pa2", "pa3"], &"magmaul": ["mc1", "mc2"], &"flarelock": ["fb1", "fb2", "fb3"]}
 		&"tank":
 			d.weapon += [[&"power", 2], [&"leech", 2], [&"leech", 2]]
 			d.core = [[&"trigger", 2, "aegis"], [&"trigger", 2, "last_stand"]]
 			d.board = [[&"ward", 2], [&"trigger", 2, "lifeguard"]]
 			d.relic2 = &"warding_knot"
-			asc_by_form = {&"pyrefang": ["pc1", "pc2", "pc3"], &"magmaul": ["ma1", "ma2", "ma3"]}
+			asc_by_form = {&"pyrefang": ["pc1", "pc2", "pc3"], &"magmaul": ["ma1", "ma2", "ma3"], &"flarelock": ["fc1", "fc2", "fc3"]}
 		&"caster":
 			d.weapon += [[&"focus", 2], [&"focus", 2], [&"haste", 2]]
 			d.core = [[&"focus", 2], [&"trigger", 2, "aether_tap"]]
