@@ -39,7 +39,7 @@ never both.
 | "First siege event enemies from the far west kind of sometimes stop going towards the tower" | G | open |
 | "After you clear and need to attack the rotbloom in the siege event it should tell you like go attack it" | G | open |
 | "Drowned spire text is half cut off by the portal to the dungeon and needs to appear in front of it" | S | open |
-| "I beat the spire leviathan with the twinblades at 311 tech. Im not sure if they gain tech faster" | X | open (they do) |
+| "I beat the spire leviathan with the twinblades at 311 tech. Im not sure if they gain tech faster" | X | done (step 501) |
 
 ## Batch 1
 
