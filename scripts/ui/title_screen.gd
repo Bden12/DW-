@@ -1,6 +1,6 @@
 class_name TitleScreen
 extends Node3D
-## The title screen: what you see when the game starts (scenes/title.tscn, the main scene).
+## The title screen: what you see when the game starts (scenes/title.tscn, after scenes/boot.tscn's loading screen).
 ## Built the way the best action-RPG title screens are (docs/gdd/15-title-screen.md):
 ## - The backdrop is the game itself, live: Saltmere Flats under the approved outdoor light
 ##   (WorldLook), packs ambling about, aether motes drifting up, and your own creature (the
@@ -11,9 +11,18 @@ extends Node3D
 ## - Every move, pick and back has a sound (SfxSynth ui_*), and an original synthesised theme
 ##   (TitleTheme) fades in.
 ## The UI lives in TitleUI; this script builds the world and runs the flow.
+## Step 497: the building is a list of steps. Live, one runs a frame behind the loading screen (boot.gd started it);
+## with live = false they all run in _ready, so tests, bots and tools find the title ready at once.
 
 const GAME_SCENE := "res://scenes/test_arena.tscn"
 const TITLE_SCENE := "res://scenes/title.tscn"
+const Screen := preload("res://scripts/ui/loading_screen.gd")
+## Where the loading bar stands when this scene takes over from boot.gd.
+const BOOT_SHARE := 0.45
+## Milliseconds of sound loading between two drawn frames.
+const SOUND_BUDGET := 12.0
+## Frames drawn under the loading screen once all is built: the first view of the world is slow to draw.
+const SETTLE_FRAMES := 3
 ## Where the hero stands (a cell of Saltmere Flats' map) and which way the shot looks (yaw,
 ## radians; 0 = north).
 const HERO_CELL := Vector2i(26, 21)
@@ -49,6 +58,15 @@ var _next_flourish := 9.0
 var _music_task := -1
 var _music_stream: AudioStream
 var _leaving := false
+## True while the loading screen is still up.
+var loading := false
+var _steps: Array = []   # [bar fraction once done, label, Callable returning true when finished]
+var _step := 0
+var _sounds: Array = []
+var _sound_at := 0
+var _settle := 0
+var _screen: CanvasLayer
+var _game_asked := false
 
 
 func _ready() -> void:
@@ -57,7 +75,61 @@ func _ready() -> void:
 	GameSettings.ensure_loaded()
 	GameSettings.apply()
 	Sfx.instance()
-	SfxSynth.prewarm()
+	_sounds = SfxSynth.prewarm_list()
+	_steps = [
+		[0.65, "Loading sounds", _load_sounds],
+		[0.66, "Loading sounds", _read_save],
+		[0.75, "Shaping the land", _warm_ground],
+		[0.83, "Shaping the land", _warm_cliffs],
+		[0.95, "Planting the moor", _build_world],
+		[1.0, "Almost there", _build_front],
+	]
+	if not live:
+		while _run_step():
+			pass
+		return
+	loading = true
+	_screen = Screen.show_on(get_tree())
+	_screen.set_progress(BOOT_SHARE, _steps[0][1])
+
+
+## Runs the step that is due; false once none is left.
+func _run_step() -> bool:
+	if _step >= _steps.size():
+		return false
+	if _steps[_step][2].call():
+		_step += 1
+	return _step < _steps.size()
+
+
+## One frame of loading: a step (or a slice of one), then the settling frames, then the screen goes.
+func _load_on() -> void:
+	if _step < _steps.size():
+		var from: float = _steps[_step - 1][0] if _step > 0 else BOOT_SHARE
+		var to: float = _steps[_step][0]
+		var label: String = _steps[_step][1]
+		if _step == 0:
+			to = lerpf(from, to, float(_sound_at) / _sounds.size())
+		_run_step()
+		# The label names what is about to run: a long step stands still under its own name.
+		_screen.set_progress(to, _steps[_step][1] if _step < _steps.size() else label)
+		return
+	_settle += 1
+	if _settle >= SETTLE_FRAMES:
+		loading = false
+		_screen.close()
+		# The game's scene loads quietly while the title is up, so Continue and New Game don't wait for it.
+		_game_asked = ResourceLoader.load_threaded_request(GAME_SCENE) == OK
+
+
+# --- The loading steps ------------------------------------------------------------------------
+
+func _load_sounds() -> bool:
+	_sound_at = SfxSynth.prewarm_some(_sounds, _sound_at, SOUND_BUDGET if live else INF)
+	return _sound_at >= _sounds.size()
+
+
+func _read_save() -> bool:
 	summary = SaveService.summary(save_path)
 	save_state = SaveService.state(save_path)
 	if save_state == SaveService.State.BROKEN:
@@ -69,7 +141,38 @@ func _ready() -> void:
 	# The title looks up at the horizon, so the sky the ambient light comes from is drawn here.
 	_env.background_mode = Environment.BG_SKY
 	_env.fog_sky_affect = 0.55
+	return true
+
+
+## The valley's two slow parts fill FieldArea's caches, each on a frame of its own, from a throwaway copy:
+## painting the ground's mask (about 0.7 s the first time) and raising the cliffs' terrain (about 0.5 s).
+func _warm_ground() -> bool:
+	var f := _scratch_field()
+	f._ground_mat()
+	f.free()
+	return true
+
+
+func _warm_cliffs() -> bool:
+	var f := _scratch_field()
+	f._build_cliffs()
+	f.free()
+	return true
+
+
+func _scratch_field() -> SaltmereFlats:
+	var f := SaltmereFlats.new()
+	f.layout = TileLayout.new(f.map_rows(), f.origin_col(), f.bottom_z(), "")
+	f.layout.open_south = ""
+	return f
+
+
+func _build_world() -> bool:
 	_build_field()
+	return true
+
+
+func _build_front() -> bool:
 	_build_hero()
 	_build_camera()
 	_build_motes()
@@ -86,9 +189,12 @@ func _ready() -> void:
 	skip_attract = false
 	if live:
 		_start_music()
+	return true
 
 
 func _process(delta: float) -> void:
+	if loading:
+		_load_on()
 	_t += delta
 	_place_camera()
 	if is_instance_valid(hero):
@@ -318,7 +424,22 @@ func start_game(fresh: bool) -> void:
 				music.reparent(get_tree().root)
 				MusicPlayer.carried = music
 			IntroSequence.pending = true
-			get_tree().change_scene_to_file(GAME_SCENE))
+			# Building the game takes a second or more: the loading screen covers it, drawn before it starts.
+			_screen = Screen.show_on(get_tree())
+			_screen.set_progress(1.0, "Entering the world")
+			_screen.hold_until_next_scene(get_tree())
+			get_tree().create_timer(0.05).timeout.connect(_change_to_game))
+
+
+func _change_to_game() -> void:
+	var scene: PackedScene = null
+	if _game_asked:
+		_game_asked = false
+		scene = ResourceLoader.load_threaded_get(GAME_SCENE) as PackedScene   # waits if it is still loading
+	if scene != null:
+		get_tree().change_scene_to_packed(scene)
+	else:
+		get_tree().change_scene_to_file(GAME_SCENE)
 
 
 func quit_game() -> void:
@@ -331,6 +452,9 @@ func quit_game() -> void:
 
 
 func _exit_tree() -> void:
+	if _game_asked:
+		_game_asked = false
+		ResourceLoader.load_threaded_get(GAME_SCENE)   # never leave a load running behind
 	if _music_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_music_task)
 		_music_task = -1
