@@ -86,7 +86,7 @@ func _initialize() -> void:
 
 ## [height, color, element] for a model id, from the slice content.
 static func info(id: StringName) -> Array:
-	if id in [&"cindrel", &"pyrefang", &"magmaul"]:
+	if id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
 		var f := SliceContent.form(id)
 		return [f.body_height, f.color, f.element]
 	if ModelLibrary.NPC_IDS.has(id):
@@ -119,6 +119,8 @@ func _spawn(id: StringName, at: Vector3) -> Node3D:
 	var w := ModelLibrary.weapon_shape(SliceContent.weapon("Longblade")) if id in [&"cindrel", &"pyrefang"] else null
 	if id == &"magmaul":
 		w = ModelLibrary.weapon_shape(SliceContent.weapon("Double-Head Axe"))
+	if id == &"flarelock":
+		w = ModelLibrary.weapon_shape(SliceContent.weapon("Launcher"))
 	if w:
 		m.hold(w)
 	return m

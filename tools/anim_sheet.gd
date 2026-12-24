@@ -44,6 +44,7 @@ var _sheet_name := ""
 var _rows := 0
 var _family := ""
 var _enemies := false
+var _form := StringName(OS.get_environment("FORM")) if OS.get_environment("FORM") != "" else &"pyrefang"   # who swings on the `moves` sheets
 
 
 ## An enemy kind's move clips: [name, [[t, action, length], ...], [[t, speed], ...]] at the timing
@@ -380,7 +381,7 @@ static func move_clips(family: String) -> Array:
 
 
 static func clips(id: StringName) -> Array:
-	var top := 6.0 if id in [&"cindrel", &"pyrefang", &"magmaul"] else \
+	var top := 6.0 if id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"] else \
 		float(SliceContent.enemy_data(String(id).capitalize()).get("speed", 3.0))
 	return [
 		{"name": "walk", "speed": 1.2, "warm": 1.0, "step": 0.06},
@@ -399,7 +400,7 @@ static func clips(id: StringName) -> Array:
 
 ## [height, color, element] for a model id (as tools/model_sheet.gd).
 static func info(id: StringName) -> Array:
-	if id in [&"cindrel", &"pyrefang", &"magmaul"]:
+	if id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
 		var f := SliceContent.form(id)
 		return [f.body_height, f.color, f.element]
 	var d: Dictionary = SliceContent.enemy_data(String(id).capitalize())
@@ -476,12 +477,12 @@ func _initialize() -> void:
 				for a in cl[1].actions:
 					acts.append([a[0] + off, a[1], a[2]])
 				var span: float = off + cl[1].span + 0.3
-				_jobs.append([&"pyrefang", {"name": "reel", "speed": 0.0, "warm": 0.4, "step": 1.0 / 30.0,
+				_jobs.append([_form, {"name": "reel", "speed": 0.0, "warm": 0.4, "step": 1.0 / 30.0,
 					"frames": ceili(span * 30.0), "actions": acts}, fam, 1])
 				continue
 			for c in cl:
 				c["step"] = float(c.span) / float(_cols - 1)
-				_jobs.append([&"pyrefang", c, fam, cl.size()])
+				_jobs.append([_form, c, fam, cl.size()])
 		ids = []
 	if _enemies:
 		_cols = 14
@@ -535,6 +536,8 @@ func _start(id: StringName, clip: Dictionary, family: String, rows: int) -> void
 		_model.hold_off(ModelLibrary.weapon_shape(w) if MoveSets.of(family).get("dual", false) else null)
 	elif id in [&"cindrel", &"pyrefang"]:
 		_model.hold(ModelLibrary.weapon_shape(SliceContent.weapon("Longblade")))
+	elif id == &"flarelock":
+		_model.hold(ModelLibrary.weapon_shape(SliceContent.weapon("Launcher")))
 	elif id == &"magmaul":
 		_model.hold(ModelLibrary.weapon_shape(SliceContent.weapon("Double-Head Axe")))
 	if _model.flyer:

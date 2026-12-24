@@ -162,6 +162,7 @@ def lids(h, f, P):
         b = Sculpt()
         b.add(e.ball())
         k = Part("lid", b, 0.005, 300, skin, rot=P["rot"], at=P["at"], streak=0.0, shade=False)
+        k.scale = f.scale
         k.ready, k.ghost, k.open = (vs, tri, n), True, k.world(vo)
         k.group, k.weights = "Head__lids", lambda p: {"Head": np.ones(len(p))}
         h.add(k)

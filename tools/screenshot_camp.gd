@@ -13,7 +13,7 @@ extends SceneTree
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   imprint — a Prime Imprint: the weapons it can move to (step 420)
 ##   aetherforge — the Forge's Mythics: one Aetherforged, one with the Faultglass for it (step 410)
-##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
+##   forms  — Cindrel, Pyrefang, Flarelock and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   fault  — the Aether Fault gate's page (step 401)
 ##   talk / quests — the Shardkeeper's first words, and the quest log part-way (step 458)
@@ -516,7 +516,7 @@ func _process(_delta: float) -> bool:
 				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(0.0, 0.1, 0)
 				player.rotation.y = 0.0
 				var i := 1
-				for fid in [&"pyrefang", &"magmaul"]:
+				for fid in [&"pyrefang", &"magmaul", &"flarelock"]:
 					var pp := PlayerProgress.new()
 					pp.player_id = i
 					pp.form_id = fid
@@ -527,7 +527,7 @@ func _process(_delta: float) -> bool:
 					other.remove_from_group("players")
 					other.set_physics_process(false)
 					other.set_process(false)
-					other.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(-3.2 if i == 1 else 3.2, 0.1, 0)
+					other.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3([-3.2, 3.2, 1.6][i - 1], 0.1, 0)
 					Interactable.label(other, SliceContent.form(fid).display_name, Color(1, 0.9, 0.6), 2.6)
 					i += 1
 				Interactable.label(player, "Cindrel", Color(1, 0.9, 0.6), 2.3)

@@ -1,6 +1,6 @@
 # Two new evolutions for Cindrel: Flarelock (guns) and Ashveil (spells)
 
-**Status: planned, nothing built.** The owner approved the direction on 23 Dec 2026. Names, numbers and node lists are proposals until the owner
+**Status: Flarelock's model is done (row F3, step 503); nothing is playable yet.** The owner approved the direction on 23 Dec 2026. Names, numbers and node lists are proposals until the owner
 picks them (rows F1 and A1). Facts are from the code on `main` at step 499.
 
 Both are **Advanced** forms beside Pyrefang and Magmaul: Cindrel chooses one of four, for good. Flarelock is built and played first.
@@ -20,7 +20,8 @@ Both are **Advanced** forms beside Pyrefang and Magmaul: Cindrel chooses one of 
 | Order | Flarelock first |
 
 ## 3. Flarelock, the marksman
-A lean fire creature with a barrel-like throat of cooling slag (look: row F3). It must sit beside the new starter fox (step 483).
+A broad fox with chimneys of cooling slag on its shoulders and a tail like a powder keg: the owner's pick of three looks ("Cannoneer", step 503, [flarelock.md](art/creatures/flarelock.md)).
+The numbers below were written for a leaner body: row F1 decides whether its DEF goes up and its SPD down to match.
 
 | | Proposal |
 |---|---|
@@ -139,7 +140,7 @@ needs no code, only a test.
 | F0 | **Measure:** when a guns-only Cindrel reaches 300 tech against a blade player; Cast tech at Lv 15 for a caster; gun builds on today's two forms as the baseline | `balance-pass` | report only | - | open |
 | F1 | **Owner picks** Flarelock's notables and numbers, then the **engine pieces** of section 5 (not Ashveil's) | `item-economy` | unit + `--smoke` | F0 | open |
 | F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | open |
-| F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families (step 503: looks made, [board](art/concepts/flarelock_takes.jpg), `tools/blender/flarelock_takes.py`; waiting for the pick) | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | open |
+| F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | open |
 | F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |
 | A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5 | open |
@@ -148,7 +149,7 @@ needs no code, only a test.
 | A4 | **Open the branch**, as F4 (four rows at the shrine) | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
 | A5 | **Balance:** teach `power_table.gd` spells first | `balance-pass` | power table + bot | A4 | open |
 
-F0 and F3 can start now and side by side.
+F0 can start now. `SliceContent.flarelock()` holds the body and the proposed stats; F2 fills in the rest and adds it to `FORM_IDS`.
 
 ## 8. Done when
 - A new character can become any of the four forms, and the shrine shows each one's tree, traits and closing branches before the choice.

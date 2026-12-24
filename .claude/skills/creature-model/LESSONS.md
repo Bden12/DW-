@@ -82,3 +82,6 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   smoother than the coat: paint them with the same brush strokes. Shut lids as one dark disc read as sunglasses; a lash line and a dim fur rim fix it.
 - **Skinned creatures** (step 483): a glb with a Skeleton3D goes through `ModelLibrary._dress_skinned` + `SkinRig`. Joints must match the builder's
   `JOINTS`; import before running any script after adding a class, or the tool hangs. `FACE=1` builds the fox's head alone (about 1 min).
+- **A new form in Cindrel's quality** (step 503, Flarelock): copy `flarelock_takes.py` for posed looks (`hero_preview/forms.gd` renders them with a real gun), then
+  `flarelock_hero.py` for the rigged one, about 3 min a build. `Part.scale` wears the same head smaller. Copy the printed grip offset into `_r_<id>`'s `hand(...)`,
+  add the id to `ModelLibrary.PAINTED`. `FORM=<id>` puts any form on `weapon_sheet` and `anim_sheet moves`. Dark specks in a bake are NaN: look for a power of a negative number.

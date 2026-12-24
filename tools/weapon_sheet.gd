@@ -13,6 +13,7 @@ var COLS := 7 if OS.get_environment("GRADES") != "" else 6
 ## [camera direction, ortho size, show the creature]
 const ROWS := [[Vector3(1, 0.05, 0), 1.9, false], [Vector3(0.001, 1, 0), 1.9, false], [Vector3(0.35, 1.2, 0.8), 2.9, true]]
 
+var form := StringName(OS.get_environment("FORM")) if OS.get_environment("FORM") != "" else &"pyrefang"   # whose hand
 var out := "res://docs/art/weapons.png"
 var vp: SubViewport
 var cam: Camera3D
@@ -92,7 +93,7 @@ func _show(job: Array) -> void:
 	var at := Vector3.ZERO
 	var size: float = row[1]
 	if row[2]:
-		var m := ModelLibrary.build(&"pyrefang", SliceContent.form(&"pyrefang").color, Enums.Element.FIRE)
+		var m := ModelLibrary.build(form, SliceContent.form(form).color, Enums.Element.FIRE)
 		stage.add_child(m)
 		m.set_process(false)
 		m.hold(_shape(w, entries[job[1]]))

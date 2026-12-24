@@ -419,7 +419,7 @@ class Hero:
         ft, bw = face[ys, xs], bary[ys, xs][:, :, None]
         p = (L[F[ft]] * bw).sum(1)
         n = unit((LN[F[ft]] * bw).sum(1))
-        sh = (ao[F[ft]] * bw[:, :, 0]).sum(1)
+        sh = np.clip((ao[F[ft]] * bw[:, :, 0]).sum(1), 0, 1)     # just below 0 at a triangle's edge would turn NaN: a black speck
         out = np.zeros((len(p), 3))
         hgt = np.zeros(len(p))
         pi = own[ft]

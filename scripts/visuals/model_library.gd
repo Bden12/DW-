@@ -22,7 +22,7 @@ const ELEMENT_PALETTE := {
 }
 
 ## Every creature with a stand-in recipe.
-const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
+const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
 	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch", &"solarch", &"zenith_sovereign", &"glimmerwick", &"tolmarrow", &"bellwether", &"lode_warden", &"wickgulper", &"klaxon", &"vesper"]
@@ -98,7 +98,7 @@ static func build(id: StringName, color: Color, element: Enums.Element, p_coat :
 			return m
 	var b := ModelLibrary.new()
 	b.coat = p_coat
-	b._begin(m, color if id == &"cindrel" else color * p_coat, element)   # Cindrel's fur is painted: _skin washes that
+	b._begin(m, color if id in PAINTED else color * p_coat, element)   # these forms' fur is painted: _skin washes that
 	if IDS.has(id):
 		b.call("_r_" + String(id))
 		var art := art_path(id)
@@ -116,6 +116,10 @@ static func art_path(id: StringName) -> String:
 		return PersonModel.art_of(id)
 	var p := ART_DIR + String(id) + ".glb"
 	return p if ResourceLoader.exists(p) else ""
+
+
+## Forms whose fur is a painted texture on a skinned mesh (SkinRig).
+const PAINTED: Array[StringName] = [&"cindrel", &"flarelock"]
 
 
 ## The joints CreatureModel animates, by name: Hips, Head, Arm0.., Leg0.., Wing0.., Tail0...
@@ -208,14 +212,15 @@ static func _finish(m: StandardMaterial3D) -> void:
 		m.clearcoat_roughness = 0.12
 
 
-static var _flame: ShaderMaterial
+static var _flames := {}   # one per painted texture
 
 static func _flame_mat(src: StandardMaterial3D) -> ShaderMaterial:
-	if _flame == null:
-		_flame = ShaderMaterial.new()
-		_flame.shader = load("res://scripts/visuals/shaders/fox_flame.gdshader")
-		_flame.set_shader_parameter(&"paint", src.emission_texture)
-	return _flame
+	if not _flames.has(src.emission_texture):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scripts/visuals/shaders/fox_flame.gdshader")
+		m.set_shader_parameter(&"paint", src.emission_texture)
+		_flames[src.emission_texture] = m
+	return _flames[src.emission_texture]
 
 
 ## Step 319: creatures with a painted hide. Their glb carries baked shading as vertex colour (kit.py
@@ -775,6 +780,41 @@ func _r_cindrel() -> void:
 	part(t2, "ball", Vector3(0.29, 0.4, 0.29), Vector3(0, 0.15, 0.02), dark)
 	var t3 := pivot(t2, Vector3(0, 0.29, 0.015))
 	part(t3, "tip", Vector3(0.18, 0.44, 0.18), Vector3(0, 0.25, -0.04), glow)
+	model.tail.assign([t0, t1, t2, t3])
+
+
+## Flarelock - the gun form, a broad fox with slag chimneys on its shoulders (step 503). The joints are
+## tools/blender/flarelock_hero.py's JOINTS: change both together. The plain shapes only show with the art off.
+func _r_flarelock() -> void:
+	model.heft = 1.35
+	var h := hips_at(0.80)
+	part(h, "ball", Vector3(0.44, 0.36, 0.38), Vector3(0, 0.02, 0.01), main)
+	part(h, "ball", Vector3(0.62, 0.52, 0.42), Vector3(0, 0.32, 0), main)
+	part(h, "ball", Vector3(0.12, 0.15, 0.08), Vector3(0, 0.23, -0.2), glow)
+	pair(h, "cyl", Vector3(0.14, 0.34, 0.14), Vector3(0.33, 0.62, 0.13), dark, Vector3(22, 0, -20))
+	pair(h, "cyl", Vector3(0.11, 0.28, 0.11), Vector3(0.19, 0.57, 0.23), dark, Vector3(36, 0, -12))
+	var hd := pivot(h, Vector3(0, 0.55, -0.06), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.48, 0.4, 0.42), Vector3(0, 0.18, -0.05), main)
+	part(hd, "ball", Vector3(0.18, 0.14, 0.28), Vector3(0, 0.1, -0.28), belly)
+	part(hd, "ball", Vector3(0.07, 0.05, 0.04), Vector3(0, 0.13, -0.42), dark)
+	pair(hd, "tip", Vector3(0.18, 0.26, 0.07), Vector3(0.21, 0.42, 0.0), dark, Vector3(0, 0, -28))
+	eyes(hd, 0.06, Vector3(0.09, 0.19, -0.23), Vector3(0.3, 0.0, -1.0), 0.3)
+	limbs(h, Vector3(0.33, 0.44, 0.0), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.18, 0.44, 0.18), Vector3(0.05 * s, -0.17, 0.01), main, Vector3(0, 0, 22 * s))
+		part(p, "ball", Vector3(0.2, 0.24, 0.2), Vector3(0.115 * s, -0.52, -0.05), dark)
+		hand(p, Vector3(0.082 * s, -0.509, -0.048), s))   # where flarelock_hero.py says the fist grips
+	limbs(model, Vector3(0.14, 0.76, 0.0), "legs", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.25, 0.6, 0.27), Vector3(0.05 * s, -0.27, 0), main)
+		foot(p, Vector3(0.26, 0.2, 0.4), Vector3(0.09 * s, -0.66, -0.08), dark, 3))
+	var t0 := pivot(h, Vector3(0, -0.02, 0.14))
+	part(t0, "pill", Vector3(0.22, 0.42, 0.22), Vector3(0, -0.08, 0.17), main, Vector3(70, 0, 0))
+	var t1 := pivot(t0, Vector3(0, -0.15, 0.31))
+	part(t1, "ball", Vector3(0.4, 0.38, 0.4), Vector3(0, 0.03, 0.12), main)
+	var t2 := pivot(t1, Vector3(0, 0.09, 0.26))
+	part(t2, "ball", Vector3(0.36, 0.4, 0.36), Vector3(0, 0.12, 0.05), dark)
+	var t3 := pivot(t2, Vector3(0, 0.26, 0.06))
+	part(t3, "tip", Vector3(0.11, 0.4, 0.11), Vector3(0, 0.3, -0.06), glow)
 	model.tail.assign([t0, t1, t2, t3])
 
 
@@ -2402,7 +2442,7 @@ const PUP_JAW := Vector3(0, -0.25, -0.125)
 
 
 ## Held weapons are built for a 1.6 m creature; bigger forms hold them scaled up to their size.
-const WEAPON_SCALE := {&"pyrefang": 1.15, &"magmaul": 1.4}
+const WEAPON_SCALE := {&"pyrefang": 1.15, &"magmaul": 1.4, &"flarelock": 1.2}
 
 
 static func weapon_scale(id: StringName) -> float:

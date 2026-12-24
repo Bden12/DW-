@@ -74,6 +74,24 @@ static func magmaul() -> CreatureFormDef:
 	return f
 
 
+## Advanced, the guns (docs/PLAN-new-forms.md). Not in FORM_IDS or evolutions(), so nobody can become it yet: only its body
+## is final (row F3); its stats are the plan's proposal and its arms, tree and traits come with row F2.
+static func flarelock() -> CreatureFormDef:
+	var f := CreatureFormDef.new()
+	f.id = &"flarelock"
+	f.display_name = "Flarelock"
+	f.stage = Enums.Stage.ADVANCED
+	f.element = Enums.Element.FIRE
+	f.base_stats = StatBlock.make(185, 85, 110, 90, 65, 90, 90)
+	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 50.0]
+	f.growth = StatBlock.make(16, 5, 4, 3, 2, 4, 2)
+	f.spells = [&"ember_bolt", &"flare_burst"]
+	f.color = Color(0.93, 0.91, 0.88)
+	f.body_radius = 0.55
+	f.body_height = 1.85
+	return f
+
+
 const FORM_IDS := [&"cindrel", &"pyrefang", &"magmaul"]
 
 
@@ -81,6 +99,7 @@ static func form(id: StringName) -> CreatureFormDef:
 	match id:
 		&"pyrefang": return pyrefang()
 		&"magmaul": return magmaul()
+		&"flarelock": return flarelock()
 	return cindrel()
 
 

@@ -72,6 +72,7 @@ Rules that follow from this:
 | Cindrel | player rookie | 1.6 | 0.5 | upright, big head |
 | Pyrefang | player, Slash evolution | 1.9 | 0.5 | tall, narrow, leaning forward |
 | Magmaul | player, Blunt evolution | 2.2 | 0.85 | wide, top-heavy, arms to the knees |
+| Flarelock | player, gun evolution (not playable yet) | 1.85 | 0.55 | broad fox, four glowing chimneys on the shoulders |
 | Gristlehop | skirmisher | 1.65 (ears) | 0.45 | a starved marsh-hare: hunched ribcage, snarling jaw, dark mane, bone spurs, jointed hocks (23.7k tris) |
 | Mirebulb | caster | 1.7 | 0.5 | a carnivorous bulb on root legs: husk leaves, ringed toothed maw, four eyes, hooked lure (23.1k tris) |
 | Rustcarapace | brute | 1.6 (horn) | 0.7 | a low siege ram: shingled spiked plates over furnace light, forked horn, crusher pincers (21.6k tris) |
@@ -149,6 +150,7 @@ narrow waist, slim hips, knees). Every black mark ends in fur tufts, never a cle
 line's black mask, ears, gauntlets and boots; the widest skull with a heavy jaw, a V scowl, fangs and tusks; thick ears with
 ember insides; a ragged fur mantle with black cooled-rock slabs on the shoulders and ember seams; arms to the knees ending in
 black boulder fists with glowing cracks; a big ember core with cracks in a black chest flame; a thick bushy tail with the flame.
+Flarelock (step 503) is made with Cindrel's own kit, skinned and hand-painted: feature by feature in [flarelock.md](creatures/flarelock.md).
 
 **Step 337:** the Lunarch has its own art (`monsters_sky.lunarch`: the Tidemoth's body with a cratered moon-disk, mesh `Hips__disk`, wing crescents, a crescent crown and tail veils). A redraw of the player's line was tried and reverted; the line above stands.
 
@@ -511,7 +513,7 @@ rim and a gleam running to the tip every 3 s. Pure-cut has no look of its own. V
 ![Omega bare, Aetherforged, two Ascended, two with both](weapon_layers.png)
 
 Weapons are modelled for a 1.6 m creature; bigger forms hold them scaled to their size
-(`ModelLibrary.WEAPON_SCALE`: Pyrefang 1.15×, Magmaul 1.4×). Anything without a family model
+(`ModelLibrary.WEAPON_SCALE`: Pyrefang 1.15×, Magmaul 1.4×, Flarelock 1.2×). Anything without a family model
 falls back to a primitive shape by weapon type.
 
 ![Every weapon family: side, top, and in Pyrefang's hand from the game camera](weapons.png)

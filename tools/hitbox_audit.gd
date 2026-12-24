@@ -64,7 +64,7 @@ func _process(_delta: float) -> bool:
 ## Every body to check: {name, node}, set up but not in the tree.
 static func bodies() -> Array:
 	var out := []
-	for id in [&"cindrel", &"pyrefang", &"magmaul"]:
+	for id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
 		var pc := PlayerController.new()
 		pc.setup(PlayerProgress.new(), SliceContent.form(id))
 		out.append({"name": "player " + String(id), "node": pc})
