@@ -4,6 +4,7 @@ extends Interactable
 ##   {"kind": "study", "target": "<enemy kind>", ...}   studies a robot or experiment (LabStudy: Compendium line, +10% damage)
 ##   {"kind": "mural", "target": "<region 4 kind>", ...}   a star mural: the same rule (LabStudy.SKY_KINDS)
 ##   {"kind": "schematic", "target": "<Schematics id>", ...}   unlocks a Forge piece for good (Schematics.unlock)
+##   {"kind": "star_hint", ...}   a star mural that teaches a crossing and studies nothing (step 532)
 ##   {"kind": "hint", ...}   a puzzle hint (a breaker combination, an alarm lesson)
 ## Reading is free and repeatable; the effect lands once (the log says so). Knowledge is optional power, never a gate.
 ## `apply(progress, entry)` is the rule (tests call it); the scene calls it from `read_log` with the run's progress.
@@ -44,7 +45,7 @@ func _paint() -> void:
 
 
 func prompt() -> String:
-	if String(entry.get("kind", "")) == "mural":
+	if String(entry.get("kind", "")) in ["mural", "star_hint"]:
 		return "study the star mural"
 	return "re-read the lab log" if read else "read the lab log"
 

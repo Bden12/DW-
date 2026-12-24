@@ -3,7 +3,7 @@ extends Node3D
 ## A constellation board (step 324, plan row R4-19; GDD 14 Puzzles, docs/PLAN-region4.md "Puzzles"): a wall mural
 ## draws a constellation as a numbered path, and the room holds its star nodes (Starhook anchors, each with its
 ## number floating over it). Hook the nodes in the order the mural shows. A wrong hook is forgiven: the board
-## flashes, says so, and starts over (no damage). The last one lights the whole constellation and the board is
+## flashes, says so, and the last star lit goes dark (step 532: it cost all of them; no damage). The last one lights the whole constellation and the board is
 ## solved for good (saved with `save_id`), which opens what it `opens` (a PuzzleGate).
 ## The number is the cue besides the glow, so colour is never the only signal (GDD 16).
 signal node_hooked(index: int, right: bool)
@@ -92,10 +92,11 @@ func hook(i: int) -> void:
 			_solve()
 	else:
 		wrong += 1
-		progress = 0
+		var lost := progress > 0
+		progress = maxi(progress - 1, 0)
 		_flash = FLASH
 		_paint()
-		_say(i, "plate_reset", 1.0, "Out of order: the stars go dark", Color(0.75, 0.82, 1.0))
+		_say(i, "plate_reset", 1.0, "Out of order: one star goes dark" if lost else "Out of order: the wall shows which is first", Color(0.75, 0.82, 1.0))
 		reset.emit(self)
 
 
@@ -146,12 +147,12 @@ func _process(delta: float) -> void:
 			l.modulate = Color(0.35, 0.4, 0.5) if dim else Color(0.8, 0.93, 1.0)
 
 
+## The sanctum answers `solved` with its solved beat (light, a pillar at the gate, the sound, a line): DungeonBase.solved_beat.
 func _solve() -> void:
 	is_solved = true
 	PuzzleSave.mark(store, save_key)
 	_trace_lines(false)
 	if is_inside_tree():
-		Sfx.play("plate_solved", anchors[order[order.size() - 1]].global_position, 1.0)
 		get_tree().call_group("camera_rig", "add_trauma", 0.12)
 	for g in opens:
 		if is_instance_valid(g):

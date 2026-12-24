@@ -30,7 +30,7 @@ func _ready() -> void:
 	_mat.emission_energy_multiplier = 0.5
 	_body = LevelGeometry.box(self, Vector3(0, size.y * 0.5, 0), size, Color.WHITE, _mat)
 	_body.set_meta(Projectile.SHOTS_PASS, true)   # the beam is stopped by thornglass; shadow only blocks feet
-	Interactable.label(self, "Veil of shadow", Color(0.78, 0.7, 0.95), size.y + 0.5, 40)
+	Interactable.label(self, "Veil of shadow\nSunlight parts it", Color(0.78, 0.7, 0.95), size.y + 0.7, 40)
 	apply_solved()
 
 

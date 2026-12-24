@@ -126,4 +126,8 @@ spell swap, which keeps LB) cycles the owned ones. Tools are `ToolItem`s kept in
   `Thornglass` (burns in 1.5 s), hidden `StarAnchor`s (revealed after 0.5 s). On enemies: Blind 1.5 s, no damage, 6 s
   cooldown per enemy (D8). No MP; not while swinging, casting, guarding, jolted, Bound or hooked; attack is off while it is out.
   `SunLens` (`scripts/player/sun_lens.gd`), kit in `scripts/world/puzzles/`, `tests/unit/test_sunlens.gd`.
+- **What sunlight wants says so (step 532):** winning the Sunlens puts it in hand and names both buttons; the HUD shows the tool in hand
+  (GDD 16). Thornglass and shadow veils carry "Sunlight burns it" / "Sunlight parts it". A hidden anchor shows a faint ghost
+  (`StarAnchor.glint_alpha`), and where a crossing needs one, a thread of star-dust runs to it from the ledge's anchor (`StarAnchor.thread`);
+  the field's hidden anchors are secrets and get the ghost alone. The ghost is never hookable. `tests/unit/test_sky_guidance.gd`.
 - Bot: a `hook` waypoint (`tools/hook_bot.gd`; smoke_arena and balance_run dispatch it). Not yet on a real route (R4-13).

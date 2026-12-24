@@ -36,7 +36,7 @@ func _ready() -> void:
 
 
 func prompt() -> String:
-	return "turn the moon-phase plate"
+	return "turn the moon's phase: solid bridges fade, faded ones return"
 
 
 func interact(p: PlayerController) -> void:

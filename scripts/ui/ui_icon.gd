@@ -101,6 +101,15 @@ func _draw() -> void:
 			for i in 3:
 				var x := -k * 0.5 + i * k * 0.5
 				draw_line(c + Vector2(x, -k * 0.3), c + Vector2(x, k * 0.3), col, w * 0.8)
+		"hook":   # step 532, the Starhook: a line up to a barbed hook
+			draw_line(c + Vector2(k * 0.35, -k), c + Vector2(k * 0.35, k * 0.25), col, w * 1.3)
+			draw_arc(c + Vector2(-k * 0.15, k * 0.25), k * 0.5, 0.0, PI, 14, col, w * 1.3)
+			draw_line(c + Vector2(-k * 0.65, k * 0.25), c + Vector2(-k * 0.3, k * 0.05), col, w * 1.3)
+		"lens":   # step 532, the Sunlens: a glass with rays round it
+			draw_arc(c, k * 0.5, 0, TAU, 24, col, w * 1.3)
+			for i in 8:
+				var ray := Vector2.from_angle(TAU * i / 8.0)
+				draw_line(c + ray * k * 0.72, c + ray * k, col, w)
 		"relic":
 			draw_arc(c + Vector2(0, k * 0.2), k * 0.7, 0, TAU, 24, col, w * 1.3)
 			_diamond(c + Vector2(0, -k * 0.55), k * 0.45, col)

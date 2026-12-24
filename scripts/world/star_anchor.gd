@@ -24,6 +24,14 @@ var _halo_mat: StandardMaterial3D
 var _t := 0.0
 var _pop := 0.0       # step 386: 1 as it kindles, eased away
 var _grab := 0.0      # 1 as the hook takes it, eased away
+## Step 532: a hidden anchor's faint ghost (a ring and a core that catch the light now and then), so there is something to aim the
+## Sunlens at. It is no anchor yet: the hook's mark never takes it.
+var _glint: MeshInstance3D
+var _glint_mat: StandardMaterial3D
+const GLINT_LOW := 0.14
+const GLINT_HIGH := 0.5
+const THREAD_STEP := 1.4      # m between the beads of a thread
+var _thread: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -63,10 +71,78 @@ func _ready() -> void:
 	second.rotation.x = PI * 0.5
 	second.scale = Vector3.ONE * 0.86
 	_halo.add_child(second)
+	if hidden_until_lens:
+		_build_glint(tm)
+
+
+func _build_glint(ring: TorusMesh) -> void:
+	_glint_mat = StandardMaterial3D.new()
+	_glint_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glint_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glint_mat.albedo_color = Color(0.75, 0.92, 1.0, GLINT_LOW)
+	_glint = MeshInstance3D.new()
+	_glint.name = "Glint"
+	_glint.mesh = ring
+	_glint.material_override = _glint_mat
+	_glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var core := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.12
+	s.height = 0.24
+	core.mesh = s
+	core.material_override = _glint_mat
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glint.add_child(core)
+	add_child(_glint)
+
+
+## A thread of star-dust from `from` (in this anchor's parent's space) to a hidden anchor, light running along it toward the star.
+## For a crossing the way on depends on: the star hangs past the top of the screen when you stand at the brink, so its ghost alone
+## is never seen. The field's hidden anchors are secrets and have none.
+func thread(from: Vector3) -> void:
+	var way := from - position
+	var n := int(way.length() / THREAD_STEP)
+	var bead := SphereMesh.new()
+	bead.radius = 0.09
+	bead.height = 0.18
+	bead.radial_segments = 8
+	bead.rings = 4
+	for i in range(1, n):
+		var m := MeshInstance3D.new()
+		m.mesh = bead
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.75, 0.92, 1.0, GLINT_LOW)
+		m.material_override = mat
+		m.position = way * (1.0 - float(i) / n)   # the first bead is nearest `from`
+		add_child(m)
+		_thread.append(m)
+
+
+## How plainly the ghost shows: a low glow that catches the light every few seconds, and steadies as the beam rests on it.
+func glint_alpha() -> float:
+	var twinkle := pow(maxf(sin(_t * 1.8), 0.0), 3.0)
+	return lerpf(lerpf(GLINT_LOW, GLINT_HIGH, twinkle), 0.9, sun_progress())
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _glint != null:
+		if active or not hidden_until_lens:
+			_glint.queue_free()
+			_glint = null
+			for m in _thread:
+				m.queue_free()
+			_thread.clear()
+		else:
+			_glint_mat.albedo_color.a = glint_alpha()
+			_glint.rotation = Vector3(_t * 0.5, _t * 0.8, 0.0)
+			for i in _thread.size():
+				var run := pow(maxf(sin(_t * 2.6 - i * 0.7), 0.0), 3.0)
+				(_thread[i].material_override as StandardMaterial3D).albedo_color.a = lerpf(0.25, 0.85, run)
+				_thread[i].scale = Vector3.ONE * (1.0 + 0.6 * run)
 	if _mesh == null or not active:
 		return
 	_pop = maxf(_pop - delta * 3.0, 0.0)

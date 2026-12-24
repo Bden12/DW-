@@ -140,6 +140,7 @@ var lunarch_room: AmbushRoom   # step 330 (R4-18): the Lunarch, on the centre is
 var secret_chest_n: Chest
 var secret_chests_m: Array[Chest] = []
 var sea: MeshInstance3D
+var murals: Array[LabTerminal] = []
 
 
 func _init() -> void:
@@ -185,7 +186,7 @@ func _build() -> void:
 	exit_door.used.connect(func(p): exit_requested.emit(p))
 	for cell in layout.find("P"):
 		_patrol(PATROLS[0], layout.center_v(cell) + Vector3(0, 0.1, 0))
-	SkyMurals.place_in(self, SkyMurals.for_dungeon(ID))   # step 346: the star murals
+	murals = SkyMurals.place_in(self, SkyMurals.for_dungeon(ID))   # step 346: the star murals
 
 	# The one ambush: the hall, three waves, the moon's wells in its corners (combined, GDD 14).
 	hall = _ambush("A", &"hall", HALL_WAVES)
@@ -334,6 +335,7 @@ func _build_anchors() -> void:
 	var south := chasm.position + Vector3(0, 0, edge + RIM_INSET)
 	var north := chasm.position + Vector3(0, 0, -(edge + RIM_INSET))
 	chasm_anchors = [_anchor(south), _anchor(chasm.position, true), _anchor(north)]
+	chasm_anchors[1].thread(chasm_anchors[0].position)
 
 
 ## The anchors of every chain the dungeon asks the Starhook for, as positions (the unit test sizes them).
@@ -388,6 +390,8 @@ func _keep_clear() -> Array[Vector3]:
 		out.append(w.position)
 	for a in anchors:
 		out.append(Vector3(a.position.x, 0, a.position.z))
+	for t in murals:
+		out.append(t.position)
 	for r in rooms:
 		out.append_array(r.emergence_spots())
 	for ch in "LNSWR":

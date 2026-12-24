@@ -57,6 +57,10 @@ const FADE_AFTER := 6.0
 const FADE_TO := 0.5
 const FADE_TIME := 0.6
 const LOADOUT_Y := 142.0      # below the status row
+const TOOL_COL := Color(0.75, 0.92, 1.0)   # the star anchors' blue-white
+var _tool_icon: UiIcon
+var _tool_row: HBoxContainer
+var _tool_last := ""
 var _quiet := 0.0
 var _last_loadout: Array = []
 var _last_mp := 0.0
@@ -401,6 +405,17 @@ func _build_loadout() -> void:
 	add_child(_relic2_icon)
 	_relic2 = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
 	_relic2.position = Vector2(56, y + 129)
+	# Step 532: the tool in hand (the Starhook, the Sunlens), its button, and the button that swaps it. No tool, no line.
+	_tool_icon = UiIcon.make("hook", TOOL_COL, 24)
+	_tool_icon.position = Vector2(21, y + 128)
+	_tool_icon.visible = false
+	add_child(_tool_icon)
+	_tool_row = HBoxContainer.new()
+	_tool_row.position = Vector2(56, y + 128)
+	_tool_row.add_theme_constant_override("separation", 8)
+	_tool_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tool_row.visible = false
+	add_child(_tool_row)
 	# The four favourite weapons (C2): a numbered cell each, the one in hand lit and outlined.
 	_favs = FavStrip.new()
 	_favs.position = Vector2(20, y + 158)
@@ -1048,7 +1063,44 @@ func _layout_relics() -> void:
 		_relic2_icon.position.y = y
 		_relic2.position.y = y + 1.0
 		y += roundf(28.0 * s)
+	if _update_tool_line():
+		_tool_icon.position.y = y
+		_tool_row.position.y = y
+		y += roundf(28.0 * s)
 	_favs.position.y = y + 2.0
+
+
+## Step 532: the tool in hand. The row is rebuilt when the tool, the device or a binding changes. False = you own none.
+func _update_tool_line() -> bool:
+	var p := player.progress
+	var t := ToolItem.find(p.tool_selected)
+	_tool_icon.visible = t != null
+	_tool_row.visible = t != null
+	if t == null:
+		return false
+	var use := PlayerInput.prompt("tool")
+	var swap := PlayerInput.prompt("tool_next") if p.tools_owned.size() > 1 else ""
+	var sig := "%s|%s|%s|%s" % [t.id, use, swap, PlayerInput.using_pad()]
+	if sig == _tool_last:
+		return true
+	_tool_last = sig
+	for c in _tool_row.get_children():
+		_tool_row.remove_child(c)
+		c.queue_free()
+	var lens := t.id == ToolItem.SUNLENS
+	_tool_icon.set_look("lens" if lens else "hook", UiStyle.GOLD if lens else TOOL_COL)
+	_tool_cap(use)
+	UiStyle.label(_tool_row, t.display_name + ("  ·  hold" if lens else ""), 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
+	if swap != "":
+		_tool_cap(swap)
+		UiStyle.label(_tool_row, "swap", 13, UiStyle.DIM, UiStyle.font(0.2, 0), 5)
+	return true
+
+
+func _tool_cap(key: String) -> void:
+	var cap := UiStyle.keycap(key, PlayerInput.using_pad() and key.length() == 1, 13)
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_tool_row.add_child(cap)
 
 
 ## A hit given or taken, or a cast, brings the names back at once; so does any change of what you hold or wear.
@@ -1063,7 +1115,7 @@ func _fade_names() -> void:
 		player.weapon_hit.connect(wake_loadout)
 		_last_mp = player.caster.mp
 	var eq := player.progress.equipment
-	var now: Array = [player.weapon_item, player.caster.spell_in(0), player.caster.spell_in(1), player.relic, player.relic2, eq.core, eq.board]
+	var now: Array = [player.weapon_item, player.caster.spell_in(0), player.caster.spell_in(1), player.relic, player.relic2, eq.core, eq.board, player.progress.tool_selected]
 	if now != _last_loadout or player.caster.mp < _last_mp - 0.5:
 		wake_loadout()
 	_last_loadout = now
@@ -1072,6 +1124,7 @@ func _fade_names() -> void:
 	_weapon.modulate.a = a
 	_relic.modulate.a = a
 	_relic2.modulate.a = a
+	_tool_row.modulate.a = a
 	for i in _spells.size():
 		_spells[i].row.modulate.a = a if _can_afford(player.caster.spell_in(i)) else 1.0   # "can't afford it" never fades
 

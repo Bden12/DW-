@@ -998,7 +998,9 @@ func _make_dungeon() -> void:
 	if dungeon is DawnSanctum:   # step 322 (R4-15): the Solarch's fall (R4-16) hands over the Sunlens; the debug grant does the same
 		(dungeon as DawnSanctum).lens_granted.connect(func(_p):
 			progress.grant_tool(ToolItem.SUNLENS)
-			hud.message("The Sunlens is yours. Hold the Tool button to aim its light.", 6.0))
+			progress.tool_selected = ToolItem.SUNLENS   # step 532: in hand at once (the Starhook stayed selected, so the button it names did nothing)
+			hud.message("The Sunlens is yours, and in your hand. Hold %s to aim its light. %s swaps between it and the Starhook." % [
+				PlayerInput.prompt("tool"), PlayerInput.prompt("tool_next")], 9.0))
 	if dungeon is OrreryCitadel:   # step 333 (R4-21): the waystone at the orrery's door (plan D11): attune it, and it puts you back here
 		var oc := dungeon as OrreryCitadel
 		var attuned := func() -> bool: return progress.quests_done.has(OrreryCitadel.ORREY_STONE)

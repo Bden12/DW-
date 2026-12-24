@@ -28,7 +28,7 @@ func _ready() -> void:
 	_mat.emission_energy_multiplier = 0.0
 	_body = LevelGeometry.box(self, Vector3(0, size.y * 0.5, 0), size, Color.WHITE, _mat)
 	_mesh = _body.get_child(0) as MeshInstance3D
-	Interactable.label(self, "Thornglass", Color(0.85, 0.7, 0.95), size.y + 0.4, 40)
+	Interactable.label(self, "Thornglass\nSunlight burns it", Color(0.85, 0.7, 0.95), size.y + 0.6, 40)
 	apply_solved()
 	if is_burned:
 		_gone()

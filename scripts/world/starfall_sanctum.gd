@@ -107,6 +107,7 @@ var board_room: AmbushRoom
 var path_trigger: AmbushRoom
 var vault_chest: Chest
 var nook_chest: Chest
+var murals: Array[LabTerminal] = []
 
 
 func _init() -> void:
@@ -152,7 +153,7 @@ func _build() -> void:
 	add_child(exit_door)
 	exit_door.used.connect(func(p): exit_requested.emit(p))
 	_build_hazards()
-	SkyMurals.place_in(self, SkyMurals.for_dungeon(ID))   # step 346: the star murals
+	murals = SkyMurals.place_in(self, SkyMurals.for_dungeon(ID))   # step 346: the star murals
 	# Waves within the 11-point Normal budget (Encounter.cost_of, points per kind: Encounter.THREAT); every kind of the region the sanctum
 	# knows is cast somewhere.
 	hall_room = _ambush("A", &"hall", [
@@ -265,7 +266,9 @@ func _build_puzzles() -> void:
 	board.mural_at = Vector3(0, 3.4, -layout.room_size("K").y * 0.5 + 1.0)
 	_persist(board, &"board")
 	add_child(board)
-	board.solved.connect(func(b): run.add_key(StringName(b.save_key)))
+	board.solved.connect(func(b):
+		run.add_key(StringName(b.save_key))
+		solved_beat("K", board_gate, "The constellation holds. The Starlit gate opens, to the west."))
 
 
 ## After GateReturn.apply_run: what the saved run had solved comes back, silently.
@@ -275,6 +278,8 @@ func restore_run() -> void:
 			puzzle_store[String(k)] = true
 	thorn.apply_solved()
 	board.apply_solved()
+	if board.is_solved:
+		solved_beat("K", board_gate, "", true)
 
 
 # --- Secrets ----------------------------------------------------------------------------------------
@@ -388,7 +393,7 @@ func _keep_clear() -> Array[Vector3]:
 	for h in stars:
 		out.append(h.position)
 	var nodes: Array = [shrine, shrine2, thorn, board_gate, board, exit_door]
-	nodes.append_array(chests + secret_walls.values() + urns + triggers)
+	nodes.append_array(chests + secret_walls.values() + urns + triggers + murals)
 	for n in nodes:
 		if is_instance_valid(n):
 			out.append(n.position)

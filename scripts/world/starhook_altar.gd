@@ -49,7 +49,7 @@ func interact(p: PlayerController) -> void:
 		p.notify.emit("The Starhook is already yours. The three rooms beyond teach it: zip, chain, pull.")
 		return
 	p.progress.grant_tool(ToolItem.STARHOOK)
-	p.notify.emit("You take the Starhook! Press the Tool button to zip to a star anchor ahead of you; tap again while hanging to chain. The trial rooms beyond teach the rest.")
+	p.notify.emit("You take the Starhook! Press %s to zip to a star anchor ahead of you; tap again while hanging to chain. The trial rooms beyond teach the rest." % PlayerInput.prompt("tool"))
 	var h := get_node_or_null("Hook")
 	if h:
 		h.visible = false

@@ -543,6 +543,7 @@ func _build_moon_wing() -> void:
 	var edge := veil.size.y * 0.5
 	veil_anchors = [_anchor(veil.position + Vector3(0, 0, edge + 1.0)), _anchor(veil.position, true),
 		_anchor(veil.position + Vector3(0, 0, -(edge + 1.0)))]
+	veil_anchors[1].thread(veil_anchors[0].position)
 
 
 # --- The Star wing -----------------------------------------------------------------------------------------
@@ -590,7 +591,9 @@ func _build_star_wing() -> void:
 	board.mural_at = Vector3(0, 3.4, -layout.room_size("K").y * 0.5 + 1.0)
 	_persist(board, &"board")
 	add_child(board)
-	board.solved.connect(func(b): run.add_key(StringName(b.save_key)))
+	board.solved.connect(func(b):
+		run.add_key(StringName(b.save_key))
+		solved_beat("K", board_gate, "The constellation holds. The Starlit gate opens, to the north."))
 
 
 # --- The crown hall (all three sets), the last shrine, the orrery's door ----------------------------------------
@@ -925,6 +928,8 @@ func restore_run() -> void:
 	board.apply_solved()
 	if dial.is_lit:
 		gate_g.open_now()
+	if board.is_solved:
+		solved_beat("K", board_gate, "", true)
 
 
 func is_blocked(cell: Vector2i) -> bool:
