@@ -397,7 +397,7 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		"disabled": not open2,
 		"action": func(): menu.push("Relic 2: any weapon", func(): return _relic2_page(player))})
 	out.append({"text": "Spells", "icon": "spell", "tag": " / ".join(player.caster.slots.map(func(s): return s.display_name)),
-		"desc": "Pick the spell for each of your 2 slots. Spells worn gear grants show here while it is worn; taking the gear off puts a form spell back.",
+		"desc": "Pick the spell for each of your 2 slots; each has its own button. Spells worn gear grants show here while it is worn; taking the gear off puts a form spell back.",
 		"action": func(): menu.push("Spells", func(): return _spell_page(menu, player))})
 	out.append({"text": "Socket chips", "icon": "chip", "desc": "Put chips into the slots of your gear. Taking a chip out is free.",
 		"action": func(): menu.push("Socket chips: choose a piece", func(): return _chip_piece_page(menu, player))})
@@ -638,7 +638,7 @@ static func _spell_page(menu: MenuScreen, player: PlayerController) -> Array:
 	for slot in 2:
 		var cur: SpellDef = player.caster.slots[slot] if slot < player.caster.slots.size() else null
 		out.append({"text": "Slot %d: %s" % [slot + 1, cur.display_name if cur else "(empty)"], "icon": "spell",
-			"desc": "Choose the spell for slot %d." % (slot + 1),
+			"desc": "Choose the spell for slot %d. %s casts it." % [slot + 1, PlayerInput.prompt(PlayerInput.SPELL_ACTIONS[slot])],
 			"action": func(): menu.push("Slot %d spell" % (slot + 1), func(): return _spell_pick_page(menu, player, slot))})
 	out.append({"text": "Granted by gear: %s" % (", ".join(granted.map(func(id): return SliceContent.spell(id).display_name)) if not granted.is_empty() else "none"),
 		"icon": "spell", "desc": "Sage boards, other drops and some relics grant a spell while worn. Shops never sell them.", "disabled": true})
@@ -651,9 +651,9 @@ static func _spell_pick_page(menu: MenuScreen, player: PlayerController, slot: i
 	for id in player.spell_pool():
 		var s := SliceContent.spell(id)
 		var from_gear := granted.has(id) and not player.form.spells.has(id)
-		var line := s.blurb if s.blurb != "" else "%s spell, power %d." % [Enums.Element.keys()[s.element].capitalize(), roundi(s.power)]
+		var line := s.blurb if s.blurb != "" else "%s spell, power ×%.1f." % [Enums.Element.keys()[s.element].capitalize(), s.mult]
 		out.append({"text": s.display_name, "icon": "spell", "tag": "GEAR" if from_gear else "FORM",
-			"subtitle": "%d MP" % roundi(s.mp_cost), "desc": "%s\n%s" % [line, "Granted by your worn gear." if from_gear else "One of your form's spells."],
+			"subtitle": "%d MP" % roundi(player.caster.cost(s)), "desc": "%s\n%s" % [line, "Granted by your worn gear." if from_gear else "One of your form's spells."],
 			"equipped": slot < player.caster.slots.size() and player.caster.slots[slot].id == id,
 			"action": func():
 				player.pick_spell(slot, id)

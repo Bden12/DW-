@@ -26,10 +26,10 @@ static func look(element: int) -> Dictionary:
 static func weight(s: SpellDef) -> float:
 	match s.shape:
 		SpellDef.Shape.BURST:
-			return clampf(0.6 + s.radius * 0.1 + s.power * 0.002, 0.6, 1.0)
+			return clampf(0.6 + s.radius * 0.1 + s.mult * 0.04, 0.6, 1.0)
 		SpellDef.Shape.HEAL:
 			return 0.4
-	return clampf(0.2 + s.power * 0.003, 0.2, 0.45)
+	return clampf(0.2 + s.mult * 0.05, 0.2, 0.45)
 
 
 ## Cast flash at the hands: a short bright puff in the spell's colours; bigger for a heavy spell.
@@ -158,7 +158,10 @@ static func mend(body: Node3D, delay: float = 0.4) -> void:
 	gather.position = chest
 	gather.emitting = true
 	gather.get_tree().create_timer(delay + 0.2, false).timeout.connect(gather.queue_free)
-	body.get_tree().create_timer(delay, false).timeout.connect(mend_release.bind(body))
+	var who: WeakRef = weakref(body)   # the caster may be gone by then (a region change mid-cast)
+	body.get_tree().create_timer(delay, false).timeout.connect(func():
+		if who.get_ref() != null:
+			mend_release(who.get_ref()))
 
 
 ## Minor Mend's release (a mint ring pulse, a soft glow) and aftermath (motes rising off the body).

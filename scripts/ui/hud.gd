@@ -45,8 +45,8 @@ var _weapon_icon: UiIcon
 var _weapon: Label
 var _tech: Bar
 var _tech_text: Label
-var _spell_icon: UiIcon
-var _spell: Label
+## Step 516: one line for each spell slot: {icon, row, name (Label), key (what its keycap says)}.
+var _spells: Array = []
 var _relic_icon: UiIcon
 var _relic: Label
 var _relic2_icon: UiIcon
@@ -245,9 +245,10 @@ func _layout_text() -> void:
 	_weapon.position.y = y - 2.0
 	_tech.position.y = y + roundf(26.0 * s)
 	_tech_text.position.y = y + roundf(20.0 * s)
-	_spell_icon.position.y = y + roundf(44.0 * s)
-	_spell.position.y = y + roundf(45.0 * s)
-	_favs.position.y = y + roundf(130.0 * s)   # _layout_relics closes it up under the relics worn
+	for i in _spells.size():
+		_spells[i].icon.position.y = y + roundf((44.0 + 28.0 * i) * s)
+		_spells[i].row.position.y = y + roundf((44.0 + 28.0 * i) * s)
+	_favs.position.y = y + roundf(158.0 * s)   # _layout_relics closes it up under the relics worn
 	_timer_box.position.y = 304.0 + UiStyle.grown(28.0)
 	_timer_box.size = Vector2(248, 0)
 	for i in _slots.size():
@@ -350,24 +351,29 @@ func _build_loadout() -> void:
 	add_child(_tech)
 	_tech_text = UiStyle.label(self, "", 13, UiStyle.DIM, UiStyle.font(0.2, 1), 4)
 	_tech_text.position = Vector2(214, y + 20)
-	_spell_icon = UiIcon.make("spell", UiStyle.MP, 24)
-	_spell_icon.position = Vector2(21, y + 44)
-	add_child(_spell_icon)
-	_spell = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
-	_spell.position = Vector2(56, y + 45)
+	for i in PlayerInput.SPELL_ACTIONS.size():
+		var icon := UiIcon.make("spell", UiStyle.MP, 24)
+		icon.position = Vector2(21, y + 44 + 28 * i)
+		add_child(icon)
+		var row := HBoxContainer.new()
+		row.position = Vector2(56, y + 44 + 28 * i)
+		row.add_theme_constant_override("separation", 8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(row)
+		_spells.append({"icon": icon, "row": row, "name": UiStyle.label(row, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5), "key": ""})
 	_relic_icon = UiIcon.make("relic", UiStyle.GOLD, 24)
-	_relic_icon.position = Vector2(21, y + 72)
+	_relic_icon.position = Vector2(21, y + 100)
 	add_child(_relic_icon)
 	_relic = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
-	_relic.position = Vector2(56, y + 73)
+	_relic.position = Vector2(56, y + 101)
 	_relic2_icon = UiIcon.make("relic", UiStyle.GOLD, 24)
-	_relic2_icon.position = Vector2(21, y + 100)
+	_relic2_icon.position = Vector2(21, y + 128)
 	add_child(_relic2_icon)
 	_relic2 = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
-	_relic2.position = Vector2(56, y + 101)
+	_relic2.position = Vector2(56, y + 129)
 	# The four favourite weapons (C2): a numbered cell each, the one in hand lit and outlined.
 	_favs = FavStrip.new()
-	_favs.position = Vector2(20, y + 130)
+	_favs.position = Vector2(20, y + 158)
 	_favs.size = Vector2(FavStrip.CELL * 4 + FavStrip.GAP * 3, FavStrip.CELL)
 	_favs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_favs)
@@ -943,25 +949,48 @@ func _update_loadout() -> void:
 	else:
 		_tech.set_value(1.0, 1.0)
 		_tech_text.text = "%s %s  ·  mastered" % [Enums.WEAPON_TYPE_NAMES[wt].to_upper(), p.tech.display(wt)]
-	var spell := player.caster.active()
-	if spell:
-		var can := player.caster.mp >= spell.mp_cost
-		_spell.text = "%s  ·  %d MP" % [spell.display_name, spell.mp_cost]
-		_spell.add_theme_color_override("font_color", UiStyle.TEXT if can else UiStyle.FAINT)
-		_spell_icon.set_look("spell", UiStyle.MP if can else UiStyle.FAINT)
-	else:
-		_spell.text = "No spell"
+	for i in _spells.size():
+		_update_spell(i)
 	_layout_relics()
-	_fade_names(spell == null or player.caster.mp >= spell.mp_cost)
+	_fade_names()
 	_gold.text = str(p.gold)
 	_shards.text = str(p.shards_carried) if p.shards_banked == 0 else "%d  (+%d banked)" % [p.shards_carried, p.shards_banked]
+
+
+## Step 516: a slot's button, spell and MP cost. The keycap is rebuilt when the device or the binding changes.
+func _update_spell(i: int) -> void:
+	var line: Dictionary = _spells[i]
+	var spell := player.caster.spell_in(i)
+	line.icon.visible = spell != null or i == 0
+	line.row.visible = line.icon.visible
+	var key := PlayerInput.prompt(PlayerInput.SPELL_ACTIONS[i]) if spell else ""
+	if key != line.key:
+		if line.row.get_child_count() > 1:
+			line.row.get_child(0).free()
+		if key != "":
+			var cap := UiStyle.keycap(key, PlayerInput.using_pad() and key.length() == 1, 13)
+			cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			line.row.add_child(cap)
+			line.row.move_child(cap, 0)
+		line.key = key
+	if spell == null:
+		line.name.text = "No spell"
+		return
+	var can := _can_afford(spell)
+	line.name.text = "%s  ·  %d MP" % [spell.display_name, roundi(player.caster.cost(spell))]
+	line.name.add_theme_color_override("font_color", UiStyle.TEXT if can else UiStyle.FAINT)
+	line.icon.set_look("spell", UiStyle.MP if can else UiStyle.FAINT)
+
+
+func _can_afford(spell: SpellDef) -> bool:
+	return spell == null or player.caster.mp >= player.caster.cost(spell)
 
 
 ## Only relics you wear get a line (step 378): empty and locked slots are the menus' business, and the
 ## favourites strip closes up under whatever is left.
 func _layout_relics() -> void:
 	var s := UiStyle.text_scale()
-	var y := LOADOUT_Y + roundf(72.0 * s)
+	var y := LOADOUT_Y + roundf(100.0 * s)
 	var first := player.relic
 	var second := player.relic2 if RelicDef.slot2_open(player.progress) else null
 	_relic.visible = first != null
@@ -991,14 +1020,14 @@ func wake_loadout(_a: Variant = null, _b: Variant = null, _c: Variant = null) ->
 	_quiet = 0.0
 
 
-func _fade_names(can_cast: bool) -> void:
+func _fade_names() -> void:
 	if player != _watched:
 		_watched = player
 		player.damaged.connect(wake_loadout)
 		player.weapon_hit.connect(wake_loadout)
 		_last_mp = player.caster.mp
 	var eq := player.progress.equipment
-	var now: Array = [player.weapon_item, player.caster.active(), player.relic, player.relic2, eq.core, eq.board]
+	var now: Array = [player.weapon_item, player.caster.spell_in(0), player.caster.spell_in(1), player.relic, player.relic2, eq.core, eq.board]
 	if now != _last_loadout or player.caster.mp < _last_mp - 0.5:
 		wake_loadout()
 	_last_loadout = now
@@ -1007,7 +1036,8 @@ func _fade_names(can_cast: bool) -> void:
 	_weapon.modulate.a = a
 	_relic.modulate.a = a
 	_relic2.modulate.a = a
-	_spell.modulate.a = a if can_cast else 1.0   # "can't afford it" never fades
+	for i in _spells.size():
+		_spells[i].row.modulate.a = a if _can_afford(player.caster.spell_in(i)) else 1.0   # "can't afford it" never fades
 
 
 func _update_slots() -> void:

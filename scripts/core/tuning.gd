@@ -925,10 +925,25 @@ const SPELL_QUICKSTEP := 0.20         # +SPD share (run and swing)
 const SPELL_BUFF_SECS := 20.0
 const SPELL_SNARE_SECS := 2.0
 const SPELL_SNARE_RADIUS := 3.0
-const SPELL_FROST_POWER := 22.0
+## Step 512 (docs/PLAN-new-forms.md section 9): a spell is a blow. Damage = (WIS + share x weapon ATK) x SPELL_MULT x Cast tech x Focus, against SPI.
+## The share of the held weapon's ATK: any weapon / a casting weapon (Cast type: the staff and wand of rows SP5 and SP6).
+const SPELL_ATK_SHARE := 1.0
+const SPELL_ATK_SHARE_CAST := 4.0
+const SPELL_MULT := {&"ember_bolt": 2.4, &"flare_burst": 3.7, &"frost_breath": 1.2}
+## MP cost as a share of the form's own MP at your level, before gear and trees, so a cast costs the same part of you all game and extra MP
+## always buys more casts.
+const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"minor_mend": 0.35, &"guard_up": 0.25, &"quickstep": 0.22, &"root_snare": 0.28,
+	&"purge": 0.20, &"frost_breath": 0.16}
+## A weapon hit that lands gives MP back: this share of the form's MP for each second since the last one that paid, up to MP_HIT_MAX_SECS. By
+## time, so fast weapons, pellets and wide swings through a pack all earn the same.
+const MP_PER_HIT_SEC := 0.025
+const MP_HIT_MAX_SECS := 1.5
+## Effects that refill MP when you cast or when the spell hits (Spark Well, Ebb and flow) give back at most this share of what that cast cost.
+const SPELL_REFUND_CAP := 0.5
 ## Step 259: Minor Mend heals (power + WIS × MEND_WIS) × cast tech × (1 + Focus). The flat part is kept small
 ## (about a third of max HP at Lv 1) so cast tech and Focus chips are what make it a big heal.
-const SPELL_MEND_POWER := 20.0
+const SPELL_MEND_POWER := 5.0
+const SPELL_MEND_HP := 0.06   # step 512: plus this share of max HP, so a heal keeps its worth late, as its cost does
 const SPELL_MEND_WIS := 0.6
 const SPELL_MEND_COOLDOWN := 5.0
 ## Chance a dropped armor piece rolls a spell, by family (a Sage Board is the home of spells).
@@ -944,6 +959,7 @@ const SPELL_GRANT_CHANCE := {"Sage Board": 0.5, "Bark Plate": 0.12, "Tide Mail":
 	# slot: Siege Board
 	"Siege Board": 0.12,
 	# slot: Longsight Board
+	"Longsight Board": 0.12,
 }
 
 # --- Levels (GDD 02) -----------------------------------------------------------
@@ -1431,6 +1447,7 @@ const ARMOR_BONUS := {
 	&"crit": {"v": [0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10], "text": "Crit chance +%d%%"},
 	&"status_secs": {"v": [0.10, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16], "text": "Statuses you apply last +%d%% longer"},
 	&"charge": {"v": [0.08, 0.09, 0.10, 0.12, 0.14, 0.16, 0.18], "text": "Charging +%d%% faster"},
+	&"aim_speed": {"v": [0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20], "text": "Moving while aiming +%d%%"},
 }
 ## Step 510: how much likelier a region's two favourite armor families are (RegionDef.armor, ArmorPool).
 const ARMOR_FAVOURITE_WEIGHT := 3
@@ -1492,6 +1509,9 @@ const PERK := {
 	&"contagion": {"v": 1.0, "radius": 6.0},                 # Poison passes on from a dying enemy within 6 m
 	&"harvest": {"v": 1.0},                                  # a finisher deals the Poison left at once
 	# slot: Bloodrust Cage
+	&"red_line": {"v": 0.25, "below": 0.4},                  # under 40% HP: weapons and spells +25%
+	&"blood_price": {"v": 0.35, "cost": 0.05},               # a charged blow costs 5% of max HP and hits 35% harder
+	&"cornered": {"v": 0.1, "below": 0.4},                   # a kill under 40% HP: a ward of 10% of max HP
 	# slot: Catalyst Board
 	&"volatile": {"v": 2.0},                                 # reaction bursts reach 2 m further (4 -> 6)
 	&"chain_lab": {"v": 2.0},                                # an enemy you made react can again after 2 s (REACTION_CD 3)
@@ -1501,6 +1521,9 @@ const PERK := {
 	&"breaker": {"v": 0.25},                                 # charged blows +25% on bosses and mini-bosses
 	&"aftershock": {"v": 1.0, "secs": 4.0},                  # a charged kill: a charge within 4 s starts full
 	# slot: Longsight Board
+	&"steady_hand": {"v": 0.4},                              # a shot at a full-health enemy +40%, all its pellets
+	&"point_blank": {"v": 1.0, "within": 5.0},               # a shot within 5 m pushes 1 m, once per enemy
+	&"spotter": {"v": 0.15, "beyond": 8.0},                  # 15% per shot to Expose from beyond 8 m
 }
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]

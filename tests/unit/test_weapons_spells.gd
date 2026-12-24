@@ -116,15 +116,16 @@ func test_spell_caster_mp_and_cooldown() -> void:
 	c.slots = [bolt, SliceContent.spell(&"minor_mend")]
 	c.on_damaged()   # in combat: no MP regen during this test
 	check(c.begin_cast(bolt), "first cast")
-	near(c.mp, 18.0)
+	near(c.mp, 26.0)
 	check(not c.begin_cast(bolt), "on cooldown")
 	c.tick(1.0)
 	check(c.begin_cast(bolt), "cooldown over")
-	near(c.mp, 6.0)
+	near(c.mp, 22.0)
+	c.mp = 2.0
 	c.tick(1.0)
 	check(not c.can_cast(bolt), "not enough MP")
-	c.swap()
-	eq(c.active().id, &"minor_mend")
+	eq(c.spell_in(1).id, &"minor_mend")
+	check(c.spell_in(2) == null, "no third slot")
 
 
 func test_mp_regen_waits_after_damage() -> void:
@@ -140,9 +141,9 @@ func test_mp_regen_waits_after_damage() -> void:
 
 func test_heal_amount() -> void:
 	var mend := SliceContent.spell(&"minor_mend")
-	var base := Tuning.SPELL_MEND_POWER + 50 * Tuning.SPELL_MEND_WIS
-	near(SpellCaster.heal_amount(mend, 50, 0), base)
-	near(SpellCaster.heal_amount(mend, 50, 2000), base * 2.0)
+	var base := Tuning.SPELL_MEND_POWER + 50 * Tuning.SPELL_MEND_WIS + 300 * Tuning.SPELL_MEND_HP
+	near(SpellCaster.heal_amount(mend, 50, 0, 300), base)
+	near(SpellCaster.heal_amount(mend, 50, 2000, 300), base * 2.0)
 	near(mend.cooldown, Tuning.SPELL_MEND_COOLDOWN)
 
 

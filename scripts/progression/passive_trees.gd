@@ -226,7 +226,7 @@ static func _pyrefang() -> PassiveTree:
 			[_m(B.MOD_DODGE, 0.15), _m(B.LOCK_NO_HOLD_GUARD, 1.0)], P.KEY),
 		_n("Comet", "Dodging releases a fire burst round you; +5% dodge chance. Drawback: -10% DEF.",
 			[_r(B.DODGE, {"kind": "nova", "at": "self", "radius": 4.0, "mult": 1.0, "status": St.BURN}), _m(B.MOD_DODGE, 0.05)], P.KEY, {S.DEF: -0.10}),
-		_n("Hunter's Flame", "Spells apply Bleed instead of Burn and can crit. Drawback: -20% spell damage.",
+		_n("Hunter's Flame", "Spells apply Bleed instead of Burn, use your weapon's crit chance and set off your on-crit effects. Drawback: -20% spell damage.",
 			[_m(B.MOD_SPELL_CRIT, 1.0), _m(B.MOD_SPELL_SWAP, 0.0, [], {"status": St.BURN, "to": St.BLEED}), _m(B.MOD_SPELL_DMG, -0.2)], P.KEY),
 	]
 	var paths := [

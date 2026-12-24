@@ -125,7 +125,8 @@ The six path notables and the minor traits are picked in row A1, after the owner
 | Later, for Ashveil: MP conditions, reaction damage, HP for MP, a reaction that keeps the Burn | Omen and Well hubs, its keystones |
 
 With no rule using them, every hook must read as today (a unit test, as in step 241).
-The Longsight Board ([PLAN-armor-builds.md](PLAN-armor-builds.md), row CB4) needs the distance, once-per-shot, push and aim-speed pieces too: whichever row starts first builds them.
+**Already built (step 511, for the Longsight Board):** conditions `enemy_within` / `enemy_beyond`, `gun`, `shot_first`, `shot_full_hp`; trigger `shot_hit` (first hit of a shot; `every` counts them); effect `push`;
+modifier `aim_speed`; and `PlayerController.pay_hp` for HP costs (GDD 22 "Added in step 511"). Row F1 uses them. Still to build: the `aiming` condition, blast width, the target-tied damage stack and the crit window.
 
 ## 6. Places that name the forms by hand
 A new form is missed wherever a list is typed out. Prefer `SliceContent.FORM_IDS` over a longer list.
@@ -150,9 +151,9 @@ needs no code, only a test.
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | open |
 | F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |
-| SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | open |
-| SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | open |
-| SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | open |
+| SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | done: step 509 |
+| SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |
+| SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | done: step 516 |
 | SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | open |
 | SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | open |
 | SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | open |
@@ -176,6 +177,9 @@ F0 can start now; SP1 is built (step 509). The SP rows don't wait for Flarelock,
 
 ## 9. Spells for every form (rows SP1 to SP3)
 
+**Rules 1 to 3 are built (step 512, row SP2);** the numbers as shipped are in [GDD 05](gdd/05-spells.md) and the before and after in [GDD 22](gdd/22-builds.md#build-progression-step-369).
+What follows is the reasoning, with step 509's numbers.
+
 **Why** (`tools/power_table.gd -- spells`, step 509). Damage a second on one target, `BuildStages`' expected build on the Pyrefang line, 30 s. "Weapon" is the crit build
 swinging. "Spells" is the caster build only casting what its form has: Ember Bolt as Cindrel, Flare Burst too as Pyrefang.
 
@@ -197,22 +201,23 @@ Adding a weapon's attack to that is not enough: at Nightmare it is worth about +
 
 `(WIS + share x weapon ATK) x spell multiplier x Cast tech x Focus`
 
-- **Share:** all of a staff's or wand's ATK, a quarter of any other weapon's.
+- **Share, as built:** any weapon's ATK once, a staff's or wand's **four times** (`Tuning.SPELL_ATK_SHARE_CAST`). ATK is small beside WIS, so "all of it against a quarter" would have made a
+  staff worth only a third more. This way its spells hit 1.7 times (early) to 2 times (Nightmare) as hard.
 - **Multiplier:** for spells alone to match the weapon column on endless MP with a staff in hand, they need on average x3.6 at the Spire, x3.4 at Gloamfen, x3.0 at the Aetherworks,
   x2.9 at Skyreach, x4.2 at Hard, x3.9 at Very Hard and x4.0 at Nightmare (worked out from the table, not played). It stays within 2.9 to 4.2, so one number per spell fits the whole game, with
   staff swings, crit and perks making up the rest. Start at Ember Bolt x2.0, Flare Burst x3.4, and let SP2 measure.
-- **Crit:** with a staff or wand in hand a spell rolls that weapon's crit. With other weapons it keeps the plain 5%, so Hunter's Flame still means something.
+- **Crit and speed, as built:** gear's crit chance and haste count for spells with any weapon. The weapon's own crit and on-crit effects need Hunter's Flame, or (row SP5) a staff or wand in hand.
 - **Trap:** `DamageCalc.spell` is also what enemies hit you with (`enemy.gd`, `thornwarden.gd`, `sluiceguard.gd`). Change the player's side in `spell_strike`, never the shared formula.
-  Minor Mend keeps its own formula. The Compendium prints the sum in three places.
+  Minor Mend keeps its own formula, with 6% of max HP added in step 512 (its cost now grows, so its heal must). The Compendium prints the sum in three places.
 
 **2. MP cost grows with you.** Today's costs are flat while MP grows about 9x from the Spire to Nightmare, so MP is a wall early and nothing later. Cost becomes a share of
 the **form's own MP at your level, before gear**, so MP on gear still buys more casts.
 
-**3. Weapon hits give MP back,** so every form mixes swings and spells. Pay by time, not by hit (`TechProgress.speed_factor`), or fast weapons win. Start: one full combo pays for about
-half an Ember Bolt, with a staff or wand about a whole one. **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
+**3. Weapon hits give MP back,** so every form mixes swings and spells. Pay by time, not by hit (`TechProgress.speed_factor`), or fast weapons win. As built: 2.5% of the form's MP for
+each second of landing hits, a sixth of an Ember Bolt; SP5 gives a staff or wand more. **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
 break that late: at the Skyreach Spark Well alone returns 14 MP on a 12 MP bolt.
 
-**4. A button for each spell** (SP3). The swap button casts your second spell; the cast button always casts the first. Keep the action's id `spell_swap`, so saved key bindings
+**4. A button for each spell** (SP3, built in step 516). The swap button casts your second spell; the cast button always casts the first. Keep the action's id `spell_swap`, so saved key bindings
 still work, and rename only its label. Also: the HUD's spell panel (both spells, both prompts), the Compendium's controls page, `test_compendium`.
 
 **5. The tool** (SP1, step 509, built). `power_table.gd` read builds 1.5 to 1.9 times too weak, because its fights slowed each other. That is fixed and its targets restated; no enemy
@@ -267,7 +272,7 @@ Cast was never a weapon, so much of the code leaves it out or loops "up to Cast"
 
 | # | Question | Default |
 |---|---|---|
-| 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | **Decided (24 Dec 2026): under half of the weapon alone,** as in section 9's targets. Casting now and then must still never lower your damage, as it does today |
+| 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | **Decided (24 Dec 2026): under half of the weapon alone,** as in section 9's targets. **Casting must not cost you damage:** built in step 512 for a caster build. One cast in 5 s costs a weapon build nothing measurable; casting nonstop costs it up to 12% |
 | 2 | The numbers in sections 9 and 10 | Starting values until SP2 and A5 measure them |
 | 3 | Names and looks of the staff and wand | Shown before SP5 and SP6 build a model |
 

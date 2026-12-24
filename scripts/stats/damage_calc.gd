@@ -21,7 +21,13 @@ static func physical(weapon_atk: float, strength: float, tech: float, move_mult:
 	return raw * mitigation(target_def) * elem_mult(target_res)
 
 
-## Expected spell hit before variance and crit. Spells can't be auto-blocked.
+## A player's spell before variance, crit and Focus (step 512): your WIS and part of your weapon's ATK, times the spell's multiplier.
+static func player_spell(mult: float, wisdom: float, weapon_atk: float, atk_share: float, cast_tech: float,
+		target_spi: float, target_res: float) -> float:
+	return (wisdom + weapon_atk * atk_share) * mult * tech_mult(cast_tech) * mitigation(target_spi) * elem_mult(target_res)
+
+
+## An enemy's spell or unblockable burst before variance (players' spells use player_spell). Can't be auto-blocked.
 static func spell(spell_power: float, wisdom: float, cast_tech: float,
 		target_spi: float, target_res: float) -> float:
 	var raw := (spell_power + wisdom) * tech_mult(cast_tech)

@@ -11,6 +11,7 @@ extends SceneTree
 ## that player at Hard's start (Lv 16, Hard band). Columns: hits with the weakest combo swing / the
 ## strongest combo swing / a crit on the strongest, no block. The minimum is checked on the strongest
 ## swing without a crit (a lucky crit may still save a hit).
+## Below each stage (step 512): casts to kill a normal-rank enemy with each of the form's damage spells, plain / crit, same minimum.
 
 const KINDS := ["Gullrake", "Gristlehop", "Siltmaw", "Stormwing", "Reedlash", "Mirebulb", "Hexlantern",
 	"Tidepot", "Warcaller", "Rustcarapace", "Brinecrab Sentinel"]
@@ -109,7 +110,31 @@ func _stage(label: String, p: PlayerProgress, lv: int, mode: int, band: Vector2i
 			print("  %-19s %-6s %7d  %3d / %3d / %3d  (%d)%s" % [kind, ["N", "Rare", "Elite"][v], roundi(hp),
 				h_lo, h_hi, h_crit, need, "  << under" if bad else ""])
 			e.free()
+	flagged += _spell_rows(pc, lv, mode, band, kinds)
 	print("  enemy STR (normal rank, Lv %d): %s" % [Difficulty.enemy_level(band.x, band.y, lv, mode), dmg_note])
 	pc.free()
 	p.level = keep
+	return flagged
+
+
+func _spell_rows(pc: PlayerController, lv: int, mode: int, band: Vector2i, kinds: Array) -> int:
+	var flagged := 0
+	for id in pc.form.spells:
+		var s := SliceContent.spell(id)
+		if s.mult <= 0.0:
+			continue
+		var out := []
+		for kind in kinds:
+			var e := Enemy.new()
+			e.setup(kind, Difficulty.enemy_level(band.x, band.y, lv, mode), Enums.Variant.NORMAL, 7, mode)
+			var hit := DamageCalc.player_spell(s.mult, pc.stats.wisdom, pc.weapon_item.shown_atk(), pc.spell_atk_share(),
+				pc.progress.tech.get_tech(Enums.WeaponType.CAST), e.stats.spirit, e.stats.get_res(s.element)) \
+				* (1.0 + pc.progress.equipment.focus()) * Tuning.VARIANCE_MAX
+			var hp: float = e.max_hp + e.shield
+			var n := ceili(hp / hit)
+			var bad := n < (MIN_WEAK if Encounter.role(kind) in ["swarm", "skirmisher"] else MIN_REST)
+			flagged += 1 if bad else 0
+			out.append("%s %d/%d%s" % [kind, n, ceili(hp / (hit * Tuning.CRIT_MULT_BASE)), "<<" if bad else ""])
+			e.free()
+		print("  %s, casts (plain/crit): %s" % [s.display_name, ", ".join(out)])
 	return flagged

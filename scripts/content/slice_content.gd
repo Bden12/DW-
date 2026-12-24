@@ -665,12 +665,12 @@ static func _relic(id: StringName, n: String, t: Enums.WeaponType, e: RelicDef.E
 static func spell(id: StringName) -> SpellDef:
 	var s := SpellDef.new()
 	s.id = id
+	s.mult = Tuning.SPELL_MULT.get(id, 0.0)
+	s.mp_share = Tuning.SPELL_MP.get(id, 0.1)
 	match id:
 		&"ember_bolt":
 			s.display_name = "Ember Bolt"
 			s.element = Enums.Element.FIRE
-			s.power = 40.0
-			s.mp_cost = 12.0
 			s.cast_time = 0.4
 			s.status = Enums.Status.BURN
 			s.status_chance = 0.2
@@ -679,8 +679,6 @@ static func spell(id: StringName) -> SpellDef:
 			s.display_name = "Flare Burst"
 			s.element = Enums.Element.FIRE
 			s.shape = SpellDef.Shape.BURST
-			s.power = 70.0
-			s.mp_cost = 22.0
 			s.cast_time = 0.5
 			s.cooldown = 1.2
 			s.radius = 3.5
@@ -692,7 +690,6 @@ static func spell(id: StringName) -> SpellDef:
 			s.display_name = "Minor Mend"
 			s.shape = SpellDef.Shape.HEAL
 			s.power = Tuning.SPELL_MEND_POWER
-			s.mp_cost = 25.0
 			s.cast_time = 0.5
 			s.cooldown = Tuning.SPELL_MEND_COOLDOWN
 			s.color = Color(0.4, 1.0, 0.5)
@@ -702,7 +699,6 @@ static func spell(id: StringName) -> SpellDef:
 			s.buff = &"guard"
 			s.amount = Tuning.SPELL_GUARD_UP
 			s.duration = Tuning.SPELL_BUFF_SECS
-			s.mp_cost = 20.0
 			s.cast_time = 0.45
 			s.cooldown = 8.0
 			s.color = Color(0.45, 0.7, 1.0)
@@ -713,7 +709,6 @@ static func spell(id: StringName) -> SpellDef:
 			s.buff = &"quickstep"
 			s.amount = Tuning.SPELL_QUICKSTEP
 			s.duration = Tuning.SPELL_BUFF_SECS
-			s.mp_cost = 18.0
 			s.cast_time = 0.35
 			s.cooldown = 8.0
 			s.color = Color(0.7, 1.0, 0.85)
@@ -726,7 +721,6 @@ static func spell(id: StringName) -> SpellDef:
 			s.duration = Tuning.SPELL_SNARE_SECS
 			s.radius = Tuning.SPELL_SNARE_RADIUS
 			s.range = 6.0
-			s.mp_cost = 24.0
 			s.cast_time = 0.5
 			s.cooldown = 6.0
 			s.color = Color(0.55, 0.8, 0.3)
@@ -734,7 +728,6 @@ static func spell(id: StringName) -> SpellDef:
 		&"purge":
 			s.display_name = "Purge"
 			s.shape = SpellDef.Shape.PURGE
-			s.mp_cost = 16.0
 			s.cast_time = 0.4
 			s.cooldown = 5.0
 			s.color = Color(0.9, 0.95, 1.0)
@@ -743,12 +736,10 @@ static func spell(id: StringName) -> SpellDef:
 			s.display_name = "Frost Breath"
 			s.shape = SpellDef.Shape.CONE
 			s.element = Enums.Element.WATER
-			s.power = Tuning.SPELL_FROST_POWER
 			s.status = Enums.Status.CHILL
 			s.status_chance = 1.0
 			s.range = 6.0
 			s.radius = 70.0   # the cone's half-angle, degrees
-			s.mp_cost = 20.0
 			s.cast_time = 0.5
 			s.cooldown = 4.0
 			s.color = Color(0.6, 0.85, 1.0)
@@ -1059,11 +1050,13 @@ const ARMOR_FAMILIES := [
 	# slot: Gloam Shroud
 	"Gloam Shroud",
 	# slot: Bloodrust Cage
+	"Bloodrust Cage",
 	# slot: Catalyst Board
 	"Catalyst Board",
 	# slot: Siege Board
 	"Siege Board",
 	# slot: Longsight Board
+	"Longsight Board",
 ]
 ## Step 128: each family's lean (the stats its bonus affixes favour, Tuning.AFFIX_FAMILY_LEAN).
 const ARMOR_LEAN := {
@@ -1075,11 +1068,13 @@ const ARMOR_LEAN := {
 	# slot: Gloam Shroud
 	"Gloam Shroud": [Enums.Stat.HP, Enums.Stat.SPI],
 	# slot: Bloodrust Cage
+	"Bloodrust Cage": [Enums.Stat.STR],
 	# slot: Catalyst Board
 	"Catalyst Board": [Enums.Stat.SPI, Enums.Stat.WIS],
 	# slot: Siege Board
 	"Siege Board": [Enums.Stat.STR, Enums.Stat.DEF],
 	# slot: Longsight Board
+	"Longsight Board": [Enums.Stat.STR, Enums.Stat.SPD],
 }
 
 
@@ -1119,6 +1114,8 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 			a.base = StatBlock.make(25, 0, 0, 6, 12, 0, 0)
 			a.base.resistances[Enums.Element.DARK] = 60.0
 		# slot: Bloodrust Cage
+		"Bloodrust Cage":   # step 511: low HP and charged blows; no resistance at all
+			a.base = StatBlock.make(0, 0, 16, 4, 0, 0, 0)
 		# slot: Catalyst Board
 		"Catalyst Board":   # step 510: reactions
 			a.slot = ArmorDef.Slot.BOARD
@@ -1130,6 +1127,10 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 			a.base = StatBlock.make(0, 0, 6, 3, 0, 0, 0)
 			a.bonus = &"charge"
 		# slot: Longsight Board
+		"Longsight Board":   # step 511: guns
+			a.slot = ArmorDef.Slot.BOARD
+			a.base = StatBlock.make(0, 0, 5, 0, 0, 0, 3)
+			a.bonus = &"aim_speed"
 	return a
 
 
