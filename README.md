@@ -14,7 +14,7 @@ All names, creatures, places and assets in this project are original.
 
 ## Where it stands
 - **Region 1 is built and polished:** a built camp (Blender prop kit, holo signs, the Realm Portal, eight stall keepers), Saltmere Flats with sculpted cliffs and ambient life, the Gate Siege, and the Drowned Spire with its own wall kit.
-- **Sound:** baked and synthesised effects, ambience beds per area, stingers and adaptive scores for the field and the Spire.
+- **Sound:** effects layered from CC0 recordings or synthesised, ambience beds per area, stingers and adaptive scores for the field and the Spire.
 - **Combat:** a damage-number hierarchy, stacked telegraphs that stay readable, a camera-distance option, combo finishers on every melee family, special rounds on ranged weapons, pack plays and commanders that bring a Warden or Mender.
 - **Weapons:** 21 families with their own move sets and models; weight sets speed (light +10%, medium +5%), light weapons and the Rapier carry a passive dodge chance, gun aim mode (hold Aim to strafe with a reticle), four favourite weapons with a swap key.
 - **Between runs:** a goal ledger at the Shardkeeper with challenge relics for every weapon type, records on a plaque and the waystone, sapstone grafting at the Forge, siege replays, and the Gate Disk's return portal.
@@ -81,7 +81,7 @@ All names, creatures, places and assets in this project are original.
 
 ![Lily pools on a Gloamfen jump course](docs/screenshots/s141-after-lily-pools.png)
 
-**Evolution.** Cindrel (the white and black fox) evolves permanently into **Pyrefang** (Lv 15, Slash tech 300, clear the Spire) or **Magmaul** (Lv 15, Blunt tech 300, STR 120, clear the Spire in under 20:00; its specialty becomes Blunt). Choosing one closes the other for good. Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
+**Evolution.** Cindrel (the white and black fox) evolves permanently into **Pyrefang** (Lv 15, Slash tech 300, clear the Spire) or **Magmaul** (Lv 15, Blunt tech 300, STR 120, clear the Spire in under 20:00; its specialty becomes Blunt). Choosing one closes the other for good, and plays a short film of the change (press twice to skip). Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
 
 **Prime weapons and the Forge.** Prime weapons are rare drops (0.5%). Your first Leviathan clear always gives a Prime Longblade. At the Forge, feed it spare weapons to raise it +1 to +10 (+6% ATK a level; a Spire Core at +3, +6, +8, +10). At +3, +6 and +10 it unlocks effects, e.g. every 4th swing of a Prime Longblade releases a slash wave. The Forge also has a Sapstones page (see the Gate Siege).
 

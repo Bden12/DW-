@@ -1,6 +1,6 @@
 # Playtest 5 fix plan (owner's notes, first launch through the Drowned Spire; 2026-12-24)
 
-**Status: open.** Played on the 0.490 Windows build. Written against `origin/main` at `fff08111` (Step 496 is the
+**Status: done (steps 497-501; build 0.504, step 504).** Played on the 0.490 Windows build. Written against `origin/main` at `fff08111` (Step 496 is the
 latest). The model is playtests 1-4 (`docs/PLAN-playtest-4.md`). Causes below were read from the code, not reproduced
 in play, unless a line says "measured".
 
@@ -16,7 +16,7 @@ session makes the build. Each prompt is self-contained: copy the whole fenced bl
 | 1, together | S Signs: Forge, Drowned Spire | 499 | `vendor.gd`, `holo_sign.gd`, `dungeon_door.gd`, `interactable.gd` | small |
 | 1, together | G Siege: stalled walkers, "go attack it" | 500 | `enemy.gd`, `siege_lane.gd`, `gate_siege.gd`, `hud.gd`, `test_arena.gd` (the `heart_risen` block only) | medium |
 | 1, together | X Tech by swing speed | 501 | `tech_progress.gd`, `tuning.gd`, `player_controller.gd` (the `add_hit` call), GDD 04 | small |
-| 2, after all five | R New build and patch notes | 502 | `project.godot` version, `PATCH-NOTES-playtest-5.md`, overview docs | small |
+| 2, after all five | R New build and patch notes | 504 | `project.godot` version, `PATCH-NOTES-playtest-5.md`, overview docs | small |
 
 `test_arena.gd` is the only shared file: L and G edit places about 800 lines apart. Merge `main` before shipping.
 
@@ -103,7 +103,7 @@ Done: a table of all families (hits/s, factor, tech after the hits a Longblade t
 
 ### R New build and patch notes
 ```
-Use lean-session and session-sync. Your step number is 502; don't take another. Skills: playtest-round (section 3), setup (the Windows build), docs-sync. Plan: docs/PLAN-playtest-5.md, item R.
+Use lean-session and session-sync. Your step number is 504; don't take another. Skills: playtest-round (section 3), setup (the Windows build), docs-sync. Plan: docs/PLAN-playtest-5.md, item R.
 Check the plan's index: rows L, T, S, G and X must all name a step on main; if not, stop and say which are open.
 Write PATCH-NOTES-playtest-5.md from what merged, with the real numbers. Set config/version in project.godot to match the latest step (0.490 now), run tools/sh/export.sh, and send me the zip only if it ends with "ready:". Set this plan's status to done and run docs-sync.
 What the owner should check in it: how long launch takes and whether Windows still says "Not responding", Pell's walk, parrying the rabbit, the two signs, the west lane, the last siege stage, and tech after the Leviathan.
