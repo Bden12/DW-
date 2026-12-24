@@ -125,7 +125,8 @@ The six path notables and the minor traits are picked in row A1, after the owner
 | Later, for Ashveil: MP conditions, reaction damage, HP for MP, a reaction that keeps the Burn | Omen and Well hubs, its keystones |
 
 With no rule using them, every hook must read as today (a unit test, as in step 241).
-The Longsight Board ([PLAN-armor-builds.md](PLAN-armor-builds.md), row CB4) needs the distance, once-per-shot, push and aim-speed pieces too: whichever row starts first builds them.
+**Already built (step 511, for the Longsight Board):** conditions `enemy_within` / `enemy_beyond`, `gun`, `shot_first`, `shot_full_hp`; trigger `shot_hit` (first hit of a shot; `every` counts them); effect `push`;
+modifier `aim_speed`; and `PlayerController.pay_hp` for HP costs (GDD 22 "Added in step 511"). Row F1 uses them. Still to build: the `aiming` condition, blast width, the target-tied damage stack and the crit window.
 
 ## 6. Places that name the forms by hand
 A new form is missed wherever a list is typed out. Prefer `SliceContent.FORM_IDS` over a longer list.
@@ -150,7 +151,7 @@ needs no code, only a test.
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | open |
 | F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |
-| SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | open |
+| SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | done: step 509 |
 | SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |
 | SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | open |
 | SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | open |

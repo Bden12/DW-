@@ -76,6 +76,12 @@ never counts as `kill`) and `run` (each 2 s of unbroken running). Condition: `mo
 and `spread_status` (a dying enemy passes a damaging status on at full strength). Modifiers: `burst_radius` and `react_cd` (a reaction's reach, and its pause per enemy).
 New armor perks are rules (`ArmorPerks.rules`), so `build_table.gd` prices them; a family can also have a built-in bonus (`ArmorDef.bonus`, `Tuning.ARMOR_BONUS`: crit, status length, charge speed).
 
+**Added in step 511** (guns and HP costs). Trigger: `shot_hit` (a gun shot's first unblocked hit: once per pull, however many pellets). Conditions: `gun`, `shot_first` (the shot's first round
+on this enemy), `shot_full_hp` (the enemy was at full health when the shot reached it, so every pellet agrees), `enemy_within` / `enemy_beyond` (metres to its edge). Modifiers: `aim_speed`,
+`charge_cost` (a share of max HP per charged blow, paid once; `PlayerController.pay_hp`). Effect: `push`. A shot is the rounds of one pull; its after-effects (ricochets, bomblets, fire pulses,
+shrapnel) are not part of it.
+**"Charged" means that blow only (fixed in step 511).** Until then the mark stayed on after your first charged blow, so every piece that says "charged blows" worked on every blow.
+
 ### Statuses as currency
 - **Every weapon family applies one status by default** at a low chance (Talons and Honed Axe Bleed already;
   e.g. Warhammer Weaken, Rapier Exposed on crit). (owner: one each at a low chance; which status per family is step B2's design).

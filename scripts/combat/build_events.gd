@@ -28,7 +28,8 @@ const REACTION := &"reaction"    ## step 223: a reaction went off on an enemy (c
 const REACTION_BURST := &"reaction_burst"  ## step 285 (R1): a reaction's burst went off (ctx: enemy = its target, reaction id, base, hit = enemies it damaged)
 const DOT_KILL := &"dot_kill"    ## step 507: damage over time you put on an enemy killed it (ctx: enemy, dots); never KILL, so on-kill pieces stay as they were
 const RUN := &"run"              ## step 507: Tuning.RUN_TRIGGER_SECS of unbroken running (no swing, aim, guard or stop), and again each time after
-const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST, DOT_KILL, RUN]
+const SHOT_HIT := &"shot_hit"    ## step 511: a gun shot's first unblocked hit (ctx as HIT): once per pull of the trigger, however many pellets or enemies
+const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST, DOT_KILL, RUN, SHOT_HIT]
 
 ## Step 241 (tree rework T1): MODIFIERS ride the same list. A rule with "mod" instead of "trigger" is a standing
 ## value, read by gameplay code at its own moment with `mod(key, ctx)`; `fire` never runs it, `clear_source` drops it:
@@ -55,6 +56,8 @@ const MOD_CHARGE_READY := &"charge_ready" ## one-shot: the next charge starts fu
 const MOD_EMBER_TRAIL := &"ember_trail"   ## lock-style flag: v > 0 lays fire patches behind you as you run (Ember Trail, with conds [self_has HASTENED]) · PlayerController
 const MOD_BURST_RADIUS := &"burst_radius"  ## +metres on your reactions' bursts, hurt and drawn alike (step 507) · Reactions.burst_radius
 const MOD_REACT_CD := &"react_cd"         ## +share of the pause before an enemy you made react can react again, negative cuts it (step 507) · Reactions.react_cd
+const MOD_AIM_SPEED := &"aim_speed"        ## +share of your speed while aiming a gun (step 511) · move_mult
+const MOD_CHARGE_COST := &"charge_cost"   ## share of max HP each charged blow or shot costs, once, hit or miss (step 511) · charge_attack
 const LOCK_NO_BARRIER := &"no_barrier"    ## keystone lock: you can never gain a barrier · gain_barrier
 const LOCK_NO_HOLD_GUARD := &"no_hold_guard"  ## keystone lock: a held guard blocks nothing (the parry still works) · receive
 const LOCK_COMBO_CAP := &"combo_cap"      ## keystone lock: v = the last combo hit; light combos restart after it · swing
@@ -178,6 +181,10 @@ static func foe(ctx: Dictionary) -> Combatant:
 ## charge) · {"k": "self_has", "status": S} (you have it) · {"k": "charged"} (ctx: this hit is a charged blow) · {"k": "spell"} (ctx: from a spell) ·
 ## {"k": "near", "status": S, "radius": r, "v": n} (at least n enemies near you have S).
 ## Step 507: {"k": "moving"} (you are walking or running right now).
+## Step 511, guns (ctx "shot": PlayerController._shot; false for melee, spells and a round's after-effects):
+## {"k": "gun"} · {"k": "shot_first"} (this shot's first round on this enemy) · {"k": "shot_full_hp"} (this enemy was at full
+## health when the shot first reached it, so every pellet agrees). Any hit: {"k": "enemy_within"/"enemy_beyond", "v": metres}
+## (you to its edge, along the ground).
 func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 	var enemy: Combatant = BuildEvents.foe(ctx)
 	for c in conds:
@@ -241,6 +248,17 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 			"spell":
 				if not ctx.has("spell"):
 					return false
+			"gun":
+				if not ctx.has("shot"):
+					return false
+			"shot_first", "shot_full_hp":
+				var seen: Dictionary = ctx.get("shot", {}).get("seen", {})
+				if enemy == null or not seen.get(enemy.get_instance_id(), {}).get("first" if c.k == "shot_first" else "full", false):
+					return false
+			"enemy_within", "enemy_beyond":
+				var gap := gap_to(enemy)
+				if gap < 0.0 or (c.k == "enemy_within") != (gap <= float(c.get("v", 5.0))):
+					return false
 			"near":
 				if near_with(int(c.get("status", -1)), float(c.get("radius", 6.0))) < int(c.get("v", 1)):
 					return false
@@ -249,6 +267,15 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 				if q == null or q.statuses.stacks(c.status) < int(c.get("v", 1)):
 					return false
 	return true
+
+
+## Metres along the ground from the owner to `enemy`'s edge (-1 without one).
+func gap_to(enemy: Combatant) -> float:
+	var o := _owner as Node3D
+	if o == null or enemy == null or not o.is_inside_tree() or not enemy.is_inside_tree():
+		return -1.0
+	var to := enemy.global_position - o.global_position
+	return maxf(Vector2(to.x, to.z).length() - enemy.hit_radius(), 0.0)
 
 
 ## Effects: {"kind": "apply_status", "status": S, "add_stack": false} on the enemy (through the
@@ -331,6 +358,11 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"next_hit":   # step 507: your next weapon blow within secs is +v and/or a sure crit, then it is used up ("name" shows on it)
 			if p != null:
 				p.ready_next_hit(String(e.get("name", "")), float(e.get("v", 0.0)), bool(e.get("crit", false)), float(e.get("secs", 3.0)))
+		"push":   # step 511: shoves the enemy v metres away from you (Elites less; Enemy.knock never moves a boss)
+			var pushed := BuildEvents.foe(ctx) as Enemy
+			if p != null and pushed != null and p.is_inside_tree():
+				pushed.knock(pushed.global_position - p.global_position,
+					float(e.get("v", 1.0)) * (Tuning.KNOCKBACK_ELITE_MULT if pushed.variant >= Enums.Variant.ELITE else 1.0))
 		"spread_status":   # step 507: a dying enemy passes `status`, as strong as it was, to the nearest other enemy
 			var dying: Combatant = BuildEvents.foe(ctx)
 			if p != null and dying != null:

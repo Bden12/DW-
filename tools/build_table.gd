@@ -10,7 +10,7 @@ extends SceneTree
 ##   $GODOT --headless --path . --script res://tools/build_table.gd [-- crit=0.2 rate=1.4 kills=0.3 taken=0.5 form=cindrel]
 ## Event rates per second (the model; change with the flags): attack = rate, hit = rate x 0.9, crit = rate x crit,
 ## finisher = rate / 3, charged = 0.12, kill = kills, taken = taken, parry / guard / dodge = 0.15 (a skilled player;
-## the bot has none), spell cast = 0.25, spell hit = 0.2, disk = 0.01, stun = 0.05, run = 0.15, reaction = 0.2, dot_kill = 0.3 x kills.
+## the bot has none), spell cast = 0.25, spell hit = 0.2, disk = 0.01, stun = 0.05, run = 0.15, reaction = 0.2, dot_kill = 0.3 x kills, shot_hit = 0.9 x rate.
 
 var rate := -1.0   ## -1 = the Longblade's own swing rate (the bot's weapon)
 var crit := 0.15
@@ -95,6 +95,7 @@ func _rate_of(trigger: String) -> float:
 		"spell_hit": return 0.2
 		"disk": return 0.01
 		"stun": return 0.05
+		"shot_hit": return rate * 0.9   # step 511: one a shot
 		"run": return 0.15   # step 507: between fights and packs
 		"dot_kill": return kills * 0.3
 		"reaction": return 0.2
@@ -128,7 +129,7 @@ func _score_mod(rule: Dictionary) -> void:
 		match c.get("k", ""):
 			"hp_below": f *= 0.3
 			"enemy_hp_below": f *= 0.5
-			"enemy_full_hp": f *= 0.1
+			"enemy_full_hp", "shot_full_hp": f *= 0.1
 			"enemy_has", "near", "enemy_stunned": f *= 0.4
 			"charging", "charged": f *= 0.15
 			_: f *= 0.5
@@ -141,6 +142,7 @@ func _score_mod(rule: Dictionary) -> void:
 		"dmg_taken": _sus += -v * f * taken * 12.0   # ~12% of max HP per hit taken (as the statuses above)
 		"dodge": _sus += v * f * taken * 12.0
 		"spell_dmg", "status_dmg": _off += v * f * 20.0
+		"charge_cost": _sus -= v * _rate_of("charged") * 100.0   # step 511: % of max HP a second
 		_: _util = str(rule.get("mod", "?"))
 
 
@@ -180,6 +182,7 @@ func _score(relic: RelicDef, rule: Dictionary) -> void:
 				"enemy_hp_below": cond_f *= 0.25
 				"enemy_has": cond_f *= 0.5
 				"elite", "boss": cond_f *= 0.15
+				"enemy_within", "enemy_beyond": cond_f *= 0.5
 		var ev := rates * chance * cond_f   # effects per second
 		var eff: Dictionary = rule.get("effect", {})
 		var v := float(eff.get("v", 0.0))
