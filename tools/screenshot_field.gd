@@ -10,6 +10,9 @@ extends SceneTree
 ##   vista  — a long, low look north-west over the south meadows and the river
 ##   chasm  — the first meadow's trestle bridge over a chasm
 ##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
+##   staff  — the staff in play (step 528): five PNGs, <out>_sweep, _plant, _hold (a full hold), _bolt and _flare (both
+##            charged). FORM=<id> and GRADE=<0-6> as for combat;
+##            STAFF=<one of them> for that one alone (about a minute; all five take three)
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
 ##   affinities — the four colour variants in a row on the meadow (GDD 17 B), a plain one on the left
 ##   kinds  — monster models in a row on the meadow in the game's light (KINDS="Gristlehop,Mirebulb", step 319)
@@ -228,7 +231,7 @@ func _process(_delta: float) -> bool:
 							pup[joint].position = Vector3(0, 2.2, 0) + (ModelLibrary.PUP_JAW if joint == "Head" else Vector3.ZERO)
 					hold.global_position = at + Vector3((i - (row.size() - 1) / 2.0) * 2.3, 0.75 if m.flyer else 0.0, 0.2)
 					hold.rotation.y = PI + 0.45 * (1 if i % 2 else -1)
-			"combat":
+			"combat", "staff":
 				# Into the south bank pack; the shot is taken mid-hitstop (step 18).
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
@@ -322,6 +325,8 @@ func _process(_delta: float) -> bool:
 		f.siege.use_stone()
 	if view == "combat":
 		return _combat(player, f)
+	if view == "staff":
+		return _staff(player, f)
 	if view in ["guard", "parry"]:
 		return _guard(player, f)
 	if view in ["aim", "aim_lob", "aim_wall"]:
@@ -550,6 +555,70 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 			Engine.time_scale = 1.0
 			return true
 	return frames > 900
+
+
+## The staff's moments, one after the other: [name, game seconds from its start to the picture]. The renderer's frames are long,
+## so each plays slowed down.
+const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09]]   # the spells: from their release
+var _staff_i := maxi(["sweep", "plant", "hold", "bolt", "flare"].find(OS.get_environment("STAFF")), 0)
+var _staff_t := -1.2
+var _staff_at := 0.0
+
+func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
+	var e: Combatant = f.pack_enemies[2]
+	for n in get_nodes_in_group("enemies"):   # one target, standing still: nobody else in the picture
+		if n != e:
+			n.queue_free()
+	e.set_physics_process(false)
+	if frames < 40:
+		return false
+	if frames == 40:
+		if OS.get_environment("FORM") != "":
+			player.become(SliceContent.form(StringName(OS.get_environment("FORM"))))
+		for t in player.progress.tech.values:
+			player.progress.tech.values[t] = 99999.0
+		player.equip_weapon(GearItem.of_weapon(SliceContent.weapon("Staff", int(OS.get_environment("GRADE")) as Enums.Grade)))
+		player.caster.slots.assign([SliceContent.spell(&"ember_bolt"), SliceContent.spell(&"flare_burst")])
+	e.max_hp = 1e6
+	e.hp = e.max_hp
+	player.hp = player.max_hp
+	player.caster.mp = player.caster.max_mp
+	player._mouse_aim = false
+	var name: String = STAFF[_staff_i][0]
+	var off := Vector3(1.0, 0, -0.5).normalized() * (4.2 if name in ["bolt", "flare"] else 2.3)
+	e.global_position = player.global_position + off
+	player.rotation.y = atan2(-off.x, -off.z)
+	Engine.time_scale = 0.25 if _staff_t > 0.0 else 1.0
+	var was := _staff_t
+	_staff_t += root.get_process_delta_time()
+	var attack := PlayerInput.action(0, "attack")
+	if was <= 0.0 and _staff_t > 0.0:
+		_staff_t = 0.001
+		player.caster._cooldowns.clear()
+		match name:
+			"sweep":
+				player._combo_index = 0
+				player.swing()
+			"plant":
+				player._combo_index = player.weapon.combo.size() - 1
+				player.swing()
+			"hold": Input.action_press(attack)
+			"bolt": player.charged_cast(0)
+			"flare": player.charged_cast(1)
+	if name in ["bolt", "flare"] and was <= 0.0 and _staff_t > 0.0:
+		_staff_at = player._cast_lock * CreatureModel.contact_time("st_cast", 1.0)
+	elif was <= 0.0:
+		_staff_at = 0.0
+	if _staff_t >= STAFF[_staff_i][1] + _staff_at:
+		root.get_viewport().get_texture().get_image().save_png(out_path.get_basename() + "_" + name + ".png")
+		Input.action_release(attack)
+		player._holding = false   # let go without the blow
+		player._hold = 0.0
+		_staff_i += 1
+		_staff_t = -1.2
+		if OS.get_environment("STAFF") != "":
+			return true
+	return _staff_i >= STAFF.size()
 
 
 var _parry_frames := 0

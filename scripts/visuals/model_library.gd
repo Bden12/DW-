@@ -2457,6 +2457,7 @@ static func weapon_scale(id: StringName) -> float:
 const TWO_HAND_GRIP := {
 	"Greatblade": [Vector3(0, 0, 0.1), Vector3(0, 0, 0.22), 0.5],      # below the sword hand
 	"Spear": [Vector3(0, 0, -1.0), Vector3(0, 0, 0.4), 0.3],           # anywhere on the haft
+	"Staff": [Vector3(0, 0, -0.6), Vector3(0, 0, 0.4), 0.4],           # anywhere on the haft below the ring
 	"Warhammer": [Vector3(0, 0, -0.7), Vector3(0, 0, 0.15), 0.75],      # up the haft, or by the butt
 	"Rifle": [Vector3(0, -0.02, -0.34), Vector3(0, -0.02, -0.12), 0.0], # under the fore-end
 	"Scattergun": [Vector3(0, -0.03, -0.42), Vector3(0, -0.03, -0.3), 0.0], # on the pump
@@ -2478,7 +2479,9 @@ const FAMILY_TINT := {
 
 ## Families whose metal is their own rather than tinted from the colour of their rounds.
 const FAMILY_METAL := {"Launcher": Color(0.42, 0.48, 0.36), "Lobber": Color(0.55, 0.6, 0.52),
-	"Burner": Color(0.8, 0.62, 0.32)}
+	"Burner": Color(0.8, 0.62, 0.32), "Staff": Color(0.66, 0.7, 0.78)}
+## Families whose cloth isn't a duller shade of the weapon's colour.
+const FAMILY_CLOTH := {"Staff": Color(0.27, 0.2, 0.45)}
 
 ## The trim (guards, sockets, bands, cuffs) of each grade, Alpha → Omega, for a family with no
 ## palette of its own: iron, bronze, silver, gold, blued steel, black steel, and aether-forged at
@@ -2510,6 +2513,7 @@ const FAMILY_GRADE_TRIM := {
 	"Burner": [Color(0.18, 0.17, 0.17), Color(0.6, 0.36, 0.22), Color(0.66, 0.52, 0.24), Color(0.62, 0.64, 0.66), Color(0.18, 0.28, 0.6), Color(0.08, 0.08, 0.09)],
 	"Gauntlets": [Color(0.22, 0.22, 0.25), Color(0.52, 0.34, 0.17), Color(0.66, 0.68, 0.72), Color(0.8, 0.62, 0.22), Color(0.5, 0.7, 0.82), Color(0.1, 0.09, 0.12)],
 	"Talons": [Color(0.2, 0.2, 0.22), Color(0.62, 0.54, 0.38), Color(0.24, 0.5, 0.38), Color(0.66, 0.68, 0.72), Color(0.4, 0.26, 0.58), Color(0.08, 0.07, 0.09)],
+	"Staff": [Color(0.2, 0.2, 0.24), Color(0.52, 0.36, 0.2), Color(0.7, 0.72, 0.78), Color(0.78, 0.62, 0.3), Color(0.3, 0.24, 0.6), Color(0.09, 0.08, 0.13)],
 	"Breakers": [Color(0.24, 0.24, 0.25), Color(0.6, 0.36, 0.22), Color(0.66, 0.52, 0.24), Color(0.76, 0.78, 0.8), Color(0.18, 0.28, 0.6), Color(0.09, 0.09, 0.1)],
 }
 
@@ -2950,7 +2954,7 @@ static func _weapon_from_art(root: Node3D, mesh: ArrayMesh, w: WeaponDef, c: Col
 		"metal": _weapon_mat(c, lerpf(0.5, 0.66, p), lerpf(0.42, 0.24, p), 0.0),        # steel lit by the sun, not glowing
 		"edge": _weapon_mat(c.lerp(Color.WHITE, lerpf(0.38, 0.6, p)), 0.65, lerpf(0.3, 0.16, p), lerpf(0.08, 0.2, p)),
 		"dark": p_dark, "grip": grip,
-		"cloth": _weapon_mat(Color.from_hsv(wc.h, wc.s * 0.8, wc.v * 0.7), 0.0, 0.9, 0.0),
+		"cloth": _weapon_mat(FAMILY_CLOTH.get(w.family if w else "", Color.from_hsv(wc.h, wc.s * 0.8, wc.v * 0.7)), 0.0, 0.9, 0.0),
 		"glow": _weapon_mat(wc.lightened(0.1), 0.0, 0.3, 1.1),
 		"bone": _weapon_mat(Color(0.86, 0.8, 0.66), 0.0, 0.7, 0.0),
 	}

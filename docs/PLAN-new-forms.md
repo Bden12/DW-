@@ -155,7 +155,7 @@ needs no code, only a test.
 | SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |
 | SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | done: step 516 |
 | SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | done: step 517 |
-| SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | open |
+| SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | done: step 528; the owner still has to play it |
 | SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | open |
 | SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | open |
 | A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | open |
@@ -201,8 +201,8 @@ Adding a weapon's attack to that is not enough: at Nightmare it is worth about +
 
 `(WIS + share x weapon ATK) x spell multiplier x Cast tech x Focus`
 
-- **Share, as built:** any weapon's ATK once, a staff's or wand's **four times** (`Tuning.SPELL_ATK_SHARE_CAST`). ATK is small beside WIS, so "all of it against a quarter" would have made a
-  staff worth only a third more. This way its spells hit 1.7 times (early) to 2 times (Nightmare) as hard.
+- **Share, as built:** any weapon's ATK once, a staff's or wand's **twice** (`Tuning.SPELL_ATK_SHARE_CAST`; four times until step 528 measured it). ATK is small beside WIS, so "all of it against a quarter" would have made a
+  staff worth only a third more. Twice is about 1.3 times as hard, and the staff's own crit and its charged casts add the rest.
 - **Multiplier:** for spells alone to match the weapon column on endless MP with a staff in hand, they need on average x3.6 at the Spire, x3.4 at Gloamfen, x3.0 at the Aetherworks,
   x2.9 at Skyreach, x4.2 at Hard, x3.9 at Very Hard and x4.0 at Nightmare (worked out from the table, not played). It stays within 2.9 to 4.2, so one number per spell fits the whole game, with
   staff swings, crit and perks making up the rest. Start at Ember Bolt x2.0, Flare Burst x3.4, and let SP2 measure.
@@ -214,14 +214,14 @@ Adding a weapon's attack to that is not enough: at Nightmare it is worth about +
 the **form's own MP at your level, before gear**, so MP on gear still buys more casts.
 
 **3. Weapon hits give MP back,** so every form mixes swings and spells. Pay by time, not by hit (`TechProgress.speed_factor`), or fast weapons win. As built: 2.5% of the form's MP for
-each second of landing hits, a sixth of an Ember Bolt; SP5 gives a staff or wand more. **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
+each second of landing hits, a sixth of an Ember Bolt. The staff gives no more than other weapons (tried in step 528: too strong). **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
 break that late: at the Skyreach Spark Well alone returns 14 MP on a 12 MP bolt.
 
 **4. A button for each spell** (SP3, built in step 516). The swap button casts your second spell; the cast button always casts the first. Keep the action's id `spell_swap`, so saved key bindings
 still work, and rename only its label. Also: the HUD's spell panel (both spells, both prompts), the Compendium's controls page, `test_compendium`.
 
 **5. The tool** (SP1, step 509, built). `power_table.gd` read builds 1.5 to 1.9 times too weak, because its fights slowed each other. That is fixed and its targets restated; no enemy
-changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` prints the table above; `tier=`, `form=`, `stage=` and `casttech=` change it. SP5 must teach it the staff.
+changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` prints the table above; `tier=`, `form=`, `stage=` and `casttech=` change it. `weapon=Staff` puts the staff in hand and holds its spells into charged ones; `tap=1` taps them.
 
 **Targets** (proposal, on one target, casting and swinging with real MP):
 
@@ -246,6 +246,10 @@ changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` pri
 - They cost no MP, train Cast, and use **WIS against the enemy's SPI** where others use STR against DEF (a branch in `weapon_strike`).
 - Grades, tech gates (150 Cast for Beta and so on), chips, affixes and masterwork work as on any weapon. Cast tech is already saved, so old saves can hold what they have earned.
 
+**The staff, as built (step 528):** a broken ring round a floating crystal, called **Staff**, Mythic **Hollow Moon** (the owner's picks). A caster build with it, swinging and casting, against the same form's weapon build:
+Pyrefang 78% entering Gloamfen, 88% at the Skyreach, 79% at Nightmare; Magmaul 82% at Nightmare. The target is 60-80%, so it sits at the top of it and a little over at the Skyreach, an estimated stage. Ashveil (row A2) has to add
+about a third from its own body and tree. Holding for a charged spell and tapping spells come out about level on one target; holding costs half the MP for the same damage and wins on groups.
+
 **The staff's hold**
 - Let go of a full charge and it casts your **first** spell charged. Press the second spell's button while holding and it casts the **second** one charged.
 - It pays that spell's MP and cooldown, and counts as a spell (`SPELL_CAST`, `SPELL_HIT`), not as a charged blow.
@@ -264,8 +268,8 @@ and train Cast toward Ashveil.
 
 ## 11. Places that skip Cast today (row SP4)
 Cast was never a weapon, so much of the code leaves it out or loops "up to Cast".
-**Done in step 517:** tech, saves and lists, the component, the archetype, the Compendium's sums and type page, `power_table.gd weapon=`. **Left for SP5:** finisher, hit sound, `MoveSets`, `ModelLibrary`,
-`CompendiumText.FAMILY_TEXT`, a caster kit that holds it (`BuildPresets`). **Left for SP7:** Prime effects, slot-1 relics, `WeaponPerks`, the Mythic name (`Implicits`), a Cast seed (`BlightSeeds.TYPES`).
+**Done in step 517:** tech, saves and lists, the component, the archetype, the Compendium's sums and type page, `power_table.gd weapon=`. **Done in step 528:** finisher, sounds, `MoveSets`, `ModelLibrary`,
+`CompendiumText.FAMILY_TEXT`, the Mythic name. **Left for A4:** a caster kit that holds it (`BuildPresets`), since players can't get one before. **Left for SP7:** Prime effects, slot-1 relics, `WeaponPerks`, a Cast seed (`BlightSeeds.TYPES`).
 - **Tech:** `TechProgress.best_tech`, `dominant_type`, `catchup_mult`, `late_mult`. Keep `best_tech` without Cast: it is Pyrefang's and Magmaul's gate, and Ashveil's gate reads Cast itself.
   Give staff and wand **hits** the catch-up and late bonuses other weapons get; spells stay as they are.
 - **Items:** `PrimeUpgrade.effect_texts`, slot-1 relics (none for Cast), `WeaponPerks`, `Implicits`, `SliceContent.FAMILY_COMPONENT`, `Tuning.ARCHETYPE_SPD`.

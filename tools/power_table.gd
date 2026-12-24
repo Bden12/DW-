@@ -8,7 +8,7 @@ extends SceneTree
 ##       save=<path to a save> at=skyreach   (adds that save as a row at that stage, tier "save")
 ##       (always ends with BOSSES: nonstop seconds to kill every boss on every mode, thin / expected / strong)
 ##       csv=<out.csv>   write=fixtures     (writes tests/fixtures/<region>_entry.json from the expected tier)]
-##       stage=<key>   (that stage alone, a few seconds; no BOSSES page)   weapon=<family>  (every kit holds this one, e.g. Staff; spaces as _)
+##       stage=<key>   (that stage alone, a few seconds; no BOSSES page)   weapon=<family>  (every kit holds this one, e.g. Staff; spaces as _)   tap=1  (its spells tapped, not held into charged ones)
 ##   ... -- spells [form=pyrefang tier=expected casttech=1.0]   the SPELLS page instead: weapon against spells, stage by stage (see _spells)
 ##
 ## Columns: dps = damage a second after the enemy's defence; regular / elite / boss = seconds to kill the stage's middle
@@ -33,6 +33,7 @@ const POOL := 1.0e7    # the training enemy's HP: it never dies
 var line := &"pyrefang"
 var kind := &"crit"
 var play := "swing"
+var tap := false   # SPELLS with a staff: tap=1 taps its spells instead of holding for charged ones
 var cells: Array = []
 var spells := false     # the SPELLS page
 var cast_tech := 1.0    # SPELLS: Cast tech as a share of the kit's weapon tech (a guess until row F0 measures a real caster)
@@ -66,6 +67,7 @@ func _go() -> void:
 		return
 	spells = "spells" in opt
 	cast_tech = float(opt.get("casttech", "1.0"))
+	tap = opt.get("tap", "0") == "1"
 	seed(369)
 	# Timers land most hits, and they run after _process; a tween runs after them. Without it a freeze slips into the next tick and shifts
 	# every other fight's rhythm (the `both` column moved by a third).
@@ -114,6 +116,11 @@ func _go() -> void:
 				pc.caster.mp = pc.caster.max_mp
 			if pc._swing_cd > 0.0 or pc._cast_lock > 0.0 or c.hold > 0.0:
 				continue
+			if c.charging >= 0:   # a staff's hold is full: the spell goes
+				if pc.charged_cast(c.charging):
+					c.casts += 1
+				c.charging = -1
+				continue
 			if not c.how in ["swing", "own"] and not c.held and (c.how != "swing5" or t >= c.casts * 5.0) and _cast(c, t) or c.how in ["cast", "free"]:
 				continue
 			if play == "charge" and c.held:
@@ -141,7 +148,7 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	e.set_physics_process(false)
 	var c := {"stage": s, "tier": tier, "p": p, "enemy": e, "elv": lv, "mid": mid, "hp": e.max_hp, "def": e.stats.spirit if p.equipment.weapon.weapon.uses_wisdom() else e.stats.defense,
 		"blow": e.stats.strength * e.dmg_mult, "hold": 0.0, "held": false,
-		"how": "swing", "casts": 0, "dry": -1.0}
+		"how": "swing", "casts": 0, "dry": -1.0, "charging": -1}
 	e.max_hp = POOL
 	e.hp = POOL
 	var pc := PlayerController.new()
@@ -185,6 +192,10 @@ func _cast(c: Dictionary, t: float) -> bool:
 		short = short or pc.caster.mp < pc.caster.cost(s)
 		if pc.caster.can_cast(s) and (best == null or s.mult > best.mult):
 			best = s
+	if best != null and pc.weapon.charges_spells and not tap:   # held into a charged cast (row SP5)
+		c.charging = pc.caster.slots.find(best)
+		c.hold = pc.charge_needed()
+		return true
 	if best != null and pc.cast(best):
 		c.casts += 1
 		return true
