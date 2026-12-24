@@ -29,9 +29,3 @@ func test_each_form_burns_with_its_own_paint() -> void:
 			paints.append(p)
 		m.free()
 	eq(paints.size(), 3, "Cindrel's tail; Flarelock's tail and chimneys")
-
-
-func test_not_offered_yet() -> void:
-	check(not SliceContent.FORM_IDS.has(&"flarelock"), "not a playable form until its tree and traits exist (row F2)")
-	for e: EvolutionDef in SliceContent.evolutions():
-		check(e.to_form != &"flarelock", "no branch leads to it (row F4)")

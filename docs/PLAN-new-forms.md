@@ -144,7 +144,7 @@ A new form is missed wherever a list is typed out. Prefer `SliceContent.FORM_IDS
 - **Looks:** `ModelLibrary` (`IDS`, a rig function, `WEAPON_SCALE`), `build_creatures.py`, `hitbox_audit.gd`, `anim_sheet.gd`, `model_sheet.gd`, `coat_sheet.gd`.
 - **Balance tools:** `build_stages.gd`, `build_table.gd`, `build_dump.gd`, `power_table.gd`, `fault_ceiling`.
 - **Tests:** `test_step399` (Pyrefang and Magmaul still split every family; Flarelock shares), `test_evolution`, `test_step350`, `test_step8`, `test_compendium`.
-- **The evolution film:** step 502 (`claude/evolution-cinematics`, in work now) films one scene per evolution. Each new form needs its own; F4 starts after it merges.
+- **The evolution film:** one scene per form (GDD 21 "The evolution films"); Flarelock's is `EvolutionBattery`. Ashveil needs its own in A4, and a name in `EvolutionSequence.film_of` and `seconds`.
 
 Saves need no new field: `form_id`, trees, traits and ascendancy are already kept by form id. An evolved save has no way back to Cindrel, so "no re-pick"
 needs no code, only a test.
@@ -155,9 +155,9 @@ needs no code, only a test.
 |---|---|---|---|---|---|
 | F0 | **Measure:** when a guns-only Cindrel reaches 300 tech against a blade player; Cast tech at Lv 15 for a caster; gun builds on today's two forms as the baseline | `balance-pass` | report only | - | gun gate **done** (section 3); the caster's waits for the staff (SP5), the baseline for F5 |
 | F1 | **Owner picks** Flarelock's notables and numbers, then the **engine pieces** of section 5 (not Ashveil's) | `item-economy` | unit + `--smoke` | F0 | **done** (step 527) |
-| F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | **done** (step 529); the Compendium lists come with F4 |
+| F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | **done** (step 529) |
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
-| F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | open |
+| F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | **done** (step 530) |
 | F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |
 | SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | done: step 509 |
 | SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |

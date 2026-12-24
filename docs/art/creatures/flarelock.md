@@ -5,7 +5,7 @@
 **Concept:** Cindrel grown into a grim, patient gunner whose body is a battery: slag chimneys on its shoulders vent the heat, and its tail is a
 powder keg with the flame as the fuse. The owner's pick, "B Cannoneer", from [three looks](../concepts/flarelock_takes.jpg) (step 503).
 
-**Status:** the body is in the game's files, but nobody can become it yet (rows F1, F2 and F4 of `docs/PLAN-new-forms.md`).
+**Status:** in the game since step 530: Cindrel's third evolution. Its balance pass (row F5 of `docs/PLAN-new-forms.md`) is next.
 
 **Original work:** sculpted and painted from nothing by our own scripts, as Cindrel.
 

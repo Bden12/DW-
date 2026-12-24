@@ -11,7 +11,7 @@ func test_every_form_names_its_archetype_and_playstyle() -> void:
 
 
 func test_tree_preview_is_read_only_and_complete() -> void:
-	for id in [&"pyrefang", &"magmaul"]:
+	for id in [&"pyrefang", &"magmaul", &"flarelock"]:
 		var tree := PassiveTrees.for_form(id)
 		var rows := GameMenus.tree_preview_entries(tree)
 		eq(rows.size(), tree.nodes.size(), "%s: every node is on the map" % id)

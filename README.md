@@ -82,7 +82,7 @@ All names, creatures, places and assets in this project are original.
 
 ![Lily pools on a Gloamfen jump course](docs/screenshots/s141-after-lily-pools.png)
 
-**Evolution.** Cindrel (the white and black fox) evolves permanently into **Pyrefang** (Lv 15, Slash tech 300, clear the Spire) or **Magmaul** (Lv 15, Blunt tech 300, STR 120, clear the Spire in under 20:00; its specialty becomes Blunt). Choosing one closes the other for good, and plays a short film of the change (press twice to skip). Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
+**Evolution.** Cindrel (the white and black fox) evolves permanently into **Pyrefang** (Lv 15, 300 tech in any weapon type, clear the Spire; quick weapons), **Magmaul** (Lv 15, 300 tech in any weapon type, STR 120, clear the Spire in under 20:00; heavy weapons) or **Flarelock** (Lv 15, 150 Shot or Blast tech, clear the Spire; guns). Choosing one closes the others for good, and plays a short film of the change (press twice to skip). Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
 
 **Prime weapons and the Forge.** Prime weapons are rare drops (0.5%). Your first Leviathan clear always gives a Prime Longblade. At the Forge, feed it spare weapons to raise it +1 to +10 (+6% ATK a level; a Spire Core at +3, +6, +8, +10). At +3, +6 and +10 it unlocks effects, e.g. every 4th swing of a Prime Longblade releases a slash wave. The Forge also has a Sapstones page (see the Gate Siege).
 

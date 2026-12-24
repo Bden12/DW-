@@ -720,7 +720,7 @@ static func _chest_entry(c: Dictionary) -> Dictionary:
 
 # --- Trees, traits and ascendancy (step 176) ---------------------------------------------------------
 
-const _FORMS := [&"cindrel", &"pyrefang", &"magmaul"]
+const _FORMS := SliceContent.FORM_IDS
 
 
 static func build_entries(c: Dictionary) -> Array:
@@ -845,8 +845,10 @@ static func _ascendancy_entry(c: Dictionary) -> Dictionary:
 	for ft in Ascendancy.FEATS:
 		feats.append([ft.title, ft.desc, "done" if Ascendancy.feat_done(p, ft) else ""])
 	b += B.h("Feats") + B.table(["Feat", "How", ""], feats)
-	for f in [&"pyrefang", &"magmaul"]:
+	for f in _FORMS:
 		var t := Ascendancy.tree_for(f)
+		if t == null:   # Cindrel has none
+			continue
 		var rows := _big_nodes(t)
 		if not rows.is_empty():
 			rows[-1][1] = "Capstone"
