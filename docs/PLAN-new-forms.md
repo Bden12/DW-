@@ -202,7 +202,7 @@ Adding a weapon's attack to that is not enough: at Nightmare it is worth about +
 `(WIS + share x weapon ATK) x spell multiplier x Cast tech x Focus`
 
 - **Share, as built:** any weapon's ATK once, a staff's or wand's **twice** (`Tuning.SPELL_ATK_SHARE_CAST`; four times until step 528 measured it). ATK is small beside WIS, so "all of it against a quarter" would have made a
-  staff worth only a third more. Twice is about 1.3 times as hard, and the staff's own crit and its charged casts add the rest.
+  staff worth only a third more. Twice makes them 1.2 (early) to 1.3 times (Nightmare) as hard, and the staff's own crit and its charged casts add the rest.
 - **Multiplier:** for spells alone to match the weapon column on endless MP with a staff in hand, they need on average x3.6 at the Spire, x3.4 at Gloamfen, x3.0 at the Aetherworks,
   x2.9 at Skyreach, x4.2 at Hard, x3.9 at Very Hard and x4.0 at Nightmare (worked out from the table, not played). It stays within 2.9 to 4.2, so one number per spell fits the whole game, with
   staff swings, crit and perks making up the rest. Start at Ember Bolt x2.0, Flare Burst x3.4, and let SP2 measure.
@@ -248,7 +248,7 @@ changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` pri
 
 **The staff, as built (step 528):** a broken ring round a floating crystal, called **Staff**, Mythic **Hollow Moon** (the owner's picks). A caster build with it, swinging and casting, against the same form's weapon build:
 Pyrefang 78% entering Gloamfen, 88% at the Skyreach, 79% at Nightmare; Magmaul 82% at Nightmare. The target is 60-80%, so it sits at the top of it and a little over at the Skyreach, an estimated stage. Ashveil (row A2) has to add
-about a third from its own body and tree. Holding for a charged spell and tapping spells come out about level on one target; holding costs half the MP for the same damage and wins on groups.
+about a third from its own body and tree. Holding for a charged spell and tapping spells come out about level on one target; a charged spell does 1.8 times the damage for one spell's MP and reaches further, so holding is thriftier; groups are not measured.
 
 **The staff's hold**
 - Let go of a full charge and it casts your **first** spell charged. Press the second spell's button while holding and it casts the **second** one charged.
@@ -259,8 +259,8 @@ about a third from its own body and tree. Holding for a charged spell and tappin
 - **known** families: saves, lookups, model and move sets, bag sort, Fault codes;
 - **obtainable** families: drops, the arms dealer, forge stock, build targets and the Compendium.
 
-**Built (step 517):** `SliceContent.known_families()` and `families()`, with `HELD_BACK = ["Staff"]` (SP6 adds the wand). The Staff has plain starting numbers and no moves, model or sounds of its own yet.
-Its blows already use WIS against SPI and train Cast. First reading with `power_table.gd -- spells weapon=Staff`: a caster build that swings and casts does about 7,900 a second at Nightmare, against 7,025
+**Built (step 517):** `SliceContent.known_families()` and `families()`, with `HELD_BACK = ["Staff"]` (SP6 adds the wand). The Staff got its moves, model, sounds and final numbers in step 528.
+Its blows already use WIS against SPI and train Cast. The first reading (step 517, before step 528's numbers): a caster build that swings and casts does about 7,900 a second at Nightmare, against 7,025
 for Pyrefang's crit build with a Longblade.
 
 Until A4 the launch option **`--held-weapons`** (`ShardFall.exe --held-weapons`) makes them obtainable, so the owner can play the staff after SP5. What you find stays in the save without it. "Held back" means until that release, not per character: from A4 on any Cindrel can find a staff
@@ -284,6 +284,6 @@ Cast was never a weapon, so much of the code leaves it out or loops "up to Cast"
 |---|---|---|
 | 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | **Decided (24 Dec 2026): under half of the weapon alone,** as in section 9's targets. **Casting must not cost you damage:** built in step 512 for a caster build. One cast in 5 s costs a weapon build nothing measurable; casting nonstop costs it up to 12% |
 | 2 | The numbers in sections 9 and 10 | Starting values until SP2 and A5 measure them |
-| 3 | Names and looks of the staff and wand | Shown before SP5 and SP6 build a model |
+| 3 | Names and looks of the staff and wand | Staff **decided (24 Dec 2026):** the broken halo, "Staff", Mythic "Hollow Moon". The wand is shown before SP6 builds a model |
 
 **Prompt for any SP row:** `Use lean-session and session-sync. Build row SP<n> of docs/PLAN-new-forms.md: read sections 9 to 11 for it and the skill the row names. Claim the next free step. Finish with verify-and-ship; subject "Step N: ... (plan row SP<n>)".`
