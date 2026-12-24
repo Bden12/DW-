@@ -415,6 +415,18 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.combo = [1.0, 1.15, 1.8]
 			w.swing_time = 0.5
 			w.hitstop = 0.08
+		# --- Cast: a blow swung with WIS against SPI; it feeds your spells (Tuning.SPELL_ATK_SHARE_CAST). Held back (HELD_BACK).
+		"Staff":   # step 517: starting numbers; row SP5 gives it moves, a model and its hold, and tunes these
+			w.crit_chance = 0.05
+			w.crit_mult = 1.6
+			w.type = Enums.WeaponType.CAST
+			w.mythic_name = "Staff"
+			w.atk_mod = 1.2
+			w.reach = 3.2
+			w.arc_degrees = 160.0
+			w.combo = [1.0, 1.1, 1.6]
+			w.swing_time = 0.5
+			w.hitstop = 0.06
 	# Step 150 (GDD 22): every family's default status, one table in Tuning.
 	if Tuning.FAMILY_STATUS.has(family):
 		var fs: Array = Tuning.FAMILY_STATUS[family]
@@ -424,10 +436,27 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 	return w
 
 
+## The weapon families every player can get. What the game GIVES (drops, shops, caches, the Compendium) asks `families()`; what it must
+## RECOGNISE (saves, sorting, components, Fault codes) asks `known_families()`.
 const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "Lance",
 	"Double-Head Axe", "Honed Axe", "Thin Axe", "Warhammer", "Mace", "Flail",
 	"Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner",
 	"Gauntlets", "Talons", "Breakers"]
+
+## Step 517 (docs/PLAN-new-forms.md section 10): families the game knows but doesn't give out yet, until Ashveil opens (row A4 moves them into
+## FAMILIES). Starting the game with HELD_OPTION gives them out now, for the owner's playtests; what you find stays in the save without it.
+const HELD_BACK := ["Staff"]
+const HELD_OPTION := "--held-weapons"
+static var held_open: bool = HELD_OPTION in OS.get_cmdline_args() or HELD_OPTION in OS.get_cmdline_user_args()
+
+
+static func families() -> Array:
+	return known_families() if held_open else FAMILIES
+
+
+static func known_families() -> Array:
+	return FAMILIES + HELD_BACK
+
 
 ## One upgrade component per weapon family (GDD 04). A new family needs an entry here
 ## (a unit test checks every family has one).
@@ -439,6 +468,7 @@ const FAMILY_COMPONENT := {
 	"Handcannon": "Cannon Barrels", "Rifle": "Rifled Barrels", "Scattergun": "Scatter Chokes",
 	"Launcher": "Launch Tubes", "Lobber": "Lobber Mortars", "Burner": "Burner Nozzles",
 	"Gauntlets": "Knuckle Plates", "Talons": "Talon Tips", "Breakers": "Breaker Rings",
+	"Staff": "Staff Cores",
 }
 
 
@@ -1042,20 +1072,13 @@ static func make_enemy(kind: String) -> Enemy:
 
 # --- Armor (GDD 06): cores and boards, stats at Alpha ------------------------------
 
-## A "# slot:" line (step 507, docs/PLAN-armor-builds.md section 5) marks where a planned family's entry goes, right under it.
 const ARMOR_FAMILIES := [
 	"Bark Plate", "Tide Mail", "Cinder Coat", "Scout Board", "Sage Board", "Bulwark Board",
-	# slot: Storm Harness
 	"Storm Harness",
-	# slot: Gloam Shroud
 	"Gloam Shroud",
-	# slot: Bloodrust Cage
 	"Bloodrust Cage",
-	# slot: Catalyst Board
 	"Catalyst Board",
-	# slot: Siege Board
 	"Siege Board",
-	# slot: Longsight Board
 	"Longsight Board",
 ]
 ## Step 128: each family's lean (the stats its bonus affixes favour, Tuning.AFFIX_FAMILY_LEAN).
@@ -1063,17 +1086,11 @@ const ARMOR_LEAN := {
 	"Bark Plate": [Enums.Stat.HP, Enums.Stat.DEF], "Tide Mail": [Enums.Stat.MP, Enums.Stat.SPI],
 	"Cinder Coat": [Enums.Stat.STR], "Scout Board": [Enums.Stat.SPD],
 	"Sage Board": [Enums.Stat.MP, Enums.Stat.WIS], "Bulwark Board": [Enums.Stat.HP, Enums.Stat.DEF],
-	# slot: Storm Harness
 	"Storm Harness": [Enums.Stat.STR, Enums.Stat.SPD],
-	# slot: Gloam Shroud
 	"Gloam Shroud": [Enums.Stat.HP, Enums.Stat.SPI],
-	# slot: Bloodrust Cage
 	"Bloodrust Cage": [Enums.Stat.STR],
-	# slot: Catalyst Board
 	"Catalyst Board": [Enums.Stat.SPI, Enums.Stat.WIS],
-	# slot: Siege Board
 	"Siege Board": [Enums.Stat.STR, Enums.Stat.DEF],
-	# slot: Longsight Board
 	"Longsight Board": [Enums.Stat.STR, Enums.Stat.SPD],
 }
 
@@ -1104,29 +1121,23 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 		"Bulwark Board":
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(40, 0, 0, 5, 0, 0, 0)
-		# slot: Storm Harness
 		"Storm Harness":   # step 510: crits
 			a.base = StatBlock.make(0, 0, 4, 6, 10, 0, 4)
 			a.base.resistances[Enums.Element.THUNDER] = 60.0
 			a.bonus = &"crit"
-		# slot: Gloam Shroud
 		"Gloam Shroud":   # step 510: damage over time
 			a.base = StatBlock.make(25, 0, 0, 6, 12, 0, 0)
 			a.base.resistances[Enums.Element.DARK] = 60.0
-		# slot: Bloodrust Cage
 		"Bloodrust Cage":   # step 511: low HP and charged blows; no resistance at all
 			a.base = StatBlock.make(0, 0, 16, 4, 0, 0, 0)
-		# slot: Catalyst Board
 		"Catalyst Board":   # step 510: reactions
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 0, 0, 6, 4, 0)
 			a.bonus = &"status_secs"
-		# slot: Siege Board
 		"Siege Board":   # step 510: charged blows
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 6, 3, 0, 0, 0)
 			a.bonus = &"charge"
-		# slot: Longsight Board
 		"Longsight Board":   # step 511: guns
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 5, 0, 0, 0, 3)

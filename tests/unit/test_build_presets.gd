@@ -8,7 +8,7 @@ func _node_ids(t: PassiveTree) -> Array:
 
 
 func test_every_preset_names_real_nodes() -> void:
-	eq(BuildPresets.all_ids().size(), 15, "five builds for each of three forms")
+	eq(BuildPresets.all_ids().size(), 24, "eight builds for each of three forms")
 	for id in BuildPresets.all_ids():
 		var d := BuildPresets.data(id)
 		var f := BuildPresets.form_of(id)
@@ -47,6 +47,25 @@ func test_trees_are_connected() -> void:
 				near = near or m == t.start_id or held.has(m)
 			check(near, "%s: %s joins the rest" % [id, n])
 		check(t.keystone_owned(p) == &"" or d.tree.size() == 6, "%s: one keystone at most" % id)
+
+
+## Step 519: the armor builds name real families and perks, and wearing them keeps the piece's quality.
+func test_armor_builds_wear_their_armor() -> void:
+	for kind in [&"storm", &"plague", &"executioner"]:
+		var a: Array = BuildPresets.data(BuildPresets.id_of(&"cindrel", kind)).armor
+		eq([SliceContent.armor(a[0][0]).slot, SliceContent.armor(a[1][0]).slot], [ArmorDef.Slot.CORE, ArmorDef.Slot.BOARD], kind)
+		for piece in a:
+			check(ArmorPerks.valid(piece[0], piece[1]), "%s: %s rolls %s" % [kind, piece[0], piece[1]])
+	var p := PlayerProgress.new()
+	p.level = 60
+	var old := GearItem.of_armor(SliceContent.armor("Bark Plate", Enums.Grade.GAMMA), Enums.Rarity.EPIC, 2)
+	old.masterwork = 3
+	p.inventory.add_gear(old)
+	p.equipment.equip(old, p)
+	BuildPresets.wear(p, "Storm Harness", &"live_wire")
+	var now := p.equipment.core
+	eq([now.armor.family, now.perk, now.armor.grade, now.rarity, now.masterwork, now.chip_slots],
+		["Storm Harness", &"live_wire", Enums.Grade.GAMMA, Enums.Rarity.EPIC, 3, 2])
 
 
 func test_none_and_unknown() -> void:

@@ -37,6 +37,7 @@ All names, creatures, places and assets in this project are original.
 - **Job board:** three small repeatable jobs in camp, drawn from what you have already met and beaten.
 - **Coats:** nine colours for your creature, earned from goals and jobs.
 - **Trophies:** choose which beaten boss stands in camp; each region you clear hangs its banner there.
+- **Armor for more builds:** six new armor families after the first Spire clear, for crits, Poison, reactions, guns, charged blows and low HP; see [the patch notes](PATCH-NOTES-armor-builds.md).
 - **Next:** the opening (a falling star, a guide and your first armor), more for the Lantern Deep, quest chapters for the later regions. See the roadmap's "Open now".
 
 ## Running it

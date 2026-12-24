@@ -1829,8 +1829,9 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 			_shot.seen[id] = {"first": true, "full": enemy.hp >= enemy.max_hp - 0.5}
 		pre["shot"] = _shot
 	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + _stack_v * _stack_n)
-	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.strength,
-		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
+	var magic := weapon.uses_wisdom()   # step 517: a staff or wand
+	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.wisdom if magic else stats.strength,
+		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.spirit if magic else enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
 		1.0 if sure_crit else weapon.crit_chance + progress.equipment.crit_bonus() + build.mod(BuildEvents.MOD_CRIT_CHANCE, pre),
@@ -1842,7 +1843,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		if shot_type and Ascended1.shell_guards(enemy as Enemy, true):
 			Ascended1.reflect(enemy as Enemy, self)   # step 311: the shell throws the shot back
 	var gained := progress.tech.add_hit(weapon.type, form.is_specialist(weapon.family),
-		progress.level, enemy.level, result.blocked, progress.mode, INF, TechProgress.speed_factor(weapon))
+		progress.level, enemy.level, result.blocked, progress.mode, INF, TechProgress.speed_factor(weapon), true)
 	_sync_build_rules()
 	var ctx := {"enemy": enemy, "result": result, "charged": _charged_blow}
 	if pre.has("shot"):
@@ -1914,6 +1915,7 @@ static func hit_sound(w: WeaponDef) -> String:
 		Enums.WeaponType.SHOT: return "hit_shot"
 		Enums.WeaponType.BLAST: return "hit_blunt"
 		Enums.WeaponType.FORCE: return "hit_force"
+		Enums.WeaponType.CAST: return "hit_blunt"   # until row SP5 gives the staff its own
 	return "hit_slash"
 
 
@@ -1935,6 +1937,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_combo_idle = 0.0
 	_shots_fired += 1
 	var pull := {"charged": mult > 1.0, "hit": false, "seen": {}}   # before the specials below change mult
+	build.fire(BuildEvents.ATTACK, {"charged": pull.charged})   # step 520: one a pull, so this very shot has the buff
 	var shot: String = moves().shot
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
 	var pellets := weapon.pellets

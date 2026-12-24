@@ -10,9 +10,12 @@ extends RefCounted
 
 const NONE := &"none"
 const ARMS := {
-	&"cindrel": {"crit": "claw", "guard": "hide", "burn": "ember", "tank": "hide", "spell": "spark"},
-	&"pyrefang": {"crit": "fang", "guard": "pelt", "burn": "flame", "tank": "pelt", "spell": "flame"},
-	&"magmaul": {"crit": "quake", "guard": "wall", "burn": "slag", "tank": "slag", "spell": "fist"},
+	&"cindrel": {"crit": "claw", "guard": "hide", "burn": "ember", "tank": "hide", "spell": "spark",
+		"storm": "claw", "plague": "ember", "executioner": "claw"},
+	&"pyrefang": {"crit": "fang", "guard": "pelt", "burn": "flame", "tank": "pelt", "spell": "flame",
+		"storm": "fang", "plague": "flame", "executioner": "fang"},
+	&"magmaul": {"crit": "quake", "guard": "wall", "burn": "slag", "tank": "slag", "spell": "fist",
+		"storm": "quake", "plague": "slag", "executioner": "quake"},
 }
 ## Step 251 (tree rework T3): an "arm" is now a route through the web: a hub, the path it sends toward a neighbour
 ## (3 smalls and a notable) and the keystone that path ends at. Six nodes, the keystone last.
@@ -32,9 +35,11 @@ const ROUTES := {
 		"slag": ["fist_b", "fist_wall_0", "fist_wall_1", "fist_wall_2", "fist_wall_3", "key_0"],
 		"fist": ["fist_a", "fist_quake_0", "fist_quake_1", "fist_quake_2", "fist_quake_3", "key_2"]},
 }
-const KINDS := [&"crit", &"parry", &"burn", &"tank", &"caster"]
+## Step 519: storm, plague and executioner are built round the armor of docs/PLAN-armor-builds.md (`armor` below).
+const KINDS := [&"crit", &"parry", &"burn", &"tank", &"caster", &"storm", &"plague", &"executioner"]
 ## Each build's primary element tree and weapon element chip (the themes: crit = Dark, parry = Thunder, burn = Fire, ...).
-const ELEMENT := {&"crit": "dark", &"parry": "thunder", &"burn": "fire", &"tank": "ground", &"caster": "water"}
+const ELEMENT := {&"crit": "dark", &"parry": "thunder", &"burn": "fire", &"tank": "ground", &"caster": "water",
+	&"storm": "thunder", &"plague": "dark", &"executioner": "ground"}
 ## One-piece builds for ablation (`cindrel_probe_etree`...): what each part is worth alone in the bot's hands.
 const PROBES := [&"probe_etree", &"probe_echip", &"probe_arm", &"probe_chips", &"probe_perk", &"probe_relic2"]
 
@@ -85,6 +90,7 @@ static func _path(form: StringName, arm: String, count: int) -> Array:
 ## Everything a preset holds, as plain data: {tree: [ids], asc: [ids], element: [ids], primary, weapon: [chips],
 ## core: [chips], board: [chips], relic, relic2}; the weapon perk and mastery are picked from the worn weapon family's lists by build kind (`_perk_for`). A chip is [family key, grade] or [&"trigger", grade, id]
 ## or [&"element", grade, "fire"].
+## `armor` (step 519) = [[family, perk], [family, perk]], core then board: the worn pieces become these ([] = whatever is worn).
 static func data(id: StringName) -> Dictionary:
 	var f := form_of(id)
 	if f == &"":
@@ -100,7 +106,7 @@ static func data(id: StringName) -> Dictionary:
 	# 2 + 2 armor chips, all Gamma, one relic in each slot.
 	var d := {"tree": _path(f, arm, 6), "asc": [], "element": ["a1", "b1", "n1", "a2", "b2", "na", "nb", "key"],
 		"primary": StringName("el_" + el), "weapon": [[&"element", 2, el]], "core": [], "board": [],
-		"relic": &"echo_edge", "relic2": &"bloodtithe"}
+		"relic": &"echo_edge", "relic2": &"bloodtithe", "armor": []}
 	var asc_by_form := {}
 	match kind:
 		&"crit":
@@ -132,6 +138,25 @@ static func data(id: StringName) -> Dictionary:
 			d.core = [[&"focus", 2], [&"trigger", 2, "aether_tap"]]
 			d.board = [[&"focus", 2], [&"ward", 2]]
 			d.relic2 = &"charge_siphon"
+		&"storm":   # crits that Shock, and crits on the Shocked that arc on
+			d.weapon += [[&"trigger", 2, "crit_thunder"], [&"keen", 2], [&"keen", 2]]
+			d.core = [[&"ward", 2], [&"trigger", 2, "salvage"]]
+			d.board = [[&"ward", 2], [&"leech", 2]]
+			d.relic2 = &"hunters_lens"
+			d.armor = [["Storm Harness", &"live_wire"], ["Scout Board", &"hit_and_run"]]
+			asc_by_form = {&"pyrefang": ["pb1", "pb2", "pb3"], &"magmaul": ["mb1", "mb2", "mb3"]}
+		&"plague":   # Poison that lasts and spreads
+			d.weapon += [[&"trigger", 2, "crit_dark"], [&"power", 2], [&"keen", 2]]
+			d.core = [[&"ward", 2], [&"trigger", 2, "salvage"]]
+			d.board = [[&"ward", 2], [&"leech", 2]]
+			d.armor = [["Gloam Shroud", &"contagion"], ["Catalyst Board", &"residue"]]
+			asc_by_form = {&"pyrefang": ["pa1", "pa2", "pa3"], &"magmaul": ["mc1", "mc2"]}
+		&"executioner":   # charged blows, paid for in blood
+			d.weapon += [[&"trigger", 2, "crush"], [&"power", 2], [&"leech", 2]]
+			d.core = [[&"ward", 2], [&"trigger", 2, "last_stand"]]
+			d.board = [[&"ward", 2], [&"leech", 2]]
+			d.armor = [["Bloodrust Cage", &"blood_price"], ["Siege Board", &"breaker"]]
+			asc_by_form = {&"pyrefang": ["pb1", "pb2", "pb3"], &"magmaul": ["mb1", "mb2", "mb3"]}
 	d.asc = asc_by_form.get(f, [])
 	if early:   # what a player has when they walk into the Normal Spire: one notable of an arm, a few Beta chips, no element tree
 		d.tree = _path(f, arm, 3)
@@ -159,7 +184,7 @@ static func _perk_for(list: Array, kind: StringName, keep: StringName) -> String
 		var st := int(eff.get("status", 0))
 		var hit := false
 		match kind:
-			&"crit":
+			&"crit", &"storm":
 				hit = trig in ["crit", "finisher"] or st == Enums.Status.BLEED or st == Enums.Status.EXPOSED
 			&"parry":
 				hit = trig in ["parry", "guard"]
@@ -167,6 +192,10 @@ static func _perk_for(list: Array, kind: StringName, keep: StringName) -> String
 				hit = st == Enums.Status.BURN
 			&"tank":
 				hit = eff.get("kind", "") in ["heal", "barrier"] or st == Enums.Status.FORTIFIED
+			&"plague":
+				hit = st == Enums.Status.POISON
+			&"executioner":
+				hit = trig == "charged"
 			&"caster":
 				hit = trig in ["spell_hit", "spell_cast"]
 		if hit:
@@ -196,6 +225,23 @@ static func _probe(f: StringName, kind: StringName, arm: String) -> Dictionary:
 		&"probe_relic2":
 			d.relic2 = &"bloodtithe"
 	return d
+
+
+## Swaps the worn core or board for one of `family` with `perk`, at the same grade, rarity, affixes and masterwork.
+static func wear(p: PlayerProgress, family: String, perk: StringName) -> void:
+	var def := SliceContent.armor(family)
+	var old: GearItem = p.equipment.core if def.slot == ArmorDef.Slot.CORE else p.equipment.board
+	var g := GearItem.of_armor(SliceContent.armor(family, old.armor.grade if old != null else Enums.Grade.ALPHA),
+		old.rarity if old != null else Enums.Rarity.RARE)
+	g.perk = perk
+	if old != null:
+		g.stat_roll = old.stat_roll
+		g.masterwork = old.masterwork
+		g.affixes = old.affixes.duplicate(true)
+		g.set_chip_slots(old.chip_slots)
+		g.chips = old.chips.duplicate()
+	p.inventory.add_gear(g)
+	p.equipment.equip(g, p)
 
 
 static func _chip(c: Array) -> ChipDef:
@@ -236,6 +282,8 @@ static func apply_gear(player: PlayerController, id: StringName) -> void:
 	if d.is_empty() or player.progress == null:
 		return
 	var eq := player.progress.equipment
+	for a in d.get("armor", []):
+		wear(player.progress, a[0], a[1])
 	for slot in [[&"weapon", eq.weapon], [&"core", eq.core], [&"board", eq.board]]:
 		var g: GearItem = slot[1]
 		if g == null:
