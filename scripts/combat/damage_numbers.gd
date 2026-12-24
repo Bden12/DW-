@@ -107,9 +107,11 @@ static func _spawn(who: Combatant, kind: Kind, source: Node) -> Label3D:
 	l.outline_modulate = Color(0.05, 0.03, 0.08, 1.0)   # a near-black rim, readable on any ground
 	l.no_depth_test = true                               # never hidden behind the enemy or a wall
 	l.render_priority = 10
+	l.outline_render_priority = 9                        # the rim goes under the number, and over everything else
 	l.pixel_size = 0.01
-	# Opaque (alpha-cut) text renders reliably on every renderer; it shrinks away instead of fading.
-	l.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	# Never alpha-cut: without a depth test, about half of the numbers then had their rim drawn over them and came out solid
+	# black, whatever the priorities (step 518).
+	l.alpha_cut = Label3D.ALPHA_CUT_DISABLED
 	who.get_parent().add_child(l)
 	var at := who.global_position + Vector3(randf_range(-0.5, 0.5), randf_range(2.0, 2.5), randf_range(-0.3, 0.3))
 	if kind == Kind.HURT:
