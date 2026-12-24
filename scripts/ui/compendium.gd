@@ -48,6 +48,19 @@ static func progress_for_title(save_path: String = SaveService.DEFAULT_PATH) -> 
 
 # --- The player's numbers --------------------------------------------------------------------------
 
+## Step 512: a spell's MP cost, the part of your weapon's ATK it uses, and its hit, before Focus and other bonuses.
+static func spell_cost(c: Dictionary, s: SpellDef) -> float:
+	return roundf((c.form as CreatureFormDef).stats_at(c.level).mp * s.mp_share)
+
+
+static func spell_atk(c: Dictionary) -> float:
+	return float(c.atk) * SpellCaster.atk_share((c.w as WeaponDef).type)
+
+
+static func spell_hit(c: Dictionary, s: SpellDef, spi: float, res: float = 0.0) -> float:
+	return DamageCalc.player_spell(s.mult, (c.stats as StatBlock).wisdom, spell_atk(c), 1.0, (c.p as PlayerProgress).tech.get_tech(Enums.WeaponType.CAST), spi, res)
+
+
 ## Everything the worked examples need, from a PlayerProgress (no node required).
 static func context(p: PlayerProgress) -> Dictionary:
 	var form := SliceContent.form(p.form_id)
@@ -239,7 +252,9 @@ static func stat_example(id: String, c: Dictionary) -> String:
 			lines.append("= %s HP" % B.num(s.hp))
 		"MP":
 			var bolt := SliceContent.spell(&"ember_bolt")
-			lines.append("%s MP lets you cast %s %d times (%s MP each)." % [B.num(s.mp), bolt.display_name, floori(s.mp / bolt.mp_cost), B.num(bolt.mp_cost)])
+			var cost := spell_cost(c, bolt)
+			lines.append("%s MP lets you cast %s %d times (%s MP each)." % [B.num(s.mp), bolt.display_name, floori(s.mp / cost), B.num(cost)])
+			lines.append("Landing weapon hits gives back about %.1f MP a second." % ((c.form as CreatureFormDef).stats_at(c.level).mp * Tuning.MP_PER_HIT_SEC))
 			lines.append("Refill: %s MP per second after %s unhurt." % ["%.1f" % (s.mp * Tuning.MP_REGEN_PER_SEC), B.secs(Tuning.MP_REGEN_DELAY)])
 		"STR":
 			var without := DamageCalc.physical(c.atk, 0.0, c.tech, w.damage_scale, e.def, 0.0)
@@ -257,10 +272,10 @@ static func stat_example(id: String, c: Dictionary) -> String:
 			var bolt := SliceContent.spell(&"ember_bolt")
 			var mend := SliceContent.spell(&"minor_mend")
 			var cast_tech: float = (c.p as PlayerProgress).tech.get_tech(Enums.WeaponType.CAST)
-			var dmg := DamageCalc.spell(bolt.power, s.wisdom, cast_tech, e.spi, e.res[bolt.element])
-			lines.append("%s: (power %s + WIS %s) × cast tech %s × Spirit %s = %s vs %s" % [bolt.display_name, B.num(bolt.power), B.num(s.wisdom),
+			var dmg := spell_hit(c, bolt, e.spi, e.res[bolt.element])
+			lines.append("%s: (WIS %s + weapon %s) × power %s × cast tech %s × Spirit %s = %s vs %s" % [bolt.display_name, B.num(s.wisdom), B.num(spell_atk(c)), B.mult(bolt.mult),
 				B.mult(DamageCalc.tech_mult(cast_tech)), B.mult(DamageCalc.mitigation(e.spi)), B.num(dmg), vs])
-			lines.append("%s heals %s HP." % [mend.display_name, B.num(SpellCaster.heal_amount(mend, s.wisdom, cast_tech))])
+			lines.append("%s heals %s HP." % [mend.display_name, B.num(SpellCaster.heal_amount(mend, s.wisdom, cast_tech, s.hp))])
 		"SPD":
 			var mv := 6.0 * (1.0 + s.speed / 1000.0) * (1.0 + Tuning.archetype_spd(w.family) * Tuning.ARCHETYPE_MOVE_SHARE)
 			lines.append("Run speed 6.0 × (1 + %s/1000) × weapon %s = %.2f m/s" % [B.num(s.speed), B.mult(1.0 + Tuning.archetype_spd(w.family) * Tuning.ARCHETYPE_MOVE_SHARE), mv])
@@ -395,15 +410,15 @@ static func damage_entries(c: Dictionary) -> Array:
 	# 5: spells.
 	var bolt := SliceContent.spell(&"ember_bolt")
 	var cast_tech: float = (c.p as PlayerProgress).tech.get_tech(Enums.WeaponType.CAST)
-	var sb := B.p("Spells skip the weapon steps. They use WIS, cast tech and the target's Spirit, cost MP, and cannot be auto-blocked.")
-	sb += B.formula("(spell power + WIS) × (1 + cast tech / %d) × %d / (%d + target SPI) × element" % [int(Tuning.TECH_DIVISOR), int(Tuning.DEF_K), int(Tuning.DEF_K)])
+	var sb := B.p("Spells use your WIS and your weapon's ATK, cast tech and the target's Spirit. They cannot be auto-blocked. They cost a share of your form's own MP, so the price grows with your level and MP on gear buys more casts.")
+	sb += B.formula("(WIS + weapon ATK) × spell power × (1 + cast tech / %d) × %d / (%d + target SPI) × element" % [int(Tuning.TECH_DIVISOR), int(Tuning.DEF_K), int(Tuning.DEF_K)])
 	var rows := []
 	for sid in (c.form as CreatureFormDef).spells:
 		var sp := SliceContent.spell(sid)
-		rows.append([sp.display_name, B.num(sp.power), B.num(sp.mp_cost), B.secs(sp.cast_time), B.num(DamageCalc.spell(sp.power, s.wisdom, cast_tech, e.spi, 0.0)) if sp.shape != SpellDef.Shape.HEAL else "heals %s" % B.num(SpellCaster.heal_amount(sp, s.wisdom, cast_tech))])
+		rows.append([sp.display_name, B.mult(sp.mult) if sp.mult > 0.0 else "-", B.num(spell_cost(c, sp)), B.secs(sp.cast_time), B.num(spell_hit(c, sp, e.spi)) if sp.shape != SpellDef.Shape.HEAL else "heals %s" % B.num(SpellCaster.heal_amount(sp, s.wisdom, cast_tech, s.hp))])
 	sb += B.table(["Spell", "Power", "MP", "Cast", "Your hit vs " + vs], rows)
-	sb += B.example(["%s: (%s + %s) × %s × %s = %s." % [bolt.display_name, B.num(bolt.power), B.num(s.wisdom), B.mult(DamageCalc.tech_mult(cast_tech)), B.mult(DamageCalc.mitigation(e.spi)),
-		B.num(DamageCalc.spell(bolt.power, s.wisdom, cast_tech, e.spi, 0.0))]])
+	sb += B.example(["%s: (%s + %s) × %s × %s × %s = %s." % [bolt.display_name, B.num(s.wisdom), B.num(spell_atk(c)), B.mult(bolt.mult), B.mult(DamageCalc.tech_mult(cast_tech)), B.mult(DamageCalc.mitigation(e.spi)),
+		B.num(spell_hit(c, bolt, e.spi))]])
 	out.append(entry("Spells", "cast", sb, "MAGIC"))
 	return out
 

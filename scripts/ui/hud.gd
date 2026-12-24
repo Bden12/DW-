@@ -945,14 +945,14 @@ func _update_loadout() -> void:
 		_tech_text.text = "%s %s  ·  mastered" % [Enums.WEAPON_TYPE_NAMES[wt].to_upper(), p.tech.display(wt)]
 	var spell := player.caster.active()
 	if spell:
-		var can := player.caster.mp >= spell.mp_cost
-		_spell.text = "%s  ·  %d MP" % [spell.display_name, spell.mp_cost]
+		var can := player.caster.mp >= player.caster.cost(spell)
+		_spell.text = "%s  ·  %d MP" % [spell.display_name, roundi(player.caster.cost(spell))]
 		_spell.add_theme_color_override("font_color", UiStyle.TEXT if can else UiStyle.FAINT)
 		_spell_icon.set_look("spell", UiStyle.MP if can else UiStyle.FAINT)
 	else:
 		_spell.text = "No spell"
 	_layout_relics()
-	_fade_names(spell == null or player.caster.mp >= spell.mp_cost)
+	_fade_names(spell == null or player.caster.mp >= player.caster.cost(spell))
 	_gold.text = str(p.gold)
 	_shards.text = str(p.shards_carried) if p.shards_banked == 0 else "%d  (+%d banked)" % [p.shards_carried, p.shards_banked]
 

@@ -346,7 +346,7 @@ func recompute_stats(refill: bool = false) -> void:
 	level = progress.level
 	set_stats(progress.equipment.total_stats(form.stats_at(progress.level), PassiveTree.stat_pct(progress)), refill)
 	stats.defense *= 1.0 + _buff_amount(&"guard")   # Guard Up (step 155)
-	caster.set_max_mp(stats.mp, refill)
+	caster.set_max_mp(stats.mp, refill, form.stats_at(progress.level).mp)
 	refresh_spells()
 	_sync_chip_rules()
 
@@ -1886,6 +1886,8 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		ImpactFx.burst(get_parent(), enemy.global_position + Vector3(0, 0.9 * enemy.scale.y, 0) - to.normalized() * 0.35,
 			to, Color(1.0, 0.95, 0.75) if not result.blocked else Color(0.6, 0.8, 1.0), 9 if result.crit else 6)
 	_killed = _killed or enemy.is_dead()
+	if not result.blocked:
+		caster.on_weapon_hit()   # step 512
 	var leech := progress.equipment.leech()
 	if leech > 0.0 and result.damage > 0:
 		hp = minf(hp + result.damage * leech, max_hp)
@@ -2422,21 +2424,22 @@ func cast(s: SpellDef) -> bool:
 		if s and caster.mp < caster.cost(s):
 			notify.emit("Not enough MP for %s" % s.display_name)
 		return false
-	_cast_lock = s.cast_time
+	var secs := cast_secs(s)
+	_cast_lock = secs
 	_spells_cast += 1
 	build.fire(BuildEvents.SPELL_CAST, {"spell": s})
 	if _perk(&"arcane_echo") and _spells_cast % int(ArmorPerks.value(&"arcane_echo")) == 0:
 		caster.mp = minf(caster.mp + caster.cost(s), caster.max_mp)   # Arcane Echo: this one was free
 		popup_text("Echo", Color(0.6, 0.75, 1.0))
 	var boost := 1.0
-	if _perk(&"leyline") and caster.mp + s.mp_cost >= caster.max_mp * ArmorPerks.value(&"leyline", "above"):
+	if _perk(&"leyline") and caster.mp + caster.cost(s) >= caster.max_mp * ArmorPerks.value(&"leyline", "above"):
 		boost += ArmorPerks.value(&"leyline")
 	if _mouse_aim:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			rotation.y = atan2(-m.x, -m.z)
-	animate("cast", s.cast_time)   # the pose runs for the lock, so its contact frame is release_delay
-	var wait := SpellCaster.release_delay(s)
+	animate("cast", secs)   # the pose runs for the lock, so its contact frame is release_delay
+	var wait := SpellCaster.release_delay(s, secs)
 	if s.shape == SpellDef.Shape.HEAL:
 		SpellFx.mend(self, wait)   # the buildup runs to the contact frame; its release flash lands with the heal
 	get_tree().create_timer(wait, false).timeout.connect(_release_spell.bind(s, boost))   # the effect lands on the pose's contact frame
@@ -2452,7 +2455,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 	match s.shape:
 		SpellDef.Shape.HEAL:
 			_cast_sound(s)
-			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech) * (1.0 + progress.equipment.focus()))
+			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech, stats.hp) * (1.0 + progress.equipment.focus()))
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level, false, progress.mode)
 			_show_ring(1.2, s.color)
@@ -2532,14 +2535,26 @@ func _utility_fx(s: SpellDef, at: Vector3 = Vector3.INF) -> void:
 		RewardFx.ring(get_parent(), global_position, s.color, 2.2, 0.6)
 
 
+## Step 512: haste, SPD and a light weapon quicken a cast as they quicken a swing (Numb slows both).
+func cast_secs(s: SpellDef) -> float:
+	return s.cast_time / (1.0 + stats.speed / 2000.0) / attack_speed()
+
+
+## Step 512: how much of the held weapon's ATK your spells use. A casting weapon gives them far more.
+func spell_atk_share() -> float:
+	return SpellCaster.atk_share(weapon.type) if weapon else 0.0
+
+
 func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false) -> void:
-	var expected := DamageCalc.spell(s.power, stats.wisdom,
+	var expected := DamageCalc.player_spell(s.mult, stats.wisdom, weapon_item.shown_atk() if weapon_item else 0.0, spell_atk_share(),
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost \
 		* (1.0 + progress.equipment.focus()) * maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": enemy}))
-	# Step 241 (Hunter's Flame): with spell_crit, spells roll your weapon's crit chance and fire CRIT.
+	# Crit from gear counts for spells (step 512). Hunter's Flame (step 241) adds the weapon's and the tree's own, and fires CRIT.
 	var spell_crit := build.locked(BuildEvents.MOD_SPELL_CRIT)
-	var result := DamageCalc.roll(rng, expected, false, 0.0, 0.0,
-		weapon.crit_chance + progress.equipment.crit_bonus() + build.mod(BuildEvents.MOD_CRIT_CHANCE, {"enemy": enemy}) if spell_crit and weapon else Tuning.CRIT_CHANCE_BASE)
+	var crit := Tuning.CRIT_CHANCE_BASE + progress.equipment.crit_bonus()
+	if spell_crit and weapon:
+		crit = weapon.crit_chance + progress.equipment.crit_bonus() + build.mod(BuildEvents.MOD_CRIT_CHANCE, {"enemy": enemy})
+	var result := DamageCalc.roll(rng, expected, false, 0.0, 0.0, crit)
 	if s.shape == SpellDef.Shape.PROJECTILE:   # a burst already drew its own impact at the centre
 		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
