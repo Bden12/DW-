@@ -198,8 +198,8 @@ func _score(relic: RelicDef, rule: Dictionary) -> void:
 				sus += v * ev * 100.0
 			"next_hit":   # step 507: at most one stronger blow per event; a sure crit is worth ~50% of the ones that wouldn't crit
 				off += (v + (0.5 * (1.0 - crit) if eff.get("crit", false) else 0.0)) * minf(ev, rate) / rate * 100.0
-			"next_shot":   # step 527: a sure crit, at most once a cooldown
-				off += 0.5 * (1.0 - crit) * minf(ev, 1.0 / maxf(float(eff.get("cd", 0.0)), 0.1)) / rate * 100.0
+			"crit_window":   # step 534: sure crits for `secs`, at most once a cooldown
+				off += 0.5 * (1.0 - crit) * secs * minf(ev, 1.0 / maxf(float(eff.get("cd", 0.0)), 0.1)) * 100.0
 			"focus":   # step 527: built up half the time
 				off += v * int(eff.get("max", 5)) * 0.5 * 100.0
 			"mp":

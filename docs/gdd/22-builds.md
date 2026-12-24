@@ -82,8 +82,8 @@ on this enemy), `shot_full_hp` (the enemy was at full health when the shot reach
 shrapnel) are not part of it.
 **Added in step 527** (Flarelock's pieces, `docs/PLAN-new-forms.md` row F1; nothing uses them yet). Trigger: `aim_end` (you let go of Aim with a gun). Conditions: `aiming` (you are aiming a gun now), `aimed` (this shot was
 fired while aiming, wherever you look when it lands); a lens is not a gun. Modifier: `blast_width` (a share of a gun's blast radius, ring on the ground included, and of any `nova` marked `"blast": true`). Effects: `focus` (+v on
-your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `next_shot` (the next pull of the trigger within `secs` is a sure crit for all its pellets, then not for `cd` seconds;
-the pause starts when it is fired, and rounds already in the air don't use it up). A gate can ask for tech in any one of several types (`EvolutionRequirement.Kind.TECH_ANY`).
+your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `crit_window` (step 534; it was `next_shot`, one shot only: every pull of the trigger within `secs` is a sure crit for all its pellets;
+the window can open again `cd` seconds after the first shot fired in it, and an unused one costs no pause). A gate can ask for tech in any one of several types (`EvolutionRequirement.Kind.TECH_ANY`).
 **Guns fire `attack` (step 520, the owner's call).** One a pull of the trigger, hit or miss, charged or not. Until then only melee blows did, so the Handcannon's Quick Draw, the Rifle's Overwatch and Pyrefang's
 Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measured on a strong Hard-start Pyrefang that owns Apex Hunter: Handcannon +12%, Rifle +9%, Scattergun +10%, Launcher +14% damage.
 **"Charged" means that blow only (fixed in step 511).** Until then the mark stayed on after your first charged blow, so every piece that says "charged blows" worked on every blow.
@@ -183,8 +183,25 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
 - **Signature traits** (always on, earlier forms' too): Cindrel *Smouldering hide* (every 4th hit Burns), Pyrefang *Fang-fire* (crits add 2 s to a Burn already on the enemy: new effect `extend_status`), Magmaul *Slagbound will* (each stun builds a Fortified stack: new trigger `stun`, fired by **weapon** stuns only, not parries, reactions or bursts; `buff_self` takes `add_stack`).
 - **Minor traits** (`FormTraits`, save `minor_traits`: form -> id): 3 per evolved form, one picked at the shrine, permanent. Pyrefang: Keen nose, Cinder pelt, Hunter's rest. Magmaul: Slag plate, Tremor, Molten calm. Compendium > More > "Form traits and ascendancy".
 - **Flarelock** (content step 529, evolvable since step 530; full tables in `docs/PLAN-new-forms.md`). Tree *Flarelock's battery*: hubs Sight, Powder and Point-blank, each useful to all six guns; keystones Long Watch,
-  Powder Keg, Snap Shot. Signature *Ember Load* (every 5th shot that lands bursts for half its damage and Burns). Minor traits: Last Cartridge, Soot Cloak, Marker Round. Ascendancy *Pyre Marshal*: aim, powder, nerve, capstone
+  Powder Keg, Snap Shot. Signature *Ember Load* (every 5th shot that lands bursts for all its damage and Burns). Minor traits: Last Cartridge, Soot Cloak, Marker Round. Ascendancy *Pyre Marshal*: aim, powder, nerve, capstone
   Rolling barrage. "Every Nth shot" and bursts go by the shot (`shot_hit`, `nova` with `"whole_shot": true`), so a gun with many pellets is neither favoured nor cheated.
+  Powder Keg alone goes by the killing hit (step 534).
+- **Flarelock's balance pass (step 534, plan row F5).** Tool: `tools/gun_table.gd` (guns near, far, aimed, let go, against groups that die; `pieces` = each node alone). Damage a second, Hard start, expected kit;
+  a Pyrefang's Longblade does 4,602 near and 3,492 against a group, a Magmaul's charged axe 3,098 and 5,913. Pyrefang with the same gun / Flarelock:
+
+  | Gun | near (Sight, aimed) | far (Sight, aimed) | group (Powder, aimed) |
+  |---|---|---|---|
+  | Handcannon | 3,208 / 4,339 | 2,265 / 2,985 | 5,031 / 7,508 |
+  | Rifle | 2,574 / 4,593 | 2,006 / 3,342 | 2,940 / 5,461 |
+  | Scattergun | 7,924 / 12,430 | 4,269 / 6,599 | 9,795 / 16,358 |
+  | Launcher | 1,891 / 2,900 | 1,798 / 2,600 | 6,075 / 7,205 |
+  | Lobber | 1,547 / 2,089 | 1,518 / 2,006 | 4,633 / 5,784 |
+  | Burner | 6,331 / 10,642 | 6,432 / 10,755 | 9,909 / 19,308 |
+
+  Changed: **Snap Shot** from one sure crit and -15% to a 2 s window and -10% (alone it cost damage; now its kit is the best one for shooting on the move). **Powder Keg** from the whole shot's damage to the killing hit's (a Scattergun
+  did 35,195 against a group, 73,257 charged). **Ember Load** from half the shot's damage to all of it (in the Aetherworks and Skyreach, Pyrefang was the better gunner). **Called shot** became **Bore sight**, +10% crit chance when aimed (its +25% after
+  a crit did nothing beside the Rifle's own mastery perk, and a Handcannon perk has the old name). Long Watch is worth +26% on one enemy and stays. Bot, Hard Spire, never aiming: 438 and 478 s, Pyrefang 411 s; boss 32 s for both.
+  **Still open, for every form:** the Scattergun and Burner do 2-4 times what the other guns do, and a strong Prime Launcher or Handcannon kit does 4-7 times a thin one's (target 3).
 - The trigger count is now 14 (`stun`).
 - **Radial map (step 255, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,

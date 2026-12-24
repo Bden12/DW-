@@ -85,7 +85,7 @@ func test_gate() -> void:
 		p.tech.values[t] = 149.0
 
 
-## Same bargain for a many-pelleted gun as for a rifle: the burst is half of what the shot can do.
+## Same bargain for a many-pelleted gun as for a rifle: the burst is what the whole shot can do (step 534; half of it before).
 func test_ember_load_is_every_fifth_shot_and_sized_by_the_shot() -> void:
 	for fam in ["Rifle", "Scattergun"]:
 		var pc := _player(fam, [], [FormTraits.signature(&"flarelock").rule])
@@ -99,7 +99,7 @@ func test_ember_load_is_every_fifth_shot_and_sized_by_the_shot() -> void:
 		near(by.hp, by.max_hp, 0.01, "%s: four shots, nothing yet" % fam)
 		_pull(pc, [e], pellets)
 		var burst: float = by.max_hp - by.hp
-		near(burst, float(last.d) * pellets * 0.5, float(last.d) * pellets * 0.05 + 1.5, "%s: half of the whole shot" % fam)
+		near(burst, float(last.d) * pellets, float(last.d) * pellets * 0.05 + 1.5, "%s: the whole shot" % fam)
 		check(by.statuses.has(St.BURN), "%s: and Burns" % fam)
 		free_owned()
 
@@ -149,14 +149,34 @@ func test_powder_keg_bursts_once_and_does_not_chain() -> void:
 	near(far.hp, far.max_hp, 0.01, "what the burst kills does not burst")
 
 
+## Step 534: with all five pellets in it, one kill took the whole group along (3-5 times any other kit's damage).
+func test_powder_keg_is_one_pellet_strong() -> void:
+	var pc := _player("Scattergun", ["key_1"])
+	var e := _enemy(pc, 1.5, 1.0)
+	var by := _enemy(pc, 3.0)
+	var killed := {"d": 0.0}
+	pc.build.fired.connect(func(t, c): if t == BuildEvents.KILL: killed.d = float(c.result.damage))
+	_pull(pc, [e])
+	check(e.is_dead() and killed.d > 0.0, "killed")
+	near(by.max_hp - by.hp, killed.d, killed.d * 0.05 + 1.5, "the burst is the killing hit's")
+
+
 func test_snap_shot_makes_aimed_shots_weaker() -> void:
 	var pc := _player("Handcannon", ["key_2"])
 	var e := _enemy(pc)
-	near(_share(pc, e, true), -0.15)
+	near(_share(pc, e, true), -0.10)
 	near(_share(pc, e, false), 0.0)
 	pc._aim_on = true
 	pc._update_aim(0.016)
-	check(pc._take_next_shot(), "ready on letting go")
+	check(pc._take_window_shot(), "ready on letting go")
+
+
+func test_bore_sight_is_for_aimed_shots() -> void:
+	var pc := _player("Rifle")
+	var e := _enemy(pc)
+	pc.build.add_rule(Ascendancy.tree_for(&"flarelock").nodes[&"fa2"].rule)
+	var chance := func(aimed: bool) -> float: return pc.build.mod(BuildEvents.MOD_CRIT_CHANCE, {"enemy": e, "shot": {"aimed": aimed, "seen": {}}})
+	near(chance.call(true) - chance.call(false), 0.10, 0.001)
 
 
 func test_chain_reaction_passes_the_burn_on() -> void:

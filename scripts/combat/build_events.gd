@@ -368,9 +368,9 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"next_hit":   # step 507: your next weapon blow within secs is +v and/or a sure crit, then it is used up ("name" shows on it)
 			if p != null:
 				p.ready_next_hit(String(e.get("name", "")), float(e.get("v", 0.0)), bool(e.get("crit", false)), float(e.get("secs", 3.0)))
-		"next_shot":   # step 527: the next pull of a gun's trigger within secs is a sure crit; then not again for cd s
+		"crit_window":   # step 534: every pull of a gun's trigger within secs is a sure crit; not again until cd s after the first
 			if p != null:
-				p.ready_next_shot(float(e.get("secs", 1.0)), float(e.get("cd", 0.0)))
+				p.open_crit_window(float(e.get("secs", 1.0)), float(e.get("cd", 0.0)))
 		"focus":   # step 527: +v on your hits on this enemy, one step a shot, up to max steps; gone when you stop aiming or shoot another
 			var watched: Combatant = BuildEvents.foe(ctx)
 			if p != null and watched != null:

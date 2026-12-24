@@ -12,7 +12,7 @@ Choosing one evolution closes the other two for good; the shrine now says so bef
 ## What it is
 - **Specialty:** Handcannon, Rifle, Scattergun, Launcher, Lobber and Burner (their tech grows twice as fast).
 - **Stats:** as strong as Magmaul, but with the least HP of the three evolutions, and hardly faster than Cindrel. +200 Fire resistance, -50 Water.
-- **Ember Load** (always on): every 5th shot that lands bursts in fire for half its damage and sets what it reaches Burning.
+- **Ember Load** (always on): every 5th shot that lands bursts in fire for all its damage and sets what it reaches Burning.
 - **Pick one:** *Last Cartridge* (a kill fully charges your next shot), *Soot Cloak* (a fifth of the hits you take raise a barrier) or *Marker Round*
   (a quarter of your crits Expose).
 
@@ -22,8 +22,8 @@ Choosing one evolution closes the other two for good; the shrine now says so bef
 | Keystone | What it does | What it costs |
 |---|---|---|
 | **Long Watch** | Aimed shots at the same enemy hit 6% harder each, up to 30% | You take 18% more damage while aiming |
-| **Powder Keg** | Enemies you kill with a gun burst in fire for the damage of the shot | -10% max HP |
-| **Snap Shot** | Your first shot after letting go of Aim is a sure crit (every 4 s) | Aimed shots hit 15% weaker |
+| **Powder Keg** | Enemies you kill with a gun burst in fire for the damage of the hit that killed them | -10% max HP |
+| **Snap Shot** | For 2 s after you let go of Aim, all your shots are sure crits (every 4 s) | Aimed shots hit 10% weaker |
 
 Its ascendancy is the **Pyre Marshal**, ten nodes for your feats.
 
