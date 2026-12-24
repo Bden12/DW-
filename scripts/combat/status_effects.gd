@@ -210,6 +210,25 @@ func remaining_dot(kind: int) -> float:
 	return total
 
 
+## The strongest stack's damage a second (step 507: Contagion passes it on).
+func top_dps(kind: int) -> float:
+	var best := 0.0
+	if active.has(kind):
+		for d in active[kind].dps:
+			best = maxf(best, float(d))
+	return best
+
+
+## Every status that is hurting this body: status -> its strongest stack's damage a second.
+func dots() -> Dictionary:
+	var out := {}
+	for k in active:
+		var d := top_dps(k)
+		if d > 0.0:
+			out[k] = d
+	return out
+
+
 ## Attack speed multiplier: swings, wind-ups and recoveries take 1 / this as long. Numb slows;
 ## Rallied speeds an enemy's recoveries up (never its tells: see Enemy).
 func attack_speed_mult() -> float:

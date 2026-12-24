@@ -17,7 +17,7 @@ below minimum. Its last two stages are region 2 (the Gloamfen entry fixture vs `
 and the mode-raised floor). Enemy HP or defence changes need nothing more than this while iterating.
 
 **Is a stage right for the build people bring?** (step 369, GDD 22 "Build progression") `$GODOT --headless --fixed-fps 60 --path . --script res://tools/power_table.gd`
-(35 s; `-- form=magmaul`, `kind=tank`, `save=<file> at=skyreach`) prints kill times and blows survived per stage for a thin, expected and strong build.
+(45 s; `-- form=magmaul`, `kind=tank`, `stage=hard` for one stage in seconds, `save=<file> at=skyreach`; `-- spells` = weapon against spells) prints kill times and blows survived per stage for a thin, expected and strong build.
 Start there for "too easy / too hard" after region 1, and judge a change on all three tiers, never on one save. The builds are data in `tools/build_stages.gd`; after editing
 `expected`, run it with `-- write=fixtures` (the later regions' bot starts). Numbers in GDD 09 from before step 369 used the starter kit there: don't compare across.
 
@@ -80,6 +80,9 @@ python3 tools/balance_report.py /tmp/run*.log
 - The bot only plays Cindrel with whatever weapon it picks up; small kits drown in that noise, only full kits show. Judge room/boss targets on `none`.
 
 ## Lessons
+- **Many fights in one world distort each other (step 509).** A hit's freeze sets `Engine.time_scale` for everyone, and `Reactions` paused by the wall clock: `power_table.gd` read builds 1.5-1.9x
+  too weak for 140 steps. A tool like it undoes the freeze after timers (its `_thaw`) and sets `Reactions.clock_override`; prove it by running one cell alone and getting the same number.
+  Bot runs with `--fixed-fps` play faster than the wall clock too, so they probably see too few reactions (not measured).
 - **Regions (step 343):** `balance_run.gd -- --region <key> --at <point>` reports one dungeon or boss (`skyreach`: `sun|moon|star|orrery`;
   `aetherworks`: `dungeon|boss`; no `--at` = the field). The report's `econ` XP is the arrival maths: kill XP is `ENEMY_XP_PER_LEVEL x level x reward_mult`, so
   chain the XP from the last measured level (fixtures and the `--at boss` starts force a level). `boss_hits.gd -- boss=<royal|sovereign>

@@ -48,6 +48,16 @@ static func now() -> float:
 	return clock_override if clock_override >= 0.0 else Time.get_ticks_msec() / 1000.0
 
 
+## Step 507: how far this player's bursts reach, and how long an enemy they made react waits (the Catalyst Board's
+## Volatile and Chain Lab). The burst is hurt and drawn at this one radius.
+static func burst_radius(player: PlayerController) -> float:
+	return Tuning.REACTION_BURST_RADIUS + (player.build.mod(BuildEvents.MOD_BURST_RADIUS) if player.build != null else 0.0)
+
+
+static func react_cd(player: PlayerController) -> float:
+	return Tuning.REACTION_CD * maxf(0.0, 1.0 + (player.build.mod(BuildEvents.MOD_REACT_CD) if player.build != null else 0.0))
+
+
 static func is_big(c: Combatant) -> bool:
 	return c is Enemy and (c as Enemy).boss_rank != ""
 
@@ -85,7 +95,7 @@ static func try(player: PlayerController, target: Combatant, kind: Enums.Status,
 			pair = p
 	target.statuses.active.erase(pair[2])
 	target.statuses.active.erase(pair[3])
-	target.set_meta(&"react_until", now() + Tuning.REACTION_CD)
+	target.set_meta(&"react_until", now() + react_cd(player))
 	var base := hit_damage if hit_damage > 0.0 else player.stats.strength * Tuning.REACTION_STR_BASIS
 	run(player, target, id, base)
 	return true
@@ -115,7 +125,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 			for o in others:
 				if o.statuses.has(S.CHILL):
 					o.statuses.active.erase(S.CHILL)
-					o.set_meta(&"react_until", now() + Tuning.REACTION_CD)
+					o.set_meta(&"react_until", now() + react_cd(player))
 					_hit(player, o, base * float(cfg.mult))
 					_numb(o, player)
 					linked.append(o)
@@ -153,7 +163,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 	var burst := _burst(player, target, id, base * float(cfg.mult), hurt)
 	if inside:
 		ReactionFx.play(target.get_parent(), id, at, linked, target)
-		ReactionFx.burst(target.get_parent(), id, at)
+		ReactionFx.burst(target.get_parent(), id, at, burst_radius(player))
 		Sfx.play("react_burst_" + String(id), at + Vector3(0, 0.6, 0), -1.0, 1.0, true)
 	if player.build != null:   # step 223: Meltdown Cell rides Overload
 		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "result": {}})
@@ -173,13 +183,13 @@ static func _hit(player: PlayerController, who: Combatant, dmg: float) -> bool:
 	return who.is_dead()
 
 
-## Step 285 (R1): the burst. Every enemy within REACTION_BURST_RADIUS the reaction did not already hit takes
+## Step 285 (R1): the burst. Every enemy within REACTION_BURST_RADIUS (burst_radius) the reaction did not already hit takes
 ## REACTION_BURST_SHARE of its damage, and the control part where the reaction has one (Sunder staggers,
 ## Conduct Numbs; a boss takes the damage only). Damage only goes through `receive`: no status is applied
 ## that could react. Returns the enemies it damaged.
 static func _burst(player: PlayerController, target: Combatant, id: StringName, dmg: float, hurt: Array) -> Array:
 	var out: Array = []
-	for o in _near(target, Tuning.REACTION_BURST_RADIUS):
+	for o in _near(target, burst_radius(player)):
 		if o in hurt:
 			continue
 		_hit(player, o, dmg * Tuning.REACTION_BURST_SHARE)

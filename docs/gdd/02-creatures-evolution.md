@@ -72,7 +72,7 @@ Cindrel (Base)
 ```
 The branch decides your weapon group for good: Pyrefang keeps the quick blades, Magmaul keeps the Greatblade and adds every heavy weapon. (Apex gates above are drafts from before step 399.)
 
-**Planned:** two more Advanced forms, **Flarelock** (guns, first) and **Ashveil** (spells): [PLAN-new-forms.md](../PLAN-new-forms.md). Characters that have already evolved are not offered them (owner).
+**Planned:** two more Advanced forms, **Flarelock** (guns, first) and **Ashveil** (spells, with a staff or a wand): [PLAN-new-forms.md](../PLAN-new-forms.md). Characters that have already evolved are not offered them (owner).
 
 ### Slice forms (as built)
 | Form | Stage | Specialty | Spells | Base HP / MP / STR / DEF / SPI / WIS / SPD | Growth per level | Feel |

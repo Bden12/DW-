@@ -267,7 +267,8 @@ Check: `tools/deep_check.gd -- colossus 20` (or `30 nightmare`) plays a trip and
 
 ## Balance pass (step 484)
 Worked out by `tools/deep_table.gd` (`-- fights`, `-- economy`; a minute): the measured builds of `BuildStages` against the Deep's own fights, bosses and seams.
-Seconds are nonstop hitting. **Nobody plays the Deep here**: no bot fights its stops, so this says how big things are, not how a trip feels.
+Seconds are nonstop hitting. **They are from before step 509:** the tool read builds about 1.9 times too weak, so real kill times are about half of those below (Nightmare, depth 12: 4.3 / 2.1 s
+a regular, 72 / 36 s the Warden). Nothing was retuned. Run it again for today's numbers. **Nobody plays the Deep here**: no bot fights its stops, so this says how big things are, not how a trip feels.
 
 **One change: the level floor above Normal.** The modes raise a dungeon's floor by its band's width; the Deep's band is 14-60 only so that Normal can follow you, so
 Nightmare met level 155 at depth 1, **falling** to 115 by depth 21. It now counts a band of 15, as the regions' dungeons do (`Tuning.DEEP_BAND`, `DeepChart.band`).

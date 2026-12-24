@@ -8,6 +8,8 @@ extends SceneTree
 ##       save=<path to a save> at=skyreach   (adds that save as a row at that stage, tier "save")
 ##       (always ends with BOSSES: nonstop seconds to kill every boss on every mode, thin / expected / strong)
 ##       csv=<out.csv>   write=fixtures     (writes tests/fixtures/<region>_entry.json from the expected tier)]
+##       stage=<key>   (that stage alone, a few seconds; no BOSSES page)
+##   ... -- spells [form=pyrefang tier=expected casttech=1.0]   the SPELLS page instead: weapon against spells, stage by stage (see _spells)
 ##
 ## Columns: dps = damage a second after the enemy's defence; regular / elite / boss = seconds to kill the stage's middle
 ## regular, an Elite of it, and the region's boss (nonstop hitting: a person takes longer); blows = plain blows of the
@@ -15,7 +17,10 @@ extends SceneTree
 ## BuildStages.TARGETS.
 ## play=charge: every swing is held into a fully charged blow (press, hold, release), what Magmaul's tree is
 ## built for (its default; the others default to play=swing).
-## Not counted: spells, parries, kill triggers (the enemy never dies), and movement.
+## Seconds are GAME seconds (step 509). A hit freezes the whole game for a moment (hitstop: Engine.time_scale), so fights side by side used to
+## slow each other and everything read 1.5 to 1.9 times too weak. The freeze is now undone before it reaches a tick (_thaw),
+## so a fight reads the same alone or beside twenty others. On the clock a real fight lasts about a tenth longer: its own freezes.
+## Not counted here: spells (their own page), parries, kill triggers (the enemy never dies), and movement.
 
 const SECS := 30.0
 const KINDS := {
@@ -29,10 +34,21 @@ var line := &"pyrefang"
 var kind := &"crit"
 var play := "swing"
 var cells: Array = []
+var spells := false     # the SPELLS page
+var cast_tech := 1.0    # SPELLS: Cast tech as a share of the kit's weapon tech (a guess until row F0 measures a real caster)
 
 
 func _initialize() -> void:
 	_go.call_deferred()
+
+
+func _process(_delta: float) -> bool:
+	_thaw()
+	return false
+
+
+func _thaw(_v: float = 0.0) -> void:
+	Engine.time_scale = 1.0
 
 
 func _go() -> void:
@@ -47,7 +63,12 @@ func _go() -> void:
 		_write_fixtures()
 		quit(0)
 		return
+	spells = "spells" in opt
+	cast_tech = float(opt.get("casttech", "1.0"))
 	seed(369)
+	# Timers land most hits, and they run after _process; a tween runs after them. Without it a freeze slips into the next tick and shifts
+	# every other fight's rhythm (the `both` column moved by a third).
+	create_tween().tween_method(_thaw, 0.0, 1.0, 1.0e6)
 	await process_frame
 	var world := Node3D.new()
 	root.add_child(world)
@@ -57,6 +78,11 @@ func _go() -> void:
 	floor_body.add_child(shape)
 	world.add_child(floor_body)
 	for s in BuildStages.STAGES:
+		if opt.get("stage", String(s.key)) != String(s.key):
+			continue
+		if spells:
+			_add_spells(world, s, StringName(opt.get("tier", "expected")))
+			continue
 		for tier in BuildStages.TIERS:
 			_add(world, s, tier, BuildStages.make(s.key, tier, line, kind))
 	if opt.has("save"):
@@ -70,14 +96,24 @@ func _go() -> void:
 	var t := 0.0
 	while t < SECS:
 		await physics_frame
-		t += 1.0 / Engine.physics_ticks_per_second
+		var step := 1.0 / Engine.physics_ticks_per_second
+		if Engine.time_scale < 1.0:
+			print("FAIL a freeze got through: the fights are slowing each other")
+			quit(1)
+			return
+		t += step
+		Reactions.clock_override = t   # their 3 s pause reads the wall clock, which has nothing to do with these seconds
 		for c in cells:
 			var pc: PlayerController = c.pc
 			pc.global_position = c.at
 			pc.look_at(c.enemy.global_position, Vector3.UP)
 			pc.hp = pc.max_hp
-			c.hold -= 1.0 / Engine.physics_ticks_per_second
-			if pc._swing_cd > 0.0 or c.hold > 0.0:
+			c.hold -= step
+			if c.how == "free":
+				pc.caster.mp = pc.caster.max_mp
+			if pc._swing_cd > 0.0 or pc._cast_lock > 0.0 or c.hold > 0.0:
+				continue
+			if c.how != "swing" and not c.held and _cast(c, t) or c.how in ["cast", "free"]:
 				continue
 			if play == "charge" and c.held:
 				pc.charge_attack()
@@ -85,6 +121,10 @@ func _go() -> void:
 				pc.attack_once()
 				c.hold = pc.charge_needed() if play == "charge" else 0.0
 			c.held = not c.held
+	if spells:
+		_spells()
+		quit(0)
+		return
 	_report(opt.get("csv", ""))
 	quit(0)
 
@@ -99,7 +139,8 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	e.global_position = at
 	e.set_physics_process(false)
 	var c := {"stage": s, "tier": tier, "p": p, "enemy": e, "elv": lv, "mid": mid, "hp": e.max_hp, "def": e.stats.defense,
-		"blow": e.stats.strength * e.dmg_mult, "hold": 0.0, "held": false}
+		"blow": e.stats.strength * e.dmg_mult, "hold": 0.0, "held": false,
+		"how": "swing", "casts": 0, "dry": -1.0}
 	e.max_hp = POOL
 	e.hp = POOL
 	var pc := PlayerController.new()
@@ -116,6 +157,55 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	c.boss_def = b.stats.defense
 	b.free()
 	cells.append(c)
+
+
+## The SPELLS page's four fights for one stage, all in the same tier's kit. The enemy has no resistances, so a kind that likes fire doesn't
+## decide the answer.
+const HOWS := ["swing", "cast", "free", "mix"]
+
+func _add_spells(world: Node3D, s: Dictionary, tier: StringName) -> void:
+	for how in HOWS:
+		var p := BuildStages.make(s.key, tier, line, kind if how == "swing" else &"caster")
+		p.tech.values[Enums.WeaponType.CAST] = float(BuildStages.KITS[s.key][tier].tech) * cast_tech
+		_add(world, s, tier, p)
+		var c: Dictionary = cells[-1]
+		c.how = how
+		c.enemy.stats.resistances.fill(0.0)
+
+
+## Casts the form's strongest damage spell that is ready. False when there is none (`dry` = the first time MP was the reason).
+func _cast(c: Dictionary, t: float) -> bool:
+	var pc: PlayerController = c.pc
+	var best: SpellDef = null
+	var short := false
+	for s: SpellDef in pc.caster.slots:
+		if not s.shape in [SpellDef.Shape.PROJECTILE, SpellDef.Shape.BURST, SpellDef.Shape.CONE]:
+			continue
+		short = short or pc.caster.mp < pc.caster.cost(s)
+		if pc.caster.can_cast(s) and (best == null or s.power > best.power):
+			best = s
+	if best != null and pc.cast(best):
+		c.casts += 1
+		return true
+	if short and c.dry < 0.0:
+		c.dry = t
+	return false
+
+
+## SPELLS (step 509, docs/PLAN-new-forms.md section 9). weapon = the crit build swinging; the rest wear the caster build: spells = only casting,
+## on real MP; free = the same with endless MP; both = casts whenever it can and swings between. One target, standing still, never hitting back.
+func _spells() -> void:
+	print("\nSPELLS  %s line, %s tier, Cast tech x%.2f of the weapon's, %d game seconds a fight" % [line, cells[0].tier, cast_tech, int(SECS)])
+	print("%-16s %3s %7s | %7s %5s | %7s %5s | %7s %5s | %5s %5s %8s  %s" % ["entering", "lv", "weapon", "spells", "", "free", "", "both", "", "WIS", "MP", "MP short", "spells cast"])
+	for i in range(0, cells.size(), HOWS.size()):
+		var row := cells.slice(i, i + HOWS.size())
+		var dps := row.map(func(c): return (POOL - c.enemy.hp) / SECS)
+		var pc: PlayerController = row[1].pc
+		var names := pc.caster.slots.filter(func(s): return s.power > 0.0 and s.shape != SpellDef.Shape.HEAL).map(func(s): return s.display_name)
+		print("%-16s %3d %7d | %7d %4d%% | %7d %4d%% | %7d %4d%% | %5d %5d %8s  %s" % [row[0].stage.name + ("*" if row[0].stage.est else ""), pc.progress.level,
+			dps[0], dps[1], roundi(dps[1] / dps[0] * 100), dps[2], roundi(dps[2] / dps[0] * 100), dps[3], roundi(dps[3] / dps[0] * 100),
+			pc.stats.wisdom, pc.caster.max_mp, "%.0f s" % row[1].dry if row[1].dry >= 0.0 else "never", "%d: %s" % [row[1].casts, " + ".join(names)]])
+	print("* = an estimated stage. % = of the weapon column. MP short = when spells alone first couldn't be paid for")
 
 
 ## The region's middle regular at this level: the median by HP behind its defence.
@@ -158,7 +248,8 @@ func _report(csv: String) -> void:
 		out.append(",".join([c.stage.key, c.tier, c.stage.est, pc.progress.level, c.elv, c.mid, roundi(pc.max_hp), roundi(st.defense),
 			roundi(pc.weapon_item.shown_atk()), roundi(st.strength), roundi(dps), snappedf(x, 0.01), snappedf(reg, 0.01),
 			snappedf(elite, 0.1), roundi(boss), snappedf(blows, 0.1)].map(func(v): return str(v))))
-	_boss_grid()
+	if cells.size() >= BuildStages.STAGES.size() * BuildStages.TIERS.size():
+		_boss_grid()
 	print("* = an estimated stage (no measured arrival yet)\n%d off target" % off)
 	if csv != "":
 		var f := FileAccess.open(csv, FileAccess.WRITE)

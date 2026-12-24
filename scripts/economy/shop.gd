@@ -39,13 +39,15 @@ static func chip_shop(hard_open: bool = false, lab_open: bool = false, sky_chips
 	return s
 
 
-static func armory(hard_open: bool = false) -> Shop:
+## `families`: what this save can find (ArmorPool.open). Past 24 rows the page asks for cores or boards first.
+static func armory(hard_open: bool = false, families: Array = ArmorPool.ORIGINAL) -> Shop:
 	var s := _new(&"armory", "Armory", "Cores take the hits, boards fine-tune you. Every piece has one chip slot.")
 	for g in _grades(hard_open):
-		for fam in SliceContent.ARMOR_FAMILIES:
+		for fam in families:
 			var sample := GearItem.of_armor(SliceContent.armor(fam, g), Enums.Rarity.COMMON, 1)
 			s.entries.append({"name": sample.display_name(), "price": sample.price(), "desc": sample.describe(),
-				"type": "gear", "make": func(): return GearItem.of_armor(SliceContent.armor(fam, g), Enums.Rarity.COMMON, 1)})
+				"type": "gear", "group": "Cores" if sample.armor.slot == ArmorDef.Slot.CORE else "Boards",
+				"make": func(): return GearItem.of_armor(SliceContent.armor(fam, g), Enums.Rarity.COMMON, 1)})
 	return s
 
 
@@ -81,9 +83,9 @@ static func forge_stock() -> Shop:
 ## Step 165 (B10): the Curio Trader. Each visit to camp is a new theme (a status, a weapon type or an armor
 ## family); the stock is Rare+ gear with perks at a premium, one of each (a sold slot stays sold this visit).
 static func curio(p: PlayerProgress) -> Shop:
-	var theme := BuildTargets.curio_theme(p.curio_visit)
+	var theme := BuildTargets.curio_theme(p.curio_visit, p)
 	var s := _new(&"curio", "Curio Trader", "Today's curios: %s. Rare or better, perks and all, at a premium." % theme.name)
-	var stock := BuildTargets.curio_stock(p.curio_visit, mini(BuildTargets.grade_for(p), Tuning.SHOP_TOP_GRADE) as Enums.Grade)
+	var stock := BuildTargets.curio_stock(p.curio_visit, mini(BuildTargets.grade_for(p), Tuning.SHOP_TOP_GRADE) as Enums.Grade, p)
 	for i in stock.size():
 		var g: GearItem = stock[i].item
 		s.entries.append({"name": g.full_name(), "price": stock[i].price, "desc": g.describe(), "type": "gear",
