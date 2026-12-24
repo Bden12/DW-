@@ -72,6 +72,8 @@ Cindrel (Base)
 ```
 The branch decides your weapon group for good: Pyrefang keeps the quick blades, Magmaul keeps the Greatblade and adds every heavy weapon. (Apex gates above are drafts from before step 399.)
 
+**Planned:** two more Advanced forms, **Flarelock** (guns, first) and **Ashveil** (spells): [PLAN-new-forms.md](../PLAN-new-forms.md). Characters that have already evolved are not offered them (owner).
+
 ### Slice forms (as built)
 | Form | Stage | Specialty | Spells | Base HP / MP / STR / DEF / SPI / WIS / SPD | Growth per level | Feel |
 |---|---|---|---|---|---|---|
@@ -84,4 +86,4 @@ The branch decides your weapon group for good: Pyrefang keeps the quick blades, 
 - **When a branch opens** a message says so (once per form). On evolving the body, spells and stats change on the spot and HP/MP refill. Level, tech, gear, shards and records stay.
 - **Pacing in the slice:** one full run takes a Slash player to about Lv 9 and Slash tech 300+, so Pyrefang usually opens on the second run. Magmaul has the same tech gate and also asks for STR 120 (gear, chips or the Shardkeeper) and a Spire clear in under 20 minutes.
 
-Each starter has about 2 Advanced, 4 Apex and 2–3 Mythic forms in the full game, around 36 forms in total.
+Each starter has about 2 Advanced (Cindrel 4, once the two planned forms are built), 4 Apex and 2–3 Mythic forms in the full game, around 36 forms in total.
