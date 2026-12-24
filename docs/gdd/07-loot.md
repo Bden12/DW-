@@ -20,6 +20,7 @@ Rarity sits **on top of** grade. A Beta Longblade can be Common or Legendary. Ra
 - **Rolls (step 204, grind pass):** about 2.5x the old spread with the same middle, so a great roll of a grade is worth
   farming and a great Common can beat a poor Rare. Bonus affixes roll 70–130% of their size (was 80–120%). The item shows
   `Roll 112% (92–118%, top roll)` (top 10% of its range, `Tuning.TOP_ROLL`); old saves keep their rolls.
+- **Special sockets (step 515):** above Epsilon, 20% of Zeta and 35% of Omega gear drops with one socket that strengthens its chip ([06](06-equipment-items.md) Chips).
 - **Affix pool** (examples): +STR / DEF / SPI / WIS / SPD, +element resistance, +crit, +tech gain %, +shard pickup %, +damage vs. variants.
 
 ## Grade of a drop

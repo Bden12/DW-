@@ -557,6 +557,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"prime_points": g.prime_points,
 		"prime_choice": g.prime_choice.duplicate(),   # step 160 (B9)
 		"chip_slots": g.chip_slots,
+		"socket_mods": g.socket_mods.map(func(m): return String(m)),   # step 515
 		"relic": String(g.relic_id),   # step 153 (B5): the slot-1 relic this weapon remembers
 		"chips": chips,
 		"affixes": g.affixes,
@@ -644,6 +645,10 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	var imp := StringName(str(d.get("implicit", "")))
 	g.implicit = imp if Implicits.valid(g, imp) else &""
 	g.set_chip_slots(slots)   # the Overfull has room for a sixth
+	var mods: Array = d.get("socket_mods", [])   # step 515: older saves have none, unknown ids load as plain
+	for i in mini(mods.size(), g.chip_slots):
+		var mod := StringName(str(mods[i]))
+		g.socket_mods[i] = mod if SocketMods.has(mod) else &""
 	var uni := StringName(str(d.get("unique", "")))
 	g.unique = uni if Implicits.valid(g, uni, true) else &""
 	if rarity == Enums.Rarity.MYTHIC and not d.has("unique"):
