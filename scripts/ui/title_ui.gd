@@ -140,7 +140,7 @@ func _ready() -> void:
 	_hints.position = Vector2(800, 838)
 	_hints.size = Vector2(704, 36)
 	_root.add_child(_hints)
-	_version = _label(_root, "VERTICAL SLICE  ·  GODOT 4.3", 14, Color(DIM, 0.55), _font_small)
+	_version = _label(_root, "VERSION %s" % ProjectSettings.get_setting("application/config/version", "?"), 14, Color(DIM, 0.55), _font_small)
 	_version.position = Vector2(MENU_X, 846)
 	_fade = ColorRect.new()
 	_fade.color = Color(0.01, 0.015, 0.025)

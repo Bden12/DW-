@@ -26,6 +26,13 @@ description: Get a machine ready for ShardFall: Godot 4.4.1, Vulkan for screensh
 - Git: if `git` isn't on PATH (e.g. it only came with GitHub Desktop), add its `cmd` folder to PATH; the hooks find it themselves (`.claude/hooks/py.sh`).
 - Hooks need a real Python 3.8+: `python3` on Windows is often the Microsoft Store stub, so `py.sh` tries `python3`, `python` and `py`.
 
+## A Windows build (step 490)
+`tools/sh/export.sh [out dir]` makes `ShardFall-<version>-windows.zip` (about 100 MB, under a minute; the first run also fetches Godot's 1 GB export templates) and checks that every game
+file is in it and loads. Raise `config/version` in `project.godot` (`0.<step>`) first; the title screen shows it. Commit before building, so the read-me names a clean commit.
+- Game code must never read `res://tests` or `res://tools`, or open an imported file (`.png`, `.ogg`, `.glb`) with `FileAccess`: neither is in a build. Use `ResourceLoader.exists` and `load`.
+- To play a bot on the built files: `--export-pack Windows x.zip`, unzip it, add `tests/` and `tools/`, and run the bot with `--path` there. Wine doesn't start in the cloud container.
+- The build shares its save folder with the editor: a new game there replaces the same save.
+
 ## Known traps
 - To import new assets (.glb), run `tools/sh/import.sh` (`--headless --import`, available since Godot 4.4). Import also writes a `.uid` file next to every script: commit them.
 - `bpy` must be imported **before** `bmesh` in any Python script.
