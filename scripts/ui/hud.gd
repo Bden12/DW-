@@ -288,20 +288,21 @@ func _stack_top() -> void:
 
 func _build_vitals() -> void:
 	var plate := TextureRect.new()
+	plate.name = "VitalsShade"
 	var g := GradientTexture2D.new()
 	g.width = 256
 	g.height = 128
 	g.fill = GradientTexture2D.FILL_RADIAL
 	g.fill_from = Vector2(0, 0)
-	g.fill_to = Vector2(1, 1)
+	g.fill_to = Vector2(1, 0)   # clear by the right and bottom edges, not only at the corner: no box to see (step 518)
 	var gr := Gradient.new()
 	gr.set_color(0, Color(UiStyle.INK, 0.66))
 	gr.set_color(1, Color(UiStyle.INK, 0.0))
-	gr.add_point(0.55, Color(UiStyle.INK, 0.45))
+	gr.add_point(0.6, Color(UiStyle.INK, 0.45))
 	g.gradient = gr
 	plate.texture = g
 	plate.position = Vector2(0, 0)
-	plate.size = Vector2(640, 300)
+	plate.size = Vector2(860, 420)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(plate)
 	_medal = Medallion.new()

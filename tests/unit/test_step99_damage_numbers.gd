@@ -108,3 +108,18 @@ func test_readable_label() -> void:
 		check(l.get_child_count() > 0, "crit has a burst shape behind it")
 	_clear()
 	root.queue_free()
+
+
+## Step 518: the rim is drawn under the number. Alpha-cut text with no depth test drew it on top for about half of them,
+## so those numbers were solid black.
+func test_rim_is_under_the_number() -> void:
+	GameSettings.ensure_loaded()
+	for kind in DamageNumbers.Kind.values():
+		var root := _root()
+		var t := _target(root)
+		var l := DamageNumbers._spawn(t, kind, null)
+		check(l.outline_render_priority >= 0 and l.outline_render_priority < l.render_priority,
+			"kind %d: the rim (%d) is drawn before the number (%d)" % [kind, l.outline_render_priority, l.render_priority])
+		check(l.no_depth_test and l.alpha_cut == Label3D.ALPHA_CUT_DISABLED, "kind %d: not alpha-cut" % kind)
+		root.queue_free()
+	_clear()
