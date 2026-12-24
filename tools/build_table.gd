@@ -95,7 +95,6 @@ func _rate_of(trigger: String) -> float:
 		"spell_hit": return 0.2
 		"disk": return 0.01
 		"stun": return 0.05
-		"shot": return rate   # step 520
 		"shot_hit": return rate * 0.9   # step 511: one a shot
 		"run": return 0.15   # step 507: between fights and packs
 		"dot_kill": return kills * 0.3

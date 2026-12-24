@@ -115,7 +115,7 @@ static func _build() -> void:
 			[_p("Wrap", "Charged blows may Bind the enemy for a moment.", "charged", _st(S.BIND), 0.25)]],
 		"Handcannon": [
 			[_p("Called Shot", "Crits leave the enemy Exposed.", "crit", _st(S.EXPOSED), 0.7)],
-			[_p("Quick Draw", "Every 6th shot makes you Hastened for 3 s.", "shot", _buff(S.HASTENED, 3.0), 1.0, [], 6)],
+			[_p("Quick Draw", "Every 6th shot makes you Hastened for 3 s.", "attack", _buff(S.HASTENED, 3.0), 1.0, [], 6)],
 			[_p("Hollow Point", "Hits on an Exposed enemy may make it bleed.", "hit", _st(S.BLEED), 0.2, [_ehas(S.EXPOSED)])],
 			[_p("Sidearm Rhythm", "Kills give +20% damage for 4 s.", "kill", _dmg(0.2, 4.0))],
 			[_p("Ricochet", "Hits may leave the enemy Exposed.", "hit", _st(S.EXPOSED), 0.08)],
@@ -125,7 +125,7 @@ static func _build() -> void:
 			[_p("Marksman", "Crits give +25% damage for 4 s.", "crit", _dmg(0.25, 4.0))],
 			[_p("Spotter", "Hits on bosses may leave them Exposed.", "hit", _st(S.EXPOSED), 0.2, [{"k": "boss"}])],
 			[_p("Bleed Out", "Crits make the enemy bleed.", "crit", _st(S.BLEED), 0.5)],
-			[_p("Overwatch", "Every 5th shot gives +25% damage for 3 s.", "shot", _dmg(0.25, 3.0), 1.0, [], 5)],
+			[_p("Overwatch", "Every 5th shot gives +25% damage for 3 s.", "attack", _dmg(0.25, 3.0), 1.0, [], 5)],
 			[_p("Scope Glint", "Crits may Weaken.", "crit", _st(S.WEAKEN), 0.3)],
 			[_p("Steady Breath", "Kills heal 2% of your HP.", "kill", _heal(0.02))],
 			[_p("Pinning Shot", "Hits may Bind for a moment.", "hit", _st(S.BIND), 0.04)]],

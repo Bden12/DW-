@@ -1,5 +1,5 @@
 extends TestCase
-## Step 520: the gun perks that count shots. Guns never fire `attack`, so Quick Draw and Overwatch did nothing.
+## Step 520: guns fire `attack` too. Until then the perks and tree nodes that count attacks did nothing with a gun in hand.
 
 const FAR := Vector3(5200, 0, 5200)
 
@@ -36,15 +36,51 @@ func test_overwatch_buffs_on_every_fifth_shot() -> void:
 		eq(pc.chip_dmg_v if pc.chip_dmg_t > 0.0 else 0.0, 0.25 if n % 5 == 4 else 0.0, "shot %d" % (n + 1))
 
 
-func test_guns_still_fire_no_attack() -> void:
+## Winding Up and Apex Hunter are tree nodes: they count every attack, whatever you hold.
+func test_the_attack_counting_nodes_count_shots() -> void:
+	for row in [["Rifle", "haste_a", 4, 0.2], ["Scattergun", "haste_a", 4, 0.2], ["Rifle", "pa3", 5, 0.4], ["Launcher", "pa3", 5, 0.4]]:
+		var pc := _player(row[0], "")
+		pc.build.rules = [_node_rule(StringName(row[1]))]
+		for n in row[2] * 2:
+			pc.chip_dmg_t = 0.0
+			pc.shoot()
+			eq(pc.chip_dmg_v if pc.chip_dmg_t > 0.0 else 0.0, row[3] if (n + 1) % row[2] == 0 else 0.0, "%s %s, shot %d" % [row[0], row[1], n + 1])
+
+
+## The buff reaches the shot that earned it: its rounds land after the pull.
+func test_the_buffed_shot_hits_harder() -> void:
 	var pc := _player("Rifle", "Overwatch")
-	pc.shoot()
-	eq([pc.build.count(BuildEvents.SHOT), pc.build.count(BuildEvents.ATTACK)], [1, 0], "the tree nodes that count attacks stay melee")
+	var e := Enemy.new()
+	e.setup("Gristlehop", 5, Enums.Variant.NORMAL, 11)
+	own(e)
+	(Engine.get_main_loop() as SceneTree).root.add_child(e)
+	e.global_position = FAR + pc.forward() * 3.0
+	var dealt := []
+	for buff in [false, true]:
+		pc.chip_dmg_t = 0.0
+		if buff:
+			for i in 5:
+				pc.shoot()
+		var sum := 0.0
+		pc.rng.seed = 7
+		for i in 60:
+			e.max_hp = 1.0e6
+			e.hp = 1.0e6
+			pc.weapon_strike(e, 1.0, false)
+			sum += 1.0e6 - e.hp
+		dealt.append(sum)
+	near(dealt[1] / dealt[0], 1.25, 0.03, "+25% on the round itself")
 
 
-## A perk that waits for an event its own weapon never fires is a perk that does nothing.
-func test_no_perk_waits_for_the_wrong_kind_of_attack() -> void:
+func test_one_pull_is_one_attack() -> void:
 	for fam in WeaponPerks.families():
-		var never := BuildEvents.ATTACK if SliceContent.weapon(fam).ranged else BuildEvents.SHOT
-		for id in WeaponPerks.pool(fam) + WeaponPerks.mastery(fam):
-			check(WeaponPerks.rule(id).get("trigger", &"") != never, "%s: %s" % [fam, id])
+		if SliceContent.weapon(fam).ranged:
+			var pc := _player(fam, "")
+			pc.shoot()
+			eq(pc.build.count(BuildEvents.ATTACK), 1, fam)
+
+
+static func _node_rule(id: StringName) -> Dictionary:
+	var t := Ascendancy.tree_for(&"pyrefang") if id == &"pa3" else PassiveTrees.for_form(&"pyrefang")
+	var r = t.nodes[id].rule
+	return r[0] if r is Array else r

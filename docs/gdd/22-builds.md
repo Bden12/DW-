@@ -80,8 +80,8 @@ New armor perks are rules (`ArmorPerks.rules`), so `build_table.gd` prices them;
 on this enemy), `shot_full_hp` (the enemy was at full health when the shot reached it, so every pellet agrees), `enemy_within` / `enemy_beyond` (metres to its edge). Modifiers: `aim_speed`,
 `charge_cost` (a share of max HP per charged blow, paid once; `PlayerController.pay_hp`). Effect: `push`. A shot is the rounds of one pull; its after-effects (ricochets, bomblets, fire pulses,
 shrapnel) are not part of it.
-**Added in step 520.** Trigger: `shot` (you pulled a gun's trigger, hit or miss, charged or not). Guns never fire `attack`, so the Handcannon's Quick Draw and the Rifle's Overwatch did nothing until they moved to it. Pyrefang's
-Winding Up and Apex Hunter ("every 4th / 5th attack") still count melee blows only: on guns they would be a +20% and a +40% buff, the owner's to choose.
+**Guns fire `attack` (step 520, the owner's call).** One a pull of the trigger, hit or miss, charged or not. Until then only melee blows did, so the Handcannon's Quick Draw, the Rifle's Overwatch and Pyrefang's
+Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand.
 **"Charged" means that blow only (fixed in step 511).** Until then the mark stayed on after your first charged blow, so every piece that says "charged blows" worked on every blow.
 
 ### Statuses as currency

@@ -109,7 +109,7 @@ without a bot run. Only CB6 runs balance bots.
   effect on `attack`: guns fire no `attack` event at all.
 - **For CB6, charged blows:** `_charged_blow` was never cleared before step 511, so Magmaul's nodes and about 25 other "charged blows" pieces worked on every blow after the first charged one. They now do what they
   say, which makes them weaker in mixed play. No bot run has measured that; `power_table.gd` holds every swing (`play=charge`) or none, so it can't show it.
-- **For CB6, guns:** no gun fires `attack`, so Quick Draw ("every 6th shot") and Overwatch ("every 5th shot") do nothing. Fixed in step 520 at the owner's word.
+- **For CB6, guns:** no gun fired `attack`, so Quick Draw ("every 6th shot") and Overwatch ("every 5th shot") did nothing. Fixed in step 520 at the owner's word.
 - **For CB6, prices:** Spotter is the dearest armor perk in the table (+20% damage, Exposed up over half the time; the median is 3%).
 - **For CB6:** `build_table.gd` has Momentum at only +1.1% damage, and keeps Hit and Run's Hastened up all the time for someone who never stops swinging.
 

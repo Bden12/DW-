@@ -58,6 +58,9 @@ The three new cores can also roll **Insulated**.
   every blow after it. About 30 perks, relics and tree nodes are affected, most of them on heavy weapons and in Magmaul's tree, so a build that mixed
   charged and normal blows will feel weaker than it did.
 
-## Fixed: two gun perks
-- **Quick Draw** (Handcannon: every 6th shot makes you Hastened) and **Overwatch** (Rifle: every 5th shot gives +25% damage for 3 s) did nothing. Now they
-  count every shot you fire, hit or miss.
+## Fixed: guns and "every Nth attack"
+Effects that count your attacks ignored guns. Now every shot you fire counts, hit or miss:
+- **Quick Draw** (Handcannon): every 6th shot makes you Hastened for 3 seconds.
+- **Overwatch** (Rifle): every 5th shot gives +25% damage for 3 seconds.
+- **Winding Up** (Pyrefang's tree): every 4th attack makes your blows hit 20% harder for 1.2 seconds.
+- **Apex Hunter** (Pyrefang's ascendancy): every 5th attack makes your blows hit 40% harder for 2 seconds.

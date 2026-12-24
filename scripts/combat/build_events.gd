@@ -21,7 +21,7 @@ const SPELL_HIT := &"spell_hit"
 const TAKEN := &"taken"
 const DISK := &"disk"
 const DODGE := &"dodge"
-const ATTACK := &"attack"
+const ATTACK := &"attack"   ## a melee blow landing on its contact frame, or (step 520) a gun's trigger pulled: hit or miss, charged or not
 const STUN := &"stun"   ## step 170: your weapon blow stunned an enemy (not parries, reactions or bursts)
 const STATUS := &"status"        ## step 223 (R3-18): you put a status on an enemy (ctx: enemy, status); never from a relic's own chain
 const REACTION := &"reaction"    ## step 223: a reaction went off on an enemy (ctx: enemy, reaction id, damage basis)
@@ -29,8 +29,7 @@ const REACTION_BURST := &"reaction_burst"  ## step 285 (R1): a reaction's burst 
 const DOT_KILL := &"dot_kill"    ## step 507: damage over time you put on an enemy killed it (ctx: enemy, dots); never KILL, so on-kill pieces stay as they were
 const RUN := &"run"              ## step 507: Tuning.RUN_TRIGGER_SECS of unbroken running (no swing, aim, guard or stop), and again each time after
 const SHOT_HIT := &"shot_hit"    ## step 511: a gun shot's first unblocked hit (ctx as HIT): once per pull of the trigger, however many pellets or enemies
-const SHOT := &"shot"            ## step 520: you pulled a gun's trigger (hit or miss, charged or not; ctx: charged). Guns never fire ATTACK
-const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST, DOT_KILL, RUN, SHOT_HIT, SHOT]
+const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST, DOT_KILL, RUN, SHOT_HIT]
 
 ## Step 241 (tree rework T1): MODIFIERS ride the same list. A rule with "mod" instead of "trigger" is a standing
 ## value, read by gameplay code at its own moment with `mod(key, ctx)`; `fire` never runs it, `clear_source` drops it:
