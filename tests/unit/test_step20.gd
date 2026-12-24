@@ -23,7 +23,7 @@ func test_every_family_has_its_own_moves() -> void:
 	var seen := {}
 	for fam in MELEE + GUNS:
 		check(MoveSets.FAMILIES.has(fam), "%s has a move set" % fam)
-		eq(SliceContent.weapon(fam).ranged, fam in GUNS or fam == "Wand",   # a wand throws bolts out of a melee-style combo (step 533)
+		eq(SliceContent.weapon(fam).ranged, fam in GUNS or fam == "Wand",   # a wand throws bolts out of a melee-style combo (step 534)
 			 "%s: moves match melee/ranged" % fam)
 		for a in _actions(fam):
 			check(not CreatureModel.keys_of(a).is_empty(), "%s: %s is keyed" % [fam, a])

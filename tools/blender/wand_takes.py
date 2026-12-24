@@ -1,4 +1,4 @@
-"""Three looks for the wand, for the owner to pick from (step 533, docs/PLAN-new-forms.md row SP6).
+"""Three looks for the wand, for the owner to pick from (step 534, docs/PLAN-new-forms.md row SP6).
 $BPY tools/blender/wand_takes.py <out_dir>   writes wand_a.glb .. wand_c.glb, in the slots of build_weapons.py.
 One hand at the origin, the tip about 0.8 ahead; the head lies in the xz plane, so the steep game camera sees its outline."""
 import math

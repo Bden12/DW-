@@ -465,7 +465,7 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.combo = [1.0, 1.1, 1.6]
 			w.swing_time = 0.5
 			w.hitstop = 0.06
-		"Wand":   # step 533: throws a bolt with each flick; `ranged`, but never a gun (PlayerController._throw_bolt)
+		"Wand":   # step 534: throws a bolt with each flick; `ranged`, but never a gun (PlayerController._throw_bolt)
 			w.crit_chance = 0.08
 			w.crit_mult = 1.5
 			w.type = Enums.WeaponType.CAST
@@ -473,7 +473,7 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.color = Color(0.1, 0.48, 1.0)
 			w.ranged = true
 			w.atk_mod = 0.75
-			w.damage_scale = 0.75   # with atk_mod: measured, step 533 (docs/PLAN-new-forms.md section 10)
+			w.damage_scale = 0.75   # with atk_mod: measured, step 534 (docs/PLAN-new-forms.md section 10)
 			w.reach = 8.0
 			w.projectile_speed = 26.0
 			w.combo = [0.8, 0.8, 0.8, 1.6]

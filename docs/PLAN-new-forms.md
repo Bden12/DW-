@@ -164,7 +164,7 @@ needs no code, only a test.
 | SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | done: step 516 |
 | SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | done: step 517 |
 | SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | done: step 528; the owner still has to play it |
-| SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | done: step 533; the owner still has to play it |
+| SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | done: step 534; the owner still has to play it |
 | SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | open |
 | A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | open |
 | A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | open |
@@ -258,7 +258,7 @@ changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` pri
 Pyrefang 78% entering Gloamfen, 88% at the Skyreach, 79% at Nightmare; Magmaul 82% at Nightmare. The target is 60-80%, so it sits at the top of it and a little over at the Skyreach, an estimated stage. Ashveil (row A2) has to add
 about a third from its own body and tree. Holding for a charged spell and tapping spells come out about level on one target; a charged spell does 1.8 times the damage for one spell's MP and reaches further, so holding is thriftier; groups are not measured.
 
-**The wand, as built (step 533):** a crescent holding a star, called **Wand**, Mythic **Wandering Star** (the owner's picks). Three flicks and a big star that gives 2% of your MP back when it lands (`Tuning.WAND_STAR_MP`). A full hold
+**The wand, as built (step 534):** a crescent holding a star, called **Wand**, Mythic **Wandering Star** (the owner's picks). Three flicks and a big star that gives 2% of your MP back when it lands (`Tuning.WAND_STAR_MP`). A full hold
 throws five bolts shared among everyone in front within 110 degrees, all at the one if there is one. It runs through `swing()`, not `shoot()`: `ranged` is true, but gun perks, the readied shot and aimed-shot rules never see it.
 It doesn't charge spells; it casts them often. A caster build with it against the same form's weapon build: Pyrefang 86% entering Gloamfen, 80% at the Aetherworks, 76% at Nightmare; Magmaul 62% at Nightmare. At the Skyreach the
 typical enemy is the Starshell Sentinel, whose shell stops shots, so a wand does as badly there as a Handcannon.

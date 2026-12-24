@@ -161,7 +161,7 @@ const SOUNDS := {
 	"finish_quake": 1.0, "finish_wave": 0.5, "finish_spike": 0.3, "finish_palm": 0.45,
 	"finish_ricochet": 0.35, "finish_pierce": 0.5, "finish_scatter": 0.7, "finish_cluster": 0.5,
 	"finish_afterburst": 0.9, "finish_fire": 0.6, "finish_burst": 0.9, "hit_staff": 0.4,   # the last two: step 528
-	"finish_star": 0.6, "hit_wand": 0.3,   # step 533
+	"finish_star": 0.6, "hit_wand": 0.3,   # step 534
 	# Step 10 polish (GDD 19): the Rotbloom heart's tell, burst and lash, its opening and rising, a
 	# spore sac popping, a rot cache growing, and building, upgrading and selling a ward at a plinth.
 	"rot_tell": 1.0, "rot_burst": 0.8, "rot_lash": 0.6, "heart_open": 1.1, "heart_rise": 2.2,

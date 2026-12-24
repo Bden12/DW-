@@ -356,7 +356,7 @@ static func move_clips(family: String) -> Array:
 	var s := MoveSets.of(family)
 	var acts := []
 	var t := 0.0
-	var gun: bool = w.ranged and not w.uses_wisdom()   # a wand throws its bolts out of a combo (step 533)
+	var gun: bool = w.ranged and not w.uses_wisdom()   # a wand throws its bolts out of a combo (step 534)
 	if gun:
 		for i in 3:
 			acts.append([t, s.shot, MoveSets.length(s.shot, w.swing_time)])

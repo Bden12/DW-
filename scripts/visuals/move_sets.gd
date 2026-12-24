@@ -380,7 +380,7 @@ const KEYS := {
 		[0.76, {"arm": -1.42, "blade": -1.05, "off": -1.25, "twist": 0.08, "lean": 0.12, "sq": 0.0, "lunge": 0.3, "stance": 0.48}, "out"],
 		[1.0, {}, "io"]],
 
-	# --- Wand (Cast, step 533): one hand, all wrist. A flick in from the right, one back from the left, each ending pointed at
+	# --- Wand (Cast, step 534): one hand, all wrist. A flick in from the right, one back from the left, each ending pointed at
 	# the target (a bolt leaves the star there); the last is drawn back over the shoulder and thrown with a step.
 	# Held: raised high, the free hand low in front. The volley sweeps down across the front. Casting is a slower, fuller point.
 	"wd_flick": [

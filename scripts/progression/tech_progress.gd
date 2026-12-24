@@ -50,7 +50,7 @@ static func gain_per_hit(is_specialty: bool, player_level: int, enemy_level: int
 ## and every pellet of a shot as a hit. Base speed only, so attack speed from gear and chips still pays.
 static func seconds_per_hit(w: WeaponDef) -> float:
 	var swings := float(w.combo.size())
-	if not w.ranged or w.uses_wisdom():   # a wand has a combo too (step 533)
+	if not w.ranged or w.uses_wisdom():   # a wand has a combo too (step 534)
 		swings += 0.6   # PlayerController.swing: the finisher takes x1.6
 	var hits := w.combo.size() * maxi(w.pellets, 1)
 	return w.swing_time * swings / hits / (1.0 + Tuning.archetype_spd(w.family))

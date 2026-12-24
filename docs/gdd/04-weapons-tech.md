@@ -64,7 +64,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Force | **Talons** | Claws, very fast 7-hit combo, bleeds |
 | Force | **Breakers** | Heavy bunker fists, slow 3-hit, each blow bursts out (1.4 m) |
 | Cast | **Staff** (held back until Ashveil, step 528) | Slow two-handed sweeps, 3-hit; the finisher bursts all round you (3.2 m). **A full hold casts your first spell charged** ([05](05-spells.md)); press the other spell's button while holding to charge that one |
-| Cast | **Wand** (held back until Ashveil, step 533) | Light and quick: a star bolt with each flick, 8 m, 4-hit; the last is a big star that gives 2% of your MP back. **A full hold throws five bolts** shared among everyone in front (all at one enemy, if it is alone). Its bolts are weapon hits: no gun perk and no spell effect sees them, and what stops shots stops them |
+| Cast | **Wand** (held back until Ashveil, step 534) | Light and quick: a star bolt with each flick, 8 m, 4-hit; the last is a big star that gives 2% of your MP back. **A full hold throws five bolts** shared among everyone in front (all at one enemy, if it is alone). Its bolts are weapon hits: no gun perk and no spell effect sees them, and what stops shots stops them |
 
 ### Crits and stuns
 Each family has its own **crit chance** and **crit multiplier**, and impact weapons a **stun chance** (step 28). The numbers come from three rules:
