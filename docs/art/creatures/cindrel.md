@@ -1,40 +1,44 @@
-# Cindrel: rookie fire salamander (player)
+# Cindrel: rookie fire fox (player, the game's mascot)
 
 ![Cindrel](../sheets/cindrel.png)
 
-> **Look changed (fox):** Cindrel's model is now the white-and-black fox character (painted coat, black bandit mask and chest patch, real eyes), converted to the rig's rigid parts by `tools/blender/fox_to_cindrel.py` (under 30k triangles, the unit-test cap for every creature). The tail keeps its live flame tip and the chest keeps the ember core. The concept and parts text below still describe the old salamander and is due a rewrite, together with the evolution lines.
+**Concept:** A young white fox who stands upright and thinks it is already a hero. Plucky and friendly with a cocky
+smirk. It is the first form of Pyrefang and Magmaul, and the face on the store page (step 483, owner's pick: take A,
+"plucky", with some of the cocky take's eyes; the final face approved 23 Dec 2026).
 
-**Concept:** A young salamander that walks upright like a kid wearing its first armour. It is curious and scrappy. Its body is warm orange skin over a cooled-magma spine, and its tail ends in a live flame, which is the one thing every evolution keeps.
+**Original work:** sculpted and painted from nothing by our own Blender scripts. No picture, AI image or 3D generator,
+downloaded model or earlier fox mesh was used as a source. The fox it replaces was not ours to sell everywhere (`docs/PLAN-steam.md`).
 
 **Silhouette keys (game camera):**
-- A big round head with three flame-crest spikes.
-- A pear-shaped body.
-- A thick tail curving back to a bright flame tip.
-- From above, the flame tip and the crest bracket the body, top and bottom.
+- Two very big ears, black behind, and a white hair tuft between them.
+- A big head with ragged cheek fur, on a small body.
+- Three black stripes on the back of the head; a bushy tail with a black end and a live flame.
 
 **Parts:**
 
 | Part | Shape | Notes |
 |---|---|---|
-| Head | wide, rounded, with a short flat snout | eyes set high and forward; three flame spikes (one big, two small) swept back |
-| Torso | pear | cream belly plate; **aether core** in the middle of the chest |
-| Back | 3 cooled-magma plates along the spine | dark rock (accent), separate pieces so they can glow at the seams later |
-| Arms | short, with mitten hands | right hand = `hand_r`, holds weapons that are big for its size |
-| Legs | stubby, with flat dark feet | |
-| Tail | 3 segments, thick to thin | flame tip (glow) leans up and back |
+| Eyes | almond, amber, looking inward at you | under a brow ridge and sculpted lids; the iris touches the lids, so no white ring shows |
+| Muzzle | short fox wedge, black nose with nostrils | closed smirk that climbs one cheek, one fang |
+| Mask | black, swept up and back | only a thin liner under the eye: more black there turns it into a raccoon |
+| Ears | tall, black backs, ember-orange insides, white fluff | they lag and spring behind the head |
+| Chest | layered ruff over a black flame mark | **ember core** in the middle |
+| Arms and legs | white fur into black gauntlets and boots | cuffs end in ragged tufts |
+| Tail | 4 joints, big and bushy | black end; the flame has its own shader |
 
-**Palette:**
-- Main `#F27333`, belly warm cream.
-- Accent: cooled magma `#382924`.
-- Glow: ember `#FF8C1F`.
+**Palette:** white coat (`#D9D1C7` in paint), soot black, ember orange to yellow. No red.
 
-**Motion:**
-- A bouncy, slightly waddling walk.
-- The tail sways opposite to the body.
-- Idle: the crest flickers (glow pulse) and it breathes.
-- Attack: a full-body lunge.
-- Cast: rears back as the head lifts, and the core flares.
+**Motion:** the shared walk, run and strikes (art README §7). On top: it blinks, its eyes shut when hit and when it falls,
+and the ears and tail follow the body late.
+
+**How it is built:**
+- `tools/blender/cindrel_hero.py` (the fox: every measure of the face is in `P`), on `cindrel_takes.py` (head, arm, tail,
+  colours) and `hero_kit.py` (painting, skinning, fur normal map). `blender --background --factory-startup --python
+  tools/blender/cindrel_hero.py` writes the `.glb` and `.blend`; `FACE=1` and an output path builds the head alone.
+- One skinned model: `ModelLibrary._dress_skinned`, and `SkinRig` copies `CreatureModel`'s joints onto the bones. The joints in
+  `ModelLibrary._r_cindrel` and `JOINTS` in `cindrel_hero.py` must match.
+- 29,902 triangles (cap 30,000), one 2048 coat texture and one fur normal map. Tests: `test_step483.gd`.
 
 **Gameplay tie-ins:**
-- Ember Bolt leaves from the mouth or chest, in the glow colour.
+- Ember Bolt leaves from the chest, in the glow colour.
 - Takes the Slash (Pyrefang) or Blunt (Magmaul) branch at level 15 (GDD 02).

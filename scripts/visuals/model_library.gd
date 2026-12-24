@@ -156,6 +156,9 @@ func _dress(scene: PackedScene) -> void:
 	for n in names:
 		joints[names[n]] = n
 	var art := scene.instantiate()
+	if not art.find_children("*", "Skeleton3D", true, false).is_empty():
+		_dress_skinned(art, joints)
+		return
 	var meshes: Array = []
 	for mi: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
 		var j := String(mi.name).get_slice("__", 0)
@@ -173,6 +176,46 @@ func _dress(scene: PackedScene) -> void:
 		mi.transform = rest_in_model(to, model).affine_inverse() * (e[2] as Transform3D) if to != model else e[2]
 		_skin(mi)
 	art.free()
+
+
+## The same for a glb with a skeleton (Cindrel, step 483): its bones carry the joints' names and follow them (SkinRig).
+func _dress_skinned(art: Node, joints: Dictionary) -> void:
+	for old: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		old.get_parent().remove_child(old)
+		old.free()
+	model.skin = SkinRig.fit(model, art, joints)
+	for mi: MeshInstance3D in model.skin.skeleton.find_children("*", "MeshInstance3D", true, false):
+		for s in mi.mesh.get_surface_count():
+			_finish(mi.mesh.surface_get_material(s) as StandardMaterial3D)
+		_skin(mi)
+		var what := String(mi.name).get_slice("__", 1)
+		if what in ["eyes", "lids", "core", "flame"]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if what == "flame":
+			mi.set_surface_override_material(0, _flame_mat(mi.mesh.surface_get_material(0)))
+	art.free()
+
+
+## What a glb cannot carry: fur that catches the light round its edge, and a wet film over the eyes and nose.
+static func _finish(m: StandardMaterial3D) -> void:
+	if m and m.resource_name == "fox_fur":
+		m.rim_enabled = true
+		m.rim = 0.35
+		m.rim_tint = 0.6
+	elif m and m.resource_name == "fox_eyes":
+		m.clearcoat_enabled = true
+		m.clearcoat = 0.7
+		m.clearcoat_roughness = 0.12
+
+
+static var _flame: ShaderMaterial
+
+static func _flame_mat(src: StandardMaterial3D) -> ShaderMaterial:
+	if _flame == null:
+		_flame = ShaderMaterial.new()
+		_flame.shader = load("res://scripts/visuals/shaders/fox_flame.gdshader")
+		_flame.set_shader_parameter(&"paint", src.emission_texture)
+	return _flame
 
 
 ## Step 319: creatures with a painted hide. Their glb carries baked shading as vertex colour (kit.py
@@ -407,7 +450,7 @@ func _skin(mi: MeshInstance3D) -> void:
 			mi.set_surface_override_material(s, mat)
 		elif src is StandardMaterial3D:
 			mi.set_meta(&"coat", true)   # a painted coat (Cindrel's fox fur) stays as authored; flashes use an overlay
-			if coat != Color.WHITE and (src as StandardMaterial3D).albedo_texture:
+			if coat != Color.WHITE and (src as StandardMaterial3D).albedo_texture and slot != "fox_eyes":
 				mi.set_surface_override_material(s, _washed(src, coat))
 	if only_eyes:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -703,43 +746,36 @@ func _r_fallback() -> void:
 
 
 ## Cindrel — rookie fire salamander, bipedal; cooled-magma back plates, flame tail tip.
+## Cindrel - the starter, a cocky-eyed fox cub with a flame on its tail (step 483). The joints are tools/blender/cindrel_hero.py's
+## JOINTS: change both together. The plain shapes only show with the art off.
 func _r_cindrel() -> void:
-	var h := hips_at(0.56)
-	part(h, "ball", Vector3(0.66, 0.72, 0.56), Vector3(0, 0.22, 0), main)
-	part(h, "ball", Vector3(0.46, 0.52, 0.26), Vector3(0, 0.18, -0.17), belly)
-	part(h, "ball", Vector3(0.15, 0.15, 0.1), Vector3(0, 0.29, -0.31), glow)
-	for i in 3:
-		part(h, "wedge", Vector3(0.2 - i * 0.03, 0.22 - i * 0.03, 0.12), Vector3(0, 0.5 - i * 0.17, 0.2 + i * 0.05), accent, Vector3(30, 0, 0))
-	var hd := pivot(h, Vector3(0, 0.56, -0.04), "Head")
+	var h := hips_at(0.52)
+	part(h, "ball", Vector3(0.33, 0.34, 0.29), Vector3(0, 0.01, 0.01), main)
+	part(h, "ball", Vector3(0.28, 0.32, 0.25), Vector3(0, 0.2, 0), main)
+	part(h, "ball", Vector3(0.07, 0.09, 0.05), Vector3(0, 0.135, -0.13), glow)
+	var hd := pivot(h, Vector3(0, 0.435, -0.02), "Head")
 	model.head = hd
-	part(hd, "ball", Vector3(0.56, 0.48, 0.54), Vector3(0, 0.12, -0.03), main)
-	part(hd, "ball", Vector3(0.42, 0.26, 0.38), Vector3(0, 0.03, -0.3), main)          # snout
-	part(hd, "ball", Vector3(0.36, 0.1, 0.32), Vector3(0, -0.07, -0.27), belly)        # lower jaw
-	pair(hd, "ball", Vector3(0.04, 0.03, 0.03), Vector3(0.07, 0.1, -0.48), dark)        # nostrils
-	part(hd, "box", Vector3(0.3, 0.012, 0.02), Vector3(0, -0.015, -0.46), dark, Vector3(0, 0, 0))   # mouth line
-	pair(hd, "ball", Vector3(0.12, 0.08, 0.1), Vector3(0.22, 0.02, -0.16), main)        # cheeks
-	eyes(hd, 0.075, Vector3(0.15, 0.2, -0.25), Vector3(0.25, 0.05, -1.0))
-	part(hd, "tip", Vector3(0.15, 0.36, 0.15), Vector3(0, 0.42, 0.04), glow, Vector3(30, 0, 0))
-	pair(hd, "tip", Vector3(0.09, 0.24, 0.09), Vector3(0.12, 0.35, 0.12), glow, Vector3(45, 0, -15))
-	limbs(h, Vector3(0.34, 0.38, -0.02), "arms", func(p: Node3D, s: float):
-		part(p, "pill", Vector3(0.15, 0.42, 0.15), Vector3(0, -0.18, -0.02), main, Vector3(0, 0, 10 * s))
-		part(p, "ball", Vector3(0.17, 0.15, 0.17), Vector3(0.03 * s, -0.4, -0.05), main)
-		for k in 3:
-			part(p, "tip", Vector3(0.035, 0.08, 0.035), Vector3(0.03 * s + (k - 1) * 0.045, -0.46, -0.1), claw, Vector3(200, 0, 0))
-		hand(p, Vector3(-0.10 * s, -0.33, -0.03), s))   # the fox's paw (art/creatures/cindrel.glb)
-	limbs(model, Vector3(0.19, 0.5, 0.02), "legs", func(p: Node3D, _s: float):
-		part(p, "pill", Vector3(0.25, 0.44, 0.27), Vector3(0, -0.2, 0), main)
-		foot(p, Vector3(0.26, 0.12, 0.34), Vector3(0, -0.45, -0.07), main, 3))
-	var t0 := pivot(h, Vector3(0, 0.02, 0.26))
-	part(t0, "ball", Vector3(0.3, 0.28, 0.44), Vector3(0, -0.04, 0.18), main)
-	part(t0, "wedge", Vector3(0.12, 0.12, 0.1), Vector3(0, 0.12, 0.2), accent, Vector3(40, 0, 0))
-	var t1 := pivot(t0, Vector3(0, -0.06, 0.38))
-	part(t1, "ball", Vector3(0.22, 0.2, 0.38), Vector3(0, -0.04, 0.16), main)
-	var t2 := pivot(t1, Vector3(0, -0.05, 0.33))
-	# A layered flame: a hot inner tongue inside the outer one.
-	part(t2, "tip", Vector3(0.24, 0.46, 0.24), Vector3(0, 0.1, 0.1), glow, Vector3(60, 0, 0))
-	part(t2, "tip", Vector3(0.12, 0.3, 0.12), Vector3(0, 0.12, 0.12), eye, Vector3(55, 0, 0))
-	model.tail.assign([t0, t1, t2])
+	part(hd, "ball", Vector3(0.56, 0.48, 0.5), Vector3(0, 0.26, 0), main)
+	part(hd, "ball", Vector3(0.16, 0.13, 0.26), Vector3(0, 0.16, -0.23), belly)          # muzzle
+	part(hd, "ball", Vector3(0.055, 0.04, 0.04), Vector3(0, 0.18, -0.36), dark)
+	pair(hd, "tip", Vector3(0.22, 0.4, 0.08), Vector3(0.25, 0.6, 0.03), dark, Vector3(0, 0, -22))
+	eyes(hd, 0.08, Vector3(0.117, 0.25, -0.17), Vector3(0.3, 0.05, -1.0))
+	limbs(h, Vector3(0.20, 0.27, 0.0), "arms", func(p: Node3D, s: float):   # closer in, the off hand cannot reach a big gun
+		part(p, "pill", Vector3(0.11, 0.3, 0.11), Vector3(0.035 * s, -0.105, 0), main, Vector3(0, 0, 28 * s))
+		part(p, "ball", Vector3(0.13, 0.17, 0.13), Vector3(0.095 * s, -0.285, -0.02), dark)
+		hand(p, Vector3(0.091 * s, -0.319, -0.038), s))   # where cindrel_hero.py says the fist grips
+	limbs(model, Vector3(0.10, 0.48, 0.0), "legs", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.18, 0.4, 0.18), Vector3(0.012 * s, -0.17, 0), main)
+		foot(p, Vector3(0.19, 0.14, 0.28), Vector3(0.03 * s, -0.41, -0.06), dark, 3))
+	var t0 := pivot(h, Vector3(0, -0.02, 0.10))
+	part(t0, "pill", Vector3(0.16, 0.36, 0.16), Vector3(0, -0.05, 0.16), main, Vector3(80, 0, 0))
+	var t1 := pivot(t0, Vector3(0, -0.075, 0.30))
+	part(t1, "ball", Vector3(0.27, 0.34, 0.27), Vector3(0, 0.09, 0.14), main, Vector3(45, 0, 0))
+	var t2 := pivot(t1, Vector3(0, 0.185, 0.24))
+	part(t2, "ball", Vector3(0.29, 0.4, 0.29), Vector3(0, 0.15, 0.02), dark)
+	var t3 := pivot(t2, Vector3(0, 0.29, 0.015))
+	part(t3, "tip", Vector3(0.18, 0.44, 0.18), Vector3(0, 0.25, -0.04), glow)
+	model.tail.assign([t0, t1, t2, t3])
 
 
 ## Pyrefang — lean upright fire-wolf (Slash line); flame blades along the jaw, flame mane.

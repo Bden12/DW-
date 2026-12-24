@@ -130,15 +130,15 @@ Cindrel line, feature by form:
 
 | Feature | Cindrel (1.6 m) | Pyrefang (1.9 m, Slash) | Magmaul (2.2 m, Blunt) |
 |---|---|---|---|
-| Skull | round, short blunt muzzle, cheeks | same skull, narrower, muzzle longer | same skull, widest, jaw heavy, brow ridge |
-| Head frill | three dark spikes a side | the same three, swept back into blades | the same three, short and thick, grown into slabs |
-| Crest flame | small, three tongues | long swept ribbon | short, between the fins |
-| Spine plates | five paired cooled-magma plates, a glowing seam between | six narrow swept blades | five fused rock slabs plus boulder shoulders |
-| Chest | pale belly, ember core | same, core smaller | same, core bigger, glowing cracks |
-| Hands and feet | three claws, dark cooled-rock gauntlets and boots | longer claws, forearm blade, same gauntlets and boots | boulder fists with three claws, rock feet |
-| Tail | thick root, flame tip | long, thinner, bigger flame | thick rock-plated stub, flame tip |
+| Skull | round, short fox muzzle, ragged cheek fur | same skull, narrower, muzzle longer | same skull, widest, jaw heavy, brow ridge |
+| Head frill | big ears, black behind, ember inside | the same three, swept back into blades | the same three, short and thick, grown into slabs |
+| Crest flame | a white hair tuft | long swept ribbon | short, between the fins |
+| Spine plates | black fur stripes on head and back | six narrow swept blades | five fused rock slabs plus boulder shoulders |
+| Chest | white ruff, black flame mark, ember core | same, core smaller | same, core bigger, glowing cracks |
+| Hands and feet | black fur gauntlets and boots with ragged cuffs | longer claws, forearm blade, same gauntlets and boots | boulder fists with three claws, rock feet |
+| Tail | big and bushy, black end, flame tip | long, thinner, bigger flame | thick rock-plated stub, flame tip |
 
-Cindrel is now the painted fox (`tools/blender/fox_to_cindrel.py`), so the line follows the fox (step 171, Pyrefang first):
+Cindrel is our own sculpted and painted fox (step 483, `tools/blender/cindrel_hero.py`, [cindrel.md](creatures/cindrel.md)); the line follows the fox (step 171, Pyrefang first):
 Pyrefang is the fox grown into a lean upright fire-fox. Same white coat (`Pyrefang.color` is white; black comes from the
 fire accent) with Cindrel's black mask (one band across both eyes; heavy black brows in a V scowl over amber eyes narrowed into a glare by sculpted lids; a snarl with creased muzzle and bared fangs), broad triangular ears with black
 backs and tips and ember-orange insides, a white cheek ruff tipped with embers; a fur ruff points down at the ember core; black fur blades run down the spine under a flame mane at

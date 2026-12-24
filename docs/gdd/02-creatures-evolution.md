@@ -7,7 +7,7 @@ Any creature can use any weapon. **Specialty** weapons gain tech at 2× speed. A
 
 | Starter | Concept | Element | Specialty | Starting spell | Stat lean |
 |---|---|---|---|---|---|
-| **Cindrel** | A small salamander whose back is plates of cooling magma | Fire | Slash | Ember Bolt | STR / SPD |
+| **Cindrel** | A plucky little fox with an ember for a heart and a flame on its tail | Fire | Slash | Ember Bolt | STR / SPD |
 | **Voltail** | A lanky ferret with a copper-coil tail that crackles | Thunder | Shot | Spark Lance | SPD / WIS |
 | **Brinehorn** | A squat, shell-backed crab-tortoise that sweats frost | Water | Blunt | Frost Shard | DEF / HP |
 | **Duskmote** | A moth-winged shadow pup with a glowing mote for an eye | Dark | Pierce | Shade Needle | WIS / SPI |

@@ -169,6 +169,7 @@ var anim_player: AnimationPlayer
 var hips: Node3D
 var head: Node3D
 var tail: Array[Node3D] = []
+var skin: SkinRig                  # a skinned model: its bones copy the joints (Cindrel)
 ## How much of the tail's own sway shows (a tail that carries a weight barely wags). Its keyed pose: "tail" tips the whole of it forward over the
 ## back at its root, "curl" bends every joint after the root the same way (rad; step 438).
 var tail_sway := 1.0
@@ -943,6 +944,17 @@ func _animate(delta: float) -> void:
 	var pulse := 1.0 + 0.35 * sin(_t * 3.0) + cast_glow
 	for g in glows:
 		g.emission_energy_multiplier = pulse * (1.0 if _glints.is_empty() else 1.0 - veil)
+	if skin:
+		skin.follow(self, dt)
+
+
+func is_dead() -> bool:
+	return _dead
+
+
+## 0 standing, 1 at a full run.
+func pace() -> float:
+	return _run * smoothstep(0.15, 1.2, _speed)
 
 
 ## True when x (going up by dx this frame, wrapping at 1) just passed `at`.

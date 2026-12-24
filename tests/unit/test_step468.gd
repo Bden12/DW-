@@ -8,7 +8,7 @@ func _fur(m: CreatureModel) -> Array:
 		if mi.has_meta(&"coat"):
 			for s in mi.mesh.get_surface_count():
 				var mat := mi.get_active_material(s) as StandardMaterial3D
-				if mat and mat.albedo_texture:
+				if mat and mat.albedo_texture and mat.resource_name != "fox_eyes":   # step 483: the eyes are painted too, and stay
 					out.append(mat)
 	return out
 

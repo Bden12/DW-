@@ -86,7 +86,7 @@ func test_flyers_and_limbs() -> void:
 	var c := ModelLibrary.build(&"cindrel", Color.WHITE, Enums.Element.FIRE)
 	eq(c.legs.size(), 2)
 	eq(c.arms.size(), 2)
-	eq(c.tail.size(), 3)
+	eq(c.tail.size(), 4)
 	check(c.find_child("hand_r", true, false) != null, "has a weapon hand")
 	c.hold(ModelLibrary.weapon_shape(SliceContent.weapon("Longblade")))
 	check(c.find_child("Weapon", true, false) != null, "holds the weapon")
