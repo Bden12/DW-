@@ -58,5 +58,6 @@ The three new cores can also roll **Insulated**.
   every blow after it. About 30 perks, relics and tree nodes are affected, most of them on heavy weapons and in Magmaul's tree, so a build that mixed
   charged and normal blows will feel weaker than it did.
 
-## Known
-- Two gun perks, **Quick Draw** ("every 6th shot") and **Overwatch** ("every 5th shot"), don't work yet.
+## Fixed: two gun perks
+- **Quick Draw** (Handcannon: every 6th shot makes you Hastened) and **Overwatch** (Rifle: every 5th shot gives +25% damage for 3 s) did nothing. Now they
+  count every shot you fire, hit or miss.

@@ -1942,6 +1942,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_combo_idle = 0.0
 	_shots_fired += 1
 	var pull := {"charged": mult > 1.0, "hit": false, "seen": {}}   # before the specials below change mult
+	build.fire(BuildEvents.SHOT, {"charged": pull.charged})
 	var shot: String = moves().shot
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
 	var pellets := weapon.pellets

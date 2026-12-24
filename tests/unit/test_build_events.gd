@@ -45,7 +45,7 @@ func test_every_trigger_fires_and_counts() -> void:
 		b.fire(t, {})
 	eq(seen.size(), BuildEvents.ALL.size(), "each trigger reaches listeners")
 	eq(b.count(BuildEvents.PARRY), 1, "counted")
-	eq(BuildEvents.ALL.size(), 20, "the 13 GDD 22 triggers plus stun (step 170), status and reaction (step 223), reaction_burst (step 285), dot_kill and run (step 507), shot_hit (step 511)")
+	eq(BuildEvents.ALL.size(), 21, "the 13 GDD 22 triggers plus stun (step 170), status and reaction (step 223), reaction_burst (step 285), dot_kill and run (step 507), shot (step 520), shot_hit (step 511)")
 
 
 func test_every_nth_rule() -> void:
