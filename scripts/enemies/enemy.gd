@@ -462,6 +462,7 @@ func _sleep_check() -> void:
 		var pc := p as Combatant
 		if pc and not pc.is_dead():
 			d = minf(d, pc.global_position.distance_to(global_position))
+	_calm_far = d != INF and d > CALM_DIST and _can_sleep() and not roam_next.is_valid() and not profile.has("sweep")
 	if d == INF:
 		_set_asleep(false)   # nobody to sleep for
 	elif _asleep:
@@ -476,6 +477,78 @@ func _set_asleep(on: bool) -> void:
 		return
 	_asleep = on
 	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+
+## Cheaper crowds (step 522, docs/perf): thinking costs more than moving, so an ordinary enemy on the move picks what to
+## do next every other tick, and a calm sentry far from everyone every CALM_TICKS. In between it holds its course: same
+## walk, same turn, every tick, so it moves as smoothly as before. Cooldowns, tells, blows and recoveries never wait.
+const CALM_DIST := 40.0        # past every kind's sight (16 m at most) and the usual edge of the screen
+const CALM_TICKS := 4
+const PACED := ["skirmish", "brute", "caster", "orbit", "support", "guard", "flock"]   # patterns that only steer and choose
+static var _paced_count := 0
+var _hold := false             # the next moving tick holds the course
+var _course := Vector3.ZERO    # the walk last decided (x, z)
+var _course_dir := Vector3.ZERO
+var _course_turn := 0.0        # how fast it was turning to _course_dir (0: it wasn't)
+var _deciding := false
+var _since := 0.0              # time since it last decided: what its deciding code counts down by
+var _tick := 0.0               # this physics tick
+var _split := false            # its first decision is made (see _decide)
+var _calm_far := false
+var _calm_n := 0
+var _calm_acc := 0.0
+
+
+func _paced() -> bool:
+	return profile.get("pattern", "") in PACED and boss_rank == "" and title == "" and not rampager
+
+
+## The time a countdown inside deciding code has to take off.
+func _dt() -> float:
+	return _since if _deciding else get_physics_process_delta_time()
+
+
+## Turning is done every tick, so while deciding it turns by one tick and remembers which way. A turn with a time of
+## its own (a snap to face you) is left as it is.
+func face(dir: Vector3, delta: float, turn_speed: float = 14.0) -> void:
+	if _deciding and delta == _since:
+		_course_dir = dir
+		_course_turn = turn_speed
+		delta = _tick
+	super(dir, delta, turn_speed)
+
+
+func _start_deciding(since: float) -> void:
+	_since = since
+	_deciding = true
+	_course_turn = 0.0
+
+
+func _end_deciding() -> void:
+	_deciding = false
+	_since = 0.0
+	_course = Vector3(velocity.x, 0.0, velocity.z)
+
+
+func _hold_course(delta: float) -> void:
+	velocity.x = _course.x
+	velocity.z = _course.z
+	if _course_turn > 0.0:
+		face(_course_dir, delta, _course_turn)
+
+
+## A calm sentry's ticks between decisions. False: this tick is a full one, covering _calm_acc.
+func _calm_rest(delta: float) -> bool:
+	_calm_acc += delta
+	_calm_n += 1
+	if _calm_n >= CALM_TICKS or aggro_range <= 0.0 or hp < max_hp or _notice_t >= 0.0 or _returning or _state != State.MOVE \
+			or not is_on_floor() or _knock.length_squared() > 0.0001:
+		_calm_n = 0
+		return false
+	_hold_course(delta)
+	if _course != Vector3.ZERO or get_platform_velocity() != Vector3.ZERO:   # standing still, there is nothing to move
+		move_and_slide()
+	return true
 
 
 func _build_markers() -> void:
@@ -1065,6 +1138,15 @@ func _mind_the_floor() -> void:
 
 func _physics_process(delta: float) -> void:
 	_unstack()
+	_tick = delta
+	if _calm_far:
+		if _calm_rest(delta):
+			return
+		delta = _calm_acc
+	_calm_acc = 0.0
+	if _state != State.MOVE or _returning or _dormant():
+		_hold = false   # it decides afresh the moment it is on the move again
+		_since = 0.0
 	if _state != State.LATCHED:
 		_mind_the_floor()
 	_plate_t -= delta
@@ -1110,7 +1192,9 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	if aggro_range > 0.0:
+		_start_deciding(delta)
 		_sentry(delta)
+		_end_deciding()
 		move_and_slide()
 		return
 	if can_leash and _state in [State.MOVE, State.WINDUP] and EnemyProfiles.past_leash(profile, _home, global_position, target.global_position):
@@ -1154,23 +1238,12 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	match _state:
 		State.MOVE:
-			if lane != null and _lane_step(to, dist, delta):
-				pass
-			elif role == "commander" and _command(dist):
-				pass
-			elif squad and role != "commander" and squad.order != "" and _follow_order(to, dist, delta):
-				pass
-			elif _pack_play(to, delta):
-				pass
-			elif _break_cd <= 0.0 and profile.pattern in ["brute", "guard"] and GroupTactics.wants_guard_break(self, dist, _reach()) \
-					and _facing_angle(to) < 40.0 and _token("special"):
-				_start_guard_break()
-			# The telegraph budget: only a couple of specials wind up on one player at once.
-			elif _special_cd <= 0.0 and not (target is Enemy) and dist < _special_range() and dist >= profile.special_range[0] \
-					and _special_ready(to) and _token("special"):
-				_start_special()
+			_since += delta
+			if _hold:
+				_hold = false
+				_hold_course(delta)
 			else:
-				_pattern(to, dist, delta)
+				_decide(to, dist)
 		State.WINDUP:
 			_stop()
 			face(to, delta, _turn() * 0.25)    # it tracks you a little while it winds up
@@ -1206,6 +1279,37 @@ func _physics_process(delta: float) -> void:
 			if _timer <= 0.0:
 				_state = State.MOVE
 	move_and_slide()
+
+
+## What it does next while it is on the move (step 522: every other tick for the ordinary kinds). It counts down by
+## _since, the time since it last decided.
+func _decide(to: Vector3, dist: float) -> void:
+	_start_deciding(_since)
+	if lane != null and _lane_step(to, dist, _since):
+		pass
+	elif role == "commander" and _command(dist):
+		pass
+	elif squad and role != "commander" and squad.order != "" and _follow_order(to, dist, _since):
+		pass
+	elif _pack_play(to, _since):
+		pass
+	elif _break_cd <= 0.0 and profile.pattern in ["brute", "guard"] and GroupTactics.wants_guard_break(self, dist, _reach()) \
+			and _facing_angle(to) < 40.0 and _token("special"):
+		_start_guard_break()
+	# The telegraph budget: only a couple of specials wind up on one player at once.
+	elif _special_cd <= 0.0 and not (target is Enemy) and dist < _special_range() and dist >= profile.special_range[0] \
+			and _special_ready(to) and _token("special"):
+		_start_special()
+	else:
+		_pattern(to, dist, _since)
+	_end_deciding()
+	# A wave spawned at once would all decide on the same tick: every other one goes again on the next, then keeps step.
+	if not _split:
+		_split = true
+		_paced_count += 1
+		if _paced_count % 2 == 0:
+			return
+	_hold = _state == State.MOVE and _paced()
 
 
 ## One step of lane walking. True while it keeps to its lane (so nothing else moves it).
@@ -1429,7 +1533,7 @@ func _pattern_caster(to: Vector3, dist: float, delta: float) -> void:
 func _crossfire() -> Vector3:
 	if not is_inside_tree() or not is_instance_valid(target):
 		return Vector3.ZERO
-	_shooters_t -= get_physics_process_delta_time()
+	_shooters_t -= _dt()
 	if _shooters_t <= 0.0:
 		_shooters_t = 0.5
 		_shooters.clear()
@@ -1524,7 +1628,7 @@ func _ally_positions() -> Array:
 ## Holds a ring round you, sidestepping, while it waits for a turn to attack.
 func _circle(to: Vector3, dist: float, ring: float, speed: float) -> void:
 	var dir := to.normalized()
-	_strafe_timer -= get_physics_process_delta_time()
+	_strafe_timer -= _dt()
 	if _strafe_timer <= 0.0:
 		_strafe_timer = rng.randf_range(1.2, 2.4)
 		_strafe_sign = -_strafe_sign
@@ -3356,7 +3460,7 @@ func _flock_spacing() -> Vector3:
 
 ## Its flock: the same kind within flock_range, alive (refreshed every half second).
 func flock_mates() -> Array:
-	_mates_t -= get_physics_process_delta_time()
+	_mates_t -= _dt()
 	if _mates_t <= 0.0 or not is_inside_tree():
 		_mates_t = 0.5
 		_mates.clear()
