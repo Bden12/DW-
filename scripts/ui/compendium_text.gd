@@ -361,6 +361,7 @@ const FAMILY_TEXT := {
 	"Gauntlets": {"play": "A five-hit flurry of punches. Light and quick.", "finisher": "A pressure cone"},
 	"Talons": {"play": "The fastest string of all, seven quick hits that make enemies bleed.", "finisher": "A pressure cone"},
 	"Breakers": {"play": "Heavy knuckle plates with a strong stagger.", "finisher": "A pressure cone"},
+	"Staff": {"play": "Slow two-handed sweeps that use your WIS and make your spells hit harder and crit as often as it does. Hold the attack until it is charged and it casts your first spell charged; press the other spell's button while you hold to charge that one.", "finisher": "A burst all round you"},
 }
 
 # --- Enemies ------------------------------------------------------------------------------------

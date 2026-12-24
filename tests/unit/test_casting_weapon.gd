@@ -165,3 +165,120 @@ func test_every_form_can_hold_swing_and_read_one() -> void:
 		var c := Compendium.context(pc.progress)
 		var page: String = Compendium.damage_entries(c)[0].desc
 		check(page.contains("weapon ATK + WIS") and page.contains("enemy SPI"), "the Compendium shows its own sum")
+
+
+# --- The staff's hold (step 528) ------------------------------------------------------------------------
+
+func _with_spells(first: StringName = &"ember_bolt", second: StringName = &"flare_burst", weapon: GearItem = null) -> PlayerController:
+	var pc := _player(&"cindrel", weapon if weapon else _staff())
+	pc.caster.slots.assign([SliceContent.spell(first), SliceContent.spell(second)])
+	pc.caster.mp = pc.caster.max_mp
+	return pc
+
+
+func _heard(pc: PlayerController) -> Array:
+	var fired := []
+	pc.build.fired.connect(func(trigger, _c): fired.append(trigger))
+	return fired
+
+
+func test_a_full_hold_casts_the_first_spell_as_a_spell() -> void:
+	var pc := _with_spells()
+	var fired := _heard(pc)
+	var bolt := pc.caster.spell_in(0)
+	pc.charge_attack()
+	near(pc.caster.mp, pc.caster.max_mp - pc.caster.cost(bolt), 0.01, "for the spell's usual MP")
+	check(not pc.caster.can_cast(bolt), "and its usual cooldown")
+	eq(pc.model.current_action(), "st_cast", "cast with the staff")
+	check(BuildEvents.SPELL_CAST in fired, "it is a spell")
+	check(not BuildEvents.CHARGED in fired and not BuildEvents.ATTACK in fired, "never a charged blow")
+
+
+func _spell_damage(pc: PlayerController, s: SpellDef, charged: bool) -> int:
+	var e := _enemy(50, 50)
+	e.add_to_group("enemies")
+	e.global_position = pc.global_position + pc.forward() * minf(s.range, 5.0)
+	pc.rng.seed = 5
+	pc._release_spell(s, 1.0, charged)
+	e.remove_from_group("enemies")
+	return roundi(e.max_hp - e.hp)
+
+
+func test_charged_is_stronger_and_reaches_further() -> void:
+	var pc := _with_spells()
+	var flare := pc.caster.spell_in(1)
+	var plain := _spell_damage(pc, flare, false)
+	check(plain > 0, "a plain burst lands")
+	near(_spell_damage(pc, flare, true) / float(plain), Tuning.CHARGED_SPELL_MULT, 0.02, "the same burst, charged")
+	var edge := _enemy(50, 50)   # just outside the plain burst
+	edge.add_to_group("enemies")
+	edge.global_position = pc.global_position + pc.forward() * minf(flare.range, 5.0) + Vector3(flare.radius + edge.hit_radius() - 0.3, 0, 0)
+	pc._release_spell(flare, 1.0, false)
+	eq(edge.hp, edge.max_hp, "out of the plain one's reach")
+	pc._release_spell(flare, 1.0, true)
+	check(edge.hp < edge.max_hp, "inside the charged one's")
+	edge.remove_from_group("enemies")
+
+
+func test_without_a_spell_to_charge_it_lets_its_own_blast_go() -> void:
+	for how in ["dry", "mend", "cooling"]:
+		var pc := _with_spells(&"minor_mend" if how == "mend" else &"ember_bolt")
+		if how == "dry":
+			pc.caster.mp = 0.0
+		if how == "cooling":
+			pc.caster.begin_cast(pc.caster.spell_in(0))
+		var mp := pc.caster.mp
+		pc.charge_attack()
+		eq(pc.model.current_action(), "st_plant", "%s: the blast" % how)
+		near(pc.caster.mp, mp, 0.01, "%s: free" % how)
+
+
+func test_other_weapons_never_charge_a_spell() -> void:
+	var pc := _with_spells(&"ember_bolt", &"flare_burst", GearItem.of_weapon(SliceContent.weapon("Longblade")))
+	pc.charge_attack()
+	near(pc.caster.mp, pc.caster.max_mp, 0.01)
+	eq(pc.model.current_action(), "lb_charge")
+	check(pc.cast(pc.caster.spell_in(0)), "casting is as it was")
+	eq(pc.model.current_action(), "cast")
+
+
+func test_the_other_spells_button_while_holding() -> void:
+	var pc := _with_spells()
+	var second := PlayerInput.action(0, "spell_swap")
+	var press := func():
+		Input.action_press(second)
+		pc._read_spell_buttons()
+		Input.action_release(second)
+	pc._holding = true
+	pc._hold = pc.charge_needed() * 0.5
+	press.call()
+	eq(pc._charge_spell, 1, "half full: it waits for the hold to fill")
+	near(pc.caster.mp, pc.caster.max_mp, 0.01)
+	pc._hold = pc.charge_needed()
+	pc._let_go_charged(pc._charge_spell)
+	near(pc.caster.mp, pc.caster.max_mp - pc.caster.cost(pc.caster.spell_in(1)), 0.01, "full: the second spell went")
+	check(not pc._holding and pc._charge_spell == -1, "and the hold is over")
+
+
+## A staff in hand gives spells the weapon's own crit, and what sets off on crits.
+func test_spells_crit_like_the_staff() -> void:
+	var pc := _with_spells()
+	var fired := _heard(pc)
+	pc.weapon.crit_chance = 1.0
+	pc.spell_strike(_enemy(50, 50), pc.caster.spell_in(0))
+	check(BuildEvents.CRIT in fired, "it crits and fires CRIT")
+	var blade := _with_spells(&"ember_bolt", &"flare_burst", GearItem.of_weapon(SliceContent.weapon("Longblade")))
+	fired = _heard(blade)
+	blade.weapon.crit_chance = 1.0
+	blade.spell_strike(_enemy(50, 50), blade.caster.spell_in(0))
+	check(not BuildEvents.CRIT in fired, "a blade's crit stays with the blade")
+
+
+func test_the_finisher_bursts_all_round() -> void:
+	var pc := _with_spells()
+	var behind := _enemy(50, 50)
+	behind.add_to_group("enemies")
+	behind.global_position = pc.global_position - pc.forward() * 2.0
+	pc._finisher_effect(1.0)
+	check(behind.hp < behind.max_hp, "behind you too")
+	behind.remove_from_group("enemies")

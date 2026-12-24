@@ -928,7 +928,7 @@ const SPELL_SNARE_RADIUS := 3.0
 ## Step 512 (docs/PLAN-new-forms.md section 9): a spell is a blow. Damage = (WIS + share x weapon ATK) x SPELL_MULT x Cast tech x Focus, against SPI.
 ## The share of the held weapon's ATK: any weapon / a casting weapon (Cast type: the staff and wand of rows SP5 and SP6).
 const SPELL_ATK_SHARE := 1.0
-const SPELL_ATK_SHARE_CAST := 4.0
+const SPELL_ATK_SHARE_CAST := 2.0   # 4 until step 528 measured the staff: its spells crit like the weapon too, and that is worth as much
 const SPELL_MULT := {&"ember_bolt": 2.4, &"flare_burst": 3.7, &"frost_breath": 1.2}
 ## MP cost as a share of the form's own MP at your level, before gear and trees, so a cast costs the same part of you all game and extra MP
 ## always buys more casts.
@@ -938,6 +938,10 @@ const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"minor_mend": 0.3
 ## time, so fast weapons, pellets and wide swings through a pack all earn the same.
 const MP_PER_HIT_SEC := 0.025
 const MP_HIT_MAX_SECS := 1.5
+## Step 528: a spell let go from a full hold of the staff: damage, a burst's or cone's reach, a bolt's size (hit radius, m).
+const CHARGED_SPELL_MULT := 1.8
+const CHARGED_SPELL_REACH := 1.35
+const CHARGED_BOLT_SIZE := 0.55
 ## Effects that refill MP when you cast or when the spell hits (Spark Well, Ebb and flow) give back at most this share of what that cast cost.
 const SPELL_REFUND_CAP := 0.5
 ## Step 259: Minor Mend heals (power + WIS × MEND_WIS) × cast tech × (1 + Focus). The flat part is kept small
@@ -1149,6 +1153,8 @@ const AFTERBURST_POWER := 0.4                 # Lobber: a second, wider burst on
 const AFTERBURST_DELAY := 0.4
 const FIRE_PULSE_POWER := 0.15                # Burner: the ground burns, three pulses
 const FIRE_PULSES := 3
+const FINISH_BURST_POWER := 0.7               # Cast: the staff planted, a burst all round you (step 528)
+const FINISH_BURST_RADIUS := 3.2
 const FINISH_PALM_POWER := 0.65                # Force: a pressure cone
 const FINISH_PALM_RANGE := 4.5
 # W5: finisher size (effect, hit area, shake, hitstop) = base x (1 + per-grade x grades above Alpha), capped

@@ -94,5 +94,5 @@ static func heal_amount(s: SpellDef, wisdom: float, cast_tech: float, max_hp: fl
 
 ## Seconds from pressing the cast to its effect: the cast pose's contact frame (CreatureModel.CONTACT),
 ## with the pose stretched over the spell's cast time. Heal, bolt and burst all fire here.
-static func release_delay(s: SpellDef, secs: float = -1.0) -> float:
-	return CreatureModel.contact_time("cast", secs if secs > 0.0 else s.cast_time)
+static func release_delay(s: SpellDef, secs: float = -1.0, action: String = "cast") -> float:
+	return CreatureModel.contact_time(action, secs if secs > 0.0 else s.cast_time)
