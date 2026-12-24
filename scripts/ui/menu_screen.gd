@@ -324,6 +324,9 @@ func _build_card(body: HBoxContainer) -> void:
 	_detail.add_theme_font_override("bold_font", UiStyle.font(0.45, 1))
 	_detail.add_theme_color_override("default_color", Color(0.88, 0.91, 0.95))
 	_detail.add_theme_constant_override("line_separation", 4)
+	# Godot 4.4 leaves the gap between table columns out when it fits a table to the page, so every column pushed
+	# the table a little past the edge. The columns bring their own gap (CompendiumBB.GAP).
+	_detail.add_theme_constant_override("table_h_separation", 0)
 	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# A long page (the Compendium's tables) scrolls: Q / E, the right stick, or the wheel over the card.
 	_detail_scroll = ScrollContainer.new()
