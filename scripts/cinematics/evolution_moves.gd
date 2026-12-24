@@ -1,0 +1,57 @@
+class_name EvolutionMoves
+## The acted poses of the evolution films (step 502). Same channels and easing as CreatureModel.KEYS, looked up by its
+## `keys_of`. A pose that has to stay holds its last key: the film gives the action a longer time than the shot needs.
+
+const KEYS := {
+	# Head bowed over the ember, then it looks up.
+	"evo_wake": [
+		[0.02, {"head": 0.42, "lean": 0.14, "sq": -0.05, "arm": -0.12, "off": -0.12}, "io"],
+		[0.55, {"head": 0.4, "lean": 0.13, "sq": -0.03, "arm": -0.12, "off": -0.12}, "io"],
+		[0.8, {"head": -0.12, "lean": 0.0, "sq": 0.05, "arm": 0.1, "off": 0.1}, "io"],
+		[1.0, {"head": -0.08, "sq": 0.02}, "io"]],
+	# The ground moves: knees bent, arms up, looking about.
+	"evo_brace": [
+		[0.12, {"sq": -0.2, "lean": 0.3, "stance": 0.4, "arm": -1.0, "off": -1.0, "arm_yaw": 0.4, "off_yaw": 0.4, "head": -0.25}, "out"],
+		[0.55, {"sq": -0.14, "lean": 0.2, "stance": 0.42, "arm": -1.1, "off": -1.2, "arm_yaw": 0.4, "off_yaw": 0.4, "head": -0.45, "twist": 0.15}, "io"],
+		[1.0, {"sq": -0.24, "lean": 0.4, "stance": 0.42, "arm": -1.7, "off": -1.7, "arm_yaw": 0.6, "off_yaw": 0.6, "head": 0.3}, "io"]],
+	# A hunter's bound: gathered, then stretched out with the claws leading.
+	"evo_leap": [
+		[0.16, {"sq": -0.28, "lean": 0.5, "arm": 0.9, "off": 0.9, "stance": 0.3, "head": -0.3}, "out"],
+		[0.42, {"sq": 0.2, "lean": 0.55, "arm": -2.7, "off": -2.3, "stance": 0.75, "head": -0.55}, "out"],
+		[1.0, {"sq": 0.12, "lean": 0.75, "arm": -2.4, "off": -2.0, "stance": 0.65, "head": -0.6}, "io"]],
+	# Down on the toes and one hand, held low through the skid, then up, slowly.
+	"evo_land": [
+		[0.04, {"sq": 0.12, "lean": 0.3, "arm": -1.6, "off": -2.2, "stance": 0.3, "head": -0.3}, "out"],
+		[0.1, {"sq": -0.34, "lean": 0.85, "arm": -0.7, "off": 1.3, "off_yaw": -0.5, "stance": 0.62, "head": -0.7, "rise": -0.16, "twist": 0.2}, "out"],
+		[0.55, {"sq": -0.28, "lean": 0.78, "arm": -0.65, "off": 1.15, "off_yaw": -0.5, "stance": 0.6, "head": -0.65, "rise": -0.13, "twist": 0.2}, "io"],
+		[1.0, {"sq": 0.0, "lean": 0.12, "arm": 0.2, "off": 0.2, "stance": 0.3, "head": -0.1}, "io"]],
+	# A breath in, low; then the head goes back and stays there.
+	"evo_howl": [
+		[0.2, {"sq": -0.14, "lean": 0.3, "head": 0.4, "arm": 0.35, "off": 0.35, "stance": 0.28}, "io"],
+		[0.36, {"sq": 0.16, "lean": -0.24, "head": -1.05, "arm": 0.75, "off": 0.75, "arm_yaw": -0.5, "off_yaw": -0.5, "stance": 0.32, "rise": 0.03}, "out"],
+		[0.85, {"sq": 0.12, "lean": -0.2, "head": -0.98, "arm": 0.7, "off": 0.7, "arm_yaw": -0.5, "off_yaw": -0.5, "stance": 0.32, "rise": 0.03}, "io"],
+		[1.0, {"stance": 0.25}, "io"]],
+	# The Hunt's last pose: weight forward, claws out and low, looking up from under its brow.
+	"evo_stalk": [
+		[0.12, {"sq": -0.06, "lean": 0.24, "twist": 0.3, "arm": -0.55, "arm_yaw": -0.5, "off": 0.5, "off_yaw": -0.55, "stance": 0.42, "head": 0.02}, "out"],
+		[1.0, {"sq": -0.03, "lean": 0.2, "twist": 0.26, "arm": -0.5, "arm_yaw": -0.5, "off": 0.45, "off_yaw": -0.55, "stance": 0.42, "head": -0.04}, "io"]],
+	# Out of the rock: folded over its fists, then it heaves itself up to its full height and squares its shoulders.
+	"evo_rise": [
+		[0.01, {"sq": -0.34, "lean": 0.85, "head": 0.5, "arm": -0.75, "off": -0.75, "stance": 0.35, "rise": -0.12}, "out"],
+		[0.3, {"sq": -0.3, "lean": 0.78, "head": 0.45, "arm": -0.7, "off": -0.7, "stance": 0.35, "rise": -0.1}, "io"],
+		[0.8, {"sq": 0.1, "lean": -0.12, "head": -0.3, "arm": 0.25, "off": 0.25, "arm_yaw": -0.5, "off_yaw": -0.5, "stance": 0.3}, "io"],
+		[1.0, {"sq": 0.02, "lean": 0.02, "head": -0.05, "arm": 0.1, "off": 0.1, "arm_yaw": -0.3, "off_yaw": -0.3, "stance": 0.3}, "io"]],
+	# Both fists up, a hang at the top, then down with everything behind them.
+	"evo_slam": [
+		[0.24, {"sq": 0.2, "rise": 0.14, "lean": -0.3, "arm": -2.9, "off": -2.9, "head": -0.4, "stance": 0.25}, "io"],
+		[0.31, {"sq": 0.22, "rise": 0.17, "lean": -0.3, "arm": -3.0, "off": -3.0, "head": -0.45, "stance": 0.25}, "io"],
+		[0.38, {"sq": -0.3, "rise": -0.14, "lean": 0.85, "arm": -0.55, "off": -0.55, "head": -0.35, "stance": 0.5, "lunge": 0.12}, "in"],
+		[0.75, {"sq": -0.22, "rise": -0.1, "lean": 0.76, "arm": -0.55, "off": -0.55, "head": -0.45, "stance": 0.5, "lunge": 0.12}, "out"],
+		[1.0, {"stance": 0.3}, "io"]],
+	# The Mountain's last pose: arms out from the body, chin down, not in any hurry.
+	"evo_loom": [
+		[0.15, {"sq": -0.05, "lean": 0.16, "arm": -0.25, "arm_yaw": -0.45, "off": -0.25, "off_yaw": -0.45, "stance": 0.34, "head": 0.05}, "out"],
+		[1.0, {"sq": 0.02, "lean": 0.1, "arm": -0.18, "arm_yaw": -0.4, "off": -0.18, "off_yaw": -0.4, "stance": 0.34, "head": 0.0}, "io"]],
+}
+## The share of `evo_slam` at which the fists meet the ground (the film's cue and the sound share it).
+const SLAM_AT := 0.38

@@ -2034,9 +2034,9 @@ static func _evolve_confirm(menu: MenuScreen, player: PlayerController, all: Arr
 		{"text": "Evolve into %s" % f.display_name, "icon": "evolve", "color": UiStyle.GOLD,
 			"desc": "Your level, tech, gear and shards carry over.%s" % warn,
 			"action": func():
-				var from_name := player.form.display_name
+				var from_form := player.form
 				if player.evolve(evo, all):
-					menu.play_evolution(from_name, f.display_name)
+					menu.play_evolution(from_form, f, Coats.color(player.progress))
 				else:
 					menu.flash("The shrine stays quiet. Something is missing.")},
 	]

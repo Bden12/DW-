@@ -329,7 +329,7 @@ static func contact_time(action: String, duration: float = -1.0) -> float:
 
 ## An action's keyed poses (the shared ones here, or a weapon family's in MoveSets).
 static func keys_of(action: String) -> Array:
-	return KEYS.get(action, MoveSets.KEYS.get(action, EnemyMoves.KEYS.get(action, [])))
+	return KEYS.get(action, MoveSets.KEYS.get(action, EnemyMoves.KEYS.get(action, EvolutionMoves.KEYS.get(action, []))))
 
 
 ## Held poses: reached in 0.3 s, then held (trembling) however long the action lasts.

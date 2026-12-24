@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""The sound tracks of the evolution films (step 502): music and effects mixed to the picture.
+
+    python3 tools/audio/evolution_score.py [hunt] [mountain] [--out DIR]
+
+Writes assets/audio/cinematics/<film>_score.ogg (the Music volume) and <film>_fx.ogg (the Effects volume), stereo, 48 kHz.
+The times come from the films themselves: every `const NAME := 1.23` in scripts/cinematics/evolution_<film>.gd, so move a beat
+there and bake again. Music is synthesised here. Effects are synthesis plus the game's own baked sounds (assets/audio/sfx).
+"""
+import os
+import re
+import subprocess
+import sys
+import types
+
+import numpy as np
+from scipy import signal
+
+try:
+    import soundfile as sf
+except ImportError:   # no soundfile here: ffmpeg (on PATH) reads and writes the files instead
+    def _read(path):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-ac", "1", "-ar", "48000", "-"],
+                             capture_output=True, check=True).stdout
+        return np.frombuffer(raw, np.float32).astype(float), 48000
+
+    def _write(path, x, sr, **_kind):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ac", str(x.shape[1]), "-ar", str(sr), "-i", "-",
+                        "-c:a", "libvorbis", "-q:a", "5", path], input=x.astype(np.float32).tobytes(), check=True)
+
+    sf = types.ModuleType("soundfile")
+    sf.read, sf.write = _read, _write
+    sys.modules["soundfile"] = sf   # sfx_forge imports it too
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sfx_forge import ROOT, SR, bp, hp, lp, norm, sat, svf, tt  # noqa: E402
+
+OUT = os.path.join(ROOT, "assets", "audio", "cinematics")
+RNG = np.random.default_rng(502)
+
+
+def beats(film):
+    src = open(os.path.join(ROOT, "scripts", "cinematics", "evolution_%s.gd" % film), encoding="utf8").read()
+    out = {k: float(v) for k, v in re.findall(r"^const (\w+) := ([\d.]+)", src, re.M)}
+    for k, v in re.findall(r"^const (\w+) := \[([\d., ]+)\]", src, re.M):
+        out[k] = [float(x) for x in v.split(",")]
+    return out
+
+
+# ---------------------------------------------------------------- a stereo desk
+
+class Track:
+    def __init__(self, secs):
+        self.x = np.zeros((int(secs * SR), 2))
+        self.send = np.zeros_like(self.x)
+        self.held = None    # (from, to): the hall is shut off between them, for a silence that is one
+
+    def put(self, sound, at, gain=1.0, pan=0.0, wet=0.25):
+        """pan -1 left .. 1 right; `wet` goes to the hall."""
+        s = int(max(at, 0.0) * SR)
+        if sound.ndim == 1:
+            a = (pan + 1) * np.pi / 4
+            sound = np.stack([sound * np.cos(a), sound * np.sin(a)], 1) * 1.2
+        m = min(len(sound), len(self.x) - s)
+        if m > 0:
+            self.x[s:s + m] += sound[:m] * gain
+            self.send[s:s + m] += sound[:m] * gain * wet
+        return self
+
+    def master(self, level, hall=2.6):
+        n = int(hall * SR)
+        t = tt(n)
+        wet = np.zeros_like(self.x)
+        for c in range(2):
+            ir = RNG.standard_normal(n) * np.exp(-t * 5.2 / hall)
+            ir[:int(0.012 * SR)] = 0
+            ir = hp(lp(ir, 5200), 160)
+            ir /= np.sqrt(np.sum(ir ** 2))
+            wet[:, c] = signal.fftconvolve(self.send[:, c], ir)[:len(self.x)]
+        if self.held:
+            a, b = self.held
+            wet *= np.interp(tt(len(wet)), [a, a + 0.18, b - 0.02, b], [1, 0.06, 0.06, 1])[:, None]
+        y = hp_st(self.x + wet * 0.85, 26)
+        y *= 10 ** (level / 20) / np.sqrt(np.mean(y[np.abs(y).max(1) > 1e-4] ** 2))
+        y = np.tanh(y * 0.92) / 0.92 if np.abs(y).max() > 0.9 else y
+        y *= min(1.0, 0.94 / np.abs(y).max())
+        f = int(0.5 * SR)
+        y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f))[:, None] ** 1.5
+        return y.astype(np.float32)
+
+
+def hp_st(x, f):
+    return np.stack([hp(x[:, 0], f), hp(x[:, 1], f)], 1)
+
+
+def hz(m):
+    return 440.0 * 2 ** ((m - 69) / 12)
+
+
+def shape(n, a, r):
+    """Rises over `a` seconds, falls over the last `r`."""
+    e = np.ones(n)
+    i, j = min(int(a * SR), n), min(int(r * SR), n)
+    e[:i] *= np.sin(np.linspace(0, np.pi / 2, i)) ** 1.5
+    e[n - j:] *= np.cos(np.linspace(0, np.pi / 2, j)) ** 1.5
+    return e
+
+
+# ---------------------------------------------------------------- instruments
+
+def strings(notes, secs, a=0.4, r=0.6, bright=(900, 1800), swell=1.0):
+    """A bowed section: detuned saws, a slow vibrato, a filter that opens from bright[0] to bright[1]."""
+    n = int(secs * SR)
+    t = tt(n)
+    out = np.zeros((n, 2))
+    for m in notes:
+        for c in range(2):
+            for _ in range(4):
+                f = hz(m) * 2 ** (RNG.normal(0, 7) / 1200)
+                vib = 1 + 0.0028 * np.sin(2 * np.pi * RNG.uniform(4.6, 5.8) * t + RNG.uniform(0, 6.28)) * np.clip(t / 0.5, 0, 1)
+                out[:, c] += signal.sawtooth(2 * np.pi * np.cumsum(f * vib) / SR + RNG.uniform(0, 6.28))
+    out /= len(notes) ** 0.6 * 4
+    k = np.linspace(0, 1, n)
+    for c in range(2):
+        dark, light = lp(out[:, c], bright[0]), lp(out[:, c], bright[1])
+        out[:, c] = dark * (1 - k) + light * k
+    return out * (shape(n, a, r) * ((1 - swell) + swell * k ** 1.4 if swell < 1 else 1))[:, None]
+
+
+def brass(notes, secs, a=0.06, r=0.5, blare=2600):
+    """Low brass: the tone opens with the loudness, so a hard note blares and then settles."""
+    n = int(secs * SR)
+    t = tt(n)
+    e = shape(n, a, r) * (0.62 + 0.38 * np.exp(-t / 0.5))
+    out = np.zeros((n, 2))
+    for m in notes:
+        for c in range(2):
+            x = np.zeros(n)
+            for _ in range(3):
+                f = hz(m) * 2 ** (RNG.normal(0, 5) / 1200) * (1 - 0.012 * np.exp(-t / 0.05))
+                x += signal.sawtooth(2 * np.pi * np.cumsum(f) / SR + RNG.uniform(0, 6.28))
+            full, dark = lp(x, blare), lp(x, 480)
+            out[:, c] += dark + (full - dark) * e ** 2
+    out = np.tanh(out / len(notes) ** 0.6 * 0.55)
+    return out * e[:, None]
+
+
+def choir(notes, secs, a=0.5, r=0.8, vowel=((600, 1.0), (1040, 0.55), (2500, 0.18))):
+    """Voices on "ah": a soft pulse through three formants."""
+    n = int(secs * SR)
+    t = tt(n)
+    out = np.zeros((n, 2))
+    for m in notes:
+        for c in range(2):
+            for _ in range(3):
+                f = hz(m) * 2 ** (RNG.normal(0, 9) / 1200) * (1 + 0.005 * np.sin(2 * np.pi * RNG.uniform(4.8, 6) * t + RNG.uniform(0, 6)))
+                ph = 2 * np.pi * np.cumsum(f) / SR + RNG.uniform(0, 6)
+                src = sum(np.sin(ph * h) / h for h in range(1, 14))
+                out[:, c] += src
+    wet = np.zeros_like(out)
+    for c in range(2):
+        for f, g in vowel:
+            wet[:, c] += bp(out[:, c], f * 0.86, f * 1.16, 1) * g
+        wet[:, c] += lp(out[:, c], 420) * 0.35
+    return wet / len(notes) ** 0.6 * 0.4 * shape(n, a, r)[:, None]
+
+
+def pluck(m, secs=0.42, bright=2400):
+    """A short low string, bowed hard: the running figure."""
+    n = int(secs * SR)
+    t = tt(n)
+    x = sum(signal.sawtooth(2 * np.pi * hz(m) * 2 ** (d / 1200) * t + RNG.uniform(0, 6)) for d in (-6, 0, 7))
+    x = lp(x, 500) + (lp(x, bright) - lp(x, 500)) * np.exp(-t / 0.07)
+    return x / 3 * np.exp(-t / 0.13) * np.clip(t / 0.006, 0, 1)
+
+
+def drum(f=62, tau=0.32, skin=0.5, secs=1.1):
+    """A big skin drum: a dropping boom, the skin's slap, a little of the shell."""
+    n = int(secs * SR)
+    t = tt(n)
+    ph = 2 * np.pi * np.cumsum(f * (1 + 1.1 * np.exp(-t / 0.028))) / SR
+    x = np.sin(ph) * np.exp(-t / tau) + 0.35 * np.sin(ph * 1.59) * np.exp(-t / (tau * 0.45))
+    slap = bp(RNG.standard_normal(n), 300, 2400) * np.exp(-t / 0.018)
+    return sat(x + slap * skin, 1.7)
+
+
+def boom(secs=3.2, f=44):
+    n = int(secs * SR)
+    t = tt(n)
+    ph = 2 * np.pi * np.cumsum(f * (0.8 + 2.4 * np.exp(-t / 0.05))) / SR
+    x = np.sin(ph) * np.exp(-t / 0.75)
+    grit = lp(RNG.standard_normal(n), 900) * np.exp(-t / 0.35) * 0.9
+    crack = bp(RNG.standard_normal(n), 900, 7000) * np.exp(-t / 0.03) * 0.5
+    return sat(x * 1.2 + grit + crack, 1.8)
+
+
+def riser(secs, f0=300, f1=5200, tone=None):
+    n = int(secs * SR)
+    k = np.linspace(0, 1, n)
+    x = svf(RNG.standard_normal(n), f0 * (f1 / f0) ** (k ** 1.3), 1.4) * k ** 2.2
+    if tone:
+        x += 0.25 * np.sin(2 * np.pi * np.cumsum(hz(tone) * 2 ** (k ** 1.6)) / SR) * k ** 2.5
+    return x
+
+
+def suck(x):
+    """A sound backwards: the pull just before a hit."""
+    return x[::-1].copy()
+
+
+def bell(m, secs=3.0, soft=1.0):
+    n = int(secs * SR)
+    t = tt(n)
+    x = np.zeros(n)
+    for r, g, d in ((1, 1, 1.0), (2.0, 0.5, 0.7), (2.76, 0.28, 0.42), (5.4, 0.12, 0.2)):
+        x += g * np.sin(2 * np.pi * hz(m) * r * t) * np.exp(-t / (d * secs * 0.3))
+    return x * np.clip(t / 0.004, 0, 1) * soft
+
+
+def heart(depth=1.0):
+    """Lub-dub, felt more than heard."""
+    n = int(0.75 * SR)
+    t = tt(n)
+    x = np.zeros(n)
+    for at, f, g in ((0.0, 58, 1.0), (0.24, 72, 0.62)):
+        s = t - at
+        on = s > 0
+        ph = 2 * np.pi * np.cumsum(np.where(on, f / depth ** 0.4 * (1 + 0.8 * np.exp(-np.clip(s, 0, None) / 0.03)), 0)) / SR
+        x += on * np.sin(ph) * np.exp(-np.clip(s, 0, None) / (0.085 * depth)) * g
+    return sat(lp(x, 260), 2.2)
+
+
+def drone(m, secs, a=1.2, r=1.0):
+    n = int(secs * SR)
+    t = tt(n)
+    out = np.zeros((n, 2))
+    for c in range(2):
+        for o, g in ((0, 1.0), (12, 0.45), (19, 0.2)):
+            f = hz(m + o) * (1 + 0.0012 * RNG.normal())
+            out[:, c] += g * np.sin(2 * np.pi * f * t + 0.6 * np.sin(2 * np.pi * 0.21 * t + c))
+        out[:, c] += 0.5 * lp(signal.sawtooth(2 * np.pi * hz(m) * (1 + 0.001 * c) * t), 240)
+    return out * shape(n, a, r)[:, None] * 0.5
+
+
+def howl(secs=1.9, top=560):
+    """A wolf's howl, sung by synthesis: it climbs, breaks up a step, holds, and falls away."""
+    n = int(secs * SR)
+    t = tt(n)
+    k = np.linspace(0, 1, n)
+    f = np.interp(k, [0, 0.08, 0.20, 0.24, 0.62, 0.86, 1.0], [0.52, 0.66, 0.84, 1.0, 0.97, 0.80, 0.6]) * top
+    f = signal.filtfilt(*signal.butter(1, 9, fs=SR), f)
+    f *= 1 + 0.011 * np.sin(2 * np.pi * 5.4 * t) * np.clip((k - 0.3) * 3, 0, 1) + 0.004 * lp(RNG.standard_normal(n), 14) * 20
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = sum(g * np.sin(ph * h) for h, g in ((1, 1.0), (2, 0.42), (3, 0.2), (4, 0.1), (5, 0.05)))
+    x += 0.22 * bp(RNG.standard_normal(n), 500, 2600) * (0.6 + 0.4 * np.sin(ph))
+    e = np.interp(k, [0, 0.05, 0.25, 0.65, 1.0], [0, 0.55, 1.0, 0.85, 0])
+    return bp(x, 260, 3600, 1) * e
+
+
+def sfx(name, v=0, pitch=1.0):
+    x, sr = sf.read(os.path.join(ROOT, "assets", "audio", "sfx", "%s_%d.ogg" % (name, v)))
+    if x.ndim > 1:
+        x = x.mean(1)
+    n = int(len(x) * SR / sr / pitch)
+    return norm(np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x))
+
+
+def fire(secs, a=0.4, r=0.6):
+    """A steady burn: a low roar with crackle on it."""
+    n = int(secs * SR)
+    roar = lp(RNG.standard_normal(n), 340) * 2.4 + bp(RNG.standard_normal(n), 400, 1600) * 0.35
+    roar *= 0.75 + 0.5 * norm(lp(RNG.standard_normal(n), 7))
+    snap = np.zeros(n)
+    for i in RNG.integers(0, max(n - 400, 1), int(secs * 26)):
+        snap[i:i + 300] += RNG.standard_normal(300) * np.exp(-np.arange(300) / RNG.uniform(12, 60)) * RNG.uniform(0.1, 1)
+    return (norm(roar) * 0.7 + hp(snap, 1500) * 0.3) * shape(n, a, r)
+
+
+def rumble(secs, a=0.5, r=0.6):
+    n = int(secs * SR)
+    x = lp(RNG.standard_normal(n), 95, 4) * 5 + bp(RNG.standard_normal(n), 120, 420) * 0.35
+    return norm(x * (0.8 + 0.5 * norm(lp(RNG.standard_normal(n), 9)))) * shape(n, a, r)
+
+
+def opening(m, f, b):
+    """Both films begin the same: a held low note, a heart, and one high bell as the eyes open."""
+    m.put(drone(38, 3.6, 0.8, 1.2), 0.0, 0.42)
+    m.put(strings([50, 57], 2.9, 1.4, 0.5, (320, 700)), 0.1, 0.20, wet=0.5)
+    m.put(bell(81, 2.6), b["WAKE"], 0.16, 0.2, 0.7)
+    m.put(bell(86, 2.4), b["WAKE"] + 0.11, 0.10, -0.2, 0.7)
+    for at, g in ((0.35, 0.75), (1.2, 0.9)):
+        f.put(heart(), at, g, wet=0.1)
+    f.put(fire(2.9, 0.8, 0.4), 0.0, 0.07)
+    f.put(sfx("ember_lay", 1, 0.8), b["WAKE"] - 0.05, 0.22, wet=0.4)
+
+
+# ---------------------------------------------------------------- the Hunt: D minor at 128, running, then D major
+
+def hunt(b):
+    m, f = Track(b["END"]), Track(b["END"])
+    q = 60 / 128
+    run, land, name = b["RUN"], b["LAND"], b["NAME"]
+    opening(m, f, b)
+    # The call: a fifth in the strings, a drum answering, the wolves' breath of fire going round.
+    call = b["CALL"]
+    m.put(strings([38, 45, 50, 53], run - call + 0.1, 0.5, 0.25, (420, 1500)), call, 0.30, wet=0.45)
+    m.put(choir([62, 65, 69], run - call, 0.9, 0.3), call + 0.2, 0.30, wet=0.6)
+    for i, g in ((0, 0.8), (2, 0.6), (3, 0.7), (4, 0.85), (4.5, 0.7)):
+        m.put(drum(60, 0.36), run - (5 - i) * q, g * 0.55)
+    m.put(riser(1.3, 250, 4200), run - 1.3, 0.22)
+    f.put(sfx("flash_ignite", 0, 0.8), call, 0.45, -0.3, 0.4)
+    for i in range(3):
+        f.put(sfx("whoosh_heavy", i, 0.75), call + 0.35 + 0.62 * i, 0.34, (-0.8, 0.8, -0.6)[i], 0.35)
+    f.put(fire(run - call + 0.3, 0.3, 0.3), call, 0.14)
+    # The run: eighths in the low strings, the drums under them, everything climbing to the leap.
+    stop = land - 0.28
+    figure = [38, 38, 50, 38, 45, 38, 53, 52, 38, 38, 50, 38, 46, 45, 41, 45]
+    i = 0
+    while run + i * q / 2 < stop - 0.05:
+        at = run + i * q / 2
+        k = (at - run) / (stop - run)
+        note = figure[i % 16]
+        m.put(pluck(note, bright=1500 + 2600 * k), at, 0.42 + 0.16 * k, 0.25 if i % 2 else -0.25, 0.15)
+        m.put(pluck(note + 12, bright=1800 + 3000 * k), at, 0.12 + 0.20 * k, -0.4 if i % 2 else 0.4, 0.2)
+        if i % 2 == 0 or (k > 0.5):
+            m.put(drum(66 if i % 4 else 54, 0.26, 0.7, 0.7), at, (0.62 if i % 4 == 0 else 0.34) * (0.8 + 0.3 * k), 0.15 * (-1) ** i, 0.18)
+        if i % 2 == 1:
+            m.put(drum(120, 0.09, 1.0, 0.3), at, 0.16 + 0.14 * k, 0.5 * (-1) ** (i // 2), 0.2)
+        i += 1
+    for at, ch in ((run, [50, 57, 62]), (run + 2 * q, [50, 58, 62]), (run + 4 * q, [53, 60, 65]), (run + 6 * q, [52, 57, 61, 64])):
+        m.put(strings(ch, 2 * q + 0.05, 0.05, 0.12, (1100, 2400)), at, 0.30, wet=0.3)
+        m.put(brass([ch[0] - 12], 2 * q, 0.05, 0.15, 1500), at, 0.24, wet=0.25)
+    m.put(riser(stop - b["JOIN"], 400, 7000, 62), b["JOIN"], 0.30)
+    step = 0.27
+    at = run + 0.1
+    n = 0
+    while at < b["LEAP"]:
+        f.put(sfx("step_stone", n % 12, 0.8), at, 0.30, 0.25 * (-1) ** n, 0.1)
+        for w in (-0.6, 0.6):
+            if at < b["JOIN"]:
+                f.put(sfx("step_stone", (n + 5) % 12, 0.62), at + 0.09 * (w > 0) + 0.04, 0.16, w, 0.15)
+        at += step
+        n += 1
+    f.put(fire(stop - run, 0.8, 0.05), run + 0.1, 0.20)
+    f.put(sfx("comet_whoosh", 0, 0.8), b["JOIN"] - 0.45, 0.6, 0.0, 0.3)
+    f.put(sfx("flash_ignite", 2, 0.65), b["JOIN"], 0.75, 0.0, 0.4)
+    f.put(sfx("spell_flare", 1, 0.7), b["SWAP"], 0.7, 0.0, 0.4)
+    f.put(sfx("whoosh_heavy", 3, 0.6), b["LEAP"], 0.75, 0.0, 0.4)
+    # Nothing for a quarter of a second, then the ground.
+    m.put(boom(), land, 0.95, wet=0.35)
+    m.put(drum(48, 0.6, 0.6, 1.8), land, 0.8)
+    m.put(strings([38, 45, 50], 2.2, 0.02, 0.8, (1500, 420)), land, 0.28, wet=0.5)
+    f.put(sfx("star_crash", 0, 0.8), land, 0.85, 0.0, 0.35)
+    f.put(sfx("slam_heavy", 1, 0.8), land, 0.75, 0.0, 0.3)
+    f.put(sfx("rock_crash", 2, 0.9), land + 0.05, 0.35, 0.4, 0.3)
+    f.put(fire(name - land + 0.6, 0.02, 1.0), land, 0.20)
+    for i in range(3):
+        f.put(sfx("ember_lay", i, 0.7), land + 0.55 + 0.4 * i, 0.16, (-0.5, 0.4, -0.2)[i], 0.5)
+    # The howl, and the chords that open under it.
+    h = b["HOWL"]
+    m.put(suck(strings([57, 62], 0.9, 0.05, 0.6, (1400, 600))), h - 0.9, 0.16, wet=0.4)
+    m.put(strings([46, 53, 58, 62, 65], 2 * q + 0.3, 0.12, 0.35, (900, 2200)), h, 0.40, wet=0.5)
+    m.put(strings([48, 55, 60, 64, 67], 2 * q + 0.12, 0.15, 0.12, (1200, 3200)), h + 2 * q, 0.46, wet=0.5)
+    m.put(choir([65, 70, 74], 2 * q + 0.3, 0.2, 0.3), h, 0.40, wet=0.6)
+    m.put(choir([67, 72, 76], 2 * q + 0.1, 0.2, 0.1), h + 2 * q, 0.48, wet=0.6)
+    for i in range(8):
+        m.put(drum(60, 0.3, 0.7, 0.8), h + 2 * q + i * q / 4, 0.16 + 0.06 * i, 0.2 * (-1) ** i)
+    m.put(riser(1.6, 300, 6500), name - 1.6, 0.26)
+    f.put(howl(), h - 0.05, 0.75, 0.0, 0.75)
+    f.put(howl(1.5, 500), h + 0.75, 0.16, -0.8, 0.95)
+    f.put(howl(1.4, 610), h + 0.95, 0.13, 0.8, 0.95)
+    f.put(sfx("fire_burner", 0, 0.6), h, 0.5, 0.0, 0.4)
+    # The name: D major, everyone.
+    left = b["END"] - name
+    m.put(boom(3.0, 40), name, 0.85, wet=0.35)
+    m.put(drum(50, 0.6, 0.8, 1.6), name, 0.8)
+    m.put(brass([38, 45, 50, 54, 57], left, 0.03, 1.2, 3200), name, 0.62, wet=0.45)
+    m.put(strings([50, 57, 62, 66, 69, 74], left, 0.05, 1.3, (3400, 1500)), name, 0.44, wet=0.5)
+    m.put(choir([62, 66, 69, 74], left, 0.08, 1.3), name, 0.46, wet=0.6)
+    for i, note in enumerate((74, 78, 81, 86)):
+        m.put(bell(note, 2.4), name + 0.05 + 0.11 * i, 0.13, 0.4 * (-1) ** i, 0.7)
+    m.put(drum(54, 0.4), name + 2 * q, 0.42)
+    m.put(drum(54, 0.5), name + 3 * q, 0.5)
+    f.put(sfx("flash_ignite", 3, 0.6), name, 0.7, 0.0, 0.5)
+    for i in range(3):
+        f.put(sfx("swing_talons", i, 0.75), name + 0.08 + 0.06 * i, 0.55, (-0.5, 0.0, 0.5)[i], 0.3)
+    return m.master(-23.3), f.master(-25.3)
+
+
+# ---------------------------------------------------------------- the Mountain: slow, low, C sharp against D, then D
+
+def mountain(b):
+    m, f = Track(b["END"]), Track(b["END"])
+    slams, hush, burst, fists, name = b["SLAMS"], b["HUSH"], b["BURST"], b["FISTS"], b["NAME"]
+    m.held = f.held = (hush, burst)
+    opening(m, f, b)
+    crack, eyes, rise = b["CRACK"], b["EYES"], b["RISE"]
+    # The ground opens; low strings climb by half steps under a note that doesn't move.
+    f.put(rumble(hush - crack + 0.4, 0.3, 0.12), crack - 0.35, 0.55)
+    f.put(sfx("slab_crack", 0, 0.7), crack, 0.7, -0.2, 0.4)
+    f.put(sfx("rise_crack", 1, 0.7), crack + 0.45, 0.5, 0.4, 0.4)
+    f.put(sfx("roof_groan", 0, 0.55), crack + 0.8, 0.7, 0.0, 0.5)
+    f.put(sfx("roof_groan", 2, 0.45), crack + 1.5, 0.6, 0.2, 0.5)
+    m.put(drone(26, slams[0] - crack + 1.2, 0.6, 0.8), crack, 0.65)
+    for i, note in enumerate((38, 39, 40, 41)):
+        m.put(strings([note, note + 7], 0.75, 0.25, 0.3, (300 + 120 * i, 800 + 260 * i)), crack + 0.1 + 0.46 * i, 0.26 + 0.05 * i, wet=0.45)
+    # Its eyes: a horn as wide as the picture.
+    m.put(brass([26, 33, 38, 39], 1.5, 0.10, 0.8, 1500), eyes, 0.85, wet=0.5)
+    m.put(drum(42, 0.8, 0.4, 2.0), eyes, 0.9)
+    m.put(choir([50, 51, 57], 1.3, 0.25, 0.4, ((420, 1.0), (800, 0.4), (2300, 0.08))), eyes, 0.42, wet=0.7)
+    f.put(sfx("beast_roar", 0, 0.42), eyes + 0.05, 0.45, 0.0, 0.7)
+    # The rock: five blows, closer each time.
+    for i, at in enumerate(slams):
+        f.put(sfx("whoosh_heavy", i, 0.8), at - 0.36, 0.40, (0.7, -0.7, 0.5, -0.5, 0.0)[i], 0.2)
+        f.put(sfx("rock_crash", i, 0.75 - 0.03 * i), at, 0.85, (0.35, -0.35, 0.25, -0.25, 0.0)[i], 0.25)
+        f.put(sfx("slam_heavy", i, 0.75), at, 0.7, 0.0, 0.2)
+        m.put(drum(50 - 2 * i, 0.45, 0.7, 1.2), at, 0.72 + 0.06 * i)
+        m.put(brass([26, 32 + i, 38 + i], 0.5, 0.02, 0.25, 1700 + 250 * i), at, 0.42 + 0.05 * i, wet=0.3)
+    m.put(riser(hush - slams[0], 200, 3600, 50), slams[0], 0.30)
+    # Shut: only a heart, slower and much bigger than the one at the start.
+    for i, at in enumerate(b["HEARTS"]):
+        f.put(heart(1.5), at, 0.62 + 0.25 * i, 0.0, 0.35)
+        f.put(sfx("ember_lay", i + 2, 0.5), at + 0.05, 0.14, 0.0, 0.6)
+    m.put(drone(26, burst - hush, 0.9, 0.1), hush, 0.16)
+    m.put(riser(0.62, 180, 5200), burst - 0.64, 0.42)
+    f.put(rumble(0.7, 0.55, 0.04), burst - 0.7, 0.6)
+    # Out.
+    m.put(boom(3.6, 38), burst, 1.05, wet=0.4)
+    m.put(choir([50, 57, 62, 65], 2.4, 0.05, 1.0), burst, 0.55, wet=0.7)
+    m.put(brass([26, 38, 45], 1.4, 0.03, 0.8, 2200), burst, 0.52, wet=0.4)
+    f.put(sfx("star_crash", 1, 0.6), burst, 0.9, 0.0, 0.35)
+    f.put(sfx("core_blast", 0, 0.55), burst, 0.8, 0.0, 0.35)
+    for i in range(6):
+        f.put(sfx("rock_crash", i % 5, 0.8 + 0.09 * i), burst + 0.35 + 0.17 * i + 0.05 * (i % 2), 0.36 - 0.035 * i, (-0.8, 0.7, -0.4, 0.8, -0.6, 0.3)[i], 0.35)
+    f.put(fire(fists - burst, 0.02, 0.7), burst, 0.24)
+    # It stands: the same half steps, but now they arrive somewhere.
+    for i, ch in enumerate(([38, 45, 50], [40, 47, 52], [41, 48, 53, 57])):
+        m.put(strings(ch, 0.75, 0.18, 0.28, (600 + 200 * i, 1400 + 500 * i)), rise + 0.1 + 0.42 * i, 0.32 + 0.05 * i, wet=0.45)
+    f.put(sfx("roof_groan", 1, 0.6), rise + 0.1, 0.42, 0.0, 0.4)
+    f.put(sfx("beast_roar", 2, 0.6), fists - 0.75, 0.95, 0.0, 0.55)
+    f.put(sfx("whoosh_heavy", 2, 0.5), fists - 0.2, 0.7, 0.0, 0.3)
+    m.put(riser(0.6, 300, 4200), fists - 0.62, 0.32)
+    m.put(boom(3.0, 40), fists, 1.0, wet=0.35)
+    m.put(drum(44, 0.7, 0.8, 1.8), fists, 0.95)
+    m.put(strings([34, 41, 46, 50, 53], 0.72, 0.03, 0.25, (1600, 2200)), fists + 0.02, 0.38, wet=0.4)
+    m.put(strings([36, 43, 48, 52, 55], 0.62, 0.10, 0.12, (1500, 3200)), fists + 0.62, 0.44, wet=0.4)
+    m.put(choir([55, 60, 64], 0.7, 0.2, 0.12), fists + 0.55, 0.40, wet=0.6)
+    for i in range(6):
+        m.put(drum(54, 0.32, 0.7, 0.8), name - 0.6 + 0.1 * i, 0.2 + 0.09 * i, 0.2 * (-1) ** i)
+    f.put(sfx("slam_heavy", 0, 0.6), fists, 1.0, 0.0, 0.3)
+    f.put(sfx("finish_quake", 0, 0.7), fists, 0.9, 0.0, 0.3)
+    f.put(sfx("geyser_burst", 0, 0.7), fists + 0.12, 0.45, -0.5, 0.4)
+    f.put(sfx("geyser_burst", 1, 0.62), fists + 0.22, 0.42, 0.5, 0.4)
+    f.put(fire(b["END"] - fists, 0.1, 1.0), fists, 0.22)
+    # The name: D major in the lowest brass there is.
+    left = b["END"] - name
+    m.put(boom(3.2, 36), name, 1.0, wet=0.35)
+    m.put(drum(42, 0.8, 0.8, 2.0), name, 0.95)
+    m.put(brass([26, 33, 38, 42, 45, 50], left, 0.03, 1.2, 2600), name, 0.72, wet=0.45)
+    m.put(strings([38, 45, 50, 57, 62, 66], left, 0.05, 1.3, (2600, 1200)), name, 0.42, wet=0.5)
+    m.put(choir([50, 57, 62, 66], left, 0.08, 1.3), name, 0.52, wet=0.65)
+    m.put(drum(42, 0.7), name + 0.94, 0.55)
+    f.put(sfx("slab_crack", 3, 0.6), name, 0.7, 0.0, 0.4)
+    f.put(sfx("slam_heavy", 3, 0.55), name, 0.7, 0.0, 0.4)
+    return m.master(-24.0), f.master(-25.0)
+
+
+def main(argv):
+    out = OUT
+    if "--out" in argv:
+        i = argv.index("--out")
+        out = argv[i + 1]
+        del argv[i:i + 2]
+    os.makedirs(out, exist_ok=True)
+    for film in argv or ["hunt", "mountain"]:
+        for part, x in zip(("score", "fx"), {"hunt": hunt, "mountain": mountain}[film](beats(film))):
+            path = os.path.join(out, "%s_%s.ogg" % (film, part))
+            sf.write(path, x, SR, format="OGG", subtype="VORBIS")
+            print("%-16s %.1fs  peak %.2f  rms %.1f dB  %d KB" % (os.path.basename(path), len(x) / SR, np.abs(x).max(),
+                10 * np.log10(np.mean(x ** 2)), os.path.getsize(path) // 1024))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

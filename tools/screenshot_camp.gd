@@ -550,7 +550,7 @@ func _process(_delta: float) -> bool:
 		foe._update_buff_look()
 	if frames == 52 and view == "evoseq":
 		arena.menu.show()
-		arena.menu.play_evolution("Cindrel", "Pyrefang")
+		arena.menu.play_evolution(SliceContent.cindrel(), SliceContent.pyrefang())
 	if frames == 40 and view == "spells":
 		var o := FrontierCamp.ORIGIN + Vector3(0, 0.1, -8)
 		player.global_position = o
