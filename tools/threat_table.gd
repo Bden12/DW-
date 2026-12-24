@@ -25,6 +25,7 @@ const YARDSTICK := "Gristlehop"
 
 ## `packs`: damage a second of the expected build (tools/power_table.gd, behind the middle regular's defence), the share of the
 ## time a person spends hitting, and how fast they reach the next enemy.
+# From before step 509, when power_table.gd read builds about 1.9x too weak. Kept: the pack costs of step 396 are fitted to them.
 const DPS := {&"spire": 249.0, &"gloamfen": 330.0, &"aetherworks": 702.0, &"skyreach": 936.0}
 const HITTING := 0.6
 const WALK := 6.0

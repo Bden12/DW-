@@ -108,9 +108,8 @@ every spell counts as matching, gear spells too.
 
 The six path notables and the minor traits are picked in row A1, after the owner has played Flarelock.
 
-**Two known problems**
+**Known problems**
 - **Two spell slots.** Three form spells plus gear spells share two slots. Keep two; row SP3 gives each its own button. A third slot is still its own decision.
-- **`power_table.gd` leaves spells out,** so Ashveil can't be judged with it yet (row SP1).
 - **Refunds stack.** Warm Ink, Borrowed Breath and MP from staff hits all give MP back. Together they must stay under what the spells cost, or Blood Ink and
   Deep Draught do nothing (section 9, rule 3).
 
@@ -164,7 +163,7 @@ needs no code, only a test.
 | A4 | **Open the branch**, as F4 (four rows at the shrine), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
 | A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | open |
 
-F0 and SP1 can start now. The SP rows don't wait for Flarelock. SP2 to SP7 do wait for the armor plan's row CB1 (step 507), which is changing
+F0 can start now; SP1 is built (step 509). The SP rows don't wait for Flarelock. SP2 to SP7 do wait for the armor plan's row CB1 (step 507), which is changing
 `player_controller.gd` and `tuning.gd`. `SliceContent.flarelock()` holds the body and the proposed stats; F2 fills in the rest and adds it to `FORM_IDS`.
 
 ## 8. Done when
@@ -177,27 +176,31 @@ F0 and SP1 can start now. The SP rows don't wait for Flarelock. SP2 to SP7 do wa
 
 ## 9. Spells for every form (rows SP1 to SP3)
 
-**Why (measured, step 508).** Damage a second on one target, `BuildStages`' expected build on the Pyrefang line, each fight run alone for 30 s. "Weapon" is the crit build
-swinging. "Spells" is the caster build casting Flare Burst and Ember Bolt and nothing else.
+**Why** (`tools/power_table.gd -- spells`, step 509). Damage a second on one target, `BuildStages`' expected build on the Pyrefang line, 30 s. "Weapon" is the crit build
+swinging. "Spells" is the caster build only casting what its form has: Ember Bolt as Cindrel, Flare Burst too as Pyrefang.
 
-| Entering | Weapon | Spells, real MP | Spells, endless MP | MP runs out after |
-|---|---|---|---|---|
-| Spire, Lv 5 | 447 | 37 (8%) | 242 (54%) | 3 s |
-| Gloamfen, Lv 13 | 634 | 95 (15%) | 266 (42%) | 7 s |
-| Skyreach, Lv 51 | 3,359 | 862 (26%) | 862 | never |
-| Hard, Lv 58 | 4,696 | 985 (21%) | 985 | never |
-| Nightmare, Lv 99 | 8,325 | 1,728 (21%) | 1,728 | never |
+| Entering | Weapon | Spells, real MP | Spells, endless MP | Both, casting whenever possible | MP first runs short |
+|---|---|---|---|---|---|
+| Spire, Lv 5 | 467 | 41 (9%) | 165 (35%) | 96% | 5 s |
+| Gloamfen, Lv 13 | 613 | 93 (15%) | 178 (29%) | 73% | 12 s |
+| Aetherworks, Lv 41 | 1,252 | 387 (31%) | 387 | 40% | never |
+| Skyreach, Lv 51 | 1,831 | 546 (30%) | 546 | 43% | never |
+| Hard, Lv 58 | 3,917 | 769 (20%) | 769 | 38% | never |
+| Very Hard, Lv 85 | 6,264 | 1,153 (18%) | 1,153 | 37% | never |
+| Nightmare, Lv 99 | 7,025 | 1,286 (18%) | 1,286 | 40% | never |
 
-Kind to spells: Cast tech as high as the weapon's, and Flare Burst at the first two stages, where Cindrel only has Ember Bolt. Unkind: one target, so Flare Burst's area counts for nothing. The enemy never moved or hit back.
+**"Both" is the worst news:** after region 2 every attack spell costs you damage, because the time was worth more swinging. A Magmaul's spells are weaker still (5% at Nightmare).
+Kind to spells: Cast tech as high as the weapon's. Unkind: one target, so Flare Burst's area counts for nothing. The enemy never moved or hit back.
 
 **1. Damage: a spell becomes a multiplier, not flat power** (proposal). Today it is `(power + WIS) x Cast tech x Focus`, and 40 or 70 power is nothing beside 414 WIS.
-Adding a weapon's attack to that is not enough: at Nightmare it is worth about +45%, and the gap is 4.8x. So:
+Adding a weapon's attack to that is not enough: at Nightmare it is worth about +45%, and the gap is 5.5x. So:
 
 `(WIS + share x weapon ATK) x spell multiplier x Cast tech x Focus`
 
 - **Share:** all of a staff's or wand's ATK, a quarter of any other weapon's.
-- **Multiplier:** to match the weapon column with endless MP, the two spells need on average x2.7 at the Spire, x2.6 at Gloamfen, x3.3 at Skyreach, x4.0 at Hard and x3.6 at Nightmare
-  (worked out from the table, not played). One number per spell therefore fits the whole game, with crit and perks filling the late part. Start at Ember Bolt x2.0, Flare Burst x3.4, and let SP2 measure.
+- **Multiplier:** for spells alone to match the weapon column on endless MP with a staff in hand, they need on average x3.6 at the Spire, x3.4 at Gloamfen, x3.0 at the Aetherworks,
+  x2.9 at Skyreach, x4.2 at Hard, x3.9 at Very Hard and x4.0 at Nightmare (worked out from the table, not played). It stays within 2.9 to 4.2, so one number per spell fits the whole game, with
+  staff swings, crit and perks making up the rest. Start at Ember Bolt x2.0, Flare Burst x3.4, and let SP2 measure.
 - **Crit:** with a staff or wand in hand a spell rolls that weapon's crit. With other weapons it keeps the plain 5%, so Hunter's Flame still means something.
 - **Trap:** `DamageCalc.spell` is also what enemies hit you with (`enemy.gd`, `thornwarden.gd`, `sluiceguard.gd`). Change the player's side in `spell_strike`, never the shared formula.
   Minor Mend keeps its own formula. The Compendium prints the sum in three places.
@@ -212,8 +215,8 @@ break that late: at the Skyreach Spark Well alone returns 14 MP on a 12 MP bolt.
 **4. A button for each spell** (SP3). The swap button casts your second spell; the cast button always casts the first. Keep the action's id `spell_swap`, so saved key bindings
 still work, and rename only its label. Also: the HUD's spell panel (both spells, both prompts), the Compendium's controls page, `test_compendium`.
 
-**5. The tool** (SP1). `power_table.gd` runs its 21 fights in one world, and each hit's short freeze (`Engine.time_scale`) slows all of them. It prints 246 for the Spire's expected build, where
-that build alone does about 447 on a similar enemy. Its targets were set on the slowed numbers, so SP1 restates them and changes no enemy.
+**5. The tool** (SP1, step 509, built). `power_table.gd` read builds 1.5 to 1.9 times too weak, because its fights slowed each other. That is fixed and its targets restated; no enemy
+changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` prints the table above; `tier=`, `form=`, `stage=` and `casttech=` change it. SP5 must teach it the staff.
 
 **Targets** (proposal, on one target, casting and swinging with real MP):
 
@@ -264,7 +267,7 @@ Cast was never a weapon, so much of the code leaves it out or loops "up to Cast"
 
 | # | Question | Default |
 |---|---|---|
-| 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | Section 9's targets: a real extra, under half of the weapon alone |
+| 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | **Decided (24 Dec 2026): under half of the weapon alone,** as in section 9's targets. Casting now and then must still never lower your damage, as it does today |
 | 2 | The numbers in sections 9 and 10 | Starting values until SP2 and A5 measure them |
 | 3 | Names and looks of the staff and wand | Shown before SP5 and SP6 build a model |
 

@@ -565,24 +565,42 @@ shard budgets after the Spire and most tech values (Hard's is the owner's own, b
 
 **The report** is `tools/power_table.gd` (about 35 s): each cell is a real fight with a training enemy, so triggers, statuses and Prime waves count.
 `form=magmaul` (plays charged blows), `kind=burn|tank|...`, `save=<file> at=<stage>` puts a real save on the table, `write=fixtures` rewrites the region fixtures from
-`expected` (run it after changing that tier; a unit test compares them). It leaves out spells, parries, kill triggers and movement. Same-cell reruns differ by up to about 6%.
+`expected` (run it after changing that tier; a unit test compares them). `stage=<key>` runs one stage in seconds. It leaves out parries, kill triggers and movement. Reruns print the same numbers.
 
-**Provisional targets** (`BuildStages.TARGETS`, wide enough that the accepted Spire passes; the owner has not set them): regular dead in 1-4 s
+**Corrected in step 509.** The table had read builds 1.5 to 1.9 times too weak: every hit freezes the whole game for a moment, so its 21 fights kept slowing each other. Reactions
+also paused by the wall clock, so their number hung on how busy the computer was. Both are fixed. **No enemy, weapon or build changed**, only what the tool prints, so don't
+compare seconds from before step 509 (GDD 09's boss notes, GDD 20's balance pass, `PLAN-faults-2`) with new ones. Comparisons inside one old table still hold.
+
+**Spells** (`-- spells`, 25 s): weapon against spells for each stage, on one target. Cast tech is taken as high as the weapon's (`casttech=`) until a real caster is measured.
+
+| Entering (Pyrefang, expected) | Weapon only | Spells only | with endless MP | Casting whenever possible, swinging between |
+|---|---|---|---|---|
+| Spire, Lv 5 | 467 | 41 (9%) | 165 (35%) | 96% |
+| Gloamfen, Lv 13 | 613 | 93 (15%) | 178 (29%) | 73% |
+| Aetherworks, Lv 41 | 1,252 | 387 (31%) | the same | 40% |
+| Skyreach, Lv 51 | 1,831 | 546 (30%) | the same | 43% |
+| Hard, Lv 58 (est.) | 3,917 | 769 (20%) | the same | 38% |
+| Very Hard, Lv 85 (est.) | 6,264 | 1,153 (18%) | the same | 37% |
+| Nightmare, Lv 99 (est.) | 7,025 | 1,286 (18%) | the same | 40% |
+
+So past region 2 **every attack spell you cast costs you damage**: the time is worth more spent swinging. The plan: [PLAN-new-forms](../PLAN-new-forms.md) section 9.
+
+**Provisional targets** (`BuildStages.TARGETS`, wide enough that the accepted Spire passes; the owner has not set them; seconds restated in step 509): regular dead in 0.6-2.5 s
 and 8-35 plain blows survived for `expected`, and `strong` at most 3x `thin`.
 
 | Entering, crit build | Pyrefang: regular dies in (thin / expected / strong) | blows survived (expected) | Magmaul, charged: regular dies in | blows (expected) |
 |---|---|---|---|---|
-| Spire (Cindrel) | 1.9 / 1.5 / 1.3 s | 33 | | |
-| Gloamfen (Cindrel) | 6.0 / 3.4 / 2.6 s | 27 | | |
-| Aetherworks (after step 370) | 4.1 / 2.9 / 1.9 s | 27 (was 56) | 5.2 / 3.4 / 2.2 s | 40 (was 82) |
-| Skyreach | 3.2 / 2.1 / 1.4 s | 21 | 4.1 / 2.2 / 1.3 s | 32 |
-| Hard start (est.) | 3.0 / 2.0 / 1.1 s | 19 | 3.5 / 2.0 / 1.0 s | 35 |
-| Very Hard start (est.) | 4.3 / 2.6 / 1.5 s | 22 | 5.6 / 2.3 / 1.7 s | 39 |
-| Nightmare start (est.) | 5.0 / 3.4 / 1.6 s | 17 | 5.0 / 3.0 / 1.8 s | 32 |
+| Spire (Cindrel) | 1.0 / 0.8 / 0.7 s | 33 | | |
+| Gloamfen (Cindrel) | 3.0 / 1.8 / 1.4 s | 27 | | |
+| Aetherworks | 2.2 / 1.6 / 1.0 s | 27 | 3.7 / 2.1 / 1.4 s | 40 |
+| Skyreach | 1.9 / 1.1 / 0.7 s | 20 | 2.4 / 1.3 / 0.9 s | 32 |
+| Hard start (est.) | 1.4 / 1.0 / 0.5 s | 18 | 1.9 / 1.3 / 0.6 s | 35 |
+| Very Hard start (est.) | 2.0 / 1.2 / 0.7 s | 22 | 3.0 / 1.3 / 1.0 s | 39 |
+| Nightmare start (est.) | 2.3 / 1.6 / 0.8 s | 17 | 2.7 / 1.9 / 1.1 s | 32 |
 
 **Tech anchor (steps 370, 373, 487):** the owner beat the Zenith Sovereign on Normal at **about 530 tech** in the main weapon, so Hard starts on Gamma weapons
 (400), which the owner likes. The faster gain of steps 373-374 and 487 (GDD 04) makes that about 810, opens Delta (800) about 90% through the Skyreach (the first
 Delta weapon still drops on Hard), and ends Hard near 1,120 and Very Hard near 1,430 (Epsilon opens late in it). Worked out from the curve, not played.
 
-**What it shows:** a charging Magmaul's strong tier passes 3x its thin one (3.3x at Skyreach, 3.6x at Hard). The Leviathan at Hard start dies in about
+**What it shows** (step 509's numbers): a charging Magmaul's strong tier is about 3x its thin one at Hard and Very Hard. The Leviathan at Hard start dies in about
 15-30 s of nonstop hits (expected and strong). Neither is tuned.

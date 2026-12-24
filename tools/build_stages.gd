@@ -197,9 +197,10 @@ static func enemy_level(key: StringName, level: int = -1) -> int:
 
 
 ## What a cell should read (provisional, wide enough that the accepted Spire passes: GDD 22 "Build progression"). Seconds to kill the middle
-## regular and plain blows survived, by tier, and how far `strong` may out-damage `thin`.
+## regular and plain blows survived, by tier, and how far `strong` may out-damage `thin`. Step 509 restated the seconds (/ 1.6): the table had read a
+## Magmaul at 1/1.6 and a Pyrefang at 1/1.9 of its strength, so the same builds against the same enemies now print shorter times.
 const TARGETS := {
-	"regular": {&"thin": [1.0, 6.0], &"expected": [1.0, 4.0], &"strong": [0.7, 3.0]},
+	"regular": {&"thin": [0.6, 3.8], &"expected": [0.6, 2.5], &"strong": [0.4, 1.9]},
 	"blows": {&"thin": [6.0, 35.0], &"expected": [8.0, 35.0], &"strong": [10.0, 40.0]},
 	"spread": 3.0,
 }
