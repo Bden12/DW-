@@ -3,8 +3,9 @@
 Part of the `sfx-rework` skill; `SKILL.md` says when to read this.
 
 ## What's left
-Nothing is queued. Six sounds stay on their GDScript recipe on purpose, because the owner judged them good: `buff_on` and the five `elem_*`.
-What's left is the owner's ear: steps 492-496 (164 sounds) went straight in and are not yet judged. Rework what they name. Likeliest to fail, because no recording
+Nothing is queued. Seven sounds stay on their GDScript recipe on purpose, because the owner judged them good: `buff_on`, `status_shock` (the bosses' lightning) and the five `elem_*`.
+Before a batch, search `docs/audio/README.md` for "preferred": step 496 nearly replaced the lightning.
+What's left is the owner's ear: steps 492-496 (163 sounds) went straight in and are not yet judged. Rework what they name. Likeliest to fail, because no recording
 stands behind them: the voices (`toad_croak`, `volt_croak`, `lion_roar`, `stag_call`, `lode_roar`, `wick_roar`, `glim_chirr`, `marrow_hum`); CC0 animal recordings would be the fix (show sources first).
 
 Done in step 493: Gloamfen: toads, leeches, eggs, roots, mud, the Rot Heart (`foley.SWAMP`), not yet judged by ear.

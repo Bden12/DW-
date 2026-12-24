@@ -208,7 +208,7 @@ SKY = ["aurora_chime", "zenith_drum", "zenith_chime", "star_drain", "star_flare"
 PILOT += SKY
 # The Deep and the last few (step 496).
 DEEP = ["hush_heart", "glim_chirr", "glim_flare", "deep_throw", "seed_wake", "cap_fuse", "cap_blast", "marrow_hum", "lamp_work",
-        "seam_break", "status_shock", "crystal_groan", "crystal_crash", "roof_groan", "rock_crash", "lamp_burst", "post_fall", "iron_fly",
+        "seam_break", "crystal_groan", "crystal_crash", "roof_groan", "rock_crash", "lamp_burst", "post_fall", "iron_fly",
         "lode_clang", "lamp_roll", "lode_hum", "pipe_groan", "pipe_slam", "organ_draw", "organ_blow", "gate_lock", "gate_open",
         "flame_take", "flame_gutter", "flame_out", "lode_roar", "lode_run", "wick_inhale", "wick_crawl", "wick_gulp", "wick_snap",
         "wick_roar", "lode_skid", "lode_rake", "lode_slam", "lode_dig", "iron_burst"]
@@ -278,7 +278,7 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "veil_part": -12.5, "lion_roar": -10.0, "lion_pounce": -10.0, "glare_hum": -11.0, "glare_burn": -11.0, "moth_hum": -13.5,
          "moth_pulse": -10.5, "stag_call": -11.5, "star_node_charge": -10.5, "constellation_zap": -9.5, "star_node_break": -10.0,
          "hush_heart": -18.0, "glim_chirr": -14.0, "glim_flare": -11.5, "deep_throw": -12.0, "seed_wake": -12.0, "cap_fuse": -12.0,
-         "cap_blast": -9.0, "marrow_hum": -14.0, "lamp_work": -12.0, "seam_break": -10.5, "status_shock": -10.5, "crystal_groan": -12.0,
+         "cap_blast": -9.0, "marrow_hum": -14.0, "lamp_work": -12.0, "seam_break": -10.5, "crystal_groan": -12.0,
          "crystal_crash": -10.0, "roof_groan": -13.0, "rock_crash": -10.0, "lamp_burst": -10.0, "post_fall": -10.5, "iron_fly": -11.0,
          "lode_clang": -10.5, "lamp_roll": -12.0, "lode_hum": -14.0, "pipe_groan": -13.0, "pipe_slam": -10.5, "organ_draw": -13.0,
          "organ_blow": -11.0, "gate_lock": -12.0, "gate_open": -13.0, "flame_take": -13.0, "flame_gutter": -12.5, "flame_out": -12.5,
@@ -1352,12 +1352,6 @@ def deep(F, rng, name, o, j, add, lay):
         lay(pool("ice_shatter/"), 0.8, 0.005, pitch=0.9, hp=400, length=0.5, tau=0.12)
         add(o, F.modal(rng, n, j(784, 0.02), (1, 1.41, 2.27, 3.1), (0.3, 0.2, 0.12, 0.07), (0.6, 0.4, 0.25, 0.15)), 0.0, 0.4)
         K.shards(6, 0.1, 0.7, 0.35)
-        snappy = 0.5
-    elif name == "status_shock":
-        # The Leviathan's lightning (played down to half speed) and a robot's short circuit.
-        lay(pool("shot_01", "shot_02", "shot_03"), 1.0, late(3), pitch=1.0, hp=300, length=0.3, tau=0.05)
-        K.zap(0.0, 3600, 350, 0.8, 0.07)
-        K.spit(6, 0.01, 0.25, 0.5)
         snappy = 0.5
     elif name in ("crystal_groan", "roof_groan", "pipe_groan"):
         d = {"crystal_groan": 1.45, "roof_groan": 1.45, "pipe_groan": 1.25}[name]
