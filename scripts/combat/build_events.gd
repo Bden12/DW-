@@ -60,6 +60,10 @@ const MOD_REACT_CD := &"react_cd"         ## +share of the pause before an enemy
 const MOD_AIM_SPEED := &"aim_speed"        ## +share of your speed while aiming a gun (step 511) · move_mult
 const MOD_BLAST_WIDTH := &"blast_width"    ## +share of the radius of a gun's blasts, and of any nova marked "blast" (step 527) · PlayerController.blast_mult
 const MOD_CHARGE_COST := &"charge_cost"   ## share of max HP each charged blow or shot costs, once, hit or miss (step 511) · charge_attack
+const MOD_REACT_DMG := &"react_dmg"        ## +share of what your reactions do: hit, burst and the damage over time they leave (ctx: enemy, reaction, by_spell; step 538) · Reactions.run
+const MOD_HEALING := &"healing"           ## +share of the healing you get, negative cuts it: heals, leech, Lifebloom (step 538) · heal
+const MOD_HIT_MP := &"hit_mp"             ## +share of the MP your weapon hits give back (step 538) · SpellCaster.on_weapon_hit
+const LOCK_BLOOD_CAST := &"blood_cast"    ## keystone lock: HP pays for the MP a spell is short of (Tuning.BLOOD_CAST_HP; step 538) · PlayerController._pay_in_blood
 const LOCK_NO_BARRIER := &"no_barrier"    ## keystone lock: you can never gain a barrier · gain_barrier
 const LOCK_NO_HOLD_GUARD := &"no_hold_guard"  ## keystone lock: a held guard blocks nothing (the parry still works) · receive
 const LOCK_COMBO_CAP := &"combo_cap"      ## keystone lock: v = the last combo hit; light combos restart after it · swing
@@ -188,12 +192,14 @@ static func foe(ctx: Dictionary) -> Combatant:
 ## health when the shot first reached it, so every pellet agrees). Any hit: {"k": "enemy_within"/"enemy_beyond", "v": metres}
 ## (you to its edge, along the ground).
 ## Step 527: {"k": "aiming"} (you are aiming a gun right now) · {"k": "aimed"} (this shot was fired while aiming; false for everything else).
+## Step 538: {"k": "mp_above"/"mp_below", "v": share of your max MP} (for a spell: what you had as you cast it, before paying) ·
+## {"k": "by_spell"} (a spell, or a status or reaction that came straight from one). "enemy_has" on DOT_KILL also counts what the last tick used up.
 func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 	var enemy: Combatant = BuildEvents.foe(ctx)
 	for c in conds:
 		match str(c.get("k", "")):
 			"enemy_has":
-				if enemy == null or not enemy.statuses.has(c.status):
+				if enemy == null or not (enemy.statuses.has(c.status) or ctx.get("dots", {}).has(int(c.status))):
 					return false
 			"boss":
 				if not (enemy is Enemy and (enemy as Enemy).boss_rank != ""):
@@ -213,6 +219,15 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 					return false
 				var share := p.hp / maxf(p.max_hp, 1.0)
 				if (c.k == "hp_below") != (share < float(c.get("v", 0.5))):
+					return false
+			"mp_below", "mp_above":
+				var mage := _owner as PlayerController
+				if mage == null:
+					return false
+				if (c.k == "mp_below") != (float(ctx.get("mp_at", mage.mp_share())) < float(c.get("v", 0.5))):
+					return false
+			"by_spell":
+				if not (ctx.has("spell") or ctx.get("by_spell", false)):
 					return false
 			"status_is":   # step 223: the status that just landed (STATUS trigger)
 				if int(ctx.get("status", -1)) != int(c.status):
@@ -295,16 +310,18 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 	var p := _owner as PlayerController
 	match str(e.get("kind", "")):
 		"apply_status":   # step 241: "secs_mult" stretches it; a spell's status follows MOD_SPELL_SWAP
+			# Step 538: "of_reaction": sized by the reaction that set it off (ctx base), and it can't start another.
 			var enemy: Combatant = BuildEvents.foe(ctx)
 			if p != null and enemy != null and not enemy.is_dead():
-				var dmg := float(ctx.get("result", {}).get("damage", 0))
+				var after: bool = e.get("of_reaction", false)
+				var dmg := float(ctx.get("base", 0.0)) if after else float(ctx.get("result", {}).get("damage", 0))
 				var st := int(e.status)
 				if ctx.has("spell"):
 					st = spell_status(st)
 				var secs := -1.0
 				if e.has("secs_mult"):
 					secs = float(StatusEffects.cfg(st).get("duration", 0.0)) * float(e.secs_mult)
-				p.inflict(enemy, st, dmg, bool(e.get("add_stack", false)), true, secs)
+				p.inflict(enemy, st, dmg, bool(e.get("add_stack", false)), not after, secs)
 		"buff_self":   # step 170: "add_stack": true builds a stack (Fortify from stuns)
 			if p != null:
 				p.apply_status(e.status, 0.0, bool(e.get("add_stack", false)), float(e.get("secs", -1.0)))
@@ -375,6 +392,9 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"next_hit":   # step 507: your next weapon blow within secs is +v and/or a sure crit, then it is used up ("name" shows on it)
 			if p != null:
 				p.ready_next_hit(String(e.get("name", "")), float(e.get("v", 0.0)), bool(e.get("crit", false)), float(e.get("secs", 3.0)))
+		"next_spell":   # step 538: your next damaging spell within secs is +v ("name" shows on it)
+			if p != null:
+				p.ready_spell(String(e.get("name", "")), float(e.get("v", 0.0)), float(e.get("secs", Tuning.CAST_RELIC_SECS)))
 		"next_shot":   # step 527: the next pull of a gun's trigger within secs is a sure crit; then not again for cd s
 			if p != null:
 				p.ready_next_shot(float(e.get("secs", 1.0)), float(e.get("cd", 0.0)))
@@ -402,7 +422,7 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"mp":
 			if p != null and p.caster != null:
 				var mp := p.caster.max_mp * float(e.get("v", 0.0))
-				if ctx.get("spell") != null:
+				if ctx.get("spell") != null or ctx.get("by_spell", false):
 					p.caster.refund(mp)   # step 512: a spell never pays for itself
 				else:
 					p.caster.give(mp)

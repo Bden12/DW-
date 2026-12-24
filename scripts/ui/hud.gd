@@ -1034,7 +1034,7 @@ func _update_spell(i: int) -> void:
 
 
 func _can_afford(spell: SpellDef) -> bool:
-	return spell == null or player.caster.mp >= player.caster.cost(spell)
+	return spell == null or player.caster.affords(spell)
 
 
 ## Only relics you wear get a line (step 378): empty and locked slots are the menus' business, and the

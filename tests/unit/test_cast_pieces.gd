@@ -109,19 +109,19 @@ func test_kindled_rim_readies_one_spell() -> void:
 		var pc := _player(family, &"kindled_rim")
 		var e := _enemy(pc, 1.5)
 		for i in Tuning.RIM_EVERY_N:
-			check(pc._spell_ready_t <= 0.0, "%s: %d hits ready nothing" % [family, i])
+			check(pc._next_spell.is_empty(), "%s: %d hits ready nothing" % [family, i])
 			pc.weapon_strike(e, 1.0, false)
-		check(pc._spell_ready_t > 0.0, "%s: the 4th does" % family)
+		check(not pc._next_spell.is_empty(), "%s: the 4th does" % family)
 		pc.caster.mp = pc.caster.max_mp
 		check(pc.cast(pc.caster.slots[1]), "mend")
-		check(pc._spell_ready_t > 0.0, "a heal doesn't use it")
+		check(not pc._next_spell.is_empty(), "a heal doesn't use it")
 		pc._cast_lock = 0.0
 		check(pc.cast(pc.caster.slots[0]), "bolt")
-		check(pc._spell_ready_t <= 0.0, "a damaging spell does")
+		check(pc._next_spell.is_empty(), "a damaging spell does")
 	var late := _player("Wand", &"kindled_rim")
-	late.ready_spell(0.3)
+	late.ready_spell("Rim", 0.3)
 	late._tick_perks(Tuning.CAST_RELIC_SECS + 0.1)
-	check(late._spell_ready_t <= 0.0, "it fades")
+	check(late._next_spell.is_empty(), "it fades")
 
 
 func test_answering_star_readies_one_hit() -> void:

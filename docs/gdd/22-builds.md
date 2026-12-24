@@ -84,6 +84,11 @@ shrapnel) are not part of it.
 fired while aiming, wherever you look when it lands); a lens is not a gun. Modifier: `blast_width` (a share of a gun's blast radius, ring on the ground included, and of any `nova` marked `"blast": true`). Effects: `focus` (+v on
 your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `next_shot` (the next pull of the trigger within `secs` is a sure crit for all its pellets, then not for `cd` seconds;
 the pause starts when it is fired, and rounds already in the air don't use it up). A gate can ask for tech in any one of several types (`EvolutionRequirement.Kind.TECH_ANY`).
+**Added in step 538** (Ashveil's pieces, `docs/PLAN-new-forms.md` row A1; nothing uses them yet). Conditions: `mp_above` / `mp_below` (a share of max MP; a spell goes by what you had as you cast it, before paying) and
+`by_spell` (a spell's hit, or a status or reaction that came straight from one). `enemy_has` on `dot_kill` also counts the status whose last tick killed. Modifiers: `react_dmg` (all a reaction does), `healing` (heals, leech and Lifebloom),
+`hit_mp` (MP from weapon hits); lock `blood_cast` (HP pays for missing MP: never the last HP, never for a heal). Effects: `next_spell` (your next damaging spell is stronger, once; different pieces add up, *Kindled Rim* too) and
+`apply_status` with `"of_reaction": true` (sized by the reaction that set it off, and starts no other). MP from a reaction your spell set off counts toward that spell's refund cap. A form whose arms are casting weapons trains Cast at
+the fast rate with every spell (`CreatureFormDef.trains_spell`).
 **Guns fire `attack` (step 520, the owner's call).** One a pull of the trigger, hit or miss, charged or not. Until then only melee blows did, so the Handcannon's Quick Draw, the Rifle's Overwatch and Pyrefang's
 Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measured on a strong Hard-start Pyrefang that owns Apex Hunter: Handcannon +12%, Rifle +9%, Scattergun +10%, Launcher +14% damage.
 **"Charged" means that blow only (fixed in step 511).** Until then the mark stayed on after your first charged blow, so every piece that says "charged blows" worked on every blow.

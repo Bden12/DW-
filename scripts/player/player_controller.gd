@@ -194,6 +194,7 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 		sign_fx.who = self
 		drawn().add_child(sign_fx)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
+	caster.pay_rest = _pay_in_blood
 	step_volume_db = -9.0
 	# Getting hurt shakes the camera, harder for a bigger share of your HP.
 	damaged.connect(func(_w, r): if not r.get("heal", false) and not r.get("dot", false) and r.damage > 0:
@@ -418,16 +419,38 @@ func ready_next_hit(from: String, v: float, crit: bool, secs: float) -> void:
 	_next_hit[from] = {"v": v, "crit": crit, "t": secs}
 
 
-## Step 536 (Kindled Rim): your next damaging spell is `v` stronger, if it comes in time.
-var _spell_ready := 0.0
-var _spell_ready_t := 0.0
+## Steps 536 (Kindled Rim) and 538: your next damaging spell is `v` stronger, if it comes in time. Different pieces add up.
+var _next_spell := {}   # piece name -> {v, t}
 var _rim_hits := 0
 
-func ready_spell(v: float) -> void:
-	if _spell_ready_t <= 0.0:
+func ready_spell(from: String, v: float, secs: float = Tuning.CAST_RELIC_SECS) -> void:
+	if not _next_spell.has(from):
 		ProcFx.surge(self)
-	_spell_ready = v
-	_spell_ready_t = Tuning.CAST_RELIC_SECS
+	_next_spell[from] = {"v": v, "t": secs}
+
+
+## Step 538: true while a spell's hit is landing, so what it sets off knows (BuildEvents "by_spell").
+var spell_landing := false
+
+func mp_share() -> float:
+	return caster.mp / maxf(caster.max_mp, 1.0)
+
+
+## Step 538 (Blood Ink): HP for the MP `s` is short of. Never your last HP, and never for a heal. False if it can't be paid.
+func _pay_in_blood(s: SpellDef, missing: float, pay: bool) -> bool:
+	if build == null or s.shape == SpellDef.Shape.HEAL or not build.locked(BuildEvents.LOCK_BLOOD_CAST):
+		return false
+	var price := max_hp * Tuning.BLOOD_CAST_HP * missing / maxf(caster.form_mp, 1.0)
+	if hp - price < 1.0:
+		return false
+	if pay:
+		pay_hp(price)
+	return true
+
+
+## Step 538: what your tree does to healing you get (heals, leech, Lifebloom).
+func healing_mult() -> float:
+	return maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HEALING)) if build != null else 1.0
 
 
 ## Uses up everything waiting on the next blow: {"mult": x, "crit": sure crit}.
@@ -663,13 +686,13 @@ func relic_extra_strike(enemy: Combatant, ctx: Dictionary, v: float, delay: floa
 		var foe = enemy_ref.get_ref()
 		if foe == null or foe.is_dead() or is_dead():
 			return
-		extra_strike_now(foe, spell, result, v))
+		extra_strike_now(foe, spell, result, v, float(ctx.get("mp_at", -1.0))))
 
 
 ## The ring itself, after the delay: a spell hit casts again, a weapon hit repeats at `v` of its damage.
-func extra_strike_now(enemy: Combatant, spell: SpellDef, result: Dictionary, v: float) -> void:
+func extra_strike_now(enemy: Combatant, spell: SpellDef, result: Dictionary, v: float, mp_at: float = -1.0) -> void:
 	if spell != null:
-		spell_strike(enemy, spell, v, true)
+		spell_strike(enemy, spell, v, true, mp_at)
 	else:
 		var extra := result.duplicate()
 		extra["damage"] = maxi(1, roundi(float(result.damage) * v))
@@ -841,6 +864,7 @@ func _physics_process(delta: float) -> void:
 	caster.regen_mult *= curse(&"dim_mind", 1.0)
 	caster.cooldown_mult = ArmorPerks.value(&"quickcast") if _perk(&"quickcast") else 1.0
 	caster.cost_mult = 1.0 + build.mod(BuildEvents.MOD_SPELL_COST)   # step 241: Mana Coal
+	caster.hit_mult = maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_MP))   # step 538
 	if barrier > 0.0 and build.locked(BuildEvents.LOCK_NO_BARRIER):
 		barrier = 0.0   # Kindled Fang: anything that slipped past gain_barrier (a spell's ward) is gone
 	_stack_t = maxf(_stack_t - delta, 0.0)
@@ -2076,7 +2100,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		_rim_hits += 1
 		if _rim_hits >= relic.every_n:
 			_rim_hits = 0
-			ready_spell(relic.power)
+			ready_spell(relic.display_name, relic.power)
 	if _charged_blow:
 		build.fire(BuildEvents.CHARGED, ctx)
 	if ctx.has("shot") and not _shot.hit and not result.blocked:
@@ -2108,8 +2132,9 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		caster.on_weapon_hit()   # step 512
 	var leech := progress.equipment.leech()
 	if leech > 0.0 and result.damage > 0:
-		hp = minf(hp + result.damage * leech, max_hp)
-		healed.emit(result.damage * leech)
+		var drunk: float = result.damage * leech * healing_mult()
+		hp = minf(hp + drunk, max_hp)
+		healed.emit(drunk)
 	weapon_hit.emit(enemy, result, gained)
 	return result
 
@@ -2717,8 +2742,9 @@ func charged_cast(i: int) -> bool:
 func cast(s: SpellDef, charged: bool = false) -> bool:
 	if s == null or _cast_lock > 0.0:
 		return false
+	var mp_at := mp_share()   # before paying: "above 70% MP" means as you cast
 	if not caster.begin_cast(s):
-		if s and caster.mp < caster.cost(s):
+		if not caster.affords(s):
 			notify.emit("Not enough MP for %s" % s.display_name)
 		return false
 	var action: String = moves().spell   # a staff casts with the staff (step 528)
@@ -2731,10 +2757,10 @@ func cast(s: SpellDef, charged: bool = false) -> bool:
 		popup_text("Echo", Color(0.6, 0.75, 1.0))
 	var boost := 1.0
 	if s.shape != SpellDef.Shape.HEAL and s.mult > 0.0:   # step 536: Cast's relics
-		if _spell_ready_t > 0.0:
-			boost += _spell_ready
-			_spell_ready_t = 0.0
-			popup_text("Kindled Rim", Color(0.6, 0.75, 1.0))
+		for from in _next_spell:
+			boost += float(_next_spell[from].v)
+			popup_text(from, Color(0.6, 0.75, 1.0))
+		_next_spell.clear()
 		if _relic_is(RelicDef.Effect.SPELL_ANSWER):
 			ready_next_hit("Answering Star", relic.power, false, Tuning.CAST_RELIC_SECS)
 	if _perk(&"leyline") and caster.mp + caster.cost(s) >= caster.max_mp * ArmorPerks.value(&"leyline", "above"):
@@ -2749,12 +2775,12 @@ func cast(s: SpellDef, charged: bool = false) -> bool:
 	var wait := SpellCaster.release_delay(s, secs, action)
 	if s.shape == SpellDef.Shape.HEAL:
 		SpellFx.mend(self, wait)   # the buildup runs to the contact frame; its release flash lands with the heal
-	get_tree().create_timer(wait, false).timeout.connect(_release_spell.bind(s, boost, charged))   # the effect lands on the pose's contact frame
+	get_tree().create_timer(wait, false).timeout.connect(_release_spell.bind(s, boost, charged, mp_at))   # the effect lands on the pose's contact frame
 	return true
 
 
 ## The spell's effect (and its sound), fired on the cast pose's contact frame.
-func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false) -> void:
+func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false, mp_at: float = -1.0) -> void:
 	if not is_inside_tree() or is_dead():
 		return
 	var big := 1.0                       # how much wider or longer it reaches
@@ -2766,13 +2792,12 @@ func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false) -> v
 		_shake(0.25)
 		FinisherFx.flash(get_parent(), staff_head(), FinisherFx.PALE, 0.9, 0.16)
 	var cast_tech := progress.tech.get_tech(Enums.WeaponType.CAST)
-	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	match s.shape:
 		SpellDef.Shape.HEAL:
 			_cast_sound(s)
 			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech, stats.hp) * (1.0 + progress.equipment.focus()))
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
-			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level, false, progress.mode)
+			progress.tech.add_hit(Enums.WeaponType.CAST, form.trains_spell(s), progress.level, progress.level, false, progress.mode)
 			_show_ring(1.2, s.color)
 		SpellDef.Shape.BUFF:
 			_start_spell_buff(s)
@@ -2802,12 +2827,12 @@ func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false) -> v
 				var to := enemy.global_position - global_position
 				to.y = 0.0
 				if to.length() <= s.range * big + enemy.hit_radius() and (to.length() < 0.8 or rad_to_deg(f.angle_to(to)) <= s.radius):
-					spell_strike(enemy, s, boost)
+					spell_strike(enemy, s, boost, false, mp_at)
 		SpellDef.Shape.PROJECTILE:
 			var dir := _aim_direction()
 			_cast_sound(s)
 			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
-				s.projectile_speed, s.range, func(t: Combatant): spell_strike(t, s, boost), s.color, false, Tuning.CHARGED_BOLT_SIZE if charged else 0.25)
+				s.projectile_speed, s.range, func(t: Combatant): spell_strike(t, s, boost, false, mp_at), s.color, false, Tuning.CHARGED_BOLT_SIZE if charged else 0.25)
 			SpellFx.cast_flash(get_parent(), shot.global_position, s.element, w)
 			if s.element == Enums.Element.FIRE:
 				SpellFx.fire_bolt(shot, dir, 1.7 if charged else 1.0)
@@ -2824,7 +2849,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false) -> v
 				var to := enemy.global_position - center
 				to.y = 0.0
 				if enemy and not enemy.is_dead() and to.length() <= s.radius * big + enemy.hit_radius() - 0.5:
-					spell_strike(enemy, s, boost)
+					spell_strike(enemy, s, boost, false, mp_at)
 
 
 ## Step 491: what each spell sounds like as it leaves you (the hit has its own, `SfxHits.spell_sound`).
@@ -2870,10 +2895,14 @@ func staff_head() -> Vector3:
 	return held.global_transform * Vector3(0, 0, -ModelLibrary.CAST_HEAD.get(weapon.family, 1.0)) if held else global_position + Vector3(0, 1.4, 0) + forward() * 0.6
 
 
-func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false) -> void:
+## `mp_at`: the share of your MP you had as you cast it (-1: what you have now).
+func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false, mp_at: float = -1.0) -> void:
+	if mp_at < 0.0:
+		mp_at = mp_share()
+	spell_landing = true
 	var expected := DamageCalc.player_spell(s.mult, stats.wisdom, weapon_item.shown_atk() if weapon_item else 0.0, spell_atk_share(),
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost \
-		* (1.0 + progress.equipment.focus()) * maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": enemy}))
+		* (1.0 + progress.equipment.focus()) * maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": enemy, "mp_at": mp_at}))
 	# Crit from gear counts for spells (step 512). Hunter's Flame (step 241) adds the weapon's and the tree's own, and fires CRIT.
 	# So does a casting weapon in hand (step 528), with its crit damage too.
 	var casting := weapon != null and weapon.uses_wisdom()
@@ -2885,11 +2914,10 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 		else DamageCalc.roll(rng, expected, false, 0.0, 0.0, crit)
 	if s.shape == SpellDef.Shape.PROJECTILE:   # a burst already drew its own impact at the centre
 		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
-	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
-	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, enemy.level, false, progress.mode)
+	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, form.trains_spell(s), progress.level, enemy.level, false, progress.mode)
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:
 		inflict(enemy, build.spell_status(s.status) as Enums.Status, result.damage, false)
-	var sctx := {"enemy": enemy, "result": result, "spell": s, "echo": echo}
+	var sctx := {"enemy": enemy, "result": result, "spell": s, "echo": echo, "mp_at": mp_at}
 	build.fire(BuildEvents.SPELL_HIT, sctx)
 	if spell_crit and result.crit:
 		build.fire(BuildEvents.CRIT, sctx)
@@ -2900,6 +2928,7 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 		build.fire(BuildEvents.KILL, sctx)
 	if _perk(&"spellweave"):
 		_weave_t = ArmorPerks.value(&"spellweave", "secs")
+	spell_landing = false
 	weapon_hit.emit(enemy, result, gained)
 
 
@@ -3312,7 +3341,10 @@ func _tick_perks(delta: float) -> void:
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
 	_tick_spell_buffs(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
-	_spell_ready_t = maxf(_spell_ready_t - delta, 0.0)
+	for from in _next_spell.keys():
+		_next_spell[from].t -= delta
+		if _next_spell[from].t <= 0.0:
+			_next_spell.erase(from)
 	_snap_t = maxf(_snap_t - delta, 0.0)
 	_snap_cd = maxf(_snap_cd - delta, 0.0)
 	for k in _next_hit.keys():
@@ -3320,7 +3352,7 @@ func _tick_perks(delta: float) -> void:
 		if _next_hit[k].t <= 0.0:
 			_next_hit.erase(k)
 	if _perk(&"lifebloom") and caster.since_hit >= ArmorPerks.value(&"lifebloom", "after") and hp < max_hp and not is_dead():
-		hp = minf(hp + max_hp * ArmorPerks.value(&"lifebloom") * delta, max_hp)   # quiet: no number every frame
+		hp = minf(hp + max_hp * ArmorPerks.value(&"lifebloom") * healing_mult() * delta, max_hp)   # quiet: no number every frame
 		healed.emit(max_hp * ArmorPerks.value(&"lifebloom") * delta)
 	_tick_roots(delta)
 	_tick_embers(delta)
@@ -3520,7 +3552,7 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 func heal(amount: float) -> void:
 	if _perk(&"bloodwell"):
 		amount *= 1.0 + ArmorPerks.value(&"bloodwell")
-	amount *= curse(&"frail_mending", 1.0)
+	amount *= curse(&"frail_mending", 1.0) * healing_mult()
 	var spare := hp + amount - max_hp
 	super.heal(amount)
 	if spare > 0.0 and _perk(&"overflow") and not is_dead():
@@ -3541,7 +3573,7 @@ func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_
 	if react and Reactions.try(self, enemy, kind, hit_damage):
 		return "reaction"
 	if build != null:   # step 241: tree mods on the statuses you apply (Gnash, Lingering Flame, Flash Point, Hamstring)
-		var sctx := {"enemy": enemy}
+		var sctx := {"enemy": enemy, "by_spell": spell_landing}
 		var stretch := build.mod(BuildEvents.MOD_STATUS_SECS, sctx, kind)
 		if stretch != 0.0:
 			var base := seconds if seconds > 0.0 else float(StatusEffects.cfg(kind).get("duration", 0.0))
@@ -3553,7 +3585,7 @@ func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_
 	enemy.dot_by = get_instance_id()   # step 507: DOT_KILL's credit
 	var got := enemy.apply_status(kind, hit_damage, add_stack, seconds)
 	if react and build != null and got in ["applied", "stacked", "jolt"]:   # step 223: Arc Coil rides this
-		build.fire(BuildEvents.STATUS, {"enemy": enemy, "status": kind, "result": {}})
+		build.fire(BuildEvents.STATUS, {"enemy": enemy, "status": kind, "by_spell": spell_landing, "result": {}})
 	return got
 
 
