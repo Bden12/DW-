@@ -772,7 +772,7 @@ are rolled per run, so old saves are unaffected.
 
 ![Skull, bound champion, wager flame, falling lights, bargain stone, stump circle](../screenshots/s514-dungeon-events.png)
 
-### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266; HR-3 built, step 270; HR-4 built, step 271; HR-5 built, step 272)
+### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266; HR-3 built, step 270; HR-4 built, step 271; HR-5 built, step 272; in every dungeon, step 534)
 A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their
 event rolls. On the map they are a new cell letter (a free one in `TileLayout`) behind a plain wall; unrolled, the wall
 stays solid and the room never shows on the minimap. Rolled, the opening is telegraphed (rumble, dust, a crack of light,
@@ -785,7 +785,7 @@ Distortion's lasting-status path (`lasting_weaken`): shown as a trait on the HUD
 | Event | What happens (telegraph) | Fail / cost | Reward |
 |---|---|---|---|
 | **Cave-in vault** | a tremor opens a collapsed treasury with 3-5 chests. The first chest opened starts the collapse: red shadow circles mark each falling rock about 1 s before it lands, and the entrance narrows over ~25 s (rubble piles visibly growing, a deepening rumble) | **Crushed**: still inside when it seals, or hit by the final big fall (a wide red circle over the room's centre, held 2 s): you are dug out at the entrance with an **Injury** for the rest of the dungeon (-15% move speed and a limp; no cure, disk or shrine clears it; a HUD trait). Unopened chests are lost | the chests you opened; greed against an injury |
-| **Beast's den** | growls, claw marks and bones in the wall before it tears open. One named Elite of a regular kind in its own arena: a breakable part and one telegraphed special, GDD 18 in miniature, no adds. **The arena fights too**, from the dungeon's own hazard set (Gloamfen: spore vents and a rising rot pool; Crucible: shock panels and a sweeping arc beam; Spire: geysers and mire), on a steady cycle that speeds up at half health, and the Elite's special triggers a hazard burst. The hazards hurt the Elite as well, so baiting its charge into a live vent is the play | leaving resets its health; if you run it follows you out on foot (`Enemy._begin_travel`) | gear one tier up; breaking the part drops a trophy material |
+| **Beast's den** | growls, claw marks and bones in the wall before it tears open. One named Elite of a regular kind in its own arena: a breakable part and one telegraphed special, GDD 18 in miniature, no adds. **The arena fights too**, from the dungeon's own hazard set (Gloamfen: spore vents and a rising rot pool; Crucible: shock coils and a sweeping arc beam; Spire: geysers and a rising tide; Skyreach: falling stars and a starfire pool), on a steady cycle that speeds up at half health, and the Elite's special triggers a hazard burst. The hazards hurt the Elite as well, so baiting its charge into a live vent is the play | leaving resets its health; if you run it follows you out on foot (`Enemy._begin_travel`) | gear one tier up; breaking the part drops a trophy material |
 | **Rift pocket** | a rift tears in the wall: blue edges, a hum. Behind it a short jump course over a drop (skill `jump-course`, `validate()` clean). The rift shrinks over ~40 s, its edge turning from blue to red in the last 10 s, and platforms crumble one by one behind you (each shakes 0.8 s first) | falling sets you back at the start (`snap_visual()`); the rift closing pushes you out empty-handed | a relic or rare chest on the far platform |
 | **Mimic hoard** | a vault door slides open on 6-8 chests; 2-3 are mimics, each with one subtle tell (the lid rises and falls as it breathes, drool at the seam, a lock with no glint) | a mimic you open lunges with a visible wind-up, then fights | the real chests; a mimic killed *before* it wakes drops double |
 | **Sinking sands** | a sandfall pours from a split wall into a room of pale quicksand with a raised treasure plinth in the middle and a few stone stepping slabs (some crack and drop after you stand on them, with a shake and dust first). Quicksand is a zone like the mire, but **you sink**: a sink meter fills while you stand still or move slowly in it (sand rising up the model, a muffled heartbeat), and jumping or keeping moving bleeds it off. Burrowing enemies surface from the sand with a ripple-and-mound tell. Later in the event the sand starts to swirl toward a central vortex (a slow inward pull, a red spiral ring at its lip) | full meter: you are dragged under and spat out at the entrance with **Sand-choked** (-10% attack speed) for the rest of the dungeon, plinth unclaimed | the plinth chest; a material for the region's set |
@@ -856,10 +856,25 @@ Build steps (one per session, each its own step number; tests in `tests/unit/tes
   vents (red closing circle `DEN_VENT_WARN` 1.2 s, then a burst, 10% max HP) and a rot pool rising from the back wall in
   steps (each warned by a red ring, `DEN_POOL_DPS` 3%/s inside); both hurt the Elite too (`DEN_ELITE_SHARE`). The cycle
   runs `DEN_FAST` 1.6x at half health; the Elite's special (rising edge on its SPECIAL state) sets every vent off at once.
-  Leaving: the kind's own leash resets its health. Kill: `super_elite` drop table (one tier up). Only the Gloamfen's
-  hazards are built; the Crucible's and the Spire's den sets come with those regions' hidden rooms. Gallery:
+  Leaving: the kind's own leash resets its health. Kill: `super_elite` drop table (one tier up). The other
+  dungeons' dens came with their rooms (below). Gallery:
   `render.sh event_gallery out.png sealed den [open]`.
-- Then: a balance check on the injury effects (`balance-pass`), and hidden rooms in the Crucible and the Spire.
+- **In every dungeon (step 534).** Each of the other six has its own sealed rooms, on the walked corridors so you pass their
+  walls (the Hollow's two stay off its alcoves). Front cells: Spire (19,18) (24,26), Crucible (18,41) (25,17), Dawn (15,23)
+  (30,27), Moonwell (8,46) (22,46), Starfall (18,23) (42,12), Orrery (23,106) (30,65) (22,73). All five kinds roll in all of
+  them, still 1-2 rooms a run on any difficulty, and the roll remembers this session's last `Tuning.SEALED_MEMORY` 3 kinds
+  (`EventStage.fresh_first`, place "sealed"), so quicksand and the rest take turns. `DungeonEvents.open_at` treats a shut
+  room as rock and `settle` keeps an open room's foes in it.
+  - Dens (`BeastsDen.STYLES`): Spire, a Rustcarapace "Tide-mother", geysers that throw you and a tide that slows
+    (`DEN_TIDE_SLOW`); Crucible, a Voltoad "Coil-mother", shock coils and an arc beam from a corner pylon in place of the
+    pool (`DEN_BEAM_*`: a red line for 1.2 s, then a 90 degree turn in 3 s, once a sweep, jump it or run ahead of it);
+    Skyreach, a Comet Toad "Star-mother", stars that fall where you stand and a rising starfire pool.
+  - Quicksand (`SinkingSands.LOOKS`): wet sea sand (Spire), rust filings with Splicerlings (Crucible), stardust with
+    Cloudmaws (Skyreach). Its surface is `quicksand.gdshader` (ridges, wet hollows, a whirl that winds up with the vortex)
+    and the slabs `sand_slab.gdshader` (worn stone; the cracked ones show their cracks).
+  - Rift pads are lily pads in the Hollow, cut stone elsewhere. The den's sac is a beating cluster in a dark cuff.
+  - Gallery: a dungeon after the state, `sealed den open crucible` (spire|hollow|crucible|sun|moon|star|citadel).
+- Then: a balance check on the injury effects (`balance-pass`).
 
 ### The look (step 13)
 The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/world/dungeon_dressing.gd`). It reads the same text map, so any future dungeon gets the same treatment by passing its own theme: a dictionary of colours and prop choices (`DrownedSpire.DRESSING`).
