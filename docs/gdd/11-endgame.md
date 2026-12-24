@@ -1,6 +1,8 @@
-# 11 · Endgame systems (designed now, built after the slice)
+# 11 · Endgame systems (built; what is not is under "Not built")
 
-> **Plan:** [PLAN-top-tier.md](../PLAN-top-tier.md) (owner's decisions, 22 Dec 2026). Full corruption (steps 405-406) Aetherforged (step 410), Pure-cut (step 418) and their look (step 419) are built.
+> **Plan:** [PLAN-top-tier.md](../PLAN-top-tier.md) (owner's decisions, 22 Dec 2026). Full corruption (steps 405-406), Aetherforged (step 410), Pure-cut (step 418) and their look (step 419) are built.
+>
+> **For players** (step 531): the Compendium's Endgame section (`CompendiumEndgame`, GDD 16). A new activity, layer or material needs a row there.
 
 ## Corruption (the gamble)
 **Built, steps 405-406** (`Ascension`, `Implicits`, `Tuning.ASCEND_*` / `IMPLICITS`; pages `GameMenus._well_root`, `_ascend_*`, `_seed_page`).
@@ -96,7 +98,7 @@ weapon family, level (only under 99) and two check characters, which catch any o
 plaque) lists the last ten weeks, best Fault, deepest lampstead and dungeon ranks; Compare a code reads a friend's from the clipboard. Codes compare only within one rules version,
 which each record keeps. Plan: [PLAN-faults-2.md](../PLAN-faults-2.md), all built.
 
-## Aether Faults: the ranked ladder (design, step 207; first playable, step 401)
+## Aether Faults: the ranked ladder (design, step 207; built, steps 401-452)
 The owner's picks from the step 207 brainstorm (a timed, endlessly scaling run with a leaderboard,
 in the spirit of a well-known ARPG's ranked rifts; only the general mechanic carries over).
 
@@ -120,8 +122,8 @@ Overload (the Zenith Sovereign on Nightmare).
   `FaultDungeon` (a `DungeonBase` on Nightmare with the tier as its Overload level), `FaultGate`;
   `TestArena.enter_fault`, `GameMenus._fault_page`, `Tuning.FAULT_*`. Checks: `tests/unit/test_step401.gd`,
   `tools/fault_check.gd`; view: `screenshot_fault`.
-- **Not built:** everything under Leaderboard, most of Chase layers, the Moonwell Sanctum's and the Orrery
-  Citadel's rooms, keys from the Deep. Step 407 measured how high builds get on these numbers
+- **Not built:** online boards, Prismatic forms, the Moonwell Sanctum's and the Orrery
+  Citadel's rooms, co-op runs. Step 407 measured how high builds get on these numbers
   (GDD 09); whether 11 minutes, six rooms and the fall costs feel right is for a playtest.
 
 **Wardens** (steps 425-426 and 432, `FaultWardens`): the Spire Leviathan, Gloam Matriarch, Specimen Zero, Solarch and Astrarch, each in a hall of its own size. The seed

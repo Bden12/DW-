@@ -18,17 +18,17 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 08 | [Enemies & variants](08-enemies-variants.md) |
 | 09 | [World, dungeons & camera](09-world-dungeons.md) |
 | 10 | [Difficulty](10-difficulty.md) |
-| 11 | [Endgame systems](11-endgame.md) (full corruption, built; the Aether Faults, first playable built: a timed run with a meter and a Warden; its ranked ladder, design) |
+| 11 | [Endgame systems](11-endgame.md) (built: full corruption, the Aether Faults with nine Wardens, the weekly Fault, run codes and records; the "Not built" list is there) |
 | 12 | [Co-op notes](12-coop.md) |
 | 13 | [Vertical slice content & backlog](13-slice-backlog.md) |
 | 14 | [Floor hazards & dungeon themes](14-hazards.md) |
 | 15 | [Title screen & main menu](15-title-screen.md) |
 | 16 | [In-game UI: HUD and menus](16-ui.md) |
 | 17 | [Phase 2: enemies that fight like a team](17-phase-2.md) (plan and build order, steps 33+; region 2's route as built) |
-| 18 | [Bosses: what makes them worth fighting](18-bosses.md) (research, rules for every boss, the Spire Leviathan rebuilt in step 44, the Knellborn of the second floors in steps 427 and 434) |
-| 19 | [Gate Siege: winning the dungeon's door](19-gate-siege.md) (design: a lane-defence event that unlocks each dungeon) |
+| 18 | [Bosses: what makes them worth fighting](18-bosses.md) (research, rules for every boss, the Spire Leviathan rebuilt in step 44, the Knellborn of the second floors in steps 427-445) |
+| 19 | [Gate Siege: winning the dungeon's door](19-gate-siege.md) (built: a lane-defence event that unlocks each dungeon) |
 | 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (look approved, step 402; first trip playable, step 404; generated caves, step 408; Marrow's shop, step 409; the Deep Chart, step 413; three biomes and their hazards, step 422; the Lode Warden and its hall, step 435; the Drowned Gate, step 441; the endless Deep and its fourth biome, step 446; the colossus caves, step 474: a dark mine behind a lantern beetle; optional depths 1-12, then endless) |
-| 21 | [Polish: region 1 finished](21-polish.md) (design: readability, camp, environment, music, VFX, onboarding and goals, ranked) |
+| 21 | [Polish: region 1 finished](21-polish.md) (built: readability, camp, environment, music, VFX, onboarding and goals) |
 | 22 | [Builds: making choices matter](22-builds.md) (built: triggers and statuses, % chips, weapon perks, two relic slots, form trees and ascendancy, element trees, Distorted dungeons; plan in [PLAN-builds](../PLAN-builds.md)) |
 | 23 | [The Long Wager](23-long-wager.md) (first playable built: endless arena waves, a modifier pick after each, cash out or risk the whole pot) |
 
@@ -40,12 +40,12 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Rarity**: the loot quality of a drop: Common, Rare, Epic, Legendary, Mythic.
 - **Variant**: an enemy spawn rank: Normal, Rare, Elite, Super Elite.
 - **Aether shards**: currency that drops from every enemy, spent at the Shardkeeper (the keeper NPC).
-- **Mode**: a story difficulty: Normal, Hard, Very Hard or Nightmare, each opened by the Zenith Sovereign falling on the one before (before step 341: the Spire Leviathan; old saves keep what they had) (GDD 10). **Overload N** is the endless endgame ladder: a cleared dungeon on Nightmare with N levels on top, armed at the Mode Stone.
+- **Mode**: a story difficulty: Normal, Hard, Very Hard or Nightmare, each opened by the Zenith Sovereign falling on the one before (before step 341: the Spire Leviathan; old saves keep what they had) (GDD 10). **Overload N** is the endless endgame ladder: a cleared dungeon or second floor on Nightmare with N levels on top, armed at the Mode Stone.
 - **Relic**: a held item tied to a weapon type that adds an effect (a wave, an echo, a chain arc); challenge goals award most of them (GDD 06).
 - **Components**: family parts from dismantling weapons, spent on Prime upgrades (GDD 06).
 - **Sapstones**: leftover siege sap turned into a graft for a chip at the Forge (GDD 19).
 - **Favourites**: up to four weapons marked to cycle with the swap key (GDD 03).
-- **Compendium**: the in-game reference book (GDD 16).
+- **Compendium**: the in-game reference book; its Endgame section holds the road to a finished weapon and what each activity pays (GDD 16).
 - **Bestiary**: the Compendium's enemy pages: kills per kind, a model viewer, and three lore lines opened by kills (GDD 16).
 - **Keystone / notable**: the big passive-tree nodes. A notable is a strong node on the way; a keystone changes a rule and carries a trade-off (GDD 22).
 - **Ascendancy**: a form's extra sub-tree, filled with points from boss and dungeon feats (GDD 22).
@@ -74,5 +74,12 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Pure Cut / Pure-cut**: pay from timed Faults of tier 9+, and the Mythic it sets to its top rolls (GDD 11).
 - **Prime Imprint**: using up a Prime weapon to make another of its type Prime (GDD 06).
 - **Long Wager / Wagermarks / stake**: the endless arena gamble, its currency, and the extra pay a modifier adds to later waves (GDD 23).
+- **Weekly Fault / run code**: one Fault a week that is the same for everyone, and the line that shares your result (GDD 11).
+- **Delta chip / chip level**: the top chip grade, raised +1 to +5 with attempts from timed Faults (GDD 06).
+- **Special socket**: a Surge, Spark or Tempered chip slot that Zeta and Omega gear can drop with (GDD 06).
+- **Second floor / Knellborn / Bell Shard**: from Hard, a level under each region's main dungeon, the boss that ends it, and its core ([PLAN-knellborn](../PLAN-knellborn.md)).
+- **The Hush / Glimmerwick / lampstead**: the Deep's living dark, the beetle whose lamp holds it back, and the rest stop that ends a trip (GDD 20).
+- **Deepglass / glowmoss**: the Deep's pay, spent at Marrow's, and the feed a trip costs (GDD 20).
+- **Cast**: the weapon type of staves and wands, held back until Ashveil opens (GDD 04, [PLAN-new-forms](../PLAN-new-forms.md)).
 - **Aether Fault / Fault Key / Warden**: the timed endgame run, the tier it lets you open, and the boss that ends it (GDD 11).
 - **Mastery perk**: a weapon-family perk, unlocked by tech or rolled on a drop (GDD 06 Weapon perks).

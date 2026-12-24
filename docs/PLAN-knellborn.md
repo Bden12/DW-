@@ -1,5 +1,7 @@
 # The Knellborn: second floors under the four dungeons (Hard and up)
 
+**Status: done (steps 427-452).** All four floors and bosses are built, and they join the Faults, Distorted runs and Overload.
+
 Owner's ask (23 Dec 2026): from Hard, the dungeon in each of the four areas gets a second level you go down to after its boss. It is
 a lot harder, has more puzzles in the dungeon's theme, and ends in a boss that shares some attacks with the one above. The four new
 bosses tie together, and ask for movement, a working build and healing. They must also be usable by other modes, and give more to fight for weapon tech.

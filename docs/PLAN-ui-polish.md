@@ -1,5 +1,7 @@
 # UI polish plan (after playtest 4; 2026-12-21)
 
+**Status: done (steps 375-387).** Every row is built.
+
 Written against `origin/main` at `259be62a`, from a read of the UI code (nothing here was measured in play). It holds
 what playtest 4 does **not** cover; `docs/PLAN-playtest-4.md` M3 and M4 were still open when it was written. Each
 session claims the next free step number through `session-sync` and names its row (U1-U8). Each prompt is

@@ -39,7 +39,7 @@ static func modifier_overview(c: Dictionary) -> Dictionary:
 		["Elite traits", "%d on an Elite, %d on a Super Elite" % [em.traits, Tuning.VARIANT_MULTS[Enums.Variant.SUPER_ELITE].traits],
 			"Extra powers: %s." % ", ".join(EliteTraits.NAMES)],
 		["Affinity", "%s of normal enemies" % B.pct(Affinity.chance(Enums.Variant.NORMAL, cur)),
-			"An elemental colour: a status on its blows, resists its own element, weak to another; pays ×%s." % B.num(Tuning.AFFINITY_REWARD)],
+			"An elemental colour: a status on its blows, resists its own element, weak to another; pays %s." % B.mult(Tuning.AFFINITY_REWARD)],
 		["Prime weapon", "%s per weapon drop" % B.pct(Tuning.PRIME_CHANCE[cur]),
 			"+%s attack and Forge upgrades to +%d." % [B.pct(Tuning.PRIME_ATK_BONUS), Tuning.PRIME_MAX_LEVEL]],
 		["Rarity", "%s to %s" % [Enums.RARITY_NAMES[0], Enums.RARITY_NAMES[-1]], "Sets an item's chip slots, affixes and stat roll."],
@@ -87,7 +87,7 @@ static func modifier_entries(c: Dictionary) -> Array:
 	var tb := B.p("Elites carry %d trait, Super Elites %d, all different. Super Elites also call %d adds once at half health." % [
 		Tuning.VARIANT_MULTS[Enums.Variant.ELITE].traits, Tuning.VARIANT_MULTS[Enums.Variant.SUPER_ELITE].traits, EliteTraits.SUPER_SUMMON_COUNT])
 	var nums := {
-		EliteTraits.Trait.SHIELDED: "%s of max HP, damage ×%s while it holds" % [B.pct(EliteTraits.SHIELD_HP_SHARE), B.num(EliteTraits.SHIELD_DAMAGE_TAKEN)],
+		EliteTraits.Trait.SHIELDED: "%s of max HP, damage %s while it holds" % [B.pct(EliteTraits.SHIELD_HP_SHARE), B.mult(EliteTraits.SHIELD_DAMAGE_TAKEN)],
 		EliteTraits.Trait.HASTED: "speed %s" % B.mult(EliteTraits.HASTE_MULT),
 		EliteTraits.Trait.VAMPIRIC: "heals %s of damage dealt" % B.pct(EliteTraits.VAMPIRIC_SHARE),
 		EliteTraits.Trait.FRENZIED: "below %s HP: damage %s, speed %s" % [B.pct(EliteTraits.FRENZY_HP), B.mult(EliteTraits.FRENZY_DMG), B.mult(EliteTraits.FRENZY_SPEED)],
@@ -110,7 +110,7 @@ static func modifier_entries(c: Dictionary) -> Array:
 	for l in range(0, Tuning.PRIME_MAX_LEVEL + 1):
 		var cost := ""
 		if l > 0:
-			cost = "%d fodder points, %d components%s" % [PrimeUpgrade.fodder_needed(l), Tuning.PRIME_COMPONENT_COST[l - 1], " + a Spire Core" if PrimeUpgrade.needs_material(l) else ""]
+			cost = "%d fodder points, %d component%s%s" % [PrimeUpgrade.fodder_needed(l), Tuning.PRIME_COMPONENT_COST[l - 1], "" if Tuning.PRIME_COMPONENT_COST[l - 1] == 1 else "s", " + a Spire Core" if PrimeUpgrade.needs_material(l) else ""]
 		lvl.append(["+%d" % l, B.mult(PrimeUpgrade.atk_mult(l)), cost, "yes" if l in Tuning.PRIME_EFFECT_LEVELS else ""])
 	pb += B.table(["Level", "ATK", "Cost to reach it", "New effect"], lvl)
 	pb += B.p("Effects: at +%d, +%d and +%d. Every %s attack fires the family's effect: a Slash wave, a Blunt quake, a Pierce spike, a Crush aftershock, a wider Blast, a Force palm. At +%d crit damage rises %s. At +%d the effect grows." % [
@@ -119,7 +119,7 @@ static func modifier_entries(c: Dictionary) -> Array:
 	pb += B.p("Choice: each of those levels offers two effects for the weapon's type, and the Forge lists them under the weapon. The first pick of a level is free; switching later costs %s gold (at +%d / +%d / +%d). Weapons that were Prime before keep the effects above until you switch. The +%d \"grows\" effect needs the +%d attack effect, so swapping that one out swaps the +%d one too." % [
 		"%d / %d / %d" % Tuning.PRIME_SWITCH_FEE, Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[1], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[2]])
 	var item: GearItem = c.item
-	pb += B.example(["Your weapon: %s." % ("Prime +%d, ATK ×%.2f" % [item.prime_level, PrimeUpgrade.atk_mult(item.prime_level)] if item.prime else "not Prime. A Prime Longblade is guaranteed on the first Leviathan clear.")])
+	pb += B.example(["Your weapon: %s." % ("Prime +%d, ATK ×%.2f" % [item.prime_level, PrimeUpgrade.atk_mult(item.prime_level)] if item.prime else "not Prime. A Prime Longblade is guaranteed on the first Leviathan clear")])
 	pb += B.h("Prime Imprint") + B.p("The Forge can use up a Prime weapon to make another weapon of the same type Prime, for %d Spire Core. Its level, carried points and effect picks move over and its chips come back; its Mk levels, affixes and the rest are lost. An ascended weapon can neither give nor take one." % Tuning.PRIME_IMPRINT_CORES)
 	out.append(_e("Prime gear", "upgrade", pb, "RARE UPGRADES"))
 	# Rarity and grades.
@@ -176,53 +176,9 @@ static func modifier_entries(c: Dictionary) -> Array:
 		Difficulty.level_text(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, cur), _top_grade_text(cur)]])
 	mb += B.note("Glass is the share of gear drops with a glass perk (and of chip drops that are glass). From Hard, the Distortion Engine in camp can bend a dungeon you have cleared: see Distorted dungeons.")
 	out.append(_e("Difficulty modes: compared", "mode", mb, "MODES"))
-	out.append(_distorted_entry(c))
-	out.append(_overload_entry(c))
 	for md in Enums.Mode.values():
 		out.append(_mode_entry(c, md))
 	return out
-
-
-## Distorted dungeons (B13, B13b): every modifier and curse from Distortion's own tables.
-static func _distorted_entry(c: Dictionary) -> Dictionary:
-	var cur: Enums.Mode = c.mode
-	var b := B.p("The Distortion Engine in camp bends a dungeon you have already cleared, on Hard or higher. It rolls a few modifiers (at most one of each family) and player curses, and adds their points to the distortion value. You see the whole roll first, may reroll it once for %d carried shards, then arm it and walk to the dungeon through its field as usual. A Distorted run is not saved: quit and reload and the dungeon is normal again. Curses work only inside the dungeon and last the whole run." % Tuning.DISTORT_REROLL_SHARDS)
-	b += B.table(["Mode"] + Enums.MODE_NAMES.map(func(n): return n), [
-		["Modifiers"] + Tuning.DISTORT_MODS.map(func(v): return str(v) if v > 0 else "-"),
-		["Curses"] + Tuning.DISTORT_CURSES.map(func(v): return str(v) if v > 0 else "-"),
-		["Base points"] + Tuning.DISTORT_MODE_VALUE.map(func(v): return str(v) if v > 0 else "-")])
-	b += B.table(["Reward", "Rule"], [
-		["Shards, XP and gold", "+%s per point of distortion, from every enemy in the run" % B.pct(Tuning.DISTORT_REWARD_PER_POINT)],
-		["Elites", "Elite and Super Elite odds %s (Elite surge doubles that)" % B.mult(Tuning.DISTORT_ELITE_BOOST)],
-		["Aether Core", "the boss drops one of its dungeon's element: %s + %s per point, at most %s" % [B.pct(Tuning.DISTORT_CORE_BASE), B.pct(Tuning.DISTORT_CORE_PER_POINT), B.pct(Tuning.DISTORT_CORE_CAP)]],
-		["Feats", "a Distorted clear of each dungeon is an ascendancy feat"]], true)
-	var mrows: Array = []
-	for id in Distortion.MODS:
-		var m: Dictionary = Distortion.MODS[id]
-		mrows.append([m.name, String(m.family).capitalize(), "+%d" % int(m.value), m.line])
-	b += B.h("Modifiers") + B.table(["Modifier", "Family", "Points", "Effect"], mrows)
-	var crows: Array = []
-	for id in Distortion.CURSES:
-		crows.append([Distortion.CURSES[id].name, "+%d" % int(Distortion.CURSES[id].value), Distortion.CURSES[id].line])
-	b += B.h("Curses") + B.table(["Curse", "Points", "Effect"], crows)
-	b += B.note("Hazard modifiers only roll in a dungeon with hazards, and boss twists only where the boss has them. Warnings never get shorter, and every modifier shows itself: a nameplate trait, the boss room's extra foe, or a line on the run panel.")
-	b += B.example([("On %s a roll has %d modifiers and %d curses; at the mode's %d base points alone rewards are %s and the core chance is %s." % [Enums.MODE_NAMES[cur], Tuning.DISTORT_MODS[cur], Tuning.DISTORT_CURSES[cur], Tuning.DISTORT_MODE_VALUE[cur],
-		B.mult(1.0 + Tuning.DISTORT_REWARD_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur]), B.pct(minf(Tuning.DISTORT_CORE_BASE + Tuning.DISTORT_CORE_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur], Tuning.DISTORT_CORE_CAP))]) if Distortion.mode_ok(cur)
-		else "On %s dungeons can't be distorted; switch to Hard or higher at the Mode Stone." % Enums.MODE_NAMES[cur]])
-	return _e("Distorted dungeons", "mode", b, "ENDGAME")
-
-
-## Overload (step 400): what a level does, from Difficulty's own formulas.
-static func _overload_entry(c: Dictionary) -> Dictionary:
-	var b := B.p("Overload opens at the Mode Stone when the Zenith Sovereign falls on Nightmare. Pick a dungeon you have cleared and a level, then walk to it through its field. That one run is Nightmare with the level on top; the field and your mode stay as they are. There is no last level. You can start up to %d past your best clear in any dungeon." % Tuning.OVERLOAD_REACH)
-	var rows := []
-	for n in [1, 5, 10, 20, 30, 50]:
-		rows.append([str(n), B.mult(Difficulty.overload_hp_mult(n)), B.mult(Difficulty.overload_dmg_mult(n)), B.mult(Difficulty.overload_hazard_mult(n)),
-			B.mult(Difficulty.overload_xp_mult(n)), B.mult(Difficulty.overload_shard_mult(n)), B.mult(Difficulty.overload_top_rarity_mult(n)), B.pct(Difficulty.overload_omega_chance(n))])
-	b += B.table(["Level", "Enemy HP", "Damage", "Hazards", "XP", "Shards, gold", "Legendary, Mythic", "Omega"], rows)
-	b += B.note("HP and damage come on top of Nightmare's own. Hazards take a share of your max HP, so theirs stops at %s. Warnings never get shorter. Omega is the chance that a drop worth it becomes one. Elites and Super Elites grow more common too, up to a limit." % B.mult(Tuning.OVERLOAD_HAZARD_CAP))
-	b += B.p("The first clear of a dungeon at level %s pays a Mythic. Overload and a Distorted run can't be combined." % ", ".join(Tuning.OVERLOAD_CACHES.map(func(v): return str(v))))
-	return _e("Overload", "mode", b, "ENDGAME")
 
 
 static func _chip_text(md: Enums.Mode) -> String:
@@ -450,7 +406,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	rb += B.table(["Relic", "Works with", "Effect"], rrows)
 	var cr: RelicDef = p.equipment.relic
 	rb += B.example(["Slot 1: %s." % (cr.display_name if cr else "no relic"),
-		"Slot 2: %s." % (p.equipment.relic2.display_name if p.equipment.relic2 else ("no relic" if RelicDef.slot2_open(p) else "locked, " + RelicDef.SLOT2_HINT.to_lower())),
+		"Slot 2: %s." % (p.equipment.relic2.display_name if p.equipment.relic2 else ("no relic" if RelicDef.slot2_open(p) else "locked, " + "it opens after your first Spire Leviathan clear")),
 		"Your %s is a %s weapon." % [(c.w as WeaponDef).family, Enums.WEAPON_TYPE_NAMES[(c.w as WeaponDef).type]]])
 	out.append(_e("Relics", "relic", rb, "WEAPON EFFECTS"))
 	out.append(_uniques_entry(c))
@@ -485,7 +441,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	out.append(_chest_entry(c))
 	# Tech.
 	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
-	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level × mode × weapon speed" % B.num(Tuning.TECH_PER_HIT))
+	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level × mode × weapon speed" % str(Tuning.TECH_PER_HIT))
 	tb += B.p("Weapon speed evens out the pace: a second of swinging earns about the same with any weapon. A Longblade hit is x1, a quicker weapon earns less per hit and a slower one more, from %s to %s. Spells and Bell Shards are not changed." % [B.mult(Tuning.TECH_SPEED_MIN), B.mult(Tuning.TECH_SPEED_MAX)])
 	tb += B.table(["Tech", "Curve", "Hit bonus"], [0, 150, 400, 800, 1300, 1900, 2600].map(func(t): return [str(t), B.mult(TechProgress.curve_factor(t)), B.mult(DamageCalc.tech_mult(t))]))
 	tb += B.table(["Factor", "Value"], [
@@ -546,8 +502,8 @@ static func gear_entries(c: Dictionary) -> Array:
 	arb += B.table(["Grade", "Stats", "Level to wear"], Enums.Grade.values().map(func(g): return [Enums.GRADE_NAMES[g], B.mult(Tuning.ARMOR_GRADE_MULT[g]), "Lv %d" % Tuning.ARMOR_LEVEL_REQ[g]]))
 	out.append(_e("Armor", "core", arb, "CORE AND BOARD"))
 	# Prices and dismantling.
-	var sb := B.p("Selling gives gold: %s of the grade's price (%s from %s up), times the rarity (%s for Common … Mythic) and ×3 for a Prime. Dismantling gives less gold (%s of that) but also shards, the weapon's upgrade component and sometimes disks. Components take no bag slots and pay for Prime upgrades at the Forge." % [
-		B.pct(Tuning.SELL_RATIO), B.pct(Tuning.SELL_RATIO_HIGH), Enums.GRADE_NAMES[Tuning.SELL_HIGH_GRADE],
+	var sb := B.p("Selling gives gold: %s of the grade's price%s, times the rarity (%s for Common … Mythic) and ×3 for a Prime. Dismantling gives less gold (%s of that) but also shards, the weapon's upgrade component and sometimes disks. Components take no bag slots and pay for Prime upgrades at the Forge." % [
+		B.pct(Tuning.SELL_RATIO), (" (%s from %s up)" % [B.pct(Tuning.SELL_RATIO_HIGH), Enums.GRADE_NAMES[Tuning.SELL_HIGH_GRADE]]) if Tuning.SELL_RATIO_HIGH != Tuning.SELL_RATIO else "",
 		"/".join(Tuning.SELL_RARITY_VALUE.map(func(v): return B.mult(v))), B.pct(Tuning.DISMANTLE_GOLD_RATIO)])
 	var dd := []
 	for g in Enums.Grade.values():
@@ -574,7 +530,7 @@ static func _affix_entry(c: Dictionary) -> Dictionary:
 	b += B.table(["Grade"] + Enums.GRADE_NAMES.map(func(g): return g), [
 		["Stat share ×"] + Tuning.AFFIX_PCT_GRADE_MULT.map(func(v): return B.mult(v)),
 		["Resistance ×"] + Tuning.ARMOR_GRADE_MULT.map(func(v): return B.mult(v))])
-	b += B.p("Each affix rolls %s to %s of its size. On armor, a stat or resistance affix leans to the family's own stats and element %s of the time, so a piece sharpens its archetype. All the shares on your gear and trees are added together, then multiply your flat stats once." % [B.mult(0.8), B.mult(1.2), B.pct(Tuning.AFFIX_FAMILY_LEAN)])
+	b += B.p("Each affix rolls %s to %s of its size. On armor, a stat or resistance affix leans to the family's own stats and element %s of the time, so a piece sharpens its archetype. All the shares on your gear and trees are added together, then multiply your flat stats once." % [B.mult(Tuning.AFFIX_ROLL[0]), B.mult(Tuning.AFFIX_ROLL[1]), B.pct(Tuning.AFFIX_FAMILY_LEAN)])
 	b += B.note("Gear from before shares came in had flat affixes; they turned into shares of the same worth when the save loaded. The Forge can reroll one affix (see The Forge).")
 	var sp := p.equipment.stat_pct()
 	b += B.example(["Your gear's shares now: " + ", ".join(Enums.Stat.values().filter(func(st): return sp.get_stat(st) != 0.0).map(func(st): return "%s +%s" % [GearItem.STAT_SHORT[st], B.pct(sp.get_stat(st))])) if Enums.Stat.values().any(func(st): return sp.get_stat(st) != 0.0) else "Your gear carries no stat shares yet."])
@@ -686,7 +642,7 @@ static func _corruption_entry(_c: Dictionary) -> Dictionary:
 
 ## Full corruption, the implicits and where Blightseeds come from (step 406).
 static func _ascend_entry(_c: Dictionary) -> Dictionary:
-	var b := B.p("A Blightseed corrupts one unequipped piece, %s or better. Each try costs a seed. Only ascending or shattering ends it; after anything else you can plant another. Ascending gives a power, a new name, and closes the piece to the Forge; its chips still come and go. A shatter gives back the chips, Spire Cores, components, masterwork Sapstones and Faultglass, not the gold or the weapons fed to it." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY])
+	var b := B.p("A Blightseed corrupts one unequipped piece, %s or better. Each try costs a seed. Only ascending or shattering ends it; after anything else you can plant another. Ascending gives a power, a new name, and closes the piece to the Forge; its chips still come and go. A shatter gives back the chips, Spire Cores, components, masterwork Sapstones and Faultglass, not the gold, the weapons fed to it or a Pure Cut." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY])
 	var rows: Array = []
 	for k in [["ascend", "a power and a name; closed to the Forge"], ["reforge", "every affix is rerolled"], ["twist", "one affix rises, one falls"],
 			["none", "nothing changes"], ["shatter", "the item is destroyed"]]:
@@ -709,9 +665,7 @@ static func _chest_entry(c: Dictionary) -> Dictionary:
 	b += B.table(["", "Detail"], [
 		["Targeted chests", "Some Ledger goals reward one. Open it at the Forge and choose the theme; the gear lands in your bag."],
 		["Curio Trader", "A stall in camp's Market. Every time you come back to camp it shows a new theme: %d pieces at %s the usual price, each with a %s chance to be Epic." % [Tuning.CURIO_STOCK, B.mult(Tuning.CURIO_PREMIUM), B.pct(Tuning.CURIO_EPIC_CHANCE)]],
-		["Run codes", "Closing the weekly Fault in time gives a short code of your run. Copy it at the Fault gate or the camp's records plaque and send it to a friend; Compare a code there sets theirs beside yours. It catches typing mistakes, not cheating."],
-		["The weekly Fault", "One Fault a week, the same for everyone, turning over Monday 00:00 UTC. Its first close inside the clock pays %d extra chip attempts of its tier and a Blightseed of your choice (not a Prism), taken at the Blightwell." % Tuning.WEEKLY_TRIES],
-		["Themed Fault cache", "Every %dth Aether Fault of tier %d or higher closed inside the clock pays one. Open it at the Forge: a Mythic in your theme, always %s." % [Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]]],
+		["Themed Fault cache", "Every %dth Aether Fault of tier %d or higher closed inside the clock pays one. Open it at the Forge: a Mythic in your theme, always %s. See The endgame, Aether Faults." % [Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]]],
 		["Grade (chests, trader)", "Alpha at first, Beta once Hard is open, Gamma once Very Hard is."],
 		["Themes", "Statuses: %s. A weapon type or an armor family; a chest may also pick one weapon family." % ", ".join(BuildTargets.statuses().map(func(t): return Enums.STATUS_NAMES[t.status]))]], true)
 	b += B.example(["You have %d targeted chest%s to open; the next one rolls %s gear." % [BuildTargets.chests(p), "" if BuildTargets.chests(p) == 1 else "s", Enums.GRADE_NAMES[BuildTargets.grade_for(p)]]])
@@ -816,7 +770,7 @@ static func _element_entry(c: Dictionary) -> Dictionary:
 		["Notable", str(int(Tuning.ETREE_COST[&"notable"])), str(Tuning.ETREE_CORES[&"notable"])],
 		["Keystone", str(int(Tuning.ETREE_COST[&"key"])), str(Tuning.ETREE_CORES[&"key"])]])
 	var dun: Array = Distortion.DUNGEONS.keys().map(func(d): return ElementTrees.NAMES[Distortion.DUNGEONS[d].element])
-	b += B.p("Aether Cores drop only from the boss of a Distorted dungeon (see Modifiers and modes, Distorted dungeons), each of that dungeon's element: today %s. A refund gives back all the cores and %s of the shards; a respec stone gives back everything." % [" and ".join(dun), B.pct(Tuning.TREE_REFUND)])
+	b += B.p("Aether Cores drop only from the boss of a Distorted dungeon (see The endgame, Distorted dungeons), each of that dungeon's element: today %s. A refund gives back all the cores and %s of the shards; a respec stone gives back everything." % [" and ".join(dun), B.pct(Tuning.TREE_REFUND)])
 	for el in ElementTrees.ORDER:
 		var t := ElementTrees.tree(el)
 		b += B.h(t.display_name) + B.table(["Node", "Kind", "Effect"], _big_nodes(t))
@@ -1089,7 +1043,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Guarded hit", "takes %s of its damage" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
 				["Parry window", "%s after the press, %s between windows" % [B.secs(Tuning.PARRY_WINDOW), B.secs(Tuning.PARRY_COOLDOWN)]],
 				["Parry stun", "%s within %s m" % [B.secs(Tuning.PARRY_STUN), B.num(Tuning.PARRY_STUN_RANGE)]],
-				["Parry counter", "%s × STR, unblockable" % B.num(Tuning.PARRY_COUNTER)],
+				["Parry counter", "%s your STR, unblockable" % B.mult(Tuning.PARRY_COUNTER)],
 				["Move while guarding", B.pct(Tuning.GUARD_MOVE_MULT) + " speed"],
 				["Guard-break", "Hold guard past %s and brutes may break it: a clear tell, unblockable, parryable" % B.secs(Tuning.GUARD_HOLD)]], true)
 			b += B.example(["A %s blow of %s on you becomes %s when you guard it, or 0 on a parry." % [Compendium.REF_KIND, B.num(Compendium.blow_on_you(c, c.ref)), B.num(Compendium.blow_on_you(c, c.ref) * Tuning.GUARD_DAMAGE_MULT)]])
@@ -1114,12 +1068,10 @@ static func more_body(id: String, c: Dictionary) -> String:
 			return b + B.table(["Trait", "What it does"], rows)
 		"forge":
 			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs fodder (weapons from your bag, valued by grade and rarity), components of the family and, at some levels, a Spire Core. It never fails." % Tuning.PRIME_MAX_LEVEL)
-			b += B.table(["Fodder value", "Rarity ×"], [
-				["Grade", ", ".join(Enums.GRADE_NAMES.map(func(g): return g))],
-				["Value", ", ".join(Tuning.FODDER_GRADE_VALUE.map(func(v): return str(v)))],
-				["Rarity", ", ".join(Tuning.FODDER_RARITY_VALUE.map(func(v): return B.mult(v)))]], true)
+			b += B.table(["Fodder, by grade"] + Enums.GRADE_NAMES.map(func(g): return g), [["Points"] + Tuning.FODDER_GRADE_VALUE.map(func(v): return str(v))])
+			b += B.table(["and by rarity"] + Enums.RARITY_NAMES.map(func(r): return r), [["Points ×"] + Tuning.FODDER_RARITY_VALUE.map(func(v): return B.mult(v))])
 			b += B.note("Spire Cores are needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))
-			b += B.p("The Forge does more: it switches a Prime weapon's effects (Modifiers and modes, Prime gear), rerolls one perk or affix on any piece, masterworks any piece, sells Sapstones and components, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll and masterwork, and Targeted chests and the Curio Trader.")
+			b += B.p("The Forge does more: it switches a Prime weapon's effects (Modifiers and modes, Prime gear), rerolls one perk or affix on any piece, masterworks any piece, crafts lab schematics, sells Sapstones and components, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll and masterwork, and Targeted chests and the Curio Trader. Late on it also imprints a Prime, Aetherforges and Pure Cuts: The endgame, The road to a top weapon, puts it all in order.")
 			return b
 		"shardkeeper":
 			var rows := []
@@ -1132,7 +1084,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			var rows := []
 			for lv in [1, 5, 10, 20, 40, 60, 99]:
 				rows.append([str(lv), str(Leveling.xp_to_next(lv)) if lv < Tuning.LEVEL_CAP else "max"])
-			var b := B.p("You gain XP from kills and level up at %d × level^%s XP. The cap is %d. Each level adds growth to every stat." % [int(Tuning.XP_BASE), B.num(Tuning.XP_EXP), Tuning.LEVEL_CAP])
+			var b := B.p("You gain XP from kills and level up at %d × level^%s XP. The cap is %d. Each level adds growth to every stat." % [int(Tuning.XP_BASE), "%.1f" % Tuning.XP_EXP, Tuning.LEVEL_CAP])
 			b += B.table(["Level", "XP to next"], rows)
 			var f: CreatureFormDef = c.form
 			b += B.table(["Stat per level", "+"], Enums.Stat.values().map(func(st): return [GearItem.STAT_SHORT[st], B.num(f.growth.get_stat(st))]))
@@ -1148,29 +1100,45 @@ static func more_body(id: String, c: Dictionary) -> String:
 		"camp":
 			var b := B.p("The Frontier Camp is home between trips. It never holds a fight. Everything you build with lives here:")
 			b += B.table(["Station", "What it is for"], [
+				["Quest log and scouts", "The story, on the pause menu and with the Shardkeeper. The Realm Portal marks where to go next."],
 				["Realm Portal", "Takes you to a region's field, or to a gate waystone you have touched. Regions open as you clear the last one."],
 				["Lantern Deep shaft", "Opens the Deep Chart. Boarded up until you have gone down under the Drowned Spire once."],
 				["Shardkeeper", "Bank shards; passive, element and ascendancy trees; chip upgrades and fusion; the Ledger of goals."],
-				["Forge", "Prime upgrades and effect switches, rerolls, masterwork, targeted chests."],
-				["Blightwell", "Corrupt a piece once: a gamble for gold and a Sapstone. It never breaks the item."],
+				["Forge", "Prime upgrades, imprints and effect switches, rerolls, masterwork, schematics, targeted chests; late on, the Aetherforge and Pure Cuts."],
+				["Blightwell", "Two gambles. Stirring costs gold and a Sapstone and never breaks a piece. A Blightseed may ascend a piece, or shatter it."],
 				["Evolution Shrine", "Evolve when you meet a path's requirements; pick a minor trait."],
 				["Mode Stone", "Switch difficulty mode. Hard opens when the Zenith Sovereign falls; each mode after when it falls on the one before, and Overload after Nightmare."],
 				["Distortion Engine", "From Hard: arm a Distorted run of a dungeon you have cleared."],
+				["Aether Fault gate", "Timed endgame runs, and the weekly Fault. Opens when the Zenith Sovereign falls on Nightmare."],
+				["The Long Wager", "An endless arena with a pot to win or lose. Opens when the Zenith Sovereign falls, on any mode."],
+				["Job board", "%d small jobs at a time for banked shards; every %dth adds a targeted chest." % [Jobs.SLOTS, Jobs.CHEST_EVERY]],
+				["Records plaque", "Your best time and rank in each dungeon, your Faults and your deepest lampstead."],
+				["Trophy plinth", "Shows a boss you have beaten; pick which one."],
 				["Arms Dealer, Armory", "Plain weapons and armor (no perks, no granted spells)."],
 				["Chip Shop, Disk Shop", "Stat chips and disks."],
 				["Curio Trader", "Themed Rare or better gear, a new theme every return to camp."]], true)
+			b += B.note("A device that sleeps says what wakes it. What the late ones pay, and why, is under The endgame.")
 			return b
 		"world":
 			var rows: Array = []
+			var below: Array[String] = []
 			for d in RegionDef.all():
 				if not d.listed:
 					continue
 				var fb := d.field_band_for(Enums.Mode.NORMAL)
 				var db := d.dungeon_band_for(Enums.Mode.NORMAL)
-				rows.append([d.name, "Lv %d–%d" % [fb.x, fb.y], "%s, Lv %d–%d" % [d.dungeon_name if d.dungeon_name != "" else DrownedSpire.NAME, db.x, db.y],
+				var duns: Array = d.dungeons.map(func(dd):
+					var band := d.dungeon_band_for_key(dd.key, Enums.Mode.NORMAL)
+					return "%s, Lv %d–%d" % [dd.name, band.x, band.y])
+				if duns.is_empty():
+					duns = ["%s, Lv %d–%d" % [d.dungeon_name if d.dungeon_name != "" else DrownedSpire.NAME, db.x, db.y]]
+				if d.lower != null:
+					below.append("%s under %s" % [d.lower.name, d.dungeon_name if d.dungeon_name != "" else DrownedSpire.NAME])
+				rows.append([d.name, "Lv %d–%d" % [fb.x, fb.y], "\n".join(duns),
 					"open" if d.is_open(c.p) else d.unlock_text])
 			var b := B.p("Every region is a field (an outdoor valley) leading to a dungeon at its far end. Your map uncovers cell by cell as you walk.")
-			b += B.table(["Region", "Field", "Dungeon", "Opens"], rows)
+			b += B.table(["Region", "Field", "Dungeons", "Opens"], rows)
+			b += B.p("From Hard up each region has a second floor as well: %s. See The endgame, Second floors." % ", ".join(below))
 			b += B.h("In the field") + B.table(["Thing", "What it gives"], [
 				["Waystone", "Touch it once: the Realm Portal can then set you down at that gate."],
 				["Aether bloom", "A handful of shards, once a trip."],
@@ -1180,7 +1148,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Gate siege", "Hold the gate with wards; leftover sap becomes Sapstones."]], true)
 			b += B.h("In a dungeon") + B.table(["Thing", "What it gives"], [
 				["Shrines", "Restore HP and MP, cure statuses, and become your return point after a knock-out. Rest, then use it again to open evolution."],
-				["Secret walls", "Faint cracks that glint blue; melee blows break them. Each dungeon hides a few rooms."],
+				["Secret walls", "Faint cracks that glint blue; any hit breaks them. Each dungeon hides a few rooms."],
 				["Trials", "A sealed room with a clock: clear every wave in time for a rich chest."],
 				["Urns", "Smash for coins and the odd item. One may be a mimic: it breathes and drips."],
 				["Hazards", "The floor warns in red before it hurts (see Hazards)."],
@@ -1204,6 +1172,24 @@ static func more_body(id: String, c: Dictionary) -> String:
 			if hidden > 0:
 				b += B.note("%d more goal%s hidden until you meet them." % [hidden, "" if hidden == 1 else "s"])
 			return b
+		"tools":
+			var b := B.p("The Skyreach Isles give you two tools. They share the Tool button (%s); %s switches between them. Both work only on things made for them, and neither costs MP." % [T.key("tool"), T.key("tool_next")])
+			b += B.table(["Tool", "Won in", "What it does"], [
+				["Starhook", "the trial in the Skyreach's field", "Zips you to a star anchor up to %s m away. While you hang (%s) press it again to chain to the next one, or jump to let go. It also pulls light things toward you, like a Sentinel's shell, from %s m." % [B.num(Tuning.HOOK_RANGE), B.secs(Tuning.HOOK_HANG), B.num(Tuning.HOOK_PULL_RANGE)]],
+				["Sunlens", "the Dawn Sanctum", "Hold it to aim a beam of up to %s m. It bounces off mirrors, lights sun dials, burns thornglass and shows hidden anchors. On an enemy it Blinds and does no damage." % B.num(Tuning.LENS_RANGE)]])
+			b += B.note("An arrow at the edge of the screen points to an anchor in reach that you can't see. A fall between islands puts you back on the last ledge.")
+			var own: Array = c.p.tools_owned.map(func(id): return String(id).capitalize())
+			return b + B.example(["You have: %s." % (", ".join(own) if not own.is_empty() else "no tools yet")])
+		"kit":
+			var b := B.p("Late on you find far more gear than you can wear. These keep the bag in order; all of them are on the Equipment page.")
+			b += B.table(["Tool", "What it does"], [
+				["Loadouts", "%d saved sets: weapon, core, board, both relics and both spells. Chips stay in the gear they sit in." % Loadouts.SLOTS],
+				["Favourite weapons", "Up to %d weapons to swap between with one key, in a fight too." % c.p.fav_weapons.size()],
+				["Lock", "A locked piece can't be sold, dismantled, destroyed, fed to the Forge or given a Blightseed."],
+				["Loot filter", "Dismantles weak gear as you pick it up, by rarity, by grade or by both. It never touches Primes, relics or chips."],
+				["Mark to sell or dismantle", "Mark many pieces, then sell or dismantle them in one go."]], true)
+			b += B.p("Before you sell: spare weapons are fodder and components for a Prime, and a spare Prime of the right type can be imprinted onto a better weapon.")
+			return b + B.example(["Bag: %d of %d. It grows by %d with each mode you open. Loot filter: %s." % [c.p.inventory.gear.size(), c.p.inventory.capacity, Tuning.BAG_PER_MODE, LootFilter.summary()]])
 		"controls":
 			return GameMenus.controls_text()
 	return ""
