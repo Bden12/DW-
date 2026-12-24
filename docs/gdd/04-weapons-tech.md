@@ -15,7 +15,7 @@
 | **Shot** | Shot | Firearms. Ranged, steady |
 | **Blast** | Blast | Launchers. Ranged area |
 | **Force** | Force | Gauntlets and fists. Close combos |
-| *(Cast)* | Cast | Not a weapon. Trains with spells ([05](05-spells.md)) |
+| *(Cast)* | Cast | Not a weapon. Trains with spells ([05](05-spells.md)). **Planned:** a staff and a wand ([PLAN-new-forms.md](../PLAN-new-forms.md) section 10) |
 
 The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blast and Force**, so all seven weapon types are in, three families each.
 
