@@ -325,7 +325,7 @@ static func _weapon_build(c: Dictionary, f: String, w: WeaponDef) -> String:
 		for tier in Tuning.PRIME_EFFECT_LEVELS.size():
 			pr.append(["+%d" % Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(w.type, tier, 0), PrimeEffects.text(w.type, tier, 1)])
 		b += B.table(["Prime level", "Choice A", "Choice B"], pr)
-	var rel: Array = SliceContent.relics().filter(func(r): return r.slot != 2 and r.works_with(w.type))
+	var rel: Array = SliceContent.known_relics().filter(func(r): return r.slot != 2 and r.works_with(w.type))
 	if not rel.is_empty():
 		b += B.table(["Slot 1 relic", "Effect"], rel.map(func(r): return [r.display_name, r.description]))
 	if w.status != Enums.Status.NONE:
@@ -652,7 +652,7 @@ static func _ascend_entry(_c: Dictionary) -> Dictionary:
 		var d: Dictionary = Tuning.IMPLICITS[id]
 		return [d.name, "Prime +10" if d.get("prime", false) else String(d.slot), Implicits.describe(id)]))
 	b += B.p("A Mythic drop carries one of these as its unique, at %s strength. Ascending adds a different one." % B.pct(Tuning.UNIQUE_STRENGTH))
-	b += B.table(["Seed", "Dropped by"], BlightSeeds.TYPES.map(func(t):
+	b += B.table(["Seed", "Dropped by"], BlightSeeds.open_types().map(func(t):
 		return [BlightSeeds.name_of(t), ", ".join(BlightSeeds.sources(t).map(func(x): return String(x).capitalize()))]))
 	b += B.note("Seeds drop from bosses of level %d or more, from Hard up. The Blightwell trades %d seeds for one of your choice, except the Prism, which fits anything." % [Tuning.SEED_MIN_LEVEL, Tuning.SEED_TRADE])
 	return _e("The Blightwell: ascending", "corrupt", b, "CRAFTING")

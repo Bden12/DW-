@@ -940,6 +940,10 @@ const MP_PER_HIT_SEC := 0.025
 const MP_HIT_MAX_SECS := 1.5
 ## Step 535: the wand. The star that ends its combo gives this share of the form's MP back when it lands. A full hold throws WAND_VOLLEY bolts,
 ## shared among the enemies within WAND_VOLLEY_ARC degrees in front (all at the one, if there is one), each this share of a charged blow.
+const RIM_EVERY_N := 4                 # step 536, Kindled Rim: every 4th weapon hit (not the finisher: a staff's held spell restarts the combo) ...
+const RIM_SPELL_BONUS := 0.25          # ... readies the next damaging spell
+const ANSWER_HIT_BONUS := 0.6          # step 536, Answering Star: a damaging spell readies the next weapon hit
+const CAST_RELIC_SECS := 6.0           # how long either waits
 const WAND_STAR_MP := 0.02
 const WAND_VOLLEY := 5
 const WAND_VOLLEY_ARC := 110.0
@@ -1121,6 +1125,8 @@ const PRIME_AFTERSHOCK_DELAY := 0.25
 const PRIME_BLAST_GROWTH := 1.6               # Blast: the 4th round bursts 60% wider
 const PRIME_PALM_RANGE := [5.0, 7.5]          # Force palm: a cone thrown ahead
 const PRIME_PALM_ARC := 70.0
+const PRIME_STAR_RADIUS := [2.2, 3.2]        # Cast (step 536): the star called down on the blow's target; PRIME_QUAKE_POWER
+const PRIME_STAR_DELAY := 0.3
 # Combo finishers (every melee family's last hit): an extra effect by weapon type, × the hit's multiplier.
 const FINISH_QUAKE_POWER := 0.7               # Blunt/Crush: ground quake around where the blow lands
 const FINISH_QUAKE_RADIUS := 3.8

@@ -94,7 +94,7 @@ static func all() -> Array:
 		_g("hollow_clear", "Through the Hollow", "Clear Blightroot Hollow.", "clear_mode", HOLLOW, 1,
 			{"shards": 350}, true),
 		_g("hollow_hard", "The Hollow, Harder", "Clear Blightroot Hollow on Hard.", "clear_mode", HOLLOW, 2,
-			{"shards": 800, "disk": &"hp_disk_a", "count": 3}, true),
+			{"shards": 800, "disk": &"hp_disk_a", "count": 3, "relic": &"answering_star"}, true),
 		_g("hollow_fast", "Quick Rot", "Clear Blightroot Hollow in 15 minutes.", "clear_under", HOLLOW, 900,
 			{"shards": 400}, true),
 		# Region 3 (Aetherworks, step 232): hidden until met. The Crucible's clears come with R3-17.

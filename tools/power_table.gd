@@ -70,6 +70,8 @@ func _go() -> void:
 	line = StringName(opt.get("form", "pyrefang"))
 	kind = StringName(opt.get("kind", "crit"))
 	BuildStages.weapon_instead = String(opt.get("weapon", "")).replace("_", " ")
+	BuildStages.relic_instead = StringName(opt.get("relic", ""))
+	BuildStages.prime_pick = int(opt.get("pick", "-1"))
 	play = opt.get("play", "charge" if line == &"magmaul" else "swing")
 	if opt.get("write", "") == "fixtures":
 		_write_fixtures()

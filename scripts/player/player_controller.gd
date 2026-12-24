@@ -418,6 +418,18 @@ func ready_next_hit(from: String, v: float, crit: bool, secs: float) -> void:
 	_next_hit[from] = {"v": v, "crit": crit, "t": secs}
 
 
+## Step 536 (Kindled Rim): your next damaging spell is `v` stronger, if it comes in time.
+var _spell_ready := 0.0
+var _spell_ready_t := 0.0
+var _rim_hits := 0
+
+func ready_spell(v: float) -> void:
+	if _spell_ready_t <= 0.0:
+		ProcFx.surge(self)
+	_spell_ready = v
+	_spell_ready_t = Tuning.CAST_RELIC_SECS
+
+
 ## Uses up everything waiting on the next blow: {"mult": x, "crit": sure crit}.
 func _take_next_hit() -> Dictionary:
 	var out := {"mult": 1.0, "crit": false}
@@ -603,7 +615,7 @@ func load_weapon_relic() -> String:
 
 ## Re-reads which relics are owned (a goal may have been completed since): starters plus earned rewards.
 func refresh_relics() -> void:
-	relics = RelicDef.owned_list(SliceContent.relics(), progress)
+	relics = RelicDef.owned_list(SliceContent.known_relics(), progress)
 
 
 ## Slot 1: only a relic made for the weapon in hand (or null to take it off). The weapon remembers it.
@@ -1599,6 +1611,9 @@ func swing() -> void:
 		build.fire(BuildEvents.ATTACK, {"finisher": finisher})
 		var to := _aim_direction()
 		_throw_bolt(_bolt_from(to), to, mult, {"finisher": finisher, "pitch": pitch})
+		_prime_melee(mult)
+		if finisher and _relic_is(RelicDef.Effect.ECHO_FINISHER):
+			_echo_star(mult * relic.power)
 		return
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
 	Latch.shake(self, 2 if finisher else 1)   # leeches on you lose their grip (step 127)
@@ -1628,7 +1643,7 @@ func _bolt_from(dir: Vector3) -> Vector3:
 ## Step 535: one bolt of a wand. Its hit is a weapon hit like any blade's (HIT, FINISHER, CHARGED), never a gun's round (no `_shot`) nor a
 ## spell's. `how`: {finisher, charged, pitch}, what the blow that threw it was.
 func _throw_bolt(from: Vector3, dir: Vector3, mult: float, how: Dictionary) -> void:
-	var big: bool = how.get("finisher", false)
+	var big: bool = how.get("finisher", false) or how.get("echo", false)
 	var bolt := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach, _bolt_hit.bind(mult, how), weapon.color, false,
 		0.26 if big else 0.18)
 	RoundFx.attach(bolt, dir, weapon.family, 1.6 if big else 1.0)
@@ -1644,6 +1659,8 @@ func _bolt_hit(t: Combatant, mult: float, how: Dictionary) -> void:
 	_hit_pitch = how.get("pitch", 1.0)
 	_shot = {}
 	var star := _finishing
+	if how.get("echo", false):
+		t.popup_text("echo", Color(0.7, 0.9, 1.0))
 	var result := weapon_strike(t, mult)
 	_finishing = was[0]
 	_charged_blow = was[1]
@@ -1654,6 +1671,20 @@ func _bolt_hit(t: Combatant, mult: float, how: Dictionary) -> void:
 			caster.give(caster.form_mp * Tuning.WAND_STAR_MP)
 		_hitstop(weapon.hitstop)
 		_shake(0.12)
+
+
+## Twin Chime on a wand (step 536): a second, weaker star after the first. As with every echo it is no finisher, so it pays no MP.
+func _echo_star(mult: float) -> void:
+	await get_tree().create_timer(0.15).timeout
+	if not is_dead() and is_inside_tree():
+		_throw_echo(mult)
+
+
+func _throw_echo(mult: float) -> void:
+	if weapon == null or not (weapon.ranged and weapon.uses_wisdom()):
+		return   # swapped away meanwhile
+	var to := _aim_direction()
+	_throw_bolt(_bolt_from(to), to, mult, {"echo": true})
 
 
 ## The wand's full hold: bolts for everyone in front, shared out nearest the aim first. With nobody there they fan out.
@@ -1810,6 +1841,35 @@ func _prime_melee(mult: float) -> void:
 				var enemy := e as Combatant
 				if enemy and not enemy.is_dead() and _in_arc(enemy, r, Tuning.PRIME_PALM_ARC):
 					weapon_strike(enemy, mult * Tuning.PRIME_QUAKE_POWER[big], false)
+		Enums.WeaponType.CAST:
+			_call_star(Tuning.PRIME_STAR_RADIUS[big], mult * Tuning.PRIME_QUAKE_POWER[big])
+
+
+## Cast's Prime (step 536): a star falls on whoever the blow was meant for, wherever they have got to, and bursts. It comes from above, so
+## nothing that stops shots stops it. With nobody there it falls just ahead.
+func _call_star(radius: float, mult: float) -> void:
+	var target := _aim_target()
+	var ref: WeakRef = weakref(target) if target != null else null
+	var at := global_position + forward() * minf(weapon.reach, 3.0)
+	await get_tree().create_timer(Tuning.PRIME_STAR_DELAY).timeout
+	if is_dead() or not is_inside_tree() or weapon == null:
+		return
+	var now = ref.get_ref() if ref != null else null
+	_star_lands(now.global_position if now != null else at, radius, mult)
+
+
+func _star_lands(at: Vector3, radius: float, mult: float) -> void:
+	Sfx.play("finish_star", at + Vector3(0, 0.3, 0), -8.0, 0.75, true)
+	FinisherFx.streak(get_parent(), at + Vector3(0.8, 6.0, 0.4), at + Vector3(0, 0.2, 0), FinisherFx.PALE, 0.16, 0.22)
+	FinisherFx.aether_burst(get_parent(), at, radius)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var enemy := e as Combatant
+		if enemy == null or enemy.is_dead() or enemy.hit_radius() < 0.0:
+			continue
+		var to := enemy.global_position - at
+		to.y = 0.0
+		if to.length() <= radius + enemy.hit_radius():
+			weapon_strike(enemy, mult, false)
 
 
 ## Every family's last combo hit carries an effect of its weapon type: Blunt and Crush heave the
@@ -2012,6 +2072,11 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		build.fire(BuildEvents.CRIT, ctx)
 	if _finishing:
 		build.fire(BuildEvents.FINISHER, ctx)
+	if _relic_is(RelicDef.Effect.SPELL_NEXT) and not result.blocked:   # step 536: Kindled Rim
+		_rim_hits += 1
+		if _rim_hits >= relic.every_n:
+			_rim_hits = 0
+			ready_spell(relic.power)
 	if _charged_blow:
 		build.fire(BuildEvents.CHARGED, ctx)
 	if ctx.has("shot") and not _shot.hit and not result.blocked:
@@ -2367,7 +2432,17 @@ func _aim_distance(aim: Vector3) -> float:
 ## Soft aim: snap to the nearest enemy within 25° of facing and in range (any part of its body in
 ## reach counts; a hidden one, submerged or buried, is skipped).
 func _aim_direction() -> Vector3:
-	var best: Node3D = null
+	var best := _aim_target()
+	if best:
+		var to := best.global_position - global_position
+		to.y = 0.0
+		return to.normalized()
+	return _aim_vector() if _aim_on else forward()
+
+
+## Who soft aim snaps to (null = nobody).
+func _aim_target() -> Combatant:
+	var best: Combatant = null
 	var base := forward()
 	var best_angle := deg_to_rad(25.0)
 	if _aim_on:
@@ -2384,12 +2459,8 @@ func _aim_direction() -> Vector3:
 		var a := base.angle_to(to.normalized())
 		if a < best_angle:
 			best_angle = a
-			best = e
-	if best:
-		var to := best.global_position - global_position
-		to.y = 0.0
-		return to.normalized()
-	return base
+			best = c
+	return best
 
 
 # --- Charge attack -------------------------------------------------------------------
@@ -2659,6 +2730,13 @@ func cast(s: SpellDef, charged: bool = false) -> bool:
 		caster.mp = minf(caster.mp + caster.cost(s), caster.max_mp)   # Arcane Echo: this one was free
 		popup_text("Echo", Color(0.6, 0.75, 1.0))
 	var boost := 1.0
+	if s.shape != SpellDef.Shape.HEAL and s.mult > 0.0:   # step 536: Cast's relics
+		if _spell_ready_t > 0.0:
+			boost += _spell_ready
+			_spell_ready_t = 0.0
+			popup_text("Kindled Rim", Color(0.6, 0.75, 1.0))
+		if _relic_is(RelicDef.Effect.SPELL_ANSWER):
+			ready_next_hit("Answering Star", relic.power, false, Tuning.CAST_RELIC_SECS)
 	if _perk(&"leyline") and caster.mp + caster.cost(s) >= caster.max_mp * ArmorPerks.value(&"leyline", "above"):
 		boost += ArmorPerks.value(&"leyline")
 	if _mouse_aim:
@@ -3234,6 +3312,7 @@ func _tick_perks(delta: float) -> void:
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
 	_tick_spell_buffs(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
+	_spell_ready_t = maxf(_spell_ready_t - delta, 0.0)
 	_snap_t = maxf(_snap_t - delta, 0.0)
 	_snap_cd = maxf(_snap_cd - delta, 0.0)
 	for k in _next_hit.keys():

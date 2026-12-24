@@ -64,6 +64,8 @@ const KITS := {
 ## The weapon each evolved form carries (one of its specialty weapons), and the bonus affixes a piece gets, best first.
 const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe", &"flarelock": "Handcannon"}
 static var weapon_instead := ""   # power_table.gd's weapon=<family>: every kit holds this one
+static var relic_instead := &""   # its relic=<id> (step 536): worn if it fits the weapon; "none" = an empty slot. Otherwise the first one owned
+static var prime_pick := -1       # its pick=1: a Prime's second options
 const AFFIXES := {
 	&"weapon": [["pct", Enums.Stat.STR], ["crit", 0], ["pct", Enums.Stat.SPD]],
 	&"core": [["pct", Enums.Stat.DEF], ["pct", Enums.Stat.HP], ["pct", Enums.Stat.STR]],
@@ -120,6 +122,7 @@ static func equip_kit(p: PlayerProgress, k: Dictionary, form: StringName, kind: 
 	if k.prime >= 0:
 		w.prime = true
 		w.prime_level = k.prime
+		w.prime_choice = [prime_pick, prime_pick, prime_pick]
 	if k.perk:
 		w.perk = BuildPresets._perk_for(WeaponPerks.pool(fam), kind, &"")
 	var core := _piece(GearItem.of_armor(SliceContent.armor("Bark Plate", armor_grade(k.grade, p.level)), k.rarity), &"core", k, d.core)
@@ -129,15 +132,32 @@ static func equip_kit(p: PlayerProgress, k: Dictionary, form: StringName, kind: 
 		p.equipment.equip(g, p)
 	for a in d.armor:
 		BuildPresets.wear(p, a[0], a[1])
-	var owned := RelicDef.owned_list(SliceContent.relics(), p)
+	var owned := RelicDef.owned_list(SliceContent.known_relics(), p)
 	var fits := RelicDef.usable(owned, wdef.type)
 	p.equipment.relic = fits[0] if not fits.is_empty() else null
+	if relic_instead != &"":
+		for r in RelicDef.usable(SliceContent.known_relics(), wdef.type):
+			if r.id == relic_instead:
+				_earn(p, r)
+				p.equipment.relic = r
+		if relic_instead == &"none":
+			p.equipment.relic = null
 	if p.equipment.relic:
 		w.relic_id = p.equipment.relic.id
 	if RelicDef.slot2_open(p):
 		for r in owned:
 			if r.slot == 2 and (p.equipment.relic2 == null or r.id == d.relic2):
 				p.equipment.relic2 = r
+
+
+## Meets a reward relic's goal, or the player drops the relic as not owned.
+static func _earn(p: PlayerProgress, r: RelicDef) -> void:
+	var g := Goals.find(r.goal) if r.goal != &"" else {}
+	if g.get("kind", "") == "clear_mode":
+		p.record_clear(g.key, 9999.0, int(g.need) - 1)
+	elif g.get("kind", "") == "count":
+		p.add_kill(g.key, int(g.need))
+	assert(r.owned_by(p), "%s: its goal's kind isn't handled here" % r.id)
 
 
 ## Armor is gated by level (Tuning.ARMOR_LEVEL_REQ), so it can lag the weapon.

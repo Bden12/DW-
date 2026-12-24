@@ -655,8 +655,8 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 
 ## The staff's moments, one after the other: [name, game seconds from its start to the picture]. The renderer's frames are long,
 ## so each plays slowed down.
-const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09]]   # the spells: from their release
-const WAND := [["flick", 0.13], ["star", 0.3], ["hold", 1.0], ["volley", 0.3], ["cast", 0.05]]   # WEAPON=Wand (step 535); its target stands further off
+const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09], ["prime", 0.68]]   # the spells: from their release
+const WAND := [["flick", 0.13], ["star", 0.3], ["hold", 1.0], ["volley", 0.3], ["cast", 0.05], ["prime", 0.52]]   # WEAPON=Wand (step 535); its target stands further off
 var _moments: Array = WAND if OS.get_environment("WEAPON") == "Wand" else STAFF
 var _staff_i := maxi(_moments.map(func(m): return m[0]).find(OS.get_environment("STAFF")), 0)
 var _staff_t := -1.2
@@ -704,6 +704,12 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 				player._combo_index = 0
 				player.swing()
 			"flick":
+				player._combo_index = 0
+				player.swing()
+			"prime":   # step 536: the 4th blow's falling star
+				player.weapon_item.prime = true
+				player.weapon_item.prime_level = 10
+				player._prime_count = 3
 				player._combo_index = 0
 				player.swing()
 			"volley": player.charge_attack()

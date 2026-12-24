@@ -29,7 +29,7 @@ func test_every_seed_type_has_a_boss() -> void:
 		check(BlightSeeds.pool(b).size() in [2, 3], "%s drops 2-3 types" % b)
 		for t in BlightSeeds.pool(b):
 			check(BlightSeeds.TYPES.has(t), "a real type")
-	for t in 7:
+	for t in Enums.WEAPON_TYPE_NAMES.size():
 		check(BlightSeeds.TYPES.has(StringName(Enums.WEAPON_TYPE_NAMES[t].to_lower())), "a seed per weapon type")
 
 
@@ -238,7 +238,7 @@ func test_the_wells_pages() -> void:
 	check(not GameMenus._ascend_items(menu, player, null)[0].disabled, "a seed opens it")
 	var row: Dictionary = GameMenus._ascend_confirm(menu, player, g, null)[0]
 	check(String(row.desc).contains("SHATTER 10%") and String(row.desc).contains("Ascend 20%"), "the odds are shown first")
-	eq(GameMenus._seed_page(menu, player, null).size(), BlightSeeds.TYPES.size() + 1)
+	eq(GameMenus._seed_page(menu, player, null).size(), BlightSeeds.open_types().size() + 1)
 	menu.free()
 	player.free()
 
