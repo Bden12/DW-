@@ -1,6 +1,6 @@
 # New armor cores and boards: more builds
 
-**Status: planned (step 506); nothing is built yet.** The owner approved the content and the order on 24 Dec 2026. Numbers are starting values until row CB6.
+**Status: CB1 is built (step 507); batch 2 (CB2 and CB3) can start.** The owner approved the content and the order on 24 Dec 2026. Numbers are starting values until row CB6.
 Facts are from the code on `main` at step 505's claim.
 
 Today's armor supports blocking, parries, burn, speed, spells and health. Nothing supports crits, damage over time, reactions, guns or low HP, charged blows
@@ -96,6 +96,15 @@ without a bot run. Only CB6 runs balance bots.
 | Armor perks in `build_table.gd` | CB1 | A new group, so later rows can price a perk without a bot run |
 | Distance, once per shot, push, speed while aiming | CB4 | The same pieces as [PLAN-new-forms.md](PLAN-new-forms.md) section 5 (Flarelock, row F1). **Whichever starts first builds them; the other uses them.** The Scattergun's pellets must count as one shot |
 | HP cost | CB5 | Paid once when the blow goes off, on `attack` with `charged`; `CHARGED` fires once per enemy hit. Charged **shots** fire no `attack` event today (`shoot` returns first), so add the cost there too. Never the last HP, and not a hit taken: it must not set off `TAKEN` pieces, wards or Stoke's reset |
+
+**As built in CB1 (step 507), for the later rows:**
+- A perk is one `match` branch in `ArmorPerks.rules(id)` plus its `INFO` and `Tuning.PERK` lines. Its numbers come from `value(id, key)`.
+- Built-in bonuses: set `a.bonus` in `SliceContent.armor()` to a `Tuning.ARMOR_BONUS` key. `crit`, `status_secs` and `charge` hold section 3's values already;
+  CB4 adds `aim_speed` there and in `ArmorPerks.BONUS_MODS`.
+- `next_hit` takes `name`, `v`, `crit`, `secs`. **Contagion** needs `spread_status` on both `kill` and `dot_kill`; it does nothing when the enemy has no Poison, so it
+  needs no condition. `chain_status` would pass on a Poison that deals 0.
+- **Volatile** is `{"mod": MOD_BURST_RADIUS, "v": 2.0}`, **Chain Lab** `{"mod": MOD_REACT_CD, "v": -1.0 / 3.0}`; the drawn burst follows by itself.
+- **For CB6:** `build_table.gd` has Momentum at only +1.1% damage, and keeps Hit and Run's Hastened up all the time for someone who never stops swinging.
 
 With no rule using a hook, everything must read as it does today (a unit test, as in step 241).
 
