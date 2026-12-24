@@ -327,10 +327,10 @@ static func _flarelock() -> PassiveTree:
 	var keys := [
 		_n("Long Watch", "Each aimed shot that hits the same enemy makes the next ones hit it 6% harder, up to 30%, until you stop aiming or hit another instead. Drawback: you take 18% more damage while aiming.",
 			[_r(B.HIT, {"kind": "focus", "v": 0.06, "max": 5}, 1.0, [{"k": "aimed"}, {"k": "unblocked"}]), _m(B.MOD_DMG_TAKEN, 0.18, [{"k": "aiming"}])], P.KEY),
-		_n("Powder Keg", "Enemies you kill with a gun burst in fire (4 m) for the damage of the shot. Drawback: -10% max HP.",
-			_r(B.KILL, {"kind": "nova", "at": "enemy", "radius": 4.0, "mult": 1.0, "status": St.BURN, "blast": true, "whole_shot": true}, 1.0, [gun]), P.KEY, {S.HP: -0.10}),
-		_n("Snap Shot", "Your first shot within 1 s of letting go of Aim is a sure crit, at most every 4 s. Drawback: aimed shots hit 15% weaker.",
-			[_r(B.AIM_END, {"kind": "next_shot", "secs": 1.0, "cd": 4.0}), _m(B.MOD_HIT_DMG, -0.15, [{"k": "aimed"}])], P.KEY),
+		_n("Powder Keg", "Enemies you kill with a gun burst in fire (4 m) for the damage of the hit that killed them. Drawback: -10% max HP.",
+			_r(B.KILL, {"kind": "nova", "at": "enemy", "radius": 4.0, "mult": 1.0, "status": St.BURN, "blast": true}, 1.0, [gun]), P.KEY, {S.HP: -0.10}),
+		_n("Snap Shot", "For 2 s after you let go of Aim, your shots are sure crits, at most every 4 s. Drawback: aimed shots hit 10% weaker.",
+			[_r(B.AIM_END, {"kind": "crit_window", "secs": 2.0, "cd": 4.0}), _m(B.MOD_HIT_DMG, -0.10, [{"k": "aimed"}])], P.KEY),
 	]
 	var paths := [
 		{"toward": _n("Marked Target", "A third of your aimed shots Expose the first enemy they hit.", _r(B.SHOT_HIT, _st(St.EXPOSED), 0.33, [{"k": "aimed"}])),

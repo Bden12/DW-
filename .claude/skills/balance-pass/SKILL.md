@@ -77,6 +77,7 @@ python3 tools/balance_report.py /tmp/run*.log
   `..._early` (Normal-entry kit), `..._probe_etree|echip|arm|chips|perk|relic2` (one piece). `none` = old baseline. `--normal-only` ends after Normal.
   Run **at most 3 bot runs at once** (more distorts the room numbers). Compare: `python3 tools/build_compare.py logs...`.
 - Armor: `power_table.gd -- armor part=1/3` ... `3/3` side by side (over a minute; `only=Siege,Bloodrust weapon=Rifle play=mix hp=0.35 boss` narrow it). Kinds carry different element chips: compare kits with the same one.
+- Guns: `tools/gun_table.gd -- guns weapon=Rifle arm=sight stage=hard` (one gun a run, side by side, 1-5 min; `pieces ... part=1/4` = each Flarelock node alone). `power_table.gd` never aims and its enemies never die.
 - Alone-numbers: `tools/build_table.gd` (damage, sustain, uptime per piece), `tools/tree_cost.gd -- build=<id>` (price), `tools/distort_income.gd`.
 - The bot only plays Cindrel with whatever weapon it picks up; small kits drown in that noise, only full kits show. Judge room/boss targets on `none`.
 

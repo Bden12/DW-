@@ -26,8 +26,8 @@ static func signature(form: StringName) -> Dictionary:
 			_r(B.CRIT, {"kind": "extend_status", "status": St.BURN, "secs": 2.0}))
 		&"magmaul": return _t("slag_will", "Slagbound will", "Each stun you land builds a stack of Fortified (5 s).",
 			_r(B.STUN, {"kind": "buff_self", "status": St.FORTIFIED, "secs": 5.0, "add_stack": true}))
-		&"flarelock": return _t("ember_load", "Ember Load", "Every 5th shot that lands bursts in fire, for half its damage, and sets what it reaches Burning.",
-			_r(B.SHOT_HIT, {"kind": "nova", "at": "enemy", "radius": 3.0, "mult": 0.5, "status": St.BURN, "blast": true, "whole_shot": true}, 1.0, [], 5))
+		&"flarelock": return _t("ember_load", "Ember Load", "Every 5th shot that lands bursts in fire for all its damage and sets what it reaches Burning.",
+			_r(B.SHOT_HIT, {"kind": "nova", "at": "enemy", "radius": 3.0, "mult": 1.0, "status": St.BURN, "blast": true, "whole_shot": true}, 1.0, [], 5))
 		&"ashveil": return _t("warm_ink", "Warm Ink", "Every 4th weapon hit restores 3% of max MP (less with a fast weapon).", _r(B.HIT, {"kind": "mp", "v": 0.03, "by_pace": true}, 1.0, [], 4))
 	return {}
 

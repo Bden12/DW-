@@ -222,8 +222,7 @@ static func _flarelock() -> Array:
 	var St := Enums.Status
 	return [
 		_n("fa1", "Cold sights", "+8% strength.", {}, {S.STR: 0.08}),
-		_n("fa2", "Called shot", "Crits with aimed shots make your hits 25% harder for 2.5 s.",
-			_r(B.CRIT, {"kind": "damage_buff", "v": 0.25, "secs": 2.5}, 1.0, [{"k": "aimed"}])),
+		_n("fa2", "Bore sight", "+10% crit chance with aimed shots.", {"mod": B.MOD_CRIT_CHANCE, "v": 0.10, "conds": [{"k": "aimed"}]}),
 		_n("fa3", "Measured fire", "Every 6th shot that lands makes your hits 40% harder for 2 s.",
 			_r(B.SHOT_HIT, {"kind": "damage_buff", "v": 0.4, "secs": 2.0}, 1.0, [], 6)),
 		_n("fb1", "Dense powder", "+5% strength, +5% HP.", {}, {S.STR: 0.05, S.HP: 0.05}),
