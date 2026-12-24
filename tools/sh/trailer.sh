@@ -9,13 +9,13 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
-OUT="${1:-docs/trailer/shardfall_trailer.mp4}"; shift || true
+OUT="${1:-docs/trailer/evoshard_trailer.mp4}"; shift || true
 DIR="${TRAILER_DIR:-/tmp/trailer}"; mkdir -p "$DIR"
 # shot:seconds, in trailer order
 SHOTS=(rise:5 fight:8 parry:6 weapons:10 evolve:6 portal:6 siege:9 robots:8 climb:9 zero:11 matriarch:9 leviathan:8 sovereign:8 title:9)
 [ $# -gt 0 ] && SHOTS=("$@")
 SIZE="${SIZE:-1920x1080}"
-if [ "$SHARDFALL_WINDOWS" = 1 ]; then
+if [ "$EVOSHARD_WINDOWS" = 1 ]; then
   RUN=(); DISP=()
 else
   RUN=(xvfb-run -a -s "-screen 0 ${SIZE}x24"); DISP=(--display-driver x11)

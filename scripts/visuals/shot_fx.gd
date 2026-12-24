@@ -4,7 +4,7 @@ class_name ShotFx
 ## Data-driven: EFFECTS names each effect's default shape and the shape each element swaps in; SHAPES
 ## says how each is built. Colours come from SpellFx.LOOK (red = fire = danger, blue-white = safe/aether;
 ## no lights, no glow beyond the additive unshaded surfaces). Visual only: the hit radius is the shot's
-## own size. SHARDFALL_NO_SPELLFX turns it off with SpellFx.
+## own size. EVOSHARD_NO_SPELLFX turns it off with SpellFx.
 
 ## effect id -> {default shape, by_element shapes, len (m), width (m), weight (impact size 0..1)}
 const EFFECTS := {

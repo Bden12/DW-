@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Write a short ShardFall handoff note (branch, step, what passed, what is left, which skill, a ready-to-paste prompt) so a fresh session can continue cheaply. Use when stopping mid-task, when a session grows long, or for "hand off" / "save where we are".
+description: Write a short EvoShard handoff note (branch, step, what passed, what is left, which skill, a ready-to-paste prompt) so a fresh session can continue cheaply. Use when stopping mid-task, when a session grows long, or for "hand off" / "save where we are".
 ---
 
 # Handoff
@@ -44,7 +44,7 @@ now, not in the note.
   (`verify-and-ship` section 4). Do not merge unfinished work to `main`.
 - Reply with the note's path, a one-line model/effort suggestion (`/model`, `/effort`) and a prompt
   the user can paste in a code block, in this shape and nothing longer:
-  `Continue ShardFall step <N> <part>. Read docs/handoff/<step>.md first, then use the <skill> skill. Branch claude/<topic> (<merged to main / not merged>). Do: <first item under Next>.`
+  `Continue EvoShard step <N> <part>. Read docs/handoff/<step>.md first, then use the <skill> skill. Branch claude/<topic> (<merged to main / not merged>). Do: <first item under Next>.`
 - A prompt that starts a *new* task (not this step's continuation) never hard-codes a step number: say "take the next free step number from `tools/sh/branches.sh`; name the plan row".
 - Delete the note in the commit that finishes the step (it is a baton, not documentation).
 

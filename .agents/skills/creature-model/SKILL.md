@@ -1,6 +1,6 @@
 ---
 name: creature-model
-description: Build or edit a ShardFall creature model in Blender (scripted bpy, signed-distance shapes): rebuild the .glb, import, model sheets, triangle budgets. Use for how a creature or boss looks, a new creature or evolution form, or "make the models look better".
+description: Build or edit an EvoShard creature model in Blender (scripted bpy, signed-distance shapes): rebuild the .glb, import, model sheets, triangle budgets. Use for how a creature or boss looks, a new creature or evolution form, or "make the models look better".
 ---
 
 # Creature models (Blender, scripted)

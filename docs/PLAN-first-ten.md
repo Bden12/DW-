@@ -184,7 +184,7 @@ the file; past 200 KB it starts over and keeps the old one as `.old`. Nothing is
 **Order:** T1 first, because its look needs an OK. T4 and T6 touch other files and can run beside it. Then T2, T3, T5, T7, T8.
 
 ## 12. How we know it worked
-The game takes its own notes: on Windows, `%APPDATA%\Godot\app_userdata\ShardFall\first_ten.log`. Start each person with **New Game**, on a computer or
+The game takes its own notes: on Windows, `%APPDATA%\Godot\app_userdata\EvoShard\first_ten.log`. Start each person with **New Game**, on a computer or
 Windows account where the opening hasn't been finished (else it offers to be skipped).
 
 Watch **three people who have never played**, say nothing, and don't help. It passes when all three:

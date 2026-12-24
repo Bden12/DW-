@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Keep ShardFall's skills usable by every agent (skill `skill-authoring`).
+"""Keep EvoShard's skills usable by every agent (skill `skill-authoring`).
 
 .claude/skills/ is the source (Claude Code). This script:
   (no args)        copies it to .agents/skills/ (Codex reads that), removing skills that are gone,
                    and reports the description budget;
   --check          changes nothing; exits 1 if .agents/skills/ is out of date or a description is too long;
   --chatgpt DIR    writes one .zip per skill to DIR for uploading to ChatGPT (Plugins > Skills > Add >
-                   Upload from your computer), plus `shardfall-project.zip`, a skill built from AGENTS.md
+                   Upload from your computer), plus `evoshard-project.zip`, a skill built from AGENTS.md
                    so ChatGPT knows the project's rules without the repo.
 Plain Python 3.8+, no packages; runs the same on Windows, Linux and macOS.
 """
@@ -100,12 +100,12 @@ def mirror():
 def project_skill_md():
     agents = open(os.path.join(ROOT, "AGENTS.md"), encoding="utf-8").read()
     head = ("---\n"
-            "name: shardfall-project\n"
-            "description: The ShardFall game project's standing rules - design decisions (dungeons, bosses, "
+            "name: evoshard-project\n"
+            "description: The EvoShard game project's standing rules - design decisions (dungeons, bosses, "
             "regions, look, animation, enemies, player feel, hitboxes, sound, UI), how work is checked and "
-            "merged, and which skill covers which job. Use for any ShardFall question, plan, review or code.\n"
+            "merged, and which skill covers which job. Use for any EvoShard question, plan, review or code.\n"
             "---\n\n"
-            "ShardFall is a Godot 4.4 game in the GitHub repository Bden12/DW-. In ChatGPT you can't run its "
+            "EvoShard is a Godot 4.4 game in the GitHub repository Bden12/DW-. In ChatGPT you can't run its "
             "tools (Godot, Blender, the `tools/sh` scripts); use these rules to plan, review, explain or write "
             "code for the user to apply, and say which check from 'Checks' they should run.\n\n")
     return head + agents
@@ -119,8 +119,8 @@ def chatgpt(outdir):
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
             for f in files_of(os.path.join(SRC, s)):
                 z.write(os.path.join(SRC, s, f), f"{s}/{f}")
-    with zipfile.ZipFile(os.path.join(outdir, "shardfall-project.zip"), "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("shardfall-project/SKILL.md", project_skill_md())
+    with zipfile.ZipFile(os.path.join(outdir, "evoshard-project.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("evoshard-project/SKILL.md", project_skill_md())
     print(f"wrote {len(names) + 1} skill zips to {outdir}")
 
 

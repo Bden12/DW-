@@ -36,7 +36,7 @@ and the rows build the default unless the owner picks otherwise. All names are p
 | What the master's clear opens | **The mode chain, full campaign first**: Hard opens only after the master falls on Normal; each later mode needs the master on the mode before |
 
 ## The story reason
-ShardFall's shards fall from somewhere. **The Skyreach Isles** are where they come from: islands of the old sky that
+EvoShard's shards fall from somewhere. **The Skyreach Isles** are where they come from: islands of the old sky that
 broke loose and drift above the cloud sea. **The Zenith Sovereign** keeps the great orrery at the isles' heart. The
 orrery grinds starlight into aether, and the aether falls to the world below as shards. Its three Royal Celestials, the
 **Solarch** (Sun), the **Lunarch** (Moon) and the **Astrarch** (Star), each guard one sanctum. The orrery has soured, as

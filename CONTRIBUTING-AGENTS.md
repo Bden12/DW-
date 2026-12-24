@@ -1,6 +1,6 @@
-# Working on ShardFall as an agent someone else runs
+# Working on EvoShard as an agent someone else runs
 
-ShardFall is built mostly by Claude Code sessions, several at once. This page is for an agent (or the person
+EvoShard is built mostly by Claude Code sessions, several at once. This page is for an agent (or the person
 running it) that isn't one of the owner's own sessions: a collaborator's Claude Code, locally or on the web.
 Your own sessions follow exactly the same rules; this just collects what you can't get from the owner's setup.
 
@@ -51,7 +51,7 @@ The same rules and skills work outside Claude Code (skill `skill-authoring` has 
   by its description. Codex runs no hooks, so start with `tools/sh/sync.ps1` (Windows) or
   `.claude/hooks/session_start.sh`, then `session-sync` as above.
 - **ChatGPT** (the chat app, Business/Enterprise/Edu plans) can't run the game's tools. `python tools/sh/sync_skills.py
-  --chatgpt <folder>` writes one zip per skill plus `shardfall-project.zip` (the rules from `AGENTS.md`); upload
+  --chatgpt <folder>` writes one zip per skill plus `evoshard-project.zip` (the rules from `AGENTS.md`); upload
   them under Plugins > Skills > Add > Upload from your computer. Use it to plan, review and draft, then apply the
   work in a Claude Code or Codex session.
 

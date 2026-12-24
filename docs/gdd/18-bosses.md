@@ -38,7 +38,7 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 9. **Co-op wants split attention.** A boss that turns to one player gives the other a free side.
 10. **Spectacle sells it.** A big entrance, a roar at each phase, an arena that reacts.
 
-## Rules for every ShardFall boss
+## Rules for every EvoShard boss
 - **A loop, not a timer.** Each boss has a rhythm of *tell → attack → opening*. At least one of
   its own moves leaves it open (stuck, stranded, dazed) for 2.5–5 s, and that is where most of
   the damage is meant to come from.

@@ -1,6 +1,6 @@
-# ShardFall — Art Direction
+# EvoShard — Art Direction
 
-This is the visual bible for ShardFall. It covers how things should look, the colour rules the game already uses, and the contract a real 3D model has to follow so it can replace a stand-in without code changes.
+This is the visual bible for EvoShard. It covers how things should look, the colour rules the game already uses, and the contract a real 3D model has to follow so it can replace a stand-in without code changes.
 
 - **Creature design sheets:** [`creatures/`](creatures/).
 - **Rendered model sheets:** [`sheets/`](sheets/). Regenerate them with `tools/model_sheet.gd` (see the end of this doc).

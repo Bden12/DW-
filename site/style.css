@@ -1,4 +1,4 @@
-/* ShardFall site. One night palette from the title screen (TitleUI: INK, AQUA, DEEP, DIM) with the
+/* EvoShard site. One night palette from the title screen (TitleUI: INK, AQUA, DEEP, DIM) with the
    low warm sun of the outdoor look as the only warm note. Red never appears: in the game it means danger. */
 @font-face{font-family:"Archivo X";src:url(fonts/archivo-expanded-800.woff2) format("woff2");font-weight:800;font-stretch:125%;font-display:swap}
 @font-face{font-family:"Open Sans";src:url(fonts/open-sans.woff2) format("woff2");font-weight:300 800;font-display:swap}
@@ -70,7 +70,7 @@ p{margin:0 0 14px}
   -webkit-background-clip:text;background-clip:text;color:transparent;
   animation:shine 7s ease-in-out 1.2s infinite;padding:0 .04em;position:relative}
 /* The dark outline and soft aqua halo of the in-game logo, drawn by a copy of the word behind it. */
-.word::before{content:"ShardFall";position:absolute;inset:0;padding:inherit;z-index:-1;background:none;
+.word::before{content:"EvoShard";position:absolute;inset:0;padding:inherit;z-index:-1;background:none;
   color:rgba(6,16,30,.9);-webkit-text-stroke:.08em rgba(6,16,30,.8);text-shadow:0 0 .35em rgba(64,190,255,.35)}
 .logo{position:relative}
 .logo::after{content:"";position:absolute;left:8%;right:8%;bottom:6%;height:40%;z-index:-1;

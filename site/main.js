@@ -2,7 +2,7 @@
 // Store and contact links. Leave a value empty until it is real: an empty link hides its button or row.
 // With a Steam page, every "Watch the trailer" button becomes "Wishlist on Steam" (trailer stays in the page).
 const LINKS = {
-  steam: "",        // e.g. https://store.steampowered.com/app/<id>/ShardFall/
+  steam: "",        // e.g. https://store.steampowered.com/app/<id>/EvoShard/
   developer: "",    // studio or developer name for the press fact sheet
   pressEmail: "",   // press contact, shown as text and as a mailto link
 };

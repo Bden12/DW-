@@ -1,6 +1,6 @@
 ---
 name: sfx
-description: Add or change a ShardFall sound (SfxSynth, forge, CC0 foley): layered recipes with 5 variants, played via Sfx.play from its animation moment, footstep surfaces, voice limits. Use for any new sound, footstep surface, or "it sounds wrong / too repetitive".
+description: Add or change an EvoShard sound (SfxSynth, forge, CC0 foley): layered recipes with 5 variants, played via Sfx.play from its animation moment, footstep surfaces, voice limits. Use for any new sound, footstep surface, or "it sounds wrong / too repetitive".
 ---
 
 # Sound effects

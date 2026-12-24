@@ -50,6 +50,7 @@ static func label(week: int) -> String:
 
 ## What the whole Fault is drawn from; never 0.
 static func seed_of(week: int) -> int:
+	# The game's old name, on purpose (step 537): another word would redraw every week, and records are kept by week.
 	return maxi(("shardfall weekly %d %d" % [RULES, week]).hash(), 1)
 
 

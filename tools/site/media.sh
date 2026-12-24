@@ -49,15 +49,15 @@ if [ "$n" -gt 0 ]; then
 fi
 
 # Share image: 1200x630 still with the logo.
-if [ -f "$OUT/vista.jpg" ] && [ -f "$OUT/shardfall-logo.png" ]; then
-  ff -i "$OUT/vista.jpg" -i "$OUT/shardfall-logo.png" -filter_complex \
+if [ -f "$OUT/vista.jpg" ] && [ -f "$OUT/evoshard-logo.png" ]; then
+  ff -i "$OUT/vista.jpg" -i "$OUT/evoshard-logo.png" -filter_complex \
     "[0]scale=1200:-2,crop=1200:630,eq=brightness=-0.06[b];[1]scale=760:-2[l];[b][l]overlay=(W-w)/2:(H-h)/2-20" \
     -frames:v 1 -q:v 3 "$OUT/og.jpg"
 fi
 
 # Screenshot zip for the press kit (the 1920 stills).
-(cd "$OUT" && rm -f shardfall-screenshots.zip && ls *.jpg | grep -vE -- '-960|^og|^hero|^trailer' | \
-  xargs zip -q -0 shardfall-screenshots.zip)
+(cd "$OUT" && rm -f evoshard-screenshots.zip && ls *.jpg | grep -vE -- '-960|^og|^hero|^trailer' | \
+  xargs zip -q -0 evoshard-screenshots.zip)
 
 # Trailer: the trailer cutter over the fresh shots (it reads <shot>.avi + <shot>.rec; ffmpeg reads
 # the mp4 inside whatever the name). Its poster is the storm still.

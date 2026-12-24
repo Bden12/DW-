@@ -13,7 +13,7 @@ extends RefCounted
 ##   Burn: flame tongues licking up the body.   Shock: jagged arcs that crackle round the torso.
 ##   Chill: a see-through frost crust with ice crystals.   Numb: pale slow rings sinking over the legs.
 ##   Poison: sick green clouds rising off the body over a stain.
-## SpellFx's particle versions remain as the fallback when SHARDFALL_NO_BUILDFX is set.
+## SpellFx's particle versions remain as the fallback when EVOSHARD_NO_BUILDFX is set.
 
 const LOOK := {
 	Enums.Status.BLEED: [Color(1.0, 0.9, 0.95), Color(0.62, 0.16, 0.5)],

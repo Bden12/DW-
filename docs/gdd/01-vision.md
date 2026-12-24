@@ -1,7 +1,7 @@
 # 01 · Vision & pillars
 
 ## Title
-**ShardFall**
+**EvoShard**
 
 ## Pitch
 You are a small creature on the Aether Frontier, a mythic wilderness where living things crystallize out of raw aether. Grab whatever weapon you find, and get better with every swing. Dive into dungeons where the doors slam shut and a pack of monsters pours in. When enemies fall, aether shards rain down. Come back to town with a bag full of shards, new gear and a little more power, then evolve, permanently, into whatever your choices have shaped you into.

@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.."
 form=$1; out=$2; sheet="${3:-}"
 SIZE="${SIZE:-1600x900}"; FPS="${FPS:-60}"; avi="$SF_LOGS/film_$form.avi"; log="$SF_LOGS/film_$form.log"
 RUN=(); DISP=()
-[ "$SHARDFALL_WINDOWS" = 1 ] || { RUN=(xvfb-run -a -s "-screen 0 ${SIZE}x24"); DISP=(--display-driver x11); }
+[ "$EVOSHARD_WINDOWS" = 1 ] || { RUN=(xvfb-run -a -s "-screen 0 ${SIZE}x24"); DISP=(--display-driver x11); }
 timeout "${TIMEOUT:-400}" ${RUN[@]+"${RUN[@]}"} "$GODOT" --path . --rendering-driver vulkan ${DISP[@]+"${DISP[@]}"} --resolution "$SIZE" \
   --write-movie "$avi" --quit-after $((FPS * 25)) --fixed-fps "$FPS" --script res://tools/evolution_film.gd -- "$form" > "$log" 2>&1
 grep -aE "SCRIPT ERROR|Parse Error|SHADER ERROR|^ERROR" -A4 "$log" | head -40

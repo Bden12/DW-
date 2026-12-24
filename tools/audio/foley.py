@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ShardFall foley (step 412): combat sounds layered from real CC0 recordings plus the forge's synthesis.
+"""EvoShard foley (step 412): combat sounds layered from real CC0 recordings plus the forge's synthesis.
 
 The recordings (docs/audio/README.md "Recordings") sit outside the repo, in SF_SOUND_SOURCES (default
 D:/CLAUDESF/sound-sources); foley_slice.py cuts them into single events and writes catalogue.json.

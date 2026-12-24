@@ -1,4 +1,4 @@
-# ShardFall – sound effects
+# EvoShard – sound effects
 
 Sounds are **synthesised**, except the combat sounds, which since step 412 are layered from **CC0 recordings**
 and synthesis (§1h: every source and its licence). Only CC0 is allowed: the repo is public, and no raw recording ships,
@@ -68,7 +68,7 @@ thin "noise burst plus beep" of a retro sound generator. The forge fixes that:
 - **Loudness matched per sound** to the old recipe (`OLD_LOUD`, peak 50 ms RMS) so the in-game mix
   holds; hits and their layers sit `HOT` (1.5 dB) above it. A hard limiter (-0.5 dB) on the SFX
   bus keeps piles of hits from clipping.
-- Rendered on the page "ShardFall sounds: old vs new" (step 50) for listening side by side.
+- Rendered on the page "EvoShard sounds: old vs new" (step 50) for listening side by side.
 
 ## 1c. Round 2 research (step 50 listening review: "combos all sound the same, guns don't stand out")
 Sources: game-audio guides and sound-design write-ups (layering, gunshots, fighting-game hits,

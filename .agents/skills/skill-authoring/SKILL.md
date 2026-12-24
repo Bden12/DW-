@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-description: Write, edit or split a ShardFall skill so it works in Claude Code, Codex and ChatGPT and stays cheap to load: short description and SKILL.md, side files, sync, ChatGPT zips. Use when adding or changing a skill, or when a skill or AGENTS.md has grown long.
+description: Write, edit or split an EvoShard skill so it works in Claude Code, Codex and ChatGPT and stays cheap to load: short description and SKILL.md, side files, sync, ChatGPT zips. Use when adding or changing a skill, or when a skill or AGENTS.md has grown long.
 ---
 
 # Skill authoring (one skill, three tools, little reading)
@@ -10,7 +10,7 @@ description: Write, edit or split a ShardFall skill so it works in Claude Code, 
 - **Codex copy:** `.agents/skills/` is generated: `python tools/sh/sync_skills.py`. Commit both trees.
   `--check` changes nothing and fails if the copy is stale or a description is over budget.
 - **ChatGPT:** `python tools/sh/sync_skills.py --chatgpt <folder>` writes one zip per skill plus
-  `shardfall-project.zip` (built from `AGENTS.md`). Upload under Plugins > Skills > Add > Upload from your
+  `evoshard-project.zip` (built from `AGENTS.md`). Upload under Plugins > Skills > Add > Upload from your
   computer. Re-upload only the skills that changed.
 - **Shared rules:** `AGENTS.md` (every tool). `CLAUDE.md` is only `@AGENTS.md` plus Claude Code-only lines.
 

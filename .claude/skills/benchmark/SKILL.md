@@ -1,6 +1,6 @@
 ---
 name: benchmark
-description: Measure ShardFall performance with tools/benchmark.gd: frame times, draw calls, triangles per scenario, feature cost toggles, budgets in docs/perf. Use for "how does it run", before/after adding geometry, enemies, lights, foliage or effects, or to find what is slow.
+description: Measure EvoShard performance with tools/benchmark.gd: frame times, draw calls, triangles per scenario, feature cost toggles, budgets in docs/perf. Use for "how does it run", before/after adding geometry, enemies, lights, foliage or effects, or to find what is slow.
 ---
 
 # Performance benchmark

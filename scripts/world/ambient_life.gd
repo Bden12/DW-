@@ -26,7 +26,7 @@ static var _meshes := {}
 ## from its anchor, so the culling box can be set.
 static func batch(parent: Node3D, id: String, kind: int, items: Array, color: Color, reach: float,
 		emit: float = 0.0, rng: RandomNumberGenerator = null, range_end: float = 0.0) -> MultiMeshInstance3D:
-	if items.is_empty() or OS.has_environment("SHARDFALL_NO_AMBIENT"):   # the env var is for A/B benchmarks
+	if items.is_empty() or OS.has_environment("EVOSHARD_NO_AMBIENT"):   # the env var is for A/B benchmarks
 		return null
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

@@ -72,6 +72,8 @@ var _game_asked := false
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # as in the game (TestArena)
 	add_to_group("surface_provider")
+	if live and save_path == SaveService.DEFAULT_PATH:   # step 537: before the settings and the save are read
+		OldSave.bring()
 	GameSettings.ensure_loaded()
 	GameSettings.apply()
 	Sfx.instance()

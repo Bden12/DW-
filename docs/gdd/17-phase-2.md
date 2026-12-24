@@ -740,10 +740,10 @@ they cover.*
   `check.sh --spire` (the `test-scope` skill).
 
 ## H. Group instincts: a crowd without a commander
-Research (step 42) on how action games make a mixed crowd feel like a team, and what ShardFall takes
+Research (step 42) on how action games make a mixed crowd feel like a team, and what EvoShard takes
 from each:
 
-| Source | What it does | What ShardFall takes |
+| Source | What it does | What EvoShard takes |
 |---|---|---|
 | Doom (2016) and Eternal: attack tokens | Each attack type has a few tokens; a demon needs one to attack and gives it back after | Already built (melee, ranged, special tokens); now the slots also **open up** when you're pinned |
 | Brawlers (freeflow, kung-fu circle) | Only one or two attack at once, and their blows come **one after another**, never stacked on one frame | **The beat**: blows on one player land at least 0.3 s apart |

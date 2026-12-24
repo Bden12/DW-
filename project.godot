@@ -3,8 +3,10 @@ config_version=5
 
 [application]
 
-config/name="ShardFall"
-config/version="0.504"
+config/name="EvoShard"
+config/version="0.537"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/EvoShard"
 config/features=PackedStringArray("4.4", "Forward Plus")
 run/main_scene="res://scenes/boot.tscn"
 boot_splash/bg_color=Color(0.03, 0.05, 0.085, 1)

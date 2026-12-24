@@ -2,10 +2,10 @@ class_name SpellFx
 ## Spell and status effects (GDD 21 §5, V3 and V4). Clarity first: routine effects are small, short
 ## and low in alpha so they never hide an enemy's telegraph (red outlines, held tells); weight goes
 ## to what is big (a nova bursts wide, a bolt only pops). Glow stays on aether: these are additive
-## unshaded particles, never lights. Everything frees itself. SHARDFALL_NO_SPELLFX turns it off
+## unshaded particles, never lights. Everything frees itself. EVOSHARD_NO_SPELLFX turns it off
 ## (for before/after renders and benchmarks).
 
-static var enabled := not OS.has_environment("SHARDFALL_NO_SPELLFX")
+static var enabled := not OS.has_environment("EVOSHARD_NO_SPELLFX")
 
 ## Per element: the spark colours (core, edge) and how its trail moves.
 const LOOK := {

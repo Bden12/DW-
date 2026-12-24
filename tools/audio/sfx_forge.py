@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ShardFall sound forge (step 50): bakes the core sound effects offline at 48 kHz.
+"""EvoShard sound forge (step 50): bakes the core sound effects offline at 48 kHz.
 
 Still synthesised, still no recorded samples (docs/audio/README.md): every sound is built here
 from noise, oscillators and filters, like the creature models are built from a Blender script.

@@ -17,7 +17,7 @@ cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
 tool=$1; shift
 LOG="${LOG:-$SF_LOGS/render_$tool.log}"
-if [ "$SHARDFALL_WINDOWS" = 1 ]; then
+if [ "$EVOSHARD_WINDOWS" = 1 ]; then
   timeout "${TIMEOUT:-600}" "$GODOT" --path . --rendering-driver vulkan --resolution "$RES" \
     --script "res://tools/$tool.gd" -- "$@" > "$LOG" 2>&1
 else
