@@ -275,6 +275,11 @@ with synthesis for weight, air and magic.
 - **The sieges** (`foley.SIEGE`, step 449, in at the user's word with no listening page): a ward no longer sounds like a status landing on you, and
   fires quietly (`siege`, priority 1). `RotHeart.voice` swaps every Rotbloom sound for the Door Core's; the Rotbloom keeps its own.
   Synthesis plus the recordings in the table below; nothing new was downloaded.
+- **The finishers** (`foley.FINISH`, step 489; all ten "New is better" in round 1, alone and in a combo). Each plays with its own blow or
+  report, so it says only what the blow doesn't: the ground, the air, the round flying on. As heard (`heard_db`), the old hammer quake was one of
+  the quietest at -14.4 (nearly all sub) and the spear's needle the loudest at -5.4; now -8 and -10.5. `lean` takes most of what is under 170 Hz
+  out of the big ones, so a small speaker still plays them; `late` lets a different layer speak first each time.
+  Light debris outlasts the heavy blow ([CRI](https://blog.criware.com/?p=4957)); a ricochet whines because the bent round tumbles ([Wikipedia](https://en.wikipedia.org/wiki/Ricochet)).
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
@@ -407,16 +412,16 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `shock_hum` | a shock grating going dead | baked: a soft FM hum sliding down in pitch and going pure (power-down = safe) |
 | `geyser_rumble` | a geyser vent's closing ring | baked: big low Minnaert bubbles coming faster over a rising rumble, steam at the end |
 | `geyser_burst` | a geyser vent erupting | baked: the bulge rupturing ("thoom" and a hollow pop), a roaring jet falling away, the column raining back |
-| `finish_quake` | a blunt/crush finisher's ground quake | recipe: crack, falling thump, rolling mid rumble, debris grains |
-| `finish_wave` | a slash finisher's crescent wave | recipe: rising air rush and a shimmer |
-| `finish_spike` | a pierce finisher's aether spike | recipe: sharp tear and fast whistle |
-| `finish_palm` | a force finisher's pressure cone | recipe: soft whump and a gust |
-| `finish_ricochet` | each Handcannon ricochet bounce | recipe: bright ping falling in pitch |
-| `finish_pierce` | Rifle's armour-piercing 3rd shot | recipe: hard crack and thin tearing tail |
-| `finish_scatter` | Scattergun's double-load 3rd shot | recipe: two close reports and a spray |
-| `finish_cluster` | Launcher's bomblets | recipe: a roll of six small pops |
-| `finish_afterburst` | Lobber's second burst | recipe: deep hollow boom, long low tail |
-| `finish_fire` | Burner's ground-fire pulses | recipe: whoomph and crackle (pitch climbs per pulse) |
+| `finish_quake` | a blunt/crush finisher's ground quake | recordings (§1h): splitting timber pitched down to stone, a cannon's push, blocks settling, rubble |
+| `finish_wave` | a slash finisher's crescent wave | recordings (§1h): a blade's ring and swing, a rush of air opening and thinning |
+| `finish_spike` | a pierce finisher's aether spike | recordings (§1h): a crossbow's snap, a bolt passing, torn air; no whistle |
+| `finish_palm` | a force finisher's pressure cone | recordings (§1h): a body blow and cloth pitched down, a round push of air |
+| `finish_ricochet` | each Handcannon ricochet bounce | recordings (§1h): struck plate, then the bent slug tumbling away, flutter slowing |
+| `finish_pierce` | Rifle's armour-piercing 3rd shot | recordings (§1h): a rifle's crack thinned to its edge, plate giving, a long rip of air |
+| `finish_scatter` | Scattergun's double-load 3rd shot | recordings (§1h): two real shotgun reports 52 ms apart, bits of metal raining |
+| `finish_cluster` | Launcher's bomblets | recordings (§1h): six to eight separate firework cracks, near and far |
+| `finish_afterburst` | Lobber's second burst | recordings (§1h): a breath in, a cannon and flare opening wide, glass and drops |
+| `finish_fire` | Burner's ground-fire pulses | recordings (§1h): a flare breathing up, then spitting |
 | `spore_hiss` | a spore trap stepped on | baked: a stuttering hiss through a rubbery cap gliding up, wet spits, a creak |
 | `spore_burst` | a spore trap bursting into its cloud | baked: a puffball "pmf" (1-3 caps), a dusty puff, the cloud swelling, dust settling |
 | `hush_heart` | the Hush closing on you in the Lantern Deep, faster and louder as it does (step 404) | two soft low beats, the second duller, no edge |
