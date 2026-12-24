@@ -26,10 +26,10 @@ static func look(element: int) -> Dictionary:
 static func weight(s: SpellDef) -> float:
 	match s.shape:
 		SpellDef.Shape.BURST:
-			return clampf(0.6 + s.radius * 0.1 + s.power * 0.002, 0.6, 1.0)
+			return clampf(0.6 + s.radius * 0.1 + s.mult * 0.04, 0.6, 1.0)
 		SpellDef.Shape.HEAL:
 			return 0.4
-	return clampf(0.2 + s.power * 0.003, 0.2, 0.45)
+	return clampf(0.2 + s.mult * 0.05, 0.2, 0.45)
 
 
 ## Cast flash at the hands: a short bright puff in the spell's colours; bigger for a heavy spell.

@@ -39,7 +39,7 @@ func _enemy(at: Vector3) -> Enemy:
 func test_every_utility_spell_is_defined() -> void:
 	for id in SliceContent.UTILITY_SPELLS:
 		var s := SliceContent.spell(id)
-		check(s.display_name != "" and s.blurb != "" and s.mp_cost > 0.0, "%s has a name, text and cost" % id)
+		check(s.display_name != "" and s.blurb != "" and s.mp_share > 0.0 and Tuning.SPELL_MP.has(id), "%s has a name, text and cost" % id)
 	for fam in SpellGrants.POOLS:
 		for id in SpellGrants.POOLS[fam]:
 			check(SpellGrants.valid(id), "%s pool spell %s exists" % [fam, id])

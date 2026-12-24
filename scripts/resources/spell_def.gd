@@ -12,8 +12,12 @@ enum Shape { PROJECTILE, BURST, HEAL,
 @export var display_name: String = ""
 @export var element: Enums.Element = Enums.Element.NEUTRAL
 @export var shape: Shape = Shape.PROJECTILE
-@export var power: float = 40.0
-@export var mp_cost: float = 12.0
+## Damage spells: times (WIS + part of the weapon's ATK), Tuning.SPELL_MULT. 0 = no damage.
+@export var mult: float = 0.0
+## HEAL: the flat part of the heal.
+@export var power: float = 0.0
+## MP cost as a share of the form's MP at your level (Tuning.SPELL_MP). SpellCaster.cost turns it into points.
+@export var mp_share: float = 0.1
 @export var cast_time: float = 0.4
 @export var cooldown: float = 0.6
 @export var status: Enums.Status = Enums.Status.NONE

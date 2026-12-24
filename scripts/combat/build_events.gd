@@ -345,7 +345,11 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 				BuildEvents.scrap_wreck(p, rob, int(e.get("shards_per_level", 3)) * maxi(1, rob.level))
 		"mp":
 			if p != null and p.caster != null:
-				p.caster.mp = minf(p.caster.mp + p.caster.max_mp * float(e.get("v", 0.0)), p.caster.max_mp)
+				var mp := p.caster.max_mp * float(e.get("v", 0.0))
+				if ctx.get("spell") != null:
+					p.caster.refund(mp)   # step 512: a spell never pays for itself
+				else:
+					p.caster.give(mp)
 				ProcFx.mend(p, true)
 
 

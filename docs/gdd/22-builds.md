@@ -576,19 +576,21 @@ shard budgets after the Spire and most tech values (Hard's is the owner's own, b
 also paused by the wall clock, so their number hung on how busy the computer was. Both are fixed. **No enemy, weapon or build changed**, only what the tool prints, so don't
 compare seconds from before step 509 (GDD 09's boss notes, GDD 20's balance pass, `PLAN-faults-2`) with new ones. Comparisons inside one old table still hold.
 
-**Spells** (`-- spells`, 25 s): weapon against spells for each stage, on one target. Cast tech is taken as high as the weapon's (`casttech=`) until a real caster is measured.
+**Spells** (`-- spells`, a minute): weapon against spells for each stage, on one target. Cast tech is taken as high as the weapon's (`casttech=`) until a real caster is measured.
+Step 512 rebuilt spell damage and MP (GDD 05). Pyrefang line, expected tier:
 
-| Entering (Pyrefang, expected) | Weapon only | Spells only | with endless MP | Casting whenever possible, swinging between |
-|---|---|---|---|---|
-| Spire, Lv 5 | 467 | 41 (9%) | 165 (35%) | 96% |
-| Gloamfen, Lv 13 | 613 | 93 (15%) | 178 (29%) | 73% |
-| Aetherworks, Lv 41 | 1,252 | 387 (31%) | the same | 40% |
-| Skyreach, Lv 51 | 1,831 | 546 (30%) | the same | 43% |
-| Hard, Lv 58 (est.) | 3,917 | 769 (20%) | the same | 38% |
-| Very Hard, Lv 85 (est.) | 6,264 | 1,153 (18%) | the same | 37% |
-| Nightmare, Lv 99 (est.) | 7,025 | 1,286 (18%) | the same | 40% |
+| Entering | Spells only, of a weapon build | A caster build that casts, of the same build only swinging | A weapon build casting nonstop, of only swinging |
+|---|---|---|---|
+| Spire, Lv 5 | 9% → 33% | 88% → 112% | 98% |
+| Gloamfen, Lv 13 | 15% → 46% | 79% → 119% | 100% |
+| Aetherworks, Lv 41 | 31% → 46% | 47% → 116% | 103% |
+| Skyreach, Lv 51 | 30% → 44% | 59% → 151% | 91% |
+| Hard, Lv 58 (est.) | 20% → 31% | 42% → 104% | 89% |
+| Very Hard, Lv 85 (est.) | 18% → 36% | 42% → 108% | 88% |
+| Nightmare, Lv 99 (est.) | 18% → 40% | 43% → 105% | 92% |
 
-So past region 2 **every attack spell you cast costs you damage**: the time is worth more spent swinging. The plan: [PLAN-new-forms](../PLAN-new-forms.md) section 9.
+Magmaul: 16-26% spells only from the Aetherworks on, 114-132% for its caster build. The page prints `!` when a caster build loses by casting, a weapon build drops under 85%, or spells
+alone pass 50% (they do for a Cindrel charging a heavy axe at the first two stages, whose weapon column is low).
 
 **Provisional targets** (`BuildStages.TARGETS`, wide enough that the accepted Spire passes; the owner has not set them; seconds restated in step 509): regular dead in 0.6-2.5 s
 and 8-35 plain blows survived for `expected`, and `strong` at most 3x `thin`.

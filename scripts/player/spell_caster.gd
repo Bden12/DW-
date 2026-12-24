@@ -4,14 +4,17 @@ extends RefCounted
 
 var mp: float = 0.0
 var max_mp: float = 0.0
+## Step 512: the form's own MP at this level, before gear and trees: what spell costs and MP from hits are shares of.
+var form_mp: float = 0.0
 var slots: Array[SpellDef] = []
 var active_slot: int = 0
 var since_hit: float = 999.0
 var _cooldowns: Dictionary = {}   # spell id -> seconds left
 
 
-func set_max_mp(value: float, refill: bool) -> void:
+func set_max_mp(value: float, refill: bool, of_form: float = -1.0) -> void:
 	max_mp = value
+	form_mp = of_form if of_form >= 0.0 else value
 	mp = value if refill else minf(mp, value)
 
 
@@ -30,7 +33,7 @@ func can_cast(s: SpellDef) -> bool:
 
 ## Step 241: what `s` costs now (Mana Coal sets cost_mult).
 func cost(s: SpellDef) -> float:
-	return s.mp_cost * maxf(cost_mult, 0.0)
+	return roundf(form_mp * s.mp_share) * maxf(cost_mult, 0.0)
 
 
 ## Spends MP and starts the cooldown. Returns false if the spell can't be cast.
@@ -38,8 +41,30 @@ func begin_cast(s: SpellDef) -> bool:
 	if not can_cast(s):
 		return false
 	mp -= cost(s)
+	_refund_left = cost(s) * Tuning.SPELL_REFUND_CAP
 	_cooldowns[s.id] = s.cooldown * cooldown_mult
 	return true
+
+
+func give(amount: float) -> void:
+	mp = minf(mp + amount, max_mp)
+
+
+## Step 512: MP from an effect your spell set off (cast or hit). All of them together never return more than SPELL_REFUND_CAP of the cost.
+var _refund_left := 0.0
+
+func refund(amount: float) -> void:
+	var paid := minf(amount, _refund_left)
+	_refund_left -= paid
+	give(paid)
+
+
+## Step 512: a weapon hit landed: MP for the time since the last one that paid (Tuning.MP_PER_HIT_SEC).
+var _since_paid := Tuning.MP_HIT_MAX_SECS
+
+func on_weapon_hit() -> void:
+	give(form_mp * Tuning.MP_PER_HIT_SEC * minf(_since_paid, Tuning.MP_HIT_MAX_SECS))
+	_since_paid = 0.0
 
 
 ## Step 129: MP regeneration multiplier (Still Water sets it each frame).
@@ -56,10 +81,15 @@ func on_damaged() -> void:
 
 func tick(delta: float) -> void:
 	since_hit += delta
+	_since_paid += delta
 	for k in _cooldowns:
 		_cooldowns[k] = maxf(_cooldowns[k] - delta, 0.0)
 	if since_hit >= Tuning.MP_REGEN_DELAY:
 		mp = minf(mp + max_mp * Tuning.MP_REGEN_PER_SEC * regen_mult * delta, max_mp)
+
+
+static func atk_share(type: Enums.WeaponType) -> float:
+	return Tuning.SPELL_ATK_SHARE_CAST if type == Enums.WeaponType.CAST else Tuning.SPELL_ATK_SHARE
 
 
 ## Heal amount for HEAL spells: power + WIS × 1.2, scaled by cast tech.
@@ -69,5 +99,5 @@ static func heal_amount(s: SpellDef, wisdom: float, cast_tech: float) -> float:
 
 ## Seconds from pressing the cast to its effect: the cast pose's contact frame (CreatureModel.CONTACT),
 ## with the pose stretched over the spell's cast time. Heal, bolt and burst all fire here.
-static func release_delay(s: SpellDef) -> float:
-	return CreatureModel.contact_time("cast", s.cast_time)
+static func release_delay(s: SpellDef, secs: float = -1.0) -> float:
+	return CreatureModel.contact_time("cast", secs if secs > 0.0 else s.cast_time)

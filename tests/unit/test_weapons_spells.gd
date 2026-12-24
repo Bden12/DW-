@@ -116,11 +116,12 @@ func test_spell_caster_mp_and_cooldown() -> void:
 	c.slots = [bolt, SliceContent.spell(&"minor_mend")]
 	c.on_damaged()   # in combat: no MP regen during this test
 	check(c.begin_cast(bolt), "first cast")
-	near(c.mp, 18.0)
+	near(c.mp, 27.0)
 	check(not c.begin_cast(bolt), "on cooldown")
 	c.tick(1.0)
 	check(c.begin_cast(bolt), "cooldown over")
-	near(c.mp, 6.0)
+	near(c.mp, 24.0)
+	c.mp = 2.0
 	c.tick(1.0)
 	check(not c.can_cast(bolt), "not enough MP")
 	c.swap()

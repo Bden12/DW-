@@ -176,6 +176,9 @@ F0 can start now; SP1 is built (step 509). The SP rows don't wait for Flarelock,
 
 ## 9. Spells for every form (rows SP1 to SP3)
 
+**Rules 1 to 3 are built (step 512, row SP2);** the numbers as shipped are in [GDD 05](gdd/05-spells.md) and the before and after in [GDD 22](gdd/22-builds.md#build-progression-step-369).
+What follows is the reasoning, with step 509's numbers.
+
 **Why** (`tools/power_table.gd -- spells`, step 509). Damage a second on one target, `BuildStages`' expected build on the Pyrefang line, 30 s. "Weapon" is the crit build
 swinging. "Spells" is the caster build only casting what its form has: Ember Bolt as Cindrel, Flare Burst too as Pyrefang.
 
@@ -197,19 +200,20 @@ Adding a weapon's attack to that is not enough: at Nightmare it is worth about +
 
 `(WIS + share x weapon ATK) x spell multiplier x Cast tech x Focus`
 
-- **Share:** all of a staff's or wand's ATK, a quarter of any other weapon's.
+- **Share, as built:** any weapon's ATK once, a staff's or wand's **four times** (`Tuning.SPELL_ATK_SHARE_CAST`). ATK is small beside WIS, so "all of it against a quarter" would have made a
+  staff worth only a third more. This way its spells hit 1.7 times (early) to 2 times (Nightmare) as hard.
 - **Multiplier:** for spells alone to match the weapon column on endless MP with a staff in hand, they need on average x3.6 at the Spire, x3.4 at Gloamfen, x3.0 at the Aetherworks,
   x2.9 at Skyreach, x4.2 at Hard, x3.9 at Very Hard and x4.0 at Nightmare (worked out from the table, not played). It stays within 2.9 to 4.2, so one number per spell fits the whole game, with
   staff swings, crit and perks making up the rest. Start at Ember Bolt x2.0, Flare Burst x3.4, and let SP2 measure.
-- **Crit:** with a staff or wand in hand a spell rolls that weapon's crit. With other weapons it keeps the plain 5%, so Hunter's Flame still means something.
+- **Crit and speed, as built:** gear's crit chance and haste count for spells with any weapon. The weapon's own crit and on-crit effects need Hunter's Flame, or (row SP5) a staff or wand in hand.
 - **Trap:** `DamageCalc.spell` is also what enemies hit you with (`enemy.gd`, `thornwarden.gd`, `sluiceguard.gd`). Change the player's side in `spell_strike`, never the shared formula.
   Minor Mend keeps its own formula. The Compendium prints the sum in three places.
 
 **2. MP cost grows with you.** Today's costs are flat while MP grows about 9x from the Spire to Nightmare, so MP is a wall early and nothing later. Cost becomes a share of
 the **form's own MP at your level, before gear**, so MP on gear still buys more casts.
 
-**3. Weapon hits give MP back,** so every form mixes swings and spells. Pay by time, not by hit (`TechProgress.speed_factor`), or fast weapons win. Start: one full combo pays for about
-half an Ember Bolt, with a staff or wand about a whole one. **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
+**3. Weapon hits give MP back,** so every form mixes swings and spells. Pay by time, not by hit (`TechProgress.speed_factor`), or fast weapons win. As built: 2.5% of the form's MP for
+each second of landing hits, a quarter of an Ember Bolt; SP5 gives a staff or wand more. **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
 break that late: at the Skyreach Spark Well alone returns 14 MP on a 12 MP bolt.
 
 **4. A button for each spell** (SP3). The swap button casts your second spell; the cast button always casts the first. Keep the action's id `spell_swap`, so saved key bindings
@@ -267,7 +271,7 @@ Cast was never a weapon, so much of the code leaves it out or loops "up to Cast"
 
 | # | Question | Default |
 |---|---|---|
-| 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | **Decided (24 Dec 2026): under half of the weapon alone,** as in section 9's targets. Casting now and then must still never lower your damage, as it does today |
+| 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | **Decided (24 Dec 2026): under half of the weapon alone,** as in section 9's targets. **Casting must not cost you damage:** built in step 512 for a caster build. A pure weapon build that casts nonstop still gives up to 12%; now and then it is next to nothing |
 | 2 | The numbers in sections 9 and 10 | Starting values until SP2 and A5 measure them |
 | 3 | Names and looks of the staff and wand | Shown before SP5 and SP6 build a model |
 

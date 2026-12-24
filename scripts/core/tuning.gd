@@ -925,7 +925,21 @@ const SPELL_QUICKSTEP := 0.20         # +SPD share (run and swing)
 const SPELL_BUFF_SECS := 20.0
 const SPELL_SNARE_SECS := 2.0
 const SPELL_SNARE_RADIUS := 3.0
-const SPELL_FROST_POWER := 22.0
+## Step 512 (docs/PLAN-new-forms.md section 9): a spell is a blow. Damage = (WIS + share x weapon ATK) x SPELL_MULT x Cast tech x Focus, against SPI.
+## The share of the held weapon's ATK: any weapon / a casting weapon (Cast type: the staff and wand of rows SP5 and SP6).
+const SPELL_ATK_SHARE := 1.0
+const SPELL_ATK_SHARE_CAST := 4.0
+const SPELL_MULT := {&"ember_bolt": 2.6, &"flare_burst": 3.7, &"frost_breath": 1.2}
+## MP cost as a share of the form's own MP at your level, before gear and trees, so a cast costs the same part of you all game and extra MP
+## always buys more casts.
+const SPELL_MP := {&"ember_bolt": 0.10, &"flare_burst": 0.18, &"minor_mend": 0.35, &"guard_up": 0.25, &"quickstep": 0.22, &"root_snare": 0.28,
+	&"purge": 0.20, &"frost_breath": 0.16}
+## A weapon hit that lands gives MP back: this share of the form's MP for each second since the last one that paid, up to MP_HIT_MAX_SECS. By
+## time, so fast weapons, pellets and wide swings through a pack all earn the same.
+const MP_PER_HIT_SEC := 0.025
+const MP_HIT_MAX_SECS := 1.5
+## Effects that refill MP when you cast or when the spell hits (Spark Well, Ebb and flow) give back at most this share of what that cast cost.
+const SPELL_REFUND_CAP := 0.5
 ## Step 259: Minor Mend heals (power + WIS × MEND_WIS) × cast tech × (1 + Focus). The flat part is kept small
 ## (about a third of max HP at Lv 1) so cast tech and Focus chips are what make it a big heal.
 const SPELL_MEND_POWER := 20.0
