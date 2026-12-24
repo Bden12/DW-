@@ -62,6 +62,8 @@ source with a reach check in `tools/blightroot_map.py`); its bot run is `check.s
      route never enters and not by an `event_backtrack` cell. `DungeonBase._seal_rooms` walls, roofs and hides them
      with no extra code; `DungeonEvents` rolls 1-2 and opens them. A dungeon with its own `is_blocked` adds
      `"?": return sealed_blocked(cell)`. New hidden-room events go in `DungeonEventKit.SEALED_KINDS` / `open_sealed`, and tick from `tick_sealed` once open
+     and every dungeon has 2-3 rooms (step 534; `test_every_dungeon_has_sealed_rooms_off_the_route`): neck + 3x3 body, its `front` on a
+     walked corridor so players find it. A new set adds its rows to `BeastsDen.STYLES` and `SinkingSands.LOOKS`.
      (template: `CaveInVault`, step 266: state on the room dict, new warnings advanced before new ones spawn).
      A mimic in a room (step 267, `MimicHoard`): `SpawnStyle.lurk(.., "chest")` with `set_process(false)`, stepped by
      the room's tick, plus a `MimicLid` for the prompt, body and shots: no change to `scripts/enemies/`. Gallery views

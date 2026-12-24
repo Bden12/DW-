@@ -85,6 +85,12 @@ for ec, er, neck in [(34, 115, [(31, 115), (32, 115)]), (34, 96, [(31, 96), (32,
     g[er][ec] = "e"
 
 
+# step 534: the sealed event rooms (TileLayout.SEALED): a one-cell neck and a 3x3 body, off a corridor
+for (nx, ny), (mx, my) in [((23, 105), (23, 103)), ((29, 65), (27, 65)), ((22, 74), (22, 76))]:
+    for ex, ey in [(nx, ny)] + [(mx + i, my + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+        assert g[ey][ex] == "#", (ex, ey)
+        g[ey][ex] = "?"
+
 MAP = ["".join(r) for r in g]
 ORIGIN_COL = 30
 ROOMS = "ACqnHNBmSvKDUO"

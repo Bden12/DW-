@@ -142,12 +142,15 @@ var _jets: GPUParticles3D
 var _spores: GPUParticles3D
 var _cloud_ring: MeshInstance3D
 var _ripples: Array = []          # Vector4(local x, local z, age, strength), newest last
+var sand_tint := Color(0.8, 0.7, 0.5)   # SAND: the grains (SinkingSands.LOOKS: a dungeon's own)
 var _sink := {}                   # SAND: player instance id -> sink meter 0..1
 var _mounds := {}                 # SAND: player instance id -> the sand rising round its legs
 var _beat := 0.0
 ## SAND: the vortex's pull (m/s) toward `pull_to`; 0 = still sand.
 var pull := 0.0
 var pull_to := Vector3.ZERO
+var _swirl := 0.0
+var _sink_at := Vector3.ZERO
 var _wade := {}                   # player instance id -> where its last ripple started
 var _last_phase: Phase = Phase.OFF
 ## A spore cloud with no plate (spore_cloud: a Mirebulb's death): bursts at once, frees itself after.
@@ -1219,7 +1222,7 @@ func _build_sand() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = size
 	m.mesh = pm
-	m.material_override = EnvMaterials.flat(Color(0.8, 0.7, 0.5))
+	m.material_override = EnvMaterials.quicksand(sand_tint)
 	m.position.y = 0.02
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
@@ -1228,9 +1231,16 @@ func _build_sand() -> void:
 
 ## The sand rises up whoever is sinking (a pale cuff at the feet that grows with the meter), and
 ## whoever wades leaves a ripple. Meter 0 frees the cuff.
-func _animate_sand(_delta: float) -> void:
+func _animate_sand(delta: float) -> void:
 	if not is_inside_tree():
 		return
+	var look := (_panel as MeshInstance3D).material_override as ShaderMaterial
+	if pull > 0.0 and _swirl < 1.0:   # the whirl winds up over about 2 s
+		_swirl = minf(_swirl + delta * 0.5, 1.0)
+		look.set_shader_parameter("swirl", _swirl)
+	if pull_to != _sink_at:
+		_sink_at = pull_to
+		look.set_shader_parameter("sink", Vector2(pull_to.x, pull_to.z))
 	for p in _players_on():
 		var id: int = p.get_instance_id()
 		var k: float = _sink.get(id, 0.0)
@@ -1242,7 +1252,7 @@ func _animate_sand(_delta: float) -> void:
 			cm.bottom_radius = 0.7
 			cm.height = 1.0
 			mound.mesh = cm
-			mound.material_override = EnvMaterials.flat(Color(0.82, 0.72, 0.5))
+			mound.material_override = EnvMaterials.flat(sand_tint.lightened(0.05))
 			mound.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mound)
 			_mounds[id] = mound

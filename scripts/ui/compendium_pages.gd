@@ -1157,7 +1157,8 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Bloom plates", "Step on every plate before the time runs out; the plates sink as you go. A missed set resets."],
 				["Rot bulbs", "Hit one with anything (a blow, a shot, a spell): after a red-ringed fuse it bursts and rots the vine wall beside it. Stay out of its ring."],
 				["Jump courses", "Pads over a pool: some sink, some crack, a spore vent lifts you. A ring under you shows where you will land. A fall returns you to the last solid pad."],
-				["Dungeon events", "Every dungeon hides event alcoves, and each run rolls a few, on any difficulty: a flame that bets on you, a skull with jewels in its throat, a champion in chains, falling lights, a stone that bargains, stumps that trade places, and more. What you have not met lately comes up first. A mark on the map shows them."]], true)
+				["Dungeon events", "Every dungeon hides event alcoves, and each run rolls a few, on any difficulty: a flame that bets on you, a skull with jewels in its throat, a champion in chains, falling lights, a stone that bargains, stumps that trade places, and more. What you have not met lately comes up first. A mark on the map shows them."],
+				["Walled-off rooms", "Every dungeon has rooms behind plain walls, and one or two open each run as you walk past: a vault that caves in, a hoard with mimics in it, quicksand round a treasure, a beast's den, a rift with a jump course. No mark and no crack gives them away. When a wall shudders, stand back and look in."]], true)
 			return b
 		"ledger":
 			var b := B.p("The Shardkeeper keeps a Ledger of small goals. Claim a finished one there for its reward. Many pay more than shards: relics, respec stones and targeted chests. Some goals stay hidden until you meet them.")

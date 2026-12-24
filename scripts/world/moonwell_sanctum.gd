@@ -65,15 +65,15 @@ const MAP := [
 	"###############.###############",
 	"###############t###############",
 	"###############P###############",
-	"###############.###############",
-	"###########AAAAAAAAA###########",
-	"###########AAAAAAAAA###########",
-	"#nnn#######AAAAAAAAA#######ccc#",
+	"#######???#####.###############",
+	"#######???#AAAAAAAAA###########",
+	"#######???#AAAAAAAAA###########",
+	"#nnn####?##AAAAAAAAA#######ccc#",
 	"#nnn.Y.....AAAAAAAAA.....bbccc#",
-	"#nnn#######AAAAAAAAA#######ccc#",
-	"###########AAAAAAAAA###########",
-	"###########AAAAAAAAA###########",
-	"###############.###############",
+	"#nnn#######AAAAAAAAA##?####ccc#",
+	"###########AAAAAAAAA#???#######",
+	"###########AAAAAAAAA#???#######",
+	"###############.#####???#######",
 	"###############.###############",
 	"###############g###############",
 	"###############.##...##########",
@@ -445,6 +445,8 @@ func is_blocked(cell: Vector2i) -> bool:
 	var ch := layout.at(cell.x, cell.y)
 	if ch == "v":
 		return true
+	if ch == TileLayout.SEALED:
+		return sealed_blocked(cell)
 	if SECRETS.has(ch):
 		var w: BreakableWall = secret_walls.get(ch)
 		return w == null or not w.is_broken

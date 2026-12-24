@@ -9,6 +9,7 @@ extends SceneTree
 ##   tools/sh/render.sh event_gallery out.png sealed [cache|vault|hoard|sands|den] [start|tell|open|collapse|sink|wake]
 ##   (hoard, step 267: start/open inside the room with every tell caught mid-move; wake: a mimic opened)
 ##   (den, step 272: `open` shows the Elite, its sac, a vent mid-warning and the pool's next ring)
+## Step 534: a fifth argument picks the dungeon: spire|hollow (default)|crucible|sun|moon|star|citadel; `whirl` after it stands beside the plinth.
 ## "start" the plain wall from its alcove, "tell" mid-tell (dust, a crack of light), "open" the wall
 ## down and the player in the mouth with the room's event inside (default `cache`, HR-0's chest).
 ## Step 266: `vault` (the cave-in vault, its chests), and "collapse": the first chest opened and the
@@ -25,6 +26,10 @@ var set_key := ""   # DungeonEvents.set_key (a fourth argument): whose foes and 
 var state := "live"
 ## The sealed view's room kind (step 266): `cache` (HR-0), `vault`, and the later rooms (`hoard`, step 267).
 var sealed_kind := &"cache"
+## The sealed view's dungeon (step 534): its region, and Skyreach's sanctum.
+var place := "hollow"
+const PLACES := {"spire": ["saltmere", ""], "hollow": ["gloamfen", ""], "crucible": ["aetherworks", ""],
+	"sun": ["skyreach", "sun"], "moon": ["skyreach", "moon"], "star": ["skyreach", "star"], "citadel": ["skyreach", "citadel"]}
 var host: DungeonEvents
 var ev: Dictionary
 
@@ -42,10 +47,11 @@ func _initialize() -> void:
 	if kind == &"sealed" and args.size() > 2 and (DungeonEventKit.SEALED_KINDS.has(StringName(args[2])) or args[2] == "cache"):
 		sealed_kind = StringName(args[2])
 		state = args[3] if args.size() > 3 else "open"
+		place = args[4] if args.size() > 4 else "hollow"
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	if kind == &"sealed":
 		var scratch := "user://sealed_gallery_%d.json" % OS.get_process_id()
-		SaveService.save(SaveService.load_progress(RegionDef.by_key("gloamfen").entry_fixture()), scratch)
+		SaveService.save(SaveService.load_progress("res://tests/fixtures/spire_entry.json" if place == "spire" else RegionDef.by_key(PLACES[place][0]).entry_fixture()), scratch)
 		arena.save_path = scratch
 	else:
 		arena.use_save = false
@@ -55,17 +61,22 @@ func _initialize() -> void:
 var entered := false
 
 
-## The sealed-room view (Blightroot Hollow): forced open by hand, stepped on the events' own clock.
+## The sealed-room view (Blightroot Hollow, or `place`): forced open by hand, stepped on the events' own clock.
 func _sealed(player: PlayerController) -> bool:
 	if not entered:
 		if frames < 3:
 			return false
-		arena.travel_to_region(player, RegionDef.by_key("gloamfen").id)
+		if place != "spire":
+			arena.travel_to_region(player, RegionDef.by_key(PLACES[place][0]).id)
+		if PLACES[place][1] != "":
+			arena.dungeon_key = PLACES[place][1]
+		if arena.dungeon == null or PLACES[place][1] != "":
+			arena.build_dungeon()
 		arena.enter_dungeon(player)
-		entered = arena.dungeon is BlightrootHollow
+		entered = arena.dungeon is DungeonBase
 		frames = 0
 		return time > 90.0
-	var d := arena.dungeon as BlightrootHollow
+	var d := arena.dungeon as DungeonBase
 	var room: Dictionary = d.events.sealed[0]
 	if frames >= 5:
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
@@ -131,12 +142,21 @@ func _sealed(player: PlayerController) -> bool:
 			for v in den.vents:
 				v.t = Tuning.DEN_VENT_REST
 			den.pool_t = Tuning.DEN_POOL_STEP
+			if den.beam != null:   # step 534: the Crucible's arc beam, caught mid-turn
+				den.beam.state = &"rest"
+				den.beam.t = Tuning.DEN_BEAM_REST
+				d.events.advance(0.01)
+				den.beam.t = Tuning.DEN_VENT_WARN
+			player.global_position = room.at.lerp(d.layout.center_v(room.mouth), 0.35) + Vector3(0, 0.1, 0)
+			player.snap_visual()
 		if frames < 100:
 			d.events.advance(0.02)
 			for v in den.vents:
 				if v.warn != null:
 					v.t = minf(v.t, Tuning.DEN_VENT_WARN * 0.6)
 			den.pool_t = minf(den.pool_t, Tuning.DEN_VENT_WARN * 0.5)
+			if den.beam != null:
+				den.beam.t = minf(den.beam.t, Tuning.DEN_BEAM_SWEEP * 0.35)
 	# Step 270: the sands' view: wading in the middle of the sand with the meter at about 0.7 and the
 	# vortex's red lip showing round the plinth.
 	if state == "sink" and room.has("sands") and frames > 40 and frames < 140:
@@ -150,10 +170,14 @@ func _sealed(player: PlayerController) -> bool:
 				cr[0].state = &"shaking"
 				cr[0].t = 0.2
 			var spot: Vector3 = room.sands.slabs[room.sands.slabs.size() - 1].at + Vector3(1.6, 0, 1.4)
+			if OS.get_cmdline_user_args().has("whirl"):   # step 534: from beside the plinth, over the whirl
+				spot = room.plinth_at.lerp(room.at, 0.45)
 			player.global_position = spot + Vector3(0, 0.1, 0)
 			player.snap_visual()
+		player.global_position = room.sands.slabs[0].at.lerp(room.plinth_at, 0.8) + Vector3(0, 0.1, 0) if OS.get_cmdline_user_args().has("whirl") else player.global_position
 		for hz in room.sands.hazards:
 			hz._sink[player.get_instance_id()] = 0.7
+			hz._animate_sand(0.05)
 	if sealed_kind == &"hoard" and room.has("hoard"):
 		_pose_hoard(d, room, player)
 	if frames == 140:
