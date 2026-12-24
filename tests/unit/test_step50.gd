@@ -45,7 +45,12 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"react_burst_shatter", "react_burst_conduct", "react_burst_blight", "react_burst_sunder", "react_burst_arc_bleed", "react_burst_overload",
 	# Step 492: what every region's puzzles share.
 	"valve_turn", "plate_step", "plate_solved", "plate_reset", "mirror_notch", "lens_hum", "peal_bell",
-	"peal_wrong", "lamp_catch", "slab_crack", "bulwark_clank", "vine_rot", "hook_throw", "hook_latch"]
+	"peal_wrong", "lamp_catch", "slab_crack", "bulwark_clank", "vine_rot", "hook_throw", "hook_latch",
+	# Step 493: Gloamfen: toads, leeches, eggs, roots, mud, the Rot Heart.
+	"toad_croak", "toad_flop", "toad_tongue", "leech_chitter", "leech_latch", "leech_drain", "leech_shake",
+	"egg_pulse", "egg_smash", "egg_hatch", "bog_drum", "spore_pod", "spore_drop", "mud_surge", "mud_surface",
+	"stalk_creep", "stalk_burst", "root_burst", "bulb_swell", "bulb_burst", "rot_burst", "sac_pop", "roots_creak",
+	"roots_snap", "stump_creak", "poison_spit", "toxic_bubble", "rot_tell", "rot_lash", "heart_open", "heart_rise"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:

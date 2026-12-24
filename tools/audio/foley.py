@@ -185,6 +185,12 @@ PILOT += SPELLS
 PUZZLES = ["valve_turn", "plate_step", "plate_solved", "plate_reset", "mirror_notch", "lens_hum", "peal_bell", "peal_wrong", "lamp_catch",
            "slab_crack", "bulwark_clank", "vine_rot", "hook_throw", "hook_latch"]
 PILOT += PUZZLES
+# Gloamfen (step 493): toads, leeches, eggs, roots, mud, the Rot Heart.
+SWAMP = ["toad_croak", "toad_flop", "toad_tongue", "leech_chitter", "leech_latch", "leech_drain", "leech_shake", "egg_pulse", "egg_smash",
+         "egg_hatch", "bog_drum", "spore_pod", "spore_drop", "mud_surge", "mud_surface", "stalk_creep", "stalk_burst", "root_burst",
+         "bulb_swell", "bulb_burst", "rot_burst", "sac_pop", "roots_creak", "roots_snap", "stump_creak", "poison_spit", "toxic_bubble",
+         "rot_tell", "rot_lash", "heart_open", "heart_rise"]
+PILOT += SWAMP
 WAITING = ()
 
 
@@ -229,6 +235,12 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "valve_turn": -12.5, "plate_step": -13.0, "plate_solved": -10.5, "plate_reset": -11.5, "mirror_notch": -13.0, "lens_hum": -12.5,
          "peal_bell": -12.0, "peal_wrong": -11.0, "lamp_catch": -13.0, "slab_crack": -10.5, "bulwark_clank": -10.0, "vine_rot": -12.5,
          "hook_throw": -11.0, "hook_latch": -10.5,
+         "toad_croak": -11.0, "toad_flop": -10.5, "toad_tongue": -10.5, "leech_chitter": -12.5, "leech_latch": -11.5, "leech_drain": -13.0,
+         "leech_shake": -12.0, "egg_pulse": -15.0, "egg_smash": -11.5, "egg_hatch": -11.5, "bog_drum": -11.0, "spore_pod": -12.0,
+         "spore_drop": -13.0, "mud_surge": -12.0, "mud_surface": -11.5, "stalk_creep": -13.0, "stalk_burst": -10.0, "root_burst": -10.0,
+         "bulb_swell": -13.0, "bulb_burst": -10.5, "rot_burst": -10.5, "sac_pop": -11.0, "roots_creak": -12.5, "roots_snap": -10.5,
+         "stump_creak": -13.0, "poison_spit": -11.5, "toxic_bubble": -13.0, "rot_tell": -12.0, "rot_lash": -10.5, "heart_open": -10.5,
+         "heart_rise": -11.5,
          "whoosh": -12.0, "whoosh_heavy": -12.0,
          "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
@@ -237,7 +249,7 @@ def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
     j = F.jit(rng)
-    add, n = F.add, int((4.0 if name == "peal_bell" else 2.2 if name in PUZZLES + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
+    add, n = F.add, int((4.0 if name == "peal_bell" else 3.0 if name == "heart_rise" else 2.2 if name in PUZZLES + SWAMP + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
     o = np.zeros(n)
 
     def lay(ev, gain, at=0.0, **k):
@@ -250,6 +262,8 @@ def combat(F, rng, name, variant):
         return signals(F, rng, name, o, j, add, lay)
     if name in SIEGE:
         return siege(F, rng, name, o, j, add, lay)
+    if name in SWAMP:
+        return swamp(F, rng, name, o, j, add, lay)
     if name in PUZZLES:
         return puzzle(F, rng, name, o, j, add, lay)
     if name in SPELLS:
@@ -1186,6 +1200,278 @@ def spell(F, rng, name, o, j, add, lay):
     else:
         raise KeyError(name)
     return glue(snap(fade(o), 0.6), 1.6)
+
+
+def swamp(F, rng, name, o, j, add, lay):
+    """Gloamfen: toads, leeches, eggs, roots, mud and the Rot Heart (step 493). A big toad is a pulsed voice at 200-400 Hz with a second band
+    at 1-2 kHz; a mud bubble is a skin snapping over a hollow that rings; the wood and the wet are recordings."""
+    n = len(o)
+    pink = lambda m: F.pink(rng, m)
+    late = lambda ms=9: rng.uniform(0, ms / 1000)
+    fade = lambda x: x * np.clip(np.linspace(2.5, 0, n), 0, 1)
+    lean = lambda x, g: x - g * F.lp(x, 150, 2)
+    wood = lambda: pool("wood_cracking", "wood_breaking", "wood_hit_02", "wood_hit_03")
+
+    def goo(at, g, pitch=0.8, length=0.3, tau=0.09, hp=130):
+        lay(pool("wet_squish/", "wet_towel/", dur=(0.08, 1), top=16), g, at, pitch=pitch, hp=hp, length=length, tau=tau)
+
+    def gore(at, g, pitch=0.9, hp=250):
+        lay(pool("splatter/", "wet_squish/", dur=(0.05, 1), top=14), g, at, pitch=pitch, hp=hp, length=0.25, tau=0.07)
+
+    def plop(at, f, g):
+        m = int(0.16 * SR)
+        t = F.tt(m)
+        ph = 2 * np.pi * np.cumsum(f * (1 + 0.7 * t / 0.16)) / SR
+        y = np.sin(ph) * np.exp(-t / 0.028) * np.clip(t / 0.003, 0, 1)
+        y[:96] += 0.35 * F.hp(F.white(rng, m), 1500, 1)[:96]
+        add(o, y, at, g)
+
+    def bubbling(t0, t1, count, f0, f1, g):
+        for k in np.sort(rng.uniform(0, 1, count)):
+            plop(t0 + k * (t1 - t0), rng.uniform(f0, f1) * (0.8 + 0.5 * k), g * rng.uniform(0.4, 1))
+
+    def croak(at, length, f, rate, g, gulp=True):
+        """Pulses of a buzzy voice through a throat sac; the rate falls as the breath runs out."""
+        m = int(length * SR)
+        t = F.tt(m)
+        k = t / length
+        ph = 2 * np.pi * np.cumsum(f * (1 + 0.12 * np.sin(np.pi * k))) / SR
+        v = sum(np.sin(h * ph) / h ** 0.8 for h in range(1, max(3, int(3500 / f)))) + 0.4 * pink(m)
+        beat = 2 * np.pi * np.cumsum(rate * (1.15 - 0.35 * k)) / SR
+        v = v * (0.12 + np.clip(np.cos(beat), 0, 1) ** 1.5) * np.sin(np.pi * k ** 0.7) ** 0.6
+        y = F.peak(v, 330 * rng.uniform(0.92, 1.08), 9) + 0.55 * F.peak(v, 1350 * rng.uniform(0.92, 1.08), 9)
+        add(o, F.norm(F.hp(y, 110, 2)), at, g)
+        if gulp:
+            plop(at + length * 0.93, 190, g * 0.6)
+
+    def rush(at, length, f0, f1, g, attack=0.02, tau=0.12, q=0.9, kind="band"):
+        m = int(length * SR)
+        add(o, F.norm(F.svf(pink(m), np.geomspace(f0, f1, m), q, kind) * F.env(m, attack, tau)), at, g)
+
+    def creak(at, g, pitch=0.6, length=0.35, tau=0.14):
+        lay(pool("Longbow Draw", "Recurve Draw", dur=(0.15, 0.8)), g, at, pitch=pitch, hp=130, length=length, tau=tau)
+
+    def cracks(count, t0, t1, g, pitch=0.7):
+        for _ in range(count):
+            lay(wood(), g * rng.uniform(0.5, 1), rng.uniform(t0, t1), pitch=j(pitch, 0.2), hp=200, length=0.2, tau=0.05)
+
+    def clods(t0, length, g, count=30):
+        add(o, F.particles(rng, n, t0, length, count, 250, 2200, 0.0015, 0.006, front=1.3), 0.0, g)
+        for _ in range(3):
+            lay(pool("wood_hit_0", "wet_towel/", dur=(0.05, 1)), g * 0.6, t0 + rng.uniform(0.05, length), pitch=0.6, hp=120, lp=1800, tau=0.04)
+
+    def squeak(at, f0, f1, length, g):
+        m = int(length * SR)
+        add(o, F.tone(m, [(0, f0), (length, f1)], (1, 0.35, 0.15), 0.02, 40) * F.env(m, 0.006, length * 0.4), at, g)
+
+    def heave(at, g, tau=0.1, pitch=0.6):
+        lay(pool("cannon_02", "bang_08", "wood_slam"), g, at, pitch=pitch, hp=80, lp=3000, length=0.5, tau=tau)
+
+    def swell(length, f0, f1, g, harm=(0.6, 1, 0.5, 0.3, 0.15), power=1.4):
+        m = int(length * SR)
+        k = np.linspace(0, 1, m)
+        add(o, F.norm(F.tone(m, [(0, f0), (length, f1)], harm, 0.03, 7)) * k ** power * np.clip((1 - k) / 0.08, 0, 1), 0.0, g)
+
+    drive, snappy = 1.6, 0.4
+    if name == "toad_croak":
+        croak(late(10), j(0.62, 0.1), j(98, 0.05), j(24, 0.12), 1.0)
+        goo(0.0, 0.2, 0.7)
+    elif name == "toad_flop":
+        lay(pool("wet_towel/", dur=(0.2, 1)), 1.0, late(6), pitch=0.68, hp=90, length=0.6, tau=0.13)
+        lay(pool("punches/", lo=(0.3, 0.95)), 0.6, late(4), pitch=0.65, hp=80, tau=0.1)
+        gore(0.03, 0.5, 0.7)
+        clods(0.08, 0.45, 0.3, 24)
+        bubbling(0.25, 0.6, 3, 200, 420, 0.3)
+    elif name == "toad_tongue":
+        lay(pool("Dagger Swing", "Sabre Swing"), 0.8, late(4), pitch=1.3, hp=450, length=0.2, tau=0.05)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, 0.05 + late(6), pitch=1.45, hp=350, length=0.2, tau=0.04)
+        goo(0.12, 0.6, 1.1, 0.35, 0.12, 250)
+        rush(0.14, 0.3, 700, 1900, 0.4, 0.06, 0.12, 2.0)
+    elif name == "leech_chitter":
+        for i in range(int(rng.integers(3, 5))):
+            at = late(6) + i * j(0.05, 0.2)
+            lay(pool("wet_squish/", "splatter/", dur=(0.03, 1), top=14), 0.6, at, pitch=1.7, hp=900, length=0.05, tau=0.012)
+            squeak(at, j(1500, 0.12), j(2100, 0.12), 0.05, 0.35)
+        snappy = 0.0
+    elif name == "leech_latch":
+        rush(0.0, 0.14, 500, 1700, 0.6, 0.09, 0.05, 1.6)
+        goo(0.02, 0.6, 1.2, 0.2, 0.06, 250)
+        gore(0.1 + late(8), 1.0, 0.95)
+        lay(pool("punches/", lo=(0.3, 0.9)), 0.4, 0.1, pitch=0.9, hp=120, tau=0.05)
+    elif name == "leech_drain":
+        goo(late(10), 0.8, j(1.15, 0.12), 0.25, 0.08, 300)
+        rush(0.0, 0.26, 420, 1300, 0.55, 0.08, 0.1, 2.2)
+        bubbling(0.04, 0.24, 4, 420, 900, 0.4)
+        snappy = 0.1
+    elif name == "leech_shake":
+        plop(late(6), j(520, 0.1), 0.8)
+        squeak(0.01, 900, 1700, 0.09, 0.3)
+        gore(0.06 + late(10), 0.6, 1.2, 400)
+    elif name == "egg_pulse":
+        for i in range(2):
+            lay(pool("wet_towel/", "punches/", dur=(0.1, 1), lo=(0.2, 0.95)), 0.7 - 0.2 * i, 0.02 + i * j(0.19, 0.06), pitch=0.62, hp=90, lp=1500, tau=0.07)
+            goo(0.04 + i * 0.19, 0.4, 0.7, 0.2, 0.06)
+        m = int(0.5 * SR)
+        add(o, F.tone(m, [(0, 220), (0.5, 247)], (1, 0.6, 0.3), 0.03, 17) * np.sin(np.pi * np.linspace(0, 1, m)) ** 2, 0.05, 0.25)
+        snappy = 0.0
+    elif name == "egg_smash":
+        lay(wood(), 0.6, late(4), pitch=1.2, hp=500, length=0.12, tau=0.025)
+        gore(0.005, 1.0, 0.9)
+        goo(0.02, 0.7, 0.85)
+        add(o, F.droplets(rng, n, 0.12, 0.4, 7), 0.0, 0.25)
+    elif name == "egg_hatch":
+        cracks(int(rng.integers(4, 6)), 0.0, 0.3, 0.6, 1.2)
+        for i in range(3):
+            goo(0.12 + 0.16 * i + late(30), 0.6, j(1.0, 0.15), 0.22, 0.07, 200)
+            squeak(0.25 + 0.14 * i + late(40), j(1300, 0.15), j(1900, 0.15), 0.08, 0.22)
+        gore(0.3, 0.6, 0.9)
+    elif name == "bog_drum":
+        for i, (at, g) in enumerate(((late(4), 1.0), (j(0.27, 0.05), 0.65))):
+            lay(pool("wood_slam_04", "wood_hit_09", "wood_hammer", "wood_hit_05"), g, at, pitch=0.55 - 0.05 * i, hp=75, length=0.5, tau=0.12)
+            add(o, F.modal(rng, n, j(118 - 8 * i, 0.03), (1, 1.59, 2.14, 2.65, 3.2), (0.16, 0.12, 0.08, 0.05, 0.04), (0.8, 0.7, 0.45, 0.3, 0.2)), at, 0.7 * g)
+            lay(pool("wet_towel/", dur=(0.2, 1)), 0.5 * g, at, pitch=0.9, hp=200, tau=0.05)
+        goo(0.4, 0.3, 0.65)
+    elif name in ("spore_pod", "spore_drop"):
+        pod = name == "spore_pod"
+        if pod:
+            lay(wood(), 0.6, late(4), pitch=0.8, hp=250, length=0.15, tau=0.03)
+            gore(0.004, 1.0, 0.7)
+            lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, 0.0, pitch=0.8, hp=110, tau=0.08)
+        else:
+            lay(pool("Arrow Fletching"), 0.6, late(8), pitch=0.8, hp=350, length=0.25, tau=0.07)
+            lay(pool("wet_towel/", dur=(0.2, 1)), 0.4, 0.01, pitch=1.2, hp=300, tau=0.03)
+            squeak(0.08, 700, 380, 0.3, 0.18)
+        rush(0.01, 0.6, 2600, 900, 0.8, 0.015, 0.13, 0.8)
+        add(o, F.particles(rng, n, 0.05, 0.45, 26, 2500, 7000, 0.0006, 0.002, front=1.5), 0.0, 0.14)
+        snappy = 0.4 if pod else 0.0
+    elif name == "mud_surge":
+        rush(0.0, 1.1, 260, 650, 0.6, 0.35, 0.35, 0.8, "low")
+        bubbling(0.05, 0.95, 13, 130, 420, 0.6)
+        for i in range(4):
+            goo(0.1 + 0.2 * i + late(60), 0.5, 0.6 + 0.05 * i, 0.4, 0.13)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, j(1.0, 0.06), pitch=0.55, hp=80, length=0.7, tau=0.14)
+        heave(1.0, 0.4)
+    elif name == "mud_surface":
+        lay(pool("wet_towel/", dur=(0.2, 1)), 1.0, late(6), pitch=0.75, hp=100, length=0.5, tau=0.11)
+        goo(0.04, 0.8, 0.85, 0.4, 0.13)
+        gore(0.02, 0.5, 0.75)
+        rush(0.02, 0.35, 350, 1100, 0.4, 0.08, 0.12, 1.4)
+        clods(0.15, 0.45, 0.35)
+    elif name == "stalk_creep":
+        rush(0.0, 1.25, 180, 420, 0.6, 0.6, 0.5, 0.8, "low")
+        for i in range(4):
+            creak(0.05 + 0.26 * i * j(1, 0.15), 0.4 + 0.12 * i, 0.5 + 0.05 * i)
+        for i in range(8):
+            t = (i / 8) ** 0.7
+            lay(wood(), 0.2 + 0.4 * t, 0.1 + t + late(40), pitch=j(0.75, 0.2), hp=250, length=0.12, tau=0.03)
+        add(o, F.particles(rng, n, 0.2, 1.0, 60, 500, 3000, 0.0008, 0.003, front=0.6), 0.0, 0.25)
+    elif name == "stalk_burst":
+        # Quick and dry: a run of splinters, tearing soil.
+        lay(wood(), 1.0, late(5), pitch=1.0, hp=300, length=0.2, tau=0.05)
+        for i in range(8):
+            lay(wood(), 0.75 - 0.05 * i, 0.02 + i * j(0.032, 0.3), pitch=j(1.0 + 0.05 * i, 0.15), hp=400, length=0.12, tau=0.03)
+        heave(0.0, 0.5, 0.07, 0.8)
+        rush(0.0, 0.5, 900, 3200, 0.5, 0.05, 0.12, 0.9)
+        clods(0.15, 0.4, 0.35, 40)
+        snappy = 0.6
+    elif name == "root_burst":
+        # Slow and thick: the ground lifts, big wood groans apart.
+        heave(late(4), 1.0, 0.15, 0.55)
+        lay(pool("wood_breaking", "wood_slam_0"), 1.0, late(6), pitch=0.5, hp=95, length=0.6, tau=0.14)
+        creak(0.03, 0.7, 0.42, 0.5, 0.18)
+        for i in range(4):
+            lay(wood(), 0.55 - 0.07 * i, 0.03 + i * j(0.09, 0.3), pitch=j(0.55, 0.12), hp=160, length=0.25, tau=0.06)
+        clods(0.15, 0.7, 0.45, 40)
+        snappy = 0.5
+    elif name == "bulb_swell":
+        swell(0.95, 130, 300, 0.4)
+        for i in range(4):
+            creak(0.02 + 0.2 * i, 0.3 + 0.13 * i, 0.7 + 0.12 * i, 0.25, 0.1)
+        bubbling(0.1, 0.9, 9, 260, 700, 0.35)
+        goo(0.3, 0.4, 0.8)
+        goo(0.65, 0.55, 1.0)
+        snappy = 0.0
+    elif name in ("bulb_burst", "rot_burst", "sac_pop"):
+        size = {"bulb_burst": 0.8, "rot_burst": 0.68, "sac_pop": 1.15}[name]
+        lay(wood(), 0.5, late(4), pitch=size * 1.1, hp=300, length=0.12, tau=0.03)
+        gore(0.0, 1.0, size)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.8, 0.004, pitch=size, hp=100, tau=0.08)
+        if name != "sac_pop":
+            heave(0.0, 0.7, 0.1, 0.75)
+            rush(0.02, 0.8, 2200, 600, 0.6, 0.02, 0.18, 0.8)
+            bubbling(0.12, 0.65, 7, 250, 700, 0.35)
+        else:
+            plop(0.0, j(380, 0.1), 0.6)
+        add(o, F.droplets(rng, n, 0.1, 0.4, 8), 0.0, 0.25)
+        snappy = 0.6
+    elif name == "roots_creak":
+        for i in range(3):
+            creak(late(15) + 0.24 * i * j(1, 0.15), 0.8, j(0.52 + 0.08 * i, 0.06), 0.42, 0.17)
+        cracks(4, 0.1, 0.75, 0.4, 0.75)
+        rush(0.0, 0.9, 200, 420, 0.3, 0.3, 0.3, 0.9, "low")
+        snappy = 0.0
+    elif name == "roots_snap":
+        lay(pool("wood_slam", "wood_breaking"), 1.0, late(4), pitch=0.75, hp=130, length=0.35, tau=0.07)
+        lay(pool("wood_hit_08", "wood_hit_07", "wood_hammer"), 1.0, late(4), pitch=0.75, hp=110, tau=0.07)
+        lay(wood(), 0.8, late(6), pitch=0.9, hp=350, length=0.2, tau=0.035)
+        cracks(3, 0.05, 0.25, 0.4, 0.8)
+        add(o, F.particles(rng, n, 0.04, 0.3, 26, 800, 4000, 0.0008, 0.003, front=1.4), 0.0, 0.25)
+        snappy = 0.6
+    elif name == "stump_creak":
+        for i in range(2):
+            creak(late(20) + 0.3 * i, 0.9, 0.45 + 0.1 * i, 0.5, 0.2)
+        lay(pool("wood_hit_08", "wood_hit_07", "wood_close"), 0.7, j(0.52, 0.06), pitch=0.6, hp=100, tau=0.07)
+        goo(0.58, 0.5, 0.7)
+        snappy = 0.1
+    elif name == "poison_spit":
+        croak(late(6), 0.13, 150, 38, 0.6, False)
+        goo(0.05, 0.9, 0.95, 0.3, 0.09, 200)
+        rush(0.09, 0.45, 1600, 700, 0.7, 0.02, 0.14, 1.0)
+        gore(0.12, 0.6, 0.9)
+        add(o, F.particles(rng, n, 0.35, 0.4, 40, 2500, 7000, 0.0005, 0.002, front=1.3), 0.0, 0.18)
+    elif name == "toxic_bubble":
+        bubbling(late(10), 0.6, 11, 170, 560, 0.9)
+        goo(0.05, 0.4, 0.7, 0.4, 0.14)
+        goo(0.35, 0.35, 0.85, 0.3, 0.1)
+        snappy = 0.1
+    elif name == "rot_tell":
+        swell(0.95, 98, 196, 0.8)
+        rush(0.0, 0.95, 350, 1500, 0.6, 0.7, 0.4, 1.3)
+        for i in range(3):
+            goo(0.1 + 0.27 * i, 0.3 + 0.12 * i, 0.6 + 0.12 * i)
+        creak(0.4, 0.4, 0.5)
+        snappy = 0.0
+    elif name == "rot_lash":
+        lay(pool("Sabre Swing", "Katana Swing", "Axe Swing"), 0.9, late(5), pitch=0.85, hp=220, length=0.28, tau=0.08)
+        rush(0.0, 0.25, 600, 2200, 0.5, 0.08, 0.06, 1.2)
+        lay(wood(), 1.2, 0.16 + late(8), pitch=0.8, hp=250, length=0.25, tau=0.05)
+        lay(pool("wood_slam_0"), 0.8, 0.16, pitch=0.7, hp=120, tau=0.07)
+        clods(0.2, 0.3, 0.25, 18)
+    elif name == "heart_open":
+        # Laid bare: hide tears, a long breath falls out of it, and one clear note says strike now.
+        gore(late(6), 0.8, 0.7, 160)
+        goo(0.03, 0.8, 0.6, 0.5, 0.18)
+        creak(0.02, 0.5, 0.5)
+        m = int(0.8 * SR)
+        add(o, F.norm(F.tone(m, [(0, 220), (0.8, 110)], (0.6, 1, 0.6, 0.35, 0.2), 0.04, 9)) * F.env(m, 0.05, 0.28), 0.03, 0.5)
+        rush(0.05, 0.9, 1300, 350, 0.6, 0.06, 0.25, 0.9)
+        add(o, F.glass(rng, n, 1174.66, 0.45, 0.8), 0.3, 0.4)
+        add(o, F.glass(rng, n, 1760.0, 0.35, 0.6), 0.33, 0.2)
+        snappy, drive = 0.2, 1.3
+    elif name == "heart_rise":
+        rush(0.0, 2.0, 170, 520, 0.7, 1.3, 0.5, 0.8, "low")
+        for i in range(7):
+            t = i / 7
+            creak(0.1 + 1.4 * t + late(60), 0.25 + 0.4 * t, 0.42 + 0.03 * i, 0.5, 0.2)
+        cracks(8, 0.5, 1.7, 0.5, 0.65)
+        add(o, F.particles(rng, n, 0.2, 1.7, 90, 300, 2500, 0.001, 0.005, front=0.6), 0.0, 0.3)
+        heave(1.72, 1.0, 0.16, 0.6)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, 1.72, pitch=0.55, hp=90, length=0.7, tau=0.14)
+        clods(1.8, 0.5, 0.35)
+    else:
+        raise KeyError(name)
+    x = lean(fade(o), 0.5)
+    return glue(snap(x, snappy) if snappy else x, drive)
 
 
 def puzzle(F, rng, name, o, j, add, lay):
