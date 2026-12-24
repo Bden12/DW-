@@ -46,6 +46,22 @@ static func gain_per_hit(is_specialty: bool, player_level: int, enemy_level: int
 	return g
 
 
+## Seconds per hit on one target over a full combo: the finisher's longer pause, the weight's speed bonus,
+## and every pellet of a shot as a hit. Base speed only, so attack speed from gear and chips still pays.
+static func seconds_per_hit(w: WeaponDef) -> float:
+	var swings := float(w.combo.size())
+	if not w.ranged:
+		swings += 0.6   # PlayerController.swing: the finisher takes x1.6
+	var hits := w.combo.size() * maxi(w.pellets, 1)
+	return w.swing_time * swings / hits / (1.0 + Tuning.archetype_spd(w.family))
+
+
+## Step 501: what a hit with this weapon is worth in tech, next to a Longblade's (1.0).
+static func speed_factor(w: WeaponDef) -> float:
+	return clampf(seconds_per_hit(w) / seconds_per_hit(SliceContent.weapon("Longblade")),
+		Tuning.TECH_SPEED_MIN, Tuning.TECH_SPEED_MAX)
+
+
 ## Highest tech among the weapon types (Cast excluded).
 func best_tech() -> float:
 	return values[dominant_type()]
@@ -76,10 +92,11 @@ static func mode_mult(mode: Enums.Mode) -> float:
 
 
 ## Registers one hit with a weapon type. Returns the tech gained. `late_cap` holds the TECH_LATE_BANDS bonus down (Bell Shards).
+## `speed` is the weapon's speed_factor; Cast and Bell Shards leave it at 1.0.
 func add_hit(type: Enums.WeaponType, is_specialty: bool, player_level: int, enemy_level: int, blocked: bool = false,
-		mode: Enums.Mode = Enums.Mode.NORMAL, late_cap: float = INF) -> float:
+		mode: Enums.Mode = Enums.Mode.NORMAL, late_cap: float = INF, speed: float = 1.0) -> float:
 	var before: float = values[type]
-	var gain := gain_per_hit(is_specialty, player_level, enemy_level, blocked, before) * catchup_mult(type) * minf(late_mult(type, enemy_level), late_cap) * mode_mult(mode)
+	var gain := gain_per_hit(is_specialty, player_level, enemy_level, blocked, before) * catchup_mult(type) * minf(late_mult(type, enemy_level), late_cap) * mode_mult(mode) * speed
 	values[type] = minf(before + gain, Tuning.TECH_CAP)
 	return values[type] - before
 

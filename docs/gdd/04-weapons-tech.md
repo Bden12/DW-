@@ -119,13 +119,17 @@ All seven grades exist for every family. Where they come from (as built):
 
 ## Gaining tech
 ```
-tech_gain_per_hit = 0.24 × curve_factor × specialty_mult × level_factor × enemy_level_factor × late_mult
+tech_gain_per_hit = 0.24 × curve_factor × specialty_mult × level_factor × enemy_level_factor × late_mult × speed_factor
 curve_factor      = (1 + current_tech / 400) ^ −1.2     # the higher your tech, the smaller each gain
 specialty_mult    = 2.0 if the weapon's family is in your form's group (GDD 02 Weapon groups), else 1.0
 level_factor      = 1.0 (Lv 1–20), 0.66 (Lv 21–40), 0.40 (Lv 41–60), 0.25 (Lv 61+)
 enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
 late_mult         = while this weapon type is under 800 tech: 1.65 if the enemy is over Lv 40, 4.0 if over Lv 53, else 1.0
+speed_factor      = clamp(seconds_per_hit(weapon) / seconds_per_hit(Longblade), 0.5, 1.5)
 ```
+**Weapon speed** (step 501, playtest 5): a second of swinging earns about the same tech with every family. `seconds_per_hit` is the family's swing time over a full combo (the finisher
+x1.6), divided by the hits (each pellet of a shot counts) and by the weight's speed bonus; attack speed from gear and chips is left out, so it still pays. Longblade 1.0, Twinblades about 0.55;
+Talons, Scattergun and Burner are held at 0.5. Slow weapons stop at 1.5, as they often hit several enemies at once. Cast and Bell Shards are not scaled. Tech already earned stays.
 **Bell Shards** (step 427): a Knellborn (GDD 18) drops one or more. Picked up, a shard rings in the weapon you hold: its type gains the tech of `KB_SHARD_HITS` (200) blows on the boss that
 dropped it, by the same curve, mode and level rules as real blows (its `late_mult` stops at 1.65, step 487). So you choose the weapon type by what you hold when you walk over it.
 

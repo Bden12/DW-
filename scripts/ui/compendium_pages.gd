@@ -482,7 +482,8 @@ static func gear_entries(c: Dictionary) -> Array:
 	out.append(_chest_entry(c))
 	# Tech.
 	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
-	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level × mode" % B.num(Tuning.TECH_PER_HIT))
+	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level × mode × weapon speed" % B.num(Tuning.TECH_PER_HIT))
+	tb += B.p("Weapon speed evens out the pace: a second of swinging earns about the same with any weapon. A Longblade hit is x1, a quicker weapon earns less per hit and a slower one more, from %s to %s. Spells and Bell Shards are not changed." % [B.mult(Tuning.TECH_SPEED_MIN), B.mult(Tuning.TECH_SPEED_MAX)])
 	tb += B.table(["Tech", "Curve", "Hit bonus"], [0, 150, 400, 800, 1300, 1900, 2600].map(func(t): return [str(t), B.mult(TechProgress.curve_factor(t)), B.mult(DamageCalc.tech_mult(t))]))
 	tb += B.table(["Factor", "Value"], [
 		["Weapon your form specialises in", B.mult(Tuning.SPECIALTY_MULT)],
