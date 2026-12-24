@@ -8,8 +8,14 @@ extends SceneTree
 ##       save=<path to a save> at=skyreach   (adds that save as a row at that stage, tier "save")
 ##       (always ends with BOSSES: nonstop seconds to kill every boss on every mode, thin / expected / strong)
 ##       csv=<out.csv>   write=fixtures     (writes tests/fixtures/<region>_entry.json from the expected tier)]
+##       neutral       (enemies without resistances: compare kinds with this on, each carries its own element chip)
 ##       stage=<key>   (that stage alone, a few seconds; no BOSSES page)   weapon=<family>  (every kit holds this one, e.g. Staff; spaces as _)
 ##   ... -- spells [form=pyrefang tier=expected casttech=1.0]   the SPELLS page instead: weapon against spells, stage by stage (see _spells)
+##
+##   ... -- armor [stage=hard tier=expected form=pyrefang kind=crit play=swing|charge|mix hp=0.35 boss weapon=Rifle only=Siege,Bloodrust]   the ARMOR page (step 519): one kit, with
+##       each armor perk in turn (and the stacks in STACKS), against the same enemy. hp= holds the player at that share of HP (Red Line);
+##       `boss` gives the training enemy a boss's rank (Breaker, Overheat). play=mix: every fourth blow is a charged one.
+##       A hit looks at every enemy, so many fights in one world are slow: run it as `part=1/3` ... `part=3/3` side by side (about 80 s).
 ##
 ## Columns: dps = damage a second after the enemy's defence; regular / elite / boss = seconds to kill the stage's middle
 ## regular, an Elite of it, and the region's boss (nonstop hitting: a person takes longer); blows = plain blows of the
@@ -34,6 +40,10 @@ var line := &"pyrefang"
 var kind := &"crit"
 var play := "swing"
 var cells: Array = []
+var armor := false      # the ARMOR page
+var hp_at := 1.0
+var neutral := false
+var as_boss := false
 var spells := false     # the SPELLS page
 var cast_tech := 1.0    # SPELLS: Cast tech as a share of the kit's weapon tech (a guess until row F0 measures a real caster)
 
@@ -66,6 +76,10 @@ func _go() -> void:
 		return
 	spells = "spells" in opt
 	cast_tech = float(opt.get("casttech", "1.0"))
+	armor = "armor" in opt
+	hp_at = float(opt.get("hp", "1.0"))
+	as_boss = "boss" in opt
+	neutral = "neutral" in opt
 	seed(369)
 	# Timers land most hits, and they run after _process; a tween runs after them. Without it a freeze slips into the next tick and shifts
 	# every other fight's rhythm (the `both` column moved by a third).
@@ -78,7 +92,10 @@ func _go() -> void:
 	shape.shape = WorldBoundaryShape3D.new()
 	floor_body.add_child(shape)
 	world.add_child(floor_body)
-	for s in BuildStages.STAGES:
+	if armor:
+		_add_armor(world, BuildStages.stage(StringName(opt.get("stage", "hard"))), StringName(opt.get("tier", "expected")), opt.get("part", "1/1"),
+			opt.get("only", ""))
+	for s in BuildStages.STAGES if not armor else []:
 		if opt.get("stage", String(s.key)) != String(s.key):
 			continue
 		if spells:
@@ -108,7 +125,7 @@ func _go() -> void:
 			var pc: PlayerController = c.pc
 			pc.global_position = c.at
 			pc.look_at(c.enemy.global_position, Vector3.UP)
-			pc.hp = pc.max_hp
+			pc.hp = pc.max_hp * hp_at
 			c.hold -= step
 			if c.how == "free":
 				pc.caster.mp = pc.caster.max_mp
@@ -116,12 +133,24 @@ func _go() -> void:
 				continue
 			if not c.how in ["swing", "own"] and not c.held and (c.how != "swing5" or t >= c.casts * 5.0) and _cast(c, t) or c.how in ["cast", "free"]:
 				continue
+			if play == "mix":   # two swings, then a held one
+				c.swings = (int(c.get("swings", 0)) + 1) % 4
+				if c.swings == 0:
+					pc.charge_attack()
+				else:
+					pc.attack_once()
+					c.hold = pc.charge_needed() if c.swings == 3 else 0.0
+				continue
 			if play == "charge" and c.held:
 				pc.charge_attack()
 			else:
 				pc.attack_once()
 				c.hold = pc.charge_needed() if play == "charge" else 0.0
 			c.held = not c.held
+	if armor:
+		_armor()
+		quit(0)
+		return
 	if spells:
 		_spells()
 		quit(0)
@@ -142,6 +171,8 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	var c := {"stage": s, "tier": tier, "p": p, "enemy": e, "elv": lv, "mid": mid, "hp": e.max_hp, "def": e.stats.spirit if p.equipment.weapon.weapon.uses_wisdom() else e.stats.defense,
 		"blow": e.stats.strength * e.dmg_mult, "hold": 0.0, "held": false,
 		"how": "swing", "casts": 0, "dry": -1.0}
+	if neutral:
+		e.stats.resistances.fill(0.0)
 	e.max_hp = POOL
 	e.hp = POOL
 	var pc := PlayerController.new()
@@ -172,6 +203,68 @@ func _add_spells(world: Node3D, s: Dictionary, tier: StringName) -> void:
 		var c: Dictionary = cells[-1]
 		c.how = how
 		c.enemy.stats.resistances.fill(0.0)
+
+
+## Step 519: every armor perk alone on the same kit, and the stacks no single perk shows. [core family, perk], [board family, perk].
+const PLAIN := [["Bark Plate", &""], ["Bulwark Board", &""]]
+const STACKS := [
+	[["Cinder Coat", &"stoke"], ["Scout Board", &"slipstream"]],
+	[["Storm Harness", &"live_wire"], ["Scout Board", &"hit_and_run"]],
+	[["Storm Harness", &"overcharge"], ["Longsight Board", &"steady_hand"]],
+	[["Gloam Shroud", &"festering"], ["Catalyst Board", &"residue"]],
+	[["Gloam Shroud", &"harvest"], ["Catalyst Board", &"volatile"]],
+	[["Bloodrust Cage", &"blood_price"], ["Siege Board", &"breaker"]],
+	[["Bloodrust Cage", &"red_line"], ["Siege Board", &"breaker"]],
+]
+const SEEDS := 3   # fights a row: crits and procs are dice
+
+func _add_armor(world: Node3D, s: Dictionary, tier: StringName, part: String, only: String) -> void:
+	var sets: Array = []
+	for f in SliceContent.ARMOR_FAMILIES.filter(func(x): return not ArmorPool.ORIGINAL.has(x) or x == "Scout Board"):
+		var core := SliceContent.armor(f).slot == ArmorDef.Slot.CORE
+		sets.append([[f, &""], PLAIN[1]] if core else [PLAIN[0], [f, &""]])
+		for perk in ArmorPerks.pool(f):
+			if _shows(perk):
+				sets.append([[f, perk], PLAIN[1]] if core else [PLAIN[0], [f, perk]])
+	sets += STACKS
+	if only != "":
+		sets = sets.filter(func(x): return Array(only.split(",")).any(func(f): return String(x[0][0]).begins_with(f) or String(x[1][0]).begins_with(f)))
+	var of := part.split("/")
+	for set_ in [PLAIN] + range(sets.size()).filter(func(n): return n % int(of[1]) == int(of[0]) - 1).map(func(n): return sets[n]):
+		for i in SEEDS:
+			var p := BuildStages.make(s.key, tier, line, kind)
+			for a in set_:
+				BuildPresets.wear(p, a[0], a[1])
+			_add(world, s, tier, p)
+			var c: Dictionary = cells[-1]
+			c.pc.rng.seed = 369 + i
+			c.pc.build.rng.seed = 369 + i
+			c.set = set_
+			if as_boss:
+				c.enemy.boss_rank = "boss"
+
+
+## Whether a perk can do anything in these fights: one enemy, alone, that never dies or hits back, and nobody walks.
+static func _shows(perk: StringName) -> bool:
+	return ArmorPerks.rules(perk).any(func(r):
+		return not r.get("trigger", &"") in [BuildEvents.KILL, BuildEvents.DOT_KILL, BuildEvents.TAKEN, BuildEvents.DODGE, BuildEvents.RUN] \
+			and not r.get("mod", &"") in [BuildEvents.MOD_DODGE, BuildEvents.MOD_DMG_TAKEN, BuildEvents.MOD_BURST_RADIUS, BuildEvents.MOD_CHARGE_COST])
+
+
+## dps = damage a second. A perk that needs a kill, a hit taken, a dodge or a run is left out: it would read as its piece's stats alone.
+## % = of the first row. blows = plain blows survived.
+func _armor() -> void:
+	print("\nARMOR  %s line, %s kit, play=%s, HP held at %d%%%s, %d x %d s a row" % [line, kind, play, roundi(hp_at * 100), ", boss" if as_boss else "", SEEDS, int(SECS)])
+	var base := 0.0
+	for i in range(0, cells.size(), SEEDS):
+		var row := cells.slice(i, i + SEEDS)
+		var dps := row.map(func(c): return (POOL - c.enemy.hp) / SECS)
+		var mean: float = dps.reduce(func(a, b): return a + b) / SEEDS
+		base = mean if i == 0 else base
+		var pc: PlayerController = row[0].pc
+		var hurt := DamageCalc.physical(0.0, row[0].blow, 0.0, 1.0, pc.stats.defense, 0.0)
+		print("%-58s %7d  %4d%%  (%d-%d)  blows %5.1f" % [" + ".join(row[0].set.map(func(a): return a[0] + (": " + ArmorPerks.display_name(a[1]) if a[1] != &"" else ""))),
+			mean, roundi(mean / base * 100), roundi(dps.min() / base * 100), roundi(dps.max() / base * 100), pc.max_hp / hurt])
 
 
 ## Casts the form's strongest damage spell that is ready. False when there is none (`dry` = the first time MP was the reason).

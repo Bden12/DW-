@@ -2001,6 +2001,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_combo_idle = 0.0
 	_shots_fired += 1
 	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_next_shot(), "hit": false, "seen": {}}   # before the specials below change mult
+	build.fire(BuildEvents.ATTACK, {"charged": pull.charged})   # step 520: one a pull, so this very shot has the buff
 	var shot: String = moves().shot
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
 	var pellets := weapon.pellets

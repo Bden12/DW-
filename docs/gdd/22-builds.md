@@ -84,6 +84,8 @@ shrapnel) are not part of it.
 fired while aiming, wherever you look when it lands); a lens is not a gun. Modifier: `blast_width` (a share of a gun's blast radius, ring on the ground included, and of any `nova` marked `"blast": true`). Effects: `focus` (+v on
 your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `next_shot` (the next pull of the trigger within `secs` is a sure crit for all its pellets, then not for `cd` seconds;
 the pause starts when it is fired, and rounds already in the air don't use it up). A gate can ask for tech in any one of several types (`EvolutionRequirement.Kind.TECH_ANY`).
+**Guns fire `attack` (step 520, the owner's call).** One a pull of the trigger, hit or miss, charged or not. Until then only melee blows did, so the Handcannon's Quick Draw, the Rifle's Overwatch and Pyrefang's
+Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measured on a strong Hard-start Pyrefang that owns Apex Hunter: Handcannon +12%, Rifle +9%, Scattergun +10%, Launcher +14% damage.
 **"Charged" means that blow only (fixed in step 511).** Until then the mark stayed on after your first charged blow, so every piece that says "charged blows" worked on every blow.
 
 ### Statuses as currency
@@ -621,3 +623,42 @@ Delta weapon still drops on Hard), and ends Hard near 1,120 and Very Hard near 1
 
 **What it shows** (step 509's numbers): a charging Magmaul's strong tier is about 3x its thin one at Hard and Very Hard. The Leviathan at Hard start dies in about
 15-30 s of nonstop hits (expected and strong). Neither is tuned.
+
+## Armor builds (step 519, plan row CB6)
+What the six new families and 23 new perks (five on the Scout Board) do ([PLAN-armor-builds.md](../PLAN-armor-builds.md)). **The table:** `power_table.gd -- armor` swaps one armor piece at a time on the same Hard-start kit; three fights of 30 s a row,
+in shares of Bark Plate + Bulwark Board without perks. Rows wander by about 5%, up to 10% where charged blows are mixed in. "Blows" = plain blows survived.
+
+| Pair | Damage | Blows (Bark + Bulwark: 18.5) |
+|---|---|---|
+| Storm Harness: Live Wire + Scout: Hit and Run | 121% (one enemy, so the arcs don't count) | 11.8 |
+| Storm Harness: Overcharge + Longsight: Steady Hand | 125% | 11.8 |
+| Bloodrust Cage + Siege Board, plain swings | 122% | 11.9 |
+| Gloam Shroud: Harvest + Catalyst: Volatile | 106-110% (one enemy: no spreading, no bursts on others) | 12.8 |
+| Longsight Board alone, Rifle / Scattergun | 105% / 109%; Spotter +2 points on the Rifle | 15.8 |
+| *Already in the game:* Cinder Coat: Stoke + Scout: Slipstream | **151%**; magmaul at the settings below **141%** | 12.3 |
+| Magmaul, a boss, every 4th blow charged, held at 35% HP (Bark: 34.6 blows): Blood Price + Breaker | 152% | 23.8 |
+| the same with Red Line + Breaker | 158% | 23.8 |
+
+- **Nothing changed.** The new pairs pay a third of their toughness for 21-25% damage, and pass 150% only on charged blows against a boss. The old Cinder + Scout pair reads as high, but at its best: nothing hits back in the table, and Stoke is lost when you are hit.
+  `build_table.gd` flags no armor perk. Spotter reads dear there (+20%) and small in the fights (+2 points), so the two signals disagree.
+- **The stacks the plan asked about.** Red Line and Blood Price are both core perks, so only one is ever worn. Storm's crit chance reaches 51% at a strong Hard start and 54% on Nightmare with a Longblade (8% weapon, 29-32% gear, 14% tree
+  and perks); a Rapier adds 10 points. Tailwind and Afterimage are both Scout perks, one at a time; Pyrefang's dodge nodes with one keystone (35%) and a light weapon (15%) already reach `DODGE_CAP` (50%), so there their dodge adds nothing.
+  Festering with the Catalyst Board holds Poison about 9 s instead of 6, worth 1-3% on one enemy: you keep refreshing it anyway.
+- **A Ground chip is the best element on a single enemy**, +25% over Dark or Thunder on the same kit, because its Weaken meets any Exposed as Sunder (+30% taken). Not an armor matter and not changed; it lifts the executioner and tank presets.
+
+**The bots** (`balance_run --stage hard --spire --normal-only`, medians of two runs; single runs of one build differ by up to half, boss times by up to 13%):
+
+| Build | Whole run | Leviathan | Max HP |
+|---|---|---|---|
+| Pyrefang, no build / crit in plain defensive armor | 325 / 384 s | 32 / 31 s | 1693 / 1779 |
+| Pyrefang crit in Cinder: Stoke + Scout: Slipstream (today's best damage armor) | 265 s | 21.8 s | 1450 |
+| **Pyrefang storm** | 264 s | 18.4 s | 1397 |
+| **Pyrefang plague** | 346 s | 25.5 s | 1577 |
+| Magmaul, no build / crit in plain defensive armor | 424 / 322 s | 48.6 / 36.3 s | 2320 / 2111 |
+| Magmaul crit in Cinder + Scout | 310 s | 24.1 s | 1782 |
+| **Magmaul executioner** | 270 s | 20.7 s | 1889 |
+
+- **Like for like, the new builds are within 25%.** Against crit in today's best damage armor, storm runs as fast and kills the boss 16% faster, and executioner is 13-14% faster (its Ground chip helps). Against the crit *preset*, which wears
+  defensive armor, storm is 31% faster over a run and both are over 40% faster on the boss: that is what any damage armor does, old or new.
+- Plague is the slow one, within 10% of the crit preset but 30% behind crit in damage armor: Poison counts for little on enemies that die in a second. Watch it in play before touching it: the table has nothing against its perks.
+- The bot never guards or parries, and plays no guns: Longsight, Red Line and Static Skin are judged from the table only. These runs are from before spell damage changed in step 512.
