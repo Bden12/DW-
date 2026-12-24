@@ -37,7 +37,12 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"core_lash", "core_beam", "core_reboot", "core_surge", "core_cap",
 	# Step 489: the finishers.
 	"finish_quake", "finish_wave", "finish_spike", "finish_palm", "finish_ricochet", "finish_pierce", "finish_scatter",
-	"finish_cluster", "finish_afterburst", "finish_fire"]
+	"finish_cluster", "finish_afterburst", "finish_fire",
+	# Step 491: your spells, the ember trail and the element reactions.
+	"spell_bolt", "spell_flare", "spell_mend", "spell_guard", "spell_quick", "spell_snare", "spell_purge", "spell_frost",
+	"ember_lay", "ember_burn",
+	"react_shatter", "react_conduct", "react_blight", "react_sunder", "react_arc_bleed", "react_overload",
+	"react_burst_shatter", "react_burst_conduct", "react_burst_blight", "react_burst_sunder", "react_burst_arc_bleed", "react_burst_overload"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:

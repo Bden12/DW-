@@ -3,10 +3,11 @@
 Part of the `sfx-rework` skill; `SKILL.md` says when to read this.
 
 ## What's left
-The original backlog is done. 189 later sounds are still on a GDScript recipe (no `.ogg` in `assets/audio/sfx/`); the user is taking them in small
-batches, most heard first, each through a listening page (Dec 2026). Suggested order: your own spells and reactions (`spell_*`, `react_*`), shared
+The original backlog is done. 170 later sounds are still on a GDScript recipe (no `.ogg` in `assets/audio/sfx/`); the user is taking them in small
+batches, most heard first, each through a listening page (Dec 2026). Suggested order: shared
 puzzle sounds (`valve_turn`, `plate_*`, `bulwark_clank`, `slab_crack`), Gloamfen's toads and leeches, the bells and moons, then each boss's own.
 
+Done in step 491: your spells, the ember trail and the reactions (`foley.SPELLS`), all passed in round 1; three casts had been silent.
 Done in step 489: the finishers (`foley.FINISH`), all ten passed in round 1.
 
 Done in step 449: the sieges (`foley.SIEGE`: wards, chokes, fence, drop pods, Door Core), also not yet judged by ear. The Rotbloom's `rot_*`, `heart_*`, `sac_pop` and the shared `plinth_*`, `cache_grow` keep their recipes.

@@ -280,6 +280,10 @@ with synthesis for weight, air and magic.
   the quietest at -14.4 (nearly all sub) and the spear's needle the loudest at -5.4; now -8 and -10.5. `lean` takes most of what is under 170 Hz
   out of the big ones, so a small speaker still plays them; `late` lets a different layer speak first each time.
   Light debris outlasts the heavy blow ([CRI](https://blog.criware.com/?p=4957)); a ricochet whines because the bent round tumbles ([Wikipedia](https://en.wikipedia.org/wiki/Ricochet)).
+- **Your spells and the element reactions** (`foley.SPELLS`, step 491; all 22 rows "New is better" in round 1). The moment was missing before the
+  sound was: Ember Bolt, Flare Burst and Minor Mend had no cast sound at all, only a hit. A reaction plays two sounds in one instant, so they split
+  the work: `react_*` is the character, `react_burst_*` the weight. The old bursts had up to 94% of their energy under 150 Hz (conduct's was heard
+  at -22.5); the new ones have at most 28%.
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
@@ -422,6 +426,13 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `finish_cluster` | Launcher's bomblets | recordings (§1h): six to eight separate firework cracks, near and far |
 | `finish_afterburst` | Lobber's second burst | recordings (§1h): a breath in, a cannon and flare opening wide, glass and drops |
 | `finish_fire` | Burner's ground-fire pulses | recordings (§1h): a flare breathing up, then spitting |
+| `spell_bolt` / `spell_flare` | Ember Bolt / Flare Burst let go (`PlayerController.CAST_SOUND`, step 491) | recordings (§1h): a flare catching and a swing of air / a cannon and flare opening out, spitting |
+| `spell_mend` | Minor Mend heals | a breath in, three soft notes of the music's key, glass over them |
+| `spell_guard` / `spell_quick` | Guard Up / Quickstep | recordings: a plate set in place, a humming fifth / two light passes of air, the second faster |
+| `spell_snare` / `spell_purge` / `spell_frost` | Root Snare / Purge / Frost Breath | recordings: a knock, roots cracking up one by one / water flung off, two clear notes / a cold gusting breath, ice crackling |
+| `ember_lay` / `ember_burn` | Ember Trail laid, then biting an enemy | recordings: a small flare catching / dry spitting |
+| `react_<pair>` | two elements meet on an enemy: what met, above about 300 Hz | recordings: shatter ice cracking and steam / conduct a whip crack that jumps / blight slime, then flame / sunder plate struck and torn / arc_bleed a wet cut and current / overload a rising whine, then a crack |
+| `react_burst_<pair>` | the wave it throws, 45 ms behind (overload 120 ms) | recordings: ice and a cannon, pieces falling / current running out / a long whoomp and bubbles / timber and plate, bits dropping / three slashes / a cannon and flare |
 | `spore_hiss` | a spore trap stepped on | baked: a stuttering hiss through a rubbery cap gliding up, wet spits, a creak |
 | `spore_burst` | a spore trap bursting into its cloud | baked: a puffball "pmf" (1-3 caps), a dusty puff, the cloud swelling, dust settling |
 | `hush_heart` | the Hush closing on you in the Lantern Deep, faster and louder as it does (step 404) | two soft low beats, the second duller, no edge |
