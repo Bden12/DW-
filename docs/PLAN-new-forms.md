@@ -151,7 +151,7 @@ needs no code, only a test.
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | open |
 | F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |
 | SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | open |
-| SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | open |
+| SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |
 | SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | open |
 | SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | open |
 | SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | open |
