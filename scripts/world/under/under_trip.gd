@@ -198,7 +198,7 @@ static func shard(level: int) -> Dictionary:
 static func shard_tech(tech: TechProgress, type: Enums.WeaponType, specialist: bool, level: int, boss_level: int, mode: Enums.Mode) -> float:
 	var got := 0.0
 	for i in Tuning.KB_SHARD_HITS:
-		got += tech.add_hit(type, specialist, level, boss_level, false, mode, Tuning.TECH_LATE_BANDS[0][1])
+		got += tech.add_hit(type, specialist, level, boss_level, false, mode, Tuning.TECH_LATE_BANDS[0][1], 1.0, true)
 	return got
 
 

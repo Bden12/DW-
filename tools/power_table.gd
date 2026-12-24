@@ -9,7 +9,7 @@ extends SceneTree
 ##       (always ends with BOSSES: nonstop seconds to kill every boss on every mode, thin / expected / strong)
 ##       csv=<out.csv>   write=fixtures     (writes tests/fixtures/<region>_entry.json from the expected tier)]
 ##       neutral       (enemies without resistances: compare kinds with this on, each carries its own element chip)
-##       stage=<key>   (that stage alone, a few seconds; no BOSSES page)
+##       stage=<key>   (that stage alone, a few seconds; no BOSSES page)   weapon=<family>  (every kit holds this one, e.g. Staff; spaces as _)
 ##   ... -- spells [form=pyrefang tier=expected casttech=1.0]   the SPELLS page instead: weapon against spells, stage by stage (see _spells)
 ##
 ##   ... -- armor [stage=hard tier=expected form=pyrefang kind=crit play=swing|charge|mix hp=0.35 boss weapon=Rifle only=Siege,Bloodrust]   the ARMOR page (step 519): one kit, with
@@ -43,7 +43,6 @@ var cells: Array = []
 var armor := false      # the ARMOR page
 var hp_at := 1.0
 var neutral := false
-var weapon := ""
 var as_boss := false
 var spells := false     # the SPELLS page
 var cast_tech := 1.0    # SPELLS: Cast tech as a share of the kit's weapon tech (a guess until row F0 measures a real caster)
@@ -69,6 +68,7 @@ func _go() -> void:
 		opt[kv[0]] = kv[1] if kv.size() > 1 else ""
 	line = StringName(opt.get("form", "pyrefang"))
 	kind = StringName(opt.get("kind", "crit"))
+	BuildStages.weapon_instead = String(opt.get("weapon", "")).replace("_", " ")
 	play = opt.get("play", "charge" if line == &"magmaul" else "swing")
 	if opt.get("write", "") == "fixtures":
 		_write_fixtures()
@@ -80,7 +80,6 @@ func _go() -> void:
 	hp_at = float(opt.get("hp", "1.0"))
 	as_boss = "boss" in opt
 	neutral = "neutral" in opt
-	weapon = opt.get("weapon", "")
 	seed(369)
 	# Timers land most hits, and they run after _process; a tween runs after them. Without it a freeze slips into the next tick and shifts
 	# every other fight's rhythm (the `both` column moved by a third).
@@ -169,7 +168,7 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	var at := Vector3(60.0 * cells.size(), 0.0, 0.0)
 	e.global_position = at
 	e.set_physics_process(false)
-	var c := {"stage": s, "tier": tier, "p": p, "enemy": e, "elv": lv, "mid": mid, "hp": e.max_hp, "def": e.stats.defense,
+	var c := {"stage": s, "tier": tier, "p": p, "enemy": e, "elv": lv, "mid": mid, "hp": e.max_hp, "def": e.stats.spirit if p.equipment.weapon.weapon.uses_wisdom() else e.stats.defense,
 		"blow": e.stats.strength * e.dmg_mult, "hold": 0.0, "held": false,
 		"how": "swing", "casts": 0, "dry": -1.0}
 	if neutral:
@@ -187,7 +186,7 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	var b := SliceContent.make_enemy(BOSS[s.region])
 	b.setup(BOSS[s.region], lv + BOSS_LEAD, Enums.Variant.NORMAL, 3, s.mode)
 	c.boss_hp = b.max_hp
-	c.boss_def = b.stats.defense
+	c.boss_def = b.stats.spirit if pc.weapon.uses_wisdom() else b.stats.defense
 	b.free()
 	cells.append(c)
 
@@ -236,15 +235,6 @@ func _add_armor(world: Node3D, s: Dictionary, tier: StringName, part: String, on
 			var p := BuildStages.make(s.key, tier, line, kind)
 			for a in set_:
 				BuildPresets.wear(p, a[0], a[1])
-			if weapon != "":
-				var old := p.equipment.weapon
-				var g := GearItem.of_weapon(SliceContent.weapon(weapon, old.weapon.grade), old.rarity, old.chip_slots)
-				g.chips = old.chips.duplicate()
-				g.affixes = old.affixes.duplicate(true)
-				g.stat_roll = old.stat_roll
-				p.tech.values[g.weapon.type] = p.tech.values[old.weapon.type]
-				p.inventory.add_gear(g)
-				p.equipment.equip(g, p)
 			_add(world, s, tier, p)
 			var c: Dictionary = cells[-1]
 			c.pc.rng.seed = 369 + i
@@ -316,7 +306,7 @@ func _spells() -> void:
 			why.append("one cast in 5 s costs a weapon build damage")
 		if d[3] < d[2] * 0.97:
 			why.append("casting costs a caster build damage")
-		if d[4] > d[0] * 0.5:
+		if d[4] > d[0] * 0.5 and not pc.weapon.uses_wisdom():   # a casting weapon is meant to live off its spells
 			why.append("spells alone too strong")
 		print("%-16s %3d | %6d %6s %6s | %6d %5s %6s | %6d %5s | %6d %5s | %4d %5d %5s  %d / %d / %d%s" % [row[0].stage.name + ("*" if row[0].stage.est else ""), pc.progress.level,
 			d[0], pct.call(d[6], d[0]), pct.call(d[1], d[0]), d[2], pct.call(d[2], d[0]), pct.call(d[3], d[2]), d[4], pct.call(d[4], d[0]), d[5], pct.call(d[5], d[0]),
@@ -338,7 +328,7 @@ func _middle(region: String, lv: int, mode: int) -> String:
 
 
 func _report(csv: String) -> void:
-	print("\nPOWER TABLE  %s line (%s), %s build, play=%s, %d s a fight" % [line, BuildStages.WEAPON[line], kind, play, int(SECS)])
+	print("\nPOWER TABLE  %s line (%s), %s build, play=%s, %d s a fight" % [line, BuildStages.weapon_instead if BuildStages.weapon_instead != "" else BuildStages.WEAPON[line], kind, play, int(SECS)])
 	print("%-16s %-9s %3s %4s %6s %6s %5s %8s %7s %7s %6s %6s" % ["entering", "tier", "lv", "foe", "HP", "DEF", "atk", "dps", "regular", "elite", "boss", "blows"])
 	var out := ["stage,tier,est,level,enemy_level,middle,hp,def,atk,str,dps,x_thin,regular_s,elite_s,boss_s,blows"]
 	var off := 0

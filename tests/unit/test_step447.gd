@@ -39,9 +39,9 @@ func test_every_typo_is_caught() -> void:
 
 func test_names_stay_apart() -> void:
 	var seen := {}
-	for f in SliceContent.FAMILIES:
+	for f in SliceContent.known_families():
 		seen[FaultCode.tag(f, 4)] = true
-	eq(seen.size(), SliceContent.FAMILIES.size(), "a new family needs its own first four letters")
+	eq(seen.size(), SliceContent.known_families().size(), "a new family needs its own first four letters")
 
 
 func test_the_verdict() -> void:
