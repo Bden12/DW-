@@ -938,12 +938,13 @@ const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"minor_mend": 0.3
 ## time, so fast weapons, pellets and wide swings through a pack all earn the same.
 const MP_PER_HIT_SEC := 0.025
 const MP_HIT_MAX_SECS := 1.5
-## Step 535: the wand. The star that ends its combo gives this share of the form's MP back when it lands. A full hold throws WAND_VOLLEY bolts,
-## shared among the enemies within WAND_VOLLEY_ARC degrees in front (all at the one, if there is one), each this share of a charged blow.
 const RIM_EVERY_N := 4                 # step 536, Kindled Rim: every 4th weapon hit (not the finisher: a staff's held spell restarts the combo) ...
 const RIM_SPELL_BONUS := 0.25          # ... readies the next damaging spell
 const ANSWER_HIT_BONUS := 0.6          # step 536, Answering Star: a damaging spell readies the next weapon hit
 const CAST_RELIC_SECS := 6.0           # how long either waits
+const BLOOD_CAST_HP := 0.5             # step 538, Blood Ink: a spell short of a tenth of your form's MP takes a tenth x this of your max HP
+## Step 535: the wand. The star that ends its combo gives this share of the form's MP back when it lands. A full hold throws WAND_VOLLEY bolts,
+## shared among the enemies within WAND_VOLLEY_ARC degrees in front (all at the one, if there is one), each this share of a charged blow.
 const WAND_STAR_MP := 0.02
 const WAND_VOLLEY := 5
 const WAND_VOLLEY_ARC := 110.0

@@ -105,6 +105,9 @@ static func try(player: PlayerController, target: Combatant, kind: Enums.Status,
 static func run(player: PlayerController, target: Combatant, id: StringName, base: float) -> void:
 	var cfg: Dictionary = Tuning.REACTIONS[id]
 	count(String(id))
+	var by_spell := player.spell_landing   # step 538
+	if player.build != null:
+		base *= maxf(0.0, 1.0 + player.build.mod(BuildEvents.MOD_REACT_DMG, {"enemy": target, "reaction": id, "by_spell": by_spell}))
 	var inside := target.is_inside_tree()
 	var at := target.global_position if inside else target.position
 	target.popup_text(title(id), COLOR[id])
@@ -166,9 +169,9 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 		ReactionFx.burst(target.get_parent(), id, at, burst_radius(player))
 		Sfx.play("react_burst_" + String(id), at + Vector3(0, 0.6, 0), -1.0, 1.0, true)
 	if player.build != null:   # step 223: Meltdown Cell rides Overload
-		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "result": {}})
+		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "by_spell": by_spell, "result": {}})
 	if player.build != null:   # step 285 (R1): tree nodes and chips can hook the burst
-		player.build.fire(BuildEvents.REACTION_BURST, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "hit": burst, "result": {}})
+		player.build.fire(BuildEvents.REACTION_BURST, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "hit": burst, "by_spell": by_spell, "result": {}})
 	if hit and player.build != null:
 		player.build.fire(BuildEvents.KILL, {"enemy": target, "result": {}, "reaction": id})
 

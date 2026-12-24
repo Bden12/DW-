@@ -23,7 +23,14 @@ func spell_in(i: int) -> SpellDef:
 
 
 func can_cast(s: SpellDef) -> bool:
-	return s != null and mp >= cost(s) and _cooldowns.get(s.id, 0.0) <= 0.0
+	return affords(s) and _cooldowns.get(s.id, 0.0) <= 0.0
+
+
+## Step 538: something else that can pay the MP a spell is short of: func(spell, missing MP, really pay) -> bool. The player sets it (Blood Ink).
+var pay_rest := Callable()
+
+func affords(s: SpellDef) -> bool:
+	return s != null and (mp >= cost(s) or (pay_rest.is_valid() and pay_rest.call(s, cost(s) - mp, false)))
 
 
 ## Step 241: what `s` costs now (Mana Coal sets cost_mult).
@@ -35,7 +42,9 @@ func cost(s: SpellDef) -> float:
 func begin_cast(s: SpellDef) -> bool:
 	if not can_cast(s):
 		return false
-	mp -= cost(s)
+	if mp < cost(s):
+		pay_rest.call(s, cost(s) - mp, true)
+	mp = maxf(mp - cost(s), 0.0)
 	_refund_left = cost(s) * Tuning.SPELL_REFUND_CAP
 	_cooldowns[s.id] = s.cooldown * cooldown_mult
 	return true
@@ -58,7 +67,7 @@ func refund(amount: float) -> void:
 var _since_paid := Tuning.MP_HIT_MAX_SECS
 
 func on_weapon_hit() -> void:
-	give(form_mp * Tuning.MP_PER_HIT_SEC * minf(_since_paid, Tuning.MP_HIT_MAX_SECS))
+	give(form_mp * Tuning.MP_PER_HIT_SEC * minf(_since_paid, Tuning.MP_HIT_MAX_SECS) * hit_mult)
 	_since_paid = 0.0
 
 
@@ -68,6 +77,8 @@ var regen_mult := 1.0
 var cooldown_mult := 1.0
 ## Step 241: spell MP cost multiplier (BuildEvents MOD_SPELL_COST; the player sets it each frame).
 var cost_mult := 1.0
+## Step 538: multiplier on the MP weapon hits give (BuildEvents MOD_HIT_MP; the player sets it each frame).
+var hit_mult := 1.0
 
 
 func on_damaged() -> void:

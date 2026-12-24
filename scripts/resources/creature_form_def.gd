@@ -30,6 +30,11 @@ func is_specialist(family: String) -> bool:
 	return arms.has(family)
 
 
+## Casting `s` trains Cast at the fast rate: a spell of your own element, or any spell at all for a form whose arms are casting weapons (step 538).
+func trains_spell(s: SpellDef) -> bool:
+	return is_specialist("Staff") or (s.element == element and s.element != Enums.Element.NEUTRAL)
+
+
 func arms_text() -> String:
 	return ", ".join(arms)
 

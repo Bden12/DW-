@@ -91,7 +91,7 @@ A slight fox whose mane and tail stream back as smoke: the owner's pick of three
 | Resistances | Fire +150, Dark +75, Water -50 |
 | Group | **Staff and Wand** (section 10), x2 tech like every other form's group |
 | Spells | Ember Bolt, Flare Burst and **Inferno Pillar** (new: a line of fire; GDD 05 had it for the Apex stage) |
-| Gate | Lv 15, a Cast tech number (row F0 measures what a caster has at Lv 15), a Drowned Spire clear |
+| Gate | Lv 15, **150** Cast tech (measured below), a Drowned Spire clear in any mode |
 | Signature trait | **Warm Ink:** every 4th weapon hit restores 3% of max MP |
 | Ascendancy | **Ash Oracle**, 10 nodes (row A2) |
 
@@ -105,7 +105,7 @@ every spell counts as matching, gear spells too.
 |---|---|
 | Brand | **Cinder Script** (Burn from spells lasts 40% longer) or **Afterglow** (spells hit Burning enemies 15% harder) |
 | Omen | **Twin Verse** (a quarter of spell hits apply Weaken) or **Loose Thread** (reactions you set off hit 25% harder) |
-| Well | **Borrowed Breath** (finishers restore 4% of max MP) or **Deep Draught** (spells cost 12% less) |
+| Well | **Borrowed Breath** (your weapon hits give back 60% more MP) or **Deep Draught** (spells cost 12% less) |
 
 | Keystone (own one) | Effect | Drawback |
 |---|---|---|
@@ -113,7 +113,28 @@ every spell counts as matching, gear spells too.
 | Omen x Well: **Blood Ink** | a spell you can't afford takes the missing MP from your HP, never your last | healing 25% weaker |
 | Well x Brand: **Full Well** | spells hit 25% harder above 70% MP | spells hit 15% weaker below 30% MP |
 
-The six path notables and the minor traits are picked in row A1, after the owner has played Flarelock.
+**Picked by the owner (row A1, step 538): the "Weaver", who mixes weapon hits and spells;** the body stays as drafted.
+
+| Path notable | Effect |
+|---|---|
+| Brand to Omen: **Ember Hex** | a third of spell hits on Burning enemies leave them Exposed |
+| Omen to Brand: **Last Word** | a reaction makes your next damaging spell 30% stronger |
+| Omen to Well: **Unwritten** | a reaction restores 5% of max MP |
+| Well to Omen: **Dry Quill** | below half MP, your weapon hits 15% harder |
+| Well to Brand: **Kept Embers** | a Burning enemy that dies restores 4% of max MP |
+| Brand to Well: **Smoke Veil** | casting raises a ward worth 3% of max HP |
+
+**Minor traits (pick 1):** every 5th spell makes you Hastened for 4 s · a quarter of the hits you take Weaken the attacker · above 70% MP you take 8% less damage. Names in row A2.
+
+**The gate, measured (step 538),** the way Flarelock's was: when a Longblade has 300 tech, a staff has 148 Cast and a wand 174. Spells add next to nothing to it (a blade that also throws an Ember Bolt every 5 s has 23), so the gate means
+"fought with a staff or wand". Cindrel must therefore be able to get one well before Lv 15: row A4's drops and shop.
+
+**For row A2:**
+- **Borrowed Breath changed** from "finishers restore 4% of max MP": a staff's held spell restarts the combo, so a staff caster never lands a finisher (step 536). 60% more MP from hits is worth about the same (4% of the form's MP a second in place of 2.5%).
+- **Check Warm Ink by weapon:** every 4th hit comes far sooner with a wand than with a staff. If the gap is big, count by time as MP from hits does.
+- **Refunds:** MP from a reaction a spell set off counts toward that spell's refund cap (half its cost), like Spark Well. A Burn that kills on its own pays in full.
+- **Blood Ink:** a spell short of its whole cost takes 7% of max HP for Ember Bolt and 11% for Flare Burst (`Tuning.BLOOD_CAST_HP`); refused, not free, if that would kill you; heals always need MP. The HUD still shows only the MP price: show the HP too.
+- **Kept Embers** needs two rules, `kill` and `dot_kill`, both with `enemy_has` Burn.
 
 **Known problems**
 - **Two spell slots.** Three form spells plus gear spells share two slots. Keep two; row SP3 gives each its own button. A third slot is still its own decision.
@@ -129,7 +150,7 @@ The six path notables and the minor traits are picked in row A1, after the owner
 | Modifiers: speed while aiming, blast width | Sure Footing, Wide Bore |
 | Effects: a damage stack tied to one target, a knock-back, a crit window after aiming | Long Watch, Backblast, Snap Shot |
 | Gate type: N tech in any of several types | Flarelock's gate |
-| Later, for Ashveil: MP conditions, reaction damage, HP for MP, a reaction that keeps the Burn | Omen and Well hubs, its keystones |
+| For Ashveil (**built in step 538**): MP conditions, reaction damage, HP for MP, a reaction that keeps the Burn, "from a spell", healing, MP from hits, a readied spell | its hubs, keystones and paths |
 
 With no rule using them, every hook must read as today (a unit test, as in step 241).
 **Already built (step 511, for the Longsight Board):** conditions `enemy_within` / `enemy_beyond`, `gun`, `shot_first`, `shot_full_hp`; trigger `shot_hit` (first hit of a shot; `every` counts them); effect `push`;
@@ -165,7 +186,7 @@ needs no code, only a test.
 | SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | done: step 528; the owner still has to play it |
 | SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | done: step 535; the owner still has to play it |
 | SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | done: step 536; the owner still has to play it |
-| A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | open |
+| A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | **done** (step 538) |
 | A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | open |
 | A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | - | **done** (step 521); SP5 and SP6 check their grips |
 | A4 | **Open the branch**, as F4 (four rows at the shrine), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |

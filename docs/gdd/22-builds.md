@@ -84,6 +84,11 @@ shrapnel) are not part of it.
 fired while aiming, wherever you look when it lands); a lens is not a gun. Modifier: `blast_width` (a share of a gun's blast radius, ring on the ground included, and of any `nova` marked `"blast": true`). Effects: `focus` (+v on
 your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `crit_window` (step 540; it was `next_shot`, one shot only: every pull of the trigger within `secs` is a sure crit for all its pellets;
 the window can open again `cd` seconds after the first shot fired in it, and an unused one costs no pause). A gate can ask for tech in any one of several types (`EvolutionRequirement.Kind.TECH_ANY`).
+**Added in step 538** (Ashveil's pieces, `docs/PLAN-new-forms.md` row A1; nothing uses them yet). Conditions: `mp_above` / `mp_below` (a share of max MP; a spell goes by what you had as you cast it, before paying) and
+`by_spell` (a spell's hit, or a status or reaction that came straight from one). `enemy_has` on `dot_kill` also counts the status whose last tick killed. Modifiers: `react_dmg` (all a reaction does), `healing` (heals, leech and Lifebloom),
+`hit_mp` (MP from weapon hits); lock `blood_cast` (HP pays for missing MP: never the last HP, never for a heal). Effects: `next_spell` (your next damaging spell is stronger, once; different pieces add up, *Kindled Rim* too) and
+`apply_status` with `"of_reaction": true` (sized by the reaction that set it off, and starts no other). MP from a reaction your spell set off counts toward that spell's refund cap. A form whose arms are casting weapons trains Cast at
+the fast rate with every spell (`CreatureFormDef.trains_spell`).
 **Guns fire `attack` (step 520, the owner's call).** One a pull of the trigger, hit or miss, charged or not. Until then only melee blows did, so the Handcannon's Quick Draw, the Rifle's Overwatch and Pyrefang's
 Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measured on a strong Hard-start Pyrefang that owns Apex Hunter: Handcannon +12%, Rifle +9%, Scattergun +10%, Launcher +14% damage.
 **"Charged" means that blow only (fixed in step 511).** Until then the mark stayed on after your first charged blow, so every piece that says "charged blows" worked on every blow.
@@ -202,6 +207,7 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
   did 35,195 against a group, 73,257 charged). **Ember Load** from half the shot's damage to all of it (in the Aetherworks and Skyreach, Pyrefang was the better gunner). **Called shot** became **Bore sight**, +10% crit chance when aimed (its +25% after
   a crit did nothing beside the Rifle's own mastery perk, and a Handcannon perk has the old name). Long Watch is worth +26% on one enemy and stays. Bot, Hard Spire, never aiming: 438 and 478 s, Pyrefang 411 s; boss 32 s for both.
   **Still open, for every form:** the Scattergun and Burner do 2-4 times what the other guns do, and a strong Prime Launcher or Handcannon kit does 4-7 times a thin one's (target 3).
+  The owner wants the six guns left as they are for every form (24 Dec 2026): do not even them out in a later pass.
 - The trigger count is now 14 (`stun`).
 - **Radial map (step 255, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
