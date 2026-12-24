@@ -36,7 +36,7 @@ timeout 600 "$GODOT" --headless --path . --export-release Windows "$dir/ShardFal
 [ -s "$dir/ShardFall.exe" ] && [ -s "$dir/ShardFall.pck" ] || { echo "no build: see $SF_LOGS/export.log"; exit 1; }
 
 echo "== check"
-git ls-files scripts scenes art assets | grep -E '\.(gd|tscn|tres|glb|ogg|wav|png|jpg|gdshader)$' | grep -v '/src/' > "$SF_LOGS/export_files.txt"
+git ls-files scripts scenes art assets | grep -E '\.(gd|tscn|tres|glb|ogg|wav|png|jpg|gdshader)$' | grep -vE '/src/|cindrel_fox_albedo' > "$SF_LOGS/export_files.txt"   # the old fox's coat stays out (step 483)
 root="$PWD"
 (cd "$out" && timeout 300 "$GODOT" --headless --main-pack "$dir/ShardFall.pck" --script "$root/tools/export_check.gd" -- "$SF_LOGS/export_files.txt" \
   "$dir/GODOT-LICENSES.txt") > "$SF_LOGS/export_check.log" 2>&1 || { grep -aE 'MISSING|BROKEN|export check|ERROR' "$SF_LOGS/export_check.log" | head -30; exit 1; }
