@@ -15,6 +15,7 @@ const LOOKS := {
 	"Scattergun": {"body": [0.3, 0.07], "halo": [0.5, 0.13], "tail": 0.55, "weight": 0.3, "trail": 0},
 	"Launcher": {"body": [0.85, 0.14], "halo": [1.2, 0.3], "tail": 1.4, "weight": 0.9, "trail": 10},
 	"Lobber": {"body": [0.0, 0.2], "halo": [0.0, 0.36], "tail": 0.0, "weight": 0.9, "trail": 8},
+	"Wand": {"body": [0.0, 0.2], "halo": [0.0, 0.24], "tail": 0.9, "weight": 0.4, "trail": 4},   # a star, not a bullet (step 535)
 	"Burner": {"body": [0.0, 0.14], "halo": [0.0, 0.34], "tail": 0.8, "weight": 0.4, "trail": 5},
 }
 
@@ -24,7 +25,7 @@ static func has(family: String) -> bool:
 
 
 ## Dress `shot` (just fired along `dir`) in its family's round. Does nothing for an unknown family.
-static func attach(shot: Projectile, dir: Vector3, family: String) -> void:
+static func attach(shot: Projectile, dir: Vector3, family: String, big: float = 1.0) -> void:
 	if not SpellFx.enabled or not FinisherFx.enabled or shot == null or not LOOKS.has(family):
 		return
 	var l: Dictionary = LOOKS[family]
@@ -32,12 +33,15 @@ static func attach(shot: Projectile, dir: Vector3, family: String) -> void:
 	FinisherFx._hide_orb(shot)
 	var pivot := Node3D.new()
 	pivot.rotation.y = atan2(-dir.x, -dir.z)    # local -Z is the flight direction
+	pivot.scale = Vector3.ONE * big
 	DrawnFrame.of(shot).add_child(pivot)
 	match family:
 		"Lobber":
 			_canister(pivot, c, l)
 		"Burner":
 			_flame(pivot, c, l)
+		"Wand":
+			_star(pivot, c, l)
 		"Launcher":
 			_rocket(shot, pivot, c, l)
 		"Handcannon":
@@ -48,7 +52,7 @@ static func attach(shot: Projectile, dir: Vector3, family: String) -> void:
 		FinisherFx._trail_sparks(shot, c, l.trail)
 	if not shot.on_burst.is_valid():      # a blast round bursts in _blast instead
 		var parent := shot.get_parent()
-		var w: float = l.weight
+		var w: float = l.weight * big
 		shot.impact_fx = func(at: Vector3) -> void:
 			if is_instance_valid(parent):
 				_impact(parent, at + Vector3(0, 0.9, 0), -dir, c, w)
@@ -186,6 +190,60 @@ static func _flame(pivot: Node3D, c: Color, l: Dictionary) -> void:
 	_add(pivot, _streak(l.tail, l.halo[1] * 0.8), Color(c, 0.35), Vector3(0, 0, 0.2))
 	_flicker(outer, 0.8, 1.3, 0.09)
 	_flicker(mid, 0.85, 1.2, 0.07)
+
+
+## The wand's bolt: a four-pointed star lying flat to the game camera, turning as it flies, with a solid pale heart, a soft
+## halo and a short tail that fades.
+static func _star(pivot: Node3D, c: Color, l: Dictionary) -> void:
+	_add(pivot, _fade_streak(l.tail, l.body[1] * 0.45), Color(c, 0.6), Vector3.ZERO)
+	_add(pivot, _ball(l.halo[1]), Color(c, 0.28), Vector3.ZERO)
+	var spin := Node3D.new()
+	pivot.add_child(spin)
+	_add(spin, _star_mesh(l.body[1] * 1.7, 0.3, 0.1), Color(c, 0.95), Vector3.ZERO)
+	_add(spin, _star_mesh(l.body[1] * 0.95, 0.42, 0.14), Color(c.lightened(0.8), 1.0), Vector3(0, 0.02, 0))
+	var t := spin.create_tween().set_loops()
+	t.tween_property(spin, "rotation:y", TAU, 0.5).from(0.0)
+
+
+## Step 536: a big star dropping out of the sky onto `target` (or `at`, with nobody there) in `secs`, turning, its tail up behind it.
+static func falling_star(parent: Node, at: Vector3, target: Node3D, c: Color, secs: float) -> void:
+	if not SpellFx.enabled or parent == null:
+		return
+	var slant := Vector3(1.2, 7.0, 0.6)
+	var fall := Node3D.new()
+	parent.add_child(fall)
+	fall.global_position = at + slant
+	var tail := Node3D.new()   # _fade_streak runs along +Z behind a bolt; here that is back up the way it fell
+	fall.add_child(tail)
+	tail.look_at(at, Vector3.UP)
+	_add(tail, _fade_streak(3.2, 0.3), Color(c, 0.6), Vector3.ZERO)
+	_add(fall, _ball(0.55), Color(c, 0.28), Vector3.ZERO)
+	_add(fall, _star_mesh(0.95, 0.3, 0.14), Color(c, 0.95), Vector3.ZERO)
+	_add(fall, _star_mesh(0.55, 0.42, 0.2), Color(c.lightened(0.8), 1.0), Vector3(0, 0.03, 0))
+	var ref: WeakRef = weakref(target) if target != null else null
+	var place := func(k: float) -> void:
+		var to = ref.get_ref() if ref != null else null
+		fall.global_position = (to.global_position if to != null else at) + Vector3(0, 0.4, 0) + slant * (1.0 - k)
+		fall.rotation.y = k * PI
+	var t := fall.create_tween()
+	t.tween_method(place, 0.0, 1.0, secs).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	t.tween_callback(fall.queue_free)
+
+
+## A flat four-pointed star in the XZ plane, thick in the middle: points at `r`, waists at `r` x `waist`, `h` high.
+static func _star_mesh(r: float, waist: float, h: float) -> Mesh:
+	var key := "star:%.2f:%.2f:%.2f" % [r, waist, h]
+	if not _cache.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 8:
+			var a := Vector3(sin(TAU * i / 8), 0, cos(TAU * i / 8)) * r * (1.0 if i % 2 == 0 else waist)
+			var b := Vector3(sin(TAU * (i + 1) / 8), 0, cos(TAU * (i + 1) / 8)) * r * (waist if i % 2 == 0 else 1.0)
+			for v in [a, Vector3(0, h, 0), b, a, b, Vector3(0, -h, 0)]:
+				st.add_vertex(v)
+		st.generate_normals()
+		_cache[key] = st.commit()
+	return _cache[key]
 
 
 ## Where a round lands: a flash, and a few sparks thrown back out the way it came.

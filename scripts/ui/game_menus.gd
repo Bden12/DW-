@@ -676,7 +676,7 @@ static func _relic_page(player: PlayerController) -> Array:
 			"equipped": player.relic != null and r.id == player.relic.id, "subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[t],
 			"action": func(): player.set_relic(r)})
 	# Rewards not won yet: listed with how to get them (a word, not just a grey-out).
-	var locked := RelicDef.usable(SliceContent.relics(), t).filter(func(r): return not player.relics.any(func(o): return o.id == r.id))
+	var locked := RelicDef.usable(SliceContent.known_relics(), t).filter(func(r): return not player.relics.any(func(o): return o.id == r.id))
 	if not locked.is_empty():
 		out.append(header_row("Locked", locked.size(), "lock"))
 	for r in locked:
@@ -2139,7 +2139,7 @@ static func _ascend_confirm(menu: MenuScreen, player: PlayerController, g: GearI
 static func _seed_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
 	var p := player.progress
 	var out: Array = []
-	for t in BlightSeeds.TYPES:
+	for t in BlightSeeds.open_types():
 		var type: StringName = t
 		var prism := type == BlightSeeds.PRISM
 		var free := p.seed_picks > 0 and not prism   # step 439: the weekly Fault's seed

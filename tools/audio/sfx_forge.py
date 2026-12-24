@@ -576,6 +576,12 @@ def swing(rng, family):
         glide = f0 * (1 + 0.1 * bell(n, 0.56, 3.0))
         note = np.sin(2 * np.pi * np.cumsum(glide) / SR) + 0.4 * np.sin(2 * np.pi * np.cumsum(glide * 2.76) / SR)
         add(o, note * bell(n, 0.6, 3.5), gain=0.1)
+    elif f == "wand":            # step 535: a wrist's flick and the bolt leaving: airy, a small rounded note that falls away
+        o = _swing(rng, j(0.15), 500, j(2100), 1.0, 0.45, 2.8, 0.1)
+        n = int(0.28 * SR); o = np.pad(o, (0, max(0, n - len(o)))); n = len(o)
+        f0 = j(780, .03) * (1 - 0.3 * np.clip(tt(n) / 0.16, 0, 1))
+        add(o, np.sin(2 * np.pi * np.cumsum(f0) / SR) * env(n, 0.006, j(0.045)), 0.05, 0.34)
+        add(o, noise_burst(rng, n, 900, 3200, 0.02, 0.004), 0.05, 0.25)
     else:
         raise KeyError(family)
     return o
@@ -773,6 +779,17 @@ def hit(rng, name):
             add(o, modal(rng, n, j(830, .02) * r, [1.0, 2.76], [0.32, 0.14], [1, .3], beat=0.003), 0.02 + 0.035 * i, 0.3)
         add(o, particles(rng, n, 0.05, 0.4, 26, 2600, 8000, 0.006, 0.03, front=1.6, amp_spread=0.8), 0.0, 0.2)
         add(o, tail(rng, n, 0.25, 320), 0.0, 0.3)
+    elif k == "hit_wand":                                                                            # step 535: light bursting: a soft pop, a chip of glass
+        add(o, noise_burst(rng, n, 500, 3000, j(0.012), 0.0006), 0.0, 0.7)
+        add(o, hollow(rng, n, j(560), 4.0, j(0.03)), 0.0, 0.75)
+        add(o, thump(n, j(260), j(130), j(0.035), 0.01, 1.8), 0.0, 0.4)
+        add(o, modal(rng, n, j(1050, .05), [1.0, 2.76], [0.09, 0.04], [1, .3], beat=0.004), 0.004, 0.24)
+    elif k == "finish_star":                                                                         # the big star thrown: two notes up, air behind it
+        add(o, sweep_band(rng, n, j(450), j(2400), 1.4, env(n, 0.04, j(0.09))), 0.0, 0.6)
+        add(o, thump(n, j(210), j(95), j(0.07), 0.015, 2.0), 0.02, 0.35)
+        for i, r in enumerate((1.0, 1.5)):
+            add(o, modal(rng, n, j(660, .02) * r, [1.0, 2.0, 2.76], [0.24, 0.12, 0.08], [1, .35, .2], beat=0.003), 0.015 + 0.05 * i, 0.36)
+        add(o, particles(rng, n, 0.05, 0.25, 14, 2200, 6000, 0.006, 0.025, front=1.6, amp_spread=0.8), 0.0, 0.12)
     # ---- guns: what the round does when it arrives
     elif k in ("hit_handcannon", "hit_shot"):
         add(o, noise_burst(rng, n, 400, 2600, 0.012, 0.0003), 0.0, 0.9)                              # a heavy "thwack"
@@ -1470,12 +1487,12 @@ def sin_ramp(n, f0, f1):
 
 STEPS = ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
 MELEE = ["longblade", "twinblades", "greatblade", "spear", "rapier", "lance",
-         "warhammer", "mace", "flail", "gauntlets", "talons", "breakers", "staff"]
+         "warhammer", "mace", "flail", "gauntlets", "talons", "breakers", "staff", "wand"]
 GUNS = ["handcannon", "rifle", "scattergun", "launcher", "lobber", "burner"]
 HITS = ["hit_" + f for f in MELEE + GUNS] + \
        ["hit_slash", "hit_blunt", "hit_shot", "hit_pierce", "hit_crush", "hit_force",
         "impact_flesh", "impact_shell", "impact_spirit", "impact_earth", "impact_heavy"]
-OTHER = ["finish_burst", "block", "parry", "crit_ring", "hurt", "kill"]
+OTHER = ["finish_burst", "finish_star", "block", "parry", "crit_ring", "hurt", "kill"]
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
@@ -1495,7 +1512,8 @@ OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_
             "ui_move": -12.5, "ui_confirm": -8.8, "ui_back": -8.2, "ui_start": -9.6, "void_pass": -5.6, "keeper_chirp": -5.0,
             "status_on": -8.2, "status_burn": -8.2, "status_bleed": -8.2, "status_poison": -10.6, "status_chill": -10.5, "status_shock": -7.7, "status_numb": -6.0, "status_weaken": -7.4, "status_exposed": -11.5, "jolt": -9.8, "cleanse": -8.5, "buff_on": -6.8, "buff_self": -8.2, "guard_up": -8.4}
 # Made here, not from recordings, but set as loud to the ear as their neighbours that are (foley.HEARD, step 528).
-HEARD = {"swing_staff": -13.5, "hit_staff": -10.0, "finish_burst": -9.0}
+HEARD = {"swing_staff": -13.5, "hit_staff": -10.0, "finish_burst": -9.0,
+         "swing_wand": -15.5, "hit_wand": -12.0, "finish_star": -11.0}   # the wand is heard four times a second (step 535)
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.

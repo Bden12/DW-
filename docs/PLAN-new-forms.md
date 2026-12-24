@@ -69,7 +69,7 @@ Worked out from `TechProgress`, not played: it counts every shot as a hit and gi
 | Point-blank to Sight: **Fall Back** | 30% of the hits you take make you Hastened for 3 s |
 | Sight to Point-blank: **Holdout** | 10% less damage taken from enemies within 5 m |
 
-**As built (step 529).** Differences from the tables above, all so that every gun gets the same deal: Marked Target counts shots, not pellets; Ember Load goes by the whole shot's damage, Powder Keg by the killing hit's (step 534);
+**As built (step 529).** Differences from the tables above, all so that every gun gets the same deal: Marked Target counts shots, not pellets; Ember Load goes by the whole shot's damage, Powder Keg by the killing hit's (step 540);
 Backblast pushes Elites half as far; Bank the Fire speeds up every charge for 4 s after a kill; Last Cartridge waits 6 s. **Pyre Marshal's arms:** Cold sights, Bore sight, Measured fire; Dense powder, Tracer, Fire for effect;
 Marching order, New position, Point defence; capstone Rolling barrage.
 
@@ -157,14 +157,14 @@ needs no code, only a test.
 | F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | **done** (step 529) |
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | **done** (step 530) |
-| F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | **done** (step 534: GDD 22 "Flarelock's balance pass"); the owner's playtest is next |
+| F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | **done** (step 540: GDD 22 "Flarelock's balance pass"); the owner's playtest is next |
 | SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | done: step 509 |
 | SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |
 | SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | done: step 516 |
 | SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | done: step 517 |
 | SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | done: step 528; the owner still has to play it |
-| SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | open |
-| SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | open |
+| SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | done: step 535; the owner still has to play it |
+| SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | done: step 536; the owner still has to play it |
 | A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | open |
 | A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | open |
 | A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | - | **done** (step 521); SP5 and SP6 check their grips |
@@ -244,7 +244,7 @@ changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` pri
 |---|---|---|
 | Feel | Two-handed, heavy, slow | One-handed, light, quick |
 | Tap | Wide sweeps; the finisher plants the staff and a small burst goes off around it | A quick string of short bolts at one target |
-| Reach | Melee, long | About 8 m, always shorter than any gun, or it is a better Handcannon |
+| Reach | Melee, long | 8 m, well short of the Handcannon (14 m) and Rifle, or it is a better one |
 | Hold | **Casts your spell charged:** bigger and stronger | A volley of bolts that spread over what is in front |
 | Good at | A few huge spells, groups | Getting MP back, casting often, one target |
 
@@ -254,8 +254,29 @@ changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` pri
 - Grades, tech gates (150 Cast for Beta and so on), chips, affixes and masterwork work as on any weapon. Cast tech is already saved, so old saves can hold what they have earned.
 
 **The staff, as built (step 528):** a broken ring round a floating crystal, called **Staff**, Mythic **Hollow Moon** (the owner's picks). A caster build with it, swinging and casting, against the same form's weapon build:
-Pyrefang 78% entering Gloamfen, 88% at the Skyreach, 79% at Nightmare; Magmaul 82% at Nightmare. The target is 60-80%, so it sits at the top of it and a little over at the Skyreach, an estimated stage. Ashveil (row A2) has to add
+Pyrefang 78% entering Gloamfen, 88% at the Skyreach, 79% at Nightmare; Magmaul 82% at Nightmare (before step 536; see below). The target is 60-80%, so it sits at the top of it and a little over at the Skyreach, an estimated stage. Ashveil (row A2) has to add
 about a third from its own body and tree. Holding for a charged spell and tapping spells come out about level on one target; a charged spell does 1.8 times the damage for one spell's MP and reaches further, so holding is thriftier; groups are not measured.
+
+**The wand, as built (step 535):** a crescent holding a star, called **Wand**, Mythic **Wandering Star** (the owner's picks). Three flicks and a big star that gives 2% of your MP back when it lands (`Tuning.WAND_STAR_MP`). A full hold
+throws five bolts shared among everyone in front within 110 degrees, all at the one if there is one. It runs through `swing()`, not `shoot()`: `ranged` is true, but gun perks, the readied shot and aimed-shot rules never see it.
+It doesn't charge spells; it casts them often. A caster build with it against the same form's weapon build: Pyrefang 86% entering Gloamfen, 80% at the Aetherworks, 76% at Nightmare; Magmaul 62% at Nightmare (before step 536; see below). At the Skyreach the
+typical enemy is the Starshell Sentinel, whose shell stops shots, so a wand does as badly there as a Handcannon.
+
+**Their build pieces (step 536),** the same for both weapons except the perks:
+- **Relics (slot 1):** *Twin Chime* (finisher strikes again at 50%; the wand throws a second star), *Kindled Rim* (every 4th weapon hit readies your next damaging spell, +25%), *Answering Star* (a damaging spell readies your next weapon hit, +60%; from
+  clearing Blightroot Hollow on Hard). Chime suits fighting with the weapon, the other two suit mixing it with spells.
+- **Prime:** every 4th blow calls a star down on its target; or: spells give +20% weapon damage, every 4th blow gives +15% spell damage, every 4th spell hit rings again for 50%. **Perks:** seven each in `WeaponPerks`; the staff's look after a few big
+  spells, the wand's after many small ones. **Seed:** Cast, from the Gloam Matriarch and the Solarch.
+- **Nothing for a staff may hang on a finisher:** a held spell restarts the combo, so a caster never reaches one (measured: Kindled Rim did nothing until it counted hits).
+- **Held back like the weapons** (`SliceContent.cast_open()`): no relic list, Compendium page, ledger line, chest, drop or seed names them; saves keep them (`known_relics()`).
+- **Measured, a caster build with *Kindled Rim* against the same form's weapon build** (after taking ATK down, staff 1.0 to 0.8, wand 0.75 to 0.6, and the wand's bolts 0.75 to 0.6, to pay for the pieces above):
+
+| | Gloamfen | Aetherworks | Skyreach | Nightmare | Magmaul, Nightmare |
+|---|---|---|---|---|---|
+| Staff | 76% | 96% | 89% | 76% | 78% |
+| Wand | 83% | 80% | 32% (shell) | 82% | 70% |
+
+  Relics at Nightmare: staff 74 / 76 / 76%, wand 72 / 82 / 78% (Chime / Rim / Star). The staff is over 60-80% in the middle of the game: the weapon builds are weak there and the enemies have little SPI. Row A5 settles it with Ashveil in hand.
 
 **The staff's hold**
 - Let go of a full charge and it casts your **first** spell charged. Press the second spell's button while holding and it casts the **second** one charged.
@@ -266,7 +287,7 @@ about a third from its own body and tree. Holding for a charged spell and tappin
 - **known** families: saves, lookups, model and move sets, bag sort, Fault codes;
 - **obtainable** families: drops, the arms dealer, forge stock, build targets and the Compendium.
 
-**Built (step 517):** `SliceContent.known_families()` and `families()`, with `HELD_BACK = ["Staff"]` (SP6 adds the wand). The Staff got its moves, model, sounds and final numbers in step 528.
+**Built (step 517):** `SliceContent.known_families()` and `families()`, with `HELD_BACK = ["Staff", "Wand"]`. The Staff got its moves, model, sounds and final numbers in step 528.
 Its blows already use WIS against SPI and train Cast. The first reading (step 517, before step 528's numbers): a caster build that swings and casts does about 7,900 a second at Nightmare, against 7,025
 for Pyrefang's crit build with a Longblade.
 
@@ -276,7 +297,7 @@ and train Cast toward Ashveil.
 ## 11. Places that skip Cast today (row SP4)
 Cast was never a weapon, so much of the code leaves it out or loops "up to Cast".
 **Done in step 517:** tech, saves and lists, the component, the archetype, the Compendium's sums and type page, `power_table.gd weapon=`. **Done in step 528:** finisher, sounds, `MoveSets`, `ModelLibrary`,
-`CompendiumText.FAMILY_TEXT`, the Mythic name. **Left for A4:** a caster kit that holds it (`BuildPresets`), since players can't get one before. **Left for SP7:** Prime effects, slot-1 relics, `WeaponPerks`, a Cast seed (`BlightSeeds.TYPES`).
+`CompendiumText.FAMILY_TEXT`, the Mythic name. **Left for A4:** a caster kit that holds it (`BuildPresets`), since players can't get one before. **Done in step 536:** Prime effects, slot-1 relics, `WeaponPerks`, the Cast seed (`BlightSeeds.TYPES`).
 - **Tech:** `TechProgress.best_tech`, `dominant_type`, `catchup_mult`, `late_mult`. Keep `best_tech` without Cast: it is Pyrefang's and Magmaul's gate, and Ashveil's gate reads Cast itself.
   Give staff and wand **hits** the catch-up and late bonuses other weapons get; spells stay as they are.
 - **Items:** `PrimeUpgrade.effect_texts`, slot-1 relics (none for Cast), `WeaponPerks`, `Implicits`, `SliceContent.FAMILY_COMPONENT`, `Tuning.ARCHETYPE_SPD`.
@@ -291,6 +312,6 @@ Cast was never a weapon, so much of the code leaves it out or loops "up to Cast"
 |---|---|---|
 | 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | **Decided (24 Dec 2026): under half of the weapon alone,** as in section 9's targets. **Casting must not cost you damage:** built in step 512 for a caster build. One cast in 5 s costs a weapon build nothing measurable; casting nonstop costs it up to 12% |
 | 2 | The numbers in sections 9 and 10 | Starting values until SP2 and A5 measure them |
-| 3 | Names and looks of the staff and wand | Staff **decided (24 Dec 2026):** the broken halo, "Staff", Mythic "Hollow Moon". The wand is shown before SP6 builds a model |
+| 3 | Names and looks of the staff and wand | Staff **decided (24 Dec 2026):** the broken halo, "Staff", Mythic "Hollow Moon". Wand **decided (24 Dec 2026):** the star in a crescent, "Wand", Mythic "Wandering Star" |
 
 **Prompt for any SP row:** `Use lean-session and session-sync. Build row SP<n> of docs/PLAN-new-forms.md: read sections 9 to 11 for it and the skill the row names. Claim the next free step. Finish with verify-and-ship; subject "Step N: ... (plan row SP<n>)".`

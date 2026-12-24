@@ -82,7 +82,7 @@ on this enemy), `shot_full_hp` (the enemy was at full health when the shot reach
 shrapnel) are not part of it.
 **Added in step 527** (Flarelock's pieces, `docs/PLAN-new-forms.md` row F1; nothing uses them yet). Trigger: `aim_end` (you let go of Aim with a gun). Conditions: `aiming` (you are aiming a gun now), `aimed` (this shot was
 fired while aiming, wherever you look when it lands); a lens is not a gun. Modifier: `blast_width` (a share of a gun's blast radius, ring on the ground included, and of any `nova` marked `"blast": true`). Effects: `focus` (+v on
-your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `crit_window` (step 534; it was `next_shot`, one shot only: every pull of the trigger within `secs` is a sure crit for all its pellets;
+your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `crit_window` (step 540; it was `next_shot`, one shot only: every pull of the trigger within `secs` is a sure crit for all its pellets;
 the window can open again `cd` seconds after the first shot fired in it, and an unused one costs no pause). A gate can ask for tech in any one of several types (`EvolutionRequirement.Kind.TECH_ANY`).
 **Guns fire `attack` (step 520, the owner's call).** One a pull of the trigger, hit or miss, charged or not. Until then only melee blows did, so the Handcannon's Quick Draw, the Rifle's Overwatch and Pyrefang's
 Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measured on a strong Hard-start Pyrefang that owns Apex Hunter: Handcannon +12%, Rifle +9%, Scattergun +10%, Launcher +14% damage.
@@ -185,8 +185,8 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
 - **Flarelock** (content step 529, evolvable since step 530; full tables in `docs/PLAN-new-forms.md`). Tree *Flarelock's battery*: hubs Sight, Powder and Point-blank, each useful to all six guns; keystones Long Watch,
   Powder Keg, Snap Shot. Signature *Ember Load* (every 5th shot that lands bursts for all its damage and Burns). Minor traits: Last Cartridge, Soot Cloak, Marker Round. Ascendancy *Pyre Marshal*: aim, powder, nerve, capstone
   Rolling barrage. "Every Nth shot" and bursts go by the shot (`shot_hit`, `nova` with `"whole_shot": true`), so a gun with many pellets is neither favoured nor cheated.
-  Powder Keg alone goes by the killing hit (step 534).
-- **Flarelock's balance pass (step 534, plan row F5).** Tool: `tools/gun_table.gd` (guns near, far, aimed, let go, against groups that die; `pieces` = each node alone). Damage a second, Hard start, expected kit;
+  Powder Keg alone goes by the killing hit (step 540).
+- **Flarelock's balance pass (step 540, plan row F5).** Tool: `tools/gun_table.gd` (guns near, far, aimed, let go, against groups that die; `pieces` = each node alone). Damage a second, Hard start, expected kit;
   a Pyrefang's Longblade does 4,602 near and 3,492 against a group, a Magmaul's charged axe 3,098 and 5,913. Pyrefang with the same gun / Flarelock:
 
   | Gun | near (Sight, aimed) | far (Sight, aimed) | group (Powder, aimed) |

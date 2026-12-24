@@ -56,4 +56,5 @@ they never grow the panel; a list that scrolls says so. Use this as the closing 
 - BBCode tables: never give a `[cell]` left / right padding. Godot 4.4 leaves it out of the column widths, so
   the last column spills past the label and is cut off under the scroll bar, while `get_content_width()` still
   says it fits (step 353). Space columns with `CompendiumBB.GAP` and check tables in a Vulkan screenshot;
-  `tools/compendium_fit.gd` catches only what the reported width shows.
+  `tools/compendium_fit.gd` catches only what the reported width shows. The same goes for `table_h_separation`: keep it 0
+  on a label that shows tables, or a table runs 1-3 px past the page (step 533).

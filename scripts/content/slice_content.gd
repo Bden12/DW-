@@ -459,12 +459,26 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.mythic_name = "Hollow Moon"
 			w.color = Color(0.1, 0.48, 1.0)
 			w.charges_spells = true
-			w.atk_mod = 1.0
+			w.atk_mod = 0.8   # 1.0 until step 536: its relics, perks and Prime effects took its place
 			w.reach = 3.2
 			w.arc_degrees = 160.0
 			w.combo = [1.0, 1.1, 1.6]
 			w.swing_time = 0.5
 			w.hitstop = 0.06
+		"Wand":   # step 535: throws a bolt with each flick; `ranged`, but never a gun (PlayerController._throw_bolt)
+			w.crit_chance = 0.08
+			w.crit_mult = 1.5
+			w.type = Enums.WeaponType.CAST
+			w.mythic_name = "Wandering Star"
+			w.color = Color(0.1, 0.48, 1.0)
+			w.ranged = true
+			w.atk_mod = 0.6
+			w.damage_scale = 0.6   # with atk_mod: measured, steps 535 and 536 (docs/PLAN-new-forms.md section 10)
+			w.reach = 8.0
+			w.projectile_speed = 26.0
+			w.combo = [0.8, 0.8, 0.8, 1.6]
+			w.swing_time = 0.26
+			w.hitstop = 0.03
 	# Step 150 (GDD 22): every family's default status, one table in Tuning.
 	if Tuning.FAMILY_STATUS.has(family):
 		var fs: Array = Tuning.FAMILY_STATUS[family]
@@ -483,7 +497,7 @@ const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "
 
 ## Step 517 (docs/PLAN-new-forms.md section 10): families the game knows but doesn't give out yet, until Ashveil opens (row A4 moves them into
 ## FAMILIES). Starting the game with HELD_OPTION gives them out now, for the owner's playtests; what you find stays in the save without it.
-const HELD_BACK := ["Staff"]
+const HELD_BACK := ["Staff", "Wand"]
 const HELD_OPTION := "--held-weapons"
 static var held_open: bool = HELD_OPTION in OS.get_cmdline_args() or HELD_OPTION in OS.get_cmdline_user_args()
 
@@ -496,6 +510,11 @@ static func known_families() -> Array:
 	return FAMILIES + HELD_BACK
 
 
+## Step 536: whether players can get a Cast weapon yet. Its relics, Prime page and seeds stay out of sight until then.
+static func cast_open() -> bool:
+	return families().has("Staff")
+
+
 ## One upgrade component per weapon family (GDD 04). A new family needs an entry here
 ## (a unit test checks every family has one).
 const FAMILY_COMPONENT := {
@@ -506,7 +525,7 @@ const FAMILY_COMPONENT := {
 	"Handcannon": "Cannon Barrels", "Rifle": "Rifled Barrels", "Scattergun": "Scatter Chokes",
 	"Launcher": "Launch Tubes", "Lobber": "Lobber Mortars", "Burner": "Burner Nozzles",
 	"Gauntlets": "Knuckle Plates", "Talons": "Talon Tips", "Breakers": "Breaker Rings",
-	"Staff": "Staff Cores",
+	"Staff": "Staff Cores", "Wand": "Star Splinters",
 }
 
 
@@ -518,7 +537,14 @@ static func component_name(family: String) -> String:
 	return FAMILY_COMPONENT.get(family, "Components")
 
 
+## The relics players can meet now. As with the families: what the game SHOWS asks this, what it must RECOGNISE (saves, what you own) asks
+## `known_relics()`.
 static func relics() -> Array[RelicDef]:
+	var out := known_relics()
+	return out if cast_open() else out.filter(func(r): return r.slot == 2 or r.weapon_type != Enums.WeaponType.CAST)
+
+
+static func known_relics() -> Array[RelicDef]:
 	var out: Array[RelicDef] = []
 	out.append(_relic(&"echo_edge", "Echo Edge", Enums.WeaponType.SLASH, RelicDef.Effect.ECHO_FINISHER,
 		"Combo finishers repeat once at 50% damage", 0.5))
@@ -567,6 +593,14 @@ static func relics() -> Array[RelicDef]:
 		"Bursts on enemies under 25% HP deal +40% damage", 0.4))
 	out.append(_relic(&"static_charge", "Static Charge", Enums.WeaponType.FORCE, RelicDef.Effect.WIND_WAVE,
 		"Charge blow sends a pulse 10 m forward, 2.5 m wide, hitting every enemy for 90% damage and shoving them back", 0.9, 10.0))
+	# Step 536: Cast's, for the staff and the wand alike: each ties the blows to the spells, or leaves the spells alone.
+	out.append(_relic(&"twin_chime", "Twin Chime", Enums.WeaponType.CAST, RelicDef.Effect.ECHO_FINISHER,
+		"Combo finishers strike again at 50% damage", 0.5))
+	out.append(_relic(&"kindled_rim", "Kindled Rim", Enums.WeaponType.CAST, RelicDef.Effect.SPELL_NEXT,
+		"Every %dth weapon hit readies your next damaging spell: +%d%% damage" % [Tuning.RIM_EVERY_N, roundi(Tuning.RIM_SPELL_BONUS * 100)], Tuning.RIM_SPELL_BONUS))
+	out[-1].every_n = Tuning.RIM_EVERY_N
+	out.append(_reward(&"answering_star", "Answering Star", Enums.WeaponType.CAST, RelicDef.Effect.SPELL_ANSWER,
+		"A damaging spell readies your next weapon hit: +%d%% damage" % roundi(Tuning.ANSWER_HIT_BONUS * 100), Tuning.ANSWER_HIT_BONUS, 4.0, 3, &"hollow_hard"))
 	# Slot 2: universal trigger relics, plain BuildEvents rules (GDD 22). Opens after the first Leviathan clear.
 	out.append(_trigger(&"parry_ember", "Parry Ember", "Parrying fires you up: +25% damage for 5 s",
 		{"trigger": "parry", "effect": {"kind": "damage_buff", "v": 0.25, "secs": 5.0}}))

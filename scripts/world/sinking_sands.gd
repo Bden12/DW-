@@ -10,12 +10,24 @@ extends RefCounted
 ## ring at the lip). State lives on the room dict (`room.sands`); every clock runs on DungeonEvents.advance.
 
 const SAND_COLOR := Color(0.8, 0.7, 0.5)
+## Step 534: each dungeon's own quicksand and what burrows in it: the Spire's wet sea sand, the Crucible's
+## rust filings, Skyreach's stardust. Gloamfen's is the plain sand above.
+const LOOKS := {
+	"saltmere": {"sand": Color(0.68, 0.62, 0.48), "foe": "Siltmaw"},
+	"gloamfen": {"sand": SAND_COLOR, "foe": "Siltmaw"},
+	"aetherworks": {"sand": Color(0.58, 0.38, 0.27), "foe": "Splicerling"},
+	"skyreach": {"sand": Color(0.8, 0.76, 0.86), "foe": "Cloudmaw"},
+}
 const STONE := Color(0.5, 0.48, 0.44)
-const CRACKED := Color(0.36, 0.3, 0.27)
+const CRACKED := Color(0.4, 0.33, 0.29)
 const SLAB_SIZE := 1.8
 const PLINTH_SIZE := 2.2
 const SANDFALL_TIME := 3.0
 const LIP_RADIUS := 3.4
+
+
+static func look(h: DungeonEvents) -> Dictionary:
+	return LOOKS.get(h.set_key, LOOKS.gloamfen)
 
 
 static func set_up(h: DungeonEvents, room: Dictionary) -> void:
@@ -35,16 +47,18 @@ static func set_up(h: DungeonEvents, room: Dictionary) -> void:
 	for c in cells:
 		var hz := FloorHazard.make(FloorHazard.Kind.SAND, h.layout.center_v(c), Vector2(TileLayout.CELL, TileLayout.CELL))
 		hz.mode = h.mode
+		hz.sand_tint = look(h).sand
 		hz.position.y = v.floor_y
 		hz.safe_above = v.floor_y + Tuning.SAND_SLAB_H * 0.6
 		hz._who = h.who
 		hz.set_physics_process(false)   # the event's own clock (advance) ticks it
 		hz.sunk.connect(func(p): _sunk(h, room, p))
 		h.add_child(hz)
+		hz.pull_to = h.layout.center_v(plinth_cell)   # the ridges already lean toward it
 		v.hazards.append(hz)
 	# The plinth and its chest.
 	var pat: Vector3 = h.layout.center_v(plinth_cell)
-	v.plinth = _slab(h, pat, PLINTH_SIZE, Tuning.SAND_SLAB_H + 0.15, STONE, v.floor_y)
+	v.plinth = _slab(h, pat, PLINTH_SIZE, Tuning.SAND_SLAB_H + 0.15, false, v.floor_y)
 	var chest := h.spawn_chest(pat + Vector3(0, Tuning.SAND_SLAB_H + 0.15, 0), "hidden_chest")
 	v.chest = chest
 	room["plinth_at"] = pat
@@ -55,12 +69,12 @@ static func set_up(h: DungeonEvents, room: Dictionary) -> void:
 	for i in slab_cells.size():
 		var at: Vector3 = h.layout.center_v(slab_cells[i]) + Vector3(h.rng.randf_range(-0.8, 0.8), 0, h.rng.randf_range(-0.8, 0.8))
 		var cracked := i > 0 and h.rng.randf() < Tuning.SAND_SLAB_CRUMBLE
-		var body := _slab(h, at, SLAB_SIZE, Tuning.SAND_SLAB_H, CRACKED if cracked else STONE, v.floor_y)
+		var body := _slab(h, at, SLAB_SIZE, Tuning.SAND_SLAB_H, cracked, v.floor_y)
 		v.slabs.append({"body": body, "at": at, "cracked": cracked, "t": 0.0, "state": &"up", "gone": 0.0})
 	_sandfall(h, room)
 
 
-static func _slab(h: DungeonEvents, at: Vector3, size: float, height: float, color: Color, y0: float) -> StaticBody3D:
+static func _slab(h: DungeonEvents, at: Vector3, size: float, height: float, cracked: bool, y0: float) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -71,7 +85,7 @@ static func _slab(h: DungeonEvents, at: Vector3, size: float, height: float, col
 	var bm := BoxMesh.new()
 	bm.size = box.size
 	m.mesh = bm
-	m.material_override = EnvMaterials.flat(color)
+	m.material_override = EnvMaterials.sand_slab(CRACKED if cracked else STONE, look(h).sand, box.size * 0.5, cracked)
 	m.name = "Mesh"
 	body.add_child(m)
 	body.position = Vector3(at.x, y0 + height * 0.5, at.z)
@@ -87,7 +101,7 @@ static func _sandfall(h: DungeonEvents, room: Dictionary) -> void:
 	bm.size = Vector3(TileLayout.CELL * 0.9, LevelGeometry.WALL_HEIGHT, 0.5)
 	fall.mesh = bm
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(SAND_COLOR, 0.7)
+	mat.albedo_color = Color(look(h).sand, 0.7)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fall.material_override = mat
@@ -170,7 +184,7 @@ static func _tick_fall(v: Dictionary, delta: float) -> void:
 		v.fall = null
 		return
 	var mat := (v.fall as MeshInstance3D).material_override as StandardMaterial3D
-	mat.albedo_color = Color(SAND_COLOR, 0.7 * (1.0 - k))
+	mat.albedo_color.a = 0.7 * (1.0 - k)
 
 
 ## Cracked slabs: stood on, they shake Tuning.SAND_SLAB_SHAKE s, drop into the sand (no collision),
@@ -239,7 +253,7 @@ static func _burrow(h: DungeonEvents, room: Dictionary) -> void:
 	sm.radius = 0.9
 	sm.height = 1.0
 	mound.mesh = sm
-	mound.material_override = EnvMaterials.flat(SAND_COLOR)
+	mound.material_override = EnvMaterials.flat(look(h).sand)
 	mound.position = tgt
 	mound.scale = Vector3(0.1, 0.1, 0.1)
 	h.add_child(mound)
@@ -259,7 +273,7 @@ static func _tick_mounds(h: DungeonEvents, room: Dictionary, delta: float) -> vo
 			v.mounds.erase(m)
 			m.ring.queue_free()
 			m.mound.queue_free()
-			h.spawn_enemy("Siltmaw", Enums.Variant.NORMAL, m.at)
+			h.spawn_enemy(look(h).foe, Enums.Variant.NORMAL, m.at)
 
 
 ## The sand swirls toward the plinth: every cell's pull on, a red ring at the lip.

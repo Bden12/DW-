@@ -50,15 +50,15 @@ const MAP := [
 	"###ddd##Z###############x######",
 	"####m###.###############x######",
 	"####m###v######...x..x..h######",
-	"####m###u######.###############",
-	"##SSSSS#.######K######DDDD#####",
-	"##SSSSS...#####.######DDDD#ooo#",
-	"##SSSSS##.####rrr#####DDDD#ooo#",
+	"####m###u######.###?###########",
+	"##SSSSS#.######K##???#DDDD#####",
+	"##SSSSS...#####.##???#DDDD#ooo#",
+	"##SSSSS##.####rrr#???#DDDD#ooo#",
 	"##SSSSS##P.v..rrr#####DDDD##.##",
 	"##SSSSS###.###rrr#######.###.##",
-	"##########...##.########.###.##",
-	"##########.e.##G########.###.##",
-	"#HHH#ccc##...##.########.###.##",
+	"##########...##.####???#.###.##",
+	"##########.e.##G####????.###.##",
+	"#HHH#ccc##...##.####???#.###.##",
 	"#HHHWccc..###AAAA######BBBB#.##",
 	"#HHH#ccc#.###AAAA######BBBB..##",
 	"#########....AAAA.mmm.#BBBB####",
@@ -499,6 +499,7 @@ func is_blocked(cell: Vector2i) -> bool:
 		"K": return not key_door.is_open
 		"G": return not floodgate.is_open
 		"Z": return not shortcut_gate.is_open
+		"?": return sealed_blocked(cell)   # TileLayout.SEALED
 	if SECRETS.has(layout.at(cell.x, cell.y)):
 		var w: BreakableWall = secret_walls.get(layout.at(cell.x, cell.y))
 		return w == null or not w.is_broken

@@ -88,7 +88,7 @@ static func record(p: PlayerProgress, week: int, tier: int, time: float) -> bool
 
 ## Spends a weekly seed choice on `type`. A Prism can't be chosen.
 static func pick_seed(p: PlayerProgress, type: StringName) -> bool:
-	if p.seed_picks <= 0 or type == BlightSeeds.PRISM or not type in BlightSeeds.TYPES:
+	if p.seed_picks <= 0 or type == BlightSeeds.PRISM or not type in BlightSeeds.open_types():
 		return false
 	p.seed_picks -= 1
 	BlightSeeds.add(p, type)

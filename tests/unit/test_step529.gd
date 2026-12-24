@@ -85,7 +85,7 @@ func test_gate() -> void:
 		p.tech.values[t] = 149.0
 
 
-## Same bargain for a many-pelleted gun as for a rifle: the burst is what the whole shot can do (step 534; half of it before).
+## Same bargain for a many-pelleted gun as for a rifle: the burst is what the whole shot can do (step 540; half of it before).
 func test_ember_load_is_every_fifth_shot_and_sized_by_the_shot() -> void:
 	for fam in ["Rifle", "Scattergun"]:
 		var pc := _player(fam, [], [FormTraits.signature(&"flarelock").rule])
@@ -149,7 +149,7 @@ func test_powder_keg_bursts_once_and_does_not_chain() -> void:
 	near(far.hp, far.max_hp, 0.01, "what the burst kills does not burst")
 
 
-## Step 534: with all five pellets in it, one kill took the whole group along (3-5 times any other kit's damage).
+## Step 540: with all five pellets in it, one kill took the whole group along (3-5 times any other kit's damage).
 func test_powder_keg_is_one_pellet_strong() -> void:
 	var pc := _player("Scattergun", ["key_1"])
 	var e := _enemy(pc, 1.5, 1.0)

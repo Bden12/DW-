@@ -598,7 +598,7 @@ const MIN_HIT_RADIUS := 0.6
 ## heavy +0%. It scales the SPD stat's own two effects: swing / shot / wind-up speed (full bonus)
 ## and run speed (ARCHETYPE_MOVE_SHARE of it). It never touches the stat, gear or chips.
 const ARCHETYPE_SPD := {
-	"Twinblades": 0.10, "Rapier": 0.10, "Thin Axe": 0.10, "Gauntlets": 0.10, "Talons": 0.10, "Handcannon": 0.10,
+	"Twinblades": 0.10, "Rapier": 0.10, "Thin Axe": 0.10, "Gauntlets": 0.10, "Talons": 0.10, "Handcannon": 0.10, "Wand": 0.10,
 	"Longblade": 0.05, "Spear": 0.05, "Honed Axe": 0.05, "Mace": 0.05, "Flail": 0.05, "Rifle": 0.05,
 	"Scattergun": 0.05, "Burner": 0.05, "Breakers": 0.05,
 	"Greatblade": 0.0, "Lance": 0.0, "Double-Head Axe": 0.0, "Warhammer": 0.0, "Launcher": 0.0, "Lobber": 0.0, "Staff": 0.0,
@@ -938,6 +938,16 @@ const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"minor_mend": 0.3
 ## time, so fast weapons, pellets and wide swings through a pack all earn the same.
 const MP_PER_HIT_SEC := 0.025
 const MP_HIT_MAX_SECS := 1.5
+## Step 535: the wand. The star that ends its combo gives this share of the form's MP back when it lands. A full hold throws WAND_VOLLEY bolts,
+## shared among the enemies within WAND_VOLLEY_ARC degrees in front (all at the one, if there is one), each this share of a charged blow.
+const RIM_EVERY_N := 4                 # step 536, Kindled Rim: every 4th weapon hit (not the finisher: a staff's held spell restarts the combo) ...
+const RIM_SPELL_BONUS := 0.25          # ... readies the next damaging spell
+const ANSWER_HIT_BONUS := 0.6          # step 536, Answering Star: a damaging spell readies the next weapon hit
+const CAST_RELIC_SECS := 6.0           # how long either waits
+const WAND_STAR_MP := 0.02
+const WAND_VOLLEY := 5
+const WAND_VOLLEY_ARC := 110.0
+const WAND_VOLLEY_POWER := 0.34
 ## Step 528: a spell let go from a full hold of the staff: damage, a burst's or cone's reach, a bolt's size (hit radius, m).
 const CHARGED_SPELL_MULT := 1.8
 const CHARGED_SPELL_REACH := 1.35
@@ -1115,6 +1125,8 @@ const PRIME_AFTERSHOCK_DELAY := 0.25
 const PRIME_BLAST_GROWTH := 1.6               # Blast: the 4th round bursts 60% wider
 const PRIME_PALM_RANGE := [5.0, 7.5]          # Force palm: a cone thrown ahead
 const PRIME_PALM_ARC := 70.0
+const PRIME_STAR_RADIUS := [2.2, 3.2]        # Cast (step 536): the star called down on the blow's target; PRIME_QUAKE_POWER
+const PRIME_STAR_DELAY := 0.3
 # Combo finishers (every melee family's last hit): an extra effect by weapon type, × the hit's multiplier.
 const FINISH_QUAKE_POWER := 0.7               # Blunt/Crush: ground quake around where the blow lands
 const FINISH_QUAKE_RADIUS := 3.8
@@ -1751,6 +1763,8 @@ const DEVENT_RANGE := 7.0
 ## and the opening tell (rumble, dust, a crack of light) before the wall falls.
 const SEALED_PER_RUN := [1, 2]
 const SEALED_TELL := 1.5
+## Step 534: how many room kinds back the roll remembers (this session): those come up last.
+const SEALED_MEMORY := 3
 ## Lasting injuries from hidden rooms: one entry per effect, a multiplier per stat it touches (move,
 ## attack_speed, dealt), shown as a HUD trait until you leave the dungeon. HR-1/HR-3 use them.
 const LASTING_INJURIES := {
@@ -1823,6 +1837,18 @@ const DEN_POOL_GROW := 0.9
 const DEN_POOL_MAX := 4.5
 const DEN_POOL_DPS := 0.03
 const DEN_PART_HITS := 3
+## Step 534, the other dungeons' dens. Spire: a geyser also throws you, the tide slows you (DEN_TIDE_SLOW).
+## Crucible: an arc beam in place of the pool, every DEN_BEAM_REST s, warned DEN_VENT_WARN s by a red line, then it
+## turns DEN_BEAM_TURN degrees in DEN_BEAM_SWEEP s (DEN_BEAM_SHARE of max HP, once a sweep; jump it: it passes under
+## feet higher than DEN_BEAM_HIGH m). Skyreach: the vents are stars that fall where you stand.
+const DEN_TIDE_SLOW := 0.75
+const DEN_BEAM_REST := 5.0
+const DEN_BEAM_SWEEP := 3.0
+const DEN_BEAM_TURN := 90.0
+const DEN_BEAM_LENGTH := 12.0
+const DEN_BEAM_WIDTH := 0.45
+const DEN_BEAM_HIGH := 0.7
+const DEN_BEAM_SHARE := 0.12
 const DEN_TROPHY := &"den_trophy"
 ## Step 270 (GDD 09 Hidden-room events, HR-3; GDD 14 Quicksand): Sinking sands. Quicksand slows you a
 ## little (SAND_SLOW) and fills a sink meter in SAND_SINK_TIME s while you stand or crawl (under

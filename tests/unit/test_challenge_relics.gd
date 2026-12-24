@@ -39,7 +39,7 @@ func test_every_type_has_a_reward_and_new_effects_exist() -> void:
 		if r.is_reward() and r.slot == 1:
 			types[r.weapon_type] = true
 			effects[r.effect] = true
-	eq(types.size(), 7, "every weapon type but Cast has a slot-1 reward relic")
+	eq(types.size(), 7, "every weapon type players can get has a slot-1 reward relic")
 	for e in [RelicDef.Effect.EXECUTE, RelicDef.Effect.CHAIN_ARC, RelicDef.Effect.VORTEX, RelicDef.Effect.RICOCHET]:
 		check(effects.has(e), "effect %d is used" % e)
 

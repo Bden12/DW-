@@ -86,6 +86,12 @@ for ec, er, neck in [(19, 25, [(16, 25), (17, 25)]), (19, 54, [(16, 54), (17, 54
     g[er][ec] = "e"
 
 
+# step 534: the sealed event rooms (TileLayout.SEALED): a one-cell neck and a 3x3 body, off a corridor
+for (nx, ny), (mx, my) in [((8, 45), (8, 43)), ((22, 47), (22, 49))]:
+    for ex, ey in [(nx, ny)] + [(mx + i, my + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+        assert g[ey][ex] == "#", (ex, ey)
+        g[ey][ex] = "?"
+
 rows = ["".join(r) for r in g]
 
 

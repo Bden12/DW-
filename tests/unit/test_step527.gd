@@ -122,7 +122,7 @@ func test_the_sure_crit_runs_out_and_waits() -> void:
 	release.call()
 	check(pc._take_window_shot(), "an unused one costs no pause")
 	pc._tick_perks(0.8)
-	check(pc._take_window_shot(), "every shot in the window (step 534)")
+	check(pc._take_window_shot(), "every shot in the window (step 540)")
 	pc._tick_perks(0.3)
 	check(not pc._take_window_shot(), "it closes")
 	release.call()

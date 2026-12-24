@@ -13,6 +13,7 @@ extends SceneTree
 ##   staff  — the staff in play (step 528): five PNGs, <out>_sweep, _plant, _hold (a full hold), _bolt and _flare (both
 ##            charged). FORM=<id> and GRADE=<0-6> as for combat;
 ##            STAFF=<one of them> for that one alone (about a minute; all five take three)
+##            WEAPON=Wand: the wand's instead (step 535): _flick, _star, _hold, _volley, _cast
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
 ##   affinities — the four colour variants in a row on the meadow (GDD 17 B), a plain one on the left
 ##   kinds  — monster models in a row on the meadow in the game's light (KINDS="Gristlehop,Mirebulb", step 319)
@@ -654,17 +655,25 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 
 ## The staff's moments, one after the other: [name, game seconds from its start to the picture]. The renderer's frames are long,
 ## so each plays slowed down.
-const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09]]   # the spells: from their release
-var _staff_i := maxi(["sweep", "plant", "hold", "bolt", "flare"].find(OS.get_environment("STAFF")), 0)
+const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09], ["prime", 0.52]]   # the spells: from their release
+const WAND := [["flick", 0.13], ["star", 0.3], ["hold", 1.0], ["volley", 0.3], ["cast", 0.05], ["prime", 0.36]]   # WEAPON=Wand (step 535); its target stands further off
+var _moments: Array = WAND if OS.get_environment("WEAPON") == "Wand" else STAFF
+var _staff_i := maxi(_moments.map(func(m): return m[0]).find(OS.get_environment("STAFF")), 0)
 var _staff_t := -1.2
 var _staff_at := 0.0
 
 func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 	var e: Combatant = f.pack_enemies[2]
-	for n in get_nodes_in_group("enemies"):   # one target, standing still: nobody else in the picture
-		if n != e:
+	var wand := _moments == WAND
+	var others: Array = f.pack_enemies.filter(func(x): return is_instance_valid(x) and x != e).slice(0, 2) if wand and _moments[_staff_i][0] == "volley" else []
+	for n in get_nodes_in_group("enemies"):   # one target, standing still: nobody else in the picture (three for a volley)
+		if n != e and not n in others:
 			n.queue_free()
 	e.set_physics_process(false)
+	for i in others.size():
+		others[i].set_physics_process(false)
+		others[i].hp = others[i].max_hp
+		others[i].global_position = player.global_position + Vector3(1.0, 0, -0.5).normalized().rotated(Vector3.UP, 0.65 * (1 if i == 0 else -1)) * 5.0
 	if frames < 40:
 		return false
 	if frames == 40:
@@ -672,15 +681,15 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 			player.become(SliceContent.form(StringName(OS.get_environment("FORM"))))
 		for t in player.progress.tech.values:
 			player.progress.tech.values[t] = 99999.0
-		player.equip_weapon(GearItem.of_weapon(SliceContent.weapon("Staff", int(OS.get_environment("GRADE")) as Enums.Grade)))
+		player.equip_weapon(GearItem.of_weapon(SliceContent.weapon("Wand" if wand else "Staff", int(OS.get_environment("GRADE")) as Enums.Grade)))
 		player.caster.slots.assign([SliceContent.spell(&"ember_bolt"), SliceContent.spell(&"flare_burst")])
 	e.max_hp = 1e6
 	e.hp = e.max_hp
 	player.hp = player.max_hp
 	player.caster.mp = player.caster.max_mp
 	player._mouse_aim = false
-	var name: String = STAFF[_staff_i][0]
-	var off := Vector3(1.0, 0, -0.5).normalized() * (4.2 if name in ["bolt", "flare"] else 2.3)
+	var name: String = _moments[_staff_i][0]
+	var off := Vector3(1.0, 0, -0.5).normalized() * (5.0 if wand else 4.2 if name in ["bolt", "flare"] else 2.3)
 	e.global_position = player.global_position + off
 	player.rotation.y = atan2(-off.x, -off.z)
 	Engine.time_scale = 0.25 if _staff_t > 0.0 else 1.0
@@ -694,17 +703,28 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 			"sweep":
 				player._combo_index = 0
 				player.swing()
-			"plant":
+			"flick":
+				player._combo_index = 0
+				player.swing()
+			"prime":   # step 536: the 4th blow's falling star
+				player.weapon_item.prime = true
+				player.weapon_item.prime_level = 10
+				player._prime_count = 3
+				player._combo_index = 0
+				player.swing()
+			"volley": player.charge_attack()
+			"cast": player.cast(player.caster.spell_in(0))
+			"plant", "star":
 				player._combo_index = player.weapon.combo.size() - 1
 				player.swing()
 			"hold": Input.action_press(attack)
 			"bolt": player.charged_cast(0)
 			"flare": player.charged_cast(1)
-	if name in ["bolt", "flare"] and was <= 0.0 and _staff_t > 0.0:
-		_staff_at = player._cast_lock * CreatureModel.contact_time("st_cast", 1.0)
+	if name in ["bolt", "flare", "cast"] and was <= 0.0 and _staff_t > 0.0:
+		_staff_at = player._cast_lock * CreatureModel.contact_time(player.moves().spell, 1.0)
 	elif was <= 0.0:
 		_staff_at = 0.0
-	if _staff_t >= STAFF[_staff_i][1] + _staff_at:
+	if _staff_t >= _moments[_staff_i][1] + _staff_at:
 		root.get_viewport().get_texture().get_image().save_png(out_path.get_basename() + "_" + name + ".png")
 		Input.action_release(attack)
 		player._holding = false   # let go without the blow
@@ -713,7 +733,7 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 		_staff_t = -1.2
 		if OS.get_environment("STAFF") != "":
 			return true
-	return _staff_i >= STAFF.size()
+	return _staff_i >= _moments.size()
 
 
 var _parry_frames := 0

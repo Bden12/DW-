@@ -1,5 +1,5 @@
 extends SceneTree
-## Step 534 (plan row F5): guns as a gunner uses them. power_table.gd stands at one distance and never aims; this holds Aim, lets it go,
+## Step 540 (plan row F5): guns as a gunner uses them. power_table.gd stands at one distance and never aims; this holds Aim, lets it go,
 ## stands near or far, and shoots at groups and at enemies that die, so aim, distance, blast and kill pieces all count.
 ##
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/gun_table.gd -- [guns | pieces] [stage=hard tier=expected weapon=Rifle arm=sight|powder|point part=1/3]

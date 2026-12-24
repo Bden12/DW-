@@ -51,7 +51,7 @@ Blightseeds are **not guaranteed drops**. They only come from **high-level bosse
 | Very Hard, Nightmare | 10% |
 | Overload N | 10% + 0.25% × N (cap 25%) |
 
-- Seeds are **typed**, and you need the matching seed to corrupt an item: **Slash, Pierce, Blunt, Crush, Shot, Blast, Force** (weapons) and **Armor**. The **Prism** (the Relic seed before step 405, same save id) fits any weapon or armor.
+- Seeds are **typed**, and you need the matching seed to corrupt an item: **Slash, Pierce, Blunt, Crush, Shot, Blast, Force** (weapons; **Cast** too once Ashveil opens, from the Gloam Matriarch and the Solarch) and **Armor**. The **Prism** (the Relic seed before step 405, same save id) fits any weapon or armor.
 - **Each boss has its own seed pool** of 2–3 types, so hunting a specific seed means farming the right boss (a Fault Warden drops its own). Spire Leviathan Shot, Pierce · Gloam Matriarch Slash, Crush · Specimen Zero Shot, Blunt · Solarch Slash, Force · Lunarch Pierce, Blast, Armor · Astrarch Blunt, Crush, Armor · Zenith Sovereign Force, Blast, Prism (`BlightSeeds.POOLS`).
 - There is **no bad-luck protection** on seeds. They are meant to be a chase. The Blightwell trades **3 seeds for 1 of your choice** (never a Prism).
 - In co-op, each player rolls for seeds separately.
@@ -83,6 +83,7 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 | Talons | **Nightrake** | Nightrake Gamma, *the Hungering* |
 | Breakers | **Mountainfist** | Mountainfist Zeta, *the Quaking* |
 | Staff (held back) | **Hollow Moon** | Hollow Moon Beta, *the Stormcaller* |
+| Wand (held back) | **Wandering Star** | Wandering Star Gamma, *the Hungering* |
 
 - The epithet comes from the implicit (chain lightning → *the Stormcaller*, life steal → *the Hungering*, and so on).
 - A Prime weapon keeps its Prime status: "Prime Oathblade Omega +10, *the Stormcaller*".

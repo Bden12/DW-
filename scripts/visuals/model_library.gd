@@ -2515,9 +2515,11 @@ const FAMILY_TINT := {
 
 ## Families whose metal is their own rather than tinted from the colour of their rounds.
 const FAMILY_METAL := {"Launcher": Color(0.42, 0.48, 0.36), "Lobber": Color(0.55, 0.6, 0.52),
-	"Burner": Color(0.8, 0.62, 0.32), "Staff": Color(0.66, 0.7, 0.78)}
+	"Burner": Color(0.8, 0.62, 0.32), "Staff": Color(0.66, 0.7, 0.78), "Wand": Color(0.7, 0.72, 0.8)}
 ## Families whose cloth isn't a duller shade of the weapon's colour.
-const FAMILY_CLOTH := {"Staff": Color(0.27, 0.2, 0.45)}
+const FAMILY_CLOTH := {"Staff": Color(0.27, 0.2, 0.45), "Wand": Color(0.27, 0.2, 0.45)}
+## How far ahead of the hand a casting weapon's light sits (m, before WEAPON_SCALE): the staff's crystal, the wand's star.
+const CAST_HEAD := {"Staff": 1.3, "Wand": 0.72}
 
 ## The trim (guards, sockets, bands, cuffs) of each grade, Alpha → Omega, for a family with no
 ## palette of its own: iron, bronze, silver, gold, blued steel, black steel, and aether-forged at
@@ -2550,6 +2552,7 @@ const FAMILY_GRADE_TRIM := {
 	"Gauntlets": [Color(0.22, 0.22, 0.25), Color(0.52, 0.34, 0.17), Color(0.66, 0.68, 0.72), Color(0.8, 0.62, 0.22), Color(0.5, 0.7, 0.82), Color(0.1, 0.09, 0.12)],
 	"Talons": [Color(0.2, 0.2, 0.22), Color(0.62, 0.54, 0.38), Color(0.24, 0.5, 0.38), Color(0.66, 0.68, 0.72), Color(0.4, 0.26, 0.58), Color(0.08, 0.07, 0.09)],
 	"Staff": [Color(0.2, 0.2, 0.24), Color(0.52, 0.36, 0.2), Color(0.7, 0.72, 0.78), Color(0.78, 0.62, 0.3), Color(0.3, 0.24, 0.6), Color(0.09, 0.08, 0.13)],
+	"Wand": [Color(0.22, 0.22, 0.26), Color(0.54, 0.38, 0.24), Color(0.72, 0.74, 0.8), Color(0.8, 0.64, 0.32), Color(0.26, 0.28, 0.62), Color(0.1, 0.08, 0.14)],
 	"Breakers": [Color(0.24, 0.24, 0.25), Color(0.6, 0.36, 0.22), Color(0.66, 0.52, 0.24), Color(0.76, 0.78, 0.8), Color(0.18, 0.28, 0.6), Color(0.09, 0.09, 0.1)],
 }
 

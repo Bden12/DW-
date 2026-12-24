@@ -109,7 +109,7 @@ var _next_hit := {}
 var _run_t := 0.0
 ## Step 527: the enemy your aimed shots build on ({} for none): {id, n: steps, v: damage share a step}.
 var _focus := {}
-## Steps 527, 534: seconds left of the crit window letting go of Aim opened, and until it can open again.
+## Steps 527, 540: seconds left of the crit window letting go of Aim opened, and until it can open again.
 var _snap_t := 0.0
 var _snap_cd := 0.0
 var _snap_pause := 0.0   # the pause that starts with the first shot fired in it
@@ -418,6 +418,18 @@ func ready_next_hit(from: String, v: float, crit: bool, secs: float) -> void:
 	_next_hit[from] = {"v": v, "crit": crit, "t": secs}
 
 
+## Step 536 (Kindled Rim): your next damaging spell is `v` stronger, if it comes in time.
+var _spell_ready := 0.0
+var _spell_ready_t := 0.0
+var _rim_hits := 0
+
+func ready_spell(v: float) -> void:
+	if _spell_ready_t <= 0.0:
+		ProcFx.surge(self)
+	_spell_ready = v
+	_spell_ready_t = Tuning.CAST_RELIC_SECS
+
+
 ## Uses up everything waiting on the next blow: {"mult": x, "crit": sure crit}.
 func _take_next_hit() -> Dictionary:
 	var out := {"mult": 1.0, "crit": false}
@@ -433,7 +445,7 @@ func _take_next_hit() -> Dictionary:
 	return out
 
 
-## Step 534 (was the next shot alone, step 527): every pull of the trigger within `secs` is a sure crit. The first one starts a pause of `cd` s
+## Step 540 (was the next shot alone, step 527): every pull of the trigger within `secs` is a sure crit. The first one starts a pause of `cd` s
 ## before the window can open again; a window nobody shot in costs none.
 func open_crit_window(secs: float, cd: float) -> void:
 	if _snap_cd > 0.0:
@@ -604,7 +616,7 @@ func load_weapon_relic() -> String:
 
 ## Re-reads which relics are owned (a goal may have been completed since): starters plus earned rewards.
 func refresh_relics() -> void:
-	relics = RelicDef.owned_list(SliceContent.relics(), progress)
+	relics = RelicDef.owned_list(SliceContent.known_relics(), progress)
 
 
 ## Slot 1: only a relic made for the weapon in hand (or null to take it off). The weapon remembers it.
@@ -1326,9 +1338,9 @@ func is_aiming() -> bool:
 	return _aim_on
 
 
-## Step 527: aiming a gun (not carrying light with a lens).
+## Step 527: aiming a gun (not carrying light with a lens, nor a wand: step 535).
 func is_aiming_gun() -> bool:
-	return _aim_on and not _lens_on
+	return _aim_on and not _lens_on and not (weapon != null and weapon.uses_wisdom())
 
 
 ## Step 527: how much wider than the gun's own your blasts are.
@@ -1559,10 +1571,10 @@ func attack_once() -> void:
 		var s := camera_rig.to_world(PlayerInput.move_vector(player_id))
 		if s.length() > 0.3:
 			rotation.y = atan2(-s.x, -s.z)   # on a pad or keys the blow goes where the stick points
-	if weapon.ranged:
+	if weapon.ranged and not weapon.uses_wisdom():
 		shoot()
 	else:
-		swing()
+		swing()   # a wand too: its blows are bolts (step 535)
 
 
 # --- Melee -------------------------------------------------------------------------
@@ -1595,6 +1607,15 @@ func swing() -> void:
 	var serial := _swing_serial
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return   # gone, or a jolt cut the swing short
+	if weapon.ranged:   # step 535: a wand throws the blow
+		Latch.shake(self, 2 if finisher else 1)
+		build.fire(BuildEvents.ATTACK, {"finisher": finisher})
+		var to := _aim_direction()
+		_throw_bolt(_bolt_from(to), to, mult, {"finisher": finisher, "pitch": pitch})
+		_prime_melee(mult)
+		if finisher and _relic_is(RelicDef.Effect.ECHO_FINISHER):
+			_echo_star(mult * relic.power)
+		return
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
 	Latch.shake(self, 2 if finisher else 1)   # leeches on you lose their grip (step 127)
 	_hit_pitch = pitch
@@ -1611,6 +1632,88 @@ func swing() -> void:
 	if any_hit:
 		_hitstop(weapon.hitstop * (1.5 * finisher_scale() if finisher else 1.0) * (1.6 if _killed else 1.0))
 		_shake(0.22 * finisher_scale() if finisher else 0.12)
+
+
+## Where a wand's bolts start: the star's place, brought down to the height bolts fly at.
+func _bolt_from(dir: Vector3) -> Vector3:
+	var tip := staff_head() - global_position
+	tip.y = 0.0
+	return global_position + Vector3(0, 0.9, 0) + (tip if tip.length() > 0.3 and tip.length() < 1.6 and tip.normalized().dot(dir) > 0.7 else dir * 0.8)
+
+
+## Step 535: one bolt of a wand. Its hit is a weapon hit like any blade's (HIT, FINISHER, CHARGED), never a gun's round (no `_shot`) nor a
+## spell's. `how`: {finisher, charged, pitch}, what the blow that threw it was.
+func _throw_bolt(from: Vector3, dir: Vector3, mult: float, how: Dictionary) -> void:
+	var big: bool = how.get("finisher", false) or how.get("echo", false)
+	var bolt := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach, _bolt_hit.bind(mult, how), weapon.color, false,
+		0.26 if big else 0.18)
+	RoundFx.attach(bolt, dir, weapon.family, 1.6 if big else 1.0)
+	FinisherFx.flash(get_parent(), from, FinisherFx.PALE, 0.6 if big else 0.35, 0.08)
+	if big:
+		Sfx.play("finish_star", from, -6.0, 1.0, true)
+
+
+func _bolt_hit(t: Combatant, mult: float, how: Dictionary) -> void:
+	var was := [_finishing, _charged_blow, _hit_pitch, _shot]
+	_finishing = how.get("finisher", false)
+	_charged_blow = how.get("charged", false)
+	_hit_pitch = how.get("pitch", 1.0)
+	_shot = {}
+	var star := _finishing
+	if how.get("echo", false):
+		t.popup_text("echo", Color(0.7, 0.9, 1.0))
+	var result := weapon_strike(t, mult)
+	_finishing = was[0]
+	_charged_blow = was[1]
+	_hit_pitch = was[2]
+	_shot = was[3]
+	if star:
+		if not result.blocked:
+			caster.give(caster.form_mp * Tuning.WAND_STAR_MP)
+		_hitstop(weapon.hitstop)
+		_shake(0.12)
+
+
+## Twin Chime on a wand (step 536): a second, weaker star after the first. As with every echo it is no finisher, so it pays no MP.
+func _echo_star(mult: float) -> void:
+	await get_tree().create_timer(0.15).timeout
+	if not is_dead() and is_inside_tree():
+		_throw_echo(mult)
+
+
+func _throw_echo(mult: float) -> void:
+	if weapon == null or not (weapon.ranged and weapon.uses_wisdom()):
+		return   # swapped away meanwhile
+	var to := _aim_direction()
+	_throw_bolt(_bolt_from(to), to, mult, {"echo": true})
+
+
+## The wand's full hold: bolts for everyone in front, shared out nearest the aim first. With nobody there they fan out.
+func _throw_volley(mult: float) -> void:
+	var base := _aim_vector() if _aim_on else forward()
+	var half := deg_to_rad(Tuning.WAND_VOLLEY_ARC * 0.5)
+	var there: Array = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.is_dead() or c.hit_radius() < 0.0:
+			continue
+		var to := c.global_position - global_position
+		to.y = 0.0
+		var off := base.angle_to(to.normalized()) if to.length() > 0.1 else 0.0
+		if to.length() - c.hit_radius() <= weapon.reach and off <= half:
+			there.append([off, c])
+	there.sort_custom(func(a, b): return a[0] < b[0])
+	var side := base.cross(Vector3.UP)
+	var n := Tuning.WAND_VOLLEY
+	for i in n:
+		var k := (i + 1) / 2 * (1 if i % 2 == 1 else -1)   # 0, 1, -1, 2, -2: the middle first
+		var from := global_position + Vector3(0, 0.9, 0) + base * (0.9 - 0.12 * absi(k)) + side * 0.42 * k
+		var dir := base.rotated(Vector3.UP, -half * 0.8 * k / (n / 2))
+		if not there.is_empty():
+			dir = there[i % there.size()][1].global_position - from
+			dir.y = 0.0
+			dir = dir.normalized() if dir.length() > 0.1 else base
+		_throw_bolt(from, dir, mult * Tuning.WAND_VOLLEY_POWER, {"charged": true})
 
 
 ## Waits for an action's contact frame. False if the blow no longer happens (knocked out, gone).
@@ -1739,6 +1842,35 @@ func _prime_melee(mult: float) -> void:
 				var enemy := e as Combatant
 				if enemy and not enemy.is_dead() and _in_arc(enemy, r, Tuning.PRIME_PALM_ARC):
 					weapon_strike(enemy, mult * Tuning.PRIME_QUAKE_POWER[big], false)
+		Enums.WeaponType.CAST:
+			_call_star(Tuning.PRIME_STAR_RADIUS[big], mult * Tuning.PRIME_QUAKE_POWER[big])
+
+
+## Cast's Prime (step 536): a star falls on whoever the blow was meant for, wherever they have got to, and bursts. It comes from above, so
+## nothing that stops shots stops it. With nobody there it falls just ahead.
+func _call_star(radius: float, mult: float) -> void:
+	var target := _aim_target()
+	var ref: WeakRef = weakref(target) if target != null else null
+	var at := global_position + forward() * minf(weapon.reach, 3.0)
+	RoundFx.falling_star(get_parent(), at, target, weapon.color, Tuning.PRIME_STAR_DELAY)
+	await get_tree().create_timer(Tuning.PRIME_STAR_DELAY).timeout
+	if is_dead() or not is_inside_tree() or weapon == null:
+		return
+	var now = ref.get_ref() if ref != null else null
+	_star_lands(now.global_position if now != null else at, radius, mult)
+
+
+func _star_lands(at: Vector3, radius: float, mult: float) -> void:
+	Sfx.play("finish_star", at + Vector3(0, 0.3, 0), -8.0, 0.75, true)
+	FinisherFx.aether_burst(get_parent(), at, radius)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var enemy := e as Combatant
+		if enemy == null or enemy.is_dead() or enemy.hit_radius() < 0.0:
+			continue
+		var to := enemy.global_position - at
+		to.y = 0.0
+		if to.length() <= radius + enemy.hit_radius():
+			weapon_strike(enemy, mult, false)
 
 
 ## Every family's last combo hit carries an effect of its weapon type: Blunt and Crush heave the
@@ -1925,7 +2057,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		1.0 if sure_crit else weapon.crit_chance + progress.equipment.crit_bonus() + build.mod(BuildEvents.MOD_CRIT_CHANCE, pre),
 		weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item) + build.mod(BuildEvents.MOD_CRIT_DMG, pre))
 	# A guard brute's claw (step 39) catches blows and shots from its front, as your shield does.
-	var shot_type := weapon.type == Enums.WeaponType.SHOT or weapon.type == Enums.WeaponType.BLAST
+	var shot_type := weapon.ranged   # guns and a wand's bolts
 	if enemy is Enemy and (enemy as Enemy).claw_guards(global_position, shot_type):
 		result = (enemy as Enemy).claw_block(result)
 		if shot_type and Ascended1.shell_guards(enemy as Enemy, true):
@@ -1941,6 +2073,11 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		build.fire(BuildEvents.CRIT, ctx)
 	if _finishing:
 		build.fire(BuildEvents.FINISHER, ctx)
+	if _relic_is(RelicDef.Effect.SPELL_NEXT) and not result.blocked:   # step 536: Kindled Rim
+		_rim_hits += 1
+		if _rim_hits >= relic.every_n:
+			_rim_hits = 0
+			ready_spell(relic.power)
 	if _charged_blow:
 		build.fire(BuildEvents.CHARGED, ctx)
 	if ctx.has("shot") and not _shot.hit and not result.blocked:
@@ -2296,7 +2433,17 @@ func _aim_distance(aim: Vector3) -> float:
 ## Soft aim: snap to the nearest enemy within 25° of facing and in range (any part of its body in
 ## reach counts; a hidden one, submerged or buried, is skipped).
 func _aim_direction() -> Vector3:
-	var best: Node3D = null
+	var best := _aim_target()
+	if best:
+		var to := best.global_position - global_position
+		to.y = 0.0
+		return to.normalized()
+	return _aim_vector() if _aim_on else forward()
+
+
+## Who soft aim snaps to (null = nobody).
+func _aim_target() -> Combatant:
+	var best: Combatant = null
 	var base := forward()
 	var best_angle := deg_to_rad(25.0)
 	if _aim_on:
@@ -2313,12 +2460,8 @@ func _aim_direction() -> Vector3:
 		var a := base.angle_to(to.normalized())
 		if a < best_angle:
 			best_angle = a
-			best = e
-	if best:
-		var to := best.global_position - global_position
-		to.y = 0.0
-		return to.normalized()
-	return base
+			best = c
+	return best
 
 
 # --- Charge attack -------------------------------------------------------------------
@@ -2329,7 +2472,7 @@ func charge_attack() -> void:
 	_combo_index = 0
 	_swing_cd = weapon.swing_time * 1.8 / attack_speed()
 	var mult := Tuning.CHARGE_MULT
-	if weapon.ranged:
+	if weapon.ranged and not weapon.uses_wisdom():
 		_pay_for_charge()
 		shoot(mult)   # step 163: only the Rifle pierces (its own rounds); the Handcannon pushes harder
 		return
@@ -2341,6 +2484,14 @@ func charge_attack() -> void:
 	Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -12.0, 0.8, true)
 	var serial := _swing_serial
 	if not await _until_contact(action, length) or serial != _swing_serial:
+		return
+	if weapon.ranged:   # step 535: a wand's volley
+		Latch.shake(self, 2)
+		_pay_for_charge()
+		build.fire(BuildEvents.ATTACK, {"charged": true})
+		Sfx.play("finish_star", global_position + Vector3(0, 1, 0), -5.0, 0.8, true)
+		_throw_volley(mult)
+		_shake(0.2)
 		return
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
 	Latch.shake(self, 2)
@@ -2492,7 +2643,7 @@ func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
 
 func _update_charge_ring() -> void:
 	var charging := _holding and _hold > 0.15
-	if weapon != null and weapon.charges_spells:
+	if weapon != null and weapon.uses_wisdom():
 		_staff_glow(clampf(_hold / charge_needed(), 0.0, 1.0) if charging else 0.0)
 	if charging and _charge_ring == null:
 		_charge_ring = _disc(0.9, Color(1, 1, 0.6, 0.25))
@@ -2507,7 +2658,7 @@ func _update_charge_ring() -> void:
 			Color(1, 0.9, 0.3, 0.55) if charged else Color(1, 1, 0.6, 0.2 + 0.3 * _hold / charge_needed())
 
 
-## Step 528: the staff's crystals brighten as the hold fills, and flash once when it is full.
+## Step 528: a casting weapon's light (the staff's crystals, the wand's star) brightens as the hold fills, and flashes once when it is full.
 var _glow_k := 0.0
 
 func _staff_glow(k: float) -> void:
@@ -2580,6 +2731,13 @@ func cast(s: SpellDef, charged: bool = false) -> bool:
 		caster.mp = minf(caster.mp + caster.cost(s), caster.max_mp)   # Arcane Echo: this one was free
 		popup_text("Echo", Color(0.6, 0.75, 1.0))
 	var boost := 1.0
+	if s.shape != SpellDef.Shape.HEAL and s.mult > 0.0:   # step 536: Cast's relics
+		if _spell_ready_t > 0.0:
+			boost += _spell_ready
+			_spell_ready_t = 0.0
+			popup_text("Kindled Rim", Color(0.6, 0.75, 1.0))
+		if _relic_is(RelicDef.Effect.SPELL_ANSWER):
+			ready_next_hit("Answering Star", relic.power, false, Tuning.CAST_RELIC_SECS)
 	if _perk(&"leyline") and caster.mp + caster.cost(s) >= caster.max_mp * ArmorPerks.value(&"leyline", "above"):
 		boost += ArmorPerks.value(&"leyline")
 	if _mouse_aim:
@@ -2707,10 +2865,10 @@ func spell_crit_mult(enemy: Combatant) -> float:
 	return weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item) + build.mod(BuildEvents.MOD_CRIT_DMG, {"enemy": enemy})
 
 
-## Where the held weapon's head is: the staff's crystal.
+## Where a held casting weapon's light is: the staff's crystal, the wand's star.
 func staff_head() -> Vector3:
 	var held := model.find_child("Weapon", true, false) as Node3D if model else null
-	return held.global_transform * Vector3(0, 0, -1.3) if held else global_position + Vector3(0, 1.4, 0) + forward() * 0.6
+	return held.global_transform * Vector3(0, 0, -ModelLibrary.CAST_HEAD.get(weapon.family, 1.0)) if held else global_position + Vector3(0, 1.4, 0) + forward() * 0.6
 
 
 func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false) -> void:
@@ -3155,6 +3313,7 @@ func _tick_perks(delta: float) -> void:
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
 	_tick_spell_buffs(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
+	_spell_ready_t = maxf(_spell_ready_t - delta, 0.0)
 	_snap_t = maxf(_snap_t - delta, 0.0)
 	_snap_cd = maxf(_snap_cd - delta, 0.0)
 	for k in _next_hit.keys():

@@ -41,6 +41,10 @@ static func _alt() -> Dictionary:
 			_o("Every 5th hit raises a ward of 4% of your HP", BuildEvents.HIT, {"kind": "barrier", "v": 0.04}, [], 5),
 			_o("Crits raise a ward of 5% of your HP", BuildEvents.CRIT, {"kind": "barrier", "v": 0.05}),
 			_o("Crits ring again for 50%", BuildEvents.CRIT, {"kind": "extra_strike", "v": 0.5, "delay": 0.1})],
+		T.CAST: [   # step 536
+			_o("Spells: +20% weapon damage for 4 s", BuildEvents.SPELL_CAST, {"kind": "damage_buff", "v": 0.2, "secs": 4.0}),
+			_o("Every 4th blow: +15% spell damage for 5 s", BuildEvents.ATTACK, {"kind": "timed_mod", "mod": BuildEvents.MOD_SPELL_DMG, "v": 0.15, "secs": 5.0}, [], 4),
+			_o("Every 4th spell hit rings again for 50%", BuildEvents.SPELL_HIT, {"kind": "extra_strike", "v": 0.5, "delay": 0.15}, [], 4)],
 	}
 
 
