@@ -3,7 +3,7 @@ extends TestCase
 
 
 func _forms() -> Array:
-	return [SliceContent.pyrefang(), SliceContent.magmaul()]
+	return [SliceContent.pyrefang(), SliceContent.magmaul(), SliceContent.flarelock()]
 
 
 func _open(to: CreatureFormDef) -> EvolutionSequence:
@@ -40,7 +40,7 @@ func test_every_evolution_has_its_own_film() -> void:
 			if ResourceLoader.exists(path):
 				near((load(path) as AudioStream).get_length(), EvolutionSequence.seconds(form.id), 0.1, "%s is as long as its film" % path)
 		film.free()
-	eq(names.size(), 2, "two films")
+	eq(names.size(), 3, "three films")
 
 
 func test_films_play_to_the_end_and_swap_the_body() -> void:
@@ -87,5 +87,6 @@ func test_thrown_away_midway_gives_sound_and_picture_back() -> void:
 
 
 func test_film_actions_have_keys() -> void:
-	for action in ["evo_wake", "evo_brace", "evo_leap", "evo_land", "evo_howl", "evo_stalk", "evo_rise", "evo_slam", "evo_loom"]:
+	for action in ["evo_wake", "evo_brace", "evo_leap", "evo_land", "evo_howl", "evo_stalk", "evo_rise", "evo_slam", "evo_loom",
+			"evo_look_up", "evo_bow", "evo_aim", "evo_fire", "evo_captain"]:
 		check(EvolutionMoves.KEYS.has(action), action)

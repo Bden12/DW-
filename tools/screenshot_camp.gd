@@ -400,20 +400,22 @@ func _process(_delta: float) -> bool:
 				p.level = 15
 				p.tech.values[Enums.WeaponType.SLASH] = 312.0
 				p.tech.values[Enums.WeaponType.BLUNT] = 140.0
+				p.tech.values[Enums.WeaponType.SHOT] = 162.0
 				p.record_clear(DrownedSpire.ID, 803.0, Enums.Mode.NORMAL)
 				player.recompute_stats(true)
 				var m: MenuScreen = arena.menu
 				GameMenus.open_evolution(m, player, arena.evolutions)
-			"evoform", "evotree":   # step 350: one branch's page (Magmaul, not ready), and its read-only tree map
+			"evoform", "evotree", "evogun", "evoguntree":   # step 350: one branch's page (Magmaul, not ready; evogun: Flarelock), and its read-only tree map
 				p.level = 15
 				p.tech.values[Enums.WeaponType.BLUNT] = 140.0
 				player.recompute_stats(true)
 				var m: MenuScreen = arena.menu
-				var evo: EvolutionDef = arena.evolutions[1]
+				var evo: EvolutionDef = arena.evolutions[2 if view.begins_with("evogun") else 1]
+				var to := SliceContent.form(evo.to_form)
 				GameMenus.open_evolution(m, player, arena.evolutions)
-				GameMenus._push_evolution_form(m, player, arena.evolutions, evo, SliceContent.magmaul())
-				if view == "evotree":
-					GameMenus.push_tree_preview(m, PassiveTrees.for_form(&"magmaul"), SliceContent.magmaul())
+				GameMenus._push_evolution_form(m, player, arena.evolutions, evo, to)
+				if view.ends_with("tree"):
+					GameMenus.push_tree_preview(m, PassiveTrees.for_form(to.id), to)
 			"forge":
 				var inv := p.inventory
 				var prime := SliceContent.prime_longblade()

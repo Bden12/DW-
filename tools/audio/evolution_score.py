@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The sound tracks of the evolution films (step 502): music and effects mixed to the picture.
 
-    python3 tools/audio/evolution_score.py [hunt] [mountain] [--out DIR]
+    python3 tools/audio/evolution_score.py [hunt] [mountain] [battery] [--out DIR]
 
 Writes assets/audio/cinematics/<film>_score.ogg (the Music volume) and <film>_fx.ogg (the Effects volume), stereo, 48 kHz.
 The times come from the films themselves: every `const NAME := 1.23` in scripts/cinematics/evolution_<film>.gd, so move a beat
@@ -283,7 +283,7 @@ def rumble(secs, a=0.5, r=0.6):
 
 
 def opening(m, f, b):
-    """Both films begin the same: a held low note, a heart, and one high bell as the eyes open."""
+    """The films begin the same: a held low note, a heart, and one high bell as the eyes open."""
     m.put(drone(38, 3.6, 0.8, 1.2), 0.0, 0.42)
     m.put(strings([50, 57], 2.9, 1.4, 0.5, (320, 700)), 0.1, 0.20, wet=0.5)
     m.put(bell(81, 2.6), b["WAKE"], 0.16, 0.2, 0.7)
@@ -465,6 +465,144 @@ def mountain(b):
     return m.master(-24.0), f.master(-25.0)
 
 
+# ---------------------------------------------------------------- the Battery: a slow march in D minor, a silence, then D major
+
+def snare(g=1.0, secs=0.3):
+    """A field drum: a short skin and a longer rattle."""
+    n = int(secs * SR)
+    t = tt(n)
+    x = np.sin(2 * np.pi * 185 * t) * np.exp(-t / 0.04) * 0.6 + bp(RNG.standard_normal(n), 1200, 7500) * np.exp(-t / 0.075)
+    return sat(x * g, 1.4)
+
+
+def fuse(secs, a=0.05, r=0.1):
+    """A hiss with a spit in it."""
+    n = int(secs * SR)
+    x = bp(RNG.standard_normal(n), 2600, 9500) * (0.55 + 0.45 * norm(lp(RNG.standard_normal(n), 26)))
+    for i in RNG.integers(0, max(n - 400, 1), int(secs * 45)):
+        x[i:i + 200] += RNG.standard_normal(200) * np.exp(-np.arange(200) / 30.0) * RNG.uniform(0.3, 1.6)
+    return norm(x) * shape(n, a, r)
+
+
+def whistle(secs, f0, f1):
+    """A shell coming down: one thin falling note with air round it."""
+    n = int(secs * SR)
+    k = np.linspace(0, 1, n)
+    f = f0 * (f1 / f0) ** (k ** 1.5)
+    x = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.004 * np.sin(2 * np.pi * 7 * tt(n)))) / SR) * 0.6
+    x += svf(RNG.standard_normal(n), f, 5.0) * 0.5
+    return norm(x) * k ** 1.6
+
+
+def cannon(m, f, at, g, pan, i):
+    """One of the great guns."""
+    m.put(drum(44 - 1.5 * i, 0.5, 0.9, 1.5), at, 0.85 * g, 0.3 * pan)
+    f.put(boom(2.6, 46 - 2 * i), at, 0.85 * g, pan, 0.45)
+    f.put(sfx("blast_launcher", i, 0.62), at, 0.8 * g, pan, 0.4)
+    f.put(sfx("fire_handcannon", i, 0.5), at, 0.6 * g, pan, 0.5)
+
+
+def battery(b):
+    m, f = Track(b["END"]), Track(b["END"])
+    guns, lit, fires, hush, hit = b["GUNS"], b["LIT"], b["FIRES"], b["HUSH"], b["HIT"]
+    vents, eyes, step, draw, shot_, name = b["VENTS"], b["EYES"], b["STEP"], b["DRAW"], b["SHOT"], b["NAME"]
+    m.held = f.held = (hush + 0.3, hit - 0.2)
+    side = (0.6, 0.25, -0.25, -0.6)      # the camera looks at them from the front
+    opening(m, f, b)
+    # The guns come up: stone on stone, and a field drum that starts to march.
+    f.put(rumble(1.6, 0.2, 0.5), guns - 0.1, 0.55)
+    for i in range(4):
+        f.put(sfx("roof_groan", i % 3, 0.6 + 0.05 * i), guns + 0.1 + 0.12 * i, 0.35, side[i], 0.4)
+        f.put(sfx("slam_heavy", i, 0.7), guns + 1.12 + 0.07 * i, 0.45, side[i], 0.35)
+    m.put(drone(26, fires[0] - guns + 0.6, 0.5, 0.6), guns, 0.45)
+    q = (fires[0] - guns) / 8            # eight steps to the first shot
+    for i in range(8):
+        at = guns + i * q
+        k = i / 8
+        m.put(drum(52, 0.35, 0.6, 1.0), at, 0.45 + 0.3 * k, 0.0, 0.25)
+        for j, g in ((0, 0.8), (0.5, 0.45), (0.75, 0.55)):
+            m.put(snare(), at + j * q, g * (0.20 + 0.22 * k), 0.12 * (-1) ** i, 0.25)
+        note = (38, 38, 45, 38, 41, 40, 38, 45)[i]
+        m.put(pluck(note, 0.5, 1300 + 1500 * k), at, 0.50, -0.2, 0.2)
+        m.put(pluck(note + 12, 0.4, 1600 + 2000 * k), at + 0.5 * q, 0.28 + 0.15 * k, 0.25, 0.2)
+    for i, ch in enumerate(([38, 45, 50], [38, 46, 50], [41, 48, 53], [45, 49, 52, 57])):
+        m.put(strings(ch, 2 * q + 0.08, 0.12, 0.2, (500 + 250 * i, 1300 + 600 * i)), guns + 2 * i * q, 0.26 + 0.05 * i, wet=0.4)
+    # The fuse goes round, right to left to right; every gun answers on its own note.
+    turn = lit[0] - b["FUSE"]
+    hiss = fuse(turn + 0.1)
+    k = np.clip(tt(len(hiss)) / turn, 0, 1)
+    pan = (np.sin((k - 0.5) * 2 * np.pi) * -0.85 + 1) * np.pi / 4
+    f.put(np.stack([hiss * np.cos(pan), hiss * np.sin(pan)], 1), b["FUSE"], 0.42, wet=0.15)
+    for i, at in enumerate(lit):
+        f.put(sfx("flash_ignite", i, 0.7), at, 0.55, side[i], 0.4)
+        f.put(fire(fires[0] - at + 0.4, 0.05, 0.3), at, 0.08)
+        m.put(brass([38 + (0, 3, 7, 12)[i], 50 + (0, 3, 7, 12)[i]], fires[0] - at + 0.05, 0.03, 0.12, 1400 + 350 * i), at, 0.26, side[i] * 0.5, 0.35)
+    m.put(riser(fires[0] - lit[0], 250, 5200), lit[0], 0.22)
+    for i, at in enumerate(fires):
+        cannon(m, f, at, 1.0, side[i], i)
+        f.put(sfx("comet_whoosh", i % 2, 0.9 + 0.06 * i), at + 0.05, 0.35, side[i], 0.4)
+        m.put(brass([26, 38, 45, 50 + i], 0.3, 0.01, 0.2, 2400), at, 0.42, wet=0.35)
+    # Quiet: one bell for every star, a heart, and then the whistle.
+    for i in range(4):
+        m.put(bell((86, 81, 89, 93)[i], 2.2), hush + 0.12 + 0.16 * i, 0.12, side[i], 0.5)
+    f.put(heart(1.2), hush + 0.35, 0.6, 0.0, 0.1)
+    f.put(heart(1.2), hush + 1.05, 0.75, 0.0, 0.1)
+    fall = hit - hush - 0.7
+    for i in range(4):
+        f.put(whistle(fall, 2300 - 170 * i, 620 - 60 * i), hush + 0.7, 0.20, side[i] * 0.8, 0.1)
+    m.put(strings([62, 63, 68, 69], fall, 0.6, 0.02, (500, 3800), 0.2), hush + 0.7, 0.24, wet=0.2)
+    m.put(riser(fall, 180, 6500), hush + 0.7, 0.34)
+    # All four at once.
+    m.put(boom(3.8, 36), hit, 1.1, wet=0.4)
+    m.put(drum(42, 0.8, 0.8, 2.0), hit, 0.95)
+    m.put(choir([50, 57, 62, 65], 1.5, 0.03, 1.2), hit, 0.45, wet=0.7)
+    f.put(sfx("star_crash", 0, 0.65), hit, 1.0, 0.0, 0.4)
+    f.put(sfx("core_blast", 0, 0.55), hit, 0.9, 0.0, 0.4)
+    f.put(sfx("rock_crash", 1, 0.8), hit + 0.12, 0.4, -0.5, 0.4)
+    f.put(sfx("rock_crash", 3, 0.7), hit + 0.25, 0.35, 0.5, 0.4)
+    f.put(fire(vents[0] - hit + 1.4, 0.02, 1.2), hit, 0.17)
+    # In the smoke: the four notes of the guns again, small, then the eyes.
+    m.put(drone(26, step - vents[0] + 0.6, 0.4, 0.5), vents[0] - 0.1, 0.40)
+    for i, at in enumerate(vents):
+        f.put(sfx("flash_ignite", i, 0.95), at, 0.40, side[i] * 0.7, 0.4)
+        m.put(pluck((50, 53, 57, 62)[i], 0.6, 2200), at, 0.45, side[i] * 0.4, 0.4)
+        m.put(drum(58, 0.25, 0.6, 0.6), at, 0.30 + 0.05 * i)
+    m.put(brass([26, 38, 41, 45], step - eyes + 0.2, 0.05, 0.25, 1500), eyes, 0.50, wet=0.45)
+    # It walks: boots, the field drum, one chord that climbs to the shot.
+    for i, at in enumerate(np.linspace(step + 0.05, draw - 0.05, 3)):
+        f.put(sfx("step_stone", i, 0.6), at, 0.6, 0.15 * (-1) ** i, 0.2)
+        f.put(sfx("step_metal", i, 0.7), at, 0.30, 0.15 * (-1) ** i, 0.25)
+    n = int(round((shot_ - step) / 0.1625))
+    for i in range(n):
+        m.put(snare(), step + i * (shot_ - step) / n, (0.34 if i % 4 == 0 else 0.16) + 0.02 * i, 0.1 * (-1) ** i, 0.25)
+    m.put(strings([38, 45, 50, 53], draw - step + 0.05, 0.1, 0.1, (800, 1700)), step, 0.34, wet=0.4)
+    m.put(strings([45, 49, 52, 57, 61], shot_ - draw - 0.04, 0.08, 0.03, (1200, 3600)), draw, 0.42, wet=0.35)
+    m.put(riser(shot_ - draw, 300, 5600), draw, 0.22)
+    f.put(sfx("bulwark_clank", 0, 1.15), draw + 0.02, 0.42, 0.2, 0.25)
+    f.put(sfx("bulwark_clank", 1, 1.5), draw + 0.24, 0.34, 0.2, 0.25)
+    # The shot.
+    m.put(boom(2.4, 48), shot_, 0.75, wet=0.35)
+    f.put(sfx("fire_handcannon", 0, 0.72), shot_, 1.0, 0.0, 0.4)
+    f.put(sfx("blast_launcher", 1, 0.8), shot_, 0.8, 0.0, 0.4)
+    f.put(sfx("core_blast", 0, 0.8), shot_ + 0.02, 0.4, 0.0, 0.5)
+    for i in range(6):
+        m.put(drum(56, 0.3, 0.7, 0.8), name - 0.6 + 0.1 * i, 0.16 + 0.09 * i, 0.2 * (-1) ** i)
+        m.put(snare(), name - 0.6 + 0.1 * i, 0.12 + 0.05 * i, 0.0, 0.25)
+    # The name: D major, and the guns salute.
+    left = b["END"] - name
+    m.put(boom(3.2, 38), name, 0.8, wet=0.35)
+    m.put(brass([26, 38, 45, 50, 54, 57], left, 0.03, 1.2, 3000), name, 0.68, wet=0.45)
+    m.put(strings([38, 50, 57, 62, 66, 69], left, 0.05, 1.3, (3000, 1400)), name, 0.44, wet=0.5)
+    m.put(choir([57, 62, 66, 69], left, 0.08, 1.3), name, 0.46, wet=0.6)
+    for i in range(4):
+        cannon(m, f, name + 0.09 * i, 0.5, side[i], i)
+    for i, at in enumerate((0.94, 1.17, 1.41)):
+        m.put(drum(50, 0.45, 0.7, 1.2), name + at, 0.40 + 0.06 * i)
+        m.put(snare(), name + at, 0.25, 0.0, 0.3)
+    f.put(fire(left, 0.1, 1.0), name, 0.16)
+    return m.master(-23.6), f.master(-25.0)
+
+
 def main(argv):
     out = OUT
     if "--out" in argv:
@@ -472,8 +610,8 @@ def main(argv):
         out = argv[i + 1]
         del argv[i:i + 2]
     os.makedirs(out, exist_ok=True)
-    for film in argv or ["hunt", "mountain"]:
-        for part, x in zip(("score", "fx"), {"hunt": hunt, "mountain": mountain}[film](beats(film))):
+    for film in argv or ["hunt", "mountain", "battery"]:
+        for part, x in zip(("score", "fx"), {"hunt": hunt, "mountain": mountain, "battery": battery}[film](beats(film))):
             path = os.path.join(out, "%s_%s.ogg" % (film, part))
             sf.write(path, x, SR, format="OGG", subtype="VORBIS")
             print("%-16s %.1fs  peak %.2f  rms %.1f dB  %d KB" % (os.path.basename(path), len(x) / SR, np.abs(x).max(),

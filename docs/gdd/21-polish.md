@@ -476,10 +476,13 @@ in `docs/PLAN-vfx.md`, frames in `docs/art/fx/` (`tools/sh/render.sh fx_gallery`
     white, leap into it; it jumps over the camera as a fox-shaped light and lands as the wolf, howls, stands with its pack.
   - **The Mountain** (Magmaul, `EvolutionMountain`): the ground opens, a giant rises behind the fox and opens its eyes, rock slams shut
     around it in five blows; silence and two slow heartbeats; it breaks out, stands up, brings both fists down.
+  - **The Battery** (Flarelock, `EvolutionBattery`, step 530): four guns of slag stand up behind the fox, a fuse runs round it and lights them, they fire
+    straight up; silence and four new stars, which come down on it; in the smoke four chimneys light, then two eyes; it walks out, levels its gun at you, fires.
   - **Skipping**: the first press shows "Press again to skip", a second within 3 s skips. Camera shake follows the Screen shake option.
   - **A film for another form**: extend `EvolutionStage` with the beats as `const`s, `cue`s and `shot`s, name it in `film_name()`, add it to
     `EvolutionSequence.film_of()` and `seconds()` (a form without one plays the Hunt), compose it in `tools/audio/evolution_score.py`
     (it reads the beats from the script), poses go in `EvolutionMoves`. Watch it with `tools/sh/evolution_film.sh <form> out.mp4 sheet.png`.
+    Metal in a hand mirrors the key light as a white ball: lower `key.light_specular`. Bake without the `soundfile` package on Windows (it breaks on long files; ffmpeg takes over).
 - **Chests**: lid dip, kick past open, settle; a burst, column and (epic+) ring in the best drop's
   rarity colour, and pips over the chest.
 - **Loot beams** by rarity: taller and wider (1.6 to 6.2 m), pulsing from epic, plus 1 to 5 floating
