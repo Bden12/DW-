@@ -1,4 +1,12 @@
-# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 504)
+# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 531)
+
+**Progress, 24 Dec 2026 (steps 505-531): armor builds, spells, and the endgame explained.**
+- **Armor builds** ([PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md)): three cores, three boards and more Scout Board perks (507, 510, 511, 519).
+- **Spells** ([PLAN-new-forms.md](PLAN-new-forms.md)): damage from weapon, speed and crit (512), a button for each slot (516), Cast as a held-back weapon type (517).
+- **Gear and guns:** special chip sockets on Zeta and Omega drops (515); every attack-counting perk and node works on guns (520).
+- **Readability and speed:** damage numbers that are never black (518), first-time tips for chips and the tree (526), cheaper crowds (522).
+- **The Compendium** (531): an Endgame section (the road to a top weapon, every material, every activity and why its pay matters), pages for tools
+  and for loadouts and loot, the missing camp devices and second floors, and wrong numbers fixed.
 
 **Progress, 24 Dec 2026 (steps 482-504): a Windows build and playtest 5.** [Patch notes](../PATCH-NOTES-playtest-5.md).
 - **Release:** a Windows build (490, rebuilt as 0.504), graphics options (485), safe saves (486).

@@ -26,17 +26,19 @@ const SECTIONS := [
 	{"id": "status", "title": "Status effects", "icon": "st_burn",
 		"blurb": "Every burn, chill and buff: what it does, how long it lasts and how to get rid of it."},
 	{"id": "modifiers", "title": "Modifiers and modes", "icon": "mode",
-		"blurb": "Rare, Elite and Super Elite enemies, affinities, Prime gear, rarities, grades, the four difficulty modes and Distorted dungeons."},
+		"blurb": "Rare, Elite and Super Elite enemies, affinities, Prime gear, rarities, grades and the four difficulty modes."},
 	{"id": "weapons", "title": "Weapons", "icon": "slash",
 		"blurb": "Every weapon family: its type, combo, finisher, grades, and every perk, Prime choice, relic and reaction that builds on it."},
 	{"id": "gear", "title": "Chips, relics, tech and disks", "icon": "chip",
 		"blurb": "Chips and fusion, affixes, relics, weapon and armor perks, glass gear, spells from gear, the Forge, targeted chests, tech, disks, prices and dismantling."},
+	{"id": "endgame", "title": "The endgame", "icon": "corrupt",
+		"blurb": "How to make a top weapon, step by step, and every endgame activity: how it works, what it pays and why you want that."},
 	{"id": "enemies", "title": "Enemies", "icon": "enemy",
 		"blurb": "Every kind you have met, with numbers at your current mode, weak points and how to answer its tell."},
 	{"id": "hazards", "title": "Hazards", "icon": "hazard",
 		"blurb": "The floor that fights back: how each hazard warns you and what it does."},
 	{"id": "more", "title": "Everything else", "icon": "book",
-		"blurb": "The camp, the regions and what fields and dungeons hold, the Ledger of goals, guard and parry, packs, saving and more."},
+		"blurb": "The camp, the regions and what fields and dungeons hold, tools, loadouts and the loot filter, the Ledger of goals, guard and parry, packs, saving and more."},
 ]
 
 # --- New players (step 450) --------------------------------------------------------------------
@@ -136,7 +138,7 @@ static func stat_line(id: String) -> String:
 ## What a stat does and the rule behind it, from the real constants. No worked example here:
 ## Compendium adds that from your numbers.
 static func stat_body(id: String) -> String:
-	var out := B.p(StatHelp.what(id if id != "CRIT DMG" else "CRIT"))
+	var out := B.p(stat_line(id))
 	match id:
 		"ATK":
 			out += B.h("The rule")
@@ -167,7 +169,7 @@ static func stat_body(id: String) -> String:
 		"STR":
 			out += B.h("The rule")
 			out += B.formula("hit = (weapon ATK + STR) × tech × move × defense × element")
-			out += B.p("STR is added to the weapon's ATK before everything else, point for point. It is the stat that makes every weapon hit, melee or ranged, stronger. Power chips do not add STR: they raise the whole hit by a share (GDD 22).")
+			out += B.p("STR is added to the weapon's ATK before everything else, point for point. It is the stat that makes every weapon hit, melee or ranged, stronger. Power chips do not add STR: they raise the whole hit by a share. A casting weapon uses WIS instead.")
 		"DEF":
 			out += B.h("The rule")
 			out += B.formula("damage taken × %d / (%d + DEF)" % [int(Tuning.DEF_K), int(Tuning.DEF_K)])
@@ -183,7 +185,7 @@ static func stat_body(id: String) -> String:
 			out += B.p("Same curve as Defense, but it applies to the red-telegraphed specials and to spells. Boss specials and enemy casters mostly use it, so a high Spirit is how you survive what Defense cannot stop. Spirit does not touch MP.")
 		"WIS":
 			out += B.h("The rule")
-			out += B.formula("spell hit = (spell power + WIS) × cast tech × Spirit × element")
+			out += B.formula("spell hit = (WIS + weapon ATK) × spell power × cast tech × Spirit × element")
 			out += B.formula("Minor Mend heals (%d + WIS × %s + %s of max HP) × cast tech, every %d s" % [int(Tuning.SPELL_MEND_POWER), str(Tuning.SPELL_MEND_WIS), B.pct(Tuning.SPELL_MEND_HP), int(Tuning.SPELL_MEND_COOLDOWN)])
 			out += B.p("Spells ignore Defense and cannot be auto-blocked; they are cut by the target's Spirit and resistance. Focus chips raise spell damage and healing by a share.")
 		"SPD":
@@ -238,7 +240,7 @@ static func stat_body(id: String) -> String:
 			out += B.h("The rule")
 			out += B.formula("hit × (1 + TECH / %d)" % int(Tuning.TECH_DIVISOR))
 			out += B.p("Tech is a separate number for each weapon type. It grows by %s per hit you land, times: %s with a weapon your creature specialises in, a falling curve as the number rises, your level band, the enemy's level against yours, and the weapon's speed (%s to %s, a Longblade being x1, so a second of swinging earns about the same with any weapon). Blocked hits teach half. It stops at %d." % [
-				B.num(Tuning.TECH_PER_HIT), B.mult(Tuning.SPECIALTY_MULT), B.mult(Tuning.TECH_SPEED_MIN), B.mult(Tuning.TECH_SPEED_MAX), int(Tuning.TECH_CAP)])
+				str(Tuning.TECH_PER_HIT), B.mult(Tuning.SPECIALTY_MULT), B.mult(Tuning.TECH_SPEED_MIN), B.mult(Tuning.TECH_SPEED_MAX), int(Tuning.TECH_CAP)])
 			out += B.p("Tech also unlocks weapons: each grade needs a minimum tech in its type (see ATK, Grades).")
 			out += REF
 			var lv := []
@@ -287,7 +289,7 @@ const STATUS_TEXT := {
 		"from": "Shade-affinity enemies and their fields, a commander's blight flask.",
 		"cure": "Cure Disk or Purge Disk. No resistance helps; it also wears off by itself."},
 	Enums.Status.EXPOSED: {"what": "You take extra damage from everything while it lasts.",
-		"from": "Wards and some special effects. While it lasts, the target takes more damage from everything.",
+		"from": "The Shatter reaction, a shell torn off with the Starhook, wards and some special effects.",
 		"cure": "Cure Disk or Purge Disk. No resistance helps; avoid blows until it ends."},
 	Enums.Status.BIND: {"what": "You cannot move, though you can still swing and cast.",
 		"from": "A pack's pinning play (Mirebulb and friends).",
@@ -662,7 +664,7 @@ const LASER_TEXT := {"title": "Security lasers", "element": "Fire",
 # --- Disks ---------------------------------------------------------------------------------------
 
 const DISK_TEXT := {
-	&"hp_disk_a": "Restores HP at once. The quick way back to health, bought at the Chip Shop.",
+	&"hp_disk_a": "Restores HP at once. The quick way back to health, bought at the Disk Shop.",
 	&"mp_disk_a": "Restores MP at once for spells.",
 	&"purge_disk_a": "Takes one stack off each debuff, the one closest to running out. Buffs stay.",
 	&"cure_disk": "Removes every debuff at once. Buffs stay.",
@@ -674,14 +676,14 @@ const DISK_TEXT := {
 # --- Everything else ----------------------------------------------------------------------------
 
 ## "More" topics: id -> {title, icon}. The body is built by Compendium.more_body(id).
-const MORE_IDS := ["camp", "world", "ledger", "guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "saving", "controls"]
+const MORE_IDS := ["camp", "world", "ledger", "guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "tools", "kit", "saving", "controls"]
 const MORE_TITLES := {
 	"camp": ["The Frontier Camp", "map"], "world": ["Regions, fields and dungeons", "map"], "ledger": ["The Ledger of goals", "new"],
 	"guard": ["Guard and parry", "core"], "packs": ["Packs, commanders and plays", "enemy"],
 	"elites": ["Elite traits", "enemy"], "forge": ["The Forge", "upgrade"],
 	"shardkeeper": ["Shards and the Shardkeeper", "shard"], "levels": ["Levels and experience", "stats"],
 	"siege": ["The gate siege", "mode"], "saving": ["Saving and knock-outs", "save"],
-	"controls": ["Controls", "controls"],
+	"controls": ["Controls", "controls"], "tools": ["Tools: Starhook and Sunlens", "quick"], "kit": ["Loadouts, locks and the loot filter", "bag"],
 }
 
 const ELITE_TRAIT_TEXT := {
