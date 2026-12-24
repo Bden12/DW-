@@ -205,6 +205,31 @@ static func _star(pivot: Node3D, c: Color, l: Dictionary) -> void:
 	t.tween_property(spin, "rotation:y", TAU, 0.5).from(0.0)
 
 
+## Step 536: a big star dropping out of the sky onto `target` (or `at`, with nobody there) in `secs`, turning, its tail up behind it.
+static func falling_star(parent: Node, at: Vector3, target: Node3D, c: Color, secs: float) -> void:
+	if not SpellFx.enabled or parent == null:
+		return
+	var slant := Vector3(1.2, 7.0, 0.6)
+	var fall := Node3D.new()
+	parent.add_child(fall)
+	fall.global_position = at + slant
+	var tail := Node3D.new()   # _fade_streak runs along +Z behind a bolt; here that is back up the way it fell
+	fall.add_child(tail)
+	tail.look_at(at, Vector3.UP)
+	_add(tail, _fade_streak(3.2, 0.3), Color(c, 0.6), Vector3.ZERO)
+	_add(fall, _ball(0.55), Color(c, 0.28), Vector3.ZERO)
+	_add(fall, _star_mesh(0.95, 0.3, 0.14), Color(c, 0.95), Vector3.ZERO)
+	_add(fall, _star_mesh(0.55, 0.42, 0.2), Color(c.lightened(0.8), 1.0), Vector3(0, 0.03, 0))
+	var ref: WeakRef = weakref(target) if target != null else null
+	var place := func(k: float) -> void:
+		var to = ref.get_ref() if ref != null else null
+		fall.global_position = (to.global_position if to != null else at) + Vector3(0, 0.4, 0) + slant * (1.0 - k)
+		fall.rotation.y = k * PI
+	var t := fall.create_tween()
+	t.tween_method(place, 0.0, 1.0, secs).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	t.tween_callback(fall.queue_free)
+
+
 ## A flat four-pointed star in the XZ plane, thick in the middle: points at `r`, waists at `r` x `waist`, `h` high.
 static func _star_mesh(r: float, waist: float, h: float) -> Mesh:
 	var key := "star:%.2f:%.2f:%.2f" % [r, waist, h]

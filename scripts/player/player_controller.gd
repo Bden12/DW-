@@ -1851,6 +1851,7 @@ func _call_star(radius: float, mult: float) -> void:
 	var target := _aim_target()
 	var ref: WeakRef = weakref(target) if target != null else null
 	var at := global_position + forward() * minf(weapon.reach, 3.0)
+	RoundFx.falling_star(get_parent(), at, target, weapon.color, Tuning.PRIME_STAR_DELAY)
 	await get_tree().create_timer(Tuning.PRIME_STAR_DELAY).timeout
 	if is_dead() or not is_inside_tree() or weapon == null:
 		return
@@ -1860,7 +1861,6 @@ func _call_star(radius: float, mult: float) -> void:
 
 func _star_lands(at: Vector3, radius: float, mult: float) -> void:
 	Sfx.play("finish_star", at + Vector3(0, 0.3, 0), -8.0, 0.75, true)
-	FinisherFx.streak(get_parent(), at + Vector3(0.8, 6.0, 0.4), at + Vector3(0, 0.2, 0), FinisherFx.PALE, 0.16, 0.22)
 	FinisherFx.aether_burst(get_parent(), at, radius)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var enemy := e as Combatant

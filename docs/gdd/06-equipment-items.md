@@ -86,6 +86,7 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
 | Crush | **Fault Stone** (charge: ground ring) · **Gravestone** (+45% under 25% HP) · *Sinkhole Seal* (charge drags enemies in; Crowned No More) |
 | Blast | **Cluster Cap** (every 4th round splits) · **Short Fuse** (+40% under 25% HP) · *Bounce Core* (a bomblet to the nearest other enemy; Very Hard clear) |
 | Force | **Twin Pulse** (finisher strikes again at 50%) · **Static Charge** (charge: 90% pulse, 10 m) · *Arc Lattice* (charge arcs through 4 more; Nightmare clear) |
+| Cast (held back) | **Twin Chime** (finisher strikes again at 50%) · **Kindled Rim** (every 4th weapon hit: your next damaging spell +25%) · *Answering Star* (a damaging spell: your next weapon hit +60%; Hollow Hard clear) |
 
 (Bold = starter, italic = reward.) Effects: **Execute** (+power damage under 25% HP), **Chain arc**, **Vortex** (bosses resist the pull), **Ricochet**.
 

@@ -192,6 +192,7 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
 | Crush | an aftershock where the head landed, 0.25 s later (3 m, 60%, can't be blocked) | +20% crit damage | 4.5 m, 100% |
 | Blast | the round bursts 60% wider | +20% crit damage | the wide round fires three shells |
 | Force | a force palm: a 70° cone ahead (5 m, 60%, can't be blocked) | +20% crit damage | 7.5 m, 100% |
+| Cast (held back, step 536) | a star falls on the blow's target 0.3 s later (2.2 m, 60%, can't be blocked, and nothing that stops shots stops it) | +20% crit damage | 3.2 m, 100% |
 
 ### Mastery perks (step 154)
 Tech also unlocks each family's **mastery perks** at 150 / 400 / 800 / 1300 of that weapon type (GDD 06 Weapon perks).

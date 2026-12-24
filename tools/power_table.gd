@@ -10,6 +10,7 @@ extends SceneTree
 ##       csv=<out.csv>   write=fixtures     (writes tests/fixtures/<region>_entry.json from the expected tier)]
 ##       neutral       (enemies without resistances: compare kinds with this on, each carries its own element chip)
 ##       stage=<key>   (that stage alone, a few seconds; no BOSSES page)   weapon=<family>  (every kit holds this one, e.g. Staff; spaces as _)   tap=1  (its spells tapped, not held into charged ones)
+##       relic=<id>|none   (every kit wears this slot-1 relic; else the first starter that fits)   pick=1  (a Prime's second options)   (step 536)
 ##   ... -- spells [form=pyrefang tier=expected casttech=1.0]   the SPELLS page instead: weapon against spells, stage by stage (see _spells)
 ##
 ##   ... -- armor [stage=hard tier=expected form=pyrefang kind=crit play=swing|charge|mix hp=0.35 boss weapon=Rifle only=Siege,Bloodrust]   the ARMOR page (step 519): one kit, with
