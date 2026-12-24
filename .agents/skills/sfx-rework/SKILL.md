@@ -14,6 +14,9 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
 
 **You cannot hear.** Numbers catch gross faults. Only the user's verdicts say a sound is good. A sound is not "verified" until the user has marked it, whatever the tests say.
 
+**Since 23 Dec 2026 the old recipe sounds go straight in** (owner's word, after 42 of 42 rows came back "New is better"): skip steps 8 and 9, bake, wire, test, push,
+and list the batch in `backlog.md` as not yet judged by ear. The owner names what they dislike in play; rework that then. Make a page only when asked, or for a sound that failed.
+
 ## Anchors
 | What | Where |
 |---|---|

@@ -181,6 +181,10 @@ SPELLS = ["spell_bolt", "spell_flare", "spell_mend", "spell_guard", "spell_quick
 PAIRS = ["shatter", "conduct", "blight", "sunder", "arc_bleed", "overload"]
 SPELLS += ["react_" + p for p in PAIRS] + ["react_burst_" + p for p in PAIRS]
 PILOT += SPELLS
+# What every region's puzzles share (step 492).
+PUZZLES = ["valve_turn", "plate_step", "plate_solved", "plate_reset", "mirror_notch", "lens_hum", "peal_bell", "peal_wrong", "lamp_catch",
+           "slab_crack", "bulwark_clank", "vine_rot", "hook_throw", "hook_latch"]
+PILOT += PUZZLES
 WAITING = ()
 
 
@@ -222,6 +226,9 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "spell_bolt": -11.5, "spell_flare": -9.5, "spell_mend": -13.0, "spell_guard": -11.0, "spell_quick": -12.0, "spell_snare": -10.5,
          "spell_purge": -12.0, "spell_frost": -11.0, "ember_lay": -13.0, "ember_burn": -13.0,
          **{"react_" + p: -10.5 for p in PAIRS}, **{"react_burst_" + p: -9.5 for p in PAIRS}, "react_burst_overload": -8.5,
+         "valve_turn": -12.5, "plate_step": -13.0, "plate_solved": -10.5, "plate_reset": -11.5, "mirror_notch": -13.0, "lens_hum": -12.5,
+         "peal_bell": -12.0, "peal_wrong": -11.0, "lamp_catch": -13.0, "slab_crack": -10.5, "bulwark_clank": -10.0, "vine_rot": -12.5,
+         "hook_throw": -11.0, "hook_latch": -10.5,
          "whoosh": -12.0, "whoosh_heavy": -12.0,
          "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
@@ -230,7 +237,7 @@ def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
     j = F.jit(rng)
-    add, n = F.add, int((2.2 if name in SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
+    add, n = F.add, int((4.0 if name == "peal_bell" else 2.2 if name in PUZZLES + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
     o = np.zeros(n)
 
     def lay(ev, gain, at=0.0, **k):
@@ -243,6 +250,8 @@ def combat(F, rng, name, variant):
         return signals(F, rng, name, o, j, add, lay)
     if name in SIEGE:
         return siege(F, rng, name, o, j, add, lay)
+    if name in PUZZLES:
+        return puzzle(F, rng, name, o, j, add, lay)
     if name in SPELLS:
         return spell(F, rng, name, o, j, add, lay)
     if name in FINISH:
@@ -1177,6 +1186,147 @@ def spell(F, rng, name, o, j, add, lay):
     else:
         raise KeyError(name)
     return glue(snap(fade(o), 0.6), 1.6)
+
+
+def puzzle(F, rng, name, o, j, add, lay):
+    """Switches, answers and things that wake or break, shared by every region's puzzles (step 492). Answers are notes in D minor, the
+    music's key: right climbs, a reset falls the same way, wrong rubs. Grinding is real friction: bows drawn and blades sheathed, slowed."""
+    n = len(o)
+    pink = lambda m: F.pink(rng, m)
+    late = lambda ms=9: rng.uniform(0, ms / 1000)
+    fade = lambda x: x * np.clip(np.linspace(2.5, 0, n), 0, 1)
+    draw = lambda: pool("Longbow Draw", "Recurve Draw", dur=(0.12, 0.8))
+    grit = lambda at, length, g, count=24: add(o, F.particles(rng, n, at, length, count, 500, 3800, 0.0008, 0.004, front=1.4), 0.0, g)
+
+    def note(f, at, g, tau=0.3, knock=True):
+        add(o, F.glass(rng, n, f, tau, 0.5, 0.004), at, g)
+        add(o, F.tone(n, [(0, f / 2), (1.0, f / 2)], (1, 0.3, 0.1)) * F.env(n, 0.012, tau * 0.8), at, g * 0.45)
+        if knock:
+            lay(pool("wood_hit_0", "wood_hammer", cen=(400, 3600)), g * 0.3, at, pitch=1.3, hp=400, tau=0.02)
+
+    def bronze(f, at, g, long, dull=1.0):
+        """A hung bell: hum, prime, minor third, fifth, nominal; the high ones die first, a wooden clapper starts it."""
+        t = F.tt(n)
+        y = np.zeros(n)
+        for r, tau, a in ((0.5, 1.0, 0.32), (1.0, 0.75, 0.6), (1.003, 0.7, 0.3), (1.19, 0.55, 0.34), (1.5, 0.3, 0.16), (2.0, 0.42, 0.5), (2.51, 0.2, 0.24), (3.0, 0.2, 0.3), (4.1, 0.12, 0.24), (5.4, 0.06, 0.18)):
+            y += a * (dull if r > 1.6 else 1) * rng.uniform(0.85, 1.15) * np.sin(2 * np.pi * f * r * t + rng.uniform(0, 6.28)) * np.exp(-t / (tau * long))
+        add(o, F.norm(y * np.clip(t / 0.0015, 0, 1)), at, g)
+        lay(pool("wood_hammer", "wood_hit_08", "wood_hit_07"), 0.4 * g, at, pitch=1.2, hp=250, tau=0.025)
+        lay(pool("shield_blocks/"), 0.22 * g, at, pitch=1.5, hp=900, tau=0.03)
+
+    if name == "valve_turn":
+        # A wheel that hasn't moved in years: it sticks, gives, grinds round, and drops home.
+        t = late(12)
+        lay(pool("lock_open", "metal_close", "tools_05", top=14), 0.5, t, pitch=0.7, hp=200, length=0.2, tau=0.05)
+        for i in range(int(rng.integers(3, 5))):
+            lay(draw(), rng.uniform(0.55, 0.9), t + 0.04, pitch=j(0.75 - 0.05 * i, 0.08), hp=160, length=0.24, tau=0.09)
+            lay(pool("Seax Sheath Slow", "Dagger Sheath Slow", dur=(0.2, 3)), 0.35, t + 0.03, pitch=0.5, hp=250, lp=3500, length=0.2, tau=0.08)
+            t += j(0.14, 0.2)
+        lay(pool("metal_slam", "wood_slam_04"), 0.9, t + 0.05, pitch=0.62, hp=90, length=0.45, tau=0.09)
+        lay(pool("metal_hit_03", "metal_sheet_05", "shield_blocks/"), 0.4, t + 0.05, pitch=0.75, hp=300, length=0.4, tau=0.08)
+        return glue(fade(o), 1.7)
+    if name == "plate_step":
+        # A stone plate taking your weight: a knock, a short grind down, a seat.
+        lay(pool("wood_hit_08", "wood_hit_07", "wood_close", "wood_hammer_02"), 0.8, late(8), pitch=0.6, hp=90, tau=0.06)
+        lay(pool("Seax Sheath Fast", "Longbow Set Arrow", "Recurve Set Arrow"), 0.45, 0.02 + late(8), pitch=0.55, hp=200, lp=3000, length=0.18, tau=0.06)
+        lay(pool("wood_misc_07", "misc_06", "wood_hit_09"), 0.6, j(0.12, 0.15), pitch=0.7, hp=90, tau=0.05)
+        grit(0.03, 0.2, 0.2, 14)
+    elif name == "plate_solved":
+        # Solved: a bolt draws back, four notes climb, the last one opens.
+        lay(pool("lock_open", "metal_open", top=14), 0.45, late(8), pitch=0.75, hp=180, length=0.25, tau=0.06)
+        lay(pool("wood_slam_04", "metal_slam"), 0.4, late(8), pitch=0.6, hp=90, tau=0.07)
+        step = j(0.095, 0.06)
+        for i, f in enumerate((587.33, 783.99, 880.0, 1174.66)):
+            note(f, 0.05 + step * i, 0.5 + 0.08 * i, 0.22 if i < 3 else 0.5)
+        add(o, F.particles(rng, n, 0.36, 0.5, 12, 3000, 8000, 0.002, 0.01, front=1.4), 0.0, 0.08)
+        return glue(fade(o), 1.2)
+    elif name == "plate_reset":
+        # The same notes coming back down, duller, and everything lifting again.
+        step = j(0.1, 0.08)
+        for i, f in enumerate((783.99, 698.46, 587.33)):
+            note(f / 2, 0.01 + step * i, 0.6, 0.16, False)
+        lay(pool("wood_falling", "wood_misc_0", top=14), 0.55, late(8), pitch=0.7, hp=150, length=0.35, tau=0.08)
+        lay(pool("wood_close", "wood_hit_08"), 0.6, step * 3, pitch=0.6, hp=90, tau=0.07)
+        grit(0.0, 0.35, 0.25)
+        return glue(fade(o), 1.4)
+    elif name == "mirror_notch":
+        # Bronze on a stone pivot, one notch: friction, a click, the glass answering.
+        lay(draw(), 0.7, late(8), pitch=0.8, hp=200, length=0.2, tau=0.09)
+        lay(pool("Seax Sheath Fast", "Dagger Sheath Slow"), 0.4, late(8), pitch=0.6, hp=250, lp=4000, length=0.2, tau=0.08)
+        at = j(0.17, 0.12)
+        lay(pool("Crossbow Set Nut", "lock_open", "metal_close", top=14), 0.9, at, pitch=0.9, hp=250, length=0.2, tau=0.035)
+        lay(pool("shield_blocks/"), 0.35, at, pitch=0.9, hp=200, tau=0.04)
+        add(o, F.glass(rng, n, 2349.3, 0.2, 0.4), at + 0.01, 0.16)
+    elif name == "lens_hum":
+        # One breath of light held in glass; the game lays them end over end, so it swells and leaves nothing sharp.
+        m = int(0.9 * SR)
+        breath = np.sin(np.pi * np.linspace(0, 1, m)) ** 1.5
+        y = F.tone(m, [(0, 293.66), (1, 293.66)], (0.5, 1, 0.35, 0.18, 0.08), 0.004, 5.0) + 0.5 * F.tone(m, [(0, 440.6), (1, 440.6)], (0.6, 0.8, 0.2, 0.1), 0.004, 4.3)
+        air = F.svf(pink(m), 5200, 1.2)
+        add(o, F.norm(y) * breath, 0.0, 0.8)
+        add(o, F.norm(air) * breath, 0.0, 0.1)
+        return o
+    elif name == "peal_bell":
+        bronze(392.0, late(3), 0.9, 1.0)
+        return fade(o)
+    elif name == "peal_wrong":
+        # Two bells that don't belong together, and a hand laid on the bronze.
+        bronze(311.13 * rng.uniform(0.995, 1.005), 0.0, 0.7, 0.3, 0.8)
+        bronze(329.63 * rng.uniform(0.995, 1.005), j(0.03, 0.3), 0.7, 0.28, 0.8)
+        lay(pool("metal_slam", "metal_sheet_06", "metal_sheet_03"), 0.5, late(6), pitch=0.6, hp=120, length=0.5, tau=0.1)
+        return glue(fade(o), 1.7)
+    elif name == "lamp_catch":
+        # A wick taking: a tick, the flame's gulp of air, a small warm note off the glass.
+        lay(pool("Crossbow Set Nut", "tools_09", "metal_spring"), 0.3, late(8), pitch=1.3, hp=900, tau=0.012)
+        lay(pool("flare/"), 0.8, 0.025 + late(12), pitch=j(0.8, 0.1), hp=200, lp=6000, length=0.5, tau=0.13)
+        m = int(0.5 * SR)
+        add(o, F.norm(F.svf(pink(m), 250 + 900 * np.exp(-F.tt(m) / 0.1), 0.9, "low") * F.env(m, 0.03, 0.12)), 0.02, 0.6)
+        add(o, F.glass(rng, n, 880.0, 0.35, 0.4, 0.01), 0.12, 0.3)
+        add(o, F.glass(rng, n, 1174.66, 0.3, 0.3, 0.01), 0.16, 0.16)
+        return glue(fade(o), 1.3)
+    elif name == "slab_crack":
+        # A slab goes: the crack, the weight letting go under it, pieces and grit.
+        lay(pool("wood_cracking", "wood_breaking_02", "wood_hit_02"), 0.8, late(4), pitch=0.8, hp=300, length=0.25, tau=0.04)
+        lay(pool("cannon_02", "bang_08", "bang_10"), 0.5, late(4), pitch=0.9, hp=130, lp=5000, length=0.35, tau=0.06)
+        lay(pool("wood_breaking", "wood_slam_0"), 0.8, 0.01 + late(8), pitch=0.5, hp=100, length=0.4, tau=0.1)
+        for i in range(int(rng.integers(3, 6))):
+            lay(pool("wood_hit_0", "wood_falling", top=14), rng.uniform(0.12, 0.3), rng.uniform(0.1, 0.45), pitch=j(0.65, 0.25), hp=200, tau=0.03)
+        grit(0.02, 0.5, 0.4, 50)
+    elif name == "bulwark_clank":
+        # Heavy plate slamming home; played down to 0.4x for the biggest, so the middle has to carry it.
+        lay(pool("metal_slam", "metal_sheet_05", "metal_hit_03"), 1.0, late(5), pitch=0.8, hp=110, length=0.6, tau=0.12)
+        lay(pool("shield_blocks/"), 0.8, late(5), pitch=0.7, hp=110, tau=0.09)
+        lay(pool("metal_sheet_0", "metal_hit_0", cen=(1800, 6500)), 0.5, 0.004, pitch=0.7, hp=400, length=0.5, tau=0.1)
+        lay(pool("wood_slam_04", "wood_hammer"), 0.5, 0.0, pitch=0.55, hp=70, tau=0.09)
+        add(o, F.modal(rng, n, j(262, 0.05), (1, 2.31, 3.7, 5.9), (0.3, 0.2, 0.12, 0.06), (0.5, 0.35, 0.22, 0.12), 0.004), 0.0, 0.4)
+        for i in range(int(rng.integers(2, 4))):
+            lay(pool("metal_falling_01", "keys_0", top=16), rng.uniform(0.08, 0.18), rng.uniform(0.1, 0.4), pitch=j(0.8, 0.2), hp=700, length=0.12, tau=0.03)
+    elif name == "vine_rot":
+        # A wall of vine giving up: it sags, fibres part one by one, wet mulch comes down.
+        m = int(1.2 * SR)
+        add(o, F.norm(F.svf(pink(m), np.geomspace(1800, 350, m), 0.8) * np.sin(np.pi * np.linspace(0, 1, m) ** 0.6) ** 1.5), 0.0, 0.45)
+        for i in range(int(rng.integers(6, 9))):
+            lay(pool("wood_cracking", "wood_squeak", "wood_breaking"), rng.uniform(0.25, 0.6), rng.uniform(0.0, 0.85), pitch=j(0.6, 0.2), hp=250, lp=5000, length=0.18, tau=0.05)
+        for i in range(3):
+            lay(draw(), 0.4, 0.05 + 0.25 * i * j(1.0, 0.2), pitch=0.55, hp=140, length=0.3, tau=0.12)
+        for i in range(4):
+            lay(pool("wet_towel/", "wet_squish/", dur=(0.05, 1), top=16), rng.uniform(0.3, 0.55), 0.35 + rng.uniform(0, 0.7), pitch=0.8, hp=140, length=0.25, tau=0.07)
+        return glue(fade(o), 1.5)
+    elif name == "hook_throw":
+        # The line thrown: a whip of air, the cord running out after it.
+        lay(pool("Dagger Swing", "Sabre Swing", "Spear Swing"), 0.9, late(5), pitch=1.4, hp=500, length=0.22, tau=0.06)
+        lay(pool("Arrow Pass", "Bolt Pass", dur=(0.1, 0.7)), 0.7, 0.01 + late(8), pitch=1.4, hp=700, length=0.3, tau=0.08)
+        lay(pool("Arrow Fletching"), 0.3, 0.02, pitch=1.5, hp=1200, length=0.3, tau=0.1)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.25, late(4), pitch=1.7, hp=700, tau=0.02)
+        add(o, F.tone(n, [(0, 1174), (0.16, 2349)], (1, 0.15)) * F.env(n, 0.02, 0.06), 0.0, 0.1)
+    elif name == "hook_latch":
+        # The bite: a hard clink, the line pulled taut, one clear note (each link of a chain is a semitone up).
+        lay(pool("metal_hit_04", "metal_hit_05", "metal_hit_01", "hammer_04"), 0.9, late(3), pitch=1.0, hp=500, length=0.25, tau=0.04)
+        lay(pool("shield_blocks/"), 0.5, 0.0, pitch=1.1, hp=250, tau=0.04)
+        lay(pool("Longbow Shoot", "Recurve Shoot"), 0.5, 0.012 + late(6), pitch=1.0, hp=300, length=0.25, tau=0.06)
+        add(o, F.glass(rng, n, 1174.66, 0.22, 0.6), 0.004, 0.4)
+        return glue(fade(o), 1.4)
+    return glue(snap(fade(o), 0.5), 1.6)
 
 
 def finisher(F, rng, name, o, j, add, lay):

@@ -42,7 +42,10 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"spell_bolt", "spell_flare", "spell_mend", "spell_guard", "spell_quick", "spell_snare", "spell_purge", "spell_frost",
 	"ember_lay", "ember_burn",
 	"react_shatter", "react_conduct", "react_blight", "react_sunder", "react_arc_bleed", "react_overload",
-	"react_burst_shatter", "react_burst_conduct", "react_burst_blight", "react_burst_sunder", "react_burst_arc_bleed", "react_burst_overload"]
+	"react_burst_shatter", "react_burst_conduct", "react_burst_blight", "react_burst_sunder", "react_burst_arc_bleed", "react_burst_overload",
+	# Step 492: what every region's puzzles share.
+	"valve_turn", "plate_step", "plate_solved", "plate_reset", "mirror_notch", "lens_hum", "peal_bell",
+	"peal_wrong", "lamp_catch", "slab_crack", "bulwark_clank", "vine_rot", "hook_throw", "hook_latch"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:

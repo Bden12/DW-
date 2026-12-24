@@ -3,10 +3,10 @@
 Part of the `sfx-rework` skill; `SKILL.md` says when to read this.
 
 ## What's left
-The original backlog is done. 170 later sounds are still on a GDScript recipe (no `.ogg` in `assets/audio/sfx/`); the user is taking them in small
-batches, most heard first, each through a listening page (Dec 2026). Suggested order: shared
-puzzle sounds (`valve_turn`, `plate_*`, `bulwark_clank`, `slab_crack`), Gloamfen's toads and leeches, the bells and moons, then each boss's own.
+The original backlog is done. 156 later sounds are still on a GDScript recipe (no `.ogg` in `assets/audio/sfx/`); they go in small
+batches, most heard first, straight into the game (owner's word, 23 Dec 2026). Keep `buff_on` and `elem_*` (judged good as they are). Order: Gloamfen's toads and leeches, the bells and moons, then each boss's own.
 
+Done in step 492: what puzzles share (`foley.PUZZLES`), not yet judged by ear.
 Done in step 491: your spells, the ember trail and the reactions (`foley.SPELLS`), all passed in round 1; three casts had been silent.
 Done in step 489: the finishers (`foley.FINISH`), all ten passed in round 1.
 

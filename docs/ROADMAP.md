@@ -18,7 +18,7 @@
 | The opening: the game now takes notes (488); waits for the owner to watch three new players | PLAN-first-ten T8, section 12 |
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
-| Older generated sounds: 170 left (finishers 489, spells and reactions 491 done), in small batches the owner judges by ear | `sfx-rework` backlog |
+| Older generated sounds: 156 left (finishers 489, spells 491, puzzles 492 done), in small batches, straight in; the owner reports dislikes | `sfx-rework` backlog |
 | Second starter, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the
