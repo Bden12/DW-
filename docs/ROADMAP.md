@@ -25,7 +25,7 @@
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Sounds the owner dislikes in play: the old generated ones were replaced (steps 489-496; 7 kept by choice), 163 of them not yet judged by ear | `sfx-rework` backlog |
-| Three new armor cores, three boards and more Scout Board perks: all built; row CB6 (balance) can start | [PLAN-armor-builds.md](PLAN-armor-builds.md) |
+| Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
 | Two new evolutions for Cindrel, Flarelock (guns) then Ashveil (spells), with a staff, a wand and stronger spells before it: planned; Flarelock's model (F3), the balance tool's spell page (SP1) the new spell damage and MP (SP2) and a button for each spell (SP3) are built; rows F0 and SP4 can start | [PLAN-new-forms.md](PLAN-new-forms.md) |
 | Second starter, co-op, Steam release | Phases 5 and 6 |
 

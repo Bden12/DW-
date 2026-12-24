@@ -1,6 +1,6 @@
 # New armor cores and boards: more builds
 
-**Status: CB1 (step 507), CB2 and CB3 (step 510), CB4 and CB5 (step 511) are built; CB6 (balance and docs) can start.** The owner approved the content and the order on 24 Dec 2026. Numbers are starting values until row CB6.
+**Status: all six rows are built (steps 507, 510, 511, 519). Still open: the owner has to play at least one of the new builds.** The owner approved the content and the order on 24 Dec 2026. The balance pass changed no number: results in GDD 22 "Armor builds". [Patch notes](../PATCH-NOTES-armor-builds.md).
 Facts are from the code on `main` at step 505's claim.
 
 Today's armor supports blocking, parries, burn, speed, spells and health. Nothing supports crits, damage over time, reactions, guns or low HP, charged blows
