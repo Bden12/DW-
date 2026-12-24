@@ -239,6 +239,7 @@ const FINISHED := {
 	"aether": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true},
 	"delta": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3},
 	"plus5": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3, "chip_level": 5},
+	"surge": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3, "chip_level": 5, "socket": &"surge"},   # step 515
 }
 const FULL := {"chips": 2, "shards": 400000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}
 const FILL := {&"weapon": [&"power", &"keen", &"haste"], &"core": [&"ward", &"ward", &"ward"], &"board": [&"ward", &"ward", &"ward"]}
@@ -265,6 +266,8 @@ static func _finish(g: GearItem, slot: StringName, kit: Dictionary) -> void:
 			if g.chips[i] != null:
 				g.chips[i] = g.chips[i].at_grade(kit.chip)
 				g.chips[i].level = kit.get("chip_level", 0)
+	if kit.has("socket") and g.chip_slots > 0:   # step 515: one special socket a piece, under its first chip
+		g.socket_mods[0] = kit.socket
 	g.unique = _implicit(slot, 1)
 	if kit.get("asc_on", false):
 		g.implicit = _implicit(slot, 0)

@@ -1171,6 +1171,18 @@ const OMEGA_CHANCE := 0.05
 const GRADE_DOWNSHIFT_CHANCE := 0.15
 const CHIP_SLOTS := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]   # by Rarity
 const AFFIX_COUNT := [0, 1, 2, 3, 3]                            # by Rarity
+## Step 515 (owner; GDD 06 "Special sockets"): above Epsilon, the chance a dropped piece has one special socket, by grade.
+const SOCKET_MOD_CHANCE := {Enums.Grade.ZETA: 0.20, Enums.Grade.OMEGA: 0.35}
+## What a special socket does (SocketMods). `on`: the chips it helps; `boost` multiplies the chip's numbers as a chip level
+## does (caps still hold), `glass_cost` the extra damage taken; `weight`: how often this one is picked.
+const SOCKET_MODS := {
+	&"surge": {"name": "Surge", "on": "any", "boost": 1.5, "weight": 50.0,
+		"text": "the chip in it is %d%% stronger"},
+	&"spark": {"name": "Spark", "on": "trigger", "boost": 1.75, "weight": 30.0,
+		"text": "a trigger chip in it is %d%% stronger"},
+	&"tempered": {"name": "Tempered", "on": "glass", "glass_cost": 0.5, "weight": 20.0,
+		"text": "a glass chip in it costs %d%% less extra damage taken"},
+}
 ## Step 204 (grind pass): about 2.5x the spread, same middle (was 0.90-1.00 ... 1.10-1.20), so a great roll of a
 ## grade is worth farming and a great Common can beat a poor Rare. GearItem.roll_quality says where a roll sits.
 const STAT_ROLL := [[0.85, 1.05], [0.88, 1.12], [0.92, 1.18], [0.96, 1.24], [1.00, 1.30]]

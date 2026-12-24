@@ -397,7 +397,7 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		"disabled": not open2,
 		"action": func(): menu.push("Relic 2: any weapon", func(): return _relic2_page(player))})
 	out.append({"text": "Spells", "icon": "spell", "tag": " / ".join(player.caster.slots.map(func(s): return s.display_name)),
-		"desc": "Pick the spell for each of your 2 slots. Spells worn gear grants show here while it is worn; taking the gear off puts a form spell back.",
+		"desc": "Pick the spell for each of your 2 slots; each has its own button. Spells worn gear grants show here while it is worn; taking the gear off puts a form spell back.",
 		"action": func(): menu.push("Spells", func(): return _spell_page(menu, player))})
 	out.append({"text": "Socket chips", "icon": "chip", "desc": "Put chips into the slots of your gear. Taking a chip out is free.",
 		"action": func(): menu.push("Socket chips: choose a piece", func(): return _chip_piece_page(menu, player))})
@@ -638,7 +638,7 @@ static func _spell_page(menu: MenuScreen, player: PlayerController) -> Array:
 	for slot in 2:
 		var cur: SpellDef = player.caster.slots[slot] if slot < player.caster.slots.size() else null
 		out.append({"text": "Slot %d: %s" % [slot + 1, cur.display_name if cur else "(empty)"], "icon": "spell",
-			"desc": "Choose the spell for slot %d." % (slot + 1),
+			"desc": "Choose the spell for slot %d. %s casts it." % [slot + 1, PlayerInput.prompt(PlayerInput.SPELL_ACTIONS[slot])],
 			"action": func(): menu.push("Slot %d spell" % (slot + 1), func(): return _spell_pick_page(menu, player, slot))})
 	out.append({"text": "Granted by gear: %s" % (", ".join(granted.map(func(id): return SliceContent.spell(id).display_name)) if not granted.is_empty() else "none"),
 		"icon": "spell", "desc": "Sage boards, other drops and some relics grant a spell while worn. Shops never sell them.", "disabled": true})
@@ -1098,9 +1098,10 @@ static func _chip_piece_page(menu: MenuScreen, player: PlayerController) -> Arra
 static func _chip_slot_page(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
 	var out: Array = []
 	for i in g.chip_slots:
-		var c: ChipDef = g.chips[i]
-		out.append({"text": c.display_name() if c else "(empty)", "tag": "SLOT %d" % (i + 1), "icon": "chip",
-			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.tooltip(c) if c else "Empty slot.",
+		var c := g.worn_chip(i)
+		var mod: StringName = g.socket_mod(i)
+		out.append({"text": c.display_name() if c else "(empty)", "tag": "SLOT %d" % (i + 1) + ("" if mod == &"" else "  ·  " + String(Tuning.SOCKET_MODS[mod].name).to_upper()), "icon": "chip",
+			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.socket_note(mod, c) + (ChipHelp.tooltip(c) if c else "Empty slot."),
 			"action": func(): menu.push("Slot %d of %s" % [i + 1, g.display_name()],
 				func(): return _chip_pick_page(menu, player, g, i))})
 	var n := g.chip_count()
@@ -1125,8 +1126,9 @@ static func remove_all_chips(player: PlayerController, g: GearItem) -> int:
 static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearItem, slot: int) -> Array:
 	var inv := player.progress.inventory
 	var out: Array = []
+	var mod: StringName = g.socket_mod(slot)   # step 515: each chip is shown as it would work in this socket
 	if g.chips[slot]:
-		out.append({"text": "Take out %s" % g.chips[slot].display_name(), "icon": "back", "desc": "%s\nBack into the bag, free." % ChipHelp.effect_line(g.chips[slot]),
+		out.append({"text": "Take out %s" % g.chips[slot].display_name(), "icon": "back", "desc": "%s%s\nBack into the bag, free." % [ChipHelp.socket_note(mod, g.chips[slot]), ChipHelp.effect_line(g.worn_chip(slot))],
 			"action": func():
 				inv.add_chip(g.unsocket(slot))
 				player.recompute_stats()
@@ -1138,7 +1140,7 @@ static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearI
 		var id: StringName = c.id()
 		var ok: bool = g.can_socket(c, slot)
 		out.append({"text": c.display_name(), "tag": "x%d" % inv.chip_count(id) if ok else "weapons only", "icon": "chip",
-			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.tooltip(c), "disabled": not ok,
+			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.socket_note(mod, c) + ChipHelp.tooltip(SocketMods.worn(mod, c)), "disabled": not ok,
 			"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
 			"action": func():
 				if not g.can_socket(c, slot):
