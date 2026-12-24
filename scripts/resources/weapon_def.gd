@@ -40,6 +40,9 @@ extends Resource
 ## Crush: the head lands `reach` × 0.8 ahead and also hits everything within this radius of it.
 @export var impact_radius: float = 0.0
 
+## Step 528: a full hold casts your spell charged instead of a charged blow (the staff).
+@export var charges_spells: bool = false
+
 @export_group("Ranged")
 @export var ranged: bool = false
 @export var projectile_speed: float = 32.0

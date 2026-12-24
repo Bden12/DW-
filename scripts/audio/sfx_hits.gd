@@ -13,6 +13,7 @@ const FAMILY := {
 	"Gauntlets": "hit_gauntlets", "Talons": "hit_talons", "Breakers": "hit_breakers",
 	"Handcannon": "hit_handcannon", "Rifle": "hit_rifle", "Scattergun": "hit_scattergun",
 	"Launcher": "hit_launcher", "Lobber": "hit_lobber", "Burner": "hit_burner",
+	"Staff": "hit_staff",
 }
 
 const LENGTHS := {
@@ -22,6 +23,7 @@ const LENGTHS := {
 	"hit_gauntlets": 0.28, "hit_talons": 0.26, "hit_breakers": 0.5,
 	"hit_handcannon": 0.22, "hit_rifle": 0.26, "hit_scattergun": 0.3,
 	"hit_launcher": 0.5, "hit_lobber": 0.45, "hit_burner": 0.5,
+	"hit_staff": 0.4,
 	"impact_flesh": 0.22, "impact_shell": 0.26, "impact_spirit": 0.34, "impact_earth": 0.3,
 	"impact_heavy": 0.4,
 }

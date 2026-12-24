@@ -1827,7 +1827,8 @@ static func open_evolution(menu: MenuScreen, player: PlayerController, all: Arra
 	menu.hero = player
 	menu.footer = footer_for(player)
 	menu.open("Evolution Shrine", func(): return _evolution_page(menu, player, all),
-		"You are %s (%s). Evolution is permanent." % [player.form.display_name, Enums.Stage.keys()[player.form.stage].capitalize()])
+		"You are %s (%s). Evolution is permanent%s" % [player.form.display_name, Enums.Stage.keys()[player.form.stage].capitalize(),
+			": choosing one form closes the others." if EvolutionService.options(all, player.progress).size() > 1 else "."])
 
 
 ## Step 350: every branch is a row you can open, ready or not, so you can read a form before you work toward it.
@@ -1923,6 +1924,8 @@ static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all
 	var changes: Array[String] = []
 	changes.append(arms_change(player, f))
 	changes.append("Level, tech, gear, shards and every tree you own carry over.")
+	if not st.locked:
+		changes.append(_closes(player, all, evo))
 	out.append({"text": "The %s" % f.archetype, "icon": "evolve", "color": UiStyle.GOLD, "subtitle": _evo_subtitle(f),
 		"rich": true, "desc": "%s\n\n%s\n\n[color=#%s]WHAT CHANGES[/color]\n%s" % [f.blurb, f.playstyle, aqua, "\n".join(changes)],
 		"compare": _evo_compare(player, f), "compare_label": "YOUR STATS IF YOU EVOLVE NOW"})
@@ -2024,17 +2027,21 @@ static func push_tree_preview(menu: MenuScreen, tree: PassiveTree, f: CreatureFo
 			return v)
 
 
-static func _evolve_confirm(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef,
-		f: CreatureFormDef) -> Array:
+## What choosing this branch shuts: "Magmaul and Flarelock will be closed for good." ("" if it is the only one).
+static func _closes(player: PlayerController, all: Array, evo: EvolutionDef) -> String:
 	var others: Array = []
 	for e in EvolutionService.options(all, player.progress):
 		if e.to_form != evo.to_form:
 			others.append(SliceContent.form(e.to_form).display_name)
-	var warn := "" if others.is_empty() else " %s will be closed for good." % " and ".join(others)
+	return "" if others.is_empty() else "%s will be closed for good." % " and ".join(others)
+
+
+static func _evolve_confirm(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef,
+		f: CreatureFormDef) -> Array:
 	return [
 		{"text": "Not yet", "icon": "back", "desc": "Go back.", "action": func(): menu.back()},
 		{"text": "Evolve into %s" % f.display_name, "icon": "evolve", "color": UiStyle.GOLD,
-			"desc": "Your level, tech, gear and shards carry over.%s" % warn,
+			"desc": ("Your level, tech, gear and shards carry over. %s" % _closes(player, all, evo)).strip_edges(),
 			"action": func():
 				var from_form := player.form
 				if player.evolve(evo, all):

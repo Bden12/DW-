@@ -42,7 +42,9 @@ Each releases on the cast pose's contact frame with its own sound (`spell_guard`
 | Flare Burst | ×3.7 | 22% | Burst, 3.5 m, burn chance 30%, 1.2 s cooldown | 0.5 s |
 | Frost Breath (gear) | ×1.2 | 16% | Cone, 6 m, always a Chill stack | 0.5 s |
 
-- **Damage** = (WIS + weapon ATK) × power × Cast tech × Focus, against SPI. So a spell grows with your weapon's grade as a swing does. A casting weapon's ATK will count four times (`Tuning.SPELL_ATK_SHARE_CAST`).
+- **Damage** = (WIS + weapon ATK) × power × Cast tech × Focus, against SPI. So a spell grows with your weapon's grade as a swing does. A casting weapon's ATK counts twice (`Tuning.SPELL_ATK_SHARE_CAST`), and your spells get its crit chance and crit damage and set off what goes off on crits (step 528).
+- **Charged spells** (the staff, step 528): a full hold lets your first spell go charged, or the other one if you press its button while holding. Damage ×1.8, a burst or cone reaches ×1.35, a bolt is twice as wide, for the usual MP and
+  cooldown. It is a spell, never a charged blow. A spell that does no damage, is cooling down or costs more MP than you have can't be charged: the staff lets off its own blast instead.
 - **Speed and crit:** SPD, haste, Quickstep and a light weapon quicken a cast as they quicken a swing. Crit chance from gear and chips counts (×1.5 damage); the weapon's own crit and
   on-crit effects only with Hunter's Flame.
 - **MP cost** is a share of the MP your form has at your level, before gear and trees. A cast costs the same part of you all game, and MP on gear buys more casts.

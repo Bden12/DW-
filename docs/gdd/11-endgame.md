@@ -82,6 +82,7 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 | Gauntlets | **Titangrip** | Titangrip Omega, *the Unbroken* |
 | Talons | **Nightrake** | Nightrake Gamma, *the Hungering* |
 | Breakers | **Mountainfist** | Mountainfist Zeta, *the Quaking* |
+| Staff (held back) | **Hollow Moon** | Hollow Moon Beta, *the Stormcaller* |
 
 - The epithet comes from the implicit (chain lightning → *the Stormcaller*, life steal → *the Hungering*, and so on).
 - A Prime weapon keeps its Prime status: "Prime Oathblade Omega +10, *the Stormcaller*".

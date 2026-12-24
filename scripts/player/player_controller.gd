@@ -56,6 +56,8 @@ var _hit_pitch := 1.0
 var _swing_cd: float = 0.0
 var _combo_idle: float = 0.0
 var _hold: float = 0.0
+## Step 528: the spell slot asked for while a staff's hold still fills (-1: none). It goes off charged once the hold is full.
+var _charge_spell := -1
 ## A jolt's stagger left (Shock at 3 stacks): no moving or starting a blow, guard still works.
 var _jolt_t: float = 0.0
 ## Bumped by a jolt: a swing waiting for its contact frame checks it and is cut short.
@@ -920,6 +922,7 @@ func _physics_process(delta: float) -> void:
 	elif pressed_now:
 		_holding = true
 		_hold = 0.0
+		_charge_spell = -1
 		if build.mod(BuildEvents.MOD_CHARGE_READY) > 0.0:   # step 241 (Loaded Parry): this charge starts full
 			_hold = charge_needed()
 			build.consume(BuildEvents.MOD_CHARGE_READY)
@@ -938,9 +941,15 @@ func _physics_process(delta: float) -> void:
 		# Holding for a charged blow: draw back into a wind-up and hold it (anticipation).
 		if _hold > 0.2 and model and model.current_action() == "" and _swing_cd <= 0.0:
 			animate(moves().windup, 60.0)
+		if _charge_spell >= 0 and _hold >= charge_needed() and _jolt_t <= 0.0:
+			_let_go_charged(_charge_spell)
 	elif _holding:
 		_holding = false
-		if _hold >= charge_needed() and _jolt_t <= 0.0:
+		if _charge_spell >= 0 and _hold < charge_needed():
+			if not cast(caster.spell_in(_charge_spell)) and model and model.current_action() == moves().windup:   # let go early: the plain spell
+				animate("recover")
+			_charge_spell = -1
+		elif _hold >= charge_needed() and _jolt_t <= 0.0:
 			charge_attack()
 		elif model and model.current_action() == moves().windup:
 			animate("recover")
@@ -1772,6 +1781,13 @@ func _finisher_effect(mult: float) -> void:
 				Tuning.FINISH_SPIKE_RANGE * fs, func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_SPIKE_POWER, false),
 				Color(0.75, 0.95, 1.0), true, 0.2)
 			FinisherFx.needle(spike, dir)
+		Enums.WeaponType.CAST:
+			_burst_look(Tuning.FINISH_BURST_RADIUS)
+			_shake(0.3 * fs)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var enemy := e as Combatant
+				if enemy and not enemy.is_dead() and _in_arc(enemy, Tuning.FINISH_BURST_RADIUS, 360.0):
+					weapon_strike(enemy, mult * Tuning.FINISH_BURST_POWER, false)
 		Enums.WeaponType.FORCE:
 			Sfx.play("finish_palm", global_position + Vector3(0, 0.9, 0), -5.0, 1.0, true)
 			var pr: float = Tuning.FINISH_PALM_RANGE * fs
@@ -1780,6 +1796,13 @@ func _finisher_effect(mult: float) -> void:
 				var enemy := e as Combatant
 				if enemy and not enemy.is_dead() and _in_arc(enemy, pr, Tuning.PRIME_PALM_ARC * 1.5):
 					weapon_strike(enemy, mult * Tuning.FINISH_PALM_POWER, false)
+
+
+## The staff's foot driven in: the burst round you and its sound (step 528).
+func _burst_look(radius: float) -> void:
+	Sfx.play("finish_burst", global_position + Vector3(0, 0.3, 0), -4.0, 1.0, true)
+	FinisherFx.aether_burst(get_parent(), global_position, radius)
+	ShotBreak.in_radius(get_tree(), global_position, radius)
 
 
 ## W5: how big this weapon's combo finisher is (effect, hit area, shake, hitstop): 1.4x at base, +10%
@@ -1979,7 +2002,7 @@ static func hit_sound(w: WeaponDef) -> String:
 		Enums.WeaponType.SHOT: return "hit_shot"
 		Enums.WeaponType.BLAST: return "hit_blunt"
 		Enums.WeaponType.FORCE: return "hit_force"
-		Enums.WeaponType.CAST: return "hit_blunt"   # until row SP5 gives the staff its own
+		Enums.WeaponType.CAST: return "hit_blunt"
 	return "hit_slash"
 
 
@@ -2300,6 +2323,8 @@ func _aim_direction() -> Vector3:
 # --- Charge attack -------------------------------------------------------------------
 
 func charge_attack() -> void:
+	if charged_cast(0):   # step 528: a staff lets your first spell go instead, if it can
+		return
 	_combo_index = 0
 	_swing_cd = weapon.swing_time * 1.8 / attack_speed()
 	var mult := Tuning.CHARGE_MULT
@@ -2321,7 +2346,11 @@ func charge_attack() -> void:
 	_charged_blow = true
 	_pay_for_charge()
 	build.fire(BuildEvents.ATTACK, {"charged": true})
-	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))
+	var arc := minf(weapon.arc_degrees + 60.0, 360.0)
+	if weapon.type == Enums.WeaponType.CAST:   # step 528: with no spell to let go, the staff's own blast, all round you
+		arc = 360.0
+		_burst_look(weapon.reach * 1.15)
+	var any := _melee_hits(mult, weapon.reach * 1.15, arc)
 	if _perk(&"groundbreaker"):
 		_groundbreaker()
 	if _relic_is(RelicDef.Effect.QUAKE_RING):
@@ -2462,6 +2491,8 @@ func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
 
 func _update_charge_ring() -> void:
 	var charging := _holding and _hold > 0.15
+	if weapon != null and weapon.charges_spells:
+		_staff_glow(clampf(_hold / charge_needed(), 0.0, 1.0) if charging else 0.0)
 	if charging and _charge_ring == null:
 		_charge_ring = _disc(0.9, Color(1, 1, 0.6, 0.25))
 		drawn().add_child(_charge_ring)
@@ -2475,6 +2506,21 @@ func _update_charge_ring() -> void:
 			Color(1, 0.9, 0.3, 0.55) if charged else Color(1, 1, 0.6, 0.2 + 0.3 * _hold / charge_needed())
 
 
+## Step 528: the staff's crystals brighten as the hold fills, and flash once when it is full.
+var _glow_k := 0.0
+
+func _staff_glow(k: float) -> void:
+	if is_equal_approx(k, _glow_k) or model == null:
+		return
+	var held := model.find_child("Weapon", true, false) as Node3D
+	var mat := ModelLibrary.weapon_slot_material(held, "glow") as StandardMaterial3D if held else null
+	if mat:
+		mat.emission_energy_multiplier = 1.1 + 2.4 * k
+	if k >= 1.0:
+		FinisherFx.flash(get_parent(), staff_head(), FinisherFx.PALE, 0.8, 0.14)
+	_glow_k = k
+
+
 # --- Spells -----------------------------------------------------------------------
 
 ## Step 516: a button for each spell slot (PlayerInput.SPELL_ACTIONS).
@@ -2483,17 +2529,49 @@ func _read_spell_buttons() -> void:
 		return
 	for i in PlayerInput.SPELL_ACTIONS.size():
 		if PlayerInput.pressed(player_id, PlayerInput.SPELL_ACTIONS[i]):
-			cast(caster.spell_in(i))
+			if _holding and _hold > 0.2 and can_charge_spell(caster.spell_in(i)):
+				_charge_spell = i
+				if _hold >= charge_needed() and _jolt_t <= 0.0:
+					_let_go_charged(i)
+			else:
+				cast(caster.spell_in(i))
 
 
-func cast(s: SpellDef) -> bool:
+## Step 528: whether the held weapon can let `s` go charged now: a staff, a spell that does damage, its MP and its cooldown.
+func can_charge_spell(s: SpellDef) -> bool:
+	return weapon != null and weapon.charges_spells and s != null and _cast_lock <= 0.0 \
+		and s.shape in [SpellDef.Shape.PROJECTILE, SpellDef.Shape.BURST, SpellDef.Shape.CONE] and caster.can_cast(s)
+
+
+## A full hold, let go into spell slot `i` (another spell's button pressed while holding).
+func _let_go_charged(i: int) -> void:
+	_holding = false
+	_hold = 0.0
+	_charge_spell = -1
+	if not charged_cast(i):
+		charge_attack()
+
+
+## The staff's hold: the spell in slot `i`, bigger and stronger, for its usual MP and cooldown. It is a spell in every way
+## (SPELL_CAST, SPELL_HIT), never a charged blow. False if it can't go off; the caller lets the weapon's own blast go instead.
+func charged_cast(i: int) -> bool:
+	var s := caster.spell_in(i)
+	if not can_charge_spell(s) or not cast(s, true):
+		return false
+	_combo_index = 0
+	_swing_cd = weapon.swing_time * 1.2 / attack_speed()
+	return true
+
+
+func cast(s: SpellDef, charged: bool = false) -> bool:
 	if s == null or _cast_lock > 0.0:
 		return false
 	if not caster.begin_cast(s):
 		if s and caster.mp < caster.cost(s):
 			notify.emit("Not enough MP for %s" % s.display_name)
 		return false
-	var secs := cast_secs(s)
+	var action: String = moves().spell   # a staff casts with the staff (step 528)
+	var secs := maxf(cast_secs(s), MoveSets.charge_length(action) / attack_speed()) if charged else cast_secs(s)
 	_cast_lock = secs
 	_spells_cast += 1
 	build.fire(BuildEvents.SPELL_CAST, {"spell": s})
@@ -2507,18 +2585,28 @@ func cast(s: SpellDef) -> bool:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			rotation.y = atan2(-m.x, -m.z)
-	animate("cast", secs)   # the pose runs for the lock, so its contact frame is release_delay
-	var wait := SpellCaster.release_delay(s, secs)
+	animate(action, secs)   # the pose runs for the lock, so its contact frame is release_delay
+	if charged:
+		Sfx.play(SfxHits.swing_sound(weapon.family, true), global_position + Vector3(0, 1, 0), -9.0, 0.8, true)
+	var wait := SpellCaster.release_delay(s, secs, action)
 	if s.shape == SpellDef.Shape.HEAL:
 		SpellFx.mend(self, wait)   # the buildup runs to the contact frame; its release flash lands with the heal
-	get_tree().create_timer(wait, false).timeout.connect(_release_spell.bind(s, boost))   # the effect lands on the pose's contact frame
+	get_tree().create_timer(wait, false).timeout.connect(_release_spell.bind(s, boost, charged))   # the effect lands on the pose's contact frame
 	return true
 
 
 ## The spell's effect (and its sound), fired on the cast pose's contact frame.
-func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
+func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false) -> void:
 	if not is_inside_tree() or is_dead():
 		return
+	var big := 1.0                       # how much wider or longer it reaches
+	var w := SpellFx.weight(s)
+	if charged:
+		boost *= Tuning.CHARGED_SPELL_MULT
+		big = Tuning.CHARGED_SPELL_REACH
+		w = minf(w * 1.6, 1.3)
+		_shake(0.25)
+		FinisherFx.flash(get_parent(), staff_head(), FinisherFx.PALE, 0.9, 0.16)
 	var cast_tech := progress.tech.get_tech(Enums.WeaponType.CAST)
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	match s.shape:
@@ -2548,36 +2636,36 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 		SpellDef.Shape.CONE:
 			_utility_fx(s)
 			var f := forward()
-			ShotBreak.in_cone(get_tree(), global_position, f, s.range, s.radius)
+			ShotBreak.in_cone(get_tree(), global_position, f, s.range * big, s.radius)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				if enemy == null or enemy.is_dead():
 					continue
 				var to := enemy.global_position - global_position
 				to.y = 0.0
-				if to.length() <= s.range + enemy.hit_radius() and (to.length() < 0.8 or rad_to_deg(f.angle_to(to)) <= s.radius):
+				if to.length() <= s.range * big + enemy.hit_radius() and (to.length() < 0.8 or rad_to_deg(f.angle_to(to)) <= s.radius):
 					spell_strike(enemy, s, boost)
 		SpellDef.Shape.PROJECTILE:
 			var dir := _aim_direction()
 			_cast_sound(s)
 			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
-				s.projectile_speed, s.range, func(t: Combatant): spell_strike(t, s, boost), s.color, false, 0.25)
-			SpellFx.cast_flash(get_parent(), shot.global_position, s.element, SpellFx.weight(s))
+				s.projectile_speed, s.range, func(t: Combatant): spell_strike(t, s, boost), s.color, false, Tuning.CHARGED_BOLT_SIZE if charged else 0.25)
+			SpellFx.cast_flash(get_parent(), shot.global_position, s.element, w)
 			if s.element == Enums.Element.FIRE:
-				SpellFx.fire_bolt(shot, dir)
+				SpellFx.fire_bolt(shot, dir, 1.7 if charged else 1.0)
 			SpellFx.trail(shot, s.element)
 		SpellDef.Shape.BURST:
 			var center := global_position + forward() * minf(s.range, 5.0)
 			_cast_sound(s, center)
-			_show_ring_at(center, s.radius, s.color)
-			SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.6, s.element, SpellFx.weight(s))
-			SpellFx.impact(get_parent(), center + Vector3(0, 0.4, 0), s.element, SpellFx.weight(s))
-			ShotBreak.in_radius(get_tree(), center, s.radius)
+			_show_ring_at(center, s.radius * big, s.color)
+			SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.6, s.element, w)
+			SpellFx.impact(get_parent(), center + Vector3(0, 0.4, 0), s.element, w)
+			ShotBreak.in_radius(get_tree(), center, s.radius * big)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				var to := enemy.global_position - center
 				to.y = 0.0
-				if enemy and not enemy.is_dead() and to.length() <= s.radius + enemy.hit_radius() - 0.5:
+				if enemy and not enemy.is_dead() and to.length() <= s.radius * big + enemy.hit_radius() - 0.5:
 					spell_strike(enemy, s, boost)
 
 
@@ -2614,16 +2702,29 @@ func spell_atk_share() -> float:
 	return SpellCaster.atk_share(weapon.type) if weapon else 0.0
 
 
+func spell_crit_mult(enemy: Combatant) -> float:
+	return weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item) + build.mod(BuildEvents.MOD_CRIT_DMG, {"enemy": enemy})
+
+
+## Where the held weapon's head is: the staff's crystal.
+func staff_head() -> Vector3:
+	var held := model.find_child("Weapon", true, false) as Node3D if model else null
+	return held.global_transform * Vector3(0, 0, -1.3) if held else global_position + Vector3(0, 1.4, 0) + forward() * 0.6
+
+
 func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false) -> void:
 	var expected := DamageCalc.player_spell(s.mult, stats.wisdom, weapon_item.shown_atk() if weapon_item else 0.0, spell_atk_share(),
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost \
 		* (1.0 + progress.equipment.focus()) * maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": enemy}))
 	# Crit from gear counts for spells (step 512). Hunter's Flame (step 241) adds the weapon's and the tree's own, and fires CRIT.
-	var spell_crit := build.locked(BuildEvents.MOD_SPELL_CRIT)
+	# So does a casting weapon in hand (step 528), with its crit damage too.
+	var casting := weapon != null and weapon.uses_wisdom()
+	var spell_crit := build.locked(BuildEvents.MOD_SPELL_CRIT) or casting
 	var crit := Tuning.CRIT_CHANCE_BASE + progress.equipment.crit_bonus()
 	if spell_crit and weapon:
 		crit = weapon.crit_chance + progress.equipment.crit_bonus() + build.mod(BuildEvents.MOD_CRIT_CHANCE, {"enemy": enemy})
-	var result := DamageCalc.roll(rng, expected, false, 0.0, 0.0, crit)
+	var result := DamageCalc.roll(rng, expected, false, 0.0, 0.0, crit, spell_crit_mult(enemy)) if casting \
+		else DamageCalc.roll(rng, expected, false, 0.0, 0.0, crit)
 	if s.shape == SpellDef.Shape.PROJECTILE:   # a burst already drew its own impact at the centre
 		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL

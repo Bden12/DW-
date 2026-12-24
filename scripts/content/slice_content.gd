@@ -76,8 +76,7 @@ static func magmaul() -> CreatureFormDef:
 	return f
 
 
-## Advanced, the guns (docs/PLAN-new-forms.md section 3). Its body, stats, traits and trees are done (rows F2, F3), but it is not in
-## FORM_IDS or evolutions(): nobody can become it until row F4 opens the branch (`flarelock_evolution`).
+## Advanced, the guns (docs/PLAN-new-forms.md section 3).
 static func flarelock() -> CreatureFormDef:
 	var f := CreatureFormDef.new()
 	f.id = &"flarelock"
@@ -116,7 +115,7 @@ static func ashveil() -> CreatureFormDef:
 	return f
 
 
-const FORM_IDS := [&"cindrel", &"pyrefang", &"magmaul"]
+const FORM_IDS := [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]
 
 
 static func form(id: StringName) -> CreatureFormDef:
@@ -128,7 +127,7 @@ static func form(id: StringName) -> CreatureFormDef:
 	return cindrel()
 
 
-## The slice's evolution tree (GDD 02): Cindrel → Pyrefang or Magmaul.
+## The slice's evolution tree (GDD 02): Cindrel → Pyrefang, Magmaul or Flarelock (step 530).
 static func evolutions() -> Array:
 	var py := EvolutionDef.new()
 	py.from_form = &"cindrel"
@@ -149,11 +148,11 @@ static func evolutions() -> Array:
 		str_req,
 		EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_TIME, 1200, &"drowned_spire"),
 	]
-	return [py, mm]
+	return [py, mm, flarelock_evolution()]
 
 
 ## Step 529: Flarelock's gate. Shot and Blast tech grow at half a blade's pace on Cindrel, so it asks for half (docs/PLAN-new-forms.md,
-## "The gate, measured"). Not in evolutions() until row F4.
+## "The gate, measured").
 static func flarelock_evolution() -> EvolutionDef:
 	var fl := EvolutionDef.new()
 	fl.from_form = &"cindrel"
@@ -453,12 +452,14 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.5
 			w.hitstop = 0.08
 		# --- Cast: a blow swung with WIS against SPI; it feeds your spells (Tuning.SPELL_ATK_SHARE_CAST). Held back (HELD_BACK).
-		"Staff":   # step 517: starting numbers; row SP5 gives it moves, a model and its hold, and tunes these
+		"Staff":
 			w.crit_chance = 0.05
 			w.crit_mult = 1.6
 			w.type = Enums.WeaponType.CAST
-			w.mythic_name = "Staff"
-			w.atk_mod = 1.2
+			w.mythic_name = "Hollow Moon"
+			w.color = Color(0.1, 0.48, 1.0)
+			w.charges_spells = true
+			w.atk_mod = 1.0
 			w.reach = 3.2
 			w.arc_degrees = 160.0
 			w.combo = [1.0, 1.1, 1.6]

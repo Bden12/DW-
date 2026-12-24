@@ -18,7 +18,7 @@ static func spots(mesh: Mesh) -> Array:
 	var n := [0, 0]
 	for s in mesh.get_surface_count():
 		var src := mesh.surface_get_material(s)
-		if src == null or src.resource_name != "eye":
+		if src == null or not src.resource_name in ["eye", "fox_eyes"]:   # fox_eyes: the painted player forms (step 505)
 			continue
 		for v: Vector3 in mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
 			var side := 0 if v.x > 0.0 else 1

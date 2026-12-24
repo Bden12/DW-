@@ -19,7 +19,7 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
    - **Heavy** weapons load up: long, deep anticipation, contact at 42–46% of a 0.55–0.85 s swing, a big squash and a long recovery.
    - The combo alternates sides (forehand, backhand) and ends in a finisher.
    - Hold → held wind-up (trembling) → release.
-   - **Path (step 394):** contact is straight ahead at speed ("in" to it, "out" past it), blade level (`blade` = `arm` + `lean`), `edge` rolled so the edge leads; art README §7 Swing paths. Check with `$GODOT --headless --path . --script res://tools/swing_trace.gd -- t.json pyrefang "<Family>"` then `python3 tools/swing_plot.py t.json t.png`; add a thrust to `STRAIGHT` in `test_swing_paths.gd`.
+   - **Path (step 394):** contact is straight ahead at speed ("in" to it, "out" past it), blade level (`blade` = `arm` + `lean`), `edge` rolled so the edge leads; art README §7 Swing paths. Check with `$GODOT --headless --path . --script res://tools/swing_trace.gd -- t.json pyrefang "<Family>"` then `python3 tools/swing_plot.py t.json t.png`; add a thrust to `STRAIGHT` (a weapon planted foot first: `PLANTED`) in `test_swing_paths.gd`.
 4. **Model** (step 64: Blender, like props): add `def <family_slug>(w)` to `tools/blender/build_weapons.py` and to `BUILDERS`
    (id = family lower-cased, `-` and spaces to `_`: `double_head_axe`), then
    `$BPY tools/blender/build_weapons.py <id>` (prints triangles, fails over `BUDGET`), `tools/sh/import.sh`.
@@ -33,7 +33,9 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
    - **Grades (step 138):** give the family a trim ladder in `ModelLibrary.FAMILY_GRADE_TRIM` (6 colours, Alpha → Zeta; no saturated red) and a `t_<id>(w)` in `TIERS` with one part per `with w.tier(n):` (1 Beta grip bands, 2 Gamma bright collar, 3 Delta studs, 4 Epsilon dark plate/inlay, 5 Zeta spurs, 6 Omega glow lines), all within the family's reach. Check with `GRADES=1 PANEL_SCALE=2 tools/sh/render.sh weapon_sheet out.png <family>`.
    - Old primitive stand-ins in `ModelLibrary.weapon_shape` remain as the fallback for unknown families.
 5. **Sound:** swings play `whoosh` / `whoosh_heavy` at the swing; hits pick `hit_slash` / `hit_blunt` / `hit_shot` by type (the `sfx` skill).
+   - No recordings here? The forge can make them (`foley.owns` false): put the name in `HEARD` in `sfx_forge.py`, then check the share of energy under 150 Hz (step 528: a thump at full gain made a hit 90% bass; 0.4 was right).
 6. **Check:**
+   - A casting weapon (type Cast): `power_table.gd -- spells weapon=<Family>` against the same stage without it (target 60-80% for a form that isn't its own); `STAFF=plant tools/sh/render.sh screenshot_field staff out.png` for its moments in play. A family held back is in `SliceContent.HELD_BACK`, not `FAMILIES`.
    - `tools/sh/render.sh anim_sheet /tmp/a moves <family>`: top row the combo at real pace, bottom the held charge and release.
    - In the game: `WEAPON=<family> [FORM=magmaul] tools/sh/render.sh screenshot_field combat /tmp/c.png` (the frame of a hit at the game camera; ranged families fire from 6 m). The faint feathered sector is the swing arc (`_show_arc`, art README §7) and red stripes are enemy telegraphs, not the weapon.
    - `tools/sh/render.sh weapon_sheet /tmp/w.png [family ...]`: side, top and in hand (all families, or just the ones named; wraps 6 to a band; `PANEL_SCALE=2` for big panels to judge a model).

@@ -138,7 +138,7 @@ static func quake(parent: Node, at: Vector3, radius: float) -> void:
 
 ## The aftermath (Rossell): a few motes that rise, slow to a stop and hang a while, so the spot
 ## still says "something big happened here" after the dust has gone.
-static func _remains(parent: Node, at: Vector3, radius: float) -> void:
+static func _remains(parent: Node, at: Vector3, radius: float, color: Color = GOLD) -> void:
 	var p := GroundFx._particles(14, 1.6, 0.1, true)
 	p.one_shot = true
 	p.explosiveness = 0.6
@@ -153,7 +153,7 @@ static func _remains(parent: Node, at: Vector3, radius: float) -> void:
 	pm.damping_min = 2.5
 	pm.damping_max = 3.5
 	pm.gravity = Vector3.ZERO
-	pm.color_ramp = GroundFx._ramp([Color(GOLD, 0.0), Color(GOLD, 0.8), Color(GOLD, 0.7), Color(GOLD, 0.0)])
+	pm.color_ramp = GroundFx._ramp([Color(color, 0.0), Color(color, 0.8), Color(color, 0.7), Color(color, 0.0)])
 	parent.add_child(p)
 	p.global_position = at + Vector3(0, 0.2, 0)
 	p.emitting = true
@@ -392,6 +392,40 @@ static func pressure_cone(parent: Node, at: Vector3, dir: Vector3, reach: float,
 		t.tween_property(mat, "albedo_color:a", 0.0, 0.3).set_delay(i * 0.06 + 0.1)
 		t.chain().tween_callback(mi.queue_free)
 	flash(parent, at + Vector3(0, 0.9, 0) + dir * 0.7, color, 0.9, 0.12)
+
+
+## The staff planted (step 528): a flash at its foot, two rings racing out, and shards of aether standing up out of the ground
+## in a crown that sink again; then the motes that hang.
+static func aether_burst(parent: Node, at: Vector3, radius: float) -> void:
+	if not enabled or parent == null:
+		return
+	flash(parent, at + Vector3(0, 0.3, 0), PALE, radius * 0.4, 0.16)
+	RewardFx.ring(parent, at, PALE, radius, 0.32)
+	var spike := CylinderMesh.new()   # four-sided, so its lit faces read as crystal
+	spike.top_radius = 0.0
+	spike.bottom_radius = 0.5
+	spike.height = 1.0
+	spike.radial_segments = 4
+	spike.rings = 1
+	var crystal := StandardMaterial3D.new()
+	crystal.albedo_color = Color(0.2, 0.55, 1.0)
+	crystal.roughness = 0.3
+	crystal.emission_enabled = true
+	crystal.emission = Color(0.1, 0.48, 1.0)
+	crystal.emission_energy_multiplier = 0.7
+	var n := 12
+	for i in n:
+		var a := TAU * (i + 0.5 * (i % 2)) / n
+		var r := radius * (0.62 if i % 2 == 0 else 0.84)
+		var mi := _put(parent, spike, crystal, at + Vector3(sin(a) * r, 0.0, -cos(a) * r))
+		var h := 1.5 if i % 2 == 0 else 1.0
+		mi.rotation = Vector3(-0.15 * cos(a), a, -0.15 * sin(a))   # each leans outward a little, turned its own way
+		mi.scale = Vector3(0.16, 0.02, 0.16)
+		var t := mi.create_tween()
+		t.tween_property(mi, "scale", Vector3(0.5, h, 0.5), 0.08).set_delay(0.05 * r / radius).set_ease(Tween.EASE_OUT)
+		t.tween_property(mi, "scale", Vector3(0.2, 0.02, 0.2), 0.3).set_delay(0.06).set_ease(Tween.EASE_IN)
+		t.tween_callback(mi.queue_free)
+	_remains(parent, at, radius, PALE)
 
 
 # --- Guns ------------------------------------------------------------------------------------------

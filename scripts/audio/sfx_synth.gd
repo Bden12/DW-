@@ -22,7 +22,7 @@ const SOUNDS := {
 	# GDScript fallback is the RECIPE_OF sound they stand in for).
 	"swing_longblade": 0.3, "swing_twinblades": 0.3, "swing_greatblade": 0.5, "swing_spear": 0.2,
 	"swing_rapier": 0.2, "swing_lance": 0.3, "swing_warhammer": 0.5, "swing_mace": 0.4,
-	"swing_flail": 0.5, "swing_gauntlets": 0.2, "swing_talons": 0.25, "swing_breakers": 0.35,
+	"swing_flail": 0.5, "swing_gauntlets": 0.2, "swing_talons": 0.25, "swing_breakers": 0.35, "swing_staff": 0.45,
 	"fire_handcannon": 0.5, "fire_rifle": 0.8, "fire_scattergun": 0.8, "fire_launcher": 0.7,
 	"fire_lobber": 0.5, "fire_burner": 0.8, "blast_launcher": 1.2, "blast_lobber": 1.0,
 	# Step 45: a contact sound per weapon family, a layer for what it struck (SfxHits).
@@ -160,7 +160,7 @@ const SOUNDS := {
 	# Combo finishers and special rounds (melee finisher effects, every 3rd shot of a gun).
 	"finish_quake": 1.0, "finish_wave": 0.5, "finish_spike": 0.3, "finish_palm": 0.45,
 	"finish_ricochet": 0.35, "finish_pierce": 0.5, "finish_scatter": 0.7, "finish_cluster": 0.5,
-	"finish_afterburst": 0.9, "finish_fire": 0.6,
+	"finish_afterburst": 0.9, "finish_fire": 0.6, "finish_burst": 0.9, "hit_staff": 0.4,   # the last two: step 528
 	# Step 10 polish (GDD 19): the Rotbloom heart's tell, burst and lash, its opening and rising, a
 	# spore sac popping, a rot cache growing, and building, upgrading and selling a ward at a plinth.
 	"rot_tell": 1.0, "rot_burst": 0.8, "rot_lash": 0.6, "heart_open": 1.1, "heart_rise": 2.2,
@@ -255,7 +255,7 @@ static func to_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 static func _recipe_of(name: String) -> String:
 	if name.begins_with("swing_"):
 		return "whoosh_heavy" if name in ["swing_greatblade", "swing_warhammer", "swing_mace", "swing_flail",
-				"swing_lance", "swing_breakers"] else "whoosh"
+				"swing_lance", "swing_breakers", "swing_staff"] else "whoosh"
 	if name.begins_with("fire_"):
 		return "blast" if name in ["fire_launcher", "fire_scattergun"] else "hit_shot"
 	if name.begins_with("blast_"):
@@ -269,6 +269,8 @@ static func _recipe_of(name: String) -> String:
 		"status_spark": return "status_shock"
 		"war_beat": return "war_drum"
 		"flash_blast": return "blast"
+		"hit_staff": return "hit_blunt"
+		"finish_burst": return "finish_quake"
 		"spell_bolt": return "ember_lay"
 		"spell_flare": return "elem_pyre"
 		"spell_mend": return "buff_on"

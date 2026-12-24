@@ -435,6 +435,7 @@ Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and wh
 | `finish_wave` | a slash finisher's crescent wave | recordings (§1h): a blade's ring and swing, a rush of air opening and thinning |
 | `finish_spike` | a pierce finisher's aether spike | recordings (§1h): a crossbow's snap, a bolt passing, torn air; no whistle |
 | `finish_palm` | a force finisher's pressure cone | recordings (§1h): a body blow and cloth pitched down, a round push of air |
+| `swing_staff` / `hit_staff` / `finish_burst` | the staff's sweep, its hit, its foot planted (step 528) | made in the forge, no recordings: a wooden rush with a thin glass note; the haft's knock, then crystal; a dull drive, a rush outward and three crystal notes. Loudness by ear like their neighbours (`HEARD` in `sfx_forge.py`) |
 | `finish_ricochet` | each Handcannon ricochet bounce | recordings (§1h): struck plate, then the bent slug tumbling away, flutter slowing |
 | `finish_pierce` | Rifle's armour-piercing 3rd shot | recordings (§1h): a rifle's crack thinned to its edge, plate giving, a long rip of air |
 | `finish_scatter` | Scattergun's double-load 3rd shot | recordings (§1h): two real shotgun reports 52 ms apart, bits of metal raining |

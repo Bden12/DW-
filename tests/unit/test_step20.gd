@@ -3,7 +3,7 @@ extends TestCase
 
 
 const MELEE := ["Longblade", "Twinblades", "Greatblade", "Double-Head Axe", "Honed Axe", "Thin Axe",
-	"Spear", "Rapier", "Lance", "Warhammer", "Mace", "Flail", "Gauntlets", "Talons", "Breakers"]
+	"Spear", "Rapier", "Lance", "Warhammer", "Mace", "Flail", "Gauntlets", "Talons", "Breakers", "Staff"]
 const GUNS := ["Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner"]
 
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays one evolution film (step 502) by itself and quits when it ends: for recording and judging it.
-##   tools/sh/evolution_film.sh <pyrefang|magmaul> out.mp4 [strip.png]
+##   tools/sh/evolution_film.sh <pyrefang|magmaul|flarelock> out.mp4 [strip.png]
 ## By hand: $GODOT --path . --rendering-driver vulkan --write-movie x.avi --fixed-fps 30 --script res://tools/evolution_film.gd -- magmaul
 
 func _initialize() -> void:

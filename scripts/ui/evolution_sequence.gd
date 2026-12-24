@@ -43,12 +43,18 @@ func _init(p_from: CreatureFormDef = null, p_to: CreatureFormDef = null, p_coat 
 
 ## How long a form's film runs, closing fade included.
 static func seconds(form_id: StringName) -> float:
-	return EvolutionMountain.END if form_id == &"magmaul" else EvolutionHunt.END
+	match form_id:
+		&"magmaul": return EvolutionMountain.END
+		&"flarelock": return EvolutionBattery.END
+	return EvolutionHunt.END
 
 
 ## The film of becoming `form_id`.
 static func film_of(form_id: StringName) -> EvolutionStage:
-	return EvolutionMountain.new() if form_id == &"magmaul" else EvolutionHunt.new()
+	match form_id:
+		&"magmaul": return EvolutionMountain.new()
+		&"flarelock": return EvolutionBattery.new()
+	return EvolutionHunt.new()
 
 
 func _ready() -> void:

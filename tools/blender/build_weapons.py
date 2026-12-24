@@ -764,6 +764,31 @@ def breakers(w):
 # anywhere: Beta bands on the grip or haft, Gamma a bright collar, Delta studs, Epsilon a dark plate
 # or inlay, Zeta spurs, Omega aether lines. Nothing passes the family's reach (tests pin it).
 
+def staff(w):
+    """A halo staff (step 528, the owner's pick of three, staff_takes.py): a broken ring, thick below and sharp above, with a
+    long crystal floating in the gap, a shard either side and a swept fin on each flank; a wrapped haft for two hands, an iron foot."""
+    r, zc = 0.024, -1.3
+    w.lathe([(0.0, r * 0.95), (1.6, r)], "grip", segs=10, at=(0, 0, 0.62), d=(0, 0, -1))
+    grip_wrap(w, 0.12, -0.12, r + 0.005, "cloth", segs=10)
+    grip_wrap(w, -0.38, -0.6, r + 0.005, "cloth", segs=10)
+    w.lathe([(0, r), (0.03, r + 0.02), (0.09, r + 0.013), (0.14, 0.004)], "dark", segs=8, at=(0, 0, 0.6), d=(0, 0, 1),
+            smooth=False)
+    w.lathe([(0, 0.028), (0.03, 0.055), (0.07, 0.04), (0.14, 0.03)], "dark", segs=8, at=(0, 0, -0.88), d=(0, 0, -1),
+            smooth=False)
+    for s in (-1, 1):
+        out, inn = [], []
+        for i in range(12):
+            a, k = math.radians(-90 + i * 13.6), i / 11
+            hw = 0.05 * (1 - k) ** 0.7 + 0.004
+            out.append((s * math.cos(a) * (0.27 + hw), zc - math.sin(a) * (0.27 + hw)))
+            inn.append((s * math.cos(a) * (0.27 - hw), zc - math.sin(a) * (0.27 - hw)))
+        w.plate(out + inn[::-1], 0.022, "xz", slot="metal", edge="edge", k=0.012)
+        w.plate([(s * 0.3, zc + 0.06), (s * 0.43, zc + 0.02), (s * 0.31, zc - 0.05)], 0.014, "xz", slot="metal", edge="edge", k=0.01)
+        w.gem((s * 0.13, 0, zc + 0.03), 0.022, 0.05, "glow", 5, (0, 0, 1))
+    w.gem((0, 0, zc - 0.02), 0.06, 0.17, "glow", 6, (0, 0, 1))
+    w.lathe([(0, 0.05), (0.02, 0.05)], "edge", segs=8, at=(0, 0, zc + 0.24), d=(0, 0, 1), smooth=False)
+
+
 def band(w, at, r, d=(0, 0, -1), wd=0.012, slot="dark", segs=10):
     w.lathe([(0.0, r), (wd, r)], slot, segs=segs, at=at, d=d)
 
@@ -1170,16 +1195,39 @@ def t_breakers(w):
         w.box((0, -0.28, 0.181), (0.3, 0.02, 0.004), "glow", 0.0)
 
 
+def t_staff(w):
+    zc = -1.3
+    with w.tier(1):
+        for z in (-0.68, -0.76):
+            band(w, (0, 0, z), 0.03)
+    with w.tier(2):
+        band(w, (0, 0, -0.84), 0.036, wd=0.018, slot="edge")
+    with w.tier(3):
+        studs(w, [(s * 0.27 * math.cos(math.radians(a)), y, zc - 0.27 * math.sin(math.radians(a)))
+                  for s in (-1, 1) for a in (-62, -30) for y in (-0.024, 0.024)], 0.012)
+    with w.tier(4):
+        for y in (-0.024, 0.024):                                      # a dark inlay on the ring's foot
+            w.plate([(0, zc + 0.31), (0.05, zc + 0.27), (0, zc + 0.23), (-0.05, zc + 0.27)], 0.004, "xz", at=(0, y, 0),
+                    slot="dark", edge="dark", k=0.0)
+    with w.tier(5):
+        for s in (-1, 1):                                              # a second, smaller fin above the first
+            w.plate([(s * 0.3, zc - 0.07), (s * 0.38, zc - 0.13), (s * 0.27, zc - 0.17)], 0.012, "xz", slot="edge", k=0.0)
+    with w.tier(6):
+        for s in (-1, 1):                                              # light along the inside of the horns
+            pts = [(s * math.cos(math.radians(a)) * 0.213, 0, zc - math.sin(math.radians(a)) * 0.213) for a in (-70, -45, -20, 5, 25)]
+            w.tube(pts, [0.004, 0.008, 0.008, 0.008, 0.003], "glow", segs=4)
+
+
 TIERS = {f.__name__[2:]: f for f in (
     t_longblade, t_twinblades, t_greatblade, t_spear, t_rapier, t_lance, t_double_head_axe, t_honed_axe,
     t_thin_axe, t_warhammer, t_mace, t_flail, t_handcannon, t_rifle, t_scattergun, t_launcher, t_lobber,
-    t_burner, t_gauntlets, t_talons, t_breakers)}
+    t_burner, t_gauntlets, t_talons, t_breakers, t_staff)}
 
 
 BUILDERS = {f.__name__: f for f in (
     longblade, twinblades, greatblade, spear, rapier, lance, double_head_axe, honed_axe, thin_axe,
     warhammer, mace, flail, handcannon, rifle, scattergun, launcher, lobber, burner, gauntlets,
-    talons, breakers)}
+    talons, breakers, staff)}
 
 
 def build(wid):

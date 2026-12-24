@@ -72,12 +72,13 @@ static func trail(shot: Node3D, element: int) -> void:
 ## and upright, so it reads from any camera angle) and a darker red tail behind that. Three alpha
 ## shapes at most, the tail lower in value (Riot's "primary vs secondary" rule). The flame flickers in
 ## length. Visual only: the hit radius still comes from the shot's size. `dir` is the flight direction.
-static func fire_bolt(shot: Node3D, dir: Vector3) -> void:
+static func fire_bolt(shot: Node3D, dir: Vector3, s: float = 1.0) -> void:
 	if not enabled or shot == null:
 		return
 	FinisherFx._hide_orb(shot)
 	var pivot := Node3D.new()
 	pivot.rotation.y = atan2(-dir.x, -dir.z)   # local -Z is the flight direction
+	pivot.scale = Vector3.ONE * s   # a charged bolt is bigger (step 528)
 	DrawnFrame.of(shot).add_child(pivot)
 	var tex := FinisherFx.flame_texture()
 	var flicker: Array = []

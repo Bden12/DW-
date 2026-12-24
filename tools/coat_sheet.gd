@@ -9,7 +9,7 @@ var frames := 0
 
 
 func _initialize() -> void:
-	var forms: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul"]
+	var forms: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]
 	var coats: Array = Coats.ALL.keys()
 	vp = SubViewport.new()
 	vp.size = Vector2i(CELL.x * coats.size(), CELL.y * forms.size())
@@ -34,7 +34,7 @@ func _initialize() -> void:
 		var f := SliceContent.form(forms[r])
 		for c in coats.size():
 			var pivot := Node3D.new()
-			pivot.position = Vector3(((coats.size() - 1) / 2.0 - c) * 2.0, (1 - r) * 2.6 - 0.9, 0)
+			pivot.position = Vector3(((coats.size() - 1) / 2.0 - c) * 2.0, ((forms.size() - 1) / 2.0 - r) * 2.6 - 0.9, 0)
 			pivot.rotation_degrees = Vector3(12, 25, 0)
 			pivot.scale = Vector3.ONE * 1.5 / f.body_height
 			vp.add_child(pivot)

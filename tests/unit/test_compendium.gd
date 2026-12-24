@@ -310,7 +310,7 @@ func test_build_systems_have_pages() -> void:
 	for ft in Ascendancy.FEATS:
 		check(asc.contains(ft.title), "feat " + String(ft.id))
 	var tr := String(_entry("builds", "Form traits").desc)
-	for f in [&"cindrel", &"pyrefang", &"magmaul"]:
+	for f in SliceContent.FORM_IDS:
 		check(tr.contains(FormTraits.signature(f).name), "signature of " + String(f))
 
 
