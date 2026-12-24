@@ -15,6 +15,7 @@ Each sound has ONE job in the mix, so six at once still read as one blow:
 """
 import json
 import os
+import types
 
 import numpy as np
 import soundfile as sf
@@ -185,6 +186,26 @@ PILOT += SPELLS
 PUZZLES = ["valve_turn", "plate_step", "plate_solved", "plate_reset", "mirror_notch", "lens_hum", "peal_bell", "peal_wrong", "lamp_catch",
            "slab_crack", "bulwark_clank", "vine_rot", "hook_throw", "hook_latch"]
 PILOT += PUZZLES
+# Gloamfen (step 493): toads, leeches, eggs, roots, mud, the Rot Heart.
+SWAMP = ["toad_croak", "toad_flop", "toad_tongue", "leech_chitter", "leech_latch", "leech_drain", "leech_shake", "egg_pulse", "egg_smash",
+         "egg_hatch", "bog_drum", "spore_pod", "spore_drop", "mud_surge", "mud_surface", "stalk_creep", "stalk_burst", "root_burst",
+         "bulb_swell", "bulb_burst", "rot_burst", "sac_pop", "roots_creak", "roots_snap", "stump_creak", "poison_spit", "toxic_bubble",
+         "rot_tell", "rot_lash", "heart_open", "heart_rise"]
+PILOT += SWAMP
+# Robots, wards, rifts, sand and falling stone (step 494).
+MACHINES = ["volt_croak", "volt_flop", "splice_drain", "conduit_hum", "conduit_burst", "cable_snap", "overseer_order", "overseer_focus",
+            "sentry_ping", "sentry_lock", "sentry_shot", "ward_block", "ward_shatter", "mend_pulse", "laser_charge", "run_klaxon", "purge_hum",
+            "power_down", "prism_charge", "prism_beam", "rift_hum", "rift_tick", "rift_close", "siege_offer", "cache_grow", "plinth_build",
+            "plinth_upgrade", "plinth_sell", "sand_pour", "sand_heartbeat", "sand_drag", "sand_ripple", "vault_rock_warn", "vault_rock_fall",
+            "vault_rumble", "vault_seal"]
+PILOT += MACHINES
+# Skyreach and every bell (step 495).
+SKY = ["aurora_chime", "zenith_drum", "zenith_chime", "star_drain", "star_flare", "comet_whoosh", "comet_impact", "moon_hum", "moon_burst",
+       "cloud_shadow", "cloud_breach", "shell_reflect", "shell_tear", "shell_regrow", "bell_toll", "bell_hit", "bell_raise", "bell_crack",
+       "bell_roll", "moon_well", "moon_chime", "moon_gone", "moon_tide", "star_fall", "star_crash", "star_updraft", "sun_beam",
+       "sun_flare_warn", "sun_flare", "glass_burn", "veil_part", "lion_roar", "lion_pounce", "glare_hum", "glare_burn", "moth_hum",
+       "moth_pulse", "stag_call", "star_node_charge", "constellation_zap", "star_node_break"]
+PILOT += SKY
 WAITING = ()
 
 
@@ -229,6 +250,26 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "valve_turn": -12.5, "plate_step": -13.0, "plate_solved": -10.5, "plate_reset": -11.5, "mirror_notch": -13.0, "lens_hum": -12.5,
          "peal_bell": -12.0, "peal_wrong": -11.0, "lamp_catch": -13.0, "slab_crack": -10.5, "bulwark_clank": -10.0, "vine_rot": -12.5,
          "hook_throw": -11.0, "hook_latch": -10.5,
+         "toad_croak": -11.0, "toad_flop": -10.5, "toad_tongue": -10.5, "leech_chitter": -12.5, "leech_latch": -11.5, "leech_drain": -13.0,
+         "leech_shake": -12.0, "egg_pulse": -15.0, "egg_smash": -11.5, "egg_hatch": -11.5, "bog_drum": -11.0, "spore_pod": -12.0,
+         "spore_drop": -13.0, "mud_surge": -12.0, "mud_surface": -11.5, "stalk_creep": -13.0, "stalk_burst": -10.0, "root_burst": -10.0,
+         "bulb_swell": -13.0, "bulb_burst": -10.5, "rot_burst": -10.5, "sac_pop": -11.0, "roots_creak": -12.5, "roots_snap": -10.5,
+         "stump_creak": -13.0, "poison_spit": -11.5, "toxic_bubble": -13.0, "rot_tell": -12.0, "rot_lash": -10.5, "heart_open": -10.5,
+         "heart_rise": -11.5,
+         "volt_croak": -10.5, "volt_flop": -10.5, "splice_drain": -13.0, "conduit_hum": -13.0, "conduit_burst": -9.5, "cable_snap": -10.5,
+         "overseer_order": -10.5, "overseer_focus": -9.5, "sentry_ping": -9.5, "sentry_lock": -10.5, "sentry_shot": -9.0, "ward_block":
+         -10.5, "ward_shatter": -10.0, "mend_pulse": -13.0, "laser_charge": -11.5, "run_klaxon": -10.5, "purge_hum": -14.0, "power_down":
+         -12.0, "prism_charge": -10.5, "prism_beam": -9.5, "rift_hum": -14.0, "rift_tick": -10.5, "rift_close": -11.0, "siege_offer": -11.5,
+         "cache_grow": -11.5, "plinth_build": -11.5, "plinth_upgrade": -11.0, "plinth_sell": -12.0, "sand_pour": -13.0, "sand_heartbeat":
+         -16.0, "sand_drag": -12.0, "sand_ripple": -13.0, "vault_rock_warn": -11.5, "vault_rock_fall": -9.5, "vault_rumble": -14.0,
+         "vault_seal": -10.5,
+         "aurora_chime": -12.0, "zenith_drum": -10.5, "zenith_chime": -11.5, "star_drain": -13.0, "star_flare": -11.0, "comet_whoosh": -11.5,
+         "comet_impact": -9.5, "moon_hum": -13.0, "moon_burst": -10.5, "cloud_shadow": -13.0, "cloud_breach": -10.5, "shell_reflect": -10.5,
+         "shell_tear": -10.0, "shell_regrow": -12.5, "bell_toll": -12.0, "bell_hit": -10.5, "bell_raise": -13.0, "bell_crack": -10.0,
+         "bell_roll": -12.0, "moon_well": -13.0, "moon_chime": -10.5, "moon_gone": -11.5, "moon_tide": -12.0, "star_fall": -11.0,
+         "star_crash": -9.5, "star_updraft": -13.0, "sun_beam": -10.0, "sun_flare_warn": -11.0, "sun_flare": -9.5, "glass_burn": -11.0,
+         "veil_part": -12.5, "lion_roar": -10.0, "lion_pounce": -10.0, "glare_hum": -11.0, "glare_burn": -11.0, "moth_hum": -13.5,
+         "moth_pulse": -10.5, "stag_call": -11.5, "star_node_charge": -10.5, "constellation_zap": -9.5, "star_node_break": -10.0,
          "whoosh": -12.0, "whoosh_heavy": -12.0,
          "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
@@ -237,7 +278,7 @@ def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
     j = F.jit(rng)
-    add, n = F.add, int((4.0 if name == "peal_bell" else 2.2 if name in PUZZLES + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
+    add, n = F.add, int((4.5 if name == "bell_toll" else 4.0 if name == "peal_bell" else 3.0 if name in ("heart_rise", "vault_seal", "power_down", "bell_raise", "moon_well") else 2.2 if name in PUZZLES + SWAMP + MACHINES + SKY + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
     o = np.zeros(n)
 
     def lay(ev, gain, at=0.0, **k):
@@ -250,6 +291,12 @@ def combat(F, rng, name, variant):
         return signals(F, rng, name, o, j, add, lay)
     if name in SIEGE:
         return siege(F, rng, name, o, j, add, lay)
+    if name in SKY:
+        return sky(F, rng, name, o, j, add, lay)
+    if name in MACHINES:
+        return machine(F, rng, name, o, j, add, lay)
+    if name in SWAMP:
+        return swamp(F, rng, name, o, j, add, lay)
     if name in PUZZLES:
         return puzzle(F, rng, name, o, j, add, lay)
     if name in SPELLS:
@@ -1186,6 +1233,866 @@ def spell(F, rng, name, o, j, add, lay):
     else:
         raise KeyError(name)
     return glue(snap(fade(o), 0.6), 1.6)
+
+
+def sky(F, rng, name, o, j, add, lay):
+    """Skyreach and the bells (step 495): sun is fire and glass, moon is held notes drawn inward, stars are glass and a whistle down.
+    Bells carry a real bell's partials, so the ear hears bronze at any pitch; notes stay in D minor with the music."""
+    n = len(o)
+    K = kit(F, rng, o, j, add, lay)
+    late, rise, fall, hump, glassy = K.late, K.rise, K.fall, K.hump, K.glassy
+    snappy, drive = 0.3, 1.5
+    if name == "aurora_chime":
+        K.pad(0.0, 1.2, (587.33, 880.0, 1174.66), 0.6, hump(0.8), wob=0.012, rate=5)
+        K.air(0.0, 1.2, 1800, 5200, 0.35, hump(1.0), 1.4)
+        for i, f in enumerate((1174.66, 1760.0, 2349.3)):
+            glassy(f, 0.05 + 0.12 * i, 0.25, 0.4)
+        snappy, drive = 0.0, 1.15
+    elif name == "zenith_drum":
+        lay(pool("wood_slam_04", "wood_hammer", "wood_hit_09"), 1.0, late(4), pitch=0.6, hp=85, length=0.5, tau=0.12)
+        add(o, F.modal(rng, n, j(147, 0.02), (1, 1.59, 2.14, 2.65, 3.2), (0.18, 0.13, 0.09, 0.06, 0.05), (0.8, 0.7, 0.45, 0.35, 0.25)), 0.0, 0.8)
+        lay(pool("shield_blocks/", "metal_slam"), 0.45, 0.0, pitch=0.8, hp=250, tau=0.05)
+        K.bronze(587.33, 0.01, 0.3, 0.45)
+        snappy = 0.5
+    elif name == "zenith_chime":
+        K.bronze(587.33, late(4), 0.7, 0.5)
+        for i, f in enumerate((1174.66, 1760.0, 2349.3)):
+            glassy(f, 0.05 + 0.06 * i, 0.2, 0.25)
+        drive = 1.2
+    elif name == "star_drain":
+        K.rush(0.0, 0.26, 1100, 2900, 0.7, 0.07, 0.1, 3.0)
+        lay(pool("wet_squish/", dur=(0.05, 1), top=16), 0.4, late(8), pitch=1.5, hp=600, length=0.15, tau=0.05)
+        K.shards(3, 0.02, 0.2, 0.4, 1.4)
+        snappy = 0.0
+    elif name == "star_flare":
+        lay(pool("shot_02", "shot_03", "fw_02"), 0.7, late(5), pitch=1.1, hp=400, length=0.2, tau=0.04)
+        lay(pool("flare/"), 0.8, 0.0, pitch=j(1.1, 0.1), hp=300, length=0.45, tau=0.12)
+        K.shards(4, 0.02, 0.3, 0.4)
+        glassy(1174.66, 0.03, 0.35, 0.3)
+    elif name == "comet_whoosh":
+        base = swamp(F, rng, "toad_croak", np.zeros(n), j, F.add, lambda *a, **k: None)
+        m = int(0.28 * SR)
+        add(o, base[:m] * np.linspace(1, 0, m) ** 0.5, 0.0, 0.6)
+        K.air(0.08, 0.65, 400, 4200, 0.9, lambda m: np.sin(np.pi * np.linspace(0, 1, m) ** 1.3))
+        lay(pool("Arrow Pass", "Bolt Pass", dur=(0.1, 0.7)), 0.5, 0.15, pitch=0.8, hp=400, length=0.45, tau=0.15)
+        snappy = 0.0
+    elif name in ("comet_impact", "star_crash"):
+        star = name == "star_crash"
+        lay(K.boom(), 0.9, late(4), pitch=0.75, hp=95, length=0.7, tau=0.13)
+        K.rock(0.0, 0.8, 0.55)
+        lay(pool("ice_shatter/"), 0.8 if star else 0.4, 0.0, pitch=0.7, hp=350, length=0.7, tau=0.16)
+        if star:
+            K.shards(9, 0.08, 0.8, 0.35)
+            for f, at in ((1174.66, 0.02), (1760.0, 0.06)):
+                glassy(f, at, 0.3, 0.4)
+        else:
+            K.rush(0.03, 0.9, 3400, 1500, 0.4, 0.03, 0.25, 0.8)
+            K.spit(7, 0.1, 0.7, 0.35, 0.8)
+        K.grit(0.05, 0.6, 40, 0.3)
+        snappy = 0.6
+    elif name == "moon_hum":
+        K.pad(0.0, 1.05, (146.83, 220.0, 293.66), 0.9, rise(1.0), (0.4, 1, 0.3, 0.1), 0.012, 3.5)
+        K.air(0.0, 1.05, 3800, 5200, 0.12, rise(1.5), 3.0)
+        glassy(1174.66, 0.75, 0.2, 0.25, 0.05)
+        snappy, drive = 0.0, 1.2
+    elif name == "moon_burst":
+        lay(pool("punches/", lo=(0.3, 0.95)), 0.8, late(4), pitch=0.7, hp=95, tau=0.09)
+        K.air(0.0, 0.45, 700, 3600, 0.7, fall(0.02, 0.12))
+        for i, f in enumerate((587.33, 880.0, 1174.66, 1760.0)):
+            glassy(f, 0.01 + 0.045 * i, 0.4, 0.22)
+        K.shards(4, 0.03, 0.3, 0.3)
+    elif name in ("cloud_shadow", "veil_part"):
+        veil = name == "veil_part"
+        d = 1.6 if veil else 1.05
+        K.air(0.0, d, 260, 1500 if veil else 800, 0.9, hump(0.9) if veil else rise(1.2))
+        K.pad(0.0, d, (146.83, 174.61, 220.0), 0.55, hump(0.8) if veil else rise(1.3), wob=0.015, glide=1.5 if veil else 1.33)
+        lay(pool("Katana Sheath Slow", "Sabre Sheath Slow", dur=(0.4, 3)), 0.15, 0.1, pitch=0.5, hp=400, length=d * 0.6, tau=0.3)
+        if veil:
+            for i, f in enumerate((1174.66, 1760.0)):
+                glassy(f, 0.95 + 0.16 * i, 0.4, 0.4, 0.02)
+        snappy, drive = 0.0, 1.2
+    elif name == "cloud_breach":
+        lay(pool("cannon_02", "bang_08"), 0.7, late(5), pitch=0.8, hp=100, lp=4000, length=0.5, tau=0.1)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.7, 0.0, pitch=0.7, hp=110, tau=0.1)
+        K.rush(0.0, 0.85, 3000, 700, 1.0, 0.012, 0.2, 0.7)
+        K.rush(0.2, 0.6, 5200, 3000, 0.25, 0.1, 0.2, 0.8)
+    elif name == "shell_reflect":
+        lay(pool("metal_hit_0", "shield_blocks/", cen=(1000, 8600)), 0.8, late(3), pitch=1.3, hp=500, tau=0.03)
+        m = int(0.5 * SR)
+        add(o, F.tone(m, [(0, 1318), (0.06, 1568), (0.5, 1661)], (1, 0.25, 0.4, 0.1)) * F.env(m, 0.002, 0.12), 0.0, 0.5)
+        K.shards(2, 0.01, 0.08, 0.35, 1.5)
+    elif name == "shell_tear":
+        lay(pool("ice_shatter/"), 0.9, late(5), pitch=0.8, hp=300, length=0.5, tau=0.12)
+        lay(pool("wood_breaking", "metal_sheet_0"), 0.8, 0.01, pitch=0.7, hp=220, length=0.45, tau=0.1)
+        lay(K.draw(), 0.5, 0.02, pitch=1.3, hp=400, length=0.25, tau=0.1)
+        lay(K.boom(), 0.4, 0.12, pitch=0.8, hp=100, lp=2000, tau=0.07)
+        lay(pool("metal_falling_01", "keys_0", top=16), 0.25, j(0.3), pitch=1.0, hp=700, length=0.15, tau=0.04)
+    elif name == "shell_regrow":
+        for i, f in enumerate((587.33, 880.0, 1318.5)):
+            glassy(f, 0.02 + 0.08 * i, 0.5, 0.18, 0.012)
+        lay(pool("lock_open", "Crossbow Set Nut", top=14), 0.6, 0.3, pitch=1.2, hp=500, tau=0.03)
+        snappy = 0.0
+    elif name == "bell_toll":
+        K.bronze(146.83, late(4), 1.0, 1.5)
+        lay(pool("wood_hammer", "wood_slam_04"), 0.5, 0.0, pitch=0.6, hp=90, tau=0.06)
+        lay(pool("shield_blocks/", "metal_slam"), 0.35, 0.0, pitch=0.7, hp=250, tau=0.05)
+        snappy, drive = 0.0, 1.2
+    elif name == "bell_hit":
+        lay(pool("shield_blocks/", "metal_slam", "metal_hit_03"), 1.0, late(5), pitch=0.7, hp=110, tau=0.08)
+        lay(pool("wood_hammer", "wood_hit_08"), 0.7, late(4), pitch=0.7, hp=90, tau=0.06)
+        K.bronze(j(220.0, 0.01), 0.0, 0.6, 0.28)
+        snappy = 0.5
+    elif name == "bell_raise":
+        K.pad(0.0, 2.1, (73.42, 146.83, 220.0, 293.66), 0.9, rise(1.4), (0.3, 1, 0.5, 0.3, 0.15), 0.01, 3)
+        K.air(0.0, 2.1, 300, 2600, 0.5, rise(1.6), 1.2)
+        add(o, F.bubbles(rng, n, 0.2, 1.7, 26, 300, 1300), 0.0, 0.25)
+        K.bronze(293.66, 2.02, 0.6, 0.5)
+        glassy(1174.66, 2.03, 0.3, 0.3)
+        snappy = 0.0
+    elif name == "bell_crack":
+        lay(pool("wood_cracking", "wood_breaking_02"), 0.9, late(4), pitch=0.7, hp=250, tau=0.05)
+        lay(pool("metal_slam", "metal_sheet_05", "metal_sheet_06"), 1.0, 0.0, pitch=0.6, hp=100, length=0.7, tau=0.14)
+        lay(K.boom(), 0.5, 0.0, pitch=0.8, hp=95, tau=0.08)
+        K.bronze(196.0, 0.0, 0.7, 0.8, 0.9, 0.35)
+        for i in range(6):
+            lay(pool("metal_falling_01", "metal_hit_0", "keys_0", top=18), rng.uniform(0.12, 0.3), rng.uniform(0.2, 1.3), pitch=j(0.95, 0.25), hp=500, length=0.2, tau=0.05)
+        snappy = 0.5
+    elif name == "bell_roll":
+        turn = j(0.42, 0.06)
+        m = int(1.55 * SR)
+        t = F.tt(m)
+        add(o, F.norm(F.svf(K.pink(m), 260, 0.8, "low") + 0.4 * F.svf(K.pink(m), 1100, 1.0)) * (0.45 + 0.55 * np.sin(np.pi * t / turn) ** 2) * hump(0.4)(m), 0.0, 0.8)
+        for i in range(int(1.45 / turn) + 1):
+            lay(pool("shield_blocks/", "metal_slam", "metal_hit_03"), 0.75, i * turn + late(25), pitch=0.65, hp=110, tau=0.07)
+            K.bronze(j(233.0, 0.02), i * turn + 0.01, 0.35, 0.2)
+        K.grit(0.0, 1.4, 90, 0.3, 500, 3500, 1.0)
+        snappy = 0.2
+    elif name == "moon_well":
+        K.pad(0.0, 2.0, (98.0, 146.83, 196.0), 0.9, hump(0.7), (0.3, 1, 0.5, 0.25, 0.1), 0.012, 3, 1.5)
+        K.air(0.0, 1.9, 2600, 350, 0.6, rise(1.4), 1.2)
+        K.pad(0.2, 1.6, (587.33, 622.25), 0.2, hump(1.2), (1, 0.2), 0.02, 6)
+        snappy, drive = 0.0, 1.2
+    elif name == "moon_chime":
+        for f, at in ((587.33, late(3)), (880.0, 0.17)):
+            glassy(f, at, 0.8, 0.35)
+            K.bronze(f, at, 0.25, 0.35)
+        snappy, drive = 0.0, 1.2
+    elif name == "moon_gone":
+        K.pad(0.0, 0.85, (587.33, 880.0), 0.6, fall(0.02, 0.28), (1, 0.4, 0.12), 0.01, 5, 0.5)
+        K.rush(0.0, 0.85, 2600, 420, 0.7, 0.06, 0.25, 0.9)
+        snappy, drive = 0.0, 1.2
+    elif name == "moon_tide":
+        lay(K.boom(), 0.5, late(4), pitch=0.65, hp=90, lp=1500, length=0.5, tau=0.11)
+        K.air(0.0, 1.45, 420, 1700, 1.0, lambda m: np.sin(np.pi * np.linspace(0, 1, m) ** 0.65), 0.7)
+        K.pad(0.0, 1.3, (146.83, 220.0), 0.4, hump(0.8))
+        add(o, F.droplets(rng, n, 0.5, 0.8, 12), 0.0, 0.2)
+        snappy = 0.1
+    elif name == "star_fall":
+        m = int(1.3 * SR)
+        k = np.linspace(0, 1, m)
+        add(o, F.tone(m, [(0, 1975), (1.3, 622)], (1, 0.2, 0.08), 0.01, 9) * (0.25 + 0.75 * k) * np.clip((1 - k) / 0.03, 0, 1) * np.clip(k / 0.05, 0, 1), 0.0, 0.45)
+        K.air(0.0, 1.3, 4600, 900, 0.8, rise(1.6), 1.0)
+        K.spit(6, 0.3, 1.25, 0.25, 0.9)
+        snappy = 0.0
+    elif name == "star_updraft":
+        K.air(0.0, 0.85, 350, 1700, 1.0, hump(0.9))
+        K.air(0.1, 0.7, 1800, 5000, 0.25, hump(1.2), 1.2)
+        snappy = 0.0
+    elif name == "sun_beam":
+        lay(pool("flare/"), 0.9, late(4), pitch=j(0.95, 0.08), hp=280, length=0.6, tau=0.17)
+        K.zap(0.0, 3600, 900, 0.5, 0.06)
+        K.rush(0.0, 0.65, 2400, 1700, 0.6, 0.01, 0.2, 1.3)
+        glassy(880.0, 0.01, 0.35, 0.3)
+        glassy(1760.0, 0.02, 0.2, 0.25)
+        snappy = 0.4
+    elif name == "sun_flare_warn":
+        K.pad(0.0, 1.0, (293.66, 440.0), 0.6, rise(1.2), (0.6, 1, 0.5, 0.25), 0.01, 6, 1.5)
+        K.air(0.0, 1.0, 700, 2800, 0.6, rise(1.6))
+        for i in range(8):
+            K.spit(1, 0.1 + 0.85 * (i / 8) ** 0.7, 0.14 + 0.85 * (i / 8) ** 0.7, 0.3 + 0.05 * i, 0.9)
+        snappy = 0.0
+    elif name == "sun_flare":
+        lay(pool("flare/"), 1.0, late(4), pitch=j(0.6, 0.08), hp=150, length=1.0, tau=0.26)
+        lay(K.boom(), 0.8, 0.0, pitch=0.75, hp=95, length=0.6, tau=0.12)
+        K.rush(0.0, 1.0, 2800, 420, 0.8, 0.012, 0.24, 0.8, "low")
+        K.spit(7, 0.15, 0.85, 0.35, 0.7)
+        snappy = 0.4
+    elif name == "glass_burn":
+        K.rush(0.0, 0.45, 2600, 4200, 0.6, 0.15, 0.2, 0.9)
+        K.spit(9, 0.0, 0.4, 0.4, 1.1)
+        lay(pool("ice_shatter/"), 1.0, 0.38, pitch=0.9, hp=400, length=0.6, tau=0.15)
+        K.shards(8, 0.4, 0.95, 0.45, 1.3)
+        lay(pool("wood_cracking"), 0.5, 0.38, pitch=1.0, hp=500, tau=0.03)
+    elif name == "lion_roar":
+        K.growl(late(10), 0.95, j(105, 0.05), 1.0, 27)
+        lay(pool("punches/", lo=(0.3, 0.95)), 0.3, 0.05, pitch=0.65, hp=80, tau=0.1)
+        snappy = 0.1
+    elif name == "lion_pounce":
+        lay(pool("punches/", lo=(0.3, 0.95)), 0.9, late(4), pitch=0.62, hp=85, tau=0.1)
+        lay(K.boom(), 0.5, 0.0, pitch=0.8, hp=100, lp=3000, tau=0.08)
+        lay(pool("flare/"), 0.7, 0.01, pitch=0.85, hp=220, length=0.6, tau=0.16)
+        K.growl(0.0, 0.25, 125, 0.4, 32)
+        K.grit(0.02, 0.45, 40, 0.35)
+        snappy = 0.5
+    elif name == "glare_hum":
+        K.pad(0.0, 0.85, (440.0, 443.5, 659.26), 0.8, rise(1.0), (0.7, 1, 0.3, 0.15), 0.006, 6, 1.12)
+        K.air(0.0, 0.85, 2200, 4200, 0.3, rise(1.4), 1.5)
+        snappy = 0.0
+    elif name == "glare_burn":
+        lay(pool("flare/"), 0.8, late(4), pitch=1.3, hp=500, length=0.3, tau=0.08)
+        K.spit(8, 0.0, 0.35, 0.7, 1.0)
+        glassy(1760.0, 0.0, 0.25, 0.12)
+    elif name == "moth_hum":
+        m = int(1.05 * SR)
+        flutter = 0.55 + 0.45 * np.sin(2 * np.pi * 21 * F.tt(m))
+        add(o, F.norm(F.svf(K.pink(m), 420, 1.0)) * flutter * rise(1.0)(m), 0.0, 0.5)
+        K.pad(0.0, 1.05, (146.83, 155.56, 220.0), 0.8, rise(1.1), (0.4, 1, 0.4, 0.15), 0.02, 4)
+        snappy = 0.0
+    elif name == "moth_pulse":
+        K.air(0.0, 0.16, 2200, 400, 0.6, rise(1.8))
+        lay(pool("punches/", "wet_towel/", lo=(0.2, 0.95), dur=(0.1, 1)), 0.9, 0.14, pitch=0.65, hp=90, tau=0.1)
+        K.rush(0.15, 0.5, 700, 3000, 0.5, 0.02, 0.14)
+        for i, f in enumerate((587.33, 880.0, 1174.66)):
+            glassy(f, 0.16 + 0.03 * i, 0.35, 0.25)
+    elif name == "stag_call":
+        m = int(0.95 * SR)
+        y = F.tone(m, [(0, 392), (0.12, 587.33), (0.6, 587.33), (0.95, 523.25)], (1, 0.55, 0.3, 0.16, 0.08), 0.008, 5.5)
+        breath = F.svf(K.pink(m), 1200, 2.0)
+        add(o, (F.norm(F.peak(y, 700, 6)) + 0.15 * F.norm(breath)) * hump(0.6)(m), 0.0, 0.9)
+        o[:] = o + 0.3 * F.echo(o, [(0.17, 0.5), (0.34, 0.3)], 2500)[:n]
+        snappy, drive = 0.0, 1.3
+    elif name == "star_node_charge":
+        m = int(0.62 * SR)
+        add(o, F.tone(m, [(0, 440), (0.62, 1174.66)], (1, 0.4, 0.2, 0.1), 0.012, 14) * rise(1.2)(m), 0.0, 0.6)
+        K.air(0.0, 0.62, 1600, 5000, 0.4, rise(1.6), 2.0)
+        K.spit(3, 0.2, 0.6, 0.3, 1.3)
+        snappy = 0.0
+    elif name == "constellation_zap":
+        lay(pool("shot_01", "shot_02", "shot_03"), 0.9, late(3), pitch=1.15, hp=450, length=0.2, tau=0.035)
+        K.zap(0.0, 4400, 500, 0.8, 0.06)
+        K.shards(3, 0.01, 0.15, 0.35, 1.5)
+        glassy(1174.66, 0.01, 0.25, 0.15)
+        snappy = 0.5
+    elif name == "star_node_break":
+        lay(pool("ice_shatter/"), 1.0, late(4), pitch=1.05, hp=450, length=0.5, tau=0.11)
+        K.shards(6, 0.04, 0.45, 0.4, 1.4)
+        for i, f in enumerate((1760.0, 1174.66, 880.0)):
+            glassy(f, 0.01 + 0.05 * i, 0.4, 0.25)
+        lay(pool("shield_blocks/"), 0.4, 0.0, pitch=1.1, hp=250, tau=0.04)
+    else:
+        raise KeyError(name)
+    x = K.lean(K.fade(o), 0.45)
+    return glue(snap(x, snappy) if snappy else x, drive)
+
+
+def kit(F, rng, o, j, add, lay):
+    """The layers the later batches share (steps 494 on), bound to one sound being built: `K.motor(...)` adds a motor to `o`."""
+    n = len(o)
+    K = types.SimpleNamespace(n=n)
+    K.pink = pink = lambda m: F.pink(rng, m)
+    K.late = lambda ms=8: rng.uniform(0, ms / 1000)
+    K.fade = lambda x: x * np.clip(np.linspace(2.5, 0, n), 0, 1)
+    K.lean = lambda x, g: x - g * F.lp(x, 150, 2)
+    K.clank = lambda: pool("metal_slam", "metal_sheet_05", "metal_sheet_04", "shield_blocks/", "metal_hit_03")
+    K.stone = lambda: pool("wood_hit_0", "wood_slam_04", "wood_hammer", "misc_07", cen=(200, 2400))
+    K.boom = lambda: pool("cannon_01", "cannon_02", "cannon_04", "bang_08")
+    K.wood = lambda: pool("wood_cracking", "wood_breaking", "wood_hit_02", "wood_hit_03")
+    K.draw = lambda: pool("Longbow Draw", "Recurve Draw", dur=(0.15, 0.8))
+    K.rise = lambda p=1.3: (lambda m: np.linspace(0.12, 1, m) ** p * np.clip(np.linspace(m / SR / 0.02, 0, m), 0, 1))
+    K.fall = lambda a, t: (lambda m: F.env(m, a, t))
+    K.hump = lambda p=1.0: (lambda m: np.sin(np.pi * np.linspace(0, 1, m)) ** p)
+
+    def motor(at, dur, f0, f1, shape, g, buzz=0.35, power=1.0):
+        """An electric machine: a hum and its harmonics gliding, roughened by its own current."""
+        m = int(dur * SR)
+        ph = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (np.linspace(0, 1, m) ** power)) / SR
+        y = sum(a * np.sin(h * ph) for h, a in ((1, 0.6), (2, 1.0), (3, 0.6), (4, 0.5), (6, 0.35), (8, 0.2), (11, 0.12)))
+        add(o, F.norm(y * (1 - buzz + buzz * np.sign(np.sin(ph * 0.5))) * shape(m)), at, g)
+
+    def beep(at, f, length, g, f2=None):
+        m = int(length * SR)
+        y = F.tone(m, [(0, f), (length, f2 or f)], (1, 0.0, 0.32, 0.0, 0.12))
+        add(o, y * np.clip(np.linspace(0, length / 0.004, m), 0, 1) * np.clip(np.linspace(length / 0.012, 0, m), 0, 1), at, g)
+
+    def spit(count, t0, t1, g, p=1.1):
+        for _ in range(count):
+            lay(pool("fw_02", "fw_loop", cen=(1000, 9000), dur=(0.02, 0.4)), g * rng.uniform(0.5, 1), rng.uniform(t0, t1), pitch=j(p, 0.2), hp=900, tau=0.01, length=0.04)
+
+    def rush(at, length, f0, f1, g, attack=0.02, tau=0.12, q=0.9, kind="band"):
+        m = int(length * SR)
+        add(o, F.norm(F.svf(pink(m), np.geomspace(f0, f1, m), q, kind) * F.env(m, attack, tau)), at, g)
+
+    def air(at, length, f0, f1, g, shape, q=0.9):
+        """A breath with its own shape: something drawn in, or passing."""
+        m = int(length * SR)
+        add(o, F.norm(F.svf(pink(m), np.geomspace(f0, f1, m), q) * shape(m)), at, g)
+
+    def pad(at, length, notes, g, shape, harm=(0.6, 1, 0.4, 0.15), wob=0.008, rate=4.0, glide=1.0):
+        """Held notes swelling together: magic with no edge on it. glide: where each ends, as a ratio."""
+        m = int(length * SR)
+        y = sum(F.tone(m, [(0, f * rng.uniform(0.998, 1.002)), (length, f * glide)], harm, wob, rate + i) for i, f in enumerate(notes))
+        add(o, F.norm(y) * shape(m), at, g)
+
+    def zap(at, f0, f1, g, tau=0.07):
+        add(o, F.zing(rng, int(0.5 * SR), j(f0), j(f1), 0.06, tau), at, g)
+
+    def grit(t0, length, count, g, lo=600, hi=4500, front=1.4):
+        add(o, F.particles(rng, n, t0, length, count, lo, hi, 0.0006, 0.003, front=front), 0.0, g)
+
+    def rock(at, g, pitch=0.5):
+        lay(pool("wood_slam", "wood_breaking", "wood_hammer"), g, at, pitch=pitch, hp=75, length=0.5, tau=0.11)
+        lay(K.stone(), 0.7 * g, at + K.late(6), pitch=pitch * 1.15, hp=120, tau=0.07)
+
+    def hiss(length, f, g, shape, q=0.7):
+        """Sand: a grainy hiss, never a smooth one."""
+        m = int(length * SR)
+        grain = np.abs(F.lp(F.white(rng, m), 900, 1))
+        add(o, F.norm(F.svf(pink(m), f, q) * (0.4 + grain / grain.max()) * shape(m)), 0.0, g)
+
+    def glassy(f, at, g, tau=0.25, attack=0.004):
+        add(o, F.glass(rng, n, f, tau, 0.6, attack), at, g)
+
+    def shards(count, t0, t1, g, pitch=1.3):
+        for _ in range(count):
+            lay(pool("ice_shatter/"), g * rng.uniform(0.4, 1), rng.uniform(t0, t1), pitch=j(pitch, 0.25), hp=1300, length=0.12, tau=0.035)
+
+    def bronze(f, at, g, long, bend=1.0, buzz=0.0):
+        """A hung bell struck: hum, prime, minor third, fifth, nominal and the high ones that die first."""
+        t = F.tt(n)
+        y = np.zeros(n)
+        for r, tau, a in ((0.5, 1.0, 0.3), (1.0, 0.8, 0.6), (1.004, 0.75, 0.35), (1.19, 0.6, 0.4), (1.5, 0.35, 0.2), (2.0, 0.5, 0.6), (2.006, 0.45, 0.3),
+                          (2.51, 0.25, 0.3), (3.0, 0.25, 0.35), (4.1, 0.15, 0.3), (5.4, 0.08, 0.25), (6.8, 0.05, 0.18)):
+            fr = f * r * (1 + (bend - 1) * np.clip(t / (0.6 * long), 0, 1))
+            y += a * rng.uniform(0.85, 1.15) * np.sin(2 * np.pi * np.cumsum(fr) / SR + rng.uniform(0, 6.28)) * np.exp(-t / (tau * long))
+        if buzz:
+            y = (1 - buzz) * y + buzz * np.sign(np.sin(2 * np.pi * f * bend * t)) * np.abs(y)
+        add(o, F.norm(y * np.clip(t / 0.0015, 0, 1)), at, g)
+
+    def growl(at, length, f, g, rough=28.0, formants=(480, 1150)):
+        """A big throat: a buzzy voice, torn by a slower flutter, through two vowels."""
+        m = int(length * SR)
+        t = F.tt(m)
+        k = t / length
+        ph = 2 * np.pi * np.cumsum(f * (0.8 + 0.45 * np.sin(np.pi * k ** 0.7)) * (1 + 0.03 * F.norm(F.lp(F.white(rng, m), 14, 1)))) / SR
+        v = sum(np.sin(h * ph) / h ** 0.7 for h in range(1, max(4, int(4000 / f)))) + 0.8 * pink(m)
+        v = v * (0.45 + 0.55 * np.clip(np.sin(2 * np.pi * np.cumsum(rough * (1 + 0.15 * F.norm(F.lp(F.white(rng, m), 9, 1)))) / SR), 0, 1))
+        y = F.peak(v, formants[0], 9) + 0.6 * F.peak(v, formants[1], 8)
+        add(o, np.tanh(2.2 * F.norm(F.hp(y, 100, 2) * F.env(m, 0.06, length * 0.4))), at, g)
+
+    for f in (motor, beep, spit, rush, air, pad, zap, grit, rock, hiss, glassy, shards, bronze, growl):
+        setattr(K, f.__name__, f)
+    return K
+
+
+def machine(F, rng, name, o, j, add, lay):
+    """The lab's machines, wards and rifts, and the vaults of sand and stone (step 494). A machine is a motor (a hum and its harmonics,
+    roughened by its own current) plus real metal; a warning climbs for exactly as long as its danger takes to come."""
+    n = len(o)
+    K = kit(F, rng, o, j, add, lay)
+    pink, late, fade, lean, clank, stone, boom, rise, fall, hump = K.pink, K.late, K.fade, K.lean, K.clank, K.stone, K.boom, K.rise, K.fall, K.hump
+    motor, beep, spit, rush, zap, grit, rock, hiss, glassy = K.motor, K.beep, K.spit, K.rush, K.zap, K.grit, K.rock, K.hiss, K.glassy
+    snappy, drive = 0.4, 1.6
+    if name in ("volt_croak", "volt_flop"):
+        # The swamp's own toad, with the charge in it.
+        base = np.zeros(n)
+        base = swamp(F, rng, name.replace("volt", "toad"), base, j, F.add,
+                     lambda ev, gain, at=0.0, **k: F.add(base, take(ev[int(rng.integers(len(ev)))], n, **k), at, gain))
+        add(o, base, 0.0, 0.9)
+        if name == "volt_croak":
+            motor(0.0, 0.75, 220, 520, rise(1.6), 0.3, 0.5)
+            spit(8, 0.05, 0.7, 0.55)
+        else:
+            zap(0.02, 3000, 380, 0.5)
+            spit(12, 0.05, 0.7, 0.5)
+            rush(0.05, 0.7, 5200, 2600, 0.35, 0.02, 0.2, 1.0)
+    elif name == "splice_drain":
+        lay(pool("wet_squish/", "wet_towel/", dur=(0.05, 1), top=16), 0.7, late(8), pitch=1.2, hp=300, length=0.22, tau=0.07)
+        rush(0.0, 0.25, 500, 1700, 0.5, 0.07, 0.09, 2.2)
+        spit(3, 0.02, 0.2, 0.6, 1.2)
+        zap(0.12, 1200, 2400, 0.25, 0.04)
+        snappy = 0.1
+    elif name == "conduit_hum":
+        motor(0.0, 1.05, 60, 95, rise(1.0), 0.9, 0.45)
+        spit(9, 0.1, 1.0, 0.45)
+        rush(0.0, 1.05, 300, 900, 0.3, 0.6, 0.4, 0.9)
+        snappy = 0.0
+    elif name == "conduit_burst":
+        lay(clank(), 1.0, late(5), pitch=0.8, hp=120, length=0.5, tau=0.1)
+        lay(pool("punches/", lo=(0.3, 0.95)), 0.7, late(4), pitch=0.7, hp=90, tau=0.09)
+        lay(pool("shot_01", "shot_02", "shot_03"), 0.6, 0.0, pitch=0.9, hp=350, length=0.2, tau=0.04)
+        zap(0.01, 3400, 400, 0.5)
+        spit(10, 0.03, 0.5, 0.5)
+        lay(pool("metal_falling_01", "keys_0", top=16), 0.25, j(0.3), pitch=0.9, hp=700, length=0.15, tau=0.04)
+    elif name == "cable_snap":
+        lay(pool("Crossbow Shoot", "Longbow Shoot"), 1.0, late(4), pitch=1.0, hp=250, length=0.2, tau=0.045)
+        lay(pool("metal_spring", "metal_hit_04", "metal_hit_05"), 0.7, 0.002, pitch=0.9, hp=500, length=0.25, tau=0.05)
+        add(o, F.modal(rng, n, j(330, 0.05), (1, 2.02, 3.05, 4.1, 5.2), (0.12, 0.09, 0.06, 0.04, 0.03), (0.6, 0.6, 0.4, 0.3, 0.2)), 0.004, 0.45)
+        zap(0.02, 3200, 700, 0.35, 0.04)
+    elif name == "overseer_order":
+        motor(0.0, 0.62, 95, 125, hump(0.5), 0.45, 0.4)
+        for i, f in enumerate((440.0, 587.33)):
+            beep(0.03 + 0.24 * i, f, 0.2, 0.8)
+            add(o, F.tone(int(0.2 * SR), [(0, f / 2), (0.2, f / 2)], (1, 0.8, 0.6, 0.4)) * F.env(int(0.2 * SR), 0.01, 0.12), 0.03 + 0.24 * i, 0.3)
+        lay(pool("Crossbow Set Nut", "lock_open", top=14), 0.7, 0.54, pitch=1.0, hp=300, tau=0.03)
+        snappy = 0.1
+    elif name == "overseer_focus":
+        for i, f in enumerate((880.0, 1046.5, 1318.5)):
+            beep(late(3) + 0.09 * i, f, 0.06, 0.8)
+        motor(0.29, 0.26, 210, 185, fall(0.005, 0.14), 0.8, 0.7)
+        spit(2, 0.3, 0.45, 0.35)
+        snappy = 0.1
+    elif name == "sentry_ping":
+        for i, f in enumerate((1174.66, 1568.0)):
+            beep(late(3) + 0.1 * i, f, 0.075, 0.9)
+            glassy(f, 0.1 * i, 0.25, 0.08)
+        lay(pool("tools_09", "Crossbow Set Nut"), 0.3, 0.0, pitch=1.4, hp=1000, tau=0.01)
+        snappy = 0.0
+    elif name in ("sentry_lock", "prism_charge", "laser_charge"):
+        dur, f0, f1, lens = {"sentry_lock": (0.8, 150, 420, False), "prism_charge": (1.02, 146.83, 587.33, True), "laser_charge": (0.98, 62, 175, False)}[name]
+        motor(0.0, dur, f0, f1, rise(1.2), 0.45 if lens else 0.8, 0.15 if lens else 0.45, 1.3)
+        m = int(dur * SR)
+        t = F.tt(m)
+        k = t / dur
+        flutter = 0.65 + 0.35 * np.sin(2 * np.pi * np.cumsum(6 + 22 * k ** 2) / SR)
+        whine = F.svf(pink(m), 700 + (3400 if not lens else 2600) * k ** 1.5, 9.0)
+        add(o, F.norm(whine * flutter * k ** 1.2), 0.0, 0.5)
+        if lens:
+            for f in (587.33, 880.0, 1174.66):
+                add(o, F.tone(m, [(0, f / 2), (dur * 0.8, f), (dur, f)], (1, 0.15)) * k ** 2.5 * np.clip((1 - k) / 0.05, 0, 1), 0.0, 0.3)
+        else:
+            lay(pool("Crossbow Set Nut", "lock_open", top=14), 0.6, dur - 0.03, pitch=1.1, hp=400, tau=0.02)
+        snappy = 0.0
+    elif name == "sentry_shot":
+        lay(pool("shot_01", "shot_02", "shot_03"), 1.0, late(4), pitch=0.85, hp=200, length=0.35, tau=0.05)
+        lay(pool("cannon_02", "bang_08", "bang_10"), 0.6, 0.0, pitch=1.0, hp=110, length=0.4, tau=0.07)
+        zap(0.0, 4200, 260, 0.8, 0.09)
+        rush(0.01, 0.4, 3200, 700, 0.4, 0.003, 0.1, 1.2)
+    elif name == "prism_beam":
+        zap(late(3), 4600, 900, 0.8, 0.08)
+        lay(pool("shot_02", "shot_03", "fw_02"), 0.6, 0.0, pitch=1.2, hp=500, length=0.15, tau=0.03)
+        rush(0.0, 0.5, 2600, 1400, 0.6, 0.004, 0.17, 1.5)
+        lay(pool("ice_shatter/"), 0.4, 0.01, pitch=1.3, hp=1300, length=0.2, tau=0.06)
+        glassy(1174.66, 0.02, 0.45, 0.22)
+        glassy(1760.0, 0.05, 0.3, 0.18)
+    elif name == "ward_block":
+        lay(pool("ice_shatter/"), 0.5, late(4), pitch=1.4, hp=1200, length=0.1, tau=0.025)
+        lay(pool("shield_blocks/", "metal_hit_0"), 0.8, late(4), pitch=1.25, hp=300, tau=0.04)
+        glassy(j(1318.5, 0.02), 0.002, 0.5, 0.12)
+    elif name == "ward_shatter":
+        lay(pool("ice_shatter/"), 1.0, late(5), pitch=0.85, hp=300, length=0.8, tau=0.2)
+        lay(pool("shield_blocks/", "metal_slam"), 0.7, 0.0, pitch=0.8, hp=120, tau=0.09)
+        for i, f in enumerate((1760.0, 1318.5, 880.0, 587.33)):
+            glassy(f, 0.04 + 0.075 * i, 0.4, 0.3)
+        for i in range(5):
+            lay(pool("ice_shatter/"), rng.uniform(0.1, 0.25), rng.uniform(0.15, 0.7), pitch=j(1.4, 0.2), hp=1500, length=0.1, tau=0.03)
+    elif name == "mend_pulse":
+        m = int(0.7 * SR)
+        add(o, F.norm(F.tone(m, [(0, 293.66), (0.7, 293.66)], (0.6, 1, 0.3, 0.1), 0.01, 5)) * hump(1.5)(m), 0.0, 0.6)
+        for i, f in enumerate((587.33, 880.0, 1174.66)):
+            glassy(f, 0.05 + 0.1 * i, 0.4, 0.3, 0.015)
+        rush(0.0, 0.7, 1200, 3200, 0.2, 0.2, 0.2, 0.9)
+        snappy, drive = 0.0, 1.15
+    elif name == "run_klaxon":
+        for i, f in enumerate((349.23, 466.16, 349.23)):
+            m = int(0.4 * SR)
+            y = F.tone(m, [(0, f * 0.97), (0.03, f), (0.4, f)], [1 / h ** 0.7 for h in range(1, 13)], 0.004, 11)
+            y = np.tanh(2.2 * F.norm(F.peak(y, 900, 8) + 0.6 * F.peak(y, 2100, 7)))
+            add(o, y * np.clip(np.linspace(0, 40, m), 0, 1) * np.clip(np.linspace(25, 0, m), 0, 1), 0.42 * i, 0.8)
+        lay(clank(), 0.4, late(5), pitch=0.9, hp=250, tau=0.05)
+        o[:] = o + 0.25 * F.echo(o, [(0.11, 0.5), (0.23, 0.3)], 2500)[:n]
+        snappy = 0.0
+    elif name == "purge_hum":
+        motor(0.0, 0.7, 72, 66, hump(0.7), 1.0, 0.5)
+        rush(0.0, 0.7, 2600, 1800, 0.4, 0.2, 0.25, 0.8)
+        spit(7, 0.1, 0.6, 0.35)
+        snappy = 0.0
+    elif name == "power_down":
+        lay(clank(), 1.0, late(4), pitch=0.6, hp=90, length=0.6, tau=0.12)
+        lay(pool("lock_open", "metal_close", top=14), 0.6, 0.0, pitch=0.7, hp=200, tau=0.05)
+        motor(0.05, 1.9, 190, 22, lambda m: np.linspace(1, 0, m) ** 1.2, 0.8, 0.35, 0.8)
+        motor(0.05, 1.5, 420, 60, lambda m: np.linspace(1, 0, m) ** 1.8, 0.3, 0.2, 0.8)
+        spit(6, 0.9, 1.9, 0.3)
+        snappy = 0.3
+    elif name == "rift_hum":
+        m = int(1.65 * SR)
+        t = F.tt(m)
+        for f, g in ((73.42, 0.25), (146.2, 0.5), (220.9, 0.6), (293.1, 0.4)):
+            add(o, F.tone(m, [(0, f), (1.65, f)], (1, 0.5, 0.25), 0.012, 3) * (0.6 + 0.4 * np.sin(2 * np.pi * 2.4 * t + f)) * hump(0.6)(m), 0.0, g)
+        rush(0.0, 1.6, 3800, 4800, 0.22, 0.6, 0.6, 3.0)
+        spit(6, 0.2, 1.4, 0.25, 1.3)
+        snappy = 0.0
+    elif name == "rift_tick":
+        glassy(1174.66, 0.0, 0.8, 0.08, 0.002)
+        lay(pool("Crossbow Set Nut", "tools_09"), 0.6, late(3), pitch=1.2, hp=700, tau=0.012)
+        snappy = 0.0
+    elif name == "rift_close":
+        m = int(0.65 * SR)
+        k = np.linspace(0, 1, m)
+        add(o, F.norm(F.svf(pink(m), 400 + 3600 * k ** 2, 1.2) * k ** 2), 0.0, 0.8)
+        lay(boom(), 1.0, 0.65, pitch=0.6, hp=70, length=0.9, tau=0.18)
+        lay(pool("wood_slam", "metal_slam"), 0.7, 0.65, pitch=0.55, hp=90, tau=0.12)
+        zap(0.65, 2600, 180, 0.4, 0.12)
+        spit(9, 0.7, 1.6, 0.35)
+        snappy = 0.3
+    elif name == "siege_offer":
+        m = int(0.9 * SR)
+        add(o, F.norm(F.tone(m, [(0, 146.83), (0.9, 146.83)], (0.6, 1, 0.5, 0.2), 0.01, 4)) * hump(1.0)(m), 0.0, 0.45)
+        for f, at in ((587.33, 0.2), (880.0, 0.5)):
+            glassy(f, at, 0.6, 0.45, 0.008)
+        snappy, drive = 0.0, 1.15
+    elif name == "cache_grow":
+        for i in range(4):
+            lay(pool("Longbow Draw", "Recurve Draw", dur=(0.15, 0.8)), 0.4 + 0.1 * i, 0.12 * i, pitch=0.6 + 0.08 * i, hp=150, length=0.3, tau=0.12)
+        rush(0.0, 0.6, 400, 1500, 0.35, 0.4, 0.2)
+        for i, f in enumerate((587.33, 880.0, 1174.66)):
+            glassy(f, 0.52 + 0.07 * i, 0.5, 0.35)
+        snappy, drive = 0.1, 1.3
+    elif name in ("plinth_build", "plinth_upgrade", "plinth_sell"):
+        if name == "plinth_build":
+            rock(late(5), 0.9, 0.6)
+            lay(pool("lock_open", "Crossbow Set Nut", top=14), 0.5, j(0.09), pitch=0.9, hp=300, tau=0.03)
+            notes = ((587.33, 0.1), (880.0, 0.13))
+        elif name == "plinth_upgrade":
+            lay(pool("lock_open", "metal_close", top=14), 0.6, late(5), pitch=0.9, hp=250, tau=0.04)
+            lay(stone(), 0.5, 0.0, pitch=0.7, hp=110, tau=0.06)
+            notes = ((587.33, 0.04), (783.99, 0.13), (1174.66, 0.22))
+        else:
+            lay(pool("lock_open", "metal_open", top=14), 0.6, late(5), pitch=1.1, hp=300, tau=0.04)
+            notes = ((880.0, 0.02), (587.33, 0.12))
+        for f, at in notes:
+            glassy(f, at, 0.5, 0.25)
+    elif name == "sand_pour":
+        hiss(1.75, 2600, 1.0, lambda m: np.clip(np.linspace(0, 12, m), 0, 1) * np.linspace(1, 0, m) ** 0.8)
+        rush(0.0, 1.7, 500, 260, 0.5, 0.1, 0.6, 0.7, "low")
+        grit(0.0, 1.5, 120, 0.3, 1500, 6000, 1.1)
+        snappy = 0.0
+    elif name == "sand_heartbeat":
+        for i in range(2):
+            lay(pool("punches/", lo=(0.3, 0.98)), 1.0 - 0.3 * i, 0.01 + 0.19 * i, pitch=0.75, hp=110, lp=1200, tau=0.07)
+            add(o, F.thump(int(0.3 * SR), 260, 165, 0.06, 0.02, 2.4), 0.01 + 0.19 * i, 0.6 - 0.15 * i)
+        snappy = 0.0
+    elif name == "sand_drag":
+        hiss(1.0, 1500, 0.9, lambda m: hump(0.7)(m))
+        for i in range(3):
+            lay(pool("Seax Sheath Slow", "Katana Sheath Slow", dur=(0.2, 3)), 0.5, 0.05 + 0.25 * i, pitch=0.45, hp=150, lp=3000, length=0.4, tau=0.18)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.6, 0.95, pitch=0.6, hp=90, lp=1600, tau=0.1)
+        lay(boom(), 0.7, 1.0, pitch=0.55, hp=70, lp=900, length=0.6, tau=0.14)
+        grit(1.0, 0.5, 40, 0.3)
+        snappy = 0.1
+    elif name == "sand_ripple":
+        hiss(1.1, 1900, 0.8, lambda m: np.linspace(0.1, 1, m) ** 1.2 * np.clip(np.linspace(8, 0, m), 0, 1))
+        for i in range(3):
+            lay(pool("Seax Sheath Slow", "Longbow Draw", dur=(0.2, 3)), 0.25 + 0.12 * i, 0.1 + 0.28 * i, pitch=0.45, hp=130, lp=2500, length=0.35, tau=0.15)
+        rush(0.0, 1.05, 180, 420, 0.5, 0.6, 0.3, 0.8, "low")
+        snappy = 0.0
+    elif name == "vault_rock_warn":
+        grit(0.0, 0.85, 60, 0.7, 900, 5000, 1.0)
+        for i in range(7):
+            lay(pool("wood_hit_0", "wood_falling", top=16), rng.uniform(0.25, 0.6), rng.uniform(0.0, 0.75), pitch=j(0.95, 0.25), hp=350, tau=0.022)
+        lay(pool("Longbow Draw", "Recurve Draw", dur=(0.15, 0.8)), 0.5, 0.05, pitch=0.42, hp=120, length=0.6, tau=0.25)
+        lay(pool("wood_cracking"), 0.6, j(0.55), pitch=0.6, hp=250, tau=0.04)
+        snappy = 0.2
+    elif name == "vault_rock_fall":
+        rock(late(4), 1.0, 0.48)
+        lay(boom(), 0.8, 0.0, pitch=0.75, hp=90, length=0.5, tau=0.1)
+        lay(pool("wood_cracking", "wood_breaking_02"), 0.8, 0.0, pitch=0.7, hp=280, tau=0.05)
+        for i in range(5):
+            lay(stone(), rng.uniform(0.15, 0.35), rng.uniform(0.12, 0.6), pitch=j(0.8, 0.25), hp=220, tau=0.035)
+        grit(0.03, 0.6, 50, 0.4)
+    elif name == "vault_rumble":
+        rush(0.0, 1.75, 240, 170, 1.0, 0.5, 0.5, 0.7, "low")
+        for i in range(5):
+            lay(pool("wood_slam", "wood_misc_07", "wood_misc_06", "cannon_04"), rng.uniform(0.3, 0.6), 0.1 + 0.3 * i * j(1, 0.2), pitch=0.42, hp=75, lp=1500, length=0.5, tau=0.16)
+        for i in range(3):
+            lay(pool("Seax Sheath Slow", "Longbow Draw", dur=(0.2, 3)), 0.4, 0.2 + 0.4 * i, pitch=0.4, hp=140, lp=2200, length=0.5, tau=0.2)
+        grit(0.1, 1.5, 90, 0.35, 600, 4000, 1.0)
+        snappy = 0.0
+    elif name == "vault_seal":
+        lay(boom(), 1.0, late(5), pitch=0.6, hp=70, length=1.0, tau=0.2)
+        t = 0.0
+        for i in range(9):
+            rock(t, 0.95 - 0.07 * i, j(0.5, 0.15))
+            t += j(0.12, 0.35)
+        rush(0.0, 2.0, 420, 200, 0.7, 0.05, 0.7, 0.7, "low")
+        hiss(2.0, 2200, 0.35, lambda m: np.sin(np.pi * np.linspace(0, 1, m) ** 0.7))
+        grit(0.1, 1.8, 130, 0.4, 500, 4500, 1.3)
+        snappy = 0.3
+    else:
+        raise KeyError(name)
+    x = lean(fade(o), 0.45)
+    return glue(snap(x, snappy) if snappy else x, drive)
+
+
+def swamp(F, rng, name, o, j, add, lay):
+    """Gloamfen: toads, leeches, eggs, roots, mud and the Rot Heart (step 493). A big toad is a pulsed voice at 200-400 Hz with a second band
+    at 1-2 kHz; a mud bubble is a skin snapping over a hollow that rings; the wood and the wet are recordings."""
+    n = len(o)
+    pink = lambda m: F.pink(rng, m)
+    late = lambda ms=9: rng.uniform(0, ms / 1000)
+    fade = lambda x: x * np.clip(np.linspace(2.5, 0, n), 0, 1)
+    lean = lambda x, g: x - g * F.lp(x, 150, 2)
+    wood = lambda: pool("wood_cracking", "wood_breaking", "wood_hit_02", "wood_hit_03")
+
+    def goo(at, g, pitch=0.8, length=0.3, tau=0.09, hp=130):
+        lay(pool("wet_squish/", "wet_towel/", dur=(0.08, 1), top=16), g, at, pitch=pitch, hp=hp, length=length, tau=tau)
+
+    def gore(at, g, pitch=0.9, hp=250):
+        lay(pool("splatter/", "wet_squish/", dur=(0.05, 1), top=14), g, at, pitch=pitch, hp=hp, length=0.25, tau=0.07)
+
+    def plop(at, f, g):
+        m = int(0.16 * SR)
+        t = F.tt(m)
+        ph = 2 * np.pi * np.cumsum(f * (1 + 0.7 * t / 0.16)) / SR
+        y = np.sin(ph) * np.exp(-t / 0.028) * np.clip(t / 0.003, 0, 1)
+        y[:96] += 0.35 * F.hp(F.white(rng, m), 1500, 1)[:96]
+        add(o, y, at, g)
+
+    def bubbling(t0, t1, count, f0, f1, g):
+        for k in np.sort(rng.uniform(0, 1, count)):
+            plop(t0 + k * (t1 - t0), rng.uniform(f0, f1) * (0.8 + 0.5 * k), g * rng.uniform(0.4, 1))
+
+    def croak(at, length, f, rate, g, gulp=True):
+        """Pulses of a buzzy voice through a throat sac; the rate falls as the breath runs out."""
+        m = int(length * SR)
+        t = F.tt(m)
+        k = t / length
+        ph = 2 * np.pi * np.cumsum(f * (1 + 0.12 * np.sin(np.pi * k))) / SR
+        v = sum(np.sin(h * ph) / h ** 0.8 for h in range(1, max(3, int(3500 / f)))) + 0.4 * pink(m)
+        beat = 2 * np.pi * np.cumsum(rate * (1.15 - 0.35 * k)) / SR
+        v = v * (0.12 + np.clip(np.cos(beat), 0, 1) ** 1.5) * np.sin(np.pi * k ** 0.7) ** 0.6
+        y = F.peak(v, 330 * rng.uniform(0.92, 1.08), 9) + 0.55 * F.peak(v, 1350 * rng.uniform(0.92, 1.08), 9)
+        add(o, F.norm(F.hp(y, 110, 2)), at, g)
+        if gulp:
+            plop(at + length * 0.93, 190, g * 0.6)
+
+    def rush(at, length, f0, f1, g, attack=0.02, tau=0.12, q=0.9, kind="band"):
+        m = int(length * SR)
+        add(o, F.norm(F.svf(pink(m), np.geomspace(f0, f1, m), q, kind) * F.env(m, attack, tau)), at, g)
+
+    def creak(at, g, pitch=0.6, length=0.35, tau=0.14):
+        lay(pool("Longbow Draw", "Recurve Draw", dur=(0.15, 0.8)), g, at, pitch=pitch, hp=130, length=length, tau=tau)
+
+    def cracks(count, t0, t1, g, pitch=0.7):
+        for _ in range(count):
+            lay(wood(), g * rng.uniform(0.5, 1), rng.uniform(t0, t1), pitch=j(pitch, 0.2), hp=200, length=0.2, tau=0.05)
+
+    def clods(t0, length, g, count=30):
+        add(o, F.particles(rng, n, t0, length, count, 250, 2200, 0.0015, 0.006, front=1.3), 0.0, g)
+        for _ in range(3):
+            lay(pool("wood_hit_0", "wet_towel/", dur=(0.05, 1)), g * 0.6, t0 + rng.uniform(0.05, length), pitch=0.6, hp=120, lp=1800, tau=0.04)
+
+    def squeak(at, f0, f1, length, g):
+        m = int(length * SR)
+        add(o, F.tone(m, [(0, f0), (length, f1)], (1, 0.35, 0.15), 0.02, 40) * F.env(m, 0.006, length * 0.4), at, g)
+
+    def heave(at, g, tau=0.1, pitch=0.6):
+        lay(pool("cannon_02", "bang_08", "wood_slam"), g, at, pitch=pitch, hp=80, lp=3000, length=0.5, tau=tau)
+
+    def swell(length, f0, f1, g, harm=(0.6, 1, 0.5, 0.3, 0.15), power=1.4):
+        m = int(length * SR)
+        k = np.linspace(0, 1, m)
+        add(o, F.norm(F.tone(m, [(0, f0), (length, f1)], harm, 0.03, 7)) * k ** power * np.clip((1 - k) / 0.08, 0, 1), 0.0, g)
+
+    drive, snappy = 1.6, 0.4
+    if name == "toad_croak":
+        croak(late(10), j(0.62, 0.1), j(98, 0.05), j(24, 0.12), 1.0)
+        goo(0.0, 0.2, 0.7)
+    elif name == "toad_flop":
+        lay(pool("wet_towel/", dur=(0.2, 1)), 1.0, late(6), pitch=0.68, hp=90, length=0.6, tau=0.13)
+        lay(pool("punches/", lo=(0.3, 0.95)), 0.6, late(4), pitch=0.65, hp=80, tau=0.1)
+        gore(0.03, 0.5, 0.7)
+        clods(0.08, 0.45, 0.3, 24)
+        bubbling(0.25, 0.6, 3, 200, 420, 0.3)
+    elif name == "toad_tongue":
+        lay(pool("Dagger Swing", "Sabre Swing"), 0.8, late(4), pitch=1.3, hp=450, length=0.2, tau=0.05)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, 0.05 + late(6), pitch=1.45, hp=350, length=0.2, tau=0.04)
+        goo(0.12, 0.6, 1.1, 0.35, 0.12, 250)
+        rush(0.14, 0.3, 700, 1900, 0.4, 0.06, 0.12, 2.0)
+    elif name == "leech_chitter":
+        for i in range(int(rng.integers(3, 5))):
+            at = late(6) + i * j(0.05, 0.2)
+            lay(pool("wet_squish/", "splatter/", dur=(0.03, 1), top=14), 0.6, at, pitch=1.7, hp=900, length=0.05, tau=0.012)
+            squeak(at, j(1500, 0.12), j(2100, 0.12), 0.05, 0.35)
+        snappy = 0.0
+    elif name == "leech_latch":
+        rush(0.0, 0.14, 500, 1700, 0.6, 0.09, 0.05, 1.6)
+        goo(0.02, 0.6, 1.2, 0.2, 0.06, 250)
+        gore(0.1 + late(8), 1.0, 0.95)
+        lay(pool("punches/", lo=(0.3, 0.9)), 0.4, 0.1, pitch=0.9, hp=120, tau=0.05)
+    elif name == "leech_drain":
+        goo(late(10), 0.8, j(1.15, 0.12), 0.25, 0.08, 300)
+        rush(0.0, 0.26, 420, 1300, 0.55, 0.08, 0.1, 2.2)
+        bubbling(0.04, 0.24, 4, 420, 900, 0.4)
+        snappy = 0.1
+    elif name == "leech_shake":
+        plop(late(6), j(520, 0.1), 0.8)
+        squeak(0.01, 900, 1700, 0.09, 0.3)
+        gore(0.06 + late(10), 0.6, 1.2, 400)
+    elif name == "egg_pulse":
+        for i in range(2):
+            lay(pool("wet_towel/", "punches/", dur=(0.1, 1), lo=(0.2, 0.95)), 0.7 - 0.2 * i, 0.02 + i * j(0.19, 0.06), pitch=0.62, hp=90, lp=1500, tau=0.07)
+            goo(0.04 + i * 0.19, 0.4, 0.7, 0.2, 0.06)
+        m = int(0.5 * SR)
+        add(o, F.tone(m, [(0, 220), (0.5, 247)], (1, 0.6, 0.3), 0.03, 17) * np.sin(np.pi * np.linspace(0, 1, m)) ** 2, 0.05, 0.25)
+        snappy = 0.0
+    elif name == "egg_smash":
+        lay(wood(), 0.6, late(4), pitch=1.2, hp=500, length=0.12, tau=0.025)
+        gore(0.005, 1.0, 0.9)
+        goo(0.02, 0.7, 0.85)
+        add(o, F.droplets(rng, n, 0.12, 0.4, 7), 0.0, 0.25)
+    elif name == "egg_hatch":
+        cracks(int(rng.integers(4, 6)), 0.0, 0.3, 0.6, 1.2)
+        for i in range(3):
+            goo(0.12 + 0.16 * i + late(30), 0.6, j(1.0, 0.15), 0.22, 0.07, 200)
+            squeak(0.25 + 0.14 * i + late(40), j(1300, 0.15), j(1900, 0.15), 0.08, 0.22)
+        gore(0.3, 0.6, 0.9)
+    elif name == "bog_drum":
+        for i, (at, g) in enumerate(((late(4), 1.0), (j(0.27, 0.05), 0.65))):
+            lay(pool("wood_slam_04", "wood_hit_09", "wood_hammer", "wood_hit_05"), g, at, pitch=0.55 - 0.05 * i, hp=75, length=0.5, tau=0.12)
+            add(o, F.modal(rng, n, j(118 - 8 * i, 0.03), (1, 1.59, 2.14, 2.65, 3.2), (0.16, 0.12, 0.08, 0.05, 0.04), (0.8, 0.7, 0.45, 0.3, 0.2)), at, 0.7 * g)
+            lay(pool("wet_towel/", dur=(0.2, 1)), 0.5 * g, at, pitch=0.9, hp=200, tau=0.05)
+        goo(0.4, 0.3, 0.65)
+    elif name in ("spore_pod", "spore_drop"):
+        pod = name == "spore_pod"
+        if pod:
+            lay(wood(), 0.6, late(4), pitch=0.8, hp=250, length=0.15, tau=0.03)
+            gore(0.004, 1.0, 0.7)
+            lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, 0.0, pitch=0.8, hp=110, tau=0.08)
+        else:
+            lay(pool("Arrow Fletching"), 0.6, late(8), pitch=0.8, hp=350, length=0.25, tau=0.07)
+            lay(pool("wet_towel/", dur=(0.2, 1)), 0.4, 0.01, pitch=1.2, hp=300, tau=0.03)
+            squeak(0.08, 700, 380, 0.3, 0.18)
+        rush(0.01, 0.6, 2600, 900, 0.8, 0.015, 0.13, 0.8)
+        add(o, F.particles(rng, n, 0.05, 0.45, 26, 2500, 7000, 0.0006, 0.002, front=1.5), 0.0, 0.14)
+        snappy = 0.4 if pod else 0.0
+    elif name == "mud_surge":
+        rush(0.0, 1.1, 260, 650, 0.6, 0.35, 0.35, 0.8, "low")
+        bubbling(0.05, 0.95, 13, 130, 420, 0.6)
+        for i in range(4):
+            goo(0.1 + 0.2 * i + late(60), 0.5, 0.6 + 0.05 * i, 0.4, 0.13)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, j(1.0, 0.06), pitch=0.55, hp=80, length=0.7, tau=0.14)
+        heave(1.0, 0.4)
+    elif name == "mud_surface":
+        lay(pool("wet_towel/", dur=(0.2, 1)), 1.0, late(6), pitch=0.75, hp=100, length=0.5, tau=0.11)
+        goo(0.04, 0.8, 0.85, 0.4, 0.13)
+        gore(0.02, 0.5, 0.75)
+        rush(0.02, 0.35, 350, 1100, 0.4, 0.08, 0.12, 1.4)
+        clods(0.15, 0.45, 0.35)
+    elif name == "stalk_creep":
+        rush(0.0, 1.25, 180, 420, 0.6, 0.6, 0.5, 0.8, "low")
+        for i in range(4):
+            creak(0.05 + 0.26 * i * j(1, 0.15), 0.4 + 0.12 * i, 0.5 + 0.05 * i)
+        for i in range(8):
+            t = (i / 8) ** 0.7
+            lay(wood(), 0.2 + 0.4 * t, 0.1 + t + late(40), pitch=j(0.75, 0.2), hp=250, length=0.12, tau=0.03)
+        add(o, F.particles(rng, n, 0.2, 1.0, 60, 500, 3000, 0.0008, 0.003, front=0.6), 0.0, 0.25)
+    elif name == "stalk_burst":
+        # Quick and dry: a run of splinters, tearing soil.
+        lay(wood(), 1.0, late(5), pitch=1.0, hp=300, length=0.2, tau=0.05)
+        for i in range(8):
+            lay(wood(), 0.75 - 0.05 * i, 0.02 + i * j(0.032, 0.3), pitch=j(1.0 + 0.05 * i, 0.15), hp=400, length=0.12, tau=0.03)
+        heave(0.0, 0.5, 0.07, 0.8)
+        rush(0.0, 0.5, 900, 3200, 0.5, 0.05, 0.12, 0.9)
+        clods(0.15, 0.4, 0.35, 40)
+        snappy = 0.6
+    elif name == "root_burst":
+        # Slow and thick: the ground lifts, big wood groans apart.
+        heave(late(4), 1.0, 0.15, 0.55)
+        lay(pool("wood_breaking", "wood_slam_0"), 1.0, late(6), pitch=0.5, hp=95, length=0.6, tau=0.14)
+        creak(0.03, 0.7, 0.42, 0.5, 0.18)
+        for i in range(4):
+            lay(wood(), 0.55 - 0.07 * i, 0.03 + i * j(0.09, 0.3), pitch=j(0.55, 0.12), hp=160, length=0.25, tau=0.06)
+        clods(0.15, 0.7, 0.45, 40)
+        snappy = 0.5
+    elif name == "bulb_swell":
+        swell(0.95, 130, 300, 0.4)
+        for i in range(4):
+            creak(0.02 + 0.2 * i, 0.3 + 0.13 * i, 0.7 + 0.12 * i, 0.25, 0.1)
+        bubbling(0.1, 0.9, 9, 260, 700, 0.35)
+        goo(0.3, 0.4, 0.8)
+        goo(0.65, 0.55, 1.0)
+        snappy = 0.0
+    elif name in ("bulb_burst", "rot_burst", "sac_pop"):
+        size = {"bulb_burst": 0.8, "rot_burst": 0.68, "sac_pop": 1.15}[name]
+        lay(wood(), 0.5, late(4), pitch=size * 1.1, hp=300, length=0.12, tau=0.03)
+        gore(0.0, 1.0, size)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.8, 0.004, pitch=size, hp=100, tau=0.08)
+        if name != "sac_pop":
+            heave(0.0, 0.7, 0.1, 0.75)
+            rush(0.02, 0.8, 2200, 600, 0.6, 0.02, 0.18, 0.8)
+            bubbling(0.12, 0.65, 7, 250, 700, 0.35)
+        else:
+            plop(0.0, j(380, 0.1), 0.6)
+        add(o, F.droplets(rng, n, 0.1, 0.4, 8), 0.0, 0.25)
+        snappy = 0.6
+    elif name == "roots_creak":
+        for i in range(3):
+            creak(late(15) + 0.24 * i * j(1, 0.15), 0.8, j(0.52 + 0.08 * i, 0.06), 0.42, 0.17)
+        cracks(4, 0.1, 0.75, 0.4, 0.75)
+        rush(0.0, 0.9, 200, 420, 0.3, 0.3, 0.3, 0.9, "low")
+        snappy = 0.0
+    elif name == "roots_snap":
+        lay(pool("wood_slam", "wood_breaking"), 1.0, late(4), pitch=0.75, hp=130, length=0.35, tau=0.07)
+        lay(pool("wood_hit_08", "wood_hit_07", "wood_hammer"), 1.0, late(4), pitch=0.75, hp=110, tau=0.07)
+        lay(wood(), 0.8, late(6), pitch=0.9, hp=350, length=0.2, tau=0.035)
+        cracks(3, 0.05, 0.25, 0.4, 0.8)
+        add(o, F.particles(rng, n, 0.04, 0.3, 26, 800, 4000, 0.0008, 0.003, front=1.4), 0.0, 0.25)
+        snappy = 0.6
+    elif name == "stump_creak":
+        for i in range(2):
+            creak(late(20) + 0.3 * i, 0.9, 0.45 + 0.1 * i, 0.5, 0.2)
+        lay(pool("wood_hit_08", "wood_hit_07", "wood_close"), 0.7, j(0.52, 0.06), pitch=0.6, hp=100, tau=0.07)
+        goo(0.58, 0.5, 0.7)
+        snappy = 0.1
+    elif name == "poison_spit":
+        croak(late(6), 0.13, 150, 38, 0.6, False)
+        goo(0.05, 0.9, 0.95, 0.3, 0.09, 200)
+        rush(0.09, 0.45, 1600, 700, 0.7, 0.02, 0.14, 1.0)
+        gore(0.12, 0.6, 0.9)
+        add(o, F.particles(rng, n, 0.35, 0.4, 40, 2500, 7000, 0.0005, 0.002, front=1.3), 0.0, 0.18)
+    elif name == "toxic_bubble":
+        bubbling(late(10), 0.6, 11, 170, 560, 0.9)
+        goo(0.05, 0.4, 0.7, 0.4, 0.14)
+        goo(0.35, 0.35, 0.85, 0.3, 0.1)
+        snappy = 0.1
+    elif name == "rot_tell":
+        swell(0.95, 98, 196, 0.8)
+        rush(0.0, 0.95, 350, 1500, 0.6, 0.7, 0.4, 1.3)
+        for i in range(3):
+            goo(0.1 + 0.27 * i, 0.3 + 0.12 * i, 0.6 + 0.12 * i)
+        creak(0.4, 0.4, 0.5)
+        snappy = 0.0
+    elif name == "rot_lash":
+        lay(pool("Sabre Swing", "Katana Swing", "Axe Swing"), 0.9, late(5), pitch=0.85, hp=220, length=0.28, tau=0.08)
+        rush(0.0, 0.25, 600, 2200, 0.5, 0.08, 0.06, 1.2)
+        lay(wood(), 1.2, 0.16 + late(8), pitch=0.8, hp=250, length=0.25, tau=0.05)
+        lay(pool("wood_slam_0"), 0.8, 0.16, pitch=0.7, hp=120, tau=0.07)
+        clods(0.2, 0.3, 0.25, 18)
+    elif name == "heart_open":
+        # Laid bare: hide tears, a long breath falls out of it, and one clear note says strike now.
+        gore(late(6), 0.8, 0.7, 160)
+        goo(0.03, 0.8, 0.6, 0.5, 0.18)
+        creak(0.02, 0.5, 0.5)
+        m = int(0.8 * SR)
+        add(o, F.norm(F.tone(m, [(0, 220), (0.8, 110)], (0.6, 1, 0.6, 0.35, 0.2), 0.04, 9)) * F.env(m, 0.05, 0.28), 0.03, 0.5)
+        rush(0.05, 0.9, 1300, 350, 0.6, 0.06, 0.25, 0.9)
+        add(o, F.glass(rng, n, 1174.66, 0.45, 0.8), 0.3, 0.4)
+        add(o, F.glass(rng, n, 1760.0, 0.35, 0.6), 0.33, 0.2)
+        snappy, drive = 0.2, 1.3
+    elif name == "heart_rise":
+        rush(0.0, 2.0, 170, 520, 0.7, 1.3, 0.5, 0.8, "low")
+        for i in range(7):
+            t = i / 7
+            creak(0.1 + 1.4 * t + late(60), 0.25 + 0.4 * t, 0.42 + 0.03 * i, 0.5, 0.2)
+        cracks(8, 0.5, 1.7, 0.5, 0.65)
+        add(o, F.particles(rng, n, 0.2, 1.7, 90, 300, 2500, 0.001, 0.005, front=0.6), 0.0, 0.3)
+        heave(1.72, 1.0, 0.16, 0.6)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.9, 1.72, pitch=0.55, hp=90, length=0.7, tau=0.14)
+        clods(1.8, 0.5, 0.35)
+    else:
+        raise KeyError(name)
+    x = lean(fade(o), 0.5)
+    return glue(snap(x, snappy) if snappy else x, drive)
 
 
 def puzzle(F, rng, name, o, j, add, lay):
