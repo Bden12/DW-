@@ -2533,7 +2533,7 @@ static func _forge_reroll_pay(menu: MenuScreen, player: PlayerController, g: Gea
 ## `cache`: a themed Fault cache (step 410) instead of a goal chest; the same themes.
 static func _forge_chest_kinds(menu: MenuScreen, player: PlayerController, cache := false) -> Array:
 	var kinds := [["A status", "status", BuildTargets.statuses()], ["A weapon family", "wfam", BuildTargets.weapon_families()],
-		["An armor family", "afam", BuildTargets.armor_families()]]
+		["An armor family", "afam", BuildTargets.armor_families(player.progress)]]
 	var out: Array = []
 	for k in kinds:
 		var themes: Array = k[2]

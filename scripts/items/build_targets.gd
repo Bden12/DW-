@@ -58,8 +58,9 @@ static func weapon_families() -> Array:
 	return SliceContent.FAMILIES.map(func(f): return weapon_family_theme(f))
 
 
-static func armor_families() -> Array:
-	return SliceContent.ARMOR_FAMILIES.map(func(f): return armor_theme(f))
+## The armor families `p` can find (ArmorPool; null: the first six).
+static func armor_families(p: PlayerProgress = null) -> Array:
+	return ArmorPool.open(p).map(func(f): return armor_theme(f))
 
 
 ## Themes a visit of the Curio Trader can pick from: a status, a weapon type or an armor family.
@@ -159,16 +160,22 @@ static func open_cache(p: PlayerProgress, theme: Dictionary, rng: RandomNumberGe
 # --- The Curio Trader (rotating themed vendor) -----------------------------------------------
 
 ## The theme of visit number `visit` (a pure function of it, so a reload shows the same stall).
-static func curio_theme(visit: int) -> Dictionary:
+## Step 510: once more armor families are open an armor visit picks among all of them; how often a visit is about armor,
+## a status or a weapon type stays as it was.
+static func curio_theme(visit: int, p: PlayerProgress = null) -> Dictionary:
 	var all := vendor_themes()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("curio_theme_%d" % visit)
-	return all[rng.randi() % all.size()]
+	var theme: Dictionary = all[rng.randi() % all.size()]
+	var fams := ArmorPool.open(p)
+	if is_armor(theme) and fams.size() > ArmorPool.ORIGINAL.size():
+		return armor_theme(fams[rng.randi() % fams.size()])
+	return theme
 
 
 ## The stock of visit `visit`: CURIO_STOCK pieces of the theme, at a premium. Same visit, same stock.
-static func curio_stock(visit: int, grade: Enums.Grade) -> Array:
-	var theme := curio_theme(visit)
+static func curio_stock(visit: int, grade: Enums.Grade, p: PlayerProgress = null) -> Array:
+	var theme := curio_theme(visit, p)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("curio_stock_%d" % visit)
 	var out: Array = []

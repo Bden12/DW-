@@ -26,7 +26,9 @@ const STUN := &"stun"   ## step 170: your weapon blow stunned an enemy (not parr
 const STATUS := &"status"        ## step 223 (R3-18): you put a status on an enemy (ctx: enemy, status); never from a relic's own chain
 const REACTION := &"reaction"    ## step 223: a reaction went off on an enemy (ctx: enemy, reaction id, damage basis)
 const REACTION_BURST := &"reaction_burst"  ## step 285 (R1): a reaction's burst went off (ctx: enemy = its target, reaction id, base, hit = enemies it damaged)
-const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST]
+const DOT_KILL := &"dot_kill"    ## step 507: damage over time you put on an enemy killed it (ctx: enemy, dots); never KILL, so on-kill pieces stay as they were
+const RUN := &"run"              ## step 507: Tuning.RUN_TRIGGER_SECS of unbroken running (no swing, aim, guard or stop), and again each time after
+const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST, DOT_KILL, RUN]
 
 ## Step 241 (tree rework T1): MODIFIERS ride the same list. A rule with "mod" instead of "trigger" is a standing
 ## value, read by gameplay code at its own moment with `mod(key, ctx)`; `fire` never runs it, `clear_source` drops it:
@@ -51,6 +53,8 @@ const MOD_STATUS_DMG := &"status_dmg"     ## +share of a status's damage over ti
 const MOD_STATUS_SLOW := &"status_slow"   ## enemies with the status move this much slower (status) · inflict
 const MOD_CHARGE_READY := &"charge_ready" ## one-shot: the next charge starts full (Loaded Parry) · the hold
 const MOD_EMBER_TRAIL := &"ember_trail"   ## lock-style flag: v > 0 lays fire patches behind you as you run (Ember Trail, with conds [self_has HASTENED]) · PlayerController
+const MOD_BURST_RADIUS := &"burst_radius"  ## +metres on your reactions' bursts, hurt and drawn alike (step 507) · Reactions.burst_radius
+const MOD_REACT_CD := &"react_cd"         ## +share of the pause before an enemy you made react can react again, negative cuts it (step 507) · Reactions.react_cd
 const LOCK_NO_BARRIER := &"no_barrier"    ## keystone lock: you can never gain a barrier · gain_barrier
 const LOCK_NO_HOLD_GUARD := &"no_hold_guard"  ## keystone lock: a held guard blocks nothing (the parry still works) · receive
 const LOCK_COMBO_CAP := &"combo_cap"      ## keystone lock: v = the last combo hit; light combos restart after it · swing
@@ -173,6 +177,7 @@ static func foe(ctx: Dictionary) -> Combatant:
 ## Step 241: {"k": "enemy_full_hp"} · {"k": "has_barrier"} · {"k": "enemy_stunned"} · {"k": "charging"} (holding a
 ## charge) · {"k": "self_has", "status": S} (you have it) · {"k": "charged"} (ctx: this hit is a charged blow) · {"k": "spell"} (ctx: from a spell) ·
 ## {"k": "near", "status": S, "radius": r, "v": n} (at least n enemies near you have S).
+## Step 507: {"k": "moving"} (you are walking or running right now).
 func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 	var enemy: Combatant = BuildEvents.foe(ctx)
 	for c in conds:
@@ -225,6 +230,10 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 			"charging":
 				var cq := _owner as PlayerController
 				if cq == null or not cq.is_charging():
+					return false
+			"moving":
+				var mq := _owner as PlayerController
+				if mq == null or not mq.is_moving():
 					return false
 			"charged":
 				if not ctx.get("charged", false):
@@ -300,7 +309,7 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 					dt.statuses.active.erase(int(e.get("status", Enums.Status.BURN)))
 					dt.receive({"damage": maxi(1, roundi(left)), "crit": false, "blocked": false, "reaction": true,
 						"sfx": "impact_spirit"}, p)
-					dt.popup_text("Flash!", Color(1.0, 0.6, 0.2))
+					dt.popup_text(String(e.get("name", "Flash!")), Color(1.0, 0.6, 0.2))
 		"nova":   # step 241: an area round you ("at": "self") or the enemy: mult x the hit (or STR basis) and/or a status
 			if p != null:
 				BuildEvents.nova(p, e, ctx)
@@ -319,6 +328,13 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			var src: Combatant = BuildEvents.foe(ctx)
 			if p != null and src != null:
 				BuildEvents.chain_status(p, src, e.status, float(e.get("radius", 6.0)))
+		"next_hit":   # step 507: your next weapon blow within secs is +v and/or a sure crit, then it is used up ("name" shows on it)
+			if p != null:
+				p.ready_next_hit(String(e.get("name", "")), float(e.get("v", 0.0)), bool(e.get("crit", false)), float(e.get("secs", 3.0)))
+		"spread_status":   # step 507: a dying enemy passes `status`, as strong as it was, to the nearest other enemy
+			var dying: Combatant = BuildEvents.foe(ctx)
+			if p != null and dying != null:
+				BuildEvents.spread_status(p, dying, int(e.status), float(e.get("radius", 6.0)), ctx.get("dots", {}))
 		"reaction_blast":   # step 223 (Meltdown Cell): a smaller second blast of the reaction around its target
 			var tgt: Combatant = BuildEvents.foe(ctx)
 			if p != null and tgt != null:
@@ -361,8 +377,29 @@ static func nova(p: PlayerController, e: Dictionary, ctx: Dictionary) -> void:
 ## Arc Coil: `status` jumps to the nearest other living enemy within `radius` of `src` (one stack, no reaction, no
 ## second jump: react=false keeps it from firing STATUS again).
 static func chain_status(p: PlayerController, src: Combatant, status: int, radius: float) -> void:
-	if not p.is_inside_tree():
+	var best := nearest_other(p, src, radius)
+	if best != null:
+		p.inflict(best, status as Enums.Status, 0.0, true, false)
+
+
+## Step 507: `status` passes from `src` to the nearest other enemy at the strength of its strongest stack (chain_status
+## carries no damage). `dots` is what `src` had before the tick that killed it (its last stack may have run out on it).
+## No reaction and no STATUS event, and your status-damage mods don't count twice.
+static func spread_status(p: PlayerController, src: Combatant, status: int, radius: float, dots: Dictionary = {}) -> void:
+	var dps := maxf(src.statuses.top_dps(status), float(dots.get(status, 0.0)))
+	var share := float(StatusEffects.cfg(status).get("share", 0.0))
+	if dps <= 0.0 or share <= 0.0:
 		return
+	var best := nearest_other(p, src, radius)
+	if best != null:
+		best.dot_by = p.get_instance_id()
+		best.apply_status(status as Enums.Status, dps / share)
+
+
+## The nearest living enemy to `src` within `radius`, not `src` itself.
+static func nearest_other(p: PlayerController, src: Combatant, radius: float) -> Combatant:
+	if not p.is_inside_tree():
+		return null
 	var best: Combatant = null
 	var best_d := radius
 	for n in p.get_tree().get_nodes_in_group("enemies"):
@@ -373,8 +410,7 @@ static func chain_status(p: PlayerController, src: Combatant, status: int, radiu
 		if d < best_d:
 			best_d = d
 			best = o
-	if best != null:
-		p.inflict(best, status as Enums.Status, 0.0, true, false)
+	return best
 
 
 ## The Stormcaller: `dmg` leaps from `src` to the nearest other enemy within `radius`, then on from there, `jumps` times.

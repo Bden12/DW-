@@ -163,8 +163,8 @@ needs no code, only a test.
 | A4 | **Open the branch**, as F4 (four rows at the shrine), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
 | A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | open |
 
-F0 can start now; SP1 is built (step 509). The SP rows don't wait for Flarelock. SP2 to SP7 do wait for the armor plan's row CB1 (step 507), which is changing
-`player_controller.gd` and `tuning.gd`. `SliceContent.flarelock()` holds the body and the proposed stats; F2 fills in the rest and adds it to `FORM_IDS`.
+F0 can start now; SP1 is built (step 509). The SP rows don't wait for Flarelock, and the armor plan's row CB1 that SP2 and SP3 waited for is on `main` (step 507).
+`SliceContent.flarelock()` holds the body and the proposed stats; F2 fills in the rest and adds it to `FORM_IDS`.
 
 ## 8. Done when
 - A new character can become any of the four forms, and the shrine shows each one's tree, traits and closing branches before the choice.

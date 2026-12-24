@@ -71,6 +71,11 @@ spell_cast spell_hit taken disk dodge attack` (per-hit ones carry the enemy and 
 with the pieces that need them. Family and element statuses are the first real rules; `ArmorPerks` keep their own code
 and are not migrated. Kills by DoT do not fire `kill` yet.
 
+**Added in step 507** (for the new armor, [PLAN-armor-builds.md](../PLAN-armor-builds.md)). Triggers: `dot_kill` (a status you applied killed an enemy;
+never counts as `kill`) and `run` (each 2 s of unbroken running). Condition: `moving`. Effects: `next_hit` (your next weapon blow is stronger or a sure crit, once; several add up)
+and `spread_status` (a dying enemy passes a damaging status on at full strength). Modifiers: `burst_radius` and `react_cd` (a reaction's reach, and its pause per enemy).
+New armor perks are rules (`ArmorPerks.rules`), so `build_table.gd` prices them; a family can also have a built-in bonus (`ArmorDef.bonus`, `Tuning.ARMOR_BONUS`: crit, status length, charge speed).
+
 ### Statuses as currency
 - **Every weapon family applies one status by default** at a low chance (Talons and Honed Axe Bleed already;
   e.g. Warhammer Weaken, Rapier Exposed on crit). (owner: one each at a low chance; which status per family is step B2's design).

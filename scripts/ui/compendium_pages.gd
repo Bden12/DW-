@@ -531,9 +531,15 @@ static func gear_entries(c: Dictionary) -> Array:
 		for st in Enums.Stat.values():
 			if a.base.get_stat(st) != 0.0:
 				stats.append("%+d %s" % [roundi(a.base.get_stat(st)), GearItem.STAT_SHORT[st]])
+		if a.bonus != &"":
+			stats.append(a.bonus_text())
 		ar.append([fam, a.slot_name(), ", ".join(stats), ", ".join(res) if not res.is_empty() else "-"])
 	var arb := B.p("Armor comes in two slots: a Core (body) and a Board (a module). Its stats, at Alpha, multiply with its grade; each grade needs a level to wear.")
 	arb += B.table(["Armor", "Slot", "Stats at Alpha", "Resistance"], ar)
+	if ArmorPool.open(p) == ArmorPool.ORIGINAL:
+		arb += B.note("You find %s for now. The others turn up after your first Spire Leviathan clear." % ", ".join(ArmorPool.ORIGINAL))
+	else:
+		arb += B.table(["Region", "Armor it drops more often"], RegionDef.all().map(func(d): return [d.name, ", ".join(ArmorPool.favourites(d))]))
 	arb += B.table(["Grade", "Stats", "Level to wear"], Enums.Grade.values().map(func(g): return [Enums.GRADE_NAMES[g], B.mult(Tuning.ARMOR_GRADE_MULT[g]), "Lv %d" % Tuning.ARMOR_LEVEL_REQ[g]]))
 	out.append(_e("Armor", "core", arb, "CORE AND BOARD"))
 	# Prices and dismantling.

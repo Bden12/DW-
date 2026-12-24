@@ -311,7 +311,7 @@ func _build_camp() -> void:
 func refresh_shops() -> void:
 	var hard := progress.mode_unlocked(Enums.Mode.HARD)
 	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(hard, progress.lab_open(), SkyLoot.shop_chips(progress)),
-		&"armory": Shop.armory(hard), &"arms_dealer": Shop.arms_dealer(hard),
+		&"armory": Shop.armory(hard, ArmorPool.open(progress)), &"arms_dealer": Shop.arms_dealer(hard),
 		&"curio": Shop.curio(progress)}
 
 
@@ -780,7 +780,7 @@ func _on_run_first_gold(_i: int, at: Vector3) -> void:
 		hud.message("Gold! Schematic found: %s. The Forge can make it now." % Schematics.display_name(id), 8.0)
 		return
 	for d in loot.roll_drops(rng, "chest", field_level(), mode):
-		drop_item(at, LootFactory.make(rng, d, mode))
+		drop_item(at, _make_loot(d, mode))
 		break
 	hud.message("Gold! The run's first Gold pays a find.", 6.0)
 
@@ -1097,7 +1097,7 @@ func _on_siege_won() -> void:
 			_drop_currency(at + Vector3(0, 0.5, 2.0), 80 + 12 * lvl, 0)
 			_award_xp(50 * lvl)
 			for d in loot.roll_drops(rng, "boss", lvl, mode):
-				drop_item(at + Vector3(2.0, 0, 2.0), LootFactory.make(rng, d, mode))
+				drop_item(at + Vector3(2.0, 0, 2.0), _make_loot(d, mode))
 		else:
 			_drop_currency(at + Vector3(0, 0.5, 2.0), 20 + 6 * lvl, 0)
 	var stones: Array = rw.get("stones", [0, 0, 0])
@@ -1299,7 +1299,7 @@ func _overload_cache(n: int) -> GearItem:
 		var drops := loot.roll_drops(rng, "boss", dungeon_level(_run_mode()), _run_mode(), n)
 		if drops.is_empty():
 			continue
-		var made := LootFactory.make(rng, LootRoller.bump(rng, drops[0], Enums.Rarity.MYTHIC), _run_mode())
+		var made := _make_loot(LootRoller.bump(rng, drops[0], Enums.Rarity.MYTHIC), _run_mode())
 		if made.type == "gear":
 			return made.item
 	return null
@@ -1510,7 +1510,7 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	var best := 0
 	var best_color: Color = LootFactory.RARITY_COLORS[0]
 	for d in loot.roll_drops(rng, chest.loot_table, lvl, _run_mode(), 0 if in_field else dungeon.overload):
-		var made := LootFactory.make(rng, d, _run_mode())
+		var made := _make_loot(d, _run_mode())
 		var r := RewardFx.loot_rarity(made)
 		if r > best or (r == best and best == 0):
 			best = r
@@ -1535,7 +1535,7 @@ func _on_treasure_dropped(at: Vector3, table: String) -> void:
 	else:
 		hud.message("The Tidepot drops what it was hiding.", 3.0)
 	for d in loot.roll_drops(rng, table, lvl, _run_mode(), dungeon.overload):
-		drop_item(at + Vector3(0.8, 0, 0), LootFactory.make(rng, d, _run_mode()))
+		drop_item(at + Vector3(0.8, 0, 0), _make_loot(d, _run_mode()))
 
 
 ## Step 341 (R4-26): a mode the Zenith Sovereign just opened (`PlayerProgress.unlock_after_master`; -1 = none): the
@@ -1791,7 +1791,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			hud.message("%s!" % seed_name, 8.0)
 	var lab := RobotRules.is_robot(e) or RobotRules.is_experiment(e)   # step 223: the lab band's drops
 	for d in drops:
-		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity), lab))
+		drop_item(at, _make_loot(d, _run_mode(), Affinity.lean_element(e.affinity), lab))
 	if RobotRules.is_robot(e) and e.reward_mult > 0.0 and rng.randf() < Tuning.LAB_SCRAP_CHANCE:
 		drop_item(at, {"type": "material", "item": Tuning.LAB_SCRAP, "name": "Lab Scrap", "color": Color(1.0, 0.72, 0.25)})
 
@@ -2026,6 +2026,11 @@ func _collect_gold(p: PlayerController, n: int) -> bool:
 func _collect_shards(p: PlayerController, n: int) -> bool:
 	p.progress.shards_carried += n
 	return true
+
+
+## A drop roll made into an item, with the armor this save and region can give (ArmorPool, step 510).
+func _make_loot(d: Dictionary, m: Enums.Mode, lean: Enums.Element = Enums.Element.NEUTRAL, lab := false) -> Dictionary:
+	return LootFactory.make(rng, d, m, lean, lab, ArmorPool.weights(progress, current_def()))
 
 
 ## Drops an item (from LootFactory.make, or a key / material) on the floor.
@@ -2364,7 +2369,7 @@ func _on_fault_closed(tiers: int) -> void:
 	var best := f.fault.settle(progress, rng)
 	for i in tiers:
 		for d in loot.roll_drops(rng, "chest", dungeon_level_here(f), f.mode, f.overload):
-			drop_item(f.portal.global_position + Vector3(2.0 * (i - 1), 0, 2.0), LootFactory.make(rng, d, f.mode))
+			drop_item(f.portal.global_position + Vector3(2.0 * (i - 1), 0, 2.0), _make_loot(d, f.mode))
 	autosave()
 	_stinger(&"cleared")
 	hud.banner("Fault closed\n%s" % ("Out of time" if tiers == 0 else "Your key: tier %d" % FaultRun.key_of(progress)))

@@ -53,10 +53,9 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 ## Step 285 (R1): the burst, drawn at the burst radius so the player sees how far it reaches. Each reaction
 ## has its own shape on the ground (never colour alone): Shatter a ring of ice spikes, Conduct four straight
 ## bolts, Blight a ring of blobs, Sunder an X, Arc Bleed three curved slashes, Overload a double ring.
-static func burst(parent: Node, id: StringName, at: Vector3) -> void:
+static func burst(parent: Node, id: StringName, at: Vector3, r: float = Tuning.REACTION_BURST_RADIUS) -> void:
 	if parent == null or not parent.is_inside_tree() or not FxKit.enabled:
 		return
-	var r := Tuning.REACTION_BURST_RADIUS
 	var root := FxKit.root_at(parent, at, 1.2)
 	var core: Color = LOOK[id][0]
 	var edge: Color = LOOK[id][1]

@@ -12,7 +12,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 |---|---|
 | Item data: weapons, armor, chips, disks, relics, families' components | `scripts/content/slice_content.gd` (`relics()`, `FAMILY_COMPONENT`), `scripts/resources/*_def.gd` |
 | A gear instance (grade, rarity, chips, lock, bought flag, shown ATK) | `scripts/items/gear_item.gd` |
-| Armor archetypes and rolled perks (pools, text; numbers in `Tuning.PERK`; effects in `PlayerController` "Armor perks") | `scripts/items/armor_perks.gd`, `SliceContent.ARMOR_LEAN` |
+| Armor archetypes and rolled perks (pools, text; numbers in `Tuning.PERK`). New perks are rules in `ArmorPerks.rules` (step 507); the older ones are code in `PlayerController` "Armor perks". Built-in family bonus: `ArmorDef.bonus`, `Tuning.ARMOR_BONUS` | `scripts/items/armor_perks.gd`, `SliceContent.ARMOR_LEAN` |
 | The bag (gear capped, chips and disks stacked, materials, quick slots) | `scripts/items/inventory.gd` (`DISK_MAX`, `capacity`) |
 | Build pieces (GDD 22): triggers and statuses `scripts/combat/build_events.gd`, reactions `reactions.gd`; weapon/armor/glass perks `scripts/items/weapon_perks.gd`, `armor_perks.gd`, `glass_perks.gd`; Prime options `prime_effects.gd`; gear spells `spell_grants.gd`; Forge reroll, chests, early corruption `reroll.gd`, `build_targets.gd`, `corruption.gd`. Prices: `Tuning` per GDD 22 Economy targets | `scripts/combat/`, `scripts/items/` |
 | Bag size per unlocked mode | `PlayerProgress.bag_size()`, `Tuning.BAG_SIZE`, `BAG_PER_MODE` |
@@ -21,6 +21,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 | Loot filter: auto-dismantle drops on pickup (`matches`, `salvage`; options `loot_rarity`/`loot_tier`; hooked in `TestArena._collect_item`; payout via `Dismantle.pay`) | `scripts/items/loot_filter.gd` |
 | Shop compare arrows | `scripts/economy/shop_compare.gd` |
 | Sorting, favourites, Prime upgrades, sapstones | `bag_sort.gd`, `weapon_favourites.gd`, `prime_upgrade.gd`, `sapstones.gd` (all in `scripts/items/`) |
+| Which armor families a save and a region can give (step 510): `ArmorPool`, `RegionDef.armor` | `scripts/loot/armor_pool.gd` |
 | Drops and rolls by mode | `scripts/loot/loot_factory.gd`, `loot_roller.gd`; `Tuning.PRIME_CHANCE`, `GRADE_MODE_BONUS` |
 | Goals that award relics, disks, shards | `scripts/progression/goals.gd` (`Goals.all()`) |
 | Saving and loading | `scripts/core/save_service.gd` (`to_dict`, `from_dict`, `_gear_to/_gear_from`) |

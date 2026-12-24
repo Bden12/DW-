@@ -97,6 +97,9 @@ var _stoke := 0
 var _ember_t := 0.0
 var _ember_next := 0.0
 var _embers: Array = []
+## Step 507: what waits on your next blow (`next_hit`): name -> {v, crit, t left}; and unbroken running so far (RUN).
+var _next_hit := {}
+var _run_t := 0.0
 ## Step 133: Spellweave's window for the next blow.
 var _weave_t := 0.0
 var _slow_cur := 1.0
@@ -391,6 +394,50 @@ func add_dmg_stack(v: float, secs: float, most: int) -> void:
 	_stack_v = v
 	_stack_n = mini(_stack_n + 1, most)
 	_stack_t = secs
+
+
+## Step 507: walking or running right now (the "moving" condition: Skirmisher).
+func is_moving() -> bool:
+	return Vector2(_walk_vel.x, _walk_vel.z).length() > Tuning.MOVING_SPEED
+
+
+## Step 507: your next weapon blow within `secs` is +v and/or a sure crit. One entry a name: arming it again only renews it.
+func ready_next_hit(from: String, v: float, crit: bool, secs: float) -> void:
+	if not _next_hit.has(from):
+		ProcFx.surge(self)   # shows when it arms, not on each renewal
+	_next_hit[from] = {"v": v, "crit": crit, "t": secs}
+
+
+## Uses up everything waiting on the next blow: {"mult": x, "crit": sure crit}.
+func _take_next_hit() -> Dictionary:
+	var out := {"mult": 1.0, "crit": false}
+	if _next_hit.is_empty():
+		return out
+	for k in _next_hit:
+		out.mult += float(_next_hit[k].v)
+		out.crit = out.crit or bool(_next_hit[k].crit)
+	popup_text(" + ".join(_next_hit.keys()), Color(0.75, 0.9, 1.0))
+	if is_inside_tree():
+		Sfx.play("finish_ricochet", global_position + Vector3(0, 1, 0), -8.0, 1.1, true)
+	_next_hit.clear()
+	return out
+
+
+## Unbroken running (BuildEvents.RUN): a swing, a cast, aiming, guarding, a jolt or stopping starts it over.
+func _tick_run(delta: float) -> void:
+	if not is_moving() or guarding or _jolt_t > 0.0 or move_mult() < 1.0:
+		_run_t = 0.0
+		return
+	_run_t += delta
+	if _run_t >= Tuning.RUN_TRIGGER_SECS:
+		_run_t = 0.0
+		build.fire(BuildEvents.RUN, {"result": {}})
+
+
+## Step 507: your Burn, Bleed or Poison finished an enemy off.
+func dot_killed(enemy: Combatant, dots: Dictionary) -> void:
+	if build != null and not is_dead():
+		build.fire(BuildEvents.DOT_KILL, {"enemy": enemy, "dots": dots, "result": {}})
 
 
 ## Called every frame by ground that slows you (mire); wears off a moment after you step out.
@@ -792,6 +839,7 @@ func _physics_process(delta: float) -> void:
 	_walk_vel = Vector3.ZERO if hooked else Vector3(velocity.x - _shove.x, 0.0, velocity.z - _shove.z)
 	_update_landing()
 	_tick_ember_trail()
+	_tick_run(delta)
 
 	_swing_cd = maxf(_swing_cd - delta, 0.0)
 	_combo_idle += delta
@@ -1769,6 +1817,9 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		_weave_t = 0.0
 		mult *= 1.0 + ArmorPerks.value(&"spellweave")
 		popup_text("Spellweave", Color(0.6, 0.75, 1.0))
+	var next := _take_next_hit()   # step 507: Afterimage, Momentum
+	mult *= float(next.mult)
+	sure_crit = sure_crit or bool(next.crit)
 	mult *= _perk_damage_mult(enemy, mult)
 	mult *= 1.0 + progress.equipment.power() + (chip_dmg_v if chip_dmg_t > 0.0 else 0.0)   # step 152: Power chips, trigger buffs
 	var pre := {"enemy": enemy, "charged": _charged_blow}   # step 241: tree mods, read before the roll
@@ -2868,6 +2919,10 @@ func _tick_perks(delta: float) -> void:
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
 	_tick_spell_buffs(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
+	for k in _next_hit.keys():
+		_next_hit[k].t -= delta
+		if _next_hit[k].t <= 0.0:
+			_next_hit.erase(k)
 	if _perk(&"lifebloom") and caster.since_hit >= ArmorPerks.value(&"lifebloom", "after") and hp < max_hp and not is_dead():
 		hp = minf(hp + max_hp * ArmorPerks.value(&"lifebloom") * delta, max_hp)   # quiet: no number every frame
 		healed.emit(max_hp * ArmorPerks.value(&"lifebloom") * delta)
@@ -3099,6 +3154,7 @@ func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_
 		var slow := build.mod(BuildEvents.MOD_STATUS_SLOW, sctx, kind)
 		if slow > 0.0:
 			enemy.statuses.slowed_by[kind] = clampf(1.0 - slow, 0.0, 1.0)
+	enemy.dot_by = get_instance_id()   # step 507: DOT_KILL's credit
 	var got := enemy.apply_status(kind, hit_damage, add_stack, seconds)
 	if react and build != null and got in ["applied", "stacked", "jolt"]:   # step 223: Arc Coil rides this
 		build.fire(BuildEvents.STATUS, {"enemy": enemy, "status": kind, "result": {}})
@@ -3124,6 +3180,9 @@ func _sync_chip_rules() -> void:
 		build.add_rule(r)
 	build.clear_source(PrimeEffects.SOURCE)   # step 160 (B9): the held Prime weapon's chosen rule effects
 	for r in PrimeEffects.rules_for(weapon_item):
+		build.add_rule(r)
+	build.clear_source(ArmorPerks.SOURCE)   # step 507: the armor perks written as rules, and built-in bonuses
+	for r in ArmorPerks.rules_for(progress.equipment.pieces()):
 		build.add_rule(r)
 	build.clear_source(Implicits.SOURCE)   # step 405: ascended and Mythic pieces
 	for r in Implicits.rules_for(progress.equipment.pieces()):

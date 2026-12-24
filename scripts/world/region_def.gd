@@ -51,6 +51,8 @@ var unlock_text := ""
 var dungeons: Array[DungeonDef] = []
 ## The second floor under the region's (last) dungeon, open from Hard up (step 427, UnderTrip): its key is "below". null: not built yet.
 var lower: DungeonDef
+## The two armor families this region's drops lean to once the later families are open (ArmorPool, step 510).
+var armor: Array = []
 ## The bot's saved player for a direct start in this region (`tests/fixtures/<key>_entry.json`).
 func entry_fixture() -> String:
 	return "res://tests/fixtures/%s_entry.json" % key
@@ -87,6 +89,7 @@ static func by_key(k: String) -> RegionDef:
 static func saltmere() -> RegionDef:
 	var d := RegionDef.new()
 	d.id = SaltmereFlats.ID
+	d.armor = ["Siege Board", "Scout Board"]
 	d.key = "saltmere"
 	d.name = SaltmereFlats.NAME
 	d.desc = "A windswept coastal moor. The Drowned Spire stands at the valley's far north end."
@@ -162,6 +165,7 @@ func event_recipe(kind: StringName) -> String:
 static func gloamfen() -> RegionDef:
 	var d := RegionDef.new()
 	d.id = GloamfenField.ID
+	d.armor = ["Gloam Shroud", "Catalyst Board"]
 	d.key = "gloamfen"
 	d.name = GloamfenField.NAME
 	d.desc = "A drowned swamp of stilt villages and toxic water. The Blightroot Hollow lies under a dead giant tree."
@@ -195,6 +199,7 @@ static func gloamfen() -> RegionDef:
 static func aetherworks() -> RegionDef:
 	var d := RegionDef.new()
 	d.id = AetherworksField.ID
+	d.armor = ["Storm Harness", "Longsight Board"]
 	d.key = AetherworksField.KEY
 	d.name = AetherworksField.NAME
 	d.desc = "A derelict aether research campus, overgrown and still guarded. The Crucible lies at its heart."
@@ -228,6 +233,7 @@ static func aetherworks() -> RegionDef:
 static func skyreach() -> RegionDef:
 	var d := RegionDef.new()
 	d.id = SkyreachField.ID
+	d.armor = ["Bloodrust Cage", "Sage Board"]
 	d.key = SkyreachField.KEY
 	d.name = SkyreachField.NAME
 	d.desc = "Islands of the old sky, where the shards fall from. Three sanctums guard the Orrery Citadel."
