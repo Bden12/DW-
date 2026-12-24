@@ -13,7 +13,7 @@ func _setup() -> Array:
 
 
 func test_every_type_has_two_distinct_options_per_tier() -> void:
-	for t in Enums.WeaponType.CAST:
+	for t in Enums.WEAPON_TYPE_NAMES.size():
 		for tier in 3:
 			var a := PrimeEffects.text(t, tier, 0)
 			var b := PrimeEffects.text(t, tier, 1)
@@ -26,7 +26,7 @@ func test_every_type_has_two_distinct_options_per_tier() -> void:
 
 
 func test_rules_use_the_b2_format_for_every_type() -> void:
-	for t in Enums.WeaponType.CAST:
+	for t in Enums.WEAPON_TYPE_NAMES.size():
 		for tier in 3:
 			var r: Dictionary = PrimeEffects._alt()[t][tier].rule
 			check(BuildEvents.ALL.has(r.trigger) and r.effect.has("kind") and r.source == PrimeEffects.SOURCE, "%s tier %d rule shape" % [Enums.WEAPON_TYPE_NAMES[t], tier])

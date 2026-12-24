@@ -46,7 +46,7 @@ static func piece_name(p: PlayerProgress, lo: Dictionary, s: int) -> String:
 
 
 static func relic_name(id: StringName) -> String:
-	for r in SliceContent.relics():
+	for r in SliceContent.known_relics():
 		if r.id == id:
 			return r.display_name
 	return String(id)
@@ -89,7 +89,7 @@ static func plan(player: PlayerController, lo: Dictionary) -> Dictionary:
 		else:
 			eq.board = g
 
-	var owned := RelicDef.owned_list(SliceContent.relics(), p)
+	var owned := RelicDef.owned_list(SliceContent.known_relics(), p)
 	var out := {"gear": eq, "set_relic": false, "relic": null, "set_relic2": false, "relic2": null,
 		"spells": [], "skipped": skipped}
 	for n in [1, 2]:
