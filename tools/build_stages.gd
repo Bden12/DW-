@@ -63,6 +63,7 @@ const KITS := {
 
 ## The weapon each evolved form carries (one of its specialty weapons), and the bonus affixes a piece gets, best first.
 const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe", &"flarelock": "Handcannon"}
+static var arm_instead := ""   # gun_table.gd: the form tree is bought along this ROUTES arm
 static var weapon_instead := ""   # power_table.gd's weapon=<family>: every kit holds this one
 static var relic_instead := &""   # its relic=<id> (step 536): worn if it fits the weapon; "none" = an empty slot. Otherwise the first one owned
 static var prime_pick := -1       # its pick=1: a Prime's second options
@@ -195,7 +196,8 @@ static func _buy_tree(p: PlayerProgress, form: StringName, kind: StringName, bud
 	if t == null or budget <= 0:
 		return
 	p.shards_banked = budget
-	var route: Array = BuildPresets.ROUTES[form][BuildPresets.ARMS[form].get(kind, BuildPresets.ARMS[form].get("spell"))]
+	var arm: String = BuildPresets.ARMS[form].get(kind, BuildPresets.ARMS[form].get("spell"))
+	var route: Array = BuildPresets.ROUTES[form][arm_instead if BuildPresets.ROUTES[form].has(arm_instead) else arm]
 	while true:
 		var pick := &""
 		for id in route:

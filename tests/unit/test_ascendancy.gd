@@ -47,7 +47,7 @@ func test_trees_are_ten_nodes_and_names_are_new() -> void:
 			if n.kind == PassiveTree.START:
 				continue
 			check(t.neighbours(id).size() > 0, "%s joined" % id)
-			check(n.rule.is_empty() or n.rule.trigger in BuildEvents.ALL, "%s real trigger" % id)
+			check(n.rule.is_empty() or n.rule.has("mod") or n.rule.trigger in BuildEvents.ALL, "%s real trigger" % id)
 			check(not n.rule.is_empty() or not n.pct.is_empty(), "%s does something" % id)
 			seen[n.name] = true
 	for f in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:

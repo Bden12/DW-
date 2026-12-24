@@ -38,7 +38,7 @@ The numbers below are the draft made sturdier for that body (owner, 24 Dec 2026)
 | Group | "Gunner's arms": Handcannon, Rifle, Scattergun, Launcher, Lobber, Burner |
 | Spells | Ember Bolt, Flare Burst |
 | Gate | Lv 15, **150** tech in **Shot or Blast** (row F0), a Drowned Spire clear in any mode |
-| Signature trait | **Ember Load:** every 5th shot bursts in fire. Counted per shot, never per pellet |
+| Signature trait | **Ember Load:** every 5th shot bursts in fire for all its damage. Counted per shot, never per pellet |
 | Minor traits (pick 1) | **Last Cartridge:** a kill fully charges your next shot · **Soot Cloak:** a fifth of the hits you take raise a barrier worth 4% of max HP · **Marker Round:** a quarter of crits apply Exposed |
 | Ascendancy | **Pyre Marshal**, 10 nodes (row F2) |
 
@@ -58,7 +58,7 @@ Worked out from `TechProgress`, not played: it counts every shot as a hit and gi
 |---|---|---|
 | Sight x Powder: **Long Watch** | each aimed hit on the same enemy +6%, up to +30%; lost when you stop aiming or change target | +18% damage taken while aiming |
 | Powder x Point-blank: **Powder Keg** | enemies you kill with a gun burst in fire (4 m) | -10% max HP |
-| Point-blank x Sight: **Snap Shot** | the first shot within 1 s of letting go of Aim is a sure crit, at most every 4 s | aimed shots 15% weaker |
+| Point-blank x Sight: **Snap Shot** | for 2 s after letting go of Aim, shots are sure crits, at most every 4 s | aimed shots 10% weaker |
 
 | Path notable | Effect |
 |---|---|
@@ -69,10 +69,9 @@ Worked out from `TechProgress`, not played: it counts every shot as a hit and gi
 | Point-blank to Sight: **Fall Back** | 30% of the hits you take make you Hastened for 3 s |
 | Sight to Point-blank: **Holdout** | 10% less damage taken from enemies within 5 m |
 
-**As built (step 529).** Differences from the tables above, all so that every gun gets the same deal: Marked Target counts shots, not pellets; Powder Keg and Ember Load go by the whole shot's damage (all of it, and half);
-Backblast pushes Elites half as far; Bank the Fire speeds up every charge for 4 s after a kill; Last Cartridge waits 6 s. **Pyre Marshal's arms:** Cold sights, Called shot, Measured fire; Dense powder, Tracer, Fire for effect;
-Marching order, New position, Point defence; capstone Rolling barrage. **For F5:** `build_table.gd` puts Snap Shot at about nothing when half the shots are aimed (its -15% eats the crits), Long Watch at +15%,
-Measured fire at +40% like Pyrefang's Apex hunter.
+**As built (step 529).** Differences from the tables above, all so that every gun gets the same deal: Marked Target counts shots, not pellets; Ember Load goes by the whole shot's damage, Powder Keg by the killing hit's (step 540);
+Backblast pushes Elites half as far; Bank the Fire speeds up every charge for 4 s after a kill; Last Cartridge waits 6 s. **Pyre Marshal's arms:** Cold sights, Bore sight, Measured fire; Dense powder, Tracer, Fire for effect;
+Marching order, New position, Point defence; capstone Rolling barrage.
 
 **Rules for its content**
 - **Every hub works for all six guns.** The Burner reaches 5.5 m and the Scattergun is short too, so distance may only reward one hub.
@@ -179,7 +178,7 @@ needs no code, only a test.
 | F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | **done** (step 529) |
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | **done** (step 530) |
-| F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |
+| F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | **done** (step 540: GDD 22 "Flarelock's balance pass"); the owner's playtest is next |
 | SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | done: step 509 |
 | SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |
 | SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | done: step 516 |

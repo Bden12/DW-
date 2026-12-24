@@ -109,10 +109,10 @@ var _next_hit := {}
 var _run_t := 0.0
 ## Step 527: the enemy your aimed shots build on ({} for none): {id, n: steps, v: damage share a step}.
 var _focus := {}
-## Step 527: seconds left to fire the sure crit `next_shot` readied, and until it can be readied again.
+## Steps 527, 540: seconds left of the crit window letting go of Aim opened, and until it can open again.
 var _snap_t := 0.0
 var _snap_cd := 0.0
-var _snap_pause := 0.0   # the pause that starts once it is fired
+var _snap_pause := 0.0   # the pause that starts with the first shot fired in it
 ## Step 133: Spellweave's window for the next blow.
 var _weave_t := 0.0
 var _slow_cur := 1.0
@@ -468,8 +468,9 @@ func _take_next_hit() -> Dictionary:
 	return out
 
 
-## Step 527: the next pull of the trigger within `secs` is a sure crit; once fired, it can't be readied for `cd` s.
-func ready_next_shot(secs: float, cd: float) -> void:
+## Step 540 (was the next shot alone, step 527): every pull of the trigger within `secs` is a sure crit. The first one starts a pause of `cd` s
+## before the window can open again; a window nobody shot in costs none.
+func open_crit_window(secs: float, cd: float) -> void:
 	if _snap_cd > 0.0:
 		return
 	if _snap_t <= 0.0:
@@ -478,12 +479,12 @@ func ready_next_shot(secs: float, cd: float) -> void:
 	_snap_pause = cd
 
 
-## Uses up the readied shot, if there is one.
-func _take_next_shot() -> bool:
+## Whether the shot being fired now falls in the window.
+func _take_window_shot() -> bool:
 	if _snap_t <= 0.0:
 		return false
-	_snap_t = 0.0
-	_snap_cd = _snap_pause
+	if _snap_cd <= 0.0:
+		_snap_cd = _snap_pause
 	return true
 
 
@@ -2185,7 +2186,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	_shots_fired += 1
-	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_next_shot(), "hit": false, "seen": {}}   # before the specials below change mult
+	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_window_shot(), "hit": false, "seen": {}}   # before the specials below change mult
 	build.fire(BuildEvents.ATTACK, {"charged": pull.charged})   # step 520: one a pull, so this very shot has the buff
 	var shot: String = moves().shot
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))

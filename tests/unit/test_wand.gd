@@ -62,14 +62,14 @@ func test_a_bolt_is_a_weapon_hit_and_not_a_guns() -> void:
 	var fired := _heard(pc)
 	var guns := []
 	pc.build.fired.connect(func(_t, c): guns.append(c.has("shot")))
-	pc.ready_next_shot(5.0, 1.0)
+	pc.open_crit_window(5.0, 1.0)
 	var tech := pc.progress.tech.get_tech(Enums.WeaponType.CAST)
 	pc._bolt_hit(e, 1.0, {"finisher": false})
 	check(BuildEvents.HIT in fired and e.hp < e.max_hp, "it hits")
 	for t in [BuildEvents.SPELL_HIT, BuildEvents.SPELL_CAST, BuildEvents.FINISHER, BuildEvents.CHARGED, BuildEvents.SHOT_HIT]:
 		check(not t in fired, "not %s" % t)
 	check(not true in guns, "nothing made for guns sees it")
-	check(pc._snap_t > 0.0, "nor does it use up a gun's readied shot")
+	check(pc._snap_t > 0.0 and pc._snap_cd <= 0.0, "nor does it count as a shot in a gun's crit window (its pause would start)")
 	check(pc.progress.tech.get_tech(Enums.WeaponType.CAST) > tech, "and it trains Cast")
 	pc._bolt_hit(e, 1.0, {"charged": true})
 	check(BuildEvents.CHARGED in fired, "a volley's bolts are charged blows")

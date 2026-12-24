@@ -288,7 +288,7 @@ func test_menu_pages_list_and_act() -> void:
 
 func test_every_tree_rule_uses_an_effect_the_bus_runs() -> void:
 	var kinds := ["apply_status", "buff_self", "heal", "mp", "damage_buff", "barrier", "extra_strike", "nova", "reflect",
-		"timed_mod", "dmg_stack", "detonate", "push", "focus", "next_shot", "spread_status"]
+		"timed_mod", "dmg_stack", "detonate", "push", "focus", "crit_window", "spread_status"]
 	var mods := []
 	var consts: Dictionary = (load("res://scripts/combat/build_events.gd") as GDScript).get_script_constant_map()
 	for c in consts:

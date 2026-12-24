@@ -43,7 +43,7 @@ func _enemy(pc: PlayerController, metres: float = 1.5, side: float = 0.0) -> Ene
 
 ## The pull a real trigger press makes (the round itself is thrown away).
 func _pull_of(pc: PlayerController) -> Dictionary:
-	return {"charged": false, "aimed": pc.is_aiming_gun(), "crit": pc._take_next_shot(), "hit": false, "seen": {}}
+	return {"charged": false, "aimed": pc.is_aiming_gun(), "crit": pc._take_window_shot(), "hit": false, "seen": {}}
 
 
 func _land(pc: PlayerController, pull: Dictionary, at: Array) -> void:
@@ -60,7 +60,7 @@ func _aim(pc: PlayerController, on: bool) -> void:
 
 
 const WATCH := {"trigger": &"hit", "conds": [{"k": "aimed"}], "effect": {"kind": "focus", "v": 0.06, "max": 5}}
-const SNAP := {"trigger": &"aim_end", "effect": {"kind": "next_shot", "secs": 1.0, "cd": 4.0}}
+const SNAP := {"trigger": &"aim_end", "effect": {"kind": "crit_window", "secs": 1.0, "cd": 4.0}}
 
 
 func test_with_no_rules_guns_are_as_before() -> void:
@@ -72,7 +72,7 @@ func test_with_no_rules_guns_are_as_before() -> void:
 	_land(pc, _pull_of(pc), [e])
 	near(pc.focus_bonus(e), 0.0)
 	_aim(pc, false)
-	check(not pc._take_next_shot(), "no sure crit")
+	check(not pc._take_window_shot(), "no sure crit")
 
 
 func test_aiming_and_aimed() -> void:
@@ -118,15 +118,18 @@ func test_the_sure_crit_runs_out_and_waits() -> void:
 	var release := func(): _aim(pc, true); _aim(pc, false)
 	release.call()
 	pc._tick_perks(1.1)
-	check(not pc._take_next_shot(), "too late")
+	check(not pc._take_window_shot(), "too late")
 	release.call()
-	check(pc._take_next_shot(), "an unused one costs no pause")
-	check(not pc._take_next_shot(), "one shot only")
+	check(pc._take_window_shot(), "an unused one costs no pause")
+	pc._tick_perks(0.8)
+	check(pc._take_window_shot(), "every shot in the window (step 540)")
+	pc._tick_perks(0.3)
+	check(not pc._take_window_shot(), "it closes")
 	release.call()
-	check(not pc._take_next_shot(), "not again so soon")
-	pc._tick_perks(4.1)
+	check(not pc._take_window_shot(), "not again so soon")
+	pc._tick_perks(3.0)   # 4.1 s after its FIRST shot, not its last
 	release.call()
-	check(pc._take_next_shot(), "after the pause")
+	check(pc._take_window_shot(), "after the pause")
 
 
 ## A round already in the air when you let go must not use the crit up.
@@ -137,7 +140,7 @@ func test_rounds_in_the_air_leave_the_sure_crit_alone() -> void:
 	var early := _pull_of(pc)
 	_aim(pc, false)
 	_land(pc, early, [e])
-	check(pc._take_next_shot(), "still ready")
+	check(pc._take_window_shot(), "still ready")
 
 
 func test_focus_builds_a_step_a_shot() -> void:
