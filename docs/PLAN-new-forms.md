@@ -140,7 +140,7 @@ every spell counts as matching, gear spells too.
 **As built (step 539),** content only; nobody is offered the form until row A4 (`SliceContent.known_evolutions()` has it, `evolutions()` doesn't):
 - **Inferno Pillar:** 5.4 x, 32% of the form's MP, 4 s cooldown, 0.65 s cast. Seven pillars rise 0.05 s apart along 9 m, 1.3 m to a side; each enemy is hit once and always Burns; a wall ends the line. Charged with a staff it is a third longer and wider.
 - **Renamed:** the Brand hub is *Fanned Embers*, because the wand has a perk called Afterglow. **Minor traits:** *Rising Smoke*, *Bitter Ash*, *Full Inkwell*.
-- **Ash Oracle:** arms ember, veil and well, capstone *Second telling*. Presets for all eight build kinds.
+- **Ash Oracle:** an arm for casting, one for reactions and kills, one for staying alive; capstone *Second telling*. Presets for all eight build kinds.
 - **Blood Ink's price shows:** the HUD reads "12 MP", "3 MP + 40 HP" or "52 HP" (`PlayerController.spell_price`).
 - **Far too strong, for row A5.** Casting and swinging with real MP, against Pyrefang's sword build (target 90-110%):
 
