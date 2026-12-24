@@ -1,5 +1,7 @@
 # Playtest 2 fix plan (owner's quick notes after Gloamfen / region 2; 2026-12-17)
 
+**Status: done (steps 189-208).** Every note is fixed.
+
 Written against `origin/main` at `e3e7b8a`. Next free step: 189 (each session claims its own through `session-sync`).
 Each prompt below is self-contained for a fresh session. More notes are coming: add them as new rows, same shape.
 
