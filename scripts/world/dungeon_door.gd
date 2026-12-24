@@ -28,6 +28,10 @@ extends Interactable
 ## Height of the title over the ground; below 0, over the frame.
 @export var title_height := -1.0
 
+## How far out from the void a title hanging inside the opening stands: past the rot and its
+## bulbs, and past the half of the letters that leans back toward the camera.
+const TITLE_OUT := 1.6
+
 ## While set, the way is shut (the Gate Siege, GDD 19): the doorway is smothered in rot and
 ## using it only says this.
 var lock_text := ""
@@ -81,7 +85,9 @@ func _build() -> void:
 	add_child(_rot)
 	set_lock(lock_text)
 	if title != "":
-		Interactable.label(self, title, Color(0.6, 0.85, 1.0), height + 1.6 if title_height < 0.0 else title_height, 56).position.z = back.z
+		var h := height + 1.6 if title_height < 0.0 else title_height
+		var out := TITLE_OUT if h < height else 0.0
+		Interactable.label(self, title, Color(0.6, 0.85, 1.0), h, 56).position.z = back.z + out
 
 
 ## The half-width of the pointed arch at a height above the ground (the kit's curve: one minus
