@@ -282,7 +282,7 @@ static func _hard_move_text(md: int) -> String:
 static func weapon_overview(c: Dictionary) -> Dictionary:
 	var cur: WeaponDef = c.w
 	var rows := []
-	for f in SliceContent.FAMILIES:
+	for f in SliceContent.families():
 		var w := SliceContent.weapon(f)
 		var extra: Array = []
 		if w.stun_chance > 0.0:
@@ -308,7 +308,7 @@ static func weapon_overview(c: Dictionary) -> Dictionary:
 static func weapon_entries(c: Dictionary) -> Array:
 	var out: Array = [weapon_overview(c)]
 	var cur: WeaponDef = c.w
-	for f in SliceContent.FAMILIES:
+	for f in SliceContent.families():
 		var w := SliceContent.weapon(f)
 		var info: Dictionary = T.FAMILY_TEXT.get(f, {})
 		var body := B.p(String(info.get("play", "")))
@@ -421,6 +421,9 @@ static func gear_entries(c: Dictionary) -> Array:
 	cb += B.h("Trigger chips") + B.table(["Chip", "Goes in", "At Alpha"], chiprows)
 	cb += B.table(["Rule", "Detail"], [
 		["Sockets", ", ".join(Enums.Rarity.values().map(func(r): return "%s %d–%d" % [Enums.RARITY_NAMES[r], Tuning.CHIP_SLOTS[r][0], Tuning.CHIP_SLOTS[r][1]]))],
+		["Special sockets", "Gear above Epsilon can drop with one special socket (%s). %s. The boost belongs to the socket: any chip you put there gets it, and caps still hold." % [
+			", ".join(Tuning.SOCKET_MOD_CHANCE.keys().map(func(gr): return "%s %s" % [Enums.GRADE_NAMES[gr], B.pct(Tuning.SOCKET_MOD_CHANCE[gr])])),
+			"; ".join(Tuning.SOCKET_MODS.keys().map(func(id): return "%s: %s" % [SocketMods.display_name(id), SocketMods.describe(id)]))]],
 		["One element chip", "A weapon holds one Element chip. It cannot go in armor."],
 		["Fusion", "At the Shardkeeper two chips become one trigger chip: %s. The grade is the lower of the two; it costs %d / %d / %d / %d shards by that grade." % ["; ".join(Tuning.CHIP_RECIPES.map(func(r): return "%s + %s → %s" % [String(r[0]).capitalize(), String(r[1]).capitalize(), "that element's crit chip" if String(r[2]).ends_with("*") else Tuning.TRIGGER_CHIPS[r[2]].name])), Tuning.CHIP_FUSE_SHARDS[0], Tuning.CHIP_FUSE_SHARDS[1], Tuning.CHIP_FUSE_SHARDS[2], Tuning.CHIP_FUSE_SHARDS[3]]],
 		["Trigger drops", "%s of chip drops are trigger chips. Weapons take the offensive ones, armor the defensive ones." % B.pct(Tuning.TRIGGER_DROP_SHARE)],
@@ -463,7 +466,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	# Weapon perks (step 154).
 	var wb := B.p("Weapons have two kinds of perk. MASTERY perks are fixed per family and unlock as your tech with that weapon type rises (%s). You pick which one is active on each weapon; a weapon has one slot, and an Epic or better drop has a %s chance of a second. A ROLLED perk comes with every weapon that drops (shop weapons have none) and shows after its name; from Hard it may be a glass perk instead, and the Forge can reroll it. Press P (pad Select) on the weapons page to choose your mastery perk." % [" / ".join(Tuning.MASTERY_TECH.map(func(t): return str(t))), B.pct(Tuning.MASTERY_SECOND_CHANCE)])
 	var wrows := []
-	for fam in SliceContent.FAMILIES:
+	for fam in SliceContent.families():
 		var tech: float = p.tech.get_tech(SliceContent.weapon(fam).type)
 		var ms := WeaponPerks.mastery(fam)
 		for i in ms.size():

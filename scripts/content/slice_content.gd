@@ -9,6 +9,8 @@ class_name SliceContent
 const HUNTER_ARMS := ["Longblade", "Twinblades", "Thin Axe", "Honed Axe", "Spear", "Rapier", "Gauntlets", "Talons",
 	"Handcannon", "Rifle", "Scattergun", "Burner"]
 const TITAN_ARMS := ["Greatblade", "Double-Head Axe", "Lance", "Warhammer", "Mace", "Flail", "Breakers", "Launcher", "Lobber"]
+## Step 529: the guns, all six. Flarelock shares them with the two above: a gun player may pick any of the three.
+const GUNNER_ARMS := ["Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner"]
 
 
 static func cindrel() -> CreatureFormDef:
@@ -74,21 +76,43 @@ static func magmaul() -> CreatureFormDef:
 	return f
 
 
-## Advanced, the guns (docs/PLAN-new-forms.md). Not in FORM_IDS or evolutions(), so nobody can become it yet: only its body
-## is final (row F3); its stats are the plan's proposal and its arms, tree and traits come with row F2.
+## Advanced, the guns (docs/PLAN-new-forms.md section 3). Its body, stats, traits and trees are done (rows F2, F3), but it is not in
+## FORM_IDS or evolutions(): nobody can become it until row F4 opens the branch (`flarelock_evolution`).
 static func flarelock() -> CreatureFormDef:
 	var f := CreatureFormDef.new()
 	f.id = &"flarelock"
 	f.display_name = "Flarelock"
 	f.stage = Enums.Stage.ADVANCED
 	f.element = Enums.Element.FIRE
-	f.base_stats = StatBlock.make(185, 85, 110, 90, 65, 90, 90)
-	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 50.0]
+	f.arms.assign(GUNNER_ARMS)
+	f.arms_name = "Gunner's arms"
+	f.base_stats = StatBlock.make(185, 85, 110, 100, 65, 90, 80)
+	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 0.0]
 	f.growth = StatBlock.make(16, 5, 4, 3, 2, 4, 2)
 	f.spells = [&"ember_bolt", &"flare_burst"]
 	f.color = Color(0.93, 0.91, 0.88)
 	f.body_radius = 0.55
 	f.body_height = 1.85
+	f.blurb = "A broad fox with chimneys of cooling slag on its shoulders. Steady and slow: it masters every kind of gun."
+	f.archetype = "Marksman"
+	f.playstyle = "High STR, the lowest HP of the three and little speed. It fights by where it stands: its tree rewards careful aim from afar, wide fiery blasts, or shots at arm's length. Every fifth shot that lands bursts in fire, whatever gun fired it."
+	return f
+
+
+## The spell form's body and proposed stats (docs/PLAN-new-forms.md section 4). Rows A1 and A2 fill in the rest and add it to FORM_IDS.
+static func ashveil() -> CreatureFormDef:
+	var f := CreatureFormDef.new()
+	f.id = &"ashveil"
+	f.display_name = "Ashveil"
+	f.stage = Enums.Stage.ADVANCED
+	f.element = Enums.Element.FIRE
+	f.base_stats = StatBlock.make(175, 120, 65, 90, 95, 115, 80)
+	f.base_stats.resistances = [0.0, 150.0, -50.0, 0.0, 75.0, 0.0]
+	f.growth = StatBlock.make(15, 8, 2, 3, 3, 5, 2)
+	f.spells = [&"ember_bolt", &"flare_burst"]
+	f.color = Color(0.93, 0.91, 0.88)
+	f.body_radius = 0.5
+	f.body_height = 1.75
 	return f
 
 
@@ -100,6 +124,7 @@ static func form(id: StringName) -> CreatureFormDef:
 		&"pyrefang": return pyrefang()
 		&"magmaul": return magmaul()
 		&"flarelock": return flarelock()
+		&"ashveil": return ashveil()
 	return cindrel()
 
 
@@ -125,6 +150,18 @@ static func evolutions() -> Array:
 		EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_TIME, 1200, &"drowned_spire"),
 	]
 	return [py, mm]
+
+
+## Step 529: Flarelock's gate. Shot and Blast tech grow at half a blade's pace on Cindrel, so it asks for half (docs/PLAN-new-forms.md,
+## "The gate, measured"). Not in evolutions() until row F4.
+static func flarelock_evolution() -> EvolutionDef:
+	var fl := EvolutionDef.new()
+	fl.from_form = &"cindrel"
+	fl.to_form = &"flarelock"
+	var tech := EvolutionRequirement.make(EvolutionRequirement.Kind.TECH_ANY, 150)
+	tech.weapon_types.assign([Enums.WeaponType.SHOT, Enums.WeaponType.BLAST])
+	fl.requirements = [EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15), tech, _mode_req(&"drowned_spire", Enums.Mode.NORMAL)]
+	return fl
 
 
 static func _mode_req(dungeon: StringName, m: Enums.Mode) -> EvolutionRequirement:
@@ -415,6 +452,18 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.combo = [1.0, 1.15, 1.8]
 			w.swing_time = 0.5
 			w.hitstop = 0.08
+		# --- Cast: a blow swung with WIS against SPI; it feeds your spells (Tuning.SPELL_ATK_SHARE_CAST). Held back (HELD_BACK).
+		"Staff":   # step 517: starting numbers; row SP5 gives it moves, a model and its hold, and tunes these
+			w.crit_chance = 0.05
+			w.crit_mult = 1.6
+			w.type = Enums.WeaponType.CAST
+			w.mythic_name = "Staff"
+			w.atk_mod = 1.2
+			w.reach = 3.2
+			w.arc_degrees = 160.0
+			w.combo = [1.0, 1.1, 1.6]
+			w.swing_time = 0.5
+			w.hitstop = 0.06
 	# Step 150 (GDD 22): every family's default status, one table in Tuning.
 	if Tuning.FAMILY_STATUS.has(family):
 		var fs: Array = Tuning.FAMILY_STATUS[family]
@@ -424,10 +473,27 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 	return w
 
 
+## The weapon families every player can get. What the game GIVES (drops, shops, caches, the Compendium) asks `families()`; what it must
+## RECOGNISE (saves, sorting, components, Fault codes) asks `known_families()`.
 const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "Lance",
 	"Double-Head Axe", "Honed Axe", "Thin Axe", "Warhammer", "Mace", "Flail",
 	"Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner",
 	"Gauntlets", "Talons", "Breakers"]
+
+## Step 517 (docs/PLAN-new-forms.md section 10): families the game knows but doesn't give out yet, until Ashveil opens (row A4 moves them into
+## FAMILIES). Starting the game with HELD_OPTION gives them out now, for the owner's playtests; what you find stays in the save without it.
+const HELD_BACK := ["Staff"]
+const HELD_OPTION := "--held-weapons"
+static var held_open: bool = HELD_OPTION in OS.get_cmdline_args() or HELD_OPTION in OS.get_cmdline_user_args()
+
+
+static func families() -> Array:
+	return known_families() if held_open else FAMILIES
+
+
+static func known_families() -> Array:
+	return FAMILIES + HELD_BACK
+
 
 ## One upgrade component per weapon family (GDD 04). A new family needs an entry here
 ## (a unit test checks every family has one).
@@ -439,6 +505,7 @@ const FAMILY_COMPONENT := {
 	"Handcannon": "Cannon Barrels", "Rifle": "Rifled Barrels", "Scattergun": "Scatter Chokes",
 	"Launcher": "Launch Tubes", "Lobber": "Lobber Mortars", "Burner": "Burner Nozzles",
 	"Gauntlets": "Knuckle Plates", "Talons": "Talon Tips", "Breakers": "Breaker Rings",
+	"Staff": "Staff Cores",
 }
 
 
@@ -1042,20 +1109,13 @@ static func make_enemy(kind: String) -> Enemy:
 
 # --- Armor (GDD 06): cores and boards, stats at Alpha ------------------------------
 
-## A "# slot:" line (step 507, docs/PLAN-armor-builds.md section 5) marks where a planned family's entry goes, right under it.
 const ARMOR_FAMILIES := [
 	"Bark Plate", "Tide Mail", "Cinder Coat", "Scout Board", "Sage Board", "Bulwark Board",
-	# slot: Storm Harness
 	"Storm Harness",
-	# slot: Gloam Shroud
 	"Gloam Shroud",
-	# slot: Bloodrust Cage
 	"Bloodrust Cage",
-	# slot: Catalyst Board
 	"Catalyst Board",
-	# slot: Siege Board
 	"Siege Board",
-	# slot: Longsight Board
 	"Longsight Board",
 ]
 ## Step 128: each family's lean (the stats its bonus affixes favour, Tuning.AFFIX_FAMILY_LEAN).
@@ -1063,17 +1123,11 @@ const ARMOR_LEAN := {
 	"Bark Plate": [Enums.Stat.HP, Enums.Stat.DEF], "Tide Mail": [Enums.Stat.MP, Enums.Stat.SPI],
 	"Cinder Coat": [Enums.Stat.STR], "Scout Board": [Enums.Stat.SPD],
 	"Sage Board": [Enums.Stat.MP, Enums.Stat.WIS], "Bulwark Board": [Enums.Stat.HP, Enums.Stat.DEF],
-	# slot: Storm Harness
 	"Storm Harness": [Enums.Stat.STR, Enums.Stat.SPD],
-	# slot: Gloam Shroud
 	"Gloam Shroud": [Enums.Stat.HP, Enums.Stat.SPI],
-	# slot: Bloodrust Cage
 	"Bloodrust Cage": [Enums.Stat.STR],
-	# slot: Catalyst Board
 	"Catalyst Board": [Enums.Stat.SPI, Enums.Stat.WIS],
-	# slot: Siege Board
 	"Siege Board": [Enums.Stat.STR, Enums.Stat.DEF],
-	# slot: Longsight Board
 	"Longsight Board": [Enums.Stat.STR, Enums.Stat.SPD],
 }
 
@@ -1104,29 +1158,23 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 		"Bulwark Board":
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(40, 0, 0, 5, 0, 0, 0)
-		# slot: Storm Harness
 		"Storm Harness":   # step 510: crits
 			a.base = StatBlock.make(0, 0, 4, 6, 10, 0, 4)
 			a.base.resistances[Enums.Element.THUNDER] = 60.0
 			a.bonus = &"crit"
-		# slot: Gloam Shroud
 		"Gloam Shroud":   # step 510: damage over time
 			a.base = StatBlock.make(25, 0, 0, 6, 12, 0, 0)
 			a.base.resistances[Enums.Element.DARK] = 60.0
-		# slot: Bloodrust Cage
 		"Bloodrust Cage":   # step 511: low HP and charged blows; no resistance at all
 			a.base = StatBlock.make(0, 0, 16, 4, 0, 0, 0)
-		# slot: Catalyst Board
 		"Catalyst Board":   # step 510: reactions
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 0, 0, 6, 4, 0)
 			a.bonus = &"status_secs"
-		# slot: Siege Board
 		"Siege Board":   # step 510: charged blows
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 6, 3, 0, 0, 0)
 			a.bonus = &"charge"
-		# slot: Longsight Board
 		"Longsight Board":   # step 511: guns
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 5, 0, 0, 0, 3)

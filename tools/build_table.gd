@@ -20,7 +20,7 @@ var _rows: Array = []
 
 
 func _initialize() -> void:
-	var forms: Array = [&"cindrel", &"pyrefang", &"magmaul"]
+	var forms: Array = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]
 	rate = 1.0 / SliceContent.weapon("Longblade").swing_time
 	for a in OS.get_cmdline_user_args():
 		for k in ["rate", "crit", "kills", "taken"]:
@@ -96,6 +96,7 @@ func _rate_of(trigger: String) -> float:
 		"disk": return 0.01
 		"stun": return 0.05
 		"shot_hit": return rate * 0.9   # step 511: one a shot
+		"aim_end": return 0.2   # step 527: letting go of Aim
 		"run": return 0.15   # step 507: between fights and packs
 		"dot_kill": return kills * 0.3
 		"reaction": return 0.2
@@ -197,6 +198,10 @@ func _score(relic: RelicDef, rule: Dictionary) -> void:
 				sus += v * ev * 100.0
 			"next_hit":   # step 507: at most one stronger blow per event; a sure crit is worth ~50% of the ones that wouldn't crit
 				off += (v + (0.5 * (1.0 - crit) if eff.get("crit", false) else 0.0)) * minf(ev, rate) / rate * 100.0
+			"next_shot":   # step 527: a sure crit, at most once a cooldown
+				off += 0.5 * (1.0 - crit) * minf(ev, 1.0 / maxf(float(eff.get("cd", 0.0)), 0.1)) / rate * 100.0
+			"focus":   # step 527: built up half the time
+				off += v * int(eff.get("max", 5)) * 0.5 * 100.0
 			"mp":
 				util = "mp %.2f%%/s" % (v * ev * 100.0)
 			"element_burst":

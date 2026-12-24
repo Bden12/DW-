@@ -38,7 +38,7 @@ static func status_theme(s: int) -> Dictionary:
 
 
 static func type_theme(t: int) -> Dictionary:
-	var fams: Array = SliceContent.FAMILIES.filter(func(f): return SliceContent.weapon(f).type == t and not WeaponPerks.pool(f).is_empty())
+	var fams: Array = SliceContent.families().filter(func(f): return SliceContent.weapon(f).type == t and not WeaponPerks.pool(f).is_empty())
 	return {"id": "type:%d" % t, "kind": "type", "name": "%s weapons" % Enums.WEAPON_TYPE_NAMES[t], "families": fams, "status": 0}
 
 
@@ -55,7 +55,7 @@ static func statuses() -> Array:
 
 
 static func weapon_families() -> Array:
-	return SliceContent.FAMILIES.map(func(f): return weapon_family_theme(f))
+	return SliceContent.families().map(func(f): return weapon_family_theme(f))
 
 
 ## The armor families `p` can find (ArmorPool; null: the first six).

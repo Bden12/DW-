@@ -143,6 +143,7 @@ func _ready() -> void:
 	later_cards = LaterCards.new()   # step 481
 	later_cards.evolutions = evolutions
 	later_cards.hushed = func(): return in_dell() or in_wager()
+	later_cards.in_camp = _in_camp
 	later_cards.setup(player, hud)
 	add_child(later_cards)
 	var away := AwayPause.new()   # step 485
@@ -2053,7 +2054,7 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 				hud.message("Bag full! (%d / %d) Sell something at camp." % [inv.gear.size(), inv.capacity], 3.0, true)
 				return false
 			var g: GearItem = item.item
-			hud.message("Picked up %s  [%d chip slots]" % [g.full_name(), g.chip_slots], 6.0)
+			hud.message("Picked up %s  [%d chip slots%s]" % [g.full_name(), g.chip_slots, SocketMods.pickup_text(g)], 6.0)
 		"chip":
 			inv.add_chip(item.item)
 			hud.message("Picked up %s" % item.name, 5.0)

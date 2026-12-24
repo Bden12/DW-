@@ -9,13 +9,13 @@ func _w(family: String, grade: Enums.Grade = Enums.Grade.ALPHA, rarity: Enums.Ra
 func test_every_family_has_its_own_component() -> void:
 	var names := {}
 	var ids := {}
-	for fam in SliceContent.FAMILIES:
+	for fam in SliceContent.known_families():
 		check(SliceContent.FAMILY_COMPONENT.has(fam), "%s has a component" % fam)
 		names[SliceContent.component_name(fam)] = true
 		ids[SliceContent.component_id(fam)] = true
-	eq(names.size(), SliceContent.FAMILIES.size(), "component names are unique")
-	eq(ids.size(), SliceContent.FAMILIES.size(), "component ids are unique")
-	eq(SliceContent.FAMILY_COMPONENT.size(), SliceContent.FAMILIES.size(), "no stray component entries")
+	eq(names.size(), SliceContent.known_families().size(), "component names are unique")
+	eq(ids.size(), SliceContent.known_families().size(), "component ids are unique")
+	eq(SliceContent.FAMILY_COMPONENT.size(), SliceContent.known_families().size(), "no stray component entries")
 	eq(SliceContent.component_name("Longblade"), "Blade Fragments")
 
 

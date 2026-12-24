@@ -62,7 +62,8 @@ const KITS := {
 }
 
 ## The weapon each evolved form carries (one of its specialty weapons), and the bonus affixes a piece gets, best first.
-const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe"}
+const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe", &"flarelock": "Handcannon"}
+static var weapon_instead := ""   # power_table.gd's weapon=<family>: every kit holds this one
 const AFFIXES := {
 	&"weapon": [["pct", Enums.Stat.STR], ["crit", 0], ["pct", Enums.Stat.SPD]],
 	&"core": [["pct", Enums.Stat.DEF], ["pct", Enums.Stat.HP], ["pct", Enums.Stat.STR]],
@@ -95,7 +96,7 @@ static func make(key: StringName, tier: StringName, line: StringName = &"pyrefan
 ## Writes a kit onto `p`: form, tech, trees bought at their real prices, gear, chips, perk, relics.
 static func equip_kit(p: PlayerProgress, k: Dictionary, form: StringName, kind: StringName, leviathan: bool) -> void:
 	p.form_id = &"cindrel"
-	var fam: String = WEAPON[form]
+	var fam: String = weapon_instead if weapon_instead != "" else WEAPON[form]
 	var wdef := SliceContent.weapon(fam, k.grade)
 	p.tech.values[wdef.type] = float(k.tech)
 	if leviathan and Goals.value(p, Goals.find(&"leviathan")) < 1:
@@ -126,6 +127,8 @@ static func equip_kit(p: PlayerProgress, k: Dictionary, form: StringName, kind: 
 	for g in [w, core, board]:
 		p.inventory.add_gear(g)
 		p.equipment.equip(g, p)
+	for a in d.armor:
+		BuildPresets.wear(p, a[0], a[1])
 	var owned := RelicDef.owned_list(SliceContent.relics(), p)
 	var fits := RelicDef.usable(owned, wdef.type)
 	p.equipment.relic = fits[0] if not fits.is_empty() else null
@@ -237,6 +240,7 @@ const FINISHED := {
 	"aether": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true},
 	"delta": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3},
 	"plus5": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3, "chip_level": 5},
+	"surge": {"grade": 6, "rarity": 4, "tech": 3000, "asc_on": true, "perfect": true, "aether": true, "chip": 3, "chip_level": 5, "socket": &"surge"},   # step 515
 }
 const FULL := {"chips": 2, "shards": 400000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}
 const FILL := {&"weapon": [&"power", &"keen", &"haste"], &"core": [&"ward", &"ward", &"ward"], &"board": [&"ward", &"ward", &"ward"]}
@@ -263,6 +267,8 @@ static func _finish(g: GearItem, slot: StringName, kit: Dictionary) -> void:
 			if g.chips[i] != null:
 				g.chips[i] = g.chips[i].at_grade(kit.chip)
 				g.chips[i].level = kit.get("chip_level", 0)
+	if kit.has("socket") and g.chip_slots > 0:   # step 515: one special socket a piece, under its first chip
+		g.socket_mods[0] = kit.socket
 	g.unique = _implicit(slot, 1)
 	if kit.get("asc_on", false):
 		g.implicit = _implicit(slot, 0)

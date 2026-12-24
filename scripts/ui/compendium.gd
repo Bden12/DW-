@@ -115,12 +115,21 @@ static func enemy_numbers(kind: String, level: int, mode: Enums.Mode, variant: E
 		"element": d.element, "role": d.role, "blow": at.strength * dmg}
 
 
+## Step 517: which of your stats your weapon's blows use, and which of the enemy's they meet: STR against DEF, WIS against SPI for a casting weapon.
+static func blow_stats(c: Dictionary, e: Dictionary) -> Dictionary:
+	var s: StatBlock = c.stats
+	if (c.w as WeaponDef).uses_wisdom():
+		return {"stat": "WIS", "value": s.wisdom, "foe": "SPI", "foe_name": "Spirit", "foe_value": e.spi}
+	return {"stat": "STR", "value": s.strength, "foe": "DEF", "foe_name": "Defense", "foe_value": e.def}
+
+
 ## Your expected weapon hit (before variance and crit) on an enemy, at multiplier `mult`.
 static func your_hit(c: Dictionary, e: Dictionary, mult: float = 1.0) -> float:
 	var w: WeaponDef = c.w
 	var elem: Array = (c.item as GearItem).hit_element()
-	return DamageCalc.physical(c.atk, (c.stats as StatBlock).strength, c.tech, mult * w.damage_scale * (1.0 + elem[1]),
-		e.def, (e.res as Array)[elem[0]] if elem[0] != Enums.Element.NEUTRAL else 0.0)
+	var b := blow_stats(c, e)
+	return DamageCalc.physical(c.atk, b.value, c.tech, mult * w.damage_scale * (1.0 + elem[1]),
+		b.foe_value, (e.res as Array)[elem[0]] if elem[0] != Enums.Element.NEUTRAL else 0.0)
 
 
 ## What one basic enemy blow does to you after your Defense.
@@ -256,6 +265,8 @@ static func stat_example(id: String, c: Dictionary) -> String:
 			lines.append("%s MP lets you cast %s %d times (%s MP each)." % [B.num(s.mp), bolt.display_name, floori(s.mp / cost), B.num(cost)])
 			lines.append("Landing weapon hits gives back about %.1f MP a second." % ((c.form as CreatureFormDef).stats_at(c.level).mp * Tuning.MP_PER_HIT_SEC))
 			lines.append("Refill: %s MP per second after %s unhurt." % ["%.1f" % (s.mp * Tuning.MP_REGEN_PER_SEC), B.secs(Tuning.MP_REGEN_DELAY)])
+		"STR" when w.uses_wisdom():
+			lines.append("Your %s hits with WIS, so your %s STR adds nothing to it." % [w.family, B.num(s.strength)])
 		"STR":
 			var without := DamageCalc.physical(c.atk, 0.0, c.tech, w.damage_scale, e.def, 0.0)
 			lines.append("(ATK %.1f + STR %s) × tech %s × Defense %s = %s per hit vs %s" % [c.atk, B.num(s.strength), B.mult(tm),
@@ -336,14 +347,15 @@ static func damage_entries(c: Dictionary) -> Array:
 	var mult := 1.0
 	var hit := your_hit(c, e, mult)
 	var vs := "a %s Lv %d" % [REF_KIND, e.level]
+	var blow := blow_stats(c, e)
 	# 1: one hit.
 	var body := B.p("Every weapon hit is the same chain of steps. Each step is a multiplier on the one before it.")
 	body += B.table(["Step", "Rule", "Your number"], [
-		["1  Base", "weapon ATK + STR", "%s + %s = %s" % [B.num(c.atk), B.num(s.strength), B.num(c.atk + s.strength)]],
+		["1  Base", "weapon ATK + %s" % blow.stat, "%s + %s = %s" % [B.num(c.atk), B.num(blow.value), B.num(c.atk + blow.value)]],
 		["2  Tech", "× (1 + tech / %d)" % int(Tuning.TECH_DIVISOR), "%s (tech %s)" % [B.mult(DamageCalc.tech_mult(c.tech)), B.num(c.tech)]],
 		["3  Move", "× combo / charge multiplier × weapon scale", "%s × %s" % [B.mult(mult), B.mult(w.damage_scale)]],
 		["4  Element chip", "× (1 + chip bonus)", B.mult(1.0 + (item.hit_element()[1] as float))],
-		["5  Defense", "× %d / (%d + enemy DEF)" % [int(Tuning.DEF_K), int(Tuning.DEF_K)], "%s (DEF %s)" % [B.mult(DamageCalc.mitigation(e.def)), B.num(e.def)]],
+		["5  %s" % blow.foe_name, "× %d / (%d + enemy %s)" % [int(Tuning.DEF_K), int(Tuning.DEF_K), blow.foe], "%s (%s %s)" % [B.mult(DamageCalc.mitigation(blow.foe_value)), blow.foe, B.num(blow.foe_value)]],
 		["6  Element", "× %d / (%d + enemy RES)" % [int(Tuning.RES_K), int(Tuning.RES_K)], B.mult(DamageCalc.elem_mult(0.0)) + " (no resistance)"],
 		["7  Variance", "× a random %s to %s" % [B.mult(Tuning.VARIANCE_MIN), B.mult(Tuning.VARIANCE_MAX)], "differs per hit"],
 		["8  Block or crit", "blocked ×%s, else crit × weapon multiplier" % B.num(Tuning.BLOCKED_DAMAGE_MULT), "crit %s × %s" % [B.pct(c.crit), B.mult(c.crit_mult)]],
@@ -351,8 +363,8 @@ static func damage_entries(c: Dictionary) -> Array:
 			B.num(Tuning.STATUSES[Enums.Status.EXPOSED].taken), B.num(Tuning.STATUSES[Enums.Status.FORTIFIED].taken)], "if active"],
 	])
 	body += B.example([
-		"(%s + %s) × %s × %s × %s = %s expected hit on %s" % [B.num(c.atk), B.num(s.strength), B.mult(DamageCalc.tech_mult(c.tech)), B.mult(mult),
-			B.mult(DamageCalc.mitigation(e.def)), B.num(hit), vs],
+		"(%s + %s) × %s × %s × %s = %s expected hit on %s" % [B.num(c.atk), B.num(blow.value), B.mult(DamageCalc.tech_mult(c.tech)), B.mult(mult),
+			B.mult(DamageCalc.mitigation(blow.foe_value)), B.num(hit), vs],
 		"Range %s to %s with variance; a crit lands for about %s." % [B.num(hit * Tuning.VARIANCE_MIN), B.num(hit * Tuning.VARIANCE_MAX), B.num(hit * c.crit_mult)],
 		"It takes %d hits to kill (%s HP)." % [ceili(e.hp / maxf(hit, 1.0)), B.num(e.hp)]])
 	body += B.note("Where each thing comes from: ATK from the weapon (grade, rarity, Prime), STR from level, armor, affixes and the trees, tech from hitting things with that weapon type, and the enemy's DEF and RES from its kind, variant, affinity and mode.")
@@ -431,13 +443,11 @@ static func element_entries(c: Dictionary) -> Array:
 	# Weapon types.
 	var rows := []
 	for t in Enums.WeaponType.values():
-		if t == Enums.WeaponType.CAST:
-			continue
 		var fams := []
-		for f in SliceContent.FAMILIES:
+		for f in SliceContent.families():
 			if SliceContent.weapon(f).type == t:
 				fams.append(f)
-		rows.append([Enums.WEAPON_TYPE_NAMES[t], ", ".join(fams) if not fams.is_empty() else "(none yet)", B.num(c.p.tech.get_tech(t))])
+		rows.append([Enums.WEAPON_TYPE_NAMES[t], ", ".join(fams) if not fams.is_empty() else "spells only", B.num(c.p.tech.get_tech(t))])
 	var body := B.p("A weapon has a type. The type decides which tech you build, what its finisher does, and what your relics work with. It is not an element: a Slash weapon is neutral until a chip changes it.")
 	body += B.table(["Type", "Families", "Your tech"], rows)
 	var tb := []

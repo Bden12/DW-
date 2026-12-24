@@ -77,6 +77,7 @@ var _prompt_box: PanelContainer
 var _prompt_row: HBoxContainer
 var _prompt_last := ""
 var _slots: Array = []      # [panel, icon, key label, name label, count label]
+var _slot_boxed := -1       # the chosen disk slot its boxes show
 var _boss_box: VBoxContainer
 var _boss_name: Label
 var _boss_bar: Bar
@@ -105,16 +106,32 @@ class Bar:
 	var value := 1.0
 	var max_value := 1.0
 	var lag := 1.0
-	var fill := SignalPalette.get_color("hp_ok")
+	var fill := SignalPalette.get_color("hp_ok"):
+		set(v):
+			if v != fill:
+				fill = v
+				queue_redraw()
 	var back := Color(0, 0, 0, 0.45)
 	var edge := Color(1, 1, 1, 0.18)
 	## Shares of the bar (step 427): `line` a mark to be above (a Knell's toll), `tail` the last part of the fill about to go (a bell-wound). 0: none.
-	var line := 0.0
-	var tail := 0.0
+	var line := 0.0:
+		set(v):
+			if v != line:
+				line = v
+				queue_redraw()
+	var tail := 0.0:
+		set(v):
+			if v != tail:
+				tail = v
+				queue_redraw()
 
 	func set_value(v: float, m: float) -> void:
-		max_value = maxf(m, 0.001)
-		value = clampf(v, 0.0, max_value)
+		var top := maxf(m, 0.001)
+		var now := clampf(v, 0.0, top)
+		if top == max_value and now == value:
+			return   # step 522: called every frame, drawn only when it moves
+		max_value = top
+		value = now
 		if value > lag:
 			lag = value
 		queue_redraw()
@@ -163,9 +180,21 @@ class Bar:
 ## Your medallion: a ring in your element's glow, a shard at its heart, your level on a badge.
 class Medallion:
 	extends Control
-	var ring := UiStyle.AQUA
-	var level := 1
-	var pulse := 0.0
+	var ring := UiStyle.AQUA:
+		set(v):
+			if v != ring:
+				ring = v
+				queue_redraw()
+	var level := 1:
+		set(v):
+			if v != level:
+				level = v
+				queue_redraw()
+	var pulse := 0.0:
+		set(v):
+			if v != pulse:
+				pulse = v
+				queue_redraw()
 
 	func _draw() -> void:
 		var c := size * 0.5
@@ -288,20 +317,21 @@ func _stack_top() -> void:
 
 func _build_vitals() -> void:
 	var plate := TextureRect.new()
+	plate.name = "VitalsShade"
 	var g := GradientTexture2D.new()
 	g.width = 256
 	g.height = 128
 	g.fill = GradientTexture2D.FILL_RADIAL
 	g.fill_from = Vector2(0, 0)
-	g.fill_to = Vector2(1, 1)
+	g.fill_to = Vector2(1, 0)   # clear by the right and bottom edges, not only at the corner: no box to see (step 518)
 	var gr := Gradient.new()
 	gr.set_color(0, Color(UiStyle.INK, 0.66))
 	gr.set_color(1, Color(UiStyle.INK, 0.0))
-	gr.add_point(0.55, Color(UiStyle.INK, 0.45))
+	gr.add_point(0.6, Color(UiStyle.INK, 0.45))
 	g.gradient = gr
 	plate.texture = g
 	plate.position = Vector2(0, 0)
-	plate.size = Vector2(640, 300)
+	plate.size = Vector2(860, 420)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(plate)
 	_medal = Medallion.new()
@@ -903,13 +933,19 @@ static func status_color(kind: int) -> Color:
 	return UiStyle.AQUA if StatusEffects.is_buff(kind) else UiStyle.danger()
 
 
+## A text colour, set only when it changes (step 522): an override, even to the same colour, makes Godot shape the text
+## and lay out the boxes round it again, and these are asked for every frame.
+static func _tint(l: Label, c: Color) -> void:
+	if l.get_theme_color("font_color") != c:
+		l.add_theme_color_override("font_color", c)
+
+
 func _update_vitals() -> void:
 	var p := player.progress
 	_medal.ring = ModelLibrary.glow_color(player.form.element)
 	_medal.level = p.level
 	var frac := float(player.hp) / maxf(player.max_hp, 1.0)
 	_medal.pulse = (0.5 + 0.5 * sin(_t * 6.0)) if frac <= 0.25 else 0.0
-	_medal.queue_redraw()
 	_name.text = player.form.display_name
 	_hp.fill = UiStyle.hp_color(frac)
 	_hp.line = float(player.get_meta(&"knell_share", 0.0))
@@ -917,7 +953,7 @@ func _update_vitals() -> void:
 	_hp.tail = wound.share() if wound != null else 0.0
 	_hp.set_value(player.hp, player.max_hp)
 	_hp_text.text = "%d / %d" % [player.hp, player.max_hp]
-	_hp_text.add_theme_color_override("font_color", UiStyle.danger().lightened(0.2) if frac <= 0.25 else UiStyle.TEXT)
+	_tint(_hp_text, UiStyle.danger().lightened(0.2) if frac <= 0.25 else UiStyle.TEXT)
 	_mp.set_value(player.caster.mp, player.caster.max_mp)
 	_mp_text.text = "%d / %d" % [player.caster.mp, player.caster.max_mp]
 	_xp.set_value(p.xp, Leveling.xp_to_next(p.level))
@@ -930,7 +966,7 @@ func _update_loadout() -> void:
 	if g:
 		_weapon_icon.set_look(GameMenus.gear_icon(g), col, g.rarity + 1)
 		_weapon.text = g.row_name()
-	_weapon.add_theme_color_override("font_color", col)
+	_tint(_weapon, col)
 	_favs.set_slots(WeaponFavourites.slots(p), g)
 	var wt := player.weapon.type
 	var tech := p.tech.get_tech(wt)
@@ -978,7 +1014,7 @@ func _update_spell(i: int) -> void:
 		return
 	var can := _can_afford(spell)
 	line.name.text = "%s  ·  %d MP" % [spell.display_name, roundi(player.caster.cost(spell))]
-	line.name.add_theme_color_override("font_color", UiStyle.TEXT if can else UiStyle.FAINT)
+	_tint(line.name, UiStyle.TEXT if can else UiStyle.FAINT)
 	line.icon.set_look("spell", UiStyle.MP if can else UiStyle.FAINT)
 
 
@@ -998,7 +1034,7 @@ func _layout_relics() -> void:
 	if first:
 		var off := not first.active_for(player.weapon)   # said in a word, not only by colour
 		_relic.text = first.display_name + ("  ·  inactive" if off else "")
-		_relic.add_theme_color_override("font_color", UiStyle.DIM if off else UiStyle.TEXT)
+		_tint(_relic, UiStyle.DIM if off else UiStyle.TEXT)
 		_relic_icon.set_look("relic", UiStyle.FAINT if off else UiStyle.GOLD)
 		_relic_icon.position.y = y
 		_relic.position.y = y + 1.0
@@ -1007,7 +1043,7 @@ func _layout_relics() -> void:
 	_relic2_icon.visible = second != null
 	if second:
 		_relic2.text = second.display_name
-		_relic2.add_theme_color_override("font_color", UiStyle.TEXT)
+		_tint(_relic2, UiStyle.TEXT)
 		_relic2_icon.set_look("relic", UiStyle.GOLD)
 		_relic2_icon.position.y = y
 		_relic2.position.y = y + 1.0
@@ -1040,32 +1076,39 @@ func _fade_names() -> void:
 		_spells[i].row.modulate.a = a if _can_afford(player.caster.spell_in(i)) else 1.0   # "can't afford it" never fades
 
 
+func _slot_box(sel: bool) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(UiStyle.INK, 0.8 if sel else 0.6)
+	st.border_color = Color(UiStyle.AQUA, 0.95) if sel else Color(1, 1, 1, 0.16)
+	st.set_border_width_all(2 if sel else 1)
+	st.set_corner_radius_all(8)
+	st.content_margin_left = 8
+	st.content_margin_right = 8
+	st.content_margin_top = 6
+	st.content_margin_bottom = 6
+	if sel:
+		st.shadow_color = Color(UiStyle.AQUA, 0.25)
+		st.shadow_size = 8
+	return st
+
+
 func _update_slots() -> void:
 	var inv := player.progress.inventory
+	var moved := player.disk_slot != _slot_boxed   # the boxes are restyled only then (step 522)
+	_slot_boxed = player.disk_slot
 	for i in _slots.size():
 		var s: Array = _slots[i]
 		var id: StringName = inv.quick_slots[i] if i < inv.quick_slots.size() else &""
 		var sel := i == player.disk_slot
 		var has := id != &"" and inv.disk_count(id) > 0
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(UiStyle.INK, 0.8 if sel else 0.6)
-		st.border_color = Color(UiStyle.AQUA, 0.95) if sel else Color(1, 1, 1, 0.16)
-		st.set_border_width_all(2 if sel else 1)
-		st.set_corner_radius_all(8)
-		st.content_margin_left = 8
-		st.content_margin_right = 8
-		st.content_margin_top = 6
-		st.content_margin_bottom = 6
-		if sel:
-			st.shadow_color = Color(UiStyle.AQUA, 0.25)
-			st.shadow_size = 8
-		(s[0] as PanelContainer).add_theme_stylebox_override("panel", st)
+		if moved:
+			(s[0] as PanelContainer).add_theme_stylebox_override("panel", _slot_box(sel))
 		(s[0] as Control).position.y = _slot_y() - (6.0 if sel else 0.0)
 		(s[1] as UiIcon).set_look("disk" if id == &"" else UiIcon.disk_kind(inv.disk_defs[id]), UiStyle.AQUA if has else UiStyle.FAINT)
 		(s[3] as Label).text = "Empty" if id == &"" else inv.disk_defs[id].display_name
-		(s[3] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.FAINT)
+		_tint(s[3], UiStyle.TEXT if has else UiStyle.FAINT)
 		(s[4] as Label).text = "" if id == &"" else "x%d" % inv.disk_count(id)
-		(s[4] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.loss())
+		_tint(s[4], UiStyle.TEXT if has else UiStyle.loss())
 		# One cooldown is shared by every disk: a sweep and the seconds left, so it never rests on colour.
 		var left := 0.0 if player.is_thrown(id) else player.disk_cooldown_left()
 		(s[5] as DiskSweep).set_left(left, player.disk_cooldown_total())

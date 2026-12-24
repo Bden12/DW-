@@ -60,6 +60,7 @@
 | Prime Imprint | Step 420: the Forge uses up a Prime weapon to make another of its type Prime, level and picks kept, for one Spire Core. GDD 06 |
 | The camp's north terrace | Step 417 (owner): the Realm Portal, Distortion Engine, Fault gate, Mode Stone, Long Wager and a new shaft into the Lantern Deep stand together on a raised terrace; you arrive there, with the stalls down the stairs. GDD 21 §2 |
 | Evolution films | Step 502 (owner): becoming Pyrefang or Magmaul plays a filmed 15 s scene with its own score (The Hunt, The Mountain) in place of the 2 s name change. Two presses skip it. GDD 21 §5 |
+| Special sockets | Step 515 (owner): Zeta and Omega gear can drop with one special chip socket: Surge (its chip 50% stronger), Spark (trigger chips 75% stronger) or Tempered (glass costs half). GDD 06 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

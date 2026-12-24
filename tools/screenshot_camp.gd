@@ -186,6 +186,26 @@ func _process(_delta: float) -> bool:
 				m.push("Equipment", func(): return GameMenus.equipment_page(m, player))
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
+			"sockets", "socketpick", "socketcard":   # step 515: a piece with a special socket: its slots, the chips for one, its card in the bag
+				var inv := p.inventory
+				inv.add_chip(ChipDef.make(ChipDef.Family.POWER, 2), 2)
+				inv.add_chip(ChipDef.make(ChipDef.Family.TRIGGER, 2, Enums.Element.NEUTRAL, &"riposte"))
+				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.OMEGA), Enums.Rarity.LEGENDARY, 4, 1.2)
+				w.socket_mods[0] = &"surge"
+				if view != "socketpick":
+					w.socket(ChipDef.make(ChipDef.Family.POWER, 2), 0)
+				w.socket(ChipDef.make(ChipDef.Family.KEEN, 2), 1)
+				inv.add_gear(w)
+				p.tech.values[Enums.WeaponType.SLASH] = 3000.0
+				player.equip_weapon(w)
+				var m: MenuScreen = arena.menu
+				GameMenus.open_bag(m, player)
+				if view == "socketcard":
+					m.push("Weapons", func(): return [GameMenus.gear_entry(player, w)])
+				else:
+					m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
+				if view == "socketpick":
+					m.push("Slot 1 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 0))
 			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "options", "loadouts":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
@@ -516,7 +536,7 @@ func _process(_delta: float) -> bool:
 				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(0.0, 0.1, 0)
 				player.rotation.y = 0.0
 				var i := 1
-				for fid in [&"pyrefang", &"magmaul", &"flarelock"]:
+				for fid in [&"pyrefang", &"magmaul", &"flarelock", &"ashveil"]:
 					var pp := PlayerProgress.new()
 					pp.player_id = i
 					pp.form_id = fid

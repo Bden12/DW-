@@ -1,6 +1,6 @@
 # Two new evolutions for Cindrel: Flarelock (guns) and Ashveil (spells)
 
-**Status: Flarelock's model is done (row F3, step 503); nothing is playable yet.** The owner approved the direction on 23 Dec 2026. Names, numbers and node lists are proposals until the owner
+**Status: both models are done (row F3, step 503; row A3, step 521); nothing is playable yet.** The owner approved the direction on 23 Dec 2026. Names, numbers and node lists are proposals until the owner
 picks them (rows F1 and A1). Facts are from the code on `main` at step 499.
 
 **24 Dec 2026 (step 508): casting gets its own weapons.** The owner added a **staff** and a **wand** to the Ashveil half: sections 9 to 11, rows SP1 to SP7.
@@ -20,28 +20,31 @@ Both are **Advanced** forms beside Pyrefang and Magmaul: Cindrel chooses one of 
 | Guns in two groups | **Shared.** Flarelock specialises in all six gun families; Pyrefang and Magmaul keep theirs, so nobody loses the x2 tech. Changes step 399's "one group each" |
 | Second form | A caster |
 | Order | Flarelock first |
+| Flarelock's kit (24 Dec 2026) | Section 3's draft, **a bit tougher and slower** to match the broad body; its weak spots stay |
+| Playtest stops (24 Dec 2026) | **None:** build straight through on this plan's defaults and our own balance tests; the owner plays both forms at the end |
 | Casting weapons (24 Dec 2026) | A **staff** and a **wand**, the staff first. Ashveil specialises in them |
 | When players get them | Built early but **held back until Ashveil opens** (row A4) |
 
 ## 3. Flarelock, the marksman
 A broad fox with chimneys of cooling slag on its shoulders and a tail like a powder keg: the owner's pick of three looks ("Cannoneer", step 503, [flarelock.md](art/creatures/flarelock.md)).
-The numbers below were written for a leaner body: row F1 decides whether its DEF goes up and its SPD down to match.
+The numbers below are the draft made sturdier for that body (owner, 24 Dec 2026): DEF 90 to 100, still under Pyrefang's, and SPD 90 to 80.
 
 | | Proposal |
 |---|---|
 | Archetype | Marksman |
-| Base HP / MP / STR / DEF / SPI / WIS / SPD | 185 / 85 / 110 / 90 / 65 / 90 / 90 (Pyrefang 200 / 80 / 95 / 105 / 65 / 70 / 105) |
+| Base HP / MP / STR / DEF / SPI / WIS / SPD | 185 / 85 / 110 / 100 / 65 / 90 / 80 (Pyrefang 200 / 80 / 95 / 105 / 65 / 70 / 105) |
 | Growth | 16 / 5 / 4 / 3 / 2 / 4 / 2 |
 | Resistances | Fire +200, Water -50 |
 | Group | "Gunner's arms": Handcannon, Rifle, Scattergun, Launcher, Lobber, Burner |
 | Spells | Ember Bolt, Flare Burst |
-| Gate | Lv 15, 300 tech in **Shot or Blast**, a Drowned Spire clear in any mode |
+| Gate | Lv 15, **150** tech in **Shot or Blast** (row F0), a Drowned Spire clear in any mode |
 | Signature trait | **Ember Load:** every 5th shot bursts in fire. Counted per shot, never per pellet |
 | Minor traits (pick 1) | **Last Cartridge:** a kill fully charges your next shot · **Soot Cloak:** a fifth of the hits you take raise a barrier worth 4% of max HP · **Marker Round:** a quarter of crits apply Exposed |
 | Ascendancy | **Pyre Marshal**, 10 nodes (row F2) |
 
-**The gate needs a check.** Cindrel's x2 tech covers blades only, so a gun player reaches 300 more slowly than a blade player. If a guns-only
-player arrives more than one Spire clear later, lower the number (row F0 measures it; step 501 also changed tech per hit).
+**The gate, measured (row F0, 24 Dec 2026).** Cindrel's x2 tech covers blades only. Time of landed hits on one enemy of the player's level until 300 tech, against a Longblade's:
+Scattergun 1.4x, Burner 1.5x, Handcannon 2.0x, Rifle 2.9x, Launcher 3.5x, Lobber 3.7x. When the blade has 300, the guns have 104 to 233. So the gate is 150, which is also the Beta grade's.
+Worked out from `TechProgress`, not played: it counts every shot as a hit and gives blasts no credit for hitting groups.
 
 **Tree: Flarelock's battery** (the usual web: 3 either/or hubs, 6 paths, 3 keystones, 34 nodes)
 
@@ -66,6 +69,11 @@ player arrives more than one Spire clear later, lower the number (row F0 measure
 | Point-blank to Sight: **Fall Back** | 30% of the hits you take make you Hastened for 3 s |
 | Sight to Point-blank: **Holdout** | 10% less damage taken from enemies within 5 m |
 
+**As built (step 529).** Differences from the tables above, all so that every gun gets the same deal: Marked Target counts shots, not pellets; Powder Keg and Ember Load go by the whole shot's damage (all of it, and half);
+Backblast pushes Elites half as far; Bank the Fire speeds up every charge for 4 s after a kill; Last Cartridge waits 6 s. **Pyre Marshal's arms:** Cold sights, Called shot, Measured fire; Dense powder, Tracer, Fire for effect;
+Marching order, New position, Point defence; capstone Rolling barrage. **For F5:** `build_table.gd` puts Snap Shot at about nothing when half the shots are aimed (its -15% eats the crits), Long Watch at +15%,
+Measured fire at +40% like Pyrefang's Apex hunter.
+
 **Rules for its content**
 - **Every hub works for all six guns.** The Burner reaches 5.5 m and the Scattergun is short too, so distance may only reward one hub.
 - **Distance bonuses say "gun hits".** Otherwise Muzzle Flash is +20% for every melee weapon.
@@ -74,7 +82,7 @@ player arrives more than one Spire clear later, lower the number (row F0 measure
 - **Voltail** (the planned Thunder starter) also specialises in Shot. Flarelock is fire, blasts and one target at a time; fast chaining shots stay Voltail's.
 
 ## 4. Ashveil, the caster
-A slight, robed-looking fire creature trailing ash (look: row A3).
+A slight fox whose mane and tail stream back as smoke: the owner's pick of three looks ("Smoulder", step 521, [ashveil.md](art/creatures/ashveil.md)).
 
 | | Proposal |
 |---|---|
@@ -126,7 +134,7 @@ The six path notables and the minor traits are picked in row A1, after the owner
 
 With no rule using them, every hook must read as today (a unit test, as in step 241).
 **Already built (step 511, for the Longsight Board):** conditions `enemy_within` / `enemy_beyond`, `gun`, `shot_first`, `shot_full_hp`; trigger `shot_hit` (first hit of a shot; `every` counts them); effect `push`;
-modifier `aim_speed`; and `PlayerController.pay_hp` for HP costs (GDD 22 "Added in step 511"). Row F1 uses them. Still to build: the `aiming` condition, blast width, the target-tied damage stack and the crit window.
+modifier `aim_speed`; and `PlayerController.pay_hp` for HP costs (GDD 22 "Added in step 511"). **Row F1 (step 527) added the rest:** `aiming`, `aimed`, `aim_end`, `blast_width`, `focus`, `next_shot` and the `TECH_ANY` gate.
 
 ## 6. Places that name the forms by hand
 A new form is missed wherever a list is typed out. Prefer `SliceContent.FORM_IDS` over a longer list.
@@ -145,22 +153,22 @@ needs no code, only a test.
 
 | Row | Work | Skill | Check | After | Status |
 |---|---|---|---|---|---|
-| F0 | **Measure:** when a guns-only Cindrel reaches 300 tech against a blade player; Cast tech at Lv 15 for a caster; gun builds on today's two forms as the baseline | `balance-pass` | report only | - | open |
-| F1 | **Owner picks** Flarelock's notables and numbers, then the **engine pieces** of section 5 (not Ashveil's) | `item-economy` | unit + `--smoke` | F0 | open |
-| F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | open |
+| F0 | **Measure:** when a guns-only Cindrel reaches 300 tech against a blade player; Cast tech at Lv 15 for a caster; gun builds on today's two forms as the baseline | `balance-pass` | report only | - | gun gate **done** (section 3); the caster's waits for the staff (SP5), the baseline for F5 |
+| F1 | **Owner picks** Flarelock's notables and numbers, then the **engine pieces** of section 5 (not Ashveil's) | `item-economy` | unit + `--smoke` | F0 | **done** (step 527) |
+| F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | **done** (step 529); the Compendium lists come with F4 |
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | open |
 | F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |
 | SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | done: step 509 |
 | SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |
 | SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | done: step 516 |
-| SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | open |
+| SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | done: step 517 |
 | SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | open |
 | SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | open |
 | SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | open |
 | A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | open |
 | A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | open |
-| A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | SP6 | open |
+| A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | - | **done** (step 521); SP5 and SP6 check their grips |
 | A4 | **Open the branch**, as F4 (four rows at the shrine), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
 | A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | open |
 
@@ -255,11 +263,17 @@ changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` pri
 - **known** families: saves, lookups, model and move sets, bag sort, Fault codes;
 - **obtainable** families: drops, the arms dealer, forge stock, build targets and the Compendium.
 
-Until A4 a launch option makes them obtainable, so the owner can play the staff after SP5. "Held back" means until that release, not per character: from A4 on any Cindrel can find a staff
+**Built (step 517):** `SliceContent.known_families()` and `families()`, with `HELD_BACK = ["Staff"]` (SP6 adds the wand). The Staff has plain starting numbers and no moves, model or sounds of its own yet.
+Its blows already use WIS against SPI and train Cast. First reading with `power_table.gd -- spells weapon=Staff`: a caster build that swings and casts does about 7,900 a second at Nightmare, against 7,025
+for Pyrefang's crit build with a Longblade.
+
+Until A4 the launch option **`--held-weapons`** (`ShardFall.exe --held-weapons`) makes them obtainable, so the owner can play the staff after SP5. What you find stays in the save without it. "Held back" means until that release, not per character: from A4 on any Cindrel can find a staff
 and train Cast toward Ashveil.
 
 ## 11. Places that skip Cast today (row SP4)
 Cast was never a weapon, so much of the code leaves it out or loops "up to Cast".
+**Done in step 517:** tech, saves and lists, the component, the archetype, the Compendium's sums and type page, `power_table.gd weapon=`. **Left for SP5:** finisher, hit sound, `MoveSets`, `ModelLibrary`,
+`CompendiumText.FAMILY_TEXT`, a caster kit that holds it (`BuildPresets`). **Left for SP7:** Prime effects, slot-1 relics, `WeaponPerks`, the Mythic name (`Implicits`), a Cast seed (`BlightSeeds.TYPES`).
 - **Tech:** `TechProgress.best_tech`, `dominant_type`, `catchup_mult`, `late_mult`. Keep `best_tech` without Cast: it is Pyrefang's and Magmaul's gate, and Ashveil's gate reads Cast itself.
   Give staff and wand **hits** the catch-up and late bonuses other weapons get; spells stay as they are.
 - **Items:** `PrimeUpgrade.effect_texts`, slot-1 relics (none for Cast), `WeaponPerks`, `Implicits`, `SliceContent.FAMILY_COMPONENT`, `Tuning.ARCHETYPE_SPD`.

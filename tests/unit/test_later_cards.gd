@@ -81,6 +81,60 @@ func test_evolve_when_one_need_is_left() -> void:
 	check(not LaterCards.nearly([only], p, StatBlock.new()), "and quiet once it can evolve: that has its own message")
 
 
+func test_chips_when_one_fits_and_none_is_worn() -> void:
+	var p := PlayerProgress.new()
+	var c := _cards(p)
+	var blade := GearItem.of_weapon(SliceContent.weapon("Longblade"), Enums.Rarity.COMMON, 1)
+	blade.set_chip_slots(1)
+	p.inventory.add_gear(blade)
+	p.equipment.equip(blade, p)
+	check(not c.due("chips"), "no chip, no card")
+	var chip := ChipDef.make(ChipDef.Family.POWER, Enums.Grade.ALPHA)
+	p.inventory.add_chip(chip)
+	check(c.due("chips"), "a chip that fits")
+	p.level = 15
+	check(c.due("chips"), "taught at any level (step 526)")
+	blade.set_chip_slots(0)
+	check(not c.due("chips"), "not without a slot for it")
+	blade.set_chip_slots(1)
+	check(not c.done("chips"), "not in yet")
+	blade.socket(p.inventory.take_chip(chip.id()), 0)
+	check(c.done("chips"), "in: done")
+	p.inventory.add_chip(chip)
+	check(not c.due("chips"), "someone who uses chips isn't told about them")
+	_free(c)
+
+
+func test_tree_in_camp_with_the_shards_for_a_node() -> void:
+	var p := PlayerProgress.new()
+	p.form_id = &"cindrel"
+	var c := _cards(p)
+	var at := {"camp": true}
+	c.in_camp = func(): return at.camp
+	var tree := PassiveTrees.for_form(&"cindrel")
+	var first: StringName = &""
+	p.shards_banked = 100000
+	for id in tree.nodes:
+		if tree.buy_blocker(p, id) == "" and (first == &"" or tree.cost(p, id) < tree.cost(p, first)):
+			first = id
+	var price := tree.cost(p, first)
+	p.shards_banked = 0
+	p.shards_carried = price - 1
+	check(not c.due("tree"), "a shard short")
+	p.shards_banked = 1
+	check(c.due("tree"), "carried and banked shards both count")
+	at.camp = false
+	check(not c.due("tree"), "it waits for camp")
+	at.camp = true
+	p.level = 15
+	check(c.due("tree"), "taught at any level")
+	check(not c.done("tree"), "nothing bought yet")
+	check(tree.buy(p, first), "a node is bought")
+	p.shards_banked = 100000
+	check(c.done("tree") and not c.due("tree"), "and that ends it")
+	_free(c)
+
+
 func test_words_are_short_with_real_buttons() -> void:
 	PlayerInput.short_name("attack", "key")
 	for id in LaterCards.TEXT:

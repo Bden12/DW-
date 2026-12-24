@@ -5,12 +5,18 @@ extends CanvasLayer
 ##   bloom   an aether bloom is near           done when one is harvested
 ##   better  a plain improvement in the bag    done when it is worn
 ##   swap    a pack beaten, one favourite      done when a second weapon is a favourite
+##   chips   a loose chip fits a worn piece,   done when a worn piece holds a chip
+##           and none holds one yet
+##   tree    in camp, no tree node yet and     done when a node is bought
+##           the shards for one
 ##   evolve  one thing short of evolving       (nothing to do at once: it just goes)
 
 const TEXT := {
 	"bloom": "Glowing crystals are aether blooms. Harvest them for shards.",
 	"better": "You found something better. Press [menu] and open Equipment.",
 	"swap": "Mark a second favourite weapon in Equipment, then [weapon_swap] swaps.",
+	"chips": "A chip fits your gear. Press [menu] and open Equipment, Socket chips.",
+	"tree": "You have shards to spend. The Shardkeeper sells passive tree nodes.",
 	"evolve": "One step from evolving. The Evolution Shrine in camp shows it.",
 }
 const EVERY := 0.5         # s between looks
@@ -18,12 +24,14 @@ const SHOW := 11.0
 const CALM := 3.0          # s since you last struck or were struck
 const GAP := 20.0          # s between two cards
 const BLOOM_NEAR := 7.0
-const NEW_UNTIL := 12      # past this level the first three have nothing to teach
+const NEW_UNTIL := 12      # past this level the NEW_ONLY cards have nothing to teach
+const NEW_ONLY := ["bloom", "better", "swap"]
 
 var card: LessonCard
 var now := ""
 var evolutions: Array = []
 var hushed := Callable()   ## -> bool: no cards now (the opening, the wager)
+var in_camp := Callable()  ## -> bool: standing in camp, where the Shardkeeper is
 var _player: PlayerController
 var _hud: Hud
 var _t := 0.0
@@ -91,7 +99,7 @@ func _end() -> void:
 ## Is this the moment for a card?
 func due(id: String) -> bool:
 	var p := _player.progress
-	if id != "evolve" and p.level > NEW_UNTIL:
+	if id in NEW_ONLY and p.level > NEW_UNTIL:
 		return false
 	match id:
 		"bloom":
@@ -104,6 +112,10 @@ func due(id: String) -> bool:
 		"swap":
 			return p.quests_done.has(Goals.FIRST_PACK) and WeaponFavourites.next(p, p.equipment.weapon) == null \
 				and p.inventory.weapons().any(func(g): return g != p.equipment.weapon and Equipment.blocker(g, p) == "")
+		"chips":
+			return chip_waits(p)
+		"tree":
+			return in_camp.is_valid() and in_camp.call() and node_waits(p)
 		"evolve":
 			return nearly(evolutions, p, _player.stats)
 	return false
@@ -115,6 +127,8 @@ func done(id: String) -> bool:
 		"bloom": return _bloom() == null and _harvested()
 		"better": return _piece != null and p.equipment.is_equipped(_piece)
 		"swap": return WeaponFavourites.next(p, p.equipment.weapon) != null
+		"chips": return chips_worn(p)
+		"tree": return has_node_bought(p)
 	return false
 
 
@@ -148,6 +162,36 @@ static func better(g: GearItem, p: PlayerProgress) -> bool:
 		worn = eq.core if g.armor.slot == ArmorDef.Slot.CORE else eq.board
 	var d: Array = GameMenus.gear_delta(g, worn).values()
 	return d.min() >= -0.5 and d.max() >= 0.5
+
+
+## Is any chip in what you wear?
+static func chips_worn(p: PlayerProgress) -> bool:
+	return p.equipment.pieces().any(func(g): return g.chip_count() > 0)
+
+
+## Nothing you wear holds a chip, and one in the bag fits a slot of it.
+static func chip_waits(p: PlayerProgress) -> bool:
+	if chips_worn(p):
+		return false
+	for id in p.inventory.chip_ids():
+		for g in p.equipment.pieces():
+			for i in g.chip_slots:
+				if g.can_socket(p.inventory.chip_defs[id], i):
+					return true
+	return false
+
+
+## Do you own a node in any form's tree?
+static func has_node_bought(p: PlayerProgress) -> bool:
+	return p.tree_nodes.values().any(func(owned): return not owned.is_empty())
+
+
+## No node yet, and the shards (carried and banked) for one in your form's tree.
+static func node_waits(p: PlayerProgress) -> bool:
+	if has_node_bought(p):
+		return false
+	var tree := PassiveTrees.for_form(p.form_id)
+	return tree != null and tree.nodes.keys().any(func(id): return tree.buy_blocker(p, id) == "")
 
 
 ## All but one of a branch's needs are met, and no branch is open yet (that has its own message).

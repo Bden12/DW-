@@ -57,7 +57,7 @@ func types_text() -> String:
 ## Slot 1: the weapon families this relic works with, for tooltips ("Double-Head Axe, Honed Axe, Thin Axe").
 func families_text() -> String:
 	var names: Array[String] = []
-	for f in SliceContent.FAMILIES:
+	for f in SliceContent.families():
 		if works_with(SliceContent.weapon(f).type):
 			names.append(f)
 	return ", ".join(names)
@@ -135,7 +135,10 @@ static func none_text(t: Enums.WeaponType) -> String:
 const SLOT2_HINT := "Opens after your first Spire Leviathan clear."
 
 
+static var _slot2_goal := {}
+
 ## Slot 2 opens with the first Spire Leviathan kill (the "leviathan" goal's counter, so old saves have it too).
 static func slot2_open(p: PlayerProgress) -> bool:
-	var g := Goals.find(&"leviathan")
-	return not g.is_empty() and Goals.is_done(p, g)
+	if _slot2_goal.is_empty():   # looked up once: Goals.find builds the whole list, and the HUD asks every frame (step 522)
+		_slot2_goal = Goals.find(&"leviathan")
+	return not _slot2_goal.is_empty() and Goals.is_done(p, _slot2_goal)

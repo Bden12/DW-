@@ -64,14 +64,14 @@ static func week_of(year: int, number: int) -> int:
 
 
 static func _form(short: String) -> String:
-	for id in [&"cindrel", &"pyrefang", &"magmaul"]:
+	for id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
 		if tag(id, 3) == short:
 			return SliceContent.form(id).display_name
 	return short
 
 
 static func _family(short: String) -> String:
-	for f in SliceContent.FAMILIES:
+	for f in SliceContent.known_families():
 		if tag(f, 4) == short:
 			return f
 	return "No weapon" if short == "NONE" else short
