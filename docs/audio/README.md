@@ -275,6 +275,20 @@ with synthesis for weight, air and magic.
 - **The sieges** (`foley.SIEGE`, step 449, in at the user's word with no listening page): a ward no longer sounds like a status landing on you, and
   fires quietly (`siege`, priority 1). `RotHeart.voice` swaps every Rotbloom sound for the Door Core's; the Rotbloom keeps its own.
   Synthesis plus the recordings in the table below; nothing new was downloaded.
+- **The finishers** (`foley.FINISH`, step 489; all ten "New is better" in round 1, alone and in a combo). Each plays with its own blow or
+  report, so it says only what the blow doesn't: the ground, the air, the round flying on. As heard (`heard_db`), the old hammer quake was one of
+  the quietest at -14.4 (nearly all sub) and the spear's needle the loudest at -5.4; now -8 and -10.5. `lean` takes most of what is under 170 Hz
+  out of the big ones, so a small speaker still plays them; `late` lets a different layer speak first each time.
+  Light debris outlasts the heavy blow ([CRI](https://blog.criware.com/?p=4957)); a ricochet whines because the bent round tumbles ([Wikipedia](https://en.wikipedia.org/wiki/Ricochet)).
+- **Your spells and the element reactions** (`foley.SPELLS`, step 491; all 22 rows "New is better" in round 1). The moment was missing before the
+  sound was: Ember Bolt, Flare Burst and Minor Mend had no cast sound at all, only a hit. A reaction plays two sounds in one instant, so they split
+  the work: `react_*` is the character, `react_burst_*` the weight. The old bursts had up to 94% of their energy under 150 Hz (conduct's was heard
+  at -22.5); the new ones have at most 28%.
+- **What puzzles share** (`foley.PUZZLES`, step 492; in at the owner's word, not yet judged by ear). Answers are notes of the music's key, D minor:
+  solved climbs, reset falls through the same notes, a wrong bell rubs a semitone, so the result is clear without looking
+  ([Berklee](https://online.berklee.edu/takenote/?p=14985), [Goulet](https://edu.maximegoulet.com/?p=1042): stingers belong in the music's key).
+  Bells use a real bell's partials ([Hibberts](https://www.hibberts.co.uk/?p=657)); the hook's throw is whip-like, as in Uncharted 4
+  ([A Sound Effect](https://www.asoundeffect.com/?p=31178)). No rust recordings were needed: stick-slip is stick-slip, so slowed bow draws do it.
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
@@ -354,9 +368,9 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `banner_break` | you break a war banner | real wood splitting, cloth ripping, splinters, the pole falling at 0.42 s |
 | `flask_smash` | a Torpor sigil or blight flask bursts where it lands | glassy crack, shards tinkling (high rings), a puff of dust |
 | `burrow_rumble` | a burrow's tell starts (the ripple runs toward its spot) | a low rumble swelling and fading, a higher partial, gravel ticking |
-| `hook_throw` / `hook_latch` | the Starhook leaves the hand / bites its star (a semitone up each link of a chain) | a climbing bright swish and a silver thread / a hard clink, the line's twang, a star's ring |
-| `mirror_notch` | a sun mirror turns a notch | a short stone grind, a click home, the glass ringing faintly |
-| `lens_hum` | each 0.8 s breath of a held Sunlens beam (higher as the thing under it fills) | a warm fifth swelling and falling, soft shimmer |
+| `hook_throw` / `hook_latch` | the Starhook leaves the hand / bites its star (a semitone up each link of a chain) | recordings: a whip of air and the cord running out / a hard clink, the line pulled taut, one clear note |
+| `mirror_notch` | a sun mirror turns a notch | recordings: a bow's draw as friction, a click home, the glass answering |
+| `lens_hum` | each 0.8 s breath of a held Sunlens beam (higher as the thing under it fills) | a warm fifth on D swelling and falling, a breath of air |
 | `glass_burn` / `veil_part` | thornglass gives way / a shadow veil parts | a sizzle, a crack, bright splinters / a rising breath, two high chimes |
 | `burrow_burst` | it bursts up (also, quieter and higher, a mimic unfolding) | a deep heave, crust tearing, a fan of soil, clods coming down |
 | `rise_crack` | a rise's tell (spines through the floor) | slabs cracking faster and harder over dragging stone, the heave at 1.0 s (`SpawnStyle.TELL`) |
@@ -407,20 +421,31 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `shock_hum` | a shock grating going dead | baked: a soft FM hum sliding down in pitch and going pure (power-down = safe) |
 | `geyser_rumble` | a geyser vent's closing ring | baked: big low Minnaert bubbles coming faster over a rising rumble, steam at the end |
 | `geyser_burst` | a geyser vent erupting | baked: the bulge rupturing ("thoom" and a hollow pop), a roaring jet falling away, the column raining back |
-| `finish_quake` | a blunt/crush finisher's ground quake | recipe: crack, falling thump, rolling mid rumble, debris grains |
-| `finish_wave` | a slash finisher's crescent wave | recipe: rising air rush and a shimmer |
-| `finish_spike` | a pierce finisher's aether spike | recipe: sharp tear and fast whistle |
-| `finish_palm` | a force finisher's pressure cone | recipe: soft whump and a gust |
-| `finish_ricochet` | each Handcannon ricochet bounce | recipe: bright ping falling in pitch |
-| `finish_pierce` | Rifle's armour-piercing 3rd shot | recipe: hard crack and thin tearing tail |
-| `finish_scatter` | Scattergun's double-load 3rd shot | recipe: two close reports and a spray |
-| `finish_cluster` | Launcher's bomblets | recipe: a roll of six small pops |
-| `finish_afterburst` | Lobber's second burst | recipe: deep hollow boom, long low tail |
-| `finish_fire` | Burner's ground-fire pulses | recipe: whoomph and crackle (pitch climbs per pulse) |
+| `finish_quake` | a blunt/crush finisher's ground quake | recordings (§1h): splitting timber pitched down to stone, a cannon's push, blocks settling, rubble |
+| `finish_wave` | a slash finisher's crescent wave | recordings (§1h): a blade's ring and swing, a rush of air opening and thinning |
+| `finish_spike` | a pierce finisher's aether spike | recordings (§1h): a crossbow's snap, a bolt passing, torn air; no whistle |
+| `finish_palm` | a force finisher's pressure cone | recordings (§1h): a body blow and cloth pitched down, a round push of air |
+| `finish_ricochet` | each Handcannon ricochet bounce | recordings (§1h): struck plate, then the bent slug tumbling away, flutter slowing |
+| `finish_pierce` | Rifle's armour-piercing 3rd shot | recordings (§1h): a rifle's crack thinned to its edge, plate giving, a long rip of air |
+| `finish_scatter` | Scattergun's double-load 3rd shot | recordings (§1h): two real shotgun reports 52 ms apart, bits of metal raining |
+| `finish_cluster` | Launcher's bomblets | recordings (§1h): six to eight separate firework cracks, near and far |
+| `finish_afterburst` | Lobber's second burst | recordings (§1h): a breath in, a cannon and flare opening wide, glass and drops |
+| `finish_fire` | Burner's ground-fire pulses | recordings (§1h): a flare breathing up, then spitting |
+| `spell_bolt` / `spell_flare` | Ember Bolt / Flare Burst let go (`PlayerController.CAST_SOUND`, step 491) | recordings (§1h): a flare catching and a swing of air / a cannon and flare opening out, spitting |
+| `spell_mend` | Minor Mend heals | a breath in, three soft notes of the music's key, glass over them |
+| `spell_guard` / `spell_quick` | Guard Up / Quickstep | recordings: a plate set in place, a humming fifth / two light passes of air, the second faster |
+| `spell_snare` / `spell_purge` / `spell_frost` | Root Snare / Purge / Frost Breath | recordings: a knock, roots cracking up one by one / water flung off, two clear notes / a cold gusting breath, ice crackling |
+| `ember_lay` / `ember_burn` | Ember Trail laid, then biting an enemy | recordings: a small flare catching / dry spitting |
+| `react_<pair>` | two elements meet on an enemy: what met, above about 300 Hz | recordings: shatter ice cracking and steam / conduct a whip crack that jumps / blight slime, then flame / sunder plate struck and torn / arc_bleed a wet cut and current / overload a rising whine, then a crack |
+| `react_burst_<pair>` | the wave it throws, 45 ms behind (overload 120 ms) | recordings: ice and a cannon, pieces falling / current running out / a long whoomp and bubbles / timber and plate, bits dropping / three slashes / a cannon and flare |
+| `valve_turn` | a valve, breaker, relay, brake or lever turned | recordings (§1h): it sticks, bows drawn and blades sheathed slowed into rusty friction, a heavy seat |
+| `plate_step` / `plate_solved` / `plate_reset` | a plate taking weight / any puzzle solved / one reset | a knock and a short grind / a bolt, then D G A D climbing / three of them falling, dull, wood lifting |
+| `slab_crack` / `vine_rot` | stone splitting / a vine wall giving up | crack, weight letting go, pieces and grit / fibres parting one by one, wet mulch |
+| `bulwark_clank` | heavy plate slamming home (bosses, robots; played down to 0.4x) | plate and shield blows, a low ring, loose bits |
 | `spore_hiss` | a spore trap stepped on | baked: a stuttering hiss through a rubbery cap gliding up, wet spits, a creak |
 | `spore_burst` | a spore trap bursting into its cloud | baked: a puffball "pmf" (1-3 caps), a dusty puff, the cloud swelling, dust settling |
 | `hush_heart` | the Hush closing on you in the Lantern Deep, faster and louder as it does (step 404) | two soft low beats, the second duller, no edge |
-| `lamp_catch` | a waylamp lit, and each lampstead lamp (step 404) | a dry tick, a gulp of air, a small warm ring from the glass |
+| `lamp_catch` | a waylamp lit, and each lampstead lamp (step 404) | recordings: a tick, a flare's gulp of air, two soft notes off the glass |
 | `glim_chirr` | the Glimmerwick setting off (step 404) | a low friendly purr of clicks through a hollow shell, rising |
 | `glim_flare` | the Glimmerwick halting: shutters thrown wide (step 404) | two shell-plates knock, a breath of air, a warm chord in the glass |
 | `deep_throw` | a glowseed or blast cap leaving your hand (step 409) | a cloth snap, a soft rising whup of air |
@@ -465,8 +490,8 @@ Verdicts: combat in two rounds, everything "New is better" after the longblade g
 | `bell_raise` | the shell closing as a Knell begins (step 427) | a hum rising out of the air, water drawn up, a glassy edge |
 | `bell_crack` | the shell or the bell piece breaking (step 427) | a splitting report, a bent buzzing note, shards on stone |
 | `bell_roll` | Tolmarrow rolling in its bell (step 427) | a grinding rumble a turn, the lip clanking round |
-| `peal_bell` | the Peal's four bells, by pitch (step 427) | a wooden knock, a clean warm note |
-| `peal_wrong` | the wrong bell of the Peal (step 427) | two bells against each other, sour and choked |
+| `peal_bell` | the Peal's four bells, by pitch (step 427) | a wooden clapper, then a hung bell's own partials (hum, prime, minor third, fifth, nominal), the high ones dying first |
+| `peal_wrong` | the wrong bell of the Peal (step 427) | two bronze bells a semitone apart, choked, plate under them |
 | `seam_break` | deepglass broken out of a seam (step 404) | a crack of rock, a bright inharmonic ring, splinters pattering |
 | `ui_move` | a menu cursor moves | baked: a fingertip on glass, more touch than note, the softest and shortest of the family (D) |
 | `ui_confirm` | a menu pick | baked: soft knock, then two glass notes rising, A to D, the second with a low octave under it |

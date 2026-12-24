@@ -2350,6 +2350,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	match s.shape:
 		SpellDef.Shape.HEAL:
+			_cast_sound(s)
 			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech) * (1.0 + progress.equipment.focus()))
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level, false, progress.mode)
@@ -2385,6 +2386,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 					spell_strike(enemy, s, boost)
 		SpellDef.Shape.PROJECTILE:
 			var dir := _aim_direction()
+			_cast_sound(s)
 			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
 				s.projectile_speed, s.range, func(t: Combatant): spell_strike(t, s, boost), s.color, false, 0.25)
 			SpellFx.cast_flash(get_parent(), shot.global_position, s.element, SpellFx.weight(s))
@@ -2393,6 +2395,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 			SpellFx.trail(shot, s.element)
 		SpellDef.Shape.BURST:
 			var center := global_position + forward() * minf(s.range, 5.0)
+			_cast_sound(s, center)
 			_show_ring_at(center, s.radius, s.color)
 			SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.6, s.element, SpellFx.weight(s))
 			SpellFx.impact(get_parent(), center + Vector3(0, 0.4, 0), s.element, SpellFx.weight(s))
@@ -2405,13 +2408,21 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 					spell_strike(enemy, s, boost)
 
 
+## Step 491: what each spell sounds like as it leaves you (the hit has its own, `SfxHits.spell_sound`).
+const CAST_SOUND := {&"ember_bolt": "spell_bolt", &"flare_burst": "spell_flare", &"minor_mend": "spell_mend",
+	&"guard_up": "spell_guard", &"quickstep": "spell_quick", &"root_snare": "spell_snare",
+	&"purge": "spell_purge", &"frost_breath": "spell_frost"}
+
+
+func _cast_sound(s: SpellDef, at: Vector3 = Vector3.INF) -> void:
+	if CAST_SOUND.has(s.id):
+		var pos := global_position if at == Vector3.INF else at
+		Sfx.play(CAST_SOUND[s.id], pos + Vector3(0, 1.0, 0), -5.0 if s.id == &"ember_bolt" else -3.0, 1.0, true)
+
+
 ## Step 155: a utility spell's cast sound and readable effect (a ring, plus a flash on the body).
 func _utility_fx(s: SpellDef, at: Vector3 = Vector3.INF) -> void:
-	var sound: String = {&"guard_up": "spell_guard", &"quickstep": "spell_quick", &"root_snare": "spell_snare",
-		&"purge": "spell_purge", &"frost_breath": "spell_frost"}.get(s.id, "")
-	var pos := global_position if at == Vector3.INF else at
-	if sound != "":
-		Sfx.play(sound, pos + Vector3(0, 1.0, 0), -3.0, 1.0, true)
+	_cast_sound(s, at)
 	if s.shape == SpellDef.Shape.CONE:
 		SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.8, s.element, 1.0)
 		SpellFx.impact(get_parent(), global_position + Vector3(0, 0.8, 0) + forward() * s.range * 0.6, s.element, 1.0)

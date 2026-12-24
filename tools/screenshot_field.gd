@@ -31,6 +31,10 @@ var out_path := "user://field.png"
 
 
 func _initialize() -> void:
+	if OS.get_environment("QUALITY") != "":   # step 485: QUALITY=0|1|2 (low, medium, high), SCALE=0.5..1
+		GraphicsQuality.use(int(OS.get_environment("QUALITY")))
+	if OS.get_environment("SCALE") != "":
+		GraphicsQuality.use_scale(float(OS.get_environment("SCALE")))
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		view = args[0]

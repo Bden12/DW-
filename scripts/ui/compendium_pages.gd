@@ -488,7 +488,7 @@ static func gear_entries(c: Dictionary) -> Array:
 		["Weapon your form specialises in", B.mult(Tuning.SPECIALTY_MULT)],
 		["Blocked hit", B.mult(Tuning.BLOCKED_TECH_MULT)],
 		["Catch-up (type below %s of your best)" % B.pct(Tuning.CATCHUP_FRACTION), B.mult(Tuning.CATCHUP_TECH_MULT)],
-		["Enemies over Lv %d, while under %d tech" % [Tuning.TECH_LATE_ENEMY_LV, int(Tuning.TECH_LATE_BELOW)], B.mult(Tuning.TECH_LATE_MULT)],
+		["Enemy level, while under %d tech" % int(Tuning.TECH_LATE_BELOW), ", ".join(Tuning.TECH_LATE_BANDS.map(func(b): return "over Lv %d: %s" % [b[0], B.mult(b[1])]))],
 		["Mode", ", ".join(range(Enums.MODE_NAMES.size()).map(func(m): return "%s %s" % [Enums.MODE_NAMES[m], B.mult(Tuning.MODE_TECH_MULT[m])]))],
 		["Enemy level vs yours", "%s per level, %s to %s" % [B.pct(Tuning.TECH_ENEMY_LV_STEP), B.mult(Tuning.TECH_ENEMY_LV_MIN), B.mult(Tuning.TECH_ENEMY_LV_MAX)]],
 		["Your level band", ", ".join(Tuning.TECH_LEVEL_BANDS.map(func(b): return "to Lv %s: %s" % [b[0] if b[0] < 999 else Tuning.LEVEL_CAP, B.mult(b[1])]))]], true)
@@ -1127,8 +1127,10 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.example(["%s Lv %d needs %d XP to the next level." % [f.display_name, c.level, Leveling.xp_to_next(c.level)]])
 			return b
 		"siege":
+			var deals := SiegeOffers.new()
 			return B.p("The gate siege is a defence fight at the field's gate: rot-touched walkers follow their lanes to the Wardheart, and you build wards on plinths to stop them, with sap you earn. Waves overlap (the next comes out a little after the last, or at once if you use the Wardheart for bonus sap), and a sap-swollen walker pays extra if it does not leak. Every second wave the Wardheart may offer deals: a boon with a drawback, one or none, until the siege ends. In the Gloamfen's Blight Siege one lane floods before a wave, burrowing columns surface mid-lane, leeches latch onto wards, and the Blightheart's tether chokes a ward until you cut its knot. In the Aetherworks' Lockdown Siege drop pods land walkers mid-lane (a purple ring warns first), a switch beside each lane raises a laser fence that holds walkers for a few seconds (it blocks you too), and the Door Core fires sweeper beams and a Reboot pulse that stands wrecks up again unless you break its relay coil. Walkers are %s faster on Hard, up to %s on Nightmare. Leftover sap becomes sapstones, which graft passives onto chips at the Forge." % [
-				B.pct(GateSiege.HARD_SPEED - 1.0), B.pct(GateSiege.NIGHTMARE_SPEED - 1.0)])
+				B.pct(GateSiege.HARD_SPEED - 1.0), B.pct(GateSiege.NIGHTMARE_SPEED - 1.0)]) \
+				+ B.table(["Wardheart deal", "You get", "It costs you"], SiegeOffers.ORDER.map(func(id): return [SiegeOffers.deal_name(id), deals.boon_text(id), deals.price_text(id)]))
 		"saving":
 			return B.p("The game saves by itself in camp and at shrines, and from Save game on the pause menu's first page. A run in progress is not saved: loading starts you in camp. A knock-out costs %s of the shards you carry (banked ones are safe) and sends you back." % B.pct(Tuning.KO_SHARD_LOSS))
 		"camp":

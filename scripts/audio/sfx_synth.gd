@@ -52,6 +52,7 @@ const SOUNDS := {
 	# Step 67: a Warden's shield turns a blow, shatters when it dies; a Mender's healing pulse.
 	"ward_block": 0.3, "ward_shatter": 0.85, "mend_pulse": 0.6,
 	# Step 155 (Builds B8): the utility spells' casts.
+	"spell_bolt": 0.35, "spell_flare": 1.2, "spell_mend": 0.6,   # step 491: these three casts were silent
 	"spell_guard": 0.6, "spell_quick": 0.45, "spell_snare": 0.7, "spell_purge": 0.6, "spell_frost": 0.7,
 	# The commander (GDD 17 C): an order's drum sting, the rally horn, a banner planted and
 	# broken, a thrown sigil or flask smashing.
@@ -247,6 +248,9 @@ static func _recipe_of(name: String) -> String:
 		"status_spark": return "status_shock"
 		"war_beat": return "war_drum"
 		"flash_blast": return "blast"
+		"spell_bolt": return "ember_lay"
+		"spell_flare": return "elem_pyre"
+		"spell_mend": return "buff_on"
 		"jaw_snap": return "hit_crush"
 		"siege_frost": return "status_chill"
 		"siege_spark": return "status_shock"

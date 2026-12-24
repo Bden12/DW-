@@ -11,6 +11,7 @@ extends SceneTree
 
 const SAVE := "user://opening_bot.save"
 const SETTINGS := "user://opening_bot.cfg"
+const LOG := "user://opening_bot.log"
 const SHOTS := [["lines", 0, 6.4], ["fall_a", 1, 0.9], ["fall_b", 1, 1.8], ["fall_c", 1, 2.45], ["land", 2, 0.45], ["rise", 2, 1.2], ["settle", 2, 2.2], ["walk", 3, 1.5]]   # name, beat, s into it
 
 var arena: Node
@@ -50,7 +51,9 @@ func _initialize() -> void:
 		mode = args[0]
 	if args.size() > 1:
 		out = args[1]
-	for f in [SAVE, SETTINGS]:
+	FirstTenLog.path = LOG
+	SaveService.erase(SAVE)   # and its backup (step 486), or the arena takes it for a damaged save and won't write
+	for f in [SETTINGS, LOG]:
 		if FileAccess.file_exists(f):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 	GameSettings.ensure_loaded()
@@ -374,6 +377,29 @@ func _hold(act: String, on: bool) -> void:
 		Input.action_release(a)
 
 
+## The watch test's notes (step 488), read back from the file: the camp is on it, then a trip out and a look at the pages.
+func _notes() -> void:
+	var n: FirstTenLog = arena.get_children().filter(func(c): return c is FirstTenLog)[0]
+	n.look()
+	arena.menu.open("New players", func(): return CompendiumPages.start_entries({}))
+	n.look()
+	n.look()
+	arena.menu.close()
+	n.look()
+	ok(n.book == 1, "the pages opened alone are noted once (%d)" % n.book)
+	var was: StringName = arena.region
+	arena.region = &"saltmere_flats"
+	n.look()
+	arena.region = was
+	var text := FileAccess.get_file_as_string(LOG)
+	ok("In camp" in text and "Through the portal" in text and text.count("=== New game") == 1, "the notes are in the file")
+	if mode in ["walk", "pad"]:
+		ok(n.checks().slice(1).all(func(c): return c[1]), "every check a file can answer passes (%s)" % [n.checks()])
+	elif mode in ["skip", "again"]:
+		ok("OPENING SKIPPED" in text and not n.checks()[1][1], "a skipped opening says so")
+	print(text)
+
+
 func _arrived(p: PlayerController) -> bool:
 	_let_go()
 	if mode in ["walk", "pad"]:
@@ -396,6 +422,7 @@ func _arrived(p: PlayerController) -> bool:
 	var back := SaveService.load_progress(SAVE)
 	ok(back != null and back.equipment.core != null and back.equipment.board != null, "the save keeps the armor")
 	ok(p.is_physics_processing() and p.visible and arena.hud.visible, "you can play on")
+	_notes()
 	print("opening %s: %d failed" % [mode, fails])
 	quit(1 if fails > 0 else 0)
 	return true

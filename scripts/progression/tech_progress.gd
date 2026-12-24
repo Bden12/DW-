@@ -59,11 +59,15 @@ func catchup_mult(type: Enums.WeaponType) -> float:
 	return Tuning.CATCHUP_TECH_MULT if values[type] < best_tech() * Tuning.CATCHUP_FRACTION else 1.0
 
 
-## Step 373: hits on enemies over TECH_LATE_ENEMY_LV give more while this weapon type is under TECH_LATE_BELOW.
+## Steps 373, 487: hits on enemies over a TECH_LATE_BANDS level give more while this weapon type is under TECH_LATE_BELOW.
 func late_mult(type: Enums.WeaponType, enemy_level: int) -> float:
-	if type == Enums.WeaponType.CAST or enemy_level <= Tuning.TECH_LATE_ENEMY_LV or values[type] >= Tuning.TECH_LATE_BELOW:
-		return 1.0
-	return Tuning.TECH_LATE_MULT
+	var mult := 1.0
+	if type == Enums.WeaponType.CAST or values[type] >= Tuning.TECH_LATE_BELOW:
+		return mult
+	for band in Tuning.TECH_LATE_BANDS:
+		if enemy_level > band[0]:
+			mult = band[1]
+	return mult
 
 
 ## Harder modes raise tech faster (Tuning.MODE_TECH_MULT).
@@ -71,11 +75,11 @@ static func mode_mult(mode: Enums.Mode) -> float:
 	return Tuning.MODE_TECH_MULT[mode]
 
 
-## Registers one hit with a weapon type. Returns the tech gained.
+## Registers one hit with a weapon type. Returns the tech gained. `late_cap` holds the TECH_LATE_BANDS bonus down (Bell Shards).
 func add_hit(type: Enums.WeaponType, is_specialty: bool, player_level: int, enemy_level: int, blocked: bool = false,
-		mode: Enums.Mode = Enums.Mode.NORMAL) -> float:
+		mode: Enums.Mode = Enums.Mode.NORMAL, late_cap: float = INF) -> float:
 	var before: float = values[type]
-	var gain := gain_per_hit(is_specialty, player_level, enemy_level, blocked, before) * catchup_mult(type) * late_mult(type, enemy_level) * mode_mult(mode)
+	var gain := gain_per_hit(is_specialty, player_level, enemy_level, blocked, before) * catchup_mult(type) * minf(late_mult(type, enemy_level), late_cap) * mode_mult(mode)
 	values[type] = minf(before + gain, Tuning.TECH_CAP)
 	return values[type] - before
 

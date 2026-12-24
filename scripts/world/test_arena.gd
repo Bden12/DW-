@@ -90,6 +90,10 @@ func _ready() -> void:
 	SfxSynth.prewarm()   # build every sound now (~0.3 s), not on the first hit
 	_build_environment()
 	var saved: PlayerProgress = SaveService.load_progress(save_path) if use_save else null
+	# Step 486: a save that is there but can't be read is never written over; the title screen offers its backup.
+	var locked := use_save and saved == null and SaveService.state(save_path) != SaveService.State.NONE
+	if locked:
+		use_save = false
 	if saved:
 		progress = saved
 		loaded_from_save = true
@@ -123,6 +127,8 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.player = player
 	add_child(hud)
+	if locked:
+		hud.message("Your save can't be read, so nothing will be saved now. Quit to title to see what can be done.", 15.0, true)
 	hud.minimap.player = player
 	hud.minimap.rig = rig
 	hud.minimap.milestone_reached.connect(_on_milestone)
@@ -138,6 +144,9 @@ func _ready() -> void:
 	later_cards.hushed = func(): return in_dell() or in_wager()
 	later_cards.setup(player, hud)
 	add_child(later_cards)
+	var away := AwayPause.new()   # step 485
+	away.held = func(): return menu.visible
+	add_child(away)
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_refresh_gate_portal()
 	var settled := progress.settle_wager()   # step 397: a wager left at a break was cashed out
@@ -474,6 +483,8 @@ func autosave() -> bool:
 	if SaveService.save(progress, save_path):
 		saves_written += 1
 		return true
+	if is_instance_valid(hud):
+		hud.message("Couldn't save. Your last save is still safe. Is the disk full?", 8.0, true)
 	return false
 
 
@@ -558,12 +569,17 @@ func _on_interact(p: PlayerController) -> void:
 			GameMenus.open_shop(menu, p, shops[i.vendor_id])
 	elif i is RealmPortal and not i.home:
 		GameMenus.open_realm_portal(menu, p, self)
-	elif i is Npc and i.display_name == "Scout Tamsin" and _tell("tamsin", i.display_name, i.model_id, func(): pass):
+	elif i is Npc and QuestLog.SCOUTS.has(i.display_name) and _tell(QuestLog.SCOUTS[i.display_name], i.display_name, i.model_id, func(): pass):
 		pass   # step 458: news first, directions after
-	elif i is Npc and i.display_name == "Scout Wren" and _tell("wren", i.display_name, i.model_id, func(): pass):
-		pass
 	else:
 		i.interact(p)
+
+
+## A step of the story that only the field can see, once.
+func _quest_done(flag: StringName) -> void:
+	if not progress.quests_done.has(flag):
+		progress.quests_done[flag] = true
+		autosave()
 
 
 ## Step 458 (QuestLog): if `who` has something new to say, they say it, then `after` runs. False = nothing new.
@@ -576,8 +592,19 @@ func _tell(who: String, title: String, model: StringName, after: Callable) -> bo
 		if paid > 0:
 			hud.message("The Shardkeeper banks %d shards for you." % paid, 6.0)
 		autosave()
-		after.call())
+		if beat.get("end", false):   # step 479: no shop on top of the last words
+			_story_told()
+		else:
+			after.call())
 	return true
+
+
+## Step 479: the story is over; the game isn't.
+func _story_told() -> void:
+	_stinger(&"cleared")
+	hud.banner("The sky is still")
+	hud.message("Your story is told. The camp, the Lantern Deep and the harder modes are here whenever you want them.", 10.0)
+	get_tree().create_timer(6.0, false).timeout.connect(func(): hud.banner(""))
 
 
 ## A glowseed or blast cap (step 409): they only wake in the Lantern Deep.
@@ -805,9 +832,12 @@ func build_field() -> void:
 		stone.refresh()
 	if field is GloamfenField:   # step 476
 		field.idol_lit.connect(func(_i, lit):
-			if lit == field.idols.size() and not progress.quests_done.has(QuestLog.IDOLS):
-				progress.quests_done[QuestLog.IDOLS] = true
-				autosave())
+			if lit == field.idols.size():
+				_quest_done(QuestLog.IDOLS))
+	elif field is AetherworksField:   # step 478
+		field.puzzles.relay_lit.connect(func(_i):
+			if field.puzzles.relays_lit() == field.puzzles.relays.size():
+				_quest_done(QuestLog.RELAYS))
 	if field.siege == null:   # a region whose siege is not built yet: its gate stays shut
 		hud.siege = null
 		field.waystone.attuned_menu = _on_attuned_stone
@@ -2190,6 +2220,10 @@ func enter_dell() -> void:
 	_frame_map()
 	opening.road_reached.connect(leave_dell)
 	opening.start(rig, player, hud, dell)
+	if use_save:   # step 488: notes for the watch test, in a file on this computer
+		var notes := FirstTenLog.new()
+		add_child(notes)
+		notes.start(self)
 
 
 ## Down the road (or skipped): the camp, with the first core and board on, and the game's first save.

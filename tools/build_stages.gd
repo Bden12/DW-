@@ -9,8 +9,8 @@ extends RefCounted
 ## LootRoller.grade_for drops one stage earlier, within the mode's top grade; shard budgets are about 64% of the
 ## income up to there (GDD 22 Economy targets), spent through the real tree prices. `est` marks rows nobody has
 ## played or measured yet: replace them with real saves. Tech is anchored on the owner's Normal playthrough: about 530 in
-## the main weapon at the Sovereign's fall, which steps 373-374's faster gain makes about 640 (Hard's expected row). Very Hard
-## and Nightmare carry that on along the tech curve: Delta (800) opens about a quarter into Hard, Epsilon (1,300) late
+## the main weapon at the Sovereign's fall, which the faster gain of steps 373-374 and 487 makes about 810 (Hard's expected row). Very Hard
+## and Nightmare carry that on along the tech curve: Delta (800) opens near the end of the Skyreach, Epsilon (1,300) late
 ## in Very Hard.
 
 const TIERS := [&"thin", &"expected", &"strong"]
@@ -48,17 +48,17 @@ const KITS := {
 		&"expected": {"grade": 2, "rarity": 2, "tech": 480, "chips": 1, "shards": 32000, "etree": 0, "asc": 1, "mw": 3, "prime": 1, "perk": true},
 		&"strong": {"grade": 2, "rarity": 3, "tech": 530, "chips": 2, "shards": 50000, "etree": 0, "asc": 2, "mw": 5, "prime": 6, "perk": true}},
 	&"hard": {
-		&"thin": {"grade": 2, "rarity": 1, "tech": 530, "chips": 0, "shards": 32000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 2, "rarity": 2, "tech": 640, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 5, "prime": 3, "perk": true},
-		&"strong": {"grade": 2, "rarity": 3, "tech": 720, "chips": 2, "shards": 80000, "etree": 0, "asc": 3, "mw": 8, "prime": 10, "perk": true}},
+		&"thin": {"grade": 2, "rarity": 1, "tech": 650, "chips": 0, "shards": 32000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 2, "rarity": 2, "tech": 810, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 5, "prime": 3, "perk": true},
+		&"strong": {"grade": 2, "rarity": 3, "tech": 840, "chips": 2, "shards": 80000, "etree": 0, "asc": 3, "mw": 8, "prime": 10, "perk": true}},
 	&"very_hard": {
-		&"thin": {"grade": 2, "rarity": 1, "tech": 830, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 3, "rarity": 2, "tech": 1040, "chips": 2, "shards": 90000, "etree": 5, "asc": 3, "mw": 5, "prime": 6, "perk": true},
-		&"strong": {"grade": 3, "rarity": 3, "tech": 1180, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
+		&"thin": {"grade": 2, "rarity": 1, "tech": 930, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 3, "rarity": 2, "tech": 1120, "chips": 2, "shards": 90000, "etree": 5, "asc": 3, "mw": 5, "prime": 6, "perk": true},
+		&"strong": {"grade": 3, "rarity": 3, "tech": 1240, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
 	&"nightmare": {
-		&"thin": {"grade": 3, "rarity": 1, "tech": 1100, "chips": 2, "shards": 90000, "etree": 0, "asc": 3, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 3, "rarity": 2, "tech": 1370, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 5, "prime": 6, "perk": true},
-		&"strong": {"grade": 4, "rarity": 4, "tech": 1580, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
+		&"thin": {"grade": 3, "rarity": 1, "tech": 1180, "chips": 2, "shards": 90000, "etree": 0, "asc": 3, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 3, "rarity": 2, "tech": 1430, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 5, "prime": 6, "perk": true},
+		&"strong": {"grade": 4, "rarity": 4, "tech": 1630, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
 }
 
 ## The weapon each evolved form carries (one of its specialty weapons), and the bonus affixes a piece gets, best first.

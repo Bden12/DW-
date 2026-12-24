@@ -34,7 +34,18 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	# Step 449: the sieges.
 	"siege_frost", "siege_spark", "siege_ember", "siege_thorn", "siege_sentinel", "choke_rot", "choke_cables",
 	"fence_up", "drop_fall", "drop_land", "core_rise", "core_tell", "core_open", "core_blast",
-	"core_lash", "core_beam", "core_reboot", "core_surge", "core_cap"]
+	"core_lash", "core_beam", "core_reboot", "core_surge", "core_cap",
+	# Step 489: the finishers.
+	"finish_quake", "finish_wave", "finish_spike", "finish_palm", "finish_ricochet", "finish_pierce", "finish_scatter",
+	"finish_cluster", "finish_afterburst", "finish_fire",
+	# Step 491: your spells, the ember trail and the element reactions.
+	"spell_bolt", "spell_flare", "spell_mend", "spell_guard", "spell_quick", "spell_snare", "spell_purge", "spell_frost",
+	"ember_lay", "ember_burn",
+	"react_shatter", "react_conduct", "react_blight", "react_sunder", "react_arc_bleed", "react_overload",
+	"react_burst_shatter", "react_burst_conduct", "react_burst_blight", "react_burst_sunder", "react_burst_arc_bleed", "react_burst_overload",
+	# Step 492: what every region's puzzles share.
+	"valve_turn", "plate_step", "plate_solved", "plate_reset", "mirror_notch", "lens_hum", "peal_bell",
+	"peal_wrong", "lamp_catch", "slab_crack", "bulwark_clank", "vine_rot", "hook_throw", "hook_latch"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:

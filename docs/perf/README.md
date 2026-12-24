@@ -386,3 +386,17 @@ of the siege (without it the counts drift by hundreds of thousands of triangles 
 | siege3 | 2,286 / 2,995k | 2,503 / 1,979k |
 
 Sieges 2 and 3 are still over the old 1.6M crowd budget. The full-sphere counts differ from the step 429 table because the lane fix lets the walkers move up.
+
+## Step 485: the Graphics quality levels (2026-12-23)
+`bench.sh vista,crowd frames=24 warmup=10 quality=<level>` in this container (llvmpipe, 1600x900), one run each. Counts only: other work ran beside it, so its
+timings mean nothing. Real frame rates per level are still to be measured (PLAN-steam S10).
+
+| Level | vista: draw calls / triangles | crowd: draw calls / triangles | What it draws |
+|---|---|---|---|
+| High (default) | 2,099 / 1,475k | 3,491 / 2,620k | The approved look: SSAO, MSAA 4x, 4096 shadow map, 4 blended shadow steps to 90 m |
+| Medium | 1,211 / 1,211k | 2,541 / 1,980k | SSAO, MSAA 2x, 2048 map, 4 steps to 70 m without blending |
+| Low | 907 / 810k | 1,590 / 1,255k | No SSAO, FXAA for MSAA, 2048 map, 2 steps to 50 m, no damp air in the Lantern Deep |
+
+- The sun's shadows are the draw calls: each step draws the casters in it again, and blending makes the steps overlap. That is why Medium saves so much for so little change in the picture.
+- Counts drift between runs with where the enemies stand, so read the gaps, not the last digits.
+- Render scale changes no counts; it saves GPU time per pixel only.

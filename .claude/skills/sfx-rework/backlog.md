@@ -3,7 +3,12 @@
 Part of the `sfx-rework` skill; `SKILL.md` says when to read this.
 
 ## What's left
-Nothing from the original backlog. Any other sound still on a GDScript recipe (no `.ogg` in `assets/audio/sfx/`) was never queued; ask the user before starting one.
+The original backlog is done. 156 later sounds are still on a GDScript recipe (no `.ogg` in `assets/audio/sfx/`); they go in small
+batches, most heard first, straight into the game (owner's word, 23 Dec 2026). Keep `buff_on` and `elem_*` (judged good as they are). Order: Gloamfen's toads and leeches, the bells and moons, then each boss's own.
+
+Done in step 492: what puzzles share (`foley.PUZZLES`), not yet judged by ear.
+Done in step 491: your spells, the ember trail and the reactions (`foley.SPELLS`), all passed in round 1; three casts had been silent.
+Done in step 489: the finishers (`foley.FINISH`), all ten passed in round 1.
 
 Done in step 449: the sieges (`foley.SIEGE`: wards, chokes, fence, drop pods, Door Core), also not yet judged by ear. The Rotbloom's `rot_*`, `heart_*`, `sac_pop` and the shared `plinth_*`, `cache_grow` keep their recipes.
 Done in step 412: emergence, props, on-death and the per-type blows (`foley.EMERGE`), plus `break_metal`, `break_flesh`, `break_stone`. In at the user's word with no listening page, so not yet judged by ear.

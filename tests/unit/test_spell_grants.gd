@@ -151,3 +151,18 @@ func test_drops_never_in_shops_and_sage_rolls() -> void:
 
 func test_item_page_shows_the_spell() -> void:
 	check("Guard Up" in _board(&"guard_up").describe(), "the item page names the granted spell")
+
+
+## Step 491: Ember Bolt, Flare Burst and Minor Mend were silent to cast.
+func test_every_spell_is_heard_when_it_leaves_you() -> void:
+	var world := Node3D.new()   # shots and flashes are added beside the player: freed with it
+	_root().add_child(world)
+	var pc := _player()
+	pc.reparent(world)
+	for id in [&"ember_bolt", &"flare_burst", &"minor_mend"] + SliceContent.UTILITY_SPELLS:
+		var sound: String = PlayerController.CAST_SOUND.get(id, "")
+		check(SfxSynth.SOUNDS.has(sound), "%s has a cast sound" % id)
+		var before: int = Sfx.played.get(sound, 0)
+		pc._release_spell(SliceContent.spell(id))
+		eq(int(Sfx.played.get(sound, 0)), before + 1, "%s plays it once as it is let go" % id)
+	world.free()

@@ -43,6 +43,10 @@ var _capture := ""          # "action|kind" while a Controls row waits for its n
 var _capture_age := 0.0
 ## SaveService.summary() of the save (empty = no save).
 var summary: Dictionary = {}
+## Step 486: a damaged save offers its backup (`backup`, as `summary`; `restore` puts it back), one from a newer game is left alone.
+var save_state := SaveService.State.NONE
+var backup: Dictionary = {}
+var restore := Callable()
 ## True when the last input came from a gamepad (the hints show pad buttons).
 var pad: bool:
 	get: return PlayerInput.using_pad()
@@ -136,7 +140,7 @@ func _ready() -> void:
 	_hints.position = Vector2(800, 838)
 	_hints.size = Vector2(704, 36)
 	_root.add_child(_hints)
-	_version = _label(_root, "VERTICAL SLICE  ·  GODOT 4.3", 14, Color(DIM, 0.55), _font_small)
+	_version = _label(_root, "VERSION %s" % ProjectSettings.get_setting("application/config/version", "?"), 14, Color(DIM, 0.55), _font_small)
 	_version.position = Vector2(MENU_X, 846)
 	_fade = ColorRect.new()
 	_fade.color = Color(0.01, 0.015, 0.025)
@@ -471,24 +475,36 @@ func _back_to_attract() -> void:
 
 # --- Pages ------------------------------------------------------------------------------------
 
-## The main menu's entries, in order (Continue only with a save, and then it comes first).
-static func main_ids(has_save: bool) -> Array:
-	return (["continue"] if has_save else []) + ["new", "options", "compendium", "credits", "quit"]
+## The main menu's entries, in order (Continue only with a save, and then it comes first; a damaged save's backup or a newer
+## game's save stands in its place).
+static func main_ids(has_save: bool, instead := "") -> Array:
+	return (["continue"] if has_save else ([instead] if instead != "" else [])) + ["new", "options", "compendium", "credits", "quit"]
 
 
 func _main_page() -> Array:
 	var has_save := not summary.is_empty()
 	var out := []
-	for id in main_ids(has_save):
+	var broken := save_state == SaveService.State.BROKEN
+	var newer := save_state == SaveService.State.NEWER
+	var asks := has_save or newer or not backup.is_empty()   # a new game would erase something
+	for id in main_ids(has_save, "newer" if newer else ("restore" if not backup.is_empty() else "")):
 		match id:
+			"restore":
+				var row := {"id": id, "text": "Restore Backup", "desc": ""}
+				row.action = func(): _restore_backup(row)
+				out.append(row)
+			"newer":
+				out.append({"id": id, "text": "Update Needed", "card_head": "SAVE FROM A NEWER VERSION",
+					"desc": "This save was made by a newer version of the game. Update the game to go on with it. Your save has not been changed.",
+					"action": func(): Sfx.ui("ui_back")})
 			"continue":
 				out.append({"id": id, "text": "Continue", "action": func(): _choose(continue_chosen)})
 			"new":
 				out.append({"id": id, "text": "New Game",
-					"desc": "Begin again as a young Cindrel at the Frontier Camp." if has_save
-						else "Wake as a young Cindrel at the Frontier Camp, cross Saltmere Flats and find what waits in the Drowned Spire.",
+					"desc": "Begin again as a young Cindrel at the Frontier Camp." if asks
+						else "Your save is damaged and has no backup. Starting over keeps the damaged file beside the new save." if broken else "Wake as a young Cindrel at the Frontier Camp, cross Saltmere Flats and find what waits in the Drowned Spire.",
 					"action": func():
-						if has_save:
+						if asks:
 							_open_page({"id": "confirm", "heading": "START A NEW GAME?", "build": _confirm_page, "danger": true})
 						else:
 							_choose(new_game_chosen)})
@@ -520,11 +536,21 @@ func _open_compendium() -> void:
 	Compendium.open_alone(_compendium, Compendium.progress_for_title())
 
 
+func _restore_backup(row: Dictionary) -> void:
+	if restore.is_valid() and restore.call():
+		_choose(continue_chosen)
+		return
+	Sfx.ui("ui_back")
+	row.failed = true
+	_update_card()
+
+
 func _confirm_page() -> Array:
-	var who := "%s, Lv %d" % [_form_name(summary.get("form", &"cindrel")), summary.get("level", 1)]
-	var warn := "Your save (%s) will be erased. This can't be undone." % who
+	var s := summary if not summary.is_empty() else backup
+	var who := " (%s, Lv %d)" % [_form_name(s.form), s.level] if not s.is_empty() else ""
+	var warn := "Your %s%s will be erased. This can't be undone." % ["save" if backup.is_empty() else "backup", who]
 	return [
-		{"text": "Keep my save", "desc": warn, "card_head": "WARNING", "action": func(): _back()},
+		{"text": "Keep my save" if backup.is_empty() else "Keep my backup", "desc": warn, "card_head": "WARNING", "action": func(): _back()},
 		{"text": "Erase and start over", "desc": warn, "card_head": "WARNING", "danger": true, "action": func(): _choose(new_game_chosen)},
 	]
 
@@ -796,9 +822,15 @@ func _update_card(delay: float = 0.0) -> void:
 	var e: Dictionary = _rows[_focus].entry
 	var danger: bool = e.get("danger", false) or _stack[-1].get("danger", false)
 	(_card.get_theme_stylebox("panel") as StyleBoxFlat).border_color = Color(UiStyle.danger() if danger else AQUA, 0.9)
-	if e.get("id", "") == "continue":
-		var lines := card_lines(summary, Time.get_unix_time_from_system())
-		_label(_card_box, "CONTINUE YOUR JOURNEY", 15, AQUA, _font(0.3, 4))
+	if e.get("id", "") in ["continue", "restore"]:
+		var from_backup: bool = e.id == "restore"
+		var lines := card_lines(backup if from_backup else summary, Time.get_unix_time_from_system())
+		_label(_card_box, "YOUR SAVE IS DAMAGED" if from_backup else "CONTINUE YOUR JOURNEY", 15, AQUA, _font(0.3, 4))
+		if from_backup:
+			var why := _label(_card_box, "The backup couldn't be put back. Is the disk full?" if e.get("failed", false)
+				else "Go on from this backup, the save before it:", 18, Color(0.9, 0.93, 0.97), _font_small)
+			why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			why.custom_minimum_size = Vector2(CARD_RECT.size.x - 48, 0)
 		var name_l := _label(_card_box, lines[0], 38, Color(1, 0.97, 0.9), _font(0.5, 2))
 		name_l.add_theme_constant_override("line_spacing", -6)
 		_label(_card_box, lines[1], 19, DIM, _font_small)

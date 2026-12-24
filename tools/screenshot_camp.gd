@@ -251,6 +251,10 @@ func _process(_delta: float) -> bool:
 					inv.add_material(SliceContent.component_id("Greatblade"), 2)
 					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena))
 					m.push(dg.full_name(), func(): return GameMenus._bag_item_page(m, player, dg, arena))
+			"away":   # step 485: the pause when the window or the pad goes away
+				for c in arena.get_children():
+					if c is AwayPause:
+						c.away("pad")
 			"hurt":
 				player.global_position = Vector3(0, 0.1, 212.0)
 				var b: Enemy = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.ELITE)
@@ -326,6 +330,10 @@ func _process(_delta: float) -> bool:
 				arena.menu.push("Coats", func(): return GameMenus.coats_page(arena.menu, player, p))
 			"talk":   # step 458
 				arena._tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], func(): pass)
+			"talk3":   # step 478: the longest page anyone says
+				p.record_clear(QuestLog.CRUCIBLE, 1000.0, Enums.Mode.NORMAL)
+				arena._tell("keeper", "Shardkeeper", Vendor.KEEPERS[&"shardkeeper"], func(): pass)
+				arena.menu._entries[0].action.call()
 			"quests", "quests2":
 				p.quests_done[QuestLog.KEEPER] = true
 				p.quests_done[QuestLog.GATE] = true

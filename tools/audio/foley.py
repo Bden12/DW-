@@ -171,6 +171,20 @@ SIEGE = ["siege_frost", "siege_spark", "siege_ember", "siege_thorn", "siege_sent
          "drop_fall", "drop_land", "core_rise", "core_tell", "core_open", "core_blast", "core_lash", "core_beam", "core_reboot",
          "core_surge", "core_cap"]
 PILOT += SIEGE
+# The finishers (step 489): a combo's last blow and a gun's third shot were still pure synthesis on top of recorded blows.
+# Each plays WITH its blow or report, so it says only what the blow doesn't: the ground, the air, the round flying on.
+FINISH = ["finish_quake", "finish_wave", "finish_spike", "finish_palm", "finish_ricochet", "finish_pierce", "finish_scatter",
+          "finish_cluster", "finish_afterburst", "finish_fire"]
+PILOT += FINISH
+# Your spells and the element reactions (step 491). spell_bolt, spell_flare and spell_mend are new: those casts were silent.
+SPELLS = ["spell_bolt", "spell_flare", "spell_mend", "spell_guard", "spell_quick", "spell_snare", "spell_purge", "spell_frost", "ember_lay", "ember_burn"]
+PAIRS = ["shatter", "conduct", "blight", "sunder", "arc_bleed", "overload"]
+SPELLS += ["react_" + p for p in PAIRS] + ["react_burst_" + p for p in PAIRS]
+PILOT += SPELLS
+# What every region's puzzles share (step 492).
+PUZZLES = ["valve_turn", "plate_step", "plate_solved", "plate_reset", "mirror_notch", "lens_hum", "peal_bell", "peal_wrong", "lamp_catch",
+           "slab_crack", "bulwark_clank", "vine_rot", "hook_throw", "hook_latch"]
+PILOT += PUZZLES
 WAITING = ()
 
 
@@ -206,6 +220,15 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "choke_rot": -9.5, "choke_cables": -9.5, "fence_up": -10.0, "drop_fall": -9.5, "drop_land": -8.0,
          "core_rise": -9.0, "core_tell": -9.5, "core_open": -9.0, "core_blast": -9.0, "core_lash": -9.5, "core_beam": -9.0,
          "core_reboot": -9.5, "core_surge": -8.5, "core_cap": -9.0,
+         # Step 489: the old quake was the quietest of the ten to the ear (-14.4, nearly all sub) and the needle the loudest (-5.4).
+         "finish_quake": -8.0, "finish_afterburst": -8.5, "finish_scatter": -9.5, "finish_palm": -9.5, "finish_wave": -10.0,
+         "finish_pierce": -10.5, "finish_spike": -10.5, "finish_cluster": -10.5, "finish_ricochet": -11.0, "finish_fire": -10.5,
+         "spell_bolt": -11.5, "spell_flare": -9.5, "spell_mend": -13.0, "spell_guard": -11.0, "spell_quick": -12.0, "spell_snare": -10.5,
+         "spell_purge": -12.0, "spell_frost": -11.0, "ember_lay": -13.0, "ember_burn": -13.0,
+         **{"react_" + p: -10.5 for p in PAIRS}, **{"react_burst_" + p: -9.5 for p in PAIRS}, "react_burst_overload": -8.5,
+         "valve_turn": -12.5, "plate_step": -13.0, "plate_solved": -10.5, "plate_reset": -11.5, "mirror_notch": -13.0, "lens_hum": -12.5,
+         "peal_bell": -12.0, "peal_wrong": -11.0, "lamp_catch": -13.0, "slab_crack": -10.5, "bulwark_clank": -10.0, "vine_rot": -12.5,
+         "hook_throw": -11.0, "hook_latch": -10.5,
          "whoosh": -12.0, "whoosh_heavy": -12.0,
          "swing_greatblade": -13.0, "swing_breakers": -13.5, "swing_lance": -13.5, "swing_flail": -13.5, "swing_warhammer": -13.0}   # other swings: -14.5
 
@@ -214,7 +237,7 @@ def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
     j = F.jit(rng)
-    add, n = F.add, int((2.2 if name in SIGNALS + EMERGE + SIEGE else 1.2) * SR)
+    add, n = F.add, int((4.0 if name == "peal_bell" else 2.2 if name in PUZZLES + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
     o = np.zeros(n)
 
     def lay(ev, gain, at=0.0, **k):
@@ -227,6 +250,12 @@ def combat(F, rng, name, variant):
         return signals(F, rng, name, o, j, add, lay)
     if name in SIEGE:
         return siege(F, rng, name, o, j, add, lay)
+    if name in PUZZLES:
+        return puzzle(F, rng, name, o, j, add, lay)
+    if name in SPELLS:
+        return spell(F, rng, name, o, j, add, lay)
+    if name in FINISH:
+        return finisher(F, rng, name, o, j, add, lay)
     if name in EMERGE:
         return emerge(F, rng, name, o, j, add, lay)
     if name in STRIKES:
@@ -986,6 +1015,430 @@ def siege(F, rng, name, o, j, add, lay):
     if name not in ("drop_fall", "core_rise", "core_reboot"):     # these build to their end
         o = o * np.clip(np.linspace(4.0, 0, m), 0, 1)
     return glue(snap(o) if snappy else o, drive)
+
+
+def spell(F, rng, name, o, j, add, lay):
+    """Your spells leaving you, the fire you leave behind, and two elements meeting on an enemy (step 491). A reaction plays two
+    sounds in the same instant: react_* is what met (its character, above 300 Hz), react_burst_* the wave it throws, 45 ms behind."""
+    n = len(o)
+    punches = lambda **k: pool("punches/", **k)
+    pink = lambda m: F.pink(rng, m)
+    lean = lambda x, g: x - g * F.lp(x, 170, 2)
+    late = lambda ms=9: rng.uniform(0, ms / 1000)
+    fade = lambda x: x * np.clip(np.linspace(2.5, 0, n), 0, 1)
+    spit = lambda count, t0, t1, g, p=0.8, hp=800: [lay(pool("fw_02", "fw_loop", cen=(1000, 9000), dur=(0.02, 0.4)), g * rng.uniform(0.5, 1),
+                                                        rng.uniform(t0, t1), pitch=j(p, 0.25), hp=hp, tau=0.012, length=0.05) for _ in range(count)]
+
+    def rush(length, f0, f1, tau, at=0.0, g=0.7, q=1.0, attack=0.01, kind="band"):
+        m = int(length * SR)
+        add(o, F.norm(F.svf(pink(m), f1 + (f0 - f1) * np.exp(-F.tt(m) / (length * 0.35)), q, kind) * F.env(m, attack, tau)), at, g)
+
+    def bell_note(f, at, g, tau=0.22, attack=0.004):
+        add(o, F.glass(rng, n, f * rng.uniform(0.997, 1.003), tau, 0.5, attack), at, g)
+
+    b = 0.045 if name.startswith("react_burst") else 0.0
+    if name == "spell_bolt":
+        # Ember Bolt let go: fire catching in the palm, thrown. Short: it is heard every second.
+        lay(pool("flare/"), 0.9, late(8), pitch=j(1.15, 0.12), hp=350, length=0.35, tau=0.075)
+        lay(pool("Dagger Swing", "Axe Swing"), 0.55, late(8), pitch=j(1.0, 0.1), hp=300, length=0.25, tau=0.08)
+        rush(0.4, 900, 3200, 0.08, late(6), 0.7, 0.9, j(0.008, 0.4))
+        add(o, F.thump(n, j(240), j(120), 0.05, 0.012, 1.9), 0.0, 0.25)
+        spit(3, 0.05, 0.25, 0.25)
+    elif name == "spell_flare":
+        # Flare Burst: a sheet of fire thrown up out of the ground.
+        lay(pool("bang_07", "bang_08", "bang_10", "cannon_02"), 0.8, late(7), pitch=0.82, hp=110, length=0.6, tau=0.12)
+        lay(pool("flare/"), 1.0, 0.01, pitch=j(0.72, 0.1), hp=180, length=0.8, tau=0.24)
+        rush(0.9, 2600, 420, 0.2, 0.0, 0.8, 0.8, 0.012, "low")
+        spit(7, 0.12, 0.8, 0.35, 0.7)
+        return glue(peak_mid(lean(fade(o), 0.6), 450, 4.0), 1.8)
+    elif name == "spell_mend":
+        # Minor Mend: warmth, not a jingle. A breath in, two soft notes of the music's key, a last glint.
+        rush(0.9, 500, 1500, 0.28, 0.0, 0.35, 0.8, 0.12)
+        for i, (f, g) in enumerate(((587.33, 0.75), (880.0, 0.55), (1174.66, 0.25))):
+            add(o, F.tone(n, [(0, f), (1.0, f)], (1, 0.22, 0.06)) * F.env(n, 0.06, 0.34), 0.07 * i * j(1.0, 0.2), g * 0.5)
+            bell_note(f * 2, 0.05 + 0.09 * i, 0.12, 0.3, 0.012)
+        return glue(fade(o), 1.15)
+    elif name == "spell_guard":
+        # Guard Up: a plate set in place round you, humming a fifth as it settles.
+        lay(pool("shield_blocks/"), 0.8, late(10), pitch=0.72, hp=170, tau=0.1)
+        lay(pool("metal_close", "metal_slam", "lock_open", top=16), 0.4, 0.02 + late(20), pitch=0.8, hp=300, length=0.25, tau=0.07)
+        for f, at, g in ((293.66, 0.03, 0.5), (440.0, 0.07, 0.4)):
+            add(o, F.tone(n, [(0, f), (1.0, f)], (1, 0.3, 0.12, 0.05)) * F.env(n, 0.03, 0.2), at, g * 0.7)
+        bell_note(1174.66, 0.09, 0.14)
+    elif name == "spell_quick":
+        # Quickstep: two light passes of air, the second faster, cloth snapping.
+        for i in range(2):
+            lay(pool("Dagger Swing", "Seax Swing", "Spear Swing"), 0.8 + 0.2 * i, i * j(0.09, 0.15) + late(5), pitch=1.15 + 0.35 * i, hp=450, length=0.22, tau=0.07)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.25, j(0.1, 0.1), pitch=1.6, hp=900, tau=0.03)
+        rush(0.45, 800, 4200, 0.1, 0.02, 0.6, 1.1, 0.03)
+        bell_note(1760.0, 0.1, 0.12, 0.14)
+    elif name == "spell_snare":
+        # Root Snare: the ground knocked, then roots cracking up and lacing tight, one after another.
+        lay(pool("wood_slam", "wood_hammer", "wood_hit_08"), 0.8, late(7), pitch=0.62, hp=110, tau=0.09)
+        t = 0.05
+        for i in range(int(rng.integers(5, 8))):
+            lay(pool("wood_cracking", "wood_breaking", "wood_squeak", top=16), rng.uniform(0.35, 0.8), t, pitch=j(0.62 + 0.06 * i, 0.12), hp=220, length=0.2, tau=0.06)
+            t += rng.uniform(0.035, 0.1)
+        add(o, F.particles(rng, n, 0.02, 0.5, 40, 400, 2600, 0.001, 0.004, front=1.4), 0.0, 0.35)
+        lay(pool("Crossbow Set Nut", "wood_close", top=16), 0.4, t, pitch=0.8, hp=250, tau=0.05)
+    elif name == "spell_purge":
+        # Purge: something washed off you: a sheet of water flung away, two clear notes left behind.
+        lay(pool("wet_squish/", "wet_towel/", dur=(0.05, 1), top=14), 0.35, late(8), pitch=1.3, hp=700, length=0.25, tau=0.07)
+        rush(0.6, 5200, 900, 0.16, 0.0, 0.7, 0.9, 0.012)
+        bell_note(1760.0, 0.05, 0.4, 0.25)
+        bell_note(1174.66, 0.15 * j(1.0, 0.1), 0.4, 0.35)
+        add(o, F.droplets(rng, n, 0.12, 0.4, 8), 0.0, 0.2)
+        return glue(fade(o), 1.2)
+    elif name == "spell_frost":
+        # Frost Breath: a long cold breath, and the air in it freezing: crackles, then a creak of ice.
+        m = int(0.8 * SR)
+        gust = 1 + 0.4 * F.norm(F.lp(F.white(rng, m), 18, 1))
+        add(o, F.norm((F.svf(pink(m), 2600, 0.8) + 0.5 * F.svf(pink(m), 900, 0.8)) * gust * F.env(m, j(0.04, 0.3), 0.2)), 0.0, 1.0)
+        for i in range(int(rng.integers(5, 8))):
+            lay(pool("ice_shatter/"), rng.uniform(0.15, 0.4), rng.uniform(0.04, 0.5), pitch=j(1.1, 0.25), hp=1200, length=0.12, tau=0.035)
+        lay(pool("ice_shatter/"), 0.35, j(0.4, 0.15), pitch=0.5, hp=300, lp=4000, length=0.35, tau=0.1)
+    elif name == "ember_lay":
+        # A footprint catching: small, soft, soon gone (one every third of a second).
+        lay(pool("flare/"), 0.8, late(8), pitch=j(1.0, 0.18), hp=260, length=0.3, tau=0.06)
+        rush(0.35, 1500, 380, 0.07, 0.0, 0.6, 0.8, j(0.015, 0.4), "low")
+        spit(3, 0.04, 0.28, 0.35)
+    elif name == "ember_burn":
+        # That fire biting someone: a dry spit, no weight.
+        spit(7, 0.0, 0.22, 0.9, 0.95, 900)
+        lay(pool("flare/"), 0.35, pitch=1.5, hp=900, length=0.15, tau=0.04)
+    elif name == "react_shatter":
+        # Fire meets ice: it cracks right through and flashes to steam.
+        lay(pool("ice_shatter/"), 1.0, late(5), pitch=j(0.95, 0.08), hp=500, length=0.6, tau=0.13)
+        lay(pool("wood_cracking", top=12), 0.5, late(6), pitch=1.1, hp=700, tau=0.035)
+        rush(0.6, 6500, 2600, 0.15, 0.03, 0.45, 0.7, 0.03)
+    elif name == "react_burst_shatter":
+        lay(pool("ice_shatter/"), 0.9, b, pitch=0.5, hp=200, lp=6000, length=0.9, tau=0.2)
+        lay(pool("cannon_02", "bang_10", "bang_08"), 0.8, b, pitch=0.8, hp=100, length=0.5, tau=0.1)
+        for i in range(int(rng.integers(4, 7))):
+            lay(pool("ice_shatter/"), rng.uniform(0.12, 0.3), b + rng.uniform(0.12, 0.6), pitch=j(1.3, 0.2), hp=1500, length=0.12, tau=0.04)
+        return glue(peak_mid(lean(fade(o), 0.7), 420, 4.0), 1.9)
+    elif name == "react_conduct":
+        # Current finding wet ice: a whip crack that jumps, and jumps again.
+        lay(pool("shot_01", "shot_02", "shot_03"), 0.9, late(5), pitch=1.2, hp=500, length=0.2, tau=0.035)
+        for k in range(3):
+            at = 0.02 + k * j(0.085, 0.12)
+            add(o, F.zing(rng, int(0.25 * SR), j(3000 + 500 * k), j(420), 0.05, 0.05), at, 0.6 - 0.1 * k)
+            spit(2, at, at + 0.05, 0.6, 1.3, 1200)
+    elif name == "react_burst_conduct":
+        lay(pool("shot_01", "shot_02", "shot_03"), 1.0, b, pitch=0.7, hp=180, length=0.6, tau=0.1)
+        lay(pool("bang_07", "bang_02", "cannon_02"), 0.45, b, pitch=0.9, hp=140, length=0.5, tau=0.08)
+        for k in range(int(rng.integers(4, 7))):      # the current running out through the wet, further each time
+            at = b + 0.05 + 0.08 * k * j(1.0, 0.2)
+            add(o, F.zing(rng, int(0.2 * SR), j(4200 - 350 * k), j(500), 0.04, 0.04), at, 0.5 - 0.05 * k)
+            spit(2, at, at + 0.06, 0.5, 1.2, 1200)
+        return glue(peak_mid(lean(fade(o), 0.6), 700, 4.0), 1.9)
+    elif name == "react_blight":
+        # Poison catching fire: a gulp of slime, then it goes up.
+        lay(pool("wet_squish/", dur=(0.1, 1), top=14), 0.9, late(6), pitch=0.8, hp=250, length=0.35, tau=0.1)
+        lay(pool("flare/"), 0.9, 0.05 + late(12), pitch=j(0.95, 0.1), hp=300, length=0.6, tau=0.15)
+        add(o, F.bubbles(rng, n, 0.05, 0.5, 14, 350, 1500), 0.0, 0.4)
+    elif name == "react_burst_blight":
+        lay(pool("flare/"), 0.9, b, pitch=j(0.55, 0.08), hp=140, length=1.1, tau=0.28)
+        lay(pool("cannon_04", "bang_09", "cannon_01"), 0.7, b, pitch=0.7, hp=90, lp=3000, length=0.7, tau=0.15)
+        rush(1.1, 1500, 260, 0.26, b, 0.7, 0.8, 0.03, "low")
+        add(o, F.bubbles(rng, n, 0.2, 0.8, 20, 220, 900), 0.0, 0.35)
+        return glue(peak_mid(lean(fade(o), 0.7), 380, 4.0), 1.9)
+    elif name == "react_sunder":
+        # Armour splitting along a line: a plate struck, tearing, a rivet gone.
+        lay(pool("metal_sheet_0", "metal_slam", "metal_hit"), 0.9, late(6), pitch=j(0.85, 0.1), hp=350, length=0.45, tau=0.1)
+        lay(pool("shield_blocks/"), 0.7, late(6), pitch=0.8, hp=200, tau=0.06)
+        lay(pool("wood_breaking", "wood_cracking", top=12), 0.6, 0.02, pitch=0.7, hp=350, length=0.3, tau=0.08)
+        lay(pool("keys_0", "tools_03", "metal_falling_01", top=16), 0.2, j(0.2), pitch=1.3, hp=1800, length=0.12, tau=0.03)
+    elif name == "react_burst_sunder":
+        lay(pool("wood_slam", "metal_slam", "cannon_04"), 1.0, b, pitch=0.58, hp=90, length=0.6, tau=0.14)
+        lay(punches(lo=(0.4, 0.9), cen=(300, 2100)), 0.7, b, pitch=0.66, hp=90, tau=0.13)
+        for i in range(int(rng.integers(4, 7))):
+            lay(pool("metal_falling_01", "metal_hit", "metal_sheet_0", top=18), rng.uniform(0.12, 0.3), b + rng.uniform(0.1, 0.6), pitch=j(1.05, 0.25), hp=700, length=0.15, tau=0.045)
+        return glue(peak_mid(snap(lean(fade(o), 0.65), 0.5), 420, 4.0), 1.9)
+    elif name == "react_arc_bleed":
+        # A cut that jumps: a blade, wet, and a snap of current carrying it on.
+        lay(pool("Katana Swing", "Sabre Swing"), 0.7, 0.0, pitch=1.35, hp=600, length=0.2, tau=0.06)
+        lay(pool("splatter/", "wet_squish/", dur=(0.05, 1), top=14), 1.0, 0.02 + late(6), pitch=0.75, hp=250, length=0.3, tau=0.09)
+        lay(blade((3500, 9000)), 0.35, 0.015, pitch=1.1, hp=1800, length=0.25, tau=0.06)
+        add(o, F.zing(rng, int(0.3 * SR), j(2600), j(500), 0.05, 0.05), 0.1 * j(1.0, 0.2), 0.3)
+    elif name == "react_burst_arc_bleed":
+        for k in range(3):
+            at = b + k * j(0.07, 0.15)
+            lay(pool("Katana Swing", "Sabre Swing", "Seax Swing"), 0.8 - 0.12 * k, at, pitch=0.95 + 0.14 * k, hp=350, length=0.25, tau=0.08)
+            lay(pool("splatter/", "wet_towel/", dur=(0.05, 1), top=14), 0.55 - 0.1 * k, at + 0.02, pitch=0.85, hp=250, length=0.25, tau=0.07)
+        lay(punches(lo=(0.4, 0.9), cen=(400, 2100)), 0.7, b, pitch=0.8, hp=100, tau=0.09)
+        spit(4, b + 0.05, 0.4, 0.35, 1.2, 1200)
+    elif name == "react_overload":
+        # Fire in the wiring: it whines up for a tenth of a second and blows.
+        m = int(0.11 * SR)
+        k = np.linspace(0, 1, m)
+        add(o, F.norm(F.svf(pink(m), 900 + 3800 * k ** 1.6, 5.0) * (0.7 + 0.3 * np.sin(2 * np.pi * 100 * F.tt(m)))) * k ** 1.5, 0.0, 0.7)
+        lay(pool("shot_01", "shot_02", "shot_03"), 1.0, 0.1, pitch=0.95, hp=350, length=0.3, tau=0.05)
+        add(o, F.zing(rng, int(0.3 * SR), j(3600), j(350), 0.07, 0.07), 0.1, 0.45)
+        spit(6, 0.12, 0.45, 0.5, 1.2, 1100)
+    elif name == "react_burst_overload":
+        b = 0.12                                  # the whine first: the blast answers it
+        lay(pool("cannon_01", "cannon_04", "bang_01", "bang_09"), 1.0, b, pitch=0.78, hp=85, length=1.0, tau=0.2)
+        lay(pool("flare/"), 0.5, b, pitch=j(0.7, 0.1), hp=250, length=0.7, tau=0.2)
+        lay(pool("metal_sheet_0", "metal_slam"), 0.35, b + 0.02, pitch=0.7, hp=300, length=0.5, tau=0.12)
+        spit(8, b + 0.1, 0.9, 0.35, 0.9, 900)
+        return glue(peak_mid(lean(fade(o), 0.72), 400, 5.0), 2.0)
+    else:
+        raise KeyError(name)
+    return glue(snap(fade(o), 0.6), 1.6)
+
+
+def puzzle(F, rng, name, o, j, add, lay):
+    """Switches, answers and things that wake or break, shared by every region's puzzles (step 492). Answers are notes in D minor, the
+    music's key: right climbs, a reset falls the same way, wrong rubs. Grinding is real friction: bows drawn and blades sheathed, slowed."""
+    n = len(o)
+    pink = lambda m: F.pink(rng, m)
+    late = lambda ms=9: rng.uniform(0, ms / 1000)
+    fade = lambda x: x * np.clip(np.linspace(2.5, 0, n), 0, 1)
+    draw = lambda: pool("Longbow Draw", "Recurve Draw", dur=(0.12, 0.8))
+    grit = lambda at, length, g, count=24: add(o, F.particles(rng, n, at, length, count, 500, 3800, 0.0008, 0.004, front=1.4), 0.0, g)
+
+    def note(f, at, g, tau=0.3, knock=True):
+        add(o, F.glass(rng, n, f, tau, 0.5, 0.004), at, g)
+        add(o, F.tone(n, [(0, f / 2), (1.0, f / 2)], (1, 0.3, 0.1)) * F.env(n, 0.012, tau * 0.8), at, g * 0.45)
+        if knock:
+            lay(pool("wood_hit_0", "wood_hammer", cen=(400, 3600)), g * 0.3, at, pitch=1.3, hp=400, tau=0.02)
+
+    def bronze(f, at, g, long, dull=1.0):
+        """A hung bell: hum, prime, minor third, fifth, nominal; the high ones die first, a wooden clapper starts it."""
+        t = F.tt(n)
+        y = np.zeros(n)
+        for r, tau, a in ((0.5, 1.0, 0.32), (1.0, 0.75, 0.6), (1.003, 0.7, 0.3), (1.19, 0.55, 0.34), (1.5, 0.3, 0.16), (2.0, 0.42, 0.5), (2.51, 0.2, 0.24), (3.0, 0.2, 0.3), (4.1, 0.12, 0.24), (5.4, 0.06, 0.18)):
+            y += a * (dull if r > 1.6 else 1) * rng.uniform(0.85, 1.15) * np.sin(2 * np.pi * f * r * t + rng.uniform(0, 6.28)) * np.exp(-t / (tau * long))
+        add(o, F.norm(y * np.clip(t / 0.0015, 0, 1)), at, g)
+        lay(pool("wood_hammer", "wood_hit_08", "wood_hit_07"), 0.4 * g, at, pitch=1.2, hp=250, tau=0.025)
+        lay(pool("shield_blocks/"), 0.22 * g, at, pitch=1.5, hp=900, tau=0.03)
+
+    if name == "valve_turn":
+        # A wheel that hasn't moved in years: it sticks, gives, grinds round, and drops home.
+        t = late(12)
+        lay(pool("lock_open", "metal_close", "tools_05", top=14), 0.5, t, pitch=0.7, hp=200, length=0.2, tau=0.05)
+        for i in range(int(rng.integers(3, 5))):
+            lay(draw(), rng.uniform(0.55, 0.9), t + 0.04, pitch=j(0.75 - 0.05 * i, 0.08), hp=160, length=0.24, tau=0.09)
+            lay(pool("Seax Sheath Slow", "Dagger Sheath Slow", dur=(0.2, 3)), 0.35, t + 0.03, pitch=0.5, hp=250, lp=3500, length=0.2, tau=0.08)
+            t += j(0.14, 0.2)
+        lay(pool("metal_slam", "wood_slam_04"), 0.9, t + 0.05, pitch=0.62, hp=90, length=0.45, tau=0.09)
+        lay(pool("metal_hit_03", "metal_sheet_05", "shield_blocks/"), 0.4, t + 0.05, pitch=0.75, hp=300, length=0.4, tau=0.08)
+        return glue(fade(o), 1.7)
+    if name == "plate_step":
+        # A stone plate taking your weight: a knock, a short grind down, a seat.
+        lay(pool("wood_hit_08", "wood_hit_07", "wood_close", "wood_hammer_02"), 0.8, late(8), pitch=0.6, hp=90, tau=0.06)
+        lay(pool("Seax Sheath Fast", "Longbow Set Arrow", "Recurve Set Arrow"), 0.45, 0.02 + late(8), pitch=0.55, hp=200, lp=3000, length=0.18, tau=0.06)
+        lay(pool("wood_misc_07", "misc_06", "wood_hit_09"), 0.6, j(0.12, 0.15), pitch=0.7, hp=90, tau=0.05)
+        grit(0.03, 0.2, 0.2, 14)
+    elif name == "plate_solved":
+        # Solved: a bolt draws back, four notes climb, the last one opens.
+        lay(pool("lock_open", "metal_open", top=14), 0.45, late(8), pitch=0.75, hp=180, length=0.25, tau=0.06)
+        lay(pool("wood_slam_04", "metal_slam"), 0.4, late(8), pitch=0.6, hp=90, tau=0.07)
+        step = j(0.095, 0.06)
+        for i, f in enumerate((587.33, 783.99, 880.0, 1174.66)):
+            note(f, 0.05 + step * i, 0.5 + 0.08 * i, 0.22 if i < 3 else 0.5)
+        add(o, F.particles(rng, n, 0.36, 0.5, 12, 3000, 8000, 0.002, 0.01, front=1.4), 0.0, 0.08)
+        return glue(fade(o), 1.2)
+    elif name == "plate_reset":
+        # The same notes coming back down, duller, and everything lifting again.
+        step = j(0.1, 0.08)
+        for i, f in enumerate((783.99, 698.46, 587.33)):
+            note(f / 2, 0.01 + step * i, 0.6, 0.16, False)
+        lay(pool("wood_falling", "wood_misc_0", top=14), 0.55, late(8), pitch=0.7, hp=150, length=0.35, tau=0.08)
+        lay(pool("wood_close", "wood_hit_08"), 0.6, step * 3, pitch=0.6, hp=90, tau=0.07)
+        grit(0.0, 0.35, 0.25)
+        return glue(fade(o), 1.4)
+    elif name == "mirror_notch":
+        # Bronze on a stone pivot, one notch: friction, a click, the glass answering.
+        lay(draw(), 0.7, late(8), pitch=0.8, hp=200, length=0.2, tau=0.09)
+        lay(pool("Seax Sheath Fast", "Dagger Sheath Slow"), 0.4, late(8), pitch=0.6, hp=250, lp=4000, length=0.2, tau=0.08)
+        at = j(0.17, 0.12)
+        lay(pool("Crossbow Set Nut", "lock_open", "metal_close", top=14), 0.9, at, pitch=0.9, hp=250, length=0.2, tau=0.035)
+        lay(pool("shield_blocks/"), 0.35, at, pitch=0.9, hp=200, tau=0.04)
+        add(o, F.glass(rng, n, 2349.3, 0.2, 0.4), at + 0.01, 0.16)
+    elif name == "lens_hum":
+        # One breath of light held in glass; the game lays them end over end, so it swells and leaves nothing sharp.
+        m = int(0.9 * SR)
+        breath = np.sin(np.pi * np.linspace(0, 1, m)) ** 1.5
+        y = F.tone(m, [(0, 293.66), (1, 293.66)], (0.5, 1, 0.35, 0.18, 0.08), 0.004, 5.0) + 0.5 * F.tone(m, [(0, 440.6), (1, 440.6)], (0.6, 0.8, 0.2, 0.1), 0.004, 4.3)
+        air = F.svf(pink(m), 5200, 1.2)
+        add(o, F.norm(y) * breath, 0.0, 0.8)
+        add(o, F.norm(air) * breath, 0.0, 0.1)
+        return o
+    elif name == "peal_bell":
+        bronze(392.0, late(3), 0.9, 1.0)
+        return fade(o)
+    elif name == "peal_wrong":
+        # Two bells that don't belong together, and a hand laid on the bronze.
+        bronze(311.13 * rng.uniform(0.995, 1.005), 0.0, 0.7, 0.3, 0.8)
+        bronze(329.63 * rng.uniform(0.995, 1.005), j(0.03, 0.3), 0.7, 0.28, 0.8)
+        lay(pool("metal_slam", "metal_sheet_06", "metal_sheet_03"), 0.5, late(6), pitch=0.6, hp=120, length=0.5, tau=0.1)
+        return glue(fade(o), 1.7)
+    elif name == "lamp_catch":
+        # A wick taking: a tick, the flame's gulp of air, a small warm note off the glass.
+        lay(pool("Crossbow Set Nut", "tools_09", "metal_spring"), 0.3, late(8), pitch=1.3, hp=900, tau=0.012)
+        lay(pool("flare/"), 0.8, 0.025 + late(12), pitch=j(0.8, 0.1), hp=200, lp=6000, length=0.5, tau=0.13)
+        m = int(0.5 * SR)
+        add(o, F.norm(F.svf(pink(m), 250 + 900 * np.exp(-F.tt(m) / 0.1), 0.9, "low") * F.env(m, 0.03, 0.12)), 0.02, 0.6)
+        add(o, F.glass(rng, n, 880.0, 0.35, 0.4, 0.01), 0.12, 0.3)
+        add(o, F.glass(rng, n, 1174.66, 0.3, 0.3, 0.01), 0.16, 0.16)
+        return glue(fade(o), 1.3)
+    elif name == "slab_crack":
+        # A slab goes: the crack, the weight letting go under it, pieces and grit.
+        lay(pool("wood_cracking", "wood_breaking_02", "wood_hit_02"), 0.8, late(4), pitch=0.8, hp=300, length=0.25, tau=0.04)
+        lay(pool("cannon_02", "bang_08", "bang_10"), 0.5, late(4), pitch=0.9, hp=130, lp=5000, length=0.35, tau=0.06)
+        lay(pool("wood_breaking", "wood_slam_0"), 0.8, 0.01 + late(8), pitch=0.5, hp=100, length=0.4, tau=0.1)
+        for i in range(int(rng.integers(3, 6))):
+            lay(pool("wood_hit_0", "wood_falling", top=14), rng.uniform(0.12, 0.3), rng.uniform(0.1, 0.45), pitch=j(0.65, 0.25), hp=200, tau=0.03)
+        grit(0.02, 0.5, 0.4, 50)
+    elif name == "bulwark_clank":
+        # Heavy plate slamming home; played down to 0.4x for the biggest, so the middle has to carry it.
+        lay(pool("metal_slam", "metal_sheet_05", "metal_hit_03"), 1.0, late(5), pitch=0.8, hp=110, length=0.6, tau=0.12)
+        lay(pool("shield_blocks/"), 0.8, late(5), pitch=0.7, hp=110, tau=0.09)
+        lay(pool("metal_sheet_0", "metal_hit_0", cen=(1800, 6500)), 0.5, 0.004, pitch=0.7, hp=400, length=0.5, tau=0.1)
+        lay(pool("wood_slam_04", "wood_hammer"), 0.5, 0.0, pitch=0.55, hp=70, tau=0.09)
+        add(o, F.modal(rng, n, j(262, 0.05), (1, 2.31, 3.7, 5.9), (0.3, 0.2, 0.12, 0.06), (0.5, 0.35, 0.22, 0.12), 0.004), 0.0, 0.4)
+        for i in range(int(rng.integers(2, 4))):
+            lay(pool("metal_falling_01", "keys_0", top=16), rng.uniform(0.08, 0.18), rng.uniform(0.1, 0.4), pitch=j(0.8, 0.2), hp=700, length=0.12, tau=0.03)
+    elif name == "vine_rot":
+        # A wall of vine giving up: it sags, fibres part one by one, wet mulch comes down.
+        m = int(1.2 * SR)
+        add(o, F.norm(F.svf(pink(m), np.geomspace(1800, 350, m), 0.8) * np.sin(np.pi * np.linspace(0, 1, m) ** 0.6) ** 1.5), 0.0, 0.45)
+        for i in range(int(rng.integers(6, 9))):
+            lay(pool("wood_cracking", "wood_squeak", "wood_breaking"), rng.uniform(0.25, 0.6), rng.uniform(0.0, 0.85), pitch=j(0.6, 0.2), hp=250, lp=5000, length=0.18, tau=0.05)
+        for i in range(3):
+            lay(draw(), 0.4, 0.05 + 0.25 * i * j(1.0, 0.2), pitch=0.55, hp=140, length=0.3, tau=0.12)
+        for i in range(4):
+            lay(pool("wet_towel/", "wet_squish/", dur=(0.05, 1), top=16), rng.uniform(0.3, 0.55), 0.35 + rng.uniform(0, 0.7), pitch=0.8, hp=140, length=0.25, tau=0.07)
+        return glue(fade(o), 1.5)
+    elif name == "hook_throw":
+        # The line thrown: a whip of air, the cord running out after it.
+        lay(pool("Dagger Swing", "Sabre Swing", "Spear Swing"), 0.9, late(5), pitch=1.4, hp=500, length=0.22, tau=0.06)
+        lay(pool("Arrow Pass", "Bolt Pass", dur=(0.1, 0.7)), 0.7, 0.01 + late(8), pitch=1.4, hp=700, length=0.3, tau=0.08)
+        lay(pool("Arrow Fletching"), 0.3, 0.02, pitch=1.5, hp=1200, length=0.3, tau=0.1)
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.25, late(4), pitch=1.7, hp=700, tau=0.02)
+        add(o, F.tone(n, [(0, 1174), (0.16, 2349)], (1, 0.15)) * F.env(n, 0.02, 0.06), 0.0, 0.1)
+    elif name == "hook_latch":
+        # The bite: a hard clink, the line pulled taut, one clear note (each link of a chain is a semitone up).
+        lay(pool("metal_hit_04", "metal_hit_05", "metal_hit_01", "hammer_04"), 0.9, late(3), pitch=1.0, hp=500, length=0.25, tau=0.04)
+        lay(pool("shield_blocks/"), 0.5, 0.0, pitch=1.1, hp=250, tau=0.04)
+        lay(pool("Longbow Shoot", "Recurve Shoot"), 0.5, 0.012 + late(6), pitch=1.0, hp=300, length=0.25, tau=0.06)
+        add(o, F.glass(rng, n, 1174.66, 0.22, 0.6), 0.004, 0.4)
+        return glue(fade(o), 1.4)
+    return glue(snap(fade(o), 0.5), 1.6)
+
+
+def finisher(F, rng, name, o, j, add, lay):
+    """What a finisher adds to its own blow (step 489)."""
+    n = len(o)
+    punches = lambda **k: pool("punches/", **k)
+    pink = lambda m: F.pink(rng, m)
+    lean = lambda x, g: x - g * F.lp(x, 170, 2)      # weight a small speaker can still play: less under 150 Hz, not none
+    late = lambda ms=9: rng.uniform(0, ms / 1000)    # which layer speaks first changes, so repeats don't start alike
+    if name == "finish_quake":
+        # 0.12 s after the hammer lands: the ground answers. Stone splits, the slab heaves, rubble rolls and patters out.
+        lay(pool("wood_breaking", "wood_cracking", top=14), 0.9, pitch=0.42, hp=170, tau=0.2, at=late())
+        lay(pool("cannon_01", "cannon_04", "bang_09"), 0.6, late(14), pitch=0.62, hp=65, lp=2200, length=0.9, tau=0.2)
+        lay(pool("ice_shatter/"), 0.7, late(16), pitch=0.36, hp=300, lp=4200, length=0.6, tau=0.16)
+        for i in range(int(rng.integers(4, 7))):        # blocks knocking as they settle, fewer and softer
+            lay(pool("wood_hit_0", "wood_falling", "wood_misc_07"), rng.uniform(0.25, 0.5) * 0.8 ** i, 0.09 + 0.085 * i * rng.uniform(0.75, 1.25),
+                pitch=j(0.5, 0.2), hp=160, lp=3000, length=0.16, tau=0.05)
+        add(o, F.particles(rng, n, 0.05, 1.0, 90, 350, 3200, 0.001, 0.005, front=1.7), 0.0, 0.5)
+        add(o, F.thump(n, j(130), j(50), 0.16, 0.022, 2.6), 0.0, 0.25)
+        o *= np.clip(np.linspace(2.4, 0, n), 0, 1)
+        return glue(peak_mid(lean(snap(o, 0.5), 0.72), 420, 6.0), 2.0)
+    elif name == "finish_wave":
+        # The edge lets go of the air: a blade's ring thrown forward, a rush opening behind it and thinning away.
+        lay(blade((2500, 7000)), 0.55, pitch=j(0.82, 0.05), hp=900, length=0.5, tau=0.16)
+        lay(pool("Katana Swing", "Sabre Swing"), 0.8, 0.0, pitch=0.8, hp=350, length=0.3, tau=0.14)
+        m = int(0.62 * SR)
+        k = F.tt(m) / 0.62
+        rush = F.svf(pink(m), 700 + 3600 * np.clip(k / 0.3, 0, 1) ** 0.7 * (1 - 0.6 * np.clip((k - 0.3) / 0.7, 0, 1)), 1.1)
+        add(o, F.norm(rush * F.env(m, j(0.028, 0.3), 0.15)), 0.0, 0.95)
+        add(o, F.norm(F.svf(pink(m), 480, 0.8) * F.env(m, 0.02, 0.1)), 0.0, 0.4)
+        add(o, F.glass(rng, n, j(1174.66, 0.004), 0.2, 0.6, 0.004), 0.02, 0.16)
+        return glue(o, 1.4)
+    elif name == "finish_spike":
+        # A bolt let off the point: a dry snap, a thin tear of air going away. No whistle.
+        lay(pool("Crossbow Shoot", top=12), 0.9, pitch=j(0.95, 0.08), hp=260, tau=0.06, at=late(7))
+        lay(pool("Heavy Arrow Pass", "Bolt Passby", dur=(0.15, 1), top=12), 0.7, 0.012, pitch=j(1.15, 0.1), hp=500, length=0.35, tau=0.12)
+        add(o, F.sweep_band(rng, n, j(5200), j(1300), 1.5, F.env(n, j(0.005, 0.5), 0.09), src=F.pink(rng, n)), late(6), 0.6)
+        lay(pool("ice_shatter/"), 0.22, 0.004, pitch=1.2, hp=2200, length=0.18, tau=0.05)
+        add(o, F.thump(n, j(280), j(150), 0.04, 0.01, 2.0), late(6), 0.2)
+    elif name == "finish_palm":
+        # Air pushed off an open hand: a round, chesty "whumph", cloth snapping in it, dust carried off.
+        lay(punches(lo=(0.4, 0.9), cen=(300, 1500)), 0.8, pitch=0.72, hp=110, lp=3200, tau=0.11, at=late())
+        lay(pool("wet_towel/", dur=(0.2, 1)), 0.4, 0.004, pitch=0.8, hp=400, lp=4500, tau=0.06)
+        m = int(0.6 * SR)
+        k = F.tt(m)
+        add(o, F.norm(F.svf(pink(m), 260 + 1700 * np.exp(-((k - 0.06) / 0.07) ** 2) + 300 * np.exp(-k / 0.2), 0.8, "low") * F.env(m, j(0.014, 0.3), 0.13)), 0.0, 1.0)
+        add(o, F.particles(rng, n, 0.06, 0.4, 22, 500, 2600, 0.001, 0.004, front=1.5), 0.0, 0.16)
+        add(o, F.thump(n, j(180), j(80), 0.09, 0.02, 2.0), 0.0, 0.22)
+        return glue(peak_mid(lean(o, 0.7), 420, 5.0), 1.6)
+    elif name == "finish_ricochet":
+        # A round glancing off: a hard spang of struck plate, then the bent slug tumbling away, its flutter slowing as it falls in pitch.
+        lay(pool("metal_hit", "hammer_0", "Dagger Axe Blade on Haft", top=14), 0.9, pitch=j(1.35, 0.12), hp=900, length=0.2, tau=0.035, at=late(7))
+        lay(pool("shield_blocks/"), 0.35, late(7), pitch=1.3, hp=500, tau=0.025)
+        m = int(0.42 * SR)
+        k = F.tt(m)
+        f = j(2100, 0.12) * np.exp(-k / j(0.5, 0.2)) + 500
+        flutter = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(j(62, 0.2) * np.exp(-k / 0.45)) / SR)
+        whine = F.svf(pink(m), f, 9.0) + 0.5 * F.svf(pink(m), f * 1.52, 9.0)     # breath on a pitch, not a tone
+        add(o, F.norm(whine * flutter * F.env(m, 0.02, 0.12)), 0.006, 0.6)
+        return glue(o, 1.4)
+    elif name == "finish_pierce":
+        # Over the rifle's own report: the round breaking the air, armour giving, a long rip of sky behind it.
+        lay(pool("M_21P", "D_32P", top=7), 0.7, pitch=1.25, hp=600, length=0.3, tau=0.05, at=late(8))
+        lay(pool("shot_01", "shot_02", "shot_03"), 0.7, late(8), pitch=1.15, hp=700, length=0.2, tau=0.035)
+        lay(pool("metal_sheet_0", "metal_slam"), 0.45, 0.01, pitch=0.9, hp=350, length=0.4, tau=0.09)
+        m = int(0.7 * SR)
+        add(o, F.norm(F.svf(pink(m), 700 + 4200 * np.exp(-F.tt(m) / 0.16), 1.3) * F.env(m, 0.006, 0.17)), 0.008, 0.6)
+        return glue(peak_mid(o, 900, 3.0), 1.9)
+    elif name == "finish_scatter":
+        # Both barrels: the second charge right on the first one's heels, brass and shot raining after.
+        gun = pool("N_30P", "O_21P", "K_22P", top=7)
+        lay(gun, 0.75, pitch=0.7, hp=75, length=0.5, tau=0.13)
+        lay(gun, 1.0, j(0.052, 0.15), pitch=0.64, hp=75, length=0.7, tau=0.2)
+        lay(pool("N_26P", "K_17P", top=7), 0.4, 0.06, pitch=0.7, hp=140, length=0.9, tau=0.25)
+        for i in range(int(rng.integers(5, 8))):
+            lay(pool("metal_falling_01", "tools_03", "keys_0", top=18), rng.uniform(0.06, 0.13), rng.uniform(0.22, 0.75), pitch=j(1.5, 0.2), hp=1800, length=0.07, tau=0.02)
+        add(o, F.thump(n, j(150), j(60), 0.09, 0.018, 2.6), 0.05, 0.2)
+        return glue(peak_mid(lean(o, 0.8), 520, 7.0), 2.0)
+    elif name == "finish_cluster":
+        # Bomblets: a tumble of separate cracks, near and far, none of them the big one.
+        t = 0.0
+        for i in range(int(rng.integers(6, 9))):
+            far = rng.uniform(0, 1)
+            lay(pool("bang_07", "bang_08", "bang_10", "bang_02", "shot_01", "shot_02", "fw_0", dur=(0.03, 1.2), top=14), 1.0 - 0.55 * far, t, pitch=j(1.25, 0.2), hp=130,
+                lp=9000 - 6000 * far, length=0.35, tau=0.05 + 0.05 * far)
+            t += rng.uniform(0.025, 0.1)
+        add(o, F.particles(rng, n, 0.1, 0.7, 40, 700, 4500, 0.0008, 0.003, front=1.5), 0.0, 0.18)
+        return glue(peak_mid(o, 500, 3.0), 1.8)
+    elif name == "finish_afterburst":
+        # The brew that was left goes up: a breath in, a hollow boom that opens wide, glass and drops coming down.
+        m = int(0.07 * SR)
+        add(o, F.norm(F.svf(pink(m), np.linspace(500, 2400, m), 1.4)) * np.linspace(0, 1, m) ** 2, 0.0, 0.35)
+        at = 0.06
+        lay(pool("cannon_01", "cannon_04", "bang_01", "bang_04"), 1.0, at, pitch=0.66, hp=70, length=1.1, tau=0.24)
+        lay(pool("flare/"), 0.45, at, pitch=j(0.6, 0.1), hp=200, length=0.8, tau=0.24)
+        add(o, F.hollow(rng, n, j(150), 5.0, 0.16), at, 0.45)
+        lay(pool("ice_shatter/"), 0.3, at + 0.05, pitch=0.85, hp=1400, length=0.6, tau=0.2)
+        add(o, F.droplets(rng, n, 0.3, 0.8, 16), 0.0, 0.2)
+        add(o, F.thump(n, j(125), j(48), 0.18, 0.03, 2.6), at, 0.25)
+        o *= np.clip(np.linspace(2.6, 0, n), 0, 1)
+        return glue(peak_mid(lean(o, 0.78), 360, 6.0), 2.0)
+    elif name == "finish_fire":
+        # The burning ground breathing up again: a soft "fwuff", then it spits.
+        lay(pool("flare/"), 0.9, pitch=j(0.7, 0.15), hp=170, length=0.6, tau=0.15, at=late(12))
+        m = int(0.6 * SR)
+        flick = 1 + 0.35 * F.norm(F.lp(F.white(rng, m), 14, 1))
+        add(o, F.norm(F.svf(pink(m), 240 + 1500 * np.exp(-((F.tt(m) - 0.07) / 0.09) ** 2), 0.8, "low") * flick * F.env(m, j(0.03, 0.3), 0.13)), 0.0, 0.8)
+        for i in range(int(rng.integers(5, 9))):
+            lay(pool("fw_02", "fw_loop", cen=(1200, 9000), dur=(0.02, 0.4)), rng.uniform(0.15, 0.4), rng.uniform(0.08, 0.6), pitch=j(0.7, 0.25), hp=700, tau=0.012, length=0.05)
+        return glue(o, 1.5)
+    o = o * np.clip(np.linspace(2.5, 0, n), 0, 1)
+    return glue(snap(o), 1.7)
 
 
 def strike(F, rng, name, o, j, add, lay):
