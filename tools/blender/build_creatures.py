@@ -2611,8 +2611,7 @@ BUILDERS = {
     "repair_drone": monsters_lab.repair_drone,
     # "cindrel" is not built here any more: the starter fox is built by
     # tools/blender/cindrel_hero.py (step 483; the salamander builder above is kept for reference).
-    "pyrefang": pyrefang,
-    "magmaul": magmaul,
+    # Nor are "pyrefang" and "magmaul": pyrefang_hero.py and magmaul_hero.py (step 505); the builders above are kept for reference.
     # Steps 319-325: regions 1 to 4 redrawn in monsters*.py. The builders above stay for what wraps them (Patient Nine, Sporewing...).
     "gristlehop": monsters.gristlehop,
     "mirebulb": monsters.mirebulb,

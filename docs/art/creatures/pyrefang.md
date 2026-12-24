@@ -1,40 +1,33 @@
-# Pyrefang: fire-wolf, Slash evolution (player)
+# Pyrefang: the blade fighter (player, Slash evolution)
 
 ![Pyrefang](../sheets/pyrefang.png)
 
-**Concept:** Cindrel grown lean and fast. It is an upright wolf-salamander that fights with blades and has blades of its own: flame edges along its jaw. It still has Cindrel's crest, now a flame mane, and the same tail flame, now longer.
+**Concept:** Cindrel grown lean and fast: a tall upright fire-fox with blades of its own. Redrawn in Cindrel's sculpted and painted style in step 505.
 
-**Silhouette keys:**
-- Tall and narrow, leaning forward.
-- Pointed ears and a long snout.
-- Digitigrade legs (backward knee).
-- A mane of flame cones over the shoulders.
-- A long thin tail with a flame tip.
+**Original work:** sculpted and painted from nothing by our own scripts, as Cindrel.
 
-**Parts:**
+**Silhouette keys (game camera):**
+- Tall and narrow, with a long muzzle and tall ears swept back.
+- A flame mane at the nape: the only form with fire between its shoulders.
+- Black fur blades down the spine and on the forearms; a long tail with the biggest flame.
 
-| Part | Shape | Notes |
+**What each feature became:**
+
+| Feature | On Cindrel | On Pyrefang |
 |---|---|---|
-| Head | wolf skull with a long box snout | 2 **jaw blades** (glow) run along the lower jaw; ears in dark accent |
-| Torso | long capsule tilted forward | cream chest; **core** high on the chest |
-| Mane | 4 flame cones fanning backward | glow; they flicker hardest when charging |
-| Shoulders | small rock pauldrons | accent |
-| Arms | long, thin, with 3 dark claws | `hand_r`; it holds blades low and forward |
-| Legs | thigh, then backward shin, then long foot | runner's stance |
-| Tail | 3 segments | flame tip, longer than Cindrel's |
+| Skull | round, short muzzle | narrower, the longest muzzle, bared fangs, a scowl |
+| Ears | very big | tall, swept back |
+| Cheek ruff | ragged | longer locks that end in embers |
+| Back | black stripes | black fur blades under a flame mane |
+| Chest | flame mark, ember core | the same, taller flame, smaller core |
+| Hands and feet | black gauntlets and boots | the same with claws, a forearm blade |
+| Tail | bushy, live flame | longer and thinner, bigger flame |
 
-**Palette:**
-- Main: vermilion-orange `#FF6B24`.
-- Accent: magma rock.
-- Glow: ember.
-- It stays orange, never red, because red is reserved for danger.
+**Palette:** Cindrel's: white coat, soot black, ember orange to yellow. No red.
 
-**Motion:**
-- A fast loping run with a strong forward lean.
-- A low crouch before the charge finisher.
-- Spells snap out with one arm.
+**Motion:** a fast loping run with a strong forward lean; a low crouch before the charge finisher; spells snap out with one arm.
 
-**Gameplay tie-ins:**
-- Slash specialty.
-- Spells: Ember Bolt and Flare Burst.
-- Requirement flavour: Slash tech and a Normal clear. It is the "skill" evolution.
+**How it is built:** `tools/blender/pyrefang_hero.py`, on `grown.py` (what the grown forms share) and Cindrel's kit. Joints: `JOINTS` there and
+`ModelLibrary._r_pyrefang` must match. 1.9 m (2.34 m to the ear tips), radius 0.5, 29,310 triangles (cap 30,000), one 2048 coat and one normal map. Test: `test_step505.gd`.
+
+**Gameplay tie-ins:** Slash specialty; Ember Bolt and Flare Burst; needs Slash tech and a Normal clear. It is the "skill" evolution.
