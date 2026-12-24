@@ -620,7 +620,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	var roll := float(d.get("stat_roll", 1.0))
 	var g: GearItem
 	if d.get("kind", "weapon") == "weapon":
-		if not SliceContent.FAMILIES.has(d.family):
+		if not SliceContent.known_families().has(d.family):
 			return null
 		g = GearItem.of_weapon(SliceContent.weapon(d.family, grade), rarity, slots, roll)
 	else:

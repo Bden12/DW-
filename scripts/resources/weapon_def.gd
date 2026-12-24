@@ -66,6 +66,11 @@ func dodge_chance() -> float:
 	return maxf(own, Tuning.LIGHT_DODGE if Tuning.is_light(family) else 0.0)
 
 
+## Step 517: a casting weapon's blows hit with WIS against the target's SPI, where every other weapon uses STR against DEF.
+func uses_wisdom() -> bool:
+	return type == Enums.WeaponType.CAST
+
+
 func atk() -> float:
 	return Tuning.GRADE_BASE_ATK[grade] * atk_mod * (1.0 if ranged else Tuning.MELEE_ATK_BONUS)
 

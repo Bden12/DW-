@@ -962,7 +962,7 @@ static func _component_page(player: PlayerController) -> Array:
 	var out: Array = []
 	var p := player.progress
 	var by_type := {}   # weapon type -> families held, so each type gets a header
-	for fam in SliceContent.FAMILIES:
+	for fam in SliceContent.known_families():
 		if Dismantle.count(p, fam) > 0:
 			by_type.get_or_add(int(SliceContent.weapon(fam).type), []).append(fam)
 	for t in Enums.WEAPON_TYPE_NAMES.size():
