@@ -1,6 +1,6 @@
 # New armor cores and boards: more builds
 
-**Status: CB1 (step 507), CB2 and CB3 (step 510) are built; batch 3 (CB4 and CB5) can start.** The owner approved the content and the order on 24 Dec 2026. Numbers are starting values until row CB6.
+**Status: CB1 (step 507), CB2 and CB3 (step 510), CB4 and CB5 (step 511) are built; CB6 (balance and docs) can start.** The owner approved the content and the order on 24 Dec 2026. Numbers are starting values until row CB6.
 Facts are from the code on `main` at step 505's claim.
 
 Today's armor supports blocking, parries, burn, speed, spells and health. Nothing supports crits, damage over time, reactions, guns or low HP, charged blows
@@ -105,6 +105,12 @@ without a bot run. Only CB6 runs balance bots.
   needs no condition. `chain_status` would pass on a Poison that deals 0.
 - **Volatile** is `{"mod": MOD_BURST_RADIUS, "v": 2.0}`, **Chain Lab** `{"mod": MOD_REACT_CD, "v": -1.0 / 3.0}`; the drawn burst follows by itself.
 - **Where new families come from (CB2):** `ArmorPool`. The favourites of CB4 and CB5 are already on `RegionDef.armor`; they count once the family is in `ARMOR_FAMILIES`.
+- **CB4 and CB5 (step 511):** the gun hooks are `PlayerController._shot` and the conditions, trigger and effect in GDD 22 "Added in step 511". The HP cost is a modifier (`charge_cost`), not an
+  effect on `attack`: guns fire no `attack` event at all.
+- **For CB6, charged blows:** `_charged_blow` was never cleared before step 511, so Magmaul's nodes and about 25 other "charged blows" pieces worked on every blow after the first charged one. They now do what they
+  say, which makes them weaker in mixed play. No bot run has measured that; `power_table.gd` holds every swing (`play=charge`) or none, so it can't show it.
+- **For CB6, guns:** no gun fires `attack`, so Quick Draw ("every 6th shot") and Overwatch ("every 5th shot") do nothing. Not fixed: it is a gun buff the owner should pick.
+- **For CB6, prices:** Spotter is the dearest armor perk in the table (+20% damage, Exposed up over half the time; the median is 3%).
 - **For CB6:** `build_table.gd` has Momentum at only +1.1% damage, and keeps Hit and Run's Hastened up all the time for someone who never stops swinging.
 
 With no rule using a hook, everything must read as it does today (a unit test, as in step 241).

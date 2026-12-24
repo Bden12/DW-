@@ -22,6 +22,7 @@ const POOLS := {
 	# slot: Siege Board
 	"Siege Board": [&"guard_up"],
 	# slot: Longsight Board
+	"Longsight Board": [&"quickstep"],
 }
 ## Relic id -> the spell it grants while it is the worn relic.
 const RELIC := {}   # B5 fills this when the universal relics land, e.g. {&"some_relic": &"guard_up"}
