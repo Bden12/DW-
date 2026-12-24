@@ -1347,7 +1347,8 @@ func _update_aim(delta: float) -> void:
 	_lens_on = lens and not gun
 	if was_gun and not gun:
 		_focus = {}
-		build.fire(BuildEvents.AIM_END, {"result": {}})
+		if build != null:
+			build.fire(BuildEvents.AIM_END, {"result": {}})
 	if not _aim_on:
 		return
 	var mouse_dir := _mouse_direction() if _mouse_aim else Vector3.ZERO
