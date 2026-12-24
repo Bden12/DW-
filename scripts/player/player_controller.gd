@@ -45,7 +45,11 @@ var camera_rig: CameraRig
 var rng := RandomNumberGenerator.new()
 
 var _combo_index: int = 0
-var _charged_blow := false
+var _charged_blow := false   ## true only while a charged blow's own hits resolve (step 511: it used to stay on for good)
+## Step 511: the pull of the trigger whose round is landing right now ({} for melee and for a round's after-effects:
+## ricochets, bomblets, fire pulses, shrapnel). One Dictionary per pull, shared by all its pellets:
+## {charged, hit (it has landed one), seen: enemy id -> {full (health when it first reached it), first (this is that round)}}.
+var _shot := {}
 ## Pitch of the next blow's hit sound (step 50: a combo climbs, the finisher drops; SfxHits.combo_pitch).
 var _hit_pitch := 1.0
 var _swing_cd: float = 0.0
@@ -1255,8 +1259,9 @@ func snap_visual() -> void:
 ## Share of run speed right now: aiming a gun strafes (Tuning.AIM_STRAFE_SPEED); a swing or cast
 ## and a held charge slow the walk (SWING_MOVE_MULT, WINDUP_MOVE_MULT); otherwise 1.
 func move_mult() -> float:
-	if _aim_on:
-		return Tuning.AIM_STRAFE_SPEED
+	if _aim_on:   # step 511: a gun's aim only, not a lens's
+		var extra := build.mod(BuildEvents.MOD_AIM_SPEED) if build != null and not _lens_on else 0.0
+		return minf(Tuning.AIM_STRAFE_SPEED * (1.0 + extra), 1.0)
 	if _swing_cd > 0.0 or _cast_lock > 0.0:
 		return Tuning.SWING_MOVE_MULT
 	return Tuning.WINDUP_MOVE_MULT if _hold > 0.25 else 1.0
@@ -1823,6 +1828,13 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 	mult *= _perk_damage_mult(enemy, mult)
 	mult *= 1.0 + progress.equipment.power() + (chip_dmg_v if chip_dmg_t > 0.0 else 0.0)   # step 152: Power chips, trigger buffs
 	var pre := {"enemy": enemy, "charged": _charged_blow}   # step 241: tree mods, read before the roll
+	if not _shot.is_empty():
+		var id := enemy.get_instance_id()
+		if _shot.seen.has(id):
+			_shot.seen[id].first = false
+		else:
+			_shot.seen[id] = {"first": true, "full": enemy.hp >= enemy.max_hp - 0.5}
+		pre["shot"] = _shot
 	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + _stack_v * _stack_n)
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
@@ -1840,6 +1852,8 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		progress.level, enemy.level, result.blocked, progress.mode, INF, TechProgress.speed_factor(weapon))
 	_sync_build_rules()
 	var ctx := {"enemy": enemy, "result": result, "charged": _charged_blow}
+	if pre.has("shot"):
+		ctx["shot"] = _shot
 	build.fire(BuildEvents.HIT, ctx)   # family and element statuses ride this (rules from _sync_build_rules)
 	if result.crit:
 		build.fire(BuildEvents.CRIT, ctx)
@@ -1847,6 +1861,9 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		build.fire(BuildEvents.FINISHER, ctx)
 	if _charged_blow:
 		build.fire(BuildEvents.CHARGED, ctx)
+	if ctx.has("shot") and not _shot.hit and not result.blocked:
+		_shot.hit = true
+		build.fire(BuildEvents.SHOT_HIT, ctx)
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
 	result["sfx"] = hit_sound(weapon)
 	if progress != null and progress.equipment != null:
@@ -1922,6 +1939,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	_shots_fired += 1
+	var pull := {"charged": mult > 1.0, "hit": false, "seen": {}}   # before the specials below change mult
 	var shot: String = moves().shot
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
 	var pellets := weapon.pellets
@@ -1978,7 +1996,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		if weapon.blast_radius > 0.0:
 			var blast_round := Projectile.fire_blast(get_parent(), from, dir, weapon.projectile_speed, dist,
 				func(at: Vector3):
-					_blast(at, radius, mult)
+					_land_round(pull, _blast.bind(at, radius, mult))
 					if _relic_is(RelicDef.Effect.RICOCHET):
 						_burst_hop(at, radius, mult)
 					if special:
@@ -1991,7 +2009,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		else:
 			var gun_round := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
 				func(t: Combatant):
-					_gun_hit(t, mult, dir, special)
+					_land_round(pull, _gun_hit.bind(t, mult, dir, special))
 					if _relic_is(RelicDef.Effect.RICOCHET) and not (special and fam == "Handcannon"):
 						_ricochet(t, mult * relic.power, relic.every_n, [t])
 					if special and fam == "Handcannon":
@@ -1999,6 +2017,17 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 				weapon.color, weapon.pierce or force_pierce,
 				0.12 if pellets > 1 else 0.18)
 			RoundFx.attach(gun_round, dir, fam)
+
+
+## Lands one round (or burst) of `pull`: what it strikes counts as that pull's, however many were fired since.
+func _land_round(pull: Dictionary, strike: Callable) -> void:
+	var was_shot := _shot
+	var was_charged := _charged_blow
+	_shot = pull
+	_charged_blow = pull.charged
+	strike.call()
+	_shot = was_shot
+	_charged_blow = was_charged
 
 
 ## A straight round's hit (step 163): a Rifle round on an enemy mid wind-up is a sure crit (the
@@ -2212,8 +2241,8 @@ func charge_attack() -> void:
 	_combo_index = 0
 	_swing_cd = weapon.swing_time * 1.8 / attack_speed()
 	var mult := Tuning.CHARGE_MULT
-	_charged_blow = true
 	if weapon.ranged:
+		_pay_for_charge()
 		shoot(mult)   # step 163: only the Rifle pierces (its own rounds); the Handcannon pushes harder
 		return
 	# The family's charged blow, straight out of the held wind-up.
@@ -2227,6 +2256,8 @@ func charge_attack() -> void:
 		return
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
 	Latch.shake(self, 2)
+	_charged_blow = true
+	_pay_for_charge()
 	build.fire(BuildEvents.ATTACK, {"charged": true})
 	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))
 	if _perk(&"groundbreaker"):
@@ -2253,9 +2284,25 @@ func charge_attack() -> void:
 		gust.hit_radius = WIND_WAVE_HALF_WIDTH
 		Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -6.0, 1.3, true)
 		ShotFx.attach(gust, wave_dir, "seam_wave" if weapon.line_width <= 0.0 else "gale_gust", _shot_element())
+	_charged_blow = false
 	if any:
 		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
 		_shake(0.3)
+
+
+## Step 511 (Blood Price): what a charged blow costs, as it goes off.
+func _pay_for_charge() -> void:
+	pay_hp(max_hp * build.mod(BuildEvents.MOD_CHARGE_COST))
+
+
+## Spends HP, never the last point. A price, not a hit: it doesn't touch wards or set off what reacts to being hurt.
+## Returns what it took.
+func pay_hp(amount: float) -> float:
+	var cost := clampf(amount, 0.0, maxf(hp - 1.0, 0.0))
+	if cost > 0.0:
+		hp -= cost
+		popup_text("-%d HP" % maxi(1, roundi(cost)), Color(1.0, 0.45, 0.4))
+	return cost
 
 
 ## Stormneedle / Arc Lattice: from the nearest enemy the blow reached, the charge jumps on to the next
@@ -2341,7 +2388,10 @@ const WIND_WAVE_HALF_WIDTH := 1.0   ## + the enemy's own radius: about 2.5 m acr
 func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
 	if t == null or t.is_dead():
 		return
+	var was := _charged_blow
+	_charged_blow = true   # it lands after the blow, but it is part of it
 	weapon_strike(t, power)
+	_charged_blow = was
 	if not t.is_dead() and t is Enemy:
 		(t as Enemy).knock(dir, 0.8)
 	_hitstop(weapon.hitstop * 0.6)

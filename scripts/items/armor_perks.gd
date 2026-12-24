@@ -9,7 +9,8 @@ class_name ArmorPerks
 
 const SOURCE := &"armor"
 ## A built-in bonus (Tuning.ARMOR_BONUS) that is a standing modifier. "crit" is read by Equipment.crit_bonus instead.
-const BONUS_MODS := {&"status_secs": BuildEvents.MOD_STATUS_SECS, &"charge": BuildEvents.MOD_CHARGE}
+const BONUS_MODS := {&"status_secs": BuildEvents.MOD_STATUS_SECS, &"charge": BuildEvents.MOD_CHARGE,
+	&"aim_speed": BuildEvents.MOD_AIM_SPEED}
 
 ## id -> [display name, what it does (for the item page and the Compendium)]
 const INFO := {
@@ -64,6 +65,9 @@ const INFO := {
 	&"contagion": ["Contagion", "A Poisoned enemy that dies passes its Poison to the nearest one, also when the Poison killed it."],
 	&"harvest": ["Harvest", "Your combo finisher deals all the Poison an enemy has left at once."],
 	# slot: Bloodrust Cage
+	&"red_line": ["Red Line", "While your HP is low, your weapons and spells hit harder."],
+	&"blood_price": ["Blood Price", "Each charged blow costs some of your HP (never your last) and hits harder."],
+	&"cornered": ["Cornered", "A kill while your HP is low puts up a ward."],
 	# slot: Catalyst Board
 	&"volatile": ["Volatile", "Your reactions burst over a wider area."],
 	&"chain_lab": ["Chain Lab", "An enemy you set a reaction off on can react again sooner."],
@@ -73,6 +77,9 @@ const INFO := {
 	&"breaker": ["Breaker", "Your charged blows hit bosses and mini-bosses harder (their break gauges fill faster)."],
 	&"aftershock": ["Aftershock", "A kill with a charged blow readies your next charge at once."],
 	# slot: Longsight Board
+	&"steady_hand": ["Steady Hand", "Your shots hit an enemy at full health much harder."],
+	&"point_blank": ["Point Blank", "Your shots push enemies near you back (Elites half as far, bosses never)."],
+	&"spotter": ["Spotter", "A shot from far away may leave the first enemy it hits Exposed."],
 }
 
 ## What each family can roll (only perks whose effect is built).
@@ -88,11 +95,13 @@ const POOLS := {
 	# slot: Gloam Shroud
 	"Gloam Shroud": [&"festering", &"contagion", &"harvest", &"insulated"],
 	# slot: Bloodrust Cage
+	"Bloodrust Cage": [&"red_line", &"blood_price", &"cornered", &"insulated"],
 	# slot: Catalyst Board
 	"Catalyst Board": [&"volatile", &"chain_lab", &"residue"],
 	# slot: Siege Board
 	"Siege Board": [&"braced", &"breaker", &"aftershock"],
 	# slot: Longsight Board
+	"Longsight Board": [&"steady_hand", &"point_blank", &"spotter"],
 }
 
 
@@ -132,6 +141,13 @@ static func rules(id: StringName) -> Array:
 			out = [{"trigger": B.FINISHER, "conds": [{"k": "enemy_has", "status": S.POISON}],
 				"effect": {"kind": "detonate", "status": S.POISON, "name": display_name(id)}}]
 		# slot: Bloodrust Cage
+		&"red_line":
+			for m in [B.MOD_HIT_DMG, B.MOD_SPELL_DMG]:
+				out.append({"mod": m, "v": value(id), "conds": [{"k": "hp_below", "v": value(id, "below")}]})
+		&"blood_price":
+			out = [{"mod": B.MOD_CHARGE_COST, "v": value(id, "cost")}, {"mod": B.MOD_HIT_DMG, "v": value(id), "conds": [{"k": "charged"}]}]
+		&"cornered":
+			out = [{"trigger": B.KILL, "conds": [{"k": "hp_below", "v": value(id, "below")}], "effect": {"kind": "barrier", "v": value(id)}}]
 		# slot: Catalyst Board
 		&"volatile":
 			out = [{"mod": B.MOD_BURST_RADIUS, "v": value(id)}]
@@ -147,6 +163,14 @@ static func rules(id: StringName) -> Array:
 		&"aftershock":
 			out = [{"trigger": B.KILL, "conds": [{"k": "charged"}], "effect": {"kind": "timed_mod", "mod": B.MOD_CHARGE_READY, "v": 1.0, "secs": value(id, "secs")}}]
 		# slot: Longsight Board
+		&"steady_hand":
+			out = [{"mod": B.MOD_HIT_DMG, "v": value(id), "conds": [{"k": "shot_full_hp"}]}]
+		&"point_blank":
+			out = [{"trigger": B.HIT, "conds": [{"k": "shot_first"}, {"k": "enemy_within", "v": value(id, "within")}],
+				"effect": {"kind": "push", "v": value(id)}}]
+		&"spotter":
+			out = [{"trigger": B.SHOT_HIT, "chance": value(id), "conds": [{"k": "enemy_beyond", "v": value(id, "beyond")}],
+				"effect": {"kind": "apply_status", "status": S.EXPOSED}}]
 	for r in out:
 		r["source"] = SOURCE
 	return out
