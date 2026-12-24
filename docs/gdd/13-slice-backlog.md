@@ -59,6 +59,7 @@
 | Pure Cut and the layers' look | Steps 418-419: the first timed Fault of tier 9+ pays a Pure Cut (later 5%), which tops every roll of a Mythic for good. Ascended weapons show veins in their power's colour, Aetherforged ones a gold wash and gleam. GDD 11 |
 | Prime Imprint | Step 420: the Forge uses up a Prime weapon to make another of its type Prime, level and picks kept, for one Spire Core. GDD 06 |
 | The camp's north terrace | Step 417 (owner): the Realm Portal, Distortion Engine, Fault gate, Mode Stone, Long Wager and a new shaft into the Lantern Deep stand together on a raised terrace; you arrive there, with the stalls down the stairs. GDD 21 §2 |
+| Evolution films | Step 502 (owner): becoming Pyrefang or Magmaul plays a filmed 15 s scene with its own score (The Hunt, The Mountain) in place of the 2 s name change. Two presses skip it. GDD 21 §5 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

@@ -447,7 +447,7 @@ a 4 s release and a 2 s fade; design in `docs/audio/README.md`, "The adaptive sc
 ### Changes, ranked
 | id | Change | Why |
 |---|---|---|
-| V1 | **Level-up and evolution moments**: a column of aether light, a ring on the ground, a stinger (M3), a brief camera push-in; evolution gets its own short sequence in the menu. | The game's biggest rewards; the genre's signature moment. |
+| V1 | **Level-up and evolution moments**: a column of aether light, a ring on the ground, a stinger (M3), a brief camera push-in; evolution gets its own film (step 502). | The game's biggest rewards; the genre's signature moment. |
 | V2 | **Pickups and chests**: chests open with a lid kick and a rarity-coloured burst (rarity pips as well, GDD 16); loot beams by rarity; shards fly to the player. | Every room's reward; also teaches rarity. |
 | V3 | **Spell casts**: a cast flash at the hands, a trail per element, an impact matched to the spell's weight (Riot's rule: a bolt is small, a nova is big). | Spells are half of combat (GDD 05). |
 | V4 | **Status effects on bodies**: a small looping effect per status (sparks for Jolt, frost for Numb, bubbles for Poison) beside today's labels. | Status reads at a glance without labels. |
@@ -468,14 +468,24 @@ in `docs/PLAN-vfx.md`, frames in `docs/art/fx/` (`tools/sh/render.sh fx_gallery`
   relative to the wanted distance, never closer than 85% of it (Near 11 m holds at 9.35 m); while a
   room or boss is framed it does nothing, so `max(distance, room x Tuning.CAMERA_ROOM_FRAME)` stands; off with Screen
   shake off.
-- **Evolution in the menu**: `EvolutionSequence` (~2.2 s, input blocked): gold swell behind the old
-  name, a flash that hides the swap, the new name, rings; then the menu closes onto the world effect.
+- **The evolution films** (step 502; before it, a 2.2 s name change on a dark screen): becoming a new form plays a filmed scene of
+  about 15 s, full screen, wide format, with its own score. `EvolutionSequence` (the player: bars, flashes, name card, skipping, sound)
+  shows an `EvolutionStage` (the set, actors, camera and effects, in a world of its own, so camp and dungeon look the same); the game stands still
+  and isn't drawn meanwhile, and its light, rings and sparks above wait until the menu has closed.
+  - **The Hunt** (Pyrefang, `EvolutionHunt`): two wolves of flame circle the fox before a huge moon, run with it while it burns
+    white, leap into it; it jumps over the camera as a fox-shaped light and lands as the wolf, howls, stands with its pack.
+  - **The Mountain** (Magmaul, `EvolutionMountain`): the ground opens, a giant rises behind the fox and opens its eyes, rock slams shut
+    around it in five blows; silence and two slow heartbeats; it breaks out, stands up, brings both fists down.
+  - **Skipping**: the first press shows "Press again to skip", a second within 3 s skips. Camera shake follows the Screen shake option.
+  - **A film for another form**: extend `EvolutionStage` with the beats as `const`s, `cue`s and `shot`s, name it in `film_name()`, add it to
+    `EvolutionSequence.film_of()` and `seconds()` (a form without one plays the Hunt), compose it in `tools/audio/evolution_score.py`
+    (it reads the beats from the script), poses go in `EvolutionMoves`. Watch it with `tools/sh/evolution_film.sh <form> out.mp4 sheet.png`.
 - **Chests**: lid dip, kick past open, settle; a burst, column and (epic+) ring in the best drop's
   rarity colour, and pips over the chest.
 - **Loot beams** by rarity: taller and wider (1.6 to 6.2 m), pulsing from epic, plus 1 to 5 floating
   pips, so rarity is never colour alone (GDD 16). **Shards** lift and shrink as they fly in; a bloom
   bursts and sends motes to you.
-- Stills: `docs/screenshots/s58-*.png` (`screenshot_camp levelup|chest|evoseq|loot`). Tests: `test_step58`.
+- Stills: `docs/screenshots/s58-*.png` (`screenshot_camp levelup|chest|evoseq|loot`). Tests: `test_step58`, `test_step502`.
 
 ---
 

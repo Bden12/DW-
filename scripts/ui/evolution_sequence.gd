@@ -64,6 +64,7 @@ func _ready() -> void:
 	_fit()
 	get_viewport().size_changed.connect(_fit)
 	stage = film_of(_to.id)
+	stage.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # it moves in _process, between physics steps
 	_view.add_child(stage)
 	stage.setup(_from, _to, _coat)
 	stage.warm(true)

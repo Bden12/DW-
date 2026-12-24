@@ -551,6 +551,8 @@ func _process(_delta: float) -> bool:
 	if frames == 52 and view == "evoseq":
 		arena.menu.show()
 		arena.menu.play_evolution(SliceContent.cindrel(), SliceContent.pyrefang())
+		for i in 140:   # step 502: on to the name card (watch the whole film with tools/sh/evolution_film.sh)
+			arena.menu._sequence._process(0.1)
 	if frames == 40 and view == "spells":
 		var o := FrontierCamp.ORIGIN + Vector3(0, 0.1, -8)
 		player.global_position = o

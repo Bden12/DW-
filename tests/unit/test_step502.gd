@@ -52,6 +52,7 @@ func test_films_play_to_the_end_and_swap_the_body() -> void:
 		check(s.stage.from_actor.visible and not s.stage.to_actor.visible, "%s: it starts as the old form" % form.id)
 		check(_play(s, EvolutionSequence.seconds(form.id) * 1.3, done), "%s: the film ends by itself" % form.id)
 		check(s.stage.to_actor.visible and not s.stage.from_actor.visible, "%s: it ends as the new form" % form.id)
+		eq(s.stage.physics_interpolation_mode, Node.PHYSICS_INTERPOLATION_MODE_OFF, "%s: the engine doesn't smooth what the film already moves" % form.id)
 		check(s.stage.name_at < s.stage.length - 2.0, "%s: the name stays long enough to read" % form.id)
 		s.free()
 		check(not tree.root.disable_3d, "%s: the world is drawn again" % form.id)
