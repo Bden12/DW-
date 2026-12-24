@@ -1140,7 +1140,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.h("In the field") + B.table(["Thing", "What it gives"], [
 				["Waystone", "Touch it once: the Realm Portal can then set you down at that gate."],
 				["Aether bloom", "A handful of shards, once a trip."],
-				["Field events", "Bloom surges, caged scouts, cairn lights, a wandering trader, fallen satchels, aether wells: small rewards for a detour."],
+				["Field events", "Star showers, bloom surges, caged scouts, cairn lights, a will-o'-wisp to chase, a trader's bargains, a wishing well, a chest that runs away under the ground: rewards for a detour."],
 				["Bounty post", "An opt-in Elite that grows a trait every so often while it lives: kill it early and safe, or late for more pay."],
 				["Exploring", "Uncovering more of the map pays shards and gold at milestones; the last places a chest by the portal."],
 				["Gate siege", "Hold the gate with wards; leftover sap becomes Sapstones."]], true)
@@ -1155,7 +1155,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Bloom plates", "Step on every plate before the time runs out; the plates sink as you go. A missed set resets."],
 				["Rot bulbs", "Hit one with anything (a blow, a shot, a spell): after a red-ringed fuse it bursts and rots the vine wall beside it. Stay out of its ring."],
 				["Jump courses", "Pads over a pool: some sink, some crack, a spore vent lifts you. A ring under you shows where you will land. A fall returns you to the last solid pad."],
-				["Dungeon events", "Some dungeons hide event alcoves: each run rolls a few (a hatching clutch, a rot bloom, a cocooned delver, a rot tide, a stump circle, a hermit's shop). A mark on the map shows them."]], true)
+				["Dungeon events", "Every dungeon hides event alcoves, and each run rolls a few, on any difficulty: a flame that bets on you, a skull with jewels in its throat, a champion in chains, falling lights, a stone that bargains, stumps that trade places, and more. What you have not met lately comes up first."]], true)
 			return b
 		"ledger":
 			var b := B.p("The Shardkeeper keeps a Ledger of small goals. Claim a finished one there for its reward. Many pay more than shards: relics, respec stones and targeted chests. Some goals stay hidden until you meet them.")
