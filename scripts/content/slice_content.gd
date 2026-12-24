@@ -1051,12 +1051,27 @@ static func make_enemy(kind: String) -> Enemy:
 
 # --- Armor (GDD 06): 3 cores + 3 boards, stats at Alpha ------------------------------
 
-const ARMOR_FAMILIES := ["Bark Plate", "Tide Mail", "Cinder Coat", "Scout Board", "Sage Board", "Bulwark Board"]
+## A "# slot:" line (step 507, docs/PLAN-armor-builds.md section 5) marks where a planned family's entry goes, right under it.
+const ARMOR_FAMILIES := [
+	"Bark Plate", "Tide Mail", "Cinder Coat", "Scout Board", "Sage Board", "Bulwark Board",
+	# slot: Storm Harness
+	# slot: Gloam Shroud
+	# slot: Bloodrust Cage
+	# slot: Catalyst Board
+	# slot: Siege Board
+	# slot: Longsight Board
+]
 ## Step 128: each family's lean (the stats its bonus affixes favour, Tuning.AFFIX_FAMILY_LEAN).
 const ARMOR_LEAN := {
 	"Bark Plate": [Enums.Stat.HP, Enums.Stat.DEF], "Tide Mail": [Enums.Stat.MP, Enums.Stat.SPI],
 	"Cinder Coat": [Enums.Stat.STR], "Scout Board": [Enums.Stat.SPD],
 	"Sage Board": [Enums.Stat.MP, Enums.Stat.WIS], "Bulwark Board": [Enums.Stat.HP, Enums.Stat.DEF],
+	# slot: Storm Harness
+	# slot: Gloam Shroud
+	# slot: Bloodrust Cage
+	# slot: Catalyst Board
+	# slot: Siege Board
+	# slot: Longsight Board
 }
 
 
@@ -1086,6 +1101,12 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 		"Bulwark Board":
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(40, 0, 0, 5, 0, 0, 0)
+		# slot: Storm Harness
+		# slot: Gloam Shroud
+		# slot: Bloodrust Cage
+		# slot: Catalyst Board
+		# slot: Siege Board
+		# slot: Longsight Board
 	return a
 
 

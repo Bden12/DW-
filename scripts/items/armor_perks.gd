@@ -3,6 +3,13 @@ class_name ArmorPerks
 ## its family's pool. The perk is saved on the item by its string id (GearItem.perk); the numbers
 ## live in Tuning.PERK; the effects fire in PlayerController where the moment happens.
 ## Shop armor has no perk, so drops are worth chasing.
+## Step 507 (docs/PLAN-armor-builds.md): new perks are BuildEvents rules (`rules`), registered with the worn pieces by
+## PlayerController._sync_chip_rules; the older ones keep their code there. A "# slot:" line marks where a planned
+## family's entries go, right under it.
+
+const SOURCE := &"armor"
+## A built-in bonus (Tuning.ARMOR_BONUS) that is a standing modifier. "crit" is read by Equipment.crit_bonus instead.
+const BONUS_MODS := {&"status_secs": BuildEvents.MOD_STATUS_SECS, &"charge": BuildEvents.MOD_CHARGE}
 
 ## id -> [display name, what it does (for the item page and the Compendium)]
 const INFO := {
@@ -31,6 +38,11 @@ const INFO := {
 	&"insulated": ["Insulated", "The first laser hit every 8 s is halved."],
 	# Boards
 	&"slipstream": ["Slipstream", "A kill makes you Hastened for a moment (faster on your feet)."],
+	&"afterimage": ["Afterimage", "You dodge a little more often, with any weapon; a dodge makes your next blow a sure critical hit."],
+	&"tailwind": ["Tailwind", "While Hastened you dodge more often, with any weapon."],
+	&"hit_and_run": ["Hit and Run", "Your combo finisher makes you Hastened for a moment."],
+	&"momentum": ["Momentum", "Running for two seconds makes your next blow hit harder."],
+	&"skirmisher": ["Skirmisher", "You take less damage while you are moving."],
 	&"arcane_echo": ["Arcane Echo", "Every third spell costs no MP."],
 	&"leyline": ["Leyline", "Spells cast with your MP over 80% hit harder."],
 	&"quickcast": ["Quickcast", "Your spells come back faster (shorter cooldowns)."],
@@ -43,6 +55,12 @@ const INFO := {
 	&"overflow": ["Overflow", "Healing past full HP becomes a ward."],
 	&"heartguard": ["Heartguard", "An HP disk also makes you Fortified (takes less damage)."],
 	&"endurance": ["Endurance", "You take less damage while your HP is high."],
+	# slot: Storm Harness
+	# slot: Gloam Shroud
+	# slot: Bloodrust Cage
+	# slot: Catalyst Board
+	# slot: Siege Board
+	# slot: Longsight Board
 }
 
 ## What each family can roll (only perks whose effect is built).
@@ -50,10 +68,57 @@ const POOLS := {
 	"Bark Plate": [&"rooted", &"bulwark_stance", &"thornbark", &"last_stand", &"deep_roots", &"groundbreaker", &"insulated"],
 	"Tide Mail": [&"ebb", &"undertow", &"tidewall", &"still_water", &"riptide", &"cleansing_flow", &"insulated"],
 	"Cinder Coat": [&"kindle", &"stoke", &"flashpoint", &"ember_trail", &"overheat", &"firebrand", &"insulated"],
-	"Scout Board": [&"slipstream"],
+	"Scout Board": [&"slipstream", &"afterimage", &"tailwind", &"hit_and_run", &"momentum", &"skirmisher"],
 	"Sage Board": [&"arcane_echo", &"leyline", &"quickcast", &"mana_shield", &"spellweave", &"wellspring"],
 	"Bulwark Board": [&"second_wind", &"bloodwell", &"lifebloom", &"overflow", &"heartguard", &"endurance"],
+	# slot: Storm Harness
+	# slot: Gloam Shroud
+	# slot: Bloodrust Cage
+	# slot: Catalyst Board
+	# slot: Siege Board
+	# slot: Longsight Board
 }
+
+
+## The BuildEvents rules of a perk ([] for one that lives in PlayerController). Numbers: Tuning.PERK.
+static func rules(id: StringName) -> Array:
+	var B := BuildEvents
+	var S := Enums.Status
+	var out: Array = []
+	match id:
+		&"afterimage":
+			out = [{"mod": B.MOD_DODGE, "v": value(id)},
+				{"trigger": B.DODGE, "effect": {"kind": "next_hit", "name": display_name(id), "crit": true, "secs": value(id, "secs")}}]
+		&"tailwind":
+			out = [{"mod": B.MOD_DODGE, "v": value(id), "conds": [{"k": "self_has", "status": S.HASTENED}]}]
+		&"hit_and_run":
+			out = [{"trigger": B.FINISHER, "effect": {"kind": "buff_self", "status": S.HASTENED, "secs": value(id, "secs")}}]
+		&"momentum":
+			out = [{"trigger": B.RUN, "effect": {"kind": "next_hit", "name": display_name(id), "v": value(id), "secs": value(id, "secs")}}]
+		&"skirmisher":
+			out = [{"mod": B.MOD_DMG_TAKEN, "v": -value(id), "conds": [{"k": "moving"}]}]
+		# slot: Storm Harness
+		# slot: Gloam Shroud
+		# slot: Bloodrust Cage
+		# slot: Catalyst Board
+		# slot: Siege Board
+		# slot: Longsight Board
+	for r in out:
+		r["source"] = SOURCE
+	return out
+
+
+## Every rule the worn armor gives: its perks and its families' built-in bonuses.
+static func rules_for(pieces: Array) -> Array:
+	var out: Array = []
+	for p in pieces:
+		var g := p as GearItem
+		if g == null or g.is_weapon():
+			continue
+		out.append_array(rules(g.perk))
+		if BONUS_MODS.has(g.armor.bonus):
+			out.append({"mod": BONUS_MODS[g.armor.bonus], "v": g.armor.bonus_value(g.armor.bonus), "source": SOURCE})
+	return out
 
 
 static func pool(family: String) -> Array:

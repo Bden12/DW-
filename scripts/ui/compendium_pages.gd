@@ -531,6 +531,8 @@ static func gear_entries(c: Dictionary) -> Array:
 		for st in Enums.Stat.values():
 			if a.base.get_stat(st) != 0.0:
 				stats.append("%+d %s" % [roundi(a.base.get_stat(st)), GearItem.STAT_SHORT[st]])
+		if a.bonus != &"":
+			stats.append(a.bonus_text())
 		ar.append([fam, a.slot_name(), ", ".join(stats), ", ".join(res) if not res.is_empty() else "-"])
 	var arb := B.p("Armor comes in two slots: a Core (body) and a Board (a module). Its stats, at Alpha, multiply with its grade; each grade needs a level to wear.")
 	arb += B.table(["Armor", "Slot", "Stats at Alpha", "Resistance"], ar)

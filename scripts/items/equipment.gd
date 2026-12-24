@@ -114,6 +114,8 @@ func crit_bonus() -> float:
 	var v := 0.0
 	for g in pieces():
 		v += g.crit_bonus()
+		if not g.is_weapon():
+			v += g.armor.bonus_value(&"crit")   # step 507: a family's built-in crit
 	return v
 
 

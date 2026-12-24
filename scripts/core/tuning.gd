@@ -933,7 +933,14 @@ const SPELL_MEND_WIS := 0.6
 const SPELL_MEND_COOLDOWN := 5.0
 ## Chance a dropped armor piece rolls a spell, by family (a Sage Board is the home of spells).
 const SPELL_GRANT_CHANCE := {"Sage Board": 0.5, "Bark Plate": 0.12, "Tide Mail": 0.12, "Scout Board": 0.12,
-	"Cinder Coat": 0.08, "Bulwark Board": 0.12}
+	"Cinder Coat": 0.08, "Bulwark Board": 0.12,
+	# slot: Storm Harness
+	# slot: Gloam Shroud
+	# slot: Bloodrust Cage
+	# slot: Catalyst Board
+	# slot: Siege Board
+	# slot: Longsight Board
+}
 
 # --- Levels (GDD 02) -----------------------------------------------------------
 const LEVEL_CAP := 99
@@ -1415,6 +1422,15 @@ const ARMOR_RES_MULT := [1.0, 1.4, 1.9, 2.5, 3.2, 4.0, 5.0]
 ## and run speed (flat SPD was divided by 1000-2000 and could not be felt). Stacks with the weapon's
 ## archetype bonus (ARCHETYPE_SPD).
 const ARMOR_HASTE := [0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.12]
+## Step 507: a family's built-in bonus (ArmorDef.bonus): a share by grade, and how the item page says it.
+const ARMOR_BONUS := {
+	&"crit": {"v": [0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10], "text": "Crit chance +%d%%"},
+	&"status_secs": {"v": [0.10, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16], "text": "Statuses you apply last +%d%% longer"},
+	&"charge": {"v": [0.08, 0.09, 0.10, 0.12, 0.14, 0.16, 0.18], "text": "Charging +%d%% faster"},
+}
+## Step 507: unbroken running that fires BuildEvents.RUN, and the pace (m/s) that counts as moving.
+const RUN_TRIGGER_SECS := 2.0
+const MOVING_SPEED := 1.0
 ## Step 128: chance that an armor piece's bonus affix leans to its family (a stat affix rolls one of
 ## the family's lean stats, a resistance affix its own element), so rolls sharpen the archetype.
 const AFFIX_FAMILY_LEAN := 0.5
@@ -1455,6 +1471,18 @@ const PERK := {
 	&"heartguard": {"v": 5.0},                               # an HP disk: Fortified for 5 s
 	&"endurance": {"v": 0.15, "above": 0.75},                # -15% damage taken while over 75% HP
 	&"insulated": {"v": 0.5, "cd": 8.0},                     # step 223: the first laser hit every 8 s is halved
+	# Step 507: Scout Board (speed)
+	&"afterimage": {"v": 0.05, "secs": 3.0},                 # +5% dodge; a dodge: the next blow within 3 s is a sure crit
+	&"tailwind": {"v": 0.10},                                # +10% dodge while Hastened (DODGE_CAP still holds)
+	&"hit_and_run": {"secs": 2.0},                           # a finisher that hits: Hastened for 2 s
+	&"momentum": {"v": 0.25, "secs": 3.0},                   # after RUN_TRIGGER_SECS of running: the next blow within 3 s +25%
+	&"skirmisher": {"v": 0.15},                              # -15% damage taken while moving
+	# slot: Storm Harness
+	# slot: Gloam Shroud
+	# slot: Bloodrust Cage
+	# slot: Catalyst Board
+	# slot: Siege Board
+	# slot: Longsight Board
 }
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]

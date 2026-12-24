@@ -13,6 +13,8 @@ enum Slot { CORE, BOARD }
 @export var base: StatBlock = StatBlock.new()
 ## Step 128: a haste board (the Scout Board) adds Tuning.ARMOR_HASTE[grade] to swing and run speed.
 @export var haste: bool = false
+## Step 507: the family's built-in bonus, a key of Tuning.ARMOR_BONUS (&"" = none): a share per grade.
+@export var bonus: StringName = &""
 
 
 func stats() -> StatBlock:
@@ -25,6 +27,16 @@ func stats() -> StatBlock:
 ## Share added to swing / shot / wind-up speed and run speed (0 unless a haste board).
 func haste_bonus() -> float:
 	return Tuning.ARMOR_HASTE[grade] if haste else 0.0
+
+
+## Step 507: the built-in bonus's share for `key` (0 unless this family has it).
+func bonus_value(key: StringName) -> float:
+	return float(Tuning.ARMOR_BONUS[key].v[grade]) if bonus == key and key != &"" else 0.0
+
+
+## "Crit chance +4%" ("" without one), for the item page and the Compendium.
+func bonus_text() -> String:
+	return String(Tuning.ARMOR_BONUS[bonus].text) % roundi(bonus_value(bonus) * 100) if bonus != &"" else ""
 
 
 func level_required() -> int:

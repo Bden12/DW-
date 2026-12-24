@@ -356,6 +356,8 @@ func sections(tech: float = -1.0) -> Array:
 	else:
 		if armor.haste:
 			core.append("Haste +%d%% swing and run speed" % roundi(armor.haste_bonus() * 100))
+		if armor.bonus != &"":
+			core.append(armor.bonus_text())
 		core.append("Needs Lv %d" % armor.level_required())
 	out.append({"title": "", "lines": core})
 	var stats := _stat_parts()

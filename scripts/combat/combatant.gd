@@ -223,7 +223,17 @@ func _on_died() -> void:
 	queue_free()
 
 
+## Step 507: the player (instance id) whose statuses are on this body, credited when their damage over time kills it.
+var dot_by := 0
+
+
+## Damage over time this body put on `_enemy` killed it (the player's BuildEvents.DOT_KILL).
+func dot_killed(_enemy: Combatant, _dots: Dictionary) -> void:
+	pass
+
+
 func _process(delta: float) -> void:
+	var dots := statuses.dots() if dot_by != 0 else {}   # before the tick: the last stack can end on it
 	var dot := statuses.tick(delta)
 	_status_fx_timer -= delta
 	if _status_fx_timer <= 0.0:
@@ -231,6 +241,10 @@ func _process(delta: float) -> void:
 		_sync_status_fx()
 	if dot > 0.0 and not is_dead():
 		receive({"damage": maxi(1, roundi(dot)), "crit": false, "blocked": false, "dot": true})
+		if is_dead() and dot_by != 0:
+			var by := instance_from_id(dot_by) as Combatant
+			if by != null:
+				by.dot_killed(self, dots)
 	if body_mesh and _flash_timer > 0.0:
 		_flash_timer -= delta
 		if model:

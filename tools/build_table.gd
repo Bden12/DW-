@@ -10,7 +10,7 @@ extends SceneTree
 ##   $GODOT --headless --path . --script res://tools/build_table.gd [-- crit=0.2 rate=1.4 kills=0.3 taken=0.5 form=cindrel]
 ## Event rates per second (the model; change with the flags): attack = rate, hit = rate x 0.9, crit = rate x crit,
 ## finisher = rate / 3, charged = 0.12, kill = kills, taken = taken, parry / guard / dodge = 0.15 (a skilled player;
-## the bot has none), spell cast = 0.25, spell hit = 0.2, disk = 0.01, stun = 0.05.
+## the bot has none), spell cast = 0.25, spell hit = 0.2, disk = 0.01, stun = 0.05, run = 0.15, reaction = 0.2, dot_kill = 0.3 x kills.
 
 var rate := -1.0   ## -1 = the Longblade's own swing rate (the bot's weapon)
 var crit := 0.15
@@ -57,6 +57,11 @@ func _initialize() -> void:
 		for id in WeaponPerks.pool(fam) + WeaponPerks.mastery(fam):
 			_add("perk:%s" % fam, "%s: %s" % [fam, WeaponPerks.display_name(id)], WeaponPerks.rule(id))
 		rate = keep
+	for afam in SliceContent.ARMOR_FAMILIES:   # step 507: the armor perks written as rules (the older ones are code)
+		for id in ArmorPerks.pool(afam):
+			var ar := ArmorPerks.rules(id)
+			if not ar.is_empty():
+				_add("armor", "%s: %s" % [afam, ArmorPerks.display_name(id)], ar)
 	for tid in Tuning.TRIGGER_CHIPS:
 		for g in 3:
 			var chip := ChipDef.make(ChipDef.Family.TRIGGER, g, Enums.Element.NEUTRAL, tid)
@@ -90,6 +95,9 @@ func _rate_of(trigger: String) -> float:
 		"spell_hit": return 0.2
 		"disk": return 0.01
 		"stun": return 0.05
+		"run": return 0.15   # step 507: between fights and packs
+		"dot_kill": return kills * 0.3
+		"reaction": return 0.2
 	return 0.0
 
 
@@ -184,6 +192,8 @@ func _score(relic: RelicDef, rule: Dictionary) -> void:
 				off += v * ev / rate * 100.0
 			"heal", "barrier":
 				sus += v * ev * 100.0
+			"next_hit":   # step 507: at most one stronger blow per event; a sure crit is worth ~50% of the ones that wouldn't crit
+				off += (v + (0.5 * (1.0 - crit) if eff.get("crit", false) else 0.0)) * minf(ev, rate) / rate * 100.0
 			"mp":
 				util = "mp %.2f%%/s" % (v * ev * 100.0)
 			"element_burst":
