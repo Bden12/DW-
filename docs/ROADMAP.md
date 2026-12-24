@@ -1,4 +1,10 @@
-# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 480)
+# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 504)
+
+**Progress, 24 Dec 2026 (steps 482-504): a Windows build and playtest 5.** [Patch notes](../PATCH-NOTES-playtest-5.md).
+- **Release:** a Windows build (490, rebuilt as 0.504), graphics options (485), safe saves (486).
+- **Look and sound:** our own starter fox (483), evolution films (502), the old sounds rebuilt from CC0 recordings (489, 491-496).
+- **Playtest 5** ([PLAN-playtest-5.md](PLAN-playtest-5.md)): a loading screen (497), Pell's walk and the taught bite (498), two signs (499),
+  siege walkers and the order to attack the heart (500), tech by swing speed (501).
 
 **Progress, 23 Dec 2026 (steps 373-454): the endgame, the Lantern Deep and the lower floors are built.** [Patch notes](../PATCH-NOTES-endgame-update.md).
 - **UI polish** ([PLAN-ui-polish.md](PLAN-ui-polish.md)): goal line, loadouts, text size, HUD and menu passes.
