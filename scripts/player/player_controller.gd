@@ -45,7 +45,10 @@ var camera_rig: CameraRig
 var rng := RandomNumberGenerator.new()
 
 var _combo_index: int = 0
-var _charged_blow := false
+var _charged_blow := false   ## true only while a charged blow's own hits resolve (step 511: it used to stay on for good)
+## Step 511: the pull of the trigger whose round is landing right now ({} for melee and for a round's after-effects:
+## ricochets, bomblets, fire pulses, shrapnel). One Dictionary per pull, shared by all its pellets.
+var _shot := {}
 ## Pitch of the next blow's hit sound (step 50: a combo climbs, the finisher drops; SfxHits.combo_pitch).
 var _hit_pitch := 1.0
 var _swing_cd: float = 0.0
@@ -1922,6 +1925,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	_shots_fired += 1
+	var pull := {"charged": mult > 1.0}   # before the specials below change mult
 	var shot: String = moves().shot
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
 	var pellets := weapon.pellets
@@ -1978,7 +1982,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		if weapon.blast_radius > 0.0:
 			var blast_round := Projectile.fire_blast(get_parent(), from, dir, weapon.projectile_speed, dist,
 				func(at: Vector3):
-					_blast(at, radius, mult)
+					_land_round(pull, _blast.bind(at, radius, mult))
 					if _relic_is(RelicDef.Effect.RICOCHET):
 						_burst_hop(at, radius, mult)
 					if special:
@@ -1991,7 +1995,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		else:
 			var gun_round := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
 				func(t: Combatant):
-					_gun_hit(t, mult, dir, special)
+					_land_round(pull, _gun_hit.bind(t, mult, dir, special))
 					if _relic_is(RelicDef.Effect.RICOCHET) and not (special and fam == "Handcannon"):
 						_ricochet(t, mult * relic.power, relic.every_n, [t])
 					if special and fam == "Handcannon":
@@ -1999,6 +2003,17 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 				weapon.color, weapon.pierce or force_pierce,
 				0.12 if pellets > 1 else 0.18)
 			RoundFx.attach(gun_round, dir, fam)
+
+
+## Lands one round (or burst) of `pull`: what it strikes counts as that pull's, however many were fired since.
+func _land_round(pull: Dictionary, strike: Callable) -> void:
+	var was_shot := _shot
+	var was_charged := _charged_blow
+	_shot = pull
+	_charged_blow = pull.charged
+	strike.call()
+	_shot = was_shot
+	_charged_blow = was_charged
 
 
 ## A straight round's hit (step 163): a Rifle round on an enemy mid wind-up is a sure crit (the
@@ -2212,7 +2227,6 @@ func charge_attack() -> void:
 	_combo_index = 0
 	_swing_cd = weapon.swing_time * 1.8 / attack_speed()
 	var mult := Tuning.CHARGE_MULT
-	_charged_blow = true
 	if weapon.ranged:
 		shoot(mult)   # step 163: only the Rifle pierces (its own rounds); the Handcannon pushes harder
 		return
@@ -2227,6 +2241,7 @@ func charge_attack() -> void:
 		return
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
 	Latch.shake(self, 2)
+	_charged_blow = true
 	build.fire(BuildEvents.ATTACK, {"charged": true})
 	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))
 	if _perk(&"groundbreaker"):
@@ -2253,6 +2268,7 @@ func charge_attack() -> void:
 		gust.hit_radius = WIND_WAVE_HALF_WIDTH
 		Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -6.0, 1.3, true)
 		ShotFx.attach(gust, wave_dir, "seam_wave" if weapon.line_width <= 0.0 else "gale_gust", _shot_element())
+	_charged_blow = false
 	if any:
 		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
 		_shake(0.3)
@@ -2341,7 +2357,10 @@ const WIND_WAVE_HALF_WIDTH := 1.0   ## + the enemy's own radius: about 2.5 m acr
 func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
 	if t == null or t.is_dead():
 		return
+	var was := _charged_blow
+	_charged_blow = true   # it lands after the blow, but it is part of it
 	weapon_strike(t, power)
+	_charged_blow = was
 	if not t.is_dead() and t is Enemy:
 		(t as Enemy).knock(dir, 0.8)
 	_hitstop(weapon.hitstop * 0.6)
