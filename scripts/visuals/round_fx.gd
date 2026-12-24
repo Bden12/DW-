@@ -15,7 +15,7 @@ const LOOKS := {
 	"Scattergun": {"body": [0.3, 0.07], "halo": [0.5, 0.13], "tail": 0.55, "weight": 0.3, "trail": 0},
 	"Launcher": {"body": [0.85, 0.14], "halo": [1.2, 0.3], "tail": 1.4, "weight": 0.9, "trail": 10},
 	"Lobber": {"body": [0.0, 0.2], "halo": [0.0, 0.36], "tail": 0.0, "weight": 0.9, "trail": 8},
-	"Wand": {"body": [0.0, 0.2], "halo": [0.0, 0.24], "tail": 0.9, "weight": 0.4, "trail": 4},   # a star, not a bullet (step 534)
+	"Wand": {"body": [0.0, 0.2], "halo": [0.0, 0.24], "tail": 0.9, "weight": 0.4, "trail": 4},   # a star, not a bullet (step 535)
 	"Burner": {"body": [0.0, 0.14], "halo": [0.0, 0.34], "tail": 0.8, "weight": 0.4, "trail": 5},
 }
 

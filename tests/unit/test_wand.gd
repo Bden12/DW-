@@ -1,5 +1,5 @@
 extends TestCase
-## Step 534 (docs/PLAN-new-forms.md section 10, row SP6): the wand. It throws a bolt with each blow of its combo. Its hits are weapon hits:
+## Step 535 (docs/PLAN-new-forms.md section 10, row SP6): the wand. It throws a bolt with each blow of its combo. Its hits are weapon hits:
 ## never a gun's rounds, never spells.
 
 

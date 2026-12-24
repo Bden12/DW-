@@ -938,7 +938,7 @@ const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"minor_mend": 0.3
 ## time, so fast weapons, pellets and wide swings through a pack all earn the same.
 const MP_PER_HIT_SEC := 0.025
 const MP_HIT_MAX_SECS := 1.5
-## Step 534: the wand. The star that ends its combo gives this share of the form's MP back when it lands. A full hold throws WAND_VOLLEY bolts,
+## Step 535: the wand. The star that ends its combo gives this share of the form's MP back when it lands. A full hold throws WAND_VOLLEY bolts,
 ## shared among the enemies within WAND_VOLLEY_ARC degrees in front (all at the one, if there is one), each this share of a charged blow.
 const WAND_STAR_MP := 0.02
 const WAND_VOLLEY := 5

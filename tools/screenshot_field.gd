@@ -13,7 +13,7 @@ extends SceneTree
 ##   staff  — the staff in play (step 528): five PNGs, <out>_sweep, _plant, _hold (a full hold), _bolt and _flare (both
 ##            charged). FORM=<id> and GRADE=<0-6> as for combat;
 ##            STAFF=<one of them> for that one alone (about a minute; all five take three)
-##            WEAPON=Wand: the wand's instead (step 534): _flick, _star, _hold, _volley, _cast
+##            WEAPON=Wand: the wand's instead (step 535): _flick, _star, _hold, _volley, _cast
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
 ##   affinities — the four colour variants in a row on the meadow (GDD 17 B), a plain one on the left
 ##   kinds  — monster models in a row on the meadow in the game's light (KINDS="Gristlehop,Mirebulb", step 319)
@@ -656,7 +656,7 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 ## The staff's moments, one after the other: [name, game seconds from its start to the picture]. The renderer's frames are long,
 ## so each plays slowed down.
 const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09]]   # the spells: from their release
-const WAND := [["flick", 0.13], ["star", 0.3], ["hold", 1.0], ["volley", 0.3], ["cast", 0.05]]   # WEAPON=Wand (step 534); its target stands further off
+const WAND := [["flick", 0.13], ["star", 0.3], ["hold", 1.0], ["volley", 0.3], ["cast", 0.05]]   # WEAPON=Wand (step 535); its target stands further off
 var _moments: Array = WAND if OS.get_environment("WEAPON") == "Wand" else STAFF
 var _staff_i := maxi(_moments.map(func(m): return m[0]).find(OS.get_environment("STAFF")), 0)
 var _staff_t := -1.2

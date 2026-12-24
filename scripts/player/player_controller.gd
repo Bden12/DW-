@@ -1325,7 +1325,7 @@ func is_aiming() -> bool:
 	return _aim_on
 
 
-## Step 527: aiming a gun (not carrying light with a lens, nor a wand: step 534).
+## Step 527: aiming a gun (not carrying light with a lens, nor a wand: step 535).
 func is_aiming_gun() -> bool:
 	return _aim_on and not _lens_on and not (weapon != null and weapon.uses_wisdom())
 
@@ -1561,7 +1561,7 @@ func attack_once() -> void:
 	if weapon.ranged and not weapon.uses_wisdom():
 		shoot()
 	else:
-		swing()   # a wand too: its blows are bolts (step 534)
+		swing()   # a wand too: its blows are bolts (step 535)
 
 
 # --- Melee -------------------------------------------------------------------------
@@ -1594,7 +1594,7 @@ func swing() -> void:
 	var serial := _swing_serial
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return   # gone, or a jolt cut the swing short
-	if weapon.ranged:   # step 534: a wand throws the blow
+	if weapon.ranged:   # step 535: a wand throws the blow
 		Latch.shake(self, 2 if finisher else 1)
 		build.fire(BuildEvents.ATTACK, {"finisher": finisher})
 		var to := _aim_direction()
@@ -1625,7 +1625,7 @@ func _bolt_from(dir: Vector3) -> Vector3:
 	return global_position + Vector3(0, 0.9, 0) + (tip if tip.length() > 0.3 and tip.length() < 1.6 and tip.normalized().dot(dir) > 0.7 else dir * 0.8)
 
 
-## Step 534: one bolt of a wand. Its hit is a weapon hit like any blade's (HIT, FINISHER, CHARGED), never a gun's round (no `_shot`) nor a
+## Step 535: one bolt of a wand. Its hit is a weapon hit like any blade's (HIT, FINISHER, CHARGED), never a gun's round (no `_shot`) nor a
 ## spell's. `how`: {finisher, charged, pitch}, what the blow that threw it was.
 func _throw_bolt(from: Vector3, dir: Vector3, mult: float, how: Dictionary) -> void:
 	var big: bool = how.get("finisher", false)
@@ -2413,7 +2413,7 @@ func charge_attack() -> void:
 	var serial := _swing_serial
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return
-	if weapon.ranged:   # step 534: a wand's volley
+	if weapon.ranged:   # step 535: a wand's volley
 		Latch.shake(self, 2)
 		_pay_for_charge()
 		build.fire(BuildEvents.ATTACK, {"charged": true})

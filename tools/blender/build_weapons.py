@@ -793,7 +793,7 @@ WAND_Z = -0.72                                                                # 
 
 
 def wand(w):
-    """A star wand (step 534, the owner's pick of three, wand_takes.py), the staff's little sibling: a slim fluted rod, a small
+    """A star wand (step 535, the owner's pick of three, wand_takes.py), the staff's little sibling: a slim fluted rod, a small
     crescent laid across its end and a four-pointed star of light held between the horns; a wrapped grip for one hand."""
     r, zc = 0.026, WAND_Z
     w.lathe([(0.0, r), (0.26, r)], "grip", segs=10, at=(0, 0, 0.13), d=(0, 0, -1))
