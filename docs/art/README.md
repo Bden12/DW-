@@ -371,6 +371,7 @@ blow or the enemy's red telegraphs. Crush impact rings use the same mesh as a fu
 | Talons | crouched: rakes down, right then left, ×2; a low rake at the legs; a rising double rake | a pounce, claws first | crouched low → the pounce |
 | Breakers | a wide right hammer, a driving left | both fists pounded into the ground | fists raised high together → the pound |
 | Staff (step 528, held back) | two hands: a sweep rising from low right to high left, then back down the same line | heaved upright and its foot driven into the ground: a ring of light and a crown of crystals all round you | upright before the chest, its crystals brightening → the ring tips over at the target and your spell goes, bigger; with no spell to charge, the plant |
+| Wand (step 533, held back) | one hand, all wrist: a flick in from the right, one back from the left, the first again; a star bolt leaves the tip as each points at the target | drawn back over the shoulder and thrown with a step: a bigger star | raised high, its star brightening → swept down across the front: five stars at once |
 
 What makes a weapon feel like itself is timing as much as shape: light weapons snap (short
 anticipation, contact at about 30% of a 0.22–0.3 s swing), heavy ones load up (long, deep
@@ -474,6 +475,7 @@ GDD 03); the tests pin the orderings.
 | Talons | ribbed bracer, a knuckle bar and three long curved claws of different lengths plus a thumb hook |
 | Breakers | thick cuff with a hydraulic piston, a block fist plated in layers, lit vents, a studded striking plate |
 | Staff | a broken silver ring, thick below and sharp above, a long crystal floating in the gap with a shard either side, a fin on each flank, violet wraps for two hands, an iron foot (the owner's pick of [three](concepts/staff_takes.jpg)); [its grades](staff_grades.png) |
+| Wand | the staff's little sibling: a slim fluted rod, a small crescent across its end, a four-pointed star of light between the horns, a violet wrap for one hand (the owner's pick of [three](concepts/wand_takes.jpg)); [its grades](wand_grades.png) |
 
 Thrusts and shots land level: a lean into the blow tips the whole arm down, so the weapon is
 tipped back up in the hand by as much (`blade = arm + lean`); a unit test measures each one's
@@ -523,7 +525,7 @@ its release): [Longblade](anim/moves_longblade.png), [Twinblades](anim/moves_twi
 [Rapier](anim/moves_rapier.png), [Lance](anim/moves_lance.png), [Warhammer](anim/moves_warhammer.png),
 [Mace](anim/moves_mace.png), [Flail](anim/moves_flail.png), [Launcher](anim/moves_launcher.png),
 [Lobber](anim/moves_lobber.png), [Burner](anim/moves_burner.png), [Gauntlets](anim/moves_gauntlets.png),
-[Talons](anim/moves_talons.png), [Breakers](anim/moves_breakers.png); step 528: [Staff](anim/moves_staff.png).
+[Talons](anim/moves_talons.png), [Breakers](anim/moves_breakers.png); step 528: [Staff](anim/moves_staff.png); step 533: [Wand](anim/moves_wand.png).
 
 ![Greatblade filmstrip](anim/moves_greatblade.png)
 

@@ -789,6 +789,36 @@ def staff(w):
     w.lathe([(0, 0.05), (0.02, 0.05)], "edge", segs=8, at=(0, 0, zc + 0.24), d=(0, 0, 1), smooth=False)
 
 
+WAND_Z = -0.72                                                                # the star, ahead of the hand
+
+
+def wand(w):
+    """A star wand (step 533, the owner's pick of three, wand_takes.py), the staff's little sibling: a slim fluted rod, a small
+    crescent laid across its end and a four-pointed star of light held between the horns; a wrapped grip for one hand."""
+    r, zc = 0.026, WAND_Z
+    w.lathe([(0.0, r), (0.26, r)], "grip", segs=10, at=(0, 0, 0.13), d=(0, 0, -1))
+    grip_wrap(w, 0.11, -0.09, r + 0.005, "cloth", segs=10)
+    w.lathe([(0, r), (0.025, r + 0.018), (0.06, r + 0.01), (0.1, 0.0)], "dark", segs=6, at=(0, 0, 0.12), d=(0, 0, 1), smooth=False)
+    w.lathe([(0, r + 0.004), (0.02, r + 0.024), (0.05, r + 0.014), (0.07, r - 0.002)], "dark", segs=8, at=(0, 0, -0.1), d=(0, 0, -1),
+            smooth=False)
+    w.lathe([(0, 0.022), (0.3, 0.017), (0.34, 0.03), (0.37, 0.018), (0.44, 0.016)], "metal", segs=8, at=(0, 0, -0.14), d=(0, 0, -1),
+            smooth=False)
+    for s in (-1, 1):
+        out, inn = [], []
+        for i in range(10):
+            a, k = math.radians(-90 + i * 13), i / 9
+            hw = 0.036 * (1 - k) ** 0.75 + 0.003
+            out.append((s * math.cos(a) * (0.165 + hw), zc - math.sin(a) * (0.165 + hw)))
+            inn.append((s * math.cos(a) * (0.165 - hw * 0.8), zc - math.sin(a) * (0.165 - hw * 0.8)))
+        w.plate(out + inn[::-1], 0.022, "xz", slot="metal", edge="edge", k=0.01)
+    pts = []
+    for i in range(8):                                                         # the star, its front point the longest
+        a = math.radians(i * 45)
+        rr = (0.16 if i == 0 else 0.105) if i % 2 == 0 else 0.034
+        pts.append((math.sin(a) * rr, zc - math.cos(a) * rr))
+    w.plate(pts, 0.05, "xz", slot="glow", edge="glow", k=0.022)
+
+
 def band(w, at, r, d=(0, 0, -1), wd=0.012, slot="dark", segs=10):
     w.lathe([(0.0, r), (wd, r)], slot, segs=segs, at=at, d=d)
 
@@ -1218,16 +1248,39 @@ def t_staff(w):
             w.tube(pts, [0.004, 0.008, 0.008, 0.008, 0.003], "glow", segs=4)
 
 
+def t_wand(w):
+    zc = WAND_Z
+    with w.tier(1):
+        for z in (-0.2, -0.24):
+            band(w, (0, 0, z), 0.028)
+    with w.tier(2):
+        band(w, (0, 0, -0.3), 0.03, wd=0.016, slot="edge")
+    with w.tier(3):
+        studs(w, [(s * 0.165 * math.cos(math.radians(a)), y, zc - 0.165 * math.sin(math.radians(a)))
+                  for s in (-1, 1) for a in (-60, -28) for y in (-0.018, 0.018)], 0.01)
+    with w.tier(4):
+        for y in (-0.018, 0.018):                                      # a dark inlay on the crescent's foot
+            w.plate([(0, zc + 0.196), (0.034, zc + 0.166), (0, zc + 0.138), (-0.034, zc + 0.166)], 0.004, "xz", at=(0, y, 0),
+                    slot="dark", edge="dark", k=0.0)
+    with w.tier(5):
+        for s in (-1, 1):                                              # a fin on each flank, as the staff has
+            w.plate([(s * 0.18, zc + 0.05), (s * 0.255, zc + 0.02), (s * 0.18, zc - 0.03)], 0.012, "xz", slot="edge", k=0.0)
+    with w.tier(6):
+        for s in (-1, 1):                                              # light along the inside of the horns
+            pts = [(s * math.cos(math.radians(a)) * 0.128, 0, zc - math.sin(math.radians(a)) * 0.128) for a in (-66, -42, -18, 6, 22)]
+            w.tube(pts, [0.003, 0.006, 0.006, 0.006, 0.002], "glow", segs=4)
+
+
 TIERS = {f.__name__[2:]: f for f in (
     t_longblade, t_twinblades, t_greatblade, t_spear, t_rapier, t_lance, t_double_head_axe, t_honed_axe,
     t_thin_axe, t_warhammer, t_mace, t_flail, t_handcannon, t_rifle, t_scattergun, t_launcher, t_lobber,
-    t_burner, t_gauntlets, t_talons, t_breakers, t_staff)}
+    t_burner, t_gauntlets, t_talons, t_breakers, t_staff, t_wand)}
 
 
 BUILDERS = {f.__name__: f for f in (
     longblade, twinblades, greatblade, spear, rapier, lance, double_head_axe, honed_axe, thin_axe,
     warhammer, mace, flail, handcannon, rifle, scattergun, launcher, lobber, burner, gauntlets,
-    talons, breakers, staff)}
+    talons, breakers, staff, wand)}
 
 
 def build(wid):

@@ -598,7 +598,7 @@ const MIN_HIT_RADIUS := 0.6
 ## heavy +0%. It scales the SPD stat's own two effects: swing / shot / wind-up speed (full bonus)
 ## and run speed (ARCHETYPE_MOVE_SHARE of it). It never touches the stat, gear or chips.
 const ARCHETYPE_SPD := {
-	"Twinblades": 0.10, "Rapier": 0.10, "Thin Axe": 0.10, "Gauntlets": 0.10, "Talons": 0.10, "Handcannon": 0.10,
+	"Twinblades": 0.10, "Rapier": 0.10, "Thin Axe": 0.10, "Gauntlets": 0.10, "Talons": 0.10, "Handcannon": 0.10, "Wand": 0.10,
 	"Longblade": 0.05, "Spear": 0.05, "Honed Axe": 0.05, "Mace": 0.05, "Flail": 0.05, "Rifle": 0.05,
 	"Scattergun": 0.05, "Burner": 0.05, "Breakers": 0.05,
 	"Greatblade": 0.0, "Lance": 0.0, "Double-Head Axe": 0.0, "Warhammer": 0.0, "Launcher": 0.0, "Lobber": 0.0, "Staff": 0.0,
@@ -938,6 +938,12 @@ const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"minor_mend": 0.3
 ## time, so fast weapons, pellets and wide swings through a pack all earn the same.
 const MP_PER_HIT_SEC := 0.025
 const MP_HIT_MAX_SECS := 1.5
+## Step 533: the wand. The star that ends its combo gives this share of the form's MP back when it lands. A full hold throws WAND_VOLLEY bolts,
+## shared among the enemies within WAND_VOLLEY_ARC degrees in front (all at the one, if there is one), each this share of a charged blow.
+const WAND_STAR_MP := 0.02
+const WAND_VOLLEY := 5
+const WAND_VOLLEY_ARC := 110.0
+const WAND_VOLLEY_POWER := 0.34
 ## Step 528: a spell let go from a full hold of the staff: damage, a burst's or cone's reach, a bolt's size (hit radius, m).
 const CHARGED_SPELL_MULT := 1.8
 const CHARGED_SPELL_REACH := 1.35

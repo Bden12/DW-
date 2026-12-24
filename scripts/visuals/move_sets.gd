@@ -60,6 +60,8 @@ const FAMILIES := {
 		"windup": "tl_windup", "charge": "tl_pounce", "dual": true},
 	"Staff": {"combo": ["st_sweep", "st_back"], "finisher": "st_plant",
 		"windup": "st_windup", "charge": "st_plant", "spell": "st_cast"},
+	"Wand": {"combo": ["wd_flick", "wd_back"], "finisher": "wd_star",
+		"windup": "wd_windup", "charge": "wd_volley", "spell": "wd_cast"},
 	"Breakers": {"combo": ["br_hammer", "br_drive"], "finisher": "br_pound",
 		"windup": "br_windup", "charge": "br_pound", "dual": true},
 }
@@ -378,6 +380,38 @@ const KEYS := {
 		[0.76, {"arm": -1.42, "blade": -1.05, "off": -1.25, "twist": 0.08, "lean": 0.12, "sq": 0.0, "lunge": 0.3, "stance": 0.48}, "out"],
 		[1.0, {}, "io"]],
 
+	# --- Wand (Cast, step 533): one hand, all wrist. A flick in from the right, one back from the left, each ending pointed at
+	# the target (a bolt leaves the star there); the last is drawn back over the shoulder and thrown with a step.
+	# Held: raised high, the free hand low in front. The volley sweeps down across the front. Casting is a slower, fuller point.
+	"wd_flick": [
+		[0.16, {"arm": -1.5, "blade": -0.6, "arm_yaw": -0.75, "off": 0.25, "twist": -0.3, "lean": -0.03, "sq": -0.05, "stance": 0.2}, "io"],
+		[0.3, {"arm": -1.4, "blade": -1.3, "arm_yaw": 0.05, "off": 0.4, "twist": 0.18, "lean": 0.1, "lunge": 0.12, "sq": 0.05, "stance": 0.28}, "in"],
+		[0.6, {"arm": -1.3, "blade": -1.45, "arm_yaw": 0.2, "off": 0.4, "twist": 0.24, "lean": 0.08, "lunge": 0.12, "stance": 0.28}, "out"],
+		[1.0, {}, "io"]],
+	"wd_back": [
+		[0.16, {"arm": -1.55, "blade": -0.65, "arm_yaw": 0.95, "off": 0.1, "twist": 0.32, "lean": -0.02, "sq": -0.05, "stance": 0.2}, "io"],
+		[0.3, {"arm": -1.4, "blade": -1.3, "arm_yaw": 0.0, "off": 0.35, "twist": -0.12, "lean": 0.1, "lunge": 0.14, "sq": 0.05, "stance": 0.28}, "in"],
+		[0.6, {"arm": -1.3, "blade": -1.45, "arm_yaw": -0.2, "off": 0.45, "twist": -0.2, "lean": 0.08, "lunge": 0.14, "stance": 0.28}, "out"],
+		[1.0, {}, "io"]],
+	"wd_star": [
+		[0.3, {"arm": -2.7, "blade": 0.1, "arm_yaw": -0.3, "off": -0.5, "twist": -0.5, "lean": -0.2, "sq": 0.08, "rise": 0.03, "lunge": -0.1, "head": -0.1, "stance": 0.3}, "io"],
+		[0.42, {"arm": -1.45, "blade": -1.3, "off": 0.6, "twist": 0.35, "lean": 0.24, "sq": -0.06, "lunge": 0.38, "stance": 0.48}, "in"],
+		[0.7, {"arm": -1.35, "blade": -1.4, "off": 0.65, "twist": 0.4, "lean": 0.2, "lunge": 0.38, "stance": 0.48}, "out"],
+		[1.0, {}, "io"]],
+	"wd_windup": [
+		[0.35, {"arm": -2.75, "blade": 0.0, "arm_yaw": -0.2, "off": -0.35, "off_yaw": 0.15, "twist": -0.35, "lean": -0.12, "sq": -0.1, "lunge": -0.08, "head": -0.12, "stance": 0.4}, "io"],
+		[1.0, {"arm": -2.85, "blade": 0.05, "arm_yaw": -0.22, "off": -0.4, "off_yaw": 0.15, "twist": -0.38, "lean": -0.15, "sq": -0.13, "lunge": -0.1, "head": -0.16, "stance": 0.43}, "io"]],
+	"wd_volley": [
+		[0.2, {"arm": -2.6, "blade": -0.2, "arm_yaw": -0.7, "off": -0.4, "twist": -0.5, "lean": -0.12, "sq": -0.12, "stance": 0.42}, "io"],
+		[0.38, {"arm": -1.5, "blade": -1.25, "arm_yaw": 0.0, "off": 0.5, "twist": 0.2, "lean": 0.18, "sq": 0.06, "lunge": 0.3, "stance": 0.5}, "in"],
+		[0.7, {"arm": -1.2, "blade": -1.3, "arm_yaw": 0.85, "off": 0.7, "twist": 0.55, "lean": 0.12, "lunge": 0.32, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"wd_cast": [
+		[0.26, {"arm": -2.3, "blade": -0.1, "arm_yaw": -0.35, "off": -0.7, "twist": -0.35, "lean": -0.14, "sq": 0.05, "head": -0.1, "stance": 0.3}, "io"],
+		[0.42, {"arm": -1.45, "blade": -1.3, "off": 0.45, "twist": 0.25, "lean": 0.16, "lunge": 0.26, "stance": 0.42}, "in"],
+		[0.76, {"arm": -1.42, "blade": -1.35, "off": 0.45, "twist": 0.25, "lean": 0.1, "lunge": 0.24, "stance": 0.42}, "out"],
+		[1.0, {}, "io"]],
+
 	# --- Mace (Crush): one hand, short and wristy. A hammer blow that rebounds, a head-high backhand, an
 	# upswing, and a full-body crash with the free hand thrown out for balance.
 	"mc_down": [
@@ -556,6 +590,7 @@ const CONTACT := {"lb_thrust": 0.3, "lb_rise": 0.38, "lb_charge": 0.42,
 	"mc_down": 0.4, "mc_back": 0.4, "mc_up": 0.38, "mc_crash": 0.44,
 	"fl_whirl": 0.42, "fl_back": 0.42, "fl_over": 0.46, "fl_orbit": 0.55,
 	"st_sweep": 0.42, "st_back": 0.42, "st_plant": 0.44, "st_cast": 0.44,
+	"wd_flick": 0.3, "wd_back": 0.3, "wd_star": 0.42, "wd_volley": 0.38, "wd_cast": 0.42,
 	"la_shot": 0.14, "lo_shot": 0.14, "bn_shot": 0.12,
 	"gt_jab": 0.28, "gt_cross": 0.28, "gt_hook": 0.3, "gt_upper": 0.3, "gt_smash": 0.38, "gt_burst": 0.3,
 	"tl_r": 0.28, "tl_l": 0.28, "tl_low": 0.3, "tl_rise": 0.3, "tl_pounce": 0.42,
@@ -578,6 +613,7 @@ const TIME := {"attack": [0.28, 0.42], "attack2": [0.28, 0.42], "charge": [0.34,
 	"mc_down": [0.45, 0.58], "mc_back": [0.45, 0.58], "mc_up": [0.45, 0.58], "mc_crash": [0.6, 0.75],
 	"fl_whirl": [0.5, 0.65], "fl_back": [0.5, 0.65], "fl_over": [0.5, 0.65], "fl_orbit": [0.7, 0.85],
 	"st_sweep": [0.5, 0.68], "st_back": [0.5, 0.68], "st_plant": [0.66, 0.82],
+	"wd_flick": [0.24, 0.34], "wd_back": [0.24, 0.34], "wd_star": [0.36, 0.46], "wd_volley": [0.36, 0.46],
 	"la_shot": [0.5, 0.75], "lo_shot": [0.5, 0.75], "bn_shot": [0.25, 0.5],
 	"gt_jab": [0.22, 0.3], "gt_cross": [0.22, 0.3], "gt_hook": [0.24, 0.32], "gt_upper": [0.24, 0.32],
 	"gt_smash": [0.36, 0.46], "gt_burst": [0.3, 0.4],
@@ -587,12 +623,12 @@ const TIME := {"attack": [0.28, 0.42], "attack2": [0.28, 0.42], "charge": [0.34,
 ## How long a charged release lasts (out of a held wind-up, so the anticipation is short).
 const CHARGE_TIME := {"charge": 0.34, "lb_charge": 0.34, "tw_whirl": 0.5, "gb_slam": 0.5, "da_spin": 0.5,
 	"ha_leap": 0.55, "ta_lunge": 0.4, "sp_drive": 0.45, "rp_fleche": 0.34, "ln_charge": 0.5,
-	"wh_quake": 0.6, "mc_crash": 0.45, "fl_orbit": 0.55, "gt_burst": 0.32, "tl_pounce": 0.42, "br_pound": 0.55, "st_plant": 0.5, "st_cast": 0.55}
+	"wh_quake": 0.6, "mc_crash": 0.45, "fl_orbit": 0.55, "gt_burst": 0.32, "tl_pounce": 0.42, "br_pound": 0.55, "st_plant": 0.5, "st_cast": 0.55, "wd_volley": 0.4}
 
 ## Held poses (reached in a fixed time, then held, trembling, however long the button is held).
 const HOLDS := ["windup", "lb_windup", "tw_windup", "gb_windup", "da_windup", "ha_windup", "ta_windup", "gun_windup",
 	"sp_windup", "rp_windup", "ln_windup", "wh_windup", "mc_windup", "fl_windup", "blast_windup",
-	"gt_windup", "tl_windup", "br_windup", "st_windup"]
+	"gt_windup", "tl_windup", "br_windup", "st_windup", "wd_windup"]
 
 
 ## The move set for a weapon family (DEFAULT filled in for anything it doesn't name).

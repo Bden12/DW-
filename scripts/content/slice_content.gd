@@ -465,6 +465,20 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.combo = [1.0, 1.1, 1.6]
 			w.swing_time = 0.5
 			w.hitstop = 0.06
+		"Wand":   # step 533: throws a bolt with each flick; `ranged`, but never a gun (PlayerController._throw_bolt)
+			w.crit_chance = 0.08
+			w.crit_mult = 1.5
+			w.type = Enums.WeaponType.CAST
+			w.mythic_name = "Wandering Star"
+			w.color = Color(0.1, 0.48, 1.0)
+			w.ranged = true
+			w.atk_mod = 0.75
+			w.damage_scale = 0.75   # with atk_mod: measured, step 533 (docs/PLAN-new-forms.md section 10)
+			w.reach = 8.0
+			w.projectile_speed = 26.0
+			w.combo = [0.8, 0.8, 0.8, 1.6]
+			w.swing_time = 0.26
+			w.hitstop = 0.03
 	# Step 150 (GDD 22): every family's default status, one table in Tuning.
 	if Tuning.FAMILY_STATUS.has(family):
 		var fs: Array = Tuning.FAMILY_STATUS[family]
@@ -483,7 +497,7 @@ const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "
 
 ## Step 517 (docs/PLAN-new-forms.md section 10): families the game knows but doesn't give out yet, until Ashveil opens (row A4 moves them into
 ## FAMILIES). Starting the game with HELD_OPTION gives them out now, for the owner's playtests; what you find stays in the save without it.
-const HELD_BACK := ["Staff"]
+const HELD_BACK := ["Staff", "Wand"]
 const HELD_OPTION := "--held-weapons"
 static var held_open: bool = HELD_OPTION in OS.get_cmdline_args() or HELD_OPTION in OS.get_cmdline_user_args()
 
@@ -506,7 +520,7 @@ const FAMILY_COMPONENT := {
 	"Handcannon": "Cannon Barrels", "Rifle": "Rifled Barrels", "Scattergun": "Scatter Chokes",
 	"Launcher": "Launch Tubes", "Lobber": "Lobber Mortars", "Burner": "Burner Nozzles",
 	"Gauntlets": "Knuckle Plates", "Talons": "Talon Tips", "Breakers": "Breaker Rings",
-	"Staff": "Staff Cores",
+	"Staff": "Staff Cores", "Wand": "Star Splinters",
 }
 
 
