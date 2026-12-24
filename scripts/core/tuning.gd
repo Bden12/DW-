@@ -601,7 +601,7 @@ const ARCHETYPE_SPD := {
 	"Twinblades": 0.10, "Rapier": 0.10, "Thin Axe": 0.10, "Gauntlets": 0.10, "Talons": 0.10, "Handcannon": 0.10,
 	"Longblade": 0.05, "Spear": 0.05, "Honed Axe": 0.05, "Mace": 0.05, "Flail": 0.05, "Rifle": 0.05,
 	"Scattergun": 0.05, "Burner": 0.05, "Breakers": 0.05,
-	"Greatblade": 0.0, "Lance": 0.0, "Double-Head Axe": 0.0, "Warhammer": 0.0, "Launcher": 0.0, "Lobber": 0.0,
+	"Greatblade": 0.0, "Lance": 0.0, "Double-Head Axe": 0.0, "Warhammer": 0.0, "Launcher": 0.0, "Lobber": 0.0, "Staff": 0.0,
 }
 const ARCHETYPE_MOVE_SHARE := 0.5
 ## Light weapons also carry a passive dodge chance (WeaponDef.dodge_chance); the Rapier keeps its own,

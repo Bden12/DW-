@@ -157,7 +157,7 @@ needs no code, only a test.
 | SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | done: step 509 |
 | SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |
 | SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | done: step 516 |
-| SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | open |
+| SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | done: step 517 |
 | SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | open |
 | SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | open |
 | SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | open |
@@ -258,11 +258,17 @@ changed ([GDD 22](gdd/22-builds.md#build-progression-step-369)). `-- spells` pri
 - **known** families: saves, lookups, model and move sets, bag sort, Fault codes;
 - **obtainable** families: drops, the arms dealer, forge stock, build targets and the Compendium.
 
-Until A4 a launch option makes them obtainable, so the owner can play the staff after SP5. "Held back" means until that release, not per character: from A4 on any Cindrel can find a staff
+**Built (step 517):** `SliceContent.known_families()` and `families()`, with `HELD_BACK = ["Staff"]` (SP6 adds the wand). The Staff has plain starting numbers and no moves, model or sounds of its own yet.
+Its blows already use WIS against SPI and train Cast. First reading with `power_table.gd -- spells weapon=Staff`: a caster build that swings and casts does about 7,900 a second at Nightmare, against 7,025
+for Pyrefang's crit build with a Longblade.
+
+Until A4 the launch option **`--held-weapons`** (`ShardFall.exe --held-weapons`) makes them obtainable, so the owner can play the staff after SP5. What you find stays in the save without it. "Held back" means until that release, not per character: from A4 on any Cindrel can find a staff
 and train Cast toward Ashveil.
 
 ## 11. Places that skip Cast today (row SP4)
 Cast was never a weapon, so much of the code leaves it out or loops "up to Cast".
+**Done in step 517:** tech, saves and lists, the component, the archetype, the Compendium's sums and type page, `power_table.gd weapon=`. **Left for SP5:** finisher, hit sound, `MoveSets`, `ModelLibrary`,
+`CompendiumText.FAMILY_TEXT`, a caster kit that holds it (`BuildPresets`). **Left for SP7:** Prime effects, slot-1 relics, `WeaponPerks`, the Mythic name (`Implicits`), a Cast seed (`BlightSeeds.TYPES`).
 - **Tech:** `TechProgress.best_tech`, `dominant_type`, `catchup_mult`, `late_mult`. Keep `best_tech` without Cast: it is Pyrefang's and Magmaul's gate, and Ashveil's gate reads Cast itself.
   Give staff and wand **hits** the catch-up and late bonuses other weapons get; spells stay as they are.
 - **Items:** `PrimeUpgrade.effect_texts`, slot-1 relics (none for Cast), `WeaponPerks`, `Implicits`, `SliceContent.FAMILY_COMPONENT`, `Tuning.ARCHETYPE_SPD`.

@@ -15,7 +15,7 @@
 | **Shot** | Shot | Firearms. Ranged, steady |
 | **Blast** | Blast | Launchers. Ranged area |
 | **Force** | Force | Gauntlets and fists. Close combos |
-| *(Cast)* | Cast | Not a weapon. Trains with spells ([05](05-spells.md)). **Planned:** a staff and a wand ([PLAN-new-forms.md](../PLAN-new-forms.md) section 10) |
+| *(Cast)* | Cast | Trains with spells ([05](05-spells.md)) and with casting weapons, whose blows use WIS against SPI instead of STR against DEF. **Held back until Ashveil** (step 517, not found in play): a staff, then a wand ([PLAN-new-forms.md](../PLAN-new-forms.md) section 10) |
 
 The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blast and Force**, so all seven weapon types are in, three families each.
 
@@ -157,7 +157,7 @@ Each weapon type's tech gets **progressively harder to raise as it climbs**, lik
 Non-specialty weapons take twice as many hits. The player-level factor also slows gains as you level, while fighting stronger enemies speeds them up (up to ×1.5). The curve is tuned by `TECH_CURVE_K` and `TECH_CURVE_EXP` in `scripts/core/tuning.gd`.
 
 - Tech is capped at **3000** per type.
-- **Catch-up** (plan row B12): a weapon type whose tech is below **half of your best type's** tech gains **×1.5** per hit, until it reaches half. The best type itself never gets it, and Cast is not counted (`CATCHUP_TECH_MULT`, `CATCHUP_FRACTION` in `Tuning`; `TechProgress.add_hit`). It softens the cost of trying a second weapon type without erasing early commitment.
+- **Catch-up** (plan row B12): a weapon type whose tech is below **half of your best type's** tech gains **×1.5** per hit, until it reaches half. The best type itself never gets it, and Cast is not counted (a casting weapon's own blows do get it) (`CATCHUP_TECH_MULT`, `CATCHUP_FRACTION` in `Tuning`; `TechProgress.add_hit`). It softens the cost of trying a second weapon type without erasing early commitment.
 - **Mode** (step 293, owner's call): harder modes raise tech faster. Every gain is ×1.0 on Normal, ×1.15 on Hard, ×1.3 on Very Hard and ×1.5 on Nightmare (`MODE_TECH_MULT` in `Tuning`), on top of the enemy-level factor the mode's level lead already gives.
 - Hits on blocked attacks give half tech. Hits on dummies and training objects give none.
 - Because tech grows faster early on, **early use defines your build**, which feeds into evolution requirements ([02](02-creatures-evolution.md)).

@@ -55,7 +55,7 @@ static func arms_dealer(hard_open: bool = false) -> Shop:
 	var s := _new(&"arms_dealer", "Arms Dealer", "Every weapon family, Alpha to %s. Your tech decides what you can swing." %
 		Enums.GRADE_NAMES[top_grade(hard_open)])
 	for g in _grades(hard_open):
-		for fam in SliceContent.FAMILIES:
+		for fam in SliceContent.families():
 			var sample := GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)
 			s.entries.append({"name": sample.display_name(), "price": sample.price(), "desc": sample.describe(),
 				"type": "gear", "group": Enums.WEAPON_TYPE_NAMES[sample.weapon.type],
@@ -72,7 +72,7 @@ static func forge_stock() -> Shop:
 			"mat": "stone", "grade": g, "group": "Sapstones",
 			"desc": "Pays for a reroll, an early corruption or a masterwork milestone on %s gear." % ["Alpha", "Beta", "Gamma and higher"][g],
 			"make": func(): return Sapstones.item_id(g)})
-	for fam in SliceContent.FAMILIES:
+	for fam in SliceContent.families():
 		var comp_id := SliceContent.component_id(fam)
 		s.entries.append({"name": SliceContent.component_name(fam), "price": Tuning.FORGE_COMPONENT_PRICE, "type": "material",
 			"mat": "component", "id": comp_id, "group": "Components",

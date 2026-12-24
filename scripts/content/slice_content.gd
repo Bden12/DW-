@@ -433,6 +433,18 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.combo = [1.0, 1.15, 1.8]
 			w.swing_time = 0.5
 			w.hitstop = 0.08
+		# --- Cast: a blow swung with WIS against SPI; it feeds your spells (Tuning.SPELL_ATK_SHARE_CAST). Held back (HELD_BACK).
+		"Staff":   # step 517: starting numbers; row SP5 gives it moves, a model and its hold, and tunes these
+			w.crit_chance = 0.05
+			w.crit_mult = 1.6
+			w.type = Enums.WeaponType.CAST
+			w.mythic_name = "Staff"
+			w.atk_mod = 1.2
+			w.reach = 3.2
+			w.arc_degrees = 160.0
+			w.combo = [1.0, 1.1, 1.6]
+			w.swing_time = 0.5
+			w.hitstop = 0.06
 	# Step 150 (GDD 22): every family's default status, one table in Tuning.
 	if Tuning.FAMILY_STATUS.has(family):
 		var fs: Array = Tuning.FAMILY_STATUS[family]
@@ -442,10 +454,27 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 	return w
 
 
+## The weapon families every player can get. What the game GIVES (drops, shops, caches, the Compendium) asks `families()`; what it must
+## RECOGNISE (saves, sorting, components, Fault codes) asks `known_families()`.
 const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "Lance",
 	"Double-Head Axe", "Honed Axe", "Thin Axe", "Warhammer", "Mace", "Flail",
 	"Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner",
 	"Gauntlets", "Talons", "Breakers"]
+
+## Step 517 (docs/PLAN-new-forms.md section 10): families the game knows but doesn't give out yet, until Ashveil opens (row A4 moves them into
+## FAMILIES). Starting the game with HELD_OPTION gives them out now, for the owner's playtests; what you find stays in the save without it.
+const HELD_BACK := ["Staff"]
+const HELD_OPTION := "--held-weapons"
+static var held_open: bool = HELD_OPTION in OS.get_cmdline_args() or HELD_OPTION in OS.get_cmdline_user_args()
+
+
+static func families() -> Array:
+	return known_families() if held_open else FAMILIES
+
+
+static func known_families() -> Array:
+	return FAMILIES + HELD_BACK
+
 
 ## One upgrade component per weapon family (GDD 04). A new family needs an entry here
 ## (a unit test checks every family has one).
@@ -457,6 +486,7 @@ const FAMILY_COMPONENT := {
 	"Handcannon": "Cannon Barrels", "Rifle": "Rifled Barrels", "Scattergun": "Scatter Chokes",
 	"Launcher": "Launch Tubes", "Lobber": "Lobber Mortars", "Burner": "Burner Nozzles",
 	"Gauntlets": "Knuckle Plates", "Talons": "Talon Tips", "Breakers": "Breaker Rings",
+	"Staff": "Staff Cores",
 }
 
 
