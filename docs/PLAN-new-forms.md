@@ -3,6 +3,8 @@
 **Status: Flarelock's model is done (row F3, step 503); nothing is playable yet.** The owner approved the direction on 23 Dec 2026. Names, numbers and node lists are proposals until the owner
 picks them (rows F1 and A1). Facts are from the code on `main` at step 499.
 
+**24 Dec 2026 (step 508): casting gets its own weapons.** The owner added a **staff** and a **wand** to the Ashveil half: sections 9 to 11, rows SP1 to SP7.
+
 Both are **Advanced** forms beside Pyrefang and Magmaul: Cindrel chooses one of four, for good. Flarelock is built and played first.
 
 ## 1. Why
@@ -18,6 +20,8 @@ Both are **Advanced** forms beside Pyrefang and Magmaul: Cindrel chooses one of 
 | Guns in two groups | **Shared.** Flarelock specialises in all six gun families; Pyrefang and Magmaul keep theirs, so nobody loses the x2 tech. Changes step 399's "one group each" |
 | Second form | A caster |
 | Order | Flarelock first |
+| Casting weapons (24 Dec 2026) | A **staff** and a **wand**, the staff first. Ashveil specialises in them |
+| When players get them | Built early but **held back until Ashveil opens** (row A4) |
 
 ## 3. Flarelock, the marksman
 A broad fox with chimneys of cooling slag on its shoulders and a tail like a powder keg: the owner's pick of three looks ("Cannoneer", step 503, [flarelock.md](art/creatures/flarelock.md)).
@@ -78,14 +82,15 @@ A slight, robed-looking fire creature trailing ash (look: row A3).
 | Base HP / MP / STR / DEF / SPI / WIS / SPD | 175 / 120 / 65 / 90 / 95 / 115 / 80 |
 | Growth | 15 / 8 / 2 / 3 / 3 / 5 / 2 |
 | Resistances | Fire +150, Dark +75, Water -50 |
-| Group | Casting, with any weapon in hand. No weapon family gains x2 |
+| Group | **Staff and Wand** (section 10), x2 tech like every other form's group |
 | Spells | Ember Bolt, Flare Burst and **Inferno Pillar** (new: a line of fire; GDD 05 had it for the Apex stage) |
 | Gate | Lv 15, a Cast tech number (row F0 measures what a caster has at Lv 15), a Drowned Spire clear |
 | Signature trait | **Warm Ink:** every 4th weapon hit restores 3% of max MP |
 | Ascendancy | **Ash Oracle**, 10 nodes (row A2) |
 
-**Cast tech is not the edge.** A spell of your form's own element already trains Cast tech x2 (GDD 05), so every fire form has that with fire spells. For
-Ashveil every spell counts as matching, Frost Breath and other gear spells too. Its real strength has to come from the tree.
+**What makes it the caster:** its group trains Cast x2 with every staff or wand hit, it has the most WIS and MP, and its tree. It no longer has to make up for
+weak spells: rows SP2 and SP4 to SP6 do that for everyone who holds a casting weapon. A fire spell already trains Cast x2 for every fire form (GDD 05); for Ashveil
+every spell counts as matching, gear spells too.
 
 **Tree: Ashveil's script**
 
@@ -104,8 +109,10 @@ Ashveil every spell counts as matching, Frost Breath and other gear spells too. 
 The six path notables and the minor traits are picked in row A1, after the owner has played Flarelock.
 
 **Two known problems**
-- **Two spell slots.** Three form spells plus gear spells share two slots. Keep two at first; a third slot is a control and HUD change and needs its own decision.
-- **`power_table.gd` leaves spells out,** so Ashveil can't be judged with it yet (row A5).
+- **Two spell slots.** Three form spells plus gear spells share two slots. Keep two; row SP3 gives each its own button. A third slot is still its own decision.
+- **`power_table.gd` leaves spells out,** so Ashveil can't be judged with it yet (row SP1).
+- **Refunds stack.** Warm Ink, Borrowed Breath and MP from staff hits all give MP back. Together they must stay under what the spells cost, or Blood Ink and
+  Deep Draught do nothing (section 9, rule 3).
 
 ## 5. What the engine lacks
 
@@ -144,16 +151,121 @@ needs no code, only a test.
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | open |
 | F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |
-| A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5 | open |
-| A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1 | open |
-| A3 | **Model**, as F3 | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | - | open |
-| A4 | **Open the branch**, as F4 (four rows at the shrine) | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
-| A5 | **Balance:** teach `power_table.gd` spells first | `balance-pass` | power table + bot | A4 | open |
+| SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | open |
+| SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | open |
+| SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | open |
+| SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | open |
+| SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | open |
+| SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | open |
+| SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | open |
+| A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | open |
+| A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | open |
+| A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | SP6 | open |
+| A4 | **Open the branch**, as F4 (four rows at the shrine), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
+| A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | open |
 
-F0 can start now. `SliceContent.flarelock()` holds the body and the proposed stats; F2 fills in the rest and adds it to `FORM_IDS`.
+F0 and SP1 can start now. The SP rows don't wait for Flarelock. SP2 to SP7 do wait for the armor plan's row CB1 (step 507), which is changing
+`player_controller.gd` and `tuning.gd`. `SliceContent.flarelock()` holds the body and the proposed stats; F2 fills in the rest and adds it to `FORM_IDS`.
 
 ## 8. Done when
 - A new character can become any of the four forms, and the shrine shows each one's tree, traits and closing branches before the choice.
 - An old Pyrefang or Magmaul save loads unchanged, keeps its x2 on guns, and is not offered the new forms.
 - Flarelock beats today's gun builds, and with a melee weapon it is no better than the form made for that weapon.
 - Each of the six guns has a tree route worth taking: no family is more than 25% behind the median on `build_table.gd`.
+- Ashveil with a staff or a wand meets section 9's targets. With any other weapon it is no better than the form made for that weapon.
+- A staff-only Cindrel can become Ashveil at Lv 15.
+
+## 9. Spells for every form (rows SP1 to SP3)
+
+**Why (measured, step 508).** Damage a second on one target, `BuildStages`' expected build on the Pyrefang line, each fight run alone for 30 s. "Weapon" is the crit build
+swinging. "Spells" is the caster build casting Flare Burst and Ember Bolt and nothing else.
+
+| Entering | Weapon | Spells, real MP | Spells, endless MP | MP runs out after |
+|---|---|---|---|---|
+| Spire, Lv 5 | 447 | 37 (8%) | 242 (54%) | 3 s |
+| Gloamfen, Lv 13 | 634 | 95 (15%) | 266 (42%) | 7 s |
+| Skyreach, Lv 51 | 3,359 | 862 (26%) | 862 | never |
+| Hard, Lv 58 | 4,696 | 985 (21%) | 985 | never |
+| Nightmare, Lv 99 | 8,325 | 1,728 (21%) | 1,728 | never |
+
+Kind to spells: Cast tech as high as the weapon's, and Flare Burst at the first two stages, where Cindrel only has Ember Bolt. Unkind: one target, so Flare Burst's area counts for nothing. The enemy never moved or hit back.
+
+**1. Damage: a spell becomes a multiplier, not flat power** (proposal). Today it is `(power + WIS) x Cast tech x Focus`, and 40 or 70 power is nothing beside 414 WIS.
+Adding a weapon's attack to that is not enough: at Nightmare it is worth about +45%, and the gap is 4.8x. So:
+
+`(WIS + share x weapon ATK) x spell multiplier x Cast tech x Focus`
+
+- **Share:** all of a staff's or wand's ATK, a quarter of any other weapon's.
+- **Multiplier:** to match the weapon column with endless MP, the two spells need on average x2.7 at the Spire, x2.6 at Gloamfen, x3.3 at Skyreach, x4.0 at Hard and x3.6 at Nightmare
+  (worked out from the table, not played). One number per spell therefore fits the whole game, with crit and perks filling the late part. Start at Ember Bolt x2.0, Flare Burst x3.4, and let SP2 measure.
+- **Crit:** with a staff or wand in hand a spell rolls that weapon's crit. With other weapons it keeps the plain 5%, so Hunter's Flame still means something.
+- **Trap:** `DamageCalc.spell` is also what enemies hit you with (`enemy.gd`, `thornwarden.gd`, `sluiceguard.gd`). Change the player's side in `spell_strike`, never the shared formula.
+  Minor Mend keeps its own formula. The Compendium prints the sum in three places.
+
+**2. MP cost grows with you.** Today's costs are flat while MP grows about 9x from the Spire to Nightmare, so MP is a wall early and nothing later. Cost becomes a share of
+the **form's own MP at your level, before gear**, so MP on gear still buys more casts.
+
+**3. Weapon hits give MP back,** so every form mixes swings and spells. Pay by time, not by hit (`TechProgress.speed_factor`), or fast weapons win. Start: one full combo pays for about
+half an Ember Bolt, with a staff or wand about a whole one. **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
+break that late: at the Skyreach Spark Well alone returns 14 MP on a 12 MP bolt.
+
+**4. A button for each spell** (SP3). The swap button casts your second spell; the cast button always casts the first. Keep the action's id `spell_swap`, so saved key bindings
+still work, and rename only its label. Also: the HUD's spell panel (both spells, both prompts), the Compendium's controls page, `test_compendium`.
+
+**5. The tool** (SP1). `power_table.gd` runs its 21 fights in one world, and each hit's short freeze (`Engine.time_scale`) slows all of them. It prints 246 for the Spire's expected build, where
+that build alone does about 447 on a similar enemy. Its targets were set on the slowed numbers, so SP1 restates them and changes no enemy.
+
+**Targets** (proposal, on one target, casting and swinging with real MP):
+
+| Who | Against a weapon build of the same stage |
+|---|---|
+| Ashveil, staff or wand | 90-110% |
+| Any other form with a staff or wand | 60-80% |
+| Any other form with its own weapon | spells add to the weapon and never replace it: spells alone stay under about 50% |
+
+## 10. The staff and the wand (rows SP4 to SP7)
+
+| | **Staff** (first) | **Wand** |
+|---|---|---|
+| Feel | Two-handed, heavy, slow | One-handed, light, quick |
+| Tap | Wide sweeps; the finisher plants the staff and a small burst goes off around it | A quick string of short bolts at one target |
+| Reach | Melee, long | About 8 m, always shorter than any gun, or it is a better Handcannon |
+| Hold | **Casts your spell charged:** bigger and stronger | A volley of bolts that spread over what is in front |
+| Good at | A few huge spells, groups | Getting MP back, casting often, one target |
+
+**Rules for both**
+- **Basic attacks are weapon hits,** never spell hits or casts: they fire `HIT`, `FINISHER` and `CHARGED`. Otherwise a wand sets off Hex Echo, Quick Kindle and Twin Verse with every bolt.
+- They cost no MP, train Cast, and use **WIS against the enemy's SPI** where others use STR against DEF (a branch in `weapon_strike`).
+- Grades, tech gates (150 Cast for Beta and so on), chips, affixes and masterwork work as on any weapon. Cast tech is already saved, so old saves can hold what they have earned.
+
+**The staff's hold**
+- Let go of a full charge and it casts your **first** spell charged. Press the second spell's button while holding and it casts the **second** one charged.
+- It pays that spell's MP and cooldown, and counts as a spell (`SPELL_CAST`, `SPELL_HIT`), not as a charged blow.
+- Bigger: a wider burst or a thicker bolt, about 1.8x damage. Not enough MP, or a spell that does no damage (Minor Mend, Guard Up): the staff lets off its own blast instead, a normal charged blow.
+
+**Held back until row A4.** `SliceContent.FAMILIES` is one list for everything, and `save_service.gd` **deletes any item whose family isn't on it**. Row SP4 splits it:
+- **known** families: saves, lookups, model and move sets, bag sort, Fault codes;
+- **obtainable** families: drops, the arms dealer, forge stock, build targets and the Compendium.
+
+Until A4 a launch option makes them obtainable, so the owner can play the staff after SP5. "Held back" means until that release, not per character: from A4 on any Cindrel can find a staff
+and train Cast toward Ashveil.
+
+## 11. Places that skip Cast today (row SP4)
+Cast was never a weapon, so much of the code leaves it out or loops "up to Cast".
+- **Tech:** `TechProgress.best_tech`, `dominant_type`, `catchup_mult`, `late_mult`. Keep `best_tech` without Cast: it is Pyrefang's and Magmaul's gate, and Ashveil's gate reads Cast itself.
+  Give staff and wand **hits** the catch-up and late bonuses other weapons get; spells stay as they are.
+- **Items:** `PrimeUpgrade.effect_texts`, slot-1 relics (none for Cast), `WeaponPerks`, `Implicits`, `SliceContent.FAMILY_COMPONENT`, `Tuning.ARCHETYPE_SPD`.
+- **Feel:** the finisher and hit-sound matches on type in `player_controller.gd`, `SfxHits`, `MoveSets`, `ModelLibrary` (`TWO_HAND_GRIP`, `FAMILY_GRADE_TRIM`); all four forms must hold both.
+- **Text:** the HUD's tech list, the Compendium's weapon type and family pages ("Not a weapon").
+- **Tools:** `BuildStages.WEAPON`, `BuildPresets` (its caster kit still swings a blade), `power_table.gd`.
+- **Tests:** `test_step27` (21 families), `test_relic_slots`, `test_prime_choices`, `test_progression`, `test_step399`, `test_combat`.
+
+## 12. Still the owner's to decide
+
+| # | Question | Default |
+|---|---|---|
+| 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | Section 9's targets: a real extra, under half of the weapon alone |
+| 2 | The numbers in sections 9 and 10 | Starting values until SP2 and A5 measure them |
+| 3 | Names and looks of the staff and wand | Shown before SP5 and SP6 build a model |
+
+**Prompt for any SP row:** `Use lean-session and session-sync. Build row SP<n> of docs/PLAN-new-forms.md: read sections 9 to 11 for it and the skill the row names. Claim the next free step. Finish with verify-and-ship; subject "Step N: ... (plan row SP<n>)".`
