@@ -57,7 +57,14 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"laser_charge", "run_klaxon", "purge_hum", "power_down", "prism_charge", "prism_beam", "rift_hum", "rift_tick",
 	"rift_close", "siege_offer", "cache_grow", "plinth_build", "plinth_upgrade", "plinth_sell", "sand_pour",
 	"sand_heartbeat", "sand_drag", "sand_ripple", "vault_rock_warn", "vault_rock_fall", "vault_rumble",
-	"vault_seal"]
+	"vault_seal",
+	# Step 495: Skyreach and every bell.
+	"aurora_chime", "zenith_drum", "zenith_chime", "star_drain", "star_flare", "comet_whoosh", "comet_impact",
+	"moon_hum", "moon_burst", "cloud_shadow", "cloud_breach", "shell_reflect", "shell_tear", "shell_regrow",
+	"bell_toll", "bell_hit", "bell_raise", "bell_crack", "bell_roll", "moon_well", "moon_chime", "moon_gone",
+	"moon_tide", "star_fall", "star_crash", "star_updraft", "sun_beam", "sun_flare_warn", "sun_flare",
+	"glass_burn", "veil_part", "lion_roar", "lion_pounce", "glare_hum", "glare_burn", "moth_hum", "moth_pulse",
+	"stag_call", "star_node_charge", "constellation_zap", "star_node_break"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:

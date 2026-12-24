@@ -294,6 +294,8 @@ with synthesis for weight, air and magic.
   mud rings at one clear pitch when its skin snaps ([arXiv 0807.0094](https://arxiv.org/pdf/0807.0094)): `plop`. The rest is wet cloth, splatter, splitting wood and slowed bow draws.
 - **Machines, wards, rifts, sand, vaults** (`foley.MACHINES`, step 494; not yet judged by ear). Built on `foley.kit`, the shared layers. A warning
   (`sentry_lock`, `prism_charge`, `laser_charge`) climbs for exactly as long as its danger takes to come. The robot toad is the swamp toad with current in it.
+- **Skyreach and the bells** (`foley.SKY`, step 495; not yet judged by ear). Sun is flare and glass, moon is held notes drawn inward, stars are glass and a
+  falling whistle, all on notes of D minor. Every bell is `kit.bronze`: a real bell's partials, the high ones dying first, so it stays bronze at any pitch.
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
