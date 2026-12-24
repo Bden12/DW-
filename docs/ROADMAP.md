@@ -18,7 +18,7 @@
 | The opening: the game now takes notes (488); waits for the owner to watch three new players | PLAN-first-ten T8, section 12 |
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
-| Older generated sounds (later regions and bosses, puzzles, finishers) | `docs/audio/README.md` |
+| Older generated sounds: 189 left (finishers done, 489), in small batches the owner judges by ear | `sfx-rework` backlog |
 | Second starter, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the
@@ -309,7 +309,7 @@ below are the original outline.
   ascendancy, gear spells, Prime choices, rerolls and early corruption, Distorted dungeons and premium
   element trees. Supersedes the second relic slot and early corruption ideas below.
   **Built:** rows B0-B14 (steps 150-170), prices set in B15 (step 172, GDD 22 Economy targets), docs in B16.
-  **Still open:** B15's build-variety check and the GDD 09 re-measure, which need a bot that buys trees and chips.
+  B15's build-variety check and the GDD 09 re-measure were done with preset builds (step 183). **Still open:** bot runs of Distorted dungeons, and nodes that reward guarding, parrying or dodging (the bot does none).
 
 ### Phase 6: depth and long-term play (from the backlog)
 - Very Hard, Beta and Gamma chips, ROMs.
