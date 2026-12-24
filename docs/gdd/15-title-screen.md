@@ -1,6 +1,6 @@
 # 15 · Title screen & main menu
 
-Step 29. What you see when ShardFall starts (`scenes/title.tscn`, the main scene):
+Step 29. What you see when ShardFall starts (`scenes/title.tscn`, after the loading screen):
 `TitleScreen` builds the world behind it, `TitleUI` the 2D layer, `TitleTheme` the music,
 `GameSettings` the options. Check it with `tools/sh/render.sh screenshot_title <attract|menu|fresh|options|confirm|credits> out.png`
 and the bot run `tests/smoke_title.gd` (part of `tools/sh/check.sh --smoke`).
@@ -30,6 +30,11 @@ Sources: [GamesRadar: the hidden value of main menus](https://gamesradar.com/the
 They are practitioners' advice, not studies.
 
 ## Flow
+0. **Loading screen** (step 497): the main scene is `scenes/boot.tscn`. It draws the name, a bar and a label in the
+   first frames, then compiles the game's scripts on a thread; the title then loads the sounds a few ms a frame and
+   builds the valley in pieces behind the same screen, so the window keeps answering (before: one frozen frame of
+   about 8 s headless, "Not responding" on Windows). `boot.gd` and `loading_screen.gd` must name no game class (one
+   name compiles most of the game first; a test checks). Tools and tests use the title with `live = false`: ready at once.
 1. **Fade in** from black over the live backdrop. The shard falls in, SHARDFALL rises into place,
    the tagline and rule follow, then **PRESS ANY BUTTON** breathes below.
 2. **Any input**: a chord swells (`ui_start`), the prompt flares out, the logo glides to the top
@@ -56,8 +61,9 @@ They are practitioners' advice, not studies.
      (GDD 16), so a new option shows in both.
    - **Credits**: how it was made.
    - **Esc / B** on the main menu goes back to the attract screen.
-4. **Continue / New Game** fade picture and music to black ("Loading...") and load the game. A
-   fresh start erases the save first. **Quit** fades and closes.
+4. **Continue / New Game** fade picture and music to black ("Loading...") and load the game, the
+   loading screen covering the second or so the camp takes to build (its scene already loaded while
+   the title was up). A fresh start erases the save first. **Quit** fades and closes.
 5. In the game, the bag has **Quit to title**: it saves and returns to the menu (no attract).
 
 ## Look

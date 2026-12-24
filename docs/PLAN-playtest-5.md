@@ -34,7 +34,7 @@ never both.
 |---|---|---|
 | "Pells walking animation is a little awkward and needs that smoothing we applied to our main character" | T | open |
 | "The rabbit attack is a bit hard to parry … it winds up and then the hit lands immediately" | T | open |
-| "Launching the game … says not responding for a long time. You suggested a loading screen too" | L | open (step 496 already cut the sound loading; not in 0.490) |
+| "Launching the game … says not responding for a long time. You suggested a loading screen too" | L | done, step 497: loading screen; longest freeze at launch 7.7 s → 0.7 s (headless). Owner to judge on Windows |
 | "The forge sign is blocked by its chimney a bit" | S | open |
 | "First siege event enemies from the far west kind of sometimes stop going towards the tower" | G | open |
 | "After you clear and need to attack the rotbloom in the siege event it should tell you like go attack it" | G | open |
