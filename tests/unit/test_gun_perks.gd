@@ -62,14 +62,18 @@ func test_the_buffed_shot_hits_harder() -> void:
 			for i in 5:
 				pc.shoot()
 		var sum := 0.0
-		pc.rng.seed = 7
 		for i in 60:
+			# Both passes get the same dice and the same tech: crits may leave it Exposed, and every hit teaches a little.
+			pc.rng.seed = i
+			pc.build.rng.seed = i
+			pc.progress.tech.values[pc.weapon.type] = 100.0
+			e.statuses.active.clear()
 			e.max_hp = 1.0e6
 			e.hp = 1.0e6
 			pc.weapon_strike(e, 1.0, false)
 			sum += 1.0e6 - e.hp
 		dealt.append(sum)
-	near(dealt[1] / dealt[0], 1.25, 0.03, "+25% on the round itself")
+	near(dealt[1] / dealt[0], 1.25, 0.01, "+25% on the round itself (damage is whole numbers)")
 
 
 func test_one_pull_is_one_attack() -> void:
