@@ -206,6 +206,7 @@ class Part:
         self.marks = []
         self.group = self.weights = None     # rigged builds: which mesh it goes to, and bone weights of points
         self.ghost = False                   # casts no contact shade (a closed eyelid)
+        self.scale = 1.0                     # size in the model: a grown form wears the same head smaller
 
     def mark(self, shape, colour, tuft=0.0, soft=0.0025, alpha=1.0, fine=None):
         """Paint inside `shape` (a Shape or any function of points). tuft: how far fur ends reach past the edge."""
@@ -213,10 +214,10 @@ class Part:
         return self
 
     def world(self, p):
-        return p @ self.R.T + self.at
+        return p @ self.R.T * self.scale + self.at
 
     def local(self, p):
-        return (p - self.at) @ self.R
+        return (p - self.at) @ self.R / self.scale
 
     # colour of surface points (part space)
     def paint(self, p, n, seed=0):
@@ -303,10 +304,10 @@ class Hero:
                 continue
             q = part.local(p)
             lo, hi = part.sc.bounds()
-            gap = np.linalg.norm(np.maximum(np.maximum(lo - q, q - hi), 0), axis=1)
+            gap = np.linalg.norm(np.maximum(np.maximum(lo - q, q - hi), 0), axis=1) * part.scale
             m = gap < np.minimum(d, reach)
             if m.any():
-                d[m] = np.minimum(d[m], part.sc.field(q[m]))
+                d[m] = np.minimum(d[m], part.sc.field(q[m]) * part.scale)
         return d
 
     def surface(self, ground=True):
