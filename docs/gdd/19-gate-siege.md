@@ -202,7 +202,11 @@ rewards are ours, and they are built from systems this game already has.
      and kinds as icons.
 4. **Heart wave.** The Rotbloom's **heart** rises at the largest maw. It's a stationary mini-boss with
    GDD 18 rules: a readable tell, a break gauge, and a part that breaks (its spore sacs). It keeps
-   sending runners down every lane until it dies.
+   sending runners down every lane until it dies. **The order stays on screen** for the whole stage
+   (step 500): a banner "ATTACK THE ROTBLOOM" (BLIGHTHEART, DOOR CORE), then a red line with the horned
+   skull ("Attack the Rotbloom: break its spore sacs, then strike its heart"), a marker with the distance
+   at the screen edge (or over it) while the heart is off screen or over 16 m away, and a crosshair pin on
+   the map, shown even before that ground is uncovered.
 5. **End.**
    - **Win:** the Rotbloom withers (a visual sweep from the maws to the gate). The gate opens, the
      waystone attunes (saved), and the **rot caches** open.
@@ -214,8 +218,11 @@ rewards are ours, and they are built from systems this game already has.
 - They are the region's own cast, with a rot overlay (a green-black crust and drifting spores). So a
   siege reads as "those creatures, changed", not as new monsters.
 - **Lane walkers.** They follow the lane's path, not the player. They attack you only if you stand in
-  their path or hit them (the reference does the same). A walker that reaches the Wardheart hits it
-  and dies (a "leak"). Big kinds hit harder.
+  their path or hit them yourself (the reference does the same); a ward's hit, a status or a hazard
+  never draws one off (step 500). Left alone for 2 s (not hit by you, not against you) it takes up its
+  lane again, and one that makes no progress for 2 s on the lane (a wall, prop or ward) steps sideways
+  and, stuck twice, goes on to the next point; a column behind a fence or a fight stays in line. A walker
+  that reaches the Wardheart hits it and dies (a "leak"). Big kinds hit harder.
 - Roles carry over. Fodder runs fast in packs, brutes are slow and soak, casters stop on the lane
   and shoot wards (a ward has HP, and broken wards can be rebuilt), and flyers ignore lane bends.
   A **Warcaller** may lead a wave, ordering its walkers to rush.
@@ -330,6 +337,17 @@ Same bot; medians, range in brackets; expected build unless named.
 - Every case is won; on Hard 20 of 22 runs within two tries (12 of 13 with the expected build on the first). The Lockdown on Hard has the least room left.
 - **Kept on purpose:** Gloamfen hurts far more than its neighbours (107% of max HP in the waves on Normal, against 26% and 21%), much of it poison. The owner chose to leave the siege's poison as it is (23 Dec 2026): don't propose a cut again in a balance pass.
 - Gloamfen's Hard siege leaves the bot over 200 sap, but the bot never buys a tier 3 fork (50 sap each, five plinths): with `--forks` (step 471) it still ends with about 45 of the 450 it earned, so there is no surplus.
+
+### Walkers drawn off their lanes (step 500)
+The walkers that seemed to stop were ones that had left the lane to fight: any loss of health (a ward's too) drew them, and they only came back after 4 s clear of you.
+Traced on every lane before and after: the other stalls are columns waiting at a raised fence. One run a case, so read leaks loosely:
+
+| Case | Leaks before | after |
+|---|---|---|
+| Saltmere expected / thin / chase / no wards / Hard | 0 / 1 / 10 / 0 / 4 | 0 / 2 / 8 / 1 / 3 |
+| Gloamfen (4 runs) / Aetherworks | 4, 4, 7, 0 / 5 | 5, 10, 4, 8 / 6 |
+
+A few more walkers arrive (most in Gloamfen). Not retuned.
 
 ### Siege offers, measured (step 471)
 Hard sieges, expected build, `siege_run.gd --forks --offer <id>`, the deal taken as soon as it is offered. First try only; medians. Leaks are the steadiest figure.

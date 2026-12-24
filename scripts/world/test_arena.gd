@@ -885,7 +885,7 @@ func build_field() -> void:
 				_rot_name(), " One lane floods each wave from the third: venom walkers leak harder." if field.siege.flood_lanes else ""], 9.0))
 	field.siege.heart_risen.connect(func(_h):
 		_stinger(&"boss_phase")
-		hud.banner(field.siege.heart_name())
+		hud.banner(field.siege.order_banner())
 		get_tree().create_timer(3.0, false).timeout.connect(func(): hud.banner(""))
 		if field.siege.core():
 			hud.message("The Door Core rises at the largest maw. Break its capacitors to open it, step out of the sweeper beams, and from phase 2 break the relay coil before the Reboot pulse lands.", 10.0)

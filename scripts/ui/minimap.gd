@@ -325,7 +325,7 @@ func _draw_siege(origin: Vector2) -> void:
 		for line in siege_segments(s.map_lanes()):
 			draw_line(line[0] - origin, line[1] - origin, Color(UiStyle.danger(), 0.65), 0.7 * u)
 		for m in s.map_marks():
-			if _revealed(m.at):
+			if m.kind == "target" or _revealed(m.at):   # the order's pin shows before you have been there
 				_draw_siege_mark(m, Vector2(m.at.x, m.at.z) - origin, u)
 
 
@@ -359,6 +359,11 @@ func _draw_siege_mark(m: Dictionary, at: Vector2, u: float) -> void:
 			if m.choked:
 				for d in [Vector2(1, 1), Vector2(1, -1)]:
 					draw_line(at - d * 1.2 * u, at + d * 1.2 * u, UiStyle.danger(), 0.6 * u)
+		"target":   # step 500: attack here (a red crosshair, its own shape)
+			draw_circle(at, 3.4 * u, ink)
+			draw_arc(at, 2.4 * u, 0.0, TAU, 20, UiStyle.danger(), 0.7 * u)
+			for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+				draw_line(at + d * 1.2 * u, at + d * 3.6 * u, UiStyle.danger(), 0.7 * u)
 		"wardheart":
 			var hit: float = m.hit
 			var r2 := (2.3 + hit) * u

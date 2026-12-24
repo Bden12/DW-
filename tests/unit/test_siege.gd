@@ -144,8 +144,8 @@ func test_lane_walkers_walk_the_lane_and_ignore_a_player_off_it() -> void:
 	# Hit it with you nearby: it turns on you; walk away and it rejoins.
 	pc.global_position = Vector3(0, 0.1, 6)
 	to = pc.global_position - e.global_position
-	e.hp -= 1.0
-	check(not e._lane_step(to, to.length(), 0.1), "once hit it fights")
+	e.receive({"damage": 1, "crit": false, "blocked": false}, pc)
+	check(not e._lane_step(to, to.length(), 0.1), "once you hit it it fights")
 	check(e._lane_engaged, "engaged")
 	pc.global_position = Vector3(0, 0.1, 30)
 	to = pc.global_position - e.global_position
@@ -156,6 +156,73 @@ func test_lane_walkers_walk_the_lane_and_ignore_a_player_off_it() -> void:
 	to = pc.global_position - e.global_position
 	check(not e._lane_step(to, to.length(), 0.1), "standing in its path draws it")
 	root.free()
+
+
+func _lane_rig() -> Array:   # [root, walker (at the maw end, heading +x), player (6 m off)]
+	var lane := SiegeLane.new()
+	lane.points = [Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(20, 0, 0)]
+	var e := SliceContent.make_enemy("Gristlehop")
+	e.setup("Gristlehop", 1, Enums.Variant.NORMAL, 3, Enums.Mode.NORMAL, 0)
+	e.lane = lane
+	e.lane_i = 1
+	var pc := _player()
+	var root := Node3D.new()
+	Engine.get_main_loop().root.add_child(root)
+	root.add_child(e)
+	root.add_child(pc)
+	e.global_position = Vector3(0, 0.1, 0)
+	pc.global_position = Vector3(0, 0.1, 6)
+	return [root, e, pc]
+
+
+func _lane_tick(e: Enemy, pc: PlayerController, seconds: float) -> void:
+	for i in roundi(seconds / 0.1):
+		var to := pc.global_position - e.global_position
+		e._lane_step(to, to.length(), 0.1)
+
+
+func test_wards_and_statuses_never_pull_a_walker_off_its_lane() -> void:
+	var rig := _lane_rig()
+	var e: Enemy = rig[1]
+	var pc: PlayerController = rig[2]
+	for r in [{"ward": true}, {"dot": true}, {"hazard": true}]:
+		var hit: Dictionary = {"damage": 1, "crit": false, "blocked": false}
+		hit.merge(r)
+		e.receive(hit, null)
+		_lane_tick(e, pc, 0.1)
+		check(not e._lane_engaged, "%s leaves it walking" % r.keys()[0])
+	e.receive({"damage": 1, "crit": false, "blocked": false}, pc)
+	_lane_tick(e, pc, 0.1)
+	check(e._lane_engaged, "your own blow draws it")
+	_lane_tick(e, pc, 1.5)
+	e.receive({"damage": 1, "crit": false, "blocked": false, "ward": true}, null)   # a ward's hit does not renew the fight
+	_lane_tick(e, pc, 0.7)
+	check(not e._lane_engaged, "left alone 2 s it goes back to its lane, wards or no")
+	rig[0].free()
+
+
+func test_a_walker_that_gets_no_closer_steps_round_and_takes_up_its_lane() -> void:
+	var rig := _lane_rig()
+	var e: Enemy = rig[1]
+	var pc: PlayerController = rig[2]
+	pc.global_position = Vector3(0, 0.1, 40)
+	_lane_tick(e, pc, 1.9)   # it stays where it is: something holds it
+	check(absf(e.velocity.z) < 0.1 and e.velocity.x > 0.5, "still pushing on")
+	_lane_tick(e, pc, 0.4)
+	check(absf(e.velocity.z) > 0.5 and absf(e.velocity.x) < 0.1, "after 2 s it steps sideways")
+	var first := signf(e.velocity.z)
+	_lane_tick(e, pc, LANE_RECOVER)
+	eq(e.lane_i, 2, "stuck twice on the way to a point, it goes on to the next")
+	check(signf(e.velocity.z) != first, "and tries the other side")
+	e.lane_hold = 100.0
+	e._lane_still = 1.9
+	_lane_tick(e, pc, 3.0)
+	eq(e._lane_still, 0.0, "a fence's hold is not being stuck")
+	eq(e.lane_i, 2, "and nothing carries it past")
+	rig[0].free()
+
+
+const LANE_RECOVER := 2.8   # the sidestep, then 2 s more without progress
 
 
 func test_the_save_flag_old_saves_count_as_won() -> void:

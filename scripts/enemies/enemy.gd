@@ -162,11 +162,21 @@ var lane_leak := Callable()
 var lane_hold := 0.0
 var rot_touched := false
 var _lane_engaged := false
-var _lane_hp := -1.0
-var _lane_calm := 0.0
+var _lane_struck := false          # you hit it yourself (step 500): wards, statuses and hazards don't count
+var _lane_calm := 0.0             # engaged: seconds since you last hit it or stood against it
+var _lane_still := 0.0            # walking: seconds without getting closer to its point
+var _lane_best := INF             # ... the closest it has come to that point
+var _lane_aim := -1               # ... which point that is
+var _lane_stalls := 0             # ... how often it has got stuck on its way there
+var _lane_side_t := 0.0           # stepping round what it is stuck on
+var _lane_side := 1.0
+var _lane_waiting := false        # in line behind a walker that is held or fighting
 ## Close enough in front of it to block its way (m); a fight that has drifted this far is dropped.
 const LANE_BLOCK := 2.4
 const LANE_DROP := 11.0
+const LANE_CALM := 2.0            # s: left alone this long, it takes up its lane again
+const LANE_STUCK := 2.0           # s without progress on the lane before it steps round
+const LANE_SIDESTEP := 0.7        # s
 ## Rolls that have ricocheted off a wall (the bot run reports it).
 static var ricochets := 0
 static var _spawn_count := 0
@@ -1200,24 +1210,25 @@ func _physics_process(delta: float) -> void:
 
 ## One step of lane walking. True while it keeps to its lane (so nothing else moves it).
 func _lane_step(to: Vector3, dist: float, delta: float) -> bool:
-	if lane_hold > 0.0 and not _lane_engaged:
-		lane_hold -= delta
-		_stop()
-		return true
-	if _lane_hp < 0.0:
-		_lane_hp = hp
-	if hp < _lane_hp - 0.001:
+	if _lane_struck:
+		_lane_struck = false
+		_lane_waiting = false
 		_lane_engaged = true
 		_lane_calm = 0.0
-	_lane_hp = hp
+	if lane_hold > 0.0 and not _lane_engaged:
+		lane_hold -= delta
+		_lane_still = 0.0
+		_stop()
+		return true
 	if not _lane_engaged and dist < LANE_BLOCK and to.dot(_lane_heading()) > 0.0:
 		_lane_engaged = true
 		_lane_calm = 0.0
 	if _lane_engaged:
-		_lane_calm += delta
-		if dist > LANE_DROP or (_lane_calm > 4.0 and dist > LANE_BLOCK * 2.0):
+		_lane_calm = 0.0 if dist < LANE_BLOCK else _lane_calm + delta
+		if dist > LANE_DROP or _lane_calm > LANE_CALM:
 			_lane_engaged = false
 			lane_i = lane.rejoin_index(global_position)
+			_lane_aim = -1
 		else:
 			return false
 	var goal := lane.points[lane_i]
@@ -1233,9 +1244,62 @@ func _lane_step(to: Vector3, dist: float, delta: float) -> bool:
 		else:
 			lane_i += 1
 		return true
+	if _lane_side_t > 0.0:
+		_lane_side_t -= delta
+		var side := Vector3(-d.z, 0.0, d.x).normalized() * _lane_side
+		face(side, delta, _turn())
+		_move_dir(side, 1.0)
+		return true
+	_lane_progress(d.length(), delta)
 	face(d, delta, _turn())
 	_move_dir(d.normalized(), 1.0)
 	return true
+
+
+## A walker pushed against a wall, prop or ward has nothing to free it (step 500): after LANE_STUCK s without getting
+## closer to its point it takes up the lane again from where it stands and steps sideways, each time to the other side.
+## Stuck twice on the way to one point, it gives that point up. Never a point behind it, and never past a fence's hold.
+func _lane_progress(left: float, delta: float) -> void:
+	if lane_i != _lane_aim:
+		_lane_aim = lane_i
+		_lane_best = left
+		_lane_still = 0.0
+		_lane_stalls = 0
+		return
+	if left < _lane_best - 0.3:
+		_lane_best = left
+		_lane_still = 0.0
+		return
+	_lane_waiting = _lane_queued()
+	if _speed() <= 0.1 or _lane_waiting:
+		return
+	_lane_still += delta
+	if _lane_still < LANE_STUCK:
+		return
+	_lane_still = 0.0
+	_lane_best = INF
+	_lane_stalls += 1
+	var back := lane.rejoin_index(global_position)
+	if back > lane_i:
+		lane_i = back
+	elif _lane_stalls > 1 and lane_i < lane.points.size() - 1:
+		lane_i += 1
+	_lane_side = -_lane_side
+	_lane_side_t = LANE_SIDESTEP
+
+
+## Waiting its turn: all that stops it is a walker that is held, fighting or itself waiting, so a column behind a fence
+## or a fight stays in line. Two that merely jam each other are stuck like any other.
+func _lane_queued() -> bool:
+	var queued := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var other := c.get_collider() as Enemy
+		if other != null and (other.lane_hold > 0.0 or other._lane_engaged or other._lane_waiting):
+			queued = true
+		elif c.get_normal().y < 0.7:
+			return false
+	return queued
 
 
 func _lane_heading() -> Vector3:
@@ -3132,6 +3196,8 @@ func apply_status(p_kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool
 
 func receive(result: Dictionary, from: Node = null) -> void:
 	_hit_from = WorldPos.of(from) if from is Node3D else Vector3.INF
+	if lane != null and from is PlayerController and not (result.get("dot", false) or result.get("heal", false)):
+		_lane_struck = true
 	if gated():
 		_gate_block(result)
 		return
