@@ -26,6 +26,25 @@ static func effect_line(c: ChipDef) -> String:
 	return "%s: %s" % [c.display_name(), c.describe()]
 
 
+## Step 515: a special socket and what is in it, its boost already counted: "Surge Socket: Power Chip Delta: +24% weapon damage".
+static func socket_line(g: GearItem, slot: int) -> String:
+	var id: StringName = g.socket_mod(slot)
+	var c := g.worn_chip(slot)
+	if c == null:
+		return "%s, empty: %s" % [SocketMods.display_name(id), SocketMods.describe(id)]
+	return "%s: %s%s" % [SocketMods.display_name(id), effect_line(c), "" if SocketMods.helps(id, c) else " (%s chips only)" % Tuning.SOCKET_MODS[id].on]
+
+
+## The lines above a chip's card on the socket pages: what this socket does ("" for a plain one), and whether it helps `c`.
+static func socket_note(id: StringName, c: ChipDef = null) -> String:
+	if not SocketMods.has(id):
+		return ""
+	var t := "%s: %s." % [SocketMods.display_name(id), SocketMods.describe(id)]
+	if c != null:
+		t += " Already counted below." if SocketMods.helps(id, c) else " It does nothing for this chip."
+	return t + "\n\n"
+
+
 ## The card shown when a chip is highlighted.
 static func tooltip(c: ChipDef) -> String:
 	var lines: Array[String] = [effect_line(c), what(c), "Grade: %s (%d of %d)" % [Enums.GRADE_NAMES[c.grade], c.grade + 1, Tuning.CHIP_GRADES]]
