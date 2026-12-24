@@ -41,7 +41,7 @@ static func socket_note(id: StringName, c: ChipDef = null) -> String:
 		return ""
 	var t := "%s: %s." % [SocketMods.display_name(id), SocketMods.describe(id)]
 	if c != null:
-		t += " Counted below." if SocketMods.helps(id, c) else " It does nothing for this chip."
+		t += " Already counted below." if SocketMods.helps(id, c) else " It does nothing for this chip."
 	return t + "\n\n"
 
 
