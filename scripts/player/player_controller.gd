@@ -2405,7 +2405,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 	match s.shape:
 		SpellDef.Shape.HEAL:
 			_cast_sound(s)
-			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech) * (1.0 + progress.equipment.focus()))
+			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech, stats.hp) * (1.0 + progress.equipment.focus()))
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level, false, progress.mode)
 			_show_ring(1.2, s.color)

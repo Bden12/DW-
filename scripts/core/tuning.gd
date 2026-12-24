@@ -929,10 +929,10 @@ const SPELL_SNARE_RADIUS := 3.0
 ## The share of the held weapon's ATK: any weapon / a casting weapon (Cast type: the staff and wand of rows SP5 and SP6).
 const SPELL_ATK_SHARE := 1.0
 const SPELL_ATK_SHARE_CAST := 4.0
-const SPELL_MULT := {&"ember_bolt": 2.6, &"flare_burst": 3.7, &"frost_breath": 1.2}
+const SPELL_MULT := {&"ember_bolt": 2.4, &"flare_burst": 3.7, &"frost_breath": 1.2}
 ## MP cost as a share of the form's own MP at your level, before gear and trees, so a cast costs the same part of you all game and extra MP
 ## always buys more casts.
-const SPELL_MP := {&"ember_bolt": 0.10, &"flare_burst": 0.18, &"minor_mend": 0.35, &"guard_up": 0.25, &"quickstep": 0.22, &"root_snare": 0.28,
+const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"minor_mend": 0.35, &"guard_up": 0.25, &"quickstep": 0.22, &"root_snare": 0.28,
 	&"purge": 0.20, &"frost_breath": 0.16}
 ## A weapon hit that lands gives MP back: this share of the form's MP for each second since the last one that paid, up to MP_HIT_MAX_SECS. By
 ## time, so fast weapons, pellets and wide swings through a pack all earn the same.
@@ -942,7 +942,8 @@ const MP_HIT_MAX_SECS := 1.5
 const SPELL_REFUND_CAP := 0.5
 ## Step 259: Minor Mend heals (power + WIS × MEND_WIS) × cast tech × (1 + Focus). The flat part is kept small
 ## (about a third of max HP at Lv 1) so cast tech and Focus chips are what make it a big heal.
-const SPELL_MEND_POWER := 20.0
+const SPELL_MEND_POWER := 5.0
+const SPELL_MEND_HP := 0.06   # step 512: plus this share of max HP, so a heal keeps its worth late, as its cost does
 const SPELL_MEND_WIS := 0.6
 const SPELL_MEND_COOLDOWN := 5.0
 ## Chance a dropped armor piece rolls a spell, by family (a Sage Board is the home of spells).

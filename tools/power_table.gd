@@ -113,7 +113,7 @@ func _go() -> void:
 				pc.caster.mp = pc.caster.max_mp
 			if pc._swing_cd > 0.0 or pc._cast_lock > 0.0 or c.hold > 0.0:
 				continue
-			if not c.how in ["swing", "own"] and not c.held and _cast(c, t) or c.how in ["cast", "free"]:
+			if not c.how in ["swing", "own"] and not c.held and (c.how != "swing5" or t >= c.casts * 5.0) and _cast(c, t) or c.how in ["cast", "free"]:
 				continue
 			if play == "charge" and c.held:
 				pc.charge_attack()
@@ -159,9 +159,9 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	cells.append(c)
 
 
-## The SPELLS page's six fights for one stage, all in the same tier's kit. The enemy has no resistances, so a kind that likes fire doesn't
+## The SPELLS page's seven fights for one stage, all in the same tier's kit. The enemy has no resistances, so a kind that likes fire doesn't
 ## decide the answer.
-const HOWS := ["swing", "swing+", "own", "mix", "cast", "free"]
+const HOWS := ["swing", "swing+", "own", "mix", "cast", "free", "swing5"]
 
 func _add_spells(world: Node3D, s: Dictionary, tier: StringName) -> void:
 	for how in HOWS:
@@ -193,13 +193,13 @@ func _cast(c: Dictionary, t: float) -> bool:
 
 
 ## SPELLS (steps 509, 512, docs/PLAN-new-forms.md section 9). Damage a second on one target that stands still and never hits back.
-## weapon = the `kind` build only swinging; +cast = the same build casting whenever MP allows; own = the caster build only swinging (% of
-## weapon); both = it casting whenever MP allows; spells = it only casting; free = the same with endless MP. The rules: both is never under
-## own, +cast stays over 85% (that is casting without a pause in a build with nothing for spells; now and then costs next to nothing), spells
-## stay under about 50% (! marks a miss; a slow weapon at the Spire and Gloamfen reads high because its own column is low).
+## weapon = the `kind` build only swinging; +1in5s = the same build casting once every 5 s; +cast = the same build casting whenever MP allows; own = the caster build only swinging (% of
+## weapon); both = it casting whenever MP allows; spells = it only casting; free = the same with endless MP. The rules (! marks a miss,
+## past the few points of noise a 30 s fight has): both is never under own, one cast in 5 s costs a weapon build nothing you can measure,
+## casting without a pause costs it 15% at most, and spells alone stay under half of weapon.
 func _spells() -> void:
 	print("\nSPELLS  %s line, %s tier, Cast tech x%.2f of the weapon's, %d game seconds a fight" % [line, cells[0].tier, cast_tech, int(SECS)])
-	print("%-16s %3s | %6s %6s | %6s %5s %6s | %6s %5s | %6s %5s | %4s %5s %5s  %s" % ["entering", "lv", "weapon", "+cast", "own", "", "both", "spells", "", "free", "", "WIS", "MP", "short", "casts: + / both / spells"])
+	print("%-16s %3s | %6s %6s %6s | %6s %5s %6s | %6s %5s | %6s %5s | %4s %5s %5s  %s" % ["entering", "lv", "weapon", "+1in5s", "+cast", "own", "", "both", "spells", "", "free", "", "WIS", "MP", "short", "casts: + / both / spells"])
 	for i in range(0, cells.size(), HOWS.size()):
 		var row := cells.slice(i, i + HOWS.size())
 		var d := row.map(func(c): return (POOL - c.enemy.hp) / SECS)
@@ -208,12 +208,14 @@ func _spells() -> void:
 		var why := []
 		if d[1] < d[0] * 0.85:
 			why.append("casting costs a weapon build damage")
+		if d[6] < d[0] * 0.94:
+			why.append("one cast in 5 s costs a weapon build damage")
 		if d[3] < d[2] * 0.97:
 			why.append("casting costs a caster build damage")
 		if d[4] > d[0] * 0.5:
 			why.append("spells alone too strong")
-		print("%-16s %3d | %6d %6s | %6d %5s %6s | %6d %5s | %6d %5s | %4d %5d %5s  %d / %d / %d%s" % [row[0].stage.name + ("*" if row[0].stage.est else ""), pc.progress.level,
-			d[0], pct.call(d[1], d[0]), d[2], pct.call(d[2], d[0]), pct.call(d[3], d[2]), d[4], pct.call(d[4], d[0]), d[5], pct.call(d[5], d[0]),
+		print("%-16s %3d | %6d %6s %6s | %6d %5s %6s | %6d %5s | %6d %5s | %4d %5d %5s  %d / %d / %d%s" % [row[0].stage.name + ("*" if row[0].stage.est else ""), pc.progress.level,
+			d[0], pct.call(d[6], d[0]), pct.call(d[1], d[0]), d[2], pct.call(d[2], d[0]), pct.call(d[3], d[2]), d[4], pct.call(d[4], d[0]), d[5], pct.call(d[5], d[0]),
 			pc.stats.wisdom, pc.caster.max_mp, "%.0f s" % row[4].dry if row[4].dry >= 0.0 else "never", row[1].casts, row[3].casts, row[4].casts,
 			"  ! " + ", ".join(why) if not why.is_empty() else ""])
 	print("* = an estimated stage. short = when only casting first ran out of MP. ! = breaks a rule of docs/PLAN-new-forms.md section 9")

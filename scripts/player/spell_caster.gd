@@ -92,9 +92,9 @@ static func atk_share(type: Enums.WeaponType) -> float:
 	return Tuning.SPELL_ATK_SHARE_CAST if type == Enums.WeaponType.CAST else Tuning.SPELL_ATK_SHARE
 
 
-## Heal amount for HEAL spells: power + WIS × 1.2, scaled by cast tech.
-static func heal_amount(s: SpellDef, wisdom: float, cast_tech: float) -> float:
-	return (s.power + wisdom * Tuning.SPELL_MEND_WIS) * DamageCalc.tech_mult(cast_tech)
+## Heal amount for HEAL spells: a flat part, WIS and max HP (Tuning.SPELL_MEND_*), scaled by cast tech.
+static func heal_amount(s: SpellDef, wisdom: float, cast_tech: float, max_hp: float) -> float:
+	return (s.power + wisdom * Tuning.SPELL_MEND_WIS + max_hp * Tuning.SPELL_MEND_HP) * DamageCalc.tech_mult(cast_tech)
 
 
 ## Seconds from pressing the cast to its effect: the cast pose's contact frame (CreatureModel.CONTACT),

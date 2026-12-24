@@ -579,18 +579,18 @@ compare seconds from before step 509 (GDD 09's boss notes, GDD 20's balance pass
 **Spells** (`-- spells`, a minute): weapon against spells for each stage, on one target. Cast tech is taken as high as the weapon's (`casttech=`) until a real caster is measured.
 Step 512 rebuilt spell damage and MP (GDD 05). Pyrefang line, expected tier:
 
-| Entering | Spells only, of a weapon build | A caster build that casts, of the same build only swinging | A weapon build casting nonstop, of only swinging |
+| Entering | Spells only, of a weapon build | A caster build that casts, of the same build only swinging | A weapon build: one cast in 5 s / nonstop, of only swinging |
 |---|---|---|---|
-| Spire, Lv 5 | 9% → 33% | 88% → 112% | 98% |
-| Gloamfen, Lv 13 | 15% → 46% | 79% → 119% | 100% |
-| Aetherworks, Lv 41 | 31% → 46% | 47% → 116% | 103% |
-| Skyreach, Lv 51 | 30% → 44% | 59% → 151% | 91% |
-| Hard, Lv 58 (est.) | 20% → 31% | 42% → 104% | 89% |
-| Very Hard, Lv 85 (est.) | 18% → 36% | 42% → 108% | 88% |
-| Nightmare, Lv 99 (est.) | 18% → 40% | 43% → 105% | 92% |
+| Spire, Lv 5 | 9% → 18% | 88% → 105% | 109% / 101% |
+| Gloamfen, Lv 13 | 15% → 27% | 79% → 116% | 99% / 95% |
+| Aetherworks, Lv 41 | 31% → 27% | 47% → 113% | 112% / 107% |
+| Skyreach, Lv 51 | 30% → 26% | 59% → 126% | 96% / 89% |
+| Hard, Lv 58 (est.) | 20% → 18% | 42% → 99% | 100% / 93% |
+| Very Hard, Lv 85 (est.) | 18% → 22% | 42% → 100% | 97% / 90% |
+| Nightmare, Lv 99 (est.) | 18% → 27% | 43% → 98% | 96% / 88% |
 
-Magmaul: 16-26% spells only from the Aetherworks on, 114-132% for its caster build. The page prints `!` when a caster build loses by casting, a weapon build drops under 85%, or spells
-alone pass 50% (they do for a Cindrel charging a heavy axe at the first two stages, whose weapon column is low).
+Magmaul: 12-46% spells only, 114-132% for its caster build, 95-107% with one cast in 5 s. A few points either way is noise. The page prints `!` when a caster build loses by casting, one cast in
+5 s costs a weapon build, nonstop casting costs it over 15%, or spells alone pass 50%. `tools/hits_table.gd` lists casts to kill: one plain cast kills only Leechlings, Splicerlings and drones; a few armoured kinds in the first field take 2 bolts, one under their minimum of 3.
 
 **Provisional targets** (`BuildStages.TARGETS`, wide enough that the accepted Spire passes; the owner has not set them; seconds restated in step 509): regular dead in 0.6-2.5 s
 and 8-35 plain blows survived for `expected`, and `strong` at most 3x `thin`.

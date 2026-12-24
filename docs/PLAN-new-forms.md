@@ -207,13 +207,13 @@ Adding a weapon's attack to that is not enough: at Nightmare it is worth about +
   staff swings, crit and perks making up the rest. Start at Ember Bolt x2.0, Flare Burst x3.4, and let SP2 measure.
 - **Crit and speed, as built:** gear's crit chance and haste count for spells with any weapon. The weapon's own crit and on-crit effects need Hunter's Flame, or (row SP5) a staff or wand in hand.
 - **Trap:** `DamageCalc.spell` is also what enemies hit you with (`enemy.gd`, `thornwarden.gd`, `sluiceguard.gd`). Change the player's side in `spell_strike`, never the shared formula.
-  Minor Mend keeps its own formula. The Compendium prints the sum in three places.
+  Minor Mend keeps its own formula, with 6% of max HP added in step 512 (its cost now grows, so its heal must). The Compendium prints the sum in three places.
 
 **2. MP cost grows with you.** Today's costs are flat while MP grows about 9x from the Spire to Nightmare, so MP is a wall early and nothing later. Cost becomes a share of
 the **form's own MP at your level, before gear**, so MP on gear still buys more casts.
 
 **3. Weapon hits give MP back,** so every form mixes swings and spells. Pay by time, not by hit (`TechProgress.speed_factor`), or fast weapons win. As built: 2.5% of the form's MP for
-each second of landing hits, a quarter of an Ember Bolt; SP5 gives a staff or wand more. **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
+each second of landing hits, a sixth of an Ember Bolt; SP5 gives a staff or wand more. **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
 break that late: at the Skyreach Spark Well alone returns 14 MP on a 12 MP bolt.
 
 **4. A button for each spell** (SP3). The swap button casts your second spell; the cast button always casts the first. Keep the action's id `spell_swap`, so saved key bindings
@@ -271,7 +271,7 @@ Cast was never a weapon, so much of the code leaves it out or loops "up to Cast"
 
 | # | Question | Default |
 |---|---|---|
-| 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | **Decided (24 Dec 2026): under half of the weapon alone,** as in section 9's targets. **Casting must not cost you damage:** built in step 512 for a caster build. A pure weapon build that casts nonstop still gives up to 12%; now and then it is next to nothing |
+| 1 | How strong are spells for a form that isn't Ashveil and holds its own weapon? | **Decided (24 Dec 2026): under half of the weapon alone,** as in section 9's targets. **Casting must not cost you damage:** built in step 512 for a caster build. One cast in 5 s costs a weapon build nothing measurable; casting nonstop costs it up to 12% |
 | 2 | The numbers in sections 9 and 10 | Starting values until SP2 and A5 measure them |
 | 3 | Names and looks of the staff and wand | Shown before SP5 and SP6 build a model |
 

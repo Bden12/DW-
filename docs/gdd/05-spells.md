@@ -26,7 +26,7 @@ MP is a share of the form's own MP at your level (see Numbers).
 
 | Spell | Effect | MP |
 |---|---|---|
-| Minor Mend | Heal (20 + WIS × 0.6) × cast tech × Focus; 5 s cooldown (step 259: about a third of max HP at Lv 1, so cast tech and Focus make it big) | 35% |
+| Minor Mend | Heal (5 + WIS × 0.6 + 6% of max HP) × cast tech × Focus; 5 s cooldown (step 512: 21% of max HP at Lv 5, 12-17% later) | 35% |
 | Guard Up | +25% DEF for 20 s | 25% |
 | Quickstep | +20% SPD (run, swing and cast) for 20 s | 22% |
 | Root Snare | Bind enemies in a small area (3 m) ahead for 2 s | 28% |
@@ -38,8 +38,8 @@ Each releases on the cast pose's contact frame with its own sound (`spell_guard`
 ## Numbers (step 512)
 | Spell | Power | MP (share of the form's own) | Shape | Cast time |
 |---|---|---|---|---|
-| Ember Bolt | ×2.6 | 10% | Projectile, burn chance 20% | 0.4 s |
-| Flare Burst | ×3.7 | 18% | Burst, 3.5 m, burn chance 30%, 1.2 s cooldown | 0.5 s |
+| Ember Bolt | ×2.4 | 14% | Projectile, burn chance 20% | 0.4 s |
+| Flare Burst | ×3.7 | 22% | Burst, 3.5 m, burn chance 30%, 1.2 s cooldown | 0.5 s |
 | Frost Breath (gear) | ×1.2 | 16% | Cone, 6 m, always a Chill stack | 0.5 s |
 
 - **Damage** = (WIS + weapon ATK) × power × Cast tech × Focus, against SPI. So a spell grows with your weapon's grade as a swing does. A casting weapon's ATK will count four times (`Tuning.SPELL_ATK_SHARE_CAST`).

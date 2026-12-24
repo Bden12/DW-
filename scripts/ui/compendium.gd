@@ -275,7 +275,7 @@ static func stat_example(id: String, c: Dictionary) -> String:
 			var dmg := spell_hit(c, bolt, e.spi, e.res[bolt.element])
 			lines.append("%s: (WIS %s + weapon %s) × power %s × cast tech %s × Spirit %s = %s vs %s" % [bolt.display_name, B.num(s.wisdom), B.num(spell_atk(c)), B.mult(bolt.mult),
 				B.mult(DamageCalc.tech_mult(cast_tech)), B.mult(DamageCalc.mitigation(e.spi)), B.num(dmg), vs])
-			lines.append("%s heals %s HP." % [mend.display_name, B.num(SpellCaster.heal_amount(mend, s.wisdom, cast_tech))])
+			lines.append("%s heals %s HP." % [mend.display_name, B.num(SpellCaster.heal_amount(mend, s.wisdom, cast_tech, s.hp))])
 		"SPD":
 			var mv := 6.0 * (1.0 + s.speed / 1000.0) * (1.0 + Tuning.archetype_spd(w.family) * Tuning.ARCHETYPE_MOVE_SHARE)
 			lines.append("Run speed 6.0 × (1 + %s/1000) × weapon %s = %.2f m/s" % [B.num(s.speed), B.mult(1.0 + Tuning.archetype_spd(w.family) * Tuning.ARCHETYPE_MOVE_SHARE), mv])
@@ -415,7 +415,7 @@ static func damage_entries(c: Dictionary) -> Array:
 	var rows := []
 	for sid in (c.form as CreatureFormDef).spells:
 		var sp := SliceContent.spell(sid)
-		rows.append([sp.display_name, B.mult(sp.mult) if sp.mult > 0.0 else "-", B.num(spell_cost(c, sp)), B.secs(sp.cast_time), B.num(spell_hit(c, sp, e.spi)) if sp.shape != SpellDef.Shape.HEAL else "heals %s" % B.num(SpellCaster.heal_amount(sp, s.wisdom, cast_tech))])
+		rows.append([sp.display_name, B.mult(sp.mult) if sp.mult > 0.0 else "-", B.num(spell_cost(c, sp)), B.secs(sp.cast_time), B.num(spell_hit(c, sp, e.spi)) if sp.shape != SpellDef.Shape.HEAL else "heals %s" % B.num(SpellCaster.heal_amount(sp, s.wisdom, cast_tech, s.hp))])
 	sb += B.table(["Spell", "Power", "MP", "Cast", "Your hit vs " + vs], rows)
 	sb += B.example(["%s: (%s + %s) × %s × %s × %s = %s." % [bolt.display_name, B.num(s.wisdom), B.num(spell_atk(c)), B.mult(bolt.mult), B.mult(DamageCalc.tech_mult(cast_tech)), B.mult(DamageCalc.mitigation(e.spi)),
 		B.num(spell_hit(c, bolt, e.spi))]])
