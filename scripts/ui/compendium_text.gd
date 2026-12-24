@@ -162,7 +162,7 @@ static func stat_body(id: String) -> String:
 			out += B.p("Raise it with levels, armor and the passive trees (HP nodes at the Shardkeeper)." )
 		"MP":
 			out += B.h("The rule")
-			out += B.p("Spells spend MP. It refills by %s of your maximum every second once you have gone %s without being hit, or at once from an MP Disk." % [
+			out += B.p("Spells spend MP. It refills by %s of your maximum every second once you have gone %s without being hit, or at once from an MP Disk. Every weapon hit you land gives some back too, the same for quick and slow weapons." % [
 				B.pct(Tuning.MP_REGEN_PER_SEC), B.secs(Tuning.MP_REGEN_DELAY)])
 		"STR":
 			out += B.h("The rule")
@@ -184,7 +184,7 @@ static func stat_body(id: String) -> String:
 		"WIS":
 			out += B.h("The rule")
 			out += B.formula("spell hit = (spell power + WIS) × cast tech × Spirit × element")
-			out += B.formula("Minor Mend heals (%d + WIS × %s) × cast tech, every %d s" % [int(Tuning.SPELL_MEND_POWER), str(Tuning.SPELL_MEND_WIS), int(Tuning.SPELL_MEND_COOLDOWN)])
+			out += B.formula("Minor Mend heals (%d + WIS × %s + %s of max HP) × cast tech, every %d s" % [int(Tuning.SPELL_MEND_POWER), str(Tuning.SPELL_MEND_WIS), B.pct(Tuning.SPELL_MEND_HP), int(Tuning.SPELL_MEND_COOLDOWN)])
 			out += B.p("Spells ignore Defense and cannot be auto-blocked; they are cut by the target's Spirit and resistance. Focus chips raise spell damage and healing by a share.")
 		"SPD":
 			out += B.h("The rule")
@@ -331,7 +331,7 @@ const TYPE_TEXT := {
 	Enums.WeaponType.SHOT: "Guns. Every third shot is a special round by family. Hold the aim button to strafe and aim.",
 	Enums.WeaponType.BLAST: "Shells and flame. Round bursts on contact, hitting everything in its radius.",
 	Enums.WeaponType.FORCE: "Fists and claws. Fastest combos, short reach. The finisher is a pressure cone.",
-	Enums.WeaponType.CAST: "Spells. Use WIS and cast tech, ignore Defense, cost MP.",
+	Enums.WeaponType.CAST: "Spells. Use WIS, your weapon's ATK and cast tech, ignore Defense, cost MP.",
 }
 
 # --- Weapon families ---------------------------------------------------------------------------

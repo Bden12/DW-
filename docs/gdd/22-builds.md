@@ -582,19 +582,21 @@ shard budgets after the Spire and most tech values (Hard's is the owner's own, b
 also paused by the wall clock, so their number hung on how busy the computer was. Both are fixed. **No enemy, weapon or build changed**, only what the tool prints, so don't
 compare seconds from before step 509 (GDD 09's boss notes, GDD 20's balance pass, `PLAN-faults-2`) with new ones. Comparisons inside one old table still hold.
 
-**Spells** (`-- spells`, 25 s): weapon against spells for each stage, on one target. Cast tech is taken as high as the weapon's (`casttech=`) until a real caster is measured.
+**Spells** (`-- spells`, a minute): weapon against spells for each stage, on one target. Cast tech is taken as high as the weapon's (`casttech=`) until a real caster is measured.
+Step 512 rebuilt spell damage and MP (GDD 05). Pyrefang line, expected tier:
 
-| Entering (Pyrefang, expected) | Weapon only | Spells only | with endless MP | Casting whenever possible, swinging between |
-|---|---|---|---|---|
-| Spire, Lv 5 | 467 | 41 (9%) | 165 (35%) | 96% |
-| Gloamfen, Lv 13 | 613 | 93 (15%) | 178 (29%) | 73% |
-| Aetherworks, Lv 41 | 1,252 | 387 (31%) | the same | 40% |
-| Skyreach, Lv 51 | 1,831 | 546 (30%) | the same | 43% |
-| Hard, Lv 58 (est.) | 3,917 | 769 (20%) | the same | 38% |
-| Very Hard, Lv 85 (est.) | 6,264 | 1,153 (18%) | the same | 37% |
-| Nightmare, Lv 99 (est.) | 7,025 | 1,286 (18%) | the same | 40% |
+| Entering | Spells only, of a weapon build | A caster build that casts, of the same build only swinging | A weapon build: one cast in 5 s / nonstop, of only swinging |
+|---|---|---|---|
+| Spire, Lv 5 | 9% → 18% | 88% → 105% | 109% / 101% |
+| Gloamfen, Lv 13 | 15% → 27% | 79% → 116% | 99% / 95% |
+| Aetherworks, Lv 41 | 31% → 27% | 47% → 113% | 112% / 107% |
+| Skyreach, Lv 51 | 30% → 26% | 59% → 126% | 96% / 89% |
+| Hard, Lv 58 (est.) | 20% → 18% | 42% → 99% | 100% / 93% |
+| Very Hard, Lv 85 (est.) | 18% → 22% | 42% → 100% | 97% / 90% |
+| Nightmare, Lv 99 (est.) | 18% → 27% | 43% → 98% | 96% / 88% |
 
-So past region 2 **every attack spell you cast costs you damage**: the time is worth more spent swinging. The plan: [PLAN-new-forms](../PLAN-new-forms.md) section 9.
+Magmaul: 12-46% spells only, 114-132% for its caster build, 95-107% with one cast in 5 s. A few points either way is noise. The page prints `!` when a caster build loses by casting, one cast in
+5 s costs a weapon build, nonstop casting costs it over 15%, or spells alone pass 50%. `tools/hits_table.gd` lists casts to kill: one plain cast kills only Leechlings, Splicerlings and drones; a few armoured kinds in the first field take 2 bolts, one under their minimum of 3.
 
 **Provisional targets** (`BuildStages.TARGETS`, wide enough that the accepted Spire passes; the owner has not set them; seconds restated in step 509): regular dead in 0.6-2.5 s
 and 8-35 plain blows survived for `expected`, and `strong` at most 3x `thin`.
