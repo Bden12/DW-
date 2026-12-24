@@ -171,6 +171,7 @@ static func section_entries(id: String, c: Dictionary) -> Array:
 		"modifiers": return CompendiumPages.modifier_entries(c)
 		"weapons": return CompendiumPages.weapon_entries(c)
 		"gear": return CompendiumPages.gear_entries(c)
+		"endgame": return CompendiumEndgame.entries(c)
 		"builds": return CompendiumPages.build_entries(c)
 		"enemies": return CompendiumPages.enemy_entries(c)
 		"hazards": return CompendiumPages.hazard_entries(c)
@@ -358,9 +359,9 @@ static func damage_entries(c: Dictionary) -> Array:
 		["5  %s" % blow.foe_name, "× %d / (%d + enemy %s)" % [int(Tuning.DEF_K), int(Tuning.DEF_K), blow.foe], "%s (%s %s)" % [B.mult(DamageCalc.mitigation(blow.foe_value)), blow.foe, B.num(blow.foe_value)]],
 		["6  Element", "× %d / (%d + enemy RES)" % [int(Tuning.RES_K), int(Tuning.RES_K)], B.mult(DamageCalc.elem_mult(0.0)) + " (no resistance)"],
 		["7  Variance", "× a random %s to %s" % [B.mult(Tuning.VARIANCE_MIN), B.mult(Tuning.VARIANCE_MAX)], "differs per hit"],
-		["8  Block or crit", "blocked ×%s, else crit × weapon multiplier" % B.num(Tuning.BLOCKED_DAMAGE_MULT), "crit %s × %s" % [B.pct(c.crit), B.mult(c.crit_mult)]],
-		["9  Statuses", "Weaken ×%s on you, Exposed ×%s on them, Fortified ×%s" % [B.num(Tuning.STATUSES[Enums.Status.WEAKEN].dealt),
-			B.num(Tuning.STATUSES[Enums.Status.EXPOSED].taken), B.num(Tuning.STATUSES[Enums.Status.FORTIFIED].taken)], "if active"],
+		["8  Block or crit", "blocked %s, else crit × weapon multiplier" % B.mult(Tuning.BLOCKED_DAMAGE_MULT), "crit %s × %s" % [B.pct(c.crit), B.mult(c.crit_mult)]],
+		["9  Statuses", "Weaken %s on you, Exposed %s on them, Fortified %s" % [B.mult(Tuning.STATUSES[Enums.Status.WEAKEN].dealt),
+			B.mult(Tuning.STATUSES[Enums.Status.EXPOSED].taken), B.mult(Tuning.STATUSES[Enums.Status.FORTIFIED].taken)], "if active"],
 	])
 	body += B.example([
 		"(%s + %s) × %s × %s × %s = %s expected hit on %s" % [B.num(c.atk), B.num(blow.value), B.mult(DamageCalc.tech_mult(c.tech)), B.mult(mult),
@@ -373,10 +374,10 @@ static func damage_entries(c: Dictionary) -> Array:
 	var combo := []
 	for i in w.combo.size():
 		combo.append(["Hit %d%s" % [i + 1, " (finisher)" if i == w.combo.size() - 1 and w.combo.size() > 1 else ""], B.mult(w.combo[i]), B.num(your_hit(c, e, w.combo[i]))])
-	var cb := B.p("Melee weapons chain a combo: each hit has its own multiplier, and the last hit is the finisher, which also fires an effect by weapon type. Holding attack for %s and letting go is a charged blow, ×%s. Ranged weapons fire one multiplier per shot; every %s shot is a special round." % [
-		B.secs(Tuning.CHARGE_TIME), B.num(Tuning.CHARGE_MULT), "third" if Tuning.SPECIAL_SHOT_EVERY == 3 else str(Tuning.SPECIAL_SHOT_EVERY)])
+	var cb := B.p("Melee weapons chain a combo: each hit has its own multiplier, and the last hit is the finisher, which also fires an effect by weapon type. Holding attack for %s and letting go is a charged blow, %s. Ranged weapons fire one multiplier per shot; every %s shot is a special round." % [
+		B.secs(Tuning.CHARGE_TIME), B.mult(Tuning.CHARGE_MULT), "third" if Tuning.SPECIAL_SHOT_EVERY == 3 else str(Tuning.SPECIAL_SHOT_EVERY)])
 	cb += B.h("Your combo: %s" % w.family) + B.table(["Hit", "Multiplier", "Expected vs " + vs], combo)
-	cb += B.example(["A charged blow: %s × %s = %s." % [B.num(hit), B.num(Tuning.CHARGE_MULT), B.num(your_hit(c, e, Tuning.CHARGE_MULT))]])
+	cb += B.example(["A charged blow: %s %s = %s." % [B.num(hit), B.mult(Tuning.CHARGE_MULT), B.num(your_hit(c, e, Tuning.CHARGE_MULT))]])
 	cb += B.h("Finisher effects") + B.table(["Type", "Effect", "Power"], [
 		["Slash", "crescent wave flies on", B.mult(Tuning.FINISH_WAVE_POWER)],
 		["Pierce", "spike down the line (%s m)" % B.num(Tuning.FINISH_SPIKE_RANGE), B.mult(Tuning.FINISH_SPIKE_POWER)],
@@ -482,7 +483,7 @@ static func element_entries(c: Dictionary) -> Array:
 				["Affinities", "; ".join(aff) if not aff.is_empty() else "none"]], false)
 		out.append(entry(name, "shard" if el == 0 else "spell", b, "ELEMENT", {"tag": "%+d" % roundi(s.resistances[el]) if el > 0 else ""}))
 	# Affinities.
-	var ab := B.p("Some enemies spawn with an elemental affinity: a colour variant with its own element, a status on every blow that lands, a field where its special lands, a resistance to its own element and a weakness to another. They look the part: a tinted body, a rim light and an aura. They pay ×%s rewards, and their drops lean to the matching resistance." % B.num(Tuning.AFFINITY_REWARD))
+	var ab := B.p("Some enemies spawn with an elemental affinity: a colour variant with its own element, a status on every blow that lands, a field where its special lands, a resistance to its own element and a weakness to another. They look the part: a tinted body, a rim light and an aura. They pay %s rewards, and their drops lean to the matching resistance." % B.mult(Tuning.AFFINITY_REWARD))
 	var rowsa := []
 	for k in Affinity.DATA:
 		var d: Dictionary = Affinity.DATA[k]

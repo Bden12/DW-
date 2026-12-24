@@ -143,9 +143,9 @@ func test_every_table_has_a_header_row() -> void:
 
 func test_section_list_matches_the_sections() -> void:
 	var ids: Array = CompendiumText.SECTIONS.map(func(s): return s.id)
-	for id in ["start", "stats", "damage", "elements", "status", "modifiers", "weapons", "gear", "builds", "enemies", "hazards", "more"]:
+	for id in ["start", "stats", "damage", "elements", "status", "modifiers", "weapons", "gear", "endgame", "builds", "enemies", "hazards", "more"]:
 		check(id in ids, "section " + id)
-	eq(ids.size(), 12, "twelve sections")
+	eq(ids.size(), 13, "thirteen sections")
 	eq(ids[0], "start", "New players comes first")
 
 
@@ -293,7 +293,7 @@ func test_item_systems_have_pages() -> void:
 
 
 func test_build_systems_have_pages() -> void:
-	var dist := String(_entry("modifiers", "Distorted dungeons").desc)
+	var dist := String(_entry("endgame", "Distorted dungeons").desc)
 	for id in Distortion.MODS:
 		check(dist.contains(Distortion.MODS[id].name), "modifier " + String(id))
 	for id in Distortion.CURSES:
@@ -362,7 +362,7 @@ func test_title_and_menu_wiring() -> void:
 	Compendium.open_alone(m, _progress())
 	check(m.is_open(), "opens on its own")
 	check(not m._hero_col.visible, "no hero column on the wide pages")
-	check(m._list.get_child_count() == 12, "twelve sections")
+	check(m._list.get_child_count() == 13, "thirteen sections")
 	m.close()
 	check(not m.is_open(), "closes")
 	m.free()

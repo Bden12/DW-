@@ -63,6 +63,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Force | **Gauntlets** | A fist in each hand, quick 5-hit boxing combo |
 | Force | **Talons** | Claws, very fast 7-hit combo, bleeds |
 | Force | **Breakers** | Heavy bunker fists, slow 3-hit, each blow bursts out (1.4 m) |
+| Cast | **Staff** (held back until Ashveil, step 528) | Slow two-handed sweeps, 3-hit; the finisher bursts all round you (3.2 m). **A full hold casts your first spell charged** ([05](05-spells.md)); press the other spell's button while holding to charge that one |
 
 ### Crits and stuns
 Each family has its own **crit chance** and **crit multiplier**, and impact weapons a **stun chance** (step 28). The numbers come from three rules:
@@ -93,6 +94,7 @@ Each family has its own **crit chance** and **crit multiplier**, and impact weap
 | Gauntlets | 9% | 1.5 | +4.5% | 6%, 0.5 s | 7% | 3.63 |
 | Talons | 14% | 1.4 | +5.6% | — | — | 3.30 |
 | Breakers | 5% | 1.9 | +4.5% | 18%, 1.0 s | 15% | 2.87 |
+| Staff | 5% | 1.6 | +3.0% | — | — | its spells crit with this too |
 
 \* Share of the time a Normal enemy spends stunned while you keep comboing it.
 † × the grade's base attack per second, over a full combo, before Strength, tech, defence and your Speed. Heavy and area weapons are lower on one target because they hit several at once, and the stunners buy back time in which the enemy isn't hitting you. Not yet tuned against crowds; the bot run is the place to measure that.

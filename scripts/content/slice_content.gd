@@ -453,12 +453,14 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.5
 			w.hitstop = 0.08
 		# --- Cast: a blow swung with WIS against SPI; it feeds your spells (Tuning.SPELL_ATK_SHARE_CAST). Held back (HELD_BACK).
-		"Staff":   # step 517: starting numbers; row SP5 gives it moves, a model and its hold, and tunes these
+		"Staff":
 			w.crit_chance = 0.05
 			w.crit_mult = 1.6
 			w.type = Enums.WeaponType.CAST
-			w.mythic_name = "Staff"
-			w.atk_mod = 1.2
+			w.mythic_name = "Hollow Moon"
+			w.color = Color(0.1, 0.48, 1.0)
+			w.charges_spells = true
+			w.atk_mod = 1.0
 			w.reach = 3.2
 			w.arc_degrees = 160.0
 			w.combo = [1.0, 1.1, 1.6]

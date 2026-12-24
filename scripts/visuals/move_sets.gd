@@ -21,7 +21,8 @@ extends RefCounted
 ## follows the weapon arm overhead (tests/unit/test_one_hand_swing.gd).
 
 ## family → {combo: actions for the hits before the last (repeating), finisher, windup (held
-## while charging), charge (the charged release), shot (guns), dual (a blade in each hand)}.
+## while charging), charge (the charged release), shot (guns), dual (a blade in each hand), spell (how it
+## casts, for a weapon you cast with)}.
 const FAMILIES := {
 	"Longblade": {"combo": ["lb_cut", "lb_back", "lb_thrust"], "finisher": "lb_rise",
 		"windup": "lb_windup", "charge": "lb_charge"},
@@ -57,12 +58,14 @@ const FAMILIES := {
 		"windup": "gt_windup", "charge": "gt_burst", "dual": true},
 	"Talons": {"combo": ["tl_r", "tl_l", "tl_r", "tl_l", "tl_low", "tl_rise"], "finisher": "tl_pounce",
 		"windup": "tl_windup", "charge": "tl_pounce", "dual": true},
+	"Staff": {"combo": ["st_sweep", "st_back"], "finisher": "st_plant",
+		"windup": "st_windup", "charge": "st_plant", "spell": "st_cast"},
 	"Breakers": {"combo": ["br_hammer", "br_drive"], "finisher": "br_pound",
 		"windup": "br_windup", "charge": "br_pound", "dual": true},
 }
 ## Anything else (a weapon without its own set, enemies): the shared swings.
 const DEFAULT := {"combo": ["attack", "attack2"], "finisher": "charge", "windup": "windup",
-	"charge": "charge", "shot": "shoot"}
+	"charge": "charge", "shot": "shoot", "spell": "cast"}
 
 const KEYS := {
 	# --- Longblade: a cut down from the right shoulder, a level backhand, a straight thrust, and a
@@ -347,6 +350,34 @@ const KEYS := {
 		[0.35, {"arm": -3.3, "off": -3.2, "lean": -0.32, "sq": -0.2, "rise": -0.04, "lunge": -0.15, "head": -0.2, "stance": 0.48}, "io"],
 		[1.0, {"arm": -3.35, "off": -3.25, "lean": -0.35, "sq": -0.23, "rise": -0.05, "lunge": -0.17, "head": -0.22, "stance": 0.5}, "io"]],
 
+	# --- Staff (Cast, step 528): two hands, a rising sweep from low right to high left, back down the same line, and
+	# the staff heaved upright and its foot driven into the ground (a burst goes off round you: FinisherFx.aether_burst).
+	# Held: upright before the chest, crouched over it. Casting tips the ring over at the target.
+	"st_sweep": [
+		[0.28, {"arm": -0.55, "blade": -0.75, "arm_yaw": -1.6, "off": -0.6, "off_yaw": 1.2, "twist": -0.8, "lean": 0.02, "sq": -0.16, "lunge": -0.1, "rise": -0.03, "stance": 0.42}, "io"],
+		[0.42, {"arm": -1.15, "blade": -1.1, "arm_yaw": 0.0, "off": -0.9, "off_yaw": 0.1, "twist": 0.1, "lean": 0.14, "sq": 0.06, "lunge": 0.34, "stance": 0.5}, "in"],
+		[0.74, {"arm": -1.75, "blade": -1.2, "arm_yaw": 1.5, "off": -1.4, "off_yaw": -0.9, "twist": 0.85, "lean": -0.04, "sq": 0.05, "lunge": 0.4, "stance": 0.5, "head": -0.1}, "out"],
+		[1.0, {}, "io"]],
+	"st_back": [
+		[0.28, {"arm": -1.85, "blade": -1.3, "arm_yaw": 1.45, "off": -1.4, "off_yaw": -1.0, "twist": 0.8, "lean": -0.1, "sq": 0.06, "lunge": -0.05, "stance": 0.38, "head": -0.1}, "io"],
+		[0.42, {"arm": -1.2, "blade": -1.1, "arm_yaw": 0.0, "off": -0.9, "off_yaw": 0.1, "twist": -0.05, "lean": 0.18, "sq": -0.02, "lunge": 0.34, "stance": 0.5}, "in"],
+		[0.74, {"arm": -0.6, "blade": -0.75, "arm_yaw": -1.5, "off": -0.7, "off_yaw": 1.1, "twist": -0.85, "lean": 0.12, "sq": -0.1, "lunge": 0.4, "stance": 0.52}, "out"],
+		[1.0, {}, "io"]],
+	"st_plant": [
+		[0.32, {"arm": -2.45, "blade": -0.75, "off": -2.3, "lean": -0.18, "sq": 0.16, "rise": 0.09, "air": 0.06, "lunge": 0.02, "head": -0.3, "stance": 0.15}, "io"],
+		[0.44, {"arm": -0.88, "blade": 0.62, "off": -0.9, "lean": 0.1, "sq": -0.26, "rise": -0.08, "lunge": 0.12, "head": 0.18, "stance": 0.5}, "in"],
+		[0.54, {"arm": -0.86, "blade": 0.64, "off": -0.88, "lean": 0.12, "sq": -0.3, "rise": -0.1, "lunge": 0.12, "head": 0.22, "stance": 0.52}, "out"],
+		[0.82, {"arm": -0.95, "blade": 0.62, "off": -0.95, "lean": 0.06, "sq": -0.12, "rise": -0.04, "lunge": 0.12, "head": 0.05, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"st_windup": [
+		[0.35, {"arm": -1.55, "blade": 0.0, "arm_yaw": 0.25, "off": -1.4, "off_yaw": 0.4, "lean": 0.06, "sq": -0.16, "lunge": -0.1, "head": -0.1, "stance": 0.45}, "io"],
+		[1.0, {"arm": -1.7, "blade": -0.12, "arm_yaw": 0.27, "off": -1.55, "off_yaw": 0.42, "lean": 0.04, "sq": -0.2, "lunge": -0.13, "head": -0.16, "stance": 0.48}, "io"]],
+	"st_cast": [
+		[0.26, {"arm": -2.2, "blade": -0.3, "off": -2.0, "twist": -0.25, "lean": -0.2, "sq": 0.08, "rise": 0.04, "lunge": -0.1, "head": -0.2, "stance": 0.3}, "io"],
+		[0.44, {"arm": -1.35, "blade": -1.05, "off": -1.2, "twist": 0.1, "lean": 0.2, "sq": -0.06, "lunge": 0.36, "head": 0.05, "stance": 0.5}, "in"],
+		[0.76, {"arm": -1.42, "blade": -1.05, "off": -1.25, "twist": 0.08, "lean": 0.12, "sq": 0.0, "lunge": 0.3, "stance": 0.48}, "out"],
+		[1.0, {}, "io"]],
+
 	# --- Mace (Crush): one hand, short and wristy. A hammer blow that rebounds, a head-high backhand, an
 	# upswing, and a full-body crash with the free hand thrown out for balance.
 	"mc_down": [
@@ -524,6 +555,7 @@ const CONTACT := {"lb_thrust": 0.3, "lb_rise": 0.38, "lb_charge": 0.42,
 	"wh_side": 0.46, "wh_over": 0.46, "wh_quake": 0.5,
 	"mc_down": 0.4, "mc_back": 0.4, "mc_up": 0.38, "mc_crash": 0.44,
 	"fl_whirl": 0.42, "fl_back": 0.42, "fl_over": 0.46, "fl_orbit": 0.55,
+	"st_sweep": 0.42, "st_back": 0.42, "st_plant": 0.44, "st_cast": 0.44,
 	"la_shot": 0.14, "lo_shot": 0.14, "bn_shot": 0.12,
 	"gt_jab": 0.28, "gt_cross": 0.28, "gt_hook": 0.3, "gt_upper": 0.3, "gt_smash": 0.38, "gt_burst": 0.3,
 	"tl_r": 0.28, "tl_l": 0.28, "tl_low": 0.3, "tl_rise": 0.3, "tl_pounce": 0.42,
@@ -545,6 +577,7 @@ const TIME := {"attack": [0.28, 0.42], "attack2": [0.28, 0.42], "charge": [0.34,
 	"wh_side": [0.65, 0.85], "wh_over": [0.65, 0.85], "wh_quake": [0.75, 0.9],
 	"mc_down": [0.45, 0.58], "mc_back": [0.45, 0.58], "mc_up": [0.45, 0.58], "mc_crash": [0.6, 0.75],
 	"fl_whirl": [0.5, 0.65], "fl_back": [0.5, 0.65], "fl_over": [0.5, 0.65], "fl_orbit": [0.7, 0.85],
+	"st_sweep": [0.5, 0.68], "st_back": [0.5, 0.68], "st_plant": [0.66, 0.82],
 	"la_shot": [0.5, 0.75], "lo_shot": [0.5, 0.75], "bn_shot": [0.25, 0.5],
 	"gt_jab": [0.22, 0.3], "gt_cross": [0.22, 0.3], "gt_hook": [0.24, 0.32], "gt_upper": [0.24, 0.32],
 	"gt_smash": [0.36, 0.46], "gt_burst": [0.3, 0.4],
@@ -554,12 +587,12 @@ const TIME := {"attack": [0.28, 0.42], "attack2": [0.28, 0.42], "charge": [0.34,
 ## How long a charged release lasts (out of a held wind-up, so the anticipation is short).
 const CHARGE_TIME := {"charge": 0.34, "lb_charge": 0.34, "tw_whirl": 0.5, "gb_slam": 0.5, "da_spin": 0.5,
 	"ha_leap": 0.55, "ta_lunge": 0.4, "sp_drive": 0.45, "rp_fleche": 0.34, "ln_charge": 0.5,
-	"wh_quake": 0.6, "mc_crash": 0.45, "fl_orbit": 0.55, "gt_burst": 0.32, "tl_pounce": 0.42, "br_pound": 0.55}
+	"wh_quake": 0.6, "mc_crash": 0.45, "fl_orbit": 0.55, "gt_burst": 0.32, "tl_pounce": 0.42, "br_pound": 0.55, "st_plant": 0.5, "st_cast": 0.55}
 
 ## Held poses (reached in a fixed time, then held, trembling, however long the button is held).
 const HOLDS := ["windup", "lb_windup", "tw_windup", "gb_windup", "da_windup", "ha_windup", "ta_windup", "gun_windup",
 	"sp_windup", "rp_windup", "ln_windup", "wh_windup", "mc_windup", "fl_windup", "blast_windup",
-	"gt_windup", "tl_windup", "br_windup"]
+	"gt_windup", "tl_windup", "br_windup", "st_windup"]
 
 
 ## The move set for a weapon family (DEFAULT filled in for anything it doesn't name).

@@ -15,6 +15,7 @@ const MYTHIC_NAMES := {
 	"Warhammer": "Worldanvil", "Mace": "Penitent Star", "Flail": "Comet Chain",
 	"Launcher": "Dawnbreaker", "Lobber": "Hailmother", "Burner": "Pyre Breath",
 	"Gauntlets": "Titangrip", "Talons": "Nightrake", "Breakers": "Mountainfist",
+	"Staff": "Hollow Moon",
 }
 
 

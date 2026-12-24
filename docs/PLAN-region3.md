@@ -1,6 +1,6 @@
 # Region 3 plan: the Aetherworks Grounds + the Crucible (a rogue research lab)
 
-**Status (18 Dec 2026): planned (step 213), owner's choices applied (step 214), nothing built.** The names are now chosen. Each row in the status board is one
+**Status: built (steps 215-297; the status board has each row).** Planned in step 213, owner's choices applied in step 214. The names are now chosen. Each row in the status board is one
 fresh session: `lean-session` + `session-sync` first, claim the next free step number (write "plan row R3-xx" in the claim),
 then the skill named. **Claude Code sessions run on Sonnet with Opus as the `advisor`** (CLAUDE.md); the Model column says
 how much design a row holds. Merge each verified row to `main` before a row that depends on it starts. Open choices for the
