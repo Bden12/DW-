@@ -5,7 +5,7 @@ class_name PlayerInput
 ## Every binding is a spec string kept in `bindings` (action → {"key": [...], "pad": [...]}):
 ## "k:<physical keycode>", "m:<mouse button>", "b:<pad button>", "a:<pad axis>:<±1>". The defaults
 ## below follow the PlayStation layout (Square attack, Cross jump, Circle guard, Triangle spell,
-## L1 swap spell, R1 use, R2 disk, right stick turns the camera); the player rebinds
+## L1 second spell, R1 use, R2 disk, right stick turns the camera); the player rebinds
 ## them on the Options > Controls pages, and the changes are kept in user://controls.cfg.
 ##
 ## Gamepad layouts: `PAD_PROFILES` holds a PlayStation and an Xbox profile (see `pad_layout`). Picking
@@ -17,7 +17,7 @@ const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap"
 
 ## The rebinding pages' rows, in order: [action, name].
 const LABELS := [
-	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["aim", "Aim (guns, hold)"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"], ["weapon_swap", "Swap weapon (favourites)"], ["tool", "Use tool"], ["tool_next", "Next tool"],
+	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["aim", "Aim (guns, hold)"], ["spell", "Cast spell 1"], ["spell_swap", "Cast spell 2"], ["weapon_swap", "Swap weapon (favourites)"], ["tool", "Use tool"], ["tool_next", "Next tool"],
 	["disk", "Use disk"], ["disk_next", "Next disk"], ["interact", "Talk / open / use"],
 	["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
 	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"], ["camera_recenter", "Recenter camera (tap) / follow (hold)"],
@@ -26,6 +26,8 @@ const LABELS := [
 ## Movement is the left stick on a pad and the camera the right stick: neither is rebound there.
 const PAD_FIXED := ["left", "right", "up", "down"]
 ## The actions on each kind's second page.
+## The button of each spell slot. "spell_swap" casts the second spell since step 516; the old name keeps the players' saved bindings working.
+const SPELL_ACTIONS := ["spell", "spell_swap"]
 const EXTRA_ACTIONS := ["cam_left", "cam_right", "camera_recenter", "disk1", "disk2", "disk3", "disk4", "left", "right", "up", "down"]
 const KINDS := ["key", "pad"]
 const PAD_PROFILES := ["playstation", "xbox"]
@@ -87,7 +89,7 @@ static func axis_spec(axis: int, dir: int) -> String:
 
 
 ## The gamepad buttons of a profile (action -> specs). Movement is the left stick in both.
-## Square/X attack, Cross/A jump, Circle/B guard, Triangle/Y spell; L1/LB swap spell, R1/RB use, R2/RT disk.
+## Square/X attack, Cross/A jump, Circle/B guard, Triangle/Y spell; L1/LB second spell, R1/RB use, R2/RT disk.
 ## D-pad left swaps to the next favourite weapon (C2); the weapons page picks the favourites.
 static func pad_layout(name: String) -> Dictionary:
 	var b := button_spec
@@ -223,6 +225,11 @@ static func describe(act: String, kind: String, device: int = -1) -> String:
 	if list.is_empty():
 		return "-"
 	return " / ".join(list.map(func(s): return spec_name(s, device)))
+
+
+## The first binding's name on the device in use now.
+static func prompt(act: String) -> String:
+	return short_name(act, "pad" if using_pad() else "key")
 
 
 ## The first binding's name only (the prompt keycap): "F", "Cross".

@@ -7,7 +7,6 @@ var max_mp: float = 0.0
 ## Step 512: the form's own MP at this level, before gear and trees: what spell costs and MP from hits are shares of.
 var form_mp: float = 0.0
 var slots: Array[SpellDef] = []
-var active_slot: int = 0
 var since_hit: float = 999.0
 var _cooldowns: Dictionary = {}   # spell id -> seconds left
 
@@ -18,13 +17,9 @@ func set_max_mp(value: float, refill: bool, of_form: float = -1.0) -> void:
 	mp = value if refill else minf(mp, value)
 
 
-func active() -> SpellDef:
-	return slots[active_slot] if not slots.is_empty() else null
-
-
-func swap() -> void:
-	if slots.size() > 1:
-		active_slot = (active_slot + 1) % slots.size()
+## The spell in slot `i` (0 or 1), null when it is empty. Each slot has its own button (step 516).
+func spell_in(i: int) -> SpellDef:
+	return slots[i] if i >= 0 and i < slots.size() else null
 
 
 func can_cast(s: SpellDef) -> bool:

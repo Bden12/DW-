@@ -70,7 +70,7 @@ static func start_body(id: String) -> String:
 		"fight":
 			return B.p("%s to move, %s to jump." % [move_keys(), key("jump")]) \
 				+ B.p("%s strikes. Keep pressing for a combo; its last blow is the strongest. Hold it, then let go, for a charged blow." % key("attack")) \
-				+ B.p("%s casts your spell and spends MP. %s swaps to your other spell." % [key("spell"), key("spell_swap")]) \
+				+ B.p("%s casts your first spell and %s your second. Both spend MP." % [key("spell"), key("spell_swap")]) \
 				+ B.p("%s swaps between the weapons you mark as favourites." % key("weapon_swap"))
 		"alive":
 			var red := colour_word("telegraph")
