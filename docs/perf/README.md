@@ -400,3 +400,23 @@ timings mean nothing. Real frame rates per level are still to be measured (PLAN-
 - The sun's shadows are the draw calls: each step draws the casters in it again, and blending makes the steps overlap. That is why Medium saves so much for so little change in the picture.
 - Counts drift between runs with where the enemies stand, so read the gaps, not the last digits.
 - Render scale changes no counts; it saves GPU time per pixel only.
+
+## Step 522: cheaper crowds (2026-12-24)
+CPU only: `crowd` run with `--headless --fixed-fps 60` on the owner's PC (nothing is drawn, so these are script, physics and layout
+times, not frame rates). Other work ran on the machine, so old and new enemy behaviour were switched every 24 frames inside the same
+fight: read the differences, not the totals. Median ms per frame, three runs each:
+
+| Awake enemies within 40 m | Old | New | Saved |
+|---|---|---|---|
+| 20-22 | 13.5 / 10.8 / 11.3 | 12.1 / 9.7 / 10.2 | 1.4 / 1.1 / 1.1 |
+| 52-55 | 21.6 / 22.9 / 24.4 | 18.0 / 20.0 / 21.0 | 3.6 / 3.0 / 3.5 |
+
+- **Paced decisions** (`Enemy._decide`, `PACED`): an ordinary enemy on the move picks what to do every other tick and holds its course
+  (same walk, same turn) in between. Cooldowns, tells, blows and recoveries still run every tick; bosses, titled enemies, rampagers and
+  patterns not in `PACED` decide every tick. Most of the saving in a big pack (2.5-3.4 ms of it).
+- **Calm sentries past 40 m** (`Enemy.CALM_DIST`, `CALM_TICKS`) look about every fourth tick, and one standing still skips
+  `move_and_slide`: 0.3-1.1 ms with 17-29 of them awake. Past 65 m they sleep, as before.
+- **The HUD** (`Hud._process`, not in the table): 1.52 → 0.66 ms. The largest part was `RelicDef.slot2_open`, which built the whole goals
+  list every frame to read one goal; the rest was text colours and boxes set again every frame, which makes Godot lay them out again.
+- **Still the largest costs in a crowd:** the enemies' physics step (about 7-8 ms with 52), then posing (about 4 ms). Not measured here: real
+  frame rates (`tools/benchmark.gd` in a window), and any weaker PC.
