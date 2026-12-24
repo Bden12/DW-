@@ -18,7 +18,12 @@ func _ready() -> void:
 		_add_person()
 	else:
 		_add_stand_in()
-	Interactable.label(self, display_name, Color(0.6, 0.85, 1.0), 2.5)
+	Interactable.label(_carrier(), display_name, Color(0.6, 0.85, 1.0), 2.5)
+
+
+## What the person and their name hang on. Someone who walks draws them between physics steps (Pell).
+func _carrier() -> Node3D:
+	return self
 
 
 ## The modelled person (art/people/<model_id>.glb). It stands, fidgets and turns to whoever comes near
@@ -26,7 +31,7 @@ func _ready() -> void:
 func _add_person() -> void:
 	person = ModelLibrary.build(model_id, color, Enums.Element.WATER)
 	person.name = "Person"
-	add_child(person)
+	_carrier().add_child(person)
 
 
 ## Stand-in body for a kind with no model.

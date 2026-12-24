@@ -237,7 +237,7 @@ func _fight(delta: float) -> void:
 		_done(_now, true)
 	elif _now == "heal" and (_player.hp > _player.max_hp * 0.5 or _lesson_t > 8.0):
 		_done("heal", _player.hp > _player.max_hp * 0.5)
-	elif _lesson_t > WAIT and _now in ["strike", "guard", "red", "charge"]:
+	elif _lesson_t > WAIT and _now in ["strike", "guard", "red", "charge", "parry"]:
 		_done(_now, false)
 
 
@@ -262,11 +262,12 @@ func _next_lesson() -> void:
 	_loosen()
 
 
-## Who may pounce now: one at a time while red circles are the lesson, nobody while you wind up a charged blow.
+## Who may pounce now: one at a time while red circles are the lesson, nobody while you wind up a charged blow or
+## wait for a bite to parry (a guard can't stop a red circle).
 func _loosen() -> void:
 	var one := false
 	for h in _alive():
-		h.may_pounce = part == Part.TWO and not one and _now in ["red", "parry", "finish"]
+		h.may_pounce = part == Part.TWO and not one and _now in ["red", "finish"]
 		one = one or h.may_pounce
 
 
