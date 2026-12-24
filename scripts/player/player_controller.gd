@@ -193,7 +193,6 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 
 func _load_spells() -> void:
 	caster.slots.clear()
-	caster.active_slot = 0
 	for id in spell_choice():
 		caster.slots.append(SliceContent.spell(id))
 
@@ -225,11 +224,9 @@ func refresh_spells() -> void:
 		same = same and caster.slots[i].id == ids[i]
 	if same:
 		return
-	var keep := caster.active_slot
 	caster.slots.clear()
 	for id in ids:
 		caster.slots.append(SliceContent.spell(id))
-	caster.active_slot = mini(keep, maxi(caster.slots.size() - 1, 0))
 
 
 ## Puts `id` in slot `slot` (0 or 1) if it is on offer; remembered in the save.
@@ -854,11 +851,7 @@ func _physics_process(delta: float) -> void:
 		next_relic()
 	if PlayerInput.pressed(player_id, "weapon_swap"):
 		swap_favourite()
-	if PlayerInput.pressed(player_id, "spell_swap"):
-		caster.swap()
-		notify.emit("Spell: %s" % caster.active().display_name)
-	if PlayerInput.pressed(player_id, "spell") and not guarding:
-		cast(caster.active())
+	_read_spell_buttons()
 	for i in Tuning.QUICK_SLOTS:
 		if PlayerInput.pressed(player_id, "disk%d" % (i + 1)):
 			use_disk(i)
@@ -2416,6 +2409,15 @@ func _update_charge_ring() -> void:
 
 
 # --- Spells -----------------------------------------------------------------------
+
+## Step 516: a button for each spell slot (PlayerInput.SPELL_ACTIONS).
+func _read_spell_buttons() -> void:
+	if guarding:
+		return
+	for i in PlayerInput.SPELL_ACTIONS.size():
+		if PlayerInput.pressed(player_id, PlayerInput.SPELL_ACTIONS[i]):
+			cast(caster.spell_in(i))
+
 
 func cast(s: SpellDef) -> bool:
 	if s == null or _cast_lock > 0.0:

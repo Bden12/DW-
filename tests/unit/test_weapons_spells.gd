@@ -124,8 +124,8 @@ func test_spell_caster_mp_and_cooldown() -> void:
 	c.mp = 2.0
 	c.tick(1.0)
 	check(not c.can_cast(bolt), "not enough MP")
-	c.swap()
-	eq(c.active().id, &"minor_mend")
+	eq(c.spell_in(1).id, &"minor_mend")
+	check(c.spell_in(2) == null, "no third slot")
 
 
 func test_mp_regen_waits_after_damage() -> void:
