@@ -48,7 +48,8 @@ var _combo_index: int = 0
 var _charged_blow := false   ## true only while a charged blow's own hits resolve (step 511: it used to stay on for good)
 ## Step 511: the pull of the trigger whose round is landing right now ({} for melee and for a round's after-effects:
 ## ricochets, bomblets, fire pulses, shrapnel). One Dictionary per pull, shared by all its pellets:
-## {charged, hit (it has landed one), seen: enemy id -> {full (health when it first reached it), first (this is that round)}}.
+## {charged, aimed (fired while aiming), crit (a sure one), hit (it has landed one), seen: enemy id -> {full (health when it first
+## reached it), first (this is that round)}, focus (what add_focus found when it landed)}.
 var _shot := {}
 ## Pitch of the next blow's hit sound (step 50: a combo climbs, the finisher drops; SfxHits.combo_pitch).
 var _hit_pitch := 1.0
@@ -106,6 +107,12 @@ var _embers: Array = []
 ## Step 507: what waits on your next blow (`next_hit`): name -> {v, crit, t left}; and unbroken running so far (RUN).
 var _next_hit := {}
 var _run_t := 0.0
+## Step 527: the enemy your aimed shots build on ({} for none): {id, n: steps, v: damage share a step}.
+var _focus := {}
+## Step 527: seconds left to fire the sure crit `next_shot` readied, and until it can be readied again.
+var _snap_t := 0.0
+var _snap_cd := 0.0
+var _snap_pause := 0.0   # the pause that starts once it is fired
 ## Step 133: Spellweave's window for the next blow.
 var _weave_t := 0.0
 var _slow_cur := 1.0
@@ -424,6 +431,48 @@ func _take_next_hit() -> Dictionary:
 		Sfx.play("finish_ricochet", global_position + Vector3(0, 1, 0), -8.0, 1.1, true)
 	_next_hit.clear()
 	return out
+
+
+## Step 527: the next pull of the trigger within `secs` is a sure crit; once fired, it can't be readied for `cd` s.
+func ready_next_shot(secs: float, cd: float) -> void:
+	if _snap_cd > 0.0:
+		return
+	if _snap_t <= 0.0:
+		ProcFx.surge(self)
+	_snap_t = secs
+	_snap_pause = cd
+
+
+## Uses up the readied shot, if there is one.
+func _take_next_shot() -> bool:
+	if _snap_t <= 0.0:
+		return false
+	_snap_t = 0.0
+	_snap_cd = _snap_pause
+	return true
+
+
+## Step 527: one more step of +v damage on `enemy`, up to `most`. One step a shot, however many pellets land; a shot that
+## also hits others keeps building on the enemy you were on; a shot that misses that one starts over on the first it hit.
+func add_focus(enemy: Combatant, v: float, most: int) -> void:
+	if _shot.is_empty() or not is_aiming_gun():
+		return
+	var id := enemy.get_instance_id()
+	var fresh := not _shot.has("focus")
+	if fresh:
+		_shot["focus"] = _focus
+	var was: Dictionary = _shot.focus
+	if was.get("id", 0) == id:
+		if not _shot.get("focused", false):
+			_shot["focused"] = true
+			_focus = {"id": id, "n": mini(int(was.n) + 1, most), "v": v}
+	elif fresh:
+		_focus = {"id": id, "n": 1, "v": v}
+
+
+## The damage share `add_focus` has built up on `enemy`.
+func focus_bonus(enemy: Combatant) -> float:
+	return float(_focus.v) * int(_focus.n) if _focus.get("id", 0) == enemy.get_instance_id() else 0.0
 
 
 ## Unbroken running (BuildEvents.RUN): a swing, a cast, aiming, guarding, a jolt or stopping starts it over.
@@ -1276,6 +1325,16 @@ func is_aiming() -> bool:
 	return _aim_on
 
 
+## Step 527: aiming a gun (not carrying light with a lens).
+func is_aiming_gun() -> bool:
+	return _aim_on and not _lens_on
+
+
+## Step 527: how much wider than the gun's own your blasts are.
+func blast_mult() -> float:
+	return maxf(0.2, 1.0 + build.mod(BuildEvents.MOD_BLAST_WIDTH)) if build != null else 1.0
+
+
 func _aim_vector() -> Vector3:
 	return Vector3(-sin(aim_yaw), 0.0, -cos(aim_yaw))
 
@@ -1288,12 +1347,17 @@ func _update_aim(delta: float) -> void:
 	var gun := weapon != null and weapon.ranged and PlayerInput.aim_held(player_id) and _jolt_t <= 0.0
 	var lens := _lens_wanted()
 	var want := gun or lens
+	var was_gun := is_aiming_gun()
 	if want and not _aim_on:
 		aim_yaw = rotation.y
 		aim_dist = clampf(weapon.reach * 0.6, 3.0, weapon.reach) if weapon != null else 8.0
 		_ensure_reticle()
 	_aim_on = want
 	_lens_on = lens and not gun
+	if was_gun and not gun:
+		_focus = {}
+		if build != null:
+			build.fire(BuildEvents.AIM_END, {"result": {}})
 	if not _aim_on:
 		return
 	var mouse_dir := _mouse_direction() if _mouse_aim else Vector3.ZERO
@@ -1399,11 +1463,11 @@ func aim_target() -> Dictionary:
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var c := e as Combatant
 				if c != null and not c.is_dead() and c.hit_radius() >= 0.0 \
-						and c.global_position.distance_to(Vector3(point.x, c.global_position.y, point.z)) <= weapon.blast_radius + c.hit_radius():
+						and c.global_position.distance_to(Vector3(point.x, c.global_position.y, point.z)) <= weapon.blast_radius * blast_mult() + c.hit_radius():
 					hit_enemy = c
 					break
 	return {"point": point, "ground": Vector3(point.x, _ground_y(point), point.z), "from": from,
-		"enemy": hit_enemy, "ring": _ground_aimed(), "radius": weapon.blast_radius}
+		"enemy": hit_enemy, "ring": _ground_aimed(), "radius": weapon.blast_radius * blast_mult()}
 
 
 ## The ground height under `at` (the player's feet if no floor is found).
@@ -1840,7 +1904,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		popup_text("Spellweave", Color(0.6, 0.75, 1.0))
 	var next := _take_next_hit()   # step 507: Afterimage, Momentum
 	mult *= float(next.mult)
-	sure_crit = sure_crit or bool(next.crit)
+	sure_crit = sure_crit or bool(next.crit) or bool(_shot.get("crit", false))
 	mult *= _perk_damage_mult(enemy, mult)
 	mult *= 1.0 + progress.equipment.power() + (chip_dmg_v if chip_dmg_t > 0.0 else 0.0)   # step 152: Power chips, trigger buffs
 	var pre := {"enemy": enemy, "charged": _charged_blow}   # step 241: tree mods, read before the roll
@@ -1851,7 +1915,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		else:
 			_shot.seen[id] = {"first": true, "full": enemy.hp >= enemy.max_hp - 0.5}
 		pre["shot"] = _shot
-	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + _stack_v * _stack_n)
+	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + _stack_v * _stack_n + focus_bonus(enemy))
 	var magic := weapon.uses_wisdom()   # step 517: a staff or wand
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.wisdom if magic else stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.spirit if magic else enemy.stats.defense,
@@ -1959,7 +2023,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	_shots_fired += 1
-	var pull := {"charged": mult > 1.0, "hit": false, "seen": {}}   # before the specials below change mult
+	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_next_shot(), "hit": false, "seen": {}}   # before the specials below change mult
 	build.fire(BuildEvents.ATTACK, {"charged": pull.charged})   # step 520: one a pull, so this very shot has the buff
 	var shot: String = moves().shot
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
@@ -1969,7 +2033,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		pellets = maxi(pellets, 1) * 3
 		spread = maxf(spread, 20.0)
 	var tier := _prime_tick()
-	var radius := weapon.blast_radius
+	var radius := weapon.blast_radius * blast_mult()
 	if tier >= 1:
 		prime_procs += 1
 		force_pierce = true
@@ -2145,7 +2209,7 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 		1.0 if radius > 1.5 else 1.25)
 	ShotBreak.in_radius(get_tree(), at, radius)   # secret walls and rot bulbs in the burst (step 196)
 	var rocket := weapon.family == "Launcher"
-	if rocket and radius >= weapon.blast_radius:   # the rocket's own fireball (not the bomblets'): a column, a wide shock ring, sparks
+	if rocket and radius >= weapon.blast_radius * blast_mult():   # the rocket's own fireball (not the bomblets'): a column, a wide shock ring, sparks
 		FinisherFx.afterburst(get_parent(), at, radius, weapon.color)
 	_killed = false
 	var any := false
@@ -3090,6 +3154,8 @@ func _tick_perks(delta: float) -> void:
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
 	_tick_spell_buffs(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
+	_snap_t = maxf(_snap_t - delta, 0.0)
+	_snap_cd = maxf(_snap_cd - delta, 0.0)
 	for k in _next_hit.keys():
 		_next_hit[k].t -= delta
 		if _next_hit[k].t <= 0.0:

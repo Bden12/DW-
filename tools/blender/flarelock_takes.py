@@ -66,7 +66,7 @@ def face(h, at, size, **over):
     return h.parts[n]
 
 
-def hind_shape(H, K, C, A, toe, r, boot=1.3, cuff_y=0.36):
+def hind_shape(H, K, C, A, toe, r, boot=1.3, cuff_y=0.36, shag=1.0):
     """A grown fox's leg: hip, knee forward, hock back, ankle, and the boot; with the boot's ragged top locks."""
     H, K, C, A = (np.array(q, float) for q in (H, K, C, A))
     sc = Sculpt()
@@ -87,7 +87,7 @@ def hind_shape(H, K, C, A, toe, r, boot=1.3, cuff_y=0.36):
         g = 2 * math.pi * (i + 0.3 * (i % 2)) / 9
         o = np.array([math.cos(g), 0, math.sin(g)])
         rr = r[2] * 1.15
-        edge.append(lock(c + o * rr * 0.75 - (0, 0.03, 0), c + o * rr * 1.7 + np.array([0, 0.09 + 0.03 * (i % 2), 0]), 0.036, o * 0.012))
+        edge.append(lock(c + o * rr * 0.75 - (0, 0.03, 0), c + o * rr * 1.7 + np.array([0, (0.09 + 0.03 * (i % 2)) * shag, 0]), 0.036 * shag, o * 0.012))
         sc.add(edge[-1], k=0.012)
     sc.add(lock(C + (0, 0.02, 0.02), C + (0, 0.05, 0.14), 0.036, (0, -0.01, 0)), k=0.02)       # the hock's tuft
     sc.carve(rbox((0, -0.1, 0), (2, 0.1, 2), 0.0), k=0.01)

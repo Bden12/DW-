@@ -132,25 +132,17 @@ Cindrel line, feature by form:
 | Feature | Cindrel (1.6 m) | Pyrefang (1.9 m, Slash) | Magmaul (2.2 m, Blunt) |
 |---|---|---|---|
 | Skull | round, short fox muzzle, ragged cheek fur | same skull, narrower, muzzle longer | same skull, widest, jaw heavy, brow ridge |
-| Head frill | big ears, black behind, ember inside | the same three, swept back into blades | the same three, short and thick, grown into slabs |
-| Crest flame | a white hair tuft | long swept ribbon | short, between the fins |
-| Spine plates | black fur stripes on head and back | six narrow swept blades | five fused rock slabs plus boulder shoulders |
+| Head frill | big ears, black behind, ember inside | tall, swept back | small and thick |
+| Crest flame | a white hair tuft | a flame mane at the nape | short, between the ears |
+| Spine plates | black fur stripes on head and back | black fur blades | cracked lava boulders, on the shoulders too |
 | Chest | white ruff, black flame mark, ember core | same, core smaller | same, core bigger, glowing cracks |
-| Hands and feet | black fur gauntlets and boots with ragged cuffs | longer claws, forearm blade, same gauntlets and boots | boulder fists with three claws, rock feet |
-| Tail | big and bushy, black end, flame tip | long, thinner, bigger flame | thick rock-plated stub, flame tip |
+| Hands and feet | black fur gauntlets and boots with ragged cuffs | longer claws, forearm blade, same gauntlets and boots | big fists with rock knuckles, heavy clawed feet |
+| Tail | big and bushy, black end, flame tip | long, thinner, bigger flame | short and thick, flame tip |
 
-Cindrel is our own sculpted and painted fox (step 483, `tools/blender/cindrel_hero.py`, [cindrel.md](creatures/cindrel.md)); the line follows the fox (step 171, Pyrefang first):
-Pyrefang is the fox grown into a lean upright fire-fox. Same white coat (`Pyrefang.color` is white; black comes from the
-fire accent) with Cindrel's black mask (one band across both eyes; heavy black brows in a V scowl over amber eyes narrowed into a glare by sculpted lids; a snarl with creased muzzle and bared fangs), broad triangular ears with black
-backs and tips and ember-orange insides, a white cheek ruff tipped with embers; a fur ruff points down at the ember core; black fur blades run down the spine under a flame mane at
-the nape; the tail is big and bushy with black streaks into a black tip and a bigger flame. A black flame of fur runs up the chest from the core into the ruff, as on Cindrel; tufts break the
-outline everywhere (cheeks, crown, inside the ears, neck, elbows, hips, hocks, tail), and the body is a lean V (deep chest,
-narrow waist, slim hips, knees). Every black mark ends in fur tufts, never a clean line
-(Cindrel's painted coat does this with brush strokes; sculpted forms use `kit.fur` around the paint). Magmaul (step 185) is the same fox grown into a brute: white coat (its `color` is white too), the
-line's black mask, ears, gauntlets and boots; the widest skull with a heavy jaw, a V scowl, fangs and tusks; thick ears with
-ember insides; a ragged fur mantle with black cooled-rock slabs on the shoulders and ember seams; arms to the knees ending in
-black boulder fists with glowing cracks; a big ember core with cracks in a black chest flame; a thick bushy tail with the flame.
-Flarelock (step 503) is made with Cindrel's own kit, skinned and hand-painted: feature by feature in [flarelock.md](creatures/flarelock.md).
+Cindrel is our own sculpted and painted fox (step 483, `tools/blender/cindrel_hero.py`, [cindrel.md](creatures/cindrel.md)); the whole line follows the fox.
+Pyrefang and Magmaul were redrawn with the same kit in step 505: [pyrefang.md](creatures/pyrefang.md), [magmaul.md](creatures/magmaul.md). On every
+form: a white coat, the black mask with a scowl over amber eyes, black gauntlets and boots that end in ragged tufts, and a black chest flame round the ember core.
+Flarelock (step 503) is made with Cindrel's own kit, skinned and hand-painted: feature by feature in [flarelock.md](creatures/flarelock.md); so is Ashveil (step 521, [ashveil.md](creatures/ashveil.md)).
 
 **Step 337:** the Lunarch has its own art (`monsters_sky.lunarch`: the Tidemoth's body with a cratered moon-disk, mesh `Hips__disk`, wing crescents, a crescent crown and tail veils). A redraw of the player's line was tried and reverted; the line above stands.
 
