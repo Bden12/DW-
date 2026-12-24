@@ -418,5 +418,5 @@ fight: read the differences, not the totals. Median ms per frame, three runs eac
   `move_and_slide`: 0.3-1.1 ms with 17-29 of them awake. Past 65 m they sleep, as before.
 - **The HUD** (`Hud._process`, not in the table): 1.52 → 0.66 ms. The largest part was `RelicDef.slot2_open`, which built the whole goals
   list every frame to read one goal; the rest was text colours and boxes set again every frame, which makes Godot lay them out again.
-- **Still the largest costs in a crowd:** the enemies' physics step (about 7-9 ms with 52), then posing (about 4 ms). Not measured here: real
+- **Still the largest costs in a crowd:** the enemies' physics step (about 7-8 ms with 52), then posing (about 4 ms). Not measured here: real
   frame rates (`tools/benchmark.gd` in a window), and any weaker PC.
