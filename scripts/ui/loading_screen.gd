@@ -83,7 +83,7 @@ func _draw_screen() -> void:
 	var size := _canvas.size
 	_canvas.draw_rect(Rect2(Vector2.ZERO, size), INK)
 	var mid := (size * 0.5).floor()
-	_centred("SHARDFALL", _title_font, 72, mid.y - 40.0, TEXT)
+	_centred("EVOSHARD", _title_font, 72, mid.y - 40.0, TEXT)
 	var bar := Rect2(mid + Vector2(-BAR.x * 0.5, 24.0), BAR)
 	_canvas.draw_rect(bar, Color(DEEP, 0.3))
 	var fill := Rect2(bar.position, Vector2(bar.size.x * fraction, bar.size.y))

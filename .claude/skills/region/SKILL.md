@@ -1,6 +1,6 @@
 ---
 name: region
-description: Plan and build a whole new ShardFall region end to end (field, dungeon, regulars, boss, hazards, portal, saves, balance, docs), one step per session. Use for "add region 2", a new realm in the portal, or planning a multi-step region.
+description: Plan and build a whole new EvoShard region end to end (field, dungeon, regulars, boss, hazards, portal, saves, balance, docs), one step per session. Use for "add region 2", a new realm in the portal, or planning a multi-step region.
 ---
 
 # New region

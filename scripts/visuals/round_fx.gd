@@ -5,7 +5,7 @@ class_name RoundFx
 ## ball). Mesh only per round (no particle system per pellet: split shot and Prime can fire dozens);
 ## the one particle burst is the muzzle, once per trigger pull. Visual only: the hit radius is the shot's
 ## own `size`. Tinted with the weapon's colour (red = danger, so the Burner is amber). Off with
-## SHARDFALL_NO_SPELLFX.
+## EVOSHARD_NO_SPELLFX.
 ##
 ## family -> {body: [length, radius] of the core capsule (m), halo: [length, radius], tail: length of the
 ## streak behind (m), weight: impact size, trail: spark motes (0 = none)}

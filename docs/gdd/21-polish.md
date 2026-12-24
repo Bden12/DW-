@@ -3,7 +3,7 @@
 Region 1 (the Frontier Camp, Saltmere Flats, the Drowned Spire) is complete as a game: every
 system in GDD 02–20 that it needs is built and the bots play it through. It doesn't yet *look,
 sound and feel* finished. This section says what "finished" means for each area, what
-well-regarded action RPGs do, how ShardFall compares today, and the changes in the order to make
+well-regarded action RPGs do, how EvoShard compares today, and the changes in the order to make
 them. Roadmap Phase 1 (`docs/ROADMAP.md`) is built from the ranked lists here.
 
 How this was judged:
@@ -48,7 +48,7 @@ id (R1, C1 …) the roadmap refers to.
 - **Impact is a bundle.** Vlambeer's "Art of Screenshake": hit pause, shake, knockback, flashes
   and sound together make a hit feel heavy; hitstop freezes attacker and target both.
 
-### How ShardFall compares
+### How EvoShard compares
 - **Impact is already strong.** Contact frames with hitstop, sparks, shake and a directional
   flinch (art README §7), layered hit sounds, the swing arc.
 - **Numbers are all one size** (before step 48). `Combatant.popup_text` draws every number at `font_size` 56,
@@ -108,7 +108,7 @@ R1–R4 are done, R5 is checked. Render: `docs/screenshots/s21-combat.png` (made
 - **Every stall is a landmark.** You recognise the smith, the vendor and the portal by shape and
   light from across the hub, not by reading labels.
 
-### How ShardFall compares
+### How EvoShard compares
 - The camp is the first place a new player stands after the title, and it was **grey-box** (before
   step 49; camp render): a flat grid of metal tiles with cyan seams, stalls as black boxes with a
   floating label each ("Disk Shop", "Armory"), a tree in a planter, a lamp post (before step 49).
@@ -249,7 +249,7 @@ The owner's idea: every portal and endgame activity in one raised place on the c
 - **A mood that deepens.** The forest gets eerier the deeper you go; Kyovashad's warm tones
   contrast its cold region.
 
-### How ShardFall compares
+### How EvoShard compares
 - **The field reads well from the game camera**: the valley, the winding track, the river and
   bridges, waystones and lit lamps at the gate (gate render). Ground cover and grass tufts are
   good.
@@ -370,7 +370,7 @@ Vault: before / after
   `DungeonDressing._ambient`, its own random stream): a drip over each of the 24 puddles with the
   ripple it leaves (same phase) and 96 aether motes in the rooms (the only faint glow).
 - **Exact cost** (counted from the placements): field +3 draw calls, +134 triangles; Spire +3 draw
-  calls, +1,008 triangles. Whole-scene benchmark numbers (A/B with `SHARDFALL_NO_AMBIENT=1`, same
+  calls, +1,008 triangles. Whole-scene benchmark numbers (A/B with `EVOSHARD_NO_AMBIENT=1`, same
   tree, llvmpipe) are dominated by per-run random events: meadow 1,923 -> 1,545 draw calls, vista
   1,607 -> 1,585, dungeon 1,679 -> 1,682 (+0.2%); dungeon triangles +2.5%. Only the dungeon, whose
   content is fixed, is a fair A/B; all stay under the budgets.
@@ -396,7 +396,7 @@ Vault: before / after
   and has its own beds per region (Dry Steppes, Scosglen coast and rain, Fractured Peaks). Its
   composer put every stem into the engine because players spend most of their time in the open.
 
-### How ShardFall compares
+### How EvoShard compares
 - Sound effects are good and layered (`SfxSynth`, docs/audio): hits per weapon, footsteps per
   surface, hazards (step E).
 - **There is no music or ambience outside the title theme** (`TitleTheme`, 24 s synthesised loop
@@ -436,7 +436,7 @@ a 4 s release and a 2 s fade; design in `docs/audio/README.md`, "The adaptive sc
 - **Brightness and saturation draw the eye**: spend them on what the player must react to and on
   rewards, not on ambient effects.
 
-### How ShardFall compares
+### How EvoShard compares
 - Hit sparks, the swing arc, hazards (`GroundFx`), emergence and on-death effects (step 46) are
   built and fit the look. Particles appear in only five scripts (title, ground FX, hazards,
   enemies, affinities).
@@ -507,7 +507,7 @@ in `docs/PLAN-vfx.md`, frames in `docs/art/fx/` (`tools/sh/render.sh fx_gallery`
   effect per status: sparks for Shock (Jolt), frost for Chill and Numb, bubbles for Poison, embers
   for Burn. 6 to 8 small, low-alpha motes on the body's skin; Weaken, Exposed and the rest keep to
   their labels. Routine effects are kept quiet so telegraphs stay readable.
-- `SHARDFALL_NO_SPELLFX=1` turns it all off (before/after renders). Still:
+- `EVOSHARD_NO_SPELLFX=1` turns it all off (before/after renders). Still:
   `tools/sh/render.sh screenshot_camp spells out.png`. Tests: `test_step59`.
 
 ## 6. Onboarding (the first ten minutes)
@@ -521,7 +521,7 @@ in `docs/PLAN-vfx.md`, frames in `docs/art/fx/` (`tools/sh/render.sh fx_gallery`
 - RPGs with many systems can't teach everything in level design; they stage a system when the
   player first needs it (tutorial design for multi-system games).
 
-### How ShardFall compares
+### How EvoShard compares
 - A new player gets a prompt box ("Gear up at the stalls (F), check your bag (I), then step
   through the Realm Portal…", camp render) and a Controls list (H). Guard, parry, charged blows,
   weapon swap, tech and evolution are never taught; the hazards follow GDD 14's teach-then-combine
@@ -623,7 +623,7 @@ Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds ever
 - **Progress you can see.** Visual progress (cosmetics, the hub changing) motivates about as much
   as stats (the roadmap's engagement research).
 
-### How ShardFall compares
+### How EvoShard compares
 - Between runs there is the forge, the shop, evolution, levels, and one dungeon record (best time
   per dungeon, shown in the HUD). No list of goals, no bestiary, no cosmetic rewards, and the camp
   doesn't change.

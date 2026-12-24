@@ -1,6 +1,6 @@
 ---
 name: settings-option
-description: Add or change a ShardFall player option (the Options page, title screen and pause menu): GameSettings default, OptionRows row, applying it live, the title bot's row count, a test, GDD 15/16. Use for any new toggle or choice (camera, HUD, accessibility, audio, display).
+description: Add or change an EvoShard player option (the Options page, title screen and pause menu): GameSettings default, OptionRows row, applying it live, the title bot's row count, a test, GDD 15/16. Use for any new toggle or choice (camera, HUD, accessibility, audio, display).
 ---
 
 # Player options

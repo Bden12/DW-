@@ -1,6 +1,6 @@
 # Gameplay trailer
 
-`shardfall_trailer.mp4`: 89 s, 1920x1080 with a 2.39:1 letterbox, 60 fps. Recorded in the game with Godot's
+`shardfall_trailer.mp4` (it still shows the game's old name; the next cut is written to `evoshard_trailer.mp4`): 89 s, 1920x1080 with a 2.39:1 letterbox, 60 fps. Recorded in the game with Godot's
 Movie Maker on the Vulkan renderer (no edits to the game; the player is flown by a small autopilot and the
 camera is directed by keyframes), then cut on the beat grid of the camp track "The Last Chapter"
 (117.5 BPM, `assets/music/camp_the_last_chapter.ogg`, the owner's own track).
@@ -37,7 +37,7 @@ cut under 90 s and the card on the silent break. No separate Skyreach isle or St
 ## Remaking it
 The `trailer` skill (`.claude/skills/trailer/SKILL.md`) has the procedure, the anchors and the lessons.
 ```
-tools/sh/trailer.sh                       # every shot (~40 min on a software renderer, ~4 min on a real GPU with JOBS=4), then the cut -> docs/trailer/shardfall_trailer.mp4
+tools/sh/trailer.sh                       # every shot (~40 min on a software renderer, ~4 min on a real GPU with JOBS=4), then the cut -> docs/trailer/evoshard_trailer.mp4
 tools/sh/trailer.sh out.mp4 fight:8       # re-record one shot (name:seconds), then re-cut with the rest
 python3 tools/trailer_cut.py /tmp/trailer out.mp4   # re-cut only (beats, captions, finish), after `. tools/sh/env.sh`
 ```

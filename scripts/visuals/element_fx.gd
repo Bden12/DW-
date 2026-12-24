@@ -6,7 +6,7 @@ extends RefCounted
 ## core, Ground a ring of rock slabs bursting up over two shockwaves. All unshaded quads and solids that fade out
 ## in under a second, plus one short light flash (glow stays reserved for aether, so the light is the only glow).
 ## Step 252 (VFX V8): `play` now builds them on the shared fx_erode shader (FxKit: build-up, impact, dissipation,
-## eroding away rather than fading flat); `_play_old` is the flat-solid version kept for SHARDFALL_NO_BUILDFX.
+## eroding away rather than fading flat); `_play_old` is the flat-solid version kept for EVOSHARD_NO_BUILDFX.
 
 const LOOK := {&"pyre": [Color(1.0, 0.92, 0.6), Color(1.0, 0.45, 0.1)], &"tide": [Color(0.92, 1.0, 1.0), Color(0.35, 0.72, 1.0)],
 	&"storm": [Color(1.0, 1.0, 0.9), Color(1.0, 0.9, 0.25)], &"maw": [Color(0.8, 0.6, 1.0), Color(0.3, 0.12, 0.55)],

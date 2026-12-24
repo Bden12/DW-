@@ -1,7 +1,7 @@
 class_name TitleUI
 extends CanvasLayer
 ## The title screen's 2D layer (TitleScreen builds the world behind it; GDD 15):
-## - Attract: the logo (a falling aether shard over SHARDFALL, a slow shine across the letters)
+## - Attract: the logo (a falling aether shard over EVOSHARD, a slow shine across the letters)
 ##   and a breathing "Press any button". Any key, button or click goes on.
 ## - Menu: the logo glides to the top left, a shade rises behind the left column and the entries
 ##   slide in one after another. The focused entry lights up aqua (safe), slides right and gets a
@@ -267,8 +267,8 @@ func _build_logo() -> void:
 	_emblem = _build_emblem()
 	_emblem.position = Vector2(LOGO_SIZE.x / 2, 92)
 	_logo.add_child(_emblem)
-	# SHARDFALL: pale gold-white at the top to aether aqua at the foot, a shine sweeping across.
-	_title = _label(_logo, "SHARDFALL", 128, Color(1, 1, 1), _font_title, false)
+	# EVOSHARD: pale gold-white at the top to aether aqua at the foot, a shine sweeping across.
+	_title = _label(_logo, "EVOSHARD", 128, Color(1, 1, 1), _font_title, false)
 	_title.position = Vector2(0, 150)
 	_title.size = Vector2(LOGO_SIZE.x, 150)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -501,7 +501,8 @@ func _main_page() -> Array:
 				out.append({"id": id, "text": "Continue", "action": func(): _choose(continue_chosen)})
 			"new":
 				out.append({"id": id, "text": "New Game",
-					"desc": "Begin again as a young Cindrel at the Frontier Camp." if asks
+					"desc": "Your save from before the game's new name couldn't be copied. It is safe: close the game and start it again to try once more." if OldSave.failed and not asks
+						else "Begin again as a young Cindrel at the Frontier Camp." if asks
 						else "Your save is damaged and has no backup. Starting over keeps the damaged file beside the new save." if broken else "Wake as a young Cindrel at the Frontier Camp, cross Saltmere Flats and find what waits in the Drowned Spire.",
 					"action": func():
 						if asks:
@@ -518,7 +519,7 @@ func _main_page() -> Array:
 				out.append({"id": id, "text": "Credits", "desc": "Who made this, and how.",
 					"action": func(): _open_page({"id": "credits", "heading": "CREDITS", "build": _credits_page})})
 			"quit":
-				out.append({"id": id, "text": "Quit", "desc": "Close ShardFall. Your progress is saved.",
+				out.append({"id": id, "text": "Quit", "desc": "Close EvoShard. Your progress is saved.",
 					"action": func(): _choose(quit_chosen)})
 	return out
 

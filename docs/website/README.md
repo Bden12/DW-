@@ -1,4 +1,4 @@
-# The ShardFall website
+# The EvoShard website
 
 A one-page static site in `site/` (no build step): `index.html`, `style.css`, `main.js`, self-hosted
 fonts in `site/fonts/`, media in `site/media/`. Open `site/index.html` in a browser, or serve the

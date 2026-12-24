@@ -14,7 +14,7 @@ if ($branch -eq 'main' -and $behind -gt 0 -and $dirty -eq 0) {
     $behind = [int](& $git rev-list --count HEAD..origin/main)
     Write-Output "SYNC: main was behind, fast-forwarded to origin/main ($((& $git rev-parse --short HEAD).Trim()))."
 }
-Write-Output "ShardFall: branch $branch, $behind commits behind origin/main, $dirty uncommitted files."
+Write-Output "EvoShard: branch $branch, $behind commits behind origin/main, $dirty uncommitted files."
 if ($behind -gt 0) { Write-Output "SYNC WARNING: this checkout is $behind commits behind origin/main. Before any work: git switch -c claude/<topic> origin/main (commit or stash local edits first). Do not plan or review from this state." }
 if ($dirty -gt 0 -and $branch -eq 'main') { Write-Output "SYNC WARNING: uncommitted edits on main ($dirty files). Ask the user whether to commit, stash or discard them before starting." }
 $bash = (Get-Command bash -ErrorAction SilentlyContinue).Source

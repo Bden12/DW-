@@ -1,6 +1,6 @@
 ---
 name: lean-session
-description: Work a ShardFall step on as little usage as possible: skill anchors instead of exploring, small render crops (peek.py), only the checks that can tell you something, when to start fresh. Use at the start of every task, and whenever asked to save usage, tokens or cost.
+description: Work an EvoShard step on as little usage as possible: skill anchors instead of exploring, small render crops (peek.py), only the checks that can tell you something, when to start fresh. Use at the start of every task, and whenever asked to save usage, tokens or cost.
 ---
 
 # Lean sessions

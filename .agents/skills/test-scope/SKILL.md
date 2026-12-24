@@ -1,6 +1,6 @@
 ---
 name: test-scope
-description: Pick and run the narrowest ShardFall check a change needs (unit tests, quick bot, --spire bot, full playthrough, balance runs) and read the results. Use before any bot or balance run, when iterating on dungeon, enemy or balance changes, or to test something faster.
+description: Pick and run the narrowest EvoShard check a change needs (unit tests, quick bot, --spire bot, full playthrough, balance runs) and read the results. Use before any bot or balance run, when iterating on dungeon, enemy or balance changes, or to test something faster.
 ---
 
 # Test scope: run only what the change can affect
@@ -101,7 +101,7 @@ dumps), when hunting a flake, or before a balance run (skill `balance-pass`).
 - A full run (`--full`, or a full balance run) writes the machine's entry as it leaves the field.
   **Refresh the fixture** when the field, the player's growth or loot changes, so it stays a fair
   picture of who walks in: run `check.sh --full`, then
-  `cp ~/.local/share/godot/app_userdata/ShardFall/bot_spire_entry.json tests/fixtures/spire_entry.json`
+  `cp ~/.local/share/Godot/app_userdata/EvoShard/bot_spire_entry.json tests/fixtures/spire_entry.json`
   and commit it. (A stale machine entry shadows the fixture: delete it to test from the fixture.)
 - A field change can't be checked with `--spire`; a Spire change can't be signed off with
   `--smoke` (it stops at the gate).

@@ -1,6 +1,6 @@
 ---
 name: ui-feature
-description: Add or change a ShardFall HUD element or menu page to GDD 16: UiStyle, UiIcon, SignalPalette (colorblind), a cue besides colour, device prompts, MenuScreen pages, gear rows. Use for bars, nameplates, numbers, minimap, menus, tooltips, or "the UI is hard to read".
+description: Add or change an EvoShard HUD element or menu page to GDD 16: UiStyle, UiIcon, SignalPalette (colorblind), a cue besides colour, device prompts, MenuScreen pages, gear rows. Use for bars, nameplates, numbers, minimap, menus, tooltips, or "the UI is hard to read".
 ---
 
 # UI features (HUD and menus)

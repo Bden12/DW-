@@ -1,6 +1,6 @@
 # 15 · Title screen & main menu
 
-Step 29. What you see when ShardFall starts (`scenes/title.tscn`, after the loading screen):
+Step 29. What you see when EvoShard starts (`scenes/title.tscn`, after the loading screen):
 `TitleScreen` builds the world behind it, `TitleUI` the 2D layer, `TitleTheme` the music,
 `GameSettings` the options. Check it with `tools/sh/render.sh screenshot_title <attract|menu|fresh|options|confirm|credits> out.png`
 and the bot run `tests/smoke_title.gd` (part of `tools/sh/check.sh --smoke`).
@@ -11,7 +11,7 @@ and the bot run `tests/smoke_title.gd` (part of `tools/sh/check.sh --smoke`).
 A short survey of design writing on title screens and main menus (sources below) agrees on a
 few things, and each became a rule here:
 
-| Finding | What ShardFall does |
+| Finding | What EvoShard does |
 |---|---|
 | The menu sets the tone: a scene behind the options can sum up the game's world in one image. | The backdrop is the game itself, live: Saltmere Flats under the approved outdoor light, packs ambling about, aether motes drifting up, and your own creature (the save's form and weapon) on the river bank while the camera sways slowly round it. |
 | Make playing the dominant action; put Continue first. | With a save, Continue is first and focused, with a card saying where you left off (creature, level, mode, gold, shards, best Spire time, "saved 3 hours ago"). Without one, New Game is first. |
@@ -35,7 +35,7 @@ They are practitioners' advice, not studies.
    builds the valley in pieces behind the same screen, so the window keeps answering (before: one frozen frame of
    about 8 s headless, "Not responding" on Windows). `boot.gd` and `loading_screen.gd` must name no game class (one
    name compiles most of the game first; a test checks). Tools and tests use the title with `live = false`: ready at once.
-1. **Fade in** from black over the live backdrop. The shard falls in, SHARDFALL rises into place,
+1. **Fade in** from black over the live backdrop. The shard falls in, EVOSHARD rises into place,
    the tagline and rule follow, then **PRESS ANY BUTTON** breathes below.
 2. **Any input**: a chord swells (`ui_start`), the prompt flares out, the logo glides to the top
    left, a shade rises behind the left column and the entries slide in one after another.
@@ -46,6 +46,9 @@ They are practitioners' advice, not studies.
      New Game says so. The damaged file is kept beside the new one (`.broken`). **A save from a newer version** shows *Update Needed* and is left alone.
      How saving works: `SaveService` (written beside, checked, swapped in; the last one stays as `.bak`). If the game is started past the title on
      such a save, it plays without saving. Raise `SaveService.VERSION` with every public build.
+   - **The save folder** (step 537) is fixed in `project.godot`, whatever the game is called: `%APPDATA%\Godot\app_userdata\EvoShard`. At launch, before
+     anything is read, `OldSave` copies the save, its backup and the settings from the folder of the old name (ShardFall), once. It never changes the old
+     folder and never writes over a save in the new one. If the copy fails, New Game says so and the next launch tries again.
    - **Options > Controls**: rebind keyboard, mouse and gamepad actions (press the new input; a taken input swaps; Esc cancels; Reset to defaults), stored by `PlayerInput` in `user://controls.cfg`. A **Gamepad layout** row switches between the PlayStation and Xbox profiles (`PlayerInput.pad_layout`; researched from Diablo, Kingdoms of Amalur and Elden Ring: face buttons attack/spell/disk/use, left side guards); picking one replaces the pad buttons, which stay rebindable.
    - **Options**: Master, Music and Effects volume (10% steps), Display (windowed/fullscreen),
      V-Sync, Screen shake (Full/Reduced/Off), Goal line (On/Off, step 383, GDD 16), Tips (On/Off, step 481, GDD 21), Text size (Normal/Large/Larger, step 387, GDD 16; the logo keeps its size), and the loot filter (Auto-dismantle rarity / grade,
@@ -69,7 +72,7 @@ They are practitioners' advice, not studies.
 ## Look
 - Palette: deep ink panels, aether aqua for focus and the safe choice, red only for the erase.
 - The logo: a slanted aether shard with lit and shadowed facets, a bright edge and three
-  splinters, in a breathing halo; SHARDFALL in heavy spaced capitals, pale gold-white at the top
+  splinters, in a breathing halo; EVOSHARD in heavy spaced capitals, pale gold-white at the top
   to aqua at the foot, a shine sweeping across every ~11 s (a canvas shader), soft aqua glow.
 - A vignette shader: soft corners always; in the menu a deep fall-off behind the left column so
   the text reads over any backdrop.

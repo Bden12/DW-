@@ -1,4 +1,4 @@
-"""Skinned people for ShardFall (step 301), run inside Blender:
+"""Skinned people for EvoShard (step 301), run inside Blender:
     blender --background --factory-startup --python tools/blender/build_people.py -- [id ...]
 
 Creatures are rigid parts hung on joints; a person is one soft body on a real skeleton (spine, elbows,
@@ -633,7 +633,7 @@ class Person:
             nodes.append({"name": b, "translation": off.tolist(), **({"children": kids} if kids else {})})
         ib = put(inv.astype("<f4").reshape(-1, 16), 5126, "MAT4")
         nodes.append({"name": "Body", "mesh": 0, "skin": 0})
-        g = {"asset": {"version": "2.0", "generator": "ShardFall people_kit"}, "scene": 0,
+        g = {"asset": {"version": "2.0", "generator": "EvoShard people_kit"}, "scene": 0,
              "scenes": [{"nodes": [0, len(nodes) - 1]}], "nodes": nodes,
              "meshes": [{"name": "Body", "primitives": [{"attributes": at, "indices": idx, "material": 0}]}],
              "materials": [{"name": "person"}],

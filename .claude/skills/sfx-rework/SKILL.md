@@ -1,6 +1,6 @@
 ---
 name: sfx-rework
-description: Rework ShardFall sounds by ear with the user: offline forge (tools/audio/sfx_forge.py), old-vs-new listening page, verdicts, wire in. Use for "these sounds are bad / samey", a batch of old recipe sounds, or a new weapon's, enemy's or surface's sounds.
+description: Rework EvoShard sounds by ear with the user: offline forge (tools/audio/sfx_forge.py), old-vs-new listening page, verdicts, wire in. Use for "these sounds are bad / samey", a batch of old recipe sounds, or a new weapon's, enemy's or surface's sounds.
 ---
 
 # Reworking sounds by ear (the step-50 loop)

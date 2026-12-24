@@ -1,6 +1,6 @@
 ---
 name: weapon-family
-description: Add or rework a ShardFall weapon family: combo swings, finisher, held wind-up and charged blow timed to its weight, weapon model, tiers and data, filmstrip/sheet checks. Use for any new weapon family or type, or to change how a family moves or looks.
+description: Add or rework an EvoShard weapon family: combo swings, finisher, held wind-up and charged blow timed to its weight, weapon model, tiers and data, filmstrip/sheet checks. Use for any new weapon family or type, or to change how a family moves or looks.
 ---
 
 # Weapon families

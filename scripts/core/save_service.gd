@@ -8,7 +8,8 @@ class_name SaveService
 ## Raise it when an older game would lose something by loading and rewriting this save, and with every public build:
 ## a game refuses a save whose number is above its own (step 486).
 const VERSION := 1
-const DEFAULT_PATH := "user://shardfall_save_0.json"
+## Named after nothing that can change. user:// is fixed in project.godot; OldSave copies saves from the folder before it (step 537).
+const DEFAULT_PATH := "user://save_0.json"
 ## Step 486 (PLAN-steam S8): beside the save. The new one is written to TMP and swapped in; the one before it stays as BACKUP;
 ## a damaged one is kept as BROKEN rather than written over.
 const TMP := ".tmp"

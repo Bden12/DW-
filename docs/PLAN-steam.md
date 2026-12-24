@@ -23,7 +23,7 @@ and could bring a complaint. **A new name is the safe way.** The logo, trailer, 
 [US](https://tsdr.uspto.gov/#caseNumber=79348710&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch) (no. 7238488, registered
 12 Dec 2023, live) and the EU (no. 1680837, accepted). It sells a fitness game under that name. So the rename is a must, not a nicety.
 
-**Chosen (owner, 23 Dec 2026): EvoShard.** The game itself keeps the old name until row S5.
+**Chosen (owner, 23 Dec 2026): EvoShard.** The game, its build and the website text use it since step 537 (row S5). The pictures don't yet: see below.
 
 #### Name check: EvoShard looks clear so far
 Checked 23 Dec 2026. **This is a first look, not legal advice.** An empty search does not prove a name is free. Have a trademark lawyer run a full
@@ -87,6 +87,14 @@ expect the odd joke. Chinese, Japanese and Korean would need a written form of t
 **Next, only you can do these:** 1) book the lawyer's search, and ask about *Evershard* by name; 2) if you're happy with the name, register evoshard.com
 and take @playevoshard, since both are first come, first served.
 
+#### What still shows the old name (step 537)
+- **The trailer:** its title card, in `docs/trailer/shardfall_trailer.mp4` and `site/media/trailer.mp4`.
+- **The website's pictures:** the logo files (`site/media/shardfall-logo.svg` and `.png`) and the share picture (`og.jpg`). `tools/site/logo.py` and
+  `media.sh` draw EvoShard the next time they are run; then point the two logo links in `site/index.html` at the new files.
+- **The draft store pictures** on branch `claude/gracious-albattani-cf0jac`.
+- **On purpose:** `scripts/core/old_save.gd` (finds old saves), the word the weekly Fault is drawn from (`fault_weekly.gd`: a new one would redraw every
+  week), old patch notes, and the GitHub repo's history.
+
 ### The starter fox
 **Replaced in step 483 (23 Dec 2026, owner approved the look).** The new Cindrel is sculpted and painted from nothing by our own Blender
 scripts (`tools/blender/cindrel_hero.py`); no part of the old fox, no AI generator and no downloaded art went into it. **Still to do:** the trailer,
@@ -134,7 +142,7 @@ trailer, the website and the screenshots, so those wait for the new model. The m
 **Risky**
 - **Saves.** One slot. Since step 486 a save is swapped in whole, the one before it stays as a backup the title screen offers, and a save from a
   newer version is refused (raise `SaveService.VERSION` with every public build).
-- **The save folder is named after the game.** Renaming the game moves it, and your own saves would seem to vanish unless we carry them over.
+- **The save folder** no longer follows the game's name (step 537). Old saves are copied across once; the old folder is left as it was.
 - **Speed.** Busy fights ran at about 70 fps on an RTX 3080, with dips near 40, and the processor was the limit in the last check ([perf notes](perf/README.md)). Nothing has been
   measured on a normal PC or a Steam Deck. This is the biggest unknown.
 - **Few outside players.** Balance rests mostly on bots and a small group.
@@ -146,7 +154,7 @@ trailer, the website and the screenshots, so those wait for the new model. The m
 | Item | Source | OK to sell? |
 |---|---|---|
 | **Starter fox** (model and coat) | Our own Blender scripts since step 483 (before: pollinations.ai picture, then Hunyuan3D-2) | Yes, once the trailer, website and screenshots show it too |
-| Name | Used by other games, and SHARDFALL is someone else's registered trademark for games | **No. Rename** |
+| Name | Used by other games, and SHARDFALL is someone else's registered trademark for games | **No. Renamed EvoShard** (step 537), the lawyer's search still to come |
 | Camp and title song | Made by the owner with Treblo (formerly Sonauto) | Looks fine: the [terms](https://sonauto.ai/tos) hand you their rights in what you make and allow selling it. They promise nothing about copyright. Keep a dated copy of the terms |
 | Recorded sounds | 13 packs, all listed as CC0 | Yes. Save each page as proof; credit is a courtesy |
 | Other sounds, title theme, scores | Made by our own code | Yes |
@@ -213,7 +221,7 @@ Agents never sign, pay, accept terms, enter bank or ID details, or press publish
 | S2 | Check creature, place, boss and mode names and looks against known games | `docs/gdd/`, `docs/art/` | `research` | none | A list: keep or change |
 | S3 | **Done 23 Dec 2026 (step 483).** New starter: three looks to choose from, then stop for your OK | `build_creatures.py`, `docs/art/creatures/cindrel.md` | `creature-model` | D2 | Your pick |
 | S4 | **Built and swapped in (step 483)**; old fox files still to remove, on your word | `art/creatures/`, `rig.json`, `model_library.gd` | `creature-model`, `creature-animation` | S3 | Unit tests, hitbox audit 0, all coats and weapons rendered |
-| S5 | Use the new name everywhere, set a fixed save folder, copy old saves across | `project.godot`, `title_ui.gd`, `save_service.gd`, `site/` | `verify-and-ship` | S1 | An old save opens under the new name |
+| S5 | **Done 24 Dec 2026, step 537** (pictures still to come, see section 1). Use the new name everywhere, set a fixed save folder, copy old saves across | `project.godot`, `title_ui.gd`, `save_service.gd`, `site/` | `verify-and-ship` | S1 | An old save opens under the new name |
 | S6 | Credits and licences page, true words on the title, font and sound proofs filed | `title_ui.gd`, new `docs/LICENSES.md` | `ui-feature`, `menu-fit` | S5 | Everything in section 3 is listed |
 
 ### Stage 2: a build strangers can run

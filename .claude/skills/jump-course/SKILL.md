@@ -1,6 +1,6 @@
 ---
 name: jump-course
-description: Build or change a ShardFall jump course (platforms over a fall pool, sizing rules, landing marker, fall return, bot jump waypoints). Use for a jump puzzle or a new platform kind.
+description: Build or change an EvoShard jump course (platforms over a fall pool, sizing rules, landing marker, fall return, bot jump waypoints). Use for a jump puzzle or a new platform kind.
 ---
 
 # Jump courses

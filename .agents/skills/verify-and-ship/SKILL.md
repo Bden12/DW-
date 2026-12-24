@@ -1,6 +1,6 @@
 ---
 name: verify-and-ship
-description: Verify and ship a ShardFall change: unit tests, the bot run it needs, Vulkan screenshots, shrinking PNGs, docs, commit format, merge to main, push and check the push. Use when finishing any step of work, before reporting it done.
+description: Verify and ship an EvoShard change: unit tests, the bot run it needs, Vulkan screenshots, shrinking PNGs, docs, commit format, merge to main, push and check the push. Use when finishing any step of work, before reporting it done.
 ---
 
 # Verify and ship

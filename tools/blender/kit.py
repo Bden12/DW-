@@ -1,4 +1,4 @@
-"""Modelling kit for ShardFall's creatures, run inside Blender's Python (bpy).
+"""Modelling kit for EvoShard's creatures, run inside Blender's Python (bpy).
 
 Every creature is built on the rig the game animates (rig.json, written by tools/export_rig.gd):
 one mesh object per joint (Hips, Head, Arm0, Leg1, Tail2 ...), named <joint>__<what>, modelled

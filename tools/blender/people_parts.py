@@ -1,4 +1,4 @@
-"""Shared anatomy and clothes for ShardFall's people (step 301): palettes, faces, hair, hands, legs, trunk,
+"""Shared anatomy and clothes for EvoShard's people (step 301): palettes, faces, hair, hands, legs, trunk,
 sleeves, belts. build_people.py puts them together; people_kit.py holds the shapes, bones and colour baking.
 """
 import math

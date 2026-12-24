@@ -1,6 +1,6 @@
 ---
 name: difficulty-mode
-description: Add, retune or unlock a ShardFall difficulty mode (Normal to Nightmare) or the Overload ladder: per-mode Tuning tables, enemy/loot/boss scaling, unlock rules, bag growth. Use for a new mode, "Very Hard is too easy", or anything that should differ by mode.
+description: Add, retune or unlock an EvoShard difficulty mode (Normal to Nightmare) or the Overload ladder: per-mode Tuning tables, enemy/loot/boss scaling, unlock rules, bag growth. Use for a new mode, "Very Hard is too easy", or anything that should differ by mode.
 ---
 
 # Difficulty modes

@@ -1,6 +1,6 @@
 ---
 name: trailer
-description: Record, extend or recut the ShardFall gameplay trailer: autopilot shots in Movie Maker (tools/trailer.gd, tools/sh/trailer.sh), the cutter with captions and music (tools/trailer_cut.py). Use for "make / update the trailer", a new shot, or a recut.
+description: Record, extend or recut the EvoShard gameplay trailer: autopilot shots in Movie Maker (tools/trailer.gd, tools/sh/trailer.sh), the cutter with captions and music (tools/trailer_cut.py). Use for "make / update the trailer", a new shot, or a recut.
 ---
 
 # Gameplay trailer
@@ -9,7 +9,7 @@ The trailer is recorded **in the game**: no edits to the game and no video editi
 Each shot is one Godot run under Movie Maker (`--write-movie`, `--fixed-fps 60`, Vulkan under
 xvfb), with the player flown by a small autopilot. The cutter puts the clips together with title
 captions, fades, the game's own sound and a music bed. Current cut and shot table:
-`docs/trailer/README.md` (89 s, 14 shots and a card, 1920×1080 letterboxed 2.39:1, 60 fps → `docs/trailer/shardfall_trailer.mp4`).
+`docs/trailer/README.md` (89 s, 14 shots and a card, 1920×1080 letterboxed 2.39:1, 60 fps → `docs/trailer/evoshard_trailer.mp4`).
 
 ## Before anything: the shot test
 Every shot needs one idea **and a change on camera** ("X happens, so Y"), 5-9 s long, with the game's sound well under
