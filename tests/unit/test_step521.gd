@@ -36,6 +36,6 @@ func test_the_mane_moves_and_stays_on_the_neck() -> void:
 
 
 func test_not_offered_yet() -> void:
-	check(not SliceContent.FORM_IDS.has(&"ashveil"), "not a playable form until its tree and traits exist (row A2)")
+	check(not SliceContent.FORM_IDS.has(&"ashveil"), "not a playable form until row A4 opens the branch")
 	for e: EvolutionDef in SliceContent.evolutions():
 		check(e.to_form != &"ashveil", "no branch leads to it (row A4)")

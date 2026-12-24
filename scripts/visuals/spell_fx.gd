@@ -27,6 +27,8 @@ static func weight(s: SpellDef) -> float:
 	match s.shape:
 		SpellDef.Shape.BURST:
 			return clampf(0.6 + s.radius * 0.1 + s.mult * 0.04, 0.6, 1.0)
+		SpellDef.Shape.LINE:
+			return 0.8
 		SpellDef.Shape.HEAL:
 			return 0.4
 	return clampf(0.2 + s.mult * 0.05, 0.2, 0.45)
@@ -204,6 +206,63 @@ static func impact(parent: Node, at: Vector3, element: int, w: float) -> void:
 	p.finished.connect(p.queue_free)
 	if w >= 0.55:
 		RewardFx.ring(parent, Vector3(at.x, 0.0, at.z), l.edge, 1.4 + 3.0 * w, 0.35)
+
+
+## Step 539 (Inferno Pillar): one pillar of flame, `r` m to a side: torn tongues (the evolution films' fire) racing up out of a glowing patch of
+## ground, a darker orange body behind them so it reads against a bright field, and embers climbing off it.
+static var _tongue: ShaderMaterial
+
+static func pillar(parent: Node, at: Vector3, r: float) -> void:
+	if not enabled or parent == null:
+		return
+	if _tongue == null:
+		_tongue = ShaderMaterial.new()
+		_tongue.shader = load("res://scripts/visuals/shaders/evolve_flame.gdshader")
+		_tongue.set_shader_parameter(&"bright", 0.8)
+	var glow := FinisherFx._unshaded(Color(1.0, 0.42, 0.08, 0.0), true)
+	glow.albedo_texture = GroundFx.soft_texture()
+	var disc := PlaneMesh.new()
+	disc.size = Vector2.ONE * r * 2.2
+	var patch := FinisherFx._put(parent, disc, glow, at + Vector3(0, 0.05, 0))
+	var t := patch.create_tween()
+	t.tween_property(glow, "albedo_color:a", 0.45, 0.06)
+	t.tween_property(glow, "albedo_color:a", 0.0, 0.7)
+	t.tween_callback(patch.queue_free)
+	for layer in [[9, 1.5, 0.35, null], [8, 2.3, 0.5, _tongue]]:   # [tongues, height, how far they start apart, the fire (null = the darker body)]
+		var p := GroundFx._particles(layer[0], 0.95, 1.0, false)
+		p.one_shot = true
+		p.explosiveness = 0.8
+		p.local_coords = false
+		var q := p.draw_pass_1 as QuadMesh
+		var h: float = layer[1] * r / 1.3
+		q.size = Vector2(h * 0.8, h)
+		q.center_offset = Vector3(0, h * 0.42, 0)
+		if layer[3] != null:
+			q.material = layer[3]
+		else:
+			(q.material as StandardMaterial3D).albedo_texture = FinisherFx.flame_texture()
+		var pm: ParticleProcessMaterial = p.process_material
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.emission_sphere_radius = r * layer[2]
+		pm.direction = Vector3.UP
+		pm.spread = 6.0   # rooted: they stand and tear, they don't fly off
+		pm.initial_velocity_min = 0.1
+		pm.initial_velocity_max = 0.7
+		pm.gravity = Vector3.ZERO
+		pm.scale_min = 0.6
+		pm.scale_max = 1.2
+		if layer[3] == null:
+			pm.color_ramp = GroundFx._ramp([Color(0.95, 0.35, 0.05, 0.0), Color(0.9, 0.3, 0.04, 0.6), Color(0.55, 0.12, 0.02, 0.35), Color(0.3, 0.07, 0.02, 0.0)])
+		parent.add_child(p)
+		p.global_position = at
+		p.emitting = true
+		p.finished.connect(p.queue_free)
+	var e := _puff(10, 0.7, 0.13, look(Enums.Element.FIRE), 5.0, r)
+	(e.process_material as ParticleProcessMaterial).spread = 30.0   # up, not out
+	parent.add_child(e)
+	e.global_position = at + Vector3(0, 0.3, 0)
+	e.emitting = true
+	e.finished.connect(e.queue_free)
 
 
 static func _puff(amount: int, life: float, quad: float, l: Dictionary, speed: float, radius: float) -> GPUParticles3D:

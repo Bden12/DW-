@@ -141,6 +141,7 @@ static func tree_for(form: StringName) -> PassiveTree:
 		&"pyrefang": return _build(&"pyrefang", "Ember Stalker", _pyrefang())
 		&"magmaul": return _build(&"magmaul", "Slag Colossus", _magmaul())
 		&"flarelock": return _build(&"flarelock", "Pyre Marshal", _flarelock())
+		&"ashveil": return _build(&"ashveil", "Ash Oracle", _ashveil())
 	return null
 
 
@@ -235,4 +236,26 @@ static func _flarelock() -> Array:
 			_r(B.CRIT, {"kind": "barrier", "v": 0.03}, 1.0, [{"k": "enemy_within", "v": 5.0}])),
 		_n("fcap", "Rolling barrage", "Every 4th shot that lands bursts for 60% of its damage.",
 			_r(B.SHOT_HIT, {"kind": "nova", "at": "enemy", "radius": 3.5, "mult": 0.6, "blast": true, "whole_shot": true}, 1.0, [], 4)),
+	]
+
+
+## Step 539: three arms, the hand (spells feed each other), the reading (reactions and Burning kills) and the vigil (staying up).
+static func _ashveil() -> Array:
+	var B := BuildEvents
+	var St := Enums.Status
+	return [
+		_n("oa1", "Fine hand", "+8% wisdom.", {}, {S.WIS: 0.08}),
+		_n("oa2", "Two inks", "Every 3rd spell you cast makes your weapon hits 25% harder for 4 s.",
+			_r(B.SPELL_CAST, {"kind": "damage_buff", "v": 0.25, "secs": 4.0}, 1.0, [], 3)),
+		_n("oa3", "Long verse", "Every 4th spell you cast makes your spells hit 25% harder for 5 s.",
+			_r(B.SPELL_CAST, {"kind": "timed_mod", "mod": B.MOD_SPELL_DMG, "v": 0.25, "secs": 5.0}, 1.0, [], 4)),
+		_n("ob1", "Clear reading", "+5% wisdom, +5% MP.", {}, {S.WIS: 0.05, S.MP: 0.05}),
+		_n("ob2", "Foretold", "Your reactions make your weapon hits 30% harder for 4 s.", _r(B.REACTION, {"kind": "damage_buff", "v": 0.3, "secs": 4.0})),
+		_n("ob3", "Written in fire", "Burning enemies you kill burst in fire (3.5 m) for 60% of the blow.",
+			_r(B.KILL, {"kind": "nova", "at": "enemy", "radius": 3.5, "mult": 0.6, "status": St.BURN}, 1.0, [{"k": "enemy_has", "status": St.BURN}])),
+		_n("oc1", "Deep wick", "+6% HP, +4% MP.", {}, {S.HP: 0.06, S.MP: 0.04}),
+		_n("oc2", "Bitter draught", "30% of the hits you take restore 4% of max MP.", _r(B.TAKEN, {"kind": "mp", "v": 0.04}, 0.3)),
+		_n("oc3", "Last lamp", "Below 40% HP, casting a spell raises a barrier worth 8% of max HP.",
+			_r(B.SPELL_CAST, {"kind": "barrier", "v": 0.08}, 1.0, [{"k": "hp_below", "v": 0.4}])),
+		_n("ocap", "Second telling", "Every 4th spell hit strikes again for half damage.", _r(B.SPELL_HIT, {"kind": "extra_strike", "v": 0.5, "delay": 0.15}, 1.0, [], 4)),
 	]

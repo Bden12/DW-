@@ -1028,7 +1028,7 @@ func _update_spell(i: int) -> void:
 		line.name.text = "No spell"
 		return
 	var can := _can_afford(spell)
-	line.name.text = "%s  ·  %d MP" % [spell.display_name, roundi(player.caster.cost(spell))]
+	line.name.text = "%s  ·  %s" % [spell.display_name, player.spell_price(spell)]
 	_tint(line.name, UiStyle.TEXT if can else UiStyle.FAINT)
 	line.icon.set_look("spell", UiStyle.MP if can else UiStyle.FAINT)
 

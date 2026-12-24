@@ -6,7 +6,12 @@ enum Shape { PROJECTILE, BURST, HEAL,
 	## Step 155 (Builds B8): utility spells. BUFF raises a stat for `duration`; SNARE inflicts `status` on
 	## everything in `radius` ahead of you for `duration` seconds; PURGE strips your debuffs; CONE hits
 	## and inflicts `status` in a cone `range` long.
-	BUFF, SNARE, PURGE, CONE }
+	BUFF, SNARE, PURGE, CONE,
+	## Step 539: pillars rising one after another along a line `range` long, each `radius` wide; it stops at walls.
+	LINE }
+
+## The shapes that do damage (and that a staff can charge).
+const HARMFUL := [Shape.PROJECTILE, Shape.BURST, Shape.CONE, Shape.LINE]
 
 @export var id: StringName = &""
 @export var display_name: String = ""
@@ -25,7 +30,7 @@ enum Shape { PROJECTILE, BURST, HEAL,
 @export var projectile_speed: float = 22.0
 @warning_ignore("shadowed_global_identifier")
 @export var range: float = 14.0
-## BURST radius.
+## BURST radius, and half a LINE's width.
 @export var radius: float = 3.0
 ## Utility spells (step 155): which buff a BUFF spell gives (&"guard" DEF, &"quickstep" SPD), how much
 ## (a fraction), and for how many seconds (also the SNARE's status time).

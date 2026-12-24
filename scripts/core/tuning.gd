@@ -929,11 +929,14 @@ const SPELL_SNARE_RADIUS := 3.0
 ## The share of the held weapon's ATK: any weapon / a casting weapon (Cast type: the staff and wand of rows SP5 and SP6).
 const SPELL_ATK_SHARE := 1.0
 const SPELL_ATK_SHARE_CAST := 2.0   # 4 until step 528 measured the staff: its spells crit like the weapon too, and that is worth as much
-const SPELL_MULT := {&"ember_bolt": 2.4, &"flare_burst": 3.7, &"frost_breath": 1.2}
+const SPELL_MULT := {&"ember_bolt": 2.4, &"flare_burst": 3.7, &"inferno_pillar": 5.4, &"frost_breath": 1.2}
 ## MP cost as a share of the form's own MP at your level, before gear and trees, so a cast costs the same part of you all game and extra MP
 ## always buys more casts.
-const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"minor_mend": 0.35, &"guard_up": 0.25, &"quickstep": 0.22, &"root_snare": 0.28,
+const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"inferno_pillar": 0.32, &"minor_mend": 0.35, &"guard_up": 0.25, &"quickstep": 0.22, &"root_snare": 0.28,
 	&"purge": 0.20, &"frost_breath": 0.16}
+const PACE_SWING := 0.5   # step 539: the swing (s) at which a "by_pace" reward pays in full; quicker weapons pay by their swing's share of it
+const PILLAR_COUNT := 7                # step 539, Inferno Pillar: how many rise along the line ...
+const PILLAR_GAP := 0.05               # ... and the seconds between them
 ## A weapon hit that lands gives MP back: this share of the form's MP for each second since the last one that paid, up to MP_HIT_MAX_SECS. By
 ## time, so fast weapons, pellets and wide swings through a pack all earn the same.
 const MP_PER_HIT_SEC := 0.025

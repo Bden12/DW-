@@ -440,12 +440,25 @@ func mp_share() -> float:
 func _pay_in_blood(s: SpellDef, missing: float, pay: bool) -> bool:
 	if build == null or s.shape == SpellDef.Shape.HEAL or not build.locked(BuildEvents.LOCK_BLOOD_CAST):
 		return false
-	var price := max_hp * Tuning.BLOOD_CAST_HP * missing / maxf(caster.form_mp, 1.0)
+	var price := _blood_for(missing)
 	if hp - price < 1.0:
 		return false
 	if pay:
 		pay_hp(price)
 	return true
+
+
+func _blood_for(missing: float) -> float:
+	return max_hp * Tuning.BLOOD_CAST_HP * missing / maxf(caster.form_mp, 1.0)
+
+
+## Step 539: what casting `s` takes right now, as the HUD says it: "12 MP", or with Blood Ink "3 MP + 40 HP" / "52 HP".
+func spell_price(s: SpellDef) -> String:
+	var cost := caster.cost(s)
+	if caster.mp >= cost or not caster.affords(s):
+		return "%d MP" % roundi(cost)
+	var blood := "%d HP" % maxi(1, roundi(_blood_for(cost - caster.mp)))
+	return blood if caster.mp < 1.0 else "%d MP + %s" % [floori(caster.mp), blood]
 
 
 ## Step 538: what your tree does to healing you get (heals, leech, Lifebloom).
@@ -2716,7 +2729,7 @@ func _read_spell_buttons() -> void:
 ## Step 528: whether the held weapon can let `s` go charged now: a staff, a spell that does damage, its MP and its cooldown.
 func can_charge_spell(s: SpellDef) -> bool:
 	return weapon != null and weapon.charges_spells and s != null and _cast_lock <= 0.0 \
-		and s.shape in [SpellDef.Shape.PROJECTILE, SpellDef.Shape.BURST, SpellDef.Shape.CONE] and caster.can_cast(s)
+		and s.shape in SpellDef.HARMFUL and caster.can_cast(s)
 
 
 ## A full hold, let go into spell slot `i` (another spell's button pressed while holding).
@@ -2852,8 +2865,52 @@ func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false, mp_a
 					spell_strike(enemy, s, boost, false, mp_at)
 
 
+		SpellDef.Shape.LINE:
+			_cast_sound(s)
+			SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.6, s.element, w)
+			var burnt := {}   # each enemy once, whichever pillar reaches it first
+			var i := 0
+			for at in pillar_spots(s, _aim_direction(), big):
+				if i == 0:
+					_pillar_rises(at, s, boost, big, burnt, mp_at)
+				else:
+					get_tree().create_timer(Tuning.PILLAR_GAP * i, false).timeout.connect(_pillar_rises.bind(at, s, boost, big, burnt, mp_at))
+				i += 1
+
+
+## Step 539 (Inferno Pillar): where the pillars stand, nearest first. The line ends at a wall.
+func pillar_spots(s: SpellDef, dir: Vector3, big: float = 1.0) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var from := global_position + Vector3(0, 1.0, 0)
+	var last := s.range * big - s.radius * big
+	var first := minf(1.6, last)
+	for i in Tuning.PILLAR_COUNT:
+		var at := global_position + dir * lerpf(first, last, float(i) / (Tuning.PILLAR_COUNT - 1))
+		if Projectile.blocked(get_world_3d(), from, at + Vector3(0, 1.0, 0)):
+			break
+		out.append(Vector3(at.x, _ground_y(at), at.z))
+	if out.is_empty():   # your back to a wall: it still goes off at your feet
+		out.append(global_position)
+	return out
+
+
+## One pillar, and everything it touches that no earlier one did.
+func _pillar_rises(at: Vector3, s: SpellDef, boost: float, big: float, burnt: Dictionary, mp_at: float) -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	SpellFx.pillar(get_parent(), at, s.radius * big)
+	ShotBreak.in_radius(get_tree(), at, s.radius * big)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var enemy := e as Combatant
+		if enemy == null or enemy.is_dead() or burnt.has(enemy.get_instance_id()):
+			continue
+		if Vector2(enemy.global_position.x - at.x, enemy.global_position.z - at.z).length() <= s.radius * big + enemy.hit_radius() - 0.5:
+			burnt[enemy.get_instance_id()] = true
+			spell_strike(enemy, s, boost, false, mp_at)
+
+
 ## Step 491: what each spell sounds like as it leaves you (the hit has its own, `SfxHits.spell_sound`).
-const CAST_SOUND := {&"ember_bolt": "spell_bolt", &"flare_burst": "spell_flare", &"minor_mend": "spell_mend",
+const CAST_SOUND := {&"ember_bolt": "spell_bolt", &"flare_burst": "spell_flare", &"inferno_pillar": "spell_pillar", &"minor_mend": "spell_mend",
 	&"guard_up": "spell_guard", &"quickstep": "spell_quick", &"root_snare": "spell_snare",
 	&"purge": "spell_purge", &"frost_breath": "spell_frost"}
 

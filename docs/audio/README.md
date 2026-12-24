@@ -444,6 +444,7 @@ Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and wh
 | `finish_afterburst` | Lobber's second burst | recordings (§1h): a breath in, a cannon and flare opening wide, glass and drops |
 | `finish_fire` | Burner's ground-fire pulses | recordings (§1h): a flare breathing up, then spitting |
 | `spell_bolt` / `spell_flare` | Ember Bolt / Flare Burst let go (`PlayerController.CAST_SOUND`, step 491) | recordings (§1h): a flare catching and a swing of air / a cannon and flare opening out, spitting |
+| `spell_pillar` | Inferno Pillar let go (`PlayerController.CAST_SOUND`, step 539) | synthesised: a run of flame gusts climbing away one after the other over a low roar |
 | `spell_mend` | Minor Mend heals | a breath in, three soft notes of the music's key, glass over them |
 | `spell_guard` / `spell_quick` | Guard Up / Quickstep | recordings: a plate set in place, a humming fifth / two light passes of air, the second faster |
 | `spell_snare` / `spell_purge` / `spell_frost` | Root Snare / Purge / Frost Breath | recordings: a knock, roots cracking up one by one / water flung off, two clear notes / a cold gusting breath, ice crackling |

@@ -20,7 +20,7 @@ var _rows: Array = []
 
 
 func _initialize() -> void:
-	var forms: Array = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]
+	var forms: Array = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]
 	rate = 1.0 / SliceContent.weapon("Longblade").swing_time
 	for a in OS.get_cmdline_user_args():
 		for k in ["rate", "crit", "kills", "taken"]:
@@ -142,7 +142,7 @@ func _score_mod(rule: Dictionary) -> void:
 		"crit_dmg": _off += v * f * crit * 100.0
 		"dmg_taken": _sus += -v * f * taken * 12.0   # ~12% of max HP per hit taken (as the statuses above)
 		"dodge": _sus += v * f * taken * 12.0
-		"spell_dmg", "status_dmg": _off += v * f * 20.0
+		"spell_dmg", "status_dmg", "react_dmg": _off += v * f * 20.0
 		"charge_cost": _sus -= v * _rate_of("charged") * 100.0   # step 511: % of max HP a second
 		_: _util = str(rule.get("mod", "?"))
 
@@ -202,6 +202,8 @@ func _score(relic: RelicDef, rule: Dictionary) -> void:
 				off += 0.5 * (1.0 - crit) * minf(ev, 1.0 / maxf(float(eff.get("cd", 0.0)), 0.1)) / rate * 100.0
 			"focus":   # step 527: built up half the time
 				off += v * int(eff.get("max", 5)) * 0.5 * 100.0
+			"next_spell":   # step 538: spells are about a fifth of the damage (as spell_dmg above)
+				off += v * minf(1.0, ev / _rate_of("spell_cast")) * 20.0
 			"mp":
 				util = "mp %.2f%%/s" % (v * ev * 100.0)
 			"element_burst":

@@ -40,6 +40,7 @@ Each releases on the cast pose's contact frame with its own sound (`spell_guard`
 |---|---|---|---|---|
 | Ember Bolt | ×2.4 | 14% | Projectile, burn chance 20% | 0.4 s |
 | Flare Burst | ×3.7 | 22% | Burst, 3.5 m, burn chance 30%, 1.2 s cooldown | 0.5 s |
+| Inferno Pillar (Ashveil, step 539; not playable yet) | ×5.4 | 32% | Line, 9 m long and 1.3 m to a side: seven pillars rise one after the other; each enemy is hit once, always Burns; walls end it; 4 s cooldown | 0.65 s |
 | Frost Breath (gear) | ×1.2 | 16% | Cone, 6 m, always a Chill stack | 0.5 s |
 
 - **Damage** = (WIS + weapon ATK) × power × Cast tech × Focus, against SPI. So a spell grows with your weapon's grade as a swing does. A casting weapon's ATK counts twice (`Tuning.SPELL_ATK_SHARE_CAST`), and your spells get its crit chance and crit damage and set off what goes off on crits (step 528).

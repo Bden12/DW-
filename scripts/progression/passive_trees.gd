@@ -20,6 +20,7 @@ static func for_form(id: StringName) -> PassiveTree:
 		&"pyrefang": return _pyrefang()
 		&"magmaul": return _magmaul()
 		&"flarelock": return _flarelock()
+		&"ashveil": return _ashveil()
 	return null
 
 
@@ -31,7 +32,7 @@ static func lineage(form_id: StringName) -> Array[StringName]:
 	while guard < 8:
 		guard += 1
 		var prev := &""
-		for e in SliceContent.evolutions():
+		for e in SliceContent.known_evolutions():
 			if e.to_form == cur:
 				prev = e.from_form
 		if prev == &"":
@@ -357,3 +358,56 @@ static func _flarelock() -> PassiveTree:
 				_t("Slag collar", S.DEF, 0.04), _t("Firm stance", S.HP, 0.04, "crits +5% damage", _m(B.MOD_CRIT_DMG, 0.05))]},   # sight -> point
 	]
 	return _web(&"flarelock", "Flarelock's battery", hubs, keys, paths)
+
+
+# --- Ashveil: the script. Burning enemies, reactions, and the MP that pays for it. Everything works for the staff and the wand alike, so
+# --- nothing hangs on a finisher: a staff's held spell restarts the combo (step 536). ------------------------------
+
+static func _ashveil() -> PassiveTree:
+	var B := BuildEvents
+	var St := Enums.Status
+	var hubs := [
+		{"id": "brand", "name": "Brand",
+			"a": _n("Cinder Script", "Burn from your spells lasts 40% longer.", _m(B.MOD_STATUS_SECS, 0.4, [{"k": "by_spell"}], {"status": St.BURN})),
+			"b": _n("Fanned Embers", "Your spells hit Burning enemies 15% harder.", _m(B.MOD_SPELL_DMG, 0.15, [{"k": "enemy_has", "status": St.BURN}]))},
+		{"id": "omen", "name": "Omen",
+			"a": _n("Twin Verse", "A quarter of your spell hits apply Weaken.", _r(B.SPELL_HIT, _st(St.WEAKEN), 0.25)),
+			"b": _n("Loose Thread", "The reactions you set off hit 25% harder.", _m(B.MOD_REACT_DMG, 0.25))},
+		{"id": "well", "name": "Well",
+			"a": _n("Borrowed Breath", "Your weapon hits give back 60% more MP.", _m(B.MOD_HIT_MP, 0.6)),
+			"b": _n("Deep Draught", "Your spells cost 12% less MP.", _m(B.MOD_SPELL_COST, -0.12))},
+	]
+	var keys := [
+		_n("Carried Flame", "When a spell of yours sets off a reaction, the enemy is left Burning. Drawback: your weapon hits deal 15% less.",
+			[_r(B.REACTION, {"kind": "apply_status", "status": St.BURN, "of_reaction": true}, 1.0, [{"k": "by_spell"}]), _m(B.MOD_HIT_DMG, -0.15)], P.KEY),
+		_n("Blood Ink", "A spell you can't afford takes the missing MP from your HP, but never your last HP. Healing spells still need MP. Drawback: healing is 25% weaker on you.",
+			[_m(B.LOCK_BLOOD_CAST, 1.0), _m(B.MOD_HEALING, -0.25)], P.KEY),
+		_n("Full Well", "Spells you cast above 70% MP hit 25% harder. Drawback: those you cast below 30% MP hit 15% weaker.",
+			[_m(B.MOD_SPELL_DMG, 0.25, [{"k": "mp_above", "v": 0.7}]), _m(B.MOD_SPELL_DMG, -0.15, [{"k": "mp_below", "v": 0.3}])], P.KEY),
+	]
+	var paths := [
+		{"toward": _n("Ember Hex", "A third of your spell hits on Burning enemies leave them Exposed.", _r(B.SPELL_HIT, _st(St.EXPOSED), 0.33, [{"k": "enemy_has", "status": St.BURN}])),
+			"smalls": [_t("Drawn glyph", S.WIS, 0.04, "+3% spell damage", _m(B.MOD_SPELL_DMG, 0.03)),
+				_t("Smoked quill", S.SPI, 0.04, "Burn lasts 10% longer", _m(B.MOD_STATUS_SECS, 0.1, [], {"status": St.BURN})),
+				_t("Red margin", S.WIS, 0.03, "Exposed lasts 15% longer", _m(B.MOD_STATUS_SECS, 0.15, [], {"status": St.EXPOSED}))]},   # brand -> omen
+		{"toward": _n("Last Word", "A reaction makes your next damaging spell hit 30% harder (within 6 s).", _r(B.REACTION, {"kind": "next_spell", "name": "Last Word", "v": 0.3})),
+			"smalls": [_t("Slow omen", S.WIS, 0.04, "Weaken lasts 15% longer", _m(B.MOD_STATUS_SECS, 0.15, [], {"status": St.WEAKEN})),
+				_t("Struck match", S.SPI, 0.03, "reactions hit 5% harder", _m(B.MOD_REACT_DMG, 0.05)),
+				_t("Kindling verse", S.WIS, 0.04, "+3% spell damage", _m(B.MOD_SPELL_DMG, 0.03))]},   # omen -> brand
+		{"toward": _n("Unwritten", "A reaction restores 5% of max MP.", _r(B.REACTION, {"kind": "mp", "v": 0.05})),
+			"smalls": [_t("Grey reading", S.SPI, 0.04, "reactions hit 5% harder", _m(B.MOD_REACT_DMG, 0.05)),
+				_t("Cold inkstone", S.MP, 0.05), _t("Turned page", S.WIS, 0.03, "spells cost 3% less", _m(B.MOD_SPELL_COST, -0.03))]},   # omen -> well
+		{"toward": _n("Dry Quill", "Below half MP, your weapon hits deal 15% more.", _m(B.MOD_HIT_DMG, 0.15, [{"k": "mp_below", "v": 0.5}])),
+			"smalls": [_t("Worn nib", S.WIS, 0.04, "+2% weapon damage", _m(B.MOD_HIT_DMG, 0.02)),
+				_t("Thrifty hand", S.MP, 0.04, "weapon hits give back 10% more MP", _m(B.MOD_HIT_MP, 0.1)),
+				_t("Quick wrist", S.SPD, 0.03, "+2% weapon damage", _m(B.MOD_HIT_DMG, 0.02))]},   # well -> omen
+		{"toward": _n("Kept Embers", "Burning enemies that die restore 4% of max MP, also when the Burn killed them.",
+				[_r(B.KILL, {"kind": "mp", "v": 0.04}, 1.0, [{"k": "enemy_has", "status": St.BURN}]), _r(B.DOT_KILL, {"kind": "mp", "v": 0.04}, 1.0, [{"k": "enemy_has", "status": St.BURN}])]),
+			"smalls": [_t("Full lamp", S.MP, 0.05, "spells cost 3% less", _m(B.MOD_SPELL_COST, -0.03)),
+				_t("Ember jar", S.MP, 0.04, "Burn hurts 10% more", _m(B.MOD_STATUS_DMG, 0.1, [], {"status": St.BURN})),
+				_t("Warm hands", S.WIS, 0.04, "+3% spell damage", _m(B.MOD_SPELL_DMG, 0.03))]},   # well -> brand
+		{"toward": _n("Smoke Veil", "Casting a spell raises a barrier worth 3% of max HP.", _r(B.SPELL_CAST, {"kind": "barrier", "v": 0.03})),
+			"smalls": [_t("Thick smoke", S.HP, 0.04), _t("Curled ash", S.DEF, 0.04),
+				_t("Drifting step", S.SPD, 0.04)]},   # brand -> well
+	]
+	return _web(&"ashveil", "Ashveil's script", hubs, keys, paths)

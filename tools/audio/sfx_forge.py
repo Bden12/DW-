@@ -790,6 +790,17 @@ def hit(rng, name):
         for i, r in enumerate((1.0, 1.5)):
             add(o, modal(rng, n, j(660, .02) * r, [1.0, 2.0, 2.76], [0.24, 0.12, 0.08], [1, .35, .2], beat=0.003), 0.015 + 0.05 * i, 0.36)
         add(o, particles(rng, n, 0.05, 0.25, 14, 2200, 6000, 0.006, 0.025, front=1.6, amp_spread=0.8), 0.0, 0.12)
+    elif k == "spell_pillar":                                                                        # step 539: the ground gives, then seven gusts of fire running away from you
+        add(o, thump(n, j(130), j(62), j(0.09), 0.03, 2.0), 0.0, 0.35)
+        add(o, noise_burst(rng, n, 180, 1400, 0.05, 0.002), 0.0, 0.5)
+        for i in range(7):                                                                           # one gust a pillar (Tuning.PILLAR_GAP), each a little further off
+            g = 0.75 - 0.07 * i
+            add(o, sweep_band(rng, n, j(320), j(2100 - 120 * i), 1.1, env(n, 0.035, j(0.1))), 0.015 + 0.05 * i, g)
+            add(o, noise_burst(rng, n, 500, 2600, 0.03, 0.004), 0.012 + 0.05 * i, 0.35 * g)
+        roar = bp(pink(rng, n), 170, 1300) * env(n, 0.12, j(0.3))                                          # the standing roar, breathing
+        add(o, roar * (1 + 0.35 * np.sin(2 * np.pi * j(11) * tt(n))), 0.02, 0.9)
+        add(o, particles(rng, n, 0.15, 0.7, 34, 1200, 4500, 0.004, 0.02, front=1.2, amp_spread=0.9), 0.0, 0.16)   # it spits as it dies
+        add(o, tail(rng, n, 0.3, 380), 0.05, 0.3)
     # ---- guns: what the round does when it arrives
     elif k in ("hit_handcannon", "hit_shot"):
         add(o, noise_burst(rng, n, 400, 2600, 0.012, 0.0003), 0.0, 0.9)                              # a heavy "thwack"
@@ -1492,7 +1503,7 @@ GUNS = ["handcannon", "rifle", "scattergun", "launcher", "lobber", "burner"]
 HITS = ["hit_" + f for f in MELEE + GUNS] + \
        ["hit_slash", "hit_blunt", "hit_shot", "hit_pierce", "hit_crush", "hit_force",
         "impact_flesh", "impact_shell", "impact_spirit", "impact_earth", "impact_heavy"]
-OTHER = ["finish_burst", "finish_star", "block", "parry", "crit_ring", "hurt", "kill"]
+OTHER = ["finish_burst", "finish_star", "spell_pillar", "block", "parry", "crit_ring", "hurt", "kill"]
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
@@ -1513,7 +1524,7 @@ OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_
             "status_on": -8.2, "status_burn": -8.2, "status_bleed": -8.2, "status_poison": -10.6, "status_chill": -10.5, "status_shock": -7.7, "status_numb": -6.0, "status_weaken": -7.4, "status_exposed": -11.5, "jolt": -9.8, "cleanse": -8.5, "buff_on": -6.8, "buff_self": -8.2, "guard_up": -8.4}
 # Made here, not from recordings, but set as loud to the ear as their neighbours that are (foley.HEARD, step 528).
 HEARD = {"swing_staff": -13.5, "hit_staff": -10.0, "finish_burst": -9.0,
-         "swing_wand": -15.5, "hit_wand": -12.0, "finish_star": -11.0}   # the wand is heard four times a second (step 535)
+         "swing_wand": -15.5, "hit_wand": -12.0, "finish_star": -11.0, "spell_pillar": -9.0}   # the wand is heard four times a second (step 535)
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.

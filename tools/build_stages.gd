@@ -62,9 +62,10 @@ const KITS := {
 }
 
 ## The weapon each evolved form carries (one of its specialty weapons), and the bonus affixes a piece gets, best first.
-const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe", &"flarelock": "Handcannon"}
+const WEAPON := {&"cindrel": "Longblade", &"pyrefang": "Longblade", &"magmaul": "Double-Head Axe", &"flarelock": "Handcannon", &"ashveil": "Staff"}
 static var weapon_instead := ""   # power_table.gd's weapon=<family>: every kit holds this one
 static var relic_instead := &""   # its relic=<id> (step 536): worn if it fits the weapon; "none" = an empty slot. Otherwise the first one owned
+static var without: PackedStringArray = []   # its without=tree,asc,pillar (step 539): the kit leaves these out, to see what each is worth
 static var prime_pick := -1       # its pick=1: a Prime's second options
 const AFFIXES := {
 	&"weapon": [["pct", Enums.Stat.STR], ["crit", 0], ["pct", Enums.Stat.SPD]],
@@ -107,10 +108,16 @@ static func equip_kit(p: PlayerProgress, k: Dictionary, form: StringName, kind: 
 	var first: int = k.shards if form == &"cindrel" else mini(k.shards, KITS[&"gloamfen"][&"expected"].shards)
 	_buy_tree(p, &"cindrel", kind, first)
 	p.form_id = form
-	if form != &"cindrel":
+	if form != &"cindrel" and not "tree" in without:
 		_buy_tree(p, form, kind, k.shards - first)
 	var d := BuildPresets.data(BuildPresets.id_of(form, kind))
-	if k.asc > 0 and not d.asc.is_empty():
+	for id in without:   # or single nodes of that tree
+		(p.tree_nodes.get(form, {}) as Dictionary).erase(StringName(id))
+	if OS.has_environment("SHOW_TREE"):
+		print("tree: ", p.tree_nodes.get(form, {}).keys())
+	if "pillar" in without:
+		p.spell_picks[1] = &"flare_burst"
+	if k.asc > 0 and not d.asc.is_empty() and not "asc" in without:
 		p.ascendancy[form] = d.asc.slice(0, k.asc).map(func(n): return StringName(n))
 	if k.etree > 0:
 		var held := {}

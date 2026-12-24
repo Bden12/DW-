@@ -98,17 +98,27 @@ static func flarelock() -> CreatureFormDef:
 	return f
 
 
-## The spell form's body and proposed stats (docs/PLAN-new-forms.md section 4). Rows A1 and A2 fill in the rest and add it to FORM_IDS.
+## Step 539: the casting weapons, Ashveil's own.
+const CASTER_ARMS := ["Staff", "Wand"]
+
+
+## Advanced, the spells (docs/PLAN-new-forms.md section 4). Its body, stats, traits and trees are done (rows A2, A3), but it is not in
+## FORM_IDS or evolutions(): nobody can become it until row A4 opens the branch (`ashveil_evolution`).
 static func ashveil() -> CreatureFormDef:
 	var f := CreatureFormDef.new()
 	f.id = &"ashveil"
 	f.display_name = "Ashveil"
 	f.stage = Enums.Stage.ADVANCED
 	f.element = Enums.Element.FIRE
+	f.arms.assign(CASTER_ARMS)
+	f.arms_name = "Caster's arms"
 	f.base_stats = StatBlock.make(175, 120, 65, 90, 95, 115, 80)
 	f.base_stats.resistances = [0.0, 150.0, -50.0, 0.0, 75.0, 0.0]
 	f.growth = StatBlock.make(15, 8, 2, 3, 3, 5, 2)
-	f.spells = [&"ember_bolt", &"flare_burst"]
+	f.spells = [&"ember_bolt", &"inferno_pillar", &"flare_burst"]   # the first two are slotted when you evolve
+	f.blurb = "A slight fox whose mane and tail stream back as smoke. It fights with fire spells, and masters the staff and the wand."
+	f.archetype = "Caster"
+	f.playstyle = "The most MP and WIS, the lowest HP, and slow. It fights in turns: weapon hits win back the MP its spells burn, and every fourth one restores more. Its tree rewards Burning enemies, reactions, or careful use of its MP."
 	f.color = Color(0.93, 0.91, 0.88)
 	f.body_radius = 0.5
 	f.body_height = 1.75
@@ -161,6 +171,22 @@ static func flarelock_evolution() -> EvolutionDef:
 	tech.weapon_types.assign([Enums.WeaponType.SHOT, Enums.WeaponType.BLAST])
 	fl.requirements = [EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15), tech, _mode_req(&"drowned_spire", Enums.Mode.NORMAL)]
 	return fl
+
+
+## Step 539: Ashveil's gate, half a blade's 300 like Flarelock's: a staff has about 150 Cast by then (the plan, "The gate, measured").
+static func ashveil_evolution() -> EvolutionDef:
+	var av := EvolutionDef.new()
+	av.from_form = &"cindrel"
+	av.to_form = &"ashveil"
+	var tech := EvolutionRequirement.make(EvolutionRequirement.Kind.TECH, 150)
+	tech.weapon_type = Enums.WeaponType.CAST
+	av.requirements = [EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15), tech, _mode_req(&"drowned_spire", Enums.Mode.NORMAL)]
+	return av
+
+
+## Every evolution there is, the closed one too: what a form grew from.
+static func known_evolutions() -> Array:
+	return evolutions() + [ashveil_evolution()]
 
 
 static func _mode_req(dungeon: StringName, m: Enums.Mode) -> EvolutionRequirement:
@@ -788,6 +814,18 @@ static func spell(id: StringName) -> SpellDef:
 			s.status = Enums.Status.BURN
 			s.status_chance = 0.3
 			s.color = Color(1.0, 0.6, 0.1)
+		&"inferno_pillar":   # step 539: a row of pillars rising one after another
+			s.display_name = "Inferno Pillar"
+			s.element = Enums.Element.FIRE
+			s.shape = SpellDef.Shape.LINE
+			s.cast_time = 0.65
+			s.cooldown = 4.0
+			s.range = 9.0
+			s.radius = 1.3
+			s.status = Enums.Status.BURN
+			s.status_chance = 1.0
+			s.color = Color(1.0, 0.5, 0.12)
+			s.blurb = "A line of fire %d m long. It hits every enemy in it once, sets them Burning, and stops at walls. Power ×%.1f." % [roundi(s.range), s.mult]
 		&"minor_mend":
 			s.display_name = "Minor Mend"
 			s.shape = SpellDef.Shape.HEAL

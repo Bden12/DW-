@@ -116,10 +116,10 @@ func test_haste_quickens_a_cast() -> void:
 
 
 func test_every_spell_has_its_numbers() -> void:
-	for id in [&"ember_bolt", &"flare_burst", &"minor_mend"] + SliceContent.UTILITY_SPELLS:
+	for id in [&"ember_bolt", &"flare_burst", &"inferno_pillar", &"minor_mend"] + SliceContent.UTILITY_SPELLS:
 		var s := SliceContent.spell(id)
 		check(Tuning.SPELL_MP.has(id), "%s has a cost" % id)
-		var hurts := s.shape in [SpellDef.Shape.PROJECTILE, SpellDef.Shape.BURST, SpellDef.Shape.CONE]
+		var hurts := s.shape in SpellDef.HARMFUL
 		eq(s.mult > 0.0, hurts, "%s: damage only on damage spells" % id)
 
 

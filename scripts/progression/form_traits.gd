@@ -28,6 +28,7 @@ static func signature(form: StringName) -> Dictionary:
 			_r(B.STUN, {"kind": "buff_self", "status": St.FORTIFIED, "secs": 5.0, "add_stack": true}))
 		&"flarelock": return _t("ember_load", "Ember Load", "Every 5th shot that lands bursts in fire, for half its damage, and sets what it reaches Burning.",
 			_r(B.SHOT_HIT, {"kind": "nova", "at": "enemy", "radius": 3.0, "mult": 0.5, "status": St.BURN, "blast": true, "whole_shot": true}, 1.0, [], 5))
+		&"ashveil": return _t("warm_ink", "Warm Ink", "Every 4th weapon hit restores 3% of max MP (less with a fast weapon).", _r(B.HIT, {"kind": "mp", "v": 0.03, "by_pace": true}, 1.0, [], 4))
 	return {}
 
 
@@ -53,6 +54,11 @@ static func minors(form: StringName) -> Array:
 				_r(B.KILL, {"kind": "timed_mod", "mod": B.MOD_CHARGE_READY, "v": 1.0, "secs": 6.0})),
 			_t("soot_cloak", "Soot Cloak", "A fifth of the hits you take raise a barrier worth 4% of max HP.", _r(B.TAKEN, {"kind": "barrier", "v": 0.04}, 0.2)),
 			_t("marker_round", "Marker Round", "A quarter of your crits apply Exposed.", _r(B.CRIT, {"kind": "apply_status", "status": St.EXPOSED}, 0.25)),
+		]
+		&"ashveil": return [
+			_t("rising_smoke", "Rising Smoke", "Every 5th spell you cast makes you Hastened for 4 s.", _r(B.SPELL_CAST, {"kind": "buff_self", "status": St.HASTENED, "secs": 4.0}, 1.0, [], 5)),
+			_t("bitter_ash", "Bitter Ash", "A quarter of the hits you take Weaken the attacker.", _r(B.TAKEN, {"kind": "apply_status", "status": St.WEAKEN}, 0.25)),
+			_t("full_inkwell", "Full Inkwell", "Above 70% MP, you take 8% less damage.", {"mod": B.MOD_DMG_TAKEN, "v": -0.08, "conds": [{"k": "mp_above", "v": 0.7}]}),
 		]
 	return []
 

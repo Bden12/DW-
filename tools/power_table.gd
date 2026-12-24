@@ -11,6 +11,7 @@ extends SceneTree
 ##       neutral       (enemies without resistances: compare kinds with this on, each carries its own element chip)
 ##       stage=<key>   (that stage alone, a few seconds; no BOSSES page)   weapon=<family>  (every kit holds this one, e.g. Staff; spaces as _)   tap=1  (its spells tapped, not held into charged ones)
 ##       relic=<id>|none   (every kit wears this slot-1 relic; else the first starter that fits)   pick=1  (a Prime's second options)   (step 536)
+##       without=tree,asc,pillar   (the kit leaves out the form's own tree, its ascendancy, Inferno Pillar; step 539)
 ##   ... -- spells [form=pyrefang tier=expected casttech=1.0]   the SPELLS page instead: weapon against spells, stage by stage (see _spells)
 ##
 ##   ... -- armor [stage=hard tier=expected form=pyrefang kind=crit play=swing|charge|mix hp=0.35 boss weapon=Rifle only=Siege,Bloodrust]   the ARMOR page (step 519): one kit, with
@@ -72,6 +73,7 @@ func _go() -> void:
 	kind = StringName(opt.get("kind", "crit"))
 	BuildStages.weapon_instead = String(opt.get("weapon", "")).replace("_", " ")
 	BuildStages.relic_instead = StringName(opt.get("relic", ""))
+	BuildStages.without = String(opt.get("without", "")).split(",", false)
 	BuildStages.prime_pick = int(opt.get("pick", "-1"))
 	play = opt.get("play", "charge" if line == &"magmaul" else "swing")
 	if opt.get("write", "") == "fixtures":
@@ -171,7 +173,7 @@ func _go() -> void:
 
 func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> void:
 	var lv := BuildStages.enemy_level(s.key, p.level)
-	var mid := _middle(s.region, lv, s.mode)
+	var mid := _middle(s.region, lv, s.mode, p.equipment.weapon.weapon.ranged)
 	var e := SliceContent.make_enemy(mid)
 	e.setup(mid, lv, Enums.Variant.NORMAL, 3, s.mode)
 	world.add_child(e)
@@ -283,7 +285,7 @@ func _cast(c: Dictionary, t: float) -> bool:
 	var best: SpellDef = null
 	var short := false
 	for s: SpellDef in pc.caster.slots:
-		if not s.shape in [SpellDef.Shape.PROJECTILE, SpellDef.Shape.BURST, SpellDef.Shape.CONE]:
+		if not s.shape in SpellDef.HARMFUL:
 			continue
 		short = short or pc.caster.mp < pc.caster.cost(s)
 		if pc.caster.can_cast(s) and (best == null or s.mult > best.mult):
@@ -329,10 +331,13 @@ func _spells() -> void:
 	print("* = an estimated stage. short = when only casting first ran out of MP. ! = breaks a rule of docs/PLAN-new-forms.md section 9")
 
 
-## The region's middle regular at this level: the median by HP behind its defence.
-func _middle(region: String, lv: int, mode: int) -> String:
+## The region's middle regular at this level: the median by HP behind its defence. A ranged weapon never gets the Starshell Sentinel (step 539):
+## its shell throws every shot back until the Starhook pulls it off, so the Skyreach read a wand at a quarter of its damage.
+func _middle(region: String, lv: int, mode: int, ranged := false) -> String:
 	var list: Array = []
 	for k in KINDS[region]:
+		if ranged and k == "Starshell Sentinel":
+			continue
 		var e := SliceContent.make_enemy(k)
 		e.setup(k, lv, Enums.Variant.NORMAL, 3, mode)
 		list.append([e.max_hp / DamageCalc.mitigation(e.stats.defense), k])

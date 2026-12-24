@@ -39,7 +39,7 @@ func test_each_feat_earns_a_point_and_the_cap_holds() -> void:
 
 func test_trees_are_ten_nodes_and_names_are_new() -> void:
 	var seen := {}
-	for form in [&"pyrefang", &"magmaul", &"flarelock"]:
+	for form in [&"pyrefang", &"magmaul", &"flarelock", &"ashveil"]:
 		var t := Ascendancy.tree_for(form)
 		eq(t.nodes.size(), 11, "start + 10 nodes")
 		for id in t.nodes:
@@ -50,7 +50,7 @@ func test_trees_are_ten_nodes_and_names_are_new() -> void:
 			check(n.rule.is_empty() or n.rule.trigger in BuildEvents.ALL, "%s real trigger" % id)
 			check(not n.rule.is_empty() or not n.pct.is_empty(), "%s does something" % id)
 			seen[n.name] = true
-	for f in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
+	for f in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]:
 		var tr := PassiveTrees.for_form(f)
 		for id in tr.nodes:
 			if tr.nodes[id].kind in [PassiveTree.NOTABLE, PassiveTree.KEY]:

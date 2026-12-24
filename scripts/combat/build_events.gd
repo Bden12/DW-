@@ -422,6 +422,8 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"mp":
 			if p != null and p.caster != null:
 				var mp := p.caster.max_mp * float(e.get("v", 0.0))
+				if e.get("by_pace", false) and p.weapon != null:   # step 539: a fast weapon hits more often, so each hit pays less
+					mp *= minf(p.weapon.swing_time / Tuning.PACE_SWING, 1.0)
 				if ctx.get("spell") != null or ctx.get("by_spell", false):
 					p.caster.refund(mp)   # step 512: a spell never pays for itself
 				else:

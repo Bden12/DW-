@@ -655,7 +655,7 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 
 ## The staff's moments, one after the other: [name, game seconds from its start to the picture]. The renderer's frames are long,
 ## so each plays slowed down.
-const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09], ["prime", 0.52]]   # the spells: from their release
+const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09], ["prime", 0.52], ["pillar", 0.26]]   # the spells: from their release
 const WAND := [["flick", 0.13], ["star", 0.3], ["hold", 1.0], ["volley", 0.3], ["cast", 0.05], ["prime", 0.36]]   # WEAPON=Wand (step 535); its target stands further off
 var _moments: Array = WAND if OS.get_environment("WEAPON") == "Wand" else STAFF
 var _staff_i := maxi(_moments.map(func(m): return m[0]).find(OS.get_environment("STAFF")), 0)
@@ -689,7 +689,9 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 	player.caster.mp = player.caster.max_mp
 	player._mouse_aim = false
 	var name: String = _moments[_staff_i][0]
-	var off := Vector3(1.0, 0, -0.5).normalized() * (5.0 if wand else 4.2 if name in ["bolt", "flare"] else 2.3)
+	var off := Vector3(1.0, 0, -0.5).normalized() * (5.0 if wand or name == "pillar" else 4.2 if name in ["bolt", "flare"] else 2.3)
+	if name == "pillar":   # toward the open side of the screen, clear of the minimap
+		off = Vector3(-1.0, 0, -0.35).normalized() * 5.0
 	e.global_position = player.global_position + off
 	player.rotation.y = atan2(-off.x, -off.z)
 	Engine.time_scale = 0.25 if _staff_t > 0.0 else 1.0
@@ -720,7 +722,8 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 			"hold": Input.action_press(attack)
 			"bolt": player.charged_cast(0)
 			"flare": player.charged_cast(1)
-	if name in ["bolt", "flare", "cast"] and was <= 0.0 and _staff_t > 0.0:
+			"pillar": player.cast(SliceContent.spell(&"inferno_pillar"))   # step 539
+	if name in ["bolt", "flare", "cast", "pillar"] and was <= 0.0 and _staff_t > 0.0:
 		_staff_at = player._cast_lock * CreatureModel.contact_time(player.moves().spell, 1.0)
 	elif was <= 0.0:
 		_staff_at = 0.0

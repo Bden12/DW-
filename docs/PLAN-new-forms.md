@@ -93,7 +93,7 @@ A slight fox whose mane and tail stream back as smoke: the owner's pick of three
 | Group | **Staff and Wand** (section 10), x2 tech like every other form's group |
 | Spells | Ember Bolt, Flare Burst and **Inferno Pillar** (new: a line of fire; GDD 05 had it for the Apex stage) |
 | Gate | Lv 15, **150** Cast tech (measured below), a Drowned Spire clear in any mode |
-| Signature trait | **Warm Ink:** every 4th weapon hit restores 3% of max MP |
+| Signature trait | **Warm Ink:** every 4th weapon hit restores 3% of max MP (less with a fast weapon: a wand 1.6%, so both earn the same a second) |
 | Ascendancy | **Ash Oracle**, 10 nodes (row A2) |
 
 **What makes it the caster:** its group trains Cast x2 with every staff or wand hit, it has the most WIS and MP, and its tree. It no longer has to make up for
@@ -104,7 +104,7 @@ every spell counts as matching, gear spells too.
 
 | Hub | Pick one |
 |---|---|
-| Brand | **Cinder Script** (Burn from spells lasts 40% longer) or **Afterglow** (spells hit Burning enemies 15% harder) |
+| Brand | **Cinder Script** (Burn from spells lasts 40% longer) or **Fanned Embers** (spells hit Burning enemies 15% harder) |
 | Omen | **Twin Verse** (a quarter of spell hits apply Weaken) or **Loose Thread** (reactions you set off hit 25% harder) |
 | Well | **Borrowed Breath** (your weapon hits give back 60% more MP) or **Deep Draught** (spells cost 12% less) |
 
@@ -136,6 +136,22 @@ every spell counts as matching, gear spells too.
 - **Refunds:** MP from a reaction a spell set off counts toward that spell's refund cap (half its cost), like Spark Well. A Burn that kills on its own pays in full.
 - **Blood Ink:** a spell short of its whole cost takes 7% of max HP for Ember Bolt and 11% for Flare Burst (`Tuning.BLOOD_CAST_HP`); refused, not free, if that would kill you; heals always need MP. The HUD still shows only the MP price: show the HP too.
 - **Kept Embers** needs two rules, `kill` and `dot_kill`, both with `enemy_has` Burn.
+
+**As built (step 539),** content only; nobody is offered the form until row A4 (`SliceContent.known_evolutions()` has it, `evolutions()` doesn't):
+- **Inferno Pillar:** 5.4 x, 32% of the form's MP, 4 s cooldown, 0.65 s cast. Seven pillars rise 0.05 s apart along 9 m, 1.3 m to a side; each enemy is hit once and always Burns; a wall ends the line. Charged with a staff it is a third longer and wider.
+- **Renamed:** the Brand hub is *Fanned Embers*, because the wand has a perk called Afterglow. **Minor traits:** *Rising Smoke*, *Bitter Ash*, *Full Inkwell*.
+- **Ash Oracle:** arms ember, veil and well, capstone *Second telling*. Presets for all eight build kinds.
+- **Blood Ink's price shows:** the HUD reads "12 MP", "3 MP + 40 HP" or "52 HP" (`PlayerController.spell_price`).
+- **Far too strong, for row A5.** Casting and swinging with real MP, against Pyrefang's sword build (target 90-110%):
+
+| | Aetherworks | Skyreach | Nightmare |
+|---|---|---|---|
+| Staff | 138% | 226% | 247% |
+| Wand | 150% | 204% | 218% |
+
+  Left out one at a time at Nightmare (staff): without its tree it does 37% of its damage, without Inferno Pillar 71%, without its ascendancy 83%. In the tree Ember Hex is worth the most (without it 79%), then the keystone (86%) and Twin Verse
+  (88%); the rest is small bonuses multiplying each other. `power_table.gd -- spells form=ashveil without=tree` (or `asc`, `pillar`, a node id) repeats it.
+- **Also for A5:** late in the game a staff does as much only casting as mixing, so the Weaver has no reason to swing (at the Aetherworks mixing is 8% better; with a wand it is 29% better at Nightmare).
 
 **Known problems**
 - **Two spell slots.** Three form spells plus gear spells share two slots. Keep two; row SP3 gives each its own button. A third slot is still its own decision.
@@ -188,7 +204,7 @@ needs no code, only a test.
 | SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | done: step 535; the owner still has to play it |
 | SP7 | **Cast's relics and Prime effects,** and the perks of both weapons | `item-economy` | unit + `--late` | SP6 | done: step 536; the owner still has to play it |
 | A1 | **Owner picks** Ashveil's notables, minor traits and gate; its engine pieces | `item-economy` | unit + `--smoke` | F5, SP5 | **done** (step 538) |
-| A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | open |
+| A2 | **Content**, as F2, plus the Inferno Pillar (spell, effect, sound) | `ui-feature`, `sfx` | unit | A1, SP7 | **done** (step 539) |
 | A3 | **Model**, as F3, holding the staff and wand too | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` | - | **done** (step 521); SP5 and SP6 check their grips |
 | A4 | **Open the branch**, as F4 (four rows at the shrine), and **let staves and wands drop and sell** | `ui-feature`, `menu-fit` | unit + `--late` | A2, A3 | open |
 | A5 | **Balance:** against section 9's targets, then the owner plays it | `balance-pass` | power table + bot | A4 | open |
@@ -296,7 +312,7 @@ typical enemy is the Starshell Sentinel, whose shell stops shots, so a wand does
 | | Gloamfen | Aetherworks | Skyreach | Nightmare | Magmaul, Nightmare |
 |---|---|---|---|---|---|
 | Staff | 76% | 96% | 89% | 76% | 78% |
-| Wand | 83% | 80% | 32% (shell) | 82% | 70% |
+| Wand | 83% | 80% | 32% (shell; 71% since step 539, with *Twin Chime*, against a foe that lets shots through) | 82% | 70% |
 
   Relics at Nightmare: staff 74 / 76 / 76%, wand 72 / 82 / 78% (Chime / Rim / Star). The staff is over 60-80% in the middle of the game: the weapon builds are weak there and the enemies have little SPI. Row A5 settles it with Ashveil in hand.
 

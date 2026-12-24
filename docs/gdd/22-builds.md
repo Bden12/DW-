@@ -84,7 +84,7 @@ shrapnel) are not part of it.
 fired while aiming, wherever you look when it lands); a lens is not a gun. Modifier: `blast_width` (a share of a gun's blast radius, ring on the ground included, and of any `nova` marked `"blast": true`). Effects: `focus` (+v on
 your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `next_shot` (the next pull of the trigger within `secs` is a sure crit for all its pellets, then not for `cd` seconds;
 the pause starts when it is fired, and rounds already in the air don't use it up). A gate can ask for tech in any one of several types (`EvolutionRequirement.Kind.TECH_ANY`).
-**Added in step 538** (Ashveil's pieces, `docs/PLAN-new-forms.md` row A1; nothing uses them yet). Conditions: `mp_above` / `mp_below` (a share of max MP; a spell goes by what you had as you cast it, before paying) and
+**Added in step 538** (Ashveil's pieces, `docs/PLAN-new-forms.md` row A1; its tree and traits use them since step 539). Conditions: `mp_above` / `mp_below` (a share of max MP; a spell goes by what you had as you cast it, before paying) and
 `by_spell` (a spell's hit, or a status or reaction that came straight from one). `enemy_has` on `dot_kill` also counts the status whose last tick killed. Modifiers: `react_dmg` (all a reaction does), `healing` (heals, leech and Lifebloom),
 `hit_mp` (MP from weapon hits); lock `blood_cast` (HP pays for missing MP: never the last HP, never for a heal). Effects: `next_spell` (your next damaging spell is stronger, once; different pieces add up, *Kindled Rim* too) and
 `apply_status` with `"of_reaction": true` (sized by the reaction that set it off, and starts no other). MP from a reaction your spell set off counts toward that spell's refund cap. A form whose arms are casting weapons trains Cast at
@@ -190,6 +190,8 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
 - **Flarelock** (content step 529, evolvable since step 530; full tables in `docs/PLAN-new-forms.md`). Tree *Flarelock's battery*: hubs Sight, Powder and Point-blank, each useful to all six guns; keystones Long Watch,
   Powder Keg, Snap Shot. Signature *Ember Load* (every 5th shot that lands bursts for half its damage and Burns). Minor traits: Last Cartridge, Soot Cloak, Marker Round. Ascendancy *Pyre Marshal*: aim, powder, nerve, capstone
   Rolling barrage. "Every Nth shot" and bursts go by the shot (`shot_hit`, `nova` with `"whole_shot": true`), so a gun with many pellets is neither favoured nor cheated.
+- **Ashveil** (content step 539, not evolvable until row A4 of the same plan). Tree *Ashveil's script*: hubs Brand, Omen and Well; keystones Carried Flame, Blood Ink, Full Well. Signature *Warm Ink* (every 4th weapon hit restores MP; an
+  `mp` effect with `"by_pace": true` pays by the weapon's swing time, so a wand and a staff earn the same a second). Minor traits: Rising Smoke, Bitter Ash, Full Inkwell. Ascendancy *Ash Oracle*, capstone Second telling.
 - The trigger count is now 14 (`stun`).
 - **Radial map (step 255, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
