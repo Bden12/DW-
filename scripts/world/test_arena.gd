@@ -142,6 +142,7 @@ func _ready() -> void:
 	later_cards = LaterCards.new()   # step 481
 	later_cards.evolutions = evolutions
 	later_cards.hushed = func(): return in_dell() or in_wager()
+	later_cards.in_camp = _in_camp
 	later_cards.setup(player, hud)
 	add_child(later_cards)
 	var away := AwayPause.new()   # step 485
