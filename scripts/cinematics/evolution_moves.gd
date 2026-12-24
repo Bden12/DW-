@@ -74,6 +74,41 @@ const KEYS := {
 	"evo_captain": [
 		[0.1, {"arm": -0.55, "blade": -0.25, "arm_yaw": -0.25, "off": 0.12, "off_yaw": -0.45, "twist": 0.16, "sq": -0.05, "lean": 0.1, "stance": 0.4, "head": 0.1}, "out"],
 		[1.0, {"arm": -0.5, "blade": -0.25, "arm_yaw": -0.25, "off": 0.1, "off_yaw": -0.4, "twist": 0.14, "sq": 0.0, "lean": 0.06, "stance": 0.4, "head": 0.04}, "io"]],
+	# The Wick (step 541). One claw writes a ring on the air: from the bottom, up the left, over the top, down the right.
+	"evo_write": [
+		[0.06, {"arm": -0.95, "arm_yaw": 0.35, "off": 0.25, "off_yaw": -0.3, "lean": 0.1, "head": 0.2, "stance": 0.3}, "out"],
+		[0.32, {"arm": -1.55, "arm_yaw": 0.95, "off": 0.25, "off_yaw": -0.3, "twist": 0.2, "lean": 0.06, "head": 0.0, "stance": 0.3}, "io"],
+		[0.56, {"arm": -2.45, "arm_yaw": 0.35, "off": 0.3, "off_yaw": -0.3, "twist": 0.0, "lean": -0.06, "head": -0.3, "sq": 0.08, "stance": 0.3}, "io"],
+		[0.8, {"arm": -1.6, "arm_yaw": -0.45, "off": 0.3, "off_yaw": -0.3, "twist": -0.2, "lean": 0.02, "head": -0.05, "stance": 0.32}, "io"],
+		[1.0, {"arm": -1.0, "arm_yaw": -0.35, "off": 0.3, "off_yaw": -0.3, "twist": -0.15, "lean": 0.08, "head": 0.05, "stance": 0.32}, "io"]],
+	# It gives itself to the fire: up on its toes, arms down and away, face to the sky.
+	"evo_candle": [
+		[0.14, {"sq": -0.16, "lean": 0.3, "head": 0.3, "arm": -0.9, "off": -0.9, "arm_yaw": 0.5, "off_yaw": 0.5, "stance": 0.2}, "out"],
+		[0.42, {"sq": 0.18, "lean": -0.16, "head": -0.85, "arm": 0.45, "off": 0.45, "arm_yaw": -0.6, "off_yaw": -0.6, "stance": 0.12, "rise": 0.05}, "io"],
+		[1.0, {"sq": 0.2, "lean": -0.18, "head": -0.95, "arm": 0.5, "off": 0.5, "arm_yaw": -0.6, "off_yaw": -0.6, "stance": 0.12, "rise": 0.07}, "io"]],
+	# In the smoke: folded right over itself, then it unrolls, head last.
+	"evo_uncurl": [
+		[0.01, {"sq": -0.3, "lean": 0.85, "head": 0.7, "arm": -0.7, "off": -0.7, "arm_yaw": 0.4, "off_yaw": 0.4, "stance": 0.25}, "out"],
+		[0.2, {"sq": -0.27, "lean": 0.75, "head": 0.65, "arm": -0.6, "off": -0.6, "arm_yaw": 0.4, "off_yaw": 0.4, "stance": 0.25}, "io"],
+		[0.55, {"sq": 0.0, "lean": 0.12, "head": 0.4, "arm": 0.05, "off": 0.05, "stance": 0.25}, "io"],
+		[0.8, {"sq": 0.04, "lean": 0.0, "head": -0.04, "arm": 0.1, "off": 0.1, "stance": 0.25}, "io"],
+		[1.0, {"sq": 0.03, "head": 0.0, "stance": 0.25}, "io"]],
+	# A breath in, staff upright before it (a staff stands straight where blade - arm = 1.57).
+	"evo_gather": [
+		[0.3, {"arm": -0.95, "arm_yaw": -0.5, "blade": 0.6, "off": -0.95, "sq": -0.1, "lean": 0.12, "head": 0.25, "stance": 0.3}, "out"],
+		[1.0, {"arm": -1.05, "arm_yaw": -0.5, "blade": 0.5, "off": -1.05, "sq": 0.06, "lean": -0.06, "head": -0.05, "stance": 0.3}, "io"]],
+	"evo_lift": [
+		[0.5, {"arm": -2.35, "arm_yaw": -0.45, "blade": -0.8, "off": -2.2, "sq": 0.14, "rise": 0.05, "lean": -0.14, "head": -0.25, "stance": 0.28}, "io"],
+		[1.0, {"arm": -2.45, "arm_yaw": -0.45, "blade": -0.88, "off": -2.3, "sq": 0.17, "rise": 0.07, "lean": -0.17, "head": -0.3, "stance": 0.28}, "io"]],
+	# Its foot meets the ground at EvolutionWick.CAST (0.12 s in).
+	"evo_strike": [
+		[0.11, {"arm": -0.88, "blade": 0.62, "off": -0.9, "lean": 0.12, "sq": -0.24, "rise": -0.07, "lunge": 0.1, "head": 0.15, "stance": 0.48}, "in"],
+		[0.3, {"arm": -0.88, "blade": 0.64, "off": -0.9, "lean": 0.14, "sq": -0.28, "rise": -0.09, "lunge": 0.1, "head": 0.05, "stance": 0.5}, "out"],
+		[1.0, {"arm": -0.92, "blade": 0.62, "off": -0.92, "lean": 0.08, "sq": -0.14, "rise": -0.04, "lunge": 0.1, "head": 0.0, "stance": 0.48}, "io"]],
+	# The Wick's last pose: the staff stands beside it, a flame in the other palm, chin down.
+	"evo_oracle": [
+		[0.1, {"arm": -0.72, "arm_yaw": -0.5, "blade": 0.85, "off": -1.05, "off_yaw": -0.35, "twist": 0.14, "sq": -0.04, "lean": 0.08, "head": 0.08, "stance": 0.32}, "out"],
+		[1.0, {"arm": -0.7, "arm_yaw": -0.5, "blade": 0.87, "off": -1.1, "off_yaw": -0.32, "twist": 0.12, "sq": 0.01, "lean": 0.04, "head": 0.03, "stance": 0.32}, "io"]],
 }
 ## The share of `evo_slam` at which the fists meet the ground (the film's cue and the sound share it).
 const SLAM_AT := 0.38

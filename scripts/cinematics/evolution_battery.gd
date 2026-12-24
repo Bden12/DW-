@@ -85,7 +85,7 @@ func _script() -> void:
 	_embers = embers(70)
 	_spark = flames(Vector3.ZERO, 0.05, 80, 0.26)
 	_burn = flames(Vector3(0, 0.5, 0.2), 1.3, 90, 0.9)
-	_smoke = _bank(Vector3(0, 0.9, 0.6), Vector3(3.4, 0.9, 1.6), 46)
+	_smoke = smoke_bank(Vector3(0, 0.9, 0.6), Vector3(3.4, 0.9, 1.6), 46, SMOKE)
 
 	# 1. The ember, then the face over it.
 	shot(0.0, GUNS, [[0.0, Vector3(0.14, 0.62, -0.85), Vector3(0.0, 0.67, 0.0), 30.0],
@@ -266,25 +266,6 @@ func _fire(i: int) -> void:
 	spray(g.mouth, 60, 13.0, 22.0, 0.7, way)
 	dust(g.mouth, 14, 2.6, SMOKE, 1.6, 1.8)
 	dust(g.foot, 12, 4.0, Color(0.11, 0.10, 0.10), 1.4, 1.6)
-
-
-## Smoke that hangs, in a box round `at`.
-func _bank(at: Vector3, box: Vector3, amount: int) -> GPUParticles3D:
-	var p := GroundFx._particles(amount, 2.6, 2.6, false)
-	var pm: ParticleProcessMaterial = p.process_material
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = box
-	pm.direction = Vector3.UP
-	pm.spread = 60.0
-	pm.initial_velocity_min = 0.1
-	pm.initial_velocity_max = 0.45
-	pm.gravity = Vector3(0, 0.12, 0)
-	pm.scale_min = 0.6
-	pm.scale_max = 1.4
-	pm.scale_curve = GroundFx._curve(0.6, 1.0)
-	pm.color_ramp = GroundFx._ramp([Color(SMOKE, 0.0), Color(SMOKE, 0.34), Color(SMOKE, 0.24), Color(SMOKE, 0.0)])
-	p.explosiveness = 0.0
-	return _add(p, at)
 
 
 func _tick(dt: float) -> void:

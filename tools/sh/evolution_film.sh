@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Records an evolution film (tools/evolution_film.gd) with its sound, and a contact sheet to judge it by.
-# Usage: tools/sh/evolution_film.sh <pyrefang|magmaul|flarelock> out.mp4 [sheet.png]     Needs ffmpeg.
+# Usage: tools/sh/evolution_film.sh <pyrefang|magmaul|flarelock|ashveil> out.mp4 [sheet.png]     Needs ffmpeg.
 # SIZE=1280x720 FPS=30 for a quick look; EVERY=0.5 is the sheet's step in seconds, FROM/TO cut it to a stretch.
 # A window taller than the desktop is made smaller by Windows: keep SIZE below the screen's.
 set -uo pipefail
