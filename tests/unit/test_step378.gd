@@ -63,7 +63,7 @@ func test_names_fade_when_quiet_and_a_hit_brings_them_back() -> void:
 	hud._update_loadout()
 	hud._quiet = Hud.FADE_AFTER + Hud.FADE_TIME
 	hud._update_loadout()
-	if pc.caster.active() != null:
-		eq(hud._spell.modulate.a, 1.0, "a spell you can't afford stays at full strength")
+	for line in hud._spells:
+		eq(line.row.modulate.a, 1.0, "a spell you can't afford stays at full strength")
 	hud.free()
 	pc.free()

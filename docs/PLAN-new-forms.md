@@ -153,7 +153,7 @@ needs no code, only a test.
 | F5 | **Balance:** against F0's baseline and both older forms, at range and up close; then the owner plays it | `balance-pass` | power table + bot | F4 | open |
 | SP1 | **Measure honestly:** `power_table.gd` counts spells and stops its fights slowing each other (section 9); restate its targets, change no enemy | `balance-pass` | power table | - | done: step 509 |
 | SP2 | **Spell damage and MP** for every form (section 9) | `item-economy`, `balance-pass` | unit + `--smoke` + power table | SP1, CB1 | done: step 512 |
-| SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | open |
+| SP3 | **A button for each spell** (section 9) | `ui-feature`, `menu-fit` | unit + `--smoke` | CB1 | done: step 516 |
 | SP4 | **Cast as a weapon type,** and the held-back list (sections 10 and 11). Nothing new to see in play | `item-economy` | unit + `--late` | SP2 | open |
 | SP5 | **The staff** (section 10), then the owner plays it | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP3, SP4 | open |
 | SP6 | **The wand** (section 10) | `weapon-family`, `sfx` | unit + `--smoke`, sheets | SP5 played | open |
@@ -217,7 +217,7 @@ the **form's own MP at your level, before gear**, so MP on gear still buys more 
 each second of landing hits, a sixth of an Ember Bolt; SP5 gives a staff or wand more. **All refunds together stay under the cost of what you cast.** Spark Well (4% of max MP a cast) and Ebb and flow (3%) already
 break that late: at the Skyreach Spark Well alone returns 14 MP on a 12 MP bolt.
 
-**4. A button for each spell** (SP3). The swap button casts your second spell; the cast button always casts the first. Keep the action's id `spell_swap`, so saved key bindings
+**4. A button for each spell** (SP3, built in step 516). The swap button casts your second spell; the cast button always casts the first. Keep the action's id `spell_swap`, so saved key bindings
 still work, and rename only its label. Also: the HUD's spell panel (both spells, both prompts), the Compendium's controls page, `test_compendium`.
 
 **5. The tool** (SP1, step 509, built). `power_table.gd` read builds 1.5 to 1.9 times too weak, because its fights slowed each other. That is fixed and its targets restated; no enemy
