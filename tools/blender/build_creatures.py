@@ -2609,8 +2609,8 @@ BUILDERS = {
     "overseer": monsters_lab.overseer,
     "guard_drone": monsters_lab.guard_drone,
     "repair_drone": monsters_lab.repair_drone,
-    # "cindrel" is not built here any more: her look is the fox character, converted by
-    # tools/blender/fox_to_cindrel.py (the salamander builder above is kept for reference).
+    # "cindrel" is not built here any more: the starter fox is built by
+    # tools/blender/cindrel_hero.py (step 483; the salamander builder above is kept for reference).
     "pyrefang": pyrefang,
     "magmaul": magmaul,
     # Steps 319-325: regions 1 to 4 redrawn in monsters*.py. The builders above stay for what wraps them (Patient Nine, Sporewing...).

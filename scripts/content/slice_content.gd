@@ -24,7 +24,7 @@ static func cindrel() -> CreatureFormDef:
 	f.growth = StatBlock.make(14, 4, 3, 3, 2, 2, 2)
 	f.spells = [&"ember_bolt", &"minor_mend"]
 	f.color = Color(0.95, 0.45, 0.2)
-	f.blurb = "A small salamander whose back is plates of cooling magma."
+	f.blurb = "A plucky little fox with an ember for a heart and a flame on its tail."
 	f.archetype = "All-rounder"
 	f.playstyle = "Even stats and no weak spot. Its tree teaches the plain rules the later forms build on: Burn from embers, crits from claws, and spells that refill MP."
 	return f

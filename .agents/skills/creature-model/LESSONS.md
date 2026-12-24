@@ -43,8 +43,8 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   raise `pupil` (0.66) instead, so no white ring shows. The kit `lid` ball only works in a deep socket (else it pokes
   out of the skull as bumps). A fox ear is a stack of flattened, tilted blobs narrowing to a `tip`, coloured with
   offset `paint` slabs (back, tip, inside); a round `tip` cone reads as a horn. Judge both on the `face` close-up.
-- **Black marks must look like fur, not clean lines** (step 173). Cindrel's fox gets this from its hand-painted
-  texture (`fox_to_cindrel.py` keeps the painted coat as the `fox_fur` material; brush-stroke edges). A sculpted model
+- **Black marks must look like fur, not clean lines** (step 173). Cindrel's fox gets this from its painted
+  coat (`hero_kit.py` paints every mark's edge hair by hair, step 483). A sculpted model
   gets it from `kit.fur(shape, amp, period, comb, seed)` around a `paint` shape: the border breaks into pointed tufts
   combed along `comb` (towards the white). Sizes that read: face marks amp 0.035–0.04, period 0.022; gloves and boots
   amp 0.09, period 0.026–0.03; a tail tip amp 0.14. Small amps vanish on the body's coarser grid.
@@ -76,3 +76,9 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   slots. Rivets are six-sided `c.balls`. A thin glowing line is an `add` band at least 0.05 wide, not a `paint` of 0.02. A flared horn needs its own sculpt. Print each part's triangles before trimming.
 - **Wings that become something else** (step 445, Vesper): give each wing a second joint (`CreatureModel.wing_tips`, `Tip0`/`Tip1` in the rig) and cup the skin in its own space (a height field, `sail` in `monsters_knell.py`), with bands
   *across* the wing: shut (`"fold"`), they run round the body like a bell's. Keyed `"wing"` lifts and `"sweep"` throws the spread wings; a held wing stops beating. `peek` the filmstrip at full size: the sheet frames a 5.6 m boss by its game height.
+- **The starter fox's face** (step 483, `cindrel_hero.py`; three owner rounds). "Derpy" was: round eyes with white all round the iris, eyes
+  looking apart, a tiny muzzle, a gaping mouth. What fixed it: almond openings with the iris touching both lids, a brow ridge, a longer muzzle, a
+  closed smirk laid on the skin in 3D, and black under the eye cut to a thin liner (more reads as a raccoon). Eyes "too picture-like" = glossier and
+  smoother than the coat: paint them with the same brush strokes. Shut lids as one dark disc read as sunglasses; a lash line and a dim fur rim fix it.
+- **Skinned creatures** (step 483): a glb with a Skeleton3D goes through `ModelLibrary._dress_skinned` + `SkinRig`. Joints must match the builder's
+  `JOINTS`; import before running any script after adding a class, or the tool hangs. `FACE=1` builds the fox's head alone (about 1 min).

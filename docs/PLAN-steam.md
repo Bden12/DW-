@@ -88,11 +88,16 @@ expect the odd joke. Chinese, Japanese and Korean would need a written form of t
 and take @playevoshard, since both are first come, first served.
 
 ### The starter fox
+**Replaced in step 483 (23 Dec 2026, owner approved the look).** The new Cindrel is sculpted and painted from nothing by our own Blender
+scripts (`tools/blender/cindrel_hero.py`); no part of the old fox, no AI generator and no downloaded art went into it. **Still to do:** the trailer,
+the website and the screenshots still show the old fox. The old source files (`cindrel_fox_albedo.png`, `fox_to_cindrel.py`) are kept out of the
+Windows build but are still in this public repo, and older versions stay in its history. The rest of this section is why it was replaced.
+
 The game's own files don't say where the fox came from (`tools/blender/fox_to_cindrel.py` says "a separate project"). The working files on this PC do:
 
 1. A picture of an orange fox, with a **pollinations.ai** mark on it (an AI image site).
 2. **Tencent's Hunyuan3D-2** turned that picture into a 3D shape.
-3. Our scripts then rebuilt, painted and rigged it. It is now `art/creatures/cindrel.glb` and `cindrel_fox_albedo.png`.
+3. Our scripts then rebuilt, painted and rigged it. It was `art/creatures/cindrel.glb` and `cindrel_fox_albedo.png` until step 483.
 
 Why that matters:
 - **Hunyuan3D-2's licence leaves out the EU, the UK and South Korea.** It says you must not use, share or show what it makes there. Steam sells there.
@@ -140,7 +145,7 @@ trailer, the website and the screenshots, so those wait for the new model. The m
 
 | Item | Source | OK to sell? |
 |---|---|---|
-| **Starter fox** (model and coat) | pollinations.ai picture, then Hunyuan3D-2 | **No, not worldwide. Replace** |
+| **Starter fox** (model and coat) | Our own Blender scripts since step 483 (before: pollinations.ai picture, then Hunyuan3D-2) | Yes, once the trailer, website and screenshots show it too |
 | Name | Used by other games, and SHARDFALL is someone else's registered trademark for games | **No. Rename** |
 | Camp and title song | Made by the owner with Treblo (formerly Sonauto) | Looks fine: the [terms](https://sonauto.ai/tos) hand you their rights in what you make and allow selling it. They promise nothing about copyright. Keep a dated copy of the terms |
 | Recorded sounds | 13 packs, all listed as CC0 | Yes. Save each page as proof; credit is a courtesy |
@@ -206,8 +211,8 @@ Agents never sign, pay, accept terms, enter bank or ID details, or press publish
 |---|---|---|---|---|---|
 | S1 | **Done 23 Dec 2026: looks clear so far** (section 1). Check EvoShard: trademark registers, web addresses, social names | this plan | `research` | D1 | Clear or not clear, with sources |
 | S2 | Check creature, place, boss and mode names and looks against known games | `docs/gdd/`, `docs/art/` | `research` | none | A list: keep or change |
-| S3 | New starter: three looks to choose from, then stop for your OK | `build_creatures.py`, `docs/art/creatures/cindrel.md` | `creature-model` | D2 | Your pick |
-| S4 | Build it, swap it in, remove the fox files | `art/creatures/`, `rig.json`, `model_library.gd` | `creature-model`, `creature-animation` | S3 | Unit tests, hitbox audit 0, all coats and weapons rendered |
+| S3 | **Done 23 Dec 2026 (step 483).** New starter: three looks to choose from, then stop for your OK | `build_creatures.py`, `docs/art/creatures/cindrel.md` | `creature-model` | D2 | Your pick |
+| S4 | **Built and swapped in (step 483)**; old fox files still to remove, on your word | `art/creatures/`, `rig.json`, `model_library.gd` | `creature-model`, `creature-animation` | S3 | Unit tests, hitbox audit 0, all coats and weapons rendered |
 | S5 | Use the new name everywhere, set a fixed save folder, copy old saves across | `project.godot`, `title_ui.gd`, `save_service.gd`, `site/` | `verify-and-ship` | S1 | An old save opens under the new name |
 | S6 | Credits and licences page, true words on the title, font and sound proofs filed | `title_ui.gd`, new `docs/LICENSES.md` | `ui-feature`, `menu-fit` | S5 | Everything in section 3 is listed |
 
