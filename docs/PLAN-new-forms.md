@@ -27,12 +27,12 @@ Both are **Advanced** forms beside Pyrefang and Magmaul: Cindrel chooses one of 
 
 ## 3. Flarelock, the marksman
 A broad fox with chimneys of cooling slag on its shoulders and a tail like a powder keg: the owner's pick of three looks ("Cannoneer", step 503, [flarelock.md](art/creatures/flarelock.md)).
-The numbers below were written for a leaner body: row F1 decides whether its DEF goes up and its SPD down to match.
+The numbers below are the draft made sturdier for that body (owner, 24 Dec 2026): DEF 90 to 100, still under Pyrefang's, and SPD 90 to 80.
 
 | | Proposal |
 |---|---|
 | Archetype | Marksman |
-| Base HP / MP / STR / DEF / SPI / WIS / SPD | 185 / 85 / 110 / 90 / 65 / 90 / 90 (Pyrefang 200 / 80 / 95 / 105 / 65 / 70 / 105) |
+| Base HP / MP / STR / DEF / SPI / WIS / SPD | 185 / 85 / 110 / 100 / 65 / 90 / 80 (Pyrefang 200 / 80 / 95 / 105 / 65 / 70 / 105) |
 | Growth | 16 / 5 / 4 / 3 / 2 / 4 / 2 |
 | Resistances | Fire +200, Water -50 |
 | Group | "Gunner's arms": Handcannon, Rifle, Scattergun, Launcher, Lobber, Burner |
@@ -129,7 +129,7 @@ The six path notables and the minor traits are picked in row A1, after the owner
 
 With no rule using them, every hook must read as today (a unit test, as in step 241).
 **Already built (step 511, for the Longsight Board):** conditions `enemy_within` / `enemy_beyond`, `gun`, `shot_first`, `shot_full_hp`; trigger `shot_hit` (first hit of a shot; `every` counts them); effect `push`;
-modifier `aim_speed`; and `PlayerController.pay_hp` for HP costs (GDD 22 "Added in step 511"). Row F1 uses them. Still to build: the `aiming` condition, blast width, the target-tied damage stack and the crit window.
+modifier `aim_speed`; and `PlayerController.pay_hp` for HP costs (GDD 22 "Added in step 511"). **Row F1 (step 527) added the rest:** `aiming`, `aimed`, `aim_end`, `blast_width`, `focus`, `next_shot` and the `TECH_ANY` gate.
 
 ## 6. Places that name the forms by hand
 A new form is missed wherever a list is typed out. Prefer `SliceContent.FORM_IDS` over a longer list.
@@ -149,7 +149,7 @@ needs no code, only a test.
 | Row | Work | Skill | Check | After | Status |
 |---|---|---|---|---|---|
 | F0 | **Measure:** when a guns-only Cindrel reaches 300 tech against a blade player; Cast tech at Lv 15 for a caster; gun builds on today's two forms as the baseline | `balance-pass` | report only | - | gun gate **done** (section 3); the caster's waits for the staff (SP5), the baseline for F5 |
-| F1 | **Owner picks** Flarelock's notables and numbers, then the **engine pieces** of section 5 (not Ashveil's) | `item-economy` | unit + `--smoke` | F0 | open |
+| F1 | **Owner picks** Flarelock's notables and numbers, then the **engine pieces** of section 5 (not Ashveil's) | `item-economy` | unit + `--smoke` | F0 | **done** (step 527) |
 | F2 | **Content:** form data, gate, traits, tree, ascendancy, presets, the lists of section 6. Not offered at the shrine yet | `ui-feature` | unit | F1 | open |
 | F3 | **Model:** three looks for the owner, then the chosen one built, rigged and holding all 21 weapon families | `creature-model`, `creature-animation` | sheets, `hitbox_audit.gd` 0 flagged | - | **done** (step 503) |
 | F4 | **Open the branch:** in `evolutions()`, shrine page with three rows, its evolution film, Compendium, GDD 02 and 22, patch note | `ui-feature`, `menu-fit` | unit + `--late` | F2, F3, step 502 | open |

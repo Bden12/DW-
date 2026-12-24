@@ -29,7 +29,8 @@ const REACTION_BURST := &"reaction_burst"  ## step 285 (R1): a reaction's burst 
 const DOT_KILL := &"dot_kill"    ## step 507: damage over time you put on an enemy killed it (ctx: enemy, dots); never KILL, so on-kill pieces stay as they were
 const RUN := &"run"              ## step 507: Tuning.RUN_TRIGGER_SECS of unbroken running (no swing, aim, guard or stop), and again each time after
 const SHOT_HIT := &"shot_hit"    ## step 511: a gun shot's first unblocked hit (ctx as HIT): once per pull of the trigger, however many pellets or enemies
-const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST, DOT_KILL, RUN, SHOT_HIT]
+const AIM_END := &"aim_end"      ## step 527: you let go of Aim with a gun in hand (a lens does not count)
+const ALL := [AIM_END, HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST, DOT_KILL, RUN, SHOT_HIT]
 
 ## Step 241 (tree rework T1): MODIFIERS ride the same list. A rule with "mod" instead of "trigger" is a standing
 ## value, read by gameplay code at its own moment with `mod(key, ctx)`; `fire` never runs it, `clear_source` drops it:
@@ -57,6 +58,7 @@ const MOD_EMBER_TRAIL := &"ember_trail"   ## lock-style flag: v > 0 lays fire pa
 const MOD_BURST_RADIUS := &"burst_radius"  ## +metres on your reactions' bursts, hurt and drawn alike (step 507) · Reactions.burst_radius
 const MOD_REACT_CD := &"react_cd"         ## +share of the pause before an enemy you made react can react again, negative cuts it (step 507) · Reactions.react_cd
 const MOD_AIM_SPEED := &"aim_speed"        ## +share of your speed while aiming a gun (step 511) · move_mult
+const MOD_BLAST_WIDTH := &"blast_width"    ## +share of the radius of a gun's blasts, and of any nova marked "blast" (step 527) · PlayerController.blast_mult
 const MOD_CHARGE_COST := &"charge_cost"   ## share of max HP each charged blow or shot costs, once, hit or miss (step 511) · charge_attack
 const LOCK_NO_BARRIER := &"no_barrier"    ## keystone lock: you can never gain a barrier · gain_barrier
 const LOCK_NO_HOLD_GUARD := &"no_hold_guard"  ## keystone lock: a held guard blocks nothing (the parry still works) · receive
@@ -185,6 +187,7 @@ static func foe(ctx: Dictionary) -> Combatant:
 ## {"k": "gun"} · {"k": "shot_first"} (this shot's first round on this enemy) · {"k": "shot_full_hp"} (this enemy was at full
 ## health when the shot first reached it, so every pellet agrees). Any hit: {"k": "enemy_within"/"enemy_beyond", "v": metres}
 ## (you to its edge, along the ground).
+## Step 527: {"k": "aiming"} (you are aiming a gun right now) · {"k": "aimed"} (this shot was fired while aiming; false for everything else).
 func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 	var enemy: Combatant = BuildEvents.foe(ctx)
 	for c in conds:
@@ -250,6 +253,13 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 					return false
 			"gun":
 				if not ctx.has("shot"):
+					return false
+			"aiming":
+				var aq := _owner as PlayerController
+				if aq == null or not aq.is_aiming_gun():
+					return false
+			"aimed":
+				if not ctx.get("shot", {}).get("aimed", false):
 					return false
 			"shot_first", "shot_full_hp":
 				var seen: Dictionary = ctx.get("shot", {}).get("seen", {})
@@ -358,6 +368,13 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"next_hit":   # step 507: your next weapon blow within secs is +v and/or a sure crit, then it is used up ("name" shows on it)
 			if p != null:
 				p.ready_next_hit(String(e.get("name", "")), float(e.get("v", 0.0)), bool(e.get("crit", false)), float(e.get("secs", 3.0)))
+		"next_shot":   # step 527: the next pull of a gun's trigger within secs is a sure crit; then not again for cd s
+			if p != null:
+				p.ready_next_shot(float(e.get("secs", 1.0)), float(e.get("cd", 0.0)))
+		"focus":   # step 527: +v on your hits on this enemy, one step a shot, up to max steps; gone when you stop aiming or shoot another
+			var watched: Combatant = BuildEvents.foe(ctx)
+			if p != null and watched != null:
+				p.add_focus(watched, float(e.get("v", 0.06)), int(e.get("max", 5)))
 		"push":   # step 511: shoves the enemy v metres away from you (Elites less; Enemy.knock never moves a boss)
 			var pushed := BuildEvents.foe(ctx) as Enemy
 			if p != null and pushed != null and p.is_inside_tree():
@@ -394,7 +411,7 @@ static func nova(p: PlayerController, e: Dictionary, ctx: Dictionary) -> void:
 		struck = null
 	var at_self: bool = str(e.get("at", "self")) == "self" or struck == null
 	var origin: Vector3 = p.global_position if at_self else struck.global_position
-	var radius := float(e.get("radius", 4.0))
+	var radius := float(e.get("radius", 4.0)) * (p.blast_mult() if e.get("blast", false) else 1.0)
 	var mult := float(e.get("mult", 0.0))
 	var hit_dmg := float(ctx.get("result", {}).get("damage", 0))
 	var dmg := (hit_dmg if hit_dmg > 0.0 else p.stats.strength * Tuning.REACTION_STR_BASIS) * mult

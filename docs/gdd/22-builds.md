@@ -80,6 +80,10 @@ New armor perks are rules (`ArmorPerks.rules`), so `build_table.gd` prices them;
 on this enemy), `shot_full_hp` (the enemy was at full health when the shot reached it, so every pellet agrees), `enemy_within` / `enemy_beyond` (metres to its edge). Modifiers: `aim_speed`,
 `charge_cost` (a share of max HP per charged blow, paid once; `PlayerController.pay_hp`). Effect: `push`. A shot is the rounds of one pull; its after-effects (ricochets, bomblets, fire pulses,
 shrapnel) are not part of it.
+**Added in step 527** (Flarelock's pieces, `docs/PLAN-new-forms.md` row F1; nothing uses them yet). Trigger: `aim_end` (you let go of Aim with a gun). Conditions: `aiming` (you are aiming a gun now), `aimed` (this shot was
+fired while aiming, wherever you look when it lands); a lens is not a gun. Modifier: `blast_width` (a share of a gun's blast radius, ring on the ground included, and of any `nova` marked `"blast": true`). Effects: `focus` (+v on
+your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `next_shot` (the next pull of the trigger within `secs` is a sure crit for all its pellets, then not for `cd` seconds;
+the pause starts when it is fired, and rounds already in the air don't use it up). A gate can ask for tech in any one of several types (`EvolutionRequirement.Kind.TECH_ANY`).
 **"Charged" means that blow only (fixed in step 511).** Until then the mark stayed on after your first charged blow, so every piece that says "charged blows" worked on every blow.
 
 ### Statuses as currency
