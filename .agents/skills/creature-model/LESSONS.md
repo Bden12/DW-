@@ -85,3 +85,6 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
 - **A new form in Cindrel's quality** (step 503, Flarelock): copy `flarelock_takes.py` for posed looks (`hero_preview/forms.gd` renders them with a real gun), then
   `flarelock_hero.py` for the rigged one, about 3 min a build. `Part.scale` wears the same head smaller. Copy the printed grip offset into `_r_<id>`'s `hand(...)`,
   add the id to `ModelLibrary.PAINTED`. `FORM=<id>` puts any form on `weapon_sheet` and `anim_sheet moves`. Dark specks in a bake are NaN: look for a power of a negative number.
+- **Redrawing a form in Cindrel's quality** (step 505, Pyrefang and Magmaul): put what the forms share in `grown.py` and keep one `<id>_hero.py` each. Sharp patches of the wrong colour
+  on folded fur were texture islands lying over themselves: `hero_kit.unfold` cuts them, so look for overlap there before repainting. The rig stays, only the grips move (copy the printed offsets).
+  Rocks read as bricks until they are faceted `boulder`s. Replay `evolution_film.sh` too: it wears the same model.

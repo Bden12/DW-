@@ -19,6 +19,7 @@ static func for_form(id: StringName) -> PassiveTree:
 		&"cindrel": return _cindrel()
 		&"pyrefang": return _pyrefang()
 		&"magmaul": return _magmaul()
+		&"flarelock": return _flarelock()
 	return null
 
 
@@ -302,3 +303,57 @@ static func _magmaul() -> PassiveTree:
 				_t("Tight fist", S.DEF, 0.04), _t("Mass", S.HP, 0.05, "+2% blow damage", _m(B.MOD_HIT_DMG, 0.02))]},   # fist -> quake
 	]
 	return _web(&"magmaul", "Magmaul's mountain", hubs, keys, paths)
+
+
+# --- Flarelock: the battery (step 529). Where you stand and how you aim; blasts and Burn. Every hub works for all six guns. ---------
+
+static func _flarelock() -> PassiveTree:
+	var B := BuildEvents
+	var St := Enums.Status
+	var gun := {"k": "gun"}
+	var hubs := [
+		{"id": "sight", "name": "Sight",
+			"a": _n("Far Eye", "Your gun hits on enemies more than 8 m away deal 15% more.", _m(B.MOD_HIT_DMG, 0.15, [gun, {"k": "enemy_beyond", "v": 8.0}])),
+			"b": _n("Sure Footing", "You move 30% faster while aiming a gun.", _m(B.MOD_AIM_SPEED, 0.3))},
+		{"id": "powder", "name": "Powder",
+			"a": _n("Wide Bore", "Your blasts are 25% wider, Ember Load's too.", _m(B.MOD_BLAST_WIDTH, 0.25)),
+			"b": _n("Hot Barrel", "Your gun hits on Burning enemies deal 15% more.", _m(B.MOD_HIT_DMG, 0.15, [gun, {"k": "enemy_has", "status": St.BURN}]))},
+		{"id": "point", "name": "Point-blank",
+			"a": _n("Muzzle Flash", "Your gun hits on enemies within 5 m deal 20% more.", _m(B.MOD_HIT_DMG, 0.2, [gun, {"k": "enemy_within", "v": 5.0}])),
+			"b": _n("Backblast", "Your shots push enemies within 5 m back 1 m (Elites half as far, bosses never).",
+				_r(B.HIT, {"kind": "push", "v": 1.0}, 1.0, [gun, {"k": "shot_first"}, {"k": "unblocked"}, {"k": "enemy_within", "v": 5.0}]))},
+	]
+	var keys := [
+		_n("Long Watch", "Each aimed shot that hits the same enemy makes the next ones hit it 6% harder, up to 30%, until you stop aiming or hit another instead. Drawback: you take 18% more damage while aiming.",
+			[_r(B.HIT, {"kind": "focus", "v": 0.06, "max": 5}, 1.0, [{"k": "aimed"}, {"k": "unblocked"}]), _m(B.MOD_DMG_TAKEN, 0.18, [{"k": "aiming"}])], P.KEY),
+		_n("Powder Keg", "Enemies you kill with a gun burst in fire (4 m) for the damage of the shot. Drawback: -10% max HP.",
+			_r(B.KILL, {"kind": "nova", "at": "enemy", "radius": 4.0, "mult": 1.0, "status": St.BURN, "blast": true, "whole_shot": true}, 1.0, [gun]), P.KEY, {S.HP: -0.10}),
+		_n("Snap Shot", "Your first shot within 1 s of letting go of Aim is a sure crit, at most every 4 s. Drawback: aimed shots hit 15% weaker.",
+			[_r(B.AIM_END, {"kind": "next_shot", "secs": 1.0, "cd": 4.0}), _m(B.MOD_HIT_DMG, -0.15, [{"k": "aimed"}])], P.KEY),
+	]
+	var paths := [
+		{"toward": _n("Marked Target", "A third of your aimed shots Expose the first enemy they hit.", _r(B.SHOT_HIT, _st(St.EXPOSED), 0.33, [{"k": "aimed"}])),
+			"smalls": [_t("Level barrel", S.STR, 0.04, "+2% gun damage", _m(B.MOD_HIT_DMG, 0.02, [gun])),
+				_t("Slow breath", S.WIS, 0.04, "+2% crit chance", _m(B.MOD_CRIT_CHANCE, 0.02)),
+				_t("Range finder", S.STR, 0.03, "Exposed lasts 15% longer", _m(B.MOD_STATUS_SECS, 0.15, [], {"status": St.EXPOSED}))]},   # sight -> powder
+		{"toward": _n("Slow Fuse", "Your charged shots set enemies Burning.", _r(B.CHARGED, _st(St.BURN), 1.0, [gun])),
+			"smalls": [_t("Dry powder", S.STR, 0.04, "Burn hurts 10% more", _m(B.MOD_STATUS_DMG, 0.1, [], {"status": St.BURN})),
+				_t("Steady hammer", S.SPD, 0.03, "charges 3% faster", _m(B.MOD_CHARGE, 0.03)),
+				_t("Long match", S.STR, 0.04, "Burn lasts 10% longer", _m(B.MOD_STATUS_SECS, 0.1, [], {"status": St.BURN}))]},   # powder -> sight
+		{"toward": _n("Bank the Fire", "After a kill, your charges are 50% faster for 4 s.", _r(B.KILL, {"kind": "timed_mod", "mod": B.MOD_CHARGE, "v": 0.5, "secs": 4.0})),
+			"smalls": [_t("Packed wadding", S.STR, 0.04, "charges 3% faster", _m(B.MOD_CHARGE, 0.03)),
+				_t("Black smoke", S.HP, 0.04), _t("Hot breech", S.STR, 0.03, "+2% gun damage", _m(B.MOD_HIT_DMG, 0.02, [gun]))]},   # powder -> point
+		{"toward": _n("Chain Reaction", "A Burning enemy that dies passes its Burn to the nearest one, also when the Burn killed it.",
+				[_r(B.KILL, {"kind": "spread_status", "status": St.BURN, "radius": 6.0}, 1.0, [{"k": "enemy_has", "status": St.BURN}]),
+					_r(B.DOT_KILL, {"kind": "spread_status", "status": St.BURN, "radius": 6.0})]),
+			"smalls": [_t("Scatter sparks", S.STR, 0.04, "Burn lasts 10% longer", _m(B.MOD_STATUS_SECS, 0.1, [], {"status": St.BURN})),
+				_t("Loose shot", S.STR, 0.03, "+2% crit chance", _m(B.MOD_CRIT_CHANCE, 0.02)),
+				_t("Cinder wind", S.SPI, 0.04, "Burn hurts 10% more", _m(B.MOD_STATUS_DMG, 0.1, [], {"status": St.BURN}))]},   # point -> powder
+		{"toward": _n("Fall Back", "30% of the hits you take make you Hastened for 3 s.", _r(B.TAKEN, _buff(St.HASTENED, 3.0), 0.3)),
+			"smalls": [_t("Loose holster", S.SPD, 0.04), _t("Close quarters", S.STR, 0.03, "+2% gun damage", _m(B.MOD_HIT_DMG, 0.02, [gun])),
+				_t("Side step", S.SPD, 0.03, "move 5% faster while aiming", _m(B.MOD_AIM_SPEED, 0.05))]},   # point -> sight
+		{"toward": _n("Holdout", "You take 10% less damage from enemies within 5 m.", _m(B.MOD_DMG_TAKEN, -0.1, [{"k": "enemy_within", "v": 5.0}])),
+			"smalls": [_t("Braced stock", S.HP, 0.04, "move 5% faster while aiming", _m(B.MOD_AIM_SPEED, 0.05)),
+				_t("Slag collar", S.DEF, 0.04), _t("Firm stance", S.HP, 0.04, "crits +5% damage", _m(B.MOD_CRIT_DMG, 0.05))]},   # sight -> point
+	]
+	return _web(&"flarelock", "Flarelock's battery", hubs, keys, paths)

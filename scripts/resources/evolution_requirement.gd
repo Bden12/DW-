@@ -2,13 +2,15 @@ class_name EvolutionRequirement
 extends Resource
 ## One condition on an evolution (GDD 02). Checked against a PlayerProgress context.
 
-enum Kind { LEVEL, TECH, TECH_DOMINANT, STAT, QUEST, DUNGEON_TIME, DUNGEON_MODE, KILLS, ITEM, BEST_TECH }
+enum Kind { LEVEL, TECH, TECH_DOMINANT, STAT, QUEST, DUNGEON_TIME, DUNGEON_MODE, KILLS, ITEM, BEST_TECH, TECH_ANY }
 
 @export var kind: Kind = Kind.LEVEL
-## LEVEL / TECH / BEST_TECH / STAT / KILLS: minimum value. DUNGEON_TIME: max seconds.
+## LEVEL / TECH / TECH_ANY / BEST_TECH / STAT / KILLS: minimum value. DUNGEON_TIME: max seconds.
 @export var amount: float = 0.0
 ## TECH / TECH_DOMINANT: Enums.WeaponType.
 @export var weapon_type: Enums.WeaponType = Enums.WeaponType.SLASH
+## TECH_ANY (step 527): any one of these at `amount` is enough.
+@export var weapon_types: Array[Enums.WeaponType] = []
 ## STAT: Enums.Stat.
 @export var stat: Enums.Stat = Enums.Stat.STR
 ## DUNGEON_MODE: minimum Enums.Mode cleared.
@@ -31,6 +33,7 @@ func describe() -> String:
 	match kind:
 		Kind.LEVEL: return "Level %d" % amount
 		Kind.TECH: return "%s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon_type], amount]
+		Kind.TECH_ANY: return "%s tech %d" % [" or ".join(weapon_types.map(func(t): return Enums.WEAPON_TYPE_NAMES[t])), amount]
 		Kind.BEST_TECH: return "Tech %d in any weapon type" % amount
 		Kind.TECH_DOMINANT: return "%s is your highest tech" % Enums.WEAPON_TYPE_NAMES[weapon_type]
 		Kind.STAT: return "%s %d" % [Enums.Stat.keys()[stat], amount]

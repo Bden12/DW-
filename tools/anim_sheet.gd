@@ -381,7 +381,7 @@ static func move_clips(family: String) -> Array:
 
 
 static func clips(id: StringName) -> Array:
-	var top := 6.0 if id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"] else \
+	var top := 6.0 if id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"] else \
 		float(SliceContent.enemy_data(String(id).capitalize()).get("speed", 3.0))
 	return [
 		{"name": "walk", "speed": 1.2, "warm": 1.0, "step": 0.06},
@@ -400,7 +400,7 @@ static func clips(id: StringName) -> Array:
 
 ## [height, color, element] for a model id (as tools/model_sheet.gd).
 static func info(id: StringName) -> Array:
-	if id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
+	if id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]:
 		var f := SliceContent.form(id)
 		return [f.body_height, f.color, f.element]
 	var d: Dictionary = SliceContent.enemy_data(String(id).capitalize())

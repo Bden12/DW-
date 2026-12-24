@@ -52,6 +52,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
    destructive (use the `ui-feature` skill for the page).
 6. **The Compendium:** chips, relics, disks and modifiers have entries (`compendium_pages.gd`,
    `compendium_text.gd`); `test_compendium.gd` checks they're all there.
+   A late material, gear layer or endgame reward also needs its row in `compendium_endgame.gd` (`materials`, `road`, `activities`; GDD 16).
 7. **Tests:** cover the rule and its blocker, plus a save round-trip (`SaveService.to_dict` then `from_dict`) for
    any new field. Related suites: `test_items_economy`, `test_dismantle`, `test_shop_compare`, `test_challenge_relics`,
    `test_relic_swap`, `test_bag_sort`, `test_weapon_favourites`, `test_loot`.

@@ -50,15 +50,9 @@ func test_the_fur_takes_the_colour_and_nothing_else_does() -> void:
 		var f := SliceContent.form(id)
 		var plain := ModelLibrary.build(id, f.color, f.element)
 		var tide := ModelLibrary.build(id, f.color, f.element, c)
-		if id == &"cindrel":
-			check(not _fur(tide).is_empty(), "painted fur found")
-			check(_fur(tide).all(func(m): return m.albedo_color.is_equal_approx(c)), "washed")
-			check(_fur(plain).all(func(m): return m.albedo_color.is_equal_approx(Color.WHITE)), "the shared fur is untouched")
-		else:
-			var of := func(m: CreatureModel, slot: String): return m._mats.filter(func(x): return x.resource_name == slot)[0].albedo_color
-			check(of.call(tide, "main").is_equal_approx(c * f.color), "%s's hide" % id)
-			eq(of.call(tide, "accent"), of.call(plain, "accent"), "%s's markings stay" % id)
-			eq(of.call(tide, "eye"), of.call(plain, "eye"), "%s's eyes stay" % id)
+		check(not _fur(tide).is_empty(), "%s: painted fur found" % id)
+		check(_fur(tide).all(func(m): return m.albedo_color.is_equal_approx(c)), "%s: washed" % id)
+		check(_fur(plain).all(func(m): return m.albedo_color.is_equal_approx(Color.WHITE)), "%s: the shared fur is untouched" % id)
 		plain.free()
 		tide.free()
 

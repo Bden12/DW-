@@ -80,6 +80,10 @@ New armor perks are rules (`ArmorPerks.rules`), so `build_table.gd` prices them;
 on this enemy), `shot_full_hp` (the enemy was at full health when the shot reached it, so every pellet agrees), `enemy_within` / `enemy_beyond` (metres to its edge). Modifiers: `aim_speed`,
 `charge_cost` (a share of max HP per charged blow, paid once; `PlayerController.pay_hp`). Effect: `push`. A shot is the rounds of one pull; its after-effects (ricochets, bomblets, fire pulses,
 shrapnel) are not part of it.
+**Added in step 527** (Flarelock's pieces, `docs/PLAN-new-forms.md` row F1; nothing uses them yet). Trigger: `aim_end` (you let go of Aim with a gun). Conditions: `aiming` (you are aiming a gun now), `aimed` (this shot was
+fired while aiming, wherever you look when it lands); a lens is not a gun. Modifier: `blast_width` (a share of a gun's blast radius, ring on the ground included, and of any `nova` marked `"blast": true`). Effects: `focus` (+v on
+your hits on one enemy, one step a shot up to `max`; gone when you stop aiming or shoot only others) and `next_shot` (the next pull of the trigger within `secs` is a sure crit for all its pellets, then not for `cd` seconds;
+the pause starts when it is fired, and rounds already in the air don't use it up). A gate can ask for tech in any one of several types (`EvolutionRequirement.Kind.TECH_ANY`).
 **Guns fire `attack` (step 520, the owner's call).** One a pull of the trigger, hit or miss, charged or not. Until then only melee blows did, so the Handcannon's Quick Draw, the Rifle's Overwatch and Pyrefang's
 Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measured on a strong Hard-start Pyrefang that owns Apex Hunter: Handcannon +12%, Rifle +9%, Scattergun +10%, Launcher +14% damage.
 **"Charged" means that blow only (fixed in step 511).** Until then the mark stayed on after your first charged blow, so every piece that says "charged blows" worked on every blow.
@@ -178,6 +182,9 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
 - **Respec:** a respec stone on the ascendancy page empties that sub-tree and gives the points back; shards never change (the form tree's own stone refunds shards, as before). No single-node refund.
 - **Signature traits** (always on, earlier forms' too): Cindrel *Smouldering hide* (every 4th hit Burns), Pyrefang *Fang-fire* (crits add 2 s to a Burn already on the enemy: new effect `extend_status`), Magmaul *Slagbound will* (each stun builds a Fortified stack: new trigger `stun`, fired by **weapon** stuns only, not parries, reactions or bursts; `buff_self` takes `add_stack`).
 - **Minor traits** (`FormTraits`, save `minor_traits`: form -> id): 3 per evolved form, one picked at the shrine, permanent. Pyrefang: Keen nose, Cinder pelt, Hunter's rest. Magmaul: Slag plate, Tremor, Molten calm. Compendium > More > "Form traits and ascendancy".
+- **Flarelock** (step 529; not evolvable until plan row F4 of `docs/PLAN-new-forms.md`, which holds its full tables). Tree *Flarelock's battery*: hubs Sight, Powder and Point-blank, each useful to all six guns; keystones Long Watch,
+  Powder Keg, Snap Shot. Signature *Ember Load* (every 5th shot that lands bursts for half its damage and Burns). Minor traits: Last Cartridge, Soot Cloak, Marker Round. Ascendancy *Pyre Marshal*: aim, powder, nerve, capstone
+  Rolling barrage. "Every Nth shot" and bursts go by the shot (`shot_hit`, `nova` with `"whole_shot": true`), so a gun with many pellets is neither favoured nor cheated.
 - The trigger count is now 14 (`stun`).
 - **Radial map (step 255, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
@@ -211,7 +218,7 @@ new layout refunds every form-tree shard. Content, the radial page and balance a
 
 ### Form traits
 - Every form has **one signature trait** in the shared language (e.g. Pyrefang: crits extend Burn;
-  Magmaul: stuns build Fortify).
+  Magmaul: stuns build Fortify; Flarelock: every 5th shot bursts in fire).
 - **On evolving, pick 1 of 3 minor traits** for that form. The choice is permanent, like the branch.
 
 ### Spells
