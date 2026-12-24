@@ -341,8 +341,8 @@ def frame(d, up):
     return d, s, np.cross(s, d)
 
 
-def arm(h, name, S, E, W, D, palm, r=(0.06, 0.05, 0.046), fist=True, size=1.0, cuff=0.075, cufflen=0.09, tris=2100):
-    """One arm: shoulder, elbow, wrist, which way the hand points (D) and which way its palm looks."""
+def arm(h, name, S, E, W, D, palm, r=(0.06, 0.05, 0.046), fist=True, size=1.0, cuff=0.075, cufflen=0.09, tris=2100, shag=1.0):
+    """One arm: shoulder, elbow, wrist, which way the hand points (D) and which way its palm looks. shag: the cuff's locks, times this."""
     S, E, W = (np.array(q, float) for q in (S, E, W))
     d, side, up = frame(D, palm)     # up = the palm's own direction
     fore = unit(W - E)
@@ -356,7 +356,7 @@ def arm(h, name, S, E, W, D, palm, r=(0.06, 0.05, 0.046), fist=True, size=1.0, c
     for i in range(8):
         g = 2 * math.pi * (i + 0.25 * (i % 2)) / 8
         o = s1 * math.cos(g) + s2 * math.sin(g)
-        edge.append(lock(c0 + o * cuff * 0.62 + fore * 0.03, c0 + o * cuff * (1.22 + 0.1 * (i % 3)) - fore * (0.06 + 0.022 * (i % 2)), 0.03, o * 0.012))
+        edge.append(lock(c0 + o * cuff * 0.62 + fore * 0.03 * shag, c0 + o * cuff * (1.22 + 0.1 * (i % 3)) - fore * (0.06 + 0.022 * (i % 2)) * shag, 0.03 * shag, o * 0.012 * shag))
         sc.add(edge[-1], k=0.01)
     z = size
     pal = W + d * 0.045 * z

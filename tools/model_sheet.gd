@@ -86,7 +86,7 @@ func _initialize() -> void:
 
 ## [height, color, element] for a model id, from the slice content.
 static func info(id: StringName) -> Array:
-	if id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]:
+	if id in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]:
 		var f := SliceContent.form(id)
 		return [f.body_height, f.color, f.element]
 	if ModelLibrary.NPC_IDS.has(id):

@@ -289,6 +289,61 @@ def mesh_part(part):
     return v, f, n
 
 
+def unfold(F, uv):
+    """Texture islands that fold over themselves would show each other's paint: cut them so that no two triangles share a
+    place. F (n, 3) vertex indices, uv (n, 3, 2) per corner. Returns the uv with every cut piece moved off its island."""
+    edges = {}
+    near = [[] for _ in F]
+    for t in range(len(F)):
+        for k in range(3):
+            i, j = k, (k + 1) % 3
+            if F[t][i] > F[t][j]:
+                i, j = j, i
+            edges.setdefault((F[t][i], F[t][j]), []).append((t, uv[t, i], uv[t, j]))
+    for sides in edges.values():
+        for a in range(len(sides)):
+            for b in range(a):
+                if np.abs(sides[a][1] - sides[b][1]).max() < 1e-6 and np.abs(sides[a][2] - sides[b][2]).max() < 1e-6:
+                    near[sides[a][0]].append(sides[b][0])
+                    near[sides[b][0]].append(sides[a][0])
+    mid = uv.mean(axis=1, keepdims=True)
+    q = (uv - mid) * 0.97 + mid            # a little smaller, so neighbours do not count
+    e = np.roll(q, -1, axis=1) - q
+    axes = np.stack([-e[..., 1], e[..., 0]], axis=-1)
+    lo, hi = q.min(axis=1), q.max(axis=1)
+    area = np.abs(e[:, 0, 0] * e[:, 1, 1] - e[:, 0, 1] * e[:, 1, 0])
+
+    def clash(t, on):
+        c = on[((lo[on] < hi[t]) & (hi[on] > lo[t])).all(axis=1)]
+        if not len(c):
+            return False
+        apart = np.zeros(len(c), bool)
+        for k in range(3):
+            m, o = q[t] @ axes[t, k], q[c] @ axes[t, k]
+            apart |= (o.min(axis=1) >= m.max()) | (o.max(axis=1) <= m.min())
+            m, o = axes[c, k] @ q[t].T, np.einsum("nij,nj->ni", q[c], axes[c, k])
+            apart |= (o.min(axis=1) >= m.max(axis=1)) | (o.max(axis=1) <= m.min(axis=1))
+        return not apart.all()
+    piece = np.full(len(F), -1)
+    n = 0
+    for seed in np.argsort(-area):
+        if piece[seed] >= 0:
+            continue
+        on, k = np.empty(len(F), int), 1
+        on[0], piece[seed] = seed, n
+        at = 0
+        while at < k:
+            for t in near[on[at]]:
+                if piece[t] < 0 and not clash(t, on[:k]):
+                    piece[t], on[k] = n, t
+                    k += 1
+            at += 1
+        n += 1
+    side = math.ceil(math.sqrt(n))
+    print(f"  {n} texture pieces, none folded over itself", flush=True)
+    return uv + np.stack([piece % side, piece // side], axis=1)[:, None, :] * 1.5
+
+
 class Hero:
     def __init__(self):
         self.parts = []
@@ -384,6 +439,7 @@ class Hero:
         uv = np.empty(len(lay) * 2)
         lay.foreach_get("uv", uv)
         uv = uv.reshape(-1, 3, 2)
+        uv = unfold(np.array([list(q.vertices) for q in ob.data.polygons]), uv)
         # more texels where people look: scale each part's islands, then pack again
         uv *= np.array([p.texel for p in self.parts])[own][:, None, None]
         lay.foreach_set("uv", uv.ravel())

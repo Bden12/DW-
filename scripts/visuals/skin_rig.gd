@@ -2,7 +2,8 @@ class_name SkinRig
 extends RefCounted
 ## A creature drawn as skinned meshes (Cindrel, step 483): CreatureModel moves the same joints as on any creature, and the
 ## skeleton's bones, named after them, copy each joint, so shoulders, hips and tail bend instead of parting.
-## Adds what only a skinned face has: blinking (the lids' "blink" shape) and ears that trail the head and flatten in a fight.
+## Adds what only a skinned face has: blinking (the lids' "blink" shape), ears that trail the head and flatten in a fight, and a
+## mane ("Mane" bone, Ashveil) that streams behind.
 
 const BLINK := 0.13                  # s: one blink, shut and open
 const BLINK_EVERY := Vector2(1.8, 5.0)
@@ -11,6 +12,7 @@ const EARS_BACK := ["hit", "die", "guard", "windup"]
 var skeleton: Skeleton3D
 var _bones: Array = []               # [bone index, joint]
 var _ears: Array = []                # [bone index, side, CreatureModel.Spring pitch, Spring roll]
+var _mane: Array = []                # [bone index, CreatureModel.Spring pitch, Spring yaw]
 var _lids: Array = []                # [MeshInstance3D, blend shape index]
 var _rng := RandomNumberGenerator.new()
 var _wait := 1.0
@@ -35,6 +37,8 @@ static func fit(model: CreatureModel, art: Node, joints: Dictionary) -> SkinRig:
 			r._bones.append([b, joints[n]])
 		elif n.begins_with("Ear"):
 			r._ears.append([b, 1.0 if n == "Ear0" else -1.0, CreatureModel.Spring.new(), CreatureModel.Spring.new()])
+		elif n == "Mane":
+			r._mane.append([b, CreatureModel.Spring.new(), CreatureModel.Spring.new()])
 	for mi: MeshInstance3D in r.skeleton.find_children("*", "MeshInstance3D", true, false):
 		var k := mi.find_blend_shape_by_name("blink")
 		if k >= 0:
@@ -62,6 +66,11 @@ func follow(model: CreatureModel, dt: float) -> void:
 		var pitch: float = e[2].step(back + 0.22 * model.pace() - head.x * 0.5, 160.0, 11.0, dt)
 		var roll: float = e[3].step(side * back * 0.35 + head.y * 0.3, 160.0, 11.0, dt)
 		skeleton.set_bone_pose_rotation(e[0], Quaternion.from_euler(Vector3(pitch, 0.0, -roll)))
+	for e in _mane:      # lifted by the wind of a run, thrown up by a blow, a beat behind the hips and the head
+		var hips := (model.head.get_parent() as Node3D).rotation
+		var lift: float = e[1].step(-0.20 * model.pace() - back * 0.4 - hips.x * 0.5 - head.x * 0.3, 90.0, 7.0, dt)
+		var yaw: float = e[2].step(head.y * 0.4 - hips.y * 0.5, 90.0, 7.0, dt)
+		skeleton.set_bone_pose_rotation(e[0], Quaternion.from_euler(Vector3(clampf(lift, -0.5, 0.35), clampf(yaw, -0.5, 0.5), 0.0)))
 	_wait -= dt
 	if _wait <= 0.0:
 		_shut = BLINK

@@ -8,7 +8,7 @@ func _node_ids(t: PassiveTree) -> Array:
 
 
 func test_every_preset_names_real_nodes() -> void:
-	eq(BuildPresets.all_ids().size(), 24, "eight builds for each of three forms")
+	eq(BuildPresets.all_ids().size(), 32, "eight builds for each of four forms")
 	for id in BuildPresets.all_ids():
 		var d := BuildPresets.data(id)
 		var f := BuildPresets.form_of(id)

@@ -26,6 +26,8 @@ static func signature(form: StringName) -> Dictionary:
 			_r(B.CRIT, {"kind": "extend_status", "status": St.BURN, "secs": 2.0}))
 		&"magmaul": return _t("slag_will", "Slagbound will", "Each stun you land builds a stack of Fortified (5 s).",
 			_r(B.STUN, {"kind": "buff_self", "status": St.FORTIFIED, "secs": 5.0, "add_stack": true}))
+		&"flarelock": return _t("ember_load", "Ember Load", "Every 5th shot that lands bursts in fire, for half its damage, and sets what it reaches Burning.",
+			_r(B.SHOT_HIT, {"kind": "nova", "at": "enemy", "radius": 3.0, "mult": 0.5, "status": St.BURN, "blast": true, "whole_shot": true}, 1.0, [], 5))
 	return {}
 
 
@@ -45,6 +47,12 @@ static func minors(form: StringName) -> Array:
 			_t("tremor", "Tremor", "Charged blows Weaken the enemy.", _r(B.CHARGED, {"kind": "apply_status", "status": St.WEAKEN})),
 			_t("molten_calm", "Molten calm", "Below 40% HP, kills heal 8% of max HP.",
 				_r(B.KILL, {"kind": "heal", "v": 0.08}, 1.0, [{"k": "hp_below", "v": 0.4}])),
+		]
+		&"flarelock": return [
+			_t("last_cartridge", "Last Cartridge", "A kill fully charges your next shot (within 6 s).",
+				_r(B.KILL, {"kind": "timed_mod", "mod": B.MOD_CHARGE_READY, "v": 1.0, "secs": 6.0})),
+			_t("soot_cloak", "Soot Cloak", "A fifth of the hits you take raise a barrier worth 4% of max HP.", _r(B.TAKEN, {"kind": "barrier", "v": 0.04}, 0.2)),
+			_t("marker_round", "Marker Round", "A quarter of your crits apply Exposed.", _r(B.CRIT, {"kind": "apply_status", "status": St.EXPOSED}, 0.25)),
 		]
 	return []
 

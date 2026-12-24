@@ -15,6 +15,7 @@ Each sheet embeds the current stand-in render from `../sheets/`. The panels run 
 | Cindrel | player rookie | Fire | [cindrel.md](cindrel.md) |
 | Pyrefang | player, Slash evolution | Fire | [pyrefang.md](pyrefang.md) |
 | Magmaul | player, Blunt evolution | Fire | [magmaul.md](magmaul.md) |
+| Ashveil | player, Cast evolution | Fire | [ashveil.md](ashveil.md) |
 | Flarelock | player, gun evolution (not playable yet) | Fire | [flarelock.md](flarelock.md) |
 | Gristlehop | skirmisher | Neutral | [gristlehop.md](gristlehop.md) |
 | Mirebulb | caster | Water | [mirebulb.md](mirebulb.md) |
