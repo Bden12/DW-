@@ -119,7 +119,7 @@ static func art_path(id: StringName) -> String:
 
 
 ## Forms whose fur is a painted texture on a skinned mesh (SkinRig).
-const PAINTED: Array[StringName] = [&"cindrel", &"flarelock"]
+const PAINTED: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"flarelock"]
 
 
 ## The joints CreatureModel animates, by name: Hips, Head, Arm0.., Leg0.., Wing0.., Tail0...
@@ -843,7 +843,7 @@ func _r_pyrefang() -> void:
 		part(p, "cyl", Vector3(0.15, 0.08, 0.15), Vector3(0, -0.56, -0.08), dark, Vector3(20, 0, 0))     # wrist wrap
 		for k in 3:
 			part(p, "tip", Vector3(0.045, 0.15, 0.045), Vector3(-0.045 + 0.045 * k, -0.72, -0.12), claw, Vector3(160, 0, 0))
-		hand(p, Vector3(0, -0.68, -0.1), s))
+		hand(p, Vector3(0.001 * s, -0.658, -0.066), s))   # where pyrefang_hero.py says the fist grips
 	var hd := pivot(h, Vector3(0, 0.86, -0.14), "Head")
 	model.head = hd
 	part(hd, "ball", Vector3(0.38, 0.34, 0.4), Vector3(0, 0.08, 0), main)
@@ -909,10 +909,12 @@ func _r_magmaul() -> void:
 		for k in 3:
 			part(p, "ball", Vector3(0.2, 0.2, 0.2), Vector3((k - 1) * 0.17, -0.98, -0.34), accent)
 		part(p, "box", Vector3(0.42, 0.06, 0.06), Vector3(0, -0.9, -0.34), glow)
-		hand(p, Vector3(0, -1.0, -0.1), s))
+		hand(p, Vector3(-0.001 * s, -0.958, -0.074), s))   # where magmaul_hero.py says the fist grips
 	var t0 := pivot(h, Vector3(0, 0.1, 0.38))
 	part(t0, "tip", Vector3(0.32, 0.52, 0.32), Vector3(0, 0, 0.2), accent, Vector3(75, 0, 0))
-	model.tail.assign([t0])
+	var t1 := pivot(t0, Vector3(0, -0.1, 0.36))
+	var t2 := pivot(t1, Vector3(0, 0.1, 0.31))
+	model.tail.assign([t0, t1, t2])
 
 
 ## Brood Frog (step 289) — the Matriarch's brood: a small Gloomtoad, shrunk to a froglet.
