@@ -125,7 +125,8 @@ The six path notables and the minor traits are picked in row A1, after the owner
 | Later, for Ashveil: MP conditions, reaction damage, HP for MP, a reaction that keeps the Burn | Omen and Well hubs, its keystones |
 
 With no rule using them, every hook must read as today (a unit test, as in step 241).
-The Longsight Board ([PLAN-armor-builds.md](PLAN-armor-builds.md), row CB4) needs the distance, once-per-shot, push and aim-speed pieces too: whichever row starts first builds them.
+**Already built (step 511, for the Longsight Board):** conditions `enemy_within` / `enemy_beyond`, `gun`, `shot_first`, `shot_full_hp`; trigger `shot_hit` (first hit of a shot; `every` counts them); effect `push`;
+modifier `aim_speed`; and `PlayerController.pay_hp` for HP costs (GDD 22 "Added in step 511"). Row F1 uses them. Still to build: the `aiming` condition, blast width, the target-tied damage stack and the crit window.
 
 ## 6. Places that name the forms by hand
 A new form is missed wherever a list is typed out. Prefer `SliceContent.FORM_IDS` over a longer list.

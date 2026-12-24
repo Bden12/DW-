@@ -172,11 +172,13 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 | Gloam Shroud (step 510) | Core | +25 HP, +6 DEF, +12 SPI, +60 Dark res | Damage over time |
 | Catalyst Board (step 510) | Board | +6 SPI, +4 WIS, **statuses you apply last 10% longer** (10 to 16%) | Reactions |
 | Siege Board (step 510) | Board | +6 STR, +3 DEF, **charging 8% faster** (8 to 18%) | Charged blows |
+| Longsight Board (step 511) | Board | +5 STR, +3 SPD, **moving while aiming a gun +20%** (every grade) | Guns |
+| Bloodrust Cage (step 511) | Core | +16 STR, +4 DEF, no resistance, no gear spell | Low HP, charged blows |
 
 - **Where the later families come from (step 510, `ArmorPool`).** Everything after the first six opens with the first Spire Leviathan clear, as relic slot 2 does: drops, the Armory,
   goal chests, Fault caches and the Curio Trader. From then on a region's armor drops lean 3 to 1 to its own two (`RegionDef.armor`): Saltmere Siege and Scout, Gloamfen Gloam Shroud and
-  Catalyst, Aetherworks Storm Harness (and Longsight), Skyreach Sage (and Bloodrust). Past 24 rows the Armory asks for cores or boards first. The Curio Trader is about armor as often as before.
-- **Planned:** two more families, Longsight Board and Bloodrust Cage: [PLAN-armor-builds.md](../PLAN-armor-builds.md).
+  Catalyst, Aetherworks Storm Harness and Longsight, Skyreach Bloodrust and Sage. Past 24 rows the Armory asks for cores or boards first. The Curio Trader is about armor as often as before.
+- All 12 families are built (steps 507 to 511); the numbers get their balance pass in row CB6 of [PLAN-armor-builds.md](../PLAN-armor-builds.md).
 - **Armor archetypes (step 128).** Picking a core is a trade, not a straight upgrade: at the same grade Bark takes about 15-25% less from blows than Tide, and Tide about as much less from specials than Bark (measured against a form's own DEF/SPI at the level that grade is worn). A family's bonus affixes lean to it: a stat affix rolls one of its lean stats half the time (`SliceContent.ARMOR_LEAN`: Bark HP/DEF, Tide MP/SPI, Cinder STR, Scout SPD, Sage MP/WIS, Bulwark HP/DEF) and a resistance affix its own element half the time (`Tuning.AFFIX_FAMILY_LEAN`), so rare pieces sharpen the archetype instead of blurring it.
 - **Granted spells (step 155, row B8).** Armor can carry one utility spell (`GearItem.spell`, `SpellGrants`); it is granted while worn, shown on the item page ("Grants spell") and in the Spells picker, saved by id (unknown or wrong-family ids load as none, old saves have none). Shops never sell them.
 - **Armor perks (step 129).** Every armor piece that **drops** rolls one perk from its family's list (`ArmorPerks.POOLS`, numbers in `Tuning.PERK`); shop armor has none, so drops are worth chasing. Core and board perks both work. The perk shows after the item's name ("Bark Plate Beta · Thornbark"), on its page and in the Compendium (Armor perks). Saved by id on the item (`perk`); an unknown id loads as none, and a dropped piece from a save made before perks rolls one once on load (bought pieces stay plain).
@@ -193,6 +195,8 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 | Gloam Shroud | **Festering** (your Poison and Bleed last 40% longer) · **Contagion** (a Poisoned enemy that dies, also of the Poison, passes it to the nearest one within 6 m at full strength) · **Harvest** (a finisher deals the Poison left at once) · Insulated (step 510) |
 | Catalyst Board | **Volatile** (reaction bursts reach 6 m, not 4) · **Chain Lab** (an enemy you made react can again after 2 s, not 3) · **Residue** (a reaction: the next blow within 4 s +40%) (step 510) |
 | Siege Board | **Braced** (−25% damage taken while charging) · **Breaker** (charged blows +25% on bosses and mini-bosses, so gauges fill faster) · **Aftershock** (a charged kill: a charge started within 4 s is full at once) (step 510) |
+| Longsight Board | **Steady Hand** (a shot at a full-health enemy +40%, all its pellets) · **Point Blank** (a shot within 5 m pushes the enemy back 1 m, once a shot; Elites half, bosses never) · **Spotter** (15% a shot to Expose the first enemy it hits, from beyond 8 m). Guns only (step 511) |
+| Bloodrust Cage | **Red Line** (under 40% HP: weapons and spells +25%) · **Blood Price** (each charged blow or shot costs 5% of max HP, hit or miss, never your last, and hits 35% harder) · **Cornered** (a kill under 40% HP: a ward of 10% of max HP) · Insulated (step 511) |
 
   Steps 129-130 built the first ones. Steadfast (an early idea) was dropped: there is no player knockdown to resist; Rooted covers shoves and jolts. Ember Trail uses its own ember spots, not `FieldEffect` (enemy fields only, with red danger rims).
 - **Armor level gates:** Beta needs Lv 8, Gamma Lv 18 (then 30, 45, 60, 75).
