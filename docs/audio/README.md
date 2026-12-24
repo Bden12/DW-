@@ -292,6 +292,8 @@ with synthesis for weight, air and magic.
 - **Gloamfen** (`foley.SWAMP`, step 493; not yet judged by ear). A big frog's voice sits at 200-400 Hz with a second band at 1-2 kHz, pulsed
   ([bullfrog calls](https://pmc.ncbi.nlm.nih.gov/articles/PMC1249523)), so the croak is a pulsed voice through those two bands, not a low buzz. A bubble in thick
   mud rings at one clear pitch when its skin snaps ([arXiv 0807.0094](https://arxiv.org/pdf/0807.0094)): `plop`. The rest is wet cloth, splatter, splitting wood and slowed bow draws.
+- **Machines, wards, rifts, sand, vaults** (`foley.MACHINES`, step 494; not yet judged by ear). Built on `foley.kit`, the shared layers. A warning
+  (`sentry_lock`, `prism_charge`, `laser_charge`) climbs for exactly as long as its danger takes to come. The robot toad is the swamp toad with current in it.
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.

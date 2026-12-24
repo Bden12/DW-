@@ -50,7 +50,14 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"toad_croak", "toad_flop", "toad_tongue", "leech_chitter", "leech_latch", "leech_drain", "leech_shake",
 	"egg_pulse", "egg_smash", "egg_hatch", "bog_drum", "spore_pod", "spore_drop", "mud_surge", "mud_surface",
 	"stalk_creep", "stalk_burst", "root_burst", "bulb_swell", "bulb_burst", "rot_burst", "sac_pop", "roots_creak",
-	"roots_snap", "stump_creak", "poison_spit", "toxic_bubble", "rot_tell", "rot_lash", "heart_open", "heart_rise"]
+	"roots_snap", "stump_creak", "poison_spit", "toxic_bubble", "rot_tell", "rot_lash", "heart_open", "heart_rise",
+	# Step 494: robots, wards, rifts, sand and falling stone.
+	"volt_croak", "volt_flop", "splice_drain", "conduit_hum", "conduit_burst", "cable_snap", "overseer_order",
+	"overseer_focus", "sentry_ping", "sentry_lock", "sentry_shot", "ward_block", "ward_shatter", "mend_pulse",
+	"laser_charge", "run_klaxon", "purge_hum", "power_down", "prism_charge", "prism_beam", "rift_hum", "rift_tick",
+	"rift_close", "siege_offer", "cache_grow", "plinth_build", "plinth_upgrade", "plinth_sell", "sand_pour",
+	"sand_heartbeat", "sand_drag", "sand_ripple", "vault_rock_warn", "vault_rock_fall", "vault_rumble",
+	"vault_seal"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:
