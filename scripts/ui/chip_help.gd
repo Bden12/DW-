@@ -28,7 +28,7 @@ static func effect_line(c: ChipDef) -> String:
 
 ## Step 515: a special socket and what is in it, its boost already counted: "Surge Socket: Power Chip Delta: +24% weapon damage".
 static func socket_line(g: GearItem, slot: int) -> String:
-	var id: StringName = g.socket_mods[slot]
+	var id: StringName = g.socket_mod(slot)
 	var c := g.worn_chip(slot)
 	if c == null:
 		return "%s, empty: %s" % [SocketMods.display_name(id), SocketMods.describe(id)]

@@ -1099,7 +1099,7 @@ static func _chip_slot_page(menu: MenuScreen, player: PlayerController, g: GearI
 	var out: Array = []
 	for i in g.chip_slots:
 		var c := g.worn_chip(i)
-		var mod: StringName = g.socket_mods[i]
+		var mod: StringName = g.socket_mod(i)
 		out.append({"text": c.display_name() if c else "(empty)", "tag": "SLOT %d" % (i + 1) + ("" if mod == &"" else "  ·  " + String(Tuning.SOCKET_MODS[mod].name).to_upper()), "icon": "chip",
 			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.socket_note(mod, c) + (ChipHelp.tooltip(c) if c else "Empty slot."),
 			"action": func(): menu.push("Slot %d of %s" % [i + 1, g.display_name()],
@@ -1126,7 +1126,7 @@ static func remove_all_chips(player: PlayerController, g: GearItem) -> int:
 static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearItem, slot: int) -> Array:
 	var inv := player.progress.inventory
 	var out: Array = []
-	var mod: StringName = g.socket_mods[slot]   # step 515: each chip is shown as it would work in this socket
+	var mod: StringName = g.socket_mod(slot)   # step 515: each chip is shown as it would work in this socket
 	if g.chips[slot]:
 		out.append({"text": "Take out %s" % g.chips[slot].display_name(), "icon": "back", "desc": "%s%s\nBack into the bag, free." % [ChipHelp.socket_note(mod, g.chips[slot]), ChipHelp.effect_line(g.worn_chip(slot))],
 			"action": func():

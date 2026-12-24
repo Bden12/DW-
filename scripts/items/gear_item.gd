@@ -103,7 +103,12 @@ func set_chip_slots(n: int) -> void:
 ## The chip in a slot as it really works there, its socket's modifier counted (null = empty). Every sum, rule and text
 ## about worn chips reads this; `chips` holds the plain ones, which go back to the bag and into saves.
 func worn_chip(slot: int) -> ChipDef:
-	return SocketMods.worn(socket_mods[slot], chips[slot])
+	return SocketMods.worn(socket_mod(slot), chips[slot])
+
+
+## A slot's modifier ("" = plain).
+func socket_mod(slot: int) -> StringName:
+	return socket_mods[slot] if slot < socket_mods.size() else &""
 
 
 # --- Numbers ----------------------------------------------------------------------
@@ -393,7 +398,7 @@ func sections(tech: float = -1.0) -> Array:
 		var used := chip_count()
 		var bare := 0
 		for i in chip_slots:
-			if socket_mods[i] != &"":
+			if socket_mod(i) != &"":
 				fitted.append(ChipHelp.socket_line(self, i))
 			elif chips[i]:
 				fitted.append(ChipHelp.effect_line(chips[i]))
