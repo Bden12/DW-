@@ -14,7 +14,8 @@ static func make(rng: RandomNumberGenerator, drop: Dictionary, mode: Enums.Mode,
 		lean: Enums.Element = Enums.Element.NEUTRAL, lab: bool = false, armor: Dictionary = {}) -> Dictionary:
 	match _pick_kind(rng):
 		"weapon":
-			var fam: String = SliceContent.FAMILIES[rng.randi() % SliceContent.FAMILIES.size()]
+			var fams := SliceContent.families()
+			var fam: String = fams[rng.randi() % fams.size()]
 			return _gear(rng, GearItem.of_weapon(SliceContent.weapon(fam, drop.grade)), drop, lean, mode)
 		"armor":
 			var fam := ArmorPool.pick(rng, armor)

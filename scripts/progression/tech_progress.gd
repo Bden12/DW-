@@ -68,17 +68,18 @@ func best_tech() -> float:
 
 
 ## Catch-up (GDD 04): x CATCHUP_TECH_MULT while this type is below CATCHUP_FRACTION of your best
-## type's tech. The best type itself, and Cast, get 1.0.
-func catchup_mult(type: Enums.WeaponType) -> float:
-	if type == Enums.WeaponType.CAST:
+## type's tech. The best type itself gets 1.0, and so do spells: Cast only gets it for a casting weapon's blows (`blow`, step 517).
+func catchup_mult(type: Enums.WeaponType, blow: bool = false) -> float:
+	if type == Enums.WeaponType.CAST and not blow:
 		return 1.0
 	return Tuning.CATCHUP_TECH_MULT if values[type] < best_tech() * Tuning.CATCHUP_FRACTION else 1.0
 
 
 ## Steps 373, 487: hits on enemies over a TECH_LATE_BANDS level give more while this weapon type is under TECH_LATE_BELOW.
-func late_mult(type: Enums.WeaponType, enemy_level: int) -> float:
+## Spells don't (see catchup_mult).
+func late_mult(type: Enums.WeaponType, enemy_level: int, blow: bool = false) -> float:
 	var mult := 1.0
-	if type == Enums.WeaponType.CAST or values[type] >= Tuning.TECH_LATE_BELOW:
+	if (type == Enums.WeaponType.CAST and not blow) or values[type] >= Tuning.TECH_LATE_BELOW:
 		return mult
 	for band in Tuning.TECH_LATE_BANDS:
 		if enemy_level > band[0]:
@@ -92,11 +93,11 @@ static func mode_mult(mode: Enums.Mode) -> float:
 
 
 ## Registers one hit with a weapon type. Returns the tech gained. `late_cap` holds the TECH_LATE_BANDS bonus down (Bell Shards).
-## `speed` is the weapon's speed_factor; Cast and Bell Shards leave it at 1.0.
+## `speed` is the weapon's speed_factor; spells and Bell Shards leave it at 1.0. `blow`: a weapon's hit, not a spell (it only matters for Cast).
 func add_hit(type: Enums.WeaponType, is_specialty: bool, player_level: int, enemy_level: int, blocked: bool = false,
-		mode: Enums.Mode = Enums.Mode.NORMAL, late_cap: float = INF, speed: float = 1.0) -> float:
+		mode: Enums.Mode = Enums.Mode.NORMAL, late_cap: float = INF, speed: float = 1.0, blow: bool = false) -> float:
 	var before: float = values[type]
-	var gain := gain_per_hit(is_specialty, player_level, enemy_level, blocked, before) * catchup_mult(type) * minf(late_mult(type, enemy_level), late_cap) * mode_mult(mode) * speed
+	var gain := gain_per_hit(is_specialty, player_level, enemy_level, blocked, before) * catchup_mult(type, blow) * minf(late_mult(type, enemy_level, blow), late_cap) * mode_mult(mode) * speed
 	values[type] = minf(before + gain, Tuning.TECH_CAP)
 	return values[type] - before
 
