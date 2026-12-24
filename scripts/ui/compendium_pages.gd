@@ -325,7 +325,7 @@ static func _weapon_build(c: Dictionary, f: String, w: WeaponDef) -> String:
 		for tier in Tuning.PRIME_EFFECT_LEVELS.size():
 			pr.append(["+%d" % Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(w.type, tier, 0), PrimeEffects.text(w.type, tier, 1)])
 		b += B.table(["Prime level", "Choice A", "Choice B"], pr)
-	var rel: Array = SliceContent.relics().filter(func(r): return r.slot != 2 and r.works_with(w.type))
+	var rel: Array = SliceContent.known_relics().filter(func(r): return r.slot != 2 and r.works_with(w.type))
 	if not rel.is_empty():
 		b += B.table(["Slot 1 relic", "Effect"], rel.map(func(r): return [r.display_name, r.description]))
 	if w.status != Enums.Status.NONE:
@@ -652,7 +652,7 @@ static func _ascend_entry(_c: Dictionary) -> Dictionary:
 		var d: Dictionary = Tuning.IMPLICITS[id]
 		return [d.name, "Prime +10" if d.get("prime", false) else String(d.slot), Implicits.describe(id)]))
 	b += B.p("A Mythic drop carries one of these as its unique, at %s strength. Ascending adds a different one." % B.pct(Tuning.UNIQUE_STRENGTH))
-	b += B.table(["Seed", "Dropped by"], BlightSeeds.TYPES.map(func(t):
+	b += B.table(["Seed", "Dropped by"], BlightSeeds.open_types().map(func(t):
 		return [BlightSeeds.name_of(t), ", ".join(BlightSeeds.sources(t).map(func(x): return String(x).capitalize()))]))
 	b += B.note("Seeds drop from bosses of level %d or more, from Hard up. The Blightwell trades %d seeds for one of your choice, except the Prism, which fits anything." % [Tuning.SEED_MIN_LEVEL, Tuning.SEED_TRADE])
 	return _e("The Blightwell: ascending", "corrupt", b, "CRAFTING")
@@ -1157,7 +1157,8 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Bloom plates", "Step on every plate before the time runs out; the plates sink as you go. A missed set resets."],
 				["Rot bulbs", "Hit one with anything (a blow, a shot, a spell): after a red-ringed fuse it bursts and rots the vine wall beside it. Stay out of its ring."],
 				["Jump courses", "Pads over a pool: some sink, some crack, a spore vent lifts you. A ring under you shows where you will land. A fall returns you to the last solid pad."],
-				["Dungeon events", "Every dungeon hides event alcoves, and each run rolls a few, on any difficulty: a flame that bets on you, a skull with jewels in its throat, a champion in chains, falling lights, a stone that bargains, stumps that trade places, and more. What you have not met lately comes up first. A mark on the map shows them."]], true)
+				["Dungeon events", "Every dungeon hides event alcoves, and each run rolls a few, on any difficulty: a flame that bets on you, a skull with jewels in its throat, a champion in chains, falling lights, a stone that bargains, stumps that trade places, and more. What you have not met lately comes up first. A mark on the map shows them."],
+				["Walled-off rooms", "Every dungeon has rooms behind plain walls, and one or two open each run as you walk past: a vault that caves in, a hoard with mimics in it, quicksand round a treasure, a beast's den, a rift with a jump course. No mark and no crack gives them away. When a wall shudders, stand back and look in."]], true)
 			return b
 		"ledger":
 			var b := B.p("The Shardkeeper keeps a Ledger of small goals. Claim a finished one there for its reward. Many pay more than shards: relics, respec stones and targeted chests. Some goals stay hidden until you meet them.")

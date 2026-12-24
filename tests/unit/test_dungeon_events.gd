@@ -535,6 +535,140 @@ func test_hollow_sealed_rooms_sit_off_the_route() -> void:
 	d.free()
 
 
+## Step 534: every dungeon has its sealed rooms: a neck and a 3x3 body, off the route and the backtrack spots, opening
+## onto plain floor, touching nothing else, and shut to the bot's paths until they open.
+func test_every_dungeon_has_sealed_rooms_off_the_route() -> void:
+	for made in [[DrownedSpire, 2], [Crucible, 2], [DawnSanctum, 2], [MoonwellSanctum, 2], [StarfallSanctum, 2], [OrreryCitadel, 3]]:
+		var d: DungeonBase = made[0].new()
+		TestCase.tree.root.add_child(d)
+		var who: String = d.get_script().get_global_name()
+		var rooms := d.layout.sealed_rooms()
+		eq(rooms.size(), made[1], "%s: its rooms" % who)
+		var route_cells := {}
+		for step in d.route():
+			for key in ["at", "to"]:
+				if step.get(key) is Vector3:
+					route_cells[d.layout.cell_of(step[key])] = true
+		for room in rooms:
+			eq(room.cells.size(), 10, "%s: a neck and a 3x3 body" % who)
+			eq(d.layout.at(room.front.x, room.front.y), ".", "%s: opens off plain floor" % who)
+			check(not route_cells.has(room.front), "%s: no route stop at its wall" % who)
+			for b in d.event_backtrack:
+				check((room.front - b).length() > 2.0, "%s: not by a backtrack spot" % who)
+			for c in room.cells:
+				check(not route_cells.has(c), "%s: no route stop inside" % who)
+				check(d.is_blocked(c), "%s: shut to walkers" % who)
+				for off in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+					var n: Vector2i = c + off
+					if not room.cells.has(n) and n != room.front:
+						check(not d.layout.is_floor(n.x, n.y), "%s: one way in (%s)" % [who, n])
+			var course := RiftPocket.build_course(room)
+			eq(course.validate(), [], "%s: the rift's jumps can be made" % who)
+			course.free()
+		d.free()
+
+
+func test_the_sealed_roll_remembers_what_you_had() -> void:
+	EventStage._seen = {}
+	EventStage.remember = true
+	var seen := {}
+	for run in 5:
+		var h := _host()
+		h.rng.seed = 900 + run
+		h.build(TileLayout.new(SEALED_MAP, 4, 0.0))
+		for room in h.sealed:
+			if room.rolled:
+				seen[room.kind] = true
+		_drop(h)
+	EventStage.remember = false
+	EventStage._seen = {}
+	eq(seen.size(), DungeonEventKit.SEALED_KINDS.size(), "five runs show every kind of room, quicksand too")
+
+
+func test_spawns_stay_out_of_shut_rooms_and_in_open_ones() -> void:
+	var h := _sealed_host(["", "", "", &"cache", ""])
+	var room: Dictionary = h.sealed[0]
+	check(not h.open_at(room.at), "a shut room is rock to an event's spawns")
+	h.open_sealed(room)
+	room.wall.state = &"open"
+	check(h.open_at(h.layout.center_v(room.cells[-1])), "an open one is floor")
+	var c := h.layout.cell_of(h.settle(h.layout.center_v(room.cells[-1]) + Vector3(2.4, 0, 2.4)))
+	check(room.cells.has(c), "what it calls up stays in it")
+	_drop(h)
+
+
+func test_each_dungeon_sets_den_and_sand_of_its_own() -> void:
+	for key in ["saltmere", "gloamfen", "aetherworks", "skyreach"]:
+		var h := _sealed_host(["", "", "", "", ""])
+		h.set_key = key
+		check(not SliceContent.enemy_data(BeastsDen.style(h).elite).is_empty(), "%s: its den's Elite exists" % key)
+		check(not SliceContent.enemy_data(SinkingSands.look(h).foe).is_empty(), "%s: its burrower exists" % key)
+		_drop(h)
+
+
+func _den_of(key: String) -> Array:
+	var h := _sealed_host(["", "", "", &"den", ""])
+	h.set_key = key
+	h.make_enemy = Callable()
+	var pc := _player()
+	h.who = [pc]
+	var room: Dictionary = h.sealed[0]
+	pc.global_position = h.layout.center_v(room.front)
+	h.advance(0.1)
+	h.advance(Tuning.SEALED_TELL + 0.1)
+	return [h, pc, room]
+
+
+func test_crucible_den_sweeps_a_beam_you_can_jump() -> void:
+	var a := _den_of("aetherworks")
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var b: Dictionary = room.den.beam
+	eq(BeastsDen.elite_of(room).kind, "Voltoad")
+	check(b != null and room.den.pool_r == 0.0, "a beam, no pool")
+	for high in [false, true]:
+		for w in room.den.vents:
+			w.t = -1000.0
+		b.t = Tuning.DEN_BEAM_REST
+		pc.global_position = h.layout.center_v(room.front)
+		h.advance(0.01)
+		check(b.line != null and b.state == &"warn", "a red line first")
+		var hp := pc.hp
+		pc.global_position = room.den.pool_at + BeastsDen._beam_dir(b, 0.0) * 4.0 + Vector3(0, 1.2 if high else 0.0, 0)
+		h.advance(Tuning.DEN_VENT_WARN * 0.9)
+		eq(pc.hp, hp, "the line doesn't hurt")
+		h.advance(Tuning.DEN_VENT_WARN * 0.2)
+		h.advance(0.02)
+		eq(pc.hp < hp, not high, "the beam hurts at the feet, and passes under a jump")
+		hp = pc.hp
+		h.advance(0.02)
+		eq(pc.hp, hp, "once a sweep")
+		h.advance(Tuning.DEN_BEAM_SWEEP)
+		check(b.state == &"rest" and b.arc == null and b.line == null, "then it rests")
+		eq(b.way, 1.0 if high else -1.0, "and turns back the other way")
+	_den_drop(h, pc, room)
+
+
+func test_skyreach_stars_fall_inside_the_room() -> void:
+	var a := _den_of("skyreach")
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	for i in 12:
+		for v in room.den.vents:
+			if v.warn != null:
+				v.warn.queue_free()
+				v.warn = null
+			v.t = Tuning.DEN_VENT_REST
+		pc.hp = pc.max_hp
+		h.advance(0.01)
+		for v in room.den.vents:
+			var c := h.layout.cell_of(v.at)
+			check(room.cells.has(c) and c != room.mouth, "a star's circle lies in the room")
+	_den_drop(h, pc, room)
+
+
 func test_lasting_injury_holds_until_you_leave() -> void:
 	var st := StatusEffects.new()
 	st.add_lasting(&"injury")

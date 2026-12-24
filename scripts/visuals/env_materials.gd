@@ -19,6 +19,9 @@ const NADIR_FLOOR := "res://scripts/visuals/shaders/nadir_floor.gdshader"
 const BELFRY_FLOOR := "res://scripts/visuals/shaders/belfry_floor.gdshader"
 const LAB_WALL := "res://scripts/visuals/shaders/lab_wall.gdshader"
 
+const QUICKSAND := "res://scripts/visuals/shaders/quicksand.gdshader"
+const SAND_SLAB := "res://scripts/visuals/shaders/sand_slab.gdshader"
+
 static var _cache := {}
 
 
@@ -52,6 +55,18 @@ static func stone_wall(stone: Color, moss: Color, vein: Color, wall_top: float, 
 	if style != 0:
 		params["style"] = style   # step 180: 1 = root-bound peat (Blightroot Hollow)
 	return shader_material(STONE_WALL, params)
+
+
+## The quicksand's surface (step 534): its own copy, because each room's vortex turns by itself.
+static func quicksand(tint: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(QUICKSAND)
+	m.set_shader_parameter("tint", tint)
+	return m
+
+
+static func sand_slab(stone: Color, sand: Color, half: Vector3, cracked: bool) -> ShaderMaterial:
+	return shader_material(SAND_SLAB, {"stone": stone, "sand": sand, "half_size": half, "cracked": 1.0 if cracked else 0.0})
 
 
 ## Blightroot Hollow's floor (step 180): peat under a net of roots, moss and wet hollows; no tiles.

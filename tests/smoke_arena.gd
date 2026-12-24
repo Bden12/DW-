@@ -1499,6 +1499,8 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e.is_dead() or (e is Enemy and e.aggro_range > 0.0 and _flat_dist(e.global_position, player.global_position) > 12.0):
 			continue
+		if e is Enemy and not e.is_physics_processing() and _flat_dist(e.global_position, player.global_position) > 12.0:
+			continue   # step 534: a champion still in its chains, seen through a wall: the way to it leads out of sight again, and back
 		if _walled_off(player.global_position, e.global_position):
 			continue   # step 328: inside a laser run's walls, the bot outside them (or the other way round)
 		if arena.zone == "field" and arena.field is SkyreachField and (arena.field as SkyreachField).sinking(e.global_position):

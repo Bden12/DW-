@@ -131,6 +131,12 @@ rect(42, 33, 44, 35, "z")
 vline(43, 36, 37)
 rect(40, 38, 46, 43, "M")
 
+# step 534: the sealed event rooms (TileLayout.SEALED): a one-cell neck and a 3x3 body, off a corridor
+for (nx, ny), (mx, my) in [((18, 40), (18, 38)), ((26, 17), (28, 17))]:
+    for ex, ey in [(nx, ny)] + [(mx + i, my + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+        assert g[ey][ex] == "#", (ex, ey)
+        g[ey][ex] = "?"
+
 ROOMS = "AqBCDuHInmNlFGQOhUzM"
 SECRETS = {"Y": "n", "X": "l", "V": "m", "Z": "h"}
 rows = ["".join(r) for r in g]

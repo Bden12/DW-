@@ -7,7 +7,9 @@ enum Effect { ECHO_FINISHER, WIND_WAVE, QUAKE_RING, SPLIT_SHOT,
 	EXECUTE,     ## hits on an enemy under EXECUTE_BELOW of its HP deal +power extra
 	CHAIN_ARC,   ## a charged blow arcs on through up to every_n more enemies within radius, power each
 	VORTEX,      ## a charged blow drags enemies within radius in to the spot, and strikes for power
-	RICOCHET }   ## a shot or burst jumps on to the nearest other enemy (every_n times) for power
+	RICOCHET,    ## a shot or burst jumps on to the nearest other enemy (every_n times) for power
+	SPELL_NEXT,  ## step 536 (Cast): every every_n-th weapon hit readies your next damaging spell for +power
+	SPELL_ANSWER }   ## step 536 (Cast): a damaging spell readies your next weapon hit for +power
 
 const EXECUTE_BELOW := 0.25
 

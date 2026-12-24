@@ -61,6 +61,8 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 9. GDD 06/07 (your own lines), then ship (`verify-and-ship`).
 
 ## Lessons
+- What the game shows asks `SliceContent.relics()`, `WeaponPerks.families()`, `BlightSeeds.open_types()`; what it must recognise (saves, owned relics) asks `known_relics()`, `TYPES` (step 536: Cast is held back).
+- Compare relics with `tools/power_table.gd -- spells weapon=.. relic=<id>|none` (`pick=1`: a Prime's second options). A Cast piece must not hang on a finisher: a staff's held spell restarts the combo.
 - `RelicDef` has `display_name`, not `name` (a test broke on that at step 113).
 - Shop-bought items get Destroy instead of Dismantle, and the disk chance applies to every dismantle, the camp
   station included (playtest M2). Keep those two rules together when you touch either.

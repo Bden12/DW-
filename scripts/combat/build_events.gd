@@ -326,7 +326,14 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			if p != null:
 				p.gain_barrier(p.max_hp * float(e.get("v", 0.0)))
 		"timed_mod":   # step 241: {mod, v, secs}: a mod for a while (Quick Release, Loaded Parry)
-			timed = timed.filter(func(t): return t.mod != StringName(e.get("mod", "")))
+			# Step 536: two pieces with the same mod don't stack; the larger one holds (as damage_buff does).
+			var key := StringName(e.get("mod", ""))
+			var live := timed.filter(func(t): return t.mod == key and t.until > Reactions.now())
+			if not live.is_empty() and float(live[0].v) > float(e.get("v", 1.0)):
+				return
+			if live.is_empty() and key == MOD_SPELL_DMG and p != null:
+				ProcFx.surge(p)
+			timed = timed.filter(func(t): return t.mod != key)
 			timed.append({"mod": StringName(e.get("mod", "")), "v": float(e.get("v", 1.0)),
 				"until": Reactions.now() + float(e.get("secs", 3.0))})
 		"dmg_stack":   # step 241 (Ashen Grit): +v damage per stack for secs, up to max stacks

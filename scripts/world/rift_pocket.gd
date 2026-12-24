@@ -58,7 +58,7 @@ static func set_up(h: DungeonEvents, room: Dictionary) -> void:
 	var course := build_course(room)
 	course.position = origin
 	course.safe_fixed = 0
-	course.set_skin("fen")
+	course.set_skin("fen" if h.set_key in ["", "gloamfen"] else "isle")   # step 534: the dungeon's own pads
 	var v := {"course": course, "started": false, "t": 0.0, "closed": false, "chest": null, "claimed": false,
 		"exit_t": -1.0, "reset": false, "bars": [], "light": null, "tick": 0, "hum_t": 0.0, "plug": null,
 		"origin": origin, "falls": 0}

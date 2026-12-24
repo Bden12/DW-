@@ -185,6 +185,22 @@ static func _build() -> void:
 			[_p("Crack", "Crits may Weaken.", "crit", _st(S.WEAKEN), 0.3)],
 			[_p("Brace", "A blocked blow raises a ward.", "guard", _bar(0.05))],
 			[_p("Rebound", "Kills give +15% damage for 3 s.", "kill", _dmg(0.15, 3.0))]],
+		"Staff": [   # step 536: the staff's perks look after a few big spells, the wand's after many small ones
+			[_p("Resonance Ring", "Every 4th swing gives your spells +20% damage for 5 s.", "attack", _spell(0.2, 5.0), 1.0, [], 4)],
+			[_p("Drawn Tide", "Every 5th swing restores 3% of your MP.", "attack", _mp(0.03), 1.0, [], 5)],
+			[_p("Weight of the Moon", "Your spells may Weaken what they hit.", "spell_hit", _st(S.WEAKEN), 0.25)],
+			[_p("Eclipse", "Every 4th spell hit leaves the enemy Exposed.", "spell_hit", _st(S.EXPOSED), 1.0, [], 4)],
+			[_p("Long Shadow", "Hits may leave the enemy Exposed.", "hit", _st(S.EXPOSED), 0.08)],
+			[_p("Quiet Ring", "A blocked blow raises a ward.", "guard", _bar(0.05))],
+			[_p("Moonwell", "Kills restore 3% of your MP.", "kill", _mp(0.03))]],
+		"Wand": [
+			[_p("Shooting Star", "Every 6th flick makes you Hastened for 3 s.", "attack", _buff(S.HASTENED, 3.0), 1.0, [], 6)],
+			[_p("Guiding Light", "Crits give your spells +15% damage for 4 s.", "crit", _spell(0.15, 4.0))],
+			[_p("Stardrinker", "Every 8th bolt that hits restores 2% of your MP.", "hit", _mp(0.02), 1.0, [], 8)],
+			[_p("Constellation", "The volley's bolts may leave the enemy Exposed.", "charged", _st(S.EXPOSED), 0.35)],
+			[_p("Afterglow", "Casting a spell gives your bolts +15% damage for 3 s.", "spell_cast", _dmg(0.15, 3.0))],
+			[_p("Twinkle", "Hits may Weaken.", "hit", _st(S.WEAKEN), 0.06)],
+			[_p("Stardust", "Kills restore 3% of your MP.", "kill", _mp(0.03))]],
 	}
 	for fam in T:
 		var rows: Array = T[fam]
@@ -231,15 +247,24 @@ static func _bar(v: float) -> Dictionary:
 	return {"kind": "barrier", "v": v}
 
 
+static func _mp(v: float) -> Dictionary:
+	return {"kind": "mp", "v": v}
+
+
+static func _spell(v: float, secs: float) -> Dictionary:
+	return {"kind": "timed_mod", "mod": BuildEvents.MOD_SPELL_DMG, "v": v, "secs": secs}
+
+
 static func _ehas(status: int) -> Dictionary:
 	return {"k": "enemy_has", "status": status}
 
 
 # --- Lookups --------------------------------------------------------------------------
 
+## The families players can get (themed chests and caches roll from these); a held-back one has its perks, but isn't here.
 static func families() -> Array:
 	_build()
-	return _data.keys()
+	return _data.keys().filter(func(f): return SliceContent.families().has(f))
 
 
 ## The 4 mastery ids of a family, in unlock order.

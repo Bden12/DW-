@@ -187,6 +187,8 @@ static func effect_texts(t: Enums.WeaponType) -> Array:
 			return ["Every %dth round bursts wider" % Tuning.PRIME_EVERY_N, crit, "That round fires three shells"]
 		Enums.WeaponType.FORCE:
 			return ["Every %dth punch throws a force palm" % Tuning.PRIME_EVERY_N, crit, "The palm reaches further and hits harder"]
+		Enums.WeaponType.CAST:
+			return ["Every %dth blow calls a star down on its target" % Tuning.PRIME_EVERY_N, crit, "The star bursts wider and hits harder"]
 	return ["", crit, ""]
 
 

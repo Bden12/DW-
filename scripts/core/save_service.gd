@@ -491,7 +491,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.spell_picks[i] = StringName(str(picks[i]))   # judged against the spells on offer when the slots are built
 	# Relics (step 153, B5): slot 1 is the worn weapon's relic (an old save's single relic lands here, and the
 	# weapon adopts it); a Cast relic from an old save moves to slot 2; the field is absent in old saves.
-	for r in SliceContent.relics():
+	for r in SliceContent.known_relics():
 		if String(r.id) == eqd.get("relic", ""):
 			if r.slot == 2:
 				p.equipment.relic2 = r
