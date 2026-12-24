@@ -50,6 +50,7 @@ Windows may say "Windows protected your PC", because the build isn't signed: Mor
 Needs 64-bit Windows and a graphics card with Vulkan. Slow? Options has graphics quality, render scale and a frame limit.
 
 Your save and the logs are in  %APPDATA%\\Godot\\app_userdata\\EvoShard
+A save from before the new name (ShardFall) is copied there the first time you play; the old folder stays as it was.
 If something breaks, send the newest file in its "logs" folder and say what you were doing.
 T
 sed -i 's/$/\r/' "$dir/READ-ME.txt"
