@@ -28,7 +28,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 - **Slash finisher wave size (the combo's last hit):** was 7 m / 1.6 m wide for every Slash weapon; now by family at finisher scale 1.0 (x1.4 and more with grade, W5): Longblade 9 m and 0.7 m half-width, Greatblade 12 m and 1.1 m, others 8 m and 0.6 m; the hit area matches the drawn crescent. `Tuning.FINISH_WAVE_SIZE`.
 - **Prime slash wave size:** Longblade 12 m long, ~2.6 m wide; Greatblade 15 m, ~3.6 m (other Slash 11 m, ~2.4 m); `Tuning.PRIME_WAVE_SIZE`.
 - **Wind Wave relics (Step 91, W4):** Wind Seam (Slash, now also the Thin Axe) and Gale Tip (Pierce) send a wave on the charged blow: 120% damage (was 60%; Quake Brand/Fault Stone ring is 70% over 4.5/5 m), pierces every enemy in line, about 2.5 m wide, 11.7 / 14.3 m long (+30%), stops at walls but not `SHOTS_PASS` ones, hitstop and a light shove per enemy (not bosses). Own shapes in `ShotFx` (`seam_wave`, `gale_gust`). Test: `tests/unit/test_wind_wave.gd`.
-- **Archetype SPD (Step 91):** light families (Twinblades, Rapier, Thin Axe, Gauntlets, Talons, Handcannon) +10% attack speed, medium (Longblade, Spear, Honed Axe, Mace, Flail, Rifle, Scattergun, Burner, Breakers) +5%, heavy (Greatblade, Lance, Double-Head Axe, Warhammer, Launcher, Lobber) +0%; run speed gets half. See GDD 03.
+- **Archetype SPD (Step 91):** light families (Twinblades, Rapier, Thin Axe, Gauntlets, Talons, Handcannon, Wand) +10% attack speed, medium (Longblade, Spear, Honed Axe, Mace, Flail, Rifle, Scattergun, Burner, Breakers) +5%, heavy (Greatblade, Lance, Double-Head Axe, Warhammer, Launcher, Lobber) +0%; run speed gets half. See GDD 03.
 - **Aiming guns (Step 90):** every Shot and Blast family can be aimed: hold **Aim** (L2 / right mouse) to strafe at 55% speed, steer the aim with the right stick or the mouse, and see where the round goes (a crosshair on the first body or wall; a blast-radius ground ring for the Lobber and Launcher, whose landing point the stick or mouse moves nearer or farther up to the weapon's range). Without Aim, shots keep the 25° soft auto-aim; with it only a 6° snap. Melee families ignore the button. See GDD 03 Player feel.
 - **Blast:** rounds **burst**: on the first thing they touch, or at the end of their range, hitting everything within `blast_radius`. Lobbed shells (the Lobber) arc over everything and land on the soft-aimed target (or at full range). A charged round bursts 25% wider.
 
@@ -64,6 +64,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Force | **Talons** | Claws, very fast 7-hit combo, bleeds |
 | Force | **Breakers** | Heavy bunker fists, slow 3-hit, each blow bursts out (1.4 m) |
 | Cast | **Staff** (held back until Ashveil, step 528) | Slow two-handed sweeps, 3-hit; the finisher bursts all round you (3.2 m). **A full hold casts your first spell charged** ([05](05-spells.md)); press the other spell's button while holding to charge that one |
+| Cast | **Wand** (held back until Ashveil, step 535) | Light and quick: a star bolt with each flick, 8 m, 4-hit; the last is a big star that gives 2% of your MP back. **A full hold throws five bolts** shared among everyone in front (all at one enemy, if it is alone). Its bolts are weapon hits: no gun perk and no spell effect sees them, and what stops shots stops them |
 
 ### Crits and stuns
 Each family has its own **crit chance** and **crit multiplier**, and impact weapons a **stun chance** (step 28). The numbers come from three rules:
@@ -95,6 +96,7 @@ Each family has its own **crit chance** and **crit multiplier**, and impact weap
 | Talons | 14% | 1.4 | +5.6% | — | — | 3.30 |
 | Breakers | 5% | 1.9 | +4.5% | 18%, 1.0 s | 15% | 2.87 |
 | Staff | 5% | 1.6 | +3.0% | — | — | its spells crit with this too |
+| Wand | 8% | 1.5 | +4.0% | — | — | its spells crit with this too |
 
 \* Share of the time a Normal enemy spends stunned while you keep comboing it.
 † × the grade's base attack per second, over a full combo, before Strength, tech, defence and your Speed. Heavy and area weapons are lower on one target because they hit several at once, and the stunners buy back time in which the enemy isn't hitting you. Not yet tuned against crowds; the bot run is the place to measure that.

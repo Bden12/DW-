@@ -2,7 +2,7 @@ extends TestCase
 ## Step 517 (docs/PLAN-new-forms.md sections 10 and 11, row SP4): Cast as a weapon type, and weapon families the game knows but doesn't give out yet.
 
 const CAST := Enums.WeaponType.CAST
-const HELD := "Staff"
+const HELD := "Staff"   # tests/unit/test_wand.gd has the wand's own
 
 
 func _staff(grade: Enums.Grade = Enums.Grade.ALPHA, rarity: Enums.Rarity = Enums.Rarity.COMMON) -> GearItem:

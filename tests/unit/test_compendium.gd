@@ -464,3 +464,11 @@ func test_new_player_page_follows_a_device_change() -> void:
 	m.close()
 	m.free()
 	PlayerInput.reset_device()
+
+
+## Godot leaves the column gap out when it fits a table, so any gap pushes a table past the page (step 533).
+func test_tables_have_no_hidden_column_gap() -> void:
+	var m := MenuScreen.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(m)
+	eq(m._detail.get_theme_constant("table_h_separation"), 0, "the columns bring their own gap")
+	m.free()

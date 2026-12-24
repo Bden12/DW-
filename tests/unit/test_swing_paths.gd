@@ -5,7 +5,8 @@ extends TestCase
 const FORMS := [&"cindrel", &"pyrefang", &"magmaul"]
 ## Thrusts and straight punches land at full stretch, so the point has all but stopped.
 const STRAIGHT := ["lb_thrust", "ta_lunge", "sp_thrust", "sp_high", "sp_drive", "rp_jab", "rp_lunge", "rp_stab",
-	"rp_fleche", "ln_thrust", "ln_drive", "ln_charge", "gt_jab", "gt_cross", "gt_burst", "br_drive"]
+	"rp_fleche", "ln_thrust", "ln_drive", "ln_charge", "gt_jab", "gt_cross", "gt_burst", "br_drive",
+	"wd_flick", "wd_back", "wd_star", "wd_volley"]   # a wand ends each flick pointed at the target: its bolt does the rest
 
 
 ## Driven into the ground foot first, upright: the head reaches nobody, the burst round you does (the staff, step 528).

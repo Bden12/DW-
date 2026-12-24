@@ -3,7 +3,7 @@ extends TestCase
 
 
 const MELEE := ["Longblade", "Twinblades", "Greatblade", "Double-Head Axe", "Honed Axe", "Thin Axe",
-	"Spear", "Rapier", "Lance", "Warhammer", "Mace", "Flail", "Gauntlets", "Talons", "Breakers", "Staff"]
+	"Spear", "Rapier", "Lance", "Warhammer", "Mace", "Flail", "Gauntlets", "Talons", "Breakers", "Staff", "Wand"]
 const GUNS := ["Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner"]
 
 
@@ -23,7 +23,8 @@ func test_every_family_has_its_own_moves() -> void:
 	var seen := {}
 	for fam in MELEE + GUNS:
 		check(MoveSets.FAMILIES.has(fam), "%s has a move set" % fam)
-		eq(SliceContent.weapon(fam).ranged, fam in GUNS, "%s: moves match melee/ranged" % fam)
+		eq(SliceContent.weapon(fam).ranged, fam in GUNS or fam == "Wand",   # a wand throws bolts out of a melee-style combo (step 535)
+			 "%s: moves match melee/ranged" % fam)
 		for a in _actions(fam):
 			check(not CreatureModel.keys_of(a).is_empty(), "%s: %s is keyed" % [fam, a])
 			if a in MoveSets.HOLDS:
