@@ -78,6 +78,7 @@ class Breaker extends Interactable:
 	var index := 0
 	var _lever: MeshInstance3D
 	var _mat: StandardMaterial3D
+	var _label: Label3D
 
 	func _ready() -> void:
 		talk_range = 1.6
@@ -91,13 +92,13 @@ class Breaker extends Interactable:
 		_lever.material_override = _mat
 		_lever.position = Vector3(0, 0.9, 0.25)
 		add_child(_lever)
-		Interactable.label(self, "Breaker %s" % char(65 + index), Color(1.0, 0.9, 0.6), 1.9, 34)
+		_label = Interactable.label(self, "", Color(1.0, 0.9, 0.6), 2.0, 34)
 		paint(false if panel == null else panel.states[index])
 
 	func prompt() -> String:
 		if panel.is_solved:
 			return ""
-		return "flip breaker %s (%s)" % [char(65 + index), "down" if panel.states[index] else "up"]
+		return "flip breaker %s %s" % [char(65 + index), "down" if panel.states[index] else "up"]
 
 	func interact(p: PlayerController) -> void:
 		panel.flip(index)
@@ -111,3 +112,4 @@ class Breaker extends Interactable:
 		_mat.albedo_color = c.darkened(0.4)
 		_mat.emission = c
 		_lever.rotation.x = -0.5 if up else 0.5
+		_label.text = "Breaker %s\n%s" % [char(65 + index), "up" if up else "down"]   # step 546: the logs say up and down

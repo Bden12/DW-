@@ -366,6 +366,8 @@ gallery and is exempt. Gallery: `tools/sh/render.sh jump_gallery out.png shaped`
 ![The kinds mid-move: sinking pad, log, cracking cap, vent](../screenshots/s124-jump-states.png)
 
 ### Gloamfen field (step 136)
+Step 546: lighting an idol says what it did, how many are lit and where the rest are; a sign at the causeway's foot counts them. The Spore Idol (east)
+and the Root Idol (west) had each other's names.
 Region 2's field (`scripts/world/gloamfen_field.gd`, map from `tools/gloamfen_map.py`, 47x47). Stilthome hub (Scout Wren,
 cleansing shrine, a stone that only travels home), a loop with spokes to three Bloom Idols, each behind a jump course
 (`GloamfenCourses`: lily, roots, caps; the dead-tree hops are optional). Lighting all three idols reveals the causeway
@@ -418,6 +420,7 @@ sap pods `S`; the gate waystone `w` is the Wardheart.
 Check: `tools/sh/check.sh --region gloamfen --at siege` (3 min), the whole route is `--region gloamfen` (8 min).
 
 ### Blightroot Hollow (steps 144-145, plan rows 134-135)
+Step 546: the vat's rim counts its valves, and turning one says what drained and where the ones left are (any order), with a light at the way on.
 Region 2's dungeon (`scripts/world/blightroot_hollow.gd`, map from `tools/blightroot_map.py`, 41x47; 489 open cells
 besides the 81-cell vat and two jump-course pools: the plan's 440 plus six 3x3 event alcoves). Galleries ring **the Vat**, a 9x9 pit of rot in three nested
 stages; each of three valves drains one stage (an invisible rim round each stage, shots pass, until its valve turns),
@@ -474,6 +477,7 @@ mimic, affinities) and the building helpers; each dungeon answers `is_blocked`, 
 Check: `tools/sh/check.sh --region gloamfen --at dungeon`.
 
 ### The Aetherworks Grounds (steps 226-230, plan rows R3-08 to R3-11)
+Step 546: a relay names the ones still dark, and the last one gives the way to the blast doors (the east service lane).
 Region 3's field (`scripts/world/aetherworks_field.gd`, map from `tools/aetherworks_map.py`, 51x54): the lab dome stands in the
 middle, always in view and never crossable, with the campus ring round it. Level band 30-35, +8 on every mode (`Tuning.AETHERWORKS_LEVEL_BONUS`)
 = **Lv 38-43** on Normal (R3-19 changed nothing).
@@ -496,6 +500,7 @@ containers, and a geodesic dome with its panes broken (`LabKit.OUTSIDE`). Bench:
 Bot: `--region aetherworks`.
 
 ### The Crucible (step 233, plan row R3-13)
+Step 546: the lift shaft is a shaft to look at (`lift_shaft.gdshader`), its rim counts the generators, and each one says what it did and where to go next.
 Region 3's dungeon (`scripts/world/crucible.gd`, map from `tools/crucible_map.py`, 47x51; 680 open cells: the plan said about
 560, the 9x9 atrium, the boss pocket below the lift and six 3x3 event alcoves make up the rest; the Reactor Climb's 7x5 pool is
 not counted). Three wings leave **the Containment Atrium**, whose dead lift shaft is the loop's heart: two stages (a pit with

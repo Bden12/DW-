@@ -155,6 +155,7 @@ var hazards: Array[FloorHazard] = []
 var shrine: EventProp
 var _causeway_walls: Array[Node] = []
 var _planks: Array[Node3D] = []
+var _causeway_sign: Label3D
 
 
 func map_rows() -> Array:
@@ -360,7 +361,8 @@ func _nearest(cells: Array, to: Vector2i) -> Vector2i:
 
 
 func _build_idols() -> void:
-	var names := ["Lily Idol", "Root Idol", "Spore Idol"]
+	# In the map's reading order: north, east, west (step 546: the last two had each other's names).
+	var names := ["Lily Idol", "Spore Idol", "Root Idol"]
 	var cells := layout.find("i")
 	for i in cells.size():
 		var idol := BloomIdol.new()
@@ -387,8 +389,30 @@ func _on_idol_lit(idol: BloomIdol) -> void:
 	w[0].wither()
 	withered[w[1]] = true
 	idol_lit.emit(idol, lit_count())
+	_say_causeway()
+	field_event.emit(&"idol", idol_line(idol), idol.position)
 	if lit_count() == idols.size():
 		_raise_causeway()
+
+
+## Step 546: what lighting an idol did, and which are left (it said nothing at all).
+const IDOL_WAY := {"Lily Idol": "north, past the lilies", "Spore Idol": "east, in the spore flats", "Root Idol": "west, in the Tanglewood"}
+
+
+func idol_line(idol: BloomIdol) -> String:
+	if lit_count() == idols.size():
+		return "All three idols are lit. A causeway rises from the boardwalk's north-east corner, to the Hollow's gate."
+	var left: Array = idols.filter(func(i): return not i.lit).map(func(i): return IDOL_WAY[i.idol_name])
+	return "The %s wakes, and the roots across the way back wither. %d of 3 lit. Still dark: %s. They go dark if you leave Gloamfen." % [
+		idol.idol_name, lit_count(), "; ".join(left)]
+
+
+## The sign at the causeway's foot: why there is no way over yet.
+func _say_causeway() -> void:
+	if _causeway_sign == null:
+		return
+	_causeway_sign.visible = lit_count() < idols.size()
+	_causeway_sign.text = "Sunken causeway\nBloom Idols lit: %d of %d" % [lit_count(), idols.size()]
 
 
 ## Walls over the water until the idols are all lit; then planks rise and the walls go.
@@ -414,6 +438,10 @@ func _build_causeway() -> void:
 		plank.visible = false
 		add_child(plank)
 		_planks.append(plank)
+	var foot := layout.center_v(layout.find("k")[-1])   # the cell you would step onto first, from the loop
+	_causeway_sign = Interactable.label(self, "", Color(0.8, 1.0, 0.75), 2.6, 44)
+	_causeway_sign.position = foot + Vector3(0, 1.5, 2.2)
+	_say_causeway()
 
 
 func _raise_causeway() -> void:

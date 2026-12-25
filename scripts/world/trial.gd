@@ -19,7 +19,7 @@ var _label: Label3D
 
 
 func _ready() -> void:
-	_label = Interactable.label(self, "", Color(0.6, 0.85, 1.0), 5.0, 72)
+	_label = Interactable.label(self, "", Color(0.6, 0.85, 1.0), 1.9, 64)   # under the roof: at 5 m it named the secret from outside (step 546)
 	_update_label()
 
 

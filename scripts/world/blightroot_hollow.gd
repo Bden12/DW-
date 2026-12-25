@@ -148,6 +148,8 @@ var _vat_walls: Array[Node3D] = []
 var _vat_rot: Array[Node3D] = []
 var _pool_wall: Node3D
 var _vat_map: Array = []
+var _vat_signs: Array[Label3D] = []    # step 546: how many valves are left, on the vat's rim
+var _pool_sign: Label3D
 ## The jump courses (BlightrootCourses): "shaft" (the Rot Shaft) and "crossing" (the combination room).
 var courses := {}
 var shaft_valve: Valve
@@ -187,6 +189,7 @@ func _init() -> void:
 	mimic_kind = "Hollowstump"
 	trap_recipe = "fen_treasure_trap"
 	key_line = "The Rot Key turns. The way down the shaft is open."
+	trial_lost_line = "Too late: the clutches hatch. Beat the brood for a plain chest."
 	boss_title = "The Gloam Matriarch"
 	room_frame = Tuning.CAMERA_ROOM_FRAME_HOLLOW
 	event_set = "gloamfen"
@@ -261,6 +264,7 @@ func _build() -> void:
 	key_door.key_id = KEY_ID
 	key_door.key_name = KEY_NAME
 	key_door.door_color = Color(0.3, 0.32, 0.18)
+	key_door.key_hint = "The Thornwarden holds it, past the bloom plates to the north."
 	_place_across(key_door, layout.find("K")[0])
 	key_door.has_key = func(): return run.has_key(KEY_ID)
 	add_child(key_door)
@@ -419,7 +423,10 @@ func _build_courses() -> void:
 	crossing_plates.opens = [riser]
 	add_child(crossing_plates)
 	_persist(crossing_plates, &"crossing_plates")
-	crossing_plates.solved.connect(func(bp): run.add_key(StringName(bp.save_key)))
+	crossing_plates.solved.connect(func(bp):
+		run.add_key(StringName(bp.save_key))
+		if not bp.restored:
+			tell("Root pads rise out of the pool. The second valve is on the island across it."))
 
 
 ## The south-west corner of course `key`'s pool cells (its local origin).
@@ -439,6 +446,7 @@ func _open_shaft(silent: bool = false) -> void:
 		p.rise(silent)
 	if not silent:
 		run.add_key(StringName(shaft_valve.save_key))
+		tell("The vents die and the root pads rise: the way down to the last vat valve is open, and the way back.")
 
 
 ## The bot's waypoints for one leg of course `key` (BlightrootCourses.legs).
@@ -487,6 +495,8 @@ func _build_vat() -> void:
 		_vat_walls.append(_rim(area))
 		_map_rect(Vector3(area.get_center().x, 0, area.get_center().y), area.size, "toxic")
 		_vat_map.append(map_rects[-1])
+	_vat_signs = rim_signs(_area(STAGES[0]), Color(0.7, 0.95, 0.6))
+	_say_vat()
 	# The north rot pool: too deep to wade until valve 1 drains it (backtrack 1).
 	var cells := layout.find("x")
 	var pool := Rect2i(cells[0], Vector2i(1, cells.size()))
@@ -495,6 +505,8 @@ func _build_vat() -> void:
 		var h := _hazard(FloorHazard.Kind.TOXIC, layout.center_v(c), Vector2.ONE * TileLayout.CELL)
 		h.tag = &"pool_north"
 	FloorHazard.join_pools(hazards.filter(func(h): return h.tag == &"pool_north"))
+	_pool_sign = Interactable.label(self, "Rot pool, too deep to wade\nThe valve in the west drains it", Color(0.7, 0.95, 0.6), 2.6, 40)
+	_pool_sign.position = layout.center_v(cells[-1]) + Vector3(0, 2.6, 2.0)
 
 
 ## A low ring of roots just inside a stage's edge (looks only: no collision), under `surface`.
@@ -544,6 +556,7 @@ func _drain(k: int, silent := false) -> void:
 	if drained[k]:
 		return
 	drained[k] = true
+	_say_vat()
 	run.add_key(StringName(valves[k].save_key))
 	if silent:
 		_vat_rot[k].queue_free()
@@ -553,9 +566,47 @@ func _drain(k: int, silent := false) -> void:
 	if k == 0 and not pool_drained:
 		pool_drained = true
 		_pool_wall.queue_free()
+		_pool_sign.queue_free()
 	if k == 2:
 		stair_down.set_lock("")
 	_vat_map[k].kind = "path"
+	if not silent:
+		tell(drain_line())
+		beacon(_next_way())
+
+
+## Step 546: what a valve did, and where the ones left are (turning one said nothing).
+const VALVE_WAY := ["west, behind the vines", "north, past the rot pool", "down the Rot Shaft, through the south-east door"]
+
+
+func drain_line() -> String:
+	var n := stages_drained()
+	if n == valves.size():
+		return "The vat is dry. The stair down stands in the middle of it."
+	var left: Array = []
+	for i in valves.size():
+		if not drained[i]:
+			left.append(VALVE_WAY[i])
+	return "The vat drains: %d of 3 valves turned.%s Still shut: %s." % [n,
+		" The rot pool to the north is dry too." if drained[0] and not drained[1] else "", "; ".join(left)]
+
+
+## Where the light goes up after a valve: the way to the first one still shut, or the stair. They can be turned in more than one order.
+func _next_way() -> Vector3:
+	if not drained[0]:
+		return bulbs[1].position   # the ring's bulb, by its vines
+	if not drained[1]:
+		return layout.center_v(layout.find("x")[-1])
+	return stair_down.position if drained[2] else key_door.position
+
+
+func _say_vat() -> void:
+	var rim := drained.find(false)   # the outermost stage still full
+	if rim >= 0 and not _vat_signs.is_empty():
+		place_rim_signs(_vat_signs, _area(STAGES[rim]))
+	for l in _vat_signs:
+		l.text = "The vat of rot\nValves turned: %d of 3" % stages_drained()
+		l.visible = stages_drained() < valves.size()
 
 
 func _fade_out(n: Node3D) -> void:
@@ -664,6 +715,7 @@ func _build_puzzles() -> void:
 	plate_gate = PuzzleGate.new()
 	plate_gate.width = 5.2
 	plate_gate.key_name = "Plate gate"
+	plate_gate.hint = "Barred. Step on all three bloom plates in time and it opens."
 	_place_across(plate_gate, layout.find("g")[0])
 	add_child(plate_gate)
 	plates = _plates(layout.find("b"), [plate_gate])
@@ -742,8 +794,8 @@ func _build_secret_content() -> void:
 		e.smashed.connect(func(_c): _swarm_check())
 		e.hatched.connect(func(_c, _en): _swarm_lost())
 		eggs.append(e)
-	var board := Interactable.label(self, "Trial of the Swarm", Color(1.0, 0.85, 0.3), 3.0, 56)
-	board.position = lc + Vector3(0, 3.0, 5.0)
+	var board := Interactable.label(self, "Trial of the Swarm", Color(1.0, 0.85, 0.3), 3.0, 56)   # under the 2.5 m roof: at 3 m it named the secret over the walls (step 546)
+	board.position = lc + Vector3(0, 1.8, 5.0)
 	# V: the Trial of Rot. Bloom plates under spore traps: all four in time and a chest rises.
 	var t := layout.room_rect("T")
 	_plain("T")
@@ -758,13 +810,14 @@ func _build_secret_content() -> void:
 			Vector2i(t.position.x + 1, t.end.y - 1), Vector2i(t.end.x - 2, t.end.y - 1)]:
 		_hazard(FloorHazard.Kind.POISON, layout.center_v(c), SPORE_CELL, k * 0.6)
 		k += 1
-	var sign2 := Interactable.label(self, "Trial of Rot", Color(1.0, 0.85, 0.3), 3.0, 56)
-	sign2.position = layout.room_center("T") + Vector3(0, 3.0, -5.0)
+	var sign2 := Interactable.label(self, "Trial of Rot", Color(1.0, 0.85, 0.3), 3.0, 56)   # under the 2.5 m roof: at 3 m it named the secret over the walls (step 546)
+	sign2.position = layout.room_center("T") + Vector3(0, 1.8, -5.0)
 
 
 ## The Trial of the Swarm starts when a player steps into the nook (called from _physics_process).
 func _swarm_start() -> void:
 	swarm_state = "live"
+	tell("Trial of the Swarm: smash every clutch before it hatches!")
 	var pulse: float = SWARM_PULSE[clampi(int(mode), 0, SWARM_PULSE.size() - 1)]
 	for e in eggs:
 		e.arm(pulse)

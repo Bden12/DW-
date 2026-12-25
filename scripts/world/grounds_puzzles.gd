@@ -126,7 +126,19 @@ func _on_relay_lit(_r: PowerRelay, i: int) -> void:
 	wake_security(i)
 	console.set_relays(relays_lit())
 	relay_lit.emit(i)
-	field.field_event.emit(&"relay", "The relay in %s hums on. Its security wakes. %d of 3 relays are lit." % [DISTRICTS[i], relays_lit()], relays[i].position)
+	field.field_event.emit(&"relay", relay_line(i), relays[i].position)
+
+
+## Step 546: which relays are left, and once none is, the way to the doors (the last one only counted to three).
+func relay_line(i: int) -> String:
+	if relays_lit() == relays.size():
+		return "All three relays are lit. Take the service lane up the east edge, from the Reactor Yard to the blast doors."
+	var left: Array = []
+	for k in relays.size():
+		if not relays[k].is_lit:
+			left.append(DISTRICTS[k])
+	return "The relay in %s hums on. Its security wakes. %d of 3 lit. Still dark: %s. They go dark if you leave the Grounds." % [
+		DISTRICTS[i], relays_lit(), " and ".join(left)]
 
 
 ## Sentries deploy at the district's posts and its dormant lasers start (once).
@@ -184,6 +196,7 @@ func _build_gardens_pocket() -> void:
 	prism.prism_at = [_c(PRISM.prism)]
 	prism.facings = [PRISM.facing]
 	prism.opens = [gates[0]]
+	gates[0].hint = "Barred. Strike the prism until its beam reaches the receiver."
 	prism.tag = &"beam1"
 	prism.mode = field.mode
 	prism.position = _c(PRISM.emitter)
@@ -196,6 +209,7 @@ func _build_gardens_pocket() -> void:
 ## up). A laser fence guards the door, and a decoy fence the breakers' other answer.
 func _build_yard_pocket() -> void:
 	var gt: PuzzleGate = gates[1]
+	gt.hint = "Barred. The three breakers open it; the lab log beside them has the setting."
 	breakers = BreakerPanel.new()
 	breakers.states = [false, false, true]
 	breakers.rules = BREAKER_RULES
@@ -222,7 +236,7 @@ func _build_console() -> void:
 	field.add_child(console)
 	console.powered.connect(func(_c2):
 		field.gate_door.set_lock(AetherworksField.GATE_POWERED)
-		field.field_event.emit(&"console", "The blast-door console is live. The doors wait on the Lockdown.", console.position)
+		field.field_event.emit(&"console", "The blast doors have power. The Lockdown still holds them: touch the waystone by the doors, up the east service lane.", console.position)
 		console_powered.emit())
 	field._keep.append(console.position)
 

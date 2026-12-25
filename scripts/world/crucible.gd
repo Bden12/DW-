@@ -142,9 +142,9 @@ const DRESSING := {
 		"quarters": ["lockers", "lamp", "window", "vines", "cables"],
 	},
 }
-## The shaft's pit: black under a low aether glow (glow only on aether).
-const PIT_COLOR := Color(0.02, 0.05, 0.07)
+## The shaft's low aether glow (glow only on aether).
 const PIT_GLOW := Color(0.35, 0.75, 1.0)
+const SHAFT := preload("res://scripts/visuals/shaders/lift_shaft.gdshader")
 ## The combination room's breakers (A, B, C): its east fence burns unless A and C are up and B is down; the decoy fence
 ## over the cache answers the other way round ("A on = B off").
 const BREAKER_RULES := {&"n_fence": {"on": [0, 2], "off": [1]}, &"n_decoy": {"on": [1], "off": []}}
@@ -186,6 +186,7 @@ var climb_chest: Chest
 var _pits: Array[Node3D] = []
 var _rims: Array[Node3D] = []
 var _map_stage: Array = []
+var _lift_signs: Array[Label3D] = []   # step 546: how many generators are left, on the shaft's rim
 
 
 func _init() -> void:
@@ -202,6 +203,7 @@ func _init() -> void:
 	hard_extras = HARD_EXTRAS
 	urn_spots = URNS
 	key_line = "The Override Key turns. The Reactor's blast door grinds open."
+	trial_lost_line = "Too late: the tanks hatch. Beat the brood for a plain chest."
 	boss_title = "Specimen Zero"
 	room_frame = Tuning.CAMERA_ROOM_FRAME_HOLLOW
 	event_set = "aetherworks"
@@ -302,6 +304,7 @@ func _build() -> void:
 	key_door.key_id = KEY_ID
 	key_door.key_name = KEY_NAME
 	key_door.door_color = Color(0.3, 0.34, 0.4)
+	key_door.key_hint = "Patient Nine holds it, at the far end of the north wing."
 	_place_across(key_door, layout.find("K")[0])
 	key_door.has_key = func(): return run.has_key(KEY_ID)
 	add_child(key_door)
@@ -420,6 +423,9 @@ func _start_generator(k: int, silent := false) -> void:
 		return
 	started[k] = true
 	run.add_key(StringName(generators[k].save_key))
+	_say_lift()
+	if not silent:
+		tell(generator_line(k))
 	if k < STAGES.size():
 		_lower(k, silent)
 	if k == 0:
@@ -442,7 +448,27 @@ func _start_generator(k: int, silent := false) -> void:
 			deployed += 1
 
 
+## Step 546: what each generator did and where to go next (only the wing's alarm spoke up).
+func generator_line(k: int) -> String:
+	match k:
+		0: return "Generator 1 runs, and the lift drops a stage. The sealed door north of the atrium is open."
+		1: return "Generator 2 runs, and the lift drops again: you can walk across the shaft.%s" % (
+			"" if started[2] else " The last generator is in the Reactor, east of the atrium.")
+	return "Generator 3 runs, and the lift is live. The service chute on this gantry takes you straight to it."
+
+
+func _say_lift() -> void:
+	var rim := started.find(false)   # the outermost stage still open; past the last, the car itself stands there
+	if rim >= 0 and not _lift_signs.is_empty():
+		place_rim_signs(_lift_signs, _area(STAGES[mini(rim, STAGES.size() - 1)]))
+	for l in _lift_signs:
+		l.text = "Dead lift\nGenerators running: %d of 3" % started.count(true)
+		l.visible = not started[2]
+
+
 func _lower(k: int, silent: bool) -> void:
+	if k + 1 < _pits.size() and is_instance_valid(_pits[k + 1]):
+		_pits[k + 1].visible = true
 	if silent or not _pits[k].is_inside_tree():
 		_pits[k].queue_free()
 	else:
@@ -466,12 +492,12 @@ func _build_lift() -> void:
 		var plane := PlaneMesh.new()
 		plane.size = area.size
 		pit.mesh = plane
-		var m := StandardMaterial3D.new()
-		m.albedo_color = PIT_COLOR
-		m.emission_enabled = true
-		m.emission = PIT_GLOW
-		m.emission_energy_multiplier = 0.25 + 0.2 * k
+		var m := ShaderMaterial.new()   # step 546: it looks down a shaft (it was a flat blue square)
+		m.shader = SHAFT
+		m.set_shader_parameter("half_size", area.size * 0.5)
+		m.set_shader_parameter("glow", PIT_GLOW)
 		pit.material_override = m
+		pit.visible = k == 0   # the second stage's hole shows once the first has filled round it
 		pit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pit.position = Vector3(area.get_center().x, 0.06 + 0.03 * k, area.get_center().y)
 		add_child(pit)
@@ -479,6 +505,8 @@ func _build_lift() -> void:
 		_rims.append(_rim(area))
 		_map_rect(Vector3(area.get_center().x, 0, area.get_center().y), area.size, "toxic")
 		_map_stage.append(map_rects[-1])
+	_lift_signs = rim_signs(_area(STAGES[0]), Color(0.7, 0.92, 1.0))
+	_say_lift()
 	lift_down = _lift_door(layout.center_v(layout.find(">")[0]), "ride the lift down", "Lift down", 0.0)
 	lift_down.set_lock("The lift is dead. Start the third generator.")
 	lift_down.used.connect(func(p): travel_requested.emit(p, landing_point(), "Ride the lift down?"))
@@ -538,7 +566,7 @@ func _build_gates() -> void:
 	north_door = PuzzleGate.new()
 	north_door.width = 5.2
 	north_door.key_name = "Security door"
-	north_door.hint = "Sealed. Something in the west wing opens it."
+	north_door.hint = "Sealed. The generator in the west wing opens it."
 	_place_across(north_door, layout.find("g")[0])
 	add_child(north_door)
 
@@ -804,7 +832,8 @@ func _build_combination() -> void:
 	_persist(breakers, &"breakers")
 	breakers.solved.connect(func(bp):
 		run.add_key(StringName(bp.save_key))
-		_n_fence_off())
+		_n_fence_off()
+		tell("The fence across the east door goes dark. Patient Nine's pen is at the far end of that corridor."))
 	# The fence: two gates across the corridor just east of the room (one cell, phase-offset so the gap moves).
 	for cell in [Vector2i(14, 3), Vector2i(15, 3)]:
 		_gate_at(cell, 0.0 if cell.x == 14 else 1.2, &"n_fence")
@@ -869,8 +898,8 @@ func _build_secret_content() -> void:
 	for sgn in [-1.0, 1.0]:
 		_laser(LaserHazard.sweeper(lc + Vector3(sgn * (sz.x * 0.5 - 0.3), 0, 0), true, true,
 			PI * 0.5 if sgn < 0 else -PI * 0.5, sz.x * 0.9, mode)).tag = &"grid_sweep"
-	var board := Interactable.label(self, "Trial of the Grid", Color(1.0, 0.85, 0.3), 3.0, 56)
-	board.position = lc + Vector3(0, 3.0, -sz.y * 0.5 + 0.5)
+	var board := Interactable.label(self, "Trial of the Grid", Color(1.0, 0.85, 0.3), 3.0, 56)   # under the 2.5 m roof: at 3 m it named the secret over the walls (step 546)
+	board.position = lc + Vector3(0, 1.8, -sz.y * 0.5 + 0.5)
 	# V: the Trial of the Swarm. Step in and the cracked tanks pulse: smash them all before they hatch.
 	_plain("m")
 	var mc := layout.room_center("m")
@@ -888,12 +917,13 @@ func _build_secret_content() -> void:
 		e.smashed.connect(func(_c): _swarm_check())
 		e.hatched.connect(func(_c, _en): _swarm_lost())
 		eggs.append(e)
-	var sign2 := Interactable.label(self, "Trial of the Swarm", Color(1.0, 0.85, 0.3), 3.0, 56)
-	sign2.position = mc + Vector3(0, 3.0, half.y + 2.0)
+	var sign2 := Interactable.label(self, "Trial of the Swarm", Color(1.0, 0.85, 0.3), 3.0, 56)   # under the 2.5 m roof: at 3 m it named the secret over the walls (step 546)
+	sign2.position = mc + Vector3(0, 1.8, half.y + 2.0)
 
 
 func _swarm_start() -> void:
 	swarm_state = "live"
+	tell("Trial of the Swarm: smash every tank before it hatches!")
 	var pulse: float = SWARM_PULSE[clampi(int(mode), 0, SWARM_PULSE.size() - 1)]
 	for e in eggs:
 		e.arm(pulse)

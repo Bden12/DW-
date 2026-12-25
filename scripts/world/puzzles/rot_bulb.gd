@@ -15,17 +15,28 @@ var regrow_left := 0.0
 var hits_taken := 0
 var walls_rotted := 0
 var _ring: MeshInstance3D
-var _bulb: MeshInstance3D
+var _bulb: Node3D
+var _skin: MeshInstance3D
+var _label: Label3D   # step 546: it had no name, and nothing said to hit it
 
 
 func _ready() -> void:
 	add_to_group("breakables")   # a melee swing reaches it (PlayerController._hit_breakables)
 	add_to_group(ShotBreak.GROUP)   # and so do rounds, spells and relic blasts (step 196)
-	_bulb = MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.55
-	sm.height = 1.1
-	_bulb.mesh = sm
+	_bulb = Node3D.new()
+	_skin = MeshInstance3D.new()
+	if SiegeKit.has("rot_heart/bulb"):   # step 546: the Rotbloom's ribbed bulb, cut down to size (it was a plain ball)
+		_skin.mesh = SiegeKit.mesh("rot_heart/bulb", SiegeKit.VENOM)
+		var box := _skin.mesh.get_aabb()
+		var fit := 1.25 / maxf(box.size.x, box.size.z)
+		_skin.scale = Vector3.ONE * fit
+		_skin.position = -box.get_center() * fit
+	else:
+		var sm := SphereMesh.new()
+		sm.radius = 0.55
+		sm.height = 1.1
+		_skin.mesh = sm
+	_bulb.add_child(_skin)
 	_bulb.position.y = 0.7
 	add_child(_bulb)
 	_ring = MeshInstance3D.new()
@@ -41,6 +52,7 @@ func _ready() -> void:
 	_ring.material_override = rm
 	_ring.visible = false
 	add_child(_ring)
+	_label = Interactable.label(self, "Rot bulb\nStrike it, then stand clear", Color(0.9, 0.7, 0.95), 2.2, 34)
 	_paint()
 
 
@@ -144,5 +156,6 @@ func _paint() -> void:
 			m.emission = Color(1.0, 0.25, 0.2)
 		State.SPENT:
 			m.albedo_color = Color(0.25, 0.2, 0.22)
-	_bulb.material_override = m
+	_skin.material_override = m
+	_label.visible = state == State.READY
 	_bulb.scale = Vector3.ONE * (0.55 if state == State.SPENT else 1.0)
