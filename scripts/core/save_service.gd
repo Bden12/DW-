@@ -50,7 +50,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 	for t in p.tech.values:
 		tech[str(t)] = p.tech.values[t]
 	var eq := p.equipment
-	return {
+	var out := {
 		"version": VERSION,
 		"siege_aware": 1,
 		"form": String(p.form_id),
@@ -122,6 +122,9 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 			"relic2": String(eq.relic2.id) if eq.relic2 else "",   # step 153 (B5)
 		},
 	}
+	if p.challenge != null:   # step 545: only a Challenge Run's own save has this
+		out["challenge"] = p.challenge.to_dict()
+	return out
 
 
 ## Writes beside the old save, checks the copy, then swaps it in: a crash or a full disk at any moment leaves a whole save behind.
@@ -268,11 +271,15 @@ static func summary(path: String = DEFAULT_PATH) -> Dictionary:
 		"shards": int(d.get("shards_banked", 0)) + int(d.get("shards_carried", 0)),
 		"best_time": best,
 		"saved_at": FileAccess.get_modified_time(path),
+		"challenge": d.get("challenge", {}),   # step 545: empty in a story save
 	}
 
 
 static func from_dict(d: Dictionary) -> PlayerProgress:
 	var p := PlayerProgress.new()
+	var run := ChallengeRun.from_dict(d.get("challenge", {}))   # step 545: first, so gear is put on by the run's rules
+	if run != null:
+		run.bind(p)
 	p.form_id = StringName(d.get("form", "cindrel"))
 	p.level = int(d.get("level", 1))
 	p.xp = int(d.get("xp", 0))

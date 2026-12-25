@@ -39,7 +39,7 @@ They are practitioners' advice, not studies.
    the tagline and rule follow, then **PRESS ANY BUTTON** breathes below.
 2. **Any input**: a chord swells (`ui_start`), the prompt flares out, the logo glides to the top
    left, a shade rises behind the left column and the entries slide in one after another.
-3. **Main menu**: Continue (with a save) · New Game · Options · Credits · Quit.
+3. **Main menu**: Continue (with a save) · New Game · Challenge Runs · Options · Credits · Quit.
    - **New Game over a save** opens a warning page in red (danger): *Keep my save* (focused) or
      *Erase and start over*. Without a save it starts at once.
    - **A damaged save** (step 486): *Restore Backup* stands in Continue's place, with the backup's card (the save before the damaged one). Without a backup,
@@ -49,6 +49,7 @@ They are practitioners' advice, not studies.
    - **The save folder** (step 537) is fixed in `project.godot`, whatever the game is called: `%APPDATA%\Godot\app_userdata\EvoShard`. At launch, before
      anything is read, `OldSave` copies the save, its backup and the settings from the folder of the old name (ShardFall), once. It never changes the old
      folder and never writes over a save in the new one. If the copy fails, New Game says so and the next launch tries again.
+   - **Challenge Runs** (step 545, [GDD 24](24-challenge-runs.md)): every challenge with your best time, a setup page (finish line, rules), the record book, and Continue Run when one is saved. Its save is its own.
    - **Options > Controls**: rebind keyboard, mouse and gamepad actions (press the new input; a taken input swaps; Esc cancels; Reset to defaults), stored by `PlayerInput` in `user://controls.cfg`. A **Gamepad layout** row switches between the PlayStation and Xbox profiles (`PlayerInput.pad_layout`; researched from Diablo, Kingdoms of Amalur and Elden Ring: face buttons attack/spell/disk/use, left side guards); picking one replaces the pad buttons, which stay rebindable.
    - **Options**: Master, Music and Effects volume (10% steps), Display (windowed/fullscreen),
      V-Sync, Screen shake (Full/Reduced/Off), Goal line (On/Off, step 383, GDD 16), Tips (On/Off, step 481, GDD 21), Text size (Normal/Large/Larger, step 387, GDD 16; the logo keeps its size), and the loot filter (Auto-dismantle rarity / grade,

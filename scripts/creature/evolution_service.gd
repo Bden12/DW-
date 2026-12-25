@@ -43,6 +43,8 @@ static func progress(evo: EvolutionDef, p: PlayerProgress, stats: StatBlock) -> 
 static func can_evolve(evo: EvolutionDef, p: PlayerProgress, stats: StatBlock) -> bool:
 	if evo.from_form != p.form_id or p.locked_forms.has(evo.to_form):
 		return false
+	if p.challenge != null and p.challenge.evolve_blocker() != "":   # step 545
+		return false
 	var pr := progress(evo, p, stats)
 	return pr[0] == pr[1]
 

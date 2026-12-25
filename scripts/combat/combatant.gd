@@ -94,7 +94,8 @@ func hp_floor() -> float:
 func receive(result: Dictionary, _from: Node = null) -> void:
 	if is_dead():
 		return
-	var dmg := modify_incoming(float(result.damage), result)
+	var scale := 1.0 if result.get("heal", false) else ChallengeRun.damage_mult()   # step 545: Glass Shard
+	var dmg := modify_incoming(float(result.damage) * scale, result)
 	# Statuses (GDD 17 A): Exposed and Fortified on this body, Weaken on whoever hit it.
 	if not (result.get("dot", false) or result.get("heal", false) or result.get("hazard", false)):
 		dmg *= statuses.taken_mult()

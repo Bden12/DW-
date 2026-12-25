@@ -6,6 +6,7 @@ extends SceneTree
 
 # One file per run: sessions on one PC share user://, and two title runs at once erased each other's save (step 417).
 var SAVE := "user://smoke_title_save_%d.json" % OS.get_process_id()
+var RUN := "user://smoke_title_run_%d.json" % OS.get_process_id()
 var CFG := "user://smoke_title_settings_%d.cfg" % OS.get_process_id()
 
 var title: TitleScreen
@@ -14,6 +15,7 @@ var step := 0
 var checks := {}
 var new_chosen := false
 var cont_chosen := false
+var run_chosen: ChallengeRun
 var master_before := 0.0
 
 
@@ -45,6 +47,7 @@ func _boot() -> void:
 		title.queue_free()
 	title = load("res://scenes/title.tscn").instantiate()
 	title.save_path = SAVE
+	title.run_path = RUN
 	title.live = false
 	title.ready.connect(func():
 		title.ui.continue_chosen.connect(func(): cont_chosen = true)
@@ -90,10 +93,11 @@ func _process(delta: float) -> bool:
 			_key(KEY_SPACE))
 		1: _at(1.5, func():
 			checks["any key opens the menu"] = ui.state == TitleUI.State.MENU
-			checks["Continue first and focused"] = _texts() == ["Continue", "New Game", "Options", "Compendium", "Credits", "Quit"] \
+			checks["Continue first and focused"] = _texts() == ["Continue", "New Game", "Challenge Runs", "Options", "Compendium", "Credits", "Quit"] \
 				and _focused() == "Continue"
 			checks["the card shows the save"] = ui._card_box.get_children().any(
 				func(c): return c is Label and c.text == "Pyrefang")
+			_key(KEY_DOWN)
 			_key(KEY_DOWN)
 			_key(KEY_DOWN)
 			_key(KEY_ENTER))
@@ -110,7 +114,8 @@ func _process(delta: float) -> bool:
 			var cfg := ConfigFile.new()
 			checks["leaving Options saves them"] = cfg.load(CFG) == OK \
 				and absf(float(cfg.get_value("options", "master", -1.0)) - (master_before - 0.1)) < 0.001
-			checks["back on the main menu, on Options"] = _texts().size() == 6 and _focused() == "Options"
+			checks["back on the main menu, on Options"] = _texts().size() == 7 and _focused() == "Options"
+			_key(KEY_UP)
 			_key(KEY_UP)
 			_key(KEY_ENTER))
 		5: _at(0.6, func():
@@ -118,7 +123,7 @@ func _process(delta: float) -> bool:
 				and _focused() == "Keep my save" and not new_chosen
 			_key(KEY_ENTER))
 		6: _at(0.6, func():
-			checks["Keep my save goes back and keeps it"] = _texts().size() == 6 and SaveService.exists(SAVE)
+			checks["Keep my save goes back and keeps it"] = _texts().size() == 7 and SaveService.exists(SAVE)
 			_key(KEY_ENTER)
 			_key(KEY_DOWN))
 		7: _at(0.5, func():
@@ -132,7 +137,7 @@ func _process(delta: float) -> bool:
 		9: _at(1.0, func():
 			_key(KEY_ENTER))
 		10: _at(1.5, func():
-			checks["without a save New Game comes first"] = _texts() == ["New Game", "Options", "Compendium", "Credits", "Quit"]
+			checks["without a save New Game comes first"] = _texts() == ["New Game", "Challenge Runs", "Options", "Compendium", "Credits", "Quit"]
 			_key(KEY_ESCAPE))
 		11: _at(1.2, func():
 			checks["Esc on the main menu goes back to the attract screen"] = ui.state == TitleUI.State.ATTRACT
@@ -158,6 +163,36 @@ func _process(delta: float) -> bool:
 		14: _at(0.6, func():
 			var back := SaveService.load_progress(SAVE)
 			checks["and goes on from it"] = cont_chosen and back != null and back.level == 6
+			_boot())
+		15: _at(1.0, func():
+			_key(KEY_ENTER))
+		16: _at(1.5, func():   # step 545: the Challenge Runs pages
+			title.ui.run_chosen.connect(func(r): run_chosen = r)
+			_key(KEY_DOWN)
+			_key(KEY_DOWN)
+			_key(KEY_ENTER))
+		17: _at(0.6, func():
+			checks["Challenge Runs opens on Speedrun, every challenge listed"] = ui._heading.text == "CHALLENGE RUNS" \
+				and _focused() == "Speedrun" and _texts().size() == ChallengeRules.PRESETS.size() + 3
+			_key(KEY_DOWN)
+			_key(KEY_DOWN)
+			_key(KEY_ENTER))
+		18: _at(0.6, func():
+			checks["Humble Arms has a setup page"] = ui._heading.text == "HUMBLE ARMS" and _texts() == ["Start run", "Finish line", "Weapon tier", "Back"]
+			_key(KEY_DOWN)
+			_key(KEY_RIGHT)
+			_key(KEY_DOWN)
+			_key(KEY_LEFT))
+		19: _at(0.4, func():
+			checks["left and right set the finish line and the tier"] = ui.challenges.draft.finish == &"hollow" and ui.challenges.draft.rules == {&"tier": 2}
+			_key(KEY_UP)
+			_key(KEY_UP)
+			_key(KEY_ENTER))
+		20: _at(0.4, func():
+			checks["Start run leaves with that run, the story save untouched"] = run_chosen != null and run_chosen.key() == "hollow/tier2" \
+				and ChallengeRun.entering and ChallengeRun.launch == run_chosen and SaveService.exists(SAVE)
+			ChallengeRun.entering = false
+			ChallengeRun.launch = null
 			for k in checks:
 				print(("PASS " if checks[k] else "FAIL ") + k)
 			SaveService.erase(SAVE)

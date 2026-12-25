@@ -77,6 +77,8 @@ var _evo_check := 0.0
 ## Saving (set these before the scene enters the tree; tests point them at a scratch file).
 var save_path := SaveService.DEFAULT_PATH
 var use_save := true
+## Step 545 (GDD 24): runs the creature's Challenge Run; null in the story.
+var director: ChallengeDirector
 var saves_written := 0
 var loaded_from_save := false
 
@@ -90,11 +92,19 @@ func _ready() -> void:
 	EventStage.remember = true   # events you met lately come up last (step 514)
 	SfxSynth.prewarm()   # load every sound now, not on the first hit (no cost after the title screen: they're cached)
 	_build_environment()
+	var fresh_run: ChallengeRun = null
+	if ChallengeRun.entering:   # step 545: the run's own save, never the story's
+		ChallengeRun.entering = false
+		fresh_run = ChallengeRun.launch
+		ChallengeRun.launch = null
+		if save_path == SaveService.DEFAULT_PATH:
+			save_path = ChallengeRun.SAVE
+		IntroSequence.pending = false   # straight into camp
 	if use_save and save_path == SaveService.DEFAULT_PATH:   # step 537: started past the title screen
 		OldSave.bring()
-	var saved: PlayerProgress = SaveService.load_progress(save_path) if use_save else null
+	var saved: PlayerProgress = SaveService.load_progress(save_path) if use_save and fresh_run == null else null
 	# Step 486: a save that is there but can't be read is never written over; the title screen offers its backup.
-	var locked := use_save and saved == null and SaveService.state(save_path) != SaveService.State.NONE
+	var locked := use_save and saved == null and fresh_run == null and SaveService.state(save_path) != SaveService.State.NONE
 	if locked:
 		use_save = false
 	if saved:
@@ -103,7 +113,10 @@ func _ready() -> void:
 	else:
 		progress.form_id = &"cindrel"
 		SliceContent.starter_kit(progress)
+		if fresh_run != null:
+			fresh_run.outfit(progress)
 	progress.player_id = 0
+	ChallengeRun.current = progress.challenge
 	mode = progress.mode if progress.mode_unlocked(progress.mode) else Enums.Mode.NORMAL
 	_build_camp()
 	add_child(camp)
@@ -144,7 +157,7 @@ func _ready() -> void:
 	menu.visibility_changed.connect(func(): hud.visible = not menu.visible)
 	later_cards = LaterCards.new()   # step 481
 	later_cards.evolutions = evolutions
-	later_cards.hushed = func(): return in_dell() or in_wager()
+	later_cards.hushed = func(): return in_dell() or in_wager() or progress.challenge != null
 	later_cards.in_camp = _in_camp
 	later_cards.setup(player, hud)
 	add_child(later_cards)
@@ -159,7 +172,9 @@ func _ready() -> void:
 		enter_dell()   # step 455: a new game begins where its star lands
 	elif IntroSequence.pending:
 		IntroSequence.start(self, rig, player, hud, "FRONTIER CAMP", "The last light before the wilds")
-	if loaded_from_save:
+	if progress.challenge != null:
+		_begin_run(fresh_run != null)
+	elif loaded_from_save:
 		hud.message("Welcome back, %s (Lv %d, %s mode). Your save is loaded." % [player.form.display_name,
 			progress.level, Enums.MODE_NAMES[mode]], 8.0)
 		if settled > 0:
@@ -169,8 +184,51 @@ func _ready() -> void:
 		_first_arrival()
 
 
+## Step 545 (GDD 24): a Challenge Run begins, or goes on after a break.
+func _begin_run(fresh: bool) -> void:
+	var run := progress.challenge
+	director = ChallengeDirector.new()
+	director.setup(run, self)
+	add_child(director)
+	if fresh:
+		ChallengeRecords.begin(run)
+		progress.quests_done[Goals.FIRST_CAMP] = true
+		hud.message("%s. Beat %s to win." % [run.title(), ChallengeRules.FINISH[run.finish].boss], 10.0, true)
+	else:
+		run.sittings += 1
+		hud.message("%s goes on. %s on the clock." % [run.title(), ChallengeRun.clock(run.time)], 8.0)
+	for line in run.lines():
+		hud.message(line + ".", 10.0)
+	autosave()
+
+
+## The same challenge again, from the start.
+func restart_run() -> void:
+	var run := progress.challenge
+	if run == null:
+		return
+	director.give_up()
+	ChallengeRun.launch = run.again()
+	ChallengeRun.entering = true
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+## Gives the run up and goes back to the title. The story save was never part of it.
+func abandon_run() -> void:
+	if director != null:
+		director.give_up()
+	quit_to_title()
+
+
+func _exit_tree() -> void:
+	if ChallengeRun.current == progress.challenge:
+		ChallengeRun.current = null
+	ScreenTransition.covering = false
+
+
 func _process(delta: float) -> void:
-	if OS.is_debug_build() and Input.is_physical_key_pressed(KEY_R) and not menu.is_open() and not in_dell():   # a developer's key
+	if OS.is_debug_build() and Input.is_physical_key_pressed(KEY_R) and not menu.is_open() and not in_dell() and progress.challenge == null:   # a developer's key
 		get_tree().reload_current_scene()   # back to the last save
 	_update_zone(delta)
 	_met_t += delta
@@ -598,6 +656,11 @@ func _quest_done(flag: StringName) -> void:
 func _tell(who: String, title: String, model: StringName, after: Callable) -> bool:
 	var beat := QuestLog.beat(progress, who)
 	if beat.is_empty():
+		return false
+	if progress.challenge != null:   # step 545: heard already; the pay is the same and nobody stops the clock's owner to talk
+		var heard := QuestLog.hear(progress, beat.flag)
+		if heard > 0:
+			hud.message("The Shardkeeper banks %d shards for you." % heard, 6.0)
 		return false
 	GameMenus.talk(menu, title, model, beat, func():
 		var paid := QuestLog.hear(progress, beat.flag)
@@ -1406,7 +1469,7 @@ func _timer_text() -> String:
 		if dungeon.distortion:
 			line += "\n" + dungeon.distortion.short_line()
 		return line
-	return "%s  ·  best %s" % [heading, best]
+	return "%s  ·  best %s" % [heading, best] if progress.challenge == null else ""   # step 545: a run has its own clock above
 
 
 func _on_room_sealed(r: AmbushRoom) -> void:
@@ -1619,6 +1682,8 @@ func _finish_dungeon() -> void:
 
 func _track_enemy(e: Enemy) -> void:
 	kinds_seen[e.kind] = true
+	if director != null:
+		director.on_track(e)
 	if not e.died.is_connected(_on_enemy_died):
 		e.died.connect(_on_enemy_died)
 	if not e.summoned.is_connected(_track_enemy):
@@ -1747,6 +1812,8 @@ func _count_kill(e: Enemy) -> void:
 
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
+	if director != null:
+		director.on_kill(e)
 	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult * Difficulty.overload_xp_mult(e.overload))
 	if in_wager():   # step 397: everything it pays is in the pot; only the XP lands at once
 		_award_xp(xp)
@@ -2641,6 +2708,8 @@ func _on_player_died(_who: Combatant) -> void:
 	player.statuses.active.clear()
 	if in_dell():
 		_fall_in_dell()
+		return
+	if director != null and director.on_knocked_out():   # step 545: One Life, or the run is already decided
 		return
 	if in_wager():
 		_fall_in_wager()

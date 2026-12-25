@@ -35,6 +35,8 @@ GAME = ("scripts/", "scenes/", "assets/", "project.godot")
 RULES = [
     (r"scripts/enemies/lode_|scripts/deep/lode_",
      ["smoke"], "the Lode Warden: no bot plays the Deep, so also run tools/deep_check.gd -- gate"),
+    (r"scripts/(challenge|ui)/challenge_",
+     ["smoke"], "Challenge Runs: the title bot opens the pages; also run tools/challenge_check.gd (a run in the real scene)"),
     (r"scripts/deep/",
      ["smoke"], "the Lantern Deep: no bot plays it, so also run the tools/deep_check.gd parts it touches"),
     (r"wether_barrow|barrow_|bellwether|lost_flock|grave_lantern|rootways|root_stump|sap_tap",

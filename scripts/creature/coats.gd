@@ -5,7 +5,7 @@ extends RefCounted
 ## one coat fits every form. What you own is read from what you have done, so old saves have theirs at once.
 
 const PLAIN := &"snow"
-## id: [name, colour of the fur, the goal it comes with (or jobs collected), what it is like]
+## id: [name, colour of the fur, the goal it comes with (or jobs collected, or step 545 the burden of a finished Challenge Run), what it is like]
 const ALL := {
 	&"snow": ["Snow", Color.WHITE, null, "The coat you were born with."],
 	&"russet": ["Russet", Color(1.0, 0.56, 0.3), &"spire_clear", "Autumn fox. It suits the flame."],
@@ -15,6 +15,8 @@ const ALL := {
 	&"dusk": ["Dusk", Color(0.62, 0.5, 0.84), &"zenith_sovereign", "The sky over the Citadel after the crown fell."],
 	&"sand": ["Sand", Color(0.95, 0.84, 0.6), 5, "Dusty, from all that running about."],
 	&"rose": ["Rose", Color(0.98, 0.7, 0.74), 15, "The camp dyed it for you. They meant well."],
+	&"cinder": ["Cinder", Color(0.98, 0.42, 0.26), {"burden": 0}, "Still warm from the run."],
+	&"slate": ["Slate", Color(0.34, 0.37, 0.45), {"burden": 8}, "Worn by those who asked for it to be harder."],
 	&"gold": ["Gold", Color(1.0, 0.78, 0.22), &"spire_nightmare", "Nobody will miss you coming."],
 }
 
@@ -25,6 +27,8 @@ static func owns(p: PlayerProgress, id: StringName) -> bool:
 	var from: Variant = ALL[id][2]
 	if from == null:
 		return true
+	if from is Dictionary:   # step 545: from the record book, so it is worn in the story too
+		return ChallengeRecords.finished(from.burden) > 0
 	return int(p.kills.get(Jobs.DONE, 0)) >= from if from is int else p.goals_claimed.has(from)
 
 
@@ -62,6 +66,8 @@ static func how(p: PlayerProgress, id: StringName) -> String:
 	var from: Variant = ALL[id][2]
 	if from == null:
 		return "Yours from the start."
+	if from is Dictionary:
+		return "Finish any Challenge Run (title screen)." if from.burden <= 0 else "Finish a Challenge Run with a burden of %d or more (title screen)." % from.burden
 	if from is int:
 		return "Collect %d jobs from the job board in camp (%d so far)." % [from, int(p.kills.get(Jobs.DONE, 0))]
 	var g := Goals.find(from)

@@ -111,6 +111,8 @@ func buy_blocker(p: PlayerProgress, id: StringName) -> String:
 		return "no such node"
 	if is_owned(p, id):
 		return "already yours"
+	if p.challenge != null and p.challenge.tree_blocker() != "":   # step 545
+		return p.challenge.tree_blocker()
 	if is_locked(p):
 		return "locked: you evolved past this form"
 	var rival := hub_owned(p, nodes[id].get("hub", &""))

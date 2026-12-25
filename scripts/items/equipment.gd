@@ -128,6 +128,10 @@ func leech() -> float:
 
 ## Why a piece can't be worn right now ("" = it can).
 static func blocker(g: GearItem, progress: PlayerProgress) -> String:
+	if progress.challenge != null:   # step 545
+		var why := progress.challenge.weapon_blocker(g, progress.equipment.weapon) if g.is_weapon() else progress.challenge.armor_blocker()
+		if why != "":
+			return why
 	if g.is_weapon():
 		if not progress.tech.can_equip(g.weapon.type, g.weapon.grade):
 			return "needs %s tech %d (you have %d)" % [Enums.WEAPON_TYPE_NAMES[g.weapon.type],
