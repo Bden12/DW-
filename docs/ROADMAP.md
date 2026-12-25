@@ -10,7 +10,7 @@
   and for loadouts and loot, the missing camp devices and second floors, and wrong numbers fixed.
 
 **Progress, 24 Dec 2026 (steps 482-504): a Windows build and playtest 5.** [Patch notes](../PATCH-NOTES-playtest-5.md).
-- **Release:** a Windows build (490, rebuilt as 0.504), graphics options (485), safe saves (486).
+- **Release:** a Windows build (490, rebuilt as 0.504 and 0.544), graphics options (485), safe saves (486).
 - **Look and sound:** our own starter fox (483), evolution films (502), the old sounds rebuilt from CC0 recordings (489, 491-496).
 - **Playtest 5** ([PLAN-playtest-5.md](PLAN-playtest-5.md)): a loading screen (497), Pell's walk and the taught bite (498), two signs (499),
   siege walkers and the order to attack the heart (500), tech by swing speed (501).
