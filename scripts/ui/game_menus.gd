@@ -273,6 +273,8 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 			"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
 			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
 	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
+	if p.challenge != null:   # step 545
+		out.append(ChallengePages.pause_row(menu, p, scene))
 	var step := QuestLog.current(p)   # step 458
 	out.append({"text": "Quest log", "icon": "map", "tag": "" if not step.is_empty() else "DONE", "subtitle": step[1] if not step.is_empty() else "",
 		"desc": "The story so far, and what to do next.",
@@ -308,6 +310,7 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 			"action": func():
 				menu.close()
 				scene.quit_to_title()})
+	if scene and p.challenge == null:
 		out.append({"text": "New game...", "icon": "new", "danger": true, "desc": "Erase the save and start over as a fresh Cindrel.",
 			"action": func(): menu.push("Start over?", func(): return [
 				{"text": "No, keep my save", "icon": "back", "desc": "", "action": func(): menu.back()},
@@ -1836,6 +1839,8 @@ static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Arr
 	var p := player.progress
 	var out: Array = []
 	var opts := EvolutionService.options(all, p)
+	if p.challenge != null and p.challenge.evolve_blocker() != "":   # step 545
+		out.append({"text": p.challenge.evolve_blocker(), "icon": "lock", "disabled": true, "desc": "This Challenge Run is played as you are. You can still read about the forms."})
 	for evo in opts:
 		var f := SliceContent.form(evo.to_form)
 		var st := _evo_state(player, evo)

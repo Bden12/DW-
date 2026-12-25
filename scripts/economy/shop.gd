@@ -117,6 +117,8 @@ static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> St
 	if entry.type == "gear":
 		qty = 1   # gear is one at a time
 	qty = maxi(qty, 1)
+	if progress.challenge != null and progress.challenge.shop_blocker() != "":   # step 545
+		return progress.challenge.shop_blocker()
 	if entry.has("slot") and progress.curio_sold.has(entry.slot):
 		return "Sold"
 	if progress.gold < entry.price * qty:

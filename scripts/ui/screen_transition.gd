@@ -34,6 +34,8 @@ void fragment() {
 """
 
 static var _busy := false
+## Step 545: you have no control until this is false again (a Challenge Run's clock leaves the time out).
+static var covering := false
 
 var _rect: ColorRect
 var _mat: ShaderMaterial
@@ -55,6 +57,7 @@ static func run(arena: Node, player: Node3D, place: String, action: Callable) ->
 
 
 func _go(player: Node3D, place: String, action: Callable) -> void:
+	covering = true
 	_mat = ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = IRIS
@@ -88,6 +91,7 @@ func _go(player: Node3D, place: String, action: Callable) -> void:
 	var held := (Time.get_ticks_msec() - started) / 1000.0
 	if held < MIN_COVER:
 		await get_tree().create_timer(MIN_COVER - held).timeout
+	covering = false
 	if is_instance_valid(player):
 		player.set_physics_process(true)
 		var cam2 := get_viewport().get_camera_3d()

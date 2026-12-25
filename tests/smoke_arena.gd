@@ -58,6 +58,8 @@ var frames := 0
 var phase := "camp"
 ## --spire: skip camp and field; load the player as the last full run entered the Spire and play
 ## the dungeon only (its checks alone are reported).
+var _run_low := INF          # step 545, SMOKE_RULES: the lowest the ember got
+var _run_seen: ChallengeRun
 var spire_only := OS.get_cmdline_user_args().has("--spire")
 ## --late: the phases after the Spire alone (disks, lightning, hazards, KO, elite traits, guard,
 ## statuses, arsenal, shots, forge, evolution, save, Hard), from the Spire entry save with its first
@@ -326,6 +328,9 @@ var _audit: InterpAudit   # INTERP_AUDIT=1: lists nodes moved in the wrong kind 
 
 
 func _finalize() -> void:
+	if _run_low < INF:
+		print("challenge run: %d knock-outs, ember never under %.0f s, clock %s" % [_run_seen.knockouts, _run_low, ChallengeRun.clock(_run_seen.time)])
+		SaveService._remove(ChallengeRecords.file)
 	if _audit != null:
 		_audit.report()
 
@@ -358,6 +363,13 @@ func _initialize() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
+	if OS.get_environment("SMOKE_RULES") != "":   # step 545: play it as a Challenge Run, "ember=1,ranks=1" (its book is a scratch file)
+		var rules := {}
+		for pair in OS.get_environment("SMOKE_RULES").split(","):
+			rules[StringName(pair.get_slice("=", 0))] = int(pair.get_slice("=", 1))
+		ChallengeRecords.file = "user://smoke_records_%d.json" % OS.get_process_id()
+		ChallengeRun.launch = ChallengeRun.make(ChallengeRules.CUSTOM, &"citadel", rules)
+		ChallengeRun.entering = true
 	if spire_only or late_only or _staged_field():
 		var entry := SaveService.load_progress(spire_entry_path())
 		if entry == null:
@@ -442,6 +454,9 @@ func _apply_build(player: PlayerController) -> void:
 
 
 func _process(delta: float) -> bool:
+	if ChallengeRun.current != null:
+		_run_seen = ChallengeRun.current
+		_run_low = minf(_run_low, _run_seen.ember)
 	if arena == null:   # a flag failed in _initialize (it quit): nothing to run
 		return true
 	frames += 1

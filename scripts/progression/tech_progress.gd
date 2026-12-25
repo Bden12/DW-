@@ -3,6 +3,8 @@ extends RefCounted
 ## Per-weapon-type tech levels for one player (GDD 04). Cast tech uses WeaponType.CAST.
 
 var values: Dictionary = {}   # Enums.WeaponType -> float
+## Step 545 (a Fickle Arms run): every type counts as your best one, and every hit raises that one.
+var shared := false
 
 
 func _init() -> void:
@@ -11,11 +13,11 @@ func _init() -> void:
 
 
 func get_tech(type: Enums.WeaponType) -> float:
-	return values[type]
+	return best_tech() if shared else values[type]
 
 
 func display(type: Enums.WeaponType) -> int:
-	return floori(values[type])
+	return floori(get_tech(type))
 
 
 static func level_factor(player_level: int) -> float:
@@ -96,6 +98,8 @@ static func mode_mult(mode: Enums.Mode) -> float:
 ## `speed` is the weapon's speed_factor; spells and Bell Shards leave it at 1.0. `blow`: a weapon's hit, not a spell (it only matters for Cast).
 func add_hit(type: Enums.WeaponType, is_specialty: bool, player_level: int, enemy_level: int, blocked: bool = false,
 		mode: Enums.Mode = Enums.Mode.NORMAL, late_cap: float = INF, speed: float = 1.0, blow: bool = false) -> float:
+	if shared:
+		type = dominant_type()
 	var before: float = values[type]
 	var gain := gain_per_hit(is_specialty, player_level, enemy_level, blocked, before) * catchup_mult(type, blow) * minf(late_mult(type, enemy_level, blow), late_cap) * mode_mult(mode) * speed
 	values[type] = minf(before + gain, Tuning.TECH_CAP)
@@ -114,7 +118,7 @@ static func hits_between(from_tech: float, to_tech: float, base_gain: float) -> 
 
 
 func can_equip(type: Enums.WeaponType, grade: Enums.Grade) -> bool:
-	return values[type] >= Tuning.GRADE_TECH_REQ[grade]
+	return get_tech(type) >= Tuning.GRADE_TECH_REQ[grade]
 
 
 ## The highest weapon type (excluding Cast). Ties go to the lower enum value.

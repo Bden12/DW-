@@ -463,6 +463,8 @@ func spell_price(s: SpellDef) -> String:
 
 ## Step 538: what your tree does to healing you get (heals, leech, Lifebloom).
 func healing_mult() -> float:
+	if not ChallengeRun.mends():   # step 545: only shrines and camp
+		return 0.0
 	return maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HEALING)) if build != null else 1.0
 
 
@@ -749,6 +751,9 @@ func use_disk_id(id: StringName) -> bool:
 	if d.kind == DiskDef.Kind.GATE:
 		# The scene decides whether you can leave; it takes the disk and starts the cooldown if you do.
 		gate_requested.emit(self)
+		return false
+	if d.kind == DiskDef.Kind.HP and not ChallengeRun.mends():   # step 545
+		notify.emit("Nothing mends you in this run but shrines and camp")
 		return false
 	if disks_left == 0:
 		notify.emit("No disk uses left in this run")
@@ -3608,6 +3613,8 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 
 ## Bloodwell: disks and spells heal more.
 func heal(amount: float) -> void:
+	if not ChallengeRun.mends():
+		return
 	if _perk(&"bloodwell"):
 		amount *= 1.0 + ArmorPerks.value(&"bloodwell")
 	amount *= curse(&"frail_mending", 1.0) * healing_mult()

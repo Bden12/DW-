@@ -69,6 +69,7 @@ var _gold: Label
 var _shards: Label
 var _timer_box: PanelContainer
 var _timer: Label
+var run_panel: Control   # step 545: a Challenge Run's panel, over the dungeon timer; null in the story
 const GOAL_TICK := 0.5   # step 383: how often the goal line is worked out again
 const GOAL_Y := 304.0
 var _goal: Label
@@ -300,6 +301,26 @@ func _layout_text() -> void:
 	_boss_state.custom_minimum_size.x = 560.0 if s > 1.0 else 0.0
 	_boss_name.custom_minimum_size.x = 560.0 if s > 1.0 else 0.0
 	_grade_row.position.y = 322.0 + UiStyle.grown(44.0)
+
+
+## Step 545: a Challenge Run's panel takes the top of the right column; the dungeon timer and the goal line move down under it.
+func set_run_panel(p: Control) -> void:
+	run_panel = p
+	add_child(p)
+	_stack_right()
+
+
+func _right_y() -> float:
+	return 304.0 + UiStyle.grown(28.0)
+
+
+func _stack_right() -> void:
+	if not is_instance_valid(run_panel):
+		return
+	run_panel.position = Vector2(1336, _right_y())
+	if run_panel.size != run_panel.get_combined_minimum_size():
+		run_panel.reset_size()
+	_timer_box.position.y = run_panel.position.y + run_panel.size.y + 6.0
 
 
 func _slot_y() -> float:
@@ -887,6 +908,7 @@ func _process(delta: float) -> void:
 	_update_boss()
 	_update_siege()
 	_stack_top()
+	_stack_right()
 	_update_goal(delta)
 	if not is_instance_valid(player):
 		return
@@ -1214,7 +1236,7 @@ func _update_goal(delta: float) -> void:
 	_goal.visible = _goal.text != "" and bool(GameSettings.get_value("goal_line")) \
 		and not _boss_box.visible and not _siege_box.visible and not minimap.expanded
 	_goal.position.y = _timer_box.position.y + _timer_box.get_combined_minimum_size().y + 6.0 \
-		if _timer_box.visible else GOAL_Y + UiStyle.grown(28.0)
+		if _timer_box.visible else (_timer_box.position.y if is_instance_valid(run_panel) else GOAL_Y + UiStyle.grown(28.0))
 
 
 ## The use/talk prompt: "F / A: talk to Chip Shop" becomes a keycap and the words.

@@ -26,7 +26,17 @@ func test_every_coat_can_be_earned() -> void:
 		elif from is int:
 			eq(Coats.of_job(from), id)
 			p.kills[Jobs.DONE] = maxi(int(p.kills.get(Jobs.DONE, 0)), from)
+	ChallengeRecords.file = "user://test_coats_records.json"   # step 545: two come from finished Challenge Runs
+	ChallengeRecords.forget()
+	var runs := Coats.ALL.keys().filter(func(id): return Coats.ALL[id][2] is Dictionary)
+	eq(Coats.owned_count(p), Coats.ALL.size() - runs.size(), "all but the Challenge Runs' own")
+	var hard := ChallengeRun.make(&"nothing")
+	check(hard.burden() >= 8, "a named challenge is heavy enough for the second")
+	ChallengeRecords.finish(hard, p)
 	eq(Coats.owned_count(p), Coats.ALL.size(), "all of them")
+	SaveService._remove(ChallengeRecords.file)
+	ChallengeRecords.file = ChallengeRecords.PATH
+	ChallengeRecords.forget()
 
 
 func test_worn_only_if_owned_and_saved() -> void:

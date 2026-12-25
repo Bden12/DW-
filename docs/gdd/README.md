@@ -31,6 +31,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 21 | [Polish: region 1 finished](21-polish.md) (built: readability, camp, environment, music, VFX, onboarding and goals) |
 | 22 | [Builds: making choices matter](22-builds.md) (built: triggers and statuses, % chips, weapon perks, two relic slots, form trees and ascendancy, element trees, Distorted dungeons; plan in [PLAN-builds](../PLAN-builds.md)) |
 | 23 | [The Long Wager](23-long-wager.md) (first playable built: endless arena waves, a modifier pick after each, cash out or risk the whole pot) |
+| 24 | [Challenge Runs](24-challenge-runs.md) (built, step 545: title-screen runs with their own save, a speedrun clock with splits, twelve rules that mix, a record book) |
 
 What comes next and in what order: [the roadmap](../ROADMAP.md).
 
@@ -82,4 +83,5 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Deepglass / glowmoss**: the Deep's pay, spent at Marrow's, and the feed a trip costs (GDD 20).
 - **Cast**: the weapon type of staves and wands (GDD 04, [PLAN-new-forms](../PLAN-new-forms.md)).
 - **Aether Fault / Fault Key / Warden**: the timed endgame run, the tier it lets you open, and the boss that ends it (GDD 11).
+- **Challenge Run / burden / split**: a run from the title screen with its own save, rules and clock; the summed weight of its rules; a timed point on the way to its finish line (GDD 24).
 - **Mastery perk**: a weapon-family perk, unlocked by tech or rolled on a drop (GDD 06 Weapon perks).

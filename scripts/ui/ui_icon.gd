@@ -6,7 +6,7 @@ extends Control
 
 const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "relic", "chip", "disk",
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade", "corrupt",
-	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "disk_seed", "disk_cap", "lamp", "moss", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
+	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "disk_seed", "disk_cap", "lamp", "moss", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard", "clock", "heart", "dice", "flag",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
 	"st_bind", "st_blind", "st_rallied", "st_fortified", "st_hastened", "st_sundered", "st_hush",
 	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
@@ -219,6 +219,22 @@ func _draw() -> void:
 			for i in 3:
 				draw_rect(Rect2(c + Vector2(-k * 0.7 + i * k * 0.55, -k * 0.2), Vector2(k * 0.25, k * 0.7)), col)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-k, -k * 0.3), c + Vector2(0, -k), c + Vector2(k, -k * 0.3)]), col)
+		"clock":   # step 545: a stopwatch, its button on top
+			draw_arc(c + Vector2(0, k * 0.12), k * 0.82, 0, TAU, 28, col, w * 1.3)
+			draw_line(c + Vector2(0, k * 0.12), c + Vector2(0, -k * 0.42), col, w * 1.3)
+			draw_line(c + Vector2(0, k * 0.12), c + Vector2(k * 0.36, k * 0.3), col, w * 1.3)
+			draw_line(c + Vector2(-k * 0.28, -k), c + Vector2(k * 0.28, -k), col, w * 1.8)
+		"heart":   # one life
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, k * 0.95), c + Vector2(-k * 0.95, -k * 0.1), c + Vector2(-k * 0.85, -k * 0.62),
+				c + Vector2(-k * 0.45, -k * 0.82), c + Vector2(0, -k * 0.42), c + Vector2(k * 0.45, -k * 0.82), c + Vector2(k * 0.85, -k * 0.62), c + Vector2(k * 0.95, -k * 0.1)]), col)
+		"dice":   # a die showing five
+			draw_rect(Rect2(c - Vector2(k, k) * 0.85, Vector2(k, k) * 1.7), col, false, w * 1.3)
+			for at in [Vector2.ZERO, Vector2(-0.45, -0.45), Vector2(0.45, -0.45), Vector2(-0.45, 0.45), Vector2(0.45, 0.45)]:
+				draw_circle(c + at * k, w * 1.0, col)
+		"flag":   # a finish line's flag
+			draw_line(c + Vector2(-k * 0.65, k), c + Vector2(-k * 0.65, -k), col, w * 1.4)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-k * 0.65, -k), c + Vector2(k * 0.9, -k * 0.75), c + Vector2(k * 0.45, -k * 0.35),
+				c + Vector2(k * 0.9, k * 0.1), c + Vector2(-k * 0.65, k * 0.05)]), col)
 		"new":
 			var tri := PackedVector2Array([c + Vector2(0, -k), c + Vector2(k, k * 0.8), c + Vector2(-k, k * 0.8), c + Vector2(0, -k)])
 			draw_polyline(tri, col, w)

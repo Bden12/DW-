@@ -39,6 +39,7 @@ const CAM_SWAY_PERIOD := 70.0
 static var skip_attract := false
 
 var save_path := SaveService.DEFAULT_PATH
+var run_path := ChallengeRun.SAVE   # step 545: the Challenge Run in progress
 ## Tests and screenshot tools: false = no music thread, no scene change.
 var live := true
 var summary: Dictionary = {}
@@ -180,6 +181,7 @@ func _build_front() -> bool:
 	_build_motes()
 	ui = TitleUI.new()
 	ui.summary = summary
+	ui.run_summary = SaveService.summary(run_path)
 	ui.save_state = save_state
 	ui.backup = backup
 	ui.restore = func() -> bool: return SaveService.restore(save_path)
@@ -187,6 +189,7 @@ func _build_front() -> bool:
 	ui.continue_chosen.connect(func(): start_game(false))
 	ui.new_game_chosen.connect(func(): start_game(true))
 	ui.quit_chosen.connect(quit_game)
+	ui.run_chosen.connect(start_run)
 	ui.begin(skip_attract)
 	skip_attract = false
 	if live:
@@ -399,6 +402,20 @@ func _play_music() -> void:
 
 
 # --- Leaving ----------------------------------------------------------------------------------
+
+## Step 545: into a Challenge Run. A new one replaces the run in progress; the story save is never opened.
+func start_run(run: ChallengeRun) -> void:
+	if _leaving:
+		return
+	if run != null:
+		var had := ChallengeRun.from_dict(ui.run_summary.get("challenge", {}))
+		if had != null:
+			ChallengeRecords.fall(had)
+		SaveService.erase(run_path)
+	ChallengeRun.launch = run
+	ChallengeRun.entering = true
+	start_game(false)
+
 
 ## Into the game: a fresh start erases the save first. The music and picture fade out together.
 func start_game(fresh: bool) -> void:

@@ -14,6 +14,8 @@ extends CanvasLayer
 signal continue_chosen
 signal new_game_chosen
 signal quit_chosen
+## Step 545: a Challenge Run to begin, or null to go on with the one that is saved.
+signal run_chosen(run: ChallengeRun)
 
 const INK := Color(0.03, 0.05, 0.085)
 const AQUA := Color(0.45, 0.9, 1.0)
@@ -47,6 +49,9 @@ var summary: Dictionary = {}
 var save_state := SaveService.State.NONE
 var backup: Dictionary = {}
 var restore := Callable()
+## Step 545: SaveService.summary() of the Challenge Run in progress (empty = none), and its pages.
+var run_summary: Dictionary = {}
+var challenges: ChallengePages
 ## True when the last input came from a gamepad (the hints show pad buttons).
 var pad: bool:
 	get: return PlayerInput.using_pad()
@@ -478,7 +483,7 @@ func _back_to_attract() -> void:
 ## The main menu's entries, in order (Continue only with a save, and then it comes first; a damaged save's backup or a newer
 ## game's save stands in its place).
 static func main_ids(has_save: bool, instead := "") -> Array:
-	return (["continue"] if has_save else ([instead] if instead != "" else [])) + ["new", "options", "compendium", "credits", "quit"]
+	return (["continue"] if has_save else ([instead] if instead != "" else [])) + ["new", "challenge", "options", "compendium", "credits", "quit"]
 
 
 func _main_page() -> Array:
@@ -509,6 +514,11 @@ func _main_page() -> Array:
 							_open_page({"id": "confirm", "heading": "START A NEW GAME?", "build": _confirm_page, "danger": true})
 						else:
 							_choose(new_game_chosen)})
+			"challenge":   # step 545 (GDD 24)
+				out.append({"id": id, "text": "Challenge Runs", "desc": "Race the clock, play with one life, or give up something you lean on. Runs have their own save, so your story is safe.",
+					"action": func():
+						challenges = ChallengePages.new(self)
+						challenges.open()})
 			"options":
 				out.append({"id": id, "text": "Options", "desc": "Sound, display and screen shake.",
 					"action": func(): _open_page({"id": "options", "heading": "OPTIONS", "build": _options_page, "compact": true})})
@@ -665,7 +675,7 @@ func _make_row(e: Dictionary, i: int) -> Row:
 	r.mouse_filter = Control.MOUSE_FILTER_STOP
 	_rows_box.add_child(r)
 	r.line = _fade_line(330.0, Color(UiStyle.danger() if e.get("danger", false) else AQUA, 0.9), false)
-	r.line.position = Vector2(34, _row_h - 12)
+	r.line.position = Vector2(34, _row_h - (3.0 if _stack[-1].get("tight", false) else 12.0))   # step 545: under tight rows' text, not through it
 	r.add_child(r.line)
 	r.marker = Polygon2D.new()
 	r.marker.polygon = PackedVector2Array([Vector2(0, -11), Vector2(6, 0), Vector2(0, 11), Vector2(-6, 0)])
@@ -800,6 +810,15 @@ func _adjust(dir: int) -> void:
 		"choice":
 			e.step.call(dir)
 			Sfx.ui("ui_move", -6.0)
+			if e.has("card"):   # step 545: the card says what the choice does
+				_update_card()
+
+
+## Step 545: into a Challenge Run (null: the saved one).
+func _choose_run(run: ChallengeRun) -> void:
+	state = State.LEAVING
+	Sfx.ui("ui_start", -3.0)
+	run_chosen.emit(run)
 
 
 ## Leaves the menu with one of the final choices (Continue, New game, Quit).
@@ -823,7 +842,9 @@ func _update_card(delay: float = 0.0) -> void:
 	var e: Dictionary = _rows[_focus].entry
 	var danger: bool = e.get("danger", false) or _stack[-1].get("danger", false)
 	(_card.get_theme_stylebox("panel") as StyleBoxFlat).border_color = Color(UiStyle.danger() if danger else AQUA, 0.9)
-	if e.get("id", "") in ["continue", "restore"]:
+	if e.has("card"):   # step 545: the row draws its own
+		e.card.call()
+	elif e.get("id", "") in ["continue", "restore"]:
 		var from_backup: bool = e.id == "restore"
 		var lines := card_lines(backup if from_backup else summary, Time.get_unix_time_from_system())
 		_label(_card_box, "YOUR SAVE IS DAMAGED" if from_backup else "CONTINUE YOUR JOURNEY", 15, AQUA, _font(0.3, 4))
@@ -859,6 +880,38 @@ func _update_card(delay: float = 0.0) -> void:
 	tw.tween_property(_card, "modulate:a", 1.0, 0.25).from(0.0).set_delay(delay)
 	tw.tween_property(_card, "position:x", CARD_RECT.position.x, 0.3).from(CARD_RECT.position.x + 18.0)\
 		.set_delay(delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Step 545: pieces for a row that fills the card itself (ChallengePages).
+func card_text(text: String, px: int, col: Color, embolden := 0.2, spacing := 1) -> void:
+	var l := _label(_card_box, text, px, col, _font(embolden, spacing))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(CARD_RECT.size.x - 48, 0)
+
+
+func card_line() -> void:
+	var sep := _fade_line(340.0, Color(AQUA, 0.5), false)
+	sep.custom_minimum_size = Vector2(340, 2)
+	_card_box.add_child(sep)
+
+
+func card_row(icon: String, text: String, col := Color(0.92, 0.95, 0.98)) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_box.add_child(h)
+	h.add_child(UiIcon.make(icon, AQUA if col.b > col.g * 0.98 else col, 22, 0, false))
+	var l := _label(h, text, 18, col, _font_small)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+func card_pair(left: String, right: String, col := Color(0.92, 0.95, 0.98)) -> void:
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_box.add_child(h)
+	_label(h, left, 17, col, _font_small).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(h, right, 17, col, _font_small)
 
 
 func _place_card() -> void:
@@ -904,7 +957,7 @@ func _refresh_hints() -> void:
 	if state != State.MENU or _rows.is_empty():
 		_set_hints([])
 		return
-	var adjust: bool = _rows[_focus].entry.get("kind", "action") != "action"
+	var adjust: bool = _rows[_focus].entry.get("kind", "action") != "action" and not _rows[_focus].entry.get("bind", false)
 	var h := []
 	if pad:
 		h = [["D-PAD", "Select"]]

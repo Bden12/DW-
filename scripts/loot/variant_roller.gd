@@ -12,6 +12,10 @@ static func odds(mode: Enums.Mode, overload: int = 0, boost: float = 1.0) -> Arr
 
 
 static func roll(rng: RandomNumberGenerator, mode: Enums.Mode, overload: int = 0, boost: float = 1.0) -> Enums.Variant:
+	return ChallengeRun.raised(_rolled(rng, mode, overload, boost))   # step 545: Raised ranks
+
+
+static func _rolled(rng: RandomNumberGenerator, mode: Enums.Mode, overload: int, boost: float) -> Enums.Variant:
 	var o := odds(mode, overload, boost)
 	var r := rng.randf()
 	if r < o[2]:

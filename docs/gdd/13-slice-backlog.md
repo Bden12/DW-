@@ -63,6 +63,7 @@
 | Special sockets | Step 515 (owner): Zeta and Omega gear can drop with one special chip socket: Surge (its chip 50% stronger), Spark (trigger chips 75% stronger) or Tempered (glass costs half). GDD 06 |
 | Skyreach explains itself | Step 532 (owner: region 4's puzzles were tough to figure out): the tool in hand on the HUD, the Sunlens in hand when won, a ghost and a star-dust thread at the sleeping star, "needs sunlight" labels, murals before the chasm, the plate and the crater corridor, and a board that forgives. GDD 03, 09, 16 |
 | The new name | Step 537 (PLAN-steam S5): the game is called EvoShard. The save folder is fixed in `project.godot`, and `OldSave` copies the save, its backup and the settings from the old ShardFall folder once, without changing it ([15](15-title-screen.md)) |
+| Challenge Runs | Step 545 (owner): the title screen's Challenge Runs: a Speedrun with a loadless clock and splits, One Life, weapon tier caps and eight more, or your own mix of twelve rules; own save, record book, two coats. GDD 24 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

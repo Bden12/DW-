@@ -129,6 +129,10 @@ var deep_moss := 0
 var deep_record: Dictionary = {}
 
 
+## Step 545 (GDD 24): the Challenge Run this creature is on; null in the story. Saved in the run's own file.
+var challenge: ChallengeRun
+
+
 ## The Long Wager opens with the first Zenith Sovereign kill, on any mode.
 func wager_open() -> bool:
 	return int(kills.get(&"zenith_sovereign", 0)) > 0
