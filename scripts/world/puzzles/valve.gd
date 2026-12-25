@@ -51,7 +51,7 @@ func _ready() -> void:
 		sp.rotation.y = a * PI / 3.0
 		sp.material_override = _mat(Color(0.55, 0.62, 0.5))
 		_wheel.add_child(sp)
-	Interactable.label(self, "Valve", Color(0.7, 0.95, 0.6), 2.4, 40)
+	Interactable.label(self, valve_name.left(1).to_upper() + valve_name.substr(1), Color(0.7, 0.95, 0.6), 2.4, 40)   # step 546: by name (a generator read "Valve")
 	if is_turned:
 		_show_turned()
 

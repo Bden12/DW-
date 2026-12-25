@@ -77,6 +77,8 @@ var trap_rooms: Array = []
 var mimic_kind := "Tidepot"
 var trap_recipe := "treasure_trap"
 ## What the scene says when the key door opens, and the boss's banner.
+## Said when a trial is lost (step 546: a swarm trial's chest comes only once the brood is beaten).
+var trial_lost_line := "Too slow. A plain chest is all the tide leaves."
 var key_line := ""
 var boss_title := ""
 ## How far ambush and boss rooms pull the camera back: room size x this (`CameraRig.frame_room`).
@@ -943,7 +945,44 @@ func solved_beat(room: String, gate: Node3D, line: String, quiet: bool = false) 
 	var tw := flood.create_tween()
 	tw.tween_property(flood, "light_energy", 8.0, 0.35)
 	tw.tween_property(flood, "light_energy", 0.8, 2.5)
+	beacon(gate.position)
+	Sfx.play("plate_solved", gate.global_position, -2.0)
+	tell(line)
+
+
+## Step 546: one sign on each side of a pit you can't cross, at its rim. The camera shows a few metres ahead, so a sign over the
+## middle of a wide pit is never on screen from its edge.
+func rim_signs(area: Rect2, color: Color) -> Array[Label3D]:
+	var out: Array[Label3D] = []
+	for i in 4:
+		out.append(Interactable.label(self, "", color, 1.2, 44))
+	place_rim_signs(out, area)
+	return out
+
+
+## Moves them to the rim of `area`: a pit that fills a stage at a time takes its signs in with it.
+func place_rim_signs(signs: Array[Label3D], area: Rect2) -> void:
+	var c := area.get_center()
+	var at := [Vector3(c.x, 1.2, area.position.y), Vector3(c.x, 1.2, area.end.y), Vector3(area.position.x, 1.2, c.y), Vector3(area.end.x, 1.2, c.y)]
+	for i in signs.size():
+		signs[i].position = at[i]
+
+
+## Step 546: a line on the HUD from the dungeon itself (a valve turned, a trial begun). Nothing before it is in the tree.
+func tell(line: String) -> void:
+	if line == "" or not is_inside_tree():
+		return
+	var p := get_tree().get_first_node_in_group("players") as PlayerController
+	if p != null:
+		p.notify.emit(line)
+
+
+## Step 546: a pillar of light at `at` for a few seconds: over the walls, where to go next (solved_beat's own, shared).
+func beacon(at: Vector3) -> void:
+	if not is_inside_tree():
+		return
 	var pillar := MeshInstance3D.new()
+	pillar.name = "Beacon"
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.9
 	cm.bottom_radius = 1.4
@@ -957,13 +996,9 @@ func solved_beat(room: String, gate: Node3D, line: String, quiet: bool = false) 
 	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	pillar.material_override = pm
 	pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pillar.position = gate.position + Vector3(0, 7.0, 0)
+	pillar.position = at + Vector3(0, 7.0, 0)
 	add_child(pillar)
 	var pt := pillar.create_tween()
 	pt.tween_interval(6.0)
 	pt.tween_property(pm, "albedo_color:a", 0.0, 2.0)
 	pt.tween_callback(pillar.queue_free)
-	Sfx.play("plate_solved", gate.global_position, -2.0)
-	var p := get_tree().get_first_node_in_group("players") as PlayerController
-	if p != null and line != "":
-		p.notify.emit(line)

@@ -225,6 +225,7 @@ func _build() -> void:
 	_chest(layout.room_center("D") + Vector3(-6, 0, -6), "chest")
 	var lever_room := _plain("o")
 	floodgate = _gate("G", "Floodgate")
+	floodgate.hint = "Barred. A lever raises it, past the ambush rooms to the east."   # step 546: it said "somewhere"
 	floodgate_lever = _lever(lever_room + Vector3(0, 0, -3.4), "floodgate lever", floodgate)
 
 	# North of the floodgate: the shrine hub.
@@ -245,6 +246,7 @@ func _build() -> void:
 	# North of the hub: the key door and the long way round to Ambush C.
 	key_door = KeyDoor.new()
 	key_door.width = 5.2
+	key_door.key_hint = "The Sluiceguard holds it, west of the shrine."
 	_place_across(key_door, layout.find("K")[0])
 	key_door.has_key = func(): return run.has_key(&"spire_key")
 	add_child(key_door)
@@ -406,8 +408,8 @@ func _build_secret_content() -> void:
 		for c in range(g.position.x, g.end.x):
 			_hazard(FloorHazard.Kind.SHOCK, layout.center(c, r), Vector2.ONE * TileLayout.CELL, (r - g.position.y) * 1.1)
 	gauntlet_chest = _chest(layout.center(g.end.x - 2, g.end.y - 1) + Vector3(2.5, 0, 0.5), "hidden_chest")
-	var board := Interactable.label(self, "Trial of Sparks", Color(1.0, 0.85, 0.3), 3.0, 56)
-	board.position = layout.center(g.position.x, g.position.y) + Vector3(2.5, 3.0, 0)
+	var board := Interactable.label(self, "Trial of Sparks\nFollow the charge, row by row, to the prize", Color(1.0, 0.85, 0.3), 3.0, 48)
+	board.position = layout.center(g.position.x, g.position.y) + Vector3(2.5, 1.7, 0)   # under the roof (2.5 m): higher, it named the secret over the walls (step 546)
 	# V: the Trial of the Tide. Clear both waves in time for the rich chest.
 	var t := _ambush("T", &"trial", [
 		[{"kind": "Gristlehop", "count": 4}, {"kind": "Stormwing", "count": 1}],

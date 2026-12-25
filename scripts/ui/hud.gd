@@ -732,6 +732,11 @@ func _build_controls() -> void:
 
 ## A line in the log. Saying what is already on screen counts it ("x3") and restarts its time instead of adding a
 ## line. An `important` line (marked "!" and a gold bar) outlasts ordinary ones when the log is full.
+## Seconds a line needs to be read in the middle of a fight (step 546: the puzzles' longer lines went before you had).
+static func read_time(text: String, at_least: float) -> float:
+	return maxf(at_least, minf(text.length() / 16.0, 11.0))
+
+
 func message(text: String, seconds: float = 5.0, important: bool = false) -> void:
 	var same := _messages.filter(func(m): return m[0] == text)
 	if not same.is_empty():

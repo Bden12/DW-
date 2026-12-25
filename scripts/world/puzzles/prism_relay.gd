@@ -173,6 +173,7 @@ class Prism extends Node3D:
 		_arrow.position = Vector3(0, 1.4, 0)
 		_arrow.material_override = m
 		add_child(_arrow)
+		Interactable.label(self, "Prism\nStrike it to turn the beam", Color(0.7, 0.95, 0.9), 2.5, 34)
 
 	func paint(facing: int) -> void:
 		if _arrow != null:

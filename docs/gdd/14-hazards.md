@@ -274,6 +274,11 @@ takes an optional `save_id` and stores `"<dungeon>/<id>"` in `PlayerProgress.puz
 - **Rot bulb + vine wall** (`RotBulb`, `VineWall`): any blow lights a 1 s fuse (melee, a round, a spell or a relic blast; step 196, `ShotBreak`) with a red ring; the burst hurts
   whoever is still in the ring (8% max HP, Dark) and rots only vine walls within 3.6 m, which decay and stay gone.
   The bulb regrows after 20 s.
+- **They explain themselves (step 546; region 4's since step 532):** the vines name the rot bulb, the bulb says to strike it, waiting plates say how many
+  and how long, a breaker shows up or down and its prompt says which way it goes, a prism says to strike it, and a valve wears its own name
+  (a generator read "Valve"). A gate's `hint` names what opens it; a key door's `key_hint` names who holds the key. `DungeonBase.tell` puts a
+  line on the HUD, `beacon` a pillar of light at the way on, `rim_signs` a sign on each side of a wide pit: **a sign over the middle is off the
+  top of the screen from the edge.** A sign inside a secret room stays under its 2.5 m roof. Checked by `test_region_guidance.gd`.
 - Gates for puzzles are `PuzzleGate` (a `LeverGate` that can also `close()`); the Spire's gates are unchanged.
 - **Region 3 pieces (step 227, R3-09)**, built for the Aetherworks Grounds (`GroundsPuzzles`, `scripts/world/grounds_puzzles.gd`):
   - **Power relay** (`PowerRelay`): clear its guard pack, then interact and stay within reach for 3 s (leaving cancels). Lit it is a steady blue light (friendly) and it **wakes that district's security**: its Sentry posts deploy and its dormant laser gates start. Kept per trip.

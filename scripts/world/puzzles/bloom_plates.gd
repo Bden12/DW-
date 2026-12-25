@@ -19,10 +19,12 @@ var pressed: Array[bool] = []
 var running := false
 var time_left := 0.0
 var is_solved := false
+var restored := false   # solved by a saved run laid back, not by you just now
 var resets := 0
 var _pads: Array[Node3D] = []
 var _marks: Array[Label3D] = []
 var _clock: Label3D
+var _ask: Label3D   # step 546: what the plates want, while they wait
 
 
 func time_limit() -> float:
@@ -49,10 +51,10 @@ func _ready() -> void:
 		_marks.append(Interactable.label(pad, "o", Color(0.8, 1.0, 0.7), 1.0, 56))
 	_clock = Interactable.label(self, "", Color(1.0, 0.9, 0.5), 2.2, 64)
 	_clock.visible = false
+	_ask = Interactable.label(self, "Step on all %d plates within %d s" % [plate_points.size(), int(time_limit())], Color(0.8, 1.0, 0.7), 1.9, 40)
+	_ask.visible = not is_solved
 	for i in plate_points.size():
 		_show(i)
-	if is_solved:
-		_clock.visible = false
 
 
 func _physics_process(delta: float) -> void:
@@ -77,6 +79,7 @@ func press(i: int) -> bool:
 	if not running:
 		running = true
 		time_left = time_limit()
+		_ask_shows(false)
 	pressed[i] = true
 	_show(i)
 	_sound("plate_step", i)
@@ -107,6 +110,7 @@ func do_reset() -> void:
 		_show(i)
 	if _clock:
 		_clock.visible = false
+	_ask_shows(true)
 	_sound("plate_reset", 0)
 	reset.emit(self)
 
@@ -118,7 +122,9 @@ func apply_solved() -> void:
 
 func _solve(silent: bool) -> void:
 	is_solved = true
+	restored = silent
 	running = false
+	_ask_shows(false)
 	pressed.fill(true)
 	for i in pressed.size():
 		_show(i)
@@ -133,6 +139,11 @@ func _solve(silent: bool) -> void:
 		PuzzleSave.mark(store, save_key)
 		_sound("plate_solved", 0)
 	solved.emit(self)
+
+
+func _ask_shows(on: bool) -> void:
+	if _ask:
+		_ask.visible = on
 
 
 func _show(i: int) -> void:

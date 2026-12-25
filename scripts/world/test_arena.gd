@@ -135,7 +135,7 @@ func _ready() -> void:
 	hud.minimap.player = player
 	hud.minimap.rig = rig
 	hud.minimap.milestone_reached.connect(_on_milestone)
-	player.notify.connect(func(t): hud.message(t, 5.0))
+	player.notify.connect(func(t): hud.message(t, Hud.read_time(t, 5.0)))
 	hud.prompt_source = _prompt
 	hud.timer_source = _timer_text
 	menu = MenuScreen.new()
@@ -810,7 +810,7 @@ func build_field() -> void:
 	field.room_cleared.connect(_on_room_cleared)
 	for t in field.triggers + field.event_triggers + field.trip_zones:
 		t.wave_started.connect(_on_wave_started)
-	field.field_event.connect(func(_k, text, _at): hud.message(text, 6.0))
+	field.field_event.connect(func(_k, text, _at): hud.message(text, Hud.read_time(text, 6.0)))
 	field.bloom_harvested.connect(func(b, _p, n):
 		_drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0)
 		_drop_moss(b.global_position + Vector3(0, 0.5, 0.8), Tuning.DEEP_MOSS.bloom))
@@ -988,13 +988,13 @@ func _make_dungeon() -> void:
 		trial.started.connect(func():
 			hud.message("%s: clear every wave in %d seconds!" % [trial.title, int(trial.time_limit)], 4.0))
 	dungeon.trial_finished.connect(func(won):
-		hud.message("Trial cleared in time! A rich chest rises." if won else "Too slow. A plain chest is all the tide leaves.", 5.0))
+		hud.message("Trial cleared in time! A rich chest rises." if won else dungeon.trial_lost_line, 5.0))
 	dungeon.door_opened.connect(func(): hud.message(dungeon.key_line, 4.0))
 	dungeon.key_dropped.connect(func(at: Vector3, item: StringName, key_name: String):
 		drop_item(at, {"type": "key", "item": item, "name": key_name, "color": Color(0.75, 0.9, 0.45)}))
 	dungeon.lever_pulled.connect(func(l):
 		if dungeon is DrownedSpire and l == (dungeon as DrownedSpire).floodgate_lever:
-			hud.message("Somewhere to the west, the floodgate grinds open.", 5.0)
+			hud.message("The floodgate grinds open, back to the west: the way north from the first hall.", 5.0)
 		else:
 			hud.message("The shortcut gate rises. The shrine is just below.", 5.0))
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % dungeon_title(), 4.0))

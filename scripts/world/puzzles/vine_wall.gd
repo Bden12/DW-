@@ -17,10 +17,65 @@ var _body: StaticBody3D
 
 func _ready() -> void:
 	add_to_group("vine_walls")
-	_body = LevelGeometry.box(self, Vector3(0, size.y * 0.5, 0), size, Color(0.2, 0.4, 0.16))
-	Interactable.label(self, "Vines", Color(0.6, 0.9, 0.5), size.y + 0.4, 40)
+	_body = LevelGeometry.box(self, Vector3(0, size.y * 0.5, 0), size, Color(0.07, 0.11, 0.05))   # the dark behind the vines
+	_grow()
+	Interactable.label(self, "Vines\nA rot bulb's burst withers them", Color(0.6, 0.9, 0.5), size.y + 0.6, 40)
 	if is_rotted:
 		_gone()
+
+
+## Step 546: a curtain of hanging stems and leaves on both faces (it was a flat green box). Two draw calls, under the body, so
+## it sags and goes with it.
+const STEMS := 11
+const LINKS := 5
+
+func _grow() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 546
+	var stems: Array[Transform3D] = []
+	var leaves: Array[Transform3D] = []
+	for face in [-1.0, 1.0]:
+		for i in STEMS:
+			var x: float = lerpf(-0.47, 0.47, float(i) / (STEMS - 1)) * size.x
+			var z: float = face * (size.z * 0.5 + 0.06)
+			var from := Vector3(x, size.y * 0.5 + 0.1, z)
+			for k in LINKS:
+				var to := Vector3(x + rng.randf_range(-0.28, 0.28), lerpf(size.y * 0.5, -size.y * 0.5, float(k + 1) / LINKS), z + face * rng.randf_range(0.0, 0.16))
+				var d := to - from
+				var along := Basis(Quaternion(Vector3.UP, d.normalized()))
+				var thick := rng.randf_range(0.8, 1.7)
+				stems.append(Transform3D(along * Basis.from_scale(Vector3(thick, d.length() * 1.06, thick)), (from + to) * 0.5))
+				for n in 3:
+					var turn := Basis(Vector3.BACK, rng.randf_range(-1.2, 1.2)) * Basis(Vector3.UP, rng.randf_range(-0.6, 0.6))
+					leaves.append(Transform3D(turn * Basis.from_scale(Vector3.ONE * rng.randf_range(0.7, 1.4)),
+						from.lerp(to, rng.randf()) + Vector3(rng.randf_range(-0.16, 0.16), 0, face * 0.09)))
+				from = to
+	var stem := CylinderMesh.new()
+	stem.top_radius = 0.06
+	stem.bottom_radius = 0.06
+	stem.height = 1.0
+	stem.radial_segments = 6
+	stem.rings = 1
+	var leaf := SphereMesh.new()
+	leaf.radius = 0.13
+	leaf.height = 0.4
+	leaf.radial_segments = 6
+	leaf.rings = 3
+	_many(stem, EnvMaterials.flat(Color(0.17, 0.2, 0.08)), stems)
+	_many(leaf, EnvMaterials.flat(Color(0.24, 0.4, 0.13)), leaves)
+
+
+func _many(mesh: PrimitiveMesh, mat: Material, at: Array[Transform3D]) -> void:
+	mesh.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	_body.add_child(mi)
 
 
 func _physics_process(delta: float) -> void:
