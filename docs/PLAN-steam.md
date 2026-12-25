@@ -87,13 +87,12 @@ expect the odd joke. Chinese, Japanese and Korean would need a written form of t
 **Next, only you can do these:** 1) book the lawyer's search, and ask about *Evershard* by name; 2) if you're happy with the name, register evoshard.com
 and take @playevoshard, since both are first come, first served.
 
-#### What still shows the old name (step 537)
-- **The trailer:** its title card, in `docs/trailer/shardfall_trailer.mp4` and `site/media/trailer.mp4`.
-- **The website's pictures:** the logo files (`site/media/shardfall-logo.svg` and `.png`) and the share picture (`og.jpg`). `tools/site/logo.py` and
-  `media.sh` draw EvoShard the next time they are run; then point the two logo links in `site/index.html` at the new files.
-- **The draft store pictures** on branch `claude/gracious-albattani-cf0jac`.
-- **On purpose:** `scripts/core/old_save.gd` (finds old saves), the word the weekly Fault is drawn from (`fault_weekly.gd`: a new one would redraw every
-  week), old patch notes, and the GitHub repo's history.
+#### What still shows the old name
+Nothing a player or visitor sees. The trailers' end card, the website's logo files and share picture, and the draft store pictures
+(branch `claude/gracious-albattani-cf0jac`) were changed on 25 Dec 2026. Kept on purpose:
+- `scripts/core/old_save.gd` and the notes about it: they find old saves.
+- The word the weekly Fault is drawn from (`fault_weekly.gd`): a new one would redraw every week.
+- Old patch notes, the trademark notes, and the GitHub repo's history.
 
 ### The starter fox
 **Replaced in step 483 (23 Dec 2026, owner approved the look).** The new Cindrel is sculpted and painted from nothing by our own Blender

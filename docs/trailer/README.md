@@ -1,6 +1,6 @@
 # Gameplay trailer
 
-`shardfall_trailer.mp4` (it still shows the game's old name; the next cut is written to `evoshard_trailer.mp4`): 89 s, 1920x1080 with a 2.39:1 letterbox, 60 fps. Recorded in the game with Godot's
+`evoshard_trailer.mp4`: 89 s, 1920x1080 with a 2.39:1 letterbox, 60 fps. Recorded in the game with Godot's
 Movie Maker on the Vulkan renderer (no edits to the game; the player is flown by a small autopilot and the
 camera is directed by keyframes), then cut on the beat grid of the camp track "The Last Chapter"
 (117.5 BPM, `assets/music/camp_the_last_chapter.ogg`, the owner's own track).
@@ -33,6 +33,9 @@ blows are turned down most and thinned out, and their treble is taken off (`tool
 Step 347 recut: `sovereign` joined (step 344 staged it); `zero`, `matriarch` and `leviathan` were shortened (12/12/10 beats) to keep the
 cut under 90 s and the card on the silent break. No separate Skyreach isle or Starhook shots were recorded: the Sovereign shot carries region 4.
 `trailer_cut.py` now counts packets for clips whose AVI header has no frame count.
+
+EvoShard end card (25 Dec 2026): only the `title` shot was recorded again and joined on at 1:22; the rest and the sound are the step 347 cut, unchanged.
+So the end card shows the new Cindrel and the shots before it the old one, until the whole trailer is recorded again.
 
 ## Remaking it
 The `trailer` skill (`.claude/skills/trailer/SKILL.md`) has the procedure, the anchors and the lessons.
