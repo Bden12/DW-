@@ -134,7 +134,7 @@ static func verdict(run: ChallengeRun, ending: Dictionary) -> String:
 	var old: Dictionary = ending.get("previous", {})
 	if run.state != ChallengeRun.State.DONE:
 		var n := run.next_split()
-		return "You fell on the way to %s." % n.name if not n.is_empty() else "You fell."
+		return "You fell. Next was %s." % n.name if not n.is_empty() else "You fell."
 	if old.is_empty():
 		return "First finish. This is the time to beat."
 	var by := run.time - float(old.time)

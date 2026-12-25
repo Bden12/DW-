@@ -5,7 +5,8 @@ A run has a **save of its own** (`user://challenge_run.json`); the story save is
 (`user://challenge_records.json`) that outlives both.
 
 **Status:** built, tested by unit tests and `tools/challenge_check.gd`. The ember's numbers and every burden are first guesses
-nobody has played by hand yet.
+nobody has played by hand yet. The arena bot, which hurries from room
+to room, clears the Spire on it without a knock-out (never under 49 s of 60); the fields and the later regions are untested on it.
 
 ## The challenges
 | Challenge | Rules | Burden |
@@ -15,7 +16,7 @@ nobody has played by hand yet.
 | **Humble Arms** | no weapon above a tier you pick: Alpha (default), Beta or Gamma | 3 / 2 / 1 |
 | **Sworn Arm** | one of the 8 weapon types, and you start with its weapons | 1 |
 | **Fickle Arms** | every minute out in the world your weapon turns into another family; all types share your best tech | 2 |
-| **Last Ember** | 2 minutes of flame that burns outside camp; kills and blows on bosses feed it; out means knocked out | 3 |
+| **Last Ember** | one minute of flame that burns outside camp; kills and blows on bosses feed it; out means knocked out | 3 |
 | **Stay Small** | no evolution | 2 |
 | **Bare Fur** | no armor core or board | 3 |
 | **Glass Shard** | all damage doubled, both ways | 2 |

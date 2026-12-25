@@ -8,11 +8,11 @@ extends RefCounted
 enum State { RUNNING, DONE, OVER }
 
 const SAVE := "user://challenge_run.json"
-const EMBER_FULL := 120.0        # s of flame
-const EMBER_WAKE := 60.0         # s at least after a knock-out
+const EMBER_FULL := 60.0        # s of flame
+const EMBER_WAKE := 30.0         # s at least after a knock-out
 ## Seconds a kill feeds the ember, by Enums.Variant, and what a whole mini-boss or boss is worth (paid by the blow).
-const EMBER_KILL := [6.0, 10.0, 18.0, 30.0]
-const EMBER_BOSS := {"mini_boss": 120.0, "boss": 300.0}
+const EMBER_KILL := [3.0, 5.0, 10.0, 16.0]
+const EMBER_BOSS := {"mini_boss": 75.0, "boss": 180.0}
 const EMBER_CALM := 0.5          # how fast it burns with nothing near
 const FICKLE_EVERY := 60.0
 const GLASS := 2.0

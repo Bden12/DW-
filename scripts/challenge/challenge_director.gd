@@ -4,7 +4,7 @@ extends Node
 ## TestArena adds it only when the creature carries a run, and tells it about kills, bosses and knock-outs; nothing here
 ## exists in the story.
 
-const LOW_EMBER := 20.0
+const LOW_EMBER := 15.0
 const NEAR := 30.0               # an enemy within this many metres is hunting you, for the ember
 const TURN_WARN := 5.0
 const RESULT_AFTER := 3.2        # s from the last blow to the result, so the fall is seen

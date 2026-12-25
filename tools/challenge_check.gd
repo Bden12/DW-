@@ -107,13 +107,13 @@ func _process(_delta: float) -> bool:
 			arena.travel_to_region(p, SaltmereFlats.ID))
 		3: _next(60, func():
 			_is("out in the field the ember burns", arena.zone == "field" and run.ember < ChallengeRun.EMBER_FULL)
-			run.ember = 40.0
+			run.ember = 20.0
 			notes.kind = arena.progress.equipment.weapon.weapon.family
 			var e: Enemy = arena.spawn_test_enemy("Gristlehop", Enums.Variant.ELITE)
 			e.receive({"damage": 99999, "crit": false, "blocked": false})
 			run.fickle = 0.0)
 		4: _next(10, func():
-			_is("an Elite feeds it", run.ember > 50.0)
+			_is("an Elite feeds it", run.ember > 25.0)
 			_is("the weapon turns", arena.progress.equipment.weapon.weapon.family != notes.kind and p.weapon.family == arena.progress.equipment.weapon.weapon.family)
 			_is("and there is still only one", arena.progress.inventory.weapons().size() == 1)
 			arena.progress.quests_done[GateSiege.FLAG] = true)
@@ -133,7 +133,7 @@ func _process(_delta: float) -> bool:
 			arena.director._end_t = 0.001)
 		10: _next(10, func():
 			_is("the result stands over a stopped world", is_instance_valid(arena.director.result) and paused)
-			_is("it says how far you came", ChallengeResult.verdict(run, {}) == "You fell on the way to Sluiceguard.")
+			_is("it says how far you came", ChallengeResult.verdict(run, {}) == "You fell. Next was Sluiceguard.")
 			paused = false
 			_enter({&"glass": 1}))
 		11: _next(20, func():
@@ -170,7 +170,7 @@ func _picture() -> bool:
 			if view in ["hud", "pause"]:
 				arena.travel_to_region(arena.player, SaltmereFlats.ID))
 		1: _next(90, func():
-			run.ember = 17.0 if view == "hud" else 70.0
+			run.ember = 14.0 if view == "hud" else 45.0
 			run.fickle = 24.0
 			arena.progress.quests_done[GateSiege.FLAG] = true
 			run.time = 590.3

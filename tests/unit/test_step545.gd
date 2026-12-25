@@ -52,7 +52,10 @@ func test_every_rule_and_challenge_is_whole() -> void:
 		if p.has("pick"):
 			check(p.rules.has(p.pick), "%s: its own rule is on" % p.id)
 		names[ChallengeRun.make(p.id).key()] = true
-		check(ChallengeRules.name_for(ChallengeRules.clean(p.rules), p.get("strict", false)).begins_with(p.name), "%s: known by its rules" % p.id)
+		check(ChallengeRules.name_for(ChallengeRules.clean(p.rules), p.get("strict", false)) == p.name, "%s: known by its rules" % p.id)
+	eq(ChallengeRules.pick_word({&"tier": 2}, false), "Beta")
+	eq(ChallengeRules.pick_word({&"sworn": 2}, false), "Pierce")
+	eq(ChallengeRules.pick_word({&"glass": 1}, false), "")
 	eq(names.size(), ChallengeRules.PRESETS.size(), "no two challenges are the same run")
 
 
@@ -307,7 +310,7 @@ func test_pages_and_result() -> void:
 	run.state = ChallengeRun.State.OVER
 	var rows := ChallengeResult.rows(run, {"splits": {"spire_gate": 60.0}})
 	eq(rows, [["Spire's gate", "0:50.0", "−0:10.0"], ["Sluiceguard", "", ""], ["Spire Leviathan", "", ""]])
-	eq(ChallengeResult.verdict(run, {}), "You fell on the way to Sluiceguard.")
+	eq(ChallengeResult.verdict(run, {}), "You fell. Next was Sluiceguard.")
 	run.state = ChallengeRun.State.DONE
 	eq(ChallengeResult.verdict(run, {"new_best": true, "previous": {"time": 90.0}}), "NEW BEST  −0:10.0")
 	eq(ChallengeResult.verdict(run, {"new_best": false, "previous": {"time": 70.0}}), "Your best is 1:10.0 (+0:10.0)")

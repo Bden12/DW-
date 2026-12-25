@@ -106,7 +106,7 @@ func records() -> Array:
 		var r := ChallengeRecords.row(k)
 		var t: float = r.best.get("time", INF)
 		out.append({"text": ChallengeRules.name_for(r.rules, r.strict), "kind": "choice", "bind": true,
-			"get": func(): return "%s   %s" % [ChallengeRun.clock(t) if is_finite(t) else "Not finished", ChallengeRules.FINISH[StringName(r.finish)].short],
+			"get": func(): return ("%s   %s  %s" % [ChallengeRun.clock(t) if is_finite(t) else "Unfinished", ChallengeRules.FINISH[StringName(r.finish)].short, ChallengeRules.pick_word(r.rules, r.strict)]).strip_edges(),
 			"card": func(): _record_card(r)})
 	if out.is_empty():
 		out.append({"text": "Nothing yet", "desc": "Finish a run and its time is kept here, with every split."})

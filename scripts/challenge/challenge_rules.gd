@@ -36,7 +36,7 @@ const ALL := {
 		"desc": "Repair disks, spells, leech and perks give no HP back. Only a shrine, the camp or a new level's bigger bar helps."},
 	&"ember": {"name": "Last ember", "icon": "st_burn", "burden": [3], "ranks": [],
 		"lines": ["Your ember burns down; kills feed it"],
-		"desc": "Your flame has two minutes in it and burns outside camp. Kills feed it, stronger enemies more, and so does every blow on a boss. It burns at half speed with nothing hunting you. When it goes out, so do you."},
+		"desc": "Your flame holds one minute and burns outside camp. Kills feed it, stronger enemies more, and so does every blow on a boss. It burns at half speed with nothing hunting you. When it goes out, so do you."},
 	&"glass": {"name": "Glass shard", "icon": "st_sundered", "burden": [2], "ranks": [],
 		"lines": ["All damage doubled, both ways"],
 		"desc": "Everything you hit takes double. So do you."},
@@ -115,8 +115,16 @@ static func name_for(rules: Dictionary, strict: bool) -> String:
 		for id in want:
 			same = same and rules.has(id) and (int(rules[id]) == int(want[id]) or p.get("pick", &"") == id)
 		if same:
-			return "%s: %s" % [p.name, rank_name(p.pick, rules[p.pick])] if p.has("pick") else p.name
+			return p.name
 	return "Custom" if not rules.is_empty() else "No rules"
+
+
+## The word that tells two runs of one named challenge apart: "Alpha", "Pierce"; "" where there is nothing to pick.
+static func pick_word(rules: Dictionary, strict: bool) -> String:
+	for p in PRESETS:
+		if p.has("pick") and p.name == name_for(rules, strict):
+			return rank_name(p.pick, rules[p.pick]).get_slice(" ", 0)
+	return ""
 
 
 ## A rule's ranks: how many steps its setup row has besides Off.
