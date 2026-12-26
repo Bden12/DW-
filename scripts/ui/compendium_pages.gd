@@ -1191,6 +1191,10 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Mark to sell or dismantle", "Mark many pieces, then sell or dismantle them in one go."]], true)
 			b += B.p("Before you sell: spare weapons are fodder and components for a Prime, and a spare Prime of the right type can be imprinted onto a better weapon.")
 			return b + B.example(["Bag: %d of %d. It grows by %d with each mode you open. Loot filter: %s." % [c.p.inventory.gear.size(), c.p.inventory.capacity, Tuning.BAG_PER_MODE, LootFilter.summary()]])
+		"coats":
+			return CompendiumGuide.coats_body(c)
+		"challenge":
+			return CompendiumGuide.challenge_body(c)
 		"controls":
 			return GameMenus.controls_text()
 	return ""

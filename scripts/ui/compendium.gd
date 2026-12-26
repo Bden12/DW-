@@ -164,6 +164,7 @@ static func root(menu: MenuScreen, p: PlayerProgress) -> Array:
 static func section_entries(id: String, c: Dictionary) -> Array:
 	match id:
 		"start": return CompendiumPages.start_entries(c)
+		"guide": return CompendiumGuide.entries(c)
 		"stats": return stat_entries(c)
 		"damage": return damage_entries(c)
 		"elements": return element_entries(c)
@@ -433,6 +434,7 @@ static func damage_entries(c: Dictionary) -> Array:
 	sb += B.example(["%s: (%s + %s) × %s × %s × %s = %s." % [bolt.display_name, B.num(s.wisdom), B.num(spell_atk(c)), B.mult(bolt.mult), B.mult(DamageCalc.tech_mult(cast_tech)), B.mult(DamageCalc.mitigation(e.spi)),
 		B.num(spell_hit(c, bolt, e.spi))]])
 	out.append(entry("Spells", "cast", sb, "MAGIC"))
+	out.append(CompendiumGuide.spells_entry(c))
 	return out
 
 

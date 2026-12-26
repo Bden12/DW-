@@ -46,7 +46,7 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Components**: family parts from dismantling weapons, spent on Prime upgrades (GDD 06).
 - **Sapstones**: leftover siege sap turned into a graft for a chip at the Forge (GDD 19).
 - **Favourites**: up to four weapons marked to cycle with the swap key (GDD 03).
-- **Compendium**: the in-game reference book; its Endgame section holds the road to a finished weapon and what each activity pays (GDD 16).
+- **Compendium**: the in-game reference book; its Check-up says what your save has waiting, its Endgame section holds the road to a finished weapon and what each activity pays (GDD 16).
 - **Bestiary**: the Compendium's enemy pages: kills per kind, a model viewer, and three lore lines opened by kills (GDD 16).
 - **Keystone / notable**: the big passive-tree nodes. A notable is a strong node on the way; a keystone changes a rule and carries a trade-off (GDD 22).
 - **Ascendancy**: a form's extra sub-tree, filled with points from boss and dungeon feats (GDD 22).

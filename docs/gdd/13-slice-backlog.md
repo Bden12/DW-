@@ -65,6 +65,7 @@
 | Regions 1-3 explain themselves | Step 546 (owner: as step 532 did for region 4): what each puzzle wants, what solving it did and what is left, who holds each key, signs on the rims of the vat and the lift shaft; real doors and portcullises, vines and bulb, a lift shaft with depth; secret rooms no longer named over their roofs. GDD 09, 14 |
 | The new name | Step 537 (PLAN-steam S5): the game is called EvoShard. The save folder is fixed in `project.godot`, and `OldSave` copies the save, its backup and the settings from the old ShardFall folder once, without changing it ([15](15-title-screen.md)) |
 | Challenge Runs | Step 545 (owner): the title screen's Challenge Runs: a Speedrun with a loadless clock and splits, One Life, weapon tier caps and eight more, or your own mix of twelve rules; own save, record book, two coats. GDD 24 |
+| A Compendium that answers questions | Step 547 (owner): a Check-up and field guide section (what your save has waiting, common problems, what each region hits with, boss fights, map and HUD marks, where to get things, a glossary), every spell, coats and trophies, and Challenge Runs. GDD 16 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

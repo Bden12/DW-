@@ -15,6 +15,8 @@ const REF := "\u0001"
 const SECTIONS := [
 	{"id": "start", "title": "New players", "icon": "new",
 		"blurb": "Start here: seven short pages with all you need for your first hours. The rest of the book has the details."},
+	{"id": "guide", "title": "Check-up and field guide", "icon": "flag",
+		"blurb": "What in your save is waiting to be used, help with common problems, what to bring where, how boss fights work, what the marks on the screen mean, where to get things, and a glossary."},
 	{"id": "builds", "title": "Trees, traits and ascendancy", "icon": "stats",
 		"blurb": "How a build fits together, forms and evolution, passive and element trees, traits and ascendancy."},
 	{"id": "stats", "title": "Stats", "icon": "stats",
@@ -38,7 +40,7 @@ const SECTIONS := [
 	{"id": "hazards", "title": "Hazards", "icon": "hazard",
 		"blurb": "The floor that fights back: how each hazard warns you and what it does."},
 	{"id": "more", "title": "Everything else", "icon": "book",
-		"blurb": "The camp, the regions and what fields and dungeons hold, tools, loadouts and the loot filter, the Ledger of goals, guard and parry, packs, saving and more."},
+		"blurb": "The camp, the regions and what fields and dungeons hold, tools, loadouts and the loot filter, the Ledger of goals, guard and parry, packs, coats, Challenge Runs, saving and more."},
 ]
 
 # --- New players (step 450) --------------------------------------------------------------------
@@ -678,7 +680,7 @@ const DISK_TEXT := {
 # --- Everything else ----------------------------------------------------------------------------
 
 ## "More" topics: id -> {title, icon}. The body is built by Compendium.more_body(id).
-const MORE_IDS := ["camp", "world", "ledger", "guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "tools", "kit", "saving", "controls"]
+const MORE_IDS := ["camp", "world", "ledger", "guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "tools", "kit", "coats", "challenge", "saving", "controls"]
 const MORE_TITLES := {
 	"camp": ["The Frontier Camp", "map"], "world": ["Regions, fields and dungeons", "map"], "ledger": ["The Ledger of goals", "new"],
 	"guard": ["Guard and parry", "core"], "packs": ["Packs, commanders and plays", "enemy"],
@@ -686,6 +688,7 @@ const MORE_TITLES := {
 	"shardkeeper": ["Shards and the Shardkeeper", "shard"], "levels": ["Levels and experience", "stats"],
 	"siege": ["The gate siege", "mode"], "saving": ["Saving and knock-outs", "save"],
 	"controls": ["Controls", "controls"], "tools": ["Tools: Starhook and Sunlens", "quick"], "kit": ["Loadouts, locks and loot", "bag"],
+	"coats": ["Coats and trophies", "evolve"], "challenge": ["Challenge Runs", "clock"],
 }
 
 const ELITE_TRAIT_TEXT := {
