@@ -33,7 +33,7 @@ the build decides what happens.
 | Ascendancy | **Each evolved form is an ascendancy**: a small elite sub-tree (8-12 strong nodes); points from boss and dungeon feats, not shards |
 | Respec | **Both**: refund a node for part of its cost in shards, or use a rare **respec item** for a full refund |
 | Form traits | Each form has a **signature trait**, and on evolving you **pick 1 of 3 minor traits** |
-| Spells | The form keeps its **elemental attack line**; **utility spells come from gear** (Sage boards, relics, drops) |
+| Spells | The form keeps its **elemental attack line**; **utility spells come from gear** (Sage boards, relics, drops); eight more are **learned** from the main dungeons (step 548, [05](05-spells.md)) |
 | Prime | At +3, +6 and +10, **choose 1 of 2 family-specific effects** |
 | Trade-offs | **Both**: "glass" chips and perks with real downsides drop from Hard; an **early, lighter corruption** at the Blightwell (reroll / twist, no shatter); full corruption stays endgame (GDD 11) |
 | Weapon lock-in | **Mild catch-up tech** for types below your best (see Catch-up tech) |

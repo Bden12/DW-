@@ -158,7 +158,7 @@ func test_every_spell_is_heard_when_it_leaves_you() -> void:
 	_root().add_child(world)
 	var pc := _player()
 	pc.reparent(world)
-	for id in [&"ember_bolt", &"flare_burst", &"minor_mend"] + SliceContent.UTILITY_SPELLS:
+	for id in [&"ember_bolt", &"flare_burst", &"minor_mend"] + SliceContent.UTILITY_SPELLS + SliceContent.LEARNED_SPELLS:
 		var sound: String = PlayerController.CAST_SOUND.get(id, "")
 		check(SfxSynth.SOUNDS.has(sound), "%s has a cast sound" % id)
 		var before: int = Sfx.played.get(sound, 0)

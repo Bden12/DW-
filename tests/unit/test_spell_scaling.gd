@@ -117,7 +117,7 @@ func test_haste_quickens_a_cast() -> void:
 
 
 func test_every_spell_has_its_numbers() -> void:
-	for id in [&"ember_bolt", &"flare_burst", &"inferno_pillar", &"minor_mend"] + SliceContent.UTILITY_SPELLS:
+	for id in [&"ember_bolt", &"flare_burst", &"inferno_pillar", &"minor_mend"] + SliceContent.UTILITY_SPELLS + SliceContent.LEARNED_SPELLS:
 		var s := SliceContent.spell(id)
 		check(Tuning.SPELL_MP.has(id), "%s has a cost" % id)
 		var hurts := s.shape in SpellDef.HARMFUL

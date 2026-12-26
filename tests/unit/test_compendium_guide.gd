@@ -116,7 +116,7 @@ func test_spells_challenges_and_coats_are_all_listed() -> void:
 	for f in SliceContent.FORM_IDS:
 		for id in SliceContent.form(f).spells:
 			check(spells.contains(SliceContent.spell(id).display_name), "spell " + String(id))
-	for id in SliceContent.UTILITY_SPELLS:
+	for id in SliceContent.UTILITY_SPELLS + SliceContent.LEARNED_SPELLS:
 		check(spells.contains(SliceContent.spell(id).display_name), "spell " + String(id))
 	var runs := CompendiumPages.more_body("challenge", c)
 	for r in ChallengeRules.PRESETS:

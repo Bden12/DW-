@@ -655,17 +655,19 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 
 ## The staff's moments, one after the other: [name, game seconds from its start to the picture]. The renderer's frames are long,
 ## so each plays slowed down.
-const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09], ["prime", 0.52], ["pillar", 0.26]]   # the spells: from their release
+const STAFF := [["sweep", 0.3], ["plant", 0.46], ["hold", 1.0], ["bolt", 0.07], ["flare", 0.09], ["prime", 0.52], ["pillar", 0.26],
+	["maelstrom", 0.16], ["rot_cloud", 1.3], ["chain_spark", 0.1], ["falling_star", 0.8], ["stoneward", 0.2], ["war_chant", 0.14], ["mending_ring", 1.1], ["dread_howl", 0.14]]   # step 548; the spells: from their release
 const WAND := [["flick", 0.13], ["star", 0.3], ["hold", 1.0], ["volley", 0.3], ["cast", 0.05], ["prime", 0.36]]   # WEAPON=Wand (step 535); its target stands further off
 var _moments: Array = WAND if OS.get_environment("WEAPON") == "Wand" else STAFF
-var _staff_i := maxi(_moments.map(func(m): return m[0]).find(OS.get_environment("STAFF")), 0)
+var _staff_i := maxi(_moments.map(func(m): return m[0]).find(OS.get_environment("STAFF").replace("learned", "maelstrom")), 0)   # STAFF=learned: the eight of step 548
 var _staff_t := -1.2
 var _staff_at := 0.0
 
 func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 	var e: Combatant = f.pack_enemies[2]
 	var wand := _moments == WAND
-	var others: Array = f.pack_enemies.filter(func(x): return is_instance_valid(x) and x != e).slice(0, 2) if wand and _moments[_staff_i][0] == "volley" else []
+	var learned: bool = StringName(_moments[_staff_i][0]) in SliceContent.LEARNED_SPELLS
+	var others: Array = f.pack_enemies.filter(func(x): return is_instance_valid(x) and x != e).slice(0, 2) if learned or wand and _moments[_staff_i][0] == "volley" else []
 	for n in get_nodes_in_group("enemies"):   # one target, standing still: nobody else in the picture (three for a volley)
 		if n != e and not n in others:
 			n.queue_free()
@@ -673,7 +675,7 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 	for i in others.size():
 		others[i].set_physics_process(false)
 		others[i].hp = others[i].max_hp
-		others[i].global_position = player.global_position + Vector3(1.0, 0, -0.5).normalized().rotated(Vector3.UP, 0.65 * (1 if i == 0 else -1)) * 5.0
+		others[i].global_position = player.global_position + (Vector3(-1.0, 0, -0.35) if learned else Vector3(1.0, 0, -0.5)).normalized().rotated(Vector3.UP, 0.65 * (1 if i == 0 else -1)) * 5.0
 	if frames < 40:
 		return false
 	if frames == 40:
@@ -690,7 +692,7 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 	player._mouse_aim = false
 	var name: String = _moments[_staff_i][0]
 	var off := Vector3(1.0, 0, -0.5).normalized() * (5.0 if wand or name == "pillar" else 4.2 if name in ["bolt", "flare"] else 2.3)
-	if name == "pillar":   # toward the open side of the screen, clear of the minimap
+	if name == "pillar" or learned:   # toward the open side of the screen, clear of the minimap
 		off = Vector3(-1.0, 0, -0.35).normalized() * 5.0
 	e.global_position = player.global_position + off
 	player.rotation.y = atan2(-off.x, -off.z)
@@ -723,7 +725,8 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 			"bolt": player.charged_cast(0)
 			"flare": player.charged_cast(1)
 			"pillar": player.cast(SliceContent.spell(&"inferno_pillar"))   # step 539
-	if name in ["bolt", "flare", "cast", "pillar"] and was <= 0.0 and _staff_t > 0.0:
+			_: player.cast(SliceContent.spell(StringName(name)))   # step 548
+	if (learned or name in ["bolt", "flare", "cast", "pillar"]) and was <= 0.0 and _staff_t > 0.0:
 		_staff_at = player._cast_lock * CreatureModel.contact_time(player.moves().spell, 1.0)
 	elif was <= 0.0:
 		_staff_at = 0.0
@@ -734,7 +737,7 @@ func _staff(player: PlayerController, f: SaltmereFlats) -> bool:
 		player._hold = 0.0
 		_staff_i += 1
 		_staff_t = -1.2
-		if OS.get_environment("STAFF") != "":
+		if not OS.get_environment("STAFF") in ["", "learned"]:
 			return true
 	return _staff_i >= _moments.size()
 

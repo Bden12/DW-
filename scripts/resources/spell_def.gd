@@ -8,10 +8,15 @@ enum Shape { PROJECTILE, BURST, HEAL,
 	## and inflicts `status` in a cone `range` long.
 	BUFF, SNARE, PURGE, CONE,
 	## Step 539: pillars rising one after another along a line `range` long, each `radius` wide; it stops at walls.
-	LINE }
+	LINE,
+	## Step 548, the learned spells (SpellShapes, SpellZone). CHAIN jumps from enemy to enemy; CLOUD, STAR and MEND_ZONE act from a
+	## spot on the ground; WARD is a barrier for `duration` seconds; HOWL inflicts `status` on everything within `radius` of you.
+	CHAIN, CLOUD, STAR, MEND_ZONE, WARD, HOWL }
 
 ## The shapes that do damage (and that a staff can charge).
-const HARMFUL := [Shape.PROJECTILE, Shape.BURST, Shape.CONE, Shape.LINE]
+const HARMFUL := [Shape.PROJECTILE, Shape.BURST, Shape.CONE, Shape.LINE, Shape.CHAIN, Shape.CLOUD, Shape.STAR]
+## Heals and wards: always paid in MP. Blood Ink would turn HP into more HP.
+const MP_ONLY := [Shape.HEAL, Shape.MEND_ZONE, Shape.WARD]
 
 @export var id: StringName = &""
 @export var display_name: String = ""
@@ -30,13 +35,17 @@ const HARMFUL := [Shape.PROJECTILE, Shape.BURST, Shape.CONE, Shape.LINE]
 @export var projectile_speed: float = 22.0
 @warning_ignore("shadowed_global_identifier")
 @export var range: float = 14.0
-## BURST radius, and half a LINE's width.
+## BURST and ground spells' radius, half a LINE's width, how far a CHAIN jumps.
 @export var radius: float = 3.0
 ## Utility spells (step 155): which buff a BUFF spell gives (&"guard" DEF, &"quickstep" SPD), how much
 ## (a fraction), and for how many seconds (also the SNARE's status time).
 @export var buff: StringName = &""
 @export var amount: float = 0.0
 @export var duration: float = 0.0
+## Each hit adds a stack of `status` instead of only renewing it.
+@export var stacks: bool = false
+## A BURST that drags what it hits this many metres toward its centre, at most (bosses never move).
+@export var pull: float = 0.0
 ## Where it comes from, for the item page and picker ("" = the form's own).
 @export var blurb: String = ""
 @export var color: Color = Color(1, 0.5, 0.2)

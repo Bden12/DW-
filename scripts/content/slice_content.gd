@@ -852,11 +852,104 @@ static func spell(id: StringName) -> SpellDef:
 			s.cooldown = 4.0
 			s.color = Color(0.6, 0.85, 1.0)
 			s.blurb = "A cone of cold: light damage and a stack of Chill (three stacks Numb them)."
+		&"maelstrom":   # step 548, the learned spells (LEARNED_SPELLS), to the end
+			s.display_name = "Maelstrom"
+			s.shape = SpellDef.Shape.BURST
+			s.element = Enums.Element.WATER
+			s.status = Enums.Status.CHILL
+			s.status_chance = 1.0
+			s.stacks = true
+			s.pull = 4.0
+			s.range = 10.0
+			s.radius = 4.5
+			s.cast_time = 0.5
+			s.cooldown = 6.0
+			s.color = Color(0.4, 0.75, 1.0)
+			s.blurb = "A whirl of water on the enemy you face: drags everything within %.1f m to its middle, with a stack of Chill each. Bosses don't budge. Power ×%.1f." % [s.radius, s.mult]
+		&"rot_cloud":
+			s.display_name = "Rot Cloud"
+			s.shape = SpellDef.Shape.CLOUD
+			s.element = Enums.Element.DARK
+			s.status = Enums.Status.POISON
+			s.status_chance = 1.0
+			s.stacks = true
+			s.range = 10.0
+			s.radius = 3.0
+			s.duration = 6.0
+			s.cast_time = 0.5
+			s.cooldown = 8.0
+			s.color = Color(0.5, 0.82, 0.42)
+			s.blurb = "A cloud that lies on the ground for %d s. It hits each enemy once (power ×%.1f) and adds a stack of Poison every second they stay. Burn a poisoned enemy for a Blight Flare." % [roundi(s.duration), s.mult]
+		&"chain_spark":
+			s.display_name = "Chain Spark"
+			s.shape = SpellDef.Shape.CHAIN
+			s.element = Enums.Element.THUNDER
+			s.status = Enums.Status.SHOCK
+			s.status_chance = 1.0
+			s.stacks = true
+			s.range = 12.0
+			s.radius = 5.0
+			s.cast_time = 0.4
+			s.cooldown = 1.5
+			s.color = Color(1.0, 0.92, 0.35)
+			s.blurb = "Lightning that jumps between up to %d enemies, %d%% weaker each time, with a stack of Shock each. Power ×%.1f." % [Tuning.CHAIN_TARGETS, roundi((1.0 - Tuning.CHAIN_FALLOFF) * 100), s.mult]
+		&"falling_star":
+			s.display_name = "Falling Star"
+			s.shape = SpellDef.Shape.STAR
+			s.element = Enums.Element.DARK
+			s.range = 12.0
+			s.radius = 2.4
+			s.cast_time = 0.6
+			s.cooldown = 8.0
+			s.color = Color(0.7, 0.55, 1.0)
+			s.blurb = "A star that lands %d s later where the enemy you face stood, for power ×%.1f. Best on something big, stunned or bound." % [roundi(Tuning.STAR_FALL_SECS), s.mult]
+		&"stoneward":
+			s.display_name = "Stoneward"
+			s.shape = SpellDef.Shape.WARD
+			s.element = Enums.Element.GROUND
+			s.duration = 12.0
+			s.cast_time = 0.45
+			s.cooldown = 20.0
+			s.color = Color(0.85, 0.72, 0.5)
+			s.blurb = "A barrier that takes the next blows for you, for up to %d s. It grows with WIS, cast tech and max HP, and never adds to another barrier: the bigger one counts." % roundi(s.duration)
+		&"war_chant":
+			s.display_name = "War Chant"
+			s.shape = SpellDef.Shape.BUFF
+			s.buff = &"war"
+			s.amount = Tuning.SPELL_WAR_CHANT
+			s.duration = 12.0
+			s.cast_time = 0.45
+			s.cooldown = 20.0
+			s.color = Color(1.0, 0.8, 0.4)
+			s.blurb = "+%d%% weapon and spell damage for %d s." % [roundi(s.amount * 100), roundi(s.duration)]
+		&"mending_ring":
+			s.display_name = "Mending Ring"
+			s.shape = SpellDef.Shape.MEND_ZONE
+			s.radius = 3.0
+			s.duration = 8.0
+			s.power = Tuning.SPELL_MEND_POWER
+			s.cast_time = 0.5
+			s.cooldown = 12.0
+			s.color = Color(0.5, 1.0, 0.68)
+			s.blurb = "A ring at your feet that heals you every second you stand in it, for %d s: %d%% of a Minor Mend if you stay to the end." % [roundi(s.duration), roundi(Tuning.RING_OF_MEND * 100)]
+		&"dread_howl":
+			s.display_name = "Dread Howl"
+			s.shape = SpellDef.Shape.HOWL
+			s.element = Enums.Element.DARK
+			s.status = Enums.Status.WEAKEN
+			s.duration = 8.0
+			s.radius = 6.0
+			s.cast_time = 0.45
+			s.cooldown = 10.0
+			s.color = Color(0.72, 0.68, 0.85)
+			s.blurb = "Weakens every enemy within %d m for %d s: they deal %d%% less damage." % [roundi(s.radius), roundi(s.duration), roundi((1.0 - float(Tuning.STATUSES[Enums.Status.WEAKEN].dealt)) * 100)]
 	return s
 
 
-## Every spell id that exists (the form's own and the utility ones); unknown ids load as none.
+## Every utility spell gear can grant (SpellGrants); a saved id that isn't here loads as none.
 const UTILITY_SPELLS: Array[StringName] = [&"guard_up", &"quickstep", &"root_snare", &"purge", &"frost_breath"]
+## Step 548: spells you learn for good, whatever your form (SpellGrants.LEARNED says where).
+const LEARNED_SPELLS: Array[StringName] = [&"maelstrom", &"stoneward", &"rot_cloud", &"mending_ring", &"chain_spark", &"war_chant", &"falling_star", &"dread_howl"]
 
 
 ## Enemy roster (GDD 08). role: melee / caster / ranged / support. radius: the collision capsule;

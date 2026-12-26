@@ -207,12 +207,12 @@ func _load_spells() -> void:
 		caster.slots.append(SliceContent.spell(id))
 
 
-## Step 155 (Builds B8): everything the player may slot: the form's spells plus what worn gear grants.
+## Step 155 (Builds B8): everything the player may slot: the form's spells, what you know (step 548) and what worn gear grants.
 func spell_pool() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in form.spells:
 		out.append(id)
-	for id in progress.equipment.granted_spells():
+	for id in SpellGrants.extras(progress, progress.equipment):
 		if not out.has(id):
 			out.append(id)
 	return out
@@ -220,7 +220,7 @@ func spell_pool() -> Array[StringName]:
 
 ## The two slotted spell ids: the picks that are still on offer, else the form's own.
 func spell_choice() -> Array[StringName]:
-	return SpellGrants.resolve(form.spells, progress.equipment.granted_spells(), progress.spell_picks)
+	return SpellGrants.resolve(form.spells, SpellGrants.extras(progress, progress.equipment), progress.spell_picks)
 
 
 ## Rebuilds the slots after gear changed (keeps the active slot and cooldowns); a pick whose item came off
@@ -251,6 +251,8 @@ func pick_spell(slot: int, id: StringName) -> bool:
 	return true
 
 
+## What each buff spell gives: SpellDef.buff -> [its name, how much].
+const SPELL_BUFFS := {&"guard": ["Guard Up", Tuning.SPELL_GUARD_UP], &"quickstep": ["Quickstep", Tuning.SPELL_QUICKSTEP], &"war": ["War Chant", Tuning.SPELL_WAR_CHANT]}
 ## Utility spell buffs running on the player: id -> seconds left.
 var _spell_buffs: Dictionary = {}
 
@@ -260,7 +262,7 @@ func spell_buff_left(id: StringName) -> float:
 
 
 func _buff_amount(id: StringName) -> float:
-	return float(Tuning.SPELL_GUARD_UP if id == &"guard" else Tuning.SPELL_QUICKSTEP) if spell_buff_left(id) > 0.0 else 0.0
+	return float(SPELL_BUFFS[id][1]) if spell_buff_left(id) > 0.0 else 0.0
 
 
 func _start_spell_buff(s: SpellDef) -> void:
@@ -274,7 +276,7 @@ func _tick_spell_buffs(delta: float) -> void:
 		_spell_buffs[k] -= delta
 		if _spell_buffs[k] <= 0.0:
 			_spell_buffs.erase(k)
-			popup_text("%s ends" % ("Guard Up" if k == &"guard" else "Quickstep"), Color(0.7, 0.75, 0.85))
+			popup_text("%s ends" % SPELL_BUFFS[k][0], Color(0.7, 0.75, 0.85))
 			if k == &"guard":
 				recompute_stats()
 
@@ -397,7 +399,30 @@ func dodge_chance() -> float:
 func gain_barrier(amount: float, cap: float = -1.0) -> void:
 	if build != null and build.locked(BuildEvents.LOCK_NO_BARRIER):
 		return
+	if _ward_t > 0.0:   # yours to keep when Stoneward's runs out
+		_ward_under = maxf(_ward_under, amount) if cap < 0.0 else maxf(_ward_under, minf(_ward_under + amount, cap))
 	barrier = maxf(barrier, amount) if cap < 0.0 else minf(barrier + amount, cap)
+
+
+## Step 548 (Stoneward): a barrier of `amount` that lasts `secs`. What you had before stays when it goes.
+var _ward_t := 0.0
+var _ward_under := 0.0
+
+func raise_ward(amount: float, secs: float) -> void:
+	var had := barrier if _ward_t <= 0.0 else minf(barrier, _ward_under)
+	_ward_t = 0.0
+	gain_barrier(amount)
+	_ward_under = had
+	_ward_t = secs
+
+
+func _tick_ward(delta: float) -> void:
+	if _ward_t <= 0.0:
+		return
+	_ward_t -= delta
+	if _ward_t <= 0.0 and barrier > _ward_under:
+		barrier = _ward_under
+		popup_text("Stoneward ends", Color(0.7, 0.75, 0.85))
 
 
 ## Step 241 (Ashen Grit): one more stack of +v damage (up to `most`); every stack lasts `secs` from now.
@@ -438,7 +463,7 @@ func mp_share() -> float:
 
 ## Step 538 (Blood Ink): HP for the MP `s` is short of. Never your last HP, and never for a heal. False if it can't be paid.
 func _pay_in_blood(s: SpellDef, missing: float, pay: bool) -> bool:
-	if build == null or s.shape == SpellDef.Shape.HEAL or not build.locked(BuildEvents.LOCK_BLOOD_CAST):
+	if build == null or s.shape in SpellDef.MP_ONLY or not build.locked(BuildEvents.LOCK_BLOOD_CAST):
 		return false
 	var price := _blood_for(missing)
 	if hp - price < 1.0:
@@ -2090,7 +2115,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		else:
 			_shot.seen[id] = {"first": true, "full": enemy.hp >= enemy.max_hp - 0.5}
 		pre["shot"] = _shot
-	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + _stack_v * _stack_n + focus_bonus(enemy))
+	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + _stack_v * _stack_n + focus_bonus(enemy) + _buff_amount(&"war"))
 	var magic := weapon.uses_wisdom()   # step 517: a staff or wand
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.wisdom if magic else stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.spirit if magic else enemy.stats.defense,
@@ -2761,6 +2786,9 @@ func charged_cast(i: int) -> bool:
 func cast(s: SpellDef, charged: bool = false) -> bool:
 	if s == null or _cast_lock > 0.0:
 		return false
+	if s.shape == SpellDef.Shape.WARD and build.locked(BuildEvents.LOCK_NO_BARRIER):
+		notify.emit("Your tree never lets you hold a barrier")
+		return false
 	var mp_at := mp_share()   # before paying: "above 70% MP" means as you cast
 	if not caster.begin_cast(s):
 		if not caster.affords(s):
@@ -2835,6 +2863,8 @@ func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false, mp_a
 				if enemy and not enemy.is_dead() and Vector2(enemy.global_position.x - spot.x, enemy.global_position.z - spot.z).length() <= s.radius + enemy.hit_radius() - 0.5:
 					inflict(enemy, s.status, 0.0, false, true, s.duration)
 					enemy.popup_text("Rooted", s.color)
+		SpellDef.Shape.CHAIN, SpellDef.Shape.CLOUD, SpellDef.Shape.STAR, SpellDef.Shape.MEND_ZONE, SpellDef.Shape.WARD, SpellDef.Shape.HOWL:
+			SpellShapes.release(self, s, boost, big, mp_at)
 		SpellDef.Shape.CONE:
 			_utility_fx(s)
 			var f := forward()
@@ -2857,8 +2887,10 @@ func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false, mp_a
 				SpellFx.fire_bolt(shot, dir, 1.7 if charged else 1.0)
 			SpellFx.trail(shot, s.element)
 		SpellDef.Shape.BURST:
-			var center := global_position + forward() * minf(s.range, 5.0)
+			var center := global_position + forward() * minf(s.range, 5.0) if s.pull <= 0.0 else SpellShapes.spot(self, s)
 			_cast_sound(s, center)
+			if s.pull > 0.0:
+				SpellFx.whirl(get_parent(), center, s.radius * big, s.element)
 			_show_ring_at(center, s.radius * big, s.color)
 			SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.6, s.element, w)
 			SpellFx.impact(get_parent(), center + Vector3(0, 0.4, 0), s.element, w)
@@ -2869,8 +2901,8 @@ func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false, mp_a
 				to.y = 0.0
 				if enemy and not enemy.is_dead() and to.length() <= s.radius * big + enemy.hit_radius() - 0.5:
 					spell_strike(enemy, s, boost, false, mp_at)
-
-
+					if s.pull > 0.0 and enemy is Enemy:   # never past the middle
+						(enemy as Enemy).knock(-to, minf(s.pull, to.length() - 0.6))
 		SpellDef.Shape.LINE:
 			_cast_sound(s)
 			SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.6, s.element, w)
@@ -2918,7 +2950,9 @@ func _pillar_rises(at: Vector3, s: SpellDef, boost: float, big: float, burnt: Di
 ## Step 491: what each spell sounds like as it leaves you (the hit has its own, `SfxHits.spell_sound`).
 const CAST_SOUND := {&"ember_bolt": "spell_bolt", &"flare_burst": "spell_flare", &"inferno_pillar": "spell_pillar", &"minor_mend": "spell_mend",
 	&"guard_up": "spell_guard", &"quickstep": "spell_quick", &"root_snare": "spell_snare",
-	&"purge": "spell_purge", &"frost_breath": "spell_frost"}
+	&"purge": "spell_purge", &"frost_breath": "spell_frost",
+	&"maelstrom": "spell_whirl", &"rot_cloud": "spell_rot", &"chain_spark": "spell_chain", &"falling_star": "spell_star", &"stoneward": "spell_ward",
+	&"war_chant": "spell_chant", &"mending_ring": "spell_ring", &"dread_howl": "spell_howl"}
 
 
 func _cast_sound(s: SpellDef, at: Vector3 = Vector3.INF) -> void:
@@ -2959,13 +2993,14 @@ func staff_head() -> Vector3:
 
 
 ## `mp_at`: the share of your MP you had as you cast it (-1: what you have now).
-func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false, mp_at: float = -1.0) -> void:
+## Returns the damage rolled.
+func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false, mp_at: float = -1.0) -> float:
 	if mp_at < 0.0:
 		mp_at = mp_share()
 	spell_landing = true
 	var expected := DamageCalc.player_spell(s.mult, stats.wisdom, weapon_item.shown_atk() if weapon_item else 0.0, spell_atk_share(),
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost \
-		* (1.0 + progress.equipment.focus()) * maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": enemy, "mp_at": mp_at}))
+		* (1.0 + progress.equipment.focus()) * maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": enemy, "mp_at": mp_at}) + _buff_amount(&"war"))
 	# Crit from gear counts for spells (step 512). Hunter's Flame (step 241) adds the weapon's and the tree's own, and fires CRIT.
 	# So does a casting weapon in hand (step 528), with its crit damage too.
 	var casting := weapon != null and weapon.uses_wisdom()
@@ -2979,7 +3014,7 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
 	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, form.trains_spell(s), progress.level, enemy.level, false, progress.mode)
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:
-		inflict(enemy, build.spell_status(s.status) as Enums.Status, result.damage, false)
+		inflict(enemy, build.spell_status(s.status) as Enums.Status, result.damage, s.stacks)
 	var sctx := {"enemy": enemy, "result": result, "spell": s, "echo": echo, "mp_at": mp_at}
 	build.fire(BuildEvents.SPELL_HIT, sctx)
 	if spell_crit and result.crit:
@@ -2993,6 +3028,7 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 		_weave_t = ArmorPerks.value(&"spellweave", "secs")
 	spell_landing = false
 	weapon_hit.emit(enemy, result, gained)
+	return float(result.damage)
 
 
 # --- Feedback ---------------------------------------------------------------------
@@ -3403,6 +3439,7 @@ func _tick_perks(delta: float) -> void:
 		_perk_cd[k] = maxf(_perk_cd[k] - delta, 0.0)
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
 	_tick_spell_buffs(delta)
+	_tick_ward(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
 	for from in _next_spell.keys():
 		_next_spell[from].t -= delta
@@ -3749,6 +3786,7 @@ func revive() -> void:
 	caster.mp = caster.max_mp
 	statuses.active.clear()
 	barrier = 0.0
+	_ward_t = 0.0
 	terrain_mult = 1.0
 	_shove = Vector3.ZERO
 	if guarding:

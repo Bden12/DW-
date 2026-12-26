@@ -12,6 +12,7 @@ extends SceneTree
 ##       stage=<key>   (that stage alone, a few seconds; no BOSSES page)   weapon=<family>  (every kit holds this one, e.g. Staff; spaces as _)   tap=1  (its spells tapped, not held into charged ones)
 ##       relic=<id>|none   (every kit wears this slot-1 relic; else the first starter that fits)   pick=1  (a Prime's second options)   (step 536)
 ##       without=tree,asc,pillar   (the kit leaves out the form's own tree, its ascendancy, Inferno Pillar; step 539)
+##       slots=a,b     (SPELLS: these two spells in the slots, e.g. ember_bolt,falling_star; a support spell is cast whenever it is ready; step 548)
 ##   ... -- spells [form=pyrefang tier=expected casttech=1.0]   the SPELLS page instead: weapon against spells, stage by stage (see _spells)
 ##
 ##   ... -- armor [stage=hard tier=expected form=pyrefang kind=crit play=swing|charge|mix hp=0.35 boss weapon=Rifle only=Siege,Bloodrust]   the ARMOR page (step 519): one kit, with
@@ -41,6 +42,7 @@ const POOL := 1.0e7    # the training enemy's HP: it never dies
 var line := &"pyrefang"
 var kind := &"crit"
 var play := "swing"
+var slots: PackedStringArray = []
 var tap := false   # SPELLS with a staff: tap=1 taps its spells instead of holding for charged ones
 var cells: Array = []
 var armor := false      # the ARMOR page
@@ -83,6 +85,7 @@ func _go() -> void:
 	spells = "spells" in opt
 	cast_tech = float(opt.get("casttech", "1.0"))
 	tap = opt.get("tap", "0") == "1"
+	slots = String(opt.get("slots", "")).split(",", false)
 	armor = "armor" in opt
 	hp_at = float(opt.get("hp", "1.0"))
 	as_boss = "boss" in opt
@@ -215,6 +218,8 @@ func _add_spells(world: Node3D, s: Dictionary, tier: StringName) -> void:
 		var c: Dictionary = cells[-1]
 		c.how = how
 		c.enemy.stats.resistances.fill(0.0)
+		if not slots.is_empty():
+			c.pc.caster.slots.assign(Array(slots).map(func(id): return SliceContent.spell(StringName(id))))
 
 
 ## Step 519: every armor perk alone on the same kit, and the stacks no single perk shows. [core family, perk], [board family, perk].
@@ -286,6 +291,8 @@ func _cast(c: Dictionary, t: float) -> bool:
 	var short := false
 	for s: SpellDef in pc.caster.slots:
 		if not s.shape in SpellDef.HARMFUL:
+			if not slots.is_empty() and s.shape in [SpellDef.Shape.BUFF, SpellDef.Shape.WARD] and pc.caster.can_cast(s) and pc.cast(s):
+				return true
 			continue
 		short = short or pc.caster.mp < pc.caster.cost(s)
 		if pc.caster.can_cast(s) and (best == null or s.mult > best.mult):

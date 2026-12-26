@@ -931,11 +931,22 @@ const SPELL_SNARE_RADIUS := 3.0
 const SPELL_ATK_SHARE := 1.0
 const SPELL_ATK_SHARE_WAND := 1.2   # step 543: it casts nearly twice as often as a staff; at 2 it was far ahead from Very Hard on
 const SPELL_ATK_SHARE_CAST := 2.0   # the staff. 4 until step 528 measured the staff: its spells crit like the weapon too, and that is worth as much
-const SPELL_MULT := {&"ember_bolt": 2.4, &"flare_burst": 3.7, &"inferno_pillar": 4.0, &"frost_breath": 1.2}
+const SPELL_MULT := {&"ember_bolt": 2.4, &"flare_burst": 3.7, &"inferno_pillar": 4.0, &"frost_breath": 1.2,
+	&"maelstrom": 1.6, &"rot_cloud": 1.0, &"chain_spark": 2.6, &"falling_star": 6.5}   # step 548
 ## MP cost as a share of the form's own MP at your level, before gear and trees, so a cast costs the same part of you all game and extra MP
 ## always buys more casts.
 const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"inferno_pillar": 0.40, &"minor_mend": 0.35, &"guard_up": 0.25, &"quickstep": 0.22, &"root_snare": 0.28,
-	&"purge": 0.20, &"frost_breath": 0.16}
+	&"purge": 0.20, &"frost_breath": 0.16,
+	&"maelstrom": 0.22, &"rot_cloud": 0.26, &"chain_spark": 0.20, &"falling_star": 0.42, &"stoneward": 0.30, &"war_chant": 0.30, &"mending_ring": 0.40, &"dread_howl": 0.25}
+## Step 548, the learned spells (GDD 05). A spell that seeks an enemy looks this many degrees to either side of where you face or aim.
+const SPELL_SEEK_DEG := 35.0
+const CHAIN_TARGETS := 4               # Chain Spark: enemies in all (two more when charged) ...
+const CHAIN_FALLOFF := 0.8             # ... each hit for this share of the one before
+const ROT_TICK := 1.0                  # Rot Cloud: a Poison stack this often on what stays in it
+const STAR_FALL_SECS := 1.0            # Falling Star: from the cast to the ground
+const SPELL_WAR_CHANT := 0.15          # weapon and spell damage, added to your other bonuses
+const WARD_OF_MEND := 1.25             # Stoneward: the barrier, in Minor Mends (before healing bonuses)
+const RING_OF_MEND := 1.3              # Mending Ring: what standing in it to the end heals, in Minor Mends
 const PACE_SWING := 0.5   # step 539: the swing (s) at which a "by_pace" reward pays in full; quicker weapons pay by their swing's share of it
 const PILLAR_COUNT := 7                # step 539, Inferno Pillar: how many rise along the line ...
 const PILLAR_GAP := 0.05               # ... and the seconds between them

@@ -66,6 +66,7 @@
 | The new name | Step 537 (PLAN-steam S5): the game is called EvoShard. The save folder is fixed in `project.godot`, and `OldSave` copies the save, its backup and the settings from the old ShardFall folder once, without changing it ([15](15-title-screen.md)) |
 | Challenge Runs | Step 545 (owner): the title screen's Challenge Runs: a Speedrun with a loadless clock and splits, One Life, weapon tier caps and eight more, or your own mix of twelve rules; own save, record book, two coats. GDD 24 |
 | A Compendium that answers questions | Step 547 (owner): a Check-up and field guide section (what your save has waiting, common problems, what each region hits with, boss fights, map and HUD marks, where to get things, a glossary), every spell, coats and trophies, and Challenge Runs. GDD 16 |
+| Learned spells | Step 548 (owner: too few spells): each region's main dungeon teaches a damage and a support spell for good: Maelstrom, Stoneward, Rot Cloud, Mending Ring, Chain Spark, War Chant, Falling Star, Dread Howl; Minor Mend stays through every evolution. GDD 05 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

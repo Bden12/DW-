@@ -1666,6 +1666,10 @@ func _finish_dungeon() -> void:
 	if progress.inventory.capacity > bag_before:
 		var slots := progress.inventory.capacity
 		get_tree().create_timer(9.0, false).timeout.connect(func(): hud.message("Bag expanded to %d slots" % slots, 6.0))
+	if last_result.get("first_clear", false) and SpellGrants.LEARNED.has(dungeon.run.dungeon_id):   # step 548
+		var names: Array = SpellGrants.LEARNED[dungeon.run.dungeon_id].map(func(id): return SliceContent.spell(id).display_name)
+		get_tree().create_timer(15.0, false).timeout.connect(func():
+			hud.message("You learned %s for good. Put them in a spell slot: Equipment, Spells." % " and ".join(names), 10.0))
 	runs_finished += 1
 	var line :="%s cleared in %s" % [dungeon_title(), DungeonRun.format_time(last_result.time)]
 	if last_result.first_clear:

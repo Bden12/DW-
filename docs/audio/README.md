@@ -445,6 +445,9 @@ Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and wh
 | `finish_fire` | Burner's ground-fire pulses | recordings (§1h): a flare breathing up, then spitting |
 | `spell_bolt` / `spell_flare` | Ember Bolt / Flare Burst let go (`PlayerController.CAST_SOUND`, step 491) | recordings (§1h): a flare catching and a swing of air / a cannon and flare opening out, spitting |
 | `spell_pillar` | Inferno Pillar let go (`PlayerController.CAST_SOUND`, step 539) | synthesised: a run of flame gusts climbing away one after the other over a low roar |
+| `spell_whirl` / `spell_rot` / `spell_chain` | Maelstrom / Rot Cloud / Chain Spark let go (step 548) | synthesised: water winding up faster and closing with a slap / a wet pod bursting, gas and slow bubbles / a crack and three smaller, higher ones a beat apart |
+| `spell_star` / `star_land` | Falling Star coming down (1 s) / landing (`SpellZone`) | synthesised: a far shimmer, then air tearing lower and louder / a deep blow, ground breaking, glass ringing out of it |
+| `spell_ward` / `spell_chant` / `spell_ring` / `spell_howl` | Stoneward / War Chant / Mending Ring / Dread Howl | synthesised: slabs locking one, two, three / two drums and a bark of voices / four soft notes laid in a circle / a throat opening low, climbing, sinking |
 | `spell_mend` | Minor Mend heals | a breath in, three soft notes of the music's key, glass over them |
 | `spell_guard` / `spell_quick` | Guard Up / Quickstep | recordings: a plate set in place, a humming fifth / two light passes of air, the second faster |
 | `spell_snare` / `spell_purge` / `spell_frost` | Root Snare / Purge / Frost Breath | recordings: a knock, roots cracking up one by one / water flung off, two clear notes / a cold gusting breath, ice crackling |

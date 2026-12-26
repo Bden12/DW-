@@ -53,6 +53,8 @@ const SOUNDS := {
 	"ward_block": 0.3, "ward_shatter": 0.85, "mend_pulse": 0.6,
 	# Step 155 (Builds B8): the utility spells' casts.
 	"spell_bolt": 0.35, "spell_flare": 1.2, "spell_pillar": 1.3, "spell_mend": 0.6,   # step 491: these three casts were silent
+	"spell_whirl": 1.0, "spell_rot": 1.1, "spell_chain": 0.7, "spell_star": 1.05, "star_land": 1.2, "spell_ward": 0.9, "spell_chant": 0.9,   # step 548: the learned spells
+	"spell_ring": 1.0, "spell_howl": 1.1,
 	"spell_guard": 0.6, "spell_quick": 0.45, "spell_snare": 0.7, "spell_purge": 0.6, "spell_frost": 0.7,
 	# The commander (GDD 17 C): an order's drum sting, the rally horn, a banner planted and
 	# broken, a thrown sigil or flask smashing.
@@ -276,6 +278,15 @@ static func _recipe_of(name: String) -> String:
 		"finish_star": return "finish_spike"
 		"spell_bolt": return "ember_lay"
 		"spell_flare", "spell_pillar": return "elem_pyre"
+		"spell_whirl": return "spell_frost"
+		"spell_rot": return "spell_snare"
+		"spell_chain": return "status_shock"
+		"spell_star": return "spell_purge"
+		"star_land": return "finish_quake"
+		"spell_ward": return "spell_guard"
+		"spell_chant": return "war_drum"
+		"spell_ring": return "mend_pulse"
+		"spell_howl": return "status_weaken"
 		"spell_mend": return "buff_on"
 		"jaw_snap": return "hit_crush"
 		"siege_frost": return "status_chill"

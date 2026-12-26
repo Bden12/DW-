@@ -118,7 +118,7 @@ static func plan(player: PlayerController, lo: Dictionary) -> Dictionary:
 		eq.set(key, found)
 
 	var pool: Array = player.form.spells.duplicate()
-	pool.append_array(eq.granted_spells())
+	pool.append_array(SpellGrants.extras(p, eq))
 	for slot in mini(lo.spells.size(), 2):
 		var id: StringName = lo.spells[slot]
 		if pool.has(id):

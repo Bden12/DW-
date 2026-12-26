@@ -27,7 +27,7 @@ static func weight(s: SpellDef) -> float:
 	match s.shape:
 		SpellDef.Shape.BURST:
 			return clampf(0.6 + s.radius * 0.1 + s.mult * 0.04, 0.6, 1.0)
-		SpellDef.Shape.LINE:
+		SpellDef.Shape.LINE, SpellDef.Shape.STAR:
 			return 0.8
 		SpellDef.Shape.HEAL:
 			return 0.4
@@ -263,6 +263,150 @@ static func pillar(parent: Node, at: Vector3, r: float) -> void:
 	e.global_position = at + Vector3(0, 0.3, 0)
 	e.emitting = true
 	e.finished.connect(e.queue_free)
+
+
+# --- Step 548: the learned spells ------------------------------------------------------------
+
+## Maelstrom: arms of water winding in to the middle, over a wide splash.
+static func whirl(parent: Node, at: Vector3, r: float, element: int) -> void:
+	if not enabled or parent == null:
+		return
+	var l := look(element)
+	var root := FxKit.root_at(parent, at + Vector3(0, 0.25, 0), 1.2)
+	for ring in 2:
+		for i in 4:
+			var pts := []
+			for k in 13:   # an arm: from the rim in to the middle, half a turn on
+				var t := k / 12.0
+				var a := TAU * i / 4.0 + ring * 0.8 + t * PI
+				pts.append(Vector3(cos(a), 0, sin(a)) * lerpf(r * (1.0 - 0.25 * ring), 0.3, t) + Vector3(0, 0.15 + 0.5 * t + 0.25 * ring, 0))
+			var arm := FxKit.part(root, FxKit.ribbon(pts, 0.5, 0.8), FxKit.RIBBON, l.core, l.edge)
+			FxKit.life(arm, 0.12 + 0.08 * ring, 0.2, 0.4, 1.15, Vector3.ZERO, 2.6, true)
+	var drops := GroundFx.spray(r, 5.0, 30)
+	root.add_child(drops)
+	drops.restart()
+
+
+## Dread Howl: two dark rings rushing out over the ground to its whole reach.
+static func howl(parent: Node, at: Vector3, r: float, color: Color) -> void:
+	if not enabled or parent == null:
+		return
+	RewardFx.ring(parent, at, color, r, 0.45)
+	RewardFx.ring(parent, at + Vector3(0, 0.6, 0), color.darkened(0.35), r * 0.8, 0.6)
+	var l := look(Enums.Element.DARK)
+	impact(parent, at + Vector3(0, 1.0, 0), Enums.Element.DARK, 0.5)
+	var root := FxKit.root_at(parent, at + Vector3(0, 1.0, 0), 0.9)
+	for i in 8:
+		var way := Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0))
+		var streak := FxKit.part(root, FxKit.ribbon([way * 0.6, way * 1.3, way * 2.0], 0.3, 0.9), FxKit.RIBBON, l.core, l.edge)
+		FxKit.life(streak, 0.08, 0.05, 0.35, 0.6, way * (r - 2.0))
+
+
+## Chain Spark: a bolt from point to point, each leap a beat after the last, each drawn along two paths so it crackles.
+static func chain(parent: Node, pts: Array, element: int, big: float = 1.0) -> void:
+	if not enabled or parent == null or pts.size() < 2:
+		return
+	var l := look(element)
+	var root := FxKit.root_at(parent, pts[0], 1.2)
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i] - pts[0]
+		var b: Vector3 = pts[i + 1] - pts[0]
+		for k in 2:
+			var bolt := FxKit.part(root, FxKit.ribbon(FxKit.bolt_points(a, b, 7, 0.32), (0.26 - 0.1 * k) * big), FxKit.RIBBON, l.core, l.edge)
+			_after(bolt, 0.05 * i + 0.05 * k, func(n): FxKit.life(n, 0.04, 0.1, 0.2))
+		var spark := FxKit.part(root, FxKit.puff(), FxKit.PUFF, l.core, l.edge, b)
+		spark.scale = Vector3.ONE * 1.2 * big
+		_after(spark, 0.05 * i + 0.02, func(n): FxKit.life(n, 0.05, 0.06, 0.25, 0.3))
+
+
+## Shows `n` after `wait` seconds and starts it off; nothing if it is gone by then.
+static func _after(n: Node3D, wait: float, start: Callable) -> void:
+	if wait <= 0.0:
+		start.call(n)
+		return
+	n.visible = false
+	var ref: WeakRef = weakref(n)
+	n.get_tree().create_timer(wait, false).timeout.connect(func():
+		var there = ref.get_ref()
+		if there != null:
+			there.visible = true
+			start.call(there))
+
+
+## Falling Star on its way down: a pale core with a violet tail, slow at first and fast at the end. `zone` is the spot it lands on.
+static func star_fall(zone: Node3D, secs: float) -> void:
+	if not enabled or zone == null:
+		return
+	var l := look(Enums.Element.DARK)
+	var star := Node3D.new()
+	zone.add_child(star)
+	star.position = Vector3(2.5, 15.0, -4.0)
+	var core := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.34
+	sm.height = 0.68
+	core.mesh = sm
+	core.material_override = FinisherFx._unshaded(Color(0.97, 0.92, 1.0), false)
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	star.add_child(core)
+	var halo := FxKit.part(star, FxKit.puff(), FxKit.PUFF, l.core, l.edge)
+	halo.scale = Vector3.ONE * 1.9
+	var back := star.position.normalized()
+	FxKit.part(star, FxKit.ribbon([Vector3.ZERO, back * 1.8, back * 4.2], 0.7, 0.7), FxKit.RIBBON, l.core, l.edge)
+	var tw := star.create_tween()
+	tw.tween_property(star, "position", Vector3(0, 0.3, 0), secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(star.queue_free)
+
+
+## Falling Star lands: a flash, shards of light thrown up and a ring to its whole reach.
+static func star_hit(parent: Node, at: Vector3, r: float, element: int) -> void:
+	if not enabled or parent == null:
+		return
+	var l := look(element)
+	FinisherFx.flash(parent, at + Vector3(0, 0.8, 0), l.core, 2.2, 0.2)
+	impact(parent, at + Vector3(0, 0.4, 0), element, 1.0)
+	RewardFx.ring(parent, at, l.edge, r, 0.5)
+	var root := FxKit.root_at(parent, at, 1.2)
+	for i in 7:
+		var a := TAU * i / 7.0 + 0.3
+		var way := Vector3(cos(a), 1.5, sin(a)).normalized()
+		var shard := FxKit.part(root, FxKit.ribbon([way * 0.4, way * 1.5, way * 2.8], 0.4, 0.9), FxKit.RIBBON, l.core, l.edge)
+		FxKit.life(shard, 0.07, 0.08, 0.4, 0.4, way * 0.8)
+
+
+## Rot Cloud: low green puffs rolling over its circle and bubbles bursting in them. Thin enough to see a tell through.
+static func rot(zone: Node3D, r: float) -> void:
+	if not enabled or zone == null:
+		return
+	var col := GroundFx.TOXIC
+	var p := GroundFx.spores(r, 1.0, 26)
+	p.preprocess = 0.4
+	(p.process_material as ParticleProcessMaterial).color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col.darkened(0.3), 0.6), Color(col.darkened(0.5), 0.45), Color(col.darkened(0.5), 0.0)])
+	zone.add_child(p)
+	p.emitting = true
+	var b := GroundFx.bubbles(r * 0.9, 12)
+	zone.add_child(b)
+	b.emitting = true
+
+
+const MINT := Color(0.5, 1.0, 0.68)
+
+## Mending Ring: a few mint motes climbing off its circle.
+static func mending(zone: Node3D, r: float) -> void:
+	if not enabled or zone == null:
+		return
+	var p := GroundFx.bubbles(r * 0.95, 16)
+	p.lifetime = 1.6
+	(p.process_material as ParticleProcessMaterial).color_ramp = GroundFx._ramp([Color(MINT, 0.0), Color(MINT.lightened(0.25), 0.75), Color(MINT, 0.0)])
+	(p.process_material as ParticleProcessMaterial).gravity = Vector3(0, 0.2, 0)
+	zone.add_child(p)
+	p.emitting = true
+
+
+## One pulse of it on a body: a small soft glow, no ring (it comes every second).
+static func mend_mote(body: Node3D) -> void:
+	if enabled and body != null and body.is_inside_tree():
+		FinisherFx.flash(body, body.global_position + Vector3(0, 0.9, 0), MINT, 0.7, 0.25)
 
 
 static func _puff(amount: int, life: float, quad: float, l: Dictionary, speed: float, radius: float) -> GPUParticles3D:

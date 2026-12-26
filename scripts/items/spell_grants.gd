@@ -18,8 +18,46 @@ const POOLS := {
 	"Siege Board": [&"guard_up"],
 	"Longsight Board": [&"quickstep"],
 }
+## Step 548: the first clear of a region's main dungeon (its id in PlayerProgress.dungeon_records) teaches a damage and a support spell
+## for good. What you know is read from those records and never saved by itself, so an old save knows its spells the moment it loads.
+const LEARNED := {
+	&"drowned_spire": [&"maelstrom", &"stoneward"],
+	&"blightroot_hollow": [&"rot_cloud", &"mending_ring"],
+	&"crucible": [&"chain_spark", &"war_chant"],
+	&"orrery_citadel": [&"falling_star", &"dread_howl"],
+}
+## Known from the start and kept through every evolution.
+const INNATE: Array[StringName] = [&"minor_mend"]
 ## Relic id -> the spell it grants while it is the worn relic.
 const RELIC := {}   # B5 fills this when the universal relics land, e.g. {&"some_relic": &"guard_up"}
+
+
+## The spells this player knows whatever their form and gear: the innate one, then the learned ones.
+static func known(p: PlayerProgress) -> Array[StringName]:
+	var out: Array[StringName] = INNATE.duplicate()
+	for place in LEARNED:
+		if p.dungeon_records.has(place):
+			out.append_array(LEARNED[place])
+	return out
+
+
+## The dungeon that teaches `id`, by name ("" if none does).
+static func taught_by(id: StringName) -> String:
+	for place in LEARNED:
+		if LEARNED[place].has(id):
+			for d in RegionDef.all():
+				if d.records_id == place:
+					return d.dungeon_name
+	return ""
+
+
+## Everything on offer besides the form's own spells: what the player knows, then what this gear grants.
+static func extras(p: PlayerProgress, gear: Equipment) -> Array[StringName]:
+	var out := known(p)
+	for id in gear.granted_spells():
+		if not out.has(id):
+			out.append(id)
+	return out
 
 
 static func valid(id: StringName) -> bool:

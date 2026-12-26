@@ -801,6 +801,78 @@ def hit(rng, name):
         add(o, roar * (1 + 0.35 * np.sin(2 * np.pi * j(11) * tt(n))), 0.02, 0.9)
         add(o, particles(rng, n, 0.15, 0.7, 34, 1200, 4500, 0.004, 0.02, front=1.2, amp_spread=0.9), 0.0, 0.16)   # it spits as it dies
         add(o, tail(rng, n, 0.3, 380), 0.05, 0.3)
+    # ---- step 548: the learned spells
+    elif k == "spell_whirl":                                                                         # Maelstrom: water winding up, dragged in, a slap as it closes
+        add(o, sweep_band(rng, n, j(260), j(1500), 1.3, env(n, j(0.22), j(0.16)), src=pink(rng, n)), 0.0, 0.9)
+        swirl = bp(pink(rng, n), 300, 2600) * env(n, 0.1, j(0.25))
+        add(o, swirl * (1 + 0.6 * np.sin(2 * np.pi * np.cumsum(j(5) + 9 * np.clip(tt(n) / 0.5, 0, 1)) / SR)), 0.02, 0.7)   # round and round, faster
+        add(o, bubbles(rng, n, 0.08, 0.5, 22, 350, 1500), 0.0, 0.35)
+        add(o, thump(n, j(170), j(60), j(0.1), 0.02, 2.0), 0.42, 0.6)
+        add(o, noise_burst(rng, n, 500, 4500, 0.07, 0.003), 0.43, 0.45)
+        add(o, tail(rng, n, 0.25, 420), 0.4, 0.3)
+    elif k == "spell_rot":                                                                           # Rot Cloud: a wet pod bursting, then gas letting out and bubbles
+        add(o, hollow(rng, n, j(260), 3.5, j(0.06)), 0.0, 0.8)
+        add(o, thump(n, j(150), j(70), j(0.07), 0.015, 2.0), 0.0, 0.5)
+        add(o, noise_burst(rng, n, 400, 2200, 0.05, 0.002, src=pink(rng, n)), 0.005, 0.5)
+        add(o, sweep_band(rng, n, j(2400), j(700), 0.9, env(n, 0.09, j(0.28)), src=pink(rng, n)), 0.04, 0.6)
+        add(o, bubbles(rng, n, 0.1, 0.75, 20, 180, 700), 0.0, 0.5)
+    elif k == "spell_chain":                                                                         # Chain Spark: a crack, then up to three more a beat apart, each smaller and higher
+        for i in range(4):
+            g = 0.9 * 0.76 ** i
+            at = 0.05 * i + (rng.uniform(-0.006, 0.006) if i else 0)
+            add(o, crack(rng, n, 1100 + 350 * i, 7000, j(0.013), 2.8), at, g)
+            add(o, sweep_band(rng, n, j(5200), j(1300 + 200 * i), 3.0, env(n, 0.001, j(0.045))), at, 0.6 * g)
+        add(o, thump(n, j(210), j(90), j(0.05), 0.01, 2.2), 0.0, 0.5)
+        add(o, crackles(rng, n, 0.12, 0.4, 14), 0.0, 0.25)
+    elif k == "spell_star":                                                                          # Falling Star, coming down: a far shimmer, then air tearing faster and lower until it lands (1 s)
+        up = np.clip(tt(n) / 0.98, 0, 1) ** 2 * (tt(n) < 0.98)
+        add(o, sweep_band(rng, n, j(3400), j(420), 2.2, up, src=pink(rng, n)), 0.0, 0.9)
+        t = tt(n)
+        f = j(1500) * (0.32 ** np.clip(t / 1.0, 0, 1))
+        add(o, np.sin(2 * np.pi * np.cumsum(f) / SR) * up, 0.0, 0.16)
+        for i, r in enumerate((1.0, 1.5, 2.0)):
+            add(o, modal(rng, n, j(880, .02) * r, [1.0, 2.76], [0.3, 0.12], [1, .3], beat=0.004), 0.03 * i, 0.22)
+    elif k == "star_land":                                                                           # ... and landing: a deep blow, the ground breaking, glass ringing out of it
+        add(o, crack(rng, n, 600, 4200, j(0.018), 2.8), 0.0, 0.8)
+        add(o, thump(n, j(150), j(38), j(0.24), 0.025, 3.0), 0.0, 1.0)
+        add(o, crunch(rng, n, j(0.06), 50), 0.003, 0.4)
+        for i, r in enumerate((1.0, 1.5, 2.25)):
+            add(o, modal(rng, n, j(587, .02) * r, [1.0, 2.76, 4.1], [0.4, 0.18, 0.08], [1, .35, .2], beat=0.004), 0.01 + 0.02 * i, 0.22)
+        add(o, particles(rng, n, 0.05, 0.5, 30, 700, 4200, 0.001, 0.006, front=1.6), 0.0, 0.25)
+        add(o, tail(rng, n, 0.4, 260), 0.0, 0.45)
+    elif k == "spell_ward":                                                                          # Stoneward: slabs grinding up round you and locking, one, two, three
+        add(o, bp(pink(rng, n), 120, 900) * env(n, 0.06, j(0.12)), 0.0, 0.6)
+        for i in range(3):
+            at = 0.05 + 0.085 * i
+            add(o, crack(rng, n, 500, 2600, j(0.012), 2.2), at, 0.5 + 0.12 * i)
+            add(o, hollow(rng, n, j(240 - 25 * i), 5.0, 0.05), at, 0.6)
+        add(o, thump(n, j(140), j(62), j(0.13), 0.02, 2.2), 0.22, 0.7)
+        add(o, modal(rng, n, j(392, .02), [1.0, 1.5, 2.76], [0.45, 0.35, 0.15], [1, .6, .25], beat=0.003), 0.23, 0.22)
+    elif k == "spell_chant":                                                                         # War Chant: two drums and a bark of voices, a fifth, behind them
+        for i, at in enumerate((0.0, 0.17)):
+            add(o, thump(n, j(170), j(82), j(0.13), 0.02, 2.2), at, 0.8 + 0.2 * i)
+            add(o, noise_burst(rng, n, 200, 1300, 0.03, 0.001), at, 0.4)
+        t = tt(n)
+        for r, g in ((1.0, 1.0), (1.5, 0.7), (2.0, 0.45)):
+            f = j(165, .015) * r * (1 + 0.012 * np.sin(2 * np.pi * 5.2 * t)) * (0.94 + 0.06 * np.clip(t / 0.06, 0, 1))
+            saw = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR)
+            voice = bp(saw, 420, 900) + 0.5 * bp(saw, 950, 1500)                                       # an "oh"
+            add(o, norm(voice) * env(n, 0.03, j(0.17), 0.12), 0.17, 0.32 * g)
+        add(o, tail(rng, n, 0.25, 350), 0.17, 0.25)
+    elif k == "spell_ring":                                                                          # Mending Ring: three soft notes laid down in a circle, breath under them
+        add(o, bp(pink(rng, n), 300, 1800) * env(n, 0.14, j(0.22)), 0.0, 0.35)
+        for i, r in enumerate((1.0, 1.25, 1.5, 2.0)):
+            add(o, modal(rng, n, j(523, .008) * r, [1.0, 2.0, 3.0], [0.45, 0.2, 0.08], [1, .25, .1], beat=0.003, strike=0.004), 0.075 * i, 0.42)
+        add(o, thump(n, j(180), j(110), 0.06, 0.02, 1.4), 0.0, 0.25)
+    elif k == "spell_howl":                                                                          # Dread Howl: a throat opening low, climbing, sinking away
+        t = tt(n)
+        shape = np.interp(t, [0, 0.12, 0.35, 0.95, 1.2], [0.7, 1.0, 1.35, 0.8, 0.6])
+        for r, g in ((1.0, 1.0), (1.03, 0.7), (0.5, 0.6)):                                            # more than one beast
+            f = j(210, .03) * r * shape * (1 + 0.015 * np.sin(2 * np.pi * j(6.5) * t))
+            saw = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR)
+            add(o, norm(svf(saw, 500 + 700 * shape, 1.6, "band")) * env(n, 0.07, j(0.13), 0.25), 0.0, 0.5 * g)
+        add(o, bp(pink(rng, n), 250, 1700) * env(n, 0.08, 0.15, 0.2), 0.0, 0.35)
+        add(o, tail(rng, n, 0.2, 300), 0.1, 0.25)
     # ---- guns: what the round does when it arrives
     elif k in ("hit_handcannon", "hit_shot"):
         add(o, noise_burst(rng, n, 400, 2600, 0.012, 0.0003), 0.0, 0.9)                              # a heavy "thwack"
@@ -1503,7 +1575,8 @@ GUNS = ["handcannon", "rifle", "scattergun", "launcher", "lobber", "burner"]
 HITS = ["hit_" + f for f in MELEE + GUNS] + \
        ["hit_slash", "hit_blunt", "hit_shot", "hit_pierce", "hit_crush", "hit_force",
         "impact_flesh", "impact_shell", "impact_spirit", "impact_earth", "impact_heavy"]
-OTHER = ["finish_burst", "finish_star", "spell_pillar", "block", "parry", "crit_ring", "hurt", "kill"]
+OTHER = ["finish_burst", "finish_star", "spell_pillar", "spell_whirl", "spell_rot", "spell_chain", "spell_star", "star_land", "spell_ward", "spell_chant", "spell_ring", "spell_howl",
+         "block", "parry", "crit_ring", "hurt", "kill"]
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
@@ -1524,7 +1597,8 @@ OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_
             "status_on": -8.2, "status_burn": -8.2, "status_bleed": -8.2, "status_poison": -10.6, "status_chill": -10.5, "status_shock": -7.7, "status_numb": -6.0, "status_weaken": -7.4, "status_exposed": -11.5, "jolt": -9.8, "cleanse": -8.5, "buff_on": -6.8, "buff_self": -8.2, "guard_up": -8.4}
 # Made here, not from recordings, but set as loud to the ear as their neighbours that are (foley.HEARD, step 528).
 HEARD = {"swing_staff": -13.5, "hit_staff": -10.0, "finish_burst": -9.0,
-         "swing_wand": -15.5, "hit_wand": -12.0, "finish_star": -11.0, "spell_pillar": -9.0}   # the wand is heard four times a second (step 535)
+         "swing_wand": -15.5, "hit_wand": -12.0, "finish_star": -11.0, "spell_pillar": -9.0,
+         "spell_whirl": -10.0, "spell_rot": -11.0, "spell_chain": -10.0, "spell_star": -12.5, "star_land": -8.5, "spell_ward": -11.0, "spell_chant": -10.5, "spell_ring": -13.0, "spell_howl": -10.5}   # the wand is heard four times a second (step 535)
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.

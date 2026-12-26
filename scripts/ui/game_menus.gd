@@ -645,23 +645,40 @@ static func _spell_page(menu: MenuScreen, player: PlayerController) -> Array:
 			"action": func(): menu.push("Slot %d spell" % (slot + 1), func(): return _spell_pick_page(menu, player, slot))})
 	out.append({"text": "Granted by gear: %s" % (", ".join(granted.map(func(id): return SliceContent.spell(id).display_name)) if not granted.is_empty() else "none"),
 		"icon": "spell", "desc": "Sage boards, other drops and some relics grant a spell while worn. Shops never sell them.", "disabled": true})
+	var learned := SliceContent.LEARNED_SPELLS.filter(func(id): return SpellGrants.known(player.progress).has(id))
+	out.append({"text": "Learned: %d of %d" % [learned.size(), SliceContent.LEARNED_SPELLS.size()], "icon": "spell", "disabled": true,
+		"desc": "The first clear of each region's main dungeon teaches you two spells for good, in every form. Pick a slot to see them all."})
 	return out
 
 
 static func _spell_pick_page(menu: MenuScreen, player: PlayerController, slot: int) -> Array:
 	var out: Array = []
-	var granted := player.progress.equipment.granted_spells()
 	for id in player.spell_pool():
 		var s := SliceContent.spell(id)
-		var from_gear := granted.has(id) and not player.form.spells.has(id)
-		var line := s.blurb if s.blurb != "" else "%s spell, power ×%.1f." % [Enums.Element.keys()[s.element].capitalize(), s.mult]
-		out.append({"text": s.display_name, "icon": "spell", "tag": "GEAR" if from_gear else "FORM",
-			"subtitle": "%d MP" % roundi(player.caster.cost(s)), "desc": "%s\n%s" % [line, "Granted by your worn gear." if from_gear else "One of your form's spells."],
+		var from := ["FORM", "One of your form's spells."] if player.form.spells.has(id) \
+			else ["KNOWN", "Yours for good, in every form."] if SpellGrants.known(player.progress).has(id) else ["GEAR", "Granted by your worn gear."]
+		out.append({"text": s.display_name, "icon": "spell", "tag": from[0],
+			"subtitle": "%d MP" % roundi(player.caster.cost(s)), "desc": "%s\n%s" % [_spell_line(s), from[1]],
 			"equipped": slot < player.caster.slots.size() and player.caster.slots[slot].id == id,
 			"action": func():
 				player.pick_spell(slot, id)
 				menu.back()})
+	var locked := SliceContent.LEARNED_SPELLS.filter(func(id): return not player.spell_pool().has(id))
+	if not locked.is_empty():
+		out.append(header_row("Not learned yet", locked.size(), "lock"))
+	for id in locked:
+		var s := SliceContent.spell(id)
+		out.append({"text": s.display_name, "icon": "spell", "disabled": true, "tag": "LOCKED", "subtitle": "%d MP" % roundi(player.caster.cost(s)),
+			"desc": "%s\nTo learn: clear %s." % [_spell_line(s), SpellGrants.taught_by(id)]})
 	return out
+
+
+static func _spell_line(s: SpellDef) -> String:
+	if s.blurb != "":
+		return s.blurb
+	if s.shape == SpellDef.Shape.HEAL:
+		return "Heals you and takes a stack off each debuff."
+	return "%s spell, power ×%.1f." % [Enums.Element.keys()[s.element].capitalize(), s.mult]
 
 
 ## Slot 1: the relics for the weapon in hand (chosen by hand, remembered by the weapon); other types' are not offered.
@@ -1963,7 +1980,7 @@ static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all
 			"(you have it)" if player.form.spells.has(id) else "(new)", sp.blurb])
 	var lost: Array[String] = []
 	for id in player.form.spells:
-		if not f.spells.has(id):
+		if not f.spells.has(id) and not SpellGrants.INNATE.has(id):   # step 548: Minor Mend stays with you
 			lost.append(SliceContent.spell(id).display_name)
 	if not lost.is_empty():
 		spells.append("[color=#%s]You give up: %s[/color]" % [UiStyle.hex(UiStyle.loss()), ", ".join(lost)])

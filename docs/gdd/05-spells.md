@@ -5,7 +5,7 @@ Every form has a short spell list. You equip **2 spell slots**, and each has its
 **Planned:** a staff and a wand ([PLAN-new-forms.md](../PLAN-new-forms.md) sections 9 to 12).
 
 ## Spell lines
-Each starter has an **elemental attack line** that grows with evolution, plus **utility spells** that come from **gear** (armor and relics grant them while worn; see Utility spells below and GDD 22).
+Each starter has an **elemental attack line** that grows with evolution, plus **utility spells** that come from **gear** (armor and relics grant them while worn; see Utility spells below and GDD 22) and **learned spells** from the regions' main dungeons (step 548, below).
 
 | Line | Base form | Advanced | Apex | Mythic |
 |---|---|---|---|---|
@@ -34,6 +34,31 @@ MP is a share of the form's own MP at your level (see Numbers).
 | Frost Breath (new) | Cone, 6 m: light water damage and a Chill stack (three stacks Numb, GDD 17/22) | 16% |
 Each releases on the cast pose's contact frame with its own sound (`spell_guard`, `spell_quick`, `spell_snare`,
 `spell_purge`, `spell_frost`) and a ring or flash.
+
+### Learned spells (step 548)
+The first clear of each region's main dungeon teaches **one damage and one support spell for good**, usable in every form. They join the
+form's and the gear's spells in the picker and are never slotted unasked. **Minor Mend** is known from the start and kept through every
+evolution. What you know is read from the dungeon clears (`SpellGrants.LEARNED`, `known`), so nothing new is saved and an old save knows its spells at once.
+
+| Learned at | Damage | Support |
+|---|---|---|
+| Drowned Spire | **Maelstrom:** ×1.6 within 4.5 m of the enemy you face, drags them to the middle (bosses don't move), a Chill stack each | **Stoneward:** a barrier worth 1.25 Minor Mends for up to 12 s |
+| Blightroot Hollow | **Rot Cloud:** 3 m on the ground for 6 s; hits each enemy once for ×1.0, then a Poison stack every second | **Mending Ring:** 3 m at your feet for 8 s; 1.3 Minor Mends if you stay to the end |
+| The Crucible | **Chain Spark:** ×2.6, then up to 3 jumps of 5 m, each 20% weaker, a Shock stack each | **War Chant:** +15% weapon and spell damage for 12 s |
+| The Orrery Citadel | **Falling Star:** ×6.5 within 2.4 m, landing 1 s after the cast where the enemy stood | **Dread Howl:** Weakens everything within 6 m for 8 s |
+
+| Spell | MP | Cooldown | Cast |
+|---|---|---|---|
+| Maelstrom / Stoneward | 22% / 30% | 6 s / 20 s | 0.5 s / 0.45 s |
+| Rot Cloud / Mending Ring | 26% / 40% | 8 s / 12 s | 0.5 s |
+| Chain Spark / War Chant | 20% / 30% | 1.5 s / 20 s | 0.4 s / 0.45 s |
+| Falling Star / Dread Howl | 42% / 25% | 8 s / 10 s | 0.6 s / 0.45 s |
+
+- **Seeking:** Maelstrom, Rot Cloud, Chain Spark and Falling Star go to the enemy nearest your facing within the spell's own reach (10-12 m), not the weapon's, and never through a wall.
+- **On the ground** they are `SpellZone`s: a blue rim (friendly), one of each at a time. (`FieldEffect` is the enemies'.)
+- **Rot Cloud is one spell hit an enemy:** its later Poison trains nothing, sets off no spell pieces and starts no reaction. Your Burn on the poisoned still makes a Blight Flare.
+- **Loops kept shut:** heals and wards always need MP (`SpellDef.MP_ONLY`; Blood Ink can't buy them). Stoneward ends by itself and its cooldown is longer, so Mana Coal's discount can't be kept up; it never adds to another barrier, and is refused, free, with Kindled Fang.
+- **Measured** (`power_table.gd -- spells slots=a,b`, expected tier): on Pyrefang, Ember Bolt and Falling Star alone do 18-26% of the weapon (rule: under 50%). War Chant is worth about 8-12%. On Ashveil at Very Hard with a staff, Inferno Pillar and Falling Star reach what Flare Burst already did (294% against 298%), and Stoneward adds nothing to damage (296%).
 
 ## Numbers (step 512)
 | Spell | Power | MP (share of the form's own) | Shape | Cast time |

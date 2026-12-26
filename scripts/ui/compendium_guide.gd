@@ -53,6 +53,9 @@ static func waiting(c: Dictionary) -> Array:
 		nodes += _affordable(p, PassiveTrees.for_form(f))
 	if nodes > 0:
 		out.append(["You can afford a passive node (%d to choose from)" % nodes, "Shardkeeper, Passive trees"])
+	var new_spells := SliceContent.LEARNED_SPELLS.filter(func(id): return SpellGrants.known(p).has(id))
+	if not new_spells.is_empty() and not p.spell_picks.any(func(id): return id in SliceContent.LEARNED_SPELLS):
+		out.append(["You know %d learned spells and carry none of them" % new_spells.size(), "Equipment, Spells"])
 	var elem := 0
 	for el in ElementTrees.ORDER:
 		elem += _affordable(p, ElementTrees.tree(el))
@@ -479,6 +482,7 @@ static func spell_ids() -> Array:
 		for id in SliceContent.form(f).spells:
 			if not id in out:
 				out.append(id)
+	out.append_array(SliceContent.LEARNED_SPELLS)
 	out.append_array(SliceContent.UTILITY_SPELLS)
 	return out
 
@@ -502,8 +506,8 @@ static func spells_entry(c: Dictionary) -> Dictionary:
 	for id in spell_ids():
 		var s := SliceContent.spell(id)
 		var who: Array = SliceContent.FORM_IDS.filter(func(f): return id in SliceContent.form(f).spells).map(func(f): return SliceContent.form(f).display_name)
-		rows.append([s.display_name, spell_text(s), B.num(Compendium.spell_cost(c, s)), B.secs(s.cast_time), B.secs(s.cooldown), ", ".join(who) if not who.is_empty() else "armor"])
-	var b := B.p("Every spell in the game. A form brings its own; the ones marked armor come from a piece that grants them (Chips, relics, tech and disks, Spells from gear). You carry two at a time, picked on the Equipment page.")
+		rows.append([s.display_name, spell_text(s), B.num(Compendium.spell_cost(c, s)), B.secs(s.cast_time), B.secs(s.cooldown), "every form" if SpellGrants.INNATE.has(id) else ", ".join(who) if not who.is_empty() else "clear " + SpellGrants.taught_by(id) if SpellGrants.taught_by(id) != "" else "armor"])
+	var b := B.p("Every spell in the game. A form brings its own. The first clear of a region's main dungeon teaches you two more for good, whatever your form. The ones marked armor come from a piece that grants them (Chips, relics, tech and disks, Spells from gear). You carry two at a time, picked on the Equipment page.")
 	b += B.table(["Spell", "What it does", "MP for you", "Cast", "Cooldown", "Who has it"], rows)
 	return _e("Every spell", "spell", b, "SPELLBOOK")
 
