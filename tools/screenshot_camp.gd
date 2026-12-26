@@ -206,7 +206,7 @@ func _process(_delta: float) -> bool:
 					m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				if view == "socketpick":
 					m.push("Slot 1 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 0))
-			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "options", "loadouts":   # root: the pause menu's first page (step 354)
+			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "options", "loadouts", "spellpick":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -225,6 +225,10 @@ func _process(_delta: float) -> bool:
 					m.push("Options", func(): return GameMenus.options_page(m))
 				if view != "root" and view != "options":
 					m.push("Equipment", func(): return GameMenus.equipment_page(m, player, arena))
+				if view == "spellpick":   # step 548: the spell picker, two dungeons cleared
+					for id in [&"drowned_spire", &"blightroot_hollow"]:
+						p.record_clear(id, 600.0, Enums.Mode.NORMAL)
+					m.push("Slot 1 spell", func(): return GameMenus._spell_pick_page(m, player, 0))
 				if view in ["weapons", "masteries"]:
 					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player))
 				if view == "bagchips":   # step 361: the chip picker in groups
@@ -632,6 +636,9 @@ func _process(_delta: float) -> bool:
 	if frames == 40 and view == "loadouts":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(1) as Button).grab_focus()
+	if frames == 40 and view == "spellpick":
+		var m: MenuScreen = arena.menu
+		(m._list.get_child(3) as Button).grab_focus()
 	if frames == 40 and view == "bag":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(6) as Button).grab_focus()
