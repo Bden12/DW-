@@ -121,6 +121,25 @@ func test_frost_breath_chills_a_cone() -> void:
 	pc.free()
 
 
+## Step 549: its text promises Numb at three stacks; cast as fast as its cooldown allows, it has to get there.
+func test_frost_breath_builds_to_numb() -> void:
+	var pc := _player()
+	var e := _enemy(FAR + pc.forward() * 3.0)
+	e.max_hp = 1e7
+	e.hp = 1e7
+	var s := SliceContent.spell(&"frost_breath")
+	var pause := s.cooldown + 0.5   # nobody presses it the instant it is back
+	for i in 3:
+		check(not e.statuses.has(Enums.Status.NUMB), "not Numb after %d" % i)
+		if i > 0:
+			e.statuses.tick(pause)
+			eq(e.statuses.stacks(Enums.Status.CHILL), i, "the Chill outlasts the wait")
+		pc._release_spell(s)
+	check(e.statuses.has(Enums.Status.NUMB), "the third cast Numbs")
+	e.free()
+	pc.free()
+
+
 func test_saves() -> void:
 	var g := _board(&"purge")
 	var d := SaveService._gear_to(g)

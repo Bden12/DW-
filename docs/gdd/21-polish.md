@@ -582,17 +582,26 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 
 | Step | Done when |
 |---|---|
-| Find Scout Wren in Stilthome | Wren tells you what became of the village |
+| Take the portal to Gloamfen and find Wren | Wren tells you what became of the village |
 | Light the three Bloom Idols | the third is lit and the causeway rises |
 | Reach the Hollow's gate | you touch the waystone and the siege wakes |
 | Break the blight at the gate | the siege is won |
 | Quiet Blightroot Hollow | the Hollow is cleared |
 | Tell the Shardkeeper about the Hollow | 600 banked shards, and word of the Aetherworks |
 
-- **Opens** when the Spire is cleared. The goal line keeps to region 1's last errands until you begin it, then follows it; what is left of region 1 comes back after.
+- **Opens** when the Spire is cleared, and leads the goal line as soon as the Shardkeeper has heard about the Spire (step 550). The old mine is an errand (`QuestLog.ERRANDS`): it stays in the log, tagged ANY TIME, and only leads once the story is told.
 - **Saves:** `quests_aware` counts the chapters a save knows. One from before a chapter that has cleared its dungeon counts it as heard, nothing paid.
 - **Add a chapter:** its steps, road and pages, a row in `CHAPTERS`, its talks in `beat`, its reward in `PAID`, its gate in `GATES`, its scout in `SCOUTS`, a block in `settle`.
 - See it: `render.sh screenshot_camp quests2 out.png`.
+
+### Built (step 550): the road to Gloamfen
+Region 1 used to end on "cleared in ..." and a goal line pointing back into the Spire. Now the win points forward:
+- **The first look** (`GloamfenGlimpse`, 7.4 s): the return portal after your *first* Spire clear goes dark, then shows the dead tree over the mere, a far croak, a near one
+  that shakes the picture, two eyes on the water, and the name. Two presses skip it. The world is paused behind it and you wake in camp with the clear's banner still to read.
+  A small set of its own, not the field; never headless and never in a Challenge Run (`TestArena._shows_glimpse`).
+- **The camp's portal calls:** it glows in the region's colour until your first trip (`RegionDef.is_new`, `seen_flag`, `new_glow`; `RealmPortal.call_to`), its prompt names the region
+  and its row says NEW. Only Gloamfen sets a `seen_flag` so far; another region needs that and a colour.
+- See it: `render.sh glimpse_film out_ 1.5 3.4 5.2`. Tests: `test_step550.gd`.
 
 ### Built (step 458): region 1's story, "The Drowned Light"
 Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds every word of it. The owner approved the lines (23 Dec 2026).
@@ -604,14 +613,14 @@ Seven steps in `QuestLog` (`scripts/progression/quest_log.gd`), which holds ever
 | Reach the Drowned Spire's gate | you touch the waystone and the siege wakes |
 | Break the Rotbloom at the gate | the siege is won |
 | Quiet the Drowned Spire | the Spire is cleared |
-| Tell the Shardkeeper it is done | the closing beat: 300 banked shards, and word of the old mine |
+| Tell the Shardkeeper it is done | the closing beat: 300 banked shards, word of the old mine, and Gloamfen last |
 | Find the old mine under the Spire | you go down into the Lantern Deep |
 
 - **Someone talking** is a menu page with their portrait (`GameMenus.talk`, `MenuScreen.speaker`): one page of text at a time. Leave early and they
   say it again next time. The Shardkeeper's shop opens straight after.
 - **The goal line** shows the step after a pinned goal, the First steps and a goal waiting to be claimed (`QuestLog.line`).
 - **Nothing blocks:** reaching the gate, the siege or the clear settles the steps before it. The game's own flags drive it; the talks and the gate are `quests_done` flags.
-- **Old saves:** one that has cleared the Spire counts the talks as heard (nothing paid) and is sent to the mine if it never found it.
+- **Old saves:** one that has cleared the Spire counts the talks as heard (nothing paid) and is sent on to Gloamfen (step 550).
 - See it: `render.sh screenshot_camp talk|quests out.png`.
 
 ## 7. Goals between runs

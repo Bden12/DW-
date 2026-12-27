@@ -938,6 +938,7 @@ const SPELL_MULT := {&"ember_bolt": 2.4, &"flare_burst": 3.7, &"inferno_pillar":
 const SPELL_MP := {&"ember_bolt": 0.14, &"flare_burst": 0.22, &"inferno_pillar": 0.40, &"minor_mend": 0.35, &"guard_up": 0.25, &"quickstep": 0.22, &"root_snare": 0.28,
 	&"purge": 0.20, &"frost_breath": 0.16,
 	&"maelstrom": 0.22, &"rot_cloud": 0.26, &"chain_spark": 0.20, &"falling_star": 0.42, &"stoneward": 0.30, &"war_chant": 0.30, &"mending_ring": 0.40, &"dread_howl": 0.25}
+const FROST_CHILL_SECS := 6.0          # step 549, Frost Breath: its Chill outlasts its 4 s cooldown, so casts in a row build to Numb
 ## Step 548, the learned spells (GDD 05). A spell that seeks an enemy looks this many degrees to either side of where you face or aim.
 const SPELL_SEEK_DEG := 35.0
 const CHAIN_TARGETS := 4               # Chain Spark: enemies in all (two more when charged) ...

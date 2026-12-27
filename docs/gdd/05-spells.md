@@ -31,7 +31,7 @@ MP is a share of the form's own MP at your level (see Numbers).
 | Quickstep | +20% SPD (run, swing and cast) for 20 s | 22% |
 | Root Snare | Bind enemies in a small area (3 m) ahead for 2 s | 28% |
 | Purge | Remove every negative status from you | 20% |
-| Frost Breath (new) | Cone, 6 m: light water damage and a Chill stack (three stacks Numb, GDD 17/22) | 16% |
+| Frost Breath (new) | Cone, 6 m: light water damage and a Chill stack that lasts 6 s, so three casts in a row Numb (step 549; GDD 17/22) | 16% |
 Each releases on the cast pose's contact frame with its own sound (`spell_guard`, `spell_quick`, `spell_snare`,
 `spell_purge`, `spell_frost`) and a ring or flash.
 

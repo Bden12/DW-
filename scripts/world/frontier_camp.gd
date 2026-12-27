@@ -248,6 +248,9 @@ func apply_progress(p: PlayerProgress) -> void:
 		rng.randomize()
 		Jobs.fill(p, rng)
 	jobs.refresh(p)
+	if portal:   # step 550: a region just opened glows in it until your first trip
+		var calls := RegionDef.all().filter(func(r: RegionDef): return r.is_new(p))
+		portal.call_to(calls[0] if not calls.is_empty() else null)
 	trophy.refresh(p)
 	for id in region_banners:
 		region_banners[id].visible = Trophies.hangs(p, id)

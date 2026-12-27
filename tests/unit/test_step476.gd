@@ -40,12 +40,13 @@ func test_the_chapter_from_wren_to_the_shardkeeper() -> void:
 
 func test_the_mine_waits_without_holding_gloamfen_up() -> void:
 	var p := _past_spire()
-	eq(_now(p), &"deep", "the first chapter's last errand leads")
+	eq(_now(p), QuestLog.WREN, "Gloamfen leads, not the first chapter's errand (step 550)")
 	QuestLog.hear(p, QuestLog.beat(p, "wren").flag)
-	eq(_now(p), QuestLog.IDOLS, "until you begin the next chapter")
+	eq(_now(p), QuestLog.IDOLS)
 	p.record_clear(QuestLog.HOLLOW, 900.0, Enums.Mode.NORMAL)
 	QuestLog.hear(p, QuestLog.TOLD2)
-	eq(_now(p), &"deep", "and it is still there afterwards")
+	eq(_now(p), QuestLog.IMRE, "and so does the next region")
+	eq(QuestLog.step_in(p, 0)[0], &"deep", "the mine is still in the log")
 
 
 func test_gloamfen_is_not_given_away_early() -> void:
@@ -83,7 +84,8 @@ func test_the_log_page_with_two_chapters() -> void:
 	var rows := GameMenus.quest_page(p)
 	eq(rows[1].tag, "NOW")
 	eq(rows[1].text, "Reach the Hollow's gate", "the chapter you are in first")
-	eq(rows.filter(func(r): return r.get("tag", "") == "NOW").size(), 2, "the mine is still open too")
+	eq(rows.filter(func(r): return r.get("tag", "") == "NOW").size(), 1, "one thing to do now")
+	eq(rows.filter(func(r): return r.get("tag", "") == "ANY TIME").size(), 1, "the mine is still open too (step 550)")
 
 
 func test_every_step_has_its_words() -> void:

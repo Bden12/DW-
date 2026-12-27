@@ -54,12 +54,14 @@ const STEPS := [
 	[&"deep", "Find the old mine under the Spire", "Lamps creak somewhere below the Spire's lever room, where the floor gave way.",
 		"The way down into the Lantern Deep. Someone has kept a lamp lit at the bottom."],
 ]
+## Steps nobody has to take (step 550): they stay in the log, but the road on to the next region leads the goal line.
+const ERRANDS: Array[StringName] = [&"deep"]
 ## Steps you can walk past: getting further along the road settles the ones before.
 const ROAD := [GATE, GateSiege.FLAG, Goals.SPIRE]
 
 ## Gloamfen, "What the Mere Swallowed".
 const STEPS2 := [
-	[WREN, "Find Scout Wren in Stilthome", "Wren is camped in the stilt village, north along the boardwalk from Gloamfen's portal.",
+	[WREN, "Take the portal to Gloamfen and find Wren", "Wren is camped in the stilt village, north along the boardwalk from Gloamfen's portal.",
 		"Stilthome was a village of healers. A shard fell in the mere, the water turned, and they left."],
 	[IDOLS, "Light the three Bloom Idols", "North to the lilies, west into the Tanglewood, east to the spore flats. Clear each idol's guards and touch it, all three in one visit.",
 		"Three lights over bad water, and the causeway rose."],
@@ -128,7 +130,7 @@ const TAMSIN_PAGES := [
 const TOLD_PAGES := [
 	"\"Listen. ...Nothing. The Spire has hummed for as long as I have tended this spring, and it stopped the hour you came back.\"",
 	"\"You did a kind thing down there, as well as a hard one. But look up. The shards are still falling. Whatever took the sky has not noticed you yet. It will.\"",
-	"\"The portal opens on Gloamfen now, when you are ready. And Tamsin swears there are lamps creaking in the old mine, under the Spire's lever room. Nobody should be down there. Take these, and go and see.\"",
+	"\"Tamsin swears there are lamps creaking in the old mine, under the Spire's lever room. Nobody should be down there, and it will keep. But the portal opens on Gloamfen now, and Scout Wren is waiting on the other side. Take these, and go and see.\"",
 ]
 const WREN_PAGES := [
 	"\"Tamsin's friend? Then mind the third plank. This is Stilthome. It was a village once: healers, mostly, and a clean pond with small frogs in it. I sleep in somebody's kitchen.\"",
@@ -197,19 +199,33 @@ static func is_open(p: PlayerProgress, c: int) -> bool:
 	return CHAPTERS[c].after == &"" or is_done(p, CHAPTERS[c].after)
 
 
+## Something of the chapter that opens `after` that dungeon is done.
+static func begun(p: PlayerProgress, after: StringName) -> bool:
+	return CHAPTERS.any(func(ch): return ch.after == after and ch.steps.any(func(s): return is_done(p, s[0])))
+
+
 static func is_over(p: PlayerProgress, c: int) -> bool:
 	return range(CHAPTERS[c].steps.size()).all(func(i): return is_past(p, i, c))
 
 
-## The chapter you are in: the furthest one you have begun and not finished, else the first unfinished one that is open (-1: none).
+## Only errands are left of it (step 550): it no longer holds the goal line.
+static func is_told(p: PlayerProgress, c: int) -> bool:
+	return range(CHAPTERS[c].steps.size()).all(func(i): return is_past(p, i, c) or CHAPTERS[c].steps[i][0] in ERRANDS)
+
+
+## The chapter you are in: the furthest one you have begun and not finished, else the first unfinished one that is open, else one
+## with an errand left (-1: none).
 static func chapter(p: PlayerProgress) -> int:
 	var first := -1
+	var errand := -1
 	for c in CHAPTERS.size():
 		if not is_open(p, c) or is_over(p, c):
 			continue
-		if first < 0 or CHAPTERS[c].steps.any(func(s): return is_done(p, s[0])):
+		if is_told(p, c):
+			errand = c if errand < 0 else errand
+		elif first < 0 or CHAPTERS[c].steps.any(func(s): return is_done(p, s[0])):
 			first = c
-	return first
+	return first if first >= 0 else errand
 
 
 ## The step you are on ([] once the story so far is told).

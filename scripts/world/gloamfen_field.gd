@@ -14,6 +14,8 @@ const ID := &"gloamfen"
 const NAME := "Gloamfen"
 const WAYSTONE_ID := &"waystone_hollow_gate"
 const STILTHOME_STONE_ID := &"waystone_stilthome"
+## Set on your first trip (step 550): until then the camp's portal glows for the place.
+const SEEN := &"seen_gloamfen"
 const MAP := [
 	"###############################################",
 	"##################..i...####..S..########3333M#",
