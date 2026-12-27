@@ -6,7 +6,7 @@ extends Control
 
 const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "relic", "chip", "disk",
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade", "corrupt",
-	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "disk_seed", "disk_cap", "lamp", "moss", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard", "clock", "heart", "dice", "flag",
+	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "disk_seed", "disk_cap", "lamp", "moss", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard", "clock", "heart", "dice", "flag", "search",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
 	"st_bind", "st_blind", "st_rallied", "st_fortified", "st_hastened", "st_sundered", "st_hush",
 	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
@@ -224,6 +224,9 @@ func _draw() -> void:
 			draw_line(c + Vector2(0, k * 0.12), c + Vector2(0, -k * 0.42), col, w * 1.3)
 			draw_line(c + Vector2(0, k * 0.12), c + Vector2(k * 0.36, k * 0.3), col, w * 1.3)
 			draw_line(c + Vector2(-k * 0.28, -k), c + Vector2(k * 0.28, -k), col, w * 1.8)
+		"search":   # step 554: a magnifying glass
+			draw_arc(c + Vector2(-k, -k) * 0.2, k * 0.65, 0, TAU, 28, col, w * 1.4)
+			draw_line(c + Vector2(k, k) * 0.28, c + Vector2(k, k) * 0.95, col, w * 2.0)
 		"heart":   # one life
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, k * 0.95), c + Vector2(-k * 0.95, -k * 0.1), c + Vector2(-k * 0.85, -k * 0.62),
 				c + Vector2(-k * 0.45, -k * 0.82), c + Vector2(0, -k * 0.42), c + Vector2(k * 0.45, -k * 0.82), c + Vector2(k * 0.85, -k * 0.62), c + Vector2(k * 0.95, -k * 0.1)]), col)

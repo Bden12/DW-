@@ -50,7 +50,7 @@ func _bolts() -> Array:
 
 func test_players_meet_them() -> void:
 	var c := Compendium.context(_player("Longblade").progress)
-	var shown := str(CompendiumPages.gear_entries(c) + CompendiumPages.modifier_entries(c) + CompendiumPages.build_entries(c)) + str(CompendiumEndgame.entries(c))
+	var shown := str(CompendiumPages.gear_entries(c) + CompendiumPages.craft_entries(c) + CompendiumPages.modifier_entries(c) + CompendiumPages.build_entries(c)) + str(CompendiumEndgame.entries(c))
 	for word in ["Twin Chime", "Kindled Rim", "Answering Star", "Cast Blightseed"]:
 		check(shown.contains(word), "%s is in the Compendium" % word)
 	check(Goals.reward_text(Goals.find(&"hollow_hard")).contains("Answering Star"), "the ledger names what it earns")

@@ -67,6 +67,7 @@
 | Challenge Runs | Step 545 (owner): the title screen's Challenge Runs: a Speedrun with a loadless clock and splits, One Life, weapon tier caps and eight more, or your own mix of twelve rules; own save, record book, two coats. GDD 24 |
 | A Compendium that answers questions | Step 547 (owner): a Check-up and field guide section (what your save has waiting, common problems, what each region hits with, boss fights, map and HUD marks, where to get things, a glossary), every spell, coats and trophies, and Challenge Runs. GDD 16 |
 | Learned spells | Step 548 (owner: too few spells): each region's main dungeon teaches a damage and a support spell for good: Maelstrom, Stoneward, Rot Cloud, Mending Ring, Chain Spark, War Chant, Falling Star, Dread Howl; Minor Mend stays through every evolution. GDD 05 |
+| A Compendium you can find your way in | Step 554 (owner: the tables, the long pages, the sorting and shortcuts): shaded rows, headers that repeat and columns sized to their text; long pages split by weapon type, form and slot; eighteen sections under headings, each page in one place; a search (F / pad Y) whose glossary words open their page. GDD 16 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

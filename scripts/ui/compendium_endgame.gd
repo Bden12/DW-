@@ -9,9 +9,8 @@ const WHY := "Why it's worth it"
 
 
 static func entries(c: Dictionary) -> Array:
-	var out: Array = [_glance(c), _road(c), _materials(c), _ladder(c), _faults(c), _weekly(c), _overload(c), _distorted(c), _floors(c), _deep(c),
-		_wager(c), _chips(c), _seeds(c), _between(c)]
-	return out
+	return ([_glance(c)] + Compendium.grouped("Making a top weapon", [_road(c), _materials(c), _ladder(c), _chips(c), _seeds(c)])
+		+ Compendium.grouped("What to do", [_faults(c), _weekly(c), _overload(c), _distorted(c), _distort_rolls(c), _floors(c), _deep(c), _wager(c), _between(c)]))
 
 
 static func _e(title: String, icon: String, body: String, subtitle: String) -> Dictionary:
@@ -356,20 +355,25 @@ static func _distorted(c: Dictionary) -> Dictionary:
 		["Aether Cores", "Element trees can't be filled without them, and a finished one changes what your element does. Nothing else drops them."],
 		["Ascendancy feats", "Each feat is a point in your form's strongest tree, and points can't be bought."],
 		["More Elites", "Elites drop better gear and pay more. With a build that can handle them this beats a plain run on the same mode."]])
+	b += B.example([("On %s a roll has %d modifiers and %d curses; at the mode's %d base points alone rewards are %s and the core chance is %s." % [Enums.MODE_NAMES[cur], Tuning.DISTORT_MODS[cur], Tuning.DISTORT_CURSES[cur], Tuning.DISTORT_MODE_VALUE[cur],
+		B.mult(1.0 + Tuning.DISTORT_REWARD_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur]), B.pct(minf(Tuning.DISTORT_CORE_BASE + Tuning.DISTORT_CORE_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur], Tuning.DISTORT_CORE_CAP))]) if Distortion.mode_ok(cur)
+		else "On %s dungeons can't be distorted; switch to Hard or higher at the Mode Stone." % Enums.MODE_NAMES[cur]])
+	return _e("Distorted dungeons", "mode", b, "MODIFIED RUNS")
+
+
+static func _distort_rolls(_c: Dictionary) -> Dictionary:
 	var mrows: Array = []
 	for id in Distortion.MODS:
 		var m: Dictionary = Distortion.MODS[id]
 		mrows.append([m.name, String(m.family).capitalize(), "+%d" % int(m.value), m.line])
+	var b := B.p("What a Distorted run can roll. Each adds its points to the run's distortion.")
 	b += B.h("Modifiers") + B.table(["Modifier", "Family", "Points", "Effect"], mrows)
 	var crows: Array = []
 	for id in Distortion.CURSES:
 		crows.append([Distortion.CURSES[id].name, "+%d" % int(Distortion.CURSES[id].value), Distortion.CURSES[id].line])
 	b += B.h("Curses") + B.table(["Curse", "Points", "Effect"], crows)
 	b += B.note("Hazard modifiers only roll in a dungeon with hazards, and boss twists only where the boss has them. Warnings never get shorter, and every modifier shows itself: a nameplate trait, the boss room's extra foe, or a line on the run panel.")
-	b += B.example([("On %s a roll has %d modifiers and %d curses; at the mode's %d base points alone rewards are %s and the core chance is %s." % [Enums.MODE_NAMES[cur], Tuning.DISTORT_MODS[cur], Tuning.DISTORT_CURSES[cur], Tuning.DISTORT_MODE_VALUE[cur],
-		B.mult(1.0 + Tuning.DISTORT_REWARD_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur]), B.pct(minf(Tuning.DISTORT_CORE_BASE + Tuning.DISTORT_CORE_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur], Tuning.DISTORT_CORE_CAP))]) if Distortion.mode_ok(cur)
-		else "On %s dungeons can't be distorted; switch to Hard or higher at the Mode Stone." % Enums.MODE_NAMES[cur]])
-	return _e("Distorted dungeons", "mode", b, "MODIFIED RUNS")
+	return _e("Distortion modifiers", "mode", b, "MODIFIED RUNS")
 
 
 # --- Second floors, the Deep, the Wager ----------------------------------------------------------------------
@@ -468,7 +472,7 @@ static func _chips(c: Dictionary) -> Dictionary:
 
 static func _seeds(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("A Blightseed is one try at ascending a piece of its own type. Bosses of level %d and up drop them from Hard on. The outcomes and the powers are under Chips, relics, tech and disks, The Blightwell: ascending." % Tuning.SEED_MIN_LEVEL)
+	var b := B.p("A Blightseed is one try at ascending a piece of its own type. Bosses of level %d and up drop them from Hard on. The outcomes and the powers are on the page Blightwell: ascending." % Tuning.SEED_MIN_LEVEL)
 	b += B.table(["Mode", "Chance per boss"], Enums.Mode.values().filter(func(m): return Tuning.SEED_CHANCE[m] > 0.0).map(func(m): return [Enums.MODE_NAMES[m], B.pct(Tuning.SEED_CHANCE[m])])
 		+ [["Overload", "+%s a level, up to %s" % [_pct2(Tuning.SEED_OVERLOAD_STEP), B.pct(Tuning.SEED_CAP)]]])
 	b += B.table(["Seed", "Fits", "Dropped by", "You have"], BlightSeeds.TYPES.map(func(t):
@@ -493,7 +497,7 @@ static func _between(c: Dictionary) -> Dictionary:
 		["Job board", "%d jobs at a time in camp: hunts, bosses, sieges. Collect a finished one and the next goes up. One free swap for each dungeon clear." % Jobs.SLOTS,
 			"Banked shards, more with every mode you open, now %s. Every %dth job adds a targeted chest, and some bring a coat." % [B.mult(float(Jobs.tier(p))), Jobs.CHEST_EVERY]],
 		["Ledger of goals", "The Shardkeeper's list. Harder goals show up as you go.", "Relics, respec stones and chests you can't buy."],
-		["Boss uniques", "A small chance from every boss, better after each miss.", "Relics for the second slot. Many builds start from one; the list is under Chips, relics, tech and disks."],
+		["Boss uniques", "A small chance from every boss, better after each miss.", "Relics for the second slot. Many builds start from one; the list is on the Boss uniques page."],
 		["Schematics", "Found at lab terminals and in secrets of the Aetherworks. The Forge makes one for %d Lab Scrap and %s shards." % [Tuning.SCHEMATIC_COST.scrap, commas(Tuning.SCHEMATIC_COST.shards)],
 			"Armor with a perk you choose, always %s. Your best source of a sure perk until Mythics drop." % Enums.GRADE_NAMES[Tuning.SCHEMATIC_GRADE]],
 		["Records", "Best times and ranks on the plaque in camp, S to D. Each harder mode allows %s more time." % B.pct(Records.MODE_SLACK - 1.0), "Bragging rights, and a clear sign that a build got faster."],

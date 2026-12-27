@@ -1,8 +1,11 @@
 ﻿extends SceneTree
 ## Step 353 (C1, menu-fit): opens every Compendium page in a real MenuScreen at 1600x900 and reports
 ## any page whose detail card is wider than its box or that grows the panel past PANEL_RECT.
+## Also flags a row whose name is cut off in the list (step 554), and FIT_LONG=<screens> lists pages longer than that.
 ## Run: godot --headless --path . --script res://tools/compendium_fit.gd
 ## Prints one line per page that overflows, then "compendium_fit: N pages, M flagged".
+
+const CARD_H := 500.0   ## what the card shows of a page at once
 
 var m: MenuScreen
 var pages: Array = []   # [section id, entry index, title]
@@ -46,6 +49,7 @@ func _process(_delta: float) -> bool:
 		_measure()
 	idx += 1
 	if idx >= pages.size():
+		_measure_names()
 		print("compendium_fit: %d pages, %d flagged" % [pages.size(), flagged])
 		return true
 	var pg: Array = pages[idx]
@@ -71,6 +75,38 @@ func _measure() -> void:
 	var limit: float = MenuScreen.PANEL_RECT.size.x
 	if OS.get_environment("FIT_ALL") != "":
 		print("%s / %s: content %d, label %d, seen %d, bar %s, panel %d, h %d" % [pg[0].id, pg[2], content, label, box, vbar.visible, panel, m._detail.get_content_height()])
+	var limit_h := OS.get_environment("FIT_LONG")
+	if limit_h != "" and m._detail.get_content_height() > float(limit_h) * CARD_H:
+		print("LONG %s / %s: %.1f screens" % [pg[0].id, pg[2], m._detail.get_content_height() / CARD_H])
 	if content > box + 1.0 or panel > limit + 1.0:
 		flagged += 1
 		print("FLAG %s / %s: content %d, label %d, seen %d, panel %d (limit %d)" % [pg[0].id, pg[2], content, label, box, panel, limit])
+
+
+## Row names the list cuts short, on the front page and in every section.
+func _measure_names() -> void:
+	while m._stack.size() > 1:
+		m._stack.pop_back()
+	m.refresh()
+	_cut_names("front page")
+	for s in CompendiumText.SECTIONS:
+		m.push(s.title, func(): return Compendium.section_rows(s.id, pages[0][3]), s.blurb, true)
+		_cut_names(s.id)
+		m.back()
+
+
+func _cut_names(where: String) -> void:
+	for i in m._entries.size():
+		if m._entries[i].get("header", false):
+			continue
+		var h: HBoxContainer = m._list.get_child(i).get_child(0)
+		var room: float = m._scroll.custom_minimum_size.x - 20.0 - 14.0   # the row's margins and the list's scroll bar
+		for l in h.get_children():
+			if l is Label and l.clip_text:
+				room -= l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+			else:
+				room -= l.get_combined_minimum_size().x
+		room -= h.get_theme_constant("separation") * (h.get_child_count() - 1)
+		if room < 0.0:
+			flagged += 1
+			print("FLAG %s / %s: the name is cut off by %d" % [where, m._entries[i].text, -room])

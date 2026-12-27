@@ -102,22 +102,27 @@ func test_every_map_icon_is_explained() -> void:
 	eq(G.MAP_ICONS.size(), Minimap.ICON_COLORS.size(), "and none that is gone")
 
 
-func test_words_are_in_order_and_point_to_real_sections() -> void:
-	var ids: Array = CompendiumText.SECTIONS.map(func(s): return s.id)
+func test_words_are_in_order_and_point_to_real_pages() -> void:
+	var c := _ctx(Compendium.sample_progress())
+	var pages := {}
+	for s in CompendiumText.SECTIONS:
+		pages[s.id] = Compendium.section_entries(s.id, c).map(func(e): return e.text)
 	for i in G.WORDS.size():
-		check(G.WORDS[i][2] in ids, G.WORDS[i][0] + " points to a section")
+		check(pages.has(G.WORDS[i][2]) and G.WORDS[i][3] in pages.get(G.WORDS[i][2], []), "%s points to %s / %s" % [G.WORDS[i][0], G.WORDS[i][2], G.WORDS[i][3]])
 		if i > 0:
 			check(String(G.WORDS[i - 1][0]).naturalnocasecmp_to(G.WORDS[i][0]) < 0, G.WORDS[i][0] + " is in its place")
 
 
 func test_spells_challenges_and_coats_are_all_listed() -> void:
 	var c := _ctx(Compendium.sample_progress())
-	var spells: String = G.spells_entry(c).desc
+	var pages := G.spell_entries(c)
+	var spells: String = pages[1].desc
+	var does := "".join(pages.slice(2).map(func(e): return e.desc))
 	for f in SliceContent.FORM_IDS:
 		for id in SliceContent.form(f).spells:
-			check(spells.contains(SliceContent.spell(id).display_name), "spell " + String(id))
+			check(spells.contains(SliceContent.spell(id).display_name) and does.contains(SliceContent.spell(id).display_name), "spell " + String(id))
 	for id in SliceContent.UTILITY_SPELLS + SliceContent.LEARNED_SPELLS:
-		check(spells.contains(SliceContent.spell(id).display_name), "spell " + String(id))
+		check(spells.contains(SliceContent.spell(id).display_name) and does.contains(SliceContent.spell(id).display_name), "spell " + String(id))
 	var runs := CompendiumPages.more_body("challenge", c)
 	for r in ChallengeRules.PRESETS:
 		check(runs.contains(r.name), "challenge " + r.name)

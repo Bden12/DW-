@@ -2,8 +2,8 @@ class_name CompendiumGuide
 extends RefCounted
 ## The Compendium's "Check-up and field guide" (step 547): the questions a player asks mid-game rather than the rules. What in
 ## your save is waiting to be used, what to do about a common problem, what to bring where, how boss fights work, what the marks on
-## the screen mean, where to get a thing, and the book's own words. Also Challenge Runs and coats, which stand under Everything
-## else. Numbers come from Tuning and the systems' own helpers; nothing names a boss or a region the player hasn't met.
+## the screen mean, where to get a thing, and the book's own words. Also the spells, Challenge Runs and coats, which stand in other
+## sections. Numbers come from Tuning and the systems' own helpers; nothing names a boss or a region the player hasn't met.
 
 const B := preload("res://scripts/ui/compendium_bb.gd")
 const T := preload("res://scripts/ui/compendium_text.gd")
@@ -15,7 +15,7 @@ const FULL := 0.9
 
 
 static func entries(c: Dictionary) -> Array:
-	return [_checkup(c), _problems(c), _bring(c), _bosses(c), _screen(c), _where(c), _words(c)]
+	return [_checkup(c), _problems(c), _bring(c), _bosses(c), _screen(c), _where(c)]
 
 
 static func _e(title: String, icon: String, body: String, subtitle: String, extra: Dictionary = {}) -> Dictionary:
@@ -245,7 +245,7 @@ static func region_weakness(d: RegionDef) -> Array:
 static func _bring(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
 	var s: StatBlock = c.stats
-	var b := B.p("What the enemies of each open region hit with, so you can dress for it. Resist chips and armor cut the damage and the status alike. Most enemies resist nothing themselves: the exceptions are listed, and any enemy with a colour is weak to one element (Types, elements and resistances, Affinities).")
+	var b := B.p("What the enemies of each open region hit with, so you can dress for it. Resist chips and armor cut the damage and the status alike. Most enemies resist nothing themselves: the exceptions are listed, and any enemy with a colour is weak to one element (see Affinities).")
 	var shut := 0
 	var worst := ["", INF]
 	for d in RegionDef.all():
@@ -365,7 +365,7 @@ static func _screen(c: Dictionary) -> Dictionary:
 	b += B.h("Over an enemy") + B.table(["What you see", "What it means"], [
 		["A word before the name", "%s: its rank. Each is tougher than the last and pays more (%s)." % [", ".join(Enums.VARIANT_NAMES.slice(1)), " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].reward)))]],
 		["%s, and an icon" % " / ".join(range(1, Affinity.NAMES.size()).map(func(k): return Affinity.name_of(k))), "its affinity: the element it hits with, and the status its blows carry"],
-		["A second line", "an Elite's traits (Modifiers and modes, Elite traits)"],
+		["A second line", "an Elite's traits (see Elite traits)"],
 		["A pale strip on its bar", "a barrier you must break before its HP drops"]])
 	b += B.h("Numbers and light") + B.table(["What you see", "What it means"], [
 		["A big number with !", "a critical hit"],
@@ -374,7 +374,7 @@ static func _screen(c: Dictionary) -> Dictionary:
 		["Blue on the ground", "safe or friendly"],
 		["A beam of light over loot", "gear, in the colour of its rarity"]])
 	b += B.note("Options has a colorblind mode, larger text, an HP bar over your own head, and switches for the damage numbers and the goal line.")
-	return _e("Reading the map and the screen", "controls", b, "MARKS AND COLOURS", {"names_buttons": true})
+	return _e("Reading the map and screen", "controls", b, "MARKS AND COLOURS", {"names_buttons": true})
 
 
 # --- Where to get it ----------------------------------------------------------------------------------------------
@@ -387,7 +387,7 @@ static func goals_paying(p: PlayerProgress, key: String) -> Array:
 static func _where(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
 	var ranks := " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].reward)))
-	var b := B.p("Say what you want, then go where it is. Late materials have a page of their own: The endgame, What each material is for.")
+	var b := B.p("Say what you want, then go where it is. Late materials have a page of their own: What each material is for.")
 	b += B.h("To grow") + B.table(["I want", "Go"], [
 		["Levels", "XP grows with an enemy's level and rank: Rares, Elites and Super Elites pay %s, and an enemy with a colour %s." % [ranks, B.mult(Tuning.AFFINITY_REWARD)]],
 		["Tech", "Hit things with one weapon type. A blow the enemy blocks teaches only %s. The highest-level enemies you can handle teach the most." % B.pct(Tuning.BLOCKED_TECH_MULT)],
@@ -408,7 +408,7 @@ static func _where(c: Dictionary) -> Dictionary:
 		["Disks", "The Disk Shop. You can hold %d of each." % p.inventory.disk_max(&"hp_disk_a")],
 		["Sapstones", "Sap left over from a gate siege, or the Forge's stock for gold."],
 		["Weapon components", "Dismantle weapons of that family, or buy them at the Forge."],
-		["A new look", "Goals, jobs and Challenge Runs (Everything else, Coats)."]])
+		["A new look", "Goals, jobs and Challenge Runs (see Coats and trophies)."]])
 	var rel := RelicDef.owned_list(SliceContent.relics(), p).size()
 	b += B.example(["You own %d of %d relics, %d targeted chest%s and %d respec stone%s." % [rel, SliceContent.relics().size(), BuildTargets.chests(p), _s(BuildTargets.chests(p)), PassiveTree.respec_stones(p), _s(PassiveTree.respec_stones(p))]])
 	return _e("Where to get it", "bag", b, "I WANT...")
@@ -421,60 +421,52 @@ static func _from_goals(p: PlayerProgress, key: String) -> String:
 
 # --- Words ------------------------------------------------------------------------------------------------------
 
-## [word, what it means, the section to read], A to Z (tested). No numbers: those are on the pages.
+## [word, what it means, the section and the page that tell the rest], A to Z (tested). No numbers: those are on the pages.
+## They are the rows of CompendiumSearch until you type.
 const WORDS := [
-	["Affinity", "An enemy's colour: its element, its status and its weakness.", "elements"],
-	["Affix", "A bonus stat rolled on a dropped piece.", "gear"],
-	["Ascend", "To give a finished piece a power and a name with a Blightseed. It can shatter.", "endgame"],
-	["Ascendancy", "A small elite tree for an evolved form, paid for with feats.", "builds"],
-	["Attune", "To touch a waystone so the Realm Portal can bring you there.", "more"],
-	["Board", "The second armor slot: a module that shifts your stats.", "gear"],
-	["Break gauge", "The gold bar under a boss's HP. Full, the boss topples.", "guide"],
-	["Charged blow", "Hold attack, then let go.", "damage"],
-	["Chip", "A small part you put in a socket. It comes out free.", "gear"],
-	["Commander", "An enemy that gives its pack orders.", "more"],
-	["Component", "What a dismantled weapon leaves; the Forge uses it.", "gear"],
-	["Core", "The body armor slot. Spire Cores and Aether Cores are materials.", "gear"],
-	["Distorted run", "A dungeon with rules changed for the worse and pay for the better.", "endgame"],
-	["Feat", "A deed that earns an ascendancy point.", "builds"],
-	["Finisher", "The last and strongest blow of a combo.", "damage"],
-	["Fodder", "Spare weapons fed to a Prime weapon.", "more"],
-	["Form", "The creature you are now. Evolving changes it for good.", "builds"],
-	["Glass", "Gear with a big upside that makes you take more damage.", "gear"],
-	["Grade", "The Greek letter: how strong a piece is at its base.", "modifiers"],
-	["Keystone", "The large node at a tree's end. It changes how you play.", "builds"],
-	["Masterwork", "Raising any piece's own stats for gold at the Forge.", "gear"],
-	["Mastery perk", "A weapon perk opened by tech, not by luck.", "weapons"],
-	["Notable", "A middle-sized tree node with an effect.", "builds"],
-	["Opening", "The moment after a boss's move when it takes more damage.", "guide"],
-	["Overload", "The endless ladder above Nightmare. Also a reaction of the same name.", "endgame"],
-	["Parry", "A guard pressed just as the blow lands.", "more"],
-	["Prime", "A rare weapon the Forge can raise level by level.", "modifiers"],
-	["Rarity", "The colour and pips: how good a piece's rolls are.", "modifiers"],
-	["Reaction", "What two matching statuses do when they meet on an enemy.", "status"],
-	["Relic", "A worn item that changes what your attacks do.", "gear"],
-	["RES", "Resistance to one element.", "stats"],
-	["Sapstone", "A stone made from siege sap, used at the Forge and the Blightwell.", "gear"],
-	["Specialty", "The weapons your form learns fastest.", "builds"],
-	["Tech", "Your skill with one weapon type.", "gear"],
-	["Tell", "The warning before a blow.", "guide"],
-	["Topple", "What a full break gauge does to a boss.", "guide"],
-	["Trigger chip", "A chip that acts at a moment: a crit, a kill, a parry.", "gear"],
-	["Unique", "A relic only one boss drops, or the power a Mythic carries.", "gear"],
-	["Ward", "A post you build in a siege. A Warden's ward is a shield on its commander.", "more"],
+	["Affinity", "An enemy's colour: its element, its status and its weakness.", "elements", "Affinities"],
+	["Affix", "A bonus stat rolled on a dropped piece.", "gear", "Affixes"],
+	["Ascend", "To give a finished piece a power and a name with a Blightseed. It can shatter.", "craft", "Blightwell: ascending"],
+	["Ascendancy", "A small elite tree for an evolved form, paid for with feats.", "builds", "Ascendancy and feats"],
+	["Attune", "To touch a waystone so the Realm Portal can bring you there.", "world", "What a field holds"],
+	["Board", "The second armor slot: a module that shifts your stats.", "gear", "Armor"],
+	["Break gauge", "The gold bar under a boss's HP. Full, the boss topples.", "guide", "How boss fights work"],
+	["Charged blow", "Hold attack, then let go.", "damage", "Combos, charge and finishers"],
+	["Chip", "A small part you put in a socket. It comes out free.", "gear", "Chips"],
+	["Commander", "An enemy that gives its pack orders.", "modifiers", "Packs, commanders and plays"],
+	["Component", "What a dismantled weapon leaves; the Forge uses it.", "craft", "Prices and dismantling"],
+	["Core", "The body armor slot. Spire Cores and Aether Cores are materials.", "gear", "Armor"],
+	["Distorted run", "A dungeon with rules changed for the worse and pay for the better.", "endgame", "Distorted dungeons"],
+	["Feat", "A deed that earns an ascendancy point.", "builds", "Ascendancy and feats"],
+	["Finisher", "The last and strongest blow of a combo.", "damage", "Combos, charge and finishers"],
+	["Fodder", "Spare weapons fed to a Prime weapon.", "craft", "Forge: Prime upgrades"],
+	["Form", "The creature you are now. Evolving changes it for good.", "builds", "Forms and evolution"],
+	["Glass", "Gear with a big upside that makes you take more damage.", "gear", "Glass gear"],
+	["Grade", "The Greek letter: how strong a piece is at its base.", "gear", "Item rarity and grades"],
+	["Keystone", "The large node at a tree's end. It changes how you play.", "builds", "How passive trees work"],
+	["Masterwork", "Raising any piece's own stats for gold at the Forge.", "craft", "Forge: reroll and masterwork"],
+	["Mastery perk", "A weapon perk opened by tech, not by luck.", "weapons", "How weapon perks work"],
+	["Notable", "A middle-sized tree node with an effect.", "builds", "How passive trees work"],
+	["Opening", "The moment after a boss's move when it takes more damage.", "guide", "How boss fights work"],
+	["Overload", "The endless ladder above Nightmare. Also a reaction of the same name.", "endgame", "Overload"],
+	["Parry", "A guard pressed just as the blow lands.", "damage", "Guard and parry"],
+	["Prime", "A rare weapon the Forge can raise level by level.", "gear", "Prime gear"],
+	["Rarity", "The colour and pips: how good a piece's rolls are.", "gear", "Item rarity and grades"],
+	["Reaction", "What two matching statuses do when they meet on an enemy.", "status", "Reactions"],
+	["Relic", "A worn item that changes what your attacks do.", "gear", "Relics for one weapon type"],
+	["RES", "Resistance to one element.", "stats", "RES: resistance"],
+	["Sapstone", "A stone made from siege sap, used at the Forge and the Blightwell.", "endgame", "What each material is for"],
+	["Specialty", "The weapons your form learns fastest.", "builds", "Forms and evolution"],
+	["Tech", "Your skill with one weapon type.", "stats", "Tech levels"],
+	["Tell", "The warning before a blow.", "guide", "How boss fights work"],
+	["Topple", "What a full break gauge does to a boss.", "guide", "How boss fights work"],
+	["Trigger chip", "A chip that acts at a moment: a crit, a kill, a parry.", "gear", "Trigger chips"],
+	["Unique", "A relic only one boss drops, or the power a Mythic carries.", "gear", "Boss uniques"],
+	["Ward", "A post you build in a siege. A Warden's ward is a shield on its commander.", "world", "The gate siege"],
 ]
 
 
-static func _words(_c: Dictionary) -> Dictionary:
-	var names := {}
-	for s in T.SECTIONS:
-		names[s.id] = s.title
-	var b := B.p("The words this book and the game use, in a line each, and the section that tells the rest.")
-	b += B.table(["Word", "What it means", "Read more in"], WORDS.map(func(w): return [w[0], w[1], names[w[2]]]))
-	return _e("Words, A to Z", "book", b, "GLOSSARY")
-
-
-# --- Every spell (in How damage works) ----------------------------------------------------------------------------
+# --- Spells ----------------------------------------------------------------------------
 
 static func spell_ids() -> Array:
 	var out: Array = []
@@ -501,18 +493,35 @@ static func spell_text(s: SpellDef) -> String:
 	return "Power %s.%s" % [B.mult(s.mult), burn]
 
 
-static func spells_entry(c: Dictionary) -> Dictionary:
-	var rows: Array = []
-	for id in spell_ids():
+## The Spells section (step 554): the rules, every spell's costs side by side, then what each does, by where it comes from.
+static func spell_entries(c: Dictionary) -> Array:
+	var ids := spell_ids()
+	var b := B.p("Every spell in the game, with what it costs you. You carry two at a time, picked on the Equipment page. What each one does is on the pages below.")
+	b += B.table(["Spell", "MP for you", "Cast", "Cooldown", "Comes from"], ids.map(func(id):
 		var s := SliceContent.spell(id)
-		var who: Array = SliceContent.FORM_IDS.filter(func(f): return id in SliceContent.form(f).spells).map(func(f): return SliceContent.form(f).display_name)
-		rows.append([s.display_name, spell_text(s), B.num(Compendium.spell_cost(c, s)), B.secs(s.cast_time), B.secs(s.cooldown), "every form" if SpellGrants.INNATE.has(id) else ", ".join(who) if not who.is_empty() else "clear " + SpellGrants.taught_by(id) if SpellGrants.taught_by(id) != "" else "armor"])
-	var b := B.p("Every spell in the game. A form brings its own. The first clear of a region's main dungeon teaches you two more for good, whatever your form. The ones marked armor come from a piece that grants them (Chips, relics, tech and disks, Spells from gear). You carry two at a time, picked on the Equipment page.")
-	b += B.table(["Spell", "What it does", "MP for you", "Cast", "Cooldown", "Who has it"], rows)
-	return _e("Every spell", "spell", b, "SPELLBOOK")
+		return [s.display_name, B.num(Compendium.spell_cost(c, s)), B.secs(s.cast_time), B.secs(s.cooldown), _source_word(id)]))
+	var formed: Array = ids.filter(func(id): return _source_word(id) == "a form")
+	var fb := B.p("A form brings its own spells. Evolving swaps them for the new form's, but what every form has stays.")
+	fb += B.table(["Spell", "Who has it", "What it does"], formed.map(func(id): return [SliceContent.spell(id).display_name, _who(id), spell_text(SliceContent.spell(id))]))
+	var lb := B.p("The first clear of a region's main dungeon teaches you two spells for good, whatever your form.")
+	lb += B.table(["Spell", "Taught by", "What it does"], SliceContent.LEARNED_SPELLS.map(func(id): return [SliceContent.spell(id).display_name, SpellGrants.taught_by(id), spell_text(SliceContent.spell(id))]))
+	return [Compendium.spell_rules_entry(c), _e("Every spell at a glance", "book", b, "SPELLBOOK")] + Compendium.grouped("What they do", [
+		_e("Spells from your form", "evolve", fb, "SPELLBOOK"), _e("Learned spells", "spell", lb, "SPELLBOOK"), CompendiumPages._spell_gear_entry(c)])
 
 
-# --- Challenge Runs and coats (in Everything else) -----------------------------------------------------------------
+static func _who(id: StringName) -> String:
+	if SpellGrants.INNATE.has(id):
+		return "every form"
+	return ", ".join(SliceContent.FORM_IDS.filter(func(f): return id in SliceContent.form(f).spells).map(func(f): return SliceContent.form(f).display_name))
+
+
+static func _source_word(id: StringName) -> String:
+	if SpellGrants.INNATE.has(id) or _who(id) != "":
+		return "a form"
+	return "a dungeon" if SpellGrants.taught_by(id) != "" else "armor"
+
+
+# --- Challenge Runs and coats -----------------------------------------------------------------
 
 static func challenge_body(_c: Dictionary) -> String:
 	var b := B.p("Challenge Runs start from the title screen: a fresh Cindrel, a finish line, and rules you choose. A run has a save of its own, so your story is never touched. Its record book outlives both.")

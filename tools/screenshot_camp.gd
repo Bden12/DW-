@@ -88,8 +88,12 @@ func _process(_delta: float) -> bool:
 		if cp.size() > 1:
 			var c := Compendium.context(p)
 			c["menu"] = m
-			var sec: Dictionary = CompendiumText.SECTIONS.filter(func(s): return s.id == cp[1])[0]
-			m.push(sec.title, func(): return Compendium.section_entries(cp[1], c), sec.blurb, true)
+			if cp[1] == "search":   # compendium:search:<what is typed>:<scroll>
+				CompendiumSearch.open(c)
+				c["query"] = cp[2] if cp.size() > 2 else ""
+				m.go_to_row(1 if c.query != "" else 0)
+			else:
+				Compendium.open_section(c, cp[1])
 	elif frames == 3 and view.begins_with("look"):
 		var a := view.split(":")
 		player.global_position = FrontierCamp.ORIGIN + Vector3(float(a[1]), 0.1 + FrontierCamp.floor_y(Vector3(float(a[1]), 0, float(a[2]))), float(a[2]))
@@ -645,11 +649,11 @@ func _process(_delta: float) -> bool:
 	if frames == 40 and view.begins_with("compendium"):
 		var cp := view.split(":")
 		var m: MenuScreen = arena.menu
-		if cp.size() > 2:
-			(m._list.get_child(int(cp[2])) as Button).grab_focus()
+		if cp.size() > 2 and cp[1] != "search":
+			(m._list.get_child(_compendium_row(m, int(cp[2]))) as Button).grab_focus()
 	if frames == 42 and view.begins_with("compendium") and view.split(":").size() > 4:   # compendium:enemies:1:0:<pose> opens the model viewer
 		var m: MenuScreen = arena.menu
-		m._entries[int(view.split(":")[2])].action.call()
+		m._entries[_compendium_row(m, int(view.split(":")[2]))].action.call()
 		(m._view as BestiaryView).show_pose(int(view.split(":")[4]))
 	if frames == 50 and view.begins_with("compendium"):
 		var cp2 := view.split(":")
@@ -661,3 +665,13 @@ func _process(_delta: float) -> bool:
 		print("saved ", out_path)
 		return true
 	return false
+
+
+## The list row of a section's page number `n` (headings are rows too, but not pages).
+func _compendium_row(m: MenuScreen, n: int) -> int:
+	for i in m._entries.size():
+		if not m._entries[i].get("header", false):
+			n -= 1
+			if n < 0:
+				return i
+	return 0
