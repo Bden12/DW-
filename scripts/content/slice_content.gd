@@ -846,12 +846,14 @@ static func spell(id: StringName) -> SpellDef:
 			s.element = Enums.Element.WATER
 			s.status = Enums.Status.CHILL
 			s.status_chance = 1.0
+			s.stacks = true   # step 549: it only ever renewed one stack
+			s.status_secs = Tuning.FROST_CHILL_SECS
 			s.range = 6.0
 			s.radius = 70.0   # the cone's half-angle, degrees
 			s.cast_time = 0.5
 			s.cooldown = 4.0
 			s.color = Color(0.6, 0.85, 1.0)
-			s.blurb = "A cone of cold: light damage and a stack of Chill (three stacks Numb them)."
+			s.blurb = "A cone of cold: light damage and a stack of Chill for %d s (three stacks Numb them)." % roundi(s.status_secs)
 		&"maelstrom":   # step 548, the learned spells (LEARNED_SPELLS), to the end
 			s.display_name = "Maelstrom"
 			s.shape = SpellDef.Shape.BURST
