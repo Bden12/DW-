@@ -15,17 +15,18 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from cindrel_takes import BLACK, CREAM, HOT, arm, beyond, coat, head, soot, stroke, tail, union  # noqa: E402,F401
-from hero_kit import Hero, Part, col, lock, mix, ramp, smooth, tube, unit  # noqa: E402
+from hero_kit import Hero, Part, col, leg_joints, leg_weights, lock, mix, ramp, smooth, tube, unit  # noqa: E402
 from kit import Sculpt, Shape, ball, blob, limb, rbox  # noqa: E402
 
 HEAD_AT = (0.0, 1.185, -0.025)
 TAIL = [(0, 0.50, 0.09, 0.055), (0, 0.415, 0.27, 0.085), (0, 0.44, 0.48, 0.128), (0, 0.61, 0.64, 0.152), (0, 0.82, 0.67, 0.132), (0, 0.98, 0.63, 0.068)]
+LEG = ((0.088, 0.47, 0.0), (0.112, 0.29, -0.015), (0.122, 0.135, 0.015), (0.122, 0.0, 0.0))     # hip, knee, ankle, sole
 JOINTS = [
     ("Hips", "", (0, 0.52, 0)),
     ("Head", "Hips", (0, 0.955, -0.02)),
     ("Ear0", "Head", (0.165, 1.39, 0.0)), ("Ear1", "Head", (-0.165, 1.39, 0.0)),
     ("Arm0", "Hips", (0.20, 0.79, 0.0)), ("Arm1", "Hips", (-0.20, 0.79, 0.0)),
-    ("Leg0", "", (0.10, 0.48, 0.0)), ("Leg1", "", (-0.10, 0.48, 0.0)),
+    ("Leg0", "", (0.10, 0.48, 0.0)), ("Leg1", "", (-0.10, 0.48, 0.0)), *leg_joints(LEG[1], LEG[2]),
     ("Tail0", "Hips", (0, 0.50, 0.10)), ("Tail1", "Tail0", (0, 0.425, 0.40)),
     ("Tail2", "Tail1", (0, 0.61, 0.64)), ("Tail3", "Tail2", (0, 0.90, 0.655)),
 ]
@@ -106,7 +107,8 @@ def body(h):
         lg = smooth(0.53, 0.40, p[:, 1])
         right = smooth(-0.02, 0.02, p[:, 0])
         hd = smooth(0.875, 0.995, p[:, 1]) * 0.75
-        return {"Leg0": lg * right, "Leg1": lg * (1 - right), "Head": hd * (1 - lg), "Hips": (1 - lg) * (1 - hd)}
+        w = {"Leg0": lg * right, "Leg1": lg * (1 - right), "Head": hd * (1 - lg), "Hips": (1 - lg) * (1 - hd)}
+        return leg_weights(w, p, *LEG, 0.05, 0.035)
     f.group, f.weights = "Hips__body", weights
     h.add(f)
 

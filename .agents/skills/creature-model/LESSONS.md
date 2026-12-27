@@ -88,3 +88,5 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
 - **Redrawing a form in Cindrel's quality** (step 505, Pyrefang and Magmaul): put what the forms share in `grown.py` and keep one `<id>_hero.py` each. Sharp patches of the wrong colour
   on folded fur were texture islands lying over themselves: `hero_kit.unfold` cuts them, so look for overlap there before repainting. The rig stays, only the grips move (copy the printed offsets).
   Rocks read as bricks until they are faceted `boulder`s. Replay `evolution_film.sh` too: it wears the same model.
+- **Rebuilding a painted form can re-pack its texture** (step 553: Cindrel and Flarelock came out with scrambled fur). Godot kept the
+  old extracted `art/creatures/<id>_<id>_coat.png` and `_fur_n.png`. Write the images inside the new glb over them, then import again.

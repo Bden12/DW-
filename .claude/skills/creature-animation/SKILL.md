@@ -10,6 +10,10 @@ The rules are in `docs/art/README.md` §7 (read it first); the code is `scripts/
 ## Gaits (getting about)
 - `model.gait`: `"walk"` (bipeds alternate; four legs trot in diagonal pairs), `"hop"` (both feet together, e.g. Gristlehop), `"waddle"` (no legs), `"fly"` (wings, banking). Empty means it is decided from the parts. Set it in the recipe in `ModelLibrary` (e.g. `model.gait = "hop"`).
 - Gaits are **distance-driven**: a planted foot moves back at exactly the body's speed (`gait_cycle`, `leg_pose`). Walk becomes run at a Froude number of about 0.5; duty is `WALK_DUTY` 0.62 and `RUN_DUTY` 0.38. A unit test measures foot slide; never drive steps from a timer.
+- **Legs with knees** (the five player forms, step 553): `LegIk` poses thigh, shin and foot from where the ball of the foot goes;
+  `CreatureModel._bend` feeds it. Keep `walk_swing` / `run_swing` inside what the leg can reach (0.45 / 0.42-0.7) or planted feet
+  lift off the ground (`test_step553`). Channel `tuck` (0-1) gives a leap the legs of a jump.
+- Watch a gait at full rate: `tools/run_view.gd` with `--write-movie` (header has the command); a filmstrip hides stiffness and patter.
 - Footsteps emit `stepped(at, weight)`, and the step sound plays from there (see the `sfx` skill).
 
 ## Keyed actions

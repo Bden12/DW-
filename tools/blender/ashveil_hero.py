@@ -18,7 +18,7 @@ from cindrel_hero import shape_of  # noqa: E402
 from cindrel_takes import along, coat, soot, union  # noqa: E402
 from flarelock_takes import chest_flame, hind_shape  # noqa: E402
 from grown import add_locks, arms_on, core_on, drag, ear_joints, head_on, hit, write  # noqa: E402
-from hero_kit import Hero, Part, col, ramp, smooth, tube, unit  # noqa: E402
+from hero_kit import Hero, Part, col, leg_joints, leg_weights, ramp, smooth, tube, unit  # noqa: E402
 from kit import Sculpt, blob  # noqa: E402
 
 HEAD_AT, SIZE = (0.0, 1.565, -0.17), 0.77
@@ -26,10 +26,11 @@ FACE = dict(SMOULDER, rot=(0, 0, 0), tris=9300, eyetris=400, cell=0.0044, fine=1
             fluffs=((-0.42, 0.28, 0.034), (-0.14, 0.46, 0.044), (0.15, 0.40, 0.044), (0.40, 0.25, 0.034)))
 TAIL = [(0, 0.90, 0.11, 0.050), (0, 0.76, 0.31, 0.070), (0, 0.69, 0.55, 0.088), (0, 0.76, 0.79, 0.095), (0, 0.93, 0.96, 0.085), (0, 1.11, 1.02, 0.060)]
 AT = [0.03, 0.32, 0.60, 0.82]        # where along the tail each joint sits
+LEG = ((0.078, 0.88, 0.02), (0.128, 0.545, -0.070), (0.140, 0.27, 0.095), (0.146, 0.115, 0.045))     # hip, knee, hock, ankle
 JOINTS = [
     ("Hips", "", (0, 0.90, 0)), ("Head", "Hips", (0, 1.45, -0.12)), *ear_joints(HEAD_AT, SIZE, FACE), ("Mane", "Hips", (0, 1.43, -0.04)),
     ("Arm0", "Hips", (0.185, 1.29, -0.045)), ("Arm1", "Hips", (-0.185, 1.29, -0.045)),
-    ("Leg0", "", (0.10, 0.86, 0.02)), ("Leg1", "", (-0.10, 0.86, 0.02)),
+    ("Leg0", "", (0.10, 0.86, 0.02)), ("Leg1", "", (-0.10, 0.86, 0.02)), *leg_joints(LEG[1], LEG[2]),
     ("Tail0", "Hips", (0, 0.90, 0.13)), ("Tail1", "Tail0", (0, 0.72, 0.45)), ("Tail2", "Tail1", (0, 0.76, 0.79)), ("Tail3", "Tail2", (0, 0.95, 0.97)),
 ]
 
@@ -59,7 +60,8 @@ def body(h):
         lg = smooth(0.95, 0.77, p[:, 1])
         right = smooth(-0.022, 0.022, p[:, 0])
         hd = smooth(1.31, 1.46, p[:, 1]) * 0.75 * smooth(0.18, 0.11, np.abs(p[:, 0]))
-        return {"Leg0": lg * right, "Leg1": lg * (1 - right), "Head": hd * (1 - lg), "Hips": (1 - lg) * (1 - hd)}
+        w = {"Leg0": lg * right, "Leg1": lg * (1 - right), "Head": hd * (1 - lg), "Hips": (1 - lg) * (1 - hd)}
+        return leg_weights(w, p, *LEG, 0.065, 0.045)
     f.group, f.weights = "Hips__body", weights
     h.add(f)
     core_on(h, c, r)

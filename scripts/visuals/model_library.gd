@@ -134,6 +134,9 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 		var stem: String = {"arms": "Arm", "legs": "Leg", "wings": "Wing", "wing_tips": "Tip", "tail": "Tail"}[list]
 		for i in nodes.size():
 			out[nodes[i]] = stem + str(i)
+	for i in m.knees.size():
+		out[m.knees[i].shin] = "Shin%d" % i
+		out[m.knees[i].foot] = "Foot%d" % i
 	for k: String in m.extra_joints:
 		out[m.extra_joints[k]] = k
 	return out
@@ -706,6 +709,16 @@ func limbs(parent: Node3D, pos: Vector3, list: String, p_build: Callable) -> voi
 		model.get(list).append(p)
 
 
+## A knee and a foot under a leg (step 553), where the form's *_hero.py has them (LEG): the knee, the ankle or hock (right leg, in the
+## model), and how far forward the ball of the foot is.
+func knee(leg: Node3D, side: float, at: Vector3, ankle: Vector3, ball_z: float) -> void:
+	model.walk_swing = 0.45
+	var m := Vector3(side, 1, 1)
+	var shin := pivot(leg, at * m - leg.position)
+	var ft := pivot(shin, (ankle - at) * m)
+	model.knees.append(LegIk.new(leg, shin, ft, Vector3(0, -ankle.y, ball_z - ankle.z)))
+
+
 func hand(parent: Node3D, pos: Vector3, side: float) -> void:
 	pivot(parent, pos, "hand_r" if side > 0.0 else "hand_l")
 
@@ -754,6 +767,8 @@ func _r_fallback() -> void:
 ## Cindrel - the starter, a cocky-eyed fox cub with a flame on its tail (step 483). The joints are tools/blender/cindrel_hero.py's
 ## JOINTS: change both together. The plain shapes only show with the art off.
 func _r_cindrel() -> void:
+	model.run_duty = 0.18   # short legs: it bounds along, more air than ground
+	model.run_swing = 0.42
 	var h := hips_at(0.52)
 	part(h, "ball", Vector3(0.33, 0.34, 0.29), Vector3(0, 0.01, 0.01), main)
 	part(h, "ball", Vector3(0.28, 0.32, 0.25), Vector3(0, 0.2, 0), main)
@@ -770,6 +785,7 @@ func _r_cindrel() -> void:
 		part(p, "ball", Vector3(0.13, 0.17, 0.13), Vector3(0.095 * s, -0.285, -0.02), dark)
 		hand(p, Vector3(0.091 * s, -0.319, -0.038), s))   # where cindrel_hero.py says the fist grips
 	limbs(model, Vector3(0.10, 0.48, 0.0), "legs", func(p: Node3D, s: float):
+		knee(p, s, Vector3(0.112, 0.29, -0.015), Vector3(0.122, 0.135, 0.015), -0.080)
 		part(p, "pill", Vector3(0.18, 0.4, 0.18), Vector3(0.012 * s, -0.17, 0), main)
 		foot(p, Vector3(0.19, 0.14, 0.28), Vector3(0.03 * s, -0.41, -0.06), dark, 3))
 	var t0 := pivot(h, Vector3(0, -0.02, 0.10))
@@ -787,6 +803,8 @@ func _r_cindrel() -> void:
 ## tools/blender/flarelock_hero.py's JOINTS: change both together. The plain shapes only show with the art off.
 func _r_flarelock() -> void:
 	model.heft = 1.35
+	model.run_duty = 0.24
+	model.run_swing = 0.48
 	var h := hips_at(0.80)
 	part(h, "ball", Vector3(0.44, 0.36, 0.38), Vector3(0, 0.02, 0.01), main)
 	part(h, "ball", Vector3(0.62, 0.52, 0.42), Vector3(0, 0.32, 0), main)
@@ -805,6 +823,7 @@ func _r_flarelock() -> void:
 		part(p, "ball", Vector3(0.2, 0.24, 0.2), Vector3(0.115 * s, -0.52, -0.05), dark)
 		hand(p, Vector3(0.082 * s, -0.509, -0.048), s))   # where flarelock_hero.py says the fist grips
 	limbs(model, Vector3(0.14, 0.76, 0.0), "legs", func(p: Node3D, s: float):
+		knee(p, s, Vector3(0.200, 0.47, -0.070), Vector3(0.215, 0.25, 0.055), -0.109)
 		part(p, "pill", Vector3(0.25, 0.6, 0.27), Vector3(0.05 * s, -0.27, 0), main)
 		foot(p, Vector3(0.26, 0.2, 0.4), Vector3(0.09 * s, -0.66, -0.08), dark, 3))
 	var t0 := pivot(h, Vector3(0, -0.02, 0.14))
@@ -822,6 +841,8 @@ func _r_flarelock() -> void:
 ## tools/blender/ashveil_hero.py's JOINTS: change both together ("Mane" is the skin's own bone, sprung by SkinRig).
 func _r_ashveil() -> void:
 	model.heft = 0.9
+	model.run_duty = 0.26
+	model.run_swing = 0.48
 	var h := hips_at(0.90)
 	part(h, "ball", Vector3(0.25, 0.24, 0.22), Vector3(0, 0.03, 0.03), main)
 	part(h, "ball", Vector3(0.30, 0.44, 0.24), Vector3(0, 0.27, -0.02), main)
@@ -839,6 +860,7 @@ func _r_ashveil() -> void:
 		part(p, "ball", Vector3(0.15, 0.2, 0.15), Vector3(0.05 * s, -0.47, -0.06), dark)
 		hand(p, Vector3(0.031 * s, -0.497, -0.065), s))   # where ashveil_hero.py says the fist grips
 	limbs(model, Vector3(0.10, 0.86, 0.02), "legs", func(p: Node3D, s: float):
+		knee(p, s, Vector3(0.128, 0.545, -0.070), Vector3(0.140, 0.27, 0.095), -0.064)
 		part(p, "pill", Vector3(0.18, 0.66, 0.19), Vector3(0.03 * s, -0.3, 0), main)
 		foot(p, Vector3(0.2, 0.16, 0.32), Vector3(0.045 * s, -0.78, -0.05), dark, 3))
 	var t0 := pivot(h, Vector3(0, 0, 0.13))
@@ -854,7 +876,10 @@ func _r_ashveil() -> void:
 
 ## Pyrefang — lean upright fire-wolf (Slash line); flame blades along the jaw, flame mane.
 func _r_pyrefang() -> void:
-	limbs(model, Vector3(0.17, 0.86, 0.04), "legs", func(p: Node3D, _s: float):
+	model.run_duty = 0.27
+	model.run_swing = 0.5
+	limbs(model, Vector3(0.17, 0.86, 0.04), "legs", func(p: Node3D, s: float):
+		knee(p, s, Vector3(0.158, 0.53, -0.075), Vector3(0.172, 0.27, 0.110), -0.064)
 		part(p, "pill", Vector3(0.22, 0.52, 0.26), Vector3(0, -0.22, 0.02), main, Vector3(-12, 0, 0))   # thigh
 		part(p, "pill", Vector3(0.14, 0.44, 0.15), Vector3(0, -0.6, 0.07), main, Vector3(12, 0, 0))     # shin
 		part(p, "ball", Vector3(0.17, 0.16, 0.17), Vector3(0, -0.36, -0.02), dark)                     # knee guard
@@ -903,10 +928,11 @@ func _r_pyrefang() -> void:
 
 ## Magmaul — hulking fire brute (Blunt line); boulder fists, glowing cracks, sunken head.
 func _r_magmaul() -> void:
-	model.run_duty = 0.26   # short legs under a big body: long, heavy bounds, not a patter
-	model.run_swing = 0.9
+	model.run_duty = 0.21   # short legs under a big body: long, heavy bounds, not a patter
+	model.run_swing = 0.7
 	model.heft = 1.8
-	limbs(model, Vector3(0.36, 0.56, 0.06), "legs", func(p: Node3D, _s: float):
+	limbs(model, Vector3(0.36, 0.56, 0.06), "legs", func(p: Node3D, s: float):
+		knee(p, s, Vector3(0.335, 0.42, -0.055), Vector3(0.355, 0.27, 0.045), -0.139)
 		part(p, "pill", Vector3(0.4, 0.52, 0.44), Vector3(0, -0.18, 0), main)
 		foot(p, Vector3(0.44, 0.18, 0.52), Vector3(0, -0.47, -0.08), accent, 3, dark))
 	var h := hips_at(0.62)

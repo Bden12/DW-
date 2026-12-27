@@ -17,8 +17,8 @@ const KEYS := {
 	# A hunter's bound: gathered, then stretched out with the claws leading.
 	"evo_leap": [
 		[0.16, {"sq": -0.28, "lean": 0.5, "arm": 0.9, "off": 0.9, "stance": 0.3, "head": -0.3}, "out"],
-		[0.42, {"sq": 0.2, "lean": 0.55, "arm": -2.7, "off": -2.3, "stance": 0.75, "head": -0.55}, "out"],
-		[1.0, {"sq": 0.12, "lean": 0.75, "arm": -2.4, "off": -2.0, "stance": 0.65, "head": -0.6}, "io"]],
+		[0.42, {"sq": 0.2, "lean": 0.55, "arm": -2.7, "off": -2.3, "stance": 0.75, "tuck": 1.0, "head": -0.55}, "out"],
+		[1.0, {"sq": 0.12, "lean": 0.75, "arm": -2.4, "off": -2.0, "stance": 0.65, "tuck": 1.0, "head": -0.6}, "io"]],
 	# Down on the toes and one hand, held low through the skid, then up, slowly.
 	"evo_land": [
 		[0.04, {"sq": 0.12, "lean": 0.3, "arm": -1.6, "off": -2.2, "stance": 0.3, "head": -0.3}, "out"],

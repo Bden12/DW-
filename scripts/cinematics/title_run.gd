@@ -21,7 +21,9 @@ const LEAP := 21.5625
 const HIT := 22.5          # white
 const END := 23.8
 
-const SPEED := 9.5
+const SPEED := 6.5
+const CUB_SPEED := 5.2         # Cindrel on its short legs, alone on the moor
+const FOOTFALL := 0.234375     # every half beat, where the score's steps are
 const LANE := [0.0, -1.9, 1.9, -3.7, 3.7]     # where the five run
 
 var _cast: Array[Actor] = []
@@ -76,7 +78,7 @@ func _script() -> void:
 	shot(FEN + 1.875, LAB, [[FEN + 1.875, Vector3(1.5, 0.6, -6.0), Vector3(-0.7, 1.8, 1.5), 48.0],
 		[LAB, Vector3(0.9, 0.5, -5.2), Vector3(-0.8, 2.1, 1.5), 52.0]], {"hand": 0.035, "roll": [0.03, -0.02]})
 	# 7. The Aetherworks: a wall, and then no wall.
-	shot(LAB, YARD, [[LAB, Vector3(-4.6, 0.9, -9.0), Vector3(0.0, 1.4, 0.0), 44.0],
+	shot(LAB, YARD, [[LAB, Vector3(-4.6, 0.9, -5.2), Vector3(0.0, 1.4, 0.0), 44.0],
 		[BREAK, Vector3(-3.4, 0.7, -6.8), Vector3(0.0, 1.4, -0.4), 46.0],
 		[YARD, Vector3(-1.8, 0.7, -5.2), Vector3(0.0, 1.4, 0.0), 48.0]], {"hand": 0.03})
 	# 8. Three drones, three shots.
@@ -193,6 +195,9 @@ func _cut(id: String, look: Dictionary, who: Array) -> void:
 	go_to(id, look)
 	_dist = 0.0
 	_place_at = t
+	for i in who:
+		if t >= SALT:
+			in_step(_cast[i], _pace(), FOOTFALL)
 	for i in 5:
 		_cast[i].visible = who.has(i)
 	for a in _hops + _birds:
@@ -204,9 +209,13 @@ func _cut(id: String, look: Dictionary, who: Array) -> void:
 	_star.visible = t < 1.875
 
 
+func _pace() -> float:
+	return CUB_SPEED if t < FEN else SPEED
+
+
 func _tick(dt: float) -> void:
 	var run := ramp(SALT - 0.05, SALT + 0.1)
-	_dist += SPEED * run * dt
+	_dist += _pace() * run * dt
 	var z := -_dist
 	# The yard is the far end of the works: the wall it came through is behind.
 	if t >= YARD and t < SKY:
@@ -222,7 +231,7 @@ func _tick(dt: float) -> void:
 		if t >= LEAP:
 			var u := clampf((t - LEAP - 0.03 * i) / 1.4, 0.0, 1.0)
 			at += Vector3(-x * 0.35 * u, 2.3 * sin(u * PI * 0.55), -2.0 * u)
-		put(a, at, Vector3.FORWARD, SPEED * run)
+		put(a, at, Vector3.FORWARD, _pace() * run)
 	if _cast[0].model.skin and t < SALT:
 		_cast[0].model.skin.hold_blinks()
 		_cast[0].model.skin.lids = 1.0 - smoothstep(WAKE - 0.08, WAKE + 0.14, t)
@@ -241,7 +250,7 @@ func _tick(dt: float) -> void:
 		for i in _hops.size():
 			var side := -1.0 if i % 2 == 0 else 1.0
 			var lag := 0.6 + 1.7 * i - 0.6 * (t - SALT)
-			put(_hops[i], anchor + Vector3(side * (2.0 + 0.55 * i), 0, lag), Vector3.FORWARD, SPEED)
+			put(_hops[i], anchor + Vector3(side * (2.0 + 0.55 * i), 0, lag), Vector3.FORWARD, _pace())
 		for i in _birds.size():
 			var fly := (t - SALT) * 1.6 - 4.0 + 1.1 * i
 			put(_birds[i], anchor + Vector3(-3.6 + 1.7 * i, 2.3 + 0.35 * (i % 3) + 0.2 * sin(t * 3.0 + i), 4.5 - fly * 1.5), Vector3.FORWARD, SPEED + 2.0)

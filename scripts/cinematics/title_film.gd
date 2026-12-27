@@ -56,6 +56,16 @@ func put(a: Actor, at: Vector3, toward: Vector3, speed := 0.0) -> void:
 	a.velocity = f * speed
 
 
+## A runner whose feet land `every` seconds at `speed`: with the footfalls of the score. Call it at a cut: a foot lands right then.
+func in_step(a: Actor, speed: float, every: float) -> void:
+	var m := a.model
+	m.run_swing = maxf(m.run_swing, 0.5) if m.run_duty < 0.2 else m.run_swing
+	var sweep := 2.0 * m.legs[0].position.y * a.scale.y * sin(m.run_swing)
+	m.run_duty = clampf(sweep / (2.0 * speed * every), 0.12, 0.4)
+	m.legs_run_on = true
+	m.in_stride(speed)
+
+
 ## A hop from `a` to `b`, `high` at the top.
 static func arc(a: Vector3, b: Vector3, high: float, u: float) -> Vector3:
 	return a.lerp(b, u) + Vector3(0, 4.0 * high * u * (1.0 - u), 0)

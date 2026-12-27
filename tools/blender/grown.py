@@ -169,7 +169,7 @@ def foot_claws(h, i, ankle, toe, boot, length=0.055):
     for j in (-1, 0, 1):
         q = foot + t * (0.180 - 0.018 * abs(j)) * boot + s * j * 0.056 * boot + (0, 0.040 * boot, 0)
         rows.append((q, q + t * length * boot - (0, 0.026 * boot, 0), 0.017 * boot))
-    claws_on(h, f"toes{i}", "Hips__body", f"Leg{i}", rows)
+    claws_on(h, f"toes{i}", "Hips__body", f"Foot{i}", rows)
 
 
 def fist_claws(h, a, i, size, length=0.045, r=0.012):

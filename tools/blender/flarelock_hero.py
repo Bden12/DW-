@@ -17,17 +17,18 @@ sys.path.insert(0, HERE)
 from cindrel_hero import lids, shape_of  # noqa: E402
 from cindrel_takes import arm, coat, soot, stroke, tail, union  # noqa: E402
 from flarelock_takes import CANNONEER, chest_flame, face, hind_shape, look, singe, vent  # noqa: E402
-from hero_kit import Hero, Part, col, lock, ramp, smooth, unit  # noqa: E402
+from hero_kit import Hero, Part, col, leg_joints, leg_weights, lock, ramp, smooth, unit  # noqa: E402
 from kit import Sculpt, blob, limb  # noqa: E402
 
 HEAD_AT, SIZE = (0.0, 1.50, -0.12), 0.86
 TAIL = [(0, 0.78, 0.13, 0.075), (0, 0.65, 0.32, 0.135), (0, 0.61, 0.54, 0.200), (0, 0.72, 0.71, 0.205), (0, 0.90, 0.77, 0.130), (0, 1.06, 0.75, 0.034), (0, 1.17, 0.69, 0.024)]
+LEG = ((0.125, 0.76, 0.0), (0.200, 0.47, -0.070), (0.215, 0.25, 0.055), (0.220, 0.125, 0.025))     # hip, knee, hock, ankle
 JOINTS = [
     ("Hips", "", (0, 0.80, 0)),
     ("Head", "Hips", (0, 1.35, -0.06)),
     ("Ear0", "Head", (0.165, 1.64, -0.10)), ("Ear1", "Head", (-0.165, 1.64, -0.10)),
     ("Arm0", "Hips", (0.33, 1.24, 0.0)), ("Arm1", "Hips", (-0.33, 1.24, 0.0)),
-    ("Leg0", "", (0.14, 0.76, 0.0)), ("Leg1", "", (-0.14, 0.76, 0.0)),
+    ("Leg0", "", (0.14, 0.76, 0.0)), ("Leg1", "", (-0.14, 0.76, 0.0)), *leg_joints(LEG[1], LEG[2]),
     ("Tail0", "Hips", (0, 0.78, 0.14)), ("Tail1", "Tail0", (0, 0.63, 0.45)),
     ("Tail2", "Tail1", (0, 0.72, 0.71)), ("Tail3", "Tail2", (0, 0.98, 0.77)),
 ]
@@ -75,7 +76,8 @@ def body(h):
         lg = smooth(0.84, 0.64, p[:, 1])
         right = smooth(-0.03, 0.03, p[:, 0])
         hd = smooth(1.26, 1.44, p[:, 1]) * 0.75 * smooth(0.24, 0.16, np.abs(p[:, 0]))
-        return {"Leg0": lg * right, "Leg1": lg * (1 - right), "Head": hd * (1 - lg), "Hips": (1 - lg) * (1 - hd)}
+        w = {"Leg0": lg * right, "Leg1": lg * (1 - right), "Head": hd * (1 - lg), "Hips": (1 - lg) * (1 - hd)}
+        return leg_weights(w, p, *LEG, 0.07, 0.045)
     f.group, f.weights = "Hips__body", weights
     h.add(f)
 

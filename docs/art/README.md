@@ -276,6 +276,15 @@ on these rules; real clips should follow them too.
     body is lowest mid-stance and squashes a little there.
   - **Heavy bodies on short legs** (Magmaul) bound: 26% on the ground, a wider swing and a deeper
     bob (`run_duty`, `run_swing`, `heft`), so they take fewer, longer steps at the same speed.
+- **The player forms run on knees (step 553).** All five have a shin and a foot joint under each leg (`LegIk`,
+  `CreatureModel.knees`), where their `*_hero.py` drew the knee and the hock. `LegIk.stride` says where the ball of
+  the foot goes: down flat, rolling onto the toes, kicked up behind, folded under the hip, reaching out. The knee is
+  solved from that. Enemies keep the straight leg.
+  - The body rises and falls about 13% of a leg length each step, rocks forward as a foot takes the weight, and turns
+    its shoulders against its legs. The face stays forward and the tail swings with the stride.
+  - A held weapon is levelled at the wrist and points up a little (`CARRY`), and its arm swings less
+    (`WEAPON_ARM`). Talons have no wrist, so those arms sweep back.
+  - Look at it at full rate, not on a strip: `tools/run_view.gd` (side, front and game camera; its header says how).
 - **Weight and balance.** Hips sway and roll over the planted foot and twist with the leg, and
   arms counter-swing. Bodies lean into speed, acceleration and turns (banking), and overshoot and
   settle when they start or stop.

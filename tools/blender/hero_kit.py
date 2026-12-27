@@ -45,6 +45,25 @@ def unit(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
 
+def leg_joints(K, C):
+    """The bones below the hip, right then left: the shin from the knee, the foot from the ankle (or a grown fox's hock)."""
+    return [(f"{b}{i}", f"{up}{i}", (q[0] * s, q[1], q[2])) for i, s in enumerate((1, -1)) for b, up, q in (("Shin", "Leg", K), ("Foot", "Shin", C))]
+
+
+def leg_weights(w, p, H, K, C, A, knee, hock):
+    """Shares each leg's weight out along it: thigh, shin, foot. H K C A: hip, knee, hock and ankle of the right leg (the
+    points its shape was drawn through); knee, hock: how far either side of a joint the skin bends."""
+    H, K, C, A = (np.array(q, float) for q in (H, K, C, A))
+    q = np.abs(p * (1, 0, 0)) + p * (0, 1, 1)      # both legs measured on the right one
+    a, b, c = unit(K - H), unit(C - K), unit(A - C)
+    shin = smooth(-knee, knee, (q - K) @ unit(a + b))
+    foot = smooth(-hock, hock, (q - C) @ unit(b + c)) * shin
+    for i in (0, 1):
+        g = w[f"Leg{i}"]
+        w[f"Leg{i}"], w[f"Shin{i}"], w[f"Foot{i}"] = g * (1 - shin), g * (shin - foot), g * foot
+    return w
+
+
 def spline(pts, n):
     """Catmull-Rom through pts (any width of rows), n samples."""
     p = np.asarray(pts, float)
