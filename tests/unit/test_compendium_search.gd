@@ -4,6 +4,7 @@ extends TestCase
 
 
 func _book(p: PlayerProgress = null) -> MenuScreen:
+	PlayerInput.ensure(0)
 	var m := MenuScreen.new()
 	TestCase.tree.root.add_child(m)
 	m.pauses_tree = false
@@ -124,3 +125,17 @@ func _ctx_of(m: MenuScreen) -> Dictionary:
 func test_a_table_row_is_one_line() -> void:
 	var lines := CompendiumSearch.plain_lines("Before.\n\n" + CompendiumBB.table(["A", "B"], [["one", "two\nthree"], ["four", "five"]]) + "After.")
 	eq(lines, ["Before.", "one  ·  two, three", "four  ·  five", "After."], "headers left out, a cell's lines joined")
+
+
+func test_a_closed_book_is_let_go() -> void:
+	var p := Compendium.sample_progress()
+	for k in CompendiumPages.all_kinds():
+		Records.mark_met(p, k)   # enemy pages hold the menu's context in their action
+	var gone: WeakRef = weakref(p)
+	var m := _book(p)
+	_key(m, KEY_F, "f".unicode_at(0))
+	_type(m, "poison")
+	m.close()
+	m.free()
+	p = null
+	check(gone.get_ref() == null, "nothing holds the save after the book closes")

@@ -922,7 +922,7 @@ static func enemy_entries(c: Dictionary) -> Array:
 		out.push_front(enemy_overview(c))
 	if unmet > 0:
 		out.append(_e("? ? ?", "lock", B.p("%d kind%s you have not met yet. Find them in the field and the Spire; each is added here the first time you see it, with its numbers and how to answer it." % [unmet, "" if unmet == 1 else "s"]),
-			"UNKNOWN", {"tag": "× %d" % unmet, "disabled": true}))
+			"UNKNOWN", {"tag": "× %d" % unmet, "disabled": true, "group": "Not met yet"}))
 	return out
 
 

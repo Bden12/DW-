@@ -149,7 +149,7 @@ static func root(menu: MenuScreen, p: PlayerProgress) -> Array:
 	for s in T.SECTIONS:
 		var id: String = s.id
 		var items := section_entries(id, c)
-		c.get_or_add("pages", {})[id] = items   # what the search reads
+		c.get_or_add("pages", {})[id] = items.map(CompendiumSearch.words_of)   # what the search reads
 		var tag := str(items.size())
 		var blurb: String = s.blurb
 		if id == "enemies":

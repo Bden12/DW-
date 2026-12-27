@@ -106,12 +106,18 @@ static func _page_row(c: Dictionary, pg: Dictionary, lines: Array) -> Dictionary
 
 # --- Finding -------------------------------------------------------------------------------------------
 
+## What the search keeps of a page: its words, never its action. An action holds the context, and the context holds these:
+## keeping one would keep the whole book in memory after it closes.
+static func words_of(e: Dictionary) -> Dictionary:
+	return {"text": e.text, "icon": e.icon, "desc": e.desc}
+
+
 ## Every page you can read, with its text cut into plain lines (a table row is one line). Built once for each time the book is opened.
 static func index(c: Dictionary) -> Array:
 	if not c.has("index"):
 		var out: Array = []
 		for s in T.SECTIONS:
-			for e in (c.pages[s.id] if c.has("pages") and c.pages.has(s.id) else Compendium.section_entries(s.id, c)):
+			for e in (c.pages[s.id] if c.has("pages") and c.pages.has(s.id) else Compendium.section_entries(s.id, c).map(words_of)):
 				if e.text != "? ? ?":
 					var lines := plain_lines(e.desc)
 					out.append({"section": s.id, "title": String(e.text), "entry": e, "lines": lines, "low": lines.map(func(l): return String(l).to_lower())})

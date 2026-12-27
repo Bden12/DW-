@@ -63,8 +63,8 @@ func test_pointer_leads_to_the_nearest_thing() -> void:
 
 func test_the_real_pages_have_the_rows_it_looks_for() -> void:
 	var p := Compendium.sample_progress()
-	var ids := Compendium.root(null, p).map(func(e): return e.get("id", "")).filter(func(id): return id != "")
-	eq(ids[0], "start", "New players is first in the Compendium")
+	var ids := Compendium.root(null, p).map(func(e): return e.get("id", "")).filter(func(id): return not id in ["", "search"])   # headings have none
+	eq(ids[0], "start", "New players is the first section, right under the search")
 	check(CompendiumPages.start_entries({}).all(func(e): return e.get("id", "") == "start_page"), "its pages are known")
 
 
