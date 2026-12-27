@@ -50,6 +50,11 @@ static func seconds(form_id: StringName) -> float:
 	return EvolutionHunt.END
 
 
+## The film this one plays (TitleFilmPlayer plays others).
+func _make_stage() -> EvolutionStage:
+	return film_of(_to.id)
+
+
 ## The film of becoming `form_id`.
 static func film_of(form_id: StringName) -> EvolutionStage:
 	match form_id:
@@ -71,7 +76,7 @@ func _ready() -> void:
 	add_child(_view)
 	_fit()
 	get_viewport().size_changed.connect(_fit)
-	stage = film_of(_to.id)
+	stage = _make_stage()
 	stage.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # it moves in _process, between physics steps
 	_view.add_child(stage)
 	stage.setup(_from, _to, _coat)
@@ -136,7 +141,7 @@ func _process(delta: float) -> void:
 			finished.emit()
 			return
 	_hush(smoothstep(0.0, FADE_IN, stage.t) if _left < 0.0 else clampf(_left / FADE_OUT, 0.0, 1.0))
-	_flash.color = Color(1.0, 0.86, 0.62, 0.95 * stage.white * stage.white)
+	_flash.color = Color(stage.flash_color, 0.95 * stage.white * stage.white)
 	_glass.queue_redraw()
 
 

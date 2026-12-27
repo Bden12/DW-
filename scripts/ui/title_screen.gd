@@ -121,6 +121,7 @@ func _load_on() -> void:
 	if _settle >= SETTLE_FRAMES:
 		loading = false
 		_screen.close()
+		ui.films = true
 		# The game's scene loads quietly while the title is up, so Continue and New Game don't wait for it.
 		_game_asked = ResourceLoader.load_threaded_request(GAME_SCENE) == OK
 

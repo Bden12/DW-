@@ -64,11 +64,33 @@ They are practitioners' advice, not studies.
      (`scripts/ui/option_rows.gd`); the in-game menu's **Options** page is built from the same list
      (GDD 16), so a new option shows in both.
    - **Credits**: how it was made.
-   - **Esc / B** on the main menu goes back to the attract screen.
+   - **Esc / B** on the main menu goes back to the attract screen. So does leaving its first page alone for 45 s (step 551).
 4. **Continue / New Game** fade picture and music to black ("Loading...") and load the game, the
    loading screen covering the second or so the camp takes to build (its scene already loaded while
    the title was up). A fresh start erases the save first. **Quit** fades and closes.
 5. In the game, the bag has **Quit to title**: it saves and returns to the menu (no attract).
+
+## Title films (step 551)
+Leave the logo alone for 20 s and the picture goes dark and a short film plays, as old cartridges did before their title. They take
+turns, each ends in white, and the logo comes in again out of it. Everything is played by the game's own models, live.
+
+![Showdown, The Long Run, What Waits Below](../screenshots/s551-title-films.jpg)
+
+| Film | Length | What happens |
+|---|---|---|
+| **Showdown** (`TitleDuel`) | 19 s | A Cindrel and a Warcaller among standing stones, under a huge moon. It is thrown down, its ember takes the blade, they leap. |
+| **The Long Run** (`TitleRun`) | 24 s | A star falls at first light and a Cindrel runs: Saltmere, Gloamfen as Pyrefang, the Aetherworks as Magmaul and Flarelock, the Skyreach Isles as Ashveil, then all five together. |
+| **What Waits Below** (`TitleBelow`) | 24 s | A shard falls through the world past the four regions' masters, and each wakes behind it. A Cindrel picks it up, with all four standing round. |
+
+- **One press ends a film** and does nothing else: the logo is back, and the next press opens the menu. A moving mouse or a stick starts
+  the 20 s again but never stops a film.
+- **Never taken away**: another menu page, the Compendium, or a control being rebound. No film starts while the window is not in front.
+- `TitleUI.wait()` counts and `TitleFilmPlayer` plays (an `EvolutionSequence`: same viewport, bars and volumes, GDD 21 V1). A film is a
+  `TitleFilm`, which is an `EvolutionStage` with places of its own (`place`, `go_to`) and an `anchor` the camera follows, so a body
+  can really run through a place. `TitleUI.films` is off in tests and tools (`TitleScreen` turns it on after loading).
+- Look at one with `tools/sh/title_film.sh <duel|run|below> out.mp4 sheet.png`. After moving a beat, bake its sound again with
+  `python3 tools/audio/title_score.py <film>`; a test checks that both have the same length.
+- To add one: a `TitleFilm` script, its name in `TitleFilmPlayer.FILMS` and `title_film()`, its music in `title_score.py`.
 
 ## Look
 - Palette: deep ink panels, aether aqua for focus and the safe choice, red only for the erase.

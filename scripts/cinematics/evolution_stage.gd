@@ -33,6 +33,7 @@ class Actor:
 var t := 0.0
 var rate := 1.0                    # 1 = life speed; bodies, fire and rocks run at this share of it
 var white := 0.0                   # 0..1 screen flash, read by EvolutionSequence; it drains by itself
+var flash_color := Color(1.0, 0.86, 0.62)
 var length := 14.0
 var name_at := 12.0                # when the new name arrives
 var from_actor: Actor
@@ -44,6 +45,8 @@ var env: Environment
 var key: DirectionalLight3D
 var rim: DirectionalLight3D
 var core: OmniLight3D              # the light a burning body throws on the floor
+var dome: MeshInstance3D           # what the sky is drawn on
+var stone: MeshInstance3D          # what the floor of runes is drawn on
 
 var _rate_to := 1.0
 var _rate_k := 8.0
@@ -64,12 +67,17 @@ func setup(from_form: CreatureFormDef, to_form: CreatureFormDef, coat := Color.W
 	_noise.seed = 7
 	_noise.frequency = 0.9
 	_build_set()
-	from_actor = cast(from_form, coat)
-	to_actor = cast(to_form, coat)
+	_cast_forms(from_form, to_form, coat)
 	_script()
 	_cues.sort_custom(func(a, b): return a[0] < b[0])
 	_tick(0.0)
 	_place_camera(0.0)
+
+
+## The two bodies of an evolution (a TitleFilm brings its own cast).
+func _cast_forms(from_form: CreatureFormDef, to_form: CreatureFormDef, coat: Color) -> void:
+	from_actor = cast(from_form, coat)
+	to_actor = cast(to_form, coat)
 
 
 ## The film itself: shots, cues and whatever they need.
@@ -279,13 +287,13 @@ func _build_set() -> void:
 	ground.shader = load("res://scripts/visuals/shaders/evolve_ground.gdshader")
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(120, 120)
-	_mesh(floor_mesh, ground, Vector3.ZERO)
+	stone = _mesh(floor_mesh, ground, Vector3.ZERO)
 	sky = ShaderMaterial.new()
 	sky.shader = load("res://scripts/visuals/shaders/evolve_sky.gdshader")
-	var dome := SphereMesh.new()
-	dome.radius = 90.0
-	dome.height = 180.0
-	_mesh(dome, sky, Vector3.ZERO)
+	var ball := SphereMesh.new()
+	ball.radius = 90.0
+	ball.height = 180.0
+	dome = _mesh(ball, sky, Vector3.ZERO)
 	key = _sun(Color(1.0, 0.9, 0.78), true)
 	rim = _sun(Color(0.5, 0.65, 1.0), false)
 	core = OmniLight3D.new()
@@ -324,8 +332,12 @@ func _mesh(mesh: Mesh, mat: Material, at: Vector3, parent: Node3D = null) -> Mes
 # --- The cast -----------------------------------------------------------------------------------------
 
 func _stand(form: CreatureFormDef, coat: Color) -> Actor:
+	return _enter(ModelLibrary.build(form.id, form.color, form.element, coat))
+
+
+func _enter(model: CreatureModel) -> Actor:
 	var a := Actor.new()
-	a.model = ModelLibrary.build(form.id, form.color, form.element, coat)
+	a.model = model
 	a.model.mover = a
 	add_child(a)
 	a.add_child(a.model)
@@ -347,7 +359,11 @@ func cast(form: CreatureFormDef, coat: Color) -> Actor:
 
 ## A form as a burning outline: `solid` for a giant in the dark, else a ghost of flame.
 func spirit(form: CreatureFormDef, solid: float, size: float) -> Actor:
-	var a := _stand(form, Color.WHITE)
+	return outline(_stand(form, Color.WHITE), solid, size)
+
+
+## Turns a body into that outline.
+func outline(a: Actor, solid: float, size: float) -> Actor:
 	a.ghost = ShaderMaterial.new()
 	a.ghost.shader = SPIRIT
 	a.ghost.set_shader_parameter(&"solid", solid)

@@ -38,6 +38,12 @@ const LOGO_MENU := Vector2(84, 52)
 const LOGO_MENU_SCALE := 0.56
 const CREDITS := "An original creature action RPG.\n\nWorld, creatures, combat, models, animation, every sound effect and the title theme are made in code: Godot 4.4, Blender scripts, and synthesis (no samples).\n\nThanks for playing."
 
+## Step 551, title films: seconds without a touch before one plays over the logo, before the open menu gives way to the logo, and
+## how much of the first wait is left after that.
+const FILM_AFTER := 20.0
+const MENU_IDLE := 45.0
+const AFTER_MENU := 6.0
+
 enum State { ATTRACT, MENU, LEAVING }
 
 var state := State.ATTRACT
@@ -85,6 +91,12 @@ var _fade: ColorRect
 var _fade_label: Label
 var _t := 0.0
 var _intro: Tween
+## Title films play when nobody touches anything (TitleScreen turns it on once the loading screen is gone; tests and tools leave it off).
+var films := false
+var _film: TitleFilmPlayer
+var _film_fade: Tween        # the fade to black before one
+var _idle := 0.0
+static var _next_film := 0   # they take turns, also across visits to the title screen
 var _font_title: FontVariation
 var _font_menu: FontVariation
 var _font_small: FontVariation
@@ -169,6 +181,14 @@ func begin(skip_attract: bool) -> void:
 		_enter_menu(true)
 		return
 	state = State.ATTRACT
+	_logo_in()
+
+
+## The logo comes in: the screen's first moment, and again as a film ends.
+func _logo_in() -> void:
+	if _intro and _intro.is_valid():
+		_intro.kill()
+	_prompt.modulate.a = 0.0
 	_logo.position = LOGO_ATTRACT
 	_logo.scale = Vector2.ONE * LOGO_ATTRACT_SCALE
 	_title.modulate.a = 0.0
@@ -461,10 +481,11 @@ func _enter_menu(instant: bool = false) -> void:
 	_open_page({"id": "main", "heading": "", "build": _main_page}, d * 0.55)
 
 
-## Back to the attract screen (Esc / B on the main page).
-func _back_to_attract() -> void:
+## Back to the attract screen (Esc / B on the main page, or by itself after a while: then without a sound).
+func _back_to_attract(quiet := false) -> void:
 	state = State.ATTRACT
-	Sfx.ui("ui_back")
+	if not quiet:
+		Sfx.ui("ui_back")
 	_stack.clear()
 	_clear_rows()
 	var tw := create_tween().set_parallel(true)
@@ -998,6 +1019,8 @@ func _set_hints(list: Array) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if films and get_window().has_focus():
+		wait(delta)
 	if _capture != "":
 		_capture_age += delta
 		if _capture_age > 8.0:
@@ -1055,6 +1078,9 @@ func _draw_row(r: Row) -> void:
 # --- Input ------------------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
+	if _touch(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _compendium != null and _compendium.is_open():
 		return   # the Compendium has the keys
 	PlayerInput.note_event(event)
@@ -1097,6 +1123,57 @@ static func _pressed_anything(event: InputEvent) -> bool:
 		return event.pressed and not event.echo
 	if event is InputEventJoypadButton or event is InputEventMouseButton:
 		return event.pressed
+	return false
+
+
+# --- Left alone (step 551, GDD 15 "Title films") --------------------------------------------------------
+
+## Time passes with nobody there: the open menu gives way to the logo, the logo to a film.
+func wait(delta: float) -> void:
+	if _film != null or state == State.LEAVING or (_film_fade and _film_fade.is_valid()):
+		return
+	if _capture != "" or (_compendium != null and _compendium.is_open()) or (state == State.MENU and _stack.size() != 1):
+		_idle = 0.0     # reading or setting something: never taken away
+		return
+	_idle += delta
+	if state == State.MENU and _idle >= MENU_IDLE:
+		_back_to_attract(true)
+		_idle = FILM_AFTER - AFTER_MENU
+	elif state == State.ATTRACT and _idle >= FILM_AFTER:
+		_film_fade = create_tween()
+		_film_fade.tween_property(_fade, "color:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+		_film_fade.tween_callback(play_film)
+
+
+func play_film() -> void:
+	_idle = 0.0
+	_film_fade = null
+	_film = TitleFilmPlayer.new(TitleFilmPlayer.FILMS[_next_film % TitleFilmPlayer.FILMS.size()])
+	_next_film += 1
+	_film.leaving.connect(func():
+		_fade.color.a = 0.0
+		_logo_in())
+	_film.finished.connect(func():
+		_film.queue_free()
+		_film = null
+		_idle = 0.0)
+	add_child(_film)
+
+
+## Someone is there. True when the event ended a film and must do nothing else.
+func _touch(event: InputEvent) -> bool:
+	var pressed := _pressed_anything(event)
+	if _film != null and not _film.closing():
+		if pressed:      # a nudge of the mouse is no reason to stop a film
+			_film.press(event)
+		return true
+	var moved: bool = (event is InputEventMouseMotion and event.relative.length() > 1.0) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4)
+	if pressed or moved:
+		_idle = 0.0
+		if _film_fade and _film_fade.is_valid():
+			_film_fade.kill()
+			_film_fade = null
+			create_tween().tween_property(_fade, "color:a", 0.0, 0.3)
 	return false
 
 

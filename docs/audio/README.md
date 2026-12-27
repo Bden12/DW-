@@ -548,6 +548,10 @@ moving a beat run it again and import. The music is synthesised there (strings, 
 D minor, both end in D major); effects are synthesis plus the game's own baked sounds from `assets/audio/sfx/`, no new recordings.
 Together the two peak below full scale. While a film plays the game's own music, ambience and effects sink away. Not yet judged by ear.
 
+**Title films (step 551).** `tools/audio/title_score.py` does the same for `title_<film>_score.ogg` and `title_<film>_fx.ogg`, with the same
+instruments and beats from `scripts/cinematics/title_<film>.gd`. Synthesis and the game's own sounds only. On Windows leave `soundfile` out of the
+venv (its Ogg writer crashes on files this long): the tool then writes through ffmpeg.
+
 ## Ambience and stingers (step 53, GDD 21 §4 M1 and M3)
 Still no sample files: `AmbienceSynth` renders every loop, one-shot and stinger at 16 kHz mono in
 GDScript (like `TitleTheme`), on a worker thread when an area is first entered. Playback is

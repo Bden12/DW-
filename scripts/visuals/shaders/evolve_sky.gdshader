@@ -17,6 +17,7 @@ uniform vec3 glow_color : source_color = vec3(1.0, 0.4, 0.08);
 uniform vec3 moon_dir = vec3(0.0, 0.35, -1.0);
 uniform float moon = 0.0;
 uniform float moon_size = 0.10;
+uniform vec3 moon_tint : source_color = vec3(1.0);   // the title films' low sun is this moon, gold
 uniform float slide = 0.0;         // turns the ridge past a runner
 
 varying vec3 dir;
@@ -46,10 +47,10 @@ void fragment() {
 		vec3 side = normalize(cross(md, vec3(0.0, 1.0, 0.0)));
 		vec2 mp = vec2(dot(d, side), dot(d, cross(side, md))) / moon_size;
 		float seas = smoothstep(0.35, 0.75, fbm(mp * 1.6 + 5.0));
-		col = mix(col, vec3(0.92, 0.95, 1.0) * mix(1.02, 0.55, seas), disc * moon);
-		col += vec3(0.45, 0.58, 0.85) * (exp(-m * 5.0) * 0.45 + exp(-max(m - moon_size, 0.0) * 22.0) * 0.5) * moon * (1.0 - disc);
+		col = mix(col, vec3(0.92, 0.95, 1.0) * moon_tint * mix(1.02, 0.55, seas), disc * moon);
+		col += vec3(0.45, 0.58, 0.85) * moon_tint * (exp(-m * 5.0) * 0.45 + exp(-max(m - moon_size, 0.0) * 22.0) * 0.5) * moon * (1.0 - disc);
 	}
-	col = mix(col, cloud * (0.6 + 0.8 * c2) + vec3(0.35, 0.42, 0.55) * exp(-m * 4.0) * moon * 0.6, banks * 0.75 * smoothstep(-0.02, 0.2, y));
+	col = mix(col, cloud * (0.6 + 0.8 * c2) + vec3(0.35, 0.42, 0.55) * moon_tint * exp(-m * 4.0) * moon * 0.6, banks * 0.75 * smoothstep(-0.02, 0.2, y));
 	col += glow_color * exp(-max(y, 0.0) * 7.0) * glow_at_horizon * (0.7 + 0.6 * c);
 	// The ridge: jagged, near black, with the light just catching its edge.
 	float h = ridge * (0.25 + 0.75 * abs(fract(a * 1.1 + 0.3 * fbm(vec2(a * 3.0, 1.0))) * 2.0 - 1.0)) + ridge * 0.5 * fbm(vec2(a * 9.0, 3.0));
