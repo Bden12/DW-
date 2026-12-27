@@ -33,10 +33,11 @@ func test_the_chapter_from_first_word_to_the_mine() -> void:
 	eq(QuestLog.hear(p, QuestLog.beat(p, "keeper").flag), QuestLog.TOLD_SHARDS)
 	eq(QuestLog.hear(p, QuestLog.TOLD), 0, "paid once")
 	eq(p.shards_banked, had + QuestLog.TOLD_SHARDS)
-	eq(_now(p), &"deep")
+	eq(_now(p), QuestLog.WREN, "Gloamfen leads at once: the mine is an errand (step 550)")
+	check(not QuestLog.is_over(p, 0), "which stays in the log")
 	p.deep_open = true
 	check(QuestLog.is_over(p, 0), "the chapter is over")
-	eq(_now(p), QuestLog.WREN, "and Gloamfen's begins (step 476)")
+	eq(_now(p), QuestLog.WREN)
 
 
 func test_walking_past_people_never_holds_the_story_up() -> void:
@@ -76,7 +77,7 @@ func test_saves_old_and_new() -> void:
 	var d := SaveService.to_dict(p)
 	d.erase("quests_aware")
 	var old := SaveService.from_dict(d)
-	eq(_now(old), &"deep", "an old save past the Spire is only sent to the mine")
+	eq(_now(old), QuestLog.WREN, "an old save past the Spire is sent on to Gloamfen")
 	eq(old.shards_banked, p.shards_banked, "nothing paid")
 
 

@@ -45,6 +45,9 @@ var listed := true
 ## from the start), and the reason the portal shows while it is shut.
 var unlock_after: StringName = &""
 var unlock_text := ""
+## The first-visit flag (quests_done) and the colour the camp's portal takes until it is set. Empty: the portal stays blue.
+var seen_flag: StringName = &""
+var new_glow := Color.WHITE
 ## A region with several dungeons (region 4, R4-01): its sanctums and the citadel. Empty for regions 1-3, whose
 ## one dungeon is `dungeon_script` above. For such a region the single-dungeon fields (`records_id`,
 ## `dungeon_band`, `dungeon_name`) name the last one, the end of the region (the citadel).
@@ -119,6 +122,13 @@ func is_open(p: PlayerProgress) -> bool:
 	return unlock_after == &"" or (p != null and p.dungeon_records.has(unlock_after))
 
 
+## Open, and you have not been there yet (step 550): the camp's portal glows in `new_glow` and its row says NEW. Only a region
+## with a `seen_flag` asks for it; a save from before the flag that has begun the region's story has been.
+func is_new(p: PlayerProgress) -> bool:
+	return seen_flag != &"" and p != null and is_open(p) and not p.quests_done.has(seen_flag) \
+		and not QuestLog.begun(p, unlock_after)
+
+
 ## What the Realm Portal lists (the dictionary TestArena.REGIONS always held).
 func portal_entry() -> Dictionary:
 	return {"id": id, "name": name, "gate_stone": gate_stone, "gate_name": gate_name, "desc": desc,
@@ -188,6 +198,8 @@ static func gloamfen() -> RegionDef:
 	d.look = GloamfenField.LOOK
 	d.unlock_after = DrownedSpire.ID
 	d.unlock_text = "Defeat the Spire Leviathan to open the way."
+	d.seen_flag = GloamfenField.SEEN
+	d.new_glow = Color(0.5, 0.86, 0.34)   # its glowcaps, and the light at the foot of the dead tree
 	d.listed = true
 	return d
 

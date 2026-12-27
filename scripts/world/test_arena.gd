@@ -469,6 +469,9 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 	region = id
 	zone = "field"
 	progress.quests_done[Goals.FIRST_PORTAL] = true
+	var seen := RegionDef.by_id(id).seen_flag
+	if seen != &"":   # step 550: the camp's portal stops calling
+		progress.quests_done[seen] = true
 	build_dungeon()
 	var info := region_info(id)
 	if at == &"gate":
@@ -1648,7 +1651,16 @@ func _on_portal_used(p: PlayerController) -> void:
 		_leave_place(_bank_deep(1.0))
 		return
 	_finish_dungeon()
-	go_to_hub.call_deferred(p)
+	if _shows_glimpse():
+		GloamfenGlimpse.play(self, go_to_hub.bind(p))
+	else:
+		go_to_hub.call_deferred(p)
+
+
+## Step 550: the first way home from the Spire shows Gloamfen (real play only; a Challenge Run's clock waits for nothing).
+func _shows_glimpse() -> bool:
+	return DisplayServer.get_name() != "headless" and progress.challenge == null and dungeon.dungeon_id == DrownedSpire.ID \
+		and last_result.first_clear
 
 
 ## Writes the clear of the dungeon in play: records, the Distorted or Overload result, what it opens, and the banner.

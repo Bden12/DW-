@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_m
 #include "res://scripts/visuals/shaders/common.gdshaderinc"
 
 uniform vec3 tint : source_color = vec3(0.35, 0.68, 1.0);
+uniform vec3 heart : source_color = vec3(0.65, 0.88, 1.0);   // the bright middle (step 550: a newly open region recolours both)
 uniform float energy = 1.0;
 
 float arms(vec2 p, float t, float seed) {
@@ -31,7 +32,7 @@ void fragment() {
 	vec3 c = tint * vec3(0.1, 0.2, 0.36);
 	c += tint * a3 * 0.32 + tint * a2 * 0.5 + mix(tint, vec3(0.8, 0.95, 1.0), 0.5) * a1 * 0.6;
 	// The far side: a soft bright heart.
-	c += vec3(0.65, 0.88, 1.0) * exp(-dot(p - slide * 0.25, p - slide * 0.25) * 9.0) * 0.8;
+	c += heart * exp(-dot(p - slide * 0.25, p - slide * 0.25) * 9.0) * 0.8;
 	// Sparks falling inward.
 	float ang = atan(p.y, p.x) / 6.2831853 * 40.0;
 	float lane = floor(ang);

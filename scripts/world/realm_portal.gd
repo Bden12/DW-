@@ -6,12 +6,21 @@ extends Interactable
 ## you reach them on foot from their region's field. Press interact to use it (stepping on it
 ## does nothing, so arriving beside it never bounces you back). The scene does the travelling.
 
+const SHEET_BLUE := Color(0.35, 0.68, 1.0)    # portal_sheet.gdshader's own colours
+const SHEET_HEART := Color(0.65, 0.88, 1.0)
+
 ## True for a field's portal (takes you back to camp); false for the camp's (choose a region).
 var home := false
 var title := "Realm Portal"
 ## The camp's portal is built in alloy with glowing conduits (art README 6, Camp); a field's is
 ## weathered stone, to sit in the land.
 var tech := false
+## Step 550: a region that has opened and you have not been to (null: none). The camp's portal takes its colour and says its name.
+var calling: RegionDef
+
+var _sheet: ShaderMaterial
+var _lights: Array[OmniLight3D] = []
+var _blues: Array[Color] = []
 
 
 func _ready() -> void:
@@ -104,6 +113,7 @@ func _build_centrepiece() -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://scripts/visuals/shaders/portal_sheet.gdshader")
 	sheet.material_override = sm
+	_sheet = sm
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sheet)
 	var light := OmniLight3D.new()
@@ -112,6 +122,7 @@ func _build_centrepiece() -> void:
 	light.omni_range = 9.0
 	light.position = Vector3(0, 2.25 * K, 1.2)
 	add_child(light)
+	_lights.append(light)
 	for sx in [-1.0, 1.0]:
 		var pl := OmniLight3D.new()
 		pl.light_color = Color(0.4, 0.75, 1.0)
@@ -119,11 +130,26 @@ func _build_centrepiece() -> void:
 		pl.omni_range = 3.0
 		pl.position = Vector3(sx * 3.0, 3.9, 0.6) * K
 		add_child(pl)
+		_lights.append(pl)
 	var board := HoloSign.make(title, "map", UiStyle.AQUA, 3.4, false)
 	board.height = 0.9
 	board.position = Vector3(0, 5.25 * K, 0)
 	board.rotation.x = HoloSign.LEAN
 	add_child(board)
+	for l in _lights:
+		_blues.append(l.light_color)
+	call_to(calling)
+
+
+## The region that calls (null: none, and the portal is its own blue again).
+func call_to(r: RegionDef) -> void:
+	calling = r
+	if _sheet == null:
+		return
+	_sheet.set_shader_parameter("tint", r.new_glow if r else SHEET_BLUE)
+	_sheet.set_shader_parameter("heart", r.new_glow.lightened(0.45) if r else SHEET_HEART)
+	for i in _lights.size():
+		_lights[i].light_color = r.new_glow if r else _blues[i]
 
 
 func _strip(pos: Vector3, size: Vector3, mat: Material) -> void:
@@ -138,6 +164,8 @@ func _strip(pos: Vector3, size: Vector3, mat: Material) -> void:
 
 
 func prompt() -> String:
+	if calling:
+		return "choose where to travel (%s is open)" % calling.name
 	return "travel back to the Frontier Camp" if home else "choose where to travel"
 
 

@@ -170,7 +170,8 @@ static func _chapter_rows(p: PlayerProgress, c: int) -> Array:
 	for i in QuestLog.CHAPTERS[c].steps.size():
 		var s: Array = QuestLog.CHAPTERS[c].steps[i]
 		if s == now:
-			rows.push_front({"text": s[1], "icon": "map", "tag": "NOW", "tag_color": UiStyle.AQUA, "desc": s[2]})
+			rows.push_front({"text": s[1], "icon": "map", "tag": "ANY TIME" if s[0] in QuestLog.ERRANDS and QuestLog.chapter(p) != c else "NOW",   # step 550
+				"tag_color": UiStyle.AQUA, "desc": s[2]})
 		elif QuestLog.is_past(p, i, c):
 			rows.append({"text": s[1], "icon": "book", "tag": "DONE", "tag_color": UiStyle.DIM, "desc": s[3]})
 		else:
@@ -3155,7 +3156,8 @@ static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node)
 			out.append({"text": r.name, "tag": "LOCKED", "icon": "lock", "disabled": true,
 				"desc": r.desc + "\nTo unlock: " + String(r.get("unlock_text", ""))})
 			continue
-		out.append({"text": r.name, "desc": r.desc + " You arrive by the portal home at the valley's south end.",
+		out.append({"text": r.name, "tag": "NEW" if RegionDef.by_id(id).is_new(player.progress if player else null) else "", "tag_color": UiStyle.GOLD,
+			"desc": r.desc + " You arrive by the portal home at the valley's south end.",
 			"action": func():
 				menu.close()
 				ScreenTransition.run(scene, player, r.name, func(): scene.travel_to_region(player, id, &"portal"))})
