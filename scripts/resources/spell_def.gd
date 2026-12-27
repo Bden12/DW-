@@ -44,6 +44,8 @@ const MP_ONLY := [Shape.HEAL, Shape.MEND_ZONE, Shape.WARD]
 @export var duration: float = 0.0
 ## Each hit adds a stack of `status` instead of only renewing it.
 @export var stacks: bool = false
+## How long a hit's `status` lasts (-1 = its usual time, Tuning.STATUSES).
+@export var status_secs: float = -1.0
 ## A BURST that drags what it hits this many metres toward its centre, at most (bosses never move).
 @export var pull: float = 0.0
 ## Where it comes from, for the item page and picker ("" = the form's own).
