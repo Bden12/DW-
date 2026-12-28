@@ -184,6 +184,7 @@ Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit te
 ## Built (step 565: combo impact, Shatter as the pilot; docs/PLAN-revision-1.md V1)
 
 Owner: the combos are great but don't pay off; each needs its own moment. Shatter first; the other five wait for the owner's verdict (step 569).
+**Verdict (28 Dec 2026):** sound and look both better than the old ones; go ahead with the other combos.
 
 - **`ImpactFeel`** (`scripts/visuals/impact_feel.gd`), the layer every combo uses: `strike()` on the contact frame (a hit pause on
   `PlayerController._hitstop`'s `time_scale` route with `HITSTOP_SCALE`, a camera kick through `camera_rig` so the Screen shake option
