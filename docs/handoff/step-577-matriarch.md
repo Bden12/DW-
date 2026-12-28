@@ -9,6 +9,8 @@ Model/effort suggested: big, because the boss's rules, pace and balance are stil
 - Pace before, `pace secs=240`, seconds per threat / dead air / longest: Normal 4.4 / 53% / 9.4 s, 3.2 / 35% / 8.6, 2.4 / 28% / 7.8 (phases 1-3);
   Hard 4.1 / 49% / 8.6, 3.0 / 34% / 8.1, 2.3 / 27% / 7.5.
 ## Not done / rough
+- Warm-cache frames before: NOT measured (that run loaded half-edited scripts, 124 script errors, and was stopped). Take them from a checkout of a92dff6e plus
+  `tools/matriarch_lab.gd`. The cold numbers above are one clean run, not repeated.
 - `gloom_pool.gd`, `ember_bloom.gd`, `gloom.gdshader`: written, never run or looked at. NOTHING in `gloam_matriarch.gd` uses them yet.
 - Hooks: `ShotBreak.in_radius` and `first_on_path` call `GloomPool.blast` / `shot`; `FinisherFx.flames` split out of `ground_fire`. Unit tests not run.
 - Freeze fixes, pace, phase uses, tests, bot, renders, GDD 18, Compendium: not started.
