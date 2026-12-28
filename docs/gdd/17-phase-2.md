@@ -812,6 +812,45 @@ a fresh press timed to the hit parries it, and stepping out dodges it. One per `
 events lack a colour pack gets one swapped in with chance `COLOUR_PACK_BOOST` (0.5).
 Tests: `tests/unit/test_step69.gd`.
 
+### Attack timing (step 562)
+**Before** (`tools/parry_audit.gd`, `secs=40 seeds=2`: every recipe, twice a mode, on a player who holds their ground, every second
+fight with the guard up; measured on `main` at eaf313dc with the old beat on the game's clock). *In the bad gap*: neighbouring contacts
+by two different enemies more than 0.12 s apart but less than the mode's gap (0.85, 0.80, 0.75, 0.70 s): no fresh parry can answer both.
+*Most over you*: attacks whose red shapes covered the player at once (the special budget is 2). *Damage/s*: raw damage aimed, as a share
+of max HP, before guard, parry or dodge.
+
+| Region | Mode | Contacts/s | In the bad gap | Together | Most over you | Damage/s |
+|---|---|---|---|---|---|---|
+| Saltmere | Normal | 1.88 | 57.8% | 28.8% | 6 | 8.1% |
+| Saltmere | Hard | 2.49 | 57.3% | 32.4% | 6 | 16.4% |
+| Saltmere | Very Hard | 2.88 | 54.4% | 35.5% | 6 | 25.8% |
+| Saltmere | Nightmare | 3.05 | 55.2% | 35.8% | 7 | 34.1% |
+| Gloamfen | Normal | 1.49 | 59.4% | 24.5% | 7 | 6.2% |
+| Gloamfen | Hard | 2.20 | 57.1% | 31.0% | 7 | 14.6% |
+| Gloamfen | Very Hard | 2.41 | 56.0% | 31.5% | 8 | 22.2% |
+| Gloamfen | Nightmare | 2.69 | 55.1% | 34.0% | 8 | 30.9% |
+| Aetherworks | Normal | 1.39 | 57.5% | 22.4% | 5 | 4.5% |
+| Aetherworks | Hard | 2.27 | 57.9% | 30.4% | 6 | 11.9% |
+| Aetherworks | Very Hard | 2.62 | 56.3% | 33.1% | 8 | 19.2% |
+| Aetherworks | Nightmare | 2.77 | 54.9% | 34.6% | 9 | 25.8% |
+| Skyreach | Normal | 1.14 | 52.1% | 15.5% | 4 | 4.6% |
+| Skyreach | Hard | 1.62 | 44.4% | 29.4% | 6 | 9.2% |
+| Skyreach | Very Hard | 1.64 | 41.3% | 31.3% | 6 | 12.2% |
+| Skyreach | Nightmare | 1.68 | 40.2% | 32.7% | 6 | 15.8% |
+| **All** | Normal | 1.49 | 57.3% | 24.0% | 7 | 5.9% |
+| **All** | Hard | 2.18 | 55.4% | 31.0% | 7 | 13.3% |
+| **All** | Very Hard | 2.43 | 53.5% | 33.2% | 8 | 20.3% |
+| **All** | Nightmare | 2.60 | 53.1% | 34.6% | 9 | 27.4% |
+
+The same on a player running a slow ring (`move=1 seeds=1`):
+
+| Region | Mode | Contacts/s | In the bad gap | Together | Most over you | Damage/s |
+|---|---|---|---|---|---|---|
+| **All** | Normal | 0.30 | 32.9% | 10.3% | 5 | 1.3% |
+| **All** | Hard | 0.36 | 36.4% | 8.7% | 6 | 2.4% |
+| **All** | Very Hard | 0.47 | 35.5% | 16.7% | 8 | 4.0% |
+| **All** | Nightmare | 0.45 | 34.7% | 14.9% | 6 | 4.6% |
+
 ## Build order
 Each step is sized to one session and ends with the `verify-and-ship` skill. Steps continue the
 phase 1 numbering.
