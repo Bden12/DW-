@@ -69,7 +69,7 @@ func test_every_mode_has_an_entry() -> void:
 	var titles := _titles(CompendiumPages.modifier_entries(Compendium.context(_progress())))
 	for m in Enums.Mode.values():
 		check(Enums.MODE_NAMES[m] in titles, "mode entry " + Enums.MODE_NAMES[m])
-	for needle in ["Rare, Elite and Super Elite", "Prime gear", "Item rarity and grades", "Affinity chance", "Elite traits"]:
+	for needle in ["Rare, Elite and Super Elite", "Affinity chance", "Elite traits"]:
 		check(needle in titles, "modifier topic " + needle)
 
 
@@ -119,7 +119,7 @@ func test_table_cells_have_no_side_padding() -> void:
 	eq(pad.size(), 4, "padding is left, top, right, bottom")
 	eq(int(pad[0]), 0, "no left padding")
 	eq(int(pad[2]), 0, "no right padding")
-	var t := CompendiumBB.table(["A", "B"], [["x", "y"]])
+	var t := CompendiumBB.fit(CompendiumBB.table(["A", "B"], [["x", "y"]]))
 	check(t.contains("x" + CompendiumBB.GAP + "[/cell]") or t.contains("x[/b]" + CompendiumBB.GAP + "[/cell]"), "columns are spaced by the measured gap")
 	check(not t.contains("y" + CompendiumBB.GAP), "no gap after the last column")
 
@@ -131,7 +131,7 @@ func test_every_table_has_a_header_row() -> void:
 	for k in FloorHazard.Kind.values():
 		Records.mark_hazard(p, int(k))
 	var c := Compendium.context(p)
-	var head := "[cell %s][color=#%s]" % [CompendiumBB.PAD, UiStyle.hex(UiStyle.FAINT)]
+	var head := "[cell %s expand=1][color=#%s]" % [CompendiumBB.HEAD_CELL, UiStyle.hex(UiStyle.FAINT)]
 	for s in CompendiumText.SECTIONS:
 		for e in Compendium.section_entries(s.id, c):
 			if e.text == "Controls":
@@ -143,10 +143,52 @@ func test_every_table_has_a_header_row() -> void:
 
 func test_section_list_matches_the_sections() -> void:
 	var ids: Array = CompendiumText.SECTIONS.map(func(s): return s.id)
-	for id in ["start", "guide", "stats", "damage", "elements", "status", "modifiers", "weapons", "gear", "endgame", "builds", "enemies", "hazards", "more"]:
-		check(id in ids, "section " + id)
-	eq(ids.size(), 14, "fourteen sections")
+	eq(ids.size(), 18, "eighteen sections")
 	eq(ids[0], "start", "New players comes first")
+	var groups: Array = []
+	for s in CompendiumText.SECTIONS:
+		var g: String = s.get("group", "")
+		if groups.is_empty() or groups[-1] != g:
+			check(not g in groups, "the sections under '%s' stand together" % g)
+			groups.append(g)
+
+
+## Step 554: a page stands in one place, and a group's pages stand together under their heading.
+func test_every_page_has_one_place() -> void:
+	var p := _progress()
+	for k in CompendiumPages.all_kinds():
+		Records.mark_met(p, k)
+	var c := Compendium.context(p)
+	var seen := {}
+	for s in CompendiumText.SECTIONS:
+		var groups: Array = []
+		for e in Compendium.section_entries(s.id, c):
+			var t := String(e.text)
+			if t != "At a glance" and t != "? ? ?" and t != "Overload":   # Overload is a reaction and a ladder
+				check(not seen.has(t), "%s is in %s and %s" % [t, seen.get(t, ""), s.id])
+			seen[t] = s.id
+			var g: String = e.get("group", "")
+			if groups.is_empty() or groups[-1] != g:
+				check(g == "" or not g in groups, "%s: the pages under '%s' stand together" % [s.id, g])
+				groups.append(g)
+	for id in CompendiumText.MORE_IDS:
+		check(seen.has(CompendiumText.MORE_TITLES[id][0]), id + " has a place")
+
+
+## Step 554: long tables say their headers again, every second row is shaded, and the columns are sized to their text.
+func test_tables_are_easy_to_follow() -> void:
+	var rows: Array = range(30).map(func(i): return ["Name %d" % i, "A long line of text that says what the thing on this row does, at some length, to fill the card.", "0.5 s"])
+	var t := CompendiumBB.table(["Name", "What it does", "Cast"], rows)
+	eq(t.count("WHAT IT DOES"), 3, "the header three times in thirty rows")
+	eq(CompendiumBB.table(["Name", "What it does", "Cast"], rows.slice(0, 13)).count("WHAT IT DOES"), 1, "not for one last row")
+	eq(t.count("bg=#%s" % CompendiumBB.BAND.to_html()), 15 * 3, "every second row is shaded")
+	var fitted := CompendiumBB.fit(t)
+	var shares: Array = []
+	for i in 3:
+		shares.append(int(fitted.split("expand=")[i + 1].get_slice("]", 0).get_slice(" ", 0)))
+	check(shares[1] > shares[0] * 3 and shares[1] > shares[2] * 3, "the description gets the room (%s)" % str(shares))
+	check(absi(shares[0] + shares[1] + shares[2] - int(CompendiumBB.PAGE_PX)) <= 3, "and the shares fill the card")
+	eq(CompendiumBB.fit("no table"), "no table", "plain text is left alone")
 
 
 func test_enemy_numbers_match_the_real_enemy() -> void:
@@ -258,10 +300,15 @@ func test_met_lists_are_saved() -> void:
 
 func test_relics_are_listed_from_the_data() -> void:
 	var c := Compendium.context(_progress())
-	var gear: Array = Compendium.section_entries("gear", c)
-	var relics: Dictionary = gear.filter(func(e): return e.text == "Relics")[0]
+	var book := {}
+	for e in Compendium.section_entries("gear", c):
+		book[e.text] = String(e.desc)
 	for r in SliceContent.relics():
-		check(relics.desc.contains(r.display_name), "relic " + r.display_name)
+		var page: String = "Boss uniques" if r.boss != &"" else ("Relics for any weapon" if r.slot == 2 else "Relics for one weapon type")
+		if r.boss == &"":
+			check(book[page].contains(r.display_name), "relic " + r.display_name)
+		else:
+			check(book[page].contains(r.description) and not str(book).contains(r.display_name + "[/b]"), "%s stays unnamed until it drops" % r.display_name)
 
 
 ## Step 176: the item systems (affixes, glass, spells from gear, Forge reroll, Blightwell corruption, targeted
@@ -276,37 +323,35 @@ func test_item_systems_have_pages() -> void:
 	var glass := _entry("gear", "Glass gear")
 	for id in Tuning.GLASS_PERKS:
 		check(String(glass.desc).contains(GlassPerks.display_name(id)), "glass perk " + String(id))
-	var spells := _entry("gear", "Spells from gear")
+	var spells := _entry("spells", "Spells from gear")
 	for id in SliceContent.UTILITY_SPELLS:
 		check(String(spells.desc).contains(SliceContent.spell(id).display_name), "granted spell " + String(id))
 	for fam in SpellGrants.POOLS:
 		check(String(spells.desc).contains(fam), "spell pool " + fam)
-	var forge := _entry("gear", "The Forge: reroll and masterwork")
+	var forge := _entry("craft", "Forge: reroll and masterwork")
 	check(String(forge.desc).contains(str(Tuning.REROLL_GOLD[0])), "forge prices from Tuning")
-	check(String(_entry("gear", "The Blightwell: corruption").desc).contains(str(Tuning.CORRUPT_GOLD[0])), "corruption prices from Tuning")
-	check(String(_entry("gear", "Targeted chests and the Curio Trader").desc).contains(str(Tuning.CURIO_STOCK)), "curio stock")
+	check(String(_entry("craft", "Blightwell: corruption").desc).contains(str(Tuning.CORRUPT_GOLD[0])), "corruption prices from Tuning")
+	check(String(_entry("craft", "Chests and the Curio Trader").desc).contains(str(Tuning.CURIO_STOCK)), "curio stock")
 	check(String(_entry("gear", "Affixes").desc).contains("Stat share"), "affix kinds")
-	var chips := String(_entry("gear", "Chips").desc)
+	var chips := String(_entry("gear", "Sockets, fusion and upgrades").desc)
 	for r in Tuning.CHIP_RECIPES:
 		if not String(r[2]).ends_with("*"):
 			check(chips.contains(Tuning.TRIGGER_CHIPS[r[2]].name), "fusion " + String(r[2]))
 
 
 func test_build_systems_have_pages() -> void:
-	var dist := String(_entry("endgame", "Distorted dungeons").desc)
+	var dist := String(_entry("endgame", "Distortion modifiers").desc)
 	for id in Distortion.MODS:
 		check(dist.contains(Distortion.MODS[id].name), "modifier " + String(id))
 	for id in Distortion.CURSES:
 		check(dist.contains(Distortion.CURSES[id].name), "curse " + String(id))
-	var el := String(_entry("builds", "Element trees and Aether Cores").desc)
 	for e in ElementTrees.ORDER:
 		var t := ElementTrees.tree(e)
-		check(el.to_lower().contains(t.display_name.to_lower()), "element tree " + t.display_name)
-		check(el.contains(t.nodes[&"key"].name), "keystone of " + t.display_name)
-	var pas := String(_entry("builds", "Passive trees").desc)
-	for f in [&"cindrel", &"pyrefang", &"magmaul"]:
-		check(pas.to_lower().contains(PassiveTrees.for_form(f).display_name.to_lower()), "passive tree " + String(f))
-	var asc := String(_entry("builds", "Ascendancy").desc)
+		check(String(_entry("builds", t.display_name).desc).contains(t.nodes[&"key"].name), "keystone of " + t.display_name)
+	for f in SliceContent.FORM_IDS:
+		var t := PassiveTrees.for_form(f)
+		check(String(_entry("builds", "%s's tree" % SliceContent.form(f).display_name).desc).to_lower().contains(t.display_name.to_lower()), "passive tree " + String(f))
+	var asc := String(_entry("builds", "Ascendancy and feats").desc)
 	for ft in Ascendancy.FEATS:
 		check(asc.contains(ft.title), "feat " + String(ft.id))
 	var tr := String(_entry("builds", "Form traits").desc)
@@ -325,24 +370,31 @@ func test_play_guide_pages() -> void:
 			check(forms.contains(r.describe()), "requirement " + r.describe())
 	check(String(_entry("builds", "How to build your character").desc).contains("Prime effects"), "build guide layers")
 	var c := Compendium.context(_progress())
+	var perks := ""
+	for e in CompendiumPages.weapon_perk_entries(c):
+		perks += String(e.desc)
+	for f in WeaponPerks.families():
+		for id in WeaponPerks.mastery(f) + WeaponPerks.pool(f):
+			check(perks.contains(WeaponPerks.display_name(id)), "%s perk %s is on its type's page" % [f, id])
 	for e in Compendium.section_entries("weapons", c):
 		var f := String(e.text)
 		for id in WeaponPerks.mastery(f) + WeaponPerks.pool(f):
 			check(String(e.desc).contains(WeaponPerks.display_name(id)), "%s perk %s" % [f, id])
-	var world := String(_entry("more", "Regions, fields and dungeons").desc)
+	var world := String(_entry("world", "Regions and dungeons").desc)
 	for d in RegionDef.all():
 		if d.listed:
 			check(world.contains(d.name), "region " + d.name)
+	var inside := String(_entry("world", "What a dungeon holds").desc)
 	for word in ["Valves", "Bloom plates", "Rot bulbs", "Jump courses", "Dungeon events"]:
-		check(world.contains(word), "dungeon thing " + word)
-	check(String(_entry("more", "The gate siege").desc).contains("Blight Siege"), "region 2 siege")
+		check(inside.contains(word), "dungeon thing " + word)
+	check(String(_entry("world", "The gate siege").desc).contains("Blight Siege"), "region 2 siege")
 	for id in SiegeOffers.ORDER:   # step 471
-		check(String(_entry("more", "The gate siege").desc).contains(SiegeOffers.deal_name(id)), "%s is listed" % id)
-	var ledger := String(_entry("more", "The Ledger of goals").desc)
+		check(String(_entry("world", "The gate siege").desc).contains(SiegeOffers.deal_name(id)), "%s is listed" % id)
+	var ledger := String(_entry("world", "The Ledger of goals").desc)
 	for g in Goals.all():
 		if Goals.is_visible(_progress(), g):
 			check(ledger.contains(g.title), "goal " + g.title)
-	check(String(_entry("more", "The Frontier Camp").desc).contains("Curio Trader"), "camp stations")
+	check(String(_entry("world", "The Frontier Camp").desc).contains("Curio Trader"), "camp stations")
 
 
 func test_no_dev_step_numbers_in_player_text() -> void:
@@ -362,7 +414,7 @@ func test_title_and_menu_wiring() -> void:
 	Compendium.open_alone(m, _progress())
 	check(m.is_open(), "opens on its own")
 	check(not m._hero_col.visible, "no hero column on the wide pages")
-	check(m._list.get_child_count() == 14, "fourteen sections")
+	eq(m._entries.filter(func(e): return not e.get("header", false)).size(), CompendiumText.SECTIONS.size() + 1, "the search, then every section")
 	m.close()
 	check(not m.is_open(), "closes")
 	m.free()

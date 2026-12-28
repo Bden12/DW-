@@ -178,12 +178,16 @@ func _subtitle_width() -> float:
 	return 820.0 - UiStyle.grown(400.0)
 
 
+## How much a wide page's list widens at twice the text size (CompendiumBB sizes its tables to what is left).
+const WIDE_GROWS := 400.0
+
+
 ## The row list widens with the text, so names are not cut off beside their badges.
 func _list_width() -> void:
 	if _compact:
 		return
 	var wide: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
-	_scroll.custom_minimum_size.x = 400.0 if wide else 500.0 + UiStyle.grown(270.0)
+	_scroll.custom_minimum_size.x = 400.0 + UiStyle.grown(WIDE_GROWS) if wide else 500.0 + UiStyle.grown(270.0)
 
 
 ## The air and the two lamps a creature is shown in (the hero column, the bestiary's viewer). `lamps` is what the lamps hang from.
@@ -356,17 +360,36 @@ func open(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 	push(title, build, subtitle, wide, view)
 
 
-## `wide` pages (the Compendium) hide the character column and give the detail card the room.
-func push(title: String, build: Callable, subtitle: String = "", wide: bool = false, view: Callable = Callable()) -> void:
+## `wide` pages (the Compendium) hide the character column and give the detail card the room. `extra` (step 554):
+## "typing" is handed every key press first and says whether it used it (a search box); "find" runs on F or the pad's Y.
+func push(title: String, build: Callable, subtitle: String = "", wide: bool = false, view: Callable = Callable(), extra: Dictionary = {}) -> void:
 	if not _stack.is_empty():
 		_stack[-1].focus = _view.focus if _view != null else _focused_index()
 	_stack.append({"title": title, "subtitle": subtitle, "build": build, "focus": 0, "wide": wide})
 	if view.is_valid():
 		_stack[-1]["view"] = view
+	_stack[-1].merge(extra)
 	refresh()
 	if _stack.size() > 1:
 		create_tween().tween_property(_list, "position:x", 0.0, 0.18).from(18.0)\
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Rebuilds the page with the cursor on row `i`.
+func go_to_row(i: int) -> void:
+	if _stack.is_empty():
+		return
+	_stack[-1].focus = i
+	refresh(true)
+	# The new list has its height a frame later; only then can it scroll all the way.
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_reveal_focus):
+		get_tree().process_frame.connect(_reveal_focus, CONNECT_ONE_SHOT)
+
+
+func _reveal_focus() -> void:
+	var i := _focused_index()
+	if visible and i >= 0 and i < _list.get_child_count():
+		_scroll_to_row(_list.get_child(i))
 
 
 func back() -> void:
@@ -792,7 +815,7 @@ func _show_detail(i: int) -> void:
 	_card_sub.text = String(e.get("subtitle", "")).to_upper()
 	_card_sub.visible = _card_sub.text != ""
 	var desc: String = e.get("desc", "")
-	var bb := desc if e.get("rich", false) else desc.replace("[", "[lb]")
+	var bb := CompendiumBB.fit(desc) if e.get("rich", false) else desc.replace("[", "[lb]")
 	if not e.get("buy", {}).is_empty():
 		bb = buy_block_bb(e.buy) + "\n\n" + bb
 	bb = _join_blocks(bb, sections_bb(e.get("sections", []), false))
@@ -980,6 +1003,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			sort_label = "Sort: %s" % e.get("sort_name", "")
 			break
 	var reads: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
+	var finds: bool = not _stack.is_empty() and _stack[-1].has("find")
+	var types: bool = not _stack.is_empty() and _stack[-1].has("typing")
 	if _view != null:   # step 255: the tree map moves in four directions and has no pages
 		var acts: bool = not ("preview" in _view and _view.preview)   # step 350: a preview buys nothing
 		var verb: String = _view.accept_text if "accept_text" in _view else "Buy / give up"   # step 413: the Deep Chart sets off
@@ -996,6 +1021,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]]
 		if reads:
 			l.insert(2, ["R STICK", "Read"])
+		if finds:
+			l.insert(3, [PlayerInput.pad_text("Y"), "Search"])
 		if stepping:
 			l.insert(1, ["D-PAD ◀ ▶", "Change"])
 		if lockable:
@@ -1013,6 +1040,10 @@ func _refresh_hints(focus: int = -2) -> void:
 		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], [PlayerInput.short_name("menu", "key"), "Close"]]
 		if reads:
 			l.insert(2, ["Q E", "Read"])
+		if finds:
+			l.insert(3, ["F", "Search"])
+		if types:   # the letters are typed here: Q, E and the menu key too
+			l = [["A–Z", "Type"], ["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Open"], ["ESC", "Back"]]
 		if stepping:
 			l.insert(1, ["← →", "Change"])
 		if lockable:
@@ -1238,6 +1269,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _capture.call(event):
 			_end_capture()
+		return
+	var page: Dictionary = _stack[-1] if not _stack.is_empty() and not _compact else {}
+	if page.has("typing") and event is InputEventKey and event.pressed and page.typing.call(event):
+		get_viewport().set_input_as_handled()
+		return
+	if page.has("find") and ((event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F)
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y)):
+		Sfx.ui("ui_confirm", -8.0)
+		page.find.call()
+		get_viewport().set_input_as_handled()
 		return
 	if _step_event(event):
 		get_viewport().set_input_as_handled()

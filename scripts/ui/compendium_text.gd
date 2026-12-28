@@ -11,37 +11,50 @@ const B := preload("res://scripts/ui/compendium_bb.gd")
 ## In a stat body: everything after this is reference tables, shown after the worked example.
 const REF := "\u0001"
 
-## The sections, in the order of the root page. `icon` is a UiIcon kind.
+## The sections, in the order of the root page, each under its `group` heading. `icon` is a UiIcon kind.
 const SECTIONS := [
 	{"id": "start", "title": "New players", "icon": "new",
 		"blurb": "Start here: seven short pages with all you need for your first hours. The rest of the book has the details."},
 	{"id": "guide", "title": "Check-up and field guide", "icon": "flag",
-		"blurb": "What in your save is waiting to be used, help with common problems, what to bring where, how boss fights work, what the marks on the screen mean, where to get things, and a glossary."},
-	{"id": "builds", "title": "Trees, traits and ascendancy", "icon": "stats",
-		"blurb": "How a build fits together, forms and evolution, passive and element trees, traits and ascendancy."},
-	{"id": "stats", "title": "Stats", "icon": "stats",
+		"blurb": "What your save has waiting, help with common problems, what to bring where, boss fights, the marks on the screen, and where to get things."},
+	{"id": "stats", "title": "Stats, levels and tech", "icon": "stats", "group": "Your character",
 		"blurb": "Every number on your character sheet: what it does, the rule behind it, and a worked example with your own numbers."},
-	{"id": "damage", "title": "How damage works", "icon": "weapon",
-		"blurb": "One weapon hit from start to finish, step by step, and what hits you back."},
-	{"id": "elements", "title": "Types, elements and resistances", "icon": "shot",
+	{"id": "builds", "title": "Forms, trees and traits", "icon": "evolve", "group": "Your character",
+		"blurb": "How a build fits together, forms and evolution, traits, passive and element trees, and ascendancy."},
+	{"id": "spells", "title": "Spells", "icon": "spell", "group": "Your character",
+		"blurb": "How spells work, and every spell: from your form, learned in a dungeon, or granted by armor."},
+	{"id": "damage", "title": "Damage, guard and parry", "icon": "weapon", "group": "Fighting",
+		"blurb": "One weapon hit from start to finish, step by step, what hits you back, and how to stop it."},
+	{"id": "elements", "title": "Elements and resistance", "icon": "shot", "group": "Fighting",
 		"blurb": "Weapon types, the five elements, affinities, and what weak, resist and immune multiply by."},
-	{"id": "status", "title": "Status effects", "icon": "st_burn",
-		"blurb": "Every burn, chill and buff: what it does, how long it lasts and how to get rid of it."},
-	{"id": "modifiers", "title": "Modifiers and modes", "icon": "mode",
-		"blurb": "Rare, Elite and Super Elite enemies, affinities, Prime gear, rarities, grades and the four difficulty modes."},
-	{"id": "weapons", "title": "Weapons", "icon": "slash",
-		"blurb": "Every weapon family: its type, combo, finisher, grades, and every perk, Prime choice, relic and reaction that builds on it."},
-	{"id": "gear", "title": "Chips, relics, tech and disks", "icon": "chip",
-		"blurb": "Chips and fusion, affixes, relics, weapon and armor perks, glass gear, spells from gear, the Forge, targeted chests, tech, disks, prices and dismantling."},
-	{"id": "endgame", "title": "The endgame", "icon": "corrupt",
-		"blurb": "The road to a top weapon, and every endgame activity: what it pays, and why you want it."},
-	{"id": "enemies", "title": "Enemies", "icon": "enemy",
+	{"id": "status", "title": "Status effects", "icon": "st_burn", "group": "Fighting",
+		"blurb": "Every burn, chill and buff: what it does, how long it lasts and how to get rid of it. Then the reactions two of them make."},
+	{"id": "weapons", "title": "Weapons and their perks", "icon": "slash", "group": "Gear",
+		"blurb": "Every weapon family by type, with its combo, finisher, grades, Prime choices, relics and reactions. Then every weapon perk."},
+	{"id": "gear", "title": "Armor, chips and relics", "icon": "chip", "group": "Gear",
+		"blurb": "Rarity, grades, affixes, Prime and glass gear; armor and its perks; chips; relics and boss uniques."},
+	{"id": "craft", "title": "Forge, shops and money", "icon": "upgrade", "group": "Gear",
+		"blurb": "What the Forge and the Blightwell do to a piece, targeted chests, the Curio Trader, shards, prices and dismantling."},
+	{"id": "supplies", "title": "Disks and tools", "icon": "disk", "group": "Gear",
+		"blurb": "What goes on your quick slots, what the Lantern Deep sells, and the two tools."},
+	{"id": "world", "title": "Camp, regions and goals", "icon": "map", "group": "The world",
+		"blurb": "What each device in camp is for, the regions, what fields and dungeons hold, the Ledger of goals and the gate siege."},
+	{"id": "enemies", "title": "Enemies", "icon": "enemy", "group": "The world",
 		"blurb": "Every kind you have met, with numbers at your current mode, weak points and how to answer its tell."},
-	{"id": "hazards", "title": "Hazards", "icon": "hazard",
+	{"id": "modifiers", "title": "Enemy ranks and modes", "icon": "mode", "group": "The world",
+		"blurb": "Rare, Elite and Super Elite enemies, their traits and colours, packs, and the four difficulty modes."},
+	{"id": "hazards", "title": "Hazards", "icon": "hazard", "group": "The world",
 		"blurb": "The floor that fights back: how each hazard warns you and what it does."},
-	{"id": "more", "title": "Everything else", "icon": "book",
-		"blurb": "The camp, the regions and what fields and dungeons hold, tools, loadouts and the loot filter, the Ledger of goals, guard and parry, packs, coats, Challenge Runs, saving and more."},
+	{"id": "endgame", "title": "The endgame", "icon": "corrupt", "group": "And more",
+		"blurb": "The road to a top weapon, and every endgame activity: what it pays, and why you want it."},
+	{"id": "more", "title": "Controls, saving and extras", "icon": "book", "group": "And more",
+		"blurb": "Controls, saving, loadouts and the loot filter, Challenge Runs, and coats and trophies."},
 ]
+
+
+static func section(id: String) -> Dictionary:
+	return SECTIONS.filter(func(s): return s.id == id)[0]
+
 
 # --- New players (step 450) --------------------------------------------------------------------
 
@@ -117,7 +130,7 @@ const STAT_IDS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD", "CRIT",
 const STAT_TITLES := {
 	"ATK": "ATK: weapon attack", "HP": "HP: hit points", "MP": "MP: magic points", "STR": "STR: strength",
 	"DEF": "DEF: defense", "SPI": "SPI: spirit", "WIS": "WIS: wisdom", "SPD": "SPD: speed",
-	"CRIT": "CRIT: critical chance", "CRIT DMG": "CRIT DMG: critical multiplier", "LEECH": "LEECH: life steal",
+	"CRIT": "CRIT: critical chance", "CRIT DMG": "CRIT DMG: multiplier", "LEECH": "LEECH: life steal",
 	"DODGE": "DODGE: passive dodge", "BLOCK": "BLOCK: auto-block", "STUN": "STUN: stagger chance",
 	"RES": "RES: resistance", "TECH": "TECH: weapon skill",
 }
@@ -223,7 +236,7 @@ static func stat_body(id: String) -> String:
 			out += B.formula("block chance = your SPD / (your SPD + 2 × attacker SPD)")
 			out += B.p("Clamped between %s and %s. A blocked hit does only %s of its damage, cannot crit, and still teaches you a little tech (half as much). Spells and telegraphed specials cannot be auto-blocked." % [
 				B.pct(Tuning.BLOCK_MIN), B.pct(Tuning.BLOCK_MAX), B.pct(Tuning.BLOCKED_DAMAGE_MULT)])
-			out += B.p("Holding the guard button is different: see Everything else, Guard and parry.")
+			out += B.p("Holding the guard button is different: see Guard and parry.")
 		"STUN":
 			out += B.h("The rule")
 			out += B.p("Some weapons (see Weapons) have a chance per unblocked hit to stagger the enemy for a moment. Finishers and charged blows stun more often (the chance scales with the blow's multiplier, up to ×2). Elites and Super Elites are stunned %s as often, bosses never, and nothing can be stunned again for %s after a stun wears off." % [
@@ -677,14 +690,15 @@ const DISK_TEXT := {
 	&"gate_disk": "Opens a way back to camp (not while sealed in an ambush). Used up.",
 }
 
-# --- Everything else ----------------------------------------------------------------------------
+# --- The camp, the world and the rest ----------------------------------------------------------------------------
 
 ## "More" topics: id -> {title, icon}. The body is built by Compendium.more_body(id).
-const MORE_IDS := ["camp", "world", "ledger", "guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "tools", "kit", "coats", "challenge", "saving", "controls"]
+## Pages with a body in CompendiumPages.more_body; the sections place them.
+const MORE_IDS := ["camp", "world", "field", "dungeon", "ledger", "guard", "packs", "forge", "shardkeeper", "levels", "siege", "tools", "kit", "coats", "challenge", "saving", "controls"]
 const MORE_TITLES := {
-	"camp": ["The Frontier Camp", "map"], "world": ["Regions, fields and dungeons", "map"], "ledger": ["The Ledger of goals", "new"],
+	"camp": ["The Frontier Camp", "map"], "world": ["Regions and dungeons", "map"], "field": ["What a field holds", "map"], "dungeon": ["What a dungeon holds", "map"], "ledger": ["The Ledger of goals", "new"],
 	"guard": ["Guard and parry", "core"], "packs": ["Packs, commanders and plays", "enemy"],
-	"elites": ["Elite traits", "enemy"], "forge": ["The Forge", "upgrade"],
+	"forge": ["Forge: Prime upgrades", "upgrade"],
 	"shardkeeper": ["Shards and the Shardkeeper", "shard"], "levels": ["Levels and experience", "stats"],
 	"siege": ["The gate siege", "mode"], "saving": ["Saving and knock-outs", "save"],
 	"controls": ["Controls", "controls"], "tools": ["Tools: Starhook and Sunlens", "quick"], "kit": ["Loadouts, locks and loot", "bag"],

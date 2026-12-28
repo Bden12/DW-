@@ -139,43 +139,96 @@ static func blow_on_you(c: Dictionary, e: Dictionary) -> float:
 
 # --- Pages ---------------------------------------------------------------------------------------
 
-## The root page: one row per section.
+## The front page: the search first, then the sections under their headings (step 554).
 static func root(menu: MenuScreen, p: PlayerProgress) -> Array:
 	var c := context(p)
 	c["menu"] = menu   # an enemy page opens its model viewer on it
-	var out: Array = []
+	if menu != null and not menu._stack.is_empty():
+		menu._stack[-1]["find"] = func(): CompendiumSearch.open(c)
+	var out: Array = [CompendiumSearch.root_row(c)]
 	for s in T.SECTIONS:
 		var id: String = s.id
 		var items := section_entries(id, c)
-		var tag := ""
+		c.get_or_add("pages", {})[id] = items.map(CompendiumSearch.words_of)   # what the search reads
+		var tag := str(items.size())
+		var blurb: String = s.blurb
 		if id == "enemies":
 			var lore := Bestiary.lore_total(p)
-			tag = "%d / %d met  ·  %d / %d lore" % [CompendiumPages.met_count(p), CompendiumPages.kind_count(), lore[0], lore[1]]
-		elif id != "more":
-			tag = str(items.size())
-		var sec_title: String = s.title
-		out.append({"id": id, "text": sec_title, "icon": s.icon, "tag": tag, "subtitle": "SECTION", "rich": true,
-			"desc": B.p(s.blurb) + B.h("In this section") + "\n".join(items.map(func(e): return "• " + String(e.text).strip_edges())),
-			"action": func(): menu.push(sec_title, func(): return section_entries(id, c), String(s.blurb), true)})
+			tag = "%d / %d met" % [CompendiumPages.met_count(p), CompendiumPages.kind_count()]
+			blurb += " Lore lines opened: %d / %d." % [lore[0], lore[1]]
+		var list := ""
+		var group := ""
+		for e in items:
+			if e.get("group", "") != group:
+				group = e.get("group", "")
+				list += ("\n" if list != "" else "") + B.dim(group) + "\n"
+			list += "• " + String(e.text).strip_edges() + "\n"
+		out.append({"id": id, "text": s.title, "icon": s.icon, "tag": tag, "subtitle": "SECTION", "rich": true, "group": s.get("group", ""),
+			"desc": B.p(blurb) + B.h("In this section") + list,
+			"action": func(): open_section(c, id)})
+	return with_headings(out)
+
+
+## Opens a section on `c.menu`, on the page called `title` when one is named (a search result, a glossary word).
+static func open_section(c: Dictionary, id: String, title: String = "") -> void:
+	var menu: MenuScreen = c.menu
+	var s: Dictionary = T.section(id)
+	menu.push(s.title, func(): return section_rows(id, c), s.blurb, true, Callable(), {"find": func(): CompendiumSearch.open(c)})
+	if title != "":
+		menu.go_to_row(row_of(section_rows(id, c), title))
+
+
+## The pages of one section as list rows, with a heading over each group.
+static func section_rows(id: String, c: Dictionary) -> Array:
+	return with_headings(section_entries(id, c))
+
+
+static func with_headings(entries: Array) -> Array:
+	var out: Array = []
+	var group := ""
+	for e in entries:
+		if e.get("group", "") != group:
+			group = e.get("group", "")
+			if group != "":
+				out.append({"header": true, "text": group, "icon": e.icon})
+		out.append(e)
 	return out
 
 
-## The rows of one section.
+## The row a page stands on, headings counted.
+static func row_of(rows: Array, title: String) -> int:
+	for i in rows.size():
+		if not rows[i].get("header", false) and rows[i].text == title:
+			return i
+	return 0
+
+
+static func grouped(group: String, entries: Array) -> Array:
+	for e in entries:
+		e["group"] = group
+	return entries
+
+
+## The pages of one section, in order. A page's "group" is the heading it stands under.
 static func section_entries(id: String, c: Dictionary) -> Array:
 	match id:
 		"start": return CompendiumPages.start_entries(c)
 		"guide": return CompendiumGuide.entries(c)
-		"stats": return stat_entries(c)
+		"stats": return stat_entries(c) + grouped("Growing", [CompendiumPages._more(c, "levels"), CompendiumPages.tech_entry(c)])
+		"builds": return CompendiumPages.build_entries(c)
+		"spells": return CompendiumGuide.spell_entries(c)
 		"damage": return damage_entries(c)
 		"elements": return element_entries(c)
 		"status": return status_entries(c)
-		"modifiers": return CompendiumPages.modifier_entries(c)
-		"weapons": return CompendiumPages.weapon_entries(c)
+		"weapons": return CompendiumPages.weapon_entries(c) + grouped("Weapon perks", CompendiumPages.weapon_perk_entries(c))
 		"gear": return CompendiumPages.gear_entries(c)
-		"endgame": return CompendiumEndgame.entries(c)
-		"builds": return CompendiumPages.build_entries(c)
+		"supplies": return CompendiumPages.supply_entries(c)
+		"craft": return CompendiumPages.craft_entries(c)
+		"world": return CompendiumPages.world_entries(c)
 		"enemies": return CompendiumPages.enemy_entries(c)
+		"modifiers": return CompendiumPages.rank_entries(c)
 		"hazards": return CompendiumPages.hazard_entries(c)
+		"endgame": return CompendiumEndgame.entries(c)
 		"more": return CompendiumPages.more_entries(c)
 	return []
 
@@ -405,7 +458,7 @@ static func damage_entries(c: Dictionary) -> Array:
 	var pp: PlayerProgress = c.p
 	gb += B.example(["Gear adds %s weapon damage and %s spell power right now; your STR carries +%s from shares." % [B.pct(pp.equipment.power()), B.pct(pp.equipment.focus()), B.pct(pp.equipment.stat_pct().strength + PassiveTree.stat_pct(pp).strength)],
 		"Your hit now: %s expected, with %s chip damage." % [B.num(hit), "no element" if item.hit_element()[1] == 0.0 else B.pct(item.hit_element()[1])]])
-	out.append(entry("Gear, perks and trees in the formula", "chip", gb, "WHERE GEAR ENTERS"))
+	out.append(entry("Gear in the formula", "chip", gb, "WHERE GEAR ENTERS"))
 	# 4: enemy to you.
 	var eb := B.p("Enemies use the same pieces, aimed at you.")
 	eb += B.formula("blow = enemy STR × mode × variant × regular share, then × %d / (%d + your DEF)" % [int(Tuning.DEF_K), int(Tuning.DEF_K)])
@@ -421,7 +474,15 @@ static func damage_entries(c: Dictionary) -> Array:
 	eb += B.example(["%s's basic blow: STR %s × %s = %s raw, %s after your DEF %s." % [REF_KIND, B.num(e.str), B.num(e.dmg), B.num(e.blow), B.num(blow_on_you(c, e)), B.num(s.defense)],
 		"Your passive dodge (%s) can make it miss outright first." % B.pct(c.dodge)])
 	out.append(entry("What hits you", "core", eb, "INCOMING"))
-	# 5: spells.
+	out.append(CompendiumPages._more(c, "guard"))
+	return out
+
+
+## Spells: the formula, with your own spells against the reference enemy.
+static func spell_rules_entry(c: Dictionary) -> Dictionary:
+	var s: StatBlock = c.stats
+	var e: Dictionary = c.ref
+	var vs := "%s Lv %d" % [REF_KIND, e.level]
 	var bolt := SliceContent.spell(&"ember_bolt")
 	var cast_tech: float = (c.p as PlayerProgress).tech.get_tech(Enums.WeaponType.CAST)
 	var sb := B.p("Spells use your WIS and your weapon's ATK, cast tech and the target's Spirit. They cannot be auto-blocked. They cost a share of your form's own MP, so the price grows with your level and MP on gear buys more casts.")
@@ -433,9 +494,7 @@ static func damage_entries(c: Dictionary) -> Array:
 	sb += B.table(["Spell", "Power", "MP", "Cast", "Your hit vs " + vs], rows)
 	sb += B.example(["%s: (%s + %s) × %s × %s × %s = %s." % [bolt.display_name, B.num(s.wisdom), B.num(spell_atk(c)), B.mult(bolt.mult), B.mult(DamageCalc.tech_mult(cast_tech)), B.mult(DamageCalc.mitigation(e.spi)),
 		B.num(spell_hit(c, bolt, e.spi))]])
-	out.append(entry("Spells", "cast", sb, "MAGIC"))
-	out.append(CompendiumGuide.spells_entry(c))
-	return out
+	return entry("How spells work", "cast", sb, "MAGIC")
 
 
 # --- Types, elements, resistances -----------------------------------------------------------------
@@ -583,7 +642,7 @@ static func status_entries(c: Dictionary) -> Array:
 		b += B.h("Where it comes from") + B.p(text.get("from", ""))
 		b += B.h("How to cure it") + B.p(text.get("cure", ""))
 		out.append(entry(name, UiIcon.status_kind(st), b, "ENEMY BUFF" if buff else "DEBUFF", {"tag": B.secs(cfg.duration)}))
-	out.append_array(reaction_entries())
+	out.append_array(grouped("Reactions", reaction_entries()))
 	return out
 
 

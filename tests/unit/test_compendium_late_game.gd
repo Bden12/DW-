@@ -36,11 +36,15 @@ func _walk(menu: MenuScreen, label: String) -> void:
 	var root: Array = menu._stack[-1].build.call()
 	check(root.size() >= 11, label + ": root rows")
 	for row in root:
+		if row.get("header", false):
+			continue
 		check(row.has("action"), label + ": row has an action")
 		row.action.call()
 		var n: int = menu._entries.size()
 		check(n > 0, "%s / %s has entries" % [label, row.text])
 		for i in n:
+			if menu._entries[i].get("header", false):
+				continue
 			menu._show_detail(i)
 			var bb: String = menu._detail.text
 			check(bb != "", "%s / %s / %d has a body" % [label, row.text, i])
