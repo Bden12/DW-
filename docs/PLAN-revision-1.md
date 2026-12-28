@@ -50,6 +50,14 @@ At 6 m/s, 70 m is about 12 s. Saltmere has no jump course.
 - It takes full damage from every side at any time (x1.5 while open), so standing still and swinging is the best answer.
 - Only the Door Core makes sure each phase shows its move (`_owes_move`, step 424). The other two can be burst through.
 
+**The Gloam Matriarch** (`gloam_matriarch.gd`; read from the code, not played or profiled)
+- **One threat at a time, with long waits.** In her first phase a leap is 1.2 s of croak, 0.8 s in the air, 3 s sunk, 0.8 s getting up and 1.5 s of quiet
+  (`ATTACK_GAP`): one attack every 7 s or so on Normal. Other bosses share that gap system, so change hers, not `BOSS_GAP`.
+- **Her pools are only places not to stand.** The game has a fire-with-poison ground reaction (Flashfire, `GroupTactics.react`), but it joins `FieldEffect`s;
+  her pools are `FloorHazard`s, so your fire does nothing to them. Every form can have fire: Ember Bolt is Cindrel's, and since step 575 evolving keeps it.
+- **Freezes (owner, playing her): "effects ... really freeze up the game".** Not measured yet. Suspects: her tide, valves, mere, lily pads and flood are all
+  built at the moment they appear, and nothing draws her effects once beforehand, as the evolution film does (`WARM_FRAMES`).
+
 ## What other games teach
 | Source | What we take from it |
 |---|---|
@@ -89,6 +97,11 @@ God of War's combat talk could not be opened, so nothing here is credited to it.
 11. **The siege's heart asks you to move, not to survive** (S1). Defaults: its weak side moves round it, a slow root sweeps the ground while it is open, and on
    Normal its last stage can't lose the siege. It should last about as long as now.
 
+12. **The Gloam Matriarch gets a fight worth remembering** (owner, 28 Dec 2026: "isn't quite interesting enough, so we could probably really work on that").
+   Agreed the same day: **gloom pools that spread and that fire burns away**. Defaults: less waiting between her moves, never a shorter warning; fire is
+   the best answer to the pools, not the only one, so no build is stuck.
+13. **Earlier forms' trees stay open to buy** after you evolve (owner, step 576). A player now has two trees to fill, so E1 prices for both.
+
 ## How to run this
 At most four sessions at once (Vulkan renders use a lot of memory). Each works in its own worktree from the latest `main`.
 
@@ -103,6 +116,7 @@ At most four sessions at once (Vulkan renders use a lot of memory). Each works i
 | 2 | F3 | Three more waysides, chains | 568 | `wayside.gd`, `field_area.gd` | F1 | open |
 | 2 | V2 | The other combos | 569 | as V1, plus `status_fx.gd` | V1 and the owner's verdict | open |
 | 2 | S1 | The siege's heart: a fight you move in | 574 | `rot_heart.gd`, the heart part of `gate_siege.gd` | a free place among the four | open |
+| 2 | B1 | The Gloam Matriarch: gloom pools, pace, freezes | 577 | `gloam_matriarch.gd`, new `gloom_pool.gd`, the `MATRIARCH_` block in `tuning.gd` | the first free place among the four | open |
 | 3 | O1 | Ordeals: the rules, Saltmere's Ordeal | 571 | `ascendancy.gd`, `passive_tree.gd`, `save_service.gd`, new `ordeal.gd`, `saltmere_flats.gd` | C1, C2, F2 | open |
 | 3 | O2 | The other three Ordeals | 572 | `ordeal.gd`, the other three field files | O1 and the owner's play, C3, F3, V2 | open |
 | 4 | Z | One more enemy, balance, speed | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | open |
@@ -234,6 +248,22 @@ Tests that pin this: test_siege_heart, test_rot_heart_attacks, test_step442, tes
 Done: unit tests for the weak side (every weapon type can reach it), the sweep, the phase hold and the floor; renders of the bare side and the sweep from the game camera for each heart, looked at; fight length before and after. Check: unit tests plus the run python3 tools/sh/scope.py names. Update GDD 19. Finish with verify-and-ship; hand off if you stop.
 ```
 
+### B1 The Gloam Matriarch: gloom pools, pace and the freezes
+```
+Use lean-session and session-sync. Your step number is 577; don't take another. Skills: enemy-kind (bosses), benchmark, creature-animation, difficulty-mode. Plan: docs/PLAN-revision-1.md, item B1 (read "The Gloam Matriarch" under "What was found", and decision 12). GDD 18, the rules for bosses and her own section, step 391's rework included.
+Owner's notes, while fighting her: she "isn't quite interesting enough, so we could probably really work on that"; some of her effects "really freeze up the game"; she needs less delay on her attacks "because there's not enough going on". Agreed idea: gloom pools that spread across the arena and only burn away with fire, so the fight teaches and rewards combos.
+You own scripts/enemies/gloam_matriarch.gd, its tests, the MATRIARCH_ block in tuning.gd and a new scripts/world/gloom_pool.gd. Stay out of enemy.gd, group_tactics.gd and enemy_profiles.gd (C1, then C3), reactions.gd, reaction_fx.gd and fx_kit.gd (V1, then V2) and player_controller.gd (C2). If you need a hook there, keep it to a line and say so.
+1) The freezes first, because they are a bug. Measure frame times through the whole fight on the real GPU: her entrance, each phase change, the flood, rain, spores, eruptions and the death, first time and second time. A hitch only the first time is a shader or a mesh being built: draw or build it beforehand, behind the arena's door or during her roar. A hitch every time is too much at once: build the pieces when the arena loads, or spread them over frames. Report the worst frame of each before and after. Goal: nothing over 33 ms.
+2) Gloom pools, her signature. Her flops, blobs and rain leave gloom that lives longer and creeps outward toward its neighbours; pools that touch join up. Capped, so there is always a clear way across, and slow enough to read. Standing in it hurts as her pools do now.
+   Fire burns it: a fire spell, a Burn from any source, or a fire weapon's blow lights a pool, and the fire runs through every pool joined to it. The bigger the web, the bigger the blaze; if she is standing or sunk in it, she takes a real hit and break gauge. So the player chooses: clear the floor early, or let it grow and lure her in. Flashfire already means fire on poison: use its look, sound and name so it reads as the same rule. Its circle warns you before it goes.
+   No build is stuck: pools still dry up, only slower than now; heavy blows push a small one back; and the arena offers fire of its own (an ember bloom or a brazier that lights what you knock it into, as breakables do elsewhere).
+3) Pace. Cut the dead air, never a warning: a shorter quiet between moves in each phase, less time getting up, and something small to answer while she recovers or is out of reach (a blob, a wave, frogs already on the way). Her openings stay generous: they are the reward. Two threats at once must be readable together and leave a way out. Measure seconds between threats before and after, each phase, on Normal and Hard.
+4) Each phase asks something new of the gloom: Lily teaches it (one or two pools and a source of fire in plain sight, plus one tip), Bloom spreads it, Rot Tide sets it against the tide. Don't add moves for their own sake: she has plenty. Drop or merge one if the fight gets muddled, and say which.
+Keep: her break gauge, sac, pillars, frogs, RoyalPressure's hold, the retry (clear_arena frees everything), both Distortion twists, Hard and up, and the fight length targets of GDD 09. She may get harder to stand still against, not harder to survive on Normal: compare damage taken and win rate with tools/boss_hits.gd and the balance run.
+Tests: test_gloam_matriarch, test_blightroot, the region bot (tests/smoke_arena.gd --region gloamfen --at dungeon), which must learn to use fire or wait the pools out. Add: pools join and stay under the cap, there is always a clear path, fire clears a web, every form and weapon type can clear or outlast it, a retry leaves nothing behind.
+Done: the tests; frame times and seconds between threats before and after; renders of a small pool, a joined web, the blaze and her caught in it, looked at from the game camera. Update GDD 18 and the Compendium page. Check: unit tests plus the run python3 tools/sh/scope.py names. Merge when green, then END by telling the owner what to try in the fight. Finish with verify-and-ship; hand off if you stop.
+```
+
 ## Batch 3
 
 ### O1 Ordeals: the rules, and Saltmere's
@@ -277,7 +307,7 @@ Check: unit tests plus the run python3 tools/sh/scope.py names. Finish with veri
 Use lean-session and session-sync. Your step number is 573; don't take another. Skills: balance-pass, item-economy, playtest-round (section 3), docs-sync, setup (Windows build). Plan: docs/PLAN-revision-1.md, item E1 (read "What was found" on the skill tree and decisions 8 and 9 too). GDD 22 "Economy targets". Needs step 570 (Z) on main: check first.
 Owner's note: "I really scaled down the gold that was generated because it was insane. But we never really dialed back the shards."
 1) Measure first: shards from one trip and clear in every region on Normal, then Hard, by source (enemies, events, goals, dismantling), with the extra enemy in. GDD 22 only has region 1. Put the table beside GDD 22's old one.
-2) Then set what a player can own as they enter each region. Default targets: about 5 nodes entering Gloamfen, about two thirds of a form tree at the end of Normal, the whole tree some way into Hard. Reach them with the smallest change: first the shape of the price curve (early nodes dearer, late ones cheaper: TREE_COST, TREE_CLIMB), then income. TREE_CLIMB is shared with the element trees, and chips and fusion spend shards too: check both. Shards already held or spent stay as they are.
+2) Then set what a player can own as they enter each region. Since step 576 a tree stays open after evolving (decision 13), so count both trees. Default targets: about 5 nodes entering Gloamfen, about two thirds of a form tree at the end of Normal, the whole tree some way into Hard. Reach them with the smallest change: first the shape of the price curve (early nodes dearer, late ones cheaper: TREE_COST, TREE_CLIMB), then income. TREE_CLIMB is shared with the element trees, and chips and fusion spend shards too: check both. Shards already held or spent stay as they are.
 3) Patch notes for players in PATCH-NOTES-revision-1.md, from what merged, with real numbers. Then docs-sync (README, ROADMAP, this plan's Status column) and a Windows build with tools/sh/export.sh. Give the owner the build and a short list of what to feel for: chaining parries, fences, waysides, each combo, the Ordeals, how fast the tree fills.
 Check: unit tests plus the run python3 tools/sh/scope.py names. Finish with verify-and-ship; hand off if you stop.
 ```
