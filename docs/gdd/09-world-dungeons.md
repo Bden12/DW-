@@ -84,7 +84,7 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 | Launch line | Two to four pads throw you across the meadow, each onto the next, through three shards a throw. Each throw is aimed at the middle of the next pad from where you stand | 3 shards each, 8 more for all of them (26 to 44) |
 | Gust lane | A wind you can see bends along a line of lights and carries you 1.6 times as fast while you go with it | 4 shards a light, 8 more for all of them (20 to 36) |
 
-A thin blue beam marks each start, and each is dressed in its region's materials. A field event pays about 70 to 90. Knobs: `Tuning` "Waysides"; tests `tests/unit/test_wayside.gd`; ride or look at one with `tools/wayside_shot.gd`.
+A thin blue beam marks each start, and each is dressed in its region's materials. For scale, a Bloom surge pays 70. Knobs: `Tuning` "Waysides"; tests `tests/unit/test_wayside.gd`; ride or look at one with `tools/wayside_shot.gd`.
 
 **Quiet ground, measured** (`tools/quiet_audit.gd`, 10 trips a field). *Quiet* is a stretch of the main route with nothing to do within 14 m, siege ground left out; the goal is none over 40 m.
 
