@@ -746,7 +746,7 @@ from each:
 | Source | What it does | What EvoShard takes |
 |---|---|---|
 | Doom (2016) and Eternal: attack tokens | Each attack type has a few tokens; a demon needs one to attack and gives it back after | Already built (melee, ranged, special tokens); now the slots also **open up** when you're pinned |
-| Brawlers (freeflow, kung-fu circle) | Only one or two attack at once, and their blows come **one after another**, never stacked on one frame | **The beat**: blows on one player land at least 0.3 s apart |
+| Brawlers (freeflow, kung-fu circle) | Only one or two attack at once, and their blows come **one after another**, never stacked on one frame | **The beat**: attacks on one player land far enough apart to parry each (step 562; blows only, 0.3 s, before) |
 | F.E.A.R. (Orkin, GDC 2006, "Three States and a Plan") | Squads cover and flank mostly by spreading between cover, and they *say* what they do, which is why they read as smart | **Crossfire** spacing for shooters, and every instinct pops a word over the head ("Opening!", "Enraged!", "Falters!") |
 | Diablo elite affixes | Single affixes are easy; the danger is two that combine (a pull into a stun), and some packs grow stronger as members die | **Hammer and anvil** (a setup from one kind, punished by another) and **morale** (an avenger brute) |
 | Elemental reactions (Divinity, Genshin) | Two effects on the ground meet and become a third | **Field reactions**: fire + poison flash over, fire + frost boil off |
@@ -754,7 +754,7 @@ from each:
 ### The instincts
 | Instinct | What happens | Your answer |
 |---|---|---|
-| **Beat** | Two enemies whose blows would land on you within 0.3 s: the later one holds its tell up to 0.6 s longer, so blows come in a rhythm (the tell stays up all the while) | Read the order and parry them one by one |
+| **Beat** (step 562) | Every attack books the moment it lands on you. Two enemies' contacts are **0.85 / 0.80 / 0.75 / 0.70 s** apart (Normal to Nightmare), or together when they are a designed pair (an X-dive, a pincer, a volley). A later one holds its tell up to 0.6 s longer; one that would need more doesn't start and tries again shortly. At most two red shapes on you at once, no circle within 3 m of another's | Press block afresh for each blow; one press answers a pair |
 | **Opening** (hammer and anvil) | While you're pinned (Bound, Numb, a jolt's stagger, 2+ Chill stacks) the crowd gets **one more melee slot**; whoever takes it says "Opening!" | Don't stand in Chill fields and Torpor sigils with a crowd near; cleanse, or guard until it passes |
 | **Crossfire** | Shooters on one player keep at least 60° apart (seen from you): a Mirebulb in its band shuffles round, a Stormwing turns its orbit | Stepping out of one line doesn't clear the other: close on one shooter |
 | **Morale** | An ally falls within 10 m: the nearest brute or guard is **Enraged** (Rallied: faster recoveries, never shorter tells). A skirmisher or swarmer under 40% HP with two or fewer of its side left **falters** (a 1 s daze, "Falters!") | Kill the brute first, or kill near the hurt little ones for the free punish |
@@ -769,7 +769,7 @@ react (Ember + Venom, or Ember + Frost), taking turns down the line-up.
 
 ### As built (step 42)
 - `GroupTactics` (`scripts/enemies/group_tactics.gd`) holds every instinct's numbers and logic.
-  `book_beat` keeps each player's booked contact times (`Enemy._begin_windup` adds the hold);
+  the contact schedule (step 562, "Attack timing" below) replaced step 42's beat;
   `opening` reads the target's statuses and the player's `_jolt_t`, and
   `EnemyProfiles.opening_bonus` adds the slot in `take_token` (`Enemy._token` pops "Opening!");
   `crossfire_drift` is used by `_pattern_caster` (not rooted kinds) and `_pattern_orbit`;
@@ -789,7 +789,7 @@ A pack **without a commander** (no `Squad`, no boss) now acts together every 6-9
 (`Tuning.PLAY_CD`). The first member to tick after the timer asks `GroupTactics.choose_play` which
 plays its living kinds can run, shows **"!" over every member** with a war-drum cue, and then nobody
 starts a blow or special for `PLAY_TELL` (1.2 s): they only walk to their places. After that every blow
-goes through the usual attack token, Beat and its own full tell, so a play never shortens a tell or
+goes through the usual attack token, the contact schedule and its own full tell, so a play never shortens a tell or
 adds a slot. Kinds join by `pack_roles` in `EnemyProfiles.DATA` (pinner, striker, brute, shooter,
 flanker); a play row is `{needs: {role: count}, weight, max_hp}` in `GroupTactics.PLAYS`.
 

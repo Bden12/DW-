@@ -4,13 +4,13 @@ extends SceneTree
 ## can't die. Logs the moment each enemy's attack lands on that player, and every tick the red shapes that cover them.
 ##
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/parry_audit.gd [-- secs=40 seeds=2 regions=saltmere,skyreach
-##       recipes=swarm,elite modes=0,3 move=1 why=1 batch=8 json=<file>]
+##       recipes=swarm,elite modes=0,3 move=1 why=1 batch=8 json=<file> solo=all|<Kind>,<Kind>]
 ##
 ## Columns: hits/s = contacts a second; bad = share of neighbouring contacts by two DIFFERENT enemies more than TOGETHER s but less
 ## than the mode's gap apart (the ones no fresh parry can answer); pair = share within TOGETHER s (one parry answers both); over =
 ## the most attacks whose red shapes covered the player at once (an attack's shapes that land in one moment count once, a trail's
 ## one each; SPECIAL_TOKENS is the budget); shapes = the same, every shape counted; dmg/s = raw damage aimed, % of max HP a second,
-## before guard, parry or dodge. `why=1` lists what made the bad gaps. `move=1`: the player runs a slow ring instead of standing.
+## before guard, parry or dodge; wait = the longest an enemy asked for a slot, or for room in the schedule, before it attacked (s). `why=1` lists what made the bad gaps. `move=1`: the player runs a slow ring instead of standing.
 ## Only blows a parry could meet count: lingering hazards and status ticks don't (GDD 17 H).
 
 const TOGETHER := 0.12
@@ -38,7 +38,9 @@ var batch := 8
 var move := false
 var why := false
 var json := ""
+var solo := ""
 var jobs: Array = []
+var misbooked := {}      # "kind, state" -> how late (+) or early (-) its blows landed against what it booked
 
 
 func _initialize() -> void:
@@ -65,10 +67,15 @@ func _go() -> void:
 			"move": move = kv[1] == "1"
 			"why": why = kv[1] == "1"
 			"json": json = kv[1]
+			"solo": solo = kv[1]
 			"regions": regions = Array(kv[1].split(","))
 			"recipes": recipes = Array(kv[1].split(","))
 			"modes": modes = Array(kv[1].split(",")).map(func(m): return int(m))
-	for id in Encounter.RECIPES:
+	if solo != "":   # one enemy of each kind on its own, twice a kind: does every blow land when it booked? (read with why=1)
+		for k in (EnemyProfiles.DATA.keys().filter(func(x): return SliceContent.ENEMIES.has(x) and EnemyProfiles.of(x).get("special", "") != "boss") if solo == "all" else Array(solo.split(","))):
+			for m in modes:
+				jobs.append({"id": k, "region": "saltmere", "mode": m, "seed": 562, "guard": false, "solo": true})
+	for id in (Encounter.RECIPES if solo == "" else {}):
 		if not region_of(id) in regions or not (recipes.is_empty() or id in recipes):
 			continue
 		for n in seeds:
@@ -113,28 +120,47 @@ func _open(j: Dictionary, world: Node3D, at: Vector3) -> void:
 	var p := BuildStages.make(stage, &"expected")
 	var pc := Target.new()
 	pc.setup(p, SliceContent.form(p.form_id))
+	pc.position = at   # before it enters the tree: bodies that appear on one spot throw each other far away
 	node.add_child(pc)
 	pc.rng.seed = j.seed
-	pc.global_position = at
-	j.merge({"pc": pc, "node": node, "at": at, "real_hp": pc.max_hp, "foes": [], "tells": [], "was": {}, "hits": [], "over": 0, "shapes": 0, "now": 0.0})
+	pc.set_meta(&"stood", at)
+	j.merge({"pc": pc, "node": node, "at": at, "real_hp": pc.max_hp, "foes": [], "tells": [], "was": {}, "hits": [], "over": 0, "shapes": 0, "wait": 0.0, "waiter": "", "now": 0.0})
 	pc.log_hit = func(e: Enemy, r: Dictionary):
-		j.hits.append({"t": j.now, "who": e.get_instance_id(), "kind": e.kind, "dmg": float(r.get("damage", 0)) / j.real_hp})
+		if not j.has("tells"):   # the fight is over
+			return
+		var how := _check_booking(pc, e)
+		j.hits.append({"t": j.now, "who": e.get_instance_id(), "kind": e.kind, "dmg": float(r.get("damage", 0)) / j.real_hp, "how": how})
 	node.child_entered_tree.connect(func(n: Node):
-		if n is AttackTelegraph:
+		if n is AttackTelegraph and j.has("tells"):
 			j.tells.append({"t": n, "born": j.now, "who": 0}))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = j.seed
-	var wave: Array = Encounter.waves(j.id, rng, j.mode)[0]
+	var wave: Array = [{"kind": j.id, "count": 1}] if j.has("solo") else Encounter.waves(j.id, rng, j.mode)[0]
 	var total := wave.reduce(func(a, w): return a + int(w.get("count", 1)), 0) as int
 	for w in wave:
 		for _n in int(w.get("count", 1)):
 			var e := SliceContent.make_enemy(w.kind)
 			e.setup(w.kind, BuildStages.enemy_level(stage), w.get("variant", Enums.Variant.NORMAL), j.seed * 50 + j.foes.size() + 1, j.mode, w.get("affinity", 0))
 			e.can_leash = false
-			node.add_child(e)
 			var gap := 5.0 if e.profile.get("rooted", false) else 7.0
-			e.global_position = at + Vector3(0, 0.1, gap).rotated(Vector3.UP, TAU * j.foes.size() / total)
+			e.position = at + Vector3(0, 0.1, gap).rotated(Vector3.UP, TAU * j.foes.size() / total)
+			node.add_child(e)
 			j.foes.append(e)
+
+
+## `why=1`: how far off its booking each blow landed (GroupTactics "Attack timing"): a new special that books wrong shows here.
+func _check_booking(pc: Target, e: Enemy) -> String:
+	var off := INF
+	for b in GroupTactics.booked_by(pc, e):
+		for h in b.hits:
+			var d: float = clampf(GroupTactics.now(), h[0], h[1]) - GroupTactics.now()
+			if absf(d) < absf(off):
+				off = -d
+	if absf(off) > 0.06:
+		var k := "%s, %s" % [e.kind, Enemy.State.keys()[e._state]]
+		misbooked[k] = misbooked.get(k, []) + ["never" if off == INF else "%+.2f" % off]
+	var moved := pc.global_position.distance_to(pc.get_meta(&"stood", pc.global_position))
+	return "%s %s%s" % [Enemy.State.keys()[e._state], "never" if off == INF else "%+.2f" % off, " shoved %.1f" % moved if moved > 0.5 else ""]
 
 
 func _watch(j: Dictionary, now: float) -> void:
@@ -154,6 +180,10 @@ func _watch(j: Dictionary, now: float) -> void:
 		if is_instance_valid(e) and not e.is_dead():
 			e.hp = e.max_hp
 			j.was[e.get_instance_id()] = e._state
+			for k in e._want:
+				if e.want_rank(k) >= 0 and GroupTactics.now() - float(e._want[k][0]) > j.wait:
+					j.wait = GroupTactics.now() - float(e._want[k][0])
+					j.waiter = "%s, a %s slot (%s %s)" % [e.kind, k, j.id, MODES[j.mode]]
 	var shapes := 0
 	var attacks := {}
 	j.tells = j.tells.filter(func(d): return is_instance_valid(d.t) and not d.t.is_queued_for_deletion())
@@ -209,10 +239,13 @@ func _place_tells(j: Dictionary) -> void:
 # --- The report -------------------------------------------------------------------------------------------------------------------
 
 func _sum(list: Array) -> Dictionary:
-	var out := {"fights": list.size(), "hits": 0, "pairs": 0, "bad": 0, "together": 0, "over": 0, "shapes": 0, "dmg": 0.0, "why": {}}
+	var out := {"fights": list.size(), "hits": 0, "pairs": 0, "bad": 0, "together": 0, "over": 0, "shapes": 0, "dmg": 0.0, "wait": 0.0, "waiter": "", "why": {}}
 	for j in list:
 		out.over = maxi(out.over, j.over)
 		out.shapes = maxi(out.shapes, j.shapes)
+		if j.wait > out.wait:
+			out.wait = j.wait
+			out.waiter = j.waiter
 		out.hits += j.hits.size()
 		for i in j.hits.size():
 			out.dmg += j.hits[i].dmg
@@ -225,21 +258,21 @@ func _sum(list: Array) -> Dictionary:
 			elif dt < GAPS[j.mode] - 0.001:
 				out.bad += 1
 				var k := "%s > %s" % [j.hits[i - 1].kind, j.hits[i].kind]
-				out.why[k] = out.why.get(k, []) + ["%s %d t=%.2f +%.2f" % [j.id, j.mode, j.hits[i].t, dt]]
+				out.why[k] = out.why.get(k, []) + ["%s %d t=%.2f +%.2f (%s, %s)" % [j.id, j.mode, j.hits[i].t, dt, j.hits[i - 1].how, j.hits[i].how]]
 	return out
 
 
 func _row(name: String, list: Array) -> Dictionary:
 	var s := _sum(list)
 	var t := maxf(1.0, s.fights * secs)
-	print("%-12s %-10s %6d %7.2f %6.1f%% %6.1f%% %5d %6d %8.1f%%" % [name, MODES[list[0].mode], s.fights, s.hits / t,
-		100.0 * s.bad / maxf(1.0, s.pairs), 100.0 * s.together / maxf(1.0, s.pairs), s.over, s.shapes, 100.0 * s.dmg / t])
+	print("%-12s %-10s %6d %7.2f %6.1f%% %6.1f%% %5d %6d %8.1f%% %6.1f" % [name, MODES[list[0].mode], s.fights, s.hits / t,
+		100.0 * s.bad / maxf(1.0, s.pairs), 100.0 * s.together / maxf(1.0, s.pairs), s.over, s.shapes, 100.0 * s.dmg / t, s.wait])
 	return s
 
 
 func _report() -> void:
 	print("\nPARRY AUDIT  %d s a fight, %d seeds, the player %s; gaps %s" % [int(secs), seeds, "running a ring" if move else "holding their ground", GAPS])
-	print("%-12s %-10s %6s %7s %7s %7s %5s %6s %9s" % ["region", "mode", "fights", "hits/s", "bad", "pair", "over", "shapes", "dmg/s"])
+	print("%-12s %-10s %6s %7s %7s %7s %5s %6s %9s %6s" % ["region", "mode", "fights", "hits/s", "bad", "pair", "over", "shapes", "dmg/s", "wait"])
 	var all := {}
 	for r in REGIONS:
 		for m in 4:
@@ -251,10 +284,14 @@ func _report() -> void:
 		if not mine.is_empty():
 			var s := _row("ALL", mine)
 			if why:
+				print("    waited longest: %s" % s.waiter)
 				var keys: Array = s.why.keys()
 				keys.sort_custom(func(a, b): return s.why[a].size() > s.why[b].size())
 				for k in keys.slice(0, 12):
 					print("    %3d  %s   %s" % [s.why[k].size(), k, ", ".join(s.why[k].slice(0, 3))])
+	if why:
+		for k in misbooked:
+			print("  off its booking  %-34s %3d  %s" % [k, misbooked[k].size(), ", ".join(misbooked[k].slice(0, 6))])
 	if json != "":
 		var f := FileAccess.open(json, FileAccess.WRITE)
 		f.store_string(JSON.stringify(all))

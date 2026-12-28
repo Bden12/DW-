@@ -1137,6 +1137,10 @@ func _mind_the_floor() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	GroupTactics.run_clock(self, delta)
+	_retry_t = maxf(_retry_t - delta, 0.0)
+	if _state != State.TRAVEL and not _run_past.is_empty():
+		_stop_run_past()
 	_unstack()
 	_tick = delta
 	if _calm_far:
@@ -1651,6 +1655,13 @@ func _token(p_kind: String) -> bool:
 		return true
 	if GroupTactics.holding(self, _now()):   # a pack play's shared tell: no blow starts yet
 		return false
+	var now := GroupTactics.now()
+	var w: Array = _want.get(p_kind, [now, -10.0])   # [since, last asked]
+	_want[p_kind] = [w[0] if now - float(w[1]) < WANT_KEEP else now, now]
+	if _retry_t > 0.0:   # its last attack didn't fit the schedule: a moment, then again (step 562)
+		return false
+	if not EnemyProfiles.has_token(target, self, p_kind) and EnemyProfiles.must_wait(target, self, p_kind):
+		return false
 	var full := EnemyProfiles.holders(target, p_kind) >= EnemyProfiles.limit(p_kind) + EnemyProfiles.bonus(target, p_kind)
 	var had := EnemyProfiles.take_token(target, self, p_kind)
 	# Seizing an opening (GDD 17 H): it says so, so you learn why one more came in.
@@ -1660,6 +1671,161 @@ func _token(p_kind: String) -> bool:
 	elif not full:
 		_seized = false
 	return had
+
+
+## How soon it should get a slot when they are short (EnemyProfiles.must_wait): 2 it has waited TOKEN_STARVE s, 1 you can see it,
+## 0 you can't, -1 it isn't asking for one.
+func want_rank(p_kind: String) -> int:
+	if not _want.has(p_kind) or GroupTactics.now() - float(_want[p_kind][1]) > WANT_KEEP:
+		return -1
+	if GroupTactics.now() - float(_want[p_kind][0]) > Tuning.TOKEN_STARVE:
+		return 2
+	return 1 if _on_screen() else 0
+
+
+func _on_screen() -> bool:
+	if GroupTactics.now() >= _seen_next:
+		_seen_next = GroupTactics.now() + 0.2
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		_seen = cam == null or cam.is_position_in_frustum(global_position + Vector3(0, 0.8, 0))
+	return _seen
+
+
+# --- Attack timing: booking (step 562, GDD 17 H; the rules are in GroupTactics) ----------------------
+
+const WANT_KEEP := 0.5
+var _retry_t := 0.0          # its last attack didn't fit: s until it asks for a slot again
+var _didnt_fit := false      # the special it just tried to start was refused
+var _want := {}              # slot kind -> [since when it has wanted one, when it last asked] (GroupTactics.now)
+var _seen := true
+var _seen_next := -1.0
+
+
+## Only blows on a player are booked. Bosses, and what fights a ward or another enemy, keep their own timing.
+func _books() -> bool:
+	return boss_rank == "" and target is PlayerController
+
+
+## Books `parts` (GroupTactics.book): how much longer the tells are held, or -1 if they can't start now. Nothing else happens.
+func _fit(parts: Array) -> float:
+	if not _books():
+		return 0.0
+	var hold := GroupTactics.book(target, parts, mode)
+	if hold >= 0.0:
+		for p in parts:
+			p.who._want.clear()
+	elif _want.keys().any(func(k): return want_rank(k) == 2):   # it has waited long enough: the others make room
+		GroupTactics.wait_for(target, self)
+	return hold
+
+
+## Books its own special before it starts: `hits` [[first, last]...] and `shapes` [[shown, lands, centre or INF, how many]...] in
+## seconds from now (GroupTactics "Attack timing"). Returns the tell to use, held longer if the crowd's rhythm needs it, or -1:
+## it can't start now; it has given its slot back and tries again shortly, so the caller just returns.
+func _book(tell: float, hits: Array, shapes: Array, sure: bool = false) -> float:
+	var hold := _fit([{"who": self, "hits": hits, "shapes": shapes, "sure": sure}])
+	if hold < 0.0:
+		_refuse("special")
+		return -1.0
+	return tell + hold
+
+
+## The common case: it lands as its tell ends. `at`: its circle's centre (INF for a line or a cone).
+func _book_tell(tell: float, at: Vector3 = Vector3.INF, sure: bool = false) -> float:
+	return _book(tell, [[tell, tell]], [[0.0, tell, at, 1]], sure)
+
+
+func _refuse(p_kind: String) -> void:
+	EnemyProfiles.drop_token(self, p_kind)
+	_retry_t = rng.randf_range(Tuning.ATTACK_RETRY[0], Tuning.ATTACK_RETRY[1])
+	if p_kind == "ranged":   # it shoots on the move: whatever else it does goes on
+		return
+	_didnt_fit = true
+	_state = State.MOVE
+	_timer = 0.0
+	_queued = Callable()
+
+
+## Whose turn a kind's alternating specials are at: put back when the one it tried didn't fit, so it tries that one again.
+const TURNS := [&"_rain_turn", &"_hex_turn", &"_surface_turn", &"_slam_turn", &"_pound_turn", &"_roots_turn", &"_croak_turn",
+	&"_burrow_turn", &"_bulb_turn", &"_overseer_turn", &"_throw_turn", &"_tongue_owed", &"_feinted"]
+
+
+## Where to lay a circle meant for the player, landing in `lands` s: under them; if another's live circle is there and they are on
+## the move, ahead of them, to cut off the way out. (Nowhere clear: under them, and the booking makes it wait.)
+func _circle_spot(lands: float) -> Vector3:
+	var p := target.global_position
+	if not _books() or not GroupTactics.crowded(target, self, p, lands):
+		return p
+	var v := Vector3(target.velocity.x, 0, target.velocity.z)
+	if v.length() > 2.0:
+		for ahead in [3.2, 4.6]:
+			var spot: Vector3 = p + v.normalized() * ahead
+			if not GroupTactics.crowded(target, self, spot, lands) and _wall_ahead(p, v, ahead + 0.5).is_empty():
+				return spot
+	return p
+
+
+## Seconds into a run (`from`, along `dir`, `length` m at `speed`, catching within `radius`) until it reaches the target where it
+## stands now; if it would pass it by, until it is nearest.
+func _run_reach(from: Vector3, dir: Vector3, length: float, speed: float, radius: float) -> float:
+	var to := target.global_position - from
+	var flat := Vector2(to.x, to.z)
+	var along := clampf(flat.dot(Vector2(dir.x, dir.z).normalized()), 0.0, length)
+	var off := maxf(flat.length_squared() - along * along, 0.0)
+	var r := radius + target.hit_radius() - 0.5
+	return maxf(along - sqrt(maxf(r * r - off, 0.0)), 0.0) / maxf(speed, 0.01)
+
+
+## The target has moved since it booked, or it has itself: how much faster (or slower) a run or a shot that would take `reach` s
+## must go to arrive when it said, within `most` (so it never looks rushed; a shot, whose shooter drifts as it draws, has more play).
+const BEAT_PACE := [0.8, 1.2]
+const SHOT_PACE := [0.65, 1.45]
+
+func _beat_pace(reach: float, most: Array = BEAT_PACE) -> float:
+	var best := INF
+	for b in (GroupTactics.booked_by(target, self) if _books() else []):
+		for h in b.hits:
+			var left: float = h[0] - GroupTactics.now()
+			if absf(left - reach) < absf(best - reach):
+				best = left
+	if best == INF or reach < 0.05:
+		return 1.0
+	return clampf(reach / maxf(best, 0.01), most[0], most[1])
+
+
+## Whether a run down that line passes the target by.
+func _run_misses(from: Vector3, dir: Vector3, length: float, radius: float) -> bool:
+	var to := target.global_position - from
+	var flat := Vector2(to.x, to.z)
+	var d := Vector2(dir.x, dir.z).normalized()
+	return (flat - d * clampf(flat.dot(d), 0.0, length)).length() > radius + target.hit_radius() - 0.5
+
+
+## Seconds a shot of its takes to reach the target, starting `ahead` m in front of it.
+func _flight(speed: float, size: float, ahead: float = 0.0) -> float:
+	var to := target.global_position - global_position
+	return maxf(Vector2(to.x, to.z).length() - ahead - size - Projectile.ENEMY_SHOT_GRACE - target.hit_radius() + 0.05, 0.0) / speed
+
+
+## Whether there is a special slot free for a mate to join in (mates count toward the budget).
+func _slot_free() -> bool:
+	return not _books() or EnemyProfiles.holders(target, "special") - int(EnemyProfiles.has_token(target, self, "special")) \
+		+ 2 <= EnemyProfiles.limit("special") + EnemyProfiles.bonus(target, "special")
+
+
+## A pack move's mate takes its own special slot as its tell starts. None free: it gives its part up.
+func _joins() -> bool:
+	if not _books() or EnemyProfiles.take_token(target, self, "special"):
+		return true
+	GroupTactics.drop_part(self)
+	_state = State.MOVE
+	_special_cd = 0.5
+	return false
+
+
+func _special_tell() -> float:
+	return float(profile.tell) * _tell_mult()
 
 
 # --- Perception, leash --------------------------------------------------------------
@@ -1785,6 +1951,7 @@ func _give_up() -> void:
 	_home_stuck = 0.0
 	_state = State.MOVE
 	EnemyProfiles.drop_token(self)
+	GroupTactics.release(self)
 	popup_text("...", Color(0.8, 0.8, 0.8))
 
 
@@ -2055,14 +2222,30 @@ func _begin_windup() -> void:
 	# while, so it is still fair (it punishes mashing block, not reading).
 	if profile.has("delay_chance") and rng.randf() < float(profile.delay_chance):
 		_timer += float(profile.delay) * _tell_mult()
-	# The beat (GDD 17 H): if another's blow lands on you at the same moment, this one holds its
-	# tell a little longer, so a crowd's blows come one after another.
-	if boss_rank == "":
-		_timer += GroupTactics.book_beat(target, self, Time.get_ticks_msec() / 1000.0, _timer)
+	# The schedule (GDD 17 H, step 562): the blow, or the whole string from its first to its last, is booked before it starts;
+	# it holds its tell a little longer so it lands clear of the others', or it doesn't start.
+	var hold := _fit([{"who": self, "hits": [_blow_span(_timer)], "shapes": []}])
+	if hold < 0.0:
+		_refuse("melee")
+		return
+	_timer += hold
 	var w := EnemyMoves.basic(kind, "windup", "windup")
 	# A wind-up keyed with its contact frame (the tell inside the action) ends on the blow.
 	animate(w, _timer / float(EnemyMoves.CONTACT[w]) if EnemyMoves.CONTACT.has(w) else _timer + 0.1)
 	_stop()
+
+
+## When its basic attack lands, from its wind-up's start: [first blow, last blow].
+func _blow_span(windup: float) -> Array:
+	var span := [windup, windup]
+	var at := windup
+	for i in (profile.get("string", []) as Array).size():
+		var length: float = float(profile.string_time[i]) * (_recover_mult() if i > 0 else 1.0)
+		span[1] = at + CreatureModel.contact_time(profile.string[i], length)
+		if i == 0:
+			span[0] = span[1]
+		at += length + 0.02   # a tick goes by between two blows
+	return span
 
 
 ## The basic blow at the end of the wind-up (blockable).
@@ -2104,11 +2287,30 @@ func _try_bolt(dist: float) -> void:
 		return
 	if not _token("ranged"):
 		return
+	var lands := shot_lands()
+	var hold := _fit([GroupTactics.part(self, lands, -1.0, Vector3.INF, true)])
+	if hold < 0.0:
+		_refuse("ranged")
+		return
 	_bolt_cd = float(profile.bolt_cd) * _recover_mult()
+	_shoot(lands + hold)
+
+
+func _bolt_speed() -> float:
+	return float(profile.get("bolt_speed", 16.0 if role != "ranged" else 22.0))
+
+
+## Seconds from starting a plain shot until it reaches the target.
+func shot_lands() -> float:
+	return CreatureModel.contact_time(EnemyMoves.basic(kind, "shot", "shoot"), 0.5) + _flight(_bolt_speed(), 0.2)
+
+
+## The shot, drawn back longer if it is to reach the target later than it would (`lands` s from now).
+func _shoot(lands: float) -> void:
 	var shot := EnemyMoves.basic(kind, "shot", "shoot")
-	var length := 0.5
-	animate(shot, length)
-	var delay := CreatureModel.contact_time(shot, length)
+	var natural := CreatureModel.contact_time(shot, 0.5)
+	var delay := maxf(lands - _flight(_bolt_speed(), 0.2), natural)
+	animate(shot, 0.5 * delay / natural if natural > 0.0 else 0.5)
 	if is_inside_tree() and delay > 0.0:
 		get_tree().create_timer(delay, false).timeout.connect(_fire_bolt)
 	else:
@@ -2116,7 +2318,8 @@ func _try_bolt(dist: float) -> void:
 
 
 func _fire_bolt() -> void:
-	EnemyProfiles.drop_token(self)
+	EnemyProfiles.drop_token(self, "ranged")
+	GroupTactics.make_sure(self, Vector3.INF, true)
 	if not is_inside_tree() or is_dead() or not is_instance_valid(target):
 		return
 	var aim := target.global_position - global_position
@@ -2125,7 +2328,7 @@ func _fire_bolt() -> void:
 		"support": Color(0.6, 0.3, 0.9)}.get(role, Color.WHITE)
 	var spell_like := role != "ranged"
 	var p := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0 + body_mesh.position.y * 0.5, 0),
-		aim, float(profile.get("bolt_speed", 16.0 if spell_like else 22.0)), 16.0, func(t: Combatant): _bolt_hit(t, spell_like),
+		aim, _bolt_speed() * _beat_pace(_flight(_bolt_speed(), 0.2), SHOT_PACE), 16.0, func(t: Combatant): _bolt_hit(t, spell_like),
 		color, false, 0.2)
 	p.target_group = &"enemies" if target is Enemy else &"players"
 	p._hit[get_instance_id()] = true    # a Rampager's bolt never hits its own shooter
@@ -2142,6 +2345,8 @@ func _bolt_hit(t: Combatant, spell_like: bool) -> void:
 ## The kind's telegraphed special (GDD 08 roster).
 func _start_special() -> void:
 	_state = State.SPECIAL
+	_didnt_fit = false
+	var turns: Array = TURNS.map(func(t): return get(t))
 	var learned := rampager and not rampage_abilities.is_empty()
 	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
 	var tell: float = float(profile.tell) * _tell_mult()
@@ -2193,8 +2398,7 @@ func _start_special() -> void:
 			else:
 				_slam(tell)
 		"rake":
-			_rake(tell)
-			Ascended1.cross_partner(self, tell)
+			_rake(tell, true)
 		"leap": _toad_special(tell)
 		"lion_pounce": RoyalGuards.lion_pounce(self, tell)
 		"gravity_ring": RoyalGuards.gravity_ring(self, tell)
@@ -2209,21 +2413,28 @@ func _start_special() -> void:
 				_jet(tell)
 		_:
 			_timer = 0.5
+	if _didnt_fit:   # no room in the crowd's rhythm: its slot is back, it tries the same one again shortly
+		for i in TURNS.size():
+			set(TURNS[i], turns[i])
+		_special_cd = 0.0
+		return
 	if learned:
 		_rampage_rotate()
 
 
 ## Gristlehop: crouches, then leaps through the air onto the circle as it lands. A leader (`lead`)
 ## sets off a relay: up to relay_max pack mates close by follow it relay_gap apart, each with its
-## own circle where you are when its tell starts. (A relay is one move by the pack: it takes one
-## special token, the leader's.) `at`: a spot to pounce on instead of you (a pack combo).
+## own circle where you are when its tell starts, landing the mode's gap after the one before, and its own special slot
+## (step 562). `at`: a spot to pounce on instead of you (a pack combo).
 func _pounce(tell: float, at: Vector3 = Vector3.INF, lead: bool = false) -> void:
 	if at == Vector3.INF:
-		at = target.global_position
+		at = _circle_spot(tell)
 	if lead:
-		var mates := _relay_mates()
-		for i in mates.size():
-			mates[i].relay_pounce(float(profile.get("relay_gap", 0.5)) * (i + 1))
+		tell = _book_relay(tell, at)
+		if tell < 0.0:
+			return
+	else:
+		GroupTactics.make_sure(self, at)
 	var t := AttackTelegraph.circle(get_parent(), at, 2.2 * scale.x, tell)
 	t.landed.connect(_on_slam_landed)
 	var flight := 0.35
@@ -2234,6 +2445,29 @@ func _pounce(tell: float, at: Vector3 = Vector3.INF, lead: bool = false) -> void
 		to.y = 0.0
 		_begin_travel(to.normalized() if to.length() > 0.01 else forward(), to.length(), to.length() / flight,
 			"gh_leap", 0.0, Callable(), State.RECOVER, 0.6 * _recover_mult())
+
+
+## Books a pounce and its relay: as many mates as fit, each landing the relay's gap or the mode's after the one before,
+## whichever is longer.
+func _book_relay(tell: float, at: Vector3) -> float:
+	var mates := _relay_mates()
+	var apart := maxf(float(profile.get("relay_gap", 0.5)), GroupTactics.gap(mode) + Tuning.CONTACT_SLACK)
+	for n in range(mates.size(), -1, -1):
+		var parts := [GroupTactics.part(self, tell, tell, at, true)]
+		var waits: Array = []
+		var lands := tell
+		for i in n:
+			var its: float = mates[i]._special_tell()
+			waits.append(maxf(lands + apart - its, 0.0))
+			lands = waits[i] + its
+			parts.append({"who": mates[i], "hits": [[lands, lands]], "shapes": [[waits[i], lands, at, 1]]})
+		var hold := _fit(parts)
+		if hold >= 0.0:
+			for i in n:
+				mates[i].relay_pounce(waits[i] + hold)
+			return tell + hold
+	_refuse("special")
+	return -1.0
 
 
 ## Rustcarapace: curls up (the tell), then rolls down the line; anything in its way is hit once.
@@ -2248,6 +2482,14 @@ func _roll(tell: float) -> void:
 	var width := 1.6 * scale.x
 	var legs := roll_legs(global_position, dir, length)
 	var speed := float(profile.roll_speed)
+	var catch := width * 0.5 + 0.3
+	var reach := _run_reach(global_position, dir, legs[0].length, speed, catch)
+	var bounce: float = legs[0].length / speed if legs.size() > 1 else 0.0
+	if legs.size() > 1 and _run_misses(global_position, dir, legs[0].length, catch):
+		reach = bounce + _run_reach(legs[1].start, legs[1].dir, legs[1].length, speed, catch)
+	tell = _book(tell, [[tell + reach, tell + reach]], [[0.0, tell + bounce, Vector3.INF, 1]])
+	if tell < 0.0:
+		return
 	AttackTelegraph.line(get_parent(), global_position, dir, legs[0].length, width, tell)
 	if legs.size() > 1:
 		# The second leg's line stays up until the beetle reaches the bounce.
@@ -2333,10 +2575,15 @@ func _wall_ahead(from: Vector3, dir: Vector3, length: float) -> Dictionary:
 ## The end of a roll: a stomp ring if you're close, otherwise straight into its daze.
 func _roll_end() -> void:
 	var dazed := float(profile.dazed) * _recover_mult()
-	if is_instance_valid(target) and not target.is_dead() and \
+	var stomp := float(profile.get("stomp_tell", 0.0)) * _tell_mult()
+	var hold := 0.0
+	var close: bool = is_instance_valid(target) and not target.is_dead() and \
 			Vector2(target.global_position.x - global_position.x, target.global_position.z - global_position.z).length() \
-			<= float(profile.get("stomp_range", 0.0)):
-		_stomp(float(profile.stomp_tell) * _tell_mult(), dazed)
+			<= float(profile.get("stomp_range", 0.0))
+	if close:
+		hold = _fit([GroupTactics.part(self, stomp, stomp, global_position, true)])   # no room for it: straight into its daze
+	if close and hold >= 0.0:
+		_stomp(stomp + hold, dazed)
 	else:
 		_state = State.DAZED
 		_timer = dazed
@@ -2367,31 +2614,41 @@ func _bulbs(tell: float) -> void:
 	var pats: Array = profile.get("patterns", ["line"])
 	var pat: String = pats[_bulb_turn % pats.size()]
 	_bulb_turn += 1
-	var spots := bulb_spots(pat, global_position, target.global_position)
+	var aim := _circle_spot(tell)
+	var spots := bulb_spots(pat, global_position, aim)
 	var hit := {}
 	match pat:
 		"trail":
-			var gap := float(profile.trail_gap)
 			var each := float(profile.trail_tell) * _tell_mult()
+			var gap := maxf(float(profile.trail_gap), each * 0.55)   # no more than two of its circles lie at once: the whole budget
 			var n := int(profile.trail_count)
-			animate("mb_chase", gap * n + each)
-			_timer = gap * n + 0.3
+			var ends := gap * (n - 1) + each
+			var wait := _book(0.0, [[each, ends]], [[0.0, ends, aim, 2]], true)   # it holds the floor for as long as it runs
+			if wait < 0.0:
+				return
+			animate("mb_chase", wait + gap * n + each)
+			_timer = wait + gap * n + 0.3
 			for i in n:
 				var drop := func():
 					if is_dead() or not is_inside_tree() or not is_instance_valid(target):
 						return
 					var t := AttackTelegraph.circle(get_parent(), target.global_position, 1.3 * scale.x, each)
 					t.landed.connect(_on_bulb_burst)
-				if i == 0:
+				if wait + gap * i <= 0.0:
 					drop.call()
 				elif is_inside_tree():
-					get_tree().create_timer(gap * i, false).timeout.connect(drop)
+					get_tree().create_timer(wait + gap * i, false).timeout.connect(drop)
 			return
 		"ring":
+			tell = _book_combo(tell, aim, spots.gap)
+			if tell < 0.0:
+				return
 			animate("mb_root", tell + 0.2)
 			_timer = tell + 0.2
-			_combo_into_gap(spots.gap, tell + float(profile.combo_delay) * _tell_mult())
 		_:
+			tell = _book_tell(tell, aim, true)
+			if tell < 0.0:
+				return
 			animate("mb_plant", 0.9)
 			_timer = 1.0
 	for i in spots.bulbs.size():
@@ -2443,19 +2700,31 @@ func _bulb_burst_once(center: Vector3, radius: float, hit: Dictionary) -> void:
 			pc.stats.get_res(_elem(Enums.Element.WATER))), false)
 
 
-## The ring's pack combo: the nearest free Gristlehop pounces into the gap, landing `land_in` s from now.
-func _combo_into_gap(gap: Vector3, land_in: float) -> void:
-	if gap == Vector3.INF or not is_inside_tree():
-		return
-	for e in _free_allies("Gristlehop", float(profile.get("combo_range", 10.0)), 1):
-		e.combo_pounce(gap, land_in)
+## The ring's pack combo: the nearest free Gristlehop, if there is a special slot for it, pounces into the gap combo_delay s after
+## the bulbs burst, or the mode's gap if that is longer. Books both; no hop to join in, or no room for it: the ring alone.
+func _book_combo(tell: float, at: Vector3, into: Vector3) -> float:
+	var hops: Array = []
+	if into != Vector3.INF and _slot_free():
+		hops = _free_allies("Gristlehop", float(profile.get("combo_range", 10.0)), 1)
+	if not hops.is_empty():
+		var hop: Enemy = hops[0]
+		var after := maxf(float(profile.combo_delay) * _tell_mult(), GroupTactics.gap(mode) + Tuning.CONTACT_SLACK)
+		var lands := maxf(tell + after, hop._special_tell())
+		var hold := _fit([GroupTactics.part(self, tell, tell, at, true), GroupTactics.part(hop, lands, lands, into, true)])
+		if hold >= 0.0:
+			hop.combo_pounce(into, lands + hold)
+			return tell + hold
+	return _book_tell(tell, at, true)
 
 
 ## Mirebulb up close: a quick squash-and-burst around itself that pushes you away.
 func _puff() -> void:
+	var tell := _book_tell(float(profile.puff_tell) * _tell_mult(), global_position, true)
+	if tell < 0.0:
+		_puff_cd = _retry_t
+		return
 	_state = State.SPECIAL
 	_puff_cd = float(profile.puff_cd)
-	var tell: float = float(profile.puff_tell) * _tell_mult()
 	var r: float = float(profile.puff_radius) * scale.x
 	animate("mb_puff", tell / EnemyMoves.CONTACT["mb_puff"])
 	_timer = tell + 0.3
@@ -2479,29 +2748,67 @@ func _puff() -> void:
 func _dive(tell: float, lead: bool = true) -> void:
 	var feint := false
 	if lead:
-		var partners := _free_allies(kind, float(profile.get("cross_range", 14.0)), 1)
+		var reach := _dive_reach()
+		var mate: Enemy = null
+		var partners: Array = _free_allies(kind, float(profile.get("cross_range", 14.0)), 1) if _slot_free() else []
 		if not partners.is_empty():
-			partners[0].cross_dive(tell)
-		elif mode >= Enums.Mode.HARD and not _feinted:
-			_feinted = true
-			feint = true
-			tell += float(profile.get("feint", 0.6)) * _tell_mult()
+			# They cross you at the same moment (one parry answers both): the nearer one rears up a little longer.
+			var its: float = partners[0]._dive_reach()
+			var lands := tell + maxf(reach, its)
+			var hold := _fit([_dive_part(lands, lands - reach, 1), partners[0]._dive_part(lands, lands - its, 1)])
+			if hold >= 0.0:
+				mate = partners[0]
+				_bombs_on_you = 1
+				mate._bombs_on_you = 1
+				tell = lands + hold - reach
+				mate.cross_dive(lands + hold - its)
+		if mate == null:
+			if mode >= Enums.Mode.HARD and not _feinted:
+				_feinted = true
+				feint = true
+				tell += float(profile.get("feint", 0.6)) * _tell_mult()
+			var alone := _dive_part(tell + reach, tell, EnemyProfiles.SPECIAL_TOKENS)
+			tell = _book(tell, alone.hits, alone.shapes)
+			if tell < 0.0:
+				return
+			_bombs_on_you = EnemyProfiles.SPECIAL_TOKENS
 	var dir := target.global_position - global_position
 	dir.y = 0.0
 	dir = dir.normalized()
-	var length := minf(global_position.distance_to(target.global_position) + 4.0, 14.0)
+	var length := _dive_length()
 	var width := 1.6 * scale.x
 	AttackTelegraph.line(get_parent(), global_position, dir, length, width, tell)
 	animate("sw_feint" if feint else "sw_rear", tell)
 	_timer = tell
 	_queued = func():
 		_field_on_arrival = true
-		_begin_travel(dir, length, float(profile.dive_speed), "sw_dive", width * 0.5 + 0.3,
+		var speed := float(profile.dive_speed) * _beat_pace(_run_reach(global_position, dir, length, float(profile.dive_speed), width * 0.5 + 0.3))
+		_begin_travel(dir, length, speed, "sw_dive", width * 0.5 + 0.3,
 			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
 				pc.stats.spirit, pc.stats.get_res(_special_elem(Enums.Element.THUNDER))), false),
 			State.RECOVER, 0.5 * _recover_mult())
 		if profile.get("dive_spores", false):
-			_drop_along(length / float(profile.dive_speed), int(profile.spore_count))
+			_drop_along(length / speed, int(profile.spore_count))
+
+
+func _dive_length() -> float:
+	return minf(global_position.distance_to(target.global_position) + 4.0, 14.0)
+
+
+## A dive's part in the schedule: its line, and up to `bombs` of those a Sporewing drops on the way that come down on you.
+func _dive_part(lands: float, tell: float, bombs: int) -> Dictionary:
+	var out := GroupTactics.part(self, lands, tell)
+	if profile.get("dive_spores", false):
+		# The last that can reach you drops a bomb's radius past you (and the dive may be running a little slow: _beat_pace).
+		var past := (global_position.distance_to(target.global_position) + float(profile.spore_radius) * scale.x
+			+ target.telegraph_margin() + 0.3) / (float(profile.dive_speed) * BEAT_PACE[0])
+		out.shapes.append([tell, tell + past + float(profile.spore_bloom) * _tell_mult(), Vector3.INF, bombs])
+	return out
+
+
+## Seconds from its dive's start until it reaches you.
+func _dive_reach() -> float:
+	return _run_reach(global_position, target.global_position - global_position, 14.0, float(profile.dive_speed), 0.8 * scale.x + 0.3)
 
 
 ## Hexlantern's tether: arms flung out to two allies (the tell), then a beam links them and they
@@ -2571,13 +2878,18 @@ func relay_pounce(delay: float) -> void:
 	_state = State.SPECIAL
 	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
 	_timer = delay
+	var tell := _special_tell()   # the one its landing was booked with
 	_queued = func():
+		if not _joins():
+			return
 		_state = State.SPECIAL
-		_pounce(float(profile.tell) * _tell_mult())
+		_pounce(tell)
 
 
 ## A pack combo: pounces onto `at`, landing `land_in` s from now (at least its own tell).
 func combo_pounce(at: Vector3, land_in: float) -> void:
+	if not _joins():
+		return
 	_state = State.SPECIAL
 	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
 	_pounce(maxf(land_in, float(profile.tell) * _tell_mult()), at)
@@ -2585,6 +2897,8 @@ func combo_pounce(at: Vector3, land_in: float) -> void:
 
 ## Joins a pack mate's dive from its own side (the same tell, so the two lines cross at you).
 func cross_dive(tell: float) -> void:
+	if not _joins():
+		return
 	_state = State.SPECIAL
 	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
 	_dive(tell, false)
@@ -2630,9 +2944,31 @@ func _begin_travel(dir: Vector3, length: float, speed: float, action: String, ra
 	_after_travel = after
 	_after_time = after_time
 	_state = State.TRAVEL
+	if radius > 0.0:
+		_pass_mates(length)
 	face(d, 1.0, 1000.0)
 	if action != "":
 		animate(action, duration)
+
+
+## An attacking run goes past its own side (step 562): stopped by a mate's body it came late, on top of the next one's blow.
+## Walls and the player stop it as ever.
+var _run_past: Array = []
+
+func _pass_mates(length: float) -> void:
+	if not is_inside_tree():
+		return
+	for n in get_tree().get_nodes_in_group("enemies"):
+		if n is Enemy and n != self and n.global_position.distance_to(global_position) < length + 3.0 and not n in _run_past:
+			add_collision_exception_with(n)
+			_run_past.append(n)
+
+
+func _stop_run_past() -> void:
+	for n in _run_past:
+		if is_instance_valid(n):
+			remove_collision_exception_with(n)
+	_run_past.clear()
 
 
 func _travel_step(delta: float) -> void:
@@ -2786,6 +3122,7 @@ func stun(seconds: float, say: String = "Stunned!") -> void:
 	_timer = seconds
 	_stop()
 	EnemyProfiles.drop_token(self)
+	GroupTactics.release(self)   # what it had booked won't land (a circle that lands without it still will)
 	animate("stunned", seconds)
 	popup_text(say, Color(1.0, 0.95, 0.6))
 	_stars(seconds)
@@ -2886,8 +3223,11 @@ func _surface(tell: float) -> void:
 	if profile.get("breach", false):
 		Ascended1.breach(self, tell)
 		return
-	var spot := target.global_position
+	var spot := _circle_spot(tell)
 	spot.y = global_position.y
+	tell = _book_tell(tell, spot)
+	if tell < 0.0:
+		return
 	var r := float(profile.surface_radius) * scale.x
 	AttackTelegraph.circle(get_parent(), spot, r, tell)
 	Sfx.play("burrow_rumble", spot, -2.0, 1.1)
@@ -2924,6 +3264,9 @@ func _burst_up(spot: Vector3, r: float) -> void:
 ## and flinging aside whoever is still in it (step out of the lane sideways), and it surfaces at the
 ## far end, opening a longer punish window than the surfacing.
 func _heave(tell: float) -> void:
+	tell = _book_tell(tell)
+	if tell < 0.0:
+		return
 	var start := global_position
 	var dir := target.global_position - start
 	dir.y = 0.0
@@ -3182,8 +3525,15 @@ func _thorns(_dist: float) -> void:
 	to.y = 0.0
 	if _facing_angle(to) > float(profile.thorn_arc) * 0.5 or not _token("ranged"):
 		return
-	_bolt_cd = float(profile.bolt_cd) * _recover_mult()
 	var length := float(profile.thorn_time) * _tell_mult()
+	var draws := CreatureModel.contact_time("rl_throw", length)
+	var hold := _fit([GroupTactics.part(self, draws + _flight(15.0, 0.14, 0.4), -1.0, Vector3.INF, true)])
+	if hold < 0.0:
+		_refuse("ranged")
+		return
+	if draws > 0.0:
+		length *= (draws + hold) / draws
+	_bolt_cd = float(profile.bolt_cd) * _recover_mult()
 	animate("rl_throw", length)
 	var aim := to.normalized()
 	var gen := _blow_gen
@@ -3191,8 +3541,10 @@ func _thorns(_dist: float) -> void:
 		EnemyProfiles.drop_token(self, "ranged")
 		if gen != _blow_gen or not is_inside_tree() or is_dead():
 			return
+		GroupTactics.make_sure(self, Vector3.INF, true)
+		var speed := 15.0 * _beat_pace(_flight(15.0, 0.14, 0.4), SHOT_PACE)
 		for dir in thorn_dirs(aim):
-			var p := Projectile.fire(get_parent(), global_position + Vector3(0, 1.5, 0) + dir * 0.4, dir, 15.0, 14.0,
+			var p := Projectile.fire(get_parent(), global_position + Vector3(0, 1.5, 0) + dir * 0.4, dir, speed, 14.0,
 				func(t: Combatant): _deal(t, DamageCalc.physical(0.0, stats.strength * dmg_mult * 0.7, 0.0, 1.0,
 					t.stats.defense, t.stats.get_res(_elem(Enums.Element.WATER))), true),
 				Color(0.75, 0.82, 0.45), false, 0.14)
@@ -3218,6 +3570,9 @@ func thorn_dirs(aim: Vector3) -> Array:
 ## The lash: both whips drawn back (the tell, a red cone in front filling), then swept across it.
 ## Whoever is still in the cone is hit and thrown back out of it. Then a long recovery.
 func _lash(tell: float) -> void:
+	tell = _book_tell(tell)
+	if tell < 0.0:
+		return
 	var dir := forward()
 	dir.y = 0.0
 	dir = dir.normalized()
@@ -3326,11 +3681,14 @@ func receive(result: Dictionary, from: Node = null) -> void:
 ## The slam: the big claw goes up (its front is open, a red circle in front fills), comes down
 ## on the circle (blockable, and a parry stuns it), and sticks in the ground for open_time s.
 func _slam(tell: float) -> void:
-	_claw_up = true
 	var dir := forward()
 	dir.y = 0.0
 	dir = dir.normalized()
 	var center := global_position + dir * float(profile.slam_ahead) * scale.x
+	tell = _book_tell(tell, center)
+	if tell < 0.0:
+		return
+	_claw_up = true
 	var r := float(profile.slam_radius) * scale.x
 	animate("bc_slam", tell / EnemyMoves.CONTACT["bc_slam"])
 	_timer = tell
@@ -3374,6 +3732,13 @@ func _scuttle(tell: float) -> void:
 			var w: Vector3 = wall.position
 			length = maxf(Vector2(w.x - start.x, w.z - start.z).length() - 0.5, 1.5)
 	var width := float(profile.scuttle_width) * scale.x
+	var runs := float(profile.scuttle_time)
+	var reach := _run_reach(start, side, length, length / runs, width * 0.5)
+	var sweeps := tell + runs + float(profile.sweep_tell)
+	tell = _book(tell, [[tell + reach, tell + reach], [sweeps, sweeps + 0.03]],
+		[[0.0, tell, Vector3.INF, 1], [tell + runs, sweeps, Vector3.INF, 1]])
+	if tell < 0.0:
+		return
 	face(fwd, 1.0, 1000.0)
 	animate("bc_crouch", tell)
 	Sfx.play("whoosh", start, -4.0, 1.3)
@@ -3482,9 +3847,32 @@ func flock_busy() -> bool:
 	return false
 
 
+## Books a rake; on Hard and up a second Skyrake crosses it (Ascended1), both timed to reach you at the same moment.
+func _book_rake(tell: float) -> float:
+	var reach := _rake_reach()
+	var mate: Enemy = Ascended1.cross_mate(self) if _slot_free() else null
+	if mate != null:
+		var its := mate._rake_reach()
+		var lands := tell + maxf(reach, its)
+		var hold := _fit([GroupTactics.part(self, lands, lands - reach), GroupTactics.part(mate, lands, lands - its)])
+		if hold >= 0.0 and mate._joins():
+			Ascended1.start_cross(self, mate, lands + hold - its)
+			return lands + hold - reach
+	return _book(tell, [[tell + reach, tell + reach]], [[0.0, tell, Vector3.INF, 1]])
+
+
+func _rake_reach() -> float:
+	return _run_reach(global_position, target.global_position - global_position, float(profile.get("rake_length", 11.0)),
+		float(profile.rake_speed), float(profile.get("rake_width", 1.2)) * scale.x * 0.5 + 0.3)
+
+
 ## The rake: it rears up (a red line through you fills), swoops down it (blockable; a parry
 ## stuns it), then lands for land_time s, the punish, before it flies back to the flock.
-func _rake(tell: float) -> void:
+func _rake(tell: float, lead: bool = false) -> void:
+	if lead:
+		tell = _book_rake(tell)
+		if tell < 0.0:
+			return
 	raking = true
 	var dir := target.global_position - global_position
 	dir.y = 0.0
@@ -3499,7 +3887,8 @@ func _rake(tell: float) -> void:
 	_queued = func():
 		rakes += 1
 		Sfx.play("whoosh", global_position + Vector3(0, 1.0, 0), -6.0, 1.3)
-		_begin_travel(dir, length, float(profile.rake_speed), "gr_rake", width * 0.5 + 0.3,
+		var speed := float(profile.rake_speed) * _beat_pace(_run_reach(global_position, dir, length, float(profile.rake_speed), width * 0.5 + 0.3))
+		_begin_travel(dir, length, speed, "gr_rake", width * 0.5 + 0.3,
 			func(pc: Combatant): _deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.rake_mult),
 				0.0, 1.0, pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.NEUTRAL))), true),
 			State.RECOVER, float(profile.land_time) * _recover_mult(), "gr_land")
@@ -3528,6 +3917,9 @@ func _pattern_mimic(to: Vector3, dist: float, delta: float) -> void:
 ## The jet: it rears with its spout on you while a red line fills (stopped by the first wall),
 ## then sprays down it (unblockable: step out of the line) and sags, the punish window.
 func _jet(tell: float) -> void:
+	tell = _book_tell(tell)
+	if tell < 0.0:
+		return
 	var start := global_position
 	var dir := target.global_position - start
 	dir.y = 0.0
@@ -3617,13 +4009,18 @@ func _clam() -> void:
 	if profile.get("clam_style", "") == "roots":
 		_root_burst()
 		return
+	var time := float(profile.clam_time) * _tell_mult()
+	var hold := _fit([GroupTactics.part(self, time, time, global_position)])
+	if hold < 0.0:
+		_clam_hits = int(profile.clam_hits)   # no room for it just now: the next blow it takes sets it off
+		return
+	time += hold
 	clams += 1
 	_blow_gen += 1
 	_string.clear()
 	_queued = Callable()
 	_travel = {}
 	EnemyProfiles.drop_token(self)
-	var time := float(profile.clam_time) * _tell_mult()
 	_state = State.SPECIAL
 	_clam_t = time
 	_clam_cd = float(profile.clam_cd)
@@ -3658,6 +4055,8 @@ func is_clammed() -> bool:
 
 # --- Evolved kinds (step 125, PLAN-region2) ---------------------------------------------------
 
+var _bombs_on_you := 99      # how many of this dive's bombs may come down on the player (their red circles share the special budget)
+
 ## Sporewing: `count` spore bombs shaken loose along the dive (it is `run` s long), evenly spaced;
 ## each drops where it is at that moment. A stagger mid-dive ends the travel and the drops.
 func _drop_along(run: float, count: int) -> void:
@@ -3667,7 +4066,14 @@ func _drop_along(run: float, count: int) -> void:
 	for i in count:
 		drops.append(run * (1.0 - (i + 0.5) / float(count)))
 	_travel["drops"] = drops
-	_travel["on_drop"] = func(at: Vector3): _spore_bomb(at, float(profile.spore_bloom) * _tell_mult())
+	_travel["on_drop"] = func(at: Vector3):
+		GroupTactics.make_sure(self)   # the bombs come down whatever it does next
+		if is_instance_valid(target) and AttackTelegraph.point_in_circle(target.global_position, at, float(profile.spore_radius) * scale.x,
+				target.telegraph_margin() + 0.3):
+			_bombs_on_you -= 1
+			if _bombs_on_you < 0:
+				return
+		_spore_bomb(at, float(profile.spore_bloom) * _tell_mult())
 
 
 ## One spore bomb: it lands as a red circle that fills over `bloom` s, then bursts into a poison
@@ -3691,7 +4097,10 @@ func _spore_bomb(at: Vector3, bloom: float) -> void:
 ## Sporewing's second special (every rain_every-th): it climbs and shakes itself (the tell) while
 ## rain_count red circles fill round you, one on you; bombs fall and bloom into clouds.
 func _spore_rain(tell: float) -> void:
-	var c := target.global_position
+	var c := _circle_spot(tell)
+	tell = _book(tell, [], [[0.0, tell, c, 1]], true)   # it leaves clouds: no blow lands
+	if tell < 0.0:
+		return
 	animate("sp_shake", tell)
 	_timer = tell
 	_stop()
@@ -3712,13 +4121,18 @@ func _spore_rain(tell: float) -> void:
 ## clam_time (it is not guarded meanwhile: hit it or step out), then the roots snap up: damage
 ## and Bind (bind_time s) inside the ring.
 func _root_burst() -> void:
+	var time := float(profile.clam_time) * _tell_mult()
+	var hold := _fit([GroupTactics.part(self, time, time, global_position)])
+	if hold < 0.0:
+		_clam_hits = int(profile.clam_hits)   # no room for it just now: the next blow it takes sets it off
+		return
+	time += hold
 	root_bursts += 1
 	_blow_gen += 1
 	_string.clear()
 	_queued = Callable()
 	_travel = {}
 	EnemyProfiles.drop_token(self)
-	var time := float(profile.clam_time) * _tell_mult()
 	_state = State.SPECIAL
 	_clam_cd = float(profile.clam_cd)
 	_timer = time
@@ -3744,6 +4158,9 @@ func _root_burst() -> void:
 ## Hollowstump's second special (every roots_every-th): it digs its roots in (the tell) while a
 ## red lane fills toward you (stopped by the first wall), then roots tear up along it.
 func _root_lane(tell: float) -> void:
+	tell = _book_tell(tell)
+	if tell < 0.0:
+		return
 	var start := global_position
 	var dir := target.global_position - start
 	dir.y = 0.0
@@ -4095,7 +4512,7 @@ var _break_cd := 0.0
 
 
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return GroupTactics.now()   # the game's clock (step 562): pack plays wait out a pause and a hitstop too
 
 
 ## The pack director's say in where it stands while a play's tell runs (blows are gated in _token).
@@ -4125,13 +4542,15 @@ func ready_special() -> void:
 ## Anti-turtle: you have held guard too long. A telegraphed blow in front of it that guard doesn't
 ## stop (unblockable) but a well-timed parry does.
 func _start_guard_break() -> void:
-	_state = State.SPECIAL
-	_break_cd = Tuning.GUARD_BREAK_CD
-	var tell: float = Tuning.GUARD_BREAK_TELL * _tell_mult()
 	var dir := forward()
 	dir.y = 0.0
 	dir = dir.normalized()
 	var center := global_position + dir * 1.2 * scale.x
+	var tell := _book_tell(Tuning.GUARD_BREAK_TELL * _tell_mult(), center)
+	if tell < 0.0:
+		return
+	_state = State.SPECIAL
+	_break_cd = Tuning.GUARD_BREAK_CD
 	var r := Tuning.GUARD_BREAK_RADIUS * scale.x
 	popup_text("Guard break!", Color(1.0, 0.45, 0.2))
 	animate(EnemyMoves.basic(kind, "windup", "windup"), tell + 0.1)
@@ -4181,7 +4600,7 @@ func _toad_special(tell: float) -> void:
 ## belly-flop (unblockable, step out) that leaves a toxic pool, and a long recovery, the punish.
 func _toad_leap(tell: float) -> void:
 	var from := global_position
-	var to := target.global_position - from
+	var to := _circle_spot(tell) - from
 	to.y = 0.0
 	var dir := to.normalized() if to.length() > 0.01 else forward()
 	var reach := minf(to.length(), float(profile.leap_range) * scale.x)
@@ -4191,6 +4610,9 @@ func _toad_leap(tell: float) -> void:
 		reach = maxf(Vector2(w.x - from.x, w.z - from.z).length() - 0.8, 0.0)
 	var land := from + dir * reach
 	land.y = target.global_position.y
+	tell = _book_tell(tell, land)
+	if tell < 0.0:
+		return
 	var flight := minf(float(profile.leap_flight), tell * 0.5)
 	face(dir, 1.0, 1000.0)
 	var t := AttackTelegraph.circle(get_parent(), land, float(profile.flop_radius) * scale.x, tell)
@@ -4256,6 +4678,11 @@ func tongue_length(from: Vector3, dir: Vector3) -> float:
 ## you as they stop everything); then it follows with a slam on a red circle at its feet (blockable,
 ## a parry stuns it). Step out of the lane and it only whiffs, and a whiff is the punish.
 func _tongue(tell: float) -> void:
+	var pulled := tell + float(profile.pull_time)
+	var slams := pulled + float(profile.slam_tell) * _tell_mult()
+	tell = _book(tell, [[tell, tell], [slams, slams + 0.03]], [[0.0, tell, Vector3.INF, 1], [pulled, slams, Vector3.INF, 1]])
+	if tell < 0.0:
+		return
 	var start := global_position
 	var dir := target.global_position - start
 	dir.y = 0.0
@@ -4275,6 +4702,7 @@ func _tongue(tell: float) -> void:
 		var caught := _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, width,
 			p.telegraph_margin()) and _clear_line(p))
 		if caught.is_empty():
+			GroupTactics.release(self)   # no slam follows
 			_state = State.RECOVER
 			_timer = float(profile.tongue_recover) * _recover_mult()
 			animate("gt_flop", _timer)
@@ -4320,7 +4748,7 @@ static func shock_player(pc: Combatant, stacks: int = 1) -> void:
 	if pc == null or not is_instance_valid(pc) or pc.is_dead():
 		return
 	var n := stacks
-	if pc.has_meta(&"conductive_until") and float(pc.get_meta(&"conductive_until")) > Time.get_ticks_msec() / 1000.0:
+	if pc.has_meta(&"conductive_until") and float(pc.get_meta(&"conductive_until")) > GroupTactics.now():
 		n += 1
 	for _i in n:
 		pc.apply_status(Enums.Status.SHOCK, 0.0, true)
@@ -4331,6 +4759,9 @@ static func shock_player(pc: Combatant, stacks: int = 1) -> void:
 ## down every line: whoever stands on one takes a blow (unblockable, Thunder) and Shock. Stand clear of
 ## the lines and it only whiffs: the long recovery is the punish.
 func _croak(tell: float) -> void:
+	tell = _book_tell(tell)
+	if tell < 0.0:
+		return
 	var puddles := _live_puddles()
 	var pts: Array = [global_position]
 	var left: Array = puddles.duplicate()
@@ -4468,12 +4899,15 @@ func is_latched() -> bool:
 ## your guard is up or the host is full, clamps on.
 func _latch_hop(tell: float) -> void:
 	var from := global_position
-	var to := target.global_position - from
+	var to := _circle_spot(tell) - from
 	to.y = 0.0
 	var dir := to.normalized() if to.length() > 0.01 else forward()
 	var length := minf(to.length(), float(profile.latch_range) * scale.x)
 	var land := from + dir * length
 	land.y = target.global_position.y
+	tell = _book_tell(tell, land)
+	if tell < 0.0:
+		return
 	var r := float(profile.latch_radius) * scale.x
 	var flight := minf(float(profile.latch_flight), tell * 0.6)
 	face(dir, 1.0, 1000.0)
@@ -4680,7 +5114,7 @@ func _burrow_order() -> bool:
 	var span := deg_to_rad(float(profile.burrow_arc)) * float(n - 1) / 3.0
 	var hold := maxf(float(profile.burrow_tell) * _tell_mult(), float(profile.burrow_tell))
 	var sink := float(profile.burrow_sink)
-	var gap := float(profile.burrow_gap)
+	var gap := maxf(float(profile.burrow_gap), GroupTactics.gap(mode) + Tuning.CONTACT_SLACK)   # in the crowd's rhythm (step 562)
 	var plan: Array = []   # [member, spot, fill time]
 	var pool := free.slice(0, n)
 	for i in n:
@@ -4710,6 +5144,13 @@ func _burrow_order() -> bool:
 		plan.append([found, spot, fill])
 	if plan.size() < 2:
 		return false
+	# Their circles lie round you, not on you: they don't count toward the budget, but nobody lays another over them.
+	var held := _fit(plan.map(func(p): return {"who": p[0], "hits": [[p[2], p[2]]], "shapes": [[0.0, p[2], p[1], 0]]}))
+	if held < 0.0:
+		_refuse("special")
+		return true   # it tries the order again shortly
+	for entry in plan:
+		entry[2] += held
 	burrow_orders += 1
 	_state = State.SPECIAL
 	_timer = hold
@@ -4802,7 +5243,7 @@ func _burrow_up(gen: int) -> void:
 ## The circle landed: whoever stands in it is bumped aside for a small blow, if the member behind
 ## it holds a melee attack slot (surfacing blows take tokens like any other).
 func _burrow_bump(m: Enemy, at: Vector3, radius: float) -> void:
-	if not is_instance_valid(m) or m.is_dead() or m.target == null or not m._token("melee"):
+	if not is_instance_valid(m) or m.is_dead() or m.target == null or not EnemyProfiles.take_token(m.target, m, "melee"):
 		return
 	for pc in m._players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, at, radius, p.telegraph_margin())):
 		var d: Vector3 = pc.global_position - at
@@ -4857,6 +5298,11 @@ func _root_grab(tell: float) -> void:
 	var spot := target.global_position
 	spot.y = global_position.y
 	var warn := FloorHazard.ROOTS_WARN
+	var snaps := GroupTactics.part(self, warn, warn, spot, true)
+	if _books() and not GroupTactics.fits(target, [snaps], mode):   # the snare's own ring can't be held longer
+		_refuse("special")
+		return
+	_fit([snaps])
 	tell = maxf(tell, warn)
 	_grab_free_at[target.get_instance_id()] = _now() + warn + FloorHazard.ROOTS_BIND + float(profile.grab_grace)
 	root_grabs += 1
@@ -5029,6 +5475,10 @@ func plates_cover(from: Vector3) -> bool:
 ## `lock_time` (never shortened) with a rising tone, and a heavy shot goes down the lane (blockable;
 ## walls stop it). A parry or stun cuts it short. The long recovery is the punish.
 func _lock(tell: float) -> void:
+	var fires := tell + float(profile.lock_time)
+	tell = _book(tell, [[fires, fires]], [[tell, fires, Vector3.INF, 1]])
+	if tell < 0.0:
+		return
 	var line := SentryLine.make(self, float(profile.lock_range), float(profile.track_turn))
 	_track_line = line
 	var lock_t := float(profile.lock_time)
@@ -5074,6 +5524,9 @@ func _lock(tell: float) -> void:
 ## The Bulwark's ground-pound: it rears up (the held tell, a red ring round it filling), slams the
 ## floor (blockable, a parry stuns it) and is left open for `pound_open` s: shield and plates down.
 func _pound(tell: float) -> void:
+	tell = _book_tell(tell, global_position)
+	if tell < 0.0:
+		return
 	var center := global_position
 	var r := float(profile.pound_radius) * scale.x
 	_claw_up = true
@@ -5119,6 +5572,10 @@ func _charge(tell: float) -> void:
 			length = maxf(d - 1.1, 1.5)
 			hits_wall = true
 	var width := float(profile.charge_width) * scale.x
+	var reach := _run_reach(start, dir, length, length / float(profile.charge_time), width * 0.5)
+	tell = _book(tell, [[tell + reach, tell + reach]], [[0.0, tell, Vector3.INF, 1]])
+	if tell < 0.0:
+		return
 	face(dir, 1.0, 1000.0)
 	animate("bw_brace", tell)
 	Sfx.play(_snd("bulwark_clank"), start, -4.0, 1.4)
@@ -5132,7 +5589,8 @@ func _charge(tell: float) -> void:
 			if pc.has_method("shove"):
 				pc.shove(dir * 6.0)
 		Sfx.play("whoosh_heavy", global_position, 0.0, 0.6)
-		_begin_travel(dir, length, length / float(profile.charge_time), "bw_charge", width * 0.5, on_hit,
+		var speed := length / float(profile.charge_time)
+		_begin_travel(dir, length, speed * _beat_pace(_run_reach(start, dir, length, speed, width * 0.5)), "bw_charge", width * 0.5, on_hit,
 			State.SPECIAL, 0.0, "", func(): _charge_end(hits_wall))
 
 
@@ -5185,6 +5643,9 @@ func lockdown_spot() -> Vector3:
 ## `lock_count` posts rise there and beams join them for `lock_time` s (LockdownRing).
 func _lockdown(tell: float) -> void:
 	var at := lockdown_spot()
+	tell = _book(tell, [], [[0.0, tell, at, 1]])
+	if tell < 0.0:
+		return
 	_state = State.SPECIAL
 	_timer = tell
 	animate("wc_throw", tell)
@@ -5205,6 +5666,9 @@ func _lockdown(tell: float) -> void:
 ## Focus: a thin red line runs from it to you for the tell, then you are marked: Exposed for focus_time
 ## s (plates ignored, more damage) and its shooters fire a volley at you.
 func _focus(tell: float) -> void:
+	tell = _book(tell, [], [[0.0, tell, Vector3.INF, 1]])
+	if tell < 0.0:
+		return
 	_state = State.SPECIAL
 	_timer = tell
 	animate("wc_throw", tell)
@@ -5224,9 +5688,7 @@ func _focus(tell: float) -> void:
 			if squad.order == "":
 				squad.start_order("volley", target)
 			else:
-				for m in squad.members():
-					if m.is_shooter():
-						m.volley_shot()
+				squad.fire_volley()
 		_state = State.RECOVER
 		_timer = 0.5 * _recover_mult()
 
@@ -5239,6 +5701,9 @@ func _focus(tell: float) -> void:
 ## curtain_time s (AuroraCurtain): it Chills and costs a share of HP on touch, and cuts the arena into lanes.
 ## The lane you stand in is the safe one; the walls only close in if you run into them.
 func _aurora(tell: float) -> void:
+	tell = _book(tell, [], [[0.0, tell, Vector3.INF, 1]], true)
+	if tell < 0.0:
+		return
 	var c := target.global_position
 	var along := c - global_position
 	along.y = 0.0
@@ -5353,6 +5818,8 @@ func start_flare() -> void:
 	popup_text("Flare!", Color(1.0, 0.85, 0.5))
 	animate("tm_flare", tell)
 	Sfx.play("star_flare", global_position + Vector3(0, 0.5, 0), -4.0, size_pitch())
+	if _books():
+		GroupTactics.mark(target, GroupTactics.part(self, tell, tell, global_position))   # nobody chose the moment: the others mind it
 	var t := AttackTelegraph.circle(get_parent(), global_position, r, tell)
 	t.landed.connect(func(center: Vector3, radius: float):
 		_flaring = false
@@ -5430,6 +5897,11 @@ func _edge_goal(p: Node3D, here: Vector2) -> Dictionary:
 ## Comet Toad: the comet drop. It crouches (the held tell), springs out of sight, a faint ring follows you for
 ## comet_follow s, then locks and a red circle fills for comet_lock s (never shortened) and it lands there.
 func _comet_start(tell: float) -> void:
+	var locks := tell + float(profile.comet_up) + float(profile.comet_follow)
+	var lands := locks + float(profile.comet_lock)
+	tell = _book(tell, [[lands, lands + 0.03]], [[locks, lands, Vector3.INF, 1]])
+	if tell < 0.0:
+		return
 	comet_drops += 1
 	_blow_gen += 1
 	_string.clear()
@@ -5582,6 +6054,10 @@ func _make_crater(at: Vector3) -> void:
 ## if a mirror (turned meanwhile) now sends the beam through the Sentry itself it backfires on it. A Sunlens
 ## Blind while the lane fills fizzles the shot.
 func _prism(tell: float) -> void:
+	var fires := tell + float(profile.lock_time)
+	tell = _book(tell, [[fires, fires]], [[tell, fires, Vector3.INF, 1]])
+	if tell < 0.0:
+		return
 	var line := SentryLine.make(self, float(profile.lock_range), float(profile.track_turn))
 	_track_line = line
 	var lock_t := float(profile.lock_time)
@@ -5858,13 +6334,14 @@ func _command_special(_tell: float) -> void:
 	var mid := squad.middle() if squad else Vector3.INF
 	if profile.get("field_style", "") == "spores" and _banner_cd <= 0.0 and mid != Vector3.INF:
 		# Step 126: the Bogmarshal sows a spore field between its squad and you, not a banner.
-		_banner_cd = float(profile.banner_cd)
 		var lead := (target.global_position - mid)
 		lead.y = 0.0
 		var at := mid + (lead.normalized() * float(profile.spore_lead) if lead.length() > 0.1 else Vector3.ZERO)
 		if at.distance_to(global_position) > 8.0:
 			at = global_position + (at - global_position).normalized() * 8.0
 		_throw(at, "field")
+		if _state == State.SPECIAL:   # (it may have had to wait)
+			_banner_cd = float(profile.banner_cd)
 		return
 	if _banner_cd <= 0.0 and mid != Vector3.INF and (standing == null or not is_instance_valid(standing) or standing.is_broken):
 		_banner_cd = float(profile.banner_cd)
@@ -5874,7 +6351,7 @@ func _command_special(_tell: float) -> void:
 		_throw(at, "banner")
 		return
 	_throw_turn += 1
-	_throw(target.global_position, "sigil" if _throw_turn % 2 == 1 else "flask")
+	_throw(_circle_spot(float(profile.throw_time) + float(profile.flight) + 1.0), "sigil" if _throw_turn % 2 == 1 else "flask")
 
 
 ## Throws something off-hand (the throw is the first tell; the field's red circle filling is the
@@ -5882,6 +6359,12 @@ func _command_special(_tell: float) -> void:
 func _throw(at: Vector3, what: String) -> void:
 	var length := float(profile.throw_time) * _tell_mult()
 	var flight := float(profile.flight)
+	if what != "banner":   # its red circle fills where it lands: no blow, but a circle on you
+		var lands := CreatureModel.contact_time("wc_throw", length) + flight
+		var fills := float(profile.get("spore_bloom", 1.0)) if what == "field" else 1.0
+		if _fit([{"who": self, "hits": [], "shapes": [[lands, lands + fills, at, 1]]}]) < 0.0:
+			_refuse("special")
+			return
 	_state = State.SPECIAL
 	_timer = length + flight
 	animate("wc_throw", length)
@@ -5938,6 +6421,7 @@ func _thrown_landed(at: Vector3, what: String) -> void:
 	if not is_inside_tree() or is_dead():
 		return
 	var parent := get_parent()
+	GroupTactics.make_sure(self)
 	match what:
 		"banner":
 			var f := FieldEffect.place(parent, self, at, Enums.Status.RALLIED, float(profile.banner_radius),
@@ -6077,10 +6561,43 @@ func _go_to(spot: Vector3, to: Vector3, delta: float, speed: float) -> bool:
 	return false
 
 
-## The pincer's shared beat: both tells at once (held), then both lunge in. A parry on one stuns it.
+## The pincer's shared beat: both tells at once (held), then both lunge in and reach you at the same moment (one parry on that
+## beat answers both). Each takes a special slot; without them, or without room in the schedule, they wait at your sides.
 func _pincer_strike() -> void:
+	if _retry_t > 0.0:
+		_stop()
+		return
+	var pair: Array = [self]
+	for w in squad.pincer:
+		var m = w.get_ref()
+		if m != null and m != self and not m.is_dead() and not m._pincer_done and m._state == State.MOVE and m.target == target:
+			pair.append(m)
+	for e in pair:
+		if e._books() and not EnemyProfiles.take_token(target, e, "special"):
+			for back in pair:
+				EnemyProfiles.drop_token(back, "special")
+			_stop()
+			return
+	var lands := 0.0
+	for e in pair:
+		lands = maxf(lands, 0.6 * e._tell_mult() + e._lunge_reach())
+	var hold := _fit(pair.map(func(e): return GroupTactics.part(e, lands, lands - e._lunge_reach())))
+	if hold < 0.0:
+		for e in pair:
+			e._refuse("special")
+		return
+	for e in pair:
+		e._pincer_lunge(lands + hold - e._lunge_reach())
+
+
+func _lunge_reach() -> float:
+	var to := target.global_position - global_position
+	var length := Vector2(to.x, to.z).length() + 0.8
+	return _run_reach(global_position, to, length, length / 0.3, 0.9)
+
+
+func _pincer_lunge(tell: float) -> void:
 	_pincer_done = true
-	var tell := 0.6 * _tell_mult()
 	_state = State.SPECIAL
 	_timer = tell
 	animate(EnemyMoves.basic(kind, "windup", "windup"), tell + 0.1)
@@ -6091,7 +6608,7 @@ func _pincer_strike() -> void:
 		var to := at - global_position
 		to.y = 0.0
 		var length := to.length() + 0.8
-		_begin_travel(to.normalized() if to.length() > 0.01 else forward(), length, length / 0.3,
+		_begin_travel(to.normalized() if to.length() > 0.01 else forward(), length, length / 0.3 * _beat_pace(_lunge_reach()),
 			EnemyMoves.basic(kind, "strike", "strike"), 0.9,
 			func(pc: Combatant): _deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
 				pc.stats.defense, pc.stats.get_res(element)), true),
@@ -6104,17 +6621,16 @@ func volley_beat(n: int) -> void:
 	Sfx.play("war_beat", global_position + Vector3(0, 1.0, 0), -4.0)
 
 
-## Volley: a shooter fires on the beat (an order, so no ranged slot needed).
-func volley_shot() -> void:
-	if _state != State.MOVE or not is_instance_valid(target) or not _clear_line(target):
-		return
-	var shot := EnemyMoves.basic(kind, "shot", "shoot")
-	animate(shot, 0.5)
-	var delay := CreatureModel.contact_time(shot, 0.5)
-	if is_inside_tree() and delay > 0.0:
-		get_tree().create_timer(delay, false).timeout.connect(_fire_bolt)
-	else:
-		_fire_bolt()
+## Whether it can join a volley now.
+func can_volley() -> bool:
+	return _state == State.MOVE and is_instance_valid(target) and _clear_line(target)
+
+
+## Volley: a shooter fires on the beat (an order, so no ranged slot needed), its shot reaching you `lands` s from now
+## (Squad.fire_volley).
+func volley_shot(lands: float = 0.0) -> void:
+	if can_volley():
+		_shoot(lands)
 
 
 ## Broken (its commander fell): it staggers, then fights on its own. A skirmisher may flee home.

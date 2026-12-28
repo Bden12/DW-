@@ -92,10 +92,12 @@ func test_relay_pounce() -> void:
 	eq(m1._state, Enemy.State.SPECIAL, "a pack mate joins")
 	eq(m2._state, Enemy.State.SPECIAL, "and the third")
 	eq(far._state, Enemy.State.MOVE, "not one far off")
+	# Step 562: 0.5 s apart was less than a parry needs to be ready again; each lands the mode's gap after the one before now.
+	var gap := GroupTactics.gap(lead.mode) + Tuning.CONTACT_SLACK
 	var delays := [m1._timer, m2._timer]
 	delays.sort()
-	near(delays[0], 0.5, 0.001, "the second 0.5 s after the leader")
-	near(delays[1], 1.0, 0.001, "the third 0.5 s after that")
+	near(delays[0], gap, 0.001, "the second a gap after the leader")
+	near(delays[1], gap * 2.0, 0.001, "the third a gap after that")
 	var before := _telegraphs()
 	m1._timer = 0.0
 	m1._physics_process(0.01)
@@ -202,9 +204,11 @@ func test_cross_dive_and_hard_feint() -> void:
 	h._start_special()
 	var first: float = _new_telegraphs(before)[0].duration
 	h._state = Enemy.State.MOVE
+	GroupTactics.clear_bookings()
 	before = _telegraphs()
 	h._start_special()
 	var second: float = _new_telegraphs(before)[0].duration
+	GroupTactics.clear_bookings()   # (or the next would wait for this one: step 562)
 	near(first - second, float(h.profile.feint) * h._tell_mult(), 0.01, "the feint holds the tell (and its line) longer")
 	var n := _enemy("Stormwing", FAR + Vector3(-8, 0, 0), pc)
 	before = _telegraphs()

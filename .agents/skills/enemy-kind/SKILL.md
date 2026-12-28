@@ -25,7 +25,8 @@ The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log -
 | Robots (family `robot`, step 221) | `enemy_profiles.gd` `family`, `plates`, `plate_arc`; `enemy.gd` `plates_cover`/`is_open` (read by `RobotRules.incoming`: plates are off while open or hit from behind a `plate_arc`) | Template: step 221 (Sentry: `_pattern_post`, `_lock`, `SentryLine`, `alarm_seen`; Bulwark: `_pound`, `_charge`, `SpawnStyle` disguise `"rack"`) |
 | Evolved kind (a `base`) | `enemy_profiles.gd` `base` + `moves` + `sounds`; `enemy.gd` `animate` / `_snd` / `_special_elem`; builders wrap the parent's | `kinds.md` "Evolved kinds"; template step 125 (Sporewing, Hollowstump) |
 | Brain | `scripts/enemies/enemy.gd` | `_pattern()` match → `_pattern_<name>()`; `_special_ready()`; `_start_special()` match → `_<special>(tell)`; reset wind-up flags in `stun()`; per-frame timers next to `_blink_cd -= delta` in `_physics_process`; a pattern in `Enemy.PACED` runs every other tick (step 522), so count down by its `delta` argument or `_dt()`, never `get_physics_process_delta_time()`, and leave a pattern out of `PACED` if it must act every tick; new code goes above `# --- Commanders and squads` |
-| Group instincts | `scripts/enemies/group_tactics.gd` | beat, opening, crossfire, morale, field reactions (GDD 17 H) |
+| Attack timing (step 562) | `enemy.gd` `_book_tell` / `_book` / `_fit`; rules in `group_tactics.gd` "Attack timing", numbers in `Tuning` "Attack timing" | every special books its contact before it starts: `kinds.md` "Attack timing"; `tools/parry_audit.gd` |
+| Group instincts | `scripts/enemies/group_tactics.gd` | opening, crossfire, morale, field reactions (GDD 17 H) |
 | Hover | `enemy.gd` | `_flyer()`: patterns that hover |
 | On your hits | `scripts/player/player_controller.gd` | `weapon_strike()`, before `progress.tech.add_hit` (the claw guard hook) |
 | Moves | `scripts/visuals/enemy_moves.gd` | `KEYS` (prefix `xx_`), `CONTACT`, `HOLDS`, `BASIC` |
@@ -55,6 +56,7 @@ When a step moves one of these spots, fix its line here.
    - It must be **telegraphed**: a held tell pose and an `AttackTelegraph` circle or line in red, for the `tell` time, before any damage.
    - Anything that crosses the ground uses `_begin_travel(dir, length, speed, action, radius, ...)`; never set the position directly.
    - Blows take an attack token (`MELEE_TOKENS` / `RANGED_TOKENS`), so a crowd doesn't all swing at once.
+   - It **books the moment it lands** before it starts (`_book_tell`; `kinds.md` "Attack timing"), so every blow can be parried.
 4. **Moves:** in `EnemyMoves` (`scripts/visuals/enemy_moves.gd`), with KEYS prefixed by kind (`gh_`, `rc_`, `mb_`, `sw_`, `hx_`, `sg_`, `lev_`, …).
    - Add the held tells to `HOLDS` and each blow's `CONTACT`.
    - Map its basic wind-up, strike and shot in `BASIC`.
@@ -69,7 +71,7 @@ When a step moves one of these spots, fix its line here.
 9. **Check:** `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` (a row per move at in-game timing), plus an in-game shot (`screenshot_field combat`, `flock`, or a dungeon view). Then `verify-and-ship`, regenerating `docs/art/anim/enemy_<id>.png`.
 
 ## Special types (in `kinds.md`)
-Read only the section for the type you are building: commanders, emergence, attack patterns, burrowers and rooted kinds, guards and swarms, mimics, group instincts, a second special that alternates.
+Read only the section for the type you are building: commanders, emergence, attack patterns, burrowers and rooted kinds, guards and swarms, mimics, group instincts, attack timing, a second special that alternates.
 
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.
