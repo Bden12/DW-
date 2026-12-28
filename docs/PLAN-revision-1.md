@@ -107,7 +107,7 @@ At most four sessions at once (Vulkan renders use a lot of memory). Each works i
 
 | Batch | Id | Session | Step | Owns these files | Waits for | Status |
 |---|---|---|---|---|---|---|
-| 1 | C1 | Attack timing | 562 | `enemy.gd`, `group_tactics.gd`, `enemy_profiles.gd` | - | open |
+| 1 | C1 | Attack timing | 562 | `enemy.gd`, `group_tactics.gd`, `enemy_profiles.gd` | - | on its branch |
 | 1 | C2 | Parry payoff | 563 | `player_controller.gd`, `compendium_text.gd` | - | open |
 | 1 | F1 | Waysides: the system, two kinds | 564 | `field_area.gd`, new `wayside.gd` | - | open |
 | 1 | V1 | Combo impact, Shatter | 565 | `reaction_fx.gd`, `reactions.gd`, `fx_kit.gd`, `foley.py` | - | open |

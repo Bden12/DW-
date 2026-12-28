@@ -126,16 +126,33 @@ func tick(delta: float) -> void:
 	if order == "volley" and volleys_left > 0:
 		_beat_t -= delta
 		if _beat_t <= 0.0:
-			_beat_t = BEAT
-			volleys_left -= 1
-			var c := commander()
-			if c:
-				c.volley_beat(VOLLEYS - volleys_left)
-			for e in members():
-				if e.is_shooter():
-					e.volley_shot()
+			if fire_volley():
+				_beat_t = BEAT
+				volleys_left -= 1
+				var c := commander()
+				if c:
+					c.volley_beat(VOLLEYS - volleys_left)
+			else:
+				_beat_t = 0.1   # another's blow is about to land: the drum waits for it
 	if order_left <= 0.0:
 		end_order()
+
+
+## Every shooter that can fires, their shots timed to reach the player together (one parry answers the volley, step 562). False: no
+## room in the crowd's rhythm just now, and nobody fired.
+func fire_volley() -> bool:
+	var who: Array = members().filter(func(e): return e.is_shooter() and e.can_volley())
+	if who.is_empty():
+		return true
+	var lands := 0.0
+	for e in who:
+		lands = maxf(lands, e.shot_lands())
+	var hold: float = who[0]._fit(who.map(func(e): return GroupTactics.part(e, lands, -1.0, Vector3.INF, true)))
+	if hold < 0.0:
+		return false
+	for e in who:
+		e.volley_shot(lands + hold)
+	return true
 
 
 func wants_order() -> bool:

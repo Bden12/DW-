@@ -4,8 +4,8 @@ extends RefCounted
 ## and how the effects enemies leave on the ground play off each other. Everything here is
 ## telegraphed or slows a tell down; nothing here ever makes a tell shorter.
 ##
-##   Beat       blows from different enemies on one player land at least BEAT apart, so a crowd
-##              attacks in a rhythm you can read (the later one holds its tell a little longer)
+##   Beat       every attack books the moment it lands (Attack timing below, step 562), so two
+##              enemies never land on one player closer together than a fresh parry can answer
 ##   Opening    a player who can't get away (Bound, Numb, jolted, Chill ×2) gives the crowd one
 ##              more melee slot: a setup from one kind is punished by another (hammer and anvil)
 ##   Crossfire  shooters spread round you instead of bunching, so stepping out of one line of fire
@@ -16,10 +16,11 @@ extends RefCounted
 ##              that hurts everyone in it, enemies too: bait them), fire + frost boil off as steam
 ##              (both end)
 
-## The least time between two enemies' blows landing on one player.
-const BEAT := 0.3
-## A tell is never held more than this much longer to keep the beat (a crowd stays a crowd).
+## A tell is never held more than this much longer to keep the beat: an attack that would need more doesn't start.
 const BEAT_MAX_HOLD := 0.6
+## An enemy whose turn it is keeps it this long after each try, and never longer than TURN_MOST (then others go first as long again).
+const TURN_KEEP := 0.6
+const TURN_MOST := 3.0
 ## Statuses that pin a player (an opening).
 const PINNING := [Enums.Status.BIND, Enums.Status.NUMB]
 const OPENING_CHILL := 2
@@ -42,39 +43,231 @@ const REACTIONS := {
 }
 
 
-# --- Beat ---------------------------------------------------------------------------------
+# --- Attack timing: the contact schedule (step 562) ---------------------------------------
+## Every regular enemy's attack books, before it starts, WHEN it will land on its target and how long its red shapes will lie there.
+## Two rules, both per target:
+##   - two enemies' contacts are at least gap(mode) apart (a fresh parry answers each), or land as one: a designed pair (an
+##     X-dive, a pincer, a volley) is booked in one call, timed to one moment, so one parry answers both;
+##   - at most SPECIAL_TOKENS shapes lie there at once, and no circle is laid within CIRCLE_APART m of another enemy's live one.
+## An attack is a list of parts, one per enemy in it (its mates included), in seconds from now:
+##   {who, hits: [[first, last], ...], shapes: [[shown, lands, centre or INF, how many], ...], sure}
+## A string or a moving pattern (a trail) is one span from its first contact to its last. `sure`: its blow lands even if its enemy
+## is stunned meanwhile (a circle that no longer needs it). If the attack fits only later, its tell is held longer, never shorter.
+## See Enemy._book, and the enemy-kind skill for a new special.
 
-## target instance id → [[contact time, WeakRef to the enemy]...]
-static var _beats := {}
+## target instance id -> [{who (WeakRef), hits, shapes, sure, team, flying}], times on the game clock
+static var _booked := {}
+## target instance id -> {who (WeakRef), since, until}: the enemy whose turn it is, because it has gone too long without room (wait_for)
+static var _turn := {}
+static var _teams := 0
+## The game's own clock: it stops with a pause and slows with a hitstop, as the tells do (the wall clock doesn't).
+static var _clock := 0.0
+static var _ticked := {}
 
 
-## Books a blow landing `contact_in` seconds after `now` on `target`. Returns how much longer the
-## tell must be held so it lands at least BEAT away from every other enemy's booked blow.
-static func book_beat(target: Object, me: Object, now: float, contact_in: float) -> float:
+## Every enemy calls this each physics tick; the clock moves on when one comes round again.
+static func run_clock(me: Object, delta: float) -> void:
+	var id := me.get_instance_id()
+	if _ticked.has(id):
+		_ticked.clear()
+		_clock += delta
+	_ticked[id] = true
+
+
+static func now() -> float:
+	return _clock
+
+
+## The least time between two enemies' contacts on one target.
+static func gap(mode: int) -> float:
+	return Tuning.CONTACT_GAP[clampi(mode, 0, Tuning.CONTACT_GAP.size() - 1)]
+
+
+## One enemy's part in an attack that lands `lands` s from now, its red shape up from this moment until `shape_until` (-1: it has none).
+static func part(who: Object, lands: float, shape_until: float = -1.0, at: Vector3 = Vector3.INF, sure: bool = false) -> Dictionary:
+	return {"who": who, "hits": [[lands, lands]], "shapes": [] if shape_until < 0.0 else [[0.0, shape_until, at, 1]], "sure": sure}
+
+
+## Books an attack on `target`. Returns how much longer its tells must be held (0 mostly), or -1: it doesn't fit within `max_hold`
+## (nothing is booked, and it must not start). A hold moves every contact and every shape's end; a shape shown at once still is.
+## What its enemies had booked before is dropped, unless it still lands (`sure`: a shot in the air, a circle on the ground).
+static func book(target: Object, parts: Array, mode: int, max_hold: float = BEAT_MAX_HOLD) -> float:
 	if target == null:
 		return 0.0
-	var id := target.get_instance_id()
-	var list: Array = (_beats.get(id, []) as Array).filter(func(b):
-		var o = b[1].get_ref()
-		return o != null and o != me and b[0] > now - BEAT and not (o is Combatant and o.is_dead()))
-	var want := now + contact_in
-	var t := want
-	for _i in 8:
-		var moved := false
-		for b in list:
-			if absf(t - b[0]) < BEAT - 0.001:
-				t = b[0] + BEAT
-				moved = true
-		if not moved:
-			break
-	var hold := clampf(t - want, 0.0, BEAT_MAX_HOLD)
-	list.append([want + hold, weakref(me)])
-	_beats[id] = list
+	var whos: Array = parts.map(func(p): return p.who)
+	var turn: Dictionary = _turn.get(target.get_instance_id(), {})
+	if not turn.is_empty() and turn.until > _clock and turn.who.get_ref() != null:
+		if not turn.who.get_ref() in whos:
+			return -1.0
+	var others := _others(target, whos)
+	var hold := _hold_for(others, parts, gap(mode) + Tuning.CONTACT_SLACK, max_hold)
+	if hold < 0.0 or not _room_for(others, parts, hold):
+		return -1.0
+	if not turn.is_empty() and turn.who.get_ref() in whos:
+		_turn.erase(target.get_instance_id())
+	_teams += 1
+	for p in parts:
+		release(p.who)
+	var list: Array = _booked[target.get_instance_id()]
+	for p in parts:
+		list.append({"who": weakref(p.who), "sure": p.get("sure", false), "team": _teams, "flying": false,
+			"hits": p.hits.map(func(h): return [_clock + h[0] + hold, _clock + h[1] + hold]),
+			"shapes": p.get("shapes", []).map(func(s): return [_clock + _shown(s, hold), _clock + s[1] + hold, s[2], s[3]])})
 	return hold
 
 
-static func clear_beats() -> void:
-	_beats.clear()
+static func _shown(shape: Array, hold: float) -> float:
+	return shape[0] + (hold if shape[0] > 0.0 else 0.0)
+
+
+## `me` has tried for too long: single shots and blows keep filling the room its string or its trail needs. Until it books (or stops
+## trying, or TURN_MOST s) nobody else books on this target, so what is on its way lands and then it is `me`'s turn.
+static func wait_for(target: Object, me: Object) -> void:
+	var id := target.get_instance_id()
+	var turn: Dictionary = _turn.get(id, {})
+	if turn.is_empty() or turn.who.get_ref() == null or _clock > turn.since + TURN_MOST * 2.0 \
+			or _clock > turn.until and turn.who.get_ref() != me:
+		turn = {"who": weakref(me), "since": _clock, "until": 0.0}
+		_turn[id] = turn
+	if turn.who.get_ref() == me:
+		turn.until = minf(_clock + TURN_KEEP, turn.since + TURN_MOST)
+
+
+## Whether an attack fits just as it is, without a longer tell. Books nothing.
+static func fits(target: Object, parts: Array, mode: int) -> bool:
+	var others := _others(target, parts.map(func(p): return p.who))
+	return _hold_for(others, parts, gap(mode) + Tuning.CONTACT_SLACK, 0.0) >= 0.0 and _room_for(others, parts, 0.0)
+
+
+## Takes a circle nobody chose the moment of (a mine, a mote's flare) into account: it is never refused, the others mind it.
+static func mark(target: Object, p: Dictionary) -> void:
+	if target == null:
+		return
+	_teams += 1
+	_others(target, [])
+	_booked[target.get_instance_id()].append({"who": weakref(p.who), "sure": true, "team": _teams, "flying": false,
+		"hits": p.hits.map(func(h): return [_clock + h[0], _clock + h[1]]),
+		"shapes": p.shapes.map(func(s): return [_clock + s[0], _clock + s[1], s[2], s[3]])})
+
+
+## What is booked on `target` that isn't over yet (what is over, or its enemy dead, is forgotten; a shot in the air stays), without
+## what `mine` have booked and would now give up.
+static func _others(target: Object, mine: Array) -> Array:
+	var id := target.get_instance_id()
+	var keep: Array = (_booked.get(id, []) as Array).filter(func(b):
+		var o = b.who.get_ref()
+		return (b.flying or o != null and not (o is Combatant and o.is_dead())) and _ends(b) > _clock - 1.0)
+	_booked[id] = keep
+	return keep.filter(func(b): return b.sure or not b.who.get_ref() in mine)
+
+
+static func _ends(b: Dictionary) -> float:
+	var t := 0.0
+	for h in b.hits:
+		t = maxf(t, h[1])
+	for s in b.shapes:
+		t = maxf(t, s[1])
+	return t
+
+
+## The smallest hold that keeps every contact `apart` s clear of the other enemies' (-1: more than `max_hold`). An enemy's own blows
+## may follow each other as they like (a shot, then its dive), but a mate's part in a pair minds them.
+static func _hold_for(others: Array, parts: Array, apart: float, max_hold: float) -> float:
+	var hold := 0.0
+	var moved := true
+	while moved:
+		moved = false
+		for b in others:
+			var by = b.who.get_ref()
+			for p in parts:
+				if by != null and by == p.who:
+					continue
+				for o in b.hits:
+					for h in p.hits:
+						if _clock + h[0] + hold < o[1] + apart - 0.0001 and _clock + h[1] + hold > o[0] - apart + 0.0001:
+							hold = o[1] + apart - _clock - h[0]
+							moved = true
+							if hold > max_hold:
+								return -1.0
+	return hold
+
+
+## Whether the attack's shapes fit among the live ones: the budget, and no circle on top of another's.
+static func _room_for(others: Array, parts: Array, hold: float) -> bool:
+	var mine: Array = []
+	for p in parts:
+		for s in p.get("shapes", []):
+			mine.append([_clock + _shown(s, hold), _clock + s[1] + hold, s[2], s[3], p.who])
+	if mine.is_empty():
+		return true
+	var all := mine.duplicate()
+	for b in others:
+		for o in b.shapes:
+			all.append(o)
+			for s in mine:
+				if s[4] != b.who.get_ref() and _overlap(s, o) and s[2] != Vector3.INF and o[2] != Vector3.INF and _flat(s[2] - o[2]) < Tuning.CIRCLE_APART:
+					return false
+	for s in all:   # the most at once is at some shape's start
+		var n := 0
+		for o in all:
+			if o[0] <= s[0] and s[0] < o[1]:
+				n += int(o[3])
+		if n > EnemyProfiles.SPECIAL_TOKENS and mine.any(func(m): return m[0] <= s[0] and s[0] < m[1]):
+			return false
+	return true
+
+
+static func _overlap(a: Array, b: Array) -> bool:
+	return a[0] < b[1] and b[0] < a[1]
+
+
+static func _flat(v: Vector3) -> float:
+	return Vector2(v.x, v.z).length()
+
+
+## Whether a circle laid at `at` now, landing in `lands` s, would lie on top of another enemy's live one (its own pack move's: fine).
+static func crowded(target: Object, me: Object, at: Vector3, lands: float) -> bool:
+	var s := [_clock, _clock + lands]
+	var ours: Array = booked_by(target, me).map(func(b): return b.team)
+	return _others(target, [me]).any(func(b): return b.who.get_ref() != me and not b.team in ours and b.shapes.any(func(o):
+		return _overlap(s, o) and o[2] != Vector3.INF and _flat(o[2] - at) < Tuning.CIRCLE_APART))
+
+
+## `me` won't land what it booked (stunned, or it whiffed): the time is free again. `all`: even a circle that lands without it.
+static func release(me: Object, all: bool = false) -> void:
+	for id in _booked:
+		_booked[id] = _booked[id].filter(func(b): return b.who.get_ref() != me or (b.sure and not all))
+
+
+## `me` gives up its part in the attack booked last (what it booked before, a shot in the air, still lands).
+static func drop_part(me: Object) -> void:
+	for id in _booked:
+		var last := -1
+		for b in booked_by(instance_from_id(id), me) if is_instance_id_valid(id) else []:
+			last = maxi(last, b.team)
+		_booked[id] = _booked[id].filter(func(b): return b.team != last or b.who.get_ref() != me)
+
+
+## From here what `me` booked lands whatever happens to it: a mate's circle is down (at `at`), or its shot is in the air (`flying`).
+static func make_sure(me: Object, at: Vector3 = Vector3.INF, flying: bool = false) -> void:
+	for id in _booked:
+		for b in _booked[id]:
+			if b.who.get_ref() == me:
+				b.sure = true
+				b.flying = b.flying or flying
+				if at != Vector3.INF:
+					for s in b.shapes:
+						s[2] = at
+
+
+## What `me` has booked on `target` (tests and tools/parry_audit.gd).
+static func booked_by(target: Object, me: Object) -> Array:
+	return (_booked.get(target.get_instance_id(), []) as Array).filter(func(b): return b.who.get_ref() == me)
+
+
+static func clear_bookings() -> void:
+	_booked.clear()
+	_turn.clear()
 
 
 # --- Opening ------------------------------------------------------------------------------
@@ -199,6 +392,7 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 	var raw := maxf(maxf(f.hit_damage, g.hit_damage) * FLASH_MULT, FLASH_MIN)
 	Sfx.play("flash_ignite", mid + Vector3(0, 0.3, 0), -4.0)
 	var t := AttackTelegraph.circle(parent, mid, r_all, REACT_WARN)
+	t.set_meta(&"no_parry", true)
 	var tree := f.get_tree()
 	var hit_rng := RandomNumberGenerator.new()
 	hit_rng.seed = f.get_instance_id()
@@ -247,7 +441,7 @@ static func flash_victims(tree: SceneTree, center: Vector3, radius: float) -> Ar
 ## A commanderless pack (no squad, no boss) picks one play every Tuning.PLAY_CD seconds from the
 ## ones its living kinds can run. A play only moves people and gates blows: everyone shows "!"
 ## and holds their blows for PLAY_TELL (a shared tell), then every blow still goes through
-## the attack tokens, the Beat and its own tell, so nothing is ever shortened or doubled up.
+## the attack tokens, the contact schedule and its own tell, so nothing is ever shortened or doubled up.
 ## Kinds join by `pack_roles` in EnemyProfiles.DATA (pinner, striker, brute, shooter, flanker).
 ##   pin_punish  a pinner (slows or roots) goes first, a striker waits for the opening
 ##   flank       two melee units take opposite sides of you

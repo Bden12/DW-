@@ -46,10 +46,13 @@ static func breach_plan(e: Enemy, at: Vector3) -> Dictionary:
 ## The Cloudmaw's special: a shadow fills under the plan's spot for the tell while the ripple runs in, then it
 ## breaches (damage, no shove) and climbs out for `burst_punish` s.
 static func breach(e: Enemy, tell: float) -> void:
-	var at := e.target.global_position
+	var at := e._circle_spot(tell)
 	at.y = e.global_position.y
 	var plan := breach_plan(e, at)
 	var spot: Vector3 = plan.spot
+	tell = e._book_tell(tell, spot)
+	if tell < 0.0:
+		return
 	var r: float = plan.radius
 	AttackTelegraph.circle(e.get_parent(), spot, r, tell)
 	Sfx.play("cloud_shadow", spot, -2.0, 1.0)
@@ -145,6 +148,21 @@ static func tick(e: Enemy, delta: float) -> void:
 ## (its own position makes the line: it needs a bearing of at least `cross_angle` degrees from the leader's).
 ## Returns the partner, or null. Both lines are drawn red for the same tell.
 static func cross_partner(e: Enemy, tell: float) -> Enemy:
+	var p := cross_mate(e)
+	if p != null:
+		start_cross(e, p, tell)
+	return p
+
+
+static func start_cross(e: Enemy, p: Enemy, tell: float) -> void:
+	p._state = Enemy.State.SPECIAL
+	p._special_cd = e.rng.randf_range(e.profile.special_cd[0], e.profile.special_cd[1])
+	p._rake(tell)
+	e.crosses += 1
+
+
+## Who would cross it (Enemy._book_rake times the two to reach you together, step 562), or null.
+static func cross_mate(e: Enemy) -> Enemy:
 	if e.mode < Enums.Mode.HARD or not e.profile.get("cross", false) or e.target == null:
 		return null
 	var c: Vector3 = e.target.global_position
@@ -160,9 +178,5 @@ static func cross_partner(e: Enemy, tell: float) -> Enemy:
 			continue
 		if rad_to_deg(lead.angle_to(rel)) < float(e.profile.cross_angle):
 			continue
-		p._state = Enemy.State.SPECIAL
-		p._special_cd = e.rng.randf_range(e.profile.special_cd[0], e.profile.special_cd[1])
-		p._rake(tell)
-		e.crosses += 1
 		return p
 	return null

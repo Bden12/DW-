@@ -134,7 +134,7 @@ static func glare_tick(e: Enemy, delta: float) -> void:
 ## leaps onto it. The landing hurts the circle (Fire, unblockable) and Burns; a long recovery follows.
 static func lion_pounce(e: Enemy, tell: float) -> void:
 	var from := e.global_position
-	var to: Vector3 = e.target.global_position - from
+	var to: Vector3 = e._circle_spot(tell) - from
 	to.y = 0.0
 	var dir := to.normalized() if to.length() > 0.01 else e.forward()
 	var reach := minf(to.length(), float(e.profile.pounce_range) * e.scale.x)
@@ -146,6 +146,9 @@ static func lion_pounce(e: Enemy, tell: float) -> void:
 		reach -= 0.5
 	var land := from + dir * reach
 	land.y = e.target.global_position.y
+	tell = e._book_tell(tell, land)
+	if tell < 0.0:
+		return
 	var flight := minf(float(e.profile.pounce_flight), tell * 0.5)
 	var rad := float(e.profile.pounce_radius) * e.scale.x
 	e.face(dir, 1.0, 1000.0)
@@ -186,6 +189,10 @@ static func gravity_ring(e: Enemy, tell: float) -> void:
 	var c := e.global_position
 	c.y = e.target.global_position.y if is_instance_valid(e.target) else c.y
 	var r := float(e.profile.ring_radius) * e.scale.x
+	var pulse := tell + float(e.profile.pull_time)
+	tell = e._book(tell, [[pulse, pulse + 0.03]], [[0.0, tell, c, 1], [tell, pulse, c, 1]])
+	if tell < 0.0:
+		return
 	e.face(e.to_dir_or_forward(e.target), 1.0, 1000.0)
 	AttackTelegraph.circle(e.get_parent(), c, r, tell)
 	e.animate("td_pulse", tell)
@@ -255,6 +262,14 @@ static func _ring_tick(e: Enemy, delta: float) -> void:
 static func constellation(e: Enemy, tell: float) -> void:
 	var around: Vector3 = e.target.global_position
 	var n := int(e.profile.node_count)
+	var beat := float(e.profile.line_tell) + float(e.profile.line_live)
+	var hits: Array = []
+	for i in n:   # each line as it goes live
+		var live := tell + beat * i + float(e.profile.line_tell)
+		hits.append([live, live + 0.03 * (i + 1)])
+	tell = e._book(tell, hits, [[tell, tell + beat * n, Vector3.INF, 1]])
+	if tell < 0.0:
+		return
 	var a0 := e.rng.randf() * TAU
 	var nodes: Array = []
 	for i in n:

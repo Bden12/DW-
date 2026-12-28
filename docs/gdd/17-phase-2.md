@@ -746,7 +746,7 @@ from each:
 | Source | What it does | What EvoShard takes |
 |---|---|---|
 | Doom (2016) and Eternal: attack tokens | Each attack type has a few tokens; a demon needs one to attack and gives it back after | Already built (melee, ranged, special tokens); now the slots also **open up** when you're pinned |
-| Brawlers (freeflow, kung-fu circle) | Only one or two attack at once, and their blows come **one after another**, never stacked on one frame | **The beat**: blows on one player land at least 0.3 s apart |
+| Brawlers (freeflow, kung-fu circle) | Only one or two attack at once, and their blows come **one after another**, never stacked on one frame | **The beat**: attacks on one player land far enough apart to parry each (step 562; blows only, 0.3 s, before) |
 | F.E.A.R. (Orkin, GDC 2006, "Three States and a Plan") | Squads cover and flank mostly by spreading between cover, and they *say* what they do, which is why they read as smart | **Crossfire** spacing for shooters, and every instinct pops a word over the head ("Opening!", "Enraged!", "Falters!") |
 | Diablo elite affixes | Single affixes are easy; the danger is two that combine (a pull into a stun), and some packs grow stronger as members die | **Hammer and anvil** (a setup from one kind, punished by another) and **morale** (an avenger brute) |
 | Elemental reactions (Divinity, Genshin) | Two effects on the ground meet and become a third | **Field reactions**: fire + poison flash over, fire + frost boil off |
@@ -754,7 +754,7 @@ from each:
 ### The instincts
 | Instinct | What happens | Your answer |
 |---|---|---|
-| **Beat** | Two enemies whose blows would land on you within 0.3 s: the later one holds its tell up to 0.6 s longer, so blows come in a rhythm (the tell stays up all the while) | Read the order and parry them one by one |
+| **Beat** (step 562) | Every attack books the moment it lands on you. Two enemies' contacts are **0.85 / 0.80 / 0.75 / 0.70 s** apart (Normal to Nightmare), or together when they are a designed pair (an X-dive, a pincer, a volley). A later one holds its tell up to 0.6 s longer; one that would need more doesn't start and tries again shortly. At most two red shapes on you at once, no circle within 3 m of another's | Press block afresh for each blow; one press answers a pair |
 | **Opening** (hammer and anvil) | While you're pinned (Bound, Numb, a jolt's stagger, 2+ Chill stacks) the crowd gets **one more melee slot**; whoever takes it says "Opening!" | Don't stand in Chill fields and Torpor sigils with a crowd near; cleanse, or guard until it passes |
 | **Crossfire** | Shooters on one player keep at least 60° apart (seen from you): a Mirebulb in its band shuffles round, a Stormwing turns its orbit | Stepping out of one line doesn't clear the other: close on one shooter |
 | **Morale** | An ally falls within 10 m: the nearest brute or guard is **Enraged** (Rallied: faster recoveries, never shorter tells). A skirmisher or swarmer under 40% HP with two or fewer of its side left **falters** (a 1 s daze, "Falters!") | Kill the brute first, or kill near the hurt little ones for the free punish |
@@ -769,7 +769,7 @@ react (Ember + Venom, or Ember + Frost), taking turns down the line-up.
 
 ### As built (step 42)
 - `GroupTactics` (`scripts/enemies/group_tactics.gd`) holds every instinct's numbers and logic.
-  `book_beat` keeps each player's booked contact times (`Enemy._begin_windup` adds the hold);
+  the contact schedule (step 562, "Attack timing" below) replaced step 42's beat;
   `opening` reads the target's statuses and the player's `_jolt_t`, and
   `EnemyProfiles.opening_bonus` adds the slot in `take_token` (`Enemy._token` pops "Opening!");
   `crossfire_drift` is used by `_pattern_caster` (not rooted kinds) and `_pattern_orbit`;
@@ -789,7 +789,7 @@ A pack **without a commander** (no `Squad`, no boss) now acts together every 6-9
 (`Tuning.PLAY_CD`). The first member to tick after the timer asks `GroupTactics.choose_play` which
 plays its living kinds can run, shows **"!" over every member** with a war-drum cue, and then nobody
 starts a blow or special for `PLAY_TELL` (1.2 s): they only walk to their places. After that every blow
-goes through the usual attack token, Beat and its own full tell, so a play never shortens a tell or
+goes through the usual attack token, the contact schedule and its own full tell, so a play never shortens a tell or
 adds a slot. Kinds join by `pack_roles` in `EnemyProfiles.DATA` (pinner, striker, brute, shooter,
 flanker); a play row is `{needs: {role: count}, weight, max_hp}` in `GroupTactics.PLAYS`.
 
@@ -811,6 +811,45 @@ a fresh press timed to the hit parries it, and stepping out dodges it. One per `
 **Build pressure:** `AFFINITY_ODDS` [0.08, 0.12, 0.16] → [0.12, 0.16, 0.22]; a field trip whose
 events lack a colour pack gets one swapped in with chance `COLOUR_PACK_BOOST` (0.5).
 Tests: `tests/unit/test_step69.gd`.
+
+### Attack timing (step 562)
+**Before** (`tools/parry_audit.gd`, `secs=40 seeds=2`: every recipe, twice a mode, on a player who holds their ground, every second
+fight with the guard up; measured on `main` at eaf313dc with the old beat on the game's clock). *In the bad gap*: neighbouring contacts
+by two different enemies more than 0.12 s apart but less than the mode's gap (0.85, 0.80, 0.75, 0.70 s): no fresh parry can answer both.
+*Most over you*: attacks whose red shapes covered the player at once (the special budget is 2). *Damage/s*: raw damage aimed, as a share
+of max HP, before guard, parry or dodge.
+
+| Region | Mode | Contacts/s | In the bad gap | Together | Most over you | Damage/s |
+|---|---|---|---|---|---|---|
+| Saltmere | Normal | 1.88 | 57.8% | 28.8% | 6 | 8.1% |
+| Saltmere | Hard | 2.49 | 57.3% | 32.4% | 6 | 16.4% |
+| Saltmere | Very Hard | 2.88 | 54.4% | 35.5% | 6 | 25.8% |
+| Saltmere | Nightmare | 3.05 | 55.2% | 35.8% | 7 | 34.1% |
+| Gloamfen | Normal | 1.49 | 59.4% | 24.5% | 7 | 6.2% |
+| Gloamfen | Hard | 2.20 | 57.1% | 31.0% | 7 | 14.6% |
+| Gloamfen | Very Hard | 2.41 | 56.0% | 31.5% | 8 | 22.2% |
+| Gloamfen | Nightmare | 2.69 | 55.1% | 34.0% | 8 | 30.9% |
+| Aetherworks | Normal | 1.39 | 57.5% | 22.4% | 5 | 4.5% |
+| Aetherworks | Hard | 2.27 | 57.9% | 30.4% | 6 | 11.9% |
+| Aetherworks | Very Hard | 2.62 | 56.3% | 33.1% | 8 | 19.2% |
+| Aetherworks | Nightmare | 2.77 | 54.9% | 34.6% | 9 | 25.8% |
+| Skyreach | Normal | 1.14 | 52.1% | 15.5% | 4 | 4.6% |
+| Skyreach | Hard | 1.62 | 44.4% | 29.4% | 6 | 9.2% |
+| Skyreach | Very Hard | 1.64 | 41.3% | 31.3% | 6 | 12.2% |
+| Skyreach | Nightmare | 1.68 | 40.2% | 32.7% | 6 | 15.8% |
+| **All** | Normal | 1.49 | 57.3% | 24.0% | 7 | 5.9% |
+| **All** | Hard | 2.18 | 55.4% | 31.0% | 7 | 13.3% |
+| **All** | Very Hard | 2.43 | 53.5% | 33.2% | 8 | 20.3% |
+| **All** | Nightmare | 2.60 | 53.1% | 34.6% | 9 | 27.4% |
+
+The same on a player running a slow ring (`move=1 seeds=1`):
+
+| Region | Mode | Contacts/s | In the bad gap | Together | Most over you | Damage/s |
+|---|---|---|---|---|---|---|
+| **All** | Normal | 0.30 | 32.9% | 10.3% | 5 | 1.3% |
+| **All** | Hard | 0.36 | 36.4% | 8.7% | 6 | 2.4% |
+| **All** | Very Hard | 0.47 | 35.5% | 16.7% | 8 | 4.0% |
+| **All** | Nightmare | 0.45 | 34.7% | 14.9% | 6 | 4.6% |
 
 ## Build order
 Each step is sized to one session and ends with the `verify-and-ship` skill. Steps continue the

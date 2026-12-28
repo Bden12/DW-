@@ -34,32 +34,26 @@ func _free(list: Array) -> void:
 			n.free()
 
 
+## Step 562: the beat (blows 0.3 s apart) became the contact schedule, because 0.3 s is less than a parry needs to be ready again
+## (PARRY_COOLDOWN): two enemies' contacts are the mode's gap apart now. The rules themselves are in test_step562.
 func test_the_beat_spaces_blows() -> void:
-	GroupTactics.clear_beats()
+	GroupTactics.clear_bookings()
 	var pc := _player(FAR)
-	var a := Object.new()
-	var b := Object.new()
-	var c := Object.new()
-	eq(GroupTactics.book_beat(pc, a, 10.0, 0.5), 0.0, "the first blow keeps its time")
-	var hb := GroupTactics.book_beat(pc, b, 10.0, 0.55)
-	check(absf(hb - (GroupTactics.BEAT - 0.05)) < 0.01, "a second landing on the same moment holds its tell to keep the beat")
-	var hc := GroupTactics.book_beat(pc, c, 10.0, 0.5)
-	check(hc >= GroupTactics.BEAT * 2.0 - 0.01, "a third waits for both")
-	check(hc <= GroupTactics.BEAT_MAX_HOLD + 0.001, "never held past the cap")
-	eq(GroupTactics.book_beat(pc, a, 20.0, 0.5), 0.0, "old blows are forgotten")
-	GroupTactics.clear_beats()
-	# In an enemy: a second wind-up on the same player lasts longer than its profile says.
-	var e1 := _enemy("Gristlehop", FAR + Vector3(1, 0, 0), pc)
-	var e2 := _enemy("Gristlehop", FAR + Vector3(-1, 0, 0), pc)
+	# A second wind-up on the same player lasts longer than its profile says.
+	var e1 := _enemy("Rustcarapace", FAR + Vector3(1, 0, 0), pc)
+	var e2 := _enemy("Rustcarapace", FAR + Vector3(-1, 0, 0), pc)
+	var e3 := _enemy("Rustcarapace", FAR + Vector3(0, 0, 1), pc)
 	e1._begin_windup()
-	e2.profile = e2.profile.duplicate()
-	e2.profile.erase("delay_chance")
+	var tell: float = e1._timer
+	e1._physics_process(0.0)   # (the clock moves when an enemy comes round again)
+	e1._physics_process(0.4)
 	e2._begin_windup()
-	check(absf((e1._timer) - (e2._timer)) >= GroupTactics.BEAT - 0.06, "two wind-ups land a beat apart")
-	for x in [a, b, c]:
-		x.free()
-	_free([pc, e1, e2])
-	GroupTactics.clear_beats()
+	near(e2._timer - e1._timer, GroupTactics.gap(0) + Tuning.CONTACT_SLACK, 0.001, "two wind-ups land the mode's gap apart")
+	check(e2._timer - tell <= GroupTactics.BEAT_MAX_HOLD + 0.001, "never held past the cap")
+	e3._begin_windup()
+	eq(e3._state, Enemy.State.MOVE, "a third would have to hold too long: it doesn't start, and gives its slot back")
+	_free([pc, e1, e2, e3])
+	GroupTactics.clear_bookings()
 
 
 func test_openings_give_one_more_slot() -> void:
