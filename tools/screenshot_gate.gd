@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the Drowned Gate dungeon (step 441), one file a shot, in the real game with its own camera:
-##   $GODOT --path . --rendering-driver vulkan --fixed-fps 60 --script res://tools/screenshot_gate.gd -- <out dir> [shot...]
+##   $GODOT --path . --audio-driver Dummy --rendering-driver vulkan --fixed-fps 60 --script res://tools/screenshot_gate.gd -- <out dir> [shot...]
 
 const SHOTS := ["doors", "flame", "lamp1", "geysers", "lamp2", "rocks", "lamp3", "lit", "opening", "open", "past"]
 
