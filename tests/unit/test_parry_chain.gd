@@ -5,6 +5,17 @@ extends TestCase
 const FAR := Vector3(900, 0, 900)   # clear of anything another test leaves in the tree
 
 
+## A hazard's stand-in: a scene node, not an enemy, that waits on a telegraph.
+class Listener extends Node3D:
+	var hits := 0
+
+	func hit(_center: Vector3, _radius: float) -> void:
+		hits += 1
+
+	func listen(t: AttackTelegraph) -> void:
+		t.landed.connect(func(_c: Vector3, _r: float): hits += 1)
+
+
 func _player() -> PlayerController:
 	var p := PlayerProgress.new()
 	SliceContent.starter_kit(p)
@@ -216,9 +227,8 @@ func test_the_cue_never_shows_on_a_hazard() -> void:
 	var tagged := _circle(Vector3.ZERO)
 	tagged.set_meta(&"no_parry", true)
 	check(not tagged.cue_for(pc, 0.2), "or carries the tag")
-	var hazard := Node3D.new()
+	var hazard := Listener.new()
 	own(hazard)
-	hazard.set_script(load("res://tests/fixtures/landed_listener.gd"))
 	var t := _circle(Vector3.ZERO)
 	t.landed.connect(hazard.hit)
 	check(not t.cue_for(pc, 0.2), "a scene node that is no enemy waits on it: a hazard")
