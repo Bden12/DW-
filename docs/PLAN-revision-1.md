@@ -73,6 +73,10 @@ God of War's combat talk could not be opened, so nothing here is credited to it.
    - **No save loses anything:** points already earned and keystones already owned stay.
    - Named Ordeals because the game already has Trials (Tide, Sparks, Swarm, Rot, the Starhook) and the Proving Range.
 9. **Shards are measured before they are cut** (E1), and after the extra enemy, which adds shards too.
+10. **The Apex Ordeal** (owner, 28 Dec 2026: "add that"). The next evolution stage is won in a trial that remixes the four regional Ordeals under harsher rules
+   and ends in an uber boss of its own, well above every other Ordeal. The owner said "alpha forms"; no doc or branch uses that name, so this plan reads it as
+   the **Apex** stage of GDD 02 (Base, Advanced, Apex, Mythic), which isn't built. "Alpha" is already a weapon grade. The owner decided the remix, the
+   harsher rules and the boss; everything else in Batch 5 is a default.
 
 ## How to run this
 At most four sessions at once (Vulkan renders use a lot of memory). Each works in its own worktree from the latest `main`.
@@ -91,6 +95,8 @@ At most four sessions at once (Vulkan renders use a lot of memory). Each works i
 | 3 | O2 | The other three Ordeals | 572 | `ordeal.gd`, the other three field files | O1 and the owner's play, C3, F3, V2 | open |
 | 4 | Z | One more enemy, balance, speed | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | open |
 | 4 | E1 | Shards, patch notes and a build | 573 | the tree prices in `tuning.gd` | Z | open |
+| 5 | A1 | Apex: design and boss concepts | next free | new `docs/PLAN-apex.md` | O2 | open |
+| 5 | A2-A4 | The boss, the Apex Ordeal, the Apex forms | next free | set by A1 | the owner's picks in A1 | open |
 
 `tuning.gd` is shared: add your own block with a heading, edit nobody else's lines, merge `main` before shipping.
 
@@ -247,4 +253,29 @@ Owner's note: "I really scaled down the gold that was generated because it was i
 2) Then set what a player can own as they enter each region. Default targets: about 5 nodes entering Gloamfen, about two thirds of a form tree at the end of Normal, the whole tree some way into Hard. Reach them with the smallest change: first the shape of the price curve (early nodes dearer, late ones cheaper: TREE_COST, TREE_CLIMB), then income. TREE_CLIMB is shared with the element trees, and chips and fusion spend shards too: check both. Shards already held or spent stay as they are.
 3) Patch notes for players in PATCH-NOTES-revision-1.md, from what merged, with real numbers. Then docs-sync (README, ROADMAP, this plan's Status column) and a Windows build with tools/sh/export.sh. Give the owner the build and a short list of what to feel for: chaining parries, fences, waysides, each combo, the Ordeals, how fast the tree fills.
 Check: unit tests plus the run python3 tools/sh/scope.py names. Finish with verify-and-ship; hand off if you stop.
+```
+
+## Batch 5: Apex (after this revision ships)
+What it should be, before A1 fills it in. Defaults unless marked as the owner's.
+- **Who it is for:** a player who has won all four Ordeals in their Hard versions and meets the form's own gate. GDD 02's Apex gates (Lv 35, tech 900-1,100,
+  "Ashen Spire") are old drafts: players now enter Skyreach at about level 51, and that dungeon doesn't exist.
+- **The gauntlet (owner: remix the regional Ordeals, harsher rules):** one run of about 8-10 minutes. Each room mixes two skills that were tested apart: parry chains
+  between moving laser fences, combo-only shells on ground that falls away, and so on. No healing between rooms. A fall sends you to the first room. It still costs no shards.
+- **The uber boss (owner):** its own fight, seen nowhere else, by GDD 18's rules: tells you can read, openings its own moves make, three phases that change the arena,
+  no padding adds. The first phases each ask for one of the three skills, the last for all of them. Once you reach it, you can try it again from its door until you leave.
+- **The payoff:** the boss falls and you evolve there in its arena, not back at the camp shrine. The Apex form brings its own tree, trait and ascendancy (GDD 22).
+- **Difficulty:** a huge step above the other Ordeals, from what it asks of you, not from health bars. It scales to your level, so it can't be out-levelled.
+
+### A1 Apex: design and boss concepts
+```
+Use lean-session and session-sync; claim the next free step. Skills: research, enemy-kind (bosses), creature-model (looks). Plan: docs/PLAN-revision-1.md, decision 10 and "Batch 5". GDD 02 (evolution), GDD 18 (rules for every boss), GDD 22 (trees, ascendancy). Model for the document: docs/PLAN-new-forms.md. Needs step 572 (O2) on main and what the owner said after playing the Ordeals.
+Owner's request: Apex form trials that remix the regional Ordeals under harsher rules, ending in a specific uber boss, "much more difficult" than the others; reaching the form should feel like the payoff.
+Write docs/PLAN-apex.md, no game code:
+1) Research how other games do a capstone trial and its boss (Path of Exile's Uber Lab and Izaro first), one search per game.
+2) Three boss concepts that fit the world, each with a one-line idea, its look, its three phases and how each phase uses parrying, combos and movement. Recommend one.
+3) The gauntlet room by room, on scripts/world/ordeal.gd; where its door stands; what it costs to fail.
+4) The Apex forms: one for each of Pyrefang, Magmaul, Flarelock and Ashveil to start with, archetype, stats, trait, spell, weapon group, tree and ascendancy in outline, and gates that fit today's levels. Characters already evolved must be able to reach theirs. Say what order to build them in and what one form costs to make.
+5) What the later stages need: how MAX_POINTS and the trees work with a second evolution, and what old saves read.
+6) Prompts for A2 (the boss), A3 (the gauntlet) and A4 onward (a form each), each standing alone as in this plan.
+END by asking the owner to pick the boss and the forms. Docs only: no unit tests needed. Finish with verify-and-ship.
 ```
