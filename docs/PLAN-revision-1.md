@@ -116,7 +116,7 @@ At most four sessions at once (Vulkan renders use a lot of memory). Each works i
 | 2 | F3 | Three more waysides, chains | 568 | `wayside.gd`, `field_area.gd` | F1 | open |
 | 2 | V2 | The other combos | 569 | as V1, plus `status_fx.gd` | V1 and the owner's verdict | open |
 | 2 | S1 | The siege's heart: a fight you move in | 574 | `rot_heart.gd`, the heart part of `gate_siege.gd` | a free place among the four | open |
-| 2 | B1 | The Gloam Matriarch: gloom pools, pace, freezes | 577 | `gloam_matriarch.gd`, new `gloom_pool.gd`, the `MATRIARCH_` block in `tuning.gd` | the first free place among the four | open |
+| 2 | B1 | The Gloam Matriarch: gloom pools, pace, freezes | 577 | `gloam_matriarch.gd`, new `gloom_pool.gd`, the `MATRIARCH_` block in `tuning.gd` | the first free place among the four | running |
 | 3 | O1 | Ordeals: the rules, Saltmere's Ordeal | 571 | `ascendancy.gd`, `passive_tree.gd`, `save_service.gd`, new `ordeal.gd`, `saltmere_flats.gd` | C1, C2, F2 | open |
 | 3 | O2 | The other three Ordeals | 572 | `ordeal.gd`, the other three field files | O1 and the owner's play, C3, F3, V2 | open |
 | 4 | Z | One more enemy, balance, speed | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | open |
