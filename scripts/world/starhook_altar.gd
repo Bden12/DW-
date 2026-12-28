@@ -4,6 +4,8 @@ extends Interactable
 ## the Tool action (PlayerProgress.grant_tool); the three rooms beyond teach it.
 signal taken(player: PlayerController)
 
+var _hook: Node3D
+
 
 func _ready() -> void:
 	var stone := EnvMaterials.flat(Color(0.8, 0.79, 0.74))
@@ -16,22 +18,23 @@ func _ready() -> void:
 	base.material_override = stone
 	base.position.y = 0.55
 	add_child(base)
-	var hook := MeshInstance3D.new()
-	var t := TorusMesh.new()
-	t.inner_radius = 0.18
-	t.outer_radius = 0.36
-	hook.mesh = t
-	hook.material_override = EnvMaterials.flat(Color(0.5, 0.7, 0.85), Color(0.6, 0.85, 1.0), 1.4, 0.3)
+	var hook := ToolProp.hook(1.5)
 	hook.position.y = 1.6
 	hook.name = "Hook"
 	add_child(hook)
+	_hook = hook
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.7, 0.9, 1.0)
 	light.light_energy = 1.0
 	light.omni_range = 5.0
 	light.position.y = 1.6
+	light.light_cull_mask = 0xFFFFF ^ ToolProp.LAYER   # it hangs inside the hook
 	add_child(light)
 	label(self, "Starhook altar", Color(0.75, 0.92, 1.0), 2.6, 44)
+
+
+func _process(delta: float) -> void:
+	_hook.rotation.y += delta * 0.9
 
 
 func _owned(p: PlayerController) -> bool:

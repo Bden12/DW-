@@ -28,10 +28,37 @@ func _ready() -> void:
 	_mat.emission_energy_multiplier = 0.0
 	_body = LevelGeometry.box(self, Vector3(0, size.y * 0.5, 0), size, Color.WHITE, _mat)
 	_mesh = _body.get_child(0) as MeshInstance3D
+	_thorns()
 	Interactable.label(self, "Thornglass\nSunlight burns it", Color(0.85, 0.7, 0.95), size.y + 0.6, 40)
 	apply_solved()
 	if is_burned:
 		_gone()
+
+
+## Spines of glass out of both faces (step 558: it was a plain slab), the same stuff as the wall: they glow and go with it. Looks only.
+func _thorns() -> void:
+	var spine := CylinderMesh.new()
+	spine.top_radius = 0.0
+	spine.bottom_radius = 0.17
+	spine.height = 1.0
+	spine.radial_segments = 5
+	spine.rings = 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 303
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = spine
+	mm.instance_count = clampi(int(size.x * size.y * 4.0), 8, 80)
+	for i in mm.instance_count:
+		var face := 1.0 if i % 2 == 0 else -1.0
+		var long := rng.randf_range(0.35, 0.95)
+		var lean := Basis.from_euler(Vector3(face * PI * 0.5 + rng.randf_range(-0.7, 0.7), 0.0, rng.randf_range(-0.7, 0.7)))
+		var at := Vector3(rng.randf_range(-0.47, 0.47) * size.x, rng.randf_range(-0.47, 0.47) * size.y, face * size.z * 0.5)
+		mm.set_instance_transform(i, Transform3D(lean * Basis.from_scale(Vector3(1.0, long, 1.0)), at + lean.y * long * 0.4))
+	var spines := MultiMeshInstance3D.new()
+	spines.multimesh = mm
+	spines.material_override = _mat
+	_mesh.add_child(spines)
 
 
 func sun_hit(delta: float) -> void:
@@ -58,8 +85,8 @@ func _process(delta: float) -> void:
 		return
 	_lit = maxf(_lit - delta, 0.0)
 	var k := clampf(_heat / Tuning.LENS_BURN_TIME, 0.0, 1.0)
-	_mat.emission = Color(0.75, 0.25, 0.7).lerp(Color(1.0, 0.8, 0.4), k)
-	_mat.emission_energy_multiplier = move_toward(_mat.emission_energy_multiplier, (0.6 + 2.6 * k) if _lit > 0.0 else 0.25 * k, delta * 6.0)
+	_mat.emission = Color(0.75, 0.25, 0.7).lerp(Color(1.0, 0.7, 0.28), k)
+	_mat.emission_energy_multiplier = move_toward(_mat.emission_energy_multiplier, (0.4 + 0.9 * k) if _lit > 0.0 else 0.25 * k, delta * 6.0)
 	if _mesh:
 		_mesh.position.x = sin(Time.get_ticks_msec() * 0.06) * 0.035 * k if _lit > 0.0 else 0.0
 

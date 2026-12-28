@@ -893,6 +893,7 @@ func build_field() -> void:
 		sky.bind_progress(progress)
 		sky.door_used.connect(_on_sanctum_door)   # step 332 (R4-14): each door opens its own sanctum
 		sky.trial_won.connect(func(_p): autosave())
+		sky.altar.taken.connect(func(_p): _show_tool_film(ToolItem.STARHOOK, 0.2))   # it is only taken once
 		sky.mural_read.connect(_on_mural_read)   # step 346: the field's star murals
 	LabStudy.bind(progress)   # step 227 (R3-09): the kinds a lab terminal has taught you take +10%
 	if field is AetherworksField:
@@ -1066,6 +1067,8 @@ func _make_dungeon() -> void:
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % dungeon_title(), 4.0))
 	if dungeon is DawnSanctum:   # step 322 (R4-15): the Solarch's fall (R4-16) hands over the Sunlens; the debug grant does the same
 		(dungeon as DawnSanctum).lens_granted.connect(func(_p):
+			if not progress.owns_tool(ToolItem.SUNLENS):
+				_show_tool_film(ToolItem.SUNLENS, LENS_FILM_WAIT)
 			progress.grant_tool(ToolItem.SUNLENS)
 			progress.tool_selected = ToolItem.SUNLENS   # step 532: in hand at once (the Starhook stayed selected, so the button it names did nothing)
 			hud.message("The Sunlens is yours, and in your hand. Hold %s to aim its light. %s swaps between it and the Starhook." % [
@@ -1661,6 +1664,25 @@ func _on_portal_used(p: PlayerController) -> void:
 func _shows_glimpse() -> bool:
 	return DisplayServer.get_name() != "headless" and progress.challenge == null and dungeon.dungeon_id == DrownedSpire.ID \
 		and last_result.first_clear
+
+
+var tool_films := true         # a tool that takes pictures of the game turns them off
+const LENS_FILM_WAIT := 2.2    # s: the Solarch goes down first, and what it drops lands
+
+
+## Step 558: the film of a tool, the first time you win it (real play only, as the glimpse: a Challenge Run's clock waits for nothing).
+func _shows_tool_film() -> bool:
+	return tool_films and DisplayServer.get_name() != "headless" and progress.challenge == null
+
+
+func _show_tool_film(tool: StringName, wait: float) -> void:
+	if not _shows_tool_film():
+		return
+	await get_tree().create_timer(wait, false).timeout
+	while is_inside_tree() and get_tree().paused:   # a menu was opened meanwhile
+		await get_tree().process_frame
+	if is_inside_tree() and is_instance_valid(player) and not player.is_dead():
+		ToolFilmPlayer.play(self, tool, player)
 
 
 ## Writes the clear of the dungeon in play: records, the Distorted or Overload result, what it opens, and the banner.

@@ -112,21 +112,27 @@ func _draw_mark() -> void:
 	if spot.off:   # the camera looks down on you: an anchor a long throw ahead is often past the screen's edge
 		_draw_edge(at, spot.dir, col, e)
 		return
-	var r := lerpf(40.0, 21.0, e) + 1.5 * sin(_t * 4.0)
-	var spin := _t * 0.7
+	paint_mark(_mark, at, target.pull, col, _shown, _t)
+
+
+## The mark itself, `shown` 0..1 closed on its target: arcs or chevrons and the Tool's key. The tool films draw it too (step 558).
+static func paint_mark(on: Control, at: Vector2, pull: bool, col: Color, shown: float, t: float) -> void:
+	var e := 1.0 - pow(1.0 - shown, 3.0)
+	var r := lerpf(40.0, 21.0, e) + 1.5 * sin(t * 4.0)
+	var spin := t * 0.7
 	for pass_i in 2:
 		var c := Color(0.02, 0.05, 0.1, 0.6 * e) if pass_i == 0 else Color(col, e)
 		var w := 5.0 if pass_i == 0 else 2.5
 		for k in 4:
 			var a := spin + k * PI * 0.5
-			if target.pull:   # chevrons pointing in: it comes to you
+			if pull:   # chevrons pointing in: it comes to you
 				var d := Vector2.from_angle(PI * 0.25 + k * PI * 0.5)
 				var s := d.orthogonal()
 				var tip := at + d * (r - 4.0)
-				_mark.draw_polyline(PackedVector2Array([tip + d * 8.0 + s * 7.0, tip, tip + d * 8.0 - s * 7.0]), c, w, true)
+				on.draw_polyline(PackedVector2Array([tip + d * 8.0 + s * 7.0, tip, tip + d * 8.0 - s * 7.0]), c, w, true)
 			else:             # arcs round the star: you go to it
-				_mark.draw_arc(at, r, a, a + PI * 0.3, 10, c, w, true)
-	_label(at + Vector2(0, r + 22.0), e)
+				on.draw_arc(at, r, a, a + PI * 0.3, 10, c, w, true)
+	_label(on, at + Vector2(0, r + 22.0), pull, e)
 
 
 ## Where the mark goes for a target seen at `p`: on it, or, past the screen's edge, on the edge toward it (`dir` points out).
@@ -152,15 +158,15 @@ func _draw_edge(at: Vector2, dir: Vector2, col: Color, e: float) -> void:
 		for back in [0.0, 11.0]:
 			var q: Vector2 = tip - dir * back
 			_mark.draw_polyline(PackedVector2Array([q - dir * 13.0 + s * 15.0, q, q - dir * 13.0 - s * 15.0]), c, w, true)
-	_label(at - dir * 30.0 + Vector2(0, 6.0), e)
+	_label(_mark, at - dir * 30.0 + Vector2(0, 6.0), target.pull, e)
 
 
-func _label(at: Vector2, e: float) -> void:
+static func _label(on: Control, at: Vector2, pull: bool, e: float) -> void:
 	var key := PlayerInput.short_name("tool", "pad" if PlayerInput.using_pad() else "key")
-	var font := _mark.get_theme_default_font()
-	var text := "%s  %s" % [key, "Pull" if target.pull else "Hook"]
+	var font := on.get_theme_default_font()
+	var text := "%s  %s" % [key, "Pull" if pull else "Hook"]
 	var size := 15
 	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var tp := at + Vector2(-wide * 0.5, 0.0)
-	_mark.draw_string_outline(font, tp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0.02, 0.05, 0.1, 0.8 * e))
-	_mark.draw_string(font, tp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.92, 0.97, 1.0, e))
+	on.draw_string_outline(font, tp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0.02, 0.05, 0.1, 0.8 * e))
+	on.draw_string(font, tp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.92, 0.97, 1.0, e))

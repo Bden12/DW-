@@ -109,6 +109,44 @@ const KEYS := {
 	"evo_oracle": [
 		[0.1, {"arm": -0.72, "arm_yaw": -0.5, "blade": 0.85, "off": -1.05, "off_yaw": -0.35, "twist": 0.14, "sq": -0.04, "lean": 0.08, "head": 0.08, "stance": 0.32}, "out"],
 		[1.0, {"arm": -0.7, "arm_yaw": -0.5, "blade": 0.87, "off": -1.1, "off_yaw": -0.32, "twist": 0.12, "sq": 0.01, "lean": 0.04, "head": 0.03, "stance": 0.32}, "io"]],
+	# The tools (step 558, ToolFilm): always the off hand, the weapon stays in the other.
+	# It takes the thing out of the air and holds it up to the sky.
+	"tool_raise": [
+		[0.1, {"off": -1.6, "sq": -0.08, "lean": 0.12, "head": -0.3, "stance": 0.26}, "out"],
+		[0.28, {"off": -2.95, "off_yaw": -0.1, "arm": 0.25, "sq": 0.12, "rise": 0.03, "lean": -0.12, "head": -0.5, "stance": 0.3, "twist": 0.12}, "out"],
+		[1.0, {"off": -2.9, "off_yaw": -0.1, "arm": 0.2, "sq": 0.07, "rise": 0.02, "lean": -0.08, "head": -0.42, "stance": 0.3, "twist": 0.1}, "io"]],
+	# Back past the hip, then flung forward and up; the arm stays out along the line.
+	"tool_throw": [
+		[0.3, {"off": 0.75, "twist": -0.4, "lean": -0.04, "sq": -0.12, "stance": 0.42, "head": -0.2, "arm": -0.2}, "io"],
+		[0.48, {"off": -2.1, "twist": 0.34, "lean": 0.26, "sq": 0.06, "stance": 0.5, "head": -0.4, "arm": 0.55, "lunge": 0.08}, "out"],
+		[1.0, {"off": -2.2, "twist": 0.26, "lean": 0.2, "sq": -0.08, "stance": 0.48, "head": -0.42, "arm": 0.45, "lunge": 0.05}, "io"]],
+	# Drawn along behind the hand: body long, legs trailing.
+	"tool_fly": [
+		[0.12, {"off": -2.7, "arm": 0.7, "arm_yaw": -0.3, "lean": 0.62, "sq": 0.16, "stance": 0.5, "tuck": 1.0, "head": -0.6, "twist": 0.2}, "out"],
+		[0.7, {"off": -2.8, "arm": 0.85, "arm_yaw": -0.35, "lean": 0.72, "sq": 0.18, "stance": 0.42, "tuck": 1.0, "head": -0.65, "twist": 0.22}, "io"],
+		[1.0, {"off": -2.95, "arm": 0.5, "lean": 0.2, "sq": 0.12, "stance": 0.5, "tuck": 1.0, "head": -0.4, "twist": 0.1}, "in"]],
+	# By one hand from the star, swinging out what the flight left.
+	"tool_hang": [
+		[0.22, {"off": -3.05, "arm": 0.35, "arm_yaw": -0.4, "lean": -0.3, "sq": 0.16, "stance": 0.55, "tuck": 0.8, "head": -0.1}, "out"],
+		[0.6, {"off": -3.0, "arm": 0.15, "arm_yaw": -0.35, "lean": 0.16, "sq": 0.14, "stance": 0.3, "tuck": 0.6, "head": -0.35}, "io"],
+		[1.0, {"off": -3.0, "arm": 0.2, "arm_yaw": -0.35, "lean": 0.05, "sq": 0.14, "stance": 0.34, "tuck": 0.6, "head": -0.3}, "io"]],
+	# Let go: feet reaching for the ground.
+	"tool_drop": [
+		[0.3, {"off": -1.7, "arm": -0.5, "arm_yaw": -0.6, "off_yaw": 0.4, "lean": 0.14, "sq": 0.12, "stance": 0.3, "tuck": 0.5, "head": 0.25}, "out"],
+		[1.0, {"off": -1.2, "arm": -0.7, "arm_yaw": -0.7, "off_yaw": 0.6, "lean": 0.1, "sq": 0.1, "stance": 0.4, "tuck": 0.25, "head": 0.3}, "io"]],
+	"tool_land": [
+		[0.16, {"sq": -0.42, "lean": 0.3, "stance": 0.6, "off": 0.4, "arm": 0.45, "arm_yaw": -0.5, "off_yaw": 0.5, "head": -0.1}, "out"],
+		[0.5, {"sq": -0.24, "lean": 0.2, "stance": 0.55, "off": 0.25, "arm": 0.3, "head": -0.2}, "io"],
+		[1.0, {}, "io"]],
+	# The line has it: heels in, and haul.
+	"tool_yank": [
+		[0.16, {"off": -1.5, "twist": 0.3, "lean": 0.16, "sq": -0.1, "stance": 0.55, "head": -0.05, "arm": 0.3}, "out"],
+		[0.5, {"off": 0.6, "off_yaw": -0.4, "twist": -0.55, "lean": -0.2, "sq": -0.16, "stance": 0.6, "head": 0.0, "arm": -0.4, "lunge": -0.12}, "out"],
+		[1.0, {"off": 0.1, "twist": -0.2, "lean": 0.05, "sq": -0.08, "stance": 0.42, "head": 0.0, "arm": -0.2}, "io"]],
+	# The glass held out level, the body side on behind it.
+	"tool_aim": [
+		[0.08, {"off": -1.5, "off_yaw": 0.1, "twist": 0.28, "lean": 0.05, "sq": -0.07, "stance": 0.42, "head": 0.04, "arm": 0.3, "arm_yaw": -0.3}, "out"],
+		[1.0, {"off": -1.52, "off_yaw": 0.1, "twist": 0.24, "lean": 0.08, "sq": -0.09, "stance": 0.42, "head": 0.06, "arm": 0.28, "arm_yaw": -0.3}, "io"]],
 }
 ## The share of `evo_slam` at which the fists meet the ground (the film's cue and the sound share it).
 const SLAM_AT := 0.38

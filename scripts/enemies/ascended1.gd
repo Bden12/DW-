@@ -122,6 +122,8 @@ static func tear_shell(e: Enemy, puller: Node3D) -> bool:
 	e.animate("bc_ready_off", 0.6)
 	Sfx.play("shell_tear", e.global_position + Vector3(0, 1.0, 0), -2.0, 1.0)
 	ImpactFx.burst(e.get_parent(), e.global_position + Vector3(0, 1.2, 0), Vector3.UP, SHELL_GLINT, 9)
+	if e.model != null:
+		ShellPlate.bare(e.model, true)      # step 558: it is really off
 	ShellPlate.fly(e.get_parent(), e.global_position + Vector3(0, 1.1, 0), puller, t)
 	return true
 
@@ -131,6 +133,8 @@ static func tick(e: Enemy, delta: float) -> void:
 	if e._shell_t > 0.0:
 		e._shell_t -= delta
 		if e._shell_t <= 0.0:
+			if e.model != null:
+				ShellPlate.bare(e.model, false)
 			e.popup_text("Shell back", Color(0.8, 0.9, 1.0))
 			Sfx.play("shell_regrow", e.global_position + Vector3(0, 1.0, 0), -8.0, 1.0)
 

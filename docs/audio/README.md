@@ -552,6 +552,10 @@ Together the two peak below full scale. While a film plays the game's own music,
 instruments and beats from `scripts/cinematics/title_<film>.gd`. Synthesis and the game's own sounds only. On Windows leave `soundfile` out of the
 venv (its Ogg writer crashes on files this long): the tool then writes through ffmpeg.
 
+**Tool films (step 558).** `tools/audio/tool_score.py` does the same for `tool_starhook_*.ogg` and `tool_sunlens_*.ogg`, beats from
+`scripts/cinematics/tool_film_<hook|lens>.gd`. The effects are the tools' own in-game sounds (`hook_throw`, `hook_latch`, `shell_tear`, `lens_hum`,
+`moon_chime`, `glass_burn`), so what you hear in the film is what you hear in play. Each star the hook takes rings the next note of the shard's tune.
+
 ## Ambience and stingers (step 53, GDD 21 §4 M1 and M3)
 Still no sample files: `AmbienceSynth` renders every loop, one-shot and stinger at 16 kHz mono in
 GDScript (like `TitleTheme`), on a worker thread when an area is first entered. Playback is

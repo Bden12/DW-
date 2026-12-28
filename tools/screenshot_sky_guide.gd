@@ -25,6 +25,7 @@ func _initialize() -> void:
 	SaveService.save(SaveService.load_progress(RegionDef.by_key("skyreach").entry_fixture()), scratch)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = scratch
+	arena.tool_films = false
 	root.add_child(arena)
 
 

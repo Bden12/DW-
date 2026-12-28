@@ -130,4 +130,6 @@ spell swap, which keeps LB) cycles the owned ones. Tools are `ToolItem`s kept in
   (GDD 16). Thornglass and shadow veils carry "Sunlight burns it" / "Sunlight parts it". A hidden anchor shows a faint ghost
   (`StarAnchor.glint_alpha`), and where a crossing needs one, a thread of star-dust runs to it from the ledge's anchor (`StarAnchor.thread`);
   the field's hidden anchors are secrets and get the ghost alone. The ghost is never hookable. `tests/unit/test_sky_guidance.gd`.
+- **Winning one plays its film (step 558, GDD 21):** what the tool is, then each use with the button to press. The altar shows the hook itself
+  (`ToolProp`), and a torn shell is really off the Sentinel's back until it regrows (`ShellPlate.bare`).
 - Bot: a `hook` waypoint (`tools/hook_bot.gd`; smoke_arena and balance_run dispatch it). Not yet on a real route (R4-13).

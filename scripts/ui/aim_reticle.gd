@@ -73,22 +73,25 @@ func _beam() -> void:
 	var end: Variant = _screen(_t.beam[_t.beam.size() - 1])
 	if end == null:
 		return
-	var col := SUN
 	# Step 386: the light itself is drawn in the world (LensFx); here only the mark where it ends.
-	var at: Vector2 = end
+	sun_mark(self, end, _t.lit, _t.get("progress", -1.0))
+
+
+## The sun mark at `at`: `lit` when something rests on the beam, `done` 0..1 how far along that thing is (below 0: nothing to fill).
+## The Sunlens' film draws it too (step 558).
+static func sun_mark(on: Control, at: Vector2, lit: bool, done: float) -> void:
 	for pass_i in 2:
-		var c := SHADOW if pass_i == 0 else col
+		var c := SHADOW if pass_i == 0 else SUN
 		var w := 4.0 if pass_i == 0 else 2.0
-		draw_arc(at, 8.0, 0.0, TAU, 20, c, w, true)
+		on.draw_arc(at, 8.0, 0.0, TAU, 20, c, w, true)
 		for k in 8:
 			var d := Vector2.from_angle(k * PI * 0.25)
-			draw_line(at + d * 12.0, at + d * 18.0, c, w)
-	if _t.lit:
-		draw_circle(at, 6.0, col)
-	var done: float = _t.get("progress", -1.0)
+			on.draw_line(at + d * 12.0, at + d * 18.0, c, w)
+	if lit:
+		on.draw_circle(at, 6.0, SUN)
 	if done >= 0.0:
-		draw_arc(at, 24.0, 0.0, TAU, 40, Color(SHADOW, 0.5), 6.0, true)
-		draw_arc(at, 24.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(done, 0.0, 1.0), 40, col, 4.0, true)
+		on.draw_arc(at, 24.0, 0.0, TAU, 40, Color(SHADOW, 0.5), 6.0, true)
+		on.draw_arc(at, 24.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(done, 0.0, 1.0), 40, SUN, 4.0, true)
 
 
 func _crosshair(at: Vector2, col: Color, locked: bool) -> void:
