@@ -97,7 +97,7 @@ static func _pool_visual(h: DungeonEvents, room: Dictionary) -> void:
 
 static func elite_of(room: Dictionary) -> Enemy:
 	var e: Variant = room.den.elite if room.has("den") else null
-	return e if e is Enemy and is_instance_valid(e) else null
+	return e if is_instance_valid(e) and e is Enemy else null   # in this order: `is` on a freed one is an error
 
 
 ## Whether the den's Elite is down (the room's event is over).

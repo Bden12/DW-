@@ -145,3 +145,12 @@ func test_a_torn_shell_is_off() -> void:
 	check(look.call() != before, "the star-glass is gone")
 	ShellPlate.bare(m, false)
 	eq(look.call(), before, "and back")
+
+
+## A den whose Elite is gone from the world has none (asking a freed body what it is was an error, every frame).
+func test_a_den_whose_elite_is_freed() -> void:
+	var gone := Enemy.new()
+	var room := {"den": {"elite": gone}}
+	eq(BeastsDen.elite_of(room), gone, "while it lives")
+	gone.free()
+	eq(BeastsDen.elite_of(room), null, "and after")
