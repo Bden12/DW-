@@ -66,8 +66,8 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
 - GDScript 4.3 has no `when` guards in `match`: branch with `if` inside the case.
 
 ## Group instincts (step 42, GDD 17 H)
-- Every kind takes part through its pattern and role, with nothing to add: basic wind-ups keep the
-  beat (`GroupTactics.book_beat`), melee slots open on a pinned player, shooters (`is_shooter`)
+- Every kind takes part through its pattern and role, with nothing to add: basic wind-ups, strings and plain shots
+  book their own landing (a **special** must book itself: next section), melee slots open on a pinned player, shooters (`is_shooter`)
   spread into a crossfire, brute/guard patterns enrage and skirmish/flock patterns falter on morale.
   A new pattern that should join the crossfire calls `_crossfire()`; one that should enrage or
   falter goes in `GroupTactics.morale`.
@@ -80,6 +80,26 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
   `for n in $(grep -oE "^(func|var|const) [a-zA-Z_]+" <file> | awk '{print $2}'); do grep -qE "^(func|var|const|static func) $n\b" scripts/enemies/enemy.gd scripts/combat/combatant.gd && echo CLASH $n; done`.
 - **A boss that leaves the `enemies` group** (submerged, burrowed) is still in its room's group:
   tools that wait for it (`screenshot.gd`) must look in `room.group_name()`.
+
+## Attack timing: a new special books its contact (step 562, GDD 17 H)
+Two enemies' contacts on one player are `Tuning.CONTACT_GAP[mode]` apart or land as one, and at most `SPECIAL_TOKENS` red shapes lie on
+them at once. A special that doesn't book breaks both for the whole crowd. In its function, after the geometry and **before any side
+effect** (state, telegraph, counter, sound):
+- Lands as its tell ends: `tell = _book_tell(tell, centre)` (no centre for a line or cone), then `if tell < 0.0: return`. The tell comes
+  back longer when the crowd's rhythm needs it; -1 means it can't start now (the slot is given back, `_start_special` puts the turn
+  counters back and it retries). Draw and animate with the returned tell.
+- Lands later, or more than once: `_book(tell, hits, shapes, sure)` with `[first, last]` spans and `[shown, lands, centre, how many]`
+  shapes, in seconds from now with the unheld tell. A run's contact is `tell + _run_reach(from, dir, length, speed, radius)`; scale its
+  speed by `_beat_pace(...)` at launch. A moving pattern books one span from first to last. No blow (a field, clouds): `hits` is `[]`.
+- Its tell can't be held (a snare's own ring): `_fit([part], 0.0)`, and `_refuse` below 0. Never `fits` then `_refuse`: only `_fit`
+  gives an enemy that has waited `TOKEN_STARVE` s its turn (a Rootstalker once went a whole fight without its snare).
+- `sure` true if it lands even when the enemy is stunned meanwhile (its `landed` handler only checks `is_dead`).
+- A mate joins in: ask `_slot_free()`, book both parts in **one** `_fit([GroupTactics.part(a, ...), GroupTactics.part(b, ...)])` with the
+  same `lands` (a pair) or a gap apart (a relay), and the mate starts with `if not _joins(): return` (its own special slot).
+- Aim circles with `_circle_spot(lands)`, not `target.global_position`: it cuts off your path when another's circle is already on you.
+- A new turn counter goes in `Enemy.TURNS`. Something nobody times (a mine, a death flare): `GroupTactics.mark`.
+- Check: `parry_audit.gd -- solo=<Kind> why=1` prints nothing under "off its booking"; then its recipes: 0% bad, over 2 at most.
+Bosses, siege walkers on wards and Rampagers on enemies aren't booked (`_books()`).
 
 ## A second special that alternates (step 74)
 - Profile keys `<move>_every` (every Nth special swaps in the new move), plus its own lengths, widths, times and `<move>_mult`; `_start_special` branches on the counter. Templates: Siltmaw `_heave` (a red lane that fills over the tell, the body tunnels along it with `_begin_travel`, the burst is queued) and Brinecrab `_scuttle` (crouch tell over a red lane, a fast side-step, then `_scuttle_sweep`).

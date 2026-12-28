@@ -284,6 +284,11 @@ with synthesis for weight, air and magic.
   sound was: Ember Bolt, Flare Burst and Minor Mend had no cast sound at all, only a hit. A reaction plays two sounds in one instant, so they split
   the work: `react_*` is the character, `react_burst_*` the weight. The old bursts had up to 94% of their energy under 150 Hz (conduct's was heard
   at -22.5); the new ones have at most 28%.
+- **Shatter as one event** (step 565; the owner judged all three of the old-against-new page's rows "new is better", 28 Dec 2026). The two names still play in the same
+  instant, but `react_shatter` is now only the first 0.1 s (ice tightening: a stick-slip creak and ticks coming faster, climbing) and
+  `react_burst_shatter` is silent until 0.116 s, when the picture bursts (`ShatterFx.BURST_AT`): the tiny silence, then a hard crack with a low
+  thump, a crunch, big plates skating and glass that goes on falling to about 1.9 s, past the picture. Recordings: `ice_shatter`,
+  `wood_breaking` / `wood_cracking`, a firework bang and a punch from the §1h sources (all CC0); the creak, crack, thump and glass are synthesised.
 - **What puzzles share** (`foley.PUZZLES`, step 492; in at the owner's word, not yet judged by ear). Answers are notes of the music's key, D minor:
   solved climbs, reset falls through the same notes, a wrong bell rubs a semitone, so the result is clear without looking
   ([Berklee](https://online.berklee.edu/takenote/?p=14985), [Goulet](https://edu.maximegoulet.com/?p=1042): stingers belong in the music's key).
@@ -452,8 +457,8 @@ Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and wh
 | `spell_guard` / `spell_quick` | Guard Up / Quickstep | recordings: a plate set in place, a humming fifth / two light passes of air, the second faster |
 | `spell_snare` / `spell_purge` / `spell_frost` | Root Snare / Purge / Frost Breath | recordings: a knock, roots cracking up one by one / water flung off, two clear notes / a cold gusting breath, ice crackling |
 | `ember_lay` / `ember_burn` | Ember Trail laid, then biting an enemy | recordings: a small flare catching / dry spitting |
-| `react_<pair>` | two elements meet on an enemy: what met, above about 300 Hz | recordings: shatter ice cracking and steam / conduct a whip crack that jumps / blight slime, then flame / sunder plate struck and torn / arc_bleed a wet cut and current / overload a rising whine, then a crack |
-| `react_burst_<pair>` | the wave it throws, 45 ms behind (overload 120 ms) | recordings: ice and a cannon, pieces falling / current running out / a long whoomp and bubbles / timber and plate, bits dropping / three slashes / a cannon and flare |
+| `react_<pair>` | two elements meet on an enemy: what met, above about 300 Hz | recordings: shatter ice locking and tightening (0.1 s) / conduct a whip crack that jumps / blight slime, then flame / sunder plate struck and torn / arc_bleed a wet cut and current / overload a rising whine, then a crack |
+| `react_burst_<pair>` | the wave it throws, 45 ms behind (shatter 116 ms, overload 120 ms) | recordings: shatter a heavy crack and thump, plates, then falling glass / current running out / a long whoomp and bubbles / timber and plate, bits dropping / three slashes / a cannon and flare |
 | `valve_turn` | a valve, breaker, relay, brake or lever turned | recordings (§1h): it sticks, bows drawn and blades sheathed slowed into rusty friction, a heavy seat |
 | `plate_step` / `plate_solved` / `plate_reset` | a plate taking weight / any puzzle solved / one reset | a knock and a short grind / a bolt, then D G A D climbing / three of them falling, dull, wood lifting |
 | `slab_crack` / `vine_rot` | stone splitting / a vine wall giving up | crack, weight letting go, pieces and grit / fibres parting one by one, wet mulch |
