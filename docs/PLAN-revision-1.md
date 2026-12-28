@@ -50,8 +50,10 @@ God of War's combat talk could not be opened, so nothing here is credited to it.
 4. **Jumping content is optional**, off the main track, and never blocks the way to a dungeon.
 5. **The new field moments (waysides) add no enemies.**
 6. **Shatter first;** the owner looks at it before V2 starts.
-7. **One more enemy in every field pack, on every mode** (added by the owner after approving). Spaced attacks make each exchange easier to
-   read, so the crowd can grow. It comes in Z, after C3 gives waiting enemies something to do. Default: field packs only; dungeon rooms and sieges keep their counts.
+7. **One more enemy in every regular fight, on every mode** (added by the owner after approving; widened the same day from field packs to
+   dungeon rooms and sieges: "apply it across the board and then dial it back later if necessary"). Spaced attacks make each exchange easier
+   to read, so the crowd can grow. It comes in Z, after C3 gives waiting enemies something to do. Default: boss and mini-boss fights get no
+   extra bodies (GDD 18, no padding adds). One number per place, so any of them can be dialled back alone.
 
 ## How to run this
 At most four sessions at once (Vulkan renders use a lot of memory). Each works in its own worktree from the latest `main`.
@@ -66,7 +68,7 @@ At most four sessions at once (Vulkan renders use a lot of memory). Each works i
 | 2 | F2 | Saltmere's first jump course | 567 | `saltmere_flats.gd`, new `saltmere_courses.gd` | step 561, F1 | open |
 | 2 | F3 | Three more waysides, chains | 568 | `wayside.gd`, `field_area.gd` | F1 | open |
 | 2 | V2 | The other combos | 569 | as V1, plus `status_fx.gd` | V1 and the owner's verdict | open |
-| 3 | Z | One more enemy, balance, speed, notes, build | 570 | `encounter.gd`, `tuning.gd` numbers | all of the above | open |
+| 3 | Z | One more enemy, balance, speed, notes, build | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | open |
 
 `tuning.gd` is shared: add your own block with a heading, edit nobody else's lines, merge `main` before shipping.
 
@@ -182,8 +184,8 @@ Done: gallery strips old against new for all of them, the listening page, counts
 ### Z One more enemy, balance, speed, patch notes and a build
 ```
 Use lean-session and session-sync. Your step number is 570; don't take another. Skills: balance-pass, benchmark, playtest-round (section 3), docs-sync, setup (Windows build). Plan: docs/PLAN-revision-1.md, item Z (read "The owner's decisions" too). Needs every other item in the plan's table on main: check first.
-1) Owner's request: spaced attacks make each exchange a little easier, so add one more enemy to each pack at baseline. Add one regular enemy to every FIELD pack on every mode in Encounter.pack (not Encounter.waves: dungeon rooms and sieges keep their counts), picked from the recipe's extras so the pack keeps its idea, never a commander, Elite or mimic. Raise what caps it (BUDGET is 11 on Normal, SIZES bands) for packs only. Tests that pin counts: test_threat_points, test_step41, test_step45, test_gloamfen, test_aetherworks_field, test_skyreach_field.
-2) Measure: tools/parry_audit.gd against step 562's saved BEFORE numbers, tools/balance_run.gd on a field and a dungeon, all modes. If a skilled player now takes clearly less than before, raise regular damage or shorten cooldowns. Never shorten the gap between attacks or a tell. One small tuning diff with the numbers beside it in GDD 09.
+1) Owner's request: spaced attacks make each exchange a little easier, so every regular fight gets one more enemy, on every mode, "across the board and then dial it back later if necessary". One Tuning table, EXTRA_BODIES, with a number per place (field pack, field event or ambush, dungeon wave, siege wave, Fault, Long Wager), all 1, so each can be turned down alone. The places: Encounter.pack and Encounter.waves (scripts/enemies/encounter.gd), DungeonBase._ambush and _trigger through _hard_mix (scripts/world/dungeon_base.gd), GateSiege.wave_entries (scripts/world/gate_siege.gd). Several dungeon triggers are built from Encounter.waves and then pass through _hard_mix: make sure a wave never gets the extra twice (unit test). Pick the body from the recipe's extras, or the wave's most common regular kind, so the fight keeps its idea; never a commander, Elite, mimic or underling. Boss and mini-boss waves get none (GDD 18). Raise what caps it (BUDGET is 11 on Normal, the SIZES bands). Timed rooms (the Trial of the Tide, 50 s, and the others) get time to match. Tests that pin counts: test_threat_points, test_step41, test_step45, test_step397, test_gloamfen, test_aetherworks_field, test_skyreach_field, plus the siege and dungeon tests.
+2) Measure: tools/parry_audit.gd against step 562's saved BEFORE numbers, tools/balance_run.gd on a field with its siege and a dungeon, all modes. Say what the extra enemy does to shards, gold and XP a run too (more kills, more pay). If a skilled player now takes clearly less than before, raise regular damage or shorten cooldowns. Never shorten the gap between attacks or a tell. One small tuning diff with the numbers beside it in GDD 09.
 3) Speed: bench.sh crowd, flock and a field with waysides, before and after. The crowd scenario was already near its budget; if the extra enemy goes over, say by how much and find the cheapest saving.
 4) Patch notes for players in PATCH-NOTES-revision-1.md from what merged, with real numbers. Then docs-sync (README, ROADMAP, this plan's Status column) and a Windows build with tools/sh/export.sh. Give the owner the build and a short list of what to feel for: chaining parries, fences, waysides, each combo.
 Check: unit tests plus the run python3 tools/sh/scope.py names. Finish with verify-and-ship; hand off if you stop.
