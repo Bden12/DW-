@@ -39,7 +39,7 @@ var siege := {}
 ## Empty for Saltmere, so region 1 looks exactly as approved.
 var look := {}
 ## Its own music and ambience (step 557): {zone ("field", "dungeon"): the AreaScore and AmbienceSynth area}. A zone it doesn't
-## name plays region 1's (ScorePlayer.AREAS, AmbiencePlayer.AREAS).
+## name plays region 1's (ScorePlayer.AREAS, AmbiencePlayer.AREAS). A dungeon's key (`sun`) may name its own (step 560, `sound_for`).
 var sound := {}
 ## Whether the Realm Portal offers it. A region still being built is reachable by the bot's direct
 ## start (`check.sh --region <key>`) but not by players until its last step turns this on.
@@ -153,6 +153,15 @@ func _raised(band: Vector2i, m: Enums.Mode) -> Vector2i:
 	return band + Vector2i(b, b)
 
 
+## The sound map as heard with `dungeon_key` loaded: that dungeon's own area, if it has one, stands in for "dungeon".
+func sound_for(dungeon_key: String) -> Dictionary:
+	if not sound.has(dungeon_key):
+		return sound
+	var out := sound.duplicate()
+	out["dungeon"] = sound[dungeon_key]
+	return out
+
+
 ## One of this region's several dungeons by `--at` key (`sun`, `moon`, `star`, `citadel`); null if none.
 func dungeon(k: String) -> DungeonDef:
 	if lower != null and k == lower.key:
@@ -234,6 +243,7 @@ static func aetherworks() -> RegionDef:
 	d.siege = {"waves": AetherworksField.SIEGE_WAVES, "lanes": 4, "phase_elites": AetherworksField.SIEGE_ELITES,
 		"heart": &"doorcore", "start_sap": AetherworksField.SIEGE_START_SAP, "fences": true}
 	d.look = AetherworksField.LOOK
+	d.sound = {"field": &"grounds", "dungeon": &"crucible"}
 	d.unlock_after = BlightrootHollow.ID
 	d.unlock_text = "Defeat the Hollow's boss to open the way."
 	d.listed = true
@@ -267,6 +277,7 @@ static func skyreach() -> RegionDef:
 	d.recipes = Encounter.recipe_set("skyreach")
 	# Step 349: the Skyreach is lit by night (WorldLook.NIGHT_*): a silver moon over the starry deep (the owner's pick).
 	d.look = {"night": true}
+	d.sound = {"field": &"isles", "dungeon": &"citadel", "sun": &"sanctum", "moon": &"sanctum", "star": &"sanctum"}
 	d.unlock_after = AetherworksField.CRUCIBLE_ID
 	d.unlock_text = "Clear the Crucible to open the way."
 	d.listed = true   # step 332 (R4-14): on the Realm Portal, shut until the Crucible's clear

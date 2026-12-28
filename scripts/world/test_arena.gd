@@ -2843,7 +2843,7 @@ func _update_zone(delta: float) -> void:
 	apply_look(outdoor)
 	Sfx.set_indoor(1.0 - outdoor)   # footsteps and hits ring off the Spire's stone
 	var def := RegionDef.by_id(region)   # null in camp, the Wager, a Fault and the Deep: they keep region 1's sound
-	var own_sound: Dictionary = def.sound if def != null else {}
+	var own_sound: Dictionary = def.sound_for(dungeon_key) if def != null else {}
 	if ambience:
 		ambience.set_area(AmbiencePlayer.area_of(z, own_sound))
 	if score:

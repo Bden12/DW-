@@ -14,9 +14,12 @@ extends RefCounted
 ## Drowned Spire: D minor with the flat second, 68 BPM, an octave lower, sparser and darker.
 ## Step 557, region 2, still on D: Gloamfen (`fen`) sways in three at 92 BPM, a lonely reed over wooden plucks;
 ## Blightroot Hollow (`hollow`) limps in five at 72 BPM over a heartbeat, on half-diminished chords, its glass going flat.
+## Step 560, region 3: the Grounds (`grounds`) tick over in 3 + 3 + 2 at 96 BPM under a station chime; the Crucible (`crucible`)
+## runs in seven at 84. Region 4: the Isles (`isles`) are bowed glass and harp at 76, the sanctums (`sanctum`) far voices over open
+## fifths at 66, the Orrery Citadel (`citadel`) clockwork in six at 104.
 ##
 ## An area may also set (the defaults are region 1's): `bass` [beat in the chord, semitones over the root, beats long, gain],
-## `pad_gain`, `heavy_beats` (the boss's big toms in a bar), `motif_voice` (bell, reed, sag), `arp_voice` (pluck, wood) and
+## `pad_gain`, `heavy_beats` (the boss's big toms in a bar), `motif_voice` (bell, reed, sag, signal, glass, choir), `arp_voice` (pluck, wood, blip, tick) and
 ## `echo` {stem: [delay in beats, feedback, level]}.
 
 const RATE := 16000
@@ -152,6 +155,168 @@ const AREAS := {
 		"pad_gain": 0.082, "heavy_hz": 48.0, "heavy_beats": [0.0, 3.0],
 		"echo": {"motif": [1.5, 0.5, 0.5], "arp": [1.0, 0.4, 0.4]},
 	},
+	# Step 560, region 3: the Aetherworks Grounds and the Crucible.
+	&"grounds": {
+		"bpm": 96.0, "beats_per_bar": 4, "bars_per_chord": 2, "seed": 20261229,
+		"chords": [
+			[38, 52, 57, 62, 67],   # Dsus: no third, nobody home
+			[34, 50, 57, 60, 65],   # Bbmaj9
+			[36, 50, 55, 62, 64],   # Cadd9
+			[31, 50, 57, 58, 65],   # Gm9
+			[38, 53, 57, 60, 64],   # Dm9
+			[33, 50, 55, 62, 64],   # A7sus4
+		],
+		"motif": [
+			[[0.0, 74, 1.0], [1.0, 81, 1.0], [2.0, 79, 2.0]],
+			[[4.0, 77, 1.0], [5.0, 74, 2.0]],
+			[[0.0, 76, 1.0], [1.0, 79, 1.0], [2.0, 74, 2.0]],
+			[[4.0, 74, 1.0], [5.0, 70, 2.0]],
+			[[0.0, 74, 1.0], [1.0, 81, 1.0], [2.0, 76, 2.0], [6.0, 72, 1.0]],
+			[[2.0, 74, 1.0], [3.0, 69, 3.0]],
+		],
+		"lead": [
+			[[0.0, 74, 3.0], [3.0, 76, 1.0], [4.0, 81, 4.0]],
+			[[0.0, 77, 3.0], [3.0, 76, 1.0], [4.0, 74, 4.0]],
+			[[0.0, 79, 3.0], [3.0, 76, 1.0], [4.0, 72, 4.0]],
+			[[0.0, 74, 4.0], [4.0, 77, 2.0], [6.0, 82, 2.0]],
+			[[0.0, 81, 4.0], [4.0, 84, 4.0]],
+			[[0.0, 79, 2.0], [2.0, 76, 2.0], [4.0, 74, 2.0], [6.0, 73, 2.0]],
+		],
+		"bell": "round", "motif_voice": "signal", "arp_voice": "blip", "arp_shift": 0, "arp_hollow": false,
+		"arp": [1, 3, 2, 1, 4, 2, 1, 3], "arp_gain": [1.0, 0.45, 0.45, 0.9, 0.5, 0.45, 0.85, 0.5],   # 3 + 3 + 2, a machine left on
+		"bass": [[0.0, 0.0, 1.4, 0.28], [1.5, 0.0, 1.2, 0.17], [4.0, 0.0, 1.4, 0.26], [5.5, 0.0, 1.0, 0.15], [7.0, 7.0, 0.8, 0.10]],
+		"kick": [0.0, 1.5, 3.0], "kick_hz": 88.0, "toms": [[1.0, 170.0], [3.0, 128.0]], "shaker": 0.05,
+		"drive": [1.0, 0.5, 0.0, 0.9, 0.5, 0.0, 0.9, 0.6], "drive_octave": [3, 7],
+		"pad_gain": 0.092, "heavy_hz": 66.0,
+		"echo": {"motif": [0.75, 0.45, 0.4]},
+	},
+	&"crucible": {
+		"bpm": 84.0, "beats_per_bar": 7, "bars_per_chord": 1, "seed": 20261230,
+		"chords": [
+			[38, 50, 57, 61, 65],   # Dm with a major seventh: something wrong in the tank
+			[34, 50, 56, 62, 65],   # Bb7
+			[40, 50, 55, 58, 64],   # Em7 flat five
+			[33, 49, 55, 58, 64],   # A7 flat nine
+			[38, 50, 57, 60, 65],   # Dm7
+			[39, 50, 55, 58, 65],   # Ebmaj9
+		],
+		"motif": [
+			[[0.0, 73, 1.0], [1.0, 77, 3.0]],
+			[[3.0, 74, 1.0], [4.0, 68, 2.0]],
+			[[0.0, 70, 1.0], [1.0, 76, 3.0]],
+			[[3.0, 73, 1.0], [4.0, 67, 2.0]],
+			[[0.0, 72, 1.0], [1.0, 77, 3.0]],
+			[[3.0, 75, 1.0], [4.0, 70, 2.0]],
+		],
+		"lead": [
+			[[0.0, 74, 4.0], [4.0, 73, 3.0]],
+			[[0.0, 77, 4.0], [4.0, 80, 3.0]],
+			[[0.0, 79, 4.0], [4.0, 76, 3.0]],
+			[[0.0, 73, 4.0], [4.0, 70, 3.0]],
+			[[0.0, 74, 2.0], [2.0, 77, 2.0], [4.0, 81, 3.0]],
+			[[0.0, 82, 4.0], [4.0, 75, 3.0]],
+		],
+		"bell": "dark", "motif_voice": "signal", "arp_voice": "blip", "arp_shift": 0, "arp_hollow": true,
+		"arp": [1, 0, 2, 0, 1, 0, 3, 0, 1, 0, 4, 1, 0, 2],
+		"arp_gain": [1.0, 0.0, 0.5, 0.0, 0.9, 0.0, 0.5, 0.0, 0.9, 0.0, 0.5, 0.8, 0.0, 0.5],
+		"bass": [[0.0, 0.0, 1.8, 0.30], [2.0, 0.0, 1.6, 0.18], [4.0, 0.0, 1.2, 0.26], [5.5, 0.0, 1.2, 0.20]],
+		"kick": [0.0, 2.0, 4.0, 5.5], "kick_hz": 64.0, "toms": [[3.0, 104.0], [6.0, 84.0], [6.5, 74.0]], "shaker": 0.035,
+		"drive": [1.0, 0.0, 0.7, 0.0, 1.0, 0.0, 0.7, 0.0, 1.0, 0.0, 0.7, 0.9, 0.0, 0.7], "drive_octave": [6, 13],
+		"pad_gain": 0.092, "heavy_hz": 50.0, "heavy_beats": [0.0, 4.0],
+		"echo": {"motif": [1.0, 0.5, 0.45], "arp": [0.75, 0.3, 0.25]},
+	},
+	# Region 4: the Skyreach Isles, the three Royal sanctums and the Orrery Citadel.
+	&"isles": {
+		"bpm": 76.0, "beats_per_bar": 4, "bars_per_chord": 2, "seed": 20261231,
+		"chords": [
+			[34, 53, 57, 62, 64],   # Bbmaj7 sharp eleven: height
+			[36, 52, 55, 62, 69],   # C6/9
+			[38, 53, 60, 64, 69],   # Dm9
+			[41, 55, 57, 60, 64],   # Fmaj9
+			[31, 53, 58, 60, 62],   # Gm11
+		],
+		"motif": [
+			[[0.0, 77, 3.0], [3.0, 76, 1.0], [4.0, 81, 4.0]],
+			[[2.0, 79, 2.0], [4.0, 74, 3.0]],
+			[[0.0, 76, 3.0], [3.0, 77, 1.0], [4.0, 84, 3.5]],
+			[[2.0, 81, 2.0], [4.0, 79, 3.0]],
+			[[0.0, 77, 3.0], [3.0, 74, 1.0], [4.0, 72, 3.5]],
+		],
+		"lead": [
+			[[0.0, 77, 4.0], [4.0, 81, 4.0]],
+			[[0.0, 79, 3.0], [3.0, 76, 1.0], [4.0, 74, 4.0]],
+			[[0.0, 81, 4.0], [4.0, 84, 4.0]],
+			[[0.0, 81, 3.0], [3.0, 79, 1.0], [4.0, 76, 4.0]],
+			[[0.0, 77, 4.0], [4.0, 74, 2.0], [6.0, 70, 2.0]],
+		],
+		"bell": "round", "motif_voice": "glass", "arp_shift": 12, "arp_hollow": false,
+		"arp": [1, 2, 3, 4, 3, 2, 3, 0, 1, 2, 4, 0, 3, 0, 2, 0],   # a harp run that thins out
+		"arp_gain": [1.1, 0.8, 0.85, 1.0, 0.7, 0.6, 0.55, 0.0, 0.9, 0.65, 0.8, 0.0, 0.6, 0.0, 0.5, 0.0],
+		"bass": [[0.0, 0.0, 4.2, 0.26], [4.0, 7.0, 3.2, 0.12]],
+		"kick": [0.0, 2.5], "kick_hz": 78.0, "toms": [[1.5, 132.0], [3.0, 110.0], [3.5, 98.0]], "shaker": 0.04,
+		"drive": [1.0, 0.0, 0.6, 0.7, 0.0, 0.7, 0.9, 0.0], "drive_octave": [5],
+		"pad_gain": 0.082, "heavy_hz": 60.0,
+		"echo": {"motif": [1.5, 0.5, 0.4], "arp": [0.75, 0.45, 0.4]},
+	},
+	&"sanctum": {
+		"bpm": 66.0, "beats_per_bar": 4, "bars_per_chord": 2, "seed": 20270101,
+		"chords": [
+			[38, 50, 57, 62, 69],   # D, open fifths: a temple with no one left to say if it is glad or sorry
+			[41, 53, 60, 65, 67],   # F with a second
+			[39, 51, 58, 63, 67],   # Eb: the flat second, as in every deep place
+			[33, 52, 57, 62, 64],   # Asus4
+		],
+		"motif": [
+			[[0.0, 69, 4.0], [4.0, 74, 3.0]],
+			[[0.0, 72, 3.0], [3.0, 69, 1.0], [4.0, 67, 3.0]],
+			[[0.0, 70, 4.0], [4.0, 75, 3.0]],
+			[[0.0, 74, 3.0], [3.0, 72, 1.0], [4.0, 69, 3.0]],
+		],
+		"lead": [
+			[[0.0, 74, 4.0], [4.0, 81, 4.0]],
+			[[0.0, 79, 2.0], [2.0, 77, 2.0], [4.0, 72, 4.0]],
+			[[0.0, 75, 4.0], [4.0, 82, 4.0]],
+			[[0.0, 81, 2.0], [2.0, 79, 2.0], [4.0, 76, 4.0]],
+		],
+		"bell": "dark", "motif_voice": "choir", "arp_shift": 0, "arp_hollow": true,
+		"arp": [1, 0, 0, 2, 0, 0, 3, 0, 4, 0, 0, 3, 0, 0, 2, 0], "arp_gain": [1.4, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.3, 0.0, 0.0, 0.9, 0.0, 0.0, 0.8, 0.0],
+		"bass": [[0.0, 0.0, 4.0, 0.28], [4.0, 0.0, 3.0, 0.20]],
+		"kick": [0.0, 2.0, 2.5], "kick_hz": 62.0, "toms": [[1.0, 92.0], [3.0, 80.0], [3.5, 70.0]], "shaker": 0.02,
+		"drive": [1.0, 0.0, 0.5, 0.5, 1.0, 0.5, 0.5, 0.0], "drive_octave": [6],
+		"pad_gain": 0.082, "heavy_hz": 50.0,
+		"echo": {"motif": [1.0, 0.5, 0.4], "arp": [1.5, 0.5, 0.5]},
+	},
+	&"citadel": {
+		"bpm": 104.0, "beats_per_bar": 6, "bars_per_chord": 2, "seed": 20270102,
+		"chords": [
+			[38, 50, 57, 62, 65],   # Dm
+			[34, 50, 58, 62, 69],   # Bbmaj7
+			[31, 50, 55, 62, 70],   # Gm
+			[39, 51, 58, 62, 67],   # Ebmaj7
+			[33, 49, 57, 64, 67],   # A7: here the pull home is made at last
+		],
+		"motif": [
+			[[0.0, 81, 3.0], [3.0, 77, 3.0], [6.0, 74, 4.0]],
+			[[0.0, 82, 3.0], [3.0, 77, 3.0], [6.0, 74, 4.0]],
+			[[0.0, 82, 3.0], [3.0, 79, 3.0], [6.0, 74, 4.0]],
+			[[0.0, 82, 3.0], [3.0, 79, 3.0], [6.0, 75, 4.0]],
+			[[0.0, 81, 3.0], [3.0, 76, 3.0], [6.0, 73, 4.0]],
+		],
+		"lead": [
+			[[0.0, 74, 6.0], [6.0, 77, 3.0], [9.0, 81, 3.0]],
+			[[0.0, 82, 6.0], [6.0, 81, 3.0], [9.0, 77, 3.0]],
+			[[0.0, 79, 6.0], [6.0, 82, 3.0], [9.0, 86, 3.0]],
+			[[0.0, 87, 6.0], [6.0, 82, 3.0], [9.0, 79, 3.0]],
+			[[0.0, 81, 4.0], [4.0, 79, 2.0], [6.0, 76, 3.0], [9.0, 73, 3.0]],
+		],
+		"bell": "dark", "arp_voice": "tick", "arp_shift": 12, "arp_hollow": true,
+		"arp": [1, 2, 3, 2, 4, 2, 1, 2, 3, 4, 3, 2], "arp_gain": [1.0, 0.4, 0.6, 0.4, 0.75, 0.4, 0.9, 0.4, 0.6, 0.7, 0.5, 0.4],   # clockwork
+		"bass": [[0.0, 0.0, 4.0, 0.28], [6.0, 0.0, 2.6, 0.22], [9.0, 7.0, 2.0, 0.12]],
+		"kick": [0.0, 3.0, 4.5], "kick_hz": 66.0, "toms": [[1.5, 120.0], [2.5, 104.0], [5.0, 90.0], [5.5, 78.0]], "shaker": 0.03,
+		"drive": [1.0, 0.5, 0.5, 0.8, 0.5, 0.5, 1.0, 0.5, 0.5, 0.8, 0.6, 0.7], "drive_octave": [3, 9],
+		"pad_gain": 0.078, "heavy_hz": 54.0, "heavy_beats": [0.0, 3.0],
+		"echo": {"motif": [1.5, 0.45, 0.35]},
+	},
 }
 const BASS := [[0.0, 0.0, 3.6, 0.30], [4.0, 0.0, 3.6, 0.26], [2.0, 7.0, 1.8, 0.09]]
 
@@ -201,6 +366,12 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 			match String(d.get("motif_voice", "bell")):
 				"reed":
 					_reed(out["motif"], at, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.13, rng)
+				"signal":
+					_signal(out["motif"], at, midi_hz(float(nt[1])), float(nt[2]) * beat * 0.7, 0.18)
+				"glass":
+					_glass(out["motif"], at, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.115)
+				"choir":
+					_choir(out["motif"], at, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.30)
 				"sag":
 					_sag(out["motif"], at, midi_hz(float(nt[1])), float(nt[2]) * beat * 0.9, 0.15)
 				_:
@@ -215,10 +386,15 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 				continue
 			var note: float = float(chords[c][idx]) + float(d["arp_shift"])
 			var at2: int = int((float(c) * chord_beats + float(step) * 0.5) * beat * RATE)
-			if d.get("arp_voice", "pluck") == "wood":
-				_wood(out["arp"], at2, midi_hz(note), 0.27 * float(accent[step % accent.size()]))
-			else:
-				_pluck(out["arp"], at2, midi_hz(note), beat * (1.1 if bool(d["arp_hollow"]) else 0.7), 0.13 * float(accent[step % accent.size()]), bool(d["arp_hollow"]))
+			match String(d.get("arp_voice", "pluck")):
+				"wood":
+					_wood(out["arp"], at2, midi_hz(note), 0.27 * float(accent[step % accent.size()]))
+				"blip":
+					_blip(out["arp"], at2, midi_hz(note), 0.26 * float(accent[step % accent.size()]))
+				"tick":
+					_tick(out["arp"], at2, midi_hz(note), 0.22 * float(accent[step % accent.size()]), rng)
+				_:
+					_pluck(out["arp"], at2, midi_hz(note), beat * (1.1 if bool(d["arp_hollow"]) else 0.7), 0.13 * float(accent[step % accent.size()]), bool(d["arp_hollow"]))
 	# bass: a soft root on beat 1, the fifth on beat 3, unless the area has its own
 	for c in chords.size():
 		var root: float = float(chords[c][0])
@@ -524,3 +700,84 @@ static func _echo(buf: PackedFloat32Array, delay: int, feedback: float, level: f
 			wet[i] = lp
 	for i in n:
 		buf[i] += wet[i] * level
+
+
+## A station chime from a speaker nobody turned off: a soft two-operator tone whose edge dies first, a little unsteady.
+static func _signal(buf: PackedFloat32Array, at: int, f: float, decay: float, gain: float) -> void:
+	var n := buf.size()
+	var w: float = TAU * f / RATE
+	for i in int(decay * 5.0 * RATE):
+		var tt: float = float(i) / RATE
+		var env: float = exp(-tt / decay) * minf(1.0, tt / 0.006)
+		if env < 0.0005 and tt > 0.05:
+			break
+		var drift: float = 0.35 * sin(TAU * 0.9 * tt)
+		buf[(at + i) % n] += sin(w * i + drift + 1.5 * exp(-tt / (decay * 0.35)) * sin(2.0 * w * i)) * env * gain
+
+
+## Bowed glass: a pure tone that swells in and thins out, its octave shimmering over it.
+static func _glass(buf: PackedFloat32Array, at: int, length: int, f: float, gain: float) -> void:
+	var n := buf.size()
+	var w: float = TAU * f / RATE
+	var att: float = minf(0.35 * RATE, length * 0.4)
+	var rel: float = 1.1 * RATE
+	for i in length + int(rel):
+		var tt: float = float(i) / RATE
+		var env: float = sin(PI * 0.5 * minf(1.0, i / att))
+		if i > length:
+			var r: float = 1.0 - float(i - length) / rel
+			env *= r * r
+		buf[(at + i) % n] += (sin(w * i) + 0.4 * sin(w * 1.003 * i) + 0.22 * sin(2.0 * w * i) * (0.6 + 0.4 * sin(TAU * 3.1 * tt)) + 0.05 * sin(3.0 * w * i)) * env * gain
+
+
+## Far voices on an "ah": three singers a hair apart, their harmonics weighed by the vowel.
+static func _choir(buf: PackedFloat32Array, at: int, length: int, f: float, gain: float) -> void:
+	var n := buf.size()
+	var amps: Array[float] = []
+	var total := 0.0
+	for h in range(1, 9):
+		var hz: float = f * h
+		var a: float = (exp(-pow((hz - 650.0) / 300.0, 2.0)) + 0.6 * exp(-pow((hz - 1080.0) / 260.0, 2.0)) + 0.1 * exp(-pow((hz - 2600.0) / 500.0, 2.0)) + 0.12) / sqrt(h)
+		amps.append(a)
+		total += a
+	var att: float = minf(0.4 * RATE, length * 0.4)
+	var rel: float = 0.8 * RATE
+	for s in 3:
+		var ph: float = 2.1 * s
+		var det: float = [0.997, 1.0, 1.0035][s]
+		var rate: float = [4.7, 5.2, 5.6][s]
+		for i in length + int(rel):
+			var tt: float = float(i) / RATE
+			ph += TAU * f * det * (1.0 + 0.004 * sin(TAU * rate * tt + s) * minf(1.0, tt / 0.8)) / RATE
+			var env: float = sin(PI * 0.5 * minf(1.0, i / att))
+			if i > length:
+				var r: float = 1.0 - float(i - length) / rel
+				env *= r * r
+			var v := 0.0
+			for h in 6:
+				v += sin(ph * (h + 1)) * amps[h]
+			buf[(at + i) % n] += v / total * env * gain * 0.6
+
+
+## A soft square blip: old lab machinery counting.
+static func _blip(buf: PackedFloat32Array, at: int, f: float, gain: float) -> void:
+	var n := buf.size()
+	var w: float = TAU * f / RATE
+	for i in int(0.5 * RATE):
+		var tt: float = float(i) / RATE
+		var env: float = exp(-tt / 0.085) * minf(1.0, tt / 0.003)
+		var bright: float = exp(-tt / 0.04)
+		buf[(at + i) % n] += (sin(w * i) + 0.33 * sin(3.0 * w * i) * bright + 0.16 * sin(5.0 * w * i) * bright * bright) * env * gain
+
+
+## A clockwork note: a small tuned tine with the escapement's click at its front.
+static func _tick(buf: PackedFloat32Array, at: int, f: float, gain: float, rng: RandomNumberGenerator) -> void:
+	var n := buf.size()
+	var w: float = TAU * f / RATE
+	var prev := 0.0
+	for i in int(0.75 * RATE):
+		var tt: float = float(i) / RATE
+		var x: float = rng.randf_range(-1.0, 1.0) if tt < 0.02 else 0.0
+		buf[(at + i) % n] += ((sin(w * i) * exp(-tt / 0.13) + 0.22 * sin(6.27 * w * i) * exp(-tt / 0.03)) * minf(1.0, tt / 0.002)
+			+ (x - prev) * 0.14 * exp(-tt / 0.004)) * gain
+		prev = x

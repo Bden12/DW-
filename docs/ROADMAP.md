@@ -36,7 +36,7 @@
 | Sounds the owner dislikes in play: the old generated ones were replaced (steps 489-496; 7 kept by choice), 163 of them not yet judged by ear | `sfx-rework` backlog |
 | Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
 | Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; its balance pass is done (step 543); the owner's playtest is next | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |
-| Music and ambience of their own for regions 3 and 4 (they play region 1's); region 2 has its own since step 557: waits for the owner's ear | `docs/audio/README.md`, "Region 2" |
+| Every region's own music and ambience (steps 557, 560): built, waits for the owner's ear. The Deep, Faults and the Wager still play the Spire's | `docs/audio/README.md` |
 | Second starter, Steam release | Phases 5 and 6 |
 | Co-op: shelved for now; probably local co-op over Steam Remote Play, after launch | [GDD 12](gdd/12-coop.md) |
 
