@@ -693,6 +693,35 @@ static func take_token(target: Object, me: Object, kind: String) -> bool:
 	return true
 
 
+static func has_token(target: Object, me: Object, kind: String) -> bool:
+	return _held(target, kind).any(func(w): return w.get_ref() == me)
+
+
+## Who has asked for a slot and got none (step 562): target instance id → {kind: [WeakRef...]}. When slots are short the starving
+## go first, then whoever is on your screen, so what you can't see doesn't swing first; Enemy.want_rank says which it is.
+static var _wants := {}
+
+
+## True while the free slots are spoken for by enemies that should go before `me`. Asking also puts `me` in the queue.
+static func must_wait(target: Object, me: Enemy, kind: String) -> bool:
+	var by_kind: Dictionary = _wants.get_or_add(target.get_instance_id(), {})
+	var queue: Array = (by_kind.get(kind, []) as Array).filter(func(w):
+		var o = w.get_ref()
+		return _alive(o) and o.want_rank(kind) >= 0 and not has_token(target, o, kind))
+	if not queue.any(func(w): return w.get_ref() == me):
+		queue.append(weakref(me))
+	by_kind[kind] = queue
+	var free := limit(kind) + bonus(target, kind) + opening_bonus(target, kind) - holders(target, kind)
+	return free > 0 and queue.filter(func(w): return _goes_before(w.get_ref(), me, kind)).size() >= free
+
+
+## Among those who have waited too long, the longest wait goes first.
+static func _goes_before(a: Enemy, b: Enemy, kind: String) -> bool:
+	var ra := a.want_rank(kind)
+	var rb := b.want_rank(kind)
+	return ra > rb or ra == 2 and rb == 2 and float(a._want[kind][0]) < float(b._want[kind][0]) - 0.001
+
+
 ## A commander's Press order (GDD 17 C): extra slots on one target while it runs.
 static var _bonus := {}
 

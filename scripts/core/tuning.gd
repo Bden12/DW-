@@ -2068,3 +2068,12 @@ const WAGER_SHADOW_RANK := 0.3
 const WAGER_SHADOW_MIN := 1.5
 const WAGER_SHADOW_REACH := 1.0
 const WAGER_SHADOW_SHARE := 0.15
+
+# --- Attack timing (step 562, GDD 17 H) -----------------------------------------------------------
+## The least time between two enemies' contacts on one player, by mode (the owner's numbers; never under 0.70: a parry that caught
+## nothing leaves PARRY_COOLDOWN before the next).
+const CONTACT_GAP := [0.85, 0.80, 0.75, 0.70]
+const CONTACT_SLACK := 0.08           # booked this much wider: contacts fall on physics ticks, and a run or a shot is a tick or two off
+const CIRCLE_APART := 3.0             # m between the centres of two enemies' live circles on one player
+const ATTACK_RETRY := [0.2, 0.35]     # s before an attack that didn't fit is tried again (its token given back)
+const TOKEN_STARVE := 3.0             # s an enemy has wanted a slot after which it goes before everyone
