@@ -83,8 +83,8 @@ God of War's combat talk could not be opened, so nothing here is credited to it.
    - Named Ordeals because the game already has Trials (Tide, Sparks, Swarm, Rot, the Starhook) and the Proving Range.
 9. **Shards are measured before they are cut** (E1), and after the extra enemy, which adds shards too.
 10. **The Apex Ordeal** (owner, 28 Dec 2026: "add that"). The next evolution stage is won in a trial that remixes the four regional Ordeals under harsher rules
-   and ends in an uber boss of its own, well above every other Ordeal. The owner said "alpha forms"; no doc or branch uses that name, so this plan reads it as
-   the **Apex** stage of GDD 02 (Base, Advanced, Apex, Mythic), which isn't built. "Alpha" is already a weapon grade. The owner decided the remix, the
+   and ends in an uber boss of its own, well above every other Ordeal. The owner's "alpha forms" are
+   the **Apex** stage of GDD 02 (Base, Advanced, Apex, Mythic), confirmed the same day; it isn't built yet. "Alpha" is already a weapon grade. The owner decided the remix, the
    harsher rules and the boss; everything else in Batch 5 is a default.
 11. **The siege's heart asks you to move, not to survive** (S1). Defaults: its weak side moves round it, a slow root sweeps the ground while it is open, and on
    Normal its last stage can't lose the siege. It should last about as long as now.
