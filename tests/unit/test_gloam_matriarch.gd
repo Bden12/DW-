@@ -36,7 +36,7 @@ func _free(list: Array) -> void:
 		if is_instance_valid(n):
 			ModelLibrary.discard(n)
 	for n in _root().get_children():
-		if n is AttackTelegraph or n is FloorHazard:
+		if n is AttackTelegraph or n is FloorHazard or n is EmberBloom:
 			n.free()
 
 
@@ -237,8 +237,7 @@ func test_poison_rain_falls_and_pools() -> void:
 	e.hold = true   # no next move: only the falling circles
 	_run(e, func(): return _telegraphs().is_empty(), 80, 0.05)
 	check(pc.hp < hp0, "the glob on your spot lands (%.0f -> %.0f)" % [hp0, pc.hp])
-	var pools := _root().get_children().filter(func(n): return n is FloorHazard and n.kind == FloorHazard.Kind.TOXIC)
-	check(pools.size() >= GloamMatriarch.RAIN_DROPS, "each glob leaves a pool (%d)" % pools.size())
+	check(e.gloom.fed >= 3, "the globs leave gloom (%d)" % e.gloom.fed)
 	_free([e, pc])
 
 
@@ -717,7 +716,6 @@ func test_brood_call_not_while_sunk_and_cooldown() -> void:
 	var pc := _player(Vector3(0, 0, 8))
 	var e := _boss(Vector3.ZERO, pc)
 	e._call_t = 0.0
-	e._blob_t = 99.0
 	e._enter(GloamMatriarch.Stage.SUNK, 5.0)
 	e._sunk_len = 5.0
 	e._physics_process(0.05)
@@ -735,18 +733,326 @@ func test_poison_blob_shows_circle_then_pools() -> void:
 	var pc := _player(Vector3(0, 0, 8))
 	var e := _boss(Vector3.ZERO, pc)
 	e._call_t = 99.0
-	e._blob_t = 0.0
-	e._attack_timer = 0.0
-	e._physics_process(0.05)
+	e._enter(GloamMatriarch.Stage.SUNK, 0.01)
+	e._physics_process(0.05)   # step 577: she throws it as she heaves up, it is no move of its own
+	eq(e.stage, GloamMatriarch.Stage.RISE)
 	eq(e.blobs, 1)
-	check(_telegraphs().size() >= 1, "a red circle for the flight time")
-	near(e._blob_t, Tuning.MATRIARCH_BLOB_CD, 0.2)
-	var pools := _root().get_children().filter(func(n): return n is FloorHazard).size()
-	_run(e, func(): return false, 60, 0.05)
-	var after := _root().get_children().filter(func(n): return n is FloorHazard).size()
-	check(after > pools, "it leaves a poison puddle")
+	check(_telegraphs().size() == 1, "a red circle for the wind-up and the flight")
+	near(_telegraphs()[0].duration, GloamMatriarch.BLOB_TELL + Tuning.MATRIARCH_BLOB_FLIGHT, 0.01)
+	e.hold = true
+	_run(e, func(): return e.gloom.fed > 0, 60, 0.05)
+	eq(e.gloom.fed, 1)   # it leaves a pool of gloom
+	e.hold = false
+	e._throw_rising()
+	eq(e._waves.size(), 1)   # and a small wave the next time
+	near(e._waves[0].reach, GloamMatriarch.HEAVE_REACH, 0.01)
 	_free_arena(e)
 	_free([e, pc])
+
+
+# --- Step 577: the gloom ------------------------------------------------------------------------------
+
+func _gloom(cap: int = 8, reach: float = 4.5) -> GloomPool:
+	var g := GloomPool.lay(Vector3.ZERO, GloamMatriarch.ARENA_HALF)
+	g.cap = cap
+	g.reach = reach
+	return g
+
+
+func _grow(g: GloomPool, seconds: float) -> void:
+	for i in int(seconds / 0.1):
+		g.advance(0.1, [])
+
+
+func test_gloom_creeps_joins_and_dries() -> void:
+	var g := _gloom()
+	var a := g.feed(Vector3(-2.5, 0, 0), 2.0, 30.0)
+	var b := g.feed(Vector3(3.5, 0, 0), 2.0, 30.0)
+	_grow(g, 1.0)
+	eq(g.web(a).size(), 1)
+	check(g.covers(Vector3(-2.5, 0, 0)) and not g.covers(Vector3(0.5, 0, 0)), "two pools, dry ground between")
+	_grow(g, 9.0)
+	check(b in g.web(a), "a strand joins them")
+	check(g.covers(Vector3(0.5, 0, 0)), "and it is gloom too")
+	check(not g.covers(Vector3(0.5, 0.8, 0)), "a jump clears a strand")
+	check(float(g.pool(a).r) > 2.2, "they widen (%.2f)" % g.pool(a).r)
+	_grow(g, 30.0)
+	eq(g.pools.size(), 0)   # by itself they all dry up
+	eq(g.strands.size(), 0)
+	g.free()
+
+
+## Fed as hard as the fight can feed it, for minutes: under the cap, and from anywhere dry to anywhere dry there is a way across.
+func test_gloom_keeps_its_cap_and_a_clear_way() -> void:
+	for seed_n in 8:
+		var g := _gloom(8, 5.0)
+		var tide: bool = seed_n % 2 == 1
+		if tide:
+			g.cap = 7
+			g.tide_edge = GloamMatriarch.ARENA_HALF - GloamMatriarch.TIDE_DEPTH
+			for side in 4:
+				g.raise_tide(side)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 577 + seed_n
+		for n in 50:
+			var span := 9.0 if tide else 16.0
+			g.feed(Vector3(rng.randf_range(-span, span), 0, rng.randf_range(-span, span)), rng.randf_range(1.1, 3.2), 30.0, n % 3 == 0)
+			_grow(g, 2.0)
+			if g.live().size() > g.cap:
+				check(false, "%d pools, the cap is %d" % [g.live().size(), g.cap])
+			if n % 4 == 3:
+				var parts := _dry_parts(g)
+				check(parts == 1, "seed %d, step %d: the dry floor is one piece (%d; %d pools, %d strands)" % [seed_n, n, parts, g.pools.size(), g.strands.size()])
+		check(g.joined > 0, "it did join up on the way (%d)" % g.joined)
+		g.free()
+
+
+## How many separate pieces of dry floor there are (a 0.5 m grid, crumbs under 1.5 m2 left out), for feet that need 0.35 m either side.
+func _dry_parts(g: GloomPool) -> int:
+	var half := g.half
+	var n := int(half * 4.0)
+	var dry := {}
+	for x in n:
+		for z in n:
+			var p := Vector2(-half + 0.25 + x * 0.5, -half + 0.25 + z * 0.5)
+			var out := false
+			for side in 4:
+				out = out or GloomPool._toward(side, p) > (g.tide_edge if g.tide_up[side] else half) - 0.35
+			if not out and g.gap_to(Vector3(p.x, 0, p.y)) > 0.35:
+				dry[Vector2i(x, z)] = true
+	var parts := 0
+	while not dry.is_empty():
+		var stack: Array = [dry.keys()[0]]
+		dry.erase(stack[0])
+		var size := 0
+		while not stack.is_empty():
+			var at: Vector2i = stack.pop_back()
+			size += 1
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if dry.has(at + d):
+					dry.erase(at + d)
+					stack.append(at + d)
+		if size > 6:
+			parts += 1
+	return parts
+
+
+func test_fire_runs_through_the_whole_web_and_no_further() -> void:
+	var g := _gloom()
+	var seen := {"n": 0, "pools": 0}
+	g.on_blaze = func(_at, _r, blaze):
+		seen.n += 1
+		seen.pools = blaze.pools
+	var a := g.feed(Vector3(-6, 0, 0), 2.0, 60.0)
+	g.feed(Vector3(-1, 0, 0), 2.0, 60.0)
+	g.feed(Vector3(4, 0, 0), 2.0, 60.0)
+	var far := g.feed(Vector3(0, 0, 14), 1.2, 60.0)
+	_grow(g, 9.0)
+	eq(g.web(a).size(), 3)
+	check(g.ignite_in(Vector3(-6, 0, 0), 0.5), "it catches")
+	check(not g.ignite(a), "once")
+	g.advance(GroupTactics.REACT_WARN - 0.1, [])
+	eq(seen.n, 0)   # the red circle first, as a flashfire's
+	_grow(g, 4.0)
+	eq(seen.n, 3)
+	eq(seen.pools, 3)
+	eq(g.pools.size(), 1)
+	check(not g.pool(far).is_empty(), "the pool that was not joined is still there")
+	g.free()
+
+
+func test_heavy_blows_beat_back_a_small_pool_only() -> void:
+	var g := _gloom()
+	var small := g.feed(Vector3(-5, 0, 0), 1.6, 60.0)
+	var big := g.feed(Vector3(8, 0, 0), 3.2, 60.0)
+	_grow(g, 1.0)
+	var r0: float = g.pool(small).r
+	g.swing(Vector3(-5, 0, 2), Vector3(0, 0, -1), 3.0, 120.0, false, true)
+	check(float(g.pool(small).r) < r0 - 0.5, "beaten back")
+	_grow(g, 0.5)
+	g.swing(Vector3(-5, 0, 2), Vector3(0, 0, -1), 3.0, 120.0, false, true)
+	_grow(g, 1.5)
+	check(g.pool(small).is_empty(), "and out")
+	var b0: float = g.pool(big).r
+	g.swing(Vector3(8, 0, 2), Vector3(0, 0, -1), 3.0, 120.0, false, true)
+	near(g.pool(big).r, b0, 0.01)
+	g.swing(Vector3(8, 0, 2), Vector3(0, 0, -1), 3.0, 120.0, true, false)
+	check(g.is_burning(), "a fire weapon's plain blow lights it")
+	g.free()
+
+
+## No build is stuck: every form with every weapon type knocks an ember loose (a blow, a round and a blast all do), it lights the web, and
+## gloom left alone dries up.
+func test_every_form_and_weapon_can_clear_a_web() -> void:
+	for id in SliceContent.FORM_IDS:
+		for family in SliceContent.FAMILIES:
+			var w := SliceContent.weapon(family)
+			var who := PlayerController.new()
+			who.setup(PlayerProgress.new(), SliceContent.form(id))
+			_root().add_child(who)
+			who.global_position = Vector3(0, 0, 1.6)   # facing -Z, a step off it
+			var bloom := EmberBloom.plant(Vector3.ZERO, null)
+			_root().add_child(bloom)
+			if w.ranged:
+				check(ShotBreak.first_on_path(who.get_tree(), who.global_position + Vector3(0, 0.9, 0), Vector3(0, 0.9, -1), 0.1) == bloom,
+					"%s with a %s: a round reaches it" % [id, family])
+			else:
+				who._hit_breakables(w.reach, w.arc_degrees)
+				check(not bloom.live, "%s with a %s: a swing knocks the coal loose" % [id, family])
+			bloom.free()
+			who.free()
+	for how in ["blow", "round", "blast"]:
+		var pc := _player(Vector3(8.6, 0, -6.0))
+		var e := _boss(GloamMatriarch.START, pc)
+		eq(e.embers.size(), 2)
+		var ember: EmberBloom = e.embers[0]
+		e.phase = 2
+		e._spread_gloom()
+		e._gm_pool(Vector3(8.6, 0, 2.0), 2.0)
+		e._gm_pool(Vector3(4.0, 0, 5.0), 2.0)
+		_grow(e.gloom, 8.0)
+		eq(e.gloom.biggest_web(), 2)
+		match how:
+			"blow":
+				check(ember.is_in_group("breakables"), "a swing reaches it, whatever the weapon")
+				ember.strike()
+			"round":
+				check(ShotBreak.first_on_path(e.get_tree(), Vector3(8.6, 1, -8), Vector3(8.6, 1, -4), 0.1) == ember, "so does a round")
+				ember.strike()
+			"blast":
+				ShotBreak.in_radius(e.get_tree(), ember.global_position, 2.0)
+		check(not ember.live and ember.throws == 1, "%s: the coal is loose" % how)
+		ember.advance(EmberBloom.FLIGHT + 0.01)
+		check(e.gloom.is_burning(), "%s: it lands in the gloom ahead" % how)
+		_grow(e.gloom, 4.0)
+		eq(e.gloom.pools.size(), 0)
+		ember.advance(EmberBloom.REGROW + 0.1)
+		check(ember.live, "and it grows another")
+		_free([e, pc])
+
+
+func test_a_blaze_burns_her_more_for_a_bigger_web_and_open() -> void:
+	var dealt := []
+	for spec in [[1, GloamMatriarch.Stage.IDLE], [3, GloamMatriarch.Stage.IDLE], [3, GloamMatriarch.Stage.SUNK]]:
+		var pc := _player(Vector3(0, 0, 15))
+		var e := _boss(Vector3.ZERO, pc)
+		e.hold = true
+		e.stage = spec[1]
+		var blaze := {"pools": spec[0], "hit": {}}
+		var hp0 := e.hp
+		e._on_blaze(e.global_position, 2.5, blaze)
+		dealt.append(hp0 - e.hp)
+		e._on_blaze(e.global_position, 2.5, blaze)
+		near(hp0 - e.hp, dealt[-1], 0.01)   # once a blaze
+		eq(e.gloom_burns, 1)
+		check(e.break_gauge > 0.0 or e.topples > 0, "and it shakes the gauge")
+		_free([e, pc])
+	check(dealt[1] > dealt[0] * 2.5, "three pools burn hotter than one (%.0f, %.0f)" % [dealt[1], dealt[0]])
+	near(dealt[2] / dealt[1], GloamMatriarch.OPEN_MULT, 0.02)
+
+
+func test_a_blaze_warns_and_spares_a_player_who_left() -> void:
+	var pc := _player(Vector3(0, 0, 6))
+	var e := _boss(Vector3(0, 0, -6), pc)
+	e.hold = true
+	e._gm_pool(Vector3(0, 0, 6), 2.5)
+	_grow(e.gloom, 1.0)
+	var hp0 := pc.hp
+	e.gloom.ignite_in(Vector3(0, 0, 6), 0.5)
+	eq(_telegraphs().size(), 1)
+	check(_telegraphs()[0].duration >= GroupTactics.REACT_WARN, "its own red circle")
+	pc.global_position = Vector3(6, 0, 6)
+	_grow(e.gloom, 2.0)
+	near(pc.hp, hp0, 0.01)
+	e._gm_pool(Vector3(0, 0, 6), 2.5)
+	_grow(e.gloom, 1.0)
+	pc.global_position = Vector3(0, 0, 6)
+	e.gloom.ignite_in(Vector3(0, 0, 6), 0.5)
+	for i in 20:
+		e.gloom.advance(0.1, [])
+	check(pc.hp < hp0, "stay in it and it burns")
+	check(hp0 - pc.hp <= pc.stats.hp * Tuning.BLAST_CAP + 1.0, "never more than a flashfire may take")
+	_free([e, pc])
+
+
+func test_the_flood_drowns_the_gloom() -> void:
+	var pc := _player(Vector3(0, 0, 14))
+	var e := _boss(Vector3.ZERO, pc)
+	e.phase = 2
+	e._spread_gloom()
+	e._gm_pool(Vector3(5, 0, 5), 2.0)
+	_grow(e.gloom, 1.0)
+	e._begin_flood()
+	e._flood_raise(e.flood_set(0))
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.FLOOD, 80)
+	check(not e.gloom.frozen and e.gloom.live().size() >= 1, "while it only warns you can still burn it")
+	_run(e, func(): return e.flood_live, 80)
+	check(e.gloom.frozen and e.gloom.live().is_empty(), "then it is gone")
+	eq(e._gm_pool(Vector3(5, 0, 5), 2.0), 0)
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.SUNK, 400)
+	check(not e.gloom.frozen, "and may come again")
+	_flood_free(e, pc)
+
+
+func test_the_tide_feeds_the_gloom_and_fire_burns_a_side_back() -> void:
+	var pc := _player(Vector3(0, 0, 2))
+	var e := _boss(GloamMatriarch.START, pc)
+	e.phase = 3
+	e._spread_gloom()
+	e._raise_tide()
+	e.hold = true
+	var id := e._gm_pool(Vector3(4.5, 0, 4.0), 2.0)
+	_grow(e.gloom, 12.0)
+	var held: Array = e.gloom.strands.filter(func(x): return x.b == GloomPool.TIDE and x.k >= 1.0)
+	eq(held.size(), 1)
+	_grow(e.gloom, Tuning.MATRIARCH_GLOOM_LIFE + 5.0)
+	check(not e.gloom.pool(id).is_empty(), "held by the tide it never dries")
+	var side: int = held[0].side
+	e.gloom.ignite(id)
+	_grow(e.gloom, 2.0)
+	eq(e.tide_burns, 1)
+	check(not e.tide[side].active, "the fire took that side of the tide")
+	check(e.tide.filter(func(h): return h.active).size() == 3, "and only that one")
+	e._tick_tide(Tuning.MATRIARCH_TIDE_BURN + 0.1)
+	check(e.tide[side].active and e.gloom.tide_up[side], "it comes back")
+	e._on_tide_lit(side)
+	e.arena_valves[side].finish_turn()
+	e._tick_tide(Tuning.MATRIARCH_TIDE_BURN + 0.1)
+	check(not e.tide[side].active, "unless its valve was turned meanwhile")
+	for v in e.arena_valves:
+		check(e.gloom.gap_to(v.global_position) > 1.0, "the valves keep clear ground")
+	_free_arena(e)
+	_free([e, pc])
+
+
+func test_a_retry_leaves_no_gloom_behind() -> void:
+	var pc := _player(Vector3(0, 0, 12))
+	var e := _boss(Vector3.ZERO, pc)
+	e._gm_pool(Vector3(5, 0, 5), 2.0)
+	_grow(e.gloom, 1.0)
+	var g := e.gloom
+	var ember: EmberBloom = e.embers[0]
+	e.gloom.ignite_in(Vector3(5, 0, 5), 1.0)
+	e.clear_arena()
+	check(e.gloom == null and e.embers.is_empty(), "she holds none")
+	check(g.is_queued_for_deletion() and g.pools.is_empty() and not g.is_burning(), "the pools and the fire in them go")
+	check(ember.is_queued_for_deletion() and not ember.is_in_group("breakables"), "so do the embers")
+	_free([e, pc])
+
+
+func test_each_phase_has_its_own_gloom() -> void:
+	check(Tuning.MATRIARCH_GLOOM_CAP[1] <= 2, "the Lily teaches with one or two pools")
+	check(Tuning.MATRIARCH_GLOOM_CAP[2] > 5, "the Bloom spreads it")
+	eq(Tuning.MATRIARCH_GLOOM_CAP.max() <= GloomPool.MOST - 3, true)
+	for off in GloamMatriarch.EMBERS:
+		check(maxf(absf(off.x), absf(off.z)) < GloamMatriarch.ARENA_HALF - GloamMatriarch.TIDE_DEPTH, "an ember bloom stands on the Rot Tide's dry floor")
+		for p in GloamMatriarch.pillar_points(Vector3.ZERO):
+			check(off.distance_to(p) > 3.0, "clear of the pillars")
+		for side in 4:
+			check(off.distance_to(GloamMatriarch.valve_point(Vector3.ZERO, side)) > 2.5, "and of the valves")
+		for i in GloamMatriarch.FLOOD_PADS_N:
+			var pad := GloamMatriarch.flood_pad_point(Vector3.ZERO, i)
+			check(_pad_dist(pad, off.x, off.z) > 0.5, "and of the lily pads")
 
 
 ## Step 456: coming up (or down) on a player who stands still must not press them through the floor: she is not solid to

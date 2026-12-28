@@ -47,6 +47,7 @@ static func in_radius(tree: SceneTree, at: Vector3, radius: float) -> int:
 static func in_cone(tree: SceneTree, origin: Vector3, fwd: Vector3, reach: float, half_deg: float) -> int:
 	if tree == null:
 		return 0
+	GloomPool.cone(tree, origin, fwd, reach, half_deg)   # step 577
 	var count := 0
 	for n in tree.get_nodes_in_group(GROUP):
 		var b := n as Node3D

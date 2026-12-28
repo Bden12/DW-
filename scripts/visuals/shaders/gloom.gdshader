@@ -3,7 +3,8 @@ shader_type spatial;
 // touch are one shape and nothing is built when one appears. It is the toxic pool's sludge (hazard_surface.gdshader, kind 3) with a
 // living edge: a pale violet-green lip that creeps. What is drawn is never less than what hurts (a wobble only ever adds).
 // `pools`: x, z, radius, fire (0 cold, up to 1 catching). `strands`: from, to. `warn`: the red line while you have just waded in.
-render_mode cull_back, depth_draw_opaque;
+// In the transparent pass, first of all in it and leaving no depth: her red circles are drawn over it, never under.
+render_mode cull_back, depth_draw_never, blend_mix;
 
 const int MOST = 12;
 uniform int pool_count = 0;
@@ -95,7 +96,7 @@ void fragment() {
 	col = mix(mud, col, liquid);
 	// Fire: it catches in patches that run together, under a skin of flame.
 	float flames = fbm(wp * 2.3 + vec2(0.0, -t * 1.6));
-	float lit = smoothstep(0.0, 0.18, fire * 1.15 - fbm(wp * 1.4) * (1.0 - 0.6 * fire)) * step(0.001, fire);
+	float lit = smoothstep(0.0, 0.18, pow(fire, 1.5) * 0.75 - fbm(wp * 1.4) * (1.0 - step(0.999, fire))) * step(0.001, fire);
 	col = mix(col, vec3(0.02, 0.008, 0.004), lit);
 	em = mix(em, mix(vec3(0.9, 0.16, 0.02), vec3(1.5, 0.8, 0.2), smoothstep(0.4, 0.7, flames)) * (0.5 + 0.9 * flames), lit);
 	float outline = (1.0 - smoothstep(0.0, 0.08, abs(sd + 0.04))) * warn * (1.0 - lit);
@@ -106,4 +107,5 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.3, 0.85, clamp(shore / bank, 0.0, 1.0)), 0.07, liquid);
 	NORMAL_MAP = vec3(0.5 + nrm.x, 0.5 - nrm.y, 1.0);
 	EMISSION = em;
+	ALPHA = 1.0;
 }

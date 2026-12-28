@@ -193,15 +193,17 @@ func room_at(at: Vector2, me: int = 0) -> float:
 	for k in keep_off:
 		out = minf(out, at.distance_to(k[0]) - float(k[1]))
 	if me != 0:
-		var roots := _web_roots()
 		var mine := pool(me)
 		for q in pools:
 			if q.id == me or (mine.p as Vector2).distance_to(q.p) <= float(mine.r) + float(q.r):
 				continue
-			if roots[q.id] == roots[me]:   # joined another way round already
-				var direct := strands.any(func(s): return (s.a == me and s.b == q.id) or (s.a == q.id and s.b == me))
-				if not direct:
-					out = minf(out, at.distance_to(q.p) - float(q.r) - DOOR)
+			# It joins by a strand, never by swelling: both could be joined another way round already, or be later.
+			if not strands.any(func(s): return (s.a == me and s.b == q.id) or (s.a == q.id and s.b == me)):
+				out = minf(out, at.distance_to(q.p) - float(q.r) - DOOR)
+		for s in strands:   # nor may it swell over another's strand
+			if me not in [s.a, s.b]:
+				var far: Vector2 = s.at if s.b == TIDE else pool(s.b).p
+				out = minf(out, at.distance_to(Geometry2D.get_closest_point_to_segment(at, pool(s.a).p, far)) - STRAND_HALF - DOOR)
 	return out
 
 
@@ -226,10 +228,7 @@ func feed(at: Vector3, radius: float, life: float, push_out: bool = true) -> int
 		return 0
 	for q in live():
 		if p.distance_to(q.p) < float(q.r) * 0.9:   # into one that is there: it swells, and is fresh again
-			q.goal = maxf(q.goal, minf(maxf(q.goal, r) + 0.3, radius * wide + 0.6))
-			q.age = minf(q.age, 1.0)
-			q.life = maxf(q.life, life)
-			fed += 1
+			_freshen(q, radius, life)
 			return q.id
 	if live().size() >= cap:
 		if not push_out:
@@ -237,20 +236,22 @@ func feed(at: Vector3, radius: float, life: float, push_out: bool = true) -> int
 		_dry(live()[0])
 	if pools.size() >= MOST:
 		return 0
-	# Between two pieces of one web it would close a ring: it stays small enough to touch only the nearer.
+	# It touches a pool or keeps a DOOR from it, and never touches two of one web: that would close a ring.
 	var roots := _web_roots()
 	var met := {}
-	var near := pools.duplicate()
-	near.sort_custom(func(a, b): return p.distance_to(a.p) - float(a.r) < p.distance_to(b.p) - float(b.r))
-	for q in near:
-		var gap := p.distance_to(q.p) - float(q.r)
-		if gap > r + DOOR:
+	var gaps := pools.map(func(q): return [p.distance_to(q.p) - float(q.r), q])
+	gaps.sort_custom(func(a, b): return a[0] < b[0])
+	for g in gaps:
+		if g[0] >= r + DOOR:
 			break
-		if met.has(roots[q.id]):
-			r = minf(r, gap - DOOR)
-		met[roots[q.id]] = true
-	if r < SMALLEST:
-		return 0
+		if met.is_empty() and g[0] >= r and g[0] - DOOR < SMALLEST:
+			r = g[0] + 0.15   # too near to stand apart: it touches
+		elif g[0] >= r or met.has(roots[g[1].id]):
+			r = g[0] - DOOR
+		met[roots[g[1].id]] = true
+	if r < SMALLEST or gaps.any(func(g): return g[0] >= r and g[0] < r + DOOR - 0.01):
+		_freshen(gaps[0][1], radius, life)   # no room of its own: the nearest swells
+		return gaps[0][1].id
 	var id := _next
 	_next += 1
 	pools.append({"id": id, "p": p, "r": 0.05, "goal": r, "spread": r, "age": 0.0, "life": life, "fire": -1.0, "wait": -1.0, "dry": false,
@@ -262,6 +263,13 @@ func feed(at: Vector3, radius: float, life: float, push_out: bool = true) -> int
 			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])) < r + DOOR:
 				strands.erase(s)
 	return id
+
+
+func _freshen(q: Dictionary, radius: float, life: float) -> void:
+	q.goal = maxf(q.goal, minf(maxf(q.goal, minf(radius, q.limit)) + 0.3, radius * wide + 0.6))
+	q.age = minf(q.age, 1.0)
+	q.life = maxf(q.life, life)
+	fed += 1
 
 
 func _dry(q: Dictionary) -> void:
@@ -277,9 +285,18 @@ func drown() -> void:
 			_dry(q)
 
 
+## The tide is up on `side` (its edge `tide_edge` from the middle): gloom beyond or against that edge is part of it now.
+func raise_tide(side: int) -> void:
+	tide_up[side] = true
+	for q in live():
+		if room_at(q.p) < SMALLEST:
+			_dry(q)
+
+
 ## The tide is gone from `side`, and takes with it what it fed and whatever lies near that edge.
 func drain_side(side: int, near: float) -> int:
 	var n := 0
+	tide_up[side] = false
 	for q in live():
 		var held := strands.any(func(s): return s.b == TIDE and s.a == q.id and s.side == side)
 		if held or (tide_edge - _toward(side, q.p) - float(q.r) < near):
@@ -330,6 +347,8 @@ func _grow(delta: float) -> void:
 		if s.k < 1.0 and not frozen:
 			var seg_len: float = (pool(s.a).p as Vector2).distance_to(s.at if s.b == TIDE else pool(s.b).p)
 			s.k = minf(s.k + strand_speed * delta / maxf(seg_len, 0.1), 1.0)
+			if s.b != TIDE and (1.0 - float(s.k)) * seg_len <= float(pool(s.b).r) - 0.2:   # at the other's lip it has arrived
+				s.k = 1.0
 			if s.k >= 1.0:
 				joined += 1
 	_seek -= delta
@@ -359,7 +378,7 @@ func _put_out() -> void:
 			if gap > 0.0 and gap < best and roots[a.id] != roots[b.id] and _open_run(a.p, b.p, [a.id, b.id]):
 				best = gap
 				pick = {"a": a.id, "b": b.id, "k": _start(a, b.p), "at": Vector2.ZERO, "side": -1, "fire": -1.0}
-		if roots[a.id] == TIDE:
+		if roots[a.id] == roots[TIDE]:
 			continue
 		for side in 4:
 			if not tide_up[side]:
@@ -440,7 +459,7 @@ func _catch(q: Dictionary, blaze: Dictionary) -> void:
 	if not is_inside_tree():
 		return
 	Sfx.play("flash_ignite", world(q.p) + Vector3(0, 0.3, 0), -4.0)
-	AttackTelegraph.circle(get_parent(), world(q.p), float(q.r) + FIRE_EDGE, GroupTactics.REACT_WARN)
+	AttackTelegraph.circle(get_parent(), world(q.p), float(q.r) + FIRE_EDGE, GroupTactics.REACT_WARN).set_meta(&"no_parry", true)
 
 
 func _burn(delta: float) -> void:
@@ -511,6 +530,13 @@ static func blast(tree: SceneTree, at: Vector3, radius: float) -> void:
 			g.ignite_in(at, radius)
 		else:
 			g.push_in(at, radius)
+
+
+## A player's cone (ShotBreak.in_cone), `half_angle` degrees either side of `fwd`.
+static func cone(tree: SceneTree, from: Vector3, fwd: Vector3, cone_reach: float, half_angle: float) -> void:
+	for i in 3:
+		var along := cone_reach * (0.25 + 0.3 * i)
+		blast(tree, from + fwd * along, clampf(along * tan(deg_to_rad(half_angle)), 0.5, 3.0))
 
 
 ## A player's round or bolt on its way (ShotBreak.first_on_path): fire lights the first gloom it crosses.
@@ -596,10 +622,11 @@ func _build_visual() -> void:
 	m.mesh = pm
 	_sheet = ShaderMaterial.new()
 	_sheet.shader = SHADER
+	_sheet.render_priority = -20
 	_sheet.set_shader_parameter(&"danger", SignalPalette.map_signal(GroundFx.DANGER))
 	_sheet.set_shader_parameter(&"strand_half", STRAND_HALF)
 	m.material_override = _sheet
-	m.position.y = 0.045
+	m.position.y = 0.13   # over the lily pads' curled rims
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.custom_aabb = AABB(Vector3(-half, -0.5, -half), Vector3(half * 2.0, 1.0, half * 2.0))
 	_panel = m

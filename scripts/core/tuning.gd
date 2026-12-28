@@ -104,17 +104,25 @@ const MATRIARCH_FROG_HEAL := 0.025
 const MATRIARCH_HP_MULT := 1.6
 ## Her Brood call (step 289, playtest 3 E2): a held croak, then Brood Frogs (small, low damage, each bite
 ## slows you MATRIARCH_FROG_SLOW s) come out of the water's edge: MATRIARCH_BROOD[mode] of them, never more
-## than MATRIARCH_FROG_MAX alive, every MATRIARCH_CALL_CD s, never while she is sunk. Her poison blob: every
-## MATRIARCH_BLOB_CD s between leaps she lobs a glob at you (a red circle for MATRIARCH_BLOB_FLIGHT s), leaving
-## a poison puddle MATRIARCH_BLOB_POOL s. The frogs pay nothing.
+## than MATRIARCH_FROG_MAX alive, every MATRIARCH_CALL_CD s, never while she is sunk. Her poison blob flies
+## MATRIARCH_BLOB_FLIGHT s (step 577: thrown as she heaves up). The frogs pay nothing.
 const MATRIARCH_BROOD := [3, 4, 5, 6]
 const MATRIARCH_FROG_MAX := 6
 const MATRIARCH_FROG_SLOW := 2.0
 const MATRIARCH_CALL_CD := 18.0
-const MATRIARCH_BLOB_CD := 6.0
 const MATRIARCH_BLOB_FLIGHT := 1.2
-const MATRIARCH_BLOB_POOL := 4.0
-## Her gloom (step 577, GloomPool): a heavy blow beats back a pool no wider than MATRIARCH_GLOOM_SMALL m, by MATRIARCH_GLOOM_PUSH m.
+## Her gloom (step 577, GloomPool), by phase: at most _CAP pools, joining across _REACH m; they widen _CREEP m of radius a second and dry up
+## after _LIFE s (a flop's) or _LIFE_SMALL s. A blaze deals her _BLAZE_SHARE of max HP for every pool joined to it, _BLAZE_MOST at most, and
+## her brood _BLAZE_BROOD of theirs. Fire that reaches the Rot Tide takes that side of it off for _TIDE_BURN s. A heavy blow beats back a pool no wider than MATRIARCH_GLOOM_SMALL m, by MATRIARCH_GLOOM_PUSH m.
+const MATRIARCH_GLOOM_CAP := [2, 2, 8, 7]
+const MATRIARCH_GLOOM_REACH := [3.0, 3.5, 4.5, 5.0]
+const MATRIARCH_GLOOM_CREEP := 0.1
+const MATRIARCH_GLOOM_LIFE := 30.0
+const MATRIARCH_GLOOM_LIFE_SMALL := 18.0
+const MATRIARCH_BLAZE_SHARE := 0.0125
+const MATRIARCH_BLAZE_MOST := 0.075
+const MATRIARCH_BLAZE_BROOD := 0.5
+const MATRIARCH_TIDE_BURN := 10.0
 const MATRIARCH_GLOOM_SMALL := 2.2
 const MATRIARCH_GLOOM_PUSH := 0.9
 ## Specimen Zero (the Crucible's boss, step 247, R3-16; GDD 18; SpecimenZero): its HP multiplier, the vent after a

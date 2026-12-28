@@ -6,7 +6,9 @@ extends SceneTree
 ##   tide  - phase 3 (the Rot Tide): the toxic tide along every wall, the four valves, and a croak
 ##   sunk  - she has flopped and sunk to the hips (the opening)
 ##   reel  - step 391: one PNG per key moment of the new moves (REEL), saved as out_<name>.png
-##   tools/sh/render.sh screenshot_matriarch out.png [lily|tide|sunk|reel]
+##   gloom - step 577: her gloom, one PNG per moment: a small pool and an ember bloom, a joined web, the red circles, the blaze, her
+##           caught in it, and the Rot Tide's (GLOOM), saved as out_<name>.png
+##   tools/sh/render.sh screenshot_matriarch out.png [lily|tide|sunk|reel|gloom]
 
 ## [name, phase, how it starts, the stage to wait for, seconds left in it when the picture is taken, where you stand from her]
 const REEL := [
@@ -22,6 +24,18 @@ const REEL := [
 	["erupt", 0, "", GloamMatriarch.Stage.ERUPT, 0.25, Vector3.INF],
 	["death", 0, "die", GloamMatriarch.Stage.IDLE, -2.2, Vector3(0, 0, 9)],
 	["death2", 0, "", GloamMatriarch.Stage.IDLE, -4.4, Vector3.INF],
+]
+
+## [name, phase, pools [x, z, radius] from the middle, seconds they creep, seconds after the light (-1: not lit), her spot, where you stand]
+const GLOOM := [
+	["small", 1, [[3.0, 1.5, 2.0]], 1.5, -1.0, Vector3(-4, 0, -5), Vector3(4, 0, 7)],
+	["web", 2, [[4.5, 2.0, 2.2], [0.0, -1.0, 2.4], [-5.0, 1.0, 2.0], [1.0, 5.5, 1.6], [-1.5, -6.5, 1.8]], 11.0, -1.0, Vector3(0, 0, -11), Vector3(4, 0, 9)],
+	["warn", 0, [], 0.0, 0.5, Vector3(0, 0, -11), Vector3(6, 0, 9)],
+	["blaze", 0, [], 0.0, 0.85, Vector3(0, 0, -11), Vector3(6, 0, 9)],
+	["caught", 2, [[0.0, -2.0, 3.2], [4.5, 1.5, 2.0], [-5.0, 0.0, 2.0]], 9.0, 1.45, Vector3(0, 0, -2), Vector3(3, 0, 9)],
+	["shadow", 2, [[3.0, 3.0, 2.6], [-1.0, 0.5, 2.0]], 7.0, -1.0, Vector3(0, 0, -9), Vector3(3, 0, 6)],
+	["tide", 3, [[4.5, 4.0, 2.0], [-4.0, 1.0, 2.4], [0.0, -5.0, 2.0]], 12.0, -1.0, Vector3(0, 0, -2), Vector3(2, 0, 8)],
+	["tide_burns", 0, [], 0.0, 2.4, Vector3(0, 0, -2), Vector3(-2, 0, 6)],
 ]
 
 var arena: Node
@@ -100,6 +114,8 @@ func _process(delta: float) -> bool:
 		return false
 	if shot == "reel":
 		return _reel(delta, player, c)
+	if shot == "gloom":
+		return _gloom(delta, player, c)
 	var ready := false
 	match shot:
 		"lily":
@@ -165,3 +181,46 @@ func _shoot() -> bool:
 	root.get_viewport().get_texture().get_image().save_png(path)
 	print("saved ", path, " stage=", GloamMatriarch.Stage.keys()[gm.stage], " t=", snappedf(step_t, 0.1), "" if ready else "  TIMED OUT")
 	return true
+
+
+func _gloom(delta: float, player: PlayerController, c: Vector3) -> bool:
+	step_t += delta
+	gm.hold = true
+	var lit_for := -1.0 if step < 0 else float(GLOOM[step][4])
+	if step >= 0 and step_t < maxf(lit_for, 0.0) + 0.6:
+		return false
+	if step >= 0:
+		var file := out_path.get_basename() + "_%s.png" % GLOOM[step][0]
+		root.get_viewport().get_texture().get_image().save_png(file)
+		print("saved %s: %d pools, %d strands, burning %s, she was burned %d times" % [file, gm.gloom.pools.size(), gm.gloom.strands.size(),
+			gm.gloom.is_burning(), gm.gloom_burns])
+	step += 1
+	step_t = 0.0
+	if step >= GLOOM.size():
+		return true
+	var m: Array = GLOOM[step]
+	if m[1] > 0:
+		gm.gloom.clear()
+		gm.phase = m[1]
+		gm._spread_gloom()
+		if gm.phase == 3:
+			gm._raise_tide()
+		for q in m[2]:
+			gm._gm_pool(c + Vector3(q[0], 0, q[1]), q[2], 90.0)
+		for i in int(float(m[3]) / 0.05):
+			gm.gloom.advance(0.05, [])
+	gm.global_position = c + m[5]
+	player.global_position = c + m[6] + Vector3(0, 0.1, 0)
+	player.snap_visual()
+	if m[0] == "shadow":   # her red circle over the gloom
+		AttackTelegraph.circle(gm.get_parent(), c + Vector3(2, 0, 3), GloamMatriarch.FLOP_RADIUS, 1.0)
+	if m[0] == "caught":
+		gm._enter(GloamMatriarch.Stage.SUNK, 9.0)
+		gm.animate("gm_sunk", 9.0)
+	if m[4] > 0.0:
+		get_tree_timer(0.6, func(): gm.gloom.ignite_in(c + (Vector3(4.5, 0, 2.0) if gm.phase < 3 else Vector3(4.5, 0, 4.0)), 1.0))
+	return false
+
+
+func get_tree_timer(seconds: float, what: Callable) -> void:
+	create_timer(seconds).timeout.connect(what)
