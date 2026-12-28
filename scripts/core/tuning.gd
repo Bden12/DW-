@@ -2065,3 +2065,40 @@ const WAGER_SHADOW_RANK := 0.3
 const WAGER_SHADOW_MIN := 1.5
 const WAGER_SHADOW_REACH := 1.0
 const WAGER_SHADOW_SHARE := 0.15
+
+
+# --- Waysides (step 564, revision 1 F1; GDD 09 "Waysides") ---------------------------------------
+const WAYSIDE_STEP := 1.0              # m between the route's samples (the quiet audit and placement)
+## Something within WAYSIDE_SEEN m of the main route counts as something to do there; a run of route with
+## nothing is "quiet". The goal is none over WAYSIDE_QUIET_MAX m, siege ground (within WAYSIDE_SIEGE_GROUND m
+## of a lane, ward or the Wardheart) aside.
+const WAYSIDE_SEEN := 14.0
+const WAYSIDE_SIEGE_GROUND := 10.0
+const WAYSIDE_QUIET_MAX := 40.0
+## How many a trip has, and how far apart they stand.
+const WAYSIDE_MIN := 3
+const WAYSIDE_MAX := 5
+const WAYSIDE_APART := 24.0
+const WAYSIDE_APART_TIGHT := 14.0         # ..when only that fills what one left of a long quiet run
+const WAYSIDE_TRY_EVERY := 9.0           # m of route between the places placement tries
+const WAYSIDE_ENOUGH := 250              # fewer places than this and placement looks a second, finer time
+const WAYSIDE_TRIES := 8                 # choices made from those places; the one leaving least quiet is kept
+## Room they keep: from packs, events, ambushes and trip zones, from other markers and props, from siege
+## ground, from the portal home, and from the main route (so the walk past never springs one).
+const WAYSIDE_CLEAR_PACK := 12.0
+const WAYSIDE_CLEAR_MARK := 7.0
+const WAYSIDE_CLEAR_SIEGE := 10.0
+const WAYSIDE_CLEAR_HOME := 12.0
+const WAYSIDE_OFF_ROUTE := 3.8
+## Pay is small on purpose: a whole wayside is about a third of a field event's shards, with no chest.
+## Launch line: 2 to 4 pads, this far apart (centres), three shards in the air over each throw.
+const WAYSIDE_LAUNCH_STEP := Vector2(8.0, 9.4)
+const WAYSIDE_SHARD_PAY := 3
+const WAYSIDE_SHARD_CATCH := 1.8
+## Gust lane: how much faster the wind carries you, its half width, its lights and what each pays.
+const WAYSIDE_GUST_MULT := 1.6
+const WAYSIDE_GUST_HALF := 2.0
+const WAYSIDE_LIGHT_EVERY := 5.5
+const WAYSIDE_LIGHT_PAY := 4
+## Every shard or every light of one: this many more, once.
+const WAYSIDE_ALL_BONUS := 8
