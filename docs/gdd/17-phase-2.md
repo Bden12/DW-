@@ -851,6 +851,49 @@ The same on a player running a slow ring (`move=1 seeds=1`):
 | **All** | Very Hard | 0.47 | 35.5% | 16.7% | 8 | 4.0% |
 | **All** | Nightmare | 0.45 | 34.7% | 14.9% | 6 | 4.6% |
 
+**After** (the same runs on the contact schedule). *Longest wait*: the longest any enemy asked for a slot, or for room in the schedule, before it attacked.
+
+| Region | Mode | Contacts/s | In the bad gap | Together | Most over you | Damage/s | Longest wait (s) |
+|---|---|---|---|---|---|---|---|
+| Saltmere | Normal | 1.03 | 0.0% | 1.9% | 2 | 5.4% | 6.5 |
+| Saltmere | Hard | 1.05 | 0.0% | 1.4% | 2 | 8.5% | 11.1 |
+| Saltmere | Very Hard | 1.17 | 0.0% | 1.4% | 2 | 12.9% | 20.8 |
+| Saltmere | Nightmare | 1.23 | 0.0% | 1.5% | 2 | 16.9% | 13.9 |
+| Gloamfen | Normal | 0.96 | 0.0% | 1.8% | 2 | 4.7% | 7.6 |
+| Gloamfen | Hard | 1.01 | 0.0% | 1.2% | 2 | 7.9% | 10.5 |
+| Gloamfen | Very Hard | 1.07 | 0.0% | 1.3% | 2 | 11.4% | 11.4 |
+| Gloamfen | Nightmare | 1.13 | 0.0% | 1.1% | 2 | 15.3% | 14.4 |
+| Aetherworks | Normal | 0.95 | 0.0% | 0.3% | 2 | 3.7% | 7.2 |
+| Aetherworks | Hard | 1.02 | 0.0% | 0.8% | 2 | 6.7% | 7.8 |
+| Aetherworks | Very Hard | 1.11 | 0.0% | 0.8% | 2 | 9.8% | 8.6 |
+| Aetherworks | Nightmare | 1.17 | 0.0% | 0.6% | 2 | 13.3% | 8.6 |
+| Skyreach | Normal | 0.80 | 0.0% | 0.4% | 2 | 3.6% | 5.1 |
+| Skyreach | Hard | 0.99 | 0.0% | 18.0% | 2 | 6.1% | 6.5 |
+| Skyreach | Very Hard | 1.04 | 0.0% | 18.9% | 2 | 8.4% | 6.3 |
+| Skyreach | Nightmare | 1.07 | 0.0% | 18.9% | 2 | 10.9% | 6.3 |
+| **All** | Normal | 0.94 | 0.0% | 1.2% | 2 | 4.4% | 7.6 |
+| **All** | Hard | 1.02 | 0.0% | 5.0% | 2 | 7.4% | 11.1 |
+| **All** | Very Hard | 1.10 | 0.0% | 5.3% | 2 | 10.8% | 20.8 |
+| **All** | Nightmare | 1.15 | 0.0% | 5.1% | 2 | 14.3% | 14.4 |
+
+Running the ring:
+
+| Region | Mode | Contacts/s | In the bad gap | Together | Most over you | Damage/s | Longest wait (s) |
+|---|---|---|---|---|---|---|---|
+| **All** | Normal | 0.16 | 3.9% | 0.0% | 2 | 0.9% | 7.6 |
+| **All** | Hard | 0.14 | 1.4% | 0.0% | 2 | 1.1% | 10.6 |
+| **All** | Very Hard | 0.14 | 5.7% | 0.0% | 2 | 1.7% | 8.2 |
+| **All** | Nightmare | 0.16 | 3.8% | 0.0% | 2 | 2.2% | 8.1 |
+
+What it means:
+- Holding your ground, no two enemies' contacts fall in the gap a fresh parry can't answer, in any region or mode, and never more than two red
+  shapes lie on you. Running, 24 of 642 pairs still do: you moved while a shot or a run was on its way, so it met you early or late.
+- A crowd lands fewer blows: contacts a second fall by 37% on Normal to 56% on Nightmare, raw damage by 25% to 48%. Nothing was retuned; step 570 does that.
+- **Rough:** in the biggest crowds one enemy can still wait long (20.8 s at worst, a Gristlehop on Very Hard). About one contact a second
+  is shared by everyone there. The longest wait goes first (`EnemyProfiles._goes_before`), and one that has waited `TOKEN_STARVE` s and doesn't
+  fit makes the others stop booking (`GroupTactics.wait_for`). Giving those who wait something to do is step 566.
+- A plain shot whose shooter moved while drawing holds until its slowest flight is on time, or lets the shot go and draws again (`Enemy._fire_bolt`).
+
 ## Build order
 Each step is sized to one session and ends with the `verify-and-ship` skill. Steps continue the
 phase 1 numbering.

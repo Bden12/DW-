@@ -74,6 +74,7 @@
 | Films for the two tools | Step 558 (owner: show each region 4 tool in use when you unlock it): the Starhook at its altar and the Sunlens from the Solarch each play a film with your own creature, coat and weapon, naming the button for every use (`ToolFilm`, `ToolFilmPlayer`; GDD 21). The altar shows the hook (`ToolProp`), a torn Starshell shell is really off, thornglass has thorns. |
 | Elbows, in play and in the tool films | Steps 556 and 559: the five player forms bend their elbows (`ElbowIk`, art README §7), and the tool films' poses say how far (`off_elbow`). |
 | Statuses that combine, shown | Step 561 (owner: nothing pointed the player at it): weapon, spell and Element chip cards name their status and its partners, the popup and a tip name the first pairs, and the first pack leaves Twinblades that Poison (GDD 21). |
+| A crowd you can parry | Step 562 (owner: attacks land together, so holding block works better than parrying; revision 1, C1): every regular enemy attack books the moment it lands, 0.85 to 0.70 s from another's by mode or together as a pair, with at most two red shapes on you; enemies on screen and those who waited longest go first. `tools/parry_audit.gd` measures it (GDD 17 H). |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.
