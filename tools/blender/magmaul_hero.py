@@ -15,7 +15,7 @@ from cindrel_hero import shape_of  # noqa: E402
 from cindrel_takes import EMBER, coat, soot, union  # noqa: E402
 from flarelock_takes import CANNONEER, chest_flame, hind_shape, slag  # noqa: E402
 from grown import add_locks, arms_on, blaze, boulder, both, core_on, drag, ear_joints, fist_claws, foot_claws, head_on, hit, only, seam, tail_on, write  # noqa: E402
-from hero_kit import Hero, Part, col, leg_joints, leg_weights, smooth, unit  # noqa: E402
+from hero_kit import Hero, Part, fore_joints, col, leg_joints, leg_weights, smooth, unit  # noqa: E402
 from kit import Sculpt, blob, limb  # noqa: E402
 
 HEAD_AT, SIZE = (0.0, 1.700, -0.470), 1.04
@@ -35,10 +35,11 @@ FACE = dict(
                fang=[((s * 0.084, -0.142, -0.284), (s * 0.114, -0.050, -0.312), 0.0205) for s in (1, -1)]))
 TAIL = [(0, 0.76, 0.30, 0.120), (0, 0.65, 0.56, 0.168), (0, 0.62, 0.82, 0.200), (0, 0.71, 1.04, 0.172), (0, 0.86, 1.16, 0.088)]
 LEG = ((0.240, 0.66, 0.03), (0.335, 0.42, -0.055), (0.355, 0.27, 0.045), (0.360, 0.165, 0.035))     # hip, knee, hock, ankle
+ARM = ((0.610, 1.700, -0.02), (0.830, 1.300, 0.025), (0.790, 0.916, -0.090))     # shoulder, elbow, wrist
 JOINTS = [
     ("Hips", "", (0, 0.62, 0)), ("Head", "Hips", (0, 1.62, -0.46)), *ear_joints(HEAD_AT, SIZE, FACE),
     ("Arm0", "Hips", (0.74, 1.74, -0.04)), ("Arm1", "Hips", (-0.74, 1.74, -0.04)),
-    ("Leg0", "", (0.36, 0.56, 0.06)), ("Leg1", "", (-0.36, 0.56, 0.06)), *leg_joints(LEG[1], LEG[2]),
+    ("Leg0", "", (0.36, 0.56, 0.06)), ("Leg1", "", (-0.36, 0.56, 0.06)), *leg_joints(LEG[1], LEG[2]), *fore_joints(ARM[1]),
     ("Tail0", "Hips", (0, 0.72, 0.38)), ("Tail1", "Tail0", (0, 0.62, 0.74)), ("Tail2", "Tail1", (0, 0.72, 1.05)),
 ]
 
@@ -120,7 +121,7 @@ def magmaul():
     if os.environ.get("FACE"):
         return h
     rocks(h, body(h))
-    for i, a in enumerate(arms_on(h, JOINTS, np.array((0.610, 1.700, -0.02)), np.array((0.830, 1.300, 0.025)), np.array((0.790, 0.916, -0.090)), 0.22,
+    for i, a in enumerate(arms_on(h, JOINTS, *map(np.array, ARM), 0.22, 0.130,
                                   r=(0.178, 0.148, 0.128), size=3.0, cuff=0.205, cufflen=0.23, tris=1950, shag=1.9)):
         s = 1 - 2 * i
         q = Sculpt()        # rock over the back of the fist, lit across the knuckles
@@ -129,9 +130,9 @@ def magmaul():
             q.add(b if s > 0 else b.mirror(), k=0.008)
         k = h.add(Part(f"knuckles{i}", q, 0.009, 380, rock, streak=0))
         rows = [(*(hit(q, (1.4 * s, y, z), (0.7 * s, y, z)) - (0.004 * s, 0, 0)), r) for y, z, r in ((0.760, -0.235, 0.005), (0.800, -0.170, 0.016), (0.770, -0.100, 0.018), (0.815, -0.040, 0.005))]
-        seam(h, f"heat{i}", f"Arm{i}__core", f"Arm{i}", rows, 110)
+        seam(h, f"heat{i}", f"Arm{i}__core", f"Fore{i}", rows, 110)
         fist_claws(h, a, i, 3.0, 0.040, 0.0115)
-        k.group, k.weights = f"Arm{i}__arm", only(f"Arm{i}")
+        k.group, k.weights = f"Arm{i}__arm", only(f"Fore{i}")
     tail_on(h, TAIL, [
         [(0, 0.83, 1.145, 0.078), (0.01, 0.97, 1.205, 0.118), (-0.02, 1.13, 1.235, 0.082), (0.02, 1.28, 1.250, 0.032), (0.07, 1.37, 1.260, 0.002)],
         [(0.05, 0.88, 1.16, 0.060), (0.130, 0.99, 1.21, 0.048), (0.155, 1.12, 1.23, 0.004)], [(-0.05, 0.88, 1.16, 0.060), (-0.125, 1.00, 1.21, 0.046), (-0.135, 1.11, 1.23, 0.004)]],

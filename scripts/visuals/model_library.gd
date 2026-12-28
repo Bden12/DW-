@@ -137,6 +137,8 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 	for i in m.knees.size():
 		out[m.knees[i].shin] = "Shin%d" % i
 		out[m.knees[i].foot] = "Foot%d" % i
+	for i in m.elbows.size():
+		out[m.elbows[i].fore] = "Fore%d" % i
 	for k: String in m.extra_joints:
 		out[m.extra_joints[k]] = k
 	return out
@@ -719,6 +721,14 @@ func knee(leg: Node3D, side: float, at: Vector3, ankle: Vector3, ball_z: float) 
 	model.knees.append(LegIk.new(leg, shin, ft, Vector3(0, -ankle.y, ball_z - ankle.z)))
 
 
+## An elbow in an arm (step 556), where the form's *_hero.py has it (ARM: the right elbow, in the model), and the hand below it.
+## grip: where the fist grips, from the shoulder joint.
+func elbow(arm: Node3D, side: float, at: Vector3, grip: Vector3) -> void:
+	var fore := pivot(arm, at * Vector3(side, 1, 1) - rest_in_model(arm, model).origin)
+	hand(fore, grip - fore.position, side)
+	model.elbows.append(ElbowIk.new(arm, fore, fore.get_child(0) as Node3D))
+
+
 func hand(parent: Node3D, pos: Vector3, side: float) -> void:
 	pivot(parent, pos, "hand_r" if side > 0.0 else "hand_l")
 
@@ -783,7 +793,7 @@ func _r_cindrel() -> void:
 	limbs(h, Vector3(0.20, 0.27, 0.0), "arms", func(p: Node3D, s: float):   # closer in, the off hand cannot reach a big gun
 		part(p, "pill", Vector3(0.11, 0.3, 0.11), Vector3(0.035 * s, -0.105, 0), main, Vector3(0, 0, 28 * s))
 		part(p, "ball", Vector3(0.13, 0.17, 0.13), Vector3(0.095 * s, -0.285, -0.02), dark)
-		hand(p, Vector3(0.091 * s, -0.319, -0.038), s))   # where cindrel_hero.py says the fist grips
+		elbow(p, s, Vector3(0.270, 0.675, 0.030), Vector3(0.091 * s, -0.319, -0.038)))   # where cindrel_hero.py says the fist grips
 	limbs(model, Vector3(0.10, 0.48, 0.0), "legs", func(p: Node3D, s: float):
 		knee(p, s, Vector3(0.112, 0.29, -0.015), Vector3(0.122, 0.135, 0.015), -0.080)
 		part(p, "pill", Vector3(0.18, 0.4, 0.18), Vector3(0.012 * s, -0.17, 0), main)
@@ -821,7 +831,7 @@ func _r_flarelock() -> void:
 	limbs(h, Vector3(0.33, 0.44, 0.0), "arms", func(p: Node3D, s: float):
 		part(p, "pill", Vector3(0.18, 0.44, 0.18), Vector3(0.05 * s, -0.17, 0.01), main, Vector3(0, 0, 22 * s))
 		part(p, "ball", Vector3(0.2, 0.24, 0.2), Vector3(0.115 * s, -0.52, -0.05), dark)
-		hand(p, Vector3(0.082 * s, -0.509, -0.048), s))   # where flarelock_hero.py says the fist grips
+		elbow(p, s, Vector3(0.415, 1.030, 0.045), Vector3(0.082 * s, -0.509, -0.048)))   # where flarelock_hero.py says the fist grips
 	limbs(model, Vector3(0.14, 0.76, 0.0), "legs", func(p: Node3D, s: float):
 		knee(p, s, Vector3(0.200, 0.47, -0.070), Vector3(0.215, 0.25, 0.055), -0.109)
 		part(p, "pill", Vector3(0.25, 0.6, 0.27), Vector3(0.05 * s, -0.27, 0), main)
@@ -858,7 +868,7 @@ func _r_ashveil() -> void:
 	limbs(h, Vector3(0.185, 0.39, -0.045), "arms", func(p: Node3D, s: float):
 		part(p, "pill", Vector3(0.11, 0.42, 0.11), Vector3(0.02 * s, -0.18, 0.02), main, Vector3(0, 0, 14 * s))
 		part(p, "ball", Vector3(0.15, 0.2, 0.15), Vector3(0.05 * s, -0.47, -0.06), dark)
-		hand(p, Vector3(0.031 * s, -0.497, -0.065), s))   # where ashveil_hero.py says the fist grips
+		elbow(p, s, Vector3(0.228, 1.095, -0.010), Vector3(0.031 * s, -0.497, -0.065)))   # where ashveil_hero.py says the fist grips
 	limbs(model, Vector3(0.10, 0.86, 0.02), "legs", func(p: Node3D, s: float):
 		knee(p, s, Vector3(0.128, 0.545, -0.070), Vector3(0.140, 0.27, 0.095), -0.064)
 		part(p, "pill", Vector3(0.18, 0.66, 0.19), Vector3(0.03 * s, -0.3, 0), main)
@@ -902,7 +912,7 @@ func _r_pyrefang() -> void:
 		part(p, "cyl", Vector3(0.15, 0.08, 0.15), Vector3(0, -0.56, -0.08), dark, Vector3(20, 0, 0))     # wrist wrap
 		for k in 3:
 			part(p, "tip", Vector3(0.045, 0.15, 0.045), Vector3(-0.045 + 0.045 * k, -0.72, -0.12), claw, Vector3(160, 0, 0))
-		hand(p, Vector3(0.001 * s, -0.658, -0.066), s))   # where pyrefang_hero.py says the fist grips
+		elbow(p, s, Vector3(0.325, 1.300, -0.015), Vector3(0.001 * s, -0.658, -0.066)))   # where pyrefang_hero.py says the fist grips
 	var hd := pivot(h, Vector3(0, 0.86, -0.14), "Head")
 	model.head = hd
 	part(hd, "ball", Vector3(0.38, 0.34, 0.4), Vector3(0, 0.08, 0), main)
@@ -969,7 +979,7 @@ func _r_magmaul() -> void:
 		for k in 3:
 			part(p, "ball", Vector3(0.2, 0.2, 0.2), Vector3((k - 1) * 0.17, -0.98, -0.34), accent)
 		part(p, "box", Vector3(0.42, 0.06, 0.06), Vector3(0, -0.9, -0.34), glow)
-		hand(p, Vector3(-0.001 * s, -0.958, -0.074), s))   # where magmaul_hero.py says the fist grips
+		elbow(p, s, Vector3(0.830, 1.300, 0.025), Vector3(-0.001 * s, -0.958, -0.074)))   # where magmaul_hero.py says the fist grips
 	var t0 := pivot(h, Vector3(0, 0.1, 0.38))
 	part(t0, "tip", Vector3(0.32, 0.52, 0.32), Vector3(0, 0, 0.2), accent, Vector3(75, 0, 0))
 	var t1 := pivot(t0, Vector3(0, -0.1, 0.36))

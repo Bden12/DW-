@@ -18,7 +18,7 @@ from cindrel_hero import shape_of  # noqa: E402
 from cindrel_takes import along, coat, soot, union  # noqa: E402
 from flarelock_takes import chest_flame, hind_shape  # noqa: E402
 from grown import add_locks, arms_on, core_on, drag, ear_joints, head_on, hit, write  # noqa: E402
-from hero_kit import Hero, Part, col, leg_joints, leg_weights, ramp, smooth, tube, unit  # noqa: E402
+from hero_kit import Hero, Part, fore_joints, col, leg_joints, leg_weights, ramp, smooth, tube, unit  # noqa: E402
 from kit import Sculpt, blob  # noqa: E402
 
 HEAD_AT, SIZE = (0.0, 1.565, -0.17), 0.77
@@ -27,10 +27,11 @@ FACE = dict(SMOULDER, rot=(0, 0, 0), tris=9300, eyetris=400, cell=0.0044, fine=1
 TAIL = [(0, 0.90, 0.11, 0.050), (0, 0.76, 0.31, 0.070), (0, 0.69, 0.55, 0.088), (0, 0.76, 0.79, 0.095), (0, 0.93, 0.96, 0.085), (0, 1.11, 1.02, 0.060)]
 AT = [0.03, 0.32, 0.60, 0.82]        # where along the tail each joint sits
 LEG = ((0.078, 0.88, 0.02), (0.128, 0.545, -0.070), (0.140, 0.27, 0.095), (0.146, 0.115, 0.045))     # hip, knee, hock, ankle
+ARM = ((0.142, 1.300, -0.045), (0.228, 1.095, -0.010), (0.238, 0.850, -0.100))     # shoulder, elbow, wrist
 JOINTS = [
     ("Hips", "", (0, 0.90, 0)), ("Head", "Hips", (0, 1.45, -0.12)), *ear_joints(HEAD_AT, SIZE, FACE), ("Mane", "Hips", (0, 1.43, -0.04)),
     ("Arm0", "Hips", (0.185, 1.29, -0.045)), ("Arm1", "Hips", (-0.185, 1.29, -0.045)),
-    ("Leg0", "", (0.10, 0.86, 0.02)), ("Leg1", "", (-0.10, 0.86, 0.02)), *leg_joints(LEG[1], LEG[2]),
+    ("Leg0", "", (0.10, 0.86, 0.02)), ("Leg1", "", (-0.10, 0.86, 0.02)), *leg_joints(LEG[1], LEG[2]), *fore_joints(ARM[1]),
     ("Tail0", "Hips", (0, 0.90, 0.13)), ("Tail1", "Tail0", (0, 0.72, 0.45)), ("Tail2", "Tail1", (0, 0.76, 0.79)), ("Tail3", "Tail2", (0, 0.95, 0.97)),
 ]
 
@@ -135,7 +136,7 @@ def ashveil():
         return h
     body(h)
     mane(h)
-    arms_on(h, JOINTS, np.array((0.142, 1.300, -0.045)), np.array((0.228, 1.095, -0.010)), np.array((0.238, 0.850, -0.100)), 0.09,
+    arms_on(h, JOINTS, *map(np.array, ARM), 0.09, 0.050,
             r=(0.054, 0.044, 0.042), size=1.28, cuff=0.080, cufflen=0.13, tris=1900)
     plume(h)
     return h

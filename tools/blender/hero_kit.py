@@ -50,6 +50,19 @@ def leg_joints(K, C):
     return [(f"{b}{i}", f"{up}{i}", (q[0] * s, q[1], q[2])) for i, s in enumerate((1, -1)) for b, up, q in (("Shin", "Leg", K), ("Foot", "Shin", C))]
 
 
+def fore_joints(E):
+    """The bones below the elbow, right then left. E: the elbow of the right arm."""
+    return [(f"Fore{i}", f"Arm{i}", (E[0] * s, E[1], E[2])) for i, s in enumerate((1, -1))]
+
+
+def arm_weights(p, i, t, S, E, W, elbow):
+    """One arm's weights. t: how much of each point is the arm's, not the body's; S E W: shoulder, elbow and wrist of this arm;
+    elbow: how far either side of the joint the skin bends."""
+    S, E, W = (np.array(q, float) for q in (S, E, W))
+    f = smooth(-elbow, elbow, (p - E) @ unit(unit(E - S) + unit(W - E))) * t
+    return {f"Arm{i}": t - f, f"Fore{i}": f, "Hips": 1 - t}
+
+
 def leg_weights(w, p, H, K, C, A, knee, hock):
     """Shares each leg's weight out along it: thigh, shin, foot. H K C A: hip, knee, hock and ankle of the right leg (the
     points its shape was drawn through); knee, hock: how far either side of a joint the skin bends."""

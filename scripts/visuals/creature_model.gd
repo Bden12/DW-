@@ -182,6 +182,7 @@ var legs: Array[Node3D] = []      # alternating right/left; with four, front pai
 ## Legs with a knee and a foot (step 553, the player forms), one per leg. A body that has them runs properly: see _run_body.
 var knees: Array[LegIk] = []
 var arms: Array[Node3D] = []      # arms[0] is the weapon arm
+var elbows: Array[ElbowIk] = []   # the player forms' (step 556), in the order of `arms`
 var wings: Array[Node3D] = []
 ## The outer halves of `wings`, hinged at the wrist (step 445, Vesper): they trail the beat, and with the "fold" channel (0 spread .. 1 shut) both halves
 ## come down round the body and flare at the hem, so it hangs like a bell. "wing" lifts (+) or drops (-) the spread wings (rad).
@@ -318,6 +319,8 @@ func trigger(action: String, duration: float = -1.0, from: Variant = null) -> vo
 		if d.length() > 0.01:
 			_hit_dir = d.normalized()
 	_from = _pose.duplicate()
+	for i in elbows.size():
+		_bend_from[i] = elbows[i].bend
 	if _from.has("spin"):   # a turn cut short carries on from the nearest way round
 		_from["spin"] = wrapf(_from["spin"], -PI, PI)
 	if _from.get("arm", 0.0) > PI:   # an arm that went right round (the Flail's wheel) is back where it was
@@ -426,12 +429,14 @@ const FLOOR_GAP := 0.03           # m: how close a swing's tip may come to the f
 var _grip_w := 0.0                # 0..1: how far the off hand is on the weapon's second grip
 var _arm_in_w := 0.0              # 1 at rest, aiming, firing and wind-ups; 0 in a swing
 var _hand_l: Node3D
+var _bend_from := [0.0, 0.0]      # each elbow's bend as an action started
+var _arm_x := [0.0, 0.0]          # each arm's keyed pitch, before its elbow bent
 
 
 ## A two-handed weapon (ModelLibrary.TWO_HAND_GRIP; the weapon carries "off_grip") is held in
 ## both hands. After the arms are posed, the off arm turns at the shoulder so its hand lands on
-## the grip segment (the point of it the arm can reach). The arms have no elbow, so where that
-## point is out of reach (short arms, e.g. Cindrel), the weapon arm also turns in toward the off
+## the grip segment (the point of it the arm can reach). An arm with an elbow bends to it
+## (_grip_with_elbow). Where the point is still out of reach, the weapon arm also turns in toward the off
 ## hand, bringing the grip in front of the chest; long arms keep their keyed swing. The weapon
 ## arm turns in freely standing, moving, aiming, firing and in a held wind-up; in a swing it
 ## turns in at most the family's swing budget (TWO_HAND_GRIP), so the keyed path (the approved silhouettes) still reads.
@@ -450,6 +455,9 @@ func _two_hand_grip(delta: float) -> void:
 		_hand_l = find_child("hand_l", true, false) as Node3D
 		if _hand_l == null:
 			return
+	if elbows.size() >= 2:
+		_grip_with_elbow(max_in)
+		return
 	for k in 5:
 		var p := _grip_point()
 		var sl := arms[1].global_position
@@ -464,6 +472,95 @@ func _two_hand_grip(delta: float) -> void:
 			p = _grip_point()
 		# Off arm: point the hand at the grip.
 		_turn_arm(arms[1], _hand_l.global_position - sl, p - sl, _grip_w)
+
+
+## The same for an arm with an elbow: the off arm bends until its hand is on the grip. Only what it can't reach (too far, or too close
+## to its shoulder) is left for the weapon arm to bring to it. Measured in the hips' space, where the body's squash doesn't stretch an arm.
+func _grip_with_elbow(max_in: float) -> void:
+	var off := elbows[1]
+	var body := off.arm.get_parent_node_3d().global_transform
+	var far := off.reach(off.straight()) * 0.985
+	var near := off.reach(1.8)
+	var free := off.bend
+	var sl := arms[1].position
+	for k in 8:
+		var p := _elbow_grip(body, sl, far * 0.86)
+		var d := p.distance_to(sl)
+		if (d > far or d < near) and max_in > 0.001:
+			var sr := arms[0].position
+			max_in -= _turn_arm(arms[0], body.basis * (p - sr), body.basis * (sl + (p - sl).normalized() * clampf(d, near, far) - sr), _grip_w, max_in)
+			continue
+		break
+	var p := _elbow_grip(body, sl, far * 0.86)
+	off.rebend(lerpf(free, off.bend_for(p.distance_to(sl)), _grip_w))
+	_turn_arm(arms[1], _hand_l.global_position - arms[1].global_position, body.basis * (p - sl), _grip_w)
+
+
+## The point of the off-hand grip segment nearest to `want` from the off shoulder, in the hips' space.
+func _elbow_grip(body: Transform3D, sl: Vector3, want: float) -> Vector3:
+	var seg: Array = _weapon_r.get_meta("off_grip")
+	var xf := body.affine_inverse() * _weapon_r.global_transform
+	var a: Vector3 = xf * (seg[0] as Vector3)
+	var b: Vector3 = xf * (seg[1] as Vector3)
+	var best := a
+	for k in 17:
+		var p := a.lerp(b, k / 16.0)
+		if absf(p.distance_to(sl) - want) < absf(best.distance_to(sl) - want):
+			best = p
+	return best
+
+
+const COCKED := Vector2(1.15, 0.65)      # rad: an elbow drawn back before a blow, and with both hands on the weapon
+const EASY := Vector2(0.28, 0.55) # rad: hanging at rest, and out of the way of a blow by the other arm
+const RUNNING := Vector2(1.35, 0.95)     # rad: at a run, empty and with a weapon
+
+
+## How far an elbow is bent at a run, `fwd` -1 (the arm behind) .. 1 (in front).
+func _run_elbow(i: int, fwd: float) -> float:
+	var held := _weapon_r if i == 0 else _weapon_l
+	if not is_instance_valid(held):
+		return (RUNNING.x + 0.22 * fwd) * lerpf(1.0, 0.75, clampf(heft - 1.0, 0.0, 1.0))
+	if held.has_meta("tip") and _worn_long(held.get_meta("tip")):
+		return 0.2
+	return (RUNNING.y + 0.12 * fwd) * lerpf(1.0, 0.75, clampf(heft - 1.0, 0.0, 1.0))
+
+
+## How far an elbow is bent now. A blow's comes from its timing: drawn in as it is cocked, thrown out so the arm is at its full
+## reach on the contact frame, and loose again after the follow-through. Keys may say it instead (channels elbow, off_elbow).
+func _elbow(i: int, moving: float, dt: float) -> float:
+	var side := 1.0 if i == 0 else -1.0
+	var said := "elbow" if i == 0 else "off_elbow"
+	var to := EASY.x + 0.12 * moving
+	to = lerpf(to, _run_elbow(i, -side * cos(TAU * _phase - 0.35)), _run * moving)
+	to = lerpf(to, 0.75, _air)
+	if _action != "":
+		var cocked := COCKED.y if is_instance_valid(_weapon_r) and _weapon_r.has_meta("off_grip") else COCKED.x
+		if _pose.has(said):
+			return lerpf(float(_bend_from[i]), _pose[said], clampf(_action_t / 0.1, 0.0, 1.0))
+		var keys := keys_of(_action)
+		var hit_at := contact_time(_action, 1.0)
+		var arm_ch := "arm" if i == 0 else "off"
+		if is_hold(_action):
+			to = cocked if not keys.is_empty() and float(keys[0][1].get(arm_ch, 0.0)) < -0.9 else EASY.y
+		elif hit_at > 0.2 and _strikes(keys, hit_at, i):
+			var p := clampf(_action_t / maxf(_action_len, 0.001), 0.0, 1.0)
+			var back: float = minf(keys[0][0], hit_at * 0.7)
+			if p < back:
+				return lerpf(float(_bend_from[i]), cocked, smoothstep(0.0, back, p))
+			if p < hit_at:
+				var u := (p - back) / (hit_at - back)
+				return cocked * (1.0 - u * u)
+			return EASY.x * smoothstep(lerpf(hit_at, 1.0, 0.45), 1.0, p)
+		elif _action != "die":
+			to = EASY.y
+	return lerpf(elbows[i].bend, to, MoveFeel.smooth(18.0, dt))
+
+
+## Whether an arm is one that lands the blow: the other arm if it is out in front on the contact frame, the weapon arm unless only the other is.
+static func _strikes(keys: Array, hit_at: float, i: int) -> bool:
+	var at := eval_keys(keys, hit_at, {})
+	var other: bool = at.get("off", 0.0) < -0.85
+	return other if i == 1 else (not other or absf(at.get("arm", 0.0)) > 0.85)
 
 
 ## A swing's weapon stops at the floor instead of going through it, whatever the form's size: the wrist
@@ -960,7 +1057,7 @@ func _animate(delta: float) -> void:
 			var held := _weapon_r if i == 0 else _weapon_l
 			var full := 1.0 if not is_instance_valid(held) else WEAPON_ARM
 			var claws := is_instance_valid(held) and held.has_meta("tip") and _worn_long(held.get_meta("tip"))
-			var run_x := rest.x + 0.24 - side * full * lerpf(0.62, 0.5, clampf(heft - 1.0, 0.0, 1.0)) * cos(TAU * _phase - 0.35)
+			var run_x := rest.x + (0.24 if elbows.is_empty() else 0.26 + 0.28 * _run_elbow(i, 0.0)) - side * full * lerpf(0.62, 0.5, clampf(heft - 1.0, 0.0, 1.0)) * cos(TAU * _phase - 0.35)
 			if claws:      # long claws would rake the ground: both arms swept back, the claws trailing
 				run_x = rest.x - 0.85 - side * 0.16 * cos(TAU * _phase - 0.35)
 			var w := going * (1.0 - _act_w)
@@ -968,6 +1065,9 @@ func _animate(delta: float) -> void:
 			z += side * (0.34 if claws else 0.16) * w                                   # clear of the body
 			y += side * 0.30 * w * maxf(run_x - rest.x, 0.0)       # and in across the chest as it comes forward
 		arms[i].rotation = Vector3(x, y, z)
+		if i < elbows.size():
+			_arm_x[i] = x
+			elbows[i].pose(_elbow(i, moving, dt))
 	# The held weapons tilt in the hand (a gun stays level as the arm comes up).
 	# They also roll about their own length, so the cutting edge leads the blow (MoveSets "edge").
 	for w in [_weapon_r, _weapon_l]:
@@ -975,9 +1075,12 @@ func _animate(delta: float) -> void:
 			w.rotation = Vector3(_ch("blade"), 0.0, _ch("edge") * (1.0 if w == _weapon_r else -1.0))
 			if not knees.is_empty() and w.has_meta("tip") and absf((w.get_meta("tip") as Vector3).z) > absf((w.get_meta("tip") as Vector3).y):
 				# Carried on the move: the wrist keeps the point up and out of the ground whatever the arm does.
-				var arm := arms[0 if w == _weapon_r else 1]
-				var level := lean + a_lean - arm.rotation.x
+				var level: float = lean + a_lean - (_arm_x[0 if w == _weapon_r else 1] if not elbows.is_empty() else arms[0 if w == _weapon_r else 1].rotation.x)
 				w.rotation.x += (level + CARRY * lerpf(0.3, 1.0, _run) + 0.07 * _run * sin(TAU * _phase * 2.0)) * moving * (1.0 - _act_w)
+			# The elbow turned the hand; the wrist turns it back, so the weapon points where the pose says. Fists have no wrist.
+			var k := 0 if w == _weapon_r else 1
+			if k < elbows.size() and w.has_meta("tip") and absf((w.get_meta("tip") as Vector3).z) > 0.01:
+				w.basis = elbows[k].turned.inverse() * w.basis
 	_two_hand_grip(delta)
 	if MoveSets.KEYS.has(_action) or (not knees.is_empty() and moving > 0.05):
 		_keep_off_floor(_weapon_r)
