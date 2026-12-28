@@ -254,6 +254,7 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "spell_bolt": -11.5, "spell_flare": -9.5, "spell_mend": -13.0, "spell_guard": -11.0, "spell_quick": -12.0, "spell_snare": -10.5,
          "spell_purge": -12.0, "spell_frost": -11.0, "ember_lay": -13.0, "ember_burn": -13.0,
          **{"react_" + p: -10.5 for p in PAIRS}, **{"react_burst_" + p: -9.5 for p in PAIRS}, "react_burst_overload": -8.5,
+         "react_shatter": -12.5, "react_burst_shatter": -7.5,
          "valve_turn": -12.5, "plate_step": -13.0, "plate_solved": -10.5, "plate_reset": -11.5, "mirror_notch": -13.0, "lens_hum": -12.5,
          "peal_bell": -12.0, "peal_wrong": -11.0, "lamp_catch": -13.0, "slab_crack": -10.5, "bulwark_clank": -10.0, "vine_rot": -12.5,
          "hook_throw": -11.0, "hook_latch": -10.5,
@@ -292,7 +293,7 @@ def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
     j = F.jit(rng)
-    add, n = F.add, int((5.6 if name == "lode_hum" else 4.8 if name == "gate_open" else 4.5 if name == "bell_toll" else 4.0 if name == "peal_bell" else 3.0 if name in ("heart_rise", "vault_seal", "power_down", "bell_raise", "moon_well", "organ_blow", "gate_lock", "lode_roar", "wick_roar") else 2.2 if name in PUZZLES + SWAMP + MACHINES + SKY + DEEP + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
+    add, n = F.add, int((2.4 if name == "react_burst_shatter" else 5.6 if name == "lode_hum" else 4.8 if name == "gate_open" else 4.5 if name == "bell_toll" else 4.0 if name == "peal_bell" else 3.0 if name in ("heart_rise", "vault_seal", "power_down", "bell_raise", "moon_well", "organ_blow", "gate_lock", "lode_roar", "wick_roar") else 2.2 if name in PUZZLES + SWAMP + MACHINES + SKY + DEEP + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
     o = np.zeros(n)
 
     def lay(ev, gain, at=0.0, **k):
@@ -1170,16 +1171,50 @@ def spell(F, rng, name, o, j, add, lay):
         spit(7, 0.0, 0.22, 0.9, 0.95, 900)
         lay(pool("flare/"), 0.35, pitch=1.5, hp=900, length=0.15, tau=0.04)
     elif name == "react_shatter":
-        # Fire meets ice: it cracks right through and flashes to steam.
-        lay(pool("ice_shatter/"), 1.0, late(5), pitch=j(0.95, 0.08), hp=500, length=0.6, tau=0.13)
-        lay(pool("wood_cracking", top=12), 0.5, late(6), pitch=1.1, hp=700, tau=0.035)
-        rush(0.6, 6500, 2600, 0.15, 0.03, 0.45, 0.7, 0.03)
+        # Step 565: the first half of one event. The ice locks and tightens: a stick-slip creak climbing, ticks
+        # coming faster, gone by 0.095 s. react_burst_shatter answers after a tiny silence.
+        t = F.tt(n)
+        rise_to = 0.092
+        k = np.clip(t / rise_to, 0, 1)
+        rate = j(90, 0.15) * (j(520, 0.12) / 90) ** k            # the grip stutters faster and faster
+        slip = np.sin(2 * np.pi * np.cumsum(rate) / SR)
+        grain = np.maximum(slip, 0.0) ** 12 * (0.6 + 0.4 * F.norm(F.lp(F.white(rng, n), 900, 1)))
+        creak = F.svf(grain, j(1700, 0.1) + j(1500, 0.15) * k, 7.0) + 0.6 * F.svf(grain, j(3900, 0.1) + 900 * k, 9.0)
+        add(o, F.norm(creak) * k ** 1.3, 0.0, 0.85)
+        at = 0.004
+        while at < 0.08:
+            lay(pool("ice_shatter/", "wood_cracking"), 0.18 + 6.0 * at, at, pitch=j(1.25, 0.3), hp=900, length=0.03, tau=0.008)
+            at += rng.uniform(0.008, 0.02) * (1.0 - at * 7.0)
+        add(o, F.tone(n, [(0, j(880)), (rise_to, j(1760)), (1.0, 1760)], (1, 0.3)) * k ** 2, 0.0, 0.14)
+        return glue(o * np.clip((0.097 - t) / 0.006, 0, 1), 1.3)
     elif name == "react_burst_shatter":
-        lay(pool("ice_shatter/"), 0.9, b, pitch=0.5, hp=200, lp=6000, length=0.9, tau=0.2)
-        lay(pool("cannon_02", "bang_10", "bang_08"), 0.8, b, pitch=0.8, hp=100, length=0.5, tau=0.1)
-        for i in range(int(rng.integers(4, 7))):
-            lay(pool("ice_shatter/"), rng.uniform(0.12, 0.3), b + rng.uniform(0.12, 0.6), pitch=j(1.3, 0.2), hp=1500, length=0.12, tau=0.04)
-        return glue(peak_mid(lean(fade(o), 0.7), 420, 4.0), 1.9)
+        # ...then the crack: hard and heavy with a low thump under it, the big plates letting go, and glass
+        # that goes on falling after the picture is over.
+        b = 0.116
+        add(o, F.crack(rng, n, 900, 7000, 0.012, 2.6), b, 1.3)
+        lay(pool("ice_shatter/"), 1.2, b, pitch=j(0.62, 0.08), hp=190, length=0.55, tau=0.13)
+        lay(pool("ice_shatter/"), 0.9, b + late(7), pitch=j(1.05, 0.12), hp=900, length=0.3, tau=0.07)
+        lay(pool("wood_breaking", "wood_cracking", top=12), 0.9, b, pitch=j(0.72, 0.1), hp=240, length=0.3, tau=0.08)
+        lay(pool("cannon_02", "bang_10", "bang_08"), 0.34, b, pitch=0.72, hp=100, lp=2600, length=0.3, tau=0.06)
+        add(o, F.particles(rng, n, b, 0.11, 90, 500, 3200, 0.001, 0.006, front=1.6), 0.0, 0.55)   # the crunch
+        add(o, F.thump(n, j(160), j(52), 0.07, 0.018, 1.5), b, 0.42)
+        lay(punches(lo=(0.45, 1.0), cen=(200, 2100)), 0.35, b, pitch=0.62, hp=90, tau=0.08)
+        # The plates: a few big pieces landing and skating.
+        for i in range(int(rng.integers(3, 5))):
+            lay(pool("ice_shatter/"), rng.uniform(0.4, 0.55), b + 0.2 + 0.11 * i + late(60), pitch=j(0.82, 0.18), hp=450, length=0.2, tau=0.05)
+        rush(0.5, 5200, 1400, 0.12, b + 0.03, 0.22, 0.7, 0.03)
+        # The glass rain: a thick shimmer of small shards, single bright drops through it, the last near 1.8 s.
+        add(o, F.particles(rng, n, b + 0.05, 1.5, 300, 2600, 9500, 0.002, 0.016, front=1.9), 0.0, 0.34)
+        for i in range(52):
+            u = (i + rng.uniform(0, 1)) / 52
+            at = b + 0.07 + 1.6 * u ** 1.6
+            g = (1.0 - 0.75 * u) * rng.uniform(0.35, 1.0)
+            if i % 3 == 0:
+                lay(pool("ice_shatter/"), 0.55 * g, at, pitch=j(1.9, 0.3), hp=2200, length=0.07, tau=0.02)
+            else:
+                add(o, F.glass(rng, int(0.3 * SR), rng.uniform(2300, 6800), rng.uniform(0.012, 0.05), 0.8, 0.001), at, 0.32 * g)
+        fade_t = F.tt(n)
+        return glue(peak_mid(snap(lean(o, 0.45), 0.5), 900, 3.0), 1.7) * np.clip((2.35 - fade_t) / 0.4, 0, 1)
     elif name == "react_conduct":
         # Current finding wet ice: a whip crack that jumps, and jumps again.
         lay(pool("shot_01", "shot_02", "shot_03"), 0.9, late(5), pitch=1.2, hp=500, length=0.2, tau=0.035)

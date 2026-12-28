@@ -78,8 +78,8 @@ func test_shared_tell_and_gated_blows() -> void:
 	check(GroupTactics.holding(b, 100.1), "everyone in the play holds")
 	var st: Dictionary = GroupTactics._packs[pc.get_instance_id()]
 	var called_until: float = st.until   # when the call itself said the play ends
-	var real := Time.get_ticks_msec() / 1000.0
-	st.start = real            # the tell starts now (enemies read the real clock)
+	var real := GroupTactics.now()   # enemies read the game's clock since step 562 (a pause no longer runs a play out)
+	st.start = real            # the tell starts now
 	st.until = real + 20.0
 	check(not a._token("melee"), "no blow starts during the shared tell")
 	check(EnemyProfiles.holders(pc, "melee") == 0, "and no token is taken")
@@ -100,18 +100,22 @@ func test_no_tell_is_shortened_and_beat_holds() -> void:
 	var es: Array = []
 	for i in 4:
 		es.append(_enemy("Gristlehop", FAR + Vector3(2 + i, 0, 0), pc))
-	GroupTactics.clear_beats()
-	var now := Time.get_ticks_msec() / 1000.0
-	var last := -10.0
+	GroupTactics.clear_bookings()
+	# Step 562: blows were 0.3 s apart with a cap on the hold; now they are the mode's gap apart, and one that would have to hold
+	# longer than the cap doesn't start at all.
+	var lands: Array = []
 	for e in es:
 		e._begin_windup()
+		if e._state != Enemy.State.WINDUP:
+			continue
 		check(e._timer >= float(e.profile.windup) * e._tell_mult() - 0.001, "the tell is never shorter than its own")
-		var land: float = now + e._timer
-		check(absf(land - last) >= GroupTactics.BEAT - 0.01 or last < 0.0 or e._timer >= float(e.profile.windup) + GroupTactics.BEAT_MAX_HOLD - 0.01,
-			"blows keep the beat")
-		last = land
+		for h in GroupTactics.booked_by(pc, e)[0].hits:
+			lands.append(h)
+	check(lands.size() >= 1, "the first starts")
+	for i in range(1, lands.size()):
+		check(lands[i][0] - lands[i - 1][1] >= GroupTactics.gap(0) - 0.001, "blows keep the gap")
 	_free(es + [pc])
-	GroupTactics.clear_beats()
+	GroupTactics.clear_bookings()
 
 
 func test_collapse_closes_the_ring_but_not_the_caps() -> void:

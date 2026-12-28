@@ -180,3 +180,29 @@ Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit te
   frames in `docs/art/fx/distort.png`. Test: `tests/unit/test_step253.gd`. `fx_gallery.gd` sets the
   distortion on the dungeon, not the player: the arena rewrites `player.distortion` every frame.
 - Not covered: the flourish is menu-only (no render of it; it is plain `_draw`). V8 landed in step 252.
+
+## Built (step 565: combo impact, Shatter as the pilot; docs/PLAN-revision-1.md V1)
+
+Owner: the combos are great but don't pay off; each needs its own moment. Shatter first; the other five wait for the owner's verdict (step 569).
+**Verdict (28 Dec 2026):** sound and look both better than the old ones; go ahead with the other combos.
+
+- **`ImpactFeel`** (`scripts/visuals/impact_feel.gd`), the layer every combo uses: `strike()` on the contact frame (a hit pause on
+  `PlayerController._hitstop`'s `time_scale` route with `HITSTOP_SCALE`, a camera kick through `camera_rig` so the Screen shake option
+  scales it, one soft light that rises and falls) and `mark()` (a ground decal that stays about 2 s; at most 8). Only the first combo in
+  half a second gets the pause, kick and light; every combo keeps its mark.
+- **`FxDebris`** (`fx_debris.gd`): chunks that fly, bounce, skid and melt, ground spikes (a MultiMesh each, one draw each) and body
+  parts flown as their own nodes. New meshes in `FxKit`: `ice_block`, `ice_chunk`, `spike`, and the drawn `frost_texture`.
+- **`ShatterFx`** (`shatter_fx.gd`): a see-through ice block (`fx_ice.gdshader`) and crystals lock round the enemy, cracks race over it,
+  and at 0.1 s it bursts: chunks, the frost sheet, a thin line and leaning spikes at the burst's reach, and a run of spikes to each
+  enemy it hurt. An enemy it killed comes apart: each joint's meshes fly off (the torso in four, cut by whole triangles, solid ice
+  inside). A kind whose corpse holds a death blast's warning (Rustcarapace, Mirebulb) does not break. A boss or mini-boss is cracked,
+  not frozen: `fx_crack.gdshader` on copies of its own meshes. Damage, radii and timing are unchanged.
+- **Lessons:** a dead enemy hands its model to its corpse inside `receive`, so anything that wants it must take it before the damage
+  (`ShatterFx.remember`); packed arrays held in an `Array` are copied on each read, so build them as plain arrays; a flying body part
+  draws every surface again for each overlay, inner pass and shadow, so it gets one inner pass and no shadow.
+- **Gallery:** `render.sh fx_gallery out.png shatter` runs the whole reaction (one enemy, a kill, three splashed with a red tell, a
+  mini-boss) with the camera pinned and the HUD off, and prints the draw calls and triangles each adds. Old against new:
+  `docs/art/fx/shatter_old_vs_new.png`.
+- **Counts** (peak over the standing scene, old → new): one enemy +13 draws / +672 triangles → +20 / +1,176; three splashed
+  +17 / +752 → +24 / +1,429; a kill +34 / +32,648 → +27 / +18,003; a mini-boss +13 / +672 → +46 / +29,033 (the cracked skin draws the
+  boss a second time for about a second).

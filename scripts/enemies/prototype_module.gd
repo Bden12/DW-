@@ -98,6 +98,9 @@ func _physics_process(delta: float) -> void:
 	if id == &"mine_layer" and enemy.target != null and enemy._state == Enemy.State.MOVE and not enemy.is_asleep():
 		_mine_t -= delta
 		if _mine_t <= 0.0:
+			if enemy._books() and not GroupTactics.fits(enemy.target, [_mine_part()], enemy.mode):
+				_mine_t = 0.25   # another's blow lands just then: a moment later (step 562)
+				return
 			_mine_t = MINE_EVERY
 			lay_mine()
 
@@ -109,6 +112,12 @@ func lay_mine() -> void:
 	var t := AttackTelegraph.circle(enemy.get_parent(), enemy.global_position, MINE_RADIUS, MINE_FUSE)
 	t.landed.connect(enemy._on_slam_landed)
 	Sfx.play("pot_gurgle", enemy.global_position + Vector3(0, 0.2, 0), -8.0, 1.6)
+	if enemy._books():
+		GroupTactics.mark(enemy.target, _mine_part())
+
+
+func _mine_part() -> Dictionary:
+	return GroupTactics.part(enemy, MINE_FUSE, MINE_FUSE, enemy.global_position)
 
 
 # --- Breakable interface ----------------------------------------------------------------------------

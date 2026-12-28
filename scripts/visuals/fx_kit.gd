@@ -17,6 +17,10 @@ static var _ring: ArrayMesh
 static var _shard: ArrayMesh
 static var _puff: QuadMesh
 static var _shell: SphereMesh
+static var _ice_block: ArrayMesh
+static var _ice_chunk: ArrayMesh
+static var _spike: ArrayMesh
+static var _frost: ImageTexture
 
 
 static func mat(mode: int) -> ShaderMaterial:
@@ -195,6 +199,131 @@ static func shell() -> SphereMesh:
 		_shell.radial_segments = 16
 		_shell.rings = 8
 	return _shell
+
+
+## Step 565: a rough crystal of ice round a body (radius about 1): flat facets, an uneven skin.
+static func ice_block() -> ArrayMesh:
+	if _ice_block == null:
+		_ice_block = _facets(1, 0.2, 7)
+	return _ice_block
+
+
+## A broken lump of it: twenty flat faces, no two the same.
+static func ice_chunk() -> ArrayMesh:
+	if _ice_chunk == null:
+		_ice_chunk = _facets(0, 0.45, 3)
+	return _ice_chunk
+
+
+## A ball of triangles (an icosahedron, split `splits` times), each corner pushed in or out by up to `rough`,
+## with flat faces. The same every run (`salt`).
+static func _facets(splits: int, rough: float, salt: int) -> ArrayMesh:
+	var p := (1.0 + sqrt(5.0)) / 2.0
+	var corners: Array[Vector3] = []
+	for v in [[-1, p, 0], [1, p, 0], [-1, -p, 0], [1, -p, 0], [0, -1, p], [0, 1, p], [0, -1, -p], [0, 1, -p],
+			[p, 0, -1], [p, 0, 1], [-p, 0, -1], [-p, 0, 1]]:
+		corners.append(Vector3(v[0], v[1], v[2]).normalized())
+	var faces := [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2],
+		[10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11],
+		[6, 2, 10], [8, 6, 7], [9, 8, 1]]
+	for n in splits:
+		var next := []
+		for f in faces:
+			var m := []
+			for i in 3:
+				m.append(corners.size())
+				corners.append((corners[f[i]] + corners[f[(i + 1) % 3]]).normalized())
+			next.append_array([[f[0], m[0], m[2]], [f[1], m[1], m[0]], [f[2], m[2], m[1]], [m[0], m[1], m[2]]])
+		faces = next
+	# Corners at the same place get the same push, so the skin stays closed.
+	var pushed: Array[Vector3] = []
+	for c in corners:
+		var key := Vector3i((c * 1000.0).round())
+		var r := float(hash([key, salt]) % 1000) / 1000.0
+		pushed.append(c * (1.0 + (r - 0.5) * 2.0 * rough))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for f in faces:
+		for i in [0, 2, 1]:   # clockwise seen from outside: Godot's front face
+			st.add_vertex(pushed[f[i]])
+	st.generate_normals()
+	return st.commit()
+
+
+## A five-sided ice spike standing on the origin, 1 m tall along +Y.
+static func spike() -> ArrayMesh:
+	if _spike == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(-1)
+		var tip := Vector3(0.02, 1.0, -0.015)
+		var foot: Array[Vector3] = []
+		for i in 5:
+			var a := TAU * i / 5.0
+			var r := 0.11 if i % 2 else 0.15
+			foot.append(Vector3(cos(a) * r, 0.0, sin(a) * r))
+		for i in 5:
+			for v in [tip, foot[i], foot[(i + 1) % 5]]:
+				st.add_vertex(v)
+		st.generate_normals()
+		_spike = st.commit()
+	return _spike
+
+
+## A sheet of frost seen from above: a thin ragged film, ferns of crystal growing out from the middle and
+## grains of rime. Drawn once, in code.
+static func frost_texture() -> ImageTexture:
+	if _frost != null:
+		return _frost
+	const SIZE := 192
+	const MID := SIZE / 2.0
+	var noise := FastNoiseLite.new()
+	noise.seed = 565
+	noise.frequency = 0.035
+	noise.fractal_octaves = 4
+	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	for y in SIZE:
+		for x in SIZE:
+			var r := Vector2(x - MID, y - MID).length() / MID
+			var n := noise.get_noise_2d(x, y)
+			var rim := 1.0 - smoothstep(0.55, 0.92, r + n * 0.42)
+			var a := rim * clampf(0.34 + noise.get_noise_2d(x * 3.1, y * 3.1) * 0.5, 0.08, 0.7)
+			img.set_pixel(x, y, Color(0.9, 0.96, 1.0, a))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 565
+	for i in 15:
+		var ang := TAU * (i + rng.randf_range(-0.3, 0.3)) / 15.0
+		_fern(img, rng, Vector2(MID, MID), ang, MID * rng.randf_range(0.6, 0.92), 1)
+	for i in 260:
+		var at := Vector2(MID, MID) + Vector2.from_angle(rng.randf() * TAU) * MID * sqrt(rng.randf()) * 0.82
+		_dot(img, at, rng.randf_range(0.35, 0.95))
+	img.generate_mipmaps()
+	_frost = ImageTexture.create_from_image(img)
+	return _frost
+
+
+static func _fern(img: Image, rng: RandomNumberGenerator, from: Vector2, ang: float, length: float, depth: int) -> void:
+	var at := from
+	var i := 0
+	while i < int(length):
+		var share := float(i) / length
+		at += Vector2.from_angle(ang)
+		_dot(img, at, lerpf(0.95, 0.25, share))
+		if depth > 0 and i % 9 == 8:
+			for side in [-1.0, 1.0]:
+				_fern(img, rng, at, ang + side * 1.05, length * (1.0 - share) * 0.42, depth - 1)
+		ang += rng.randf_range(-0.05, 0.05)
+		i += 1
+
+
+static func _dot(img: Image, at: Vector2, alpha: float) -> void:
+	for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1)]:
+		var p: Vector2i = Vector2i(at) + d
+		if p.x >= 0 and p.y >= 0 and p.x < img.get_width() and p.y < img.get_height():
+			var k := alpha if d == Vector2i.ZERO else alpha * 0.5
+			var c := img.get_pixelv(p)
+			img.set_pixelv(p, Color(1.0, 1.0, 1.0, maxf(c.a, k)))
 
 
 ## How tall and wide a target is (body height, hit radius), with sane defaults for plain nodes.
