@@ -140,6 +140,20 @@ func test_launch_lines_pass_the_jump_kit() -> void:
 		_drop(f)
 
 
+## A chain of throws must not add up how far off centre each began (a ride once missed the last landing by 2 m).
+func test_a_launch_throws_you_at_the_middle_of_the_next_pad() -> void:
+	var f := _field("saltmere", 5, ["launch"])
+	var pads: Array = (f.waysides[0] as WaysideLaunch).course.platforms
+	var pc := _player()
+	var to: Vector3 = pads[1].global_position
+	for off in [Vector3.ZERO, Vector3(1.0, 0, 0.4), Vector3(-0.9, 0, -0.8)]:
+		pc.global_position = pads[0].global_position + off
+		var a: Dictionary = pads[0].arc()
+		var lands: Vector3 = pc.global_position + pads[0]._flat_from(pc, a) * a.time
+		near(Wayside.flat(lands, to), 0.0, 0.01, "from %s off the middle it lands on the middle" % off)
+	_drop(f, pc)
+
+
 func test_none_and_forced_kinds() -> void:
 	var none := _field("saltmere", 4, [""])
 	eq(none.waysides.size(), 0, "[\"\"] places none")

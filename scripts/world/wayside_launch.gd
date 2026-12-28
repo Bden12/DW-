@@ -63,6 +63,7 @@ func set_up(f: FieldArea) -> void:
 			Vector2(3.0, 3.0) if last else Vector2(2.4, 2.4), 0.0)
 		if region_key() != "aetherworks":   # the lab's own alloy pads belong there
 			p.dress = _dress_pad
+		p.centres = true
 		course.add(p)
 	for i in pads.size() - 1:
 		course.link(i, i + 1, "launch")   # before it enters the tree: the arc's marks need the target

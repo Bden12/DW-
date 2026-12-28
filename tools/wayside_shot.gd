@@ -54,6 +54,7 @@ func _process(_delta: float) -> bool:
 		if picks.is_empty():
 			print("no %s wayside this trip" % want)
 			return true
+		picks.sort_custom(func(a, b): return a.points().size() > b.points().size())   # the longest first
 		way = picks[int(OS.get_environment("PICK")) % picks.size()]
 		for e in get_nodes_in_group("enemies"):
 			e.queue_free()

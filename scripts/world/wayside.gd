@@ -577,14 +577,17 @@ static func plan(s: Survey, seed_value: int, forced: Array = [], place_key: Stri
 	var lo := named.size() if not named.is_empty() else Tuning.WAYSIDE_MIN
 	var hi := named.size() if not named.is_empty() else Tuning.WAYSIDE_MAX
 	var bare := busy(s.route, s.content, s.siege)
-	var pool := _pool(s, bare, KINDS, rng)
 	var best := {}
-	for i in Tuning.WAYSIDE_TRIES * 4:
-		if i >= Tuning.WAYSIDE_TRIES and best.chosen.size() >= lo:
+	for look in Tuning.WAYSIDE_LOOKS:   # a field with little room (Gloamfen) can need a second set of places for its third
+		if not best.is_empty() and best.chosen.size() >= lo:
 			break
-		var got := _pick(s, bare, pool, named, lo, hi, avoid, rng, i >= Tuning.WAYSIDE_TRIES, avoid != &"" and i % 2 == 0)
-		if best.is_empty() or got.cost < best.cost:
-			best = got
+		var pool := _pool(s, bare, KINDS, rng)
+		for i in Tuning.WAYSIDE_TRIES * 4:
+			if i >= Tuning.WAYSIDE_TRIES and best.chosen.size() >= lo:
+				break
+			var got := _pick(s, bare, pool, named, lo, hi, avoid, rng, i >= Tuning.WAYSIDE_TRIES, avoid != &"" and i % 2 == 0)
+			if best.is_empty() or got.cost < best.cost:
+				best = got
 	var chosen: Array = best.chosen
 	if remembers and not chosen.is_empty():
 		_last[place_key] = chosen[0].kind

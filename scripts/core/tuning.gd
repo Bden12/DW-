@@ -2091,6 +2091,7 @@ const WAYSIDE_APART := 24.0
 const WAYSIDE_APART_TIGHT := 14.0         # ..when only that fills what one left of a long quiet run
 const WAYSIDE_TRY_EVERY := 9.0           # m of route between the places placement tries
 const WAYSIDE_ENOUGH := 250              # fewer places than this and placement looks a second, finer time
+const WAYSIDE_LOOKS := 3                 # sets of places looked at, at most, before a trip goes with fewer than WAYSIDE_MIN
 const WAYSIDE_TRIES := 8                 # choices made from those places; the one leaving least quiet is kept
 ## Room they keep: from packs, events, ambushes and trip zones, from other markers and props, from siege
 ## ground, from the portal home, and from the main route (so the walk past never springs one).
