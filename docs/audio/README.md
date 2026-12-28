@@ -579,9 +579,18 @@ Loops wrap: filters run twice round and the second pass is kept, tones use whole
 | Gloamfen (`fen`, step 557) | `mist`: still, close air with a thin hollow note · `insects`: two cricket choirs that answer each other · `frogs`: a far chorus of three voices and small peepers · `mere`: thick water and gas bubbles, louder near water like the river | marsh-gas bubbles, a near frog, a bittern's boom, a stilt creaking |
 | Blightroot Hollow (`hollow`, step 557) | `roots`: two low tones that rub, wood under strain · `vat`: something thick simmering far below · `spores`: a slow breath in and out · `seep`: heavy drops of sap with two echoes | the vat gulping, a root creaking, air sighing through the trunk |
 
+| Aetherworks Grounds (`grounds`, step 560) | `ducts`: wind in the ductwork · `transformer`: one substation still live · `overgrowth`: leaves · `coolant`: near water, like the river | a loose panel, a servo that falls and stops, a dead speaker |
+| The Crucible (`crucible`, step 560) | `reactor`: a level, slow throb · `vents` · `tanks`: bubbles climbing in strings · `lamps`: a faint buzz | a far clank, a tank, pipework settling |
+| Skyreach Isles (`isles`, step 560) | `high_wind` · `cloud_sea`: clouds rolling like surf · `star_glass`: the trees ringing faintly | a glass tree, a gust, a huge distant bird |
+| The three sanctums (`sanctum`, step 560) | `vault`: still air · `stone_song`: D and A held in the walls · `dust` | a far bell, stone, a breath |
+| Orrery Citadel (`citadel`, step 560) | `orrery`: great rings turning · `gears`: a slow tick and tock · `heights`: wind | a great bell, a gear dropping home, a chain |
+
+**Beds never sound like a tell (step 560).** Lasers warn with a rising hum and a moonlight bridge with a chime, so the lab's beds hold no rising hum
+or beep (its servo only falls), and the sanctums and the citadel no high chime (their bells are low).
+
 **A region's own sound (step 557).** `RegionDef.sound` maps a zone (`field`, `dungeon`) to an area that both `AmbienceSynth.BEDS` and
-`AreaScore.AREAS` hold. Only Gloamfen has one so far; regions 3 and 4, the Deep, Faults and the Wager still play region 1's. A second
-floor plays its region's dungeon sound. `tools/export_ambience.gd -- <dir> [area ...]` writes beds and one-shots as WAVs.
+`AreaScore.AREAS` hold; a dungeon's key (`sun`) may name its own (`RegionDef.sound_for`). Every region has its own; the Deep, Faults and the
+Wager still play the Spire's. A second floor plays its region's dungeon sound. `tools/export_ambience.gd -- <dir> [area ...]` writes beds and one-shots as WAVs.
 
 **Switching.** `TestArena._update_zone` calls `AmbiencePlayer.set_area(...)` with the zone's area (`camp`, `flats`
 or `spire`, or the region's own); the same area is a no-op. The change cross-fades 2 s (old out, new in)
@@ -631,6 +640,15 @@ per area, both on the title theme's tonic D, so the whole game is one family:
 | Chords (2 bars each) | Dm9 · Bbmaj7#11 · Gm9 · C6/9 · Fmaj9 · Am7 · Bbmaj7#11 · A7sus4 | Dm7b5 · Ebmaj9 · Cm9 · A7b9 |
 | Loop | 31.3 s | 33.3 s |
 | Colour | a breathy reed (`_reed`) over hollow-log plucks (`_wood`), both with echoes | glass that sinks in pitch as it rings (`_sag`), low hollow-log plucks, longer echoes |
+
+**Regions 3 and 4 (step 560, not yet judged by ear).** All on D:
+| Area | Metre, tempo, loop | Colour |
+|---|---|---|
+| Aetherworks Grounds (`grounds`) | four, pulsed 3 + 3 + 2, 96 BPM, 30 s | square blips like a machine left on (`_blip`), a drifting station chime (`_signal`), chords mostly without a third |
+| The Crucible (`crucible`) | seven, 84 BPM, 30 s | the same machine and chime, sour chords (Dm with a major seventh, A7b9) |
+| Skyreach Isles (`isles`) | four, 76 BPM, 31.6 s | bowed glass (`_glass`) over a harp run that thins out, wide bright chords |
+| The sanctums (`sanctum`) | four, 66 BPM, 29.1 s | far voices on an "ah" (`_choir`) over open fifths, long echoes |
+| Orrery Citadel (`citadel`) | six, 104 BPM, 34.6 s | clockwork tines (`_tick`) under dark bells; the one score whose last chord pulls fully home |
 
 `AreaScore`'s header lists the settings an area may add (`bass`, `motif_voice`, `arp_voice`, `echo`, `pad_gain`, `heavy_beats`); without them it
 gets region 1's, which came out sample for sample as before.

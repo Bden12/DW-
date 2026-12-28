@@ -433,7 +433,7 @@ darker) in explore, combat and boss layers that cross-fade on combat state with 
 a 4 s release and a 2 s fade; design in `docs/audio/README.md`, "The adaptive score".
 
 **Step 557: Gloamfen and Blightroot Hollow have their own** scores and ambience beds (`RegionDef.sound`). Until then every region played
-region 1's. Still to do: regions 3 and 4, once the owner has heard region 2's.
+region 1's. **Step 560** did the same for regions 3 and 4 (the Grounds, the Crucible, the Isles, the sanctums, the citadel).
 
 ---
 

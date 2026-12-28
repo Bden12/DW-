@@ -2771,13 +2771,7 @@ func _report_region() -> void:
 	elif region_at == "siege":   # the siege alone: only its checks (and the start)
 		checks = {"%s: started at the siege (idols lit, causeway up) from its entry fixture" % region_key: region_spawn_ok and g.causeway_up}
 	checks.merge(siege_checks)
-	# Step 557: the region plays its own score and ambience, and region 1's never sound here.
-	var heard := {}
-	for l in arena.score.log + arena.ambience.log:
-		if l.kind == "area" and l.area != &"" and l.area != &"camp":
-			heard[l.area] = true
-	checks["%s: only its own music and ambience played (%s)" % [region_key, heard.keys()]] = not heard.is_empty() \
-		and heard.keys().all(func(a): return a in d.sound.values())
+	checks.merge(_own_sound_check(d))
 	if region_at == "field":
 		for e in f.pack_enemies:
 			if is_instance_valid(e) and not e.is_dead():
@@ -2788,6 +2782,16 @@ func _report_region() -> void:
 		ok = ok and checks[k]
 	print("region %s: Lv %d, frames %d, map %.2f" % [region_key, arena.progress.level, frames, field_map_share])
 	quit(0 if ok else 1)
+
+
+## Steps 557 and 560: a later region plays its own score and ambience, and region 1's never sound there.
+func _own_sound_check(d: RegionDef) -> Dictionary:
+	var heard := {}
+	for l in arena.score.log + arena.ambience.log:
+		if l.kind == "area" and l.area != &"" and l.area != &"camp":
+			heard[l.area] = true
+	return {"%s: only its own music and ambience played (%s)" % [d.key, heard.keys()]:
+		not heard.is_empty() and heard.keys().all(func(x): return x in d.sound.values())}
 
 
 ## The checks a --spire run (the dungeon alone) can answer.
@@ -3951,6 +3955,7 @@ func _report_aetherworks() -> void:
 				and arena.progress.quests_done.has(d.gate_stone),
 			"%s siege: four caches grew at the maws" % region_key: sg.caches.size() == 4,
 		})
+	checks.merge(_own_sound_check(RegionDef.by_key(region_key)))
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
@@ -4011,6 +4016,7 @@ func _report_skyreach() -> void:
 		checks = _citadel_checks()
 	if region_at == "orrery":   # the Zenith Sovereign alone (R4-22)
 		checks = _orrery_checks()
+	checks.merge(_own_sound_check(RegionDef.by_key(region_key)))
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)

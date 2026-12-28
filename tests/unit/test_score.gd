@@ -112,9 +112,26 @@ func test_gloamfen_has_its_own_score() -> void:   # step 557
 func test_every_region_sound_exists() -> void:
 	for d in RegionDef.all():
 		for zone in d.sound:
-			check(ScorePlayer.AREAS.has(zone), "%s: %s is a zone" % [d.key, zone])
+			check(ScorePlayer.AREAS.has(zone) or d.dungeon(zone) != null, "%s: %s is a zone or a dungeon" % [d.key, zone])
 			check(AreaScore.AREAS.has(d.sound[zone]), "%s has a score for %s" % [d.key, d.sound[zone]])
 			check(AmbienceSynth.BEDS.has(d.sound[zone]), "%s has a bed for %s" % [d.key, d.sound[zone]])
+
+
+func test_regions_3_and_4_have_their_own_scores() -> void:   # step 560
+	var lab := RegionDef.aetherworks()
+	eq(ScorePlayer.area_of("field", lab.sound_for("")), &"grounds", "the Grounds")
+	eq(ScorePlayer.area_of("dungeon", lab.sound_for("below")), &"crucible", "the Crucible, and the floor under it")
+	var sky := RegionDef.skyreach()
+	for k in ["sun", "moon", "star"]:
+		eq(ScorePlayer.area_of("dungeon", sky.sound_for(k)), &"sanctum", "the %s sanctum" % k)
+		eq(ScorePlayer.area_of("field", sky.sound_for(k)), &"isles", "the isles outside it")
+	for k in ["citadel", "below"]:
+		eq(AmbiencePlayer.area_of("dungeon", sky.sound_for(k)), &"citadel", "the citadel (%s)" % k)
+	var used := {}
+	for d in RegionDef.all():
+		for a in d.sound.values():
+			check(not used.has(a) or used[a] == d.key, "%s is one region's alone" % a)
+			used[a] = d.key
 
 
 func test_gloamfen_does_not_move_like_region_1() -> void:

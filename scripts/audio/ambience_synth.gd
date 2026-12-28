@@ -56,6 +56,50 @@ const BEDS := {
 		},
 		"shots": {"gulp": 1.4, "root_creak": 2.2, "sigh": 3.0},
 	},
+	# Step 560, regions 3 and 4. A hazard's tell must stay its own: no rising hum or beep in the lab (lasers), no high chime in
+	# the sanctums and the citadel (a moonlight bridge chimes before it fades).
+	&"grounds": {
+		"loops": {
+			"ducts": {"len": 13.0, "db": -14.0, "kind": "bed"},
+			"transformer": {"len": 10.0, "db": -23.0, "kind": "bed"},
+			"overgrowth": {"len": 11.0, "db": -25.0, "kind": "bed"},
+			"coolant": {"len": 9.0, "db": -12.0, "kind": "river"},
+		},
+		"shots": {"sheet_metal": 1.8, "servo": 1.3, "static": 0.9},
+	},
+	&"crucible": {
+		"loops": {
+			"reactor": {"len": 12.0, "db": -11.0, "kind": "bed"},
+			"vents": {"len": 14.0, "db": -21.0, "kind": "bed"},
+			"tanks": {"len": 11.0, "db": -18.0, "kind": "bed"},
+			"lamps": {"len": 9.0, "db": -34.0, "kind": "bed"},
+		},
+		"shots": {"clank": 2.0, "tank": 1.3, "pipe": 1.9},
+	},
+	&"isles": {
+		"loops": {
+			"high_wind": {"len": 14.0, "db": -14.0, "kind": "bed"},
+			"cloud_sea": {"len": 12.0, "db": -17.0, "kind": "bed"},
+			"star_glass": {"len": 13.0, "db": -29.0, "kind": "bed"},
+		},
+		"shots": {"glass_tree": 2.6, "gust": 2.4, "sky_call": 2.4},
+	},
+	&"sanctum": {
+		"loops": {
+			"vault": {"len": 13.0, "db": -15.0, "kind": "bed"},
+			"stone_song": {"len": 12.0, "db": -21.0, "kind": "bed"},
+			"dust": {"len": 10.0, "db": -30.0, "kind": "bed"},
+		},
+		"shots": {"far_bell": 4.0, "stone": 1.6, "breath": 3.0},
+	},
+	&"citadel": {
+		"loops": {
+			"orrery": {"len": 12.0, "db": -12.0, "kind": "bed"},
+			"gears": {"len": 10.0, "db": -23.0, "kind": "bed"},
+			"heights": {"len": 14.0, "db": -19.0, "kind": "bed"},
+		},
+		"shots": {"great_bell": 4.5, "gear": 1.5, "chain": 1.4},
+	},
 }
 const SHOT_VARIANTS := 3
 ## Stingers: name → seconds.
@@ -261,6 +305,104 @@ static func loop(area: StringName, name: String, scale: float = 1.0) -> PackedFl
 			var low3 := _band(n, rng, 0.0, 110.0)
 			for i in n:
 				b[i] += low3[i] * 0.06
+		"grounds/ducts":   # wind that has found the ductwork
+			var low := _band(n, rng, 0.0, 330.0)
+			var pipe := _band(n, rng, 260.0, 520.0)
+			for i in n:
+				var g := _gust(i, n, 2.0, 3.0, 1.1)
+				b[i] = low[i] * (0.3 + 0.7 * g) + pipe[i] * 0.4 * g * g
+		"grounds/transformer":   # one substation still live
+			var f := _snap(60.0, secs)
+			for i in n:
+				var t := float(i) / RATE
+				var sw := 0.75 + 0.25 * sin(TAU * 2.0 * i / n)
+				b[i] = 0.35 * sin(TAU * f * t) + 0.5 * sin(TAU * 2.0 * f * t) + 0.28 * sin(TAU * 4.0 * f * t) * sw + 0.12 * sin(TAU * 6.0 * f * t) * sw
+		"grounds/overgrowth":
+			var leaf := _band(n, rng, 2600.0, 6500.0)
+			for i in n:
+				b[i] = leaf[i] * (0.12 + 0.88 * _gust(i, n, 3.0, 5.0, 1.5))
+		"grounds/coolant":
+			var body := _band(n, rng, 250.0, 1800.0)
+			for i in n:
+				b[i] = body[i] * (0.7 + 0.3 * sin(TAU * 4.0 * i / n))
+			for k in 9:
+				_drip(b, rng.randf() * secs, rng.randf_range(500.0, 1100.0), 0.05, rng.randf_range(0.4, 0.8), true)
+		"crucible/reactor":   # it never shut down: a level, slow throb (never rising)
+			var f := _snap(44.0, secs)
+			var bed := _band(n, rng, 0.0, 140.0)
+			for i in n:
+				var t := float(i) / RATE
+				var p := 0.55 + 0.45 * pow(0.5 + 0.5 * sin(TAU * 9.0 * i / n), 2.0)
+				b[i] = (0.6 * sin(TAU * f * t) + 0.35 * sin(TAU * 2.0 * f * t) + 0.12 * sin(TAU * 3.0 * f * t)) * p + bed[i] * 0.35
+		"crucible/vents":
+			var air := _band(n, rng, 300.0, 1700.0)
+			for i in n:
+				b[i] = air[i] * (0.75 + 0.25 * sin(TAU * 2.0 * i / n))
+		"crucible/tanks":   # bubbles climbing the specimen tanks, in strings
+			for k in 7:
+				var at := (float(k) + rng.randf_range(0.0, 0.7)) / 7.0 * secs
+				var f := rng.randf_range(300.0, 620.0)
+				for m in rng.randi_range(3, 7):
+					_drip(b, at + 0.09 * m + rng.randf_range(0.0, 0.03), f * (1.0 + 0.07 * m), 0.04, rng.randf_range(0.4, 0.9), true)
+		"crucible/lamps":
+			var f := _snap(120.0, secs)
+			for i in n:
+				var t := float(i) / RATE
+				var fl := 0.7 + 0.3 * sin(TAU * 3.0 * i / n) * sin(TAU * 7.0 * i / n)
+				b[i] = (0.5 * sin(TAU * f * 4.0 * t) + 0.35 * sin(TAU * f * 9.0 * t) + 0.25 * sin(TAU * f * 14.0 * t)) * fl
+		"isles/high_wind":   # thin, wide air with nothing in its way
+			var mid := _band(n, rng, 220.0, 900.0)
+			var hi := _band(n, rng, 900.0, 2600.0)
+			for i in n:
+				var g := _gust(i, n, 1.0, 3.0, 0.2)
+				b[i] = mid[i] * (0.3 + 0.7 * g) + hi[i] * 0.35 * g * g
+		"isles/cloud_sea":   # the clouds roll below like surf with no shore
+			var roll := _band(n, rng, 0.0, 210.0)
+			for i in n:
+				b[i] = roll[i] * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(TAU * 2.0 * i / n), 1.5))
+		"isles/star_glass":   # the star-glass trees ring faintly in the wind
+			for k in 10:
+				var note: int = [74, 77, 81, 84, 86][rng.randi() % 5]
+				_bell(b, rng.randf() * secs, midi_hz(note), rng.randf_range(1.0, 1.8), rng.randf_range(0.2, 0.7), true)
+			var air := _band(n, rng, 2500.0, 6000.0)
+			for i in n:
+				b[i] += air[i] * 0.05
+		"sanctum/vault":
+			var low := _band(n, rng, 0.0, 190.0)
+			var mid := _band(n, rng, 200.0, 620.0)
+			for i in n:
+				b[i] = low[i] * 0.8 + mid[i] * 0.22 * (0.5 + 0.5 * sin(TAU * 1.0 * i / n))
+		"sanctum/stone_song":   # the walls hold an old note: D and A, swelling by turns
+			var fa := _snap(146.8, secs)
+			var fb := _snap(220.0, secs)
+			for i in n:
+				var t := float(i) / RATE
+				var sw := 0.5 + 0.5 * sin(TAU * 2.0 * i / n)
+				b[i] = (sin(TAU * fa * t) + 0.6 * sin(TAU * (fa + 2.0 / secs) * t)) * (0.25 + 0.75 * sw) + 0.6 * sin(TAU * fb * t) * (1.0 - 0.8 * sw)
+		"sanctum/dust":
+			var air := _band(n, rng, 1800.0, 5200.0)
+			for i in n:
+				b[i] = air[i] * (0.5 + 0.5 * _gust(i, n, 2.0, 3.0, 0.7))
+		"citadel/orrery":   # great rings turning: two low tones that lean on each other
+			var f := _snap(36.7, secs)
+			var f2 := _snap(55.0, secs)
+			var rub := _band(n, rng, 80.0, 300.0)
+			for i in n:
+				var t := float(i) / RATE
+				var turn := 0.5 + 0.5 * sin(TAU * 2.0 * i / n)
+				b[i] = 0.6 * sin(TAU * f * t) + 0.45 * sin(TAU * f2 * t) * (0.4 + 0.6 * turn) + 0.2 * sin(TAU * 2.0 * f2 * t) * (1.0 - turn) + rub[i] * 0.25 * turn
+		"citadel/gears":   # a slow escapement: tick, and a lower tock
+			for k in 10:
+				var at := float(k) / 10.0 * secs + 0.05
+				_bell(b, at, 620.0 if k % 2 == 0 else 465.0, 0.07, 0.9 if k % 2 == 0 else 0.7, true)
+				_bell(b, at + 0.06, 1240.0, 0.03, 0.25, true)
+			var hush := _band(n, rng, 200.0, 800.0)
+			for i in n:
+				b[i] += hush[i] * 0.03
+		"citadel/heights":
+			var mid := _band(n, rng, 160.0, 700.0)
+			for i in n:
+				b[i] = mid[i] * (0.25 + 0.75 * _gust(i, n, 1.0, 2.0, 2.0))
 	_normalize(b, 0.8)
 	return b
 
@@ -357,6 +499,67 @@ static func shot(area: StringName, name: String, variant: int = 0) -> PackedFloa
 				var t := float(i) / RATE
 				var env := pow(sin(PI * t / secs), 2.0)
 				b[i] = (lo[i] * 0.7 + hi[i] * 0.22 * env + sin(TAU * f * t * (1.0 - 0.03 * t)) * 0.16) * env
+		"grounds/sheet_metal":   # a loose panel working in the wind
+			_creak(b, rng, 0.05, secs - 0.5, j.call(17.0, 0.2), j.call(31.0, 0.2), [j.call(420.0), j.call(1130.0), j.call(2210.0)])
+		"grounds/servo":   # something turns its head, falls short, and stops: the pitch only ever falls
+			var f: float = j.call(330.0, 0.15)
+			var ph := 0.0
+			for i in int(0.95 * RATE):
+				var t := float(i) / RATE
+				ph += TAU * f * (1.0 - 0.35 * t) / RATE
+				b[i] = (sin(ph) + 0.4 * sin(3.0 * ph) + 0.2 * sin(5.0 * ph)) * minf(1.0, t / 0.06) * clampf((0.95 - t) / 0.2, 0.0, 1.0) * 0.5
+			_thump(b, 0.93, 190.0, 90.0, 0.8, 0.25)
+		"grounds/static":   # a dead speaker clears its throat
+			var hiss := _band(n, rng, 900.0, 3800.0)
+			for i in n:
+				var t := float(i) / RATE
+				var gate := 1.0 if sin(TAU * j.call(9.0, 0.0) * t + variant) > -0.2 else 0.25
+				b[i] = hiss[i] * gate * sin(PI * t / secs)
+		"crucible/clank":   # a door or a crane, three halls away
+			for m in 3:
+				_bell(b, 0.0, j.call([148.0, 263.0, 417.0][m]), [0.6, 0.4, 0.25][m], [0.9, 0.5, 0.35][m], false)
+			_thump(b, 0.0, 130.0, 55.0, 0.7, 0.4)
+			_bell(b, 0.42, j.call(205.0), 0.4, 0.3, false)
+		"crucible/tank":
+			_drip(b, 0.0, j.call(150.0, 0.2), 0.14, 1.0, false)
+			for k in 5:
+				_drip(b, 0.22 + 0.09 * k, j.call(330.0 + 55.0 * k), 0.05, 0.5 - 0.06 * k, false)
+		"crucible/pipe":   # hot pipework settling
+			var at := 0.0
+			while at < 1.3:
+				_bell(b, at, j.call(510.0, 0.06), 0.09, rng.randf_range(0.4, 1.0), false)
+				at += rng.randf_range(0.12, 0.38)
+		"isles/glass_tree":
+			for k in 4:
+				_bell(b, 0.02 + 0.17 * k + rng.randf_range(0.0, 0.06), midi_hz([74, 81, 77, 86][(k + variant) % 4]), 0.9, 0.5 - 0.08 * k, false)
+		"isles/gust":
+			var g := _band(n, rng, 300.0, 1500.0)
+			for i in n:
+				b[i] = g[i] * pow(sin(PI * i / n), 2.0)
+		"isles/sky_call":   # a very large, very distant bird
+			var f0: float = j.call(620.0, 0.1)
+			_chirp(b, 0.0, f0, f0 * 1.25, 0.5, 0.6, true)
+			_chirp(b, 0.55, f0 * 1.22, f0 * 0.7, 1.2, 0.5, true)
+		"sanctum/far_bell":
+			_bell(b, 0.0, midi_hz([50, 57, 45][variant % 3]), 1.3, 0.8, false)
+		"sanctum/stone":
+			_creak(b, rng, 0.05, secs - 0.5, j.call(34.0, 0.2), j.call(20.0, 0.2), [j.call(120.0), j.call(270.0), j.call(560.0)])
+		"sanctum/breath":
+			var lo := _band(n, rng, 200.0, 700.0)
+			for i in n:
+				var t := float(i) / RATE
+				var env := pow(sin(PI * t / secs), 2.0)
+				b[i] = (lo[i] * 0.6 + sin(TAU * 146.8 * t) * 0.2 + sin(TAU * 220.2 * t) * 0.14) * env
+		"citadel/great_bell":
+			_bell(b, 0.0, midi_hz([38, 45, 41][variant % 3]), 1.5, 0.8, false)
+			_bell(b, 0.0, midi_hz([50, 57, 53][variant % 3]) * 1.004, 1.0, 0.4, false)
+		"citadel/gear":   # a big tooth drops home
+			_creak(b, rng, 0.0, 0.7, j.call(24.0), j.call(48.0), [j.call(260.0), j.call(690.0), j.call(1350.0)])
+			_thump(b, 0.78, 150.0, 60.0, 1.6, 0.4)
+			_bell(b, 0.78, j.call(310.0), 0.2, 0.7, false)
+		"citadel/chain":
+			for k in 9:
+				_bell(b, 0.09 * k + rng.randf_range(0.0, 0.04), j.call(980.0, 0.12), 0.05, rng.randf_range(0.4, 1.0), false)
 	_normalize(b, 0.8)
 	_fade_out(b, 0.03)
 	return b
