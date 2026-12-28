@@ -284,7 +284,7 @@ with synthesis for weight, air and magic.
   sound was: Ember Bolt, Flare Burst and Minor Mend had no cast sound at all, only a hit. A reaction plays two sounds in one instant, so they split
   the work: `react_*` is the character, `react_burst_*` the weight. The old bursts had up to 94% of their energy under 150 Hz (conduct's was heard
   at -22.5); the new ones have at most 28%.
-- **Shatter as one event** (step 565; shipped unjudged at the owner's word, with an old-against-new page). The two names still play in the same
+- **Shatter as one event** (step 565; the owner judged all three of the old-against-new page's rows "new is better", 28 Dec 2026). The two names still play in the same
   instant, but `react_shatter` is now only the first 0.1 s (ice tightening: a stick-slip creak and ticks coming faster, climbing) and
   `react_burst_shatter` is silent until 0.116 s, when the picture bursts (`ShatterFx.BURST_AT`): the tiny silence, then a hard crack with a low
   thump, a crunch, big plates skating and glass that goes on falling to about 1.9 s, past the picture. Recordings: `ice_shatter`,
