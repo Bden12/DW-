@@ -6,7 +6,7 @@ themes. About 60% of a tree is affordable. Defaults until the owner says otherwi
 keystones carry a drawback, the radial map view is part of the rework.
 
 Decided with the owner (round 4):
-- **Earlier trees lock on evolving:** owned nodes keep working, nothing more can be bought there.
+- **Earlier trees lock on evolving** (undone in step 576, owner)**:** owned nodes keep working, nothing more can be bought there.
 - **Hub swap is a paid camp action** (gold, like `PRIME_SWITCH_FEE`); the rest of the tree stays.
 - Landslide stays; the Fist hub's Aftershock became Full Swing. Feral keeps parry (see below).
 

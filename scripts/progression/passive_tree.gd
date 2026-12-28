@@ -113,8 +113,6 @@ func buy_blocker(p: PlayerProgress, id: StringName) -> String:
 		return "already yours"
 	if p.challenge != null and p.challenge.tree_blocker() != "":   # step 545
 		return p.challenge.tree_blocker()
-	if is_locked(p):
-		return "locked: you evolved past this form"
 	var rival := hub_owned(p, nodes[id].get("hub", &""))
 	if rival != &"":
 		return "either/or: swap %s at camp instead" % nodes[rival].name
@@ -146,12 +144,7 @@ func buy(p: PlayerProgress, id: StringName) -> bool:
 	return true
 
 
-# --- Locks and hubs (step 241) --------------------------------------------------------------
-
-## An earlier form's tree once you have evolved: it keeps working, but nothing more is bought there.
-func is_locked(p: PlayerProgress) -> bool:
-	return not ElementTree.is_element_form(form_id) and form_id != p.form_id
-
+# --- Hubs (step 241; an earlier form's tree stays open to buy since step 576) ------------------
 
 ## The node you own in hub group `hub` (&"" if none, or no hub).
 func hub_owned(p: PlayerProgress, hub) -> StringName:
@@ -181,8 +174,6 @@ func swap_blocker(p: PlayerProgress, from: StringName, to: StringName) -> String
 		return "you don't own it"
 	if not hub_partners(from).has(to):
 		return "not its either/or partner"
-	if is_locked(p):
-		return "locked: you evolved past this form"
 	if p.gold < Tuning.TREE_HUB_SWAP_FEE:
 		return "needs %d gold" % Tuning.TREE_HUB_SWAP_FEE
 	var picked := owned(p).duplicate()

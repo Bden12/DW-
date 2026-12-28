@@ -229,7 +229,7 @@ func test_earlier_forms_trees_stay_active() -> void:
 	p.form_id = &"pyrefang"
 	near(T.stat_pct(p).hp, 0.04, 0.0001, "the Cindrel tree still counts after evolving")
 	eq(PassiveTrees.trees_for(p).size(), 2, "Cindrel's tree and Pyrefang's")
-	check(not _tree().buy(p, &"ember_claw_2"), "but is locked: nothing more is bought there (step 241)")
+	check(_tree().buy(p, &"ember_claw_2"), "and stays open to buy (step 576)")
 
 
 func test_save_round_trip_and_defaults() -> void:

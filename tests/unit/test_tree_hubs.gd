@@ -51,17 +51,15 @@ func test_swap_costs_gold_keeps_price_and_paths() -> void:
 	check(not t.swap_hub(p, &"hb", &"p1"), "only for its partner")
 
 
-func test_earlier_trees_lock_on_evolving() -> void:
+## Step 576 (owner): the tree you evolved past stays open to buy (it locked from step 241 on).
+func test_earlier_trees_stay_open_on_evolving() -> void:
 	var p := _p()
 	var t := _tree()
 	t.buy(p, &"ha")
 	p.form_id = &"pyrefang"
-	check(t.is_locked(p), "Cindrel's tree locks once you are Pyrefang")
-	check(t.buy_blocker(p, &"p1").begins_with("locked"), "nothing more is bought there")
-	check(t.swap_blocker(p, &"ha", &"hb").begins_with("locked"), "or swapped")
-	check(t.refund_blocker(p, &"ha") == "", "a refund still works")
-	check(not PassiveTrees.for_form(&"pyrefang").is_locked(p), "the current form's tree is open")
-	check(not ElementTrees.for_form(&"el_fire").is_locked(p), "element trees never lock")
+	check(t.swap_hub(p, &"ha", &"hb"), "as Pyrefang you can swap in Cindrel's tree: %s" % t.swap_blocker(p, &"ha", &"hb"))
+	check(t.buy(p, &"p1"), "and buy more there: %s" % t.buy_blocker(p, &"p1"))
+	check(t.refund_blocker(p, &"p1") == "", "and refund it")
 
 
 func test_node_with_several_rules() -> void:
