@@ -2,7 +2,8 @@ extends SceneTree
 ## The five player forms running past the camera, weapons in hand, over ground that moves at their speed (step 553): for judging a
 ## gait at full rate, which a filmstrip can't show. With --write-movie <out.avi> --fixed-fps 60 it records and quits.
 ##   godot --path . --rendering-driver vulkan --resolution 1600x900 --write-movie out.avi --fixed-fps 60 --script res://tools/run_view.gd -- [id ...]
-## Environment: SPEED (m/s, 6), SECS (4), VIEW side | front | game | close, SLOW (time scale, 1), ARMS "Family,Family,..." (in the order of the ids, "-" = empty hands).
+## Environment: SPEED (m/s, 6), SECS (4), VIEW side | front | game | close, SLOW (time scale, 1), ARMS "Family,Family,..." (in the order of the ids, "-" = empty hands),
+## PLAY=1: each plays its weapon's combo, finisher (or shots) and a cast over and over (with SPEED=0: standing).
 
 const ARMS := {"cindrel": "Longblade", "pyrefang": "-", "magmaul": "-", "flarelock": "Handcannon", "ashveil": "Staff"}
 
@@ -11,6 +12,7 @@ var _speed := 6.0
 var _secs := 4.0
 var _ground: Node3D
 var _movers: Array[CharacterBody3D] = []
+var _acts: Array = []        # PLAY: [model, [[action, seconds], ...], next index, time it starts]
 
 
 func _env(key: String, other: String) -> String:
@@ -70,6 +72,13 @@ func _initialize() -> void:
 			if MoveSets.of(fam).get("dual", false):
 				model.hold_off(ModelLibrary.weapon_shape(w))
 		c.velocity = Vector3(0, 0, -_speed)
+		if _env("PLAY", "") != "":
+			var s := MoveSets.of(fam)
+			var list := []
+			var cd: float = SliceContent.weapon(fam).swing_time if fam != "-" else 0.5
+			for act: String in ([s.shot, s.shot, s.windup, s.shot] if s.has("shot") and fam != "-" else s.combo + [s.finisher]) + ["cast"]:
+				list.append([act, 0.6 if act == s.windup else MoveSets.length(act, cd * (1.6 if act == s.get("finisher", "") else 1.0))])
+			_acts.append([model, list, 0, 0.5])
 		_movers.append(c)
 	var cam := Camera3D.new()
 	root.add_child(cam)
@@ -90,4 +99,10 @@ func _initialize() -> void:
 func _process(delta: float) -> bool:
 	_t += delta
 	_ground.position.z = fposmod(_t * _speed, 1.0)
+	for a in _acts:
+		if _t >= a[3]:
+			var k: Array = a[1][a[2] % a[1].size()]
+			(a[0] as CreatureModel).trigger(k[0], k[1])
+			a[2] += 1
+			a[3] = _t + float(k[1]) + (0.45 if a[2] % a[1].size() == 0 else 0.03)
 	return _t > _secs * Engine.time_scale

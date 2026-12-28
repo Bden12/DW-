@@ -15,18 +15,19 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from cindrel_takes import BLACK, CREAM, HOT, arm, beyond, coat, head, soot, stroke, tail, union  # noqa: E402,F401
-from hero_kit import Hero, Part, col, leg_joints, leg_weights, lock, mix, ramp, smooth, tube, unit  # noqa: E402
+from hero_kit import Hero, Part, arm_weights, fore_joints, col, leg_joints, leg_weights, lock, mix, ramp, smooth, tube, unit  # noqa: E402
 from kit import Sculpt, Shape, ball, blob, limb, rbox  # noqa: E402
 
 HEAD_AT = (0.0, 1.185, -0.025)
 TAIL = [(0, 0.50, 0.09, 0.055), (0, 0.415, 0.27, 0.085), (0, 0.44, 0.48, 0.128), (0, 0.61, 0.64, 0.152), (0, 0.82, 0.67, 0.132), (0, 0.98, 0.63, 0.068)]
 LEG = ((0.088, 0.47, 0.0), (0.112, 0.29, -0.015), (0.122, 0.135, 0.015), (0.122, 0.0, 0.0))     # hip, knee, ankle, sole
+ARM = ((0.155, 0.815, 0.0), (0.270, 0.675, 0.03), (0.312, 0.525, -0.028))     # shoulder, elbow, wrist
 JOINTS = [
     ("Hips", "", (0, 0.52, 0)),
     ("Head", "Hips", (0, 0.955, -0.02)),
     ("Ear0", "Head", (0.165, 1.39, 0.0)), ("Ear1", "Head", (-0.165, 1.39, 0.0)),
     ("Arm0", "Hips", (0.20, 0.79, 0.0)), ("Arm1", "Hips", (-0.20, 0.79, 0.0)),
-    ("Leg0", "", (0.10, 0.48, 0.0)), ("Leg1", "", (-0.10, 0.48, 0.0)), *leg_joints(LEG[1], LEG[2]),
+    ("Leg0", "", (0.10, 0.48, 0.0)), ("Leg1", "", (-0.10, 0.48, 0.0)), *leg_joints(LEG[1], LEG[2]), *fore_joints(ARM[1]),
     ("Tail0", "Hips", (0, 0.50, 0.10)), ("Tail1", "Tail0", (0, 0.425, 0.40)),
     ("Tail2", "Tail1", (0, 0.61, 0.64)), ("Tail3", "Tail2", (0, 0.90, 0.655)),
 ]
@@ -225,13 +226,12 @@ def cindrel():
     body(h)
     for i, s in enumerate((1.0, -1.0)):
         n = len(h.parts)
-        arm(h, f"arm{i}", (0.155 * s, 0.815, 0.0), (0.270 * s, 0.675, 0.03), (0.312 * s, 0.525, -0.028), (0.02 * s, -1, -0.18), (-1.0 * s, 0.0, 0.0), size=1.22, cufflen=0.085, tris=1950)
+        arm(h, f"arm{i}", *(tuple(np.array(q) * (s, 1, 1)) for q in ARM), (0.02 * s, -1, -0.18), (-1.0 * s, 0.0, 0.0), size=1.22, cufflen=0.085, tris=1950)
         a = h.parts[n]
-        S, d = np.array((0.155 * s, 0.815, 0.0)), unit(np.array((0.5 * s, -0.8, 0.0)))
+        m, d = np.array((s, 1, 1)), unit(np.array((0.5 * s, -0.8, 0.0)))
 
-        def weights(p, i=i, S=S, d=d):
-            t = smooth(-0.015, 0.08, (p - S) @ d)
-            return {f"Arm{i}": t, "Hips": 1 - t}
+        def weights(p, i=i, m=m, d=d):
+            return arm_weights(p, i, smooth(-0.015, 0.08, (p - ARM[0] * m) @ d), *(q * m for q in ARM), 0.045)
         a.group, a.weights = f"Arm{i}__arm", weights
         print(f"  hand {i} grips at {np.round(a.grip, 3)}")
 

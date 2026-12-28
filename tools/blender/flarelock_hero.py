@@ -17,18 +17,19 @@ sys.path.insert(0, HERE)
 from cindrel_hero import lids, shape_of  # noqa: E402
 from cindrel_takes import arm, coat, soot, stroke, tail, union  # noqa: E402
 from flarelock_takes import CANNONEER, chest_flame, face, hind_shape, look, singe, vent  # noqa: E402
-from hero_kit import Hero, Part, col, leg_joints, leg_weights, lock, ramp, smooth, unit  # noqa: E402
+from hero_kit import Hero, Part, arm_weights, fore_joints, col, leg_joints, leg_weights, lock, ramp, smooth, unit  # noqa: E402
 from kit import Sculpt, blob, limb  # noqa: E402
 
 HEAD_AT, SIZE = (0.0, 1.50, -0.12), 0.86
 TAIL = [(0, 0.78, 0.13, 0.075), (0, 0.65, 0.32, 0.135), (0, 0.61, 0.54, 0.200), (0, 0.72, 0.71, 0.205), (0, 0.90, 0.77, 0.130), (0, 1.06, 0.75, 0.034), (0, 1.17, 0.69, 0.024)]
 LEG = ((0.125, 0.76, 0.0), (0.200, 0.47, -0.070), (0.215, 0.25, 0.055), (0.220, 0.125, 0.025))     # hip, knee, hock, ankle
+ARM = ((0.285, 1.245, 0.0), (0.415, 1.030, 0.045), (0.440, 0.805, -0.035))     # shoulder, elbow, wrist
 JOINTS = [
     ("Hips", "", (0, 0.80, 0)),
     ("Head", "Hips", (0, 1.35, -0.06)),
     ("Ear0", "Head", (0.165, 1.64, -0.10)), ("Ear1", "Head", (-0.165, 1.64, -0.10)),
     ("Arm0", "Hips", (0.33, 1.24, 0.0)), ("Arm1", "Hips", (-0.33, 1.24, 0.0)),
-    ("Leg0", "", (0.14, 0.76, 0.0)), ("Leg1", "", (-0.14, 0.76, 0.0)), *leg_joints(LEG[1], LEG[2]),
+    ("Leg0", "", (0.14, 0.76, 0.0)), ("Leg1", "", (-0.14, 0.76, 0.0)), *leg_joints(LEG[1], LEG[2]), *fore_joints(ARM[1]),
     ("Tail0", "Hips", (0, 0.78, 0.14)), ("Tail1", "Tail0", (0, 0.63, 0.45)),
     ("Tail2", "Tail1", (0, 0.72, 0.71)), ("Tail3", "Tail2", (0, 0.98, 0.77)),
 ]
@@ -132,14 +133,13 @@ def flarelock():
             fires.append(fire)
     for i, s in enumerate((1.0, -1.0)):
         n = len(h.parts)
-        S = np.array((0.285 * s, 1.245, 0.0))
-        arm(h, f"arm{i}", S, (0.415 * s, 1.030, 0.045), (0.440 * s, 0.805, -0.035), (0.02 * s, -1, -0.18), (-1.0 * s, 0.0, 0.0),
+        m = np.array((s, 1, 1))
+        arm(h, f"arm{i}", *(q * m for q in ARM), (0.02 * s, -1, -0.18), (-1.0 * s, 0.0, 0.0),
             r=(0.092, 0.074, 0.066), size=1.66, cuff=0.112, cufflen=0.15, tris=1900)
         a, d = h.parts[n], unit(np.array((0.5 * s, -0.8, 0.0)))
 
-        def weights(p, i=i, S=S, d=d):
-            t = smooth(-0.02, 0.12, (p - S) @ d)
-            return {f"Arm{i}": t, "Hips": 1 - t}
+        def weights(p, i=i, m=m, d=d):
+            return arm_weights(p, i, smooth(-0.02, 0.12, (p - ARM[0] * m) @ d), *(q * m for q in ARM), 0.075)
         a.group, a.weights = f"Arm{i}__arm", weights
         print(f"  hand {i} grips at {np.round(a.grip, 3)}, {np.round(a.grip - JOINTS[4 + i][2], 3)} from its joint")
 

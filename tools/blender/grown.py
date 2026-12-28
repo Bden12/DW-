@@ -13,7 +13,7 @@ sys.path.insert(0, HERE)
 from cindrel_hero import lids  # noqa: E402
 from cindrel_takes import EMBER, HOT, arm, frame, mix, soot, tail  # noqa: E402
 from flarelock_takes import face, look  # noqa: E402
-from hero_kit import Part, col, lock, ramp, smooth, streaks, tube, unit  # noqa: E402
+from hero_kit import arm_weights, Part, col, lock, ramp, smooth, streaks, tube, unit  # noqa: E402
 from kit import Sculpt, Shape, blob, limb, tip  # noqa: E402
 
 
@@ -98,8 +98,8 @@ def core_on(h, c, r):
     k.group, k.weights = "Hips__core", only("Hips")
 
 
-def arms_on(h, joints, S, E, W, soft, **kw):
-    """Both arms hanging, palms in. soft: how far down the arm the shoulder bends. Prints where the fist grips from its joint."""
+def arms_on(h, joints, S, E, W, soft, elbow, **kw):
+    """Both arms hanging, palms in. soft: how far down the arm the shoulder bends; elbow: how far either side of it the elbow does. Prints where the fist grips from its joint."""
     at = {b: np.array(q) for b, _, q in joints}
     out = []
     for i, s in enumerate((1.0, -1.0)):
@@ -108,9 +108,8 @@ def arms_on(h, joints, S, E, W, soft, **kw):
         arm(h, f"arm{i}", S * m, E * m, W * m, (0.02 * s, -1, -0.18), (-1.0 * s, 0.0, 0.0), **kw)
         a, d = h.parts[n], unit((np.array(E) - S) * m)
 
-        def weights(p, i=i, S=S * m, d=d):
-            t = smooth(-0.02, soft, (p - S) @ d)
-            return {f"Arm{i}": t, "Hips": 1 - t}
+        def weights(p, i=i, S=S * m, d=d, m=m):
+            return arm_weights(p, i, smooth(-0.02, soft, (p - S) @ d), S, E * m, W * m, elbow)
         a.group, a.weights = f"Arm{i}__arm", weights
         print(f"  hand {i} grips {np.round(a.grip - at[f'Arm{i}'], 3)} from its joint")
         out.append(a)
@@ -181,7 +180,7 @@ def fist_claws(h, a, i, size, length=0.045, r=0.012):
     for j in (-1, 0, 1):
         q = pal + side * j * 0.041 * size + d * 0.040 * size - up * 0.030 * size
         rows.append((q, q + unit(d - up * 0.5) * length * size, r * size))
-    claws_on(h, f"claws{i}", f"Arm{i}__arm", f"Arm{i}", rows)
+    claws_on(h, f"claws{i}", f"Arm{i}__arm", f"Fore{i}", rows)
 
 
 def blaze(h, name, bone, rows, tris):

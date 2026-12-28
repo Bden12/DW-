@@ -284,7 +284,12 @@ on these rules; real clips should follow them too.
     its shoulders against its legs. The face stays forward and the tail swings with the stride.
   - A held weapon is levelled at the wrist and points up a little (`CARRY`), and its arm swings less
     (`WEAPON_ARM`). Talons have no wrist, so those arms sweep back.
-  - Look at it at full rate, not on a strip: `tools/run_view.gd` (side, front and game camera; its header says how).
+- **And they have elbows (step 556).** `ElbowIk`, `CreatureModel.elbows`: a forearm joint (`Fore0/1`) where the `*_hero.py` drew it (`ARM`).
+  - The keyed poses still say where the whole arm points. A bend keeps the hand on that line and only draws it in, and the wrist
+    keeps the weapon at its keyed angle, so every swing keeps its path.
+  - A blow bends the elbow as it is cocked and has it straight on the contact frame (`_elbow`, from the action's own keys and
+    `CONTACT`). At a run the arms pump bent. A move can say its own bend with the channels `elbow` and `off_elbow`.
+  - Look at gaits and swings at full rate, not on a strip: `tools/run_view.gd` (`PLAY=1` for attacks; side, front and game camera; its header says how).
 - **Weight and balance.** Hips sway and roll over the planted foot and twist with the leg, and
   arms counter-swing. Bodies lean into speed, acceleration and turns (banking), and overshoot and
   settle when they start or stop.
@@ -410,7 +415,8 @@ the side, when they hit; blades stood half upright; axes struck with the flat; s
 ### Two-handed weapons (step 256)
 The Greatblade, Spear, Warhammer, Rifle, Scattergun, Launcher, Lobber and Burner are held in both
 hands (`ModelLibrary.TWO_HAND_GRIP`: a segment on the weapon for the off hand, and a swing budget).
-The arms have no elbow, so after the keyed pose `CreatureModel._two_hand_grip` turns the off arm at
+The player forms' off arm bends at the elbow until its hand is on the grip (`_grip_with_elbow`, step 556). For arms without one,
+after the keyed pose `CreatureModel._two_hand_grip` turns the off arm at
 the shoulder until its hand lands on the point of the segment it can reach. Where nothing is in
 reach (a short-armed form such as Cindrel, whose hands barely meet), the weapon arm turns in as
 well: freely standing, moving, aiming, firing and in held wind-ups, and in a swing at most the
