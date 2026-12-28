@@ -30,7 +30,7 @@
 
 | What | Where |
 |---|---|
-| **Revision 1** (fights you can parry, livelier fields, combos with impact, tree nodes you earn): approved 28 Dec 2026, twelve sessions, steps 562-573 | [PLAN-revision-1.md](PLAN-revision-1.md) |
+| **Revision 1** (fights you can parry, livelier fields, combos with impact, tree nodes you earn, a siege heart you move round): approved 28 Dec 2026, thirteen sessions, steps 562-574 | [PLAN-revision-1.md](PLAN-revision-1.md) |
 | **Apex** (the next evolution, won in a trial that ends in an uber boss): in the plan, design comes after the Ordeals | PLAN-revision-1.md, Batch 5 |
 | The opening: the game now takes notes (488); waits for the owner to watch three new players | PLAN-first-ten T8, section 12 |
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
