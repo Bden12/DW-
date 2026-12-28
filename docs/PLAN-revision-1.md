@@ -1,0 +1,192 @@
+# Revision 1: fights, fields, combos (owner's playtests, 28 Dec 2026)
+
+**Status: running.** Approved by the owner on 28 Dec 2026. Written against `origin/main` at `85201577` (step 560). Causes below were
+read from the code and worked out from its numbers, not reproduced in play, unless a line says "measured".
+
+What the owner and other playtesters said:
+1. **Fights:** attacks land together, so parrying feels bad and holding block works better. Keep the token system; improve the AI round it.
+2. **Fields:** some stretches are just running. Fix them with events and jumping, not only more enemies.
+3. **Status combos:** great to use, but their effects and sounds don't pay off. Each needs its own moment, Shatter first.
+
+Step 561 teaches players that the combos exist (cards, tips, a goal). Nothing here repeats it.
+
+## What was found
+**Fights**
+- **Chained parries are impossible.** Blows are spaced `GroupTactics.BEAT` = 0.3 s apart. A parry window lasts `Tuning.PARRY_WINDOW` = 0.28 s and
+  the next can't open until `PARRY_COOLDOWN` = 0.6 s after the last one opened, even after a success (`PlayerController.guard_up`).
+- **Only basic melee blows keep the beat:** `book_beat` is called from `Enemy._begin_windup` alone. Specials, shots and guard breaks ignore it.
+- **One special token can bring three circles:** `_pounce` calls up to two `_relay_mates` for free; `_dive` and `_combo_into_gap` call partners. All aim at where the player stands.
+- **Enemies without a token have no job:** they circle or stand still (`_circle`, `_pattern_brute`).
+- **Tokens are the same on every mode** (3 melee, 2 ranged, 2 special, plus one for Press and for an opening). Later modes scale by crowd size (`Encounter.BUDGET`).
+
+**Fields** (measured roughly from the text maps, siege ground included; F1 replaces this with a proper tool)
+
+| Field | Longest quiet stretches on the main path | Open ground 25 m or more from any marker |
+|---|---|---|
+| Saltmere | 70, 55, 50 m | 31% |
+| Gloamfen | 40, 35, 30 m | 44% |
+| Aetherworks | 70, 30, 30 m | 28% |
+| Skyreach | not measured (the path needs tools) | 23% |
+
+At 6 m/s, 70 m is about 12 s. Saltmere has no jump course.
+
+**Combos:** `Reactions.run` plays `ReactionFx` shapes and two sounds. It has no hit pause, camera kick or light of its own, leaves no mark, and a kill looks like any other kill.
+
+## What other games teach
+| Source | What we take from it |
+|---|---|
+| [Kingdoms of Amalur, Game AI Pro ch. 28](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter28_Beyond_the_Kung-Fu_Circle_A_Flexible_System_for_Managing_NPC_Attacks.pdf) (read in full) | Enemies without permission leave the inner circle at once and stand in front of an empty slot: flanking for free. Shared cooldowns stop too many area attacks at once, even on the hardest mode |
+| [Ghost of Tsushima, developer post](https://blog.playstation.com/?p=344024) (read in full) | Early combat became waiting for a parry. A parry must feed an attack, not replace it |
+| Darksiders 3, [PC Gamer](https://www.pcgamer.com/uk/darksiders-3-review) and [GameSpot](https://gamespot.com/videos/darksiders-3-review/2300-6447434/) (search summaries only) | Good one on one; in groups the camera loses you. An enemy you can't see shouldn't swing first |
+| [Breath of the Wild, translated talk notes](https://gist.github.com/idbrii/e39fe96279aa1670319bfa521d907399) (read in full) | Things of different pull, partly hidden, make players leave the path by choice |
+| [Digimon World 4, user reviews](https://www.metacritic.com/game/digimon-world-4/) (search summary only) | Corridors and the same hordes: more enemies alone is not the answer |
+
+God of War's combat talk could not be opened, so nothing here is credited to it. The 40 m goal for quiet stretches is our own number, not a sourced one.
+
+## The owner's decisions
+1. **Tokens stay as they are.** The gap between attacks scales by mode: 0.85, 0.80, 0.75, 0.70 s (Normal to Nightmare). Never under 0.70.
+2. **Holding block keeps its 70%.** Parrying gets better instead.
+3. **Enemy fences are a nuisance, not a trap:** a small hit and a slow for crossing; jump, break or walk round them. One at a time, two on Very Hard and up. None in boss fights or sieges.
+4. **Jumping content is optional**, off the main track, and never blocks the way to a dungeon.
+5. **The new field moments (waysides) add no enemies.**
+6. **Shatter first;** the owner looks at it before V2 starts.
+7. **One more enemy in every regular fight, on every mode** (added by the owner after approving; widened the same day from field packs to
+   dungeon rooms and sieges: "apply it across the board and then dial it back later if necessary"). Spaced attacks make each exchange easier
+   to read, so the crowd can grow. It comes in Z, after C3 gives waiting enemies something to do. Default: boss and mini-boss fights get no
+   extra bodies (GDD 18, no padding adds). One number per place, so any of them can be dialled back alone.
+
+## How to run this
+At most four sessions at once (Vulkan renders use a lot of memory). Each works in its own worktree from the latest `main`.
+
+| Batch | Id | Session | Step | Owns these files | Waits for | Status |
+|---|---|---|---|---|---|---|
+| 1 | C1 | Attack timing | 562 | `enemy.gd`, `group_tactics.gd`, `enemy_profiles.gd` | - | open |
+| 1 | C2 | Parry payoff | 563 | `player_controller.gd`, `compendium_text.gd` | - | open |
+| 1 | F1 | Waysides: the system, two kinds | 564 | `field_area.gd`, new `wayside.gd` | - | open |
+| 1 | V1 | Combo impact, Shatter | 565 | `reaction_fx.gd`, `reactions.gd`, `fx_kit.gd`, `foley.py` | - | open |
+| 2 | C3 | Jobs for waiting enemies | 566 | the enemy files, new `zone_fence.gd` | C1 | open |
+| 2 | F2 | Saltmere's first jump course | 567 | `saltmere_flats.gd`, new `saltmere_courses.gd` | step 561, F1 | open |
+| 2 | F3 | Three more waysides, chains | 568 | `wayside.gd`, `field_area.gd` | F1 | open |
+| 2 | V2 | The other combos | 569 | as V1, plus `status_fx.gd` | V1 and the owner's verdict | open |
+| 3 | Z | One more enemy, balance, speed, notes, build | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | open |
+
+`tuning.gd` is shared: add your own block with a heading, edit nobody else's lines, merge `main` before shipping.
+
+## Batch 1
+
+### C1 Attack timing
+```
+Use lean-session and session-sync. Your step number is 562; don't take another. Skill: enemy-kind. Plan: docs/PLAN-revision-1.md, item C1 (read "What was found" and "The owner's decisions" too). GDD 17 H is the design this changes.
+Playtest note: enemies "all sequence together and end up making the parry system feel bad ... you'll have four AoEs hit you at the same time ... it feels better just to hold down the block button".
+Cause: GroupTactics.BEAT is 0.3 s but a parry can't be repeated within Tuning.PARRY_COOLDOWN 0.6 s; only Enemy._begin_windup books a beat; relays, cross dives and gap pounces add circles for free, all aimed at where the player stands.
+You own scripts/enemies/enemy.gd, group_tactics.gd and enemy_profiles.gd. Stay out of player_controller.gd (session C2 has it).
+1) First build tools/parry_audit.gd (headless; model it on tools/balance_run.gd): crowd fights from real recipes of all four regions on all four modes with fixed seeds. Log the moment each regular enemy's attack lands on or at the player, and the live red circles covering the player. Report: share of neighbouring contacts between 0.12 s and the mode's gap apart, the most circles over the player at once, contacts per second, raw damage aimed per second. Save the BEFORE numbers in GDD 17 before you change anything: session Z balances against them.
+2) Then turn the beat into a contact schedule every regular enemy attack books: blows, every string's first blow, specials (contact = tell plus travel), relays, dives, combo pounces, shots, guard breaks. A moving pattern (a Mirebulb trail) books the whole time it runs. The rule: two enemies' contacts on one player are within 0.12 s of each other (one parry answers both, for designed pairs such as the X-dive) or at least the mode's gap apart: a Tuning array per Enums.Mode, [0.85, 0.80, 0.75, 0.70]. Relay pounces keep that gap too.
+3) Never shorten a tell. An attack that would need more than BEAT_MAX_HOLD of extra hold doesn't start: the enemy gives back its token and tries again shortly, so nobody waits holding one.
+4) Mates in a relay, dive or combo count toward SPECIAL_TOKENS. No new circle centred within 3 m of another enemy's live circle on that player, outside designed combos: aim to cut off the path, or wait.
+5) When tokens are short, an enemy on screen gets one before an enemy off screen; nobody starves for more than a few seconds.
+Token counts, crowd sizes and damage stay. Bosses, mini-bosses and siege walkers hitting wards keep their own timing.
+Done: the audit after shows 0% of contacts in the bad gap and never more circles than the special budget, on all modes; report contacts and damage per second before and after, and don't retune (Z does). A unit test that three attackers in a row can each be parried with fresh presses. Tests that pin this: test_step22, test_step42, test_step45, test_step69; change them to the new rule with the reason in the test. Update GDD 17 H and the enemy-kind skill (how a new special books its contact). Check: unit tests plus the run python3 tools/sh/scope.py names. Finish with verify-and-ship; hand off if you stop.
+```
+
+### C2 Parry payoff
+```
+Use lean-session and session-sync. Your step number is 563; don't take another. Skills: ui-feature (popups, tip), sfx (pitch only; no new recordings needed). Plan: docs/PLAN-revision-1.md, item C2 (read "What was found" and "The owner's decisions" too). GDD 03 "Guard and parry".
+Owner's note: parrying should "feel like some kind of a rewarding experience"; today "it feels better just to hold down the block button".
+You own scripts/player/player_controller.gd ("Guard and parry", line ~3207) and the guard block of tuning.gd. Session C1 is changing how enemies time attacks at the same moment: stay out of scripts/enemies/.
+1) A successful parry readies the next at once (guard_up checks _window_age against PARRY_COOLDOWN; _parry doesn't reset it). A window that catches nothing still costs the full cooldown, so mashing stays bad. Each parry still needs a fresh press.
+2) A chain: parries within 3 s of each other count up ("Parry x2"), pitch and shield flash rising. The third is a counterburst: nearby regular enemies stagger briefly and are left Exposed, then the chain starts again. Bosses and mini-bosses take the existing small counter and their break gauge, never the stagger. No damage nuke: it opens the crowd for the player's own attack. The chain ends when a hit gets through. Put the numbers in Tuning; use BuildEvents.PARRY so every perk, relic and tree node still fires once per parry; don't touch guard's 70%.
+3) Red circles can already be parried (receive() checks the parry first), but nothing says so. AttackTelegraph already flashes its rim for the last FLASH_TIME 0.25 s: make that read as "now" for a circle that covers the player, with a shape or sound cue as well as colour, within "red means danger". Hazards (result.hazard) can't be parried and must not show it.
+4) Tell players: one first-time tip through the existing later-cards system (scripts/opening/later_cards.gd; step 561 edits that file too, so add your own entry and merge main before shipping) and the Compendium's guard page (compendium_text.gd).
+Done: unit tests for the ready-again parry, the mash penalty, the chain, bosses and perks firing once; a render of the cue and of the third parry from the game camera. Check: unit tests plus the run python3 tools/sh/scope.py names. Update GDD 03. Finish with verify-and-ship; hand off if you stop.
+```
+
+### F1 Waysides: the system and the first two kinds
+```
+Use lean-session and session-sync. Your step number is 564; don't take another. Skills: field-area, jump-course. Plan: docs/PLAN-revision-1.md, item F1 (read "What was found" and "The owner's decisions" too). GDD 09 "Field events".
+Owner's note: "density may be a little bit low, so you may run through areas and find that you're kind of just running through. I don't think we need to fix that with just more enemies ... more events that could happen in wide open spaces ... we know the spawn points on each map, so we could have some of these in between zones ... more jumping areas".
+You own scripts/world/field_area.gd. Stay out of saltmere_flats.gd (step 561 has it).
+1) tools/quiet_audit.gd: for each field, walk the main route (route(), so Skyreach works too) and print every stretch with nothing to do (pack, event, chest, bloom, trip zone, course, NPC, puzzle, wayside), leaving siege ground out, plus the share of open ground 25 m or more from anything. Save the before numbers in GDD 09.
+2) Waysides: small moments of 10-25 s that are not field events (no "!" on the map, no long message, they never take one of the 7 event spots). New scripts/world/wayside.gd: a kit with the same contract as FieldEventKit (set up, start, tick, done, pay), placed by code in the emptiest open ground, seeded per trip, 3 to 5 a trip, never the same kind twice in a row and remembered like EventStage.remember. Quiet stretches of the main route come first, a few metres off the track. Spots stay clear of pack and event cells, siege lanes and wards, hazards, course pools, NPCs, gates and the portal home (FieldArea.settle, open_at, on_track; expose a keep-out list courses can add to). Build them before the grass, so nothing grows through them. forced_waysides for tests and tools, as forced_events.
+3) Two kinds, no enemies in either:
+   - launch line: 2-4 launch pads (JumpPlatform launch, landings checked with the kit's rules and the ground under every arc) throw you across a meadow through a trail of shards.
+   - gust lane: a visible wind that carries you faster along a line of lights, bending with the ground, each light a small pay.
+   Each is dressed for its region, can be read from a distance, pays small (measure against a field event's pay: item-economy) and can be ignored for free.
+Goal: no quiet stretch over 40 m on a main route in any field, siege ground aside. If waysides alone can't reach it, say where and by how much instead of crowding them.
+Done: the audit before and after; field_audit.gd clean for all four fields; unit tests (placement on 50 seeds per field, keep-outs, pay once, the bot is never thrown off its route); a render of each kind in two regions from the game camera; bench.sh counts. Check: unit tests plus the run python3 tools/sh/scope.py names. Update GDD 09 and the field-area skill. Finish with verify-and-ship; hand off if you stop.
+```
+
+### V1 Combo impact, with Shatter as the pilot
+```
+Use lean-session and session-sync. Your step number is 565; don't take another. Skills: sfx-rework (CC0 sources, foley.py), sfx. Plan: docs/PLAN-revision-1.md, item V1 (read "What was found" and "The owner's decisions" too), and docs/PLAN-vfx.md sections 2 and "Built (step 179)".
+Owner's note: "burn and chill creating shatters is awesome. But the special effect for it visually isn't amazing. The sound effect isn't great ... it doesn't give you that satisfying situation. I want a cool shatter effect that really is impactful, and I want this for each of these combination effects."
+You own scripts/visuals/reaction_fx.gd, fx_kit.gd, scripts/combat/reactions.gd (Reactions.run only; step 561 edited other parts), tools/audio/foley.py and the react_* sound files. Stay out of player_controller.gd (C2) and enemy.gd (C1): if a kill needs a hook there, use a signal or a meta the effect reads.
+1) New scripts/visuals/impact_feel.gd, a shared layer every combo will use: a short hit pause (through the same time_scale route as PlayerController._hitstop, HITSTOP_SCALE applied, overlapping pauses never leaving time slow), a camera kick through the camera_rig group (it already obeys the shake setting), one soft light flash (no full-screen white, no strobing), and a ground mark that stays about 2 s and fades. Rate-limited: in a crowd only the first combo in half a second gets the pause and kick.
+2) Shatter, rebuilt: ice locks round the enemy for a beat; bright cracks race across it; it bursts into real chunks that fly, bounce, skid and melt; spikes run out along the ground to each enemy it hits; a frost sheet stays behind. An enemy killed by it breaks apart instead of falling. The burst lands on the damage, so the wind-up must be very short and gameplay timing, damage and radii don't change. A boss is cracked, not frozen.
+3) Sound: react_shatter and react_burst_shatter as one event: ice tightening, a tiny silence, a heavy crack with a low thump, then falling glass that outlasts the picture. CC0 only, listed in docs/audio/README.md, raw files never in the repo. The owner lets sounds ship without review; still make the old-against-new listening page.
+Rules: enemy tells under it stay readable, colour is never the only signal, red stays for danger, no glow except what the look rules allow.
+Done: tools/fx_gallery.gd strips old against new (normal, kill, three splashed, a boss), saved in docs/art/fx/; triangle and draw counts; unit tests for the rate limit, time_scale always back to 1, the shake setting and unchanged damage. Check: unit tests plus the run python3 tools/sh/scope.py names. Merge when green, then END by showing the owner the strip and the sound page and asking for a verdict: V2 waits for it. Update PLAN-vfx.md. Finish with verify-and-ship; hand off if you stop.
+```
+
+## Batch 2
+
+### C3 Jobs for waiting enemies
+```
+Use lean-session and session-sync. Your step number is 566; don't take another. Skill: enemy-kind. Plan: docs/PLAN-revision-1.md, item C3 (read "What was found", "What other games teach" and "The owner's decisions" too). Needs step 562 (C1) on main: check first, and read its contact schedule in group_tactics.gd.
+Owner's note: "if they aren't an active attacker, they don't place a third AoE in the same spot as you. Maybe they try to push you to a certain point, or to a different position, by putting down some kind of fence that you would have to navigate."
+You own the files in scripts/enemies/.
+1) An enemy that wants a token and has none leaves the inner circle and takes a job by its pack_roles, handed out in one place (extend GroupTactics.assign/intent, which already moves people for pack plays; don't build a second director):
+   - block: stand in the player's open escape arc, in front of an empty side, so a crowd spreads round instead of stacking;
+   - herd: shooters land a shot beside the player, never within 3 m of them or of a live circle, on the side away from the enemy whose turn it is;
+   - fence: a zoner raises a short barrier 3-4 m from the player.
+   Commanders, bosses, siege walkers and running pack plays keep what they have.
+2) scripts/enemies/zone_fence.gd: a telegraphed line (1 s warning), about 5 m long, standing about 4 s. Crossing it costs a small hit and a short slow, never Bind. It can be jumped, broken with a few blows, or walked round. Its own token: one per player, two on Very Hard and up. Region looks: brambles (Saltmere), roots (Gloamfen), a laser fence (Aetherworks; scripts/world/lane_fence.gd has the look), a line of stars (Skyreach). Colours follow the art README: red means danger.
+3) There is always a way out: at any moment at least one gap of 90 degrees round the player with no fence, blocker or live circle in it. Never on a course, a bridge, a doorway or another fence.
+Done: unit tests for each job, the way out (many seeds), the fence budget and "none in boss fights or sieges"; tools/parry_audit.gd still meets C1's rule on all modes; renders of a crowd with a fence from the game camera in two regions; bench.sh crowd counts. Check: unit tests plus the run python3 tools/sh/scope.py names. Update GDD 17 H, GDD 08 and the enemy-kind skill. Finish with verify-and-ship; hand off if you stop.
+```
+
+### F2 Saltmere's first jump course
+```
+Use lean-session and session-sync. Your step number is 567; don't take another. Skills: jump-course, field-area. Plan: docs/PLAN-revision-1.md, item F2 (read "The owner's decisions" too). Needs steps 561 and 564 (F1) on main: check first.
+Saltmere is the first field and has no jump course, though Gloamfen needs jumping. Build one optional course, a broken aqueduct of the drowned kingdom, in new scripts/world/saltmere_courses.gd (model: gloamfen_courses.gd), in the largest empty meadow: roughly columns 33-41, rows 14-23 of SaltmereFlats.MAP (tools/quiet_audit.gd has exact numbers). Its chest can be seen from the track before you start. One idea in four beats on a path that turns and climbs, easy enough for a new player: static, sinking and one log at most, short falls that cost little, a way back after the chest.
+It never blocks the route to the Spire, a pack, an event or a siege lane, and it adds itself to the waysides' keep-out list.
+Done: validate() and shape_issues() both empty (unit test); the bot crosses it; field_audit.gd clean; the route test from C to E still passes; a render from the track and one on the course. Check: unit tests plus the run python3 tools/sh/scope.py names. Update GDD 09. Finish with verify-and-ship; hand off if you stop.
+```
+
+### F3 Three more waysides, and chains
+```
+Use lean-session and session-sync. Your step number is 568; don't take another. Skills: field-area, jump-course. Plan: docs/PLAN-revision-1.md, item F3 (read "The owner's decisions" too). Needs step 564 (F1) on main: check first and read scripts/world/wayside.gd.
+Add three wayside kinds, none with enemies:
+- hop trail: pads rise one after another toward a small chest, each sinking behind you (JumpPlatform with skin, raised = false, rise(), sink());
+- stampede: a herd of harmless critters crosses the field; run with them and touch the golden one before they are gone (cheap: one MultiMesh, as AmbientLife);
+- leaning ruin: a broken tower you climb as it crumbles, the prize on top; a fall costs little.
+Then chains: finishing a field event sometimes (about one in three) starts a wayside, with a light that runs from the event toward unexplored ground (FieldArea and Minimap; never reveal the map early).
+Done: tools/quiet_audit.gd still meets the 40 m goal; tools/field_audit.gd clean for all fields; unit tests for each kind and the chain; a render of each; bench.sh counts for the stampede. Check: unit tests plus the run python3 tools/sh/scope.py names. Update GDD 09. Finish with verify-and-ship; hand off if you stop.
+```
+
+### V2 The other combos
+```
+Use lean-session and session-sync. Your step number is 569; don't take another. Skills: sfx-rework, sfx. Plan: docs/PLAN-revision-1.md, item V2 (read item V1 and "The owner's decisions" too). Needs step 565 (V1) on main AND the owner's verdict on Shatter; the starting session puts that verdict above this prompt. If it isn't there, ask before building.
+On V1's shared layer (scripts/visuals/impact_feel.gd), give each other combo its own moment in picture and sound, as strong as Shatter and unlike it in shape, rhythm and pitch:
+- Conduct: a strike from above, then arcs crawling along the ground from enemy to enemy;
+- Blight Flare: the body swells, a rolling green fireball, embers that drift and die;
+- Sunder: a cleave that splits the ground while armour plates fly off and land;
+- Arc Bleed: slashes that leap between enemies in a rhythm you can hear (rose, not red);
+- Overload: everything pulls inward, then blasts out with bouncing sparks; robots lose plates.
+Each needs a kill version. The two ground reactions in GroupTactics (flashfire, steam) get the same treatment; their red warning circle and timing don't change.
+Also a quiet "primed" pulse on an enemy whose status the player's current weapon or ready spell can combo with (Reactions.pending has the pairs; scripts/visuals/status_fx.gd draws on the body): a shape, not only a colour, and at most three enemies at once.
+No change to damage, radii or timing. Tells stay readable. Same sound rules as V1.
+Done: gallery strips old against new for all of them, the listening page, counts, unit tests as V1. Check: unit tests plus the run python3 tools/sh/scope.py names. Update PLAN-vfx.md and docs/audio/README.md. Finish with verify-and-ship; hand off if you stop.
+```
+
+## Batch 3
+
+### Z One more enemy, balance, speed, patch notes and a build
+```
+Use lean-session and session-sync. Your step number is 570; don't take another. Skills: balance-pass, benchmark, playtest-round (section 3), docs-sync, setup (Windows build). Plan: docs/PLAN-revision-1.md, item Z (read "The owner's decisions" too). Needs every other item in the plan's table on main: check first.
+1) Owner's request: spaced attacks make each exchange a little easier, so every regular fight gets one more enemy, on every mode, "across the board and then dial it back later if necessary". One Tuning table, EXTRA_BODIES, with a number per place (field pack, field event or ambush, dungeon wave, siege wave, Fault, Long Wager), all 1, so each can be turned down alone. The places: Encounter.pack and Encounter.waves (scripts/enemies/encounter.gd), DungeonBase._ambush and _trigger through _hard_mix (scripts/world/dungeon_base.gd), GateSiege.wave_entries (scripts/world/gate_siege.gd). Several dungeon triggers are built from Encounter.waves and then pass through _hard_mix: make sure a wave never gets the extra twice (unit test). Pick the body from the recipe's extras, or the wave's most common regular kind, so the fight keeps its idea; never a commander, Elite, mimic or underling. Boss and mini-boss waves get none (GDD 18). Raise what caps it (BUDGET is 11 on Normal, the SIZES bands). Timed rooms (the Trial of the Tide, 50 s, and the others) get time to match. Tests that pin counts: test_threat_points, test_step41, test_step45, test_step397, test_gloamfen, test_aetherworks_field, test_skyreach_field, plus the siege and dungeon tests.
+2) Measure: tools/parry_audit.gd against step 562's saved BEFORE numbers, tools/balance_run.gd on a field with its siege and a dungeon, all modes. Say what the extra enemy does to shards, gold and XP a run too (more kills, more pay). If a skilled player now takes clearly less than before, raise regular damage or shorten cooldowns. Never shorten the gap between attacks or a tell. One small tuning diff with the numbers beside it in GDD 09.
+3) Speed: bench.sh crowd, flock and a field with waysides, before and after. The crowd scenario was already near its budget; if the extra enemy goes over, say by how much and find the cheapest saving.
+4) Patch notes for players in PATCH-NOTES-revision-1.md from what merged, with real numbers. Then docs-sync (README, ROADMAP, this plan's Status column) and a Windows build with tools/sh/export.sh. Give the owner the build and a short list of what to feel for: chaining parries, fences, waysides, each combo.
+Check: unit tests plus the run python3 tools/sh/scope.py names. Finish with verify-and-ship; hand off if you stop.
+```
