@@ -34,6 +34,8 @@ file is in it and loads. Raise `config/version` in `project.godot` (`0.<step>`) 
 - The build shares its save folder with the editor: a new game there replaces the same save. The folder is fixed in `project.godot`
   (`custom_user_dir_name`, `%APPDATA%\Godot\app_userdata\EvoShard`): never change it, players' saves live there. To try the real launch
   without touching the owner's save, set `APPDATA` (Linux: `XDG_DATA_HOME`) to a scratch folder first.
+- Let a test launch reach the title (about 20 s) before it quits: closing it while the scripts still load prints false
+  "Could not preload" / "Failed to compile" errors (step 555). `--write-movie x.avi --quit-after 2400` shows the first minute.
 
 ## Known traps
 - To import new assets (.glb), run `tools/sh/import.sh` (`--headless --import`, available since Godot 4.4). Import also writes a `.uid` file next to every script: commit them.
