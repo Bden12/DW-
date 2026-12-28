@@ -1,0 +1,309 @@
+extends SceneTree
+## The Gloam Matriarch measured (step 577): her frame times, or how long she leaves you with nothing to answer.
+##   frames  - goes through her whole fight move by move, twice (`#2` = the second time in one run), and prints the worst frames of each and
+##             what was built in them (render pipelines compiled, nodes added). Needs a window and the real GPU:
+##               FRESH=1 tools/sh/render.sh matriarch_lab frames        (frames capped at 60 a second: look for spikes, not the average)
+##   pace    - lets her fight on by herself, each phase on Normal and Hard, against a player who can't die and keeps walking round her, and
+##             prints the seconds between her threats (a red mark, a wave, a snare or her wake appearing) and the dead air: no threat and no opening. No window needed:
+##               $GODOT --headless --fixed-fps 60 --path . --script res://tools/matriarch_lab.gd -- pace [secs=120]
+## Starts as screenshot_matriarch does: the Hollow's entry fixture in a scratch save, never the player's own.
+
+## [name, phase it needs (0: whatever it is), what starts it, seconds watched]
+const SCRIPT_MOVES := [
+	["idle", 1, "", 3.0], ["leap, flop, wave", 1, "_croak", 6.5], ["tongue, lodged", 1, "_aim_tongue", 4.0], ["bite", 1, "_aim_bite", 3.5],
+	["blob", 1, "_lob_blob", 4.0], ["brood call", 1, "_brood_call", 5.0], ["feast", 1, "_begin_feast", 4.0], ["pillar crushed", 1, "PILLAR", 8.0],
+	["topple", 1, "_topple", 5.5], ["sac burst", 1, "_burst_sac", 2.5],
+	["phase 2: the mere", 2, "PHASE", 3.5], ["spores", 2, "SPORES", 4.0], ["rain", 2, "_rain", 5.0], ["flood", 2, "_begin_flood", 21.0],
+	["hunt, eruption", 2, "_begin_hunt", 10.0], ["phase 3: the tide", 3, "PHASE", 3.5], ["root line", 3, "_root_slam", 4.0],
+	["frenzy of three", 3, "_croak", 13.0]]
+
+var arena: Node
+var mode := "frames"
+var secs := 120.0
+var gm   # GloamMatriarch: untyped, she is freed when she dies
+var frames := 0
+var time := 0.0
+var entered := false
+var last_us := 0
+var rows := []
+var cur := {}
+var step := -1
+var lap := 0
+var step_t := 0.0
+var _pipes := 0
+var _nodes := 0
+# pace
+var runs := []
+var run_i := -1
+var seen := {}
+var marks := []
+var clock := 0.0
+var orbit := 0.0
+var hunting := false
+var open_s := 0.0
+var dead := 0.0
+var dead_run := 0.0
+var dead_max := 0.0
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a in ["frames", "pace"]:
+			mode = a
+		elif a.begins_with("secs="):
+			secs = float(a.substr(5))
+	if mode == "pace":
+		for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+			for p in [1, 2, 3]:
+				runs.append([m, p])
+	else:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 60
+	var scratch := "user://matriarch_lab_%d.json" % OS.get_process_id()
+	SaveService.save(SaveService.load_progress(RegionDef.by_key("gloamfen").entry_fixture()), scratch)
+	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.save_path = scratch
+	root.add_child(arena)
+
+
+func _compiled() -> int:
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))
+
+
+func _process(delta: float) -> bool:
+	var us := Time.get_ticks_usec()
+	var ms := (us - last_us) / 1000.0
+	last_us = us
+	frames += 1
+	time += delta
+	var player: PlayerController = arena.player
+	if player == null:
+		return time > 90.0
+	player.hp = player.max_hp
+	if not entered:
+		if frames < 3:
+			return false
+		arena.travel_to_region(player, RegionDef.by_key("gloamfen").id)
+		arena.enter_dungeon(player)
+		entered = arena.dungeon is BlightrootHollow
+		frames = 0
+		return false
+	var d := arena.dungeon as BlightrootHollow
+	if d == null:
+		return time > 90.0
+	var c: Vector3 = d.layout.room_center("M")
+	if frames == 180:   # the dungeon has loaded and settled: step in, the gates seal, she comes
+		player.global_position = c + Vector3(1.5, 0.1, 8.0)
+		player.snap_visual()
+		_open("entrance")
+	if mode == "frames" and frames > 180:
+		_note(ms)
+	if gm == null and step < 0:
+		for e in get_nodes_in_group(d.matriarch_room.group_name()):
+			if e is GloamMatriarch:
+				gm = e
+				print("lab: she is here at frame %d" % frames)
+				step_t = 0.0
+		return time > 90.0
+	step_t += delta
+	return _pace(delta, player, c) if mode == "pace" else _frames(player, c)
+
+
+# --- Frames ---------------------------------------------------------------------------------------------
+
+func _open(name: String) -> void:
+	if not cur.is_empty():
+		rows.append(cur)
+	cur = {"name": name, "ms": [], "worst": []}
+	_pipes = _compiled()
+	_nodes = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+
+
+func _note(ms: float) -> void:
+	if cur.is_empty():
+		return
+	var pipes := _compiled()
+	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	cur.ms.append(ms)
+	cur.worst.append([ms, pipes - _pipes, nodes - _nodes, cur.ms.size(),
+		GloamMatriarch.Stage.keys()[gm.stage] if is_instance_valid(gm) else "-"])
+	_pipes = pipes
+	_nodes = nodes
+
+
+func _frames(player: PlayerController, c: Vector3) -> bool:
+	if is_instance_valid(gm):
+		gm.max_hp = maxf(gm.max_hp, 1.0)
+		if gm.stage == GloamMatriarch.Stage.IDLE:
+			gm._attack_timer = 99.0
+		gm._spore_t = maxf(gm._spore_t, 50.0) if cur.name != "spores" and not cur.name.begins_with("spores") else gm._spore_t
+	if step < 0:
+		if step_t < 5.0:
+			return false
+		step = 0
+		_begin(player, c)
+		return false
+	if step >= SCRIPT_MOVES.size():
+		if step_t < 6.5:
+			return false
+		_open("-")
+		_report()
+		return true
+	if step_t < float(SCRIPT_MOVES[step][3]):
+		return false
+	step += 1
+	if step >= SCRIPT_MOVES.size():
+		if lap == 0:
+			lap = 1
+			step = 0
+			_back_to_one()
+		else:
+			step_t = 0.0
+			_open("death")
+			gm.hp = 0.0
+			gm._on_died()
+			return false
+	_begin(player, c)
+	return false
+
+
+func _back_to_one() -> void:
+	gm.clear_arena()
+	gm.phase = 1
+	gm.hp = gm.max_hp
+	gm.sac_broken = false
+	gm.sac_hp = gm.sac_max
+	gm._flood_next = false
+	gm._set_mere(1)
+
+
+func _begin(player: PlayerController, c: Vector3) -> void:
+	var m: Array = SCRIPT_MOVES[step]
+	step_t = 0.0
+	gm._chain = false
+	gm._chain_n = 0
+	gm._hunts_left = 0
+	gm._come_back()
+	gm.model.visible = true
+	gm._enter(GloamMatriarch.Stage.IDLE, 0.0)
+	gm.target = player
+	var pillar: bool = m[2] == "PILLAR"
+	gm.global_position = c if pillar else c + Vector3(0, 0, -5)
+	player.global_position = c + (Vector3(1, 0, 1) * (GloamMatriarch.PILLAR_OFFSET + 3.0) if pillar else Vector3(0, 0, 4)) + Vector3(0, 0.1, 0)
+	player.snap_visual()
+	_open(m[0] + ("  #2" if lap == 1 else ""))
+	match m[2]:
+		"":
+			pass
+		"PHASE":
+			gm.hp = gm.max_hp * (0.5 if m[1] == 2 else 0.2)
+		"SPORES":
+			gm._spore_t = 0.05
+		"PILLAR":
+			gm._aim_tongue()
+			create_timer(0.3).timeout.connect(func(): player.global_position = c + Vector3(9, 0.1, -3))
+		_:
+			gm.call(m[2])
+
+
+func _report() -> void:
+	print("lab: worst frames in ms (pipelines compiled in it, nodes added in it, frame number, her stage)")
+	for r in rows:
+		if r.name == "-" or r.ms.is_empty():
+			continue
+		var sorted: Array = r.ms.duplicate()
+		sorted.sort()
+		var w: Array = r.worst.duplicate()
+		w.sort_custom(func(a, b): return a[0] > b[0])
+		var over: int = r.ms.filter(func(v): return v > 33.0).size()
+		var pipes := 0
+		for x in r.worst:
+			pipes += x[1]
+		print("LAB %-26s worst %6.1f  p50 %5.1f  over33 %2d  compiled %3d | %s" % [r.name, w[0][0], sorted[sorted.size() / 2], over, pipes,
+			", ".join(w.slice(0, 4).map(func(x): return "%.0f(%d,%+d,f%d,%s)" % x))])
+
+
+# --- Pace -----------------------------------------------------------------------------------------------
+
+func _pace(delta: float, player: PlayerController, c: Vector3) -> bool:
+	clock += delta
+	if run_i < 0 or clock > secs:
+		if run_i >= 0:
+			_pace_report()
+		run_i += 1
+		if run_i >= runs.size():
+			return true
+		clock = 0.0
+		marks = []
+		seen = {}
+		_back_to_one()
+		gm.mode = runs[run_i][0]
+		gm.pressure.phase_moves = 99   # no hold: the plain gaps
+		gm.phase = runs[run_i][1]
+		if gm.phase == 2:
+			gm._set_mere(2)
+		elif gm.phase == 3:
+			gm._raise_tide()
+		gm._move_index = 0
+		gm._idle(1.0)
+	# Nobody dies, the phase holds, and the player keeps moving round her as a careful one would.
+	gm.pressure.phase_moves = 99
+	gm.hp = gm.max_hp * (float(GloamMatriarch.PHASE_HP[gm.phase - 1]) - 0.02)
+	orbit += delta * 0.55
+	var at := c + Vector3(sin(orbit), 0, cos(orbit)) * 7.0
+	var off := at - player.global_position
+	off.y = 0.0
+	player.global_position += off.normalized() * minf(off.length(), 6.0 * delta)
+	for n in gm.get_parent().get_children():
+		if n is AttackTelegraph and not seen.has(n.get_instance_id()):
+			seen[n.get_instance_id()] = true
+			if n.color != AttackTelegraph.BUFF:
+				_mark(n.duration)
+	for w in gm._waves:
+		if w.t >= -GloamMatriarch.WAVE_SWELL and not w.has("lab"):
+			w["lab"] = true
+			_mark(2.0)
+	for n in gm._venom:   # root snares (each closes a ring of its own)
+		if is_instance_valid(n) and n.one_shot and n.kind == FloorHazard.Kind.ROOTS and not seen.has(n.get_instance_id()):
+			seen[n.get_instance_id()] = true
+			_mark(1.2)
+	if gm.stage == GloamMatriarch.Stage.HUNT:   # the wake after you
+		if not hunting:
+			_mark(0.1)
+		marks[-1][1] = clock + 0.05
+	hunting = gm.stage == GloamMatriarch.Stage.HUNT
+	if gm.flood_live and not marks.is_empty():
+		marks[-1][1] = maxf(marks[-1][1], clock + 0.05)
+	# Dead air: nothing to answer and no opening to use.
+	if gm.is_open():
+		open_s += delta
+	elif marks.is_empty() or clock > float(marks[-1][1]):
+		dead += delta
+		dead_run += delta
+		dead_max = maxf(dead_max, dead_run)
+		return false
+	dead_run = 0.0
+	return false
+
+
+## A threat begins now and is over `lasts` s later. Marks that appear together (a rain's circles) are one threat.
+func _mark(lasts: float) -> void:
+	if not marks.is_empty() and clock - float(marks[-1][0]) < 0.25:
+		marks[-1][1] = maxf(marks[-1][1], clock + lasts)
+		return
+	marks.append([clock, clock + lasts])
+
+
+func _pace_report() -> void:
+	var gaps := []
+	for i in range(1, marks.size()):
+		gaps.append(marks[i][0] - marks[i - 1][0])
+	gaps.sort()
+	print("PACE %s phase %d: %3d threats, one every %.1f s (median gap %.1f); open to you %d%% of the time; dead air %d%%, %.1f s at the longest" % [
+		Enums.MODE_NAMES[runs[run_i][0]], runs[run_i][1], marks.size(), secs / maxf(marks.size(), 1.0),
+		gaps[gaps.size() / 2] if not gaps.is_empty() else 0.0, roundi(100.0 * open_s / secs), roundi(100.0 * dead / secs), dead_max])
+	open_s = 0.0
+	dead = 0.0
+	dead_run = 0.0
+	dead_max = 0.0

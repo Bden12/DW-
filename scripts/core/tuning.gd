@@ -114,6 +114,9 @@ const MATRIARCH_CALL_CD := 18.0
 const MATRIARCH_BLOB_CD := 6.0
 const MATRIARCH_BLOB_FLIGHT := 1.2
 const MATRIARCH_BLOB_POOL := 4.0
+## Her gloom (step 577, GloomPool): a heavy blow beats back a pool no wider than MATRIARCH_GLOOM_SMALL m, by MATRIARCH_GLOOM_PUSH m.
+const MATRIARCH_GLOOM_SMALL := 2.2
+const MATRIARCH_GLOOM_PUSH := 0.9
 ## Specimen Zero (the Crucible's boss, step 247, R3-16; GDD 18; SpecimenZero): its HP multiplier, the vent after a
 ## sweep by phase (the opening its own move makes: x OPEN_MULT, break gauge x SZ_OPEN_GAUGE, the array in reach from
 ## every side), the long vent a prism beam on the coolant receiver forces, a missed lunge's pin, the emitter array's

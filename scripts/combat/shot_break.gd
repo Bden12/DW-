@@ -15,6 +15,7 @@ const _META := &"shot_break_ms"
 static func first_on_path(tree: SceneTree, from: Vector3, to: Vector3, pad: float, skip: Dictionary = {}) -> Node3D:
 	if tree == null:
 		return null
+	GloomPool.shot(tree, from, to)   # step 577: a fire bolt lights the Matriarch's gloom as it crosses it
 	var best: Node3D = null
 	var best_d := INF
 	for n in tree.get_nodes_in_group(GROUP):
@@ -33,6 +34,7 @@ static func first_on_path(tree: SceneTree, from: Vector3, to: Vector3, pad: floa
 static func in_radius(tree: SceneTree, at: Vector3, radius: float) -> int:
 	if tree == null:
 		return 0
+	GloomPool.blast(tree, at, radius)   # step 577: fire lights it, any other blast beats it back
 	var count := 0
 	for n in tree.get_nodes_in_group(GROUP):
 		var b := n as Node3D
