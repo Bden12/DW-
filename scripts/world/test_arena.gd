@@ -260,7 +260,7 @@ func _on_evolved(p: PlayerController, from_form: CreatureFormDef, to_form: Creat
 	else:
 		_stinger(&"evolution")
 		_evolution_light(p)
-	hud.message("You are %s now. Specialty: %s (their tech grows faster). Spells: %s." % [to_form.display_name,
+	hud.message("You are %s now. Specialty: %s (their tech grows faster). Spells: %s. Your old spells are still yours, on the bag's Spells page." % [to_form.display_name,
 		to_form.arms_name,
 		", ".join(to_form.spells.map(func(id): return SliceContent.spell(id).display_name))], 8.0)
 	get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner(""))
@@ -1516,6 +1516,8 @@ func _on_wave_started(r: AmbushRoom, i: int, total: int) -> void:
 
 
 func _on_room_cleared(r: AmbushRoom) -> void:
+	if FirstPair.owed(progress, zone == "field" and field is SaltmereFlats):   # step 561
+		FirstPair.drop(self, player.global_position + Vector3(0, 0.5, 1.2), func(t): hud.message(t, 6.0))
 	progress.quests_done[Goals.FIRST_PACK] = true
 	if r.seals:
 		# Step 391: a boss that dies in a scene of its own keeps the room in the picture until it is over.

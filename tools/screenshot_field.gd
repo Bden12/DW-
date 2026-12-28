@@ -242,6 +242,8 @@ func _process(_delta: float) -> bool:
 				# Into the south bank pack; the shot is taken mid-hitstop (step 18).
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
+			"reaction":   # step 561: the south bank pack, from the usual camera
+				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 			"traveler":
 				at = l.center(6, 29) + Vector3(1.2, 0, 0)
 				player.rotation.y = PI / 2
@@ -359,6 +361,19 @@ func _process(_delta: float) -> bool:
 			for i in int(cfg.get("heat", 1)):
 				ElementBurst.run(player, id, {"enemy": foe, "result": {"damage": 30}})
 		if frames == 66:
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			return true
+		return false
+	if view == "reaction":   # step 561: the first Blight Flare, its pair under its name, and the tip card
+		player.hp = player.max_hp
+		if frames == 58:
+			var near: Array = get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and not e.is_dead())
+			near.sort_custom(func(a, b): return a.global_position.distance_to(player.global_position) < b.global_position.distance_to(player.global_position))
+			Engine.time_scale = 0.12
+			player.inflict(near[0], Enums.Status.POISON, 30.0)
+			player.inflict(near[0], Enums.Status.BURN, 30.0)
+			arena.later_cards.show_card("react")
+		if frames == 63:
 			root.get_viewport().get_texture().get_image().save_png(out_path)
 			return true
 		return false

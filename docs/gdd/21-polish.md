@@ -181,6 +181,14 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
 ### Built (step 488): notes for the watch test
 `FirstTenLog` writes how a new game's first minutes went to `user://first_ten.log`, on this computer only ([PLAN-first-ten](../PLAN-first-ten.md) T8 and section 12).
 
+### Built (step 561): the game shows that statuses combine
+Reactions worked from the first fight, but only the Compendium said so, and none of the starting weapons' statuses reacts with Cindrel's Burn. Now:
+- **Cards** name the status and its partners: weapons (family and element), spells, Element chips (`GearItem.applied`, `Reactions.reacts_text`).
+- **The popup** adds the pair under a reaction's name the first 3 times you set each one off (`Reactions.PAIR_SHOWN`, counted in `kills`).
+- **Two later cards**: the first reaction names its pair and the Compendium; Twinblades in the bag say what they do with your Burn.
+- **The first pack** beaten in Saltmere always leaves Common Twinblades with *Sting* (`FirstPair`; not in a Challenge Run), about 15% Poison a hit.
+- **A goal**, *Two at Once*: set off a reaction (80 shards).
+
 ### Built (step 481): later cards
 Four one-line cards after the opening, each once per save: the first aether bloom, the first plainly better gear, a second favourite weapon, and being
 one step from evolving. Never in a fight, never two together. Options > Tips turns them off.

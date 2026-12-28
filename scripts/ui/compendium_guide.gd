@@ -480,6 +480,11 @@ static func spell_ids() -> Array:
 
 
 static func spell_text(s: SpellDef) -> String:
+	var with := Reactions.reacts_text(s.status)   # step 561
+	return _spell_does(s) + ("" if with == "" else " %s %s." % [Enums.STATUS_NAMES[s.status], with.left(1).to_lower() + with.substr(1)])
+
+
+static func _spell_does(s: SpellDef) -> String:
 	if s.blurb != "":
 		return s.blurb
 	var burn := "" if s.status == Enums.Status.NONE or s.status_chance <= 0.0 else " %s chance of %s." % [B.pct(s.status_chance), Enums.STATUS_NAMES[s.status]]
@@ -501,7 +506,7 @@ static func spell_entries(c: Dictionary) -> Array:
 		var s := SliceContent.spell(id)
 		return [s.display_name, B.num(Compendium.spell_cost(c, s)), B.secs(s.cast_time), B.secs(s.cooldown), _source_word(id)]))
 	var formed: Array = ids.filter(func(id): return _source_word(id) == "a form")
-	var fb := B.p("A form brings its own spells. Evolving swaps them for the new form's, but what every form has stays.")
+	var fb := B.p("A form brings its own spells. Evolving adds the new form's and takes none away: your two slots may fill with the new ones, and the old ones stay on the bag's Spells page.")
 	fb += B.table(["Spell", "Who has it", "What it does"], formed.map(func(id): return [SliceContent.spell(id).display_name, _who(id), spell_text(SliceContent.spell(id))]))
 	var lb := B.p("The first clear of a region's main dungeon teaches you two spells for good, whatever your form.")
 	lb += B.table(["Spell", "Taught by", "What it does"], SliceContent.LEARNED_SPELLS.map(func(id): return [SliceContent.spell(id).display_name, SpellGrants.taught_by(id), spell_text(SliceContent.spell(id))]))

@@ -77,6 +77,45 @@ static func pending(target: Combatant, kind: Enums.Status) -> StringName:
 	return &""
 
 
+# --- Step 561: the pairs in words, for the cards and the popup ------------------------------------------
+
+const PAIR_SHOWN := 3   ## the popup names a reaction's pair the first few times you set it off
+
+
+## The PlayerProgress.kills counter of one reaction (all of them together: &"reaction").
+static func counter(id: StringName) -> StringName:
+	return StringName("reacted:" + String(id))
+
+
+## "Reacts with Chill (Shatter), Poison (Blight Flare)", or "" for a status that reacts with nothing.
+static func reacts_text(kind: int) -> String:
+	var out: Array[String] = []
+	for p in PAIRS:
+		if kind == p[2] or kind == p[3]:
+			out.append("%s (%s)" % [Enums.STATUS_NAMES[p[3] if kind == p[2] else p[2]], p[1]])
+	return "" if out.is_empty() else "Reacts with %s" % ", ".join(out)
+
+
+## "Poison, 6% per hit" ("per critical hit"); a sure one is the name alone.
+static func applies_text(kind: int, chance: float, on_crit := false) -> String:
+	var per := "critical hit" if on_crit else "hit"
+	return Enums.STATUS_NAMES[kind] if chance <= 0.0 or chance >= 1.0 else "%s, %d%% per %s" % [Enums.STATUS_NAMES[kind], roundi(chance * 100), per]
+
+
+## "Poison + Burn"
+static func pair_text(id: StringName) -> String:
+	for p in PAIRS:
+		if p[0] == id:
+			return "%s + %s" % [Enums.STATUS_NAMES[p[2]], Enums.STATUS_NAMES[p[3]]]
+	return ""
+
+
+## What pops up over the enemy: the name, and under it the pair while it is still new to you.
+static func popup(player: PlayerController, id: StringName) -> String:
+	var seen: int = int(player.progress.kills.get(counter(id), 0)) if player.progress != null else PAIR_SHOWN + 1
+	return title(id) + ("\n" + pair_text(id) if seen <= PAIR_SHOWN else "")
+
+
 static func title(id: StringName) -> String:
 	for p in PAIRS:
 		if p[0] == id:
@@ -96,6 +135,10 @@ static func try(player: PlayerController, target: Combatant, kind: Enums.Status,
 	target.statuses.active.erase(pair[2])
 	target.statuses.active.erase(pair[3])
 	target.set_meta(&"react_until", now() + react_cd(player))
+	if player.progress != null:   # step 561: the first-reaction goal, and how often the popup spells the pair out
+		player.progress.add_kill(&"reaction")
+		player.progress.add_kill(counter(id))
+	player.last_reaction = id
 	var base := hit_damage if hit_damage > 0.0 else player.stats.strength * Tuning.REACTION_STR_BASIS
 	run(player, target, id, base)
 	return true
@@ -115,7 +158,8 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 	if id == &"shatter" and inside:
 		for c in _near(target, maxf(float(cfg.radius), burst_radius(player))) + [target]:
 			known[c] = ShatterFx.remember(c)
-	target.popup_text(title(id), COLOR[id])
+	var words := popup(player, id)   # in front of the statuses it leaves, and longer while it still explains itself
+	target.popup_text(words, COLOR[id], 1.2, 0.9 if words.contains("\n") else 0.0)
 	if inside:
 		Sfx.play(SOUND[id], at + Vector3(0, 1.0, 0), -2.0, 1.0, true)
 	var hit := _hit(player, target, base * float(cfg.mult))

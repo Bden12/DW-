@@ -32,9 +32,16 @@ const INNATE: Array[StringName] = [&"minor_mend"]
 const RELIC := {}   # B5 fills this when the universal relics land, e.g. {&"some_relic": &"guard_up"}
 
 
-## The spells this player knows whatever their form and gear: the innate one, then the learned ones.
+## The spells this player knows whatever their form and gear: the innate one, those of every earlier form (step 575: evolving
+## takes none away; read from the lineage, so an evolved save has its old spells back on load), then the learned ones.
 static func known(p: PlayerProgress) -> Array[StringName]:
 	var out: Array[StringName] = INNATE.duplicate()
+	for form in PassiveTrees.lineage(p.form_id):
+		if form == p.form_id:
+			continue
+		for id in SliceContent.form(form).spells:
+			if not out.has(id):
+				out.append(id)
 	for place in LEARNED:
 		if p.dungeon_records.has(place):
 			out.append_array(LEARNED[place])

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the Lode Warden's fight in its hall (step 435), one file a shot, from the camera the fight uses:
-##   $GODOT --path . --fixed-fps 60 --script res://tools/screenshot_lode.gd -- <out dir> [shot...]
+##   $GODOT --path . --audio-driver Dummy --fixed-fps 60 --script res://tools/screenshot_lode.gd -- <out dir> [shot...]
 ## The real boss, hall and light; the player only stands there. SHOTS: what is set up, and when it is taken.
 
 ## shot: [phase, boss spot, player spot, move ("" none), seconds in, whether it already wears the iron]

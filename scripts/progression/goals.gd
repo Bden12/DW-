@@ -51,6 +51,7 @@ static func all() -> Array:
 		out.append(_g("kill_" + k.to_snake_case().replace(" ", "_"), "Hunt: %s" % k,
 			"Defeat 10 %s." % k, "count", kill_key(k), 10, {"shards": 60}))
 	out.append_array([
+		_g("first_reaction", "Two at Once", "Make two statuses meet on an enemy: Burn a poisoned one for a Blight Flare.", "count", &"reaction", 1, {"shards": 80}),   # step 561
 		_g("elite_5", "Pick on someone your size", "Defeat 5 Elites.", "count", &"elite", 5, {"shards": 120}),
 		_g("super_elite", "Something Worse", "Defeat a Super Elite.", "count", &"super_elite", 1,
 			{"shards": 200}, true),

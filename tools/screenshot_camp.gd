@@ -61,6 +61,7 @@ func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	root.add_child(arena)
+	root.gui_disable_input = true   # step 575: a pad in use on this PC pressed buttons in the menu being drawn
 
 
 func _process(_delta: float) -> bool:
