@@ -192,6 +192,7 @@ Reactions worked from the first fight, but only the Compendium said so, and none
 ### Built (step 481): later cards
 Four one-line cards after the opening, each once per save: the first aether bloom, the first plainly better gear, a second favourite weapon, and being
 one step from evolving. Never in a fight, never two together. Options > Tips turns them off.
+Step 563 adds one after the first pack: a parry, and what three in a row do (GDD 03).
 
 ### Built (step 473): the first armor explains itself
 The last enemy of the opening drops a Common core and board. Four boxes stop the game (armor, your gear, reading gear, the Compendium), with

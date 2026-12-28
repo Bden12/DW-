@@ -26,7 +26,7 @@ func _tick(delta: float) -> void:
 	_t -= delta
 	if not _tell and _t <= Tuning.WAGER_TIDE_TELL:
 		_tell = true
-		AttackTelegraph.circle(arena, arena.global_position, 3.0, maxf(_t, 0.1), COL)
+		AttackTelegraph.circle(arena, arena.global_position, 3.0, maxf(_t, 0.1), COL).parry_cue = false   # a hazard: no parry answers it
 		Sfx.play("moon_chime", arena.global_position, 0.0, 0.8)
 	if _t <= 0.0:
 		_t = period()

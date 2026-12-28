@@ -119,7 +119,9 @@ Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measure
   not count as Chill. Damage is a multiple of the triggering hit (or STR × 1.5 when the status came without a hit) and goes
   through `receive`, so Exposed, wards and a boss's break gauge all see it. Sunder is +30% taken for 4 s plus a 1.2 s
   stagger (a boss gets the +30%, not the stagger; since step 234 the +30% is the Sundered status). Shapes: Shatter ring of ice spikes, Conduct zigzag bolts, Blight
-  Flare swelling cloud, Sunder an X slammed down, Arc Bleed curved slashes (`ReactionFx`); sounds `react_*` (`SfxSynth`).
+  Flare swelling cloud, Sunder an X slammed down, Arc Bleed curved slashes (`ReactionFx`); sounds `react_*` (`SfxSynth`). Since step 565 Shatter has its own
+  moment (`ShatterFx` on `ImpactFeel`, `docs/PLAN-vfx.md`): ice locks and cracks, bursts 0.1 s after the damage, spikes run to each
+  enemy hurt, an enemy it kills breaks apart and a boss is cracked, not frozen.
 - **Family defaults (settled, `Tuning.FAMILY_STATUS`)**: Longblade Bleed 8%, Twinblades Poison 6%, Greatblade Weaken 8%,
   Double-Head Axe Weaken 8%, Honed Axe Bleed 25%, Thin Axe Exposed 8%, Spear Bleed 8%, Rapier Exposed 35% on crit, Lance
   Shock 6%, Warhammer Weaken 10%, Mace Exposed 8%, Flail Bleed 8%, Handcannon Exposed 8%, Rifle Exposed 25% on crit,

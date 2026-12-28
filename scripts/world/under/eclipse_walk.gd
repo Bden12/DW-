@@ -180,7 +180,7 @@ func advance(delta: float, who: Array) -> void:
 		var was: float = _bare.get(id, 0.0)
 		_bare[id] = was + delta
 		if was == 0.0 and is_inside_tree():
-			AttackTelegraph.circle(self, p.global_position, 0.9, GRACE)
+			AttackTelegraph.circle(self, p.global_position, 0.9, GRACE).parry_cue = false   # a hazard: no parry answers it
 			Sfx.play("sun_flare_warn", p.global_position, -8.0, 1.3)
 		if _bare[id] < GRACE:
 			continue

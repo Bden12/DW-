@@ -147,6 +147,13 @@ var aim_dist := 8.0
 var _reticle: AimReticle
 var _press_age := 9.0
 var _window_age := 9.0
+## Step 563: parries in the chain, the seconds left to add to it, and whether the open window has already caught one.
+var _chain := 0
+var _chain_t := 0.0
+var _window_caught := false
+var _shield_tw: Tween       # the shield's raise or jolt
+var _shield_hide_tw: Tween  # its lowering
+var _flash_t := 0.0         # seconds a parry's flash keeps the shield up after it is lowered
 var _shield: MeshInstance3D
 ## Parries landed (for tests and the bot).
 var parries: int = 0
@@ -3213,6 +3220,10 @@ func _update_guard(delta: float) -> void:
 	guard_held = guard_held + delta if guarding else 0.0
 	_press_age += delta
 	_window_age += delta
+	_flash_t = maxf(_flash_t - delta, 0.0)
+	_chain_t = maxf(_chain_t - delta, 0.0)
+	if _chain_t <= 0.0:
+		_chain = 0
 	var act := PlayerInput.action(player_id, "block")
 	if Input.is_action_just_pressed(act):
 		_press_age = 0.0
@@ -3226,13 +3237,14 @@ func _update_guard(delta: float) -> void:
 
 
 ## Raises the shield. A fresh press (not one held through a swing) opens a parry window, unless
-## one opened moments ago.
+## one that caught nothing opened moments ago.
 func guard_up() -> void:
 	guarding = true
 	_swing_cd = 0.0
 	if _press_age <= 0.15 and _window_age >= Tuning.PARRY_COOLDOWN:
 		_parry_t = Tuning.PARRY_WINDOW * maxf(0.2, 1.0 + build.mod(BuildEvents.MOD_PARRY))   # step 241: Wide Window
 		_window_age = 0.0
+		_window_caught = false
 	animate("guard", 60.0)
 	Sfx.play("guard_up", WorldPos.of(self) + Vector3(0, 1, 0), -8.0, 1.0, true)
 	_show_shield()
@@ -3261,9 +3273,12 @@ func guard_down() -> void:
 	if model and model.current_action() in ["guard", "parry"]:
 		animate("recover")
 	if _shield:
-		var tw := _shield.create_tween()
-		tw.tween_property(_shield, "scale", Vector3.ONE * 0.2, 0.08)
-		tw.tween_callback(_shield.hide)
+		if _shield_hide_tw:
+			_shield_hide_tw.kill()
+		_shield_hide_tw = _shield.create_tween()
+		_shield_hide_tw.tween_interval(maxf(_flash_t, 0.001))   # step 563: a parry's flash is seen out
+		_shield_hide_tw.tween_property(_shield, "scale", Vector3.ONE * 0.2, 0.08)
+		_shield_hide_tw.tween_callback(_shield.hide)
 
 
 ## Step 469: no blow takes it below this (the opening's first fight; 0 = no floor, everywhere else).
@@ -3281,6 +3296,8 @@ func parry_open() -> bool:
 func receive(result: Dictionary, from: Node = null) -> void:
 	if is_dead() or not (from is Enemy) or result.get("dot", false) or result.get("heal", false) \
 			or result.get("hazard", false):
+		if not result.get("dot", false) and not result.get("heal", false) and result.get("damage", 0) > 0:
+			end_parry_chain()
 		super.receive(result, from)
 		return
 	if _parry_t > 0.0:
@@ -3320,6 +3337,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		popup_text("Stoke out", Color(0.8, 0.8, 0.8))
 	super.receive(result, from)
 	if result.get("damage", 0) > 0:
+		if not result.get("guarded", false):
+			end_parry_chain()   # step 563: a hit got through (one your guard holds doesn't)
 		build.fire(BuildEvents.TAKEN, {"enemy": from, "result": result})
 	if not is_dead():
 		_perk_after_taken(telegraphed)
@@ -3332,8 +3351,36 @@ func _dodged(attacker: Combatant = null) -> void:
 
 
 ## A parried hit does nothing to you; the attacker reels (or, out of reach or a boss, takes a
-## small counter).
+## small counter). One press is one parry (step 563), however many blows its window catches: the
+## chain, the perks and the sound count it once. It readies the next press at once.
 func _parry(e: Enemy) -> void:
+	var first := not _window_caught
+	_window_caught = true
+	_window_age = Tuning.PARRY_COOLDOWN
+	var me := global_position if is_inside_tree() else position
+	var at := me + Vector3(0, 1.0, 0)
+	var to := (e.global_position if e.is_inside_tree() else e.position) - me
+	to.y = 0.0
+	if first:
+		_chain = _chain + 1 if _chain_t > 0.0 else 1
+		_chain_t = Tuning.PARRY_CHAIN_SECS
+		_parry_reward(e, at)
+	e.on_parried()
+	if to.length() > 0.01:
+		face(to, 1.0, 1000.0)
+	if get_parent():
+		var sparks := 10 + 5 * maxi(_chain - 1, 0)
+		ImpactFx.burst(get_parent(), at + to.normalized() * 0.8, to.normalized(), Color(0.75, 0.88, 1.0), sparks)
+	if e.boss_rank == "" and to.length() <= Tuning.PARRY_STUN_RANGE + e.scale.x * 0.5:
+		e.stun(Tuning.PARRY_STUN)
+	else:
+		_parry_counter(e)
+	if first and _chain >= Tuning.PARRY_CHAIN_BURST:
+		_counterburst(e)
+
+
+## What a parry pays and shows, once per press.
+func _parry_reward(e: Enemy, at: Vector3) -> void:
 	parries += 1
 	build.fire(BuildEvents.PARRY, {"enemy": e})
 	if _perk(&"ebb"):
@@ -3344,29 +3391,82 @@ func _parry(e: Enemy) -> void:
 		_undertow()
 	if progress:
 		progress.add_kill(&"parry")
-	var me := global_position if is_inside_tree() else position
-	var at := me + Vector3(0, 1.0, 0)
-	var to := (e.global_position if e.is_inside_tree() else e.position) - me
-	to.y = 0.0
-	popup_text("Parry!", Color(1.0, 1.0, 1.0))
-	e.on_parried()
-	Sfx.play("parry", at, 0.0, 1.0, true)
+	var step := clampi(_chain - 1, 0, Tuning.PARRY_CHAIN_PITCH.size() - 1)
+	if _chain < Tuning.PARRY_CHAIN_BURST:   # the burst says its own word
+		popup_text("Parry!" if _chain <= 1 else "Parry x%d" % _chain, Color(1.0, 1.0, 1.0))
+	Sfx.play("parry", at, step * 1.0, Tuning.PARRY_CHAIN_PITCH[step], true)
 	animate("parry", 0.3)
-	if to.length() > 0.01:
-		face(to, 1.0, 1000.0)
-	_pulse_shield(1.0)
-	if get_parent():
-		ImpactFx.burst(get_parent(), at + to.normalized() * 0.8, to.normalized(), Color(0.75, 0.88, 1.0), 10)
-	_shake(0.3)
+	_flash_shield(step)
+	_shake(0.3 + 0.1 * step)
 	if is_inside_tree():
-		_hitstop(0.1)
-	if e.boss_rank == "" and to.length() <= Tuning.PARRY_STUN_RANGE + e.scale.x * 0.5:
-		e.stun(Tuning.PARRY_STUN)
-	else:
-		var r := DamageCalc.roll(rng, DamageCalc.unblockable(stats.strength * Tuning.PARRY_COUNTER,
-			e.stats.spirit, 0.0), false)
-		r["sfx"] = "hit_blunt"
-		e.receive(r, self)
+		_hitstop(0.1 + 0.02 * step)
+
+
+func _parry_counter(e: Enemy) -> void:
+	var r := DamageCalc.roll(rng, DamageCalc.unblockable(stats.strength * Tuning.PARRY_COUNTER,
+		e.stats.spirit, 0.0), false)
+	r["sfx"] = "hit_blunt"
+	e.receive(r, self)
+
+
+## Step 563: the chain's last parry opens the crowd: regular enemies near you stagger and are left Exposed for your own
+## blows. Bosses and mini-bosses are never staggered: they take the small counter and their break gauge shakes.
+func _counterburst(parried: Enemy) -> void:
+	end_parry_chain()
+	popup_text("Counterburst!", Color(0.75, 0.9, 1.0))
+	if not is_inside_tree():
+		return
+	var me := global_position
+	_burst_wave(Tuning.PARRY_BURST_RADIUS)
+	ImpactFx.burst(get_parent(), me + Vector3(0, 1.0, 0), Vector3.UP, Color(0.75, 0.88, 1.0), 28)
+	Sfx.play("whoosh_heavy", me + Vector3(0, 1, 0), -3.0, 0.7, true)
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var c := n as Enemy
+		if c == null or c.is_dead() or c.hit_radius() < 0.0 or c._dormant() or c._state == Enemy.State.EMERGE:
+			continue
+		var away := c.global_position - me
+		if absf(away.y) > 3.0 or Vector2(away.x, away.z).length() > Tuning.PARRY_BURST_RADIUS + c.hit_radius():
+			continue
+		if c.boss_rank == "":
+			if not (c._state == Enemy.State.DAZED and c._timer >= Tuning.PARRY_BURST_STAGGER):   # never cuts a stun short
+				c.stun(Tuning.PARRY_BURST_STAGGER, "")
+			inflict(c, Enums.Status.EXPOSED, 0.0, true, false)   # no reaction: the burst does no damage of its own
+		else:
+			if c != parried:   # the attacker has had its counter
+				_parry_counter(c)
+			if c.has_break_gauge():   # a boss's stun() only shakes its gauge
+				c.stun(Tuning.PARRY_BURST_STAGGER)
+
+
+## The counterburst's wave: a bright blue-white ring running out along the ground to its reach, then fading.
+func _burst_wave(radius: float) -> void:
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.93
+	torus.outer_radius = 1.0
+	torus.rings = 64
+	torus.ring_segments = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.72, 0.86, 1.0, 0.95)
+	var wave := MeshInstance3D.new()
+	wave.name = "Counterburst"
+	wave.mesh = torus
+	wave.material_override = mat
+	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(wave)
+	wave.global_position = global_position + Vector3(0, 0.12, 0)
+	wave.scale = Vector3(1.0, 0.15, 1.0)
+	var tw := wave.create_tween()
+	tw.tween_property(wave, "scale", Vector3(radius, 0.15, radius), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.3)
+	tw.tween_callback(wave.queue_free)
+
+
+## The chain is over: a hit got through, it ran out, or the counterburst spent it.
+func end_parry_chain() -> void:
+	_chain = 0
+	_chain_t = 0.0
 
 
 const SHIELD_SHADER := """
@@ -3379,7 +3479,7 @@ void fragment() {
 	// faint hex-ish bands so it reads as a shield, not a bubble
 	float bands = smoothstep(0.92, 1.0, abs(sin(UV.y * 40.0))) * 0.25 + smoothstep(0.94, 1.0, abs(sin(UV.x * 60.0))) * 0.2;
 	ALBEDO = mix(tint.rgb, vec3(1.0), flash);
-	ALPHA = clamp(0.1 + rim * 0.75 + bands * (1.0 - rim) + flash * 0.45, 0.0, 1.0);
+	ALPHA = clamp(0.1 + rim * 0.75 + bands * (1.0 - rim) + flash * (0.06 + 0.5 * rim), 0.0, 1.0);   // the flash lights the edge: you stay seen through it
 }
 """
 
@@ -3401,25 +3501,50 @@ func _show_shield() -> void:
 		_shield.position = Vector3(0, h * 0.55, 0)
 		_shield.name = "GuardShield"
 		drawn().add_child(_shield)
+	_kill_shield_tweens()
+	_flash_t = 0.0
 	_shield.show()
 	_shield.scale = Vector3.ONE * 0.3
 	(_shield.material_override as ShaderMaterial).set_shader_parameter("flash", 0.0)
-	var tw := _shield.create_tween()
-	tw.tween_property(_shield, "scale", Vector3.ONE * 1.08, 0.08).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_shield, "scale", Vector3.ONE, 0.06)
+	_shield_tw = _shield.create_tween()
+	_shield_tw.tween_property(_shield, "scale", Vector3.ONE * 1.08, 0.08).set_ease(Tween.EASE_OUT)
+	_shield_tw.tween_property(_shield, "scale", Vector3.ONE, 0.06)
 
 
 ## The shield jolts when something hits it; a parry flashes it white.
 func _pulse_shield(flash: float) -> void:
 	if not _shield or not _shield.visible:
 		return
+	_jolt_shield(1.18 if flash > 0.0 else 1.1, maxf(flash, 0.35), 0.25)
+
+
+## A parry's flash, bigger, whiter and longer with each one in the chain (step 563).
+func _flash_shield(step: int) -> void:
+	if not _shield or not _shield.visible:
+		return
+	_flash_t = 0.14 + 0.05 * step
+	_jolt_shield(1.12 + 0.12 * step, 0.45 + 0.2 * step, 0.2 + 0.07 * step)
+
+
+func _jolt_shield(size: float, flash: float, secs: float) -> void:
 	var mat := _shield.material_override as ShaderMaterial
-	mat.set_shader_parameter("flash", maxf(flash, 0.35))
-	_shield.scale = Vector3.ONE * (1.18 if flash > 0.0 else 1.1)
-	var tw := _shield.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(_shield, "scale", Vector3.ONE, 0.15)
-	tw.tween_method(func(v): mat.set_shader_parameter("flash", v), maxf(flash, 0.35), 0.0, 0.25)
+	_kill_shield_tweens()
+	mat.set_shader_parameter("flash", flash)
+	_shield.scale = Vector3.ONE * size
+	_shield_tw = _shield.create_tween()
+	_shield_tw.set_parallel(true)
+	_shield_tw.tween_property(_shield, "scale", Vector3.ONE, secs * 0.6)
+	_shield_tw.tween_method(func(v): mat.set_shader_parameter("flash", v), flash, 0.0, secs)
+	if not guarding:   # it was lowered already: lower it again once this is seen
+		_shield_hide_tw = _shield.create_tween()
+		_shield_hide_tw.tween_interval(secs)
+		_shield_hide_tw.tween_callback(_shield.hide)
+
+
+func _kill_shield_tweens() -> void:
+	for tw in [_shield_tw, _shield_hide_tw]:
+		if tw:
+			tw.kill()
 
 
 # --- Armor perks (step 129, ArmorPerks) -----------------------------------------------

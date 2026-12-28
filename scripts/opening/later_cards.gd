@@ -8,6 +8,7 @@ extends CanvasLayer
 ##   bloom   an aether bloom is near           done when one is harvested
 ##   better  a plain improvement in the bag    done when it is worn
 ##   swap    a pack beaten, one favourite      done when a second weapon is a favourite
+##   parry   a pack beaten (step 563)          (nothing to do at once: it just goes)
 ##   chips   a loose chip fits a worn piece,   done when a worn piece holds a chip
 ##           and none holds one yet
 ##   tree    in camp, no tree node yet and     done when a node is bought
@@ -20,6 +21,7 @@ const TEXT := {
 	"bloom": "Glowing crystals are aether blooms. Harvest them for shards.",
 	"better": "You found something better. Press [menu] and open Equipment.",
 	"swap": "Mark a second favourite weapon in Equipment, then [weapon_swap] swaps.",
+	"parry": "[block] just as a blow lands parries it. Three in a row stagger them.",
 	"chips": "A chip fits your gear. Press [menu] and open Equipment, Socket chips.",
 	"tree": "You have shards to spend. The Shardkeeper sells passive tree nodes.",
 	"evolve": "One step from evolving. The Evolution Shrine in camp shows it.",
@@ -126,6 +128,8 @@ func due(id: String) -> bool:
 		"swap":
 			return p.quests_done.has(Goals.FIRST_PACK) and WeaponFavourites.next(p, p.equipment.weapon) == null \
 				and p.inventory.weapons().any(func(g): return g != p.equipment.weapon and Equipment.blocker(g, p) == "")
+		"parry":
+			return p.quests_done.has(Goals.FIRST_PACK)
 		"chips":
 			return chip_waits(p)
 		"tree":

@@ -4,12 +4,13 @@ extends RefCounted
 ## on the body, so colour is never the only signal, and its own three phases (FxKit.life): a quick
 ## build-up on the body, an impact at full contrast that grows on an ease-out curve to the size that
 ## matters, and a dissipation that erodes it away.
-##   Shatter: frost crusts the body, eight ice shards burst out, a frost ring; shards on each splashed foe.
+##   Shatter (step 565): its own moment, ShatterFx, on the shared ImpactFeel layer: ice locks, cracks, bursts.
 ##   Conduct: a bright pinch, then forked bolts up and to each linked enemy that flicker twice, sparks on each.
 ##   Blight Flare: the body swells sick green, a cloud rolls out to the reaction radius over a stain ring.
 ##   Sunder: two great slashes cross and slam down, plates crack off, a dust ring.
 ##   Arc Bleed: a crescent slash over the body, then curved slashes leap to each target, eaten from the tail.
-## Kept short (under a second) and low on the ground so they never hide an enemy's tell.
+## Kept short (under a second) and low on the ground so they never hide an enemy's tell. Each combo is moving to a
+## moment of its own on ImpactFeel (Shatter first; the rest in step 569).
 
 ## Core (near white) and edge colour per reaction. Arc Bleed is rose, not red: red means danger.
 const LOOK := {
@@ -22,8 +23,14 @@ const LOOK := {
 }
 
 
-static func play(parent: Node, id: StringName, at: Vector3, linked: Array, target: Node3D = null) -> void:
+## `extra` is what Shatter needs on top: "burst" (who its burst hurt), "radius" and "known" (ShatterFx.remember
+## of everyone near, taken before the damage).
+static func play(parent: Node, id: StringName, at: Vector3, linked: Array, target: Node3D = null, extra := {}) -> void:
 	if parent == null or not parent.is_inside_tree() or not FxKit.enabled:
+		return
+	if id == &"shatter":
+		ShatterFx.play(parent, target, at, linked, extra.get("burst", []),
+			float(extra.get("radius", Tuning.REACTION_BURST_RADIUS)), extra.get("known", {}))
 		return
 	var body := FxKit.body_of(target)
 	var root := FxKit.root_at(parent, at, 1.4)
@@ -36,8 +43,6 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 			var ob := FxKit.body_of(o)
 			ends.append(root.to_local((o as Node3D).global_position) + Vector3(0, ob.x * 0.5, 0))
 	match id:
-		&"shatter":
-			_shatter(root, mid, body, ends, core, edge)
 		&"conduct":
 			_conduct(root, mid, body, ends, core, edge)
 		&"blight":
@@ -51,23 +56,16 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 
 
 ## Step 285 (R1): the burst, drawn at the burst radius so the player sees how far it reaches. Each reaction
-## has its own shape on the ground (never colour alone): Shatter a ring of ice spikes, Conduct four straight
-## bolts, Blight a ring of blobs, Sunder an X, Arc Bleed three curved slashes, Overload a double ring.
+## has its own shape on the ground (never colour alone): Shatter a ring of ice spikes (ShatterFx draws its own,
+## as the ice bursts), Conduct four straight bolts, Blight a ring of blobs, Sunder an X, Arc Bleed three curved slashes, Overload a double ring.
 static func burst(parent: Node, id: StringName, at: Vector3, r: float = Tuning.REACTION_BURST_RADIUS) -> void:
-	if parent == null or not parent.is_inside_tree() or not FxKit.enabled:
+	if parent == null or not parent.is_inside_tree() or not FxKit.enabled or id == &"shatter":
 		return
 	var root := FxKit.root_at(parent, at, 1.2)
 	var core: Color = LOOK[id][0]
 	var edge: Color = LOOK[id][1]
 	var y := Vector3(0, 0.08, 0)
 	match id:
-		&"shatter":
-			for i in 12:
-				var a := TAU * i / 12.0
-				var s := FxKit.part(root, FxKit.shard(), FxKit.SOLID, core, edge, Vector3(cos(a), 0, sin(a)) * r * 0.85 + y)
-				s.look_at(root.to_global(s.position + Vector3(cos(a), 1.2, sin(a))), Vector3.UP, true)
-				s.scale = Vector3(1.6, 1.6, 1.0)
-				FxKit.life(s, 0.1, 0.1, 0.35, 0.2)
 		&"conduct":
 			for i in 4:
 				var a := TAU * i / 4.0 + PI * 0.25
@@ -101,31 +99,6 @@ static func _ground_ring(root: Node3D, radius: float, core: Color, edge: Color, 
 	var r := FxKit.part(root, FxKit.ring(), FxKit.RIBBON, core, edge, at + Vector3(0, 0.06, 0))
 	r.scale = Vector3.ONE * radius
 	FxKit.life(r, build, 0.05, fade, 0.3, Vector3.ZERO, 0.0, false, false)
-
-
-static func _shatter(root: Node3D, mid: Vector3, body: Vector2, ends: Array, core: Color, edge: Color) -> void:
-	# Build-up: a frost crust over the body.
-	var crust := FxKit.part(root, FxKit.shell(), FxKit.SOLID, core, edge, mid)
-	crust.scale = Vector3(body.y * 1.25, body.x * 0.6, body.y * 1.25)
-	crust.set_instance_shader_parameter(&"alpha", 0.4)   # see-through: never hide the enemy
-	FxKit.life(crust, 0.06, 0.03, 0.2, 0.85)
-	# Impact: shards burst out and up, then tumble and erode.
-	var n := 8
-	for i in n:
-		var a := TAU * (i + randf_range(-0.2, 0.2)) / n
-		var dir := Vector3(cos(a), randf_range(0.15, 0.6), sin(a)).normalized()
-		var s := FxKit.part(root, FxKit.shard(), FxKit.SOLID, core, edge, mid + dir * body.y * 0.6)
-		s.look_at(root.to_global(s.position + dir), Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT, true)
-		s.scale = Vector3(1.8, 1.8, 1.0) * randf_range(0.9, 1.3) * clampf(body.x * 0.7, 0.9, 1.8)
-		FxKit.life(s, 0.09, 0.12, 0.35, 0.15, dir * 0.9 + Vector3(0, -0.35, 0))
-	_ground_ring(root, maxf(body.y * 2.6, 1.6), core, edge, 0.12, 0.4)
-	for e in ends:
-		for k in 3:
-			var d := Vector3(randf_range(-1, 1), randf_range(0.2, 1.0), randf_range(-1, 1)).normalized()
-			var t := FxKit.part(root, FxKit.shard(), FxKit.SOLID, core, edge, e)
-			t.look_at(root.to_global(e + d), Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT, true)
-			t.scale = Vector3(1.6, 1.6, 0.8)
-			FxKit.life(t, 0.08, 0.1, 0.3, 0.2, d * 0.5)
 
 
 static func _conduct(root: Node3D, mid: Vector3, body: Vector2, ends: Array, core: Color, edge: Color) -> void:
