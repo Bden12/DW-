@@ -199,7 +199,7 @@ func test_a_snare_that_never_fits_gets_its_turn() -> void:
 	GroupTactics.clear_bookings()
 	r._set_buried(true)
 	GroupTactics.book(pc, [GroupTactics.part(a, FloorHazard.ROOTS_WARN)], 0)
-	check(r._token("special"))
+	check(r._token("special"), "it has a slot")
 	r._start_special()
 	eq(r._state, Enemy.State.MOVE, "another's blow lands just then: no snare")
 	GroupTactics.release(a)

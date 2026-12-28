@@ -91,6 +91,8 @@ effect** (state, telegraph, counter, sound):
 - Lands later, or more than once: `_book(tell, hits, shapes, sure)` with `[first, last]` spans and `[shown, lands, centre, how many]`
   shapes, in seconds from now with the unheld tell. A run's contact is `tell + _run_reach(from, dir, length, speed, radius)`; scale its
   speed by `_beat_pace(...)` at launch. A moving pattern books one span from first to last. No blow (a field, clouds): `hits` is `[]`.
+- Its tell can't be held (a snare's own ring): `_fit([part], 0.0)`, and `_refuse` below 0. Never `fits` then `_refuse`: only `_fit`
+  gives an enemy that has waited `TOKEN_STARVE` s its turn (a Rootstalker once went a whole fight without its snare).
 - `sure` true if it lands even when the enemy is stunned meanwhile (its `landed` handler only checks `is_dead`).
 - A mate joins in: ask `_slot_free()`, book both parts in **one** `_fit([GroupTactics.part(a, ...), GroupTactics.part(b, ...)])` with the
   same `lands` (a pair) or a gap apart (a relay), and the mate starts with `if not _joins(): return` (its own special slot).

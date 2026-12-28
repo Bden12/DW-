@@ -712,8 +712,14 @@ static func must_wait(target: Object, me: Enemy, kind: String) -> bool:
 		queue.append(weakref(me))
 	by_kind[kind] = queue
 	var free := limit(kind) + bonus(target, kind) + opening_bonus(target, kind) - holders(target, kind)
-	var mine := me.want_rank(kind)
-	return free > 0 and queue.filter(func(w): return w.get_ref().want_rank(kind) > mine).size() >= free
+	return free > 0 and queue.filter(func(w): return _goes_before(w.get_ref(), me, kind)).size() >= free
+
+
+## Among those who have waited too long, the longest wait goes first.
+static func _goes_before(a: Enemy, b: Enemy, kind: String) -> bool:
+	var ra := a.want_rank(kind)
+	var rb := b.want_rank(kind)
+	return ra > rb or ra == 2 and rb == 2 and float(a._want[kind][0]) < float(b._want[kind][0]) - 0.001
 
 
 ## A commander's Press order (GDD 17 C): extra slots on one target while it runs.
