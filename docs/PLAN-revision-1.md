@@ -7,6 +7,8 @@ What the owner and other playtesters said:
 1. **Fights:** attacks land together, so parrying feels bad and holding block works better. Keep the token system; improve the AI round it.
 2. **Fields:** some stretches are just running. Fix them with events and jumping, not only more enemies.
 3. **Status combos:** great to use, but their effects and sounds don't pay off. Each needs its own moment, Shatter first.
+4. **Skill tree** (added after approving): shards were never scaled back when gold was, and "you can just buy all the skill tree nodes and you
+   don't really feel like you have to work for it". Tie the strong nodes to challenges, as Path of Exile's ascendancy trials do, without being as arduous.
 
 Step 561 teaches players that the combos exist (cards, tips, a goal). Nothing here repeats it.
 
@@ -32,6 +34,13 @@ At 6 m/s, 70 m is about 12 s. Saltmere has no jump course.
 
 **Combos:** `Reactions.run` plays `ReactionFx` shapes and two sounds. It has no hit pause, camera kick or light of its own, leaves no mark, and a kill looks like any other kill.
 
+**Skill tree** (prices worked out from `Tuning`; income from GDD 22's bot runs of region 1)
+- A form tree has 31 nodes you can own (18 small, 12 notables, 1 keystone) and costs 85,295 shards. The first 10, cheapest first, cost 5,640: about one
+  Saltmere trip and one Normal Spire clear (729 + 5,340). The save on the owner's PC, level 15, holds 11,477 unspent shards.
+- Step 203 already made the tree about five times dearer (15,150 to 80,580) and it still feels like clicking, so price alone isn't the answer.
+- Shard income in regions 2-4 has never been measured. `tools/build_stages.gd` only estimates it. Enemy shards grow with level; tree prices don't.
+- Ascendancy points (6 at most, `Ascendancy.FEATS`) already come from feats, but several are only "beat this boss", which the story makes you do.
+
 ## What other games teach
 | Source | What we take from it |
 |---|---|
@@ -54,6 +63,14 @@ God of War's combat talk could not be opened, so nothing here is credited to it.
    dungeon rooms and sieges: "apply it across the board and then dial it back later if necessary"). Spaced attacks make each exchange easier
    to read, so the crowd can grow. It comes in Z, after C3 gives waiting enemies something to do. Default: boss and mini-boss fights get no
    extra bodies (GDD 18, no padding adds). One number per place, so any of them can be dialled back alone.
+8. **Ordeals: strong nodes are won, not bought** (the owner liked the idea on 28 Dec 2026; the numbers are defaults to try, not the owner's figures).
+   - One Ordeal a region: an optional 2-3 minute challenge at a landmark in the open field. Failing costs nothing and you restart at the door.
+   - Shards still buy small nodes and notables. **Keystones of the form trees also need any one Ordeal won.**
+   - Each Ordeal gives 1 ascendancy point, and its harder version on Hard and up 1 more (8 in all). The cap stays at 6, so nobody has to do every one.
+   - Beating a boss stops being an ascendancy feat (its goal still pays shards); feats of skill, Hard clears and Distorted clears stay.
+   - **No save loses anything:** points already earned and keystones already owned stay.
+   - Named Ordeals because the game already has Trials (Tide, Sparks, Swarm, Rot, the Starhook) and the Proving Range.
+9. **Shards are measured before they are cut** (E1), and after the extra enemy, which adds shards too.
 
 ## How to run this
 At most four sessions at once (Vulkan renders use a lot of memory). Each works in its own worktree from the latest `main`.
@@ -68,7 +85,10 @@ At most four sessions at once (Vulkan renders use a lot of memory). Each works i
 | 2 | F2 | Saltmere's first jump course | 567 | `saltmere_flats.gd`, new `saltmere_courses.gd` | step 561, F1 | open |
 | 2 | F3 | Three more waysides, chains | 568 | `wayside.gd`, `field_area.gd` | F1 | open |
 | 2 | V2 | The other combos | 569 | as V1, plus `status_fx.gd` | V1 and the owner's verdict | open |
-| 3 | Z | One more enemy, balance, speed, notes, build | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | open |
+| 3 | O1 | Ordeals: the rules, Saltmere's Ordeal | 571 | `ascendancy.gd`, `passive_tree.gd`, `save_service.gd`, new `ordeal.gd`, `saltmere_flats.gd` | C1, C2, F2 | open |
+| 3 | O2 | The other three Ordeals | 572 | `ordeal.gd`, the other three field files | O1 and the owner's play, C3, F3, V2 | open |
+| 4 | Z | One more enemy, balance, speed | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | open |
+| 4 | E1 | Shards, patch notes and a build | 573 | the tree prices in `tuning.gd` | Z | open |
 
 `tuning.gd` is shared: add your own block with a heading, edit nobody else's lines, merge `main` before shipping.
 
@@ -181,12 +201,48 @@ Done: gallery strips old against new for all of them, the listening page, counts
 
 ## Batch 3
 
-### Z One more enemy, balance, speed, patch notes and a build
+### O1 Ordeals: the rules, and Saltmere's
 ```
-Use lean-session and session-sync. Your step number is 570; don't take another. Skills: balance-pass, benchmark, playtest-round (section 3), docs-sync, setup (Windows build). Plan: docs/PLAN-revision-1.md, item Z (read "The owner's decisions" too). Needs every other item in the plan's table on main: check first.
+Use lean-session and session-sync. Your step number is 571; don't take another. Skills: field-area, ui-feature, item-economy (old saves), enemy-kind. Plan: docs/PLAN-revision-1.md, item O1 (read "What was found" on the skill tree and decision 8 too). GDD 22 "Passive trees (per form) and ascendancy". Needs steps 562 (C1), 563 (C2) and 567 (F2) on main: check first.
+Owner's note: "you can just buy all the skill tree nodes and you don't really feel like you have to work for it ... getting more nodes behind interesting gameplay challenges". On Path of Exile's ascendancy trials: "a little arduous, but it feels like something you work for".
+1) The kit, scripts/world/ordeal.gd: a landmark in open field you can see from the track, a door that asks first (MenuScreen.ask) and says what the Ordeal tests and pays. A sealed ring, 2-3 minutes, a clear goal on the HUD. Falling or leaving puts you back at the door at once with the health you entered with: no lost shards, no walk back, as many tries as you like. A harder version on Hard and up. Wins are saved per region and version, read with a default. It joins the waysides' keep-out list (F1), and never stands on the route, a siege lane, a pack, an event or a course.
+2) The rules (decision 8 has them in full): PassiveTree.buy_blocker refuses a form tree's keystone until any Ordeal is won, and says where to go; element trees are unchanged. Ascendancy points: +1 for each Ordeal, +1 for its Hard version, MAX_POINTS stays 6. Drop the feats that are only a boss kill (leviathan, matriarch, zero); keep the rest.
+3) Old saves lose nothing. Points are worked out, not stored, so when a save without the new field loads, work out what the OLD feat list gives and keep it as a floor; a save that owns or has owned a keystone counts as having the keystone gate open. Test with saves from both sides.
+4) Challenge Runs: Nothing Given has no trees; every other run follows the same rules. Tools and presets that buy keystones (build_stages, build_table, gun_table, build_dump, BuildPresets) must still work.
+5) Saltmere's Ordeal tests parrying: a small arena where a crowd attacks in the rhythm of step 562, and what counts is parry chains, not kills. It can be won at the level and kit a new player has when they first cross the field, by someone who has learned to parry, and never by holding block. Hard's version is faster and mixes red circles in.
+6) Players hear of it once: a tip through later_cards.gd, a line in the quest log, a Compendium entry, and the ascendancy page lists the Ordeals.
+Tests that pin this: test_ascendancy, test_passive_trees, test_build_presets, test_tree_hubs, test_compendium, test_step529, test_step539; change them to the new rule with the reason in the test.
+Done: unit tests for the rules, old saves, retries that cost nothing and the Ordeal's win; a render of the landmark from the track and of the arena; the bot's Saltmere route still passes. Check: unit tests plus the run python3 tools/sh/scope.py names. Update GDD 22, GDD 09 and the field-area skill. Merge when green, then END by asking the owner to play Saltmere's Ordeal: O2 waits for what they say. Finish with verify-and-ship; hand off if you stop.
+```
+
+### O2 The other three Ordeals
+```
+Use lean-session and session-sync. Your step number is 572; don't take another. Skills: field-area, enemy-kind, jump-course. Plan: docs/PLAN-revision-1.md, item O2 (read decision 8 too). Needs step 571 (O1) on main AND the owner's word on Saltmere's Ordeal; the starting session puts it above this prompt. If it isn't there, ask before building. Also needs 566 (C3), 568 (F3) and 569 (V2) on main.
+Build three more on scripts/world/ordeal.gd, each with its Hard version, each 2-3 minutes, each dressed for its region:
+- Gloamfen tests status combos: guardians whose shell only a combo cracks. The arena gives you what you need (blooms or braziers that put a status on whoever is hit beside them), so no build is locked out.
+- Aetherworks tests movement: a run through moving laser fences and jumps (JumpCourse, lane_fence.gd), against the clock.
+- Skyreach tests all three: parry a guardian open, combo it, cross to the next.
+Failing costs nothing, as O1. Each can be won with a normal kit for its region, by every form and weapon type.
+Done: unit tests for each win and for "every weapon type can finish it"; validate() and shape_issues() empty for the jumping parts; field_audit.gd clean; the region bot runs still pass; a render of each landmark and arena. Check: unit tests plus the run python3 tools/sh/scope.py names. Update GDD 09. Finish with verify-and-ship; hand off if you stop.
+```
+
+## Batch 4
+
+### Z One more enemy, balance and speed
+```
+Use lean-session and session-sync. Your step number is 570; don't take another. Skills: balance-pass, benchmark. Plan: docs/PLAN-revision-1.md, item Z (read "The owner's decisions" too). Needs every item above it in the plan's table on main: check first.
 1) Owner's request: spaced attacks make each exchange a little easier, so every regular fight gets one more enemy, on every mode, "across the board and then dial it back later if necessary". One Tuning table, EXTRA_BODIES, with a number per place (field pack, field event or ambush, dungeon wave, siege wave, Fault, Long Wager), all 1, so each can be turned down alone. The places: Encounter.pack and Encounter.waves (scripts/enemies/encounter.gd), DungeonBase._ambush and _trigger through _hard_mix (scripts/world/dungeon_base.gd), GateSiege.wave_entries (scripts/world/gate_siege.gd). Several dungeon triggers are built from Encounter.waves and then pass through _hard_mix: make sure a wave never gets the extra twice (unit test). Pick the body from the recipe's extras, or the wave's most common regular kind, so the fight keeps its idea; never a commander, Elite, mimic or underling. Boss and mini-boss waves get none (GDD 18). Raise what caps it (BUDGET is 11 on Normal, the SIZES bands). Timed rooms (the Trial of the Tide, 50 s, and the others) get time to match. Tests that pin counts: test_threat_points, test_step41, test_step45, test_step397, test_gloamfen, test_aetherworks_field, test_skyreach_field, plus the siege and dungeon tests.
 2) Measure: tools/parry_audit.gd against step 562's saved BEFORE numbers, tools/balance_run.gd on a field with its siege and a dungeon, all modes. Say what the extra enemy does to shards, gold and XP a run too (more kills, more pay). If a skilled player now takes clearly less than before, raise regular damage or shorten cooldowns. Never shorten the gap between attacks or a tell. One small tuning diff with the numbers beside it in GDD 09.
 3) Speed: bench.sh crowd, flock and a field with waysides, before and after. The crowd scenario was already near its budget; if the extra enemy goes over, say by how much and find the cheapest saving.
-4) Patch notes for players in PATCH-NOTES-revision-1.md from what merged, with real numbers. Then docs-sync (README, ROADMAP, this plan's Status column) and a Windows build with tools/sh/export.sh. Give the owner the build and a short list of what to feel for: chaining parries, fences, waysides, each combo.
+Check: unit tests plus the run python3 tools/sh/scope.py names. Finish with verify-and-ship; hand off if you stop.
+```
+
+### E1 Shards, patch notes and a build
+```
+Use lean-session and session-sync. Your step number is 573; don't take another. Skills: balance-pass, item-economy, playtest-round (section 3), docs-sync, setup (Windows build). Plan: docs/PLAN-revision-1.md, item E1 (read "What was found" on the skill tree and decisions 8 and 9 too). GDD 22 "Economy targets". Needs step 570 (Z) on main: check first.
+Owner's note: "I really scaled down the gold that was generated because it was insane. But we never really dialed back the shards."
+1) Measure first: shards from one trip and clear in every region on Normal, then Hard, by source (enemies, events, goals, dismantling), with the extra enemy in. GDD 22 only has region 1. Put the table beside GDD 22's old one.
+2) Then set what a player can own as they enter each region. Default targets: about 5 nodes entering Gloamfen, about two thirds of a form tree at the end of Normal, the whole tree some way into Hard. Reach them with the smallest change: first the shape of the price curve (early nodes dearer, late ones cheaper: TREE_COST, TREE_CLIMB), then income. TREE_CLIMB is shared with the element trees, and chips and fusion spend shards too: check both. Shards already held or spent stay as they are.
+3) Patch notes for players in PATCH-NOTES-revision-1.md, from what merged, with real numbers. Then docs-sync (README, ROADMAP, this plan's Status column) and a Windows build with tools/sh/export.sh. Give the owner the build and a short list of what to feel for: chaining parries, fences, waysides, each combo, the Ordeals, how fast the tree fills.
 Check: unit tests plus the run python3 tools/sh/scope.py names. Finish with verify-and-ship; hand off if you stop.
 ```
