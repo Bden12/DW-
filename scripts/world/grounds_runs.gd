@@ -179,15 +179,20 @@ func bot_points(i: int) -> Array:
 	var out: Array = []
 	var x := r.plate_x()
 	while x < r.console_x() - 1.5:
-		out.append(r.to_global(Vector3(x, 0, 0)))
+		out.append(_world(r, Vector3(x, 0, 0)))
 		x += 5.0
-	out.append(r.to_global(Vector3(r.console_x() - 1.2, 0, 0)))
+	out.append(_world(r, Vector3(r.console_x() - 1.2, 0, 0)))
 	return out
+
+
+## `at` in the run's own space, in the world (a field built outside the tree has only its transform).
+func _world(r: LaserRun, at: Vector3) -> Vector3:
+	return r.to_global(at) if r.is_inside_tree() else r.transform * at
 
 
 ## Where the bot stands to use the plate (before it): just outside the shutter, in line with the corridor.
 func bot_entry(i: int) -> Vector3:
-	return runs[i].to_global(Vector3(-2.5, 0, 0))
+	return _world(runs[i], Vector3(-2.5, 0, 0))
 
 
 ## Is world point `p` in or just at the mouth of a corridor (`margin` m round it)? The bot walks straight there.

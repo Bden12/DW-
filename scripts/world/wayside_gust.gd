@@ -98,7 +98,7 @@ func _light(at: Vector3) -> MeshInstance3D:
 			if SkyKit.has(&"vein_crystal"):
 				var crystal := MeshInstance3D.new()
 				crystal.mesh = SkyKit.mesh(&"vein_crystal")
-				crystal.scale = Vector3.ONE * 0.3
+				crystal.scale = Vector3.ONE * 0.22   # small enough to run through (field_audit counts taller ones as solid)
 				root.add_child(crystal)
 		_:
 			var post := CylinderMesh.new()
@@ -134,18 +134,24 @@ func _arrows() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color = Color(0.8, 0.94, 1.0, 0.55)
+	var at: Array[Transform3D] = []   # one draw for the whole lane
 	for i in range(2, path.size() - 2, 3):
 		var dir := _heading(i)
 		var yaw := atan2(dir.x, dir.z)
 		for side in [-1.0, 1.0]:
-			var m := MeshInstance3D.new()
-			m.mesh = bar
-			m.material_override = mat
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var across := Vector3(dir.z, 0, -dir.x)
-			m.position = path[i] + across * side * 0.29 - dir * 0.15 + Vector3(0, 0.07, 0)
-			m.rotation.y = yaw - side * 0.75
-			add_child(m)
+			at.append(Transform3D(Basis(Vector3.UP, yaw - side * 0.75), path[i] + across * side * 0.29 - dir * 0.15 + Vector3(0, 0.07, 0)))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = bar
+	many.instance_count = at.size()
+	for i in at.size():
+		many.set_instance_transform(i, at[i])
+	var m := MultiMeshInstance3D.new()
+	m.multimesh = many
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
 
 
 ## The wind: thin pale streaks running down the lane.
