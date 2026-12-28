@@ -1516,6 +1516,8 @@ func _on_wave_started(r: AmbushRoom, i: int, total: int) -> void:
 
 
 func _on_room_cleared(r: AmbushRoom) -> void:
+	if FirstPair.owed(progress, zone == "field" and field is SaltmereFlats):   # step 561
+		FirstPair.drop(self, player.global_position + Vector3(0, 0.5, 1.2), func(t): hud.message(t, 6.0))
 	progress.quests_done[Goals.FIRST_PACK] = true
 	if r.seals:
 		# Step 391: a boss that dies in a scene of its own keeps the room in the picture until it is over.

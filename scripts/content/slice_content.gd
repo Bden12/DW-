@@ -881,7 +881,7 @@ static func spell(id: StringName) -> SpellDef:
 			s.cast_time = 0.5
 			s.cooldown = 8.0
 			s.color = Color(0.5, 0.82, 0.42)
-			s.blurb = "A cloud that lies on the ground for %d s. It hits each enemy once (power ×%.1f) and adds a stack of Poison every second they stay. Burn a poisoned enemy for a Blight Flare." % [roundi(s.duration), s.mult]
+			s.blurb = "A cloud that lies on the ground for %d s. It hits each enemy once (power ×%.1f) and adds a stack of Poison every second they stay." % [roundi(s.duration), s.mult]
 		&"chain_spark":
 			s.display_name = "Chain Spark"
 			s.shape = SpellDef.Shape.CHAIN

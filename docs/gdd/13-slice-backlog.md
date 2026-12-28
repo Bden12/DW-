@@ -71,6 +71,7 @@
 | Gloamfen sounds like Gloamfen | Step 557 (owner: every region played region 1's music): a score and an ambience bed for the field (`fen`, in three, a reed over wooden plucks; frogs, crickets, thick water, a bittern) and for Blightroot Hollow (`hollow`, in five over a heartbeat, glass going flat; the vat, roots, sap); `RegionDef.sound`. Not yet judged by ear; regions 3 and 4 next. |
 | Films for the two tools | Step 558 (owner: show each region 4 tool in use when you unlock it): the Starhook at its altar and the Sunlens from the Solarch each play a film with your own creature, coat and weapon, naming the button for every use (`ToolFilm`, `ToolFilmPlayer`; GDD 21). The altar shows the hook (`ToolProp`), a torn Starshell shell is really off, thornglass has thorns. |
 | Elbows, in play and in the tool films | Steps 556 and 559: the five player forms bend their elbows (`ElbowIk`, art README §7), and the tool films' poses say how far (`off_elbow`). |
+| Statuses that combine, shown | Step 561 (owner: nothing pointed the player at it): weapon, spell and Element chip cards name their status and its partners, the popup and a tip name the first pairs, and the first pack leaves Twinblades that Poison (GDD 21). |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

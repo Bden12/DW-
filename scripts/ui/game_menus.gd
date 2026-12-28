@@ -659,7 +659,7 @@ static func _spell_pick_page(menu: MenuScreen, player: PlayerController, slot: i
 		var from := ["FORM", "One of your form's spells."] if player.form.spells.has(id) \
 			else ["KNOWN", "Yours for good, in every form."] if SpellGrants.known(player.progress).has(id) else ["GEAR", "Granted by your worn gear."]
 		out.append({"text": s.display_name, "icon": "spell", "tag": from[0],
-			"subtitle": "%d MP" % roundi(player.caster.cost(s)), "desc": "%s\n%s" % [_spell_line(s), from[1]],
+			"subtitle": "%d MP" % roundi(player.caster.cost(s)), "desc": "%s\n%s" % [_spell_line(s, player), from[1]],
 			"equipped": slot < player.caster.slots.size() and player.caster.slots[slot].id == id,
 			"action": func():
 				player.pick_spell(slot, id)
@@ -670,16 +670,20 @@ static func _spell_pick_page(menu: MenuScreen, player: PlayerController, slot: i
 	for id in locked:
 		var s := SliceContent.spell(id)
 		out.append({"text": s.display_name, "icon": "spell", "disabled": true, "tag": "LOCKED", "subtitle": "%d MP" % roundi(player.caster.cost(s)),
-			"desc": "%s\nTo learn: clear %s." % [_spell_line(s), SpellGrants.taught_by(id)]})
+			"desc": "%s\nTo learn: clear %s." % [_spell_line(s, player), SpellGrants.taught_by(id)]})
 	return out
 
 
-static func _spell_line(s: SpellDef) -> String:
+static func _spell_line(s: SpellDef, player: PlayerController) -> String:
+	var line := "%s spell, power ×%.1f." % [Enums.Element.keys()[s.element].capitalize(), s.mult]
 	if s.blurb != "":
-		return s.blurb
-	if s.shape == SpellDef.Shape.HEAL:
-		return "Heals you and takes a stack off each debuff."
-	return "%s spell, power ×%.1f." % [Enums.Element.keys()[s.element].capitalize(), s.mult]
+		line = s.blurb
+	elif s.shape == SpellDef.Shape.HEAL:
+		line = "Heals you and takes a stack off each debuff."
+	# Step 561: the status it leaves (a tree may swap it), and what that reacts with.
+	var st: int = player.build.spell_status(s.status) if player.build != null else int(s.status)
+	var with := Reactions.reacts_text(st)
+	return line if with == "" else "%s\nApplies %s. %s." % [line, Reactions.applies_text(st, s.status_chance), with]
 
 
 ## Slot 1: the relics for the weapon in hand (chosen by hand, remembered by the weapon); other types' are not offered.

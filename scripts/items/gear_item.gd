@@ -205,6 +205,24 @@ func hit_element() -> Array:
 	return [weapon.element if is_weapon() else Enums.Element.NEUTRAL, 0.0]
 
 
+## Step 561: what this weapon's hits put on an enemy by themselves, before perks: [status, chance, only on crits] each.
+## The same two rules PlayerController._sync_build_rules makes: the family's status, then its element's.
+func applied() -> Array:
+	var out: Array = []
+	if not is_weapon():
+		return out
+	if weapon.status != Enums.Status.NONE and weapon.status_chance > 0.0:
+		out.append([weapon.status, weapon.status_chance, weapon.status_on_crit])
+	var es: Enums.Status = Tuning.ELEMENT_STATUS.get(hit_element()[0], Enums.Status.NONE)
+	if es == Enums.Status.NONE:
+		return out
+	if es != weapon.status:
+		out.append([es, Tuning.ELEMENT_STATUS_CHANCE, false])
+	elif weapon.status_chance < Tuning.ELEMENT_STATUS_CHANCE:   # two rolls for the one status
+		out = [[es, 1.0 - (1.0 - weapon.status_chance) * (1.0 - Tuning.ELEMENT_STATUS_CHANCE), false]]
+	return out
+
+
 # --- Chips --------------------------------------------------------------------------
 
 func can_socket(c: ChipDef, slot: int) -> bool:
@@ -362,6 +380,9 @@ func sections(tech: float = -1.0) -> Array:
 		if weapon.dodge_chance() > 0.0:
 			feel += " · Dodge %d%%" % roundi(weapon.dodge_chance() * 100)
 		core.append(feel)
+		for a in applied():   # step 561: in the first block, so the comparison stays in view
+			core.append("Applies " + Reactions.applies_text(a[0], a[1], a[2]))
+			core.append(Reactions.reacts_text(a[0]))
 		core.append("Archetype: %s, +%d%% SPD" % [Tuning.archetype_label(weapon.family), roundi(Tuning.archetype_spd(weapon.family) * 100)])
 		core.append("Needs %s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon.type], weapon.tech_required()])
 	else:

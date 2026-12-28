@@ -2,6 +2,9 @@ class_name LaterCards
 extends CanvasLayer
 ## The cards that come after the opening (step 481, PLAN-first-ten T7): one short line the first time something new comes up,
 ## once per save (a flag in `quests_done`), never in a fight and never two at once. Options > Tips turns them off.
+##   react   you set off a reaction            (names the pair; it just goes; step 561)
+##   pair    the first pack's Twinblades are   done when Twinblades are held
+##           in the bag (FirstPair)
 ##   bloom   an aether bloom is near           done when one is harvested
 ##   better  a plain improvement in the bag    done when it is worn
 ##   swap    a pack beaten, one favourite      done when a second weapon is a favourite
@@ -12,6 +15,8 @@ extends CanvasLayer
 ##   evolve  one thing short of evolving       (nothing to do at once: it just goes)
 
 const TEXT := {
+	"react": "%s = %s! Every pair is in the Compendium.",
+	"pair": "Twinblades Poison, you Burn: hold them for a Blight Flare. [menu]",
 	"bloom": "Glowing crystals are aether blooms. Harvest them for shards.",
 	"better": "You found something better. Press [menu] and open Equipment.",
 	"swap": "Mark a second favourite weapon in Equipment, then [weapon_swap] swaps.",
@@ -25,7 +30,7 @@ const CALM := 3.0          # s since you last struck or were struck
 const GAP := 20.0          # s between two cards
 const BLOOM_NEAR := 7.0
 const NEW_UNTIL := 12      # past this level the NEW_ONLY cards have nothing to teach
-const NEW_ONLY := ["bloom", "better", "swap"]
+const NEW_ONLY := ["pair", "bloom", "better", "swap"]
 
 var card: LessonCard
 var now := ""
@@ -87,7 +92,11 @@ func show_card(id: String) -> void:
 	now = id
 	_t = 0.0
 	_player.progress.quests_done[flag(id)] = true
-	card.teach(TEXT[id])
+	card.teach(words(id))
+
+
+func words(id: String) -> String:
+	return TEXT[id] % [Reactions.pair_text(_player.last_reaction), Reactions.title(_player.last_reaction)] if id == "react" else TEXT[id]
 
 
 func _end() -> void:
@@ -102,6 +111,11 @@ func due(id: String) -> bool:
 	if id in NEW_ONLY and p.level > NEW_UNTIL:
 		return false
 	match id:
+		"react":
+			return _player.last_reaction != &""
+		"pair":
+			return p.form_id == &"cindrel" and int(p.kills.get(&"reaction", 0)) == 0 and not _holds_pair(p) \
+				and p.inventory.weapons().any(func(g): return g.weapon.family == FirstPair.FAMILY and Equipment.blocker(g, p) == "")
 		"bloom":
 			return _bloom() != null
 		"better":
@@ -124,12 +138,17 @@ func due(id: String) -> bool:
 func done(id: String) -> bool:
 	var p := _player.progress
 	match id:
+		"pair": return _holds_pair(p)
 		"bloom": return _bloom() == null and _harvested()
 		"better": return _piece != null and p.equipment.is_equipped(_piece)
 		"swap": return WeaponFavourites.next(p, p.equipment.weapon) != null
 		"chips": return chips_worn(p)
 		"tree": return has_node_bought(p)
 	return false
+
+
+static func _holds_pair(p: PlayerProgress) -> bool:
+	return p.equipment.weapon != null and p.equipment.weapon.weapon.family == FirstPair.FAMILY
 
 
 func _blooms() -> Array:

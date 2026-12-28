@@ -373,7 +373,9 @@ func leave_corpse(linger: float = 1.1) -> Node3D:
 var popup_lift := 0.0
 
 
-func popup_text(text: String, color: Color) -> void:
+## `front` > 0 draws it that many metres nearer the camera, before the others; `hold` keeps it up that much longer
+## (step 561: a reaction's name and pair, over the statuses it leaves).
+func popup_text(text: String, color: Color, front := 0.0, hold := 0.0) -> void:
 	if not is_inside_tree() or get_parent() == null:
 		return
 	var l := Label3D.new()
@@ -388,10 +390,13 @@ func popup_text(text: String, color: Color) -> void:
 	l.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	get_parent().add_child(l)
 	l.global_position = global_position + Vector3(randf_range(-0.7, 0.7), randf_range(2.0, 2.6) + popup_lift, randf_range(-0.3, 0.3))
+	var cam := get_viewport().get_camera_3d()
+	if front > 0.0 and cam != null:
+		l.global_position += cam.global_position.direction_to(l.global_position) * -front
 	var tw := l.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(l, "global_position:y", l.global_position.y + 1.2, 0.7)
-	tw.tween_property(l, "scale", Vector3.ONE * 0.05, 0.3).set_delay(0.45)
+	tw.tween_property(l, "global_position:y", l.global_position.y + 1.2, 0.7 + hold)
+	tw.tween_property(l, "scale", Vector3.ONE * 0.05, 0.3).set_delay(0.45 + hold)
 	tw.chain().tween_callback(l.queue_free)
 
 

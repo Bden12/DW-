@@ -480,6 +480,11 @@ static func spell_ids() -> Array:
 
 
 static func spell_text(s: SpellDef) -> String:
+	var with := Reactions.reacts_text(s.status)   # step 561
+	return _spell_does(s) + ("" if with == "" else " %s %s." % [Enums.STATUS_NAMES[s.status], with.left(1).to_lower() + with.substr(1)])
+
+
+static func _spell_does(s: SpellDef) -> String:
 	if s.blurb != "":
 		return s.blurb
 	var burn := "" if s.status == Enums.Status.NONE or s.status_chance <= 0.0 else " %s chance of %s." % [B.pct(s.status_chance), Enums.STATUS_NAMES[s.status]]

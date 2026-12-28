@@ -13,12 +13,15 @@ const WHAT := {
 	ChipDef.Family.KEEN: "Crit chance is how often a hit lands for extra damage.",
 	ChipDef.Family.LEECH: "Leech heals you by part of the damage your weapon deals.",
 	ChipDef.Family.TRIGGER: "A trigger chip: it does something when the moment it names happens. Weapons take the offensive ones, armor the defensive ones.",
-	ChipDef.Family.ELEMENT: "Weapon only: your hits deal this element, good against enemies weak to it. One per weapon.",
+	ChipDef.Family.ELEMENT: "Weapon only: your hits deal this element, good against enemies weak to it, and may leave its status. One per weapon.",
 }
 
 
 static func what(c: ChipDef) -> String:
-	return WHAT[c.family]
+	var st: int = Tuning.ELEMENT_STATUS.get(c.element, Enums.Status.NONE) if c.family == ChipDef.Family.ELEMENT else Enums.Status.NONE
+	if st == Enums.Status.NONE:
+		return WHAT[c.family]
+	return "%s\nApplies %s. %s." % [WHAT[c.family], Reactions.applies_text(st, Tuning.ELEMENT_STATUS_CHANCE), Reactions.reacts_text(st)]   # step 561
 
 
 ## "Gamma Power Chip: +12% weapon damage"

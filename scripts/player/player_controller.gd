@@ -150,6 +150,8 @@ var _window_age := 9.0
 var _shield: MeshInstance3D
 ## Parries landed (for tests and the bot).
 var parries: int = 0
+## Step 561: the reaction you set off last (&"" = none since the game was started): the tip card names it.
+var last_reaction: StringName = &""
 
 
 ## Step 278: stick to the ground down slopes and small drops (no flicker into the air pose, no lost
