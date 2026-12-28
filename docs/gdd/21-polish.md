@@ -424,6 +424,9 @@ design in `docs/audio/README.md`. M4 (a camp theme) is covered by the owner's ow
 darker) in explore, combat and boss layers that cross-fade on combat state with a 6 s minimum hold,
 a 4 s release and a 2 s fade; design in `docs/audio/README.md`, "The adaptive score".
 
+**Step 557: Gloamfen and Blightroot Hollow have their own** scores and ambience beds (`RegionDef.sound`). Until then every region played
+region 1's. Still to do: regions 3 and 4, once the owner has heard region 2's.
+
 ---
 
 ## 5. VFX

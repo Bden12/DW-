@@ -101,6 +101,10 @@ func test_zone_maps_to_area() -> void:
 	eq(AmbiencePlayer.area_of("field"), &"flats", "field")
 	eq(AmbiencePlayer.area_of("dungeon"), &"spire", "dungeon")
 	eq(AmbiencePlayer.area_of("moon"), &"", "unknown")
+	var own: Dictionary = RegionDef.gloamfen().sound   # step 557
+	eq(AmbiencePlayer.area_of("field", own), &"fen", "Gloamfen's field")
+	eq(AmbiencePlayer.area_of("dungeon", own), &"hollow", "Blightroot Hollow")
+	eq(AmbiencePlayer.area_of("camp", own), &"camp", "the camp is the camp from any region")
 
 
 func test_switching_logs_once_and_keeps_the_hold() -> void:

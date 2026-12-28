@@ -100,6 +100,32 @@ func test_zone_maps_to_area_and_camp_has_none() -> void:
 	check(ScorePlayer.area_of("camp") == &"", "the camp has no synth score: it keeps the owner's track")
 
 
+func test_gloamfen_has_its_own_score() -> void:   # step 557
+	var own: Dictionary = RegionDef.gloamfen().sound
+	eq(ScorePlayer.area_of("field", own), &"fen", "Gloamfen's field")
+	eq(ScorePlayer.area_of("dungeon", own), &"hollow", "Blightroot Hollow")
+	eq(ScorePlayer.area_of("camp", own), &"", "the camp keeps the owner's track")
+	eq(ScorePlayer.area_of("field", RegionDef.saltmere().sound), &"flats", "Saltmere is as it was")
+
+
+## Every area a region names must exist in both synths, or the region would fall silent.
+func test_every_region_sound_exists() -> void:
+	for d in RegionDef.all():
+		for zone in d.sound:
+			check(ScorePlayer.AREAS.has(zone), "%s: %s is a zone" % [d.key, zone])
+			check(AreaScore.AREAS.has(d.sound[zone]), "%s has a score for %s" % [d.key, d.sound[zone]])
+			check(AmbienceSynth.BEDS.has(d.sound[zone]), "%s has a bed for %s" % [d.key, d.sound[zone]])
+
+
+func test_gloamfen_does_not_move_like_region_1() -> void:
+	eq(AreaScore.AREAS[&"fen"]["beats_per_bar"], 3, "the fen sways in three")
+	eq(AreaScore.AREAS[&"hollow"]["beats_per_bar"], 5, "the Hollow limps in five")
+	for area in AreaScore.AREAS:
+		var d: Dictionary = AreaScore.AREAS[area]
+		eq((d["motif"] as Array).size(), (d["chords"] as Array).size(), "%s: a motif phrase a chord" % area)
+		eq((d["lead"] as Array).size(), (d["chords"] as Array).size(), "%s: a lead phrase a chord" % area)
+
+
 func test_a_fight_logs_combat_in_and_out_once() -> void:
 	var p := _player()
 	_run(p, &"explore", 3.0)

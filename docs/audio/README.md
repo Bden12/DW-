@@ -572,9 +572,15 @@ Loops wrap: filters run twice round and the second pass is kept, tones use whole
 | Frontier Camp (`camp`) | `hum`: machinery, 50 Hz and 100 Hz with a slow beat and a ripple of mid noise · `whine`: aether, two thin tones near 1.4 and 2.1 kHz swelling in and out · `vent`: low airy hiss, breathing · the **Realm Portal hum** (`portal`): a 3D loop at the portal, 110 Hz with a fifth and a shimmer, audible within 22 m | relay click, steam puff, far chime |
 | Saltmere Flats (`flats`) | `wind`: low gusting noise · `grass`: a high rustle that swells with the gusts · `shore`: distant surf, always faint · `river`: moving water, its volume follows how much water is within 12 m (sampled round the player with `surface_at`) | gull cry (two glides), wind whistle, reed clatter |
 | Drowned Spire (`spire`) | `hum`: deep, 38 Hz and 57 Hz, slowly drifting · `water`: distant running water through stone · `air`: dark, close air with a faint tone · `drips`: sparse drops with a ringing tail | drip (3 pitches), far splash, stone groan |
+| Gloamfen (`fen`, step 557) | `mist`: still, close air with a thin hollow note · `insects`: two cricket choirs that answer each other · `frogs`: a far chorus of three voices and small peepers · `mere`: thick water and gas bubbles, louder near water like the river | marsh-gas bubbles, a near frog, a bittern's boom, a stilt creaking |
+| Blightroot Hollow (`hollow`, step 557) | `roots`: two low tones that rub, wood under strain · `vat`: something thick simmering far below · `spores`: a slow breath in and out · `seep`: heavy drops of sap with two echoes | the vat gulping, a root creaking, air sighing through the trunk |
 
-**Switching.** `TestArena._update_zone` calls `AmbiencePlayer.set_area(...)` with `camp`, `flats`
-or `spire` from the zone; the same area is a no-op. The change cross-fades 2 s (old out, new in)
+**A region's own sound (step 557).** `RegionDef.sound` maps a zone (`field`, `dungeon`) to an area that both `AmbienceSynth.BEDS` and
+`AreaScore.AREAS` hold. Only Gloamfen has one so far; regions 3 and 4, the Deep, Faults and the Wager still play region 1's. A second
+floor plays its region's dungeon sound. `tools/export_ambience.gd -- <dir> [area ...]` writes beds and one-shots as WAVs.
+
+**Switching.** `TestArena._update_zone` calls `AmbiencePlayer.set_area(...)` with the zone's area (`camp`, `flats`
+or `spire`, or the region's own); the same area is a no-op. The change cross-fades 2 s (old out, new in)
 with a minimum hold of 3 s so walking the Spire door does not thrash. Leaving to the title
 silences it (the player is freed with the scene).
 
@@ -598,8 +604,8 @@ stinger tunes, the 4 dB duck.
 
 ## The adaptive score (step 54, GDD 21 §4 M2)
 Synthesised like `TitleTheme` (16 kHz mono, no sample files) by `AreaScore`, played by
-`ScorePlayer` on the `Music` bus (so the Music option scales it). **Only the field and the
-dungeon have a synth score.** The camp keeps the owner's own Treblo track (see "Music tracks");
+`ScorePlayer` on the `Music` bus (so the Music option scales it). **Only the fields and the
+dungeons have a synth score.** The camp keeps the owner's own Treblo track (see "Music tracks");
 that is also the answer to GDD 21 M4 (a camp theme), by the owner's decision, and the score
 never plays over it: the camp zone maps to no score, the track fades out on the way to the portal
 (`MusicPlayer.stop`) and back in on the way home, and the score sits at the track's level
@@ -613,6 +619,17 @@ per area, both on the title theme's tonic D, so the whole game is one family:
 | Chords (2 bars each, 8-bar loop) | Dm9 · G6 · Cmaj7 · Am7 | Dm7 · Ebmaj7 · Gm7 · A (pulls back to D) |
 | Loop | 22.9 s | 28.2 s |
 | Colour | warm round bells, plucked arpeggio an octave above the pad | inharmonic bells (the title's), an octave lower and sparser, a hollow pluck on half the steps |
+
+**Region 2 (step 557, not yet judged by ear).** Still on D, so the stingers fit, but neither moves like region 1:
+| | Gloamfen (`fen`) | Blightroot Hollow (`hollow`) |
+|---|---|---|
+| Metre, tempo | three beats, 92 BPM: it sways like a boat | five beats, 72 BPM: it limps, over a heartbeat bass |
+| Chords (2 bars each) | Dm9 · Bbmaj7#11 · Gm9 · C6/9 · Fmaj9 · Am7 · Bbmaj7#11 · A7sus4 | Dm7b5 · Ebmaj9 · Cm9 · A7b9 |
+| Loop | 31.3 s | 33.3 s |
+| Colour | a breathy reed (`_reed`) over hollow-log plucks (`_wood`), both with echoes | glass that sinks in pitch as it rings (`_sag`), low hollow-log plucks, longer echoes |
+
+`AreaScore`'s header lists the settings an area may add (`bass`, `motif_voice`, `arp_voice`, `echo`, `pad_gain`, `heavy_beats`); without them it
+gets region 1's, which came out sample for sample as before.
 
 **Stems.** Every stem of an area has the same length and loop point and starts in the same frame
 (`play(0.0)` on all eight, only once the whole area is rendered), so they can never drift:

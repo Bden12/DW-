@@ -45,9 +45,10 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(id)
 
 
-## The score area for an arena zone ("field", "dungeon"): &"" for the camp and anything else.
-static func area_of(zone: String) -> StringName:
-	return AREAS.get(zone, &"")
+## The score area for an arena zone ("field", "dungeon"): the region's own (RegionDef.sound) if it has one, else
+## region 1's; &"" for the camp and anything else.
+static func area_of(zone: String, own: Dictionary = {}) -> StringName:
+	return own.get(zone, AREAS.get(zone, &""))
 
 
 ## The fight an enemy list makes round `at`: each entry is {"dist", "boss"} of an enemy that is

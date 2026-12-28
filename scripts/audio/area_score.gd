@@ -12,6 +12,12 @@ extends RefCounted
 ##   boss     lead (a slow melody) · heavy (big toms, rolls, a crash on every chord, a riser)
 ## Both areas keep the title theme's tonic D. Saltmere Flats: D Dorian, 84 BPM, bright and calm.
 ## Drowned Spire: D minor with the flat second, 68 BPM, an octave lower, sparser and darker.
+## Step 557, region 2, still on D: Gloamfen (`fen`) sways in three at 92 BPM, a lonely reed over wooden plucks;
+## Blightroot Hollow (`hollow`) limps in five at 72 BPM over a heartbeat, on half-diminished chords, its glass going flat.
+##
+## An area may also set (the defaults are region 1's): `bass` [beat in the chord, semitones over the root, beats long, gain],
+## `pad_gain`, `heavy_beats` (the boss's big toms in a bar), `motif_voice` (bell, reed, sag), `arp_voice` (pluck, wood) and
+## `echo` {stem: [delay in beats, feedback, level]}.
 
 const RATE := 16000
 const TABLE := 2048
@@ -78,7 +84,76 @@ const AREAS := {
 		"drive": [1.0, 0.0, 0.0, 0.7, 1.0, 0.0, 0.0, 0.7], "drive_octave": [3, 7],
 		"heavy_hz": 52.0,
 	},
+	&"fen": {
+		"bpm": 92.0, "beats_per_bar": 3, "bars_per_chord": 2, "seed": 20261227,
+		"chords": [
+			[38, 53, 57, 60, 64],   # Dm9
+			[34, 53, 57, 62, 64],   # Bbmaj7 with the sharp eleventh: pretty, and not quite right
+			[31, 53, 58, 62, 69],   # Gm9
+			[36, 52, 57, 62, 67],   # C6/9
+			[41, 52, 57, 60, 67],   # Fmaj9
+			[33, 52, 55, 60, 64],   # Am7
+			[34, 53, 57, 62, 64],   # Bbmaj7 sharp eleventh again
+			[33, 52, 55, 62, 64],   # A7sus4 (the pull back to D, never quite made)
+		],
+		"motif": [
+			[[1.0, 69, 1.0], [2.0, 74, 3.0]],                    # A4 D5
+			[[0.0, 72, 1.0], [1.0, 69, 3.0]],                    # C5 A4
+			[[1.0, 70, 1.0], [2.0, 74, 1.0], [3.0, 77, 3.0]],    # Bb4 D5 F5
+			[[0.0, 76, 2.0], [2.0, 74, 2.0]],                    # E5 D5
+			[[1.0, 72, 1.0], [2.0, 76, 3.0]],                    # C5 E5
+			[[0.0, 79, 1.0], [1.0, 76, 1.0], [2.0, 72, 3.0]],    # G5 E5 C5
+			[[0.0, 74, 2.0], [2.0, 76, 3.0]],                    # D5 E5
+			[[1.0, 74, 1.0], [2.0, 69, 3.0]],                    # D5 A4
+		],
+		"lead": [
+			[[0.0, 74, 3.0], [3.0, 77, 3.0]],
+			[[0.0, 81, 2.0], [2.0, 79, 1.0], [3.0, 77, 3.0]],
+			[[0.0, 74, 3.0], [3.0, 70, 3.0]],
+			[[0.0, 72, 2.0], [2.0, 76, 4.0]],
+			[[0.0, 81, 3.0], [3.0, 84, 3.0]],
+			[[0.0, 79, 2.0], [2.0, 76, 4.0]],
+			[[0.0, 77, 3.0], [3.0, 76, 3.0]],
+			[[0.0, 74, 2.0], [2.0, 69, 2.0], [4.0, 73, 2.0]],
+		],
+		"bell": "round", "motif_voice": "reed", "arp_voice": "wood", "arp_shift": 12, "arp_hollow": true,
+		"arp": [1, 0, 3, 2, 0, 4, 1, 0, 3, 0, 2, 4], "arp_gain": [1.0, 0.0, 0.6, 0.75, 0.0, 0.5, 0.9, 0.0, 0.6, 0.0, 0.7, 0.45],
+		"bass": [[0.0, 0.0, 2.6, 0.30], [3.0, 0.0, 2.2, 0.20], [5.0, 7.0, 0.9, 0.09]],
+		"kick": [0.0, 1.5], "kick_hz": 82.0, "toms": [[1.0, 140.0], [2.0, 118.0], [2.5, 100.0]], "shaker": 0.035,
+		"drive": [1.0, 0.0, 0.7, 0.0, 0.8, 0.5], "drive_octave": [5],
+		"pad_gain": 0.078, "heavy_hz": 62.0, "heavy_beats": [0.0, 1.5],
+		"echo": {"motif": [1.5, 0.4, 0.4], "arp": [1.0, 0.3, 0.28]},
+	},
+	&"hollow": {
+		"bpm": 72.0, "beats_per_bar": 5, "bars_per_chord": 2, "seed": 20261228,
+		"chords": [
+			[38, 50, 56, 60, 65],   # Dm7 flat five: the sick chord
+			[39, 50, 55, 58, 65],   # Ebmaj9 (the flat second, as in the Spire)
+			[36, 51, 55, 58, 62],   # Cm9
+			[33, 49, 55, 58, 64],   # A7 flat nine
+		],
+		"motif": [
+			[[0.0, 77, 3.0], [5.5, 74, 3.0]],                    # F5 D5
+			[[2.0, 75, 3.0], [7.0, 70, 2.0]],                    # Eb5 Bb4
+			[[0.0, 74, 3.0], [6.0, 72, 3.0]],                    # D5 C5
+			[[1.0, 70, 3.0], [5.0, 73, 3.0], [8.0, 69, 2.0]],    # Bb4 C#5 A4
+		],
+		"lead": [
+			[[0.0, 74, 4.0], [4.0, 77, 2.0], [6.0, 80, 4.0]],
+			[[0.0, 79, 5.0], [5.0, 75, 5.0]],
+			[[0.0, 74, 3.0], [3.0, 75, 2.0], [5.0, 72, 5.0]],
+			[[0.0, 73, 4.0], [4.0, 76, 2.0], [6.0, 70, 4.0]],
+		],
+		"bell": "dark", "motif_voice": "sag", "arp_voice": "wood", "arp_shift": 0, "arp_hollow": true,
+		"arp": [1, 0, 0, 3, 0, 2, 0, 4, 0, 0], "arp_gain": [1.0, 0.0, 0.0, 0.7, 0.0, 0.85, 0.0, 0.6, 0.0, 0.0],
+		"bass": [[0.0, 0.0, 1.0, 0.32], [0.5, 0.0, 1.8, 0.20], [5.0, 0.0, 1.0, 0.28], [5.5, 0.0, 1.8, 0.17]],   # a heartbeat
+		"kick": [0.0, 1.5, 3.0], "kick_hz": 60.0, "toms": [[2.5, 88.0], [4.0, 70.0], [4.5, 62.0]], "shaker": 0.02,
+		"drive": [1.0, 0.0, 0.0, 0.8, 0.0, 0.0, 1.0, 0.0, 0.7, 0.0], "drive_octave": [8],
+		"pad_gain": 0.082, "heavy_hz": 48.0, "heavy_beats": [0.0, 3.0],
+		"echo": {"motif": [1.5, 0.5, 0.5], "arp": [1.0, 0.4, 0.4]},
+	},
 }
+const BASS := [[0.0, 0.0, 3.6, 0.30], [4.0, 0.0, 3.6, 0.26], [2.0, 7.0, 1.8, 0.09]]
 
 static var _table := PackedFloat32Array()
 
@@ -118,12 +193,18 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 		for k in range(1, (chords[c] as Array).size()):
 			var f: float = midi_hz(float(chords[c][k]))
 			for det in [-0.002, 0.002]:
-				_voice(out["pad"], start, seg + blend, blend, f * (1.0 + float(det)), 0.10, rng)
+				_voice(out["pad"], start, seg + blend, blend, f * (1.0 + float(det)), float(d.get("pad_gain", 0.10)), rng)
 	# motif: bells
 	for c in (d["motif"] as Array).size():
 		for nt in d["motif"][c]:
 			var at: int = int((float(c) * chord_beats + float(nt[0])) * beat * RATE)
-			_bell(out["motif"], at, midi_hz(float(nt[1])), float(nt[2]) * beat * (1.4 if dark else 1.1), 0.15 if not dark else 0.17, dark)
+			match String(d.get("motif_voice", "bell")):
+				"reed":
+					_reed(out["motif"], at, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.13, rng)
+				"sag":
+					_sag(out["motif"], at, midi_hz(float(nt[1])), float(nt[2]) * beat * 0.9, 0.15)
+				_:
+					_bell(out["motif"], at, midi_hz(float(nt[1])), float(nt[2]) * beat * (1.4 if dark else 1.1), 0.15 if not dark else 0.17, dark)
 	# arp: the calm rhythm, eighth notes on the chord's tones
 	var pat: Array = d["arp"]
 	var accent: Array = d["arp_gain"]
@@ -134,14 +215,16 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 				continue
 			var note: float = float(chords[c][idx]) + float(d["arp_shift"])
 			var at2: int = int((float(c) * chord_beats + float(step) * 0.5) * beat * RATE)
-			_pluck(out["arp"], at2, midi_hz(note), beat * (1.1 if bool(d["arp_hollow"]) else 0.7), 0.13 * float(accent[step % accent.size()]), bool(d["arp_hollow"]))
-	# bass: a soft root on beat 1, the fifth on beat 3
+			if d.get("arp_voice", "pluck") == "wood":
+				_wood(out["arp"], at2, midi_hz(note), 0.27 * float(accent[step % accent.size()]))
+			else:
+				_pluck(out["arp"], at2, midi_hz(note), beat * (1.1 if bool(d["arp_hollow"]) else 0.7), 0.13 * float(accent[step % accent.size()]), bool(d["arp_hollow"]))
+	# bass: a soft root on beat 1, the fifth on beat 3, unless the area has its own
 	for c in chords.size():
 		var root: float = float(chords[c][0])
 		var cb: float = float(c) * chord_beats
-		_bass(out["bass"], int(cb * beat * RATE), midi_hz(root), beat * 3.6, 0.30, 0.06)
-		_bass(out["bass"], int((cb + 4.0) * beat * RATE), midi_hz(root), beat * 3.6, 0.26, 0.06)
-		_bass(out["bass"], int((cb + 2.0) * beat * RATE), midi_hz(root + 7.0), beat * 1.8, 0.09, 0.06)
+		for bs in d.get("bass", BASS):
+			_bass(out["bass"], int((cb + float(bs[0])) * beat * RATE), midi_hz(root + float(bs[1])), beat * float(bs[2]), float(bs[3]), 0.06)
 	# drums (combat): kick, toms, a soft shaker
 	var bars: int = int(chord_beats * chords.size() / bar_beats)
 	for b in bars:
@@ -162,7 +245,7 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 			var gain: float = float(drv[step % drv.size()])
 			if gain <= 0.0:
 				continue
-			var up: float = 12.0 if (step % 8) in (d["drive_octave"] as Array) else 0.0
+			var up: float = 12.0 if (step % drv.size()) in (d["drive_octave"] as Array) else 0.0
 			_bass(out["drive"], int((float(c) * chord_beats + float(step) * 0.5) * beat * RATE), midi_hz(root2 + up), beat * 0.45, 0.16 * gain, 0.01)
 	# lead (boss): a slow melody on a bright voice with a little vibrato
 	for c in (d["lead"] as Array).size():
@@ -172,14 +255,17 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 	# heavy (boss): big toms on beats 1 and 3, a roll at the end of every fourth bar, a crash on each chord, a riser into the loop
 	for b in bars:
 		var bb2: float = float(b) * bar_beats
-		for hb in [0.0, 2.0]:
+		for hb in d.get("heavy_beats", [0.0, 2.0]):
 			_tom(out["heavy"], int((bb2 + float(hb)) * beat * RATE), float(d["heavy_hz"]), 0.55, 0.5, rng)
 		if b % 4 == 3:
 			for r in 4:
-				_tom(out["heavy"], int((bb2 + 3.0 + float(r) * 0.25) * beat * RATE), float(d["heavy_hz"]) * (1.0 + 0.18 * r), 0.3 + 0.05 * r, 0.22, rng)
+				_tom(out["heavy"], int((bb2 + bar_beats - 1.0 + float(r) * 0.25) * beat * RATE), float(d["heavy_hz"]) * (1.0 + 0.18 * r), 0.3 + 0.05 * r, 0.22, rng)
 	for c in chords.size():
 		_hiss(out["heavy"], int(float(c) * chord_beats * beat * RATE), 1.6, 0.16, rng)
 	_riser(out["heavy"], int((chord_beats * chords.size() - 4.0) * beat * RATE), int(4.0 * beat * RATE), 0.2, rng)
+	for k in d.get("echo", {}):
+		var e: Array = d["echo"][k]
+		_echo(out[k], int(float(e[0]) * beat * RATE), float(e[1]), float(e[2]))
 	# one shared gain: the boss mix peaks at 0.6
 	var full := mix(out, STATES[&"boss"])
 	var peak := 0.0001
@@ -374,3 +460,67 @@ static func _lead(buf: PackedFloat32Array, at: int, length: int, f: float, gain:
 		elif i > length:
 			env = 1.0 - float(i - length) / rel
 		buf[(at + i) % n] += _table[int(ph) % TABLE] * env * gain
+
+
+## A low reed or ocarina across water: a soft, slow-spoken tone that scoops up into its note, with breath round it and a
+## vibrato that comes late.
+static func _reed(buf: PackedFloat32Array, at: int, length: int, f: float, gain: float, rng: RandomNumberGenerator) -> void:
+	var n := buf.size()
+	var ph := 0.0
+	var lp := 0.0
+	var lp2 := 0.0
+	var att: float = 0.11 * RATE
+	var rel: float = 0.45 * RATE
+	for i in length + int(rel):
+		var tt: float = float(i) / RATE
+		var hz: float = f * (1.0 - 0.022 * exp(-tt / 0.06) + 0.005 * sin(TAU * 4.6 * tt) * clampf((tt - 0.35) / 0.6, 0.0, 1.0))
+		ph += TAU * hz / RATE
+		var env: float = minf(1.0, i / att)
+		env *= env * (3.0 - 2.0 * env)
+		if i > length:
+			var r: float = 1.0 - float(i - length) / rel
+			env *= r * r
+		lp += 0.45 * (rng.randf_range(-1.0, 1.0) - lp)
+		lp2 += 0.12 * (lp - lp2)
+		buf[(at + i) % n] += (sin(ph) + 0.16 * sin(2.0 * ph) + 0.13 * sin(3.0 * ph) + 0.03 * sin(5.0 * ph) + (lp - lp2) * 0.16) * env * gain
+
+
+## Struck glass going bad: a bell whose pitch sinks as it rings (about a third of a semitone), with a slow beat in it.
+static func _sag(buf: PackedFloat32Array, at: int, f: float, decay: float, gain: float) -> void:
+	var n := buf.size()
+	for p in [[1.0, 1.0, 1.0], [1.006, 0.45, 0.9], [2.0, 0.22, 0.45], [2.76, 0.16, 0.25]]:
+		var ph := 0.0
+		var g: float = gain * float(p[1])
+		var dk: float = decay * float(p[2])
+		for i in int(decay * 5.0 * RATE):
+			var tt: float = float(i) / RATE
+			var env: float = exp(-tt / dk) * minf(1.0, tt / 0.015)
+			if env < 0.0005 and tt > 0.05:
+				break
+			ph += TAU * f * float(p[0]) * (1.0 - 0.02 * (1.0 - exp(-tt / 1.6))) / RATE
+			buf[(at + i) % n] += sin(ph) * env * g
+
+
+## A hollow log struck with a soft mallet: a short round note, a wooden knock above it.
+static func _wood(buf: PackedFloat32Array, at: int, f: float, gain: float) -> void:
+	var n := buf.size()
+	var w: float = TAU * f / RATE
+	var decay: float = clampf(60.0 / f, 0.1, 0.34)
+	for i in int(decay * 7.0 * RATE):
+		var tt: float = float(i) / RATE
+		var env: float = exp(-tt / decay) * minf(1.0, tt / 0.003)
+		buf[(at + i) % n] += (sin(w * i) + 0.3 * sin(3.93 * w * i) * exp(-tt / 0.035) + 0.12 * sin(9.2 * w * i) * exp(-tt / 0.009)) * env * gain
+
+
+## Echoes that come back duller each time, carried round the loop's end (the second pass finds the first one's tail).
+static func _echo(buf: PackedFloat32Array, delay: int, feedback: float, level: float) -> void:
+	var n := buf.size()
+	var wet := _zeros(n)
+	var lp := 0.0
+	for pass_ in 2:
+		for i in n:
+			var k := posmod(i - delay, n)
+			lp += 0.4 * (buf[k] + wet[k] * feedback - lp)
+			wet[i] = lp
+	for i in n:
+		buf[i] += wet[i] * level

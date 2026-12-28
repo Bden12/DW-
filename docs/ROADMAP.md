@@ -36,6 +36,7 @@
 | Sounds the owner dislikes in play: the old generated ones were replaced (steps 489-496; 7 kept by choice), 163 of them not yet judged by ear | `sfx-rework` backlog |
 | Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
 | Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; its balance pass is done (step 543); the owner's playtest is next | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |
+| Music and ambience of their own for regions 3 and 4 (they play region 1's); region 2 has its own since step 557: waits for the owner's ear | `docs/audio/README.md`, "Region 2" |
 | Second starter, co-op, Steam release | Phases 5 and 6 |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the

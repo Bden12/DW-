@@ -72,9 +72,10 @@ func _exit_tree() -> void:
 		_stinger_task = -1
 
 
-## The ambience area for an arena zone ("camp", "field", "dungeon"): &"" if unknown.
-static func area_of(zone: String) -> StringName:
-	return AREAS.get(zone, &"")
+## The ambience area for an arena zone ("camp", "field", "dungeon"): the region's own (RegionDef.sound) if it has one,
+## else region 1's; &"" if unknown.
+static func area_of(zone: String, own: Dictionary = {}) -> StringName:
+	return own.get(zone, AREAS.get(zone, &""))
 
 
 ## Asks for an area's bed. The same area is a no-op; a different one waits out the hold.

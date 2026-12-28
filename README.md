@@ -14,7 +14,7 @@ All names, creatures, places and assets in this project are original.
 
 ## Where it stands
 - **Region 1 is built and polished:** a built camp (Blender prop kit, holo signs, the Realm Portal, eight stall keepers), Saltmere Flats with sculpted cliffs and ambient life, the Gate Siege, and the Drowned Spire with its own wall kit.
-- **Sound:** effects layered from CC0 recordings or synthesised, ambience beds per area, stingers and adaptive scores for the field and the Spire.
+- **Sound:** effects layered from CC0 recordings or synthesised, ambience beds per area, stingers, and adaptive scores for regions 1 and 2 (regions 3 and 4 still borrow region 1's).
 - **Combat:** a damage-number hierarchy, stacked telegraphs that stay readable, a camera-distance option, combo finishers on every melee family, special rounds on ranged weapons, pack plays and commanders that bring a Warden or Mender.
 - **Weapons:** 23 families with their own move sets and models; weight sets speed (light +10%, medium +5%), light weapons and the Rapier carry a passive dodge chance, gun aim mode (hold Aim to strafe with a reticle), four favourite weapons with a swap key.
 - **Between runs:** a goal ledger at the Shardkeeper with challenge relics for every weapon type, records on a plaque and the waystone, sapstone grafting at the Forge, siege replays, and the Gate Disk's return portal.

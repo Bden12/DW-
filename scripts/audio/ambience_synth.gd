@@ -37,6 +37,25 @@ const BEDS := {
 		},
 		"shots": {"drip": 0.9, "splash": 1.2, "groan": 2.5},
 	},
+	# Step 557, region 2: Gloamfen's field and Blightroot Hollow.
+	&"fen": {
+		"loops": {
+			"mist": {"len": 14.0, "db": -15.0, "kind": "bed"},
+			"insects": {"len": 9.0, "db": -30.0, "kind": "bed"},
+			"frogs": {"len": 13.0, "db": -17.0, "kind": "bed"},
+			"mere": {"len": 11.0, "db": -9.0, "kind": "river"},
+		},
+		"shots": {"bubble": 1.0, "croak": 1.1, "bittern": 2.8, "stilt": 1.7},
+	},
+	&"hollow": {
+		"loops": {
+			"roots": {"len": 13.0, "db": -11.0, "kind": "bed"},
+			"vat": {"len": 12.0, "db": -14.0, "kind": "bed"},
+			"spores": {"len": 10.0, "db": -26.0, "kind": "bed"},
+			"seep": {"len": 11.0, "db": -17.0, "kind": "bed"},
+		},
+		"shots": {"gulp": 1.4, "root_creak": 2.2, "sigh": 3.0},
+	},
 }
 const SHOT_VARIANTS := 3
 ## Stingers: name → seconds.
@@ -174,6 +193,74 @@ static func loop(area: StringName, name: String, scale: float = 1.0) -> PackedFl
 			var low2 := _band(n, rng, 0.0, 90.0)
 			for i in n:
 				b[i] += low2[i] * 0.05
+		"fen/mist":   # still, close air over the marsh, a thin hollow note coming and going in it
+			var low := _band(n, rng, 0.0, 240.0)
+			var reeds := _band(n, rng, 500.0, 1300.0)
+			var f := _snap(196.0, secs)
+			for i in n:
+				var t := float(i) / RATE
+				var g := _gust(i, n, 1.0, 2.0, 0.9)
+				b[i] = low[i] * (0.45 + 0.55 * g) + reeds[i] * 0.16 * g * g + 0.05 * sin(TAU * f * t) * (1.0 - g)
+		"fen/insects":   # two choirs of crickets, one answering the other
+			var fa := _snap(3650.0, secs)
+			var fb := _snap(4420.0, secs)
+			var ra := _snap(27.0, secs)
+			var rb := _snap(38.0, secs)
+			for i in n:
+				var t := float(i) / RATE
+				var ca := smoothstep(0.35, 0.75, 0.5 + 0.5 * sin(TAU * 7.0 * i / n))
+				var cb := smoothstep(0.3, 0.8, 0.5 + 0.5 * sin(TAU * 5.0 * i / n + 2.0))
+				b[i] = sin(TAU * fa * t) * pow(0.5 + 0.5 * sin(TAU * ra * t), 2.0) * (0.12 + 0.88 * ca) * 0.6 \
+					+ sin(TAU * fb * t) * pow(0.5 + 0.5 * sin(TAU * rb * t), 2.0) * (0.1 + 0.9 * cb) * 0.4
+		"fen/frogs":   # a far chorus: three voices that call in turn, and small peepers over them
+			for k in 9:
+				var at := (float(k) + rng.randf_range(0.05, 0.75)) / 9.0 * secs
+				var voice := k % 3
+				_croak(b, at, [225.0, 290.0, 365.0][voice] * rng.randf_range(0.97, 1.03), [9, 7, 12][voice], [31.0, 24.0, 44.0][voice],
+					rng.randf_range(0.45, 0.9), true)
+			for k in 11:
+				_peep(b, rng.randf() * secs, rng.randf_range(2150.0, 2500.0), rng.randf_range(0.06, 0.16))
+		"fen/mere":   # thick water nosing at the stilts, and gas coming up through it
+			var body := _band(n, rng, 90.0, 520.0)
+			var lap := _band(n, rng, 500.0, 1900.0)
+			for i in n:
+				var sw := _gust(i, n, 5.0, 8.0, 0.3)
+				b[i] = body[i] * (0.3 + 0.7 * sw) + lap[i] * 0.3 * sw * sw * sw
+			for k in 8:
+				_drip(b, (float(k) + rng.randf()) / 8.0 * secs, rng.randf_range(230.0, 480.0), rng.randf_range(0.05, 0.1), rng.randf_range(0.6, 1.1), true)
+		"hollow/roots":   # the dead tree's weight: two low tones that rub, and the wood taking the strain
+			var f := _snap(41.0, secs)
+			var f2 := f + 2.0 / secs
+			var f3 := _snap(61.5, secs)
+			var strain := _band(n, rng, 70.0, 330.0)
+			for i in n:
+				var t := float(i) / RATE
+				var g := _gust(i, n, 1.0, 3.0, 1.4)
+				b[i] = 0.5 * sin(TAU * f * t) + 0.4 * sin(TAU * f2 * t) + 0.25 * sin(TAU * f3 * t) * g + strain[i] * 0.5 * g * g
+		"hollow/vat":   # something thick, simmering a long way down
+			var deep := _band(n, rng, 0.0, 170.0)
+			for i in n:
+				b[i] = deep[i] * 0.35 * (0.6 + 0.4 * sin(TAU * 2.0 * i / n))
+			for k in 26:
+				_drip(b, rng.randf() * secs, rng.randf_range(85.0, 260.0), rng.randf_range(0.06, 0.15), rng.randf_range(0.3, 1.0), true)
+		"hollow/spores":   # the place breathes: in, a rest, out
+			var hiss := _band(n, rng, 1700.0, 4800.0)
+			var body := _band(n, rng, 350.0, 900.0)
+			for i in n:
+				var u := fposmod(2.0 * i / n, 1.0)
+				var br := pow(sin(PI * clampf(u / 0.42, 0.0, 1.0)), 2.0) * 0.6 + pow(sin(PI * clampf((u - 0.48) / 0.52, 0.0, 1.0)), 2.0)
+				b[i] = hiss[i] * (0.08 + 0.7 * br) + body[i] * 0.5 * br
+		"hollow/seep":   # slow, heavy drops: sap, not water
+			for k in 6:
+				var at := (float(k) + rng.randf_range(0.1, 0.9)) / 6.0 * secs
+				var f := rng.randf_range(420.0, 900.0)
+				var g := rng.randf_range(0.6, 1.0)
+				_drip(b, at, f, rng.randf_range(0.05, 0.09), g, true)
+				_drip(b, at + 0.23, f * 0.98, 0.07, g * 0.3, true)   # the hall gives it back, twice
+				_drip(b, at + 0.51, f * 0.96, 0.08, g * 0.14, true)
+			var low3 := _band(n, rng, 0.0, 110.0)
+			for i in n:
+				b[i] += low3[i] * 0.06
 	_normalize(b, 0.8)
 	return b
 
@@ -234,6 +321,42 @@ static func shot(area: StringName, name: String, variant: int = 0) -> PackedFloa
 				var t := float(i) / RATE
 				var env := sin(PI * t / secs)
 				b[i] = (sin(TAU * f * (1.0 - 0.18 * t / secs) * t) * 0.5 + gr[i] * 0.5) * env * env
+		"fen/bubble":   # marsh gas: one fat bubble and the small ones behind it
+			_drip(b, 0.0, j.call(260.0, 0.2), 0.11, 1.0, false)
+			for k in 3 + variant:
+				_drip(b, 0.16 + 0.11 * k + rng.randf_range(0.0, 0.05), j.call(420.0 + 70.0 * k, 0.15), 0.05, 0.5 - 0.08 * k, false)
+		"fen/croak":   # one near frog, two or three calls
+			var f: float = j.call(240.0, 0.18)
+			for k in (3 if variant == 1 else 2):
+				_croak(b, 0.02 + 0.34 * k, f * (1.0 - 0.03 * k), 8, j.call(33.0), 0.9 - 0.2 * k, false)
+		"fen/bittern":   # the marsh bird that booms like breath over a bottle
+			var f: float = j.call(152.0, 0.08)
+			var air := _band(n, rng, 110.0, 420.0)
+			for k in 3:
+				var at := 0.1 + 0.85 * k
+				var g: float = [0.55, 0.85, 1.0][k]
+				for i in int(0.62 * RATE):
+					var t := float(i) / RATE
+					var env := pow(sin(PI * minf(1.0, t / 0.62)), 1.5)
+					var idx := int(at * RATE) + i
+					if idx < n:
+						b[idx] += (sin(TAU * f * t * (1.0 + 0.04 * t)) + 0.2 * sin(TAU * 2.0 * f * t * (1.0 + 0.04 * t)) + air[idx] * 0.3) * env * g
+		"fen/stilt":   # an old post leaning in the mud
+			_creak(b, rng, 0.05, secs - 0.35, j.call(26.0, 0.2), j.call(52.0, 0.2), [j.call(340.0), j.call(815.0), j.call(1480.0)])
+		"hollow/gulp":   # the vat swallows
+			_drip(b, 0.0, j.call(105.0, 0.15), 0.17, 1.0, false)
+			_drip(b, 0.3, j.call(170.0, 0.2), 0.1, 0.6, false)
+			_drip(b, 0.52, j.call(240.0, 0.2), 0.07, 0.35, false)
+		"hollow/root_creak":
+			_creak(b, rng, 0.05, secs - 0.4, j.call(38.0, 0.2), j.call(15.0, 0.2), [j.call(150.0), j.call(390.0), j.call(860.0)])
+		"hollow/sigh":   # air moving through a hollow trunk
+			var lo := _band(n, rng, 160.0, 480.0)
+			var hi := _band(n, rng, 700.0, 1900.0)
+			var f: float = j.call(118.0, 0.1)
+			for i in n:
+				var t := float(i) / RATE
+				var env := pow(sin(PI * t / secs), 2.0)
+				b[i] = (lo[i] * 0.7 + hi[i] * 0.22 * env + sin(TAU * f * t * (1.0 - 0.03 * t)) * 0.16) * env
 	_normalize(b, 0.8)
 	_fade_out(b, 0.03)
 	return b
@@ -422,6 +545,54 @@ static func _drip(b: PackedFloat32Array, at: float, f: float, decay: float, gain
 				break
 			idx %= n
 		b[idx] += (sin(ph) * 0.6 + sin(ph * 2.4) * 0.12) * env * gain * 0.5
+
+
+## A frog: `pulses` puffs of throat at `rate` a second through two bands, one at `f` and one about four times higher
+## (docs/audio/README.md, Gloamfen's toads). It swells into the call and stops short.
+static func _croak(b: PackedFloat32Array, at: float, f: float, pulses: int, rate: float, gain: float, p_wrap: bool) -> void:
+	var n := b.size()
+	for k in pulses:
+		var u := float(k) / maxf(pulses - 1, 1)
+		var g := gain * (0.35 + 0.65 * sin(PI * minf(1.0, 0.15 + u * 0.75)))
+		var start := int((at + k / rate) * RATE)
+		var w := TAU * f * (1.0 + 0.06 * u) / RATE
+		for i in int(0.05 * RATE):
+			var idx := start + i
+			if idx >= n:
+				if not p_wrap:
+					break
+				idx %= n
+			var t := float(i) / RATE
+			b[idx] += (sin(w * i) * exp(-t / 0.013) + 0.4 * sin(w * 4.1 * i) * exp(-t / 0.006)) * minf(1.0, t / 0.0015) * g
+
+
+## A small tree frog's peep: a short pure note that bends up. Wraps round the loop.
+static func _peep(b: PackedFloat32Array, at: float, f: float, gain: float) -> void:
+	var n := b.size()
+	var length := int(0.13 * RATE)
+	var ph := 0.0
+	for i in length:
+		var u := float(i) / length
+		ph += TAU * f * (1.0 + 0.07 * u) / RATE
+		b[(int(at * RATE) + i) % n] += sin(ph) * pow(sin(PI * u), 1.5) * gain
+
+
+## Wood under strain: it sticks and slips, `r0` to `r1` times a second, and each slip knocks the wood's own `tones`.
+static func _creak(b: PackedFloat32Array, rng: RandomNumberGenerator, at: float, dur: float, r0: float, r1: float, tones: Array) -> void:
+	var n := b.size()
+	var t0 := 0.0
+	while t0 < dur:
+		var u := t0 / dur
+		var g := pow(sin(PI * clampf(u, 0.02, 0.98)), 0.7) * rng.randf_range(0.55, 1.0)
+		var start := int((at + t0) * RATE)
+		for m in tones.size():
+			var w: float = TAU * float(tones[m]) * (1.0 + 0.05 * u) / RATE
+			var dk: float = 0.022 / (1.0 + 0.7 * m)
+			for i in int(dk * 6.0 * RATE):
+				if start + i >= n:
+					break
+				b[start + i] += sin(w * i) * exp(-float(i) / RATE / dk) * minf(1.0, i / 12.0) * g / (1.0 + 0.6 * m)
+		t0 += rng.randf_range(0.8, 1.25) / lerpf(r0, r1, u)
 
 
 ## A gull-ish glide: a pitch sweep with a nasal second partial.

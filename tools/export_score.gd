@@ -7,7 +7,9 @@ func _initialize() -> void:
 	var out: String = args[0] if args.size() > 0 else "/tmp/score"
 	DirAccess.make_dir_recursive_absolute(out)
 	for area in AreaScore.AREAS:
+		var t0 := Time.get_ticks_msec()
 		var st := AreaScore.stems(area)
+		print(area, " rendered in ", Time.get_ticks_msec() - t0, " ms")
 		for state in AreaScore.STATES:
 			var m := AreaScore.mix(st, AreaScore.STATES[state])
 			var twice := PackedFloat32Array(m)

@@ -2771,6 +2771,13 @@ func _report_region() -> void:
 	elif region_at == "siege":   # the siege alone: only its checks (and the start)
 		checks = {"%s: started at the siege (idols lit, causeway up) from its entry fixture" % region_key: region_spawn_ok and g.causeway_up}
 	checks.merge(siege_checks)
+	# Step 557: the region plays its own score and ambience, and region 1's never sound here.
+	var heard := {}
+	for l in arena.score.log + arena.ambience.log:
+		if l.kind == "area" and l.area != &"" and l.area != &"camp":
+			heard[l.area] = true
+	checks["%s: only its own music and ambience played (%s)" % [region_key, heard.keys()]] = not heard.is_empty() \
+		and heard.keys().all(func(a): return a in d.sound.values())
 	if region_at == "field":
 		for e in f.pack_enemies:
 			if is_instance_valid(e) and not e.is_dead():

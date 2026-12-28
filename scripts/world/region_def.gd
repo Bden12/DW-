@@ -38,6 +38,9 @@ var siege := {}
 ## The field's tint over the approved outdoor light (WorldLook.apply): fog and background only.
 ## Empty for Saltmere, so region 1 looks exactly as approved.
 var look := {}
+## Its own music and ambience (step 557): {zone ("field", "dungeon"): the AreaScore and AmbienceSynth area}. A zone it doesn't
+## name plays region 1's (ScorePlayer.AREAS, AmbiencePlayer.AREAS).
+var sound := {}
 ## Whether the Realm Portal offers it. A region still being built is reachable by the bot's direct
 ## start (`check.sh --region <key>`) but not by players until its last step turns this on.
 var listed := true
@@ -196,6 +199,7 @@ static func gloamfen() -> RegionDef:
 	d.lower = _dungeon("below", WetherBarrow.NAME, d.dungeon_band, WetherBarrow.ID, &"", [], "")
 	d.lower.dungeon_script = WetherBarrow
 	d.look = GloamfenField.LOOK
+	d.sound = {"field": &"fen", "dungeon": &"hollow"}
 	d.unlock_after = DrownedSpire.ID
 	d.unlock_text = "Defeat the Spire Leviathan to open the way."
 	d.seen_flag = GloamfenField.SEEN
