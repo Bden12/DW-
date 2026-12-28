@@ -134,6 +134,8 @@ func _draw_card(s: Vector2, bar: float, c: Dictionary, f: ToolFilm) -> void:
 
 
 func _line_under(at: Vector2, half: float, col: Color, k: float) -> void:
+	if half < 1.0:   # not begun: no width, no polygon
+		return
 	for side in [-1.0, 1.0]:
 		_glass.draw_polygon(PackedVector2Array([at + Vector2(0, -1.5), at + Vector2(side * half, -0.5), at + Vector2(side * half, 0.5), at + Vector2(0, 1.5)]),
 			PackedColorArray([Color(col, k), Color(col, 0), Color(col, 0), Color(col, k)]))

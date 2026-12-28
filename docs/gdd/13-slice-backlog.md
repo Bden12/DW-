@@ -71,6 +71,7 @@
 | Gloamfen sounds like Gloamfen | Step 557 (owner: every region played region 1's music): a score and an ambience bed for the field (`fen`, in three, a reed over wooden plucks; frogs, crickets, thick water, a bittern) and for Blightroot Hollow (`hollow`, in five over a heartbeat, glass going flat; the vat, roots, sap); `RegionDef.sound`. Not yet judged by ear. |
 | Regions 3 and 4 sound like themselves | Step 560 (owner): scores and ambience beds for the Aetherworks Grounds (`grounds`), the Crucible (`crucible`, in seven), the Skyreach Isles (`isles`), the three sanctums (`sanctum`) and the Orrery Citadel (`citadel`, clockwork in six); `RegionDef.sound_for` lets a dungeon have its own. Not yet judged by ear. |
 | Films for the two tools | Step 558 (owner: show each region 4 tool in use when you unlock it): the Starhook at its altar and the Sunlens from the Solarch each play a film with your own creature, coat and weapon, naming the button for every use (`ToolFilm`, `ToolFilmPlayer`; GDD 21). The altar shows the hook (`ToolProp`), a torn Starshell shell is really off, thornglass has thorns. |
+| Elbows, in play and in the tool films | Steps 556 and 559: the five player forms bend their elbows (`ElbowIk`, art README §7), and the tool films' poses say how far (`off_elbow`). |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

@@ -15,7 +15,7 @@ from cindrel_hero import shape_of  # noqa: E402
 from cindrel_takes import coat, soot, union  # noqa: E402
 from flarelock_takes import chest_flame, hind_shape  # noqa: E402
 from grown import add_locks, arms_on, blaze, both, core_on, drag, ear_joints, fist_claws, foot_claws, head_on, hit, singed, tail_on, write  # noqa: E402
-from hero_kit import Hero, Part, col, leg_joints, leg_weights, lock, smooth, unit  # noqa: E402
+from hero_kit import Hero, Part, fore_joints, col, leg_joints, leg_weights, lock, smooth, unit  # noqa: E402
 from kit import Sculpt, blob, limb  # noqa: E402
 
 HEAD_AT, SIZE = (0.0, 1.845, -0.13), 0.77
@@ -39,10 +39,11 @@ FACE = dict(
                fang=[((s * 0.041, -0.113, -0.424), (s * 0.045, -0.158, -0.431), 0.0115) for s in (1, -1)] + [((s * 0.063, -0.108, -0.368), (s * 0.067, -0.136, -0.373), 0.0085) for s in (1, -1)]))
 TAIL = [(0, 0.92, 0.15, 0.062), (0, 0.835, 0.38, 0.096), (0, 0.79, 0.64, 0.136), (0, 0.80, 0.90, 0.146), (0, 0.87, 1.12, 0.116), (0, 0.96, 1.27, 0.060)]
 LEG = ((0.100, 0.88, 0.02), (0.158, 0.53, -0.075), (0.172, 0.27, 0.110), (0.178, 0.115, 0.045))     # hip, knee, hock, ankle
+ARM = ((0.238, 1.555, -0.058), (0.325, 1.300, -0.015), (0.325, 0.985, -0.115))     # shoulder, elbow, wrist
 JOINTS = [
     ("Hips", "", (0, 0.90, 0)), ("Head", "Hips", (0, 1.76, -0.14)), *ear_joints(HEAD_AT, SIZE, FACE),
     ("Arm0", "Hips", (0.30, 1.58, -0.06)), ("Arm1", "Hips", (-0.30, 1.58, -0.06)),
-    ("Leg0", "", (0.17, 0.86, 0.04)), ("Leg1", "", (-0.17, 0.86, 0.04)), *leg_joints(LEG[1], LEG[2]),
+    ("Leg0", "", (0.17, 0.86, 0.04)), ("Leg1", "", (-0.17, 0.86, 0.04)), *leg_joints(LEG[1], LEG[2]), *fore_joints(ARM[1]),
     ("Tail0", "Hips", (0, 0.92, 0.20)), ("Tail1", "Tail0", (0, 0.82, 0.62)), ("Tail2", "Tail1", (0, 0.78, 1.00)),
 ]
 
@@ -100,7 +101,7 @@ def pyrefang():
     body(h)
     blaze(h, "mane", "Hips", [[(0, 1.70, 0.0, 0.050), (0, 1.80, 0.085, 0.066), (0.01, 1.90, 0.20, 0.044), (-0.01, 1.99, 0.30, 0.016), (0.0, 2.03, 0.36, 0.002)]] +
           [[(0.045 * s, 1.67, 0.0, 0.040), (0.090 * s, 1.75, 0.085, 0.046), (0.130 * s, 1.82, 0.185, 0.026), (0.155 * s, 1.87, 0.255, 0.003)] for s in (1, -1)], 460)
-    for i, a in enumerate(arms_on(h, JOINTS, np.array((0.238, 1.555, -0.058)), np.array((0.325, 1.300, -0.015)), np.array((0.325, 0.985, -0.115)), 0.10,
+    for i, a in enumerate(arms_on(h, JOINTS, *map(np.array, ARM), 0.10, 0.060,
                                   r=(0.070, 0.054, 0.046), size=1.42, cuff=0.082, cufflen=0.17, tris=1950)):
         s = 1 - 2 * i
         blade = [lock((0.335 * s, 1.17, -0.03), (0.375 * s, 1.20, 0.150), 0.034, (0, 0.012, 0), n=9), lock((0.335 * s, 1.08, -0.05), (0.365 * s, 1.09, 0.105), 0.028, (0, 0.010, 0), n=9)]

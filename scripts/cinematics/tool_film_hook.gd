@@ -108,9 +108,11 @@ func _shots_of(h: float, close: Vector3) -> void:
 	# 2. The hook, and your eyes behind it.
 	shot(REACH, TAKE, [[REACH, Vector3(0.75, 1.5, -2.75), Vector3(-0.05, 1.55, -0.9), 32.0],
 		[TAKE, Vector3(0.6, 1.5, -2.5), Vector3(-0.05, 1.6, -0.8), 30.0]], {"hand": 0.006, "focus": 4.2})
-	# 3. Yours.
-	shot(TAKE, EDGE, [[TAKE, Vector3(-2.3, 0.7, -2.1) * h, Vector3(0.0, 1.85 * h, 0.2), 48.0],
-		[EDGE, Vector3(-3.0, 0.55, -3.3) * h, Vector3(0.0, 1.6 * h, 0.2), 48.0]], {"hand": 0.012, "ease": "out"})
+	# 3. Yours. A big body gets a wider lens: further back, the camera is in the standing stones.
+	var near := minf(h, 1.0)
+	var lens := rad_to_deg(2.0 * atan(tan(deg_to_rad(24.0)) * h / near))
+	shot(TAKE, EDGE, [[TAKE, Vector3(-2.3, 0.7, -2.1) * near, Vector3(0.0, 1.85 * h, 0.2), lens],
+		[EDGE, Vector3(-3.0, 0.55, -3.3) * near, Vector3(0.0, 1.6 * h, 0.2), lens]], {"hand": 0.012, "ease": "out"})
 	# 4. The gap, as the game shows it: from behind and above. It goes with you.
 	shot(EDGE, THROW + 0.2, [[EDGE, Vector3(2.6, 4.2, 8.4), Vector3(1.5, 0.9, -5.2), 50.0],
 		[THROW + 0.2, Vector3(2.3, 3.7, 7.0), Vector3(1.4, 1.1, -5.6), 50.0]], {"hand": 0.012})

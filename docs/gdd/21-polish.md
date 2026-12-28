@@ -605,6 +605,7 @@ Winning a region 4 tool used to be a line of text. Now each has a film the first
 - **You won this:** the tool comes to your hand and its name lands (NEW TOOL, STARHOOK). **This is what it is for:** one use a shot, each with the
   button, one word and one line. Hook, chain, pull; light, burn, bounce, reveal, blind. It closes on the button once more (the Sunlens adds the one that swaps tools).
 - **You play it:** your form, your coat, your weapon and its own last blow. The button is your own binding on the device in your hands, and goes down as it is pressed.
+- **The arm:** every key of a `tool_*` pose says its `off_elbow` (step 559): straight when it carries you or the line, bent when it is cocked or hauling.
 - **It cannot lie:** the flight is `Starhook.arc_point`, the light `SunLens.trace`, the dials, mirrors, thornglass and hidden star are the real nodes doing their own work, and
   the marks on the targets are `HookFx.paint_mark` and `AimReticle.sun_mark`. `test_step558.gd` checks every throw is in reach and every beat happens when the score says.
 - The world stands still behind it; two presses skip. Never headless, never in a Challenge Run (`TestArena._shows_tool_film`).

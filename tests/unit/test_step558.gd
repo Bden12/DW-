@@ -154,3 +154,16 @@ func test_a_den_whose_elite_is_freed() -> void:
 	eq(BeastsDen.elite_of(room), gone, "while it lives")
 	gone.free()
 	eq(BeastsDen.elite_of(room), null, "and after")
+
+
+## Every key of a tool's pose says how far the off elbow is bent (step 559): left unsaid, a raised or hanging arm would sag.
+func test_the_poses_say_their_elbows() -> void:
+	for action in EvolutionMoves.KEYS:
+		if String(action).begins_with("tool_"):
+			for key in EvolutionMoves.KEYS[action]:
+				check(key[1].has("off_elbow"), "%s at %s" % [action, key[0]])
+	for action in ["tool_raise", "tool_throw", "tool_fly", "tool_hang"]:
+		var straightest := 9.0
+		for key in EvolutionMoves.KEYS[action]:
+			straightest = minf(straightest, key[1].off_elbow)
+		check(straightest <= 0.0, "%s reaches right out" % action)

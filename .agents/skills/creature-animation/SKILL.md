@@ -13,7 +13,10 @@ The rules are in `docs/art/README.md` §7 (read it first); the code is `scripts/
 - **Legs with knees** (the five player forms, step 553): `LegIk` poses thigh, shin and foot from where the ball of the foot goes;
   `CreatureModel._bend` feeds it. Keep `walk_swing` / `run_swing` inside what the leg can reach (0.45 / 0.42-0.7) or planted feet
   lift off the ground (`test_step553`). Channel `tuck` (0-1) gives a leap the legs of a jump.
-- Watch a gait at full rate: `tools/run_view.gd` with `--write-movie` (header has the command); a filmstrip hides stiffness and patter.
+- **Arms with elbows** (the same five, step 556): key `arm` / `off` as before, for the whole arm; the elbow follows by itself (`CreatureModel._elbow`:
+  drawn in, straight at `CONTACT`). Only key `elbow` / `off_elbow` (rad, 0 = straight) for a pose that needs its own. Arm lengths are measured in the
+  hips' space: the body's squash stretches world distances by up to 10%.
+- Watch a gait or a swing (`PLAY=1`) at full rate: `tools/run_view.gd` with `--write-movie` (header has the command); a filmstrip hides stiffness and patter.
 - Footsteps emit `stepped(at, weight)`, and the step sound plays from there (see the `sfx` skill).
 
 ## Keyed actions
