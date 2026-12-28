@@ -1866,20 +1866,55 @@ static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Arr
 	for evo in opts:
 		var f := SliceContent.form(evo.to_form)
 		var st := _evo_state(player, evo)
-		var desc := "[b]%s[/b]\n%s\n\n%s\n\n%s\n\n[color=#%s]Select to read its skill tree, traits and spells.[/color]" % [
-			f.archetype.to_upper(), f.blurb, f.playstyle, _evo_reqs_bb(player, evo, st.locked), UiStyle.hex(UiStyle.DIM)]
-		out.append({"text": f.display_name, "tag": st.tag, "tag_color": UiStyle.GOLD if st.ready else UiStyle.DIM,
+		var tree := PassiveTrees.for_form(f.id)
+		var blocks: Array[String] = ["[b]%s[/b]\n%s" % [f.archetype.to_upper(), f.blurb]]
+		if tree != null:   # step 575: the tree and the checklist come first, so both show without scrolling
+			blocks.append(_evo_tree_bb(tree))
+		blocks.append(_evo_reqs_bb(player, evo, st.locked))
+		blocks.append(f.playstyle)
+		blocks.append("[color=#%s]Select for its traits, spells and the choice itself.[/color]" % UiStyle.hex(UiStyle.DIM))
+		var row := {"text": f.display_name, "tag": st.tag, "tag_color": UiStyle.GOLD if st.ready else UiStyle.DIM,
 			"icon": "evolve", "color": UiStyle.GOLD if st.ready else UiStyle.TEXT,
 			"subtitle": _evo_subtitle(f),
-			"desc": desc, "rich": true,
+			"desc": "\n\n".join(blocks), "rich": true,
 			"compare": _evo_compare(player, f), "compare_label": "YOUR STATS IF YOU EVOLVE NOW",
-			"action": func(): _push_evolution_form(menu, player, all, evo, f)})
+			"action": func(): _push_evolution_form(menu, player, all, evo, f)}
+		if tree != null:
+			row["on_tree"] = func(): push_tree_preview(menu, tree, f)
+			row["names_buttons"] = true
+		out.append(row)
 	if opts.is_empty():
 		out.append({"text": "No further evolutions in the slice", "icon": "lock",
 			"desc": "%s's Apex forms come after the slice (GDD 02)." % player.form.display_name, "disabled": true})
 	out.append_array(AscendancyPage.shrine_rows(menu, player))   # step 170 (B7): the minor-trait pick (also for older saves)
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 	return out
+
+
+## Step 575: a tree in short: {hubs: ["A or B", ...], keys: [node, ...]}.
+static func tree_summary(tree: PassiveTree) -> Dictionary:
+	var hubs: Array[String] = []
+	var keys: Array = []
+	var seen := {}
+	for id in tree.nodes:
+		var n: Dictionary = tree.nodes[id]
+		if n.kind == PassiveTree.KEY:
+			keys.append(n)
+		elif n.has("hub") and not seen.has(n.hub):
+			seen[n.hub] = true
+			var pair: Array[String] = [n.name]
+			for other in tree.hub_partners(id):
+				pair.append(tree.nodes[other].name)
+			hubs.append(" or ".join(pair))
+	return {"hubs": hubs, "keys": keys}
+
+
+## Step 575: the shrine card's skill tree block: the key that opens the whole map, then the keystones' names.
+static func _evo_tree_bb(tree: PassiveTree) -> String:
+	var lines: Array[String] = ["[color=#%s]SKILL TREE  ·  %s[/color]" % [UiStyle.hex(UiStyle.AQUA), tree.display_name.to_upper()]]
+	lines.append("[color=#%s][b]%s: see all %d nodes[/b][/color]" % [UiStyle.hex(UiStyle.GOLD), PlayerInput.prompt_text("T", "Y"), tree.nodes.size() - 1])
+	lines.append("Keystones: %s" % ", ".join(tree_summary(tree).keys.map(func(n): return n.name)))
+	return "\n".join(lines)
 
 
 static func _evo_subtitle(f: CreatureFormDef) -> String:
@@ -1959,23 +1994,11 @@ static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all
 	# The skill tree: a summary here, every node on the map.
 	var tree := PassiveTrees.for_form(f.id)
 	if tree != null:
-		var hubs: Array[String] = []
-		var keys: Array[String] = []
-		var seen := {}
-		for id in tree.nodes:
-			var n: Dictionary = tree.nodes[id]
-			if n.kind == PassiveTree.KEY:
-				keys.append(n.name)
-			elif n.has("hub") and not seen.has(n.hub):
-				seen[n.hub] = true
-				var pair: Array[String] = [n.name]
-				for other in tree.hub_partners(id):
-					pair.append(tree.nodes[other].name)
-				hubs.append(" or ".join(pair))
+		var sum := tree_summary(tree)
 		out.append({"text": "Skill tree", "icon": "stats", "tag": "%d nodes" % (tree.nodes.size() - 1), "tag_color": UiStyle.AQUA,
 			"subtitle": "Opens once you evolve", "rich": true,
 			"desc": "[color=#%s]HUBS (one of each pair)[/color]\n%s\n\n[color=#%s]KEYSTONES (own one; each has a drawback)[/color]\n%s\n\n[color=#%s]Select to open the map and read every node.[/color]" % [
-				aqua, "\n".join(hubs), aqua, "\n".join(keys), dim],
+				aqua, "\n".join(sum.hubs), aqua, "\n".join(sum.keys.map(func(n): return n.name)), dim],
 			"action": func(): push_tree_preview(menu, tree, f)})
 	# Spells: which are new and which you keep.
 	var spells: Array[String] = []
@@ -1983,12 +2006,13 @@ static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all
 		var sp := SliceContent.spell(id)
 		spells.append("[b]%s[/b]  [color=#%s]%s[/color]\n%s" % [sp.display_name, dim,
 			"(you have it)" if player.form.spells.has(id) else "(new)", sp.blurb])
-	var lost: Array[String] = []
-	for id in player.form.spells:
-		if not f.spells.has(id) and not SpellGrants.INNATE.has(id):   # step 548: Minor Mend stays with you
-			lost.append(SliceContent.spell(id).display_name)
-	if not lost.is_empty():
-		spells.append("[color=#%s]You give up: %s[/color]" % [UiStyle.hex(UiStyle.loss()), ", ".join(lost)])
+	var kept: Array[String] = []   # step 575: nothing is given up
+	for id in player.form.spells + SpellGrants.known(player.progress):
+		var spell_name := SliceContent.spell(id).display_name
+		if not f.spells.has(id) and not kept.has(spell_name):
+			kept.append(spell_name)
+	if not kept.is_empty():
+		spells.append("[color=#%s]You keep: %s. Choose your two on the bag's Spells page.[/color]" % [UiStyle.hex(UiStyle.gain()), ", ".join(kept)])
 	out.append({"text": "Spells", "icon": "spell", "tag": "%d" % f.spells.size(), "rich": true, "desc": "\n\n".join(spells)})
 	# Traits: the signature is always on; the minor one is picked here after evolving.
 	var sig := FormTraits.signature(f.id)

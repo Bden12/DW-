@@ -333,3 +333,20 @@ func _rows(pc: PlayerController) -> Array:
 	var menu := MenuScreen.new()
 	own(menu)
 	return GameMenus._spell_pick_page(menu, pc, 0)
+
+
+## Step 575 (owner: "you shouldn't lose your pre-evolution spells"): every earlier form's spells stay on offer, and an old save has them.
+func test_evolving_takes_no_spell_away() -> void:
+	for id in [&"pyrefang", &"magmaul", &"flarelock", &"ashveil"]:
+		var p := PlayerProgress.new()
+		p.form_id = id
+		var pc := PlayerController.new()
+		own(pc)
+		pc.setup(p, SliceContent.form(id))
+		for old in SliceContent.form(&"cindrel").spells:
+			check(pc.spell_pool().has(old), "%s still has %s" % [id, old])
+			check(pc.pick_spell(0, old), "and can slot it")
+		var seen := {}
+		for sp in pc.spell_pool():
+			check(not seen.has(sp), "%s: %s is on offer once" % [id, sp])
+			seen[sp] = true

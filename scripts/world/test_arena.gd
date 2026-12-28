@@ -260,7 +260,7 @@ func _on_evolved(p: PlayerController, from_form: CreatureFormDef, to_form: Creat
 	else:
 		_stinger(&"evolution")
 		_evolution_light(p)
-	hud.message("You are %s now. Specialty: %s (their tech grows faster). Spells: %s." % [to_form.display_name,
+	hud.message("You are %s now. Specialty: %s (their tech grows faster). Spells: %s. Your old spells are still yours, on the bag's Spells page." % [to_form.display_name,
 		to_form.arms_name,
 		", ".join(to_form.spells.map(func(id): return SliceContent.spell(id).display_name))], 8.0)
 	get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner(""))

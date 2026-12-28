@@ -38,7 +38,8 @@ Each releases on the cast pose's contact frame with its own sound (`spell_guard`
 ### Learned spells (step 548)
 The first clear of each region's main dungeon teaches **one damage and one support spell for good**, usable in every form. They join the
 form's and the gear's spells in the picker and are never slotted unasked. **Minor Mend** is known from the start and kept through every
-evolution. What you know is read from the dungeon clears (`SpellGrants.LEARNED`, `known`), so nothing new is saved and an old save knows its spells at once.
+evolution, and so is every spell of your earlier forms (step 575, owner; `SpellGrants.known` reads the form's lineage). A slot you never chose for fills with the new
+form's spell; one you chose keeps your pick. What you know is read from the dungeon clears (`SpellGrants.LEARNED`, `known`), so nothing new is saved and an old save knows its spells at once.
 
 | Learned at | Damage | Support |
 |---|---|---|
