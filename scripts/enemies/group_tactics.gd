@@ -392,6 +392,7 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 	var raw := maxf(maxf(f.hit_damage, g.hit_damage) * FLASH_MULT, FLASH_MIN)
 	Sfx.play("flash_ignite", mid + Vector3(0, 0.3, 0), -4.0)
 	var t := AttackTelegraph.circle(parent, mid, r_all, REACT_WARN)
+	t.set_meta(&"no_parry", true)
 	var tree := f.get_tree()
 	var hit_rng := RandomNumberGenerator.new()
 	hit_rng.seed = f.get_instance_id()

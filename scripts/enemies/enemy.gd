@@ -1087,6 +1087,7 @@ func _volatile_blast() -> void:
 	var elem := element
 	var r := EliteTraits.VOLATILE_RADIUS * scale.x
 	var t := AttackTelegraph.circle(get_parent(), global_position, r, EliteTraits.VOLATILE_DELAY)
+	t.set_meta(&"no_parry", true)   # a parry can't answer it: no "parry now" cue (step 563)
 	var hit_rng := RandomNumberGenerator.new()
 	hit_rng.seed = rng.randi()
 	t.landed.connect(func(center: Vector3, radius: float):
@@ -5166,6 +5167,7 @@ func _burrow_order() -> bool:
 		var fill: float = entry[2]
 		var ground := Vector3(spot.x, centre.y, spot.z)
 		var t := AttackTelegraph.circle(parent, ground, float(profile.burrow_radius), fill)
+		t.set_meta(&"no_parry", true)
 		var m_ref: WeakRef = weakref(m)
 		var parent_ref: WeakRef = weakref(parent)
 		t.landed.connect(func(at: Vector3, r: float):
@@ -5651,7 +5653,7 @@ func _lockdown(tell: float) -> void:
 	animate("wc_throw", tell)
 	popup_text("Lockdown", Color(1.0, 0.45, 0.3))
 	Sfx.play(_snd("war_drum"), global_position + Vector3(0, 1.0, 0), 0.0, 1.2)
-	AttackTelegraph.circle(get_parent(), at, float(profile.lock_radius) * scale.x + 0.5, tell)
+	AttackTelegraph.circle(get_parent(), at, float(profile.lock_radius) * scale.x + 0.5, tell).set_meta(&"no_parry", true)
 	_queued = func():
 		if is_dead() or not is_inside_tree():
 			return
@@ -5821,6 +5823,7 @@ func start_flare() -> void:
 	if _books():
 		GroupTactics.mark(target, GroupTactics.part(self, tell, tell, global_position))   # nobody chose the moment: the others mind it
 	var t := AttackTelegraph.circle(get_parent(), global_position, r, tell)
+	t.set_meta(&"no_parry", true)
 	t.landed.connect(func(center: Vector3, radius: float):
 		_flaring = false
 		if is_dead() or not is_inside_tree():
