@@ -61,6 +61,9 @@ var pillar := 1.0                      # how far the pillar runs down under the 
 ## on a root stalk (sinking ones wilted and torn at the edge: a shape cue, not only colour). The
 ## collision box is the same either way.
 var skin := ""
+## A body of its own for the pad (step 564, waysides): called with the pad in place of the built look;
+## a launch pad still gets its chevrons, ring and arc marks.
+var dress := Callable()
 var end_b := Vector3.ZERO              # LOG: the second end (the node starts at the first)
 var state := "idle"
 var lifts := 0                         # VENT: times it threw someone (tests, the gallery bot)
@@ -482,6 +485,11 @@ func _build() -> void:
 	add_child(_shape)
 	_mesh_root = Node3D.new()
 	add_child(_mesh_root)
+	if dress.is_valid():
+		dress.call(self)
+		if kind == Kind.LAUNCH:
+			_build_lab()
+		return
 	if skin == "fen" and kind in [Kind.STATIC, Kind.SINKING]:
 		_build_pad(depth)
 		return
