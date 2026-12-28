@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the Wickgulper's fight in its lair (step 474; as screenshot_lode.gd), one file a shot, from the camera the fight uses:
-##   $GODOT --path . --audio-driver Dummy --fixed-fps 60 --script res://tools/screenshot_gulper.gd -- <out dir> [shot...]
+##   python tools/sh/quiet_window.py $GODOT --path . --audio-driver Dummy --fixed-fps 60 --script res://tools/screenshot_gulper.gd -- <out dir> [shot...]
 ## The real boss, hall and light; the player only stands there. SHOTS: what is set up, and when it is taken.
 
 ## shot: [phase, boss spot, player spot, move ("" none), seconds in, where the player steps to once the lane is locked]

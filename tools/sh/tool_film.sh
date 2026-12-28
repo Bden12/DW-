@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
 form=$1; out=$2; sheet="${3:-}"
 SIZE="${SIZE:-1600x900}"; FPS="${FPS:-60}"; avi="$SF_LOGS/film_$form.avi"; log="$SF_LOGS/film_$form.log"
-RUN=(); DISP=()
+RUN=("$PYTHON" tools/sh/quiet_window.py); DISP=()   # Windows: hidden, never focused
 [ "$EVOSHARD_WINDOWS" = 1 ] || { RUN=(xvfb-run -a -s "-screen 0 ${SIZE}x24"); DISP=(--display-driver x11); }
 timeout "${TIMEOUT:-400}" ${RUN[@]+"${RUN[@]}"} "$GODOT" --path . --rendering-driver vulkan ${DISP[@]+"${DISP[@]}"} --resolution "$SIZE" \
   --write-movie "$avi" --quit-after $((FPS * 40)) --fixed-fps "$FPS" --script res://tools/tool_film.gd -- "$form" > "$log" 2>&1

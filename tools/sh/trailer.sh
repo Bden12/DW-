@@ -16,7 +16,7 @@ SHOTS=(rise:5 fight:8 parry:6 weapons:10 evolve:6 portal:6 siege:9 robots:8 clim
 [ $# -gt 0 ] && SHOTS=("$@")
 SIZE="${SIZE:-1920x1080}"
 if [ "$EVOSHARD_WINDOWS" = 1 ]; then
-  RUN=(); DISP=()
+  RUN=("$PYTHON" tools/sh/quiet_window.py); DISP=()   # hidden, never focused
 else
   RUN=(xvfb-run -a -s "-screen 0 ${SIZE}x24"); DISP=(--display-driver x11)
 fi

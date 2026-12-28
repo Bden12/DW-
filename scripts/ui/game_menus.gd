@@ -1582,11 +1582,10 @@ static func _trees_page(menu: MenuScreen, player: PlayerController) -> Array:
 	for t in PassiveTrees.trees_for(p):
 		var tree: PassiveTree = t
 		var held := tree.owned(p).size()
-		var frozen := tree.is_locked(p)   # step 241: an earlier form's tree keeps working but takes no more
-		out.append({"text": tree.display_name, "icon": "lock" if frozen else "stats",
-			"tag": ("LOCKED · %d owned" if frozen else "%d owned") % held, "tag_color": UiStyle.DIM if frozen else UiStyle.AQUA,
+		var earlier := tree.form_id != p.form_id   # step 576: it keeps working and stays open to buy
+		out.append({"text": tree.display_name, "icon": "stats", "tag": "%d owned" % held, "tag_color": UiStyle.AQUA,
 			"desc": "%d shards spent here. A keystone needs %d spent and you may own one.%s" % [tree.spent(p), tree.ring_spend,
-				"\n\nYou evolved past this form: its nodes keep working, but nothing more can be bought here." if frozen else ""],
+				"\n\nAn earlier form's tree: its nodes keep working, and you can still buy more here." if earlier else ""],
 			"action": func(): push_tree_map(menu, player, tree)})
 	var stones := PassiveTree.respec_stones(p)
 	out.append({"text": "Respec stones", "icon": "lock", "tag": "%d" % stones, "tag_color": UiStyle.AQUA,
@@ -1734,8 +1733,7 @@ static func _tree_map_entries(menu: MenuScreen, player: PlayerController, tree: 
 
 
 static func _tree_map_line(p: PlayerProgress, tree: PassiveTree) -> String:
-	return "%d shards to spend  ·  %d spent here  ·  a keystone needs %d spent%s" % [Shardkeeper.total(p), tree.spent(p),
-		tree.ring_spend, "  ·  LOCKED: you evolved past this form" if tree.is_locked(p) else ""]
+	return "%d shards to spend  ·  %d spent here  ·  a keystone needs %d spent" % [Shardkeeper.total(p), tree.spent(p), tree.ring_spend]
 
 
 ## Opens one tree as its map page (the Passive trees rows call this).
