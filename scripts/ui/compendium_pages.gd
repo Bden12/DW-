@@ -1124,9 +1124,13 @@ static func more_body(id: String, c: Dictionary) -> String:
 		"guard":
 			var b := B.p("Hold the guard button to raise a shield. Guardable hits (blows and shots, not red-telegraphed specials) are cut to %s. Press it just before a blow lands and you parry: no damage, and the attacker is stunned if it is close (%s), or takes a small counter if it is far off or a boss." % [
 				B.pct(Tuning.GUARD_DAMAGE_MULT), B.secs(Tuning.PARRY_STUN)])
+			b += B.p("A parry readies the next at once; only a press that catches nothing makes you wait. Parries no more than %s apart count up, and the third is a [b]counterburst[/b]: regular enemies near you stagger and are left Exposed, ready for your own blows. A hit that gets through ends the count." % B.secs(Tuning.PARRY_CHAIN_SECS))
+			b += B.p("A %s circle can be parried too: when a white ring and four arrowheads close on your feet, with a tick, press now. Floor hazards can't be parried and never show it." % CompendiumText.colour_word("telegraph"))
 			b += B.table(["Number", "Value"], [
 				["Guarded hit", "takes %s of its damage" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
-				["Parry window", "%s after the press, %s between windows" % [B.secs(Tuning.PARRY_WINDOW), B.secs(Tuning.PARRY_COOLDOWN)]],
+				["Parry window", "%s after the press; %s wait after one that caught nothing" % [B.secs(Tuning.PARRY_WINDOW), B.secs(Tuning.PARRY_COOLDOWN)]],
+				["Counterburst", "on the third: %s m round you, %s stagger, Exposed" % [B.num(Tuning.PARRY_BURST_RADIUS), B.secs(Tuning.PARRY_BURST_STAGGER)]],
+				["Against a boss", "never staggered: the small counter, and its break gauge shakes"],
 				["Parry stun", "%s within %s m" % [B.secs(Tuning.PARRY_STUN), B.num(Tuning.PARRY_STUN_RANGE)]],
 				["Parry counter", "%s your STR, unblockable" % B.mult(Tuning.PARRY_COUNTER)],
 				["Move while guarding", B.pct(Tuning.GUARD_MOVE_MULT) + " speed"],

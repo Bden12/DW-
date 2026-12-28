@@ -30,10 +30,21 @@ const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by r
 const WEAPON_DRAW_TIME := 0.3         # drawing a favourite weapon (C2): no swing for this long
 const DODGE_CAP := 0.5             # step 241: passive dodge never passes this, whatever stacks (weapon + tree)
 const PARRY_WINDOW := 0.28         # seconds after the press in which a hit is parried
-const PARRY_COOLDOWN := 0.6        # between parry windows, so mashing block doesn't parry
+const PARRY_COOLDOWN := 0.6        # after a window that caught nothing (mashing doesn't parry); a parry readies the next at once
 const PARRY_STUN := 1.6
 const PARRY_STUN_RANGE := 4.0
 const PARRY_COUNTER := 0.6
+## The parry chain (step 563): parries PARRY_CHAIN_SECS or less apart count up, a hit that gets through ends it, and the
+## PARRY_CHAIN_BURST-th is a counterburst: regular enemies within PARRY_BURST_RADIUS stagger and are left Exposed (bosses and
+## mini-bosses take the small counter and a shake of their break gauge), then the chain starts again. No burst damage to regulars.
+const PARRY_CHAIN_SECS := 3.0
+const PARRY_CHAIN_BURST := 3
+const PARRY_BURST_RADIUS := 5.0
+const PARRY_BURST_STAGGER := 1.0
+const PARRY_CHAIN_PITCH := [1.0, 1.18, 1.4]   # the parry's clang, by its place in the chain
+## The "parry now" cue (step 563): a red circle on a player closes a ring on their feet for AttackTelegraph.FLASH_TIME.
+const PARRY_CUE_PITCH := 1.8       # its tick ("guard_up", as the Sluiceguard's cue)
+const PARRY_CUE_GAP := 0.15        # circles landing together tick once
 ## The Sluiceguard's armour: it takes this share of damage unless you parried it in the last
 ## SLUICEGUARD_OPEN seconds (GDD 08).
 const SLUICEGUARD_GUARD_MULT := 0.5

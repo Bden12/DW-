@@ -26,7 +26,7 @@ static func send(parent: Node, at: Vector3, p_mode: Enums.Mode, p_reach := 20.0)
 
 
 func _ready() -> void:
-	AttackTelegraph.circle(self, global_position, Tuning.KB_RING_MARK, WARN)
+	AttackTelegraph.circle(self, global_position, Tuning.KB_RING_MARK, WARN).parry_cue = false   # a hazard: no parry answers it
 	_wave = WaveRing.make(Color(0.95, 0.8, 0.45), GroundFx.DANGER, Tuning.RK_TIDE_WIDTH * 0.5, Tuning.RK_TIDE_HEIGHT)
 	add_child(_wave)
 	_wave.position.y = 0.04
