@@ -239,6 +239,11 @@ static func release(me: Object, all: bool = false) -> void:
 		_booked[id] = _booked[id].filter(func(b): return b.who.get_ref() != me or (b.sure and not all))
 
 
+## Forgets one booking (a shot that was never fired).
+static func unbook(target: Object, b: Dictionary) -> void:
+	(_booked.get(target.get_instance_id(), []) as Array).erase(b)
+
+
 ## `me` gives up its part in the attack booked last (what it booked before, a shot in the air, still lands).
 static func drop_part(me: Object) -> void:
 	for id in _booked:

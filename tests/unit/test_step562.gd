@@ -190,6 +190,53 @@ func _filler(pc: PlayerController) -> Enemy:
 	return f
 
 
+## A Rootstalker's snare can't hold its ring longer, so in a crowd it rarely fits as it is: once it has waited TOKEN_STARVE s the
+## others make room, instead of it going without for the whole fight.
+func test_a_snare_that_never_fits_gets_its_turn() -> void:
+	var pc := _player(FAR)
+	var r := _enemy("Rootstalker", FAR + Vector3(0, 0, 5), pc)
+	var a := _enemy("Rustcarapace", FAR + Vector3(0, 0, -2), pc)
+	GroupTactics.clear_bookings()
+	r._set_buried(true)
+	GroupTactics.book(pc, [GroupTactics.part(a, FloorHazard.ROOTS_WARN)], 0)
+	check(r._token("special"))
+	r._start_special()
+	eq(r._state, Enemy.State.MOVE, "another's blow lands just then: no snare")
+	GroupTactics.release(a)
+	eq(GroupTactics.book(pc, [GroupTactics.part(a, FloorHazard.ROOTS_WARN)], 0), 0.0, "and the others still book as they like")
+	r._retry_t = 0.0
+	r._token("special")
+	r._want["special"][0] = GroupTactics.now() - Tuning.TOKEN_STARVE - 0.1
+	r._start_special()
+	eq(r._state, Enemy.State.MOVE, "still no room")
+	GroupTactics.release(a)
+	eq(GroupTactics.book(pc, [GroupTactics.part(a, 0.5)], 0), -1.0, "but now it is its turn: nobody else books")
+	r._start_special()
+	check(not GroupTactics.booked_by(pc, r).is_empty(), "and the snare springs")
+	_free([r, a, pc])
+
+
+## A plain shot lands when it booked, whatever its shooter did while it drew.
+func test_a_shot_keeps_its_booking() -> void:
+	var pc := _player(FAR)
+	var h := _enemy("Hexlantern", FAR + Vector3(0, 0, 8), pc)
+	var shots := func() -> int: return _root().get_children().filter(func(n): return n is Projectile and not n.is_queued_for_deletion()).size()
+	for case in [[1.5, 0, true, "too close for its booking: it holds the shot"], [30.0, 0, false, "too far to make it: it lets it go and draws again"],
+			[8.0, 1, true, "in range: it fires"]]:
+		GroupTactics.clear_bookings()
+		h.global_position = FAR + Vector3(0, 0, 8)
+		GroupTactics.book(pc, [GroupTactics.part(h, h._flight(h._bolt_speed(), 0.2), -1.0, Vector3.INF, true)], 0)
+		h.global_position = FAR + Vector3(0, 0, case[0])
+		var before: int = shots.call()
+		h._fire_bolt()
+		eq(shots.call() - before, case[1], case[3])
+		eq(not GroupTactics.booked_by(pc, h).is_empty(), case[2], "its time is %s" % ("kept" if case[2] else "free again"))
+	for n in _root().get_children():
+		if n is Projectile:
+			n.free()
+	_free([h, pc])
+
+
 ## Three beetles in reach at once, on every mode: each one's blow is met by a press of its own (the shield down in between), with
 ## the parry's cooldown as it is. The gap alone makes it possible.
 func test_three_attackers_in_a_row_can_each_be_parried() -> void:

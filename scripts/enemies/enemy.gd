@@ -1708,10 +1708,11 @@ func _books() -> bool:
 
 
 ## Books `parts` (GroupTactics.book): how much longer the tells are held, or -1 if they can't start now. Nothing else happens.
-func _fit(parts: Array) -> float:
+## `max_hold` 0: a tell that can't be held (a snare's own ring), so it waits for its moment instead.
+func _fit(parts: Array, max_hold: float = GroupTactics.BEAT_MAX_HOLD) -> float:
 	if not _books():
 		return 0.0
-	var hold := GroupTactics.book(target, parts, mode)
+	var hold := GroupTactics.book(target, parts, mode, max_hold)
 	if hold >= 0.0:
 		for p in parts:
 			p.who._want.clear()
@@ -1782,6 +1783,7 @@ func _run_reach(from: Vector3, dir: Vector3, length: float, speed: float, radius
 ## must go to arrive when it said, within `most` (so it never looks rushed; a shot, whose shooter drifts as it draws, has more play).
 const BEAT_PACE := [0.8, 1.2]
 const SHOT_PACE := [0.65, 1.45]
+const SHOT_LATE := 0.05        # s after its booking a plain shot may land; one that would be later isn't fired
 
 func _beat_pace(reach: float, most: Array = BEAT_PACE) -> float:
 	var best := INF
@@ -1793,6 +1795,16 @@ func _beat_pace(reach: float, most: Array = BEAT_PACE) -> float:
 	if best == INF or reach < 0.05:
 		return 1.0
 	return clampf(reach / maxf(best, 0.01), most[0], most[1])
+
+
+## What it booked for the plain shot it is drawing ({}: nothing).
+func _shot_booking() -> Dictionary:
+	if not is_instance_valid(target) or not _books():
+		return {}
+	for b in GroupTactics.booked_by(target, self):
+		if b.sure and not b.flying and b.shapes.is_empty():
+			return b
+	return {}
 
 
 ## Whether a run down that line passes the target by.
@@ -2319,6 +2331,19 @@ func _shoot(lands: float) -> void:
 
 
 func _fire_bolt() -> void:
+	var b := _shot_booking()
+	if not b.is_empty() and is_inside_tree() and not is_dead():
+		var left: float = b.hits[0][0] - GroupTactics.now()
+		var flight := _flight(_bolt_speed(), 0.2)
+		var early := left - flight / SHOT_PACE[0]
+		if early > 0.02:   # you came closer while it drew: even its slowest shot would be early, so it holds it
+			get_tree().create_timer(early, false).timeout.connect(_fire_bolt)
+			return
+		if flight / SHOT_PACE[1] - left > SHOT_LATE:   # it got too far away (a blink, a dive): it lets this one go and draws again
+			GroupTactics.unbook(target, b)
+			_refuse("ranged")
+			_bolt_cd = 0.0
+			return
 	EnemyProfiles.drop_token(self, "ranged")
 	GroupTactics.make_sure(self, Vector3.INF, true)
 	if not is_inside_tree() or is_dead() or not is_instance_valid(target):
@@ -5301,10 +5326,9 @@ func _root_grab(tell: float) -> void:
 	spot.y = global_position.y
 	var warn := FloorHazard.ROOTS_WARN
 	var snaps := GroupTactics.part(self, warn, warn, spot, true)
-	if _books() and not GroupTactics.fits(target, [snaps], mode):   # the snare's own ring can't be held longer
+	if _fit([snaps], 0.0) < 0.0:   # the snare's own ring can't be held longer
 		_refuse("special")
 		return
-	_fit([snaps])
 	tell = maxf(tell, warn)
 	_grab_free_at[target.get_instance_id()] = _now() + warn + FloorHazard.ROOTS_BIND + float(profile.grab_grace)
 	root_grabs += 1
