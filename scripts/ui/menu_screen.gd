@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool,
 ##    "icon": UiIcon kind, "color": Color (rarity / meaning), "pips": rarity pips,
 ##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
-##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_perks": the P key / pad Select opens the weapon's mastery perk picker (step 154); "on_fav": the F key / pad L3 (favourite weapon slot, C2), shown as a hint; "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
+##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_perks": the P key / pad Select opens the weapon's mastery perk picker (step 154); "on_fav": the F key / pad L3 (favourite weapon slot, C2), shown as a hint; "on_tree": the T key / pad Y opens the row's skill tree (step 575); "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats, "compare_label": the card's header over it (default: compared with what you wear),
 ##    "sections": GearItem.sections(), the card's blocks under small headings; those marked "last" go below the comparison (step 368),
@@ -990,6 +990,7 @@ func _refresh_hints(focus: int = -2) -> void:
 	if focus != -2:
 		_hint_focus = focus
 	var chippy: bool = _hint_focus >= 0 and _hint_focus < _entries.size() and _entries[_hint_focus].has("chips_off")
+	var treed: bool = _hint_focus >= 0 and _hint_focus < _entries.size() and _entries[_hint_focus].has("on_tree")
 	var lockable := _entries.any(func(e): return e.has("on_lock"))
 	var favable := _entries.any(func(e): return e.has("on_fav"))
 	var perkable := _entries.any(func(e): return e.has("on_perks"))
@@ -1033,6 +1034,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(2, [PlayerInput.pad_text("Select"), "Perks"])
 		if chippy:
 			l.insert(2, [PlayerInput.pad_text("R3"), "Remove chips"])
+		if treed:
+			l.insert(3, [PlayerInput.pad_text("Y"), "Skill tree"])
 		if sort_label != "":
 			l.insert(2, [PlayerInput.pad_text("Y"), sort_label])
 		UiStyle.hints(_hints, l, true)
@@ -1054,6 +1057,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(2, ["P", "Perks"])
 		if chippy:
 			l.insert(2, ["C", "Remove chips"])
+		if treed:
+			l.insert(3, ["T", "Skill tree"])
 		if sort_label != "":
 			l.insert(2, ["O", sort_label])
 		UiStyle.hints(_hints, l, false)
@@ -1330,6 +1335,14 @@ func _input(event: InputEvent) -> void:
 		if pi >= 0 and pi < _entries.size() and _entries[pi].has("on_perks"):
 			Sfx.ui("ui_confirm", -8.0)
 			_entries[pi].on_perks.call()
+			get_viewport().set_input_as_handled()
+			return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_T) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y):
+		var ti := _focused_index()
+		if ti >= 0 and ti < _entries.size() and _entries[ti].has("on_tree"):   # step 575
+			Sfx.ui("ui_confirm", -8.0)
+			_entries[ti].on_tree.call()
 			get_viewport().set_input_as_handled()
 			return
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C) \

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run a tools/*.gd script with the real Vulkan renderer: under xvfb on headless Linux, or in a normal
-# Godot window on Windows (Git Bash; real GPU, a window flashes up and closes when the tool is done).
+# Godot window on Windows (Git Bash; real GPU), kept out of sight.
 # Usage: tools/sh/render.sh <tool> [args...]   e.g.
 #   tools/sh/render.sh model_sheet res://docs/art/sheets cindrel      # model sheets (+ ink toon)
 #   tools/sh/render.sh anim_sheet <dir> enemies gristlehop           # filmstrips
@@ -10,6 +10,8 @@
 #   tools/sh/render.sh fx_gallery out.png reactions                  # effect filmstrips (docs/PLAN-vfx.md)
 # The log goes to $LOG (default $SF_LOGS/render_<tool>.log, this worktree's .logs/); script errors are printed.
 # Each run takes about a minute and a lot of memory: run one or two at a time.
+# Windows: silent, hidden and never focused (quiet_window.py), because the owner is using the PC. Start any window by hand the same
+# way: "$PYTHON" tools/sh/quiet_window.py "$GODOT" --path . --audio-driver Dummy ...
 # Windows: relative output paths are relative to the repo root (cd'd to below), like on Linux.
 set -uo pipefail
 RES="${RES:-1600x900}"   # window size, e.g. RES=1280x720 or RES=1024x768 to check a menu at another size
@@ -18,7 +20,7 @@ cd "$(dirname "$0")/../.."
 tool=$1; shift
 LOG="${LOG:-$SF_LOGS/render_$tool.log}"
 if [ "$EVOSHARD_WINDOWS" = 1 ]; then
-  timeout "${TIMEOUT:-600}" "$GODOT" --path . --rendering-driver vulkan --resolution "$RES" \
+  TIMEOUT="${TIMEOUT:-600}" "$PYTHON" tools/sh/quiet_window.py "$GODOT" --path . --rendering-driver vulkan --audio-driver Dummy --resolution "$RES" \
     --script "res://tools/$tool.gd" -- "$@" > "$LOG" 2>&1
 else
   timeout "${TIMEOUT:-600}" xvfb-run -a -s "-screen 0 ${RES}x24" "$GODOT" --path . \
