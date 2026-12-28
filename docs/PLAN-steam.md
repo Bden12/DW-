@@ -184,7 +184,7 @@ reuse it, but nothing stops them. Selling from a public repo is allowed; it just
 | D6 | Price | **About $14.99**, decided after the playtest. Range $9.99 to $19.99 | Lower for quick sales; higher only if testers call it polished |
 | D7 | Platforms | **Windows first.** The Steam Deck runs Windows games through Proton; test that | Native Linux later. Mac needs Apple signing and a Mac to test on, so not at launch |
 | D8 | Languages | **English at launch**, then pick from where the wishlists come from | Move the text out of the code now: a big job in a text-heavy game |
-| D9 | What must be in? | **The opening, stories for regions 2 to 4, one balance pass, everything in section 2** | Also a second starter or co-op. Better as updates: each adds testing |
+| D9 | What must be in? | **The opening, stories for regions 2 to 4, one balance pass, everything in section 2** | Also a second starter or co-op. Better as updates: each adds testing. Co-op is shelved; probably local co-op over Steam Remote Play later (GDD 12) |
 | D10 | Repo public or private? | **Private before the store page goes up.** Agents then need signed-in access | Public with a clear "all rights reserved" file; or split code and art |
 | D11 | When? | **After the June 2027 Next Fest: mid-July to September 2027** | Spring 2027 with no fest; or the October fest, then release |
 | D12 | Sell as yourself or a company? | **Your call, with a tax adviser.** Yourself is allowed and simplest | A company, set up *before* the paperwork: changing later means starting again |

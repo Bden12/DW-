@@ -36,7 +36,8 @@
 | Sounds the owner dislikes in play: the old generated ones were replaced (steps 489-496; 7 kept by choice), 163 of them not yet judged by ear | `sfx-rework` backlog |
 | Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
 | Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; its balance pass is done (step 543); the owner's playtest is next | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |
-| Second starter, co-op, Steam release | Phases 5 and 6 |
+| Second starter, Steam release | Phases 5 and 6 |
+| Co-op: shelved for now; probably local co-op over Steam Remote Play, after launch | [GDD 12](gdd/12-coop.md) |
 
 **Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the
 Lockdown Siege and the Crucible (Patient Nine, the Custodian, Specimen Zero) per [PLAN-region3.md](PLAN-region3.md).
@@ -334,7 +335,7 @@ below are the original outline.
   here.
 - Goals between runs beyond Phase 1's list (GDD 21 §7): a bestiary (built, steps 457-480), dungeon and siege challenges with cosmetic rewards (creature colour variants),
   and a bounty board in camp (built as the job board, step 467).
-- Local co-op (GDD 12).
+- Local co-op, probably played online through Steam Remote Play Together (shelved for now, [GDD 12](gdd/12-coop.md)).
 - Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
   Before any store work: the new name (EvoShard, chosen 23 Dec 2026, first trademark check looks clear, lawyer's search still to do) and a new starter model.
 
