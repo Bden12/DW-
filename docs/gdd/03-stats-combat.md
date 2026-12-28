@@ -47,9 +47,13 @@ As in the original, a **block button** throws up a big shield around you.
 - **Parry (raise the guard just as a hit lands):** a fresh press opens a **0.28 s parry window** (`Tuning.PARRY_WINDOW`). Any enemy hit that lands in it, telegraphed specials included, is **negated completely**, with a white flash, a ringing clang, sparks, a short hitstop and a shake. Then:
   - the attacker is **stunned for 1.6 s** if it's within 4 m (it's knocked back off balance, sways, has stars over its head and drops whatever it was about to do, even mid-roll or mid-dive), so you can punish it;
   - if it's further away (a shot, a bulb, a dive from range) or a **boss**, it takes a **small counter** instead: 0.6 × your STR, unblockable.
-- **No mashing:** a new parry window opens at most once every 0.6 s, and only on a fresh press (holding the guard through a swing doesn't count). A swing's last 0.12 s can be cut short by the guard.
+- **A parry pays off (step 563, playtest: "it feels better just to hold down the block button"):** a window that catches something readies the next press at once. One press is one parry, however many blows its window catches (each attacker still reels or takes its counter; perks, relics and tree nodes fire once).
+- **The chain:** parries no more than 3 s apart count up ("Parry x2"), with the clang rising in pitch and the shield's flash growing. The **third is a counterburst**: regular enemies within 5 m stagger for 1.0 s and are left **Exposed**, then the chain starts again. It does no damage to them and sets off no reaction: it opens the crowd for your own blows. Bosses and mini-bosses are never staggered or Exposed: they take the small counter and their break gauge shakes. Sleeping enemies stay asleep. A hit that takes HP ends the chain; one your held guard takes, or a burning tick, doesn't.
+- **"Parry now":** while a **red circle** covers you, its last quarter second closes a white, red-edged ring and four arrowheads on your feet, with a tick (circles landing together tick once). A press then parries it. It never shows on a hazard (`AttackTelegraph.parryable`: a circle no guard answers sets `parry_cue` false or the meta `no_parry`, and one a non-enemy scene node waits on is skipped by itself). Lines and cones can be parried but show no ring.
+- **No mashing:** after a window that catches nothing, the next opens at most 0.6 s after it did. A window opens only on a fresh press (holding the guard through a swing doesn't count). A swing's last 0.12 s can be cut short by the guard.
 - **Floor hazards ignore the shield** (they aren't attacks).
-- Numbers are in `Tuning` (`GUARD_*`, `PARRY_*`).
+- Numbers are in `Tuning` (`GUARD_*`, `PARRY_*`; the chain and the cue are `PARRY_CHAIN_*`, `PARRY_BURST_*`, `PARRY_CUE_*`).
+- A first-time tip (the later cards) says it once, after the first pack, and the Compendium's Guard and parry page explains it.
 
 ![Guard](../screenshots/s23-guard.png)
 ![Parry](../screenshots/s23-parry.png)

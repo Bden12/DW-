@@ -256,7 +256,7 @@ func advance(delta: float, who: Array) -> void:
 	for at in arc_spots(who):
 		_due.append([at, ARC_WARN])
 		if is_inside_tree():
-			AttackTelegraph.circle(self, to_global(at), ARC_R, ARC_WARN)
+			AttackTelegraph.circle(self, to_global(at), ARC_R, ARC_WARN).parry_cue = false   # a hazard: no parry answers it
 			Sfx.play("shock_hum", to_global(at), -8.0, 1.3)
 
 

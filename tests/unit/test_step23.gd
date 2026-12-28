@@ -80,7 +80,7 @@ func test_parry_counters_far_or_boss() -> void:
 	var bhp := boss.hp
 	pc.receive(_blow(40), boss)
 	check(boss.hp < bhp and boss._state != Enemy.State.DAZED, "bosses aren't stunned, they take the counter")
-	eq(pc.parries, 2)
+	eq(pc.parries, 1, "one press is one parry, however many it catches (step 563)")
 	for n in [pc, far, boss]:
 		n.free()
 
