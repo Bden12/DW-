@@ -23,11 +23,11 @@ merging several branches, run what scope.py names for the merged files. `--full`
 | Forge, evolution, saves, Hard / difficulty, elite traits, statuses, KO | `check.sh --late` (only the phases after the Spire, from the entry fixture) | ~3 min |
 | Floor hazards, elite traits, shared enemy code (`scripts/enemies/` outside a region) | `--spire` while iterating, then `--split` once | |
 | **One boss** (its script, moves, arena props) | `check.sh --region <key> --at <boss>`: `sluiceguard`, `leviathan` (saltmere), `thornwarden`, `matriarch` (gloamfen), `nine`, `custodian`, `boss` = Specimen Zero (aetherworks), `solarch`, `lunarch`, `astrarch`, `orrery` = the Sovereign (skyreach) | ~1-2 min |
-| A later region's dungeon | `--region gloamfen --at dungeon`; `--region aetherworks --at dungeon` (~20 min); `--region skyreach --at sun`, `moon`, `star`, `citadel` | |
+| A later region's dungeon | `--region gloamfen --at dungeon`; `--region aetherworks --at dungeon` (~9 min); `--region skyreach --at sun`, `moon`, `star`, `citadel` | |
 | A second floor | `--region <key> --at below` | |
 | Shared enemy, combat, player or dungeon code | the region-1 run scope.py names, then once `python3 tools/sh/wide.py bosses` (its `also:` line) | ~7 min |
 | Faults, the Deep, the Wager, Overload, Distortion, Challenge Runs (no bot plays them) | the `also:` line: `python3 tools/sh/wide.py fault`, `deep`, `wager`, `overload`, `distortion`, `challenge` | 1-5 min |
-| **Before a build or a playtest** | `python3 tools/sh/wide.py`: everything, several at once | see below |
+| **Before a build or a playtest** | `python3 tools/sh/wide.py`: everything, several at once | ~45 min + the unit tests |
 | Region 2 siege (`rot_*`); the shared `gate_siege`/`siege_lane` (both regions) | `--region gloamfen --at siege` (+ `--region aetherworks --at siege`) | 3 min |
 | Region 2 field (and its siege; never its dungeon) | `check.sh --region gloamfen` | 8 min |
 | Region 3 field (and its Lockdown Siege, alone: `--at siege`; never the Crucible) | `check.sh --region aetherworks` (region runs time out at 1500 s, `REGION_TIMEOUT=<s>` overrides; a progress `beat` line prints each game minute) | |
