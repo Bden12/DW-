@@ -74,6 +74,7 @@ func _process(delta: float) -> bool:
 			if arena.enter_wager(p, Enums.Mode.NORMAL):
 				_bad("the wager opened before the Sovereign fell")
 			p.progress.add_kill(&"zenith_sovereign")
+			arena.camp.apply_progress(p.progress)   # the table sleeps until the camp sees the wager is open, as after a real fight
 			p.global_position = FrontierCamp.ORIGIN + FrontierCamp.HOOKS["wager"] + Vector3(0, 0.1, -2.4)
 			p.snap_visual()
 			_next()
@@ -255,6 +256,9 @@ func _watch(w: WagerArena, p: PlayerController) -> void:
 			if fx.storms.size() >= 2 and is_instance_valid(fx.storms[0]) and fx.storms[0].is_up():
 				seen["storm"] = true
 				_shot("storm")
+				# They only meet by luck on the bot's ring (one run in three never did): bring the second to the first.
+				if fx.collapsed == 0 and wave_t > 6.0 and fx.storms[1].is_up():
+					fx.storms[1].global_position = fx.storms[0].global_position + Vector3(0.5, 0, 0)
 			if fx.collapsed > 0:
 				seen["collapse"] = true
 		elif fx is WagerShadow and is_instance_valid(fx.ghost) and fx.ghost.visible and fx.clock > fx.delay() + 1.5:
