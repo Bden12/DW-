@@ -17,8 +17,8 @@ import cindrel_takes as T  # noqa: E402
 from hero_kit import Hero, col, lock, ramp  # noqa: E402
 from kit import blob, limb  # noqa: E402
 
-T.WHITE, T.LILAC = col("e6dccf"), col("c3b8bf")       # warmer than the first fox, which read grey
 MIDDLE = (0, 0.02, 0)
+HERO_SIZE = 1.10
 
 
 def flame_mark(f, rows, black=False, pair=True):
@@ -46,14 +46,16 @@ def bib(f, shapes):
 
 
 def wear(h, P, size):
-    """The head, `size` times as big."""
+    """The head, `size` times as big. Also sets this fox's white, warmer than the first one, which read grey: here and not on
+    import, because the grown forms' builders import these files and keep their own."""
+    T.WHITE, T.LILAC = col("e6dccf"), col("c3b8bf")
     n = len(h.parts)
     T.head(h, P)
     for q in h.parts[n:]:
         q.scale = size
     f = h.parts[n]
     hair = [lock(*c, n=16) for c in P["crown"]]
-    f.mark(lambda p: np.min([q(p) for q in hair], axis=0) - 0.004, T.coat)      # the ears' black must not speck the hair
+    f.mark(lambda p: np.min([q(p) for q in hair], axis=0) - 0.014, T.coat)      # the ears' black must not speck the hair
     return f
 
 
@@ -105,11 +107,10 @@ EYES = {
 }
 
 
-def hero(marks="hero"):
-    """A - the recommended look: bright, ready, a friend who is good in a fight."""
-    h = Hero()
-    f = wear(h, dict(BASE,
-        at=(0.0, 1.075, -0.03), rot=(-4, -6, -5),
+def hero_face(marks, at=(0.0, 1.075, -0.03), rot=(-4, -6, -5)):
+    """Every measure of Hero's head; cindrel_hero.py wears it with "fang" (the owner's pick)."""
+    return dict(BASE,
+        at=at, rot=rot,
         skull=[(blob((0, 0.035, 0.0), (0.278, 0.238, 0.245)), 0.05), (blob((0.125, -0.070, -0.060), (0.130, 0.105, 0.135)), 0.07),
                (limb((0, -0.060, -0.170), (0, -0.076, -0.250), 0.112, 0.078), 0.06), (blob((0.052, -0.090, -0.250), (0.062, 0.044, 0.062)), 0.030),
                (limb((0, -0.138, -0.13), (0, -0.146, -0.225), 0.085, 0.052), 0.025)],
@@ -124,9 +125,20 @@ def hero(marks="hero"):
         nose=((0, -0.038, -0.328), (0.038, 0.024, 0.021)),
         mouth=dict(n=46, width=0.0050, cleft=(-0.062, -0.090), line=[(-0.146, -0.066), (-0.112, -0.098), (-0.058, -0.112), (0.0, -0.094), (0.058, -0.112), (0.112, -0.098), (0.146, -0.066)],
                    open=[(blob((0, -0.124, -0.275), (0.074, 0.024, 0.055)), 0.010)], tongue=blob((0, -0.142, -0.262), (0.050, 0.018, 0.06)),
-                   fang=[((0.054, -0.106, -0.292), (0.053, -0.130, -0.294), 0.0100), ((-0.054, -0.106, -0.292), (-0.053, -0.130, -0.294), 0.0100)])), 1.10)
+                   fang=[((0.054, -0.106, -0.292), (0.053, -0.130, -0.294), 0.0100), ((-0.054, -0.106, -0.292), (-0.053, -0.130, -0.294), 0.0100)]))
+
+
+def hero_paint(f):
+    """The forehead flame and the cream lower face."""
     flame_mark(f, [((-0.004, 0.118, -0.22), (0.014, 0.222, -0.16), 0.030), ((-0.014, 0.116, -0.22), (-0.034, 0.176, -0.18), 0.017)], pair=False)
     bib(f, [blob((0, -0.11, -0.25), (0.13, 0.075, 0.15)), blob((0.13, -0.12, -0.12), (0.11, 0.07, 0.11)), blob((-0.13, -0.12, -0.12), (0.11, 0.07, 0.11))])
+
+
+def hero(marks="hero"):
+    """A - the recommended look: bright, ready, a friend who is good in a fight."""
+    h = Hero()
+    f = wear(h, hero_face(marks), HERO_SIZE)
+    hero_paint(f)
     if os.environ.get("FACE"):
         return h
     body(h)
