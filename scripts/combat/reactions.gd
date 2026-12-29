@@ -42,18 +42,19 @@ const LEAVES := {&"shatter": [S.EXPOSED], &"conduct": [S.NUMB], &"blight": [S.BU
 	&"short_out": [S.EXPOSED], &"lightning_rod": [S.WEAKEN], &"septic": [S.WEAKEN], &"wither": [S.POISON],
 	&"blister": [S.WEAKEN], &"exsanguinate": [S.EXPOSED], &"rupture": [S.BLEED]}
 ## Step 597: whose look and sounds a reaction borrows until it has its own (part 2): drawn in its own COLOR, its
-## sounds shifted by PITCH. The first six are their own.
-const LOOK := {&"cauterize": &"arc_bleed", &"slag": &"overload", &"immolate": &"blight", &"black_ice": &"conduct",
+## sounds shifted by PITCH. The first six, and since step 599 Cauterize, Septic and Rupture, are their own.
+const LOOK := {&"slag": &"overload", &"immolate": &"blight", &"black_ice": &"conduct",
 	&"frostbite": &"shatter", &"deep_freeze": &"shatter", &"brittle": &"sunder", &"neurotoxin": &"conduct",
-	&"short_out": &"overload", &"lightning_rod": &"conduct", &"septic": &"arc_bleed", &"wither": &"blight",
-	&"blister": &"overload", &"exsanguinate": &"arc_bleed", &"rupture": &"sunder"}
-const PITCH := {&"cauterize": 0.88, &"slag": 0.84, &"immolate": 0.9, &"black_ice": 0.82, &"frostbite": 1.12,
+	&"short_out": &"overload", &"lightning_rod": &"conduct", &"wither": &"blight",
+	&"blister": &"overload", &"exsanguinate": &"arc_bleed"}
+const PITCH := {&"slag": 0.84, &"immolate": 0.9, &"black_ice": 0.82, &"frostbite": 1.12,
 	&"deep_freeze": 0.84, &"brittle": 1.18, &"neurotoxin": 0.9, &"short_out": 1.16, &"lightning_rod": 1.14,
-	&"septic": 0.82, &"wither": 0.8, &"blister": 1.08, &"exsanguinate": 1.12, &"rupture": 0.88}
+	&"wither": 0.8, &"blister": 1.08, &"exsanguinate": 1.12}
 ## Each reaction's synthesised sound (SfxSynth) and colour (also drawn as a shape, never colour alone).
 const SOUND := {&"shatter": "react_shatter", &"conduct": "react_conduct", &"blight": "react_blight",
 	&"sunder": "react_sunder", &"arc_bleed": "react_arc_bleed",
-	&"overload": "react_overload"}   # the rest: sound()
+	&"overload": "react_overload", &"cauterize": "react_cauterize", &"septic": "react_septic",
+	&"rupture": "react_rupture"}   # the rest: sound()
 const COLOR := {&"shatter": Color(0.75, 0.95, 1.0), &"conduct": Color(1.0, 0.95, 0.45),
 	&"blight": Color(0.65, 0.9, 0.3), &"sunder": Color(1.0, 0.7, 0.3), &"arc_bleed": Color(0.95, 0.55, 0.85),
 	&"overload": Color(1.0, 0.8, 0.35),   # rose, not red: red means danger

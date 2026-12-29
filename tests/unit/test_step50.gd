@@ -43,6 +43,8 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"ember_lay", "ember_burn",
 	"react_shatter", "react_conduct", "react_blight", "react_sunder", "react_arc_bleed", "react_overload",
 	"react_burst_shatter", "react_burst_conduct", "react_burst_blight", "react_burst_sunder", "react_burst_arc_bleed", "react_burst_overload",
+	# Step 599.
+	"react_cauterize", "react_septic", "react_rupture", "react_burst_cauterize", "react_burst_septic", "react_burst_rupture",
 	# Step 492: what every region's puzzles share.
 	"valve_turn", "plate_step", "plate_solved", "plate_reset", "mirror_notch", "lens_hum", "peal_bell",
 	"peal_wrong", "lamp_catch", "slab_crack", "bulwark_clank", "vine_rot", "hook_throw", "hook_latch",
