@@ -67,7 +67,8 @@ const PACK_LINK := 9.0
 var _home := Vector3.INF
 var _wander_to := Vector3.INF
 var _wander_wait := 0.0
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
+var _sway := float(randi() % 1000)   # where in its weave it starts, so no two enemies sway together (step 598: rolled, it was the object's id)
 ## A hunt's quarry (FieldArea, the hunt): its name, and while it's dormant it roams instead of
 ## wandering: `roam_next` gives the next leg (waypoints), `trail` is where it has been (the map).
 var title := ""
@@ -324,7 +325,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	if seed_value != 0:
 		rng.seed = seed_value
 	else:
-		rng.randomize()
+		Sim.reseed(rng)
 	died.connect(func(_w):
 		RoyalGuards.cancel(self)   # step 305: a ring or constellation ends with it
 		if job != null:
@@ -722,10 +723,10 @@ func _plate_tick(force: bool = false) -> void:
 		return
 	if hp != _plate_seen_hp or barrier != _plate_seen_ward:
 		_plate_refresh_bar()
-		_plate_hurt_ms = Time.get_ticks_msec()
+		_plate_hurt_ms = Sim.ms()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var dist := cam.global_position.distance_to(global_position) if cam else 0.0
-	var since := float(Time.get_ticks_msec() - _plate_hurt_ms) / 1000.0
+	var since := float(Sim.ms() - _plate_hurt_ms) / 1000.0
 	var want := not is_dead() and not veiled and Nameplate.wanted(since, dist)
 	var target_a := 1.0 if want else 0.0
 	if cam:
@@ -743,7 +744,7 @@ func _plate_tick(force: bool = false) -> void:
 
 ## Step 451: it is winding up, striking, on the move with a blow, or was hurt within `since` seconds: the dark can't hide that.
 func shows_itself(since: float) -> bool:
-	return not _state in [State.MOVE, State.RECOVER] or Time.get_ticks_msec() - _plate_hurt_ms < since * 1000.0
+	return not _state in [State.MOVE, State.RECOVER] or Sim.ms() - _plate_hurt_ms < since * 1000.0
 
 
 ## The dark takes it, or gives it back: its look follows `k` (0..1), its nameplate and its dot on the map go at half way.
@@ -1501,7 +1502,7 @@ func _pattern_skirmish(to: Vector3, dist: float, delta: float) -> void:
 	if dist < _reach():
 		_begin_windup()
 		return
-	var zig := dir.rotated(Vector3.UP, 0.45 * sin(Time.get_ticks_msec() * 0.006 + get_instance_id()))
+	var zig := dir.rotated(Vector3.UP, 0.45 * sin(Sim.ms() * 0.006 + _sway))
 	_move_dir(zig if dist > 2.5 else dir, 1.0)
 
 
@@ -3562,7 +3563,7 @@ func _build_conduit() -> void:
 func _ripple_step(_delta: float) -> void:
 	if _ripple == null:
 		return
-	var t := Time.get_ticks_msec() * 0.001
+	var t := Sim.ms() * 0.001
 	var v := Vector3(velocity.x, 0, velocity.z)
 	var back := global_transform.basis.inverse() * (-v.normalized() if v.length() > 0.2 else Vector3(0, 0, 1))
 	back.y = 0.0
@@ -3879,7 +3880,7 @@ func _pattern_flock(to: Vector3, dist: float, delta: float) -> void:
 		_strafe_timer = rng.randf_range(3.0, 5.0)
 		_orbit_sign = -_orbit_sign
 	var dir := to.normalized() if dist > 0.01 else forward()
-	var ring := float(profile.orbit) + float(profile.weave) * sin(Time.get_ticks_msec() * 0.0017 + get_instance_id() % 97)
+	var ring := float(profile.orbit) + float(profile.weave) * sin(Sim.ms() * 0.0017 + _sway)
 	var tangent := dir.cross(Vector3.UP) * _orbit_sign
 	var radial := dir * clampf((dist - ring) / 1.5, -1.0, 1.0)
 	_move_dir((tangent + radial + _flock_spacing() * 1.5).normalized(), 1.0)
@@ -5154,7 +5155,7 @@ func _pattern_leech(to: Vector3, dist: float, delta: float) -> void:
 	face(to, delta, _turn())
 	var ring := float(profile.ring)
 	if dist > ring + 0.6:
-		var zig := to.normalized().rotated(Vector3.UP, 0.5 * sin(Time.get_ticks_msec() * 0.007 + get_instance_id()))
+		var zig := to.normalized().rotated(Vector3.UP, 0.5 * sin(Sim.ms() * 0.007 + _sway))
 		_move_dir(zig, 1.0)
 	else:
 		_circle(to, dist, ring, 0.9)
@@ -5701,7 +5702,7 @@ func _post_sweep(delta: float) -> void:
 		_post_fwd = forward()
 		_post_fwd.y = 0.0
 		_post_fwd = _post_fwd.normalized()
-	var swing := sin(Time.get_ticks_msec() * 0.001 * float(profile.get("sweep_speed", 0.4)) * TAU + get_instance_id() % 13)
+	var swing := sin(Sim.ms() * 0.001 * float(profile.get("sweep_speed", 0.4)) * TAU + _sway)
 	face(_post_fwd.rotated(Vector3.UP, deg_to_rad(float(profile.sweep)) * swing), delta, 3.0)
 
 

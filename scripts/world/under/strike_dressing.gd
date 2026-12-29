@@ -3,7 +3,7 @@ extends Node3D
 ## The Strike Floor's own props (step 438): anvils with their sledges, copper coils on stands, transformers, gauge boards, ingot carts and bells still
 ## in the rough, over DungeonDressing's walls and posts. Looks only: no collision, and clear of everything in `avoid`.
 
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var avoid: Array[Vector3] = []
 var layout: TileLayout
 var counts := {}

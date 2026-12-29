@@ -76,7 +76,7 @@ static func disk_pool() -> Array:
 static func roll_disks(rng: RandomNumberGenerator = null) -> Array:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
-		rng.randomize()
+		Sim.reseed(rng)
 	var out: Array = []
 	if rng.randf() >= Tuning.DISMANTLE_DISK_CHANCE:
 		return out

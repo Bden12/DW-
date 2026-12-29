@@ -26,7 +26,7 @@ signal message(text: String)
 signal sealed_opened(room: Dictionary)
 
 var layout: TileLayout
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var zone_min := 1
 var zone_max := 15

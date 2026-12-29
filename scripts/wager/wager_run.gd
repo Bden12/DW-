@@ -15,7 +15,7 @@ var ranks := {}            # modifier id -> rank (in the order taken)
 var offers: Array[StringName] = []
 var last_pay := 0
 var cleared := 0           # waves cleared in this run
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 
 
 func _init(p_mode: int = Enums.Mode.NORMAL, seed_value: int = 0) -> void:
@@ -23,7 +23,7 @@ func _init(p_mode: int = Enums.Mode.NORMAL, seed_value: int = 0) -> void:
 	if seed_value != 0:
 		rng.seed = seed_value
 	else:
-		rng.randomize()
+		Sim.reseed(rng)
 
 
 ## The first wave: nothing in the pot and no modifier.

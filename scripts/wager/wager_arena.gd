@@ -24,7 +24,7 @@ var player: PlayerController
 var table: WagerTable
 var effects := {}                      # modifier id -> WagerEffect
 var vents: Array[FloorHazard] = []
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var recipe := ""
 var _queue: Array = []
 var _drip := 0.0
@@ -32,7 +32,7 @@ var _hunter_wait := 0.0
 
 
 func _ready() -> void:
-	rng.randomize()
+	Sim.reseed(rng)
 	child_entered_tree.connect(func(n): if n is Enemy: _catch.call_deferred(n))
 	var floor_mat := EnvMaterials.flagstone(FLOOR, MOSS, 0.25)
 	var wall_mat := EnvMaterials.stone_wall(WALL, MOSS, WagerTable.COLOR, LevelGeometry.WALL_HEIGHT, 0.05)

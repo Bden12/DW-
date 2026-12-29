@@ -548,7 +548,7 @@ static func shot(tree: SceneTree, from: Vector3, to: Vector3) -> void:
 
 ## Whether some player has just cast fire, or holds a fire weapon (`rounds`: one that shoots).
 func _fire_in_hand(rounds: bool) -> bool:
-	var now := Time.get_ticks_msec()
+	var now := Sim.ms()
 	for p in _who if _who != null else get_tree().get_nodes_in_group("players"):
 		if int(_known.get(p.get_instance_id(), 0)) > now:
 			return true
@@ -567,7 +567,7 @@ func _player_did(trigger: StringName, ctx: Dictionary, p: PlayerController) -> v
 	if trigger == BuildEvents.SPELL_CAST:
 		var s: SpellDef = ctx.get("spell")
 		if s != null and s.element == Enums.Element.FIRE:
-			_known[p.get_instance_id()] = Time.get_ticks_msec() + int(HANDS_FOR * 1000.0)
+			_known[p.get_instance_id()] = Sim.ms() + int(HANDS_FOR * 1000.0)
 	elif trigger == BuildEvents.ATTACK and p.weapon != null and not p.weapon.ranged:
 		var heavy: bool = ctx.get("charged", false) or ctx.get("finisher", false) or p.weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH]
 		swing(p.global_position, p.forward(), p.weapon.reach * (1.15 if ctx.get("charged", false) else 1.0), p.weapon.arc_degrees, burns(p), heavy)

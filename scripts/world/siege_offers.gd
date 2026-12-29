@@ -18,7 +18,7 @@ var closes_at := 0
 ## Deals taken: id -> the first wave whose walkers feel the drawback (never those already out).
 var held := {}
 ## Its own dice, so an offer never changes what the siege itself rolls.
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var _sap_part := 0.0   # the share of a sap Rich Sap still owes
 
 

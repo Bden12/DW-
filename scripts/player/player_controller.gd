@@ -42,7 +42,7 @@ var relic2: RelicDef   ## slot 2 (universal trigger relic)
 var relics: Array[RelicDef] = []
 var caster := SpellCaster.new()
 var camera_rig: CameraRig
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 
 var _combo_index: int = 0
 var _charged_blow := false   ## true only while a charged blow's own hits resolve (step 511: it used to stay on for good)
@@ -1202,7 +1202,7 @@ func _hook_missed() -> void:
 ## The Starhook's pull (step 311, R4-06): tears a Starshell Sentinel's shell off, or pulls a light object to you.
 ## It moves the thing, never you. Returns whether something was pulled (then no zip this press).
 func _pull_target() -> Node3D:
-	if not is_inside_tree() or Time.get_ticks_msec() * 0.001 < _pull_ready:
+	if not is_inside_tree() or Sim.ms() * 0.001 < _pull_ready:
 		return null
 	var cands: Array = get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group(ShellPlate.GROUP)
 	return Starhook.pick_pull(get_world_3d(), global_position, _tool_facing(), cands)
@@ -1222,7 +1222,7 @@ func _try_pull() -> bool:
 		ok = bool(t.hook_pulled(self))
 	if ok:
 		_hook.last_end = "pulled %s at %s (instead of a hook)" % [t.name, t.global_position]
-		_pull_ready = Time.get_ticks_msec() * 0.001 + Tuning.HOOK_PULL_CD
+		_pull_ready = Sim.ms() * 0.001 + Tuning.HOOK_PULL_CD
 		_ensure_hook_fx()
 		_hook_fx.yank(from_at)
 		Sfx.play("hook_throw", global_position + Vector3(0, 0.8, 0), -6.0, 0.85, true)

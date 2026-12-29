@@ -13,7 +13,7 @@ var fork: StringName = &""
 ## What a Beacon nearby gives this ward (set by GateSiege every frame).
 var boost := {"power": 1.0, "range": 1.0, "rate": 1.0}
 var pulses := 0
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 
 ## Seconds the Rotbloom keeps this ward choked (GDD 19, step 75): a rot crust, and it does nothing.
 var choked := 0.0

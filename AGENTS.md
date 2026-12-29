@@ -35,6 +35,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   `DrawnFrame`: hang whatever is animated on a body there too (`body.drawn().add_child(fx)`). Physics interpolation is
   off in the world unless a node moved in `_physics_process` turns it on (step 389); call `snap_visual()` after
   any teleport; smoothing is `MoveFeel.smooth(k, delta)`, never `lerp(.., k * delta)`.
+- **Dice and clock** (step 598): gameplay code rolls with `Sim.dice()` / `Sim.reseed(rng)` and tells time with `Sim.ms()`, never `randomize()` or `Time.get_ticks_msec()`, so a seeded bot run repeats exactly.
 - **Hitboxes** (GDD 03): hits land where the model is; `tools/hitbox_audit.gd` must print 0 flagged
   after any model or size change. Shots stop at walls; invisible walls over water/chasms carry
   `Projectile.SHOTS_PASS`.
@@ -84,7 +85,7 @@ Each skill's one-line description says when to use it; read its `SKILL.md` only 
 `setup`, `creature-model`, `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`,
 `field-area`, `region`, `sfx`, `sfx-rework`, `benchmark`, `trailer`, `verify-and-ship`, `lean-session`,
 `test-scope`, `session-sync`, `balance-pass`, `handoff`, `research`, `ui-feature`, `settings-option`,
-`item-economy`, `difficulty-mode`, `menu-fit`, `playtest-round`, `patch-video`, `docs-sync`, `skill-authoring`, `jump-course`. Scripts: `gdd.py` (one GDD section), `plan_tick.py` (plan rows from `main`), `setup.sh`, `env.sh` (source it:
+`item-economy`, `difficulty-mode`, `menu-fit`, `playtest-round`, `patch-video`, `docs-sync`, `skill-authoring`, `jump-course`, `studio-review`. Scripts: `gdd.py` (one GDD section), `plan_tick.py` (plan rows from `main`), `setup.sh`, `env.sh` (source it:
 `$GODOT`, `$BPY`), `check.sh`, `wide.py`, `test_times.py`, `render.sh`, `branches.sh`, `peek.py`, `bench.sh`, `trailer.sh`, `export.sh` (a Windows build; skill `setup`),
 `import.sh`, `rebuild_models.sh`, `glb_tris.py`, `shrink_pngs.py`, `sync_skills.py`. When a process changes or teaches a
 lesson, update its skill.

@@ -87,8 +87,14 @@ const SPIRE_ENTRY := "user://bot_spire_entry.json"
 const SPIRE_ENTRY_FIXTURE := "res://tests/fixtures/spire_entry.json"
 
 
+## A seeded balance run (step 598) starts from its own committed save: this machine's changes with every full run of any session.
+const BALANCE_ENTRY := "res://tests/fixtures/balance_spire_entry.json"
+
+
 ## This machine's entry from its last full run if there is one, else the committed fixture.
 static func spire_entry_path() -> String:
+	if OS.get_cmdline_user_args().has("--seed"):
+		return BALANCE_ENTRY
 	return SPIRE_ENTRY if SaveService.exists(SPIRE_ENTRY) else SPIRE_ENTRY_FIXTURE
 var reached_spire := false
 ## A --region run: the player stood in the region's field after the direct start.
@@ -1729,11 +1735,17 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 		_detour -= _last_delta
 		to = to.normalized().rotated(Vector3.UP, PI / 2 * _detour_side) + to.normalized() * 0.3
 	if to.length() > 0.05:
-		var step := to.normalized() * minf(0.18, to.length())
-		player.global_position += step
-		# The bot moves the body directly; tell the model how fast so it walks (and steps) as in play.
-		if _last_delta > 0.0:
-			(player as CharacterBody3D).velocity = Vector3(step.x, 0, step.z) / _last_delta
+		_step(player, to)
+
+
+## One frame's walk toward `to`: this bot moves the body itself, at 0.18 m a frame (about 11 m/s) whatever the player's speed is.
+## tools/balance_run.gd --hands walks with the stick instead (step 598).
+func _step(player: Node3D, to: Vector3) -> void:
+	var step := to.normalized() * minf(0.18, to.length())
+	player.global_position += step
+	# The bot moves the body directly; tell the model how fast so it walks (and steps) as in play.
+	if _last_delta > 0.0:
+		(player as CharacterBody3D).velocity = Vector3(step.x, 0, step.z) / _last_delta
 
 
 func _fight(player: PlayerController, target: Node3D) -> void:

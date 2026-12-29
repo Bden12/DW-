@@ -52,7 +52,7 @@ func drop(parent: Node, at: Vector3) -> void:
 	step = Step.DROPS
 	pieces = make_pieces()
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	Sim.reseed(rng)
 	for i in pieces.size():
 		var g := pieces[i]
 		drops.append(Pickup.spawn(parent, at + Vector3(-0.7 + 1.4 * i, 0, 0), Pickup.Kind.ITEM, 1,

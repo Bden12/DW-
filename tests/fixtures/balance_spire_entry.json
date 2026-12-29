@@ -1,0 +1,1069 @@
+{
+	"ascendancy": {
+
+	},
+	"ascendancy_earned": 0,
+	"chip_defs": {
+		"focus_0": {
+			"element": 0,
+			"family": 2,
+			"grade": 0
+		},
+		"haste_0": {
+			"element": 0,
+			"family": 3,
+			"grade": 0
+		},
+		"resist_ground_0": {
+			"element": 5,
+			"family": 4,
+			"grade": 0
+		}
+	},
+	"chips": {
+		"focus_0": 1,
+		"haste_0": 1,
+		"resist_ground_0": 1
+	},
+	"coat": "snow",
+	"curio_sold": [],
+	"curio_visit": 0,
+	"deep": {
+		"best": 0,
+		"glass": 0,
+		"held": [],
+		"met": false,
+		"moss": 0,
+		"open": false,
+		"ranks": {
+
+		},
+		"record": {
+
+		},
+		"seed": 0,
+		"slots": {
+
+		}
+	},
+	"disks": {
+		"cure_disk": 1,
+		"gate_disk": 1,
+		"hp_disk_a": 5
+	},
+	"dungeon_records": {
+
+	},
+	"element_primary": "",
+	"equipped": {
+		"board": -1,
+		"core": 3,
+		"relic": "echo_edge",
+		"relic2": "",
+		"weapon": 0
+	},
+	"fault": {
+		"best": 0,
+		"key": 0,
+		"picks": 0,
+		"pure": false,
+		"time": 0.0,
+		"timed": 0,
+		"tries": {
+
+		},
+		"warden": "",
+		"weeks": {
+
+		}
+	},
+	"fav_weapons": [
+		0,
+		-1,
+		-1,
+		-1
+	],
+	"form": "cindrel",
+	"gate_return": {
+
+	},
+	"gear": [
+		{
+			"aetherforged": false,
+			"affixes": [],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Longblade",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": false,
+			"perk": "",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 0,
+			"relic": "echo_edge",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.0,
+			"unique": "",
+			"warped": false,
+			"wperk": ""
+		},
+		{
+			"aetherforged": false,
+			"affixes": [],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Double-Head Axe",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": false,
+			"perk": "",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 0,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.0,
+			"unique": "",
+			"warped": false,
+			"wperk": ""
+		},
+		{
+			"aetherforged": false,
+			"affixes": [],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Handcannon",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": false,
+			"perk": "",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 0,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.0,
+			"unique": "",
+			"warped": false,
+			"wperk": ""
+		},
+		{
+			"aetherforged": false,
+			"affixes": [],
+			"bought": true,
+			"chip_slots": 1,
+			"chips": [
+				{
+					"element": 0,
+					"family": 0,
+					"grade": 0
+				}
+			],
+			"family": "Bark Plate",
+			"grade": 0,
+			"implicit": "",
+			"kind": "armor",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": false,
+			"perk": "",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 0,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.0,
+			"unique": "",
+			"warped": false,
+			"wperk": ""
+		},
+		{
+			"aetherforged": false,
+			"affixes": [],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Twinblades",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "twinblades_sting",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 0,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.0,
+			"unique": "",
+			"warped": false,
+			"wperk": "twinblades_sting"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "crit",
+					"value": 0.02
+				}
+			],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Scattergun",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "scattergun_cover_fire",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.05566334724426,
+			"unique": "",
+			"warped": false,
+			"wperk": "scattergun_cover_fire"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 6,
+					"kind": "pct",
+					"value": 0.024
+				},
+				{
+					"key": 1,
+					"kind": "res",
+					"value": 29.0
+				}
+			],
+			"bought": false,
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Launcher",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "launcher_blast_shield",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				"",
+				""
+			],
+			"spell": "",
+			"stat_roll": 0.962647080421448,
+			"unique": "",
+			"warped": false,
+			"wperk": "launcher_blast_shield"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 5,
+					"kind": "res",
+					"value": 21.0
+				}
+			],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Scattergun",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "scattergun_pellet_storm",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.03495061397552,
+			"unique": "",
+			"warped": false,
+			"wperk": "scattergun_pellet_storm"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 4,
+					"kind": "pct",
+					"value": 0.015
+				}
+			],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Rapier",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "rapier_flourish",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 0.926898777484894,
+			"unique": "",
+			"warped": false,
+			"wperk": "rapier_flourish"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "pct",
+					"value": 0.027
+				}
+			],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Flail",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "flail_whip_crack",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.09891390800476,
+			"unique": "",
+			"warped": false,
+			"wperk": "flail_whip_crack"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "pct",
+					"value": 0.035
+				}
+			],
+			"bought": false,
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Sage Board",
+			"grade": 0,
+			"implicit": "",
+			"kind": "armor",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "mana_shield",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				"",
+				""
+			],
+			"spell": "frost_breath",
+			"stat_roll": 1.00056040287018,
+			"unique": "",
+			"warped": false,
+			"wperk": ""
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "crit",
+					"value": 0.02
+				},
+				{
+					"key": 5,
+					"kind": "pct",
+					"value": 0.015
+				},
+				{
+					"key": 4,
+					"kind": "res",
+					"value": 28.0
+				}
+			],
+			"bought": false,
+			"chip_slots": 3,
+			"chips": [
+				{
+
+				},
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Spear",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "spear_barb",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 2,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				"",
+				"",
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.07713389396667,
+			"unique": "",
+			"warped": false,
+			"wperk": "spear_barb"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 3,
+					"kind": "res",
+					"value": 19.0
+				}
+			],
+			"bought": false,
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Scattergun",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "scattergun_cover_fire",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				"",
+				""
+			],
+			"spell": "",
+			"stat_roll": 0.934447288513184,
+			"unique": "",
+			"warped": false,
+			"wperk": "scattergun_cover_fire"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "crit",
+					"value": 0.02
+				}
+			],
+			"bought": false,
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Scout Board",
+			"grade": 0,
+			"implicit": "",
+			"kind": "armor",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "skirmisher",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				"",
+				""
+			],
+			"spell": "",
+			"stat_roll": 0.976272106170654,
+			"unique": "",
+			"warped": false,
+			"wperk": ""
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 6,
+					"kind": "pct",
+					"value": 0.019
+				}
+			],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Wand",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "wand_afterglow",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.10745203495026,
+			"unique": "",
+			"warped": false,
+			"wperk": "wand_afterglow"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 4,
+					"kind": "res",
+					"value": 32.0
+				}
+			],
+			"bought": false,
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Flail",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "flail_spike",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				""
+			],
+			"spell": "",
+			"stat_roll": 1.10308539867401,
+			"unique": "",
+			"warped": false,
+			"wperk": "flail_spike"
+		},
+		{
+			"aetherforged": false,
+			"affixes": [
+				{
+					"key": 2,
+					"kind": "pct",
+					"value": 0.017
+				}
+			],
+			"bought": false,
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Mace",
+			"grade": 0,
+			"implicit": "",
+			"kind": "weapon",
+			"locked": false,
+			"masterwork": 0,
+			"mastery": [
+				""
+			],
+			"new": true,
+			"perk": "mace_rally_strike",
+			"prime": false,
+			"prime_choice": [
+				-1,
+				-1,
+				-1
+			],
+			"prime_level": 0,
+			"prime_points": 0.0,
+			"pure": false,
+			"rarity": 1,
+			"relic": "",
+			"rerolls": 0,
+			"socket_mods": [
+				"",
+				""
+			],
+			"spell": "",
+			"stat_roll": 0.975869476795197,
+			"unique": "",
+			"warped": false,
+			"wperk": "mace_rally_strike"
+		}
+	],
+	"goal_pinned": "",
+	"goals_claimed": [],
+	"gold": 3208,
+	"items_held": {
+		"sapstone_0": 2,
+		"sapstone_1": 2
+	},
+	"job_swaps": 0,
+	"jobs": [],
+	"keystones_kept": false,
+	"kills": {
+		"chest": 7,
+		"elite": 4,
+		"kill:Brinecrab Sentinel": 4,
+		"kill:Gristlehop": 70,
+		"kill:Gullrake": 11,
+		"kill:Hexlantern": 1,
+		"kill:Mender": 1,
+		"kill:Mirebulb": 6,
+		"kill:Reedlash": 3,
+		"kill:Rustcarapace": 6,
+		"kill:Siltmaw": 6,
+		"kill:Stormwing": 10,
+		"kill:Warcaller": 2,
+		"kill:Warden": 1,
+		"reacted:cauterize": 11,
+		"reacted:immolate": 10,
+		"reacted:slag": 8,
+		"reaction": 29,
+		"siege_wins": 1,
+		"super:Gristlehop": 1,
+		"super_elite": 1
+	},
+	"laser_run_best": {
+
+	},
+	"laser_run_gold": [],
+	"level": 10,
+	"loadouts": [
+		null,
+		null,
+		null
+	],
+	"locked_forms": [],
+	"materials": {
+		"comp_burner": 1,
+		"comp_mace": 1,
+		"comp_staff": 1,
+		"comp_talons": 1,
+		"comp_wand": 1
+	},
+	"met_hazards": [
+		2,
+		3
+	],
+	"met_kinds": [
+		"Siltmaw",
+		"Gristlehop",
+		"Mirebulb",
+		"Brinecrab Sentinel",
+		"Stormwing",
+		"Reedlash",
+		"Rustcarapace",
+		"Warcaller",
+		"Mender",
+		"Gullrake",
+		"Hexlantern"
+	],
+	"minor_traits": {
+
+	},
+	"mode": 0,
+	"modes_unlocked": [],
+	"old_feat_points": 0,
+	"ordeals": {
+
+	},
+	"overload_open": false,
+	"passive_trees": {
+
+	},
+	"proving_best": 0.0,
+	"puzzles_solved": [],
+	"quests_aware": 4,
+	"quests_done": [
+		"first_camp",
+		"first_portal",
+		"first_pack",
+		"tip_react",
+		"tip_better",
+		"tip_swap",
+		"tip_parry",
+		"q1_gate",
+		"tip_caught",
+		"siege_saltmere",
+		"waystone_spire_gate"
+	],
+	"quick_slots": [
+		"hp_disk_a",
+		"gate_disk",
+		"cure_disk",
+		""
+	],
+	"relics_found": [],
+	"schematics": [],
+	"shards_banked": 0,
+	"shards_carried": 3000,
+	"siege_aware": 1,
+	"spell_picks": [
+		"",
+		""
+	],
+	"steps_aware": 1,
+	"studied": {
+
+	},
+	"tech": {
+		"0": 80.278837866279,
+		"1": 0.0,
+		"2": 35.3876609481244,
+		"3": 0.0,
+		"4": 45.4218027765193,
+		"5": 0.0,
+		"6": 0.0,
+		"7": 16.1303779502577
+	},
+	"tool_selected": "",
+	"tools_owned": [],
+	"tree_aware": 1,
+	"tree_version": 2,
+	"trophy": "spire_leviathan",
+	"unique_pity": {
+
+	},
+	"version": 1,
+	"wager_best": [
+		0,
+		0,
+		0,
+		0
+	],
+	"wager_pending": {
+
+	},
+	"wagermarks": 0,
+	"xp": 1613
+}

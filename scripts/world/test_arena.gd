@@ -27,7 +27,7 @@ const CAMP_RECT := FrontierCamp.RECT
 const RESPAWN_DELAY := 2.5
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var loot := LootRoller.new()
 var progress := PlayerProgress.new()
 var player: PlayerController
@@ -88,7 +88,7 @@ func _ready() -> void:
 	# Nearly everything in the world is animated every rendered frame or not at all, so physics interpolation is off
 	# unless a node asks for it: what a physics tick moves (Combatant, Projectile, Pickup, JumpPlatform) does.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	rng.randomize()
+	Sim.reseed(rng)
 	add_to_group("surface_provider")
 	EventStage.remember = true   # events you met lately come up last (step 514)
 	SfxSynth.prewarm()   # load every sound now, not on the first hit (no cost after the title screen: they're cached)

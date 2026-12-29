@@ -198,7 +198,7 @@ func _pay_chase(p: PlayerProgress, rng: RandomNumberGenerator) -> void:
 		p.items_held[BuildTargets.CACHE_ITEM] = BuildTargets.caches(p) + caches
 	if rng == null:
 		rng = RandomNumberGenerator.new()
-		rng.randomize()
+		Sim.reseed(rng)
 	if rng.randf() < PureCut.chance(p, tier):
 		cuts = 1
 		p.fault_pure = true
