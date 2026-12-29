@@ -1773,7 +1773,7 @@ func _shows_glimpse() -> bool:
 		and last_result.first_clear
 
 
-var tool_films := true         # a tool that takes pictures of the game turns them off
+var tool_films := Engine.get_main_loop().get_script() == null   # films of tools and felled bosses: the game itself only, never a tool that plays or pictures it
 const LENS_FILM_WAIT := 2.2    # s: the Solarch goes down first, and what it drops lands
 
 
@@ -1790,6 +1790,23 @@ func _show_tool_film(tool: StringName, wait: float) -> void:
 		await get_tree().process_frame
 	if is_inside_tree() and is_instance_valid(player) and not player.is_dead():
 		ToolFilmPlayer.play(self, tool, player)
+
+
+const FINISH_WAIT := 0.3       # s: the killing blow lands in the world before the film takes it up
+
+
+## Step 586: a boss (never a mini-boss) falls: your creature's finisher film, by the Boss finishers option. Real play only, never on a
+## Challenge Run's clock, and not if you fell with it.
+func _shows_finish(e: Enemy) -> bool:
+	return e.boss_rank == "boss" and _shows_tool_film() and BossFinishPlayer.wanted(Bestiary.defeated(progress, e.kind) + 1)
+
+
+func _show_finish(kind: String) -> void:
+	await get_tree().create_timer(FINISH_WAIT, false, false, true).timeout
+	while is_inside_tree() and (get_tree().paused or Engine.time_scale < 1.0):   # a menu, or the blow's own hitstop
+		await get_tree().process_frame
+	if is_inside_tree() and is_instance_valid(player) and not player.is_dead():
+		BossFinishPlayer.play(self, player, kind)
 
 
 ## Writes the clear of the dungeon in play: records, the Distorted or Overload result, what it opens, and the banner.
@@ -1960,6 +1977,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
 	if director != null:
 		director.on_kill(e)
+	if _shows_finish(e):
+		_show_finish(e.kind)
 	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult * Difficulty.overload_xp_mult(e.overload))
 	if in_wager():   # step 397: everything it pays is in the pot; only the XP lands at once
 		_award_xp(xp)

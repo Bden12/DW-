@@ -623,6 +623,25 @@ Winning a region 4 tool used to be a line of text. Now each has a film the first
 - See it: `FORM=magmaul WEAPON=Handcannon tools/sh/tool_film.sh <starhook|sunlens> out.mp4 sheet.png`. After moving a beat: `tools/audio/tool_score.py`.
 - **A new tool:** a prop in `ToolProp`, a film beside these two, a row in `ToolFilmPlayer.film_for`, a call of `_show_tool_film` where it is won.
 
+### Built (step 586): boss finishers
+Fell a boss and a short film (about 9 s) shows your creature ending it, each form in its own way. The killing blow goes white and the film comes up out of it.
+
+| Form | Film | How it outpaces the boss |
+|---|---|---|
+| Cindrel | Ember Dance (`FinishDance`) | slips two blows, five cuts from five sides, one through the middle; the boss goes up as the blade comes to rest, behind its back |
+| Pyrefang | Red Hunt (`FinishHunt`) | runs a ring of fire round it, always behind it, then over the top with three claws; howls |
+| Magmaul | Mountainfall (`FinishMountain`) | does not dodge: stops the blow in one hand, knocks the boss off the ground, rides a pillar of rock up past it and comes down |
+| Flarelock | Full Battery (`FinishBattery`) | shoots, vaults over its blow shooting, fires four shells straight up and walks away before they land |
+| Ashveil | Last Candle (`FinishCandle`) | is smoke where the blows land; binds it in three rings of script, burns it from the top down and shuts its hand: dark |
+
+![The five finishers](../screenshots/s586-boss-finishers.jpg)
+- `BossFinish` is the stage: any of the twelve bosses stands in any film, brought to a size that fits (at most 4.4 m tall), with its own roar, two blows and
+  collapse (`MOVES`). **A new boss** needs a row there, and in `SUNK` if it comes up out of the ground.
+- **You play it:** your coat, and your own weapon if it suits the film (`_arms()`), else that form's classic one.
+- **When:** bosses only, never a mini-boss; never headless, never in a Challenge Run, never in a tool (`TestArena._shows_finish`, `tool_films`). The world stands still behind it.
+- **Option "Boss finishers"** (`finishers`): Every time, First kill only (of each boss), Off. Two presses skip one; presses in the first 1.3 s don't count, as you are still mashing.
+- See it: `BOSS="Klaxon" tools/sh/finish_film.sh magmaul out.mp4 sheet.png`. After moving a beat: `tools/audio/finish_score.py`. Tests: `test_step586.gd`.
+
 ### Built (step 550): the road to Gloamfen
 Region 1 used to end on "cleared in ..." and a goal line pointing back into the Spire. Now the win points forward:
 - **The first look** (`GloamfenGlimpse`, 7.4 s): the return portal after your *first* Spire clear goes dark, then shows the dead tree over the mere, a far croak, a near one

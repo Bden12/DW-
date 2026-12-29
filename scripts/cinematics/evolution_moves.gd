@@ -148,6 +148,27 @@ const KEYS := {
 	"tool_aim": [
 		[0.08, {"off": -1.5, "off_yaw": 0.1, "twist": 0.28, "lean": 0.05, "sq": -0.07, "stance": 0.42, "head": 0.04, "arm": 0.3, "arm_yaw": -0.3, "off_elbow": 0.15}, "out"],
 		[1.0, {"off": -1.52, "off_yaw": 0.1, "twist": 0.24, "lean": 0.08, "sq": -0.09, "stance": 0.42, "head": 0.06, "arm": 0.28, "arm_yaw": -0.3, "off_elbow": 0.2}, "io"]],
+	# The boss finishers (step 586, BossFinish).
+	# The Dance: the blade swept out and down beside it, chin up; it keeps its back to what it did.
+	"fin_sheath": [
+		[0.05, {"arm": -1.9, "arm_yaw": 0.5, "twist": 0.4, "lean": 0.1, "sq": -0.08, "stance": 0.4, "head": 0.1}, "out"],
+		[0.12, {"arm": 0.55, "arm_yaw": -0.6, "off": 0.25, "off_yaw": -0.3, "twist": -0.2, "lean": 0.04, "sq": 0.02, "stance": 0.36, "head": 0.16}, "out"],
+		[0.3, {"arm": 0.45, "arm_yaw": -0.55, "off": 0.2, "off_yaw": -0.3, "twist": -0.12, "lean": 0.0, "sq": 0.03, "stance": 0.32, "head": -0.06}, "io"],
+		[1.0, {"arm": 0.42, "arm_yaw": -0.55, "off": 0.2, "off_yaw": -0.3, "twist": -0.1, "lean": -0.03, "sq": 0.04, "stance": 0.32, "head": -0.1}, "io"]],
+	# The Mountain: one hand out (the blow stops there), the other fist already going back.
+	"fin_catch": [
+		[0.1, {"off": -1.6, "off_yaw": 0.1, "arm": 0.4, "twist": 0.35, "lean": 0.1, "sq": -0.08, "stance": 0.5, "head": -0.1, "off_elbow": 0.1}, "out"],
+		[0.16, {"off": -1.5, "off_yaw": 0.1, "arm": 0.5, "twist": 0.3, "lean": 0.24, "sq": -0.2, "stance": 0.62, "head": -0.1, "lunge": -0.1, "off_elbow": 0.5}, "out"],
+		[0.6, {"off": -1.5, "off_yaw": 0.1, "arm": 0.6, "twist": 0.35, "lean": 0.2, "sq": -0.14, "stance": 0.6, "head": -0.25, "lunge": -0.08, "off_elbow": 0.4}, "io"],
+		[1.0, {"off": -0.9, "off_yaw": -0.6, "arm": 0.9, "twist": 0.55, "lean": 0.12, "sq": -0.12, "stance": 0.56, "head": -0.1, "off_elbow": 0.6}, "io"]],
+	# The Candle: a hand held out with a flame in it, shut, and opened again for the name.
+	"fin_snuff": [
+		[0.03, {"arm": -0.7, "arm_yaw": -0.5, "blade": 0.87, "off": -1.35, "off_yaw": -0.1, "off_elbow": 0.9, "twist": 0.1, "stance": 0.32, "head": 0.1}, "out"],
+		[0.07, {"arm": -0.7, "arm_yaw": -0.5, "blade": 0.87, "off": -1.4, "off_yaw": -0.1, "off_elbow": 0.8, "twist": 0.1, "stance": 0.32, "head": 0.12}, "io"],
+		[0.1, {"arm": -0.7, "arm_yaw": -0.5, "blade": 0.87, "off": -0.8, "off_yaw": -0.2, "off_elbow": 1.5, "twist": -0.05, "sq": -0.05, "stance": 0.32, "head": 0.3}, "out"],
+		[0.16, {"arm": -0.7, "arm_yaw": -0.5, "blade": 0.87, "off": -0.8, "off_yaw": -0.2, "off_elbow": 1.5, "twist": -0.05, "sq": -0.04, "stance": 0.32, "head": 0.28}, "io"],
+		[0.26, {"arm": -0.7, "arm_yaw": -0.5, "blade": 0.87, "off": -1.2, "off_yaw": -0.3, "off_elbow": 1.0, "twist": 0.1, "sq": 0.02, "stance": 0.32, "head": 0.02}, "io"],
+		[1.0, {"arm": -0.7, "arm_yaw": -0.5, "blade": 0.87, "off": -1.2, "off_yaw": -0.3, "off_elbow": 1.0, "twist": 0.1, "sq": 0.03, "stance": 0.32, "head": 0.0}, "io"]],
 }
 ## The share of `evo_slam` at which the fists meet the ground (the film's cue and the sound share it).
 const SLAM_AT := 0.38

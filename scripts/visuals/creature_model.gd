@@ -423,7 +423,8 @@ func hold_off(weapon: Node3D) -> void:
 
 
 ## Actions in which a two-handed weapon's off hand lets go (the free arm does its own move).
-const GRIP_RELEASE := ["cast", "special", "hit", "die", "tool_raise", "tool_throw", "tool_fly", "tool_hang", "tool_yank", "tool_aim"]
+const GRIP_RELEASE := ["cast", "special", "hit", "die", "tool_raise", "tool_throw", "tool_fly", "tool_hang", "tool_yank", "tool_aim",
+	"fin_sheath", "fin_catch", "fin_snuff"]
 const MAX_BACK_LEAN := 0.3        # rad: the most an action leans the body back (see _animate)
 const FLOOR_GAP := 0.03           # m: how close a swing's tip may come to the floor
 var _grip_w := 0.0                # 0..1: how far the off hand is on the weapon's second grip

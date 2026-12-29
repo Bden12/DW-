@@ -23,6 +23,7 @@ const DEFAULTS := {
 	"cam_follow": false, # camera follow: false Free, true Auto-behind (trails behind your movement)
 	"overhead_hp": 0,    # the bar over your creature: 0 Auto, 1 Always, 2 Off (PlayerPlate.Mode)
 	"goal_line": true,   # the goal line under the money row on the HUD (step 383)
+	"finishers": 0,      # step 586: the film of a felled boss: 0 every time, 1 the first kill of each, 2 off (BossFinishPlayer.When)
 	"tips": true,        # step 481: one card the first time something new comes up (LaterCards)
 	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
 	"colorblind": 0,     # signal colours: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia (SignalPalette)
@@ -37,6 +38,7 @@ const NUMBERS_NAMES := ["All", "Crits and big hits", "Off"]
 const CAMERA_METERS := [11.0, 14.0, 17.0]
 const CAMERA_NAMES := ["Near", "Normal", "Far"]
 const OVERHEAD_NAMES := ["Auto", "Always", "Off"]
+const FINISHER_NAMES := ["Every time", "First kill only", "Off"]
 const AIM_SPEED_MULT := [0.6, 1.0, 1.5]
 const AIM_SPEED_NAMES := ["Slow", "Normal", "Fast"]
 const TEXT_SCALES := [1.0, 1.15, 1.3]
