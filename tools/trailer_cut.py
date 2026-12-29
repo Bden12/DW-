@@ -294,7 +294,7 @@ def main():
              f"fade=t=out:st={total - 2.0:.3f}:d=2.0[vout]")
     f.append(f"[{n}:a]volume={-15 - loudness(bed):.2f}dB,alimiter=limit=0.84:level=false:attack=3:release=80[aout]")
     cmd = (["ffmpeg", "-v", "error", "-y"] + inputs + ["-i", bed, "-filter_complex", ";".join(f),
-           "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "29",
+           "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "30",
            "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709",
            "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", out])
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)

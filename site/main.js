@@ -55,7 +55,7 @@ const SHOTS = [
   ["ambush", "An ambush room in the Drowned Spire"],
   ["shock", "Shock panels flicker before they go live"],
   ["storm", "The Spire Leviathan calls down the storm"],
-  ["crown", "Phase three: the crown breaks and the arena floods"],
+  ["crown", "Toe to toe with the Spire Leviathan"],
   ["evolve", "Evolution at the camp shrine"],
 ];
 

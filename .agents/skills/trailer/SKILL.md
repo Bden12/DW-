@@ -102,6 +102,8 @@ What the current cut films and what step 60 learned about camera, pacing and fra
 - Commit `Trailer: <what>` with the session's attribution; merge to `main` per AGENTS.md.
 
 ## Lessons
+- **Watch every strip after a gap** (step 582): the game had grown a phase shield and a war banner that hid the boss and the hero. `_no_bubble()` and the `gated()` lines in `_act_region_boss` clear them.
+- Store pictures (every Steam size, plus the website's share image) come from `"$PYTHON" tools/store_art.py [piece ...]`: Cindrel posed in the real field by `tools/store_art.gd`, the logo added after. Look at all sizes together.
 - In a software-rendered container a 1080p shot runs about 0.3-0.5 frames/s: `trailer.sh` kills a shot at 20 min, which truncates the clip (the cutter warns "will freeze"). Set `SHOT_TIMEOUT=3600` and `JOBS=2`; the whole trailer takes ~2.5 h. `trailer_cut.py` counts packets when an AVI has no frame count.
 - Step 347 added `sovereign` as the last shot before the logo (zero/matriarch/leviathan shortened to 12/12/10 beats); beats total 174 (88.9 s).
 - The boss shot used to show the room overview; framing the point between player and boss from a

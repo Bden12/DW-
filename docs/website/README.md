@@ -29,7 +29,8 @@ body in Open Sans (both SIL Open Font License, self-hosted).
 
 ## Updating the media
 - Footage: `tools/trailer.gd` shots recorded at 1920x1080 with Movie Maker (the same autopilot and
-  camera moves as the trailer), see `tools/site/README.md`.
+  camera moves as the trailer). Record them with `tools/sh/trailer.sh` (or `tools/site/record.sh` in a container), then `tools/site/media.sh`.
+- Share picture (`og.jpg`): `tools/store_art.py share_1200x630`. Last full refresh: step 582, with the step 581 Cindrel.
 - Logo files: `python3 tools/site/logo.py` (needs `pip install fonttools brotli`).
 
 ## Research (December 2026)

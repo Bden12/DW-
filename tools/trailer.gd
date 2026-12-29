@@ -336,6 +336,11 @@ func _setup(player: PlayerController) -> void:
 			_cast_odds = 0.035
 			_clear_enemies(ev.at, 60.0)
 			player.global_position = at
+			if ev.has("banner"):   # the camp's war banner stood between the camera and the last blow
+				ev.banner.live = false
+			for n in f.find_children("*", "Node3D", true, false):
+				if n is StrikeProp and n.global_position.distance_to(ev.at) < 8.0:
+					n.visible = false
 			_squad(player, [["Gristlehop", V(4.5, 0, -1.2), 1.0], ["Gristlehop", V(5.2, 0, 1.4), 1.0], ["Rustcarapace", V(8.5, 0, -0.4), 0.42, Enums.Variant.ELITE], ["Stormwing", V(9.0, 0, 3.0), 1.0], ["Gristlehop", V(7.0, 0, -3.0), 1.4]])
 		"parry":
 			at = l.center(30, 21) + Vector3(-11.0, 0, 2.5)
@@ -383,6 +388,14 @@ func _clear_enemies(at: Vector3, radius: float) -> void:
 			e.process_mode = Node.PROCESS_MODE_DISABLED
 			e.visible = false
 			e.remove_from_group("enemies")
+
+
+## A shield is a blue ball round the whole body: on film it hides who is being fought.
+func _no_bubble(e: Enemy) -> void:
+	e.shield = 0.0
+	if e._shield_mesh:
+		e._shield_mesh.queue_free()
+		e._shield_mesh = null
 
 
 ## Signs and prompts near a fight: with the floating words off they are blank boards.
@@ -567,6 +580,9 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 			_boss_focus = _boss_focus.lerp(want, 0.095) if _boss_focus != Vector3.ZERO else want
 			_cam(tc, [[0.0, V(0, 0, 0), 128, 5, 20, 54], [4.0, V(0, 0, 0), 142, 9, 15, 44]], _boss_focus)
 		"fight":
+			for e in arena.get_tree().get_nodes_in_group("enemies"):
+				if e is Enemy and e.variant == Enums.Variant.ELITE:
+					_no_bubble(e)
 			if tc > 5.7:   # the last one standing falls on the next blow: the shot ends on it
 				for e in arena.get_tree().get_nodes_in_group("enemies"):
 					if e is Enemy and e.variant == Enums.Variant.ELITE:
@@ -918,6 +934,10 @@ func _act_region_boss(player: PlayerController, tc: float) -> void:
 			sz._move_index = 0   # the sweep first
 		_boss_focus = focus
 		return
+	if b.gated():   # a phase shield hides the whole boss, and the autopilot never clears its elites: the shot goes on without them
+		b.gate_adds.dismiss()
+		b._end_elite_gate()
+	_no_bubble(b)
 	if rec_at < 0 or frames < rec_at - 20:
 		return
 	if shot == "sovereign":   # phase 1 at the rings, then the master is sent to phase 3 and the orrery shatters on camera
