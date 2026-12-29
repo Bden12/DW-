@@ -923,6 +923,7 @@ of piling up. `GroupTactics.tick_jobs` hands them out, once per player every 0.4
 
 - **Cost:** the `crowd` benchmark draws 2,977 calls against 2,830 before (budget 3,500); its triangles (2.3M, 2.1M before) were over the 1.6M budget already.
 - **Rough:** Skyreach's crowds are mostly flyers and leeches, which keep moving and never wait on a ring, so few of them block.
+- **Next (designed, not built):** a job of its own for each kind, on top of these three: [PLAN-waiting-jobs.md](../PLAN-waiting-jobs.md).
 - Code: `GroupTactics` "Jobs", `scripts/enemies/zone_fence.gd`, `Enemy._wait_turn` / `herd_shot` / `raise_fence`, `Tuning` "Jobs for waiting enemies". Tests:
   `tests/unit/test_step566.gd`. See one: `tools/sh/render.sh fence_shot <region> out.png`.
 
