@@ -1862,7 +1862,7 @@ func _track_enemy(e: Enemy) -> void:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
 				hud.message(
-				["", "", "The crown lights and the pylon wakes. When the storm comes, find the blue tiles!",
+				["", "", "The pylon wakes, and its crown will light. When the storm comes, find the blue tiles!",
 					"The water rises along the walls. Keep to the middle!"][ph], 5.0))
 			e.crown_shattered.connect(func(): hud.message("The crown shatters! The storm loses its grip.", 5.0))
 		elif e is GloamMatriarch:

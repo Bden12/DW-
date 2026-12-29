@@ -129,7 +129,7 @@ chamber and drinks its lightning through a crown of aether crystals.*
 |---|---|---|---|
 | Breach | every rise | 0.9 s circle round the well | STR×1.95, Water |
 | Snap | you within 6 m of the head | 0.7 s jaw open, 4 m cone | STR×2.65, Water, **blockable** |
-| Tide sweep | middle range | 1.2 s, 120° cone, 9 m | STR×2.95, Water |
+| Tide sweep | middle range | 1.3 s, 150° cone, 11.5 m | STR×2.95, Water |
 | Brine volley | you far away | 1.1 s, 3 circles at and beside you | STR×2.2 each, Water; each leaves a mire puddle (9 s, slows) |
 | Lunge | ends every string | 1.3 s held rear, line up to 14 m | STR×3.55, Water; then Stranded |
 | Chain lightning | Storm+, crown whole | 3 circles in a row on you, 1.0 s each | STR×2.4, Thunder |
@@ -147,7 +147,7 @@ chamber and drinks its lightning through a crown of aether crystals.*
   beat later; the four corners are safe (STR×2.3).
 - **The brood (`SpoutPup`):** every 20% of its health gone (80/60/40/20%) a Spout Pup rises from a
   well the boss is not using and lobs two blasts at where you stand (red circle, 1.15 s, 2.4 m,
-  STR×1.15), every ~3.4 s, until killed. Never more than one per well; the boss avoids a held
+  STR×1.15), every ~3.4 s (×0.85 / 0.75 / 0.65 on Hard / Very Hard / Nightmare; the circle's 1.15 s never changes, step 604), until killed. Never more than one per well; the boss avoids a held
   well when it can, and the pups sink when it dies. Bot: Spire run takes 315% of max HP at the boss.
 
 - **Wall pipes:** eight iron pipes sit in the walls (two a wall; lanes run beside the wells, between
@@ -184,9 +184,19 @@ and warns for less as the boss weakens (`storm_progress`, `STORM_CD`, `STORM_WAR
 - **Break gauge:** fills with damage taken (×2 while Stranded). Full at 10% of max HP, then
   ×1.25 more each time. Full = **Toppled** for 5 s: it collapses where it is, takes ×1.5 damage
   and can't attack. Attacks already telegraphed still land (you were warned).
-- **Crown:** 12% of max HP, damaged only by hits while Stranded or Toppled. Broken: a burst of
+- **Crown:** dark and safe in the Tide; the Storm's roar lights it (step 604), and from then on hits while Stranded or Toppled
+  damage it (12% of max HP). Broken: a burst of
   shards, "The crown shatters!", the crown mesh goes, the storm grid gets 8 safe tiles, chain
   lightning stops, and the kill drops a second Spire Core and one more loot roll.
+
+### After the combat review (step 604)
+The first `studio-review` found that most builds broke the crown in the Tide and could skip a phase in one topple.
+- **The hold:** the later bosses' rule (`RoyalPressure`, no guards or circles). A phase can't end before two moves, and the last one owed
+  must be the **lunge**; held with only that left, it cuts its string short and lunges. After a topple the gauge stays empty for two moves.
+  A topple that reaches the hold ends in 0.8 s (`HELD_RISE`), so nobody waits beside a boss that takes no damage.
+- **One move at a time:** the next waits for the last one's first blow + 0.15 s (`blow_times`, `BLOW_SETTLE`), whatever the mode's gap.
+  Trailing pieces (geyser vents, outer gobs) may still overlap it; Hard's Riptide waits for those too.
+- **Tide sweep:** 1.1 → 1.3 s, and the head's swing lands with it: at a plain run you can leave it from right at its mouth.
 
 ### Distorted twists (step 166, plan row B13b; GDD 22)
 A Distorted run may twist the Leviathan (`SpireLeviathan.twist`, set by `Distortion.empower`). Both keep the
@@ -206,7 +216,7 @@ It turns to the nearest player, but every lunge goes at the player it didn't lun
 two players take turns being the bait while the other gets free hits from the side.
 
 ### Numbers
-HP is unchanged (base 3400, +240/level). Attack gaps 1.9 / 1.7 / 1.5 s by phase (2.2 / 1.9 / 1.6 before step 47); dives 2.0 /
+HP is unchanged (base 3400, +240/level). Attack gaps 1.7 / 1.5 / 1.25 s by phase (`ATTACK_GAP`); dives 2.0 /
 1.7 / 1.3 s. Hard: ×0.75 gaps (step 388); warnings unchanged. No Stormwing adds any more (rule 7): the
 Drowning's rising water is what changes the fight.
 

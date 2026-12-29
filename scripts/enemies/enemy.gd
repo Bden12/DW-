@@ -5732,6 +5732,10 @@ func hard_move_time() -> float:
 	return hard.pick()
 
 
+func hard_move_due() -> bool:
+	return hard != null and hard.due()
+
+
 ## Whether its front is open (a Bulwark's pound or a charge into a wall): shield and plates are down.
 func is_open() -> bool:
 	return _open_t > 0.0

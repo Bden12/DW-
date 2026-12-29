@@ -7,7 +7,7 @@ extends Enemy
 ##   (a held rear, a line toward you, the head crashes onto the floor) → STRANDED (the opening:
 ##   ×1.5 damage, the break gauge fills twice as fast, the crown is in reach) → back to its well.
 ## Break gauge: damage fills it; full, the Leviathan is TOPPLED for 5 s (×1.5 damage, no attacks).
-## Crown: damaged only while it is stranded or toppled; broken, the storm grid leaves twice the
+## Crown: dark in the Tide (nothing hurts it), lit by the Storm's roar (step 604), then damaged only while it is stranded or toppled; broken, the storm grid leaves twice the
 ## safe tiles, chain lightning stops, and the kill pays a second Spire Core and an extra roll.
 ## Phases: Tide (100–65%), Storm (65–30%: crown lights, chain lightning, the grid every 18 s),
 ## Drowning (below 30%: the water rises along the walls, shorter dives, a double lunge).
@@ -51,6 +51,21 @@ const OPEN_MULT := 1.5         # damage taken while stranded or toppled
 const BREAK_SHARE := 0.10      # of max HP fills the break gauge the first time...
 const BREAK_GROWTH := 1.25     # ...and this much more each time after
 const CROWN_SHARE := 0.12
+const CROWN_DARK := Color(0.09, 0.13, 0.17)   # its crystals until the Storm lights them
+## Step 604: held at a phase's end while toppled, it gets up this soon (a held boss takes nothing, so the rest would be dead air).
+const HELD_RISE := 0.8
+## Step 604: a move's warnings (they never shorten), and the quiet after its first blow before the next move may start.
+const SNAP_TELL := 0.7
+const SWEEP_TELL := 1.3        # was 1.1: from its mouth you couldn't walk out
+const VOLLEY_TELL := 1.0
+const VOLLEY_STEP := 0.28
+const BOLT_TELL := 0.95
+const BOLT_STEP := 0.4
+const CHASE_TELL := 0.85
+const CHASE_STEP := 0.26
+const CROSS_TELL := 1.4
+const CROSS_STEP := 0.35
+const BLOW_SETTLE := 0.15
 ## The storm comes sooner and warns for less as the fight goes on (step 211): both ease from the
 ## first value at the Storm threshold to the second at 0 HP (storm_progress).
 const STORM_CD := [16.0, 8.0]
@@ -65,11 +80,13 @@ const MAX_MIRES := 4
 const FLOOD_DEPTH := 3.0
 ## P1: Very Hard combines more of the arena (GDD 18): two more mire patches at once (the quicker gaps: Tuning.BOSS_GAP).
 const VERY_HARD_MIRES := 6
-## Nightmare: eight patches, pups wind up x0.65.
+## Nightmare: eight patches.
 const NIGHTMARE_MIRES := 8
 ## Step 51: a Spout Pup rises from an empty well each time the boss loses another 20% of its health.
 const PUP_STEP := 0.2
 const PUP_MAX := 4
+## A pup's rest between volleys x this, by mode (step 604: its warnings shortened instead before, and warnings never do).
+const PUP_REST := [1.0, 0.85, 0.75, 0.65]
 const SNAP_RADIUS := 6.5
 const SNAP_ANGLE := 90.0
 const SWEEP_RADIUS := 11.5
@@ -108,6 +125,7 @@ var topples := 0
 var crown_hp := 1.0
 var crown_max := 1.0
 var crown_broken := false
+var crown_lit := false
 ## The rising water (Drowning).
 var flooded := false
 ## Last storm: the safe tiles' centres (for tests and the HUD).
@@ -144,6 +162,12 @@ var _tornado_due := false
 ## Live pipe beams: {s, dir, l, t, hit} (PIPE_HURT).
 var _beams: Array = []
 var tornado: WaterTornado
+## Step 604: the later bosses' hold and topple rule (no guards, no circles). A phase owes RP_PHASE_MOVES moves and one of them is
+## the lunge (`_count_move`), so no build burns past it.
+var pressure := RoyalPressure.new(self, [], Enums.Element.WATER)
+var _lunged := false          # it has lunged in this phase
+var _blow_t := 0.0            # until the running move's first blow lands (then the move counts)
+var _tail_t := 0.0            # until the last piece of it lands
 
 
 func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
@@ -166,6 +190,7 @@ func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: 
 	break_max = max_hp * BREAK_SHARE
 	crown_max = max_hp * CROWN_SHARE
 	crown_hp = crown_max
+	_dim_crown(true)
 
 
 ## Centres of the four wells round the pylon (NE, NW, SW, SE).
@@ -302,24 +327,28 @@ func hit_radius() -> float:
 	return -1000.0 if is_submerged() else super()
 
 
+func hp_floor() -> float:
+	return pressure.hp_floor()
+
+
 func modify_incoming(damage: float, result: Dictionary) -> float:
 	var d := super.modify_incoming(damage, result)
 	return d * OPEN_MULT if is_open() and not result.get("dot", false) else d
 
 
 func receive(result: Dictionary, from: Node = null) -> void:
-	if is_dead() or is_submerged():
+	if is_dead() or is_submerged() or pressure.blocks(result):
 		return
 	var before := hp
 	super.receive(result, from)
 	var taken := before - hp
 	if taken <= 0.0 or is_dead():
 		return
-	if is_open() and not crown_broken:
+	if is_open() and crown_lit and not crown_broken:
 		crown_hp -= taken
 		if crown_hp <= 0.0:
 			_break_crown()
-	if stage != Stage.TOPPLED and stage != Stage.ROAR:
+	if stage != Stage.TOPPLED and stage != Stage.ROAR and pressure.gauge_open():
 		break_gauge += taken * (2.0 if stage == Stage.STRANDED else 1.0)
 		if break_gauge >= break_max:
 			_topple()
@@ -327,7 +356,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 
 ## A parry or a stun weapon doesn't daze a boss; it only shakes the break gauge.
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
-	if is_dead() or is_submerged() or stage == Stage.TOPPLED:
+	if is_dead() or is_submerged() or stage == Stage.TOPPLED or not pressure.gauge_open():
 		return
 	break_gauge += break_max * 0.15
 	if break_gauge >= break_max:
@@ -339,6 +368,8 @@ func _topple() -> void:
 	break_gauge = 0.0
 	break_max *= BREAK_GROWTH
 	_lunges_left = 0
+	_blow_t = 0.0   # the move it was in doesn't count
+	pressure.toppled()
 	# It collapses where it is: on the rim if it was up at its well.
 	if stage in [Stage.SURFACED, Stage.REAR, Stage.ROAR]:
 		_set_ground(_rim_point(_angle))
@@ -350,6 +381,31 @@ func _topple() -> void:
 	get_tree().call_group("camera_rig", "add_trauma", 0.45)
 	Sfx.play("lev_crash", global_position, 2.0)
 	toppled_now.emit()
+
+
+## The crystals sit dark until the Storm (`dark`), then burn with their own light.
+func _dim_crown(dark: bool) -> void:
+	if model == null:
+		return
+	var mat: StandardMaterial3D = null
+	if dark:
+		mat = StandardMaterial3D.new()
+		mat.albedo_color = CROWN_DARK
+		mat.roughness = 0.35
+	for n in model.find_children("*crown*", "", true, false):
+		if n is MeshInstance3D:
+			(n as MeshInstance3D).material_override = mat
+		for m in n.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).material_override = mat
+
+
+func _light_crown() -> void:
+	if crown_lit:
+		return
+	crown_lit = true
+	_dim_crown(false)
+	if not crown_broken:
+		popup_text("The crown lights!", Color(0.55, 0.9, 1.0))
 
 
 func _break_crown() -> void:
@@ -381,6 +437,7 @@ func _physics_process(delta: float) -> void:
 		if twist == &"phase2":
 			phase = 2
 			_lightning_cd = 3.0
+			_light_crown()
 			phase_changed.emit(phase)   # the room's message and stinger: the arena is already changed
 	if is_dead():
 		if _dying:
@@ -402,6 +459,12 @@ func _physics_process(delta: float) -> void:
 	_tick_pipes(delta)
 	_lightning_cd -= delta
 	_stage_t -= delta
+	pressure.tick(delta, true)
+	_tail_t -= delta
+	if _blow_t > 0.0:
+		_blow_t -= delta
+		if _blow_t <= 0.0:
+			_count_move(false)
 	match stage:
 		Stage.SUBMERGED:
 			if _stage_t <= BREACH_TELL and _stage_t + delta > BREACH_TELL:
@@ -423,6 +486,8 @@ func _physics_process(delta: float) -> void:
 			if _stage_t <= 0.0:
 				_crash()
 		Stage.STRANDED, Stage.TOPPLED:
+			if stage == Stage.TOPPLED and pressure.holding():
+				_stage_t = minf(_stage_t, HELD_RISE)
 			if _stage_t <= 0.0:
 				if _lunges_left > 0:
 					_rear(true)
@@ -492,7 +557,7 @@ static func max_mires(m: Enums.Mode) -> int:
 
 
 func _gap() -> float:
-	return mode_gap(ATTACK_GAP[phase - 1], mode)
+	return mode_gap(ATTACK_GAP[phase - 1] * pressure.gap_share(), mode)
 
 
 # --- Under the water and back up ----------------------------------------------------------
@@ -574,10 +639,47 @@ func _come_out() -> void:
 		_roar()
 
 
+## When a move's first and last blows land, from its start (step 604: the next move waits for the first, the extra one for the last).
+static func blow_times(move: String, p_phase: int) -> Vector2:
+	match move:
+		"snap": return Vector2(SNAP_TELL, SNAP_TELL)
+		"sweep": return Vector2(SWEEP_TELL, SWEEP_TELL)
+		"volley": return Vector2(VOLLEY_TELL, VOLLEY_TELL + (VOLLEY_STEP * 2.0 if p_phase >= 2 else 0.0))
+		"bolts": return Vector2(BOLT_TELL, BOLT_TELL + BOLT_STEP * (3 if p_phase >= 3 else 2))
+		"chase": return Vector2(CHASE_TELL, CHASE_TELL + CHASE_STEP * (CHASE_VENTS - 1))
+		"cross": return Vector2(CROSS_TELL, CROSS_TELL + CROSS_STEP)
+	return Vector2.ZERO
+
+
+## A move has begun: nothing else starts until its first blow has landed, however short the mode's gap.
+func _begin_blow(times: Vector2) -> void:
+	_blow_t = times.x
+	_tail_t = times.y
+	_attack_timer = maxf(_attack_timer, times.x + BLOW_SETTLE)
+
+
+## A finished move, for the hold and the topple rule. The last one a phase owes is the lunge: other moves can't pay for it.
+func _count_move(lunge: bool) -> void:
+	if lunge:
+		_lunged = true
+	elif _lunge_owed():
+		pressure.since_topple += 1
+		return
+	pressure.move_done()
+
+
+func _lunge_owed() -> bool:
+	return not _lunged and pressure.phase_moves >= pressure.hold_moves - 1
+
+
 func _next_move() -> void:
-	if _string_left <= 0:
+	# Held at the phase's end with only the lunge to pay: it cuts its string short.
+	if _string_left <= 0 or (pressure.holding() and _lunge_owed()):
 		_lunges_left = 2 if phase == 3 else 1
 		_rear(false)
+		return
+	if hard_move_due() and _tail_t > 0.0:   # the extra attack never starts on top of another move
+		_attack_timer = _tail_t + BLOW_SETTLE
 		return
 	var extra := hard_move_time()
 	if extra > 0.0:
@@ -604,6 +706,7 @@ func _next_move() -> void:
 		moves.append("cross")
 	var move: String = moves[_move_index % moves.size()]
 	_move_index += 1
+	_begin_blow(blow_times(move, phase))
 	match move:
 		"snap": _snap()
 		"sweep": _tide_sweep()
@@ -622,6 +725,9 @@ func _check_phase() -> void:
 	if next == phase:
 		return
 	phase = next
+	_lunged = false
+	_blow_t = 0.0
+	pressure.phase_began()
 	phase_changed.emit(phase)
 	popup_text(PHASE_NAMES[phase], Color(0.6, 0.9, 1.0))
 	if phase == 3:
@@ -657,7 +763,7 @@ func _check_pups() -> void:
 		pup.overload = overload
 		pup.setup("Spout Pup", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		pup.dmg_mult *= summon_dmg()
-		pup.windup_mult = 1.0 if mode == Enums.Mode.NORMAL else (0.65 if mode == Enums.Mode.NIGHTMARE else (0.75 if mode == Enums.Mode.VERY_HARD else 0.85))
+		pup.rest_mult = PUP_REST[mode]
 		get_parent().add_child(pup)
 		pup.rise_at(well_centers(obelisk)[w], w)
 		pups.append(pup)
@@ -762,6 +868,8 @@ func _summon_tornado() -> void:
 func _roar() -> void:
 	_enter(Stage.ROAR, ROAR_TIME)
 	animate("lev_roar", ROAR_TIME)
+	if phase >= 2:
+		_light_crown()
 	Sfx.play("lev_roar", global_position, 4.0)
 	get_tree().call_group("camera_rig", "add_trauma", 0.5)
 	# The shout throws anyone close back (no damage).
@@ -807,10 +915,10 @@ func _physical(mult: float, elem: Enums.Element) -> Callable:
 
 ## A quick bite at whoever is close: a short cone, and the one blow a shield can take.
 func _snap() -> void:
-	animate("lev_snap", 0.7 / EnemyMoves.CONTACT["lev_snap"])
+	animate("lev_snap", SNAP_TELL / EnemyMoves.CONTACT["lev_snap"])
 	var dir := target.global_position - global_position
 	var apex := global_position
-	var t := AttackTelegraph.cone(get_parent(), apex, dir, SNAP_RADIUS, SNAP_ANGLE, 0.7)
+	var t := AttackTelegraph.cone(get_parent(), apex, dir, SNAP_RADIUS, SNAP_ANGLE, SNAP_TELL)
 	var aim = _aim()
 	t.landed.connect(func(a, r):
 		if not is_inside_tree() or is_dead():
@@ -827,10 +935,10 @@ func _snap() -> void:
 
 ## The neck heaves round in a wide arc from the well.
 func _tide_sweep() -> void:
-	animate("lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"])
+	animate("lev_sweep", SWEEP_TELL / EnemyMoves.CONTACT["lev_sweep"])
 	var apex: Vector3 = well_centers(obelisk)[well]
 	var dir := target.global_position - apex
-	var t := AttackTelegraph.cone(get_parent(), apex, dir, SWEEP_RADIUS, SWEEP_ANGLE, 1.1)
+	var t := AttackTelegraph.cone(get_parent(), apex, dir, SWEEP_RADIUS, SWEEP_ANGLE, SWEEP_TELL)
 	var aim = _aim()
 	t.landed.connect(func(a, r):
 		Sfx.play("whoosh_heavy", global_position, 2.0, 0.6)
@@ -854,12 +962,12 @@ func _brine_volley() -> void:
 	for off in offs:
 		var at: Vector3 = _clamp_in_arena(aim + side * off, 2.0)
 		@warning_ignore("integer_division")
-		var delay := 0.28 * (i / 2 if phase >= 2 else 0)
+		var delay := VOLLEY_STEP * (i / 2 if phase >= 2 else 0)
 		i += 1
 		get_tree().create_timer(delay, false).timeout.connect(func():
 			if not is_inside_tree() or is_dead():
 				return
-			var t := AttackTelegraph.circle(get_parent(), at, VOLLEY_RADIUS, 1.0)
+			var t := AttackTelegraph.circle(get_parent(), at, VOLLEY_RADIUS, VOLLEY_TELL)
 			t.landed.connect(func(c, r):
 				if not is_inside_tree() or is_dead():
 					return
@@ -884,7 +992,7 @@ func _geyser_chase() -> void:
 	var step: float = clampf((target.global_position - from).length() / float(CHASE_VENTS - 2), 2.4, 4.0)
 	for i in CHASE_VENTS:
 		# From the 4th vent it turns toward the player's current position.
-		get_tree().create_timer(0.26 * i, false).timeout.connect(func():
+		get_tree().create_timer(CHASE_STEP * i, false).timeout.connect(func():
 			if not is_inside_tree() or is_dead() or not is_instance_valid(target):
 				return
 			if i >= 3:
@@ -894,7 +1002,7 @@ func _geyser_chase() -> void:
 					st.dir = (st.dir as Vector3).slerp(want.normalized(), 0.55).normalized()
 			st.pos = _clamp_in_arena(st.pos + st.dir * step, 1.2)
 			var at: Vector3 = st.pos
-			var t := AttackTelegraph.circle(get_parent(), at, CHASE_RADIUS, 0.85)
+			var t := AttackTelegraph.circle(get_parent(), at, CHASE_RADIUS, CHASE_TELL)
 			t.landed.connect(func(c, r):
 				if not is_inside_tree() or is_dead():
 					return
@@ -920,13 +1028,13 @@ func _tide_cross() -> void:
 	var k := 0
 	for dir in [a, a.cross(Vector3.UP).normalized()]:
 		var d: Vector3 = dir
-		var delay := 0.35 * k
+		var delay := CROSS_STEP * k
 		k += 1
 		get_tree().create_timer(delay, false).timeout.connect(func():
 			if not is_inside_tree() or is_dead():
 				return
 			var start := obelisk - d * half
-			var t := AttackTelegraph.line(get_parent(), start, d, half * 2.0, width, 1.4)
+			var t := AttackTelegraph.line(get_parent(), start, d, half * 2.0, width, CROSS_TELL)
 			t.landed.connect(func(s, l):
 				if not is_inside_tree() or is_dead():
 					return
@@ -940,10 +1048,10 @@ func _tide_cross() -> void:
 func _chain_lightning() -> void:
 	animate("lev_call", 1.4)
 	for i in (4 if phase >= 3 else 3):
-		get_tree().create_timer(0.4 * i, false).timeout.connect(func():
+		get_tree().create_timer(BOLT_STEP * i, false).timeout.connect(func():
 			if not is_inside_tree() or is_dead() or not is_instance_valid(target) or crown_broken:
 				return
-			var t := AttackTelegraph.circle(get_parent(), target.global_position, BOLT_RADIUS, 0.95)
+			var t := AttackTelegraph.circle(get_parent(), target.global_position, BOLT_RADIUS, BOLT_TELL)
 			var aim = _aim()
 			t.landed.connect(func(c, r):
 				if not is_inside_tree() or is_dead():
@@ -962,6 +1070,7 @@ func _lightning() -> void:
 	animate("lev_call", warn)
 	_lightning_cd = lerpf(STORM_CD[0], STORM_CD[1], f)
 	_attack_timer = warn + 0.8
+	_begin_blow(Vector2(warn, warn))
 	var players: Array = _players_where(func(_q): return true).map(func(q): return q.global_position)
 	safe_tiles = pick_safe_tiles(spare_candidates(obelisk), SAFE_TILES_BROKEN if crown_broken else SAFE_TILES,
 		players, rng)
@@ -1062,6 +1171,7 @@ func _crash() -> void:
 	_lift_goal = 0.0
 	animate("lev_stranded", strand)
 	if _lunges_left <= 0:
+		_count_move(true)
 		popup_text("Stranded!", Color(0.55, 0.75, 1.0))
 
 
@@ -1122,6 +1232,7 @@ func _rise_water() -> void:
 ## Takes down everything this fight put in the arena (mires, the rising water, pups, the tornado,
 ## the pylon's charge) so a retry starts clean. Runs when a knock-out frees a living Leviathan.
 func clear_arena() -> void:
+	pressure.clear()
 	for m in _mires:
 		if is_instance_valid(m[0]):
 			m[0].queue_free()

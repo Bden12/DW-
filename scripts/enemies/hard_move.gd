@@ -83,6 +83,11 @@ func pick() -> float:
 	return begin()
 
 
+## Whether the next `pick` would begin it (a boss whose moves trail on waits for them first).
+func due() -> bool:
+	return not data.is_empty() and strikes(boss.mode) > 0 and _count >= every(boss.mode)
+
+
 func begin() -> float:
 	cancel()
 	uses += 1

@@ -119,6 +119,10 @@ func test_crown_breaks_and_the_storm_eases() -> void:
 	e._enter(SpireLeviathan.Stage.STRANDED, 3.0)
 	e.break_max = 1e9   # keep it from toppling: only the crown is tested
 	_hit(e, e.crown_max)
+	check(not e.crown_broken, "nor in the Tide, while it is dark (step 604)")
+	e._light_crown()
+	e.hp = e.max_hp   # clear of the hold at the phase's end
+	_hit(e, e.crown_max * 1.01)
 	check(e.crown_broken, "hit while stranded, the crown breaks")
 	e.phase = 2
 	e._lightning()
