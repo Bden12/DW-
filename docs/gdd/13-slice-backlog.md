@@ -81,6 +81,7 @@
 | The other combos land | Step 569 (revision 1, V2): Conduct, Blight Flare, Sunder, Arc Bleed, Overload, flashfire and steam each get a moment of their own with a kill version, and a gem marks up to three enemies you could set off. Its sounds were judged "new is better" on all rows (`docs/PLAN-vfx.md`). Damage and timing unchanged |
 | Combo kills without a stutter | Step 578 (owner: can it be done on the loading screen): every combo kill was cutting the body again (20-110 ms); the cuts and ground marks are now made on the title's loading screen (about 3 s more), and a kill's work is 6-15 ms (`docs/PLAN-vfx.md`, `tools/warm_audit.gd`) |
 | The Gloam Matriarch's gloom | Step 577 (revision 1, B1): her pools creep, join up and burn, with ember blooms so every build can light them; a third less waiting; her freezes gone. Harder than before, accepted by the owner (GDD 18 "The gloom", `docs/perf/README.md`) |
+| Saltmere's first jump course | Step 567 (revision 1, F2): the Broken Aqueduct, an optional course over the river by its bridge: piers, two sinking drums, a raft through the last arch, and a chest on the standing span; the water wakes pier by pier. GDD 09 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

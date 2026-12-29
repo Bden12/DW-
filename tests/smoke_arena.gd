@@ -900,6 +900,7 @@ func _field_phase(player: PlayerController) -> void:
 		print("  heart moves thrown %s, hurt the player %s; [time, phase, attack calls, no target, opens, hp] %s" % [heart_thrown, heart_hits, heart_info])
 		print("field emergences: %s, trip zone cleared %s" % [emergence_seen.keys(), trip_sprung])
 		print("field events: %s, seen %s" % [f.events.map(func(e): return [e.kind, e.fired, e.get("gifted", null)]), field_events_seen])
+		print("field jumps: %d links landed, %d falls" % [_jump_landed.size(), _jump_bot.fell])
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
 			f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(),
 			f.pack_enemies.size(), field_chests, blooms_harvested, bloom_shards, field_map_share])
@@ -2548,7 +2549,8 @@ func _report() -> void:
 		"map started mostly dark": map_at_start < 0.15,
 		"field: scout talked": scout_spoke,
 		"field: all 6 packs beaten (29 enemies + the warband's Warcaller and its underling, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 31,
-		"field: all 4 chests opened": field_chests == 4,
+		"field: all 5 chests opened": field_chests == 5,
+		"field: the Broken Aqueduct crossed": _jump_landed.size() >= 9,
 		"field: 5 aether blooms harvested": blooms_harvested == 5 and bloom_shards >= 80,
 		"field: pass ambush dropped in": pass_ambush,
 		"field: waystone attuned": waystone_attuned,
@@ -2844,7 +2846,7 @@ const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised D
 	"bag, shop and keeper menus built", "field: 6 waves (the pass, the rockslide's two, the burrow ambush's two, the trip zone)",
 	"field: all six events met (meteor, Elite pack, rockslide, burrow ambush, colour pack, satchel)",
 	"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared", "field: scout talked",
-	"field: all 6 packs beaten (29 enemies + the warband's Warcaller and its underling, and any rolled commanders)", "field: all 4 chests opened",
+	"field: all 6 packs beaten (29 enemies + the warband's Warcaller and its underling, and any rolled commanders)", "field: all 5 chests opened", "field: the Broken Aqueduct crossed",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
 	"siege: the Rotbloom woke, every wave came down its lanes and the Wardheart held (the gate opened)",
 	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage",
