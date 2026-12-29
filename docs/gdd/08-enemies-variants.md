@@ -69,7 +69,8 @@ stand guard at home, healed, and the room would never open).
 
 **Attack slots.** Only **3 enemies may be winding up a blow** on a player at once, and only 2
 may be shooting. The rest hold a ring around you, sidestepping, until a slot frees up after a
-blow's recovery. Bosses ignore slots.
+blow's recovery. Bosses ignore slots. Since step 566 those who wait take **jobs** by their `pack_roles`: they block
+your open side, land a shot beside you or raise a fence, and always leave a quarter round you free (GDD 17 H Jobs).
 
 **Movement.** Enemies never teleport. Leaps, rolls, dives, charges and blinks are real moves
 along the ground: they collide with walls, and they hit each player in their path once.

@@ -217,14 +217,14 @@ static func _covers(t: AttackTelegraph, pc: Combatant) -> bool:
 
 
 ## Whose each new red shape is: the enemy its landing calls, or the one that has just begun a special (nearest first). Not danger
-## (a ward's blue circle) or nobody's (a flashfire over two fields): -1, it doesn't count.
+## (a ward's blue circle), a fence's line (crossing it is counted apart) or nobody's (a flashfire over two fields): -1, it doesn't count.
 func _place_tells(j: Dictionary) -> void:
 	for d in j.tells:
 		if d.who != 0 or not is_instance_valid(d.t):
 			continue
 		d.who = -1
 		var t: AttackTelegraph = d.t
-		if not t.color.is_equal_approx(SignalPalette.map_signal(AttackTelegraph.DANGER)) \
+		if t.has_meta(&"fence") or not t.color.is_equal_approx(SignalPalette.map_signal(AttackTelegraph.DANGER)) \
 				or FieldEffect.live_fields(self).any(func(f): return f.reacting and f.global_position.distance_to(t.global_position) < t.radius + 1.0):
 			continue
 		for c in t.landed.get_connections():

@@ -891,8 +891,40 @@ What it means:
 - A crowd lands fewer blows: contacts a second fall by 37% on Normal to 56% on Nightmare, raw damage by 25% to 48%. Nothing was retuned; step 570 does that.
 - **Rough:** in the biggest crowds one enemy can still wait long (20.8 s at worst, a Gristlehop on Very Hard). About one contact a second
   is shared by everyone there. The longest wait goes first (`EnemyProfiles._goes_before`), and one that has waited `TOKEN_STARVE` s and doesn't
-  fit makes the others stop booking (`GroupTactics.wait_for`). Giving those who wait something to do is step 566.
+  fit makes the others stop booking (`GroupTactics.wait_for`). Those who wait have jobs since step 566 (below).
 - A plain shot whose shooter moved while drawing holds until its slowest flight is on time, or lets the shot go and draws again (`Enemy._fire_bolt`).
+
+### Jobs for waiting enemies (step 566)
+An enemy without an attack slot used to stand on you or circle. Now it takes a job by its `pack_roles`, so a crowd shapes the ground instead
+of piling up. `GroupTactics.tick_jobs` hands them out, once per player every 0.4 s, to three or more awake enemies.
+
+| Job | Who | What happens | Your answer |
+|---|---|---|---|
+| **Block** | flanker, brute, striker (patterns skirmish, brute, guard) | Up to three walk round you, never through you, to the widest empty side, and wait there at their ring. They keep their place in the queue for a slot and attack when it comes | Go through the open quarter, or hit the blocker while it waits |
+| **Herd** | herder: Mirebulb, Hexlantern, Stormwing's family, Tidemoth, Starstag | Every 6-9 s one lobs a shot at the ground beside you, on the side away from whoever lands next: a red circle for 1 s, its edge at least 3 m from you and from any other circle. It books its moment like every attack | Don't run into it; a parry answers it if you do |
+| **Fence** | zoner: Mirebulb, Hexlantern, Starstag, Aurorawing, Sentry's family | "Cut off!": a red line 5 m long fills 3.5 m from you (1 s), then a fence stands for 4 s. Crossing it costs 3% of your HP (the hazard share for the mode) and slows you to 65% for 1 s; never Bind or Chill. The next comes 9-13 s later | Jump it, break it with 3 blows or shots, walk round, or stun the zoner while the line fills |
+
+- **One fence at a time, two on Very Hard and up** (`Tuning.FENCE_MAX`). It looks like its region: brambles, roots, a laser fence, a line of stars, over a red strip that marks what hurts.
+- **There is always a way out:** 90° round you, in one piece, with no fence, blocker, red shape or debuff field in it. Checked before a job is given and
+  ten times a second after: if an ordinary attack takes that room, blockers step away first, then the fence falls. A shape that already covers you
+  doesn't count (you step out of it on the free side). Attacks themselves can still close the ring, as they could before; then nobody has a job.
+- **Never** in a boss or mini-boss fight, in a siege, during a pack play or a squad's order, or for commanders. A fence needs open, level floor with 2 m past
+  each end, so none stands in a doorway, on a bridge or on a jump course; none crosses another fence (4 m apart) or a live red shape.
+- **Measured** (`parry_audit.gd secs=30 seeds=1`, every recipe and mode; `jobs=0` turns them off). Holding your ground: 0.0% of contacts in the bad gap in every
+  region and mode, at most two attacks over you, the longest wait 11.9 s. In the modes run both ways (Normal, Very Hard) contacts and damage a second are within 5% of the same crowd without jobs.
+  Running a ring, a player who minds no fence crosses about one in three. Jobs a minute of fight:
+
+| Region | Sides blocked | Shots beside you | Fences |
+|---|---|---|---|
+| Saltmere | 18.3 | 1.5 | 2.1 |
+| Gloamfen | 9.9 | 1.4 | 1.9 |
+| Aetherworks | 9.0 | 0.6 | 1.8 |
+| Skyreach | 1.0 | 0.3 | 1.1 |
+
+- **Cost:** the `crowd` benchmark draws 2,977 calls against 2,830 before (budget 3,500); its triangles (2.3M, 2.1M before) were over the 1.6M budget already.
+- **Rough:** Skyreach's crowds are mostly flyers and leeches, which keep moving and never wait on a ring, so few of them block.
+- Code: `GroupTactics` "Jobs", `scripts/enemies/zone_fence.gd`, `Enemy._wait_turn` / `herd_shot` / `raise_fence`, `Tuning` "Jobs for waiting enemies". Tests:
+  `tests/unit/test_step566.gd`. See one: `tools/sh/render.sh fence_shot <region> out.png`.
 
 ## Build order
 Each step is sized to one session and ends with the `verify-and-ship` skill. Steps continue the
