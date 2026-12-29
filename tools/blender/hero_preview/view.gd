@@ -15,7 +15,7 @@ func _initialize() -> void:
 	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.42, 0.5, 0.36); gm.roughness = 1.0; g.material_override = gm; vp.add_child(g)
 	cam = Camera3D.new(); vp.add_child(cam); cam.current = true
 	for i in range(1, a.size()):
-		for v in ["q34", "face", "game", "front", "back"]: jobs.append([a[i], v])
+		for v in (OS.get_environment("VIEWS").split(",") if OS.get_environment("VIEWS") else PackedStringArray(["q34", "face", "game", "front", "back"])): jobs.append([a[i], v])
 func _load(p: String) -> void:
 	if cur: cur.free()
 	var d := GLTFDocument.new(); var s := GLTFState.new(); d.append_from_file(p, s); cur = d.generate_scene(s); vp.add_child(cur)
@@ -33,7 +33,7 @@ func _process(_d: float) -> bool:
 	var j: Array = jobs.pop_front()
 	if j[0] != shown: _load(j[0])
 	var c := {"q34": [Vector3(0.62, 0.22, -1), 0.86, 4.6, 26.0], "face": [Vector3(0.18, 0.06, -1), 1.14, 2.6, 24.0], "game": [Vector3(0.0, 1.43, 1.0), 0.72, 6.2, 15.0],
-		"front": [Vector3(0, 0.1, -1), 0.86, 4.6, 26.0], "back": [Vector3(-0.8, 0.35, 1), 0.86, 4.6, 26.0]}[j[1]] as Array
+		"fface": [Vector3(0, 0.03, -1), 1.14, 2.6, 26.0], "sface": [Vector3(1, 0.05, -0.12), 1.14, 2.6, 26.0], "face2": [Vector3(0.45, 0.06, -1), 1.14, 2.6, 26.0], "front": [Vector3(0, 0.1, -1), 0.86, 4.6, 26.0], "back": [Vector3(-0.8, 0.35, 1), 0.86, 4.6, 26.0]}[j[1]] as Array
 	var h: float = c[1]
 	(vp.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).rotation_degrees = Vector3(-48, -38, 0) if j[1] == "game" else Vector3(-42, 152, 0)
 	if j[1] == "face" and "puff" in j[0]: h -= 0.12
