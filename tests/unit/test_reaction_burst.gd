@@ -16,7 +16,7 @@ func test_burst_reaches_3m_not_6m() -> void:
 	Engine.get_main_loop().root.add_child(r)
 	var pl := PlayerController.new()
 	r.add_child(pl)
-	for id in [&"shatter", &"conduct", &"blight", &"sunder", &"arc_bleed", &"overload"]:
+	for id in Reactions.PAIRS.map(func(p): return p[0]):   # all of them since step 597
 		var t := _mk(r, Vector3.ZERO)
 		var near_e := _mk(r, Vector3(3, 0, 0))
 		var far := _mk(r, Vector3(6, 0, 0))

@@ -52,6 +52,11 @@ func _frames(n: int) -> void:
 		await physics_frame
 
 
+## The flags that tell the story: a one-time hint (`tip_parry`, step 454's kind) may come up in any fight.
+func _story(flags: Dictionary) -> Array:
+	return flags.keys().filter(func(k): return not String(k).begins_with("tip_"))
+
+
 func _stand(at: Vector3) -> void:
 	p.global_position = at
 	p.velocity = Vector3.ZERO
@@ -220,7 +225,7 @@ func _run() -> void:
 		return
 	var id := BossUniques.boss_for_kind(f.warden().kind)
 	_ok(pr.kills.get(id, 0) == pay[1].get(id, 0) + 1 and pr.kills.get(f.warden().counter, 0) == 1, "its counters move once")
-	_ok(var_to_str(pr.quests_done) == var_to_str(pay[0]) and not pr.inventory.materials.has(Tuning.STAR_SEAL), "no seal, no story flag")
+	_ok(_story(pr.quests_done) == _story(pay[0]) and not pr.inventory.materials.has(Tuning.STAR_SEAL), "no seal, no story flag")
 	var cores: int = arena.get_children().filter(func(n): return n is Pickup and str(n.loot.get("item", "")) == str(f.warden().core.item)).size()
 	_ok(cores == 2, "two cores for a broken part (%d)" % cores)
 	_ok(f.fault.gained == 3 and pr.fault_key == TIER + 3 and pr.fault_best == TIER, "the key climbs three tiers, once")

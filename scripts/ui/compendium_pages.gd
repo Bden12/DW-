@@ -818,7 +818,7 @@ static func _big_nodes(t: PassiveTree) -> Array:
 ## The rules, then a page for each form's tree (step 554).
 static func passive_entries(c: Dictionary) -> Array:
 	var p: PlayerProgress = c.p
-	var b := B.p("Each form has a passive tree, bought at the Shardkeeper with shards. You buy a node next to one you own; every node you own in a tree raises the next price by %s. Small nodes add a share of a stat; notables add an effect; a keystone changes how you play, needs any one Ordeal won and %d shards spent in its tree first, and you may own one per tree. Earlier forms' trees stay active after you evolve." % [B.pct(Tuning.TREE_CLIMB), Tuning.TREE_RING_SPEND])
+	var b := B.p("Each form has a passive tree, bought at the Shardkeeper with shards. You buy a node next to one you own; every node you own in a tree adds %s of its base price to the next one. Small nodes add a share of a stat; notables add an effect; a keystone changes how you play, needs any one Ordeal won and %d shards spent in its tree first, and you may own one per tree. Earlier forms' trees stay active after you evolve." % [B.pct(Tuning.TREE_CLIMB), Tuning.TREE_RING_SPEND])
 	b += B.table(["Node", "Base price"], [
 		["Small", "%d shards" % int(Tuning.TREE_COST[&"small"])], ["Notable", "%d shards" % int(Tuning.TREE_COST[&"notable"])], ["Keystone", "%d shards" % int(Tuning.TREE_COST[&"key"])]])
 	b += B.p("Giving a node up returns %s of what you paid, as long as no other node depends on it. A respec stone (from goals) gives back a whole tree in full." % B.pct(Tuning.TREE_REFUND))

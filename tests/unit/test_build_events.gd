@@ -407,7 +407,7 @@ func test_reactions_fire_only_through_inflict() -> void:
 
 func test_every_reaction_has_a_sound_a_shape_and_a_page() -> void:
 	for p in Reactions.PAIRS:
-		check(SfxSynth.SOUNDS.has(Reactions.SOUND[p[0]]), "%s has a sound" % p[0])
-		check(SfxSynth.render(Reactions.SOUND[p[0]], 0).size() > 100, "%s renders" % p[0])
+		check(SfxSynth.SOUNDS.has(Reactions.sound(p[0])), "%s has a sound" % p[0])
+		check(SfxSynth.render(Reactions.sound(p[0]), 0).size() > 100, "%s renders" % p[0])
 		check(CompendiumText.REACTION_TEXT.has(p[0]), "%s has a Compendium text" % p[0])
 		check(Tuning.REACTIONS.has(p[0]), "%s has numbers" % p[0])

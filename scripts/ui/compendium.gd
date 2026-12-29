@@ -169,6 +169,13 @@ static func root(menu: MenuScreen, p: PlayerProgress) -> Array:
 	return with_headings(out)
 
 
+## Step 597: the page of status `kind`, straight from a card (its Reactions key). Back returns to the card.
+static func open_status(menu: MenuScreen, p: PlayerProgress, kind: int) -> void:
+	var c := context(p)
+	c["menu"] = menu
+	open_section(c, "status", Enums.STATUS_NAMES[kind])
+
+
 ## Opens a section on `c.menu`, on the page called `title` when one is named (a search result, a glossary word).
 static func open_section(c: Dictionary, id: String, title: String = "") -> void:
 	var menu: MenuScreen = c.menu
@@ -639,6 +646,11 @@ static func status_entries(c: Dictionary) -> Array:
 		var buff: bool = cfg.get("buff", false)
 		var b := B.p(text.get("what", ""))
 		b += B.table(["Rule", "Value"], rows, true)
+		var with := Reactions.partners(st)
+		if not with.is_empty():   # step 597: the cards' Reactions key opens this page
+			b += B.h("Reacts with") + B.p("On an enemy, landing the other status uses both up and sets the reaction off.")
+			b += B.table(["Status", "Reaction", "Damage", "Leaves"], with.map(func(w): return [Enums.STATUS_NAMES[w[0]], Reactions.title(w[1]),
+				B.mult(Tuning.REACTIONS[w[1]].mult), ", ".join(Reactions.LEAVES[w[1]].map(func(l): return Enums.STATUS_NAMES[l]))]))
 		b += B.h("Where it comes from") + B.p(text.get("from", ""))
 		b += B.h("How to cure it") + B.p(text.get("cure", ""))
 		out.append(entry(name, UiIcon.status_kind(st), b, "ENEMY BUFF" if buff else "DEBUFF", {"tag": B.secs(cfg.duration)}))
@@ -646,11 +658,11 @@ static func status_entries(c: Dictionary) -> Array:
 	return out
 
 
-## Step 150 (GDD 22): the six reactions, after the statuses. Numbers come from Tuning.REACTIONS.
+## Step 150 (GDD 22): the reactions, after the statuses. Numbers come from Tuning.REACTIONS.
 static func reaction_entries() -> Array:
 	var out: Array = []
 	out.append(entry("Reactions", UiIcon.status_kind(Enums.Status.BURN),
-		B.p("The first status on an enemy is its aura. Landing the matching second status consumes both and sets off a reaction. Order does not matter. Each enemy can react once every %s. Bosses and mini-bosses take a reaction's damage (it fills their break gauge) but never its stagger or Numb. Reactions are yours only: hazards and enemy fields never set them off, and a status a reaction creates cannot set off another." % B.secs(Tuning.REACTION_CD))
+		B.p("The first status on an enemy is its aura. Landing a second, different one consumes both and sets off a reaction: Burn, Bleed, Chill, Shock, Poison, Weaken and Exposed all react with each other. Order does not matter. If the enemy holds several, the reaction highest in this table goes off. Each enemy can react once every %s. Bosses and mini-bosses take a reaction's damage (it fills their break gauge) but never its stagger, Numb, Bind or Blind. Reactions are yours only: hazards and enemy fields never set them off, and a status a reaction creates cannot set off another." % B.secs(Tuning.REACTION_CD))
 		+ B.p("Every reaction also bursts: each other enemy within %s m of its target takes %s of its damage, and Sunder staggers and Conduct Numbs them too (a boss takes the damage only). The burst never applies a status that could set off another reaction." % [B.num(Tuning.REACTION_BURST_RADIUS), B.pct(Tuning.REACTION_BURST_SHARE)])
 		+ B.p("Every weapon family applies one status at a low chance (see its page). An Element chip also makes your hits apply that element's status: Fire Burn, Water Chill, Thunder Shock, Dark Poison, Ground Weaken (%s per hit)." % B.pct(Tuning.ELEMENT_STATUS_CHANCE))
 		+ B.table(["Reaction", "Pair", "Damage", "Leaves"], Reactions.PAIRS.map(func(p): return [p[1],

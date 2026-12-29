@@ -1,6 +1,6 @@
 class_name FirstPair
 extends RefCounted
-## Step 561: the first two statuses that meet. None of the starting weapons' statuses reacts with Cindrel's Burn, so the
+## Step 561: the first two statuses that meet (since step 597 any two do; this pair is the one the game explains). The
 ## first pack beaten in Saltmere leaves a pair of Twinblades that Poison: together they make a Blight Flare. The card that
 ## says so is LaterCards' "pair", the goal is Goals' "first_reaction". Never in a Challenge Run, whose loot is its own.
 

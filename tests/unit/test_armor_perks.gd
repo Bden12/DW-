@@ -160,6 +160,7 @@ func test_still_water_and_cleansing_flow() -> void:
 func test_cinder_perks_on_blows() -> void:
 	var pk := _player("Cinder Coat", &"kindle")
 	var e := _enemy(FAR + Vector3(1, 0, 0))
+	e.set_meta(&"react_until", INF)   # step 597: the weapon's own Bleed would react now and then
 	pk._finishing = true
 	pk.weapon_strike(e, 1.0, false)
 	check(e.statuses.has(Enums.Status.BURN), "a finisher burns")
@@ -174,8 +175,13 @@ func test_cinder_perks_on_blows() -> void:
 	near(po._perk_damage_mult(e, 1.0), 1.15, 0.0001, "a boss")
 	po.free()
 	var pb := _player("Cinder Coat", &"firebrand")
+	e.remove_meta(&"react_until")
 	pb._perk_after_hit(e, {"crit": true})
-	check(e.statuses.has(Enums.Status.WEAKEN), "a crit Weakens")
+	eq(pb.last_reaction, &"slag", "on a Burning enemy a crit's Weaken reacts (step 597)")
+	var fresh := _enemy(FAR + Vector3(1, 0, 0))
+	pb._perk_after_hit(fresh, {"crit": true})
+	check(fresh.statuses.has(Enums.Status.WEAKEN), "a crit Weakens")
+	fresh.free()
 	pb.free()
 	e.free()
 

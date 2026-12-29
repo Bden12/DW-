@@ -18,6 +18,7 @@ extends "res://tests/smoke_arena.gd"
 ##   `--no-siege` ends a field run at the gate's waystone; `--boss-only` starts a sanctum run (`--at moon|star`) at the Royal's door;
 ##   `--overload N` arms that dungeon (`--spire` or `--region .. --at ..`; implies Nightmare); `--kit omega` = BuildStages.FINISHED;
 ##   `--wall N` ends the run at N falls in one room; `--no-hud` skips the HUD (faster); `--cap <s>` = game seconds. `tools/hard_pass.py` runs and reads sets of these.
+## Step 573, shards by source: `src` in the output line. `--soft K` gives every enemy K of its HP, so a run that only counts pay is short.
 const BOSS_CARE := 0.3
 const PERSON_DISKS := 10
 const PERSON_DISK_AT := 0.5
@@ -52,6 +53,13 @@ var _pickups_seen := {}
 var _sims := {}            # name -> {pool, disks, kos: [], disks_used}
 var _econ := {}            # area -> {gold, shards, xp}
 var _last_econ := {}
+## Shards that fell, by source: enemies, siege (kills while a siege runs), floor (every other crystal on the floor: events, blooms, caches), goals
+## (banked straight away: goals, jobs, talks), scrap (what dismantling every dropped weapon and armor would add).
+var _src := {"enemies": 0, "siege": 0, "floor": 0, "goals": 0, "scrap": 0, "bodies": 0, "siege_bodies": 0}
+var _last_bank := -1
+var _src_beat := 0.0   # ... and it is printed every 20 s of play, for a run that stalls before its report
+var _owed: Array = []   # [source, where]: kills whose crystals have not fallen yet (a frame at most)
+var _soft := float(_flag_value("--soft")) if _flag_value("--soft") != "" else 1.0
 var _last_level := 1
 var _hard_done := false
 var _hard_frames := 0
@@ -204,7 +212,7 @@ func _report() -> void:
 	var out := {
 		"build": String(BuildPresets.active), "stage": _flag_value("--stage"),
 		"kills": _kills, "hits": _hits, "area_level": _area_level, "enemy_levels": _enemy_levels,
-		"loot": _loot, "loot_sources": arena.loot.tally, "econ": _econ, "sims": _sims, "boss_time": boss_time, "hard_boss_time": _hard_time,
+		"loot": _loot, "loot_sources": arena.loot.tally, "econ": _econ, "src": _src, "sims": _sims, "boss_time": boss_time, "hard_boss_time": _hard_time,
 		"normal_run": run_record.get("time", -1.0), "hard_run": _hard_record.get("time", -1.0),
 		"level_end": arena.progress.level, "normal_end_level": _normal_end.get("level", -1),
 		"person": _person, "up": _up, "overload": _overload, "kit": _flag_value("--kit"), "line": _flag_value("--line"), "at": region_at if region_key != "" else "spire",
@@ -453,6 +461,9 @@ func _track(player: PlayerController) -> void:
 		var rec := {"kind": e.kind, "v": e.get("variant"), "lv": e.level, "area": area, "hp": e.max_hp,
 			"first": -1.0, "t": -1.0, "hits": 0, "top": 0.0}
 		_seen[id] = rec
+		if _soft < 1.0:
+			e.max_hp *= _soft
+			e.hp = minf(e.hp, e.max_hp)
 		var lv: Array = _enemy_levels.get(area, [999, 0])
 		_enemy_levels[area] = [mini(lv[0], e.level), maxi(lv[1], e.level)]
 		e.damaged.connect(func(_w, r):
@@ -466,11 +477,25 @@ func _track(player: PlayerController) -> void:
 		if e is SpireLeviathan:
 			e.aimed_miss.connect(func(pl, r): if pl == arena.player: _on_hit_taken(pl, r, false))
 		e.died.connect(func(_w):
+			var at_siege: bool = phase == "field" and is_instance_valid(arena.field) and arena.field.siege != null and arena.field.siege.active()
+			var before := _shards_seen()
+			_shards_fell(&"siege" if at_siege else &"enemies")
+			if e is Enemy and e.reward_mult > 0.0:
+				_src["siege_bodies" if at_siege else "bodies"] += 1
+				if _shards_seen() == before:   # a field's packs tell this tool before the arena: its crystals are still to come
+					_owed.append([&"siege" if at_siege else &"enemies", e.global_position])
 			if rec.first >= 0.0 and rec.t < 0.0:
 				rec.t = snappedf(_now() - rec.first, 0.01)
 				if not _fight_rec.is_empty():
 					_fight_rec.kills += 1
 				_kills.append(rec))
+	var banked: int = arena.progress.shards_banked
+	_src.goals += maxi(0, banked - _last_bank) if _last_bank >= 0 else 0
+	_last_bank = banked
+	_shards_fell(&"floor")
+	if _clock - _src_beat > 20.0:
+		_src_beat = _clock
+		print("SRC %.0f %s" % [_clock, JSON.stringify(_src)])
 	for n in arena.get_children():
 		if n is Pickup and n.kind == Pickup.Kind.ITEM and not _pickups_seen.has(n.get_instance_id()):
 			_pickups_seen[n.get_instance_id()] = true
@@ -481,6 +506,7 @@ func _track(player: PlayerController) -> void:
 				row.type = "weapon" if item.is_weapon() else "armor"
 				row.rarity = int(item.rarity)
 				row.grade = int(item.grade())
+				_src.scrap += Dismantle.shards(item)
 				row.sell = item.sell_price()   # step 198: what selling every dropped piece would add
 			elif item is ChipDef:
 				row.grade = int(item.grade)
@@ -501,6 +527,25 @@ func _track(player: PlayerController) -> void:
 			_checkpoint = d.run.checkpoint
 			for s in _sims.values():
 				s.pool = 1.0
+
+
+## Counts the shard crystals that appeared since the last look, as `source`'s (a kill's fall before its own `died` reaches the tool).
+func _shards_fell(source: StringName) -> void:
+	for n in arena.get_children():
+		if n is Pickup and n.kind == Pickup.Kind.SHARDS and not _pickups_seen.has(n.get_instance_id()):
+			_pickups_seen[n.get_instance_id()] = true
+			var whose := source
+			if source == &"floor":
+				for o in _owed:
+					if Vector2(n.global_position.x - o[1].x, n.global_position.z - o[1].z).length() < 1.0:
+						whose = o[0]
+			_src[whose] += n.amount
+	if source == &"floor":
+		_owed.clear()
+
+
+func _shards_seen() -> int:
+	return _src.enemies + _src.siege + _src.floor
 
 
 ## Game time (summed frame deltas, as the smoke run's boss fight times are).

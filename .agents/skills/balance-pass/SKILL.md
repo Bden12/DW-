@@ -47,6 +47,10 @@ python3 tools/balance_report.py /tmp/run*.log
 
 - **The Lantern Deep:** `tools/deep_table.gd -- fights` and `-- economy` (step 484, side by side, a minute): kill times, blows, both bosses, pack points, deepglass by depth and mode. GDD 20 "Balance pass".
 
+- **Shards (step 573):** `python tools/shard_income.py run seeds=2 jobs=5` plays every region part on Normal and Hard with soft enemies (`balance_run.gd --soft 0.25`, about 50 min in the background), `report` prints pay by source,
+  `fill [cost=.. climb=.. share=..]` how fast both trees fill (try a price there first, in a second). Field Elites swing a run by a third: `tools/shard_census.gd` gives the mean pay a body (save its CENSUS lines as `.logs/census.log`). A tree has
+  28 nodes a player can own, not 31 (hubs are either/or). After a price change: `power_table.gd -- write=fixtures`. In Git Bash an argument like `only=/field` is turned into a Windows path: leave the slash out.
+
 - **The extra enemy (step 570):** `balance_run.gd` and `siege_run.gd` take `--extra 0` for without it; `parry_audit.gd`, `fault_ceiling.gd` and `benchmark.gd` take `extra=0`.
 - **A region's field on Hard and up:** add `--no-siege`. The default bot chases at sieges, loses them over and over and swamps the run.
 - **Gate sieges:** `tools/siege_run.gd -- --region saltmere|gloamfen|aetherworks --at siege --stage <row> --lv N` (step 429; `--headless --fixed-fps 60`, 6 side by side, ~3-6 min each), then
