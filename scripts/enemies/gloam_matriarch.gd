@@ -511,7 +511,7 @@ func _burst_sac() -> void:
 	if is_inside_tree():
 		var top := global_position + Vector3(0, 2.6, 0) - forward() * 1.2
 		for i in 4:
-			ImpactFx.burst(get_parent(), top, Vector3(sin(i * 1.6), 0.6, cos(i * 1.6)), Color(0.55, 0.9, 0.25), 10)
+			_chips(top, Vector3(sin(i * 1.6), 0.6, cos(i * 1.6)), Color(0.55, 0.9, 0.25), 7, 0.035 * i)
 		Sfx.play("toxic_bubble", top, 4.0, 0.5)
 		get_tree().call_group("camera_rig", "add_trauma", 0.35)
 		popup_text("The venom sac bursts!", Color(0.55, 0.9, 1.0))
@@ -990,11 +990,11 @@ func _make_gloom() -> void:
 	gloom.on_blaze = _on_blaze
 	gloom.on_tide_lit = _on_tide_lit
 	_spread_gloom()
-	_add_piece(gloom)
-	for off in EMBERS:
-		var e := EmberBloom.plant(center + off, gloom)
+	_add_piece(gloom, 0.25)
+	for i in EMBERS.size():
+		var e := EmberBloom.plant(center + EMBERS[i], gloom)
 		embers.append(e)
-		_add_piece(e)
+		_add_piece(e, 0.35 + 0.1 * i)
 
 
 ## How far it spreads, by phase.
@@ -1233,7 +1233,7 @@ func _set_mere(p: int) -> void:
 			[Vector3(-edge, 0, 0), Vector2(depth, span - depth * 2.0)],
 			[Vector3(edge, 0, 0), Vector2(depth, span - depth * 2.0)]]:
 		var h := FloorHazard.make(FloorHazard.Kind.MIRE, center + spec[0], spec[1], 0.0, mode)
-		get_parent().add_child.call_deferred(h)
+		_add_piece(h, 0.05 * _mere.size())
 		_mere.append(h)
 	if p > 1 and is_inside_tree():
 		popup_text("The mere rises!", Color(0.6, 0.85, 1.0))
@@ -1273,7 +1273,7 @@ func _raise_tide() -> void:
 		var r := tide_rect(side)
 		var h := FloorHazard.make(FloorHazard.Kind.TOXIC, center + r[0], r[1], 0.0, mode)
 		h.tag = tide_tag(side)
-		_add_piece(h)
+		_add_piece(h, 0.05 * side)
 		tide.append(h)
 		var v := Valve.new()
 		v.valve_name = "%s tide valve" % TIDE_SIDES[side]
@@ -1281,7 +1281,7 @@ func _raise_tide() -> void:
 		var tags: Array[StringName] = [tide_tag(side)]
 		v.hazard_tags = tags
 		v.position = valve_point(center, side)
-		_add_piece(v)
+		_add_piece(v, 0.05 * side + 0.02)
 		v.turned.connect(_on_valve_turned.bind(side))
 		arena_valves.append(v)
 	if is_instance_valid(gloom):   # it feeds the gloom from here on, and the valves keep clear ground
@@ -1295,8 +1295,15 @@ func _raise_tide() -> void:
 
 ## Adds an arena piece: deferred inside a physics step (the tree is flushing queries), at once
 ## otherwise (tests, tools).
-func _add_piece(n: Node) -> void:
-	if Engine.is_in_physics_frame():
+## `wait` (s, in the fight only): a phase's pieces come one after another, not all in one frame (step 577).
+func _add_piece(n: Node, wait: float = 0.0) -> void:
+	if Engine.is_in_physics_frame() and wait > 0.0:
+		var ref: WeakRef = weakref(n)   # the fight may be over by then
+		get_tree().create_timer(wait, false).timeout.connect(func():
+			var piece: Node = ref.get_ref()
+			if piece != null and not piece.is_queued_for_deletion() and is_inside_tree():
+				get_parent().add_child(piece))
+	elif Engine.is_in_physics_frame():
 		get_parent().add_child.call_deferred(n)
 	else:
 		get_parent().add_child(n)
@@ -1729,13 +1736,22 @@ func _crush() -> void:
 		d.y = 0.0
 		_hit_players(func(p, m): return AttackTelegraph.point_in_line(p, from, d, d.length(), HAUL_WIDTH, m), _physical(BLOWS.pillar))
 		for i in 5:
-			ImpactFx.burst(get_parent(), from + d * (0.3 + 0.17 * i) + Vector3(0, 0.6, 0), Vector3(sin(i * 2.4), 0.5, cos(i * 2.4)),
-				Color(0.55, 0.47, 0.34), 10)
+			_chips(from + d * (0.3 + 0.17 * i) + Vector3(0, 0.6, 0), Vector3(sin(i * 2.4), 0.5, cos(i * 2.4)), Color(0.55, 0.47, 0.34), 7, 0.035 * i)
 	WaterSplash.splash(get_parent(), global_position, 4.0, WaterSplash.MUD)
 	Sfx.play("slab_crack", global_position + Vector3(0, 1.5, 0), 6.0, 0.5)
 	Sfx.play("toad_flop", global_position, 4.0, 0.5)
 	get_tree().call_group("camera_rig", "add_trauma", 0.8)
 	popup_text("CRUSHED!", Color(0.55, 0.75, 1.0))
+
+
+## A burst of chips `wait` s from now: a big blow's bursts come one after another, not all built in the frame it lands (step 577).
+func _chips(at: Vector3, dir: Vector3, color: Color, count: int, wait: float) -> void:
+	if wait <= 0.0:
+		ImpactFx.burst(get_parent(), at, dir, color, count)
+		return
+	get_tree().create_timer(wait, false).timeout.connect(func():
+		if is_inside_tree():
+			ImpactFx.burst(get_parent(), at, dir, color, count))
 
 
 func mouth_point() -> Vector3:

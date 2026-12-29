@@ -420,3 +420,17 @@ fight: read the differences, not the totals. Median ms per frame, three runs eac
   list every frame to read one goal; the rest was text colours and boxes set again every frame, which makes Godot lay them out again.
 - **Still the largest costs in a crowd:** the enemies' physics step (about 7-8 ms with 52), then posing (about 4 ms). Not measured here: real
   frame rates (`tools/benchmark.gd` in a window), and any weaker PC.
+
+## Step 577: the Gloam Matriarch's freezes (2026-12-28)
+`render.sh matriarch_lab frames` on the owner's PC (Vulkan, 1600x900, Dungeon look): every move is played twice, and the worst frame of each
+is kept, in ms. "Cold" is an empty shader cache, as on the first day after an update. Before is one cold run; other work shared the GPU, so a
+few ms either way is noise. The goal is nothing over 33 ms.
+
+| Worst frame | Before, first / second time | After, first / second time |
+|---|---|---|
+FRAMES
+- **Cause: first use.** A material whose shader has never been drawn costs its pipeline in that frame. `GloamWarmup` draws each of her
+  effects once, tiny, at the player's feet, one a frame while the Hollow is new, and **keeps the materials**: Godot frees a
+  `StandardMaterial3D`'s shader with its last user, so a warm-up that frees its props warms nothing.
+- **Cause: many nodes in one frame.** A phase's pools, valves and tide, and the big bursts, now come one every 0.05 s or so (`_add_piece`, `_chips`).
+- **Cause: a node per pool.** All the gloom is one node with one sheet, so a new pool builds nothing.
