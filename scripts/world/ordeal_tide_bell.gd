@@ -434,8 +434,9 @@ func _build_landmark() -> void:
 	door.arch_spring = 0.55
 	door.title_height = 8.4
 	door.glow_color = Color(0.35, 0.8, 1.0)
-	door.position = Vector3(0, 0, 1.6)
+	door.position = Vector3(0, 0, 0.5)
 	add_child(door)
+	door.talk_range = 1.8   # you have to come up the steps: nobody running along the track, or from a pack, is asked
 
 
 func _toll() -> void:

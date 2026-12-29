@@ -142,6 +142,7 @@ func keep_waysides_out(area: Rect2) -> void:
 ## of everything, where nothing of the field comes.
 var ordeal: Ordeal
 const ORDEAL_FAR := 270.0
+var _ordeal_cells := {}      # the cells it stands on: whoever finds a way walks round them
 func place_ordeal(o: Ordeal, at: Vector3, room: Vector2) -> void:
 	ordeal = o
 	o.name = "Ordeal"
@@ -151,6 +152,8 @@ func place_ordeal(o: Ordeal, at: Vector3, room: Vector2) -> void:
 	var b := layout.bounds()
 	o.arena_at = Vector3(b.get_center().x, 0, b.end.y + ORDEAL_FAR)
 	add_child(o)
+	for dx in [-TileLayout.CELL, 0.0, TileLayout.CELL]:
+		_ordeal_cells[layout.cell_of(at + Vector3(dx, 0, 0))] = true
 	keep_waysides_out(Rect2(at.x - room.x * 0.5, at.z - room.y * 0.5, room.x, room.y))
 	for dx in [-4.5, -1.5, 1.5, 4.5]:
 		for dz in [-1.0, 2.0, 4.5]:
@@ -1715,7 +1718,7 @@ func contains(p: Vector3) -> bool:
 
 func _nav_blocked(cell: Vector2i) -> bool:
 	var ch := layout.at(cell.x, cell.y)
-	return not walkable(cell.x, cell.y) or ch == "r"
+	return not walkable(cell.x, cell.y) or ch == "r" or _ordeal_cells.has(cell)
 
 
 func _nearest_walk(p: Vector3) -> Vector2i:

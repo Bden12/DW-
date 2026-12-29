@@ -289,7 +289,12 @@ func test_saltmere_has_its_landmark_clear_of_everything() -> void:
 	var at := Vector2(o.position.x, o.position.z)
 	for c in f.chests + f.npcs + f.blooms:
 		check(at.distance_to(Vector2(c.position.x, c.position.z)) > 7.0, "clear of %s" % c.name)
+	var was := f.arrival_point()
 	for stop in f.route():
 		check(at.distance_to(Vector2(stop.at.x, stop.at.z)) > 3.5, "never on the route (%s)" % stop.at)
+		for w in f.nav_path(was, stop.at):   # the way there: the door asks whoever comes near it
+			var near := Geometry3D.get_closest_point_to_segment(o.door.global_position, was, w)
+			check(near.distance_to(o.door.global_position) > o.door.talk_range + 1.5, "the walk passes clear of the door (%s)" % w)
+			was = w
 	check(not f.bounds().grow(100.0).has_point(Vector2(o.arena_at.x, o.arena_at.z)), "the ring is a place of its own")
 	f.free()

@@ -485,6 +485,9 @@ func _process(delta: float) -> bool:
 			player.barrier = player.barrier / player.max_hp * player.stats.hp
 	# Walking into a dungeon door asks first (the game pauses): the bot always says yes.
 	if arena.menu.is_asking():
+		if String(arena.menu._title.text).begins_with("Ordeal"):   # step 571: tools/ordeal_play.gd plays those; the trip goes on
+			arena.menu.close()
+			return false
 		door_prompts += 1
 		arena.menu._list.get_child(0).pressed.emit()
 		entered_by_door = _flat_dist(player.global_position, arena.dungeon.arrival_point()) < 0.5 \
