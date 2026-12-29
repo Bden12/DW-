@@ -84,6 +84,7 @@
 | The Gloam Matriarch's gloom | Step 577 (revision 1, B1): her pools creep, join up and burn, with ember blooms so every build can light them; a third less waiting; her freezes gone. Harder than before, accepted by the owner (GDD 18 "The gloom", `docs/perf/README.md`) |
 | Saltmere's first jump course | Step 567 (revision 1, F2): the Broken Aqueduct, an optional course over the river by its bridge: piers, two sinking drums, a raft through the last arch, and a chest on the standing span; the water wakes pier by pier. GDD 09 |
 | A siege heart you move round | Step 574 (owner: the last stage felt like "spamming the attack until it goes away"; revision 1, S1): one bare side moves round each heart and the shut sides take 40%, a slow root sweeps the ground while it is open, a red circle comes at you in every phase, each phase shows its own move, and on Normal that stage can't lose the siege. GDD 19 |
+| Cindrel, easier to like | Step 581 (owner: the starter is "a little off putting", keep his theme and colours; picked "Hero", then the "Fang" eyes): open eyes with dark pupils, black only above and outside them, a short wide muzzle with a grin, a forehead flame, a bigger head and fists on a sturdier body. Same height and hitbox ([cindrel.md](../art/creatures/cindrel.md), `docs/art/cindrel-before-after.jpg`) |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.
