@@ -29,7 +29,7 @@ description: Get a machine ready for EvoShard: Godot 4.4.1, Vulkan for screensho
 
 ## A Windows build (step 490)
 `tools/sh/export.sh [out dir]` makes `EvoShard-<version>-windows.zip` (about 100 MB, under a minute; the first run also fetches Godot's 1 GB export templates) and checks that every game
-file is in it and loads. Raise `config/version` in `project.godot` (`0.<step>`) first; the title screen shows it. Commit before building, so the read-me names a clean commit.
+file is in it and loads. Raise `config/version` in `project.godot` (`0.<step>`) first; the title screen shows it. Run the wide check first (`python3 tools/sh/wide.py`, skill test-scope): it plays the regions and modes no step's own check does. Commit before building, so the read-me names a clean commit.
 - Game code must never read `res://tests` or `res://tools`, or open an imported file (`.png`, `.ogg`, `.glb`) with `FileAccess`: neither is in a build. Use `ResourceLoader.exists` and `load`.
 - To play a bot on the built files: `--export-pack Windows x.zip`, unzip it, add `tests/` and `tools/`, and run the bot with `--path` there. Wine doesn't start in the cloud container.
 - The build shares its save folder with the editor: a new game there replaces the same save. The folder is fixed in `project.godot`

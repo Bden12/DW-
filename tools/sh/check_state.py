@@ -101,7 +101,7 @@ def main(args):
     if cmd == "stamp":
         if len(args) < 3 or key(work_tree()) != args[1]:
             return 1
-        lines = read(PASSED)[-60:] + ["%s %s" % (args[1], run) for run in args[2:]]
+        lines = read(PASSED)[-200:] + ["%s %s" % (args[1], run) for run in args[2:]]
         with open(PASSED, "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
         return 0

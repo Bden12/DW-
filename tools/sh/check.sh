@@ -75,7 +75,11 @@ cores=$(nproc 2>/dev/null || echo "${NUMBER_OF_PROCESSORS:-4}")
 case "$mode" in "") bots=0 ;; --split) bots=4 ;; --smoke|--full) bots=2 ;; *) bots=1 ;; esac
 shards="${UNIT_SHARDS:-$((cores - bots))}"
 [ "$shards" -gt 4 ] && [ -z "${UNIT_SHARDS:-}" ] && shards=4
-{ [ "$shards" -lt 1 ] || [ -n "$only" ] || [ -n "${TEST_ORDER:-}" ]; } && shards=1
+if [ -n "$only" ]; then   # no more shares than files it names
+  named=$(ls tests/unit | grep '\.gd$' | grep -cF "$(tr ',' '\n' <<< "$only")")
+  [ "$named" -lt "$shards" ] && shards=$named
+fi
+{ [ "$shards" -lt 1 ] || [ -n "${TEST_ORDER:-}" ]; } && shards=1
 [ -n "$only" ] && export TEST_ONLY="$only"
 unit_pids=()
 if [ $unit = 1 ]; then
