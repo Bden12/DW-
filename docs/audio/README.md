@@ -671,7 +671,7 @@ per area, both on the title theme's tonic D, so the whole game is one family:
 | The sanctums (`sanctum`) | four, 66 BPM, 29.1 s | far voices on an "ah" (`_choir`) over open fifths, long echoes |
 | Orrery Citadel (`citadel`) | six, 104 BPM, 34.6 s | clockwork tines (`_tick`) under dark bells; the one score whose last chord pulls fully home |
 
-**The Deep, the Faults and the Wager (step 592, not yet judged by ear).** All on D. They have no `RegionDef`, so `ScorePlayer.PLACES` maps `TestArena.region` to their area:
+**The Deep, the Faults and the Wager (step 592; bass and low chords evened out in step 595; kept by the owner, 29 Dec 2026).** All on D. They have no `RegionDef`, so `ScorePlayer.PLACES` maps `TestArena.region` to their area:
 | Area | Metre, tempo, loop | Colour |
 |---|---|---|
 | The Lantern Deep (`deep`) | nine slow beats, 58 BPM, 46.6 s | one small lamp (`_lamp`: warm, flickering) and its long echoes, slabs of cave stone struck softly (`_stone`), wide low chords; a low bowed melody for the boss |
