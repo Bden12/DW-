@@ -1,13 +1,23 @@
-# EvoShard: Revision 1 Patch Notes (build 0.573)
+# EvoShard: Revision 1 Patch Notes (build 0.592)
 
-You told us fights were a blur, fields had long empty stretches, combos didn't pay off, and skill trees filled up with a
-few clicks. This update is about those four things.
+Playtesters said enemy attacks landed all at once, fields had long empty stretches, status combos didn't pay off, and skill
+trees took no work to fill. This update answers all four.
 
 **New since the 27-28 December notes:** three more Ordeals, a harder Tide Bell, one more enemy in every regular fight, a
 boss finisher film for each form, loot filter rules, and new skill tree prices.
 
 ## Skill trees you work for
-@@SHARDS@@
+Skill tree nodes used to be so cheap that your form's tree was full before you left the Aetherworks. Now it lasts into Hard.
+- **Nodes cost more.** A small node starts at 600 shards (was 240), a notable at 1,500 (was 600) and a keystone at 3,000
+  (was 1,200). Each node you own in a tree adds 75% of the base price to the next one (was 30%).
+- **What to expect,** playing each region once: about 5 nodes when you reach Gloamfen, about two thirds of your form's tree at the end
+  of Normal, and all of it during Hard. The trees of your earlier forms are there to fill after that.
+- **Keystones** need 10,000 shards spent in their tree (was 2,500), and one Ordeal won.
+- **Element trees** start at the same prices as form trees (were 480, 1,200 and 2,400), and their keystones need 10,000 shards spent (was 5,000).
+  Aether Core costs are the same.
+- **You keep everything.** Your shards and nodes stay as they are. Giving a node up pays back 70% of what you paid for it, and a
+  respec stone pays back all of it. Buying again costs the new prices, so think twice before you respec an old tree.
+- **Shard drops, chips and fusion** are unchanged.
 
 ## Ordeals: a challenge in every region
 Each region has one optional Ordeal at a landmark in its field. Losing costs nothing: you are back at the door with the
@@ -20,7 +30,7 @@ health and disks you came with. Expect to lose a few tries before your first win
 - **The Star Stair (Skyreach)** tests all three. Parry a guardian to open its seal, crack it with a combo, then climb to the
   next isle. 3:00.
 - **Winning any one opens keystones** in every form's tree. If your save already owns a keystone, they stay open.
-- **Each win pays 1 ascendancy point**, and its harder version (Hard and up) 1 more. You can still use 6 at most, so you don't need them all.
+- **Each win pays 1 ascendancy point**, and its harder version (Hard and up) 1 more. You can use 6 at most, so you don't need them all.
   These replace the points for beating the Spire Leviathan, the Gloam Matriarch and Unit Zero. Points you already earned are kept.
 
 ## Fights
@@ -61,3 +71,4 @@ health and disks you came with. Expect to lose a few tries before your first win
 - **Evolving never takes a spell away**, and your earlier forms' trees stay open to buy from.
 - **Loot filter rules.** Write up to 16 rules, read from the top, that dismantle, recolour or keep drops by weapon, core or
   board type, rarity, grade, chip slots and bonuses.
+- **New music** for the Lantern Deep, the Aether Faults and the Long Wager, in place of the Spire's.

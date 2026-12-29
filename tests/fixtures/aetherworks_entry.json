@@ -308,19 +308,20 @@
 	"passive_trees": {
 		"cindrel": {
 			"claw_a": 1500,
-			"claw_ember_0": 930,
-			"claw_ember_1": 1260,
-			"claw_ember_2": 1590,
-			"claw_ember_3": 4800
+			"claw_ember_0": 1050,
+			"claw_ember_1": 1500,
+			"claw_ember_2": 1950,
+			"claw_spark_0": 2400
 		},
 		"pyrefang": {
 			"fang_a": 1500,
-			"fang_flame_0": 930,
-			"fang_flame_1": 1260,
-			"fang_flame_2": 1590,
-			"fang_flame_3": 4800,
-			"fang_haste_0": 2580,
-			"key_2": 11250
+			"fang_flame_0": 1050,
+			"fang_flame_1": 1500,
+			"fang_flame_2": 1950,
+			"fang_flame_3": 6000,
+			"fang_haste_0": 2850,
+			"fang_haste_1": 3300,
+			"fang_haste_2": 3750
 		}
 	},
 	"proving_best": 0.0,

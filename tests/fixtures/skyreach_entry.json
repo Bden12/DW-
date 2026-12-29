@@ -344,30 +344,27 @@
 	"passive_trees": {
 		"cindrel": {
 			"claw_a": 1500,
-			"claw_ember_0": 930,
-			"claw_ember_1": 1260,
-			"claw_ember_2": 1590,
-			"claw_ember_3": 4800
+			"claw_ember_0": 1050,
+			"claw_ember_1": 1500,
+			"claw_ember_2": 1950,
+			"claw_spark_0": 2400
 		},
 		"pyrefang": {
 			"fang_a": 1500,
-			"fang_flame_0": 930,
-			"fang_flame_1": 1260,
-			"fang_flame_2": 1590,
-			"fang_flame_3": 4800,
-			"fang_haste_0": 2580,
-			"fang_haste_1": 2910,
-			"fang_haste_2": 3240,
-			"fang_haste_3": 8925,
-			"flame_fang_0": 4890,
-			"flame_fang_1": 4560,
-			"flame_fang_2": 4230,
-			"flame_fang_3": 9750,
-			"haste_a": 13050,
-			"haste_flame_0": 5550,
-			"haste_flame_1": 5880,
-			"haste_flame_2": 6210,
-			"key_2": 11250
+			"fang_flame_0": 1050,
+			"fang_flame_1": 1500,
+			"fang_flame_2": 1950,
+			"fang_flame_3": 6000,
+			"fang_haste_0": 3300,
+			"fang_haste_1": 3750,
+			"fang_haste_2": 4200,
+			"fang_haste_3": 11625,
+			"flame_fang_0": 6450,
+			"flame_fang_1": 6000,
+			"flame_fang_2": 5550,
+			"flame_fang_3": 12750,
+			"haste_a": 17250,
+			"key_2": 14250
 		}
 	},
 	"proving_best": 0.0,

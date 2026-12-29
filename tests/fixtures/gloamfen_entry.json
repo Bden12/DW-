@@ -304,10 +304,10 @@
 	"passive_trees": {
 		"cindrel": {
 			"claw_a": 1500,
-			"claw_ember_0": 930,
-			"claw_ember_1": 1260,
-			"claw_ember_2": 1590,
-			"claw_ember_3": 4800
+			"claw_ember_0": 1050,
+			"claw_ember_1": 1500,
+			"claw_ember_2": 1950,
+			"claw_spark_0": 2400
 		}
 	},
 	"proving_best": 0.0,

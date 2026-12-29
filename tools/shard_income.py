@@ -96,15 +96,15 @@ else:
         src = open("scripts/core/tuning.gd", encoding="utf-8").read()
         cost = [float(x) for x in opt["cost"].split(",")] if opt["cost"] else [float(x) for x in re.findall(r"&\"\w+\": ([\d.]+)", re.search(r"const TREE_COST := (.*)", src)[1])]
         climb = float(opt["climb"] or re.search(r"const TREE_CLIMB := ([\d.]+)", src)[1])
-        # The 31 nodes one player can own, in the order a build meets them: about three small nodes to two notables, the keystone at 20.
-        kinds = (["s", "s", "n", "s", "n"] * 6)[:30]
-        kinds.insert(20, "k")
+        # The 28 nodes one player can own (18 small, 9 notables: the three hubs are either/or, a keystone), about as a build meets them.
+        kinds = ["s", "s", "n"] * 9
+        kinds.insert(18, "k")
         cum = [0.0]
         for i, k in enumerate(kinds):
             cum.append(cum[-1] + cost["snk".index(k)] * (1 + climb * i))
         fits = lambda b: max(i for i, c in enumerate(cum) if c <= b)
         share, first, main, evolved = float(opt["share"]), 0.0, 0.0, False
-        print(f"cost {cost} climb {climb}: 5 nodes {cum[5]:.0f}, 10 {cum[10]:.0f}, 20 {cum[20]:.0f}, all 31 {cum[31]:.0f}")
+        print(f"cost {cost} climb {climb}: 5 nodes {cum[5]:.0f}, 10 {cum[10]:.0f}, 20 {cum[20]:.0f}, all 28 {cum[28]:.0f}")
         for m in ("normal", "hard"):
             for reg in ("saltmere", "gloamfen", "aetherworks", "skyreach"):
                 got = whole[(m, reg)] + GOALS[m][reg] - (sieges[(m, reg)] if m == "hard" else 0)   # a gate stays open on Hard
@@ -116,5 +116,5 @@ else:
                     first, evolved = cum[fits(first)], True
                 else:
                     main += got * share
-                over = max(0.0, main - cum[31])   # the form's own tree first, then the earlier one's
-                print(f"  after {m:6} {reg:12} income {got:7.0f}  first tree {fits(first + over):2d}/31  form tree {fits(main):2d}/31")
+                over = max(0.0, main - cum[28])   # the form's own tree first, then the earlier one's
+                print(f"  after {m:6} {reg:12} income {got:7.0f}  first tree {fits(first + over):2d}/28  form tree {fits(main):2d}/28")

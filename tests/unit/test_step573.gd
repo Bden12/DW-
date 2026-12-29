@@ -24,10 +24,10 @@ func _fill(p: PlayerProgress, form: StringName, n: int) -> int:
 ## Region 1 pays about 12,000 shards once through, a whole Normal playthrough about 260,000 (tools/shard_income.py).
 func test_a_tree_is_worked_for() -> void:
 	var p := _p()
-	p.shards_banked = 1000000
+	p.shards_banked = 1000000   # 27 nodes and a keystone are all a tree lets you own: a hub is either/or
 	var five := _fill(p, &"cindrel", 5)
 	check(five > 6000 and five <= 12000, "five nodes take most of region 1's shards: %d" % five)
-	var whole := five + _fill(p, &"cindrel", 25)
+	var whole := five + _fill(p, &"cindrel", 22)
 	check(whole > 260000 and whole < 500000, "a whole tree takes more than Normal pays: %d" % whole)
 	check(_fill(p, &"pyrefang", 1) <= int(Tuning.TREE_COST.notable), "the next form's tree starts at the bottom again")
 

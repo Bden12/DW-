@@ -92,6 +92,7 @@
 | Store and trailer art with the new Cindrel | Step 582 (owner: "update the store and trailer art"; PLAN-steam S12): the whole trailer recorded again, the website's pictures, clips and share image, and Steam's pictures at every size from `tools/store_art.py` (`docs/marketing/store/`) |
 | One more enemy | Step 570 (revision 1, Z): one more regular enemy in every pack and wave, a number per place in `Tuning.EXTRA_BODIES`; regular damage ×0.72 → ×0.82; the Fault clock 12 minutes; the Cold Core on Hard 1:01. GDD 09 "One more enemy". Left: shadow shapes baked with the models (`docs/perf/README.md`), Gloamfen's siege on Nightmare |
 | Music for the Deep, the Faults and the Wager | Step 592 (owner: "generate the music for those areas that are still using the Spire's music"): three adaptive scores, a slow lamp-lit nine, a running ten and a swung four on a walking bass (`docs/audio/README.md`, The adaptive score). Waits for the owner's ear; their ambience is still the Spire's. |
+| Trees you work for | Step 573 (owner: "you can just buy all the skill tree nodes"; revision 1, E1): shards measured in every region on Normal and Hard, then node prices set to them: about 5 nodes entering Gloamfen, two thirds of the form's tree at the end of Normal, all of it in Hard. Income, chips and saves unchanged (GDD 22 "Shard pass") |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.
