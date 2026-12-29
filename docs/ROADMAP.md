@@ -31,7 +31,7 @@
 | What | Where |
 |---|---|
 | **Revision 1** (fights you can parry, livelier fields, combos with impact, tree nodes you earn, a siege heart you move round, a better Gloam Matriarch): approved 28 Dec 2026, fourteen sessions, steps 562-574 and 577 | [PLAN-revision-1.md](PLAN-revision-1.md) |
-| **Apex** (the next evolution, won in a trial that ends in an uber boss): in the plan, design comes after the Ordeals | PLAN-revision-1.md, Batch 5 |
+| **Apex** (the next evolution, won in a trial that remixes the four Ordeals and ends in an uber boss): **shelved for later** by the owner, 28 Dec 2026. Not part of Revision 1; don't start it until the owner says so | The idea and its prompts are kept in PLAN-revision-1.md, Batch 5 |
 | The opening: the game now takes notes (488); waits for the owner to watch three new players | PLAN-first-ten T8, section 12 |
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
@@ -340,7 +340,7 @@ below are the original outline.
   and a bounty board in camp (built as the job board, step 467).
 - Local co-op, probably played online through Steam Remote Play Together (shelved for now, [GDD 12](gdd/12-coop.md)).
 - Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
-- A waiting job for every enemy kind: designed (step 579), not built. Four Saltmere kinds first, then the owner plays them: [PLAN-waiting-jobs.md](PLAN-waiting-jobs.md).
+- A waiting job for every enemy kind: built (step 580, all 31 kinds in one go), waiting for the owner to play it: [PLAN-waiting-jobs.md](PLAN-waiting-jobs.md).
   Before any store work: the new name (EvoShard, chosen 23 Dec 2026, first trademark check looks clear, lawyer's search still to do) and a new starter model.
 
 ## Why this order

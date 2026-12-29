@@ -1926,6 +1926,93 @@ const KEYS := {
 		[0.75, {"sq": 0.15, "rise": 0.05, "head": -0.24}, "out"],
 		[1.0, {}, "io"]],
 
+	# --- Jobs of a kind's own (step 580, KindJob): poses no attack has, shared with the evolved kind.
+	# Dare: two thumps of the ground with the head thrown up between them.
+	"jb_dare": [
+		[0.14, {"sq": -0.2, "rise": -0.05, "head": 0.2, "arm": 0.3, "off": 0.3}, "io"],
+		[0.32, {"sq": 0.2, "air": 0.3, "head": -0.5, "lean": -0.15, "arm": -1.9, "off": -1.9}, "out"],
+		[0.46, {"sq": -0.24, "air": 0.0, "head": 0.1, "stance": 0.3}, "in"],
+		[0.64, {"sq": 0.2, "air": 0.3, "head": -0.5, "lean": -0.15, "roll": 0.18, "arm": -1.9, "off": -1.9}, "out"],
+		[0.78, {"sq": -0.24, "air": 0.0, "head": 0.1, "stance": 0.3}, "in"],
+		[1.0, {}, "io"]],
+	# Stare-down: sat back on its haunches, chest up, head level (held).
+	"jb_stare": [
+		[0.3, {"lean": -0.32, "rise": -0.14, "head": 0.3, "sq": 0.06, "stance": 0.1}, "io"],
+		[1.0, {"lean": -0.35, "rise": -0.15, "head": 0.34, "sq": 0.07, "stance": 0.1}, "io"]],
+	# Press: claw shut in front, whole body behind it (held while it walks).
+	"jb_press": [
+		[0.3, {"arm": -1.35, "arm_yaw": 0.55, "off": -1.2, "off_yaw": 0.4, "lean": 0.3, "lunge": 0.14, "sq": -0.08}, "io"],
+		[1.0, {"arm": -1.45, "arm_yaw": 0.6, "off": -1.3, "off_yaw": 0.45, "lean": 0.34, "lunge": 0.18, "sq": -0.1}, "io"]],
+	# Brace: legs tucked, the shell down on the ground like a wall (held).
+	"jb_brace": [
+		[0.25, {"rise": -0.16, "sq": -0.18, "head": 0.65, "lean": 0.16, "stance": -0.35, "arm": 0.7, "off": 0.7}, "io"],
+		[1.0, {"rise": -0.18, "sq": -0.2, "head": 0.7, "lean": 0.18, "stance": -0.38, "arm": 0.75, "off": 0.75}, "io"]],
+	# Plant shield: lifted, then driven into the floor.
+	"jb_plant": [
+		[0.5, {"arm": -1.2, "rise": 0.12, "sq": 0.12, "lean": -0.15, "stance": 0.2}, "io"],
+		[0.62, {"arm": -0.15, "rise": -0.14, "sq": -0.2, "lean": 0.22, "lunge": 0.12, "stance": 0.4}, "in"],
+		[1.0, {"arm": -0.1, "rise": -0.1, "sq": -0.12, "lean": 0.16, "stance": 0.35}, "io"]],
+	# Spotlight: head low and still, following its beam (held).
+	"jb_scan": [
+		[0.3, {"head": 0.28, "lean": 0.14, "arm": 0.15, "off": 0.15}, "io"],
+		[1.0, {"head": 0.32, "lean": 0.16, "arm": 0.2, "off": 0.2}, "io"]],
+	# Bud: bows right over and presses it into the soil.
+	"jb_bud": [
+		[0.35, {"lean": 0.5, "head": 0.45, "sq": -0.2, "rise": -0.12, "arm": -0.5, "off": -0.5}, "io"],
+		[0.7, {"lean": 0.55, "head": 0.5, "sq": -0.28, "rise": -0.16, "arm": -0.6, "off": -0.6}, "io"],
+		[1.0, {}, "io"]],
+	# Gather the ember: arms out to it, swaying (held).
+	"jb_gather": [
+		[0.3, {"arm": -1.6, "off": -1.6, "arm_yaw": -0.35, "off_yaw": -0.35, "lean": 0.2, "head": 0.3, "rise": 0.1}, "io"],
+		[1.0, {"arm": -1.7, "off": -1.7, "arm_yaw": -0.4, "off_yaw": -0.4, "lean": 0.24, "head": 0.34, "rise": 0.12}, "io"]],
+	# Mouthful: cheeks bulging, leaning back under the weight (held); then the spit, straight up and forward.
+	"jb_cheeks": [
+		[0.25, {"sq": 0.2, "lean": -0.28, "head": -0.2, "arm": 0.4, "off": 0.4, "stance": 0.3}, "io"],
+		[1.0, {"sq": 0.26, "lean": -0.32, "head": -0.24, "arm": 0.45, "off": 0.45, "stance": 0.34}, "io"]],
+	"jb_spit": [
+		[0.25, {"sq": -0.28, "lean": -0.4, "head": -0.6, "lunge": 0.12, "rise": 0.08}, "out"],
+		[0.6, {"sq": -0.1, "lean": -0.25, "head": -0.4}, "io"],
+		[1.0, {}, "io"]],
+	# The friend it spat out: over your head in an arc, tumbling, down on its feet.
+	"jb_flung": [
+		[0.5, {"air": 2.7, "tumble": 3.4, "sq": 0.12, "arm": -2.4, "off": -2.4}, "out"],
+		[0.94, {"air": 0.0, "tumble": 6.2832, "sq": -0.2, "arm": -0.6, "off": -0.6}, "in"],
+		[1.0, {"tumble": 6.2832, "sq": -0.3}, "out"]],
+	"jb_flung_high": [
+		[0.5, {"air": 5.5, "tumble": 6.2832, "sq": 0.15, "arm": -2.4, "off": -2.4}, "out"],
+		[0.96, {"air": 0.0, "tumble": 12.5664, "sq": -0.25, "arm": -0.6, "off": -0.6}, "in"],
+		[1.0, {"tumble": 12.5664, "sq": -0.35}, "out"]],
+	# Snatch: a dip and up with it.
+	"jb_carry": [
+		[0.35, {"rise": -0.4, "lean": 0.35, "head": 0.5}, "io"],
+		[1.0, {}, "out"]],
+	# Gust: reared back with the wings held high, trembling, then both thrown forward as it ends (held).
+	"jb_gust": [
+		[0.3, {"lean": -0.42, "rise": 0.18, "head": 0.2, "wing": 0.8, "sq": 0.12}, "io"],
+		[1.0, {"lean": -0.5, "rise": 0.24, "head": 0.25, "wing": 1.0, "sq": 0.16}, "io"]],
+	# Thorn bed: the seed head shaken over its shoulder.
+	"jb_shake": [
+		[0.2, {"head": -0.6, "lean": -0.12, "roll": 0.2, "arm": -0.6, "off": 0.3}, "io"],
+		[0.36, {"head": -0.7, "lean": -0.14, "roll": -0.22, "arm": 0.3, "off": -0.6}, "io"],
+		[0.52, {"head": -0.7, "lean": -0.14, "roll": 0.22, "arm": -0.6, "off": 0.3}, "io"],
+		[0.68, {"head": -0.7, "lean": -0.14, "roll": -0.22, "arm": 0.3, "off": -0.6}, "io"],
+		[0.84, {"head": -0.6, "roll": 0.12, "sq": -0.1}, "io"],
+		[1.0, {}, "io"]],
+	# Pour: the urn tipped right over, held, and set down.
+	"jb_tip": [
+		[0.3, {"lean": 0.55, "head": 0.3, "lunge": 0.1, "sq": -0.08, "stance": 0.3}, "io"],
+		[0.8, {"lean": 0.72, "head": 0.35, "lunge": 0.14, "sq": -0.1, "stance": 0.34}, "io"],
+		[1.0, {}, "io"]],
+	# Slack tide: wings wide and low, turning slowly on the spot.
+	"jb_slack": [
+		[0.4, {"rise": 0.25, "lean": 0.12, "wing": -0.45, "twist": 0.4, "head": 0.2}, "io"],
+		[0.85, {"rise": 0.3, "lean": 0.15, "wing": -0.55, "twist": -0.4, "head": 0.24}, "io"],
+		[1.0, {}, "io"]],
+	# Dim star: the antlers dipped to the ground and lifted off it.
+	"jb_star": [
+		[0.45, {"lean": 0.4, "head": 0.75, "sq": -0.12, "stance": 0.3}, "io"],
+		[0.8, {"lean": -0.2, "head": -0.5, "rise": 0.05, "sq": 0.08}, "out"],
+		[1.0, {}, "io"]],
 }
 
 const CONTACT := {"bf_bite": 0.25, "gh_bite_slow": 0.5, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
@@ -1942,7 +2029,7 @@ const CONTACT := {"bf_bite": 0.25, "gh_bite_slow": 0.5, "gh_bite": 0.25, "gh_bit
 	"cx_swipe": 0.25, "cx_slam": 0.7, "vd_rake": 0.22, "vd_drag": 0.4, "pm_lock": 0.9, "pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15, "so_land": 0.15, "as_stamp": 0.15, "zv_strike": 0.15,
 	"dl_swipe": 0.25, "td_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
 
-const HOLDS := ["vs_ready", "vs_spread", "vs_spent", "vs_draw", "vs_call", "vs_tuck", "vs_dive", "vs_fallen", "vs_rear", "vs_stuck", "vs_fold", "lw_scent", "lw_cock", "lw_raise", "lw_brace", "bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "as_starfall", "as_kneel", "as_lines", "as_coil", "as_pinned", "be_charge", "kx_crouch", "kx_dash", "zv_raise", "zv_cast", "zv_lock", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
+const HOLDS := ["jb_stare", "jb_press", "jb_brace", "jb_scan", "jb_gather", "jb_cheeks", "jb_gust", "vs_ready", "vs_spread", "vs_spent", "vs_draw", "vs_call", "vs_tuck", "vs_dive", "vs_fallen", "vs_rear", "vs_stuck", "vs_fold", "lw_scent", "lw_cock", "lw_raise", "lw_brace", "bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "as_starfall", "as_kneel", "as_lines", "as_coil", "as_pinned", "be_charge", "kx_crouch", "kx_dash", "zv_raise", "zv_cast", "zv_lock", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]

@@ -538,26 +538,12 @@ static func flame_texture() -> ImageTexture:
 	return _flame_tex
 
 
-## Ground fire: a flickering glow on the ground, tongues of flame that rise and curl, embers floating
-## up. `life` is how long it burns (the pulses of the Burner's special). Warm orange, never red.
-static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -> void:
-	if not enabled or parent == null:
-		return
-	var glow_mat := _unshaded(Color(FLAME, 0.0), true)
-	var disc := PlaneMesh.new()
-	disc.size = Vector2.ONE * radius * 2.0
-	var glow := _put(parent, disc, glow_mat, Vector3(at.x, at.y + 0.05, at.z))
-	glow_mat.albedo_texture = GroundFx.soft_texture()
-	var t := glow.create_tween()
-	t.tween_property(glow_mat, "albedo_color:a", 0.5, 0.12)
-	for k in 4:
-		t.tween_property(glow_mat, "albedo_color:a", 0.25 + 0.2 * (k % 2), life / 5.0)
-	t.tween_property(glow_mat, "albedo_color:a", 0.0, life * 0.25)
-	t.tween_callback(glow.queue_free)
-	var flames := GroundFx._particles(int(16 * life), 0.65, 0.5, false)
-	flames.local_coords = false
-	((flames.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture = flame_texture()
-	var pm: ParticleProcessMaterial = flames.process_material
+## Its tongues of flame alone, `amount` of them over a circle (the gloom keeps a few and lights them again and again).
+static func flames(radius: float, amount: int) -> GPUParticles3D:
+	var out := GroundFx._particles(amount, 0.65, 0.5, false)
+	out.local_coords = false
+	((out.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture = flame_texture()
+	var pm: ParticleProcessMaterial = out.process_material
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	pm.emission_sphere_radius = radius * 0.7
 	pm.direction = Vector3.UP
@@ -585,9 +571,29 @@ static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -
 	var tex := CurveTexture.new()
 	tex.curve = taper
 	pm.scale_curve = tex
-	parent.add_child(flames)
-	flames.global_position = Vector3(at.x, at.y + 0.1, at.z)
-	flames.emitting = true
+	return out
+
+
+## Ground fire: a flickering glow on the ground, tongues of flame that rise and curl, embers floating
+## up. `life` is how long it burns (the pulses of the Burner's special). Warm orange, never red.
+static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -> void:
+	if not enabled or parent == null:
+		return
+	var glow_mat := _unshaded(Color(FLAME, 0.0), true)
+	var disc := PlaneMesh.new()
+	disc.size = Vector2.ONE * radius * 2.0
+	var glow := _put(parent, disc, glow_mat, Vector3(at.x, at.y + 0.05, at.z))
+	glow_mat.albedo_texture = GroundFx.soft_texture()
+	var t := glow.create_tween()
+	t.tween_property(glow_mat, "albedo_color:a", 0.5, 0.12)
+	for k in 4:
+		t.tween_property(glow_mat, "albedo_color:a", 0.25 + 0.2 * (k % 2), life / 5.0)
+	t.tween_property(glow_mat, "albedo_color:a", 0.0, life * 0.25)
+	t.tween_callback(glow.queue_free)
+	var tongues := flames(radius, int(16 * life))
+	parent.add_child(tongues)
+	tongues.global_position = Vector3(at.x, at.y + 0.1, at.z)
+	tongues.emitting = true
 	# Smoke: a few dim grey puffs drifting up above the flames.
 	var smoke := GroundFx._particles(int(5 * life), 1.2, 0.8, false)
 	smoke.local_coords = false
@@ -610,8 +616,8 @@ static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -
 	embers.global_position = Vector3(at.x, at.y + 0.2, at.z)
 	embers.emitting = true
 	# Stop making flames after `life`; free them once the last has died.
-	var timer := flames.get_tree().create_timer(life)
-	var flames_ref: WeakRef = weakref(flames)
+	var timer := tongues.get_tree().create_timer(life)
+	var flames_ref: WeakRef = weakref(tongues)
 	var smoke_ref: WeakRef = weakref(smoke)
 	var embers_ref: WeakRef = weakref(embers)
 	timer.timeout.connect(func():

@@ -324,6 +324,7 @@ func open_portal() -> ReturnPortal:
 ## The Matriarch's arena: four root pillars (they stop her tongue and shots) and lily islands where
 ## the Bloom's spores open (GloamMatriarch.pillar_points / spore_points). A Fault's hall is given the same (FaultDungeon).
 static func build_mere(host: Node, c: Vector3) -> void:
+	host.add_child(GloamWarmup.new())   # step 577: her effects drawn once, long before she needs them
 	var wall_mat := EnvMaterials.stone_wall(DRESSING.wall, DRESSING.moss, DRESSING.vein, GloamMatriarch.PILLAR_SIZE.y, 0.06, 1)
 	var pts := GloamMatriarch.pillar_points(c)
 	for k in pts.size():   # step 391: she can haul one down on herself (RootPillar)

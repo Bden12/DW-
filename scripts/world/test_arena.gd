@@ -1746,8 +1746,9 @@ func _track_enemy(e: Enemy) -> void:
 		elif e is GloamMatriarch:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
-				hud.message(["", "", "The mere rises and the islands bloom. Now she hunts from under the mud: run from the wake!",
-					"The rot tide rises on every side! Turn a side's valve to drain it, and count her leaps: three."][ph], 5.0))
+				hud.message(["", "", "The mere rises and the gloom spreads. Burn it before the bog floods, and run from the wake!",
+					"The rot tide rises and feeds the gloom! Turn a side's valve, or let the fire run back to it. Count her leaps: three."][ph], 5.0))
+			e.gloom_shown.connect(func(): hud.message("Her gloom creeps and joins up. Strike an ember bloom (blue ring) to throw fire into it, and catch her in the blaze!", 7.0))
 			e.crushed_now.connect(func(): hud.message("She pulled the pillar down on herself! Each one falls only once.", 4.0))
 			e.sac_burst.connect(func(): hud.message("The venom sac bursts! No more poison rain, no more brood.", 5.0))
 		elif e is Solarch:   # step 329 (R4-16)

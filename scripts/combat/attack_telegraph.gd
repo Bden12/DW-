@@ -243,8 +243,15 @@ func _make_cue() -> Node3D:
 	return root
 
 
+## One paint a colour, kept for good (step 577): made anew each time, its shader was compiled again on the very frame you parry (60 ms).
+static var _paints := {}
+
+
 static func _cue_paint(c: Color, lift: float) -> Array:
+	if _paints.has(c):
+		return [_paints[c], lift]
 	var mat := StandardMaterial3D.new()
+	_paints[c] = mat
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.albedo_color = c

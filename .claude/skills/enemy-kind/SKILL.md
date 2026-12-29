@@ -28,6 +28,7 @@ The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log -
 | Attack timing (step 562) | `enemy.gd` `_book_tell` / `_book` / `_fit`; rules in `group_tactics.gd` "Attack timing", numbers in `Tuning` "Attack timing" | every special books its contact before it starts: `kinds.md` "Attack timing"; `tools/parry_audit.gd` |
 | Group instincts | `scripts/enemies/group_tactics.gd` | opening, crossfire, morale, field reactions, jobs (GDD 17 H) |
 | Jobs while it waits (step 566) | `pack_roles`: `flanker`/`brute`/`striker` block, `herder` shoots beside you, `zoner` raises `zone_fence.gd`; `GroupTactics.tick_jobs`, `Enemy._wait_turn` | `kinds.md` "Jobs"; `tools/fence_shot.gd` |
+| Its own waiting job (step 580) | `kind_job.gd` `JOBS` (kind -> job + what is its own), `WHERE` (job -> `jobs/face_jobs.gd` / `pack_jobs.gd` / `ground_jobs.gd` class); `Enemy.take_job/_job_step/end_job/caught_out`; `job_prop.gd` (strikeable thing), `job_ground.gd` (laid ground); poses `jb_*`; numbers `Tuning.KIND_JOB*`; `CompendiumText.WAITING_TEXT` | `kinds.md` "A job of its own"; `test_step580.gd`; `JOBS=<Kind>,<Kind> render.sh screenshot_field jobs out.png` |
 | Hover | `enemy.gd` | `_flyer()`: patterns that hover |
 | On your hits | `scripts/player/player_controller.gd` | `weapon_strike()`, before `progress.tech.add_hit` (the claw guard hook) |
 | Moves | `scripts/visuals/enemy_moves.gd` | `KEYS` (prefix `xx_`), `CONTACT`, `HOLDS`, `BASIC` |

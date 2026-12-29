@@ -47,6 +47,16 @@ var _enemies := false
 var _form := StringName(OS.get_environment("FORM")) if OS.get_environment("FORM") != "" else &"pyrefang"   # who swings on the `moves` sheets
 
 
+## The pose of each waiting job (KindJob); a nurse and a rescuer have none of their own.
+const JOB_CLIPS := {
+	"dare": [[0.0, "jb_dare", 0.9]], "stare": [[0.0, "jb_stare", 2.0]], "press": [[0.0, "jb_press", 2.0]], "brace": [[0.0, "jb_brace", 2.0]],
+	"shield": [[0.0, "jb_plant", 0.9]], "spotlight": [[0.0, "jb_scan", 2.0]], "gust": [[0.0, "jb_gust", 1.1]],
+	"thorns": [[0.0, "jb_shake", 1.2]], "pour": [[0.0, "jb_tip", 1.6]], "slack": [[0.0, "jb_slack", 1.4]], "star": [[0.0, "jb_star", 1.0]],
+	"bud": [[0.0, "jb_bud", 0.9]], "ember": [[0.0, "jb_gather", 2.0]], "mouthful": [[0.0, "gt_tongue", 0.45], [0.45, "jb_cheeks", 1.2], [1.65, "jb_spit", 0.5]],
+	"snatch": [[0.0, "jb_carry", 0.5]],
+}
+
+
 ## An enemy kind's move clips: [name, [[t, action, length], ...], [[t, speed], ...]] at the timing
 ## Enemy gives them (EnemyProfiles tells, travel speeds). A negative speed moves backwards.
 ## A kind's on-death effect as DeathEffect plays it: die, the held fuse, the pop (GDD 08).
@@ -339,6 +349,9 @@ static func enemy_clips(id: StringName) -> Array:
 					[1.65, "lev_stranded", 3.0]], []],
 				["topple", [[0.0, "lev_topple", 5.0]], []],
 				["roar", [[0.0, "lev_roar", 1.6]], []]]
+	for kind in KindJob.JOBS:   # step 580: what it does while it waits
+		if StringName(kind.to_snake_case()) == id and JOB_CLIPS.has(KindJob.JOBS[kind].job):
+			c.append(["job", JOB_CLIPS[KindJob.JOBS[kind].job], []])
 	var out := []
 	for e in c:
 		var span := 0.0

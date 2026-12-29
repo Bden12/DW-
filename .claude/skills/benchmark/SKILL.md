@@ -77,3 +77,10 @@ godot --path . --script res://tools/benchmark.gd -- all out=/full/path/bench.jso
 
 ## 6. Ship
 Use the `verify-and-ship` skill. When a change moves the counts on purpose, update the baseline table in `docs/perf/README.md` (run all scenarios) and name the cause in the commit.
+
+## Hunting a freeze (one bad frame, not a low average)
+- Time each event by itself, its first and its second use, with a cold shader cache and a warm one; keep the worst frame and the node count
+  of that frame. Model: `tools/matriarch_lab.gd frames` (step 577).
+- First use bad, second fine: a shader pipeline. Draw it once, tiny, before the fight (`GloamWarmup`) and keep the material: Godot frees a
+  `StandardMaterial3D`'s shader with its last user. Both bad: too many nodes in one frame; bring them in one every 0.05 s.
+- An empty shader cache: point `APPDATA` at an empty folder for the run. Never clear the owner's own.

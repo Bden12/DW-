@@ -340,6 +340,7 @@ static func morale(fallen: Enemy, near: Array) -> Array:
 static func on_ally_down(fallen: Enemy) -> void:
 	if not fallen.is_inside_tree() or fallen.boss_rank != "":
 		return
+	KindJob.note_fall(fallen)
 	var near: Array = []
 	for n in fallen.get_tree().get_nodes_in_group("enemies"):
 		if n is Enemy and n.boss_rank == "" and n.global_position.distance_to(fallen.global_position) <= MORALE_RANGE * 1.5:
@@ -482,6 +483,7 @@ static var _packs := {}
 static func clear_packs() -> void:
 	_packs.clear()
 	_jobs.clear()
+	KindJob.clear()
 
 
 ## Role counts of a pack: members is [{id, roles: [..]}]; "n" is how many there are.
@@ -678,7 +680,10 @@ const WAY_REACH := 7.5
 ## target id -> {next, who: {enemy id -> {angle, until}}, herd, fence}
 static var _jobs := {}
 ## How often each job was taken (tools/parry_audit.gd).
-static var job_count := {"block": 0, "herd": 0, "fence": 0}
+## `kind`: how often each job of a kind's own was begun (step 580); cut: ended by its enemy's turn; spoiled: caught out.
+static var job_count := {"block": 0, "herd": 0, "fence": 0, "kind": {}, "cut": 0, "spoiled": 0, "helped": 0, "push": 0, "hurt": 0, "stopped": 0}
+## Tests and tools: the jobs of a kind's own alone.
+static var kind_jobs_on := true
 ## Tools: false turns every job off, to measure a crowd without them.
 static var jobs_on := true
 
@@ -744,6 +749,9 @@ static func obstacles(pc: PlayerController) -> Array:
 		var d := _flat(c[0] - at)
 		if d > c[1] + pc.telegraph_margin() and d < WAY_REACH + c[1]:
 			out.append(arc_of(at, c[0], c[1]))
+	for j in laid(pc):
+		if _flat(j.global_position - at) > j.radius:
+			out.append(arc_of(at, j.global_position, j.radius))
 	return out
 
 
@@ -807,16 +815,39 @@ static func tick_jobs(me: Enemy, now: float) -> void:
 		st.who = {}
 		for f in ZoneFence.on(pc):
 			f.drop()
+		_end_kind_jobs(crowd)
 		return
 	var play: Dictionary = _packs.get(id, {})
 	if crowd.size() < Tuning.JOB_CROWD or not play.is_empty() and str(play.play) != "" and now < float(play.until):
 		st.who = {}
+		_end_kind_jobs(crowd)
 		return
 	_give_blocks(st, crowd, pc, now)
+	if now >= float(st.get("kind", 0.0)) and kind_jobs_on and KindJob.give(crowd, st, pc, now, me.rng):
+		st["kind"] = now + me.rng.randf_range(Tuning.KIND_JOB_GAP[0], Tuning.KIND_JOB_GAP[1])
 	if now >= st.herd:
 		st.herd = now + (me.rng.randf_range(Tuning.HERD_CD[0], Tuning.HERD_CD[1]) if _give_herd(crowd, st, pc, me.rng) else 0.5)
 	if now >= st.fence:
 		st.fence = now + (me.rng.randf_range(Tuning.FENCE_CD[0], Tuning.FENCE_CD[1]) if _give_fence(crowd, st, pc) else 1.0)
+
+
+static func _end_kind_jobs(crowd: Array) -> void:
+	for e in crowd:
+		e.end_job()
+
+
+## No blow lands on `target` within `secs` (a job leans on it only then).
+static func quiet(target: Object, secs: float) -> bool:
+	for b in _booked.get(target.get_instance_id(), []):
+		for h in b.hits:
+			if h[1] > _clock - 0.15 and h[0] < _clock + secs:
+				return false
+	return true
+
+
+## Slow or painful ground a job left near `pc` (step 580), oldest first.
+static func laid(pc: PlayerController) -> Array:
+	return JobGround.all(pc.get_tree()).filter(func(j): return j.in_the_way() and _flat(j.global_position - pc.global_position) < WAY_REACH)
 
 
 ## Everyone awake who fights `pc`, squads and bosses included.
@@ -869,7 +900,8 @@ static func _blocked(st: Dictionary, pc: PlayerController) -> Array:
 
 ## The way out, on every look: blockers go first (the last one given), then the oldest fence.
 static func _mind_way_out(st: Dictionary, pc: PlayerController) -> void:
-	if st.who.is_empty() and ZoneFence.on(pc).is_empty():
+	var ground := laid(pc)
+	if st.who.is_empty() and ground.is_empty() and ZoneFence.on(pc).is_empty():
 		return
 	for id in st.who.keys():
 		var e = instance_from_id(id) if is_instance_id_valid(id) else null
@@ -878,6 +910,9 @@ static func _mind_way_out(st: Dictionary, pc: PlayerController) -> void:
 	while not leaves_way_out(obstacles(pc) + _blocked(st, pc)):
 		if not st.who.is_empty():
 			st.who.erase(st.who.keys().back())
+			continue
+		if not ground.is_empty():
+			ground.pop_front().drop()
 			continue
 		var up := ZoneFence.on(pc)
 		if up.is_empty():

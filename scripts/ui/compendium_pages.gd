@@ -1007,6 +1007,9 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 		body += B.h("The tell, and the answer")
 		body += B.p("Tell: %s" % String(info.get("tell", "")))
 		body += B.p("Answer: %s" % String(info.get("answer", "")))
+		if T.WAITING_TEXT.has(kind):   # step 580
+			body += B.h("While it waits for its turn") + B.p(String(T.WAITING_TEXT[kind]))
+			body += B.note("Spoil it and the enemy is caught out: it sprawls, Exposed, for %s." % B.secs(Tuning.JOB_OPEN))
 		if boss and T.BOSS_TEXT.has(kind):
 			body += B.h("Phases") + B.p(String(T.BOSS_TEXT[kind].phases))
 	if p.studied.has(kind):   # step 227 (R3-09): a lab terminal taught you this kind

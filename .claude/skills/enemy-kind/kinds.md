@@ -88,6 +88,13 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
 - An attack nobody waits for (a herding shot) calls `GroupTactics.book` itself: `_fit` claims the next turn when it is refused.
 - Check: `parry_audit.gd` with and without `jobs=0` (its last line counts the jobs), and `render.sh fence_shot <region> out.png`.
 
+## A job of its own (step 580, GDD 17 H, KindJob)
+- Every kind that waits has a row in `KindJob.JOBS` (`test_step580` checks it); commanders, their helpers and bosses have none. An evolved kind keeps its parent's job with one change in its row.
+- A new job is one inner class with `ready_to`, `start`, `step` (false when done), `stop`; `struck` defaults to `caught_out`. `beat` = finish this short pose first; `locked` = red is showing or it is out of its place: its turn waits.
+- Pushes go through `book_push`, blows through `book_blow` + `show_blow` + `blow` (light, red, guardable). Nothing red without a booking.
+- **A callback that outlives the job** (a travel's `then`, a prop's `ripe`) must be a lambda: `KindJob` is `RefCounted`, and a bare method doesn't keep it alive, so the callback silently never comes (the mouthful's friend stayed untouchable).
+- Check: `parry_audit.gd` with and without `kindjobs=0`; `stir=1 spoil=1` gives jobs something to work on (hurt, fallen, stunned friends, loose shards) and spoils some.
+
 ## Attack timing: a new special books its contact (step 562, GDD 17 H)
 Two enemies' contacts on one player are `Tuning.CONTACT_GAP[mode]` apart or land as one, and at most `SPECIAL_TOKENS` red shapes lie on
 them at once. A special that doesn't book breaks both for the whole crowd. In its function, after the geometry and **before any side
