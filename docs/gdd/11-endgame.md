@@ -109,7 +109,7 @@ Overload (the Zenith Sovereign on Nightmare).
 - **The key** is one number, the highest tier you may open (`PlayerProgress.fault_key`, tier 1 to start). It is never
   spent: you may open any tier up to it, and leaving, quitting or being late costs only the run. An Overload N clear
   raises it to N if that is higher; a Distorted clear on Nightmare to a third of its distortion value.
-- **The run**: six rooms and the Warden's hall, a clock of 11 minutes that starts at the first steps. Each room comes from
+- **The run**: six rooms and the Warden's hall, a clock of 12 minutes (11 before step 570's extra enemy) that starts at the first steps. Each room comes from
   one dungeon you have cleared (the Spire, the Hollow, the Crucible, the Dawn and Starfall Sanctums): its fights, its
   affinities, two of its hazards by the side walls and one in the passage before it. The whole place wears one of those
   dungeons' stone.
@@ -126,7 +126,7 @@ Overload (the Zenith Sovereign on Nightmare).
   `tools/fault_check.gd`; view: `screenshot_fault`.
 - **Not built:** online boards, Prismatic forms, the Moonwell Sanctum's and the Orrery
   Citadel's rooms, co-op runs. Step 407 measured how high builds get on these numbers
-  (GDD 09); whether 11 minutes, six rooms and the fall costs feel right is for a playtest.
+  (GDD 09); whether 12 minutes, six rooms and the fall costs feel right is for a playtest.
 
 **Wardens** (steps 425-426 and 432, `FaultWardens`): the Spire Leviathan, Gloam Matriarch, Specimen Zero, Solarch and Astrarch, each in a hall of its own size. The seed
 draws one among the dungeons you have cleared, never the last one again; the panel names it from the start. Each brings its own core, unique relics

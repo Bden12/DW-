@@ -121,6 +121,8 @@ func test_tongue_outside_a_puddle_does_not_conduct() -> void:
 
 func test_croak_arcs_between_puddles() -> void:
 	var pc := _player(FAR + Vector3(0, 0, -5))   # on the line from the toad to the puddle
+	pc.progress.level = 40   # the toad's level: a Lv 1 player dies of its croak since step 570's harder regulars, and the dead take no Shock
+	pc.recompute_stats(true)
 	var h := FloorHazard.shock_puddle(FAR + Vector3(0, 0, -10), 1.8, 9.0)
 	_root().add_child(h)
 	h.global_position = FAR + Vector3(0, 0, -10)

@@ -446,3 +446,19 @@ few ms either way is noise. The goal is nothing over 33 ms.
 - **Not hers, found on the way:** the "parry now" ring (step 563) made its paint anew each time and froze the frame you parry on for 62 ms with an
   empty cache, in every fight. `AttackTelegraph` keeps the paint now.
 - **Left:** three Brood Frogs climbing out at once can still take 36 ms in one run of four.
+
+## Step 570: one more enemy in every pack (2026-12-29)
+`tools/benchmark.gd` on the owner's PC (Vulkan, 1600x900, High, 600 frames), with and without the extra (`extra=0`). Other work shared the GPU, so read the counts; frame times are rough.
+
+| Scenario | Draw calls, without → with | Triangles, without → with | Budget |
+|---|---|---|---|
+| meadow | 1,394 → 1,796 | 1.42M → 1.72M | 2,000 / 1.2M |
+| crowd | 3,167 → 3,664 | 2.34M → 2.65M | 3,500 / 1.6M |
+| flock (run by itself) | 2,383 → 2,367 | 1.83M → 1.90M | 3,500 / 1.6M |
+| herd (step 568's stampede) | 1,252 → 1,357 | 1.39M → 1.44M | none set |
+
+- **Over:** `crowd` by 5% in draw calls. Triangles were over before this step (step 485 measured 2.62M). Medium quality is well under in draw calls.
+- `flock` run after `crowd` in one list keeps crowd's 16 enemies (4,023 → 4,695): run it by itself.
+- **Cheapest saving, tried and not kept:** the sun's shadows are three quarters of it (`off=shadows`: 809). Each body part casts once per paint slot, 3-6 times, in every shadow step, though a shadow has no paint. One merged shadow
+  shape per part gave the same picture for **1,870-2,050 draw calls instead of about 3,400**. But the merged shape has no coarser copies for far shadows, so triangles rose 40%, and building it in the game takes up to 46 ms a part the
+  first time a kind appears. Bake it with the models, coarser copies included, and it is worth doing.

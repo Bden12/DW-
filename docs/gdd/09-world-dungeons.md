@@ -254,7 +254,7 @@ Poison, each named) and a dead tree behind that lights one bough a crack.
   always move (13 cracks against 8). Limit 3:00; a husk's blow is 9.5% (Hard 10%), a leap 1.3 times that, and a fallen husk gives back 12%.
 
 **The Cold Core** (Aetherworks, `OrdealColdCore`; tests movement). A half-sunk reactor ring in the Cargo Dock, west of the arrival pad. Inside: a pit, a ring of 12 plates (radius 11 m) round a dead core, all of it in one view.
-- **Rule:** run the ring in order and come back to the breaker you began at; four breakers wake the core before the clock (0:59; Hard 0:58; the pit wall's lamps go out with it). Each breaker sinks the ring and raises the next.
+- **Rule:** run the ring in order and come back to the breaker you began at; four breakers wake the core before the clock (0:59; Hard 1:01, whose laps take 5 s longer; the pit wall's lamps go out with it). Each breaker sinks the ring and raises the next.
 - **Laps:** 1, two low fences turn against you (jump them; raised plates stand clear); 2, the other way round, a tall fence follows you over grates that give way; 3, both, with a launch pad over the north; then two hops in to the core over a close, fast
   fence. The chasing fence gathers behind you again after a touch. Hard: a third low fence, all of them faster, grates 0.6 s in place of 0.8.
 - **Price of a slip:** a fence costs 5 s and 25% HP (Hard 28%); a fall 6% HP and the way back from the last solid plate.
@@ -268,10 +268,69 @@ Poison, each named) and a dead tree behind that lights one bough a crack.
 | Bot wins (tries) | Learner, Normal | Learner, Hard | Practised, Normal | Practised, Hard |
 |---|---|---|---|---|
 | Lantern Rite | 8 of 30 | 0 of 16 (at a harder blow, 12%) | 9 of 16 | 3 of 16 |
-| Cold Core | 8 of 30 | 2 of 20 at 0:57, 6 of 30 at 0:59 | 14 of 16 (at 0:58) | 3 of 24 at 0:59-1:00 |
+| Cold Core | 8 of 30 | 7 of 24 (at 1:01) | 14 of 16 (at 0:58) | 21 of 24 at 1:01 (0 of 24 at 0:58) |
 | Star Stair | 10 of 30 | 0 of 16 | 16 of 16 | 14 of 16 |
 
+- **Cold Core on Hard is a cliff** (step 570): a clean run takes 55-56 s and a slip costs 5, so the clock decides how many slips you may make. 1:01 forgives one; Normal forgives nearly two.
+- **The Star Stair can be won with every weapon family** (step 570; practised, Normal, 5 tries each): 5 of 5 with 21 of the 23, 4 of 5 with the Greatblade and the Breakers.
+
 A win takes 58-98 s, about 50 s and 75-115 s. The practised bot on the Core makes the same one slip nearly every try, and on Hard the clock forgives none, so a person's odds there may be better. A bot doesn't learn, tire or panic: play decides.
+
+### One more enemy (step 570, revision 1 Z)
+Since attacks are spaced (step 562) a crowd lands about half as many blows, so every place that throws a group at you throws one more. One table,
+`Tuning.EXTRA_BODIES`, has a number per place; turn that number down (0 = as before) if the place feels too crowded:
+
+| Place | Key | Covers |
+|---|---|---|
+| Field packs | `field_pack` | every roaming pack of two or more |
+| Field ambushes and events | `field_event` | ambushes and field events with a wave |
+| Dungeon waves | `dungeon` | ambush rooms, second floors, hidden Elite rooms, room events, treasure traps, the Lantern Deep |
+| Gate sieges | `siege` | each wave, on its largest regular walking group |
+| Aether Faults | `fault` | each wave of a room |
+| The Long Wager | `wager` | each wave |
+
+- **It is one a wave**, on top of the wave's budget: a two-wave ambush gets two. It is marked on its own entry (`"extra"`), so a wave can't get a second one.
+- **Who it is:** another of the room's own regular kind (`Encounter.add_extra`): never a commander, Elite, mimic or underling, never a new Rootstalker, Cablestalker or Voidstalker.
+- **Who gets none:** bosses and mini-bosses, a siege's heart, Ordeals (their crowds are set by hand), lone patrols, single-Elite events, and the Proving Range (graded on fixed times).
+- **Timed rooms** get 6 s for each extra (`EXTRA_BODY_SECS`): the Trial of the Tide 62 → 74 s. The Fault's clock goes 11 → 12 minutes (`Tuning.fault_time()`).
+
+**Pressure** (`tools/parry_audit.gd secs=40 seeds=2`, standing still, average of the four fields; raw damage a second as % of max HP, regular damage still ×0.72):
+
+| Mode | Before attacks were spaced (step 562's BEFORE) | Spaced | Spaced, one more enemy | Longest wait, without → with |
+|---|---|---|---|---|
+| Normal | 5.9 | 4.3 | 4.6 | 8.0 → 12.0 s |
+| Hard | 13.3 | 7.2 | 7.5 | 10.0 → 10.8 s |
+| Very Hard | 20.3 | 10.4 | 10.7 | 16.8 → 20.3 s |
+| Nightmare | 27.4 | 13.9 | 14.2 | 14.0 → 16.7 s |
+
+Parrying stays fair: at most 0.2% of blows fall in the gap a parry can't answer, and never more than two are over you. The long waits (the 17.7 s seen on Nightmare after step 580)
+are the last enemies of a big pack sharing about one blow a second; they have jobs meanwhile (GDD 17), so they were left alone.
+
+**The tuning diff** (all of it):
+
+| Number | Before | After | Why |
+|---|---|---|---|
+| `REGULAR_DMG` | 0.72 | **0.82** | a skilled player took clearly less than before step 562. +14% brings Normal to about nine tenths of what it was; on Hard and up about 60%, since the rest was stacked blows nobody could parry |
+| Cold Core on Hard | 0:58 | **1:01** | see Ordeals |
+
+No tell and no gap between attacks was touched. `REGULAR_DMG` is the number to raise if crowds still feel soft.
+
+**What it pays** (for step 573's prices; no price or drop rate changed):
+
+| Run | Runs each | Kills | Shards | Gold | XP |
+|---|---|---|---|---|---|
+| Spire, Normal | 3 | 90 → 108 (+20%) | 9,220 → 10,020 (+9%) | 5,821 → 6,679 (+15%) | 24,055 → 26,162 (+9%) |
+| Gloamfen field, Normal | 2 | 84 → 94 | 13,350 → 11,160 | 8,750 → 7,310 | 34,200 → 28,350 |
+| Gloamfen field, Hard | 2 | 109 → 129 | 38,600 → 50,600 | 26,100 → 34,600 | 98,700 → 129,400 |
+| Gloamfen field, Very Hard | 2 | 121 → 128 | 67,600 → 70,200 | 47,100 → 48,100 | 176,900 → 178,700 |
+| Gloamfen field, Nightmare | 1 / 2 | 153 → 141 | 117,200 → 123,400 | 87,400 → 92,400 | - (Lv 99) |
+
+About **a tenth more shards, gold and XP a run** is the figure to plan with. The extra is a plain regular (an Elite pays 8 of them), so a fifth more kills is a tenth more pay; in the field runs, which
+Elites and bounties roll moves the total more than the extra enemy does.
+
+**Sieges on Hard and up, hearts included:** GDD 19 "Siege measurements". **Speed:** `docs/perf/README.md` "Step 570".
+
+**Rough:** the bot's own skilled share in fields swings two to one between runs, so the damage change rests on the audit, not on those runs. One Nightmare field run without the extra died 57 times and timed out.
 
 ## Dungeon design (the homage core)
 A dungeon is a **chain of paths and rooms**:
@@ -360,7 +419,7 @@ Three hits bring one down, from anything: melee (normal or charged), a round, a 
 |---|---|---|
 | **Treasure nook** | off the entrance path, west (Y → n) | a hidden chest (3 rolls, triple Epic weight). It's the first secret on purpose: it teaches you that walls can hide things |
 | **Trial of Sparks** | off the long key path, east (X → g, 20×30 m) | a hazard challenge: four rows of shock panels, each row a beat behind the last. The prize chest (hidden-chest table) waits at the far end |
-| **Trial of the Tide** | off the corridor west of Ambush C (V → T, 25×15 m) | a combat challenge: the room seals and a countdown starts. Clear both waves in **50 s** for a rich chest, or finish late for a plain one. A knock-out resets it, so you can retry |
+| **Trial of the Tide** | off the corridor west of Ambush C (V → T, 25×15 m) | a combat challenge: the room seals and a countdown starts. Clear both waves in **74 s** (62, and 6 for each wave's extra enemy) for a rich chest, or finish late for a plain one. A knock-out resets it, so you can retry |
 | **Elite room** (Hard and up) | the chest room's west wall (W → H) | 2 waves with 4 forced Elites and 2 rich chests (as before) |
 
 The text map marks each passage (`Y`, `X`, `V`, `W`) and its room. `DrownedSpire.SECRETS` pairs them, and `_seal_secrets()` builds the wall, the roof and the map hiding for every pair. A new dungeon gets secrets by adding letters to its map.

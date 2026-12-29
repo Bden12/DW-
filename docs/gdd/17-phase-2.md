@@ -888,7 +888,7 @@ Running the ring:
 What it means:
 - Holding your ground, no two enemies' contacts fall in the gap a fresh parry can't answer, in any region or mode, and never more than two red
   shapes lie on you. Running, 24 of 642 pairs still do: you moved while a shot or a run was on its way, so it met you early or late.
-- A crowd lands fewer blows: contacts a second fall by 37% on Normal to 56% on Nightmare, raw damage by 25% to 48%. Nothing was retuned; step 570 does that.
+- A crowd lands fewer blows: contacts a second fall by 37% on Normal to 56% on Nightmare, raw damage by 25% to 48%. Step 570 answered with one more enemy a wave and regular damage ×0.72 → ×0.82 (GDD 09 "One more enemy").
 - **Rough:** in the biggest crowds one enemy can still wait long (20.8 s at worst, a Gristlehop on Very Hard). About one contact a second
   is shared by everyone there. The longest wait goes first (`EnemyProfiles._goes_before`), and one that has waited `TOKEN_STARVE` s and doesn't
   fit makes the others stop booking (`GroupTactics.wait_for`). Those who wait have jobs since step 566 (below).
