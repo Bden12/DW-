@@ -60,7 +60,7 @@ const RIM := 4
 const WALL_H := 6.0
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 ## Which affinities its enemies roll, by weight (GDD 17 B; a region leans to its theme).
 var affinity_weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere
 var layout: TileLayout

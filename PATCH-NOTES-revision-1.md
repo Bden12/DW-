@@ -1,4 +1,4 @@
-# EvoShard: Revision 1 Patch Notes (build 0.595)
+# EvoShard: Revision 1 Patch Notes (build 0.602)
 
 Playtesters said enemy attacks landed all at once, fields had long empty stretches, status combos didn't pay off, and skill
 trees took no work to fill. This update answers all four.
@@ -58,7 +58,7 @@ health and disks you came with. Expect to lose a few tries before your first win
   - **Hits a group:** Slag (Burn + Weaken), Blister (Poison + Exposed) and Lightning Rod (Shock + Exposed).
   - **Control:** Deep Freeze (Chill + Weaken), Black Ice (Chill + Poison), Neurotoxin (Shock + Poison) and Short Out (Shock + Weaken). Bosses shrug off the control.
   - **Wither** (Poison + Weaken) fills the target's Poison to full stacks. **Exsanguinate** (Bleed + Weaken) heals you for 20% of its damage, up to 5% of your health.
-  - Cauterize, Septic and Rupture have looks and sounds of their own. The others borrow from the first six for now, in their own colors.
+  - Nine have looks and sounds of their own. Brittle, Neurotoxin, Short Out, Lightning Rod, Wither and Blister borrow from the first six for now, in their own colors.
 - **A small gem marks enemies you can set off**, up to three at a time.
 - **Weapons, spells and Element chips** say which status they apply, and open that status's Compendium page to show what it reacts with.
 

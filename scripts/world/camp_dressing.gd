@@ -22,7 +22,7 @@ const WARM := [Color(0.8, 0.58, 0.26), Color(0.84, 0.8, 0.68), Color(0.3, 0.52, 
 const COOL := [Color(0.24, 0.42, 0.62), Color(0.78, 0.83, 0.86), Color(0.42, 0.4, 0.64), Color(0.25, 0.54, 0.6)]
 
 var root: Node3D
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var _mm := {}   # key -> {mesh, mat, shadow, xf, col, cd}
 
 

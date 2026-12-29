@@ -518,7 +518,7 @@ func _animate(_delta: float) -> void:
 	if not _built:
 		return
 	var l := look()
-	var tick := Time.get_ticks_msec() * 0.001
+	var tick := Sim.ms() * 0.001
 	match kind:
 		Kind.WELL:
 			_swirl.rotation.y = -tick * (1.6 if l == &"warn" else 0.5)

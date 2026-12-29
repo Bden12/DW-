@@ -657,7 +657,7 @@ func _process(delta: float) -> void:
 	# gathered (its phase, springs and footsteps carry on, nothing pops when it comes back).
 	_lod_t -= delta
 	if _lod_t <= 0.0:
-		_lod_t = 0.2 + 0.1 * float(get_instance_id() % 7) / 7.0   # staggered between models
+		_lod_t = 0.2 + 0.1 * float(randi() % 7) / 7.0   # staggered between models
 		_off_screen = _check_off_screen()
 	if _off_screen:
 		_lod_acc += delta

@@ -303,7 +303,8 @@ func test_there_is_always_a_way_out() -> void:
 	var bad := 0
 	var fences := 0
 	var blocks := 0
-	for s in 60:
+	var rounds := seeds(15, 60)
+	for s in rounds:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 566 + s
 		var pc := _player()
@@ -332,7 +333,7 @@ func test_there_is_always_a_way_out() -> void:
 					n.free()
 		_free(foes + [pc])
 	eq(bad, 0, "no job ever stands in the last quarter that is free")
-	check(fences > 30 and blocks > 100, "and the jobs were there to judge (%d fences, %d blocks)" % [fences, blocks])
+	check(fences > rounds / 2 and blocks > rounds * 5 / 3, "and the jobs were there to judge (%d fences, %d blocks)" % [fences, blocks])
 
 
 func test_none_in_boss_fights_sieges_or_plays() -> void:

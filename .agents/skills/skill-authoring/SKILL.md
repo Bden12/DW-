@@ -12,6 +12,7 @@ description: Write, edit or split an EvoShard skill so it works in Claude Code, 
 - **ChatGPT:** `python tools/sh/sync_skills.py --chatgpt <folder>` writes one zip per skill plus
   `evoshard-project.zip` (built from `AGENTS.md`). Upload under Plugins > Skills > Add > Upload from your
   computer. Re-upload only the skills that changed.
+- **Agents:** `.claude/agents/*.md` (Claude Code only) stay thin: role, limits and tools. What they know goes in a skill, so other tools can use it (`studio-review`).
 - **Shared rules:** `AGENTS.md` (every tool). `CLAUDE.md` is only `@AGENTS.md` plus Claude Code-only lines.
 
 ## What every session pays for, and how to keep it small

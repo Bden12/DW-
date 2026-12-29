@@ -52,15 +52,16 @@ func _keeps_off(f: FieldArea, got: Dictionary, who: String) -> void:
 			var k := l.cell_of(q)
 			return letters.contains(l.at(k.x, k.y)) and f.walkable(k.x, k.y)
 		check([Vector3.ZERO, Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0), Vector3(0, 0, 0.5), Vector3(0, 0, -0.5)].any(func(o): return on.call(p + o)), "%s: stands on open ground at %s" % [who, c])
+	var marks: Array = []   # [cell, how far off, what it is], looked up once: searching the map for every point was most of this test
+	for ch in "paqzeM1234PS":
+		for m in l.find(ch):
+			marks.append([m, Tuning.WAYSIDE_CLEAR_SIEGE if ch in "M1234PS" else Tuning.WAYSIDE_CLEAR_PACK,
+				"the event spot" if ch == "e" else "siege ground" if ch in "M1234PS" else "the pack"])
+	var hazards := f.find_children("*", "Node3D", true, false).filter(func(h): return h is FloorHazard)
 	for p in solid:
-		for ch in "paqz":
-			for m in l.find(ch):
-				check(Wayside.flat(p, l.center_v(m)) >= Tuning.WAYSIDE_CLEAR_PACK - 0.75, "%s: clear of the pack at %s" % [who, m])
-		for m in l.find("e"):
-			check(Wayside.flat(p, l.center_v(m)) >= Tuning.WAYSIDE_CLEAR_PACK - 0.75, "%s: clear of the event spot %s" % [who, m])
-		for ch in "M1234PS":
-			for m in l.find(ch):
-				check(Wayside.flat(p, l.center_v(m)) >= Tuning.WAYSIDE_CLEAR_SIEGE - 0.75, "%s: clear of siege ground at %s" % [who, m])
+		for m in marks:
+			if Wayside.flat(p, l.center_v(m[0])) < m[1] - 0.75:
+				check(false, "%s: clear of %s at %s" % [who, m[2], m[0]])
 		for n in f.npcs:
 			check(Wayside.flat(p, n.position) >= Tuning.WAYSIDE_CLEAR_MARK - 0.75, "%s: clear of %s" % [who, n.display_name])
 		for n in f.chests:
@@ -68,22 +69,22 @@ func _keeps_off(f: FieldArea, got: Dictionary, who: String) -> void:
 		check(Wayside.flat(p, f.arrival_point()) >= Tuning.WAYSIDE_CLEAR_HOME - 0.75, "%s: clear of the portal home" % who)
 		if f.gate_door:
 			check(Wayside.flat(p, f.gate_door.position) >= Tuning.WAYSIDE_CLEAR_MARK - 0.75, "%s: clear of the gate" % who)
-		for h in f.find_children("*", "Node3D", true, false):
-			if h is FloorHazard:
-				var r := Rect2(h.position.x - h.size.x * 0.5, h.position.z - h.size.y * 0.5, h.size.x, h.size.y)
-				check(not r.has_point(Vector2(p.x, p.z)), "%s: out of the hazard at %s" % [who, l.cell_of(p)])
+		for h in hazards:
+			var r := Rect2(h.position.x - h.size.x * 0.5, h.position.z - h.size.y * 0.5, h.size.x, h.size.y)
+			check(not r.has_point(Vector2(p.x, p.z)), "%s: out of the hazard at %s" % [who, l.cell_of(p)])
 		if f.has_method("route") and "courses" in f:
 			for c in f.courses.values():
 				var o: Vector3 = c.position
 				check(not (c.pool as Rect2).grow(3.0).has_point(Vector2(p.x - o.x, p.z - o.z)), "%s: off the jump courses" % who)
 
 
-func test_placement_on_50_seeds() -> void:
+func test_placement_on_many_seeds() -> void:
+	var n := seeds(5, 50)
 	for key in KEYS:
 		var f := _field(key, 3, [""])
 		var s := Wayside.Survey.of(f)
 		var found: Array = []   # per seed
-		for seed_value in 50:
+		for seed_value in n:
 			var plan := Wayside.plan(s, seed_value + 100)
 			found.append(plan.size())
 			check(plan.size() >= Tuning.WAYSIDE_MIN and plan.size() <= Tuning.WAYSIDE_MAX,
@@ -91,7 +92,7 @@ func test_placement_on_50_seeds() -> void:
 			for i in plan.size():
 				if i > 0:
 					check(plan[i].kind != plan[i - 1].kind, "%s seed %d: never the same kind twice in a row" % [key, seed_value])
-				if seed_value % 10 == 0:
+				if seed_value % (n / 5) == 0:   # five trips point by point
 					_keeps_off(f, plan[i], "%s seed %d %s" % [key, seed_value, plan[i].kind])
 		check(found.min() >= Tuning.WAYSIDE_MIN, "%s: always at least three" % key)
 		var again := Wayside.plan(s, 105)

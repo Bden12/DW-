@@ -27,7 +27,7 @@ const CAMP_RECT := FrontierCamp.RECT
 const RESPAWN_DELAY := 2.5
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var loot := LootRoller.new()
 var progress := PlayerProgress.new()
 var player: PlayerController
@@ -88,7 +88,7 @@ func _ready() -> void:
 	# Nearly everything in the world is animated every rendered frame or not at all, so physics interpolation is off
 	# unless a node asks for it: what a physics tick moves (Combatant, Projectile, Pickup, JumpPlatform) does.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	rng.randomize()
+	Sim.reseed(rng)
 	add_to_group("surface_provider")
 	EventStage.remember = true   # events you met lately come up last (step 514)
 	SfxSynth.prewarm()   # load every sound now, not on the first hit (no cost after the title screen: they're cached)
@@ -2614,10 +2614,13 @@ func _on_fault_closed(tiers: int) -> void:
 	autosave()
 	_stinger(&"cleared")
 	hud.banner("Fault closed\n%s" % ("Out of time" if tiers == 0 else "Your key: tier %d" % FaultRun.key_of(progress)))
+	# Written now: the Fault may be left, and gone, before it is said (step 596).
+	var line := _fault_line() + (" New best!" if best else (" Your best this week: the Fault gate has its code to share." if f.fault.week_best else ""))
+	var here := f.get_instance_id()
 	get_tree().create_timer(5.0, false).timeout.connect(func():
 		hud.banner("")
-		if in_fault():
-			hud.message(_fault_line() + (" New best!" if best else (" Your best this week: the Fault gate has its code to share." if f.fault.week_best else "")), 10.0, true))
+		if in_fault() and dungeon.get_instance_id() == here:
+			hud.message(line, 10.0, true))
 
 
 ## The level a Fault's enemies stand at.

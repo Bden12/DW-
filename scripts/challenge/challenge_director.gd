@@ -14,7 +14,7 @@ var run: ChallengeRun
 var arena: Node3D
 var panel: ChallengeHud
 var result: ChallengeResult
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 ## What the panel shows of the last split: {"name", "time", "delta" (NAN without a best), "gold", "t"}.
 var flash := {}
 var _best := {}
@@ -30,7 +30,7 @@ func setup(p_run: ChallengeRun, p_arena: Node3D) -> void:
 	run = p_run
 	arena = p_arena
 	process_mode = Node.PROCESS_MODE_ALWAYS   # the clock runs through menus; whatever belongs to the world asks for itself
-	rng.randomize()
+	Sim.reseed(rng)
 	_best = ChallengeRecords.best(run.key())
 	panel = ChallengeHud.new()
 	panel.setup(self)

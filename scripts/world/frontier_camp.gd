@@ -245,7 +245,7 @@ func apply_progress(p: PlayerProgress) -> void:
 	_wake_devices(p)
 	if p != null and not jobs.asleep():
 		var rng := RandomNumberGenerator.new()
-		rng.randomize()
+		Sim.reseed(rng)
 		Jobs.fill(p, rng)
 	jobs.refresh(p)
 	if portal:   # step 550: a region just opened glows in it until your first trip

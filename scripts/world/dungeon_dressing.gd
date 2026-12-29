@@ -19,7 +19,7 @@ extends Node3D
 var _batches := {}
 var layout: TileLayout
 var theme: Dictionary
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var avoid: Array[Vector3] = []
 ## How many of each piece were placed (tests, and a quick sense of density).
 var counts := {}

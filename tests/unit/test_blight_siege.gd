@@ -6,6 +6,7 @@ extends TestCase
 
 func _field(mode: Enums.Mode = Enums.Mode.NORMAL) -> GloamfenField:
 	var f := GloamfenField.new()
+	f.forced_waysides = [""]   # not what these tests are about, and a third of the time a field takes to build
 	f.mode = mode
 	f.rng.seed = 7
 	f.build()

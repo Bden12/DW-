@@ -24,10 +24,25 @@ Start there for "too easy / too hard" after region 1, and judge a change on all 
 **Is a pack too light or too heavy?** (step 396, GDD 08 Threat points) `Encounter.recipe_points(id)`, or play them all with `tools/threat_table.gd -- packs seeds=4`
 (about 10 min; background): cost should sit near 0.9% × points². Without `packs` it measures the kinds themselves (`-- secs=45 seeds=5`, 6 min; `variant=1..3`).
 
-## 2. Runs (minutes; background; one watcher)
+## 2. Runs: the bot that plays (step 598; background; one watcher)
 ```
 . tools/sh/env.sh
-for i in 1 2 3; do $GODOT --headless --path . --script res://tools/balance_run.gd -- --spire > /tmp/run$i.log 2>&1 & done; wait
+python tools/balance_batch.py run name=before seeds=6 jobs=3 hands=skilled        # new|average|skilled; args="--spire --normal-only --stage hard" for other runs
+python tools/balance_batch.py run name=after seeds=6 jobs=3 hands=skilled         # after the change, under a new name
+python tools/balance_batch.py compare a=before b=after                             # paired by seed: UP, DOWN or noise
+```
+- It walks with the stick at the player's speed, pays MP, and steps out, parries and guards with real buttons, late and with mistakes (`tools/human_hand.gd`, `SKILLS`). Damage and falls are real: no odds and no `BOSS_CARE`.
+  Warning lengths, mark sizes, attack spacing and the parry window all count here; to the old bot they are invisible. Its skill numbers are assumptions until they are fitted to real play: trust **differences** more than levels.
+- `hits[area].why` in a run's line says why each hit got through ("mark: no time", "blow: parry mistimed"). "no warning" or "mark: none on it" growing = the hand can't see something new: teach it (`_see_*`), don't tune. `HANDLOG=1` prints every hit.
+- `--seed N` repeats a run blow for blow from a committed save (`tests/fixtures/balance_spire_entry.json`). Two runs of a seed whose `track` differs: something in the fights took its dice or clock from elsewhere (use `Sim.dice()`, `Sim.reseed`, `Sim.ms()`);
+  `TRACK=1` prints a mark each second, so `diff` finds the moment.
+- Its numbers don't compare with the old bot's, below and in GDD 09 before step 598.
+
+## 2b. Runs with the old bot (compare with GDD 09's older tables only)
+It runs at 11 m/s, never defends, casts for free, and takes the skilled player's odds off afterwards. **Always pass `--fixed-fps 60`**: its speed follows the frame rate.
+```
+. tools/sh/env.sh
+for i in 1 2 3; do $GODOT --headless --fixed-fps 60 --path . --script res://tools/balance_run.gd -- --spire > /tmp/run$i.log 2>&1 & done; wait
 python3 tools/balance_report.py /tmp/run*.log
 ```
 - `--spire` judges **Normal** only (its Hard run has no forge or evolution, so Hard reads far high).
