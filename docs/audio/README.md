@@ -298,19 +298,19 @@ with synthesis for weight, air and magic.
   inward, a blast with blown iron, then sparks skipping quicker and quieter like dropped beads. Flashfire (`flash_blast`) is a wall of flame
   rolling out and embers hissing; steam has its own `steam_burst` (`steam_hiss` stays for the boss vents). `plate_off` is the old
   `react_sunder`, kept for a robot's plate coming off. Recordings: the §1h sources already listed (all CC0); no new ones.
-- **What puzzles share** (`foley.PUZZLES`, step 492; in at the owner's word, not yet judged by ear). Answers are notes of the music's key, D minor:
+- **What puzzles share** (`foley.PUZZLES`, step 492; judged good by the owner, 29 Dec 2026). Answers are notes of the music's key, D minor:
   solved climbs, reset falls through the same notes, a wrong bell rubs a semitone, so the result is clear without looking
   ([Berklee](https://online.berklee.edu/takenote/?p=14985), [Goulet](https://edu.maximegoulet.com/?p=1042): stingers belong in the music's key).
   Bells use a real bell's partials ([Hibberts](https://www.hibberts.co.uk/?p=657)); the hook's throw is whip-like, as in Uncharted 4
   ([A Sound Effect](https://www.asoundeffect.com/?p=31178)). No rust recordings were needed: stick-slip is stick-slip, so slowed bow draws do it.
-- **Gloamfen** (`foley.SWAMP`, step 493; not yet judged by ear). A big frog's voice sits at 200-400 Hz with a second band at 1-2 kHz, pulsed
+- **Gloamfen** (`foley.SWAMP`, step 493; judged good by the owner, 29 Dec 2026). A big frog's voice sits at 200-400 Hz with a second band at 1-2 kHz, pulsed
   ([bullfrog calls](https://pmc.ncbi.nlm.nih.gov/articles/PMC1249523)), so the croak is a pulsed voice through those two bands, not a low buzz. A bubble in thick
   mud rings at one clear pitch when its skin snaps ([arXiv 0807.0094](https://arxiv.org/pdf/0807.0094)): `plop`. The rest is wet cloth, splatter, splitting wood and slowed bow draws.
-- **Machines, wards, rifts, sand, vaults** (`foley.MACHINES`, step 494; not yet judged by ear). Built on `foley.kit`, the shared layers. A warning
+- **Machines, wards, rifts, sand, vaults** (`foley.MACHINES`, step 494; judged good by the owner, 29 Dec 2026). Built on `foley.kit`, the shared layers. A warning
   (`sentry_lock`, `prism_charge`, `laser_charge`) climbs for exactly as long as its danger takes to come. The robot toad is the swamp toad with current in it.
-- **Skyreach and the bells** (`foley.SKY`, step 495; not yet judged by ear). Sun is flare and glass, moon is held notes drawn inward, stars are glass and a
+- **Skyreach and the bells** (`foley.SKY`, step 495; judged good by the owner, 29 Dec 2026). Sun is flare and glass, moon is held notes drawn inward, stars are glass and a
   falling whistle, all on notes of D minor. Every bell is `kit.bronze`: a real bell's partials, the high ones dying first, so it stays bronze at any pitch.
-- **The Deep and the last few** (`foley.DEEP`, step 496; not yet judged by ear). Lamps, iron, water and the two bosses' voices (`kit.growl`).
+- **The Deep and the last few** (`foley.DEEP`, step 496; judged good by the owner, 29 Dec 2026). Lamps, iron, water and the two bosses' voices (`kit.growl`).
 
 Verdicts: combat in two rounds, everything "New is better" after the longblade got its ring back; statuses in two rounds.
 `buff_on` (an enemy's buff) keeps its GDScript recipe: "Old is better" twice.
@@ -611,7 +611,7 @@ or beep (its servo only falls), and the sanctums and the citadel no high chime (
 
 **A region's own sound (step 557).** `RegionDef.sound` maps a zone (`field`, `dungeon`) to an area that both `AmbienceSynth.BEDS` and
 `AreaScore.AREAS` hold; a dungeon's key (`sun`) may name its own (`RegionDef.sound_for`). Every region has its own; the Deep, Faults and the
-Wager still play the Spire's. A second floor plays its region's dungeon sound. `tools/export_ambience.gd -- <dir> [area ...]` writes beds and one-shots as WAVs.
+Wager have their own score (step 592) but still the Spire's ambience. A second floor plays its region's dungeon sound. `tools/export_ambience.gd -- <dir> [area ...]` writes beds and one-shots as WAVs.
 
 **Switching.** `TestArena._update_zone` calls `AmbiencePlayer.set_area(...)` with the zone's area (`camp`, `flats`
 or `spire`, or the region's own); the same area is a no-op. The change cross-fades 2 s (old out, new in)
@@ -654,7 +654,7 @@ per area, both on the title theme's tonic D, so the whole game is one family:
 | Loop | 22.9 s | 28.2 s |
 | Colour | warm round bells, plucked arpeggio an octave above the pad | inharmonic bells (the title's), an octave lower and sparser, a hollow pluck on half the steps |
 
-**Region 2 (step 557, not yet judged by ear).** Still on D, so the stingers fit, but neither moves like region 1:
+**Region 2 (step 557, judged good by the owner, 29 Dec 2026).** Still on D, so the stingers fit, but neither moves like region 1:
 | | Gloamfen (`fen`) | Blightroot Hollow (`hollow`) |
 |---|---|---|
 | Metre, tempo | three beats, 92 BPM: it sways like a boat | five beats, 72 BPM: it limps, over a heartbeat bass |
@@ -662,7 +662,7 @@ per area, both on the title theme's tonic D, so the whole game is one family:
 | Loop | 31.3 s | 33.3 s |
 | Colour | a breathy reed (`_reed`) over hollow-log plucks (`_wood`), both with echoes | glass that sinks in pitch as it rings (`_sag`), low hollow-log plucks, longer echoes |
 
-**Regions 3 and 4 (step 560, not yet judged by ear).** All on D:
+**Regions 3 and 4 (step 560, judged good by the owner, 29 Dec 2026).** All on D:
 | Area | Metre, tempo, loop | Colour |
 |---|---|---|
 | Aetherworks Grounds (`grounds`) | four, pulsed 3 + 3 + 2, 96 BPM, 30 s | square blips like a machine left on (`_blip`), a drifting station chime (`_signal`), chords mostly without a third |
@@ -671,7 +671,17 @@ per area, both on the title theme's tonic D, so the whole game is one family:
 | The sanctums (`sanctum`) | four, 66 BPM, 29.1 s | far voices on an "ah" (`_choir`) over open fifths, long echoes |
 | Orrery Citadel (`citadel`) | six, 104 BPM, 34.6 s | clockwork tines (`_tick`) under dark bells; the one score whose last chord pulls fully home |
 
-`AreaScore`'s header lists the settings an area may add (`bass`, `motif_voice`, `arp_voice`, `echo`, `pad_gain`, `heavy_beats`); without them it
+**The Deep, the Faults and the Wager (step 592, not yet judged by ear).** All on D. They have no `RegionDef`, so `ScorePlayer.PLACES` maps `TestArena.region` to their area:
+| Area | Metre, tempo, loop | Colour |
+|---|---|---|
+| The Lantern Deep (`deep`) | nine slow beats, 58 BPM, 46.6 s | one small lamp (`_lamp`: warm, flickering) and its long echoes, slabs of cave stone struck softly (`_stone`), wide low chords; a low bowed melody for the boss |
+| An Aether Fault (`fault`) | ten quick pulses, 3 + 3 + 2 + 2, 126 BPM, 38.1 s | muted strings (`_mute`) that run one bar and breathe the next, soft swells that settle instead of rising; a fiddle for the Warden |
+| The Long Wager (`wager`) | a swung four, 100 BPM, 28.8 s | a walking bass and a vibraphone (`_vibe`) over finger-plucked strings (`_pizz`); the chords climb D E F G G# A, so the stake goes up; a muted horn for the milestone fight |
+
+**The score never sounds like a tell (step 592).** The Hush warns with a heartbeat, so nothing low in the Deep's score comes in close pairs and its boss has no
+drum roll (tested). The new melodies keep off the moonlight bridge's two-note rising chime, and no new voice rises in pitch or brightens as it holds.
+
+`AreaScore`'s header lists the settings an area may add (`bass`, `walk`, `swing`, `roll`, `motif_voice`, `arp_voice`, `lead_voice`, `echo`, `pad_gain`, `heavy_beats`); without them it
 gets region 1's, which came out sample for sample as before.
 
 **Stems.** Every stem of an area has the same length and loop point and starts in the same frame
@@ -710,7 +720,7 @@ fight logs combat in and out once; a straggler does not thrash; the hold is kept
 short fight. **Not verifiable without ears:** whether it is calm and rhythmic enough, whether the Spire
 reads darker rather than just lower, the levels against the beds and effects, the combat and boss layers'
 weight, the crossfade length. `tools/export_score.gd -- <dir>` writes explore, combat and boss mixes
-(each looped twice) and every stem as WAVs to listen to.
+(each looped twice) and every stem as WAVs to listen to; name areas after the folder to render only those.
 
 ## 4. Adding a sound
 1. Add its length to `SfxSynth.SOUNDS` and a recipe in `render()` built from the layer helpers

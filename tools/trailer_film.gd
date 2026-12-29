@@ -2,10 +2,19 @@ extends SceneTree
 ## Records one of the game's own films clean for the trailer: no words, no bars, no score (its effects stay). tools/sh/trailer_films.sh
 ## runs them all; tools/trailer_cut.py cuts from them.
 ##   -- title <duel|run|below>   -- evo <pyrefang|magmaul|flarelock|ashveil>   -- tool <starhook|sunlens>
+##   -- open duel   (the trailer's own opening, tools/trailer_opening.gd)
 ##   -- finish <cindrel|pyrefang|magmaul|flarelock|ashveil>      (BOSS=<kind> WEAPON=<family> FORM=<form>, as tools/finish_film.gd)
 
 var _time := 0.0
 var _film: EvolutionSequence
+
+
+## The trailer's opening, in the same picture as the game's films. Silent: the cutter lays its sounds.
+class OpeningPlayer:
+	extends EvolutionSequence
+
+	func _make_stage() -> EvolutionStage:
+		return TrailerOpening.new()
 
 
 func _initialize() -> void:
@@ -17,6 +26,8 @@ func _initialize() -> void:
 	var id := StringName(args[1])
 	var env := func(key: String, other: String) -> String: return OS.get_environment(key) if OS.get_environment(key) != "" else other
 	match args[0]:
+		"open":
+			_film = OpeningPlayer.new()
 		"title":
 			_film = TitleFilmPlayer.new(id)
 		"evo":

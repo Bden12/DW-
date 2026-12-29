@@ -17,9 +17,14 @@ extends RefCounted
 ## Step 560, region 3: the Grounds (`grounds`) tick over in 3 + 3 + 2 at 96 BPM under a station chime; the Crucible (`crucible`)
 ## runs in seven at 84. Region 4: the Isles (`isles`) are bowed glass and harp at 76, the sanctums (`sanctum`) far voices over open
 ## fifths at 66, the Orrery Citadel (`citadel`) clockwork in six at 104.
+## Step 592, the places outside the regions: the Lantern Deep (`deep`) breathes in nine slow beats at 58, one small lamp and its echoes;
+## an Aether Fault (`fault`) runs in ten quick pulses (3 + 3 + 2 + 2) at 126; the Long Wager (`wager`) swings in four at 100 over a
+## walking bass whose chords climb a step at a time.
 ##
 ## An area may also set (the defaults are region 1's): `bass` [beat in the chord, semitones over the root, beats long, gain],
-## `pad_gain`, `heavy_beats` (the boss's big toms in a bar), `motif_voice` (bell, reed, sag, signal, glass, choir), `arp_voice` (pluck, wood, blip, tick) and
+## `pad_gain`, `heavy_beats` (the boss's big toms in a bar), `motif_voice` (bell, reed, sag, signal, glass, choir, lamp, swell, vibe),
+## `arp_voice` (pluck, wood, blip, tick, stone, mute, pizz), `lead_voice` (a TONES key), `swing` (how much of a beat the off-beat eighths of
+## the arp, drive and shaker come late), `roll` (hits in the heavy stem's fill, 4), `walk` (a bass line written out per chord as [beat, note, beats long, gain], instead of `bass`) and
 ## `echo` {stem: [delay in beats, feedback, level]}.
 
 const RATE := 16000
@@ -317,8 +322,133 @@ const AREAS := {
 		"pad_gain": 0.078, "heavy_hz": 54.0, "heavy_beats": [0.0, 3.0],
 		"echo": {"motif": [1.5, 0.45, 0.35]},
 	},
+	# Step 592, the places outside the regions. The Deep holds no double thump in any stem: the Hush warns with a heartbeat (`hush_heart`), so its big toms have no roll.
+	&"deep": {
+		"bpm": 58.0, "beats_per_bar": 9, "bars_per_chord": 1, "seed": 20270103,
+		"chords": [
+			[38, 45, 57, 62, 64],   # D with a second, wide open: the size of the dark
+			[34, 50, 57, 62, 65],   # Bbmaj7
+			[33, 48, 57, 60, 64],   # Am
+			[31, 50, 57, 58, 62],   # Gm9
+			[33, 50, 52, 57, 64],   # Asus4
+		],
+		"motif": [
+			[[0.0, 69, 3.0], [3.0, 64, 4.0]],                    # A4 E4
+			[[2.0, 65, 4.0], [6.0, 62, 2.0]],                    # F4 D4
+			[[0.0, 67, 2.0], [2.0, 64, 2.0], [4.0, 60, 4.0]],    # G4 E4 C4
+			[[2.0, 70, 2.0], [4.0, 69, 4.0]],                    # Bb4 A4
+			[[0.0, 64, 3.0], [5.0, 69, 3.0]],                    # E4 A4
+		],
+		"lead": [
+			[[0.0, 57, 4.0], [4.0, 62, 5.0]],
+			[[0.0, 65, 4.0], [4.0, 62, 5.0]],
+			[[0.0, 64, 3.0], [3.0, 60, 6.0]],
+			[[0.0, 58, 4.0], [4.0, 62, 5.0]],
+			[[0.0, 64, 5.0], [5.0, 57, 4.0]],
+		],
+		"bell": "dark", "motif_voice": "lamp", "arp_voice": "stone", "lead_voice": "bowed", "arp_shift": 0, "arp_hollow": true,
+		"arp": [1, 0, 0, 0, 2, 0, 3, 0, 0, 0, 2, 0, 4, 0, 0, 0, 3, 0],   # long, short: a slow lilt
+		"arp_gain": [1.0, 0.0, 0.0, 0.0, 0.6, 0.0, 0.85, 0.0, 0.0, 0.0, 0.55, 0.0, 0.85, 0.0, 0.0, 0.0, 0.5, 0.0],
+		"bass": [[0.0, 0.0, 4.5, 0.28], [6.0, 7.0, 2.6, 0.12]],
+		"kick": [0.0, 3.0, 6.0], "kick_hz": 58.0, "toms": [[2.0, 84.0], [5.0, 74.0], [8.0, 94.0]], "shaker": 0.018,
+		"drive": [1.0, 0.0, 0.6, 0.0, 0.8, 0.5], "drive_octave": [2, 5],
+		"pad_gain": 0.075, "heavy_hz": 46.0, "heavy_beats": [0.0, 3.0, 6.0], "roll": 0,
+		"echo": {"motif": [2.0, 0.55, 0.5], "arp": [1.5, 0.45, 0.4]},
+	},
+	&"fault": {
+		"bpm": 126.0, "beats_per_bar": 5, "bars_per_chord": 2, "seed": 20270104,
+		"chords": [
+			[38, 53, 57, 62, 64],   # Dm9
+			[34, 53, 58, 62, 65],   # Bb
+			[41, 53, 57, 60, 67],   # Fadd9
+			[36, 52, 55, 62, 67],   # Cadd9
+			[38, 53, 57, 60, 65],   # Dm7
+			[31, 53, 58, 62, 69],   # Gm9
+			[34, 53, 57, 62, 65],   # Bbmaj7
+			[36, 52, 55, 60, 67],   # C: the step up to D, so every lap leans into the next
+		],
+		"motif": [
+			[[0.0, 69, 3.0], [3.0, 72, 2.0], [5.0, 74, 4.0]],
+			[[5.0, 77, 3.0], [8.0, 74, 2.0]],
+			[[0.0, 72, 3.0], [3.0, 69, 2.0], [5.0, 67, 4.0]],
+			[[5.0, 76, 3.0], [8.0, 74, 2.0]],
+			[[0.0, 77, 3.0], [3.0, 76, 2.0], [5.0, 72, 4.0]],
+			[[5.0, 74, 3.0], [8.0, 70, 2.0]],
+			[[0.0, 77, 3.0], [3.0, 74, 2.0], [5.0, 69, 4.0]],
+			[[5.0, 76, 3.0], [8.0, 72, 2.0]],
+		],
+		"lead": [
+			[[0.0, 74, 3.0], [3.0, 77, 2.0], [5.0, 81, 5.0]],
+			[[0.0, 82, 3.0], [3.0, 81, 2.0], [5.0, 77, 5.0]],
+			[[0.0, 79, 3.0], [3.0, 77, 2.0], [5.0, 72, 5.0]],
+			[[0.0, 76, 3.0], [3.0, 79, 2.0], [5.0, 74, 5.0]],
+			[[0.0, 81, 3.0], [3.0, 84, 2.0], [5.0, 81, 5.0]],
+			[[0.0, 82, 3.0], [3.0, 79, 2.0], [5.0, 74, 5.0]],
+			[[0.0, 77, 3.0], [3.0, 81, 2.0], [5.0, 82, 5.0]],
+			[[0.0, 79, 5.0], [5.0, 76, 3.0], [8.0, 72, 2.0]],
+		],
+		"bell": "round", "motif_voice": "swell", "arp_voice": "mute", "lead_voice": "fiddle", "arp_shift": 0, "arp_hollow": true,
+		"arp": [1, 3, 2, 1, 4, 2, 3, 2, 4, 2, 1, 3, 0, 2, 4, 0, 3, 0, 4, 0],   # runs one bar, breathes the next: twelve minutes is long
+		"arp_gain": [1.0, 0.4, 0.5, 0.9, 0.4, 0.5, 0.8, 0.4, 0.7, 0.4, 1.0, 0.4, 0.0, 0.85, 0.4, 0.0, 0.75, 0.0, 0.6, 0.0],
+		"bass": [[0.0, 0.0, 1.1, 0.27], [1.5, 0.0, 1.0, 0.17], [3.0, 0.0, 0.8, 0.21], [4.0, 0.0, 0.8, 0.14],
+			[5.0, 0.0, 1.1, 0.25], [6.5, 0.0, 1.0, 0.17], [8.0, 7.0, 0.8, 0.13], [9.0, 0.0, 0.8, 0.14]],
+		"kick": [0.0, 1.5, 3.0, 4.0], "kick_hz": 84.0, "toms": [[2.5, 150.0], [4.5, 118.0]], "shaker": 0.04,
+		"drive": [1.0, 0.4, 0.4, 1.0, 0.4, 0.4, 0.9, 0.4, 0.9, 0.5], "drive_octave": [2, 5],
+		"pad_gain": 0.1, "heavy_hz": 64.0, "heavy_beats": [0.0, 3.0],
+		"echo": {"motif": [1.5, 0.35, 0.3]},
+	},
+	&"wager": {
+		"bpm": 100.0, "beats_per_bar": 4, "bars_per_chord": 2, "seed": 20270105, "swing": 0.1667,
+		"chords": [   # the roots climb a step at a time, D E F G G# A: the stake going up
+			[38, 53, 57, 59, 64],   # Dm6/9
+			[40, 55, 58, 62, 64],   # Em7 flat five
+			[41, 52, 57, 60, 64],   # Fmaj7
+			[43, 53, 57, 59, 64],   # G13
+			[44, 53, 59, 62, 65],   # G# diminished
+			[45, 55, 61, 65, 69],   # A7 with a sharp fifth: will it pay?
+		],
+		"motif": [
+			[[0.667, 69, 0.9], [1.667, 71, 0.9], [2.667, 69, 2.5]],
+			[[4.667, 70, 0.9], [5.667, 67, 2.0]],
+			[[0.667, 72, 0.9], [1.667, 76, 0.9], [2.667, 72, 2.5]],
+			[[4.667, 77, 0.9], [5.667, 71, 2.0]],
+			[[0.667, 74, 0.9], [1.667, 71, 0.9], [2.667, 68, 2.5]],
+			[[2.0, 73, 0.9], [3.0, 69, 0.9], [4.667, 65, 2.5]],
+		],
+		"lead": [
+			[[0.0, 74, 2.667], [2.667, 77, 1.333], [4.0, 76, 3.5]],
+			[[0.0, 74, 2.667], [2.667, 70, 1.333], [4.0, 67, 3.5]],
+			[[0.0, 76, 2.667], [2.667, 79, 1.333], [4.0, 81, 3.5]],
+			[[0.0, 79, 2.667], [2.667, 77, 1.333], [4.0, 71, 3.5]],
+			[[0.0, 80, 2.667], [2.667, 83, 1.333], [4.0, 86, 3.5]],
+			[[0.0, 85, 3.0], [3.0, 81, 1.0], [4.0, 77, 2.0], [6.0, 73, 1.8]],
+		],
+		"bell": "round", "motif_voice": "vibe", "arp_voice": "pizz", "lead_voice": "muted_horn", "arp_shift": 12, "arp_hollow": true,
+		"arp": [1, 0, 0, 3, 0, 2, 4, 0, 0, 3, 0, 0, 2, 0, 4, 0], "arp_gain": [1.0, 0.0, 0.0, 0.8, 0.0, 0.7, 0.8, 0.0, 0.0, 0.8, 0.0, 0.0, 0.8, 0.0, 0.6, 0.0],
+		"walk": [
+			[[0.0, 38, 1.3, 0.28], [2.0, 45, 0.7, 0.20], [3.0, 47, 0.7, 0.20], [4.0, 50, 1.3, 0.22], [6.0, 41, 0.7, 0.22], [7.0, 39, 0.7, 0.20]],
+			[[0.0, 40, 1.3, 0.28], [2.0, 46, 0.7, 0.20], [3.0, 43, 0.7, 0.20], [4.0, 52, 1.3, 0.22], [6.0, 43, 0.7, 0.22], [7.0, 42, 0.7, 0.20]],
+			[[0.0, 41, 1.3, 0.28], [2.0, 48, 0.7, 0.20], [3.0, 45, 0.7, 0.20], [4.0, 53, 1.3, 0.22], [6.0, 45, 0.7, 0.22], [7.0, 42, 0.7, 0.20]],
+			[[0.0, 43, 1.3, 0.28], [2.0, 50, 0.7, 0.20], [3.0, 47, 0.7, 0.20], [4.0, 55, 1.3, 0.22], [6.0, 47, 0.7, 0.22], [7.0, 45, 0.7, 0.20]],
+			[[0.0, 44, 1.3, 0.28], [2.0, 50, 0.7, 0.20], [3.0, 47, 0.7, 0.20], [4.0, 53, 1.3, 0.22], [6.0, 47, 0.7, 0.22], [7.0, 46, 0.7, 0.20]],
+			[[0.0, 45, 1.3, 0.28], [2.0, 49, 0.7, 0.20], [3.0, 52, 0.7, 0.20], [4.0, 57, 1.3, 0.22], [6.0, 45, 0.7, 0.22], [7.0, 37, 0.7, 0.20]],
+		],
+		"kick": [0.0, 2.667], "kick_hz": 78.0, "toms": [[1.0, 160.0], [3.0, 130.0], [3.667, 110.0]], "shaker": 0.05,
+		"drive": [1.0, 0.0, 0.0, 0.6, 0.9, 0.0, 0.0, 0.7], "drive_octave": [3, 7],
+		"pad_gain": 0.1, "heavy_hz": 60.0,
+		"echo": {"motif": [0.667, 0.35, 0.25]},
+	},
 }
 const BASS := [[0.0, 0.0, 3.6, 0.30], [4.0, 0.0, 3.6, 0.26], [2.0, 7.0, 1.8, 0.09]]
+
+## The sustained voices `_tone` plays: `full` and `soft` are how strong each harmonic is while the note speaks and once it has
+## settled (`settle` seconds), then the attack and release in seconds and the vibrato's depth and speed.
+const TONES := {
+	"bowed": {"full": [1.0, 0.7, 0.5, 0.35, 0.2, 0.12], "soft": [1.0, 0.5, 0.3, 0.15, 0.08], "settle": 1.2, "attack": 0.25, "release": 0.8, "vibrato": [0.004, 4.4]},
+	"fiddle": {"full": [1.0, 0.6, 0.45, 0.3, 0.2], "soft": [1.0, 0.4, 0.2, 0.08], "settle": 0.5, "attack": 0.07, "release": 0.25, "vibrato": [0.006, 5.6]},
+	"muted_horn": {"full": [0.8, 0.8, 0.7, 0.4, 0.2], "soft": [1.0, 0.55, 0.25, 0.06], "settle": 0.35, "attack": 0.05, "release": 0.2, "vibrato": [0.007, 5.0]},
+	"swell": {"full": [1.0, 0.45, 0.3, 0.12], "soft": [1.0, 0.2], "settle": 0.8, "attack": 0.3, "release": 0.6, "vibrato": [0.002, 4.0]},
+}
 
 static var _table := PackedFloat32Array()
 
@@ -372,10 +502,17 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 					_glass(out["motif"], at, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.115)
 				"choir":
 					_choir(out["motif"], at, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.30)
+				"lamp":
+					_lamp(out["motif"], at, midi_hz(float(nt[1])), float(nt[2]) * beat * 0.6, 0.2)
+				"swell":
+					_tone(out["motif"], at, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.2, TONES["swell"])
+				"vibe":
+					_vibe(out["motif"], at, midi_hz(float(nt[1])), 0.35 + float(nt[2]) * beat * 0.5, 0.22)
 				"sag":
 					_sag(out["motif"], at, midi_hz(float(nt[1])), float(nt[2]) * beat * 0.9, 0.15)
 				_:
 					_bell(out["motif"], at, midi_hz(float(nt[1])), float(nt[2]) * beat * (1.4 if dark else 1.1), 0.15 if not dark else 0.17, dark)
+	var swing: float = float(d.get("swing", 0.0))   # off-beat eighths come this much of a beat late
 	# arp: the calm rhythm, eighth notes on the chord's tones
 	var pat: Array = d["arp"]
 	var accent: Array = d["arp_gain"]
@@ -385,12 +522,18 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 			if idx == 0:
 				continue
 			var note: float = float(chords[c][idx]) + float(d["arp_shift"])
-			var at2: int = int((float(c) * chord_beats + float(step) * 0.5) * beat * RATE)
+			var at2: int = int((float(c) * chord_beats + float(step) * 0.5 + (swing if step % 2 == 1 else 0.0)) * beat * RATE)
 			match String(d.get("arp_voice", "pluck")):
 				"wood":
 					_wood(out["arp"], at2, midi_hz(note), 0.27 * float(accent[step % accent.size()]))
 				"blip":
 					_blip(out["arp"], at2, midi_hz(note), 0.26 * float(accent[step % accent.size()]))
+				"stone":
+					_stone(out["arp"], at2, midi_hz(note), 0.24 * float(accent[step % accent.size()]))
+				"mute":
+					_mute(out["arp"], at2, midi_hz(note), 0.2 * float(accent[step % accent.size()]))
+				"pizz":
+					_pizz(out["arp"], at2, midi_hz(note), 0.28 * float(accent[step % accent.size()]))
 				"tick":
 					_tick(out["arp"], at2, midi_hz(note), 0.22 * float(accent[step % accent.size()]), rng)
 				_:
@@ -399,6 +542,10 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 	for c in chords.size():
 		var root: float = float(chords[c][0])
 		var cb: float = float(c) * chord_beats
+		if d.has("walk"):
+			for wk in d["walk"][c]:
+				_bass(out["bass"], int((cb + float(wk[0])) * beat * RATE), midi_hz(float(wk[1])), beat * float(wk[2]), float(wk[3]), 0.012)
+			continue
 		for bs in d.get("bass", BASS):
 			_bass(out["bass"], int((cb + float(bs[0])) * beat * RATE), midi_hz(root + float(bs[1])), beat * float(bs[2]), float(bs[3]), 0.06)
 	# drums (combat): kick, toms, a soft shaker
@@ -412,7 +559,7 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 		if float(d["shaker"]) > 0.0:
 			for s in int(bar_beats * 2.0):
 				var g: float = float(d["shaker"]) * (1.0 if s % 2 == 1 else 0.55)
-				_hiss(out["drums"], int((bb + float(s) * 0.5) * beat * RATE), 0.07, g, rng)
+				_hiss(out["drums"], int((bb + float(s) * 0.5 + (swing if s % 2 == 1 else 0.0)) * beat * RATE), 0.07, g, rng)
 	# drive (combat): eighth-note root pulses, an octave up on the accented steps
 	var drv: Array = d["drive"]
 	for c in chords.size():
@@ -422,19 +569,22 @@ static func stems(area: StringName, scale: float = 1.0) -> Dictionary:
 			if gain <= 0.0:
 				continue
 			var up: float = 12.0 if (step % drv.size()) in (d["drive_octave"] as Array) else 0.0
-			_bass(out["drive"], int((float(c) * chord_beats + float(step) * 0.5) * beat * RATE), midi_hz(root2 + up), beat * 0.45, 0.16 * gain, 0.01)
+			_bass(out["drive"], int((float(c) * chord_beats + float(step) * 0.5 + (swing if step % 2 == 1 else 0.0)) * beat * RATE), midi_hz(root2 + up), beat * 0.45, 0.16 * gain, 0.01)
 	# lead (boss): a slow melody on a bright voice with a little vibrato
 	for c in (d["lead"] as Array).size():
 		for nt in d["lead"][c]:
 			var at3: int = int((float(c) * chord_beats + float(nt[0])) * beat * RATE)
-			_lead(out["lead"], at3, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.17)
+			if d.has("lead_voice"):
+				_tone(out["lead"], at3, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.24, TONES[d["lead_voice"]])
+			else:
+				_lead(out["lead"], at3, int(float(nt[2]) * beat * RATE), midi_hz(float(nt[1])), 0.17)
 	# heavy (boss): big toms on beats 1 and 3, a roll at the end of every fourth bar, a crash on each chord, a riser into the loop
 	for b in bars:
 		var bb2: float = float(b) * bar_beats
 		for hb in d.get("heavy_beats", [0.0, 2.0]):
 			_tom(out["heavy"], int((bb2 + float(hb)) * beat * RATE), float(d["heavy_hz"]), 0.55, 0.5, rng)
 		if b % 4 == 3:
-			for r in 4:
+			for r in int(d.get("roll", 4)):
 				_tom(out["heavy"], int((bb2 + bar_beats - 1.0 + float(r) * 0.25) * beat * RATE), float(d["heavy_hz"]) * (1.0 + 0.18 * r), 0.3 + 0.05 * r, 0.22, rng)
 	for c in chords.size():
 		_hiss(out["heavy"], int(float(c) * chord_beats * beat * RATE), 1.6, 0.16, rng)
@@ -781,3 +931,98 @@ static func _tick(buf: PackedFloat32Array, at: int, f: float, gain: float, rng: 
 		buf[(at + i) % n] += ((sin(w * i) * exp(-tt / 0.13) + 0.22 * sin(6.27 * w * i) * exp(-tt / 0.03)) * minf(1.0, tt / 0.002)
 			+ (x - prev) * 0.14 * exp(-tt / 0.004)) * gain
 		prev = x
+
+
+## A small lamp: a warm, near, glassy note whose light flickers as it fades.
+static func _lamp(buf: PackedFloat32Array, at: int, f: float, decay: float, gain: float) -> void:
+	var n := buf.size()
+	var w: float = TAU * f / RATE
+	for i in int(decay * 6.0 * RATE):
+		var tt: float = float(i) / RATE
+		var env: float = exp(-tt / decay) * minf(1.0, tt / 0.02)
+		if env < 0.0005 and tt > 0.05:
+			break
+		var flicker: float = 1.0 + 0.1 * sin(TAU * 2.3 * tt) + 0.07 * sin(TAU * 3.7 * tt + 1.0)
+		buf[(at + i) % n] += (sin(w * i) + 0.28 * sin(3.0 * w * i) * exp(-tt / 0.25) + 0.3 * sin(1.004 * w * i)) * env * flicker * gain
+
+
+## Slabs of cave stone struck softly: a round note, two stony partials that die at once.
+static func _stone(buf: PackedFloat32Array, at: int, f: float, gain: float) -> void:
+	var n := buf.size()
+	var w: float = TAU * f / RATE
+	for i in int(2.6 * RATE):
+		var tt: float = float(i) / RATE
+		var env: float = exp(-tt / 0.4) * minf(1.0, tt / 0.006)
+		buf[(at + i) % n] += (sin(w * i) + 0.35 * sin(2.71 * w * i) * exp(-tt / 0.09) + 0.14 * sin(5.15 * w * i) * exp(-tt / 0.03)) * env * gain
+
+
+## A palm-muted string: full at the pick, dull at once, gone before the next.
+static func _mute(buf: PackedFloat32Array, at: int, f: float, gain: float) -> void:
+	var n := buf.size()
+	var w: float = TAU * f / RATE
+	for i in int(0.8 * RATE):
+		var tt: float = float(i) / RATE
+		var b: float = exp(-tt / 0.05)
+		var x: float = w * i
+		buf[(at + i) % n] += (sin(x) + 0.55 * b * sin(2.0 * x) + 0.45 * b * sin(3.0 * x) + 0.3 * b * b * sin(4.0 * x) + 0.2 * b * b * sin(5.0 * x)) * exp(-tt / 0.11) * minf(1.0, tt / 0.003) * gain
+
+
+## A string plucked with the finger: a rounder front than `_mute`, the pitch a hair sharp as it leaves the finger, a short wooden body.
+static func _pizz(buf: PackedFloat32Array, at: int, f: float, gain: float) -> void:
+	var n := buf.size()
+	var ph := 0.0
+	for i in int(1.0 * RATE):
+		var tt: float = float(i) / RATE
+		ph += TAU * f * (1.0 + 0.012 * exp(-tt / 0.02)) / RATE
+		var b: float = exp(-tt / 0.07)
+		buf[(at + i) % n] += (sin(ph) + 0.6 * b * sin(2.0 * ph) + 0.25 * b * sin(3.0 * ph) + 0.3 * sin(TAU * 190.0 * tt) * exp(-tt / 0.025)) * exp(-tt / 0.14) * minf(1.0, tt / 0.004) * gain
+
+
+## A vibraphone: a soft mallet, a pure note and its double octave, the fans turning slowly.
+static func _vibe(buf: PackedFloat32Array, at: int, f: float, decay: float, gain: float) -> void:
+	var n := buf.size()
+	var w: float = TAU * f / RATE
+	for i in int(decay * 6.0 * RATE):
+		var tt: float = float(i) / RATE
+		var env: float = exp(-tt / decay) * minf(1.0, tt / 0.008)
+		if env < 0.0005 and tt > 0.05:
+			break
+		buf[(at + i) % n] += (sin(w * i) + 0.2 * sin(4.0 * w * i) * exp(-tt / 0.3)) * env * (1.0 - 0.22 * (0.5 - 0.5 * cos(TAU * 4.8 * tt))) * gain
+
+
+## A sustained voice from TONES: its harmonics move from `full` to `soft` as the note settles.
+static func _tone(buf: PackedFloat32Array, at: int, length: int, f: float, gain: float, t: Dictionary) -> void:
+	var n := buf.size()
+	var full := _harmonics(t["full"], f)
+	var soft := _harmonics(t["soft"], f)
+	var settle: float = float(t["settle"])
+	var att: float = minf(float(t["attack"]) * RATE, length * 0.5)
+	var rel: float = float(t["release"]) * RATE
+	var depth: float = float(t["vibrato"][0])
+	var speed: float = float(t["vibrato"][1])
+	var ph := 0.0
+	for i in length + int(rel):
+		var tt: float = float(i) / RATE
+		ph += f * (1.0 + depth * sin(TAU * speed * tt) * clampf((tt - 0.2) / 0.5, 0.0, 1.0)) * TABLE / RATE
+		var env: float = sin(PI * 0.5 * minf(1.0, i / att))
+		if i > length:
+			var r: float = 1.0 - float(i - length) / rel
+			env *= r * r
+		var k: int = int(ph) % TABLE
+		buf[(at + i) % n] += lerpf(soft[k], full[k], exp(-tt / settle)) * env * gain
+
+
+## One cycle with these harmonics, its loudness evened out; what would pass the top of the sample rate is left off.
+static func _harmonics(amps: Array, f: float) -> PackedFloat32Array:
+	var out := _zeros(TABLE)
+	var power := 0.0
+	for h in amps.size():
+		if f * (h + 1) > RATE * 0.45:
+			break
+		var a: float = float(amps[h])
+		power += a * a
+		for i in TABLE:
+			out[i] += sin(TAU * i * (h + 1) / TABLE) * a
+	for i in TABLE:
+		out[i] /= sqrt(power)
+	return out

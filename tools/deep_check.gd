@@ -130,6 +130,7 @@ func _run() -> void:
 	_ok(arena.enter_deep(p), "down from camp")
 	var d := _deep()
 	_ok(arena.zone == "dungeon" and not arena.camp.is_inside_tree() and pr.deep_open, "the camp waits outside, and the way stays known")
+	_ok(arena.score.area == &"deep", "the Deep plays its own score")   # step 592
 	await _frames(120)
 	_ok(d.seg.beetle.state == Glimmerwick.State.WAIT and d.hush.count() == 0, "the beetle waits for you at the foot of the shaft")
 	await _marrow(d, pr)

@@ -60,25 +60,25 @@ const SFX_GAP := {"swing": 1.0, "hit": 0.7, "impact": 0.7, "mat": 0.7, "crit": 0
 const PLAY := {
 	"p_cleave": {"region": "saltmere", "at": [20, 22], "form": "cindrel", "weapon": "Greatblade", "run": 5.0,
 		"foes": [["Gristlehop", 0.0, -1.0, 0.45], ["Gristlehop", 0.5, 1.2, 0.45], ["Gristlehop", 1.9, 0.2, 0.45], ["Rustcarapace", 3.6, -1.6, 0.4], ["Gristlehop", 3.4, 1.4, 0.5]],
-		"does": [[0.0, "hit"]], "cam": [[-24, 11, 8.0, 46], [18, 9, 6.4, 42]]},
+		"does": [[0.0, "hit"]], "cam": [[-38, 32, 6.6, 38], [-4, 26, 4.9, 36]]},
 	"p_twin": {"region": "gloamfen", "at": 1, "form": "pyrefang", "weapon": "Twinblades", "run": 5.0,
 		"foes": [["Brinecrab Sentinel", 0.8, 0.0, 0.7], ["Gloomtoad", 3.4, -1.8, 0.5]],
-		"does": [[0.0, "hit"]], "cam": [[28, 10, 7.0, 44], [-8, 9, 5.8, 40]]},
-	"p_spear": {"region": "saltmere", "at": [38, 15], "form": "cindrel", "weapon": "Spear", "run": 5.0,
-		"foes": [["Stormwing", 0.6, 0.0, 0.8], ["Gristlehop", 2.6, 1.6, 0.6], ["Stormwing", 3.4, -1.6, 0.8]],
-		"does": [[0.0, "hit"]], "cam": [[-30, 10, 7.4, 46], [8, 9, 6.0, 42]]},
+		"does": [[0.0, "hit"]], "cam": [[30, 31, 6.0, 38], [-6, 26, 4.7, 36]]},
+	"p_spear": {"region": "saltmere", "at": [20, 22], "form": "cindrel", "weapon": "Spear", "run": 5.0,
+		"foes": [["Rustcarapace", 0.8, 0.0, 0.7], ["Gristlehop", 2.2, 1.5, 0.5], ["Gristlehop", 2.8, -1.5, 0.5], ["Gristlehop", 4.2, 0.2, 0.5]],
+		"does": [[0.0, "hit"]], "cam": [[-34, 31, 6.2, 38], [4, 26, 4.8, 36]]},
 	"p_quake": {"region": "aetherworks", "at": [25, 42], "form": "magmaul", "weapon": "Warhammer", "run": 5.0,
 		"foes": [["Bulwark", 1.2, 0.0, 0.5], ["Voltoad", 3.4, -2.4, 0.5], ["Voltoad", 4.2, 1.2, 0.5]],
-		"does": [[0.0, "hit"], [1.5, "charge"], [2.4, "hit"]], "cam": [[-30, 9, 9.0, 46], [6, 7, 7.0, 42]]},
+		"does": [[0.0, "hit"], [1.5, "charge"], [2.4, "hit"]], "cam": [[-34, 31, 7.6, 38], [4, 25, 5.9, 36]]},
 	"p_shells": {"region": "gloamfen", "at": 0, "form": "flarelock", "weapon": "Launcher", "run": 2.0,
 		"foes": [["Gloomtoad", 6.0, 0.0, 0.4], ["Gloomtoad", 7.0, -2.2, 0.4], ["Gloomtoad", 7.2, 2.0, 0.4], ["Bogmarshal", 9.0, 0.4, 0.5]],
-		"does": [[0.0, "hit"], [1.6, "cast:inferno_pillar"], [2.6, "hit"]], "cam": [[-62, 11, 9.5, 48], [-40, 10, 8.0, 44]]},
+		"does": [[0.0, "hit"], [1.6, "cast:inferno_pillar"], [2.6, "hit"]], "cam": [[-58, 33, 8.8, 40], [-36, 29, 7.4, 38]]},
 	"p_burst": {"region": "saltmere", "at": [25, 21], "form": "pyrefang", "weapon": "Longblade", "run": 0.0,
 		"foes": [["Gristlehop", 1.5, 0.0, 1.0], ["Gristlehop", 0.4, 1.9, 1.0], ["Gristlehop", 0.4, -1.9, 1.0], ["Rustcarapace", -1.8, 1.4, 1.0], ["Gristlehop", -1.6, -1.6, 1.0], ["Stormwing", 2.8, 1.8, 1.0]],
-		"does": [[1.4, "burst"], [2.2, "hit"]], "cam": [[-20, 20, 9.0, 46], [16, 14, 7.0, 42]]},
+		"does": [[1.4, "burst"], [2.2, "hit"]], "cam": [[-24, 36, 7.4, 38], [14, 30, 5.7, 36]]},
 	"p_scatter": {"region": "aetherworks", "at": 1, "form": "flarelock", "weapon": "Scattergun", "run": 2.6, "mid": -0.2,
 		"foes": [["Voltoad", 1.6, 0.0, 0.5], ["Cablestalker", 3.4, 1.4, 0.4], ["Voltoad", 3.6, -2.0, 0.4]],
-		"does": [[0.0, "hit"], [1.8, "charge"], [2.6, "hit"]], "cam": [[-40, 9, 7.0, 46], [-16, 8, 5.8, 42]]},
+		"does": [[0.0, "hit"], [1.8, "charge"], [2.6, "hit"]], "cam": [[-42, 32, 6.6, 38], [-14, 27, 5.2, 36]]},
 }
 const DUNGEON_SHOTS := ["matriarch", "climb", "zero", "sovereign"]
 
@@ -86,7 +86,10 @@ var arena: Node
 var title: TitleScreen
 var shot := "vista"
 var seconds := 5.0
-var frames := 0
+var frames := 0          # sixtieths of a second, whatever the recording's own rate
+var _drawn := 0
+## Pictures drawn per sixtieth (RATE=480 records 8, which tools/sh/trailer_blur.sh blends into one with real motion blur).
+var _fine := maxi(int(OS.get_environment("RATE")) / FPS, 1)
 var setup_at := -1
 var rec_at := -1
 var _cast_hold := 0
@@ -143,7 +146,9 @@ func _region_key() -> String:
 
 
 func _process(delta: float) -> bool:
-	frames += 1
+	_drawn += 1
+	@warning_ignore("integer_division")
+	frames = _drawn / _fine
 	if shot == "title":
 		if frames == 2:
 			rec_at = 80
@@ -182,7 +187,7 @@ func _process(delta: float) -> bool:
 	if rec_at < 0 and _boss_up():
 		rec_at = frames + (1 if shot == "rise" else 20)
 		print("REC ", rec_at)
-	var tc := maxf(float(frames - rec_at) / FPS, 0.0) if rec_at > 0 else 0.0   # seconds into the shot proper
+	var tc := maxf((float(_drawn) / _fine - rec_at) / FPS, 0.0) if rec_at > 0 else 0.0   # seconds into the shot proper
 	_act(player, t, tc, delta)
 	if rec_at > 0 and frames >= rec_at + int(seconds * FPS) or frames > 6000:
 		Engine.time_scale = 1.0
@@ -569,7 +574,7 @@ static func _cr(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 	var rig: CameraRig = arena.rig
 	if PLAY.has(shot):
-		_act_play(player, tc)
+		_act_play(player, tc, delta)
 		return
 	match shot:
 		"lab":
@@ -1046,7 +1051,9 @@ func _setup_play(player: PlayerController) -> void:
 	arena.rig.target = null
 
 
-func _act_play(player: PlayerController, tc: float) -> void:
+var _play_focus := Vector3.INF
+
+func _act_play(player: PlayerController, tc: float, delta: float) -> void:
 	var p: Dictionary = PLAY[shot]
 	if rec_at > 0 and frames >= rec_at - 24 and _foes.is_empty():
 		for sp in p.foes:
@@ -1055,7 +1062,7 @@ func _act_play(player: PlayerController, tc: float) -> void:
 			e.rotation.y = PI / 2
 			e.max_hp *= sp[3]
 			e.hp = e.max_hp
-			e.move_speed *= 0.35   # they hold their places: the picture is composed
+			e.move_speed *= p.get("pace", 0.7)
 			e.wake()
 			_foes.append(e)
 	for e in _foes:
@@ -1064,8 +1071,15 @@ func _act_play(player: PlayerController, tc: float) -> void:
 	player.caster.mp = player.caster.max_mp
 	var c0: Array = p.cam[0]
 	var c1: Array = p.cam[1]
-	var mid := Vector3(p.get("mid", 0.6 if p.foes[0][1] < 3.0 else p.foes[0][1] * 0.4), 1.0, 0)
-	_cam(tc, [[0.0, mid, c0[0], c0[1], c0[2], c0[3]], [seconds, mid, c1[0], c1[1], c1[2], c1[3]]], _anchor)
+	# The camera is above the fight and close, so the ground fills the picture, and it rides along with a soft lag: on the
+	# player, leaning toward whoever is being fought.
+	var want := player.drawn().global_position
+	var other := _near_foe(player)
+	if other and other.global_position.distance_to(want) < 7.0:
+		want = want.lerp(other.global_position, 0.38)
+	_play_focus = want if _play_focus == Vector3.INF else _play_focus.lerp(want, MoveFeel.smooth(3.2, delta))
+	var up := Vector3(0, 0.9, 0)
+	_cam(tc, [[0.0, up, c0[0], c0[1], c0[2], c0[3]], [seconds, up, c1[0], c1[1], c1[2], c1[3]]], _play_focus)
 	if rec_at < 0 or frames < rec_at - 12:
 		return
 	var doing := ""

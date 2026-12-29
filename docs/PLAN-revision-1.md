@@ -1,6 +1,6 @@
 # Revision 1: fights, fields, combos (owner's playtests, 28 Dec 2026)
 
-**Status: running.** Approved by the owner on 28 Dec 2026. Written against `origin/main` at `85201577` (step 560). Causes below were
+**Status: thirteen of fourteen sessions are on `main` (steps 562-572, 574, 577); only E1 (step 573) is still running. Apex (A1-A4) is shelved.** Approved by the owner on 28 Dec 2026. Written against `origin/main` at `85201577` (step 560). Causes below were
 read from the code and worked out from its numbers, not reproduced in play, unless a line says "measured".
 
 What the owner and other playtesters said:
@@ -108,20 +108,20 @@ At most four sessions at once (Vulkan renders use a lot of memory). Each works i
 
 | Batch | Id | Session | Step | Owns these files | Waits for | Status |
 |---|---|---|---|---|---|---|
-| 1 | C1 | Attack timing | 562 | `enemy.gd`, `group_tactics.gd`, `enemy_profiles.gd` | - | open |
-| 1 | C2 | Parry payoff | 563 | `player_controller.gd`, `compendium_text.gd` | - | open |
-| 1 | F1 | Waysides: the system, two kinds | 564 | `field_area.gd`, new `wayside.gd` | - | open |
-| 1 | V1 | Combo impact, Shatter | 565 | `reaction_fx.gd`, `reactions.gd`, `fx_kit.gd`, `foley.py` | - | open |
-| 2 | C3 | Jobs for waiting enemies | 566 | the enemy files, new `zone_fence.gd` | C1 | open |
-| 2 | F2 | Saltmere's first jump course | 567 | `saltmere_flats.gd`, new `saltmere_courses.gd` | step 561, F1 | open |
-| 2 | F3 | Three more waysides, chains | 568 | `wayside.gd`, `field_area.gd` | F1 | open |
-| 2 | V2 | The other combos | 569 | as V1, plus `status_fx.gd` | V1 and the owner's verdict | open |
-| 2 | S1 | The siege's heart: a fight you move in | 574 | `rot_heart.gd`, the heart part of `gate_siege.gd` | a free place among the four | open |
-| 2 | B1 | The Gloam Matriarch: gloom pools, pace, freezes | 577 | `gloam_matriarch.gd`, new `gloom_pool.gd`, the `MATRIARCH_` block in `tuning.gd` | the first free place among the four | running |
-| 3 | O1 | Ordeals: the rules, Saltmere's Ordeal | 571 | `ascendancy.gd`, `passive_tree.gd`, `save_service.gd`, new `ordeal.gd`, `saltmere_flats.gd` | C1, C2, F2 | open |
-| 3 | O2 | The other three Ordeals | 572 | `ordeal.gd`, the other three field files | O1 and the owner's play, C3, F3, V2 | open |
-| 4 | Z | One more enemy, balance, speed | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | open |
-| 4 | E1 | Shards, patch notes and a build | 573 | the tree prices in `tuning.gd` | Z | open |
+| 1 | C1 | Attack timing | 562 | `enemy.gd`, `group_tactics.gd`, `enemy_profiles.gd` | - | ✅ step 562 |
+| 1 | C2 | Parry payoff | 563 | `player_controller.gd`, `compendium_text.gd` | - | ✅ step 563 |
+| 1 | F1 | Waysides: the system, two kinds | 564 | `field_area.gd`, new `wayside.gd` | - | ✅ step 564 |
+| 1 | V1 | Combo impact, Shatter | 565 | `reaction_fx.gd`, `reactions.gd`, `fx_kit.gd`, `foley.py` | - | ✅ step 565 |
+| 2 | C3 | Jobs for waiting enemies | 566 | the enemy files, new `zone_fence.gd` | C1 | ✅ step 566 |
+| 2 | F2 | Saltmere's first jump course | 567 | `saltmere_flats.gd`, new `saltmere_courses.gd` | step 561, F1 | ✅ step 567 |
+| 2 | F3 | Three more waysides, chains | 568 | `wayside.gd`, `field_area.gd` | F1 | ✅ step 568 |
+| 2 | V2 | The other combos | 569 | as V1, plus `status_fx.gd` | V1 and the owner's verdict | ✅ step 569 |
+| 2 | S1 | The siege's heart: a fight you move in | 574 | `rot_heart.gd`, the heart part of `gate_siege.gd` | a free place among the four | ✅ step 574 |
+| 2 | B1 | The Gloam Matriarch: gloom pools, pace, freezes | 577 | `gloam_matriarch.gd`, new `gloom_pool.gd`, the `MATRIARCH_` block in `tuning.gd` | the first free place among the four | ✅ step 577 |
+| 3 | O1 | Ordeals: the rules, Saltmere's Ordeal | 571 | `ascendancy.gd`, `passive_tree.gd`, `save_service.gd`, new `ordeal.gd`, `saltmere_flats.gd` | C1, C2, F2 | ✅ step 571 |
+| 3 | O2 | The other three Ordeals | 572 | `ordeal.gd`, the other three field files | O1 and the owner's play, C3, F3, V2 | ✅ step 572 |
+| 4 | Z | One more enemy, balance, speed | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | ✅ step 570 |
+| 4 | E1 | Shards, patch notes and a build | 573 | the tree prices in `tuning.gd` | Z | running |
 | 5 | A1 | Apex: design and boss concepts | next free | new `docs/PLAN-apex.md` | the owner's go-ahead, O2 | shelved |
 | 5 | A2-A4 | The boss, the Apex Ordeal, the Apex forms | next free | set by A1 | the owner's picks in A1 | shelved |
 
