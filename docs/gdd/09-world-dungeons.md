@@ -292,7 +292,7 @@ Since attacks are spaced (step 562) a crowd lands about half as many blows, so e
 - **It is one a wave**, on top of the wave's budget: a two-wave ambush gets two. It is marked on its own entry (`"extra"`), so a wave can't get a second one.
 - **Who it is:** another of the room's own regular kind (`Encounter.add_extra`): never a commander, Elite, mimic or underling, never a new Rootstalker, Cablestalker or Voidstalker.
 - **Who gets none:** bosses and mini-bosses, a siege's heart, Ordeals (their crowds are set by hand), lone patrols, single-Elite events, and the Proving Range (graded on fixed times).
-- **Timed rooms** get 6 s for each extra (`EXTRA_BODY_SECS`): the Trial of the Tide 62 → 74 s. The Fault's clock goes 11 → 12 minutes (`Tuning.fault_time()`).
+- **Timed rooms** get 6 s for each extra (`EXTRA_BODY_SECS`): the Trial of the Tide 62 → 74 s. The Fault's clock goes 11 → 12 minutes (`Tuning.fault_time()`): two seeds of a tier 7 Fault took 28 s longer on average (-35 and +90), so the minute covers it.
 
 **Pressure** (`tools/parry_audit.gd secs=40 seeds=2`, standing still, average of the four fields; raw damage a second as % of max HP, regular damage still ×0.72):
 
