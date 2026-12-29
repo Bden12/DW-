@@ -324,6 +324,7 @@ What it should be, before A1 fills it in. Defaults unless marked as the owner's.
 - **The uber boss (owner):** its own fight, seen nowhere else, by GDD 18's rules: tells you can read, openings its own moves make, three phases that change the arena,
   no padding adds. The first phases each ask for one of the three skills, the last for all of them. Once you reach it, you can try it again from its door until you leave.
 - **The payoff:** the boss falls and you evolve there in its arena, not back at the camp shrine. The Apex form brings its own tree, trait and ascendancy (GDD 22).
+- **Double reactions** (owner, 29 Dec 2026, for later): one hit from an Apex form can set off more than one reaction when the enemy holds several statuses. Since step 597 all 21 pairs react, but a landing status makes only one (the first in `Reactions.PAIRS`), then the enemy has a 3 s pause (`Tuning.REACTION_CD`). A1 decides how many, whether every Apex form has it, and how the damage is kept in check.
 - **Difficulty:** a huge step above the other Ordeals, from what it asks of you, not from health bars. It scales to your level, so it can't be out-levelled.
 
 ### A1 Apex: design and boss concepts
@@ -334,7 +335,7 @@ Write docs/PLAN-apex.md, no game code:
 1) Research how other games do a capstone trial and its boss (Path of Exile's Uber Lab and Izaro first), one search per game.
 2) Three boss concepts that fit the world, each with a one-line idea, its look, its three phases and how each phase uses parrying, combos and movement. Recommend one.
 3) The gauntlet room by room, on scripts/world/ordeal.gd; where its door stands; what it costs to fail.
-4) The Apex forms: one for each of Pyrefang, Magmaul, Flarelock and Ashveil to start with, archetype, stats, trait, spell, weapon group, tree and ascendancy in outline, and gates that fit today's levels. Characters already evolved must be able to reach theirs. Say what order to build them in and what one form costs to make.
+4) The Apex forms: one for each of Pyrefang, Magmaul, Flarelock and Ashveil to start with, archetype, stats, trait, spell, weapon group, tree and ascendancy in outline, and gates that fit today's levels. Characters already evolved must be able to reach theirs. Say what order to build them in and what one form costs to make. Every design includes the double reactions above.
 5) What the later stages need: how MAX_POINTS and the trees work with a second evolution, and what old saves read.
 6) Prompts for A2 (the boss), A3 (the gauntlet) and A4 onward (a form each), each standing alone as in this plan.
 END by asking the owner to pick the boss and the forms. Docs only: no unit tests needed. Finish with verify-and-ship.

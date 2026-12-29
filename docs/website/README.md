@@ -14,7 +14,7 @@ importing it.
 3. **One main call to action, labelled by where it goes.** It is "Watch the trailer" until there is a
    store page; setting `LINKS.steam` in `main.js` turns every main button into "Wishlist on Steam".
    Never link a store, list a platform or give a date that is not real.
-4. **One page, not ten.** Trailer, the loop, the four regions, combat (with the reaction mixer), weapons, the five forms,
+4. **One page, not ten.** The gameplay trailer with the combat trailer under it (step 594; copies of the two files in `docs/trailer/`), the loop, the four regions, combat (with the reaction mixer), weapons, the five forms,
    builds, bosses, sieges/Ordeals/jump courses, endgame, Challenge Runs and comfort, what is in the game now, screenshots,
    press kit, footer. Everything that lists game facts is a table at the top of `main.js` (`REGIONS`, `REACTIONS`, `FAMILIES`,
    `FORMS`, `SYSTEMS`, `BOSSES`, `TRIALS`, `MODES`, `SHOTS`): when a count, name or unlock changes in the game, change it there

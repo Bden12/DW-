@@ -82,7 +82,7 @@ func chunk(pos: Vector3, vel: Vector3, size: Vector3, color: Color, floor_y: flo
 	b.melt_at = melt_at
 	b.melt_for = melt_for
 	chunks.append(b)
-	_chunk_mm.set_instance_color(chunks.size() - 1, color)
+	_chunk_mm.set_instance_color(chunks.size() - 1, FxKit.tinted(color))
 	_chunk_mm.visible_instance_count = chunks.size()
 	_place(_chunk_mm, chunks.size() - 1, b, 1.0)
 	return b
@@ -103,7 +103,7 @@ func spike(pos: Vector3, up: Vector3, size: Vector3, color: Color, delay: float,
 	b.melt_at = melt_at
 	b.melt_for = melt_for
 	spikes.append(b)
-	_spike_mm.set_instance_color(spikes.size() - 1, color)
+	_spike_mm.set_instance_color(spikes.size() - 1, FxKit.tinted(color))
 	_spike_mm.visible_instance_count = spikes.size()
 	_place(_spike_mm, spikes.size() - 1, b, 0.0)
 

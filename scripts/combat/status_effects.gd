@@ -199,14 +199,14 @@ func move_mult() -> float:
 	return m
 
 
-## Step 241 (Flash Point): the damage over time `kind` still has to deal (each stack's dps x its time left).
-func remaining_dot(kind: int) -> float:
+## Step 241 (Flash Point): the damage over time `kind` still has to deal (each stack's dps x its time left, `most` seconds of it at most).
+func remaining_dot(kind: int, most := INF) -> float:
 	if not active.has(kind):
 		return 0.0
 	var e: Dictionary = active[kind]
 	var total := 0.0
 	for i in (e.timers as Array).size():
-		total += float(e.dps[i]) * float(e.timers[i])
+		total += float(e.dps[i]) * minf(float(e.timers[i]), most)
 	return total
 
 

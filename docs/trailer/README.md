@@ -29,6 +29,28 @@ music (`tools/trailer_sound.py` checks it band by band).
 Step 590 (29 Dec 2026) made this version: the owner found the first 25 s rough and the two fighters' walk toward each other stiff. Step 589 was
 the short-shot version before it. The older shots are still in `tools/trailer.gd`.
 
+## The combat trailer (step 594)
+`docs/trailer/evoshard_combat_trailer.mp4`: 71.5 s, the same look and music, about fighting only. The owner asked for "a big focus on the combat and
+different weapons and how stuff works and tiers of weapons and status effects", without "a bot that just attacks standing in one spot".
+
+| Beats | What it shows | Takes |
+|---|---|---|
+| 0-28 | read the warning, make it pay, parry (the third in a row is a Counterburst), a charged blow, never stand still | `c_read`, `c_parry`, `c_charge`, `c_rifle` |
+| 28-60 | the eight kinds of weapon, one family fighting for each, all 23 families named in the small print | `c_twin` `c_spear` `c_axe` `c_hammer` `c_shot` `c_lob` `c_talons` `c_staff` |
+| 60-84 | seven grades: one Lance planted seven times, then in the hand, a grade every two beats up to Omega | `c_row`, `c_tiers` |
+| 84-112 | two statuses make a reaction: Shatter, Conduct, Blight Flare, Sunder, Arc Bleed, Overload | `c_shatter` ... `c_overload` |
+| 112-140 | Omega gear against a crowd, a Custodian and two packs, then the logo | `c_mob` `c_last` `c_twin` `c_star` |
+
+- **The pilot** (`tools/trailer_combat.gd`, `FIGHTS`) plays through the real sticks and buttons: it circles, leaves red warnings before they land, goes in for a few
+  blows, comes out, and parries what it can. It logs every hit, parry, evade and reaction as `EV <s> <what>`, and its speed twice a second.
+- Takes differ from run to run, so record three of each (`name@1`, `name@2`, ...) and pick from the logs. `CUT` in `tools/combat_cut.py` starts each take a whole
+  number of beats before one of its events.
+```
+RATE=240 TRAILER_DIR=raw JOBS=3 tools/sh/trailer_combat.sh c_read@1:7 c_read@2:7 c_twin@1:5 ...
+RATE=240 tools/sh/trailer_blur.sh raw clips c_read@1 c_twin@1 ...
+python3 tools/combat_cut.py clips out.mp4
+```
+
 ## Remaking it
 The `trailer` skill (`.claude/skills/trailer/SKILL.md`) has the procedure, the anchors and the lessons.
 ```

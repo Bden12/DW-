@@ -304,12 +304,16 @@ def main():
     # vignette on top, never a tint; then the letterbox bars. The bloom is screened in RGB: in
     # YUV the screen blend also lifts the colour planes and turns the whole picture purple.
     words = ""
-    for a, b, text in CAPTIONS:
+    for a, b, text, *small in CAPTIONS:   # a fourth value is a line of small print under the words
         t0, t1 = a * BEAT + 0.12, b * BEAT - 0.12
         alpha = f"clip(min((t-{t0:.3f})/0.18,({t1:.3f}-t)/0.18),0,1)"
         words += (f"drawtext=fontfile='{font}':text='{esc(track(text))}':fontcolor=white:fontsize={50 * k:.0f}:x=(w-text_w)/2:"
-                  f"y=h-{bar}-{88 * k:.0f}:borderw={2 * k:.0f}:bordercolor=black@0.55:shadowcolor=black@0.6:shadowx=0:shadowy={3 * k:.0f}:"
+                  f"y=h-{bar}-{(112 if small else 88) * k:.0f}:borderw={2 * k:.0f}:bordercolor=black@0.55:shadowcolor=black@0.6:shadowx=0:shadowy={3 * k:.0f}:"
                   f"alpha='{alpha}':enable='between(t,{t0:.3f},{t1:.3f})',")
+        if small:
+            words += (f"drawtext=fontfile='{font}':text='{esc(small[0])}':fontcolor=white:fontsize={33 * k:.0f}:x=(w-text_w)/2:"
+                      f"y=h-{bar}-{48 * k:.0f}:borderw={1.5 * k:.0f}:bordercolor=black@0.6:shadowcolor=black@0.7:shadowx=0:shadowy={2 * k:.0f}:"
+                      f"alpha='{alpha}':enable='between(t,{t0:.3f},{t1:.3f})',")
     f.append("[cat]eq=contrast=1.05:saturation=1.08,format=gbrp,split[g0][g1];"
              f"[g1]scale=iw/4:ih/4:flags=area,gblur=sigma={3 * k:.2f},scale={width}:{height}:flags=bicubic,eq=brightness=-0.25:contrast=1.3,format=gbrp[bl];"
              f"[g0][bl]blend=all_mode=screen:all_opacity=0.14,format=rgb24,vignette=angle=PI/7,scale={TV},format=yuv420p,{words}"

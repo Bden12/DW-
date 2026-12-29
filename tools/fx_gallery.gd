@@ -72,10 +72,10 @@ func _initialize() -> void:
 		set_name = args[1]
 	if args.size() > 2:
 		shots_ms = Array(args[2].split(",")).map(func(s): return int(s))
-	combo = COMBOS.has(set_name)
-	ids = COMBOS[set_name] if combo else SETS[set_name]
+	combo = COMBOS.has(set_name) or Reactions.LOOK.has(StringName(set_name))
+	ids = COMBOS.get(set_name, [&"normal", &"splash"]) if combo else SETS[set_name]
 	if shots_ms.is_empty():
-		shots_ms = DEFAULT_MS[set_name]
+		shots_ms = DEFAULT_MS.get(set_name, [100, 200, 350, 600, 1100])
 	strip = Image.create(CELL.x * shots_ms.size(), CELL.y * ids.size(), false, Image.FORMAT_RGB8)
 	# Whoever is typing at this PC must not drive the game while it films.
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
