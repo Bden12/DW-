@@ -1,6 +1,6 @@
 # EvoShard roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 531)
 
-**The owner's ear, 29 Dec 2026:** the replaced sounds (steps 489-496) and every region's own music and ambience (steps 557, 560) are judged good. Done.
+**The owner's ear, 29 Dec 2026:** the replaced sounds (steps 489-496) and every region's own music and ambience (steps 557, 560) are judged good. The Deep's, the Faults' and the Long Wager's own scores (steps 592, 595) are kept too; their ambience is still the Spire's. Done.
 
 **Progress, 24 Dec 2026 (steps 505-531): armor builds, spells, and the endgame explained.**
 - **Armor builds** ([PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md)): three cores, three boards and more Scout Board perks (507, 510, 511, 519).
@@ -39,7 +39,6 @@
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
 | Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; its balance pass is done (step 543); the owner's playtest is next | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |
-| Music for the Deep, the Faults and the Long Wager: each has its own score (step 592); waits for the owner's ear. Their ambience is still the Spire's (not asked for) | `docs/audio/README.md` |
 | Second starter, Steam release | Phases 5 and 6 |
 | Co-op: shelved for now; probably local co-op over Steam Remote Play, after launch | [GDD 12](gdd/12-coop.md) |
 
