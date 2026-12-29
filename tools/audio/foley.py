@@ -179,7 +179,7 @@ FINISH = ["finish_quake", "finish_wave", "finish_spike", "finish_palm", "finish_
 PILOT += FINISH
 # Your spells and the element reactions (step 491). spell_bolt, spell_flare and spell_mend are new: those casts were silent.
 SPELLS = ["spell_bolt", "spell_flare", "spell_mend", "spell_guard", "spell_quick", "spell_snare", "spell_purge", "spell_frost", "ember_lay", "ember_burn"]
-PAIRS = ["shatter", "conduct", "blight", "sunder", "arc_bleed", "overload"]
+PAIRS = ["shatter", "conduct", "blight", "sunder", "arc_bleed", "overload", "cauterize", "septic", "rupture"]   # the last three: step 599
 SPELLS += ["react_" + p for p in PAIRS] + ["react_burst_" + p for p in PAIRS]
 # Step 569: the moments that play from a combo's own animation (Conduct's arrivals, Arc Bleed's leaps), and a robot's plate
 # coming off, which had borrowed Sunder's first half.
@@ -260,6 +260,8 @@ HEARD = {"hit_twinblades": -11.5, "hit_spear": -11.0, "hit_longblade": -10.5, "h
          "react_shatter": -12.5, "react_burst_shatter": -7.5, "react_conduct": -14.0, "react_burst_conduct": -7.5,
          "react_blight": -12.5, "react_burst_blight": -8.0, "react_sunder": -12.5, "react_burst_sunder": -7.5,
          "react_arc_bleed": -9.5, "react_burst_arc_bleed": -8.5, "react_overload": -11.5, "react_burst_overload": -7.5,
+         "react_cauterize": -12.0, "react_burst_cauterize": -8.5, "react_septic": -11.0, "react_burst_septic": -8.5,
+         "react_rupture": -13.0, "react_burst_rupture": -7.5,
          "conduct_zap": -11.5, "arc_bleed_leap": -10.5, "plate_off": -10.5, "steam_burst": -9.5,
          "valve_turn": -12.5, "plate_step": -13.0, "plate_solved": -10.5, "plate_reset": -11.5, "mirror_notch": -13.0, "lens_hum": -12.5,
          "peal_bell": -12.0, "peal_wrong": -11.0, "lamp_catch": -13.0, "slab_crack": -10.5, "bulwark_clank": -10.0, "vine_rot": -12.5,
@@ -299,7 +301,7 @@ def combat(F, rng, name, variant):
     """The layered sound. F is the sfx_forge module (its synthesis fills in weight, air and magic)."""
     pick = Picker(name, variant)
     j = F.jit(rng)
-    add, n = F.add, int((2.6 if name == "react_burst_blight" else 2.4 if name in ("react_burst_shatter", "react_burst_conduct", "react_burst_overload", "react_burst_sunder") else 5.6 if name == "lode_hum" else 4.8 if name == "gate_open" else 4.5 if name == "bell_toll" else 4.0 if name == "peal_bell" else 3.0 if name in ("heart_rise", "vault_seal", "power_down", "bell_raise", "moon_well", "organ_blow", "gate_lock", "lode_roar", "wick_roar") else 2.2 if name in PUZZLES + SWAMP + MACHINES + SKY + DEEP + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
+    add, n = F.add, int((2.6 if name == "react_burst_blight" else 2.4 if name in ("react_burst_shatter", "react_burst_conduct", "react_burst_overload", "react_burst_sunder", "react_burst_cauterize", "react_burst_septic", "react_burst_rupture") else 5.6 if name == "lode_hum" else 4.8 if name == "gate_open" else 4.5 if name == "bell_toll" else 4.0 if name == "peal_bell" else 3.0 if name in ("heart_rise", "vault_seal", "power_down", "bell_raise", "moon_well", "organ_blow", "gate_lock", "lode_roar", "wick_roar") else 2.2 if name in PUZZLES + SWAMP + MACHINES + SKY + DEEP + SIGNALS + EMERGE + SIEGE else 1.6 if name in FINISH + SPELLS else 1.2) * SR)
     o = np.zeros(n)
 
     def lay(ev, gain, at=0.0, **k):
@@ -1410,6 +1412,87 @@ def spell(F, rng, name, o, j, add, lay):
         spit(8, b + 0.1, 0.9, 0.25, 1.1, 1500)
         fade_t = F.tt(n)
         return glue(peak_mid(snap(lean(o, 0.6), 0.5), 480, 4.0), 2.0) * np.clip((2.1 - fade_t) / 0.4, 0, 1)
+    elif name == "react_cauterize":
+        # Step 599: the iron drawn across: a sizzle that catches, climbs and thickens for the whole 0.26 s, spitting fat.
+        t = F.tt(n)
+        k = np.clip(t / 0.26, 0, 1)
+        fry = 0.35 + 0.65 * np.abs(F.norm(F.lp(F.white(rng, n), 90, 1)))
+        add(o, F.norm(F.svf(pink(n), 2400 + 2600 * k, 0.8) * fry) * np.clip(t / 0.02, 0, 1) * (0.4 + 0.6 * k), 0.0, 1.0)
+        add(o, F.crackles(rng, n, 0.01, 0.24, 11, 0.8, 2200), 0.0, 0.5)
+        lay(pool("flare/"), 0.6, 0.0, pitch=j(1.25, 0.08), hp=700, length=0.28, tau=0.2)
+        spit(9, 0.0, 0.24, 0.5, 1.3, 1500)
+        return glue(o * np.clip((0.266 - t) / 0.01, 0, 1), 1.4)
+    elif name == "react_burst_cauterize":
+        # ...it clamps: a flat, dry clap of hot iron with no ring in it, then steam letting go in one long falling breath.
+        b = 0.26
+        lay(pool("metal_slam", "metal_hit"), 0.6, b, pitch=j(0.7, 0.06), hp=180, length=0.2, tau=0.045)
+        lay(punches(lo=(0.4, 1.0), cen=(200, 1800)), 0.95, b, pitch=0.72, hp=80, tau=0.09)
+        lay(pool("wet_towel/", dur=(0.05, 1), top=14), 0.6, b, pitch=0.8, hp=250, length=0.2, tau=0.05)
+        add(o, F.crack(rng, n, 700, 3800, 0.008, 2.2), b, 0.6)
+        add(o, F.thump(n, j(150), j(58), 0.1, 0.02, 2.0), b, 0.45)
+        m = int(1.6 * SR)
+        t = F.tt(m)
+        add(o, F.norm(F.svf(pink(m), 1500 + 5200 * np.exp(-t / 0.4), 0.7) * np.clip(t / 0.03, 0, 1) * np.exp(-t / 0.42)
+                      * (0.8 + 0.2 * F.norm(F.lp(F.white(rng, m), 14, 1)))), b + 0.02, 0.62)
+        add(o, F.crackles(rng, n, b + 0.15, 1.1, 12, 1.5, 2400), 0.0, 0.2)
+        return glue(peak_mid(snap(lean(o, 0.5), 0.5), 900, 3.0), 1.7) * np.clip((2.0 - F.tt(n)) / 0.5, 0, 1)
+    elif name == "react_septic":
+        # Step 599: the wound's two heartbeats, lub and DUB, on the picture's beats (0 and 0.15 s), wet round the edges.
+        for i, at in enumerate((0.004, 0.15)):
+            g = (0.65, 1.0)[i]
+            add(o, F.thump(n, j((300, 240)[i]), j((150, 118)[i]), 0.05, 0.02, 3.2), at, 0.5 * g)
+            lay(pool("wet_squish/", dur=(0.05, 1), top=14), 0.85 * g, at, pitch=j((0.95, 0.7)[i], 0.06), hp=240, length=0.16, tau=0.055)
+            lay(punches(lo=(0.4, 1.0), cen=(200, 1800)), 0.6 * g, at, pitch=0.7, hp=130, lp=1600, tau=0.05)
+        add(o, F.bubbles(rng, n, 0.05, 0.24, 8, 260, 700), 0.0, 0.25)
+        return glue(peak_mid(lean(o, 0.7), 480, 4.0) * np.clip((0.33 - F.tt(n)) / 0.03, 0, 1), 1.6)
+    elif name == "react_burst_septic":
+        # ...it gives way: no crack and no bang, a heavy wet tear that slides down in pitch, two gobs landing at 0.66 s (the
+        # picture's lob), then drips slowing to nothing.
+        b = 0.32
+        lay(pool("wet_towel/", dur=(0.1, 1.5), top=14), 1.0, b, pitch=j(0.55, 0.05), hp=90, length=0.7, tau=0.16)
+        lay(pool("splatter/", dur=(0.05, 1.5), top=14), 1.0, b + 0.01, pitch=j(0.62, 0.06), hp=140, length=0.6, tau=0.15)
+        lay(pool("wet_squish/", dur=(0.1, 1), top=14), 0.7, b + 0.05, pitch=0.5, hp=120, length=0.5, tau=0.13)
+        add(o, F.thump(n, j(112), j(44), 0.15, 0.05, 2.0), b, 0.45)
+        m = int(0.6 * SR)
+        t = F.tt(m)
+        glug = np.clip(1 + 0.9 * np.sin(2 * np.pi * np.cumsum(17 - 12 * np.clip(t / 0.5, 0, 1)) / SR), 0.05, None)
+        add(o, F.norm(F.svf(pink(m), 240 + 760 * np.exp(-t / 0.14), 2.2) * glug * np.clip(t / 0.015, 0, 1) * np.exp(-t / 0.2)), b, 0.75)
+        for i in range(2):
+            at = 0.655 + 0.035 * i + late(8)
+            lay(pool("splatter/", "wet_squish/", dur=(0.05, 1), top=14), 0.8 - 0.15 * i, at, pitch=j(0.9, 0.08), hp=220, length=0.22, tau=0.055)
+        at, gap = 0.86, 0.09
+        while at < 1.75:
+            m = int(0.07 * SR)
+            f = rng.uniform(380, 900)
+            add(o, F.tone(m, [(0, f), (0.07, f * 1.7)], (1, 0.2)) * F.env(m, 0.003, 0.016), at, 0.3 * (1.9 - at))
+            at += gap * rng.uniform(0.7, 1.3)
+            gap *= 1.28
+        return glue(peak_mid(lean(o, 0.55), 480, 3.5), 1.8) * np.clip((2.0 - F.tt(n)) / 0.4, 0, 1)
+    elif name == "react_rupture":
+        # Step 599: the held breath: air sucked in hard and stopped dead, 0.13 s, then nothing at all until the blow.
+        t = F.tt(n)
+        k = np.clip(t / 0.125, 0, 1)
+        add(o, F.norm(F.svf(pink(n), 500 + 2100 * k ** 1.5, 1.6)) * k ** 2.2, 0.0, 1.0)
+        add(o, F.norm(F.svf(pink(n), 1100 + 900 * k, 5.0)) * k ** 3, 0.0, 0.35)
+        lay(pool("wood_cracking", top=12), 0.25, 0.03, pitch=1.3, hp=700, length=0.09, tau=0.04)
+        return glue(o * np.clip((0.13 - t) / 0.006, 0, 1), 1.3)
+    elif name == "react_burst_rupture":
+        # ...one deep blow, the heaviest of the bleeds, and the blades fanning out over it: a whirr that spreads and drops, their
+        # tips biting the ground together 0.1 s on, then a low hum of steel dying away.
+        b = 0.15
+        lay(punches(lo=(0.45, 1.0)), 1.0, b, pitch=0.5, hp=62, tau=0.16)
+        lay(pool("cannon_04", "wood_slam"), 0.7, b, pitch=j(0.55, 0.05), hp=62, lp=2200, length=0.7, tau=0.15)
+        lay(pool("splatter/", dur=(0.05, 1.5), top=14), 0.85, b, pitch=j(0.75, 0.06), hp=200, length=0.4, tau=0.09)
+        add(o, F.crack(rng, n, 500, 3600, 0.012, 2.6), b, 0.8)
+        add(o, F.thump(n, j(120), j(36), 0.26, 0.035, 2.4), b, 0.6)
+        for i in range(5):
+            lay(pool("Katana Swing", "Sabre Swing", "Seax Swing"), 0.42, b + 0.006 * i, pitch=j(0.8 + 0.07 * i, 0.03), hp=350, length=0.2, tau=0.08)
+        for i in range(5):
+            lay(blade((1800, 8000)), 0.34, b + 0.1 + late(16), pitch=j(0.85, 0.12), hp=900, length=0.2, tau=0.045)
+        for f, g in ((293.66, 0.3), (440.0, 0.2), (698.46, 0.12)):   # D minor, as everything pitched is
+            add(o, F.ring(rng, int(1.2 * SR), j(f, 0.004), 0.32), b + 0.1, g)
+        add(o, F.particles(rng, n, b + 0.12, 0.6, 26, 700, 2600, 0.002, 0.008, front=1.5), 0.0, 0.25)
+        return glue(peak_mid(snap(lean(o, 0.5), 0.6), 560, 3.0), 1.9) * np.clip((1.8 - F.tt(n)) / 0.5, 0, 1)
     elif name == "plate_off":
         # A robot's plate knocked loose (RobotRules): what react_sunder was before step 569.
         lay(pool("metal_sheet_0", "metal_slam", "metal_hit"), 0.9, late(6), pitch=j(0.85, 0.1), hp=350, length=0.45, tau=0.1)

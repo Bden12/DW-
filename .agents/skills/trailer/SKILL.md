@@ -23,6 +23,7 @@ the music. `cinematic.md` "What a shot must do" and "Sound" are the rules; read 
 | **Play shots** (staged fights: place, form, weapon, foes, moves, camera drift; step 589) | `tools/trailer.gd` `PLAY`, `_setup_play()`, `_act_play()` |
 | **The game's own films**, clean (title, evolution, finisher, tool films) | `tools/sh/trailer_films.sh [name …]`, `tools/trailer_film.gd` |
 | **The opening duel** (choreography in beats; step 590) | `tools/trailer_opening.gd`, recorded as `f_open` |
+| **The combat trailer** (step 594): a pilot that circles, dodges warnings and parries | `tools/trailer_combat.gd` `FIGHTS`, `tools/sh/trailer_combat.sh`, `tools/combat_cut.py`; README "The combat trailer" |
 | Motion blur: record with `RATE=240` or `480`, then blend | `tools/sh/trailer_blur.sh <raw dir> <out dir>` |
 | Shot setup (place player, camera, gear) | `tools/trailer.gd` `_setup()` `match shot` |
 | Shot action per frame (autopilot, steering, camera moves) | `tools/trailer.gd` `_act()`; helpers `_cam`, `_steer`, `_autopilot`, `_parry`, `_act_boss` |
@@ -106,6 +107,9 @@ What the current cut films and what step 60 learned about camera, pacing and fra
 - Commit `Trailer: <what>` with the session's attribution; merge to `main` per AGENTS.md.
 
 ## Lessons
+- **Step 594, a hero who stops dead**: a gamepad left plugged in sends stick noise, and each event wipes what a script holds down with `Input.action_press`.
+  `_unplug()` in `trailer.gd` clears the real devices while filming. Check the `EV ... pace` lines of a take before using it (under 1 m/s for a second = standing still).
+- **Step 594, `JOBS`**: five 1080p takes at once run out of video memory (`vmaCreateImage failed`, clips that never start). Three is safe on this PC.
 - **Step 589, the owner on the 89 s cut: "awkward and janky".** Fourteen 5-9 s takes of the autopilot swinging at one beetle from the same middle
   distance. What replaced it: short staged fights (`PLAY`) and the game's own films, which are already directed. `cinematic.md` "Step 589" has the rules.
 - **Watch every strip after a gap** (step 582): the game had grown a phase shield and a war banner that hid the boss and the hero. `_no_bubble()` and the `gated()` lines in `_act_region_boss` clear them.

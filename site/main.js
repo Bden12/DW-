@@ -226,8 +226,9 @@ $("#mix-chips").addEventListener("click", (e) => {
 });
 mix();
 
-// Starting the trailer pauses the hero loop behind the page.
-$("#trailer-video").addEventListener("play", () => hero.pause());
+// Starting a trailer pauses the hero loop behind the page, and the other trailer.
+const films = [$("#trailer-video"), $("#combat-video")];
+for (const v of films) v.addEventListener("play", () => { hero.pause(); for (const o of films) if (o !== v) o.pause(); });
 
 // Gallery: arrows, keys, full-size viewer.
 const rail = $("#rail");

@@ -275,6 +275,22 @@ const REACTION_TEXT := {
 	&"sunder": {"what": "Weaken meets Exposed: the enemy staggers and is Sundered, taking +30% damage for 4 s (a boss is Sundered too, but never staggered).", "shape": "an X slammed over the body"},
 	&"arc_bleed": {"what": "Shock meets Bleed: the bleed jumps to 2 enemies within 5 m.", "shape": "a curved slash to each enemy it jumps to"},
 	&"overload": {"what": "Shock meets Burn: a 3 m arc blast hits the target and, for less, every enemy near it. Everything in it is left Weakened. A robot caught in it also loses a plate and short-circuits for twice as long.", "shape": "a flash ring on the ground and a bolt to each enemy it caught"},
+	# Step 597: the other fifteen pairs. Most of their shapes are borrowed ones (Reactions.LOOK).
+	&"cauterize": {"what": "Burn meets Bleed: the wound is seared shut. All the damage both still had to deal lands at once (extra time from your gear does not count), and the target is left Weakened.", "shape": "three cuts across the body"},
+	&"slag": {"what": "Burn meets Weaken: armor runs like metal. A 3 m molten splash hits the target and, for less, every enemy near it. The target is left Exposed.", "shape": "a flash ring on the ground and a spray of sparks"},
+	&"immolate": {"what": "Burn meets Exposed: the fire finds the gap. One very big hit on the target, which is left Weakened.", "shape": "a rolling fireball"},
+	&"black_ice": {"what": "Chill meets Poison: the venom freezes and splinters. Poison spreads to the 3 nearest enemies within 5 m, and the target is Numbed (never a boss).", "shape": "a strike from above and a line along the ground to each enemy it reaches"},
+	&"frostbite": {"what": "Chill meets Bleed: the wound freezes. All the Bleed damage still to come lands at once (extra time from your gear does not count), and the target is rooted for 1.5 s (never a boss).", "shape": "ice that locks and bursts"},
+	&"deep_freeze": {"what": "Chill meets Weaken: the cold goes deep. The target and every enemy within 3 m are Numbed (never a boss).", "shape": "ice that locks and bursts, with spikes to each enemy near it"},
+	&"brittle": {"what": "Chill meets Exposed: frozen armor cracks. A heavy hit, half as heavy again if the target is staggered or stunned. It is left Bleeding.", "shape": "a cleave that splits the ground"},
+	&"neurotoxin": {"what": "Shock meets Poison: the charge carries the venom to the nerves. The target is Blinded and can't start an attack for 1.5 s (never a boss).", "shape": "a strike from above"},
+	&"short_out": {"what": "Shock meets Weaken: its strength gives out. The target staggers for 1 s (never a boss) and is left Exposed.", "shape": "a flash ring on the ground and a spray of sparks"},
+	&"lightning_rod": {"what": "Shock meets Exposed: the bolt finds the opening. It hits the target and, for less, the 2 nearest enemies within 6 m. The target is left Weakened.", "shape": "a bolt from above and a line along the ground to each enemy it reaches"},
+	&"septic": {"what": "Poison meets Bleed: the wound turns. All the damage both still had to deal lands at once (extra time from your gear does not count), the 2 nearest enemies within 5 m are Poisoned, and the target is left Weakened.", "shape": "three cuts, then a slash to each enemy it reaches"},
+	&"wither": {"what": "Poison meets Weaken: nothing is left to fight it off. The target's Poison jumps to full stacks.", "shape": "a swelling cloud"},
+	&"blister": {"what": "Poison meets Exposed: the skin blisters and bursts. A 3 m burst hits the target and, for less, every enemy near it. A robot caught in it loses a plate. The target is left Weakened.", "shape": "a flash ring on the ground and a spray of sparks"},
+	&"exsanguinate": {"what": "Bleed meets Weaken: you drink what it can't hold. A hit that heals you for 20% of the damage it does to the target (at most 5% of your HP). The target is left Exposed.", "shape": "three cuts across the body"},
+	&"rupture": {"what": "Bleed meets Exposed: the wound tears open. A heavy hit, and the target and every enemy within 3 m Bleed.", "shape": "a cleave that splits the ground"},
 }
 
 # --- Statuses ----------------------------------------------------------------------------------

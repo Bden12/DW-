@@ -26,7 +26,7 @@ func _foe(pc: PlayerController) -> Combatant:
 
 
 func _applies(g: GearItem) -> Array:
-	return g.sections()[0].lines.filter(func(l): return l.begins_with("Applies ") or l.begins_with("Reacts with "))
+	return g.sections()[0].lines.filter(func(l): return l.begins_with("Applies "))
 
 
 func test_every_weapon_says_what_it_applies() -> void:
@@ -34,8 +34,8 @@ func test_every_weapon_says_what_it_applies() -> void:
 		var w := SliceContent.weapon(f)
 		var lines := _applies(GearItem.of_weapon(w))
 		check(not lines.is_empty() and String(lines[0]).begins_with("Applies " + Enums.STATUS_NAMES[w.status]), "%s names its status: %s" % [f, lines])
-		check(lines.size() == 2 and String(lines[1]).begins_with("Reacts with "), "%s names a partner" % f)
-	eq(_applies(GearItem.of_weapon(SliceContent.weapon("Twinblades"))), ["Applies Poison, 6% per hit", "Reacts with Burn (Blight Flare)"])
+		eq(lines.size(), 1, "%s: the partners are a key away, not on the card (step 597)" % f)
+	eq(_applies(GearItem.of_weapon(SliceContent.weapon("Twinblades"))), ["Applies Poison, 6% per hit"])
 	eq(_applies(GearItem.of_weapon(SliceContent.weapon("Rapier")))[0], "Applies Exposed, 35% per critical hit")
 	check(_applies(GearItem.of_armor(SliceContent.armor("Bark Plate"))).is_empty(), "armor applies nothing")
 
@@ -53,22 +53,22 @@ func test_an_element_chip_adds_its_status() -> void:
 	g.socket(ChipDef.make(ChipDef.Family.ELEMENT, 0, Enums.Element.FIRE), 0)
 	eq(g.applied(), [[St.BURN, 0.30, false]], "the family's better roll stands alone, as in play")
 	var tip := ChipHelp.tooltip(ChipDef.make(ChipDef.Family.ELEMENT, 0, Enums.Element.THUNDER))
-	check(tip.contains("Applies Shock, 20% per hit.") and tip.contains("Burn (Overload)"), tip)
+	check(tip.contains("Applies Shock, 20% per hit."), tip)
 
 
 func test_every_pair_is_named_from_both_sides() -> void:
 	for p in Reactions.PAIRS:
-		check(Reactions.reacts_text(p[2]).contains("%s (%s)" % [Enums.STATUS_NAMES[p[3]], p[1]]), "%s one way" % p[1])
-		check(Reactions.reacts_text(p[3]).contains("%s (%s)" % [Enums.STATUS_NAMES[p[2]], p[1]]), "%s the other" % p[1])
-	eq(Reactions.reacts_text(St.BIND), "", "Bind reacts with nothing")
+		check([p[3], p[0]] in Reactions.partners(p[2]), "%s one way" % p[1])
+		check([p[2], p[0]] in Reactions.partners(p[3]), "%s the other" % p[1])
+	eq(Reactions.partners(St.BIND), [], "Bind reacts with nothing")
 
 
 func test_spell_cards_name_the_status() -> void:
 	var pc := _player()
 	var bolt := GameMenus._spell_line(SliceContent.spell(&"ember_bolt"), pc)
-	check(bolt.contains("Applies Burn, 20% per hit. Reacts with Chill (Shatter)"), bolt)
+	check(bolt.contains("Applies Burn, 20% per hit."), bolt)
 	var storm := GameMenus._spell_line(SliceContent.spell(&"maelstrom"), pc)
-	check(storm.contains("Applies Chill. Reacts with Burn (Shatter)"), storm)
+	check(storm.contains("Applies Chill."), storm)
 	check(not GameMenus._spell_line(SliceContent.spell(&"minor_mend"), pc).contains("Applies"), "a heal applies nothing")
 
 

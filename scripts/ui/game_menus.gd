@@ -58,6 +58,8 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 	if g.chip_count() > 0:
 		e["chips_warn"] = ChipHelp.remove_all_warning(g)
 		e["chips_off"] = func(): remove_all_chips(player, g)
+	if g.is_weapon() and not g.applied().is_empty():
+		e.merge(reacts_link(player, g.applied()[0][0]))
 	if not eq.is_equipped(g):
 		e["compare"] = gear_delta(g, worn)
 		e["compare_lines"] = ShopCompare.changes(g, worn)
@@ -69,6 +71,17 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 		e["tag"] = "LOCKED"
 		e["desc"] = "Locked: %s." % tag + ("\n\n" + String(e.desc) if e.desc != "" else "")
 	return e
+
+
+## Step 597: the card's Reactions key, for something that applies `kind`: {} if that reacts with nothing.
+static func reacts_link(player: PlayerController, kind: int) -> Dictionary:
+	if Reactions.partners(kind).is_empty():
+		return {}
+	return {"on_reacts": func(menu: MenuScreen): Compendium.open_status(menu, player.progress, kind)}
+
+
+static func chip_reacts(player: PlayerController, c: ChipDef) -> Dictionary:
+	return reacts_link(player, Tuning.ELEMENT_STATUS.get(c.element, Enums.Status.NONE)) if c != null and c.family == ChipDef.Family.ELEMENT else {}
 
 
 # --- Sort headers (step 361) ------------------------------------------------------------
@@ -688,6 +701,7 @@ static func _spell_pick_page(menu: MenuScreen, player: PlayerController, slot: i
 			"action": func():
 				player.pick_spell(slot, id)
 				menu.back()})
+		out[-1].merge(reacts_link(player, _spell_status(s, player)))
 	var locked := SliceContent.LEARNED_SPELLS.filter(func(id): return not player.spell_pool().has(id))
 	if not locked.is_empty():
 		out.append(header_row("Not learned yet", locked.size(), "lock"))
@@ -704,10 +718,13 @@ static func _spell_line(s: SpellDef, player: PlayerController) -> String:
 		line = s.blurb
 	elif s.shape == SpellDef.Shape.HEAL:
 		line = "Heals you and takes a stack off each debuff."
-	# Step 561: the status it leaves (a tree may swap it), and what that reacts with.
-	var st: int = player.build.spell_status(s.status) if player.build != null else int(s.status)
-	var with := Reactions.reacts_text(st)
-	return line if with == "" else "%s\nApplies %s. %s." % [line, Reactions.applies_text(st, s.status_chance), with]
+	# Step 561: the status it leaves (a tree may swap it).
+	var st := _spell_status(s, player)
+	return line if Reactions.partners(st).is_empty() else "%s\nApplies %s." % [line, Reactions.applies_text(st, s.status_chance)]
+
+
+static func _spell_status(s: SpellDef, player: PlayerController) -> int:
+	return player.build.spell_status(s.status) if player.build != null else int(s.status)
 
 
 ## Slot 1: the relics for the weapon in hand (chosen by hand, remembered by the weapon); other types' are not offered.
@@ -1129,6 +1146,7 @@ static func _chip_slot_page(menu: MenuScreen, player: PlayerController, g: GearI
 			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.socket_note(mod, c) + (ChipHelp.tooltip(c) if c else "Empty slot."),
 			"action": func(): menu.push("Slot %d of %s" % [i + 1, g.display_name()],
 				func(): return _chip_pick_page(menu, player, g, i))})
+		out[-1].merge(chip_reacts(player, c))
 	var n := g.chip_count()
 	out.append({"text": "Remove all chips", "icon": "back", "tag": "%d" % n, "disabled": n == 0,
 		"desc": ChipHelp.remove_all_warning(g),
@@ -1166,6 +1184,7 @@ static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearI
 		var ok: bool = g.can_socket(c, slot)
 		out.append({"text": c.display_name(), "tag": "x%d" % inv.chip_count(id) if ok else "weapons only", "icon": "chip",
 			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.socket_note(mod, c) + ChipHelp.tooltip(SocketMods.worn(mod, c)), "disabled": not ok,
+			"on_reacts": chip_reacts(player, c).get("on_reacts"),
 			"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
 			"action": func():
 				if not g.can_socket(c, slot):

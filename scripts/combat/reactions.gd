@@ -16,18 +16,53 @@ const PAIRS := [
 	[&"sunder", "Sunder", S.WEAKEN, S.EXPOSED],
 	[&"arc_bleed", "Arc Bleed", S.SHOCK, S.BLEED],
 	[&"overload", "Overload", S.SHOCK, S.BURN],   # step 219 (R3-04): the lab's answer; wrecks robots' plates
+	# Step 597: every other pair. After the first six, so those still win on an enemy that holds several statuses.
+	[&"cauterize", "Cauterize", S.BURN, S.BLEED],
+	[&"slag", "Slag", S.BURN, S.WEAKEN],
+	[&"immolate", "Immolate", S.BURN, S.EXPOSED],
+	[&"black_ice", "Black Ice", S.CHILL, S.POISON],
+	[&"frostbite", "Frostbite", S.CHILL, S.BLEED],
+	[&"deep_freeze", "Deep Freeze", S.CHILL, S.WEAKEN],
+	[&"brittle", "Brittle", S.CHILL, S.EXPOSED],
+	[&"neurotoxin", "Neurotoxin", S.SHOCK, S.POISON],
+	[&"short_out", "Short Out", S.SHOCK, S.WEAKEN],
+	[&"lightning_rod", "Lightning Rod", S.SHOCK, S.EXPOSED],
+	[&"septic", "Septic", S.POISON, S.BLEED],
+	[&"wither", "Wither", S.POISON, S.WEAKEN],
+	[&"blister", "Blister", S.POISON, S.EXPOSED],
+	[&"exsanguinate", "Exsanguinate", S.BLEED, S.WEAKEN],
+	[&"rupture", "Rupture", S.BLEED, S.EXPOSED],
 ]
 ## Step 234: what each reaction leaves behind, for the Compendium and tests (every reaction leaves one;
-## Shatter, Sunder and Overload read theirs from Tuning.REACTIONS "leaves").
+## those with a "leaves" in Tuning.REACTIONS read theirs from there).
 const LEAVES := {&"shatter": [S.EXPOSED], &"conduct": [S.NUMB], &"blight": [S.BURN, S.POISON],
-	&"sunder": [S.SUNDERED], &"arc_bleed": [S.BLEED], &"overload": [S.WEAKEN]}
+	&"sunder": [S.SUNDERED], &"arc_bleed": [S.BLEED], &"overload": [S.WEAKEN],
+	&"cauterize": [S.WEAKEN], &"slag": [S.EXPOSED], &"immolate": [S.WEAKEN], &"black_ice": [S.NUMB],
+	&"frostbite": [S.BIND], &"deep_freeze": [S.NUMB], &"brittle": [S.BLEED], &"neurotoxin": [S.BLIND],
+	&"short_out": [S.EXPOSED], &"lightning_rod": [S.WEAKEN], &"septic": [S.WEAKEN], &"wither": [S.POISON],
+	&"blister": [S.WEAKEN], &"exsanguinate": [S.EXPOSED], &"rupture": [S.BLEED]}
+## Step 597: whose look and sounds a reaction borrows until it has its own (part 2): drawn in its own COLOR, its
+## sounds shifted by PITCH. The first six, and since step 599 Cauterize, Septic and Rupture, are their own.
+const LOOK := {&"slag": &"overload", &"immolate": &"blight", &"black_ice": &"conduct",
+	&"frostbite": &"shatter", &"deep_freeze": &"shatter", &"brittle": &"sunder", &"neurotoxin": &"conduct",
+	&"short_out": &"overload", &"lightning_rod": &"conduct", &"wither": &"blight",
+	&"blister": &"overload", &"exsanguinate": &"arc_bleed"}
+const PITCH := {&"slag": 0.84, &"immolate": 0.9, &"black_ice": 0.82, &"frostbite": 1.12,
+	&"deep_freeze": 0.84, &"brittle": 1.18, &"neurotoxin": 0.9, &"short_out": 1.16, &"lightning_rod": 1.14,
+	&"wither": 0.8, &"blister": 1.08, &"exsanguinate": 1.12}
 ## Each reaction's synthesised sound (SfxSynth) and colour (also drawn as a shape, never colour alone).
 const SOUND := {&"shatter": "react_shatter", &"conduct": "react_conduct", &"blight": "react_blight",
 	&"sunder": "react_sunder", &"arc_bleed": "react_arc_bleed",
-	&"overload": "react_overload"}
+	&"overload": "react_overload", &"cauterize": "react_cauterize", &"septic": "react_septic",
+	&"rupture": "react_rupture"}   # the rest: sound()
 const COLOR := {&"shatter": Color(0.75, 0.95, 1.0), &"conduct": Color(1.0, 0.95, 0.45),
 	&"blight": Color(0.65, 0.9, 0.3), &"sunder": Color(1.0, 0.7, 0.3), &"arc_bleed": Color(0.95, 0.55, 0.85),
-	&"overload": Color(1.0, 0.8, 0.35)}   # rose, not red: red means danger
+	&"overload": Color(1.0, 0.8, 0.35),   # rose, not red: red means danger
+	&"cauterize": Color(1.0, 0.62, 0.25), &"slag": Color(0.95, 0.6, 0.12), &"immolate": Color(1.0, 0.68, 0.2),
+	&"black_ice": Color(0.3, 0.8, 0.75), &"frostbite": Color(0.72, 0.7, 1.0), &"deep_freeze": Color(0.4, 0.65, 1.0),
+	&"brittle": Color(0.55, 0.85, 1.0), &"neurotoxin": Color(0.6, 0.95, 0.35), &"short_out": Color(0.95, 1.0, 0.5),
+	&"lightning_rod": Color(0.7, 0.62, 1.0), &"septic": Color(0.7, 0.8, 0.25), &"wither": Color(0.68, 0.45, 0.9),
+	&"blister": Color(0.8, 0.95, 0.25), &"exsanguinate": Color(0.95, 0.4, 0.9), &"rupture": Color(1.0, 0.55, 0.75)}
 
 ## Tests set this to step time by hand; -1 reads the real clock.
 static var clock_override := -1.0
@@ -42,6 +77,15 @@ static func count(what: String) -> void:
 		return
 	var t: Dictionary = tally.get_or_add(tally_area, {})
 	t[what] = int(t.get(what, 0)) + 1
+
+
+## The reaction whose look `id` wears (its own, for the first six).
+static func look(id: StringName) -> StringName:
+	return LOOK.get(id, id)
+
+
+static func sound(id: StringName) -> String:
+	return SOUND[look(id)]
 
 
 static func now() -> float:
@@ -89,13 +133,14 @@ static func counter(id: StringName) -> StringName:
 	return StringName("reacted:" + String(id))
 
 
-## "Reacts with Chill (Shatter), Poison (Blight Flare)", or "" for a status that reacts with nothing.
-static func reacts_text(kind: int) -> String:
-	var out: Array[String] = []
+## What `kind` reacts with: [[the other status, the reaction's id]], none for a status that reacts with nothing. Cards
+## don't list them (step 597): they open the status's Compendium page, which does.
+static func partners(kind: int) -> Array:
+	var out: Array = []
 	for p in PAIRS:
 		if kind == p[2] or kind == p[3]:
-			out.append("%s (%s)" % [Enums.STATUS_NAMES[p[3] if kind == p[2] else p[2]], p[1]])
-	return "" if out.is_empty() else "Reacts with %s" % ", ".join(out)
+			out.append([p[3] if kind == p[2] else p[2], p[0]])
+	return out
 
 
 ## "Poison, 6% per hit" ("per critical hit"); a sure one is the name alone.
@@ -134,6 +179,7 @@ static func try(player: PlayerController, target: Combatant, kind: Enums.Status,
 	for p in PAIRS:
 		if p[0] == id:
 			pair = p
+	var owed := owed_dot(player, target, pair, kind, hit_damage) if Tuning.REACTIONS[id].get("payout", false) else 0.0
 	target.statuses.active.erase(pair[2])
 	target.statuses.active.erase(pair[3])
 	target.set_meta(&"react_until", now() + react_cd(player))
@@ -142,19 +188,43 @@ static func try(player: PlayerController, target: Combatant, kind: Enums.Status,
 		player.progress.add_kill(counter(id))
 	player.last_reaction = id
 	var base := hit_damage if hit_damage > 0.0 else player.stats.strength * Tuning.REACTION_STR_BASIS
-	run(player, target, id, base)
+	run(player, target, id, base, owed)
 	if target is OrdealGuardian:
 		(target as OrdealGuardian).reacted(id)
 	return true
 
 
-## Fires reaction `id` on `target` with damage basis `base` (no checks: tests and `try` call it).
-static func run(player: PlayerController, target: Combatant, id: StringName, base: float) -> void:
+## Step 597: what the two statuses of `pair` still had to deal, for a reaction that pays it out at once: what is left
+## on `target`, and all that the `kind` landing now (from a hit of `hit_damage`) would have done. Each counts for its normal
+## length at most: a Burn your gear stretches to three times that, paid out every 3 s, was a third more damage than ever.
+static func owed_dot(player: PlayerController, target: Combatant, pair: Array, kind: Enums.Status, hit_damage: float) -> float:
+	var cfg := StatusEffects.cfg(kind)
+	var fresh := hit_damage * float(cfg.get("share", 0.0)) * float(cfg.duration)
+	if fresh > 0.0:
+		fresh *= StatusEffects.duration_mult(target.stats.get_res(cfg.get("res", Enums.Element.NEUTRAL)))
+		if target is Enemy:
+			var secs := RobotRules.status_seconds(target, kind, -1.0)
+			if secs > 0.0:
+				fresh *= secs / float(cfg.duration)
+		if player.build != null:
+			var ctx := {"enemy": target, "by_spell": player.spell_landing}
+			fresh *= maxf(0.0, 1.0 + player.build.mod(BuildEvents.MOD_STATUS_DMG, ctx, kind))
+			fresh *= clampf(1.0 + player.build.mod(BuildEvents.MOD_STATUS_SECS, ctx, kind), 0.0, 1.0)
+	var other: int = pair[3] if kind == pair[2] else pair[2]
+	var held := target.statuses.remaining_dot(kind, float(cfg.duration))   # a refresh keeps the stronger; Poison adds a stack
+	return target.statuses.remaining_dot(other, float(StatusEffects.cfg(other as Enums.Status).duration)) + (held + fresh if cfg.get("own_timers", false) else maxf(held, fresh))
+
+
+## Fires reaction `id` on `target` with damage basis `base`, and `owed` on top of it for the target alone (no checks:
+## tests and `try` call it).
+static func run(player: PlayerController, target: Combatant, id: StringName, base: float, owed := 0.0) -> void:
 	var cfg: Dictionary = Tuning.REACTIONS[id]
 	count(String(id))
 	var by_spell := player.spell_landing   # step 538
 	if player.build != null:
-		base *= maxf(0.0, 1.0 + player.build.mod(BuildEvents.MOD_REACT_DMG, {"enemy": target, "reaction": id, "by_spell": by_spell}))
+		var more := maxf(0.0, 1.0 + player.build.mod(BuildEvents.MOD_REACT_DMG, {"enemy": target, "reaction": id, "by_spell": by_spell}))
+		base *= more
+		owed *= more
 	var inside := target.is_inside_tree()
 	var at := target.global_position if inside else target.position
 	# Steps 565, 569: a combo's moment breaks whoever it kills, and a dead enemy has already handed its model to its corpse.
@@ -165,8 +235,12 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 	var words := popup(player, id)   # in front of the statuses it leaves, and longer while it still explains itself
 	target.popup_text(words, COLOR[id], 1.2, 0.9 if words.contains("\n") else 0.0)
 	if inside:
-		Sfx.play(SOUND[id], at + Vector3(0, 1.0, 0), -2.0, 1.0, true)
-	var hit := _hit(player, target, base * float(cfg.mult))
+		Sfx.play(sound(id), at + Vector3(0, 1.0, 0), -2.0, PITCH.get(id, 1.0), true)
+	var blow := base * float(cfg.mult)
+	if cfg.has("staggered") and target is Enemy and (target as Enemy).is_stunned():   # Brittle
+		blow *= float(cfg.staggered)
+	var hp_was := target.hp
+	var hit := _hit(player, target, blow + owed)
 	var others := _near(target, float(cfg.get("radius", 0.0)))
 	var linked: Array = []
 	var hurt: Array = [target]   # everything the reaction itself damaged: the burst skips these
@@ -212,15 +286,59 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 					RobotRules.break_plates(o, int(cfg.plates))
 					RobotRules.short_circuit(o as Enemy, float(cfg.stun_mult))
 		&"arc_bleed":
-			others.sort_custom(func(a, b): return a.position.distance_to(target.position) < b.position.distance_to(target.position))
-			for o in others.slice(0, int(cfg.jumps)):
-				player.inflict(o, S.BLEED, base, false, false)
+			linked = _spread(player, target, others, int(cfg.jumps), S.BLEED, base)
+		# Step 597. A status it leaves on the target that is control (Numb, Bind, Blind) goes through _control: never a boss.
+		&"cauterize", &"immolate", &"brittle":
+			player.inflict(target, cfg.leaves, base, false, false)
+		&"slag", &"blister":
+			for o in others:
+				_hit(player, o, base * float(cfg.mult) * float(cfg.splash))
 				linked.append(o)
+				hurt.append(o)
+			player.inflict(target, cfg.leaves, 0.0, false, false)
+			if cfg.has("plates"):
+				for o in others + [target]:
+					RobotRules.break_plates(o, int(cfg.plates))
+		&"black_ice":
+			linked = _spread(player, target, others, int(cfg.jumps), S.POISON, base)
+			_control(player, target, cfg.leaves, float(cfg.secs))
+		&"frostbite", &"neurotoxin":
+			_control(player, target, cfg.leaves, float(cfg.secs))
+		&"deep_freeze":
+			for o in others + [target]:
+				_control(player, o, cfg.leaves, float(cfg.secs))
+			linked = others
+		&"short_out":
+			if target is Enemy and not is_big(target) and (target as Enemy).can_be_stunned():
+				(target as Enemy).stun(float(cfg.stagger), "Staggered!")
+			player.inflict(target, cfg.leaves, 0.0, false, false)
+		&"lightning_rod":
+			for o in _nearest(target, others, int(cfg.jumps)):
+				_hit(player, o, base * float(cfg.mult) * float(cfg.splash))
+				linked.append(o)
+				hurt.append(o)
+			player.inflict(target, cfg.leaves, 0.0, false, false)
+		&"septic":
+			linked = _spread(player, target, others, int(cfg.jumps), S.POISON, base)
+			player.inflict(target, cfg.leaves, 0.0, false, false)
+		&"wither":
+			for i in int(StatusEffects.cfg(S.POISON).stacks):
+				player.inflict(target, S.POISON, base, true, false)
+		&"exsanguinate":
+			var drunk := minf((hp_was - target.hp) * float(cfg.heal), player.max_hp * float(cfg.heal_cap))
+			if drunk > 0.0:
+				player.heal(drunk)
+			player.inflict(target, cfg.leaves, 0.0, false, false)
+		&"rupture":
+			for o in others + [target]:
+				player.inflict(o, S.BLEED, base, false, false)
+				if o != target:
+					linked.append(o)
 	var burst := _burst(player, target, id, base * float(cfg.mult), hurt)
 	if inside:
 		ReactionFx.play(target.get_parent(), id, at, linked, target,
 			{"burst": burst, "radius": burst_radius(player), "known": known})
-		Sfx.play("react_burst_" + String(id), at + Vector3(0, 0.6, 0), -1.0, 1.0, true)
+		Sfx.play("react_burst_" + String(look(id)), at + Vector3(0, 0.6, 0), -1.0, PITCH.get(id, 1.0), true)
 	if player.build != null:   # step 223: Meltdown Cell rides Overload
 		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "by_spell": by_spell, "result": {}})
 	if player.build != null:   # step 285 (R1): tree nodes and chips can hook the burst
@@ -260,8 +378,27 @@ static func _burst(player: PlayerController, target: Combatant, id: StringName, 
 
 
 static func _numb(who: Combatant, player: PlayerController) -> void:
+	_control(player, who, S.NUMB, float(Tuning.REACTIONS[&"conduct"].numb))
+
+
+## A status that takes an enemy's control away (Numb, Bind, Blind): never on a boss or mini-boss.
+static func _control(player: PlayerController, who: Combatant, kind: Enums.Status, secs: float) -> void:
 	if not is_big(who):
-		player.inflict(who, S.NUMB, 0.0, false, false, float(Tuning.REACTIONS[&"conduct"].numb))
+		player.inflict(who, kind, 0.0, false, false, secs)
+
+
+## The `n` of `others` closest to `target`.
+static func _nearest(target: Combatant, others: Array, n: int) -> Array:
+	others.sort_custom(func(a, b): return a.position.distance_to(target.position) < b.position.distance_to(target.position))
+	return others.slice(0, n)
+
+
+## `kind` jumps to the `n` nearest of `others`; returns who got it.
+static func _spread(player: PlayerController, target: Combatant, others: Array, n: int, kind: Enums.Status, base: float) -> Array:
+	var got := _nearest(target, others, n)
+	for o in got:
+		player.inflict(o, kind, base, false, false)
+	return got
 
 
 ## Living enemies within `radius` of `target` (not the target itself).

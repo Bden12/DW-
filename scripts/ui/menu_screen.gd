@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool,
 ##    "icon": UiIcon kind, "color": Color (rarity / meaning), "pips": rarity pips,
 ##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
-##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_perks": the P key / pad Select opens the weapon's mastery perk picker (step 154); "on_fav": the F key / pad L3 (favourite weapon slot, C2), shown as a hint; "on_tree": the T key / pad Y opens the row's skill tree (step 575); "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
+##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_reacts": the R key / D-pad right opens the Compendium page of the status it applies (Callable(menu)); "on_perks": the P key / pad Select opens the weapon's mastery perk picker (step 154); "on_fav": the F key / pad L3 (favourite weapon slot, C2), shown as a hint; "on_tree": the T key / pad Y opens the row's skill tree (step 575); "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats, "compare_label": the card's header over it (default: compared with what you wear),
 ##    "sections": GearItem.sections(), the card's blocks under small headings; those marked "last" go below the comparison (step 368),
@@ -994,6 +994,7 @@ func _refresh_hints(focus: int = -2) -> void:
 	var lockable := _entries.any(func(e): return e.has("on_lock"))
 	var favable := _entries.any(func(e): return e.has("on_fav"))
 	var perkable := _entries.any(func(e): return e.has("on_perks"))
+	var reactive: bool = _hint_focus >= 0 and _hint_focus < _entries.size() and _entries[_hint_focus].get("on_reacts") != null
 	if _entries.any(func(e): return e.has("on_adjust")):
 		UiStyle.hints(_hints, [["◀ ▶", "±1"], [PlayerInput.prompt_text("PGUP PGDN", "LB RB"), "±10"], [PlayerInput.prompt_text("ENTER", "A"), "Buy"], [PlayerInput.prompt_text("ESC", "B"), "Back"]], PlayerInput.using_pad())
 		return
@@ -1032,6 +1033,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(2, [PlayerInput.pad_text("L3"), "Favourite"])
 		if perkable:
 			l.insert(2, [PlayerInput.pad_text("Select"), "Perks"])
+		if reactive and not stepping:
+			l.insert(2, ["D-PAD ▶", "Reactions"])
 		if chippy:
 			l.insert(2, [PlayerInput.pad_text("R3"), "Remove chips"])
 		if treed:
@@ -1055,6 +1058,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(2, ["F", "Favourite"])
 		if perkable:
 			l.insert(2, ["P", "Perks"])
+		if reactive:
+			l.insert(2, ["R", "Reactions"])
 		if chippy:
 			l.insert(2, ["C", "Remove chips"])
 		if treed:
@@ -1335,6 +1340,14 @@ func _input(event: InputEvent) -> void:
 		if pi >= 0 and pi < _entries.size() and _entries[pi].has("on_perks"):
 			Sfx.ui("ui_confirm", -8.0)
 			_entries[pi].on_perks.call()
+			get_viewport().set_input_as_handled()
+			return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_DPAD_RIGHT):
+		var ri := _focused_index()   # step 597: the Compendium page of the status this applies (a row that steps keeps its D-pad)
+		if ri >= 0 and ri < _entries.size() and _entries[ri].get("on_reacts") != null and not _compact:
+			Sfx.ui("ui_confirm", -8.0)
+			_entries[ri].on_reacts.call(self)
 			get_viewport().set_input_as_handled()
 			return
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_T) \

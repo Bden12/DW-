@@ -87,8 +87,13 @@ func move(run: Callable) -> void:
 	run.call(0.0)
 
 
+var _recolor := FxKit.recolor   # step 597: the hue it was made in, held for every later step
+
+
 func _process(delta: float) -> void:
+	FxKit.recolor = _recolor
 	step(delta)
+	FxKit.recolor = Color(0, 0, 0, 0)
 
 
 ## The timeline (public so a test can drive it).
@@ -172,6 +177,24 @@ func _view_axes() -> Array:
 	right = right.normalized()
 	var back := right.cross(Vector3.UP).normalized()
 	return [right, Vector3.UP, back]
+
+
+## Toward the camera, its height included: a stroke moved this way stays in front of the body it is drawn over, where
+## _view_axes()'s flat "back" slides it down the screen to the feet.
+func _to_eye() -> Vector3:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam.global_basis.z if cam != null else Vector3.BACK
+
+
+## The burst's reach as a hair-thin circle, for a combo whose own shape should lead (band() is three times as broad).
+func _reach_line(radius: float, core: Color, edge: Color, grow: float, fade: float, from := 0.25) -> void:
+	var pts := []
+	for i in 49:
+		var a := TAU * i / 48.0
+		pts.append(Vector3(cos(a), 0, sin(a)))
+	var ring := FxKit.part(self, FxKit.ribbon(pts, 0.032), FxKit.RIBBON, core, edge, Vector3(0, 0.08, 0))
+	ring.scale = Vector3(radius, 1.0, radius)
+	FxKit.life(ring, grow, 0.02, fade, from, Vector3.ZERO, 0.0, false, false)
 
 
 ## A ribbon that grows from its first point at an even speed over `grow` seconds, holds, then is eaten from its start.
@@ -262,9 +285,9 @@ func _skin_material(fill: Color, line: Color, edge: Color, at: Vector3, cell := 
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/visuals/shaders/fx_crack.gdshader")
 	mat.set_shader_parameter(&"impact", to_global(at))
-	mat.set_shader_parameter(&"fill_color", fill)
-	mat.set_shader_parameter(&"line_color", line)
-	mat.set_shader_parameter(&"edge_color", edge)
+	mat.set_shader_parameter(&"fill_color", FxKit.tinted(fill))
+	mat.set_shader_parameter(&"line_color", FxKit.tinted(line))
+	mat.set_shader_parameter(&"edge_color", FxKit.tinted(edge))
 	mat.set_shader_parameter(&"cell", cell)
 	mat.set_shader_parameter(&"front", maxf(_half.length() * 3.0, 4.0))
 	return mat
@@ -423,7 +446,7 @@ func _fly(list: Array, core: Vector3, floor_y: float, how: Dictionary, group: in
 		copy.mesh = piece.mesh
 		copy.material_override = how.get("mat", mi.material_override)
 		var surfaces: Array = piece.surfaces
-		for i in surfaces.size():
+		for i in 0 if how.has("mat") else surfaces.size():   # under a cover they never show, and the renderer errors on them (step 599)
 			if surfaces[i] < mi.get_surface_override_material_count():
 				copy.set_surface_override_material(i, mi.get_surface_override_material(surfaces[i]))
 		# No tint pass and no shadow: a body in flight already draws its broken faces twice (the inside says the rest).
@@ -535,6 +558,8 @@ static func _split(mesh: Mesh, cuts: int) -> Array:
 
 ## What shows where a body was cut: its far side, in one colour with a little light of its own.
 static func inner_of(color: Color, glow: Color) -> StandardMaterial3D:
+	color = FxKit.tinted(color)
+	glow = FxKit.tinted(glow)
 	var key := [color, glow]
 	if not _inner_mats.has(key):
 		var m := StandardMaterial3D.new()

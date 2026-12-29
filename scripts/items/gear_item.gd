@@ -382,7 +382,6 @@ func sections(tech: float = -1.0) -> Array:
 		core.append(feel)
 		for a in applied():   # step 561: in the first block, so the comparison stays in view
 			core.append("Applies " + Reactions.applies_text(a[0], a[1], a[2]))
-			core.append(Reactions.reacts_text(a[0]))
 		core.append("Archetype: %s, +%d%% SPD" % [Tuning.archetype_label(weapon.family), roundi(Tuning.archetype_spd(weapon.family) * 100)])
 		core.append("Needs %s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon.type], weapon.tech_required()])
 	else:

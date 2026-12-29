@@ -102,6 +102,6 @@ and list the batch in `backlog.md` as not yet judged by ear. The owner names wha
 The GDScript-recipe sounds not yet baked, by group. Read it when choosing the next batch.
 
 ## Costs
-- No Python on this Windows PC has the forge's packages: make a scratch venv (`pip install numpy scipy soundfile`), and source the ffmpeg path.
+- On this Windows PC `D:/CLAUDESF/tools-voice/venv/Scripts/python.exe` has the forge's packages (numpy, scipy, soundfile; step 599). No other Python here does.
 - A full bake is about 15 s; one page is 2-6 MB of MP3 for 15-30 rows. Keep a round to one batch.
 - A cold Godot import after a bake takes about a minute.

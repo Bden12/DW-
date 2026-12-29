@@ -8,6 +8,10 @@ extends RefCounted
 ##   Sunder (SunderFx): a cleave splits the ground while armour plates fly off and land.
 ##   Arc Bleed (ArcBleedFx): three cuts, then slashes leaping enemy to enemy, a beat apart. Rose, not red.
 ##   Overload (OverloadFx): everything pulls inward, then blasts out with bouncing sparks; robots lose plates.
+##   Cauterize (CauterizeFx, step 599): one white-hot seam drawn slowly shut, then steam straight up.
+##   Septic (SepticFx, step 599): two heartbeats of rot, then it all runs down and gobs land on two others.
+##   Rupture (RuptureFx, step 599): a held breath, then a low crown of blades opens out to 3 m.
+## Step 597: the other twelve borrow one of the first six (Reactions.LOOK) in their own colour until they get their own.
 ## Each has a kill version. They stay low and see-through enough never to hide an enemy's tell.
 
 
@@ -20,7 +24,10 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 	var radius := float(extra.get("radius", Tuning.REACTION_BURST_RADIUS))
 	var known: Dictionary = extra.get("known", {})
 	var fx: ComboFx = null
-	match id:
+	var shown := Reactions.look(id)
+	if shown != id:   # step 597: a borrowed look, in this reaction's own colour
+		FxKit.recolor = Reactions.COLOR[id]
+	match shown:
 		&"shatter":
 			ShatterFx.play(parent, target, at, linked, burst, radius, known)
 		&"conduct":
@@ -33,5 +40,12 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 			fx = ArcBleedFx.new()
 		&"overload":
 			fx = OverloadFx.new()
+		&"cauterize":
+			fx = CauterizeFx.new()
+		&"septic":
+			fx = SepticFx.new()
+		&"rupture":
+			fx = RuptureFx.new()
 	if fx != null:
 		fx.begin(parent, target, at, linked, burst, radius, known)
+	FxKit.recolor = Color(0, 0, 0, 0)
