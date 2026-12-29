@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>EvoShard</title>
-<meta name="claude:search" content="The official website of EvoShard, an action RPG in development where you play a small creature on the Aether Frontier. It opens on a full-screen gameplay loop with the game's shard logo, then shows the trailer, the hub-to-boss loop, features, a screenshot gallery and a press kit. A dark, aether-blue game landing page in the style of an upcoming indie game's site.">
+<meta name="claude:search" content="The official website of EvoShard, a single-player creature action RPG in development for PC. It covers the whole game: four regions and their bosses, weapons that grow with use, status reactions to try on the page, five creature forms, builds, sieges, Ordeals, endgame modes and Challenge Runs, with a trailer, gameplay clips, screenshots, what is in the game now, and a press kit.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="EvoShard is an action RPG in development. Play a small creature on the Aether Frontier, master any weapon by using it, dive into dungeons that seal shut around you, and evolve, for good.">
+<meta name="description" content="EvoShard is a single-player action RPG in development for PC. Play a small fox born from raw aether, master any weapon by using it, fight through four regions, and evolve, for good.">
 <meta name="theme-color" content="#070d16">
 <meta property="og:type" content="website">
 <meta property="og:title" content="EvoShard: an action RPG of creatures, weapons and evolution">
-<meta property="og:description" content="Master any weapon by using it, survive dungeons that seal shut around you, and evolve, for good.">
+<meta property="og:description" content="Four regions, 23 weapon families, 16 bosses and mini-bosses, and one evolution you can never take back.">
 <meta property="og:image" content="media/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -29,10 +29,13 @@
     <span>EvoShard</span>
   </a>
   <nav class="links" aria-label="Sections">
-    <a href="#trailer">Trailer</a>
-    <a href="#loop">The loop</a>
-    <a href="#features">Features</a>
-    <a href="#media">Media</a>
+    <a href="#regions">World</a>
+    <a href="#combat">Combat</a>
+    <a href="#forms">Evolution</a>
+    <a href="#builds">Builds</a>
+    <a href="#bosses">Bosses</a>
+    <a href="#endgame">Endgame</a>
+    <a href="#today">In the game now</a>
     <a href="#press">Press</a>
   </nav>
   <a class="btn small cta-main" href="#trailer">Watch the trailer</a>
@@ -51,15 +54,15 @@
       <svg class="emblem" viewBox="-60 -160 120 240" aria-hidden="true"><use href="#shard"/></svg>
       <span class="word" aria-hidden="true">EvoShard</span>
     </div>
-    <p class="lede">You are a small creature on the Aether Frontier. Pick up any weapon and get better with every swing. Survive dungeons that slam shut around you. Then evolve, for good.</p>
+    <p class="lede">You are a small fox born from raw aether. Pick up any weapon, get better with every swing, fight through four regions, then evolve, for good.</p>
     <div class="ctas">
       <a class="btn cta-main" href="#trailer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
         <span>Watch the trailer</span>
       </a>
-      <a class="btn ghost" href="#press">Press kit</a>
+      <a class="btn ghost" href="#regions">Explore the game</a>
     </div>
-    <p class="status">Action RPG · In development · PC first: Windows, Linux, macOS</p>
+    <p class="status">Single-player action RPG · In development for PC</p>
   </div>
   <a class="scroll-cue" href="#trailer" aria-label="Scroll to the trailer"><span></span></a>
 </section>
@@ -78,11 +81,12 @@
 
 <section class="band pitch">
   <div class="wrap pitch-in">
-    <p class="big">Living things crystallize out of raw aether on the Frontier, and you are one of them. When a creature falls it bursts into <em>aether shards</em>: your currency, your strength, and half the name of the game.</p>
+    <p class="big">On the Aether Frontier, living things crystallize out of raw aether, and you are one of them. When a creature falls it bursts into <em>aether shards</em>: your currency, your strength, and half the name of the game.</p>
     <ul class="facts">
-      <li><b>21</b><span>weapon families, each with its own moves</span></li>
-      <li><b>4</b><span>difficulty modes, Normal to Nightmare</span></li>
-      <li><b>2</b><span>evolutions to choose between, for keeps</span></li>
+      <li><b>4</b><span>regions, each ending in a dungeon and its boss</span></li>
+      <li><b>23</b><span>weapon families, each with its own moves</span></li>
+      <li><b>57</b><span>kinds of enemy and boss, all in the Compendium</span></li>
+      <li><b>4</b><span>evolutions, and you only ever choose one</span></li>
     </ul>
   </div>
 </section>
@@ -95,8 +99,130 @@
   </div>
 </section>
 
-<section class="band features" id="features">
-  <div class="wrap" id="feature-list"></div>
+<section class="band regions" id="regions">
+  <div class="wrap">
+    <h2>Four regions to cross</h2>
+    <p class="sub">A star falls on Firstlight Dell, and you wake beside it. From the Frontier Camp, the Realm Portal opens one region after another. Each has a story chapter, open country, a dungeon and a boss that owns it.</p>
+    <div id="region-list"></div>
+  </div>
+</section>
+
+<section class="band combat" id="combat">
+  <div class="wrap">
+    <article class="feat">
+      <div class="shot"><video class="clip" muted loop playsinline preload="none" poster="media/counter-960.jpg" aria-label="Cindrel parries blow after blow and releases a Counterburst"><source src="media/counter.mp4" type="video/mp4"></video></div>
+      <div><h2>Read it, parry it, punish it</h2>
+        <p>There is no dodge button and no stamina bar. Every attack shows where it will land before it does, so you move, guard, or meet it with a parry.</p>
+        <ul>
+          <li>Parry three blows in a row and you release a Counterburst that stuns everything around you</li>
+          <li>Boss attacks leave an opening. Fill the break gauge to knock one down</li>
+          <li>Guns have an aim mode and special rounds</li>
+          <li>Every regular enemy sets up its own trick while it waits its turn</li>
+        </ul></div>
+    </article>
+    <div class="mixer">
+      <div class="mix-pick">
+        <h2 id="mix-h">Mix two statuses</h2>
+        <p>Weapons, spells and chips leave a status on an enemy. Land the right second one and the two react. Try a pair.</p>
+        <div class="chips" id="mix-chips" role="group" aria-labelledby="mix-h"></div>
+        <div class="mix-out" aria-live="polite"><h3 id="mix-name"></h3><p id="mix-text"></p></div>
+      </div>
+      <div class="shot"><video id="mix-video" muted loop playsinline preload="none" aria-label="The reaction, filmed in the game"></video></div>
+    </div>
+  </div>
+</section>
+
+<section class="band weapons" id="weapons">
+  <div class="wrap">
+    <article class="feat">
+      <div class="shot"><video class="clip" muted loop playsinline preload="none" poster="media/weapons-960.jpg" aria-label="Several weapon families in use"><source src="media/weapons.mp4" type="video/mp4"></video></div>
+      <div><h2>Use it to master it</h2>
+        <p>Weapon skill can't be bought with points. Each of the eight types has a tech level that rises with every hit, and what you practise decides what you can equip next.</p>
+        <p>Every family has its own combo, finisher and charged blow. Light blades are quick; heavy ones land like a falling wall.</p></div>
+    </article>
+    <dl class="families" id="families"></dl>
+  </div>
+</section>
+
+<section class="band forms" id="forms">
+  <div class="wrap">
+    <h2>Evolve once. Choose well.</h2>
+    <p class="sub">Everyone starts as Cindrel. At level 15, with enough weapon tech and the Drowned Spire behind you, you become one of four forms. The other three close for good. Your level, tech, gear, shards and spells come with you.</p>
+    <div class="form-row" id="form-row"></div>
+    <p class="sub">Each form has its own skill tree with keystones, an ascendancy beyond it, a signature trait, a choice of one of three minor traits, and its own finisher for a beaten boss.</p>
+  </div>
+</section>
+
+<section class="band builds" id="builds">
+  <div class="wrap">
+    <h2>Build it your way</h2>
+    <p class="sub">Trees, chips, relics, perks and spells all speak the same language of triggers and statuses, so one piece can set off another.</p>
+    <dl class="systems" id="systems"></dl>
+  </div>
+</section>
+
+<section class="band bosses" id="bosses">
+  <div class="wrap">
+    <h2>Sixteen bosses and mini-bosses</h2>
+    <p class="sub">Region bosses have a part you can break and phases that change the arena under your feet. This is all of them, so scroll on if you'd rather be surprised.</p>
+    <div class="boss-films" id="boss-films"></div>
+    <ul class="boss-grid" id="boss-grid"></ul>
+  </div>
+</section>
+
+<section class="band trials" id="trials">
+  <div class="wrap">
+    <h2>Between the big fights</h2>
+    <div class="trio" id="trio"></div>
+  </div>
+</section>
+
+<section class="band endgame" id="endgame">
+  <div class="wrap">
+    <h2>Beyond the story</h2>
+    <p class="sub">Beat the Zenith Sovereign to open the next difficulty: Normal, Hard, Very Hard, then Nightmare. Along the way, new places open up.</p>
+    <div class="deep">
+      <figure><img src="media/deep_stead.jpg" srcset="media/deep_stead-960.jpg 960w, media/deep_stead.jpg 1920w" sizes="(max-width:820px) 100vw, 600px" alt="Cindrel beside a giant lamp beetle resting in a ring of lanterns" loading="lazy"><figcaption>The Lantern Deep: your beetle carries the light</figcaption></figure>
+      <figure><img src="media/lode.jpg" srcset="media/lode-960.jpg 960w, media/lode.jpg 1920w" sizes="(max-width:820px) 100vw, 600px" alt="The Lode Warden rears up between four lamps, with its danger circle drawn on the ground" loading="lazy"><figcaption>The Lode Warden waits at depth 12</figcaption></figure>
+    </div>
+    <table class="modes"><thead><tr><th scope="col">Mode</th><th scope="col">Where it opens</th><th scope="col">What it is</th></tr></thead><tbody id="modes"></tbody></table>
+  </div>
+</section>
+
+<section class="band runs" id="runs">
+  <div class="wrap two">
+    <div><h2>Challenge Runs</h2>
+      <p>Start over with a rule against you. Pick one of eleven named challenges, or a Custom Run that mixes from twelve rules.</p>
+      <ul class="points"><li>A clock that ignores loading, with splits and four finish lines</li><li>A separate save, so your main game is safe</li><li>Your best times kept, and two coats to earn</li></ul></div>
+    <div><h2>Comfort options</h2>
+      <p>On the title screen and in the pause menu, whenever you want them.</p>
+      <ul class="points"><li>Three colour-blind modes, with patterns on danger markings as well as colour</li><li>Text size and camera distance</li><li>Keyboard, mouse and gamepad, all rebindable, with Xbox and PlayStation prompts</li></ul></div>
+  </div>
+</section>
+
+<section class="band today" id="today">
+  <div class="wrap">
+    <h2>What's in the game now</h2>
+    <p class="sub">EvoShard is in development. There is no public download or store page yet, and no release date. This is where the current build stands.</p>
+    <div class="two">
+      <div><h3>Playable today</h3>
+        <ul class="points">
+          <li>All four regions, with their fields, dungeons and bosses</li>
+          <li>The opening, a story chapter for each region, and a quest log</li>
+          <li>All 23 weapon families and all four evolutions</li>
+          <li>Three sieges, four second floors and four Ordeals</li>
+          <li>Four difficulty modes and every endgame mode listed above</li>
+          <li>Challenge Runs, the Compendium, a job board, coats and trophies</li>
+          <li>Its own music for each region</li>
+        </ul></div>
+      <div><h3>Still being worked on</h3>
+        <ul class="points">
+          <li>The Long Wager: a first version is in, with more to come</li>
+          <li>Balance, above all in the later regions and harder modes</li>
+          <li>Look, sound and performance, all the way through</li>
+        </ul></div>
+    </div>
+  </div>
 </section>
 
 <section class="band media" id="media">
@@ -122,11 +248,13 @@
         <tbody>
           <tr><th>Title</th><td>EvoShard</td></tr>
           <tr><th>Genre</th><td>Action RPG</td></tr>
-          <tr><th>Platforms</th><td>PC first (Windows, Linux, macOS)</td></tr>
+          <tr><th>Platform</th><td>PC</td></tr>
           <tr><th>Release</th><td>To be announced</td></tr>
-          <tr><th>Status</th><td>In development; the first region is playable end to end</td></tr>
+          <tr><th>Status</th><td>In development; all four regions are playable. No public build yet</td></tr>
           <tr><th>Engine</th><td>Godot 4</td></tr>
           <tr><th>Players</th><td>Single player</td></tr>
+          <tr><th>Language</th><td>English</td></tr>
+          <tr><th>Controls</th><td>Keyboard and mouse, or gamepad</td></tr>
           <tr id="dev-row" hidden><th>Developer</th><td id="dev-name"></td></tr>
           <tr id="contact-row" hidden><th>Contact</th><td id="contact"></td></tr>
         </tbody>
@@ -134,9 +262,11 @@
     </div>
     <div>
       <h3>Short description</h3>
-      <p>An action RPG where you play a small creature on the Aether Frontier: master any weapon by using it, survive dungeons that seal shut around you, and evolve, permanently, into whatever your choices have made you.</p>
+      <p>A single-player action RPG where you play a small fox born from raw aether: master any weapon by using it, fight through four regions, and evolve, permanently, into one of four forms.</p>
       <h3>About the game</h3>
-      <p>On the Aether Frontier, living things crystallize out of raw aether. You are one of them. Grab whatever weapon you find and get better with every swing: there are no skill points, only use. Cross open country where every trip rolls new events, then dive into dungeons where the doors slam shut and a pack pours in, the floor itself turns against you, and the boss at the bottom changes its arena as it breaks. Come back to the Frontier Camp with a bag full of shards and new gear, then evolve, permanently, into whatever your habits have shaped you into. Clear a mode to open the next, from Normal to Nightmare.</p>
+      <p>On the Aether Frontier, living things crystallize out of raw aether. You are one of them. Grab whatever weapon you find and get better with every swing: weapon skill comes only from use. Cross four regions, from the Saltmere Flats to the moonlit Skyreach Isles, and dive into dungeons where the doors slam shut, the floor turns against you, and the boss at the bottom changes its arena as it breaks.</p>
+      <p>Return to the Frontier Camp to forge your gear and evolve from Cindrel into one of four forms, a choice you can't take back. Then carry on through four difficulty modes, second floors, the endless Lantern Deep, timed Aether Faults and Challenge Runs.</p>
+<!--own-host-->
       <h3>Downloads</h3>
       <ul class="dl">
         <li><a href="media/evoshard-screenshots.zip" download>Screenshots <span>1920 × 1080 JPG, zip</span></a></li>
@@ -144,6 +274,7 @@
         <li><a href="media/evoshard-logo.svg" download>Logo <span>SVG, for dark backgrounds</span></a></li>
         <li><a href="media/evoshard-logo.png" download>Logo <span>PNG, transparent</span></a></li>
       </ul>
+<!--/own-host-->
     </div>
   </div>
 </section>
@@ -156,7 +287,7 @@
       <svg class="mark" viewBox="-60 -160 120 240" aria-hidden="true"><use href="#shard"/></svg>
       <span>EvoShard</span>
     </a>
-    <p>An original game: every name, creature, place and sound in it was made for EvoShard. Made with Godot.</p>
+    <p>An original game with its own creatures, places and story. The pictures and clips here come from the game itself. Made with Godot.</p>
     <p class="copy">© 2026 EvoShard</p>
   </div>
 </footer>

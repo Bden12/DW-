@@ -14,7 +14,11 @@ importing it.
 3. **One main call to action, labelled by where it goes.** It is "Watch the trailer" until there is a
    store page; setting `LINKS.steam` in `main.js` turns every main button into "Wishlist on Steam".
    Never link a store, list a platform or give a date that is not real.
-4. **One page, not ten.** Trailer, the loop, features, screenshots, press kit, footer.
+4. **One page, not ten.** Trailer, the loop, the four regions, combat (with the reaction mixer), weapons, the five forms,
+   builds, bosses, sieges/Ordeals/jump courses, endgame, Challenge Runs and comfort, what is in the game now, screenshots,
+   press kit, footer. Everything that lists game facts is a table at the top of `main.js` (`REGIONS`, `REACTIONS`, `FAMILIES`,
+   `FORMS`, `SYSTEMS`, `BOSSES`, `TRIALS`, `MODES`, `SHOTS`): when a count, name or unlock changes in the game, change it there
+   and in the "In the game now" section of `index.html`. That section says plainly that there is no public build yet.
 5. **A press kit on the page:** fact sheet, short and long descriptions, screenshots at 1920x1080
    (the HUD hidden; nameplates and damage numbers stay, as in play), the trailer as a file, the logo as SVG and transparent PNG. Developer name and
    press contact are empty in `LINKS` until the owner fills them in; their rows stay hidden until then.
@@ -27,10 +31,19 @@ low warm sun as the one warm note, never red (red means danger in the game). The
 screen's falling shard (`TitleUI._build_emblem`) redrawn in SVG; headings in Archivo Expanded 800,
 body in Open Sans (both SIL Open Font License, self-hosted).
 
+## Publishing it as a claude.ai page
+The shared copy is an artifact. Downloads and zips don't work there, so publish every file in `site/` except
+`evoshard-screenshots.zip` and `.gdignore`, with the block between `<!--own-host-->` and `<!--/own-host-->` cut from
+`index.html`. Always republish to the same artifact, so the link people have keeps working:
+<https://claude.ai/artifact/HD3aK3jKrbYrXMJovLjbDo> (private until the owner shares it; only the owner can).
+
 ## Updating the media
+- Forms and bosses on a clear background (`media/c_<id>.webp`): `tools/site_portraits.gd` (its header has the command),
+  then WebP at 760 px at most; put the new sizes in `CUT` in `main.js`.
+- Reactions (`media/fx_<id>.mp4`): `tools/fx_gallery.gd -- out.png <reaction>` with `--write-movie`, cut from just before the burst.
 - Footage: `tools/trailer.gd` shots recorded at 1920x1080 with Movie Maker (the same autopilot and
   camera moves as the trailer). Record them with `tools/sh/trailer.sh` (or `tools/site/record.sh` in a container), then `tools/site/media.sh`.
-- Share picture (`og.jpg`): `tools/store_art.py share_1200x630`. Last full refresh: step 582, with the step 581 Cindrel.
+- Share picture (`og.jpg`): `tools/store_art.py share_1200x630`. Last full refresh: step 582, with the step 581 Cindrel; regions 2-4, reactions and portraits added in step 587.
 - Logo files: `python3 tools/site/logo.py` (needs `pip install fonttools brotli`).
 
 ## Research (December 2026)
