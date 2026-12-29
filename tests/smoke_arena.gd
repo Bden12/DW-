@@ -3174,6 +3174,8 @@ func _crucible_phase(player: PlayerController) -> void:
 				for k in ["lock_count", "sweeps", "vents", "open_hits", "topples"]:
 					cr_cust[{"lock_count": "locks"}.get(k, k)] = e.get(k)
 				cr_cust.t += 1.0 / 60.0
+				if holds_bosses() and cr_cust.t < 180.0 and e.lock_count < 1:   # as Patient Nine (step 596)
+					e.hp = maxf(e.hp, e.max_hp * 0.2)
 			if e.level < d.zone_min and not cr_kinds.has("low:" + str(e.get_instance_id())):
 				cr_kinds["low:" + str(e.get_instance_id())] = true
 				cr_low_level += 1
@@ -4502,6 +4504,29 @@ var ct := {"kinds": {}, "shrines": {}, "sun_hits": 0, "moon_hits": 0, "star_hits
 ## (Sunlens), the chasm (three hooks), shrine 2, the Moon hall and its secret room, the span, the veil chasm (the lens shows
 ## its middle anchor; three hooks), the Star wing, its vault, the board (five hooks), the crown hall, shrine 3, the door and
 ## the empty arena.
+## Whether the bot ever stood where a star fell was luck (step 596): until one has hit it, it goes and stands under one it
+## passes, 40 s in all. True while it does. Only stars a short walk away over the floor.
+var _star_wait := 0.0
+
+func _under_a_star(player: PlayerController, d: OrreryCitadel) -> bool:
+	if _star_wait > 40.0:
+		return false
+	var at := player.global_position
+	for h in d.stars:
+		if h.kind != StarHazard.Kind.STAR or not h.active or _flat_dist(h.global_position, at) > 14.0:
+			continue
+		var way: Array = Array(d.nav_path(at, h.global_position))
+		if way.is_empty() or _flat_dist(way[-1], h.global_position) > 1.5 or way.size() > 14:
+			continue
+		_star_wait += _last_delta
+		_chasing = "a falling star at %s" % h.global_position
+		_chasing_at = h.global_position
+		if _flat_dist(at, h.global_position) > 0.8:
+			_walk_to(player, h.global_position)
+		return true
+	return false
+
+
 func _citadel_phase(player: PlayerController) -> void:
 	var d := _first_dungeon as OrreryCitadel
 	if not ct.hooked:
@@ -4551,6 +4576,8 @@ func _citadel_phase(player: PlayerController) -> void:
 	if _wp >= _route.size():
 		return   # the last room's fight (if any) is still on: the check at the top ends the phase
 	var wp: Dictionary = _route[_wp]
+	if ct.star_hits < 1 and wp.get("action", "") not in ["hook", "span"] and _under_a_star(player, d):
+		return
 	_chasing = "waypoint %d %s" % [_wp, wp.get("action", "")]
 	_chasing_at = wp.get("at", player.global_position)
 	var act: String = wp.get("action", "")
