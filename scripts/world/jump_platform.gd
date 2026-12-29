@@ -64,6 +64,9 @@ var skin := ""
 ## A body of its own for the pad (step 564, waysides): called with the pad in place of the built look;
 ## a launch pad still gets its chevrons, ring and arc marks.
 var dress := Callable()
+## CRUMBLE and GRATE: s it holds you and s until it is back (step 568: a wayside's own pace).
+var crumble_delay := CRUMBLE_DELAY
+var crumble_regrow := CRUMBLE_REGROW
 var end_b := Vector3.ZERO              # LOG: the second end (the node starts at the first)
 var state := "idle"
 var lifts := 0                         # VENT: times it threw someone (tests, the gallery bot)
@@ -321,12 +324,12 @@ func _advance_crumble() -> void:
 				_set_state("cracking")
 				_sound("break_stone", -14.0, 1.2)
 		"cracking":
-			if _t >= CRUMBLE_DELAY:
+			if _t >= crumble_delay:
 				_set_state("broken")
 				_set_solid(false)
 				_sound("break_stone", -6.0)
 		"broken":
-			if _t >= CRUMBLE_REGROW and not occupied():
+			if _t >= crumble_regrow and not occupied():
 				_set_state("idle")
 				_set_solid(true)
 
@@ -425,6 +428,7 @@ func rise(silent: bool = false) -> void:
 	if silent:
 		position = _home
 		return
+	position = _home - Vector3(0, size.y + pillar + 0.6, 0)   # a pad sunk while it still rose is up here already
 	_sound("toxic_bubble", -4.0, 0.7)
 	create_tween().tween_property(self, "position", _home, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -866,9 +870,9 @@ func _animate() -> void:
 		Kind.CRUMBLE, Kind.GRATE:
 			_cracks.visible = state == "cracking"
 			if state == "cracking":
-				_mesh_root.position.x = sin(_t * 60.0) * 0.03 * (_t / CRUMBLE_DELAY)
+				_mesh_root.position.x = sin(_t * 60.0) * 0.03 * (_t / crumble_delay)
 			elif state == "broken":
-				var grow := clampf((_t - (CRUMBLE_REGROW - 0.6)) / 0.6, 0.0, 1.0)
+				var grow := clampf((_t - (crumble_regrow - 0.6)) / 0.6, 0.0, 1.0)
 				_mesh_root.visible = grow > 0.0
 				_mesh_root.scale = Vector3.ONE * maxf(grow, 0.01)
 		Kind.VENT, Kind.GRAV:

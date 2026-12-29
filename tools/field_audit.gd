@@ -193,6 +193,8 @@ func _audit_props() -> void:
 
 
 func _prop_walk(n: Node, found: Dictionary) -> void:
+	if n.is_in_group("critters"):
+		return   # a stampede's herd (step 568): living things that run round you, not props
 	if n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null:
 		var mm := (n as MultiMeshInstance3D).multimesh
 		if mm.mesh != null:

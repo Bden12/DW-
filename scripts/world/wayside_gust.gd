@@ -236,6 +236,6 @@ func _light_up(k: int, at: Vector3) -> void:
 	pay(Tuning.WAYSIDE_LIGHT_PAY, at + Vector3(0, 0.6, 0))
 	chime(lights[k] + Vector3(0, 1.15, 0), lit.count(true))
 	if not done and not lit.has(false):
-		finish()
+		finish(at)
 		pay(Tuning.WAYSIDE_ALL_BONUS, at + Vector3(0, 0.6, 0))
 		EventStage.payoff(self, lights[k], GOLD, 0)
