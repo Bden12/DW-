@@ -44,6 +44,139 @@ static func has_look(kind: int) -> bool:
 	return LOOK.has(kind)
 
 
+# --- Step 569: "primed" ----------------------------------------------------------------------------
+## A quiet gem that pulses over an enemy whose status your weapon or a ready spell would set off (Reactions.pending):
+## a shape, not only the reaction's colour, on at most PRIMED_MAX enemies at once, the nearest first.
+
+const PRIMED_MAX := 3
+const PRIMED_GROUP := &"primed_fx"
+const PRIMED_RANGE := 14.0     # metres from you
+const PRIMED_EVERY := 0.2      # seconds between two looks
+const WEAPON_TRIGGERS := [BuildEvents.HIT, BuildEvents.CRIT, BuildEvents.FINISHER, BuildEvents.CHARGED, BuildEvents.SHOT_HIT]
+
+static var _looked := -INF
+static var _rim: StandardMaterial3D   # the gem's dark edge, so it reads on ice, snow and sky alike
+
+
+## The statuses `player` can put on an enemy right now: the weapon's (its own, its infusion's and what else rides its
+## blows) and every ready spell's.
+static func combo_kinds(player: PlayerController) -> Array:
+	var out := []
+	var weapon := player.weapon
+	if weapon != null:
+		if weapon.status != Enums.Status.NONE and weapon.status_chance > 0.0:
+			out.append(weapon.status)
+		var element: Array = player.weapon_item.hit_element() if player.weapon_item else [weapon.element, 0.0]
+		var carried: int = Tuning.ELEMENT_STATUS.get(element[0], Enums.Status.NONE)
+		if carried != Enums.Status.NONE:
+			out.append(carried)
+	if player.build != null:
+		for rule: Dictionary in player.build.rules:
+			var effect: Dictionary = rule.get("effect", {})
+			if rule.get("trigger", &"") in WEAPON_TRIGGERS and effect.get("kind", "") == "apply_status":
+				out.append(int(effect.status))
+	for spell in player.caster.slots:
+		if spell != null and spell.status != Enums.Status.NONE and spell.status_chance > 0.0 and player.caster.can_cast(spell):
+			out.append(player.build.spell_status(spell.status) if player.build != null else spell.status)
+	return out
+
+
+## Puts the gems where they belong now (Combatant calls this as its statuses are drawn; it looks only every
+## PRIMED_EVERY seconds).
+static func sync_primed(tree: SceneTree) -> void:
+	var now := Reactions.now()
+	if now >= _looked and now - _looked < PRIMED_EVERY:
+		return
+	_looked = now
+	var found := []   # [distance, enemy, reaction id]
+	if FxKit.enabled:
+		for p in tree.get_nodes_in_group("players"):
+			var player := p as PlayerController
+			if player == null or player.is_dead() or not player.is_inside_tree():
+				continue
+			var kinds := combo_kinds(player)
+			if kinds.is_empty():
+				continue
+			for n in tree.get_nodes_in_group("enemies"):
+				var enemy := n as Enemy
+				if enemy == null or enemy.is_dead() or enemy.veiled or enemy.buried or enemy.is_queued_for_deletion():
+					continue
+				var far := enemy.global_position.distance_to(player.global_position)
+				if far > PRIMED_RANGE:
+					continue
+				for kind in kinds:
+					var id := Reactions.pending(enemy, kind)
+					if id != &"":
+						found.append([far, enemy, id])
+						break
+	found.sort_custom(func(a, b): return a[0] < b[0])
+	var want := {}   # enemy instance id -> [enemy, reaction id]
+	for x in found:
+		if want.size() >= PRIMED_MAX:
+			break
+		want[(x[1] as Enemy).get_instance_id()] = [x[1], x[2]]
+	for n in tree.get_nodes_in_group(PRIMED_GROUP):
+		if n.is_queued_for_deletion():
+			continue
+		var owner: int = n.get_meta(&"owner")
+		if want.has(owner) and want[owner][1] == n.get_meta(&"reaction"):
+			want.erase(owner)
+		else:
+			n.name = "PrimedGone"   # frees the name for the next one
+			n.queue_free()
+	for owner in want:
+		var enemy: Enemy = want[owner][0]
+		var gem := _gem(want[owner][1], maxf(enemy._body_height, 0.8))
+		gem.set_meta(&"owner", owner)
+		enemy.drawn().add_child(gem)
+
+
+static func _rim_material() -> StandardMaterial3D:
+	if _rim == null:
+		_rim = StandardMaterial3D.new()
+		_rim.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_rim.albedo_color = Color(0.03, 0.05, 0.09)
+		_rim.cull_mode = BaseMaterial3D.CULL_FRONT   # only its far side shows, round the gem
+	return _rim
+
+
+## Two points base to base over the head, beating: it swells and brightens, then rests.
+static func _gem(id: StringName, height: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Primed"
+	root.add_to_group(PRIMED_GROUP)
+	root.set_meta(&"reaction", id)
+	var colour: Color = Reactions.COLOR[id]
+	root.ready.connect(func():
+		var gem := Node3D.new()
+		root.add_child(gem)
+		gem.position.y = height + 0.95
+		var parts: Array[MeshInstance3D] = []
+		for way: float in [-1.0, 1.0]:
+			var half := FxKit.part(gem, FxKit.shard(), FxKit.SOLID, colour.lightened(0.25), colour.darkened(0.35))
+			half.rotation.x = -PI * 0.5 * way
+			half.scale = Vector3(2.0, 2.0, 0.4)
+			parts.append(half)
+			var rim := MeshInstance3D.new()
+			rim.mesh = half.mesh
+			rim.material_override = _rim_material()
+			rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rim.rotation = half.rotation
+			rim.scale = half.scale * Vector3(1.45, 1.45, 1.28)
+			gem.add_child(rim)
+		_spin(gem, 0.45)
+		var glow := func(v: float) -> void:
+			for part in parts:
+				part.set_instance_shader_parameter(&"alpha", v)
+		var beat := gem.create_tween().set_loops()
+		beat.tween_property(gem, "scale", Vector3.ONE * 1.35, 0.16).set_ease(Tween.EASE_OUT)
+		beat.parallel().tween_method(glow, 0.5, 1.0, 0.16)
+		beat.tween_property(gem, "scale", Vector3.ONE, 0.32).set_ease(Tween.EASE_IN_OUT)
+		beat.parallel().tween_method(glow, 1.0, 0.5, 0.32)
+		beat.tween_interval(0.55), CONNECT_ONE_SHOT)
+	return root
+
+
 ## The statuses to draw now, from the ones active: buffs, and the MAX_DEBUFFS that matter most.
 static func shown(active: Array) -> Array:
 	var out := []

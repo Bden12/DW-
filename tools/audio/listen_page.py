@@ -49,7 +49,7 @@ F.foley.WAITING = ()   # the page is where waiting sounds get judged
 SR = F.SR
 HEAVY = {"greatblade", "warhammer", "mace", "flail", "lance", "breakers"}
 # A new name that takes over a moment another sound covers today: what "Old" plays for it.
-OLD_AS = {"status_burn": ("status_on", 1.0), "status_bleed": ("status_on", 1.0), "buff_self": ("status_on", 1.15), "status_spark": ("status_shock", 1.0),
+OLD_AS = {"steam_burst": ("steam_hiss", 1.0), "plate_off": ("react_sunder", 1.0), "status_burn": ("status_on", 1.0), "status_bleed": ("status_on", 1.0), "buff_self": ("status_on", 1.15), "status_spark": ("status_shock", 1.0),
           # Step 412: what one thud and one pop used to play for, at the pitch they played.
           "slam_heavy": ("hit_blunt", 0.57), "slam_light": ("hit_blunt", 0.7), "slam_water": ("hit_blunt", 0.85), "beast_roar": ("hit_blunt", 0.5),
           "war_beat": ("war_drum", 1.15), "flash_blast": ("blast", 1.0), "jaw_snap": ("hit_crush", 0.8), "strike_metal": ("hit_blunt", 1.45), "strike_wood": ("hit_blunt", 1.3),
@@ -203,9 +203,16 @@ SCENES = {
         ("bolt", "Ember Bolt: five casts at an enemy"), ("flare", "Flare Burst: twice on a pack"), ("frost", "Frost Breath: twice on a pack"),
         ("snare", "Root Snare: twice, in the middle of a fight"), ("help", "Helping yourself: Guard Up, Quickstep, Minor Mend, Purge"),
         ("embers", "Ember Trail: running, leaving fire behind you; an enemy steps in it"))},
+    # Step 569: each combo on its own, three times over.
+    **{"al_" + k: ((l, "alone", k), 0) for k, l in (
+        ("conduct", "Conduct: the strike, then the current reaching three more"), ("blight", "Blight Flare: the swell, then the fireball"),
+        ("sunder", "Sunder: the cleave, then the plates coming down"), ("arc_bleed", "Arc Bleed: ta, ta, TAH, then three leaps"),
+        ("overload", "Overload: dragged in, blown out, sparks skipping"), ("flashfire", "Flashfire: the warning, then the blast"),
+        ("steam", "Steam: fire boiling frost away"))},
     **{"re_" + k: ((l, "reaction", k), 0) for k, l in (
         ("shatter", "Shatter: ice and fire"), ("conduct", "Conduct: ice and lightning, jumping through the pack"), ("blight", "Blight: poison catches fire"),
-        ("sunder", "Sunder: armor splits"), ("arc_bleed", "Arc Bleed: a cut that jumps to others"), ("overload", "Overload: fire and lightning"))},
+        ("sunder", "Sunder: armor splits"), ("arc_bleed", "Arc Bleed: a cut that jumps to others"), ("overload", "Overload: fire and lightning"),
+        ("flashfire", "Flashfire: poison ground catches fire (the warning, then the blast)"), ("steam", "Steam: fire ground boils the frost away"))},
     "duel_blasts": (("Launcher, lobber, burner", "blasts"), 0),
     **{"arms_" + f: ((l + ": a combo on flesh, then a killing combo on shell", "arms", f), 0) for f, l in (
         ("greatblade", "Greatblade"), ("rapier", "Rapier"), ("lance", "Lance"), ("mace", "Mace"),
@@ -397,18 +404,35 @@ def combat_scene(kind, args, what, fam="", mat="", old_swing=False):
                 t += shots
             t += 1.6 if fam == "burner" else 1.1
         return ev
-    if what in ("casting", "reaction"):
+    if what in ("casting", "reaction", "alone"):
         h = lambda name, v, p=1.0: get("new", name, v % 5, args, p)
         s = lambda t, name, v, db, p=1.0: ev.append((t, g(name, v, p), db, 0, 0))
         fight = lambda t, m, k=0: [blow(ev, t + 0.36 * i, 0.134, "new", args, "longblade", i + k, "flesh", semis(i % 3)) for i in range(m)]
         land = lambda t, e, k: ev.extend([(t, h("hit_spell_" + e, k), -2, 1), (t, h("impact_flesh", k), -7, 1)])
-        if what == "reaction":
+        def meet(at, r):   # two elements meeting: what the game plays, at its volumes and beats
+            if fam == "flashfire":
+                s(at, "flash_ignite", r, -4)
+                s(at + 0.8, "flash_blast", r, -2)
+            elif fam == "steam":
+                s(at, "steam_burst", r, -3)
+            else:
+                s(at, "react_" + fam, r, -2)
+                s(at, "react_burst_" + fam, r, -1)
+                if fam == "conduct":   # one zap as the current reaches each enemy
+                    for i, d in enumerate((0.19, 0.27, 0.36)):
+                        s(at + d, "conduct_zap", i, -4, 1.0 + 0.07 * i)
+                elif fam == "arc_bleed":   # the leaps, a beat apart, a tone higher each
+                    for i in range(3):
+                        s(at + 0.39 + 0.11 * i, "arc_bleed_leap", i, -3.5, 1.0595 ** (2 * i))
+        if what == "alone":
+            for r in range(3):
+                meet(0.1 + r * (3.4 if fam == "flashfire" else 2.6), r)
+        elif what == "reaction":
             for r in range(2):
-                t = 0.1 + r * 2.9
+                t = 0.1 + r * 3.2
                 fight(t, 3, r * 2)
-                s(t + 0.72 + 0.134, "react_" + fam, r, -2)
-                s(t + 0.72 + 0.134, "react_burst_" + fam, r, -1)
-                fight(t + 1.75, 2, r + 3)
+                meet(t + 0.72 + 0.134, r)
+                fight(t + 2.1, 2, r + 3)
         elif fam == "bolt":
             for i in range(5):
                 s(0.1 + 0.62 * i, "spell_bolt", i, -5)
@@ -513,6 +537,8 @@ def group(row):
         return "Finishers where you hear them"
     if row.startswith("scene:sp_"):
         return "Your spells where you hear them"
+    if row.startswith("scene:al_"):
+        return "Each on its own"
     if row.startswith("scene:re_"):
         return "Two elements meeting, in a fight"
     if row in F.foley.FINISH + F.foley.SPELLS:

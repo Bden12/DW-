@@ -386,10 +386,10 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 	var mid := (f.global_position + g.global_position) * 0.5
 	var parent := f.get_parent()
 	if r == "steam":
-		# Fire boils the frost away: both end in a hiss and a cloud (good news for you).
-		Sfx.play("steam_hiss", mid + Vector3(0, 0.4, 0), -3.0)
+		# Fire boils the frost away: both end in a hiss and a cloud (good news for you). Its moment: step 569.
+		Sfx.play("steam_burst", mid + Vector3(0, 0.4, 0), -3.0)
 		if parent:
-			ImpactFx.burst(parent, mid + Vector3(0, 0.3, 0), Vector3.UP, Color(0.92, 0.94, 0.96), 14)
+			GroundReactionFx.steam(parent, mid, maxf(f.radius, g.radius) + mid.distance_to(f.global_position))
 		f.end()
 		g.end()
 		return null
@@ -404,9 +404,15 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 	var hit_rng := RandomNumberGenerator.new()
 	hit_rng.seed = f.get_instance_id()
 	var fields := [weakref(f), weakref(g)]   # either can run out before the circle fills
+	var ring: WeakRef = weakref(t)
 	t.landed.connect(func(center: Vector3, radius: float):
 		Sfx.play("flash_blast", center + Vector3(0, 0.5, 0), -2.0)
-		for n in flash_victims(tree, center, radius):
+		var caught := flash_victims(tree, center, radius)
+		var beasts := caught.filter(func(n): return n is Enemy)
+		var known := {}   # step 569: before the damage, so one it kills can burn to ash
+		for n: Enemy in beasts:
+			known[n] = ComboFx.remember(n)
+		for n in caught:
 			var c := n as Combatant
 			c.receive(blast_hit(c, DamageCalc.roll(hit_rng, DamageCalc.unblockable(raw, c.stats.spirit,
 				c.stats.get_res(Enums.Element.FIRE)), false), "Flashfire"))
@@ -415,7 +421,10 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 		for ref in fields:
 			var field := (ref as WeakRef).get_ref() as FieldEffect
 			if field != null:
-				field.end())
+				field.end()
+		var ground: Variant = ring.get_ref()
+		if ground != null:
+			GroundReactionFx.flashfire((ground as Node).get_parent(), center, radius, beasts, known))
 	return t
 
 

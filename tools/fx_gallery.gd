@@ -5,12 +5,20 @@ extends SceneTree
 ##   tools/sh/render.sh fx_gallery out.png [reactions] [frame times in ms, comma-separated]
 ## Sets: "reactions" (shatter, conduct, blight, sunder, arc_bleed), "statuses" (the nine StatusFx
 ## looks on the big dummy) and "procs" (surge, mend, mana, echo on the big dummy; the barrier on the
-## player, breaking at 450 ms). "shatter" (step 565) runs the whole reaction through Reactions.run, a row each
-## for one enemy, a kill, three splashed (with a red tell under one, which must stay readable) and a mini-boss.
+## player, breaking at 450 ms). A reaction's own name, "shatter" (step 565), "conduct", "blight", "sunder",
+## "arc_bleed" or "overload" (step 569), runs the whole reaction through Reactions.run, a row each for one enemy,
+## a kill, three splashed (with a red tell under one, which must stay readable), a mini-boss and, for sunder and
+## overload, a plated robot. "ground" runs the two field reactions (flashfire, with a kill, and steam); "primed"
+## the pulse on enemies the player could combo.
 ## Enemies are frozen (process off) so
 ## only the effect moves. Game time runs at TIME_SCALE while effects play, so the frame times land
 ## close to what was asked even when the software renderer is slow.
 
+## Step 569: the sets that film a real reaction with the camera held over the dummies, a row per case.
+const COMBOS := {"shatter": [&"normal", &"kill", &"splash", &"boss"], "conduct": [&"normal", &"kill", &"splash", &"boss"],
+	"blight": [&"normal", &"kill", &"splash", &"boss"], "sunder": [&"normal", &"kill", &"splash", &"boss", &"robot"],
+	"arc_bleed": [&"normal", &"kill", &"splash", &"boss"], "overload": [&"normal", &"kill", &"splash", &"boss", &"robot"],
+	"ground": [&"flashfire", &"steam"], "primed": [&"primed"]}
 const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc_bleed"],
 	"statuses": [Enums.Status.BLEED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.WEAKEN,
 		Enums.Status.EXPOSED, Enums.Status.RALLIED, Enums.Status.FORTIFIED, Enums.Status.HASTENED,
@@ -18,16 +26,18 @@ const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc
 	"loops": [Enums.Status.BURN, Enums.Status.SHOCK, Enums.Status.CHILL, Enums.Status.NUMB, Enums.Status.POISON],
 	"elements": [&"pyre", &"tide", &"storm", &"maw", &"quake"],
 	"procs": [&"surge", &"mend", &"mana", &"echo", &"barrier"],
-	"distort": [&"engine", &"core", &"curse"], "curse": [&"curse"],
-	"shatter": [&"normal", &"kill", &"splash", &"boss"]}
+	"distort": [&"engine", &"core", &"curse"], "curse": [&"curse"]}
 ## Frame times per set when none are given (statuses loop, so they are spread wider).
 const DEFAULT_MS := {"reactions": [60, 180, 360, 600], "statuses": [250, 650, 1050, 1450],
 	"loops": [250, 650, 1050, 1450], "elements": [60, 180, 360, 600],
 	"procs": [60, 180, 360, 600], "distort": [300, 900, 1500, 2100], "curse": [300, 900, 1500, 2100],
-	"shatter": [40, 100, 180, 320, 600, 1100, 1900]}
+	"shatter": [40, 100, 180, 320, 600, 1100, 1900], "conduct": [50, 100, 180, 300, 500, 900, 1600],
+	"blight": [80, 200, 320, 500, 800, 1300, 2000], "sunder": [50, 110, 200, 350, 600, 1100, 1800],
+	"arc_bleed": [70, 180, 300, 420, 620, 1000, 1700], "overload": [80, 170, 240, 360, 600, 1100, 1800],
+	"ground": [500, 850, 950, 1100, 1350, 1800, 2600], "primed": [200, 450, 700, 950, 1200]}
 const CROP := Rect2i(460, 0, 680, 476)   # the part of the 1600x900 frame around the dummies
 const CELL := Vector2i(400, 280)           # each frame is scaled to this in the strip
-const CLOSE := Rect2i(440, 150, 720, 504)  # "shatter": the camera is held over the dummies
+const CLOSE := Rect2i(440, 150, 720, 504)  # the COMBOS sets: the camera is held over the dummies
 const TIME_SCALE := 0.15
 
 var arena
@@ -47,9 +57,10 @@ var strip: Image
 var c := Vector3.ZERO
 var wait := 0
 var live_tells: Array = []
-var fire_in := 0        # "shatter": frames until the row's reaction, so the dummies have settled in
+var combo := false      # a COMBOS set
+var fire_in := 0        # COMBOS: frames until the row's reaction, so the dummies have settled in
 var fire_base := 1.0
-var rest_counts := Vector2i.ZERO   # "shatter": draw calls and triangles with the row standing still
+var rest_counts := Vector2i.ZERO   # COMBOS: draw calls and triangles with the row standing still
 var peak := Vector2i.ZERO          # ... and the most the reaction added over that
 
 
@@ -61,7 +72,8 @@ func _initialize() -> void:
 		set_name = args[1]
 	if args.size() > 2:
 		shots_ms = Array(args[2].split(",")).map(func(s): return int(s))
-	ids = SETS[set_name]
+	combo = COMBOS.has(set_name)
+	ids = COMBOS[set_name] if combo else SETS[set_name]
 	if shots_ms.is_empty():
 		shots_ms = DEFAULT_MS[set_name]
 	strip = Image.create(CELL.x * shots_ms.size(), CELL.y * ids.size(), false, Image.FORMAT_RGB8)
@@ -94,7 +106,7 @@ func _process(delta: float) -> bool:
 		player.global_position = c + Vector3(0, 0.1, 4.2)
 		player.rotation.y = 0.0
 		arena.rig.yaw = 0.0
-	if frames == 20 and set_name != "shatter":
+	if frames == 20 and not combo:
 		target = _dummy("Gloomtoad", c + Vector3(0, 0, -0.5))
 		linked = [_dummy("Gristlehop", c + Vector3(-3.0, 0, 1.2)), _dummy("Gristlehop", c + Vector3(3.0, 0, 1.2))]
 	if frames < 80:
@@ -112,7 +124,7 @@ func _process(delta: float) -> bool:
 		return false
 	if shot >= shots_ms.size():
 		wait -= 1   # let the last effect clear before the next one
-		if set_name == "shatter":
+		if combo:
 			Engine.time_scale = 1.0   # its mark stays 2 s
 		return false
 	if fire_in > 0:
@@ -121,10 +133,10 @@ func _process(delta: float) -> bool:
 		if fire_in == 0:
 			rest_counts = _counts()
 			peak = Vector2i.ZERO
-			Reactions.run(player, target, &"shatter", fire_base)
+			_fire(player, ids[idx])
 		return false
 	t_fx += delta
-	if set_name == "shatter":
+	if combo:
 		peak = peak.max(_counts() - rest_counts)
 	if set_name == "procs" and ids[idx] == &"barrier" and t_fx >= 0.45:
 		player.barrier = 0.0
@@ -134,7 +146,7 @@ func _process(delta: float) -> bool:
 		shot += 1
 		if shot >= shots_ms.size():
 			wait = 70
-			if set_name == "shatter":
+			if combo:
 				print("%s: at its peak +%d draw calls, +%d triangles" % [ids[idx], peak.x, peak.y])
 	return time > 300.0
 
@@ -145,9 +157,10 @@ func _start(d: Node, player: PlayerController, id) -> void:
 	if d is DrownedSpire:
 		d.distortion = null
 	player.global_position = c + Vector3(0, 0.1, 4.2)
+	if combo:
+		_row(d, player, id)
+		return
 	match set_name:
-		"shatter":
-			_shatter(d, player, id)
 		"reactions":
 			var links := linked if id in [&"conduct", &"arc_bleed", &"shatter", &"blight"] else []
 			ReactionFx.play(d, id, target.global_position, links, target)
@@ -187,8 +200,8 @@ func _start(d: Node, player: PlayerController, id) -> void:
 				&"barrier": player.barrier = player.max_hp * 0.3
 
 
-## One row of the "shatter" set: fresh enemies, then the real reaction (damage, burst and all).
-func _shatter(d: Node, player: PlayerController, id: StringName) -> void:
+## One row of a COMBOS set: fresh enemies, then the real reaction (damage, burst and all).
+func _row(d: Node, player: PlayerController, id: StringName) -> void:
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	# Held still over the dummies: a stick's drift or a mouse must not turn it, and the HUD is not the subject.
 	arena.rig.process_mode = Node.PROCESS_MODE_DISABLED
@@ -202,26 +215,70 @@ func _shatter(d: Node, player: PlayerController, id: StringName) -> void:
 			e.remove_from_group("enemies")   # gone at the end of the frame, but no longer "near"
 			e.queue_free()
 	for n in arena.find_children("*", "Node3D", true, false):
-		if n is Pickup or n.has_meta(&"model"):   # last row's loot and corpses
+		if n is Pickup or n is FieldEffect or n.has_meta(&"model"):   # last row's loot, fields and corpses
 			n.queue_free()
 	for t in live_tells:
 		if is_instance_valid(t):
 			t.queue_free()
 	live_tells.clear()
 	d.set("distortion", null)
-	target = _dummy("Thornwarden" if id == &"boss" else "Gloomtoad", c + Vector3(0, 0, -0.5))
+	var kind := "Gloomtoad"
+	if id == &"boss":
+		kind = "Thornwarden"
+	elif id == &"robot":
+		kind = "Bulwark"
+	target = _dummy(kind, c + Vector3(0, 0, -0.5))
 	fire_base = 1.0
 	fire_in = 45
+	linked = []
 	match id:
 		&"kill":
 			target.hp = 1.0
 			fire_base = 20.0
 		&"splash":
 			for off in [Vector3(-2.2, 0, 0.6), Vector3(2.2, 0, 0.5), Vector3(0.4, 0, -2.3)]:
-				_dummy("Gristlehop", target.global_position + off)
+				linked.append(_dummy("Gristlehop", target.global_position + off))
 			live_tells.append(AttackTelegraph.circle(arena, target.global_position + Vector3(-2.2, 0, 0.6), 1.5, 30.0))
-	if id in [&"boss", &"normal"]:
+		&"flashfire", &"steam":
+			linked = [_dummy("Gristlehop", c + Vector3(1.9, 0, -0.3))]
+			if id == &"flashfire":
+				linked[0].hp = 1.0
+			var other := Enums.Status.POISON if id == &"flashfire" else Enums.Status.CHILL
+			for k in 2:
+				var f := FieldEffect.place(d, null, target.global_position + Vector3(-1.2 + 2.4 * k, 0, 0),
+					Enums.Status.BURN if k == 0 else other, 2.2, 1.0, 10.0, 4.0)
+				live_tells.append(f)
+		&"primed":
+			player.weapon = player.weapon.duplicate()   # a burning blade: it would Shatter the Chilled
+			player.weapon.status = Enums.Status.BURN
+			player.weapon.status_chance = 0.3
+			for i in 4:
+				linked.append(_dummy("Gristlehop", c + Vector3(-4.0 + 2.6 * i, 0, 1.6 - absf(i - 1.5) * 0.8)))
+	if id in [&"boss", &"normal", &"robot"]:
 		linked = [_dummy("Gristlehop", c + Vector3(-3.6, 0, 1.0))]   # beyond the splash, inside the burst
+	if set_name == "conduct":
+		for e: Enemy in linked:   # Conduct runs to the Chilled
+			e.apply_status(Enums.Status.CHILL)
+			e._sync_status_fx()
+
+
+## The row's moment.
+func _fire(player: PlayerController, id: StringName) -> void:
+	if id == &"flashfire" or id == &"steam":
+		var fields: Array = live_tells.filter(func(n): return is_instance_valid(n) and n is FieldEffect)
+		var t := GroupTactics.react(String(id), fields[0], fields[1])
+		if t != null:
+			live_tells.append(t)
+		return
+	if id == &"primed":
+		for e: Enemy in linked + [target]:
+			e.apply_status(Enums.Status.CHILL)
+			e._sync_status_fx()
+		var status_fx: GDScript = load("res://scripts/visuals/status_fx.gd")
+		status_fx.set("_looked", -INF)   # one look once all five are Chilled
+		status_fx.call("sync_primed", arena.get_tree())
+		return
+	Reactions.run(player, target, StringName(set_name), fire_base)
 
 
 ## Draw calls and triangles in the last frame drawn.
@@ -240,7 +297,7 @@ func _dummy(kind: String, at: Vector3) -> Enemy:
 
 func _grab(col: int, row: int) -> void:
 	var img := root.get_viewport().get_texture().get_image()
-	var part := img.get_region(CLOSE if set_name == "shatter" else CROP)
+	var part := img.get_region(CLOSE if combo else CROP)
 	part.convert(Image.FORMAT_RGB8)
 	part.resize(CELL.x, CELL.y, Image.INTERPOLATE_BILINEAR)
 	strip.blit_rect(part, Rect2i(Vector2i.ZERO, CELL), Vector2i(col * CELL.x, row * CELL.y))

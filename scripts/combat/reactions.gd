@@ -153,11 +153,11 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 		base *= maxf(0.0, 1.0 + player.build.mod(BuildEvents.MOD_REACT_DMG, {"enemy": target, "reaction": id, "by_spell": by_spell}))
 	var inside := target.is_inside_tree()
 	var at := target.global_position if inside else target.position
-	# Step 565: Shatter breaks whoever it kills, and a dead enemy has already handed its model to its corpse.
+	# Steps 565, 569: a combo's moment breaks whoever it kills, and a dead enemy has already handed its model to its corpse.
 	var known := {}
-	if id == &"shatter" and inside:
-		for c in _near(target, maxf(float(cfg.radius), burst_radius(player))) + [target]:
-			known[c] = ShatterFx.remember(c)
+	if inside and FxKit.enabled:
+		for c in _near(target, maxf(float(cfg.get("radius", 0.0)), burst_radius(player))) + [target]:
+			known[c] = ComboFx.remember(c)
 	var words := popup(player, id)   # in front of the statuses it leaves, and longer while it still explains itself
 	target.popup_text(words, COLOR[id], 1.2, 0.9 if words.contains("\n") else 0.0)
 	if inside:
@@ -216,7 +216,6 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 	if inside:
 		ReactionFx.play(target.get_parent(), id, at, linked, target,
 			{"burst": burst, "radius": burst_radius(player), "known": known})
-		ReactionFx.burst(target.get_parent(), id, at, burst_radius(player))
 		Sfx.play("react_burst_" + String(id), at + Vector3(0, 0.6, 0), -1.0, 1.0, true)
 	if player.build != null:   # step 223: Meltdown Cell rides Overload
 		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "by_spell": by_spell, "result": {}})
