@@ -34,8 +34,8 @@ Step 347 recut: `sovereign` joined (step 344 staged it); `zero`, `matriarch` and
 cut under 90 s and the card on the silent break. No separate Skyreach isle or Starhook shots were recorded: the Sovereign shot carries region 4.
 `trailer_cut.py` now counts packets for clips whose AVI header has no frame count.
 
-EvoShard end card (25 Dec 2026): only the `title` shot was recorded again and joined on at 1:22; the rest and the sound are the step 347 cut, unchanged.
-So the end card shows the new Cindrel and the shots before it the old one, until the whole trailer is recorded again.
+Step 582 (28 Dec 2026): every shot recorded again on the current build with the step 581 Cindrel; same shots, order, captions and music. The boss shots now drop
+the phase shield (its blue ball hid the whole boss, and the autopilot never clears its elites), and the hunt's war banner no longer stands in front of the last blow.
 
 ## Remaking it
 The `trailer` skill (`.claude/skills/trailer/SKILL.md`) has the procedure, the anchors and the lessons.

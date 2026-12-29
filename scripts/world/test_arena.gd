@@ -47,6 +47,7 @@ var _parked_dungeon: DungeonBase
 var gate_portal: ReturnPortal
 ## Tests and the bot: the field's events, one kind per event spot (empty: roll them each trip).
 var forced_field_events: Array = []
+var forced_field_waysides: Array = []   # step 568: the same for FieldArea.forced_waysides
 ## Passed to the field (FieldArea.forced_hunt): -1 rolls, 0 never, 1 always.
 var forced_field_hunt := -1
 ## Passed to the field (FieldArea.forced_bounty): -1 offers the post on trips without a hunt, 0 never, 1 always.
@@ -958,6 +959,7 @@ func build_field() -> void:
 	field.entry_level = Difficulty.entry_level(progress.level, mode)
 	field.rng.seed = rng.randi()
 	field.forced_events = forced_field_events
+	field.forced_waysides = forced_field_waysides
 	field.forced_hunt = forced_field_hunt
 	field.forced_bounty = forced_field_bounty
 	add_child(field)
@@ -975,6 +977,7 @@ func build_field() -> void:
 	field.event_completed.connect(_on_event_completed)
 	field.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
 	field.reveal_requested.connect(func(at): hud.minimap.reveal_around(Vector2(at.x, at.z)))
+	field.explored = hud.minimap._revealed   # step 568: a chain's light only leads to ground the map hasn't uncovered
 	field.choice_requested.connect(_on_field_choice)
 	field.trade_requested.connect(_on_field_trade)
 	_wire_ordeal()

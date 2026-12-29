@@ -1268,6 +1268,8 @@ const DROP_TABLE := {
 	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 0, "mults": {1: 3.0, 2: 3.0}},   # ~4 a Hard run: was half the Epics
 	# A smashed urn (step 40): a few coins (the scene adds them), now and then an item.
 	"urn":         {"chance": 0.15, "rolls": 1, "floor": 0, "mults": {}},
+	# The small chest at the end of a hop trail (step 568).
+	"wayside":     {"chance": 0.60, "rolls": 1, "floor": 0, "mults": {}},
 }
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------
@@ -2150,6 +2152,48 @@ const WAYSIDE_LIGHT_EVERY := 5.5
 const WAYSIDE_LIGHT_PAY := 4
 ## Every shard or every light of one: this many more, once.
 const WAYSIDE_ALL_BONUS := 8
+## Step 568 (F3). How much placement wants each kind: small ones cover less of a quiet stretch, so they pull harder.
+const WAYSIDE_PULL := {&"launch": 1.3, &"gust": 1.7, &"hops": 2.6, &"herd": 1.2, &"ruin": 2.1}
+const WAYSIDE_REPEAT := 0.35              # ..and a kind already placed this trip pulls this much as hard
+## Hop trail: pads, the first top and the climb from one to the next (m), the gap between their edges, the chest ledge's climb,
+## s you may stand on one before it goes, its warning shake, and what each first landing pays. The chest rolls DROP_TABLE.wayside.
+const WAYSIDE_HOPS := Vector2i(5, 7)
+const WAYSIDE_HOP_FIRST := 0.8
+const WAYSIDE_HOP_RISE := 0.42
+const WAYSIDE_HOP_GAP := Vector2(1.5, 2.2)
+const WAYSIDE_HOP_STAND := 2.4
+const WAYSIDE_HOP_WARN := 0.7
+const WAYSIDE_HOP_PAY := 2
+## Stampede: how many run (the golden one with them), how near you wake them, their pace, the golden one's dash and stumble
+## (m/s; WAYSIDE_GOLD_BEAT s of each), how near counts as a touch, and what a touch of one and of the golden one pays.
+const WAYSIDE_HERD := 18
+const WAYSIDE_HERD_WAKE := 7.0
+const WAYSIDE_HERD_PACE := 4.8
+const WAYSIDE_GOLD_PACE := Vector2(7.2, 1.6)
+const WAYSIDE_GOLD_BEAT := 0.9
+const WAYSIDE_HERD_TOUCH := 0.9
+const WAYSIDE_GOLD_TOUCH := 1.3
+const WAYSIDE_HERD_PAY := 1
+const WAYSIDE_GOLD_PAY := 22
+## Leaning ruin: the steps' climb (m), the gap between their edges, how far from the tower's middle they stand, s a step holds you
+## and s until it is back, and the prize on top.
+const WAYSIDE_RUIN_RISE := 0.9
+const WAYSIDE_RUIN_GAP := 1.6
+const WAYSIDE_RUIN_ROUND := 3.7
+const WAYSIDE_RUIN_HOLD := 1.1
+const WAYSIDE_RUIN_BACK := 3.0
+const WAYSIDE_RUIN_PAY := 36
+## Chains: how often a finished field event wakes one more wayside, how far off it may be (straight line; the walk there at most
+## WAYSIDE_CHAIN_WALK m), how many places a trip keeps ready, the light's pace, how far ahead of you it waits, s before it goes on
+## alone, and what finishing a chained one adds.
+const WAYSIDE_CHAIN_CHANCE := 0.34
+const WAYSIDE_CHAIN_REACH := Vector2(22.0, 80.0)
+const WAYSIDE_CHAIN_WALK := 120.0
+const WAYSIDE_CHAIN_SPOTS := 7
+const WAYSIDE_CHAIN_PACE := 11.0
+const WAYSIDE_CHAIN_AHEAD := 9.0
+const WAYSIDE_CHAIN_PATIENCE := 20.0
+const WAYSIDE_CHAIN_BONUS := 10
 
 
 # --- Jobs for waiting enemies (step 566, revision 1 C3; GDD 17 H "Jobs") --------------------------

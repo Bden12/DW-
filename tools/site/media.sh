@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds the website's media (site/media/) from raw 1920x1080 shots of tools/trailer.gd.
 # 1. Record: tools/site/record.sh <shot:seconds ...>  (Movie Maker, Vulkan; about 50 s of render per
-#    second of footage in a container), giving $SHOTS/<shot>.mp4 trimmed to the shot's first frame.
+#    second of footage in a container; on Windows use tools/sh/trailer.sh and trim each .avi by its .rec / 60 s), giving $SHOTS/<shot>.mp4 trimmed to the shot's first frame.
 # 2. Build:  tools/site/media.sh  → stills (1920 and 960 wide), the hero loop and its poster,
-#    feature clips, the share image, the screenshot zip, and a fresh trailer cut with music.
+#    feature clips, the screenshot zip, and a fresh trailer cut with music.
 # Shots missing from $SHOTS are skipped. Change the picked moments in STILLS / CLIPS / HERO below.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -15,7 +15,7 @@ ff() { ffmpeg -v error -y "$@"; }
 have() { [ -f "$SHOTS/$1.mp4" ]; }
 
 # Stills: id:seconds into the shot.
-STILLS=(vista:5 camp:7.5 gate:1.5 chasm:1.2 fight:5.4 reward:1.2 ambush:1.5 shock:3.0 storm:2.5 crown:9.6 evolve:1.6 weapons:1.2 parry:2.5 geyser:2)
+STILLS=(vista:5 camp:7.5 gate:1.5 chasm:1.2 fight:5.4 reward:1.2 ambush:1.5 shock:3.0 storm:2.5 crown:8.0 evolve:1.6 weapons:1.2 parry:2.5 geyser:2)
 for s in "${STILLS[@]}"; do
   id=${s%%:*}; t=${s##*:}; have "$id" || continue
   ff -ss "$t" -i "$SHOTS/$id.mp4" -frames:v 1 -q:v 3 "$OUT/$id.jpg"
@@ -48,16 +48,10 @@ if [ "$n" -gt 0 ]; then
   ff -i "$OUT/hero.mp4" -frames:v 1 -q:v 4 "$OUT/hero.jpg"
 fi
 
-# Share image: 1200x630 still with the logo.
-if [ -f "$OUT/vista.jpg" ] && [ -f "$OUT/evoshard-logo.png" ]; then
-  ff -i "$OUT/vista.jpg" -i "$OUT/evoshard-logo.png" -filter_complex \
-    "[0]scale=1200:-2,crop=1200:630,eq=brightness=-0.06[b];[1]scale=760:-2[l];[b][l]overlay=(W-w)/2:(H-h)/2-20" \
-    -frames:v 1 -q:v 3 "$OUT/og.jpg"
-fi
+# Share image (og.jpg): tools/store_art.py share_1200x630.
 
 # Screenshot zip for the press kit (the 1920 stills).
-(cd "$OUT" && rm -f evoshard-screenshots.zip && ls *.jpg | grep -vE -- '-960|^og|^hero|^trailer' | \
-  xargs zip -q -0 evoshard-screenshots.zip)
+"$PYTHON" tools/site/zip_stills.py "$OUT"
 
 # Trailer: the trailer cutter over the fresh shots (it reads <shot>.avi + <shot>.rec; ffmpeg reads
 # the mp4 inside whatever the name). Its poster is the storm still.

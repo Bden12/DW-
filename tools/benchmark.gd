@@ -27,6 +27,7 @@ extends SceneTree
 const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen", "hollow", "aetherworks", "crucible", "skyreach", "citadel", "sovereign3",
 	"siege1", "siege1_heart", "siege2", "siege2_heart", "siege3", "siege3_heart"]
 const SIEGE_PARTS := ["siege1_bare", "siege1_yard", "siege2_bare", "siege2_yard", "siege3_bare", "siege3_yard"]
+const HERD_PARTS := ["herd", "herd_bare"]   # step 568 (named only): Saltmere's stampede at full run round you, and the same spot without it
 const CROWD := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Gristlehop",
 	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace",
 	"Gristlehop", "Mirebulb", "Stormwing", "Gristlehop"]   # step 45 C: 12 → 16 (+30% density)
@@ -73,7 +74,7 @@ func _initialize() -> void:
 			pass
 		else:
 			for s in a.split(",", false):
-				if s in SCENARIOS or s in SIEGE_PARTS:
+				if s in SCENARIOS or s in SIEGE_PARTS or s in HERD_PARTS:
 					scenarios.append(s)
 				else:
 					push_error("benchmark: unknown scenario '%s' (have %s)" % [s, ", ".join(SCENARIOS)])
@@ -137,6 +138,8 @@ func _process(_delta: float) -> bool:
 				print("benchmark: sovereign3 pushed to phase 3 at frame %d" % _f)
 	if name.begins_with("siege"):
 		_hold_siege(player)
+	if name == "herd" and _f > 4:
+		_hold_herd()
 	var start := SETTLE + warmup
 	if _f > start:
 		# The camera circles once over the sample.
@@ -152,6 +155,19 @@ func _process(_delta: float) -> bool:
 			_finish()
 			return true
 	return false
+
+
+## Step 568: the herd runs its field over and over while it is measured.
+func _hold_herd() -> void:
+	var h := arena.field.waysides[0] as WaysideHerd
+	if not h.running:
+		h._bolt()
+	if h.gone.has(true):
+		h.over = false
+		h._halo.visible = true
+		for i in h.along.size():
+			h.gone[i] = false
+			h.along[i] = 5.0 * h.phase[i]
 
 
 ## Step 429: keeps the siege on its lanes while it is measured (the Wardheart never falls, the next stage never comes).
@@ -247,6 +263,10 @@ func _enter(name: String, player: PlayerController) -> void:
 	elif name in ["aetherworks", "crucible"]:
 		if arena.region != aw.id:
 			arena.travel_to_region(player, aw.id)
+	elif name in HERD_PARTS:
+		arena.forced_field_waysides = ["herd"]
+		if arena.region == &"":
+			arena.travel_to_region(player, SaltmereFlats.ID)
 	elif name != "camp" and arena.region == &"":
 		arena.travel_to_region(player, GloamfenField.ID if name in ["gloamfen", "hollow"] else SaltmereFlats.ID)
 	elif name in ["gloamfen", "hollow"] and arena.region != GloamfenField.ID:
@@ -258,6 +278,12 @@ func _enter(name: String, player: PlayerController) -> void:
 			at = arena.CAMP_SPAWN
 		"meadow", "crowd", "flock":
 			at = l.center(20, 22)
+		"herd", "herd_bare":
+			var h := arena.field.waysides[0] as WaysideHerd
+			at = h.path[h.path.size() / 2]
+			if name == "herd_bare":
+				h.over = true
+				h.visible = false
 		"vista":
 			at = l.center(30, 21)
 			rig.distance = 48.0

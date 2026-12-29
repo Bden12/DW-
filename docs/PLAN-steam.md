@@ -96,8 +96,8 @@ Nothing a player or visitor sees. The trailers' end card, the website's logo fil
 
 ### The starter fox
 **Replaced in step 483 (23 Dec 2026, owner approved the look).** The new Cindrel is sculpted and painted from nothing by our own Blender
-scripts (`tools/blender/cindrel_hero.py`); no part of the old fox, no AI generator and no downloaded art went into it. **Still to do:** the trailer,
-the website and the screenshots still show the old fox. The old source files (`cindrel_fox_albedo.png`, `fox_to_cindrel.py`) are kept out of the
+scripts (`tools/blender/cindrel_hero.py`); no part of the old fox, no AI generator and no downloaded art went into it. **Done in step 582:** the trailer,
+the website and the store pictures show the new Cindrel (redrawn in step 581). Older pictures under `docs/` may still show the old fox. The old source files (`cindrel_fox_albedo.png`, `fox_to_cindrel.py`) are kept out of the
 Windows build but are still in this public repo, and older versions stay in its history. The rest of this section is why it was replaced.
 
 The game's own files don't say where the fox came from (`tools/blender/fox_to_cindrel.py` says "a separate project"). The working files on this PC do:
@@ -259,17 +259,19 @@ Agents never sign, pay, accept terms, enter bank or ID details, or press publish
 
 **Pictures** (only art and the game's name, no slogans)
 
+The drafts are in `docs/marketing/store/` (all together: `overview.png`), made by `tools/store_art.py`.
+
 | Piece | Size | Draft today |
 |---|---|---|
-| Header, store and library | 920 x 430 | yes, old name |
-| Small capsule | 462 x 174 | yes, old name |
-| Main capsule | 1232 x 706 | yes, old name |
-| Vertical capsule | 748 x 896 | no |
-| Library capsule | 600 x 900 | yes, old name |
-| Library hero, no text | 3840 x 1240 | no |
-| Library logo, clear background | 1280 wide or 720 tall | no (the website has a logo to start from) |
-| Screenshots | 1920 x 1080 or more, at least 5 of gameplay | need retaking |
-| Trailer | at least one showing real play | needs retaking |
+| Header, store and library | 920 x 430 | yes |
+| Small capsule | 462 x 174 | yes |
+| Main capsule | 1232 x 706 | yes |
+| Vertical capsule | 748 x 896 | yes |
+| Library capsule | 600 x 900 | yes |
+| Library hero, no text | 3840 x 1240 | yes |
+| Library logo, clear background | 1280 wide or 720 tall | yes |
+| Screenshots | 1920 x 1080 or more, at least 5 of gameplay | 14 fresh ones in `site/media/` |
+| Trailer | at least one showing real play | yes, `docs/trailer/`, about 2,700 Kbps: record at a higher rate for Steam |
 
 **The survey** covers general content, mature content and AI. It also makes the regional age ratings, including the one Germany requires. You don't
 need to buy a rating for Steam.
