@@ -264,6 +264,8 @@ var _status_fx_timer := 0.0
 
 
 func _sync_status_fx() -> void:
+	if self is Enemy and is_inside_tree():
+		StatusFx.sync_primed(get_tree())   # step 569: the gem on whoever you could set off
 	var active := []
 	if not is_dead():
 		for k in SpellFx.STATUS_LOOK.keys() + StatusFx.LOOK.keys():

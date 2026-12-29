@@ -26,6 +26,12 @@ class Bit:
 	var age := 0.0
 	var node: Node3D = null     # a body part; null = a chunk or a spike
 	var moves := true           # false = a spike
+	var gravity := GRAVITY      # step 569: embers rise, grit flies straight
+	var bounce := BOUNCE
+	var drag := 0.0             # air drag, per second
+	var wander := 0.0           # sideways drift, m/s
+	var streak := 0.0           # > 0: a spark, drawn long along its flight
+	var flat := false           # a plate: it comes to lie flat
 
 
 var chunks: Array[Bit] = []
@@ -58,10 +64,11 @@ func _multi(mesh: Mesh, mat: Material, count: int) -> MultiMesh:
 
 
 ## A loose chunk, in this node's space. It bounces on `floor_y` and is gone by born + melt_at + melt_for.
+## Returns it for the caller to tune, or null if there is no room left.
 func chunk(pos: Vector3, vel: Vector3, size: Vector3, color: Color, floor_y: float, melt_at: float,
-		melt_for: float) -> void:
+		melt_for: float) -> Bit:
 	if chunks.size() >= MAX_CHUNKS:
-		return
+		return null
 	var b := Bit.new()
 	b.pos = pos
 	b.vel = vel
@@ -78,6 +85,7 @@ func chunk(pos: Vector3, vel: Vector3, size: Vector3, color: Color, floor_y: flo
 	_chunk_mm.set_instance_color(chunks.size() - 1, color)
 	_chunk_mm.visible_instance_count = chunks.size()
 	_place(_chunk_mm, chunks.size() - 1, b, 1.0)
+	return b
 
 
 ## A spike standing at `pos` pointing along `up`, rising `delay` from now.
@@ -101,7 +109,7 @@ func spike(pos: Vector3, up: Vector3, size: Vector3, color: Color, delay: float,
 
 
 ## A body part: `node` (already a child of this node) flies and bounces like a chunk, then shrinks away.
-func part(node: Node3D, vel: Vector3, half: float, floor_y: float, melt_at: float, melt_for: float) -> void:
+func part(node: Node3D, vel: Vector3, half: float, floor_y: float, melt_at: float, melt_for: float) -> Bit:
 	var b := Bit.new()
 	b.node = node
 	b.pos = node.position
@@ -115,6 +123,7 @@ func part(node: Node3D, vel: Vector3, half: float, floor_y: float, melt_at: floa
 	b.melt_at = melt_at
 	b.melt_for = melt_for
 	parts.append(b)
+	return b
 
 
 func step(delta: float) -> bool:
@@ -157,12 +166,16 @@ func _advance(b: Bit, delta: float) -> float:
 	b.age = clock - b.born
 	var left := _left(b, b.age)
 	var rest := b.floor_y + b.half * lerpf(0.3, 1.0, left)
-	b.vel.y -= GRAVITY * delta
+	b.vel.y -= b.gravity * delta
+	if b.drag > 0.0:
+		b.vel *= exp(-b.drag * delta)
+	if b.wander > 0.0:
+		b.pos += Vector3(sin(clock * 5.3 + b.size.x * 911.0), 0.0, cos(clock * 4.1 + b.size.x * 577.0)) * b.wander * delta
 	b.pos += b.vel * delta
-	if b.pos.y <= rest:
+	if b.pos.y <= rest and b.gravity > 0.0:
 		b.pos.y = rest
 		if b.vel.y < -1.8:          # a real bounce
-			b.vel.y *= -BOUNCE
+			b.vel.y *= -b.bounce
 			b.vel.x *= 0.72
 			b.vel.z *= 0.72
 			b.spin *= 0.6
@@ -172,6 +185,11 @@ func _advance(b: Bit, delta: float) -> float:
 			b.vel.x *= drag
 			b.vel.z *= drag
 			b.spin *= exp(-9.0 * delta)
+		if b.flat:
+			var up := b.basis.y.normalized()
+			var lie := Vector3.UP if up.y >= 0.0 else Vector3.DOWN
+			if up.dot(lie) < 0.9999:
+				b.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(up, lie), 1.0 - exp(-14.0 * delta))) * b.basis
 	if b.spin > 0.01:
 		b.basis = Basis(b.axis, b.spin * delta) * b.basis
 	return left
@@ -182,4 +200,10 @@ func _place(mm: MultiMesh, i: int, b: Bit, k: float) -> void:
 	var s := b.size * k
 	if b.moves:
 		s = Vector3(b.size.x * lerpf(0.5, 1.0, k), b.size.y * k, b.size.z * lerpf(0.5, 1.0, k)) * (1.0 if k > 0.0 else 0.0)
+	if b.streak > 0.0:
+		var speed := b.vel.length()
+		if speed > 0.6 and absf(b.vel.y) < speed * 0.99:
+			s.z *= 1.0 + b.streak * speed
+			mm.set_instance_transform(i, Transform3D(Basis.looking_at(b.vel / speed) * Basis.from_scale(s.max(Vector3.ONE * 0.0001)), b.pos))
+			return
 	mm.set_instance_transform(i, Transform3D(b.basis * Basis.from_scale(s.max(Vector3.ONE * 0.0001)), b.pos))

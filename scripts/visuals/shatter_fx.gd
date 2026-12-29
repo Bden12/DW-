@@ -1,5 +1,5 @@
 class_name ShatterFx
-extends Node3D
+extends ComboFx
 ## Step 565 (revision 1, V1): Shatter's moment, on ImpactFeel. Ice locks round the enemy for a beat, bright
 ## cracks race across it, and at BURST_AT it bursts into chunks that fly, bounce, skid and melt; spikes run
 ## along the ground to each enemy it hits, a frost sheet stays behind, and an enemy it killed breaks into its
@@ -17,34 +17,11 @@ const DEEP := Color(0.22, 0.48, 0.82)
 static var _chunk_mat: StandardMaterial3D
 static var _spike_mat: StandardMaterial3D
 static var _ice_mat: ShaderMaterial
-static var _inner_mat: StandardMaterial3D
-static var _cuts := {}   # [mesh, cuts] -> the pieces
 
-var t := 0.0
-var debris: FxDebris
 var burst_done := false
-var _target: WeakRef = null
-var _big := false
-var _dead := false
-var _mid := Vector3.ZERO      # the body's middle, from this node
-var _half := Vector3.ONE      # the body's half size
 var _lock: Node3D = null      # the ice block and its crystals
 var _cracks: Node3D = null
-var _hits: Array = []         # {at: Vector3 (from this node), victim: WeakRef, info: Dictionary, splash: bool}
 var _due: Array = []          # {t, hit}: spikes arriving
-var _radius := 4.0
-var _info := {}               # the target's own {model, breaks}
-var _skins: Array[MeshInstance3D] = []   # a boss's cracked skin, hung on its own meshes
-
-
-## What a Shatter needs to know about an enemy BEFORE it is hurt: its model (a dead enemy hands it to its
-## corpse) and whether it may break apart (not a boss, and not one whose corpse holds a death blast's warning).
-static func remember(c: Combatant) -> Dictionary:
-	var model: Variant = c.get("model")
-	var breaks := not Reactions.is_big(c)
-	if c is Enemy and not (c as Enemy).profile.get("death", {}).is_empty():
-		breaks = false
-	return {"model": model if model is Node3D else null, "breaks": breaks}
 
 
 ## `splashed` were hit by the reaction, `burst` by its burst; `known` maps each (and the target) to remember().
@@ -53,19 +30,7 @@ static func play(parent: Node, target: Node3D, at: Vector3, splashed: Array, bur
 	if parent == null or not parent.is_inside_tree() or not FxKit.enabled:
 		return null
 	var fx := ShatterFx.new()
-	parent.add_child(fx)
-	fx.global_position = at
-	fx._radius = radius
-	if target != null:
-		fx._target = weakref(target)
-		fx._big = target is Combatant and Reactions.is_big(target)
-		fx._dead = target is Combatant and (target as Combatant).is_dead()
-		fx._info = known.get(target, {})
-	for pair in [[splashed, true], [burst, false]]:
-		for o in pair[0]:
-			if is_instance_valid(o):
-				fx._hits.append({"at": fx.to_local((o as Node3D).global_position), "victim": weakref(o),
-					"info": known.get(o, {}), "splash": pair[1], "dead": o is Combatant and (o as Combatant).is_dead()})
+	fx._gather(parent, target, at, splashed, burst, radius, known)
 	fx._build(target)
 	return fx
 
@@ -75,42 +40,11 @@ func _build(target: Node3D) -> void:
 	add_child(debris)
 	debris.setup(FxKit.ice_chunk(), chunk_material(), FxKit.spike(), spike_material())
 	_measure(target)
-	if _dead:
-		_hold(_info)
-	for hit in _hits:
-		if hit.dead:
-			_hold(hit.info)
+	_hold_dead()
 	_cracks = Node3D.new()
 	add_child(_cracks)
 	if not _big:
 		_lock_up()
-
-
-## One it killed is caught by the ice as it stood: no death fall before it breaks.
-func _hold(info: Dictionary) -> void:
-	var body: Variant = info.get("model")
-	if info.get("breaks", false) and body != null and is_instance_valid(body):
-		(body as Node).process_mode = Node.PROCESS_MODE_DISABLED
-
-
-## The body's middle and half size, from its meshes (its collision size if it has none).
-func _measure(target: Node3D) -> void:
-	var box := AABB()
-	var first := true
-	var model: Variant = _info.get("model")
-	if model != null and is_instance_valid(model):
-		for mi: MeshInstance3D in (model as Node).find_children("*", "MeshInstance3D", true, false):
-			if mi.mesh == null or not mi.is_visible_in_tree():
-				continue
-			var b := (global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
-			box = b if first else box.merge(b)
-			first = false
-	if first:
-		var body := FxKit.body_of(target)
-		box = AABB(Vector3(-body.y, 0, -body.y), Vector3(body.y * 2.0, body.x, body.y * 2.0))
-	_mid = box.get_center()
-	_half = (box.size * 0.5).clamp(Vector3.ONE * 0.35, Vector3(3.0, 3.0, 3.0))
-	_mid.y = maxf(_mid.y, _half.y * 0.8)
 
 
 ## Build-up: the ice closes round the body and crystals jut from the ground at its feet.
@@ -180,44 +114,18 @@ func _crack() -> void:
 
 ## A copy of each of a boss's meshes, hung on it, that draws only the fissures, spreading from `at`.
 func _crack_skin(at: Vector3) -> void:
-	var model: Variant = _info.get("model")
-	if model == null or not is_instance_valid(model):
+	if _model_of(_info) == null:
 		return
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/visuals/shaders/fx_crack.gdshader")
 	mat.set_shader_parameter(&"impact", to_global(at))
-	var skins: Array[MeshInstance3D] = []
-	for mi: MeshInstance3D in (model as Node).find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null or not mi.is_visible_in_tree():
-			continue
-		var skin := MeshInstance3D.new()
-		skin.name = "Cracked"
-		skin.mesh = mi.mesh
-		skin.material_override = mat
-		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.add_child(skin)
-		skins.append(skin)
+	var skins := _skin(_info, mat)
 	var reach := maxf(_half.length() * 1.6, 2.0)
 	var tw := create_tween()
 	tw.tween_method(func(v: float): mat.set_shader_parameter(&"front", v), 0.0, reach, 0.16).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.45)
 	tw.tween_method(func(v: float): mat.set_shader_parameter(&"fade", v), 1.0, 0.0, 0.45)
 	tw.tween_callback(_shed.bind(skins))
-	_skins = skins
-
-
-func _shed(skins: Array) -> void:
-	for s: Variant in skins:
-		if is_instance_valid(s):
-			s.queue_free()
-
-
-func _exit_tree() -> void:
-	_shed(_skins)   # the skins hang on the boss, not on this
-
-
-func _process(delta: float) -> void:
-	step(delta)
 
 
 ## The timeline (public so a test can drive it).
@@ -281,7 +189,7 @@ func _burst() -> void:
 	_reach_ring()
 	_run_spikes()
 	if _dead and not _big:
-		_break_apart(_info, Vector3.ZERO)
+		_shatter_body(_info, Vector3.ZERO)
 
 
 ## The burst's reach on the ground (never colour alone): short spikes leaning out and a thin ring.
@@ -347,51 +255,16 @@ func _arrive(hit: Dictionary) -> void:
 		debris.chunk(at + Vector3(0, 0.6, 0), dir * randf_range(1.5, 3.5) + Vector3(0, randf_range(2.0, 4.0), 0),
 			Vector3(s, s * 0.8, s * 1.2), PALE, at.y, 0.6, 0.4)
 	if hit.dead:
-		_break_apart(hit.info, at)
+		_shatter_body(hit.info, at)
 
 
 ## An enemy Shatter killed comes apart: each joint's meshes fly off (the torso in four), solid ice where they
 ## broke, and the corpse's own model is hidden. Ice fills the gap they leave.
-func _break_apart(info: Dictionary, feet: Vector3) -> void:
-	var model: Variant = info.get("model")
-	if model == null or not is_instance_valid(model) or not info.get("breaks", false):
+func _shatter_body(info: Dictionary, feet: Vector3) -> void:
+	if not _break_apart(info, feet, {"inner": inner_material()}):
 		return
-	var m := model as Node3D
-	var groups := {}   # joint -> its visible meshes
-	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh != null and mi.is_visible_in_tree():
-			(groups.get_or_add(mi.get_parent(), []) as Array).append(mi)
-	if groups.is_empty():
-		return
-	var whole := AABB()
-	var boxes := {}
-	var first := true
-	for joint in groups:
-		var box := AABB()
-		var one := true
-		for mi: MeshInstance3D in groups[joint]:
-			var b := (global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
-			box = b if one else box.merge(b)
-			one = false
-		boxes[joint] = box
-		whole = box if first else whole.merge(box)
-		first = false
+	var whole := _broke
 	var core := whole.get_center()
-	var biggest: Variant = null
-	for joint in groups:
-		if biggest == null or (boxes[joint] as AABB).get_volume() > (boxes[biggest] as AABB).get_volume():
-			biggest = joint
-	for joint in groups:
-		# The torso breaks in four, another big part in two, a small one flies whole.
-		var box: AABB = boxes[joint]
-		var cuts := 2 if joint == biggest else (1 if box.get_longest_axis_size() > 0.55 else 0)
-		var shards := {}   # which side of the cuts -> [{mi, mesh, surfaces}]
-		for mi: MeshInstance3D in groups[joint]:
-			for piece: Dictionary in _split(mi.mesh, cuts if mi.mesh.get_aabb().get_longest_axis_size() > 0.3 else 0):
-				(shards.get_or_add(piece.side, []) as Array).append({"mi": mi, "piece": piece})
-		for side in shards:
-			_fly(shards[side], core, feet.y)
-	m.visible = false
 	for i in 8:
 		var dir := Vector3(randf() - 0.5, randf() - 0.4, randf() - 0.5).normalized()
 		var s := randf_range(0.1, 0.22)
@@ -421,102 +294,5 @@ static func spike_material() -> StandardMaterial3D:
 	return _spike_mat
 
 
-## One shard of a broken body: its meshes under a pivot at its own middle, thrown away from the body's.
-func _fly(list: Array, core: Vector3, floor_y: float) -> void:
-	var box := AABB()
-	var one := true
-	for e: Dictionary in list:
-		var mi: MeshInstance3D = e.mi
-		var b := (global_transform.affine_inverse() * mi.global_transform) * (e.piece.box as AABB)
-		box = b if one else box.merge(b)
-		one = false
-	var pivot := Node3D.new()
-	debris.add_child(pivot)
-	pivot.position = box.get_center()
-	for e: Dictionary in list:
-		var mi: MeshInstance3D = e.mi
-		var piece: Dictionary = e.piece
-		var copy := MeshInstance3D.new()
-		copy.mesh = piece.mesh
-		copy.material_override = mi.material_override
-		var surfaces: Array = piece.surfaces
-		for i in surfaces.size():
-			if surfaces[i] < mi.get_surface_override_material_count():
-				copy.set_surface_override_material(i, mi.get_surface_override_material(surfaces[i]))
-		# No tint pass and no shadow: a body in flight already draws its broken faces twice (the ice says the rest).
-		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pivot.add_child(copy)
-		copy.global_transform = mi.global_transform
-		if piece.cut:   # solid ice where it broke: its far side, seen through the hole
-			var inside := MeshInstance3D.new()
-			inside.mesh = piece.mesh
-			inside.material_override = inner_material()
-			inside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			copy.add_child(inside)
-	var out := box.get_center() - core
-	var up := out.y
-	out.y = 0.0
-	out = out.normalized() if out.length() > 0.05 else Vector3(randf() - 0.5, 0, randf() - 0.5).normalized()
-	var light := clampf(0.6 / maxf(box.size.length(), 0.2), 0.45, 1.3)   # small pieces go further
-	debris.part(pivot, out * randf_range(4.0, 7.0) * light
-		+ Vector3(0, randf_range(3.0, 5.5) * (0.5 + light * 0.5) + maxf(up, 0.0) * 3.0, 0),
-		maxf(minf(box.size.x, minf(box.size.y, box.size.z)) * 0.35, 0.08), floor_y, randf_range(0.95, 1.35), 0.55)
-
-
-## `mesh` cut by `cuts` planes through its middle, by whole triangles (the jagged edge is the break). Each piece:
-## {side, mesh, surfaces (which of the original's each of its own was), box, cut}. Kept, so a kind is cut once.
-static func _split(mesh: Mesh, cuts: int) -> Array:
-	if cuts <= 0 or not mesh is ArrayMesh:
-		return [{"side": 0, "mesh": mesh, "surfaces": range(mesh.get_surface_count()), "box": mesh.get_aabb(), "cut": false}]
-	var key := [mesh.get_rid(), cuts]
-	if _cuts.has(key):
-		return _cuts[key]
-	var mid := mesh.get_aabb().get_center()
-	var first := Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1)).normalized()
-	var planes: Array[Vector3] = [first, first.cross(Vector3.UP).normalized().rotated(first, randf_range(-0.5, 0.5))]
-	var made := {}   # side -> {mesh, surfaces, lo, hi}
-	for s in mesh.get_surface_count():
-		var arrays := mesh.surface_get_arrays(s)
-		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var by_side := {}
-		for t in range(0, index.size(), 3):
-			var c := (verts[index[t]] + verts[index[t + 1]] + verts[index[t + 2]]) / 3.0 - mid
-			var side := int(c.dot(planes[0]) > 0.0) + (int(c.dot(planes[1]) > 0.0) * 2 if cuts > 1 else 0)
-			if not by_side.has(side):
-				by_side[side] = [[], c + mid, c + mid]   # a plain Array: a Packed one would be copied on every read
-			var e: Array = by_side[side]
-			(e[0] as Array).append_array([index[t], index[t + 1], index[t + 2]])
-			e[1] = (e[1] as Vector3).min(c + mid)
-			e[2] = (e[2] as Vector3).max(c + mid)
-		for side in by_side:
-			var piece: Dictionary = made.get_or_add(side, {"side": side, "mesh": ArrayMesh.new(), "surfaces": [],
-				"lo": by_side[side][1], "hi": by_side[side][2], "cut": true})
-			var part := arrays.duplicate()
-			part[Mesh.ARRAY_INDEX] = PackedInt32Array(by_side[side][0])
-			var am: ArrayMesh = piece.mesh
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
-			am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(s))
-			piece.surfaces.append(s)
-			piece.lo = (piece.lo as Vector3).min(by_side[side][1])
-			piece.hi = (piece.hi as Vector3).max(by_side[side][2])
-	var out: Array = made.values()
-	for piece: Dictionary in out:
-		piece.box = AABB(piece.lo, (piece.hi as Vector3) - (piece.lo as Vector3))
-		(piece.mesh as ArrayMesh).custom_aabb = piece.box   # its vertices still hold the whole body
-	if _cuts.size() > 96:
-		_cuts.clear()
-	_cuts[key] = out
-	return out
-
-
 static func inner_material() -> StandardMaterial3D:
-	if _inner_mat == null:
-		_inner_mat = StandardMaterial3D.new()
-		_inner_mat.cull_mode = BaseMaterial3D.CULL_FRONT
-		_inner_mat.albedo_color = Color(0.68, 0.86, 0.97)
-		_inner_mat.roughness = 0.15
-		_inner_mat.emission_enabled = true
-		_inner_mat.emission = Color(0.28, 0.52, 0.75)
-		_inner_mat.emission_energy_multiplier = 0.25
-	return _inner_mat
+	return inner_of(Color(0.68, 0.86, 0.97), Color(0.28, 0.52, 0.75))

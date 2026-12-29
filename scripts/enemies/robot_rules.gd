@@ -66,7 +66,7 @@ static func _chip(e: Enemy, hp: float) -> void:
 static func _plate_feedback(e: Enemy, left: int) -> void:
 	e.popup_text("Plates broken!" if left == 0 else "Plate off", Color(1.0, 0.7, 0.3))
 	if e.is_inside_tree():
-		Sfx.play("react_sunder", e.global_position + Vector3(0, 1.0, 0), -8.0, 1.3, true)
+		Sfx.play("plate_off", e.global_position + Vector3(0, 1.0, 0), -8.0, 1.3, true)
 
 
 ## Sunder: every plate goes.

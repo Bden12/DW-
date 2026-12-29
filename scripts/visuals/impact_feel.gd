@@ -22,7 +22,7 @@ static var _pauses := 0
 static var _marks: Array = []   # weakrefs, oldest first
 
 
-## The contact frame. opts: pause (s), trauma, light (Color), energy, reach (m). Returns true if this one got
+## The contact frame. opts: pause (s; 0 = none), trauma, light (Color), energy, reach (m). Returns true if this one got
 ## the pause, the kick and the light; false if another combo had them less than GAP ago.
 static func strike(parent: Node, at: Vector3, opts := {}) -> bool:
 	if parent == null or not parent.is_inside_tree():
@@ -32,7 +32,9 @@ static func strike(parent: Node, at: Vector3, opts := {}) -> bool:
 		return false
 	_last = now
 	var tree := parent.get_tree()
-	pause(tree, float(opts.get("pause", PAUSE)))
+	var hold := float(opts.get("pause", PAUSE))
+	if hold > 0.0:
+		pause(tree, hold)
 	tree.call_group("camera_rig", "add_trauma", float(opts.get("trauma", TRAUMA)))
 	_light(parent, at, opts.get("light", Color(0.8, 0.9, 1.0)), float(opts.get("energy", 3.0)), float(opts.get("reach", 7.0)))
 	return true

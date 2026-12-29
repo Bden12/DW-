@@ -289,6 +289,15 @@ with synthesis for weight, air and magic.
   `react_burst_shatter` is silent until 0.116 s, when the picture bursts (`ShatterFx.BURST_AT`): the tiny silence, then a hard crack with a low
   thump, a crunch, big plates skating and glass that goes on falling to about 1.9 s, past the picture. Recordings: `ice_shatter`,
   `wood_breaking` / `wood_cracking`, a firework bang and a punch from the §1h sources (all CC0); the creak, crack, thump and glass are synthesised.
+- **The other five combos and the two ground reactions** (step 569; the listening page is https://claude.ai/artifact/7RMFnExgPuZGEXSRnxFzwn, not yet judged). Each
+  is its own shape, rhythm and pitch, none a retune of another, and each opening (`react_*`) stops as its blow (`react_burst_*`) lands:
+  Conduct a thin ticking leader, then the sharpest crack in the game, rolling thunder and a buzzing ground, and one `conduct_zap` for each enemy
+  the current climbs (a step higher each); Blight Flare wet skin stretching, then a soft low "whoomph" with no crack at all and embers fizzing;
+  Sunder the blade's falling rush, then iron into rock, the ground grinding open and armour plates clanging down one by one; Arc Bleed three cuts
+  ("ta, ta, TAH" at 0.06 / 0.17 / 0.28 s) and `arc_bleed_leap` once a leap, 0.11 s apart, a tone higher each; Overload air and a whine dragged
+  inward, a blast with blown iron, then sparks skipping quicker and quieter like dropped beads. Flashfire (`flash_blast`) is a wall of flame
+  rolling out and embers hissing; steam has its own `steam_burst` (`steam_hiss` stays for the boss vents). `plate_off` is the old
+  `react_sunder`, kept for a robot's plate coming off. Recordings: the §1h sources already listed (all CC0); no new ones.
 - **What puzzles share** (`foley.PUZZLES`, step 492; in at the owner's word, not yet judged by ear). Answers are notes of the music's key, D minor:
   solved climbs, reset falls through the same notes, a wrong bell rubs a semitone, so the result is clear without looking
   ([Berklee](https://online.berklee.edu/takenote/?p=14985), [Goulet](https://edu.maximegoulet.com/?p=1042): stingers belong in the music's key).
@@ -376,7 +385,7 @@ Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and wh
 | `field_arm` | a field's circle has filled and it's live | a pull inward, a hard shut, a sour hum (D against E flat) that throbs |
 | `war_drum` | a commander gives an order | two strokes on a big skin (membrane modes), recorded slap and wood, seed rattles |
 | `war_beat` | each beat of a Volley's count | one stroke, stick on the rim |
-| `flash_blast` | a flashfire goes off (0.8 s after `flash_ignite`) | a wide whoomph of burning gas, fire raining down |
+| `flash_blast` | a flashfire goes off (0.8 s after `flash_ignite`) | a wide fwoomp, a wall of flame roaring outward, embers hissing |
 | `jaw_snap` | the Spire Leviathan's bite | bone clop, teeth, spray |
 | `war_horn` | the Warcaller's rally horn (its 1.2 s tell) | two modelled horns: a scoop, a leap of a fourth, blown harder; breath, a hall |
 | `banner_plant` | a war banner lands and is planted | wood rammed into earth, the shaft shivering, two snaps of cloth |
@@ -457,8 +466,11 @@ Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and wh
 | `spell_guard` / `spell_quick` | Guard Up / Quickstep | recordings: a plate set in place, a humming fifth / two light passes of air, the second faster |
 | `spell_snare` / `spell_purge` / `spell_frost` | Root Snare / Purge / Frost Breath | recordings: a knock, roots cracking up one by one / water flung off, two clear notes / a cold gusting breath, ice crackling |
 | `ember_lay` / `ember_burn` | Ember Trail laid, then biting an enemy | recordings: a small flare catching / dry spitting |
-| `react_<pair>` | two elements meet on an enemy: what met, above about 300 Hz | recordings: shatter ice locking and tightening (0.1 s) / conduct a whip crack that jumps / blight slime, then flame / sunder plate struck and torn / arc_bleed a wet cut and current / overload a rising whine, then a crack |
-| `react_burst_<pair>` | the wave it throws, 45 ms behind (shatter 116 ms, overload 120 ms) | recordings: shatter a heavy crack and thump, plates, then falling glass / current running out / a long whoomp and bubbles / timber and plate, bits dropping / three slashes / a cannon and flare |
+| `react_<pair>` | two elements meet on an enemy: the wind-up, cut off as the blow lands | shatter ice locking (0.1 s) / conduct a ticking leader (0.08 s) / blight skin stretching (0.16 s) / sunder a falling rush (0.09 s) / arc_bleed the first cut / overload air dragged in (0.15 s) |
+| `react_burst_<pair>` | the blow, on the picture's contact | shatter crack, thump and falling glass / a sky crack and thunder / a soft low whoomph, embers / iron into rock, plates landing / the second and third cuts / a blast, then skipping sparks |
+| `conduct_zap` / `arc_bleed_leap` | the current reaching one more enemy / a slash landing on the next one (the game pitches each higher) | a snap and a falling zing / a cut and one clear note |
+| `plate_off` | a robot's plate knocked loose | recordings: a plate struck and torn, a rivet gone |
+| `steam_burst` | fire ground boiling frost ground away | ice cracking, a column of steam rushing up, water pattering down |
 | `valve_turn` | a valve, breaker, relay, brake or lever turned | recordings (§1h): it sticks, bows drawn and blades sheathed slowed into rusty friction, a heavy seat |
 | `plate_step` / `plate_solved` / `plate_reset` | a plate taking weight / any puzzle solved / one reset | a knock and a short grind / a bolt, then D G A D climbing / three of them falling, dull, wood lifting |
 | `slab_crack` / `vine_rot` | stone splitting / a vine wall giving up | crack, weight letting go, pieces and grit / fibres parting one by one, wet mulch |

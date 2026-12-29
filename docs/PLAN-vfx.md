@@ -206,3 +206,27 @@ Owner: the combos are great but don't pay off; each needs its own moment. Shatte
 - **Counts** (peak over the standing scene, old → new): one enemy +13 draws / +672 triangles → +20 / +1,176; three splashed
   +17 / +752 → +24 / +1,429; a kill +34 / +32,648 → +27 / +18,003; a mini-boss +13 / +672 → +46 / +29,033 (the cracked skin draws the
   boss a second time for about a second).
+
+## Built (step 569: the other five combos and the two ground reactions; docs/PLAN-revision-1.md V2)
+
+- **`ComboFx`** (`scripts/visuals/combo_fx.gd`): what every combo's moment shares, lifted out of `ShatterFx` (which now extends it):
+  the clock and its events, `remember()`, breaking a body into its parts, the cracked skin, puffs, rings and streaks. `FxMarks`
+  (`fx_marks.gd`) draws the ground marks and the debris materials. Damage, radii and timing are unchanged.
+- **Conduct** (`conduct_fx.gd`): a thin leader, then at 0.08 s a strike from the sky; a fern mark; flickering arcs crawl along the
+  ground from enemy to enemy, one `conduct_zap` each. Kill: charred, then crumbling to ash and smoke.
+- **Blight Flare** (`blight_fx.gd`): the body swells and blisters, pops at 0.16 s into a rolling green fireball; embers rise, drift
+  and die. No ice-like shards and no crack. Kill: it swells and bursts.
+- **Sunder** (`sunder_fx.gd`): a blade's crescent, at 0.09 s the ground splits (a fissure with lit lips, slabs standing up) while
+  armour plates fly off, bounce and lie flat. Kill: cloven into two halves that fall apart.
+- **Arc Bleed** (`arc_bleed_fx.gd`): three cuts (0.06 / 0.17 / 0.28 s), then slashes that leap enemy to enemy 0.11 s apart, at
+  most five. Rose, never red. Kill: sliced into three bands.
+- **Overload** (`overload_fx.gd`): streaks, grit and a ring drawn inward, at 0.15 s the blast; sparks bounce on the floor; a robot's
+  plates shed by the hit fly off. Kill: the body is squeezed, then blown apart.
+- **Flashfire and steam** (`ground_reaction_fx.gd`): a wall of flame rolls out to the warning circle's edge (a kill burns to ash);
+  steam freezes nothing (no hit pause): ice pieces, a column and a low cloud. The warning circle and its timing are unchanged.
+- **Primed** (`StatusFx.sync_primed`): a small gem (two points base to base, a shape as well as the reaction's colour) pulses over an
+  enemy whose status your weapon or a ready spell would set off; the nearest three within 14 m.
+- **Lessons:** a debris piece is tuned after it is thrown (`FxDebris.chunk/spike/part` return it: gravity, drag, bounce, streak,
+  flat); a weapon family's rules are only synced on an attack, so "what could I set off" reads the weapon itself.
+- **Gallery:** `render.sh fx_gallery out.png <conduct|blight|sunder|arc_bleed|overload|ground|primed|shatter>`. Old against new:
+  `docs/art/fx/<name>_old_vs_new.png`; the gem: `docs/art/fx/primed.png`.

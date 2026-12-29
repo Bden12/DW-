@@ -188,6 +188,8 @@ Reactions worked from the first fight, but only the Compendium said so, and none
 - **Two later cards**: the first reaction names its pair and the Compendium; Twinblades in the bag say what they do with your Burn.
 - **The first pack** beaten in Saltmere always leaves Common Twinblades with *Sting* (`FirstPair`; not in a Challenge Run), about 15% Poison a hit.
 - **A goal**, *Two at Once*: set off a reaction (80 shards).
+- **Primed** (step 569): a small gem (two points base to base, in the reaction's colour) pulses over an enemy whose status your weapon or
+  a ready spell would set off (`StatusFx.sync_primed`); the nearest three within 14 m.
 
 ### Built (step 481): later cards
 Four one-line cards after the opening, each once per save: the first aether bloom, the first plainly better gear, a second favourite weapon, and being
