@@ -233,3 +233,15 @@ Owner: the combos are great but don't pay off; each needs its own moment. Shatte
   flat); a weapon family's rules are only synced on an attack, so "what could I set off" reads the weapon itself.
 - **Gallery:** `render.sh fx_gallery out.png <conduct|blight|sunder|arc_bleed|overload|ground|primed|shatter>`. Old against new:
   `docs/art/fx/<name>_old_vs_new.png`; the gem: `docs/art/fx/primed.png`.
+- **Counts** (peak over the standing scene, draws / triangles, old → new):
+
+  | | one enemy | a kill | three splashed | a mini-boss |
+  |---|---|---|---|---|
+  | Conduct | 24 / 516 → 36 / 1,386 | 37 / 32,414 → 60 / 33,194 | 44 / 704 → 57 / 2,130 | 22 / 500 → 27 / 1,098 |
+  | Blight Flare | 20 / 628 → 49 / 14,686 | 41 / 32,592 → 57 / 55,538 | 36 / 756 → 63 / 14,846 | 21 / 628 → 52 / 28,256 |
+  | Sunder | 27 / 544 → 39 / 1,671 | 38 / 31,960 → 30 / 17,944 | 40 / 1,108 → 58 / 1,985 | 20 / 900 → 35 / 1,607 |
+  | Arc Bleed | 15 / 440 → 23 / 1,400 | 33 / 32,328 → 25 / 18,008 | 23 / 564 → 28 / 1,892 | 15 / 440 → 20 / 440 |
+  | Overload | 10 / 632 → 34 / 1,618 | 30 / 32,612 → 40 / 18,600 | 23 / 832 → 43 / 1,706 | 10 / 632 → 34 / 1,618 |
+
+  Flashfire 17 / 19,256 → 58 / 23,825; steam 15 / 4,392 → 8 / 696; the primed gems 16 / 1,796 for three.
+  Not measured: the first kill of each creature kind by each combo cuts its meshes once (V1 put Shatter's at 40-60 ms).
