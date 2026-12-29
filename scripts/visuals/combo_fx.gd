@@ -179,6 +179,24 @@ func _view_axes() -> Array:
 	return [right, Vector3.UP, back]
 
 
+## Toward the camera, its height included: a stroke moved this way stays in front of the body it is drawn over, where
+## _view_axes()'s flat "back" slides it down the screen to the feet.
+func _to_eye() -> Vector3:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam.global_basis.z if cam != null else Vector3.BACK
+
+
+## The burst's reach as a hair-thin circle, for a combo whose own shape should lead (band() is three times as broad).
+func _reach_line(radius: float, core: Color, edge: Color, grow: float, fade: float, from := 0.25) -> void:
+	var pts := []
+	for i in 49:
+		var a := TAU * i / 48.0
+		pts.append(Vector3(cos(a), 0, sin(a)))
+	var ring := FxKit.part(self, FxKit.ribbon(pts, 0.032), FxKit.RIBBON, core, edge, Vector3(0, 0.08, 0))
+	ring.scale = Vector3(radius, 1.0, radius)
+	FxKit.life(ring, grow, 0.02, fade, from, Vector3.ZERO, 0.0, false, false)
+
+
 ## A ribbon that grows from its first point at an even speed over `grow` seconds, holds, then is eaten from its start.
 func _streak(mi: GeometryInstance3D, grow: float, hold: float, fade: float) -> void:
 	mi.set_instance_shader_parameter(&"reveal", 0.0)
@@ -428,7 +446,7 @@ func _fly(list: Array, core: Vector3, floor_y: float, how: Dictionary, group: in
 		copy.mesh = piece.mesh
 		copy.material_override = how.get("mat", mi.material_override)
 		var surfaces: Array = piece.surfaces
-		for i in surfaces.size():
+		for i in 0 if how.has("mat") else surfaces.size():   # under a cover they never show, and the renderer errors on them (step 599)
 			if surfaces[i] < mi.get_surface_override_material_count():
 				copy.set_surface_override_material(i, mi.get_surface_override_material(surfaces[i]))
 		# No tint pass and no shadow: a body in flight already draws its broken faces twice (the inside says the rest).

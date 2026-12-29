@@ -275,7 +275,7 @@ const REACTION_TEXT := {
 	&"sunder": {"what": "Weaken meets Exposed: the enemy staggers and is Sundered, taking +30% damage for 4 s (a boss is Sundered too, but never staggered).", "shape": "an X slammed over the body"},
 	&"arc_bleed": {"what": "Shock meets Bleed: the bleed jumps to 2 enemies within 5 m.", "shape": "a curved slash to each enemy it jumps to"},
 	&"overload": {"what": "Shock meets Burn: a 3 m arc blast hits the target and, for less, every enemy near it. Everything in it is left Weakened. A robot caught in it also loses a plate and short-circuits for twice as long.", "shape": "a flash ring on the ground and a bolt to each enemy it caught"},
-	# Step 597: the other fifteen pairs. Their shapes are borrowed ones (Reactions.LOOK).
+	# Step 597: the other fifteen pairs. Most of their shapes are borrowed ones (Reactions.LOOK).
 	&"cauterize": {"what": "Burn meets Bleed: the wound is seared shut. All the damage both still had to deal lands at once (extra time from your gear does not count), and the target is left Weakened.", "shape": "three cuts across the body"},
 	&"slag": {"what": "Burn meets Weaken: armor runs like metal. A 3 m molten splash hits the target and, for less, every enemy near it. The target is left Exposed.", "shape": "a flash ring on the ground and a spray of sparks"},
 	&"immolate": {"what": "Burn meets Exposed: the fire finds the gap. One very big hit on the target, which is left Weakened.", "shape": "a rolling fireball"},

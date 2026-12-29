@@ -3,7 +3,7 @@ extends TestCase
 ## (ComboFx), and an enemy your weapon or a ready spell would set off shows a quiet "primed" gem.
 
 var MOMENTS := {&"conduct": ConductFx, &"blight": BlightFx, &"sunder": SunderFx, &"arc_bleed": ArcBleedFx,
-	&"overload": OverloadFx}
+	&"overload": OverloadFx, &"cauterize": CauterizeFx, &"septic": SepticFx, &"rupture": RuptureFx}
 
 
 func _world() -> Node3D:
