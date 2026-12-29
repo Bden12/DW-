@@ -5,7 +5,7 @@ extends Node3D
 ## enemies, and walking past costs nothing. Each trip code places 3 to 5 of them (`place`), seeded from the
 ## trip, filling the quietest stretches of the main route first, a few metres off it.
 ##
-## A kind is a subclass (WaysideLaunch, WaysideGust) with FieldEventKit's contract:
+## A kind is a subclass (WaysideLaunch, WaysideGust, WaysideHops, WaysideHerd, WaysideRuin) with FieldEventKit's contract:
 ##   fit(survey, at, heading, rng) -> Dictionary   where it would stand, {} if it doesn't fit there. The
 ##                                                 layout holds "points" (its things to do: what the quiet
 ##                                                 audit counts) and "keep" (ground nothing may grow on).
@@ -16,7 +16,7 @@ extends Node3D
 ##   pay(shards, at)     the reward, through the field's event_reward
 ## A new kind: a subclass, a KINDS entry and a `make` line.
 
-const KINDS: Array[StringName] = [&"launch", &"gust"]
+const KINDS: Array[StringName] = [&"launch", &"gust", &"hops", &"herd", &"ruin"]
 ## Ground letters a pad may stand on (meadow and shore), and those an arc or a gust lane may also cross
 ## (the dirt track, when it isn't the main route).
 const PADS := ".s"
@@ -34,10 +34,19 @@ var started := false
 var done := false
 ## Shards paid so far (tests).
 var paid := 0
+## Woken by a finished field event (WaysideChain, step 568): finishing it pays a little more.
+var chained := false
+var _beam: MeshInstance3D
 
 
 static func make(p_kind: StringName) -> Wayside:
-	var w: Wayside = WaysideLaunch.new() if p_kind == &"launch" else WaysideGust.new()
+	var w: Wayside
+	match p_kind:
+		&"launch": w = WaysideLaunch.new()
+		&"hops": w = WaysideHops.new()
+		&"herd": w = WaysideHerd.new()
+		&"ruin": w = WaysideRuin.new()
+		_: w = WaysideGust.new()
 	w.kind = p_kind
 	return w
 
@@ -60,8 +69,17 @@ func tick(_delta: float, _bodies: Array) -> void:
 	pass
 
 
-func finish() -> void:
+func finish(at := Vector3.INF) -> void:
+	if done:
+		return
 	done = true
+	if chained and at != Vector3.INF:
+		pay(Tuning.WAYSIDE_CHAIN_BONUS, at + Vector3(0, 0.6, 0))
+
+
+## Which way a footprint may run from the way along the route, in the order tried (degrees).
+func turns() -> Array:
+	return [0.0, 180.0, 35.0, -145.0, -35.0, 145.0, 80.0, -80.0]
 
 
 ## Pays `shards`: they pop out at `at` and fly to the player like any pickup.
@@ -208,6 +226,8 @@ class Survey extends RefCounted:
 	var _ground := {}
 	var _clear := {}
 	var _beside := {}
+	var places: Array = []           # every place plan() looked at, and those it took (the chains' spares come from them)
+	var chosen: Array = []
 	var _hooks: Array = []           # Skyreach's Starhook flight lines: [[a, b]]
 
 	const BUCKET := 16.0
@@ -444,7 +464,7 @@ static func _pool(s: Survey, bare: PackedByteArray, kinds: Array, rng: RandomNum
 ## `probe`'s footprint at `at`: along the route first (you peel off, ride on and rejoin), then turned further
 ## from it. {} if no heading fits.
 static func _fit_at(s: Survey, probe: Wayside, at: Vector3, tan: Vector3, rng: RandomNumberGenerator) -> Dictionary:
-	for turn in [0.0, 180.0, 35.0, -145.0, -35.0, 145.0, 80.0, -80.0]:
+	for turn in probe.turns():
 		var ahead := tan.rotated(Vector3.UP, deg_to_rad(turn))
 		var got: Dictionary = probe.fit(s, at, ahead, rng)
 		if got.is_empty():
@@ -528,7 +548,9 @@ static func _pick(s: Survey, bare: PackedByteArray, pool: Array, named: Array, l
 					into_long = into_long or weight[i] > 1
 			if chosen.size() >= lo and not into_long:
 				continue
-			var score := rng.randf() if any else (gain + 4.0) * rng.randf_range(0.6, 1.4)
+			var score := rng.randf() if any else (gain + 4.0) * rng.randf_range(0.6, 1.4) * float(Tuning.WAYSIDE_PULL[c.kind])
+			if named.is_empty() and chosen.any(func(o): return o.kind == c.kind):
+				score *= Tuning.WAYSIDE_REPEAT   # a trip shows as many kinds as it can
 			for o in chosen:
 				if _gap(c, o, Tuning.WAYSIDE_APART) < Tuning.WAYSIDE_APART:
 					score *= 0.35   # crowding: only when nothing further off does as well
@@ -582,6 +604,7 @@ static func plan(s: Survey, seed_value: int, forced: Array = [], place_key: Stri
 		if not best.is_empty() and best.chosen.size() >= lo:
 			break
 		var pool := _pool(s, bare, KINDS, rng)
+		s.places.append_array(pool)
 		for i in Tuning.WAYSIDE_TRIES * 4:
 			if i >= Tuning.WAYSIDE_TRIES and best.chosen.size() >= lo:
 				break
@@ -589,6 +612,7 @@ static func plan(s: Survey, seed_value: int, forced: Array = [], place_key: Stri
 			if best.is_empty() or got.cost < best.cost:
 				best = got
 	var chosen: Array = best.chosen
+	s.chosen = chosen
 	if remembers and not chosen.is_empty():
 		_last[place_key] = chosen[0].kind
 	return chosen.map(func(c): return {"kind": c.kind, "layout": c.layout})
@@ -596,17 +620,58 @@ static func plan(s: Survey, seed_value: int, forced: Array = [], place_key: Stri
 
 ## Builds this trip's waysides into `f` (FieldArea.build calls it, before the groves and grass).
 static func place(f: FieldArea) -> void:
-	if not f.has_method("route") or (not f.forced_waysides.is_empty() and f.forced_waysides.all(func(k): return String(k) == "")):
+	var none := not f.forced_waysides.is_empty() and f.forced_waysides.all(func(k): return String(k) == "")
+	if not f.has_method("route") or (none and f.forced_chain != 1):
 		return
 	var region := f.def.key if f.def != null else String(f.get_script().get_global_name())
-	for got in plan(Survey.of(f), hash([f.rng.seed, "wayside"]), f.forced_waysides, "field:%s" % region):
-		var w := make(got.kind)
-		w.layout = got.layout
-		f.add_child(w)
-		w.set_up(f)
-		f.waysides.append(w)
-		for k in got.layout.keep:
-			f._keep.append(k)
+	var s := Survey.of(f)
+	var trip := hash([f.rng.seed, "wayside"])
+	for got in plan(s, trip, f.forced_waysides, "field:%s" % region):
+		stand(f, got)
+		f._keep.append_array(got.layout.keep)
+	if f.forced_chain == 1 or (f.forced_chain < 0 and f.forced_waysides.is_empty()):
+		if none:
+			plan(s, trip)
+			s.chosen = []
+		f.wayside_spares = spares(s, trip)
+		for got in f.wayside_spares:   # bare ground now, so one may stand there later
+			f._keep.append_array(got.layout.keep)
+
+
+## Builds one wayside ({kind, layout}) into the field.
+static func stand(f: FieldArea, got: Dictionary, p_chained: bool = false) -> Wayside:
+	var w := make(got.kind)
+	w.layout = got.layout
+	w.chained = p_chained
+	f.add_child(w)
+	w.set_up(f)
+	f.waysides.append(w)
+	return w
+
+
+## Places kept ready for a chain (step 568): of those plan() looked at, up to WAYSIDE_CHAIN_SPOTS spread along the route, clear of
+## what stands and of each other, the kinds in turn.
+static func spares(s: Survey, seed_value: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 1
+	var left: Array = s.places.duplicate()
+	var out: Array = []
+	for o in s.chosen:
+		left = left.filter(func(c): return _gap(c, o, Tuning.WAYSIDE_APART) >= Tuning.WAYSIDE_APART)
+	var i := rng.randi_range(0, KINDS.size() - 1)
+	var dry := 0
+	while out.size() < Tuning.WAYSIDE_CHAIN_SPOTS and dry < KINDS.size():
+		var kind := KINDS[i % KINDS.size()]
+		i += 1
+		var mine: Array = left.filter(func(c): return c.kind == kind)
+		if mine.is_empty():
+			dry += 1
+			continue
+		dry = 0
+		var pick: Dictionary = mine[rng.randi_range(0, mine.size() - 1)]
+		out.append({"kind": pick.kind, "layout": pick.layout})
+		left = left.filter(func(c): return _gap(c, pick, Tuning.WAYSIDE_APART_TIGHT) >= Tuning.WAYSIDE_APART_TIGHT)
+	return out
 
 
 # --- Dressing ----------------------------------------------------------------------------------------
@@ -650,6 +715,33 @@ func beacon(at: Vector3, parent: Node3D, color: Color = BLUE, height: float = 8.
 	m.position = at + Vector3(0, height * 0.5, 0)
 	parent.add_child(m)
 	return m
+
+
+## The start's beam fades once you have taken it up.
+func hide_beam() -> void:
+	if _beam == null or not is_inside_tree():
+		return
+	var b := _beam
+	_beam = null
+	var tw := b.create_tween()
+	tw.tween_property(b, "scale", Vector3(0.05, 1.0, 0.05), 0.4)
+	tw.tween_callback(b.queue_free)
+
+
+## How far apart along `dir` the middles of two square pads stand for `gap` m between their edges (`halves`: their half sizes
+## added up). The pads are never turned, so the step is longer on the slant.
+static func step_for(dir: Vector3, halves: float, gap: float) -> float:
+	var d := gap
+	while d < (halves + gap) * 2.0:
+		if Vector2(maxf(absf(dir.x) * d - halves, 0.0), maxf(absf(dir.z) * d - halves, 0.0)).length() >= gap:
+			break
+		d += 0.05
+	return d
+
+
+## Someone standing on `p` (feet on its top).
+static func on_pad(p: JumpPlatform, body: Node3D) -> bool:
+	return p.holds(where(body)) and (not body is CharacterBody3D or not body.is_inside_tree() or (body as CharacterBody3D).is_on_floor())
 
 
 ## The catch of a shard or a light: a note that climbs, a ring and a few sparks.

@@ -157,7 +157,7 @@ func tick(delta: float, bodies: Array) -> void:
 			if not got[i] and middle.distance_to(shards[i]) <= Tuning.WAYSIDE_SHARD_CATCH:
 				_catch(i, at)
 		if started and not done and at.y < TOP + 0.5 and Wayside.flat(at, pads[-1]) < 1.8:
-			finish()
+			finish(at)
 			if not got.has(false):
 				pay(Tuning.WAYSIDE_ALL_BONUS, at + Vector3(0, 0.6, 0))
 				EventStage.payoff(self, pads[-1], GOLD, 0)

@@ -77,14 +77,21 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 
 **Feedback (step 68).** A seen event spot shows an amber "!" on the minimap (a check mark once done; the shapes differ, so colour is never the only signal), and finishing one toasts "Event complete: <name>" with a chime. **Exploration milestones** (`ExploreMilestones`): the share of the field's walkable map cells revealed this trip (`Minimap.trip_share`, from `reveal_around`, nothing is ever revealed early) pays 10/15/20/30 shards and 12/20/30/50 gold at 25/50/75/100%, each with a toast; 100% also puts a chest by the portal home. Knobs: `FieldEventKit` and `FieldFights` consts, `BloomSurge`, `CairnLights`, `ScoutCage`, `HoardRunner`, `StarShower`, `WispRun`, `ExploreMilestones`. Tests: `tests/unit/test_field_events.gd`.
 
-**Waysides (step 564, revision 1 F1).** Small moments of 10 to 25 s in the open ground between a field's packs and events: no enemies, no "!" on the map, no message, no event spot taken, and nothing lost by walking past. Each trip places 3 to 5 (`Wayside.place`, seeded from the trip, before the groves and grass): the longest quiet stretches of the main route first, at least 3.8 m off the walked line, never the same kind twice in a row, and the next trip opens with the other kind where it can. They keep 12 m from packs, ambushes, trip zones and event spots, 10 m from siege ground, and clear of hazards, jump courses, people, chests, gates and the portal home; a course or set piece keeps more ground with `FieldArea.keep_waysides_out`.
+**Waysides (steps 564 and 568, revision 1 F1 and F3).** Small moments of 10 to 25 s in the open ground between a field's packs and events: no enemies, no "!" on the map, no message, no event spot taken, and nothing lost by walking past. Each trip places 3 to 5 (`Wayside.place`, seeded from the trip, before the groves and grass): the longest quiet stretches of the main route first, at least 3.8 m off the walked line, never the same kind twice in a row, and the next trip opens with the other kind where it can. They keep 12 m from packs, ambushes, trip zones and event spots, 10 m from siege ground, and clear of hazards, jump courses, people, chests, gates and the portal home; a course or set piece keeps more ground with `FieldArea.keep_waysides_out`.
 
 | Kind | What you do | Pays |
 |---|---|---|
 | Launch line | Two to four pads throw you across the meadow, each onto the next, through three shards a throw. Each throw is aimed at the middle of the next pad from where you stand | 3 shards each, 8 more for all of them (26 to 44) |
 | Gust lane | A wind you can see bends along a line of lights and carries you 1.6 times as fast while you go with it | 4 shards a light, 8 more for all of them (20 to 36) |
+| Hop trail (step 568) | Five to seven pads climb to a ledge with a small chest under a gold beam. Two pads ahead are up; the one behind sinks as you land on the next, and none holds you more than 2.4 s. A fall puts you on the grass and the trail starts over. On the ledge the pads rise back one by one as the way down | 2 a pad, 8 at the top (18 to 22), and the chest (`DROP_TABLE.wayside`: one roll, 60%) |
+| Stampede (step 568) | Eighteen long-eared critters graze until you come within 7 m, then bolt some 30 to 40 m across the field (over the track too; they touch nobody) and dive into burrows. The golden one, under a small gold beam, dashes faster than you run and then stumbles: touch it before it is gone. One try | 22 for the golden one, 1 for each other you brush |
+| Leaning ruin (step 568) | Four broken pillars climb round a leaning tower with a gold crystal on its crown, 4.5 m up. Each cracks as you land and falls 1.1 s later; the tower shudders and sheds more stone the higher you are. A fall costs the climb (the pillars are back in 3 s). Take the crystal and the tower collapses with you riding the crown down | 36 |
 
-A thin blue beam marks each start, and each is dressed in its region's materials. For scale, a Bloom surge pays 70. Knobs: `Tuning` "Waysides"; tests `tests/unit/test_wayside.gd`; ride or look at one with `tools/wayside_shot.gd`.
+**Chains (step 568).** Finishing any field event has a 34% chance to wake one more wayside: a blue light leaves the event, runs the way you would walk, waits when it is 9 m ahead of you (20 s, then it goes on alone) and dives in at the wayside's start. The place is one of up to 7 the trip keeps ready (`Wayside.spares`), 22 to 80 m off, where the map has uncovered nothing; if there is none, no light. Nothing is marked or revealed on the map. A chained wayside pays 10 more when finished. `FieldArea.forced_chain` (0 never, 1 always), `WaysideChain`.
+
+No kind appears twice in a row, and a kind already placed this trip is wanted less, so most trips show three or more of the five (`Tuning.WAYSIDE_PULL`; gust lanes are rare in Skyreach, whose isles have few long clear strips).
+
+A thin blue beam marks each start, and each is dressed in its region's materials. For scale, a Bloom surge pays 70. Knobs: `Tuning` "Waysides"; tests `tests/unit/test_wayside.gd` and `test_wayside_kinds.gd`; ride or look at one with `tools/wayside_shot.gd`.
 
 **Quiet ground, measured** (`tools/quiet_audit.gd`, 10 trips a field). *Quiet* is a stretch of the main route with nothing to do within 14 m, siege ground left out; the goal is none over 40 m.
 
@@ -94,6 +101,8 @@ A thin blue beam marks each start, and each is dressed in its region's materials
 | Gloamfen | 114 / 99 m | 5.8 / 3.9 | 11% / 7% |
 | Aetherworks | 86 / 42 m | 5.0 / 0.2 | 10% / 7% |
 | Skyreach | 74 / 41 m | 2.2 / 0.2 | 2% / 1% |
+
+Measured again with all five kinds (step 568): Saltmere 40 m, Aetherworks 38, Skyreach 40, none over 40 m; Gloamfen unchanged at 99 m, 4.0 runs a trip. A stampede at full run costs 6 draw calls and 64k triangles with shadows (`benchmark.gd` `herd` against `herd_bare`).
 
 Gloamfen misses the goal: from cell (16, 2) to (20, 13) the route is 99 m with no open ground beside it that a wayside fits on. Three more runs of 42 to 47 m, round cells (11, 13) to (20, 15) and down to (11, 23), stay too. They need something on the track itself, not a wayside.
 

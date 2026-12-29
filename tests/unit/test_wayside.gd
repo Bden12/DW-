@@ -43,28 +43,28 @@ func _paid_total() -> int:
 
 ## Every point of a placed footprint against everything it must stay clear of.
 func _keeps_off(f: FieldArea, got: Dictionary, who: String) -> void:
-	var l := f.layout
-	var solid: Array = got.layout.pads if got.kind == &"launch" else got.layout.path
-	var letters := Wayside.PADS if got.kind == &"launch" else Wayside.OPEN
+	var l := f.layout   # the survey remembers the ground on a half-metre grid: a spot may be that much nearer
+	var solid: Array = got.layout.path if got.layout.has("path") else got.layout.points
+	var letters := Wayside.OPEN if got.kind in [&"gust", &"herd", &"launch"] else Wayside.PADS
 	for p in solid:
 		var c := l.cell_of(p)
 		check(letters.contains(l.at(c.x, c.y)) and f.walkable(c.x, c.y), "%s: stands on open ground at %s" % [who, c])
 	for p in solid:
 		for ch in "paqz":
 			for m in l.find(ch):
-				check(Wayside.flat(p, l.center_v(m)) >= Tuning.WAYSIDE_CLEAR_PACK - 0.01, "%s: clear of the pack at %s" % [who, m])
+				check(Wayside.flat(p, l.center_v(m)) >= Tuning.WAYSIDE_CLEAR_PACK - 0.75, "%s: clear of the pack at %s" % [who, m])
 		for m in l.find("e"):
-			check(Wayside.flat(p, l.center_v(m)) >= Tuning.WAYSIDE_CLEAR_PACK - 0.01, "%s: clear of the event spot %s" % [who, m])
+			check(Wayside.flat(p, l.center_v(m)) >= Tuning.WAYSIDE_CLEAR_PACK - 0.75, "%s: clear of the event spot %s" % [who, m])
 		for ch in "M1234PS":
 			for m in l.find(ch):
-				check(Wayside.flat(p, l.center_v(m)) >= Tuning.WAYSIDE_CLEAR_SIEGE - 0.01, "%s: clear of siege ground at %s" % [who, m])
+				check(Wayside.flat(p, l.center_v(m)) >= Tuning.WAYSIDE_CLEAR_SIEGE - 0.75, "%s: clear of siege ground at %s" % [who, m])
 		for n in f.npcs:
-			check(Wayside.flat(p, n.position) >= Tuning.WAYSIDE_CLEAR_MARK - 0.01, "%s: clear of %s" % [who, n.display_name])
+			check(Wayside.flat(p, n.position) >= Tuning.WAYSIDE_CLEAR_MARK - 0.75, "%s: clear of %s" % [who, n.display_name])
 		for n in f.chests:
-			check(Wayside.flat(p, n.position) >= Tuning.WAYSIDE_CLEAR_MARK - 0.01, "%s: clear of a chest" % who)
-		check(Wayside.flat(p, f.arrival_point()) >= Tuning.WAYSIDE_CLEAR_HOME - 0.01, "%s: clear of the portal home" % who)
+			check(Wayside.flat(p, n.position) >= Tuning.WAYSIDE_CLEAR_MARK - 0.75, "%s: clear of a chest" % who)
+		check(Wayside.flat(p, f.arrival_point()) >= Tuning.WAYSIDE_CLEAR_HOME - 0.75, "%s: clear of the portal home" % who)
 		if f.gate_door:
-			check(Wayside.flat(p, f.gate_door.position) >= Tuning.WAYSIDE_CLEAR_MARK - 0.01, "%s: clear of the gate" % who)
+			check(Wayside.flat(p, f.gate_door.position) >= Tuning.WAYSIDE_CLEAR_MARK - 0.75, "%s: clear of the gate" % who)
 		for h in f.find_children("*", "Node3D", true, false):
 			if h is FloorHazard:
 				var r := Rect2(h.position.x - h.size.x * 0.5, h.position.z - h.size.y * 0.5, h.size.x, h.size.y)
@@ -121,7 +121,9 @@ func test_a_trip_covers_the_quiet_stretches() -> void:
 						if p.kind == JumpPlatform.Kind.LAUNCH and Wayside.flat(s.at, Wayside.where(p)) < 2.5:
 							close = true
 					check(not close, "%s: a launch pad on the route near %s" % [key, f.layout.cell_of(s.at)])
-				else:
+				elif w is WaysideHops or w is WaysideRuin:
+					check(not Wayside.near_any(s.at, w.points(), 3.0), "%s: a %s on the route near %s" % [key, w.kind, f.layout.cell_of(s.at)])
+				elif w is WaysideGust:
 					var g := w as WaysideGust
 					check(Wayside.flat(s.at, g.path[g.nearest(s.at)]) > Tuning.WAYSIDE_GUST_HALF + 1.0,
 						"%s: the wind on the route near %s" % [key, f.layout.cell_of(s.at)])

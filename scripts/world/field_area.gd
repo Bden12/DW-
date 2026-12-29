@@ -101,6 +101,15 @@ var waysides: Array[Wayside] = []
 var forced_waysides: Array = []
 ## Ground no wayside may stand on beyond what the map and the content already keep (keep_waysides_out).
 var wayside_keep_out: Array[Rect2] = []
+## Chains (step 568, WaysideChain): a finished event sometimes wakes one more wayside. -1 rolls WAYSIDE_CHAIN_CHANCE, 0 never,
+## 1 always (set before build).
+var forced_chain := -1
+## Places kept ready for them this trip: [{kind, layout}].
+var wayside_spares: Array = []
+## The light on its way to the last one woken.
+var chain: WaysideChain
+## Whether the map has uncovered a point (the scene sets it): chains only lead to ground it hasn't.
+var explored := Callable()
 ## The hunt (GDD 09 Field events): -1 rolls HUNT_CHANCE each trip, 0 never, 1 always.
 var forced_hunt := -1
 ## This trip's quarry (null if no hunt rolled, or once it's down).
@@ -1543,6 +1552,8 @@ func _process(delta: float) -> void:
 		var riders := EventStage.players_in(get_tree())
 		for w in waysides:
 			w.tick(delta, riders)
+		if chain:
+			chain.tick(delta, riders)
 	if events.is_empty():
 		return
 	for ev in events:
@@ -1593,6 +1604,7 @@ func finish_event(ev: Dictionary, p: PlayerController = null) -> void:
 	ev.done = true
 	FieldEventKit.pay(self, ev, p)
 	event_completed.emit(ev)
+	WaysideChain.offer(self, ev)
 
 
 ## The milestone chest at the portal home (the field's 100% map reward). Once per trip.
