@@ -446,7 +446,7 @@ func _fly(list: Array, core: Vector3, floor_y: float, how: Dictionary, group: in
 		copy.mesh = piece.mesh
 		copy.material_override = how.get("mat", mi.material_override)
 		var surfaces: Array = piece.surfaces
-		for i in surfaces.size():
+		for i in 0 if how.has("mat") else surfaces.size():   # under a cover they never show, and the renderer errors on them (step 599)
 			if surfaces[i] < mi.get_surface_override_material_count():
 				copy.set_surface_override_material(i, mi.get_surface_override_material(surfaces[i]))
 		# No tint pass and no shadow: a body in flight already draws its broken faces twice (the inside says the rest).
