@@ -67,7 +67,7 @@ static func in_cone(tree: SceneTree, origin: Vector3, fwd: Vector3, reach: float
 static func strike(b: Node3D) -> bool:
 	if b == null or not b.has_method("strike"):
 		return false
-	var now := Time.get_ticks_msec()
+	var now := Sim.ms()
 	if b.has_meta(_META) and now - int(b.get_meta(_META)) < COOLDOWN_MS:
 		return false
 	stamp(b)
@@ -81,4 +81,4 @@ static func strike(b: Node3D) -> bool:
 ## Marks `b` as just struck (a melee blow does this too, so a relic ring on the same blow doesn't
 ## count twice).
 static func stamp(b: Node) -> void:
-	b.set_meta(_META, Time.get_ticks_msec())
+	b.set_meta(_META, Sim.ms())

@@ -87,7 +87,7 @@ var boss_title := ""
 var room_frame: float = Tuning.CAMERA_ROOM_FRAME
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 ## A Distorted run (GDD 22, plan row B13), set before the dungeon enters the tree; null on a normal run.
 var distortion: Distortion
 ## The run's Overload level (OverloadLadder, step 400), 0 without one. Set before it enters the tree.

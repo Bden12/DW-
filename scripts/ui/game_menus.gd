@@ -230,7 +230,7 @@ static func _trophies_page(menu: MenuScreen, p: PlayerProgress, plinth: TrophyPl
 
 static func open_jobs(menu: MenuScreen, player: PlayerController, board: JobBoard, saved: Callable) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	Sim.reseed(rng)
 	menu.hero = null
 	menu.footer = footer_for(player)
 	menu.open("Job board", func(): return _jobs_page(menu, player.progress, board, saved, rng),
@@ -1832,7 +1832,7 @@ static func _chip_attempt_page(menu: MenuScreen, player: PlayerController, scene
 				ChipHelp.tooltip(c), c.level + 1, ChipDef.pct(odds), (c.level + 1) * 2, ChipDef.pct(Tuning.CHIP_LEVEL_CHANCE)],
 			"action": func():
 				var rng := RandomNumberGenerator.new()
-				rng.randomize()
+				Sim.reseed(rng)
 				var got := ChipLevels.try_level(p, ref, tier, rng)
 				if got == "up":
 					player.recompute_stats()
@@ -2176,7 +2176,7 @@ static func _ascend_confirm(menu: MenuScreen, player: PlayerController, g: GearI
 				menu.ask("Corrupt %s?" % g.base_name(), _sentences(["This is your %s." % g.row_name(), "%d%% of the time it SHATTERS and is gone for good." % roundi(o.shatter * 100),
 					"Once it ascends, the Forge can't change it again.", Loadouts.note(p, g)]), "Yes, plant the seed", "No, keep it", func():
 					var rng := RandomNumberGenerator.new()
-					rng.randomize()
+					Sim.reseed(rng)
 					var r := Ascension.corrupt(rng, p, g)
 					if r.is_empty():
 						return
@@ -2252,7 +2252,7 @@ static func _corrupt_confirm(menu: MenuScreen, player: PlayerController, g: Gear
 					menu.flash("Not yet: %s." % why)
 					return
 				var rng := RandomNumberGenerator.new()
-				rng.randomize()
+				Sim.reseed(rng)
 				var r := Corruption.resolve(rng, g)
 				player.recompute_stats()
 				menu.flash(r.text)
@@ -2581,7 +2581,7 @@ static func _forge_reroll_pay(menu: MenuScreen, player: PlayerController, g: Gea
 				state.old = Reroll.current(g, t)
 				if Reroll.pay(p, g, t, m):
 					var rng := RandomNumberGenerator.new()
-					rng.randomize()
+					Sim.reseed(rng)
 					state.result = Reroll.roll_new(rng, g, t)
 					menu.play_forge("reroll")
 					menu.refresh()
@@ -2615,7 +2615,7 @@ static func _forge_chest_themes(menu: MenuScreen, player: PlayerController, them
 			"desc": "Opens one cache: a Mythic %s in this theme, with a perk." % Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE] if cache else "Opens one chest: Rare or better gear in this theme, with a perk.",
 			"action": func():
 				var rng := RandomNumberGenerator.new()
-				rng.randomize()
+				Sim.reseed(rng)
 				var g := BuildTargets.open_cache(p, theme, rng) if cache else BuildTargets.open_chest(p, theme, rng)
 				if g:
 					menu.flash("The %s held %s." % ["cache" if cache else "chest", g.full_name()])

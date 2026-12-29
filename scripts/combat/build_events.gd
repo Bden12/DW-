@@ -74,14 +74,14 @@ signal fired(trigger: StringName, ctx: Dictionary)
 var rules: Array = []
 var counts := {}          # trigger -> times fired (the "every Nth" counter)
 var _owner: Node
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 ## Timed modifiers from the effect "timed_mod": {mod, v, until (Reactions.now())}.
 var timed: Array = []
 
 
 func _init(p_owner: Node = null) -> void:
 	_owner = p_owner
-	rng.randomize()
+	Sim.reseed(rng)
 
 
 func add_rule(rule: Dictionary) -> void:

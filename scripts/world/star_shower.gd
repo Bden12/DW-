@@ -22,7 +22,7 @@ const CRUST_HITS := 4
 const EMBER := Color(1.0, 0.5, 0.16)
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var open_at := Callable()
 var theme := {}
 var crust: StrikeProp

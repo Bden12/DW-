@@ -123,7 +123,7 @@ var _flood_pools: Array[FloorHazard] = []
 var _flood_marks: Array[Node3D] = []
 var _flooding := false
 var _burrows: Array = []       # [{t, at, lane, kind, count, warned, ring}]
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var layout: TileLayout
 ## How far from the heart its runners come up (its body is about 2 m wide).
 const RUNNER_CLEARANCE := 5.0

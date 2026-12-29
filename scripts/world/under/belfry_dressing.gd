@@ -3,7 +3,7 @@ extends Node3D
 ## The Sunken Belfry's own props (step 427): bells that fell and bells that still hang, ropes going up into the dark, timber, coils of rope and
 ## shells, over DungeonDressing's walls and posts. Looks only: no collision, and clear of everything in `avoid`.
 
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var avoid: Array[Vector3] = []
 var layout: TileLayout
 var counts := {}

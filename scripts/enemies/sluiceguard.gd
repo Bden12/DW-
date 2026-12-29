@@ -126,7 +126,7 @@ func _update_aegis(delta: float) -> void:
 	if guarded():
 		rest = 0.16
 	elif _parried_t < 1.0:
-		rest = 0.1 * (1.0 - _parried_t) * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.03))   # re-forming
+		rest = 0.1 * (1.0 - _parried_t) * (0.5 + 0.5 * sin(Sim.ms() * 0.03))   # re-forming
 	_aegis_alpha = move_toward(_aegis_alpha, rest, delta * (1.6 if _aegis_alpha > rest else 0.6))
 	if _aegis == null:
 		if _aegis_alpha <= 0.001:

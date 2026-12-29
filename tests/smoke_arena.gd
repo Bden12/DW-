@@ -1719,11 +1719,17 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 		_detour -= _last_delta
 		to = to.normalized().rotated(Vector3.UP, PI / 2 * _detour_side) + to.normalized() * 0.3
 	if to.length() > 0.05:
-		var step := to.normalized() * minf(0.18, to.length())
-		player.global_position += step
-		# The bot moves the body directly; tell the model how fast so it walks (and steps) as in play.
-		if _last_delta > 0.0:
-			(player as CharacterBody3D).velocity = Vector3(step.x, 0, step.z) / _last_delta
+		_step(player, to)
+
+
+## One frame's walk toward `to`: this bot moves the body itself, at 0.18 m a frame (about 11 m/s) whatever the player's speed is.
+## tools/balance_run.gd --hands walks with the stick instead (step 598).
+func _step(player: Node3D, to: Vector3) -> void:
+	var step := to.normalized() * minf(0.18, to.length())
+	player.global_position += step
+	# The bot moves the body directly; tell the model how fast so it walks (and steps) as in play.
+	if _last_delta > 0.0:
+		(player as CharacterBody3D).velocity = Vector3(step.x, 0, step.z) / _last_delta
 
 
 func _fight(player: PlayerController, target: Node3D) -> void:
