@@ -21,7 +21,7 @@ static func what(c: ChipDef) -> String:
 	var st: int = Tuning.ELEMENT_STATUS.get(c.element, Enums.Status.NONE) if c.family == ChipDef.Family.ELEMENT else Enums.Status.NONE
 	if st == Enums.Status.NONE:
 		return WHAT[c.family]
-	return "%s\nApplies %s. %s." % [WHAT[c.family], Reactions.applies_text(st, Tuning.ELEMENT_STATUS_CHANCE), Reactions.reacts_text(st)]   # step 561
+	return "%s\nApplies %s." % [WHAT[c.family], Reactions.applies_text(st, Tuning.ELEMENT_STATUS_CHANCE)]   # step 561
 
 
 ## "Gamma Power Chip: +12% weapon damage"

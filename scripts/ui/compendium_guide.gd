@@ -481,8 +481,7 @@ static func spell_ids() -> Array:
 
 
 static func spell_text(s: SpellDef) -> String:
-	var with := Reactions.reacts_text(s.status)   # step 561
-	return _spell_does(s) + ("" if with == "" else " %s %s." % [Enums.STATUS_NAMES[s.status], with.left(1).to_lower() + with.substr(1)])
+	return _spell_does(s) + ("" if Reactions.partners(s.status).is_empty() else " What %s reacts with is on its page, under Statuses." % Enums.STATUS_NAMES[s.status])
 
 
 static func _spell_does(s: SpellDef) -> String:

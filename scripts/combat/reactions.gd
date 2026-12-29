@@ -132,13 +132,14 @@ static func counter(id: StringName) -> StringName:
 	return StringName("reacted:" + String(id))
 
 
-## "Reacts with Chill (Shatter), Poison (Blight Flare)", or "" for a status that reacts with nothing.
-static func reacts_text(kind: int) -> String:
-	var out: Array[String] = []
+## What `kind` reacts with: [[the other status, the reaction's id]], none for a status that reacts with nothing. Cards
+## don't list them (step 597): they open the status's Compendium page, which does.
+static func partners(kind: int) -> Array:
+	var out: Array = []
 	for p in PAIRS:
 		if kind == p[2] or kind == p[3]:
-			out.append("%s (%s)" % [Enums.STATUS_NAMES[p[3] if kind == p[2] else p[2]], p[1]])
-	return "" if out.is_empty() else "Reacts with %s" % ", ".join(out)
+			out.append([p[3] if kind == p[2] else p[2], p[0]])
+	return out
 
 
 ## "Poison, 6% per hit" ("per critical hit"); a sure one is the name alone.

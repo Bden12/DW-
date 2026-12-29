@@ -239,3 +239,26 @@ func test_borrowed_looks_are_tinted_and_leave_nothing_behind() -> void:
 	eq(FxKit.tinted(Color.WHITE), Color.WHITE, "white stays white")
 	FxKit.recolor = Color(0, 0, 0, 0)
 	_end()
+
+
+## The owner's call: a card names its status only; its Reactions key opens the status's Compendium page, which lists all six.
+func test_a_weapon_card_links_to_its_status_page() -> void:
+	var pc := _player()
+	var menu := MenuScreen.new()
+	tree.root.add_child(menu)
+	own(menu)
+	var g := GearItem.of_weapon(SliceContent.weapon("Twinblades"))
+	var row := GameMenus.gear_entry(pc, g)
+	check(not str(row.sections).contains("Reacts with"), "no list on the card")
+	menu.open("Weapons", func(): return [row])
+	row.on_reacts.call(menu)
+	eq(menu._stack.size(), 2, "a page over the card, so Back returns to it")
+	var at: Dictionary = menu._entries[menu._stack[-1].focus]
+	eq(at.text, "Poison", "on its status")
+	for w in Reactions.partners(S.POISON):
+		check(String(at.desc).contains(Reactions.title(w[1])), "it lists %s" % Reactions.title(w[1]))
+	check(not GameMenus.gear_entry(pc, GearItem.of_armor(SliceContent.armor("Bark Plate"))).has("on_reacts"), "armor has none")
+	eq(GameMenus.chip_reacts(pc, ChipDef.make(ChipDef.Family.ELEMENT, 0, Enums.Element.FIRE)).size(), 1, "an Element chip has")
+	eq(GameMenus.chip_reacts(pc, ChipDef.make(ChipDef.Family.POWER, 0)).size(), 0, "a Power chip hasn't")
+	menu.close()
+	_end()
