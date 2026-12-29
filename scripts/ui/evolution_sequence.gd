@@ -30,6 +30,7 @@ var _warm := 0
 var _asked := -1.0           # seconds left in which a second press skips
 var _left := -1.0            # seconds left of the closing fade (below 0: not closing yet)
 var _done := false
+var _opens := Color.BLACK    # what the picture comes up out of
 
 
 func _init(p_from: CreatureFormDef = null, p_to: CreatureFormDef = null, p_coat := Color.WHITE) -> void:
@@ -220,7 +221,12 @@ func _draw_glass() -> void:
 			Color(UiStyle.TEXT, 0.8 * clampf(_asked / 0.4, 0.0, 1.0)))
 	var black := 1.0 - smoothstep(0.0, FADE_IN, t)
 	if black > 0.0:
-		_glass.draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, black))
+		_glass.draw_rect(Rect2(Vector2.ZERO, s), Color(_opens, black))
+
+
+## [over the name, the name, under it].
+func _words() -> Array:
+	return ["%s HAS BECOME" % _from.display_name.to_upper(), _to.display_name.to_upper(), _to.archetype.to_upper()]
 
 
 ## The new name lands in the lower third: it comes in large and settles, three claw marks (or one heavy bar) under it.
@@ -235,7 +241,8 @@ func _draw_name(s: Vector2, bar: float, age: float) -> void:
 		PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, veil), Color(0, 0, 0, veil)]))
 	var font := UiStyle.font(0.9, 10)
 	var fs := UiStyle.px(84)
-	var word := _to.display_name.to_upper()
+	var words := _words()
+	var word: String = words[1]
 	var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - 10.0
 	var zoom := lerpf(1.7, 1.0, settle) + 0.012 * age
 	_glass.draw_set_transform(at, 0.0, Vector2.ONE * zoom)
@@ -247,7 +254,7 @@ func _draw_name(s: Vector2, bar: float, age: float) -> void:
 	var small := UiStyle.font(0.35, 6)
 	var ss := UiStyle.px(20)
 	var fade := smoothstep(0.35, 0.8, age)
-	for line in [["%s HAS BECOME" % _from.display_name.to_upper(), -UiStyle.px(84) * 0.98, UiStyle.TEXT],
-			[_to.archetype.to_upper(), UiStyle.px(20) * 1.0 + 24.0, UiStyle.GOLD]]:
+	for line in [[words[0], -UiStyle.px(84) * 0.98, UiStyle.TEXT],
+			[words[2], UiStyle.px(20) * 1.0 + 24.0, UiStyle.GOLD]]:
 		var lw := small.get_string_size(line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x - 6.0
 		_glass.draw_string(small, at + Vector2(-lw * 0.5, line[1]), line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, ss, Color(line[2], fade))
