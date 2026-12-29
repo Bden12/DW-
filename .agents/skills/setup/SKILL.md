@@ -24,6 +24,7 @@ description: Get a machine ready for EvoShard: Godot 4.4.1, Vulkan for screensho
 - The bot only passes in reasonable time with `SMOKE_TIME_SCALE=3` (the cap is game time, not frames). Blender 5.x: on the owner's PC it is at `D:\CLAUDESF\blender\blender-5.3.1-windows-x64\blender.exe`; elsewhere wherever you unzipped it (its bundled Python has `bpy`; the system `python` does not, so `tools/sh/glb_tris.py` and the model builders need `blender --background --python <script> -- <args>` instead of `$BPY`). Not tried from Git Bash yet.
 
 - Git: if `git` isn't on PATH (e.g. it only came with GitHub Desktop), add its `cmd` folder to PATH; the hooks find it themselves (`.claude/hooks/py.sh`).
+- Patch-note videos (skill `patch-video`): `. /d/CLAUDESF/tools-trailer/env.sh` sets `GODOT`, `PYTHON` (numpy, Pillow), `FONT` and ffmpeg; `export PATCH_VOICE=D:/CLAUDESF/tools-voice` is the narrator. Projects go in `D:/CLAUDESF/tools-voice/<dates>`, finished videos in `D:/CLAUDESF`.
 - Hooks need a real Python 3.8+: `python3` on Windows is often the Microsoft Store stub, so `py.sh` tries `python3`, `python` and `py`.
 
 ## A Windows build (step 490)
