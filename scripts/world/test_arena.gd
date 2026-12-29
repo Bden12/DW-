@@ -165,6 +165,10 @@ func _ready() -> void:
 	var away := AwayPause.new()   # step 485
 	away.held = func(): return menu.visible
 	add_child(away)
+	if FightLog.wanted(self):   # step 603: how fights go, in a file on this computer
+		var fights := FightLog.new()
+		add_child(fights)
+		fights.start(self)
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_refresh_gate_portal()
 	var settled := progress.settle_wager()   # step 397: a wager left at a break was cashed out

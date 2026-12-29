@@ -220,7 +220,7 @@ func _apply_shake(real_delta: float) -> void:
 	if trauma <= 0.0:
 		return
 	var k := trauma * trauma * shake_scale
-	var t := Time.get_ticks_msec() / 1000.0
+	var t := Sim.ms() / 1000.0
 	# Smooth pseudo-noise: a few unrelated sines per axis.
 	var nx := sin(t * 47.0) * 0.6 + sin(t * 83.0 + 1.3) * 0.4
 	var ny := sin(t * 53.0 + 2.1) * 0.6 + sin(t * 91.0 + 0.4) * 0.4

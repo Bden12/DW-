@@ -77,7 +77,7 @@ static func show(who: Combatant, result: Dictionary, source: Node) -> void:
 	if not who.is_inside_tree() or who.get_parent() == null:
 		return
 	var key := "%d:%d:%d" % [who.get_instance_id(), source.get_instance_id() if source else 0, kind]
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := Sim.ms() / 1000.0
 	var st: Dictionary = _live.get(key, {})
 	if kind == Kind.CRIT or not (st.has("label") and is_instance_valid(st.label)):
 		st = {}

@@ -403,7 +403,7 @@ static func react(r: String, f: FieldEffect, g: FieldEffect) -> AttackTelegraph:
 	t.set_meta(&"no_parry", true)
 	var tree := f.get_tree()
 	var hit_rng := RandomNumberGenerator.new()
-	hit_rng.seed = f.get_instance_id()
+	hit_rng.seed = Sim.roll()   # never an instance id: it changes from run to run (step 603)
 	var fields := [weakref(f), weakref(g)]   # either can run out before the circle fills
 	var ring: WeakRef = weakref(t)
 	t.landed.connect(func(center: Vector3, radius: float):

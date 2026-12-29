@@ -265,7 +265,7 @@ func end_order() -> void:
 	order_left = 0.0
 	volleys_left = 0
 	pincer = []
-	gap = randf_range(Tuning.ORDER_GAP[0], Tuning.ORDER_GAP[1])
+	gap = Sim.between(Tuning.ORDER_GAP[0], Tuning.ORDER_GAP[1])
 	for e in members():
 		e.set_order_mark("")
 		e.pincer_side = 0.0
