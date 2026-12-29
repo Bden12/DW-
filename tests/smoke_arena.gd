@@ -86,8 +86,14 @@ const SPIRE_ENTRY := "user://bot_spire_entry.json"
 const SPIRE_ENTRY_FIXTURE := "res://tests/fixtures/spire_entry.json"
 
 
+## A seeded balance run (step 598) starts from its own committed save: this machine's changes with every full run of any session.
+const BALANCE_ENTRY := "res://tests/fixtures/balance_spire_entry.json"
+
+
 ## This machine's entry from its last full run if there is one, else the committed fixture.
 static func spire_entry_path() -> String:
+	if OS.get_cmdline_user_args().has("--seed"):
+		return BALANCE_ENTRY
 	return SPIRE_ENTRY if SaveService.exists(SPIRE_ENTRY) else SPIRE_ENTRY_FIXTURE
 var reached_spire := false
 ## A --region run: the player stood in the region's field after the direct start.

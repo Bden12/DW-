@@ -22,6 +22,7 @@ extends "res://tests/smoke_arena.gd"
 ## Step 598, a bot that plays: `--hands new|average|skilled` walks with the stick at the player's own speed, pays MP for its spells, and steps out,
 ## guards and parries with real buttons and a person's delay and mistakes (tools/human_hand.gd). Its HP is real and nothing is taken off
 ## the damage: no odds, no BOSS_CARE. `--seed N` plays the same run again, blow for blow. Both need --fixed-fps 60. tools/balance_batch.py runs sets of these.
+## `--tell K`: every red mark fills in K times its time (0.5 = half the warning), to test that a bot answers warnings.
 const HumanHand := preload("res://tools/human_hand.gd")
 const HAND_CAST := 1.5      # s between two spells at most, MP allowing
 const BOSS_CARE := 0.3
@@ -113,6 +114,11 @@ func _initialize() -> void:
 	if _seed != "":
 		Sim.repeat(int(_seed))
 	Sim.reseed(_dice)
+	var tell := float(_flag_value("--tell")) if _flag_value("--tell") != "" else 1.0
+	if tell != 1.0:   # what if every red mark filled this many times as long? A check that the bot sees warnings at all
+		node_added.connect(func(n):
+			if n is AttackTelegraph and HumanHand.is_danger(n):
+				n.duration *= tell)
 	if _hands != "":
 		_person = true
 		_hand = HumanHand.new(_hands, Sim.dice())
