@@ -1,4 +1,4 @@
-# EvoShard: Revision 1 Patch Notes (build 0.592)
+# EvoShard: Revision 1 Patch Notes (build 0.593)
 
 Playtesters said enemy attacks landed all at once, fields had long empty stretches, status combos didn't pay off, and skill
 trees took no work to fill. This update answers all four.
