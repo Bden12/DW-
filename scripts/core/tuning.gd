@@ -2123,3 +2123,26 @@ const WAYSIDE_LIGHT_EVERY := 5.5
 const WAYSIDE_LIGHT_PAY := 4
 ## Every shard or every light of one: this many more, once.
 const WAYSIDE_ALL_BONUS := 8
+
+
+# --- Jobs for waiting enemies (step 566, revision 1 C3; GDD 17 H "Jobs") --------------------------
+const JOB_EVERY := 0.4                # s between looks at who waits and what they do about it
+const WAY_EVERY := 0.1                # s between checks that the jobs still leave a way out
+const JOB_CROWD := 3                  # fewer awake enemies than this on a player: nobody takes a job
+const JOB_KEEP := 3.0                 # s a blocker keeps its side before it looks again
+const JOB_BLOCKERS := 3
+const WAY_OUT := 90.0                 # degrees round the player the jobs always leave free, in one piece
+const HERD_CD := [6.0, 9.0]           # s between two herding shots at one player
+const HERD_WARN := 1.0
+const HERD_RADIUS := 1.2
+const HERD_CLEAR := 3.0               # m from the player and from any live circle to the edge of a herding shot's circle
+const FENCE_MAX := [1, 1, 2, 2]       # fences up on one player at once, by mode (the owner's)
+const FENCE_CD := [9.0, 13.0]         # s from one fence to the next
+const FENCE_WARN := 1.0
+const FENCE_TIME := 4.0
+const FENCE_LENGTH := 5.0
+const FENCE_DIST := 3.5               # m from the player when it is raised (3 to 4)
+const FENCE_BLOWS := 3
+const FENCE_SHARE := 0.03             # of max HP for crossing it (Hard and up: FloorHazard.share_mult)
+const FENCE_SLOW := 0.65              # pace, for FENCE_SLOW_TIME s after crossing
+const FENCE_SLOW_TIME := 1.0

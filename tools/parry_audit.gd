@@ -4,13 +4,14 @@ extends SceneTree
 ## can't die. Logs the moment each enemy's attack lands on that player, and every tick the red shapes that cover them.
 ##
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/parry_audit.gd [-- secs=40 seeds=2 regions=saltmere,skyreach
-##       recipes=swarm,elite modes=0,3 move=1 why=1 batch=8 json=<file> solo=all|<Kind>,<Kind>]
+##       recipes=swarm,elite modes=0,3 move=1 why=1 batch=8 json=<file> solo=all|<Kind>,<Kind> jobs=0]
 ##
 ## Columns: hits/s = contacts a second; bad = share of neighbouring contacts by two DIFFERENT enemies more than TOGETHER s but less
 ## than the mode's gap apart (the ones no fresh parry can answer); pair = share within TOGETHER s (one parry answers both); over =
 ## the most attacks whose red shapes covered the player at once (an attack's shapes that land in one moment count once, a trail's
 ## one each; SPECIAL_TOKENS is the budget); shapes = the same, every shape counted; dmg/s = raw damage aimed, % of max HP a second,
 ## before guard, parry or dodge; wait = the longest an enemy asked for a slot, or for room in the schedule, before it attacked (s). `why=1` lists what made the bad gaps. `move=1`: the player runs a slow ring instead of standing.
+## The last line counts the jobs waiting enemies took (step 566) and the crossings of a fence; `jobs=0` turns the jobs off, to compare.
 ## Only blows a parry could meet count: lingering hazards and status ticks don't (GDD 17 H).
 
 const TOGETHER := 0.12
@@ -25,8 +26,11 @@ const MODES := ["Normal", "Hard", "Very Hard", "Nightmare"]
 ## The player: everything an enemy throws at them is logged as it lands, before a parry, a guard or a dodge.
 class Target extends PlayerController:
 	var log_hit: Callable
+	var crossings: Callable
 
 	func receive(result: Dictionary, from: Node = null) -> void:
+		if result.get("by", "") == "Fence":
+			crossings.call()
 		if from is Enemy and not result.get("dot", false) and not result.get("heal", false) and not result.get("hazard", false):
 			log_hit.call(from, result)
 		super.receive(result, from)
@@ -40,6 +44,7 @@ var why := false
 var json := ""
 var solo := ""
 var jobs: Array = []
+var crossed := 0         # fences touched, each a small hit the columns leave out
 var misbooked := {}      # "kind, state" -> how late (+) or early (-) its blows landed against what it booked
 
 
@@ -67,6 +72,7 @@ func _go() -> void:
 			"move": move = kv[1] == "1"
 			"why": why = kv[1] == "1"
 			"json": json = kv[1]
+			"jobs": GroupTactics.jobs_on = kv[1] == "1"
 			"solo": solo = kv[1]
 			"regions": regions = Array(kv[1].split(","))
 			"recipes": recipes = Array(kv[1].split(","))
@@ -125,6 +131,7 @@ func _open(j: Dictionary, world: Node3D, at: Vector3) -> void:
 	pc.rng.seed = j.seed
 	pc.set_meta(&"stood", at)
 	j.merge({"pc": pc, "node": node, "at": at, "real_hp": pc.max_hp, "foes": [], "tells": [], "was": {}, "hits": [], "over": 0, "shapes": 0, "wait": 0.0, "waiter": "", "now": 0.0})
+	pc.crossings = func(): crossed += 1
 	pc.log_hit = func(e: Enemy, r: Dictionary):
 		if not j.has("tells"):   # the fight is over
 			return
@@ -289,6 +296,9 @@ func _report() -> void:
 				keys.sort_custom(func(a, b): return s.why[a].size() > s.why[b].size())
 				for k in keys.slice(0, 12):
 					print("    %3d  %s   %s" % [s.why[k].size(), k, ", ".join(s.why[k].slice(0, 3))])
+	var hours := jobs.size() * secs / 60.0
+	print("jobs, a minute of fight: %.1f sides blocked, %.1f shots beside the player, %.1f fences (crossed %.2f)" % [GroupTactics.job_count.block / hours,
+		GroupTactics.job_count.herd / hours, GroupTactics.job_count.fence / hours, crossed / hours])
 	if why:
 		for k in misbooked:
 			print("  off its booking  %-34s %3d  %s" % [k, misbooked[k].size(), ", ".join(misbooked[k].slice(0, 6))])

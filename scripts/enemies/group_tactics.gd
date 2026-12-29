@@ -10,6 +10,8 @@ extends RefCounted
 ##              more melee slot: a setup from one kind is punished by another (hammer and anvil)
 ##   Crossfire  shooters spread round you instead of bunching, so stepping out of one line of fire
 ##              doesn't step you out of the other
+##   Jobs       who has no slot blocks your open side, lands a shot beside you or raises a fence, and
+##              always leaves a way out (step 566)
 ##   Morale     an ally falling near a brute enrages it (Rallied); a hurt skirmisher or swarmer
 ##              whose pack is down to its last few falters (a free punish)
 ##   Reactions  two enemy fields that touch react: fire + poison flashes over (a telegraphed burst
@@ -470,6 +472,7 @@ static var _packs := {}
 
 static func clear_packs() -> void:
 	_packs.clear()
+	_jobs.clear()
 
 
 ## Role counts of a pack: members is [{id, roles: [..]}]; "n" is how many there are.
@@ -646,3 +649,323 @@ static func wants_guard_break(me: Enemy, dist: float, reach: float) -> bool:
 	if me.boss_rank != "" or me.target == null or not ("guard_held" in me.target):
 		return false
 	return float(me.target.guard_held) > Tuning.GUARD_HOLD and dist < reach + 0.8
+
+
+# --- Jobs for waiting enemies (step 566) --------------------------------------------------
+## An enemy that waits for a slot does something that shapes the fight instead of standing on you:
+##   block  stands in the widest empty side round you, so a crowd spreads out instead of stacking
+##   herd   a shooter lands a shot beside you, on the side away from whoever attacks next
+##   fence  a zoner raises a ZoneFence FENCE_DIST m off
+## Handed out here, by `pack_roles`, every JOB_EVERY s per player. Nobody has one in a boss fight or a siege, while a pack play or
+## a squad order runs, or on a lane. The jobs always leave WAY_OUT degrees round you free in one piece: checked before one is given
+## and on every look after; when an ordinary attack takes that room, blockers step away first, then a fence falls.
+## A blocker keeps asking for its slot all the while (Enemy._wait_turn), so a job never costs it its place in the queue.
+
+const BLOCK_ROLES := ["flanker", "brute", "striker"]
+const BLOCK_PATTERNS := ["skirmish", "brute", "guard"]
+## Half the width a blocker closes, and how far out something still counts as in your way.
+const BLOCK_HALF := 1.0
+const WAY_REACH := 7.5
+## target id -> {next, who: {enemy id -> {angle, until}}, herd, fence}
+static var _jobs := {}
+## How often each job was taken (tools/parry_audit.gd).
+static var job_count := {"block": 0, "herd": 0, "fence": 0}
+## Tools: false turns every job off, to measure a crowd without them.
+static var jobs_on := true
+
+
+static func bearing(v: Vector3) -> float:
+	return atan2(v.z, v.x)
+
+
+static func toward(angle: float) -> Vector3:
+	return Vector3(cos(angle), 0, sin(angle))
+
+
+## The arc [bearing, half width] (radians) that something `half` m wide each way at `at` closes, seen from `from`.
+static func arc_of(from: Vector3, at: Vector3, half: float) -> Array:
+	return [bearing(at - from), asin(clampf(half / maxf(_flat(at - from), 0.01), 0.0, 1.0))]
+
+
+## The same for a straight line on the ground.
+static func arc_of_line(from: Vector3, a: Vector3, b: Vector3) -> Array:
+	var t := bearing(a - from)
+	var turn := wrapf(bearing(b - from) - t, -PI, PI)
+	return [t + turn * 0.5, absf(turn) * 0.5]
+
+
+## The widest free stretch round a point with these arcs closed: [its width, its middle's bearing], in radians.
+static func widest_gap(arcs: Array) -> Array:
+	if arcs.is_empty():
+		return [TAU, 0.0]
+	var spans: Array = arcs.map(func(a):
+		var s := fposmod(a[0] - a[1], TAU)
+		return [s, s + a[1] * 2.0])
+	spans.sort_custom(func(a, b): return a[0] < b[0])
+	var reach := -INF
+	for s in spans:
+		reach = maxf(reach, s[1] - TAU)
+	var best := [0.0, 0.0]
+	for s in spans:
+		if s[0] - reach > best[0]:
+			best = [s[0] - reach, reach + (s[0] - reach) * 0.5]
+		reach = maxf(reach, s[1])
+	return best
+
+
+static func leaves_way_out(arcs: Array) -> bool:
+	return widest_gap(arcs)[0] >= deg_to_rad(Tuning.WAY_OUT)
+
+
+## What lies round `pc` besides blockers: fences, red shapes, debuff fields and an Aurorawing's curtains. One that already covers the player isn't in the
+## way: they step out of it on whichever side is free.
+static func obstacles(pc: PlayerController) -> Array:
+	var out: Array = []
+	if not pc.is_inside_tree():
+		return out
+	var at := pc.global_position
+	for f in ZoneFence.live(pc.get_tree()):
+		if minf(_flat(f.a - at), minf(_flat(f.b - at), _flat(f.middle() - at))) < WAY_REACH:
+			out.append(arc_of_line(at, f.a, f.b))
+	for l in lines(pc.get_tree()):
+		var off := _flat(Geometry3D.get_closest_point_to_segment(Vector3(at.x, 0, at.z), l[0], l[1]) - at)
+		if off > l[2] + pc.telegraph_margin() and off < WAY_REACH:
+			out.append(arc_of_line(at, l[0], l[1]))
+	for c in circles(pc.get_tree()):
+		var d := _flat(c[0] - at)
+		if d > c[1] + pc.telegraph_margin() and d < WAY_REACH + c[1]:
+			out.append(arc_of(at, c[0], c[1]))
+	return out
+
+
+static func _is_red(t: Node) -> bool:
+	return t is AttackTelegraph and not t.is_queued_for_deletion() and t.color.is_equal_approx(SignalPalette.map_signal(AttackTelegraph.DANGER))
+
+
+## Every live red line (a fence's own warning is its fence) and curtain, on the ground: [from, to, half its width].
+static func lines(tree: SceneTree) -> Array:
+	var out: Array = []
+	for t in tree.get_nodes_in_group(AttackTelegraph.GROUP):
+		if _is_red(t) and t.shape == AttackTelegraph.Shape.LINE and not t.has_meta(&"fence"):
+			out.append(_strip(t.global_position, t.direction, t.length, t.width))
+	for c in tree.get_nodes_in_group(AuroraCurtain.GROUP):
+		if c.is_live():
+			out.append(_strip(c.start, c.dir, c.length, c.width))
+	return out
+
+
+static func _strip(from: Vector3, dir: Vector3, length: float, width: float) -> Array:
+	var a := Vector3(from.x, 0, from.z)
+	return [a, a + dir * length, width * 0.5]
+
+
+## Every live red circle and debuff field: [centre, radius].
+static func circles(tree: SceneTree) -> Array:
+	var out: Array = []
+	for t in tree.get_nodes_in_group(AttackTelegraph.GROUP):
+		if _is_red(t) and t.shape == AttackTelegraph.Shape.CIRCLE:
+			out.append([t.global_position, t.radius])
+	for f in FieldEffect.live_fields(tree):
+		if not f.is_buff():
+			out.append([f.global_position, f.radius])
+	return out
+
+
+## The job `me` has now ({} for none): {angle}, the bearing from its target it blocks.
+static func job_of(me: Enemy) -> Dictionary:
+	if me.target == null or not is_instance_valid(me.target):
+		return {}
+	return _jobs.get(me.target.get_instance_id(), {}).get("who", {}).get(me.get_instance_id(), {})
+
+
+## Called by every enemy on the move, like tick(): the first one after the timer looks for the whole crowd on its target.
+static func tick_jobs(me: Enemy, now: float) -> void:
+	var pc := me.target as PlayerController
+	if pc == null or not jobs_on or not me.is_inside_tree():
+		return
+	var id := pc.get_instance_id()
+	if not _jobs.has(id):
+		_jobs[id] = {"next": now, "who": {}, "herd": now + me.rng.randf_range(2.0, 4.0), "fence": now + me.rng.randf_range(3.0, 6.0)}
+	var st: Dictionary = _jobs[id]
+	if now >= st.get("mind", 0.0):   # an attack may close the last side between two looks
+		st["mind"] = now + Tuning.WAY_EVERY
+		_mind_way_out(st, pc)
+	if now < st.next:
+		return
+	st.next = now + Tuning.JOB_EVERY
+	var crowd := crowd_on(pc)
+	if crowd.any(func(e): return e.boss_rank != "") or siege_runs(pc):
+		st.who = {}
+		for f in ZoneFence.on(pc):
+			f.drop()
+		return
+	var play: Dictionary = _packs.get(id, {})
+	if crowd.size() < Tuning.JOB_CROWD or not play.is_empty() and str(play.play) != "" and now < float(play.until):
+		st.who = {}
+		return
+	_give_blocks(st, crowd, pc, now)
+	if now >= st.herd:
+		st.herd = now + (me.rng.randf_range(Tuning.HERD_CD[0], Tuning.HERD_CD[1]) if _give_herd(crowd, st, pc, me.rng) else 0.5)
+	if now >= st.fence:
+		st.fence = now + (me.rng.randf_range(Tuning.FENCE_CD[0], Tuning.FENCE_CD[1]) if _give_fence(crowd, st, pc) else 1.0)
+
+
+## Everyone awake who fights `pc`, squads and bosses included.
+static func crowd_on(pc: PlayerController) -> Array:
+	return pc.get_tree().get_nodes_in_group("enemies").filter(func(n):
+		var e := n as Enemy
+		return e != null and not e.is_dead() and not e._dormant() and e.target == pc \
+			and _flat(e.global_position - pc.global_position) < (Tuning.PLAY_RANGE if e.boss_rank == "" else 40.0))
+
+
+static func siege_runs(pc: PlayerController) -> bool:
+	return pc.get_tree().get_nodes_in_group("gate_siege").any(func(s): return s.active())
+
+
+## Free for a job of any sort.
+static func _idle(e: Enemy) -> bool:
+	return e._state == Enemy.State.MOVE and e._books() and e.lane == null and e.role != "commander" and e.title == "" \
+		and not e.rampager and not (e.squad != null and e.squad.order != "") and not e._returning
+
+
+static func can_block(e: Enemy) -> bool:
+	return _idle(e) and e.profile.get("pattern", "") in BLOCK_PATTERNS \
+		and (e.profile.get("pack_roles", []) as Array).any(func(r): return r in BLOCK_ROLES) \
+		and e.want_rank("melee") >= 0 and not EnemyProfiles.has_token(e.target, e, "melee")
+
+
+## A shooter or a zoner between two shots of its own: it has no slot, and none of its own shots is due.
+static func _between_shots(e: Enemy, what: String) -> bool:
+	return _idle(e) and what in e.profile.get("pack_roles", []) and not e.buried and not EnemyProfiles.has_token(e.target, e, "ranged") \
+		and not EnemyProfiles.has_token(e.target, e, "special") and (e._bolt_cd > 0.4 or not e.profile.has("bolt_cd") or e.want_rank("ranged") >= 0) \
+		and _flat(e.global_position - e.target.global_position) < 13.0 and e._clear_line(e.target)
+
+
+static func _block_arc(at: Vector3, angle: float, e: Enemy) -> Array:
+	return arc_of(at, at + toward(angle) * e.wait_ring(), BLOCK_HALF)
+
+
+## The arcs of the blockers: where they are going, and where they stand if they are close.
+static func _blocked(st: Dictionary, pc: PlayerController) -> Array:
+	var out: Array = []
+	for id in st.who:
+		var e := instance_from_id(id) as Enemy
+		if e == null:
+			continue
+		out.append(_block_arc(pc.global_position, st.who[id].angle, e))
+		if _flat(e.global_position - pc.global_position) < WAY_REACH:
+			out.append(arc_of(pc.global_position, e.global_position, BLOCK_HALF))
+	return out
+
+
+## The way out, on every look: blockers go first (the last one given), then the oldest fence.
+static func _mind_way_out(st: Dictionary, pc: PlayerController) -> void:
+	if st.who.is_empty() and ZoneFence.on(pc).is_empty():
+		return
+	for id in st.who.keys():
+		var e = instance_from_id(id) if is_instance_id_valid(id) else null
+		if e == null or not is_instance_valid(e) or not can_block(e):
+			st.who.erase(id)
+	while not leaves_way_out(obstacles(pc) + _blocked(st, pc)):
+		if not st.who.is_empty():
+			st.who.erase(st.who.keys().back())
+			continue
+		var up := ZoneFence.on(pc)
+		if up.is_empty():
+			return   # the attacks alone close it: no job adds to that
+		up[0].drop()
+
+
+static func _give_blocks(st: Dictionary, crowd: Array, pc: PlayerController, now: float) -> void:
+	var at := pc.global_position
+	for id in st.who.keys():
+		if now > st.who[id].until:
+			st.who.erase(id)
+	var waiting: Array = crowd.filter(func(e): return can_block(e) and not st.who.has(e.get_instance_id()))
+	while st.who.size() < Tuning.JOB_BLOCKERS and not waiting.is_empty():
+		var best: Enemy = null
+		var where := 0.0
+		var far := INF
+		for e in waiting:   # who has the shortest way to the widest side the others leave empty
+			var side := widest_gap(_sides(st, crowd, at, e))
+			var d := _flat(at + toward(side[1]) * e.wait_ring() - e.global_position)
+			if side[0] >= deg_to_rad(Tuning.WAY_OUT) and d < far:
+				best = e
+				where = side[1]
+				far = d
+		if best == null:
+			return
+		waiting.erase(best)
+		if not leaves_way_out(obstacles(pc) + _blocked(st, pc) + [_block_arc(at, where, best), arc_of(at, best.global_position, BLOCK_HALF)]) \
+				or not best._wall_ahead(at, toward(where), best.wait_ring()).is_empty():
+			continue
+		st.who[best.get_instance_id()] = {"angle": where, "until": now + Tuning.JOB_KEEP}
+		job_count.block += 1
+
+
+## The sides the rest of the crowd holds (a blocker: the side it is going to).
+static func _sides(st: Dictionary, crowd: Array, at: Vector3, but: Enemy) -> Array:
+	var out: Array = []
+	for e in crowd:
+		if e == but or _flat(e.global_position - at) > WAY_REACH:
+			continue
+		var job: Dictionary = st.who.get(e.get_instance_id(), {})
+		out.append(arc_of(at, e.global_position, BLOCK_HALF) if job.is_empty() else _block_arc(at, job.angle, e))
+	return out
+
+
+## Who attacks `pc` next: the first contact booked, else whoever holds a slot, else the nearest.
+static func attacker(crowd: Array, pc: PlayerController) -> Enemy:
+	var first := INF
+	var out: Enemy = null
+	for b in _booked.get(pc.get_instance_id(), []):
+		var e := b.who.get_ref() as Enemy
+		if e != null and not e.is_dead() and not b.hits.is_empty() and b.hits[0][0] >= _clock and b.hits[0][0] < first:
+			first = b.hits[0][0]
+			out = e
+	if out != null:
+		return out
+	for e in crowd:
+		var d := _flat(e.global_position - pc.global_position) + (0.0 if EnemyProfiles.has_token(pc, e, "melee") else 100.0)
+		if d < first:
+			first = d
+			out = e
+	return out
+
+
+## Where a herding shot may land round `at`, or Vector3.INF. `away`: the bearing away from the attacker.
+static func herd_spot(pc: PlayerController, away: float, taken: Array) -> Vector3:
+	var out := Tuning.HERD_CLEAR + Tuning.HERD_RADIUS + pc.telegraph_margin()
+	for turn in [0.0, 0.5, -0.5, 0.9, -0.9]:
+		var spot := pc.global_position + toward(away + turn) * out
+		if circles(pc.get_tree()).all(func(c): return _flat(c[0] - spot) >= c[1] + Tuning.HERD_RADIUS + Tuning.HERD_CLEAR) \
+				and leaves_way_out(taken + [arc_of(pc.global_position, spot, Tuning.HERD_RADIUS)]) \
+				and ZoneFence.on_floor(pc, pc.global_position, [spot]):
+			return spot
+	return Vector3.INF
+
+
+static func _give_herd(crowd: Array, st: Dictionary, pc: PlayerController, rng: RandomNumberGenerator) -> bool:
+	var next := attacker(crowd, pc)
+	var free: Array = crowd.filter(func(e): return e != next and _between_shots(e, "herder"))
+	# Real attacks come first: a shot that shapes the fight never takes the room of one that has waited long.
+	if free.is_empty() or next == null or crowd.any(func(e): return e.want_rank("special") == 2):
+		return false
+	var spot := herd_spot(pc, bearing(pc.global_position - next.global_position), obstacles(pc) + _blocked(st, pc))
+	if spot == Vector3.INF:
+		return false
+	return free[rng.randi_range(0, free.size() - 1)].herd_shot(spot)
+
+
+static func _give_fence(crowd: Array, st: Dictionary, pc: PlayerController) -> bool:
+	var free: Array = crowd.filter(func(e): return _between_shots(e, "zoner"))
+	if free.is_empty() or ZoneFence.on(pc).size() >= Tuning.FENCE_MAX[clampi(free[0].mode, 0, 3)]:
+		return false
+	var side: float = widest_gap(_sides(st, crowd, pc.global_position, null))[1]
+	var line := ZoneFence.spot_for(pc, side, obstacles(pc) + _blocked(st, pc))
+	if line.is_empty():
+		return false
+	free.sort_custom(func(a, b): return _flat(a.global_position - pc.global_position) < _flat(b.global_position - pc.global_position))
+	free[0].raise_fence(line)
+	job_count.fence += 1
+	return true

@@ -41,6 +41,7 @@ var _red_circle := false
 var _cues := {}            # player -> its closing ring
 var _ticked := false
 static var _last_tick := -1000.0
+const GROUP := &"telegraphs"
 
 
 static func circle(parent: Node, center: Vector3, p_radius: float, p_duration: float,
@@ -119,6 +120,7 @@ static func point_in_circle(p: Vector3, center: Vector3, r: float, margin: float
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	# One flat shape (GroundFx): a faint base, a fill growing from the centre (a line: from its
 	# start) with a bright front, and a held rim. The hit lands when the fill touches the rim.
