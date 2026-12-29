@@ -43,6 +43,7 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - **Random field events** at `e` spots (step 68: nine spots, five events a trip; staged with `EventStage` (props, warnings, payoffs) and `StrikeProp` (anything you break); render one with `EVENT=<kind> STATE=start|live|done tools/sh/render.sh screenshot_field event out.png`; the kinds live in `FieldEventKit` (fights' staging: `FieldFights`), `HoardRunner`, `StarShower`, `WispRun`, `BloomSurge`, `CairnLights`, `ScoutCage`, `EventProp`; a new kind = a `FieldEventKit.KINDS` entry with `_set_up`, `pay`, and `finish_event`; add the spot to `route()`) (`_roll_events`; each trip rolls what happens), including a
   burrow ambush (`event_burrow()`), and at least one trip zone (`z`) where something emerges.
   Emergence spots use `open_at` so nothing comes out of rock or water.
+- **Waysides** come free with `FieldArea` if the field has `route()` (`Wayside.place`, step 564): 3-5 small moments a trip in its quietest ground. Run `quiet_audit.gd -- <key>` on a new field: no quiet run over 40 m. A course or set piece they must avoid: `keep_waysides_out(Rect2)` in `_populate`. A new kind = a `Wayside` subclass (`fit`, `set_up`, `tick`), a `KINDS` entry and a `make` line. Pin with `forced_waysides` (`[""]` none); ride one headless with `wayside_shot.gd -- <key> <kind> -`. `route()` must also work outside the tree (tests build fields there).
 - **The hunt** comes free with `FieldArea` (`_roll_hunt`, step 43): the quarry roams between the
   field's `e`, `p`, `g` and `$` spots at least `HUNT_FROM_HOME` from the portal, so a new field
   needs a few of those far from `C`. Tests and bot runs pin it with `forced_hunt`.
@@ -72,7 +73,7 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - The map uncovers cell by cell. Arriving from camp shows the field's name.
 
 ## Verify
-- Collision: `$GODOT --headless --path . --script res://tools/field_audit.gd -- gloamfen` (about 15 s, exit 1 on findings): walls, floor, shots, props, spawns (GDD 09 Collision audit). Spawns go through `FieldArea.settle`; a new event that places enemies must too, and build its prop before its guards.
+- Collision: `$GODOT --headless --path . --script res://tools/field_audit.gd -- <saltmere, gloamfen, aetherworks or skyreach>` (about 15 s, exit 1 on findings): walls, floor, shots, props, spawns (GDD 09 Collision audit). Spawns go through `FieldArea.settle`; a new event that places enemies must too, and build its prop before its guards.
 - Unit tests:
   - the map parses;
   - the route from `C` to `E` is walkable (grid path) and only crosses water or chasm on bridges;

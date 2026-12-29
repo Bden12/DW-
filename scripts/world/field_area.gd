@@ -95,6 +95,12 @@ var events: Array[Dictionary] = []
 ## Set before build to choose the events instead of rolling (tests, the bot): one kind per
 ## event spot in reading order, "" for none.
 var forced_events: Array = []
+## Waysides (step 564, GDD 09): small moments code places in the quiet open ground each trip (Wayside.place).
+var waysides: Array[Wayside] = []
+## Set before build (tests, tools): the kinds to place, best spot first ([""] none); empty rolls 3 to 5.
+var forced_waysides: Array = []
+## Ground no wayside may stand on beyond what the map and the content already keep (keep_waysides_out).
+var wayside_keep_out: Array[Rect2] = []
 ## The hunt (GDD 09 Field events): -1 rolls HUNT_CHANCE each trip, 0 never, 1 always.
 var forced_hunt := -1
 ## This trip's quarry (null if no hunt rolled, or once it's down).
@@ -125,6 +131,11 @@ var ambient := {}
 ## Counts by piece, for tests and tuning.
 var counts := {}
 var _mm := {}
+
+
+## A course or set piece keeps waysides off `area` (world x, z). Call it from _populate.
+func keep_waysides_out(area: Rect2) -> void:
+	wayside_keep_out.append(area)
 
 
 ## Subclasses: the map rows, and where its column 0 / last row sit (TileLayout's convention).
@@ -169,6 +180,7 @@ func build() -> void:
 	_roll_hunt()
 	_roll_rampager()
 	_place_bounty_post()
+	Wayside.place(self)   # step 564: before the groves and grass, so nothing grows through them
 	for n in chests + blooms + npcs:
 		_keep.append(n.position)
 	if waystone:
@@ -1527,6 +1539,10 @@ func _process(delta: float) -> void:
 	tick_well(delta)
 	if bounty:
 		bounty.tick(delta)
+	if not waysides.is_empty() and is_inside_tree():
+		var riders := EventStage.players_in(get_tree())
+		for w in waysides:
+			w.tick(delta, riders)
 	if events.is_empty():
 		return
 	for ev in events:
