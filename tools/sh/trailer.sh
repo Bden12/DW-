@@ -12,8 +12,9 @@ cd "$(dirname "$0")/../.."
 OUT="${1:-docs/trailer/evoshard_trailer.mp4}"; shift || true
 DIR="${TRAILER_DIR:-/tmp/trailer}"; mkdir -p "$DIR"
 # shot:seconds, in trailer order
-SHOTS=(rise:5 fight:8 parry:6 weapons:10 evolve:6 portal:6 siege:9 robots:8 climb:9 zero:11 matriarch:9 leviathan:8 sovereign:8 title:9)
-[ $# -gt 0 ] && SHOTS=("$@")
+SHOTS=(p_cleave:5 p_twin:5 p_quake:5 p_shells:5 p_burst:5 p_spear:5 p_scatter:5 rise:5 matriarch:5)
+if [ $# -gt 0 ]; then SHOTS=("$@")
+else TRAILER_DIR="$DIR" tools/sh/trailer_films.sh; fi   # the whole trailer: the game's own films too
 SIZE="${SIZE:-1920x1080}"
 if [ "$EVOSHARD_WINDOWS" = 1 ]; then
   RUN=("$PYTHON" tools/sh/quiet_window.py); DISP=()   # hidden, never focused
