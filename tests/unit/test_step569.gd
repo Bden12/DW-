@@ -3,7 +3,8 @@ extends TestCase
 ## (ComboFx), and an enemy your weapon or a ready spell would set off shows a quiet "primed" gem.
 
 var MOMENTS := {&"conduct": ConductFx, &"blight": BlightFx, &"sunder": SunderFx, &"arc_bleed": ArcBleedFx,
-	&"overload": OverloadFx, &"cauterize": CauterizeFx, &"septic": SepticFx, &"rupture": RuptureFx}
+	&"overload": OverloadFx, &"cauterize": CauterizeFx, &"septic": SepticFx, &"rupture": RuptureFx, &"immolate": ImmolateFx,
+	&"frostbite": FrostbiteFx, &"exsanguinate": ExsanguinateFx}
 
 
 func _world() -> Node3D:
@@ -130,6 +131,31 @@ func test_arc_bleed_leaps_are_capped_and_a_beat_apart() -> void:
 	eq(lands.size(), ArcBleedFx.LEAPS_MAX, "no more than the rhythm can hold")
 	for i in range(1, lands.size()):
 		near(lands[i] - lands[i - 1], ArcBleedFx.LEAP_GAP, 0.001, "one beat apart")
+	_done()
+
+
+func test_exsanguinate_streams_to_whoever_set_it_off_even_if_they_move() -> void:
+	var r := _world()
+	var pl := _player(r)
+	var target := _mk(r, "Gristlehop", Vector3.ZERO)
+	Reactions.run(pl, target, &"exsanguinate", 4.0)
+	var fx := _moment(r) as ExsanguinateFx
+	fx.set_process(false)
+	near(fx._drinker().z, 9.0, 0.01, "to the player")
+	pl.global_position = Vector3(5, 0, 0)
+	near(fx._drinker().x, 5.0, 0.01, "and after them")
+	pl.free()
+	near(fx._drinker().x, 5.0, 0.01, "their last place if they are gone")
+	_run_for(fx, fx.life + 0.1)
+	check(fx.is_queued_for_deletion(), "and it still ends")
+	_done()
+
+
+func test_frostbite_holds_as_long_as_the_bind() -> void:
+	var r := _world()
+	var pl := _player(r)
+	Reactions.run(pl, _mk(r, "Gristlehop", Vector3.ZERO), &"frostbite", 4.0)
+	near((_moment(r) as FrostbiteFx)._hold_for, float(Tuning.REACTIONS[&"frostbite"].secs), 0.001, "the ice says how long")
 	_done()
 
 

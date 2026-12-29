@@ -11,12 +11,15 @@ extends RefCounted
 ##   Cauterize (CauterizeFx, step 599): one white-hot seam drawn slowly shut, then steam straight up.
 ##   Septic (SepticFx, step 599): two heartbeats of rot, then it all runs down and gobs land on two others.
 ##   Rupture (RuptureFx, step 599): a held breath, then a low crown of blades opens out to 3 m.
-## Step 597: the other twelve borrow one of the first six (Reactions.LOOK) in their own colour until they get their own.
+##   Immolate (ImmolateFx, step 600): two sparks, then one narrow pillar of fire straight up.
+##   Frostbite (FrostbiteFx, step 600): frost runs in along the ground, then ice teeth snap shut on the legs and hold.
+##   Exsanguinate (ExsanguinateFx, step 600): threads stream out of the enemy to the player who set it off.
+## Step 597: the other nine borrow one of the first six (Reactions.LOOK) in their own colour until they get their own.
 ## Each has a kill version. They stay low and see-through enough never to hide an enemy's tell.
 
 
 ## `extra`: "burst" (who the burst hurt), "radius" (its reach) and "known" (ComboFx.remember of everyone near, taken
-## before the damage).
+## before the damage), "by" (the player who set it off).
 static func play(parent: Node, id: StringName, at: Vector3, linked: Array, target: Node3D = null, extra := {}) -> void:
 	if parent == null or not parent.is_inside_tree() or not FxKit.enabled:
 		return
@@ -46,6 +49,14 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 			fx = SepticFx.new()
 		&"rupture":
 			fx = RuptureFx.new()
+		&"immolate":
+			fx = ImmolateFx.new()
+		&"frostbite":
+			fx = FrostbiteFx.new()
+		&"exsanguinate":
+			fx = ExsanguinateFx.new()
 	if fx != null:
+		if extra.get("by") != null:
+			fx.by = weakref(extra.by)
 		fx.begin(parent, target, at, linked, burst, radius, known)
 	FxKit.recolor = Color(0, 0, 0, 0)
