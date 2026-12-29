@@ -261,7 +261,7 @@ static func _ring_tick(e: Enemy, delta: float) -> void:
 ## + Shock, once). Break a node (blow, shot, hook) and the lines to it go dark.
 static func constellation(e: Enemy, tell: float) -> void:
 	var around: Vector3 = e.target.global_position
-	var n := int(e.profile.node_count)
+	var n := int(e.profile.node_count) + (1 if e.extra_star else 0)   # its dim star came up (step 580)
 	var beat := float(e.profile.line_tell) + float(e.profile.line_live)
 	var hits: Array = []
 	for i in n:   # each line as it goes live
@@ -270,6 +270,7 @@ static func constellation(e: Enemy, tell: float) -> void:
 	tell = e._book(tell, hits, [[tell, tell + beat * n, Vector3.INF, 1]])
 	if tell < 0.0:
 		return
+	e.extra_star = false
 	var a0 := e.rng.randf() * TAU
 	var nodes: Array = []
 	for i in n:

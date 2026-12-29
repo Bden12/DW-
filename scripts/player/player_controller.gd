@@ -1076,6 +1076,8 @@ func _update_jump(delta: float) -> void:
 		_jump_buf = maxf(_jump_buf - delta, 0.0)
 	if _jump_buf > 0.0 and _coyote > 0.0 and not guarding and _jolt_t <= 0.0:
 		velocity.y = Tuning.JUMP_SPEED / (_lowg if _lowg_t > 0.0 else 1.0)   # low gravity: same height, longer hang
+		if not JobGround.live.is_empty():
+			velocity.y *= JobGround.spring(global_position)   # off a Cloudmaw's puff of cloud (step 580)
 		_coyote = 0.0
 		_jump_buf = 0.0
 		_jump_cut_done = false

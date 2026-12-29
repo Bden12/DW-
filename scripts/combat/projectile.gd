@@ -38,6 +38,8 @@ var lob_height: float = 2.5
 var _base_y: float = 0.0
 
 var _travelled: float = 0.0
+## The slack tides up when it was fired (JobGround, step 580): it crosses them slower, whatever becomes of them.
+var _tides: Array = []
 var _hit: Dictionary = {}
 
 
@@ -98,6 +100,8 @@ func show_landing(radius: float) -> void:
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # moved in physics ticks (the world's default is off)
+	if not JobGround.live.is_empty():
+		_tides = JobGround.tides()
 	var m := MeshInstance3D.new()
 	var s := SphereMesh.new()
 	s.radius = size
@@ -116,7 +120,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if hit_radius < 0.0:
 		hit_radius = size + (PLAYER_SHOT_GRACE if target_group == &"enemies" else ENEMY_SHOT_GRACE)
-	var step := speed * delta
+	var step := speed * delta * (1.0 if _tides.is_empty() else JobGround.tide_pace(_tides, global_position))
 	var from := global_position
 	global_position += direction * step
 	_travelled += step
@@ -145,7 +149,8 @@ func _physics_process(delta: float) -> void:
 					queue_free()
 				return
 			_hit[brk.get_instance_id()] = true
-	if blocked(get_world_3d(), from, global_position):
+	if blocked(get_world_3d(), from, global_position) \
+			or target_group == &"enemies" and not KindJob.covers.is_empty() and KindJob.cover_on_path(from, global_position):   # a braced shell, a planted shield
 		_impact(Vector3(from.x, from.y - 0.9, from.z))
 		if not on_burst.is_null():
 			global_position = from

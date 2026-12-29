@@ -1,7 +1,21 @@
 # Plan: a waiting job for every enemy kind
 
 Owner, 28 Dec 2026: "We should give enemies attacks and things they can do when they're not actively attacking the player", then
-"design the extra jobs for each enemy kind now". **Design only: nothing here is built.**
+"design the extra jobs for each enemy kind now", then "build all of these now and I'm not against some of them hurting me".
+**Built, all of it, in step 580** (GDD 17 H "Jobs of their own"). The tables below are still what each kind does; where the build differs is listed next.
+
+## As built: what differs from the design
+- **All 31 kinds at once**, not four and a stop.
+- **Four end in a light blow** (rule 1 and decision 1 said none would): the Gristlehop nips and the Dawn Lion swats if you keep your back to them; the Voltoad's and the Comet Toad's friend comes down
+  in a red circle beside you. Reedlash's thorns prick once a second. All light, red, and a blow you can guard or parry; the thorns you jump or clear.
+- **Brace** faces you instead of turning side on, and is spoiled from behind.
+- **Comet Toad:** its ring is red and hurts, so "wait at the ring" is gone. Hit the full cheeks, or step out.
+- **Reedlash's bed** is cleared by a blow, but that alone doesn't catch the Reedlash out; hitting it while it shakes does.
+- **Churn and Rescue:** the fin and the root are things you strike; that pulls the enemy up, caught out for 1.6 s.
+- **A nurse gives up its own turn** while it rides its friend, the only job that does.
+- **A short pose is finished** even if its slot comes (about a second), so jobs aren't cut off half shown. 3-5 s between two starts, not 4-6.
+- **Bluffs all use the Dare's pose** (the design gave the toad and the flyers one of their own).
+- **Sounds:** every job has one, but all are sounds the game already had, at other pitches. No new ones were made.
 
 Step 566 gave a waiting crowd three shared jobs (GDD 17 H "Jobs for waiting enemies"): **block** your open side, **herd** you with a shot beside
 you, raise a **fence**. They work, but every blocker does the same thing: it stands there. Skyreach's flyers and leeches hardly take part
@@ -100,7 +114,7 @@ or more different jobs. The three are both treasure traps (Siltmaws) and the Ove
 | Gloamfen warband | They ring you | You stun the toad, and a root starts to drag it off: cut it or lose the opening |
 | Skyreach swarm (Skyrakes, Starmotes) | Almost nothing | A thief to chase, and a mote on its friend that is worth killing right there |
 
-## Building it
+## Building it (the plan before step 580)
 **Try four kinds first, then stop for the owner to play.** The four are the four feelings the rest are built from, all in Saltmere's common packs:
 Gristlehop (tempts you), Rustcarapace (covers its friends), Stormwing (moves you), Gullrake (mischief). If one of those isn't fun, its evolved versions aren't either,
 and nothing else has been spent.
@@ -135,7 +149,7 @@ Each has a default, so building can start without an answer.
 
 | # | Question | Default |
 |---|---|---|
-| 1 | Should any of these jobs hurt? | **No.** Waiting enemies already have one light hit, the herding shot. If crowds feel too gentle after J1, let the Gristlehop's dare end in a nip when you ignore it, booked like any attack |
+| 1 | Should any of these jobs hurt? | **Decided (28 Dec 2026): some may.** The default was no: Waiting enemies already have one light hit, the herding shot. If crowds feel too gentle after J1, let the Gristlehop's dare end in a nip when you ignore it, booked like any attack |
 | 2 | May Gullrakes steal? | **Yes**, shards and gold only, and always returned |
 | 3 | May jobs heal enemies (Hexlantern, Leechling, Starmote)? | **Yes**, capped at 8-10% of one enemy's health, and always with a way to stop it |
 | 4 | How busy? | Two at once. One number, `Tuning.KIND_JOBS_MAX`, so it can be turned down in play |

@@ -923,9 +923,27 @@ of piling up. `GroupTactics.tick_jobs` hands them out, once per player every 0.4
 
 - **Cost:** the `crowd` benchmark draws 2,977 calls against 2,830 before (budget 3,500); its triangles (2.3M, 2.1M before) were over the 1.6M budget already.
 - **Rough:** Skyreach's crowds are mostly flyers and leeches, which keep moving and never wait on a ring, so few of them block.
-- **Next (designed, not built):** a job of its own for each kind, on top of these three: [PLAN-waiting-jobs.md](../PLAN-waiting-jobs.md).
 - Code: `GroupTactics` "Jobs", `scripts/enemies/zone_fence.gd`, `Enemy._wait_turn` / `herd_shot` / `raise_fence`, `Tuning` "Jobs for waiting enemies". Tests:
   `tests/unit/test_step566.gd`. See one: `tools/sh/render.sh fence_shot <region> out.png`.
+
+### Jobs of their own (step 580)
+On top of those three, each of the 31 kinds that wait has one job of its own (`KindJob.JOBS`; what each one does and how to spoil it: the tables in
+[PLAN-waiting-jobs.md](../PLAN-waiting-jobs.md), and "While it waits for its turn" on its Compendium page).
+
+- **One rule: an enemy busy with its job is open.** Spoil the job and it is **caught out**: it sprawls 1.2 s, is Exposed, and asks for a slot anew. No stun
+  guard follows, so your next real stun still lands. A card says so the first time it happens (`LaterCards` "caught").
+- **How many:** two at once on one player (`Tuning.KIND_JOBS_MAX`), never two the same, 3-5 s between two starts, 10-14 s before the same enemy does its job again. Three or more awake enemies;
+  never in a boss or mini-boss fight, a siege, a pack play or a squad's order.
+- **Its turn comes first.** The job ends when its slot comes, except in a pose of about a second (it finishes that and keeps its place), once red is showing, or while it nurses a friend.
+- **What hurts** (the owner: "I'm not against some of them hurting me"): the Gristlehop's nip and the Dawn Lion's swat, only if you keep your back to them (0.5 and 0.6 of a blow); the
+  Voltoad's and the Comet Toad's friend coming down (0.5, 0.6). Each shows a red circle, is booked into a gap between the real attacks (`KindJob.book_blow`) and can be
+  guarded or parried. Thorns prick for a fence's share once a second, and a Voltoad's sparks add Shock. Nothing else costs you health.
+- **Pushes** (Stormwing, Sporewing, Brinecrab, Starshell Sentinel) are white, booked like a blow, stopped by a raised guard, and end short of an edge, a red shape or a hazard.
+- **Laid ground** that slows or hurts counts in the quarter that stays free round you, and goes after the blockers and before the fences when that closes.
+- **Nothing to work on** (no loose shard, no hurt or fallen friend) for 2 s: it bluffs, a Dare that never bites.
+@@MEASURED@@
+- Code: `scripts/enemies/kind_job.gd` (the table, who gets one, what jobs share), `scripts/enemies/jobs/` (one class a job), `job_prop.gd`, `job_ground.gd`, `Enemy` "Its own job
+  while it waits", `Tuning.KIND_JOB*`. Tests: `tests/unit/test_step580.gd`. See some: `JOBS="Stormwing,Mirebulb" tools/sh/render.sh screenshot_field jobs out.png`.
 
 ## Build order
 Each step is sized to one session and ends with the `verify-and-ship` skill. Steps continue the

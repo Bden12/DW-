@@ -340,7 +340,7 @@ below are the original outline.
   and a bounty board in camp (built as the job board, step 467).
 - Local co-op, probably played online through Steam Remote Play Together (shelved for now, [GDD 12](gdd/12-coop.md)).
 - Steam release: planned, not started, waiting for the owner's decisions: [PLAN-steam.md](PLAN-steam.md).
-- A waiting job for every enemy kind: designed (step 579), not built. Four Saltmere kinds first, then the owner plays them: [PLAN-waiting-jobs.md](PLAN-waiting-jobs.md).
+- A waiting job for every enemy kind: built (step 580, all 31 kinds in one go), waiting for the owner to play it: [PLAN-waiting-jobs.md](PLAN-waiting-jobs.md).
   Before any store work: the new name (EvoShard, chosen 23 Dec 2026, first trademark check looks clear, lawyer's search still to do) and a new starter model.
 
 ## Why this order

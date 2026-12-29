@@ -382,6 +382,41 @@ const FAMILY_TEXT := {
 
 # --- Enemies ------------------------------------------------------------------------------------
 
+## What a kind does while it waits for its turn to attack (KindJob, step 580), and how to spoil that.
+const WAITING_TEXT := {
+	"Gristlehop": "Dares you: hops in, thumps the ground, hops off. Hit it before it goes. Keep your back to it and it nips (red circle, a light blow).",
+	"Rustcarapace": "Digs its shell in: your shots stop at it, so friends behind it are covered. Hit it from behind.",
+	"Mirebulb": "Plants a bud by a friend. Ripe, it wraps that friend in petals that soak up one blow. Pop the bud first: everyone near it is caught out.",
+	"Stormwing": "Beats a wind down a white lane that pushes you. Step out, or guard into it and the wind throws the Stormwing back.",
+	"Hexlantern": "Draws the ember from where a friend fell into a ward for its most hurt friend. Hit it, or stand on the spot.",
+	"Siltmaw": "Rings you with its fin showing and leaves soft mud that slows you. Strike the fin or land a jump on it.",
+	"Reedlash": "Shakes thorns down on its blind side. They prick and slow you: jump them, or clear them with one blow.",
+	"Brinecrab Sentinel": "Leans on you behind its claw. Guard and hold for half a second: it slips, its front wide open.",
+	"Gullrake": "Steals a loose shard or coin. Hit it and it drops what it took; left alone it lets go by itself.",
+	"Tidepot": "Tips out a puddle that puts out Burn on its friends. Hit it while it tips, or Shock them in the water: it counts one extra.",
+	"Gloomtoad": "Takes a small friend in its mouth and spits it over your head. Hit it while its cheeks are full: both are caught out.",
+	"Leechling": "Nurses a hurt bigger friend. Any blow on that friend knocks it off.",
+	"Rootstalker": "Drags a friend you stunned away from you with a root. Cut the root and it is pulled up.",
+	"Sporewing": "The Stormwing's wind, and it moves poison clouds along. Guard into it to send them back.",
+	"Hollowstump": "Tips out sap that slows everyone who crosses it. Burn an enemy in the sap and it goes up under all of them.",
+	"Sentry": "Sweeps a pale beam. Held on you for 1.5 s, it hurries the pack for 3 s. Step out, or keep an enemy between you.",
+	"Bulwark": "Drives its shield into the floor as cover from your shots and stands open beside it. Three blows knock the slab over.",
+	"Voltoad": "Spits a charged friend at you: a red circle, a light blow and sparks for 3 s. Hit the full cheeks and both are stunned longer.",
+	"Splicerling": "Welds a plate back on a robot, or nurses anything else. Hit the robot during the weld and it loses another plate.",
+	"Cablestalker": "Drags a stunned friend away on a cable and wakes it sooner. Cut the cable.",
+	"Skyrake": "Steals like the Gullrake and passes it on once. Hit the one that has it; during the pass both are caught out.",
+	"Starmote": "Circles a hurt friend and heals it. Kill it there and its flare catches the friend out.",
+	"Aurorawing": "Its wind stays as a stream of light: run along it and you are faster too, against it slower. Guard into the gust to throw it back.",
+	"Starshell Sentinel": "Leans on you behind its shell, which still turns shots. Guard and hold for half a second and it slips.",
+	"Prism Sentry": "The Sentry's beam, carried on by sun mirrors.",
+	"Comet Toad": "Spits a friend high up: it comes down in the red circle, a light blow. Hit the full cheeks, or step out of the circle.",
+	"Voidstalker": "Trades places with a friend you stunned and arrives beside you, open for a moment. Cut the seam of light and nothing moves.",
+	"Cloudmaw": "Leaves puffs of cloud: a jump off one goes half as high again. Strike the fin.",
+	"Dawn Lion": "Stares you down and creeps in when you look away; close enough, it swats (red circle, a light blow). Face it for 1.2 s and it backs down.",
+	"Tidemoth": "Spreads a pale ring where every shot flies at half speed, yours too. Fight inside it, or hit the moth while it turns.",
+	"Starstag": "Sets a faint star beside you. Break it within 5 s and the stag is caught out; left alone, its next constellation has one star more.",
+}
+
 ## Per kind: what it is, its special in words, the tell to watch, and how to answer it. Weak or
 ## strong elements are read from the kind's element and the affinity table, not written here.
 const ENEMY_TEXT := {

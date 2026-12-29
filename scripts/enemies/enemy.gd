@@ -325,7 +325,12 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		rng.seed = seed_value
 	else:
 		rng.randomize()
-	died.connect(func(_w): RoyalGuards.cancel(self))   # step 305: a ring or constellation ends with it
+	died.connect(func(_w):
+		RoyalGuards.cancel(self)   # step 305: a ring or constellation ends with it
+		if job != null:
+			job.died()
+		end_job())
+	tree_exiting.connect(end_job)
 	var d: Dictionary = SliceContent.enemy_data(p_kind)
 	kind = p_kind
 	role = d.role
@@ -1149,6 +1154,9 @@ func _physics_process(delta: float) -> void:
 			return
 		delta = _calm_acc
 	_calm_acc = 0.0
+	_hurry_t -= delta
+	if job != null and (_returning or _dormant() or not is_instance_valid(job.pc) or target != job.pc or job.pc.is_dead() or _state != State.MOVE):
+		end_job()
 	if _state != State.MOVE or _returning or _dormant():
 		_hold = false   # it decides afresh the moment it is on the move again
 		_since = 0.0
@@ -1289,6 +1297,8 @@ func _physics_process(delta: float) -> void:
 ## What it does next while it is on the move (step 522: every other tick for the ordinary kinds). It counts down by
 ## _since, the time since it last decided.
 func _decide(to: Vector3, dist: float) -> void:
+	if job != null and _job_step(to, dist):
+		return
 	_start_deciding(_since)
 	if lane != null and _lane_step(to, dist, _since):
 		pass
@@ -1699,6 +1709,15 @@ func _on_screen() -> bool:
 const WANT_KEEP := 0.5
 var _retry_t := 0.0          # its last attack didn't fit: s until it asks for a slot again
 var _didnt_fit := false      # the special it just tried to start was refused
+## Its own job while it waits for a turn (step 580, KindJob), and what jobs leave on it.
+var job: KindJob
+var _job_cd := 0.0           # on the game's clock: no new job before this
+var petals := false          # a ripe bud wrapped it: the next blow is soaked up
+var extra_star := false      # a Starstag's dim star came up: one more star in its next constellation
+var _petal_fx: Node3D
+var _flown_over: WeakRef     # the player it was spat over the head of
+var _hurry := 1.0
+var _hurry_t := 0.0
 var _want := {}              # slot kind -> [since when it has wanted one, when it last asked] (GroupTactics.now)
 var _seen := true
 var _seen_next := -1.0
@@ -2065,7 +2084,7 @@ func _rampage_awake() -> bool:
 
 
 func _speed() -> float:
-	return move_speed * (EliteTraits.FRENZY_SPEED if _frenzied else 1.0) * statuses.move_mult()
+	return move_speed * (EliteTraits.FRENZY_SPEED if _frenzied else 1.0) * statuses.move_mult() * (_hurry if _hurry_t > 0.0 else 1.0)
 
 
 ## Tells and wind-ups: a status can slow them (Numb) but never shorten them (GDD 17 A: buffs
@@ -2317,7 +2336,8 @@ func _bolt_speed() -> float:
 
 ## Seconds from starting a plain shot until it reaches the target.
 func shot_lands() -> float:
-	return CreatureModel.contact_time(EnemyMoves.basic(kind, "shot", "shoot"), 0.5) + _flight(_bolt_speed(), 0.2)
+	return CreatureModel.contact_time(EnemyMoves.basic(kind, "shot", "shoot"), 0.5) + _flight(_bolt_speed(), 0.2) \
+		+ (JobGround.tide_delay(global_position, target.global_position, _bolt_speed()) if not JobGround.live.is_empty() else 0.0)
 
 
 ## The shot, drawn back longer if it is to reach the target later than it would (`lands` s from now).
@@ -3126,6 +3146,8 @@ func on_parried() -> void:
 func stun(seconds: float, say: String = "Stunned!") -> void:
 	if is_dead():
 		return
+	end_job()
+	touch_down()
 	_stun_guard = seconds + Tuning.STUN_GUARD
 	if _latch_host != null:   # a stunned leech drops off its host
 		_unlatch()
@@ -3677,6 +3699,8 @@ func claw_block(result: Dictionary) -> Dictionary:
 
 ## Step 219: family rules change how long Poison, Bleed (robots) and Burn (experiments) last.
 func apply_status(p_kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true, seconds: float = -1.0) -> String:
+	if is_inside_tree() and add_stack and p_kind == Enums.Status.SHOCK and JobGround.at(get_tree(), global_position, "water") != null:
+		super.apply_status(p_kind, hit_damage, true, seconds)   # water carries it: one stack more (step 580)
 	var ev := super.apply_status(p_kind, hit_damage, add_stack, RobotRules.status_seconds(self, p_kind, seconds))
 	if Reactions.tally_area != "" and not StatusEffects.is_buff(p_kind) and statuses.stacks(p_kind) > 0:
 		Reactions.count("status:" + Enums.Status.keys()[p_kind])   # balance readout only
@@ -3696,7 +3720,17 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if EnemyProfiles.underling_duty(kind) == &"mend" and not result.get("dot", false) and not result.get("heal", false) \
 			and not result.get("hazard", false):
 		_skip_pulse = true   # hit: it loses its next pulse
+	var real_blow: bool = not (result.get("dot", false) or result.get("heal", false) or result.get("hazard", false) or result.get("shared", false))
+	if petals and real_blow and not is_dead():
+		_shed_petals()
+		return
 	super.receive(result, from)
+	if real_blow and not is_dead():   # a job is spoiled by a blow (step 580); so is the work of whoever nurses it
+		if job != null:
+			job.struck(result, from)
+		for n in KindJob.nurses(self):
+			if n.job != null:
+				n.job.shaken()
 	# A blow that lands on a latched leech knocks it off (and kills it if it can): the way a
 	# ward, which cannot attack, gets rid of one (the siege).
 	if _latch_host != null and not is_dead() and not result.get("dot", false) and not result.get("heal", false):
@@ -4619,6 +4653,136 @@ func herd_shot(spot: Vector3) -> bool:
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin())):
 			_bolt_hit(pc, role != "ranged"))
 	return true
+
+
+# --- Its own job while it waits (step 580, KindJob) ----------------------------------------------
+
+## Starts one. False if it can't after all.
+func take_job(j: KindJob) -> bool:
+	job = j
+	if j.stage == 0 and not j.start():
+		job = null
+		return false
+	_bolt_cd = maxf(_bolt_cd, j.lead)   # its next plain shot waits for the pose
+	var named: String = "bluff" if j.data.is_empty() else j.id
+	GroupTactics.job_count.kind[named] = int(GroupTactics.job_count.kind.get(named, 0)) + 1
+	return true
+
+
+## Since when it has asked for a slot to strike (0: it isn't asking).
+func asked_since() -> float:
+	return float(_want["melee"][0]) if want_rank("melee") >= 0 else 0.0
+
+
+## It is over: done, cut short by its turn, or spoiled.
+func end_job() -> void:
+	if job == null:
+		return
+	var j := job
+	job = null
+	_job_cd = GroupTactics.now() + rng.randf_range(Tuning.KIND_JOB_CD[0], Tuning.KIND_JOB_CD[1])
+	j.end()
+	if j.booked and _state == State.MOVE:   # a push or a nip that won't come now (in any other state it has booked anew)
+		GroupTactics.release(self)
+
+
+## One look of its job. False when it has none any more, so it decides as usual.
+func _job_step(to: Vector3, dist: float) -> bool:
+	_start_deciding(_since)
+	GroupTactics.tick_jobs(self, _now())   # the others may be busy too
+	if job != null and (job.beat or job.locked):
+		for w in _want.values():   # it keeps its place, and lets the next one by
+			w[1] = GroupTactics.now()
+	elif job != null and (squad != null and squad.order != "" or _my_turn(to, dist)):
+		GroupTactics.job_count.cut += 1
+		end_job()
+	if job != null and not job.step(to, dist, _dt()):
+		end_job()
+		if _state == State.MOVE:
+			_stop()
+	if job != null or _state != State.MOVE:
+		_end_deciding()
+		_hold = false
+		return true
+	return false
+
+
+## Whether its slot has come: it asks as it would without a job.
+func _my_turn(to: Vector3, dist: float) -> bool:
+	if profile.pattern in GroupTactics.BLOCK_PATTERNS and dist < float(profile.get("ring", _reach() + 1.0)) + 1.0 and _token("melee"):
+		return true
+	if _special_cd <= 0.0 and dist < _special_range() and dist >= profile.special_range[0] and _special_ready(to) and _token("special"):
+		return true
+	return _bolt_cd <= 0.0 and profile.has("bolt_cd") and dist <= 13.0 and _clear_line(target)
+
+
+## Its job was spoiled: it sprawls, Exposed, and asks for a slot anew. No stun guard follows, so a real stun can still land.
+func caught_out(seconds: float = Tuning.JOB_OPEN, say: String = "Caught out!") -> void:
+	if is_dead() or boss_rank != "":
+		return
+	var guard_was := _stun_guard
+	stun(seconds, say)
+	_stun_guard = guard_was
+	_want.clear()
+	apply_status(Enums.Status.EXPOSED, 0.0, true, seconds)
+	GroupTactics.job_count.spoiled += 1
+	Sfx.play("status_exposed", global_position + Vector3(0, 1.0, 0), -3.0, 1.2 * size_pitch())
+
+
+## Pulled up out of the ground, caught out.
+func dig_up(say: String) -> void:
+	_set_buried(false)
+	_surface_t = 0.0
+	_sink_after = false
+	caught_out(1.6, say)
+
+
+## Its pace for a while (a spotlight, a slipstream, sap).
+func hurry(mult: float, seconds: float) -> void:
+	_hurry_t = maxf(_hurry_t, seconds) if is_equal_approx(_hurry, mult) else seconds
+	_hurry = mult
+
+
+## Spat over `pc`'s head: out of reach, and through them, until it touches down.
+func fly_over(pc: PlayerController) -> void:
+	_in_air = true
+	_flown_over = weakref(pc)
+	add_collision_exception_with(pc)
+
+
+func touch_down() -> void:
+	if _flown_over == null:
+		return
+	var pc = _flown_over.get_ref()
+	_flown_over = null
+	_in_air = false
+	if pc != null:
+		remove_collision_exception_with(pc)
+
+
+## A ripe bud's petals: they soak up one blow.
+func wrap_in_petals() -> void:
+	petals = true
+	GroupTactics.job_count.helped += 1
+	popup_text("Petals", KindJob.BUFF)
+	Sfx.play("spell_ward", global_position + Vector3(0, 1, 0), -8.0, 1.4)
+	_petal_fx = Node3D.new()
+	for i in 6:
+		var p := KindJob.orb(Color(0.95, 0.6, 0.75), 0.26, 0.4)
+		p.scale = Vector3(0.35, 1.4, 1.0)
+		p.position = Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0)) * (body_hit_radius() + 0.15) + Vector3(0, body_mesh.position.y, 0)
+		p.rotation = Vector3(0, -TAU * i / 6.0, -0.25)
+		_petal_fx.add_child(p)
+	drawn().add_child(_petal_fx)
+
+
+func _shed_petals() -> void:
+	petals = false
+	if is_instance_valid(_petal_fx):
+		_petal_fx.queue_free()
+	popup_text("Petals gone", KindJob.BUFF)
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, 1, 0), Vector3.UP, Color(0.95, 0.6, 0.75), 10)
+	Sfx.play("sac_pop", global_position + Vector3(0, 1, 0), -6.0, 1.3)
 
 
 ## Raises a ZoneFence along `line` ({a, b, heights}); a stun before it stands stops it.
