@@ -15,6 +15,8 @@ extends FieldArea
 ## meteor, a lost traveller, an Elite-led pack, a rockslide, a burrow ambush, a colour pack, or one of the small
 ## ones (bloom surge, caged scout, cairn lights, wandering trader, fallen satchel, aether well); five spots each time. A trip zone on the lake path (z) is always there: step on it and Mirebulbs rise
 ## out of the mire while a Gristlehop burrows up (GDD 17 D).
+## Beside the river bridge the drowned kingdom's broken aqueduct (step 567, SaltmereCourses) crosses the water: an
+## optional jump course (`k`: river with no wall over it), its chest on the span that still stands.
 ## Packs and chests come back each time you set out from camp. The Spire is through the gate: a
 ## door cut into the cliff between the towers, which asks before it takes you in.
 ## The map's south edge is closed: the portal home at C is the way back to camp.
@@ -43,8 +45,8 @@ const MAP := [
 	"####.T...........e....vv...r.......,,,,,..###",
 	"####e.................vv...............,..###",
 	"####sssssssssssssssss####ssssssssssssss,ss###",
-	"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~=~~~~~",
-	"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~=~~~~~",
+	"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~kkkkkk~=~~~~~",
+	"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~kkkkkk~=~~~~~",
 	"###ssssssssssssssssssssssssssssssssssss,ss###",
 	"###.$.......................r..........,..###",
 	"###......,,,,,,,,,,,p,,,,,,,,,e,,,,,,,,,.T###",
@@ -106,6 +108,8 @@ const THEME := {
 
 ## The kill zone's mire patches (harmless, but you wade at half speed under the Reedlashes' lashes).
 var mire: Array[FloorHazard] = []
+## The Broken Aqueduct (step 567).
+var course: JumpCourse
 ## The doorway between the gate's towers (the scene asks, then sends you into the Spire).
 ## The Gate Siege (GDD 19): lanes, maws, the Wardheart (the waystone) and the waves. The gate's
 ## door stays shut until it is won.
@@ -168,7 +172,52 @@ func _populate() -> void:
 	waystone.travel.connect(func(s, p): waystone_travel.emit(s, p))
 	_gate()
 	_signpost()
+	_build_course()
 	_build_siege()
+
+
+## Water you may fall in: the course's stretch of river (its own walls stand along the banks).
+func is_blocked_char(ch: String) -> bool:
+	return ch == "k" or super(ch)
+
+
+func _course_origin() -> Vector3:
+	return layout.center_v(Vector2i(SaltmereCourses.SITE.cols[0], SaltmereCourses.SITE.rows[1])) + Vector3(-2.5, 0, 2.5)
+
+
+func _build_course() -> void:
+	course = SaltmereCourses.aqueduct()
+	course.position = _course_origin()
+	add_child(course)
+	var o := course.position
+	var c := _chest(o + SaltmereCourses.CHEST, "chest")
+	c.rotation.y = PI
+	var g := SaltmereCourses.GROUND
+	keep_waysides_out(Rect2(g.position + Vector2(o.x, o.z), g.size))
+	# No reeds or tufts through the ledges, the ramp or the span.
+	for at in [Vector3(26, 0, 2.5), Vector3(28, 0, 2.5), Vector3(26, 0, 4.8), Vector3(28, 0, 4.8), Vector3(27, 0, 7.0), Vector3(27, 0, 9.0),
+			Vector3(21.8, 0, 3.0), Vector3(1, 0, -10.8), Vector3(3, 0, -10.8)]:
+		_keep.append(o + at)
+	var stone := o + Vector3(30.4, 0, 8.6)   # a milestone by the ramp, with its name
+	_solid_cylinder(stone, 0.4, 1.3)
+	_mesh_box("milestone", SaltmereCourses._stone(), stone + Vector3(0, 0.6, 0), Vector3(0.7, 1.3, 0.4))
+	_keep.append(stone)
+	var l := Interactable.label(self, "The Broken Aqueduct", Color(0.95, 0.9, 0.75), 2.0, 40)
+	l.position = stone + Vector3(0, 1.9, 0)
+
+
+## The optional course, out and home, for route(): up the ramp and over, the chest, off the span's north end, then
+## back south by the bridge.
+func _course_stops() -> Array:
+	if course == null:
+		return []
+	var o := course.position
+	var out: Array = [{"at": o + SaltmereCourses.RAMP_BASE, "action": "walk"}]
+	out.append_array(course.bot_waypoints())
+	out.append({"at": o + SaltmereCourses.CHEST + Vector3(0, 0, 1.6), "action": "chests"})
+	for at in [Vector3(0.9, 0, -8.8), Vector3(0.9, 0, -14.0), Vector3(2.5, 0, -17.5), Vector3(37.5, 0, -17.5), Vector3(37.5, 0, 12.5)]:
+		out.append({"at": o + at, "action": "walk"})
+	return out
 
 
 ## The Spire's gate (GDD 21 §3 E1): the front of a drowned tower from the field kit, a tall pointed
@@ -310,7 +359,7 @@ func route() -> Array:
 	var es := l.find("e")
 	var west := Vector3(-1.4, 0, 0)
 	var front := Vector3(0, 0, 1.6)
-	return [
+	var stops: Array = [
 		{"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"},
 		{"at": l.center_v(es[8]), "action": "event"},
 		{"at": l.center_v(packs[5]), "action": "pack"},
@@ -341,3 +390,10 @@ func route() -> Array:
 		{"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"},
 		{"at": l.center_v(l.find("E")[0]), "action": "gate"},
 	]
+	for i in stops.size():
+		if stops[i].at == l.center_v(es[5]):
+			var out := stops.slice(0, i + 1)
+			out.append_array(_course_stops())
+			out.append_array(stops.slice(i + 1))
+			return out
+	return stops

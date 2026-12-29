@@ -24,6 +24,8 @@ extends SceneTree
 ##   fullmap — the full map with everything revealed: the field and the Spire
 ##   waystone, waystone_asleep — the Waystone close, awake / asleep (step 77)
 ##   aw_dock, aw_gardens, aw_dome, aw_range, aw_yard — the Aetherworks Grounds' look (step 229)
+##   aqueduct, aqueduct_start, aqueduct_raft, aqueduct_top — Saltmere's jump course (step 567): from the track,
+##            by its ramp, on the raft (piers behind you awake) and from the span
 ##   grove  — the first grove of trees; add the word "collisions" after the PNG path to draw every
 ##            collision shape (any view): render.sh screenshot_field gate out.png collisions
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
@@ -297,6 +299,16 @@ func _process(_delta: float) -> bool:
 				at = l.center(12, 5)   # the pass: quiet (the traveler wanders by camp's spot)
 				player.rotation.y = -PI / 2
 				arena.rig.distance = 4.2
+			"aqueduct", "aqueduct_start", "aqueduct_raft", "aqueduct_top":
+				var co: JumpCourse = f.course
+				var spot: Vector3 = {"aqueduct": Vector3(20, 0, 12.5), "aqueduct_start": SaltmereCourses.RAMP_BASE,
+					"aqueduct_raft": co.platforms[6]._home, "aqueduct_top": co.platforms[9]._home + Vector3(0.8, 0, -0.5)}[view]
+				at = co.position + spot
+				player.rotation.y = 0.0
+				if view in ["aqueduct_raft", "aqueduct_top"]:
+					for i in co.platforms.size():
+						if co.platforms[i].kind == JumpPlatform.Kind.STATIC and (view == "aqueduct_top" or i < 6):
+							co.get_children().filter(func(n): return n is SaltmereCourses.Waterway)[0].wake(i)
 			"vista":
 				at = l.center(30, 21)
 				arena.rig.distance = 48.0
@@ -389,7 +401,7 @@ func _process(_delta: float) -> bool:
 		var n := (frames - 70) / 6
 		root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % n))
 		return n >= 2
-	var wait := 150 if view in ["pass", "meteor", "event"] else 75
+	var wait := 150 if view in ["pass", "meteor", "event", "aqueduct", "aqueduct_top"] else 75
 	if frames == wait and view != "wildlife":
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		return true
