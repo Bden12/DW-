@@ -80,6 +80,9 @@ const SOUNDS := {
 	# Step 600.
 	"react_immolate": 0.4, "react_frostbite": 0.5, "react_exsanguinate": 0.4, "react_burst_immolate": 1.4, "react_burst_frostbite": 1.2,
 	"react_burst_exsanguinate": 1.2,
+	# Step 602.
+	"react_slag": 0.4, "react_black_ice": 0.4, "react_deep_freeze": 0.4, "react_burst_slag": 1.4, "react_burst_black_ice": 1.0,
+	"react_burst_deep_freeze": 1.6,
 	# Step 569: a zap for each enemy Conduct reaches, a note for each Arc Bleed leap, a robot's plate, the steam reaction.
 	"conduct_zap": 0.3, "arc_bleed_leap": 0.3, "plate_off": 0.55, "steam_burst": 1.6,
 	# Step 221 (R3-05): the Sentry's ping (it sees you), lock (a rising tone, 0.8 s) and shot; the Bulwark's clank.
@@ -289,6 +292,12 @@ static func _recipe_of(name: String) -> String:
 		"react_rupture": return "react_arc_bleed"
 		"react_burst_rupture": return "react_burst_sunder"
 		"react_immolate": return "ember_lay"
+		"react_slag": return "ember_lay"
+		"react_burst_slag": return "react_burst_blight"
+		"react_black_ice": return "react_shatter"
+		"react_burst_black_ice": return "react_burst_shatter"
+		"react_deep_freeze": return "react_shatter"
+		"react_burst_deep_freeze": return "react_burst_shatter"
 		"react_burst_immolate": return "react_burst_blight"
 		"react_frostbite": return "react_shatter"
 		"react_burst_frostbite": return "react_burst_shatter"

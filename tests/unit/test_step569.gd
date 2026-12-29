@@ -4,7 +4,8 @@ extends TestCase
 
 var MOMENTS := {&"conduct": ConductFx, &"blight": BlightFx, &"sunder": SunderFx, &"arc_bleed": ArcBleedFx,
 	&"overload": OverloadFx, &"cauterize": CauterizeFx, &"septic": SepticFx, &"rupture": RuptureFx, &"immolate": ImmolateFx,
-	&"frostbite": FrostbiteFx, &"exsanguinate": ExsanguinateFx}
+	&"frostbite": FrostbiteFx, &"exsanguinate": ExsanguinateFx,
+	&"slag": SlagFx, &"black_ice": BlackIceFx, &"deep_freeze": DeepFreezeFx}
 
 
 func _world() -> Node3D:

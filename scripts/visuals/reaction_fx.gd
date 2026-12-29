@@ -14,7 +14,10 @@ extends RefCounted
 ##   Immolate (ImmolateFx, step 600): two sparks, then one narrow pillar of fire straight up.
 ##   Frostbite (FrostbiteFx, step 600): frost runs in along the ground, then ice teeth snap shut on the legs and hold.
 ##   Exsanguinate (ExsanguinateFx, step 600): threads stream out of the enemy to the player who set it off.
-## Step 597: the other nine borrow one of the first six (Reactions.LOOK) in their own colour until they get their own.
+##   Slag (SlagFx, step 602): it melts from the top down, then pours out in slow tongues that crust over.
+##   Black Ice (BlackIceFx, step 602): dark crooked seams skitter along the floor to up to three others.
+##   Deep Freeze (DeepFreezeFx, step 602): one quiet bank of frost rolls out and everything in it goes white.
+## Step 597: the other six borrow one of the first six (Reactions.LOOK) in their own colour until they get their own.
 ## Each has a kill version. They stay low and see-through enough never to hide an enemy's tell.
 
 
@@ -55,6 +58,12 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 			fx = FrostbiteFx.new()
 		&"exsanguinate":
 			fx = ExsanguinateFx.new()
+		&"slag":
+			fx = SlagFx.new()
+		&"black_ice":
+			fx = BlackIceFx.new()
+		&"deep_freeze":
+			fx = DeepFreezeFx.new()
 	if fx != null:
 		if extra.get("by") != null:
 			fx.by = weakref(extra.by)
