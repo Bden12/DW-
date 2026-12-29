@@ -19,7 +19,10 @@ const COMBOS := {"shatter": [&"normal", &"kill", &"splash", &"boss"], "conduct":
 	"blight": [&"normal", &"kill", &"splash", &"boss"], "sunder": [&"normal", &"kill", &"splash", &"boss", &"robot"],
 	"arc_bleed": [&"normal", &"kill", &"splash", &"boss"], "overload": [&"normal", &"kill", &"splash", &"boss", &"robot"],
 	"cauterize": [&"normal", &"kill", &"splash", &"boss"], "septic": [&"normal", &"kill", &"splash", &"boss"],
-	"rupture": [&"normal", &"kill", &"splash", &"boss"],
+	"rupture": [&"normal", &"kill", &"splash", &"boss"], "immolate": [&"normal", &"kill", &"splash", &"boss"],
+	"frostbite": [&"normal", &"kill", &"splash", &"boss"], "exsanguinate": [&"normal", &"kill", &"splash", &"boss"],
+	"slag": [&"normal", &"kill", &"splash", &"boss"], "black_ice": [&"normal", &"kill", &"splash", &"boss"],
+	"deep_freeze": [&"normal", &"kill", &"splash", &"boss"],
 	"ground": [&"flashfire", &"steam"], "primed": [&"primed"]}
 const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc_bleed"],
 	"statuses": [Enums.Status.BLEED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.WEAKEN,
@@ -37,7 +40,10 @@ const DEFAULT_MS := {"reactions": [60, 180, 360, 600], "statuses": [250, 650, 10
 	"blight": [80, 200, 320, 500, 800, 1300, 2000], "sunder": [50, 110, 200, 350, 600, 1100, 1800],
 	"arc_bleed": [70, 180, 300, 420, 620, 1000, 1700], "overload": [80, 170, 240, 360, 600, 1100, 1800],
 	"cauterize": [80, 200, 280, 400, 650, 1000, 1700], "septic": [40, 180, 360, 500, 700, 1100, 1800],
-	"rupture": [80, 180, 240, 330, 550, 900, 1600], "ground": [500, 850, 950, 1100, 1350, 1800, 2600], "primed": [200, 450, 700, 950, 1200]}
+	"rupture": [80, 180, 240, 330, 550, 900, 1600], "immolate": [60, 180, 280, 420, 650, 950, 1500],
+	"frostbite": [100, 240, 330, 600, 1200, 1900, 2150], "exsanguinate": [80, 200, 300, 400, 500, 700, 1100],
+	"slag": [120, 240, 360, 520, 750, 1100, 1700], "black_ice": [100, 200, 280, 380, 600, 1000, 1500],
+	"deep_freeze": [100, 220, 320, 450, 650, 1000, 1600], "ground": [500, 850, 950, 1100, 1350, 1800, 2600], "primed": [200, 450, 700, 950, 1200]}
 const CROP := Rect2i(460, 0, 680, 476)   # the part of the 1600x900 frame around the dummies
 const CELL := Vector2i(400, 280)           # each frame is scaled to this in the strip
 const CLOSE := Rect2i(440, 150, 720, 504)  # the COMBOS sets: the camera is held over the dummies
