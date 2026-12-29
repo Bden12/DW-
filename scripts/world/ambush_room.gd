@@ -31,7 +31,7 @@ var zone_max: int = 15
 ## The level Hard and up scale to, locked when the field or dungeon was built; 0 reads the player's live.
 var entry_level := 0
 var mode: Enums.Mode = Enums.Mode.NORMAL
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 ## Step 439 (the weekly Fault): when set, who comes (variants, affinities, traits) is drawn from this and the enemy's
 ## place in its wave, not from `rng`, which also picks spawn points and so drifts with where the player stands.
 var fight_seed := 0

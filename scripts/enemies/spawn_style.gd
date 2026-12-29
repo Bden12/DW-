@@ -313,7 +313,7 @@ func _process(delta: float) -> void:
 				if _gap <= 0.0 and _left > 0:
 					_gap = STREAM_GAP if stream_gap <= 0.0 else stream_gap
 					if stream_jitter > 0.0:
-						var r := stream_rng if stream_rng else RandomNumberGenerator.new()
+						var r := stream_rng if stream_rng else Sim.dice()
 						_gap = maxf(_gap + r.randf_range(-stream_jitter, stream_jitter), 0.1)
 					_come_out(global_position)
 			else:

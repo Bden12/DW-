@@ -54,7 +54,7 @@ var latch_target: Node3D
 var room: StringName = &""
 var phase: Phase = Phase.DORMANT
 var hatchlings: Array = []
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var look_seed := 0
 ## Builds one hatchling at a spot (default: `kind` from SliceContent). A scene that wants its own
 ## sets it, as AmbushRoom does for its waves.
@@ -82,7 +82,7 @@ static func place(parent: Node, at: Vector3, p_kind: String = "Leechling", p_cou
 	c.level = p_level
 	c.mode = p_mode
 	c.tag = p_tag
-	c.rng.randomize()
+	Sim.reseed(c.rng)
 	parent.add_child(c)
 	WorldPos.place(c, Vector3(at.x, SpawnStyle.ground_y(parent, at), at.z))
 	return c

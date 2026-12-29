@@ -89,7 +89,7 @@ static func sound(id: StringName) -> String:
 
 
 static func now() -> float:
-	return clock_override if clock_override >= 0.0 else Time.get_ticks_msec() / 1000.0
+	return clock_override if clock_override >= 0.0 else Sim.ms() / 1000.0
 
 
 ## Step 507: how far this player's bursts reach, and how long an enemy they made react waits (the Catalyst Board's

@@ -32,7 +32,7 @@ var iron_home := true                    # on the walls (false: the Warden wears
 var free_lamps: Array[Dictionary] = []   # {node, omni, circle, to}
 var falls: Array[DeepFall] = []
 var drunk := false
-var _rng := RandomNumberGenerator.new()
+var _rng := Sim.dice()
 var _all := {}                           # the circle that lights the whole hall once it is won
 var _fall_t: Array[float] = []
 

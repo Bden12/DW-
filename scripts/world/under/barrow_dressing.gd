@@ -3,7 +3,7 @@ extends Node3D
 ## The Wether Barrow's own props (step 434): standing stones, cairns of rams' skulls, hurdles with wool caught in them, grave candles, bones and the
 ## roots that came through the roof, over DungeonDressing's walls and posts. Looks only: no collision, and clear of everything in `avoid`.
 
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var avoid: Array[Vector3] = []
 var layout: TileLayout
 var counts := {}

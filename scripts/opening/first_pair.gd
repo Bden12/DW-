@@ -24,7 +24,7 @@ static func owed(p: PlayerProgress, in_saltmere: bool) -> bool:
 static func drop(parent: Node, at: Vector3, say: Callable) -> Pickup:
 	var g := make()
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	Sim.reseed(rng)
 	return Pickup.spawn(parent, at, Pickup.Kind.ITEM, 1,
 		{"type": "gear", "item": g, "name": g.full_name(), "color": UiStyle.rarity_color(g.rarity)}, collect.bind(g, say), rng)
 

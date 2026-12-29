@@ -75,7 +75,7 @@ func tick(delta: float, players: Array[Vector3]) -> void:
 	if state == State.RUN:
 		left -= delta
 	if _wisp:
-		var home := rings[next] + Vector3(0, 1.35 + 0.18 * sin(Time.get_ticks_msec() * 0.004), 0)
+		var home := rings[next] + Vector3(0, 1.35 + 0.18 * sin(Sim.ms() * 0.004), 0)
 		_wisp.position = _wisp.position.lerp(home, MoveFeel.smooth(7.0, delta))
 		_label.text = "" if state == State.WAIT else "%d / %d   %.1f" % [next, rings.size(), maxf(left, 0.0)]
 	for p in players:
