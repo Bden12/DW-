@@ -582,7 +582,7 @@ func order_banner() -> String:
 
 func order_text() -> String:
 	if core():
-		return "Attack the Door Core: break its capacitors, then strike the core"
+		return "Attack the Door Core: break its capacitors, then strike its open side"
 	if blight():
 		return "Attack the Blightheart: burst its venom sacs, then strike its bare side"
 	return "Attack the Rotbloom: break its spore sacs, then strike its bare side"

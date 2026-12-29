@@ -83,6 +83,7 @@
 | Combo kills without a stutter | Step 578 (owner: can it be done on the loading screen): every combo kill was cutting the body again (20-110 ms); the cuts and ground marks are now made on the title's loading screen (about 3 s more), and a kill's work is 6-15 ms (`docs/PLAN-vfx.md`, `tools/warm_audit.gd`) |
 | The Gloam Matriarch's gloom | Step 577 (revision 1, B1): her pools creep, join up and burn, with ember blooms so every build can light them; a third less waiting; her freezes gone. Harder than before, accepted by the owner (GDD 18 "The gloom", `docs/perf/README.md`) |
 | Saltmere's first jump course | Step 567 (revision 1, F2): the Broken Aqueduct, an optional course over the river by its bridge: piers, two sinking drums, a raft through the last arch, and a chest on the standing span; the water wakes pier by pier. GDD 09 |
+| A siege heart you move round | Step 574 (owner: the last stage felt like "spamming the attack until it goes away"; revision 1, S1): one bare side moves round each heart and the shut sides take 40%, a slow root sweeps the ground while it is open, a red circle comes at you in every phase, each phase shows its own move, and on Normal that stage can't lose the siege. GDD 19 |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

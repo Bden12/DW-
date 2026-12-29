@@ -55,9 +55,13 @@ The same rules for the Rotbloom Heart, the Blightheart and the Door Core (`RotHe
 - **Nobody loses here on Normal:** in the heart's stage the Wardheart never falls below 10% (`LAST_STAGE_FLOOR`). Hard and up keep the risk, and so do the waves.
 - **Length:** health down to make up for the shut sides (`STRETCH` 3 to 1.5, `BLIGHT_STRETCH` 2 to 1.25, `CORE_STRETCH` 2 to 1.1; the sacs as before). `siege_run.gd`, Normal, expected build, 3 runs each, medians (range):
 
-@@TABLE@@
+| Heart | Before, s | After, s | Skilled damage there, after | Phases after, s |
+|---|---|---|---|---|
+| Rotbloom (Saltmere) | 11.5 (9.7-12.3) | 16.2 (11.4-19.2) | 9% | 6.1 / 3.6 / 5.6 |
+| Blightheart (Gloamfen) | 17.1 (17.0-19.7) | 19.7 (16.0-24.9) | 35% | 7.6 / 4.7 / 8.0 |
+| Door Core (Aetherworks) | 16.2 (16.0-16.3; 2 runs, one timed out) | 20.2 (15.6-21.8) | 11% | 6.7 / 7.1 / 5.2 |
 
-  The bot walks to the bare side but never steps out of anything. Hard and up were not measured (step 570 does that).
+  So 3 to 5 s longer. The bot walks to the bare side but never steps out of anything, and does not strike while it walks. All nine sieges were won on the first try; one Door Core run ended on the 10% floor. Hard and up were not measured (step 570 does that).
 
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
