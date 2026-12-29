@@ -33,7 +33,7 @@ var grabs := 0
 var runs := 0
 ## Where a mound may come up (world position -> bool); left empty, anywhere on the ring.
 var open_at := Callable()
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 ## {"node", "from", "mid", "to", "real", "gone"} per mound of this run.
 var mounds: Array[Dictionary] = []
 var _t := 0.0

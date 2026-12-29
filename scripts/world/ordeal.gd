@@ -31,7 +31,7 @@ var door: DungeonDoor
 var way_out: Interactable
 var ring: Node3D            ## the arena's root, built the first time someone goes in
 var arena_at := Vector3.ZERO     ## the ring's centre, in the world
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var tries := 0
 var _taken := {}
 var _show := 0.0
@@ -44,7 +44,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	rng.randomize()
+	Sim.reseed(rng)
 	_build_landmark()
 	if door != null:
 		door.used.connect(func(p): if not running(): asked.emit(p))

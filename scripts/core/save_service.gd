@@ -616,7 +616,7 @@ static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
 	if g.bought:
 		return &""
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	Sim.reseed(rng)
 	return ArmorPerks.roll(rng, g.armor.family)
 
 
@@ -629,7 +629,7 @@ static func _weapon_perk_from(d: Dictionary, g: GearItem) -> StringName:
 	if g.bought:
 		return &""
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	Sim.reseed(rng)
 	return WeaponPerks.roll(rng, g.weapon.family)
 
 
@@ -684,7 +684,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.unique = uni if Implicits.valid(g, uni, true) else &""
 	if rarity == Enums.Rarity.MYTHIC and not d.has("unique"):
 		var urng := RandomNumberGenerator.new()
-		urng.randomize()
+		Sim.reseed(urng)
 		g.unique = Implicits.roll_unique(urng, g)
 	if not g.is_weapon():
 		g.perk = _perk_from(d, g)

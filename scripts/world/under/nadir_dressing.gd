@@ -3,7 +3,7 @@ extends Node3D
 ## The Nadir's own props (step 445): armillary spheres, telescopes that look down, star charts, shelves of bobs, hung roosts and glass globes, over
 ## DungeonDressing's walls and posts; plumb bobs over the ways. Looks only: no collision, and clear of everything in `avoid`.
 
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var avoid: Array[Vector3] = []
 var layout: TileLayout
 var counts := {}

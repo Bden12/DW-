@@ -19,6 +19,12 @@ extends "res://tests/smoke_arena.gd"
 ##   `--overload N` arms that dungeon (`--spire` or `--region .. --at ..`; implies Nightmare); `--kit omega` = BuildStages.FINISHED;
 ##   `--wall N` ends the run at N falls in one room; `--no-hud` skips the HUD (faster); `--cap <s>` = game seconds. `tools/hard_pass.py` runs and reads sets of these.
 ## Step 573, shards by source: `src` in the output line. `--soft K` gives every enemy K of its HP, so a run that only counts pay is short.
+## Step 598, a bot that plays: `--hands new|average|skilled` walks with the stick at the player's own speed, pays MP for its spells, and steps out,
+## guards and parries with real buttons and a person's delay and mistakes (tools/human_hand.gd). Its HP is real and nothing is taken off
+## the damage: no odds, no BOSS_CARE. `--seed N` plays the same run again, blow for blow. Both need --fixed-fps 60. tools/balance_batch.py runs sets of these.
+## `--tell K`: every red mark fills in K times its time (0.5 = half the warning), to test that a bot answers warnings.
+const HumanHand := preload("res://tools/human_hand.gd")
+const HAND_CAST := 1.5      # s between two spells at most, MP allowing
 const BOSS_CARE := 0.3
 const PERSON_DISKS := 10
 const PERSON_DISK_AT := 0.5
@@ -73,6 +79,11 @@ var _person := OS.get_cmdline_user_args().has("--person")
 var _up := float(_flag_value("--up")) if _flag_value("--up") != "" else 1.0
 var _overload := int(_flag_value("--overload"))
 var _dice := RandomNumberGenerator.new()
+var _hands := _flag_value("--hands")
+var _seed := _flag_value("--seed")
+var _hand: HumanHand
+var _cast_slot := 0
+var _track_sum := 0        # a running mark of where everyone stood: two runs of one seed must print the same
 var _hp := 0.0
 var _ward := 0.0
 var _falls: Array = []     # {area, by, t}
@@ -96,7 +107,22 @@ func _initialize() -> void:
 	if _flag_value("--extra") != "":   # step 570: how many more enemies a wave brings (0 = none, to compare)
 		for place in Tuning.EXTRA_BODIES:
 			Tuning.EXTRA_BODIES[place] = int(_flag_value("--extra"))
-	_dice.randomize()
+	if _hands != "" and not HumanHand.SKILLS.has(_hands):
+		print("FAIL --hands: %s (known: %s)" % [_hands, HumanHand.SKILLS.keys()])
+		quit(1)
+		return
+	if _seed != "":
+		Sim.repeat(int(_seed))
+	Sim.reseed(_dice)
+	var tell := float(_flag_value("--tell")) if _flag_value("--tell") != "" else 1.0
+	if tell != 1.0:   # what if every red mark filled this many times as long? A check that the bot sees warnings at all
+		node_added.connect(func(n):
+			if n is AttackTelegraph and HumanHand.is_danger(n):
+				n.duration *= tell)
+	if _hands != "":
+		_person = true
+		_hand = HumanHand.new(_hands, Sim.dice())
+		node_added.connect(_hand.saw)
 	immortal = not _person   # before the first frame: once max HP was the immortal bot's 1e9, wards (a share of it) swallow every blow
 	super()
 	if arena != null and _overload > 0:
@@ -127,7 +153,14 @@ func _max_seconds() -> float:
 
 
 func _process(delta: float) -> bool:
+	if arena == null:
+		return true
 	var player: PlayerController = arena.player
+	Sim.advance(1.0 / 60.0)
+	if (_hand != null or _seed != "") and frames > 2 and frames < 12 and Engine.time_scale == 1.0 and absf(delta - 1.0 / 60.0) > 0.0001:
+		print("FAIL --hands and --seed need --fixed-fps 60 (a frame took %.4f s)" % delta)
+		quit(1)
+		return true
 	_clock += delta
 	if frames == 1:
 		player.damaged.connect(_on_hit_taken)
@@ -147,18 +180,25 @@ func _process(delta: float) -> bool:
 			_hard_done = true
 			next_phase("done")
 	if _person:
-		if _up < 1.0 and fmod(_clock, BEAT) >= BEAT * _up:
+		if _hand == null and _up < 1.0 and fmod(_clock, BEAT) >= BEAT * _up:
 			player._swing_cd = maxf(player._swing_cd, 0.05)
-		if player.hp < player.max_hp * PERSON_DISK_AT and player._disk_cd <= 0.0 and not player.is_dead() and player.use_disk_id(&"hp_disk_a"):
+		if (_hand.wants_heal(player) if _hand != null else player.hp < player.max_hp * PERSON_DISK_AT) and player._disk_cd <= 0.0 and not player.is_dead() and player.use_disk_id(&"hp_disk_a"):
 			_disks_used += 1
 	if _person and phase in ["field", "dungeon"] and player.max_hp > player.stats.hp * 3.0:
 		print("FAIL the mortal bot has %d HP, its build %d" % [player.max_hp, player.stats.hp])
 		quit(1)
 		return true
 	_steer(player)
+	if _hand != null:
+		_hand.begin()
 	var out: bool = super(delta)
 	if out:
+		if _hand != null:
+			_hand.let_go(player)
 		return true
+	if _hand != null:
+		_hand.finish(player, self, delta)
+	_mark_track(player)
 	_hp = player.hp
 	_ward = player.barrier
 	_track(player)
@@ -170,6 +210,66 @@ func _process(delta: float) -> bool:
 	if phase == "hard_run":
 		_hard_run(player)
 	return false
+
+
+## Step 598: with hands the walk is the stick's, at the player's own speed.
+func _step(player: Node3D, to: Vector3) -> void:
+	if _hand == null:
+		super(player, to)
+		return
+	_hand.stick = to.normalized() * clampf(to.length() / 0.4, 0.35, 1.0)
+
+
+## ... and a fight is the buttons': the old bot's reach and its way round cover, but no free swings, turns or MP.
+func _fight(player: PlayerController, target: Node3D) -> void:
+	if _hand == null:
+		super(player, target)
+		return
+	var to: Vector3 = target.global_position - player.global_position
+	to.y = 0
+	var want := 6.0 if player.weapon.ranged else (target as Combatant).hit_radius() + 1.3
+	_fight_gap = Vector2(to.length(), want)
+	var hp_now: float = (target as Combatant).hp
+	if target != _fight_target or hp_now < _fight_hp - 0.5:
+		_fight_target = target
+		_fight_hp = hp_now
+		_fight_clock = 0.0
+	if to.length() <= want:
+		_fight_clock += _last_delta
+	if _fight_clock > 6.0:   # a person guards and steps out in between: twice the old bot's patience
+		_fight_clock = 0.0
+		_circle = 1.5
+	if _circle > 0.0:
+		_circle -= _last_delta
+		_detour = maxf(_detour, 0.1)
+		_walk_to(player, target.global_position)
+	elif to.length() > want:
+		_walk_to(player, target.global_position)
+	else:
+		_hand.face_at = target.global_position
+		_hand.swing = true
+		_hand.charge = player.weapon.family == "Double-Head Axe" and _hand.tally.swings % 2 == 1
+	_cast_timer += _last_delta
+	if _cast_timer > HAND_CAST and to.length() < 9.0:
+		for i in PlayerInput.SPELL_ACTIONS.size():
+			var slot := (_cast_slot + i) % PlayerInput.SPELL_ACTIONS.size()
+			var sp := player.caster.spell_in(slot)
+			if sp != null and player.caster.can_cast(sp):
+				_hand.spell = slot
+				_cast_slot = slot + 1
+				_cast_timer = 0.0
+				break
+
+
+func _mark_track(player: PlayerController) -> void:
+	if _seed == "" or frames % 60 != 0:
+		return
+	var sum := hash([player.global_position.snapped(Vector3.ONE * 0.001), snappedf(player.hp, 0.01)])
+	for e in get_nodes_in_group("enemies"):
+		sum = hash([sum, e.global_position.snapped(Vector3.ONE * 0.001), snappedf(e.hp, 0.01)])
+	_track_sum = hash([_track_sum, sum])
+	if OS.get_environment("TRACK") == "1":
+		print("TRACK %d %d %d %s hp %.2f" % [frames / 60, _track_sum, sum, player.global_position, player.hp])
 
 
 func next_phase(p: String) -> void:
@@ -218,6 +318,7 @@ func _report() -> void:
 		"person": _person, "up": _up, "overload": _overload, "kit": _flag_value("--kit"), "line": _flag_value("--line"), "at": region_at if region_key != "" else "spire",
 		"region": region_key, "mode": arena.mode, "falls": _falls, "disks_used": _disks_used, "fights": _fights, "bosses": _bosses.values(),
 		"clear": _run_clear and _walled == "", "sunk": _sunk, "walled": _walled, "game_s": snappedf(_clock, 0.1), "real_hp": roundi(arena.player.stats.hp),
+		"hands": _hands, "seed": _seed, "track": _track_sum, "hand": _hand.tally if _hand != null else {}, "leads": _hand.leads if _hand != null else [], "passed_by": passed_by,
 		"reactions": Reactions.tally, "area_tech": _area_tech, "normal_end_tech": _normal_end.get("tech", {}), "tech_end": _tech_now(),
 	}
 	print("BALANCE " + JSON.stringify(out))
@@ -295,6 +396,8 @@ func _main_boss() -> Enemy:
 
 ## As fault_ceiling.gd's: the share of this blow the skilled player takes, rolled.
 func _rolled(r: Dictionary) -> float:
+	if _hand != null:
+		return 1.0   # it was really there to be hit
 	var share := 1.0
 	if r.get("dot", false):
 		share = DODGE_TAKEN
@@ -328,6 +431,8 @@ func _person_blow(_w, r: Dictionary) -> void:
 	var full := p.hp + dmg if p.hp > 0.0 else _hp
 	p.hp = maxf(0.0, minf(full, p.max_hp) - dmg * share)
 	_ward = p.barrier
+	if _hand != null and r.get("guarded", false):
+		_hand.tally.guarded += 1
 	_note_fight()
 	if not _fight_rec.is_empty():
 		_fight_rec.took += dmg * share / p.max_hp
@@ -567,7 +672,7 @@ func _on_hit_taken(_w, r: Dictionary, landed: bool = true) -> void:
 	if r.get("heal", false):
 		return
 	var area := _area()
-	if area == "":
+	if area == "" or (_hand != null and not landed):
 		return
 	var real_hp: float = arena.player.stats.hp
 	var dmg := float(r.get("damage", 0))
@@ -593,6 +698,18 @@ func _on_hit_taken(_w, r: Dictionary, landed: bool = true) -> void:
 	if plain:
 		h.plain += dmg / real_hp
 	h.skilled = h.get("skilled", 0.0) + dmg / real_hp * skill
+	if _hand != null:
+		var w := "%s | %s" % [r.get("by", "-"), _hand.why(arena.player, r)]
+		var whys: Dictionary = h.get("why", {})
+		var seen: Array = whys.get(w, [0.0, 0])
+		whys[w] = [snappedf(seen[0] + dmg / real_hp, 0.001), seen[1] + 1]
+		if OS.get_environment("HANDLOG") == "1":
+			var p: PlayerController = arena.player
+			print("HIT %.1f %s %s %d%% at %s cd %.2f guard %s jolt %.2f slow %.2f stick %s | marks %s | beams %s" % [_clock, area, w, roundi(dmg / real_hp * 100.0),
+				p.global_position.snapped(Vector3.ONE * 0.1), p._swing_cd, p.guarding, p._jolt_t, p.move_mult(), _hand.stick.snapped(Vector3.ONE * 0.1),
+				_hand._marks.values().filter(func(m): return HumanHand.inside(m.g, p.global_position, 1.0)).map(func(m): return [m.g.shape, m.how, snappedf(m.lands, 0.01), snappedf(m.room, 0.01), snappedf(_hand._clock - m.covered, 0.01), m["in"], m.has("gone")]),
+				get_nodes_in_group("water_tornado").map(func(t): return snappedf(t.global_position.distance_to(p.global_position), 0.1))])
+		h.why = whys
 	if r.get("hazard", false):
 		h.trap = h.get("trap", 0.0) + dmg / real_hp
 	# Step 385: which kind the skilled player's damage comes from, and the biggest single blow.
@@ -643,6 +760,8 @@ func _worst_status() -> String:
 ## blows and shots are parried (nothing), guarded (a passive block already cut it, so the guard
 ## adds nothing then) or eaten; anything else (spells, poison ticks) lands as it is.
 func _skilled_share(r: Dictionary, plain: bool) -> float:
+	if _hand != null:
+		return 1.0   # it already dodged, guarded and parried what it could
 	if r.get("hazard", false):
 		return TRAP_TAKEN
 	if not plain:

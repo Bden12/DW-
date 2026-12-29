@@ -44,7 +44,7 @@ var lambs: Array[Lamb] = []
 var awake := false
 var done := false
 var bolts := 0
-var rng := RandomNumberGenerator.new()
+var rng := Sim.dice()
 var bot_wp := {}           # the bot's waypoint, kept behind the lamb it is driving (WetherBarrow.route)
 var walls: Array = []      # [a, b] the hurdles, once they stand
 var _hurdles: Node3D
