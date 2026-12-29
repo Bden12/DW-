@@ -121,8 +121,8 @@ At most four sessions at once (Vulkan renders use a lot of memory). Each works i
 | 3 | O2 | The other three Ordeals | 572 | `ordeal.gd`, the other three field files | O1 and the owner's play, C3, F3, V2 | open |
 | 4 | Z | One more enemy, balance, speed | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | open |
 | 4 | E1 | Shards, patch notes and a build | 573 | the tree prices in `tuning.gd` | Z | open |
-| 5 | A1 | Apex: design and boss concepts | next free | new `docs/PLAN-apex.md` | O2 | open |
-| 5 | A2-A4 | The boss, the Apex Ordeal, the Apex forms | next free | set by A1 | the owner's picks in A1 | open |
+| 5 | A1 | Apex: design and boss concepts | next free | new `docs/PLAN-apex.md` | the owner's go-ahead, O2 | shelved |
+| 5 | A2-A4 | The boss, the Apex Ordeal, the Apex forms | next free | set by A1 | the owner's picks in A1 | shelved |
 
 `tuning.gd` is shared: add your own block with a heading, edit nobody else's lines, merge `main` before shipping.
 
@@ -312,7 +312,9 @@ Owner's note: "I really scaled down the gold that was generated because it was i
 Check: unit tests plus the run python3 tools/sh/scope.py names. Finish with verify-and-ship; hand off if you stop.
 ```
 
-## Batch 5: Apex (after this revision ships)
+## Batch 5: Apex (shelved for later)
+**Shelved by the owner on 28 Dec 2026; kept in the roadmap.** Revision 1 is finished without it. Don't start A1 until the owner says so.
+
 What it should be, before A1 fills it in. Defaults unless marked as the owner's.
 - **Who it is for:** a player who has won all four Ordeals in their Hard versions and meets the form's own gate. GDD 02's Apex gates (Lv 35, tech 900-1,100,
   "Ashen Spire") are old drafts: players now enter Skyreach at about level 51, and that dungeon doesn't exist.

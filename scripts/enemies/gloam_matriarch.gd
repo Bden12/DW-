@@ -27,6 +27,12 @@ extends Enemy
 ##   HUNT     (Bloom on) she dives under the mud, out of reach, and a wake stalks you; it stops, a red circle, she erupts.
 ##   FRENZY   leaps in a row: 1 / 2 / 3 by phase, every croak with its full tell; only the last sinks her.
 ##   FEAST    frogs left alive are eaten: each one she swallows heals her. Kill them first.
+## Step 577 (owner: "too much waiting; make her gloom matter"):
+##   GLOOM    her pools (GloomPool, one node) creep, reach for each other and join. Fire runs through all that are joined: standing or
+##            sunk in it she takes a real blow and break gauge (`_on_blaze`), more for a bigger web. EmberBlooms give every build fire.
+##            Lily teaches it with two pools; the Bloom spreads it (spores and the hunt's wake seed it; the Bog Flood drowns it, so burn
+##            it first); in the Rot Tide the tide feeds it, and fire that runs back along a strand burns that side of the tide off.
+##   HEAVE    she throws something small as she gets up: the venom glob (it was a move of its own, with its own wait), a small wave next.
 ## RoyalPressure's hold (no phase ends before RP_PHASE_MOVES moves) and its rule against chained topples apply; no guards.
 ## The leap is her own stage (as the Leviathan's lunge), an arc from her spot to the telegraphed
 ## shadow: never a teleport, she is in the air the whole way.
@@ -38,6 +44,10 @@ signal sac_burst
 signal crushed_now
 ## A telegraphed blow landed and missed the player it was aimed at (the balance run, GDD 09).
 signal aimed_miss(player: Node, hit: Dictionary)
+## Step 577: her gloom's first pool is down and its fire is in reach: say it once (the HUD line).
+signal gloom_shown
+## A blaze caught her in it.
+signal burned_now(pools: int)
 
 enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR, ROOTS, FLOOD, CALL,
 	HAUL, CRUSHED, DIVE, HUNT, BREACH, ERUPT, BITE, FEAST }
@@ -51,18 +61,22 @@ const START := Vector3(0, 0, -6)   # where she waits, from the arena's centre (n
 const PHASE_HP := [1.0, 0.65, 0.3]
 const PHASE_NAMES := ["", "Lily", "Bloom", "Rot Tide"]
 const MAX_PHASE := 3
-const ATTACK_GAP := [1.5, 1.5, 1.25, 1.0]   # step 391: were 1.8 / 1.8 / 1.5 / 1.3
+const ATTACK_GAP := [1.0, 1.0, 0.85, 0.7]   # step 577: were 1.5 / 1.5 / 1.25 / 1.0
 const CROAK_TELL := 1.2
 const LEAP_TIME := 0.8
 const LEAP_HEIGHT := 6.0
 const LEAP_MAX := 18.0
 const FLOP_RADIUS := 4.4
-const RISE_TIME := 0.8
+const RISE_TIME := 0.65        # step 577: was 0.8
 const FLOP_ANIM := 0.6          # the flop's impact, then the held sink (gm_sunk)
 const POOL_RADIUS := 3.2
 const POOL_RADIUS_BROKEN := 2.0
-const POOL_LIFE := 10.0
-const POOL_MAX := 3
+## Embers (step 577): where the two ember blooms stand, from the middle: on the Rot Tide's dry floor, clear of pillars, valves and lily pads.
+const EMBERS := [Vector3(8.6, 0, -4.0), Vector3(-8.6, 0, 4.0)]
+const WAKE_SMEAR := 1.3         # the hunt's wake leaves a smear of gloom this often
+const SMEAR_RADIUS := 1.1
+const SEED_RADIUS := 1.2        # what a spore burst seeds
+const VALVE_CLEAR := 1.8        # gloom keeps this far off a tide valve
 const TONGUE_TELL := 1.0
 const TONGUE_MIN := 5.0         # closer than this she leaps instead
 const TONGUE_LENGTH := 16.0
@@ -90,11 +104,10 @@ const SPORE_CD := 11.0
 const SPORE_WARN := 1.6
 const SPORE_RADIUS := 2.6
 ## Each blow's damage on STR (tools/boss_hits.gd style; row 139 balances them).
-const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3, "blob": 1.2, "wave": 1.3, "bite": 2.3, "erupt": 2.6, "pillar": 2.0}
+const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3, "blob": 1.2, "wave": 1.3, "bite": 2.3, "erupt": 2.6, "pillar": 2.0, "blaze": 1.2}
 const CALL_TELL := 1.4          # the held croak before the Brood call
 const CALL_FIRST := 7.0
-const BLOB_FIRST := 4.0
-const BLOB_TELL := 0.6          # the lob's wind-up (held), then the glob flies BLOB_FLIGHT s
+const BLOB_TELL := 0.6          # as she heaves up (the red circle is there already), then the glob flies BLOB_FLIGHT s
 const BLOB_RADIUS := 2.0
 const BLOB_POOL_RADIUS := 2.0
 const CALL_RING := 8.0          # the frogs come out this far round her, at the water's edge side
@@ -112,6 +125,7 @@ const WAVE_WIDTH := 1.3
 const WAVE_HEIGHT := 0.6
 const WAVE_GAP := 0.9
 const WAVE_REACH := [11.0, 11.0, 13.0, 15.0]
+const HEAVE_REACH := 8.0        # the small wave she shrugs off as she heaves up (step 577)
 const WAVES := [1, 1, 1, 2]
 ## The haul: her tongue round a pillar, she strains HAUL_TIME s (the red lane from it to her), the last FALL_TIME s of it falling.
 const HAUL_TIME := 1.7
@@ -248,7 +262,6 @@ var _brood_counted := 0    # brood steps crossed (clutches owed or dropped)
 var _brood_due := 0        # clutches owed, dropped at the next rise
 var _roots_fired := false
 var _call_t := CALL_FIRST
-var _blob_t := BLOB_FIRST
 var frog_calls := 0       # tests
 var blobs := 0
 var frogs: Array = []
@@ -285,6 +298,15 @@ var _dying := false
 var _death_t := 0.0
 var _death_fx := 0.0
 var _death_step := 0
+## Step 577.
+var gloom: GloomPool
+var embers: Array = []
+var gloom_burns := 0      # counters (tests, the bot): blazes that caught her, small waves as she rose, tide sides burned off
+var gloom_dealt := 0.0
+var rise_throws := 0
+var tide_burns := 0
+var _tide_out := {}       # side -> seconds until its burned-off tide is back
+var _smear_t := 0.0
 
 
 func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
@@ -489,7 +511,7 @@ func _burst_sac() -> void:
 	if is_inside_tree():
 		var top := global_position + Vector3(0, 2.6, 0) - forward() * 1.2
 		for i in 4:
-			ImpactFx.burst(get_parent(), top, Vector3(sin(i * 1.6), 0.6, cos(i * 1.6)), Color(0.55, 0.9, 0.25), 10)
+			_chips(top, Vector3(sin(i * 1.6), 0.6, cos(i * 1.6)), Color(0.55, 0.9, 0.25), 7, 0.035 * i)
 		Sfx.play("toxic_bubble", top, 4.0, 0.5)
 		get_tree().call_group("camera_rig", "add_trauma", 0.35)
 		popup_text("The venom sac bursts!", Color(0.55, 0.9, 1.0))
@@ -512,6 +534,7 @@ func _physics_process(delta: float) -> void:
 			phase_changed.emit(phase)   # the room says it: the arena is already changed
 		else:
 			_set_mere(1)
+		_make_gloom()
 		if is_inside_tree() and get_groups().any(func(g): return String(g).begins_with("room_")):
 			_roar()   # her entrance, in the real arena only
 	if is_dead():
@@ -522,6 +545,7 @@ func _physics_process(delta: float) -> void:
 	_tick_passing()
 	_tick_waves(delta)
 	_tick_tongue(delta)
+	_tick_tide(delta)
 	pressure.tick(delta, stage in [Stage.TOPPLED, Stage.ROAR])
 	if hold:
 		return
@@ -535,7 +559,6 @@ func _physics_process(delta: float) -> void:
 	_tick_spores(delta)
 	_stage_t -= delta
 	_call_t -= delta
-	_blob_t -= delta
 	_feast_t -= delta
 	match stage:
 		Stage.IDLE:
@@ -546,8 +569,6 @@ func _physics_process(delta: float) -> void:
 					_begin_feast()
 				elif _call_t <= 0.0 and frogs_alive() <= Tuning.MATRIARCH_FROG_MAX - Tuning.MATRIARCH_BROOD[mode]:
 					_brood_call()
-				elif _blob_t <= 0.0:
-					_lob_blob()
 				else:
 					_next_move()
 		Stage.CROAK:
@@ -567,6 +588,7 @@ func _physics_process(delta: float) -> void:
 				_enter(Stage.RISE, RISE_TIME)
 				animate("gm_rise", RISE_TIME)
 				_drop_clutch()
+				_throw_rising()
 		Stage.RISE:
 			if _stage_t <= 0.0:
 				if _chain:
@@ -577,6 +599,7 @@ func _physics_process(delta: float) -> void:
 		Stage.TOPPLED, Stage.CRUSHED:
 			if _stage_t <= 0.0:
 				_drop_clutch()
+				_throw_rising()
 				_idle(1.0)
 		Stage.ROOTS:
 			if not _roots_fired and _stage_t <= ROOTS_TIME * (1.0 - EnemyMoves.CONTACT["gm_stomp"]):
@@ -590,7 +613,7 @@ func _physics_process(delta: float) -> void:
 		Stage.CALL:
 			if _stage_t <= 0.0:
 				_spawn_frogs()
-				_idle(1.0)
+				_idle(0.4)   # the frogs are yours to answer already
 		Stage.FLOOD:
 			_tick_flood(delta)
 		Stage.HAUL:
@@ -739,6 +762,7 @@ func _check_phase() -> void:
 		_set_mere(phase)
 	else:
 		_raise_tide()
+	_spread_gloom()
 	_spore_t = SPORE_FIRST
 	_roar()
 	phase_changed.emit(phase)
@@ -904,10 +928,10 @@ func _flat_gap(p: Node3D) -> float:
 # --- The mudwave (step 391) -------------------------------------------------------------------
 
 ## `spared`: whoever the blow that made it already hit (the first wave passes them by: one mistake, one hit).
-func _send_waves(c: Vector3, r0: float, count: int, spared: Array = []) -> void:
+func _send_waves(c: Vector3, r0: float, count: int, spared: Array = [], out_to: float = 0.0) -> void:
 	for i in count:
 		waves_sent += 1
-		var w := {"c": Vector3(c.x, 0.0, c.z), "t": -WAVE_SWELL - WAVE_GAP * i, "r": r0, "r0": r0, "reach": float(WAVE_REACH[phase]),
+		var w := {"c": Vector3(c.x, 0.0, c.z), "t": -WAVE_SWELL - WAVE_GAP * i, "r": r0, "r0": r0, "reach": out_to if out_to > 0.0 else float(WAVE_REACH[phase]),
 			"hit": {}, "node": null}
 		if i == 0:
 			for p in spared:
@@ -956,14 +980,103 @@ func _free_waves() -> void:
 	_waves.clear()
 
 
-func _gm_pool(at: Vector3, radius: float) -> void:
-	_venom = _venom.filter(func(old): return is_instance_valid(old))
-	while _venom.size() >= POOL_MAX:
-		var old: FloorHazard = _venom.pop_front()
-		old.queue_free()
-	var h := FloorHazard.toxic_pool(at, radius, POOL_LIFE, mode)
-	get_parent().add_child(h)
-	_venom.append(h)
+# --- The gloom (step 577) -----------------------------------------------------------------------
+
+## One node for all her pools, and the ember blooms that light them: made as she comes, freed by clear_arena.
+func _make_gloom() -> void:
+	if get_parent() == null or is_instance_valid(gloom):
+		return
+	gloom = GloomPool.lay(center, ARENA_HALF, mode)
+	gloom.on_blaze = _on_blaze
+	gloom.on_tide_lit = _on_tide_lit
+	_spread_gloom()
+	_add_piece(gloom, 0.25)
+	for i in EMBERS.size():
+		var e := EmberBloom.plant(center + EMBERS[i], gloom)
+		embers.append(e)
+		_add_piece(e, 0.35 + 0.1 * i)
+
+
+## How far it spreads, by phase.
+func _spread_gloom() -> void:
+	if is_instance_valid(gloom):
+		gloom.cap = int(Tuning.MATRIARCH_GLOOM_CAP[phase])
+		gloom.reach = float(Tuning.MATRIARCH_GLOOM_REACH[phase])
+		gloom.creep = Tuning.MATRIARCH_GLOOM_CREEP
+
+
+## Gloom falls at `at`. `push_out`: at the cap the oldest pool dries up for it (a flop's); otherwise nothing is left (a glob's, a drop's).
+func _gm_pool(at: Vector3, radius: float, life: float = Tuning.MATRIARCH_GLOOM_LIFE, push_out: bool = true) -> int:
+	if not is_instance_valid(gloom):
+		return 0
+	var first := gloom.fed == 0
+	var id := gloom.feed(at, radius, life, push_out)
+	if first and id > 0:
+		gloom_shown.emit()
+	return id
+
+
+## A pool goes up. Everyone in it burns, once a blaze however many of its pools they stand in: a player no more than a flashfire takes, her
+## brood half its HP, and her a share for every pool that was joined to it (`receive` adds the opening's own multiplier and the gauge).
+func _on_blaze(at: Vector3, radius: float, blaze: Dictionary) -> void:
+	if is_dead() or not is_inside_tree():
+		return
+	for p in _players_where(func(q): return AttackTelegraph.point_in_circle(q.global_position, at, radius, q.telegraph_margin())):
+		if blaze.hit.has(p.get_instance_id()) or p.global_position.y > at.y + 1.6:
+			continue
+		blaze.hit[p.get_instance_id()] = true
+		p.receive(GroupTactics.blast_hit(p, DamageCalc.roll(rng, DamageCalc.unblockable(stats.strength * dmg_mult * BLOWS.blaze, p.stats.spirit,
+			p.stats.get_res(Enums.Element.FIRE)), false), "Flashfire"))
+	for e in _live_frogs() + brood:
+		if is_instance_valid(e) and not e.is_dead() and not blaze.hit.has(e.get_instance_id()) \
+				and AttackTelegraph.point_in_circle(e.global_position, at, radius, e.telegraph_margin()):
+			blaze.hit[e.get_instance_id()] = true
+			e.receive({"damage": maxi(roundi(e.max_hp * Tuning.MATRIARCH_BLAZE_BROOD), 1), "crit": false, "by": "Flashfire"})
+	if out_of_reach() or blaze.hit.has(get_instance_id()) or not AttackTelegraph.point_in_circle(global_position, at, radius, _clear_radius() * 0.6):
+		return
+	blaze.hit[get_instance_id()] = true
+	gloom_burns += 1
+	var share := minf(Tuning.MATRIARCH_BLAZE_SHARE * int(blaze.pools), Tuning.MATRIARCH_BLAZE_MOST)
+	var hp0 := hp
+	receive({"damage": maxi(roundi(max_hp * share), 1), "crit": false, "by": "Flashfire"})
+	gloom_dealt += maxf(hp0 - hp, 0.0)
+	burned_now.emit(int(blaze.pools))
+	popup_text("SCORCHED!" if int(blaze.pools) < 3 else "THE GLOOM BURNS HER!", Color(1.0, 0.72, 0.3))
+
+
+## Fire ran back along a strand to the tide: that side burns off for a while.
+func _on_tide_lit(side: int) -> void:
+	if side >= tide.size() or not is_instance_valid(tide[side]) or not tide[side].active:
+		return
+	tide_burns += 1
+	_tide_out[side] = Tuning.MATRIARCH_TIDE_BURN
+	tide[side].set_active(false)
+	gloom.tide_up[side] = false
+	if is_inside_tree():
+		popup_text("The %s tide burns off!" % TIDE_SIDES[side], Color(0.6, 0.85, 1.0))
+		Sfx.play("steam_hiss", tide[side].global_position + Vector3(0, 0.4, 0), 2.0)
+
+
+## Burned-off sides of the tide come back, unless their valve was turned meanwhile.
+func _tick_tide(delta: float) -> void:
+	for side in _tide_out.keys():
+		_tide_out[side] -= delta
+		if _tide_out[side] > 0.0:
+			continue
+		_tide_out.erase(side)
+		if side < tide.size() and is_instance_valid(tide[side]) and not arena_valves[side].is_turned:
+			tide[side].set_active(true)
+			if is_instance_valid(gloom):
+				gloom.raise_tide(side)
+
+
+## As she heaves up she throws something small, so getting up is not a rest: a glob, then a low wave, by turns.
+func _throw_rising() -> void:
+	rise_throws += 1
+	if rise_throws % 2 == 1:
+		_lob_blob()
+	else:
+		_send_waves(global_position, _clear_radius() + 0.8, 1, [], HEAVE_REACH)
 
 
 # --- The tongue -----------------------------------------------------------------------------
@@ -1072,9 +1185,7 @@ func _rain() -> void:
 			WaterSplash.splash(get_parent(), c, r, WaterSplash.VENOM)
 			_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m), _physical(BLOWS.rain),
 				aim if first else null)
-			var h := FloorHazard.toxic_pool(c, RAIN_POOL, POOL_LIFE * 0.6, mode)
-			get_parent().add_child(h)
-			_venom.append(h))
+			_gm_pool(c, RAIN_POOL, Tuning.MATRIARCH_GLOOM_LIFE_SMALL, first))
 
 
 ## The glob itself, out of the sac (or the mouth once it has burst).
@@ -1102,7 +1213,8 @@ func _tick_spores(delta: float) -> void:
 				return
 			var h := FloorHazard.spore_cloud(c, r, mode)
 			get_parent().add_child(h)
-			_venom.append(h))
+			_venom.append(h)
+			_gm_pool(c, SEED_RADIUS, Tuning.MATRIARCH_GLOOM_LIFE_SMALL, false))
 	_spore_set = 1 - _spore_set
 
 
@@ -1121,7 +1233,7 @@ func _set_mere(p: int) -> void:
 			[Vector3(-edge, 0, 0), Vector2(depth, span - depth * 2.0)],
 			[Vector3(edge, 0, 0), Vector2(depth, span - depth * 2.0)]]:
 		var h := FloorHazard.make(FloorHazard.Kind.MIRE, center + spec[0], spec[1], 0.0, mode)
-		get_parent().add_child.call_deferred(h)
+		_add_piece(h, 0.05 * _mere.size())
 		_mere.append(h)
 	if p > 1 and is_inside_tree():
 		popup_text("The mere rises!", Color(0.6, 0.85, 1.0))
@@ -1161,7 +1273,7 @@ func _raise_tide() -> void:
 		var r := tide_rect(side)
 		var h := FloorHazard.make(FloorHazard.Kind.TOXIC, center + r[0], r[1], 0.0, mode)
 		h.tag = tide_tag(side)
-		_add_piece(h)
+		_add_piece(h, 0.05 * side)
 		tide.append(h)
 		var v := Valve.new()
 		v.valve_name = "%s tide valve" % TIDE_SIDES[side]
@@ -1169,17 +1281,29 @@ func _raise_tide() -> void:
 		var tags: Array[StringName] = [tide_tag(side)]
 		v.hazard_tags = tags
 		v.position = valve_point(center, side)
-		_add_piece(v)
+		_add_piece(v, 0.05 * side + 0.02)
 		v.turned.connect(_on_valve_turned.bind(side))
 		arena_valves.append(v)
+	if is_instance_valid(gloom):   # it feeds the gloom from here on, and the valves keep clear ground
+		gloom.keep_off = range(4).map(func(i): return [Vector2(valve_point(Vector3.ZERO, i).x, valve_point(Vector3.ZERO, i).z), VALVE_CLEAR])
+		gloom.tide_edge = ARENA_HALF - TIDE_DEPTH
+		for side in 4:
+			gloom.raise_tide(side)
 	if is_inside_tree():
 		popup_text("The rot tide rises!", Color(0.6, 0.85, 1.0))
 
 
 ## Adds an arena piece: deferred inside a physics step (the tree is flushing queries), at once
 ## otherwise (tests, tools).
-func _add_piece(n: Node) -> void:
-	if Engine.is_in_physics_frame():
+## `wait` (s, in the fight only): a phase's pieces come one after another, not all in one frame (step 577).
+func _add_piece(n: Node, wait: float = 0.0) -> void:
+	if Engine.is_in_physics_frame() and wait > 0.0:
+		var ref: WeakRef = weakref(n)   # the fight may be over by then
+		get_tree().create_timer(wait, false).timeout.connect(func():
+			var piece: Node = ref.get_ref()
+			if piece != null and not piece.is_queued_for_deletion() and is_inside_tree():
+				get_parent().add_child(piece))
+	elif Engine.is_in_physics_frame():
 		get_parent().add_child.call_deferred(n)
 	else:
 		get_parent().add_child(n)
@@ -1187,6 +1311,9 @@ func _add_piece(n: Node) -> void:
 
 func _on_valve_turned(_v: Valve, side: int) -> void:
 	tide_drained += 1
+	_tide_out.erase(side)
+	if is_instance_valid(gloom):
+		gloom.drain_side(side, 3.0)
 	if is_inside_tree() and not is_dead():
 		popup_text("The %s tide drains!" % TIDE_SIDES[side], Color(0.6, 0.85, 1.0))
 
@@ -1280,6 +1407,9 @@ func _tick_flood(delta: float) -> void:
 			_flood_shift = false
 			if is_instance_valid(_flood_hazard):
 				_flood_hazard.set_active(true)
+			if is_instance_valid(gloom):   # the flood drowns the gloom: what you did not burn is lost to you
+				gloom.drown()
+				gloom.frozen = true
 			animate("gm_ready", -1.0)
 			if is_inside_tree():
 				popup_text("Hop to the lily pads!", Color(0.6, 0.85, 1.0))
@@ -1304,6 +1434,8 @@ func _tick_flood(delta: float) -> void:
 ## The flood drains and she is stranded in the mud: the opening her own move made.
 func _end_flood() -> void:
 	flood_live = false
+	if is_instance_valid(gloom):
+		gloom.frozen = false
 	if is_instance_valid(_flood_hazard):
 		_flood_hazard.set_active(false)
 	for pad in flood_pads:
@@ -1343,6 +1475,8 @@ func _free_flood() -> void:
 	flood_pads.clear()
 	_flood_hazard = null
 	flood_live = false
+	if is_instance_valid(gloom):
+		gloom.frozen = false
 
 
 ## She rears and slams both forefeet (gm_stomp): the line starts on the contact frame.
@@ -1499,14 +1633,11 @@ func _spawn_frogs() -> void:
 		summoned.emit(e))
 
 
-## She lobs a glob at where you stand: a held wind-up, then the red circle shows for the flight time
-## and bursts into a poison puddle.
+## A glob at where you stand: the red circle shows for the wind-up and the flight, and it leaves a pool of gloom. Thrown as she heaves up
+## (`_throw_rising`): it holds nothing else up.
 func _lob_blob() -> void:
-	_blob_t = Tuning.MATRIARCH_BLOB_CD
 	blobs += 1
-	_enter(Stage.RAIN, BLOB_TELL + 0.4)
-	animate("gm_rain", BLOB_TELL + 0.4)
-	if not is_inside_tree():
+	if not is_inside_tree() or not is_instance_valid(target):
 		return
 	Sfx.play("toxic_bubble", global_position + Vector3(0, 2.6, 0), 3.0, 0.7)
 	var at := _clamp_in_arena(target.global_position, 1.5)
@@ -1519,9 +1650,7 @@ func _lob_blob() -> void:
 		Sfx.play("toxic_bubble", c, 0.0, 0.9)
 		WaterSplash.splash(get_parent(), c, r, WaterSplash.VENOM)
 		_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m), _physical(BLOWS.blob), aim)
-		var h := FloorHazard.toxic_pool(c, BLOB_POOL_RADIUS, Tuning.MATRIARCH_BLOB_POOL, mode)
-		get_parent().add_child(h)
-		_venom.append(h))
+		_gm_pool(c, BLOB_POOL_RADIUS, Tuning.MATRIARCH_GLOOM_LIFE_SMALL, false))
 
 
 # --- Shared helpers -------------------------------------------------------------------------
@@ -1607,13 +1736,22 @@ func _crush() -> void:
 		d.y = 0.0
 		_hit_players(func(p, m): return AttackTelegraph.point_in_line(p, from, d, d.length(), HAUL_WIDTH, m), _physical(BLOWS.pillar))
 		for i in 5:
-			ImpactFx.burst(get_parent(), from + d * (0.3 + 0.17 * i) + Vector3(0, 0.6, 0), Vector3(sin(i * 2.4), 0.5, cos(i * 2.4)),
-				Color(0.55, 0.47, 0.34), 10)
+			_chips(from + d * (0.3 + 0.17 * i) + Vector3(0, 0.6, 0), Vector3(sin(i * 2.4), 0.5, cos(i * 2.4)), Color(0.55, 0.47, 0.34), 7, 0.035 * i)
 	WaterSplash.splash(get_parent(), global_position, 4.0, WaterSplash.MUD)
 	Sfx.play("slab_crack", global_position + Vector3(0, 1.5, 0), 6.0, 0.5)
 	Sfx.play("toad_flop", global_position, 4.0, 0.5)
 	get_tree().call_group("camera_rig", "add_trauma", 0.8)
 	popup_text("CRUSHED!", Color(0.55, 0.75, 1.0))
+
+
+## A burst of chips `wait` s from now: a big blow's bursts come one after another, not all built in the frame it lands (step 577).
+func _chips(at: Vector3, dir: Vector3, color: Color, count: int, wait: float) -> void:
+	if wait <= 0.0:
+		ImpactFx.burst(get_parent(), at, dir, color, count)
+		return
+	get_tree().create_timer(wait, false).timeout.connect(func():
+		if is_inside_tree():
+			ImpactFx.burst(get_parent(), at, dir, color, count))
 
 
 func mouth_point() -> Vector3:
@@ -1731,6 +1869,7 @@ func _go_under() -> void:
 	get_parent().add_child(_wake)
 	_wake.global_position = global_position
 	_wake_t = 0.0
+	_smear_t = WAKE_SMEAR * 0.5
 
 
 func _stalk(delta: float) -> void:
@@ -1739,6 +1878,10 @@ func _stalk(delta: float) -> void:
 	var step := float(HUNT_SPEED[phase]) * delta
 	if to.length() > 0.05:
 		global_position = _clamp_in_arena(global_position + to.normalized() * minf(step, to.length()), WALL_MARGIN)
+	_smear_t -= delta
+	if _smear_t <= 0.0 and to.length() > 3.0:   # never right under you
+		_smear_t = WAKE_SMEAR
+		_gm_pool(global_position, SMEAR_RADIUS, Tuning.MATRIARCH_GLOOM_LIFE_SMALL, false)
 	_tick_wake(delta)
 	if _stage_t <= 0.0 or (HUNT_MAX - _stage_t >= HUNT_MIN and to.length() < 1.2):
 		land_point = _clear_spot(global_position)
@@ -1940,7 +2083,16 @@ func clear_arena() -> void:
 	_free_brood()
 	_free_frogs()
 	_call_t = CALL_FIRST
-	_blob_t = BLOB_FIRST
+	if is_instance_valid(gloom):
+		gloom.clear()
+		gloom.queue_free()
+	gloom = null
+	for e in embers:
+		if is_instance_valid(e):
+			e.set_live(false)
+			e.queue_free()
+	embers.clear()
+	_tide_out.clear()
 
 
 func _exit_tree() -> void:

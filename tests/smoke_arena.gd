@@ -900,6 +900,7 @@ func _field_phase(player: PlayerController) -> void:
 		print("  heart moves thrown %s, hurt the player %s; [time, phase, attack calls, no target, opens, hp] %s" % [heart_thrown, heart_hits, heart_info])
 		print("field emergences: %s, trip zone cleared %s" % [emergence_seen.keys(), trip_sprung])
 		print("field events: %s, seen %s" % [f.events.map(func(e): return [e.kind, e.fired, e.get("gifted", null)]), field_events_seen])
+		print("field jumps: %d links landed, %d falls" % [_jump_landed.size(), _jump_bot.fell])
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
 			f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(),
 			f.pack_enemies.size(), field_chests, blooms_harvested, bloom_shards, field_map_share])
@@ -2548,7 +2549,8 @@ func _report() -> void:
 		"map started mostly dark": map_at_start < 0.15,
 		"field: scout talked": scout_spoke,
 		"field: all 6 packs beaten (29 enemies + the warband's Warcaller and its underling, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 31,
-		"field: all 4 chests opened": field_chests == 4,
+		"field: all 5 chests opened": field_chests == 5,
+		"field: the Broken Aqueduct crossed": _jump_landed.size() >= 9,
 		"field: 5 aether blooms harvested": blooms_harvested == 5 and bloom_shards >= 80,
 		"field: pass ambush dropped in": pass_ambush,
 		"field: waystone attuned": waystone_attuned,
@@ -2844,7 +2846,7 @@ const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised D
 	"bag, shop and keeper menus built", "field: 6 waves (the pass, the rockslide's two, the burrow ambush's two, the trip zone)",
 	"field: all six events met (meteor, Elite pack, rockslide, burrow ambush, colour pack, satchel)",
 	"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared", "field: scout talked",
-	"field: all 6 packs beaten (29 enemies + the warband's Warcaller and its underling, and any rolled commanders)", "field: all 4 chests opened",
+	"field: all 6 packs beaten (29 enemies + the warband's Warcaller and its underling, and any rolled commanders)", "field: all 5 chests opened", "field: the Broken Aqueduct crossed",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
 	"siege: the Rotbloom woke, every wave came down its lanes and the Wardheart held (the gate opened)",
 	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage",
@@ -3544,7 +3546,9 @@ var hollow_warden := {"stuck": 0, "open_hits": 0, "bark_hits": 0, "dead": false,
 var hollow_matriarch := {"seen": false, "leaps": 0, "sinks": 0, "open_hits": 0, "lashes": 0, "lodges": 0,
 	"topples": 0, "phase": 0, "rains": 0, "spores": 0, "sac": false, "t": 0.0,
 	"double_leaps": 0, "root_lines": 0, "clutches_dropped": 0, "tide_drained": 0, "floods": 0, "flood_pad_s": 0.0,
-	"waves_sent": 0, "wave_hits": 0, "bites": 0, "crushes": 0, "hunts": 0, "eruptions": 0, "feasts": 0, "frogs_eaten": 0, "stages": {}}   # step 391
+	"waves_sent": 0, "wave_hits": 0, "bites": 0, "crushes": 0, "hunts": 0, "eruptions": 0, "feasts": 0, "frogs_eaten": 0, "stages": {},   # step 391
+	"gloom_burns": 0, "tide_burns": 0, "blazes": 0, "joined": 0, "embers": 0}   # step 577
+var _ember_t := 0.0
 
 
 ## The Hollow's route: rooms and path ambushes, both rot bulbs, three valves, two plate groups, the
@@ -3573,8 +3577,11 @@ func _hollow_phase(player: PlayerController) -> void:
 				hollow_arena = hollow_arena or d.layout.room_rect("M").has_point(d.layout.cell_of(player.global_position))
 				for k in ["leaps", "sinks", "open_hits", "lashes", "lodges", "topples", "rains", "double_leaps",
 						"root_lines", "clutches_dropped", "tide_drained", "floods",
-						"waves_sent", "wave_hits", "bites", "crushes", "hunts", "eruptions", "feasts", "frogs_eaten"]:
+						"waves_sent", "wave_hits", "bites", "crushes", "hunts", "eruptions", "feasts", "frogs_eaten", "gloom_burns", "tide_burns"]:
 					hollow_matriarch[k] = gm.get(k)
+				if is_instance_valid(gm.gloom):
+					hollow_matriarch.blazes = gm.gloom.blazes
+					hollow_matriarch.joined = gm.gloom.joined
 				hollow_matriarch.phase = gm.phase
 				hollow_matriarch.spores = gm.spore_waves
 				hollow_matriarch.sac = gm.sac_broken
@@ -3644,6 +3651,17 @@ func _hollow_phase(player: PlayerController) -> void:
 			_walk_to(player, tide_valve.global_position)
 		elif not tide_valve.turning:
 			tide_valve.interact(player)
+		return
+	# Step 577: burn her gloom: from behind an ember bloom, knock its coal into the nearest pool.
+	var fire := _matriarch_ember(player)
+	if not fire.is_empty():
+		_chasing = "ember bloom for the gloom at %s" % fire.pool
+		_chasing_at = fire.at
+		if _flat_dist(player.global_position, fire.at) > 0.7:
+			_walk_to(player, fire.at)
+		else:
+			fire.bloom.strike()
+			hollow_matriarch.embers += 1
 		return
 	var nearest := _nearest_enemy(player, 22.0)
 	if nearest:
@@ -3812,6 +3830,36 @@ func _matriarch_flood_pad(player: PlayerController) -> JumpPlatform:
 	return null
 
 
+## Where to stand to knock a coal into the Matriarch's gloom (step 577): {bloom, at, pool}, or empty. A web of two (any pool in the Lily) with a
+## ripe ember bloom in reach of it; 8 s a try, then it fights on for as long.
+func _matriarch_ember(player: PlayerController) -> Dictionary:
+	_ember_t = fmod(_ember_t + _last_delta, 16.0)
+	if _ember_t > 8.0:
+		return {}
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if not (e is GloamMatriarch) or e.is_dead() or not is_instance_valid(e.gloom) or e.is_open() or e.gloom.frozen or e.gloom.is_burning() \
+				or e.gloom.biggest_web() < (1 if e.phase == 1 else 2):
+			continue
+		var best := {}
+		var best_d := INF
+		for b in e.embers:
+			if not is_instance_valid(b) or not b.is_inside_tree() or not b.live:
+				continue
+			for q in e.gloom.live():
+				var pool: Vector3 = e.gloom.world(q.p)
+				var to: Vector3 = pool - b.global_position
+				to.y = 0.0
+				if to.length() < 1.0 or to.length() - float(q.r) > EmberBloom.THROW_MOST - 0.5:
+					continue
+				var at: Vector3 = b.global_position - to.normalized() * 1.6
+				var gap := _flat_dist(player.global_position, at)
+				if gap < best_d and not e.gloom.covers(Vector3(at.x, 0.0, at.z)):
+					best_d = gap
+					best = {"bloom": b, "at": at, "pool": pool}
+		return best
+	return {}
+
+
 ## The nearest unturned tide valve while the Matriarch's Rot Tide is up and none is turned yet.
 func _matriarch_valve(player: PlayerController) -> Valve:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
@@ -3873,6 +3921,8 @@ func _hollow_checks() -> Dictionary:
 		"gloamfen dungeon: the Bog Flood: she flooded the floor (%d) and the bot stood on a lily pad (%.1f s)" % [
 			hollow_matriarch.floods, hollow_matriarch.flood_pad_s]: hollow_matriarch.floods >= 1
 			and hollow_matriarch.flood_pad_s >= 1.0,
+		"gloamfen dungeon: the gloom: pools joined up (%d), the bot knocked embers into them (%d) and webs burned (%d; she stood in %d of them)" % [
+			hollow_matriarch.joined, hollow_matriarch.embers, hollow_matriarch.blazes, hollow_matriarch.gloom_burns]: hollow_matriarch.blazes >= 1,   # by ember or by spell; both ways, and joining, are unit-tested
 		"gloamfen dungeon: the Hollowstump among the urns woke (%d)" % tidepots_out: tidepots_out >= 1,
 		"gloamfen dungeon: spore traps sprang under the bot (%s; %d hits); pools and roots stand live in the scene" % [hollow_hazards_live.keys(), dungeon_hazard_hits]:
 			hollow_hazards_live.has("POISON") and live_kinds.has(FloorHazard.Kind.ROOTS) and live_kinds.has(FloorHazard.Kind.TOXIC),

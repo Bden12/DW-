@@ -231,8 +231,7 @@ in the Bloom ("the mere rises").
 - **Leap** (0.8 s): her own stage, an arc from her spot to the shadow (as the Leviathan's lunge: she is in the air the
   whole way, never teleported). Out of reach and out of the `enemies` group in the air. The landing keeps 4 m off
   the walls and clear of the pillars.
-- **Belly-flop:** unblockable in the shadow; anyone under her is pushed clear; a toxic pool (r 3.2, 10 s, three at
-  most) spreads.
+- **Belly-flop:** unblockable in the shadow; anyone under her is pushed clear; a pool of **gloom** (r 3.2) spreads (step 577 below).
 - **Sunk** to the hips for 3 s (`Tuning.MATRIARCH_SUNK`; 3.5 s in the Rot Tide): **the opening** (×1.5
   damage, break gauge ×2, the sac in reach from every side). "SUNK · STRIKE NOW" under her bar.
 - **Tongue lash** (second string, 5 m or more away): a red lane (16 m × 1.6, cut short by the first pillar or wall,
@@ -256,7 +255,7 @@ in the Bloom ("the mere rises").
 - Rotation (step 391): Lily `leap, tongue, leap, bite, leap, tongue`; Bloom `flood, hunt, rain, tongue, leap, bite, hunt, tongue,
   rain, leap`; Rot Tide `flood, leap, roots, hunt, tongue, rain, leap, bite, roots, hunt, tongue` (every phase after the first opens
   with the flood; rain becomes a leap once the sac is burst). Too close for the tongue, she bites; too far for the bite, the
-  tongue. Gaps 1.5 / 1.25 / 1.0 s by phase (0.4 of that after a rain); Hard and up scale them by
+  tongue. Gaps 1.0 / 0.85 / 0.7 s by phase (step 577: were 1.5 / 1.25 / 1.0; 0.4 of that after a rain or a brood call); Hard and up scale them by
   the Leviathan's gap scale (`SpireLeviathan.mode_gap`); the warnings never change.
 
 ### The rework (step 391; owner: "more difficult and interesting … triple AAA feel")
@@ -280,6 +279,31 @@ move asks for something different and pays when you answer it.
   opening roar, and a 5 s death (she thrashes, the sac gives, she crashes over, the mud takes her) with the camera held on the room
   (`death_scene_left`). XP, loot and portal still come at the killing blow. Look at it: `tools/sh/render.sh screenshot_matriarch out.png reel`.
 
+### The gloom (step 577; owner: "too much waiting; make her gloom matter")
+Her pools are one thing now: **gloom** (`GloomPool`, one node and one shader sheet, so a new pool builds nothing). Standing in it is the Hollow's
+toxic pool as before (half speed, a 0.5 s warning, poison).
+- **It creeps and joins up.** A pool widens 0.1 m a second and puts out a strand to the nearest pool in reach (0.5 m/s, 1 m wide, a jump clears it).
+  Left alone, a pool dries up after 30 s (a flop's) or 18 s (a glob's, a drop's, a spore's). A heavy blow (finisher, charged, blunt or crushing) beats a small one back.
+- **There is always a dry way across.** Pools, strands and the tide's edge never close a ring, and two pieces that are not joined keep 1.7 m between
+  them (unit-tested on random fights with a flood fill). At most 2 / 8 / 7 pools by phase; none under a tide valve.
+- **Fire runs through all of it that is joined.** A fire spell, a fire weapon, anything burning that stands in it, or an **ember bloom's** coal
+  lights a pool: a Flashfire's own red circle (0.8 s), then it goes up, and the fire runs on along the strands at 9 m/s.
+- **Lure her into it.** Caught in a blaze (sunk is best) she loses 1.25% of max HP for every pool in the web, 7.5% at most, once a blaze, with the
+  opening's multiplier and the break gauge on top: a web of four under a sunk Matriarch topples her. Her frogs and Leechlings lose half their HP. A player in
+  it is hit once (1.2×STR, cut by Fire resistance, capped as a Flashfire is).
+- **Ember blooms:** two fen flowers with a live coal, a blue ring at the foot, at (8.6, −4) and (−8.6, 4). Any blow, round, spell or blast knocks the coal
+  away from you into the gloom ahead (10.5 m) or 7 m on; another grows in 9 s. So every form and weapon can clear a web (unit-tested), and one who never does can wait it out.
+- **Each phase uses it its own way.** *Lily* teaches: two pools at most, one tip on screen. *Bloom* spreads it: spore bursts seed it and the hunt's wake
+  smears it, and the Bog Flood drowns it all, so burn it before the floor goes. *Rot Tide:* a strand that reaches the tide is fed by it and never dries, but
+  fire runs back along it and burns that side's tide off for 10 s. Turning a valve drains that side for good and dries the gloom near it.
+- **Less waiting.** The gaps are a third shorter, she gets up in 0.65 s (was 0.8), and as she gets up she throws something small: the venom glob, then a low wave (to 8 m), by turns.
+  **The glob is no longer a move of its own** (it had its own wind-up and wait). Every warning is as long as it was. Measured with
+  `tools/matriarch_lab.gd pace` (dead air: no threat and no opening): Normal 53 / 35 / 28% → 29 / 19 / 21% by phase, Hard 49 / 34 / 27% → 32 / 23 / 19%; the longest quiet 9.4 → 5.7 s.
+- **She is a harder fight than before, and that is accepted** (owner, 28 Dec 2026). Fight length is unchanged (`royal_run.gd`, Normal at 100 / 200 / 400 dps:
+  169 / 94 / 80 → 170 / 87 / 70 s). `matriarch_lab.gd hurt` plays a careful player: one who stands on the lip of the creeping gloom takes about twice as much
+  in the Bloom and the Rot Tide, most of it poison.
+- **No freezes:** `GloamWarmup` draws each of her effects once when the dungeon is new, and a big blow's pieces and bursts come over several frames (`docs/perf/README.md`).
+
 ### Break gauge and venom sac
 - **Break gauge:** 10% of max HP, ×1.25 each time; ×2 while sunk or lodged (none while crushed). Full: **Toppled** 5 s (×1.5, no attacks).
 - **Venom sac:** 12% of max HP (`MATRIARCH_SAC_SHARE`), damaged by hits from her back 120° at any time, or from
@@ -299,7 +323,7 @@ drops for `reward_mult` 0). Her death or a knock-out retry frees them.
 1. **Lily:** leap, flop, tongue. Learn the loop.
 2. **Bloom** (65%): a roar (pushes you back), the mere rises, **spore blooms** open on four lily islands at a time
    (red circle 1.6 s, then a spore cloud; the sets alternate every 11 s), and **poison rain** joins: the sac pumps
-   (held, 1.0 s), five red circles fall round you over 1.3 s, each leaving a small pool.
+   (held, 1.0 s), five red circles fall round you over 1.3 s, each leaving a small pool where the cap allows.
 3. **Rot Tide** (30%, step 157): a roar, and the **rot tide** rises on all four sides: a `TOXIC` band 8 m deep
    along each wall (`TIDE_DEPTH`; it swallows the outer lily islands, the middle with the pillars and the inner
    islands stays dry). Wading in, it bubbles up first (the warning), then poisons while you stand in it.
@@ -315,7 +339,7 @@ drops for `reward_mult` 0). Her death or a knock-out retry frees them.
 
 ### Numbers
 Base 3900 HP (+250/level) ×1.6 (`MATRIARCH_HP_MULT`, step 391), STR 36; flop 2.7×STR, eruption 2.6×, bite 2.3×, pillar 2.0×, lash 1.5×,
-rain and mudwave 1.3×, blob 1.2×. No new blow is above the flop. The kill opens a
+rain and mudwave 1.3×, blob and blaze 1.2×. No new blow is above the flop. The kill opens a
 return portal in the arena.
 
 ### Rewards, records, goals (step 157, as the Leviathan)
@@ -333,14 +357,14 @@ return portal in the arena.
 
 ### Brood call and poison blob (step 289, playtest 3 E2)
 
-Two more moves for the Matriarch, both from her idle (so never while she is sunk) and neither in the rotation:
+Two more moves for the Matriarch, neither in the rotation (the call only from her idle, so never while she is sunk):
 - **Brood call** every `MATRIARCH_CALL_CD` (18 s, first at 7 s): a held croak (`CALL_TELL` 1.4 s, the swell), then `BossAdds`
   brings `MATRIARCH_BROOD[mode]` (3 / 4 / 5 / 6) **Brood Frogs** out of the ground 8 m round her; never more than
   `MATRIARCH_FROG_MAX` (6) alive. A Brood Frog is a small skirmisher with one telegraphed hop-bite (low damage; each bite that
   lands applies Chill, the game's Slow, for 2 s), pays nothing, and dies with her. Their model is a shrunken Gloomtoad
   (TODO: a Blender froglet of its own).
-- **Poison blob** every `MATRIARCH_BLOB_CD` (6 s, first at 4 s): a short held lob, a red circle (2 m) for the 1.2 s flight, a
-  physical hit where it lands and a poison puddle that lasts 4 s (the toxic pool code).
+- **Poison blob:** a red circle (2 m) for the 0.6 s wind-up and the 1.2 s flight, a physical hit where it lands and a pool of gloom. Since step 577 she
+  throws it as she heaves up instead of stopping for it.
 
 ## Specimen Zero (step 247, plan row R3-16; step 258, R3-17 finishes it)
 The Crucible's boss in arena M (7 × 6 cells, 35 × 30 m, entered from the north off shrine 3): the lab's first success,
