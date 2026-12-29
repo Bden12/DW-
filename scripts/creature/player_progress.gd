@@ -18,6 +18,11 @@ var tree_nodes: Dictionary = {}
 ## and form id -> the minor trait picked at the Evolution Shrine (permanent).
 var ascendancy: Dictionary = {}
 var minor_traits: Dictionary = {}
+## Step 571 (Ordeals): Ordeal id -> 1 (won) or 2 (its Hard version too). An older save also keeps the points its boss feats gave
+## and, if it owned a keystone, the right to buy one (Ordeals.settle).
+var ordeals: Dictionary = {}
+var old_feat_points := 0
+var keystones_kept := false
 ## Step 167 (B14): the primary element tree (a form id like `el_fire`), or &"" before the first purchase.
 var element_primary: StringName = &""
 var shards_carried: int = 0

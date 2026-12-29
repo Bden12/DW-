@@ -353,7 +353,7 @@ static func _distorted(c: Dictionary) -> Dictionary:
 	b += B.table(["Dungeon", "Its Aether Core"], Distortion.DUNGEONS.keys().map(func(d): return [String(d).capitalize(), ElementTrees.NAMES[Distortion.DUNGEONS[d].element]]))
 	b += _why([
 		["Aether Cores", "Element trees can't be filled without them, and a finished one changes what your element does. Nothing else drops them."],
-		["Ascendancy feats", "Each feat is a point in your form's strongest tree, and points can't be bought."],
+		["Ascendancy feats", "Each feat, like each Ordeal, is a point in your form's strongest tree, and points can't be bought."],
 		["More Elites", "Elites drop better gear and pay more. With a build that can handle them this beats a plain run on the same mode."]])
 	b += B.example([("On %s a roll has %d modifiers and %d curses; at the mode's %d base points alone rewards are %s and the core chance is %s." % [Enums.MODE_NAMES[cur], Tuning.DISTORT_MODS[cur], Tuning.DISTORT_CURSES[cur], Tuning.DISTORT_MODE_VALUE[cur],
 		B.mult(1.0 + Tuning.DISTORT_REWARD_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur]), B.pct(minf(Tuning.DISTORT_CORE_BASE + Tuning.DISTORT_CORE_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur], Tuning.DISTORT_CORE_CAP))]) if Distortion.mode_ok(cur)

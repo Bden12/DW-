@@ -8,7 +8,7 @@ extends RefCounted
 ## rule or {}, "text": one line}. Links are written one way and read both ways.
 ## Rules (all numbers in Tuning "Passive trees"):
 ##  - you buy a node next to one you own (the free start counts); a keystone also needs `ring_spend` shards
-##    spent in this tree, and only one keystone at a time;
+##    spent in this tree, only one keystone at a time and, in a form's tree, any one Ordeal won (step 571, `Ordeals`);
 ##  - the price climbs with the nodes you already own in the tree;
 ##  - refunding a node returns Tuning.TREE_REFUND of what it cost, only if every node left still joins the
 ##    start and every keystone still has its spend (a refund never strands a deeper node);
@@ -126,11 +126,18 @@ func buy_blocker(p: PlayerProgress, id: StringName) -> String:
 		var other := keystone_owned(p)
 		if other != &"":
 			return "one keystone per tree: refund %s first" % nodes[other].name
+		if needs_ordeal() and not Ordeals.keystones_open(p):
+			return Ordeals.keystone_blocker(p)
 		if spent(p) < ring_spend:
 			return "spend %d more shards in this tree first" % (ring_spend - spent(p))
 	if Shardkeeper.total(p) < cost(p, id):
 		return "not enough shards"
 	return ""
+
+
+## Step 571: a form's keystones are won, then bought. Element trees keep their own price (Aether Cores).
+func needs_ordeal() -> bool:
+	return true
 
 
 func buy(p: PlayerProgress, id: StringName) -> bool:

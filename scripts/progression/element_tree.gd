@@ -107,6 +107,9 @@ func role(p: PlayerProgress) -> String:
 	return "secondary" if prim != &"" and prim != form_id else "primary"
 
 
+func needs_ordeal() -> bool:
+	return false
+
 func buy_blocker(p: PlayerProgress, id: StringName) -> String:
 	if not nodes.has(id):
 		return "no such node"

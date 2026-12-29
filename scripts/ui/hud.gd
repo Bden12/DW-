@@ -582,7 +582,13 @@ func set_alarm(text: String) -> void:
 	_alarm_label.visible = text != ""
 
 
+## An Ordeal's goal (step 571): the scene hands it the field's Ordeal.
+var ordeal_panel: OrdealPanel
+
+
 func _build_siege() -> void:
+	ordeal_panel = OrdealPanel.new()
+	add_child(ordeal_panel)
 	_siege_box = VBoxContainer.new()
 	# Centred at the top and clear of the minimap (design space is 1600 wide): the box is a fixed
 	# 700 wide (between the vitals on the left and the minimap on the right), so the long
@@ -912,6 +918,7 @@ func _process(delta: float) -> void:
 		_timer_box.reset_size()   # a box grows with its text but never shrinks by itself
 	_update_boss()
 	_update_siege()
+	ordeal_panel.update()
 	_stack_top()
 	_stack_right()
 	_update_goal(delta)

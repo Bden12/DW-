@@ -13,13 +13,13 @@ static func tree_rows(menu: MenuScreen, player: PlayerController) -> Array:
 		var t := Ascendancy.tree_for(f)
 		out.append({"text": "Ascendancy: %s" % t.display_name, "icon": "new",
 			"tag": "%d / %d points" % [Ascendancy.points_left(p, f), Ascendancy.earned(p)], "tag_color": UiStyle.GOLD,
-			"desc": "An elite sub-tree for %s. Points come from boss and dungeon feats, never shards, and you can earn %d of %d nodes' worth, so some always stay untaken." % [
+			"desc": "An elite sub-tree for %s. Points come from Ordeals and feats, never shards, and you can earn %d of %d nodes' worth, so some always stay untaken." % [
 				SliceContent.form(f).display_name, Ascendancy.MAX_POINTS, t.nodes.size() - 1],
-			"action": func(): menu.push(t.display_name, func(): return page(menu, player, f), "Feat points: %d of %d left" % [Ascendancy.points_left(p, f), Ascendancy.earned(p)])})
+			"action": func(): menu.push(t.display_name, func(): return page(menu, player, f), "Points: %d of %d left" % [Ascendancy.points_left(p, f), Ascendancy.earned(p)])})
 	if not Ascendancy.forms(p).is_empty():
-		out.append({"text": "Ascendancy feats", "icon": "stats", "tag": "%d / %d" % [Ascendancy.feats_done(p), Ascendancy.FEATS.size()],
-			"tag_color": UiStyle.AQUA, "desc": "The feats that earn ascendancy points (at most %d count)." % Ascendancy.MAX_POINTS,
-			"action": func(): menu.push("Ascendancy feats", func(): return feats_page(p))})
+		out.append({"text": "Ordeals and feats", "icon": "stats", "tag": "%d / %d points" % [Ascendancy.earned(p), Ascendancy.MAX_POINTS],
+			"tag_color": UiStyle.AQUA, "desc": "The Ordeals and feats that earn ascendancy points (at most %d count)." % Ascendancy.MAX_POINTS,
+			"action": func(): menu.push("Ordeals and feats", func(): return feats_page(p))})
 	out.append({"text": "Form traits", "icon": "stats", "tag": "%d forms" % PassiveTrees.lineage(p.form_id).size(), "tag_color": UiStyle.AQUA,
 		"desc": traits_text(p), "disabled": true})
 	return out
@@ -27,6 +27,16 @@ static func tree_rows(menu: MenuScreen, player: PlayerController) -> Array:
 
 static func feats_page(p: PlayerProgress) -> Array:
 	var out: Array = []
+	for o in Ordeals.LIST:   # step 571: the Ordeals lead, then the feats
+		for hard in [false, true]:
+			var won := Ordeals.won(p, o.id, hard)
+			out.append({"text": "Ordeal: %s%s" % [o.name, ", Hard" if hard else ""], "icon": "new" if won else "map", "tag": "WON" if won else "NOT YET",
+				"tag_color": UiStyle.GOLD if won else UiStyle.AQUA, "disabled": true,
+				"desc": "%s. Tests %s. %s%s" % [o.region, o.tests, "On Hard mode and up. " + o.hard_how if hard else o.how,
+					"" if won else "\n\nIt stands %s." % o.where]})
+	if p.old_feat_points > 0:
+		out.append({"text": "Bosses beaten before the Ordeals", "icon": "new", "tag": "%d KEPT" % p.old_feat_points, "tag_color": UiStyle.GOLD, "disabled": true,
+			"desc": "Beating a boss no longer earns a point. Yours stay."})
 	for f in Ascendancy.FEATS:
 		var done := Ascendancy.feat_done(p, f)
 		out.append({"text": f.title, "icon": "new" if done else "lock", "tag": "DONE" if done else "NOT YET",

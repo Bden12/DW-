@@ -1666,6 +1666,8 @@ func _facing_angle(to: Vector3) -> float:
 func _token(p_kind: String) -> bool:
 	if boss_rank != "":
 		return true
+	if conducted:
+		return _retry_t <= 0.0
 	if GroupTactics.holding(self, _now()):   # a pack play's shared tell: no blow starts yet
 		return false
 	var now := GroupTactics.now()
@@ -1707,6 +1709,11 @@ func _on_screen() -> bool:
 # --- Attack timing: booking (step 562, GDD 17 H; the rules are in GroupTactics) ----------------------
 
 const WANT_KEEP := 0.5
+## An Ordeal calls its blows (step 571, OrdealTideBell): it strikes only when `_retry_t` is let run out, takes no part in pack plays or
+## jobs and needs no slot. `beat_at`: when its next blow should land, on GroupTactics' clock (-1: as soon as it can).
+var conducted := false
+var beat_at := -1.0
+const BEAT_HOLD := 0.7
 var _retry_t := 0.0          # its last attack didn't fit: s until it asks for a slot again
 var _didnt_fit := false      # the special it just tried to start was refused
 ## Its own job while it waits for a turn (step 580, KindJob), and what jobs leave on it.
@@ -2258,6 +2265,8 @@ func _begin_windup() -> void:
 		_timer += float(profile.delay) * _tell_mult()
 	# The schedule (GDD 17 H, step 562): the blow, or the whole string from its first to its last, is booked before it starts;
 	# it holds its tell a little longer so it lands clear of the others', or it doesn't start.
+	if beat_at > 0.0:   # an Ordeal's beat: the tell is only ever held longer for it
+		_timer += clampf(beat_at - GroupTactics.now() - float(_blow_span(_timer)[0]), 0.0, BEAT_HOLD)
 	var hold := _fit([{"who": self, "hits": [_blow_span(_timer)], "shapes": []}])
 	if hold < 0.0:
 		_refuse("melee")
@@ -3144,6 +3153,8 @@ func on_parried() -> void:
 
 ## Parried: it reels, open to punishment, and whatever it was about to do is dropped.
 func stun(seconds: float, say: String = "Stunned!") -> void:
+	if conducted:
+		say = ""   # an Ordeal's crowd reels without words
 	if is_dead():
 		return
 	end_job()
@@ -4582,6 +4593,8 @@ func _now() -> float:
 ## The pack director's say in where it stands while a play's tell runs (blows are gated in _token).
 ## True if it used the frame to walk to its spot.
 func _pack_play(to: Vector3, delta: float) -> bool:
+	if conducted:
+		return false
 	var now := _now()
 	GroupTactics.tick(self, now)
 	GroupTactics.tick_jobs(self, now)

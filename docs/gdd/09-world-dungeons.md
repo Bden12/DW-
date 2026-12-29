@@ -153,6 +153,7 @@ A windswept coastal moor, 225 × 200 m (about the Spire's size), from its portal
   ─ west along the first meadow: pack (2) ═ CHASM BRIDGE ═ bloom, chest in a nook, event spot
   ─ north through the reed marsh: pack (3), bloom, chest
   ─ east along the river's south bank: pack (2), bloom, ruins, event spot; a pocket: pack (2) + chest
+  ─ optional, north of the track there: the Tide Bell, the region's Ordeal (step 571)
   ─ optional, beside the bridge: the Broken Aqueduct, a jump course over the river (chest)
   ═ RIVER BRIDGE at the far east ═
   ─ back west along the north bank: a pocket with pack (3), chest, bloom; event spot
@@ -205,6 +206,31 @@ west of its bridge (`SaltmereCourses`, `k` cells: river with no wall over it). O
 ![An Elite-led pack](../screenshots/s17-elite.png)
 
 ![The lost traveller](../screenshots/s17-traveler.png)
+
+### Ordeals (step 571, revision 1 O1)
+A region's one optional challenge (what it opens and pays: GDD 22 "Ordeals"). The kit is `scripts/world/ordeal.gd`: a **landmark** in open field that the track passes, with a door that asks
+first and says what is tested and paid; a **sealed ring of its own** far south of the field (`FieldArea.place_ordeal`), built the first time you go in, where nothing of the field comes; a goal on
+the HUD (`OrdealPanel`); at most `limit` seconds. HP stops at 1 and the try ends, so it never knocks you out. A lost try asks "Go again?" at once, without a loading picture. Gear, disks and
+the Gate Disk are shut inside; the pause menu and the lit stone behind you lead out. It is shut while the gate siege runs. It keeps waysides out and stands clear of the route, packs, lanes, events and courses.
+
+**The Tide Bell** (Saltmere, `OrdealTideBell`; tests parrying). A broken arch on the river's south bank with a bell in it and another sunk beside it, which you hear from the track. Inside: a round
+drowned court, six bells on broken arches, a great one behind.
+- **Rule:** parry a chain and the next bell rings; six bells win. A blow that reaches you ends the chain, **and so does one your guard only holds**, so holding or mashing block never wins. A chain
+  ebbs 6 s after its last parry. Kills count for nothing: a fallen echo is back in 1.6 s and gives no XP or loot.
+- **Echoes:** Gristlehops made of the tide with one bite each. They never choose when to strike: the Ordeal calls them one at a time (`Enemy.conducted`, `beat_at`), so step 562's gaps always hold, and
+  they take no waiting jobs (step 580) and no pack plays. The one about to strike burns pale. A blow is a share of **your** max HP (5.5%; Hard 8%), so it asks the same at any level.
+- **Rhythm:** each bell has a phrase, played from its start whenever a chain begins, so it can be learnt.
+
+| Bell | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Chain, Normal | 3 | 3 | 4 | 4 | 5 | 6 |
+| Seconds between blows | 1.9 | 1.7 | 1.6 1.1 1.1 | 1.5 1.0 | 1.3 1.0 1.0 | 1.5 .95 .95 1.3 .95 |
+| Chain, Hard and up | 3 | 4 | 5 | 5 | 6 | 8 |
+| Seconds between blows | 1.4 | 1.3 .95 .95 | 1.3 .92 | 1.1 .9 .9 | 1.3 .9 .9 1.1 .9 | 1.2 .9 .9 |
+
+- **Teaching:** on Normal's first three bells a pale ring closes on your feet and meets them as the blow lands. Hard has none, and every third blow is a pounce (a red circle; a parry answers it too).
+- **Breath:** every third parry is your own Counterburst (step 563) and the crowd reels; each bell gives 1.6 s of quiet and 10% HP.
+- Played by `tools/ordeal_play.gd`: exact presses win in under a minute; presses 0.09 s off with one blow in ten missed win in about 1-2 minutes; the guard held, or block mashed, always loses.
 
 ## Dungeon design (the homage core)
 A dungeon is a **chain of paths and rooms**:

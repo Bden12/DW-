@@ -818,7 +818,7 @@ static func _big_nodes(t: PassiveTree) -> Array:
 ## The rules, then a page for each form's tree (step 554).
 static func passive_entries(c: Dictionary) -> Array:
 	var p: PlayerProgress = c.p
-	var b := B.p("Each form has a passive tree, bought at the Shardkeeper with shards. You buy a node next to one you own; every node you own in a tree raises the next price by %s. Small nodes add a share of a stat; notables add an effect; a keystone changes how you play, needs %d shards spent in its tree first, and you may own one per tree. Earlier forms' trees stay active after you evolve." % [B.pct(Tuning.TREE_CLIMB), Tuning.TREE_RING_SPEND])
+	var b := B.p("Each form has a passive tree, bought at the Shardkeeper with shards. You buy a node next to one you own; every node you own in a tree raises the next price by %s. Small nodes add a share of a stat; notables add an effect; a keystone changes how you play, needs any one Ordeal won and %d shards spent in its tree first, and you may own one per tree. Earlier forms' trees stay active after you evolve." % [B.pct(Tuning.TREE_CLIMB), Tuning.TREE_RING_SPEND])
 	b += B.table(["Node", "Base price"], [
 		["Small", "%d shards" % int(Tuning.TREE_COST[&"small"])], ["Notable", "%d shards" % int(Tuning.TREE_COST[&"notable"])], ["Keystone", "%d shards" % int(Tuning.TREE_COST[&"key"])]])
 	b += B.p("Giving a node up returns %s of what you paid, as long as no other node depends on it. A respec stone (from goals) gives back a whole tree in full." % B.pct(Tuning.TREE_REFUND))
@@ -866,15 +866,27 @@ static func _traits_entry(_c: Dictionary) -> Dictionary:
 	return _e("Form traits", "evolve", b, "FORMS")
 
 
+## Step 571: what an Ordeal is, where each stands and what it pays.
+static func _ordeals_entry(p: PlayerProgress) -> Dictionary:
+	var b := B.p("An Ordeal is a challenge at a landmark in a region's open field, two or three minutes long. Step up to its door and it tells you what it tests before you go in. Falling, running out of time or walking out costs nothing: you are back at the door at once, with the health, disks and shards you came with, and you may try as often as you like.")
+	b += B.p("Win any one Ordeal and the keystones of every form's passive tree can be bought. Each Ordeal also pays %d ascendancy point%s, and its harder version, on Hard mode and up, %d more." % [Tuning.ORDEAL_POINTS, "" if Tuning.ORDEAL_POINTS == 1 else "s", Tuning.ORDEAL_HARD_POINTS])
+	for o in Ordeals.LIST:
+		b += B.h(o.name) + B.table(["Ordeal", "What to know"], [["Where", o.region + ": " + o.where], ["Tests", o.tests], ["How", o.how], ["On Hard", o.hard_how],
+			["You", "won, Hard too" if Ordeals.won(p, o.id, true) else ("won" if Ordeals.won(p, o.id) else "not won yet")]])
+	return _e("Ordeals", "flag", b, "WON, NOT BOUGHT", {"tag": "WON" if Ordeals.any_won(p) else ""})
+
+
 static func ascendancy_entries(c: Dictionary) -> Array:
 	var p: PlayerProgress = c.p
-	var b := B.p("Ascendancy is an elite sub-tree for each evolved form, on the Shardkeeper's Passive trees page. Its points come from feats, never from shards: the first %d feats you complete count. Each node is a notable; the capstone joins the three arms. A respec stone gives an ascendancy's points back." % Ascendancy.MAX_POINTS)
+	var b := B.p("Ascendancy is an elite sub-tree for each evolved form, on the Shardkeeper's Passive trees page. Its points come from Ordeals and feats, never from shards, and at most %d count. Each node is a notable; the capstone joins the three arms. A respec stone gives an ascendancy's points back." % Ascendancy.MAX_POINTS)
 	var feats: Array = []
 	for ft in Ascendancy.FEATS:
 		feats.append([ft.title, ft.desc, "done" if Ascendancy.feat_done(p, ft) else ""])
 	b += B.h("Feats") + B.table(["Feat", "How", ""], feats)
+	if p.old_feat_points > 0:
+		b += B.p("You keep %d point%s from bosses you beat before the Ordeals came." % [p.old_feat_points, "" if p.old_feat_points == 1 else "s"])
 	b += B.example(["You have earned %d of %d ascendancy points." % [Ascendancy.earned(p), Ascendancy.MAX_POINTS]])
-	var out: Array = [_e("Ascendancy and feats", "book", b, "FEATS")]
+	var out: Array = [_ordeals_entry(p), _e("Ascendancy and feats", "book", b, "FEATS")]
 	for f in _FORMS:
 		var t := Ascendancy.tree_for(f)
 		if t == null:   # Cindrel has none

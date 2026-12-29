@@ -100,6 +100,7 @@ static func make(key: StringName, tier: StringName, line: StringName = &"pyrefan
 ## Writes a kit onto `p`: form, tech, trees bought at their real prices, gear, chips, perk, relics.
 static func equip_kit(p: PlayerProgress, k: Dictionary, form: StringName, kind: StringName, leviathan: bool) -> void:
 	p.form_id = &"cindrel"
+	Ordeals.win(p, &"saltmere", false)   # step 571: the kits' keystones are won before they are bought
 	var fam: String = weapon_instead if weapon_instead != "" else WEAPON[form]
 	var wdef := SliceContent.weapon(fam, k.grade)
 	p.tech.values[wdef.type] = float(k.tech)

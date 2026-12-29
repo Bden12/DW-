@@ -73,7 +73,7 @@ func test_spending_limits_and_paths() -> void:
 	eq(Ascendancy.points_left(p, &"pyrefang"), 0)
 	check(not Ascendancy.buy(p, &"pyrefang", &"pa3"), "out of points")
 	check(not Ascendancy.buy(p, &"pyrefang", &"pa1"), "not twice")
-	for i in range(3, 9):
+	for i in range(3, Ascendancy.FEATS.size()):   # step 571: eight feats, the boss kills are gone
 		_do_feat(p, i)
 	for id in [&"pa3", &"pb2", &"pb3"]:
 		check(Ascendancy.buy(p, &"pyrefang", id), "buy %s" % id)

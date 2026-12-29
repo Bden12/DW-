@@ -1,8 +1,9 @@
 class_name Ascendancy
 extends RefCounted
 ## Step 170 (Builds B7, GDD 22 "Passive trees (per form) and ascendancy"): each evolved form has a small elite
-## sub-tree of 10 strong nodes in B2's rule format. Points come from boss and dungeon FEATS, never shards: you can
-## earn at most `MAX_POINTS` (6) from the nine feats below, so four nodes always stay untaken.
+## sub-tree of 10 strong nodes in B2's rule format. Points come from the Ordeals (step 571, `Ordeals`) and from FEATS of skill, Hard and
+## Distorted clears, never shards: you can earn at most `MAX_POINTS` (6), so four nodes always stay untaken.
+## Beating a boss is no feat (step 571): the story makes you do it. Its goal still pays.
 ## Earned points are worked out from counters that already exist (goals done, Distorted clears), so an old save has
 ## its points the moment it loads. Spent points are `PlayerProgress.ascendancy[form]` (the node ids you own).
 ## A respec stone empties one form's sub-tree and gives the points back; no shards change hands.
@@ -13,13 +14,10 @@ const S := Enums.Stat
 
 ## The feats: {id, title, desc, goal} (a Goals id that is done) or {..., kill} (a `kills` counter above zero).
 const FEATS := [
-	{"id": &"leviathan", "title": "Spire Leviathan", "desc": "Defeat the Spire Leviathan.", "goal": &"leviathan"},
 	{"id": &"crown", "title": "Crowned No More", "desc": "Shatter the Leviathan's crown.", "goal": &"crown"},
 	{"id": &"spire_hard", "title": "The Spire, Harder", "desc": "Clear the Drowned Spire on Hard.", "goal": &"spire_hard"},
 	{"id": &"spire_fast", "title": "Quick Tide", "desc": "Clear the Drowned Spire in 12 minutes.", "goal": &"spire_fast"},
-	{"id": &"matriarch", "title": "Queen of the Mere", "desc": "Defeat the Gloam Matriarch.", "goal": &"matriarch"},
 	{"id": &"hollow_hard", "title": "The Hollow, Harder", "desc": "Clear Blightroot Hollow on Hard.", "goal": &"hollow_hard"},
-	{"id": &"zero", "title": "Specimen Zero", "desc": "Defeat Specimen Zero.", "goal": &"zero"},
 	{"id": &"crucible_hard", "title": "The Crucible, Harder", "desc": "Clear the Crucible on Hard.", "goal": &"crucible_hard"},
 	{"id": &"distorted_spire", "title": "Warped Spire", "desc": "Clear the Drowned Spire Distorted.", "kill": &"distorted_drowned_spire"},
 	{"id": &"distorted_hollow", "title": "Warped Hollow", "desc": "Clear Blightroot Hollow Distorted.", "kill": &"distorted_blightroot_hollow"},
@@ -43,7 +41,7 @@ static func feats_done(p: PlayerProgress) -> int:
 
 
 static func earned(p: PlayerProgress) -> int:
-	return mini(feats_done(p), MAX_POINTS)
+	return mini(feats_done(p) + p.old_feat_points + Ordeals.points(p), MAX_POINTS)
 
 
 ## The forms whose sub-tree you can spend in: the current form and earlier ones that have one.

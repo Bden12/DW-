@@ -138,6 +138,29 @@ func keep_waysides_out(area: Rect2) -> void:
 	wayside_keep_out.append(area)
 
 
+## Its Ordeal (step 571): the landmark stands at `at`, facing south to the track, with `room` round it kept clear; the ring is far south
+## of everything, where nothing of the field comes.
+var ordeal: Ordeal
+const ORDEAL_FAR := 270.0
+func place_ordeal(o: Ordeal, at: Vector3, room: Vector2) -> void:
+	ordeal = o
+	o.name = "Ordeal"
+	o.mode = mode
+	o.level = entry_level
+	o.position = at
+	var b := layout.bounds()
+	o.arena_at = Vector3(b.get_center().x, 0, b.end.y + ORDEAL_FAR)
+	add_child(o)
+	keep_waysides_out(Rect2(at.x - room.x * 0.5, at.z - room.y * 0.5, room.x, room.y))
+	for dx in [-4.5, -1.5, 1.5, 4.5]:
+		for dz in [-1.0, 2.0, 4.5]:
+			_keep.append(at + Vector3(dx, 0, dz))
+	for s in [-1.0, 1.0]:
+		_solid_cylinder(at + Vector3(3.1 * s, 0, 0), 0.95, 5.0)
+	for c in o.solids():
+		_solid_cylinder(at + c[0], c[1], c[2])
+
+
 ## Subclasses: the map rows, and where its column 0 / last row sit (TileLayout's convention).
 func map_rows() -> Array:
 	return []

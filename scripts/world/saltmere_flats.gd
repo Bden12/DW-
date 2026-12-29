@@ -173,6 +173,7 @@ func _populate() -> void:
 	_gate()
 	_signpost()
 	_build_course()
+	_build_ordeal()
 	_build_siege()
 
 
@@ -204,6 +205,12 @@ func _build_course() -> void:
 	_keep.append(stone)
 	var l := Interactable.label(self, "The Broken Aqueduct", Color(0.95, 0.9, 0.75), 2.0, 40)
 	l.position = stone + Vector3(0, 1.9, 0)
+
+
+## The Tide Bell (step 571): its broken arch stands where the river's bank meets the track, west of the bridge.
+const ORDEAL_CELL := Vector2i(14, 20)
+func _build_ordeal() -> void:
+	place_ordeal(OrdealTideBell.new(), layout.center_v(ORDEAL_CELL) + Vector3(0, 0, -1.4), Vector2(14, 11))
 
 
 ## The optional course, out and home, for route(): up the ramp and over, the chest, off the span's north end, then

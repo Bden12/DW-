@@ -116,6 +116,7 @@ func _buy_ember_road(t: PassiveTree, p: PlayerProgress) -> void:
 func test_keystone_needs_the_ring_and_only_one() -> void:
 	var t := _tree()
 	var p := _p()
+	Ordeals.win(p, &"saltmere", false)   # step 571: a keystone also asks for an Ordeal won (test_step571 has that rule)
 	for id in [&"ember_a", &"ember_claw_0", &"ember_claw_1", &"ember_claw_2", &"ember_claw_3"]:
 		check(t.buy(p, id), "buy %s" % id)
 	for id in t.owned(p):

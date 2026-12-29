@@ -99,4 +99,4 @@ func test_the_talk_page_and_the_log() -> void:
 	var rows := GameMenus.quest_page(p)
 	eq([rows[0].tag, rows[-1].tag, rows.size()], ["NOW", "6 ahead", 2], "nothing given away")
 	p.quests_done[QuestLog.GATE] = true
-	eq(GameMenus.quest_page(p).size(), 5)
+	eq(GameMenus.quest_page(p).size(), 6, "the Ordeal's line too, once you are out on the track (step 571)")

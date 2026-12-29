@@ -701,6 +701,9 @@ func _on_gate_requested(p: PlayerController) -> void:
 	if in_wager():
 		hud.message("The Gate Disk can't open here. Cash out between waves instead.", 4.0)
 		return
+	if in_ordeal():
+		hud.message("The Gate Disk can't open here. Leave from the menu: it costs nothing.", 4.0)
+		return
 	if in_deep():
 		hud.message("The Gate Disk can't open here. Climb out by the way up, or leave from the menu.", 4.0)
 		return
@@ -819,6 +822,94 @@ func _place(p: PlayerController, at: Vector3) -> void:
 	_snap_zone()
 
 
+# --- Ordeals (step 571, GDD 09 "Ordeals") --------------------------------------------------------
+
+func in_ordeal() -> bool:
+	return is_instance_valid(field) and field.ordeal != null and field.ordeal.running()
+
+
+func _wire_ordeal() -> void:
+	hud.ordeal_panel.ordeal = field.ordeal
+	if field.ordeal == null:
+		return
+	field.ordeal.asked.connect(ask_ordeal)
+	field.ordeal.leave_asked.connect(func(_p):
+		if not menu.is_open():
+			menu.ask("Leave the Ordeal?", "You stand at its door again, just as you went in. It costs nothing.", "Yes, leave", "No, stay",
+				leave_ordeal))
+	field.ordeal.said.connect(func(text, seconds): hud.message(text, seconds, true))
+	field.ordeal.won.connect(_on_ordeal_won)
+	field.ordeal.over.connect(_on_ordeal_over)
+
+
+## The door: what it tests, what it pays, and that losing is free. `why`: how the last try ended, when it is asked again.
+func ask_ordeal(p: PlayerController, why := "") -> void:
+	if menu.is_open() or p.is_dead() or in_ordeal():
+		return
+	if field.siege != null and field.siege.active():
+		hud.message("Not while the siege is on. The Ordeal will wait.", 4.0)
+		return
+	var o := field.ordeal
+	var called: String = o.row().name + (" (Hard)" if o.is_hard() else "")
+	menu.footer = Callable()
+	if why == "":
+		menu.ask("Ordeal: %s" % called, o.ask_text(progress), "Yes, go in", "No, not yet", func(): enter_ordeal(p))
+	else:
+		menu.ask("%s. Go again?" % why, "You lost nothing. %s" % o.row().how, "Again", "Not now", func(): enter_ordeal(p, false))
+
+
+## `cover`: the first way in goes through the loading picture; a try again is instant.
+func enter_ordeal(p: PlayerController, cover := true) -> void:
+	var go := func():
+		if not is_instance_valid(field) or field.ordeal == null or in_ordeal():
+			return
+		var o := field.ordeal
+		o.enter(p)
+		hud.minimap.rects = o.map_rects()
+		_place(p, o.arrival())
+		rig.frame_room(o.arena_at + Vector3(0, 0, -1.6), Vector2.ONE * o.ring_radius() * 2.0, Tuning.ORDEAL_FRAME, Tuning.ORDEAL_PITCH)
+		_frame_map()
+		_brief_banner(String(o.row().name))
+	if cover:
+		ScreenTransition.run(self, p, String(field.ordeal.row().name), go)
+	else:
+		go.call()
+
+
+func leave_ordeal() -> void:
+	if in_ordeal():
+		field.ordeal.finish(false, "")
+
+
+func _on_ordeal_won() -> void:
+	var o := field.ordeal
+	var first := not Ordeals.keystones_open(progress)
+	var points := Ordeals.win(progress, o.id, o.is_hard())
+	autosave()
+	_stinger(&"cleared")
+	hud.banner("%s answers" % o.row().name)
+	var view := o.win_view()
+	if not view.is_empty():
+		rig.frame_room(view[0], Vector2.ONE * o.ring_radius() * 2.0, Tuning.ORDEAL_FRAME, view[1])
+	get_tree().create_timer(Tuning.ORDEAL_WIN_SHOW, false).timeout.connect(func(): if hud._center.text.ends_with(" answers"): hud.banner(""))
+	var got: Array[String] = []
+	if first:
+		got.append("The keystones of your passive trees are open")
+	if points > 0:
+		got.append("+%d ascendancy point%s" % [points, "" if points == 1 else "s"])
+	hud.message("Ordeal won. %s." % (". ".join(got) if not got.is_empty() else "It has nothing more to give you, but it rang for you all the same"), 9.0, true)
+
+
+## Out again: at the door with what you came with. A lost try asks at once whether you go again.
+func _on_ordeal_over(did_win: bool, why: String) -> void:
+	hud.minimap.rects = field.map_rects + (dungeon.map_rects if is_instance_valid(dungeon) else [])
+	_place(player, field.ordeal.door_step())
+	field.ordeal.door.disarm()
+	_frame_map()
+	if not did_win and why != "":
+		ask_ordeal(player, why)
+
+
 # --- Dungeon ----------------------------------------------------------------------------------
 
 ## Step 227 (R3-09): the Grounds' terminals (studies, schematics), alarm HUD and Proving Range best.
@@ -886,6 +977,7 @@ func build_field() -> void:
 	field.reveal_requested.connect(func(at): hud.minimap.reveal_around(Vector2(at.x, at.z)))
 	field.choice_requested.connect(_on_field_choice)
 	field.trade_requested.connect(_on_field_trade)
+	_wire_ordeal()
 	if not field is SkyreachField:
 		field.gate_door.used.connect(ask_enter_dungeon)
 	if field is SkyreachField:   # step 321 (R4-13): three sanctum doors, the trial's flag and the veils' memory
@@ -1310,6 +1402,9 @@ func _frame_map() -> void:
 		hud.minimap.area = wager.bounds().grow(4.0)
 	elif zone == "dungeon" and is_instance_valid(dungeon):
 		hud.minimap.area = dungeon.layout.bounds().grow(40.0)
+	elif in_ordeal():
+		var o := field.ordeal
+		hud.minimap.area = Rect2(o.arena_at.x, o.arena_at.z, 0, 0).grow(o.ring_radius() + 4.0)
 	elif is_instance_valid(field):
 		hud.minimap.area = field.layout.bounds().grow(30.0)
 
@@ -2814,6 +2909,8 @@ func surface_at(p: Vector3) -> String:
 			return "metal"
 		"dungeon":
 			return dungeon.surface_at(p) if is_instance_valid(dungeon) else "stone"
+	if in_ordeal():
+		return "stone"
 	return field.surface_at(p) if is_instance_valid(field) else "grass"
 
 

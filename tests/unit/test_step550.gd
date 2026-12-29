@@ -19,7 +19,7 @@ func test_the_goal_line_leads_to_gloamfen() -> void:
 	check(QuestLog.current(p)[1].contains("Gloamfen"), "the line says where")
 	var rows := GameMenus.quest_page(p)
 	eq(rows.filter(func(r): return r.get("tag", "") == "NOW").size(), 1, "one thing to do now")
-	eq(rows.filter(func(r): return r.get("tag", "") == "ANY TIME").size(), 1, "and the mine, any time")
+	eq(rows.filter(func(r): return r.get("tag", "") == "ANY TIME").size(), 2, "and the mine and Saltmere's Ordeal (step 571), any time")
 
 
 func test_the_mine_leads_once_the_story_is_told() -> void:

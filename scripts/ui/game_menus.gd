@@ -156,10 +156,26 @@ static func quest_page(p: PlayerProgress) -> Array:
 		if open.size() > 1:
 			rows.append(header_row(QuestLog.CHAPTERS[c].title, QuestLog.CHAPTERS[c].steps.size(), "book"))
 		rows.append_array(_chapter_rows(p, c))
+		rows.append_array(_ordeal_rows(p, c))
 	if not p.jobs.is_empty():   # step 467: what the camp's board has asked of you, to read anywhere
 		rows.append(header_row("Jobs", p.jobs.size(), "map"))
 		for j in p.jobs:
 			rows.append(_job_row(p, j, "Collect the pay at the job board in camp."))
+	return rows
+
+
+## Step 571: a chapter's Ordeal, from the moment its scout has pointed you up the track. Never the goal line: nobody has to do it.
+static func _ordeal_rows(p: PlayerProgress, c: int) -> Array:
+	var rows: Array = []
+	for o in Ordeals.LIST:
+		if o.chapter != c or not QuestLog.is_past(p, 1 if c == 0 else 0, c) and not Ordeals.won(p, o.id):
+			continue
+		if Ordeals.won(p, o.id):
+			rows.append({"text": "Ordeal: %s" % o.name, "icon": "book", "tag": "DONE", "tag_color": UiStyle.DIM,
+				"desc": "You won it, and your keystones are open." + ("" if Ordeals.won(p, o.id, true) else " On Hard and up a harder version waits, for one more ascendancy point.")})
+		else:
+			rows.append({"text": "Ordeal: %s" % o.name, "icon": "map", "tag": "ANY TIME", "tag_color": UiStyle.AQUA,
+				"desc": "It stands %s. %s Winning any one Ordeal opens the keystones of your passive trees and pays an ascendancy point; losing costs nothing." % [o.where, o.how]})
 	return rows
 
 
@@ -265,7 +281,10 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	var p := player.progress
 	var out: Array = []
 	var wagering: bool = scene != null and scene.has_method("in_wager") and scene.in_wager()
-	if wagering:   # step 397 (GDD 23): the build you walked in with is the one you wager with
+	if scene != null and scene.has_method("in_ordeal") and scene.in_ordeal():   # step 571: nor may you mend from the bag
+		out.append({"text": "Equipment", "icon": "lock", "tag": "LOCKED", "disabled": true,
+			"desc": "Your gear is locked until the Ordeal is over. Favourite weapons still swap with their key."})
+	elif wagering:   # step 397 (GDD 23): the build you walked in with is the one you wager with
 		out.append({"text": "Equipment", "icon": "lock", "tag": "LOCKED", "disabled": true,
 			"desc": "Your gear is locked for the whole wager. Favourite weapons still swap with their key."})
 	else:
@@ -294,6 +313,11 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 			"action": func():
 				menu.close()
 				scene.ask_leave_fault(player)})
+	if scene and scene.has_method("in_ordeal") and scene.in_ordeal():   # step 571
+		out.append({"text": "Leave the Ordeal", "icon": "quit", "desc": "Ends this try and puts you back at its door, just as you went in. It costs nothing.",
+			"action": func():
+				menu.close()
+				scene.leave_ordeal()})
 	if scene and scene.has_method("in_deep") and scene.in_deep():   # step 404
 		out.append({"text": "Leave the Deep", "icon": "quit", "desc": "Ends the trip and goes back to camp. You keep half the deepglass you gathered on it, or all of it once the lampstead is held.",
 			"action": func():
@@ -1584,7 +1608,7 @@ static func _trees_page(menu: MenuScreen, player: PlayerController) -> Array:
 		var held := tree.owned(p).size()
 		var earlier := tree.form_id != p.form_id   # step 576: it keeps working and stays open to buy
 		out.append({"text": tree.display_name, "icon": "stats", "tag": "%d owned" % held, "tag_color": UiStyle.AQUA,
-			"desc": "%d shards spent here. A keystone needs %d spent and you may own one.%s" % [tree.spent(p), tree.ring_spend,
+			"desc": "%d shards spent here. A keystone needs %d spent and an Ordeal won%s, and you may own one.%s" % [tree.spent(p), tree.ring_spend, " (done)" if Ordeals.keystones_open(p) else "",
 				"\n\nAn earlier form's tree: its nodes keep working, and you can still buy more here." if earlier else ""],
 			"action": func(): push_tree_map(menu, player, tree)})
 	var stones := PassiveTree.respec_stones(p)
@@ -1733,7 +1757,8 @@ static func _tree_map_entries(menu: MenuScreen, player: PlayerController, tree: 
 
 
 static func _tree_map_line(p: PlayerProgress, tree: PassiveTree) -> String:
-	return "%d shards to spend  ·  %d spent here  ·  a keystone needs %d spent" % [Shardkeeper.total(p), tree.spent(p), tree.ring_spend]
+	return "%d shards to spend  ·  %d spent here  ·  a keystone needs %d spent%s" % [Shardkeeper.total(p), tree.spent(p), tree.ring_spend,
+		"" if Ordeals.keystones_open(p) or not tree.needs_ordeal() else " and an Ordeal won"]
 
 
 ## Opens one tree as its map page (the Passive trees rows call this).
@@ -2057,7 +2082,7 @@ static func tree_preview_entries(tree: PassiveTree) -> Array:
 		for other in tree.hub_partners(id):
 			desc += "\n\nEither/or with %s: you own one of the pair (swap at camp for gold)." % tree.nodes[other].name
 		if n.kind == PassiveTree.KEY:
-			desc += "\n\nA keystone needs %d shards spent in this tree, and you may own one." % tree.ring_spend
+			desc += "\n\nA keystone needs an Ordeal won and %d shards spent in this tree, and you may own one." % tree.ring_spend
 		out.append({"text": n.name, "title": n.name, "subtitle": kind_name,
 			"icon": "new" if n.kind in [PassiveTree.NOTABLE, PassiveTree.KEY] else "stats",
 			"pips": 3 if n.kind == PassiveTree.KEY else (2 if n.kind == PassiveTree.NOTABLE else 1),

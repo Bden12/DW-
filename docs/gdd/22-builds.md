@@ -30,7 +30,7 @@ the build decides what happens.
 | Weapon perks | **Both**: mastery unlocks fixed family perks as tech rises, and every dropped weapon also rolls a random perk |
 | Chips | **% stat chips + trigger chips**; weapon and armor take different lists; **chip fusion recipes** |
 | Passive tree | **One tree per form**, bought with **shards**. Evolution opens the next form's tree; **earlier trees stay active** and can still be bought into |
-| Ascendancy | **Each evolved form is an ascendancy**: a small elite sub-tree (8-12 strong nodes); points from boss and dungeon feats, not shards |
+| Ascendancy | **Each evolved form is an ascendancy**: a small elite sub-tree (8-12 strong nodes); points from Ordeals and dungeon feats, not shards (step 571) |
 | Respec | **Both**: refund a node for part of its cost in shards, or use a rare **respec item** for a full refund |
 | Form traits | Each form has a **signature trait**, and on evolving you **pick 1 of 3 minor traits** |
 | Spells | The form keeps its **elemental attack line**; **utility spells come from gear** (Sage boards, relics, drops); eight more are **learned** from the main dungeons (step 548, [05](05-spells.md)) |
@@ -171,7 +171,7 @@ Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measure
 *content* is row B7; the one tree shipped now is a small **test tree** for Cindrel (11 nodes: stat nodes, two
 notables, two keystones). What is built, all numbers provisional until B15:
 - **Data:** a node is `{id, name, kind (start|small|notable|key), pos (-1..1, start in the middle), links, pct {stat: share}, rule (a BuildEvents rule), text}`. Stat nodes feed `Equipment.total_stats` as a % on top of the gear's; rule nodes join the player's `BuildEvents` bus under the source `tree`.
-- **Buying:** a node next to one you own (the free start counts); the price is `TREE_COST[kind] × (1 + 0.08 × nodes owned in that tree)` (small 120, notable 300, keystone 600); a keystone also needs 700 shards spent in its tree and only one may be owned. Spending takes carried shards first, then banked ones.
+- **Buying:** a node next to one you own (the free start counts); the price is `TREE_COST[kind] × (1 + 0.08 × nodes owned in that tree)` (small 120, notable 300, keystone 600); a keystone also needs 700 shards spent in its tree, an Ordeal won (step 571, below) and only one may be owned. Spending takes carried shards first, then banked ones.
 - **Refund:** a node returns 70% of what was actually paid, to the bank. It is allowed only if every node left still joins the start and every keystone still has its spend, so a refund never strands a deeper node (the Last Epoch rule from the research).
 - **Respec stone** (`items_held.respec_stone`): refunds a whole tree in full. Two goals pay one for now (Crowned No More, The Spire Harder); more sources are for B7/B13.
 - **Earlier forms' trees stay active:** every owned node counts after you evolve, and a form's tree stays buyable (`PassiveTrees.lineage`). Pyrefang and Magmaul have no tree until B7.
@@ -185,6 +185,16 @@ Burn on hit, crit Exposed, barriers); **Pyrefang**: speed, crits, bleeding and s
 Hastened from kills and dodges); **Magmaul**: bulk and charged blows (Fortified, guard and parry rewards, Landslide
 strikes again after a charged blow, Numb and Weaken). No notable or keystone name repeats across trees (a test). The old
 test tree's node ids are gone; a save that held them gets 70% back on load (as for any dropped node).
+**Ordeals (step 571, revision 1 O1; `Ordeals`, `Ordeal`; what each one is: GDD 09 "Ordeals").** One optional challenge a region, at a landmark in its field.
+- **Keystones:** no form tree sells a keystone until you have won **any one** Ordeal, the earlier forms' trees included; it still costs its shards and its ring spend. Small nodes, notables and
+  element trees never ask for one. The refusal says where the first Ordeal is.
+- **Points:** each Ordeal pays `ORDEAL_POINTS` (1) ascendancy point and its Hard version `ORDEAL_HARD_POINTS` (1) more, once each; a first win on Hard counts as both. `MAX_POINTS` stays 6.
+  The three feats that were only a boss kill (Spire Leviathan, Gloam Matriarch, Unit Zero) are gone, eight are left.
+- **Old saves** lose nothing: on the first load without an `ordeals` field, the boss feats' points already earned are kept beside the rest (`old_feat_points`) and a save that owns a
+  keystone keeps them open (`keystones_kept`). Saved: `ordeals` (id -> 1 won, 2 Hard too) and those two.
+- **Losing is free:** no shards, no walk, no run or One Life ended; you are at the door with the HP, MP and disks you came with. A new region's Ordeal is a row in `Ordeals.LIST` and a subclass of `Ordeal`.
+- You hear of them once: a tip near the first landmark, a line in the quest log, a Compendium entry, the ascendancy page.
+
 **Ascendancy, signature and minor traits built (step 170, row B7 part 2: B7 done).**
 - **Ascendancy** (`Ascendancy`, `AscendancyPage`): Pyrefang's *Ember Stalker* and Magmaul's *Slag Colossus* each have 10 nodes (three arms of three out from the start, a capstone joined to all three arm ends) in B2's rule format; some are plain % stats. A node costs 1 point and must touch a node you own. Points are **worked out, not stored**: `min(6, feats done)` over nine feats (Spire Leviathan, Crowned No More, Spire Hard, Quick Tide, Bare Hands, Gloam Matriarch, Hollow Hard, a Distorted Spire clear, a Distorted Hollow clear), so old saves have their points on load and three feats always stay spare. Points are per form (the sibling branch is locked, so one save holds one ascendancy). Saved: `ascendancy` (form -> node ids spent), plus `ascendancy_earned` for information; unknown ids are dropped.
 - **Respec:** a respec stone on the ascendancy page empties that sub-tree and gives the points back; shards never change (the form tree's own stone refunds shards, as before). No single-node refund.
@@ -228,8 +238,8 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
 - **Evolution** opens the new form's tree; every earlier form's tree **stays active and open**, so a late form
   stacks Base + Advanced + Apex (+ Mythic).
 - **Ascendancy:** each evolved form (Advanced and up) has its own elite sub-tree of **about 10 strong nodes**.
-  You earn **up to 6 ascendancy points per form** from **boss and dungeon feats** (first boss clear, a Hard clear,
-  Distorted clears, a feat goal), never shards, so you always leave some nodes untaken (owner, step 148).
+  You earn **up to 6 ascendancy points per form** from **Ordeals and dungeon feats** (step 571: an Ordeal, its Hard version, a Hard clear,
+  Distorted clears, a feat goal; no longer a plain boss kill), never shards, so you always leave some nodes untaken (owner, step 148).
 - **Respec:** refund a node for about 70% (proposal) of its shard cost, or use a **respec item** (rare: goals, bosses) for a
   full refund of a whole tree.
 - **Shardkeeper stat buying is retired**; saves get those shards back.

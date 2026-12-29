@@ -2098,6 +2098,22 @@ const ATTACK_RETRY := [0.2, 0.35]     # s before an attack that didn't fit is tr
 const TOKEN_STARVE := 3.0             # s an enemy has wanted a slot after which it goes before everyone
 
 
+# --- Ordeals (step 571, revision 1 O1; GDD 22 "Ordeals", GDD 09 "The Tide Bell") ---------------------
+## Ascendancy points for an Ordeal and for its Hard version (the owner may change both after playing; MAX_POINTS caps them).
+const ORDEAL_POINTS := 1
+const ORDEAL_HARD_POINTS := 1
+const ORDEAL_WIN_SHOW := 4.2          # s the win is shown before you stand at the door again
+const ORDEAL_FAIL_SHOW := 0.9         # ... and a lost try: over at once, so the next one is
+const ORDEAL_PITCH := 36.0             # and how low it looks from, so what stands round the ring is seen
+const ORDEAL_FRAME := 1.08            # how far the camera pulls back, as a share of the ring's width
+## The Tide Bell (OrdealTideBell; its rhythm is a table there).
+const ORDEAL_BELL_TIME := 180.0
+const ORDEAL_BELL_REST := 1.6         # s of quiet after a bell
+const ORDEAL_BELL_HEAL := 0.1         # share of max HP a bell gives back
+const ORDEAL_BELL_BLOW := [0.055, 0.08]   # an echo's blow as a share of your max HP: Normal, Hard and up
+const ORDEAL_ECHO_BACK := 1.6         # s until a fallen echo is back
+
+
 # --- Waysides (step 564, revision 1 F1; GDD 09 "Waysides") ---------------------------------------
 const WAYSIDE_STEP := 1.0              # m between the route's samples (the quiet audit and placement)
 ## Something within WAYSIDE_SEEN m of the main route counts as something to do there; a run of route with

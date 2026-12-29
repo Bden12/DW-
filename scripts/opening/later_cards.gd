@@ -11,6 +11,8 @@ extends CanvasLayer
 ##   parry   a pack beaten (step 563)          (nothing to do at once: it just goes)
 ##   caught  an enemy was caught out at its    (nothing to do at once: it just goes)
 ##           waiting job (step 580)
+##   ordeal  an Ordeal's landmark is near      (nothing to do at once: it just goes)
+##           and not won (step 571)
 ##   chips   a loose chip fits a worn piece,   done when a worn piece holds a chip
 ##           and none holds one yet
 ##   tree    in camp, no tree node yet and     done when a node is bought
@@ -25,6 +27,7 @@ const TEXT := {
 	"swap": "Mark a second favourite weapon in Equipment, then [weapon_swap] swaps.",
 	"parry": "[block] just as a blow lands parries it. Three in a row stagger them.",
 	"caught": "Caught out! An enemy busy waiting is open: spoil what it does.",
+	"ordeal": "An Ordeal. Win one and your passive trees' keystones open. Trying is free.",
 	"chips": "A chip fits your gear. Press [menu] and open Equipment, Socket chips.",
 	"tree": "You have shards to spend. The Shardkeeper sells passive tree nodes.",
 	"evolve": "One step from evolving. The Evolution Shrine in camp shows it.",
@@ -34,6 +37,7 @@ const SHOW := 11.0
 const CALM := 3.0          # s since you last struck or were struck
 const GAP := 20.0          # s between two cards
 const BLOOM_NEAR := 7.0
+const ORDEAL_NEAR := 16.0
 const NEW_UNTIL := 12      # past this level the NEW_ONLY cards have nothing to teach
 const NEW_ONLY := ["pair", "bloom", "better", "swap"]
 
@@ -135,6 +139,9 @@ func due(id: String) -> bool:
 			return p.quests_done.has(Goals.FIRST_PACK)
 		"caught":
 			return int(GroupTactics.job_count.spoiled) > 0
+		"ordeal":
+			return not Ordeals.any_won(p) and is_inside_tree() and get_tree().get_nodes_in_group("ordeals").any(func(o):
+				return not o.running() and o.global_position.distance_to(_player.global_position) < ORDEAL_NEAR)
 		"chips":
 			return chip_waits(p)
 		"tree":

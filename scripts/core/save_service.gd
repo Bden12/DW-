@@ -63,6 +63,9 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"tree_version": Tuning.TREE_VERSION,   # step 241: older layouts are refunded in full on load
 		"ascendancy": _asc_to(p),   # step 170 (B7): form -> node ids spent; the points earned come from feats
 		"ascendancy_earned": Ascendancy.earned(p),
+		"ordeals": p.ordeals.keys().reduce(func(a, k): a[String(k)] = int(p.ordeals[k]); return a, {}),   # step 571; a save without it is settled on load
+		"old_feat_points": p.old_feat_points,
+		"keystones_kept": p.keystones_kept,
 		"minor_traits": p.minor_traits.keys().reduce(func(a, k): a[String(k)] = String(p.minor_traits[k]); return a, {}),
 		"element_primary": String(p.element_primary),
 		"shards_carried": p.shards_carried,
@@ -416,6 +419,14 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.goals_claimed[StringName(gid)] = true
 	if not d.has("steps_aware"):   # a save from before the First steps (step 454)
 		Goals.settle_first_steps(p)
+	if d.has("ordeals"):
+		for id in d.ordeals:
+			if not Ordeals.find(StringName(id)).is_empty():
+				p.ordeals[StringName(id)] = clampi(int(d.ordeals[id]), 1, 2)
+		p.old_feat_points = clampi(int(d.get("old_feat_points", 0)), 0, Ordeals.OLD_FEATS.size())
+		p.keystones_kept = bool(d.get("keystones_kept", false))
+	else:   # from before step 571: worked out once the counters and the trees are read
+		Ordeals.settle(p, _had_keystone(d))
 	QuestLog.settle(p, int(d.get("quests_aware", 0)))   # a save from before a chapter was written (steps 458, 476)
 	p.goal_pinned = StringName(d.get("goal_pinned", ""))   # step 383: older saves pin nothing
 	p.coat = StringName(d.get("coat", Coats.PLAIN))   # step 468
@@ -512,6 +523,18 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 # --- Loadouts -----------------------------------------------------------------------------
 
 ## Gear is stored as bag indexes, like the favourites; -1 = empty, or gone (the name says which).
+## Whether a save's form trees hold a keystone (step 571), in today's layout or one refunded on load.
+static func _had_keystone(d: Dictionary) -> bool:
+	for form in d.get("passive_trees", {}):
+		if ElementTree.is_element_form(StringName(form)):
+			continue
+		var t := PassiveTrees.for_form(StringName(form))
+		for id in d.passive_trees[form]:
+			if String(id).begins_with("key") or t != null and t.nodes.has(StringName(id)) and t.nodes[StringName(id)].kind == PassiveTree.KEY:
+				return true
+	return false
+
+
 static func _loadout_to(l: Variant, inv: Inventory) -> Variant:
 	if l == null:
 		return null
