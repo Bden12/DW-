@@ -243,6 +243,30 @@ drowned court, six bells on broken arches, a great one behind.
   longer chains, a beat that changes from the second bell and the teaching ring on the first alone. Its stand-in for someone who has just learned to parry (`err=0.09 miss=0.08 pull=0.2`) went from winning 7 tries of 16 to 7 of 30,
   so about four tries to a win, in 1:40 to 2:40; a practised one (`err=0.05 miss=0.02 pull=0.1`) still always wins, in about 1:10. The limit is 3:30. A bot doesn't learn, tire or panic: play decides.
 
+**The other three (step 572, revision 1 O2).** Blows and touches are a share of your max HP and nothing in them asks for damage, so every form, weapon and level is asked the same. `tools/ordeal_bot.gd` plays them
+(`region=`, `react`, `slip`, `err`, `miss`; its defaults stand in for someone who has just learned the skill).
+
+**The Lantern Rite** (Gloamfen, `OrdealLanternRite`; tests status combos). A gate of two roots on the meadow west of the track, before the boardwalk. Inside: a root-woven islet in black water, four lanterns (Burn, Chill, Shock,
+Poison, each named) and a dead tree behind that lights one bough a crack.
+- **Rule:** no blow marks a husk (`OrdealGuardian`: a Gloomtoad in a shell). It wears the names of two statuses. Struck beside a lantern (3 m) it takes that light for 9 s (Hard 7.5 s) and the lantern goes dark for 7-8 s; the second
+  light in time is the combo and cracks a layer. The wrong light is wasted and puts out the first. **You** take the light if you are struck beside a lantern. A status your own build puts on counts as one half.
+- **Waves:** one husk (Shatter); two (Blight, Conduct); two (Overload, Shatter); the Elder with three layers, where each crack moves every light one lantern on. Hard: two husks from the start, two layers on most, four on the Elder, the lights
+  always move (13 cracks against 8). Limit 3:00; a husk's blow is 9.5% (Hard 10%), a leap 1.3 times that, and a fallen husk gives back 12%.
+
+**The Cold Core** (Aetherworks, `OrdealColdCore`; tests movement). A half-sunk reactor ring in the Cargo Dock, west of the arrival pad. Inside: a pit, a ring of 12 plates (radius 11 m) round a dead core, all of it in one view.
+- **Rule:** run the ring in order and come back to the breaker you began at; four breakers wake the core before the clock (0:59; the pit wall's lamps go out with it). Each breaker sinks the ring and raises the next.
+- **Laps:** 1, two low fences turn against you (jump them; raised plates stand clear); 2, the other way round, a tall fence follows you over grates that give way; 3, both, with a launch pad over the north; then two hops in to the core over a close, fast
+  fence. The chasing fence gathers behind you again after a touch. Hard: a third low fence, all of them faster, grates 0.6 s in place of 0.8.
+- **Price of a slip:** a fence costs 5 s and 25% HP (Hard 28%); a fall 6% HP and the way back from the last solid plate.
+
+**The Star Stair** (Skyreach, `OrdealStarStair`; tests all three). A white arch round a stopped star clock on the landing isle, west of the track. Inside: three isles climbing north to a dead orrery, one planet lit an isle; the camera is framed afresh at each.
+- **Rule:** a **sealed** guardian takes no light. Parry 3, 4, 4 of its blows (some held 0.42 s longer) to open it; a blow that lands puts one back. Open for 14 s (Hard 11.5), its combo at the isle's lanterns cracks a layer, or the seal closes. Then the way north
+  rises: crumbling, sinking and sliding plates.
+- **Isles:** the Dawn Lion (Shatter), the Starstag (Conduct, with a lantern it doesn't want), the Zenith Marshal (Overload, then Shatter, sealed again between). Hard: 4, 4, 5 parries, six layers against four, plates at 0.55 s. Limit 3:00, a blow 13% (15%),
+  an isle gives back 20%.
+
+@@BOT@@
+
 ## Dungeon design (the homage core)
 A dungeon is a **chain of paths and rooms**:
 1. **Paths**: narrower corridors with patrols, chests and branches. Some paths hide **ambush triggers**: enemies drop in from above or spawn from vents.

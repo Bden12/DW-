@@ -2122,8 +2122,8 @@ const ORDEAL_LANTERN_REFILL := [7.0, 8.0]   # s a spent lantern stays dark
 const ORDEAL_HUSK_BLOW := [0.095, 0.1]
 const ORDEAL_HUSK_HEAL := 0.12              # share of max HP a fallen husk gives back
 # The Cold Core (step 572): s on the clock, a fence's touch in seconds and as a share of max HP, and what a breaker gives back.
-const ORDEAL_CORE_TIME := [58.0, 62.0]
-const ORDEAL_FENCE_SECS := 3.0
+const ORDEAL_CORE_TIME := [59.0, 59.0]
+const ORDEAL_FENCE_SECS := 5.0
 const ORDEAL_FENCE_HIT := [0.25, 0.28]
 const ORDEAL_BREAKER_HEAL := 0.06
 # The Star Stair (step 572): s for all of it, s a guardian stays open, a lantern's refill, its blows and what an isle gives back.

@@ -185,7 +185,10 @@ func win_view() -> Array:
 
 
 func solids() -> Array:
-	return [[Vector3(5.6, 0, 1.6), 0.7, 2.5], [Vector3(-5.6, 0, 1.6), 0.7, 2.5]]
+	var out := []
+	for s in [-1.0, 1.0]:   # the lantern by the track, the root's feet, the tree
+		out.append_array([[Vector3(5.6 * s, 0, 1.6), 0.7, 2.5], [Vector3(4.5 * s, 0, 0.0), 1.1, 1.6], [Vector3(5.9 * s, 0, -2.2), 0.9, 4.0]])
+	return out
 
 
 ## A gate of two roots grown into each other, four small lanterns hung in it, and a husk's empty shell beside the way in.
@@ -211,7 +214,7 @@ func _build_landmark() -> void:
 		var s := SphereMesh.new()
 		s.radius = 0.27
 		s.height = 0.68
-		BellKit.part(self, s, EnvMaterials.flat(c.darkened(0.3), c, 2.2), Vector3(x, y - 0.25, 0))
+		BellKit.part(self, s, EnvMaterials.flat(c.darkened(0.3), c, 1.1), Vector3(x, y - 0.25, 0))
 	for x in [-5.6, 5.6]:   # and two that stand by the track, lit, at the height the camera sees
 		BellKit.rod(self, Vector3(x, -0.2, 1.6), Vector3(x * 0.96, 2.5, 1.9), 0.16, bark)
 		var c := Color(0.85, 1.0, 0.55)

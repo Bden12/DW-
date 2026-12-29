@@ -8,7 +8,7 @@ extends Ordeal
 ##   the core   two hops inward, over a fence that whips round close in. The last breaker is the core itself.
 ## A touch of a fence costs seconds and a share of your health, a fall a little and the way back from the last solid plate. Nothing here can be struck, so
 ## no weapon helps and none hinders.
-##   Hard    faster fences, a third low one, less time on a grate, and a shorter clock.
+##   Hard    faster fences, a third low one and less time on a grate.
 ## The chasing fence, once it has touched you, gathers itself again behind you: you never have to run into its back.
 
 const R := 11.0                 ## the ring of plates
@@ -122,7 +122,7 @@ static func _plate(kind: JumpPlatform.Kind, at: Vector3, wide: float, hard: bool
 	var p := JumpPlatform.make(kind, at, Vector2(wide, wide), 0.4)
 	if hard:
 		p.crumble_delay = 0.6
-	if kind == K.STATIC:
+	if kind in [K.STATIC, K.SINKING]:
 		p.dress = _dress_plate
 	return p
 
@@ -135,6 +135,10 @@ static func _dress_plate(p: JumpPlatform) -> void:
 	BellKit.box(root, Vector3(w - 0.3, 0.05, w - 0.3), EnvMaterials.lab_floor(Color(0.47, 0.51, 0.49), Color(0.2, 0.3, 0.16), 0.35, 0), Vector3(0, -0.02, 0))
 	var high := p.position.y > 0.3
 	var glow := EnvMaterials.flat(AETHER.darkened(0.4), AETHER, 1.6 if high else 0.7)
+	if p.kind == K.SINKING:   # it gives way slowly: amber, and slatted
+		glow = EnvMaterials.flat(Color(0.7, 0.42, 0.12), Color(1.0, 0.62, 0.2), 1.1)
+		for i in 3:
+			BellKit.box(root, Vector3(w * 0.7, 0.05, 0.16), glow, Vector3(0, 0.0, (i - 1) * 0.7))
 	for s in [-1.0, 1.0]:
 		BellKit.box(root, Vector3(w, 0.07, 0.1), glow, Vector3(0, 0.0, (w * 0.5 - 0.05) * s))
 		BellKit.box(root, Vector3(0.1, 0.07, w), glow, Vector3((w * 0.5 - 0.05) * s, 0.0, 0))
@@ -333,7 +337,7 @@ func win_view() -> Array:
 
 
 func solids() -> Array:
-	return [[Vector3(-5.6, 0, 0.6), 1.5, 3.0], [Vector3(5.4, 0, 1.2), 0.9, 1.5]]
+	return [[Vector3(-5.6, 0, 0.6), 1.5, 3.0], [Vector3(5.4, 0, 1.2), 0.9, 1.5], [Vector3(6.6, 0, 1.8), 0.7, 1.2]]
 
 
 ## A ring gate of the old reactor, half sunk, its fence still trying to light; a core cell lies beside it, dark but for one line.

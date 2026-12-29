@@ -85,7 +85,7 @@ func test_the_log_page_with_two_chapters() -> void:
 	eq(rows[1].tag, "NOW")
 	eq(rows[1].text, "Reach the Hollow's gate", "the chapter you are in first")
 	eq(rows.filter(func(r): return r.get("tag", "") == "NOW").size(), 1, "one thing to do now")
-	eq(rows.filter(func(r): return r.get("tag", "") == "ANY TIME").size(), 2, "the mine is still open too (step 550), and Saltmere's Ordeal (step 571)")
+	eq(rows.filter(func(r): return r.get("tag", "") == "ANY TIME").size(), 3, "the mine is still open too (step 550), and both regions' Ordeals (steps 571, 572)")
 
 
 func test_every_step_has_its_words() -> void:
