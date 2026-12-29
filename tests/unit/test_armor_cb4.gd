@@ -189,6 +189,7 @@ func test_spotter_is_one_roll_a_shot_from_far_away() -> void:
 				if rule.get("trigger", &"") == BuildEvents.SHOT_HIT:
 					rule.chance = 1.0   # sure, to see where it can happen
 			var e := _enemy(pc, metres)
+			e.set_meta(&"react_until", INF)   # step 597: Exposed would react with the gun's own status now and then
 			var landed := []   # only the Expose: the gun's own status lands too
 			pc.build.fired.connect(func(t, c): if t == BuildEvents.STATUS and c.status == S.EXPOSED: landed.append(1))
 			_pull(pc, e, 5)

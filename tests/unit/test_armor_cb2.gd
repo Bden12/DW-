@@ -102,6 +102,7 @@ func test_contagion_on_a_kill_and_on_a_poison_kill() -> void:
 		var pc := _player("Gloam Shroud", &"contagion")
 		var e := _enemy()
 		var o := _enemy(Vector3(5, 0, 0))
+		e.set_meta(&"react_until", INF)   # step 597: the weapon's own Bleed would react now and then
 		pc.inflict(e, S.POISON, 1000.0)
 		var dps := _dps(e)
 		e.hp = 1.0
@@ -123,6 +124,7 @@ func test_contagion_on_a_kill_and_on_a_poison_kill() -> void:
 func test_harvest() -> void:
 	var pc := _player("Gloam Shroud", &"harvest")
 	var e := _enemy()
+	e.set_meta(&"react_until", INF)   # step 597: the weapon's own Bleed would react now and then
 	pc.inflict(e, S.POISON, 10000.0)
 	pc.weapon_strike(e, 1.0, false)
 	check(e.statuses.has(S.POISON), "a plain hit leaves it")

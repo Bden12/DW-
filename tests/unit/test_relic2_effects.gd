@@ -101,7 +101,7 @@ func test_every_slot2_relic_fires() -> void:
 			"apply_status":
 				var st := int(r.rule.effect.status)
 				e.statuses.active.erase(st)
-				ok = _fire_until(pc, r, ctx, func(): return e.statuses.has(st))
+				ok = _fire_until(pc, r, ctx, func(): return e.statuses.has(st) or pc.last_reaction != &"")   # step 597: Breach Lens Exposes a Burning enemy: an Immolate
 			"chain_status":
 				ok = _fire_until(pc, r, ctx, func(): return other.statuses.has(int(r.rule.effect.status)))
 			"nova":

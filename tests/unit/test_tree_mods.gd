@@ -286,6 +286,7 @@ func test_spell_status_swap() -> void:
 	pc.build.add_rule({"mod": BuildEvents.MOD_SPELL_SWAP, "status": St.BURN, "to": St.BLEED, "source": &"tree"})
 	pc.build.run_effect({"kind": "apply_status", "status": St.BURN}, {"enemy": e, "spell": null, "result": {"damage": 10}})
 	check(e.statuses.has(St.BLEED) and not e.statuses.has(St.BURN), "Hunter's Flame: spells Bleed instead")
+	e.statuses.active.erase(St.BLEED)   # step 597: a Burn on a Bleed is a Cauterize
 	pc.build.run_effect({"kind": "apply_status", "status": St.BURN}, {"enemy": e, "result": {"damage": 10}})
 	check(e.statuses.has(St.BURN), "melee Burn is untouched")
 	_free([pc, e])
