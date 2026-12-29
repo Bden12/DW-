@@ -209,6 +209,9 @@ Owner: the combos are great but don't pay off; each needs its own moment. Shatte
 
 ## Built (step 569: the other five combos and the two ground reactions; docs/PLAN-revision-1.md V2)
 
+**Verdict on the sound (28 Dec 2026):** all twelve rows of the old-against-new page "new is better"
+(https://claude.ai/artifact/7RMFnExgPuZGEXSRnxFzwn). The look is not judged yet.
+
 - **`ComboFx`** (`scripts/visuals/combo_fx.gd`): what every combo's moment shares, lifted out of `ShatterFx` (which now extends it):
   the clock and its events, `remember()`, breaking a body into its parts, the cracked skin, puffs, rings and streaks. `FxMarks`
   (`fx_marks.gd`) draws the ground marks and the debris materials. Damage, radii and timing are unchanged.

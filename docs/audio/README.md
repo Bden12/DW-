@@ -289,7 +289,7 @@ with synthesis for weight, air and magic.
   `react_burst_shatter` is silent until 0.116 s, when the picture bursts (`ShatterFx.BURST_AT`): the tiny silence, then a hard crack with a low
   thump, a crunch, big plates skating and glass that goes on falling to about 1.9 s, past the picture. Recordings: `ice_shatter`,
   `wood_breaking` / `wood_cracking`, a firework bang and a punch from the §1h sources (all CC0); the creak, crack, thump and glass are synthesised.
-- **The other five combos and the two ground reactions** (step 569; the listening page is https://claude.ai/artifact/7RMFnExgPuZGEXSRnxFzwn, not yet judged). Each
+- **The other five combos and the two ground reactions** (step 569; the listening page is https://claude.ai/artifact/7RMFnExgPuZGEXSRnxFzwn; the owner judged all twelve of its rows "new is better", 28 Dec 2026). Each
   is its own shape, rhythm and pitch, none a retune of another, and each opening (`react_*`) stops as its blow (`react_burst_*`) lands:
   Conduct a thin ticking leader, then the sharpest crack in the game, rolling thunder and a buzzing ground, and one `conduct_zap` for each enemy
   the current climbs (a step higher each); Blight Flare wet skin stretching, then a soft low "whoomph" with no crack at all and embers fizzing;
