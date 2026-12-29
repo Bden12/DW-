@@ -254,7 +254,7 @@ Poison, each named) and a dead tree behind that lights one bough a crack.
   always move (13 cracks against 8). Limit 3:00; a husk's blow is 9.5% (Hard 10%), a leap 1.3 times that, and a fallen husk gives back 12%.
 
 **The Cold Core** (Aetherworks, `OrdealColdCore`; tests movement). A half-sunk reactor ring in the Cargo Dock, west of the arrival pad. Inside: a pit, a ring of 12 plates (radius 11 m) round a dead core, all of it in one view.
-- **Rule:** run the ring in order and come back to the breaker you began at; four breakers wake the core before the clock (0:59; the pit wall's lamps go out with it). Each breaker sinks the ring and raises the next.
+- **Rule:** run the ring in order and come back to the breaker you began at; four breakers wake the core before the clock (0:59; Hard 0:58; the pit wall's lamps go out with it). Each breaker sinks the ring and raises the next.
 - **Laps:** 1, two low fences turn against you (jump them; raised plates stand clear); 2, the other way round, a tall fence follows you over grates that give way; 3, both, with a launch pad over the north; then two hops in to the core over a close, fast
   fence. The chasing fence gathers behind you again after a touch. Hard: a third low fence, all of them faster, grates 0.6 s in place of 0.8.
 - **Price of a slip:** a fence costs 5 s and 25% HP (Hard 28%); a fall 6% HP and the way back from the last solid plate.
@@ -265,7 +265,13 @@ Poison, each named) and a dead tree behind that lights one bough a crack.
 - **Isles:** the Dawn Lion (Shatter), the Starstag (Conduct, with a lantern it doesn't want), the Zenith Marshal (Overload, then Shatter, sealed again between). Hard: 4, 4, 5 parries, six layers against four, plates at 0.55 s. Limit 3:00, a blow 13% (15%),
   an isle gives back 20%.
 
-@@BOT@@
+| Bot wins (tries) | Learner, Normal | Learner, Hard | Practised, Normal | Practised, Hard |
+|---|---|---|---|---|
+| Lantern Rite | 8 of 30 | 0 of 16 (at a harder blow, 12%) | 9 of 16 | 3 of 16 |
+| Cold Core | 8 of 30 | 2 of 20 at 0:57, 6 of 30 at 0:59 | 14 of 16 (at 0:58) | 3 of 24 at 0:59-1:00 |
+| Star Stair | 10 of 30 | 0 of 16 | 16 of 16 | 14 of 16 |
+
+A win takes 58-98 s, about 50 s and 75-115 s. The practised bot on the Core makes the same one slip nearly every try, and on Hard the clock forgives none, so a person's odds there may be better. A bot doesn't learn, tire or panic: play decides.
 
 ## Dungeon design (the homage core)
 A dungeon is a **chain of paths and rooms**:
