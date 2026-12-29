@@ -50,8 +50,17 @@ health and disks you came with. Expect to lose a few tries before your first win
 ## Status combos
 - **Shatter, Conduct, Blight Flare, Sunder, Arc Bleed and Overload** each have new effects and sounds, with a special version
   when they kill. Damage is unchanged.
+- **Every pair of statuses now reacts** (new in 0.602). Fifteen new reactions join the first six, so any two different statuses on an enemy do something:
+  - **All the damage still to come, at once:** Cauterize (Burn + Bleed), Septic (Poison + Bleed; it also poisons 2 enemies nearby)
+    and Frostbite (Chill + Bleed; only the Bleed pays out, and the target is rooted).
+  - **One big hit:** Immolate (Burn + Exposed), Brittle (Chill + Exposed; half as much again on a staggered enemy) and Rupture (Bleed + Exposed;
+    everything within 3 m bleeds).
+  - **Hits a group:** Slag (Burn + Weaken), Blister (Poison + Exposed) and Lightning Rod (Shock + Exposed).
+  - **Control:** Deep Freeze (Chill + Weaken), Black Ice (Chill + Poison), Neurotoxin (Shock + Poison) and Short Out (Shock + Weaken). Bosses shrug off the control.
+  - **Wither** (Poison + Weaken) fills the target's Poison to full stacks. **Exsanguinate** (Bleed + Weaken) heals you for 20% of its damage, up to 5% of your health.
+  - Cauterize, Septic and Rupture have looks and sounds of their own. The others borrow from the first six for now, in their own colors.
 - **A small gem marks enemies you can set off**, up to three at a time.
-- **Weapons, spells and Element chips** say which status they apply and what it reacts with.
+- **Weapons, spells and Element chips** say which status they apply, and open that status's Compendium page to show what it reacts with.
 
 ## Fields
 - **Waysides:** each trip has 3 to 5 small things to do in open ground, with no enemies: launch pads, gust lanes, hop trails,
