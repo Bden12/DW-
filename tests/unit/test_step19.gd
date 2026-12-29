@@ -29,8 +29,11 @@ func _brightness(buf: PackedFloat32Array, from: int, to: int) -> float:
 
 
 func test_every_sound_renders() -> void:
+	var nth := 0
 	for name in SfxSynth.SOUNDS:
-		for v in SfxSynth.VARIANTS:
+		nth += 1
+		for i in seeds(1, SfxSynth.VARIANTS):   # an ordinary run hears one variant of each, a different one from sound to sound
+			var v := (nth + i) % SfxSynth.VARIANTS
 			var b := SfxSynth.render(name, v)
 			eq(b.size(), int(SfxSynth.SOUNDS[name] * SfxSynth.RATE), "%s is its set length" % name)
 			var p := _peak(b, 0, b.size())

@@ -57,7 +57,7 @@ func test_only_a_hazard_cave_has_it() -> void:
 func test_it_can_always_be_crossed_in_the_light() -> void:
 	var seen := {}
 	var ids := {}
-	for n in 120:
+	for n in seeds(40, 120):
 		var s := _cave(n * 613 + 5, 13 + n % 24, n % 4)
 		var who := "seed %d, %s, %s" % [s.map.seed, s.biome, s.map.sections[2]]
 		var bands := s.hazards.filter(func(h: Dictionary) -> bool: return h.has("band"))

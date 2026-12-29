@@ -2618,10 +2618,13 @@ func _on_fault_closed(tiers: int) -> void:
 	autosave()
 	_stinger(&"cleared")
 	hud.banner("Fault closed\n%s" % ("Out of time" if tiers == 0 else "Your key: tier %d" % FaultRun.key_of(progress)))
+	# Written now: the Fault may be left, and gone, before it is said (step 596).
+	var line := _fault_line() + (" New best!" if best else (" Your best this week: the Fault gate has its code to share." if f.fault.week_best else ""))
+	var here := f.get_instance_id()
 	get_tree().create_timer(5.0, false).timeout.connect(func():
 		hud.banner("")
-		if in_fault():
-			hud.message(_fault_line() + (" New best!" if best else (" Your best this week: the Fault gate has its code to share." if f.fault.week_best else "")), 10.0, true))
+		if in_fault() and dungeon.get_instance_id() == here:
+			hud.message(line, 10.0, true))
 
 
 ## The level a Fault's enemies stand at.

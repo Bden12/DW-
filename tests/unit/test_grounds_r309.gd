@@ -12,6 +12,7 @@ func add_child_free(n: Node) -> void:
 
 func _field(seed_: int = 1, mode_: int = Enums.Mode.NORMAL) -> AetherworksField:
 	var f := AetherworksField.new()
+	f.forced_waysides = [""]   # not what these tests are about, and a third of the time a field takes to build
 	f.rng.seed = seed_
 	f.mode = mode_
 	f.zone_min = 38

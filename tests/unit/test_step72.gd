@@ -5,6 +5,7 @@ extends TestCase
 
 func _field(bounty: int, hunt: int = 0, seed_value: int = 7) -> SaltmereFlats:
 	var f := SaltmereFlats.new()
+	f.forced_waysides = [""]   # not what these tests are about, and a third of the time a field takes to build
 	f.rng.seed = seed_value
 	f.forced_hunt = hunt
 	f.forced_bounty = bounty
@@ -89,8 +90,9 @@ func test_one_bounty_a_trip() -> void:
 ## The Elite's trait roll is unseeded, so run it many times: both with and without Hasted rolled.
 func test_hasted_applies_when_gained_mid_life() -> void:
 	var with_it := 0
-	for i in 40:
-		var f := _field(1, 0, i)
+	var f := _field(1)
+	for i in 40:   # one field, forty bounties: building it is the slow part
+		f.rng.seed = i
 		var e := f.take_bounty("patient")
 		var had := e.has_trait(EliteTraits.Trait.HASTED)
 		with_it += 1 if had else 0
@@ -99,7 +101,7 @@ func test_hasted_applies_when_gained_mid_life() -> void:
 			var fast := e.move_speed
 			e.gain_trait(EliteTraits.Trait.HASTED)
 			check(absf(e.move_speed - fast) < 0.001, "already Hasted: no stacking (%f vs %f)" % [e.move_speed, fast])
-			f.free()
+			_drop_bounty(f)
 			continue
 		var speed := e.move_speed
 		e.gain_trait(EliteTraits.Trait.HASTED)
@@ -109,8 +111,15 @@ func test_hasted_applies_when_gained_mid_life() -> void:
 		e.gain_trait(EliteTraits.Trait.HASTED)
 		eq(e.traits.size(), n, "a trait is never gained twice")
 		check(absf(e.move_speed - speed * EliteTraits.HASTE_MULT) < 0.001, "and does not stack")
-		f.free()
+		_drop_bounty(f)
+	f.free()
 	check(with_it < 40, "some runs gained it mid-life")
+
+
+## The bounty is gone and the field can give another (a trip gives only one).
+func _drop_bounty(f: SaltmereFlats) -> void:
+	f.bounty.target.free()
+	f.bounty = null
 
 
 func test_kill_leaves_a_heart_shard_by_traits() -> void:
