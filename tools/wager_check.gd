@@ -107,6 +107,8 @@ func _process(delta: float) -> bool:
 			elif w.run.state == WagerRun.State.BREAK and step_t > 1.2:
 				if w.run.wave == 1:
 					_shot("break")
+					if arena.score.area != &"wager" or arena.ambience.area != &"spire":   # step 592
+						_bad("the wager plays the score %s over %s" % [arena.score.area, arena.ambience.area])
 				if p.progress.wager_pending.get("pot", 0) != w.run.pot:
 					_bad("the pot is not in the save at the break")
 				p.global_position = w.global_position + Vector3(0, 0.1, 2.4)
@@ -139,6 +141,8 @@ func _process(delta: float) -> bool:
 				return false
 			if arena.in_wager() or arena.region != &"" or arena.zone != "camp":
 				_bad("not back in camp after cashing out")
+			if arena.score.area != &"":
+				_bad("the wager's score followed the player home")
 			if p.progress.wagermarks - marks_before != seen.pot:
 				_bad("cashed out %d, got %d" % [seen.pot, p.progress.wagermarks - marks_before])
 			if p.progress.wager_best[0] != WAVES:
