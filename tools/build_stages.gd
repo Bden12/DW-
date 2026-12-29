@@ -6,8 +6,8 @@ extends RefCounted
 ## reads it. `tools/power_table.gd` prints the grid; the region entry fixtures are written from `expected`.
 ##
 ## Where the numbers come from: levels are the measured arrivals (GDD 09: steps 9-343); grades are what
-## LootRoller.grade_for drops one stage earlier, within the mode's top grade; shard budgets are about 64% of the
-## income up to there (GDD 22 Economy targets), spent through the real tree prices. `est` marks rows nobody has
+## LootRoller.grade_for drops one stage earlier, within the mode's top grade; shard budgets are about 75% of the
+## income up to there (measured in step 573, GDD 22 "Shard pass"; 400,000 = the form's whole tree), spent through the real tree prices. `est` marks rows nobody has
 ## played or measured yet: replace them with real saves. Tech is anchored on the owner's Normal playthrough: about 530 in
 ## the main weapon at the Sovereign's fall, which the faster gain of steps 373-374 and 487 makes about 810 (Hard's expected row). Very Hard
 ## and Nightmare carry that on along the tech curve: Delta (800) opens near the end of the Skyreach, Epsilon (1,300) late
@@ -33,32 +33,32 @@ const STAGES := [
 const KITS := {
 	&"spire": {
 		&"thin": {"grade": 0, "rarity": 0, "tech": 40, "chips": -1, "shards": 0, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 0, "rarity": 1, "tech": 80, "chips": 0, "shards": 600, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
-		&"strong": {"grade": 0, "rarity": 2, "tech": 120, "chips": 0, "shards": 900, "etree": 0, "asc": 0, "mw": 1, "prime": -1, "perk": true}},
+		&"expected": {"grade": 0, "rarity": 1, "tech": 80, "chips": 0, "shards": 1600, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"strong": {"grade": 0, "rarity": 2, "tech": 120, "chips": 0, "shards": 2800, "etree": 0, "asc": 0, "mw": 1, "prime": -1, "perk": true}},
 	&"gloamfen": {
 		&"thin": {"grade": 0, "rarity": 1, "tech": 150, "chips": -1, "shards": 0, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 1, "rarity": 1, "tech": 160, "chips": 0, "shards": 3900, "etree": 0, "asc": 0, "mw": 1, "prime": -1, "perk": true},
-		&"strong": {"grade": 1, "rarity": 2, "tech": 220, "chips": 1, "shards": 5500, "etree": 0, "asc": 0, "mw": 3, "prime": 1, "perk": true}},
+		&"expected": {"grade": 1, "rarity": 1, "tech": 160, "chips": 0, "shards": 11000, "etree": 0, "asc": 0, "mw": 1, "prime": -1, "perk": true},
+		&"strong": {"grade": 1, "rarity": 2, "tech": 220, "chips": 1, "shards": 14000, "etree": 0, "asc": 0, "mw": 3, "prime": 1, "perk": true}},
 	&"aetherworks": {
-		&"thin": {"grade": 1, "rarity": 1, "tech": 350, "chips": 0, "shards": 3900, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 2, "rarity": 1, "tech": 420, "chips": 0, "shards": 14000, "etree": 0, "asc": 0, "mw": 2, "prime": -1, "perk": true},
-		&"strong": {"grade": 2, "rarity": 2, "tech": 460, "chips": 1, "shards": 22000, "etree": 0, "asc": 1, "mw": 4, "prime": 3, "perk": true}},
+		&"thin": {"grade": 1, "rarity": 1, "tech": 350, "chips": 0, "shards": 11000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 2, "rarity": 1, "tech": 420, "chips": 0, "shards": 36000, "etree": 0, "asc": 0, "mw": 2, "prime": -1, "perk": true},
+		&"strong": {"grade": 2, "rarity": 2, "tech": 460, "chips": 1, "shards": 55000, "etree": 0, "asc": 1, "mw": 4, "prime": 3, "perk": true}},
 	&"skyreach": {
-		&"thin": {"grade": 2, "rarity": 1, "tech": 430, "chips": 0, "shards": 14000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 2, "rarity": 2, "tech": 480, "chips": 1, "shards": 32000, "etree": 0, "asc": 1, "mw": 3, "prime": 1, "perk": true},
-		&"strong": {"grade": 2, "rarity": 3, "tech": 530, "chips": 2, "shards": 50000, "etree": 0, "asc": 2, "mw": 5, "prime": 6, "perk": true}},
+		&"thin": {"grade": 2, "rarity": 1, "tech": 430, "chips": 0, "shards": 36000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 2, "rarity": 2, "tech": 480, "chips": 1, "shards": 109000, "etree": 0, "asc": 1, "mw": 3, "prime": 1, "perk": true},
+		&"strong": {"grade": 2, "rarity": 3, "tech": 530, "chips": 2, "shards": 150000, "etree": 0, "asc": 2, "mw": 5, "prime": 6, "perk": true}},
 	&"hard": {
-		&"thin": {"grade": 2, "rarity": 1, "tech": 650, "chips": 0, "shards": 32000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 2, "rarity": 2, "tech": 810, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 5, "prime": 3, "perk": true},
-		&"strong": {"grade": 2, "rarity": 3, "tech": 840, "chips": 2, "shards": 80000, "etree": 0, "asc": 3, "mw": 8, "prime": 10, "perk": true}},
+		&"thin": {"grade": 2, "rarity": 1, "tech": 650, "chips": 0, "shards": 109000, "etree": 0, "asc": 0, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 2, "rarity": 2, "tech": 810, "chips": 1, "shards": 199000, "etree": 0, "asc": 2, "mw": 5, "prime": 3, "perk": true},
+		&"strong": {"grade": 2, "rarity": 3, "tech": 840, "chips": 2, "shards": 280000, "etree": 0, "asc": 3, "mw": 8, "prime": 10, "perk": true}},
 	&"very_hard": {
-		&"thin": {"grade": 2, "rarity": 1, "tech": 930, "chips": 1, "shards": 55000, "etree": 0, "asc": 2, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 3, "rarity": 2, "tech": 1120, "chips": 2, "shards": 90000, "etree": 5, "asc": 3, "mw": 5, "prime": 6, "perk": true},
-		&"strong": {"grade": 3, "rarity": 3, "tech": 1240, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
+		&"thin": {"grade": 2, "rarity": 1, "tech": 930, "chips": 1, "shards": 199000, "etree": 0, "asc": 2, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 3, "rarity": 2, "tech": 1120, "chips": 2, "shards": 400000, "etree": 5, "asc": 3, "mw": 5, "prime": 6, "perk": true},
+		&"strong": {"grade": 3, "rarity": 3, "tech": 1240, "chips": 2, "shards": 400000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
 	&"nightmare": {
-		&"thin": {"grade": 3, "rarity": 1, "tech": 1180, "chips": 2, "shards": 90000, "etree": 0, "asc": 3, "mw": 0, "prime": -1, "perk": false},
-		&"expected": {"grade": 3, "rarity": 2, "tech": 1430, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 5, "prime": 6, "perk": true},
-		&"strong": {"grade": 4, "rarity": 4, "tech": 1630, "chips": 2, "shards": 130000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
+		&"thin": {"grade": 3, "rarity": 1, "tech": 1180, "chips": 2, "shards": 400000, "etree": 0, "asc": 3, "mw": 0, "prime": -1, "perk": false},
+		&"expected": {"grade": 3, "rarity": 2, "tech": 1430, "chips": 2, "shards": 400000, "etree": 8, "asc": 3, "mw": 5, "prime": 6, "perk": true},
+		&"strong": {"grade": 4, "rarity": 4, "tech": 1630, "chips": 2, "shards": 400000, "etree": 8, "asc": 3, "mw": 10, "prime": 10, "perk": true}},
 }
 
 ## The weapon each evolved form carries (one of its specialty weapons), and the bonus affixes a piece gets, best first.

@@ -3342,6 +3342,7 @@ var zero_stats := {"seen": false, "t": 0.0, "sweeps": 0, "vents": 0, "long_vents
 	"drone_calls": 0, "drones_killed": 0, "reseals": 0, "burns": 0, "reactor": false, "belts": 0, "core": false,
 	"stand_died": false, "stand_boss_hp": 1.0, "real_hp": 0.0, "gate_t": 0.0, "gates": 0, "patterns": 0}
 var _prism_cd := 0.0
+const ZERO_HELD_AT := 0.1   # under Meltdown and the second gate
 
 
 ## The player as they come down the lift after generator 3 (Lv at the Crucible's top), at the landing by shrine 3.
@@ -3388,6 +3389,10 @@ func _zero_phase(player: PlayerController) -> void:
 		zero_stats.patterns = maxi(zero_stats.patterns, sz.patterns.size())
 		zero_stats.belts = maxi(zero_stats.belts, sz.belts.size())
 		zero_stats.stand_boss_hp = sz.hp / sz.max_hp
+		# As Patient Nine (step 370): the bot kills it in 45-55 s, before the flooded vent and a burning blow come
+		# round. Held in its last phase until each has been seen once, so the check still covers every move (step 596).
+		if holds_bosses() and not zero_stand and zero_stats.t < 240.0 and (sz.long_vents < 1 or sz.burns < 1):
+			sz.hp = maxf(sz.hp, sz.max_hp * ZERO_HELD_AT)
 		if zero_stand and sz.is_inside_tree() and immortal:
 			# Mortal from its first frame in the fight, at the player's real HP; never turns a prism or dodges.
 			immortal = false
@@ -3608,6 +3613,9 @@ func _hollow_phase(player: PlayerController) -> void:
 				hollow_warden.open_hits = e.stuck_hits
 				hollow_warden.bark_hits = e.bark_hits
 				hollow_warden.t += 1.0 / 60.0
+				# As Patient Nine: it can fall in under 30 s without one charge into a wall. Held until that was seen (step 596).
+				if holds_bosses() and hollow_warden.t < 180.0 and (e.stuck_count < 1 or e.stuck_hits < 1):
+					e.hp = maxf(e.hp, e.max_hp * 0.2)
 			if e is GloamMatriarch:
 				var gm := e as GloamMatriarch
 				hollow_matriarch.seen = true

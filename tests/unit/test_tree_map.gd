@@ -8,7 +8,7 @@ const VIEW := Vector2(640, 600)   ## about the map's room on the 1600x900 menu (
 func _p() -> PlayerProgress:
 	var p := PlayerProgress.new()
 	p.form_id = &"cindrel"
-	p.shards_banked = 1000
+	p.shards_banked = 2000
 	return p
 
 

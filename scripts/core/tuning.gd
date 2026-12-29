@@ -1441,12 +1441,13 @@ const KO_SHARD_LOSS := 0.10
 const STAT_BUY_AMOUNT := [10.0, 5.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 # --- Passive trees (step 158, GDD 22; every price provisional until B15's economy pass) ------
 ## Base shard price of a node by kind; it climbs by TREE_CLIMB per node already owned in that tree.
-## Step 203 (grind pass): x2 base and a 0.30 climb (was 120/300/600, 0.08): a form tree 15,150 -> 80,580 shards,
-## about 6 Hard clears at 64% of shard income (GDD 22 Economy targets). The climb is shared with element trees.
-const TREE_COST := {&"small": 240.0, &"notable": 600.0, &"key": 1200.0}
-const TREE_CLIMB := 0.30
+## Step 573 (owner: "you can just buy all the skill tree nodes"): x2.5 base and a 0.75 climb (was 240/600/1200, 0.30), set against
+## measured income: about 5 nodes entering Gloamfen, two thirds of the form's tree after a Normal playthrough, all of it in Hard
+## (GDD 22 "Shard pass"). The climb is shared with element trees.
+const TREE_COST := {&"small": 600.0, &"notable": 1500.0, &"key": 3000.0}
+const TREE_CLIMB := 0.75
 ## Shards that must be spent in a tree before one of its keystones can be bought (the outer ring).
-const TREE_RING_SPEND := 2500   # step 203: was 700; still about 6 nodes before a keystone
+const TREE_RING_SPEND := 10000   # step 573: was 2500; still about 6 nodes before a keystone
 ## The share of a node's price a refund gives back (a respec stone gives back all of it).
 const TREE_REFUND := 0.70
 ## Step 241 (tree rework T2): gold to trade an owned hub notable for its either/or partner at camp.
@@ -1455,11 +1456,12 @@ const TREE_HUB_SWAP_FEE := 1500
 ## in full (element trees untouched): T3 bumps it to 2 when the web trees replace the old arms.
 const TREE_VERSION := 2
 ## Step 167 (B14, GDD 22 Element trees): five trees bought with shards AND Aether Cores of that element.
-## A premium on purpose (about 4x the passive prices). Step 172 (B15): cores gate only notables and the keystone
+## The cores are the premium: the shard prices match a form tree's. Step 172 (B15): cores gate only notables and the keystone
 ## (a primary 5 cores, about 14 Distorted clears at a boss core chance of ~0.35; was 14 cores, ~40 clears).
-const ETREE_COST := {&"small": 480.0, &"notable": 1200.0, &"key": 2400.0}
+## Step 573: was 480/1200/2400. A primary is about 0.65 of a Hard Spire clear's shards (step 172's target: 0.6).
+const ETREE_COST := {&"small": 600.0, &"notable": 1500.0, &"key": 3000.0}
 const ETREE_CORES := {&"small": 0, &"notable": 1, &"key": 2}
-const ETREE_RING_SPEND := 5000   # step 203: was 3500; still about 6 nodes
+const ETREE_RING_SPEND := 10000   # step 573: was 5000; still about 5 nodes
 ## A secondary element tree stops at this tier (the primary goes to tier 3, the keystone).
 const ETREE_SECONDARY_TIER := 1
 ## Burst effects (ElementBurst): damage as a share of the triggering hit (or Strength when there is none),

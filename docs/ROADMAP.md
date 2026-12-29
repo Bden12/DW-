@@ -32,7 +32,7 @@
 
 | What | Where |
 |---|---|
-| **Revision 1** (fights you can parry, livelier fields, combos with impact, tree nodes you earn, a siege heart you move round, a better Gloam Matriarch): approved 28 Dec 2026. Thirteen of its fourteen sessions are on `main`; E1 (shard prices, patch notes, a build; step 573) is left | [PLAN-revision-1.md](PLAN-revision-1.md) |
+| **Revision 1** (fights you can parry, livelier fields, combos with impact, tree nodes you earn, a siege heart you move round, a better Gloam Matriarch): all fourteen sessions are on `main` (steps 562-574 and 577); **waits for the owner's playtest** of the build | [PLAN-revision-1.md](PLAN-revision-1.md), [patch notes](../PATCH-NOTES-revision-1.md) |
 | **Apex** (the next evolution, won in a trial that remixes the four Ordeals and ends in an uber boss): **shelved for later** by the owner, 28 Dec 2026. Not part of Revision 1; don't start it until the owner says so | The idea and its prompts are kept in PLAN-revision-1.md, Batch 5 |
 | The opening: the game now takes notes (488); waits for the owner to watch three new players | PLAN-first-ten T8, section 12 |
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |

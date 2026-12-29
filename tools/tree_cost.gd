@@ -13,8 +13,13 @@ func _init() -> void:
 		var t = load("res://scripts/progression/passive_trees.gd").for_form(form)
 		var cost: Dictionary = Tuning.ETREE_COST if t is ElementTree else Tuning.TREE_COST
 		var counts := {}
+		var hubs := {}
 		for id in t.nodes:
 			var k: StringName = t.nodes[id].kind
+			var hub: StringName = t.nodes[id].get("hub", &"")   # a hub is either/or: one of its pair counts
+			if hub != &"" and hubs.has(hub):
+				continue
+			hubs[hub] = true
 			counts[k] = int(counts.get(k, 0)) + 1
 		var total := 0.0
 		var cores := 0

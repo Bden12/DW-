@@ -90,6 +90,12 @@ func step(player: PlayerController, delta: float) -> void:
 					_chase("room %s: %s" % [r.room_id, e.kind], e.global_position)
 					bot._fight(player, e)
 					return
+			for e in arena.get_tree().get_nodes_in_group(r.group_name()):   # only a buried one left: near it, so it comes up (step 596)
+				if not e.is_dead():
+					_chase("room %s: buried %s" % [r.room_id, e.kind], e.global_position)
+					if bot._flat_dist(player.global_position, e.global_position) > 2.0:
+						bot._walk_to(player, e.global_position)
+					return
 			return   # the next wave is on its way
 	if bot._wp >= bot._route.size():
 		return

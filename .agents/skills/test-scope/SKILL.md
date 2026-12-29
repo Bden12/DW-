@@ -71,6 +71,8 @@ Never start `--full` while iterating, and never as a default "to be safe": run w
 - `tests/smoke_bosses.gd` (`SmokeBosses.STARTS`): the bot loads the region's entry fixture, is raised to the dungeon's top
   level and stands just inside the boss's room; the run ends when the room is cleared and reports that boss's own checks.
   **A new boss gets a row there**, a rule in `scope.py` and a job in `wide.py`.
+- **A check that a boss showed a move must not hang on luck:** the bot kills quickly, so hold the boss at a share of its HP until the
+  move was seen (`holds_bosses()` in `smoke_arena.gd`: Patient Nine, the Thornwarden, Specimen Zero). Never drop the check.
 - `tools/sh/wide.py` runs jobs side by side, each with its own save folder and log (`.logs/wide/<job>.log`), skips what passed
   on the same files (so a stopped run goes on), and takes groups or single jobs (`--list`). Run it all **before a build or a
   playtest**, never for one step: the per-step runs never play the regions a shared change doesn't name, so this is where a

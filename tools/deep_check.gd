@@ -257,7 +257,7 @@ func _gen_run() -> void:
 	pr.deep_best = 1
 	var seeds: Array = Array(OS.get_cmdline_user_args()).filter(func(a): return a.is_valid_int()).map(func(a): return int(a))
 	if seeds.is_empty():
-		seeds = [13, 18] if endless else [1, 2, 3, 4]
+		seeds = [13, 19] if bad else ([13, 18] if endless else [1, 2, 3, 4])   # 19: this chart has no bad ground at 18
 	for n: int in seeds:
 		arena.forced_deep_seed = n
 		pr.deep_seed = 402
@@ -272,7 +272,11 @@ func _gen_run() -> void:
 				id = below[0]
 				if pr.deep_best == n - 1:
 					if bad:      # step 460: the road to this depth is held; any bad ground there will do
-						id = DeepChart.of(pr).values().filter(func(c): return c.depth == n and c.kind == DeepChart.HAZARD)[0].id
+						var hazards := DeepChart.of(pr).values().filter(func(c): return c.depth == n and c.kind == DeepChart.HAZARD)
+						if hazards.is_empty():
+							_ok(false, "depth %d has no bad ground on this chart: name another" % n)
+							return
+						id = hazards[0].id
 						for k: int in DeepChart.of(pr)[id].links:
 							if DeepChart.of(pr)[k].depth < n:
 								DeepChart.hold(pr, k)
