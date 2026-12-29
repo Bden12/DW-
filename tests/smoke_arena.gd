@@ -2783,6 +2783,9 @@ func _report_region() -> void:
 	print("siege: %d waves (of %d, mode %d), %d leaks, %d lost tries; floods by wave %s; heart moves %s, hurt the player %s, %s" % [
 		siege_waves, siege_total, arena.mode,
 		siege_leaks, siege_lost, siege_floods, heart_thrown, heart_hits, heart_info])
+	# A hop trail (WaysideHops) keeps its prize among the field's chests; no bot climbs waysides, so it isn't counted (step 596).
+	var missed: Array = f.chests.filter(func(c): return is_instance_valid(c) and not c.opened and c.loot_table != "wayside").map(
+		func(c): return "%s at %s" % [c.loot_table, c.global_position.snappedf(0.1)])
 	var checks := {
 		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,
 		"%s: the saved player arrived (Lv >= 11, Spire cleared)" % region_key:
@@ -2794,8 +2797,8 @@ func _report_region() -> void:
 			_jump_landed.size() >= links,
 		"%s: all three Bloom Idols lit" % region_key: g.lit_count() == 3,
 		"%s: the causeway rose" % region_key: g.causeway_up,
-		"%s: all %d chests opened, and the %d the events gave up" % [region_key, field_chests, event_chests]:
-			field_chests + event_chests >= f.chests.size(),
+		"%s: all %d chests opened, and the %d the events gave up%s" % [region_key, field_chests, event_chests,
+			"" if missed.is_empty() else " (still shut: %s)" % ", ".join(missed)]: missed.is_empty(),
 		"%s: all %d blooms harvested" % [region_key, f.blooms.size()]: blooms_harvested >= f.blooms.size(),
 		"%s: the gate waystone and Stilthome's stone attuned" % region_key:
 			waystone_attuned and arena.progress.quests_done.has(GloamfenField.STILTHOME_STONE_ID),
@@ -4332,6 +4335,9 @@ func _starfall_phase(player: PlayerController) -> void:
 		sf.comet_runs = maxi(sf.comet_runs, boss.comet_runs)
 		sf.star_hits_boss = boss.star_hits
 		sf.crown = boss.crown_broken or sf.crown
+		# As Patient Nine: held at a tenth until a blow landed in one of its openings (step 596).
+		if holds_bosses() and sf.boss_t < 240.0 and boss.open_hits < 1:
+			boss.hp = maxf(boss.hp, boss.max_hp * 0.1)
 	if d.rooms.all(func(r): return r.is_cleared()) and d.triggers.all(func(t): return t.is_cleared()) \
 			and _wp >= _route.size() - 1 and d.in_boss_arena(player.global_position):
 		sf.arena = true

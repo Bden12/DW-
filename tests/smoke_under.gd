@@ -93,8 +93,9 @@ func step(player: PlayerController, delta: float) -> void:
 			for e in arena.get_tree().get_nodes_in_group(r.group_name()):   # only a buried one left: near it, so it comes up (step 596)
 				if not e.is_dead():
 					_chase("room %s: buried %s" % [r.room_id, e.kind], e.global_position)
-					if bot._flat_dist(player.global_position, e.global_position) > 2.0:
-						bot._walk_to(player, e.global_position)
+					var gap: float = bot._flat_dist(player.global_position, e.global_position)
+					if gap > 3.0 or gap < 1.5:   # a stalker can't grab from nearer: step off it, as the dungeons' own phases do
+						bot._walk_to(player, e.global_position + Vector3(2.2, 0, 0))
 					return
 			return   # the next wave is on its way
 	if bot._wp >= bot._route.size():
