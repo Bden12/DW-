@@ -11,6 +11,8 @@ var amount: int = 0
 var loot: Dictionary = {}
 var color: Color = Color(0.3, 0.9, 1.0)
 var on_collect: Callable
+## Step 588: how a loot filter rule wants it to look (LootFilter.look), or {} for its rarity's own look.
+var _look := {}
 var _velocity := Vector3.ZERO
 var _age := 0.0
 var _retry := 0.0
@@ -38,7 +40,7 @@ static func spawn(parent: Node, at: Vector3, p_kind: Kind, p_amount: int, p_loot
 	if p_kind == Kind.GOLD:
 		p.color = Color(1.0, 0.85, 0.3)
 	elif p_kind == Kind.ITEM:
-		p.color = p_loot.get("color", Color.WHITE)
+		p._read_look()
 	elif p_kind == Kind.SAP:
 		p.color = Color(0.62, 0.92, 0.3)   # the siege's sap (GDD 19)
 	elif p_kind == Kind.MOSS:
@@ -54,6 +56,30 @@ static func spawn(parent: Node, at: Vector3, p_kind: Kind, p_amount: int, p_loot
 func _ready() -> void:
 	add_to_group(&"pickups")
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # moved in physics ticks (the world's default is off)
+	_build()
+
+
+## An item's colour: the loot filter rule's that fits it, else its own (its rarity's).
+func _read_look() -> void:
+	_look = LootFilter.look(loot.item) if loot.get("type", "") == "gear" else {}
+	color = _look.get("color", loot.get("color", Color.WHITE))
+
+
+## The filter's rules changed: gear already on the ground takes its new look.
+func apply_filter() -> void:
+	if kind != Kind.ITEM or loot.get("type", "") != "gear" or _collected:
+		return
+	var before := _look
+	_read_look()
+	if _look == before:
+		return
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_build()
+
+
+func _build() -> void:
 	_mesh = MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
@@ -174,7 +200,8 @@ func _add_item_flourish() -> void:
 func _add_beam() -> void:
 	var beam := MeshInstance3D.new()
 	var rarity := RewardFx.loot_rarity(loot)
-	var st := RewardFx.style(rarity)
+	# A rule's Stand out gives any drop a Legendary's beam; the pips still say its rarity.
+	var st := RewardFx.style(maxi(rarity, Enums.Rarity.LEGENDARY) if _look.get("loud", false) else rarity)
 	_beam_pulse = st.pulse
 	var c := CylinderMesh.new()
 	c.top_radius = 0.06
@@ -195,13 +222,13 @@ func _add_beam() -> void:
 	pips.position.y = 0.55
 	add_child(pips)
 	var t: String = loot.get("type", "")
-	if (t == "gear" and loot.item.rarity >= Enums.Rarity.RARE) or t == "key" or t == "material":
+	if not _look.is_empty() or (t == "gear" and loot.item.rarity >= Enums.Rarity.RARE) or t == "key" or t == "material":
 		var l := Label3D.new()
-		l.text = loot.name
+		l.text = loot.name if _look.is_empty() else "◆ %s ◆" % loot.name   # a rule's pick, without relying on colour
 		l.modulate = color
 		l.outline_modulate = Color.BLACK
 		l.outline_size = 10
-		l.font_size = 48
+		l.font_size = 60 if _look.get("loud", false) else 48
 		l.pixel_size = 0.0075
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.alpha_cut = Label3D.ALPHA_CUT_DISCARD

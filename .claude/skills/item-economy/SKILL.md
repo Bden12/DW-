@@ -18,7 +18,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 | Bag size per unlocked mode | `PlayerProgress.bag_size()`, `Tuning.BAG_SIZE`, `BAG_PER_MODE` |
 | Sell, buy, stack caps, chips returned | `scripts/economy/shop.gd` |
 | Dismantle, Destroy, disk chance, component costs | `scripts/items/dismantle.gd` |
-| Loot filter: auto-dismantle drops on pickup (`matches`, `salvage`; options `loot_rarity`/`loot_tier`; hooked in `TestArena._collect_item`; payout via `Dismantle.pay`) | `scripts/items/loot_filter.gd` |
+| Loot filter: `LootFilter.decide` (the player's rules from the top, then the `loot_rarity`/`loot_tier` pair), `matches`, `salvage` (hooked in `TestArena._collect_item`; payout via `Dismantle.pay`), `look` (a drop's colour, read by `Pickup`). Rules (step 588): `LootRules`, setting `loot_rules`; a new condition goes in `fresh`, `clean`, `fits`, `sentence` and `LootFilterPage.rule_page` | `scripts/items/loot_filter.gd`, `loot_rules.gd`, `scripts/ui/loot_filter_page.gd` |
 | Shop compare arrows | `scripts/economy/shop_compare.gd` |
 | Sorting, favourites, Prime upgrades, sapstones | `bag_sort.gd`, `weapon_favourites.gd`, `prime_upgrade.gd`, `sapstones.gd` (all in `scripts/items/`) |
 | Which armor families a save and a region can give (step 510): `ArmorPool`, `RegionDef.armor` | `scripts/loot/armor_pool.gd` |

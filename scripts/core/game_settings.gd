@@ -31,6 +31,7 @@ const DEFAULTS := {
 	"loot_rarity": 0,    # loot filter: 0 off, n = auto-dismantle drops of rarity <= n-1 (LootFilter.RARITY_NAMES)
 	"opening_seen": false, # not an option: this computer has reached camp once, so a new game offers to skip the opening
 	"loot_tier": 0,      # loot filter: 0 off, n = auto-dismantle drops of grade <= n-1 (LootFilter.TIER_NAMES)
+	"loot_rules": [],    # step 588: the loot filter's own rules, read from the top before the two above (LootRules)
 }
 const SHAKE_STEPS := [1.0, 0.5, 0.0]
 const SHAKE_NAMES := ["Full", "Reduced", "Off"]
@@ -133,6 +134,8 @@ static func camera_distance() -> float:
 static func _clean(key: String, v: Variant) -> Variant:
 	if DEFAULTS[key] is bool:
 		return bool(v)
+	if key == "loot_rules":
+		return LootRules.clean(v)
 	if key == "colorblind":
 		return clampi(int(v), 0, SignalPalette.MODE_NAMES.size() - 1)
 	if key == "loot_rarity":
@@ -172,6 +175,10 @@ static func apply_key(key: String) -> void:
 			var t := Engine.get_main_loop() as SceneTree
 			if t:
 				t.call_group(TEXT_GROUP, "apply_text_size")
+		"loot_rules":
+			var world := Engine.get_main_loop() as SceneTree
+			if world:   # what already lies on the ground changes colour too
+				world.call_group(&"pickups", "apply_filter")
 		"quality":
 			GraphicsQuality.use(values.quality)
 		"render_scale":

@@ -64,10 +64,10 @@ static func options() -> Array:
 		{"text": "Colorblind", "kind": "choice", "desc": "Swaps the danger and safe colours for ones you can tell apart: Protanopia and Deuteranopia use orange against blue, Tritanopia red against cyan. Warnings also get stripes.",
 			"get": func(): return SignalPalette.MODE_NAMES[int(GameSettings.get_value("colorblind"))],
 			"step": func(d): GameSettings.step_colorblind(d)},
-		{"text": "Auto-dismantle rarity", "kind": "choice", "desc": "Loot filter: gear drops of this rarity or below are dismantled the moment you pick them up, for their gold, shards and parts. Any: every rarity, limited by the grade below. Never relics, Primes, chips, keys or quest items. Also in the pause menu, under Equipment.",
+		{"text": "Auto-dismantle rarity", "kind": "choice", "desc": "Loot filter: gear drops of this rarity or below are dismantled the moment you pick them up, for their gold, shards and parts. Any: every rarity, limited by the grade below. Never relics, Primes, chips, keys or quest items. Rules by weapon type, core or board, and drop colours, are in the pause menu under Equipment > Loot filter.",
 			"get": func(): return LootFilter.choice_name("loot_rarity"),
 			"step": func(d): LootFilter.step("loot_rarity", d)},
-		{"text": "Auto-dismantle grade", "kind": "choice", "desc": "Loot filter: gear drops of this grade (Alpha to Zeta) or below are dismantled on pickup. Any: every grade, limited by the rarity above; gear must fit both.",
+		{"text": "Auto-dismantle grade", "kind": "choice", "desc": "Loot filter: gear drops of this grade (Alpha to Zeta) or below are dismantled on pickup. Any: every grade, limited by the rarity above; gear must fit both. Your own rules under Equipment > Loot filter come first.",
 			"get": func(): return LootFilter.choice_name("loot_tier"),
 			"step": func(d): LootFilter.step("loot_tier", d)},
 	]

@@ -1,4 +1,7 @@
 class_name LootFilter
+## Step 588: the player's own rules (LootRules) are read first, from the top; the first one that fits decides. The pair
+## below is what happens to everything else.
+##
 ## The loot filter (playtest 2, M2; one rule since step 372, playtest 4 M4): gear drops at or below a chosen
 ## rarity and at or below a chosen grade (tier) are dismantled the moment they are picked up, for their
 ## materials, and never reach the bag. Both are player options (GameSettings "loot_rarity", "loot_tier"; 0 =
@@ -20,8 +23,14 @@ static func tier_setting() -> int:
 	return clampi(int(GameSettings.get_value("loot_tier")), 0, TIER_NAMES.size() - 1)
 
 
-static func is_on() -> bool:
+## Whether the rarity and grade pair is set.
+static func base_on() -> bool:
 	return rarity_setting() > 0 or tier_setting() > 0
+
+
+## Whether the filter does anything at all.
+static func is_on() -> bool:
+	return base_on() or LootRules.active() > 0
 
 
 ## Cycles one of the two options by `dir` (wrapping), remembers it, and returns its name.
@@ -36,13 +45,13 @@ static func step(key: String, dir: int = 1) -> String:
 static func choice_name(key: String) -> String:
 	var v := rarity_setting() if key == "loot_rarity" else tier_setting()
 	if v == 0:
-		return "Any" if is_on() else "Off"
+		return "Any" if base_on() else "Off"
 	return (RARITY_NAMES if key == "loot_rarity" else TIER_NAMES)[v]
 
 
 ## The whole rule in one plain sentence, e.g. "Auto-dismantle: Common and Rare gear, any grade."
 static func rule_text() -> String:
-	if not is_on():
+	if not base_on():
 		return "Off: every drop goes to your bag."
 	var r := rarity_setting()
 	var t := tier_setting()
@@ -60,7 +69,7 @@ static func rule_text() -> String:
 
 ## The rule short enough for one menu row, e.g. "Common–Rare, any grade" or "Any rarity, Beta or below".
 static func short_rule() -> String:
-	if not is_on():
+	if not base_on():
 		return "Off: every drop goes to your bag"
 	var r := rarity_setting()
 	var t := tier_setting()
@@ -77,27 +86,42 @@ static func short_rule() -> String:
 	return "%s, %s" % [what, grade]
 
 
-## How many items in the bag the rule would take if they dropped now (locked, equipped, bought and Primes never).
-static func bag_matches(p: PlayerProgress) -> int:
+const BASE := -1   ## decide(): the rarity and grade pair takes it
+const NONE := -2   ## decide(): nothing fits, the drop is left as it is
+
+
+## What decides `g`: the place of the first rule that fits (LootRules.all()), BASE or NONE. A dismantle rule passes over
+## what may never be dismantled, so a Prime can still be recoloured by a rule further down.
+static func decide(p: PlayerProgress, g: GearItem) -> int:
+	if g == null:
+		return NONE
+	var free := _may_take(p, g)
+	var rules := LootRules.all()
+	for i in rules.size():
+		if (free or rules[i].action != LootRules.Action.DISMANTLE) and LootRules.fits(rules[i], g):
+			return i
+	return BASE if free and _base_fits(g) else NONE
+
+
+## How many items in the bag `rule` decides (its place, or BASE), as if they dropped now.
+static func bag_matches(p: PlayerProgress, rule: int = BASE) -> int:
 	if p == null or not is_on():
 		return 0
-	var n := 0
-	for g in p.inventory.gear:
-		if matches(p, g):
-			n += 1
-	return n
+	return p.inventory.gear.filter(func(g): return decide(p, g) == rule).size()
 
 
 ## "N items in your bag would match." (a preview of the rule against what you carry).
-static func preview_text(p: PlayerProgress) -> String:
-	var n := bag_matches(p)
+static func preview_text(p: PlayerProgress, rule: int = BASE) -> String:
+	var n := bag_matches(p, rule)
 	return "%d item%s in your bag would match." % [n, "" if n == 1 else "s"]
 
 
-## Short summary for a menu tag: "OFF", or the active parts, e.g. "COMMON · BETA-".
+## Short summary for a menu tag: "OFF", the pair's parts, e.g. "COMMON · BETA-", or with rules of your own "3 RULES".
 static func summary() -> String:
 	if not is_on():
 		return "OFF"
+	if LootRules.active() > 0:
+		return "%d RULE%s" % [LootRules.active(), "" if LootRules.active() == 1 else "S"]
 	var bits: Array = []
 	if rarity_setting() > 0:
 		bits.append(Enums.RARITY_NAMES[rarity_setting() - 1].to_upper() + ("-" if rarity_setting() > 1 else ""))
@@ -106,17 +130,30 @@ static func summary() -> String:
 	return " · ".join(bits)
 
 
-## Whether the filter would dismantle `g` on pickup (with the current options).
-static func matches(p: PlayerProgress, g: GearItem) -> bool:
-	if g == null or g.prime or g.bought or g.locked:
-		return false
-	if p and p.equipment.is_equipped(g):
-		return false
+## Whether the filter may dismantle `g` at all: never a Prime, nor bought, locked or worn gear.
+static func _may_take(p: PlayerProgress, g: GearItem) -> bool:
+	return not (g.prime or g.bought or g.locked or (p != null and p.equipment.is_equipped(g)))
+
+
+static func _base_fits(g: GearItem) -> bool:
 	var r := rarity_setting()
 	var t := tier_setting()
-	if r == 0 and t == 0:
-		return false
-	return (r == 0 or int(g.rarity) <= r - 1) and (t == 0 or int(g.grade()) <= t - 1)
+	return base_on() and (r == 0 or int(g.rarity) <= r - 1) and (t == 0 or int(g.grade()) <= t - 1)
+
+
+## Whether the filter would dismantle `g` on pickup (with the current options).
+static func matches(p: PlayerProgress, g: GearItem) -> bool:
+	var by := decide(p, g)
+	return by == BASE or (by >= 0 and LootRules.all()[by].action == LootRules.Action.DISMANTLE)
+
+
+## How a rule wants `g` to look on the ground: {"color", "loud"}, or {} for its rarity's own look.
+static func look(g: GearItem) -> Dictionary:
+	var by := decide(null, g)
+	if by < 0 or LootRules.all()[by].action != LootRules.Action.RECOLOR:
+		return {}
+	var r: Dictionary = LootRules.all()[by]
+	return {"color": SignalPalette.filter_color(r.color), "loud": r.loud}
 
 
 ## Dismantles a picked-up `g` that matches, instead of bagging it. Weapons pay a normal dismantle

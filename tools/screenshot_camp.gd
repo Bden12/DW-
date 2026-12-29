@@ -36,7 +36,9 @@ extends SceneTree
 ##   bagchips — the chip picker in groups (step 361)
 ##   chiplevels / chiptry — Delta chips' levels: the list, and one chip's attempts (step 436)
 ##   chipup — the Shardkeeper's chip upgrades, a Gamma Rend ready for Delta (step 433)
-##   lootfilter — the loot filter page: rule sentence and bag preview (step 372)
+##   lootfilter — the loot filter page: rules, rule sentence and bag preview (steps 372, 588)
+##   lootrule / loottypes — one rule's page, and its weapon, core and board list (step 588)
+##   lootcolors — the "loot" drops, two of them recoloured by a rule (step 588)
 ##   tree   — step 255: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
 ##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
 ##   compendium[:<section>[:<row>[:<scroll>]]] — step 107: the Compendium (root, or a section with a row focused and the card scrolled)
@@ -211,7 +213,7 @@ func _process(_delta: float) -> bool:
 					m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				if view == "socketpick":
 					m.push("Slot 1 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 0))
-			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "options", "loadouts", "spellpick":   # root: the pause menu's first page (step 354)
+			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "lootrule", "loottypes", "options", "loadouts", "spellpick":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -256,11 +258,17 @@ func _process(_delta: float) -> bool:
 					GameMenus._marks.clear()
 					GameMenus._marks.mark_rarity(p, inv.gear, Enums.Rarity.COMMON)
 					m.push("Mark to sell or dismantle", func(): return GameMenus._mark_page(m, player))
-				if view == "lootfilter":   # step 372: the rule in one sentence and the bag preview
+				if view in ["lootfilter", "lootrule", "loottypes"]:   # steps 372, 588: the rules in a sentence and the bag preview
 					inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Mace", Enums.Grade.DELTA), Enums.Rarity.COMMON, 1, 1.0))
 					GameSettings.set_value("loot_rarity", 2)   # Rare or below, grade Any (not saved)
 					GameSettings.set_value("loot_tier", 0)
-					m.push("Loot filter", func(): return GameMenus._loot_filter_page(m, player))
+					_loot_rules()
+					LootFilterPage._at = 0
+					m.push("Loot filter", func(): return LootFilterPage.root(m, player))
+					if view != "lootfilter":
+						m.push("Rule 1", func(): return LootFilterPage.rule_page(m, player))
+					if view == "loottypes":
+						m.push("Weapons and armor", func(): return LootFilterPage.family_page(m))
 				if view == "loadouts":   # step 382: one as worn, one with a gone piece and another weapon, one empty
 					var bark: GearItem = inv.gear[inv.gear.size() - 1]
 					player.toggle_armor(bark)
@@ -378,7 +386,9 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_shop(m, player, arena.shops[&"armory"])
 				m.push("Armory: buy", func(): return GameMenus._buy_page(m, player, arena.shops[&"armory"]),
 					arena.shops[&"armory"].greeting)
-			"loot":
+			"loot", "lootcolors":
+				if view == "lootcolors":
+					_loot_rules()
 				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(1.5, 0.1, 2)
 				player.rotation.y = 0.0
 				var r := RandomNumberGenerator.new()
@@ -676,3 +686,12 @@ func _compendium_row(m: MenuScreen, n: int) -> int:
 			if n < 0:
 				return i
 	return 0
+
+
+## Step 588: example loot filter rules (not saved).
+func _loot_rules() -> void:
+	GameSettings.set_value("loot_rules", [
+		LootRules.fresh(LootRules.Action.RECOLOR).merged({"families": ["Longblade", "Twinblades", "Greatblade", "Rapier", "Bark Plate"], "rarity_min": 0, "color": 8, "loud": true}, true),
+		LootRules.fresh(LootRules.Action.RECOLOR).merged({"rarity_min": 1, "color": 2}, true),
+		LootRules.fresh(LootRules.Action.KEEP).merged({"slots": 4}, true),
+		LootRules.fresh(LootRules.Action.DISMANTLE).merged({"families": ["Warhammer", "Mace", "Flail", "Scout Board"], "rarity_max": 2}, true)])
