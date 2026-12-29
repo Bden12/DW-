@@ -2,6 +2,8 @@ class_name TitleDuel
 extends TitleFilm
 ## Showdown (step 551): a Cindrel and a Warcaller among old stones, under a moon as wide as the space between them. They size each other
 ## up; it charges; the fox is quick, then it is thrown; its ember takes the blade; they leap, and the picture goes white as they meet.
+## Nobody is slid (step 593): `_tick` gives each a place, and its legs get the speed that place really moves at (`_pace`). No held
+## wind-up stands in a quiet shot either: the game makes those tremble, a warning in play and a stutter here.
 ## Along x: the fox on the left looking right, the Warcaller on the right. 100 bpm (0.6 s a beat).
 
 const WAKE := 1.2          # its eyes open
@@ -34,8 +36,13 @@ func _script() -> void:
 	_build_stones()
 	_fox = hero(SliceContent.cindrel(), "Longblade")
 	_bull = beast("Warcaller", 1.25)
-	_burn = flames(Vector3(0, 0, -0.65), 0.2, 70, 0.34, Vector3.ZERO, _fox.get_meta(&"weapon"))
-	_burn.lifetime = 0.38         # a longer flame is left behind by a runner
+	_burn = flames(Vector3(0, 0, -0.92), 0.16, 64, 0.16, Vector3.ZERO, _fox.get_meta(&"weapon"))
+	_burn.lifetime = 0.38
+	_burn.local_coords = true     # it stays on the blade of a runner
+	var along: ParticleProcessMaterial = _burn.process_material      # and along it, clear of the face behind it
+	along.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	along.emission_box_extents = Vector3(0.03, 0.03, 0.3)
+	along.direction = Vector3(0, 0.9, 0.4)
 	_air = embers(60, Vector3(0.6, 0.25, 0), Vector3(8, 2.0, 5), Color(0.6, 0.8, 1.0))
 
 	# 1. The blade, then the eyes over it.
@@ -45,8 +52,8 @@ func _script() -> void:
 	shot(HORN, FACE, [[HORN, Vector3(0.7, 0.5, 1.5), Vector3(3.2, 2.0, 0.0), 44.0],
 		[FACE, Vector3(1.0, 0.55, 1.3), Vector3(3.2, 2.35, 0.0), 42.0]], {"hand": 0.01})
 	# 3. Both, and the moon.
-	shot(FACE, CHARGE, [[FACE, Vector3(-1.2, 1.3, 14.0), Vector3(0.0, 2.3, 0.0), 33.0],
-		[CHARGE, Vector3(0.0, 0.7, 8.8), Vector3(0.0, 2.05, 0.0), 34.0]], {"hand": 0.008})
+	shot(FACE, CHARGE, [[FACE, Vector3(-0.2, 1.0, 15.2), Vector3(0.45, 2.3, 0.0), 33.0],
+		[CHARGE, Vector3(0.6, 0.65, 9.2), Vector3(0.4, 1.95, 0.0), 34.0]], {"hand": 0.008})
 	# 4. It comes: over the fox's shoulder.
 	shot(CHARGE, THRUST - 0.25, [[CHARGE, Vector3(-4.9, 1.45, 1.15), Vector3(2.0, 1.6, 0.0), 42.0],
 		[THRUST - 0.25, Vector3(-5.2, 1.3, 1.5), Vector3(0.0, 1.7, 0.0), 46.0]], {"hand": 0.03})
@@ -64,8 +71,8 @@ func _script() -> void:
 	shot(KINDLE, RUSH, [[KINDLE, Vector3(-4.7, 0.7, 1.25), Vector3(-6.5, 1.0, 0.0), 36.0],
 		[RUSH, Vector3(-4.95, 0.85, 1.05), Vector3(-6.5, 1.15, 0.0), 34.0]], {"hand": 0.008, "focus": 3.4})
 	# 9-10. They run: one, the other.
-	shot(RUSH, RUSH + 0.6, [[RUSH, Vector3(-4.6, 0.6, 3.4), Vector3(-5.8, 1.1, 0.0), 42.0],
-		[RUSH + 0.6, Vector3(-1.2, 0.6, 3.2), Vector3(-3.6, 1.1, 0.0), 42.0]], {"hand": 0.03})
+	shot(RUSH, RUSH + 0.6, [[RUSH, Vector3(-5.6, 0.5, 2.9), Vector3(-8.1, 1.05, 0.0), 42.0],
+		[RUSH + 0.6, Vector3(-1.6, 0.5, 3.1), Vector3(-3.7, 1.05, 0.0), 42.0]], {"hand": 0.012})
 	shot(RUSH + 0.6, LEAP, [[RUSH + 0.6, Vector3(-0.6, 0.5, 2.6), Vector3(4.6, 1.8, 0.0), 44.0],
 		[LEAP, Vector3(-1.2, 0.5, 2.6), Vector3(2.4, 1.9, 0.0), 48.0]], {"hand": 0.035})
 	# 11. The leap, against the moon.
@@ -82,11 +89,13 @@ func _script() -> void:
 	cue(HORN + 0.75, func(): jolt(0.35))
 	cue(FACE, func():
 		mood(_WIDE)
-		_fox.act("lb_windup", 3.8)
-		_bull.act("wc_ready", 3.8))
+		_fox.model.reset()
+		_bull.model.reset()
+		_fox.model.in_stride(WALK_FOX)
+		_bull.model.in_stride(WALK_BULL))
 	cue(CHARGE, func():
 		mood(_BULL)
-		_bull.model.reset()
+		_bull.model.in_stride(4.0)
 		_fox.act("evo_brace", 1.6))
 	cue(THRUST - 0.25, func():
 		mood(_SIDE)
@@ -122,22 +131,23 @@ func _script() -> void:
 		dust(Vector3(-6.0, 0.1, 0), 26, 4.0, Color(0.16, 0.17, 0.2), 1.3))
 	cue(KINDLE, func():
 		mood(_CLOSE)
-		_fox.act("evo_gather", 0.9))
+		_fox.act("evo_gather", 1.25))
 	cue(KINDLE + 0.45, func():
 		_burn.emitting = true
 		spray(_fox.position + Vector3(0.5, 1.1, 0), 40, 5.0, 90.0, 0.8)
 		jolt(0.3))
-	cue(KINDLE + 0.85, func(): _fox.act("lb_windup", 0.6))
 	cue(RUSH, func():
 		mood(_SIDE)
-		_fox.model.reset())
+		_fox.model.reset()
+		_fox.model.in_stride(RUN_FOX))
 	cue(RUSH + 0.6, func():
 		mood(_BULL)
-		_bull.model.reset())
+		_bull.model.reset()
+		_bull.model.in_stride(RUN_BULL))
 	cue(LEAP, func():
 		mood(_WIDE)
 		_fox.act("evo_leap", 1.5)
-		_bull.act("wc_ready", 1.1)
+		_bull.act("wc_sweep", 1.2)
 		dust(Vector3(-3.4, 0.1, 0), 16, 3.0, Color(0.16, 0.17, 0.2), 1.1)
 		dust(Vector3(3.4, 0.1, 0), 20, 3.0, Color(0.16, 0.17, 0.2), 1.4)
 		slow(0.55, 12.0))
@@ -151,7 +161,7 @@ const _NIGHT := {"zenith": Color(0.012, 0.02, 0.06), "horizon": Color(0.12, 0.18
 const _FOG := [Color(0.07, 0.1, 0.19), 0.02]
 const _AIR := [Color(0.35, 0.45, 0.75), 0.4]
 const _WIDE := {"sky": _NIGHT, "fog": _FOG, "air": [Color(0.35, 0.45, 0.75), 0.22], "key": [Color(0.75, 0.84, 1.0), Vector3(0.3, 1.0, -4.0), 2.2],
-	"rim": [Color(0.5, 0.62, 1.0), Vector3(-3, 2, 2), 0.18]}
+	"rim": [Color(0.55, 0.66, 1.0), Vector3(-0.5, 1.6, 4.0), 0.6]}
 const _CLOSE := {"sky": _NIGHT, "fog": _FOG, "air": _AIR, "key": [Color(0.75, 0.84, 1.0), Vector3(-0.6, 1.8, -4.0), 2.2],
 	"rim": [Color(1.0, 0.8, 0.6), Vector3(3.5, 1.4, 2.6), 0.55]}
 const _BULL := {"sky": _NIGHT, "fog": _FOG, "air": _AIR, "key": [Color(0.75, 0.84, 1.0), Vector3(1.5, 1.9, -4.0), 2.4],
@@ -168,26 +178,38 @@ func _blow(at: Vector3, k: float) -> void:
 	spray(at, int(90 * k), 9.0, 180.0, 0.7)
 
 
-func _tick(_dt: float) -> void:
+const WALK_FOX := 1.15
+const WALK_BULL := 1.2
+const RUN_FOX := 7.4
+const RUN_BULL := 5.6
+
+var _was := {}
+
+
+## How fast this one really moves toward the other: what its legs are given. A cut puts it somewhere else at once, and that is no stride.
+func _pace(a: Actor, at: Vector3, dt: float) -> float:
+	var before: Vector3 = _was.get(a, at)
+	_was[a] = at
+	var v := absf(at.x - before.x) / dt if dt > 0.0 and at.y < 0.02 else 0.0
+	return v if v < 14.0 else 0.0
+
+
+func _tick(dt: float) -> void:
 	if _fox.model.skin and t < HORN:
 		_fox.model.skin.hold_blinks()
 		_fox.model.skin.lids = 1.0 - smoothstep(WAKE - 0.08, WAKE + 0.14, t)
 	var right := Vector3.RIGHT
 	var fox := Vector3(-3.0, 0, 0)
-	var fox_v := 0.0
 	var bull := Vector3(3.2, 0, 0)
-	var bull_v := 0.0
-	if t < CHARGE:
-		# A step closer each, never looking away.
-		var k := ramp(FACE + 0.4, CHARGE - 0.6)
-		fox.x += 0.5 * k - (0.35 if t > FACE else 0.0)
-		bull.x -= 0.5 * k - (0.35 if t > FACE else 0.0)
-		if k > 0.0 and k < 1.0:
-			fox_v = 0.5
-			bull_v = 0.5
+	if t < FACE:
+		pass
+	elif t < CHARGE:
+		# In from both sides at a walk, never looking away.
+		fox.x = -2.9 - WALK_FOX * (CHARGE - t)
+		bull.x = 3.6 + WALK_BULL * (CHARGE - t)
 	elif t < THROWN:
-		bull.x = lerpf(3.05, -1.15, ease(clampf((t - CHARGE) / (THRUST - CHARGE), 0.0, 1.0), 1.3))
-		bull_v = 4.6 if t < THRUST - 0.15 else 0.0
+		var run := clampf((t - CHARGE) / (THRUST - CHARGE), 0.0, 1.0)
+		bull.x = lerpf(3.6, -1.15, run * run * (2.2 - 1.2 * run))      # from a walk into a run, and still rolling as the spear goes in
 		var back := clampf((t - THRUST + 0.2) / 0.42, 0.0, 1.0)
 		var over_ := clampf((t - SWEEP + 0.18) / 0.5, 0.0, 1.0)
 		fox = arc(Vector3(-2.85, 0, 0), Vector3(-4.3, 0, 0), 0.45, back)
@@ -201,18 +223,15 @@ func _tick(_dt: float) -> void:
 		fox = arc(Vector3(-2.6, 0, 0), Vector3(-5.6, 0, 0), 0.9, u)
 		fox.x -= 0.9 * ramp(THROWN + 0.55, THROWN + 1.0)
 	elif t < LEAP:
-		var u := (t - RUSH) / (LEAP - RUSH)
-		fox.x = lerpf(-6.5, -2.9, u)
-		fox_v = 7.5
-		bull.x = lerpf(7.6, 3.1, u)
-		bull_v = 6.0
+		fox.x = minf(-8.1 + RUN_FOX * (t - RUSH), -3.6)
+		bull.x = 3.8 + RUN_BULL * (LEAP - t)
 	else:
 		var u := clampf((t - LEAP) / (HIT - LEAP), 0.0, 1.0)
 		var e := 1.0 - pow(1.0 - u, 1.6)
 		fox = Vector3(lerpf(-3.6, -0.55, u), 2.1 * e, 0)
 		bull = Vector3(lerpf(3.8, 0.75, u), 1.3 * e, 0)
-	put(_fox, fox, right, fox_v)
-	put(_bull, bull, -right, bull_v)
+	put(_fox, fox, right, _pace(_fox, fox, dt))
+	put(_bull, bull, -right, _pace(_bull, bull, dt))
 	# The ember in its chest: a glow in the first shot, then it takes the blade.
 	var lit := ramp(KINDLE + 0.2, KINDLE + 0.6) if t < HIT else 0.0
 	core.light_color = EMBER_LIGHT
