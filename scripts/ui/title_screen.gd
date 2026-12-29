@@ -21,6 +21,8 @@ const Screen := preload("res://scripts/ui/loading_screen.gd")
 const BOOT_SHARE := 0.45
 ## Milliseconds of sound loading between two drawn frames.
 const SOUND_BUDGET := 12.0
+## Milliseconds of effect warm-up between two drawn frames (one creature at least).
+const WARM_BUDGET := 30
 ## Frames drawn under the loading screen once all is built: the first view of the world is slow to draw.
 const SETTLE_FRAMES := 3
 ## Where the hero stands (a cell of Saltmere Flats' map) and which way the shot looks (yaw,
@@ -65,6 +67,8 @@ var _steps: Array = []   # [bar fraction once done, label, Callable returning tr
 var _step := 0
 var _sounds: Array = []
 var _sound_at := 0
+var _warm_kinds: Array = []
+var _warm_at := -1
 var _settle := 0
 var _screen: CanvasLayer
 var _game_asked := false
@@ -84,7 +88,8 @@ func _ready() -> void:
 		[0.66, "Loading sounds", _read_save],
 		[0.75, "Shaping the land", _warm_ground],
 		[0.83, "Shaping the land", _warm_cliffs],
-		[0.95, "Planting the moor", _build_world],
+		[0.89, "Planting the moor", _build_world],
+		[0.97, "Readying the creatures", _warm_combos],
 		[1.0, "Almost there", _build_front],
 	]
 	if not live:
@@ -174,6 +179,24 @@ func _scratch_field() -> SaltmereFlats:
 func _build_world() -> bool:
 	_build_field()
 	return true
+
+
+## Step 578: what a combo's kill needs of each kind of creature (its body cut into pieces) and of the ground marks,
+## made now rather than on the kill, a few per drawn frame. Kept for the whole run; tests and tools skip it.
+func _warm_combos() -> bool:
+	if not live or not FxKit.enabled:
+		return true
+	if _warm_at < 0:
+		ComboFx.warm_art()
+		_warm_kinds = ComboFx.warm_list()
+		_warm_at = 0
+	var began := Time.get_ticks_msec()
+	while _warm_at < _warm_kinds.size():
+		ComboFx.warm_kind(_warm_kinds[_warm_at])
+		_warm_at += 1
+		if Time.get_ticks_msec() - began >= WARM_BUDGET:
+			break
+	return _warm_at >= _warm_kinds.size()
 
 
 func _build_front() -> bool:
