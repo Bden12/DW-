@@ -86,7 +86,7 @@ const NIGHTMARE_MIRES := 8
 const PUP_STEP := 0.2
 const PUP_MAX := 4
 ## A pup's rest between volleys x this, by mode (step 604: its warnings shortened instead before, and warnings never do).
-const PUP_REST := [1.0, 0.85, 0.75, 0.65]
+const PUP_REST := [1.0, 0.92, 0.86, 0.8]
 const SNAP_RADIUS := 6.5
 const SNAP_ANGLE := 90.0
 const SWEEP_RADIUS := 11.5
@@ -599,7 +599,8 @@ func _go_down() -> void:
 	get_tree().create_timer(0.5, false).timeout.connect(func():
 		if is_inside_tree() and not is_dead() and stage == Stage.SUBMERGED:
 			_go_under())
-	_enter(Stage.SUBMERGED, DIVE_TIME[phase - 1] * gap_mult(mode))
+	# Held, it wastes no time: the shortest dive, and (`_next_move`) no storm or extra attack before the lunge that ends the hold.
+	_enter(Stage.SUBMERGED, DIVE_TIME[2 if pressure.holding() else phase - 1] * gap_mult(mode))
 	if is_instance_valid(_body):
 		_body.foam_at(wells[well], true)
 
@@ -678,16 +679,17 @@ func _next_move() -> void:
 		_lunges_left = 2 if phase == 3 else 1
 		_rear(false)
 		return
-	if hard_move_due() and _tail_t > 0.0:   # the extra attack never starts on top of another move
+	var held := pressure.holding()
+	if not held and hard_move_due() and _tail_t > 0.0:   # the extra attack never starts on top of another move
 		_attack_timer = _tail_t + BLOW_SETTLE
 		return
-	var extra := hard_move_time()
+	var extra := 0.0 if held else hard_move_time()
 	if extra > 0.0:
 		_attack_timer = extra + _gap()
 		return
 	_string_left -= 1
 	_attack_timer = _gap()
-	if phase >= 2 and _lightning_cd <= 0.0:
+	if phase >= 2 and _lightning_cd <= 0.0 and not held:
 		_lightning()
 		return
 	var head_dist := Vector3(target.global_position - global_position).length()
@@ -1170,8 +1172,9 @@ func _crash() -> void:
 	_enter(Stage.STRANDED, strand)
 	_lift_goal = 0.0
 	animate("lev_stranded", strand)
+	if not _lunged or _lunges_left <= 0:
+		_count_move(true)   # the first crash pays: a double lunge's short strand is already an opening
 	if _lunges_left <= 0:
-		_count_move(true)
 		popup_text("Stranded!", Color(0.55, 0.75, 1.0))
 
 

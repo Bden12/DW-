@@ -101,7 +101,7 @@ func test_no_build_skips_a_phase_or_the_lunge() -> void:
 				break
 			e._physics_process(DT)
 			t += DT
-			if e.stage == S.STRANDED and was != S.STRANDED and e._lunges_left <= 0:
+			if e.stage == S.STRANDED and was != S.STRANDED:
 				strands[e.phase] += 1
 			was = e.stage
 		check(e.is_dead(), "it still dies (mode %d, %.0f s)" % [mode, t])

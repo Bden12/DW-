@@ -147,7 +147,7 @@ chamber and drinks its lightning through a crown of aether crystals.*
   beat later; the four corners are safe (STR×2.3).
 - **The brood (`SpoutPup`):** every 20% of its health gone (80/60/40/20%) a Spout Pup rises from a
   well the boss is not using and lobs two blasts at where you stand (red circle, 1.15 s, 2.4 m,
-  STR×1.15), every ~3.4 s (×0.85 / 0.75 / 0.65 on Hard / Very Hard / Nightmare; the circle's 1.15 s never changes, step 604), until killed. Never more than one per well; the boss avoids a held
+  STR×1.15), every ~3.4 s (×0.92 / 0.86 / 0.8 on Hard / Very Hard / Nightmare; the circle's 1.15 s never changes, step 604), until killed. Never more than one per well; the boss avoids a held
   well when it can, and the pups sink when it dies. Bot: Spire run takes 315% of max HP at the boss.
 
 - **Wall pipes:** eight iron pipes sit in the walls (two a wall; lanes run beside the wells, between
@@ -192,10 +192,13 @@ and warns for less as the boss weakens (`storm_progress`, `STORM_CD`, `STORM_WAR
 ### After the combat review (step 604)
 The first `studio-review` found that most builds broke the crown in the Tide and could skip a phase in one topple.
 - **The hold:** the later bosses' rule (`RoyalPressure`, no guards or circles). A phase can't end before two moves, and the last one owed
-  must be the **lunge**; held with only that left, it cuts its string short and lunges. After a topple the gauge stays empty for two moves.
+  must be the **lunge**. Held, it hurries: the shortest dive, no storm or Riptide, one move, then straight to the lunge, whose first
+  crash ends the hold. After a topple the gauge stays empty for two moves.
   A topple that reaches the hold ends in 0.8 s (`HELD_RISE`), so nobody waits beside a boss that takes no damage.
 - **One move at a time:** the next waits for the last one's first blow + 0.15 s (`blow_times`, `BLOW_SETTLE`), whatever the mode's gap.
   Trailing pieces (geyser vents, outer gobs) may still overlap it; Hard's Riptide waits for those too.
+- **Measured** (`balance_run.gd --spire --normal-only --stage`, two runs each, old → new): the bot's fight 30 → 44 s on Hard, 47 → 69 s on Nightmare;
+  it is held for about 29% of that, dives included. Boss-room damage 370 → 519% of max HP on Hard, 1212 → 1318% on Nightmare. Few runs: a direction, not a target.
 - **Tide sweep:** 1.1 → 1.3 s, and the head's swing lands with it: at a plain run you can leave it from right at its mouth.
 
 ### Distorted twists (step 166, plan row B13b; GDD 22)
