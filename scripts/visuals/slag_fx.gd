@@ -1,11 +1,11 @@
 class_name SlagFx
 extends ComboFx
-## Step 602: Slag's moment, the heavy, slow one: the enemy's surface melts from the top down and sags, then it pours off
-## and creeps out along the ground in thick tongues to 3 m, one for each enemy it scalds, and goes dark as it cools.
+## Step 603: Slag's moment, the heavy, slow one: the enemy's surface melts from the top down and sags, then it pours off
+## and spreads along the ground in thick, overlapping pools to 3 m, toward each enemy it scalds, and goes dark as it cools.
 ## Overload blasts and sparks; this only flows. Gold to black, never red. One it killed sinks into its own puddle.
 
 const POUR_AT := 0.2
-const FLOW := 0.42              # seconds a tongue takes to reach its end
+const FLOW := 0.42              # seconds the pools take to reach their end
 const COOLS := 0.75             # seconds from gold to crust
 const CORE := Color(1.0, 0.94, 0.62)
 const GOLD := Color(0.98, 0.7, 0.16)
@@ -14,6 +14,7 @@ const CRUST_EDGE := Color(0.24, 0.19, 0.15)
 const LUMPS := [Color(0.96, 0.72, 0.22), Color(0.4, 0.27, 0.13), Color(0.16, 0.13, 0.12)]
 
 static var _molten: StandardMaterial3D
+static var _pools: Array[ArrayMesh] = []
 
 
 func _start() -> void:
@@ -44,50 +45,79 @@ func _pour() -> void:
 	var wide := maxf(_half.x, _half.z)
 	ImpactFeel.mark(get_parent(), to_global(feet), wide + 1.2, FxMarks.mark(&"blot"), Color(0.07, 0.06, 0.05, 0.88), 2.4)
 	var reach := float(Tuning.REACTIONS[&"slag"].radius)
-	# A tongue to each enemy it scalds, and the rest of the ring filled with shorter ones.
+	# One big pool under it, a run of smaller ones toward each enemy it scalds, and a few more round the rest.
+	_pool(feet, wide + 0.75, 0.0)
 	var taken := []
 	for hit in _hits:
 		if hit.splash:
 			var way := Vector3(hit.at.x - feet.x, 0, hit.at.z - feet.z)
 			taken.append(atan2(way.z, way.x))
-			_tongue(feet, taken[-1], maxf(way.length(), wide + 0.4), 0.62)
+			_spill(feet, way, wide)
 			at_time(POUR_AT + FLOW * 0.8, _scald.bind(hit, true))
 		else:
 			at_time(POUR_AT + Vector2(hit.at.x, hit.at.z).length() / 12.0, _scald.bind(hit, false))
-	for i in 7:
-		var a := TAU * i / 7.0 + randf_range(-0.25, 0.25)
-		if taken.all(func(b: float) -> bool: return absf(angle_difference(a, b)) > 0.4):
-			_tongue(feet, a, reach * randf_range(0.6, 0.95), randf_range(0.36, 0.56))
+	for i in 5:
+		var a := TAU * i / 5.0 + randf_range(-0.3, 0.3)
+		if taken.all(func(b: float) -> bool: return absf(angle_difference(a, b)) > 0.6):
+			_spill(feet, Vector3(cos(a), 0, sin(a)) * reach * randf_range(0.5, 0.85), wide)
 	_slop(_mid, 22, wide)
 	_reach_line(_radius, CORE, GOLD, 0.35, 0.25)
 	if _dead:
 		_sink(_info, Vector3.ZERO)
 
 
-## One thick, wandering tongue that creeps out, slowing as it goes, then crusts over and is gone.
-func _tongue(feet: Vector3, a: float, far: float, width: float) -> void:
-	var out := Vector3(cos(a), 0, sin(a))
-	var side := Vector3(-sin(a), 0, cos(a))
-	var bend := randf_range(-0.3, 0.3)
-	var pts := []
-	for i in 13:
-		var u := i / 12.0
-		pts.append(feet + out * far * u + side * (bend * sin(PI * u) + 0.07 * sin(u * 11.0 + a)) + Vector3(0, 0.06, 0))
-	var mi := FxKit.part(self, FxKit.ribbon(pts, width, 0.35), FxKit.RIBBON, CORE, GOLD)
+## Pools that well up one after another along `way`, each running into the last.
+func _spill(feet: Vector3, way: Vector3, wide: float) -> void:
+	var far := way.length()
+	var dir := way / maxf(far, 0.01)
+	var side := Vector3(-dir.z, 0, dir.x)
+	var d := wide + 0.55
+	while d < far + 0.2:
+		var u := clampf(d / maxf(far, 0.01), 0.0, 1.0)
+		_pool(feet + dir * d + side * randf_range(-0.22, 0.22), randf_range(0.55, 0.8) * (1.15 - 0.3 * u), FLOW * u * u * 0.8)
+		d += 0.5
+
+
+## One flat, lobed pool: it wells up, goes from gold to crust from its rim inward, and is gone.
+func _pool(at: Vector3, size: float, after: float) -> void:
+	if _pools.is_empty():
+		for i in 4:
+			_pools.append(_lobed())
+	var mi := FxKit.part(self, _pools[randi() % 4], FxKit.RIBBON, CORE, GOLD, Vector3(at.x, 0.05 + randf() * 0.025, at.z))
+	mi.rotation.y = randf() * TAU
+	mi.visible = false
 	var ref: WeakRef = weakref(mi)
 	move(func(age: float) -> bool:
 		var g = ref.get_ref()
 		if g == null:
 			return false
-		var u := clampf(age / FLOW, 0.0, 1.0)
-		var cold := clampf((age - 0.12) / COOLS, 0.0, 1.0)
-		var gone := clampf((age - 0.12 - COOLS) / 0.7, 0.0, 1.0)
-		g.set_instance_shader_parameter(&"reveal", 1.07 * (1.0 - (1.0 - u) * (1.0 - u)))
+		var lit := age - after
+		var u := clampf(lit / 0.3, 0.0, 1.0)
+		var cold := clampf((lit - 0.1) / COOLS, 0.0, 1.0)
+		var gone := clampf((lit - 0.1 - COOLS) / 0.7, 0.0, 1.0)
+		g.visible = lit > 0.0 and gone < 1.0
+		g.scale = Vector3.ONE * maxf(size * (1.0 - (1.0 - u) * (1.0 - u)), 0.01)
 		g.set_instance_shader_parameter(&"core_color", CORE.lerp(CRUST_EDGE, cold))
-		g.set_instance_shader_parameter(&"edge_color", GOLD.lerp(CRUST, minf(cold * 1.5, 1.0)))
+		g.set_instance_shader_parameter(&"edge_color", GOLD.lerp(CRUST, minf(cold * 1.6, 1.0)))
+		g.set_instance_shader_parameter(&"alpha", 0.9)
 		g.set_instance_shader_parameter(&"erode", gone * 0.95)
-		g.visible = gone < 1.0
 		return gone < 1.0)
+
+
+## A flat pool of radius about 1 with a round, uneven rim: thick in the middle (UV.y 0.5), thin at the edge (0).
+static func _lobed() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p := randf() * TAU
+	var rim := func(i: int) -> Vector3:
+		var a := TAU * i / 40.0
+		var r := 1.0 + 0.1 * sin(a * 3.0 + p) + 0.06 * sin(a * 5.0 - p * 2.0)
+		return Vector3(cos(a) * r, 0, sin(a) * r)
+	for i in 40:
+		for v: Array in [[Vector3.ZERO, 0.5], [rim.call(i), 0.0], [rim.call(i + 1), 0.0]]:
+			st.set_uv(Vector2(0.5, v[1]))
+			st.add_vertex(v[0])
+	return st.commit()
 
 
 ## Heavy lumps that drop off it, land with no bounce and lie there.

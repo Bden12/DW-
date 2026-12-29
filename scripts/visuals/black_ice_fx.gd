@@ -1,6 +1,6 @@
 class_name BlackIceFx
 extends ComboFx
-## Step 602: Black Ice's moment, the one that travels: a dark slick spreads under the enemy, then up to three crooked
+## Step 603: Black Ice's moment, the one that travels: a dark slick spreads under the enemy, then up to three crooked
 ## seams of near-black ice go skittering along the floor, one to each enemy it Poisons, and stand up as dark crystals at
 ## their feet. Shatter's spikes run straight, white and tall; these stay low, dark and crooked, edged in teal. One it
 ## killed breaks into slabs that slide away across it.
@@ -8,17 +8,26 @@ extends ComboFx
 const RUN_AT := 0.16
 const SPEED := 17.0             # m/s along the floor
 const LOOSE := 3                # seams it sends when there is nobody to send them to
-const BLACK := Color(0.05, 0.11, 0.13)
-const DARK := Color(0.09, 0.25, 0.27)
+const BLACK := Color(0.02, 0.05, 0.06)
+const DARK := Color(0.04, 0.15, 0.16)
 const TEAL := Color(0.26, 0.78, 0.7)
 const GLINT := Color(0.78, 1.0, 0.95)
+
+static var _dark: StandardMaterial3D
 
 var _ice: FxDebris
 
 
 func _start() -> void:
 	life = 2.6
-	_ice = _more_debris(FxKit.ice_chunk(), ShatterFx.chunk_material(), FxKit.spike(), ShatterFx.chunk_material())
+	if _dark == null:   # near-black glass: Shatter's ice has a light of its own, which turned this blue
+		_dark = ShatterFx.chunk_material().duplicate()
+		_dark.emission = Color(0.1, 0.5, 0.45)
+		_dark.emission_energy_multiplier = 0.1
+		_dark.metallic_specular = 0.5
+		_dark.rim = 0.35
+		_dark.roughness = 0.25
+	_ice = _more_debris(FxKit.ice_chunk(), _dark, FxKit.spike(), _dark)
 	_hold_dead()
 	var feet := Vector3(_mid.x, 0.0, _mid.z)
 	var wide := maxf(_half.x, _half.z)
@@ -99,7 +108,7 @@ func _crystals(at: Vector3, wide: float, count: int, tall: float) -> void:
 		var a := TAU * (i + randf_range(-0.25, 0.25)) / count
 		var out := Vector3(cos(a), 0, sin(a))
 		_ice.spike(at + out * wide, (Vector3.UP + out * 0.45).normalized(), Vector3(1.3, tall * randf_range(0.6, 1.2), 1.3),
-			[BLACK, DARK, TEAL][i % 3], 0.0, 0.85, 0.4)
+			[BLACK, DARK, BLACK, DARK, TEAL][i % 5], 0.0, 0.85, 0.4)
 
 
 ## It reaches the next enemy: dark crystals stand up round its feet, and the Poison beads off them.

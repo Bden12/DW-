@@ -1,6 +1,6 @@
 class_name DeepFreezeFx
 extends ComboFx
-## Step 602: Deep Freeze's moment, the quiet one: cold falls off the enemy, then one low bank of frost rolls out to 3 m,
+## Step 603: Deep Freeze's moment, the quiet one: cold falls off the enemy, then one low bank of frost rolls out to 3 m,
 ## unhurried, and whatever it passes over goes white and still. Nothing breaks and nothing flies. One it killed stands
 ## for a beat as a statue of snow, then comes down as powder.
 
@@ -30,21 +30,22 @@ func _start() -> void:
 		_puff(SNOW, COLD, ROLL_AT + 0.08, func(age: float) -> Array:
 			var u := age / (ROLL_AT + 0.08)
 			return [top + out * 0.25 * u - Vector3(0, (top.y - 0.15) * u * u, 0), size * (0.7 + 0.5 * u), 0.55 * minf(u * 5.0, 1.0), u * 0.3])
-	_whiten(_info, _mid, 0.0)
+	_whiten(_info, _mid, _dead, _big)
 	at_time(ROLL_AT, _roll)
 
 
-## A body goes white from the ground up and stays so for a while, its own shape still clear under it.
-func _whiten(info: Dictionary, centre: Vector3, after: float) -> void:
+## A body goes pale from the ground up and stays so for a while. See-through, so what it is about to do still shows, and
+## fainter on a boss (never Numbed); only a kill is white all over.
+func _whiten(info: Dictionary, centre: Vector3, dead: bool, big := false) -> void:
 	if _model_of(info) == null:
 		return
 	var feet := Vector3(centre.x, centre.y - _half.y, centre.z)
-	var mat := _skin_material(Color(0.93, 0.96, 1.0, 0.68), SNOW, COLD, feet, 0.7)
+	var mat := _skin_material(Color(0.93, 0.96, 1.0, 0.7 if dead else (0.18 if big else 0.34)), SNOW, COLD, feet, 0.7)
 	mat.set_shader_parameter(&"creep", 1.0)
 	mat.set_shader_parameter(&"front", 0.0)
 	var skins := _skin(info, mat)
 	move(func(age: float) -> bool:
-		var u := clampf((age - after) / ROLL_AT, 0.0, 1.0)
+		var u := clampf(age / ROLL_AT, 0.0, 1.0)
 		mat.set_shader_parameter(&"front", 4.5 * u)
 		mat.set_shader_parameter(&"fade", clampf((WHITES + 0.5 - age) / 0.5, 0.0, 1.0))
 		if age >= WHITES + 0.5:
@@ -95,7 +96,7 @@ func _roll() -> void:
 ## The bank passes over another enemy.
 func _reached(hit: Dictionary) -> void:
 	if hit.splash:
-		_whiten(hit.info, hit.at + Vector3(0, _half.y, 0), 0.0)
+		_whiten(hit.info, hit.at + Vector3(0, _half.y, 0), hit.dead)
 	else:
 		_dust(hit.at + Vector3(0, 0.5, 0), 5, BLUE)
 	if hit.dead:

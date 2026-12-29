@@ -42,7 +42,7 @@ const LEAVES := {&"shatter": [S.EXPOSED], &"conduct": [S.NUMB], &"blight": [S.BU
 	&"short_out": [S.EXPOSED], &"lightning_rod": [S.WEAKEN], &"septic": [S.WEAKEN], &"wither": [S.POISON],
 	&"blister": [S.WEAKEN], &"exsanguinate": [S.EXPOSED], &"rupture": [S.BLEED]}
 ## Step 597: whose look and sounds a reaction borrows until it has its own (part 2): drawn in its own COLOR, its
-## sounds shifted by PITCH. Those missing here have their own (steps 599, 600 and 602).
+## sounds shifted by PITCH. Those missing here have their own (steps 599, 600 and 603).
 const LOOK := {&"brittle": &"sunder", &"neurotoxin": &"conduct",
 	&"short_out": &"overload", &"lightning_rod": &"conduct", &"wither": &"blight",
 	&"blister": &"overload"}
