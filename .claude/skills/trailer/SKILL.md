@@ -9,10 +9,10 @@ The trailer is recorded **in the game**: no edits to the game and no video editi
 Each shot is one Godot run under Movie Maker (`--write-movie`, `--fixed-fps 60`, Vulkan under
 xvfb), with the player flown by a small autopilot. The cutter puts the clips together with title
 captions, fades, the game's own sound and a music bed. Current cut and shot table:
-`docs/trailer/README.md` (89 s, 14 shots and a card, 1920×1080 letterboxed 2.39:1, 60 fps → `docs/trailer/evoshard_trailer.mp4`).
+`docs/trailer/README.md` (73.5 s, 28 shots and the logo, 1920×1080 letterboxed 2.39:1, 60 fps → `docs/trailer/evoshard_trailer.mp4`).
 
 ## Before anything: the shot test
-Every shot needs one idea **and a change on camera** ("X happens, so Y"), 5-9 s long, with the game's sound well under
+Every shot needs one idea **and a change on camera** ("X happens, so Y"), 2-4 s long, with the game's sound well under
 the music. `cinematic.md` "What a shot must do" and "Sound" are the rules; read them before adding, keeping or cutting a shot.
 
 ## Anchors
@@ -20,14 +20,16 @@ the music. `cinematic.md` "What a shot must do" and "Sound" are the rules; read 
 | What | Where |
 |---|---|
 | Shot list, seconds per shot, order of recording | `tools/sh/trailer.sh` `SHOTS=(name:secs …)` |
+| **Play shots** (staged fights: place, form, weapon, foes, moves, camera drift; step 589) | `tools/trailer.gd` `PLAY`, `_setup_play()`, `_act_play()` |
+| **The game's own films**, clean (title, evolution, finisher, tool films) | `tools/sh/trailer_films.sh [name …]`, `tools/trailer_film.gd` |
 | Shot setup (place player, camera, gear) | `tools/trailer.gd` `_setup()` `match shot` |
 | Shot action per frame (autopilot, steering, camera moves) | `tools/trailer.gd` `_act()`; helpers `_cam`, `_steer`, `_autopilot`, `_parry`, `_act_boss` |
 | When recording starts | `REC <frame>` print: `setup_at + LEAD` (1.5 s), or a condition (boss: `_boss_up()`) |
 | Scene the shot loads | `_initialize()`: `scenes/test_arena.tscn` (`use_save = false`, `forced_field_hunt`, `forced_field_events`), or `scenes/title.tscn` for `title` |
-| Order on screen, beats per shot, captions, fades | `tools/trailer_cut.py` `CUT = [(shot, caption, beats, skip, fade_in, fade_out, game sound dB), …]`, `FADE` |
+| Order on screen, beats per shot, captions, fades | `tools/trailer_cut.py` `CUT = [(clip, beats, start, game sound dB), …]`, `CAPTIONS` (in beats, may span cuts), `HITS` |
 | Attack sounds, floating words, hit flashes | `tools/trailer.gd` `SFX_TRIM`, `SFX_GAP`, `_tame()`, `_on_node()`; level per shot: `trailer_cut.py` `CUT`, `game_sound()` |
 | A foe group for a shot | `tools/trailer.gd` `_clear_enemies`, `_squad(player, [[kind, offset, HP ×, variant], …])` |
-| Music bed | `trailer_cut.py` `music()` (the camp track, `riser()`, `boom()`), `BPM`, `MUSIC_OFFSET`, `MUSIC_FROM`, `SPLICE` |
+| Music bed | `trailer_cut.py` `music()` (the camp track, `riser()`, `boom()`), `BPM`, `MUSIC_OFFSET`, `MUSIC_PARTS` |
 | Caption font | `trailer_cut.py` `FONT` (Inter Display SemiBold) |
 | Doc to update | `docs/trailer/README.md` (shot table + "Remaking it") |
 
@@ -75,7 +77,7 @@ is N/60 s into the clip. Record the whole trailer at 1080p only when every strip
 - **HUD off** (`arena.hud.visible = false`) unless the shot is about the HUD; captions carry the words.
 - **The look is approved** (AGENTS.md lighting): don't change the environment for a shot beyond
   `arena.apply_look()`. Judge on Vulkan only.
-- 5-9 s a shot (3 s in a montage), the whole cut under 90 s. Open on a question, not a view; end on the logo.
+- 2-4 s a shot, the whole cut under 75 s. End on the logo.
 - Colours mean what they mean in game (red danger, blue friendly); no caption in red.
 - Boss room: keep the player out of the middle (the Leviathan's pool; the player drops through).
 
@@ -89,19 +91,21 @@ What the current cut films and what step 60 learned about camera, pacing and fra
    the boss shot does with `_boss_up()`, and set `rec_at` there instead of after `LEAD`.
 3. `NO_CUT=1 TRAILER_DIR=/tmp/trailer tools/sh/trailer.sh /dev/null name:2`, then peek 2–3 frames.
    Fix framing, re-record at full length.
-4. Add the row to `CUT` in `trailer_cut.py`; keep the card on the track's silent break (beats before it + `MUSIC_FROM` + `SPLICE[1]` = 156).
+4. Add the row to `CUT` in `trailer_cut.py`; keep `f_below`'s line of bosses on the track's silent break (track beats 156-160; see `MUSIC_PARTS`).
 5. Re-cut, peek a frame on each caption, and check the length (`ffprobe -show_entries format=duration`).
 6. Update `docs/trailer/README.md` (shot table, length, music) and "What is filmed" in `cinematic.md`.
 
 ## Shipping
 - Tools and docs only: no unit tests or bot run needed (test-scope). If a game hook was added for
   a shot, run the unit tests.
-- The mp4 is committed: the 88 s 1080p60 cut is about 29 MB at `-crf 29`; keep it
+- The mp4 is committed: the 73.5 s 1080p60 cut is about 27 MiB (`-maxrate 3M`); keep it
   under 30 MiB or it can't be sent to the user's phone. The cut itself takes about 3 min.
   Shrink any committed stills with `tools/sh/shrink_pngs.py`.
 - Commit `Trailer: <what>` with the session's attribution; merge to `main` per AGENTS.md.
 
 ## Lessons
+- **Step 589, the owner on the 89 s cut: "awkward and janky".** Fourteen 5-9 s takes of the autopilot swinging at one beetle from the same middle
+  distance. What replaced it: short staged fights (`PLAY`) and the game's own films, which are already directed. `cinematic.md` "Step 589" has the rules.
 - **Watch every strip after a gap** (step 582): the game had grown a phase shield and a war banner that hid the boss and the hero. `_no_bubble()` and the `gated()` lines in `_act_region_boss` clear them.
 - Store pictures (every Steam size, plus the website's share image) come from `"$PYTHON" tools/store_art.py [piece ...]`: Cindrel posed in the real field by `tools/store_art.gd`, the logo added after. Look at all sizes together.
 - In a software-rendered container a 1080p shot runs about 0.3-0.5 frames/s: `trailer.sh` kills a shot at 20 min, which truncates the clip (the cutter warns "will freeze"). Set `SHOT_TIMEOUT=3600` and `JOBS=2`; the whole trailer takes ~2.5 h. `trailer_cut.py` counts packets when an AVI has no frame count.

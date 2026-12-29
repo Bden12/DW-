@@ -52,6 +52,34 @@ const SFX_TRIM := {"swing": -26.0, "whoosh": -24.0, "hit": -20.0, "impact": -20.
 	"lev": 0.0, "crystal": -4.0}
 const SFX_OTHER := -8.0
 const SFX_GAP := {"swing": 1.0, "hit": 0.7, "impact": 0.7, "mat": 0.7, "crit": 0.7, "hurt": 1.5, "status": 1.0}
+## Step 588: short staged fights, one move each (skill `trailer`, "Play shots"). The hero runs in along `yaw` from `run` metres to a
+## spot the camera already looks at, so the camera only ever drifts: it never follows, and nothing jerks.
+##   region; at [column, row], or a field pack's index; form; weapon; foes [kind, metres ahead, metres aside, HP multiplier];
+##   does [[seconds, "hit" (keep swinging) | "charge" | "cast:<spell>" | "burst" (the parry chain's Counterburst) | "stop"]];
+##   cam [yaw from the hero's side, pitch, distance, fov] at the start and the end.
+const PLAY := {
+	"p_cleave": {"region": "saltmere", "at": [20, 22], "form": "cindrel", "weapon": "Greatblade", "run": 5.0,
+		"foes": [["Gristlehop", 0.0, -1.0, 0.45], ["Gristlehop", 0.5, 1.2, 0.45], ["Gristlehop", 1.9, 0.2, 0.45], ["Rustcarapace", 3.6, -1.6, 0.4], ["Gristlehop", 3.4, 1.4, 0.5]],
+		"does": [[0.0, "hit"]], "cam": [[-24, 11, 8.0, 46], [18, 9, 6.4, 42]]},
+	"p_twin": {"region": "gloamfen", "at": 1, "form": "pyrefang", "weapon": "Twinblades", "run": 5.0,
+		"foes": [["Brinecrab Sentinel", 0.8, 0.0, 0.7], ["Gloomtoad", 3.4, -1.8, 0.5]],
+		"does": [[0.0, "hit"]], "cam": [[28, 10, 7.0, 44], [-8, 9, 5.8, 40]]},
+	"p_spear": {"region": "saltmere", "at": [38, 15], "form": "cindrel", "weapon": "Spear", "run": 5.0,
+		"foes": [["Stormwing", 0.6, 0.0, 0.8], ["Gristlehop", 2.6, 1.6, 0.6], ["Stormwing", 3.4, -1.6, 0.8]],
+		"does": [[0.0, "hit"]], "cam": [[-30, 10, 7.4, 46], [8, 9, 6.0, 42]]},
+	"p_quake": {"region": "aetherworks", "at": [25, 42], "form": "magmaul", "weapon": "Warhammer", "run": 5.0,
+		"foes": [["Bulwark", 1.2, 0.0, 0.5], ["Voltoad", 3.4, -2.4, 0.5], ["Voltoad", 4.2, 1.2, 0.5]],
+		"does": [[0.0, "hit"], [1.5, "charge"], [2.4, "hit"]], "cam": [[-30, 9, 9.0, 46], [6, 7, 7.0, 42]]},
+	"p_shells": {"region": "gloamfen", "at": 0, "form": "flarelock", "weapon": "Launcher", "run": 2.0,
+		"foes": [["Gloomtoad", 6.0, 0.0, 0.4], ["Gloomtoad", 7.0, -2.2, 0.4], ["Gloomtoad", 7.2, 2.0, 0.4], ["Bogmarshal", 9.0, 0.4, 0.5]],
+		"does": [[0.0, "hit"], [1.6, "cast:inferno_pillar"], [2.6, "hit"]], "cam": [[-62, 11, 9.5, 48], [-40, 10, 8.0, 44]]},
+	"p_burst": {"region": "saltmere", "at": [25, 21], "form": "pyrefang", "weapon": "Longblade", "run": 0.0,
+		"foes": [["Gristlehop", 1.5, 0.0, 1.0], ["Gristlehop", 0.4, 1.9, 1.0], ["Gristlehop", 0.4, -1.9, 1.0], ["Rustcarapace", -1.8, 1.4, 1.0], ["Gristlehop", -1.6, -1.6, 1.0], ["Stormwing", 2.8, 1.8, 1.0]],
+		"does": [[1.4, "burst"], [2.2, "hit"]], "cam": [[-20, 20, 9.0, 46], [16, 14, 7.0, 42]]},
+	"p_scatter": {"region": "aetherworks", "at": 1, "form": "flarelock", "weapon": "Scattergun", "run": 2.6, "mid": -0.2,
+		"foes": [["Voltoad", 1.6, 0.0, 0.5], ["Cablestalker", 3.4, 1.4, 0.4], ["Voltoad", 3.6, -2.0, 0.4]],
+		"does": [[0.0, "hit"], [1.8, "charge"], [2.6, "hit"]], "cam": [[-40, 9, 7.0, 46], [-16, 8, 5.8, 42]]},
+}
 const DUNGEON_SHOTS := ["matriarch", "climb", "zero", "sovereign"]
 
 var arena: Node
@@ -83,9 +111,9 @@ func _initialize() -> void:
 	node_added.connect(_on_node)
 	RenderingServer.frame_pre_draw.connect(_tame)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
-	if REGION_SHOTS.has(shot):
+	if _region_key() != "":
 		var scratch := "user://trailer_%s_%d.json" % [shot, OS.get_process_id()]
-		var prog := SaveService.load_progress(RegionDef.by_key(REGION_SHOTS[shot]).entry_fixture())
+		var prog := SaveService.load_progress(RegionDef.by_key(_region_key()).entry_fixture())
 		if shot == "sovereign":   # step 344 (R4-28): the citadel's door open and its waystone attuned, as tools/screenshot_orrery.gd
 			prog.quests_done[OrreryCitadel.ORREY_STONE] = true
 			prog.quests_done[SkyreachField.TRIAL_FLAG] = true
@@ -108,6 +136,12 @@ func _initialize() -> void:
 		AudioServer.set_bus_mute(bus, true)
 
 
+## The later region a shot is in, "" for region 1 and the camp.
+func _region_key() -> String:
+	var key: String = PLAY[shot].region if PLAY.has(shot) else REGION_SHOTS.get(shot, "")
+	return "" if key == "saltmere" else key
+
+
 func _process(delta: float) -> bool:
 	frames += 1
 	if shot == "title":
@@ -120,8 +154,8 @@ func _process(delta: float) -> bool:
 		if arena.player == null or frames < 3:
 			return false
 		_travelled = true
-		if REGION_SHOTS.has(shot):
-			arena.travel_to_region(arena.player, RegionDef.by_key(REGION_SHOTS[shot]).id)
+		if _region_key() != "":
+			arena.travel_to_region(arena.player, RegionDef.by_key(_region_key()).id)
 			if shot == "sovereign":
 				arena.dungeon_key = "citadel"
 				arena.build_dungeon()
@@ -133,7 +167,7 @@ func _process(delta: float) -> bool:
 	if in_camp:
 		if arena.camp == null or not arena.camp.is_inside_tree():
 			return frames > 6000
-	elif arena.field == null or arena.dungeon == null or (shot in DUNGEON_SHOTS and arena.zone != "dungeon"):
+	elif arena.field == null or (arena.dungeon == null and not PLAY.has(shot)) or (shot in DUNGEON_SHOTS and arena.zone != "dungeon"):
 		return frames > 6000
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
@@ -190,6 +224,8 @@ func _since(key: String) -> float:
 
 ## No floating words in the trailer: name plates, popups and loot labels (the camp keeps its signs).
 func _on_node(n: Node) -> void:
+	if n is Pickup:   # what falls out of them floats in front of the fight
+		n.visible = false
 	if n is Label3D and not shot in CAMP_SHOTS:
 		n.layers = 0
 		_hide_plate.call_deferred(n)
@@ -252,9 +288,12 @@ func _setup(player: PlayerController) -> void:
 	if shot in CAMP_SHOTS:
 		_setup_camp(player)
 		return
-	if not REGION_SHOTS.has(shot):   # seasoned: no level-up column in the middle of a fight
+	if not _region_key() != "":   # seasoned: no level-up column in the middle of a fight
 		player.progress.level = 15
 		player.recompute_stats(true)
+	if PLAY.has(shot):
+		_setup_play(player)
+		return
 	var l: TileLayout = arena.field.layout
 	var f = arena.field
 	var at := Vector3.ZERO
@@ -529,6 +568,9 @@ static func _cr(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 
 func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 	var rig: CameraRig = arena.rig
+	if PLAY.has(shot):
+		_act_play(player, tc)
+		return
 	match shot:
 		"lab":
 			_cam(tc, [[0.0, V(-10, 3, 12), 20, 12, 24, 52], [7.0, V(2, 8, -8), 34, 38, 56, 42]], _anchor)
@@ -971,3 +1013,108 @@ func _act_region_boss(player: PlayerController, tc: float) -> void:
 			sz.hp = maxf(sz.hp, sz.max_hp * 0.4)
 		_cam_boss(focus, tc, [[0.0, 162.0, 32.0, 17.0, 46.0], [5.0, 180.0, 28.0, 15.0, 44.0], [10.0, 196.0, 25.0, 13.5, 42.0]])
 	_autopilot(player)
+
+
+# --- Play shots (step 588) ----------------------------------------------------------------------------
+
+var _foes: Array[Enemy] = []
+var _ahead := Vector3.RIGHT
+
+
+func _setup_play(player: PlayerController) -> void:
+	var p: Dictionary = PLAY[shot]
+	var f = arena.field
+	var at: Vector3
+	if p.at is Array:
+		at = f.layout.center(p.at[0], p.at[1])
+	else:   # a pack stands on open ground: any region has some
+		var spots: Array[Vector3] = []
+		for e in f.pack_enemies:
+			if is_instance_valid(e) and spots.all(func(s): return s.distance_to(e.global_position) > 14.0):
+				spots.append(e.global_position)
+		at = spots[p.at % spots.size()]
+	_hide_signs(at, 14.0)
+	_clear_enemies(at, 90.0)
+	player.become(SliceContent.form(StringName(p.form)))
+	_equip(player, p.weapon, Enums.Rarity.RARE)   # a legendary's own effects cloud the picture
+	player.global_position = at - _ahead * p.run + Vector3(0, 0.1, 0)
+	player.rotation.y = -PI / 2
+	player.snap_visual()
+	_anchor = at
+	arena.rig.global_position = at
+	arena.rig.clear_frame()
+	arena.rig.target = null
+
+
+func _act_play(player: PlayerController, tc: float) -> void:
+	var p: Dictionary = PLAY[shot]
+	if rec_at > 0 and frames >= rec_at - 24 and _foes.is_empty():
+		for sp in p.foes:
+			var e: Enemy = arena.spawn_test_enemy(sp[0], Enums.Variant.NORMAL)
+			e.global_position = _anchor + Vector3(sp[1], 0.1, sp[2])
+			e.rotation.y = PI / 2
+			e.max_hp *= sp[3]
+			e.hp = e.max_hp
+			e.move_speed *= 0.35   # they hold their places: the picture is composed
+			e.wake()
+			_foes.append(e)
+	for e in _foes:
+		if is_instance_valid(e) and not e.is_dead():
+			_no_bubble(e)
+	player.caster.mp = player.caster.max_mp
+	var c0: Array = p.cam[0]
+	var c1: Array = p.cam[1]
+	var mid := Vector3(p.get("mid", 0.6 if p.foes[0][1] < 3.0 else p.foes[0][1] * 0.4), 1.0, 0)
+	_cam(tc, [[0.0, mid, c0[0], c0[1], c0[2], c0[3]], [seconds, mid, c1[0], c1[1], c1[2], c1[3]]], _anchor)
+	if rec_at < 0 or frames < rec_at - 12:
+		return
+	var doing := ""
+	for i in p.does.size():
+		if tc < p.does[i][0]:
+			break
+		doing = p.does[i][1]
+		if doing == "hit" or doing == "stop" or _did.has("do%d" % i):
+			continue
+		var foe := _near_foe(player)
+		if foe:
+			_look_at(player, foe.global_position)
+		if doing == "burst":
+			_did["do%d" % i] = true
+			player._chain = Tuning.PARRY_CHAIN_BURST - 1
+			player._chain_t = 1.0
+			player._window_caught = false
+			player._parry(foe)
+		elif doing == "charge":
+			if player._swing_cd <= 0.0:
+				_did["do%d" % i] = true
+				player.charge_attack()
+		elif player.cast(SliceContent.spell(StringName(doing.get_slice(":", 1)))):
+			_did["do%d" % i] = true
+	var near := _near_foe(player)
+	if near == null:
+		_steer(player, Vector3.ZERO)
+		return
+	var to := near.global_position - player.global_position
+	to.y = 0.0
+	var reach := 9.0 if player.weapon.ranged else 2.1
+	if to.length() > reach:
+		_steer(player, to)
+		return
+	_steer(player, Vector3.ZERO)
+	if doing == "hit" and player._swing_cd <= 0.0 and player._cast_lock <= 0.0:
+		_look_at(player, near.global_position)
+		player.attack_once()
+
+
+func _look_at(player: PlayerController, at: Vector3) -> void:
+	var to := at - player.global_position
+	player.rotation.y = atan2(-to.x, -to.z)
+
+
+func _near_foe(player: PlayerController) -> Enemy:
+	var best: Enemy = null
+	for e in _foes:
+		if is_instance_valid(e) and not e.is_dead() and (best == null
+				or e.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
+			best = e
+	return best

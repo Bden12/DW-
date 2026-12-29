@@ -28,12 +28,12 @@ def slices(x):
 
 def main():
     src = sys.argv[1]
-    music = T.read_music(sum(c[2] for c in T.CUT) * T.BEAT).mean(axis=0) * 0.95
+    music = T.read_music(sum(c[1] for c in T.CUT) * T.BEAT).mean(axis=0) * 0.95
     print(f"{'shot':12}{'lows':>7}{'mids':>7}{'highs':>7}")
     at = 0.0
     for c in T.CUT:
-        d = c[2] * T.BEAT
-        if c[6] > -90 and os.path.exists(os.path.join(src, c[0] + ".avi")):
+        d = c[1] * T.BEAT
+        if c[3] > -90 and os.path.exists(os.path.join(src, c[0] + ".avi")):
             rec = int(open(os.path.join(src, c[0] + ".rec")).read()) / T.FPS
             game = T.game_sound([c], [rec], [0.0], [d], src, d).mean(axis=0)
             bed = music[int(at * T.RATE):][:len(game)]

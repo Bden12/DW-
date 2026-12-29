@@ -2,6 +2,18 @@
 
 Part of the `trailer` skill; `SKILL.md` says when to read this.
 
+## Step 589: what replaced the long takes (where this and step 275 below disagree, this wins)
+- **2-4 s a shot, one move each**, cut right after it lands. The step 275 fault was empty shots, not short ones; long autopilot takes were worse.
+- **The camera drifts and never follows** in a play shot: it looks at the spot the fight will be at, and the hero runs into it. Following jerks.
+- **Close and low**: distance 6-9, pitch 8-14, hero left, foes right, foes spread in depth so each reads. Slow them (`move_speed` × 0.35) to hold the picture.
+- **Change place, form and weapon every shot.** RARE gear: a legendary's own effects (and what enemies drop: `Pickup`) cloud the picture.
+- **Use the films.** Their cameras are directed and they are the game's own engine. Start a shot just after a film's own cut
+  (`ffmpeg … select='gt(scene,0.12)',showinfo` lists them), or a stray frame flashes up at the join.
+- **Never slow a clip in the cutter** (repeated frames judder): record it again with `SPEED=0.91`.
+- **Let a finisher play whole** (8 beats: blows, then the boss burning) instead of halves of two.
+- Skyreach at a low camera shows black voids and wall ends: show it by the Starhook film. The Lantern Deep is too dark to film.
+- A caption is large, plain and may stay up over several cuts; most shots have none. No black card, no floating words, no prompts.
+
 ## What a shot must do (step 275: the owner found the step 273 cut choppy and empty)
 That cut had 24 shots in 117 s, and about 35 s of them were a landscape, a run through grass or a chest with
 nothing else going on. **Choppy is not only cut rate: it is cutting between shots that each say nothing.**
@@ -44,8 +56,8 @@ making effective game trailers"; Frame.io, "Editing a game promo or trailer".
 - **Five hits, two risers at most** (drop, portal, card, bosses, logo). Ten booms wear out; a hit marks a turn of the story.
 - The track opens 16 s nearly silent. `MUSIC_FROM` starts later and `SPLICE` drops whole bars so its silent break lands on the card.
 
-## What is filmed, and what is not (step 275 cut, 88 s)
-Filmed: rise, fight, parry, weapons, evolve, portal, siege, robots, climb, card, zero, matriarch, leviathan, title. Still in
+## What is filmed, and what is not (since step 589: `docs/trailer/README.md`)
+The step 275 cut filmed: rise, fight, parry, weapons, evolve, portal, siege, robots, climb, card, zero, matriarch, leviathan, title. Still in
 `trailer.gd` but cut for having no change in them: `vista`, `fen`, `lab`, `camp`, `chasm`, `meteor`, `reward`, `geyser`, `gate`,
 `shock`; `storm`, `crown` (now one take: `leviathan`) and `ambush` (needs a lower camera). Not yet filmed: the
 hunt (`arena.forced_field_hunt = 1`), the other events, the Spire's secrets, a rare drop from a kill.
