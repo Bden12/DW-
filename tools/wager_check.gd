@@ -74,6 +74,7 @@ func _process(delta: float) -> bool:
 			if arena.enter_wager(p, Enums.Mode.NORMAL):
 				_bad("the wager opened before the Sovereign fell")
 			p.progress.add_kill(&"zenith_sovereign")
+			arena.camp.apply_progress(p.progress)   # the table sleeps until the camp sees the wager is open, as after a real fight
 			p.global_position = FrontierCamp.ORIGIN + FrontierCamp.HOOKS["wager"] + Vector3(0, 0.1, -2.4)
 			p.snap_visual()
 			_next()
