@@ -1,4 +1,4 @@
-# 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
+# 19 · Gate Siege: winning the dungeon's door (built: core 8-10, models 413-416, balance 442, sounds 449, deals 461-471, the moving heart 574)
 
 **Step 413: the wards and plinths have real models** (looks only; no number, reach or timing changed). `SiegeKit`
 (`scripts/visuals/siege_kit.gd`) loads `art/siege/<id>.glb`, built by `tools/blender/build_siege_kit.py`. A ward's file holds
@@ -61,7 +61,18 @@ The same rules for the Rotbloom Heart, the Blightheart and the Door Core (`RotHe
 | Blightheart (Gloamfen) | 17.1 (17.0-19.7) | 19.7 (16.0-24.9) | 35% | 7.6 / 4.7 / 8.0 |
 | Door Core (Aetherworks) | 16.2 (16.0-16.3; 2 runs, one timed out) | 20.2 (15.6-21.8) | 11% | 6.7 / 7.1 / 5.2 |
 
-  So 3 to 5 s longer. The bot walks to the bare side but never steps out of anything, and does not strike while it walks. All nine sieges were won on the first try; one Door Core run ended on the 10% floor. Hard and up were not measured (step 570 does that).
+  So 3 to 5 s longer. The bot walks to the bare side but never steps out of anything, and does not strike while it walks. All nine sieges were won on the first try; one Door Core run ended on the 10% floor. 
+
+  **Hard and up, with one more enemy a wave (step 570; 1 run each, but 4 of Gloamfen and 3 of Aetherworks on Nightmare; bot `hold`, tries up to 3):**
+
+  | Siege | Hard | Very Hard | Nightmare | Heart fight, Hard / VH / NM (s) |
+  |---|---|---|---|---|
+  | Rotbloom (Saltmere) | first try, 66% left | first try, 64% | first try, 70% | 18 / 26 / 27 |
+  | Blightheart (Gloamfen) | first try, 36% | first try, 64% | **1 of 4 runs won** | 19 / 25 / 35 |
+  | Door Core (Aetherworks) | first try, 39% | first try, 73% | 2 of 3 runs won, 2-5% left | 25 / 26 / 29 |
+
+  The hearts are fair on every mode: 18-35 s, all three phases seen. The extra enemy is not what loses Nightmare: with it switched off, Gloamfen lost all 3 runs (9 tries) and Aetherworks won both on the second try. Gloamfen on
+  Nightmare loses its Wardheart to leaks in the last two waves with about 260 sap unspent (the bot has nothing left to buy); a person moves better than the bot, but it is the siege to watch.
 
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,

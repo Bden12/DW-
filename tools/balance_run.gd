@@ -85,6 +85,9 @@ func holds_bosses() -> bool:
 
 
 func _initialize() -> void:
+	if _flag_value("--extra") != "":   # step 570: how many more enemies a wave brings (0 = none, to compare)
+		for place in Tuning.EXTRA_BODIES:
+			Tuning.EXTRA_BODIES[place] = int(_flag_value("--extra"))
 	_dice.randomize()
 	immortal = not _person   # before the first frame: once max HP was the immortal bot's 1e9, wards (a share of it) swallow every blow
 	super()

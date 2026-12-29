@@ -182,16 +182,17 @@ func test_ruin_cracks_under_you_and_pays_at_the_top() -> void:
 
 func test_every_kind_turns_up_and_pays_less_than_an_event() -> void:
 	for key in KEYS:
-		var f := _field(key, [""])
-		var s := Wayside.Survey.of(f)
 		var met := {}
-		for i in 20:
-			for got in Wayside.plan(s, 300 + i):
-				met[got.kind] = met.get(got.kind, 0) + 1
-		print("  waysides on 20 trips, %s: %s" % [key, met])
+		for sd in [5, 8]:   # step 570: two layouts; where the packs and events stand decides how much room a kind finds
+			var f := _field(key, [""], 0, sd)
+			var s := Wayside.Survey.of(f)
+			for i in 20:
+				for got in Wayside.plan(s, 300 + i):
+					met[got.kind] = met.get(got.kind, 0) + 1
+			_drop(f)
+		print("  waysides on 40 trips, %s: %s" % [key, met])
 		for kind in Wayside.KINDS:
-			check(met.get(kind, 0) >= 1, "%s: %s turns up (%d in 20 trips)" % [key, kind, met.get(kind, 0)])
-		_drop(f)
+			check(met.get(kind, 0) >= 1, "%s: %s turns up (%d in 40 trips)" % [key, kind, met.get(kind, 0)])
 	check(Tuning.WAYSIDE_RUIN_PAY < BloomSurge.SHARDS and Tuning.WAYSIDE_GOLD_PAY + Tuning.WAYSIDE_HERD < BloomSurge.SHARDS
 		and Tuning.WAYSIDE_HOPS.y * Tuning.WAYSIDE_HOP_PAY + Tuning.WAYSIDE_ALL_BONUS < BloomSurge.SHARDS, "small beside a field event")
 

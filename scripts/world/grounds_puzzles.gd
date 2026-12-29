@@ -306,7 +306,7 @@ func drop_pod(at: Vector3) -> MeshInstance3D:
 func land_pod(ring: Node, at: Vector3) -> void:
 	if is_instance_valid(ring):
 		ring.queue_free()
-	field._pack_recipe(at, "aw_skirmish")
+	field._pack_recipe(at, "aw_skirmish", &"field_event")
 	pod_squads += 1
 	Sfx.play("shock_zap", at, 0.0)
 
@@ -322,7 +322,7 @@ func _process(_delta: float) -> void:
 func _build_proving() -> void:
 	proving = ProvingRange.new()
 	proving.position = _c(PROVING_AT)
-	proving.spawner = func() -> Array: return field._pack_recipe(_c(PROVING_AT) + Vector3(0, 0, -6.0), PROVING_RECIPE)
+	proving.spawner = func() -> Array: return field._pack_recipe(_c(PROVING_AT) + Vector3(0, 0, -6.0), PROVING_RECIPE, &"")   # graded on time against fixed marks: as it was
 	field.add_child(proving)
 	proving.finished.connect(func(grade, secs):
 		var pay: int = ProvingRange.SHARDS[grade]

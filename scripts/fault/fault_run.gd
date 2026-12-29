@@ -53,7 +53,7 @@ func used() -> float:
 
 
 func left() -> float:
-	return maxf(Tuning.FAULT_TIME - used(), 0.0)
+	return maxf(Tuning.fault_time() - used(), 0.0)
 
 
 ## The meter, 0 to 1: an equal share per room cleared, plus what its Elites added.
@@ -92,7 +92,7 @@ func finish() -> int:
 	if state != State.WARDEN:
 		return gained
 	state = State.DONE
-	gained = tiers_for(left() / Tuning.FAULT_TIME)
+	gained = tiers_for(left() / Tuning.fault_time())
 	return gained
 
 

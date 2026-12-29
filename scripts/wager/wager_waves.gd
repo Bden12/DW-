@@ -45,6 +45,7 @@ static func build(id: String, rng: RandomNumberGenerator, n: int, mode: int) -> 
 		if affinity >= 0:
 			e["affinity"] = affinity
 		line.append(e)
+	line = Encounter.add_extra([line], &"wager", extras)[0]
 	var out: Array = []
 	for entry in line:
 		for _i in int(entry.get("count", 1)):

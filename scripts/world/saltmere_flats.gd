@@ -158,10 +158,10 @@ func _populate() -> void:
 	var gs := layout.find("g")
 	for i in gs.size():
 		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
-	_trigger(&"pass", layout.find("a")[0], Encounter.waves("pass", rng, mode, affinity_weights))
+	_trigger(&"pass", layout.find("a")[0], Encounter.waves("pass", rng, mode, affinity_weights, &"field_event"))
 	var zs := layout.find("z")
 	for i in zs.size():
-		_trip(StringName("trip%d" % i), zs[i], Encounter.waves("rise", rng, mode, affinity_weights))
+		_trip(StringName("trip%d" % i), zs[i], Encounter.waves("rise", rng, mode, affinity_weights, &"field_event"))
 	_npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Tamsin", Color(0.62, 0.55, 0.4), SCOUT_LINES, &"scout")
 	waystone = Waystone.new()
 	waystone.stone_id = WAYSTONE_ID

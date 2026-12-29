@@ -193,7 +193,7 @@ func test_cocoon_needs_the_guard_down_then_pays() -> void:
 	var kinds: Array = []
 	for s in _spawned:
 		kinds.append(s[0])
-	check(kinds.count("Rootstalker") == 3 and kinds.has("Gristlehop"), "a Rootstalker pack guards it: %s" % str(kinds))
+	check(kinds.count("Rootstalker") == 3 + Tuning.extra_bodies(&"dungeon") and kinds.has("Gristlehop"), "a Rootstalker pack guards it: %s" % str(kinds))
 	pc.global_position = Vector3(100, 0, 0)
 	h.who = [pc]
 	var g := GDScript.new()

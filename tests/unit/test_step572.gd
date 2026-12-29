@@ -292,7 +292,7 @@ func _parry_open(pc: PlayerController, o: OrdealStarStair) -> void:
 
 func test_the_stair_is_won_by_parries_combos_and_crossings() -> void:
 	for mode in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
-		for f in ["Longblade", "Launcher", "Wand"]:
+		for f in SliceContent.FAMILIES:   # step 570: every family, as the Rite
 			var o := OrdealStarStair.new()
 			var pc := _try(o, mode)
 			pc.equip_weapon(GearItem.of_weapon(SliceContent.weapon(f)))

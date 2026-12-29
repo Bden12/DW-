@@ -41,7 +41,7 @@ func test_the_first_is_certain_then_rare() -> void:
 	var p := PlayerProgress.new()
 	p.overload_open = true
 	_close(p, Tuning.PURE_CUT_TIER - 1, rng)
-	_close(p, Tuning.PURE_CUT_TIER, rng, Tuning.FAULT_TIME + 1.0)
+	_close(p, Tuning.PURE_CUT_TIER, rng, Tuning.fault_time() + 1.0)
 	eq([PureCut.count(p), p.fault_pure], [0, false], "not below the tier, nor late")
 	var f := _close(p, Tuning.PURE_CUT_TIER, rng)
 	check(PureCut.count(p) == 1 and f.chase_text().contains("PURE CUT"), "the first pays")

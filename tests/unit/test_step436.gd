@@ -33,7 +33,7 @@ func test_a_timed_fault_pays_one_attempt_of_its_tier() -> void:
 	check(f.chase_text().contains("1 tier 3 chip attempt."), f.chase_text())
 	f.settle(p)
 	eq(ChipLevels.total(p), 1, "once")
-	_close(p, 3, Tuning.FAULT_TIME + 1.0)
+	_close(p, 3, Tuning.fault_time() + 1.0)
 	eq(ChipLevels.total(p), 1, "not past the clock")
 	p.fault_timed = Tuning.FAULT_CACHE_EVERY - 1
 	var all := _close(p, Tuning.PURE_CUT_TIER).chase_text()

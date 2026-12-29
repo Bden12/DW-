@@ -56,6 +56,9 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("frames="):
 			sample_frames = int(a.substr(7))
+		elif a == "extra=0":   # without the one more enemy of step 570
+			for place in Tuning.EXTRA_BODIES:
+				Tuning.EXTRA_BODIES[place] = 0
 		elif a.begins_with("warmup="):
 			warmup = int(a.substr(7))
 		elif a.begins_with("out="):

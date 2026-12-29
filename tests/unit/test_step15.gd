@@ -69,7 +69,7 @@ func test_field_contents() -> void:
 	# Step 41: the packs are encounter recipes (warband, swarm, crossfire, kill zone, guard, skirmish).
 	var underlings := f.pack_enemies.filter(func(e): return Encounter.role(e.kind) == "underling").size()
 	eq(underlings, commanders, "every commander comes with its underling (step 67)")
-	eq(f.pack_enemies.size() - commanders - underlings, 29, "six packs (step 45 C, +30%; step 67: the warband a Stormwing fewer): 5 + 8 (the flock and its Hexlantern) + 4 + 4 + 4 + 4")
+	eq(f.pack_enemies.size() - commanders - underlings, 29 + 6 * Tuning.extra_bodies(&"field_pack"), "six packs (step 45 C, +30%; step 67: the warband a Stormwing fewer): 5 + 8 (the flock and its Hexlantern) + 4 + 4 + 4 + 4; step 570: one more each")
 	for e in f.pack_enemies:
 		check(e.aggro_range > 0.0 and e.wander_radius > 0.0, "packs amble about until you come close")
 		check(e.level <= f.zone_max, "field enemies stay in the field's level band")

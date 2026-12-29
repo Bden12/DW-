@@ -280,9 +280,9 @@ func _populate() -> void:
 		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
 	celestial = _npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Aurelle, a Celestial",
 		Color(0.95, 0.85, 0.55), CELESTIAL_LINES, &"scout_wren")
-	var waves := Encounter.waves("sky_rockslide", rng, mode, affinity_weights)
+	var waves := Encounter.waves("sky_rockslide", rng, mode, affinity_weights, &"field_event")
 	_trip(&"sky_trip", TRIP_CELL, waves)
-	_trigger(&"sky_drop", DROP_CELL, Encounter.waves("sky_rockslide", rng, mode, affinity_weights))
+	_trigger(&"sky_drop", DROP_CELL, Encounter.waves("sky_rockslide", rng, mode, affinity_weights, &"field_event"))
 	_build_trial()
 	_build_veils()
 	_build_hooks()

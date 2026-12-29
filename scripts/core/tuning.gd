@@ -635,6 +635,11 @@ static func is_light(family: String) -> bool:
 	return archetype_spd(family) >= 0.10
 
 
+## The Fault's whole clock.
+static func fault_time() -> float:
+	return FAULT_BASE_TIME + FAULT_EXTRA_TIME * extra_bodies(&"fault")
+
+
 ## A regular enemy's damage share at `level` (REGULAR_DMG, then the late climb).
 static func regular_dmg(level: int) -> float:
 	var m: float = REGULAR_DMG_CLIMB[0][1]
@@ -1314,6 +1319,26 @@ const AFFINITY_WEIGHTS := {
 ## Rewards (XP, shards, gold) from an affinity enemy.
 const AFFINITY_REWARD := 1.5
 
+# --- One more enemy (step 570; GDD 09 "One more enemy") --------------------------------
+## How many more regular enemies every wave of a fight brings, by the place it happens in. A place that feels too crowded: turn its
+## number down (0 = as it was before step 570). Bosses, mini-bosses and the siege's heart never get one (Encounter.add_extra).
+## A `static var` only so the tools can measure with and without (`extra=0`): the game never changes it.
+static var EXTRA_BODIES := {
+	&"field_pack": 1,       # the packs that stand in a field, and the guards of its idols and pylons
+	&"field_event": 1,      # field events, drop-in ambushes and trip zones, each of their waves
+	&"dungeon": 1,          # every wave of a dungeon's ambush rooms, corridor ambushes and events; the second floors and the Lantern Deep too
+	&"siege": 1,            # every wave of a gate siege, on its largest group
+	&"fault": 1,            # every wave of an Aether Fault's rooms
+	&"wager": 1,            # every wave of the Long Wager
+}
+## The clocks that have to be beaten get this much more for each extra enemy (the Trial of the Tide; step 45 paid 6 s a body too).
+const EXTRA_BODY_SECS := 6.0
+
+
+static func extra_bodies(place: StringName) -> int:
+	return maxi(0, int(EXTRA_BODIES.get(place, 0)))
+
+
 # --- Commanders (GDD 17 C) --------------------------------------------------------
 ## Share of enemy groups (field packs) a commander leads, on every mode; one per group at most.
 ## Step 67: 0.18 -> 0.40.
@@ -1395,8 +1420,9 @@ const SKY_RESIST_CHEST_CHANCE := 0.35
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model), cut to ×0.63 after the weapon -15% pass, and raised 15%
-## to ×0.72 at the owner's call (step 239). Elites still hit twice as hard (VARIANT_MULTS).
-const REGULAR_DMG := 0.72
+## to ×0.72 at the owner's call (step 239), and to ×0.82 in step 570: since attacks are spaced (step 562) a crowd lands about half as
+## many blows, and one more enemy only won a tenth of that back (GDD 09 "One more enemy"). Elites still hit twice as hard (VARIANT_MULTS).
+const REGULAR_DMG := 0.82
 ## Step 360 (owner's playtest: regular enemies "barely tickle you"): a regular's damage climbs with its level, on every mode,
 ## because player DEF outgrows enemy STR (a Lv 66 build took about 1% of its HP a blow). [level, times REGULAR_DMG], straight
 ## lines between, the last one holds above it. Step 370: the climb began at 44, over region 3's floor (38), so the
@@ -1994,7 +2020,8 @@ const LASER_RUN_ADDS := [
 # --- Aether Faults (step 401; GDD 11) -----------------------------------------------------------
 ## Every number here is a first guess: the owner's playtest and the balance pass set them.
 const FAULT_ROOMS := 6                # ambush rooms in every Fault: the same amount of fighting at every tier
-const FAULT_TIME := 660.0             # seconds on the clock
+const FAULT_BASE_TIME := 660.0        # seconds on the clock, and for each extra enemy a wave brings (EXTRA_BODIES.fault): use fault_time()
+const FAULT_EXTRA_TIME := 60.0
 const FAULT_WARN := 60.0
 ## The n-th fall costs n x this many seconds.
 const FAULT_FALL_COST := 15.0
@@ -2122,7 +2149,7 @@ const ORDEAL_LANTERN_REFILL := [7.0, 8.0]   # s a spent lantern stays dark
 const ORDEAL_HUSK_BLOW := [0.095, 0.1]
 const ORDEAL_HUSK_HEAL := 0.12              # share of max HP a fallen husk gives back
 # The Cold Core (step 572): s on the clock, a fence's touch in seconds and as a share of max HP, and what a breaker gives back.
-const ORDEAL_CORE_TIME := [59.0, 58.0]
+const ORDEAL_CORE_TIME := [59.0, 61.0]   # Hard's laps take 5 s longer, so its clock forgives one slip where Normal's forgives nearly two (step 570)
 const ORDEAL_FENCE_SECS := 5.0
 const ORDEAL_FENCE_HIT := [0.25, 0.28]
 const ORDEAL_BREAKER_HEAL := 0.06

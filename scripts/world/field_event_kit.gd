@@ -225,7 +225,7 @@ static func _scout(f: FieldArea, ev: Dictionary) -> void:
 	var cage := ScoutCage.new()
 	cage.position = ev.at
 	f.add_child(cage)
-	var made := f._pack_recipe(f.settle(ev.at + Vector3(3.5, 0, 0), ev.at), "guard")
+	var made := f._pack_recipe(f.settle(ev.at + Vector3(3.5, 0, 0), ev.at), "guard", &"field_event")
 	for e in made:
 		f.pack_enemies.erase(e)
 		e.make_sentry(2.5, 1.15)
