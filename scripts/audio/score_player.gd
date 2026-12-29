@@ -15,6 +15,8 @@ const RADIUS := 32.0     # awake enemies this close to the player count as a fig
 const LEVEL_DB := -6.0   # the same as the camp track (MusicPlayer.LOUD_DB): no jump at the portal
 const SILENT_DB := -60.0
 const AREAS := {"field": &"flats", "dungeon": &"spire"}
+## The places outside the regions, by `TestArena.region`: each has its own score (step 592). Their ambience is still the Spire's.
+const PLACES := {&"deep": &"deep", &"fault": &"fault", &"wager": &"wager"}
 const RANK := {&"explore": 0, &"combat": 1, &"boss": 2}
 
 var audible := true
@@ -46,8 +48,11 @@ func _exit_tree() -> void:
 
 
 ## The score area for an arena zone ("field", "dungeon"): the region's own (RegionDef.sound) if it has one, else
-## region 1's; &"" for the camp and anything else.
-static func area_of(zone: String, own: Dictionary = {}) -> StringName:
+## region 1's; &"" for the camp and anything else. `place` is `TestArena.region`: the Deep, a Fault and the Wager have no
+## RegionDef and play their own (PLACES).
+static func area_of(zone: String, own: Dictionary = {}, place: StringName = &"") -> StringName:
+	if zone == "dungeon" and PLACES.has(place):
+		return PLACES[place]
 	return own.get(zone, AREAS.get(zone, &""))
 
 

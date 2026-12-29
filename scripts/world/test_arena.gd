@@ -2971,12 +2971,12 @@ func _update_zone(delta: float) -> void:
 	outdoor = move_toward(outdoor, 0.0 if z == "dungeon" else 1.0, delta * 0.8)
 	apply_look(outdoor)
 	Sfx.set_indoor(1.0 - outdoor)   # footsteps and hits ring off the Spire's stone
-	var def := RegionDef.by_id(region)   # null in camp, the Wager, a Fault and the Deep: they keep region 1's sound
+	var def := RegionDef.by_id(region)   # null in camp, the Wager, a Fault and the Deep: their ambience is the Spire's, their score their own
 	var own_sound: Dictionary = def.sound_for(dungeon_key) if def != null else {}
 	if ambience:
 		ambience.set_area(AmbiencePlayer.area_of(z, own_sound))
 	if score:
-		score.set_area(ScorePlayer.area_of(z, own_sound))
+		score.set_area(ScorePlayer.area_of(z, own_sound, region))
 		_score_clock -= delta
 		if _score_clock <= 0.0:   # read the fight twice a second
 			_score_clock = 0.5

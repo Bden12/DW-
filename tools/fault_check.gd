@@ -118,6 +118,7 @@ func _run() -> void:
 	_ok(arena.enter_fault(p, TIER), "in at tier %d" % TIER)
 	var f := _fault()
 	_ok(arena.zone == "dungeon" and not arena.camp.is_inside_tree(), "the camp waits outside")
+	_ok(arena.score.area == &"fault", "a Fault plays its own score")   # step 592
 	_ok(f.fault.state == FaultRun.State.WAITING, "the clock waits in the mouth")
 	await _frames(30)
 	_ok(f.fault.elapsed == 0.0, "and doesn't run there")

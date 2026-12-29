@@ -2,6 +2,30 @@ extends TestCase
 ## Step 54: the adaptive area score (docs/audio/README.md, "The adaptive score").
 
 const SCALE := 0.25
+## Loop seconds and the explore, combat and boss mixes' loudness (RMS at SCALE) of the scores the owner has approved: adding an
+## area must not move them (step 592). Change a row only with a change to that score.
+const APPROVED := {
+	&"flats": [22.857, 0.0937, 0.0861, 0.1565], &"spire": [28.235, 0.0965, 0.0860, 0.1772],
+	&"fen": [31.304, 0.0676, 0.0724, 0.1238], &"hollow": [33.333, 0.0689, 0.0714, 0.1378],
+	&"grounds": [30.0, 0.0978, 0.1036, 0.1575], &"crucible": [30.0, 0.0802, 0.0822, 0.1275],
+	&"isles": [31.579, 0.0799, 0.0784, 0.1374], &"sanctum": [29.091, 0.0799, 0.0746, 0.1198],
+	&"citadel": [34.615, 0.0750, 0.0815, 0.1218],
+}
+
+static var _rendered := {}   # area → its stems at SCALE: rendered once for the whole file
+
+
+func _stems(area: StringName) -> Dictionary:
+	if not _rendered.has(area):
+		_rendered[area] = AreaScore.stems(area, SCALE)
+	return _rendered[area]
+
+
+func _rms(b: PackedFloat32Array) -> float:
+	var e := 0.0
+	for x in b:
+		e += x * x
+	return sqrt(e / b.size())
 
 
 func _player() -> ScorePlayer:
@@ -25,7 +49,7 @@ func _states(p: ScorePlayer) -> Array:
 
 func test_stems_are_equal_length_loud_enough_and_do_not_clip() -> void:
 	for area in AreaScore.AREAS:
-		var st := AreaScore.stems(area, SCALE)
+		var st := _stems(area)
 		check(st.size() == AreaScore.STEMS.size(), "%s has every stem" % area)
 		var n: int = (st["pad"] as PackedFloat32Array).size()
 		for k in AreaScore.STEMS:
@@ -45,7 +69,7 @@ func test_stems_are_equal_length_loud_enough_and_do_not_clip() -> void:
 
 func test_stems_wrap_without_a_jump() -> void:
 	for area in AreaScore.AREAS:
-		var st := AreaScore.stems(area, SCALE)
+		var st := _stems(area)
 		for k in AreaScore.STEMS:
 			var b: PackedFloat32Array = st[k]
 			var typical := 0.0
@@ -56,8 +80,8 @@ func test_stems_wrap_without_a_jump() -> void:
 
 
 func test_the_two_areas_differ_and_the_spire_is_darker() -> void:
-	var a := AreaScore.stems(&"flats", SCALE)
-	var b := AreaScore.stems(&"spire", SCALE)
+	var a := _stems(&"flats")
+	var b := _stems(&"spire")
 	check(AreaScore.loop_seconds(&"spire") > AreaScore.loop_seconds(&"flats"), "the Spire is slower")
 	var ca := _centroid(AreaScore.mix(a, AreaScore.STATES[&"explore"]))
 	var cb := _centroid(AreaScore.mix(b, AreaScore.STATES[&"explore"]))
@@ -132,6 +156,63 @@ func test_regions_3_and_4_have_their_own_scores() -> void:   # step 560
 		for a in d.sound.values():
 			check(not used.has(a) or used[a] == d.key, "%s is one region's alone" % a)
 			used[a] = d.key
+
+
+func test_the_places_outside_the_regions_have_their_own_scores() -> void:   # step 592
+	var used := {}
+	for place in [&"deep", &"fault", &"wager"]:
+		var a := ScorePlayer.area_of("dungeon", {}, place)
+		eq(a, place, "%s plays its own" % place)
+		check(AreaScore.AREAS.has(a), "%s has a score" % a)
+		check(not used.has(a), "%s is one place's alone" % a)
+		used[a] = true
+		eq(ScorePlayer.area_of("camp", {}, place), &"", "%s: the camp still has none" % place)
+	for d in RegionDef.all():
+		check(not ScorePlayer.PLACES.has(d.id), "%s is a region, not a place" % d.key)
+		for a in d.sound.values():
+			check(not used.has(a), "%s belongs to %s alone" % [a, d.key])
+		eq(ScorePlayer.area_of("dungeon", d.sound, d.id), d.sound.get("dungeon", &"spire"), "%s's dungeon is as it was" % d.key)
+		eq(ScorePlayer.area_of("field", d.sound, d.id), d.sound.get("field", &"flats"), "%s's field is as it was" % d.key)
+
+
+func test_the_approved_scores_are_unchanged() -> void:   # step 592
+	for area in APPROVED:
+		var want: Array = APPROVED[area]
+		near(AreaScore.loop_seconds(area), want[0], 0.01, "%s: the loop" % area)
+		var i := 1
+		for state in [&"explore", &"combat", &"boss"]:
+			near(_rms(AreaScore.mix(_stems(area), AreaScore.STATES[state])), want[i], 0.0005, "%s: the %s mix" % [area, state])
+			i += 1
+
+
+## No two scores share both their metre and tempo, or their first chord with their melody's voice.
+func test_the_new_scores_are_not_the_spires_or_each_others() -> void:   # step 592
+	var pulse := {}
+	for area in AreaScore.AREAS:
+		var d: Dictionary = AreaScore.AREAS[area]
+		var k := "%s at %s" % [d["beats_per_bar"], d["bpm"]]
+		check(not pulse.has(k), "%s moves like %s (%s)" % [area, pulse.get(k, ""), k])
+		pulse[k] = area
+	for key in ["motif_voice", "arp_voice", "lead_voice", "chords"]:
+		var seen := {}
+		for area in AreaScore.AREAS:
+			var v = AreaScore.AREAS[area].get(key, "")
+			if area in ScorePlayer.PLACES:
+				check(not seen.has(v), "%s has its own %s" % [area, key])
+			seen[v] = true
+
+
+## The Hush warns with a heartbeat, two thumps 0.2 s apart (`hush_heart`): nothing low in the Deep's score may pair up like it.
+func test_the_deep_has_no_heartbeat() -> void:   # step 592
+	var d: Dictionary = AreaScore.AREAS[&"deep"]
+	var beat: float = 60.0 / float(d["bpm"])
+	var bar: float = float(d["beats_per_bar"])
+	eq(d["roll"], 0, "no drum roll")
+	for key in ["kick", "bass", "toms", "heavy_beats"]:
+		var at: Array = (d[key] as Array).map(func(e): return float(e[0]) if e is Array else float(e))
+		for i in at.size():
+			var next: float = at[i + 1] if i + 1 < at.size() else bar + at[0]
+			check((next - at[i]) * beat > 0.45, "%s: %.2f s to the next" % [key, (next - at[i]) * beat])
 
 
 func test_gloamfen_does_not_move_like_region_1() -> void:

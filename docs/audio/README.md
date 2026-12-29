@@ -611,7 +611,7 @@ or beep (its servo only falls), and the sanctums and the citadel no high chime (
 
 **A region's own sound (step 557).** `RegionDef.sound` maps a zone (`field`, `dungeon`) to an area that both `AmbienceSynth.BEDS` and
 `AreaScore.AREAS` hold; a dungeon's key (`sun`) may name its own (`RegionDef.sound_for`). Every region has its own; the Deep, Faults and the
-Wager still play the Spire's. A second floor plays its region's dungeon sound. `tools/export_ambience.gd -- <dir> [area ...]` writes beds and one-shots as WAVs.
+Wager have their own score (step 592) but still the Spire's ambience. A second floor plays its region's dungeon sound. `tools/export_ambience.gd -- <dir> [area ...]` writes beds and one-shots as WAVs.
 
 **Switching.** `TestArena._update_zone` calls `AmbiencePlayer.set_area(...)` with the zone's area (`camp`, `flats`
 or `spire`, or the region's own); the same area is a no-op. The change cross-fades 2 s (old out, new in)
@@ -671,7 +671,17 @@ per area, both on the title theme's tonic D, so the whole game is one family:
 | The sanctums (`sanctum`) | four, 66 BPM, 29.1 s | far voices on an "ah" (`_choir`) over open fifths, long echoes |
 | Orrery Citadel (`citadel`) | six, 104 BPM, 34.6 s | clockwork tines (`_tick`) under dark bells; the one score whose last chord pulls fully home |
 
-`AreaScore`'s header lists the settings an area may add (`bass`, `motif_voice`, `arp_voice`, `echo`, `pad_gain`, `heavy_beats`); without them it
+**The Deep, the Faults and the Wager (step 592, not yet judged by ear).** All on D. They have no `RegionDef`, so `ScorePlayer.PLACES` maps `TestArena.region` to their area:
+| Area | Metre, tempo, loop | Colour |
+|---|---|---|
+| The Lantern Deep (`deep`) | nine slow beats, 58 BPM, 46.6 s | one small lamp (`_lamp`: warm, flickering) and its long echoes, slabs of cave stone struck softly (`_stone`), wide low chords; a low bowed melody for the boss |
+| An Aether Fault (`fault`) | ten quick pulses, 3 + 3 + 2 + 2, 126 BPM, 38.1 s | muted strings (`_mute`) that run one bar and breathe the next, soft swells that settle instead of rising; a fiddle for the Warden |
+| The Long Wager (`wager`) | a swung four, 100 BPM, 28.8 s | a walking bass and a vibraphone (`_vibe`) over finger-plucked strings (`_pizz`); the chords climb D E F G G# A, so the stake goes up; a muted horn for the milestone fight |
+
+**The score never sounds like a tell (step 592).** The Hush warns with a heartbeat, so nothing low in the Deep's score comes in close pairs and its boss has no
+drum roll (tested). The new melodies keep off the moonlight bridge's two-note rising chime, and no new voice rises in pitch or brightens as it holds.
+
+`AreaScore`'s header lists the settings an area may add (`bass`, `walk`, `swing`, `roll`, `motif_voice`, `arp_voice`, `lead_voice`, `echo`, `pad_gain`, `heavy_beats`); without them it
 gets region 1's, which came out sample for sample as before.
 
 **Stems.** Every stem of an area has the same length and loop point and starts in the same frame
@@ -710,7 +720,7 @@ fight logs combat in and out once; a straggler does not thrash; the hold is kept
 short fight. **Not verifiable without ears:** whether it is calm and rhythmic enough, whether the Spire
 reads darker rather than just lower, the levels against the beds and effects, the combat and boss layers'
 weight, the crossfade length. `tools/export_score.gd -- <dir>` writes explore, combat and boss mixes
-(each looped twice) and every stem as WAVs to listen to.
+(each looped twice) and every stem as WAVs to listen to; name areas after the folder to render only those.
 
 ## 4. Adding a sound
 1. Add its length to `SfxSynth.SOUNDS` and a recipe in `render()` built from the layer helpers
