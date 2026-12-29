@@ -15,12 +15,14 @@ var who := {}
 class Screen:
 	extends CanvasLayer
 	signal finished
-	var film: ToolFilmPlayer
+	var film: EvolutionSequence   # any film that belongs to the world (BossFinishPlayer's too, step 586)
+	var shade := Color.BLACK      # what the game sinks into, and how fast
+	var darken := DARKEN
 	var _dark: ColorRect
 	var _k := 0.0
 	var _stopped := false       # the pause is ours to lift
 
-	func _init(p_film: ToolFilmPlayer) -> void:
+	func _init(p_film: EvolutionSequence) -> void:
 		film = p_film
 		layer = 95
 		process_mode = Node.PROCESS_MODE_ALWAYS
@@ -29,13 +31,13 @@ class Screen:
 		_stopped = not get_tree().paused
 		get_tree().paused = true
 		_dark = ColorRect.new()
-		_dark.color = Color(0, 0, 0, 0)
+		_dark.color = Color(shade, 0.0)
 		_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_dark.mouse_filter = Control.MOUSE_FILTER_STOP
 		add_child(_dark)
 
 	func _process(delta: float) -> void:
-		_k += delta / DARKEN
+		_k += delta / darken
 		_dark.color.a = minf(_k, 1.0)
 		if _k < 1.0:
 			return
