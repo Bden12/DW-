@@ -106,8 +106,10 @@ RULES = [
      ["region gloamfen at siege"], "region 2's siege (rot caches, sacs, the Blightheart)"),
     (r"gloamfen|blight(?!well)|gloam_",
      ["region gloamfen"], "region 2's field (Gloamfen) and its siege"),
-    (r"spire_leviathan|floor_hazard|hazard_surface|elite_traits",
-     ["spire", "late"], "the Leviathan, floor hazards or elite traits: the Spire run and the late phases"),
+    (r"spire_leviathan",
+     ["region saltmere at leviathan", "late"], "the Leviathan (starts in its hall) and its lightning tiles (the late phases)"),
+    (r"floor_hazard|hazard_surface|elite_traits",
+     ["spire", "late"], "floor hazards or elite traits: the Spire run and the late phases"),
     (r"forge|masterwork|evolution|evolve|save_service|player_progress|difficulty|status_effects|"
      r"knock_?out|respawn",
      ["late"], "forge, evolution, save, Hard, elite traits or statuses (the phases after the Spire)"),
@@ -187,7 +189,7 @@ def needed_runs(files):
             starts.setdefault(parts[1], set()).add(parts[3] if len(parts) > 3 else "")
     for key in sorted(starts):
         points = starts[key] - set().union(*(PLAYS.get((key, p), set()) for p in starts[key]))
-        if key == "saltmere" and "spire" in r1:
+        if key == "saltmere" and "spire" in r1:   # the Spire run fights both
             points -= {"sluiceguard", "leviathan"}
         runs += ["region " + key + (" --at " + p if p else "") for p in sorted(points)]
     return ["--" + r for r in runs]
@@ -246,7 +248,7 @@ CASES = [
     (["scripts/enemies/zenith_sovereign.gd"], ["--region skyreach --at orrery"]),
     (["scripts/enemies/patient_nine.gd"], ["--region aetherworks --at nine"]),
     (["scripts/enemies/custodian.gd"], ["--region aetherworks --at custodian"]),
-    (["scripts/enemies/spire_leviathan.gd"], ["--split"]),
+    (["scripts/enemies/spire_leviathan.gd"], ["--late", "--region saltmere --at leviathan"]),
     (["scripts/world/drowned_spire.gd"], ["--spire"]),
     (["scripts/items/masterwork.gd", "scripts/creature/evolution_service.gd"], ["--late"]),
     (["scripts/world/saltmere_flats.gd", "scripts/world/drowned_spire.gd"], ["--split"]),

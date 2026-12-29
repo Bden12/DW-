@@ -85,17 +85,17 @@ Each skill's one-line description says when to use it; read its `SKILL.md` only 
 `field-area`, `region`, `sfx`, `sfx-rework`, `benchmark`, `trailer`, `verify-and-ship`, `lean-session`,
 `test-scope`, `session-sync`, `balance-pass`, `handoff`, `research`, `ui-feature`, `settings-option`,
 `item-economy`, `difficulty-mode`, `menu-fit`, `playtest-round`, `patch-video`, `docs-sync`, `skill-authoring`, `jump-course`. Scripts: `gdd.py` (one GDD section), `plan_tick.py` (plan rows from `main`), `setup.sh`, `env.sh` (source it:
-`$GODOT`, `$BPY`), `check.sh`, `render.sh`, `branches.sh`, `peek.py`, `bench.sh`, `trailer.sh`, `export.sh` (a Windows build; skill `setup`),
+`$GODOT`, `$BPY`), `check.sh`, `wide.py`, `test_times.py`, `render.sh`, `branches.sh`, `peek.py`, `bench.sh`, `trailer.sh`, `export.sh` (a Windows build; skill `setup`),
 `import.sh`, `rebuild_models.sh`, `glb_tris.py`, `shrink_pngs.py`, `sync_skills.py`. When a process changes or teaches a
 lesson, update its skill.
 
 ## Checks
 - Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
-- Unit tests: `tools/sh/check.sh` (~1 min; imports when needed, skips what already passed on these files; read `.logs/` to see output again, never rerun). The bot run a change needs: `python3 tools/sh/scope.py` (from the
+- Unit tests: `tools/sh/check.sh` (1-3 min; imports when needed, skips what already passed on these files; read `.logs/` to see output again, never rerun). The bot run a change needs: `python3 tools/sh/scope.py` (from the
   changed files; the hook uses the same table). `--smoke` camp/field/menus, `--spire` the Spire,
   `--late` forge/evolution/save/Hard/hazards/traits, `--region <key>` (`gloamfen`, `aetherworks`, `skyreach`; `saltmere --at below` for the Sunken Belfry;
-  `--at siege|dungeon`; skyreach `--at sun|moon|star|citadel|orrery`) a later region; `--split` (those three side by side, ~5 min) when region 1
-  changes span two of them; `--full` only for its FULL_ONLY_CHECKS (it never plays regions 2-3). Tests/tools: unit tests alone. Ladder: skill `test-scope`.
+  `--at siege|dungeon`; skyreach `--at sun|moon|star|citadel|orrery`; **one boss alone, ~1-2 min: `--at <boss>`**, `tests/smoke_bosses.gd`) a later region; `--split` (those three side by side, ~5 min) when region 1
+  changes span two of them; `--full` only for its FULL_ONLY_CHECKS (it never plays regions 2-3). Tests/tools: unit tests alone. **Before a build or playtest: `python3 tools/sh/wide.py`** (every region, boss and mode, side by side; also takes a group: `bosses`, `fault`, ..). Ladder: skill `test-scope`.
 - Balance pass: skill `balance-pass` (`tools/balance_run.gd`, `tools/balance_report.py`; targets in
   GDD 09 Balance pass).
 - Screenshots: `tools/sh/render.sh screenshot_field vista out.png` (about a minute; one or two at

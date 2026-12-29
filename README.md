@@ -159,7 +159,7 @@ xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_shee
 xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_sheet.gd -- res://docs/art/anim moves   # weapon move-set filmstrips
 godot --headless --path . --script res://tools/export_sfx.gd                # sound previews → docs/audio/*.wav
 ```
-The unit suite passes in full (about 2,450 tests; `check.sh` prints the count).
+The unit suite passes in full (about 2,860 tests; `check.sh` prints the count).
 
 ## Layout
 - `docs/gdd/`: game design document

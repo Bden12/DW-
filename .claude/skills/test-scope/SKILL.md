@@ -17,17 +17,21 @@ merging several branches, run what scope.py names for the merged files. `--full`
 | What changed | Run (while iterating and before merging) | Time |
 |---|---|---|
 | Docs, `*.md`, skills only | `tools/sh/check.sh` (skips the unit tests by itself: none reads those files) | seconds |
-| Tools, unit tests | `tools/sh/check.sh` (unit tests, side by side) | ~1 min |
+| Tools, unit tests | `tools/sh/check.sh` (unit tests, side by side) | 1-3 min |
 | Camp, menus, HUD, field, shops, loot, items, the player, title | `check.sh --smoke` (camp + field, stops at the Spire gate; + title bot) | ~4 min |
 | Spire rooms, waves, secrets, Sluiceguard, boss uniques, the dungeon framework | `check.sh --spire` (the Spire alone, from the entry fixture) | ~5 min |
 | Forge, evolution, saves, Hard / difficulty, elite traits, statuses, KO | `check.sh --late` (only the phases after the Spire, from the entry fixture) | ~3 min |
-| Leviathan, floor hazards, elite traits, shared enemy code (`scripts/enemies/` outside a region) | `--spire` while iterating, then `--split` once | |
-| Region 2 dungeon (Blightroot Hollow, its courses, its bosses) | `check.sh --region gloamfen --at dungeon` | |
+| Floor hazards, elite traits, shared enemy code (`scripts/enemies/` outside a region) | `--spire` while iterating, then `--split` once | |
+| **One boss** (its script, moves, arena props) | `check.sh --region <key> --at <boss>`: `sluiceguard`, `leviathan` (saltmere), `thornwarden`, `matriarch` (gloamfen), `nine`, `custodian`, `boss` = Specimen Zero (aetherworks), `solarch`, `lunarch`, `astrarch`, `orrery` = the Sovereign (skyreach) | ~1-2 min |
+| A later region's dungeon | `--region gloamfen --at dungeon`; `--region aetherworks --at dungeon` (~20 min); `--region skyreach --at sun`, `moon`, `star`, `citadel` | |
+| A second floor | `--region <key> --at below` | |
+| Shared enemy, combat, player or dungeon code | the region-1 run scope.py names, then once `python3 tools/sh/wide.py bosses` (its `also:` line) | ~7 min |
+| Faults, the Deep, the Wager, Overload, Distortion, Challenge Runs (no bot plays them) | the `also:` line: `python3 tools/sh/wide.py fault`, `deep`, `wager`, `overload`, `distortion`, `challenge` | 1-5 min |
+| **Before a build or a playtest** | `python3 tools/sh/wide.py`: everything, several at once | see below |
 | Region 2 siege (`rot_*`); the shared `gate_siege`/`siege_lane` (both regions) | `--region gloamfen --at siege` (+ `--region aetherworks --at siege`) | 3 min |
-| Region 2 field, or two of its parts | `check.sh --region gloamfen` (whole route) | 8 min |
-| Region 3 (Aetherworks, the Crucible, robots); its Lockdown Siege alone: `--at siege` | `check.sh --region aetherworks` (`--at dungeon` plays every room and all three bosses: ~1130 game s, ~20 min wall; region runs time out at 1500 s, `REGION_TIMEOUT=<s>` overrides; a progress `beat` line prints each game minute) | ~20 min |
-| Region 4 field (Skyreach Isles) or its framework; a sanctum, the citadel or the master alone: `--at sun`, `moon`, `star`, `citadel`, `orrery` | `check.sh --region skyreach` | field ~1-8 min |
-| Specimen Zero (the Crucible's boss) alone, from the lift's landing | `check.sh --region aetherworks --at boss` | |
+| Region 2 field (and its siege; never its dungeon) | `check.sh --region gloamfen` | 8 min |
+| Region 3 field (and its Lockdown Siege, alone: `--at siege`; never the Crucible) | `check.sh --region aetherworks` (region runs time out at 1500 s, `REGION_TIMEOUT=<s>` overrides; a progress `beat` line prints each game minute) | |
+| Region 4 field (Skyreach Isles; stops at the first sanctum's door) | `check.sh --region skyreach` | ~1-8 min |
 | Region 1 across two of field / Spire / late | `check.sh --split` (smoke, spire, late and the title bot side by side) | 5.5-7 min |
 | The `FULL_ONLY_CHECKS` (all kinds met, the first clear's Prime drop, Hard unlocked by it, a fresh field next trip): how a run carries from one area into the next | `check.sh --full` (one playthrough), with `FORCE_CHECK=1` | ~14 min |
 | Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds), then a `--spire` balance pass | |
@@ -42,15 +46,14 @@ A region change does not need `--smoke` or `--full` "to be safe" unless scope.py
 Logs are per worktree: `check.sh` writes `.logs/<kind>.log` in this worktree (`$SF_LOGS`, `tools/sh/env.sh`;
 git-ignored) and prints their paths last. Never read or write a fixed `/tmp/*.log`: on Windows every worktree shares one
 `/tmp`, and in playtest 4 two sessions read each other's results that way (step 359).
-When scope.py names `--at <part>` (files only that part plays), the hook blocks the whole route; a new
-region's dungeon gets its own `--at dungeon` rule in `scope.py` RULES once the bot can start there.
+When scope.py names `--at <part>` (files only that part plays), the hook blocks the region's own route, which never plays it.
 When a new area or file family appears, add its rule to `RULES` in `tools/sh/scope.py`. A new bot
 check goes in the list of the mode that computes it (`QUICK_CHECKS`, `SPIRE_CHECKS`, `LATE_CHECKS`,
 or `FULL_ONLY_CHECKS` if it needs two areas in one run): `scope.py --test` (run by `check.sh`) fails
 on a check in no list, which would otherwise only ever be reported by `--full`.
 
 ## What check.sh does by itself (step 363)
-- **Runs the unit tests as side-by-side shares** (4 on 4 cores: 73 s, was 250 s); fewer next to a bot, which
+- **Runs the unit tests as side-by-side shares** (4 on 4 cores: 3 min 10 s in a cloud container at step 596, 6 min 40 s before it); fewer next to a bot, which
   needs its own core. A share that dies or a test file that never ran is a FAIL. It exits 1 on any failure.
 - **Skips what already passed** on exactly these game files (docs, `*.md` and skills don't count), and the unit
   tests when the game files equal main's. "skipped" is a pass: don't force it. `RERUN=1` repeats a run (flakes only).
@@ -63,6 +66,26 @@ on a check in no list, which would otherwise only ever be reported by `--full`.
 run takes as long as its slowest part, not the sum. A red unit test no longer stops the bot: read
 the unit line first and discard the bot result if it is red for a reason you are about to fix.
 Never start `--full` while iterating, and never as a default "to be safe": run what scope.py names.
+
+## One boss alone, and the wide run (step 596)
+- `tests/smoke_bosses.gd` (`SmokeBosses.STARTS`): the bot loads the region's entry fixture, is raised to the dungeon's top
+  level and stands just inside the boss's room; the run ends when the room is cleared and reports that boss's own checks.
+  **A new boss gets a row there**, a rule in `scope.py` and a job in `wide.py`.
+- `tools/sh/wide.py` runs jobs side by side, each with its own save folder and log (`.logs/wide/<job>.log`), skips what passed
+  on the same files (so a stopped run goes on), and takes groups or single jobs (`--list`). Run it all **before a build or a
+  playtest**, never for one step: the per-step runs never play the regions a shared change doesn't name, so this is where a
+  break in regions 2-4 or an endgame mode shows.
+- **A region's own run is its field and siege, never its dungeon.** Until step 596 scope.py sent dungeon and Royal files to runs
+  that never played them (`solarch.gd` to region 1). After adding a file family, check what the run it names really plays.
+
+## Keep the unit tests quick (step 596)
+- `python3 tools/sh/test_times.py`: the slowest files and tests of the last run; `--write` refreshes the runner's SLOW table (the
+  shares are split by it). A test over 1 s prints a `SLOW` line.
+- **Building a field takes 0.4-1.8 s.** Build one and roll on it many times, not one a roll; set `f.forced_waysides = [""]` in a
+  test that isn't about waysides (planning them is a third to a half of the build).
+- **Many seeds:** `for s in seeds(few, all)` (`TestCase`): an ordinary run takes the first few, `TEST_SWEEP=1` (the wide run's
+  `unit` group) takes them all. Changed what such a test guards? `TEST_SWEEP=1 tools/sh/check.sh --only <file>` once.
+- `check.sh --only a,b,c` runs the named files side by side too.
 
 ## --split: region 1 side by side
 `check.sh --split` starts the unit tests, the title bot, `--smoke`, `--spire` and `--late` together
