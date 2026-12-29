@@ -2157,3 +2157,15 @@ const FENCE_BLOWS := 3
 const FENCE_SHARE := 0.03             # of max HP for crossing it (Hard and up: FloorHazard.share_mult)
 const FENCE_SLOW := 0.65              # pace, for FENCE_SLOW_TIME s after crossing
 const FENCE_SLOW_TIME := 1.0
+
+# --- A waiting job of each kind's own (step 580, docs/PLAN-waiting-jobs.md; GDD 17 H) --------------
+const KIND_JOBS_MAX := 2              # going on at once round one player, never two the same (the owner's "how busy" dial)
+const KIND_JOB_GAP := [3.0, 5.0]      # s from the start of one to the next
+const KIND_JOB_CD := [10.0, 14.0]     # s before the same enemy does its job again
+const JOB_OPEN := 1.2                 # s an enemy sprawls, Exposed, when its job is spoiled
+const JOB_NIP_TELL := 0.65            # the red circle of the light blow a few jobs end in
+const PRESS_PACE := 1.4               # m/s a Brinecrab leans you back
+const SPOTTED_PACE := 1.15            # the pack's pace for 3 s once a Sentry's beam has held you
+const EMBER_WARD := 0.10              # of its max HP, on a Hexlantern's most hurt friend
+const NURSE_HEAL := 0.01              # of its host's max HP a second
+const NURSE_CAP := 0.08               # and at most, however many nurse it

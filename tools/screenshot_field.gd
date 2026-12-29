@@ -17,6 +17,8 @@ extends SceneTree
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
 ##   affinities — the four colour variants in a row on the meadow (GDD 17 B), a plain one on the left
 ##   kinds  — monster models in a row on the meadow in the game's light (KINDS="Gristlehop,Mirebulb", step 319)
+##   jobs   — waiting enemies at their own jobs (step 580): `JOBS=Mirebulb,Stormwing`, each with a hurt friend, and a loose shard and an
+##            ember to work with; six shots over 3 s, <out>_0.png .. _5.png
 ##   aerial — the whole field from high above (camera pulled far back); gf_aerial for Gloamfen
 ##   top    — a straight-down map shot of the whole field (orthographic, no fog/mist, no HUD);
 ##            gf_top for Gloamfen. TOP_PITCH=60 tilts it; TOP_ZOOM=2 zooms in on the centre
@@ -24,6 +26,8 @@ extends SceneTree
 ##   fullmap — the full map with everything revealed: the field and the Spire
 ##   waystone, waystone_asleep — the Waystone close, awake / asleep (step 77)
 ##   aw_dock, aw_gardens, aw_dome, aw_range, aw_yard — the Aetherworks Grounds' look (step 229)
+##   aqueduct, aqueduct_start, aqueduct_raft, aqueduct_top — Saltmere's jump course (step 567): from the track,
+##            by its ramp, on the raft (piers behind you awake) and from the span
 ##   grove  — the first grove of trees; add the word "collisions" after the PNG path to draw every
 ##            collision shape (any view): render.sh screenshot_field gate out.png collisions
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
@@ -198,6 +202,12 @@ func _process(_delta: float) -> bool:
 					if is_instance_valid(e) and e.global_position.distance_to(at) < 45.0:
 						e.queue_free()
 				_flock(f, at, player)
+			"jobs":
+				at = l.center(30, 21)
+				arena.rig.distance = 13.0
+				for e in f.pack_enemies + f.event_enemies:
+					if is_instance_valid(e) and e.global_position.distance_to(at) < 45.0:
+						e.queue_free()
 			"emerge":
 				at = l.center(25, 21)
 				arena.rig.distance = 13.0
@@ -297,6 +307,16 @@ func _process(_delta: float) -> bool:
 				at = l.center(12, 5)   # the pass: quiet (the traveler wanders by camp's spot)
 				player.rotation.y = -PI / 2
 				arena.rig.distance = 4.2
+			"aqueduct", "aqueduct_start", "aqueduct_raft", "aqueduct_top":
+				var co: JumpCourse = f.course
+				var spot: Vector3 = {"aqueduct": Vector3(20, 0, 12.5), "aqueduct_start": SaltmereCourses.RAMP_BASE,
+					"aqueduct_raft": co.platforms[6]._home, "aqueduct_top": co.platforms[9]._home + Vector3(0.8, 0, -0.5)}[view]
+				at = co.position + spot
+				player.rotation.y = 0.0
+				if view in ["aqueduct_raft", "aqueduct_top"]:
+					for i in co.platforms.size():
+						if co.platforms[i].kind == JumpPlatform.Kind.STATIC and (view == "aqueduct_top" or i < 6):
+							co.get_children().filter(func(n): return n is SaltmereCourses.Waterway)[0].wake(i)
 			"vista":
 				at = l.center(30, 21)
 				arena.rig.distance = 48.0
@@ -377,6 +397,20 @@ func _process(_delta: float) -> bool:
 			root.get_viewport().get_texture().get_image().save_png(out_path)
 			return true
 		return false
+	if view == "jobs":
+		player.hp = player.max_hp
+		if frames == 50:
+			_jobs(f, player)
+		if frames >= 80 and frames < 90 and not _jb_on:
+			_jb_on = true
+			_jobs_act(f, player)
+		if _jb_on:
+			_jb_t += _delta
+			if _jb_t > 0.5 * (_jb_n + 1):
+				root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % _jb_n))
+				_jb_n += 1
+			return _jb_n >= 6
+		return false
 	if view == "flock":
 		player.hp = player.max_hp
 		if frames == 64:   # late and close to the shot: the software renderer's frames are long
@@ -389,7 +423,7 @@ func _process(_delta: float) -> bool:
 		var n := (frames - 70) / 6
 		root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % n))
 		return n >= 2
-	var wait := 150 if view in ["pass", "meteor", "event"] else 75
+	var wait := 150 if view in ["pass", "meteor", "event", "aqueduct", "aqueduct_top"] else 75
 	if frames == wait and view != "wildlife":
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		return true
@@ -577,6 +611,63 @@ func _flock(f: SaltmereFlats, at: Vector3, player: PlayerController) -> void:
 		g.global_position = at + Vector3(cos(a), 0, sin(a)) * 3.6 + Vector3(0, 0.1, 0)
 		g.target = player
 		_fl.append(g)
+
+
+var _jb: Array = []
+var _jb_on := false
+var _jb_t := 0.0
+var _jb_n := 0
+
+
+## The kinds of JOBS in front of the player, a friend beside each; nobody gets a slot, so they only do their jobs.
+func _jobs(f: FieldArea, player: PlayerController) -> void:
+	GroupTactics.kind_jobs_on = false
+	ZoneFence.floor_probe = func(_a: Vector3, _b: Vector3) -> bool: return false   # no fences in the picture
+	var kinds := OS.get_environment("JOBS").split(",")
+	for i in kinds.size():
+		var side := (i - (kinds.size() - 1) / 2.0) * 5.0
+		var mate := "Gristlehop" if KindJob.of(kinds[i]).job == "mouthful" else ("Bulwark" if kinds[i] == "Splicerling" else "Rustcarapace")
+		var near := SliceContent.make_enemy(mate)
+		near.setup(mate, 6, Enums.Variant.NORMAL, 90 + i)
+		var who := SliceContent.make_enemy(kinds[i])
+		who.setup(kinds[i], 6, Enums.Variant.NORMAL, 40 + i)
+		var ahead := 3.0 if KindJob.of(kinds[i]).job in ["dare", "press", "churn", "stare"] else 5.0
+		for pair in [[who, Vector3(side, 0.1, -ahead)], [near, Vector3(side + 2.4, 0.1, -3.2)]]:
+			var e: Enemy = pair[0]
+			f.add_child(e)
+			e.global_position = player.global_position + pair[1]
+			e.target = player
+			e.face(-pair[1], 1.0, 1000.0)
+			e._retry_t = 99.0
+			e._bolt_cd = 99.0
+			e._special_cd = 99.0
+		_jb.append([who, near])
+
+
+func _jobs_act(f: FieldArea, player: PlayerController) -> void:
+	for pair in _jb:
+		var who: Enemy = pair[0]
+		var near: Enemy = pair[1]
+		near.hp = near.max_hp * 0.5
+		match KindJob.of(who.kind).job:
+			"rescue":
+				near.stun(3.0)
+				who._set_buried(true)
+			"churn":
+				who._set_buried(true)
+			"nurse":
+				if RobotRules.is_robot(near):
+					RobotRules.break_plates(near, 2)
+			"ember":
+				KindJob.fallen.append({"at": near.global_position + Vector3(-2.0, 0, 1.0), "t": GroupTactics.now()})
+			"snatch":
+				var p := Pickup.new()
+				p.kind = Pickup.Kind.SHARDS
+				f.add_child(p)
+				p.global_position = near.global_position + Vector3(0, 0.3, -1.5)
+				p._popping = false
+		var j := KindJob.make(who)
+		print("JOB ", who.kind, " ", who._state, " ", j.ready_to() and who.take_job(j))
 
 
 func _flock_act() -> void:

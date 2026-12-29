@@ -69,7 +69,7 @@ RULES = [
      ["region skyreach"], "region 4 (Skyreach field, its sanctums and the citadel; placeholder field until R4-13)"),
     (r"blightroot|thornwarden|gloam_matriarch|gloam_warmup|gloom_pool|ember_bloom|gloom.gdshader",
      ["region gloamfen at dungeon"], "region 2's dungeon, Blightroot Hollow and its bosses (starts at its door)"),
-    (r"/rot_",
+    (r"/rot_|bare_mark|heart_sweep",
      ["region gloamfen at siege"], "region 2's siege (rot caches, sacs, the Blightheart)"),
     (r"gloamfen|blight(?!well)|gloam_",
      ["region gloamfen"], "region 2 (Gloamfen field and everything after it)"),

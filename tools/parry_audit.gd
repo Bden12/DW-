@@ -4,7 +4,7 @@ extends SceneTree
 ## can't die. Logs the moment each enemy's attack lands on that player, and every tick the red shapes that cover them.
 ##
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/parry_audit.gd [-- secs=40 seeds=2 regions=saltmere,skyreach
-##       recipes=swarm,elite modes=0,3 move=1 why=1 batch=8 json=<file> solo=all|<Kind>,<Kind> jobs=0]
+##       recipes=swarm,elite modes=0,3 move=1 why=1 batch=8 json=<file> solo=all|<Kind>,<Kind> jobs=0 kindjobs=0 stir=1 spoil=1]
 ##
 ## Columns: hits/s = contacts a second; bad = share of neighbouring contacts by two DIFFERENT enemies more than TOGETHER s but less
 ## than the mode's gap apart (the ones no fresh parry can answer); pair = share within TOGETHER s (one parry answers both); over =
@@ -12,6 +12,8 @@ extends SceneTree
 ## one each; SPECIAL_TOKENS is the budget); shapes = the same, every shape counted; dmg/s = raw damage aimed, % of max HP a second,
 ## before guard, parry or dodge; wait = the longest an enemy asked for a slot, or for room in the schedule, before it attacked (s). `why=1` lists what made the bad gaps. `move=1`: the player runs a slow ring instead of standing.
 ## The last line counts the jobs waiting enemies took (step 566) and the crossings of a fence; `jobs=0` turns the jobs off, to compare.
+## Then the jobs of each kind's own (step 580); `kindjobs=0` turns those alone off, `stir=1` gives them all something to work on
+## (loose shards, hurt, fallen and stunned friends), `spoil=1` strikes whoever is at one now and then.
 ## Only blows a parry could meet count: lingering hazards and status ticks don't (GDD 17 H).
 
 const TOGETHER := 0.12
@@ -43,6 +45,8 @@ var move := false
 var why := false
 var json := ""
 var solo := ""
+var stir := false        # give every kind's job (step 580) something to work on: loose shards, hurt, fallen and stunned friends
+var spoil := false       # strike whoever is at its job now and then
 var jobs: Array = []
 var crossed := 0         # fences touched, each a small hit the columns leave out
 var misbooked := {}      # "kind, state" -> how late (+) or early (-) its blows landed against what it booked
@@ -73,6 +77,9 @@ func _go() -> void:
 			"why": why = kv[1] == "1"
 			"json": json = kv[1]
 			"jobs": GroupTactics.jobs_on = kv[1] == "1"
+			"kindjobs": GroupTactics.kind_jobs_on = kv[1] == "1"
+			"stir": stir = kv[1] == "1"
+			"spoil": spoil = kv[1] == "1"
 			"solo": solo = kv[1]
 			"regions": regions = Array(kv[1].split(","))
 			"recipes": recipes = Array(kv[1].split(","))
@@ -170,7 +177,32 @@ func _check_booking(pc: Target, e: Enemy) -> String:
 	return "%s %s%s" % [Enemy.State.keys()[e._state], "never" if off == INF else "%+.2f" % off, " shoved %.1f" % moved if moved > 0.5 else ""]
 
 
+## `stir=1`, `spoil=1`: what a real fight would bring and a player who can't kill doesn't.
+func _stir(j: Dictionary, now: float) -> void:
+	if j.has("solo") or fmod(now, 2.0) >= TICK:
+		return
+	var foes: Array = j.foes.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+	var rng: RandomNumberGenerator = j.pc.rng
+	if stir:
+		var some: Enemy = foes[rng.randi() % foes.size()]
+		some.hp = minf(some.hp, some.max_hp * 0.6)
+		if some._stun_guard <= 0.0:
+			some.stun(2.0)
+		KindJob.note_fall(foes[rng.randi() % foes.size()])
+		var p := Pickup.new()
+		p.kind = Pickup.Kind.SHARDS
+		p.on_collect = func(_who): return true
+		j.node.add_child(p)
+		p.global_position = j.at + Vector3(0, 0.2, 7.5).rotated(Vector3.UP, rng.randf() * TAU)
+	if spoil:
+		for e in foes:
+			if e.job != null and e.hit_radius() > 0.0:
+				e.receive({"damage": 1, "crit": false, "blocked": false}, j.pc)
+				break
+
+
 func _watch(j: Dictionary, now: float) -> void:
+	_stir(j, now)
 	var pc: Target = j.pc
 	_place_tells(j)
 	j.now = now
@@ -299,6 +331,11 @@ func _report() -> void:
 	var hours := jobs.size() * secs / 60.0
 	print("jobs, a minute of fight: %.1f sides blocked, %.1f shots beside the player, %.1f fences (crossed %.2f)" % [GroupTactics.job_count.block / hours,
 		GroupTactics.job_count.herd / hours, GroupTactics.job_count.fence / hours, crossed / hours])
+	var n: Dictionary = GroupTactics.job_count
+	print("jobs of their own, a minute of fight: %.1f (%s)" % [n.kind.values().reduce(func(x, y): return x + y, 0) / hours,
+		", ".join(n.kind.keys().map(func(k): return "%s %.1f" % [k, n.kind[k] / hours]))])
+	print("  cut short by a turn %.1f, spoiled %.1f, helped a friend %.1f, pushed %.1f, hurt %.1f, shots stopped %.1f" % [n.cut / hours, n.spoiled / hours,
+		n.helped / hours, n.push / hours, n.hurt / hours, n.stopped / hours])
 	if why:
 		for k in misbooked:
 			print("  off its booking  %-34s %3d  %s" % [k, misbooked[k].size(), ", ".join(misbooked[k].slice(0, 6))])

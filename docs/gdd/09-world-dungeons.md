@@ -153,6 +153,7 @@ A windswept coastal moor, 225 × 200 m (about the Spire's size), from its portal
   ─ west along the first meadow: pack (2) ═ CHASM BRIDGE ═ bloom, chest in a nook, event spot
   ─ north through the reed marsh: pack (3), bloom, chest
   ─ east along the river's south bank: pack (2), bloom, ruins, event spot; a pocket: pack (2) + chest
+  ─ optional, beside the bridge: the Broken Aqueduct, a jump course over the river (chest)
   ═ RIVER BRIDGE at the far east ═
   ─ back west along the north bank: a pocket with pack (3), chest, bloom; event spot
   ═ CHASM BRIDGE ═ pack (3) ─ the lake: bloom; event spot
@@ -166,10 +167,30 @@ A windswept coastal moor, 225 × 200 m (about the Spire's size), from its portal
 | Bridges | the river bridge (2 cells), 2 chasm bridges (2 cells each) |
 | Pass ambush | 2 Stormwings + 1 Gristlehop |
 | Event spots | 4; 3 events a trip. Elite pack: Rustcarapace (Elite) + 2 Gristlehops. Rockslide: Gristlehop + Stormwing, then 2 Gristlehops |
-| Chests | 4, the dungeon's chest table at the field's level |
+| Chests | 5, the dungeon's chest table at the field's level (one at the end of the Broken Aqueduct) |
 | Aether blooms | 5: 16, 18, 20, 16 and 18 shards |
 | Scout Tamsin | 6 lines: the way, the chasms, events, packs, the waystone, blooms |
 | Waystone | Spire Gate; attunement saved |
+
+**The Broken Aqueduct (step 567, revision 1 F2).** The first jump course a player meets, before Gloamfen asks for jumping: optional, over the river just
+west of its bridge (`SaltmereCourses`, `k` cells: river with no wall over it). One idea, broken piers that climb, about 20 s for the bot:
+
+| Beat | What you do |
+|---|---|
+| Introduce | up a ramp off the track, a hop along the bank over grass (a fall costs nothing), a step out onto the first pier |
+| Develop | two fallen column drums that sink under you, north then west, and back to a pier |
+| Twist | down onto a raft that carries you through the last standing arch |
+| Conclude | three rising steps to the span that still stands, its chest, and a drop off its end to the north bank, further along the way to the Spire |
+
+- **The water wakes.** Each pier you reach lights its runnel and spills into the river; the last lets the spring go down the span's face (`Waterway`).
+- **Two looks.** Coming along the track, the camera draws back for 3 s, once a trip and never with an enemy within 14 m, so the chest is seen before you start. On the span it draws back again over what you crossed.
+- **Easy.** Gaps 1.5 to 2.8 m, rises up to about 1 m, never more than two unsteady landings in a row. A fall costs the usual 6% HP and no Poison (clean water).
+- **It stays optional.** Off the track, 10 m or more from packs, events and siege ground, on the waysides' keep-out list. The river is still walled everywhere else, and the span is too high to climb from the north bank, so the chest can't be had from behind.
+- Bot: `jump_gallery.gd -- - cross saltmere`; the smoke run crosses it and comes back by the bridge. Views `aqueduct`, `aqueduct_start`, `aqueduct_raft`, `aqueduct_top`.
+
+![The aqueduct from the track](../screenshots/s567-aqueduct.png)
+
+![From the span, the water awake](../screenshots/s567-aqueduct-top.png)
 
 ![The Spire's gate](../screenshots/s15-gate.png)
 
@@ -288,7 +309,7 @@ The text map marks each passage (`Y`, `X`, `V`, `W`) and its room. `DrownedSpire
 ### Jump courses (step 124)
 Region 2 adds jump puzzles to the route (plan: `docs/PLAN-region2.md` "Jump puzzles"). Step 124 built the kit:
 `JumpPlatform` (`scripts/world/jump_platform.gd`), `JumpCourse` (`jump_course.gd`) and `LandingMarker`
-(`landing_marker.gd`). Placed since: Gloamfen has three (`GloamfenCourses`: lily, roots, caps) and the Hollow has the Rot Shaft and the combination room's crossing (`BlightrootCourses`); the Rot Tide event's crates are a fourth, small one.
+(`landing_marker.gd`). Placed since: Saltmere has the Broken Aqueduct (`SaltmereCourses`, step 567, optional), Gloamfen has three (`GloamfenCourses`: lily, roots, caps) and the Hollow has the Rot Shaft and the combination room's crossing (`BlightrootCourses`); the Rot Tide event's crates are a fourth, small one.
 
 **Sizing rules** (`Tuning` "Jump courses"; `test_jump_kit` runs them against `MoveFeel.jump_arc`, the real arc):
 route gaps at most **3.5 m** edge to edge (optional sections 4.5 m), rises at most **1.1 m**, landings at

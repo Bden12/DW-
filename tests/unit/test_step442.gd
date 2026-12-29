@@ -13,7 +13,8 @@ func _heart(blight: bool, core: bool) -> RotHeart:
 func test_the_hearts_last_longer_but_their_sacs_do_not() -> void:
 	var d: Dictionary = SliceContent.enemy_data("Rustcarapace")
 	var base := float(d.stats[0]) + float(d.growth[0]) * 4.0
-	for row in [[false, false, 1.0, 3.0], [true, false, RotHeart.BLIGHT_HP_MULT, 2.0], [false, true, RotHeart.CORE_HP_MULT, 2.0]]:
+	# Step 574 took 3 / 2 / 2 down to these: the shut sides and the walking make up the time (GDD 19), and the sacs stay as they were.
+	for row in [[false, false, 1.0, 1.5], [true, false, RotHeart.BLIGHT_HP_MULT, 1.25], [false, true, RotHeart.CORE_HP_MULT, 1.1]]:
 		var h := _heart(row[0], row[1])
 		var was: float = h.max_hp / float(row[3])
 		eq(h.stretch(), row[3], "how much longer")

@@ -11,7 +11,8 @@ extends SceneTree
 ##     kit2:   Movement kit 2's model course (JumpCourse.kit2), framed whole mid-throw
 ##   godot --headless --path . --script res://tools/jump_gallery.gd -- - cross [shaped]
 ##     cross:  the bot (JumpBot) crosses every link from the ramp; prints each link's landings and
-##             falls, and exits 1 unless every link was landed. `shaped` crosses the model course (`kit2`: the Region 3 course).
+##             falls, and exits 1 unless every link was landed. `shaped` crosses the model course (`kit2`: the Region 3 course;
+##             `saltmere`: the Broken Aqueduct, where it stands in the field).
 
 var arena
 var frames := 0
@@ -69,6 +70,14 @@ func _place(player: PlayerController) -> void:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		e.process_mode = Node.PROCESS_MODE_DISABLED
 		e.visible = false
+	if which == "saltmere":   # step 567: the field's own course, where it stands
+		course = arena.field.course
+		player.global_position = course.position + SaltmereCourses.RAMP_BASE + Vector3(0, 0.1, 0)
+		player.snap_visual()
+		wps = course.bot_waypoints()
+		for i in wps.size():
+			per_link.append([0, 0])
+		return
 	course = JumpCourse.shaped() if which == "shaped" else (JumpCourse.kit2() if which == "kit2" else JumpCourse.teaching())
 	var base := player.global_position
 	course.position = _open_spot(player, base, _footprint(course))
@@ -132,7 +141,7 @@ func _cross(player: PlayerController, delta: float) -> bool:
 	if wpi >= wps.size():
 		_report(true)
 		return false
-	if time > 240.0:
+	if time > 90.0 and which == "saltmere" or time > 240.0:
 		_report(false)
 		return false
 	var falls_before := bot.fell

@@ -55,7 +55,9 @@ func test_the_heart_rises_after_the_last_wave_and_only_its_death_wins() -> void:
 	check(s.rot_heart != null, "the siege holds it")
 	eq(won.size(), 0, "not won yet")
 	check(s.active(), "the siege is still on")
-	eq(s.rot_heart.position, s.maws[s.heart_maw()], "at the largest maw")
+	# Step 574: before its maw, not on it, where that stands against a wall: you walk round the heart now.
+	eq(s.rot_heart.position, s.heart_spot(), "before the largest maw")
+	check(s.rot_heart.position.distance_to(s.maws[s.heart_maw()]) <= GateSiege.HEART_WALK, "not far down its lane")
 	for i in s.lanes.size():
 		check(s.lanes[s.heart_maw()].length >= s.lanes[i].length, "no lane is longer than the heart's")
 	check(s.next_wave_text().find("SPORE SAC") >= 0, "the HUD says what to do")
@@ -82,7 +84,9 @@ func test_the_heart_marker_shows_off_screen_or_far_and_points_the_way() -> void:
 
 
 func test_a_lost_siege_takes_the_heart_away() -> void:
-	var f := _field()
+	# On Hard: since step 574 (owner: failing at the last stage "would be annoying") Normal's heart stage has a floor
+	# (test_step574) and can't lose the siege; from Hard up it still can.
+	var f := _field(Enums.Mode.HARD)
 	var s := f.siege
 	s.start()
 	s.state = GateSiege.State.WAVE

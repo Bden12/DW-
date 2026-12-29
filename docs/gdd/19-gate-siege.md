@@ -35,6 +35,34 @@ Step 463 added five: **Long Reach** (ward range +25% / chokes last 50% longer), 
 sap-swollen walker with the next wave, on a lane of its own / a leaking one hurts double), **Golden Lanes** (every cache the richer kind / walkers carry the Elite shield)
 and **Lone Hunter** (your hits on walkers +25%, statuses excluded / wards 25% weaker). See it: `render.sh screenshot_field siege_offer|siege_offer_page out.png`.
 
+**Step 574: the last stage is a fight you move in** (plan item S1; owner: it felt "like you're just spamming the attack until it goes away", and "doesn't need to be hard").
+The same rules for the Rotbloom Heart, the Blightheart and the Door Core (`RotHeart`, `HeartSweep`, `BareMark`; see it: `render.sh siege_heart_shot out.png rot|blight|core`):
+- **The bare side.** One third lies open: two petals (shutters) down, the core showing, its light on that side and a gold arc with arrowheads on the ground before it.
+  Blows from anywhere else do 40% (`CLOSED_MULT`) and gain nothing from an opening, with a dull knock, a small grey number and "Closed petals" / "Shuttered". Only where you
+  **stand** counts, so every weapon and spell can do it at its own range. Wards and damage over time ignore it.
+- **It moves a third of the way round** every 5.5 s, or once a quarter of the heart's health has gone from it, after a 1.4 s tell: the next petals shiver, a second arc blinks
+  there, arrowheads run round to it, and it creaks. Sides overlap by 20 degrees, so it is about 50 degrees of walking (3 m at a blade's distance).
+- **Moving pays:** the first blow on a side that has just been bared tears it open ("Torn open!", a spurt, 12% of the break gauge).
+- **The sweep.** Each opening brings up one root (a cable) 9 m long that goes round at 55 degrees a second, after 1 s of showing itself. It comes from behind you and pushes the way the bare side
+  goes next: walk ahead of it or jump it. Caught: half the heart's strength and a nudge, once a pass. The red strip is exactly what hurts, the red wedge is where it goes next.
+- **A red circle at you** as each phase begins and never more than 7 s apart (unless a sweep is on), sacs or no sacs. A Spore Burst with no sac left is thrown by the heart itself.
+- **Each phase shows its own move** before it can be burst past: Taproot / Seed Pods (the Blightheart: its tether; without wards a Taproot) / Rot Tide; the Door Core sweeper beams / Reboot / Tide.
+  Phase 3 holds at 12%. From phase 2 on that move comes first.
+- **Each has its own character.** The Rotbloom goes one way round and turns back at each phase, its root drags; the Blightheart's side goes either way and its root swings out, stops and comes back; the Door
+  Core always turns the same way and its cable jerks round like a clock's hand.
+- **Where it stands:** the nearest spot to its maw with 6 m of open floor all round (`GateSiege.heart_spot`): the maws of Saltmere and the Aetherworks stand against walls, and a third of the ground round them could not be reached.
+- **The end:** every petal falls open, it beats faster and brighter for a second, then bursts and flings them off.
+- **Nobody loses here on Normal:** in the heart's stage the Wardheart never falls below 10% (`LAST_STAGE_FLOOR`). Hard and up keep the risk, and so do the waves.
+- **Length:** health down to make up for the shut sides (`STRETCH` 3 to 1.5, `BLIGHT_STRETCH` 2 to 1.25, `CORE_STRETCH` 2 to 1.1; the sacs as before). `siege_run.gd`, Normal, expected build, 3 runs each, medians (range):
+
+| Heart | Before, s | After, s | Skilled damage there, after | Phases after, s |
+|---|---|---|---|---|
+| Rotbloom (Saltmere) | 11.5 (9.7-12.3) | 16.2 (11.4-19.2) | 9% | 6.1 / 3.6 / 5.6 |
+| Blightheart (Gloamfen) | 17.1 (17.0-19.7) | 19.7 (16.0-24.9) | 35% | 7.6 / 4.7 / 8.0 |
+| Door Core (Aetherworks) | 16.2 (16.0-16.3; 2 runs, one timed out) | 20.2 (15.6-21.8) | 11% | 6.7 / 7.1 / 5.2 |
+
+  So 3 to 5 s longer. The bot walks to the bare side but never steps out of anything, and does not strike while it walks. All nine sieges were won on the first try; one Door Core run ended on the 10% floor. Hard and up were not measured (step 570 does that).
+
 **Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
 `X` fence switches), the Crucible's stone `w` as the Wardheart, the blast doors as the gate. What is new in `GateSiege`:

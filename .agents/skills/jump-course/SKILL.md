@@ -63,3 +63,7 @@ Template: `JumpCourse.shaped()` (a placed course's model: one idea in four beats
   `sink(warn)` to take it away (it shakes `warn` s first: a cue besides colour). A floor hazard with `safe_above`
   below the pad top treats pad and jump as safe. The bot hops by pressing jump within 3.6 m and steering in the air
   (`smoke_arena._hollow_phase`); never `Input.action_release(jump)` every frame, it cancels the jump bot's courses (step 202 cost a run).
+- Saltmere's Broken Aqueduct (step 567, `saltmere_courses.gd`) is the model for a course over a real river: `k` cells (water with no
+  wall), `pool` and `pool_y` set by hand over the river's own water, and the walls put back round it except at the way in.
+  A rise near 1 m needs a gap of about 1.8 m or more: at 1.5 m the jumper meets the ledge's side before clearing it. A platform's look is
+  `JumpPlatform.dress`. From the track the camera only sees about 9 m ahead: show a far goal with one short `frame_room` glimpse.
