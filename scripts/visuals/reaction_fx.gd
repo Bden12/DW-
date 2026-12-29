@@ -14,9 +14,9 @@ extends RefCounted
 ##   Immolate (ImmolateFx, step 600): two sparks, then one narrow pillar of fire straight up.
 ##   Frostbite (FrostbiteFx, step 600): frost runs in along the ground, then ice teeth snap shut on the legs and hold.
 ##   Exsanguinate (ExsanguinateFx, step 600): threads stream out of the enemy to the player who set it off.
-##   Slag (SlagFx, step 603): it melts from the top down, then pours out in slow tongues that crust over.
-##   Black Ice (BlackIceFx, step 603): dark crooked seams skitter along the floor to up to three others.
-##   Deep Freeze (DeepFreezeFx, step 603): one quiet bank of frost rolls out and everything in it goes white.
+##   Slag (SlagFx, step 605): it melts from the top down, then pours out in slow tongues that crust over.
+##   Black Ice (BlackIceFx, step 605): dark crooked seams skitter along the floor to up to three others.
+##   Deep Freeze (DeepFreezeFx, step 605): one quiet bank of frost rolls out and everything in it goes white.
 ## Step 597: the other six borrow one of the first six (Reactions.LOOK) in their own colour until they get their own.
 ## Each has a kill version. They stay low and see-through enough never to hide an enemy's tell.
 

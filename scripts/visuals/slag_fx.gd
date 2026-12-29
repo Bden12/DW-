@@ -1,6 +1,6 @@
 class_name SlagFx
 extends ComboFx
-## Step 603: Slag's moment, the heavy, slow one: the enemy's surface melts from the top down and sags, then it pours off
+## Step 605: Slag's moment, the heavy, slow one: the enemy's surface melts from the top down and sags, then it pours off
 ## and spreads along the ground in thick, overlapping pools to 3 m, toward each enemy it scalds, and goes dark as it cools.
 ## Overload blasts and sparks; this only flows. Gold to black, never red. One it killed sinks into its own puddle.
 

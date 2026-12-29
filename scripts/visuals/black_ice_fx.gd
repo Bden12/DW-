@@ -1,6 +1,6 @@
 class_name BlackIceFx
 extends ComboFx
-## Step 603: Black Ice's moment, the one that travels: a dark slick spreads under the enemy, then up to three crooked
+## Step 605: Black Ice's moment, the one that travels: a dark slick spreads under the enemy, then up to three crooked
 ## seams of near-black ice go skittering along the floor, one to each enemy it Poisons, and stand up as dark crystals at
 ## their feet. Shatter's spikes run straight, white and tall; these stay low, dark and crooked, edged in teal. One it
 ## killed breaks into slabs that slide away across it.

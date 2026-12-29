@@ -1,13 +1,13 @@
 class_name DeepFreezeFx
 extends ComboFx
-## Step 603: Deep Freeze's moment, the quiet one: cold falls off the enemy, then one low bank of frost rolls out to 3 m,
+## Step 605: Deep Freeze's moment, the quiet one: cold falls off the enemy, then one low bank of frost rolls out to 3 m,
 ## unhurried, and whatever it passes over goes white and still. Nothing breaks and nothing flies. One it killed stands
 ## for a beat as a statue of snow, then comes down as powder.
 
 const ROLL_AT := 0.18
 const ROLL := 0.34              # seconds to its full reach
 const HELD := 0.3               # a killed enemy stands this long
-const WHITES := 0.95            # seconds a body stays white
+const WHITES := 0.7            # seconds a body stays white
 const SNOW := Color(0.96, 0.98, 1.0)
 const COLD := Color(0.55, 0.74, 1.0)
 const BLUE := Color(0.3, 0.5, 0.9)
@@ -57,7 +57,7 @@ func _roll() -> void:
 	var feet := Vector3(_mid.x, 0.0, _mid.z)
 	ImpactFeel.strike(get_parent(), to_global(feet), {"pause": 0.12, "trauma": 0.2, "light": Color(0.7, 0.84, 1.0),
 		"energy": 2.2, "reach": 6.5})
-	ImpactFeel.mark(get_parent(), to_global(feet), _reach, FxKit.frost_texture(), Color(0.88, 0.94, 1.0, 0.7))
+	ImpactFeel.mark(get_parent(), to_global(feet), _reach, FxKit.frost_texture(), Color(0.88, 0.94, 1.0, 0.42))
 	# The bank: low soft rolls side by side, thin enough to see a warning through, slowing as they go.
 	var n := 22
 	for i in n:

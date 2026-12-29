@@ -80,7 +80,7 @@ const SOUNDS := {
 	# Step 600.
 	"react_immolate": 0.4, "react_frostbite": 0.5, "react_exsanguinate": 0.4, "react_burst_immolate": 1.4, "react_burst_frostbite": 1.2,
 	"react_burst_exsanguinate": 1.2,
-	# Step 603.
+	# Step 605.
 	"react_slag": 0.4, "react_black_ice": 0.4, "react_deep_freeze": 0.4, "react_burst_slag": 1.4, "react_burst_black_ice": 1.0,
 	"react_burst_deep_freeze": 1.6,
 	# Step 569: a zap for each enemy Conduct reaches, a note for each Arc Bleed leap, a robot's plate, the steam reaction.

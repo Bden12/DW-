@@ -181,7 +181,7 @@ PILOT += FINISH
 SPELLS = ["spell_bolt", "spell_flare", "spell_mend", "spell_guard", "spell_quick", "spell_snare", "spell_purge", "spell_frost", "ember_lay", "ember_burn"]
 PAIRS = ["shatter", "conduct", "blight", "sunder", "arc_bleed", "overload", "cauterize", "septic", "rupture",   # step 599
          "immolate", "frostbite", "exsanguinate",   # step 600
-         "slag", "black_ice", "deep_freeze"]   # step 603
+         "slag", "black_ice", "deep_freeze"]   # step 605
 SPELLS += ["react_" + p for p in PAIRS] + ["react_burst_" + p for p in PAIRS]
 # Step 569: the moments that play from a combo's own animation (Conduct's arrivals, Arc Bleed's leaps), and a robot's plate
 # coming off, which had borrowed Sunder's first half.
@@ -1579,7 +1579,7 @@ def spell(F, rng, name, o, j, add, lay):
             add(o, F.tone(m, [(0, j(f, 0.003)), (1.1, f)], (1, 0.25, 0.08)) * np.clip(t / 0.05, 0, 1) * np.exp(-t / 0.3), d, g)
         return glue(peak_mid(lean(o, 0.5), 600, 2.0), 1.6) * np.clip((1.5 - F.tt(n)) / 0.5, 0, 1)
     elif name == "react_slag":
-        # Step 603: metal coming to the boil: thick low bubbles crowding together over a dull sizzle, 0.2 s.
+        # Step 605: metal coming to the boil: thick low bubbles crowding together over a dull sizzle, 0.2 s.
         t = F.tt(n)
         k = np.clip(t / 0.2, 0, 1)
         add(o, F.bubbles(rng, n, 0.0, 0.19, 13, 260, 620), 0.0, 0.9)
@@ -1606,7 +1606,7 @@ def spell(F, rng, name, o, j, add, lay):
             gap *= 1.3
         return glue(peak_mid(lean(o, 0.55), 430, 3.0), 1.8) * np.clip((1.95 - F.tt(n)) / 0.4, 0, 1)
     elif name == "react_black_ice":
-        # Step 603: a slick forming: a thin, tight squeal of ice taking the strain, 0.16 s.
+        # Step 605: a slick forming: a thin, tight squeal of ice taking the strain, 0.16 s.
         t = F.tt(n)
         k = np.clip(t / 0.155, 0, 1)
         add(o, F.norm(F.svf(F.white(rng, n), 1500 - 500 * k, 12.0)) * np.sin(np.pi * np.clip(k * 0.7, 0, 1)), 0.0, 0.7)
@@ -1630,7 +1630,7 @@ def spell(F, rng, name, o, j, add, lay):
             add(o, F.glass(rng, int(0.6 * SR), j((349.23, 293.66, 220.0)[run], 0.004), 0.11, 0.35, 0.002), end, 0.4)
         return glue(peak_mid(snap(lean(o, 0.5), 0.5), 620, 3.0), 1.7) * np.clip((1.3 - F.tt(n)) / 0.4, 0, 1)
     elif name == "react_deep_freeze":
-        # Step 603: the air going out of the place: a soft hush that closes downward, 0.18 s.
+        # Step 605: the air going out of the place: a soft hush that closes downward, 0.18 s.
         t = F.tt(n)
         k = np.clip(t / 0.18, 0, 1)
         add(o, F.norm(F.svf(pink(n), 2800 * (1 - k) ** 1.5 + 380, 0.8)) * np.clip(t / 0.03, 0, 1) * (1 - 0.6 * k), 0.0, 1.0)
