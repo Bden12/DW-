@@ -651,7 +651,7 @@ def rot_heart(k):
     sc = kit.Sculpt("core")
     sc.add(kit.blob((.12, 1.5, 0), (.5, .62, .48), (0, 0, 14))).add(kit.blob((-.22, 1.62, .05), (.36, .46, .4), (0, 0, -20)), k=.08)
     sc.add(kit.blob((.05, 1.1, .02), (.34, .45, .34)), k=.12)
-    for a, r, y in ((40, .3, 2.35), (170, .38, 2.3), (280, .24, 2.45)):
+    for a, r, y in ((40, .3, 1.97), (170, .38, 1.95), (280, .24, 1.99)):   # stubs: longer ones read as a hand (step 574)
         sc.add(kit.limb(pol(a, .15, 1.8), pol(a, r, y), .15, .1), k=.06)
     clay(k, sc, .04, 1100)
     p = k.part("petal")

@@ -279,13 +279,18 @@ func test_the_door_core_cannot_be_burst_past_a_phase() -> void:
 	h._tick_lock()
 	eq(h.stage, RotHeart.Stage.OPEN, "breaking the coil opens it")
 	h.receive(big, null)
+	# Step 574: each of the three phases owes its own move now, so its last stand waits for the Rot Tide.
+	check(not h.is_dead() and h.phase == 3, "held in phase 3 for its Tide")
+	h._attack()
+	h.receive(big, null)
 	check(h.is_dead(), "and it can be finished")
 	root.free()
 	_free(f)
 
 
-func test_the_other_hearts_have_no_phase_hold() -> void:
+## Step 574 gave the other two hearts the phase hold too (test_step574): it belongs to a siege, so one on its own has none.
+func test_a_heart_without_a_siege_has_no_phase_hold() -> void:
 	var h := RotHeart.new()
 	h.setup(Vector3.ZERO, 5, Enums.Mode.NORMAL, 5)
-	eq(h.hp_floor(), 0.0, "the Rotbloom heart is unchanged")
+	eq(h.hp_floor(), 0.0, "nothing to hold for")
 	h.free()

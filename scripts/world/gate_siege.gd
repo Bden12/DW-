@@ -125,7 +125,7 @@ var _flooding := false
 var _burrows: Array = []       # [{t, at, lane, kind, count, warned, ring}]
 var rng := RandomNumberGenerator.new()
 var layout: TileLayout
-## How far down the heart's own lane its runners come up (the heart's body is about 2 m wide).
+## How far from the heart its runners come up (its body is about 2 m wide).
 const RUNNER_CLEARANCE := 5.0
 var heart := Vector3.ZERO
 var lanes: Array[SiegeLane] = []
@@ -197,7 +197,7 @@ func map_marks() -> Array:
 	out.append({"kind": "wardheart", "at": _on_map(heart), "hit": clampf(_flash / 0.6, 0.0, 1.0)})
 	var h := target_heart()
 	if h != null:
-		out.append({"kind": "target", "at": _on_map(maws[heart_maw()])})
+		out.append({"kind": "target", "at": _on_map(WorldPos.of(h))})
 	return out
 
 
@@ -584,8 +584,8 @@ func order_text() -> String:
 	if core():
 		return "Attack the Door Core: break its capacitors, then strike the core"
 	if blight():
-		return "Attack the Blightheart: burst its venom sacs, then strike its heart"
-	return "Attack the Rotbloom: break its spore sacs, then strike its heart"
+		return "Attack the Blightheart: burst its venom sacs, then strike its bare side"
+	return "Attack the Rotbloom: break its spore sacs, then strike its bare side"
 
 
 ## The heart to go and hit, while it stands.
@@ -601,6 +601,58 @@ func heart_maw() -> int:
 	return best
 
 
+## Open ground the heart needs all round it (step 574): room to walk to each of its sides, and for the root that sweeps.
+const HEART_ROOM := 6.0
+const HEART_WALK := 14        # it rises at most this far from its maw
+
+
+## Where the heart rises: the nearest spot to its maw with open floor all round. Two of the three maws stand against a wall
+## or in a corner, where a third or more of the ground round the heart could not be stood on.
+func heart_spot() -> Vector3:
+	var maw := maws[heart_maw()]
+	if layout == null:
+		return maw
+	var best := maw
+	var most := _open_round(maw)
+	var near := 0.0
+	for x in range(-HEART_WALK, HEART_WALK + 1):
+		for z in range(-HEART_WALK, HEART_WALK + 1):
+			var off := Vector3(x, 0, z)
+			if off.length() > HEART_WALK or (most == 32 and off.length() >= near):
+				continue
+			var c := layout.cell_of(maw + off)
+			if not layout.is_floor(c.x, c.y):
+				continue
+			var n := _open_round(maw + off)
+			if n > most or (n == most and off.length() < near):
+				most = n
+				near = off.length()
+				best = maw + off
+	return best
+
+
+## Where lane `i` brings up walkers in the heart's stage: at its maw, or further down where the heart is in the way.
+func _clear_start(i: int) -> Vector3:
+	if not is_instance_valid(rot_heart):
+		return maws[i]
+	var d := 0.0
+	while d < lanes[i].length * 0.5 and _flat_dist(lanes[i].point_at(d), rot_heart.position) < RUNNER_CLEARANCE:
+		d += 1.0
+	return maws[i] if d == 0.0 else lanes[i].point_at(d)
+
+
+## How many of the 32 points round `p` (at a blade's distance and at HEART_ROOM) are open floor clear of the plinths.
+func _open_round(p: Vector3) -> int:
+	var n := 0
+	for k in 32:
+		var a := TAU * k / 16.0
+		var q := p + Vector3(cos(a), 0, sin(a)) * (HEART_ROOM if k < 16 else 3.8)
+		var c := layout.cell_of(q)
+		if layout.is_floor(c.x, c.y) and not plinths.any(func(w): return _flat_dist(w, q) < 1.6):
+			n += 1
+	return n
+
+
 func _start_heart() -> void:
 	_clear_drops()
 	_set_state(State.HEART)
@@ -611,7 +663,7 @@ func _start_heart() -> void:
 	h.core = core()
 	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
 	h.hp_deal = offers.heart_hp()
-	h.setup(maws[i] + Vector3(0, 0, 0), lv, mode, rng.randi() | 1)
+	h.setup(heart_spot(), lv, mode, rng.randi() | 1)
 	h.send_runners = _send_runners
 	h.siege = self
 	_heart_phase = 1
@@ -630,10 +682,8 @@ func _send_runners(count: int) -> void:
 	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
 	var maker := _maker("Gristlehop", lanes[lane_i], lv)
 	# The heart stands on its lane's maw: runners that came up inside its body were pushed through
-	# the floor and fell for ever. On that lane they come up a few metres down the lane instead.
-	var at := maws[lane_i]
-	if lane_i == heart_maw():
-		at = lanes[lane_i].point_at(RUNNER_CLEARANCE)
+	# the floor and fell for ever. There they come up a few metres down the lane instead.
+	var at := _clear_start(lane_i)
 	SpawnStyle.start(self, "swarm", at, maker, count, &"siege")
 
 
@@ -821,8 +871,14 @@ func _on_leak(e: Enemy) -> void:
 	_damage_heart(amount)
 
 
+## On Normal the last stage can't lose the siege (step 574, owner: failing there "would be annoying"): while the heart
+## stands, the Wardheart never falls below this. From Hard up it still can. The waves keep their risk on every mode.
+const LAST_STAGE_FLOOR := 10.0
+
+
 func _damage_heart(amount: float) -> void:
-	heart_hp = maxf(heart_hp - amount, 0.0)
+	var floor_hp := minf(heart_hp, LAST_STAGE_FLOOR) if state == State.HEART and mode == Enums.Mode.NORMAL else 0.0
+	heart_hp = maxf(heart_hp - amount, floor_hp)
 	_flash = 0.6
 	heart_leaked.emit(amount)
 	if heart_hp <= 0.0 and state != State.LOST:
@@ -863,9 +919,7 @@ func heart_phase(p: int) -> void:
 			bd = d
 			best = i
 	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
-	var at := maws[best]
-	if best == heart_maw():
-		at = lanes[best].point_at(RUNNER_CLEARANCE)
+	var at := _clear_start(best)
 	SpawnStyle.start(self, "swarm", at, _maker(kind, lanes[best], lv, Enums.Variant.ELITE), 1, &"siege")
 
 
@@ -1666,7 +1720,7 @@ func next_wave_text() -> String:
 		if not is_instance_valid(rot_heart):
 			return ""
 		if rot_heart.is_open():
-			return ("IT IS ROOTED  ·  STRIKE NOW" if rot_heart.is_rooted else "IT IS OPEN  ·  STRIKE NOW")
+			return ("IT IS ROOTED" if rot_heart.is_rooted else "IT IS OPEN") + "  ·  STRIKE ITS BARE SIDE  ·  MIND THE %s" % ("CABLE" if core() else "ROOT")
 		var part := "CAPACITOR" if core() else ("VENOM SAC" if blight() else "SPORE SAC")
 		return "PHASE %d  ·  BREAK THE %d %s%s  ·  FILL ITS BREAK GAUGE" % [rot_heart.phase,
 			rot_heart.sacs_left(), part, "" if rot_heart.sacs_left() == 1 else "S"]

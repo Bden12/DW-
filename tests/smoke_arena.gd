@@ -1010,7 +1010,7 @@ func _field_phase(player: PlayerController) -> void:
 						if is_instance_valid(sac) and not sac.is_dead():
 							_fight(player, sac)
 							return
-					_fight(player, sg.rot_heart)
+					_fight_heart(player, sg.rot_heart)
 					return
 				if sg.core():   # region 3: the walker closest to the Wardheart first (the others are still on their lanes)
 					var urgent: Enemy = null
@@ -1760,6 +1760,17 @@ func _fight(player: PlayerController, target: Node3D) -> void:
 		_cast_timer = 0.0
 		player.caster.mp = player.caster.max_mp
 		player.cast(SliceContent.spell(&"ember_bolt"))
+
+
+## Step 574: the siege's heart is struck on its bare side: round it, clear of its sacs, then in.
+func _fight_heart(player: PlayerController, h: RotHeart) -> void:
+	if h.is_bare_to(player.global_position):
+		_fight(player, h)
+		return
+	var off := player.global_position - h.global_position
+	var a := atan2(off.z, off.x)
+	a += clampf(wrapf(h.side_angle(h.side) - a, -PI, PI), -0.6, 0.6)
+	_walk_to(player, h.global_position + Vector3(cos(a), 0, sin(a)) * (6.0 if player.weapon.ranged else 5.0))
 
 
 # --- Disks and the Shardkeeper -------------------------------------------------------------------
