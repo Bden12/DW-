@@ -90,3 +90,7 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   Rocks read as bricks until they are faceted `boulder`s. Replay `evolution_film.sh` too: it wears the same model.
 - **Rebuilding a painted form can re-pack its texture** (step 553: Cindrel and Flarelock came out with scrambled fur). Godot kept the
   old extracted `art/creatures/<id>_<id>_coat.png` and `_fur_n.png`. Write the images inside the new glb over them, then import again.
+- **Cindrel's redesign** (step 581, `cindrel_looks.py`): "off-putting" was the mask's angry brow, a small pupil in a bright iris and a long thin muzzle. What fixed it:
+  black only above and outside the eye, pupils at 0.6 or more of the iris, a wide short muzzle, an open grin with two even fangs. Several thin upward spikes read as
+  eyelashes: make them thick and sweep them back. Heads alone (`FACE=1`, three at once) are the cheap loop. A shorter body fails `test_swing_paths` (weapons in the floor) and the
+  run's cadence: keep the shoulder joint near 0.77 m and the hips near 0.5.

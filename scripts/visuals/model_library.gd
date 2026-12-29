@@ -773,38 +773,37 @@ func _r_fallback() -> void:
 	part(h, "ball", Vector3(0.2, 0.2, 0.1), Vector3(0, 1.0, -0.4), glow)
 
 
-## Cindrel — rookie fire salamander, bipedal; cooled-magma back plates, flame tail tip.
-## Cindrel - the starter, a cocky-eyed fox cub with a flame on its tail (step 483). The joints are tools/blender/cindrel_hero.py's
-## JOINTS: change both together. The plain shapes only show with the art off.
+## Cindrel - the starter, a bright-eyed fox cub with a flame on its tail (steps 483 and 581). The joints are
+## tools/blender/cindrel_hero.py's JOINTS: change both together. The plain shapes only show with the art off.
 func _r_cindrel() -> void:
 	model.run_duty = 0.18   # short legs: it bounds along, more air than ground
 	model.run_swing = 0.42
-	var h := hips_at(0.52)
-	part(h, "ball", Vector3(0.33, 0.34, 0.29), Vector3(0, 0.01, 0.01), main)
-	part(h, "ball", Vector3(0.28, 0.32, 0.25), Vector3(0, 0.2, 0), main)
-	part(h, "ball", Vector3(0.07, 0.09, 0.05), Vector3(0, 0.135, -0.13), glow)
-	var hd := pivot(h, Vector3(0, 0.435, -0.02), "Head")
+	var h := hips_at(0.515)
+	part(h, "ball", Vector3(0.36, 0.30, 0.31), Vector3(0, -0.04, 0.01), main)
+	part(h, "ball", Vector3(0.33, 0.34, 0.28), Vector3(0, 0.14, 0), main)
+	part(h, "ball", Vector3(0.08, 0.10, 0.05), Vector3(0, 0.075, -0.15), glow)
+	var hd := pivot(h, Vector3(0, 0.38, -0.02), "Head")
 	model.head = hd
 	part(hd, "ball", Vector3(0.56, 0.48, 0.5), Vector3(0, 0.26, 0), main)
 	part(hd, "ball", Vector3(0.16, 0.13, 0.26), Vector3(0, 0.16, -0.23), belly)          # muzzle
 	part(hd, "ball", Vector3(0.055, 0.04, 0.04), Vector3(0, 0.18, -0.36), dark)
 	pair(hd, "tip", Vector3(0.22, 0.4, 0.08), Vector3(0.25, 0.6, 0.03), dark, Vector3(0, 0, -22))
 	eyes(hd, 0.08, Vector3(0.117, 0.25, -0.17), Vector3(0.3, 0.05, -1.0))
-	limbs(h, Vector3(0.20, 0.27, 0.0), "arms", func(p: Node3D, s: float):   # closer in, the off hand cannot reach a big gun
+	limbs(h, Vector3(0.21, 0.257, 0.0), "arms", func(p: Node3D, s: float):   # closer in, the off hand cannot reach a big gun
 		part(p, "pill", Vector3(0.11, 0.3, 0.11), Vector3(0.035 * s, -0.105, 0), main, Vector3(0, 0, 28 * s))
 		part(p, "ball", Vector3(0.13, 0.17, 0.13), Vector3(0.095 * s, -0.285, -0.02), dark)
-		elbow(p, s, Vector3(0.270, 0.675, 0.030), Vector3(0.091 * s, -0.319, -0.038)))   # where cindrel_hero.py says the fist grips
-	limbs(model, Vector3(0.10, 0.48, 0.0), "legs", func(p: Node3D, s: float):
-		knee(p, s, Vector3(0.112, 0.29, -0.015), Vector3(0.122, 0.135, 0.015), -0.080)
-		part(p, "pill", Vector3(0.18, 0.4, 0.18), Vector3(0.012 * s, -0.17, 0), main)
-		foot(p, Vector3(0.19, 0.14, 0.28), Vector3(0.03 * s, -0.41, -0.06), dark, 3))
-	var t0 := pivot(h, Vector3(0, -0.02, 0.10))
+		elbow(p, s, Vector3(0.285, 0.675, 0.030), Vector3(0.093 * s, -0.292, -0.040)))   # where cindrel_hero.py says the fist grips
+	limbs(model, Vector3(0.105, 0.465, 0.0), "legs", func(p: Node3D, s: float):
+		knee(p, s, Vector3(0.125, 0.290, -0.015), Vector3(0.138, 0.135, 0.012), -0.092)
+		part(p, "pill", Vector3(0.20, 0.39, 0.20), Vector3(0.018 * s, -0.165, 0), main)
+		foot(p, Vector3(0.22, 0.15, 0.32), Vector3(0.035 * s, -0.39, -0.07), dark, 3))
+	var t0 := pivot(h, Vector3(0, -0.04, 0.10))
 	part(t0, "pill", Vector3(0.16, 0.36, 0.16), Vector3(0, -0.05, 0.16), main, Vector3(80, 0, 0))
-	var t1 := pivot(t0, Vector3(0, -0.075, 0.30))
+	var t1 := pivot(t0, Vector3(0, -0.065, 0.30))
 	part(t1, "ball", Vector3(0.27, 0.34, 0.27), Vector3(0, 0.09, 0.14), main, Vector3(45, 0, 0))
-	var t2 := pivot(t1, Vector3(0, 0.185, 0.24))
+	var t2 := pivot(t1, Vector3(0, 0.205, 0.24))
 	part(t2, "ball", Vector3(0.29, 0.4, 0.29), Vector3(0, 0.15, 0.02), dark)
-	var t3 := pivot(t2, Vector3(0, 0.29, 0.015))
+	var t3 := pivot(t2, Vector3(0, 0.31, 0.015))
 	part(t3, "tip", Vector3(0.18, 0.44, 0.18), Vector3(0, 0.25, -0.04), glow)
 	model.tail.assign([t0, t1, t2, t3])
 
