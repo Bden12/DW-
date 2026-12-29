@@ -131,6 +131,8 @@ const GATE_CELLS := [Vector2i(17, 38), Vector2i(18, 38)]
 const GLASS_CELLS := [Vector2i(49, 31)]
 # --- DATA END
 const ORIGIN_COL := 40
+## The Star Stair (step 572): the landing isle's north-west corner, off the track.
+const ORDEAL_CELL := Vector2i(36, 52)
 const TOP_Z := 700.0
 const ANCHOR_LIFT := 3.0   # the anchor's height over the ground: the hook hangs you 1.6 m below it
 ## Step 358: the citadel's door "O" stands on the hub's north rim under the orrery, on foot; three Royal seals open it.
@@ -285,6 +287,7 @@ func _populate() -> void:
 	_build_veils()
 	_build_hooks()
 	_build_sky()
+	place_ordeal(OrdealStarStair.new(), layout.center_v(ORDEAL_CELL), Vector2(13, 9))   # step 572
 	SkyMurals.place(self, SkyMurals.field(), layout.center_v(layout.find("w")[0]), layout.center_v(layout.find("h")[0]), _keep)
 	_keep.append(layout.center_v(layout.find("E")[0]))
 

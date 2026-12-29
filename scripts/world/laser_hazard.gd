@@ -62,6 +62,8 @@ var speed_mult := 1.0
 ## E5: a boss's arena shortens the quiet gap between passes (the rails' warning never shortens: SWEEP_WARN).
 var rest_mult := 1.0
 var phase_offset := 0.0
+## Above 0, one hit is this share of max HP and nothing else (step 572: the Cold Core asks the same of every build and level).
+var flat_share := 0.0
 var active := true
 var tag: StringName = &""
 var hits := 0
@@ -497,6 +499,12 @@ func share() -> float:
 
 ## One hit: a share of max HP cut by Fire resistance, never lethal from above FLOOR_SAFE_HP, plus Burn.
 func _hurt(p: PlayerController) -> void:
+	if flat_share > 0.0:
+		p.receive({"damage": p.max_hp * flat_share, "crit": false, "blocked": false, "dot": false, "telegraphed": true, "hazard": true})
+		hits += 1
+		hurt.emit(p, p.max_hp * flat_share)
+		_sound("shock_zap", -2.0)
+		return
 	var dmg := FloorHazard.damage_for(p, share() * FloorHazard.share_mult(mode, overload), Enums.Element.FIRE)
 	dmg *= p.laser_taken_mult()   # step 223: the Insulated perk halves the first hit every 8 s
 	if p.hp > p.max_hp * FLOOR_SAFE_HP:

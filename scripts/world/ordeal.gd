@@ -16,6 +16,7 @@ signal started
 signal won
 signal over(did_win: bool, why: String)                     ## the try has ended and been shown: put the player back at the door
 signal said(text: String, seconds: float)
+signal looked(view: Dictionary)                              ## the camera should turn to `view()` afresh (a ring of several places)
 
 enum State { IDLE, RUN, SHOWN }
 
@@ -83,7 +84,7 @@ func ask_text(p: PlayerProgress) -> String:
 		points += Tuning.ORDEAL_HARD_POINTS
 	if points > 0:
 		pays.append("%d ascendancy point%s" % [points, "" if points == 1 else "s"])
-	out += "\n" + ("Win: %s." % " and ".join(pays) if not pays.is_empty() else "You have won all it has to give here. Ring it again for the love of it.")
+	out += "\n" + ("Win: %s." % " and ".join(pays) if not pays.is_empty() else "You have won all it has to give here. Win it again for the love of it.")
 	if not is_hard() and Ordeals.won(p, id):
 		out += " Its harder version waits on Hard."
 	return out + "\nLosing costs nothing. Try as often as you like."
@@ -195,6 +196,11 @@ func ring_radius() -> float:
 	return 11.0
 
 
+## How the camera holds the ring: {at: the centre, wide: metres to show, pitch}. Emit `looked` when it changes mid-try.
+func view() -> Dictionary:
+	return {"at": arena_at + Vector3(0, 0, -1.6), "wide": ring_radius() * 2.0, "pitch": Tuning.ORDEAL_PITCH}
+
+
 ## Where the camera turns as it is won: [centre, pitch in degrees]. [] leaves it be.
 func win_view() -> Array:
 	return []
@@ -229,7 +235,8 @@ func _clear(_did_win_it: bool) -> void:
 	pass
 
 
-## What the HUD shows (OrdealPanel): {title, goals: [done, of], chain: [now, need], line, left}.
+## What the HUD shows (OrdealPanel): {title, goals: [done, of], chain: [now, need], line, left}, and if it likes `pip` (the goals'
+## shape: bell, shell, core or star), `count` (the word before the chain) and `hold` (0..1, how much of the chain's time is left).
 func hud_state() -> Dictionary:
 	return {"title": String(row().name).to_upper(), "goals": [0, 0], "chain": [0, 0], "line": "", "left": left}
 

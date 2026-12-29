@@ -839,6 +839,7 @@ func _wire_ordeal() -> void:
 			menu.ask("Leave the Ordeal?", "You stand at its door again, just as you went in. It costs nothing.", "Yes, leave", "No, stay",
 				leave_ordeal))
 	field.ordeal.said.connect(func(text, seconds): hud.message(text, seconds, true))
+	field.ordeal.looked.connect(_frame_ordeal)
 	field.ordeal.won.connect(_on_ordeal_won)
 	field.ordeal.over.connect(_on_ordeal_over)
 
@@ -868,13 +869,18 @@ func enter_ordeal(p: PlayerController, cover := true) -> void:
 		o.enter(p)
 		hud.minimap.rects = o.map_rects()
 		_place(p, o.arrival())
-		rig.frame_room(o.arena_at + Vector3(0, 0, -1.6), Vector2.ONE * o.ring_radius() * 2.0, Tuning.ORDEAL_FRAME, Tuning.ORDEAL_PITCH)
+		rig.yaw = 0.0   # every ring is built to be seen from the south
+		_frame_ordeal(o.view())
 		_frame_map()
 		_brief_banner(String(o.row().name))
 	if cover:
 		ScreenTransition.run(self, p, String(field.ordeal.row().name), go)
 	else:
 		go.call()
+
+
+func _frame_ordeal(v: Dictionary) -> void:
+	rig.frame_room(v.at, Vector2.ONE * float(v.wide), Tuning.ORDEAL_FRAME, v.pitch)
 
 
 func leave_ordeal() -> void:
@@ -888,17 +894,18 @@ func _on_ordeal_won() -> void:
 	var points := Ordeals.win(progress, o.id, o.is_hard())
 	autosave()
 	_stinger(&"cleared")
-	hud.banner("%s answers" % o.row().name)
+	var cry: String = o.row().get("cry", "%s answers" % o.row().name)
+	hud.banner(cry)
 	var view := o.win_view()
 	if not view.is_empty():
 		rig.frame_room(view[0], Vector2.ONE * o.ring_radius() * 2.0, Tuning.ORDEAL_FRAME, view[1])
-	get_tree().create_timer(Tuning.ORDEAL_WIN_SHOW, false).timeout.connect(func(): if hud._center.text.ends_with(" answers"): hud.banner(""))
+	get_tree().create_timer(Tuning.ORDEAL_WIN_SHOW, false).timeout.connect(func(): if hud._center.text == cry: hud.banner(""))
 	var got: Array[String] = []
 	if first:
 		got.append("The keystones of your passive trees are open")
 	if points > 0:
 		got.append("+%d ascendancy point%s" % [points, "" if points == 1 else "s"])
-	hud.message("Ordeal won. %s." % (". ".join(got) if not got.is_empty() else "It has nothing more to give you, but it rang for you all the same"), 9.0, true)
+	hud.message("Ordeal won. %s." % (". ".join(got) if not got.is_empty() else "It has nothing more to give you, but it knew you all the same"), 9.0, true)
 
 
 ## Out again: at the door with what you came with. A lost try asks at once whether you go again.

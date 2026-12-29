@@ -70,6 +70,8 @@ static func ready(c: Combatant) -> bool:
 static func pending(target: Combatant, kind: Enums.Status) -> StringName:
 	if target == null or target.is_dead() or not ready(target):
 		return &""
+	if target is OrdealGuardian and not (target as OrdealGuardian).drinks(kind):   # step 572: its shell takes only its own pair
+		return &""
 	for p in PAIRS:
 		var other: int = p[3] if kind == p[2] else (p[2] if kind == p[3] else -1)
 		if other >= 0 and target.statuses.has(other as Enums.Status):
@@ -141,6 +143,8 @@ static func try(player: PlayerController, target: Combatant, kind: Enums.Status,
 	player.last_reaction = id
 	var base := hit_damage if hit_damage > 0.0 else player.stats.strength * Tuning.REACTION_STR_BASIS
 	run(player, target, id, base)
+	if target is OrdealGuardian:
+		(target as OrdealGuardian).reacted(id)
 	return true
 
 

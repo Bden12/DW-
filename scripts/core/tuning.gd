@@ -2114,6 +2114,24 @@ const ORDEAL_BELL_REST := 1.6         # s of quiet after a bell
 const ORDEAL_BELL_HEAL := 0.1         # share of max HP a bell gives back
 const ORDEAL_BELL_BLOW := [0.055, 0.08]   # an echo's blow as a share of your max HP: Normal, Hard and up
 const ORDEAL_ECHO_BACK := 1.6         # s until a fallen echo is back
+## The Ordeals of step 572. Every pair is [Normal, Hard and up]; blows are shares of your own max HP.
+## The Lantern Rite (OrdealLanternRite; its waves are a table there).
+const ORDEAL_RITE_TIME := 180.0
+const ORDEAL_LIGHT_SECS := [9.0, 7.5]       # s a guardian holds a lantern's light: the time you have to reach the second
+const ORDEAL_LANTERN_REFILL := [7.0, 8.0]   # s a spent lantern stays dark
+const ORDEAL_HUSK_BLOW := [0.095, 0.1]
+const ORDEAL_HUSK_HEAL := 0.12              # share of max HP a fallen husk gives back
+# The Cold Core (step 572): s on the clock, a fence's touch in seconds and as a share of max HP, and what a breaker gives back.
+const ORDEAL_CORE_TIME := [58.0, 62.0]
+const ORDEAL_FENCE_SECS := 3.0
+const ORDEAL_FENCE_HIT := [0.25, 0.28]
+const ORDEAL_BREAKER_HEAL := 0.06
+# The Star Stair (step 572): s for all of it, s a guardian stays open, a lantern's refill, its blows and what an isle gives back.
+const ORDEAL_STAIR_TIME := 180.0
+const ORDEAL_STAIR_OPEN := [14.0, 11.5]
+const ORDEAL_STAIR_REFILL := 5.0
+const ORDEAL_STAIR_BLOW := [0.13, 0.15]
+const ORDEAL_STAIR_HEAL := 0.2
 
 
 # --- Waysides (step 564, revision 1 F1; GDD 09 "Waysides") ---------------------------------------

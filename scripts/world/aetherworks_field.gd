@@ -141,6 +141,8 @@ const GUARD_AT := {Vector2i(8, 28): "aw_conduit_ambush", Vector2i(37, 14): "aw_s
 ## Coolant vents round the Gardens' kill zone (cells).
 const KILL_ZONE_VENTS := [Vector2i(11, 35), Vector2i(13, 37), Vector2i(10, 37)]
 ## Cargo containers on the Dock (cells; each a solid 5 x 2.6 x 5 m box).
+## The Cold Core (step 572): the open dock beside the arrival pad.
+const ORDEAL_CELL := Vector2i(17, 49)
 const CONTAINERS := [Vector2i(14, 43), Vector2i(15, 43), Vector2i(14, 44), Vector2i(36, 43), Vector2i(37, 43), Vector2i(36, 48)]
 ## Aetherworks look (the plan's palette): pale verdigris haze, a greener, dimmer white-cyan than the camp's aether.
 const LOOK := {
@@ -261,6 +263,7 @@ func _populate() -> void:
 	_gate()
 	_signpost()
 	_build_siege()
+	place_ordeal(OrdealColdCore.new(), layout.center_v(ORDEAL_CELL), Vector2(14, 11))   # step 572
 	puzzles = GroundsPuzzles.build(self)   # step 227 (R3-09): last, so it sees the packs, the gate and the keep-clear list
 	runs = GroundsRuns.build(self)         # step 300 (R3-23): needs the relays, so it follows the puzzles
 

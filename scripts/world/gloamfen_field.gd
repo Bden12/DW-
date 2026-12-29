@@ -141,6 +141,8 @@ const THEME := {
 const ARENA_KEEP := 9.0
 const HAZARD_KEEP := 4.5
 const PATH_CHARS := ",CE=kN"
+## The Lantern Rite (step 572): the meadow west of the track, before the boardwalk.
+const ORDEAL_CELL := Vector2i(20, 32)
 const WATER_Y := -0.45
 
 signal causeway_risen
@@ -252,6 +254,7 @@ func _populate() -> void:
 	_gate()
 	_signpost()
 	_build_siege()
+	place_ordeal(OrdealLanternRite.new(), layout.center_v(ORDEAL_CELL) + Vector3(0, 0, -1.4), Vector2(14, 11))   # step 572
 
 
 ## On Normal no Rootstalker shares a room with grasping roots (the Bind rule): roots only where no pack
