@@ -35,6 +35,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   `DrawnFrame`: hang whatever is animated on a body there too (`body.drawn().add_child(fx)`). Physics interpolation is
   off in the world unless a node moved in `_physics_process` turns it on (step 389); call `snap_visual()` after
   any teleport; smoothing is `MoveFeel.smooth(k, delta)`, never `lerp(.., k * delta)`.
+- **Dice and clock** (step 598): gameplay code rolls with `Sim.dice()` / `Sim.reseed(rng)` and tells time with `Sim.ms()`, never `randomize()` or `Time.get_ticks_msec()`, so a seeded bot run repeats exactly.
 - **Hitboxes** (GDD 03): hits land where the model is; `tools/hitbox_audit.gd` must print 0 flagged
   after any model or size change. Shots stop at walls; invisible walls over water/chasms carry
   `Projectile.SHOTS_PASS`.

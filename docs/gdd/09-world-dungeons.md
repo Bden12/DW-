@@ -1324,6 +1324,25 @@ medians (range), share of max HP, skilled / dodger; tech is the top weapon type 
   stuck at 1459%), boss 692% (bosses are not scaled). Inside the run-to-run swing (C 98-214% bot all-in), so
   three runs can't show a 15% change; the playtest is the judge. Normal run 302-337 s, tech after it ~150.
 
+### The bot that plays (step 598): a second baseline
+The older tables here come from a bot that walks at 11 m/s, never defends and has a skilled player's odds taken off its damage afterwards, so halving
+every warning didn't move it (456% against 487% of max HP a Spire, noise). `balance_run.gd --hands new|average|skilled` presses the real buttons with a
+person's delay and mistakes (`tools/human_hand.gd`), `--seed` repeats a run exactly, `tools/balance_batch.py` compares two sets on the same seeds.
+Normal Spire from level 10, six seeds each, mean; share of max HP really taken:
+
+| | New | Average | Skilled | Skilled, half the warning | Skilled, with step 597 |
+|---|---|---|---|---|---|
+| Falls / HP disks | 9.2 / 11.7 | 2.3 / 11.7 | 0.5 / 6.8 | 3.0 / 11.3 | **0.5 / 6.2** |
+| Ambush A / B / C | 92 / 171 / 220% | 49 / 144 / 169% | 50 / 94 / 80% | 84 / 150 / 141% | **47 / 69 / 75%** |
+| Sluiceguard / trial | 490 / 181% | 262 / 98% | 161 / 52% | 223 / 110% | **145 / 55%** |
+| Leviathan (fight, s) | 437% (97) | 366% (106) | 261% (84) | 547% (70) | **217% (89)** |
+
+- The first four columns are the game before step 597's reactions; the last is `main` after them and is the one to compare with.
+- **These numbers don't compare with the tables above**, and the skill levels are assumptions: nobody has fitted them to real play. Trust a difference between two sets, not a level.
+- What six seeds can show: the skill levels apart in most rooms and at the boss. Ambush A and the side room swing too much for that.
+- It can't bait, kite, use cover or learn a boss's pattern. Only the Normal Spire is measured; Hard and the other regions run (`args=`), unmeasured.
+- **Open:** "the owner cleared the Leviathan on 0-2 disks" (step 407 below) looks like the model's own "Disks: skilled 0-2 a run" from step 235, not a count of the owner's. Ask before building on it: `BOSS_CARE` does.
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less
