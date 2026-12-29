@@ -14,7 +14,10 @@ Runs, narrowest first:
   --full                region 1 in one playthrough (~14 min): only for FULL_ONLY_CHECKS in the bot
                         (all kinds met, first-clear Prime, Hard unlocked by it, fresh field); never asked for here
   --region <key>        a later region's own route (gloamfen, aetherworks, skyreach); never covered by --split/--full
-  --region <key> --at <siege|dungeon>   only that part of the region (files only it plays)
+  --region <key> --at <siege|dungeon|a boss>   only that part of the region (files only it plays); the whole route
+                        is the field and its siege, never a dungeon
+"also:" lines name a check tool for what no bot plays (the Deep, Faults, Overload, Distortion, the Wager, Challenge Runs)
+or the later regions' bosses for shared code: jobs of tools/sh/wide.py.
 The hook (.claude/hooks/guard_bash.py) uses needed_runs() to question a run wider or narrower than this.
 Rules are first match per file; edit RULES when a new area or file family appears.
 """
@@ -33,12 +36,12 @@ GAME = ("scripts/", "scenes/", "assets/", "project.godot")
 # A region's part of the route ("region <key> at <start>", the --at start points of smoke_arena.gd)
 # comes before the whole region: a file only one part plays starts the bot there.
 RULES = [
-    (r"scripts/enemies/lode_|scripts/deep/lode_",
-     ["smoke"], "the Lode Warden: no bot plays the Deep, so also run tools/deep_check.gd -- gate"),
+    (r"scripts/enemies/(lode_|wick)|scripts/deep/lode_",
+     ["smoke"], "the Lode Warden and the Wickgulper (no bot plays the Deep)"),
     (r"scripts/(challenge|ui)/challenge_",
-     ["smoke"], "Challenge Runs: the title bot opens the pages; also run tools/challenge_check.gd (a run in the real scene)"),
+     ["smoke"], "Challenge Runs: the title bot opens the pages"),
     (r"scripts/deep/",
-     ["smoke"], "the Lantern Deep: no bot plays it, so also run the tools/deep_check.gd parts it touches"),
+     ["smoke"], "the Lantern Deep (no bot plays it)"),
     (r"wether_barrow|barrow_|bellwether|lost_flock|grave_lantern|rootways|root_stump|sap_tap",
      ["region gloamfen at below"], "the Wether Barrow under Blightroot Hollow and Bellwether (starts at the stair)"),
     (r"nadir|echo_bell|unseen_bridge|three_rings|ring_lever|eclipse|vesper",
@@ -57,22 +60,52 @@ RULES = [
      ["region aetherworks at boss"], "the Crucible's boss Specimen Zero (starts at the lift's landing)"),
     (r"zenith_sovereign|zenith_lance|orbit_move|crown_pull",
      ["region skyreach at orrery"], "the Zenith Sovereign (fought in the Orrery Citadel's arena from the attuned waystone)"),
-    (r"astrarch|starfall_move|star_crater|constellation_lines|comet_charge|boss_move",
-     ["region skyreach at star"], "the Starfall Sanctum's Royal the Astrarch and the Royal move kit (starts at the sanctum)"),
+    # One boss alone (step 596, tests/smoke_bosses.gd): it starts in the boss's room, about a minute.
+    (r"solarch|sunfall_pounce|corona_beam|/glare|sun_court",
+     ["region skyreach at solarch"], "the Dawn Sanctum's Royal the Solarch (starts in its room)"),
+    (r"lunarch|moon_copy|gravity_well|tide_ring",
+     ["region skyreach at lunarch"], "the Moonwell Sanctum's Royal the Lunarch (starts in its room)"),
+    (r"astrarch|starfall_move|star_crater|constellation_lines|comet_charge|star_node|royal_guards",
+     ["region skyreach at astrarch"], "the Starfall Sanctum's Royal the Astrarch (starts in its room)"),
+    (r"boss_move|royal_",
+     ["region skyreach at solarch", "region skyreach at lunarch", "region skyreach at astrarch"], "the Royals' shared move kit"),
     (r"patient_nine",
-     ["region aetherworks at dungeon"], "the Crucible's mini-boss Patient Nine (starts at the Crucible)"),
+     ["region aetherworks at nine"], "the Crucible's mini-boss Patient Nine (starts in its pen)"),
     (r"custodian",
-     ["region aetherworks at dungeon"], "the Crucible's mini-boss the Custodian (starts at the Crucible)"),
-    (r"aetherworks|crucible|robot_|sentry_line|prototype_module|overseer|(?<!camp_)drone|/lab_|lab_terminal",
-     ["region aetherworks"], "region 3 (Aetherworks, the Crucible, robots; the Crucible has no --at start yet)"),
-    (r"skyreach|dungeon_def|sanctum|orrery",
-     ["region skyreach"], "region 4 (Skyreach field, its sanctums and the citadel; placeholder field until R4-13)"),
-    (r"blightroot|thornwarden|gloam_matriarch|gloam_warmup|gloom_pool|ember_bloom|gloom.gdshader",
+     ["region aetherworks at custodian"], "the Crucible's mini-boss the Custodian (starts in its room)"),
+    (r"thornwarden",
+     ["region gloamfen at thornwarden"], "the Hollow's mini-boss the Thornwarden (starts in its room)"),
+    (r"gloam_matriarch|gloam_warmup",
+     ["region gloamfen at matriarch"], "the Hollow's boss the Gloam Matriarch (starts in its room)"),
+    (r"sluiceguard",
+     ["region saltmere at sluiceguard"], "the Spire's mini-boss the Sluiceguard (starts in its room)"),
+    # Dungeons of the later regions: the region's own run is the field and never goes inside.
+    (r"dawn_sanctum|sun_(hazard|dial|mirror)|mirror_post",
+     ["region skyreach at sun"], "the Dawn Sanctum and the sun hazards"),
+    (r"moonwell|moon_(hazard|plate)",
+     ["region skyreach at moon"], "the Moonwell Sanctum and the moon hazards"),
+    (r"starfall_sanctum|constellation_board|star_map",
+     ["region skyreach at star"], "the Starfall Sanctum and its board"),
+    (r"orrery|sun_lens|thornglass|shadow_veil",
+     ["region skyreach at citadel"], "the Orrery Citadel (the Sunlens, veils and shields too)"),
+    (r"star_(hazard|anchor|trail)|starhook",
+     ["region skyreach"], "the Starhook, its anchors and the cloud gaps (the field's trial and chains)"),
+    (r"crucible|laser_grid",
+     ["region aetherworks at dungeon"], "region 3's dungeon, the Crucible"),
+    (r"aetherworks|robot_|sentry_line|prototype_module|overseer|(?<!camp_)drone|/lab_|lab_terminal",
+     ["region aetherworks"], "region 3's field (Aetherworks and its robots)"),
+    (r"skyreach|dungeon_def|sanctum",
+     ["region skyreach"], "region 4's field (Skyreach Isles)"),
+    (r"blightroot|gloom_pool|ember_bloom|gloom.gdshader",
      ["region gloamfen at dungeon"], "region 2's dungeon, Blightroot Hollow and its bosses (starts at its door)"),
+    (r"grounds_puzzles|power_relay|prism_relay|breaker_panel|blast_console|alarm_box|proving_range|puzzles/laser_",
+     ["region aetherworks"], "the Aetherworks field's puzzles"),
+    (r"bloom_plates|vine_wall|puzzles/valve",
+     ["region gloamfen at dungeon"], "Blightroot Hollow's plates, vines and valves"),
     (r"/rot_|bare_mark|heart_sweep",
      ["region gloamfen at siege"], "region 2's siege (rot caches, sacs, the Blightheart)"),
     (r"gloamfen|blight(?!well)|gloam_",
-     ["region gloamfen"], "region 2 (Gloamfen field and everything after it)"),
+     ["region gloamfen"], "region 2's field (Gloamfen) and its siege"),
     (r"spire_leviathan|floor_hazard|hazard_surface|elite_traits",
      ["spire", "late"], "the Leviathan, floor hazards or elite traits: the Spire run and the late phases"),
     (r"forge|masterwork|evolution|evolve|save_service|player_progress|difficulty|status_effects|"
@@ -87,6 +120,22 @@ RULES = [
      ["smoke", "spire"], "shared enemy code (field and Spire)"),
 ]
 R1 = ("smoke", "spire", "late")
+# What a start point plays besides itself: a narrower run beside a wider one adds nothing. "" is the region's own route.
+PLAYS = {("aetherworks", "dungeon"): {"nine", "custodian", "boss"}, ("gloamfen", "dungeon"): {"thornwarden", "matriarch"},
+         ("skyreach", "sun"): {"solarch"}, ("skyreach", "moon"): {"lunarch"}, ("skyreach", "star"): {"astrarch"},
+         ("skyreach", "citadel"): {"orrery"}, ("gloamfen", ""): {"siege"}, ("aetherworks", ""): {"siege"}}
+# (pattern, wide.py jobs, why): what no bot run plays, or only the later regions do. Every match counts.
+ALSO = [
+    (r"scripts/fault/|fault_", "fault", "Aether Faults"),
+    (r"scripts/deep/|enemies/(lode_|wick)", "deep", "the Lantern Deep"),
+    (r"scripts/wager/", "wager", "the Long Wager"),
+    (r"challenge_", "challenge", "Challenge Runs"),
+    (r"overload_", "overload", "Overload"),
+    (r"distort", "distortion", "Distortion"),
+    (r"scripts/enemies/(enemy|kind_job|squad|group_tactics|hard_move|hard_strike|elite_traits|boss_adds|boss_move|death_effect)\.gd|"
+     r"scripts/combat/|scripts/player/player_controller|scripts/world/(dungeon_base|ambush_room|tile_layout)", "bosses",
+     "shared code: regions 2-4 are only played by their own runs"),
+]
 # Shared number and data tables almost every step touches: they take the run of the other files changed
 # with them (a region-3 enemy's profile row needs that region's run, not the Spire's). Alone they fall
 # back to the run given here. Balance changes still get the balance tools (skill balance-pass).
@@ -131,17 +180,28 @@ def needed_runs(files):
         need = {NEUTRAL[f] for f in files if f in NEUTRAL}
     r1 = [r for r in R1 if r in need]
     runs = ["split"] if len(r1) >= 2 else r1
-    starts = {}   # region key -> start points ("" = the whole route)
+    starts = {}   # region key -> start points ("" = the region's own route: its field and siege)
     for r in need:
         if r.startswith("region"):
             parts = r.split()
             starts.setdefault(parts[1], set()).add(parts[3] if len(parts) > 3 else "")
     for key in sorted(starts):
-        at = starts[key]
-        # Two parts, or a part and the whole: the whole route plays them all.
-        runs.append("region %s --at %s" % (key, next(iter(at))) if len(at) == 1 and "" not in at
-                    else "region " + key)
+        points = starts[key] - set().union(*(PLAYS.get((key, p), set()) for p in starts[key]))
+        if key == "saltmere" and "spire" in r1:
+            points -= {"sluiceguard", "leviathan"}
+        runs += ["region " + key + (" --at " + p if p else "") for p in sorted(points)]
     return ["--" + r for r in runs]
+
+
+def also(files):
+    """[(wide.py job or group, why)] to run besides the bots."""
+    out = {}
+    for f in sorted(files):
+        if f.startswith(GAME) and not f.endswith((".md", ".uid", ".import")):
+            for pat, job, why in ALSO:
+                if re.search(pat, f):
+                    out.setdefault(job, why)
+    return sorted(out.items())
 
 
 def infra_files(files):
@@ -162,20 +222,30 @@ CASES = [
     (["scripts/core/tuning.gd", "scripts/economy/shop.gd"], ["--smoke"]),
     (["scripts/core/tuning.gd", "scripts/enemies/robot_rules.gd"], ["--region aetherworks"]),
     (["scripts/enemies/gloam_matriarch.gd", "scripts/world/gloom_pool.gd", "scripts/world/ember_bloom.gd", "scripts/visuals/gloam_warmup.gd"], ["--region gloamfen --at dungeon"]),
+    (["scripts/enemies/gloam_matriarch.gd", "scripts/core/tuning.gd"], ["--region gloamfen --at matriarch"]),
+    (["scripts/enemies/solarch.gd"], ["--region skyreach --at solarch"]),
+    (["scripts/enemies/solarch.gd", "scripts/world/dawn_sanctum.gd"], ["--region skyreach --at sun"]),
+    (["scripts/enemies/lunarch.gd"], ["--region skyreach --at lunarch"]),
+    (["scripts/world/skyreach_field.gd", "scripts/world/moonwell_sanctum.gd"], ["--region skyreach", "--region skyreach --at moon"]),
+    (["scripts/world/puzzles/power_relay.gd"], ["--region aetherworks"]),
+    (["scripts/enemies/sluiceguard.gd"], ["--region saltmere --at sluiceguard"]),
+    (["scripts/enemies/sluiceguard.gd", "scripts/world/drowned_spire.gd"], ["--spire"]),
+    (["scripts/world/orrery_citadel.gd", "scripts/enemies/zenith_sovereign.gd"], ["--region skyreach --at citadel"]),
     (["scripts/world/blightroot_hollow.gd", "scripts/world/floor_hazard.gd"], ["--split", "--region gloamfen --at dungeon"]),
     (["scripts/world/blightroot_courses.gd", "scripts/enemies/thornwarden.gd"], ["--region gloamfen --at dungeon"]),
     (["scripts/world/rot_heart.gd"], ["--region gloamfen --at siege"]),
-    (["scripts/world/rot_cache.gd", "scripts/world/blightroot_hollow.gd"], ["--region gloamfen"]),
+    (["scripts/world/rot_cache.gd", "scripts/world/blightroot_hollow.gd"], ["--region gloamfen --at dungeon", "--region gloamfen --at siege"]),
     (["scripts/world/gloamfen_field.gd"], ["--region gloamfen"]),
-    (["scripts/world/gloamfen_field.gd", "scripts/world/blightroot_hollow.gd"], ["--region gloamfen"]),
+    (["scripts/world/gloamfen_field.gd", "scripts/world/blightroot_hollow.gd"], ["--region gloamfen", "--region gloamfen --at dungeon"]),
     (["scripts/world/gate_siege.gd"], ["--region aetherworks --at siege", "--region gloamfen --at siege"]),
     (["scripts/world/lockdown_pods.gd"], ["--region aetherworks --at siege"]),
-    (["scripts/world/crucible.gd"], ["--region aetherworks"]),
+    (["scripts/world/crucible.gd"], ["--region aetherworks --at dungeon"]),
+    (["scripts/world/aetherworks_field.gd"], ["--region aetherworks"]),
     (["scripts/enemies/specimen_zero.gd"], ["--region aetherworks --at boss"]),
-    (["scripts/enemies/astrarch.gd"], ["--region skyreach --at star"]),
+    (["scripts/enemies/astrarch.gd"], ["--region skyreach --at astrarch"]),
     (["scripts/enemies/zenith_sovereign.gd"], ["--region skyreach --at orrery"]),
-    (["scripts/enemies/patient_nine.gd"], ["--region aetherworks --at dungeon"]),
-    (["scripts/enemies/custodian.gd"], ["--region aetherworks --at dungeon"]),
+    (["scripts/enemies/patient_nine.gd"], ["--region aetherworks --at nine"]),
+    (["scripts/enemies/custodian.gd"], ["--region aetherworks --at custodian"]),
     (["scripts/enemies/spire_leviathan.gd"], ["--split"]),
     (["scripts/world/drowned_spire.gd"], ["--spire"]),
     (["scripts/items/masterwork.gd", "scripts/creature/evolution_service.gd"], ["--late"]),
@@ -187,6 +257,8 @@ CASES = [
     (["scripts/world/blightwell.gd"], ["--smoke"]),   # the camp's corruption device, not region 2
     (["scripts/items/boss_uniques.gd"], ["--spire"]),
 ]
+ALSO_CASES = [("scripts/fault/fault_run.gd", ["fault"]), ("scripts/wager/wager_run.gd", ["wager"]), ("scripts/enemies/enemy.gd", ["bosses"]),
+              ("scripts/world/distortion.gd", ["distortion"]), ("scripts/economy/shop.gd", []), ("scripts/deep/lode_hall.gd", ["deep"])]
 SMOKE_BOT = "tests/smoke_arena.gd"
 MODE_LISTS = ("QUICK_CHECKS", "SPIRE_CHECKS", "LATE_CHECKS", "FULL_ONLY_CHECKS")
 
@@ -207,10 +279,15 @@ def selftest():
     bad = [(f, want, needed_runs(f)) for f, want in CASES if needed_runs(f) != want]
     for f, want, got in bad:
         print("FAIL %s: want %s, got %s" % (f, want, got))
+    for f, want in ALSO_CASES:
+        got = [j for j, _ in also([f])]
+        if got != want:
+            bad.append((f, want, got))
+            print("FAIL also %s: want %s, got %s" % (f, want, got))
     orphans = orphan_checks()
     for k in orphans:
         print("FAIL bot check in no mode's list (add it to one in %s): %s" % (SMOKE_BOT, k))
-    print("scope.py: %d cases, %d failures; %d orphan bot checks" % (len(CASES), len(bad), len(orphans)))
+    print("scope.py: %d cases, %d failures; %d orphan bot checks" % (len(CASES) + len(ALSO_CASES), len(bad), len(orphans)))
     return 1 if bad or orphans else 0
 
 
@@ -220,6 +297,9 @@ def main():
     files = set(sys.argv[1:]) or changed_files()
     runs = needed_runs(files)
     print("\n".join(runs) if runs else "unit tests only (tools/sh/check.sh)")
+    extra = also(files)
+    if extra:
+        print("also: python3 tools/sh/wide.py %s   (%s)" % (" ".join(j for j, _ in extra), "; ".join(w for _, w in extra)))
     infra = infra_files(files)
     if infra:
         print("(bot or check scripts changed: %s; run the bot mode they belong to once)" % ", ".join(infra[:4]))

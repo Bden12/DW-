@@ -75,6 +75,7 @@ var region_key := _flag_value("--region")
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var _fwp_base := 0   # --at wpN: the route was cut to start at this waypoint
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
+var _boss_run: SmokeBosses   # --at <one of SmokeBosses.STARTS>
 const REGION_STARTS := ["below", "field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star", "citadel", "orrery"]
 ## --at stand (step 258, R3-17): the boss start with a mortal bot that only stands and hits (no prisms, no dodging):
 ## Specimen Zero must win that one (D12: standing still to trade blows loses).
@@ -314,7 +315,8 @@ static func _region_run() -> bool:
 	var a := OS.get_cmdline_user_args()
 	var i := a.find("--region")
 	# Region 1's own starts: its siege (`--region saltmere --at siege`, step 429) and the Belfry (`--at below`); the rest is the default run.
-	return i >= 0 and i + 1 < a.size() and (String(a[i + 1]) != "saltmere" or a.has("siege") or a.has("below"))
+	return i >= 0 and i + 1 < a.size() and (String(a[i + 1]) != "saltmere" or a.has("siege") or a.has("below")
+		or Array(a).any(func(x): return SmokeBosses.has(x)))   # or one of its bosses alone
 
 
 ## The value after a `--flag` on the command line ("" if the flag is absent or last).
@@ -342,8 +344,8 @@ func _initialize() -> void:
 		print("FAIL --region: unknown region '%s'" % region_key)
 		quit(1)
 		return
-	if _region_run() and not region_at in REGION_STARTS and not region_at.begins_with("wp"):
-		print("FAIL --at: unknown start point '%s' for --region %s (known: %s)" % [region_at, region_key, REGION_STARTS])
+	if _region_run() and not region_at in REGION_STARTS and not SmokeBosses.has(region_at) and not region_at.begins_with("wp"):
+		print("FAIL --at: unknown start point '%s' for --region %s (known: %s)" % [region_at, region_key, REGION_STARTS + SmokeBosses.STARTS.keys()])
 		quit(1)
 		return
 	# SMOKE_TIME_SCALE=<n> runs the game n times faster (an experiment; the bot's timers use the
@@ -596,6 +598,11 @@ func _camp_phase(player: PlayerController) -> void:
 			_under = SmokeUnder.new()
 			_under.start(self, player)
 			next_phase("dungeon")
+			return
+		if SmokeBosses.has(region_at) and region_spawn_ok:   # step 596: one boss alone
+			_boss_run = SmokeBosses.new()
+			region_spawn_ok = _boss_run.begin(self, player)
+			next_phase("dungeon" if region_spawn_ok else "done")
 			return
 		if region_at == "moon" and region_spawn_ok:   # step 323 (R4-17): the Moonwell Sanctum from the entry fixture
 			_start_at_moonwell(player)
@@ -1165,6 +1172,9 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if _under != null:
 		_under.step(player, _last_delta)
 		return
+	if _boss_run != null and _boss_run.step(_last_delta):
+		next_phase("done")
+		return
 	var d: DrownedSpire = null
 	if is_instance_valid(_first_dungeon):
 		if _first_dungeon is BlightrootHollow:
@@ -1389,7 +1399,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 
 
 func _max_seconds() -> float:
-	return REGION_CAPS.get(region_at, MAX_GAME_SECONDS) if _region_run() else MAX_GAME_SECONDS
+	return REGION_CAPS.get(region_at, SmokeBosses.CAP if SmokeBosses.has(region_at) else MAX_GAME_SECONDS) if _region_run() else MAX_GAME_SECONDS
 
 
 var _prog_pos := Vector3.INF
@@ -2712,6 +2722,19 @@ func _report() -> void:
 
 ## A --region run (a region after the first): only that region's checks, from its direct start.
 func _report_region() -> void:
+	if _boss_run != null:
+		var own := {}
+		if _boss_run.start.checks.size() > 0:
+			var d0 := _first_dungeon
+			own = _hollow_checks() if d0 is BlightrootHollow else _crucible_checks() if d0 is Crucible else _dawn_checks() if d0 is DawnSanctum \
+				else _moonwell_checks() if d0 is MoonwellSanctum else _starfall_checks()
+		var all_ok := true
+		var got := _boss_run.report(own)
+		for k in got:
+			print(("PASS " if got[k] else "FAIL ") + k)
+			all_ok = all_ok and got[k]
+		quit(0 if all_ok else 1)
+		return
 	if region_key == "saltmere" and region_at == "siege":   # step 429: the Gate Siege alone
 		var held := siege_seen and siege_won and siege_waves >= siege_total and siege_total >= 5
 		print("%s saltmere siege: all %d waves came and the Wardheart held (%d leaks, %d lost tries)" % ["PASS" if held else "FAIL",

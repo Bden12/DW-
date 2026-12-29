@@ -18,8 +18,10 @@ extends SceneTree
 ## (check.sh fails on one: free() them, or build them with TestCase.own()).
 
 ## Files that take a second or more, in tenths of a second; the rest count as USUAL. Only the balance of
-## the shares depends on it. Refresh from the TIME lines in .logs/unit.log when a new file is slow.
+## the shares depends on it. Refresh with `python3 tools/sh/test_times.py --write` when a new file is slow.
 const USUAL := 2
+## A test that takes this many ms or more prints a SLOW line: `grep -a ^SLOW .logs/unit.log | sort -k2 -rn`.
+const SLOW_TEST := 1000
 const SLOW := {
 	"test_step72": 240,
 	"test_step43": 209,
@@ -176,7 +178,10 @@ func _run_test(name: String) -> void:
 	var left := _sweep(kept)
 	if not left.is_empty():
 		_leaks.append("%s left %s" % [_inst.current, ", ".join(left)])
-	_spent += Time.get_ticks_msec() - started
+	var took := Time.get_ticks_msec() - started
+	_spent += took
+	if took >= SLOW_TEST:
+		print("SLOW %d ms %s" % [took, _inst.current])
 
 
 func _report() -> void:

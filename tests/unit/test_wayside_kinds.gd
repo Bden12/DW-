@@ -187,10 +187,13 @@ func test_every_kind_turns_up_and_pays_less_than_an_event() -> void:
 			var f := _field(key, [""], 0, sd)
 			var s := Wayside.Survey.of(f)
 			for i in 20:
+				if met.size() == Wayside.KINDS.size() and not sweeping():
+					break   # every kind has turned up: more trips can't change that
 				for got in Wayside.plan(s, 300 + i):
 					met[got.kind] = met.get(got.kind, 0) + 1
 			_drop(f)
-		print("  waysides on 40 trips, %s: %s" % [key, met])
+		if sweeping():
+			print("  waysides on 40 trips, %s: %s" % [key, met])
 		for kind in Wayside.KINDS:
 			check(met.get(kind, 0) >= 1, "%s: %s turns up (%d in 40 trips)" % [key, kind, met.get(kind, 0)])
 	check(Tuning.WAYSIDE_RUIN_PAY < BloomSurge.SHARDS and Tuning.WAYSIDE_GOLD_PAY + Tuning.WAYSIDE_HERD < BloomSurge.SHARDS

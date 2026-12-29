@@ -5,6 +5,7 @@ extends TestCase
 
 func _field(hunt: int, seed_value: int = 7) -> SaltmereFlats:
 	var f := SaltmereFlats.new()
+	f.forced_waysides = [""]   # not what these tests are about, and a third of the time a field takes to build
 	f.rng.seed = seed_value
 	f.forced_hunt = hunt
 	f.build()
@@ -14,11 +15,16 @@ func _field(hunt: int, seed_value: int = 7) -> SaltmereFlats:
 func test_quarter_of_trips_roll_a_hunt() -> void:
 	eq(FieldArea.HUNT_CHANCE, 0.25)
 	var hunts := 0
-	for s in 40:
-		var f := _field(-1, s)
+	var f := _field(0)
+	f.forced_hunt = -1
+	for s in 40:   # one field, forty rolls: building it is the slow part
+		f.rng.seed = s
+		f._roll_hunt()
 		if f.hunt:
 			hunts += 1
-		f.free()
+			f.hunt.free()
+			f.hunt = null
+	f.free()
 	check(hunts >= 4 and hunts <= 18, "about a quarter of trips have a hunt (%d of 40)" % hunts)
 	var none := _field(0)
 	check(none.hunt == null, "forced off: no hunt")

@@ -71,7 +71,7 @@ func test_wards_go_when_the_gates_open_and_stay_gone_in_a_save() -> void:
 
 
 func test_no_tree_stands_in_a_hook_line_on_any_trip() -> void:
-	for i in 12:
+	for i in ([0, 1, 6, 8] if not sweeping() else range(12)):   # an ordinary run: the four that failed once
 		var f := SkyreachField.new()
 		f.rng.seed = 5000 + i * 77   # 5000, 5077, 5462 and 5616 blocked the trial's third anchor before
 		TestCase.tree.root.add_child(f)
