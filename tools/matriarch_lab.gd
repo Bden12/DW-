@@ -329,13 +329,25 @@ func _read(player: PlayerController, go: Vector3, delta: float) -> Vector3:
 	if g != null and g.biggest_web() >= 2 and gm.embers[0].live:
 		gm.embers[0].throw(g.world(g.live()[0].p) - gm.embers[0].global_position)
 	if not _danger(at):
-		return go if not _danger(at + go.normalized() * 0.6) else Vector3.ZERO
+		for turn in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2]:   # walk round what is in the way
+			var way := go.rotated(Vector3.UP, turn)
+			if not _danger(at + way.normalized() * 0.6):
+				return way
+		return Vector3.ZERO
 	for reach in [0.6, 1.2, 2.0, 3.0, 4.5, 6.0]:
 		for i in 16:
 			var d := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
 			if not _danger(at + d * reach):
 				return d * 6.0 * delta
 	return go
+
+
+## In a pool or within 0.6 m of one: nobody careful stands on the lip.
+func _wet(h: FloorHazard, p: Vector3) -> bool:
+	for off in [Vector2.ZERO, Vector2(0.6, 0), Vector2(-0.6, 0), Vector2(0, 0.6), Vector2(0, -0.6)]:
+		if h.covers(Vector3(p.x + off.x, 0.0, p.z + off.y)):
+			return true
+	return false
 
 
 func _danger(p: Vector3) -> bool:
@@ -352,7 +364,7 @@ func _danger(p: Vector3) -> bool:
 				AttackTelegraph.Shape.CONE:
 					if AttackTelegraph.point_in_cone(p, o, n.direction, n.radius, n.angle_degrees, 0.5):
 						return true
-		elif n is FloorHazard and n.active and n.kind in [FloorHazard.Kind.TOXIC, FloorHazard.Kind.POISON] and n.covers(Vector3(p.x, 0.0, p.z)):
+		elif n is FloorHazard and n.active and n.kind in [FloorHazard.Kind.TOXIC, FloorHazard.Kind.POISON] and _wet(n, p):
 			return true
 	var c: Vector3 = gm.center
 	return maxf(absf(p.x - c.x), absf(p.z - c.z)) > GloamMatriarch.ARENA_HALF - 1.0
