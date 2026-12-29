@@ -941,7 +941,11 @@ On top of those three, each of the 31 kinds that wait has one job of its own (`K
 - **Pushes** (Stormwing, Sporewing, Brinecrab, Starshell Sentinel) are white, booked like a blow, stopped by a raised guard, and end short of an edge, a red shape or a hazard.
 - **Laid ground** that slows or hurts counts in the quarter that stays free round you, and goes after the blockers and before the fences when that closes.
 - **Nothing to work on** (no loose shard, no hurt or fallen friend) for 2 s: it bluffs, a Dare that never bites.
-@@MEASURED@@
+- **Measured** (`parry_audit.gd secs=30 seeds=2`, 400 fights each way, against the same crowds with `kindjobs=0`), standing: 0.0-0.1% of contacts in the bad gap by mode (0.0-0.1% without),
+  at most two attacks over you, damage a second within 3% in every mode (4.2 / 7.0 / 10.3 / 13.7% of your HP against 4.3 / 7.2 / 10.5 / 13.6%). 7.6 jobs a minute of fight: 2.7 cut short by a turn, 0.6 helped a friend,
+  0.2 pushed, 0.2 hurt. Running a ring: 7.9 a minute, nothing worse than without.
+- **Rough:** the longest wait for a turn rose (17.7 s against 10.9 s, one fight on Nightmare). Dares and bluffs are over half of all jobs (4.5 of 7.6), because many jobs need something a full-health
+  crowd doesn't give them. The nips and hard landings are rare: a crowd leaves few gaps for them. The audit's player never fights back, so real play will differ. Not yet played by hand, and no bot run was made.
 - Code: `scripts/enemies/kind_job.gd` (the table, who gets one, what jobs share), `scripts/enemies/jobs/` (one class a job), `job_prop.gd`, `job_ground.gd`, `Enemy` "Its own job
   while it waits", `Tuning.KIND_JOB*`. Tests: `tests/unit/test_step580.gd`. See some: `JOBS="Stormwing,Mirebulb" tools/sh/render.sh screenshot_field jobs out.png`.
 
