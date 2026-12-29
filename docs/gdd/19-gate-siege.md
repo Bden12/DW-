@@ -1,4 +1,4 @@
-# 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
+# 19 · Gate Siege: winning the dungeon's door (built: core 8-10, models 413-416, balance 442, sounds 449, deals 461-471, the moving heart 574)
 
 **Step 413: the wards and plinths have real models** (looks only; no number, reach or timing changed). `SiegeKit`
 (`scripts/visuals/siege_kit.gd`) loads `art/siege/<id>.glb`, built by `tools/blender/build_siege_kit.py`. A ward's file holds
