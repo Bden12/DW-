@@ -138,7 +138,7 @@ func _process(_delta: float) -> bool:
 				print("benchmark: sovereign3 pushed to phase 3 at frame %d" % _f)
 	if name.begins_with("siege"):
 		_hold_siege(player)
-	if name == "herd":
+	if name == "herd" and _f > 4:
 		_hold_herd()
 	var start := SETTLE + warmup
 	if _f > start:
