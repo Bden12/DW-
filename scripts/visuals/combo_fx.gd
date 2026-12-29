@@ -7,7 +7,8 @@ extends Node3D
 
 static var _inner_mats := {}
 static var _band: ArrayMesh
-static var _cuts := {}   # [mesh, cuts] -> the pieces
+static var _cuts := {}   # [mesh file, cuts] -> the pieces
+const CUTS_KEPT := 800   # more than every kind that breaks needs (step 578), so a warmed cut is never thrown away
 
 var t := 0.0
 var life := 2.6
@@ -292,40 +293,23 @@ func _break_apart(info: Dictionary, feet: Vector3, how := {}) -> bool:
 	var m := _model_of(info)
 	if m == null or not info.get("breaks", false) or not m.visible:
 		return false
-	var groups := {}   # joint -> its visible meshes
-	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh != null and mi.is_visible_in_tree() and not mi.name.begins_with("Skin"):
-			(groups.get_or_add(mi.get_parent(), []) as Array).append(mi)
-	if groups.is_empty():
+	var plan := _plan(m)
+	if plan.is_empty():
 		return false
 	var whole := AABB()
-	var boxes := {}
 	var first := true
-	for joint in groups:
-		var box := AABB()
-		var one := true
-		for mi: MeshInstance3D in groups[joint]:
-			var b := (global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
-			box = b if one else box.merge(b)
-			one = false
-		boxes[joint] = box
-		whole = box if first else whole.merge(box)
-		first = false
+	for joint in plan:
+		for mi: MeshInstance3D in plan[joint].meshes:
+			var box := (global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
+			whole = box if first else whole.merge(box)
+			first = false
 	var core := whole.get_center()
-	var biggest: Variant = null
-	for joint in groups:
-		if biggest == null or (boxes[joint] as AABB).get_volume() > (boxes[biggest] as AABB).get_volume():
-			biggest = joint
 	var grouped := {}   # group -> [{mi, piece}]
-	for joint in groups:
-		# The torso breaks in four, another big part in two, a small one flies whole.
-		var box: AABB = boxes[joint]
-		var cuts := 2 if joint == biggest else (1 if box.get_longest_axis_size() > 0.55 else 0)
-		if not how.get("cuts", true):
-			cuts = 0
+	for joint in plan:
+		var cuts: int = plan[joint].cuts if how.get("cuts", true) else 0
 		var shards := {}   # which side of the cuts -> [{mi, piece}]
-		for mi: MeshInstance3D in groups[joint]:
-			for piece: Dictionary in _split(mi.mesh, cuts if mi.mesh.get_aabb().get_longest_axis_size() > 0.3 else 0):
+		for mi: MeshInstance3D in plan[joint].meshes:
+			for piece: Dictionary in _split(mi.mesh, _cuts_of(mi.mesh, cuts)):
 				(shards.get_or_add(piece.side, []) as Array).append({"mi": mi, "piece": piece})
 		for side in shards:
 			if how.has("group"):
@@ -338,6 +322,80 @@ func _break_apart(info: Dictionary, feet: Vector3, how := {}) -> bool:
 	m.visible = false
 	_broke = whole
 	return true
+
+
+## Cuts a model's meshes now, so the combo that kills its kind has nothing left to cut (step 578: the loading
+## screen does every kind). The pieces are kept by the mesh's file, whichever copy of the model they came from.
+static func warm(model: Node3D) -> void:
+	var plan := _plan(model)
+	for joint in plan:
+		for mi: MeshInstance3D in plan[joint].meshes:
+			_split(mi.mesh, _cuts_of(mi.mesh, plan[joint].cuts))
+
+
+## The same for a kind of creature by name, from a throwaway model.
+static func warm_kind(kind: String) -> void:
+	var id := ModelLibrary.id_for(kind)
+	if not ModelLibrary.has_recipe(id) and ModelLibrary.override_path(id) == "":
+		return
+	var model := ModelLibrary.build(id, Color.WHITE, Enums.Element.NEUTRAL)
+	warm(model)
+	model.free()
+
+
+## The kinds a combo's kill takes apart: bosses crack instead, and a corpse that goes off later keeps its body.
+static func warm_list() -> Array:
+	var out := []
+	for kind: String in EnemyProfiles.DATA:
+		if EnemyProfiles.DATA[kind].get("death", {}).is_empty() and SliceContent.enemy_data(kind).get("boss", "") == "":
+			out.append(kind)
+	return out
+
+
+## Draws the ground marks and loads the effects' shaders: each is made once, on first use otherwise.
+static func warm_art() -> void:
+	FxKit.frost_texture()
+	for mark: StringName in [&"fern", &"blot", &"fissure", &"scratches", &"spokes"]:
+		FxMarks.mark(mark)
+	for shader: String in ["fx_erode", "fx_crack", "fx_ice"]:
+		load("res://scripts/visuals/shaders/%s.gdshader" % shader)
+
+
+## Which of a model's meshes come apart, and how much each joint is cut: {joint: {cuts, meshes}}. The torso
+## breaks in four, another big part in two, a small one flies whole. Sizes are the model's own, so a large or
+## small variant of a kind breaks the same way and is cut once.
+static func _plan(model: Node3D) -> Dictionary:
+	var plan := {}   # joint -> {cuts, meshes, box}
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.name.begins_with("Skin"):
+			continue
+		var at := Transform3D.IDENTITY   # from the model's own space
+		var shown := true
+		var n: Node = mi
+		while n != model:
+			if n is Node3D:
+				at = (n as Node3D).transform * at
+				shown = shown and (n as Node3D).visible
+			n = n.get_parent()
+		if not shown:
+			continue
+		var box := at * mi.get_aabb()
+		if not plan.has(mi.get_parent()):
+			plan[mi.get_parent()] = {"cuts": 0, "meshes": [], "box": box}
+		var joint: Dictionary = plan[mi.get_parent()]
+		joint.meshes.append(mi)
+		joint.box = (joint.box as AABB).merge(box)
+	var biggest: Variant = null
+	for joint in plan:
+		if biggest == null or (plan[joint].box as AABB).get_volume() > (plan[biggest].box as AABB).get_volume():
+			biggest = joint
+	for joint in plan:
+		plan[joint].cuts = 2 if joint == biggest else (1 if (plan[joint].box as AABB).get_longest_axis_size() > 0.55 else 0)
+	return plan
+
+
+static func _cuts_of(mesh: Mesh, cuts: int) -> int:
+	return cuts if mesh.get_aabb().get_longest_axis_size() > 0.3 else 0
 
 
 ## Where a list of pieces is, from this node.
@@ -407,43 +465,69 @@ static func _burst_push(at: Vector3, core: Vector3, size: Vector3) -> Vector3:
 static func _split(mesh: Mesh, cuts: int) -> Array:
 	if cuts <= 0 or not mesh is ArrayMesh:
 		return [{"side": 0, "mesh": mesh, "surfaces": range(mesh.get_surface_count()), "box": mesh.get_aabb(), "cut": false}]
-	var key := [mesh.get_rid(), cuts]
+	var key := [mesh.resource_path if mesh.resource_path != "" else str(mesh.get_rid().get_id()), cuts]
 	if _cuts.has(key):
 		return _cuts[key]
 	var mid := mesh.get_aabb().get_center()
 	var first := Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1)).normalized()
-	var planes: Array[Vector3] = [first, first.cross(Vector3.UP).normalized().rotated(first, randf_range(-0.5, 0.5))]
+	var second := first.cross(Vector3.UP).normalized().rotated(first, randf_range(-0.5, 0.5))
 	var made := {}   # side -> {mesh, surfaces, lo, hi}
-	for s in mesh.get_surface_count():
-		var arrays := mesh.surface_get_arrays(s)
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var by_side := {}
+		# A list per side in a local of its own: a Packed array held in an Array is copied on every read.
+		var a := PackedInt32Array()
+		var b := PackedInt32Array()
+		var c := PackedInt32Array()
+		var d := PackedInt32Array()
+		var lo := PackedVector3Array([Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF])
+		var hi := PackedVector3Array([-Vector3.INF, -Vector3.INF, -Vector3.INF, -Vector3.INF])
 		for i in range(0, index.size(), 3):
-			var c := (verts[index[i]] + verts[index[i + 1]] + verts[index[i + 2]]) / 3.0 - mid
-			var side := int(c.dot(planes[0]) > 0.0) + (int(c.dot(planes[1]) > 0.0) * 2 if cuts > 1 else 0)
-			if not by_side.has(side):
-				by_side[side] = [[], c + mid, c + mid]   # a plain Array: a Packed one would be copied on every read
-			var e: Array = by_side[side]
-			(e[0] as Array).append_array([index[i], index[i + 1], index[i + 2]])
-			e[1] = (e[1] as Vector3).min(c + mid)
-			e[2] = (e[2] as Vector3).max(c + mid)
-		for side in by_side:
+			var i0 := index[i]
+			var i1 := index[i + 1]
+			var i2 := index[i + 2]
+			var at := (verts[i0] + verts[i1] + verts[i2]) / 3.0
+			var side := int((at - mid).dot(first) > 0.0) + (int((at - mid).dot(second) > 0.0) * 2 if cuts > 1 else 0)
+			match side:
+				0:
+					a.push_back(i0)
+					a.push_back(i1)
+					a.push_back(i2)
+				1:
+					b.push_back(i0)
+					b.push_back(i1)
+					b.push_back(i2)
+				2:
+					c.push_back(i0)
+					c.push_back(i1)
+					c.push_back(i2)
+				3:
+					d.push_back(i0)
+					d.push_back(i1)
+					d.push_back(i2)
+			lo[side] = lo[side].min(at)
+			hi[side] = hi[side].max(at)
+		var lists := [a, b, c, d]
+		for side in 4:
+			var tris: PackedInt32Array = lists[side]
+			if tris.is_empty():
+				continue
 			var piece: Dictionary = made.get_or_add(side, {"side": side, "mesh": ArrayMesh.new(), "surfaces": [],
-				"lo": by_side[side][1], "hi": by_side[side][2], "cut": true})
+				"lo": lo[side], "hi": hi[side], "cut": true})
 			var part := arrays.duplicate()
-			part[Mesh.ARRAY_INDEX] = PackedInt32Array(by_side[side][0])
+			part[Mesh.ARRAY_INDEX] = tris
 			var am: ArrayMesh = piece.mesh
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
-			am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(s))
-			piece.surfaces.append(s)
-			piece.lo = (piece.lo as Vector3).min(by_side[side][1])
-			piece.hi = (piece.hi as Vector3).max(by_side[side][2])
+			am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(surface))
+			piece.surfaces.append(surface)
+			piece.lo = (piece.lo as Vector3).min(lo[side])
+			piece.hi = (piece.hi as Vector3).max(hi[side])
 	var out: Array = made.values()
 	for piece: Dictionary in out:
 		piece.box = AABB(piece.lo, (piece.hi as Vector3) - (piece.lo as Vector3))
 		(piece.mesh as ArrayMesh).custom_aabb = piece.box   # its vertices still hold the whole body
-	if _cuts.size() > 96:
+	if _cuts.size() > CUTS_KEPT:
 		_cuts.clear()
 	_cuts[key] = out
 	return out

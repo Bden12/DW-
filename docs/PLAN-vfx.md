@@ -210,7 +210,7 @@ Owner: the combos are great but don't pay off; each needs its own moment. Shatte
 ## Built (step 569: the other five combos and the two ground reactions; docs/PLAN-revision-1.md V2)
 
 **Verdict on the sound (28 Dec 2026):** all twelve rows of the old-against-new page "new is better"
-(https://claude.ai/artifact/7RMFnExgPuZGEXSRnxFzwn). The look is not judged yet.
+(https://claude.ai/artifact/7RMFnExgPuZGEXSRnxFzwn). The look: the owner approved it the same day.
 
 - **`ComboFx`** (`scripts/visuals/combo_fx.gd`): what every combo's moment shares, lifted out of `ShatterFx` (which now extends it):
   the clock and its events, `remember()`, breaking a body into its parts, the cracked skin, puffs, rings and streaks. `FxMarks`
@@ -244,4 +244,13 @@ Owner: the combos are great but don't pay off; each needs its own moment. Shatte
   | Overload | 10 / 632 → 34 / 1,618 | 30 / 32,612 → 40 / 18,600 | 23 / 832 → 43 / 1,706 | 10 / 632 → 34 / 1,618 |
 
   Flashfire 17 / 19,256 → 58 / 23,825; steam 15 / 4,392 → 8 / 696; the primed gems 16 / 1,796 for three.
-  Not measured: the first kill of each creature kind by each combo cuts its meshes once (V1 put Shatter's at 40-60 ms).
+
+## Built (step 578: a combo kill's work is done on the loading screen)
+
+- **Found:** every combo kill cut the body's meshes again (20-110 ms a kill), not only the first: each spawn loads its own copy of the
+  model, so a cache keyed by mesh never matched.
+- **Fixed:** cuts are kept by the mesh's file; the split is four times faster; `ComboFx.warm_kind` / `warm_art` make every breaking
+  kind's cuts and the ground marks on the title's loading screen ("Readying the creatures"), sliced so the bar moves.
+- **Measured** (`render.sh warm_audit [warm]`, RTX 3080): a kill's work 20-110 ms → 6-15 ms. It costs about 3 s of loading and about
+  40 MB of video memory. A new creature kind is covered by itself (`ComboFx.warm_list` reads `EnemyProfiles`).
+
