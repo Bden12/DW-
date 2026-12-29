@@ -25,6 +25,8 @@ func _initialize() -> void:
 func _setup() -> void:
 	player = arena.player
 	m = arena.menu
+	root.disable_3d = true   # only the menus are measured: drawing the camp behind them made a run take many minutes
+	m._viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var p := player.progress
 	GameSettings.ensure_loaded()
 	GameSettings.set_value("text_size", int(OS.get_environment("TEXT_SIZE")))
@@ -44,6 +46,9 @@ func _setup() -> void:
 		for gr in Tuning.CHIP_GRADES:
 			inv.add_chip(ChipDef.make(f, gr))
 	Sapstones.add(p, 0, 3)
+	LootFilterPage._at = 0
+	GameSettings.set_value("loot_rules", [LootRules.fresh(LootRules.Action.RECOLOR).merged({"families": ["Double-Head Axe", "Bark Plate"], "bonuses": ["Thunder resistance", "HP"], "slots": 2}, true),
+		LootRules.fresh(LootRules.Action.DISMANTLE)])   # not saved
 	var w: GearItem = inv.gear[0]
 	var scene := arena
 	var bag := func(t: String, b: Callable):
@@ -62,7 +67,9 @@ func _setup() -> void:
 		["stats", func(): bag.call("Stats", func(): return GameMenus._stats_page(player))],
 		["bag", func(): bag.call("Bag", func(): return GameMenus._bag_list(m, player, scene))],
 		["bagitem", func(): bag.call(w.full_name(), func(): return GameMenus._bag_item_page(m, player, w, scene))],
-		["lootfilter", func(): bag.call("Loot filter", func(): return GameMenus._loot_filter_page(m, player))],
+		["lootfilter", func(): bag.call("Loot filter", func(): return LootFilterPage.root(m, player))],
+		["lootrule", func(): bag.call("Rule 1", func(): return LootFilterPage.rule_page(m, player))],
+		["loottypes", func(): bag.call("Weapons and armor", func(): return LootFilterPage.family_page(m))],
 		["mark", func(): bag.call("Mark to sell or dismantle", func(): return GameMenus._mark_page(m, player))],
 		["loadouts", func():
 			Loadouts.store(player, 0)
@@ -111,6 +118,9 @@ func _setup() -> void:
 			GameMenus.open_wager(m, player, arena)],
 		["wagerbreak", func(): GameMenus.open_wager_break(m, player, _wager_host())],
 	]
+	var only := OS.get_environment("FIT_PAGES")   # "lootfilter,options": just these pages, for a change to a few
+	if only != "":
+		pages = pages.filter(func(e): return only.split(",").has(e[0]))
 
 
 ## Step 397: stands in for the scene at a break: a deep pot, and all six modifiers carried.

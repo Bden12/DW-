@@ -87,8 +87,8 @@ func test_bag_preview_counts_only_what_would_go() -> void:
 
 func test_filter_page_leads_with_the_rule() -> void:
 	_filter(2, 0)
-	var rows: Array = GameMenus._loot_filter_page(null, null)
-	eq(rows.size(), 3)
+	var rows: Array = LootFilterPage.root(null, null).slice(-3)   # step 588: your own rules sit above these three
+	eq(LootFilterPage.root(null, null).size(), 7, "three Add rows, a heading and the three rows of the pair")
 	eq(rows[0].text, "Common–Rare, any grade", "the top row is the rule, short")
 	check(rows[0].desc.begins_with(LootFilter.rule_text()), "its card says the whole sentence")
 	check(rows[1].desc.begins_with(LootFilter.rule_text()), "so does each option's, right after you change it")

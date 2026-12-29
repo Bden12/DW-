@@ -42,6 +42,14 @@ const _RARITY := {
 	Mode.TRITAN: [Color(0.92, 0.92, 0.92), Color(0.4, 0.9, 0.5), Color(1.0, 0.55, 0.8), Color(1.0, 0.55, 0.15), Color(1.0, 0.25, 0.25)],
 }
 
+## The colours a loot filter rule can give a drop (step 588). The player picks one by name, so each stays what its name
+## says in every mode; the drop's ◆ is the cue besides colour. No red: red means danger. Only ever append (settings
+## store the number).
+const FILTER_NAMES := ["Gold", "Orange", "Lime", "Green", "Mint", "Aqua", "Blue", "Violet", "Magenta", "Pink", "White", "Grey"]
+const FILTER_COLORS := [Color(1.0, 0.84, 0.2), Color(1.0, 0.55, 0.1), Color(0.72, 1.0, 0.2), Color(0.2, 0.85, 0.3),
+	Color(0.55, 1.0, 0.8), Color(0.2, 0.9, 1.0), Color(0.3, 0.5, 1.0), Color(0.6, 0.35, 1.0), Color(1.0, 0.25, 0.85),
+	Color(1.0, 0.65, 0.8), Color(1.0, 1.0, 1.0), Color(0.5, 0.53, 0.58)]
+
 
 static func mode() -> int:
 	return clampi(int(GameSettings.get_value("colorblind")), 0, 3)
@@ -66,6 +74,10 @@ static func get_color(key: String) -> Color:
 
 static func rarity(r: int) -> Color:
 	return rarity_in(mode(), r)
+
+
+static func filter_color(i: int) -> Color:
+	return FILTER_COLORS[clampi(i, 0, FILTER_COLORS.size() - 1)]
 
 
 ## A shipped danger colour (a telegraph's red, a lane's red) mapped to this mode's, keeping its alpha;

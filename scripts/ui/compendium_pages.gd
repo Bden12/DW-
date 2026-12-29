@@ -1287,7 +1287,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Loadouts", "%d saved sets: weapon, core, board, both relics and both spells. Chips stay in the gear they sit in." % Loadouts.SLOTS],
 				["Favourite weapons", "Up to %d weapons to swap between with one key, in a fight too." % c.p.fav_weapons.size()],
 				["Lock", "A locked piece can't be sold, dismantled, destroyed, fed to the Forge or given a Blightseed."],
-				["Loot filter", "Dismantles weak gear as you pick it up, by rarity, by grade or by both. It never touches Primes, relics or chips."],
+				["Loot filter", "Your own rules, read from the top: the first that fits a drop decides. A rule dismantles gear as you pick it up, recolours it on the ground, or keeps it, by weapon type, core or board, rarity, grade, chip slots and bonuses. It never dismantles Primes, relics or chips."],
 				["Mark to sell or dismantle", "Mark many pieces, then sell or dismantle them in one go."]], true)
 			b += B.p("Before you sell: spare weapons are fodder and components for a Prime, and a spare Prime of the right type can be imprinted onto a better weapon.")
 			return b + B.example(["Bag: %d of %d. It grows by %d with each mode you open. Loot filter: %s." % [c.p.inventory.gear.size(), c.p.inventory.capacity, Tuning.BAG_PER_MODE, LootFilter.summary()]])
