@@ -232,14 +232,16 @@ drowned court, six bells on broken arches, a great one behind.
 
 | Bell | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
-| Chain, Normal | 3 | 3 | 4 | 4 | 5 | 6 |
-| Seconds between blows | 1.9 | 1.7 | 1.6 1.1 1.1 | 1.5 1.0 | 1.3 1.0 1.0 | 1.5 .95 .95 1.3 .95 |
-| Chain, Hard and up | 3 | 4 | 5 | 5 | 6 | 8 |
+| Chain, Normal | 3 | 4 | 5 | 5 | 6 | 7 |
+| Seconds between blows | 1.9 | 1.7 1.2 | 1.6 1.0 1.3 | 1.5 1.0 1.0 | 1.3 1.0 1.5 .95 | 1.5 .95 .95 1.3 .95 |
+| Chain, Hard and up | 3 | 5 | 6 | 6 | 7 | 8 |
 | Seconds between blows | 1.4 | 1.3 .95 .95 | 1.3 .92 | 1.1 .9 .9 | 1.3 .9 .9 1.1 .9 | 1.2 .9 .9 |
 
-- **Teaching:** on Normal's first three bells a pale ring closes on your feet and meets them as the blow lands. Hard has none, and every third blow is a pounce (a red circle; a parry answers it too).
+- **Teaching:** on Normal's first bell a pale ring closes on your feet and meets them as the blow lands. Hard has none, and every third blow is a pounce (a red circle; a parry answers it too); on Normal every fourth is, on the last bell only.
 - **Breath:** every third parry is your own Counterburst (step 563) and the crowd reels; each bell gives 1.6 s of quiet and 10% HP.
-- Played by `tools/ordeal_play.gd`: exact presses win in under a minute; presses 0.09 s off with one blow in ten missed win in about 1-2 minutes; the guard held, or block mashed, always loses.
+- Played by `tools/ordeal_play.gd`: the guard held, or block mashed, always loses. Step 583 (owner: "at least mildly difficult at first") made Normal harder with
+  longer chains, a beat that changes from the second bell and the teaching ring on the first alone. Its stand-in for someone who has just learned to parry (`err=0.09 miss=0.08 pull=0.2`) went from winning 7 tries of 16 to 7 of 30,
+  so about four tries to a win, in 1:40 to 2:40; a practised one (`err=0.05 miss=0.02 pull=0.1`) still always wins, in about 1:10. The limit is 3:30. A bot doesn't learn, tire or panic: play decides.
 
 ## Dungeon design (the homage core)
 A dungeon is a **chain of paths and rooms**:

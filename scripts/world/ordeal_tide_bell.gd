@@ -8,29 +8,29 @@ extends Ordeal
 ##   rhythm   the echoes don't decide when to strike: `_conduct` does. Each bell has a phrase (s before each blow), played from its
 ##            start whenever a chain begins, so it can be learnt; every phrase is quicker and longer than the last. The blow itself is an
 ##            ordinary one, booked like any other (GroupTactics), its tell only ever held longer (Enemy.beat_at).
-##   teaching on the first bells a pale ring closes on your feet and meets them as the blow lands. The last bells go without.
+##   teaching on the first bell a pale ring closes on your feet and meets them as the blow lands. After it you have the rhythm to go by.
 ##   Hard     quicker phrases, longer chains, no rings, and every third blow is a pounce: a red circle, which a parry answers too.
 ## The third parry of three is your own Counterburst (step 563): the whole crowd reels, and that breath is yours to hit them in.
 
-## One row a bell: {crowd, need (the chain), phrase}. No gap may be under the mode's contact gap and its slack (tested).
+## One row a bell: {crowd, need (the chain), phrase}. Step 583: only the first is one steady beat, so a chain is read, not counted. No gap may be under the mode's contact gap and its slack (tested).
 const BELLS := [
 	{"crowd": 2, "need": 3, "phrase": [1.9]},
-	{"crowd": 3, "need": 3, "phrase": [1.7]},
-	{"crowd": 3, "need": 4, "phrase": [1.6, 1.1, 1.1]},
-	{"crowd": 4, "need": 4, "phrase": [1.5, 1.0, 1.5, 1.0]},
-	{"crowd": 5, "need": 5, "phrase": [1.3, 1.0, 1.0]},
-	{"crowd": 5, "need": 6, "phrase": [1.5, 0.95, 0.95, 1.3, 0.95]},
+	{"crowd": 3, "need": 4, "phrase": [1.7, 1.2]},
+	{"crowd": 3, "need": 5, "phrase": [1.6, 1.0, 1.3]},
+	{"crowd": 4, "need": 5, "phrase": [1.5, 1.0, 1.0]},
+	{"crowd": 5, "need": 6, "phrase": [1.3, 1.0, 1.5, 0.95]},
+	{"crowd": 5, "need": 7, "phrase": [1.5, 0.95, 0.95, 1.3, 0.95], "red": 4},
 ]
 const HARD_BELLS := [
 	{"crowd": 3, "need": 3, "phrase": [1.4]},
-	{"crowd": 4, "need": 4, "phrase": [1.3, 0.95, 0.95]},
-	{"crowd": 4, "need": 5, "phrase": [1.3, 0.92, 1.3, 0.92]},
-	{"crowd": 5, "need": 5, "phrase": [1.1, 0.9, 0.9]},
-	{"crowd": 5, "need": 6, "phrase": [1.3, 0.9, 0.9, 1.1, 0.9]},
+	{"crowd": 4, "need": 5, "phrase": [1.3, 0.95, 0.95]},
+	{"crowd": 4, "need": 6, "phrase": [1.3, 0.92, 1.3, 0.92]},
+	{"crowd": 5, "need": 6, "phrase": [1.1, 0.9, 0.9]},
+	{"crowd": 5, "need": 7, "phrase": [1.3, 0.9, 0.9, 1.1, 0.9]},
 	{"crowd": 6, "need": 8, "phrase": [1.2, 0.9, 0.9]},
 ]
-const RINGS_FOR := 3              ## bells that have the closing ring (never on Hard)
-const RED_EVERY := 3              ## Hard: every third blow is a red circle
+const RINGS_FOR := 1              ## bells that have the closing ring (never on Hard)
+const RED_EVERY := 3              ## Hard: every third blow is a red circle (a row's own "red" sets it for one bell: Normal's last)
 const COURT := 8.5                ## the floor's radius
 const LEAD := 1.1                 ## s an echo is called ahead of its blow: the dart in and the tell
 const RED_LEAD := 1.0
@@ -203,7 +203,7 @@ func _ring_bell() -> void:
 	_next = GroupTactics.now() + Tuning.ORDEAL_BELL_REST + LEAD
 	_fill()
 	if bell == RINGS_FOR and not is_hard():
-		said.emit("The rings are gone. You know the rhythm: watch the echo that glows.", 5.0)
+		said.emit("The ring is gone, and the beat will change. Watch the echo that glows.", 5.0)
 
 
 # --- The echoes --------------------------------------------------------------------------------------
@@ -321,7 +321,8 @@ func _conduct() -> void:
 			_drop_call(i)
 	if now < _next - LEAD or _calls.any(func(c): return not c.begun):
 		return
-	var red := is_hard() and int(counts.calls) % RED_EVERY == RED_EVERY - 1
+	var every := int(now_bell().get("red", RED_EVERY if is_hard() else 0))
+	var red := every > 0 and int(counts.calls) % every == every - 1
 	var e := _choose(red)
 	if e == null:
 		_next = maxf(_next, now + 0.6)   # they are all reeling: the breath a Counterburst earns

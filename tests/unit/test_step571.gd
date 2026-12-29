@@ -265,12 +265,19 @@ func test_the_rhythm_fits_the_owners_gaps_and_builds() -> void:
 		for b in t[0]:
 			check(int(b.need) >= need, "chains only grow")
 			need = b.need
+			if t[0] == OrdealTideBell.BELLS and b != t[0][0]:
+				check(b.phrase.min() < b.phrase.max(), "step 583: after the first bell the beat changes, so it must be watched")
 			var mean: float = b.phrase.reduce(func(a, x): return a + x, 0.0) / b.phrase.size()
 			check(mean <= fast + 0.1, "it only quickens (%s)" % [b])
 			fast = minf(fast, mean)
 			for m in t[1]:
 				check(float(b.phrase.min()) >= GroupTactics.gap(m) + Tuning.CONTACT_SLACK - 0.031, "%s leaves a parry's room on mode %d" % [b, m])
 	eq(OrdealTideBell.BELLS.size(), OrdealTideBell.HARD_BELLS.size())
+	for i in OrdealTideBell.BELLS.size():   # step 583: Normal is harder than it was, and Hard still harder than that
+		var n: Dictionary = OrdealTideBell.BELLS[i]
+		var h: Dictionary = OrdealTideBell.HARD_BELLS[i]
+		check(int(h.need) >= int(n.need) and h.phrase.min() <= n.phrase.min() and h.phrase.max() <= n.phrase.max() and int(h.crowd) >= int(n.crowd),
+			"bell %d: Hard asks more" % (i + 1))
 
 
 # --- In the field ------------------------------------------------------------------------------------

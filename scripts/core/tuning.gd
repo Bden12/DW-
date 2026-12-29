@@ -2109,7 +2109,7 @@ const ORDEAL_FAIL_SHOW := 0.9         # ... and a lost try: over at once, so the
 const ORDEAL_PITCH := 36.0             # and how low it looks from, so what stands round the ring is seen
 const ORDEAL_FRAME := 1.08            # how far the camera pulls back, as a share of the ring's width
 ## The Tide Bell (OrdealTideBell; its rhythm is a table there).
-const ORDEAL_BELL_TIME := 180.0
+const ORDEAL_BELL_TIME := 210.0
 const ORDEAL_BELL_REST := 1.6         # s of quiet after a bell
 const ORDEAL_BELL_HEAL := 0.1         # share of max HP a bell gives back
 const ORDEAL_BELL_BLOW := [0.055, 0.08]   # an echo's blow as a share of your max HP: Normal, Hard and up

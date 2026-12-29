@@ -10,7 +10,7 @@ const LIST := [
 	{"id": &"saltmere", "chapter": 0, "name": "The Tide Bell", "region": "Saltmere Flats",
 		"where": "on the river's south bank in Saltmere Flats, beside the track west of the bridge",
 		"tests": "parrying", "how": "Parry blow after blow without a slip to ring six drowned bells. Kills count for nothing.",
-		"hard_how": "Faster, with longer chains, and some blows fall as red circles."},
+		"hard_how": "Faster, with longer chains, and red circles from the first bell to the last."},
 ]
 ## Feats that were only "beat this boss", dropped in step 571. A save from before keeps the points they gave (settle).
 const OLD_FEATS := [&"leviathan", &"matriarch", &"zero"]

@@ -81,6 +81,7 @@ God of War's combat talk could not be opened, so nothing here is credited to it.
    to read, so the crowd can grow. It comes in Z, after C3 gives waiting enemies something to do. Default: boss and mini-boss fights get no
    extra bodies (GDD 18, no padding adds). One number per place, so any of them can be dialled back alone.
 8. **Ordeals: strong nodes are won, not bought** (the owner liked the idea on 28 Dec 2026; the numbers are defaults to try, not the owner's figures).
+   - The first version of every Ordeal is **at least mildly difficult** (owner, after step 571: "I want this to be at least mildly difficult at first"): someone who has just learned what it tests should usually lose a few tries before the first win (step 583 for the Tide Bell; step 572 follows it).
    - One Ordeal a region: an optional 2-3 minute challenge at a landmark in the open field. Failing costs nothing and you restart at the door.
    - Shards still buy small nodes and notables. **Keystones of the form trees also need any one Ordeal won.**
    - Each Ordeal gives 1 ascendancy point, and its harder version on Hard and up 1 more (8 in all). The cap stays at 6, so nobody has to do every one.

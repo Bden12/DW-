@@ -3,12 +3,12 @@ extends SceneTree
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/ordeal_play.gd -- [style=parry|hold|mash|idle] [err=0.05] [late=0]
 ##       [mode=0] [level=8] [tries=1] [seed=4]
 ## style parry: presses block as the next booked blow nears, `err` s off at random either way (a new player is off by more; `miss`= the
-## share of blows they don't answer at all); hold: the guard is up all the while; mash: a press every 0.35 s; idle: stands there.
+## share of blows they don't answer at all; `pull`= how far the last gap still sets their hand: 0.2 shifts a press by a fifth of the change); hold: the guard is up all the while; mash: a press every 0.35 s; idle: stands there.
 ## With out=<png> (tools/sh/render.sh ordeal_play style=parry out=x.png) it saves a picture at `shots` seconds into the try, x_0.png
 ## and so on, and x_win.png as it is won; `landmark=1` saves the landmark from the track and quits.
 
 var arena: Node
-var opt := {"style": "parry", "err": "0.05", "miss": "0", "mode": "0", "level": "8", "tries": "1", "seed": "4", "out": "", "shots": "3,14,30", "landmark": "0"}
+var opt := {"style": "parry", "err": "0.05", "miss": "0", "pull": "0", "mode": "0", "level": "8", "tries": "1", "seed": "4", "out": "", "shots": "3,14,30", "landmark": "0"}
 var frames := 0
 var o: OrdealTideBell
 var t := 0.0
@@ -23,6 +23,9 @@ var marks: Array = []
 var gaps: Array = []
 var prev_bell := 0
 var ending := false
+var last_gap := -1.0
+var ends := {}               # bells rung as a lost try ended -> how many
+var wins: Array = []          # s each win took
 var win_t := -1.0
 var off: Array = []          # what landed: s after its booked moment (g: on the guard)
 
@@ -116,10 +119,13 @@ func _play(pc: PlayerController, delta: float) -> void:
 			var now := GroupTactics.now()
 			for c in o._calls:
 				if c.begun and c.at > now and c.at > last_blow + 0.05:
+					var gap: float = c.at - last_blow
 					if last_blow > 0.0:
-						gaps.append(c.at - last_blow)
+						gaps.append(gap)
+					var drag := clampf(last_gap - gap, -0.8, 0.8) * float(opt.pull) if last_gap > 0.0 and gap < 2.5 else 0.0
+					last_gap = gap if last_blow > 0.0 and gap < 2.5 else -1.0
 					last_blow = c.at
-					plan = -1.0 if rng.randf() < float(opt.miss) else c.at - Tuning.PARRY_WINDOW * 0.5 + rng.randfn(0.0, float(opt.err))
+					plan = -1.0 if rng.randf() < float(opt.miss) else c.at - Tuning.PARRY_WINDOW * 0.5 + rng.randfn(0.0, float(opt.err)) + drag
 			if plan > 0.0 and now >= plan:
 				plan = -1.0
 				press = 0.32   # letting go closes the window, so a parry is a short hold
@@ -136,7 +142,14 @@ func _over(did_win: bool, why: String) -> void:
 	print("ORDEAL style=%s err=%s mode=%s: %s%s in %.0f s, bells %d at [%s], best chain %d, %s, gaps %s..%s, points %d, hp back %d/%d" % [opt.style, opt.err, opt.mode,
 		"WON" if did_win else "lost", "" if did_win else " (%s)" % why, t, o.bell, ", ".join(marks), o.best, o.counts,
 		"%.2f" % gaps[0] if gaps else "-", "%.2f" % gaps[-1] if gaps else "-", Ordeals.points(arena.progress), arena.player.hp, arena.player.max_hp])
+	if did_win:
+		wins.append(roundi(t))
+	else:
+		ends[o.bell] = int(ends.get(o.bell, 0)) + 1
+	last_gap = -1.0
 	if tries >= int(opt.tries):
+		print("TOTAL style=%s err=%s miss=%s pull=%s mode=%s: won %d of %d, in %s s; lost with bells rung %s" % [opt.style, opt.err, opt.miss, opt.pull, opt.mode,
+			wins.size(), tries, wins, ends])
 		ending = true
 		return
 	t = 0.0
