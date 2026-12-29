@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Cuts the trailer's shots (recorded by tools/sh/trailer.sh) into one cinematic video.
 
-Step 588, the second version: twenty-eight shots, 2 to 4 s each, instead of fourteen long ones. Half are staged fights
-("Play shots" of tools/trailer.gd), half are the game's own films recorded clean (tools/sh/trailer_films.sh).
+Step 590, the third version: it opens on one choreographed duel (tools/trailer_opening.gd), then staged fights in the real game
+("Play shots" of tools/trailer.gd) and the game's own films recorded clean (tools/sh/trailer_films.sh). Everything is recorded at
+240 or 480 pictures a second and blended down (tools/sh/trailer_blur.sh), so movement has real motion blur.
 The cut is built on the beat grid of the owner's track "The Last Chapter" (assets/music/camp_the_last_chapter.ogg,
 117.5 BPM): every shot is whole beats, so every cut lands on one, and the track's structure carries the story:
-three quiet bars, the drop, the silent break before the bosses, its last bar line for the logo. MUSIC_PARTS picks the
+four quiet bars, the drop, the silent break before the bosses, its last bar line for the logo. MUSIC_PARTS picks the
 stretches. Picture: 2.39:1 letterbox, a light finish (contrast, bloom, vignette; the approved lighting stays).
 Usage: python3 tools/trailer_cut.py <clip dir> <out.mp4>
 """
@@ -22,29 +23,26 @@ FPS = 60               # what trailer.sh records
 MUSIC_OFFSET = 0.1966  # seconds into the track where a beat lands
 # The stretches of the track used, in its own beats [from, to). Joins are a multiple of 16 beats apart or of its 8-beat
 # phrase, where two bars sound alike. The drop is at 32, the silent break at 156-160, the last bar line at 216.
-MUSIC_PARTS = [(20, 88), (136, 184), (200, 228)]
+MUSIC_PARTS = [(16, 88), (136, 184), (200, 228)]
 # clip, beats, start (seconds after REC), game sound (dB, RMS; -99 none). Start times sit just after a film's own cut, so
 # no shot flashes up for a few frames before the next one.
 CUT = [
-    # Quiet: a shard falls, someone wakes, somebody big is waiting
-    ("f_below",         4, 0.35, -26),
-    ("f_run91",         4, 2.12, -30),
-    ("f_duel",          4, 6.30, -30),
-    # The drop: fighting
-    ("f_duel",          4, 9.39, -36),
-    ("p_cleave",        6, 1.20, -36),
-    ("p_quake",         6, 0.90, -37),
-    ("p_burst",         4, 0.95, -36),
-    # The realms, and getting about
-    ("f_run91",         4, 4.19, -39),
-    ("f_run91",         4, 8.29, -33),
-    ("f_run91",         4, 12.41, -36),
-    ("f_hook91",        8, 7.43, -34),
+    # One duel, sixteen beats of quiet and sixteen of fight: it wakes, they walk, they run, they meet on the drop
+    ("f_open",         32, 0.00, -99),    # silent; OPENING lays its sounds
+    # The same thing in your hands
+    ("p_cleave",        4, 0.95, -36),
+    ("p_quake",         4, 0.50, -37),
+    ("p_burst",         4, 1.25, -38),
+    # The realms, and getting about: one runner, the world changing round it
+    ("f_run91",         2, 4.60, -41),
+    ("f_run91",         2, 8.70, -34),
+    ("f_run91",         4, 12.41, -34),
+    ("f_hook91",        4, 9.47, -36),
     # Weapons
-    ("p_twin",          4, 0.85, -32),
-    ("p_shells",        4, 1.55, -30),
-    ("p_spear",         4, 0.75, -32),
-    ("p_scatter",       4, 0.35, -31),
+    ("p_twin",          4, 0.10, -32),
+    ("p_shells",        4, 0.95, -33),
+    ("p_spear",         4, 0.45, -32),
+    ("p_scatter",       4, 0.02, -31),
     # Evolution: one face, four answers
     ("f_evo_pyrefang",  4, 0.64, -30),
     ("f_evo_pyrefang",  4, 12.29, -30),
@@ -56,25 +54,35 @@ CUT = [
     # The bosses, and how they end
     ("rise",            4, 1.40, -28),
     ("f_fin_cindrel",   8, 2.90, -29),
-    ("matriarch",       4, 1.20, -28),
+    ("matriarch",       4, 0.75, -28),
     ("f_fin_flarelock", 8, 3.25, -29),
     ("f_fin_pyrefang",  4, 2.30, -29),
     ("f_fin_magmaul",   8, 2.01, -29),
-    ("f_duel",          4, 15.63, -29),   # ends white
+    ("f_duel",          4, 15.63, -29),   # the duel's last leap: ends white
     ("title",          12, 29.40, -99),
+]
+# The opening's sounds, on its blows: beat, a sound of the game, how loud its loudest moment is (dB).
+OPENING = [
+    (0.3, "ember_burn_0", -34), (4.0, "war_drum_0", -24), (6.0, "war_drum_1", -23), (8.0, "war_drum_2", -22), (10.0, "war_drum_3", -21),
+    (12.0, "whoosh_heavy_0", -25), (13.5, "beast_roar_1", -19),
+    (16.0, "parry_0", -15), (16.0, "impact_heavy_0", -13), (18.45, "whoosh_heavy_1", -20),
+    (20.0, "hit_longblade_0", -18), (21.0, "hit_longblade_1", -18), (22.0, "hit_longblade_2", -17), (22.0, "impact_heavy_1", -17),
+    (24.0, "hit_crush_0", -16), (24.0, "impact_heavy_2", -15), (25.25, "slam_light_0", -21),
+    (27.5, "flame_take_0", -18), (27.5, "flash_ignite_0", -18), (29.25, "whoosh_1", -24), (31.0, "whoosh_heavy_2", -20),
 ]
 TITLE_CLIP = "f_hook62"   # behind the logo, dimmed and out of focus
 LOGO = os.path.join("site", "media", "evoshard-logo.png")
 # words: [first beat, last beat) of the cut. Few, plain, and up long enough to read twice.
 CAPTIONS = [
-    (16, 28, "FIGHT UP CLOSE"),
-    (28, 32, "CHAIN YOUR PARRIES"),
-    (32, 44, "FOUR REALMS TO CROSS"),
-    (52, 64, "23 WEAPON FAMILIES"),
-    (72, 84, "CHOOSE YOUR EVOLUTION"),
-    (88, 92, "FACE WHAT WAITS BELOW"),
+    (32, 40, "FIGHT UP CLOSE"),
+    (40, 44, "CHAIN YOUR PARRIES"),
+    (44, 56, "FOUR REALMS TO CROSS"),
+    (56, 68, "23 WEAPON FAMILIES"),
+    (76, 88, "CHOOSE YOUR EVOLUTION"),
+    (92, 96, "FACE WHAT WAITS BELOW"),
 ]
-HITS = {12: 0.4, 32: 0.25, 68: 0.3, 88: 0.4, 92: 0.5, 132: 0.7}   # beat of the cut: an impact, how loud
+HITS = {16: 0.55, 32: 0.4, 48: 0.25, 72: 0.3, 92: 0.4, 96: 0.5, 136: 0.7}   # beat of the cut: an impact, how loud
+RISERS = {16: 0.45, 32: 0.3, 96: 0.5}   # beat it leads into: how loud; four beats long
 RATE = 48000
 FONT = os.environ.get("FONT") or "/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf"
 # The clips are full-range MJPEG: everything is brought to ordinary TV-range bt709, or the bars come out grey.
@@ -162,6 +170,18 @@ def game_sound(shots, starts_in, starts, durs, src, total):
     return out
 
 
+def opening_sound(total):
+    """OPENING, laid on the beat: softened like the rest, each at its own level."""
+    out = np.zeros((2, int(total * RATE)), np.float32)
+    for beat, name, db in OPENING:
+        x = soften(decode(os.path.join(ROOT, "assets", "audio", "sfx", name + ".ogg"), 0.0, 2.5))
+        hop = RATE // 20
+        m = x.mean(axis=0)
+        top = max(np.sqrt((m[i:i + hop] ** 2).mean()) for i in range(0, len(m) - hop, hop // 2))
+        add(out, x, beat * BEAT, 10 ** (db / 20) / max(top, 1e-5))
+    return out
+
+
 def boom(rng, length=2.4, gain=1.0):
     """A cinematic impact: a falling sine, sub, a noise crack and a long dark tail (stereo)."""
     n = int(RATE * length)
@@ -215,7 +235,8 @@ def music(total, game):
     out[:, :track.shape[1]] += track * 0.95
     for beat, gain in HITS.items():
         add(out, boom(rng, 2.4, gain), beat * BEAT)
-    add(out, riser(rng, 4 * BEAT, 0.5), 88 * BEAT)
+    for beat, gain in RISERS.items():
+        add(out, riser(rng, 4 * BEAT, gain), (beat - 4) * BEAT)
     out += game[:, :n]
     fade = int(2.5 * RATE)
     out[:, -fade:] *= np.linspace(1, 0, fade)
@@ -270,7 +291,7 @@ def main():
         at += d
     total, n = at, len(CUT)
     bed = os.path.join(src, "bed.wav")
-    write_wav(bed, music(total, game_sound(CUT, recs, starts, durs, src, total)))
+    write_wav(bed, music(total, game_sound(CUT, recs, starts, durs, src, total) + opening_sound(total)))
     f = []
     for i, ((name, *_), a, d) in enumerate(zip(CUT, starts, durs)):
         frames = round((a + d) * FPS) - round(a * FPS)   # counted from the start, so the cuts never drift off the beat
@@ -299,13 +320,17 @@ def main():
              f"[pic][logo]overlay=(W-w)/2:(H-h)/2:enable='gte(t,{logo_at:.3f})':shortest=1,"
              f"fade=t=in:st=0:d=0.5,fade=t=out:st={total - 1.2:.3f}:d=1.2,format=yuv420p[vout]")
     f.append(f"[{n + 1}:a]volume={-15 - loudness(bed):.2f}dB,alimiter=limit=0.84:level=false:attack=3:release=80[aout]")
-    cmd = (["ffmpeg", "-v", "error", "-y"] + inputs + ["-loop", "1", "-framerate", str(FPS), "-t", f"{total:.3f}", "-i", os.path.join(ROOT, LOGO),
-           "-i", bed, "-filter_complex", ";".join(f), "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "slow",
-           "-crf", os.environ.get("CRF", "24"), "-maxrate", "3M", "-bufsize", "9M",
-           "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709",
-           "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", out])
+    # Two passes at one size: the bits go where the motion is, and the site can still carry the file (under 30 MiB).
+    video = ["-c:v", "libx264", "-preset", "slower", "-b:v", os.environ.get("BITRATE", "2850k"), "-maxrate", "9M", "-bufsize", "12M",
+             "-x264-params", "aq-mode=3:aq-strength=0.9",   # dark skies break into blocks first
+             "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+             "-passlogfile", os.path.join(src, "x264")]
+    head = (["ffmpeg", "-v", "error", "-y"] + inputs + ["-loop", "1", "-framerate", str(FPS), "-t", f"{total:.3f}", "-i", os.path.join(ROOT, LOGO), "-i", bed])
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    subprocess.run(cmd, check=True)
+    first = [x for x in f if not x.endswith("[aout]")]
+    subprocess.run(head + ["-filter_complex", ";".join(first), "-map", "[vout]"] + video + ["-pass", "1", "-t", f"{total:.3f}", "-f", "null", "-"], check=True)
+    subprocess.run(head + ["-filter_complex", ";".join(f), "-map", "[vout]", "-map", "[aout]"] + video
+                   + ["-pass", "2", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", out], check=True)
     print(f"{out}: {total:.1f} s, shots at " + ", ".join(f"{s[0]} {t:.1f}" for s, t in zip(CUT, starts)))
 
 

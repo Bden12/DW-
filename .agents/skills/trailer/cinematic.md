@@ -2,10 +2,21 @@
 
 Part of the `trailer` skill; `SKILL.md` says when to read this.
 
+## Step 590: the opening duel and motion blur (where anything below disagrees, this wins)
+The owner on the 589 cut: "the first 25 seconds are rough", and of the standoff: "their movement is not fluid, they awkwardly move towards each other".
+- **Never slide a posed body.** That standoff held both in a wind-up pose while the film moved them half a metre. In `trailer_opening.gd` each fighter has a
+  speed that eases toward what the shot asks, its place is the sum of that speed, and the legs get the speed it really has. Start a shot mid-stride (`in_stride`).
+- **No held wind-up (`HOLDS`) in a quiet shot**: the model trembles in it (sin at 61 rad/s, 1-2 px in a wide): a warning in play, a stutter in a film.
+- **Find a stutter by tracking a patch of the picture**, not by counting repeated frames: a tremble has none. Good motion rises and falls once a step.
+- **Record at 240-480 and blend down** (`RATE`, `trailer_blur.sh`): real motion blur, and sampling noise goes. It suits every shot; mixing shows.
+- **One scene, told in shots**: wake, who has come, walk, run, meet on the drop, answer, comeback. Same two bodies, same screen side, one line of action.
+- **Land blows by their contact frame**: `_strike(beat, who, move, secs)` starts the move early enough. Show the weapon that is parried.
+- **Play shots: above the fight and close** (pitch 26-36, distance 5-8, fov 36-40), riding with a soft lag. Low and far showed a flat navy sky and a heap of foes.
+- **A runner's flame** stays on the blade only with `local_coords`.
+
 ## Step 589: what replaced the long takes (where this and step 275 below disagree, this wins)
 - **2-4 s a shot, one move each**, cut right after it lands. The step 275 fault was empty shots, not short ones; long autopilot takes were worse.
-- **The camera drifts and never follows** in a play shot: it looks at the spot the fight will be at, and the hero runs into it. Following jerks.
-- **Close and low**: distance 6-9, pitch 8-14, hero left, foes right, foes spread in depth so each reads. Slow them (`move_speed` × 0.35) to hold the picture.
+- **Hero left, foes right**, spread in depth so each reads.
 - **Change place, form and weapon every shot.** RARE gear: a legendary's own effects (and what enemies drop: `Pickup`) cloud the picture.
 - **Use the films.** Their cameras are directed and they are the game's own engine. Start a shot just after a film's own cut
   (`ffmpeg … select='gt(scene,0.12)',showinfo` lists them), or a stray frame flashes up at the join.

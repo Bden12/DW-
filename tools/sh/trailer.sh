@@ -24,7 +24,7 @@ fi
 record() {
   local name=${1%%:*} secs=${1##*:}
   timeout "${SHOT_TIMEOUT:-1200}" ${RUN[@]+"${RUN[@]}"} "$GODOT" --path . --rendering-driver vulkan ${DISP[@]+"${DISP[@]}"} \
-    --resolution "$SIZE" --write-movie "$DIR/$name.avi" --fixed-fps 60 \
+    --resolution "$SIZE" --write-movie "$DIR/$name.avi" --fixed-fps "${RATE:-60}" \
     --script res://tools/trailer.gd -- "$name" "$secs" > "$DIR/$name.log" 2>&1
   echo "shot $name ($secs s) done"
   grep -aE "SCRIPT ERROR|Parse Error" -A3 "$DIR/$name.log" | head -8
