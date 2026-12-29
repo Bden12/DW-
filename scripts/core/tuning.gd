@@ -1420,8 +1420,9 @@ const SKY_RESIST_CHEST_CHANCE := 0.35
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model), cut to ×0.63 after the weapon -15% pass, and raised 15%
-## to ×0.72 at the owner's call (step 239). Elites still hit twice as hard (VARIANT_MULTS).
-const REGULAR_DMG := 0.72
+## to ×0.72 at the owner's call (step 239), and to ×0.82 in step 570: since attacks are spaced (step 562) a crowd lands about half as
+## many blows, and one more enemy only won a tenth of that back (GDD 09 "One more enemy"). Elites still hit twice as hard (VARIANT_MULTS).
+const REGULAR_DMG := 0.82
 ## Step 360 (owner's playtest: regular enemies "barely tickle you"): a regular's damage climbs with its level, on every mode,
 ## because player DEF outgrows enemy STR (a Lv 66 build took about 1% of its HP a blow). [level, times REGULAR_DMG], straight
 ## lines between, the last one holds above it. Step 370: the climb began at 44, over region 3's floor (38), so the
@@ -2148,7 +2149,7 @@ const ORDEAL_LANTERN_REFILL := [7.0, 8.0]   # s a spent lantern stays dark
 const ORDEAL_HUSK_BLOW := [0.095, 0.1]
 const ORDEAL_HUSK_HEAL := 0.12              # share of max HP a fallen husk gives back
 # The Cold Core (step 572): s on the clock, a fence's touch in seconds and as a share of max HP, and what a breaker gives back.
-const ORDEAL_CORE_TIME := [59.0, 58.0]
+const ORDEAL_CORE_TIME := [59.0, 61.0]   # Hard's laps take 5 s longer, so its clock forgives one slip where Normal's forgives nearly two (step 570)
 const ORDEAL_FENCE_SECS := 5.0
 const ORDEAL_FENCE_HIT := [0.25, 0.28]
 const ORDEAL_BREAKER_HEAL := 0.06

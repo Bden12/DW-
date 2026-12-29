@@ -16,7 +16,7 @@ A whole Fault takes about 3 minutes; the sets take 10 to 20.
 import json, math, os, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
-CLOCK, GROWTH = 660.0, 1.18   # Tuning.FAULT_TIME, OVERLOAD_HP_BASE
+CLOCK, GROWTH = 720.0, 1.18   # Tuning.fault_time(), OVERLOAD_HP_BASE
 KITS = {"expected": 1, "strong": 2, "zeta": 5, "omega": 7, "ascended": 8, "perfect": 9, "aether": 10, "delta": 10, "plus5": 10}   # tier to play first
 SIDES = [("omega", 7, "pyrefang", "burn", 0.6), ("omega", 6, "pyrefang", "tank", 0.6),
          ("omega", 7, "magmaul", "crit", 0.6), ("omega", 10, "pyrefang", "crit", 1.0),

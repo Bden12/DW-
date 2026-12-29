@@ -3,6 +3,7 @@ extends SceneTree
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/ordeal_bot.gd -- region=gloamfen [style=play|mash|idle] [tries=20]
 ##       [mode=0] [level=0: the region's own] [weapon=Longblade] [form=] [seed=4] [react=0.45] [slip=0.12] [err=0.09] [miss=0.08]
 ## react: s the hand lags what it sees (someone who has just learned is slow); slip: how often it misjudges (a lantern, a circle, a jump);
+## limit: s on the clock, in place of the Ordeal's own.
 ## err, miss: how far off a parry's press is, and the share of blows it doesn't answer (as ordeal_play.gd).
 ## With out=<png> (tools/sh/render.sh ordeal_bot region=gloamfen out=x.png) it saves pictures at `shots` seconds into the first try and as it is
 ## won (x_win.png); `landmark=1` saves the landmark from the track and quits; `cheat=1` never lets the bot be hurt (to see the end).
@@ -80,6 +81,8 @@ func _physics_process(delta: float) -> bool:
 			print("no Ordeal here")
 			return true
 		o = arena.field.ordeal
+		if opt.has("limit"):   # another clock, to try one
+			o.limit = float(opt.limit)
 		o.rng.seed = int(opt.seed)
 		arena._place(pc, o.door_step() + Vector3(2.4 if opt.landmark == "1" else 0.0, 0, -2.6 if opt.landmark == "1" else 0.0))
 		return false
