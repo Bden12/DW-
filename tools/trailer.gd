@@ -82,6 +82,7 @@ const PLAY := {
 }
 const DUNGEON_SHOTS := ["matriarch", "climb", "zero", "sovereign"]
 
+var plays: Dictionary = PLAY   # tools/trailer_combat.gd brings its own
 var arena: Node
 var title: TitleScreen
 var shot := "vista"
@@ -141,7 +142,7 @@ func _initialize() -> void:
 
 ## The later region a shot is in, "" for region 1 and the camp.
 func _region_key() -> String:
-	var key: String = PLAY[shot].region if PLAY.has(shot) else REGION_SHOTS.get(shot, "")
+	var key: String = plays[shot].region if plays.has(shot) else REGION_SHOTS.get(shot, "")
 	return "" if key == "saltmere" else key
 
 
@@ -172,13 +173,14 @@ func _process(delta: float) -> bool:
 	if in_camp:
 		if arena.camp == null or not arena.camp.is_inside_tree():
 			return frames > 6000
-	elif arena.field == null or (arena.dungeon == null and not PLAY.has(shot)) or (shot in DUNGEON_SHOTS and arena.zone != "dungeon"):
+	elif arena.field == null or (arena.dungeon == null and not plays.has(shot)) or (shot in DUNGEON_SHOTS and arena.zone != "dungeon"):
 		return frames > 6000
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
 	arena.hud.visible = false   # menus and messages bring it back; the trailer carries the words itself
 	if setup_at < 0:
 		setup_at = frames
+		_unplug()
 		_setup(player)
 		if not shot in BOSS_SHOTS and shot != "siege":
 			rec_at = setup_at + LEAD
@@ -194,6 +196,13 @@ func _process(delta: float) -> bool:
 		print("SFX ", Sfx.played)   # what sounded, to tune SFX_TRIM
 		return true
 	return false
+
+
+## A gamepad left plugged in sends its stick's noise all the time, and each piece of it wipes what the autopilot presses on that
+## axis (step 594: the hero kept stopping dead). While filming, no real pad, key or mouse button does anything.
+func _unplug() -> void:
+	for a in InputMap.get_actions():
+		InputMap.action_erase_events(a)
 
 
 ## The boss shots start once the Leviathan has risen (the region bosses: once they are posed), the
@@ -296,7 +305,7 @@ func _setup(player: PlayerController) -> void:
 	if not _region_key() != "":   # seasoned: no level-up column in the middle of a fight
 		player.progress.level = 15
 		player.recompute_stats(true)
-	if PLAY.has(shot):
+	if plays.has(shot):
 		_setup_play(player)
 		return
 	var l: TileLayout = arena.field.layout
@@ -573,7 +582,7 @@ static func _cr(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 
 func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 	var rig: CameraRig = arena.rig
-	if PLAY.has(shot):
+	if plays.has(shot):
 		_act_play(player, tc, delta)
 		return
 	match shot:
@@ -1027,7 +1036,7 @@ var _ahead := Vector3.RIGHT
 
 
 func _setup_play(player: PlayerController) -> void:
-	var p: Dictionary = PLAY[shot]
+	var p: Dictionary = plays[shot]
 	var f = arena.field
 	var at: Vector3
 	if p.at is Array:
@@ -1054,7 +1063,7 @@ func _setup_play(player: PlayerController) -> void:
 var _play_focus := Vector3.INF
 
 func _act_play(player: PlayerController, tc: float, delta: float) -> void:
-	var p: Dictionary = PLAY[shot]
+	var p: Dictionary = plays[shot]
 	if rec_at > 0 and frames >= rec_at - 24 and _foes.is_empty():
 		for sp in p.foes:
 			var e: Enemy = arena.spawn_test_enemy(sp[0], Enums.Variant.NORMAL)

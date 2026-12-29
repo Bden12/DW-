@@ -88,6 +88,7 @@ turns, each ends in white, and the logo comes in again out of it. Everything is 
 - `TitleUI.wait()` counts and `TitleFilmPlayer` plays (an `EvolutionSequence`: same viewport, bars and volumes, GDD 21 V1). A film is a
   `TitleFilm`, which is an `EvolutionStage` with places of its own (`place`, `go_to`) and an `anchor` the camera follows, so a body
   can really run through a place. `TitleUI.films` is off in tests and tools (`TitleScreen` turns it on after loading).
+- **Nobody is slid** (step 593): a fighter's legs get the speed its place really moves at (`TitleDuel._pace`), and no held wind-up stands in a quiet shot (the game makes those tremble).
 - Look at one with `tools/sh/title_film.sh <duel|run|below> out.mp4 sheet.png`. After moving a beat, bake its sound again with
   `python3 tools/audio/title_score.py <film>`; a test checks that both have the same length.
 - To add one: a `TitleFilm` script, its name in `TitleFilmPlayer.FILMS` and `title_film()`, its music in `title_score.py`.
