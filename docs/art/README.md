@@ -133,13 +133,13 @@ Cindrel line, feature by form:
 |---|---|---|---|
 | Skull | round, short fox muzzle, ragged cheek fur | same skull, narrower, muzzle longer | same skull, widest, jaw heavy, brow ridge |
 | Head frill | big ears, black behind, ember inside | tall, swept back | small and thick |
-| Crest flame | a white hair tuft | a flame mane at the nape | short, between the ears |
+| Crest flame | a white hair tuft, a small flame mark on the forehead | a flame mane at the nape | short, between the ears |
 | Spine plates | black fur stripes on head and back | black fur blades | cracked lava boulders, on the shoulders too |
 | Chest | white ruff, black flame mark, ember core | same, core smaller | same, core bigger, glowing cracks |
 | Hands and feet | black fur gauntlets and boots with ragged cuffs | longer claws, forearm blade, same gauntlets and boots | big fists with rock knuckles, heavy clawed feet |
 | Tail | big and bushy, black end, flame tip | long, thinner, bigger flame | short and thick, flame tip |
 
-Cindrel is our own sculpted and painted fox (step 483, `tools/blender/cindrel_hero.py`, [cindrel.md](creatures/cindrel.md)); the whole line follows the fox.
+Cindrel is our own sculpted and painted fox (step 483, redrawn in step 581, `tools/blender/cindrel_hero.py`, [cindrel.md](creatures/cindrel.md)); the whole line follows the fox.
 Pyrefang and Magmaul were redrawn with the same kit in step 505: [pyrefang.md](creatures/pyrefang.md), [magmaul.md](creatures/magmaul.md). On every
 form: a white coat, the black mask with a scowl over amber eyes, black gauntlets and boots that end in ragged tufts, and a black chest flame round the ember core.
 Flarelock (step 503) is made with Cindrel's own kit, skinned and hand-painted: feature by feature in [flarelock.md](creatures/flarelock.md); so is Ashveil (step 521, [ashveil.md](creatures/ashveil.md)).

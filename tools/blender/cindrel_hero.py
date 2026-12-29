@@ -1,8 +1,9 @@
-"""Cindrel, the starter and mascot (step 483): the owner's pick, "Plucky with a bit of Cocky's eyes".
+"""Cindrel, the starter and mascot. Redesigned in step 581: the owner's pick, "Hero" with the "Fang" eye markings.
 
     blender --background --factory-startup --python tools/blender/cindrel_hero.py [-- <out.glb> [texture size]]
 
-Sculpted and painted from nothing by hero_kit.py; the shared pieces (head, arm, tail) are in cindrel_takes.py.
+Sculpted and painted from nothing by hero_kit.py; the shared pieces (head, arm, tail) are in cindrel_takes.py, every measure of
+the face is hero_face() in cindrel_looks.py.
 Writes art/creatures/cindrel.glb (one skeleton, a mesh per region, a blink shape on the lids) and its .blend.
 The joints are the ones ModelLibrary._r_cindrel makes: change both together. SkinRig moves the skeleton in game.
 """
@@ -14,22 +15,23 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from cindrel_takes import BLACK, CREAM, HOT, arm, beyond, coat, head, soot, stroke, tail, union  # noqa: E402,F401
+from cindrel_takes import arm, coat, soot, stroke, tail, union  # noqa: E402
+from cindrel_looks import HERO_SIZE, flames, hero_face, hero_paint, wear  # noqa: E402
 from hero_kit import Hero, Part, arm_weights, fore_joints, col, leg_joints, leg_weights, lock, mix, ramp, smooth, tube, unit  # noqa: E402
 from kit import Sculpt, Shape, ball, blob, limb, rbox  # noqa: E402
 
-HEAD_AT = (0.0, 1.185, -0.025)
-TAIL = [(0, 0.50, 0.09, 0.055), (0, 0.415, 0.27, 0.085), (0, 0.44, 0.48, 0.128), (0, 0.61, 0.64, 0.152), (0, 0.82, 0.67, 0.132), (0, 0.98, 0.63, 0.068)]
-LEG = ((0.088, 0.47, 0.0), (0.112, 0.29, -0.015), (0.122, 0.135, 0.015), (0.122, 0.0, 0.0))     # hip, knee, ankle, sole
-ARM = ((0.155, 0.815, 0.0), (0.270, 0.675, 0.03), (0.312, 0.525, -0.028))     # shoulder, elbow, wrist
+HEAD_AT = (0.0, 1.130, -0.03)
+TAIL = [(0, 0.475, 0.09, 0.060), (0, 0.400, 0.27, 0.095), (0, 0.435, 0.48, 0.142), (0, 0.615, 0.64, 0.168), (0, 0.835, 0.67, 0.145), (0, 1.005, 0.63, 0.075)]
+LEG = ((0.095, 0.455, 0.0), (0.125, 0.290, -0.015), (0.138, 0.135, 0.012), (0.138, 0.0, 0.0))     # hip, knee, ankle, sole
+ARM = ((0.165, 0.795, 0.0), (0.285, 0.675, 0.03), (0.328, 0.545, -0.028))     # shoulder, elbow, wrist
 JOINTS = [
-    ("Hips", "", (0, 0.52, 0)),
-    ("Head", "Hips", (0, 0.955, -0.02)),
-    ("Ear0", "Head", (0.165, 1.39, 0.0)), ("Ear1", "Head", (-0.165, 1.39, 0.0)),
-    ("Arm0", "Hips", (0.20, 0.79, 0.0)), ("Arm1", "Hips", (-0.20, 0.79, 0.0)),
-    ("Leg0", "", (0.10, 0.48, 0.0)), ("Leg1", "", (-0.10, 0.48, 0.0)), *leg_joints(LEG[1], LEG[2]), *fore_joints(ARM[1]),
-    ("Tail0", "Hips", (0, 0.50, 0.10)), ("Tail1", "Tail0", (0, 0.425, 0.40)),
-    ("Tail2", "Tail1", (0, 0.61, 0.64)), ("Tail3", "Tail2", (0, 0.90, 0.655)),
+    ("Hips", "", (0, 0.515, 0)),
+    ("Head", "Hips", (0, 0.895, -0.02)),
+    ("Ear0", "Head", (0.18, 1.340, 0.0)), ("Ear1", "Head", (-0.18, 1.340, 0.0)),
+    ("Arm0", "Hips", (0.21, 0.772, 0.0)), ("Arm1", "Hips", (-0.21, 0.772, 0.0)),
+    ("Leg0", "", (0.105, 0.465, 0.0)), ("Leg1", "", (-0.105, 0.465, 0.0)), *leg_joints(LEG[1], LEG[2]), *fore_joints(ARM[1]),
+    ("Tail0", "Hips", (0, 0.475, 0.10)), ("Tail1", "Tail0", (0, 0.410, 0.40)),
+    ("Tail2", "Tail1", (0, 0.615, 0.64)), ("Tail3", "Tail2", (0, 0.925, 0.655)),
 ]
 
 
@@ -70,44 +72,36 @@ def shape_of(sculpts):
 
 
 def body(h):
-    """Torso and legs in one skin, so the hips bend instead of sliding like a doll's."""
+    """Torso and legs in one skin, so the hips bend instead of sliding like a doll's. Short and sturdy: the chest is as wide as the hips."""
     sc = Sculpt()
-    for q, k in [(blob((0, 0.53, 0.01), (0.166, 0.16, 0.146)), 0.05), (blob((0, 0.715, 0.0), (0.14, 0.145, 0.122)), 0.08),
-                 (blob((0, 0.885, 0.0), (0.098, 0.12, 0.093)), 0.06), (blob((0.12, 0.78, 0.0), (0.068, 0.06, 0.064)), 0.05)]:
+    for q, k in [(blob((0, 0.475, 0.01), (0.182, 0.150, 0.155)), 0.05), (blob((0, 0.625, 0.0), (0.168, 0.150, 0.145)), 0.08),
+                 (blob((0, 0.775, 0.0), (0.128, 0.11, 0.108)), 0.06), (blob((0.125, 0.785, 0.0), (0.075, 0.066, 0.07)), 0.05)]:
         sc.add(q, k=k)
         if abs(q.lo[0] + q.hi[0]) > 1e-6:
             sc.add(q.mirror(), k=k)
-    L0, e0 = leg((0.088, 0.47, 0.0), (0.112, 0.29, -0.015), (0.122, 0.135, 0.015), (0.14, -1), (0.102, 0.078, 0.062), 1.12, 0.2)
-    L1, e1 = leg((-0.088, 0.47, 0.0), (-0.112, 0.29, -0.015), (-0.122, 0.135, 0.015), (-0.14, -1), (0.102, 0.078, 0.062), 1.12, 0.2)
-    sc.add(shape_of([L0, L1]), k=0.045)
-    for a, b, rr, bend in [((0.0, 0.905, -0.09), (0.0, 0.740, -0.19), 0.05, (0, 0, -0.022)), ((0.062, 0.905, -0.08), (0.09, 0.765, -0.175), 0.048, (0.01, 0, -0.02)),
-                           ((0.108, 0.905, -0.05), (0.178, 0.795, -0.10), 0.047, (0.015, 0, -0.01)), ((0.122, 0.905, 0.02), (0.21, 0.815, 0.03), 0.046, (0.012, 0.0, 0)),
-                           ((0.062, 0.915, 0.07), (0.115, 0.790, 0.15), 0.05, (0, 0, 0.015)), ((0.0, 0.915, 0.08), (0.0, 0.745, 0.17), 0.052, (0, 0, 0.018)),
-                           ((0.03, 0.955, -0.085), (0.045, 0.830, -0.185), 0.042, (0.005, 0, -0.015)), ((0.088, 0.955, -0.06), (0.14, 0.850, -0.135), 0.04, (0.01, 0, -0.01)),
-                           ((0.13, 0.52, 0.05), (0.19, 0.425, 0.095), 0.044, (0.01, 0, 0))]:
+    legs = [leg(*(tuple(np.array(q) * (s, 1, 1)) for q in LEG[:3]), (0.14 * s, -1), (0.108, 0.096, 0.080), 1.34, 0.21) for s in (1.0, -1.0)]
+    sc.add(shape_of([a for a, _ in legs]), k=0.045)
+    for a, b, rr, bend in [((0.0, 0.855, -0.09), (0.0, 0.710, -0.185), 0.052, (0, 0, -0.012)), ((0.065, 0.855, -0.08), (0.098, 0.730, -0.17), 0.052, (0.01, 0, -0.012)),
+                           ((0.112, 0.855, -0.045), (0.185, 0.755, -0.09), 0.052, (0.015, 0, -0.008)), ((0.125, 0.855, 0.025), (0.215, 0.770, 0.045), 0.052, (0.01, 0, 0.0)),
+                           ((0.065, 0.865, 0.07), (0.11, 0.750, 0.155), 0.052, (0, 0, 0.012)), ((0.0, 0.865, 0.08), (0.0, 0.720, 0.17), 0.052, (0, 0, 0.012))]:
         q = lock(a, b, rr, bend, n=9)
         sc.add(q, k=0.014)
         if abs(a[0]) + abs(b[0]) > 1e-6:
             sc.add(q.mirror(), k=0.014)
-    c, r = np.array((0, 0.655, -0.126)), 0.036
+    c, r = np.array((0, 0.590, -0.146)), 0.040
     sc.carve(blob(c, (r * 1.12, r * 1.25, r * 1.0)), k=0.012)
     f = Part("body", sc, 0.0055, 6450, coat, lambda p: np.array([0, -1.0, 0]) + unit(p * (1, 0, 1)) * 0.3)
-    z = -0.13     # the black flame of fur round the core
-    f.mark(union([blob((0, 0.640, z), (0.068, 0.07, 0.1)), blob((0.032, 0.717, z), (0.02, 0.062, 0.1), (0, 0, -14)), blob((-0.032, 0.717, z), (0.02, 0.062, 0.1), (0, 0, 14)),
-                  blob((0, 0.740, z), (0.02, 0.08, 0.1)), blob((0.062, 0.685, z), (0.016, 0.05, 0.1), (0, 0, -28)), blob((-0.062, 0.685, z), (0.016, 0.05, 0.1), (0, 0, 28)),
-                  blob((0, 0.560, z), (0.026, 0.065, 0.1))], 0.012), soot, tuft=0.008)
-    for a, e, ra, rb in [((0, 0.80, 0.13), (0, 0.57, 0.155), 0.03, 0.005), ((0.045, 0.76, 0.12), (0.135, 0.68, 0.09), 0.02, 0.003), ((0.04, 0.67, 0.12), (0.125, 0.585, 0.09), 0.018, 0.003)]:
-        q = stroke(sc, a, e, ra, rb)
-        f.mark(q, soot, tuft=0.016)
-        if e[0]:
-            f.mark(q.mirror(), soot, tuft=0.016)
-    f.mark(lambda p: p[:, 1] - 0.19, soot, tuft=0.03)
-    f.mark(lambda p: np.min([q(p) for q in e0 + e1], axis=0) - 0.0035, soot)
+    z = -0.146     # the black flame of fur round the core
+    f.mark(union([blob((0, 0.575, z), (0.072, 0.070, 0.1)), blob((0.034, 0.650, z), (0.021, 0.055, 0.1), (0, 0, -16)), blob((-0.034, 0.650, z), (0.021, 0.055, 0.1), (0, 0, 16)),
+                  blob((0, 0.670, z), (0.021, 0.07, 0.1))], 0.012), soot, tuft=0.008)
+    f.mark(stroke(sc, (0, 0.725, 0.13), (0, 0.505, 0.16), 0.032, 0.006), soot, tuft=0.016)
+    f.mark(lambda p: p[:, 1] - 0.200, soot, tuft=0.03)
+    f.mark(lambda p: np.min([q(p) for q in legs[0][1] + legs[1][1]], axis=0) - 0.0035, soot)
 
     def weights(p):
-        lg = smooth(0.53, 0.40, p[:, 1])
+        lg = smooth(0.520, 0.400, p[:, 1])
         right = smooth(-0.02, 0.02, p[:, 0])
-        hd = smooth(0.875, 0.995, p[:, 1]) * 0.75
+        hd = smooth(0.820, 0.940, p[:, 1]) * 0.75
         w = {"Leg0": lg * right, "Leg1": lg * (1 - right), "Head": hd * (1 - lg), "Hips": (1 - lg) * (1 - hd)}
         return leg_weights(w, p, *LEG, 0.05, 0.035)
     f.group, f.weights = "Hips__body", weights
@@ -160,7 +154,11 @@ def lids(h, f, P):
             fur = streaks(p, np.tile(e.y, (len(p), 1)), 0.0046, 0.050, 11)[:, None]
             dark = mix(np.tile(col("2b232d"), (len(p), 1)), col("4a3f4c"), fur[:, 0])
             pale = mix(np.tile(col("7d727c"), (len(p), 1)), col("a89da3"), fur[:, 0])
-            c = mix(pale, dark, smooth(-0.03, 0.03, up))
+            if "lidfur" in P:       # a pale lid: only its top is in the black over the eye
+                pale = mix(np.tile(P["lidfur"] * 0.86, (len(p), 1)), P["lidfur"], fur[:, 0])
+                c = mix(pale, dark, smooth(0.95, 1.10, up + 0.25 * fur[:, 0]))
+            else:
+                c = mix(pale, dark, smooth(-0.03, 0.03, up))
             return mix(c, col("0f0b10"), smooth(0.075, 0.045, np.abs(up)))
         b = Sculpt()
         b.add(e.ball())
@@ -173,36 +171,10 @@ def lids(h, f, P):
 
 def cindrel():
     h = Hero()
-    P = dict(
-        at=HEAD_AT, rot=(-2, 0, 0), tris=11600, eyetris=460, whitefluff=True, cell=0.0044, fine=16, lidthick=0.0105, nostrils=True,
-        skull=[(blob((0, 0.036, 0.005), (0.262, 0.226, 0.238)), 0.05), (blob((0.118, -0.062, -0.055), (0.112, 0.098, 0.13)), 0.07),
-               (limb((0, -0.040, -0.150), (0, -0.066, -0.336), 0.112, 0.047), 0.06),                  # muzzle
-               (blob((0.030, -0.092, -0.290), (0.040, 0.034, 0.052)), 0.022),                          # the lips' two pads
-               (limb((0, -0.128, -0.13), (0, -0.134, -0.272), 0.066, 0.032), 0.022)],                  # jaw and chin
-        form=[(limb((0.050, 0.080, -0.232), (0.172, 0.122, -0.158), 0.022, 0.014), 0.045),               # brow ridge
-              (limb((0.088, -0.100, -0.205), (0.185, -0.052, -0.135), 0.036, 0.028), 0.05)],              # cheekbone
-        texel=1.9, fluffs=((-0.46, 0.21, 0.026), (-0.18, 0.36, 0.034), (0.12, 0.31, 0.034), (0.42, 0.18, 0.026)), fluff=1.12, fluffk=0.013, fan=0.0, blushed=0.2, ivory=col("ece2d0"),
-        tufts=[((0.17, -0.045, -0.02), (0.405, -0.075, 0.055), 0.062, (0, -0.030, 0)), ((0.16, -0.09, -0.02), (0.355, -0.165, 0.035), 0.055, (0.012, -0.024, 0)),
-               ((0.13, -0.125, -0.03), (0.268, -0.250, 0.005), 0.050, (0.016, -0.014, 0)), ((0.19, 0.015, 0.03), (0.365, 0.030, 0.125), 0.052, (0, -0.018, 0)),
-               ((0.17, -0.055, -0.075), (0.318, -0.105, -0.035), 0.036, (0.004, -0.018, -0.006)), ((0.145, -0.105, -0.085), (0.252, -0.182, -0.055), 0.033, (0.008, -0.014, -0.006)),
-               ((0.085, -0.13, -0.06), (0.160, -0.262, -0.035), 0.042, (0.012, 0, 0))],
-        crown=[((0.0, 0.215, -0.02), (0.125, 0.41, -0.115), 0.05, (-0.035, 0.03, -0.01)), ((-0.03, 0.215, -0.03), (-0.005, 0.40, -0.16), 0.042, (-0.035, 0.02, 0)),
-               ((0.03, 0.215, 0.0), (0.118, 0.335, -0.06), 0.037, (-0.02, 0.03, 0))],
-        nape=[((0.0, 0.25, 0.06), (0.0, 0.03, 0.25), 0.045, 0.004), ((0.08, 0.22, 0.12), (0.08, 0.06, 0.23), 0.026, 0.003)],
-        ear=dict(base=(0.155, 0.185, 0.02), tip=(0.335, 0.555, 0.06), face=(0.25, 0.0, -1), w=0.120, cup=0.055, bend=-0.02),
-        eye=dict(pos=(0.112, 0.022, -0.190), r=(0.082, 0.094, 0.055), look=(0.36, 0.03, -1), iris=0.064, gaze=(0.0, -0.004), cross=-0.010, pupil=0.50, roll=-9, brushed=True),
-        lid=dict(top=0.62, tilt=0.13, curve=-0.50, low=-0.50, lowtilt=0.13, lowcurve=0.40),
-        lid2=dict(top=0.78, tilt=0.10, curve=-0.50, low=-0.54, lowtilt=0.13, lowcurve=0.40),
-        mask=dict(swept=True, margin=(0.012, 0.004, 0.010), tuft=0.015, under=0.010,
-                  wings=[((0.0, 0.004, -0.25), (0.070, 0.016, -0.235), 0.007, 0.032), ((0.135, 0.062, -0.20), (0.268, 0.178, 0.0), 0.052, 0.002),
-                         ((0.066, -0.004, -0.235), (0.050, -0.066, -0.300), 0.021, 0.002)]),
-        blush=((0.178, -0.075, -0.175), 0.035),
-        nose=((0, -0.034, -0.382), (0.034, 0.0245, 0.022)),
-        mouth=dict(n=46, width=0.0048, cleft=(-0.060, -0.098),
-                   line=[(-0.124, -0.056, -0.205), (-0.106, -0.082, -0.225), (-0.074, -0.104, -0.270), (-0.034, -0.114, -0.325), (0.0, -0.099, -0.350), (0.034, -0.115, -0.325), (0.076, -0.099, -0.270), (0.114, -0.066, -0.222), (0.136, -0.034, -0.195)],
-                   fang=[((0.047, -0.106, -0.305), (0.049, -0.128, -0.312), 0.0095)]))
-    head(h, P)
-    f = h.parts[0]
+    P = hero_face("fang", at=HEAD_AT, rot=(-2, 0, 0))
+    P["lidfur"] = np.array(col("c4b9ae"))     # the lids share the eyes' brighter material
+    f = wear(h, P, HERO_SIZE)
+    hero_paint(f)
 
     crown = [lock(*c) for c in P["crown"]]
 
@@ -226,7 +198,7 @@ def cindrel():
     body(h)
     for i, s in enumerate((1.0, -1.0)):
         n = len(h.parts)
-        arm(h, f"arm{i}", *(tuple(np.array(q) * (s, 1, 1)) for q in ARM), (0.02 * s, -1, -0.18), (-1.0 * s, 0.0, 0.0), size=1.22, cufflen=0.085, tris=1950)
+        arm(h, f"arm{i}", *(tuple(np.array(q) * (s, 1, 1)) for q in ARM), (0.02 * s, -1, -0.18), (-1.0 * s, 0.0, 0.0), r=(0.066, 0.060, 0.056), size=1.45, cuff=0.090, cufflen=0.085, tris=1950)
         a = h.parts[n]
         m, d = np.array((s, 1, 1)), unit(np.array((0.5 * s, -0.8, 0.0)))
 
@@ -236,10 +208,7 @@ def cindrel():
         print(f"  hand {i} grips at {np.round(a.grip, 3)}")
 
     n = len(h.parts)
-    tail(h, TAIL, [], [
-        [(0, 0.955, 0.635, 0.05), (0.01, 1.065, 0.61, 0.08), (-0.02, 1.19, 0.60, 0.056), (0.02, 1.32, 0.575, 0.02), (0.075, 1.385, 0.555, 0.002)],
-        [(0.035, 1.0, 0.63, 0.045), (0.098, 1.08, 0.61, 0.036), (0.115, 1.185, 0.59, 0.004)], [(-0.035, 1.0, 0.635, 0.045), (-0.085, 1.085, 0.63, 0.034), (-0.09, 1.175, 0.62, 0.004)],
-        [(0.0, 1.0, 0.675, 0.04), (0.0, 1.10, 0.71, 0.03), (0.01, 1.185, 0.705, 0.004)]], band=(0.80, 0.05), tris=4500, deep=0.3, flametris=1300, neat=True)
+    tail(h, TAIL, [], flames(0, 0.980, 0.635, 1.02), band=(0.79, 0.05), tris=4500, deep=0.3, flametris=1300, neat=True)
     t, fl = h.parts[n], h.parts[n + 1]
     ln = h.tail_along
     at = [0.03, 0.40, 0.63, 0.86]     # where along the tail each joint sits
@@ -256,7 +225,7 @@ def cindrel():
         return w
     t.group, t.weights = "Tail0__tail", tail_weights
     fl.group, fl.weights = "Tail3__flame", lambda p: {"Tail3": np.ones(len(p))}
-    fl.fire = lambda p: np.clip((p[:, 1] - 0.95) / 0.43, 0, 1)
+    fl.fire = lambda p: np.clip((p[:, 1] - 0.975) / 0.43, 0, 1)
     return h
 
 
