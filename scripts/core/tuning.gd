@@ -928,6 +928,24 @@ const REACTIONS := {
 	# Step 219 (plan row R3-04): Shock + Burn. Robots in the blast also lose a plate and short-circuit for twice as long.
 	&"overload": {"mult": 1.0, "splash": 0.7, "radius": 3.0, "plates": 1, "stun_mult": 2.0,
 		"leaves": Enums.Status.WEAKEN},
+	# Step 597: the other fifteen pairs. `payout`: the target also takes, at once, all the damage its two statuses still had
+	# to deal, each for its normal length at most (Reactions.owed_dot). `secs`: how long the Numb, Bind or Blind it leaves lasts (never on a boss).
+	&"cauterize": {"mult": 0.6, "payout": true, "leaves": Enums.Status.WEAKEN},
+	&"slag": {"mult": 1.0, "splash": 0.7, "radius": 3.0, "leaves": Enums.Status.EXPOSED},
+	&"immolate": {"mult": 2.2, "leaves": Enums.Status.WEAKEN},
+	&"black_ice": {"mult": 0.8, "jumps": 3, "radius": 5.0, "secs": 4.0, "leaves": Enums.Status.NUMB},
+	&"frostbite": {"mult": 0.8, "payout": true, "secs": 1.5, "leaves": Enums.Status.BIND},
+	&"deep_freeze": {"mult": 1.0, "radius": 3.0, "secs": 4.0, "leaves": Enums.Status.NUMB},
+	&"brittle": {"mult": 1.6, "staggered": 1.5, "leaves": Enums.Status.BLEED},   # staggered: x this on a reeling enemy
+	&"neurotoxin": {"mult": 0.9, "secs": 1.5, "leaves": Enums.Status.BLIND},
+	&"short_out": {"mult": 0.9, "stagger": 1.0, "leaves": Enums.Status.EXPOSED},
+	&"lightning_rod": {"mult": 1.4, "splash": 0.7, "jumps": 2, "radius": 6.0, "leaves": Enums.Status.WEAKEN},
+	&"septic": {"mult": 0.5, "payout": true, "jumps": 2, "radius": 5.0, "leaves": Enums.Status.WEAKEN},
+	&"wither": {"mult": 0.6},
+	&"blister": {"mult": 1.0, "splash": 0.7, "radius": 3.0, "plates": 1, "leaves": Enums.Status.WEAKEN},
+	# heal: this share of what it took from the target, at most heal_cap of your max HP.
+	&"exsanguinate": {"mult": 1.0, "heal": 0.2, "heal_cap": 0.05, "leaves": Enums.Status.EXPOSED},
+	&"rupture": {"mult": 1.6, "radius": 3.0},
 }
 
 ## Step 219 (plan row R3-04, docs/PLAN-region3.md "Danger and builds"): the robot and experiment family rules.

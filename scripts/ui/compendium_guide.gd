@@ -293,7 +293,7 @@ static func _bosses(c: Dictionary) -> Dictionary:
 		["The gold bar under its HP", "The break gauge, which most bosses have. Your damage fills it, most of all during an opening. Full, the boss is toppled for about %s: no attacks, more damage. Each topple after that needs %s as much." % [B.secs(SpireLeviathan.TOPPLE_TIME), B.mult(SpireLeviathan.BREAK_GROWTH)]],
 		["A part that breaks", "Most bosses carry one: a crown, a sac, a bell. Breaking it takes a move away or weakens one, and often pays a goal or an extra drop. Its page says how, once you have won."],
 		["Phases", "The fight changes as its HP falls, for the great ones at about 65% and 30%, and the room may change with it. Back off for a moment and read the new move first."],
-		["Stuns and slows", "Stagger and Numb don't work on bosses. Damage over time, Exposed and reactions do, and reactions fill the gauge."],
+		["Stuns and slows", "Stagger, Numb, Bind and Blind don't work on bosses. Damage over time, Exposed and reactions do, and reactions fill the gauge."],
 		["From Hard up", "It waits less between moves (%s of the time) and adds an attack of its own. The answer to that depends on its shape: %s." % [" / ".join(Tuning.BOSS_GAP.slice(1).map(func(v): return B.pct(v))),
 			"; ".join(HARD_ANSWER.keys().map(func(k): return "%s, %s" % [{HardStrike.Shape.RINGS: "rings", HardStrike.Shape.CHASE: "blasts under you", HardStrike.Shape.LANES: "lanes", HardStrike.Shape.WEDGE: "the whole floor"}[k], HARD_ANSWER[k]]))]]])
 	var hard := p.mode_unlocked(Enums.Mode.HARD)
@@ -453,7 +453,7 @@ const WORDS := [
 	["Parry", "A guard pressed just as the blow lands.", "damage", "Guard and parry"],
 	["Prime", "A rare weapon the Forge can raise level by level.", "gear", "Prime gear"],
 	["Rarity", "The colour and pips: how good a piece's rolls are.", "gear", "Item rarity and grades"],
-	["Reaction", "What two matching statuses do when they meet on an enemy.", "status", "Reactions"],
+	["Reaction", "What two different statuses do when they meet on an enemy.", "status", "Reactions"],
 	["Relic", "A worn item that changes what your attacks do.", "gear", "Relics for one weapon type"],
 	["RES", "Resistance to one element.", "stats", "RES: resistance"],
 	["Sapstone", "A stone made from siege sap, used at the Forge and the Blightwell.", "endgame", "What each material is for"],

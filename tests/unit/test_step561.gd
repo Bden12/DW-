@@ -35,7 +35,7 @@ func test_every_weapon_says_what_it_applies() -> void:
 		var lines := _applies(GearItem.of_weapon(w))
 		check(not lines.is_empty() and String(lines[0]).begins_with("Applies " + Enums.STATUS_NAMES[w.status]), "%s names its status: %s" % [f, lines])
 		check(lines.size() == 2 and String(lines[1]).begins_with("Reacts with "), "%s names a partner" % f)
-	eq(_applies(GearItem.of_weapon(SliceContent.weapon("Twinblades"))), ["Applies Poison, 6% per hit", "Reacts with Burn (Blight Flare)"])
+	eq(_applies(GearItem.of_weapon(SliceContent.weapon("Twinblades"))), ["Applies Poison, 6% per hit", "Reacts with Burn (Blight Flare), Chill (Black Ice), Shock (Neurotoxin), Bleed (Septic), Weaken (Wither), Exposed (Blister)"])
 	eq(_applies(GearItem.of_weapon(SliceContent.weapon("Rapier")))[0], "Applies Exposed, 35% per critical hit")
 	check(_applies(GearItem.of_armor(SliceContent.armor("Bark Plate"))).is_empty(), "armor applies nothing")
 

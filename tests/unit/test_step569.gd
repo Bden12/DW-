@@ -204,7 +204,7 @@ func test_primed_marks_at_most_three_and_only_what_you_can_set_off() -> void:
 		e.apply_status(Enums.Status.CHILL)
 		chilled.append(e)
 	var bleeding := _mk(r, "Gristlehop", Vector3(0.5, 0, 0))
-	bleeding.apply_status(Enums.Status.BLEED)   # Burn sets nothing off with Bleed
+	bleeding.apply_status(Enums.Status.BURN)   # Burn sets nothing off with itself (with Bleed it does since step 597)
 	Reactions.clock_override = 100.0
 	StatusFx.sync_primed(tree)
 	eq(_primed(r).size(), StatusFx.PRIMED_MAX, "three at once")

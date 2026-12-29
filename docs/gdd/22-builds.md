@@ -137,6 +137,31 @@ Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measure
   it is an ordinary aura, so Shatter then Weaken is a Sunder, and Overload then Exposed is one too. `Reactions.LEAVES` lists
   what each reaction leaves (the Compendium's "Leaves" row).
 - **Overload (step 219, R3-04):** a sixth reaction, Shock + Burn: a 3 m arc blast (`Tuning.REACTIONS`); robots in it lose a plate and short-circuit for twice as long. The robot/experiment family rules (plates, half Poison/Bleed, short-circuit at full Shock, wrecks that an Overseer reboots, Burn x1.5 on experiments) are `RobotRules` / `RobotWreck`, numbers in `Tuning.ROBOT`; see `docs/PLAN-region3.md`.
+- **Every pair reacts (step 597; the owner's table).** Seven statuses you put on enemies, 21 pairs; the fifteen that did nothing now react. The first six are unchanged and go first when an enemy holds several statuses (the order of `Reactions.PAIRS`).
+
+  | Reaction | Pair | Effect | Leaves |
+  |---|---|---|---|
+  | **Cauterize** | Burn + Bleed | ×0.6, and all the damage both still had to deal, at once | Weaken |
+  | **Slag** | Burn + Weaken | ×1.0, 70% of it to enemies within 3 m | Exposed |
+  | **Immolate** | Burn + Exposed | ×2.2 on the target | Weaken |
+  | **Black Ice** | Chill + Poison | ×0.8, Poison on the 3 nearest within 5 m | Numb |
+  | **Frostbite** | Chill + Bleed | ×0.8 and the Bleed still to come, at once | Bind (1.5 s) |
+  | **Deep Freeze** | Chill + Weaken | ×1.0, Numbs everything within 3 m | Numb |
+  | **Brittle** | Chill + Exposed | ×1.6, ×1.5 more on a reeling enemy | Bleed |
+  | **Neurotoxin** | Shock + Poison | ×0.9, no new attacks for 1.5 s | Blind |
+  | **Short Out** | Shock + Weaken | ×0.9, a 1 s stagger | Exposed |
+  | **Lightning Rod** | Shock + Exposed | ×1.4, 70% of it to the 2 nearest within 6 m | Weaken |
+  | **Septic** | Poison + Bleed | ×0.5 and all the damage both still had to deal; Poison on the 2 nearest within 5 m | Weaken |
+  | **Wither** | Poison + Weaken | ×0.6, Poison jumps to full stacks | Poison |
+  | **Blister** | Poison + Exposed | ×1.0, 70% of it within 3 m; robots lose a plate | Weaken |
+  | **Exsanguinate** | Bleed + Weaken | ×1.0, heals you for 20% of it (at most 5% of max HP) | Exposed |
+  | **Rupture** | Bleed + Exposed | ×1.6, Bleed on everything within 3 m | Bleed |
+
+  Bosses and mini-bosses never get the Numb, Bind, Blind or stagger. The payouts (`owed_dot`) are there so a reaction never costs a Bleed or Poison build the damage it had coming; they count the status landing now too.
+  A single weapon with an Element chip now nearly always reacts with itself; the 3 s pause per enemy is the limit. **Looks and sounds are borrowed** from the first six (`Reactions.LOOK`, `PITCH`, `FxKit.recolor`), in each reaction's own colour, until part 2 gives each its own.
+  **Measured** (`power_table.gd`, damage a second, before and after): crit builds -3 to +20% (the most at the very start), a burn Longblade +7 to +16%, Poison Twinblades nothing (they hold one status).
+  A payout counts each status for its normal length at most: with gear-stretched Burns, Cauterize alone had put a late burn build 31% up. A Pyrefang that lives on Burn and Bleed together (Talons with the executioner kit) loses 3 to 17%:
+  Cauterize uses both up every 3 s and its perks look for them. Left as it is; the levers are `cauterize.mult` and that kit.
 - **Region 3 loot and build pieces (step 223, R3-18):** two lab chips, *Grounding* (armor: Shock on you shorter, 35/50/65%) and *Plate Breaker* (weapon: +30/60/90% damage to robot plates), read by `Equipment.lab_chip`; they, Fire/Thunder resistance chips and Lab Scrap (`Tuning.LAB_SCRAP`, robot kills) drop only from the lab band (`LootFactory.make(..., lab)`: robots and experiments), and the Chip Shop stocks Thunder resist, Grounding and Plate Breaker once a robot or experiment has been met (`PlayerProgress.lab_open`). Armor perk *Insulated* (first laser hit every 8 s halved, `Tuning.PERK`) rolls on the three cores. Three slot-2 relics ride two new BuildEvents triggers (`status`, `reaction`): *Arc Coil*, *Meltdown Cell*, *Scrapper's Hook*; four boss uniques wait for their bosses (Specimen Zero x2, Patient Nine, Custodian). **Schematics** (`Schematics`, saved set `PlayerProgress.schematics`, Forge page): 8 fixed-perk armor pieces crafted for `Tuning.SCHEMATIC_COST` Lab Scrap and shards at `Tuning.SCHEMATIC_GRADE`; R3-09/13/14 place the pickups with `Schematics.unlock`.
 - **Reaction bursts (step 285, playtest 3 R1):** every reaction also bursts on the enemies within `Tuning.REACTION_BURST_RADIUS` (4 m) of its target for `REACTION_BURST_SHARE` (50%) of its damage, skipping enemies the reaction already hit (Shatter and Overload splash, Conduct's chilled links). Sunder staggers and Conduct Numbs the burst's victims; bosses and mini-bosses take the damage only. The burst is damage through `receive` and never applies a status, so it cannot chain. It fires the BuildEvents trigger `reaction_burst` (ctx: enemy, reaction, base, hit = enemies damaged) for tree nodes and chips. Each reaction has its own ground shape at the burst radius (`ReactionFx.burst`: ice spikes, four bolts, blobs, an X, three curved slashes, a double ring) and a heavier layered sound (`react_burst_<id>`, played with the reaction's own).
 - **How a player learns of them (step 561):** see GDD 21; the words come from `Reactions.PAIRS`, so a new pair shows up on every card by itself.
