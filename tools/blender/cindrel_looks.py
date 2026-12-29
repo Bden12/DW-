@@ -1,6 +1,6 @@
 """Three looks for Cindrel's redesign (step 581), for the owner to choose from. Posed statues: nothing in the game uses them.
 
-    blender --background --factory-startup --python tools/blender/cindrel_looks.py -- <out_dir> <hero|soft|rascal> [texture size]
+    blender --background --factory-startup --python tools/blender/cindrel_looks.py -- <out_dir> <hero|dagger|twin|flare|fang|soft|rascal> [texture size]
 
 The owner likes the theme and the colours but finds the face off-putting. What stays: white coat, black ears, gauntlets
 and boots, ember core, flame tail. What changes: open eyes without the black scowl, a short wide muzzle, a friendlier
@@ -90,7 +90,22 @@ def legs(h, boot=1.3, spread=0.0):
     T.leg(h, "leg1", (-0.095, 0.38, 0.0), (-0.130 - spread, 0.255, -0.01), (-0.140 - spread, 0.13, 0.03), (-0.30, -1), r=(0.102, 0.088, 0.075), boot=boot, cuff_y=0.205)
 
 
-def hero():
+# The black over Hero's eyes (the owner: "a bit spikier"): margins round the eye, and spikes (from, to, width, tip). They all sweep up
+# and out: a spike towards the nose brings the scowl back.
+EYES = {
+    "hero": dict(margin=(0.003, 0.006, 0.010), tuft=0.008, under=0.001, wings=[((0.160, 0.052, -0.19), (0.246, 0.098, -0.06), 0.036, 0.009)]),
+    "dagger": dict(margin=(0.003, 0.001, 0.008), tuft=0.004, under=0.001, wings=[((0.150, 0.066, -0.20), (0.285, 0.178, -0.02), 0.036, 0.001)]),
+    "twin": dict(margin=(0.003, 0.002, 0.009), tuft=0.004, under=0.001,
+                 wings=[((0.160, 0.044, -0.19), (0.290, 0.082, -0.02), 0.036, 0.001), ((0.135, 0.080, -0.20), (0.264, 0.186, -0.06), 0.038, 0.001)]),
+    "flare": dict(margin=(0.003, 0.002, 0.009), tuft=0.004, under=0.001,
+                  wings=[((0.165, 0.036, -0.19), (0.284, 0.052, -0.02), 0.028, 0.001), ((0.145, 0.072, -0.20), (0.286, 0.132, -0.03), 0.036, 0.001),
+                         ((0.105, 0.092, -0.21), (0.226, 0.190, -0.10), 0.034, 0.001)]),
+    "fang": dict(margin=(0.003, 0.002, 0.009), tuft=0.004, under=0.001,
+                 wings=[((0.156, 0.064, -0.19), (0.282, 0.150, -0.02), 0.035, 0.001), ((0.190, 0.010, -0.17), (0.232, -0.070, -0.11), 0.017, 0.001)]),
+}
+
+
+def hero(marks="hero"):
     """A - the recommended look: bright, ready, a friend who is good in a fight."""
     h = Hero()
     f = wear(h, dict(BASE,
@@ -104,7 +119,7 @@ def hero():
         ear=dict(base=(0.165, 0.190, 0.02), tip=(0.350, 0.545, 0.06), face=(0.25, 0.0, -1), w=0.128, cup=0.055, bend=-0.02),
         eye=dict(pos=(0.121, 0.022, -0.196), r=(0.082, 0.100, 0.054), look=(0.36, 0.03, -1), iris=0.074, gaze=(0.0, -0.004), cross=-0.016, pupil=0.63, roll=-7, brushed=True),
         lid=dict(top=0.70, tilt=0.0, curve=-0.36, low=-0.74, lowtilt=0.05, lowcurve=0.36),
-        mask=dict(swept=True, margin=(0.003, 0.006, 0.010), tuft=0.008, under=0.001, wings=[((0.160, 0.052, -0.19), (0.246, 0.098, -0.06), 0.036, 0.009)]),
+        mask=dict(swept=True, **EYES[marks]),
         blush=((0.188, -0.072, -0.180), 0.042), blushed=0.35,
         nose=((0, -0.038, -0.328), (0.038, 0.024, 0.021)),
         mouth=dict(n=46, width=0.0050, cleft=(-0.062, -0.090), line=[(-0.146, -0.066), (-0.112, -0.098), (-0.058, -0.112), (0.0, -0.094), (0.058, -0.112), (0.112, -0.098), (0.146, -0.066)],
@@ -192,4 +207,5 @@ def rascal():
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]
     os.makedirs(args[0], exist_ok=True)
-    globals()[args[1]]().build(os.path.join(args[0], args[1]), int(args[2]) if len(args) > 2 else 2048, ground=not os.environ.get("FACE"))
+    look = hero(args[1]) if args[1] in EYES else globals()[args[1]]()
+    look.build(os.path.join(args[0], args[1]), int(args[2]) if len(args) > 2 else 2048, ground=not os.environ.get("FACE"))
