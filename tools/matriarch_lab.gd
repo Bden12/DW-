@@ -142,6 +142,9 @@ func _note(ms: float) -> void:
 	cur.ms.append(ms)
 	cur.worst.append([ms, pipes - _pipes, nodes - _nodes, cur.ms.size(),
 		GloamMatriarch.Stage.keys()[gm.stage] if is_instance_valid(gm) else "-"])
+	if pipes - _pipes >= 10:   # something drawn with shaders nobody had made yet: say what it is made of
+		for n in arena.dungeon.get_children().slice(-3) + arena.player.get_children().slice(-3):
+			print("  NEW? ", n, " ", n.find_children("*", "", true, false).slice(0, 14).map(func(k): return "%s %s" % [k.name, k.get_class()]))
 	if ms > 28.0:   # what it was doing: the likeliest cause is the thing that just appeared
 		var kids: Array = arena.dungeon.get_children().slice(-6).map(func(n): return n.name if n.get_script() == null else n.get_script().get_global_name())
 		print("SPIKE %.0f ms in %s f%d: %s; frogs %d, player %s" % [ms, cur.name, cur.ms.size(), kids, gm.frogs_alive() if is_instance_valid(gm) else 0,

@@ -29,7 +29,7 @@ func _ready() -> void:
 		func(): WaterSplash.blob(self, global_position, global_position, 0.3, WaterSplash.VENOM, 1.0),
 		func(): WaveRing.pulse(self, global_position, 0.01, 0.02, 0.2, Color(0.5, 0.46, 0.26), 0.01),
 		func(): ImpactFx.burst(self, global_position, Vector3.UP, Color(0.55, 0.47, 0.34), 1),
-		_wake])
+		_wake, _parry_cue])
 
 
 func _process(_delta: float) -> void:
@@ -112,6 +112,16 @@ func _ember() -> void:
 	b.live = false
 	_show(b)
 	b._coal.visible = true
+
+
+## The "parry now" ring (step 563): any red circle may show it, and hers show it first.
+func _parry_cue() -> void:
+	var t := AttackTelegraph.new()
+	var cue := t._make_cue()
+	t.remove_child(cue)
+	cue.top_level = false
+	t.free()
+	_show(cue)
 
 
 func _wake() -> void:

@@ -3920,8 +3920,7 @@ func _hollow_checks() -> Dictionary:
 			hollow_matriarch.floods, hollow_matriarch.flood_pad_s]: hollow_matriarch.floods >= 1
 			and hollow_matriarch.flood_pad_s >= 1.0,
 		"gloamfen dungeon: the gloom: pools joined up (%d), the bot knocked embers into them (%d) and webs burned (%d; she stood in %d of them)" % [
-			hollow_matriarch.joined, hollow_matriarch.embers, hollow_matriarch.blazes, hollow_matriarch.gloom_burns]: hollow_matriarch.embers >= 1
-			and hollow_matriarch.blazes >= 1,   # joining is up to where she lands: unit-tested
+			hollow_matriarch.joined, hollow_matriarch.embers, hollow_matriarch.blazes, hollow_matriarch.gloom_burns]: hollow_matriarch.blazes >= 1,   # by ember or by spell; both ways, and joining, are unit-tested
 		"gloamfen dungeon: the Hollowstump among the urns woke (%d)" % tidepots_out: tidepots_out >= 1,
 		"gloamfen dungeon: spore traps sprang under the bot (%s; %d hits); pools and roots stand live in the scene" % [hollow_hazards_live.keys(), dungeon_hazard_hits]:
 			hollow_hazards_live.has("POISON") and live_kinds.has(FloorHazard.Kind.ROOTS) and live_kinds.has(FloorHazard.Kind.TOXIC),

@@ -428,9 +428,21 @@ few ms either way is noise. The goal is nothing over 33 ms.
 
 | Worst frame | Before, first / second time | After, first / second time |
 |---|---|---|
-FRAMES
+| Her entrance | 138 / - | under 28 / - |
+| Tongue lash | 110 / 19 | 20 / 20 |
+| Glob | 52 / 17 | 20 / 18 |
+| Brood call | 50 / 25 | 23-36 / 24 |
+| Pillar pulled down | 50 / 40 | 24 / 25 |
+| Feast | 31 / 25 | 31 / 26 |
+| The tide rises | 25 / 27 | 19 / 20 |
+| A web of six burns | - / - | under 28 (its first frame is the lab laying the pools) |
+| Her death | 25 / - | 28 / - |
+| Everything else | 30 or less | 29 or less |
 - **Cause: first use.** A material whose shader has never been drawn costs its pipeline in that frame. `GloamWarmup` draws each of her
   effects once, tiny, at the player's feet, one a frame while the Hollow is new, and **keeps the materials**: Godot frees a
   `StandardMaterial3D`'s shader with its last user, so a warm-up that frees its props warms nothing.
 - **Cause: many nodes in one frame.** A phase's pools, valves and tide, and the big bursts, now come one every 0.05 s or so (`_add_piece`, `_chips`).
 - **Cause: a node per pool.** All the gloom is one node with one sheet, so a new pool builds nothing.
+- **Not hers, found on the way:** the "parry now" ring (step 563) made its paint anew each time and froze the frame you parry on for 62 ms with an
+  empty cache, in every fight. `AttackTelegraph` keeps the paint now.
+- **Left:** three Brood Frogs climbing out at once can still take 36 ms in one run of four.

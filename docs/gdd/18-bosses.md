@@ -299,6 +299,9 @@ toxic pool as before (half speed, a 0.5 s warning, poison).
 - **Less waiting.** The gaps are a third shorter, she gets up in 0.65 s (was 0.8), and as she gets up she throws something small: the venom glob, then a low wave (to 8 m), by turns.
   **The glob is no longer a move of its own** (it had its own wind-up and wait). Every warning is as long as it was. Measured with
   `tools/matriarch_lab.gd pace` (dead air: no threat and no opening): Normal 53 / 35 / 28% → 29 / 19 / 21% by phase, Hard 49 / 34 / 27% → 32 / 23 / 19%; the longest quiet 9.4 → 5.7 s.
+- **She is a harder fight than before, and that is accepted** (owner, 28 Dec 2026). Fight length is unchanged (`royal_run.gd`, Normal at 100 / 200 / 400 dps:
+  169 / 94 / 80 → 170 / 87 / 70 s). `matriarch_lab.gd hurt` plays a careful player: one who stands on the lip of the creeping gloom takes about twice as much
+  in the Bloom and the Rot Tide, most of it poison.
 - **No freezes:** `GloamWarmup` draws each of her effects once when the dungeon is new, and a big blow's pieces and bursts come over several frames (`docs/perf/README.md`).
 
 ### Break gauge and venom sac
