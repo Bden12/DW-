@@ -2,15 +2,34 @@
 	"ascendancy": {
 
 	},
-	"ascendancy_earned": 1,
+	"ascendancy_earned": 2,
 	"chip_defs": {
 
 	},
 	"chips": {
 
 	},
+	"coat": "snow",
 	"curio_sold": [],
 	"curio_visit": 0,
+	"deep": {
+		"best": 0,
+		"glass": 0,
+		"held": [],
+		"met": false,
+		"moss": 0,
+		"open": false,
+		"ranks": {
+
+		},
+		"record": {
+
+		},
+		"seed": 0,
+		"slots": {
+
+		}
+	},
 	"disks": {
 		"cure_disk": 3,
 		"gate_disk": 1,
@@ -34,6 +53,21 @@
 		"relic2": "parry_ember",
 		"weapon": 0
 	},
+	"fault": {
+		"best": 0,
+		"key": 0,
+		"picks": 0,
+		"pure": false,
+		"time": 0.0,
+		"timed": 0,
+		"tries": {
+
+		},
+		"warden": "",
+		"weeks": {
+
+		}
+	},
 	"fav_weapons": [
 		-1,
 		-1,
@@ -46,6 +80,7 @@
 	},
 	"gear": [
 		{
+			"aetherforged": false,
 			"affixes": [
 				{
 					"key": 2,
@@ -70,12 +105,14 @@
 			],
 			"family": "Longblade",
 			"grade": 2,
+			"implicit": "",
 			"kind": "weapon",
 			"locked": false,
 			"masterwork": 2,
 			"mastery": [
 				""
 			],
+			"new": false,
 			"perk": "longblade_keen_edge",
 			"prime": false,
 			"prime_choice": [
@@ -85,15 +122,22 @@
 			],
 			"prime_level": 0,
 			"prime_points": 0.0,
+			"pure": false,
 			"rarity": 1,
 			"relic": "echo_edge",
 			"rerolls": 0,
+			"socket_mods": [
+				"",
+				""
+			],
 			"spell": "",
 			"stat_roll": 1.0,
+			"unique": "",
 			"warped": false,
 			"wperk": "longblade_keen_edge"
 		},
 		{
+			"aetherforged": false,
 			"affixes": [
 				{
 					"key": 3,
@@ -118,12 +162,14 @@
 			],
 			"family": "Bark Plate",
 			"grade": 2,
+			"implicit": "",
 			"kind": "armor",
 			"locked": false,
 			"masterwork": 2,
 			"mastery": [
 				""
 			],
+			"new": false,
 			"perk": "",
 			"prime": false,
 			"prime_choice": [
@@ -133,15 +179,22 @@
 			],
 			"prime_level": 0,
 			"prime_points": 0.0,
+			"pure": false,
 			"rarity": 1,
 			"relic": "",
 			"rerolls": 0,
+			"socket_mods": [
+				"",
+				""
+			],
 			"spell": "",
 			"stat_roll": 1.0,
+			"unique": "",
 			"warped": false,
 			"wperk": ""
 		},
 		{
+			"aetherforged": false,
 			"affixes": [
 				{
 					"key": 0,
@@ -165,12 +218,14 @@
 			],
 			"family": "Bulwark Board",
 			"grade": 2,
+			"implicit": "",
 			"kind": "armor",
 			"locked": false,
 			"masterwork": 2,
 			"mastery": [
 				""
 			],
+			"new": false,
 			"perk": "",
 			"prime": false,
 			"prime_choice": [
@@ -180,20 +235,34 @@
 			],
 			"prime_level": 0,
 			"prime_points": 0.0,
+			"pure": false,
 			"rarity": 1,
 			"relic": "",
 			"rerolls": 0,
+			"socket_mods": [
+				"",
+				""
+			],
 			"spell": "",
 			"stat_roll": 1.0,
+			"unique": "",
 			"warped": false,
 			"wperk": ""
 		}
 	],
-	"goals_claimed": [],
+	"goal_pinned": "",
+	"goals_claimed": [
+		"first_camp",
+		"first_portal",
+		"first_pack"
+	],
 	"gold": 1500,
 	"items_held": {
 
 	},
+	"job_swaps": 1,
+	"jobs": [],
+	"keystones_kept": true,
 	"kills": {
 		"chest": 4,
 		"elite": 2,
@@ -215,6 +284,11 @@
 	},
 	"laser_run_gold": [],
 	"level": 41,
+	"loadouts": [
+		null,
+		null,
+		null
+	],
 	"locked_forms": [],
 	"materials": {
 		"spire_core": 1
@@ -226,34 +300,48 @@
 	},
 	"mode": 0,
 	"modes_unlocked": [],
+	"old_feat_points": 1,
+	"ordeals": {
+		"saltmere": 1
+	},
+	"overload_open": false,
 	"passive_trees": {
 		"cindrel": {
-			"claw_a": 600,
-			"claw_ember_0": 310,
-			"claw_ember_1": 385,
-			"claw_ember_2": 455,
-			"claw_ember_3": 1320,
-			"claw_spark_0": 600
+			"claw_a": 1500,
+			"claw_ember_0": 930,
+			"claw_ember_1": 1260,
+			"claw_ember_2": 1590,
+			"claw_ember_3": 4800
 		},
 		"pyrefang": {
-			"fang_a": 600,
-			"fang_flame_0": 310,
-			"fang_flame_1": 385,
-			"fang_flame_2": 455,
-			"fang_flame_3": 1320,
-			"fang_haste_0": 670,
-			"fang_haste_1": 745,
-			"fang_haste_2": 815,
-			"key_2": 3000
+			"fang_a": 1500,
+			"fang_flame_0": 930,
+			"fang_flame_1": 1260,
+			"fang_flame_2": 1590,
+			"fang_flame_3": 4800,
+			"fang_haste_0": 2580,
+			"key_2": 11250
 		}
 	},
 	"proving_best": 0.0,
 	"puzzles_solved": [],
+	"quests_aware": 4,
 	"quests_done": [
 		"siege_gloamfen",
 		"siege_saltmere",
 		"waystone_hollow_gate",
-		"waystone_spire_gate"
+		"waystone_spire_gate",
+		"first_camp",
+		"first_portal",
+		"first_pack",
+		"q1_keeper",
+		"q1_tamsin",
+		"q1_gate",
+		"q1_told",
+		"q2_wren",
+		"q2_idols",
+		"q2_gate",
+		"q2_told"
 	],
 	"quick_slots": [
 		"hp_disk_a",
@@ -270,6 +358,7 @@
 		"",
 		""
 	],
+	"steps_aware": 1,
 	"studied": {
 
 	},
@@ -287,9 +376,20 @@
 	"tools_owned": [],
 	"tree_aware": 1,
 	"tree_version": 2,
+	"trophy": "spire_leviathan",
 	"unique_pity": {
 
 	},
 	"version": 1,
+	"wager_best": [
+		0,
+		0,
+		0,
+		0
+	],
+	"wager_pending": {
+
+	},
+	"wagermarks": 0,
 	"xp": 0
 }
