@@ -30,10 +30,21 @@ const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by r
 const WEAPON_DRAW_TIME := 0.3         # drawing a favourite weapon (C2): no swing for this long
 const DODGE_CAP := 0.5             # step 241: passive dodge never passes this, whatever stacks (weapon + tree)
 const PARRY_WINDOW := 0.28         # seconds after the press in which a hit is parried
-const PARRY_COOLDOWN := 0.6        # between parry windows, so mashing block doesn't parry
+const PARRY_COOLDOWN := 0.6        # after a window that caught nothing (mashing doesn't parry); a parry readies the next at once
 const PARRY_STUN := 1.6
 const PARRY_STUN_RANGE := 4.0
 const PARRY_COUNTER := 0.6
+## The parry chain (step 563): parries PARRY_CHAIN_SECS or less apart count up, a hit that gets through ends it, and the
+## PARRY_CHAIN_BURST-th is a counterburst: regular enemies within PARRY_BURST_RADIUS stagger and are left Exposed (bosses and
+## mini-bosses take the small counter and a shake of their break gauge), then the chain starts again. No burst damage to regulars.
+const PARRY_CHAIN_SECS := 3.0
+const PARRY_CHAIN_BURST := 3
+const PARRY_BURST_RADIUS := 5.0
+const PARRY_BURST_STAGGER := 1.0
+const PARRY_CHAIN_PITCH := [1.0, 1.18, 1.4]   # the parry's clang, by its place in the chain
+## The "parry now" cue (step 563): a red circle on a player closes a ring on their feet for AttackTelegraph.FLASH_TIME.
+const PARRY_CUE_PITCH := 1.8       # its tick ("guard_up", as the Sluiceguard's cue)
+const PARRY_CUE_GAP := 0.15        # circles landing together tick once
 ## The Sluiceguard's armour: it takes this share of damage unless you parried it in the last
 ## SLUICEGUARD_OPEN seconds (GDD 08).
 const SLUICEGUARD_GUARD_MULT := 0.5
@@ -2085,3 +2096,64 @@ const CONTACT_SLACK := 0.08           # booked this much wider: contacts fall on
 const CIRCLE_APART := 3.0             # m between the centres of two enemies' live circles on one player
 const ATTACK_RETRY := [0.2, 0.35]     # s before an attack that didn't fit is tried again (its token given back)
 const TOKEN_STARVE := 3.0             # s an enemy has wanted a slot after which it goes before everyone
+
+
+# --- Waysides (step 564, revision 1 F1; GDD 09 "Waysides") ---------------------------------------
+const WAYSIDE_STEP := 1.0              # m between the route's samples (the quiet audit and placement)
+## Something within WAYSIDE_SEEN m of the main route counts as something to do there; a run of route with
+## nothing is "quiet". The goal is none over WAYSIDE_QUIET_MAX m, siege ground (within WAYSIDE_SIEGE_GROUND m
+## of a lane, ward or the Wardheart) aside.
+const WAYSIDE_SEEN := 14.0
+const WAYSIDE_SIEGE_GROUND := 10.0
+const WAYSIDE_QUIET_MAX := 40.0
+## How many a trip has, and how far apart they stand.
+const WAYSIDE_MIN := 3
+const WAYSIDE_MAX := 5
+const WAYSIDE_APART := 24.0
+const WAYSIDE_APART_TIGHT := 14.0         # ..when only that fills what one left of a long quiet run
+const WAYSIDE_TRY_EVERY := 9.0           # m of route between the places placement tries
+const WAYSIDE_ENOUGH := 250              # fewer places than this and placement looks a second, finer time
+const WAYSIDE_LOOKS := 3                 # sets of places looked at, at most, before a trip goes with fewer than WAYSIDE_MIN
+const WAYSIDE_TRIES := 8                 # choices made from those places; the one leaving least quiet is kept
+## Room they keep: from packs, events, ambushes and trip zones, from other markers and props, from siege
+## ground, from the portal home, and from the main route (so the walk past never springs one).
+const WAYSIDE_CLEAR_PACK := 12.0
+const WAYSIDE_CLEAR_MARK := 7.0
+const WAYSIDE_CLEAR_SIEGE := 10.0
+const WAYSIDE_CLEAR_HOME := 12.0
+const WAYSIDE_OFF_ROUTE := 3.8
+## Pay is small on purpose: a whole wayside is about a third of a field event's shards, with no chest.
+## Launch line: 2 to 4 pads, this far apart (centres), three shards in the air over each throw.
+const WAYSIDE_LAUNCH_STEP := Vector2(8.0, 9.4)
+const WAYSIDE_SHARD_PAY := 3
+const WAYSIDE_SHARD_CATCH := 1.8
+## Gust lane: how much faster the wind carries you, its half width, its lights and what each pays.
+const WAYSIDE_GUST_MULT := 1.6
+const WAYSIDE_GUST_HALF := 2.0
+const WAYSIDE_LIGHT_EVERY := 5.5
+const WAYSIDE_LIGHT_PAY := 4
+## Every shard or every light of one: this many more, once.
+const WAYSIDE_ALL_BONUS := 8
+
+
+# --- Jobs for waiting enemies (step 566, revision 1 C3; GDD 17 H "Jobs") --------------------------
+const JOB_EVERY := 0.4                # s between looks at who waits and what they do about it
+const WAY_EVERY := 0.1                # s between checks that the jobs still leave a way out
+const JOB_CROWD := 3                  # fewer awake enemies than this on a player: nobody takes a job
+const JOB_KEEP := 3.0                 # s a blocker keeps its side before it looks again
+const JOB_BLOCKERS := 3
+const WAY_OUT := 90.0                 # degrees round the player the jobs always leave free, in one piece
+const HERD_CD := [6.0, 9.0]           # s between two herding shots at one player
+const HERD_WARN := 1.0
+const HERD_RADIUS := 1.2
+const HERD_CLEAR := 3.0               # m from the player and from any live circle to the edge of a herding shot's circle
+const FENCE_MAX := [1, 1, 2, 2]       # fences up on one player at once, by mode (the owner's)
+const FENCE_CD := [9.0, 13.0]         # s from one fence to the next
+const FENCE_WARN := 1.0
+const FENCE_TIME := 4.0
+const FENCE_LENGTH := 5.0
+const FENCE_DIST := 3.5               # m from the player when it is raised (3 to 4)
+const FENCE_BLOWS := 3
+const FENCE_SHARE := 0.03             # of max HP for crossing it (Hard and up: FloorHazard.share_mult)
+const FENCE_SLOW := 0.65              # pace, for FENCE_SLOW_TIME s after crossing
+const FENCE_SLOW_TIME := 1.0

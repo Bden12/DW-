@@ -30,6 +30,8 @@ extends RefCounted
 ##   leech     a swarm biter (Leechling): darts about you, hops to latch on and drains until shaken off
 ##   command   a commander (GDD 17 C): keeps behind its squad's middle, gives orders (Squad),
 ##             plants banners and throws sigils; steps in to fight when you reach it
+## Jobs while it waits (step 566, `pack_roles`; GroupTactics "Jobs"): flanker, brute and striker kinds that
+## skirmish, plod or guard can block your way out; `herder` lands shots beside you; `zoner` raises a fence.
 ## Attacks: the basic attack and the special, each with its wind-up (the readable tell), its
 ## recovery (the punish window) and cooldowns, in seconds.
 ## On death (optional, `death`; DeathEffects): the corpse falls (settle s), holds its `fuse` pose
@@ -78,7 +80,7 @@ const DATA := {
 		# filling (tell s after settle s), then bursts: share of max HP, cut by Ground resistance.
 		"death": {"effect": "burst", "settle": 0.65, "tell": 1.3, "radius": 3.0, "share": 0.16,
 			"element": Enums.Element.GROUND, "fuse": "rc_fuse", "pop": "rc_burst", "sound": "rust_burst"}},
-	"Mirebulb": {"pack_roles": ["pinner", "shooter"], "pattern": "caster", "sight": 10.0, "cone": 160.0, "hearing": 4.0, "notice": 0.5,
+	"Mirebulb": {"pack_roles": ["pinner", "shooter", "herder", "zoner"], "pattern": "caster", "sight": 10.0, "cone": 160.0, "hearing": 4.0, "notice": 0.5,
 		"leash": 12.0, "turn": 6.0, "band": [5.5, 9.0],
 		"bolt_cd": 2.4, "puff_range": 2.8, "puff_cd": 4.0, "puff_tell": 0.6, "puff_radius": 2.6,
 		"special": "bulbs", "special_range": [0.0, 11.0], "special_cd": [7.0, 9.0], "tell": 1.4,
@@ -90,7 +92,7 @@ const DATA := {
 		# trap's poison cloud (FloorHazard.spore_cloud) for the cloud's time.
 		"death": {"effect": "spores", "settle": 0.45, "tell": 0.8, "radius": 2.5,
 			"fuse": "mb_wilt", "pop": "mb_pop", "sound": "spore_pop"}},
-	"Stormwing": {"pack_roles": ["striker"], "pattern": "orbit", "sight": 14.0, "cone": 220.0, "hearing": 6.0, "notice": 0.25,
+	"Stormwing": {"pack_roles": ["striker", "herder"], "pattern": "orbit", "sight": 14.0, "cone": 220.0, "hearing": 6.0, "notice": 0.25,
 		"leash": 24.0, "turn": 10.0, "orbit": 8.0,
 		"bolt_cd": 1.6,
 		"special": "dive", "special_range": [4.0, 12.0], "special_cd": [6.0, 8.0], "tell": 1.0,
@@ -98,7 +100,7 @@ const DATA := {
 		# Step 37: a second Stormwing within cross_range dives with it, from its own side, so the
 		# lines cross at you (an X); on Hard a lone one feints its first rear-up (feint s longer).
 		"cross_range": 14.0, "feint": 0.6},
-	"Hexlantern": {"pack_roles": ["shooter"], "pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.6,
+	"Hexlantern": {"pack_roles": ["shooter", "herder", "zoner"], "pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.6,
 		"leash": 16.0, "turn": 6.0, "band": [8.0, 11.5], "call": 14.0,
 		"bolt_cd": 3.0, "blink_range": 3.5, "blink_cd": 6.0,
 		"special": "ward", "special_range": [0.0, 20.0], "special_cd": [7.0, 9.0], "tell": 0.8,
@@ -230,7 +232,7 @@ const DATA := {
 		"pounce_range": 8.0, "pounce_flight": 0.35, "pounce_radius": 2.2, "pounce_mult": 1.6, "pounce_recover": 1.3},
 	# Tidemoth: drifts at range and pulses a gravity ring under itself: the red ring (tell) fills, you
 	# are pulled toward its centre for pull_time s, then pushed out for push_time s, and the centre hurts.
-	"Tidemoth": {"pack_roles": ["shooter"], "pattern": "orbit", "hover": true, "sight": 13.0, "cone": 360.0, "hearing": 6.0, "notice": 0.4,
+	"Tidemoth": {"pack_roles": ["shooter", "herder"], "pattern": "orbit", "hover": true, "sight": 13.0, "cone": 360.0, "hearing": 6.0, "notice": 0.4,
 		"leash": 20.0, "turn": 6.0, "orbit": 9.0, "bolt_cd": 3.2,
 		"special": "gravity_ring", "special_range": [4.0, 13.0], "special_cd": [5.0, 7.0], "tell": 1.1,
 		"ring_radius": 5.0, "pull_time": 1.4, "pull_speed": 6.0, "pull_stop": 1.4, "push_time": 0.5, "push_speed": 9.0,
@@ -238,7 +240,7 @@ const DATA := {
 	# Starstag: roots at mid range, plants node_count star nodes round you (node_radius m) and links them
 	# with constellation lines that go live one after another (line_tell s warning each, line_live s live).
 	# Break a node (a blow, a shot, the hook) and its lines go dark.
-	"Starstag": {"pack_roles": ["pinner", "shooter"], "pattern": "caster", "sight": 12.0, "cone": 160.0, "hearing": 6.0, "notice": 0.6,
+	"Starstag": {"pack_roles": ["pinner", "shooter", "herder", "zoner"], "pattern": "caster", "sight": 12.0, "cone": 160.0, "hearing": 6.0, "notice": 0.6,
 		"leash": 18.0, "turn": 3.5, "band": [5.5, 9.0], "bolt_cd": 2.6, "puff_range": 2.6, "puff_cd": 4.0, "puff_tell": 0.6, "puff_radius": 2.4,
 		"ring": 4.0, "reach": 2.4, "windup": 0.7, "recover": 1.0,
 		"special": "constellation", "special_range": [4.0, 11.0], "special_cd": [6.0, 8.0], "tell": 1.2,
@@ -250,7 +252,7 @@ const DATA := {
 	# `tell` (track_turn deg/s, so you can break it by moving round), then locks (lock_time s: the line freezes
 	# and a red lane fills, a rising tone) and fires a heavy shot along it (lock_mult, blockable; walls stop the
 	# line). Plates only work from its front plate_arc; its back is soft. A parry or stun cuts it short.
-	"Sentry": {"family": "robot", "plates": 3, "plate_arc": 150.0, "pattern": "post",
+	"Sentry": {"pack_roles": ["zoner"], "family": "robot", "plates": 3, "plate_arc": 150.0, "pattern": "post",
 		"sight": 15.0, "cone": 80.0, "hearing": 3.0, "notice": 0.5, "leash": 0.0, "turn": 1.6, "rooted": true,
 		"no_squad": true, "alarm": true, "sweep": 55.0, "sweep_speed": 0.45,
 		"special": "lock", "special_range": [3.0, 15.0], "special_cd": [3.4, 4.6], "tell": 0.9,
@@ -418,7 +420,7 @@ const DATA := {
 	# aurora curtains instead: curtain_count red lines (one more on Hard+) fill over curtain_tell s round your
 	# lane (curtain_lane m either side), then each stands as a wall of light for curtain_time s; touching it
 	# Chills you (chill_time) and costs curtain_share of max HP (at most every curtain_gap s).
-	"Aurorawing": {"base": "Sporewing", "family": "", "sight": 15.0, "orbit": 8.5, "bolt_cd": 1.7,
+	"Aurorawing": {"base": "Sporewing", "pack_roles": ["striker", "herder", "zoner"], "family": "", "sight": 15.0, "orbit": 8.5, "bolt_cd": 1.7,
 		"special_cd": [6.0, 8.0], "tell": 1.05, "dive_speed": 17.5,
 		"dive_spores": false, "rain_every": 0,
 		"curtain_every": 2, "curtain_count": 2, "curtain_tell": 1.4, "curtain_lane": 3.2, "curtain_length": 11.0,

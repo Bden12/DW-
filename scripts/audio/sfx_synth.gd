@@ -75,6 +75,8 @@ const SOUNDS := {
 	# Step 285 (R1): the burst layer that rides each reaction (heavier, lower, a longer tail).
 	"react_burst_shatter": 0.8, "react_burst_conduct": 0.7, "react_burst_blight": 0.9, "react_burst_sunder": 0.7,
 	"react_burst_arc_bleed": 0.6, "react_burst_overload": 0.85,
+	# Step 569: a zap for each enemy Conduct reaches, a note for each Arc Bleed leap, a robot's plate, the steam reaction.
+	"conduct_zap": 0.3, "arc_bleed_leap": 0.3, "plate_off": 0.55, "steam_burst": 1.6,
 	# Step 221 (R3-05): the Sentry's ping (it sees you), lock (a rising tone, 0.8 s) and shot; the Bulwark's clank.
 	"sentry_ping": 0.3, "sentry_lock": 0.85, "sentry_shot": 0.6, "bulwark_clank": 0.7,
 	# Step 225 (R3-06): the Overseer's order (a rising two-tone call), its Focus ping (a hard lock-on beep).
@@ -272,6 +274,10 @@ static func _recipe_of(name: String) -> String:
 		"status_spark": return "status_shock"
 		"war_beat": return "war_drum"
 		"flash_blast": return "blast"
+		"conduct_zap": return "status_shock"
+		"arc_bleed_leap": return "react_arc_bleed"
+		"plate_off": return "react_sunder"
+		"steam_burst": return "steam_hiss"
 		"hit_staff": return "hit_blunt"
 		"finish_burst": return "finish_quake"
 		"hit_wand": return "hit_shot"

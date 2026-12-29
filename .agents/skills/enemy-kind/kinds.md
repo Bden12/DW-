@@ -81,6 +81,13 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
 - **A boss that leaves the `enemies` group** (submerged, burrowed) is still in its room's group:
   tools that wait for it (`screenshot.gd`) must look in `room.group_name()`.
 
+## Jobs: what it does while it waits (step 566, GDD 17 H)
+- Give a new kind its jobs in `pack_roles`. `herder` and `zoner` only suit a kind with a shot pose (`BASIC` "shot"); every region's recipes need a few zoners (`test_step566` counts them).
+- A pattern with a waiting branch calls `_token("melee")` **first**, then `_wait_turn(to)`: a wait that stops asking loses its place in the queue after `WANT_KEEP` s. A new melee pattern also goes in `GroupTactics.BLOCK_PATTERNS`.
+- Anything new that lies on the ground and hurts must show up in `GroupTactics.circles` or `lines`, or the way out ignores it.
+- An attack nobody waits for (a herding shot) calls `GroupTactics.book` itself: `_fit` claims the next turn when it is refused.
+- Check: `parry_audit.gd` with and without `jobs=0` (its last line counts the jobs), and `render.sh fence_shot <region> out.png`.
+
 ## Attack timing: a new special books its contact (step 562, GDD 17 H)
 Two enemies' contacts on one player are `Tuning.CONTACT_GAP[mode]` apart or land as one, and at most `SPECIAL_TOKENS` red shapes lie on
 them at once. A special that doesn't book breaks both for the whole crowd. In its function, after the geometry and **before any side

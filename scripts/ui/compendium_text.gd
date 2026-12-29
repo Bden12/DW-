@@ -92,7 +92,7 @@ static func start_body(id: String) -> String:
 		"alive":
 			var red := colour_word("telegraph")
 			return B.p("Hold %s to guard: most blows do only %s damage. Press it just as a blow lands to parry and take none." % [key("block"), B.pct(Tuning.GUARD_DAMAGE_MULT)]) \
-				+ B.p("[b]%s on the ground goes through a held guard.[/b] Get out before it fills. Blue is safe or friendly." % red.capitalize()) \
+				+ B.p("[b]%s on the ground goes through a held guard.[/b] Get out before it fills, or parry as a white ring closes on your feet. Blue is safe or friendly." % red.capitalize()) \
 				+ B.p("%s uses the disk you have picked. HP Disks heal you, and the Disk Shop sells more." % key("disk"))
 		"gear":
 			return B.p("You wear a weapon, a core and a board. A core takes the hits; a board adjusts your stats.") \

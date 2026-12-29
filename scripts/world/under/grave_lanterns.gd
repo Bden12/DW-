@@ -196,7 +196,7 @@ func advance(delta: float, who: Array) -> void:
 		if c.x >= 0 and not _hiss.has(c):
 			_hiss[c] = HISS
 			if is_inside_tree():
-				AttackTelegraph.circle(self, to_global(centre(c)), REACH, HISS)
+				AttackTelegraph.circle(self, to_global(centre(c)), REACH, HISS).parry_cue = false   # a hazard: no parry answers it
 				Sfx.play("spore_hiss", to_global(centre(c)), 0.0, 1.2)
 
 

@@ -26,7 +26,8 @@ The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log -
 | Evolved kind (a `base`) | `enemy_profiles.gd` `base` + `moves` + `sounds`; `enemy.gd` `animate` / `_snd` / `_special_elem`; builders wrap the parent's | `kinds.md` "Evolved kinds"; template step 125 (Sporewing, Hollowstump) |
 | Brain | `scripts/enemies/enemy.gd` | `_pattern()` match → `_pattern_<name>()`; `_special_ready()`; `_start_special()` match → `_<special>(tell)`; reset wind-up flags in `stun()`; per-frame timers next to `_blink_cd -= delta` in `_physics_process`; a pattern in `Enemy.PACED` runs every other tick (step 522), so count down by its `delta` argument or `_dt()`, never `get_physics_process_delta_time()`, and leave a pattern out of `PACED` if it must act every tick; new code goes above `# --- Commanders and squads` |
 | Attack timing (step 562) | `enemy.gd` `_book_tell` / `_book` / `_fit`; rules in `group_tactics.gd` "Attack timing", numbers in `Tuning` "Attack timing" | every special books its contact before it starts: `kinds.md` "Attack timing"; `tools/parry_audit.gd` |
-| Group instincts | `scripts/enemies/group_tactics.gd` | opening, crossfire, morale, field reactions (GDD 17 H) |
+| Group instincts | `scripts/enemies/group_tactics.gd` | opening, crossfire, morale, field reactions, jobs (GDD 17 H) |
+| Jobs while it waits (step 566) | `pack_roles`: `flanker`/`brute`/`striker` block, `herder` shoots beside you, `zoner` raises `zone_fence.gd`; `GroupTactics.tick_jobs`, `Enemy._wait_turn` | `kinds.md` "Jobs"; `tools/fence_shot.gd` |
 | Hover | `enemy.gd` | `_flyer()`: patterns that hover |
 | On your hits | `scripts/player/player_controller.gd` | `weapon_strike()`, before `progress.tech.add_hit` (the claw guard hook) |
 | Moves | `scripts/visuals/enemy_moves.gd` | `KEYS` (prefix `xx_`), `CONTACT`, `HOLDS`, `BASIC` |

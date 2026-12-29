@@ -19,6 +19,7 @@ instance uniform float reveal = 1.0;   // how far along UV.x it has grown (ribbo
 instance uniform float tail = 0.0;     // ribbons: the start is eaten up to here (a slash's tail)
 instance uniform float seed = 0.0;
 instance uniform float alpha = 1.0;
+instance uniform float torn = 0.0;     // puffs, step 569: how far the noise tears the round edge (0 = a disc)
 
 varying vec3 lpos;
 
@@ -47,11 +48,12 @@ void fragment() {
 	} else {
 		body = clamp(1.0 - length(UV - 0.5) * 2.0, 0.0, 1.0);
 		n = fbm(UV * 3.0 + vec2(TIME * 0.4, -TIME * 0.7) + seed * 13.0);
+		body = clamp(body + (n - 0.5) * torn * step(0.001, body), 0.0, 1.0);
 		body = smoothstep(0.0, 0.7, body);
 	}
 	// Erosion: the noise lifted by how thick the shape is here, cut by `erode` with a soft edge.
 	float e = n * 0.6 + body * 0.55;
-	float a = smoothstep(erode, erode + 0.12, e) * step(0.001, body);
+	float a = smoothstep(erode, erode + 0.12 + torn * 0.14, e) * step(0.001, body);   // torn puffs are soft-edged
 	if (mode == 0 || mode == 2) {
 		a *= smoothstep(0.0, 0.25, body);
 	}

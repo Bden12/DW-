@@ -168,7 +168,7 @@ const LORE := {
 	"Tolmarrow": ["When the great bell broke, one piece sank through the flats. A crab too big for any shell was waiting.",
 		"The bell was silent for years. When it first spoke again, the crab thought it had done something wrong.",
 		"This is what the Leviathan was listening to. The two have never met."],
-	"Bellwether": ["A wether wears the bell so that the flock can follow. It found the largest bell there was.",
+	"Bellwether": ["The lead ram wears the bell so that the flock can follow. It found the largest bell there was.",
 		"It led them under the fen to get them out of the rain. The roof was sound. The ground was not.",
 		"The flock went one at a time, from the back, where it could not hear them over the bell."],
 	"Klaxon": ["The founders dug up a piece of the bell and wanted to hear it. They built something to hit it.",

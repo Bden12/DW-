@@ -61,11 +61,15 @@ var pillar := 1.0                      # how far the pillar runs down under the 
 ## on a root stalk (sinking ones wilted and torn at the edge: a shape cue, not only colour). The
 ## collision box is the same either way.
 var skin := ""
+## A body of its own for the pad (step 564, waysides): called with the pad in place of the built look;
+## a launch pad still gets its chevrons, ring and arc marks.
+var dress := Callable()
 var end_b := Vector3.ZERO              # LOG: the second end (the node starts at the first)
 var state := "idle"
 var lifts := 0                         # VENT: times it threw someone (tests, the gallery bot)
 var active := true                     # VENT: false once stop_vent() shut it off
 var target := Vector3.ZERO             # LAUNCH: the landing's middle (local); set by JumpCourse.link
+var centres := false                   # LAUNCH: true throws each rider at the target's middle from where they stand (step 564: a chain of pads)
 var hold_fire := false                 # LAUNCH: true keeps the pad from firing
 var needs_power := false               # RAIL: runs only while powered
 var power_group := ""                  # RAIL / GANTRY: the group that powers it (JumpCourse.set_power)
@@ -358,13 +362,19 @@ func _advance_launch() -> void:
 				var a := arc()
 				for p in _riders():
 					if p.has_method("launch_arc"):
-						p.launch_arc(a.vy, a.flat, a.time)
+						p.launch_arc(a.vy, _flat_from(p, a) if centres else a.flat, a.time)
 					lifts += 1
 				_set_state("fire")
 				_sound("geyser_burst", -6.0, 1.6)
 		"fire":
 			if _t >= LAUNCH_REARM:
 				_set_state("idle")
+
+
+## The flat velocity that brings `rider` down on the target's middle: a chain of throws doesn't add up how far off centre each one began.
+func _flat_from(rider: Node3D, a: Dictionary) -> Vector3:
+	var d: Vector3 = target - _home - (Wayside.where(rider) - Wayside.where(self))
+	return Vector3(d.x, 0.0, d.z) / float(a.time)
 
 
 ## LAUNCH: the fixed arc to `target`: {vy, time, flat: the flat velocity held for the flight}.
@@ -482,6 +492,11 @@ func _build() -> void:
 	add_child(_shape)
 	_mesh_root = Node3D.new()
 	add_child(_mesh_root)
+	if dress.is_valid():
+		dress.call(self)
+		if kind == Kind.LAUNCH:
+			_build_lab()
+		return
 	if skin == "fen" and kind in [Kind.STATIC, Kind.SINKING]:
 		_build_pad(depth)
 		return

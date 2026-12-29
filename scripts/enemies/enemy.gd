@@ -1485,7 +1485,8 @@ func _pattern_skirmish(to: Vector3, dist: float, delta: float) -> void:
 	var dir := to.normalized()
 	var ring := float(profile.ring) * GroupTactics.ring_mult(self, _now())
 	if dist < ring + 1.0 and not _token("melee"):
-		_circle(to, dist, ring, 0.8)
+		if not _wait_turn(to):
+			_circle(to, dist, ring, 0.8)
 		return
 	if dist < _reach():
 		_begin_windup()
@@ -1502,8 +1503,9 @@ func _pattern_brute(to: Vector3, dist: float, delta: float) -> void:
 		if _token("melee"):
 			_begin_windup()
 			return
-	if dist < float(profile.ring) * GroupTactics.ring_mult(self, _now()) and not _token("melee"):
-		_stop()
+	if (dist < float(profile.ring) * GroupTactics.ring_mult(self, _now()) or blocking()) and not _token("melee"):
+		if not _wait_turn(to):
+			_stop()
 		return
 	if dist < _reach() * 0.8:
 		_stop()
@@ -3634,6 +3636,8 @@ func _pattern_guard(to: Vector3, dist: float, delta: float) -> void:
 	if dist < _reach() and facing < 40.0 and _token("melee"):
 		_begin_windup()
 		return
+	if blocking() and not _token("melee") and _wait_turn(to):
+		return
 	if dist < _reach() * 0.9:
 		_stop()   # it holds its ground and turns, claw up
 		return
@@ -4546,6 +4550,7 @@ func _now() -> float:
 func _pack_play(to: Vector3, delta: float) -> bool:
 	var now := _now()
 	GroupTactics.tick(self, now)
+	GroupTactics.tick_jobs(self, now)
 	var it := GroupTactics.intent(self, now)
 	if it.is_empty() or not it.holding or it.spot == Vector3.INF:
 		return false
@@ -4558,6 +4563,73 @@ func _pack_play(to: Vector3, delta: float) -> bool:
 	face(to, delta, _turn())
 	_move_dir(d.normalized(), 1.0)
 	return true
+
+
+# --- Jobs while it waits (step 566; GroupTactics "Jobs" hands them out) ---------------------
+
+## Whether it has a side to block now.
+func blocking() -> bool:
+	return not GroupTactics.job_of(self).is_empty()
+
+
+## How far from you it waits its turn.
+func wait_ring() -> float:
+	return float(profile.get("ring", _reach() + 1.5))
+
+
+## Its slot is taken: it walks round you (never through you) to the side it blocks. False if it has none.
+func _wait_turn(to: Vector3) -> bool:
+	var job := GroupTactics.job_of(self)
+	if job.is_empty():
+		return false
+	var out := -to
+	var turn := wrapf(float(job.angle) - GroupTactics.bearing(out), -PI, PI)
+	var far := to.length() - wait_ring()
+	if absf(turn) * wait_ring() < 0.7 and absf(far) < 0.7:
+		_stop()
+		return true
+	var radial := out.normalized() if out.length() > 0.01 else GroupTactics.toward(job.angle)
+	var round_ := Vector3(-radial.z, 0, radial.x) * signf(turn) * clampf(absf(turn) * 2.0, 0.0, 1.0)
+	_move_dir((round_ - radial * clampf(far, -1.0, 1.0)).normalized(), 1.0)
+	return true
+
+
+## A herding shot: it lobs one at the ground beside you, booked like any other attack. False if the schedule has no room.
+func herd_shot(spot: Vector3) -> bool:
+	var hold := GroupTactics.book(target, [GroupTactics.part(self, Tuning.HERD_WARN, Tuning.HERD_WARN, spot, true)], mode)   # not _fit: it never claims a turn
+	if hold < 0.0:
+		return false
+	var warn := Tuning.HERD_WARN + hold
+	GroupTactics.job_count.herd += 1
+	_bolt_cd = maxf(_bolt_cd, warn + 0.2)
+	var shot := EnemyMoves.basic(kind, "shot", "shoot")
+	animate(shot, 0.5)
+	var leaves := maxf(CreatureModel.contact_time(shot, 0.5), 0.1)
+	var c_: Color = {"caster": Color(0.3, 0.7, 1.0), "ranged": Color(1.0, 1.0, 0.5)}.get(role, Color(0.6, 0.3, 0.9))   # its bolt's colour
+	var look := [c_.darkened(0.5), c_.lightened(0.5), c_.lightened(0.2)]
+	var parent := get_parent()
+	get_tree().create_timer(leaves, false).timeout.connect(func():
+		if is_instance_valid(self) and is_inside_tree() and is_instance_valid(parent):
+			WaterSplash.blob(parent, global_position + Vector3(0, 1.0 + body_mesh.position.y * 0.5, 0), spot, warn - leaves, look, 0.45))
+	var t := AttackTelegraph.circle(parent, spot, Tuning.HERD_RADIUS, warn)
+	t.landed.connect(func(c: Vector3, r: float):
+		if not is_inside_tree() or is_dead():
+			return
+		Sfx.play("impact_earth", c + Vector3(0, 0.2, 0), -6.0)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin())):
+			_bolt_hit(pc, role != "ranged"))
+	return true
+
+
+## Raises a ZoneFence along `line` ({a, b, heights}); a stun before it stands stops it.
+func raise_fence(line: Dictionary) -> void:
+	_state = State.SPECIAL
+	_timer = Tuning.FENCE_WARN
+	_queued = Callable()
+	_stop()
+	animate(EnemyMoves.basic(kind, "shot", "shoot"), Tuning.FENCE_WARN)
+	popup_text("Cut off!", Color(1.0, 0.45, 0.2))
+	ZoneFence.place(get_parent(), self, target, line)
 
 
 ## A pin: its special is ready the moment the play is called.

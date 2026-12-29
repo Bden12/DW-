@@ -5,7 +5,7 @@ extends SceneTree
 ##   PROP   a visible prop you can walk through (a mesh with no collider under it)
 ##   SHOT   rock a shot flies through, or a tall solid that lets shots pass
 ##   STUCK  a spawn, chest, bloom or door inside a collider, or a nav path an enemy-sized capsule can't follow
-##   $GODOT --headless --path . --script res://tools/field_audit.gd [-- gloamfen|saltmere]
+##   $GODOT --headless --path . --script res://tools/field_audit.gd [-- gloamfen|saltmere|aetherworks|skyreach]
 ## Prints one summary line "FIELD_AUDIT <key> <n> findings" and exits 1 when there are findings.
 
 const STEP := 1.0
@@ -60,7 +60,9 @@ func _run() -> void:
 
 
 func _make(key: String, seed_: int, mode: Enums.Mode) -> FieldArea:
-	var f: FieldArea = GloamfenField.new() if key == "gloamfen" else SaltmereFlats.new()
+	var def := RegionDef.by_key(key)
+	var f: FieldArea = def.field_script.new()
+	f.def = def
 	f.mode = mode
 	f.zone_min = 16
 	f.zone_max = 21
