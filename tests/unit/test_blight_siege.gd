@@ -111,7 +111,7 @@ func test_no_flood_before_wave_3_then_one_lane_floods_each_wave() -> void:
 	var marked := s._flood_lane
 	s._launch(3)
 	eq(s.flooded_lane(), marked, "it floods when the wave comes")
-	check(s._flood_pools.size() >= 4, "toxic pools along the lane (%d)" % s._flood_pools.size())
+	check(s._flood_pools.size() >= (3 if marked == 3 else 4), "toxic pools along the lane (%d; lane 4 is the short one)" % s._flood_pools.size())
 	for h in s._flood_pools:
 		eq(h.kind, FloorHazard.Kind.TOXIC, "a toxic pool")
 	check(s._flood_marks.is_empty(), "the marks give way to the pools")

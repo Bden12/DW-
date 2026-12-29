@@ -91,7 +91,7 @@ static func _fights(source: StringName, rng: RandomNumberGenerator, last: String
 	while waves.size() < WAVES:
 		var pool: Array = FaultRooms.DATA[source].recipes.filter(func(id): return id != last)
 		last = pool[rng.randi_range(0, pool.size() - 1)]
-		waves.append_array(Encounter.waves(last, rng, OverloadLadder.BASE_MODE, FaultRooms.affinity(source)))
+		waves.append_array(Encounter.waves(last, rng, OverloadLadder.BASE_MODE, FaultRooms.affinity(source), &"fault"))
 	return {"waves": waves.slice(0, WAVES_MAX), "last": last}
 
 

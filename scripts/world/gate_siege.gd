@@ -276,7 +276,25 @@ func wave_entries(n: int) -> Array:
 			if c.count > big.count:
 				big = c
 		big.count += extra
+	_add_extra(out)
 	return out
+
+
+## Step 570: the one more walker every wave brings (Tuning.EXTRA_BODIES.siege), in its largest group of regulars that walks the lane from
+## its maw (else one that burrows or lands). The heart stage sends no waves of its own, so it gets none.
+func _add_extra(entries: Array) -> void:
+	var n := Tuning.extra_bodies(&"siege")
+	var best: Dictionary = {}
+	for walks in [true, false]:
+		for e in entries:
+			if (lanes.is_empty() or e.lane < lanes.size()) and Encounter.role(e.kind) not in ["commander", "underling", "mimic"] \
+					and (not walks or not (e.get("burrow", false) or e.get("pod", false))) and (best.is_empty() or e.count > best.count):
+				best = e
+		if not best.is_empty():
+			break
+	if n > 0 and not best.is_empty():
+		best.count += n
+		best["extra"] = n
 
 
 func is_won() -> bool:

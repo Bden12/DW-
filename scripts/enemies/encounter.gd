@@ -379,8 +379,10 @@ static func budget(mode: int) -> float:
 
 ## A recipe's waves for one fight: a deep copy, a line-up picked from its pools, a commander
 ## rolled (or always there), its forced colour put on every entry, grown for Hard.
+## `place` (a key of Tuning.EXTRA_BODIES): where the fight is, for the one more enemy it brings; without one it is the recipe as authored
+## (a dungeon's rooms add theirs in DungeonBase._hard_mix).
 static func waves(id: String, rng: RandomNumberGenerator, mode: int,
-		weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere) -> Array:
+		weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere, place: StringName = &"") -> Array:
 	var r: Dictionary = RECIPES[id]
 	var src: Array = r.waves if r.has("waves") else r.pools[rng.randi_range(0, r.pools.size() - 1)]
 	var out: Array = []
@@ -404,6 +406,7 @@ static func waves(id: String, rng: RandomNumberGenerator, mode: int,
 	if rolled:
 		trim_to_budget(out[0], mode)
 	out = fill(out, mode, r.get("extras", []))
+	out = add_extra(out, place, r.get("extras", []))
 	if r.get("affinity", "") == "pack":
 		# Now and then a clash (GDD 17 H): two colours whose fields react, taking turns down the
 		# line-up, so their pools meet and flash over (fire + poison) or boil off (fire + frost).
@@ -437,7 +440,7 @@ static func fill(src: Array, mode: int, extras: Array) -> Array:
 	var next := 0
 	for w in src:
 		var copy: Array = (w as Array).duplicate()
-		if copy.any(func(e): return e.has("at") and e.get("variant", -1) == Enums.Variant.NORMAL):
+		if is_boss_wave(copy):
 			out.append(copy)
 			continue
 		var target := wave_cost(copy) * ratio
@@ -455,6 +458,74 @@ static func fill(src: Array, mode: int, extras: Array) -> Array:
 					break
 		out.append(copy)
 	return out
+
+
+## Step 570: the one more enemy (Tuning.EXTRA_BODIES[place]) each wave of a regular fight brings, on top of its budget, as a rolled
+## commander is. The body is one of the recipe's `extras`, or else more of the wave's most common regular kind, so the fight keeps its
+## idea. It joins its kind's entry (and so arrives as they do) or comes on its own, out of the ground if others do. The entry it is in carries "extra": a wave that
+## has one is never given another. Boss and mini-boss waves get none. Nothing is rolled: no other placement moves.
+static func add_extra(src: Array, place: StringName, extras: Array = []) -> Array:
+	var n := Tuning.extra_bodies(place)
+	if n <= 0:
+		return src
+	var out: Array = []
+	for i in src.size():
+		var kind := "" if is_boss_wave(src[i]) or extra_in(src[i]) > 0 else _extra_kind(src[i], extras, i)
+		if kind == "":
+			out.append(src[i])
+			continue
+		var w: Array = (src[i] as Array).duplicate(true)
+		var joined := false
+		for e in w:
+			if e.kind == kind and _plain(e) and (not e.has("at") or e.get("style", "drop") in ["hatch", "swarm"]):
+				e["count"] = int(e.get("count", 1)) + n
+				e["extra"] = n
+				joined = true
+				break
+		if not joined:
+			var one := {"kind": kind, "count": n, "extra": n}
+			for e in w:   # out of the ground where the rest are
+				if e.get("style", "") in ["burrow", "rise"]:
+					one["style"] = e.style
+			if w[0].has("affinity"):
+				one["affinity"] = w[0].affinity
+			w.append(one)
+		out.append(w)
+	return out
+
+
+## How many of a wave's bodies are the extra ones, and what they cost.
+static func extra_in(wave: Array) -> int:
+	return wave.reduce(func(a, e): return a + int(e.get("extra", 0)), 0)
+
+
+static func extra_cost(wave: Array) -> float:
+	return wave.reduce(func(a, e): return a + cost_of(e.kind) * int(e.get("extra", 0)), 0.0)
+
+
+## A wave with a boss or a mini-boss in it: someone who is no regular kind, or a Normal pinned to its spot.
+static func is_boss_wave(wave: Array) -> bool:
+	return wave.any(func(e): return not ROLES.has(e.kind) or (e.has("at") and e.get("variant", -1) == Enums.Variant.NORMAL))
+
+
+## Fodder: no commander, underling or mimic, and no Elite.
+static func _plain(entry: Dictionary) -> bool:
+	return not role(entry.kind) in ["commander", "underling", "mimic"] and int(entry.get("variant", Enums.Variant.NORMAL)) <= Enums.Variant.NORMAL
+
+
+## Who the extra one is ("" for nobody). A kind that Binds or drags only where the wave already has it (roots_allowed, lasers_allowed).
+static func _extra_kind(wave: Array, extras: Array, index: int) -> String:
+	for k in extras.size():
+		var kind: String = extras[(index + k) % extras.size()]
+		if _plain({"kind": kind}) and (not kind in ["Rootstalker", "Cablestalker", "Voidstalker"] or wave.any(func(e): return e.kind == kind)):
+			return kind
+	var best := ""
+	var most := 0
+	for e in wave:
+		if _plain(e) and int(e.get("count", 1)) > most:
+			most = int(e.get("count", 1))
+			best = e.kind
+	return best
 
 
 ## Puts one underling right behind the wave's Warcaller (none if it has no Warcaller or already has one).
@@ -509,8 +580,8 @@ static func underling(rng: RandomNumberGenerator, lead_kind: String = "") -> Str
 ## left to FieldArea._pack, which stands it off the squad). Returns {kinds, commander, affinity,
 ## variants}.
 static func pack(id: String, rng: RandomNumberGenerator, mode: int,
-		weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere) -> Dictionary:
-	var w: Array = waves(id, rng, mode, weights)[0]
+		weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere, place: StringName = &"") -> Dictionary:
+	var w: Array = waves(id, rng, mode, weights, place)[0]
 	var kinds: Array = []
 	var variants: Array = []
 	var lead := false

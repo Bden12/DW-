@@ -50,6 +50,7 @@ func warden() -> Dictionary:
 
 
 func _init() -> void:
+	extra_place = &"fault"
 	dungeon_id = &"fault"
 	dungeon_name = NAME
 

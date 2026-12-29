@@ -186,7 +186,7 @@ func _land() -> void:
 	_drop_ring()
 	squad.clear()
 	var kinds := []
-	for entry in Encounter.waves(POD_RECIPE, dungeon.rng, Enums.Mode.NORMAL)[0]:
+	for entry in Encounter.waves(POD_RECIPE, dungeon.rng, Enums.Mode.NORMAL, Tuning.AFFINITY_WEIGHTS.saltmere, dungeon.extra_place)[0]:
 		for i in int(entry.get("count", 1)):
 			kinds.append(entry.kind)
 	for i in kinds.size():

@@ -34,7 +34,7 @@ func test_siege_reads_the_slot() -> void:
 	eq(s.total_waves(), GateSiege.WAVES.size(), "total waves")
 	s.waves = [[{"lane": 0, "kind": "Gristlehop", "count": 2}]]
 	eq(s.total_waves(), 1, "a slot with one wave")
-	eq(s.wave_entries(3)[0].count, 4, "extra waves repeat the last with one more each")
+	eq(s.wave_entries(3)[0].count, 4 + Tuning.extra_bodies(&"siege"), "extra waves repeat the last with one more each (and step 570's one)")
 	s.free()
 
 

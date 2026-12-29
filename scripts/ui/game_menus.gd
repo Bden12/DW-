@@ -3009,7 +3009,7 @@ static func _fault_page(menu: MenuScreen, player: PlayerController, scene: Node,
 	var out: Array = []
 	var key := FaultRun.key_of(p)
 	var rules := "Rooms from the dungeons you have cleared, on a clock of %d minutes. Each room you clear fills the meter; Elites add more. A full meter wakes the Warden. Beat it with time left and your key climbs 1 to 3 tiers and you get a chip attempt of that tier; too late and it keeps its tier, but the run still pays. From tier %d, a Fault closed in time also pays a Faultglass, and every %dth a themed cache: a Mythic %s of a kind you pick. From tier %d it can pay a Pure Cut, the first time for certain.\n\nA fall costs %d seconds, and each one costs more than the last." % [
-		roundi(Tuning.FAULT_TIME / 60.0), Tuning.AETHERFORGE_TIER, Tuning.FAULT_CACHE_EVERY, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE],
+		roundi(Tuning.fault_time() / 60.0), Tuning.AETHERFORGE_TIER, Tuning.FAULT_CACHE_EVERY, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE],
 		Tuning.PURE_CUT_TIER, roundi(Tuning.FAULT_FALL_COST)]
 	if key == 0:
 		out.append({"text": "Locked", "icon": "lock", "disabled": true, "tag": "Sovereign on Nightmare",

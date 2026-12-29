@@ -51,7 +51,7 @@ func test_a_week_is_one_fault_and_the_next_another() -> void:
 
 func test_the_first_timed_close_pays_once() -> void:
 	var p := _player()
-	_close(p, 4, 3000, Tuning.FAULT_TIME + 1.0)
+	_close(p, 4, 3000, Tuning.fault_time() + 1.0)
 	eq([p.fault_weeks, p.seed_picks, ChipLevels.total(p)], [{}, 0, 0], "not past the clock")
 	var f := _close(p, 4, 3000)
 	eq([p.chip_attempts, p.seed_picks], [{4: 1 + Tuning.WEEKLY_TRIES}, 1])

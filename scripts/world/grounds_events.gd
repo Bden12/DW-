@@ -48,7 +48,7 @@ static func _supply(f: FieldArea, ev: Dictionary) -> void:
 	pod.text = "open the supply pod"
 	pod.position = ev.at
 	f.add_child(pod)
-	var made := f._pack_recipe(f.settle(ev.at + Vector3(3.5, 0, 0), ev.at), SUPPLY_RECIPE)
+	var made := f._pack_recipe(f.settle(ev.at + Vector3(3.5, 0, 0), ev.at), SUPPLY_RECIPE, &"field_event")
 	_own(f, made)
 	ev["node"] = pod
 	ev["guards"] = made

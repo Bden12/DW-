@@ -349,7 +349,7 @@ func _late(pr: PlayerProgress) -> void:
 	_ok(arena.enter_fault(p, TIER), "in again")
 	var f := _fault()
 	f.fault.start()
-	f.fault.tick(Tuning.FAULT_TIME + 1.0)
+	f.fault.tick(Tuning.fault_time() + 1.0)
 	f.fault.state = FaultRun.State.WARDEN
 	f.gate.open()
 	_ok(await _clear(f.warden_room), "a late Warden falls")

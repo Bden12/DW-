@@ -25,7 +25,7 @@ const BOSS_CARE := 0.3
 const DISKS := 10
 const DISK_AT := 0.5
 
-var opt := {"kit": "omega", "tier": "20", "seed": "1", "form": "pyrefang", "build": "crit", "up": "0.6", "care": "clean", "warden": "drowned_spire", "only": "", "secs": str(Tuning.FAULT_TIME)}
+var opt := {"kit": "omega", "tier": "20", "seed": "1", "form": "pyrefang", "build": "crit", "up": "0.6", "care": "clean", "warden": "drowned_spire", "only": "", "secs": str(Tuning.fault_time())}
 var arena
 var p: PlayerController
 var f: FaultDungeon
@@ -57,6 +57,8 @@ func _initialize() -> void:
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
 			opt[kv[0]] = kv[1]
+		if a == "extra=0":   # without the one more enemy (and its time) of step 570
+			Tuning.EXTRA_BODIES[&"fault"] = 0
 	if not BuildStages.FINISHED.has(opt.kit):
 		print("FAIL no kit '%s' (known: %s)" % [opt.kit, BuildStages.FINISHED.keys()])
 		quit(1)
@@ -127,7 +129,7 @@ func _run() -> void:
 		_step(dt)
 		_hp = p.hp
 		_ward = p.barrier
-	var won := f.fault.state == FaultRun.State.DONE and f.fault.used() < Tuning.FAULT_TIME
+	var won := f.fault.state == FaultRun.State.DONE and f.fault.used() < Tuning.fault_time()
 	print("FAULT " + JSON.stringify({"kit": opt.kit, "form": opt.form, "build": opt.build, "up": float(opt.up), "care": opt.care, "warden": opt.warden, "only": opt.only, "twist": f.plan.twist, "tier": tier, "seed": int(opt.seed),
 		"won": won, "done": f.fault.state == FaultRun.State.DONE, "used": snappedf(f.fault.used(), 0.1), "meter": snappedf(f.fault.meter(), 0.01), "falls": f.fault.falls,
 		"boss_from": snappedf(_boss_from, 0.1), "boss_hp": 0.0 if f.fault.state == FaultRun.State.DONE else snappedf(_boss_hp, 0.01), "fell_in": _room_falls,

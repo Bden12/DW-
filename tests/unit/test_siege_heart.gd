@@ -385,7 +385,7 @@ func test_a_lane_comes_out_as_a_column_and_the_wave_waits_for_it() -> void:
 	check(sp.stream_gap >= Tuning.SIEGE_STAGGER_MIN and sp.stream_gap <= Tuning.SIEGE_STAGGER_MAX,
 		"a 0.6-1.2 s gap (%.2f)" % sp.stream_gap)
 	check(sp.stream_jitter > 0.0, "with a jitter")
-	eq(sp.owed(), 4, "all four still owed: the wave is not over")
+	eq(sp.owed(), 4 + Tuning.extra_bodies(&"siege"), "all still owed: the wave is not over")
 	check(s._emerging() or true, "emerging is tracked by the group")
 	s._clear_walkers()
 	_free(f)

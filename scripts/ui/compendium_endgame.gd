@@ -270,7 +270,7 @@ static func _ladder(c: Dictionary) -> Dictionary:
 
 static func _faults(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("The gate on camp's north terrace opens a timed run: %d rooms taken from dungeons you have cleared, then a Warden, a boss you have beaten before. You have %s. A tier is as hard as the same level of Overload." % [Tuning.FAULT_ROOMS, FaultRun.clock(Tuning.FAULT_TIME)])
+	var b := B.p("The gate on camp's north terrace opens a timed run: %d rooms taken from dungeons you have cleared, then a Warden, a boss you have beaten before. You have %s. A tier is as hard as the same level of Overload." % [Tuning.FAULT_ROOMS, FaultRun.clock(Tuning.fault_time())])
 	b += B.table(["Rule", "How it works"], [
 		["The meter", "Clearing rooms fills it; an Elite adds %s, a Super Elite %s, up to %s a room. Full, it opens the Warden's gate." % [B.pct(Tuning.FAULT_ELITE_METER), B.pct(Tuning.FAULT_SUPER_METER), B.pct(Tuning.FAULT_BONUS_CAP)]],
 		["Falling", "costs time, not shards: %d s, then %d s, then %d s more" % [roundi(Tuning.FAULT_FALL_COST), roundi(Tuning.FAULT_FALL_COST * 2.0), roundi(Tuning.FAULT_FALL_COST * 3.0)]],

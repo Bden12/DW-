@@ -78,7 +78,7 @@ const ROOM_CHARS := "ABCDHLScdoqrgnT"
 const SECRETS := {"Y": "n", "X": "g", "V": "T", "W": "H"}
 const SECRET_MARKS := "WXYV"
 ## The Trial of the Tide: clear it in this many seconds for the rich chest.
-const TRIAL_TIME := 62.0   # step 45 C: 50 → 62 s for its 10 (was 8)
+const TRIAL_TIME := 62.0   # step 45 C: 50 → 62 s for its 10 (was 8); step 570 adds 6 s for each extra one
 const PATROLS := ["Brinecrab Sentinel", "Gristlehop", "Gristlehop"]   # a sentinel on the first beat (step 39)
 ## Step 40 (GDD 17 F): clusters of urns, by room, as offsets from its center; a Tidepot (the mimic)
 ## hides among the urns of the rooms in MIMICS, at that offset. The chest room (a branch off
@@ -419,7 +419,7 @@ func _build_secret_content() -> void:
 	secret_rooms.append(t)
 	trial = Trial.new()
 	trial.room = t
-	trial.time_limit = TRIAL_TIME
+	trial.time_limit = TRIAL_TIME + Tuning.EXTRA_BODY_SECS * t.waves.reduce(func(a, w): return a + Encounter.extra_in(w), 0)   # step 570
 	trial.title = "Trial of the Tide"
 	trial.position = t.position
 	add_child(trial)

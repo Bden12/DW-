@@ -1177,8 +1177,9 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 
 ## A pack from an encounter recipe (Encounter.pack, GDD 17 G): its line-up, its commander (rolled
 ## or always) and its forced colour. Returns the pack's enemies.
-func _pack_recipe(at: Vector3, recipe: String) -> Array[Enemy]:
-	var p := Encounter.pack(recipe, rng, mode, affinity_weights)
+## `place`: which of Tuning.EXTRA_BODIES it brings (step 570; &"" for none).
+func _pack_recipe(at: Vector3, recipe: String, place: StringName = &"field_pack") -> Array[Enemy]:
+	var p := Encounter.pack(recipe, rng, mode, affinity_weights, place)
 	return _pack(at, p.kinds, "always" if p.commander else "never", p.affinity, p.variants, p.underling,
 		p.commander_kind)
 
@@ -1498,7 +1499,7 @@ func _set_up_event(ev: Dictionary) -> void:
 			FieldEventKit.beset(self, ev)
 			ev.text = "Someone is calling for help! A traveller is cornered. Drive the pack off them."
 		&"elite":
-			var p := Encounter.pack(event_recipe(&"elite"), rng, mode, affinity_weights)
+			var p := Encounter.pack(event_recipe(&"elite"), rng, mode, affinity_weights, &"field_event")
 			var kinds: Array = p.kinds
 			FieldFights.banner(self, ev)
 			ev["enemies"] = []
@@ -1519,7 +1520,7 @@ func _set_up_event(ev: Dictionary) -> void:
 			# A colour pack (GDD 17 G): every one of them steeped in the same affinity, so one
 			# resistance answers the lot (and one weakness is shared).
 			FieldFights.altar(self, ev)
-			var made := _pack_recipe(at, event_recipe(&"colour"))
+			var made := _pack_recipe(at, event_recipe(&"colour"), &"field_event")
 			for e in made:
 				pack_enemies.erase(e)
 				e.make_sentry(2.5, 1.15)
@@ -1531,7 +1532,7 @@ func _set_up_event(ev: Dictionary) -> void:
 			ev.text = "A pack steeped in %s guards an altar here. Every one that falls feeds the crystal." % Affinity.name_of(k)
 		&"rockslide":
 			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell,
-				Encounter.waves(event_recipe(&"rockslide"), rng, mode, affinity_weights))
+				Encounter.waves(event_recipe(&"rockslide"), rng, mode, affinity_weights, &"field_event"))
 			triggers.erase(r)
 			event_triggers.append(r)
 			ev["node"] = r
@@ -1540,7 +1541,7 @@ func _set_up_event(ev: Dictionary) -> void:
 		&"burrow":
 			# A burrow ambush (GDD 17 D): step onto the spot and diggers come up under you.
 			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell,
-				Encounter.waves(event_recipe(&"burrow"), rng, mode, affinity_weights))
+				Encounter.waves(event_recipe(&"burrow"), rng, mode, affinity_weights, &"field_event"))
 			triggers.erase(r)
 			event_triggers.append(r)
 			ev["node"] = r

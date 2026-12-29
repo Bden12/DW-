@@ -299,9 +299,11 @@ static func _all_down(enemies: Array) -> bool:
 static func _wave(h: DungeonEvents, ev: Dictionary, recipe: String, at: Vector3, radius: float, sentry := false) -> Array:
 	var made: Array = []
 	var n := 0
-	for entry in Encounter.waves(recipe, h.rng, h.mode, h.affinity_weights())[0]:
+	var wave: Array = Encounter.waves(recipe, h.rng, h.mode, h.affinity_weights(), &"dungeon")[0]
+	var ring := maxi(6, wave.reduce(func(a, e): return a + int(e.get("count", 1)), 0))   # nobody on another's spot
+	for entry in wave:
 		for i in int(entry.get("count", 1)):
-			var a := TAU * n / 6.0 + 0.4
+			var a := TAU * n / ring + 0.4
 			n += 1
 			var e := h.spawn_enemy(entry.kind, entry.get("variant", Enums.Variant.NORMAL),
 				at + Vector3(cos(a), 0, sin(a)) * radius)

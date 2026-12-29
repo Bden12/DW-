@@ -69,6 +69,8 @@ var theme := {}
 var affinity: Array = []
 ## What Hard adds to a wave, in turn (Encounter.fill).
 var hard_extras: Array = []
+## Which of Tuning.EXTRA_BODIES its waves bring (step 570).
+var extra_place: StringName = &"dungeon"
 ## Urn clusters by room (offsets from its centre), the mimic among them, rooms whose mimic springs
 ## the treasure trap, and that trap's recipe.
 var urn_spots := {}
@@ -510,14 +512,15 @@ func _reveal_secret(mark: String) -> void:
 	wall_broken.emit()
 
 
+## What a wave gets on top of the map's own list: Hard's mix, then the one more enemy (once: Encounter.add_extra).
 func _hard_mix(waves: Array) -> Array:
 	if mode < Enums.Mode.HARD:
-		return waves
+		return Encounter.add_extra(waves, extra_place)
 	var extras: Array = []
 	for i in hard_extras.size():   # each room starts further round the list
 		extras.append(hard_extras[(i + _extra_index) % hard_extras.size()])
 	_extra_index += 1
-	return Encounter.fill(waves, mode, extras)
+	return Encounter.add_extra(Encounter.fill(waves, mode, extras), extra_place)
 
 
 ## A sealing ambush room on the map's room letter `ch` (its walls come from the map).
@@ -530,7 +533,7 @@ func _ambush(ch: String, id: StringName, waves: Array, map_kind: String = "room"
 	r.doors = layout.room_doors(ch)
 	r.door_width = TileLayout.CELL
 	r.build_geometry = false
-	r.waves = waves if id == &"hidden" else _hard_mix(waves)
+	r.waves = Encounter.add_extra(waves, extra_place) if id == &"hidden" else _hard_mix(waves)
 	r.zone_min = zone_min
 	r.zone_max = zone_max
 	r.entry_level = entry_level
@@ -600,7 +603,7 @@ func _spring_trap(room: String) -> void:
 		if not p.is_dead() and p.global_position.distance_to(at) < best:
 			best = p.global_position.distance_to(at)
 			at = p.global_position
-	for entry in Encounter.waves(trap_recipe, rng, mode)[0]:
+	for entry in Encounter.waves(trap_recipe, rng, mode, Tuning.AFFINITY_WEIGHTS.saltmere, extra_place)[0]:
 		for i in int(entry.get("count", 1)):
 			var off := Vector3.ZERO if i == 0 else Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 3.0
 			SpawnStyle.start(self, entry.get("style", "burrow"), Vector3(at.x, 0, at.z) + off,

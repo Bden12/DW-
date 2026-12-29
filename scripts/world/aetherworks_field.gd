@@ -249,10 +249,10 @@ func _populate() -> void:
 	var gs := layout.find("g")
 	for i in gs.size():
 		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
-	_trigger(&"drop_in", layout.find("a")[0], Encounter.waves("aw_rockslide", rng, mode, affinity_weights))
+	_trigger(&"drop_in", layout.find("a")[0], Encounter.waves("aw_rockslide", rng, mode, affinity_weights, &"field_event"))
 	var zs := layout.find("z")
 	for i in zs.size():
-		_trip(StringName("trip%d" % i), zs[i], Encounter.waves("aw_conduit_ambush", rng, mode, affinity_weights))
+		_trip(StringName("trip%d" % i), zs[i], Encounter.waves("aw_conduit_ambush", rng, mode, affinity_weights, &"field_event"))
 	scout = _npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Imre", Color(0.45, 0.55, 0.5), SCOUT_LINES, &"scout_imre")
 	_build_stones()
 	_build_shrine()

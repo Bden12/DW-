@@ -14,6 +14,7 @@ extends SceneTree
 ## The last line counts the jobs waiting enemies took (step 566) and the crossings of a fence; `jobs=0` turns the jobs off, to compare.
 ## Then the jobs of each kind's own (step 580); `kindjobs=0` turns those alone off, `stir=1` gives them all something to work on
 ## (loose shards, hurt, fallen and stunned friends), `spoil=1` strikes whoever is at one now and then.
+## `extra=0`: without the one more enemy of step 570.
 ## Only blows a parry could meet count: lingering hazards and status ticks don't (GDD 17 H).
 
 const TOGETHER := 0.12
@@ -78,6 +79,7 @@ func _go() -> void:
 			"json": json = kv[1]
 			"jobs": GroupTactics.jobs_on = kv[1] == "1"
 			"kindjobs": GroupTactics.kind_jobs_on = kv[1] == "1"
+			"extra": Tuning.EXTRA_BODIES[&"field_pack"] = int(kv[1])
 			"stir": stir = kv[1] == "1"
 			"spoil": spoil = kv[1] == "1"
 			"solo": solo = kv[1]
@@ -149,7 +151,7 @@ func _open(j: Dictionary, world: Node3D, at: Vector3) -> void:
 			j.tells.append({"t": n, "born": j.now, "who": 0}))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = j.seed
-	var wave: Array = [{"kind": j.id, "count": 1}] if j.has("solo") else Encounter.waves(j.id, rng, j.mode)[0]
+	var wave: Array = [{"kind": j.id, "count": 1}] if j.has("solo") else Encounter.waves(j.id, rng, j.mode, Tuning.AFFINITY_WEIGHTS.saltmere, &"field_pack")[0]
 	var total := wave.reduce(func(a, w): return a + int(w.get("count", 1)), 0) as int
 	for w in wave:
 		for _n in int(w.get("count", 1)):

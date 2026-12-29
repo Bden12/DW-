@@ -36,7 +36,7 @@ func test_only_timed_faults_of_the_tier_pay() -> void:
 	var p := PlayerProgress.new()
 	p.overload_open = true
 	check(not _close(p, Tuning.AETHERFORGE_TIER - 1).chase_text().contains("Faultglass"), "below the tier")
-	_close(p, Tuning.AETHERFORGE_TIER, Tuning.FAULT_TIME + 1.0)
+	_close(p, Tuning.AETHERFORGE_TIER, Tuning.fault_time() + 1.0)
 	eq([Aetherforge.glass(p), p.fault_timed], [0, 0], "nor past the clock")
 	var f := _close(p, Tuning.AETHERFORGE_TIER)
 	f.settle(p)
