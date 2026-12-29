@@ -392,7 +392,7 @@ func win_view() -> Array:
 
 
 func solids() -> Array:
-	return [[Vector3(6.1, 0, 2.6), 1.6, 2.5], [Vector3(-4.9, 0, 1.1), 0.8, 1.0]]
+	return [[Vector3(6.1, 0, 2.6), 1.6, 2.5], [Vector3(-4.9, 0, 1.1), 0.8, 1.0], [Vector3(-6.0, 0, 2.2), 0.6, 0.6]]
 
 
 ## A broken arch of the drowned kingdom on the river's edge, a bell in it as tall as you are, and the way in under it.
