@@ -196,7 +196,7 @@ Winding Up (+20%) and Apex Hunter (+40%) did nothing with a gun in hand. Measure
 *content* is row B7; the one tree shipped now is a small **test tree** for Cindrel (11 nodes: stat nodes, two
 notables, two keystones). What is built, all numbers provisional until B15:
 - **Data:** a node is `{id, name, kind (start|small|notable|key), pos (-1..1, start in the middle), links, pct {stat: share}, rule (a BuildEvents rule), text}`. Stat nodes feed `Equipment.total_stats` as a % on top of the gear's; rule nodes join the player's `BuildEvents` bus under the source `tree`.
-- **Buying:** a node next to one you own (the free start counts); the price is `TREE_COST[kind] × (1 + 0.08 × nodes owned in that tree)` (small 120, notable 300, keystone 600); a keystone also needs 700 shards spent in its tree, an Ordeal won (step 571, below) and only one may be owned. Spending takes carried shards first, then banked ones.
+- **Buying:** a node next to one you own (the free start counts); the price is `TREE_COST[kind] × (1 + TREE_CLIMB × nodes owned in that tree)` (since step 573 small 600, notable 1,500, keystone 3,000, climb 0.75); a keystone also needs 10,000 shards spent in its tree, an Ordeal won (step 571, below) and only one may be owned. Spending takes carried shards first, then banked ones.
 - **Refund:** a node returns 70% of what was actually paid, to the bank. It is allowed only if every node left still joins the start and every keystone still has its spend, so a refund never strands a deeper node (the Last Epoch rule from the research).
 - **Respec stone** (`items_held.respec_stone`): refunds a whole tree in full. Two goals pay one for now (Crowned No More, The Spire Harder); more sources are for B7/B13.
 - **Earlier forms' trees stay active:** every owned node counts after you evolve, and a form's tree stays buyable (`PassiveTrees.lineage`). Pyrefang and Magmaul have no tree until B7.
@@ -403,7 +403,7 @@ and `el_ground`; `ElementTrees` holds the content. Pages: Shardkeeper > **Elemen
 - **Shape (all five alike, 9 nodes):** start, three tier-1 nodes (two small stat nodes and a notable that sets up the
   element's status: half your hits apply Burn / Chill / Shock / Poison / Weaken), four tier-2 nodes (two small, two
   build-defining notables), and one tier-3 **keystone**, the spectacle. Links: start-a1-a2-NA, start-b1-b2-NB, start-N1; NA and NB both join the keystone.
-- **Price:** shards (small 480 / notable 1200 / key 2400, climbing 8% per node owned in that tree; the keystone also needs
+- **Price:** shards (since step 573 small 600 / notable 1,500 / key 3,000, climbing 75% of that per node owned in that tree; the keystone also needs
   3500 spent in the tree) **and** Aether Cores of the element (1 / 2 / 4). A full primary costs 5 cores (step 172: smalls cost none, notables 1, the keystone 2; was 14); the first tier
   of a secondary 1. Cores come from B13's Distorted-dungeon bosses (`inventory.materials.aether_core_<element>`). Prices set in step 172 (see Economy targets).
 - **Primary and secondary:** the first element tree you buy into becomes your **primary** (`PlayerProgress.element_primary`,
@@ -622,6 +622,61 @@ cores are the gate (12 clears) shards are a flood; the shard sinks do not stop t
   Fuel on the fire 4 to 2.5, Live wire 3 to 2, Executioner chip 3 to 1.8 s. Weapon perks with the same shape (about 15) are not touched yet. Re-run `build_table.gd` to see the uptimes.
 - **Split Chamber / Cluster Cap:** every 3rd to every 4th shot (about 25% less extra damage; was 33% against a type median of 10%).
 - **Distorted rewards:** `DISTORT_REWARD_PER_POINT` 0.04 to 0.03 (a Hard Distorted clear x1.30 instead of x1.40, about 23,100 shards).
+
+**Shard pass (step 573, revision 1 E1).** Owner: "I really scaled down the gold ... but we never really dialed back the shards", and players "can just buy all the skill tree nodes and you
+don't really feel like you have to work for it". First income in every region, with step 570's extra enemy in, two runs each; then the prices.
+
+**Measured** (`tools/shard_income.py`: the bot plays each part with every enemy at a quarter of its HP, so a run is short; pay doesn't depend on that). *Floor* is every crystal that isn't a
+kill's: events, waysides, blooms. *Dismantled* is every weapon and armor piece found. Beside step 172's: field 729, Normal Spire 5,340, Hard Spire 17,742 (enemies on Hard follow your level since step 276).
+
+| Once through | Kills | Siege | Floor | Dismantled | **Normal** | Kills | Siege | Floor | Dismantled | **Hard** |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Saltmere field | 1,420 | 760 | 333 | 168 | **2,680** | 48,000 | 19,800 | 3,000 | 2,200 | **73,000** |
+| Drowned Spire | 6,620 | | 34 | 328 | **6,980** | 66,300 | | 600 | 2,000 | **68,800** |
+| Gloamfen field | 12,100 | 4,690 | 870 | 380 | **18,100** | 49,500 | 28,200 | 4,200 | 2,100 | **84,100** |
+| Blightroot Hollow | 12,900 | | 140 | 270 | **13,400** | 75,300 | | 400 | 2,600 | **78,300** |
+| Aetherworks field | 30,400 | 13,200 | 2,480 | 910 | **47,000** | 76,900 | 28,000 | 3,100 | 2,200 | **110,200** |
+| The Crucible | 46,000 | | 130 | 790 | **46,900** | 126,800 | | 400 | 2,100 | **129,300** |
+| Skyreach field | 20,700 | | 1,630 | 440 | **22,800** | 49,800 | | 2,100 | 1,500 | **53,400** |
+| Dawn / Moonwell / Starfall | 14,400 / 15,900 / 20,800 | | 590 / 190 / 390 | 430 / 290 / 250 | **15,500 / 16,400 / 21,400** | 20,800 / 34,600 / 34,600 | | 290 / 260 / 0 | 690 / 790 / 700 | **21,800 / 35,600 / 35,300** |
+| Orrery Citadel | 34,000 | | 220 | 600 | **34,900** | 67,800 | | 0 | 1,100 | **68,900** |
+| Goals, story, a first job (from their tables, first time only) | | | | | **2,700 / 2,600 / 3,200 / 8,500** by region | | | | | **600 / 800 / 1,100 / 1,800** |
+
+- **The cause:** a kill pays 4 shards a level, so the same body pays 20 in the first field and over 200 in the Skyreach, while a node cost the same everywhere. A whole Normal playthrough pays about **263,000** shards; a form tree cost about 57,000.
+- **Steady field numbers.** Two runs of one field differ by a third with how many Elites they roll (Gloamfen Normal: 5,056 to 10,927 over 30 trips). So a field's kills here are the bodies the bot beat (steady to a few) times
+  `tools/shard_census.gd`'s mean pay for a body there, over 30 built fields (20 for Hard Skyreach). The bosses' parts still swing: Hard Crucible 112,000 and 147,000, Hard Citadel 54,000 and 84,000.
+- Not measured: Very Hard and up, Distorted runs, Faults, the Deep. The bot fights everything on its road; a player who runs past packs gets less, one who repeats a trip gets more.
+
+**Prices.** The curve alone reaches the plan's targets, so **no income changed** and chips, fusion and schematics keep their prices (they were never the problem, and now compete with nodes for shards).
+
+| `Tuning` | Before | After |
+|---|---|---|
+| `TREE_COST` small / notable / keystone | 240 / 600 / 1,200 | **600 / 1,500 / 3,000** |
+| `TREE_CLIMB` (of the base price, a node owned in that tree; shared with element trees) | 0.30 | **0.75** |
+| `TREE_RING_SPEND` (still about 6 nodes before a keystone; the Ordeal is asked on top) | 2,500 | **10,000** |
+| `ETREE_COST` small / notable / keystone (left alone they would be cheaper than a form's) | 480 / 1,200 / 2,400 | **600 / 1,500 / 3,000** |
+| `ETREE_RING_SPEND` (still about 5 nodes) | 5,000 | **10,000** |
+| 5 nodes / 10 / 20 / a whole form tree (28 a player can own: 18 small, 9 notables as each hub is either/or, a keystone) | 2,500 / 8,300 / 32,900 / 57,300 | **9,750 / 39,100 / 176,000 / 317,000** |
+| An element primary | 19,225 + 5 cores | **45,225** + 5 cores (0.66 of a Hard Spire clear; step 172's target 0.6) |
+
+**How fast both trees fill** (`tools/shard_income.py fill`): once through each region, nine tenths of region 1's shards and three quarters of the rest spent on trees, the first form's tree until you evolve halfway
+through Gloamfen, then the new form's, then the first one's rest (decision 13). Hard counts no sieges, as a gate stays open.
+
+| After | Income | Before: first tree / form tree | After: first tree / form tree |
+|---|---|---|---|
+| Region 1, Normal | 12,400 | 11 / 0 | **5 / 0** |
+| Gloamfen | 34,000 | 18 / 13 | **7 / 5** |
+| Aetherworks | 97,100 | 27 / 28 (full) | **7 / 15** |
+| Skyreach: end of Normal | 119,400 | 28 / 28 (both full) | **7 / 20** |
+| Saltmere, Hard | 122,700 | | **7 / 25** |
+| Gloamfen, Hard | 135,000 | | **14 / 28 (full)** |
+| Aetherworks, Hard | 212,600 | | **24 / 28** |
+| Skyreach, Hard | 216,700 | | **28 / 28 (both full)** |
+
+Spending half instead of three quarters gives 17 of 28 at the end of Normal, spending everything 24. **Saves:** banked shards, owned nodes and what was paid for them stay; a refund and a respec stone go by the price paid, so
+an old tree that is respecced buys fewer nodes back. `BuildStages` budgets now follow this table; the kill times in `power_table.gd` moved by a few percent only, as each stage holds about as many nodes as it was balanced with.
+**If trees still fill too fast or too slowly:** `TREE_CLIMB` moves the late nodes, `TREE_COST` all of them. If shards should also be scarce for chips, the lever is `ENEMY_SHARDS_PER_LEVEL`: paying less a level above about 10 would
+flatten income across the regions, and the prices would then have to come down with it.
 
 ## Tree rework balance pass (step 257, plan row T5)
 Trees from steps 241, 250, 251, 255 (webs, hubs, mods, keystone locks). Tools: `tree_cost.gd`, `build_table.gd` (now reads

@@ -1,6 +1,6 @@
 # Revision 1: fights, fields, combos (owner's playtests, 28 Dec 2026)
 
-**Status: thirteen of fourteen sessions are on `main` (steps 562-572, 574, 577); only E1 (step 573) is still running. Apex (A1-A4) is shelved.** Approved by the owner on 28 Dec 2026. Written against `origin/main` at `85201577` (step 560). Causes below were
+**Status: done (steps 562-574 and 577), waiting for the owner to play it. Apex (A1-A4) is shelved.** Approved by the owner on 28 Dec 2026. Written against `origin/main` at `85201577` (step 560). Causes below were
 read from the code and worked out from its numbers, not reproduced in play, unless a line says "measured".
 
 What the owner and other playtesters said:
@@ -37,7 +37,7 @@ At 6 m/s, 70 m is about 12 s. Saltmere has no jump course.
 **Combos:** `Reactions.run` plays `ReactionFx` shapes and two sounds. It has no hit pause, camera kick or light of its own, leaves no mark, and a kill looks like any other kill.
 
 **Skill tree** (prices worked out from `Tuning`; income from GDD 22's bot runs of region 1)
-- A form tree has 31 nodes you can own (18 small, 12 notables, 1 keystone) and costs 85,295 shards. The first 10, cheapest first, cost 5,640: about one
+- (Step 573: 28, as each hub is one of two.) A form tree has 31 nodes you can own (18 small, 12 notables, 1 keystone) and costs 85,295 shards. The first 10, cheapest first, cost 5,640: about one
   Saltmere trip and one Normal Spire clear (729 + 5,340). The save on the owner's PC, level 15, holds 11,477 unspent shards.
 - Step 203 already made the tree about five times dearer (15,150 to 80,580) and it still feels like clicking, so price alone isn't the answer.
 - Shard income in regions 2-4 has never been measured. `tools/build_stages.gd` only estimates it. Enemy shards grow with level; tree prices don't.
@@ -121,7 +121,7 @@ At most four sessions at once (Vulkan renders use a lot of memory). Each works i
 | 3 | O1 | Ordeals: the rules, Saltmere's Ordeal | 571 | `ascendancy.gd`, `passive_tree.gd`, `save_service.gd`, new `ordeal.gd`, `saltmere_flats.gd` | C1, C2, F2 | ✅ step 571 |
 | 3 | O2 | The other three Ordeals | 572 | `ordeal.gd`, the other three field files | O1 and the owner's play, C3, F3, V2 | ✅ step 572 |
 | 4 | Z | One more enemy, balance, speed | 570 | `encounter.gd`, `dungeon_base.gd`, `gate_siege.gd`, `tuning.gd` numbers | all of the above | ✅ step 570 |
-| 4 | E1 | Shards, patch notes and a build | 573 | the tree prices in `tuning.gd` | Z | running |
+| 4 | E1 | Shards, patch notes and a build | 573 | the tree prices in `tuning.gd` | Z | ✅ step 573 |
 | 5 | A1 | Apex: design and boss concepts | next free | new `docs/PLAN-apex.md` | the owner's go-ahead, O2 | shelved |
 | 5 | A2-A4 | The boss, the Apex Ordeal, the Apex forms | next free | set by A1 | the owner's picks in A1 | shelved |
 
