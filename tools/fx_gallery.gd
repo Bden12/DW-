@@ -22,7 +22,8 @@ const COMBOS := {"shatter": [&"normal", &"kill", &"splash", &"boss"], "conduct":
 	"rupture": [&"normal", &"kill", &"splash", &"boss"], "immolate": [&"normal", &"kill", &"splash", &"boss"],
 	"frostbite": [&"normal", &"kill", &"splash", &"boss"], "exsanguinate": [&"normal", &"kill", &"splash", &"boss"],
 	"slag": [&"normal", &"kill", &"splash", &"boss"], "black_ice": [&"normal", &"kill", &"splash", &"boss"],
-	"deep_freeze": [&"normal", &"kill", &"splash", &"boss"],
+	"deep_freeze": [&"normal", &"kill", &"splash", &"boss"], "brittle": [&"normal", &"kill", &"reeling", &"boss"],
+	"neurotoxin": [&"normal", &"kill", &"splash", &"boss"], "short_out": [&"normal", &"kill", &"splash", &"boss"],
 	"ground": [&"flashfire", &"steam"], "primed": [&"primed"]}
 const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc_bleed"],
 	"statuses": [Enums.Status.BLEED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.WEAKEN,
@@ -43,7 +44,8 @@ const DEFAULT_MS := {"reactions": [60, 180, 360, 600], "statuses": [250, 650, 10
 	"rupture": [80, 180, 240, 330, 550, 900, 1600], "immolate": [60, 180, 280, 420, 650, 950, 1500],
 	"frostbite": [100, 240, 330, 600, 1200, 1900, 2150], "exsanguinate": [80, 200, 300, 400, 500, 700, 1100],
 	"slag": [120, 240, 360, 520, 750, 1100, 1700], "black_ice": [100, 200, 280, 380, 600, 1000, 1500],
-	"deep_freeze": [100, 220, 320, 450, 650, 1000, 1600], "ground": [500, 850, 950, 1100, 1350, 1800, 2600], "primed": [200, 450, 700, 950, 1200]}
+	"deep_freeze": [100, 220, 320, 450, 650, 1000, 1600], "brittle": [60, 140, 240, 340, 500, 750, 1200],
+	"neurotoxin": [40, 130, 250, 340, 430, 560, 1000], "short_out": [30, 120, 220, 340, 520, 800, 1300], "ground": [500, 850, 950, 1100, 1350, 1800, 2600], "primed": [200, 450, 700, 950, 1200]}
 const CROP := Rect2i(460, 0, 680, 476)   # the part of the 1600x900 frame around the dummies
 const CELL := Vector2i(400, 280)           # each frame is scaled to this in the strip
 const CLOSE := Rect2i(440, 150, 720, 504)  # the COMBOS sets: the camera is held over the dummies
@@ -244,6 +246,8 @@ func _row(d: Node, player: PlayerController, id: StringName) -> void:
 		&"kill":
 			target.hp = 1.0
 			fire_base = 20.0
+		&"reeling":   # Brittle hits harder on it
+			target.stun(4.0, "")
 		&"splash":
 			for off in [Vector3(-2.2, 0, 0.6), Vector3(2.2, 0, 0.5), Vector3(0.4, 0, -2.3)]:
 				linked.append(_dummy("Gristlehop", target.global_position + off))
@@ -263,7 +267,7 @@ func _row(d: Node, player: PlayerController, id: StringName) -> void:
 			player.weapon.status_chance = 0.3
 			for i in 4:
 				linked.append(_dummy("Gristlehop", c + Vector3(-4.0 + 2.6 * i, 0, 1.6 - absf(i - 1.5) * 0.8)))
-	if id in [&"boss", &"normal", &"robot"]:
+	if id in [&"boss", &"normal", &"robot", &"reeling"]:
 		linked = [_dummy("Gristlehop", c + Vector3(-3.6, 0, 1.0))]   # beyond the splash, inside the burst
 	if set_name == "conduct":
 		for e: Enemy in linked:   # Conduct runs to the Chilled

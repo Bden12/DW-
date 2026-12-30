@@ -17,12 +17,16 @@ extends RefCounted
 ##   Slag (SlagFx, step 605): it melts from the top down, then pours out in slow tongues that crust over.
 ##   Black Ice (BlackIceFx, step 605): dark crooked seams skitter along the floor to up to three others.
 ##   Deep Freeze (DeepFreezeFx, step 605): one quiet bank of frost rolls out and everything in it goes white.
-## Step 597: the other six borrow one of the first six (Reactions.LOOK) in their own colour until they get their own.
+##   Brittle (BrittleFx, step 606): one straight cut, a held beat, and the top half slides off the bottom.
+##   Neurotoxin (NeurotoxinFx, step 606): sparks climb in jerks and fire as a crown of filaments at the head.
+##   Short Out (ShortOutFx, step 606): two stutters and a pop, then it goes dark from the head down.
+## Step 597: the other three borrow one of the first six (Reactions.LOOK) in their own colour until they get their own.
 ## Each has a kill version. They stay low and see-through enough never to hide an enemy's tell.
 
 
 ## `extra`: "burst" (who the burst hurt), "radius" (its reach) and "known" (ComboFx.remember of everyone near, taken
-## before the damage), "by" (the player who set it off).
+## before the damage), "by" (the player who set it off),
+## "strong" (it hit harder than usual).
 static func play(parent: Node, id: StringName, at: Vector3, linked: Array, target: Node3D = null, extra := {}) -> void:
 	if parent == null or not parent.is_inside_tree() or not FxKit.enabled:
 		return
@@ -64,7 +68,14 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 			fx = BlackIceFx.new()
 		&"deep_freeze":
 			fx = DeepFreezeFx.new()
+		&"brittle":
+			fx = BrittleFx.new()
+		&"neurotoxin":
+			fx = NeurotoxinFx.new()
+		&"short_out":
+			fx = ShortOutFx.new()
 	if fx != null:
+		fx.strong = extra.get("strong", false)
 		if extra.get("by") != null:
 			fx.by = weakref(extra.by)
 		fx.begin(parent, target, at, linked, burst, radius, known)
