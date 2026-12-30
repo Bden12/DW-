@@ -148,6 +148,7 @@ const REACHING := Vector2(0.85, -0.85)
 const SLANT := 0.7            # leg lengths: how far a straight leg slants to its standing foot before the foot is dragged along
 const FOLDED := 0.25          # of its height: the lowest a leg without a knee folds under a body that falls
 const HOP_DOWN := Vector2(0.85, 0.4)   # a hop: the feet land at this point of the cycle and stay down for this share of it
+const LUNGE_SINK := 0.2      # leg lengths: how far a big lunge lowers the hips (step 614, player forms)
 const BOUNCE := 0.065         # leg lengths: how far a run throws the body up and lets it down (step 553, bodies with knees)
 const CROUCH := 0.05          # leg lengths: how much lower the hips ride at a run
 const CARRY := 0.45           # rad: how far up a held weapon points at a run
@@ -222,6 +223,7 @@ var _hit_dir := Vector2(0, -1)   # where the last blow came from (local x, z)
 var _speed := 0.0
 var _vel_local := Vector3.ZERO
 var _dead := false
+var _gait_hips := Transform3D.IDENTITY      # where getting about alone puts the hips (player forms): the rest is an action's
 var _hips_rest := Vector3.ZERO
 var _arm_rest: Array[Vector3] = []
 var _leg_rest: Array[Vector3] = []
@@ -1005,7 +1007,13 @@ func _animate(delta: float) -> void:
 			shake += Vector3(sin(_t * 61.0), 0, cos(_t * 53.0)) * 0.008 * clampf(_action_t / 0.2, 0.0, 1.0)
 		var s := sq + a_sq
 		s = clampf(s, 0.6, 1.4)
-		hips.position = _hips_rest + Vector3(sway, bob + _ch("rise"), -lunge) + shake
+		if strides:
+			var g := clampf(sq, 0.6, 1.4)
+			_gait_hips = Transform3D(Basis.from_euler(Vector3(-lean, twist, roll + bank)) * Basis.from_scale(Vector3(1.0 / sqrt(g), g, 1.0 / sqrt(g))),
+				_hips_rest + Vector3(sway, bob, 0.0))
+		# A big lunge sits down into its stride.
+		var sink := LUNGE_SINK * _leg_len * smoothstep(0.4, 1.4, lunge / _leg_len) * (1.0 - smoothstep(0.04, 0.3, _ch("air"))) if strides else 0.0
+		hips.position = _hips_rest + Vector3(sway, bob + _ch("rise") - sink, -lunge) + shake
 		hips.rotation = Vector3(-(lean + a_lean), twist + _ch("twist") * 0.6, roll + bank + _ch("roll"))
 		hips.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s))
 	if head:
@@ -1054,7 +1062,7 @@ func _animate(delta: float) -> void:
 			lift = 0.0
 		if i < knees.size():
 			if strides:
-				_bend(i, cyc, moving, bob, sway, plant + _ch("stance") * side)
+				_bend(i, cyc, moving, bob, sway)
 			else:
 				_own_leg(i, cyc, _speed / maxf(cadence * gs, 0.01) * HOP_DOWN.y, moving)
 			continue
@@ -1141,8 +1149,9 @@ func _run_bounce(at: float) -> float:
 	return -cos(TAU * at) * BOUNCE * lerpf(1.0, heft, 0.35) * _leg_len * _run
 
 
-## One leg with a knee: where its foot goes this frame. `extra`: the leg as a whole, turned by an action (a lunge, a wide stance).
-func _bend(i: int, cyc: Dictionary, moving: float, bob: float, sway: float, extra: float) -> void:
+## One leg with a knee: where its foot goes this frame. The hip joint goes wherever an action throws the body (step 614). A foot stays
+## where it stands under a small lunge; under a big one the leading foot steps out with the body and the other trails on its toes.
+func _bend(i: int, cyc: Dictionary, moving: float, bob: float, sway: float) -> void:
 	var k := knees[i]
 	var side := 1.0 if i % 2 == 0 else -1.0
 	var ph := _phase + (0.0 if i % 2 == 0 else 0.5)
@@ -1169,8 +1178,20 @@ func _bend(i: int, cyc: Dictionary, moving: float, bob: float, sway: float, extr
 	at = k.ball.lerp(at, moving).lerp(Vector2(jump.x, k.ball.y + jump.y), in_air)
 	tip = lerpf(tip * moving, 0.5 if lead else lerpf(0.4, 1.1, up), in_air)
 	at += Vector2(-turn, drop)
+	var ride := (hips.transform * (k.rest - _hips_rest)) - _gait_hips * (k.rest - _hips_rest)      # what the action alone does to the hip
+	k.leg.position += ride
+	var ground := (1.0 - in_air) * (1.0 - smoothstep(0.04, 0.3, _ch("air")))
+	var stance := _ch("stance")
+	var gone := -ride.z / _leg_len                                         # how far the body is thrown, in leg lengths
+	var thrown := smoothstep(0.0, 0.1, maxf(absf(gone), absf(stance)))     # 0 = only getting about: the gait's own feet, untouched
+	var leads := stance * side * (1.0 if gone >= 0.0 else -1.0) > 0.0
+	at.x += sin(stance) * side * _leg_len * (1.0 - in_air)
+	at.x += ride.z * ground * ((1.0 - smoothstep(0.3, 0.9, absf(gone))) if leads else 1.0)
+	at.y -= ride.y * ground
+	if not leads:
+		tip = maxf(tip, 0.9 * smoothstep(0.25, 1.0, (k.ball.x - at.x) / _leg_len) * ground * thrown)
+	at.x += k.short_of(at, tip) * ground * thrown      # past the leg's reach the foot is dragged along the ground, not lifted off it
 	k.pose(at, tip)
-	k.leg.rotation.x += extra * (1.0 - tuck)
 	k.leg.rotation.z = atan2(fwd * dir.x * moving * (1.0 - in_air), _leg_len)
 
 
