@@ -1,6 +1,6 @@
 # Weapon impact: hits you can feel (plan for the week from 30 Dec 2026)
 
-**Status: A1 is built (step 613; not yet looked at on screen). A2 is next, once `creature_model.gd` is free.** The owner approved this plan on 30 Dec 2026.
+**Status: A1 is built (step 613, on its branch; not yet looked at on screen, bot run not finished). A2 is next, once `creature_model.gd` is free.** The owner approved this plan on 30 Dec 2026.
 Facts are from the code at a4d298b (step 610), read by the `combat-director` and the `art-director` separately; nothing was rendered for the review.
 
 Owner: "It needs to have like some kind of proper impact in whenever you swing the weapon. Right now, the weapon seems to just swing through the body rather than
@@ -13,7 +13,7 @@ create any kind of real impact or effect, and that's not that cool."
 |---|---|
 | How strong | **Scaled by weapon.** Light stays fast and crisp, axes and hammers bite, finishers are biggest |
 | Pushing | **Finishers, charged blows and heavy weapons** shove regular enemies. Light hits only rock them. Bosses never move |
-| This week | This plan, and the enemy joints ([PLAN-enemy-joints.md](PLAN-enemy-joints.md)). Not a playtest-fix round, Steam or new content |
+| This week | This plan, and the enemy joints ([PLAN-enemy-joints.md](PLAN-enemy-joints.md)). Added the same day: cheaper sun shadows, then richer environments ([ROADMAP](ROADMAP.md) "Open now"). Not a playtest-fix round, Steam or new content |
 
 ## 2. What was wrong (before step 613)
 | Problem | Where |
