@@ -69,6 +69,12 @@ func dodge_chance() -> float:
 	return maxf(own, Tuning.LIGHT_DODGE if Tuning.is_light(family) else 0.0)
 
 
+## Step 613: how heavily its blows land: 0 light (claws, daggers, the Rapier), 1 medium (Longblade, Spear, Flail), 2 heavy (axes, Mace and up).
+## Read off the hit pause, so there is one number to set per family.
+func weight() -> int:
+	return 0 if hitstop < 0.045 else (1 if hitstop < 0.065 else 2)
+
+
 ## Step 517: a casting weapon's blows hit with WIS against the target's SPI, where every other weapon uses STR against DEF.
 func uses_wisdom() -> bool:
 	return type == Enums.WeaponType.CAST

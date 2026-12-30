@@ -713,6 +713,9 @@ func _emerge_act(f: SaltmereFlats, player: PlayerController) -> void:
 	n.position.y -= e.body_top * 0.4   # part-way out (as Enemy.emerge's rise would have it)
 
 
+var _struck: Enemy = null   # HIT_KIND's body
+
+
 ## Swing at one of the pack, held in front of the player on open grass; save the frame a few
 ## hits in, while the hitstop holds it.
 func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
@@ -723,6 +726,16 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 	if OS.get_environment("GUN_ROUNDS") != "":
 		return _gun_rounds(player)
 	var e: Combatant = f.pack_enemies[2]
+	if OS.get_environment("HIT_KIND") != "":   # step 613: HIT_KIND=Rustcarapace, who takes the blow (default: one of the pack)
+		if _struck == null:
+			_struck = SliceContent.make_enemy(OS.get_environment("HIT_KIND"))
+			_struck.setup(OS.get_environment("HIT_KIND"), 12, Enums.Variant.NORMAL, 3, Enums.Mode.NORMAL, 0)
+			_struck.can_leash = false
+			f.add_child(_struck)
+			for p in f.pack_enemies:
+				p.global_position.y = -60.0
+				p.set_physics_process(false)
+		e = _struck
 	if frames == 40:
 		e.max_hp = 1e6   # keep it standing for the shot
 		# WEAPON=<family> fights with that family, FORM=<id> as that form (default: the kit's
@@ -740,6 +753,8 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 		_demo_fx(player, e)
 	# Guns and launchers stand off; melee is toe to toe.
 	var off := Vector3(1.7, 0, -0.3) * (3.5 if player.weapon.ranged else 1.0)
+	if _struck != null:
+		off = off.normalized() * (e.body_hit_radius() + 1.2)
 	e.global_position = player.global_position + off
 	player.rotation.y = atan2(-off.x, -off.z)
 	if player._swing_cd <= 0.0:

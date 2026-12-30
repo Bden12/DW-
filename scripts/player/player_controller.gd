@@ -2166,7 +2166,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 	if progress != null and progress.equipment != null:
 		result["plate_bonus"] = progress.equipment.lab_chip(&"plate_breaker")   # step 223: Plate Breaker chips
 	result["wtype"] = weapon.type   # step 219: Blunt and Crush chip a robot's plates twice as hard
-	result["heavy"] = mult >= 1.5   # a charged blow or a finisher: a sub-thump under it
+	result["heavy"] = _charged_blow or _finishing   # a sub-thump under it. Step 613: the blow itself, not `mult` (a strong build thumped on every jab)
 	result["sfx_pitch"] = _hit_pitch
 	if _finishing and _perk(&"kindle") and not result.blocked and rng.randf() < ArmorPerks.value(&"kindle"):
 		inflict(enemy, Enums.Status.BURN, result.damage)
@@ -2178,10 +2178,9 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		(enemy as Enemy).stun(weapon.stun_time)
 		build.fire(BuildEvents.STUN, ctx)   # step 170 (B7): Magmaul's signature builds Fortify from it
 	if not weapon.ranged:
-		var to := enemy.global_position - global_position
-		to.y = 0.0
-		ImpactFx.burst(get_parent(), enemy.global_position + Vector3(0, 0.9 * enemy.scale.y, 0) - to.normalized() * 0.35,
-			to, Color(1.0, 0.95, 0.75) if not result.blocked else Color(0.6, 0.8, 1.0), 9 if result.crit else 6)
+		var size := blow_size(weapon, _finishing or _charged_blow)
+		ImpactFx.contact(get_parent(), global_position, enemy.global_position, enemy.body_hit_radius(), enemy.scale.y,
+			Color(1.0, 0.95, 0.75) if not result.blocked else Color(0.6, 0.8, 1.0), roundi((9 if result.crit else 6) * size), size)
 	_killed = _killed or enemy.is_dead()
 	if not result.blocked:
 		caster.on_weapon_hit()   # step 512
@@ -3055,11 +3054,15 @@ func _shake(trauma: float) -> void:
 		camera_rig.add_trauma(trauma)
 
 
+## A weapon's hit pause, on the same clock as the combos' (ImpactFeel.pause: the one that ends last wins).
 func _hitstop(seconds: float) -> void:
-	seconds *= Tuning.HITSTOP_SCALE
-	Engine.time_scale = 0.05
-	await get_tree().create_timer(seconds, true, false, true).timeout
-	Engine.time_scale = 1.0
+	if seconds > 0.0 and is_inside_tree():
+		ImpactFeel.pause(get_tree(), seconds)
+
+
+## Step 613: how big a blow's sparks are, by the weapon's weight (WeaponDef.weight) and whether it is a finisher or a charged blow.
+static func blow_size(w: WeaponDef, big: bool) -> float:
+	return Tuning.BLOW_SIZE[w.weight()] * (Tuning.BLOW_SIZE_BIG if big else 1.0)
 
 
 func _disc(radius: float, color: Color) -> MeshInstance3D:

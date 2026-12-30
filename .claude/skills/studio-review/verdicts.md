@@ -5,6 +5,13 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 
 `date · reviewer · subject · finding in a few words · accepted / rejected / later · why (the owner's words if given)`
 
+2026-12-30 · both directors · melee hits · sparks start inside the enemy · accepted · built in step 613
+2026-12-30 · both directors · melee hits · enemies in a move, stunned or parried don't react · accepted · row A2 of PLAN-weapon-impact
+2026-12-30 · art-director · melee hits · the swing is the same hit or miss · accepted · hold the swing, not the whole game; three-weapon pilot first
+2026-12-30 · combat-director · melee hits · nothing is pushed · accepted · the owner wants heavy weapons' normal hits to push too, not only finishers
+2026-12-30 · combat-director · melee hits · longer whole-game pause on heavy weapons · later · only if the pilot feels too light
+2026-12-30 · combat-director · melee hits · thump follows the build, pauses cut each other short · accepted · built in step 613
+2026-12-30 · art-director · melee hits · flat fan trail, one spark for everything · accepted · rows A5 and A6
 2026-12-29 · combat-director · Spire Leviathan · crown breaks in the Tide, before it matters · accepted · built in step 604
 2026-12-29 · combat-director · Spire Leviathan · one topple can skip a phase and the lunge · accepted · built in step 604
 2026-12-29 · combat-director · Spire Leviathan · next move starts before the last lands · accepted · but check each mode: it was called "from Hard up" and was mostly Very Hard and Nightmare
