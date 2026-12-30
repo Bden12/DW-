@@ -1,7 +1,7 @@
 # Plan: joints for the enemies
 
 Owner, 30 Dec 2026: "go over the enemy models and their movement as they need joints now like we gave the player characters".
-**Status: built are J1 (step 610), J2 (615), J3 (611) and the three toads of J4 (612). The owner's go for all the rest, 30 Dec 2026: run the rows in order without asking.**
+**Status: all fifteen rows are built (steps 610-612, 615-617, 619, 620). Still open: the front feet of the hoppers (Gristlehop, the three toads).**
 
 Written against `main` at step 607. Pictures: [enemy-joints-review.jpg](art/enemy-joints-review.jpg).
 
@@ -59,18 +59,18 @@ Size: M = one step, L = a long one.
 | **J1 pilot, built (step 610)** | The two flags, sockets, a hind shin and foot, a hop that plants its feet, bend against cut measured, the measurements of section 7 as a unit test. Front legs left alone | Gristlehop | L |
 | **J2, built (step 615)** | Sockets for every other enemy with legs, no new joints; full stride for bosses that walk in a held pose | the other 34 with walking legs | M |
 | **J3, built (step 611)** | Knees and elbows | Rootstalker, Cablestalker, Voidstalker | L |
-| **J4, toads built (step 612)** | The hopper on heavy bodies | built: Gloomtoad, Voltoad, Comet Toad; still to do: Patient Nine, Gloam Matriarch | M left |
-| **J5** | The splayed leg, made on region 1's beetle; legs tucked into the shell for its roll | Rustcarapace, then Brinecrab Sentinel, Starshell Sentinel | L |
-| **J6** | The splayed leg reused | Tidepot, Hollowstump | M |
-| **J7** | Outer wings, and wings keyed in the tell, the dive and the landing | Stormwing, Sporewing, Aurorawing, Gullrake, Skyrake | L |
-| **J8** | Worm and burrower spines: a middle joint, and a base that stays on the ground; a joint in the whips | Leechling, Splicerling, Starmote, Siltmaw, Cloudmaw, Reedlash | L |
-| **J9** | Knees and ankles, soles flat; the shield arm stops swinging | Bulwark, Custodian, Sluiceguard | M |
-| **J10** | Knees and elbows, and a wrist so the staff's head leads the thrust | Warcaller, Bogmarshal, Zenith Marshal | L |
-| **J11** | The foreleg, with hind knee and hock; a neck for the stags | Dawn Lion, Starstag, Solarch, Astrarch | L |
-| **J12** | Knees (and the Thornwarden's elbows) | Thornwarden, Specimen Zero | M |
-| **J13** | The foreleg on low bodies | Bellwether, Lode Warden, Wickgulper | M |
-| **J14** | The splayed leg on big bodies | Klaxon, Tolmarrow, Glimmerwick | M |
-| **J15** | A trailing hem and outer wings | Hexlantern, Warden, Mender, Tidemoth, Lunarch | M |
+| **J4, built (steps 612, 616)** | The hopper on heavy bodies | Gloomtoad, Voltoad, Comet Toad (612); Patient Nine, Gloam Matriarch (616) | M |
+| **J5, built (step 616)** | The splayed leg, made on region 1's beetle; legs tucked into the shell for its roll | Rustcarapace, then Brinecrab Sentinel, Starshell Sentinel | L |
+| **J6, built (step 616)** | The splayed leg reused | Tidepot, Hollowstump | M |
+| **J7, built (step 617)** | Outer wings, and wings keyed in the tell, the dive and the landing | Stormwing, Sporewing, Aurorawing, Gullrake, Skyrake | L |
+| **J8, built (step 617)** | Worm and burrower spines: a middle joint, and a base that stays on the ground; a joint in the whips | Leechling, Splicerling, Starmote, Siltmaw, Cloudmaw, Reedlash | L |
+| **J9, built (step 619)** | Knees and ankles, soles flat; the shield arm stops swinging | Bulwark, Custodian, Sluiceguard | M |
+| **J10, built (step 619)** | Knees and elbows, and a wrist so the staff's head leads the thrust | Warcaller, Bogmarshal, Zenith Marshal | L |
+| **J11, built (step 620)** | The foreleg, with hind knee and hock; a neck for the stags | Dawn Lion, Starstag, Solarch, Astrarch | L |
+| **J12, built (step 619)** | Knees (and the Thornwarden's elbows) | Thornwarden, Specimen Zero | M |
+| **J13, built (step 620)** | The foreleg on low bodies | Bellwether, Lode Warden, Wickgulper | M |
+| **J14, built (step 616)** | The splayed leg on big bodies | Klaxon, Tolmarrow, Glimmerwick | M |
+| **J15, built (step 617)** | A trailing hem and outer wings | Hexlantern, Warden, Mender, Tidemoth, Lunarch | M |
 
 J1 came first; J3 and the toads were built before J2, which nothing waits for. The rows are separate, except J6 and J14 (need J5) and J13 (needs J11). They all touch `creature_model.gd` and `model_library.gd`, so run **one at a time**.
 
@@ -170,7 +170,7 @@ J1 came first; J3 and the toads were built before J2, which nothing waits for. T
 | Spout Pup | head, jaw, neck, placed by `spout_pup.gd` | none (**not seen in the review**) | a head on a neck, no limbs | the Leviathan's brood | not judged | - | - | - |
 
 ## 6. Found on the way: fixes that need no joints
-**Offered, not scheduled.** Each is a pose or a switch, and all together are about one session.
+**All built** with the rows (steps 616-620).
 
 | Fix | Why |
 |---|---|
@@ -252,3 +252,22 @@ time on the ground or change the hop, without changing how fast it moves.
 - **A body that falls** (a boss's topple, the Lode Warden half out of the ground) lies on legs folded to a quarter of their height (`FOLDED`): there the top of a leg may sit above its place, inside the body.
 - **A held pose keeps its full stride**, for every kind: in the ready pose feet are still 25-45% of the time where they were still 0%.
 - Later rows give knees to these bodies: `hock` takes a leg over to `_own_leg`, and the straight-leg code stops touching it.
+
+## 12. What the rest found (J4-J15, steps 616, 617, 619, 620)
+| | Helper (`ModelLibrary`) | What moves |
+|---|---|---|
+| Splayed legs (616) | `splay(knee, tip)` -> `SplayLeg` | a knee on top, bending in the leg's own upright plane; `tuck` folds the legs into the shell for a roll |
+| Birds and moths (617) | `wing_tip(x)`; keys `wing`, `sweep`, `shut` | the outer wing trails the beat; held high in the warning, laid along the back on the ground |
+| Worms (617) | `model.base`, `rump`, `lashes` | the ground ring never moves and the body bends up out of it; whips and tails lag |
+| Robes (617) | `hem(y)` | the hem swings behind |
+| Two-legged walkers (619) | `walker(knee, ankle, ball)`, `elbow`, `model.staff` | knees, a sole that stays flat, a shield held still, a staff that points at you in the thrust |
+| Four-legged (620) | `forelegs(elbow, tip, paw)`, `hoofed`, `model.neck` | the front feet plant like the hind ones; a paw an attack lifts keeps the attack's pose, but stops at the floor |
+
+- **Measured** (`test_step616`, `test_step617`): every foot is down at least 28% of the cycle and slides less than 6 cm (6.5 cm for Patient Nine); no leg comes off in any move but a fall; no foot goes more than 6 cm into the floor
+  (12 cm in a fall). Heads, jaws, claws and weapons are where they were on every contact frame, but for the Starstag's swing (meant to change) and the lions' and stags' front paws, which used to go up to 20 cm into the ground and now stand on it.
+- **Straight legs don't reach a stride.** `model.sits` lowers the body, as it walks, until every leg reaches its whole step (`_too_high`). A planted foot covers `stride * duty` each side of the hip, not half that. Still
+  sliding? Shorten `walk_swing` / `run_swing`.
+- **On four legs the body runs level** (a quarter of the lean): the lean made for two legs put noses in the ground and lifted the hind feet off it.
+- **Blend the target, not the joints.** Mixing an attack's pose with the walking pose joint by joint swung paws through the floor. `SplayLeg.pose(hip, foot, from)` solves once, starting from the attack's own turn.
+- **Bend along a line** (`c.bend_along(joint, [(bone, point), ..])`) for a wing, worm or neck; `c.held = {"Arm0__staff": "Staff"}` for a part that rides whole on one bone.
+- **Posing cost:** COSTLINE
