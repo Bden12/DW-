@@ -1,6 +1,6 @@
 # Richer, more varied environments (plan, step 626; Saltmere Flats first)
 
-**Status: EN1 (step 628), EN2 and EN3 (step 629) and EN4 (step 634, section 12) are built. EN5, the south half's stretches, is next.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
+**Status: EN1 to EN4 (steps 628, 629, 634) are built, and Gloamfen has the same system (step 640, section 13; the owner asked for the next regions, 30 Dec 2026). Next: the Aetherworks, then the Skyreach; Saltmere's own stretches (EN5, EN6) wait.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
 The other three regions were not rendered for this plan.
 
 Decided by the owner (30 Dec 2026): bring the scenery's detail up towards the enemies'; make places richer and more varied; pay with the draw calls step 622 gave back; Saltmere goes first.
@@ -214,3 +214,14 @@ They get relief and batches in squares almost free after EN2; each then needs it
 - The cliff tops' star tufts are low patches of grass now.
 - **A batching bug found:** `_add` filed pieces by name and material, so every tree was drawn in the *first* tree's shape, and the same for tufts. Fixed where `theme.relief` is set (Saltmere). **For the owner:** fixing it in the other fields gives Gloamfen and the Aetherworks back their second swamp tree, and every field its other two grass tufts; it changes how they look.
 - Counts: [perf README](perf/README.md), step 634.
+
+## 13. Gloamfen (step 640)
+![Gloamfen](screenshots/s640-gloamfen.jpg)
+
+- **Saltmere's system in the fen's own stuff** (`GloamfenField.RICH`): relief on peat and rock with the puddles left flat and glossy, broken mossy crags, dull grass in drifts, moss cushions and sedge, ferns, reed beds along the mere, and three trees hung with moss (`fen_tree_a` to `c`). The flat mud plates along the shore are gone.
+- **Nothing hides a trap:** no plant within 1 m of a root, spore trap or pool (`_drift_ok`, tested). Colliders, events and packs are unchanged.
+- **Squares of 55 m** here: the fen's many kinds of dressing cost draw calls.
+- **An old export fault:** Blender wrote our painted shading to the second colour channel and white to the first, the only one the game reads. So the light baked into Saltmere's crags (step 629) never showed. Fixed in both builders, and every piece since step 628 is rebuilt. **For the owner:** the pieces from before (`tree_*`, `tuft_*`, `swamp_tree_*`, `glowcap`, `lily_pad`, `cattail`) still show no shading; rebuilding them darkens the camp's and other regions' plants.
+- **Step 629's own fault, fixed:** a cliff piece facing sideways had a dark slit along its top.
+
+![Saltmere's cliffs with their baked light](screenshots/s640-saltmere-cliffs.jpg)

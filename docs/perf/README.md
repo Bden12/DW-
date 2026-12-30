@@ -531,3 +531,16 @@ few ms either way is noise. The goal is nothing over 33 ms.
 | wide, north | 1,119 → 1,224 | 993k → 902k |
 
 More leaves, fewer triangles: a tree's leaves are drawn once and only its core casts (shadows draw every caster again). Meshes 83 → 85 MB.
+
+## Step 640: Gloamfen in the richer look (2026-12-30)
+`FIELD=gloamfen tools/sh/render.sh saltmere_tour`, High, 1600x900, seen + shadows, before this step and after:
+
+| View (cell) | Draw calls | Triangles |
+|---|---|---|
+| Sporefields, wide (40,22) | 1,906 → 1,608 | 990k → 1,056k |
+| mere's north shore, wide (23,14) | 1,571 → 1,512 | 651k → 703k |
+| east loop (34,20) | 1,382 → 1,231 | 794k → 830k |
+| Sporefields with their pack (41,24) | 1,446 → 1,345 | 1,353k → 1,451k |
+
+- The pack view was over the 1.2M field budget before and is 7% further over; its six painted enemies are most of it.
+- Video memory: textures 327 → 331 MB, meshes 105 → 106 MB. Frame rate not measured (no graphics card here).
