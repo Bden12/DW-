@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Hit against miss, side by side (step 618): runs tools/impact_view.gd twice and writes <out>/<family>.png (a strip round each
-contact, the miss above the hit) and <out>/<family>.gif (real pace, then a third of it).  python3 tools/impact_clip.py <out> <family> [...]"""
+contact, the miss above the hit) and <out>/<family>.mp4 (real pace, then a third of it; needs ffmpeg).  python3 tools/impact_clip.py <out> <family> [...]"""
 import os, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GODOT = os.environ.get("GODOT") or shutil.which("godot")
@@ -30,8 +31,9 @@ def main():
     os.makedirs(out, exist_ok=True)
     for family in sys.argv[2:]:
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
-            miss, ca = run(family, True, a)
-            hit, cb = run(family, False, b)
+            with ThreadPoolExecutor(2) as pool:
+                one, two = pool.submit(run, family, True, a), pool.submit(run, family, False, b)
+                (miss, ca), (hit, cb) = one.result(), two.result()
         w, h = 200, 172
         strip = Image.new("RGB", (w * len(STEPS), (2 * h + 6) * len(cb)), "white")
         d = ImageDraw.Draw(strip)
@@ -42,17 +44,21 @@ def main():
                     strip.paste(frames[i].resize((w, h)), (c * w, r * (2 * h + 6) + j * h))
                 d.text((4, r * (2 * h + 6) + j * h + 3), f"{act} {'hit' if j else 'miss'}", fill="black", font=font(13))
         strip.save(os.path.join(out, family.lower().replace(" ", "_") + ".png"))
-        frames, times = [], []
-        for slow in (1, 3):
-            for i in range(0, max(len(miss), len(hit)), 2 if slow == 1 else 1):
-                f = Image.new("RGB", (720, 330), "white")
-                for j, s in enumerate((miss, hit)):
-                    f.paste(s[min(i, len(s) - 1)].resize((360, 308)), (j * 360, 22))
-                ImageDraw.Draw(f).text((6, 3), f"{family}: miss" + ("  (slow)" if slow > 1 else ""), fill="black", font=font(14))
-                ImageDraw.Draw(f).text((366, 3), "hit", fill="black", font=font(14))
-                frames.append(f.quantize(96))
-                times.append(33 if slow == 1 else 50)
-        frames[0].save(os.path.join(out, family.lower().replace(" ", "_") + ".gif"), save_all=True, append_images=frames[1:], duration=times, loop=0, optimize=True)
+        with tempfile.TemporaryDirectory() as t:          # real pace, then a third of it
+            k = 0
+            for slow in (1, 3):
+                for i in range(max(len(miss), len(hit))):
+                    f = Image.new("RGB", (1120, 520), "white")
+                    for j, s in enumerate((miss, hit)):
+                        f.paste(s[min(i, len(s) - 1)], (j * 560, 40))
+                    d = ImageDraw.Draw(f)
+                    d.text((10, 8), f"{family}: miss" + ("  (slow)" if slow > 1 else ""), fill="black", font=font(20))
+                    d.text((570, 8), "hit", fill="black", font=font(20))
+                    for _ in range(slow):
+                        f.save(os.path.join(t, f"c_{k:05d}.png"), compress_level=1)
+                        k += 1
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "60", "-i", os.path.join(t, "c_%05d.png"), "-pix_fmt", "yuv420p", "-crf", "23",
+                            "-movflags", "+faststart", os.path.join(out, family.lower().replace(" ", "_") + ".mp4")], check=True)
         print(family, len(miss), "frames missing,", len(hit), "hitting; contacts", cb)
 
 

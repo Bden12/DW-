@@ -341,6 +341,7 @@ on these rules; real clips should follow them too.
 - **Sparks** (step 613, `ImpactFx.contact`): a burst of short streaks flies back off the near surface of
   the body, already open while the pause holds it, bigger for heavier weapons and finishers, pale
   gold (blue when blocked). They're unshaded, with no glow, because glow is reserved for aether.
+- **A hit doesn't look like a miss (step 618, `BlowFeel`).** Blades drag, blunt weapons stop and bounce, thrusts stick, then the pose catches up; the struck body is knocked back whole, legs too. A four-pointed star, not a ball, marks the contact.
 - **Camera shake (trauma):**
   - Hits add trauma: 0.12 for a swing, 0.22 for a finisher, 0.3 for a charged blow, 0.35 for a
     landed slam. Getting hurt adds 0.18 plus 0.8 × the share of HP lost.
