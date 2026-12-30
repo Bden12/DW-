@@ -37,7 +37,7 @@ def broken(run, log_text):
     k = max(run["kills"], key=lambda k: k["t"], default=None)
     if k and k["t"] > LONG_KILL:
         return f"a {k['kind']} took {k['t']:.0f} s"
-    f = max(run["fights"], key=lambda f: f["dur"], default=None)
+    f = max((f for f in run["fights"] if f["kills"] < f["dur"] / 30.0), key=lambda f: f["dur"], default=None)   # one long string of kills is no stall
     if f and f["dur"] > LONG_FIGHT:
         return f"a fight in {f['area']} took {f['dur']:.0f} s"
     return ""

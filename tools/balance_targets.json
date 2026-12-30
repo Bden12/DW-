@@ -1,0 +1,19 @@
+{
+	"about": "Step 621: what the game should measure, read by balance_card.py and balance_tune.py. want = [low, high] for the mean of the runs, null = no limit on that side. from: owner = the owner said it; model = follows from something the owner said; stands = how the game measured on the day in its note: a line the tuner may not cross, never a goal, so it never makes the tuner change anything. measure: see balance_card.measure; over = as so many times that set.",
+	"sets": {
+		"normal": {"title": "Drowned Spire, Normal, from level 10", "args": "--spire --normal-only", "seeds": 10, "usual": true},
+		"hard": {"title": "Drowned Spire, Hard, the expected Hard build", "args": "--spire --normal-only --stage hard", "seeds": 10, "usual": true},
+		"very_hard": {"title": "Drowned Spire, Very Hard, the expected build", "args": "--spire --normal-only --stage very_hard", "seeds": 6},
+		"gloamfen": {"title": "Blightroot Hollow, Normal", "args": "--region gloamfen --at dungeon --normal-only", "seeds": 6},
+		"aetherworks": {"title": "The Crucible, Normal", "args": "--region aetherworks --at dungeon --normal-only", "seeds": 6}
+	},
+	"targets": [
+		{"id": "hits", "table": "hits", "title": "Enemies that die in too few hits", "want": [0, 0], "from": "owner", "note": "GDD 09: weak fodder 2, other kinds 3, Elites 8"},
+		{"id": "normal_falls", "set": "normal", "measure": "falls", "title": "Falls a run", "want": [null, 0.5], "from": "owner", "note": "GDD 09 step 235: a skilled player isn't knocked out on Normal"},
+		{"id": "normal_level", "set": "normal", "measure": "level", "title": "Level after the clear", "want": [15, 18], "from": "owner", "note": "GDD 09 step 235, the playtest of 18 Dec 2026"},
+		{"id": "hard_rooms_x", "set": "hard", "over": "normal", "measure": "taken N:a N:b N:c N:side N:trial", "title": "Rooms: damage, times Normal's", "want": [1.5, 2.5], "from": "owner", "note": "GDD 09, GDD 10: Hard costs about twice Normal"},
+		{"id": "hard_sluice_x", "set": "hard", "over": "normal", "measure": "taken N:sluice", "title": "Sluiceguard: damage, times Normal's", "want": [1.5, 2.5], "from": "owner", "note": "as above"},
+		{"id": "hard_boss_x", "set": "hard", "over": "normal", "measure": "taken N:boss", "title": "Leviathan: damage, times Normal's", "want": [1.5, 2.5], "from": "owner", "note": "as above"},
+		{"id": "hard_disks_x", "set": "hard", "over": "normal", "measure": "disks", "title": "Healing disks, times Normal's", "want": [1.5, 2.5], "from": "owner", "note": "GDD 10: about twice the disk budget"}
+	]
+}

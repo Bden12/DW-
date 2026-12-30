@@ -1,0 +1,30 @@
+{
+	"about": "Step 621: the only numbers balance_tune.py may move, and only inside `within`. at = a pattern that must fit exactly one place in the file, {n} where the number is; with = numbers that move by the same share. moves = {target id: how strongly} (1 = the target doubles when the number doubles, -0.5 = it falls to 0.7; 0.3 and under is a side effect). sets = the sets whose runs it can change. The mode multipliers (Tuning.MODE_ENEMY_*), the level leads, saves, waves and layouts are left out on purpose: they are the owner's.",
+	"levers": [
+		{"id": "regular_dmg", "title": "Regular enemies' damage", "file": "scripts/core/tuning.gd", "at": "^const REGULAR_DMG := {n}",
+			"within": [0.6, 1.05], "sets": ["normal", "hard", "very_hard", "gloamfen", "aetherworks"],
+			"moves": {"normal_rooms": 0.9, "normal_paths": 0.8, "normal_falls": 0.8, "normal_disks": 0.5, "normal_sluice": 0.3}},
+		{"id": "regular_cd", "title": "How fast regular enemies attack again", "file": "scripts/core/tuning.gd", "at": "^const REGULAR_CD := {n}",
+			"within": [1.1, 1.6], "sets": ["normal", "hard", "very_hard", "gloamfen", "aetherworks"],
+			"moves": {"normal_rooms": 0.5, "normal_paths": 0.5, "normal_falls": 0.4}},
+		{"id": "leviathan_dmg", "title": "The Leviathan's damage", "file": "scripts/content/slice_content.gd",
+			"at": "^\\t\"Spire Leviathan\": \\{[^\\n]*\\n\\t\\t\"stats\": \\[\\d+, \\d+, {n},",
+			"with": ["^\\t\"Spire Leviathan\": \\{[^\\n]*\\n[^\\n]*\"growth\": \\[[\\d.]+, [\\d.]+, {n},"],
+			"within": [25, 45], "sets": ["normal", "hard", "very_hard"],
+			"moves": {"normal_boss": 0.9, "normal_falls": 0.9, "normal_disks": 0.3}},
+		{"id": "leviathan_hp", "title": "The Leviathan's HP", "file": "scripts/core/tuning.gd", "at": "^const LEVIATHAN_HP_MULT := {n}",
+			"within": [0.9, 1.6], "sets": ["normal", "hard", "very_hard"],
+			"moves": {"normal_boss_s": 0.8, "normal_boss": 0.7, "normal_falls": 0.4}},
+		{"id": "leviathan_hp_hard", "title": "The Leviathan's extra HP from Hard up", "file": "scripts/core/tuning.gd", "at": "^const EARLY_BOSS_HP := \\{\"Spire Leviathan\": {n}",
+			"within": [1.5, 3.0], "sets": ["hard", "very_hard"],
+			"moves": {"hard_boss_x": 0.7, "hard_boss_s": 0.8, "hard_disks_x": 0.3}},
+		{"id": "sluice_dmg", "title": "The Sluiceguard's damage", "file": "scripts/content/slice_content.gd",
+			"at": "^\\t\"Sluiceguard\": +\\{[^\\n]*\\n\\t\\t\"stats\": \\[\\d+, \\d+, {n},",
+			"with": ["^\\t\"Sluiceguard\": +\\{[^\\n]*\\n[^\\n]*\"growth\": \\[[\\d.]+, [\\d.]+, {n},"],
+			"within": [22, 40], "sets": ["normal", "hard", "very_hard"],
+			"moves": {"normal_sluice": 0.6, "normal_falls": 0.3, "normal_disks": 0.2}},
+		{"id": "elite_dmg_hard", "title": "Elites' damage on Hard", "file": "scripts/core/tuning.gd", "at": "^const ELITE_MODE_DMG := \\[1\\.0, {n},",
+			"within": [0.7, 1.2], "sets": ["hard"],
+			"moves": {"hard_rooms_x": 0.5, "hard_sluice_x": 0.5, "hard_disks_x": 0.3}}
+	]
+}

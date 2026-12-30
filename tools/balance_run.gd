@@ -24,6 +24,7 @@ extends "res://tests/smoke_arena.gd"
 ## the damage: no odds, no BOSS_CARE. `--seed N` plays the same run again, blow for blow. Both need --fixed-fps 60. tools/balance_batch.py runs sets of these.
 ## `--tell K`: every red mark fills in K times its time (0.5 = half the warning), to test that a bot answers warnings.
 const HumanHand := preload("res://tools/human_hand.gd")
+const JUMP_PATIENCE := 12.0
 const HAND_CAST := 1.5      # s between two spells at most, MP allowing
 const BOSS_CARE := 0.3
 const PERSON_DISKS := 10
@@ -84,6 +85,7 @@ var _seed := _flag_value("--seed")
 var _hand: HumanHand
 var _notes: FightLog         # --fight-log <file>: the log a person's game keeps, of the bot
 var _cast_slot := 0
+var _jump_t := {}           # course:link -> s spent on it
 var _track_sum := 0        # a running mark of where everyone stood: two runs of one seed must print the same
 var _hp := 0.0
 var _ward := 0.0
@@ -264,6 +266,20 @@ func _fight(player: PlayerController, target: Node3D) -> void:
 				_cast_slot = slot + 1
 				_cast_timer = 0.0
 				break
+
+
+## Step 621: a balance run is about its fights, so a jump the hands can't make in JUMP_PATIENCE s is given to them.
+func _jump_step(player: PlayerController, route: Array, i: int) -> int:
+	if _hand != null:
+		var id := "%d:%d" % [route[i].course.get_instance_id(), route[i].link]
+		_jump_t[id] = float(_jump_t.get(id, 0.0)) + _last_delta
+		if _jump_t[id] > JUMP_PATIENCE:
+			print("JUMP given: link %d" % route[i].link)
+			player.global_position = route[i].to + Vector3(0, 0.3, 0)
+			player.velocity = Vector3.ZERO
+			player.snap_visual()
+			return i + 1
+	return super(player, route, i)
 
 
 func _mark_track(player: PlayerController) -> void:
