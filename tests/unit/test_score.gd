@@ -283,3 +283,14 @@ func test_entries_tolerate_bodies_that_are_not_enemies() -> void:
 	eq(got.size(), 1, "the heart is read as a live body")
 	check(not got[0].boss, "and is not a ranked boss")
 	r.free()
+
+
+## Step 607: a volume that hasn't changed isn't written again (each write frees a record Godot's sound thread may be reading).
+func test_a_settled_volume_is_not_written_again() -> void:
+	var p := AudioStreamPlayer.new()
+	own(p)
+	p.volume_db = -40.0
+	check(MusicPlayer.level(p, -7.3), "a new volume is written")
+	check(is_equal_approx(p.volume_db, -7.3), "and it is the one asked for")
+	check(not MusicPlayer.level(p, -7.3), "the same one is not")
+	check(MusicPlayer.level(p, -7.2), "a small change still is")

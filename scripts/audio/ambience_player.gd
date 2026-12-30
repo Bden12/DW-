@@ -187,7 +187,7 @@ func _update_layers(delta: float) -> void:
 		var db: float = SILENT_DB if l.fade <= 0.001 else l.base + linear_to_db(l.fade) + DUCK_DB * _duck
 		if l.kind == "river":
 			db += lerpf(-34.0, 0.0, _water)
-		l.player.volume_db = db
+		MusicPlayer.level(l.player, db)
 
 
 ## How loud the river is for a water amount: 0 (none near) → -34 dB lower, 1 → full.
