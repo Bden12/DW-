@@ -5,6 +5,7 @@ shader_type spatial;
 // boulders alike (it only looks at the surface's slope and world position). Cloud shade drifts
 // over it.
 #include "res://scripts/visuals/shaders/common.gdshaderinc"
+#include "res://scripts/visuals/shaders/relief.gdshaderinc"
 
 uniform vec3 rock_color : source_color = vec3(0.42, 0.39, 0.34);
 uniform vec3 strata_color : source_color = vec3(0.33, 0.3, 0.27);
@@ -56,6 +57,20 @@ void fragment() {
 	// Down a chasm the light fails: darker and cooler the deeper it goes.
 	float depth = smoothstep(-1.5, -11.0, wpos.y);
 	c = mix(c, c * vec3(0.32, 0.36, 0.42), depth);
+	float rk = relief_at(wpos.xz);
+	if (rk > 0.0) {
+		// Rock: a coarse, pitted face and a finer grain on it; the grass on top as on the meadow.
+		vec3 coarse = grit_relief(side_uv, 0.22);
+		vec3 fine_g = grit_relief(side_uv + 3.1, 0.8);
+		vec3 gr = grass_relief(wpos.xz, smoothstep(0.42, 0.58, vnoise(wpos.xz * 0.8 + 5.0)));
+		vec2 s2 = coarse.xy * 0.5 + fine_g.xy * 0.25;
+		vec3 along = an.x > an.z ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+		vec3 bump_rock = along * s2.x + vec3(0.0, 1.0, 0.0) * s2.y;
+		vec3 bump_grass = vec3(gr.x, 0.0, gr.y) * 0.5;
+		vec3 wn = normalize(normalize(wnorm) + mix(bump_rock, bump_grass, flat_ground) * rk);
+		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+		c *= mix(1.0, mix(0.72 + 0.32 * coarse.z + 0.22 * fine_g.z, 0.74 + 0.5 * gr.z, flat_ground), rk);
+	}
 	c *= mix(1.0, cloud_shade(wpos.xz, TIME), clouds);
 	ALBEDO = c;
 	ROUGHNESS = 0.92;

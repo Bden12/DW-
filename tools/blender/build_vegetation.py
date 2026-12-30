@@ -30,7 +30,8 @@ SRC = os.path.join(OUT, "src")
 
 SLOTS = ["bark", "leaf", "grass", "cap", "pad"]
 BUDGET = {"tree_a": 700, "tree_b": 700, "tree_c": 700, "tuft_a": 25, "tuft_b": 25, "tuft_c": 25,
-          "swamp_tree_a": 700, "swamp_tree_b": 700, "glowcap": 160, "lily_pad": 90, "cattail": 90}
+          "swamp_tree_a": 700, "swamp_tree_b": 700, "glowcap": 160, "lily_pad": 90, "cattail": 90,
+          "sward_a": 45, "sward_b": 45, "heather": 60, "gorse": 60}
 
 
 def _mats():
@@ -103,7 +104,7 @@ class Piece:
         self.shade(faces, lambda p: max(0.0, min(1.0, base + (1.0 - base) * ((p.y - cy) / top * 0.5 + 0.5))),
                    "leaf", smooth=True)
 
-    def blade(self, root, height, width, lean_dir, lean, segs=2):
+    def blade(self, root, height, width, lean_dir, lean, segs=2, slot="grass", dark=0.42):
         """A tapered blade bent along lean_dir: dark at the root, light at the tip."""
         rows = []
         up = Vector((0, 1, 0))
@@ -124,7 +125,7 @@ class Piece:
             else:
                 faces.append(self.bm.faces.new((a[0], a[1], b[1], b[0])))
         h = height
-        self.shade(faces, lambda p: 0.42 + 0.58 * min(1.0, p.y / h), "grass", smooth=False)
+        self.shade(faces, lambda p: dark + (1.0 - dark) * min(1.0, p.y / h), slot, smooth=False)
         # Blades are seen from both sides: the shader draws two-sided, so no back faces are needed.
 
     def strand(self, top, length, width, seed, slot="leaf"):
@@ -271,6 +272,50 @@ def tuft_c(p):
     tuft(p, 14, 7, 0.42, 0.45)
 
 
+# --- Saltmere's moor (step 628, docs/PLAN-environments.md EN1) ----------------------------------
+
+def _sward(p, seed, blades, r, tall):
+    """A low patch of grass: many short one-triangle blades spread over a disc, thinner at its rim."""
+    rng = random.Random(seed)
+    for i in range(blades):
+        a, d = math.tau * (i * 0.618 + rng.uniform(-0.1, 0.1)), r * ((i + 0.5) / blades) ** 0.6
+        lean = rng.uniform(0, math.tau)
+        p.blade(Vector((math.cos(a) * d, 0, math.sin(a) * d)), tall * (1.0 - 0.4 * d / r) * rng.uniform(0.6, 1.0) / 0.75,
+                rng.uniform(0.032, 0.055), Vector((math.cos(lean), 0, math.sin(lean))), rng.uniform(0.04, 0.12), segs=1, dark=0.5)
+
+
+def sward_a(p):
+    _sward(p, 31, 42, 0.5, 0.27)
+
+
+def sward_b(p):
+    _sward(p, 37, 34, 0.4, 0.23)
+
+
+def _bush(p, seed, stems, spikes, r, tall, wide):
+    """A cushion of stiff one-triangle sprigs (grass slot) with small upright flower spikes (cap slot) through its top."""
+    rng = random.Random(seed)
+    for i in range(stems + spikes):
+        flower = i >= stems
+        k = (i - stems + 0.5) / spikes if flower else (i + 0.5) / stems
+        a, d = math.tau * i * 0.618, r * math.sqrt(k)
+        out = Vector((math.cos(a), 0, math.sin(a)))
+        dome = tall * (1.0 - 0.5 * (d / r) ** 2)
+        if flower:
+            p.blade(out * d * 1.05 + Vector((0, dome * 0.55, 0)), dome * rng.uniform(0.3, 0.45) / 0.75, wide * 0.6, out, d * 0.12 + 0.01,
+                    segs=1, slot="cap", dark=0.6)
+        else:
+            p.blade(out * d * 0.75, dome * rng.uniform(0.75, 0.95) / 0.75, wide, out, d * 0.35 + 0.02, segs=1, dark=0.35)
+
+
+def heather(p):
+    _bush(p, 41, 26, 30, 0.32, 0.29, 0.1)
+
+
+def gorse(p):
+    _bush(p, 43, 32, 24, 0.45, 0.6, 0.15)
+
+
 # --- Gloamfen (step 142, docs/PLAN-region2.md "Gloamfen look") ----------------------------------
 
 def swamp_tree(p, seed, height, lean, limbs, moss, crown=0):
@@ -364,7 +409,7 @@ def cattail(p):
 
 
 BUILDERS = {f.__name__: f for f in (tree_a, tree_b, tree_c, tuft_a, tuft_b, tuft_c, swamp_tree_a, swamp_tree_b,
-                                    glowcap, lily_pad, cattail)}
+                                    glowcap, lily_pad, cattail, sward_a, sward_b, heather, gorse)}
 
 
 def tri_count(ob):

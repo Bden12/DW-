@@ -6,6 +6,7 @@ shader_type spatial;
 // smoothly instead of following the 5 m grid; noise breaks up their edges. Low contrast, so red and blue telegraphs read on top
 // (docs/art 6). Cloud shade drifts over it.
 #include "res://scripts/visuals/shaders/common.gdshaderinc"
+#include "res://scripts/visuals/shaders/relief.gdshaderinc"
 
 uniform vec3 grass_color : source_color = vec3(0.3, 0.43, 0.2);
 uniform vec3 dry_color : source_color = vec3(0.5, 0.5, 0.28);
@@ -19,6 +20,8 @@ uniform float path_amount : hint_range(0.0, 1.0) = 0.0;
 // at the water; puddles stand in hollows of the meadow and in the track's ruts; the peat shows more.
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
 // The small stones on bare earth (0: none, the crater of Firstlight Dell).
+const vec3 rgb_stone_dark = vec3(0.17, 0.15, 0.13);
+const vec3 rgb_stone_light = vec3(0.42, 0.39, 0.34);
 uniform float pebbles : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 wpos;
@@ -59,7 +62,8 @@ void fragment() {
 	c = mix(c, sand_c, sand);
 	// The track: earth with faint ruts, edges broken up by grass.
 	vec3 dirt = earth_color * (0.86 + 0.26 * mid) * (0.94 + 0.1 * fine);
-	dirt *= 1.0 - smoothstep(0.45, 0.52, vnoise(p * vec2(1.4, 0.3))) * 0.08;
+	float rk = relief_at(p);   // step 628: 0 draws exactly the old ground
+	dirt *= 1.0 - smoothstep(0.45, 0.52, vnoise(p * vec2(1.4, 0.3))) * 0.08 * (1.0 - rk);
 	float track = smoothstep(0.42, 0.62, m.r + (fbm(p * 0.9 + 2.0) - 0.5) * 0.3);
 	// Worn edge: a darker, trampled lip and bits of grass crowding in along the track's sides.
 	float lip = smoothstep(0.3, 0.45, m.r) * (1.0 - smoothstep(0.5, 0.7, m.r));
@@ -69,7 +73,7 @@ void fragment() {
 	c *= 1.0 - smoothstep(0.55, 0.8, fbm(p * 0.7 + 41.0)) * track * 0.1;
 	// A few small stones on the track and the sand.
 	vec2 g = floor(p * 2.2);
-	float peb = step(0.975, hash12(g)) * smoothstep(0.3, 0.18, length(fract(p * 2.2) - 0.5)) * max(track, sand * 0.6) * pebbles;
+	float peb = step(0.975, hash12(g)) * smoothstep(0.3, 0.18, length(fract(p * 2.2) - 0.5)) * max(track, sand * 0.6) * pebbles * (1.0 - rk);
 	c = mix(c, vec3(0.5, 0.48, 0.45) * (0.8 + 0.3 * hash12(g + 1.0)), peb * 0.7);
 	float rough = 0.95;
 	if (wet > 0.0) {
@@ -95,6 +99,30 @@ void fragment() {
 		c = mix(c, vec3(0.04, 0.045, 0.03) + lip * 0.03, pool * wet);   // murky, like the fen's shallows; a faint meniscus
 		rough = mix(rough, 0.45, ring * wet);
 		rough = mix(rough, 0.2, pool * wet);
+	}
+	if (rk > 0.0) {
+		vec3 gr = grass_relief(p, smoothstep(0.42, 0.58, vnoise(p * 0.8 + 5.0)));
+		vec3 gt = grit_relief(p, 0.45);
+		float soil = max(max(track, sand), bare * 0.6);
+		// Two wheel ruts follow the track itself: the mask's alpha is the distance from its middle (4 m = 1).
+		float mid_d = m.a * 4.0;
+		float rut = (1.0 - smoothstep(0.12, 0.36, abs(mid_d - 0.8 - (mid - 0.5) * 0.3))) * track * smoothstep(0.25, 0.55, big + 0.1);
+		// Stones of many sizes and tones, half sunk: one to a cell at most, thinner in the wheel ruts.
+		vec2 sg = floor(p * 1.7);
+		float pick = hash12(sg + 40.0);
+		vec2 so = (vec2(hash12(sg + 3.0), hash12(sg + 9.0)) - 0.5) * 0.5;
+		vec2 sd = (fract(p * 1.7) - 0.5 - so) * vec2(1.0, 0.75 + 0.5 * pick);
+		float sr = mix(0.05, 0.19, pow(hash12(sg + 17.0), 2.5)) * (0.85 + 0.3 * gt.z);
+		float stone = step(0.74, pick) * smoothstep(sr, sr * 0.7, length(sd)) * max(track, sand * 0.5) * (1.0 - rut);
+		vec3 lit = c * mix(0.66 + 0.66 * gr.z, 0.8 + 0.38 * gt.z, soil);
+		lit *= 1.0 - rut * 0.16;
+		lit = mix(lit, mix(rgb_stone_dark, rgb_stone_light, hash12(sg + 1.0)) * (0.8 + 0.4 * gt.z), stone * 0.85);
+		c = mix(c, lit, rk);
+		vec2 slope = mix(gr.xy * 0.6, gt.xy * 0.42, soil);
+		slope += normalize(sd + 0.0001) * stone * smoothstep(0.3, 1.0, length(sd) / sr) * 0.6;
+		vec3 up = normalize(vec3(slope.x * rk, 1.0, slope.y * rk));
+		NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
+		rough = mix(rough, 0.82 + 0.15 * gt.z, rk);
 	}
 	ALBEDO = c * cloud_shade(p, TIME);
 	ROUGHNESS = rough;
