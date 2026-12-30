@@ -12,7 +12,7 @@
   and for loadouts and loot, the missing camp devices and second floors, and wrong numbers fixed.
 
 **Progress, 24 Dec 2026 (steps 482-504): a Windows build and playtest 5.** [Patch notes](../PATCH-NOTES-playtest-5.md).
-- **Release:** a Windows build (490, rebuilt as 0.504, 0.544, 0.552, 0.555, 0.584, 0.595 and 0.602), graphics options (485), safe saves (486).
+- **Release:** a Windows build (490, rebuilt as 0.504, 0.544, 0.552, 0.555, 0.584, 0.595, 0.602 and 0.609), graphics options (485), safe saves (486).
 - **Look and sound:** our own starter fox (483), evolution films (502), the old sounds rebuilt from CC0 recordings (489, 491-496).
 - **Playtest 5** ([PLAN-playtest-5.md](PLAN-playtest-5.md)): a loading screen (497), Pell's walk and the taught bite (498), two signs (499),
   siege walkers and the order to attack the heart (500), tech by swing speed (501).
@@ -38,6 +38,7 @@
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
 | The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
 | Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
+| **Joints for the enemies** (legs that stay on the body, then knees, elbows, wings and spines): fifteen rows; the pilot (the Gristlehop's hind legs) is built in step 610; **the rest waits for the owner's go** | [PLAN-enemy-joints.md](PLAN-enemy-joints.md) |
 | Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; its balance pass is done (step 543); the owner's playtest is next | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |
 | Second starter, Steam release | Phases 5 and 6 |
 | Co-op: shelved for now; probably local co-op over Steam Remote Play, after launch | [GDD 12](gdd/12-coop.md) |

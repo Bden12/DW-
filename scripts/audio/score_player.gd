@@ -186,7 +186,7 @@ func _fade(delta: float) -> void:
 			var target: float = float(AreaScore.STATES[state][k]) if a == area else float(info.gain)
 			info.gain = move_toward(float(info.gain), target, step)
 			var lin: float = float(info.gain) * float(_master[a])
-			info.player.volume_db = SILENT_DB if lin <= 0.001 else LEVEL_DB + linear_to_db(lin)
+			MusicPlayer.level(info.player, SILENT_DB if lin <= 0.001 else LEVEL_DB + linear_to_db(lin))
 			if done:
 				info.player.queue_free()
 		if done:

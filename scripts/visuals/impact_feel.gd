@@ -63,7 +63,7 @@ static func reset() -> void:
 
 static func _light(parent: Node, at: Vector3, color: Color, energy: float, reach: float) -> void:
 	var l := OmniLight3D.new()
-	l.light_color = FxKit.tinted(color)
+	l.light_color = color
 	l.light_energy = 0.0
 	l.omni_range = reach
 	l.shadow_enabled = false
@@ -86,7 +86,7 @@ static func mark(parent: Node, at: Vector3, radius: float, texture: Texture2D, t
 	var d := Decal.new()
 	d.size = Vector3(radius * 2.0, 1.2, radius * 2.0)
 	d.texture_albedo = texture
-	d.modulate = Color(FxKit.tinted(tint), 0.0)
+	d.modulate = Color(tint, 0.0)
 	d.normal_fade = 0.6           # the ground, not the sides of whoever stands in it
 	d.upper_fade = 0.6
 	d.lower_fade = 0.6

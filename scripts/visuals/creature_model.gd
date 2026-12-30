@@ -139,6 +139,12 @@ const WING_SHUT := -1.5        # rad: a folded wing hangs straight down from the
 const TIP_FLARE := 0.42        # rad: and its outer half stands out at the hem
 const SHUTTER_SWING := 1.0     # rad: wing-case shutters from shut to wide open
 const MAX_SWING := 0.8        # rad: how far a leg swings either side of straight down
+const HOP_REACH := 0.1        # leg lengths: how far ahead of the hip the middle of a hop's stance is
+const HOP_FOLD := 0.68        # how far the leg folds in the air, of a run's
+const HOCK_LOW := 0.22        # leg lengths: how far under the hip the hock stays off the ground
+const SPRUNG := Vector2(-1.0, -1.05)    # leg lengths from the hip: the feet of a leap going up, and coming down
+const REACHING := Vector2(0.85, -0.85)
+const HOP_DOWN := Vector2(0.85, 0.4)   # a hop: the feet land at this point of the cycle and stay down for this share of it
 const BOUNCE := 0.065         # leg lengths: how far a run throws the body up and lets it down (step 553, bodies with knees)
 const CROUCH := 0.05          # leg lengths: how much lower the hips ride at a run
 const CARRY := 0.45           # rad: how far up a held weapon points at a run
@@ -179,8 +185,11 @@ var skin: SkinRig                  # a skinned model: its bones copy the joints 
 ## back at its root, "curl" bends every joint after the root the same way (rad; step 438).
 var tail_sway := 1.0
 var legs: Array[Node3D] = []      # alternating right/left; with four, front pair first
-## Legs with a knee and a foot (step 553, the player forms), one per leg. A body that has them runs properly: see _run_body.
+## Legs with a knee and a foot, one per leg: the player forms' (step 553) and the enemies' that have been given them (step 610).
 var knees: Array[LegIk] = []
+## The whole body runs like a player form's: bounce, turning shoulders, arms, tail, a carried weapon. An enemy with knees keeps its
+## own way of going; only its legs change (_spring_leg).
+var strides := false
 var arms: Array[Node3D] = []      # arms[0] is the weapon arm
 var elbows: Array[ElbowIk] = []   # the player forms' (step 556), in the order of `arms`
 var wings: Array[Node3D] = []
@@ -882,7 +891,7 @@ func _animate(delta: float) -> void:
 				var a := (-0.6 * sin(air * PI * 0.7) + 0.4 * smoothstep(0.55, 1.0, air)) * moving
 				leg_angles.append(a)
 				leg_lifts.append(0.25 * sin(air * PI) * moving)
-			if moving > 0.3 and _crossed(ph, 0.02, dphase):
+			if moving > 0.3 and _crossed(ph, 0.02 if knees.is_empty() else HOP_DOWN.x, dphase):
 				_step(1.1 * moving)
 				if dust and moving > 0.5:
 					_puff()
@@ -909,7 +918,7 @@ func _animate(delta: float) -> void:
 			sway = 0.025 * _leg_len * moving * sin(_phase * TAU)
 			twist = lerpf(0.12, 0.14, _run) * moving * sin(_phase * TAU)           # hips with the leg
 			lean = lerpf(0.06, 0.15, _run) * moving
-			if not knees.is_empty():
+			if strides:
 				bob = _run_bounce(step - run_mid) * moving + walk_bob * 0.0175 * _leg_len * moving * (1.0 - _run)
 				sq = 1.0 + 0.045 * heavy * moving * _run * cos(TAU * (step - run_mid - 0.5))
 				# The shoulders turn against the legs; the hip joints go with them (below).
@@ -948,7 +957,7 @@ func _animate(delta: float) -> void:
 		sq *= 1.0 + 0.02 * breathe * idle
 		sway += 0.015 * idle * sin(_t * 0.9)
 		roll += 0.025 * idle * sin(_t * 0.9)
-	lean += accel * (0.25 if knees.is_empty() else 0.1) + settle * 0.12
+	lean += accel * (0.1 if strides else 0.25) + settle * 0.12
 
 	# The action layer on top. A fall tips the whole model over its heels (its origin); anything
 	# that isn't upright on two legs keels over onto its side instead.
@@ -999,7 +1008,7 @@ func _animate(delta: float) -> void:
 			- _ch("twist") * 0.4
 		head.rotation.x = -_head_pitch.step(want_pitch, 120.0, 14.0, dt)   # + pitch = face up
 		head.rotation.y = _head_yaw.step(want_yaw, 80.0, 11.0, dt)
-		if not knees.is_empty():     # the eyes stay on the road while the shoulders turn, and it nods as each foot takes the weight
+		if strides:     # the eyes stay on the road while the shoulders turn, and it nods as each foot takes the weight
 			head.rotation.y -= twist * 0.85
 			head.rotation.x += 0.055 * _run * moving * cos(TAU * (_phase * 2.0 - cyc.duty - 0.2))
 	# Tails: each segment chases a wag plus the body's turn, a beat behind the one before.
@@ -1008,7 +1017,7 @@ func _animate(delta: float) -> void:
 		var wag := (0.22 + 0.25 * moving) * sin(_t * (2.2 + 5.0 * moving) - i * 0.8)
 		var yaw_t := wag - _yaw_rate * 0.05 * (i + 1) - _ch("twist") * 0.3
 		var pitch_t := -bob * 1.5 + (a_lean + lean) * 0.4 * (i + 1) * 0.5 - _ch("rise") * 1.5
-		if not knees.is_empty():     # it swings with the stride, not on its own clock, and streams out behind
+		if strides:     # it swings with the stride, not on its own clock, and streams out behind
 			var going := _run * moving
 			yaw_t = lerpf(yaw_t, 0.24 * sin(TAU * _phase - i * 0.9) - _yaw_rate * 0.05 * (i + 1), going)
 			pitch_t += going * (0.20 * sin(TAU * _phase * 2.0 - 0.6 - i * 1.0) - 0.05)
@@ -1034,7 +1043,10 @@ func _animate(delta: float) -> void:
 			ang = 0.35 * moving
 			lift = 0.0
 		if i < knees.size():
-			_bend(i, cyc, moving, bob, sway, plant + _ch("stance") * side)
+			if strides:
+				_bend(i, cyc, moving, bob, sway, plant + _ch("stance") * side)
+			else:
+				_spring_leg(i, _speed / maxf(cadence * gs, 0.01) * HOP_DOWN.y, moving)
 			continue
 		legs[i].rotation.x = ang
 		legs[i].rotation.z = lat
@@ -1053,7 +1065,7 @@ func _animate(delta: float) -> void:
 		var x := rest.x + swing - (_ch("arm") if i == 0 else _ch("off"))
 		var y := rest.y + (_ch("arm_yaw") if i == 0 else -_ch("off_yaw"))
 		var z := rest.z
-		if not knees.is_empty():
+		if strides:
 			var going := _run * moving * (1.0 - _air)
 			var held := _weapon_r if i == 0 else _weapon_l
 			var full := 1.0 if not is_instance_valid(held) else WEAPON_ARM
@@ -1074,7 +1086,7 @@ func _animate(delta: float) -> void:
 	for w in [_weapon_r, _weapon_l]:
 		if is_instance_valid(w):
 			w.rotation = Vector3(_ch("blade"), 0.0, _ch("edge") * (1.0 if w == _weapon_r else -1.0))
-			if not knees.is_empty() and w.has_meta("tip") and absf((w.get_meta("tip") as Vector3).z) > absf((w.get_meta("tip") as Vector3).y):
+			if strides and w.has_meta("tip") and absf((w.get_meta("tip") as Vector3).z) > absf((w.get_meta("tip") as Vector3).y):
 				# Carried on the move: the wrist keeps the point up and out of the ground whatever the arm does.
 				var level: float = lean + a_lean - (_arm_x[0 if w == _weapon_r else 1] if not elbows.is_empty() else arms[0 if w == _weapon_r else 1].rotation.x)
 				w.rotation.x += (level + CARRY * lerpf(0.3, 1.0, _run) + 0.07 * _run * sin(TAU * _phase * 2.0)) * moving * (1.0 - _act_w)
@@ -1083,7 +1095,7 @@ func _animate(delta: float) -> void:
 			if k < elbows.size() and w.has_meta("tip") and absf((w.get_meta("tip") as Vector3).z) > 0.01:
 				w.basis = elbows[k].turned.inverse() * w.basis
 	_two_hand_grip(delta)
-	if MoveSets.KEYS.has(_action) or (not knees.is_empty() and moving > 0.05):
+	if MoveSets.KEYS.has(_action) or (strides and moving > 0.05):
 		_keep_off_floor(_weapon_r)
 		_keep_off_floor(_weapon_l)
 	for i in wings.size():
@@ -1152,6 +1164,40 @@ func _bend(i: int, cyc: Dictionary, moving: float, bob: float, sway: float, extr
 	k.pose(at, tip)
 	k.leg.rotation.x += extra * (1.0 - tuck)
 	k.leg.rotation.z = atan2(fwd * dir.x * moving * (1.0 - in_air), _leg_len)
+
+
+## A hopper's hind leg (step 610). Its hip rides on the body, wherever a blow throws it, and its foot stays where it stands: the
+## leg opens and the heel comes up instead of the leg coming off. `span`: how far the body goes while the feet are down (local m).
+func _spring_leg(i: int, span: float, moving: float) -> void:
+	var k := knees[i]
+	k.leg.position = hips.transform * (k.rest - _hips_rest)
+	var off := k.leg.position - k.rest
+	var way := Vector2(_vel_local.x, -_vel_local.z).normalized() if _speed > 0.3 else Vector2(0, 1)
+	# The hop: down and still while the body passes over, off the toes, trailing, folded under, reaching to land.
+	var s := LegIk.stride(_phase - HOP_DOWN.x, HOP_DOWN.y, 1.0)
+	var run := Vector2((HOP_REACH + 0.6 * minf(way.y, 0.0)) * _leg_len + s.x * span * 0.5 * way.y, k.ball.y + s.y * HOP_FOLD * _leg_len)
+	var at := k.ball.lerp(run, moving)
+	var tip := s.z * HOP_FOLD * moving
+	at.x += sin(_ch("stance")) * (1.0 if i % 2 == 0 else -1.0) * _leg_len
+	# Off the ground (a leap's "air", a knock): stretched out behind on the way up, reaching for the ground on the way down.
+	var fly := maxf(smoothstep(0.04, 0.32, _ch("air")), _air)
+	var reach := smoothstep(-0.25, 0.3, lerpf(_ch("lean"), -0.35 * _air_up, _air))
+	if _vel_local.z > 0.3:
+		reach = 1.0            # a hop back lands on feet held out in front
+	at = at.lerp(SPRUNG.lerp(REACHING, reach) * _leg_len, fly)
+	at -= Vector2(-off.z, off.y) * (1.0 - fly)
+	tip = lerpf(tip, lerpf(1.25, -0.15, reach), fly)
+	# A foot left behind by a lunge goes up on its toes.
+	tip = maxf(tip, 0.75 * smoothstep(0.35, 1.7, (k.ball.x - at.x) / _leg_len) * (1.0 - fly) * (1.0 - moving))
+	# The hock never folds up past the hip, where the leg would turn inside out: the foot hangs lower, or tips less by the ground.
+	var over := k.ankle_at(at, tip).y + HOCK_LOW * _leg_len
+	if over > 0.0 and maxf(moving, fly) > 0.0:
+		var ground := -k.leg.position.y - _lift_applied
+		var down := clampf(at.y - ground, 0.0, over)
+		at.y -= down * maxf(moving, fly)
+		tip = lerpf(tip, minf(tip, k.tip_under(at, -HOCK_LOW * _leg_len)), maxf(moving, fly))
+	k.pose(at, tip)
+	k.leg.rotation.z = atan2(-off.x + s.x * span * 0.5 * way.x * moving, -at.y)
 
 
 func is_dead() -> bool:

@@ -1,4 +1,4 @@
-# EvoShard: Revision 1 Patch Notes (build 0.602)
+# EvoShard: Revision 1 Patch Notes (build 0.609)
 
 Playtesters said enemy attacks landed all at once, fields had long empty stretches, status combos didn't pay off, and skill
 trees took no work to fill. This update answers all four.
@@ -58,7 +58,7 @@ health and disks you came with. Expect to lose a few tries before your first win
   - **Hits a group:** Slag (Burn + Weaken), Blister (Poison + Exposed) and Lightning Rod (Shock + Exposed).
   - **Control:** Deep Freeze (Chill + Weaken), Black Ice (Chill + Poison), Neurotoxin (Shock + Poison) and Short Out (Shock + Weaken). Bosses shrug off the control.
   - **Wither** (Poison + Weaken) fills the target's Poison to full stacks. **Exsanguinate** (Bleed + Weaken) heals you for 20% of its damage, up to 5% of your health.
-  - Nine have looks and sounds of their own. Brittle, Neurotoxin, Short Out, Lightning Rod, Wither and Blister borrow from the first six for now, in their own colors.
+  - Twelve have looks and sounds of their own. Lightning Rod, Wither and Blister borrow from the first six for now, in their own colors.
 - **A small gem marks enemies you can set off**, up to three at a time.
 - **Weapons, spells and Element chips** say which status they apply, and open that status's Compendium page to show what it reacts with.
 
@@ -70,6 +70,9 @@ health and disks you came with. Expect to lose a few tries before your first win
 ## Sieges and bosses
 - **Siege hearts make you move.** One side is open at a time, and hits from anywhere else do 40% damage. Jump the sweeping
   root or walk ahead of it. On Normal you can't lose the siege in this last stage.
+- **The Spire Leviathan** (new in 0.609) shows you more of its fight. Its crown stays dark until the Storm phase lights it, and only then can you break
+  it. No phase ends before the boss has made two moves, one of them its lunge, and it never starts a move before the last one's first blow has landed.
+  The Tide sweep warns a little longer (1.3 seconds). Spout Pups give the same warning on every difficulty; on harder ones they rest less instead.
 - **The Gloam Matriarch** is tougher and livelier. Her gloom creeps, joins up and burns: light it with fire or the ember
   blooms, and lure her into the blaze. There's a third less waiting between her moves, and the fight no longer freezes.
 - **Beat a boss, get a finisher.** Each of the five forms has its own short film for the final blow. The Boss finishers option sets it to
@@ -81,3 +84,7 @@ health and disks you came with. Expect to lose a few tries before your first win
 - **Loot filter rules.** Write up to 16 rules, read from the top, that dismantle, recolour or keep drops by weapon, core or
   board type, rarity, grade, chip slots and bonuses.
 - **New music** for the Lantern Deep, the Aether Faults and the Long Wager, in place of the Spire's.
+
+## Fixes
+- **A rare crash in the sound engine** (new in 0.609) is less likely. If the game ever closes by itself, please send the newest file from the
+  `logs` folder; the read-me says where it is.

@@ -279,7 +279,11 @@ on these rules; real clips should follow them too.
 - **The player forms run on knees (step 553).** All five have a shin and a foot joint under each leg (`LegIk`,
   `CreatureModel.knees`), where their `*_hero.py` drew the knee and the hock. `LegIk.stride` says where the ball of
   the foot goes: down flat, rolling onto the toes, kicked up behind, folded under the hip, reaching out. The knee is
-  solved from that. Enemies keep the straight leg.
+  solved from that.
+- **The Gristlehop's hind legs bend too (step 610, the pilot of `docs/PLAN-enemy-joints.md`).** Other enemies keep the straight leg.
+  - The leg's socket rides on the hips, whatever a lunge or lean does with them, and the foot stays where it stands (`CreatureModel._spring_leg`).
+  - A hop lands (cycle 0.85), stays down for 40% of it, pushes off the toes, trails, folds and reaches. The step sound and dust come at the landing.
+  - It keeps its own way of going: only `CreatureModel.strides` (the player forms) switches on the run's bounce, shoulders, arms and tail.
   - The body rises and falls about 13% of a leg length each step, rocks forward as a foot takes the weight, and turns
     its shoulders against its legs. The face stays forward and the tail swings with the stride.
   - A held weapon is levelled at the wrist and points up a little (`CARRY`), and its arm swings less
