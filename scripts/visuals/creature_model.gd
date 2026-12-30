@@ -139,6 +139,7 @@ const WING_SHUT := -1.5        # rad: a folded wing hangs straight down from the
 const TIP_FLARE := 0.42        # rad: and its outer half stands out at the hem
 const SHUTTER_SWING := 1.0     # rad: wing-case shutters from shut to wide open
 const MAX_SWING := 0.8        # rad: how far a leg swings either side of straight down
+const CLAW := Vector3(0.12, 0.55, 0.85)   # rad: a clawed arm's elbow at rest, at a run, and held up for a blow (step 611)
 const HOP_REACH := 0.1        # leg lengths: how far ahead of the hip the middle of a hop's stance is
 const HOP_FOLD := 0.68        # how far the leg folds in the air, of a run's
 const HOCK_LOW := 0.22        # leg lengths: how far under the hip the hock stays off the ground
@@ -169,6 +170,7 @@ var gait := ""
 var run_duty := RUN_DUTY
 var run_swing := MAX_SWING
 var walk_swing := MAX_SWING       # a leg with a knee keeps its foot flat, so it reaches less far than a stick
+var land_from := 0.32            # how high a leap still is ("air") as the feet of a jointed leg start down for the ground: more for a high one
 var heft := 1.0
 ## Kick up dust where feet land when running (the player).
 var dust := false
@@ -188,7 +190,7 @@ var legs: Array[Node3D] = []      # alternating right/left; with four, front pai
 ## Legs with a knee and a foot, one per leg: the player forms' (step 553) and the enemies' that have been given them (step 610).
 var knees: Array[LegIk] = []
 ## The whole body runs like a player form's: bounce, turning shoulders, arms, tail, a carried weapon. An enemy with knees keeps its
-## own way of going; only its legs change (_spring_leg).
+## own way of going; only its legs change (_own_leg).
 var strides := false
 var arms: Array[Node3D] = []      # arms[0] is the weapon arm
 var elbows: Array[ElbowIk] = []   # the player forms' (step 556), in the order of `arms`
@@ -1046,7 +1048,7 @@ func _animate(delta: float) -> void:
 			if strides:
 				_bend(i, cyc, moving, bob, sway, plant + _ch("stance") * side)
 			else:
-				_spring_leg(i, _speed / maxf(cadence * gs, 0.01) * HOP_DOWN.y, moving)
+				_own_leg(i, cyc, _speed / maxf(cadence * gs, 0.01) * HOP_DOWN.y, moving)
 			continue
 		legs[i].rotation.x = ang
 		legs[i].rotation.z = lat
@@ -1080,7 +1082,7 @@ func _animate(delta: float) -> void:
 		arms[i].rotation = Vector3(x, y, z)
 		if i < elbows.size():
 			_arm_x[i] = x
-			elbows[i].pose(_elbow(i, moving, dt))
+			elbows[i].pose(_elbow(i, moving, dt) if strides else _claw(i, moving, dt))
 	# The held weapons tilt in the hand (a gun stays level as the arm comes up).
 	# They also roll about their own length, so the cutting edge leads the blow (MoveSets "edge").
 	for w in [_weapon_r, _weapon_l]:
@@ -1166,27 +1168,45 @@ func _bend(i: int, cyc: Dictionary, moving: float, bob: float, sway: float, extr
 	k.leg.rotation.z = atan2(fwd * dir.x * moving * (1.0 - in_air), _leg_len)
 
 
-## A hopper's hind leg (step 610). Its hip rides on the body, wherever a blow throws it, and its foot stays where it stands: the
-## leg opens and the heel comes up instead of the leg coming off. `span`: how far the body goes while the feet are down (local m).
-func _spring_leg(i: int, span: float, moving: float) -> void:
+## An enemy's leg with a knee (step 610 the hopper, 611 the walker). Its hip rides on the body, wherever a blow throws it, and its
+## foot stays where it stands: the leg opens and the heel comes up instead of the leg coming off.
+## `hopped`: how far a hop carries the body while the feet are down (local m).
+func _own_leg(i: int, cyc: Dictionary, hopped: float, moving: float) -> void:
 	var k := knees[i]
 	k.leg.position = hips.transform * (k.rest - _hips_rest)
 	var off := k.leg.position - k.rest
+	var side := 1.0 if i % 2 == 0 else -1.0
 	var way := Vector2(_vel_local.x, -_vel_local.z).normalized() if _speed > 0.3 else Vector2(0, 1)
-	# The hop: down and still while the body passes over, off the toes, trailing, folded under, reaching to land.
-	var s := LegIk.stride(_phase - HOP_DOWN.x, HOP_DOWN.y, 1.0)
-	var run := Vector2((HOP_REACH + 0.6 * minf(way.y, 0.0)) * _leg_len + s.x * span * 0.5 * way.y, k.ball.y + s.y * HOP_FOLD * _leg_len)
-	var at := k.ball.lerp(run, moving)
-	var tip := s.z * HOP_FOLD * moving
-	at.x += sin(_ch("stance")) * (1.0 if i % 2 == 0 else -1.0) * _leg_len
-	# Off the ground (a leap's "air", a knock): stretched out behind on the way up, reaching for the ground on the way down.
-	var fly := maxf(smoothstep(0.04, 0.32, _ch("air")), _air)
+	var hops := gait == "hop"
+	var s: Vector3           # LegIk.stride
+	var half: float          # half the ground a planted foot covers under the body
+	var mid: float           # the middle of it, ahead of the hip
+	if hops:                 # down and still while the body passes over, off the toes, trailing, folded under, reaching to land
+		s = LegIk.stride(_phase - HOP_DOWN.x, HOP_DOWN.y, 1.0) * Vector3(1.0, HOP_FOLD, HOP_FOLD)
+		half = hopped * 0.5
+		mid = (HOP_REACH + 0.6 * minf(way.y, 0.0)) * _leg_len
+	else:
+		s = LegIk.stride(_phase + (0.0 if i % 2 == 0 else 0.5), cyc.duty, _run)
+		half = cyc.stride * cyc.duty / maxf(global_transform.basis.get_scale().y if is_inside_tree() else 1.0, 0.01)
+		mid = lerpf(k.ball.x, 0.0, _run)
+		s.z *= 1.0 if way.y > -0.3 else 0.3
+	var at := k.ball.lerp(Vector2(mid + s.x * half * way.y, k.ball.y + s.y * _leg_len), moving)
+	var tip := s.z * moving
+	at.x += sin(_ch("stance")) * side * _leg_len
+	# Off the ground: a hopper's leap ("air") or a knock stretches it out behind on the way up and it reaches for the ground on the
+	# way down; a walker goes up with one knee high and the other leg trailing.
 	var reach := smoothstep(-0.25, 0.3, lerpf(_ch("lean"), -0.35 * _air_up, _air))
-	if _vel_local.z > 0.3:
-		reach = 1.0            # a hop back lands on feet held out in front
-	at = at.lerp(SPRUNG.lerp(REACHING, reach) * _leg_len, fly)
+	var fly := maxf(smoothstep(0.04, lerpf(0.32, land_from, reach), _ch("air")), _air)
+	if hops:
+		if _vel_local.z > 0.3:
+			reach = 1.0            # a hop back lands on feet held out in front
+		at = at.lerp(SPRUNG.lerp(REACHING, reach) * _leg_len, fly)
+		tip = lerpf(tip, lerpf(1.25, -0.15, reach), fly)
+	else:
+		var up := (Vector2(0.26, 0.40) if side > 0.0 else Vector2(-0.34, 0.16)).lerp(Vector2(0.16 if side > 0.0 else -0.10, 0.07), reach)
+		at = at.lerp(Vector2(up.x, up.y) * _leg_len + Vector2(0.0, k.ball.y), fly)
+		tip = lerpf(tip, 0.5 if side > 0.0 else lerpf(1.1, 0.4, reach), fly)
 	at -= Vector2(-off.z, off.y) * (1.0 - fly)
-	tip = lerpf(tip, lerpf(1.25, -0.15, reach), fly)
 	# A foot left behind by a lunge goes up on its toes.
 	tip = maxf(tip, 0.75 * smoothstep(0.35, 1.7, (k.ball.x - at.x) / _leg_len) * (1.0 - fly) * (1.0 - moving))
 	# The hock never folds up past the hip, where the leg would turn inside out: the foot hangs lower, or tips less by the ground.
@@ -1196,8 +1216,31 @@ func _spring_leg(i: int, span: float, moving: float) -> void:
 		var down := clampf(at.y - ground, 0.0, over)
 		at.y -= down * maxf(moving, fly)
 		tip = lerpf(tip, minf(tip, k.tip_under(at, -HOCK_LOW * _leg_len)), maxf(moving, fly))
+	# Leaning to the side the leg tilts, and its foot, which stands `out` from the hip, stays in its lane and on the ground.
+	var out := k.shin.position.x + k.foot.position.x
+	var lane := Vector2(out - off.x + s.x * half * way.x * moving, at.y)
+	at.y = -sqrt(maxf(lane.length_squared() - out * out, 0.0001))
+	at.x += k.short_of(at, tip) * (1.0 - fly)      # past the leg's reach the foot is dragged along the ground, not lifted off it
 	k.pose(at, tip)
-	k.leg.rotation.z = atan2(-off.x + s.x * span * 0.5 * way.x * moving, -at.y)
+	k.leg.rotation.z = Vector2(out, at.y).angle_to(lane)
+
+
+## A clawed arm's elbow (step 611): drawn in while the arm is held up for a blow, whipped out so that the arm is exactly the modelled
+## one on the contact frame, and loose when it is only getting about.
+func _claw(i: int, moving: float, dt: float) -> float:
+	var to := CLAW.x + (CLAW.y - CLAW.x) * _run * moving - 0.18 * _run * moving * (1.0 if i == 0 else -1.0) * cos(TAU * _phase - 0.35)
+	if _action != "":
+		var keys := keys_of(_action)
+		var hit_at := contact_time(_action, 1.0)
+		if is_hold(_action):
+			to = CLAW.z if not keys.is_empty() and float(keys[0][1].get("arm" if i == 0 else "off", 0.0)) < -0.9 else CLAW.x
+		elif hit_at > 0.0:
+			var p := clampf(_action_t / maxf(_action_len, 0.001), 0.0, 1.0)
+			if p < hit_at:
+				var u := p / hit_at
+				return float(_bend_from[i]) * (1.0 - u * u)
+			return CLAW.x * smoothstep(lerpf(hit_at, 1.0, 0.45), 1.0, p)
+	return lerpf(elbows[i].bend, to, MoveFeel.smooth(18.0, dt))
 
 
 func is_dead() -> bool:

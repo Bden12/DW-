@@ -15,7 +15,7 @@ Read this instead of the code (lean-session skill). Template: the step 39 commit
 | Rig (joints the game animates) | `scripts/visuals/model_library.gd`: `IDS` + `_r_<id>()`; helpers `hips_at`, `pivot`, `part`, `pair`, `limbs` (arms[0] = right = the "arm" channel), `hand`, `eyes`; `model.flyer`, `model.gait` |
 | Rig export | `$GODOT --headless --path . --script res://tools/export_rig.gd -- res://tools/blender/rig.json` |
 | Builder | `tools/blender/build_creatures.py`: `def <id>(c)` + `BUILDERS`; one `c.sculpt(joint, what, sculpt, cell, tris)` per part |
-| A limb that bends (step 610) | recipe: `hock(leg, side, knee, ankle, ball_z)`; sculpt: set `g.bone = f"Shin{i}"` / `f"Foot{i}"` before the shapes of each part, then `c.bend(f"Leg{i}", g)`. The rest of the body stays rigid. In `rig.json` replace only your creature's block: others may have drifted |
+| A limb that bends (step 610) | recipe: `hock(leg, side, knee, ankle, ball_z)`; sculpt: set `g.bone = f"Shin{i}"` / `f"Foot{i}"` before the shapes of each part, then `c.bend(f"Leg{i}", g)`; a limb built by one call (roots) takes `line={bone: (from, to)}` instead (`stalker_bends`). The rest of the body stays rigid. In `rig.json` replace only your creature's block: others may have drifted |
 | Build + sheet | `tools/sh/rebuild_models.sh <dir> <id>` (prints triangles); per mesh: `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` |
 | Face close-up | `tools/sh/render.sh model_sheet <dir> <id> face` (head views only; judge eyes and ears here, the sheet is too small) |
 | Look cheaply | `python3 tools/sh/peek.py <dir>/<id>.png` (front + game camera, small); `--panels 4` for the game camera alone |

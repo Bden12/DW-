@@ -59,6 +59,14 @@ func ankle_at(at: Vector2, tip: float) -> Vector2:
 	return at + _sole.rotated(-tip)
 
 
+## How far the ball must come along the ground toward the hip (+ forward, - back) for the leg to reach it: 0 within reach.
+func short_of(at: Vector2, tip: float) -> float:
+	var to := ankle_at(at, tip)
+	var far := (_l1 + _l2) * REACH
+	var most := sqrt(maxf(far * far - to.y * to.y, 0.0))
+	return clampf(to.x, -most, most) - to.x
+
+
 ## The most the heel can be up with the ball at `at` and the foot joint no higher than `y`.
 func tip_under(at: Vector2, y: float) -> float:
 	return asin(clampf((y - at.y) / _sole.length(), -1.0, 1.0)) - atan2(_sole.y, -_sole.x)
