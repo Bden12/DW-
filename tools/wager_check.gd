@@ -64,7 +64,10 @@ func _process(delta: float) -> bool:
 		_bad("ran out of time at step %d" % step)
 		return _finish()
 	if god and not p.is_dead():
-		p.hp = maxf(p.hp, p.max_hp * 0.7)
+		p.hp = p.max_hp   # several blows can land in one frame: from 70% that killed the bot about once in 20 runs (step 609)
+	if step in [3, 4, 6] and arena.wager == null:
+		_bad("the run ended by itself at step %d, %.0f s into a wave: knocked out?" % [step, wave_t])
+		return _finish()
 	match step:
 		0:
 			if step_t < 1.0:
