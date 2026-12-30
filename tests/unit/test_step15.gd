@@ -83,7 +83,7 @@ func test_field_contents() -> void:
 	check(not f.triggers[0].seals, "it doesn't lock anything")
 	eq(f.npcs.size(), 1, "the Scout")
 	check(f.waystone != null and f.waystone.stone_id == SaltmereFlats.WAYSTONE_ID, "the gate's waystone")
-	check(f.counts.get("cliff", 0) > 300 and f.counts.get("tree", 0) > 20 and f.counts.get("tuft", 0) > 1000,
+	check(f.counts.get("cliff", 0) > 300 and f.counts.get("tree", 0) > 20 and f.counts.get("tuft", 0) + f.counts.get("sward", 0) > 1000,
 		"cliffs, trees and grass: %s" % f.counts)
 	eq(f.counts.get("bridge", 0), 6, "three two-cell bridges: the river and two chasms")
 	_free(f)

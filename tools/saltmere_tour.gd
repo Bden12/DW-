@@ -75,15 +75,19 @@ func _process(delta: float) -> bool:
 	if OS.get_environment("LOOK") == "check":
 		if _whole == null:
 			_whole = img
+			img.save_png("%s/%s_whole.png" % [out, names[i]])
 			_cut(true)
 			n = SETTLE
 			return false
 		var a := _whole.get_data()
 		var b := img.get_data()
 		var off := 0
+		var most := 0
 		for k in a.size():
-			off += 1 if a[k] != b[k] else 0
-		print("CHECK %s: %d of %d colour bytes changed" % [names[i], off, a.size()])
+			if a[k] != b[k]:
+				off += 1
+				most = maxi(most, absi(a[k] - b[k]))
+		print("CHECK %s: %d of %d colour bytes changed, by %d of 255 at most" % [names[i], off, a.size(), most])
 		_whole = null
 		_cut(false)
 	arena.process_mode = Node.PROCESS_MODE_INHERIT
@@ -104,7 +108,7 @@ func _cut(on: bool) -> void:
 		p.queue_free()
 	_parts.clear()
 	if _wholes.is_empty():
-		_wholes.assign(arena.field.get_children().filter(func(c): return c is MultiMeshInstance3D and c.multimesh != null and c.visible))
+		_wholes.assign(arena.field.get_children().filter(func(c): return c is MultiMeshInstance3D and c.has_meta(&"batch")))
 	for w: MultiMeshInstance3D in _wholes:
 		w.visible = not on
 		if not on:

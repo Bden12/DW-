@@ -2013,6 +2013,8 @@ func _flush_batch(kind: String, e: Dictionary) -> void:
 		mm.set_instance_color(i, (e.col[i] as Color).srgb_to_linear())
 	var inst := MultiMeshInstance3D.new()
 	inst.multimesh = mm
+	inst.lod_bias = 32.0     # the full model at any distance, as a whole-map batch always drew: the engine's coarse copies shade badly
+	inst.set_meta(&"batch", kind)     # not the birds' and fishes' own MultiMeshes
 	inst.material_override = e.mat
 	# Small stuff (grass, flowers, the ground under cliff edges) casts no shadow: it would
 	# only speckle the ground and cost shadow-map time.
