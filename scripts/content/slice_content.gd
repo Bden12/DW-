@@ -1138,7 +1138,7 @@ const BOSSES := {
 		"color": Color(0.36, 0.28, 0.18), "speed": 2.4, "radius": 1.0, "hit": 1.05, "height": 3.0, "reward": 10.0},
 	"Sluiceguard":     {"role": "melee", "element": Enums.Element.WATER, "boss": "mini_boss",
 		"stats": [1300, 0, 30, 85, 60, 20, 40], "growth": [110, 0, 2.8, 3.5, 2.5, 1.0, 0.8],
-		"color": Color(0.33, 0.45, 0.5), "speed": 2.8, "radius": 0.9, "hit": 0.95, "reward": 10.0},
+		"color": Color(0.33, 0.45, 0.5), "speed": 2.8, "radius": 1.26, "hit": 1.33, "height": 2.94, "reward": 10.0},
 	# Step 246 (R3-15): the Crucible's first mini-boss, a grafted Gristlehop out of a tank: soft and fast
 	# (an experiment: Burn x1.5); PatientNine drives its pipe run, pounce chain and graft surge.
 	"Patient Nine":    {"role": "melee", "element": Enums.Element.THUNDER, "boss": "mini_boss",
