@@ -1794,9 +1794,9 @@ const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0 * CHIP_D
 ## breakable parts stay shares of the full HP: sized to the old HP, topples came so often that openings ate the extra HP.
 const EARLY_BOSS_HP := {"Spire Leviathan": 2.0, "Gloam Matriarch": 1.75}
 const LEVIATHAN_HP_MULT := 1.2
-## Step 621: the Leviathan's damage by Enums.Mode, over MODE_ENEMY_DMG (its pups are left alone). All 1.0 = as before; measured on Hard it
-## costs a player less than on Normal, and balance_tune.py needs a number it can propose (GDD 09 "The scorecard and the tuner").
-const LEVIATHAN_MODE_DMG := [1.0, 1.0, 1.0, 1.0]
+## Step 621: the Leviathan's damage by Enums.Mode, over MODE_ENEMY_DMG (its pups are left alone). Hard 2.5 is the owner's yes to the tuner's
+## first proposal: it cost a Hard player half of what Normal's costs a Normal one (GDD 09 "The scorecard and the tuner").
+const LEVIATHAN_MODE_DMG := [1.0, 2.5, 1.0, 1.0]
 const LEVIATHAN_DEF_MULT := 1.1
 ## Pickups: shards and gold fly to you from this far; items need you to walk over them.
 const PICKUP_MAGNET := 5.0

@@ -220,7 +220,7 @@ two players take turns being the bait while the other gets free hits from the si
 
 ### Numbers
 HP is unchanged (base 3400, +240/level). Attack gaps 1.7 / 1.5 / 1.25 s by phase (`ATTACK_GAP`); dives 2.0 /
-1.7 / 1.3 s. Hard: ×0.75 gaps (step 388); warnings unchanged. No Stormwing adds any more (rule 7): the
+1.7 / 1.3 s. Hard: ×0.75 gaps (step 388) and ×2.5 damage on Hard alone (`Tuning.LEVIATHAN_MODE_DMG`, step 621, GDD 09); warnings unchanged. No Stormwing adds any more (rule 7): the
 Drowning's rising water is what changes the fight.
 
 - **Playtest 1 tuning:** the Spire Leviathan has +20% base HP and +10% Defense on every mode (`Tuning.LEVIATHAN_HP_MULT`, `LEVIATHAN_DEF_MULT`); the break gauge and crown scale with its HP. From Hard up it has ×2 HP and the Gloam Matriarch ×1.75 (`Tuning.EARLY_BOSS_HP`, step 385, GDD 09). Chip drops are 15% more likely (`Tuning.CHIP_DROP_MULT`, GDD 07).
