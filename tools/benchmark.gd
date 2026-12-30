@@ -73,7 +73,7 @@ func _initialize() -> void:
 			scenarios = SCENARIOS.duplicate()
 		elif a == "prim":
 			SiegeKit.use_art = false
-		elif a in ["ink", "toon", "nospores"]:
+		elif a in ["ink", "toon", "nospores"] or a.begins_with("vary="):   # vary: tools/shadow_view.gd
 			pass
 		else:
 			for s in a.split(",", false):

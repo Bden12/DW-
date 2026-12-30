@@ -39,7 +39,7 @@ func _stand(id: StringName) -> void:
 	var holo := EnvMaterials.shader_material("res://scripts/visuals/shaders/holo_body.gdshader", {})
 	for m: MeshInstance3D in likeness.find_children("*", "MeshInstance3D", true, false):
 		m.material_override = holo
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ShadowShape.none(likeness)
 	likeness.process_mode = Node.PROCESS_MODE_DISABLED   # a still likeness, not a creature
 	turn.scale = Vector3.ONE * LEVIATHAN
 	if id != Trophies.FIRST:
