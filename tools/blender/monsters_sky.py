@@ -543,7 +543,7 @@ def planet(s, at, r, ring=False):
 
 def zenith_sovereign(c):
     """The master of the orrery (step 367): a masked celestial monarch, taller than any Royal, in an ivory mantle over a robe of night
-    sky. A gilded armillary turns behind its head, a planet ring girds its waist, a small sun burns in its open breastplate. The crown
+    sky. A wide gilded armillary turns behind its head, a planet ring girds its waist, a small sun burns in its open breastplate. The crown
     holds the three Royals' gems (meshes gem_sun, gem_moon, gem_star: each is hidden when it breaks)."""
     c.detail = 1.0
     for i in range(2):                                                                    # gilded sabatons under the hem
@@ -634,14 +634,14 @@ def zenith_sovereign(c):
     g = Sculpt("glow"); g.add(torus((0, .6, -.05), .05, .021, (90, 0, 0)), "glow"); g.add(ball((0, .6, -.05), .022), "glow", k=.002); c.sculpt("Head", "gem_moon", g, .006, 350)
     q = V((.2, .46, -.05)); c.crystals("Head", "gem_star", [tip(tup(q), tup(q + V(d)*L), .034) for d, L in (((0, 1, 0), .125), ((0, -1, 0), .1), ((1, 0, 0), .075), ((-1, 0, 0), .075), ((0, 0, -1), .05), ((0, 0, 1), .05))], 4)
 
-    a0 = Sculpt("metal"); A = V((0, .26, .27))                                            # the armillary behind its head: sun, moon and star rings
-    for R, tl, w in ((.47, (90, 0, 0), .024), (.4, (90, 32, 0), .018), (.33, (62, -20, 0), .016)): a0.add(torus(tup(A), R, w, tl), "metal", k=.002)
-    a0.add(torus(tup(A), .435, .009, (90, 0, 0)), "metal", k=.002)
+    a0 = Sculpt("metal"); A = V((0, .44, .34)); T0 = (112, 0, 0); M0 = _rot(T0)           # the armillary behind its head: sun, moon and star rings
+    for R, tl, w in ((.9, T0, .05), (.74, (112, 30, 0), .034), (.6, (82, -22, 0), .03)): a0.add(torus(tup(A), R, w, tl), "metal", k=.002)   # step 638: wide and tipped back, the orrery's centre from above
+    a0.add(torus(tup(A), .825, .017, T0), "metal", k=.002)
     for k in range(16):
-        a = 22.5*k; d = V((sn(a), cs(a), 0)); L = (.15, .05, .085, .05)[k % 4]; a0.add(tip(tup(A + d*.47), tup(A + d*(.47 + L)), .024), "metal", k=.003); a0.add(limb(tup(A + d*.435), tup(A + d*.47), .008), "metal", k=.001)
-        if k % 4 == 2: a0.add(ball(tup(A + d*.47), .028), "glow", k=.003)
-    M1, M2 = _rot((90, 32, 0)), _rot((62, -20, 0)); planet(a0, A + M1 @ V((sn(60)*.4, 0, cs(60)*.4)), .045, True); planet(a0, A + M2 @ V((sn(215)*.33, 0, cs(215)*.33)), .038)
-    a0.add(limb((0, .12, .1), (0, -.18, .27), .02), "metal", k=.004); c.sculpt("Head", "armillary", a0, .006, 2100, max_cell=.0104)
+        a = 22.5*k; d = M0 @ V((sn(a), 0, cs(a))); L = (.21, .08, .13, .08)[k % 4]; a0.add(tip(tup(A + d*.9), tup(A + d*(.9 + L)), .045), "metal", k=.003); a0.add(limb(tup(A + d*.825), tup(A + d*.9), .016), "metal", k=.001)
+        if k % 4 == 2: a0.add(ball(tup(A + d*.9), .056), "glow", k=.003)
+    M1, M2 = _rot((112, 30, 0)), _rot((82, -22, 0)); planet(a0, A + M1 @ V((sn(60)*.74, 0, cs(60)*.74)), .08, True); planet(a0, A + M2 @ V((sn(215)*.6, 0, cs(215)*.6)), .07)
+    a0.add(limb((0, .12, .1), (0, -.02, .34), .032), "metal", k=.004); c.sculpt("Head", "armillary", a0, .006, 2400, max_cell=.0104)
 
     for i in range(2):                                                                    # bell sleeves; the lining hangs when the arms rise
         s = side(c, f"Arm{i}"); a = Sculpt("main"); a.add(limb((-.03*s, -.02, 0), (.01*s, -.3, .0), .1, .085)); a.add(limb((.01*s, -.3, 0), (.01*s, -.52, .02), .09, .13), k=.03)

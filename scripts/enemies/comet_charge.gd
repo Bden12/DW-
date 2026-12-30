@@ -11,6 +11,8 @@ const WIDTH := 2.6
 const CHARGE_SPEED := 28.0
 const WALL_REACH := 60.0
 
+var width := WIDTH   # the lane: as wide as the body that runs it
+
 var from := Vector3.ZERO
 var dir := Vector3.FORWARD
 var to := Vector3.ZERO
@@ -50,7 +52,7 @@ func _aim() -> void:
 func _draw_tell() -> void:
 	if not _in_tree():
 		return
-	_decal(AttackTelegraph.line(host.move_parent(), from, dir, from.distance_to(to), WIDTH, tell_time + _active_len()))
+	_decal(AttackTelegraph.line(host.move_parent(), from, dir, from.distance_to(to), width, tell_time + _active_len()))
 
 
 func _tell_sound() -> void:
@@ -73,7 +75,7 @@ func hits(point: Vector3, margin: float = 0.0) -> bool:
 	if beat != Beat.ACTIVE:
 		return false
 	var length := from.distance_to(_pos)
-	return AttackTelegraph.point_in_line(point, from, dir, length, WIDTH, margin) and length > 0.0
+	return AttackTelegraph.point_in_line(point, from, dir, length, width, margin) and length > 0.0
 
 
 func _proposed_opening() -> float:
