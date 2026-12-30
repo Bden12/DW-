@@ -520,6 +520,7 @@ var _arm_x := [0.0, 0.0]          # each arm's keyed pitch, before its elbow ben
 ## hand, bringing the grip in front of the chest; long arms keep their keyed swing. The weapon
 ## arm turns in freely standing, moving, aiming, firing and in a held wind-up; in a swing it
 ## turns in at most the family's swing budget (TWO_HAND_GRIP), so the keyed path (the approved silhouettes) still reads.
+## What that leaves out of reach is brought in with the wrist holding the weapon to its keyed line (_bring_in, step 641).
 func _two_hand_grip(delta: float) -> void:
 	var on := arms.size() >= 2 and is_instance_valid(_weapon_r) and not is_instance_valid(_weapon_l) \
 		and _weapon_r.has_meta("off_grip") and not _dead and _action not in GRIP_RELEASE
@@ -571,7 +572,57 @@ func _grip_with_elbow(max_in: float) -> void:
 			max_in -= _turn_arm(arms[0], body.basis * (p - sr), body.basis * (sl + (p - sl).normalized() * clampf(d, near, far) - sr), _grip_w, max_in)
 			continue
 		break
-	var p := _elbow_grip(body, sl, far * 0.86)
+	_bring_in()
+	_reach_grip(free)
+
+
+## Step 641: both hands stay on through a swing. The weapon arm comes in just far enough for the off hand to reach the grip, and
+## the wrist turns back by as much, so the weapon keeps the direction and edge the pose gave it and only its grip moves.
+func _bring_in() -> void:
+	var off := elbows[1]
+	var body := off.arm.get_parent_node_3d().global_transform
+	var inv := body.affine_inverse()
+	var far := off.reach(off.straight()) * 0.985
+	var near := off.reach(1.8)
+	var xf := inv * _weapon_r.global_transform
+	var seg: Array = _weapon_r.get_meta("off_grip")
+	var a := xf.basis * (seg[0] as Vector3)
+	var b := xf.basis * (seg[1] as Vector3)
+	var sr := arms[0].position
+	var h := xf.origin - sr
+	var r := h.length()
+	var least := INF
+	var turn := Quaternion.IDENTITY
+	for k in 17:
+		# The off shoulder as the weapon hand sees it, if the off hand held this point of the grip.
+		var c := arms[1].position - sr - a.lerp(b, k / 16.0)
+		var d := h.distance_to(c)
+		if d >= near and d <= far:
+			return
+		var want := clampf(d, near, far)
+		var to := acos(clampf((r * r + c.length_squared() - want * want) / (2.0 * r * c.length()), -1.0, 1.0))
+		var by := h.angle_to(c) - to      # + = toward the off shoulder
+		if absf(by) >= least:
+			continue
+		# Round through the front of the body, the more so the further it has to come: an arm flung out to the far side has no
+		# nearest way in, and would flip from one to another.
+		var by_way := h / r + Vector3.FORWARD * 2.5 * clampf(by / 0.8, 0.0, 1.0)
+		var axis := c.cross(by_way)
+		if axis.length() > 0.0001:
+			least = absf(by)
+			turn = Quaternion(h / r, c.normalized().rotated(axis.normalized(), to))
+	var q := Basis(Quaternion.IDENTITY.slerp(turn, _grip_w))
+	var held := (body.basis.inverse() * _weapon_r.global_basis)
+	arms[0].basis = (q * arms[0].basis).orthonormalized()
+	_weapon_r.global_basis = body.basis * held
+
+
+## The off arm bends and turns until its hand is on the grip. `free` is its bend with nothing to hold.
+func _reach_grip(free: float) -> void:
+	var off := elbows[1]
+	var body := off.arm.get_parent_node_3d().global_transform
+	var sl := arms[1].position
+	var p := _elbow_grip(body, sl, off.reach(off.straight()) * 0.985 * 0.86)
 	off.rebend(lerpf(free, off.bend_for(p.distance_to(sl)), _grip_w))
 	_turn_arm(arms[1], _hand_l.global_position - arms[1].global_position, body.basis * (p - sl), _grip_w)
 
@@ -1211,8 +1262,14 @@ func _animate(delta: float) -> void:
 				w.basis = elbows[k].turned.inverse() * w.basis
 	_two_hand_grip(delta)
 	if MoveSets.KEYS.has(_action) or (strides and moving > 0.05):
+		var held := _weapon_r.basis if is_instance_valid(_weapon_r) else Basis.IDENTITY
 		_keep_off_floor(_weapon_r)
 		_keep_off_floor(_weapon_l)
+		# The floor tilted a weapon held in both hands: the off hand goes with it.
+		if _grip_w >= 0.01 and elbows.size() >= 2 and is_instance_valid(_hand_l) and is_instance_valid(_weapon_r) \
+				and _weapon_r.has_meta("off_grip") and _weapon_r.basis != held:
+			_bring_in()
+			_reach_grip(elbows[1].bend)
 	for i in wings.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
 		if shutters >= 0.0:   # hinged at the outer edge: they breathe a little, and rattle as it walks

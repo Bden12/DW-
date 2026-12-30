@@ -1,5 +1,8 @@
 extends TestCase
-## Step 256: two-handed weapons are held in both hands (art README §7, Weapon move sets).
+## Step 256: two-handed weapons are held in both hands (art README §7, Weapon move sets). Step 641: all through a swing, too.
+
+const FORMS := [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]
+const OFF := 0.05                 # share of the arm's reach: further from the grip than this, the hand is off it
 
 
 ## How far the off hand is from the weapon's second grip, as a share of the arm's reach.
@@ -28,7 +31,7 @@ func _run(m: CreatureModel, w: Node3D, n: int) -> Vector2:
 
 
 func test_off_hand_on_the_grip() -> void:
-	for form in [&"cindrel", &"pyrefang", &"magmaul"]:
+	for form in FORMS:
 		for fam in ModelLibrary.TWO_HAND_GRIP:
 			var mover := CharacterBody3D.new()
 			var m := ModelLibrary.build(form, Color.WHITE, Enums.Element.FIRE)
@@ -38,29 +41,20 @@ func test_off_hand_on_the_grip() -> void:
 			m.hold(w)
 			var tag := "%s %s" % [form, fam]
 			_run(m, w, 20)
-			check(_run(m, w, 20).x < 0.2, "%s: off hand on the grip standing" % tag)
+			check(_run(m, w, 20).x < OFF, "%s: off hand on the grip standing" % tag)
 			mover.velocity = Vector3(0, 0, -2.0)
-			check(_run(m, w, 40).x < 0.2, "%s: and walking" % tag)
+			check(_run(m, w, 40).x < OFF, "%s: and walking" % tag)
 			mover.velocity = Vector3.ZERO
 			var moves := MoveSets.of(fam)
 			m.trigger(moves.windup, 2.0)
 			_run(m, w, 25)
 			var wu := _run(m, w, 30).x
-			check(wu < 0.2, "%s: and in the held wind-up (%.2f)" % [tag, wu])
-			if not MoveSets.FAMILIES[fam].has("shot"):
-				# In a swing the weapon arm keeps its keyed path; the off hand follows as far as it reaches.
-				var sum := 0.0
-				for act in moves.combo:
-					m.trigger(act)
-					sum += _run(m, w, 30).y
-				var mean: float = sum / moves.combo.size()
-				# A Greatblade's grip is short and the weapon arm may only turn in so far mid-swing
-				# (it keeps the approved swing), so a short arm trails it (was 1.06 / 0.67 / 0.29).
-				var limit := 0.65 if fam == "Greatblade" else 0.3
-				check(mean < limit, "%s: the off hand follows the swings (mean gap %.2f of reach)" % [tag, mean])
-			else:
-				m.trigger(moves.shot)
-				check(_run(m, w, 12).x < 0.2, "%s: and firing" % tag)
+			check(wu < OFF, "%s: and in the held wind-up (%.2f)" % [tag, wu])
+			for act: String in ["guard", "parry"] + ([moves.shot] if MoveSets.FAMILIES[fam].has("shot") else moves.combo + [moves.finisher]):
+				m.trigger(act)
+				var gap := _run(m, w, 30 if act == "guard" else int(m._action_len * 60.0)).x
+				check(gap < OFF, "%s: both hands on all through %s (off by %.2f of reach)" % [tag, act, gap])
+				_run(m, w, 10)
 			m.trigger("cast")                              # 0.45 s: look mid-cast
 			_run(m, w, 18)
 			check(m._grip_w < 0.2, "%s: the off hand lets go to cast" % tag)
@@ -73,3 +67,28 @@ func test_one_handed_weapons_leave_the_off_hand_free() -> void:
 		var w := ModelLibrary.weapon_shape(SliceContent.weapon(fam))
 		check(not w.has_meta("off_grip"), "%s is not two-handed" % fam)
 		ModelLibrary.discard(w)
+
+
+## The sword arm comes in round the front of the body, so it never flips from one way in to another (it did, 170 degrees in a
+## frame, with the arm flung out opposite the off shoulder).
+func test_the_arms_come_in_without_flipping() -> void:
+	for form in FORMS:
+		for act: String in ["gb_sweep", "gb_back", "gb_slam"]:
+			var mover := CharacterBody3D.new()
+			TestCase.tree.root.add_child(mover)
+			var m := ModelLibrary.build(form, Color.WHITE, Enums.Element.FIRE)
+			m.mover = mover
+			mover.add_child(m)
+			m.set_process(false)
+			m.hold(ModelLibrary.weapon_shape(SliceContent.weapon("Greatblade")))
+			for i in 60:
+				m._process(1.0 / 60.0)
+			m.trigger(act)
+			var was := m.arms[0].quaternion
+			var most := 0.0
+			for i in int(m._action_len * 120.0):
+				m._process(1.0 / 120.0)
+				most = maxf(most, rad_to_deg(was.angle_to(m.arms[0].quaternion)))
+				was = m.arms[0].quaternion
+			check(most < 110.0, "%s %s: the sword arm flips %.0f degrees in one frame" % [form, act, most])
+			mover.free()
