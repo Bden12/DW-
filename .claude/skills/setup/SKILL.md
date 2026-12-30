@@ -43,3 +43,4 @@ file is in it and loads. Raise `config/version` in `project.godot` (`0.<step>`) 
 - `bpy` must be imported **before** `bmesh` in any Python script.
 - Judge visuals only with Vulkan (`tools/sh/render.sh`), never `opengl3`. Renders take about a minute and a lot of memory: run one or two at a time, not in parallel with several others.
 - The cloud environment can save this as a setup script (environment tools), so new sessions start ready.
+- **Renders die with `signal 4` after a cloud container resumed** (step 643): it woke on another processor and Mesa's compiled shaders no longer fit. Move `~/.cache/mesa_shader_cache` away and render again.

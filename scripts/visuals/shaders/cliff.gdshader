@@ -90,6 +90,10 @@ void fragment() {
 		stone = mix(stone, moss, clamp(hold, 0.0, 1.0) * mix(0.15, 1.0, COLOR.b) * smoothstep(0.4, 0.58, fbm(wpos.xz * 0.8 + wpos.y * 0.5) + 0.12) * 0.75);
 		stone *= mix(0.66, 1.0, smoothstep(0.0, 1.0 + 0.5 * coarse.z, wpos.y));
 		stone = mix(stone, stone * vec3(0.32, 0.36, 0.42), depth);
+		if (style == 1) {     // poured concrete keeps its own form lines: only grain, streaks and moss are added
+			stone = rock * (0.72 + 0.34 * coarse.z + 0.22 * fine_g.z) * (1.0 - streak * 0.2);
+			stone = mix(stone, moss, smoothstep(0.55, 0.72, fbm(vec2(side_uv.x * 0.7, side_uv.y * 0.35) + 13.0)) * smoothstep(5.0, 0.3, wpos.y) * 0.7);
+		}
 		vec3 turf = c * (0.74 + 0.5 * gr.z);
 		c = mix(c, mix(stone, turf, flat_ground), rk);
 	}

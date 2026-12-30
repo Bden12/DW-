@@ -1159,7 +1159,8 @@ func _build_drifts() -> void:
 					var k := size * (0.8 if low else 1.0)
 					var stand := Transform3D(turn * Basis.from_scale(Vector3(k, k, k)), at)
 					_add("moor", FieldKit.part(id, "grass"), grass, stand, (theme.moor[id][0] as Color).lightened(shade))
-					_add("moor", FieldKit.part(id, "cap"), bloom, stand, (theme.moor[id][1] as Color).lightened(shade))
+					if FieldKit.part(id, "cap") != null:
+						_add("moor", FieldKit.part(id, "cap"), bloom, stand, (theme.moor[id][1] as Color).lightened(shade))
 					_count(String(id))
 					drifts.get_or_add(id, []).append(stand)
 					continue

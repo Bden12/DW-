@@ -32,7 +32,7 @@ SLOTS = ["bark", "leaf", "grass", "cap", "pad", "leaves"]
 BUDGET = {"tree_a": 700, "tree_b": 700, "tree_c": 700, "tuft_a": 25, "tuft_b": 25, "tuft_c": 25,
           "swamp_tree_a": 700, "swamp_tree_b": 700, "glowcap": 160, "lily_pad": 90, "cattail": 90,
           "sward_a": 45, "sward_b": 45, "heather": 60, "gorse": 60,
-          "wind_tree_a": 1100, "wind_tree_b": 1100, "wind_tree_c": 1100, "fen_tree_a": 1100, "fen_tree_b": 1100, "fen_tree_c": 1100, "moss": 60, "sedge": 60, "fern": 60, "drygrass": 60, "reed": 60}
+          "wind_tree_a": 1100, "wind_tree_b": 1100, "wind_tree_c": 1100, "fen_tree_a": 1100, "fen_tree_b": 1100, "fen_tree_c": 1100, "ivy": 60, "moss": 60, "sedge": 60, "fern": 60, "drygrass": 60, "reed": 60}
 
 
 def _mats():
@@ -364,6 +364,28 @@ def fen_tree_c(p):
                                 (0.6, -0.7, 0.75, -0.5, (0.8, 0.3, 0.7))], 170, 0.3, 20)
 
 
+def ivy(p):
+    """A creeping mat of ivy, flat on the ground: small leaves along five runners; about 1.3 m across, 0.1 m high (step 643)."""
+    rng = random.Random(61)
+    for k in range(5):
+        a = math.tau * k / 5 + rng.uniform(-0.3, 0.3)
+        at, n = Vector((0, 0, 0)), rng.randint(10, 12)
+        for i in range(n):
+            a += rng.uniform(-0.35, 0.35)
+            d = Vector((math.cos(a), 0, math.sin(a)))
+            at = at + d * 0.06
+            s = 0.11 * (1.0 - 0.45 * i / n) * rng.uniform(0.8, 1.25)
+            out = Vector((-d.z, 0, d.x)) * (1 if i % 2 else -1)
+            run = (out + d * rng.uniform(-0.2, 0.7)).normalized()
+            side = Vector((-run.z, 0, run.x))
+            y = rng.uniform(0.02, 0.09)
+            root = at + Vector((0, y, 0))
+            vs = [p.bm.verts.new(root + run * s * 0.2 + side * s * 0.75), p.bm.verts.new(root + run * s * 0.2 - side * s * 0.75),
+                  p.bm.verts.new(root + run * s * 1.7 + Vector((0, rng.uniform(-0.015, 0.03), 0)))]
+            g = rng.uniform(0.6, 1.0)
+            p.shade([p.bm.faces.new(vs)], lambda q, g=g: g, "grass", smooth=False)
+
+
 def moss(p):
     """A low cushion of moss: three overlapping humps with a few spore stalks (cap)."""
     rng = random.Random(47)
@@ -599,7 +621,7 @@ def cattail(p):
 
 BUILDERS = {f.__name__: f for f in (tree_a, tree_b, tree_c, tuft_a, tuft_b, tuft_c, swamp_tree_a, swamp_tree_b,
                                     glowcap, lily_pad, cattail, sward_a, sward_b, heather, gorse,
-                                    wind_tree_a, wind_tree_b, wind_tree_c, fen_tree_a, fen_tree_b, fen_tree_c, moss, sedge, fern, drygrass, reed)}
+                                    wind_tree_a, wind_tree_b, wind_tree_c, fen_tree_a, fen_tree_b, fen_tree_c, ivy, moss, sedge, fern, drygrass, reed)}
 
 
 def tri_count(ob):
