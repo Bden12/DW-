@@ -124,4 +124,5 @@ func _land(big: bool, charged: bool) -> void:
 		_model.bite(_family, big)
 	var size := PlayerController.blow_size(_w, big)
 	ImpactFx.contact(_me.get_parent(), _me.global_position, _it.global_position, float(_env("RADIUS", "0.5")), 1.0, Color(1.0, 0.95, 0.75), roundi(6 * size), size)
-	ImpactFeel.pause(self, _w.hitstop * (2.0 if charged else (1.5 if big else 1.0)))
+	ImpactFeel.pause(self, BlowFeel.pause(_w.hitstop, big, Tuning.FINISH_SCALE_BASE, false)
+		+ (BlowFeel.lost(_family, _blow[3], MoveSets.charge_length(_blow[3])) / Tuning.HITSTOP_SCALE if charged else 0.0))

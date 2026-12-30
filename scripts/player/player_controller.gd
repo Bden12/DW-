@@ -1734,7 +1734,7 @@ func swing() -> void:
 	if any_hit:
 		if model and serial == _swing_serial:
 			model.bite(weapon.family, finisher)
-		_hitstop(weapon.hitstop * (1.5 * finisher_scale() if finisher else 1.0) * (1.6 if _killed else 1.0))
+		_hitstop(BlowFeel.pause(weapon.hitstop, finisher, finisher_scale(), _killed))
 		_shake(0.22 * finisher_scale() if finisher else 0.12)
 
 
@@ -2639,8 +2639,8 @@ func charge_attack() -> void:
 	if any:
 		if model and serial == _swing_serial:
 			model.bite(weapon.family, true)
-		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
-		_shake(0.3)
+		_hitstop(BlowFeel.pause(weapon.hitstop, true, finisher_scale(), _killed) + BlowFeel.lost(weapon.family, action, length) / Tuning.HITSTOP_SCALE)
+		_shake(maxf(0.3, 0.22 * finisher_scale()))
 
 
 ## Step 511 (Blood Price): what a charged blow costs, as it goes off.
