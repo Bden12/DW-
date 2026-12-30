@@ -145,6 +145,8 @@ var _mm := {}
 ## Step 628: batches cut into squares of this many metres, so only the scenery near the screen is drawn (about 200 more draw
 ## calls, half the triangles, the same picture); 0 keeps one batch a piece for the whole field.
 var batch_square := 35.0
+## Off for a before picture (tools/saltmere_tour.gd, LOOK=): the fields with a richer look are built as before step 628.
+static var rich_look := true
 static var cut_batches := true     # false: whole batches everywhere, for tools/saltmere_tour.gd LOOK=check
 ## Where the drifts' plants stand, piece id -> transforms (for tests: headless, a batch forgets its positions).
 var drifts := {}
@@ -345,7 +347,7 @@ func _ground_mat() -> Material:
 	var key := _mask_key()
 	if not _masks.has(key):
 		_masks[key] = _paint_mask(b)
-	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b, 0.0, theme.get("wet", 0.0), theme.get("relief", Rect2()))
+	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b, 0.0, theme.get("wet", 0.0), theme.get("relief", Rect2()), theme.get("stone_tone", 1.0))
 
 
 func _mask_key() -> int:
@@ -987,7 +989,7 @@ func _tree(at: Vector3, s: float, solid: bool = false) -> void:
 	var leaves := EnvMaterials.foliage(Color.WHITE, 0.03)
 	var foliage := FieldKit.part(id, "leaves")     # crowns of real leaves: bent by one wind, so they turn only a little
 	var yaw := rng.randf() * TAU
-	if foliage != null:
+	if foliage != null and theme.get("windy", false):
 		yaw = (yaw / TAU - 0.5) * 0.9
 	var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s * rng.randf_range(0.92, 1.1), s)), at)
 	_add("trunk", trunk, bark, xf)
@@ -1040,6 +1042,11 @@ func _build_cliff_trees() -> void:
 ## A region hook (step 180): false keeps a tuft off a spot (Gloamfen: out of its toxic pools).
 func _grass_ok(_at: Vector3) -> bool:
 	return true
+
+
+## The same for the drifts and tall plants (step 640), which roll their own dice, so a field may keep more clear.
+func _drift_ok(at: Vector3) -> bool:
+	return _grass_ok(at)
 
 
 ## Grass tufts and flowers on the meadow, reeds on the shore.
@@ -1111,7 +1118,7 @@ func _build_drifts() -> void:
 	where.seed = 628
 	where.frequency = 0.09
 	var fights: Array[Vector3] = []
-	for ch in DRIFT_FIGHTS:
+	for ch in theme.get("fights", DRIFT_FIGHTS):
 		for cell in layout.find(ch):
 			fights.append(layout.center_v(cell))
 	var grass := EnvMaterials.foliage(Color.WHITE, 0.1, 0.85)
@@ -1126,7 +1133,7 @@ func _build_drifts() -> void:
 				continue
 			var close := fights.filter(func(q: Vector3) -> bool: return Vector2(q.x - mid.x, q.z - mid.z).length() < DRIFT_FIGHT + 3.6)
 			var siege := "MPSw1234".contains(layout.at(c, r))
-			for i in 50:
+			for i in int(theme.get("drift_tries", 50)):
 				var at := mid + Vector3(dice.randf_range(-2.5, 2.5), 0, dice.randf_range(-2.5, 2.5))
 				var roll := dice.randf()
 				var turn := Basis(Vector3.UP, dice.randf() * TAU)
@@ -1134,7 +1141,7 @@ func _build_drifts() -> void:
 				var shade := dice.randf_range(-0.1, 0.1)
 				var kind := dice.randi()
 				var off_track := _from_track(at)
-				if off_track < 2.1 or not _clear(at, 1.0) or not _grass_ok(at):
+				if off_track < 2.1 or not _clear(at, 1.0) or not _drift_ok(at):
 					continue
 				var n := where.get_noise_2d(at.x, at.z)          # -1..1, drifts about 8 m across
 				var moor := where.get_noise_2d(at.x + 300.0, at.z)
@@ -1147,7 +1154,8 @@ func _build_drifts() -> void:
 					continue
 				var low := close.any(func(f: Vector3) -> bool: return Vector2(f.x - at.x, f.z - at.z).length() < DRIFT_FIGHT)
 				if moor > 0.18 and off_track > 3.0 and roll < thick * 0.3:
-					var id := &"heather" if low or kind % 4 != 0 else &"gorse"
+					var pair: Array = theme.moor.keys()      # a low plant, and one that may stand taller away from fights
+					var id: StringName = pair[0] if low or kind % 4 != 0 else pair[1]
 					var k := size * (0.8 if low else 1.0)
 					var stand := Transform3D(turn * Basis.from_scale(Vector3(k, k, k)), at)
 					_add("moor", FieldKit.part(id, "grass"), grass, stand, (theme.moor[id][0] as Color).lightened(shade))
@@ -1177,7 +1185,7 @@ func _build_tall() -> void:
 	where.seed = 634
 	where.frequency = 0.07
 	var fights: Array[Vector3] = []
-	for ch in DRIFT_FIGHTS:
+	for ch in theme.get("fights", DRIFT_FIGHTS):
 		for cell in layout.find(ch):
 			fights.append(layout.center_v(cell))
 	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -1211,7 +1219,7 @@ func _plant(id: StringName, at: Vector3, dice: RandomNumberGenerator, close: Arr
 	var turn := dice.randf_range(-0.5, 0.5) if id == &"drygrass" else dice.randf() * TAU     # the wind lays dry grass one way
 	var k := dice.randf_range(0.8, 1.2)
 	var shade := dice.randf_range(-0.12, 0.1)
-	if roll > chance or _from_track(at) < TALL_OFF_TRACK or not _clear(at, 1.2) or not _grass_ok(at):
+	if not theme.tall.has(id) or roll > chance or _from_track(at) < TALL_OFF_TRACK or not _clear(at, 1.2) or not _drift_ok(at):
 		return
 	if close.any(func(f: Vector3) -> bool: return Vector2(f.x - at.x, f.z - at.z).length() < DRIFT_FIGHT):
 		return

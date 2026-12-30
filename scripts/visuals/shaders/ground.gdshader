@@ -22,6 +22,8 @@ uniform float wet : hint_range(0.0, 1.0) = 0.0;
 // The small stones on bare earth (0: none, the crater of Firstlight Dell).
 const vec3 rgb_stone_dark = vec3(0.17, 0.15, 0.13);
 const vec3 rgb_stone_light = vec3(0.42, 0.39, 0.34);
+// Step 640: how bright the relief's stones are (a dark fen's are dark).
+uniform float stone_tone = 1.0;
 uniform float pebbles : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 wpos;
@@ -76,6 +78,7 @@ void fragment() {
 	float peb = step(0.975, hash12(g)) * smoothstep(0.3, 0.18, length(fract(p * 2.2) - 0.5)) * max(track, sand * 0.6) * pebbles * (1.0 - rk);
 	c = mix(c, vec3(0.5, 0.48, 0.45) * (0.8 + 0.3 * hash12(g + 1.0)), peb * 0.7);
 	float rough = 0.95;
+	float still = 0.0;     // standing water: flat and glossy, whatever the ground round it is like
 	if (wet > 0.0) {
 		// Mud along the water: darker and glossier the nearer it gets.
 		float near = smoothstep(0.25, 0.85, m.g + (fbm(p * 0.6 + 17.0) - 0.5) * 0.3);
@@ -99,7 +102,9 @@ void fragment() {
 		c = mix(c, vec3(0.04, 0.045, 0.03) + lip * 0.03, pool * wet);   // murky, like the fen's shallows; a faint meniscus
 		rough = mix(rough, 0.45, ring * wet);
 		rough = mix(rough, 0.2, pool * wet);
+		still = pool * wet;
 	}
+	rk *= 1.0 - still;
 	if (rk > 0.0) {
 		vec3 gr = grass_relief(p, smoothstep(0.42, 0.58, vnoise(p * 0.8 + 5.0)));
 		vec3 gt = grit_relief(p, 0.45);
@@ -116,21 +121,22 @@ void fragment() {
 		float stone = step(0.74, pick) * smoothstep(sr, sr * 0.7, length(sd)) * max(track, sand * 0.5) * (1.0 - rut);
 		vec3 lit = c * mix(0.66 + 0.66 * gr.z, 0.8 + 0.38 * gt.z, soil);
 		lit *= 1.0 - rut * 0.16;
-		lit = mix(lit, mix(rgb_stone_dark, rgb_stone_light, hash12(sg + 1.0)) * (0.8 + 0.4 * gt.z), stone * 0.85);
+		lit = mix(lit, mix(rgb_stone_dark, rgb_stone_light, hash12(sg + 1.0)) * stone_tone * (0.8 + 0.4 * gt.z), stone * 0.85);
 		// The water's edge: sand darkens and shines as it gets wet, to near the water's own tone at the cut, with a broken
 		// line of foam that breathes slowly a little way up the sand.
 		float shore = m.b + (fbm(p * 0.5 + 3.0) - 0.5) * 0.25;      // the water starts at 0.5
-		float wetness = smoothstep(0.2, 0.46, shore);
+		float wetness = smoothstep(0.2, 0.46, shore) * (1.0 - wet);      // a swamp's own mud and gloss are already there
 		lit = mix(lit, lit * vec3(0.5, 0.56, 0.56), wetness * 0.85);
 		float swash = 0.33 + 0.035 * sin(TIME * 0.7 + p.x * 0.35 + p.y * 0.2);
 		float foam = smoothstep(0.045, 0.0, abs(shore - swash)) * smoothstep(0.42, 0.62, gt.z + 0.12 * vnoise(p * 3.0));
-		lit = mix(lit, vec3(0.62, 0.66, 0.62), foam * 0.55);
+		lit = mix(lit, vec3(0.62, 0.66, 0.62), foam * 0.55 * (1.0 - wet));
 		c = mix(c, lit, rk);
 		vec2 slope = mix(gr.xy * 0.6, gt.xy * 0.42, soil);
 		slope += normalize(sd + 0.0001) * stone * smoothstep(0.3, 1.0, length(sd) / sr) * 0.6;
 		vec3 up = normalize(vec3(slope.x * rk, 1.0, slope.y * rk));
 		NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
-		rough = mix(rough, mix(0.82 + 0.15 * gt.z, 0.4, wetness), rk);
+		rough = mix(rough, mix(0.82 + 0.15 * gt.z, 0.4, wetness), rk * smoothstep(0.5, 0.95, rough));
+		rough = clamp(rough + (gt.z - 0.5) * 0.25 * wet * rk, 0.05, 1.0);
 	}
 	ALBEDO = c * cloud_shade(p, TIME);
 	ROUGHNESS = rough;

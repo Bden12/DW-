@@ -113,8 +113,6 @@ const LOOK := Rect2(-200.0, TOP_Z - 90.0, 400.0, 400.0)
 ## Tall plants (step 634): the tints of a piece's grass, cap and bark.
 const TALL := {&"fern": [Color(0.21, 0.37, 0.14)], &"drygrass": [Color(0.49, 0.48, 0.27), Color(0.6, 0.55, 0.37)],
 	&"reed": [Color(0.42, 0.5, 0.25), Color.WHITE, Color(0.32, 0.2, 0.11)]}
-## Off for a before picture (tools/saltmere_tour.gd, LOOK=).
-static var rich_look := true
 
 ## The kill zone's mire patches (harmless, but you wade at half speed under the Reedlashes' lashes).
 var mire: Array[FloorHazard] = []
@@ -145,6 +143,7 @@ func _init() -> void:
 		theme.cliffs = FieldKit.CRAGS
 		theme.trees = FieldKit.WIND_TREES
 		theme.tall = TALL
+		theme.windy = true
 
 
 static func make_layout() -> TileLayout:

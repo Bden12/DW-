@@ -51,6 +51,12 @@ bp.SLOTS[:] = SLOTS
 bp.COLORS.update(COLORS)
 
 
+def srgb(x):
+    """A shade as the colour layer stores it, so that the game reads back x itself (the exporter turns the layer to linear)."""
+    x = max(0.0, min(1.0, x))
+    return 12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055
+
+
 # --- Rock ------------------------------------------------------------------------------------
 
 def _ridged(p, seed, freq):
@@ -114,9 +120,10 @@ def cliff(p, seed, cols, ledges, block):
                 z = max(z, 0.9)
             row.append(p.bm.verts.new((x, y, z)))
         grid.append(row)
-    # The back's top edge lies low, so the closing face falls away behind: a level one showed as a green shelf (step 629).
+    # The closing top is bare rock (vertex colour B 0): the shader grew grass on it, a green line along the cliff (step 629);
+    # dropping it out of sight left a dark slit where a cliff faces sideways (step 640).
     back = [p.bm.verts.new((-W / 2, -0.8, -1.2)), p.bm.verts.new((W / 2, -0.8, -1.2)),
-            p.bm.verts.new((W / 2, H - 3.5, -1.2)), p.bm.verts.new((-W / 2, H - 3.5, -1.2))]
+            p.bm.verts.new((W / 2, H - 0.4, -1.2)), p.bm.verts.new((-W / 2, H - 0.4, -1.2))]
     faces = []
     for j in range(ny):
         for i in range(nx):
@@ -129,9 +136,13 @@ def cliff(p, seed, cols, ledges, block):
     bottom = grid[0]
     p.bm.faces.new([back[0]] + left + [back[3]])
     p.bm.faces.new([back[1]] + right + [back[2]])
-    p.bm.faces.new([back[3], back[2]] + [top[i] for i in range(nx, -1, -1)])
+    lid = p.bm.faces.new([back[3], back[2]] + [top[i] for i in range(nx, -1, -1)])
     p.bm.faces.new([back[0]] + bottom + [back[1]])
     p.bm.faces.new((back[0], back[1], back[2], back[3]))
+    layer = p.bm.loops.layers.color.new("Col")
+    for f in p.bm.faces:
+        for l in f.loops:
+            l[layer] = (1.0, 1.0, 0.0 if f == lid else 1.0, 1.0)
     allv = [v for row in grid for v in row] + back
     p._finish(allv, "rock", 0.0, smooth=False)
     if block:
@@ -143,6 +154,9 @@ def cliff(p, seed, cols, ledges, block):
                 f = 0.8 + 0.4 * _ridged(n, seed + k * 3.3, 1.6)
                 v.co = Vector((n.x * br * 1.2 * f, max(n.y, -0.35) * br * 0.85 * f, n.z * br * f))
                 v.co += Vector((bx, br * 0.5, 1.6 + rng.uniform(0, 0.6)))
+            for v in res["verts"]:
+                for l in v.link_loops:
+                    l[layer] = (1.0, 1.0, 1.0, 1.0)
             p._finish(res["verts"], "monolith", 0.0, smooth=False)
 
 
@@ -224,7 +238,7 @@ def crag(p, seed, w, h, steps):
             row.append(vert)
         grid.append(row)
     back = [p.bm.verts.new((-W / 2, -0.8, -1.2)), p.bm.verts.new((W / 2, -0.8, -1.2)),
-            p.bm.verts.new((W / 2, H - 3.5, -1.2)), p.bm.verts.new((-W / 2, H - 3.5, -1.2))]
+            p.bm.verts.new((W / 2, H - 0.4, -1.2)), p.bm.verts.new((-W / 2, H - 0.4, -1.2))]
     for j in range(ny):
         for i in range(nx):
             a, b, c, d2 = grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]
@@ -235,12 +249,12 @@ def crag(p, seed, w, h, steps):
                 p.bm.faces.new((a, b, d2)); p.bm.faces.new((b, c, d2))
     p.bm.faces.new([back[0]] + [grid[j][0] for j in range(ny + 1)] + [back[3]])
     p.bm.faces.new([back[1]] + [grid[j][nx] for j in range(ny + 1)] + [back[2]])
-    p.bm.faces.new([back[3], back[2]] + [grid[ny][i] for i in range(nx, -1, -1)])
+    lid = p.bm.faces.new([back[3], back[2]] + [grid[ny][i] for i in range(nx, -1, -1)])
     p.bm.faces.new([back[0]] + grid[0] + [back[1]])
     for f in p.bm.faces:
         for l in f.loops:
-            r, g = tone.get(l.vert, (0.6, 1.0))
-            l[layer] = (r, g, 1.0, 1.0)
+            r, g = (1.0, 1.0) if f == lid else tone.get(l.vert, (0.6, 1.0))
+            l[layer] = (srgb(r), srgb(g), 0.0 if f == lid else 1.0, 1.0)
     p._finish([v for row in grid for v in row] + back, "rock", 0.0, smooth=False)
 
 
@@ -292,7 +306,7 @@ def _rim(p, seed):
                 p.fixed.append(p.bm.faces.new(tri))
     for f in p.bm.faces:
         for l in f.loops:
-            l[layer] = (*tone[l.vert], 0.0, 1.0)
+            l[layer] = (*(srgb(q) for q in tone[l.vert]), 0.0, 1.0)
     p._finish([v for row in grid for v in row], "rock", 0.0, smooth=False)
 
 
@@ -759,11 +773,17 @@ def build(pid):
     tris = tri_count(ob)
     os.makedirs(SRC, exist_ok=True)
     open(os.path.join(SRC, ".gdignore"), "a").close()   # Godot must not import the .blend files
+    # Only the painted colours, as COLOR_0 (step 640): the exporter's default put plain white there and ours in COLOR_1, which the
+    # game never reads. Pieces built before step 640 and not rebuilt since still show no shading: rebuilding one darkens it.
+    me = ob.data
+    if me.color_attributes:
+        me.color_attributes.active_color_index = 0
+        me.color_attributes.render_color_index = 0
     for o in bpy.context.scene.objects:
         o.select_set(o == ob)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, pid + ".glb"), export_format="GLB",
-                              export_yup=True, export_apply=True, export_animations=False,
+                              export_yup=True, export_apply=True, export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
                               export_cameras=False, export_lights=False, use_selection=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, pid + ".blend"), compress=True)

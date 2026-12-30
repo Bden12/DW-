@@ -3,7 +3,8 @@ extends SceneTree
 ## picture draws. Take a set before a look change and one after; the dice are fixed, so only the change differs.
 ##   tools/sh/render.sh saltmere_tour <outdir, absolute> [name,name,..]      (default: all; about 10 s a picture)
 ## LOOK=old draws the field as it was before step 628. LOOK=check builds its batches whole, then cuts them in squares while the world stands still, and prints how many pixels changed (none may).
-## FIELD=<region id> with spots p0,p1.. (its packs, seen wide) does the same in another field.
+## FIELD=<region id> does the same in another field: spots p0,p1.. (its packs, seen wide), or by cell x23_35 (as you play it),
+## w23_35 (wide), e23_35 (beside two enemies), r23_35 (red warnings).
 ## `warn` draws four red warnings on the first meadow: circle, line, cone and two that overlap.
 ## The counts are printed as SHOT lines in .logs/render_saltmere_tour.log.
 const SPOTS := {   # name: [column, row, metres back, pitch, yaw]
@@ -33,7 +34,7 @@ func _initialize() -> void:
 	names = a[1].split(",") if a.size() > 1 else PackedStringArray(SPOTS.keys())
 	Sim.repeat(SEED)
 	FieldArea.cut_batches = OS.get_environment("LOOK") != "check"
-	SaltmereFlats.rich_look = OS.get_environment("LOOK") == ""
+	FieldArea.rich_look = OS.get_environment("LOOK") == ""
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false
 	arena.forced_field_hunt = 0
@@ -55,7 +56,7 @@ func _process(delta: float) -> bool:
 		return false
 	arena.player.hp = arena.player.max_hp
 	if n == SETTLE:
-		if names[i] == "warn":   # placed as the world stops, three quarters full
+		if names[i] == "warn" or (names[i][0] == "r" and names[i].contains("_")):   # placed as the world stops, three quarters full
 			_warnings(arena.player.global_position)
 			for t: AttackTelegraph in extra:
 				t._process(0.72)
@@ -143,8 +144,12 @@ func _next() -> void:
 		return
 	var s: Array = SPOTS.get(names[i], [])
 	if s.is_empty():     # another field: `p0`, `p1`.. are its packs, seen wide
-		var c: Vector2i = arena.field.layout.find("p")[int(names[i].substr(1))]
-		s = [c.x, c.y, 48.0, 38.0, 0.0]
+		if names[i].contains("_"):     # any cell of any field: `x23_35` as you play it, `w23_35` wide, `e` with two enemies, `r` with warnings
+			var at_cell := names[i].substr(1).split("_")
+			s = [int(at_cell[0]), int(at_cell[1])] + {"x": [14.0, 55.0, 0.0], "r": [14.0, 55.0, 0.0], "w": [48.0, 38.0, 0.0], "e": [7.5, 40.0, 0.0]}[names[i][0]]
+		else:
+			var c: Vector2i = arena.field.layout.find("p")[int(names[i].substr(1))]
+			s = [c.x, c.y, 48.0, 38.0, 0.0]
 	var at: Vector3 = arena.field.layout.center(s[0], s[1])
 	var rig: CameraRig = arena.rig
 	arena.player.global_position = at + Vector3(0, 0.1, 0)
@@ -157,7 +162,7 @@ func _next() -> void:
 	arena.hud.visible = false
 	for e in get_nodes_in_group("enemies"):   # the packs stand still, so nothing walks into the picture
 		e.process_mode = Node.PROCESS_MODE_DISABLED
-	if names[i] == "enemy":
+	if names[i] == "enemy" or (names[i][0] == "e" and names[i].contains("_")):
 		for k in 2:
 			var e: Enemy = arena.spawn_test_enemy(["Rustcarapace", "Gristlehop"][k], 0)
 			e.global_position = at + Vector3(-2.4 + k * 4.8, 0.1, -0.6)

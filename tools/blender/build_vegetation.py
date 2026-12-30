@@ -32,7 +32,7 @@ SLOTS = ["bark", "leaf", "grass", "cap", "pad", "leaves"]
 BUDGET = {"tree_a": 700, "tree_b": 700, "tree_c": 700, "tuft_a": 25, "tuft_b": 25, "tuft_c": 25,
           "swamp_tree_a": 700, "swamp_tree_b": 700, "glowcap": 160, "lily_pad": 90, "cattail": 90,
           "sward_a": 45, "sward_b": 45, "heather": 60, "gorse": 60,
-          "wind_tree_a": 1100, "wind_tree_b": 1100, "wind_tree_c": 1100, "fern": 60, "drygrass": 60, "reed": 60}
+          "wind_tree_a": 1100, "wind_tree_b": 1100, "wind_tree_c": 1100, "fen_tree_a": 1100, "fen_tree_b": 1100, "fen_tree_c": 1100, "moss": 60, "sedge": 60, "fern": 60, "drygrass": 60, "reed": 60}
 
 
 def _mats():
@@ -43,6 +43,12 @@ def _mats():
         m.diffuse_color = col
         out.append(m)
     return out
+
+
+def srgb(x):
+    """A shade as the colour layer stores it, so that the game reads back x itself (the exporter turns the layer to linear)."""
+    x = max(0.0, min(1.0, x))
+    return 12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055
 
 
 class Piece:
@@ -59,7 +65,7 @@ class Piece:
             f.material_index = idx
             f.smooth = smooth
             for l in f.loops:
-                g = fn(l.vert.co)
+                g = srgb(fn(l.vert.co))
                 l[self.col] = (g, g, g, 1.0)
 
     def tube(self, pts, radii, sides, slot="bark", shade=lambda p: 1.0, cap_end=True):
@@ -327,6 +333,61 @@ def wind_tree_c(p):      # low and old, leaning hard
                                 (0.8, 0.95, 0.4, -0.75, (0.85, 0.45, 0.7)), (0.55, -0.45, 0.8, -0.15, (0.75, 0.5, 0.75))], 200, 0.31)
 
 
+# Gloamfen's trees (step 640): crooked, thin-crowned, with moss hanging off the pads.
+
+def fen_tree(p, seed, height, lean, clumps, leaves, size, moss):
+    wind_tree(p, seed, height, lean, clumps, leaves, size)
+    rng = random.Random(seed * 3)
+    ends = []
+    for t, dx, dy, dz, radii in clumps:      # the same pads as wind_tree puts there
+        x = lean * t ** 2.1
+        ends.append((Vector((x + dx, height * t + dy, dz)), radii))
+    for i in range(moss):
+        c, r = ends[i % len(ends)]
+        a = rng.uniform(0, math.tau)
+        top = c + Vector((math.cos(a) * r[0] * 0.85, -r[1] * 0.1, math.sin(a) * r[2] * 0.85))
+        p.strand(top, min(rng.uniform(0.6, 1.4), top.y - 0.9), rng.uniform(0.14, 0.26), seed * 50 + i, slot="leaves")
+
+
+def fen_tree_a(p):
+    fen_tree(p, 21, 2.9, 0.75, [(0.99, 0.2, 0.3, 0.1, (0.95, 0.34, 0.85)), (0.75, 0.95, 0.45, 0.6, (0.85, 0.3, 0.75)),
+                                (0.7, -0.95, 0.5, -0.4, (0.8, 0.3, 0.75)), (0.85, 0.3, 0.35, -1.1, (0.75, 0.28, 0.7))], 130, 0.3, 22)
+
+
+def fen_tree_b(p):
+    fen_tree(p, 27, 3.7, -0.6, [(0.99, -0.1, 0.25, 0.0, (0.8, 0.32, 0.75)), (0.7, 0.85, 0.3, -0.45, (0.8, 0.28, 0.7)),
+                                (0.55, -0.9, 0.35, 0.4, (0.75, 0.28, 0.65)), (0.8, -0.5, 0.2, 0.85, (0.65, 0.26, 0.6))], 125, 0.28, 22)
+
+
+def fen_tree_c(p):
+    fen_tree(p, 33, 2.2, 1.25, [(0.99, 0.35, 0.3, 0.0, (1.0, 0.34, 0.9)), (0.8, 0.5, 0.6, 0.95, (0.85, 0.3, 0.75)),
+                                (0.6, -0.7, 0.75, -0.5, (0.8, 0.3, 0.7))], 170, 0.3, 20)
+
+
+def moss(p):
+    """A low cushion of moss: three overlapping humps with a few spore stalks (cap)."""
+    rng = random.Random(47)
+    for x, z, r, h in ((0.0, 0.0, 0.3, 0.24), (0.27, 0.14, 0.2, 0.17), (-0.18, 0.23, 0.18, 0.15)):
+        p.dome((x, -0.01, z), r, h, 7, "grass", shade=lambda q, h=h: 0.3 + 0.7 * min(1.0, max(0.0, q.y / h)), under=0.0)
+    for i in range(9):
+        a, d = i * 2.4, 0.26 * math.sqrt((i + 0.5) / 9)
+        p.blade(Vector((math.cos(a) * d, 0.09, math.sin(a) * d)), rng.uniform(0.14, 0.2) / 0.75, 0.035,
+                Vector((math.cos(a), 0, math.sin(a))), 0.05, segs=1, slot="cap", dark=0.6)
+
+
+def sedge(p):
+    """A sedge tussock: arching blades from a tight crown, straw tips (cap); about 0.55 m."""
+    rng = random.Random(53)
+    for i in range(30):
+        a = i * 2.39996
+        out = Vector((math.cos(a), 0, math.sin(a)))
+        r = 0.12 * math.sqrt((i + 0.5) / 30)
+        if i % 4 == 3:
+            p.blade(out * r, rng.uniform(0.5, 0.66) / 0.75, 0.05, out, rng.uniform(0.1, 0.22), segs=1, slot="cap", dark=0.6)
+        else:
+            p.blade(out * r, rng.uniform(0.32, 0.52), 0.06, out, rng.uniform(0.25, 0.45), segs=1 if i % 2 else 2, dark=0.36)
+
+
 # --- Tall plants (step 634) ------------------------------------------------------------------------
 
 def fern(p):
@@ -409,7 +470,7 @@ def _sward(p, seed, blades, r, tall):
         a, d = math.tau * (i * 0.618 + rng.uniform(-0.1, 0.1)), r * ((i + 0.5) / blades) ** 0.6
         lean = rng.uniform(0, math.tau)
         p.blade(Vector((math.cos(a) * d, 0, math.sin(a) * d)), tall * (1.0 - 0.4 * d / r) * rng.uniform(0.6, 1.0) / 0.75,
-                rng.uniform(0.032, 0.055), Vector((math.cos(lean), 0, math.sin(lean))), rng.uniform(0.04, 0.12), segs=1, dark=0.5)
+                rng.uniform(0.032, 0.055), Vector((math.cos(lean), 0, math.sin(lean))), rng.uniform(0.04, 0.12), segs=1, dark=0.86)
 
 
 def sward_a(p):
@@ -538,7 +599,7 @@ def cattail(p):
 
 BUILDERS = {f.__name__: f for f in (tree_a, tree_b, tree_c, tuft_a, tuft_b, tuft_c, swamp_tree_a, swamp_tree_b,
                                     glowcap, lily_pad, cattail, sward_a, sward_b, heather, gorse,
-                                    wind_tree_a, wind_tree_b, wind_tree_c, fern, drygrass, reed)}
+                                    wind_tree_a, wind_tree_b, wind_tree_c, fen_tree_a, fen_tree_b, fen_tree_c, moss, sedge, fern, drygrass, reed)}
 
 
 def tri_count(ob):
@@ -553,11 +614,17 @@ def build(pid):
     tris = tri_count(ob)
     os.makedirs(SRC, exist_ok=True)
     open(os.path.join(SRC, ".gdignore"), "a").close()
+    # Only the painted colours, as COLOR_0 (step 640): the exporter's default put plain white there and ours in COLOR_1, which the
+    # game never reads. Pieces built before step 640 and not rebuilt since still show no shading: rebuilding one darkens it.
+    me = ob.data
+    if me.color_attributes:
+        me.color_attributes.active_color_index = 0
+        me.color_attributes.render_color_index = 0
     for o in bpy.context.scene.objects:
         o.select_set(o == ob)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, pid + ".glb"), export_format="GLB",
-                              export_yup=True, export_apply=True, export_animations=False,
+                              export_yup=True, export_apply=True, export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
                               export_cameras=False, export_lights=False, use_selection=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, pid + ".blend"), compress=True)
