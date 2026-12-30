@@ -1796,7 +1796,10 @@ const EARLY_BOSS_HP := {"Spire Leviathan": 2.0, "Gloam Matriarch": 1.75}
 const LEVIATHAN_HP_MULT := 1.2
 ## Step 621: the Leviathan's damage by Enums.Mode, over MODE_ENEMY_DMG (its pups are left alone). Hard 2.5 is the owner's yes to the tuner's
 ## first proposal: it cost a Hard player half of what Normal's costs a Normal one (GDD 09 "The scorecard and the tuner").
-const LEVIATHAN_MODE_DMG := [1.0, 2.5, 1.0, 1.0]
+## Very Hard 3.5 is the owner's number (2.5 there would cost about what it does on Hard), set without a measuring run.
+const LEVIATHAN_MODE_DMG := [1.0, 2.5, 3.5, 1.0]
+## By Enums.Mode: does every topple call its water tornado, or only the first (owner: "a bit more often" on Very Hard)?
+const LEVIATHAN_TORNADO_EVERY_TOPPLE := [false, false, true, false]
 const LEVIATHAN_DEF_MULT := 1.1
 ## Pickups: shards and gold fly to you from this far; items need you to walk over them.
 const PICKUP_MAGNET := 5.0
