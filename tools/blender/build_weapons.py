@@ -18,10 +18,9 @@ Every weapon has a triangle budget (BUDGET, counted with every tier part on); th
 Tier parts (step 138, art README §7 The grade): geometry built inside `with w.tier(n):` gets slots named
 "<slot>_g<n>" and shows only from grade n up (1 Beta ... 6 Omega); `ModelLibrary._weapon_mesh_at` drops
 the rest. One small addition per grade, stacking; never past the family's reach or bounds.
-Shapes (step 625, art README §7 Three shapes a family): geometry inside `with w.shape(n):` (1 Alpha-Gamma,
-2 Delta-Epsilon, 3 Zeta-Omega) shows only at those grades: slots "<slot>_g<from>to<to>". A `tier` inside a
-`shape` is that shape's own part; what stands outside both (the grip, the pommel) is shared by all three.
-The budget holds for what one grade shows, not for the whole file.
+Shapes (steps 625 and 630, art README §7 A model at every grade): geometry inside `with w.shape(g):` shows at
+grade g alone (0 Alpha ... 6 Omega), `w.shape(a, b)` from a to b: slots "<slot>_g<from>to<to>". What stands
+outside (the grip, the pommel) is shared by every grade. The budget holds for what one grade shows, not for the file.
 """
 import contextlib
 import math
@@ -46,7 +45,6 @@ SLOTS = BASE_SLOTS + ["%s_g%d" % (s, g) for g in range(1, 7) for s in BASE_SLOTS
 # ... and the slots that also stop at a grade (metal_g3to4: Delta and Epsilon only).
 SLOTS += ["%s_g%dto%d" % (s, a, b) for a in range(6) for b in range(a, 6) for s in BASE_SLOTS]
 OMEGA = 6
-SHAPES = {1: (0, 2), 2: (3, 4), 3: (5, OMEGA)}   # the grades each silhouette of a family covers
 
 
 def slot_tag(slot):
@@ -189,10 +187,10 @@ class Weapon(bp.Prop):
         return self._only(grade, OMEGA)
 
     @contextlib.contextmanager
-    def shape(self, n):
-        """Everything built in the block belongs to silhouette n (SHAPES): shown at its grades only."""
+    def shape(self, first, last=None):
+        """Everything built in the block belongs to one silhouette: shown at grade `first` alone, or up to `last`."""
         before = set(self.bm.verts)
-        with self._only(*SHAPES[n]):
+        with self._only(first, first if last is None else last):
             yield
         self.__dict__.setdefault("shape_verts", []).append([v for v in self.bm.verts if v not in before])
 
@@ -500,10 +498,28 @@ def gauntlets(w):
     w.gem((0, -0.04, 0.13), 0.03, 0.026, "glow", segs=6, d=(0, 0, 1))
 
 
+def _barb(w, root, tip, half=0.035, t=0.01):
+    """A flat thorn from a blade's body (root, inside it) out to tip, in the plane of the blade."""
+    d = Vector((tip[0] - root[0], tip[1] - root[1])).normalized()
+    w.plate([(root[0] - d.y * half, root[1] + d.x * half), tip, (root[0] + d.y * half, root[1] - d.x * half)], t, "xz", k=0.007)
+
+
+def _mirror(ctrl):
+    return [(-x, z, hr, hl, t) for x, z, hl, hr, t in ctrl]
+
+
+def _wing_guard(w, k=1.0):
+    w.ball((0, 0, -0.1), 0.04, "dark", scale=(1.15, 0.75, 1), segs=10)
+    for s_ in (-1, 1):
+        w.plate([(s_ * 0.02, -0.125), (s_ * 0.1 * k, -0.12), (s_ * 0.19 * k, -0.03), (s_ * 0.09 * k, -0.07), (s_ * 0.02, -0.075)],
+                0.013, "xz", slot="dark", edge="dark", k=0.007)
+
+
 def twinblades(w):
-    """A pair of skirmishers (one in each hand), in three shapes on one ringed, corded grip: kukris with a
-    belly and a disc guard; hooked crescents; split blades, two prongs round an open middle."""
-    with w.shape(1):
+    """A pair of skirmishers (one in each hand), a new blade at every grade on one ringed, corded grip: kukri,
+    leaf blade, wavy kris, hooked crescent, curled moon with a back hook, split fork, and Omega's feathered blade
+    closed round a lit core."""
+    with w.shape(0):
         st = []
         for z, hw in [(-0.08, 0.026), (-0.2, 0.036), (-0.34, 0.054), (-0.48, 0.064), (-0.6, 0.056),
                       (-0.69, 0.036), (-0.74, 0.014), (-0.765, 0.004)]:
@@ -511,44 +527,76 @@ def twinblades(w):
             st.append(S(z, hw, 0.013, cx=0.16 * u * u, fd=0.0))
         w.blade(st, "spine")
         w.lathe([(0, 0.048), (0.014, 0.05)], "dark", segs=12, at=(0, 0, -0.075), d=(0, 0, -1))      # the guard disc
+    with w.shape(1):
+        w.blade([S(z, hw, t, fd=fd, fw=0.2) for z, hw, t, fd in [
+            (-0.08, 0.03, 0.013, 0.8), (-0.18, 0.026, 0.013, 0.8), (-0.3, 0.05, 0.013, 0.8), (-0.44, 0.084, 0.013, 0.8),
+            (-0.56, 0.082, 0.012, 0.6), (-0.67, 0.046, 0.01, 0.0), (-0.765, 0.003, 0.003, 0.0)]], "fuller")
+        w.box((0, 0, -0.085), (0.17, 0.034, 0.028), "dark", 0.007)
+        for s_ in (-1, 1):
+            w.ball((s_ * 0.09, 0, -0.085), 0.021, "dark", segs=8)
     with w.shape(2):
+        w.arc_blade(TWIN_KRIS, "lens")
+        w.ball((0, 0, -0.085), 0.036, "dark", scale=(1.1, 0.75, 0.8), segs=10)
+        for s_ in (-1, 1):                                                                              # an S of a guard
+            w.tube([(0, 0, -0.085), (s_ * 0.06, 0, -0.088), (s_ * 0.1, 0, -0.085 - s_ * 0.025), (s_ * 0.11, 0, -0.085 - s_ * 0.07)],
+                   [0.02, 0.017, 0.014, 0.004], "dark", segs=8)
+    with w.shape(3):
         w.arc_blade(TWIN_HOOK, "spine")
         w.plate([(-0.085, -0.3), (-0.09, -0.41), (0.0, -0.33)], 0.011, "xz", k=0.007)    # a thorn on the back
         for s_ in (-1, 1):                                                                              # horns swept forward
             w.tube([(0, 0, -0.082), (s_ * 0.05, 0, -0.085), (s_ * 0.09, 0, -0.11), (s_ * 0.105, 0, -0.16)],
                    [0.024, 0.02, 0.015, 0.003], "dark", segs=8)
-    with w.shape(3):
+    with w.shape(4):
+        w.arc_blade(TWIN_MOON, "spine")
+        w.arc_blade(TWIN_BACK_HOOK, "lens", steps=3)
+        w.ball((0, 0, -0.09), 0.038, "dark", scale=(1.1, 0.75, 1), segs=10)
+        w.tube([(0, 0, -0.088), (0.07, 0, -0.09), (0.125, 0, -0.06), (0.14, 0, 0.0)], [0.022, 0.019, 0.014, 0.003], "dark", segs=8)
+    with w.shape(5):
         w.arc_blade(TWIN_PRONG_L, "spine")
-        w.arc_blade([(-x, z, hr, hl, t) for x, z, hl, hr, t in TWIN_PRONG_R], "lens")
+        w.arc_blade(_mirror(TWIN_PRONG_R), "lens")
         for x, z, dx in ((-0.185, -0.3, -0.06), (-0.195, -0.43, -0.055), (0.175, -0.28, 0.06)):          # barbs, swept back
             w.plate([(x + 0.034 * (1 if x < 0 else -1), z - 0.055), (x + dx, z + 0.045), (x + 0.034 * (1 if x < 0 else -1), z + 0.02)],
                     0.01, "xz", k=0.007)
-        w.ball((0, 0, -0.1), 0.04, "dark", scale=(1.15, 0.75, 1), segs=10)                              # the fork's root
-        for s_ in (-1, 1):                                                                              # wings swept back
-            w.plate([(s_ * 0.02, -0.125), (s_ * 0.1, -0.12), (s_ * 0.19, -0.03), (s_ * 0.09, -0.07), (s_ * 0.02, -0.075)],
-                    0.013, "xz", slot="dark", edge="dark", k=0.007)
+        _wing_guard(w)
+    with w.shape(6):
+        w.arc_blade(TWIN_ALMOND, "spine", steps=3)
+        w.arc_blade(_mirror(TWIN_ALMOND), "lens", steps=3)
+        for s_ in (-1, 1):                                                                              # feathers, swept back
+            for x, z, dx, dz in ((0.135, -0.27, 0.15, 0.12), (0.15, -0.39, 0.13, 0.13), (0.115, -0.52, 0.12, 0.13)):
+                _barb(w, (s_ * x, z), (s_ * (x + dx), z + dz), 0.036, 0.011)
+        w.blade([S(-0.1, 0.02, 0.012), S(-0.42, 0.018, 0.01), S(-0.6, 0.002, 0.003)], "lens", flat="glow", edge="glow")   # the core
+        _wing_guard(w, 1.15)
     grip_wrap(w, 0.1, -0.07, 0.026)
     w.lathe([(0, 0.03), (0.02, 0.036), (0.035, 0.0)], "dark", segs=8, at=(0, 0, 0.1), d=(0, 0, 1), smooth=False)
     turns = [k * math.pi / 8 for k in range(16)]
-    with w.shape(1):
+    with w.shape(0):
         w.tube([(math.cos(a) * 0.036, math.sin(a) * 0.036, 0.175) for a in turns], 0.009, "dark", segs=6, closed=True)
         w.tube([(0, -0.03, 0.2), (0.02, -0.045, 0.27), (-0.015, -0.05, 0.34), (0.0, -0.045, 0.4)],
                [0.012, 0.012, 0.014, 0.006], "cloth", segs=6)
-    for n in (2, 3):                              # the ring lies flat with the blade: it meets the pommel and shows from above
-        with w.shape(n):
-            w.tube([(math.cos(a) * 0.036, 0, 0.168 + math.sin(a) * 0.036) for a in turns], 0.009, "dark", segs=6, closed=True)
-            w.tube([(0, 0, 0.2), (0.02, -0.03, 0.27), (-0.015, -0.045, 0.34), (0.0, -0.045, 0.4)],
-                   [0.012, 0.012, 0.014, 0.006], "cloth", segs=6)
+    with w.shape(1, OMEGA):                       # the ring lies flat with the blade: it meets the pommel and shows from above
+        w.tube([(math.cos(a) * 0.036, 0, 0.168 + math.sin(a) * 0.036) for a in turns], 0.009, "dark", segs=6, closed=True)
+        w.tube([(0, 0, 0.2), (0.02, -0.03, 0.27), (-0.015, -0.045, 0.34), (0.0, -0.045, 0.4)],
+               [0.012, 0.012, 0.014, 0.006], "cloth", segs=6)
 
 
 # The lines of the later Twinblades (arc_blade control points: x, z, left and right half-width, half-thickness).
+TWIN_KRIS = [(0.0, -0.08, 0.03, 0.03, 0.013), (0.045, -0.18, 0.038, 0.038, 0.013), (-0.055, -0.3, 0.042, 0.042, 0.013),
+             (0.055, -0.42, 0.042, 0.042, 0.013), (-0.045, -0.54, 0.038, 0.038, 0.012), (0.035, -0.655, 0.028, 0.028, 0.01),
+             (0.0, -0.765, 0.002, 0.002, 0.003)]
 TWIN_HOOK = [(0.0, -0.08, 0.026, 0.026, 0.013), (-0.04, -0.2, 0.036, 0.03, 0.013), (-0.105, -0.36, 0.052, 0.036, 0.014),
              (-0.115, -0.52, 0.066, 0.042, 0.014), (-0.035, -0.665, 0.066, 0.042, 0.013), (0.09, -0.715, 0.05, 0.03, 0.011),
              (0.195, -0.67, 0.024, 0.014, 0.008), (0.245, -0.61, 0.003, 0.003, 0.003)]
+TWIN_MOON = [(0.0, -0.08, 0.026, 0.026, 0.013), (-0.045, -0.2, 0.034, 0.03, 0.013), (-0.11, -0.35, 0.044, 0.034, 0.014),
+             (-0.12, -0.52, 0.056, 0.036, 0.014), (-0.035, -0.67, 0.058, 0.036, 0.013), (0.095, -0.715, 0.05, 0.03, 0.012),
+             (0.205, -0.635, 0.04, 0.024, 0.011), (0.225, -0.51, 0.026, 0.016, 0.009), (0.155, -0.42, 0.002, 0.002, 0.003)]
+TWIN_BACK_HOOK = [(-0.045, -0.205, 0.022, 0.022, 0.011), (-0.14, -0.26, 0.032, 0.032, 0.011), (-0.24, -0.21, 0.026, 0.026, 0.01),
+                  (-0.27, -0.09, 0.002, 0.002, 0.003)]
 TWIN_PRONG_L = [(-0.012, -0.09, 0.022, 0.022, 0.013), (-0.1, -0.17, 0.034, 0.024, 0.013), (-0.165, -0.31, 0.038, 0.024, 0.013),
                 (-0.17, -0.48, 0.042, 0.022, 0.013), (-0.115, -0.64, 0.032, 0.018, 0.01), (-0.02, -0.765, 0.002, 0.002, 0.003)]
 TWIN_PRONG_R = [(-0.012, -0.09, 0.022, 0.022, 0.013), (-0.1, -0.17, 0.032, 0.022, 0.013), (-0.155, -0.285, 0.034, 0.022, 0.013),
                 (-0.15, -0.41, 0.028, 0.018, 0.011), (-0.095, -0.53, 0.002, 0.002, 0.003)]
+TWIN_ALMOND = [(-0.012, -0.09, 0.022, 0.022, 0.013), (-0.11, -0.18, 0.034, 0.024, 0.013), (-0.16, -0.32, 0.038, 0.024, 0.013),
+               (-0.14, -0.47, 0.038, 0.022, 0.013), (-0.075, -0.62, 0.034, 0.022, 0.012), (0.0, -0.765, 0.004, 0.004, 0.003)]
 
 
 def greatblade(w):
@@ -981,7 +1029,12 @@ def t_longblade(w):
 
 def _on_line(ctrl, z0, z1, off=0.0, half=0.006, flip=1):
     """A strip outline (x, z) riding an arc_blade's own curve from z0 to z1, `off` to the right of it."""
-    line = [(flip * (p[0] + off), p[1]) for p in arc_line(ctrl) if z1 <= p[1] <= z0]
+    line = []
+    for p in arc_line(ctrl):
+        if z1 <= p[1] <= z0:
+            line.append((flip * (p[0] + off), p[1]))
+        elif line:
+            break                                 # a blade that curls back passes these heights again
     return [(x - half, z) for x, z in line] + [(x + half, z) for x, z in reversed(line)]
 
 
@@ -991,25 +1044,28 @@ def t_twinblades(w):
             band(w, (0, 0, z), 0.032)
     with w.tier(2):
         band(w, (0, 0, -0.09), 0.03, wd=0.012, slot="edge")
-    with w.shape(2):
-        with w.tier(3):
-            studs(w, [(s, 0, -0.1) for s in (-0.076, 0.076)], 0.027)
-        with w.tier(4):
-            for y in (-0.0135, 0.0135):
-                w.plate(_on_line(TWIN_HOOK, -0.2, -0.52, 0.006, 0.013), 0.004, "xz", at=(0, y, 0), slot="dark", edge="dark", k=0.0)
+    # From Delta on each blade is its own, so its studs, inlay, spurs and lines are fitted to it.
+    def strips(ctrl, z0, z1, off, half, slot="dark", y=0.0135):
+        for s_ in (-1, 1):
+            w.plate(_on_line(ctrl, z0, z1, off, half), 0.004, "xz", at=(0, s_ * y, 0), slot=slot, edge=slot, k=0.0)
+
+    def spurs(k=1.0):
+        for s_ in (-1, 1):
+            w.spike((s_ * 0.085 * k, 0, -0.1), (s_ * 0.15 * k, 0, -0.15), 0.012, "edge", 5, 0.002)
     with w.shape(3):
-        with w.tier(3):
-            studs(w, [(s, y, -0.108) for s in (-0.07, 0.07) for y in (-0.012, 0.012)], 0.013)
-        with w.tier(4):
-            for y in (-0.0125, 0.0125):
-                w.plate(_on_line(TWIN_PRONG_L, -0.2, -0.48, 0.002, 0.011), 0.004, "xz", at=(0, y, 0), slot="dark", edge="dark", k=0.0)
-        with w.tier(5):
-            for s_ in (-1, 1):
-                w.spike((s_ * 0.085, 0, -0.1), (s_ * 0.15, 0, -0.15), 0.012, "edge", 5, 0.002)
-        with w.tier(6):
-            for y in (-0.0135, 0.0135):
-                w.plate(_on_line(TWIN_PRONG_L, -0.22, -0.6, 0.002, 0.005), 0.004, "xz", at=(0, y, 0), slot="glow", edge="glow", k=0.0)
-                w.plate(_on_line(TWIN_PRONG_R, -0.22, -0.44, 0.0, 0.005, flip=-1), 0.004, "xz", at=(0, y, 0), slot="glow", edge="glow", k=0.0)
+        studs(w, [(s, 0, -0.1) for s in (-0.076, 0.076)], 0.027)
+    with w.shape(4):
+        studs(w, [(0.075, 0, -0.09)], 0.026)
+        strips(TWIN_MOON, -0.2, -0.56, 0.004, 0.012)
+    with w.shape(5, OMEGA):
+        studs(w, [(s, y, -0.108) for s in (-0.07, 0.07) for y in (-0.012, 0.012)], 0.013)
+    with w.shape(5):
+        strips(TWIN_PRONG_L, -0.2, -0.48, 0.002, 0.011, y=0.0125)
+        spurs()
+    with w.shape(6):
+        spurs(1.15)
+        for line in (TWIN_ALMOND, _mirror(TWIN_ALMOND)):
+            strips(line, -0.2, -0.6, 0.0, 0.006, "glow", 0.0125)
 
 
 def t_greatblade(w):

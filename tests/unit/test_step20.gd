@@ -309,7 +309,7 @@ func test_grades_add_parts_without_reach() -> void:
 			var tris := 0
 			for i in m.get_surface_count():
 				tris += (m.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-			check(tris > last, "%s: grade %d adds a part (%d triangles)" % [fam, g, tris])
+			check(tris > last or fam in SHAPED, "%s: grade %d adds a part (%d triangles)" % [fam, g, tris])
 			last = tris
 		var a := alpha.get_aabb()
 		var o := ModelLibrary._weapon_mesh_at(fam, Enums.Grade.OMEGA).get_aabb()
@@ -321,9 +321,9 @@ func test_grades_add_parts_without_reach() -> void:
 	ModelLibrary.discard(w)
 
 
-## Families with three silhouettes (build_weapons.py `w.shape(n)`, step 625). The others are one shape for every grade.
+## Families with a model of their own at every grade (build_weapons.py `w.shape(g)`, steps 625 and 630; the owner wants
+## all of them). The others are still one shape for every grade.
 const SHAPED := ["Twinblades"]
-const SHAPE_GRADES := [[0, 1, 2], [3, 4], [5, 6]]   # Alpha-Gamma, Delta-Epsilon, Zeta-Omega
 
 
 ## The blade's outline at one grade: the corners of its steel, sorted, without the parts a grade stacks on.
@@ -346,24 +346,22 @@ func test_slots_say_which_grades_show_them() -> void:
 
 
 func test_each_grade_gets_its_shape() -> void:
-	# Step 625: Alpha-Gamma, Delta-Epsilon and Zeta-Omega are three silhouettes; the rest keep one.
+	# Step 630: a shaped family has seven silhouettes; the rest keep one.
 	for fam in SliceContent.FAMILIES:
 		var full := ModelLibrary._weapon_mesh(fam)
 		var ranged := false
 		for i in full.get_surface_count():
 			ranged = ranged or ModelLibrary._slot_grades(ModelLibrary._surface_slot(full, i)).y < Enums.Grade.OMEGA
-		eq(ranged, fam in SHAPED, "%s: %s" % [fam, "three shapes" if fam in SHAPED else "one shape for every grade"])
+		eq(ranged, fam in SHAPED, "%s: %s" % [fam, "a shape a grade" if fam in SHAPED else "one shape for every grade"])
 	for fam in SHAPED:
-		var firsts := []
-		for grades in SHAPE_GRADES:
-			var steel := _steel(fam, grades[0])
-			check(steel.size() > 0, "%s: grade %d has a blade" % [fam, grades[0]])
-			for g in grades:
-				check(_steel(fam, g) == steel, "%s: grade %d has its group's blade" % [fam, g])
-				check(not ModelLibrary._weapon_mesh_at(fam, g).has_meta(ShadowShape.KEY),
-					"%s: grade %d doesn't cast the baked shadow of all three shapes at once (step 622)" % [fam, g])
-			check(not firsts.has(steel), "%s: grade %d starts a new silhouette" % [fam, grades[0]])
-			firsts.append(steel)
+		var seen := []
+		for g in Enums.GRADE_NAMES.size():
+			var steel := _steel(fam, g)
+			check(steel.size() > 0, "%s: grade %d has a blade" % [fam, g])
+			check(not seen.has(steel), "%s: grade %d has a silhouette of its own" % [fam, g])
+			seen.append(steel)
+			check(not ModelLibrary._weapon_mesh_at(fam, g).has_meta(ShadowShape.KEY),
+				"%s: grade %d doesn't cast the baked shadow of every shape at once (step 622)" % [fam, g])
 
 
 func test_shapes_keep_the_familys_reach_and_grip() -> void:
