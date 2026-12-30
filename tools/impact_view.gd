@@ -15,7 +15,6 @@ var _plan: Array = []        # [at, action, length, combo multiple, finisher or 
 var _t := -0.7
 var _end := 0.0
 var _frame := 0
-var _blow: Array = []
 var _miss := OS.get_environment("MISS") == "1"
 var _log: Array = []
 
@@ -101,12 +100,7 @@ func _process(delta: float) -> bool:
 		var p: Array = _plan.pop_front()
 		_model.trigger(p[1], p[2])
 		if p[4] != null:
-			_blow = [p[0] + CreatureModel.contact_time(p[1], p[2]), p[3], p[4], p[1]]
-	if not _blow.is_empty() and _t >= _blow[0]:
-		_log.append("%d %s" % [_frame, _blow[3]])
-		if not _miss:
-			_land(_blow[1], _blow[2])
-		_blow = []
+			create_timer(CreatureModel.contact_time(p[1], p[2])).timeout.connect(_contact.bind(p[3], p[4], p[1]))
 	if _t > _end:
 		var f := FileAccess.open(_dir.path_join("contacts.txt"), FileAccess.WRITE)
 		f.store_string("\n".join(_log))
@@ -115,8 +109,16 @@ func _process(delta: float) -> bool:
 	return false
 
 
+## On a timer, as PlayerController._until_contact: it runs out after the model has moved. Counted in _process it came a frame early (step 627),
+## and a fast slam bit with the blade still overhead.
+func _contact(big: bool, charged: bool, act: String) -> void:
+	_log.append("%d %s" % [_frame, act])
+	if not _miss:
+		_land(big, charged, act)
+
+
 ## As PlayerController.swing and weapon_strike do it.
-func _land(big: bool, charged: bool) -> void:
+func _land(big: bool, charged: bool, act: String) -> void:
 	_foe.trigger("hit", -1.0, _me.global_position)
 	_foe.impact(0.1)
 	if BlowFeel.bites(_family):
@@ -125,4 +127,4 @@ func _land(big: bool, charged: bool) -> void:
 	var size := PlayerController.blow_size(_w, big)
 	ImpactFx.contact(_me.get_parent(), _me.global_position, _it.global_position, float(_env("RADIUS", "0.5")), 1.0, Color(1.0, 0.95, 0.75), roundi(6 * size), size)
 	ImpactFeel.pause(self, BlowFeel.pause(_w.hitstop, big, Tuning.FINISH_SCALE_BASE, false)
-		+ (BlowFeel.lost(_family, _blow[3], MoveSets.charge_length(_blow[3])) / Tuning.HITSTOP_SCALE if charged else 0.0))
+		+ (BlowFeel.lost(_family, act, MoveSets.charge_length(act)) / Tuning.HITSTOP_SCALE if charged else 0.0))
