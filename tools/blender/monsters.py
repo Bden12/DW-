@@ -34,16 +34,19 @@ def gristlehop(c):
         s=side(c,f"Leg{i}"); g=Sculpt("main")
         g.add(blob((.02*s,.0,.08),(.12,.24,.25),(-25,0,0)))                 # haunch
         g.add(limb((.03*s,-.06,-.1),(.04*s,-.2,-.19),.105,.06),k=.06)       # knee forward
+        g.bone=f"Shin{i}"
         g.add(limb((.04*s,-.2,-.17),(.045*s,-.27,.16),.06,.034),k=.03)      # shin back to the hock
+        g.bone=f"Foot{i}"
         g.add(ball((.045*s,-.275,.18),.046),k=.02)
         g.add(limb((.045*s,-.28,.17),(.05*s,-.385,-.13),.036,.044),k=.02)   # long metatarsus
         for k in range(3):
             x=.05*s+(k-1)*.052
             g.add(limb((.05*s,-.375,-.12),(x*1.1,-.395,-.28),.035,.028),k=.02)
             g.add(tip((x*1.1,-.385,-.29),(x*1.25,-.42,-.41),.024),"claw",k=.006)
+        g.bone=None
         for k in range(4): g.add(tip((.1*s,.1-.07*k,.2+.02*k),(.13*s,.02-.09*k,.4-.02*k),.045),k=.03)   # ragged breech fur
         g.paint(fur(blob((.05*s,-.35,.0),(.14,.1,.4)),.05,.03),"dark")
-        c.sculpt(f"Leg{i}","leg",g,.006,1000,spikes=("main",))
+        c.sculpt(f"Leg{i}","leg",g,.006,1000,spikes=("main",)); c.bend(f"Leg{i}",g)
     b=Sculpt("main")
     b.add(blob((0,.0,.1),(.19,.2,.22)))                                     # pelvis
     b.add(limb((0,.08,.1),(0,.3,.02),.14,.15),k=.08)                        # starved waist

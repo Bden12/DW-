@@ -47,7 +47,7 @@ func test_every_two_statuses_react_once_and_only_once() -> void:
 	for p in Reactions.PAIRS:
 		ids[p[0]] = true
 		check(Reactions.LEAVES.has(p[0]) and Reactions.COLOR.has(p[0]) and Tuning.REACTIONS.has(p[0]), "%s is complete" % p[0])
-		check(Reactions.SOUND.has(Reactions.look(p[0])), "%s has a sound" % p[0])
+		check(Reactions.SOUND.has(p[0]), "%s has a sound" % p[0])
 	eq(ids.size(), 21, "each its own id")
 	for i in SEVEN.size():
 		for j in range(i + 1, SEVEN.size()):
@@ -215,29 +215,25 @@ func test_blister_takes_a_plate() -> void:
 	_end()
 
 
-## A borrowed look is drawn in the new reaction's hue, and the next effect is its own colour again.
-func test_borrowed_looks_are_tinted_and_leave_nothing_behind() -> void:
+## Step 608: nobody borrows any more: every reaction draws a moment and makes sounds no other one does.
+func test_every_reaction_has_a_look_and_sounds_of_its_own() -> void:
 	var pc := _player()
 	FxKit.enabled = true
-	for id in Reactions.LOOK:
-		var e := _enemy(Vector3(0, 0, 80))
-		Reactions.run(pc, e, id, 1.0)
-		eq(FxKit.recolor.a, 0.0, "%s puts the colours back" % id)
-		var fx: ComboFx = null
+	var looks := {}
+	var sounds := {}
+	for p in Reactions.PAIRS:
+		var e := _enemy()
+		var was := tree.root.get_children()
+		Reactions.run(pc, e, p[0], 10.0)
 		for n in tree.root.get_children():
-			if n is ComboFx and not n.is_queued_for_deletion():
-				fx = n
-		check(fx != null, "%s shows something" % id)
-		if fx != null:
-			eq(fx._recolor, Reactions.COLOR[id], "%s in its own colour" % id)
-			fx._process(0.05)
-			eq(FxKit.recolor.a, 0.0, "and after each step")
-			fx.free()
+			if n not in was and n is ComboFx:
+				looks[n.get_script()] = p[0]
+				n.free()
+		sounds[Reactions.sound(p[0])] = p[0]
+		check(SfxSynth.SOUNDS.has("react_burst_" + String(p[0])), "%s has a burst sound" % p[0])
 		e.free()
-	FxKit.recolor = Color(0.2, 0.4, 1.0)
-	near(FxKit.tinted(Color(1.0, 0.5, 0.0)).h, FxKit.recolor.h, 0.01, "the hue changes")
-	eq(FxKit.tinted(Color.WHITE), Color.WHITE, "white stays white")
-	FxKit.recolor = Color(0, 0, 0, 0)
+	eq(looks.size(), Reactions.PAIRS.size(), "a look each")
+	eq(sounds.size(), Reactions.PAIRS.size(), "a sound each")
 	_end()
 
 

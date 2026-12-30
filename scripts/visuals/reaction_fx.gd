@@ -20,7 +20,9 @@ extends RefCounted
 ##   Brittle (BrittleFx, step 606): one straight cut, a held beat, and the top half slides off the bottom.
 ##   Neurotoxin (NeurotoxinFx, step 606): sparks climb in jerks and fire as a crown of filaments at the head.
 ##   Short Out (ShortOutFx, step 606): two stutters and a pop, then it goes dark from the head down.
-## Step 597: the other three borrow one of the first six (Reactions.LOOK) in their own colour until they get their own.
+##   Lightning Rod (LightningRodFx, step 608): a rod stands up, the bolt finds its tip, and high arches leap overhead.
+##   Wither (WitherFx, step 608): stalks close over it, then go limp, bow to the floor and dry away.
+##   Blister (BlisterFx, step 608): three clear bubbles swell and pop, and small ones pop outward on the floor.
 ## Each has a kill version. They stay low and see-through enough never to hide an enemy's tell.
 
 
@@ -34,10 +36,7 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 	var radius := float(extra.get("radius", Tuning.REACTION_BURST_RADIUS))
 	var known: Dictionary = extra.get("known", {})
 	var fx: ComboFx = null
-	var shown := Reactions.look(id)
-	if shown != id:   # step 597: a borrowed look, in this reaction's own colour
-		FxKit.recolor = Reactions.COLOR[id]
-	match shown:
+	match id:
 		&"shatter":
 			ShatterFx.play(parent, target, at, linked, burst, radius, known)
 		&"conduct":
@@ -74,9 +73,14 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 			fx = NeurotoxinFx.new()
 		&"short_out":
 			fx = ShortOutFx.new()
+		&"lightning_rod":
+			fx = LightningRodFx.new()
+		&"wither":
+			fx = WitherFx.new()
+		&"blister":
+			fx = BlisterFx.new()
 	if fx != null:
 		fx.strong = extra.get("strong", false)
 		if extra.get("by") != null:
 			fx.by = weakref(extra.by)
 		fx.begin(parent, target, at, linked, burst, radius, known)
-	FxKit.recolor = Color(0, 0, 0, 0)

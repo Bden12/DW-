@@ -86,6 +86,9 @@ const SOUNDS := {
 	# Step 606.
 	"react_brittle": 0.4, "react_neurotoxin": 0.4, "react_short_out": 0.4, "react_burst_brittle": 1.0, "react_burst_neurotoxin": 1.0,
 	"react_burst_short_out": 1.3,
+	# Step 608.
+	"react_lightning_rod": 0.4, "react_wither": 0.4, "react_blister": 0.4, "react_burst_lightning_rod": 1.2, "react_burst_wither": 1.3,
+	"react_burst_blister": 1.1,
 	# Step 569: a zap for each enemy Conduct reaches, a note for each Arc Bleed leap, a robot's plate, the steam reaction.
 	"conduct_zap": 0.3, "arc_bleed_leap": 0.3, "plate_off": 0.55, "steam_burst": 1.6,
 	# Step 221 (R3-05): the Sentry's ping (it sees you), lock (a rising tone, 0.8 s) and shot; the Bulwark's clank.
@@ -300,6 +303,12 @@ static func _recipe_of(name: String) -> String:
 		"react_neurotoxin": return "react_conduct"
 		"react_burst_neurotoxin": return "react_burst_conduct"
 		"react_short_out": return "react_conduct"
+		"react_lightning_rod": return "react_conduct"
+		"react_burst_lightning_rod": return "react_burst_conduct"
+		"react_wither": return "react_blight"
+		"react_burst_wither": return "react_burst_blight"
+		"react_blister": return "react_blight"
+		"react_burst_blister": return "react_burst_overload"
 		"react_burst_short_out": return "react_burst_overload"
 		"react_slag": return "ember_lay"
 		"react_burst_slag": return "react_burst_blight"

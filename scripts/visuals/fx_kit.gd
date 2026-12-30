@@ -23,18 +23,6 @@ static var _spike: ArrayMesh
 static var _frost: ImageTexture
 
 
-## Step 597: while its alpha is above 0, everything a combo builds takes this hue (a reaction wearing another's look).
-## ComboFx sets it round its own steps; `tinted` is where each colour passes.
-static var recolor := Color(0, 0, 0, 0)
-
-
-## `c` in the hue of `recolor`: as light and as see-through as before, so near-white stays near-white.
-static func tinted(c: Color) -> Color:
-	if recolor.a <= 0.0:
-		return c
-	return Color.from_hsv(recolor.h, minf(c.s * (0.5 + recolor.s * 0.7), 1.0), c.v, c.a)
-
-
 static func mat(mode: int) -> ShaderMaterial:
 	if not _mats.has(mode):
 		var m := ShaderMaterial.new()
@@ -50,8 +38,8 @@ static func part(root: Node3D, mesh: Mesh, mode: int, core: Color, edge: Color, 
 	mi.mesh = mesh
 	mi.material_override = mat(mode)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.set_instance_shader_parameter(&"core_color", tinted(core))
-	mi.set_instance_shader_parameter(&"edge_color", tinted(edge))
+	mi.set_instance_shader_parameter(&"core_color", core)
+	mi.set_instance_shader_parameter(&"edge_color", edge)
 	mi.set_instance_shader_parameter(&"seed", randf() * 10.0)
 	mi.set_instance_shader_parameter(&"reveal", 1.0)
 	mi.set_instance_shader_parameter(&"erode", 0.0)

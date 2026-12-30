@@ -41,12 +41,6 @@ const LEAVES := {&"shatter": [S.EXPOSED], &"conduct": [S.NUMB], &"blight": [S.BU
 	&"frostbite": [S.BIND], &"deep_freeze": [S.NUMB], &"brittle": [S.BLEED], &"neurotoxin": [S.BLIND],
 	&"short_out": [S.EXPOSED], &"lightning_rod": [S.WEAKEN], &"septic": [S.WEAKEN], &"wither": [S.POISON],
 	&"blister": [S.WEAKEN], &"exsanguinate": [S.EXPOSED], &"rupture": [S.BLEED]}
-## Step 597: whose look and sounds a reaction borrows until it has its own (part 2): drawn in its own COLOR, its
-## sounds shifted by PITCH. Those missing here have their own (steps 599, 600, 605 and 606).
-const LOOK := {&"lightning_rod": &"conduct", &"wither": &"blight",
-	&"blister": &"overload"}
-const PITCH := {&"lightning_rod": 1.14,
-	&"wither": 0.8, &"blister": 1.08}
 ## Each reaction's synthesised sound (SfxSynth) and colour (also drawn as a shape, never colour alone).
 const SOUND := {&"shatter": "react_shatter", &"conduct": "react_conduct", &"blight": "react_blight",
 	&"sunder": "react_sunder", &"arc_bleed": "react_arc_bleed",
@@ -54,7 +48,8 @@ const SOUND := {&"shatter": "react_shatter", &"conduct": "react_conduct", &"blig
 	&"rupture": "react_rupture", &"immolate": "react_immolate", &"frostbite": "react_frostbite",
 	&"exsanguinate": "react_exsanguinate", &"slag": "react_slag", &"black_ice": "react_black_ice",
 	&"deep_freeze": "react_deep_freeze", &"brittle": "react_brittle", &"neurotoxin": "react_neurotoxin",
-	&"short_out": "react_short_out"}   # the rest: sound()
+	&"short_out": "react_short_out", &"lightning_rod": "react_lightning_rod", &"wither": "react_wither",
+	&"blister": "react_blister"}
 const COLOR := {&"shatter": Color(0.75, 0.95, 1.0), &"conduct": Color(1.0, 0.95, 0.45),
 	&"blight": Color(0.65, 0.9, 0.3), &"sunder": Color(1.0, 0.7, 0.3), &"arc_bleed": Color(0.95, 0.55, 0.85),
 	&"overload": Color(1.0, 0.8, 0.35),   # rose, not red: red means danger
@@ -79,13 +74,8 @@ static func count(what: String) -> void:
 	t[what] = int(t.get(what, 0)) + 1
 
 
-## The reaction whose look `id` wears (its own, for the first six).
-static func look(id: StringName) -> StringName:
-	return LOOK.get(id, id)
-
-
 static func sound(id: StringName) -> String:
-	return SOUND[look(id)]
+	return SOUND[id]
 
 
 static func now() -> float:
@@ -235,7 +225,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 	var words := popup(player, id)   # in front of the statuses it leaves, and longer while it still explains itself
 	target.popup_text(words, COLOR[id], 1.2, 0.9 if words.contains("\n") else 0.0)
 	if inside:
-		Sfx.play(sound(id), at + Vector3(0, 1.0, 0), -2.0, PITCH.get(id, 1.0), true)
+		Sfx.play(sound(id), at + Vector3(0, 1.0, 0), -2.0, 1.0, true)
 	var blow := base * float(cfg.mult)
 	var strong: bool = cfg.has("staggered") and target is Enemy and (target as Enemy).is_stunned()   # Brittle
 	if strong:
@@ -339,7 +329,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 	if inside:
 		ReactionFx.play(target.get_parent(), id, at, linked, target,
 			{"burst": burst, "radius": burst_radius(player), "known": known, "by": player, "strong": strong})
-		Sfx.play("react_burst_" + String(look(id)), at + Vector3(0, 0.6, 0), -1.0, PITCH.get(id, 1.0), true)
+		Sfx.play("react_burst_" + String(id), at + Vector3(0, 0.6, 0), -1.0, 1.0, true)
 	if player.build != null:   # step 223: Meltdown Cell rides Overload
 		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "by_spell": by_spell, "result": {}})
 	if player.build != null:   # step 285 (R1): tree nodes and chips can hook the burst

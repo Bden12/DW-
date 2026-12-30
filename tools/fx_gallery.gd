@@ -24,6 +24,8 @@ const COMBOS := {"shatter": [&"normal", &"kill", &"splash", &"boss"], "conduct":
 	"slag": [&"normal", &"kill", &"splash", &"boss"], "black_ice": [&"normal", &"kill", &"splash", &"boss"],
 	"deep_freeze": [&"normal", &"kill", &"splash", &"boss"], "brittle": [&"normal", &"kill", &"reeling", &"boss"],
 	"neurotoxin": [&"normal", &"kill", &"splash", &"boss"], "short_out": [&"normal", &"kill", &"splash", &"boss"],
+	"lightning_rod": [&"normal", &"kill", &"splash", &"boss"], "wither": [&"normal", &"kill", &"splash", &"boss"],
+	"blister": [&"normal", &"kill", &"splash", &"boss"],
 	"ground": [&"flashfire", &"steam"], "primed": [&"primed"]}
 const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc_bleed"],
 	"statuses": [Enums.Status.BLEED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.WEAKEN,
@@ -45,7 +47,9 @@ const DEFAULT_MS := {"reactions": [60, 180, 360, 600], "statuses": [250, 650, 10
 	"frostbite": [100, 240, 330, 600, 1200, 1900, 2150], "exsanguinate": [80, 200, 300, 400, 500, 700, 1100],
 	"slag": [120, 240, 360, 520, 750, 1100, 1700], "black_ice": [100, 200, 280, 380, 600, 1000, 1500],
 	"deep_freeze": [100, 220, 320, 450, 650, 1000, 1600], "brittle": [60, 140, 240, 340, 500, 750, 1200],
-	"neurotoxin": [40, 130, 250, 340, 430, 560, 1000], "short_out": [30, 120, 220, 340, 520, 800, 1300], "ground": [500, 850, 950, 1100, 1350, 1800, 2600], "primed": [200, 450, 700, 950, 1200]}
+	"neurotoxin": [40, 130, 250, 340, 430, 560, 1000], "short_out": [30, 120, 220, 340, 520, 800, 1300],
+	"lightning_rod": [80, 190, 240, 330, 450, 600, 900], "wither": [80, 180, 280, 480, 700, 950, 1300],
+	"blister": [100, 200, 280, 340, 470, 640, 900], "ground": [500, 850, 950, 1100, 1350, 1800, 2600], "primed": [200, 450, 700, 950, 1200]}
 const CROP := Rect2i(460, 0, 680, 476)   # the part of the 1600x900 frame around the dummies
 const CELL := Vector2i(400, 280)           # each frame is scaled to this in the strip
 const CLOSE := Rect2i(440, 150, 720, 504)  # the COMBOS sets: the camera is held over the dummies
@@ -83,7 +87,7 @@ func _initialize() -> void:
 		set_name = args[1]
 	if args.size() > 2:
 		shots_ms = Array(args[2].split(",")).map(func(s): return int(s))
-	combo = COMBOS.has(set_name) or Reactions.LOOK.has(StringName(set_name))
+	combo = COMBOS.has(set_name)
 	ids = COMBOS.get(set_name, [&"normal", &"splash"]) if combo else SETS[set_name]
 	if shots_ms.is_empty():
 		shots_ms = DEFAULT_MS.get(set_name, [100, 200, 350, 600, 1100])

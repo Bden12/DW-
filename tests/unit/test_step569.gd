@@ -6,7 +6,8 @@ var MOMENTS := {&"conduct": ConductFx, &"blight": BlightFx, &"sunder": SunderFx,
 	&"overload": OverloadFx, &"cauterize": CauterizeFx, &"septic": SepticFx, &"rupture": RuptureFx, &"immolate": ImmolateFx,
 	&"frostbite": FrostbiteFx, &"exsanguinate": ExsanguinateFx,
 	&"slag": SlagFx, &"black_ice": BlackIceFx, &"deep_freeze": DeepFreezeFx,
-	&"brittle": BrittleFx, &"neurotoxin": NeurotoxinFx, &"short_out": ShortOutFx}
+	&"brittle": BrittleFx, &"neurotoxin": NeurotoxinFx, &"short_out": ShortOutFx,
+	&"lightning_rod": LightningRodFx, &"wither": WitherFx, &"blister": BlisterFx}
 
 
 func _world() -> Node3D:

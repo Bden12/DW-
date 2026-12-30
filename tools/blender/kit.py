@@ -219,11 +219,14 @@ class Sculpt:
     def __init__(self, slot="main"):
         self.slot = slot
         self.ops = []
+        self.bone = None    # which bone the shapes added from here on belong to (a limb that bends, Creature.bend)
 
     def add(self, shape, slot=None, k=0.04, sym=False):
+        shape.bone = self.bone
         self.ops.append(("add", shape, slot or self.slot, k))
         if sym:
             self.ops.append(("add", shape.mirror(), slot or self.slot, k))
+            self.ops[-1][1].bone = self.bone
         return self
 
     def carve(self, shape, k=0.01, slot=None, sym=False):
@@ -578,6 +581,7 @@ class Creature:
         self.joint = {j["name"]: j for j in rig["joints"]}
         self.objects = []
         self.detail = 1.0
+        self.bends = {}     # joint -> (its bones, vertex weights): the limbs that bend
         self.sculpts = []   # (joint origin, sculpt) of every part, for paint_hide's contact shadows
         reset()
         _mats.clear()
@@ -674,6 +678,61 @@ class Creature:
         me.shade_smooth()
         me.set_sharp_from_angle(angle=math.radians(50))
         return ob
+
+    def bend(self, joint, sc, soft=0.02):
+        """The parts of `joint` are drawn as one skin that bends at the joints under it (step 610): each vertex follows the bones
+        whose shapes (Sculpt.bone, set before each add) it is nearest, blended over about `soft` metres where they meet. The
+        recipe must have those joints (ModelLibrary.hock), and rig.json must know them."""
+        shapes = {}
+        for kind, s, _, _ in sc.ops:
+            if kind == "add":
+                shapes.setdefault(s.bone or joint, []).append(s)
+        missing = [b for b in shapes if b not in self.joint]
+        if missing:
+            raise ValueError(f"no joints {missing} in rig.json: run tools/export_rig.gd after changing the recipe")
+        self.bends[joint] = (list(shapes), lambda p: self._share(shapes, p, soft))
+
+    @staticmethod
+    def _share(shapes, p, soft):
+        d = np.stack([np.min([s(p) for s in ss], axis=0) for ss in shapes.values()], axis=1)
+        w = np.exp(-(d - d.min(axis=1, keepdims=True)) / soft)
+        w[w < 0.03] = 0.0
+        return w / w.sum(axis=1, keepdims=True)
+
+    def _armature(self):
+        """The bones of the limbs that bend, one skeleton for all of them; everything else stays rigid under its joint."""
+        names = {b for bones, _ in self.bends.values() for b in bones}
+        arm = bpy.data.armatures.new("Limbs")
+        rig = bpy.data.objects.new("Limbs", arm)
+        bpy.context.scene.collection.objects.link(rig)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode="EDIT")
+        for j in self.rig["joints"]:
+            if j["name"] in names:
+                e = arm.edit_bones.new(j["name"])
+                at = self.origin(j["name"])
+                e.head = to_blender(at).tolist()
+                e.tail = to_blender(at + (0, 0.08, 0)).tolist()
+                if j["parent"] in names:
+                    e.parent = arm.edit_bones[j["parent"]]
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for ob in self.objects:
+            joint = ob.name.split("__")[0]
+            if joint not in self.bends:
+                continue
+            bones, share = self.bends[joint]
+            me = ob.data
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            b = co.reshape(-1, 3)
+            w = share(np.stack([b[:, 0], b[:, 2], -b[:, 1]], axis=1))
+            for k, bone in enumerate(bones):
+                vg = ob.vertex_groups.new(name=bone)
+                for i in np.nonzero(w[:, k])[0]:
+                    vg.add([int(i)], float(w[i, k]), "REPLACE")
+            ob.parent = rig
+            ob.modifiers.new("rig", "ARMATURE").object = rig
+        return names
 
     def crystals(self, joint, what, shapes, segs=6):
         """Faceted glowing crystals from `tip` shapes."""
@@ -801,7 +860,10 @@ class Creature:
     def write(self, glb_path, blend_path=None):
         # Joint empties for the .blend (and readable hierarchy in the glb).
         empties = {}
+        bent = self._armature() if self.bends else set()
         for j in self.rig["joints"]:
+            if j["name"] in bent:   # a bone, not an empty
+                continue
             e = bpy.data.objects.new(j["name"], None)
             e.empty_display_size = 0.08
             e.location = to_blender(self.origin(j["name"])).tolist()
@@ -809,7 +871,7 @@ class Creature:
             empties[j["name"]] = e
         bpy.context.view_layer.update()
         for j in self.rig["joints"]:
-            if j["parent"]:
+            if j["parent"] in empties and j["name"] in empties:
                 ch = empties[j["name"]]
                 mw = ch.matrix_world.copy()
                 ch.parent = empties[j["parent"]]
