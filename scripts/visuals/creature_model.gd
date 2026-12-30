@@ -145,6 +145,8 @@ const HOP_FOLD := 0.68        # how far the leg folds in the air, of a run's
 const HOCK_LOW := 0.22        # leg lengths: how far under the hip the hock stays off the ground
 const SPRUNG := Vector2(-1.0, -1.05)    # leg lengths from the hip: the feet of a leap going up, and coming down
 const REACHING := Vector2(0.85, -0.85)
+const SLANT := 0.7            # leg lengths: how far a straight leg slants to its standing foot before the foot is dragged along
+const FOLDED := 0.25          # of its height: the lowest a leg without a knee folds under a body that falls
 const HOP_DOWN := Vector2(0.85, 0.4)   # a hop: the feet land at this point of the cycle and stay down for this share of it
 const LUNGE_SINK := 0.2      # leg lengths: how far a big lunge lowers the hips (step 614, player forms)
 const BOUNCE := 0.065         # leg lengths: how far a run throws the body up and lets it down (step 553, bodies with knees)
@@ -224,6 +226,7 @@ var _dead := false
 var _gait_hips := Transform3D.IDENTITY      # where getting about alone puts the hips (player forms): the rest is an action's
 var _hips_rest := Vector3.ZERO
 var _arm_rest: Array[Vector3] = []
+var _leg_rest: Array[Vector3] = []
 var _leg_len := 0.5
 var _phase := 0.0                 # gait cycle position (1.0 = two steps, or one hop)
 var _last_yaw := 0.0
@@ -283,6 +286,9 @@ func _ready() -> void:
 	_arm_rest.clear()
 	for a in arms:
 		_arm_rest.append(a.rotation)
+	_leg_rest.clear()
+	for l in legs:
+		_leg_rest.append(l.position)
 	if not legs.is_empty():
 		_leg_len = maxf(legs[0].position.y, 0.15)
 	elif hips:
@@ -1083,11 +1089,13 @@ func _animate(delta: float) -> void:
 		tail[i].rotation.x = sp[1].step(pitch_t, 70.0 - i * 10.0, 7.0, dt) * tail_sway - _ch("tail" if i == 0 else "curl")
 	_act_w = lerpf(_act_w, acting, MoveFeel.smooth(22.0, dt))
 	# Legs: the gait, then planted feet under a lunge, then a wider stance in a blow.
+	var off_ground := 1.0 if flyer or gait == "fly" else maxf(smoothstep(0.04, 0.32, _ch("air")), _air)
 	for i in legs.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var ang: float = leg_angles[i] if i < leg_angles.size() else 0.0
 		var lift: float = leg_lifts[i] if i < leg_lifts.size() else 0.0
-		ang *= (1.0 - 0.6 * acting)
+		if not is_hold(_action):      # a held pose can be walked in (the bosses that come at you with a move ready)
+			ang *= (1.0 - 0.6 * acting)
 		# The step follows the direction of travel relative to facing: backwards steps the other
 		# way round, sideways swings the legs out and in (planted feet, W7 strafe).
 		var lat := 0.0
@@ -1096,7 +1104,7 @@ func _animate(delta: float) -> void:
 			lat = ang * dirv.x
 			ang *= dirv.y
 		var plant := -asin(clampf(lunge / maxf(_leg_len, 0.1), -0.9, 0.9))
-		ang += plant + _ch("stance") * (1.0 if side > 0 else -1.0) * (1.0 if i < 2 else -1.0)
+		ang += (plant if strides else plant * off_ground) + _ch("stance") * (1.0 if side > 0 else -1.0) * (1.0 if i < 2 else -1.0)
 		if flyer:
 			ang = 0.35 * moving
 			lift = 0.0
@@ -1106,9 +1114,7 @@ func _animate(delta: float) -> void:
 			else:
 				_own_leg(i, cyc, _speed / maxf(cadence * gs, 0.01) * HOP_DOWN.y, moving)
 			continue
-		legs[i].rotation.x = ang
-		legs[i].rotation.z = lat
-		legs[i].scale = Vector3(1, 1.0 - 0.35 * clampf(lift, 0.0, 1.0), 1)
+		_stick_leg(i, ang, lat, lift, off_ground)
 	# Arms counter-swing the legs; the weapon arm (and the other one) follow the action.
 	for i in arms.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
@@ -1235,6 +1241,23 @@ func _bend(i: int, cyc: Dictionary, moving: float, bob: float, sway: float) -> v
 	at.x += k.short_of(at, tip) * ground * thrown      # past the leg's reach the foot is dragged along the ground, not lifted off it
 	k.pose(at, tip)
 	k.leg.rotation.z = atan2(fwd * dir.x * moving * (1.0 - in_air), _leg_len)
+
+
+## A leg without a knee (step 615). Its top rides on the body wherever a blow throws it, and the leg slants down to a foot that stays
+## where the gait put it: a shear, so the sole stays flat and it works for a leg of any shape. Off the ground it just hangs.
+func _stick_leg(i: int, ang: float, lat: float, lift: float, off_ground: float) -> void:
+	var leg := legs[i]
+	var turned := Basis.from_euler(Vector3(ang, 0.0, lat)) * Basis.from_scale(Vector3(1, 1.0 - 0.35 * clampf(lift, 0.0, 1.0), 1))
+	if leg.get_parent() != self or hips == null:
+		leg.basis = turned
+		return
+	var rest := _leg_rest[i]
+	var at := hips.transform * (rest - _hips_rest)
+	var high := maxf(rest.y, 0.15)
+	at.y = maxf(at.y, lerpf(FOLDED * high, at.y, off_ground))      # a body fallen to the floor lies on its folded legs, it doesn't push them through
+	var off := (at - rest) * (1.0 - off_ground)
+	var flat := Vector2(off.x, off.z).limit_length(SLANT * high)
+	leg.transform = Transform3D(Basis(Vector3.RIGHT, Vector3(flat.x / high, 1.0 + off.y / high, flat.y / high), Vector3.BACK) * turned, at)
 
 
 ## An enemy's leg with a knee (step 610 the hopper, 611 the walker). Its hip rides on the body, wherever a blow throws it, and its
