@@ -147,7 +147,7 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 		out[m.elbows[i].fore] = "Fore%d" % i
 	for i in m.lashes.size():
 		out[m.lashes[i]] = "Lash%d" % i
-	for n: String in ["Base", "Rump", "Hem", "Staff", "Neck"]:
+	for n: String in ["Base", "Rump", "Hem", "Staff", "Neck", "Rotor"]:
 		if m.get(n.to_lower()) != null:
 			out[m.get(n.to_lower())] = n
 	for k: String in m.extra_joints:
@@ -747,11 +747,11 @@ func hock(leg: Node3D, side: float, at: Vector3, ankle: Vector3, ball_z: float) 
 
 
 ## Knees and ankles in the two legs of something that walks upright (step 618): `knee` and `ankle` in the model, right side. Its legs
-## are nearly straight as modelled, so it sinks by `give` as it walks, or they would not reach.
-func walker(knee: Vector3, ankle: Vector3, ball_z: float, give: float) -> void:
+## are nearly straight as modelled, so it sinks as it walks, or they would not reach (`sits`).
+func walker(knee: Vector3, ankle: Vector3, ball_z: float) -> void:
 	for i in 2:
 		hock(model.legs[i], 1.0 - 2.0 * i, knee, ankle, ball_z)
-	model.knee_give = give
+	model.sits = true
 	model.walk_swing = 0.34
 	model.run_swing = 0.44
 	model.run_duty = 0.40
@@ -772,11 +772,11 @@ func splay(knee: Vector3, tip: Vector3, fore := [Vector2.ZERO, Vector2.ZERO, Vec
 	model.arm_swing = [0.2, 0.2]    # pincers carried low in front: they would rake the ground
 
 
-## The hind legs of something hoofed (step 619): one joint, the hock, behind. `give` as for a walker.
-func hoofed(at: Vector3, tip: Vector3, give: float) -> void:
+## The hind legs of something hoofed (step 619): one joint, the hock, behind.
+func hoofed(at: Vector3, tip: Vector3) -> void:
 	splay(at, tip)
 	model.arm_swing = []
-	model.knee_give = give
+	model.sits = true
 	model.walk_swing = 0.34
 	model.run_swing = 0.42
 	model.run_duty = 0.42
@@ -1281,6 +1281,9 @@ func _r_lode_warden() -> void:
 	var t1 := pivot(t0, Vector3(0, -0.1, 0.56))
 	part(t1, "ball", Vector3(0.46, 0.24, 0.8), Vector3(0, -0.05, 0.3), main)
 	model.tail.assign([t0, t1])
+	model.walk_swing = 0.28     # short legs: short steps
+	model.run_swing = 0.25
+	model.sits = true
 	forelegs(Vector3(0.42, -0.22, -0.12), Vector3(0.46, -0.52, -0.34), true)
 
 
@@ -1315,6 +1318,9 @@ func _r_wickgulper() -> void:
 	var t1 := pivot(t0, Vector3(0, -0.02, 0.6))
 	part(t1, "ball", Vector3(0.3, 0.2, 0.8), Vector3(0, -0.03, 0.3), main)
 	model.tail.assign([t0, t1])
+	model.walk_swing = 0.28     # short legs: short steps
+	model.run_swing = 0.32
+	model.sits = true
 	forelegs(Vector3(0.34, 0.1, -0.02), Vector3(0.55, -0.36, -0.17))
 
 
@@ -1694,7 +1700,7 @@ func _r_dawn_lion() -> void:
 	model.walk_swing = 0.32
 	model.run_swing = 0.42
 	model.run_duty = 0.42
-	model.knee_give = 0.03
+	model.sits = true
 	var h := hips_at(0.75)
 	part(h, "ball", Vector3(0.78, 0.7, 1.5), Vector3(0, 0.05, -0.1), main)                        # long body
 	part(h, "ball", Vector3(0.6, 0.4, 1.1), Vector3(0, -0.14, -0.12), belly)
@@ -1735,7 +1741,7 @@ func _r_solarch() -> void:
 	model.walk_swing = 0.32
 	model.run_swing = 0.42
 	model.run_duty = 0.42
-	model.knee_give = 0.03
+	model.sits = true
 	var h := hips_at(0.78)
 	part(h, "ball", Vector3(0.84, 0.74, 1.6), Vector3(0, 0.05, -0.1), main)
 	part(h, "ball", Vector3(0.64, 0.42, 1.2), Vector3(0, -0.14, -0.12), belly)
@@ -1921,7 +1927,8 @@ func _r_bellwether() -> void:
 		part(p, "ball", Vector3(0.4, 0.62, 0.52), Vector3(0.02 * s, 0.02, 0.0), main)
 		part(p, "pill", Vector3(0.15, 0.8, 0.15), Vector3(0.03 * s, -0.5, -0.02), dark)
 		part(p, "ball", Vector3(0.19, 0.14, 0.26), Vector3(0.03 * s, -0.8, -0.06), dark))
-	hoofed(Vector3(0.03, -0.46, 0.13), Vector3(0.03, -0.86, -0.05), 0.05)
+	hoofed(Vector3(0.03, -0.46, 0.13), Vector3(0.03, -0.86, -0.05))
+	model.run_swing = 0.38
 	var h := hips_at(1.12)
 	part(h, "ball", Vector3(1.15, 1.05, 1.85), Vector3(0, 0.08, 0.0), main)
 	part(h, "ball", Vector3(0.95, 0.8, 0.8), Vector3(0, 0.36, -0.4), main)
@@ -1954,7 +1961,7 @@ func _r_starstag() -> void:
 		part(p, "ball", Vector3(0.24, 0.5, 0.34), Vector3(0.0, 0.0, 0.0), main)
 		part(p, "pill", Vector3(0.09, 0.8, 0.09), Vector3(0.02 * s, -0.5, -0.04), main, Vector3(-10, 0, 0))
 		part(p, "ball", Vector3(0.1, 0.08, 0.16), Vector3(0.02 * s, -0.92, -0.1), dark))
-	hoofed(Vector3(0.02, -0.42, 0.12), Vector3(0.02, -0.8, -0.03), 0.05)
+	hoofed(Vector3(0.02, -0.42, 0.12), Vector3(0.02, -0.8, -0.03))
 	var h := hips_at(1.05)
 	part(h, "ball", Vector3(0.62, 0.6, 1.3), Vector3(0, 0.05, -0.05), main)
 	part(h, "ball", Vector3(0.44, 0.34, 0.9), Vector3(0, -0.12, -0.08), belly)
@@ -2073,7 +2080,8 @@ func _r_repair_drone() -> void:
 	part(h, "ball", Vector3(0.56, 0.52, 0.56), Vector3.ZERO, main)
 	part(h, "box", Vector3(0.2, 0.05, 0.03), Vector3(0, 0.03, -0.28), glow)                 # the cross
 	part(h, "box", Vector3(0.05, 0.2, 0.03), Vector3(0, 0.03, -0.28), glow)
-	part(h, "cyl", Vector3(0.62, 0.03, 0.62), Vector3(0, 0.34, 0), metal)                   # rotor ring
+	model.rotor = pivot(h, Vector3(0, 0.35, 0.02), "Rotor")
+	part(model.rotor, "cyl", Vector3(0.62, 0.03, 0.62), Vector3(0, -0.01, -0.02), metal)                   # rotor ring
 	part(h, "cyl", Vector3(0.04, 0.12, 0.04), Vector3(0, 0.28, 0), dark)
 	part(h, "cone", Vector3(0.22, 0.26, 0.22), Vector3(0, -0.36, 0), dark, Vector3(180, 0, 0))
 	part(h, "ball", Vector3(0.08, 0.08, 0.08), Vector3(0, -0.5, 0), glow)
@@ -2095,7 +2103,7 @@ func _r_bulwark() -> void:
 		part(p, "box", Vector3(0.4, 0.5, 0.42), Vector3(0, -0.05, 0), dark)                  # thigh
 		part(p, "box", Vector3(0.3, 0.5, 0.34), Vector3(0.0, -0.55, -0.02), main)            # shin
 		part(p, "box", Vector3(0.5, 0.18, 0.7), Vector3(0, -0.86, -0.12), dark))             # foot
-	walker(Vector3(0.42, 0.51, -0.05), Vector3(0.42, 0.19, 0.0), -0.28, 0.07)
+	walker(Vector3(0.42, 0.51, -0.05), Vector3(0.42, 0.19, 0.0), -0.28)
 	var h := hips_at(1.15)
 	part(h, "box", Vector3(1.15, 0.7, 0.8), Vector3(0, 0.25, 0), main)                       # torso
 	part(h, "box", Vector3(0.9, 0.4, 0.7), Vector3(0, -0.2, 0), dark)                        # pelvis block
@@ -2169,7 +2177,7 @@ func _r_specimen_zero() -> void:
 		part(p, "box", Vector3(0.44, 0.52, 0.46), Vector3(0, -0.06, 0), dark)                 # thigh frame
 		part(p, "box", Vector3(0.34, 0.52, 0.38), Vector3(0, -0.56, -0.02), metal)            # shin
 		part(p, "box", Vector3(0.56, 0.2, 0.78), Vector3(0, -0.9, -0.12), dark))              # foot
-	walker(Vector3(0.46, 0.56, -0.01), Vector3(0.46, 0.24, 0.04), -0.34, 0.08)
+	walker(Vector3(0.46, 0.56, -0.01), Vector3(0.46, 0.24, 0.04), -0.34)
 	var h := hips_at(1.2)
 	part(h, "box", Vector3(0.95, 0.4, 0.75), Vector3(0, -0.15, 0), dark)                      # pelvis frame
 	part(h, "ball", Vector3(0.95, 0.85, 0.8), Vector3(0, 0.42, 0.05), main)                   # the creature's hunched torso
@@ -2433,7 +2441,7 @@ func _r_sluiceguard() -> void:
 		part(p, "ball", Vector3(0.3, 0.22, 0.24), Vector3(0, -0.36, -0.14), accent)                # knee plate
 		part(p, "box", Vector3(0.42, 0.16, 0.56), Vector3(0, -0.7, -0.08), dark)                    # heavy sabaton
 		part(p, "ball", Vector3(0.4, 0.14, 0.24), Vector3(0, -0.66, -0.3), dark))
-	walker(Vector3(0.33, 0.42, 0.02), Vector3(0.33, 0.14, 0.04), -0.2, 0.06)
+	walker(Vector3(0.33, 0.42, 0.02), Vector3(0.33, 0.14, 0.04), -0.2)
 	var h := hips_at(0.85)
 	part(h, "box", Vector3(0.7, 0.3, 0.5), Vector3(0, 0.05, 0), dark)
 	pair(h, "box", Vector3(0.24, 0.3, 0.06), Vector3(0.2, -0.06, -0.26), accent, Vector3(-10, 0, 0))     # tassets
@@ -2489,7 +2497,7 @@ func _r_warcaller() -> void:
 		part(p, "pill", Vector3(0.16, 0.52, 0.17), Vector3(0, -0.7, 0.07), main, Vector3(10, 0, 0))    # shin
 		part(p, "ball", Vector3(0.2, 0.18, 0.19), Vector3(0, -0.45, -0.04), accent)                    # knee wrap
 		foot(p, Vector3(0.2, 0.1, 0.32), Vector3(0, -0.98, -0.06), dark, 3))
-	walker(Vector3(0.22, 0.54, -0.04), Vector3(0.22, 0.11, 0.03), -0.1, 0.07)
+	walker(Vector3(0.22, 0.54, -0.04), Vector3(0.22, 0.11, 0.03), -0.1)
 	var h := hips_at(1.06)
 	part(h, "ball", Vector3(0.44, 0.3, 0.34), Vector3(0, 0, 0.02), main)
 	part(h, "pill", Vector3(0.52, 0.8, 0.38), Vector3(0, 0.44, -0.02), main, Vector3(-8, 0, 0))
@@ -2556,7 +2564,7 @@ func _r_thornwarden() -> void:
 		part(p, "ball", Vector3(0.5, 0.18, 0.56), Vector3(0, -1.04, -0.06), dark)                      # root foot
 		for k in 3:
 			part(p, "tip", Vector3(0.08, 0.24, 0.08), Vector3((k - 1) * 0.16, -1.08, -0.32), claw, Vector3(-80, 0, 0)))
-	walker(Vector3(0.46, 0.67, -0.02), Vector3(0.42, 0.2, 0.07), -0.2, 0.09)
+	walker(Vector3(0.46, 0.67, -0.02), Vector3(0.42, 0.2, 0.07), -0.2)
 	var h := hips_at(1.12)
 	part(h, "ball", Vector3(0.9, 0.5, 0.66), Vector3(0, 0.02, 0), dark)                               # pelvis of roots
 	part(h, "ball", Vector3(1.3, 1.2, 1.0), Vector3(0, 0.72, 0.02), main)                             # barrel trunk

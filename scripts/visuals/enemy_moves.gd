@@ -219,9 +219,9 @@ const KEYS := {
 		[0.3, {"off": -1.5, "lean": -0.12, "head": -0.12, "rise": 0.08}, "io"],
 		[0.5, {"off": -1.0, "lunge": 0.12, "lean": 0.14}, "out"],
 		[1.0, {}, "io"]],
-	"mn_pulse": [
-		[0.45, {"arm": -2.6, "off": -2.6, "rise": 0.3, "sq": 0.14, "head": -0.3}, "io"],
-		[0.55, {"arm": -2.7, "off": -2.7, "rise": 0.34, "sq": 0.16, "head": -0.34}, "out"],
+	"mn_pulse": [      # the staff stays upright, its light over its head; the free hand goes up
+		[0.45, {"arm": -0.3, "off": -2.6, "rise": 0.3, "sq": 0.14, "head": -0.3}, "io"],
+		[0.55, {"arm": -0.35, "off": -2.7, "rise": 0.34, "sq": 0.16, "head": -0.34}, "out"],
 		[1.0, {}, "io"]],
 
 	# --- Overseer (step 225, plan row R3-06): a hovering command drone. The baton (right arm) draws back

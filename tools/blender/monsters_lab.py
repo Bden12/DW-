@@ -267,7 +267,9 @@ def repair_drone(c):
     for a in (45, 135, 225, 315): b.add(limb((sn(a)*.155, .02 + cs(a)*.155, -.18), (sn(a)*.06, .02 + cs(a)*.06, -.245), .012), "metal", k=.004)            # cage over the heart
     b.add(torus((0, -.02, .02), .25, .02, (0, 0, 0)), "metal", k=.006); b.add(cyl((0, .22, .02), (0, .36, .02), .035, .006), "metal", k=.01); b.add(blob((0, .25, .02), (.11, .04, .11)), "accent", k=.01); b.add(ball((0, .37, .02), .045), "accent", k=.006)
     b.add(torus((0, .34, .02), .31, .02, (5, 0, 4)), "metal", k=.004)
-    for k in range(4): a = 90*k + 20; d = V((sn(a), 0, cs(a))); t = V((cs(a), .35, -sn(a))); b.add(ribbon([d*.03 + V((0, .355, .02)), d*.16 + V((0, .36, .02)), d*(.29 if k != 2 else .19) + V((0, .35 + (.05 if k == 2 else 0), .02))], (.02, .042, .03), np.cross(d, t), .01), "main", k=.004)      # rotor, one blade snapped
+    rot = Sculpt("main")
+    for k in range(4): a = 90*k + 20; d = V((sn(a), 0, cs(a))); t = V((cs(a), .35, -sn(a))); rot.add(ribbon([d*.03 + V((0, .355, .02)), d*.16 + V((0, .36, .02)), d*(.29 if k != 2 else .19) + V((0, .35 + (.05 if k == 2 else 0), .02))], (.02, .042, .03), np.cross(d, t), .01), "main", k=.004)      # rotor, one blade snapped
+    c.held = {"Hips__rotor": "Rotor"}; c.sculpt("Hips", "rotor", rot, .0045, 300)
     for k in range(5):                                                                    # folded surgical legs
         a = -100 + 50*k; d = V((sn(a), 0, cs(a))); e = V((0, 0, .02)); chain(b, [tup(d*.13 + e + V((0, -.18, 0))), tup(d*.27 + e + V((0, -.26, 0))), tup(d*.15 + e + V((0, -.46, 0)))], [.026, .022, .012], "metal", .006); b.add(ball(tup(d*.27 + e + V((0, -.26, 0))), .028), "accent", k=.004); b.add(tip(tup(d*.155 + e + V((0, -.45, 0))), tup(d*.1 + e + V((0, -.56, 0))), .014), "claw", k=.003)
     b.add(cyl((0, -.18, .02), (0, -.32, .02), .075, .015), "dark", k=.012); b.carve(cyl((0, -.45, .02), (0, -.29, .02), .05, .004), k=.004, slot="glow")

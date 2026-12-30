@@ -209,7 +209,8 @@ var glows: Array[StandardMaterial3D] = []
 var fores: Array[SplayLeg] = []    # the forelegs of a four-legged one, whose `arms` they are (step 619)
 var neck: Node3D                   # takes half of what the head turns
 var arm_swing: Array[float] = []    # how much of the walk's swing each arm takes (1 without)
-var knee_give := 0.0               # m: how far a walk sinks the body, for legs that are straight as modelled
+var sits := false                  # it sinks as it walks until every leg reaches its whole step (legs that are straight as modelled)
+var rotor: Node3D                  # turns all the time (step 619)
 var staff: Node3D                  # what the right hand holds, turned by the wrist ("staff": step 618)
 var base: Node3D                   # stays on the ground while the body bends up out of it (worms, reeds: step 617)
 var rump: Node3D                   # the back half of a leech, bending behind the front
@@ -949,6 +950,8 @@ func _animate(delta: float) -> void:
 				# The shoulders turn against the legs; the hip joints go with them (below).
 				twist = -lerpf(0.10, 0.24, _run) * moving * cos(TAU * _phase)
 				lean = (lerpf(0.05, 0.17, _run) + 0.05 * _run * cos(TAU * (step - run_mid + 0.12))) * moving
+			if not fores.is_empty():
+				lean *= 0.25          # on four legs it runs level
 			var sweep: float = cyc.stride * cyc.duty * 2.0 / maxf(gs, 0.01)        # local metres
 			for i in legs.size():
 				@warning_ignore("integer_division")
@@ -1028,9 +1031,13 @@ func _animate(delta: float) -> void:
 				_hips_rest + Vector3(sway, bob, 0.0))
 		# A big lunge sits down into its stride.
 		var sink := LUNGE_SINK * _leg_len * smoothstep(0.4, 1.4, lunge / _leg_len) * (1.0 - smoothstep(0.04, 0.3, _ch("air"))) if strides else 0.0
-		hips.position = _hips_rest + Vector3(sway, bob + _ch("rise") - sink - knee_give * moving * (1.0 - _air), -lunge) + shake
+		hips.position = _hips_rest + Vector3(sway, bob + _ch("rise") - sink, -lunge) + shake
 		hips.rotation = Vector3(-(lean + a_lean), twist + _ch("twist") * 0.6, roll + bank + _ch("roll"))
 		hips.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s))
+		if sits:
+			hips.position.y -= _too_high(cyc.stride * cyc.duty / maxf(gs, 0.01)) * moving * (1.0 - _air) * (1.0 - smoothstep(0.0, 0.2, _ch("air")))
+	if rotor:
+		rotor.rotation.y = fposmod(rotor.rotation.y + 14.0 * dt, TAU)
 	if head:
 		# The head steadies against the body's pitch and leads turns; it lags a little (spring).
 		var want_pitch := -(lean + a_lean) * 0.55 + _ch("head") + 0.05 * breathe * idle \
@@ -1250,6 +1257,21 @@ func _stick_leg(i: int, ang: float, lat: float, lift: float, off_ground: float) 
 	leg.transform = Transform3D(Basis(Vector3.RIGHT, Vector3(flat.x / high, 1.0 + off.y / high, flat.y / high), Vector3.BACK) * turned, at)
 
 
+## How far the body must come down for each leg to reach `half` a step ahead and behind (step 618).
+func _too_high(half: float) -> float:
+	var over := 0.0
+	for k in knees:
+		over = maxf(over, (hips.transform * (k.rest - _hips_rest)).y - k.height(half) - (k.rest.y + k.ball.y))
+	for k in splays:
+		var hip := hips.transform * (k.rest - _hips_rest)
+		over = maxf(over, hip.y - k.height(Vector2(k.at.x - hip.x, absf(k.at.z - hip.z) + half).length()) - k.at.y)
+	for k in fores:
+		var hip := hips.transform * k.rest
+		var at := _hips_rest + k.at
+		over = maxf(over, hip.y - k.height(Vector2(at.x - hip.x, absf(at.z - hip.z) + half).length()) - at.y)
+	return minf(over, 0.4 * _leg_len)
+
+
 ## A splayed leg (step 616): its hip rides on the body and its foot stands still on the ground until it steps, whichever way the body
 ## goes. Off the ground it reaches for it; `tuck` (1 = a roll) pulls it in under the shell.
 func _splay_leg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> void:
@@ -1286,13 +1308,13 @@ func _foreleg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> void
 	var foot := hips.transform * (k.rest + arms[i].basis * (k.at - k.rest))
 	var deep := home.y - _lift_applied - foot.y
 	foot.y += maxf(deep, 0.0)
-	foot = foot.lerp(k.reached(hip, home + (way * (s.x * half) + Vector3(0.0, s.y * _leg_len, 0.0)) * moving), w)
-	k.pose(k.rest, hips.transform.affine_inverse() * foot)
-	w = maxf(w, smoothstep(0.0, 0.05 * _leg_len, deep))
-	k.leg.basis = Basis(posed.slerp(Quaternion(k.leg.basis.orthonormalized()), w))
-	k.shin.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(k.shin.basis.orthonormalized()), w))
+	foot = foot.lerp(home + (way * (s.x * half) + Vector3(0.0, s.y * _leg_len, 0.0)) * moving, w)
+	if w > 0.0 or deep > 0.0:
+		foot = k.reached(hip, foot)
+	k.pose(k.rest, hips.transform.affine_inverse() * foot, posed.slerp(Quaternion.IDENTITY, w))
 	if k.paw:
-		k.paw.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion((hips.basis.orthonormalized() * k.leg.basis * k.shin.basis).inverse()), w))
+		w = maxf(w, smoothstep(0.0, 0.1 * _leg_len, deep))
+		k.paw.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion((hips.basis.orthonormalized() * k.leg.basis.orthonormalized() * k.shin.basis.orthonormalized()).inverse()), w))
 
 
 ## An enemy's leg with a knee (step 610 the hopper, 611 the walker). Its hip rides on the body, wherever a blow throws it, and its
