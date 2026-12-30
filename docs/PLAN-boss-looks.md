@@ -1,0 +1,48 @@
+# Plan: boss looks
+
+Owner, 30 Dec 2026: "which bosses need a visual overhaul done for a triple-A quality design", then "all of it in that order in its own sessions".
+Written against `main` at step 628; the `art-director` judged all 17 bosses on model sheets and game-camera shots made that day.
+Pictures: [in game](art/boss-looks-review.jpg), [all 17 models](art/boss-looks-models.jpg) (not to scale).
+
+**The aim: in its own room, at its own camera, the boss is the first thing you look at, and you can name it from its silhouette.**
+Boss rooms pull the camera back 30 to 70 m (`CameraRig.frame_room`). There, quality is size, silhouette and light against dark; finer texture and more triangles
+don't show. Tolmarrow and the Wickgulper are the yardstick.
+
+## 1. The rows, in the owner's order
+One session a row, **one after another** (rows share the build scripts and `rig.json`). The next starts when the one before is on `main`.
+
+| Row | Boss | What is wrong | The change | Size | Status |
+|---|---|---|---|---|---|
+| BL1 | Sluiceguard | The first boss anyone meets, about as tall on screen as its adds | About 1.4x bigger; the model stays | S | open |
+| BL2 | Zenith Sovereign | The final boss is a tenth of the screen's height; the floor rings are louder | `MODEL_SCALE` 2.4 to about 3.6; wider gold rings behind the head | M | open |
+| BL3 | Custodian | Grey-green on a grey-green floor (brightness about 61 on 50) | Rust-orange plates on shoulders and back | S | open |
+| BL4 | **Astrarch** | Its guard's body (Starstag) plus a crown, and the crown breaks off | **Overhaul:** a stag-shaped hole in the night sky | L | open |
+| BL5 | **Solarch** | Its guard's body (Dawn Lion) plus wings; the sun boss is a dark shape | **Overhaul:** the sunrise | L | open |
+| BL6 | Lunarch | Its guard's body (Tidemoth); the moon disk does read | Silver crescents stretched past the wingtips: two moons frame the disk | S | open |
+| BL7 | Vesper | Starry blue wings on a starry blue floor (about 68 on 51) | Pale moon-silver wing panels | S | open |
+| BL8 | Bellwether | From behind, a beige lump; its bell is hidden | Soot-dark wool, pale horns; the bell high on the shoulders | M | open |
+| BL9 | Patient Nine | Narrow and small from above; never seen in its arena shot | Look first, then propose | ? | open |
+
+**Leave alone:** Spire Leviathan, Gloam Matriarch, Specimen Zero, Tolmarrow, Klaxon, Lode Warden, Wickgulper, and the Thornwarden (its arena was not seen: brown on a
+brown floor is a worry, so take one shot of it if a session is in the Hollow anyway).
+
+## 2. The overhauls
+Resculpt on the **existing skeletons**: the joints are new and good (`PLAN-enemy-joints.md`). Each starts with a design sheet that **waits for the owner's yes**.
+- **BL4 Astrarch.** Near-black body with a few large stars, heavy shoulders, a pale starlit throat mane. Its own antlers sweep sideways into a wheel wider than the
+  body is long, so it still looks royal with the crown broken. *Keep:* the stag, the gold tines, the separate `crown` mesh (it hides when it breaks).
+- **BL5 Solarch.** The mane becomes a standing disc of long gold rays about as wide as the wings; cream-gold at the head down to dark bronze at the hindquarters; the
+  dark red tufts turn gold (red means danger). *Keep:* the lion, the wings, the breakable `mane` parts.
+- **Test for both:** black silhouettes of Royal beside guard, with the breakable part removed, can't be mixed up. The guards themselves don't change.
+
+## 3. Rules for every row
+- The look only: no change to HP, damage, timings or moves. If size moves a hit area, reach or weak spot, match it to the model (GDD 03: hits land where the model is) and say so.
+- Don't move the camera: the arenas' mechanics need the whole floor in view.
+- Before and after from the **same arena shot**, side by side, plus a greyscale squint for the colour rows. Sheets alone don't count.
+- `tools/hitbox_audit.gd` prints 0 flagged; one bot run of that boss alone (`--at <boss>`, skill `test-scope`).
+
+## 4. Shots: what works in a cloud container
+- A `Parse Error` naming a class that exists: run `tools/sh/import.sh` once.
+- `RES=960x540 TIMEOUT=540 tools/sh/render.sh ...`; an arena shot takes about 4 minutes, two at a time at most.
+- Sluiceguard `screenshot <out> sluice` · Sovereign `screenshot_orrery <out>` · Custodian, Patient Nine `screenshot_crucible <out> custodian|patient` (Patient Nine was in its
+  pipes: catch it out) · Solarch `screenshot_solarch <out> 1 live` (its own wide camera; about 1.5x bigger in play) · Knellborn `screenshot_under <dir> gloamfen|skyreach boss`.
+- **Nothing shoots the Astrarch or Lunarch in their arenas.** BL4 adds that (one tool for both), and takes the "before" shots first.

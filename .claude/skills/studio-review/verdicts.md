@@ -5,6 +5,10 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 
 `date · reviewer · subject · finding in a few words · accepted / rejected / later · why (the owner's words if given)`
 
+2026-12-30 · art-director · bosses · Astrarch and Solarch are their guards' bodies with parts added: overhaul both · accepted · rows BL4, BL5 of PLAN-boss-looks, design sheet first
+2026-12-30 · art-director · bosses · Sluiceguard and Zenith Sovereign too small in their rooms · accepted · rows BL1, BL2, done first
+2026-12-30 · art-director · bosses · Custodian and Vesper wear their floor's colour · accepted · rows BL3, BL7
+2026-12-30 · art-director · bosses · Lunarch crescents, Bellwether's hidden bell, Patient Nine narrow from above · accepted · rows BL6, BL8, BL9
 2026-12-30 · both directors · melee hits · sparks start inside the enemy · accepted · step 613, on its branch
 2026-12-30 · both directors · melee hits · enemies in a move, stunned or parried don't react · accepted · row A2 of PLAN-weapon-impact
 2026-12-30 · art-director · melee hits · the swing is the same hit or miss · accepted · hold the swing, not the whole game; three-weapon pilot first
