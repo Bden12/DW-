@@ -16,6 +16,7 @@ const NECK := 2.0              # how far the head rides above the water once ris
 
 var well_center := Vector3.ZERO
 var well_index := -1
+var rest_mult := 1.0   # the mode's share of GAP (SpireLeviathan.PUP_REST); the warning never changes
 var _t := 0.0
 var _rise := 0.0
 var _cd := 1.6
@@ -132,7 +133,7 @@ func _physics_process(delta: float) -> void:
 	_cd -= delta
 	if _cd <= 0.0:
 		_shots_left = 2
-		_cd = GAP[1] if _frenzied else GAP[0]
+		_cd = float(GAP[1] if _frenzied else GAP[0]) * rest_mult
 		_blast()
 
 

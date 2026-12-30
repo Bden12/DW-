@@ -303,10 +303,12 @@ func _force_specials(player: PlayerController, enemies: Array) -> void:
 			e._come_out()
 			if shot == "storm":
 				e.phase = 2
+				e._light_crown()
 				e._lightning()
 			elif shot == "pipes" or shot == "beam":
 				# the wall pipes: two charge at once (phase 3); "beam" waits for the blast itself
 				e.phase = 3
+				e._light_crown()
 				e._attack_timer = 99.0
 				var pts := SpireLeviathan.pipe_points(e.obelisk)
 				e._pipe_beam(1, pts[1])
