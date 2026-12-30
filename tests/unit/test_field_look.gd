@@ -2,15 +2,16 @@ extends TestCase
 ## Step 628 (PLAN-environments EN1): Saltmere's look. It changes what you see and nothing you play on.
 
 
-func _field(look: bool, squares: bool) -> SaltmereFlats:
+func _field(look: bool, squares: bool, kind: GDScript = SaltmereFlats) -> FieldArea:
 	Sim.repeat(628)
-	SaltmereFlats.rich_look = look
-	var f := SaltmereFlats.new()
-	f.name = "SaltmereFlats"
+	FieldArea.rich_look = look
+	var f: FieldArea = kind.new()
+	f.name = "Field"
 	f.rng.seed = 628
-	f.batch_square = 35.0 if squares else 0.0
+	if not squares:
+		f.batch_square = 0.0
 	f.build()
-	SaltmereFlats.rich_look = true
+	FieldArea.rich_look = true
 	Sim.release()
 	return f
 
@@ -137,3 +138,34 @@ func test_wind_trees() -> void:
 		if c is MultiMeshInstance3D and (c as MultiMeshInstance3D).multimesh != null and (c as MultiMeshInstance3D).multimesh.mesh == FieldKit.part(&"wind_tree_a", "leaves"):
 			check((c as MultiMeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "only the core casts")
 	f.free()
+
+
+## Step 640: Gloamfen in the same system. Nothing you play on moves, and no plant hides a trap.
+func test_gloamfen_keeps_its_ground() -> void:
+	var old := _field(false, true, GloamfenField)
+	var now := _field(true, true, GloamfenField) as GloamfenField
+	var a := _solids(old, Transform3D.IDENTITY, [])
+	var b := _solids(now, Transform3D.IDENTITY, [])
+	check(a.size() > 500 and a == b, "the same colliders in the same places (%d, %d)" % [a.size(), b.size()])
+	check(str(old.events.map(func(e): return e.kind)) == str(now.events.map(func(e): return e.kind)), "the same events rolled")
+	var over := 0
+	for id: StringName in FieldKit.SWARDS + FieldKit.FEN_MOOR + FieldKit.TALL:
+		check(FieldKit.has(id) and FieldKit.triangles(id) <= 60, "%s built and within budget" % id)
+		check(now.drifts.get(id, []).size() > 5, "%s grows (%d)" % [id, now.drifts.get(id, []).size()])
+		for xf: Transform3D in now.drifts.get(id, []):
+			for h in now.hazards:
+				over += 1 if Vector2(h.position.x - xf.origin.x, h.position.z - xf.origin.z).length() < maxf(h.size.x, h.size.y) * 0.5 else 0
+	check(over == 0, "none over a trap or a pool (%d)" % over)
+	for id: StringName in FieldKit.FEN_TREES:
+		check(FieldKit.part(id, "bark") != null and FieldKit.part(id, "leaves") != null and FieldKit.triangles(id) <= 1100, "%s built" % id)
+	old.free()
+	now.free()
+
+
+## Step 640: the game reads COLOR_0; a piece exported with its shading in COLOR_1 shows none.
+func test_baked_light_reaches_the_game() -> void:
+	for id: StringName in FieldKit.CRAGS + FieldKit.RIMS:
+		var low := 1.0
+		for c: Color in FieldKit.mesh(id, SaltmereFlats.THEME).surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+			low = minf(low, c.r)
+		check(low < 0.8, "%s carries its baked light (%.2f)" % [id, low])

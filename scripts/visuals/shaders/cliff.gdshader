@@ -53,12 +53,12 @@ void fragment() {
 	vec3 grass = grass_color * (0.78 + 0.4 * g) * (0.92 + 0.16 * vnoise(wpos.xz * 4.0));
 	grass = mix(grass, rock_color * 0.85, smoothstep(0.74, 0.86, fbm(wpos.xz * 0.5 + 9.0)) * 0.7);
 	float flat_ground = smoothstep(0.62, 0.82, wnorm.y + (fbm(wpos.xz * 0.6) - 0.5) * 0.3);
+	flat_ground *= COLOR.b;     // 0 where a piece is bare: its closed top, a chasm's rim
 	vec3 c = mix(rock, grass, flat_ground);
 	// Down a chasm the light fails: darker and cooler the deeper it goes.
 	float depth = smoothstep(-1.5, -11.0, wpos.y);
 	c = mix(c, c * vec3(0.32, 0.36, 0.42), depth);
 	float rk = relief_at(wpos.xz);
-	flat_ground *= mix(1.0, COLOR.b, rk);     // 0 on bare ledges (a chasm's rim)
 	if (rk > 0.0) {
 		// Rock: a coarse, pitted face and a finer grain on it; the grass on top as on the meadow.
 		vec2 ruv = an.y > max(an.x, an.z) ? wpos.xz : side_uv;      // a ledge's top is laid from above, or it smears
@@ -80,7 +80,7 @@ void fragment() {
 		stone *= 0.66 + 0.34 * coarse.z + 0.3 * fine_g.z;
 		float streak = smoothstep(0.56, 0.8, vnoise(vec2(side_uv.x * 1.3, side_uv.y * 0.1 + 4.0)));
 		stone *= 1.0 - streak * 0.22;
-		stone = mix(stone, vec3(0.40, 0.40, 0.29) * (0.7 + 0.5 * fine_g.z), smoothstep(0.6, 0.8, fbm(ruv * 1.9 + 19.0)) * 0.25);   // lichen
+		stone = mix(stone, rock_color * vec3(2.04, 2.23, 1.97) * (0.7 + 0.5 * fine_g.z), smoothstep(0.6, 0.8, fbm(ruv * 1.9 + 19.0)) * 0.25);   // lichen
 		float open_ = COLOR.r;
 		stone *= mix(0.42, 1.0, open_);
 		stone *= 1.0 + (1.0 - COLOR.g) * 0.4;

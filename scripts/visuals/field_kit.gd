@@ -30,6 +30,9 @@ const SWARDS: Array[StringName] = [&"sward_a", &"sward_b"]
 const MOOR: Array[StringName] = [&"heather", &"gorse"]
 ## Step 634, Saltmere's trees, bent by the sea wind towards +x: `bark`, a dark core (`leaf`, it casts the shadow) and `leaves`.
 const WIND_TREES: Array[StringName] = [&"wind_tree_a", &"wind_tree_b", &"wind_tree_c"]
+## Step 640, Gloamfen: bent trees hung with moss (same slots; the moss hangs from `leaves`), moss cushions and sedge.
+const FEN_TREES: Array[StringName] = [&"fen_tree_a", &"fen_tree_b", &"fen_tree_c"]
+const FEN_MOOR: Array[StringName] = [&"moss", &"sedge"]
 const TALL: Array[StringName] = [&"fern", &"drygrass", &"reed"]
 ## Gloamfen's swamp kit (step 142): dead cypress-like trees with hanging moss (a theme's `trees`
 ## replaces TREES), glowcaps (stem in `grass`, light in `cap`), lily pads, cattails (vegetation), and

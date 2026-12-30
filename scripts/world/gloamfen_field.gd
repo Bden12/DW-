@@ -136,6 +136,17 @@ const THEME := {
 	"cliff_tree_share": 0.3, "trees": FieldKit.SWAMP_TREES,
 	"wet": 1.0,   # step 180: mud shores, standing puddles and wet ruts (ground.gdshader `wet`)
 }
+## The richer look (step 640, PLAN-environments section 9), Saltmere's system in the fen's own stuff: relief on peat and rock,
+## mossy crags, grass in drifts with moss cushions and sedge, ferns, reed beds, and trees hung with moss.
+const RICH := {
+	"relief": Rect2(-220.0, TOP_Z - 90.0, 440.0, 430.0), "stone_tone": 0.42, "drift_tries": 34, "cliffs": FieldKit.CRAGS,
+	"leaves": [Color(0.31, 0.36, 0.19), Color(0.37, 0.37, 0.21), Color(0.33, 0.33, 0.18), Color(0.42, 0.45, 0.2)],
+	"tuft": Color(0.27, 0.31, 0.15),
+	"moor": {&"moss": [Color(0.17, 0.23, 0.09), Color(0.4, 0.38, 0.2)], &"sedge": [Color(0.25, 0.27, 0.13), Color(0.38, 0.33, 0.19)]},
+	"tall": {&"fern": [Color(0.15, 0.23, 0.09)], &"drygrass": [Color(0.32, 0.31, 0.17), Color(0.4, 0.35, 0.22)],
+		&"reed": [Color(0.27, 0.31, 0.15), Color.WHITE, Color(0.2, 0.13, 0.08)]},
+	"fights": "paze$MPSw1234qnuhi",     # the shared list, and the fen's guards, nest, shrine, huts and idols
+}
 ## Dressing keep-outs (step 142): nothing within these of a pack/event/nest/siege cell (the arenas),
 ## a hazard cell, a siege lane or a jump course's pool; nothing at all on track cells.
 const ARENA_KEEP := 9.0
@@ -176,7 +187,11 @@ func bottom_z() -> float:
 
 
 func _init() -> void:
-	theme = THEME
+	theme = THEME.duplicate()
+	if rich_look:
+		theme.merge(RICH, true)
+		theme.trees = FieldKit.FEN_TREES
+		batch_square = 55.0     # its many kinds of dressing cost draw calls: larger squares, fewer of them
 
 
 static func make_layout() -> TileLayout:
@@ -220,6 +235,16 @@ func _grass_ok(at: Vector3) -> bool:
 			_pool_spots.append(layout.center_v(c))
 	for o in _pool_spots:
 		if absf(at.x - o.x) < 4.0 and absf(at.z - o.z) < 4.0:
+			return false
+	return true
+
+
+## Nor a drift or a tall plant over a trap: roots, spore traps and pools stay in plain sight (step 640).
+func _drift_ok(at: Vector3) -> bool:
+	if not _grass_ok(at):
+		return false
+	for h in hazards:
+		if is_instance_valid(h) and Vector2(h.position.x - at.x, h.position.z - at.z).length() < maxf(h.size.x, h.size.y) * 0.5 + 1.0:
 			return false
 	return true
 
@@ -687,7 +712,8 @@ func _dress_ok(p: Vector3, arena: float, hazard: float) -> bool:
 func _shore(edge: Vector3, side: Vector3, out: Vector3, foliage: Material, head_mat: Material, pad_mat: Material,
 		bud_mat: Material, mud: Material, scum: Material) -> void:
 	var yaw := atan2(side.x, side.z)
-	_add("mud", _unit_cylinder(), mud, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(4.4, 0.03, 1.3)),
+	if not theme.has("relief"):     # the relief's own mud reads better than these flat plates
+		_add("mud", _unit_cylinder(), mud, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(4.4, 0.03, 1.3)),
 		edge - out * 0.5 + Vector3(0, 0.01, 0)))
 	var reeds := FieldKit.part(&"cattail", "grass")
 	var heads := FieldKit.part(&"cattail", "bark")
