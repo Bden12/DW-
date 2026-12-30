@@ -56,6 +56,16 @@ func stop(fade: float = 1.5) -> void:
 	_fade(SILENT_DB, fade, true)
 
 
+## Sets a player's volume only when it changes; true if it did. Every write makes Godot free the voice's old volume record
+## two frames later, and its sound thread can still be reading that one: a rare crash inside the engine (step 607, 4.4 to
+## 4.6). So whatever steers a volume every frame goes through here.
+static func level(player: Node, db: float) -> bool:
+	if is_equal_approx(player.volume_db, db):
+		return false
+	player.volume_db = db
+	return true
+
+
 func _fade(db: float, secs: float, then_stop: bool = false) -> void:
 	if _tween:
 		_tween.kill()

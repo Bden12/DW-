@@ -555,6 +555,11 @@ the arena loads (`SfxSynth.prewarm`).
 - `Sfx.ui(name, volume_db)` – menu sounds, flat (no position), on the `SFX` bus; they play while
   the game is paused. The title screen and the in-game menus (`MenuScreen`) use them.
 - Volumes: `GameSettings` (the title's Options) sets the `Master`, `Music` and `SFX` buses.
+- **A volume steered every frame goes through `MusicPlayer.level(player, db)`** (step 607), which writes it only when it changed. Godot (4.4.1 to its
+  development branch, read Dec 2026) frees a voice's old volume record two frames after a write, while its sound thread may still be reading it: signal 11
+  in `AudioServer::_mix_step`. Reproduced in an empty project by holding the sound thread there. The music and ambience went from 10.5 writes
+  a frame to 0.7. `AudioStreamPlayer3D` writes once per mix by itself, so 3D sounds keep a tiny risk that only an engine fix removes; it takes the sound
+  thread stalling for two whole frames at one exact spot, so it shows mostly in sped-up runs on a busy machine (2 of 61).
 
 ## Music
 The title theme (`TitleTheme`, GDD 15) is synthesised too: a slow D-minor pad (Dm9, Bbmaj7,

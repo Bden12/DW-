@@ -165,6 +165,9 @@ confirm how rooms feel with a balance pass. It needs the Spire entry save for th
   under root, so these live until Godot quits; step 384: seven unfreed Moonwell Sanctums made a unit share segfault
   on exit on Windows (every test passed, `check.sh` still exited 1). To find the file behind such a crash, halve the
   share's file list with `TEST_ONLY` until one is left.
+- **A bot run that dies with signal 11 after "Caller thread can't call this function in this node (/root)"** is Godot's own sound
+  bug, not your change (step 607, `docs/audio/README.md` §3): rare, on a busy machine. Check frames 2-4 of the backtrace end `38e11f8` or
+  `38e127f`, `4c26a61`, `3b7f5b7` (Linux 4.4.1), then run it once more.
 - Run a bot once per change set; batch edits first. Start it in the background and wait for its
   own completion notice; never attach a second watcher.
 - Read the summary lines (`check.sh` prints failures and counters); grep logs, never cat them.
