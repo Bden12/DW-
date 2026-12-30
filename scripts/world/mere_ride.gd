@@ -317,7 +317,7 @@ func watch(delta: float, bodies: Array) -> void:
 			continue
 		var at := Wayside.where(p)
 		var end := gate(at)
-		var by := gate(at, 0.9)
+		var by := gate(at, 2.6)   # the view leans down the lane while you still stand on the bank, choosing
 		if by >= 0:
 			p.ride_glimpse = along(length * 0.12) if by == 0 else -along(length * 0.8)
 			_glimpsed[p] = true
