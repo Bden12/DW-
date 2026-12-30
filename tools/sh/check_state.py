@@ -7,10 +7,12 @@
   passed <run>         exit 0 when <run> ("unit", "smoke", "region skyreach at sun") passed on this key
   stamp <key> <run>..  record passes; does nothing if the files changed since <key> was taken
   need-import          exit 0 when Godot must import first: a class_name its cache lacks, or new/changed assets
+  shapes               before an import: have Godot bake the shadow shapes again when their baker changed (import.sh calls it)
   imported             record the import (import.sh calls it)
 
 Kept in this worktree's .logs/. Any failure exits non-zero, which check.sh reads as "run it".
 """
+import glob
 import hashlib
 import os
 import re
@@ -88,6 +90,29 @@ def classes_missing():
     return False
 
 
+BAKER = "tools/import/shadow_shapes.gd"
+BAKED = os.path.join(ROOT, ".godot", "shadow_shapes.txt")
+
+
+def baker():
+    with open(os.path.join(ROOT, BAKER), "rb") as f:
+        return hashlib.sha1(f.read().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def rebake():
+    """.import files aren't in git: name the baker in those from before step 622, and make Godot import every model again."""
+    for path in glob.glob(os.path.join(ROOT, "art", "**", "*.glb.import"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        new = text.replace('import_script/path=""', 'import_script/path="res://%s"' % BAKER)
+        if new != text:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(new)
+        os.utime(path)   # Godot only looks at a file again when its date has changed
+    for path in glob.glob(os.path.join(ROOT, ".godot", "imported", "*.glb-*.md5")):
+        os.remove(path)
+
+
 def main(args):
     cmd = args[0] if args else ""
     if cmd == "key":
@@ -106,10 +131,16 @@ def main(args):
             f.write("\n".join(lines) + "\n")
         return 0
     if cmd == "need-import":
-        return 0 if classes_missing() or read(IMPORTED) != [asset_key()] else 1
+        return 0 if classes_missing() or read(IMPORTED) != [asset_key()] or read(BAKED) != [baker()] else 1
+    if cmd == "shapes":
+        if read(BAKED) != [baker()]:
+            rebake()
+        return 0
     if cmd == "imported":
         with open(IMPORTED, "w", encoding="utf-8") as f:
             f.write(asset_key() + "\n")
+        with open(BAKED, "w", encoding="utf-8") as f:
+            f.write(baker() + "\n")
         return 0
     print(__doc__)
     return 2

@@ -1,6 +1,6 @@
 # Weapon impact: hits you can feel (plan for the week from 30 Dec 2026)
 
-**Status: A1 (step 613) and the A2 pilot (step 618, section 7) are built. The owner plays the pilot next; A3 waits for their answer.** The owner approved this plan on 30 Dec 2026.
+**Status: A1 (step 613) and the A2 pilot (step 618, section 7) are built. The owner saw the clips and likes them (30 Dec 2026: "those weapon impacts look good"); A3 is next.** The owner approved this plan on 30 Dec 2026.
 Facts are from the code at a4d298b (step 610), read by the `combat-director` and the `art-director` separately; nothing was rendered for the review.
 
 Owner: "It needs to have like some kind of proper impact in whenever you swing the weapon. Right now, the weapon seems to just swing through the body rather than
