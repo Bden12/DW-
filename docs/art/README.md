@@ -425,7 +425,7 @@ the side, when they hit; blades stood half upright; axes struck with the flat; s
   a Spear's). `tests/unit/test_swing_paths.gd` holds all of this on Cindrel, Pyrefang and Magmaul.
 
 ### Two-handed weapons (step 256)
-The Greatblade, Spear, Warhammer, Rifle, Scattergun, Launcher, Lobber and Burner are held in both
+The Greatblade, Spear, Staff, Warhammer, Rifle, Scattergun, Launcher, Lobber and Burner are held in both
 hands (`ModelLibrary.TWO_HAND_GRIP`: a segment on the weapon for the off hand, and a swing budget).
 The player forms' off arm bends at the elbow until its hand is on the grip (`_grip_with_elbow`, step 556). For arms without one,
 after the keyed pose `CreatureModel._two_hand_grip` turns the off arm at
@@ -433,9 +433,12 @@ the shoulder until its hand lands on the point of the segment it can reach. Wher
 reach (a short-armed form such as Cindrel, whose hands barely meet), the weapon arm turns in as
 well: freely standing, moving, aiming, firing and in held wind-ups, and in a swing at most the
 family's budget (Greatblade 0.5 rad, Warhammer 0.75, Spear 0.3), so the approved
-swing paths still read and the off hand trails a little mid-swing. The off hand lets go to cast,
-for a special, a flinch and death. `tests/unit/test_two_hand_grip.gd` measures the gap on every
-form. A new two-handed family adds its row there; a long haft gets a long segment and no budget.
+swing paths still read. What is still out of reach is brought in by `_bring_in` (step 641): the weapon arm comes in, round the
+front of the body, just as far as the off hand needs, and the wrist turns back by as much, so the weapon keeps its keyed
+direction and edge and only the grip moves. So both hands stay on through every swing, guard and parry, on every form
+(before, a wide-shouldered Magmaul's off hand was up to 1 m off mid-sweep). The off hand lets go only to cast,
+for a special, a tool, a flinch and death. `tests/unit/test_two_hand_grip.gd` measures the gap on every
+form and move. A new two-handed family adds its row there; a long haft gets a long segment and no budget.
 
 ### Weapon models
 Every family is its own Blender model (step 64: `tools/blender/build_weapons.py` →
