@@ -18,6 +18,8 @@ extends RefCounted
 ## miss: blows it doesn't answer. slip: marks it misjudges. parry: the share of blows it tries to parry (the rest it guards).
 ## stand: the same for marks. greed: how often it finishes its swing first. gap: s lost between two swings at most.
 ## heal: it drinks a disk below this share of HP.
+## "fitted": a person's, from their fight log (tools/fight_fit.py writes FITTED).
+const FITTED := "res://tools/fitted_hands.json"
 const SKILLS := {
 	"new": {"react": 0.52, "jitter": 0.12, "err": 0.14, "miss": 0.25, "slip": 0.28, "parry": 0.15, "stand": 0.0, "greed": 0.5, "gap": 0.30, "heal": 0.5},
 	"average": {"react": 0.45, "jitter": 0.09, "err": 0.09, "miss": 0.12, "slip": 0.12, "parry": 0.40, "stand": 0.15, "greed": 0.3, "gap": 0.15, "heal": 0.45},
@@ -66,8 +68,17 @@ var _guarding := false
 
 
 func _init(level: String, rng: RandomNumberGenerator) -> void:
-	skill = SKILLS[level]
+	skill = known(level)
 	dice = rng
+
+
+## The numbers of a level ({} when there is no such level): one of SKILLS, "fitted", or a .json file of the same shape.
+static func known(level: String) -> Dictionary:
+	if SKILLS.has(level):
+		return SKILLS[level]
+	var file := FITTED if level == "fitted" else level
+	var d = JSON.parse_string(FileAccess.get_file_as_string(file)) if file.ends_with(".json") and FileAccess.file_exists(file) else null
+	return d.hands if d is Dictionary and d.get("hands") is Dictionary and d.hands.has_all(SKILLS.average.keys()) else {}
 
 
 ## Shots are met as they enter the world: connect this to SceneTree.node_added.
@@ -135,38 +146,12 @@ func _late() -> float:
 	return maxf(NOTICE_MIN, dice.randfn(float(skill.react), float(skill.jitter)))
 
 
-static func is_danger(t: AttackTelegraph) -> bool:
-	return t.color.is_equal_approx(SignalPalette.map_signal(AttackTelegraph.DANGER))
-
-
-## A mark's shape, kept apart from its node: a beam outlives the mark that warned of it.
-static func shape_of(t: AttackTelegraph) -> Dictionary:
-	return {"shape": t.shape, "o": t.global_position, "dir": t.direction, "len": t.length, "w": t.width, "r": t.radius, "ang": t.angle_degrees}
-
-
-## Is `at` inside the shape, `margin` more than its edge?
-static func inside(g: Dictionary, at: Vector3, margin: float) -> bool:
-	var o: Vector3 = g.o
-	match g.shape:
-		AttackTelegraph.Shape.LINE:
-			return AttackTelegraph.point_in_line(at, o, g.dir, g.len, g.w, margin)
-		AttackTelegraph.Shape.CONE:
-			if AttackTelegraph.point_in_cone(at, o, g.dir, g.r, g.ang, margin):
-				return true
-			var rel := Vector3(at.x - o.x, 0, at.z - o.z)
-			if rel.length() > g.r + margin or rel.length() < 0.01:
-				return false
-			var over: float = (g.dir as Vector3).angle_to(rel.normalized()) - deg_to_rad(g.ang * 0.5)
-			return over < PI * 0.5 and sin(maxf(over, 0.0)) * rel.length() < margin   # beside the wedge's edge
-	return AttackTelegraph.point_in_circle(at, o, g.r, margin)
-
-
 ## The marks it has noticed and believes: [its plan, seconds left]. A plan holds the mark's shape (`g`) and what it means to do (`how`).
 func _see_marks(p: PlayerController, tree: SceneTree) -> Array:
 	var out: Array = []
 	var live := {}
 	for t in tree.get_nodes_in_group(AttackTelegraph.GROUP):
-		if not t is AttackTelegraph or not is_danger(t) or absf(t.global_position.y - p.global_position.y) > 4.0:
+		if not t is AttackTelegraph or not t.is_danger() or absf(t.global_position.y - p.global_position.y) > 4.0:
 			continue
 		var id: int = t.get_instance_id()
 		live[id] = true
@@ -180,9 +165,9 @@ func _see_marks(p: PlayerController, tree: SceneTree) -> Array:
 			_marks[id] = {"at": _clock + _late(), "how": how, "err": dice.randfn(0.0, float(skill.err)), "in": false,
 				"covered": -1.0, "lands": t.duration, "room": -1.0, "parryable": t.parryable()}
 		var plan: Dictionary = _marks[id]
-		plan["g"] = shape_of(t)
+		plan["g"] = t.outline()
 		plan.lands = t.duration - t._t
-		if inside(plan.g, p.global_position, p.telegraph_margin()):
+		if AttackTelegraph.inside(plan.g, p.global_position, p.telegraph_margin()):
 			plan.covered = _clock
 		if _clock >= plan.at:
 			if plan.room < 0.0:
@@ -363,7 +348,7 @@ func _way_out(p: PlayerController, marks: Array, holds: Array) -> Vector3:
 	var left := INF
 	for m in marks:
 		var plan: Dictionary = m[0]
-		if plan.how == "miss" or not inside(plan.g, at, margin + (CLEAR * 0.5 if plan["in"] else 0.05)):
+		if plan.how == "miss" or not AttackTelegraph.inside(plan.g, at, margin + (CLEAR * 0.5 if plan["in"] else 0.05)):
 			continue
 		if plan.how == "parry":
 			holds.append(_hold(plan, m[1], m[1]))
@@ -382,7 +367,7 @@ func _way_out(p: PlayerController, marks: Array, holds: Array) -> Vector3:
 		_choose_way(p, marks, at, margin + CLEAR)
 	if _way_far - CLEAR > left * p.move_speed() * p.move_mult():   # it won't make it: a parry is what is left
 		for m in marks:
-			if m[0].how == "step" and m[0].parryable and inside(m[0].g, at, margin):
+			if m[0].how == "step" and m[0].parryable and AttackTelegraph.inside(m[0].g, at, margin):
 				holds.append(_hold({"how": "parry", "err": m[0].err}, m[1], m[1]))
 	return _way
 
@@ -410,7 +395,7 @@ func _out_after(marks: Array, at: Vector3, dir: Vector3, margin: float) -> float
 	while far < 12.0:
 		far += 0.4
 		var spot := at + dir * far
-		if not marks.any(func(m): return inside(m[0].g, spot, margin)):
+		if not marks.any(func(m): return AttackTelegraph.inside(m[0].g, spot, margin)):
 			return far
 	return 12.0
 
@@ -420,7 +405,7 @@ func _mind_the_floor(p: PlayerController, tree: SceneTree, marks: Array, delta: 
 	var at := p.global_position
 	var ahead := at + stick.normalized() * 1.0
 	var margin := p.telegraph_margin() + 0.1
-	var wait := stick != Vector3.ZERO and marks.any(func(m): return m[0].how == "step" and m[1] < 1.5 and inside(m[0].g, ahead, margin))
+	var wait := stick != Vector3.ZERO and marks.any(func(m): return m[0].how == "step" and m[1] < 1.5 and AttackTelegraph.inside(m[0].g, ahead, margin))
 	for h in tree.get_nodes_in_group("hazards"):
 		if not h is FloorHazard or _flat(h.global_position, at).length() > 8.0:
 			continue

@@ -23,7 +23,7 @@ static func _ok(n: Node, what := "") -> bool:
 		return false
 	if what != "":   # a proc that fires on every hit shows at most twice a second
 		var key := "%d:%s" % [n.get_instance_id(), what]
-		var now := Time.get_ticks_msec()
+		var now := Sim.ms()
 		if now - int(_last.get(key, -100000)) < 500:
 			return false
 		_last[key] = now

@@ -365,7 +365,7 @@ static func is_hold(action: String) -> bool:
 
 ## A hit lands: shake in place for `seconds` of real time (it keeps shaking through hitstop).
 func impact(seconds: float = 0.12) -> void:
-	_shake_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+	_shake_until = Sim.ms() + int(seconds * 1000.0)
 
 
 ## Back to the idle pose (e.g. a knocked-out player getting up).
@@ -994,8 +994,8 @@ func _animate(delta: float) -> void:
 	var lunge := _ch("lunge")
 	if hips:
 		var shake := Vector3.ZERO
-		if Time.get_ticks_msec() < _shake_until:
-			var ms := Time.get_ticks_msec()
+		if Sim.ms() < _shake_until:
+			var ms := Sim.ms()
 			shake = Vector3(sin(ms * 0.13), sin(ms * 0.21) * 0.5, cos(ms * 0.17)) * 0.035 * _leg_len * 2.0
 		if is_hold(_action):
 			shake += Vector3(sin(_t * 61.0), 0, cos(_t * 53.0)) * 0.008 * clampf(_action_t / 0.2, 0.0, 1.0)
@@ -1177,13 +1177,14 @@ func _bend(i: int, cyc: Dictionary, moving: float, bob: float, sway: float) -> v
 	var ground := (1.0 - in_air) * (1.0 - smoothstep(0.04, 0.3, _ch("air")))
 	var stance := _ch("stance")
 	var gone := -ride.z / _leg_len                                         # how far the body is thrown, in leg lengths
+	var thrown := smoothstep(0.0, 0.1, maxf(absf(gone), absf(stance)))     # 0 = only getting about: the gait's own feet, untouched
 	var leads := stance * side * (1.0 if gone >= 0.0 else -1.0) > 0.0
 	at.x += sin(stance) * side * _leg_len * (1.0 - in_air)
 	at.x += ride.z * ground * ((1.0 - smoothstep(0.3, 0.9, absf(gone))) if leads else 1.0)
 	at.y -= ride.y * ground
 	if not leads:
-		tip = maxf(tip, 0.9 * smoothstep(0.25, 1.0, (k.ball.x - at.x) / _leg_len) * ground)
-	at.x += k.short_of(at, tip) * ground      # past the leg's reach the foot is dragged along the ground, not lifted off it
+		tip = maxf(tip, 0.9 * smoothstep(0.25, 1.0, (k.ball.x - at.x) / _leg_len) * ground * thrown)
+	at.x += k.short_of(at, tip) * ground * thrown      # past the leg's reach the foot is dragged along the ground, not lifted off it
 	k.pose(at, tip)
 	k.leg.rotation.z = atan2(fwd * dir.x * moving * (1.0 - in_air), _leg_len)
 

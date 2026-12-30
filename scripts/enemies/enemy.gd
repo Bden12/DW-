@@ -68,7 +68,7 @@ var _home := Vector3.INF
 var _wander_to := Vector3.INF
 var _wander_wait := 0.0
 var rng := Sim.dice()
-var _sway := float(randi() % 1000)   # where in its weave it starts, so no two enemies sway together (step 598: rolled, it was the object's id)
+var _sway := float(Sim.roll() % 1000)   # where in its weave it starts, so no two enemies sway together (step 598: rolled, it was the object's id)
 ## A hunt's quarry (FieldArea, the hunt): its name, and while it's dormant it roams instead of
 ## wandering: `roam_next` gives the next leg (waypoints), `trail` is where it has been (the map).
 var title := ""
@@ -4367,7 +4367,7 @@ func tick_gate(delta: float) -> void:
 			_gate_heal_fx = 0.45
 			var top := global_position + Vector3(0, 1.5, 0)
 			for i in 3:
-				var a := randf() * TAU
+				var a := Sim.share() * TAU
 				ImpactFx.burst(get_parent(), top + Vector3(cos(a) * 1.5, 0, sin(a) * 1.5), Vector3.UP,
 					Color(0.45, 1.0, 0.5), 5)
 
