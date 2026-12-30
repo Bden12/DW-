@@ -528,12 +528,36 @@ clinging to the weapon and motes rising off it, in world space so a swing leaves
 
 ![Five families from Alpha to Omega: side, top, in hand](weapon_grades.png)
 
-**A model at every grade (steps 625 and 630; the owner's decision, 30 Dec 2026).** Every weapon family gets a blade, head or
-barrel of its own at each of the seven grades, Alpha keeping today's. Built so far: Twinblades (kukri, leaf blade, wavy kris, hooked
+**A model at every grade (steps 625-635; the owner's decision, 30 Dec 2026).** Every weapon family gets a blade, head or
+barrel of its own at each of the seven grades, Alpha keeping what it had. All 23 are built: Twinblades (kukri, leaf blade, wavy kris, hooked
 crescent, curled moon with a back hook, split fork, Omega's feathered blade round a lit core), Longblade (arming sword, falchion, sabre, sword-breaker, winged partisan, lightning
 bolt, halo sword) and Greatblade (stepped cleaver, executioner, giant scimitar, flame-edged, axe-sword, toothed jaws, three-bladed
-fan; step 632). No two families share an idea at the same grade. The other 20 families still wear one
-shape with stacking parts until their turn. Trims and finishes stay on top, and the parts of the grades so far are refitted to each
+fan; step 632). Step 635, Beta to Omega:
+
+| Family | Beta | Gamma | Delta | Epsilon | Zeta | Omega |
+| --- | --- | --- | --- | --- | --- | --- |
+| Double-Head Axe | square cleavers | long beards | moons on slender necks | four stacked bits | bat wings | rayed sun |
+| Honed Axe | butcher's cleaver | bardiche | wide dane axe | wave-toothed | three claws | great moon and wing |
+| Thin Axe | halberd | war scythe | three beaks | glaive | saw-backed hook | moon spade |
+| Spear | winged boar spear | trident | harpoon | hollow diamond | entwined serpents | raised wings |
+| Rapier | estoc | shelled colichemarde | rose stem | sai tines | serpent's tongue | split needle on a moon |
+| Lance | stepped tiers | great screw | broad arrowhead | sawfish bill | two closing rails | winged drill of light |
+| Warhammer | drum mallet | anvil | spiked crusher | cogwheel | ram's horns | blocks held apart by light |
+| Mace | studded club | gothic wings | ribbed bulb | cube on its corner | basket of claws | caged star |
+| Flail | iron block | pinecone | toothed wheel | grapnel | three stars | comet |
+| Rifle | bell musket | bayonet carbine | drum repeater | crossbow | coil gun | split barrel |
+| Handcannon | pepperbox | dragoon pistol | slab with an axe | crowned mortar | beast's jaws | star wheel |
+| Scattergun | blunderbuss | triple barrel | square four | fan of four | duckbill | lotus |
+| Launcher | four-cell box | finned rocket | clover of three | shielded tube | ribbed cage | rails and rings |
+| Lobber | mortar | pan-fed | over and under | forked sling | spiked wheel | orb in claws |
+| Burner | twin tanks | three nozzles | dragon's head | brazier | horned still | phoenix |
+| Gauntlets | iron bell | punching blade | buckler | swept arm blades | pincers | floating shards |
+| Talons | two tines | spread four | one sickle | webbed wing | forked claws | lit blades |
+| Breakers | round ram | plough wedge | three pistons | wrecking ball | drill | flung plates |
+| Staff | crook | lantern cage | rayed sun | winged lyre | antlers | gate of light |
+| Wand | clasped orb | looped key | twisted horn | moth | talon and orb | snowflake |
+
+No two families share an idea at the same grade. Trims and finishes stay on top, and the parts of the grades so far are refitted to each
 shape. Reach, grip and hit area stay the family's. Still one glb: geometry inside `with w.shape(g):` gets slots named `metal_g3to3`
 (Delta alone; `w.shape(a, b)` for a range), and `_weapon_mesh_at` leaves out the other grades' shapes. What reads at the steep game
 camera is the outline seen from above: a hook, a wave, a hole at least 0.25 m wide (a narrower gap closed up, and Omega's haze
@@ -542,6 +566,10 @@ filled it). Bevels, studs and inlays don't show from there. Omega alone may buil
 ![Twinblades, Alpha to Omega: from above, and at the game camera](weapon_shapes_twinblades.png)
 
 ![Longblade and Greatblade, the same way](weapon_shapes_swords.png)
+
+![Every melee family, Alpha to Omega](weapon_shapes_melee.png)
+
+![Guns, fists and casters, Alpha to Omega](weapon_shapes_ranged.png)
 
 **The endgame layers (step 419)** are one second pass over the steel (slots `metal` and `edge`; `weapon_layers.gdshader`,
 `ModelLibrary.item_shape` / `dress_layers`), two draws per weapon and only on one that has a layer. **Ascended**: cracked-crystal

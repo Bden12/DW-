@@ -31,11 +31,13 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
    - Grip at the origin, −Z along the blade, +Y up at rest; fist weapons lie along −Y. Modelled for a 1.6 m creature (`WEAPON_SCALE` for bigger forms).
    - Ranged families whose round colour would tint the metal oddly get a `FAMILY_METAL`.
    - **Grades (step 138):** give the family a trim ladder in `ModelLibrary.FAMILY_GRADE_TRIM` (6 colours, Alpha → Zeta; no saturated red) and a `t_<id>(w)` in `TIERS` with one part per `with w.tier(n):` (1 Beta grip bands, 2 Gamma bright collar, 3 Delta studs, 4 Epsilon dark plate/inlay, 5 Zeta spurs, 6 Omega glow lines), all within the family's reach. Check with `GRADES=1 PANEL_SCALE=2 tools/sh/render.sh weapon_sheet out.png <family>`.
-   - **A model at every grade (steps 625, 630; owner: every family, Alpha stays as it is; `twinblades` / `t_twinblades` are the template):**
+   - **A model at every grade (steps 625-635, all 23 done; a new family needs all seven; owner: every family, Alpha stays as it is; `twinblades` / `t_twinblades` are the template):**
      `with w.shape(g):` (0 Alpha ... 6 Omega alone; `w.shape(a, b)` a range) round what differs; the grip and what is common stay outside.
      Move today's builder into `shape(0)` untouched. In `t_<id>`, tiers 1-2 can stay shared on a shared grip; the parts of later grades are
      refitted per shape (a tier no grade of that shape shows is an error). `arc_blade` makes hooked, waved or bowed blades, `_mirror` its
-     other side, `_barb` thorns and feathers, `_on_line` an inlay that follows one. Alpha's reach to 5 mm at both ends; the budget is per
+     other side, `_barb` thorns and feathers, `_on_line` an inlay that follows one;
+     `_slab` flat plates and fins, `_moon` crescents, `_pair` both sides at once, `_bar`/`_hoop`/`_fins` gun parts, `_coil` threads. Flat work is turned with
+     `with w.side():` (upright: axes, hammers), `w.lift(y)` (onto a barrel line; forgotten, a fin floats at grip height) or `w.worn()` (down the arm). Alpha's reach to 5 mm at both ends; the budget is per
      grade shown. Add the family to `SHAPED` in `test_step20.gd`. Judge at play distance, all seven in one run (~20 s a picture, so in the background):
      `GRADES=1 DIST=play FORM=pyrefang WEAPON=<f>[,<f>] tools/sh/render.sh screenshot_field armory out.png` (saves `out_<f>_<grade>.png`) (`combat` often hides the blade behind the head). Make outlines differ
      (hook, wave, hole, fork, wings), growing grander with the grade, not detail. Sketch all six as control points first, then one render.
