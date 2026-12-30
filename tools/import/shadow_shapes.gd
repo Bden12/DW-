@@ -9,20 +9,32 @@ extends EditorScenePostImport
 ## No class_name and no use of any: the import runs before the project's classes are known.
 
 const KEY := &"shadow_shape"
+## Slots the kits glaze with see-through paint, which casts no shadow: left out of the shape. Meta `shadow_glass` lists them,
+## and the game checks that they still are see-through.
+const GLASS := ["crystal", "glass", "pane"]
 
 
 func _post_import(scene: Node) -> Object:
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		var m := mi.mesh as ArrayMesh
-		if m and m.get_surface_count() > 1 and m.get_blend_shape_count() == 0:
-			var shape := merged(m)
-			if shape:
-				m.set_meta(KEY, shape)
+		if m == null or m.get_blend_shape_count() > 0:
+			continue
+		var glass := PackedInt32Array()
+		for i in m.get_surface_count():
+			var paint := m.surface_get_material(i)
+			if (paint.resource_name if paint else m.surface_get_name(i)) in GLASS:
+				glass.append(i)
+		if m.get_surface_count() - glass.size() < 2:
+			continue
+		var shape := merged(m, glass)
+		if shape:
+			m.set_meta(KEY, shape)
+			m.set_meta(&"shadow_glass", glass)
 	return scene
 
 
-## All surfaces of `m` as one: positions (and bones) only, corners shared, with every coarser step any of them had.
-static func merged(m: ArrayMesh) -> ArrayMesh:
+## All surfaces of `m` but the glass as one: positions (and bones) only, corners shared, with every coarser step any of them had.
+static func merged(m: ArrayMesh, glass := PackedInt32Array()) -> ArrayMesh:
 	var parts: Array = m.get("_surfaces")
 	var verts := PackedVector3Array()
 	var bones := PackedInt32Array()
@@ -34,6 +46,8 @@ static func merged(m: ArrayMesh) -> ArrayMesh:
 	var steps := []      # per surface: [[edge length, its indices in the shape's corners], ..], finest first
 	var edges := {}
 	for s in m.get_surface_count():
+		if s in glass:
+			continue
 		var f := m.surface_get_format(s)
 		if m.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES or (f & Mesh.ARRAY_FORMAT_INDEX) == 0 \
 				or ((f & Mesh.ARRAY_FORMAT_BONES) != 0) != skinned or (f & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) != eight:

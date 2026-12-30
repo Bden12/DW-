@@ -121,6 +121,7 @@ func _ready() -> void:
 	mode = progress.mode if progress.mode_unlocked(progress.mode) else Enums.Mode.NORMAL
 	_build_camp()
 	add_child(camp)
+	ShadowShape.build(camp)
 	_start_music()
 	_start_ambience()
 	_start_score()
@@ -974,6 +975,7 @@ func build_field() -> void:
 	field.forced_hunt = forced_field_hunt
 	field.forced_bounty = forced_field_bounty
 	add_child(field)
+	ShadowShape.build(field)
 	field.enemy_spawned.connect(_track_enemy)
 	field.chest_opened.connect(_on_chest_opened)
 	field.room_sealed.connect(_on_room_sealed)
@@ -1135,6 +1137,7 @@ func _make_dungeon() -> void:
 	carry_level = 0
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
+	ShadowShape.build(dungeon)
 	if dungeon is UnderFloor:
 		UnderTrip.made(self, dungeon)
 	dungeon.room_sealed.connect(_on_room_sealed)
