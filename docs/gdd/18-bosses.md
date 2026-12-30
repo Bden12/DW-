@@ -613,6 +613,9 @@ beside the shrine with the orrery door open. Bot: `--region skyreach --at orrery
 7.5 on the shared row; `boss_hits -- boss=sovereign` prints x3.00), blows x`ZS_DMG_MULT` 1.6 (about 30% of a Normal player's HP for
 a borrowed beam or pounce, against the Royals' 26-29%). The arena is the citadel's top (`OrreryCitadel.ARENA_CENTER` / `ARENA_RADIUS`,
 R4-21; the boss takes them through `set_arena`, and without it anchors on where it spawns, radius 30).
+- **Size (step 638):** drawn at `MODEL_SCALE` 3.6 (about 13 m to the top ring) with a wide armillary tipped back behind her head, so the game
+  camera reads her as the orrery's centre. Body radius 1.65 m, hit radius 2 m, and her Comet Charge lane is as wide as she is (`COMET_WIDTH`
+  3.9 m). While a player stands behind her from the camera she is drawn see-through (`ZenithSovereign.hides`).
 - **The rings:** gold Sun, silver Moon, white Star turn at `ZS_RING_SPEED` (0.22, -0.34, 0.5 rad/s). Each carries an emblem of
   its own shape (diamond, hoop, spike), a north line marks the meridian, and the ring nearest it glows softly all the time. No
   dice anywhere in the choice (`_aligned_rings(phase)` returns one ring; R4-23 returns two).

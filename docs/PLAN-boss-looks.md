@@ -14,7 +14,7 @@ One session a row, **one after another** (rows share the build scripts and `rig.
 | Row | Boss | What is wrong | The change | Size | Status |
 |---|---|---|---|---|---|
 | BL1 | Sluiceguard | The first boss anyone meets, about as tall on screen as its adds | About 1.4x bigger; the model stays | S | done, step 636 ([before / after](art/boss-looks-sluiceguard.jpg)) |
-| BL2 | Zenith Sovereign | The final boss is a tenth of the screen's height; the floor rings are louder | `MODEL_SCALE` 2.4 to about 3.6; wider gold rings behind the head | M | open |
+| BL2 | Zenith Sovereign | The final boss is a tenth of the screen's height; the floor rings are louder | `MODEL_SCALE` 2.4 to about 3.6; wider gold rings behind the head | M | done, step 638 ([before / after](art/boss-looks-sovereign.jpg)) |
 | BL3 | Custodian | Grey-green on a grey-green floor (brightness about 61 on 50) | Rust-orange plates on shoulders and back | S | open |
 | BL4 | **Astrarch** | Its guard's body (Starstag) plus a crown, and the crown breaks off | **Overhaul:** a stag-shaped hole in the night sky | L | open |
 | BL5 | **Solarch** | Its guard's body (Dawn Lion) plus wings; the sun boss is a dark shape | **Overhaul:** the sunrise | L | open |

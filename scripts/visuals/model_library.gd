@@ -2228,7 +2228,7 @@ func _r_specimen_zero() -> void:
 
 
 ## Zenith Sovereign (step 334, R4-22; drawn in Blender since step 367: monsters_sky.zenith_sovereign) — the master of the orrery: a tall robed celestial in white stone and gold (the game scales it
-## x2.4, ZenithSovereign.MODEL_SCALE): a long robe that ends in a hem (short, slow legs), a gold-veined chest with a glowing core, two
+## x3.6, ZenithSovereign.MODEL_SCALE): a long robe that ends in a hem (short, slow legs), a gold-veined chest with a glowing core, two
 ## raised-able arms, a halo behind the head and a crown of three gems (nodes "gem_sun", "gem_moon", "gem_star": each hides when its
 ## gem breaks; a diamond, a hoop and a spike like the rings' emblems).
 func _r_zenith_sovereign() -> void:

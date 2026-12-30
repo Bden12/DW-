@@ -41,7 +41,12 @@ const OWN_MOVES := ["lance", "orbit", "pull"]
 const MERIDIAN := -PI * 0.5   # the north line (-Z)
 const ARENA_RADIUS := OrreryCitadel.ARENA_RADIUS   # the citadel passes the real one through set_arena (a test may pass another)
 const WALL_MARGIN := 2.0
-const MODEL_SCALE := 2.4
+const MODEL_SCALE := 3.6   # step 638 (plan row BL2): x1.5, so the final boss is the first thing you look at
+const COMET_WIDTH := CometCharge.WIDTH * 1.5   # step 638: her robe grew by half, so does the lane she runs
+## Step 638: at MODEL_SCALE she is big enough to hide a player behind her, so she turns see-through while one stands there.
+const HIDE_HALF := 3.0    # m to either side of the camera's line to the player
+const HIDE_TOP := 12.0    # m: about her crown and rings
+const SEE_THROUGH := 0.65
 const PHASE_HP := [1.0, 0.65, 0.3]
 const PHASE_NAMES := ["", "Alignment", "Conjunction", "The Orrery Breaks"]
 const MAX_PHASE := 3
@@ -134,6 +139,7 @@ var _ring_pivots: Array = []
 var _ring_mats: Array = []
 var _glows: Array = []
 var _zs_tether: LightBeam
+var _faded := 0.0        # how see-through she is drawn now (0 solid)
 
 
 func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
@@ -441,7 +447,7 @@ func _break_gem(ring: int) -> void:
 func _crown_point() -> Vector3:
 	if model != null and model.head != null and model.head.is_inside_tree():
 		return model.head.global_position
-	return global_position + Vector3(0, 5.2, 0)
+	return global_position + Vector3(0, 7.6, 0)   # her head joint at MODEL_SCALE
 
 
 ## A burning star the Starhook pulled: it flies to the gem and strikes it (the Star gem's tool).
@@ -510,6 +516,7 @@ func _physics_process(delta: float) -> void:
 		_ensure_orrery()
 	if is_dead():
 		return
+	_tick_see_through(delta)
 	if hold:
 		return
 	_retarget -= delta
@@ -740,7 +747,9 @@ func _make_move(p_kind: String) -> BossMove:
 			s.on_star_pulled = _on_star_pulled
 			return s
 		"comet":
-			return CometCharge.new()
+			var c := CometCharge.new()
+			c.width = COMET_WIDTH
+			return c
 		_:
 			var l := ConstellationLines.new()
 			l.node_points = _star_points
@@ -1199,6 +1208,34 @@ static func _glow_mat(c: Color, energy: float, alpha: float = 1.0) -> StandardMa
 	return m
 
 
+## True when her body stands between a camera at `cam` and a player at `at` (she stands at `body`).
+static func hides(cam: Vector3, at: Vector3, body: Vector3) -> bool:
+	var head := at + Vector3(0, 1.0, 0)
+	var line := Vector2(head.x - cam.x, head.z - cam.z)
+	if line.length_squared() < 0.01:
+		return false
+	var t := Vector2(body.x - cam.x, body.z - cam.z).dot(line) / line.length_squared()
+	if t <= 0.0 or t >= 1.0:   # behind the camera, or the player stands in front of her
+		return false
+	var near := Vector2(cam.x, cam.z) + line * t
+	return near.distance_to(Vector2(body.x, body.z)) < HIDE_HALF and lerpf(cam.y, head.y, t) < body.y + HIDE_TOP
+
+
+func _tick_see_through(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if model == null or cam == null:
+		return
+	var want := 0.0
+	for p in move_players():
+		if hides(cam.global_position, p.global_position, global_position):
+			want = SEE_THROUGH
+	if is_equal_approx(_faded, want):
+		return
+	_faded = want if absf(_faded - want) < 0.01 else lerpf(_faded, want, MoveFeel.smooth(8.0, delta))
+	for g: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
+		g.transparency = _faded
+
+
 func _tick_visuals() -> void:
 	if _orrery == null or not is_instance_valid(_orrery):
 		return
@@ -1220,7 +1257,7 @@ func _tick_visuals() -> void:
 		_zs_tether.clear()
 	else:
 		var a := emblem_point(locked_ring) + Vector3(0, 1.0, 0)
-		var b := global_position + Vector3(0, 2.5, 0)
+		var b := global_position + Vector3(0, 3.75, 0)
 		_zs_tether.tint(RING_COL[locked_ring])
 		# It thins over the last second of the lock: how long the opening has left can be read off it.
 		_zs_tether.strength = clampf(_stage_t, 0.25, 1.0)

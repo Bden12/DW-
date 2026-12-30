@@ -4,7 +4,7 @@ extends Node3D
 ## spark on it; it is a Sunlens target (SunLens.TARGETS) that counts only light which bounced off a mirror first
 ## (`needs_bounce`), so it opens with reflected sunlight: the Sun isle's mirror is there for it (OrreryCitadel.SUN_MIRROR).
 
-const HEIGHT := 5.2
+const HEIGHT := 8.6   # round her crown at ZenithSovereign.MODEL_SCALE (step 638)
 const SHELL := 2.4
 
 var boss: ZenithSovereign
