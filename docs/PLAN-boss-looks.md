@@ -16,7 +16,7 @@ One session a row, **one after another** (rows share the build scripts and `rig.
 | BL1 | Sluiceguard | The first boss anyone meets, about as tall on screen as its adds | About 1.4x bigger; the model stays | S | done, step 636 ([before / after](art/boss-looks-sluiceguard.jpg)) |
 | BL2 | Zenith Sovereign | The final boss is a tenth of the screen's height; the floor rings are louder | `MODEL_SCALE` 2.4 to about 3.6; wider gold rings behind the head | M | done, step 638 ([before / after](art/boss-looks-sovereign.jpg)) |
 | BL3 | Custodian | Grey-green on a grey-green floor (brightness about 61 on 50) | Rust-orange plates on shoulders and back | S | done, step 639 ([before / after](art/boss-looks-custodian.jpg)): stands out by colour; in greyscale the plates sit at floor brightness |
-| BL4 | **Astrarch** | Its guard's body (Starstag) plus a crown, and the crown breaks off | **Overhaul:** a stag-shaped hole in the night sky | L | open |
+| BL4 | **Astrarch** | Its guard's body (Starstag) plus a crown, and the crown breaks off | **Overhaul:** a stag-shaped hole in the night sky | L | step 642: [design sheet](art/boss-looks-astrarch-takes.jpg) waits for the owner's pick (A, the Wheel, recommended) |
 | BL5 | **Solarch** | Its guard's body (Dawn Lion) plus wings; the sun boss is a dark shape | **Overhaul:** the sunrise | L | open |
 | BL6 | Lunarch | Its guard's body (Tidemoth); the moon disk does read | Silver crescents stretched past the wingtips: two moons frame the disk | S | open |
 | BL7 | Vesper | Starry blue wings on a starry blue floor (about 68 on 51) | Pale moon-silver wing panels | S | open |
@@ -45,4 +45,5 @@ Resculpt on the **existing skeletons**: the joints are new and good (`PLAN-enemy
 - `RES=960x540 TIMEOUT=540 tools/sh/render.sh ...`; an arena shot takes about 4 minutes, two at a time at most.
 - Sluiceguard `screenshot <out> sluice` · Sovereign `screenshot_orrery <out>` · Custodian, Patient Nine `screenshot_crucible <out> custodian|patient` (Patient Nine was in its
   pipes: catch it out) · Solarch `screenshot_solarch <out> 1 live` (its own wide camera; about 1.5x bigger in play) · Knellborn `screenshot_under <dir> gloamfen|skyreach boss`.
-- **Nothing shoots the Astrarch or Lunarch in their arenas.** BL4 adds that (one tool for both), and takes the "before" shots first.
+- Astrarch, Lunarch: `screenshot_royal <dir> astrarch|lunarch [guard]`, whole and with the part broken, about a minute. The Star arena's floor is pale, so dark reads and cream or
+  silver fades; the Lunarch's open isles have no pulled-back camera: it is fought at the usual 14 m.
