@@ -108,6 +108,7 @@ static func build(id: StringName, color: Color, element: Enums.Element, p_coat :
 				b._hide(id)
 	else:
 		b._r_fallback()
+	ShadowShape.dress(m)
 	return m
 
 
@@ -3224,6 +3225,7 @@ static func _weapon_from_art(root: Node3D, mesh: ArrayMesh, w: WeaponDef, c: Col
 	mi.mesh = mesh
 	for i in mesh.get_surface_count():
 		mi.set_surface_override_material(i, mats.get(_slot_base(_surface_slot(mesh, i)), p_metal))
+	ShadowShape.give(mi)
 	root.add_child(mi)
 
 

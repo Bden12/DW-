@@ -369,7 +369,7 @@ func outline(a: Actor, solid: float, size: float) -> Actor:
 	a.ghost.set_shader_parameter(&"solid", solid)
 	for mi: MeshInstance3D in a.model.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = a.ghost
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ShadowShape.none(a.model)
 	a.scale = Vector3.ONE * size
 	return a
 

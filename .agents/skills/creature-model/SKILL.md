@@ -87,6 +87,7 @@ Templates: `tools/blender/monsters.py`, `monsters_wild.py` (feathers, shell, pla
    `$GODOT --headless --path . --script res://tools/export_rig.gd -- res://tools/blender/rig.json`
 2. Edit the builder. Coordinates are **Godot model space, in the joint's local frame** (+Y up, forward is −Z, metres). The kit converts to Blender (x, −z, y). The joint's rest position is in `rig.json`.
 3. `tools/sh/rebuild_models.sh /tmp/sheets <id>`: builds and prints `id: N triangles, M parts`, imports into Godot, then renders `/tmp/sheets/<id>.png` (front, 3/4, side, back, game camera, silhouette).
+   The import also bakes a shadow shape per part (`tools/import/shadow_shapes.gd`, step 622); `test_step622` fails for a part without one: run `tools/sh/import.sh`, which bakes them again when the baker changed.
 4. **Open the sheet and look.** Check from the game camera too (the 5th view): the silhouette must read at that size. Compare against the design sheet notes in art README §3.
 5. In-game check: `tools/sh/render.sh screenshot_field guard /tmp/f.png` (field enemies) or `screenshot /tmp/b.png boss` / `sluice`. Filmstrips: `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` or `anim_sheet /tmp/a <id>`. Moving parts must follow their joints.
 6. Hitboxes: `$GODOT --headless --path . --script res://tools/hitbox_audit.gd` compares the model's size with its capsule and hit radius (0 flagged, or a reason in `KNOWN`). A model that grew or shrank needs its `radius` / `hit` (enemies) or `body_radius` (forms) updated.
