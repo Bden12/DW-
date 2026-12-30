@@ -346,7 +346,7 @@ func _process(_delta: float) -> bool:
 		if view == "armory" and OS.get_environment("WEAPON") != "":
 			for t in player.progress.tech.values:
 				player.progress.tech.values[t] = 99999.0
-			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"),
+			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON").get_slice(",", 0),
 				int(OS.get_environment("GRADE")) as Enums.Grade)))
 	if view == "pass" and frames == 20:
 		player.global_position = f.triggers[0].global_position + Vector3(0, 0.1, 0)
@@ -359,6 +359,8 @@ func _process(_delta: float) -> bool:
 		_event_act(f, player)
 	if view == "siege_offer_page" and frames == 30:
 		f.siege.use_stone()
+	if view == "armory" and OS.get_environment("GRADES") != "":
+		return _armory_ladder(player)
 	if view == "combat":
 		return _combat(player, f)
 	if view == "staff":
@@ -718,6 +720,25 @@ func _emerge_act(f: SaltmereFlats, player: PlayerController) -> void:
 
 
 var _struck: Enemy = null   # HIT_KIND's body
+
+
+## armory with GRADES=1: every grade of each family in WEAPON (comma separated) in one run (step 632), saved as <out>_<family>_<grade>.png.
+func _armory_ladder(player: PlayerController) -> bool:
+	const EVERY := 14   # frames a weapon is up: the arm settles, Omega's motes rise
+	player.hp = player.max_hp
+	if frames < 60:
+		return false
+	var families := OS.get_environment("WEAPON").split(",")
+	var i := (frames - 60) / EVERY
+	if i >= families.size() * Enums.GRADE_NAMES.size():
+		return true
+	var fam := families[i / Enums.GRADE_NAMES.size()]
+	var grade := i % Enums.GRADE_NAMES.size()
+	if (frames - 60) % EVERY == 0:
+		player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(fam, grade as Enums.Grade)))
+	elif (frames - 60) % EVERY == EVERY - 1:
+		root.get_viewport().get_texture().get_image().save_png("%s_%s_%d.png" % [out_path.get_basename(), fam.to_lower().replace(" ", "_"), grade])
+	return false
 
 
 ## Swing at one of the pack, held in front of the player on open grass; save the frame a few

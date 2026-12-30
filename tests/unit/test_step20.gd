@@ -323,7 +323,7 @@ func test_grades_add_parts_without_reach() -> void:
 
 ## Families with a model of their own at every grade (build_weapons.py `w.shape(g)`, steps 625 and 630; the owner wants
 ## all of them). The others are still one shape for every grade.
-const SHAPED := ["Twinblades"]
+const SHAPED := ["Twinblades", "Longblade", "Greatblade"]
 
 
 ## The blade's outline at one grade: the corners of its steel, sorted, without the parts a grade stacks on.

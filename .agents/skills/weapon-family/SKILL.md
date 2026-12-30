@@ -36,9 +36,10 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
      Move today's builder into `shape(0)` untouched. In `t_<id>`, tiers 1-2 can stay shared on a shared grip; the parts of later grades are
      refitted per shape (a tier no grade of that shape shows is an error). `arc_blade` makes hooked, waved or bowed blades, `_mirror` its
      other side, `_barb` thorns and feathers, `_on_line` an inlay that follows one. Alpha's reach to 5 mm at both ends; the budget is per
-     grade shown. Add the family to `SHAPED` in `test_step20.gd`. Judge at play distance: `DIST=play FORM=pyrefang WEAPON=<f> GRADE=<0-6>
-     tools/sh/render.sh screenshot_field armory out.png` (`combat` often hides the blade behind the head). Make outlines differ
+     grade shown. Add the family to `SHAPED` in `test_step20.gd`. Judge at play distance, all seven in one run (~20 s a picture, so in the background):
+     `GRADES=1 DIST=play FORM=pyrefang WEAPON=<f>[,<f>] tools/sh/render.sh screenshot_field armory out.png` (saves `out_<f>_<grade>.png`) (`combat` often hides the blade behind the head). Make outlines differ
      (hook, wave, hole, fork, wings), growing grander with the grade, not detail. Sketch all six as control points first, then one render.
+     Check the README §7 list first: another family must not already have that idea at that grade (step 632: three forks at Zeta). A stepped outline (a bolt, an axe head) is a `plate`.
    - Old primitive stand-ins in `ModelLibrary.weapon_shape` remain as the fallback for unknown families.
 5. **Sound:** swings play `whoosh` / `whoosh_heavy` at the swing; hits pick `hit_slash` / `hit_blunt` / `hit_shot` by type (the `sfx` skill).
    - No recordings here? The forge can make them (`foley.owns` false): put the name in `HEARD` in `sfx_forge.py`, then check the share of energy under 150 Hz (step 528: a thump at full gain made a hit 90% bass; 0.4 was right).
