@@ -40,6 +40,7 @@ tools/sh/bench.sh vista off=ssao out=/tmp/v_nossao.json
 tools/sh/bench.sh vista scale=0.5 out=/tmp/v_half.json    # pixel-bound if this roughly halves GPU ms
 python3 tools/sh/bench_compare.py /tmp/v_base.json /tmp/v_nossao.json
 ```
+- **Shadows** (step 622): `tools/sh/render.sh shadow_view <scenario> out=<dir> vary=shapes` draws one stopped frame with and without `ShadowShape`; the pictures must match. A new kit or place: `ShadowShape.build(root)` once it stands; to take a model's shadow away use `ShadowShape.none(model)`, never `cast_shadow = OFF` in a loop over its meshes.
 - `off=` takes `ssao,msaa,glow,fog,shadows,ink`. `scale=` sets the 3D render scale. `ink` turns on the ink outlines.
 - The toggles exist to measure. Don't change the approved lighting look (AGENTS.md) because of a number. Instead, propose a graphics-quality option and ask the user.
 

@@ -87,6 +87,8 @@ static func merged(m: ArrayMesh, glass := PackedInt32Array()) -> ArrayMesh:
 	var shape := ArrayMesh.new()
 	shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], coarser, eight)
 	shape.custom_aabb = m.custom_aabb
+	if not glass.is_empty() and not skinned:
+		shape.custom_aabb = m.get_aabb()      # the coarser copies are chosen by the size of the whole
 	return shape
 
 

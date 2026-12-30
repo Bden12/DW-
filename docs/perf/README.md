@@ -462,3 +462,23 @@ few ms either way is noise. The goal is nothing over 33 ms.
 - **Cheapest saving, tried and not kept:** the sun's shadows are three quarters of it (`off=shadows`: 809). Each body part casts once per paint slot, 3-6 times, in every shadow step, though a shadow has no paint. One merged shadow
   shape per part gave the same picture for **1,870-2,050 draw calls instead of about 3,400**. But the merged shape has no coarser copies for far shadows, so triangles rose 40%, and building it in the game takes up to 46 ms a part the
   first time a kind appears. Bake it with the models, coarser copies included, and it is worth doing.
+
+## Step 622: cheaper sun shadows, same picture (2026-12-30)
+`tools/shadow_view.gd` in this container (llvmpipe, 1600x900, High): the very same stopped frame drawn both ways. Draw calls of the shadow passes; "all" adds what you see.
+
+| Scenario | Shadows, before → after | All draw calls, before → after | Pixels that changed |
+|---|---|---|---|
+| camp | 1,462 → 378 | 1,613 → 529 | 0 |
+| vista | 1,743 → 568 | 2,590 → 1,415 | 0 |
+| crowd | 3,288 → 972 | 3,726 → 1,410 | 0 |
+| gloamfen | 1,804 → 738 | 2,692 → 1,626 | 16 (the shine on one water shot) |
+| aetherworks | 1,811 → 643 | 2,288 → 1,120 | 0 |
+| sovereign3 | 339 → 212 | 508 → 381 | 0 |
+
+- **Why:** the engine draws a part's shadow once per paint on it, in every step of the sun's shadow, and every box of its own size is a mesh of its own. A shadow has neither paint nor a need for its own box.
+- **Painted models** (creatures, held weapons, props): one shape per part, baked when Godot imports the .glb (`tools/import/shadow_shapes.gd`), of the part's own triangles **and its own coarser copies**, so far shadows cost no more triangles than before (step 570's try had none and cost 40% more). `ShadowShape` hangs it on the part.
+- **Built scenery** (`ShadowShape.build`, once when the camp, a field or a dungeon stands): boxes all cast through one unit box stretched to size, round things through one per proportion; the engine draws equal shapes together.
+- **Left alone:** see-through, two-sided, cut-out and moving paint (leaves, water, rot), MultiMeshes (already one draw) and terrain.
+- **Cost:** about 14 ms once when a region loads, 0.13 ms per enemy built. Real frame rates are not measured (no GPU here).
+- **Triangles** are the same per part; in a scene up to 14% fewer were counted, because parts at the edge of a shadow step are kept or dropped slightly differently.
+- **See it again:** `tools/sh/render.sh shadow_view crowd out=<dir> vary=shapes` (or `who`, `find`).

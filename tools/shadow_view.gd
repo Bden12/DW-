@@ -1,7 +1,7 @@
 extends "res://tools/benchmark.gd"
 ## Step 622: what the sun's shadows cost and whether a change shows. Loads a benchmark scenario, lets it settle, stops time, and then
 ## draws the very same frame with things switched: draw calls and triangles of the shadow passes, and a picture of each.
-##   $GODOT --path . --rendering-driver vulkan --resolution 1600x900 --script res://tools/shadow_view.gd -- <scenario>[,..] out=<dir> [vary=who|shapes] [frames=<n to settle, 60>]
+##   $GODOT --path . --rendering-driver vulkan --resolution 1600x900 --script res://tools/shadow_view.gd -- <scenario>[,..] out=<dir> [vary=who|shapes|find] [frames=<n to settle, 60>]
 ## vary=who (default): who casts them (everything, no creatures, no scenery in MultiMeshes, no other scenery, none).
 ## vary=shapes: with and without ModelLibrary's shadow shapes, and a second "with" to show how much two frames differ by themselves.
 
@@ -59,7 +59,31 @@ func _process(delta: float) -> bool:
 	return false
 
 
+## vary=find: which kinds (a creature's id, or the script that built the thing) draw other triangles through their shapes than by themselves.
+var _groups := {}
+
+func _group_all() -> void:
+	_groups.clear()
+	for s in root.find_children("*", "GeometryInstance3D", true, false):
+		if not s is ShadowShape:
+			continue
+		var key := "?"
+		var p: Node = s.get_parent()
+		while p:
+			if p is CreatureModel:
+				key = "creature %s" % (p as CreatureModel).id
+				break
+			if key == "?" and p.get_script():
+				key = (p.get_script() as Script).resource_path.get_file()
+			p = p.get_parent()
+		_groups.get_or_add(key, []).append(s)
+
+
 func _names() -> Array:
+	if _vary == "find":
+		if _groups.is_empty():
+			_group_all()
+		return ["shapes"] + _groups.keys()
 	return ["all", "no creatures", "no multimeshes", "no other scenery", "none"] if _vary == "who" else ["shapes", "old", "shapes again"]
 
 
@@ -68,6 +92,12 @@ func _switch(which: int) -> void:
 		if is_instance_valid(g[0]):
 			g[0].cast_shadow = g[1]
 	_off_now.clear()
+	if _vary == "find":
+		ShadowShape.show_all(root, true)
+		if which > 0:
+			for s in _groups[_names()[which]]:
+				ShadowShape.swap(s, false)
+		return
 	if _vary == "shapes":
 		ShadowShape.show_all(root, which != 1)
 		return
@@ -100,4 +130,5 @@ func _read(which: int) -> void:
 		RenderingServer.viewport_get_render_info(_vp_rid, sh, dc), RenderingServer.viewport_get_render_info(_vp_rid, sh, pr)])
 	var img := root.get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)
-	img.save_png(_dir.path_join("%s_%s.png" % [scenarios[_i], String(_names()[which]).replace(" ", "_")]))
+	if _vary != "find":
+		img.save_png(_dir.path_join("%s_%s.png" % [scenarios[_i], String(_names()[which]).replace(" ", "_")]))

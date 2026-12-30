@@ -111,8 +111,12 @@ static func none(model: Node) -> void:
 static func show_all(root: Node, on: bool) -> void:
 	for s in root.find_children("*", "GeometryInstance3D", true, false):
 		if s is ShadowShape:
-			(s as ShadowShape).visible = on
-			(s.get_parent() as MeshInstance3D).cast_shadow = SHADOW_CASTING_SETTING_OFF if on else SHADOW_CASTING_SETTING_ON
+			swap(s, on)
+
+
+static func swap(s: ShadowShape, on: bool) -> void:
+	s.visible = on
+	(s.get_parent() as MeshInstance3D).cast_shadow = SHADOW_CASTING_SETTING_OFF if on else SHADOW_CASTING_SETTING_ON
 
 
 ## Only plain paint casts what the bare shape casts: see-through, cut-out, two-sided and shader paint keep their own shadow.
