@@ -1343,6 +1343,20 @@ Normal Spire from level 10, six seeds each, mean; share of max HP really taken:
 - It can't bait, kite, use cover or learn a boss's pattern. Only the Normal Spire is measured; Hard and the other regions run (`args=`), unmeasured.
 - **Open:** "the owner cleared the Leviathan on 0-2 disks" (step 407 below) looks like the model's own "Disks: skilled 0-2 a run" from step 235, not a count of the owner's. Ask before building on it: `BOSS_CARE` does.
 
+### The fight log and the bot's hands (step 603)
+`FightLog` writes one line a fight (damage by cause, disks, falls, what met each blow, when the guard went up, how soon a red mark was left) to
+`user://fight_log.jsonl`. **Only on the owner's PC** ("only run it on my PC"): it is off without the empty file `user://fight_log.on`, which no build or menu makes.
+The balance bot is watched by the same log, so a person and a bot are measured alike, and `tools/fight_fit.py` turns a person's log into the bot's hands.
+
+- Checked against the bot's own count on whole Spire runs: damage a room within 0.01 of max HP, disks and falls the same.
+- `fight_fit.py learn`, from 40 Normal Spires played with hands drawn at random, off by this much on runs it hadn't seen: reaction 0.02 s, parry timing 0.02 s,
+  gap between swings 0.02 s, the HP it heals at 0.03, blows missed 0.05, marks misjudged 0.06, parrying a red mark 0.08, parry against guard 0.09.
+  How much the reaction varies and how greedy it is can't be told from a log: they stay at the average level.
+- **Limits:** learnt on the Normal Spire, so fit from fights there (the default). It copies how a person presses, not what they know: no kiting, no cover, no learning a boss. So
+  a fitted bot that takes more than the owner shows what knowledge is worth, not that the fit is wrong.
+- **Seeded runs repeat in full since this step.** Step 598 said so after one seed; most runs split after 3 to 10 minutes, on a blast seeded with an instance id and on sparks that
+  shared the fights' dice and showed or not by the wall clock. Six seeds at three levels, twice each, now match to the last second. Step 598's averages stand; its paired differences were a little noisier than they should be.
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less
