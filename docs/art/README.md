@@ -527,15 +527,16 @@ clinging to the weapon and motes rising off it, in world space so a swing leaves
 
 ![Five families from Alpha to Omega: side, top, in hand](weapon_grades.png)
 
-**Three shapes a family (step 625; the Twinblades pilot, waiting for the owner's verdict).** Alpha-Gamma keeps the family's
-first silhouette, Delta-Epsilon and Zeta-Omega each get their own; trims, finishes and the stacking parts go on top, moved to
-sit on each shape. Reach, grip and hit area stay the family's. Still one glb: geometry inside `with w.shape(n):` gets slots
-named `metal_g3to4` (from Delta to Epsilon only), and `_weapon_mesh_at` leaves out the shapes of other grades. A family without
-`shape` blocks is one shape for every grade, as before. Twinblades: a kukri; a hooked crescent; a split blade with two prongs
-round an open middle. What reads at the steep game camera is the outline seen from above: a hook, or a hole at least 0.25 m wide
-(a narrower gap closed up, and Omega's haze filled it). Bevels, studs and inlays don't show from there.
+**A model at every grade (steps 625 and 630; the owner's decision, 30 Dec 2026).** Every weapon family gets a blade, head or
+barrel of its own at each of the seven grades, Alpha keeping today's. Built so far: Twinblades (kukri, leaf blade, wavy kris, hooked
+crescent, curled moon with a back hook, split fork, Omega's feathered blade round a lit core); the other 22 families still wear one
+shape with stacking parts until their turn. Trims and finishes stay on top, and the parts of the grades so far are refitted to each
+shape. Reach, grip and hit area stay the family's. Still one glb: geometry inside `with w.shape(g):` gets slots named `metal_g3to3`
+(Delta alone; `w.shape(a, b)` for a range), and `_weapon_mesh_at` leaves out the other grades' shapes. What reads at the steep game
+camera is the outline seen from above: a hook, a wave, a hole at least 0.25 m wide (a narrower gap closed up, and Omega's haze
+filled it). Bevels, studs and inlays don't show from there. Omega alone may build with `glow`.
 
-![Twinblades: the ladder Alpha to Omega, then Alpha, Delta, Zeta and Omega at the game camera](weapon_shapes_twinblades.png)
+![Twinblades, Alpha to Omega: from above, and at the game camera](weapon_shapes_twinblades.png)
 
 **The endgame layers (step 419)** are one second pass over the steel (slots `metal` and `edge`; `weapon_layers.gdshader`,
 `ModelLibrary.item_shape` / `dress_layers`), two draws per weapon and only on one that has a layer. **Ascended**: cracked-crystal
