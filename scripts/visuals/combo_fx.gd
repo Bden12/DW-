@@ -277,6 +277,9 @@ func _skin(info: Dictionary, mat: Material) -> Array[MeshInstance3D]:
 		skin.material_override = mat
 		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(skin)
+		if mi.skin != null:      # a limb that bends: the copy bends with it
+			skin.skin = mi.skin
+			skin.skeleton = skin.get_path_to(mi.get_node(mi.skeleton))
 		made.append(skin)
 	_skins.append_array(made)
 	return made
@@ -334,7 +337,7 @@ func _break_apart(info: Dictionary, feet: Vector3, how := {}) -> bool:
 		var cuts: int = plan[joint].cuts if how.get("cuts", true) else 0
 		var shards := {}   # which side of the cuts -> [{mi, piece}]
 		for mi: MeshInstance3D in plan[joint].meshes:
-			for piece: Dictionary in _split(mi.mesh, _cuts_of(mi.mesh, cuts)):
+			for piece: Dictionary in _bones_of(mi) if mi.skin != null else _split(mi.mesh, _cuts_of(mi.mesh, cuts)):
 				(shards.get_or_add(piece.side, []) as Array).append({"mi": mi, "piece": piece})
 		for side in shards:
 			if how.has("group"):
@@ -355,7 +358,10 @@ static func warm(model: Node3D) -> void:
 	var plan := _plan(model)
 	for joint in plan:
 		for mi: MeshInstance3D in plan[joint].meshes:
-			_split(mi.mesh, _cuts_of(mi.mesh, plan[joint].cuts))
+			if mi.skin != null:
+				_bones_of(mi)
+			else:
+				_split(mi.mesh, _cuts_of(mi.mesh, plan[joint].cuts))
 
 
 ## The same for a kind of creature by name, from a throwaway model.
@@ -405,9 +411,10 @@ static func _plan(model: Node3D) -> Dictionary:
 		if not shown:
 			continue
 		var box := at * mi.get_aabb()
-		if not plan.has(mi.get_parent()):
-			plan[mi.get_parent()] = {"cuts": 0, "meshes": [], "box": box}
-		var joint: Dictionary = plan[mi.get_parent()]
+		var on: Node = mi if mi.skin != null else mi.get_parent()   # limbs that bend share a skeleton: each is its own part
+		if not plan.has(on):
+			plan[on] = {"cuts": 0, "meshes": [], "box": box}
+		var joint: Dictionary = plan[on]
 		joint.meshes.append(mi)
 		joint.box = (joint.box as AABB).merge(box)
 	var biggest: Variant = null
@@ -429,7 +436,7 @@ func _box_of(list: Array) -> AABB:
 	var one := true
 	for e: Dictionary in list:
 		var mi: MeshInstance3D = e.mi
-		var b := (global_transform.affine_inverse() * mi.global_transform) * (e.piece.box as AABB)
+		var b := (global_transform.affine_inverse() * _place_of(mi, e.piece)) * (e.piece.box as AABB)
 		box = b if one else box.merge(b)
 		one = false
 	return box
@@ -454,7 +461,7 @@ func _fly(list: Array, core: Vector3, floor_y: float, how: Dictionary, group: in
 		# No tint pass and no shadow: a body in flight already draws its broken faces twice (the inside says the rest).
 		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pivot.add_child(copy)
-		copy.global_transform = mi.global_transform
+		copy.global_transform = _place_of(mi, piece)
 		var inner: Material = how.get("inner")
 		if piece.cut and inner != null:   # solid where it broke: its far side, seen through the hole
 			var inside := MeshInstance3D.new()
@@ -556,6 +563,67 @@ static func _split(mesh: Mesh, cuts: int) -> Array:
 		_cuts.clear()
 	_cuts[key] = out
 	return out
+
+
+## A limb that bends (step 610) comes apart at its joints: a piece for each bone, no longer skinned, placed by _place_of.
+static func _bones_of(mi: MeshInstance3D) -> Array:
+	var key := [mi.mesh.resource_path if mi.mesh.resource_path != "" else str(mi.mesh.get_rid().get_id()), "bones"]
+	if _cuts.has(key):
+		return _cuts[key]
+	var made := {}   # bone of the skin -> piece
+	for surface in mi.mesh.get_surface_count():
+		var arrays := mi.mesh.surface_get_arrays(surface)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var per := bones.size() / verts.size()
+		var most := PackedInt32Array()
+		most.resize(verts.size())
+		for v in verts.size():
+			var best := v * per
+			for k in range(v * per + 1, (v + 1) * per):
+				if weights[k] > weights[best]:
+					best = k
+			most[v] = bones[best]
+		arrays[Mesh.ARRAY_BONES] = null
+		arrays[Mesh.ARRAY_WEIGHTS] = null
+		for bone in mi.skin.get_bind_count():
+			var tris := PackedInt32Array()
+			var box := AABB()
+			for i in range(0, index.size(), 3):
+				if most[index[i]] != bone:
+					continue
+				for k in 3:
+					var p := verts[index[i + k]]
+					box = AABB(p, Vector3.ZERO) if tris.is_empty() else box.expand(p)
+					tris.push_back(index[i + k])
+			if tris.is_empty():
+				continue
+			var piece: Dictionary = made.get_or_add(bone, {"side": bone, "bone": bone, "mesh": ArrayMesh.new(), "surfaces": [], "box": box, "cut": true})
+			var part := arrays.duplicate()
+			part[Mesh.ARRAY_INDEX] = tris
+			var am: ArrayMesh = piece.mesh
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
+			am.surface_set_material(am.get_surface_count() - 1, mi.mesh.surface_get_material(surface))
+			piece.surfaces.append(surface)
+			piece.box = (piece.box as AABB).merge(box)
+			am.custom_aabb = piece.box
+	if _cuts.size() > CUTS_KEPT:
+		_cuts.clear()
+	_cuts[key] = made.values()
+	return _cuts[key]
+
+
+## Where a piece of `mi` is drawn now, in the world: with its mesh, or with its bone.
+static func _place_of(mi: MeshInstance3D, piece: Dictionary) -> Transform3D:
+	if not piece.has("bone"):
+		return mi.global_transform
+	var sk := mi.get_node(mi.skeleton) as Skeleton3D
+	var bone := mi.skin.get_bind_bone(piece.bone)
+	if bone < 0:
+		bone = sk.find_bone(mi.skin.get_bind_name(piece.bone))
+	return mi.global_transform * sk.get_bone_global_pose(bone) * mi.skin.get_bind_pose(piece.bone)
 
 
 ## What shows where a body was cut: its far side, in one colour with a little light of its own.

@@ -165,14 +165,18 @@ func _dress(scene: PackedScene) -> void:
 	for n in names:
 		joints[names[n]] = n
 	var art := scene.instantiate()
-	if not art.find_children("*", "Skeleton3D", true, false).is_empty():
-		_dress_skinned(art, joints)
-		return
 	var meshes: Array = []
+	var bent: Array = []   # drawn by a skeleton: a whole player form, or just the limbs that bend on an enemy (step 610)
 	for mi: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
+		if mi.get_parent() is Skeleton3D:
+			bent.append(mi)
+			continue
 		var j := String(mi.name).get_slice("__", 0)
 		var to: Node3D = joints.get(j, model)
 		meshes.append([mi, to, rest_in_model(mi, art)])
+	if meshes.is_empty() and not bent.is_empty():
+		_dress_skinned(art, joints)
+		return
 	for old: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		old.get_parent().remove_child(old)
 		old.free()
@@ -184,6 +188,10 @@ func _dress(scene: PackedScene) -> void:
 		to.add_child(mi)
 		mi.transform = rest_in_model(to, model).affine_inverse() * (e[2] as Transform3D) if to != model else e[2]
 		_skin(mi)
+	if not bent.is_empty():
+		model.skin = SkinRig.fit(model, art, joints)
+		for mi: MeshInstance3D in bent:
+			_skin(mi)
 	art.free()
 
 
@@ -715,6 +723,12 @@ func limbs(parent: Node3D, pos: Vector3, list: String, p_build: Callable) -> voi
 ## model), and how far forward the ball of the foot is.
 func knee(leg: Node3D, side: float, at: Vector3, ankle: Vector3, ball_z: float) -> void:
 	model.walk_swing = 0.45
+	model.strides = true
+	hock(leg, side, at, ankle, ball_z)
+
+
+## The same joints in an enemy's leg (step 610), which keeps its own gait: the knee and the hock where the sculpt has them.
+func hock(leg: Node3D, side: float, at: Vector3, ankle: Vector3, ball_z: float) -> void:
 	var m := Vector3(side, 1, 1)
 	var shin := pivot(leg, at * m - leg.position)
 	var ft := pivot(shin, (ankle - at) * m)
@@ -995,6 +1009,13 @@ func _r_brood_frog() -> void:
 
 ## Gristlehop — neutral hopping skirmisher; huge hind legs, long ears, bone spurs.
 func _r_gristlehop() -> void:
+	_hopper()
+	for i in 2:
+		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.28, 0.22, -0.07), Vector3(0.285, 0.145, 0.3), -0.21)
+
+
+## Its body, which Patient Nine grew out of.
+func _hopper() -> void:
 	model.gait = "hop"
 	limbs(model, Vector3(0.24, 0.42, 0.12), "legs", func(p: Node3D, _s: float):
 		part(p, "ball", Vector3(0.3, 0.48, 0.52), Vector3(0, -0.06, 0.04), main)            # haunch
@@ -2365,7 +2386,7 @@ func _r_warcaller() -> void:
 ## Patient Nine (step 246, R3-15) — the Crucible's first mini-boss: a Gristlehop grown long in a tank. The
 ## same hopper rig with graft clamps on the haunches, a feed tube and glowing splice seams down the back.
 func _r_patient_nine() -> void:
-	_r_gristlehop()
+	_hopper()
 	part(model.hips, "cyl", Vector3(0.12, 0.5, 0.12), Vector3(0, 0.5, 0.22), dark, Vector3(55, 0, 0))   # feed tube
 	part(model.hips, "ball", Vector3(0.14, 0.1, 0.14), Vector3(0, 0.7, 0.36), glow)                      # its socket
 	for i in 3:   # splice seams

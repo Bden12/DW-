@@ -1,7 +1,7 @@
 # Plan: joints for the enemies
 
 Owner, 30 Dec 2026: "go over the enemy models and their movement as they need joints now like we gave the player characters".
-**Status: reviewed and planned, nothing built.** The first row (J1) is a small pilot: build it, show the owner, and stop until they say go.
+**Status: J1, the Gristlehop pilot, is built (step 610; result in section 9). Everything after it waits for the owner's go.**
 
 Written against `main` at step 607. Pictures: [enemy-joints-review.jpg](art/enemy-joints-review.jpg).
 
@@ -47,7 +47,7 @@ game camera, and the first two attacks. Not seen: the Spout Pup (read in code on
   - Cutting a limb in three adds two meshes, each drawn once per paint slot (3-6) and again in every shadow step. `crowd` is already over its budget: 3,664 draw calls of 3,500 (perf README, step 570).
   - Bending adds no draw calls and leaves no seam. Its price: `ModelLibrary._dress` takes a body as all rigid or all skinned today, and **Shatter breaks a body by parent joint**
     (`ComboFx._plan`), so a bent limb must still give it pieces, posed as drawn.
-  - J1 tries it on one enemy and measures both. Whatever it finds becomes the rule for every later row.
+  - **Settled by J1 (step 610): bend it.** Measured in section 9; the cut leg cost 8 more surfaces a body and tore open at the knee.
 - The joint goes where the sculpt already has the bend (the limb's points in `tools/blender/monsters_*.py`), so no enemy needs a new sculpt.
 
 ## 3. The rows
@@ -56,7 +56,7 @@ Size: M = one step, L = a long one.
 
 | Row | What | Enemies | Size |
 |---|---|---|---|
-| **J1 pilot** | The two flags, sockets, a hind shin and foot, a hop that plants its feet, bend against cut measured, the measurements of section 7 as a unit test. Front legs left alone | Gristlehop | L |
+| **J1 pilot, built (step 610)** | The two flags, sockets, a hind shin and foot, a hop that plants its feet, bend against cut measured, the measurements of section 7 as a unit test. Front legs left alone | Gristlehop | L |
 | **J2** | Sockets for every other enemy with legs, no new joints; full stride for bosses that walk in a held pose | the other 34 with walking legs | M |
 | **J3** | Knees and elbows | Rootstalker, Cablestalker, Voidstalker | L |
 | **J4** | The hopper on heavy bodies | Gloomtoad, Voltoad, Comet Toad, Patient Nine, Gloam Matriarch | L |
@@ -201,6 +201,26 @@ time on the ground or change the hop, without changing how fast it moves.
 ## 8. The owner's choices
 | Choice | Default |
 |---|---|
-| Build the pilot (J1)? | yes, then stop and look |
+| Build the pilot (J1)? | the owner said yes; built in step 610 |
 | The no-joint fixes of section 6: in one session now, or inside their rows? | inside their rows |
 | After the pilot: all fifteen rows, or stop after J8 (everything met most often in the four regions)? | decide once the pilot is on screen |
+
+## 9. What the pilot found (J1, step 610)
+![Before and with knees](art/enemy-joints-j1.jpg)
+
+| Gristlehop | Before | With knees |
+|---|---|---|
+| Leg off the body, worst moment | 148% of a leg (`gh_bite2`) | 0% in every move |
+| Hind feet still | 0% of the hop | over 33% (test), sliding 2 mm at most |
+| Jaw and claws on the contact frame | - | unchanged to 0.1 mm |
+| Triangles | 23,717 | 23,825 |
+| 16 of them on screen | 400 draw calls + 1,463 for shadows | the same |
+| Posing 16 of them | 0.50 ms a frame | 0.88 ms |
+
+- **Bend against cut:** posing the leg cut in three takes 0.77 ms, a little less than bent (0.88), but it draws 14 surfaces a body instead of 6, and the bite tears it to a bare shin. Bend.
+- **The hop didn't need changing.** Unfolded, the leg reaches 1.1 m, so the feet can stay put for the whole 0.75 m of a stance. Folded-up sculpts have more reach than their hip height suggests: check that before
+  retiming a gait.
+- **`crowd` can't judge a row by itself.** The fight is live and gave 3,528 draw calls before and 3,618 after on the same art. Compare a still scene of 16 bodies as well.
+- **What a later row reuses:** `ModelLibrary.hock` (joints), `Sculpt.bone` + `Creature.bend` (weights), `_dress` with both rigid and bent parts, `ComboFx._bones_of` (a bent limb breaks at its joints), and the socket line in
+  `CreatureModel._spring_leg`. A walker still needs `_bend` to follow the hips the same way (J2). `tests/unit/test_step610.gd` is the test to copy.
+- **Left alone:** the front legs still never stand still, and Patient Nine keeps its straight legs until J4.

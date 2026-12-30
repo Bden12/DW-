@@ -42,7 +42,7 @@ func _init(p_leg: Node3D, p_shin: Node3D, p_foot: Node3D, p_ball: Vector3) -> vo
 
 ## Bends the leg so the ball of its foot is at `at` (from the hip joint) with the heel tipped up by `tip`.
 func pose(at: Vector2, tip: float) -> void:
-	var to := at + _sole.rotated(-tip)          # the foot joint: the heel comes up and over the toes
+	var to := ankle_at(at, tip)
 	var d := clampf(to.length(), absf(_l1 - _l2) + 0.001, (_l1 + _l2) * REACH)
 	to = to.normalized() * d
 	var bend := acos(clampf((_l1 * _l1 + d * d - _l2 * _l2) / (2.0 * _l1 * d), -1.0, 1.0))
@@ -52,6 +52,16 @@ func pose(at: Vector2, tip: float) -> void:
 	leg.rotation.x = t - _a
 	shin.rotation.x = s - _b - leg.rotation.x
 	foot.rotation.x = -tip - (s - _b)
+
+
+## Where the foot joint is, from the hip joint, with the ball at `at`: the heel comes up and over the toes.
+func ankle_at(at: Vector2, tip: float) -> Vector2:
+	return at + _sole.rotated(-tip)
+
+
+## The most the heel can be up with the ball at `at` and the foot joint no higher than `y`.
+func tip_under(at: Vector2, y: float) -> float:
+	return asin(clampf((y - at.y) / _sole.length(), -1.0, 1.0)) - atan2(_sole.y, -_sole.x)
 
 
 ## Where the ball of the foot is now, from the hip joint at rest (the slide test).
