@@ -70,6 +70,7 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
   `JumpCourse.set_skin` (`"fen"`: lily pads, log ramps). Views `gf_*` in `tools/screenshot_field.gd`, bench
   scenario `gloamfen`.
 - Tints on instanced foliage go through `srgb_to_linear`; small foliage casts no shadow.
+- **Richer ground (step 628, pilot in Saltmere; `docs/PLAN-environments.md`)**: `theme.relief` (a world Rect2) turns on relief and `_build_drifts`; `theme.moor` colours its plants; `batch_square` cuts batches in squares (half the triangles, +150-250 draw calls). New dressing uses its own fixed dice, after the rest. Judge with `render.sh saltmere_tour <dir> [spots]` (seeded; `LOOK=old|squares|check`). Headless, a MultiMesh forgets its transforms: test `drifts`, not the batches. A second worktree needs the git-ignored `*.import` files copied too, or it silently builds the fallback scenery.
 - Use `OUTDOOR_LOOK` (approved lighting: low warm sun, sky ambient, light haze).
 - Ground surfaces must return the right `surface_at` for footstep sounds.
 - The map uncovers cell by cell. Arriving from camp shows the field's name.

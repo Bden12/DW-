@@ -1,6 +1,6 @@
 # Richer, more varied environments (plan, step 626; Saltmere Flats first)
 
-**Status: planned, waiting for the owner's OK. Nothing is built.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
+**Status: approved 30 Dec 2026 with the four recommendations of section 8. The pilot (EN1) is built, step 628 (section 10); EN2 waits for the owner's verdict on it.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
 The other three regions were not rendered for this plan.
 
 Decided by the owner (30 Dec 2026): bring the scenery's detail up towards the enemies'; make places richer and more varied; pay with the draw calls step 622 gave back; Saltmere goes first.
@@ -42,7 +42,7 @@ Measured on the same frozen frame, High, 1600x900, seen + shadows:
 | wide, river | 1,243 → 1,472 | 1,421k → 720k |
 | wide, north | 838 → 1,157 | 1,400k → 751k |
 
-So about 175-320 draw calls buy back 650-750k triangles, and that is what pays for the new scenery. It was tried in a throwaway script; that the picture stays identical is expected but **not yet checked** (EN1 does).
+So about 175-320 draw calls buy back 650-750k triangles, and that is what pays for the new scenery. It was tried in a throwaway script; EN1 built it with 35 m squares and checked that no pixel changes.
 
 ## 3. The changes, ranked by what a player notices for the cost
 | Rank | Change | Notice | Cost |
@@ -166,7 +166,7 @@ Bench meadow, vista, crowd, flock and siege1 one at a time against section 5; tr
 Done: the tables, a Windows build, and the owner's frame rates.
 ```
 
-## 8. For the owner to decide
+## 8. For the owner to decide (all four answered yes, 30 Dec 2026)
 | Question | Recommendation |
 |---|---|
 | How much ground detail? The art guide says "no realistic texturing" | **Clear relief at half an enemy's strength**, still painted-looking. The pilot shows it; the guide's line is updated if you like it |
@@ -180,3 +180,16 @@ They get relief and batches in squares almost free after EN2; each then needs it
 - **Aetherworks:** broken concrete, rust, moss in the seams; stretches by campus quarter. Dressing has no red or blue there.
 - **Skyreach last:** lit by night, so relief must read under the moon: pale stone, star-dust road; stretches by isle.
 - Dungeons and the camp are outside this plan.
+
+## 10. What the pilot built (EN1, step 628)
+![Before and after](screenshots/s628-pilot-track.jpg)
+![Wide](screenshots/s628-pilot-wide.jpg)
+![Warnings, in colour and without](screenshots/s628-pilot-warnings.jpg)
+
+- **Relief** (`relief.gdshaderinc`, four 512-pixel noise tiles the game makes for itself): grass, trodden earth and rock, only inside `theme.relief` (`SaltmereFlats.PILOT`), fading over 5 m. Ruts follow the track (the mask's alpha is the distance from its middle); stones differ in size and tone.
+- **Drifts** (`FieldArea._build_drifts`): low grass, heather and gorse (34-56 triangles each), nothing over 0.35 m within 9 m of a fight. Own fixed dice; the old tufts' rolls are still made, so events, colliders and everything outside the stretch are as before.
+- **Batches in 35 m squares** (`FieldArea.batch_square`, Saltmere only): `LOOK=check` shows 0 changed pixels. 25 m squares put the widest bench view over the ceiling (1,900 draw calls).
+- **See it:** `tools/sh/render.sh saltmere_tour <dir> [spots]`, with `LOOK=old` for before.
+- **Counts:** [perf README](perf/README.md), step 628. Every view is inside section 5's ceilings.
+- **What it shows up:** the smooth balloon trees and the clean cliff facets now stand out (EN4, EN3), and from far away the meadow is calmer than before, because the old light tufts are gone: EN2 should add contrast between drifts. Without colour, thin warning outlines are slightly less crisp on the grass, still readable.
+- **Not known:** frame rate and GPU time. Relief adds 6 texture reads a pixel to the ground and 8 to rock, inside the stretch. The owner's PC has to say.

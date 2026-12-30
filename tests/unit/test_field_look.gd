@@ -67,7 +67,7 @@ func test_squares_hold_every_piece_once() -> void:
 		for i in q.xf.size():
 			got.append(q.col[i])
 			check(q.xf[i] == e.xf[q.col[i]], "a piece keeps its place and tint")
-			if floori(q.xf[i].origin.x / 25.0) != floori(q.xf[0].origin.x / 25.0) or floori(q.xf[i].origin.z / 25.0) != floori(q.xf[0].origin.z / 25.0):
+			if floori(q.xf[i].origin.x / cut.batch_square) != floori(q.xf[0].origin.x / cut.batch_square) or floori(q.xf[i].origin.z / cut.batch_square) != floori(q.xf[0].origin.z / cut.batch_square):
 				check(false, "a batch is wider than its square")
 	got.sort()
 	check(got == range(300), "every piece once")

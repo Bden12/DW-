@@ -142,7 +142,7 @@ func _init() -> void:
 	if pilot_look:
 		theme.relief = PILOT
 	if pilot_squares:
-		batch_square = 25.0
+		batch_square = 35.0
 
 
 static func make_layout() -> TileLayout:

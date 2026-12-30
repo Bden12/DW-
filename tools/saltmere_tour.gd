@@ -111,7 +111,7 @@ func _cut(on: bool) -> void:
 		for k in mm.instance_count:
 			e.xf.append(mm.get_instance_transform(k))
 			e.col.append(mm.get_instance_color(k).linear_to_srgb() if mm.use_colors else Color.WHITE)
-		arena.field.batch_square = 25.0
+		arena.field.batch_square = 35.0
 		for q: Dictionary in arena.field._squares(e):
 			var had: int = arena.field.get_child_count()
 			arena.field._flush_batch("", q)

@@ -482,3 +482,23 @@ few ms either way is noise. The goal is nothing over 33 ms.
 - **Cost:** about 14 ms once when a region loads, 0.13 ms per enemy built. Real frame rates are not measured (no GPU here).
 - **Triangles** are the same per part; in a scene up to 14% fewer were counted, because parts at the edge of a shadow step are kept or dropped slightly differently.
 - **See it again:** `tools/sh/render.sh shadow_view crowd out=<dir> vary=shapes` (or `who`, `find`).
+
+## Step 628: Saltmere's look pilot, batches in squares (2026-12-30)
+`tools/saltmere_tour.gd` in this container (llvmpipe, 1600x900, High), fixed dice, seen + shadows:
+
+| View | Draw calls, before → after | Triangles, before → after |
+|---|---|---|
+| canyon | 621 → 769 | 1,359k → 707k |
+| first meadow | 801 → 957 | 1,478k → 820k |
+| chasm bridge | 527 → 680 | 1,232k → 538k |
+| beside two enemies | 842 → 990 | 1,667k → 998k |
+| north bank (old look) | 1,048 → 1,241 | 1,682k → 999k |
+| gate yard (old look) | 540 → 644 | 1,316k → 543k |
+| wide, south | 956 → 1,195 | 1,328k → 792k |
+| wide, river | 1,376 → 1,577 | 1,462k → 879k |
+
+- **Why fewer triangles with more plants:** a piece's one batch for the whole map was always on screen. `FieldArea.batch_square` cuts it in 35 m squares, so only those near the view are drawn. Same picture: 0 colour bytes changed on a frozen frame (`LOOK=check`, two views).
+- `bench.sh crowd` (16 frames, packs differ by run), with 25 m squares: 1,553 → 1,798 draw calls, 2,349k → 1,764k triangles.
+- Video memory: textures 321 → 326 MB at most, meshes the same. New models: under 40 KB.
+- **Not measured:** GPU time of the ground's new relief. On a real card: `godot --path . --script res://tools/benchmark.gd -- meadow,vista,crowd frames=600 out=<file>`, against a build from before step 628.
+- Gloamfen, the Aetherworks and the Skyreach still draw whole-map batches (EN2).
