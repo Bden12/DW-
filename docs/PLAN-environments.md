@@ -82,7 +82,7 @@ So about 175-320 draw calls buy back 650-750k triangles, and that is what pays f
 | Crowd, draw calls | 1,410 (3,726 before 622) | not measured | **2,000** | 3,500 |
 | Crowd, triangles | 2.62M at step 485 (over) | not measured | **no higher than before the row** | 1.6M |
 | Video memory | 321 MB textures, 82 MB meshes | - | **+12 MB and +8 MB** | none set |
-| Download | about 100 MB; `art/field` models 0.8 MB | - | **+1.5 MB Saltmere, +5 MB all four regions** | none set |
+| Download | 199 MB zipped (step 628's build); `art/field` models 0.8 MB | - | **+1.5 MB Saltmere, +5 MB all four regions** | none set |
 
 If a row goes over, thin its plants or pieces; don't raise the ceiling.
 
