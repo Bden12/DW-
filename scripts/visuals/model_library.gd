@@ -139,11 +139,15 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 		out[m.knees[i].foot] = "Foot%d" % i
 	for i in m.splays.size():
 		out[m.splays[i].shin] = "Shin%d" % i
+	for i in m.fores.size():
+		out[m.fores[i].shin] = "Fore%d" % i
+		if m.fores[i].paw:
+			out[m.fores[i].paw] = "Paw%d" % i
 	for i in m.elbows.size():
 		out[m.elbows[i].fore] = "Fore%d" % i
 	for i in m.lashes.size():
 		out[m.lashes[i]] = "Lash%d" % i
-	for n: String in ["Base", "Rump", "Hem", "Staff"]:
+	for n: String in ["Base", "Rump", "Hem", "Staff", "Neck"]:
 		if m.get(n.to_lower()) != null:
 			out[m.get(n.to_lower())] = n
 	for k: String in m.extra_joints:
@@ -768,6 +772,35 @@ func splay(knee: Vector3, tip: Vector3, fore := [Vector2.ZERO, Vector2.ZERO, Vec
 	model.arm_swing = [0.2, 0.2]    # pincers carried low in front: they would rake the ground
 
 
+## The hind legs of something hoofed (step 619): one joint, the hock, behind. `give` as for a walker.
+func hoofed(at: Vector3, tip: Vector3, give: float) -> void:
+	splay(at, tip)
+	model.arm_swing = []
+	model.knee_give = give
+	model.walk_swing = 0.34
+	model.run_swing = 0.42
+	model.run_duty = 0.42
+
+
+## Forelegs with an elbow (step 619): `at` and `tip` from the shoulder, right side. With `paw`, `tip` is the wrist and the paw beyond it stays flat.
+func forelegs(at: Vector3, tip: Vector3, paw := false) -> void:
+	for i in 2:
+		var m := Vector3(1.0 - 2.0 * i, 1, 1)
+		var arm := model.arms[i]
+		var shin := pivot(arm, at * m)
+		var k := SplayLeg.new(arm, shin, tip * m)
+		if paw:
+			k.paw = pivot(shin, (tip - at) * m)
+		var grip := arm.find_child("hand_?", false, false) as Node3D
+		if grip:
+			var to: Node3D = k.paw if paw else shin
+			var pos := grip.position - (tip * m if paw else at * m)
+			arm.remove_child(grip)
+			to.add_child(grip)
+			grip.position = pos
+		model.fores.append(k)
+
+
 ## The outer half of each wing (step 617), hinged `x` out from the shoulder.
 func wing_tip(x: float) -> void:
 	for i in model.wings.size():
@@ -1228,6 +1261,7 @@ func _r_lode_warden() -> void:
 	limbs(model, Vector3(0.46, 0.52, 0.72), "legs", func(p: Node3D, s: float):
 		part(p, "ball", Vector3(0.4, 0.5, 0.52), Vector3(0.04 * s, 0.0, 0.0), dark)
 		part(p, "ball", Vector3(0.28, 0.14, 0.42), Vector3(0.1 * s, -0.44, -0.12), belly))
+	splay(Vector3(0.09, -0.22, -0.07), Vector3(0.12, -0.5, -0.12))
 	var h := hips_at(0.78)
 	part(h, "ball", Vector3(1.75, 1.2, 1.5), Vector3(0, 0.1, -0.32), main)
 	part(h, "ball", Vector3(1.25, 0.95, 1.5), Vector3(0, 0.0, 0.45), main)
@@ -1247,6 +1281,7 @@ func _r_lode_warden() -> void:
 	var t1 := pivot(t0, Vector3(0, -0.1, 0.56))
 	part(t1, "ball", Vector3(0.46, 0.24, 0.8), Vector3(0, -0.05, 0.3), main)
 	model.tail.assign([t0, t1])
+	forelegs(Vector3(0.42, -0.22, -0.12), Vector3(0.46, -0.52, -0.34), true)
 
 
 ## The Wickgulper (step 464, GDD 20): the endless Deep's colossus. A pale cave angler, all mouth, that crawls on its fins. "Jaw" and "Stalk"
@@ -1256,6 +1291,7 @@ func _r_wickgulper() -> void:
 	model.gait = "walk"
 	limbs(model, Vector3(0.44, 0.42, 0.62), "legs", func(p: Node3D, s: float):
 		part(p, "ball", Vector3(0.4, 0.3, 0.4), Vector3(0.18 * s, -0.12, 0.0), dark))
+	splay(Vector3(0.24, -0.02, 0.04), Vector3(0.35, -0.32, 0.0))
 	var h := hips_at(0.6)
 	part(h, "ball", Vector3(1.5, 0.95, 1.7), Vector3(0, 0, 0.05), main)
 	part(h, "ball", Vector3(1.2, 0.5, 0.9), Vector3(0, -0.03, 0.1), glow)
@@ -1279,6 +1315,7 @@ func _r_wickgulper() -> void:
 	var t1 := pivot(t0, Vector3(0, -0.02, 0.6))
 	part(t1, "ball", Vector3(0.3, 0.2, 0.8), Vector3(0, -0.03, 0.3), main)
 	model.tail.assign([t0, t1])
+	forelegs(Vector3(0.34, 0.1, -0.02), Vector3(0.55, -0.36, -0.17))
 
 
 ## Stormwing — thunder flyer; slate beak, lightning-edged wings, tail streamers.
@@ -1652,6 +1689,12 @@ func _r_dawn_lion() -> void:
 		part(p, "ball", Vector3(0.34, 0.5, 0.44), Vector3(0.02 * s, 0.0, 0.0), main)              # haunch
 		part(p, "pill", Vector3(0.15, 0.5, 0.15), Vector3(0.04 * s, -0.36, -0.06), main, Vector3(-18, 0, 0))
 		part(p, "ball", Vector3(0.2, 0.1, 0.3), Vector3(0.04 * s, -0.62, -0.14), belly))
+	for i in 2:
+		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.345, 0.28, 0.32), Vector3(0.35, 0.18, 0.5), 0.3)
+	model.walk_swing = 0.32
+	model.run_swing = 0.42
+	model.run_duty = 0.42
+	model.knee_give = 0.03
 	var h := hips_at(0.75)
 	part(h, "ball", Vector3(0.78, 0.7, 1.5), Vector3(0, 0.05, -0.1), main)                        # long body
 	part(h, "ball", Vector3(0.6, 0.4, 1.1), Vector3(0, -0.14, -0.12), belly)
@@ -1675,6 +1718,7 @@ func _r_dawn_lion() -> void:
 	part(t0, "pill", Vector3(0.08, 0.7, 0.08), Vector3(0, 0.12, 0.3), main, Vector3(70, 0, 0))
 	part(t0, "ball", Vector3(0.2, 0.2, 0.3), Vector3(0, 0.3, 0.66), glow)                         # the sun-tuft
 	model.tail.assign([t0])
+	forelegs(Vector3(0.01, -0.42, 0.04), Vector3(0.01, -0.72, -0.05), true)
 
 
 ## Solarch (step 329, R4-16) — the Sun Royal: the Dawn Lion's long body grown great (the game scales it x2.4), a gilded corona mane
@@ -1686,6 +1730,12 @@ func _r_solarch() -> void:
 		part(p, "ball", Vector3(0.36, 0.52, 0.46), Vector3(0.02 * s, 0.0, 0.0), main)
 		part(p, "pill", Vector3(0.16, 0.5, 0.16), Vector3(0.04 * s, -0.36, -0.06), main, Vector3(-18, 0, 0))
 		part(p, "ball", Vector3(0.22, 0.1, 0.32), Vector3(0.04 * s, -0.62, -0.14), belly))
+	for i in 2:
+		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.345, 0.28, 0.32), Vector3(0.35, 0.18, 0.5), 0.3)
+	model.walk_swing = 0.32
+	model.run_swing = 0.42
+	model.run_duty = 0.42
+	model.knee_give = 0.03
 	var h := hips_at(0.78)
 	part(h, "ball", Vector3(0.84, 0.74, 1.6), Vector3(0, 0.05, -0.1), main)
 	part(h, "ball", Vector3(0.64, 0.42, 1.2), Vector3(0, -0.14, -0.12), belly)
@@ -1723,6 +1773,8 @@ func _r_solarch() -> void:
 	part(t0, "pill", Vector3(0.09, 0.8, 0.09), Vector3(0, 0.12, 0.34), main, Vector3(70, 0, 0))
 	part(t0, "ball", Vector3(0.24, 0.24, 0.34), Vector3(0, 0.32, 0.74), glow)                     # the sun-tuft
 	model.tail.assign([t0])
+	forelegs(Vector3(0.01, -0.42, 0.04), Vector3(0.01, -0.72, -0.05), true)
+	wing_tip(0.72)
 
 
 ## Tidemoth (step 305, R4-09) — the Moon guard: a silver-violet moth, soft and furred, four-lobed wings
@@ -1869,6 +1921,7 @@ func _r_bellwether() -> void:
 		part(p, "ball", Vector3(0.4, 0.62, 0.52), Vector3(0.02 * s, 0.02, 0.0), main)
 		part(p, "pill", Vector3(0.15, 0.8, 0.15), Vector3(0.03 * s, -0.5, -0.02), dark)
 		part(p, "ball", Vector3(0.19, 0.14, 0.26), Vector3(0.03 * s, -0.8, -0.06), dark))
+	hoofed(Vector3(0.03, -0.46, 0.13), Vector3(0.03, -0.86, -0.05), 0.05)
 	var h := hips_at(1.12)
 	part(h, "ball", Vector3(1.15, 1.05, 1.85), Vector3(0, 0.08, 0.0), main)
 	part(h, "ball", Vector3(0.95, 0.8, 0.8), Vector3(0, 0.36, -0.4), main)
@@ -1889,6 +1942,7 @@ func _r_bellwether() -> void:
 	var t0 := pivot(h, Vector3(0, 0.12, 0.92))
 	part(t0, "ball", Vector3(0.2, 0.36, 0.24), Vector3(0, -0.1, 0.08), main)
 	model.tail.assign([t0])
+	forelegs(Vector3(0.02, -0.48, -0.04), Vector3(0.02, -1.02, -0.05))
 
 
 ## Starstag (step 305, R4-09) — the Star guard: a tall, slender stag of pale blue-grey with a star-field
@@ -1900,14 +1954,16 @@ func _r_starstag() -> void:
 		part(p, "ball", Vector3(0.24, 0.5, 0.34), Vector3(0.0, 0.0, 0.0), main)
 		part(p, "pill", Vector3(0.09, 0.8, 0.09), Vector3(0.02 * s, -0.5, -0.04), main, Vector3(-10, 0, 0))
 		part(p, "ball", Vector3(0.1, 0.08, 0.16), Vector3(0.02 * s, -0.92, -0.1), dark))
+	hoofed(Vector3(0.02, -0.42, 0.12), Vector3(0.02, -0.8, -0.03), 0.05)
 	var h := hips_at(1.05)
 	part(h, "ball", Vector3(0.62, 0.6, 1.3), Vector3(0, 0.05, -0.05), main)
 	part(h, "ball", Vector3(0.44, 0.34, 0.9), Vector3(0, -0.12, -0.08), belly)
 	for v in [Vector3(0.28, 0.2, -0.3), Vector3(-0.26, 0.24, 0.1), Vector3(0.2, 0.3, 0.3), Vector3(-0.12, 0.3, -0.4), Vector3(0.3, 0.05, 0.4)]:
 		part(h, "ball", Vector3(0.07, 0.07, 0.07), v, glow)                                       # star points on the coat
-	var nk := pivot(h, Vector3(0, 0.3, -0.55), "Neck")
-	part(nk, "pill", Vector3(0.22, 0.7, 0.22), Vector3(0, 0.3, -0.12), main, Vector3(-30, 0, 0))
-	var hd := pivot(h, Vector3(0, 0.55, -0.82), "Head")
+	var nk := pivot(h, Vector3(0, 0.2, -0.55), "Neck")
+	model.neck = nk
+	part(nk, "pill", Vector3(0.22, 0.7, 0.22), Vector3(0, 0.4, -0.12), main, Vector3(-30, 0, 0))
+	var hd := pivot(nk, Vector3(0, 0.35, -0.27), "Head")
 	model.head = hd
 	part(hd, "ball", Vector3(0.3, 0.28, 0.46), Vector3(0, 0, 0), main)
 	part(hd, "ball", Vector3(0.16, 0.14, 0.2), Vector3(0, -0.04, -0.26), belly)
@@ -1925,6 +1981,7 @@ func _r_starstag() -> void:
 	var t0 := pivot(h, Vector3(0, 0.2, 0.62))
 	part(t0, "ball", Vector3(0.12, 0.12, 0.24), Vector3(0, 0.0, 0.1), belly)
 	model.tail.assign([t0])
+	forelegs(Vector3(0, -0.49, -0.03), Vector3(0, -1.04, -0.03))
 
 
 ## Sentry (step 221, region 3's rooted security turret): a bolted base plate, a column, and a turret

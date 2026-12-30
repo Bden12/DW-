@@ -2,12 +2,14 @@ class_name SplayLeg
 extends RefCounted
 ## A leg that goes out from the body and comes down again, with a knee at the top: crabs, beetles, walking pots (step 616). It bends in
 ## its own upright plane, not the side view (LegIk), and ends in a point that stands wherever it is put.
+## Also a hoofed leg with its hock behind, and a foreleg with its elbow behind (step 619): the bend is whichever way it was modelled.
 
 const MOST := 2.75                 # rad: how far the shin folds back against the upper leg
 const REACH := 0.985
 
 var leg: Node3D
 var shin: Node3D
+var paw: Node3D                    # beyond the tip: a foot that stays flat, whatever the leg does
 var rest := Vector3.ZERO           # the hip joint, in the model
 var at := Vector3.ZERO             # the tip of the foot at rest, in the model
 var out := Vector3.RIGHT           # flat, away from the body
@@ -23,7 +25,7 @@ func _init(p_leg: Node3D, p_shin: Node3D, tip: Vector3) -> void:
 	shin = p_shin
 	rest = leg.position
 	at = rest + tip
-	out = Vector3(tip.x, 0.0, tip.z).normalized()
+	out = Vector3(tip.x, 0.0, tip.z).normalized() if Vector2(tip.x, tip.z).length() > 0.3 * tip.length() else Vector3(signf(rest.x), 0, 0)
 	_u = shin.position
 	_v = tip - _u
 	_n = _u.cross(_v).normalized()
@@ -51,6 +53,8 @@ func pose(hip: Vector3, foot: Vector3) -> void:
 	# As it stood at rest, turned the shortest way to where the foot is: the knee stays on top.
 	var hinge := Quaternion((_u + _v).normalized(), way) * _n
 	leg.basis = Basis(way, hinge, way.cross(hinge)) * Basis(now, _n, now.cross(_n)).transposed()
+	if paw:
+		paw.basis = (leg.basis * shin.basis).inverse()
 
 
 ## Where the tip of the foot is now, in the model (tests).

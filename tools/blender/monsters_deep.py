@@ -438,7 +438,7 @@ def lode_warden(c):
             a.add(limb((x * s, -.55, z + .1), ((x + (k - 2) * .02) * s, -.55, z - .04), .072, .062), "belly", k=.02)
             p0 = ((x + (k - 2) * .02) * s, -.53, z - .02); p1 = ((x + (k - 2) * .045) * s, -.56, z - .26 * f); p2 = ((x + (k - 2) * .06) * s, -.75, z - .46 * f)
             a.add(limb(p0, p1, .058, .045), "claw", k=.006); a.add(limb(p1, p2, .045, .008), "claw", k=.012)
-        c.sculpt(j, "arm", a, .009, 2500)
+        c.sculpt(j, "arm", a, .009, 2500); c.bend(f"Arm{i}", a, .04, {f"Arm{i}": ((.12*s, 0, -.02), (.42*s, -.22, -.12)), f"Fore{i}": ((.42*s, -.22, -.12), (.46*s, -.5, -.3)), f"Paw{i}": ((.47*s, -.6, -.4), (.47*s, -.6, -.9))})
         hulls(c, j, "plates", plates)
 
     # --- Hind legs: short, tucked under
@@ -454,7 +454,7 @@ def lode_warden(c):
         for k in range(4):
             x = (.12 + (k - 1.5) * .06) * s
             g.add(tip((x, -.45, -.25), (x * 1.08, -.505, -.43), .032), "claw", k=.006)
-        c.sculpt(j, "leg", g, .009, 900)
+        c.sculpt(j, "leg", g, .009, 900); c.bend(f"Leg{i}", g, .04, {f"Leg{i}": ((.03*s, .05, 0), (.09*s, -.2, -.07)), f"Shin{i}": ((.1*s, -.26, -.05), (.12*s, -.5, -.3))})
         hulls(c, j, "plates", plates)
 
     # --- Tail: a plated paddle
@@ -609,11 +609,11 @@ def wickgulper(c):
         a.add(limb((.34 * s, .1, -.02), (.52 * s, -.24, -.14), .11, .085), k=.03)
         a.add(tip((.34 * s, .16, .0), (.4 * s, .34, .14), .05), "claw", k=.02)
         a.add(blob((.55 * s, -.32, -.17), (.13, .07, .13)), k=.03)
-        c.sculpt(J, "arm", a, .01, 900)
+        c.sculpt(J, "arm", a, .01, 900); c.bend(f"Arm{i}", a, .03, {f"Arm{i}": ((0, 0, 0), (.34*s, .1, -.02)), f"Fore{i}": ((.34*s, .1, -.02), (.55*s, -.32, -.17))})
         _fan(c, J, "hand", (.55 * s, -.32, -.17), [(.55 * s + .5 * math.sin(math.radians(t)) * s, -.4, -.17 - .5 * math.cos(math.radians(t))) for t in (-28, 0, 28, 58, 90, 124)])
         J = f"Leg{i}"; s = side(c, J); a = Sculpt("main")
         a.add(limb((0, 0, 0), (.24 * s, -.02, .04), .12, .08)); a.add(limb((.24 * s, -.02, .04), (.34 * s, -.26, .0), .08, .055), k=.02)
-        c.sculpt(J, "leg", a, .01, 420)
+        c.sculpt(J, "leg", a, .01, 420); c.bend(f"Leg{i}", a, .03, {f"Leg{i}": ((0, 0, 0), (.24*s, -.02, .04)), f"Shin{i}": ((.24*s, -.02, .04), (.34*s, -.26, 0))})
         _fan(c, J, "foot", (.35 * s, -.28, .0), [(.35 * s + .34 * math.sin(math.radians(t)) * s, -.34, -.34 * math.cos(math.radians(t))) for t in (10, 48, 86, 124)], .022)
 
     # --- Tail: an eel's, with a torn fan down each side so it reads from above

@@ -74,7 +74,7 @@ def dawn_lion(c, extra=None, hide="dawn_lion"):
         s = side(c, f"Leg{i}"); g = Sculpt("main"); g.add(blob((.02*s, .04, .02), (.16, .27, .24))); g.add(limb((.04*s, -.06, -.06), (.045*s, -.27, -.1), .13, .08), k=.06); g.add(limb((.045*s, -.27, -.1), (.05*s, -.37, .08), .075, .05), k=.03); g.add(limb((.05*s, -.37, .08), (.05*s, -.49, -.02), .05, .055), k=.02)
         paw(g, .05*s, -.49, -.07, .95); g.add(tip((.05*s, -.34, .1), (.05*s, -.26, .26), .045), "metal", k=.015)
         g.add(ribbon([(.15*s, .22, -.08), (.2*s, .04, .02), (.15*s, -.18, -.02)], (.07, .13, .02), (s, .1, 0), .02), "accent", k=.008); seam(g, [(.19*s, .17, -.06), (.22*s, .04, .04), (.17*s, -.12, .0)], .011); g.add(torus((.05*s, -.42, .03), .062, .013, (30, 0, 0)), "metal", k=.004)
-        g.carve(rbox((0, -.63, 0), (.5, .085, .7), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .007, 1700)
+        g.carve(rbox((0, -.63, 0), (.5, .085, .7), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .007, 1700); c.bend(f"Leg{i}", g, .025, {f"Leg{i}": ((.03*s, .04, 0), (.045*s, -.27, -.1)), f"Shin{i}": ((.045*s, -.27, -.1), (.05*s, -.37, .08)), f"Foot{i}": ((.05*s, -.4, .05), (.05*s, -.49, -.2))})
     b = Sculpt("main")
     b.add(blob((0, .12, -.42), (.33, .36, .36))); b.add(blob((0, .07, .02), (.27, .27, .5)), k=.12); b.add(blob((0, .08, .42), (.29, .28, .3)), k=.1); b.add(limb((0, .22, -.5), (0, .3, -.74), .24, .2), k=.1); b.add(blob((.25, .1, -.5), (.14, .27, .2), (12, 0, 0)), k=.06, sym=True)
     b.paint(blob((0, -.2, -.1), (.2, .16, .7)), "belly")
@@ -99,7 +99,7 @@ def dawn_lion(c, extra=None, hide="dawn_lion"):
     for i in range(2):
         s = side(c, f"Arm{i}"); a = Sculpt("main"); a.add(blob((.0, .0, .0), (.14, .22, .16))); a.add(limb((0, -.08, .0), (.01*s, -.42, .04), .115, .08), k=.05); a.add(limb((.01*s, -.42, .04), (.01*s, -.72, -.05), .082, .068), k=.03); paw(a, .01*s, -.79, -.1, 1.1)
         a.add(ribbon([(.1*s, .17, -.06), (.15*s, .0, -.04), (.11*s, -.2, .0)], (.08, .13, .015), (s, .1, -.2), .022), "accent", k=.008); a.add(cyl((.01*s, -.5, .02), (.01*s, -.66, -.03), .092, .016), "metal", k=.006); a.add(tip((.02*s, -.42, .1), (.03*s, -.36, .24), .04), "metal", k=.012); seam(a, [(.14*s, .1, -.1), (.17*s, -.02, -.06), (.13*s, -.17, -.02)], .01); a.add(ball((.01*s, -.57, -.095), .026), "glow", k=.005)
-        c.sculpt(f"Arm{i}", "arm", a, .0065, 1900)
+        c.sculpt(f"Arm{i}", "arm", a, .0065, 1900); c.bend(f"Arm{i}", a, .025, {f"Arm{i}": ((0, 0, 0), (.01*s, -.4, .04)), f"Fore{i}": ((.01*s, -.44, .04), (.01*s, -.7, -.04)), f"Paw{i}": ((.01*s, -.79, -.03), (.01*s, -.79, -.3))})
     t = Sculpt("main"); chain(t, [(0, .0, -.04), (0, -.08, .18), (0, -.04, .38), (0, .12, .52)], [.065, .045, .036, .03], k=.02)
     for k in range(9): a = 40*k; d = V((sn(a), cs(a)*.5, cs(a)*.7)); t.add(ribbon([V((0, .11, .51)), V((0, .2, .58)) + d*.075, V((0, .36, .62)) + d*.03], (.02, .042, .005), d, .016), "metal" if k % 3 == 0 else "dark", k=.005)
     t.add(ball((0, .2, .57), .045), "glow", k=.004); t.add(torus((0, .02, .44), .042, .012, (50, 0, 0)), "metal", k=.004); c.sculpt("Tail0", "tail", t, .005, 1000)
@@ -120,7 +120,7 @@ def solarch_wings(c):
         for j in range(6):
             q = 60 - 22*j; L = .55 + .04*(j % 2); d = V((sn(q)*s, -.06, cs(q))); o = F[0]*.7 + F[1]*.3 + V((0, -.02, .1))
             w.add(ribbon([o, o + d*L*.5, o + d*L], (.045, .06, .012), U, .01), "dark" if j % 2 else "belly", k=.006)
-        c.sculpt(f"Wing{i}", "wing", w, .0048, 3000, max_cell=.0085)
+        c.sculpt(f"Wing{i}", "wing", w, .0048, 3000, max_cell=.0085); c.bend_along(f"Wing{i}", [(f"Wing{i}", (.52*s, 0, 0)), (f"Tip{i}", (.92*s, 0, 0))])
 
 
 def solarch(c):
@@ -210,13 +210,14 @@ def astrarch(c):
 
 def starstag(c, tone="starstag", crown=False):
     """The Star's guard: a tall, gaunt stag of slate and starlight, constellations set in its flank, a whole sky in its antlers."""
+    c.bend_along("Hips", [("Hips", (0, .12, -.46)), ("Neck", (0, .44, -.7))])
     c.detail = 1.05
     def hoof(g, x, y, z):
         for e in (1., -1.): g.add(tip((x + .02*e, y + .05, z + .01), (x + .028*e, y - .05, z - .07), .044), "metal", k=.006)
         for k in range(7): a = 51*k; g.add(ribbon([(x + sn(a)*.03, y + .16, z + .02 + cs(a)*.03), (x + sn(a)*.062, y + .08, z + .02 + cs(a)*.06), (x + sn(a)*.07, y + .0, z + .03 + cs(a)*.07)], (.02, .028, .004), (sn(a), .2, cs(a)), .012), "belly", k=.006)       # feathered fetlocks
     for i in range(2):
         s = side(c, f"Leg{i}"); g = Sculpt("main"); g.add(blob((0, .08, .0), (.125, .27, .2))); g.add(limb((.01*s, -.08, -.04), (.02*s, -.3, -.02), .095, .058), k=.06); g.add(limb((.02*s, -.3, -.02), (.02*s, -.42, .12), .055, .036), k=.02); g.add(limb((.02*s, -.42, .12), (.02*s, -.7, .02), .036, .032), k=.015); hoof(g, .02*s, -.735, .0)
-        seam(g, [(.11*s, .2, -.1), (.13*s, .08, .02), (.1*s, -.1, .02)], .009); g.add(tip((.02*s, -.4, .14), (.02*s, -.34, .25), .03), "accent", k=.01); g.carve(rbox((0, -.88, 0), (.4, .09, .4), 0.), k=.005); c.sculpt(f"Leg{i}", "leg", g, .0065, 1500)
+        seam(g, [(.11*s, .2, -.1), (.13*s, .08, .02), (.1*s, -.1, .02)], .009); g.add(tip((.02*s, -.4, .14), (.02*s, -.34, .25), .03), "accent", k=.01); g.carve(rbox((0, -.88, 0), (.4, .09, .4), 0.), k=.005); c.sculpt(f"Leg{i}", "leg", g, .0065, 1500); c.bend(f"Leg{i}", g, .02, {f"Leg{i}": ((0, .08, 0), (.02*s, -.41, .11)), f"Shin{i}": ((.02*s, -.43, .11), (.02*s, -.75, 0))})
     b = Sculpt("main")
     b.add(blob((0, .03, -.38), (.24, .32, .3))); b.add(blob((0, .06, .02), (.21, .22, .42)), k=.1); b.add(blob((0, .06, .38), (.23, .25, .26)), k=.1); chain(b, [(0, .12, -.5), (0, .36, -.68), (0, .56, -.76)], [.19, .13, .1], k=.07); b.paint(blob((0, -.2, -.05), (.17, .14, .5)), "belly")
     for k in range(5): b.carve(limb((.17, .12, -.16 + .08*k), (.2, -.08, -.1 + .08*k), .011), k=.035, sym=True)
@@ -253,7 +254,7 @@ def starstag(c, tone="starstag", crown=False):
         c.sculpt("Head", "crown", cr, .005, 3200, max_cell=.0085)
     for i in range(2):
         s = side(c, f"Arm{i}"); a = Sculpt("main"); a.add(blob((0, -.02, .02), (.095, .2, .13))); a.add(limb((0, -.1, .02), (.0, -.48, -.02), .075, .046), k=.04); a.add(ball((0, -.49, -.03), .05), k=.02); a.add(limb((0, -.5, -.02), (0, -.93, .02), .037, .033), k=.015); hoof(a, 0, -.985, .0); a.add(cyl((0, -.6, -.0), (0, -.76, .01), .047, .01), "metal", k=.005); a.add(ball((0, -.68, -.045), .018), "glow", k=.003); seam(a, [(.08*s, .12, -.04), (.1*s, -.04, .0), (.07*s, -.22, .0)], .008)
-        c.sculpt(f"Arm{i}", "arm", a, .006, 1400)
+        c.sculpt(f"Arm{i}", "arm", a, .006, 1400); c.bend(f"Arm{i}", a, .02, {f"Arm{i}": ((0, 0, 0), (0, -.47, -.02)), f"Fore{i}": ((0, -.5, -.02), (0, -.98, 0))})
     t = Sculpt("belly")
     for k in range(9): a = -48 + 12*k; t.add(ribbon([(0, .0, -.04), (sn(a)*.1, .04, .1), (sn(a)*.16, -.06, .22), (sn(a)*.14, -.2, .25 + .02*(k % 2))], (.03, .045, .04, .005), (0, 1, .4), .016), "belly" if k % 2 else "dark", k=.01)
     c.sculpt("Tail0", "tail", t, .005, 600); c.paint_hide(TONES[tone])

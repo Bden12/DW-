@@ -744,9 +744,10 @@ const KEYS := {
 	"ss_ready": [
 		[0.4, {"lean": 0.2, "head": 0.4, "sq": -0.06, "stance": 0.3}, "io"],
 		[1.0, {"lean": 0.24, "head": 0.45, "sq": -0.08, "stance": 0.32}, "io"]],
-	"ss_swing": [
-		[0.25, {"lean": 0.3, "head": 0.6, "lunge": 0.3, "stance": 0.3}, "out"],
-		[0.6, {"lean": 0.1, "head": -0.5, "lunge": 0.15, "twist": 0.3}, "out"],
+	"ss_swing": [      # antlers low for the tell; hooked up and across on the hit
+		[0.12, {"lean": 0.3, "head": 0.65, "lunge": 0.15, "twist": -0.25, "stance": 0.3}, "in"],
+		[0.3, {"lean": 0.05, "head": -0.45, "lunge": 0.35, "twist": 0.35, "roll": 0.12, "stance": 0.3}, "out"],
+		[0.6, {"head": -0.5, "lunge": 0.15, "twist": 0.35, "roll": 0.1}, "out"],
 		[1.0, {}, "io"]],
 	"ss_bolt": [
 		[0.3, {"lean": -0.3, "head": -0.4, "rise": 0.1}, "io"],

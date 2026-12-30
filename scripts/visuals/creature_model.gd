@@ -206,6 +206,8 @@ var wing_tips: Array[Node3D] = []
 ## Wing cases that work as shutters (the Glimmerwick, GDD 20): 0 shut .. 1 wide open. Below 0 the wings flap.
 var shutters := -1.0
 var glows: Array[StandardMaterial3D] = []
+var fores: Array[SplayLeg] = []    # the forelegs of a four-legged one, whose `arms` they are (step 619)
+var neck: Node3D                   # takes half of what the head turns
 var arm_swing: Array[float] = []    # how much of the walk's swing each arm takes (1 without)
 var knee_give := 0.0               # m: how far a walk sinks the body, for legs that are straight as modelled
 var staff: Node3D                  # what the right hand holds, turned by the wrist ("staff": step 618)
@@ -1040,6 +1042,9 @@ func _animate(delta: float) -> void:
 		if strides:     # the eyes stay on the road while the shoulders turn, and it nods as each foot takes the weight
 			head.rotation.y -= twist * 0.85
 			head.rotation.x += 0.055 * _run * moving * cos(TAU * (_phase * 2.0 - cyc.duty - 0.2))
+		if neck:
+			neck.rotation = head.rotation * 0.5
+			head.rotation *= 0.5
 	# Tails: each segment chases a wag plus the body's turn, a beat behind the one before.
 	for i in tail.size():
 		var sp: Array = _tail_springs[i] if i < _tail_springs.size() else [Spring.new(), Spring.new()]
@@ -1119,6 +1124,8 @@ func _animate(delta: float) -> void:
 			z += side * (0.34 if claws else 0.16) * w                                   # clear of the body
 			y += side * 0.30 * w * maxf(run_x - rest.x, 0.0)       # and in across the chest as it comes forward
 		arms[i].rotation = Vector3(x, y, z)
+		if i < fores.size():
+			_foreleg(i, cyc, moving, off_ground)
 		if i < lashes.size():
 			lashes[i].rotation.x = _lash(i, x, dt)
 		if i < elbows.size():
@@ -1254,11 +1261,38 @@ func _splay_leg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> vo
 	var way := Vector3(_vel_local.x, 0.0, _vel_local.z).normalized() if _speed > 0.3 else Vector3.FORWARD
 	var foot := k.at + (way * (s.x * half) + Vector3(0.0, s.y * _leg_len, 0.0)) * moving + k.out * (sin(_ch("stance")) * 0.5 * _leg_len)
 	foot = k.reached(hip, foot)
-	foot = foot.lerp(hip + (k.at - k.rest) * Vector3(0.85, 1.05, 0.85), off_ground)
+	var hang := (k.at - k.rest) * Vector3(0.85, 1.05, 0.85)
+	if not fores.is_empty():      # a leap: trailing behind on the way up, reaching under it on the way down
+		hang = (k.at - k.rest) * 0.85 + Vector3(0, 0, lerpf(0.45, -0.25, smoothstep(-0.25, 0.3, _ch("lean"))) * k.far)
+	foot = foot.lerp(hip + hang, off_ground)
 	var in_shell := clampf(_ch("tuck"), 0.0, 1.0)
 	if in_shell > 0.0:
 		foot = foot.lerp(hip + hips.basis * (k.out * (k.far * 0.12) + Vector3(0.0, -0.22 * k.far, 0.0)), in_shell)
 	k.pose(hip, foot)
+
+
+## A foreleg (step 619). It walks like a leg: the paw stands still while the body goes over it, a half step from the hind one behind it.
+## When a blow lifts it ("arm", "off") it is the arm the moves were made for, but it doesn't go through the floor.
+func _foreleg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> void:
+	var k := fores[i]
+	var posed := Quaternion(arms[i].basis.orthonormalized())
+	var used := maxf(absf(_ch("arm" if i == 0 else "off")), absf(_ch("arm_yaw" if i == 0 else "off_yaw")))
+	var w := (1.0 - smoothstep(0.05, 0.4, used)) * (1.0 - off_ground)
+	var s := LegIk.stride(_phase + (0.5 if i % 2 == 0 else 0.0), cyc.duty, _run)
+	var half: float = cyc.stride * cyc.duty / maxf(global_transform.basis.get_scale().y if is_inside_tree() else 1.0, 0.01)
+	var way := Vector3(_vel_local.x, 0.0, _vel_local.z).normalized() if _speed > 0.3 else Vector3.FORWARD
+	var home := _hips_rest + k.at
+	var hip := hips.transform * k.rest
+	var foot := hips.transform * (k.rest + arms[i].basis * (k.at - k.rest))
+	var deep := home.y - _lift_applied - foot.y
+	foot.y += maxf(deep, 0.0)
+	foot = foot.lerp(k.reached(hip, home + (way * (s.x * half) + Vector3(0.0, s.y * _leg_len, 0.0)) * moving), w)
+	k.pose(k.rest, hips.transform.affine_inverse() * foot)
+	w = maxf(w, smoothstep(0.0, 0.05 * _leg_len, deep))
+	k.leg.basis = Basis(posed.slerp(Quaternion(k.leg.basis.orthonormalized()), w))
+	k.shin.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(k.shin.basis.orthonormalized()), w))
+	if k.paw:
+		k.paw.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion((hips.basis.orthonormalized() * k.leg.basis * k.shin.basis).inverse()), w))
 
 
 ## An enemy's leg with a knee (step 610 the hopper, 611 the walker). Its hip rides on the body, wherever a blow throws it, and its
