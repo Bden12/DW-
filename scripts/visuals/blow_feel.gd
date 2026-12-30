@@ -6,11 +6,28 @@ extends RefCounted
 ## cooldown, a tell or where anybody stands. All times are game seconds, after the hit pause.
 
 ## family: [hold (s), speed of the pose meanwhile (1 = as a miss), kickback of the arms (rad)].
-## A blade drags through, a hammer stops dead and bounces, a spear sticks and is pulled out. The pilot's three; A3 adds the rest.
+## A blade drags through, a blunt head stops dead and bounces, a point sticks and is pulled out. Scaled by WeaponDef.weight() (step 627):
+## a light weapon hardly holds (Twinblades swing every 0.18 s, Talons 0.16 s). Every melee family is here; guns and the wand aren't.
 const BITE := {
+	# light
+	"Twinblades": [0.025, 0.3, 0.0],
+	"Talons": [0.02, 0.3, 0.0],
+	"Rapier": [0.035, 0.0, 0.05],
+	"Gauntlets": [0.03, 0.0, 0.1],
+	# medium
 	"Longblade": [0.09, 0.2, 0.0],
-	"Warhammer": [0.10, 0.0, 0.38],
+	"Thin Axe": [0.07, 0.15, 0.0],
 	"Spear": [0.12, 0.0, 0.1],
+	"Flail": [0.07, 0.1, 0.22],
+	"Staff": [0.08, 0.05, 0.16],
+	# heavy
+	"Greatblade": [0.105, 0.15, 0.0],
+	"Double-Head Axe": [0.10, 0.08, 0.0],
+	"Honed Axe": [0.10, 0.0, 0.06],
+	"Lance": [0.105, 0.0, 0.1],
+	"Mace": [0.08, 0.0, 0.3],
+	"Breakers": [0.08, 0.0, 0.24],
+	"Warhammer": [0.10, 0.0, 0.38],
 }
 const BIG := 1.3                 # a finisher or a charged blow holds, kicks and knocks this much more
 const DONE := 0.85               # of what is left of the swing: by then the pose is back where a miss would have it
@@ -28,6 +45,26 @@ const RECOIL_HOME := 0.24        # s
 
 static func bites(family: String) -> bool:
 	return BITE.has(family)
+
+
+## The hit pause a blow asks for (s, before Tuning.HITSTOP_SCALE and ImpactFeel's cap). A charged blow pauses as long as the family's
+## finisher (step 627; it was 2.0 against 2.1 and up). `scale`: PlayerController.finisher_scale.
+static func pause(hitstop: float, big: bool, scale: float, killed: bool) -> float:
+	return hitstop * (1.5 * scale if big else 1.0) * (1.6 if killed else 1.0)
+
+
+## How long the pose is really held, with `left` seconds from the contact to `done`: the catch-up always gets the rest.
+static func held(hold: float, left: float) -> float:
+	return minf(hold, left * 0.6)
+
+
+## What a charged release is too short to hold of its bite (s): the Longblade's and the Spear's pause that much longer instead, so the
+## blow stops as long in all as their finisher (step 627).
+static func lost(family: String, action: String, length: float) -> float:
+	if not bites(family):
+		return 0.0
+	var hold: float = BITE[family][0] * BIG
+	return hold - held(hold, (length - CreatureModel.contact_time(action, length)) * DONE)
 
 
 ## How far a body is knocked back (m).
@@ -49,7 +86,7 @@ static func recoil_at(t: float) -> float:
 static func moment(t: float, at: float, hold: float, slow: float, done: float) -> float:
 	if t <= at or t >= done:
 		return t
-	hold = minf(hold, (done - at) * 0.6)
+	hold = held(hold, done - at)
 	if t <= at + hold:
 		return at + (t - at) * slow
 	var from := at + hold * slow

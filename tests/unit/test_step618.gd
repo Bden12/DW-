@@ -3,8 +3,18 @@ extends TestCase
 ## swing is as long as a miss, the next press is never late, and an enemy's tell goes on underneath.
 
 const DT := 1.0 / 60.0
-const MOVES := {"Longblade": ["lb_cut", "lb_back", "lb_thrust", "lb_rise", "lb_charge"], "Warhammer": ["wh_side", "wh_over", "wh_quake"],
-	"Spear": ["sp_thrust", "sp_high", "sp_sweep", "sp_drive"]}
+
+## Every melee family's own swings (step 627; the pilot's three before that).
+static func moves() -> Dictionary:
+	var out := {}
+	for family: String in BlowFeel.BITE:
+		var set_ := MoveSets.of(family)
+		var acts := []
+		for act: String in set_.combo + [set_.finisher, set_.charge]:
+			if act not in acts:
+				acts.append(act)
+		out[family] = acts
+	return out
 
 
 func _model(id := &"cindrel") -> CreatureModel:
@@ -28,7 +38,7 @@ func _swing(family: String, act: String, hit: bool) -> Array:
 	var done := false
 	while m._action != "":
 		if hit and not done and t >= at:
-			m.bite(family, false)
+			m.bite(family, act in [MoveSets.of(family).finisher, MoveSets.of(family).charge])
 			done = true
 		m._process(DT)
 		t += DT
@@ -38,8 +48,9 @@ func _swing(family: String, act: String, hit: bool) -> Array:
 
 
 func test_a_hit_takes_as_long_as_a_miss_and_looks_different() -> void:
-	for family: String in MOVES:
-		for act: String in MOVES[family]:
+	var all := moves()     # a light weapon hardly holds (step 627), so it may differ less
+	for family: String in all:
+		for act: String in all[family]:
 			var miss := _swing(family, act, false)
 			var hit := _swing(family, act, true)
 			eq(hit.size(), miss.size(), "%s lasts as long on a hit" % act)
@@ -47,7 +58,7 @@ func test_a_hit_takes_as_long_as_a_miss_and_looks_different() -> void:
 			for i in miss.size():
 				for ch: String in miss[i]:
 					most = maxf(most, absf(float(miss[i][ch]) - float(hit[i].get(ch, 0.0))))
-			check(most > 0.12, "%s: a hit and a miss differ by only %.2f rad" % [act, most])
+			check(most > (0.12 if SliceContent.weapon(family).weight() > 0 else 0.08), "%s: a hit and a miss differ by only %.2f rad" % [act, most])
 			for i in range(int(miss.size() * 0.93), miss.size()):
 				for ch: String in miss[i]:
 					near(float(hit[i].get(ch, 0.0)), float(miss[i][ch]), 0.03, "%s is home with the miss (%s)" % [act, ch])
@@ -78,8 +89,8 @@ func test_the_next_press_clears_it() -> void:
 	m._process(DT)
 	near(m._action_t, DT, 0.0001, "and on time")
 	m.trigger("lb_cut", 0.3)
-	m.bite("Twinblades", false)
-	check(m._bite.is_empty(), "only the pilot's three bite so far")
+	m.bite("Wand", false)
+	check(m._bite.is_empty(), "a wand's bolts and a gun's rounds don't bite")
 	m.free()
 
 

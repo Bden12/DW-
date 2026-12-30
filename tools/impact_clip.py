@@ -44,21 +44,22 @@ def main():
                     strip.paste(frames[i].resize((w, h)), (c * w, r * (2 * h + 6) + j * h))
                 d.text((4, r * (2 * h + 6) + j * h + 3), f"{act} {'hit' if j else 'miss'}", fill="black", font=font(13))
         strip.save(os.path.join(out, family.lower().replace(" ", "_") + ".png"))
-        with tempfile.TemporaryDirectory() as t:          # real pace, then a third of it
-            k = 0
-            for slow in (1, 3):
-                for i in range(max(len(miss), len(hit))):
-                    f = Image.new("RGB", (1120, 520), "white")
-                    for j, s in enumerate((miss, hit)):
-                        f.paste(s[min(i, len(s) - 1)], (j * 560, 40))
-                    d = ImageDraw.Draw(f)
-                    d.text((10, 8), f"{family}: miss" + ("  (slow)" if slow > 1 else ""), fill="black", font=font(20))
-                    d.text((570, 8), "hit", fill="black", font=font(20))
-                    for _ in range(slow):
-                        f.save(os.path.join(t, f"c_{k:05d}.png"), compress_level=1)
-                        k += 1
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "60", "-i", os.path.join(t, "c_%05d.png"), "-pix_fmt", "yuv420p", "-crf", "23",
-                            "-movflags", "+faststart", os.path.join(out, family.lower().replace(" ", "_") + ".mp4")], check=True)
+        # real pace, then a third of it; raw frames straight to ffmpeg (a PNG each took longer than the renders)
+        film = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1120x520", "-framerate", "60", "-i", "-",
+                                 "-pix_fmt", "yuv420p", "-crf", "23", "-movflags", "+faststart", os.path.join(out, family.lower().replace(" ", "_") + ".mp4")],
+                                stdin=subprocess.PIPE)
+        for slow in (1, 3):
+            for i in range(max(len(miss), len(hit))):
+                f = Image.new("RGB", (1120, 520), "white")
+                for j, s in enumerate((miss, hit)):
+                    f.paste(s[min(i, len(s) - 1)], (j * 560, 40))
+                d = ImageDraw.Draw(f)
+                d.text((10, 8), f"{family}: miss" + ("  (slow)" if slow > 1 else ""), fill="black", font=font(20))
+                d.text((570, 8), "hit", fill="black", font=font(20))
+                film.stdin.write(f.tobytes() * slow)
+        film.stdin.close()
+        if film.wait():
+            sys.exit(f"ffmpeg failed on {family}")
         print(family, len(miss), "frames missing,", len(hit), "hitting; contacts", cb)
 
 
