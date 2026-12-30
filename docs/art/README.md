@@ -332,14 +332,16 @@ on these rules; real clips should follow them too.
 
 **Impact (juice)**
 - **Hitstop:** the game freezes for the weapon's hitstop on the contact pose. It's 1.5× for a
-  finisher and 1.6× for a killing blow.
+  finisher and 1.6× for a killing blow, 160 ms at most; overlapping pauses end with the last one (`ImpactFeel.pause`).
 - **Victims react:**
   - They shake in place through the freeze, flash white, and flinch away from the attacker:
     back from the front, forward from behind, sideways from the side.
   - The dead fall over. Bipeds go onto their backs; everything else keels over sideways. They
     lie for a moment, then sink away (corpses no longer just vanish).
-- **Sparks:** a burst of short streaks flies out along the blow from the point of contact, pale
+- **Sparks** (step 613, `ImpactFx.contact`): a burst of short streaks flies back off the near surface of
+  the body, already open while the pause holds it, bigger for heavier weapons and finishers, pale
   gold (blue when blocked). They're unshaded, with no glow, because glow is reserved for aether.
+- **A hit doesn't look like a miss (step 618, `BlowFeel`).** Blades drag, blunt weapons stop and bounce, thrusts stick, then the pose catches up; the struck body is knocked back whole, legs too. A four-pointed star, not a ball, marks the contact.
 - **Camera shake (trauma):**
   - Hits add trauma: 0.12 for a swing, 0.22 for a finisher, 0.3 for a charged blow, 0.35 for a
     landed slam. Getting hurt adds 0.18 plus 0.8 × the share of HP lost.

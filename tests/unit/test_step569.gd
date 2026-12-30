@@ -53,7 +53,7 @@ func _run_for(fx: ComboFx, seconds: float) -> void:
 
 
 func _done() -> void:
-	ImpactFeel._resume(ImpactFeel._pauses)
+	ImpactFeel.reset()
 
 
 ## Looks only: the same damage and statuses land, at once, whether the moments are on or off; each combo has its own.

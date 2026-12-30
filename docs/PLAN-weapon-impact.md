@@ -1,6 +1,6 @@
 # Weapon impact: hits you can feel (plan for the week from 30 Dec 2026)
 
-**Status: A1 is built (step 613, on its branch; not yet looked at on screen, bot run not finished). A2 is next, once `creature_model.gd` is free.** The owner approved this plan on 30 Dec 2026.
+**Status: A1 (step 613) and the A2 pilot (step 618, section 7) are built. The owner plays the pilot next; A3 waits for their answer.** The owner approved this plan on 30 Dec 2026.
 Facts are from the code at a4d298b (step 610), read by the `combat-director` and the `art-director` separately; nothing was rendered for the review.
 
 Owner: "It needs to have like some kind of proper impact in whenever you swing the weapon. Right now, the weapon seems to just swing through the body rather than
@@ -41,7 +41,7 @@ create any kind of real impact or effect, and that's not that cool."
 | Row | What | Size | Needs |
 |---|---|---|---|
 | **A1, built (step 613)** | Sparks on the near surface, open on the held frame, flying back off the body, sized by weight; each burst is two draws. One pause clock: the one that ends last wins, 160 ms at most. The thump follows finishers and charged blows | S | - |
-| **A2 Pilot** | Player hold and enemy recoil on Longblade, Warhammer, Spear | M | `creature_model.gd` free |
+| **A2 Pilot, built (step 618)** | Player hold and enemy recoil on Longblade, Warhammer, Spear | M | `creature_model.gd` free |
 | **Owner gate** | A Windows build and hit-against-miss clips | - | A2 |
 | **A3** | The approved feel on every melee family; charged at least as hard as the finisher | M | the gate |
 | **A4** | Knockback and sliding corpses | M | A6 |
@@ -51,7 +51,7 @@ create any kind of real impact or effect, and that's not that cool."
 ### The order
 The week's order is the owner's (30 Dec 2026, [ROADMAP](ROADMAP.md) "This week"): weapon impact, sun shadows, enemy joints, richer environments. Here that means **A2, the owner gate, A3, A6, A4, A5**.
 A4 to A6 can run beside the shadows or the joints. `creature_model.gd` is shared with the joints: **one session holds it at a time.**
-Joints J3 and the toads of J4 are built (steps 611, 612); J2 is next.
+The joints are all built (steps 610-620).
 
 ## 5. The prompts
 Each is for a fresh session. Take the next free step number (`tools/sh/branches.sh`) and name the row in the claim.
@@ -99,3 +99,12 @@ Done: a shape-by-material sheet readable in grey; a unit test that every kind ha
 - `ImpactFeel.pause` is the one clock. The 160 ms cap only bites on top-grade heavy finishers and kills (a Warhammer's reached about 285).
 - Light and Thin Axe finishers now thump; a strong build's plain jabs no longer do.
 - **To look at:** `HIT_KIND=Rustcarapace WEAPON=Warhammer tools/sh/render.sh screenshot_field combat out.png` (new: any kind takes the blow).
+
+## 7. What the pilot built (A2, step 618)
+- **`BlowFeel`** holds every number: `BITE` (hold, speed meanwhile, kickback) by family, `RECOIL` by weight. A3 adds the other families to `BITE`; a family not in it is as before.
+- **The bite** (`CreatureModel.bite`) bends time after contact instead of adding keys: `BlowFeel.moment` slows the pose, then meets the real clock at 85% of what is left. So no family needs new keys, and a swing can't get longer.
+- **The kickback** goes back along the swing's own path (the pose just before contact), so it is right for a side swing and an overhead one.
+- **The recoil** (`CreatureModel.recoil`) moves the whole model in its parent, like `lift`, and starts 40% out so the held contact frame already shows it.
+- **The star** replaces the white ball for weapon hits only.
+- **See it:** `python3 tools/impact_clip.py <out> Longblade Warhammer Spear`: a strip and a clip of a hit beside a miss.
+- **For the owner to judge:** Warhammer on a pack (weight or stutter?), Longblade on a Rustcarapace, a parry and then the punish.

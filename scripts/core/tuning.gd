@@ -522,6 +522,9 @@ const AIM_DIST_SPEED := 9.0
 const AIM_ASSIST_DEG := 6.0
 const MOVE_EASE := 7.0               # change of the movement share per second (1.0 = full)
 const HITSTOP_SCALE := 0.6
+## Step 613: how big a melee hit's sparks are for a light, medium and heavy weapon (WeaponDef.weight), and a finisher or charged blow's share more.
+const BLOW_SIZE: Array[float] = [0.85, 1.0, 1.3]
+const BLOW_SIZE_BIG := 1.3
 ## Jump: launch speed (m/s) and the speed bonus while airborne (jumps in these games carry a bit
 ## more speed than a walk: Zelda's jump-forward, Kingdom Hearts and Dark Cloud style).
 const JUMP_SPEED := 8.0

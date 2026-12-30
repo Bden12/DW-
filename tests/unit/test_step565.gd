@@ -50,7 +50,7 @@ func test_only_the_first_combo_in_a_crowd_gets_the_pause() -> void:
 	check(ImpactFeel.strike(r, Vector3.ZERO), "half a second on")
 	eq(r.get_children().filter(func(n): return n is OmniLight3D).size(), 2, "one light each, none for the second")
 	Reactions.clock_override = -1.0
-	ImpactFeel._resume(ImpactFeel._pauses)
+	ImpactFeel.reset()
 
 
 func test_time_always_comes_back() -> void:
@@ -83,7 +83,7 @@ func test_the_kick_obeys_the_shake_setting() -> void:
 		rig._apply_shake(1.0 / 60.0)
 		eq(rig.camera.position != was, scale > 0.0, "shake %s" % scale)
 	CameraRig.shake_scale = before
-	ImpactFeel._resume(ImpactFeel._pauses)
+	ImpactFeel.reset()
 
 
 func test_marks_are_capped() -> void:
@@ -131,7 +131,7 @@ func test_the_ice_locks_then_bursts_and_cleans_up() -> void:
 	eq(r.get_children().filter(func(n): return n is Decal).size(), 1, "a frost sheet")
 	_run_for(fx, ShatterFx.LIFE)
 	check(fx.is_queued_for_deletion(), "gone at the end")
-	ImpactFeel._resume(ImpactFeel._pauses)
+	ImpactFeel.reset()
 
 
 func test_a_kill_breaks_apart_but_a_death_blast_keeps_its_corpse() -> void:
@@ -149,7 +149,7 @@ func test_a_kill_breaks_apart_but_a_death_blast_keeps_its_corpse() -> void:
 		eq(not fx.debris.parts.is_empty(), breaks, "%s breaks apart" % kind)
 		eq(model.visible, not breaks, "%s: its corpse is hidden only if it broke" % kind)
 		r.free()
-		ImpactFeel._resume(ImpactFeel._pauses)
+		ImpactFeel.reset()
 
 
 func test_a_boss_is_cracked_not_frozen() -> void:
@@ -167,4 +167,4 @@ func test_a_boss_is_cracked_not_frozen() -> void:
 	var skin: MeshInstance3D = fx._skins[0]
 	fx.free()
 	check(skin.is_queued_for_deletion(), "and the cracks leave with the effect")
-	ImpactFeel._resume(ImpactFeel._pauses)
+	ImpactFeel.reset()

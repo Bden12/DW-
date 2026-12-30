@@ -38,7 +38,7 @@ func _react(pc: PlayerController, e: Enemy, a: int, b: int, dmg := 100.0) -> voi
 
 func _end() -> void:
 	Reactions.clock_override = -1.0
-	ImpactFeel._resume(ImpactFeel._pauses)
+	ImpactFeel.reset()
 
 
 func test_every_two_statuses_react_once_and_only_once() -> void:

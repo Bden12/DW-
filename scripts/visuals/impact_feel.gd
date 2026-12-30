@@ -10,6 +10,7 @@ extends RefCounted
 const GAP := 0.5           # seconds (real time) between two pauses, kicks and lights
 const SLOW := 0.05         # the world's speed during a pause, as PlayerController._hitstop
 const PAUSE := 0.11        # seconds before Tuning.HITSTOP_SCALE
+const PAUSE_MAX := 0.16    # seconds (real time): no single pause is longer than this, whatever multiplied it
 const TRAUMA := 0.38       # CameraRig scales it by the shake setting
 const LIGHT_UP := 0.05     # the light rises, then falls: a swell, never a strobe
 const LIGHT_DOWN := 0.35
@@ -19,6 +20,7 @@ const MARKS_MAX := 8
 
 static var _last := -INF
 static var _pauses := 0
+static var _holding := {}       # the pauses still running, by number
 static var _marks: Array = []   # weakrefs, oldest first
 
 
@@ -40,18 +42,21 @@ static func strike(parent: Node, at: Vector3, opts := {}) -> bool:
 	return true
 
 
-## A hit pause through the same time_scale route as PlayerController._hitstop. Pauses that overlap never leave the
-## world slow: only the newest one gives time back, and it always does (its timer runs through menus and slow-mo).
+## A hit pause: the whole world at SLOW for `seconds` (before Tuning.HITSTOP_SCALE), never past PAUSE_MAX. Weapon hits
+## (PlayerController._hitstop) and combos share it. Pauses that overlap end with whichever ends last (step 613: a jab
+## used to cut a Shatter's pause short), and time always comes back: the timers run through menus and slow-mo.
 static func pause(tree: SceneTree, seconds: float) -> SceneTreeTimer:
 	_pauses += 1
+	_holding[_pauses] = true
 	Engine.time_scale = SLOW
-	var t := tree.create_timer(seconds * Tuning.HITSTOP_SCALE, true, false, true)
+	var t := tree.create_timer(minf(seconds * Tuning.HITSTOP_SCALE, PAUSE_MAX), true, false, true)
 	t.timeout.connect(_resume.bind(_pauses))
 	return t
 
 
 static func _resume(which: int) -> void:
-	if which == _pauses:
+	_holding.erase(which)
+	if _holding.is_empty():
 		Engine.time_scale = 1.0
 
 
@@ -59,6 +64,8 @@ static func _resume(which: int) -> void:
 static func reset() -> void:
 	_last = -INF
 	_marks.clear()
+	_holding.clear()
+	Engine.time_scale = 1.0
 
 
 static func _light(parent: Node, at: Vector3, color: Color, energy: float, reach: float) -> void:
