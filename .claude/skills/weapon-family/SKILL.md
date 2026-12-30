@@ -39,9 +39,10 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
      `_slab` flat plates and fins, `_moon` crescents, `_pair` both sides at once, `_bar`/`_hoop`/`_fins` gun parts, `_coil` threads. Flat work is turned with
      `with w.side():` (upright: axes, hammers), `w.lift(y)` (onto a barrel line; forgotten, a fin floats at grip height) or `w.worn()` (down the arm). Alpha's reach to 5 mm at both ends; the budget is per
      grade shown. Add the family to `SHAPED` in `test_step20.gd`. Judge at play distance, all seven in one run (~20 s a picture, so in the background):
-     `GRADES=1 DIST=play FORM=pyrefang WEAPON=<f>[,<f>] tools/sh/render.sh screenshot_field armory out.png` (saves `out_<f>_<grade>.png`) (`combat` often hides the blade behind the head). Make outlines differ
+     `GRADES=1 DIST=play FORM=pyrefang WEAPON=<f>[,<f>] tools/sh/render.sh screenshot_field armory out.png` (saves `out_<f>_<grade>.png`) (`combat` often hides the blade behind the head). `ONLY=1,3` takes just those grades. Make outlines differ
      (hook, wave, hole, fork, wings), growing grander with the grade, not detail. Sketch all six as control points first, then one render.
      Check the README §7 list first: another family must not already have that idea at that grade (step 632: three forks at Zeta). A stepped outline (a bolt, an axe head) is a `plate`.
+     From above a gun shows only what grows sideways (step 637); wide parts go forward of the off hand or on +x, away from the body.
    - Old primitive stand-ins in `ModelLibrary.weapon_shape` remain as the fallback for unknown families.
 5. **Sound:** swings play `whoosh` / `whoosh_heavy` at the swing; hits pick `hit_slash` / `hit_blunt` / `hit_shot` by type (the `sfx` skill).
    - No recordings here? The forge can make them (`foley.owns` false): put the name in `HEARD` in `sfx_forge.py`, then check the share of energy under 150 Hz (step 528: a thump at full gain made a hit 90% bass; 0.4 was right).

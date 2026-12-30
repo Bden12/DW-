@@ -529,7 +529,7 @@ clinging to the weapon and motes rising off it, in world space so a swing leaves
 ![Five families from Alpha to Omega: side, top, in hand](weapon_grades.png)
 
 **A model at every grade (steps 625-635; the owner's decision, 30 Dec 2026).** Every weapon family gets a blade, head or
-barrel of its own at each of the seven grades, Alpha keeping what it had. All 23 are built: Twinblades (kukri, leaf blade, wavy kris, hooked
+barrel of its own at each of the seven grades, Alpha keeping what it had. All 23 are built (Rifle and Lobber's weak grades made bolder in step 637, which also joined up Alpha's Mace haft and Twinblades ring): Twinblades (kukri, leaf blade, wavy kris, hooked
 crescent, curled moon with a back hook, split fork, Omega's feathered blade round a lit core), Longblade (arming sword, falchion, sabre, sword-breaker, winged partisan, lightning
 bolt, halo sword) and Greatblade (stepped cleaver, executioner, giant scimitar, flame-edged, axe-sword, toothed jaws, three-bladed
 fan; step 632). Step 635, Beta to Omega:
@@ -545,11 +545,11 @@ fan; step 632). Step 635, Beta to Omega:
 | Warhammer | drum mallet | anvil | spiked crusher | cogwheel | ram's horns | blocks held apart by light |
 | Mace | studded club | gothic wings | ribbed bulb | cube on its corner | basket of claws | caged star |
 | Flail | iron block | pinecone | toothed wheel | grapnel | three stars | comet |
-| Rifle | bell musket | bayonet carbine | drum repeater | crossbow | coil gun | split barrel |
+| Rifle | horn-fed musket | spear-bladed bayonet carbine | twin flat drums | crossbow | coil gun | split barrel |
 | Handcannon | pepperbox | dragoon pistol | slab with an axe | crowned mortar | beast's jaws | star wheel |
 | Scattergun | blunderbuss | triple barrel | square four | fan of four | duckbill | lotus |
 | Launcher | four-cell box | finned rocket | clover of three | shielded tube | ribbed cage | rails and rings |
-| Lobber | mortar | pan-fed | over and under | forked sling | spiked wheel | orb in claws |
+| Lobber | pot-bellied mortar | pan-fed | shell tray out to one side | forked sling | spiked wheel | orb in claws |
 | Burner | twin tanks | three nozzles | dragon's head | brazier | horned still | phoenix |
 | Gauntlets | iron bell | punching blade | buckler | swept arm blades | pincers | floating shards |
 | Talons | two tines | spread four | one sickle | webbed wing | forked claws | lit blades |
@@ -561,7 +561,8 @@ No two families share an idea at the same grade. Trims and finishes stay on top,
 shape. Reach, grip and hit area stay the family's. Still one glb: geometry inside `with w.shape(g):` gets slots named `metal_g3to3`
 (Delta alone; `w.shape(a, b)` for a range), and `_weapon_mesh_at` leaves out the other grades' shapes. What reads at the steep game
 camera is the outline seen from above: a hook, a wave, a hole at least 0.25 m wide (a narrower gap closed up, and Omega's haze
-filled it). Bevels, studs and inlays don't show from there. Omega alone may build with `glow` (the Alpha models keep the lit parts they had).
+filled it). Bevels, studs and inlays don't show from there, nor does anything stacked above or hung below a barrel: guns
+grow out to the sides (step 637). Omega alone may build with `glow` (the Alpha models keep the lit parts they had).
 
 ![Twinblades, Alpha to Omega: from above, and at the game camera](weapon_shapes_twinblades.png)
 
