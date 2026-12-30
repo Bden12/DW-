@@ -801,6 +801,15 @@ func forelegs(at: Vector3, tip: Vector3, paw := false) -> void:
 		model.fores.append(k)
 
 
+## A hopper's front feet (step 624): `share` of a hop they stay down, the `dip` (rad) that takes it down onto them, and how far they hang
+## off the ground (`low`) when it stands.
+func hands(at: Vector3, wrist: Vector3, share: float, dip := 0.0, low := 0.0) -> void:
+	forelegs(at, wrist, true)
+	model.fore_down = share
+	model.fore_dip = dip
+	model.fore_low = low
+
+
 ## The outer half of each wing (step 617), hinged `x` out from the shoulder.
 func wing_tip(x: float) -> void:
 	for i in model.wings.size():
@@ -1089,6 +1098,7 @@ func _r_gristlehop() -> void:
 	_hopper()
 	for i in 2:
 		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.28, 0.22, -0.07), Vector3(0.285, 0.145, 0.3), -0.21)
+	hands(Vector3(0.02, -0.14, 0.06), Vector3(0.0, -0.36, -0.07), 0.14, 0.35, 0.13)
 
 
 ## Its body, which Patient Nine grew out of.
@@ -1652,6 +1662,7 @@ func _toad_hocks() -> void:
 	model.land_from = 1.1
 	for i in 2:
 		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.67, 0.47, 0.05), Vector3(0.72, 0.1, -0.01), -0.27)
+	hands(Vector3(0.02, -0.31, 0.0), Vector3(0.0, -0.55, -0.13), 0.26, 0.1)
 
 
 ## Its body, shared with the Matriarch and her brood (whose short legs stay straight).
@@ -2540,6 +2551,7 @@ func _r_patient_nine() -> void:
 	_hopper()
 	for i in 2:   # the Gristlehop's joints: the same leg, shaved
 		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.28, 0.22, -0.07), Vector3(0.285, 0.145, 0.3), -0.21)
+	hands(Vector3(0.03, -0.22, 0.05), Vector3(0.01, -0.49, -0.06), 0.16, 0.15)
 	part(model.hips, "cyl", Vector3(0.12, 0.5, 0.12), Vector3(0, 0.5, 0.22), dark, Vector3(55, 0, 0))   # feed tube
 	part(model.hips, "ball", Vector3(0.14, 0.1, 0.14), Vector3(0, 0.7, 0.36), glow)                      # its socket
 	for i in 3:   # splice seams
