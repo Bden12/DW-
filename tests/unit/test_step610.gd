@@ -50,9 +50,6 @@ func test_only_its_hind_legs_bend() -> void:
 			check(absf(j.rotation.x) < 0.04, "it stands as it was modelled (%.3f)" % j.rotation.x)
 	check(m.head.get_child_count() > 0 and m.head.find_children("*", "MeshInstance3D", true, false).size() > 0, "the head is still a rigid part")
 	m.get_parent().free()
-	var nine := ModelLibrary.build(&"patient_nine", Color.GRAY, Enums.Element.NEUTRAL)
-	check(nine.knees.is_empty() and nine.skin == null, "Patient Nine, built on its body, waits for its own row")
-	nine.free()
 
 
 func test_the_feet_stand_while_it_hops() -> void:

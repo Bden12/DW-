@@ -106,6 +106,11 @@ def gristlehop(c):
     c.paint_hide(TONES["gristlehop"])
 
 
+def splay_bend(c, i, g, knee, foot):
+    """The knee of a leg that goes out and down again (step 616, ModelLibrary.splay): each shape follows the half it lies nearest."""
+    c.bend(f"Leg{i}", g, .02, {f"Leg{i}": ((0, 0, 0), knee), f"Shin{i}": (knee, foot)})
+
+
 def rustcarapace(c):
     """A living siege ram: overlapping rusted plates over a furnace, a split ramming horn, crusher pincers."""
     c.detail = 1.7
@@ -116,7 +121,7 @@ def rustcarapace(c):
         g.add(blob((.29*s,.14,.08*z),(.125,.07,.12),(0,0,-25*s)),"main",k=.012)
         g.add(blob((.4*s,-.04,.12*z),(.07,.14,.09),(0,0,20*s)),"main",k=.012)
         g.add(tip((.34*s,.17,.09*z),(.47*s,.29,.14*z),.04),"accent",k=.01)
-        c.sculpt(j,"leg",g,.007,550,spikes=("accent",))
+        c.sculpt(j,"leg",g,.007,550,spikes=("accent",)); splay_bend(c,i,g,(.27*s,.1,.07*z),(.4*s,-.46,.16*z))
     b=Sculpt("dark")
     b.add(blob((0,.12,.05),(.5,.24,.66)))
     for k in range(5):                                                       # overlapping back plates
@@ -215,6 +220,7 @@ def mirebulb(c):
 
 def hexlantern(c):
     """A drowned lamplighter: iron ribs caging a hex-flame, an empty cowl, long bone hands, robe in wet ribbons."""
+    c.bend_along("Hips", [("Hips", (0, -.12, 0)), ("Hem", (0, -.6, 0))])
     c.detail = 1.8
     r=Sculpt("main")
     for k in range(11):                                                          # torn ribbons instead of a cone

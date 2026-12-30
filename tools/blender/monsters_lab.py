@@ -115,7 +115,7 @@ def bulwark(c):
     """A loader mech that never clocked off: pitted armour, a vault door for a shield, moss on its shoulders, birds' nests in its vents."""
     c.detail = 0.88
     for i in range(2):
-        s = side(c, f"Leg{i}"); g = _mech_leg(s); moss(g, (.05*s, -.765, -.12), .1, .03); drip(g, (-.06, -.48, -.2), .2, .03, "belly"); c.sculpt(f"Leg{i}", "leg", g, .008, 2300)
+        s = side(c, f"Leg{i}"); g = _mech_leg(s); moss(g, (.05*s, -.765, -.12), .1, .03); drip(g, (-.06, -.48, -.2), .2, .03, "belly"); c.sculpt(f"Leg{i}", "leg", g, .008, 2300); c.bend(f"Leg{i}", g, .008, {f"Leg{i}": ((0, 0, 0), (0, -.42, -.06)), f"Shin{i}": ((0, -.46, -.04), (0, -.74, 0)), f"Foot{i}": ((0, -.87, .14), (0, -.88, -.4))})
     b = Sculpt("main")
     b.add(rbox((0, .3, 0), (.5, .33, .33), .13)); b.add(rbox((0, -.16, 0), (.36, .17, .27), .07), "dark", k=.03); b.add(cyl((-.46, -.16, 0), (.46, -.16, 0), .12, .02), "metal", k=.01)
     for s in (1., -1.):                                                                    # layered breastplates
@@ -163,7 +163,7 @@ def bulwark(c):
 def custodian(c):
     """The Custodian: the Bulwark's frame rebuilt as a furnace-keeper, a great lens in its chest, heat fins and a crane mast on its back."""
     c.detail = .86
-    for i in range(2): s = side(c, f"Leg{i}"); g = _mech_leg(s); g.add(tip((0, -.42, -.18), (0, -.34, -.36), .06), "metal", k=.015); drip(g, (.07, -.3, -.17), .26, .035, "belly"); c.sculpt(f"Leg{i}", "leg", g, .0075, 2500)
+    for i in range(2): s = side(c, f"Leg{i}"); g = _mech_leg(s); g.add(tip((0, -.42, -.18), (0, -.34, -.36), .06), "metal", k=.015); drip(g, (.07, -.3, -.17), .26, .035, "belly"); c.sculpt(f"Leg{i}", "leg", g, .0075, 2500); c.bend(f"Leg{i}", g, .008, {f"Leg{i}": ((0, 0, 0), (0, -.42, -.06)), f"Shin{i}": ((0, -.46, -.04), (0, -.74, 0)), f"Foot{i}": ((0, -.87, .14), (0, -.88, -.4))})
     b = Sculpt("main")
     b.add(blob((0, .3, .0), (.56, .42, .4))); b.add(rbox((0, .2, .04), (.44, .28, .3), .12), k=.04); b.add(rbox((0, -.16, 0), (.36, .16, .27), .07), "dark", k=.03); b.add(cyl((-.46, -.16, 0), (.46, -.16, 0), .12, .02), "metal", k=.01)
     b.add(cyl((0, .3, -.3), (0, .3, -.52), .3, .03), "metal", k=.015); b.add(torus((0, .3, -.52), .27, .04, (90, 0, 0)), "accent", k=.008); b.carve(cyl((0, .3, -.9), (0, .3, -.46), .215, .01), k=.008, slot="pupil"); bolts(b, (0, .3, -.555), (1, 0, 0), (0, 1, 0), .275, 12, .02)
@@ -267,7 +267,9 @@ def repair_drone(c):
     for a in (45, 135, 225, 315): b.add(limb((sn(a)*.155, .02 + cs(a)*.155, -.18), (sn(a)*.06, .02 + cs(a)*.06, -.245), .012), "metal", k=.004)            # cage over the heart
     b.add(torus((0, -.02, .02), .25, .02, (0, 0, 0)), "metal", k=.006); b.add(cyl((0, .22, .02), (0, .36, .02), .035, .006), "metal", k=.01); b.add(blob((0, .25, .02), (.11, .04, .11)), "accent", k=.01); b.add(ball((0, .37, .02), .045), "accent", k=.006)
     b.add(torus((0, .34, .02), .31, .02, (5, 0, 4)), "metal", k=.004)
-    for k in range(4): a = 90*k + 20; d = V((sn(a), 0, cs(a))); t = V((cs(a), .35, -sn(a))); b.add(ribbon([d*.03 + V((0, .355, .02)), d*.16 + V((0, .36, .02)), d*(.29 if k != 2 else .19) + V((0, .35 + (.05 if k == 2 else 0), .02))], (.02, .042, .03), np.cross(d, t), .01), "main", k=.004)      # rotor, one blade snapped
+    rot = Sculpt("main")
+    for k in range(4): a = 90*k + 20; d = V((sn(a), 0, cs(a))); t = V((cs(a), .35, -sn(a))); rot.add(ribbon([d*.03 + V((0, .355, .02)), d*.16 + V((0, .36, .02)), d*(.29 if k != 2 else .19) + V((0, .35 + (.05 if k == 2 else 0), .02))], (.02, .042, .03), np.cross(d, t), .01), "main", k=.004)      # rotor, one blade snapped
+    c.held = {"Hips__rotor": "Rotor"}; c.sculpt("Hips", "rotor", rot, .0045, 300)
     for k in range(5):                                                                    # folded surgical legs
         a = -100 + 50*k; d = V((sn(a), 0, cs(a))); e = V((0, 0, .02)); chain(b, [tup(d*.13 + e + V((0, -.18, 0))), tup(d*.27 + e + V((0, -.26, 0))), tup(d*.15 + e + V((0, -.46, 0)))], [.026, .022, .012], "metal", .006); b.add(ball(tup(d*.27 + e + V((0, -.26, 0))), .028), "accent", k=.004); b.add(tip(tup(d*.155 + e + V((0, -.45, 0))), tup(d*.1 + e + V((0, -.56, 0))), .014), "claw", k=.003)
     b.add(cyl((0, -.18, .02), (0, -.32, .02), .075, .015), "dark", k=.012); b.carve(cyl((0, -.45, .02), (0, -.29, .02), .05, .004), k=.004, slot="glow")
@@ -334,6 +336,7 @@ def voltoad(c):
 
 def splicerling(c):
     """A leech opened up and closed around a glass tube: light in its gut, staples down its sides, a plug for a tail."""
+    c.bend_along("Hips", [("Hips", (0, 0, -.08)), ("Rump", (0, 0, .12))])
     c.detail = .85
     b = Sculpt("main"); b.add(blob((0, -.03, .0), (.15, .1, .31))); b.paint(blob((0, -.1, 0), (.12, .05, .3)), "belly"); b.add(limb((0, .05, -.17), (0, .05, .19), .082), "glow", k=.004)         # the tube
     for k in range(5):
@@ -392,11 +395,11 @@ def patient_nine(c):
     """A hare grown wrong in a tank: shaved and stapled, a feed rig bolted to its spine, half its skull replaced with glass."""
     c.detail = 1.3
     for i in range(2):
-        s = side(c, f"Leg{i}"); g = Sculpt("main"); g.add(blob((.02*s, .0, .08), (.125, .24, .25), (-25, 0, 0))); g.add(limb((.03*s, -.06, -.1), (.04*s, -.2, -.19), .105, .06), k=.06); g.add(limb((.04*s, -.2, -.17), (.045*s, -.27, .16), .06, .034), k=.03); g.add(limb((.045*s, -.28, .17), (.05*s, -.385, -.13), .036, .044), k=.02)
-        g.add(cyl((.06*s, .02, .06), (.16*s, .02, .06), .13, .015), "metal", k=.01); g.add(torus((.155*s, .02, .06), .1, .02, (0, 0, 90)), "accent", k=.005); g.add(ball((.165*s, .02, .06), .05), "glow", k=.005); g.add(cyl((.1*s, -.02, .18), (.06*s, -.26, .17), .022, .005), "metal", k=.005)     # graft clamp and piston
-        for y, z in ((-.25, .04), (-.335, .04)): g.add(torus((.045*s, y, z), .05, .014, (90, 0, 0)), "metal", k=.004)
+        s = side(c, f"Leg{i}"); g = Sculpt("main"); g.add(blob((.02*s, .0, .08), (.125, .24, .25), (-25, 0, 0))); g.add(limb((.03*s, -.06, -.1), (.04*s, -.2, -.19), .105, .06), k=.06); g.bone = f"Shin{i}"; g.add(limb((.04*s, -.2, -.17), (.045*s, -.27, .16), .06, .034), k=.03); g.bone = f"Foot{i}"; g.add(limb((.045*s, -.28, .17), (.05*s, -.385, -.13), .036, .044), k=.02)
+        g.bone = None; g.add(cyl((.06*s, .02, .06), (.16*s, .02, .06), .13, .015), "metal", k=.01); g.add(torus((.155*s, .02, .06), .1, .02, (0, 0, 90)), "accent", k=.005); g.add(ball((.165*s, .02, .06), .05), "glow", k=.005); g.add(cyl((.1*s, -.02, .18), (.06*s, -.26, .17), .022, .005), "metal", k=.005)     # graft clamp and piston
+        for y, z, b in ((-.25, .04, "Shin"), (-.335, .04, "Foot")): g.bone = f"{b}{i}"; g.add(torus((.045*s, y, z), .05, .014, (90, 0, 0)), "metal", k=.004)
         for k in range(3): x = .05*s + (k - 1)*.052; g.add(limb((.05*s, -.375, -.12), (x*1.1, -.395, -.28), .035, .028), k=.02); g.add(tip((x*1.1, -.385, -.29), (x*1.25, -.42, -.43), .026), "claw", k=.006)
-        c.sculpt(f"Leg{i}", "leg", g, .006, 1400)
+        c.sculpt(f"Leg{i}", "leg", g, .006, 1400); c.bend(f"Leg{i}", g)
     b = Sculpt("main"); b.add(blob((0, .0, .1), (.19, .2, .22))); b.add(limb((0, .08, .1), (0, .3, .02), .13, .14), k=.08); b.add(blob((0, .33, -.06), (.215, .25, .22), (-28, 0, 0)), k=.07); b.add(blob((0, .47, .08), (.17, .13, .17)), k=.08); b.add(limb((0, .46, .0), (0, .55, -.12), .13, .1), k=.06); b.add(limb((.14, .38, -.12), (.19, .04, -.21), .1, .068), k=.05, sym=True)
     b.paint(blob((0, .24, -.24), (.14, .26, .13)), "belly")
     for k in range(5): b.carve(limb((.06, .18 + .06*k, -.28 + .01*k), (.2, .22 + .06*k, -.12), .011), k=.016, sym=True, slot="dark")
@@ -432,7 +435,7 @@ def specimen_zero(c):
         s = side(c, f"Leg{i}"); g = _mech_leg(s, "metal"); g.ops = [o for o in g.ops[:-1]]
         g.add(blob((.02*s, -.12, .06), (.17, .2, .15)), "main", k=.02); stitches(g, [(.17*s, .02, .06), (.18*s, -.22, .1)], .012, .045, (s, 0, 0)); g.add(tip((0, -.43, -.18), (0, -.36, -.36), .06), "metal", k=.015); g.add(rbox((0, -.93, -.08), (.26, .05, .36), .04), "dark", k=.015)
         for k in range(3): g.add(tip(((k - 1)*.15, -.92, -.42), ((k - 1)*.17, -.97, -.6), .05), "metal", k=.01)
-        g.carve(rbox((0, -1.09, 0), (.6, .1, .9), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .0085, 2500)
+        g.carve(rbox((0, -1.09, 0), (.6, .1, .9), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .0085, 2500); c.bend(f"Leg{i}", g, .008, {f"Leg{i}": ((0, 0, 0), (0, -.42, -.06)), f"Shin{i}": ((0, -.46, -.04), (0, -.74, 0)), f"Foot{i}": ((0, -.87, .14), (0, -.88, -.4))})
     b = Sculpt("main")
     b.add(blob((0, .36, .05), (.5, .46, .42))); b.add(blob((0, .68, .18), (.46, .3, .34)), k=.1); b.add(blob((0, .28, -.2), (.34, .32, .27)), "belly", k=.07); b.add(blob((.34, .62, -.08), (.24, .24, .24)), k=.08); b.add(blob((-.36, .56, -.04), (.2, .2, .22)), k=.08)
     for (x, y, z, r) in ((.36, .84, .24, .16), (.18, .94, .2, .12), (-.3, .84, .3, .14), (.46, .4, .22, .13), (-.46, .3, .2, .12), (.02, .88, .38, .13)): b.add(ball((x, y, z), r), k=.06); b.add(ball((x*1.14, y + r*.5, z + r*.5), r*.4), "glow", k=.02)            # tumours, lit from inside

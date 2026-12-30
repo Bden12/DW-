@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from kit import Sculpt, Shape, _rot, ball, blob, cyl, limb, rbox, ribbon, tip, torus
-from monsters import BONE, FUR, SHELL, chain, side
+from monsters import BONE, FUR, SHELL, chain, side, splay_bend
 from monsters_gloam import drip, jit, roots, shroom
 from monsters_wild import cs, eyes, sn, tup
 
@@ -89,7 +89,7 @@ def tolmarrow(c):
         g.add(blob((.77*s, .0, 0), (.075, .22, .105), (0, 0, 27*s)), "belly", k=.012)
         for k in range(3): g.add(tip(((.5 + .1*k)*s, .25 - .03*k, 0), ((.58 + .13*k)*s, .42 - .06*k, .02), .045), "claw", k=.012)
         g.add(tip((.92*s, -.38, 0), (.96*s, -.56, 0), .06), "claw", k=.006)
-        c.sculpt(jn, "leg", g, .008, 620)
+        c.sculpt(jn, "leg", g, .008, 620); splay_bend(c, i, g, (.62*s, .2, 0), (.95*s, -.55, 0))
     at = (0, -.1, .1); lean = (-9, 0, 0); m = _rot(lean)                                 # the bell sits on it, tipped a little back
 
     def on(h, ang, out=.0):   # a point on the bell's wall: ang 0 = front, + = its right
@@ -208,13 +208,13 @@ def bellwether(c):
         g.add(tip((.03*s, -.44, .13), (.03*s, -.4, .28), .05), "claw", k=.01)
         for j in range(7): a = 51*j; g.add(tip((.02*s + sn(a)*.1, -.26, .0 + cs(a)*.12), (.03*s + sn(a)*.15, -.5 - .05*(j % 2), .03 + cs(a)*.17), .07), k=.03)
         for e in (1., -1.): g.add(tip((.03*s + .045*e, -.7, .03), (.03*s + .055*e, -.88, -.13), .1), "dark", k=.012)
-        g.carve(rbox((0, -.96, 0), (.5, .1, .5), 0.), k=.005); c.sculpt(f"Leg{i}", "leg", g, .009, 1500)
+        g.carve(rbox((0, -.96, 0), (.5, .1, .5), 0.), k=.005); c.sculpt(f"Leg{i}", "leg", g, .009, 1500); c.bend(f"Leg{i}", g, .03, {f"Leg{i}": ((0, .04, .02), (.03*s, -.45, .12)), f"Shin{i}": ((.03*s, -.47, .12), (.03*s, -.86, -.05))})
         s = side(c, f"Arm{i}"); a_ = Sculpt("main")
         a_.add(blob((.0, .0, .02), (.19, .32, .25))); a_.add(limb((0, -.16, .0), (.02*s, -.46, -.03), .14, .085), k=.06); a_.add(ball((.02*s, -.48, -.05), .088), "dark", k=.02)
         a_.add(limb((.02*s, -.48, -.03), (.02*s, -.88, .02), .068, .06), "dark", k=.02)
         for j in range(7): a = 51*j; a_.add(tip((.01*s + sn(a)*.09, -.28, cs(a)*.1), (.02*s + sn(a)*.14, -.52 - .05*(j % 2), cs(a)*.15), .07), k=.03)
         for e in (1., -1.): a_.add(tip((.02*s + .045*e, -.83, .03), (.02*s + .055*e, -1.03, -.13), .1), "dark", k=.012)
-        a_.carve(rbox((0, -1.11, 0), (.5, .09, .5), 0.), k=.005); c.sculpt(f"Arm{i}", "arm", a_, .009, 1500)
+        a_.carve(rbox((0, -1.11, 0), (.5, .09, .5), 0.), k=.005); c.sculpt(f"Arm{i}", "arm", a_, .009, 1500); c.bend(f"Arm{i}", a_, .03, {f"Arm{i}": ((0, 0, 0), (.02*s, -.46, -.04)), f"Fore{i}": ((.02*s, -.5, -.04), (.02*s, -1., -.05))})
     b = Sculpt("main")
     b.add(blob((0, .06, .32), (.48, .47, .58))); b.add(blob((0, .16, -.34), (.54, .56, .54)), k=.12); b.add(blob((0, .5, -.34), (.4, .28, .4)), k=.1)
     b.add(limb((0, .3, -.6), (0, .4, -.92), .32, .22), "dark", k=.08)
@@ -309,7 +309,7 @@ def klaxon(c):
         g.add(limb(tup(kn), tup(mid), .075, .062), k=.02); g.add(limb(tup(mid), tup(ft*.97 + kn*.03 + V((0, .05, 0))), .056, .044), "belly", k=.008); g.add(cyl(tup(mid*1.04 - kn*.04), tup(mid*.93 + kn*.07), .076, .014), "accent", k=.008)
         g.add(tip(tup(ft + V((0, .13, 0))), tup(ft + V((.05*s, -.03, 0))), .085), "dark", k=.014)
         g.add(limb((.2*s, .02, f*.4), tup(kn*.62 + ft*.38 + V((-.05*s, 0, 0))), .036, .03), "belly", k=.006)
-        c.sculpt(f"Leg{i}", "leg", g, .0085, 740)
+        c.sculpt(f"Leg{i}", "leg", g, .0085, 740); splay_bend(c, i, g, tup(kn), (.75*s, -.6, f*1.7))
     b = Sculpt("main")
     b.add(blob((0, .0, .05), (.56, .25, .86))); b.add(blob((0, .04, -.5), (.56, .23, .42)), k=.08)
     b.add(blob((0, -.17, .0), (.42, .14, .8)), "belly", k=.04)

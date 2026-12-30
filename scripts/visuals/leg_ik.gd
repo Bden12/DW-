@@ -67,6 +67,17 @@ func short_of(at: Vector2, tip: float) -> float:
 	return clampf(to.x, -most, most) - to.x
 
 
+## How high the hip can be over the ground with the sole flat, `along` ahead of the foot or behind it.
+func height(along: float) -> float:
+	var far := (_l1 + _l2) * REACH
+	return maxf(_sole.y, 0.0) + sqrt(maxf(far * far - along * along, 0.0))
+
+
+## How low over the ground the hip can come with the sole flat: the leg folded right up.
+func folded() -> float:
+	return absf(_l1 - _l2) + maxf(_sole.y, 0.0) + 0.01
+
+
 ## The most the heel can be up with the ball at `at` and the foot joint no higher than `y`.
 func tip_under(at: Vector2, y: float) -> float:
 	return asin(clampf((y - at.y) / _sole.length(), -1.0, 1.0)) - atan2(_sole.y, -_sole.x)

@@ -39,7 +39,7 @@ def warcaller(c):
         for y in (-.58, -.64): g.add(torus((.02*s, y, .0), .075, .016, (14, 0, 0)), "accent", k=.006)
         for e in (1., -1.): g.add(blob(((.02 + .047*e)*s, -.975, -.08), (.05, .065, .13)), "dark", k=.006)     # cloven hoof
         g.carve(rbox((0, -1.14, 0), (.4, .12, .5), 0.), k=.006)
-        c.sculpt(f"Leg{i}", "leg", g, .006, 900, spikes=("dark",))
+        c.sculpt(f"Leg{i}", "leg", g, .006, 900, spikes=("dark",)); c.bend_along(f"Leg{i}", [(f"Leg{i}", (0, -.38, 0)), (f"Shin{i}", (0, -.56, 0)), (f"Shin{i}", (0, -.86, 0)), (f"Foot{i}", (0, -.95, 0))])
     b = Sculpt("main")
     b.add(blob((0, .0, .02), (.23, .17, .19))); b.add(limb((0, .05, .0), (0, .38, -.02), .18, .21), k=.08)
     b.add(blob((0, .56, -.02), (.33, .31, .25), (-10, 0, 0)), k=.08); b.add(blob((0, .78, .1), (.3, .19, .22)), k=.08)      # bull hump
@@ -106,7 +106,7 @@ def warcaller(c):
         for y, z in ((-.52, -.04), (-.65, -.09)): a.add(torus((0, y, z), .088, .012, (20, 0, 0)), "metal", k=.004)
         a.add(blob((0, -.78, -.15), (.078, .07, .082)), k=.025)
         for k in range(4): x = (k - 1.5)*.036; chain(a, [(x, -.755, -.215), (x, -.82, -.225), (x, -.835, -.16)], [.023, .022, .02], k=.008)
-        c.sculpt(f"Arm{i}", "arm", a, .005, 1150, spikes=("dark",))
+        c.sculpt(f"Arm{i}", "arm", a, .005, 1150, spikes=("dark",)); c.bend_along(f"Arm{i}", [(f"Arm{i}", (0, -.32, 0)), (f"Fore{i}", (0, -.48, 0))])
         if s > 0:
             st = Sculpt("metal"); st.slot = "dark"
             chain(st, [(0, -1.6, -.17), (.012, -.9, -.17), (-.01, -.2, -.17), (.0, .72, -.17)], [.026, .031, .029, .032], "accent", .02)
@@ -124,12 +124,13 @@ def warcaller(c):
             for (x, y, r) in ((.14, .38, .03), (.33, .26, .035), (.24, .16, .025)): pn.carve(ball((x, y, -.17), r), k=.004)
             pn.paint(rbox((.22, .45, -.17), (.075, .075, .06), 0., (0, 0, 45)), "glow"); pn.paint(rbox((.22, .45, -.17), (.045, .045, .08), 0., (0, 0, 45)), "accent")
             pn.paint(rbox((.22, .6, -.17), (.3, .02, .08), 0.), "dark")
-            c.sculpt("Arm0", "banner", pn, .005, 850, max_cell=.0085)
+            c.sculpt("Arm0", "banner", pn, .005, 850, max_cell=.0085); c.held.update({"Arm0__staff": "Staff", "Arm0__banner": "Staff"})
     c.paint_hide(TONES["warcaller"])
 
 
 def warden(c):
     """Gilded armour with nobody in it: floating plates round a column of light, a split halo, a battered tower shield."""
+    c.bend_along("Hips", [("Hips", (0, -.12, 0)), ("Hem", (0, -.6, 0))])
     c.detail = 1.4
     b = Sculpt("main")
     b.add(blob((0, .24, .0), (.235, .25, .185))); b.add(blob((0, .3, -.06), (.2, .18, .155)), k=.03)            # cuirass
@@ -194,6 +195,7 @@ def warden(c):
 
 def mender(c):
     """A moth-like leaf priest: a mantle of veined leaves, an antlered bark mask with feathered antennae, a living staff."""
+    c.bend_along("Hips", [("Hips", (0, -.12, 0)), ("Hem", (0, -.6, 0))])
     c.detail = 1.35
     b = Sculpt("main")
     for tier, (n, y0, R0, L, w) in enumerate(((8, -.12, .13, .68, .115), (9, .12, .13, .5, .115), (8, .33, .1, .36, .1))):      # three tiers of leaves
@@ -253,7 +255,7 @@ def sluiceguard(c):
         g.add(cyl((0, -.48, 0), (0, -.66, 0), .185, .03), "main", k=.01); g.add(torus((0, -.48, 0), .182, .024), "metal", k=.005)
         g.add(rbox((0, -.71, -.07), (.2, .085, .28), .05), "metal", k=.02); g.add(blob((0, -.69, -.3), (.2, .1, .13)), "metal", k=.03); g.add(rbox((0, -.77, -.08), (.22, .03, .32), .02), "dark", k=.008)
         for k in range(6): a = 60*k + 30; g.add(ball((sn(a)*.186, -.57, cs(a)*.186), .018), "metal", k=.003)
-        g.carve(rbox((0, -.88, 0), (.5, .1, .6), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .008, 900)
+        g.carve(rbox((0, -.88, 0), (.5, .1, .6), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .008, 900); c.bend_along(f"Leg{i}", [(f"Leg{i}", (0, -.28, 0)), (f"Shin{i}", (0, -.44, 0)), (f"Shin{i}", (0, -.57, 0)), (f"Foot{i}", (0, -.67, 0))])
     b = Sculpt("main")
     b.add(blob((0, .5, .0), (.54, .45, .38))); b.add(rbox((0, .56, .02), (.46, .3, .3), .14), k=.06)               # barrel of diving plate
     b.add(blob((0, .02, 0), (.38, .17, .28)), "dark", k=.03)

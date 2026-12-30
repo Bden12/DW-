@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from kit import Sculpt, ball, blob, cyl, fur, limb, rbox, ribbon, tip, torus
-from monsters import BONE, CLOTH, SHELL, chain, side
+from monsters import BONE, CLOTH, SHELL, chain, side, splay_bend
 from monsters_wild import V, cs, eyes, feather, sn, tup
 
 BARK = (24, 5, 24)
@@ -170,6 +170,7 @@ def brood_frog(c):
 
 def leechling(c):
     """A bog leech: glistening rings, a bristled back, and a mouth that is nothing but teeth going inwards."""
+    c.bend_along("Hips", [("Hips", (0, 0, -.08)), ("Rump", (0, 0, .12))])
     c.detail = .85
     b = Sculpt("main")
     b.add(blob((0, .0, .0), (.15, .13, .32))); b.paint(blob((0, -.09, 0), (.12, .06, .3)), "belly")
@@ -294,7 +295,7 @@ def sporewing(c):
             x = (.0 + .058*k)*s; z = -.07 - .05*math.sin(min(1, k/6)*3.1)
             w.add(ribbon([(x, .03, z + .02), (x + .012*s, .05 + .03*(-1)**k, z - .05), (x + .02*s, .03 + .045*(-1)**k, z - .1)], (.032, .042, .03), (0, 1, .2*(-1)**k), .011), "belly", k=.012)
         for (x, z, r) in ((.14, .08, .05), (.26, .05, .065), (.38, .06, .045)): w.add(blob((x*s, .035, z), (r, .022, r*.85), (0, 20, -6*s)), "accent", k=.008); w.add(ball((x*s, .058, z), r*.3), "glow", k=.004)    # fungus plates
-        c.sculpt(f"Wing{i}", "wing", w, .004, 2500, max_cell=.0075)
+        c.sculpt(f"Wing{i}", "wing", w, .004, 2500, max_cell=.0075); c.bend_along(f"Wing{i}", [(f"Wing{i}", (.35*s, 0, 0)), (f"Tip{i}", (.5*s, 0, 0))])
     t = Sculpt("main"); t.add(limb((0, 0, -.08), (0, 0, .08), .08, .045))
     for k in range(5): a = (k - 2)*15; feather(t, (.02*(k - 2), .004*(k % 2), .02), (sn(a), 0, cs(a)), (.36, .5, .3, .46, .4)[k], .042, "main" if k % 2 else "dark", .03)
     for s in (1., -1.): chain(t, [(.02*s, .02, .06), (.07*s, .05, .26), (.05*s, .08, .42)], [.012, .01, .008], "belly", .005); t.add(ball((.05*s, .085, .43), .024), "glow", k=.004)
@@ -308,7 +309,7 @@ def hollowstump(c):
         jn = f"Leg{i}"; s = side(c, jn); z = 1. if c.joint[jn]["xform"][2] > 0 else -1.; g = Sculpt("main")
         roots(g, [(-.1*s, .0, -.04*z), (.15*s, .1, .04*z), (.28*s, -.12, .08*z), (.34*s, -.4, .08*z)], [.1, .085, .065, .04], 3, tw=50)
         g.add(tip((.2*s, .08, .05*z), (.3*s, .2, .1*z), .035), "dark", k=.012); chain(g, [(.28*s, -.14, .08*z), (.22*s, -.32, .16*z), (.2*s, -.45, .2*z)], [.034, .022, .008], "dark", .01); g.add(tip((.34*s, -.36, .08*z), (.37*s, -.465, .08*z), .036), "claw", k=.006)
-        c.sculpt(jn, "root", g, .0055, 800)
+        c.sculpt(jn, "root", g, .0055, 800); splay_bend(c, i, g, (.23*s, .13, .07*z), (.36*s, -.46, .08*z))
     b = Sculpt("main")
     b.add(cyl((0, -.06, 0), (0, .64, 0), .33, .05)); b.add(cyl((0, -.12, 0), (0, .06, 0), .38, .07), k=.12)
     for k in range(16):                                                                   # furrowed bark: standing ridges, some peeling off
@@ -355,7 +356,7 @@ def bogmarshal(c):
         for y in (-.64, -.82): g.add(torus((.02*s, y, 0), .11, .014), "dark", k=.005)
         g.add(blob((.02*s, -.93, -.02), (.145, .1, .16)), "belly", k=.03); g.add(blob((.02*s, -.98, -.1), (.12, .05, .19)), "belly", k=.03)
         for k in range(6): a = 60*k; drip(g, (.02*s + sn(a)*.12, -.84, cs(a)*.12), .14 + .04*(k % 2), .03, "dark", (sn(a)*.04, 0, cs(a)*.04))
-        g.carve(rbox((0, -1.14, 0), (.4, .12, .5), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .007, 1250)
+        g.carve(rbox((0, -1.14, 0), (.4, .12, .5), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .007, 1250); c.bend_along(f"Leg{i}", [(f"Leg{i}", (0, -.38, 0)), (f"Shin{i}", (0, -.56, 0)), (f"Shin{i}", (0, -.86, 0)), (f"Foot{i}", (0, -.95, 0))])
     b = Sculpt("main")
     b.add(blob((0, .0, .02), (.22, .17, .18))); b.add(limb((0, .05, 0), (0, .38, 0), .17, .2), k=.08); b.add(blob((0, .56, .0), (.31, .29, .23), (-8, 0, 0)), k=.08); b.add(blob((0, .76, .12), (.27, .17, .2)), k=.08)
     b.add(limb((.3, .76, 0), (-.3, .76, 0), .12), k=.06); b.add(limb((0, .74, -.02), (0, .94, -.08), .12, .1), k=.05)
@@ -398,7 +399,7 @@ def bogmarshal(c):
         for k in range(3): drip(a, (.05*s*(k - 1), -.4, .07), .24 + .05*k, .035, "dark", (0, 0, .05))
         a.add(blob((0, -.78, -.15), (.075, .068, .08)), k=.02)
         for k in range(4): x = (k - 1.5)*.036; chain(a, [(x, -.755, -.215), (x, -.82, -.225), (x, -.835, -.16)], [.022, .021, .018], "claw" if k % 2 else "main", .008)
-        c.sculpt(f"Arm{i}", "arm", a, .0055, 1150)
+        c.sculpt(f"Arm{i}", "arm", a, .0055, 1150); c.bend_along(f"Arm{i}", [(f"Arm{i}", (0, -.32, 0)), (f"Fore{i}", (0, -.48, 0))])
         if s > 0:
             st = Sculpt("dark"); roots(st, [(0, -1.6, -.17), (.015, -.8, -.17), (-.01, 0, -.17), (0, .62, -.17)], [.032, .034, .034, .04], 3, tw=80)
             chain(st, [(0, .6, -.17), (.16, .78, -.17), (.34, .74, -.17), (.42, .62, -.17)], [.034, .03, .024, .008], "dark", .012); chain(st, [(0, .6, -.17), (-.12, .78, -.16), (-.1, .95, -.15)], [.03, .022, .006], "dark", .01)
@@ -406,7 +407,7 @@ def bogmarshal(c):
                 st.add(limb((x, y, -.17), (x, y - L, -.17), .008), "dark", k=.004); st.add(blob((x, y - L - r*.8, -.17), (r*.8, r, r*.8)), "glow", k=.004); st.add(tip((x, y - L - r*.2, -.17), (x, y - L + r*.6, -.17), r*.8), "accent", k=.006)
                 for j in range(4): q = 90*j; chain(st, [(x + sn(q)*r*.5, y - L, -.17 + cs(q)*r*.5), (x + sn(q)*r*.86, y - L - r*.8, -.17 + cs(q)*r*.86), (x, y - L - r*1.9, -.17)], [.01, .011, .008], "dark", .004)
             for k in range(3): drip(st, (.06 + .07*k, .7, -.17), .42 + .1*(k % 2), .035, "dark", (0, 0, .03))
-            c.sculpt("Arm0", "staff", st, .005, 1900, max_cell=.009)
+            c.sculpt("Arm0", "staff", st, .005, 1900, max_cell=.009); c.held["Arm0__staff"] = "Staff"
     c.paint_hide(TONES["bogmarshal"])
 
 
@@ -420,7 +421,7 @@ def thornwarden(c):
         for k in range(5): a = -80 + 40*k; d = V((sn(a)*s, 0, -cs(a))); chain(g, [(0, -.94, .02), tup(d*.24 + V((0, -1.0, .02))), tup(d*.43 + V((0, -1.1, .02)))], [.1, .075, .025], "dark", .03)
         chain(g, [(0, -.94, .04), (.03*s, -1.02, .24), (0, -1.1, .4)], [.1, .07, .025], "dark", .03)
         for k in range(4): a = 90*k + 30; drip(g, (sn(a)*.22, -.1, cs(a)*.22), .32 + .1*(k % 2), .06, "accent", (sn(a)*.04, 0, cs(a)*.04))
-        g.carve(rbox((0, -1.22, 0), (.8, .1, .8), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .011, 1900)
+        g.carve(rbox((0, -1.22, 0), (.8, .1, .8), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .011, 1900); c.bend_along(f"Leg{i}", [(f"Leg{i}", (0, -.34, 0)), (f"Shin{i}", (0, -.58, 0)), (f"Shin{i}", (0, -.84, 0)), (f"Foot{i}", (0, -.98, 0))])
     b = Sculpt("main")
     b.add(blob((0, .08, .03), (.36, .22, .28)), "dark"); b.add(blob((0, .68, .04), (.54, .56, .42)), "dark", k=.1)
     for i in range(12): a = 30*i; chain(b, [(sn(a)*.36, .0, .03 + cs(a)*.28), (sn(a + 25)*.56, .42, .04 + cs(a + 25)*.43), (sn(a + 50)*.6, .85, .04 + cs(a + 50)*.44), (sn(a + 70)*.42, 1.16, .02 + cs(a + 70)*.32)], [.085, .09, .08, .07], "main" if i % 3 else "dark", .025)    # woven trunk
@@ -458,7 +459,7 @@ def thornwarden(c):
         else:
             a.add(blob((0, -1.18, -.12), (.17, .12, .16)), "dark", k=.03)
             for k in range(4): x = (k - 1.5)*.1; q = V((x*1.3, -1.42, -.24)); chain(a, [(x*.8, -1.22, -.14), tup(q), (x*1.4, -1.52, -.3)], [.06, .047, .035], "dark", .015); a.add(tip((x*1.4, -1.5, -.29), (x*1.45, -1.68, -.42), .04), "claw", k=.008)
-        c.sculpt(jn, "arm", a, .0095, 2700)
+        c.sculpt(jn, "arm", a, .0095, 2700); c.bend_along(jn, [(jn, (0, -.4, 0)), (f"Fore{i}", (0, -.7, 0))])
     c.paint_hide(TONES["thornwarden"])
 
 
@@ -466,7 +467,7 @@ def gloam_matriarch(c):
     """The toad queen: a court of drowned crowns, root and bone on a body that has not stopped growing. The venom sac and
     its eggs stay meshes of their own ("sac*"): the fight hides them when it bursts."""
     c.detail = .8
-    for i in range(2): c.sculpt(f"Leg{i}", "leg", toad_leg(c, i, 1.2), .0075, 2900, spikes=("accent",))
+    for i in range(2): g = toad_leg(c, i, 1.2); c.sculpt(f"Leg{i}", "leg", g, .0075, 2900, spikes=("accent",)); c.bend(f"Leg{i}", g)
     b = Sculpt("main")
     b.add(blob((0, .2, .02), (.75, .48, .67))); b.add(blob((0, .4, -.28), (.6, .31, .39)), k=.12); b.add(blob((0, -.12, -.08), (.61, .31, .5)), "belly", k=.1)
     for s in (1., -1.):

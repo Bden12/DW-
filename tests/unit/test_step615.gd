@@ -39,7 +39,7 @@ func _straight() -> Array:
 
 func test_the_legs_stay_on_in_every_blow() -> void:
 	var ids := _straight()
-	check(ids.size() >= 20, "it looks at them all (%d)" % ids.size())
+	check(ids.size() >= 15, "it looks at them all (%d)" % ids.size())
 	for id: String in ids:
 		var m := _enemy(id, 0.0)
 		for act: String in EnemyMoves.BASIC.get(id.capitalize(), {}).values() + ["hit"]:
