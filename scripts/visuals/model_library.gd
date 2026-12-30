@@ -3111,7 +3111,8 @@ static func omega_aura(box: AABB) -> Node3D:
 
 
 ## A family's mesh as one grade shows it: tier parts (slots named "<slot>_g<n>", shown from grade n
-## up; build_weapons.py `w.tier(n)`) above the grade are left out. Cached per family and grade.
+## up; build_weapons.py `w.tier(n)`) above the grade are left out, and so are the family's other silhouettes
+## (slots "<slot>_g<a>to<b>", shown from grade a to b; `w.shape(n)`, step 625). Cached per family and grade.
 static func _weapon_mesh_at(family: String, grade: int) -> ArrayMesh:
 	var full := _weapon_mesh(family)
 	if full == null:
@@ -3121,7 +3122,8 @@ static func _weapon_mesh_at(family: String, grade: int) -> ArrayMesh:
 		return _weapon_meshes[key]
 	var keep: Array[int] = []
 	for i in full.get_surface_count():
-		if _slot_grade(_surface_slot(full, i)) <= grade:
+		var shown := _slot_grades(_surface_slot(full, i))
+		if shown.x <= grade and grade <= shown.y:
 			keep.append(i)
 	var out := full
 	if keep.size() < full.get_surface_count():
@@ -3194,16 +3196,23 @@ static func _surface_slot(mesh: ArrayMesh, i: int) -> String:
 	return mesh.surface_get_name(i)
 
 
-## "dark_g3" → "dark"; a slot without a grade tag is itself.
+## "dark_g3" and "dark_g3to4" → "dark"; a slot without a grade tag is itself.
 static func _slot_base(slot: String) -> String:
-	var at := slot.rfind("_g")
-	return slot.substr(0, at) if at > 0 and slot.substr(at + 2).is_valid_int() else slot
+	return slot.substr(0, slot.rfind("_g")) if _slot_grades(slot) != ANY_GRADE else slot
 
 
-## "dark_g3" → 3 (shown from Delta up); an untagged slot is 0 (every grade).
-static func _slot_grade(slot: String) -> int:
+const ANY_GRADE := Vector2i(0, Enums.Grade.OMEGA)
+
+## The first and last grade a slot shows at: "dark_g3" → Delta up, "metal_g3to4" → Delta and Epsilon only,
+## an untagged slot → every grade.
+static func _slot_grades(slot: String) -> Vector2i:
 	var at := slot.rfind("_g")
-	return int(slot.substr(at + 2)) if at > 0 and slot.substr(at + 2).is_valid_int() else 0
+	if at <= 0:
+		return ANY_GRADE
+	var tag := slot.substr(at + 2).split("to")
+	if not tag[0].is_valid_int() or tag.size() > 2 or (tag.size() == 2 and not tag[1].is_valid_int()):
+		return ANY_GRADE
+	return Vector2i(int(tag[0]), int(tag[1]) if tag.size() == 2 else ANY_GRADE.y)
 
 
 ## Dresses the glb's surfaces by slot name: metal, edge, dark, grip as the primitives had them;

@@ -520,11 +520,21 @@ every family: **Beta** bands on the grip or haft, **Gamma** a bright collar, **D
 **Epsilon** a dark plate or inlay, **Zeta** spurs, **Omega** aether lines plus an aura (`ModelLibrary.omega_aura`: a faint aether haze
 clinging to the weapon and motes rising off it, in world space so a swing leaves a trail of them). They are built in
 `build_weapons.py` inside `with w.tier(n):` (slots named `dark_g3` and so on, one glb per family) and
-`ModelLibrary._weapon_mesh_at` leaves out the parts above the weapon's grade. The silhouette and reach
-never change (a test checks Omega reaches no further than Alpha). View a ladder with
+`ModelLibrary._weapon_mesh_at` leaves out the parts above the weapon's grade. The reach never changes
+(a test checks Omega reaches no further than Alpha), nor does the silhouette, except in a family with three shapes (below). View a ladder with
 `GRADES=1 tools/sh/render.sh weapon_sheet out.png <family ...>`.
 
 ![Five families from Alpha to Omega: side, top, in hand](weapon_grades.png)
+
+**Three shapes a family (step 625; the Twinblades pilot, waiting for the owner's verdict).** Alpha-Gamma keeps the family's
+first silhouette, Delta-Epsilon and Zeta-Omega each get their own; trims, finishes and the stacking parts go on top, moved to
+sit on each shape. Reach, grip and hit area stay the family's. Still one glb: geometry inside `with w.shape(n):` gets slots
+named `metal_g3to4` (from Delta to Epsilon only), and `_weapon_mesh_at` leaves out the shapes of other grades. A family without
+`shape` blocks is one shape for every grade, as before. Twinblades: a kukri; a hooked crescent; a split blade with two prongs
+round an open middle. What reads at the steep game camera is the outline seen from above: a hook, or a hole at least 0.25 m wide
+(a narrower gap closed up, and Omega's haze filled it). Bevels, studs and inlays don't show from there.
+
+![Twinblades: the ladder Alpha to Omega, then Alpha, Delta, Zeta and Omega at the game camera](weapon_shapes_twinblades.png)
 
 **The endgame layers (step 419)** are one second pass over the steel (slots `metal` and `edge`; `weapon_layers.gdshader`,
 `ModelLibrary.item_shape` / `dress_layers`), two draws per weapon and only on one that has a layer. **Ascended**: cracked-crystal
