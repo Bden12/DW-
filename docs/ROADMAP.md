@@ -29,7 +29,7 @@
 - **The bestiary** ([PLAN-bestiary.md](PLAN-bestiary.md)): kills per kind on every enemy page (457), a model viewer (462), and three lore lines for all 57 kinds (457, 466-480).
 
 **This week, in this order** (owner, 30 Dec 2026; more items to come): 1. player bodies that stay whole in big lunges, then weapon impact (a three-weapon pilot, the owner plays it, then the rest); 2. cheaper sun shadows;
-3. enemy joints (J2, then J3 and J4); 4. richer environments, Saltmere Flats first. Reviewers and the advisor stay out of planning; they weigh in during each item's own session.
+3. enemy joints (J2, then J3 and J4); 4. richer environments, Saltmere Flats first; 5. weapon shapes that change with the grade (place in the order is proposed). Reviewers and the advisor stay out of planning; they weigh in during each item's own session.
 
 **Open now**
 
@@ -47,6 +47,7 @@
 | **Richer, more varied environments** (owner, 30 Dec 2026; planned, after the shadows). Bring the scenery's texture detail up towards the enemies', paid for with the draw calls the shadows give back. **Saltmere Flats goes first** (owner) | a plan of its own when it starts |
 | **Joints for the enemies** (legs that stay on the body, then knees, elbows, wings and spines): fifteen rows; the pilot (the Gristlehop's hind legs) is built in step 610; **J2, J3 and J4 are on for this week, J2 first** (owner, 30 Dec 2026), taking turns with weapon impact; J5 if there is room | [PLAN-enemy-joints.md](PLAN-enemy-joints.md) |
 | Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; its balance pass is done (step 543); the owner's playtest is next | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |
+| **Weapon shapes that change with the grade** (owner, 30 Dec 2026; planned, not started). Today a family is one model for all seven grades: trim, finish and one small stacking part a grade (step 138), so Omega Twinblades are still Alpha's silhouette. Proposed: **three silhouettes a family**, Alpha-Gamma (today's), Delta-Epsilon and Zeta-Omega, keeping today's trims and parts on top: 46 new shapes for 23 weapons. Cheap to ship (all 23 models are 1.6 MB now, about 5 MB after; only the held weapon is drawn); the cost is the modelling. Reach, grip and hit area stay the family's. Pilot on Twinblades | [art README](art/README.md) §7, "The grade is in the trim"; skill `weapon-family` |
 | Second starter, Steam release | Phases 5 and 6 |
 | Co-op: shelved for now; probably local co-op over Steam Remote Play, after launch | [GDD 12](gdd/12-coop.md) |
 
