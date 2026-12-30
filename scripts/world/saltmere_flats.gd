@@ -104,7 +104,16 @@ const THEME := {
 	"flowers": [Color(0.95, 0.95, 0.88), Color(0.95, 0.85, 0.35), Color(0.65, 0.75, 1.0), Color(0.85, 0.7, 0.95)],
 	"ruin": Color(0.4, 0.41, 0.43), "vein": Color(0.3, 0.65, 1.0),
 	"cliff_tree_share": 0.32,
+	## Heather and gorse: [leaves, flowers]. Heather stays dusty pink, never the violet of a summons.
+	"moor": {&"heather": [Color(0.3, 0.33, 0.2), Color(0.6, 0.42, 0.47)], &"gorse": [Color(0.24, 0.34, 0.15), Color(0.8, 0.66, 0.2)]},
 }
+
+## The look pilot (step 628, PLAN-environments EN1): the canyon and the first meadow up to the chasm bridge (map columns 12-26,
+## rows 28 to the south edge) in world metres (x, z). EN2 takes it to the whole field.
+const PILOT := Rect2(-52.5, TOP_Z + 27.5 * TileLayout.CELL, 75.0, 80.0)
+## Off for a before picture (tools/saltmere_tour.gd, LOOK=).
+static var pilot_look := true
+static var pilot_squares := true
 
 ## The kill zone's mire patches (harmless, but you wade at half speed under the Reedlashes' lashes).
 var mire: Array[FloorHazard] = []
@@ -129,7 +138,11 @@ func bottom_z() -> float:
 
 
 func _init() -> void:
-	theme = THEME
+	theme = THEME.duplicate()
+	if pilot_look:
+		theme.relief = PILOT
+	if pilot_squares:
+		batch_square = 35.0
 
 
 static func make_layout() -> TileLayout:

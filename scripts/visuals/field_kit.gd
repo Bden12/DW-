@@ -22,6 +22,9 @@ const GLOW := Color(0.45, 0.8, 1.0)
 ## Not in IDS (those are the Saltmere kit's solid pieces); FieldArea places them through `part`.
 const TREES: Array[StringName] = [&"tree_a", &"tree_b", &"tree_c"]
 const TUFTS: Array[StringName] = [&"tuft_a", &"tuft_b", &"tuft_c"]
+## Step 628, Saltmere's moor: low patches of grass (`grass`), and heather and gorse (green in `grass`, flowers in `cap`).
+const SWARDS: Array[StringName] = [&"sward_a", &"sward_b"]
+const MOOR: Array[StringName] = [&"heather", &"gorse"]
 ## Gloamfen's swamp kit (step 142): dead cypress-like trees with hanging moss (a theme's `trees`
 ## replaces TREES), glowcaps (stem in `grass`, light in `cap`), lily pads, cattails (vegetation), and
 ## the stilt huts, half-sunk logs and stumps (solid pieces: wood, bark, thatch, moss slots).
@@ -42,7 +45,7 @@ static func has(id: StringName) -> bool:
 
 ## The piece's mesh with the game's materials on its surfaces (cached per id and theme).
 static func mesh(id: StringName, theme: Dictionary) -> ArrayMesh:
-	var key := "%s%s" % [id, theme.get("rock", "")]
+	var key := "%s%s%s" % [id, theme.get("rock", ""), theme.get("relief", "")]
 	if _meshes.has(key):
 		return _meshes[key]
 	var src := _source(id)
@@ -83,13 +86,14 @@ static func part(id: StringName, slot: String) -> ArrayMesh:
 
 ## The game material for a slot name (cached per theme).
 static func material(slot: String, theme: Dictionary) -> Material:
-	var key := "%s%s%s" % [slot, theme.get("rock", ""), theme.get("ruin", "")]
+	var key := "%s%s%s%s" % [slot, theme.get("rock", ""), theme.get("ruin", ""), theme.get("relief", "")]
 	if _mats.has(key):
 		return _mats[key]
 	var m: Material
 	match slot:
 		"rock":
-			m = EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass, theme.get("cliff_style", 0))
+			m = EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass, theme.get("cliff_style", 0),
+				theme.get("relief", Rect2()))
 		"stone":
 			m = EnvMaterials.stone_wall(theme.ruin, theme.cliff_grass, theme.vein, 20.0, 0.1)
 		"monolith":

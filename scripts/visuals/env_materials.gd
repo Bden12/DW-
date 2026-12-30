@@ -105,17 +105,53 @@ static func water(deep: Color, shallow: Color) -> ShaderMaterial:
 
 
 ## Field areas: rock cliffs with a grass cap. style 1 (step 274, Aetherworks): concrete retaining walls.
-static func cliff(rock: Color, strata: Color, grass: Color, style: int = 0) -> ShaderMaterial:
+## `relief`: the world rectangle (x, z) that gets surface relief (step 628, relief.gdshaderinc); none by default.
+static func cliff(rock: Color, strata: Color, grass: Color, style: int = 0, relief := Rect2()) -> ShaderMaterial:
 	var params := {"rock_color": rock, "strata_color": strata, "grass_color": grass}
 	if style != 0:
 		params["style"] = style
+	_add_relief(params, relief)
 	return shader_material(CLIFF, params)
+
+
+static var _relief_tiles := {}
+
+
+## The four noise tiles of relief.gdshaderinc, made once by the game and shared by ground and rock.
+static func _add_relief(params: Dictionary, rect: Rect2) -> void:
+	if not rect.has_area():
+		return
+	if _relief_tiles.is_empty():
+		_relief_tiles = {"blade_bump": _noise_tile(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.03, 5.0, true),
+			"blade_tone": _noise_tile(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.03, 0.0, false),
+			"grit_bump": _noise_tile(FastNoiseLite.TYPE_CELLULAR, 0.035, 5.0, true),
+			"grit_tone": _noise_tile(FastNoiseLite.TYPE_SIMPLEX, 0.03, 0.0, false)}
+	params["relief_rect"] = Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y)
+	params.merge(_relief_tiles)
+
+
+static func _noise_tile(type: FastNoiseLite.NoiseType, frequency: float, bump: float, as_normal: bool) -> NoiseTexture2D:
+	var n := FastNoiseLite.new()
+	n.noise_type = type
+	n.frequency = frequency
+	n.fractal_type = FastNoiseLite.FRACTAL_FBM
+	n.fractal_octaves = 3
+	n.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	var t := NoiseTexture2D.new()
+	t.width = 512
+	t.height = 512
+	t.seamless = true
+	t.as_normal_map = as_normal
+	if as_normal:
+		t.bump_strength = bump
+	t.noise = n
+	return t
 
 
 ## Field areas: meadow with the track and sand painted by `mask` (see FieldArea), or with no
 ## mask, meadow worn to dirt by `path` (0..1) everywhere (the camp floor).
 static func ground(grass: Color, dry: Color, earth: Color, sand: Color, mask: Texture2D = null,
-		mask_rect := Rect2(), path: float = 0.0, wet: float = 0.0) -> ShaderMaterial:
+		mask_rect := Rect2(), path: float = 0.0, wet: float = 0.0, relief := Rect2()) -> ShaderMaterial:
 	var params := {"grass_color": grass, "dry_color": dry, "earth_color": earth, "sand_color": sand,
 		"use_mask": 1.0 if mask else 0.0, "path_amount": path}
 	if wet > 0.0:
@@ -123,6 +159,7 @@ static func ground(grass: Color, dry: Color, earth: Color, sand: Color, mask: Te
 	if mask:
 		params["field_mask"] = mask
 		params["mask_rect"] = Vector4(mask_rect.position.x, mask_rect.position.y, mask_rect.size.x, mask_rect.size.y)
+	_add_relief(params, relief)
 	return shader_material(GROUND, params)
 
 

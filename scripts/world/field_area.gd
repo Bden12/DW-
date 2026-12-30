@@ -142,6 +142,21 @@ var ambient := {}
 ## Counts by piece, for tests and tuning.
 var counts := {}
 var _mm := {}
+## Step 628: batches cut into squares of this many metres, so only the scenery near the screen is drawn (about 200 more draw
+## calls, half the triangles); 0 keeps one batch a piece for the whole field.
+var batch_square := 0.0
+## Where the drifts' plants stand, piece id -> transforms (for tests: headless, a batch forgets its positions).
+var drifts := {}
+
+
+## The richer ground (step 628, PLAN-environments): low grass in drifts, heather and gorse inside `theme.relief`.
+## 0..1 at a world point, fading over 5 m outside it, like the ground's relief.
+func rich_at(p: Vector3) -> float:
+	var r: Rect2 = theme.get("relief", Rect2())
+	if not r.has_area():
+		return 0.0
+	var far := Vector2(maxf(r.position.x - p.x, p.x - r.end.x), maxf(r.position.y - p.z, p.z - r.end.y)).max(Vector2.ZERO)
+	return 1.0 - smoothstep(0.0, 5.0, far.length())
 
 
 ## A course or set piece keeps waysides off `area` (world x, z). Call it from _populate.
@@ -230,6 +245,7 @@ func build() -> void:
 	_build_cliff_trees()
 	_build_cliff_grass()
 	_build_grass()
+	_build_drifts()
 	_build_dressing()
 	ambient = AmbientLife.field(self, hash(name) + 57)
 	_flush()
@@ -326,7 +342,7 @@ func _ground_mat() -> Material:
 	var key := hash(layout.rows)
 	if not _masks.has(key):
 		_masks[key] = _paint_mask(b)
-	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b, 0.0, theme.get("wet", 0.0))
+	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b, 0.0, theme.get("wet", 0.0), theme.get("relief", Rect2()))
 
 
 func _paint_mask(b: Rect2) -> ImageTexture:
@@ -360,7 +376,7 @@ func _paint_mask(b: Rect2) -> ImageTexture:
 				cover[y * w + x] = 1.0
 	var shore := _blur(_blur(cover, w, h, 2), w, h, 2)
 	var bank := _blur(_blur(cover, w, h, 5), w, h, 5)
-	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	for y in h:
 		for x in w:
 			var pt := Vector2(b.position.x + x + 0.5, b.position.y + y + 0.5)
@@ -368,7 +384,8 @@ func _paint_mask(b: Rect2) -> ImageTexture:
 			for sg in segs:
 				dt = minf(dt, Geometry2D.get_closest_point_to_segment(pt, sg[0], sg[1]).distance_to(pt))
 			var i := y * w + x
-			img.set_pixel(x, y, Color(clampf(1.0 - (dt - 1.2) / 1.6, 0.0, 1.0), clampf(bank[i] * 2.4, 0.0, 1.0), shore[i]))
+			img.set_pixel(x, y, Color(clampf(1.0 - (dt - 1.2) / 1.6, 0.0, 1.0), clampf(bank[i] * 2.4, 0.0, 1.0), shore[i],
+				minf(dt / 4.0, 1.0)))   # A: metres from the track's middle, 4 m = 1 (its ruts, step 628)
 	return ImageTexture.create_from_image(img)
 
 
@@ -559,7 +576,7 @@ var _t: Dictionary = {}
 
 
 func _build_cliffs() -> void:
-	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass, theme.get("cliff_style", 0))
+	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass, theme.get("cliff_style", 0), theme.get("relief", Rect2()))
 	var ground := _ground_mat()
 	var key := hash([layout.rows, keep_out()])
 	if not _terrains.has(key):
@@ -1022,11 +1039,16 @@ func _build_grass() -> void:
 					continue   # keep the middle of the track bare
 				if not _clear(at, 1.4) or not _grass_ok(at):
 					continue
+				var thin := cls != CLASS_SHORE and rich_at(at) > 0.5   # the drifts stand here instead (_build_drifts)
 				var tall := 2.6 if cls == CLASS_SHORE else 1.0
 				var s := rng.randf_range(0.7, 1.2)
 				var col: Color = theme.reeds if cls == CLASS_SHORE else theme.tuft
-				_add("tuft", _tuft_for(rng.randi()), foliage, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
-					* Basis.from_scale(Vector3(s, s * tall, s)), at), col.lightened(rng.randf_range(-0.12, 0.15)))
+				var blades := _tuft_for(rng.randi())
+				var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * tall, s)), at)
+				col = col.lightened(rng.randf_range(-0.12, 0.15))
+				if thin:
+					continue   # every roll above is still made, so the rest of the field stays as it was
+				_add("tuft", blades, foliage, xf, col)
 				_count("tuft")
 			if (cls == CLASS_GRASS or cls == CLASS_TRACK) and rng.randf() < 0.12 and FieldKit.has(&"boulder_s"):
 				# Detail: a few small stones lying about (no collision; too small to trip on).
@@ -1049,6 +1071,87 @@ func _build_grass() -> void:
 						_count("flower")
 
 
+## Within this of a pack, event spot, ambush, trip zone or chest nothing grows over DRIFT_LOW: fights and their warnings
+## stay clear (PLAN-environments section 4).
+const DRIFT_FIGHT := 9.0
+const DRIFT_LOW := 0.35
+const SWARD_TALL := 0.27     # the sward pieces' own height
+
+## Grass that grows in drifts (step 628): dense low patches with bare gaps between, thicker along the track's edge, and
+## heather and gorse in their own drifts. Its own dice, so no event or pack moves when a plant does.
+func _build_drifts() -> void:
+	var area: Rect2 = theme.get("relief", Rect2())
+	if not area.has_area() or not FieldKit.has(FieldKit.SWARDS[0]):
+		return
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(name) + 628
+	var where := FastNoiseLite.new()
+	where.seed = 628
+	where.frequency = 0.09
+	var fights: Array[Vector3] = []
+	for ch in ["p", "a", "z", "e", "$"]:
+		for cell in layout.find(ch):
+			fights.append(layout.center_v(cell))
+	var grass := EnvMaterials.foliage(Color.WHITE, 0.1, 0.85)
+	var bloom := EnvMaterials.foliage(Color.WHITE, 0.08, 0.6)
+	for r in layout.height:
+		for c in layout.width:
+			var cls := cell_class(layout.at(c, r))
+			if not walkable(c, r) or (cls != CLASS_GRASS and cls != CLASS_TRACK):
+				continue
+			var mid := layout.center(c, r)
+			if rich_at(mid) <= 0.0:
+				continue
+			for i in 64:
+				var at := mid + Vector3(dice.randf_range(-2.5, 2.5), 0, dice.randf_range(-2.5, 2.5))
+				var roll := dice.randf()
+				var turn := Basis(Vector3.UP, dice.randf() * TAU)
+				var size := dice.randf_range(0.8, 1.25)
+				var shade := dice.randf_range(-0.1, 0.1)
+				var kind := dice.randi()
+				var off_track := _from_track(at)
+				if off_track < 2.1 or not _clear(at, 1.0) or not _grass_ok(at):
+					continue
+				var n := where.get_noise_2d(at.x, at.z)          # -1..1, drifts about 8 m across
+				var moor := where.get_noise_2d(at.x + 300.0, at.z)
+				var thick := clampf(0.36 + n * 2.2, 0.03, 1.0) * rich_at(at)
+				if off_track < 3.0:
+					thick = maxf(thick, 0.55 * rich_at(at))
+				if roll > thick:
+					continue
+				var low := fights.any(func(f: Vector3) -> bool: return Vector2(f.x - at.x, f.z - at.z).length() < DRIFT_FIGHT)
+				if moor > 0.18 and off_track > 3.0 and roll < thick * 0.3:
+					var id := &"heather" if low or kind % 4 != 0 else &"gorse"
+					var k := size * (0.8 if low else 1.0)
+					var stand := Transform3D(turn * Basis.from_scale(Vector3(k, k, k)), at)
+					_add("moor", FieldKit.part(id, "grass"), grass, stand, (theme.moor[id][0] as Color).lightened(shade))
+					_add("moor", FieldKit.part(id, "cap"), bloom, stand, (theme.moor[id][1] as Color).lightened(shade))
+					_count(String(id))
+					drifts.get_or_add(id, []).append(stand)
+					continue
+				var tall := size if low else size * (1.0 + maxf(n, 0.0) * 1.6)
+				var tone: Color = (theme.tuft as Color).lerp(theme.dry, clampf(0.35 - n, 0.0, 0.7))
+				var sward := FieldKit.SWARDS[kind % FieldKit.SWARDS.size()]
+				var lie := Transform3D(turn * Basis.from_scale(Vector3(size, tall, size)), at)
+				drifts.get_or_add(sward, []).append(lie)
+				_add("tuft", FieldKit.part(sward, "grass"), grass, lie, tone.darkened(0.2).lightened(shade))
+				_count("sward")
+
+
+## Metres from the middle of the track at a point (4 or more: well off it); read from the ground's own mask.
+func _from_track(p: Vector3) -> float:
+	var b := layout.bounds()
+	var key := hash(layout.rows)
+	if not _mask_images.has(key):
+		_ground_mat()
+		_mask_images[key] = (_masks[key] as ImageTexture).get_image()
+	var img: Image = _mask_images[key]
+	return img.get_pixel(clampi(int(p.x - b.position.x), 0, img.get_width() - 1), clampi(int(p.z - b.position.y), 0, img.get_height() - 1)).a * 4.0
+
+
+static var _mask_images := {}
+
+
 ## A region's own dressing after the shared pass (Gloamfen's swamp kit); none by default.
 func _build_dressing() -> void:
 	pass
@@ -1058,7 +1161,7 @@ func _build_dressing() -> void:
 ## fill the bottom of the screen), so they read as overgrown rock, not flat slabs.
 func _build_cliff_grass() -> void:
 	var foliage := EnvMaterials.foliage(Color.WHITE, 0.14, 0.85)
-	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass, theme.get("cliff_style", 0))
+	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass, theme.get("cliff_style", 0), theme.get("relief", Rect2()))
 	for k in cliff_tops:
 		var info: Dictionary = cliff_tops[k]
 		if info.depth > 2:
@@ -1844,26 +1947,44 @@ func _add(key: String, mesh: Mesh, mat: Material, xf: Transform3D, color: Color 
 
 func _flush() -> void:
 	for k in _mm:
-		var e: Dictionary = _mm[k]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = e.mesh
-		mm.instance_count = e.xf.size()
-		for i in e.xf.size():
-			mm.set_instance_transform(i, e.xf[i])
-			# Tints are theme colours (sRGB); the shader lights in linear.
-			mm.set_instance_color(i, (e.col[i] as Color).srgb_to_linear())
-		var inst := MultiMeshInstance3D.new()
-		inst.multimesh = mm
-		inst.material_override = e.mat
-		# Small stuff (grass, flowers, the ground under cliff edges) casts no shadow: it would
-		# only speckle the ground and cost shadow-map time.
-		var kind: String = str(k).get_slice("|", 0)
-		if kind in ["tuft", "flower", "ground_under", "mist"] or kind.begins_with("face_"):   # lab faces: the wall behind casts
-			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(inst)
+		for e: Dictionary in _squares(_mm[k]):
+			_flush_batch(str(k).get_slice("|", 0), e)
 	_mm.clear()
+
+
+## One batch as it is, or cut into squares of `batch_square` metres.
+func _squares(e: Dictionary) -> Array:
+	if batch_square <= 0.0:
+		return [e]
+	var by := {}
+	for i in e.xf.size():
+		var o: Vector3 = (e.xf[i] as Transform3D).origin
+		var cell := Vector2i(floori(o.x / batch_square), floori(o.z / batch_square))
+		if not by.has(cell):
+			by[cell] = {"mesh": e.mesh, "mat": e.mat, "xf": [], "col": []}
+		by[cell].xf.append(e.xf[i])
+		by[cell].col.append(e.col[i])
+	return by.values()
+
+
+func _flush_batch(kind: String, e: Dictionary) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = e.mesh
+	mm.instance_count = e.xf.size()
+	for i in e.xf.size():
+		mm.set_instance_transform(i, e.xf[i])
+		# Tints are theme colours (sRGB); the shader lights in linear.
+		mm.set_instance_color(i, (e.col[i] as Color).srgb_to_linear())
+	var inst := MultiMeshInstance3D.new()
+	inst.multimesh = mm
+	inst.material_override = e.mat
+	# Small stuff (grass, flowers, the ground under cliff edges) casts no shadow: it would
+	# only speckle the ground and cost shadow-map time.
+	if kind in ["tuft", "flower", "moor", "ground_under", "mist"] or kind.begins_with("face_"):   # lab faces: the wall behind casts
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(inst)
 
 
 static var _meshes := {}
