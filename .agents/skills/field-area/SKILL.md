@@ -71,6 +71,7 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
   scenario `gloamfen`.
 - Tints on instanced foliage go through `srgb_to_linear`; small foliage casts no shadow.
 - **Richer ground and cliffs (steps 628-629, Saltmere; `docs/PLAN-environments.md`)**: `theme.relief` (a world Rect2) turns on relief, `_build_drifts` and chasm rims; `theme.moor` colours its plants; `theme.cliffs` names the cliff pieces. Every field's batches are cut in squares (`batch_square`; `lod_bias` keeps full models, the engine's coarse copies shade badly). New dressing uses its own fixed dice, after the rest. A flat face on a rock piece grows grass: hide closing faces or set vertex colour B to 0. Judge with `render.sh saltmere_tour <dir> [spots]` (seeded; `LOOK=old|check`, `FIELD=<region>` with p0, p1..). Headless, a MultiMesh forgets its transforms: test `drifts`, not the batches. A second worktree needs the git-ignored `*.import` files copied too, or it silently builds the fallback scenery.
+- **Trees and tall plants (step 634)**: `theme.trees` (a piece with a `leaves` slot is a wind tree: small turns only, leaves cast nothing), `theme.tall` for `_build_tall`. `_add` files by key and material: without `theme.relief`, pieces sharing both are all drawn in the first one's shape, so give each its own key.
 - Use `OUTDOOR_LOOK` (approved lighting: low warm sun, sky ambient, light haze).
 - Ground surfaces must return the right `surface_at` for footstep sounds.
 - The map uncovers cell by cell. Arriving from camp shows the field's name.
