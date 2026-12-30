@@ -3133,6 +3133,11 @@ func is_telling() -> bool:
 	return not is_dead() and _state == State.WINDUP
 
 
+## Winding up, striking or travelling (step 618): whatever a blow does to its look must leave the tell readable.
+func is_busy() -> bool:
+	return not is_dead() and _state in [State.WINDUP, State.SPECIAL, State.TRAVEL]
+
+
 ## Step 219: this kind's rule family (&"robot", &"experiment" or &""), from its profile.
 func family() -> StringName:
 	return StringName(profile.get("family", ""))

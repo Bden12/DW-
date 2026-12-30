@@ -235,6 +235,10 @@ var _was_air := false
 var _air_t := 0.0                 # seconds continuously airborne
 var _feet_quiet := false          # in the air: rising (a jump, a pull) or past STEP_COYOTE
 var _shake_until := 0
+var _bite := {}                   # the swing that hit something (bite)
+var _recoil := Vector3.ZERO       # world metres (recoil)
+var _recoil_t := 10.0             # s into it; 10 = none
+var _recoil_applied := Vector3.ZERO
 var _accel_lean := Spring.new()
 var _bank := Spring.new()
 var _settle := Spring.new()
@@ -340,6 +344,7 @@ func trigger(action: String, duration: float = -1.0, from: Variant = null) -> vo
 		_from["arm"] = wrapf(_from["arm"], -PI, PI)
 	if _from.has("tumble"):  # whole turns of a roll look the same: don't unwind them
 		_from["tumble"] = wrapf(_from["tumble"], -PI, PI)
+	_bite = {}
 	_action = action
 	_action_t = 0.0
 	_action_len = duration if duration > 0.0 else ACTION_TIME.get(action, MoveSets.length(action, 0.0))
@@ -361,6 +366,42 @@ static func keys_of(action: String) -> Array:
 ## Held poses: reached in 0.3 s, then held (trembling) however long the action lasts.
 static func is_hold(action: String) -> bool:
 	return action in HOLDS or action in MoveSets.HOLDS or action in EnemyMoves.HOLDS
+
+
+## The swing playing now has hit something: it bites (step 618, BlowFeel). Its length doesn't change and the next action clears it.
+func bite(family: String, big: bool) -> void:
+	if _action == "" or not BlowFeel.bites(family):
+		return
+	var b: Array = BlowFeel.BITE[family]
+	var more := BlowFeel.BIG if big else 1.0
+	var keys := keys_of(_action)
+	var at := _action_t / maxf(_action_len, 0.001)
+	_bite = {"at": _action_t, "hold": b[0] * more, "slow": b[1], "done": _action_t + (_action_len - _action_t) * BlowFeel.DONE,
+		"kick": BlowFeel.kick_from(eval_keys(keys, maxf(at - 0.03, 0.0), _from), eval_keys(keys, at, _from), b[2] * more)}
+
+
+## A blow knocks the whole drawn body `metres` along `dir` (world) and it springs back (step 618). The biggest one running wins.
+func recoil(dir: Vector3, metres: float) -> void:
+	dir.y = 0.0
+	if metres <= 0.0 or dir.length_squared() < 0.0001 or (_recoil_t < 10.0 and _recoil.length() * BlowFeel.recoil_at(_recoil_t) > metres):
+		return
+	_recoil = dir.normalized() * metres
+	_recoil_t = 0.0
+
+
+func _apply_recoil(delta: float) -> void:
+	if _recoil_t >= 10.0:
+		return
+	var off := Vector3.ZERO
+	var w := BlowFeel.recoil_at(_recoil_t)
+	_recoil_t += delta
+	if w > 0.0:
+		var p := get_parent_node_3d()
+		off = (p.global_transform.basis.inverse() * _recoil if p and p.is_inside_tree() else _recoil) * w
+	else:
+		_recoil_t = 10.0
+	position += off - _recoil_applied
+	_recoil_applied = off
 
 
 ## A hit lands: shake in place for `seconds` of real time (it keeps shaking through hitstop).
@@ -656,6 +697,7 @@ func _put_in(hand_name: String, node_name: String, weapon: Node3D) -> Node3D:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_apply_recoil(delta)
 	_read_mover(delta)
 	if _action != "":
 		_action_t += delta
@@ -816,7 +858,13 @@ func _evaluate() -> Dictionary:
 	if is_hold(_action):
 		# A wind-up reaches its pose in a fixed time and then holds it, however long it lasts.
 		p = clampf(_action_t / 0.3, 0.0, 1.0)
+	if not _bite.is_empty():
+		p = clampf(BlowFeel.moment(_action_t, _bite.at, _bite.hold, _bite.slow, _bite.done) / maxf(_action_len, 0.001), 0.0, 1.0)
 	var pose := eval_keys(keys, p, _from)
+	if not _bite.is_empty() and _action_t < _bite.done:
+		var k := BlowFeel.kick_at(_action_t - _bite.at, _bite.done - _bite.at)
+		for ch: String in _bite.kick:
+			pose[ch] = pose.get(ch, 0.0) + _bite.kick[ch] * k
 	if _action == "hit":
 		# Lean away from the blow: back from the front, sideways from the side.
 		var lean: float = pose.get("lean", 0.0)

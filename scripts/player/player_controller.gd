@@ -1708,6 +1708,8 @@ func swing() -> void:
 	if finisher and _relic_is(RelicDef.Effect.ECHO_FINISHER):
 		_echo(mult * relic.power)
 	if any_hit:
+		if model and serial == _swing_serial:
+			model.bite(weapon.family, finisher)
 		_hitstop(weapon.hitstop * (1.5 * finisher_scale() if finisher else 1.0) * (1.6 if _killed else 1.0))
 		_shake(0.22 * finisher_scale() if finisher else 0.12)
 
@@ -2181,6 +2183,10 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		var size := blow_size(weapon, _finishing or _charged_blow)
 		ImpactFx.contact(get_parent(), global_position, enemy.global_position, enemy.body_hit_radius(), enemy.scale.y,
 			Color(1.0, 0.95, 0.75) if not result.blocked else Color(0.6, 0.8, 1.0), roundi((9 if result.crit else 6) * size), size)
+		if enemy.model and BlowFeel.bites(weapon.family):   # step 618
+			var foe := enemy as Enemy
+			enemy.model.recoil(enemy.global_position - global_position, BlowFeel.recoil(weapon.weight(), _finishing or _charged_blow,
+				foe != null and foe.boss_rank != "", foe != null and foe.is_busy(), result.blocked))
 	_killed = _killed or enemy.is_dead()
 	if not result.blocked:
 		caster.on_weapon_hit()   # step 512
@@ -2607,6 +2613,8 @@ func charge_attack() -> void:
 		ShotFx.attach(gust, wave_dir, "seam_wave" if weapon.line_width <= 0.0 else "gale_gust", _shot_element())
 	_charged_blow = false
 	if any:
+		if model and serial == _swing_serial:
+			model.bite(weapon.family, true)
 		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
 		_shake(0.3)
 
