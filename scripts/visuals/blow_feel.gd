@@ -8,7 +8,7 @@ extends RefCounted
 ## family: [hold (s), speed of the pose meanwhile (1 = as a miss), kickback of the arms (rad)].
 ## A blade drags through, a hammer stops dead and bounces, a spear sticks and is pulled out. The pilot's three; A3 adds the rest.
 const BITE := {
-	"Longblade": [0.07, 0.25, 0.0],
+	"Longblade": [0.09, 0.2, 0.0],
 	"Warhammer": [0.10, 0.0, 0.38],
 	"Spear": [0.12, 0.0, 0.1],
 }

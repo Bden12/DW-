@@ -13,12 +13,15 @@ const OPEN := 0.4          # a contact burst starts this far through its flight,
 const CONTACT_SPREAD := 1.6   # rad to each side of the way back: off the surface and out along it
 const SKIN := 0.05         # m: how far off the surface a contact burst sits
 const NOSE := 0.35         # m: and never nearer the attacker than this (a boss's reach can take you in)
+const STAR := 1.15         # m across, for a blow of size 1
 const CHEST := 0.9         # m up a body of scale 1
 const CHEST_MAX := 1.3     # m: a big body is struck at the height the weapon swings, not at its own chest
 
 static var _mat: StandardMaterial3D
 static var _streak: BoxMesh
 static var _ball: SphereMesh
+static var _star: QuadMesh
+static var _star_mat: StandardMaterial3D
 
 
 static func burst(parent: Node, at: Vector3, dir: Vector3, color: Color, count: int = 6) -> void:
@@ -80,20 +83,52 @@ static func _make(parent: Node, at: Vector3, dir: Vector3, color: Color, count: 
 	var tw := root.create_tween().set_parallel(true)
 	tw.tween_method(fly, open, 1.0, LIFE * (1.0 - open))
 	tw.tween_property(m, "albedo_color:a", 0.0, LIFE * (1.0 - open))
-	# A flash disc at the point of contact.
+	# A flash at the point of contact: a ball for a burst, a sharp star for a weapon's blow (step 618).
 	var f := MeshInstance3D.new()
-	f.mesh = _ball
-	var fm := _mat.duplicate() as StandardMaterial3D
-	fm.albedo_color = Color(1, 1, 1, 0.8)
-	f.material_override = fm
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	f.scale = Vector3.ONE * lerpf(0.25, 0.7, open) * size
+	var fm: StandardMaterial3D
+	if open > 0.0:
+		f.mesh = _star_quad()
+		fm = _star_mat.duplicate() as StandardMaterial3D
+		fm.albedo_color = Color(color.lerp(Color.WHITE, 0.6), 1.0)
+		f.scale = Vector3.ONE * STAR * size
+		tw.tween_property(f, "scale", Vector3.ONE * STAR * 0.5 * size, FLASH_LIFE).set_ease(Tween.EASE_IN)
+	else:
+		f.mesh = _ball
+		fm = _mat.duplicate() as StandardMaterial3D
+		fm.albedo_color = Color(1, 1, 1, 0.8)
+		f.scale = Vector3.ONE * 0.25 * size
+		tw.tween_property(f, "scale", Vector3.ONE * 0.7 * size, FLASH_LIFE).set_ease(Tween.EASE_OUT)
+	f.material_override = fm
 	root.add_child(f)
-	tw.tween_property(f, "scale", Vector3.ONE * 0.7 * size, FLASH_LIFE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(fm, "albedo_color:a", 0.0, FLASH_LIFE)
 	var done := root.create_tween()
 	done.tween_interval(0.25)
 	done.tween_callback(root.queue_free)
+
+
+## The star: a quad that faces the camera, with four thin points painted once.
+static func _star_quad() -> QuadMesh:
+	if _star == null:
+		_star = QuadMesh.new()
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				img.set_pixel(x, y, Color(1, 1, 1, star_alpha(Vector2(x - 31.5, y - 31.5) / 32.0)))
+		_star_mat = StandardMaterial3D.new()
+		_star_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_star_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_star_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_star_mat.billboard_keep_scale = true
+		_star_mat.albedo_texture = ImageTexture.create_from_image(img)
+	return _star
+
+
+## How solid the star is at `p` (-1..1 from its middle): four points along the diagonals, nothing at the corners of its quad.
+static func star_alpha(p: Vector2) -> float:
+	var q := p.rotated(PI * 0.25).abs()
+	var edge := sqrt(q.x) + sqrt(q.y)          # an astroid: its points are thin and its sides hollow
+	return 1.0 - smoothstep(0.82, 0.98, edge)
 
 
 ## Each streak's way out and how far it flies: fanned round the blow's direction, mostly sideways and up.

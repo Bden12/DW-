@@ -118,3 +118,10 @@ func test_how_far_a_body_goes() -> void:
 	check(BlowFeel.recoil(2, true, true, false, false) <= 0.03, "a boss hardly moves")
 	check(BlowFeel.recoil(2, false, false, true, false) <= 0.15, "an enemy about to strike moves less")
 	eq([SliceContent.weapon("Longblade").weight(), SliceContent.weapon("Spear").weight(), SliceContent.weapon("Warhammer").weight()], [1, 1, 2], "the pilot's weights")
+
+
+func test_the_star_has_thin_points_and_no_square_edge() -> void:
+	near(ImpactFx.star_alpha(Vector2.ZERO), 1.0, 0.001, "solid in the middle")
+	check(ImpactFx.star_alpha(Vector2(0.5, 0.5)) > 0.5, "a point along the diagonal")
+	near(ImpactFx.star_alpha(Vector2(0.5, 0.0)), 0.0, 0.001, "hollow between the points")
+	near(ImpactFx.star_alpha(Vector2(0.99, 0.99)), 0.0, 0.001, "gone before the corner of its quad")
