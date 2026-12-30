@@ -323,7 +323,10 @@ func test_grades_add_parts_without_reach() -> void:
 
 ## Families with a model of their own at every grade (build_weapons.py `w.shape(g)`, steps 625 and 630; the owner wants
 ## all of them). The others are still one shape for every grade.
-const SHAPED := ["Twinblades", "Longblade", "Greatblade", "Double-Head Axe", "Honed Axe", "Thin Axe"]
+const SHAPED := ["Twinblades", "Longblade", "Greatblade", "Double-Head Axe", "Honed Axe", "Thin Axe",
+	"Spear", "Rapier", "Lance", "Warhammer", "Mace", "Flail",
+	"Rifle", "Handcannon", "Scattergun", "Launcher", "Lobber", "Burner",
+	"Gauntlets", "Talons", "Breakers", "Staff", "Wand"]
 
 
 ## The blade's outline at one grade: the corners of its steel, sorted, without the parts a grade stacks on.
@@ -364,12 +367,25 @@ func test_each_grade_gets_its_shape() -> void:
 				"%s: grade %d doesn't cast the baked shadow of every shape at once (step 622)" % [fam, g])
 
 
+func _untagged_slot(m: Mesh, slot: String) -> bool:
+	for i in m.get_surface_count():
+		if ModelLibrary._surface_slot(m, i) == slot:
+			return true
+	return false
+
+
 func test_shapes_keep_the_familys_reach_and_grip() -> void:
 	for fam in SHAPED:
 		var a := ModelLibrary._weapon_mesh_at(fam, 0).get_aabb()
+		var worn: bool = fam in ["Gauntlets", "Talons", "Breakers"]
 		for g in Enums.GRADE_NAMES.size():
 			var m := ModelLibrary._weapon_mesh_at(fam, g)
 			var b := m.get_aabb()
+			if worn:   # a fist reaches down the arm
+				check(absf(b.position.y - a.position.y) <= 0.005, "%s grade %d: Alpha's reach (%.3f vs %.3f)" % [fam, g, b.position.y, a.position.y])
+				check(absf(b.end.y - a.end.y) <= 0.005, "%s grade %d: Alpha's cuff (%.3f vs %.3f)" % [fam, g, b.end.y, a.end.y])
+				check(_untagged_slot(m, "cloth"), "%s grade %d: the shared cuff is on the arm" % [fam, g])
+				continue
 			check(absf(b.position.z - a.position.z) <= 0.005, "%s grade %d: Alpha's reach (%.3f vs %.3f)" % [fam, g, b.position.z, a.position.z])
 			check(absf(b.end.z - a.end.z) <= 0.005, "%s grade %d: Alpha's length behind the hand" % [fam, g])
 			var grip := AABB()

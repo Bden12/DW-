@@ -117,6 +117,9 @@ func _show(job: Array) -> void:
 		at = box.get_center()
 		size = maxf(size, box.size.z * 1.12)
 	var dir: Vector3 = (row[0] as Vector3).normalized()
+	if not row[2] and job[0] == 1 and w.family in ["Gauntlets", "Talons", "Breakers"]:
+		dir = Vector3(0, 0.15, 1).normalized()   # worn: seen on the back of the hand, not down the cuff (step 635)
+		size = 1.2
 	cam.size = size
 	cam.position = at + dir * 10.0
 	cam.look_at(at, Vector3.UP if absf(dir.y) < 0.99 else Vector3(0, 0, -1))
