@@ -2,7 +2,7 @@ class_name SplayLeg
 extends RefCounted
 ## A leg that goes out from the body and comes down again, with a knee at the top: crabs, beetles, walking pots (step 616). It bends in
 ## its own upright plane, not the side view (LegIk), and ends in a point that stands wherever it is put.
-## Also a hoofed leg with its hock behind, and a foreleg with its elbow behind (step 619): the bend is whichever way it was modelled.
+## Also a hoofed leg with its hock behind, and a foreleg with its elbow behind (step 620): the bend is whichever way it was modelled.
 
 const MOST := 2.75                 # rad: how far the shin folds back against the upper leg
 const REACH := 0.985

@@ -206,12 +206,12 @@ var wing_tips: Array[Node3D] = []
 ## Wing cases that work as shutters (the Glimmerwick, GDD 20): 0 shut .. 1 wide open. Below 0 the wings flap.
 var shutters := -1.0
 var glows: Array[StandardMaterial3D] = []
-var fores: Array[SplayLeg] = []    # the forelegs of a four-legged one, whose `arms` they are (step 619)
+var fores: Array[SplayLeg] = []    # the forelegs of a four-legged one, whose `arms` they are (step 620)
 var neck: Node3D                   # takes half of what the head turns
 var arm_swing: Array[float] = []    # how much of the walk's swing each arm takes (1 without)
 var sits := false                  # it sinks as it walks until every leg reaches its whole step (legs that are straight as modelled)
-var rotor: Node3D                  # turns all the time (step 619)
-var staff: Node3D                  # what the right hand holds, turned by the wrist ("staff": step 618)
+var rotor: Node3D                  # turns all the time (step 620)
+var staff: Node3D                  # what the right hand holds, turned by the wrist ("staff": step 619)
 var base: Node3D                   # stays on the ground while the body bends up out of it (worms, reeds: step 617)
 var rump: Node3D                   # the back half of a leech, bending behind the front
 var hem: Node3D                    # the foot of a robe, trailing
@@ -1257,7 +1257,7 @@ func _stick_leg(i: int, ang: float, lat: float, lift: float, off_ground: float) 
 	leg.transform = Transform3D(Basis(Vector3.RIGHT, Vector3(flat.x / high, 1.0 + off.y / high, flat.y / high), Vector3.BACK) * turned, at)
 
 
-## How far the body must come down for each leg to reach `half` a step ahead and behind (step 618).
+## How far the body must come down for each leg to reach `half` a step ahead and behind (step 619).
 func _too_high(half: float) -> float:
 	var over := 0.0
 	for k in knees:
@@ -1293,7 +1293,7 @@ func _splay_leg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> vo
 	k.pose(hip, foot)
 
 
-## A foreleg (step 619). It walks like a leg: the paw stands still while the body goes over it, a half step from the hind one behind it.
+## A foreleg (step 620). It walks like a leg: the paw stands still while the body goes over it, a half step from the hind one behind it.
 ## When a blow lifts it ("arm", "off") it is the arm the moves were made for, but it doesn't go through the floor.
 func _foreleg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> void:
 	var k := fores[i]

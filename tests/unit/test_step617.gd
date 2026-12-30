@@ -1,5 +1,5 @@
 extends TestCase
-## Steps 617-619 (docs/PLAN-enemy-joints.md, J7-J13, J15): wings, spines, hems, walkers with knees and four-legged ones. Every bone is at
+## Steps 617, 619 and 620 (docs/PLAN-enemy-joints.md, J7-J13, J15): wings, spines, hems, walkers with knees and four-legged ones. Every bone is at
 ## its joint; a planted foot stands still while the body goes over it; legs stay on and out of the floor in every move.
 
 const DT := 1.0 / 60.0

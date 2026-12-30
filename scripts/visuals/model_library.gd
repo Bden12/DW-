@@ -746,7 +746,7 @@ func hock(leg: Node3D, side: float, at: Vector3, ankle: Vector3, ball_z: float) 
 	model.knees.append(LegIk.new(leg, shin, ft, Vector3(0, -ankle.y, ball_z - ankle.z)))
 
 
-## Knees and ankles in the two legs of something that walks upright (step 618): `knee` and `ankle` in the model, right side. Its legs
+## Knees and ankles in the two legs of something that walks upright (step 619): `knee` and `ankle` in the model, right side. Its legs
 ## are nearly straight as modelled, so it sinks as it walks, or they would not reach (`sits`).
 func walker(knee: Vector3, ankle: Vector3, ball_z: float) -> void:
 	for i in 2:
@@ -772,7 +772,7 @@ func splay(knee: Vector3, tip: Vector3, fore := [Vector2.ZERO, Vector2.ZERO, Vec
 	model.arm_swing = [0.2, 0.2]    # pincers carried low in front: they would rake the ground
 
 
-## The hind legs of something hoofed (step 619): one joint, the hock, behind.
+## The hind legs of something hoofed (step 620): one joint, the hock, behind.
 func hoofed(at: Vector3, tip: Vector3) -> void:
 	splay(at, tip)
 	model.arm_swing = []
@@ -782,7 +782,7 @@ func hoofed(at: Vector3, tip: Vector3) -> void:
 	model.run_duty = 0.42
 
 
-## Forelegs with an elbow (step 619): `at` and `tip` from the shoulder, right side. With `paw`, `tip` is the wrist and the paw beyond it stays flat.
+## Forelegs with an elbow (step 620): `at` and `tip` from the shoulder, right side. With `paw`, `tip` is the wrist and the paw beyond it stays flat.
 func forelegs(at: Vector3, tip: Vector3, paw := false) -> void:
 	for i in 2:
 		var m := Vector3(1.0 - 2.0 * i, 1, 1)
