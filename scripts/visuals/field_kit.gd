@@ -28,6 +28,9 @@ const TUFTS: Array[StringName] = [&"tuft_a", &"tuft_b", &"tuft_c"]
 ## Step 628, Saltmere's moor: low patches of grass (`grass`), and heather and gorse (green in `grass`, flowers in `cap`).
 const SWARDS: Array[StringName] = [&"sward_a", &"sward_b"]
 const MOOR: Array[StringName] = [&"heather", &"gorse"]
+## Step 634, Saltmere's trees, bent by the sea wind towards +x: `bark`, a dark core (`leaf`, it casts the shadow) and `leaves`.
+const WIND_TREES: Array[StringName] = [&"wind_tree_a", &"wind_tree_b", &"wind_tree_c"]
+const TALL: Array[StringName] = [&"fern", &"drygrass", &"reed"]
 ## Gloamfen's swamp kit (step 142): dead cypress-like trees with hanging moss (a theme's `trees`
 ## replaces TREES), glowcaps (stem in `grass`, light in `cap`), lily pads, cattails (vegetation), and
 ## the stilt huts, half-sunk logs and stumps (solid pieces: wood, bark, thatch, moss slots).

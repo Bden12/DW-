@@ -247,6 +247,7 @@ func build() -> void:
 	_build_cliff_grass()
 	_build_grass()
 	_build_drifts()
+	_build_tall()
 	_build_chasm_rims()
 	_build_dressing()
 	ambient = AmbientLife.field(self, hash(name) + 57)
@@ -984,9 +985,16 @@ func _tree(at: Vector3, s: float, solid: bool = false) -> void:
 		return
 	var bark := EnvMaterials.bark(theme.bark)
 	var leaves := EnvMaterials.foliage(Color.WHITE, 0.03)
-	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.92, 1.1), s)), at)
+	var foliage := FieldKit.part(id, "leaves")     # crowns of real leaves: bent by one wind, so they turn only a little
+	var yaw := rng.randf() * TAU
+	if foliage != null:
+		yaw = (yaw / TAU - 0.5) * 0.9
+	var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s * rng.randf_range(0.92, 1.1), s)), at)
 	_add("trunk", trunk, bark, xf)
-	_add("canopy", crown, leaves, xf, tint.lightened(rng.randf_range(-0.1, 0.12)))
+	tint = tint.lightened(rng.randf_range(-0.1, 0.12))
+	if foliage != null:
+		_add("leaves", foliage, leaves, xf, tint)
+	_add("canopy", crown, leaves, xf, tint)
 	_count("tree")
 
 
@@ -1052,7 +1060,7 @@ func _build_grass() -> void:
 					continue   # keep the middle of the track bare
 				if not _clear(at, 1.4) or not _grass_ok(at):
 					continue
-				var thin := cls != CLASS_SHORE and rich_at(at) > 0.5   # the drifts stand here instead (_build_drifts)
+				var thin := rich_at(at) > 0.5   # the drifts and reed beds stand here instead (_build_drifts, _build_tall)
 				var tall := 2.6 if cls == CLASS_SHORE else 1.0
 				var s := rng.randf_range(0.7, 1.2)
 				var col: Color = theme.reeds if cls == CLASS_SHORE else theme.tuft
@@ -1156,6 +1164,67 @@ func _build_drifts() -> void:
 				_count("sward")
 
 
+## Tall plants (step 634): ferns at the foot of rock and round groves, dry grass in patches away from the track, reeds in
+## beds along the water. None within DRIFT_FIGHT of a fight. Their own dice.
+const TALL_OFF_TRACK := 3.6
+
+func _build_tall() -> void:
+	if not theme.has("tall") or not FieldKit.has(FieldKit.TALL[0]):
+		return
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(name) + 634
+	var where := FastNoiseLite.new()
+	where.seed = 634
+	where.frequency = 0.07
+	var fights: Array[Vector3] = []
+	for ch in DRIFT_FIGHTS:
+		for cell in layout.find(ch):
+			fights.append(layout.center_v(cell))
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for r in layout.height:
+		for c in layout.width:
+			var cls := cell_class(layout.at(c, r))
+			if not walkable(c, r) or (cls != CLASS_GRASS and cls != CLASS_SHORE):
+				continue
+			var mid := layout.center(c, r)
+			var close := fights.filter(func(q: Vector3) -> bool: return Vector2(q.x - mid.x, q.z - mid.z).length() < DRIFT_FIGHT + 3.6)
+			for d: Vector2i in dirs:
+				var next := layout.at(c + d.x, r + d.y)
+				var side := Vector3(-d.y, 0, d.x)
+				var out := Vector3(d.x, 0, d.y)
+				if next == "#" or next == "T":
+					for i in 3:
+						_plant(&"fern", mid + out * dice.randf_range(1.2, 2.4) + side * dice.randf_range(-2.4, 2.4), dice, close, 0.4)
+				elif next == "~":
+					for i in 9:
+						var at := mid + out * dice.randf_range(0.6, 2.2) + side * dice.randf_range(-2.5, 2.5)
+						_plant(&"reed", at, dice, close, clampf(0.25 + where.get_noise_2d(at.x, at.z) * 3.2, 0.02, 1.0))
+			if cls == CLASS_GRASS:
+				for i in 20:
+					var at := mid + Vector3(dice.randf_range(-2.5, 2.5), 0, dice.randf_range(-2.5, 2.5))
+					_plant(&"drygrass", at, dice, close, clampf((where.get_noise_2d(at.x + 500.0, at.z) - 0.22) * 7.0, 0.0, 0.9))
+
+
+## One tall plant, if its place is clear and the dice (`chance`) say so. Every roll is made either way.
+func _plant(id: StringName, at: Vector3, dice: RandomNumberGenerator, close: Array[Vector3], chance: float) -> void:
+	var roll := dice.randf()
+	var turn := dice.randf_range(-0.5, 0.5) if id == &"drygrass" else dice.randf() * TAU     # the wind lays dry grass one way
+	var k := dice.randf_range(0.8, 1.2)
+	var shade := dice.randf_range(-0.12, 0.1)
+	if roll > chance or _from_track(at) < TALL_OFF_TRACK or not _clear(at, 1.2) or not _grass_ok(at):
+		return
+	if close.any(func(f: Vector3) -> bool: return Vector2(f.x - at.x, f.z - at.z).length() < DRIFT_FIGHT):
+		return
+	var xf := Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(k, k, k)), at)
+	var tones: Array = theme.tall[id]
+	for i in tones.size():
+		var part := FieldKit.part(id, ["grass", "cap", "bark"][i])
+		if part != null:
+			_add("tall", part, EnvMaterials.foliage(Color.WHITE, 0.09, 0.7), xf, (tones[i] as Color).lightened(shade))
+	drifts.get_or_add(id, []).append(xf)
+	_count(String(id))
+
+
 ## A broken ledge along a chasm's straight edge (step 629), on the drop's side of the wall that stops you: it hides the ruler
 ## line and is never ground you could stand on, so it needs no collider.
 func _build_chasm_rims() -> void:
@@ -1207,7 +1276,12 @@ func _build_cliff_grass() -> void:
 				continue
 			at.y = height_at(at.x, at.z) - 0.03
 			var s := rng.randf_range(0.8, 1.4)
-			_add("tuft", _tuft_for(rng.randi()), foliage, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
+			var blades := rng.randi()
+			var piece := _tuft_for(blades)
+			if theme.has("relief"):
+				piece = FieldKit.part(FieldKit.SWARDS[blades % FieldKit.SWARDS.size()], "grass")
+				s *= 1.25
+			_add("tuft", piece, foliage, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
 				* Basis.from_scale(Vector3(s, s, s)), at), (theme.tuft as Color).lightened(rng.randf_range(-0.15, 0.1)))
 		if rng.randf() < 0.5:
 			_boulder(_on_ground(p + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8))), rng.randi() % 2, rock)
@@ -1973,6 +2047,10 @@ func _clear(p: Vector3, radius: float) -> bool:
 ## Batches instances per (key, material) into one MultiMesh each (see _flush).
 func _add(key: String, mesh: Mesh, mat: Material, xf: Transform3D, color: Color = Color.WHITE) -> void:
 	var k := "%s|%d" % [key, mat.get_instance_id() if mat != null else mesh.get_instance_id()]
+	if theme.has("relief"):
+		# Step 634: without this, pieces that share a key and a material are all drawn as the first one's shape. The other fields
+		# still are (one tree shape each): fixing it changes how they look, which is the owner's call.
+		k += "|%d" % mesh.get_instance_id()
 	if not _mm.has(k):
 		_mm[k] = {"mesh": mesh, "mat": mat, "xf": [], "col": []}
 	_mm[k].xf.append(xf)
@@ -2018,7 +2096,7 @@ func _flush_batch(kind: String, e: Dictionary) -> void:
 	inst.material_override = e.mat
 	# Small stuff (grass, flowers, the ground under cliff edges) casts no shadow: it would
 	# only speckle the ground and cost shadow-map time.
-	if kind in ["tuft", "flower", "moor", "ground_under", "mist"] or kind.begins_with("face_"):   # lab faces: the wall behind casts
+	if kind in ["tuft", "flower", "moor", "leaves", "tall", "ground_under", "mist"] or kind.begins_with("face_"):   # lab faces: the wall behind casts
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(inst)
 
