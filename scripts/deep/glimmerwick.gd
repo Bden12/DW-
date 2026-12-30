@@ -53,7 +53,7 @@ func _ready() -> void:
 	add_child(body)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mi.layers = OWN_LAYER | 1
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # from inside the lantern everything would be shade
+	ShadowShape.none(model)   # from inside the lantern everything would be shade
 	for mi: MeshInstance3D in model.find_children("*sac*", "MeshInstance3D", true, false):
 		_organ = ShaderMaterial.new()
 		_organ.shader = load(ORGAN)

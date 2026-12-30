@@ -108,6 +108,7 @@ static func build(id: StringName, color: Color, element: Enums.Element, p_coat :
 				b._hide(id)
 	else:
 		b._r_fallback()
+	ShadowShape.dress(m)
 	return m
 
 
