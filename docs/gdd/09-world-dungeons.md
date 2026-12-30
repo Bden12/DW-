@@ -104,7 +104,20 @@ A thin blue beam marks each start, and each is dressed in its region's materials
 
 Measured again with all five kinds (step 568): Saltmere 40 m, Aetherworks 38, Skyreach 40, none over 40 m; Gloamfen unchanged at 99 m, 4.0 runs a trip. A stampede at full run costs 6 draw calls and 64k triangles with shadows (`benchmark.gd` `herd` against `herd_bare`).
 
-Gloamfen misses the goal: from cell (16, 2) to (20, 13) the route is 99 m with no open ground beside it that a wayside fits on. Three more runs of 42 to 47 m, round cells (11, 13) to (20, 15) and down to (11, 23), stay too. They need something on the track itself, not a wayside.
+Gloamfen missed the goal: from cell (16, 2) to (20, 13) the route was 99 m with no open ground beside it that a wayside fits on. The leaf skimmer (below) now fills that stretch: over 4 trips the longest quiet run is 42 m and one a trip is over 40 m (99 m and 3 before it, same trips). What is left is the loop's west side, cells (11, 15) to (11, 23).
+
+**The leaf skimmer (step 623).** Gloamfen's **signature ride** (`MereRide`, look in `RideLook`), the first of one a region. A giant lily leaf waits at each end of a 64 m lane through the mere, beside the walk down the west shore: the north landing by the Lily Idol's way home, the south one at the boardwalk, about cell (20, 12). Stand on a leaf for 0.7 s and it casts off; step back before that and it stays. A ride takes about 7.5 s, against some 14 s on foot. It is always there, always optional, and the shore is walked as before, both ways.
+
+| | |
+|---|---|
+| Steering | You steer across a lane 6.8 m wide; pushing on or holding back changes the pace (12 or 6.5 m/s, 10 left alone). Jump, guard, blows and spells stay yours |
+| Low roots (2) | Lie across the whole lane: hop them. A high light hangs over each |
+| Root knots (3) | Stand in the lane, thorned: go round. A light hangs on the clear side |
+| Hitting a root | Slows you for 0.9 s, no damage. A **second** one inside that time tips you in: a jump course fall's cost (6% HP and a Poison stack, never fatal), and you are set on the nearest bank |
+| Getting off | Ride to the end, or steer to the lane's edge on the bank side, keep pushing and jump: you are thrown ashore. No landing is past the Lily Idol's root wall or on the Lilyreach, so it is no way round a course (tested along the whole lane) |
+| Pays | 3 shards a light (10 lights, once each a trip) and 8 more for all ten in one ride: 38 a trip at most, inside the waysides' 18 to 44. Riding again is free and pays only what you missed |
+
+A fight cannot stop it: hits land, shoves do not move you, the leaf never stops short, and a knock-out, a teleport or the field being put away lets go and leaves nothing behind. Everybody else is still walled off the mere; only the rider passes, until back on land. From the bank by a leaf the view leans down the lane to show where it goes; aboard it leans 6 m ahead and draws back 8 m, since the way home runs toward the camera. It never turns by itself. Shapes carry the meaning as well as colour: a ring on the water under each light (a second, small one round a high light), red thorns on what slows you, chevrons out from each landing, a sign naming the far end. The other regions' rides wait for the owner's verdict on this one. It keeps the waysides' contract but stands in `FieldArea.rides`, so waysides that link into one run can take it in. Knobs: `Tuning` `RIDE_*`; tests `tests/unit/test_mere_ride.gd`; play it with real keys, or take a picture, with `tools/ride_play.gd`.
 
 **The hunt (step 43).** Separately from the events, a quarter of trips (`FieldArea.HUNT_CHANCE`)
 send a **named Rare** roaming the field: a Gristlehop, Rustcarapace or Brinecrab Sentinel two levels

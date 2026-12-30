@@ -213,5 +213,18 @@ func _shoot(p: PlayerController, delta: float) -> bool:
 		return false
 	bot.release()
 	print("SHOT %s: s %.0f of %.0f, view %.1f m back" % [shot, ride.s, ride.length, arena.rig._current_distance])
-	root.get_viewport().get_texture().get_image().save_png(out_path)
+	if _secs < 50.0:   # the picture, then two frames without the ride: what it costs to draw
+		root.get_viewport().get_texture().get_image().save_png(out_path)
+		_cost("with the ride")
+		ride._look.visible = false
+		_secs = 100.0
+		return false
+	if _secs < 100.25:
+		return false
+	_cost("without it")
 	return true
+
+
+func _cost(what: String) -> void:
+	print("DRAW %s: %d calls, %d triangles" % [what, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])

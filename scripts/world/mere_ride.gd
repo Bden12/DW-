@@ -28,8 +28,8 @@ const LANDINGS := [Vector3(0, 0, -1), Vector3(0, 0, 1)]
 ## What is on the lane: [share of its length, m to the side]. High lights hang over a low root: they take the hop.
 const KNOT_ROOTS := [[0.21, 1.6], [0.50, -0.3], [0.77, -1.2]]
 const BAR_ROOTS := [0.355, 0.64]
-const LIGHTS := [[0.12, 0.0, false], [0.21, -1.8, false], [0.285, 1.4, false], [0.355, 0.0, true], [0.425, -1.7, false],
-	[0.50, 2.1, false], [0.575, -1.6, false], [0.64, 0.6, true], [0.77, 1.9, false], [0.87, 0.0, false]]
+const LIGHTS := [[0.12, 0.0, false], [0.21, -1.8, false], [0.285, 1.4, false], [0.355, 0.0, true], [0.415, -1.7, false],
+	[0.50, 2.1, false], [0.585, -1.6, false], [0.64, 0.6, true], [0.77, 1.9, false], [0.87, 0.0, false]]
 
 var lane := Curve3D.new()
 var length := 0.0
