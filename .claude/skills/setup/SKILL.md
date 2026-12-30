@@ -5,11 +5,11 @@ description: Get a machine ready for EvoShard: Godot 4.4.1, Vulkan for screensho
 
 # Setup
 
-1. Run `tools/sh/setup.sh` from the repo root (about 45 s on a fresh container; idempotent, safe to re-run).
+1. Run `tools/sh/setup.sh` from the repo root (about 2 minutes on a fresh container, most of it the import; idempotent, safe to re-run).
    - Godot 4.4.1 from the official GitHub release zip → `~/.local/evoshard/godot`. A binary already there that reports another version (containers may ship 4.3) is replaced; the pin is `GODOT_PIN` in setup.sh.
    - `mesa-vulkan-drivers libvulkan1 xvfb` via apt (it retries after `apt-get update`)
    - a venv at `~/.local/evoshard/bvenv` with `bpy scikit-image pillow`. bpy 5.x needs **Python 3.13**; the container's `python3` is 3.13. If it isn't, find a 3.13 (`uv python install 3.13`).
-   - a first headless import, so `.godot/` exists.
+   - `tools/sh/import.sh`, so `.godot/` exists and the shadow shapes are baked. A cached cloud image can hold `.import` files older than their baker (step 622); a bare Godot import keeps those as they are, `import.sh` repairs them.
    - Pass `--no-blender` to skip bpy (about 1.2 GB) when no model work is planned.
 2. In every later shell: `. tools/sh/env.sh`. It sets `$GODOT`, `$BPY` and `VK_ICD_FILENAMES` (lavapipe). Each `tools/sh/*` script sources it itself.
 3. **Run `tools/sh/import.sh` once before any test or bot run** if `.godot/` is missing or setup's import didn't finish: without Godot's script class cache every run fails with `Identifier "SpellFx" not declared`-style parse errors and the bot never starts.
@@ -20,7 +20,7 @@ description: Get a machine ready for EvoShard: Godot 4.4.1, Vulkan for screensho
 - Git for Windows (`winget install --id Git.Git -e`) gives `git` and `C:\Program Files\Git\bin\bash.exe`. Godot 4.4.1 is the downloaded exe (Desktop/Downloads); `env.sh` finds it, or set `GODOT=`.
 - `tools/sh/env.sh` detects Windows (`EVOSHARD_WINDOWS=1`): no `VK_ICD_FILENAMES`, the real GPU's Vulkan is used. `render.sh` then skips xvfb and opens a real Godot window for each render, silent and on a Windows desktop of its own (`tools/sh/quiet_window.py`), so the owner never sees or hears it; open any window by hand through it too (about 20 s for a field view). `check.sh` and `branches.sh` run as on Linux.
 - From PowerShell, call bash with a single-quoted `-lc` string and pass paths as `C:/...` (set `LOG=C:/...` for the render log); a nested `$var` in a double-quoted string gets expanded by PowerShell first.
-- Run `godot --headless --path <worktree> --import` once in every new worktree before tests.
+- Run `tools/sh/import.sh` once in every new worktree, and in an old one after pulling, before tests or renders (never a bare `godot --import`: it leaves models imported before step 622 without their shadow shapes).
 - The bot only passes in reasonable time with `SMOKE_TIME_SCALE=3` (the cap is game time, not frames). Blender 5.x: on the owner's PC it is at `D:\CLAUDESF\blender\blender-5.3.1-windows-x64\blender.exe`; elsewhere wherever you unzipped it (its bundled Python has `bpy`; the system `python` does not, so `tools/sh/glb_tris.py` and the model builders need `blender --background --python <script> -- <args>` instead of `$BPY`). Not tried from Git Bash yet.
 
 - Git: if `git` isn't on PATH (e.g. it only came with GitHub Desktop), add its `cmd` folder to PATH; the hooks find it themselves (`.claude/hooks/py.sh`).
