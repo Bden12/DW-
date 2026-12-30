@@ -48,20 +48,10 @@ create any kind of real impact or effect, and that's not that cool."
 | **A5** | A trail along the blade's real path | M | A3 |
 | **A6** | Spark shapes by weapon, on every material | M | A1 |
 
-### The order, with the joints
-`creature_model.gd` is shared: **one session holds it at a time.**
-
-| Stage | Holds `creature_model.gd` | Alongside |
-|---|---|---|
-| 1 | Joints J2 (sockets for the other 34 enemies) | A1 |
-| 2 | A2, then the build and the owner gate | A6 |
-| 3 | Joints J3 | A4 |
-| 4 | A3 | - |
-| 5 | Joints J4 | A5 |
-| 6 | Joints J5, only if there is room | Final build, patch notes, roadmap |
-
-Steps 611 and 612 are claimed for J3 and J4 (`claude/enemy-joints-j2`). **J2 comes first**, as the joints plan says, because it closes the leg gap on the most enemies. If J3 is well under way, finish and merge it,
-then do J2.
+### The order
+The week's order is the owner's (30 Dec 2026, [ROADMAP](ROADMAP.md) "This week"): weapon impact, sun shadows, enemy joints, richer environments. Here that means **A2, the owner gate, A3, A6, A4, A5**.
+A4 to A6 can run beside the shadows or the joints. `creature_model.gd` is shared with the joints: **one session holds it at a time.**
+Steps 611 and 612 are claimed for joints J3 and J4 (`claude/enemy-joints-j2`). J2 comes before them, as the joints plan says; if J3 is well under way, finish and merge it first.
 
 ## 5. The prompts
 Each is for a fresh session. Take the next free step number (`tools/sh/branches.sh`) and name the row in the claim.
