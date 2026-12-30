@@ -115,4 +115,5 @@ Done: a shape-by-material sheet readable in grey; a unit test that every kind ha
   The Longblade's and Spear's charged swings are too short to hold as long as their finishers, so they pause 16 and 27 ms longer. Plain hits and finishers pause as before.
 - **Milliseconds per family:** the table in [GDD 03](gdd/03-stats-combat.md) "Weapon impact".
 - **`tools/impact_clip.py`** now shows a finisher's real pause; until step 627 its clips drew it 1.4 times too short. It also lands the blow when the game does: a frame early, a fast slam was filmed biting with the blade still overhead (the game never did that).
+- **The spins stay** (owner, on the clips): the Double-Head Axe's and Flail's finishers hold with the creature's back turned while the weapon is on the enemy.
 - **Not judged yet:** nobody has played this in a build. The three questions in section 7 still stand.
