@@ -82,6 +82,7 @@ var _dice := RandomNumberGenerator.new()
 var _hands := _flag_value("--hands")
 var _seed := _flag_value("--seed")
 var _hand: HumanHand
+var _notes: FightLog         # --fight-log <file>: the log a person's game keeps, of the bot
 var _cast_slot := 0
 var _track_sum := 0        # a running mark of where everyone stood: two runs of one seed must print the same
 var _hp := 0.0
@@ -107,8 +108,8 @@ func _initialize() -> void:
 	if _flag_value("--extra") != "":   # step 570: how many more enemies a wave brings (0 = none, to compare)
 		for place in Tuning.EXTRA_BODIES:
 			Tuning.EXTRA_BODIES[place] = int(_flag_value("--extra"))
-	if _hands != "" and not HumanHand.SKILLS.has(_hands):
-		print("FAIL --hands: %s (known: %s)" % [_hands, HumanHand.SKILLS.keys()])
+	if _hands != "" and HumanHand.known(_hands).is_empty():
+		print("FAIL --hands: %s (known: %s, fitted, or a .json file)" % [_hands, HumanHand.SKILLS.keys()])
 		quit(1)
 		return
 	if _seed != "":
@@ -117,7 +118,7 @@ func _initialize() -> void:
 	var tell := float(_flag_value("--tell")) if _flag_value("--tell") != "" else 1.0
 	if tell != 1.0:   # what if every red mark filled this many times as long? A check that the bot sees warnings at all
 		node_added.connect(func(n):
-			if n is AttackTelegraph and HumanHand.is_danger(n):
+			if n is AttackTelegraph and n.is_danger():
 				n.duration *= tell)
 	if _hands != "":
 		_person = true
@@ -125,6 +126,10 @@ func _initialize() -> void:
 		node_added.connect(_hand.saw)
 	immortal = not _person   # before the first frame: once max HP was the immortal bot's 1e9, wards (a share of it) swallow every blow
 	super()
+	if arena != null and _flag_value("--fight-log") != "":   # step 603: the bot is watched as a person is
+		_notes = FightLog.new()
+		arena.add_child(_notes)
+		_notes.start(arena, "bot " + _hands, _flag_value("--fight-log"))
 	if arena != null and _overload > 0:
 		var id: StringName = DrownedSpire.ID
 		if not spire_only:
@@ -270,6 +275,8 @@ func _mark_track(player: PlayerController) -> void:
 	_track_sum = hash([_track_sum, sum])
 	if OS.get_environment("TRACK") == "1":
 		print("TRACK %d %d %d %s hp %.2f" % [frames / 60, _track_sum, sum, player.global_position, player.hp])
+		for e in get_nodes_in_group("enemies").filter(func(e): return e.global_position.distance_to(player.global_position) < 60.0):   # who parted first, and whether its dice or only its body did
+			print("  E %s %s hp %.2f state %d dice %d" % [e.kind, e.global_position.snapped(Vector3.ONE * 0.001), e.hp, e._state, e.rng.state])
 
 
 func next_phase(p: String) -> void:
@@ -440,6 +447,8 @@ func _person_blow(_w, r: Dictionary) -> void:
 		_fight_rec.low = minf(_fight_rec.low, p.hp / p.max_hp)
 	if p.hp <= 0.0:
 		var by: String = r.get("by", "trap" if r.get("hazard", false) else ("status" if r.get("dot", false) else "other"))
+		if _notes != null:
+			_notes.fell()   # it stands up again at once, so nobody dies
 		_falls.append({"area": _area(), "by": by, "t": snappedf(_clock, 0.1), "blow": snappedf(dmg / p.max_hp, 0.01), "boss": _main_boss() != null})
 		if not _fight_rec.is_empty():
 			_fight_rec.falls += 1
@@ -707,7 +716,7 @@ func _on_hit_taken(_w, r: Dictionary, landed: bool = true) -> void:
 			var p: PlayerController = arena.player
 			print("HIT %.1f %s %s %d%% at %s cd %.2f guard %s jolt %.2f slow %.2f stick %s | marks %s | beams %s" % [_clock, area, w, roundi(dmg / real_hp * 100.0),
 				p.global_position.snapped(Vector3.ONE * 0.1), p._swing_cd, p.guarding, p._jolt_t, p.move_mult(), _hand.stick.snapped(Vector3.ONE * 0.1),
-				_hand._marks.values().filter(func(m): return HumanHand.inside(m.g, p.global_position, 1.0)).map(func(m): return [m.g.shape, m.how, snappedf(m.lands, 0.01), snappedf(m.room, 0.01), snappedf(_hand._clock - m.covered, 0.01), m["in"], m.has("gone")]),
+				_hand._marks.values().filter(func(m): return AttackTelegraph.inside(m.g, p.global_position, 1.0)).map(func(m): return [m.g.shape, m.how, snappedf(m.lands, 0.01), snappedf(m.room, 0.01), snappedf(_hand._clock - m.covered, 0.01), m["in"], m.has("gone")]),
 				get_nodes_in_group("water_tornado").map(func(t): return snappedf(t.global_position.distance_to(p.global_position), 0.1))])
 		h.why = whys
 	if r.get("hazard", false):

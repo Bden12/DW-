@@ -369,7 +369,7 @@ static func is_hold(action: String) -> bool:
 
 ## A hit lands: shake in place for `seconds` of real time (it keeps shaking through hitstop).
 func impact(seconds: float = 0.12) -> void:
-	_shake_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+	_shake_until = Sim.ms() + int(seconds * 1000.0)
 
 
 ## Back to the idle pose (e.g. a knocked-out player getting up).
@@ -998,8 +998,8 @@ func _animate(delta: float) -> void:
 	var lunge := _ch("lunge")
 	if hips:
 		var shake := Vector3.ZERO
-		if Time.get_ticks_msec() < _shake_until:
-			var ms := Time.get_ticks_msec()
+		if Sim.ms() < _shake_until:
+			var ms := Sim.ms()
 			shake = Vector3(sin(ms * 0.13), sin(ms * 0.21) * 0.5, cos(ms * 0.17)) * 0.035 * _leg_len * 2.0
 		if is_hold(_action):
 			shake += Vector3(sin(_t * 61.0), 0, cos(_t * 53.0)) * 0.008 * clampf(_action_t / 0.2, 0.0, 1.0)

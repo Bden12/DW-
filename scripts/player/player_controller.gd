@@ -2395,7 +2395,7 @@ func _special_blast(at: Vector3, radius: float, mult: float) -> void:
 			for i in 3:
 				if not is_inside_tree():
 					return
-				var off := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 3.0 + randf() * 0.5) * radius * 0.9
+				var off := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 3.0 + Sim.share() * 0.5) * radius * 0.9
 				FinisherFx.bomblet(get_parent(), at + off, radius * 0.6)
 				_blast(at + off, radius * 0.6, mult * Tuning.CLUSTER_POWER)
 		"Lobber":     # a second, wider burst
@@ -2446,7 +2446,7 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 		_shake(0.28 if rocket else 0.18)
 	if rocket:
 		for d in downed:
-			if randf() < Tuning.SHRAPNEL_CHANCE:
+			if Sim.share() < Tuning.SHRAPNEL_CHANCE:
 				_shrapnel(d.global_position, mult * Tuning.SHRAPNEL_POWER)
 
 

@@ -33,7 +33,7 @@ func _aim() -> void:
 	points.clear()
 	var at := _flat(target.global_position) if is_instance_valid(target) else _flat(host.move_origin())
 	points.append(host.move_clamp(at))
-	var a0 := randf() * TAU
+	var a0 := Sim.share() * TAU
 	for k in range(1, count):
 		var a := a0 + TAU * k / float(maxi(count - 1, 1))
 		var r := lerpf(radius * 1.4, spread, float(k % 3) / 2.0)
