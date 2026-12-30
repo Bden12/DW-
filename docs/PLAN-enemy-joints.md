@@ -1,7 +1,7 @@
 # Plan: joints for the enemies
 
 Owner, 30 Dec 2026: "go over the enemy models and their movement as they need joints now like we gave the player characters".
-**Status: all fifteen rows are built (steps 610-612, 615-617, 619, 620). Still open: the front feet of the hoppers (Gristlehop, the three toads).**
+**Status: all fifteen rows are built (steps 610-612, 615-617, 619, 620). The hoppers' front feet followed in step 624 (section 13).**
 
 Written against `main` at step 607. Pictures: [enemy-joints-review.jpg](art/enemy-joints-review.jpg).
 
@@ -275,3 +275,12 @@ time on the ground or change the hop, without changing how fast it moves.
 - **A flaky check:** the bot's "it lunged" / "swept low" at Specimen Zero fails about one fight in four, with or without the joints (3 of 15 before, 4 of 16 after): its fight is short and it varies.
 - **Posing cost:** 52 mixed enemies, all at full rate, take 2.85 ms a frame where step 615 took 2.05 (measured in the container, no renderer): 0.3 ms over section 4's limit of 0.5. Those off screen are posed at 10 Hz and cost
   little. If crowds ever stutter, pose the far ones less often first.
+
+## 13. The hoppers' front feet (step 624)
+![Before and now](art/enemy-joints-hoppers.jpg)
+
+- **Who:** Gristlehop, Patient Nine, Gloomtoad, Voltoad, Comet Toad, Gloam Matriarch: an elbow and a wrist (`ModelLibrary.hands`, on top of `forelegs`). The Brood Frog, 42% of a toad, keeps its straight legs.
+- **They land on them.** The front feet come down as the hind ones do, stand still while the body comes over them (`fore_down`: a quarter of the hop for a toad, a seventh for the hare) and tuck up for the next hop.
+- **The Gristlehop's paws hang 13 cm off the ground** (`fore_low`), so it dips onto them as it lands (`fore_dip`). Standing, they hang as before.
+- **Measured** (`test_step624`): still for at least 20% of the time (toads), 10-12% (hare, Patient Nine), sliding under 5 cm. The jaw is where it was in every blow; hands that went 10-30 cm into the floor in a swipe, slam or flop rest on it.
+- **Cost:** 52 mixed enemies, 0.1-0.2 ms a frame more.

@@ -15,7 +15,7 @@ The rules are in `docs/art/README.md` §7 (read it first); the code is `scripts/
   lift off the ground (`test_step553`). Channel `tuck` (0-1) gives a leap the legs of a jump.
 - **An enemy's legs with knees** (steps 610-612): `ModelLibrary.hock`; `CreatureModel._own_leg` walks or hops by `gait`; set `walk_swing`/`run_swing` to its flat-footed reach, `land_from` for a high leap. Clawed arms: `elbow()` + `_claw`, straight on contact. Knees alone no longer mean
   the player's run: that is `model.strides`, set by `knee()`. The hip follows `hips.transform`, the foot target is kept in model space. Tests: `test_step610`, `test_step611`.
-- **Which joints for a new enemy** (steps 616-620; `ModelLibrary`): `hock` / `walker` (two legs), `splay` (legs out to the side), `hoofed` + `forelegs` (four), `wing_tip`, `hem`, `model.base` (rooted), `model.staff`. Straight legs
+- **Which joints for a new enemy** (steps 616-620; `ModelLibrary`): `hock` / `walker` (two legs), `splay` (legs out to the side), `hoofed` + `forelegs` (four), `hands` (a hopper), `wing_tip`, `hem`, `model.base` (rooted), `model.staff`. Straight legs
   need `model.sits`. Copy `test_step617`; the lessons are in `docs/PLAN-enemy-joints.md` section 12.
 - **A player lunge** (step 614): key `lunge` as big as the blow needs; `_bend` steps the leading foot out and trails the other. Give it a `stance` above 0, which decides who leads.
 - **Arms with elbows** (the same five, step 556): key `arm` / `off` as before, for the whole arm; the elbow follows by itself (`CreatureModel._elbow`:

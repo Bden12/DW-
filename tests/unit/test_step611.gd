@@ -52,7 +52,7 @@ func test_the_bones_are_where_the_joints_are() -> void:
 				var bone := (sk.transform * sk.get_bone_global_rest(b)).origin
 				var at := ModelLibrary.rest_in_model(j, m).origin
 				check(bone.distance_to(at) < 0.002, "%s %s: bone at %s, joint at %s" % [id, names[j], bone, at])
-		eq(found, 11 if stalker else 6, "%s: bones (%d)" % [id, found])
+		eq(found, 11 if stalker else 13, "%s: bones (%d)" % [id, found])
 		m.free()
 		m = _hopper(0.0, id)
 		for k in m.knees:
