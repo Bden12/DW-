@@ -51,7 +51,7 @@ create any kind of real impact or effect, and that's not that cool."
 ### The order
 The week's order is the owner's (30 Dec 2026, [ROADMAP](ROADMAP.md) "This week"): weapon impact, sun shadows, enemy joints, richer environments. Here that means **A2, the owner gate, A3, A6, A4, A5**.
 A4 to A6 can run beside the shadows or the joints. `creature_model.gd` is shared with the joints: **one session holds it at a time.**
-Steps 611 and 612 are claimed for joints J3 and J4 (`claude/enemy-joints-j2`). J2 comes before them, as the joints plan says; if J3 is well under way, finish and merge it first.
+Joints J3 and the toads of J4 are built (steps 611, 612); J2 is next.
 
 ## 5. The prompts
 Each is for a fresh session. Take the next free step number (`tools/sh/branches.sh`) and name the row in the claim.
