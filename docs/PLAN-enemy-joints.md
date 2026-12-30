@@ -254,6 +254,8 @@ time on the ground or change the hop, without changing how fast it moves.
 - Later rows give knees to these bodies: `hock` takes a leg over to `_own_leg`, and the straight-leg code stops touching it.
 
 ## 12. What the rest found (J4-J15, steps 616, 617, 619, 620)
+![Before and now](art/enemy-joints-j5.jpg)
+
 | | Helper (`ModelLibrary`) | What moves |
 |---|---|---|
 | Splayed legs (616) | `splay(knee, tip)` -> `SplayLeg` | a knee on top, bending in the leg's own upright plane; `tuck` folds the legs into the shell for a roll |
@@ -270,4 +272,6 @@ time on the ground or change the hop, without changing how fast it moves.
 - **On four legs the body runs level** (a quarter of the lean): the lean made for two legs put noses in the ground and lifted the hind feet off it.
 - **Blend the target, not the joints.** Mixing an attack's pose with the walking pose joint by joint swung paws through the floor. `SplayLeg.pose(hip, foot, from)` solves once, starting from the attack's own turn.
 - **Bend along a line** (`c.bend_along(joint, [(bone, point), ..])`) for a wing, worm or neck; `c.held = {"Arm0__staff": "Staff"}` for a part that rides whole on one bone.
-- **Posing cost:** COSTLINE
+- **A flaky check:** the bot's "it lunged" / "swept low" at Specimen Zero fails about one fight in four, with or without the joints (3 of 15 before, 4 of 16 after): its fight is short and it varies.
+- **Posing cost:** 52 mixed enemies, all at full rate, take 2.85 ms a frame where step 615 took 2.05 (measured in the container, no renderer): 0.3 ms over section 4's limit of 0.5. Those off screen are posed at 10 Hz and cost
+  little. If crowds ever stutter, pose the far ones less often first.
