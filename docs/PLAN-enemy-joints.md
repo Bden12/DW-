@@ -1,7 +1,7 @@
 # Plan: joints for the enemies
 
 Owner, 30 Dec 2026: "go over the enemy models and their movement as they need joints now like we gave the player characters".
-**Status: J1, the Gristlehop pilot, is built (step 610; result in section 9). Everything after it waits for the owner's go.**
+**Status: J1, the Gristlehop pilot, is built (step 610; result in section 9). The owner's go for all the other rows came on 30 Dec 2026, bosses included; J2 first.**
 
 Written against `main` at step 607. Pictures: [enemy-joints-review.jpg](art/enemy-joints-review.jpg).
 
@@ -51,7 +51,7 @@ game camera, and the first two attacks. Not seen: the Spout Pup (read in code on
 - The joint goes where the sculpt already has the bend (the limb's points in `tools/blender/monsters_*.py`), so no enemy needs a new sculpt.
 
 ## 3. The rows
-One session each. Every row after J1 waits for the owner's go. Skills: `creature-model`, `creature-animation`, `verify-and-ship`.
+One session each. The owner has said go to all of them (30 Dec 2026). Skills: `creature-model`, `creature-animation`, `verify-and-ship`.
 Size: M = one step, L = a long one.
 
 | Row | What | Enemies | Size |
@@ -203,7 +203,7 @@ time on the ground or change the hop, without changing how fast it moves.
 |---|---|
 | Build the pilot (J1)? | the owner said yes; built in step 610 |
 | The no-joint fixes of section 6: in one session now, or inside their rows? | inside their rows |
-| After the pilot: all fifteen rows, or stop after J8 (everything met most often in the four regions)? | decide once the pilot is on screen |
+| After the pilot: all fifteen rows, or stop after J8 (everything met most often in the four regions)? | **all of them, every boss included** (owner, 30 Dec 2026) |
 
 ## 9. What the pilot found (J1, step 610)
 ![Before and with knees](art/enemy-joints-j1.jpg)
