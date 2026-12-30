@@ -334,6 +334,7 @@ def voltoad(c):
 
 def splicerling(c):
     """A leech opened up and closed around a glass tube: light in its gut, staples down its sides, a plug for a tail."""
+    c.bend_along("Hips", [("Hips", (0, 0, -.08)), ("Rump", (0, 0, .12))])
     c.detail = .85
     b = Sculpt("main"); b.add(blob((0, -.03, .0), (.15, .1, .31))); b.paint(blob((0, -.1, 0), (.12, .05, .3)), "belly"); b.add(limb((0, .05, -.17), (0, .05, .19), .082), "glow", k=.004)         # the tube
     for k in range(5):

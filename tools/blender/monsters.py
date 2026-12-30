@@ -107,7 +107,7 @@ def gristlehop(c):
 
 
 def splay_bend(c, i, g, knee, foot):
-    """The knee of a leg that goes out and down again (step 617, ModelLibrary.splay): each shape follows the half it lies nearest."""
+    """The knee of a leg that goes out and down again (step 616, ModelLibrary.splay): each shape follows the half it lies nearest."""
     c.bend(f"Leg{i}", g, .02, {f"Leg{i}": ((0, 0, 0), knee), f"Shin{i}": (knee, foot)})
 
 
@@ -220,6 +220,7 @@ def mirebulb(c):
 
 def hexlantern(c):
     """A drowned lamplighter: iron ribs caging a hex-flame, an empty cowl, long bone hands, robe in wet ribbons."""
+    c.bend_along("Hips", [("Hips", (0, -.12, 0)), ("Hem", (0, -.6, 0))])
     c.detail = 1.8
     r=Sculpt("main")
     for k in range(11):                                                          # torn ribbons instead of a cone

@@ -141,6 +141,11 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 		out[m.splays[i].shin] = "Shin%d" % i
 	for i in m.elbows.size():
 		out[m.elbows[i].fore] = "Fore%d" % i
+	for i in m.lashes.size():
+		out[m.lashes[i]] = "Lash%d" % i
+	for n: String in ["Base", "Rump", "Hem"]:
+		if m.get(n.to_lower()) != null:
+			out[m.get(n.to_lower())] = n
 	for k: String in m.extra_joints:
 		out[m.extra_joints[k]] = k
 	return out
@@ -737,7 +742,7 @@ func hock(leg: Node3D, side: float, at: Vector3, ankle: Vector3, ball_z: float) 
 	model.knees.append(LegIk.new(leg, shin, ft, Vector3(0, -ankle.y, ball_z - ankle.z)))
 
 
-## A knee in each leg that goes out from the body and down again (step 617), as the sculpt has it: the knee and the tip of the foot
+## A knee in each leg that goes out from the body and down again (step 616), as the sculpt has it: the knee and the tip of the foot
 ## from the hip joint, on the right side. `fore`: how much further forward they lie on each pair of legs, front pair first (both points).
 func splay(knee: Vector3, tip: Vector3, fore := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]) -> void:
 	for i in model.legs.size():
@@ -749,6 +754,17 @@ func splay(knee: Vector3, tip: Vector3, fore := [Vector2.ZERO, Vector2.ZERO, Vec
 	model.walk_swing = 0.45
 	model.run_swing = 0.55     # many short steps: more than half the feet are always down
 	model.run_duty = 0.52
+
+
+## The outer half of each wing (step 617), hinged `x` out from the shoulder.
+func wing_tip(x: float) -> void:
+	for i in model.wings.size():
+		model.wing_tips.append(pivot(model.wings[i], Vector3(x * (1.0 - 2.0 * i), 0, 0)))
+
+
+## A robe's or a mantle's trailing hem, hinged at height y on the body (step 617).
+func hem(y: float) -> void:
+	model.hem = pivot(model.hips, Vector3(0, y, 0))
 
 
 ## An elbow in an arm (step 556), where the form's *_hero.py has it (ARM: the right elbow, in the model), and the hand below it.
@@ -1289,6 +1305,7 @@ func _r_stormwing() -> void:
 	part(t0, "box", Vector3(0.04, 0.03, 0.55), Vector3(0, 0.02, 0.27), glow)
 	part(t0, "tip", Vector3(0.1, 0.14, 0.04), Vector3(0, 0.02, 0.56), glow, Vector3(90, 0, 0))
 	model.tail.assign([t0])
+	wing_tip(0.42)
 
 
 ## Hexlantern — dark support spirit: a hooded lantern whose violet flame wards its allies.
@@ -1323,6 +1340,7 @@ func _r_hexlantern() -> void:
 		part(p, "cone", Vector3(0.2, 0.2, 0.2), Vector3(0.07 * s, -0.34, 0), main, Vector3(0, 0, 15 * s))  # bell sleeve
 		part(p, "ball", Vector3(0.11, 0.11, 0.11), Vector3(0.1 * s, -0.46, 0), glow)
 		hand(p, Vector3(0.1 * s, -0.46, 0), s))
+	hem(-0.2)
 
 
 ## Warden (step 67) — a gilded floating guardian: a robe hanging from a golden breastplate, a
@@ -1349,6 +1367,7 @@ func _r_warden() -> void:
 			part(p, "cyl", Vector3(0.5, 0.075, 0.5), Vector3(0.1, -0.3, -0.225), metal, Vector3(90, 0, 0))
 			part(p, "ball", Vector3(0.18, 0.18, 0.1), Vector3(0.1, -0.3, -0.27), glow)
 		hand(p, Vector3(0.04 * s, -0.4, -0.02), s))
+	hem(-0.2)
 
 
 ## Mender (step 67) — a leaf-green floating healer: a layered petal robe, a wide leaf hood, a
@@ -1383,6 +1402,7 @@ func _r_mender() -> void:
 		var a := TAU * k / 3.0 + 0.5
 		part(h, "ball", Vector3(0.12, 0.04, 0.08), Vector3(sin(a) * 0.55, 0.3 + k * 0.2, cos(a) * 0.55), accent,
 			Vector3(0, rad_to_deg(a), 20))
+	hem(-0.2)
 
 
 ## Siltmaw — ground emerger (step 38): a sand-worm reared up out of its hole, a dirt collar round
@@ -1412,6 +1432,7 @@ func _r_siltmaw() -> void:
 		for k in 3:
 			part(p, "tip", Vector3(0.04, 0.12, 0.04), Vector3(0.1 * s + (k - 1) * 0.06, -0.33, -0.24), claw, Vector3(-80, 0, 0))
 		hand(p, Vector3(0.1 * s, -0.3, -0.14), s))
+	model.base = pivot(model, Vector3.ZERO)      # the ground it stands in: the body bends up out of it
 
 
 ## Reedlash — water rooted plant (step 38): a reed clump on a root mound; a stalk carries a
@@ -1437,6 +1458,9 @@ func _r_reedlash() -> void:
 		for k in 3:   # thorns down the whip
 			part(p, "tip", Vector3(0.03, 0.08, 0.03), Vector3((0.3 + k * 0.15) * s, -0.1 - k * 0.2, -0.05), claw, Vector3(-60, 0, 0))
 		hand(p, Vector3(0.62 * s, -0.66, -0.2), s))
+	model.base = pivot(model, Vector3.ZERO)      # the ground it stands in: the body bends up out of it
+	for i in 2:
+		model.lashes.append(pivot(model.arms[i], Vector3(0.42 * (1.0 - 2.0 * i), -0.185, -0.04)))
 
 
 ## Brinecrab Sentinel — water guard brute (step 39): a tall barnacled crab on six legs, eyes on
@@ -1504,6 +1528,7 @@ func _r_gullrake() -> void:
 	var t0 := pivot(h, Vector3(0, 0.02, 0.28))
 	part(t0, "ball", Vector3(0.18, 0.03, 0.26), Vector3(0, 0, 0.12), main)
 	model.tail.assign([t0])
+	wing_tip(0.42)
 
 
 ## Tidepot — the mimic (step 40): a hermit living in a barnacled urn. Four jointed crab legs come
@@ -1712,6 +1737,7 @@ func _r_tidemoth() -> void:
 	var t0 := pivot(h, Vector3(0, 0, 0.34))
 	part(t0, "ball", Vector3(0.18, 0.14, 0.34), Vector3(0, 0, 0.16), main)
 	model.tail.assign([t0])
+	wing_tip(0.36)
 
 
 ## Astrarch (step 331, R4-20) — the Star Royal: the Starstag's frame at war scale (the game scales it x2.6,
@@ -2168,7 +2194,8 @@ func _r_leechling() -> void:
 		var a := TAU * k / 6.0
 		part(hd, "tip", Vector3(0.025, 0.06, 0.025), Vector3(cos(a) * 0.07, sin(a) * 0.07 - 0.01, -0.17), claw, Vector3(-90, 0, 0))
 	eyes(hd, 0.025, Vector3(0.08, 0.08, -0.1), Vector3(0.6, 0.2, -1.0))
-	var t0 := pivot(h, Vector3(0, 0.0, 0.28))
+	model.rump = pivot(h, Vector3(0, 0.0, 0.02))
+	var t0 := pivot(model.rump, Vector3(0, 0.0, 0.26))
 	part(t0, "ball", Vector3(0.18, 0.16, 0.3), Vector3(0, 0, 0.12), main)
 	var t1 := pivot(t0, Vector3(0, 0, 0.26))
 	part(t1, "ball", Vector3(0.1, 0.1, 0.22), Vector3(0, 0, 0.1), dark)

@@ -111,7 +111,7 @@ def stormwing(c):
         w.add(tip((.36*s, .02, -.1), (.42*s, .0, -.2), .022), "claw", k=.005)
         chain(w, [(.0*s, .052, -.05), (.1*s, .064, -.1), (.16*s, .07, -.06), (.27*s, .068, -.12), (.34*s, .06, -.06), (.5*s, .03, -.04)],
               [.011, .013, .011, .013, .011, .005], "glow", .003)                         # lightning vein
-        c.sculpt(f"Wing{i}", "wing", w, .004, 2600, max_cell=.0075)
+        c.sculpt(f"Wing{i}", "wing", w, .004, 2600, max_cell=.0075); c.bend_along(f"Wing{i}", [(f"Wing{i}", (.35*s, 0, 0)), (f"Tip{i}", (.5*s, 0, 0))])
     t = Sculpt("main")
     t.add(limb((0, 0, -.08), (0, .0, .08), .085, .05))
     for k in range(5):
@@ -165,7 +165,7 @@ def gullrake(c):
             feather(w, ((.42 - .022*k)*s, -.004*k, -.03 + .012*k), (sn(yaw)*s, 0, cs(yaw)), ln, .027, "dark" if k < 4 else "main", .03)
         for k in range(6): feather(w, ((.02 + .055*k)*s, -.008, -.01), (.2*s, 0, 1), (.2, .24, .13, .25, .22, .24)[k], .032, "dark" if k == 4 else "main", .02)
         for k in range(5): feather(w, ((.02 + .075*k)*s, .016, -.045), (.3*s, 0, 1), .13, .036, None, .0)
-        c.sculpt(f"Wing{i}", "wing", w, .004, 1900, max_cell=.0075)
+        c.sculpt(f"Wing{i}", "wing", w, .004, 1900, max_cell=.0075); c.bend_along(f"Wing{i}", [(f"Wing{i}", (.35*s, 0, 0)), (f"Tip{i}", (.5*s, 0, 0))])
     t = Sculpt("main")
     t.add(limb((0, 0, -.06), (0, 0, .06), .055, .03))
     for k in range(4):
@@ -176,6 +176,7 @@ def gullrake(c):
 
 def siltmaw(c):
     """A sand-lamprey: armoured segments heaving out of broken ground, a jaw that opens in four toothed petals."""
+    c.bend_along("Hips", [("Base", (0, -.36, 0)), ("Hips", (0, .5, 0))])
     c.detail = 1.55
     b = Sculpt("belly")
     b.add(limb((0, -.5, .05), (0, .7, -.06), .34, .24))
@@ -230,6 +231,7 @@ def siltmaw(c):
 
 def reedlash(c):
     """A drowned reed-idol: a stalk of plaited reeds, rope-bound, whose seed head has split into a lipless maw."""
+    c.bend_along("Hips", [("Base", (0, -.14, 0)), ("Hips", (0, .72, 0))])
     c.detail = 1.55
     r = Sculpt("belly")
     for j in range(4):                                                                    # plaited stalk
@@ -282,7 +284,7 @@ def reedlash(c):
                 w.add(tip(tup(q), tup(q + V((.07*s*e, .045, -.07*e))), .02), "claw", k=.004)
         w.add(tip((.62*s, -.65, -.19), (.5*s, -.7, -.32), .035), "claw", k=.008)           # barb
         w.add(torus((.17*s, .03, -.01), .058, .014, (0, 0, 80)), "accent", k=.004)
-        c.sculpt(f"Arm{i}", "whip", w, .005, 1050, max_cell=.0095)
+        c.sculpt(f"Arm{i}", "whip", w, .005, 1050, max_cell=.0095); c.bend_along(f"Arm{i}", [(f"Arm{i}", (.32*s, -.07, -.02)), (f"Lash{i}", (.52*s, -.3, -.06))])
     c.paint_hide(TONES["reedlash"])
 
 

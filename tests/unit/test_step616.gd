@@ -1,5 +1,5 @@
 extends TestCase
-## Step 617 (docs/PLAN-enemy-joints.md, J5, J6, J14): legs that go out and down with a knee on top. The feet stand still while the body
+## Step 616 (docs/PLAN-enemy-joints.md, J5, J6, J14): legs that go out and down with a knee on top. The feet stand still while the body
 ## walks over them, also in a held pose; the legs stay on the body in every move and fold into the shell for a roll.
 
 const DT := 1.0 / 60.0

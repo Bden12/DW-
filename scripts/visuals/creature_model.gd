@@ -136,6 +136,7 @@ const CONTACT := {"parry": 0.15, "attack": 0.32, "attack2": 0.32, "charge": 0.44
 const WALK_DUTY := 0.62       # share of a cycle each foot is down when walking
 const RUN_DUTY := 0.38        # ... when running (both feet off the ground between steps)
 const WING_SHUT := -1.5        # rad: a folded wing hangs straight down from the shoulder ("fold")
+const WING_LAID := Vector2(0.35, 1.0)      # rad: a bird's folded wing goes back this far at the shoulder and at the wrist ("shut")
 const TIP_FLARE := 0.42        # rad: and its outer half stands out at the hem
 const SHUTTER_SWING := 1.0     # rad: wing-case shutters from shut to wide open
 const MAX_SWING := 0.8        # rad: how far a leg swings either side of straight down
@@ -191,7 +192,7 @@ var tail_sway := 1.0
 var legs: Array[Node3D] = []      # alternating right/left; with four, front pair first
 ## Legs with a knee and a foot, one per leg: the player forms' (step 553) and the enemies' that have been given them (step 610).
 var knees: Array[LegIk] = []
-var splays: Array[SplayLeg] = []       # legs that go out and down with a knee on top (step 617), in the order of `legs`
+var splays: Array[SplayLeg] = []       # legs that go out and down with a knee on top (step 616), in the order of `legs`
 ## The whole body runs like a player form's: bounce, turning shoulders, arms, tail, a carried weapon. An enemy with knees keeps its
 ## own way of going; only its legs change (_own_leg).
 var strides := false
@@ -204,6 +205,14 @@ var wing_tips: Array[Node3D] = []
 ## Wing cases that work as shutters (the Glimmerwick, GDD 20): 0 shut .. 1 wide open. Below 0 the wings flap.
 var shutters := -1.0
 var glows: Array[StandardMaterial3D] = []
+var base: Node3D                   # stays on the ground while the body bends up out of it (worms, reeds: step 617)
+var rump: Node3D                   # the back half of a leech, bending behind the front
+var hem: Node3D                    # the foot of a robe, trailing
+var lashes: Array[Node3D] = []     # the outer half of each whip (`arms`)
+var _lash_at: Array[float] = [0.0, 0.0]
+var _hem_x := Spring.new()
+var _hem_z := Spring.new()
+var _rump_y := Spring.new()
 var extra_joints := {}            # name -> Node3D: joints only one kind has (the Wickgulper's "Jaw", "Stalk"), which its own code moves
 ## Step 451 (the Lantern Deep): 0..1, how far the dark hides it: its eyes burn and nothing else on it glows (`set_veil`).
 var veil := 0.0
@@ -1032,6 +1041,14 @@ func _animate(delta: float) -> void:
 			pitch_t += going * (0.20 * sin(TAU * _phase * 2.0 - 0.6 - i * 1.0) - 0.05)
 		tail[i].rotation.y = sp[0].step(yaw_t, 60.0 - i * 10.0, 6.0, dt) * tail_sway
 		tail[i].rotation.x = sp[1].step(pitch_t, 70.0 - i * 10.0, 7.0, dt) * tail_sway - _ch("tail" if i == 0 else "curl")
+	if rump:      # it gathers under it between hops, lies on the ground while the front rears, and swings out behind in a turn
+		var gather := 0.5 + 0.5 * cos(TAU * (_phase - 0.05))
+		rump.rotation.x = (0.6 * gather - 0.12) * moving * (1.0 - acting) - 0.8 * hips.rotation.x * (1.0 - smoothstep(0.0, 0.3, _ch("air")))
+		rump.rotation.y = _rump_y.step((0.10 + 0.14 * moving) * sin(_t * (2.2 + 5.0 * moving) + 0.8) - _yaw_rate * 0.06 - _ch("twist") * 0.3, 70.0, 7.0, dt)
+	if hem:      # hangs down whichever way the body leans, a beat late, and streams behind a drift
+		var back := (_vel_local / 6.0).limit_length(0.45) if _speed > 0.05 else Vector3.ZERO
+		hem.rotation.x = _hem_x.step(back.z - 0.75 * hips.rotation.x + 0.05 * sin(_t * 1.7), 45.0, 5.0, dt)
+		hem.rotation.z = _hem_z.step(-back.x - 0.75 * hips.rotation.z + 0.04 * sin(_t * 1.3 + 1.0), 45.0, 5.0, dt)
 	_act_w = lerpf(_act_w, acting, MoveFeel.smooth(22.0, dt))
 	# Legs: the gait, then planted feet under a lunge, then a wider stance in a blow.
 	var off_ground := 1.0 if flyer or gait == "fly" else maxf(smoothstep(0.04, 0.32, _ch("air")), _air)
@@ -1092,6 +1109,8 @@ func _animate(delta: float) -> void:
 			z += side * (0.34 if claws else 0.16) * w                                   # clear of the body
 			y += side * 0.30 * w * maxf(run_x - rest.x, 0.0)       # and in across the chest as it comes forward
 		arms[i].rotation = Vector3(x, y, z)
+		if i < lashes.size():
+			lashes[i].rotation.x = _lash(i, x, dt)
 		if i < elbows.size():
 			_arm_x[i] = x
 			elbows[i].pose(_elbow(i, moving, dt) if strides else _claw(i, moving, dt))
@@ -1122,12 +1141,14 @@ func _animate(delta: float) -> void:
 		var ph := fposmod(_t * rate / TAU, 1.0)
 		var flap := -cos(ph / 0.4 * PI) if ph < 0.4 else cos((ph - 0.4) / 0.6 * PI)
 		var fold := clampf(_ch("fold"), 0.0, 1.0)
-		var beat := 1.0 - clampf(fold + absf(_ch("wing")) * 0.7, 0.0, 0.95)   # held up, held out or shut, they stop beating
-		wings[i].rotation.z = side * lerpf(0.55 * flap * beat + 0.35 * _ch("lean") + 0.15 + _ch("wing"), WING_SHUT, fold)
+		var shut := clampf(_ch("shut"), 0.0, 1.0)      # a bird's wing laid along its back
+		var beat := 1.0 - clampf(fold + shut + (absf(_ch("wing")) + absf(_ch("sweep"))) * 0.7, 0.0, 0.95)   # held up, held out or shut, they stop beating
+		wings[i].rotation.z = side * lerpf(0.55 * flap * beat + 0.35 * _ch("lean") * (1.0 - shut) + 0.15 + _ch("wing"), WING_SHUT, fold)
 		wings[i].rotation.x = 0.15 * moving
 		if i < wing_tips.size():
 			wing_tips[i].rotation.z = side * lerpf(0.4 * sin(ph * TAU - 1.0) * beat - 0.12 + 0.3 * _ch("wing"), TIP_FLARE, fold)
-			wings[i].rotation.y = side * _ch("sweep")
+			wing_tips[i].rotation.y = -side * WING_LAID.y * shut
+			wings[i].rotation.y = side * (_ch("sweep") - WING_LAID.x * shut)
 	var cast_glow := 2.5 * clampf(-_ch("off") / 2.5, 0.0, 1.0) if _action in ["cast", "special"] else 0.0
 	var pulse := 1.0 + 0.35 * sin(_t * 3.0) + cast_glow
 	for g in glows:
@@ -1197,7 +1218,7 @@ func _stick_leg(i: int, ang: float, lat: float, lift: float, off_ground: float) 
 	leg.transform = Transform3D(Basis(Vector3.RIGHT, Vector3(flat.x / high, 1.0 + off.y / high, flat.y / high), Vector3.BACK) * turned, at)
 
 
-## A splayed leg (step 617): its hip rides on the body and its foot stands still on the ground until it steps, whichever way the body
+## A splayed leg (step 616): its hip rides on the body and its foot stands still on the ground until it steps, whichever way the body
 ## goes. Off the ground it reaches for it; `tuck` (1 = a roll) pulls it in under the shell.
 func _splay_leg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> void:
 	var k := splays[i]
@@ -1275,6 +1296,16 @@ func _own_leg(i: int, cyc: Dictionary, hopped: float, moving: float) -> void:
 	at.x += k.short_of(at, tip) * (1.0 - fly)      # past the leg's reach the foot is dragged along the ground, not lifted off it
 	k.pose(at, tip)
 	k.leg.rotation.z = Vector2(out, at.y).angle_to(lane)
+
+
+## The outer half of a whip (step 617): it comes a beat behind the arm and cracks straight on the contact frame.
+func _lash(i: int, x: float, dt: float) -> float:
+	_lash_at[i] = lerpf(_lash_at[i], x, MoveFeel.smooth(9.0, dt))
+	var late := clampf(_lash_at[i] - x, -0.9, 0.9)
+	var hit_at := contact_time(_action, 1.0) if _action != "" and not is_hold(_action) else 0.0
+	if hit_at > 0.0:
+		late *= smoothstep(0.0, 0.12, absf(clampf(_action_t / maxf(_action_len, 0.001), 0.0, 1.0) - hit_at))
+	return late + 0.12 * sin(_t * 1.9 + i * 2.0) * (1.0 - _act_w)
 
 
 ## A clawed arm's elbow (step 611): drawn in while the arm is held up for a blow, whipped out so that the arm is exactly the modelled

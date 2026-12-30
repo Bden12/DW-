@@ -170,6 +170,7 @@ def brood_frog(c):
 
 def leechling(c):
     """A bog leech: glistening rings, a bristled back, and a mouth that is nothing but teeth going inwards."""
+    c.bend_along("Hips", [("Hips", (0, 0, -.08)), ("Rump", (0, 0, .12))])
     c.detail = .85
     b = Sculpt("main")
     b.add(blob((0, .0, .0), (.15, .13, .32))); b.paint(blob((0, -.09, 0), (.12, .06, .3)), "belly")
@@ -294,7 +295,7 @@ def sporewing(c):
             x = (.0 + .058*k)*s; z = -.07 - .05*math.sin(min(1, k/6)*3.1)
             w.add(ribbon([(x, .03, z + .02), (x + .012*s, .05 + .03*(-1)**k, z - .05), (x + .02*s, .03 + .045*(-1)**k, z - .1)], (.032, .042, .03), (0, 1, .2*(-1)**k), .011), "belly", k=.012)
         for (x, z, r) in ((.14, .08, .05), (.26, .05, .065), (.38, .06, .045)): w.add(blob((x*s, .035, z), (r, .022, r*.85), (0, 20, -6*s)), "accent", k=.008); w.add(ball((x*s, .058, z), r*.3), "glow", k=.004)    # fungus plates
-        c.sculpt(f"Wing{i}", "wing", w, .004, 2500, max_cell=.0075)
+        c.sculpt(f"Wing{i}", "wing", w, .004, 2500, max_cell=.0075); c.bend_along(f"Wing{i}", [(f"Wing{i}", (.35*s, 0, 0)), (f"Tip{i}", (.5*s, 0, 0))])
     t = Sculpt("main"); t.add(limb((0, 0, -.08), (0, 0, .08), .08, .045))
     for k in range(5): a = (k - 2)*15; feather(t, (.02*(k - 2), .004*(k % 2), .02), (sn(a), 0, cs(a)), (.36, .5, .3, .46, .4)[k], .042, "main" if k % 2 else "dark", .03)
     for s in (1., -1.): chain(t, [(.02*s, .02, .06), (.07*s, .05, .26), (.05*s, .08, .42)], [.012, .01, .008], "belly", .005); t.add(ball((.05*s, .085, .43), .024), "glow", k=.004)

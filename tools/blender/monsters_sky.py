@@ -158,7 +158,7 @@ def tidemoth(c, extra=None, hide="tidemoth"):
         for e in (1., -1.):                                                               # the moon eye, above and below
             p = V((.56*s, .028*e, -.16)); w.add(cyl(tup(p - U*.01*e), tup(p + U*.006*e), .115, .004), "dark", k=.004); w.add(torus(tup(p), .112, .012), "metal", k=.003); w.add(blob(tup(p + U*.006*e), (.068, .012, .068)), "glow", k=.003); w.add(blob(tup(p + V((.03*s, .012*e, -.015))), (.056, .012, .056)), "dark", k=.003)                       # crescent
             for k, (x, z, r) in enumerate(((.3, -.12, .026), (.42, -.15, .034), (.72, -.2, .032), (.8, -.24, .022))): w.add(blob((x*s, .02*e, z), (r, .012, r)), "glow" if k % 3 else "belly", k=.003)
-        c.sculpt(f"Wing{i}", "wing", w, .0048, 3600, max_cell=.0085)
+        c.sculpt(f"Wing{i}", "wing", w, .0048, 3600, max_cell=.0085); c.bend_along(f"Wing{i}", [(f"Wing{i}", (.29*s, 0, 0)), (f"Tip{i}", (.43*s, 0, 0))])
     t = Sculpt("main"); t.add(limb((0, 0, -.04), (0, -.02, .16), .095, .055))
     for k in range(3): t.add(torus((0, -.005*k, .02 + .06*k), .085 - .014*k, .015, (90, 0, 0)), "dark" if k != 1 else "metal", k=.006)
     for k in range(7): a = -60 + 20*k; t.add(ribbon([(0, -.02, .12), (sn(a)*.07, -.03, .22), (sn(a)*.15, -.05, .32 + .03*(k % 2))], (.02, .028, .004), (0, 1, 0), .011), "belly", k=.006)
@@ -282,7 +282,7 @@ def aurorawing(c):
         for k in range(7): feather(w, ((.02 + .06*k)*s, .02, -.06), (.28*s, .05, 1), .17, .038, "dark" if k % 3 == 1 else "main", .0)
         seam(w, [(.0, .045, -.06), (.18*s, .075, -.11), (.34*s, .06, -.08), (.48*s, .025, -.02)], .009)
         for k in range(3): shard(w, ((.2 + .1*k)*s, .03, -.1 + .02*k), (.5*s, .25, -1), .11 - .015*k, .016)
-        c.sculpt(f"Wing{i}", "wing", w, .004, 3000, max_cell=.0075)
+        c.sculpt(f"Wing{i}", "wing", w, .004, 3000, max_cell=.0075); c.bend_along(f"Wing{i}", [(f"Wing{i}", (.35*s, 0, 0)), (f"Tip{i}", (.5*s, 0, 0))])
     t = Sculpt("main"); t.add(limb((0, 0, -.08), (0, 0, .08), .075, .042))
     for k in range(7): a = (k - 3)*9; L = (.4, .52, .66, .5, .66, .52, .4)[k]; d = V((sn(a), 0, cs(a))); q = V((cs(a), 0, -sn(a)))*.04*(-1)**k; t.add(ribbon([d*.03, d*L*.35 + q, d*L*.7 - q + V((0, .02, 0)), d*L], (.02, .036, .034, .006), (0, 1, 0), .01), ("belly", "main", "dark")[k % 3], k=.005); t.add(blob(tup(d*L*.9 + V((0, .004, 0))), (.022, .013, .03)), "glow", k=.003)
     c.sculpt("Tail0", "tail", t, .004, 1300, max_cell=.0075); c.paint_hide(TONES["aurorawing"])
@@ -338,6 +338,7 @@ def zenith_marshal(c):
 
 def starmote(c):
     """A spark of a fallen star wearing a leech's shape: a split glass husk, light pouring out of the back."""
+    c.bend_along("Hips", [("Hips", (0, 0, -.08)), ("Rump", (0, 0, .12))])
     c.detail = .8
     b = Sculpt("main"); b.add(blob((0, -.02, .0), (.15, .115, .31))); b.paint(blob((0, -.1, 0), (.12, .05, .3)), "belly"); b.add(limb((0, .07, -.18), (0, .07, .2), .065), "glow", k=.004)
     for k in range(5):
@@ -437,6 +438,7 @@ def prism_sentry(c):
 
 def cloudmaw(c):
     """A Siltmaw that learned to swim the cloud sea: a pale sky-eel in overlapping marble scutes, its jaw opening like a lotus."""
+    c.bend_along("Hips", [("Base", (0, -.36, 0)), ("Hips", (0, .5, 0))])
     c.detail = 1.3
     b = Sculpt("belly"); b.add(limb((0, -.5, .05), (0, .7, -.06), .31, .22))
     for k in range(6):
@@ -525,7 +527,7 @@ def skyrake(c):
         for k in range(7): yaw = 94 - 11*k; feather(w, ((.42 - .02*k)*s, -.004*k, -.03 + .011*k), (sn(yaw)*s, 0, cs(yaw)), (.37, .4, .39, .36, .33, .3, .28)[k], .026, "dark" if k < 4 else "main", .03)
         for k in range(6): feather(w, ((.02 + .055*k)*s, -.008, -.01), (.2*s, 0, 1), .25, .032, "belly" if k % 2 else "main", .02)
         for k in range(5): feather(w, ((.02 + .075*k)*s, .016, -.045), (.3*s, 0, 1), .13, .036, None, .0)
-        seam(w, [(.0, .03, -.04), (.18*s, .055, -.09), (.35*s, .038, -.09), (.48*s, .014, -.02)], .008); c.sculpt(f"Wing{i}", "wing", w, .004, 2000, max_cell=.0075)
+        seam(w, [(.0, .03, -.04), (.18*s, .055, -.09), (.35*s, .038, -.09), (.48*s, .014, -.02)], .008); c.sculpt(f"Wing{i}", "wing", w, .004, 2000, max_cell=.0075); c.bend_along(f"Wing{i}", [(f"Wing{i}", (.35*s, 0, 0)), (f"Tip{i}", (.5*s, 0, 0))])
     t = Sculpt("main"); t.add(limb((0, 0, -.06), (0, 0, .06), .052, .03))
     for k in range(5): a = (k - 2)*13; feather(t, (.014*(k - 2), .004*(k % 2), .02), (sn(a), 0, cs(a)), (.22, .28, .32, .28, .22)[k], .03, "dark" if k % 2 else "main", .015)
     for s in (1., -1.): t.add(ribbon([(.01*s, .01, .05), (.06*s, .02, .22), (.02*s, .03, .38), (.07*s, .02, .52)], (.01, .016, .013, .003), (0, 1, 0), .008), "belly", k=.004); t.add(blob((.065*s, .022, .5), (.013, .01, .022)), "glow", k=.003)

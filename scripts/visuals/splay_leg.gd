@@ -1,6 +1,6 @@
 class_name SplayLeg
 extends RefCounted
-## A leg that goes out from the body and comes down again, with a knee at the top: crabs, beetles, walking pots (step 617). It bends in
+## A leg that goes out from the body and comes down again, with a knee at the top: crabs, beetles, walking pots (step 616). It bends in
 ## its own upright plane, not the side view (LegIk), and ends in a point that stands wherever it is put.
 
 const MOST := 2.75                 # rad: how far the shin folds back against the upper leg

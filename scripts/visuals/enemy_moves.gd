@@ -147,18 +147,18 @@ const KEYS := {
 		[0.45, {"lean": 0.3, "head": 0.3, "lunge": 0.2}, "out"],
 		[1.0, {}, "io"]],
 	"sw_rear": [
-		[0.35, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.1}, "io"],
-		[1.0, {"lean": -0.55, "rise": 0.34, "head": -0.34, "sq": 0.12}, "io"]],
+		[0.35, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.1, "wing": 0.75, "sweep": -0.15}, "io"],
+		[1.0, {"lean": -0.55, "rise": 0.34, "head": -0.34, "sq": 0.12, "wing": 0.85, "sweep": -0.2}, "io"]],
 	# On Hard, a lone one's first dive (step 37): it rears, sags as if it gives up, then rears
 	# again and holds; the line telegraph stays up all the while.
 	"sw_feint": [
-		[0.2, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.1}, "io"],
-		[0.42, {"lean": -0.15, "rise": 0.12, "head": -0.1, "sq": -0.05}, "io"],
-		[0.62, {"lean": -0.55, "rise": 0.34, "head": -0.34, "sq": 0.12}, "io"],
-		[1.0, {"lean": -0.58, "rise": 0.36, "head": -0.36, "sq": 0.13}, "io"]],
+		[0.2, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.1, "wing": 0.75, "sweep": -0.15}, "io"],
+		[0.42, {"lean": -0.15, "rise": 0.12, "head": -0.1, "sq": -0.05, "wing": 0.1, "sweep": 0}, "io"],
+		[0.62, {"lean": -0.55, "rise": 0.34, "head": -0.34, "sq": 0.12, "wing": 0.8, "sweep": -0.15}, "io"],
+		[1.0, {"lean": -0.58, "rise": 0.36, "head": -0.36, "sq": 0.13, "wing": 0.85, "sweep": -0.2}, "io"]],
 	"sw_dive": [
-		[0.15, {"lean": 0.9, "sq": 0.25, "rise": -0.3, "head": 0.2}, "out"],
-		[0.85, {"lean": 0.85, "sq": 0.22, "rise": -0.3, "head": 0.2}, "linear"],
+		[0.15, {"lean": 0.9, "sq": 0.25, "rise": -0.3, "head": 0.2, "wing": 0.1, "sweep": -0.75}, "out"],
+		[0.85, {"lean": 0.85, "sq": 0.22, "rise": -0.3, "head": 0.2, "wing": 0.1, "sweep": -0.75}, "linear"],
 		[1.0, {}, "io"]],
 
 	# --- Sporewing (step 125, evolved Stormwing): heavier and lazier than its parent. It spits
@@ -170,19 +170,19 @@ const KEYS := {
 		[0.45, {"lean": 0.25, "head": 0.38, "lunge": 0.15, "twist": -0.2, "sq": -0.06}, "out"],
 		[1.0, {}, "io"]],
 	"sp_rear": [
-		[0.4, {"lean": -0.45, "rise": 0.26, "head": -0.25, "sq": 0.16, "roll": 0.08}, "io"],
-		[0.7, {"lean": -0.48, "rise": 0.28, "head": -0.28, "sq": 0.18, "roll": -0.08}, "io"],
-		[1.0, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.2, "roll": 0.0}, "io"]],
+		[0.4, {"lean": -0.45, "rise": 0.26, "head": -0.25, "sq": 0.16, "roll": 0.08, "wing": 0.7, "sweep": -0.1}, "io"],
+		[0.7, {"lean": -0.48, "rise": 0.28, "head": -0.28, "sq": 0.18, "roll": -0.08, "wing": 0.75, "sweep": -0.1}, "io"],
+		[1.0, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.2, "roll": 0.0, "wing": 0.8, "sweep": -0.15}, "io"]],
 	"sp_feint": [
-		[0.2, {"lean": -0.45, "rise": 0.26, "head": -0.25, "sq": 0.16, "roll": 0.08}, "io"],
-		[0.42, {"lean": -0.1, "rise": 0.08, "head": -0.05, "sq": -0.06, "roll": -0.05}, "io"],
-		[0.62, {"lean": -0.48, "rise": 0.28, "head": -0.28, "sq": 0.18, "roll": 0.08}, "io"],
-		[1.0, {"lean": -0.52, "rise": 0.31, "head": -0.31, "sq": 0.2, "roll": -0.04}, "io"]],
+		[0.2, {"lean": -0.45, "rise": 0.26, "head": -0.25, "sq": 0.16, "roll": 0.08, "wing": 0.7, "sweep": -0.1}, "io"],
+		[0.42, {"lean": -0.1, "rise": 0.08, "head": -0.05, "sq": -0.06, "roll": -0.05, "wing": 0.1, "sweep": 0}, "io"],
+		[0.62, {"lean": -0.48, "rise": 0.28, "head": -0.28, "sq": 0.18, "roll": 0.08, "wing": 0.75, "sweep": -0.1}, "io"],
+		[1.0, {"lean": -0.52, "rise": 0.31, "head": -0.31, "sq": 0.2, "roll": -0.04, "wing": 0.8, "sweep": -0.15}, "io"]],
 	"sp_dive": [
-		[0.15, {"lean": 0.8, "sq": 0.18, "rise": -0.26, "head": 0.2, "roll": 0.18}, "out"],
-		[0.4, {"lean": 0.78, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": -0.18}, "io"],
-		[0.65, {"lean": 0.78, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": 0.18}, "io"],
-		[0.88, {"lean": 0.75, "sq": 0.15, "rise": -0.27, "head": 0.18, "roll": -0.12}, "io"],
+		[0.15, {"lean": 0.8, "sq": 0.18, "rise": -0.26, "head": 0.2, "roll": 0.18, "wing": 0.15, "sweep": -0.6}, "out"],
+		[0.4, {"lean": 0.78, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": -0.18, "wing": 0.15, "sweep": -0.6}, "io"],
+		[0.65, {"lean": 0.78, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": 0.18, "wing": 0.15, "sweep": -0.6}, "io"],
+		[0.88, {"lean": 0.75, "sq": 0.15, "rise": -0.27, "head": 0.18, "roll": -0.12, "wing": 0.15, "sweep": -0.6}, "io"],
 		[1.0, {}, "io"]],
 	"sp_shake": [
 		[0.25, {"rise": 0.4, "lean": -0.2, "sq": 0.2, "head": -0.2}, "io"],
@@ -540,15 +540,15 @@ const KEYS := {
 	# talons thrust forward (the tell), swoops low and flat down the line, then lands hunched on
 	# the ground (the punish) before it beats back up to the flock.
 	"gr_rear": [
-		[0.4, {"lean": -0.4, "rise": 0.35, "head": -0.35, "sq": 0.14, "arm": -1.0, "off": -1.0}, "io"],
-		[1.0, {"lean": -0.45, "rise": 0.4, "head": -0.4, "sq": 0.16, "arm": -1.1, "off": -1.1}, "io"]],
+		[0.4, {"lean": -0.4, "rise": 0.35, "head": -0.35, "sq": 0.14, "arm": -1.0, "off": -1.0, "wing": 0.7, "sweep": -0.1}, "io"],
+		[1.0, {"lean": -0.45, "rise": 0.4, "head": -0.4, "sq": 0.16, "arm": -1.1, "off": -1.1, "wing": 0.8, "sweep": -0.15}, "io"]],
 	"gr_rake": [
-		[0.15, {"lean": 0.3, "rise": -0.65, "sq": 0.2, "head": 0.15, "lunge": 0.15, "arm": -1.2, "off": -1.2}, "out"],
-		[0.85, {"lean": 0.28, "rise": -0.7, "sq": 0.18, "head": 0.12, "lunge": 0.1, "arm": -1.3, "off": -1.3}, "linear"],
-		[1.0, {"lean": 0.1, "rise": -0.75, "sq": -0.1}, "io"]],
+		[0.15, {"lean": 0.3, "rise": -0.65, "sq": 0.2, "head": 0.15, "lunge": 0.15, "arm": -1.2, "off": -1.2, "wing": 0.35, "sweep": -0.6}, "out"],
+		[0.85, {"lean": 0.28, "rise": -0.7, "sq": 0.18, "head": 0.12, "lunge": 0.1, "arm": -1.3, "off": -1.3, "wing": 0.3, "sweep": -0.6}, "linear"],
+		[1.0, {"lean": 0.1, "rise": -0.75, "sq": -0.1, "shut": 0.8, "tail": 0.9}, "io"]],
 	"gr_land": [
-		[0.0, {"lean": 0.1, "rise": -0.75, "sq": -0.1}, "io"],
-		[0.6, {"lean": 0.1, "rise": -0.8, "sq": -0.15, "head": 0.25, "roll": 0.06}, "io"],
+		[0.0, {"lean": 0.1, "rise": -0.75, "sq": -0.1, "shut": 0.8, "tail": 0.9}, "io"],
+		[0.6, {"lean": 0.1, "rise": -0.8, "sq": -0.15, "head": 0.25, "roll": 0.06, "shut": 1.0, "tail": 1.0}, "io"],
 		[1.0, {}, "in"]],
 
 	# --- Tidepot (step 40): a hermit in a barnacled urn on four crab legs, two pincers over the
@@ -726,17 +726,17 @@ const KEYS := {
 		[0.45, {"lean": 0.3, "head": 0.3, "lunge": 0.15}, "out"],
 		[1.0, {}, "io"]],
 	"lu_fold": [   # the Lunarch's opening (R4-18): the wings fold and it sinks, held low
-		[0.3, {"lean": 0.3, "rise": -0.3, "sq": -0.2, "head": 0.3}, "io"],
-		[1.0, {"lean": 0.34, "rise": -0.34, "sq": -0.24, "head": 0.34}, "io"]],
+		[0.3, {"lean": 0.3, "rise": -0.3, "sq": -0.2, "head": 0.3, "wing": -0.6}, "io"],
+		[1.0, {"lean": 0.34, "rise": -0.34, "sq": -0.24, "head": 0.34, "wing": -0.7}, "io"]],
 	"td_pulse": [
-		[0.4, {"lean": -0.2, "rise": 0.35, "head": -0.3, "sq": 0.12}, "io"],
-		[1.0, {"lean": -0.24, "rise": 0.4, "head": -0.34, "sq": 0.14}, "io"]],
+		[0.4, {"lean": -0.2, "rise": 0.35, "head": -0.3, "sq": 0.12, "wing": 0.6}, "io"],
+		[1.0, {"lean": -0.24, "rise": 0.4, "head": -0.34, "sq": 0.14, "wing": 0.7}, "io"]],
 	"td_pull": [
-		[0.3, {"lean": 0.1, "rise": 0.25, "head": 0.1, "sq": -0.1}, "io"],
-		[1.0, {"lean": 0.2, "rise": 0.1, "head": 0.2, "sq": -0.2}, "io"]],
+		[0.3, {"lean": 0.1, "rise": 0.25, "head": 0.1, "sq": -0.1, "wing": 0.35, "sweep": 0.2}, "io"],
+		[1.0, {"lean": 0.2, "rise": 0.1, "head": 0.2, "sq": -0.2, "wing": -0.45, "sweep": 0.35}, "io"]],
 	"td_rest": [
-		[0.3, {"rise": -0.3, "lean": 0.3, "sq": -0.15, "head": 0.3}, "io"],
-		[0.8, {"rise": -0.3, "lean": 0.3, "head": 0.3}, "io"],
+		[0.3, {"rise": -0.3, "lean": 0.3, "sq": -0.15, "head": 0.3, "wing": -0.55}, "io"],
+		[0.8, {"rise": -0.3, "lean": 0.3, "head": 0.3, "wing": -0.6}, "io"],
 		[1.0, {}, "io"]],
 
 	# --- Starstag (step 305): a tall stag. It lowers its antlers (the held link: head down, antlers
@@ -1711,15 +1711,15 @@ const KEYS := {
 	# Skyrake (evolved Gullrake): it climbs higher before it marks its line (the held rear), dives flatter and faster
 	# with the talons forward, and lands in a deeper crouch (the punish).
 	"sk_rear": [
-		[0.4, {"lean": -0.48, "rise": 0.5, "head": -0.4, "sq": 0.16, "arm": -1.1, "off": -1.1}, "io"],
-		[1.0, {"lean": -0.52, "rise": 0.55, "head": -0.45, "sq": 0.18, "arm": -1.2, "off": -1.2}, "io"]],
+		[0.4, {"lean": -0.48, "rise": 0.5, "head": -0.4, "sq": 0.16, "arm": -1.1, "off": -1.1, "wing": 0.7, "sweep": -0.1}, "io"],
+		[1.0, {"lean": -0.52, "rise": 0.55, "head": -0.45, "sq": 0.18, "arm": -1.2, "off": -1.2, "wing": 0.8, "sweep": -0.15}, "io"]],
 	"sk_rake": [
-		[0.15, {"lean": 0.34, "rise": -0.7, "sq": 0.22, "head": 0.18, "lunge": 0.18, "arm": -1.3, "off": -1.3}, "out"],
-		[0.85, {"lean": 0.32, "rise": -0.74, "sq": 0.2, "head": 0.15, "lunge": 0.12, "arm": -1.4, "off": -1.4}, "linear"],
-		[1.0, {"lean": 0.12, "rise": -0.78, "sq": -0.1}, "io"]],
+		[0.15, {"lean": 0.34, "rise": -0.7, "sq": 0.22, "head": 0.18, "lunge": 0.18, "arm": -1.3, "off": -1.3, "wing": 0.35, "sweep": -0.6}, "out"],
+		[0.85, {"lean": 0.32, "rise": -0.74, "sq": 0.2, "head": 0.15, "lunge": 0.12, "arm": -1.4, "off": -1.4, "wing": 0.3, "sweep": -0.6}, "linear"],
+		[1.0, {"lean": 0.12, "rise": -0.78, "sq": -0.1, "shut": 0.8, "tail": 0.9}, "io"]],
 	"sk_land": [
-		[0.0, {"lean": 0.12, "rise": -0.78, "sq": -0.1}, "io"],
-		[0.6, {"lean": 0.12, "rise": -0.84, "sq": -0.18, "head": 0.28, "roll": 0.07}, "io"],
+		[0.0, {"lean": 0.12, "rise": -0.78, "sq": -0.1, "shut": 0.8, "tail": 0.9}, "io"],
+		[0.6, {"lean": 0.12, "rise": -0.84, "sq": -0.18, "head": 0.28, "roll": 0.07, "shut": 1.0, "tail": 1.0}, "io"],
 		[1.0, {}, "in"]],
 
 	# --- Step 304 (PLAN-region4 R4-07): Ascended batch 2, each its parent's moves retimed and reshaped, with its new move.
@@ -1733,21 +1733,21 @@ const KEYS := {
 		[1.0, {}, "io"]],
 
 	"au_rear": [
-		[0.4, {"lean": -0.45, "rise": 0.286, "head": -0.25, "sq": 0.16, "roll": 0.032}, "io"],
-		[0.7, {"lean": -0.48, "rise": 0.308, "head": -0.28, "sq": 0.18, "roll": -0.032}, "io"],
-		[1.0, {"lean": -0.5, "rise": 0.33, "head": -0.3, "sq": 0.2, "roll": 0}, "io"]],
+		[0.4, {"lean": -0.45, "rise": 0.286, "head": -0.25, "sq": 0.16, "roll": 0.032, "wing": 0.75, "sweep": -0.15}, "io"],
+		[0.7, {"lean": -0.48, "rise": 0.308, "head": -0.28, "sq": 0.18, "roll": -0.032, "wing": 0.8, "sweep": -0.15}, "io"],
+		[1.0, {"lean": -0.5, "rise": 0.33, "head": -0.3, "sq": 0.2, "roll": 0, "wing": 0.85, "sweep": -0.2}, "io"]],
 
 	"au_feint": [
-		[0.2, {"lean": -0.45, "rise": 0.26, "head": -0.25, "sq": 0.16, "roll": 0.032}, "io"],
-		[0.42, {"lean": -0.1, "rise": 0.08, "head": -0.05, "sq": -0.06, "roll": -0.02}, "io"],
-		[0.62, {"lean": -0.48, "rise": 0.28, "head": -0.28, "sq": 0.18, "roll": 0.032}, "io"],
-		[1.0, {"lean": -0.52, "rise": 0.31, "head": -0.31, "sq": 0.2, "roll": -0.016}, "io"]],
+		[0.2, {"lean": -0.45, "rise": 0.26, "head": -0.25, "sq": 0.16, "roll": 0.032, "wing": 0.75, "sweep": -0.15}, "io"],
+		[0.42, {"lean": -0.1, "rise": 0.08, "head": -0.05, "sq": -0.06, "roll": -0.02, "wing": 0.1, "sweep": 0}, "io"],
+		[0.62, {"lean": -0.48, "rise": 0.28, "head": -0.28, "sq": 0.18, "roll": 0.032, "wing": 0.8, "sweep": -0.15}, "io"],
+		[1.0, {"lean": -0.52, "rise": 0.31, "head": -0.31, "sq": 0.2, "roll": -0.016, "wing": 0.85, "sweep": -0.2}, "io"]],
 
 	"au_dive": [
-		[0.15, {"lean": 0.88, "sq": 0.18, "rise": -0.26, "head": 0.2, "roll": 0.063}, "out"],
-		[0.4, {"lean": 0.858, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": -0.063}, "io"],
-		[0.65, {"lean": 0.858, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": 0.063}, "io"],
-		[0.88, {"lean": 0.825, "sq": 0.15, "rise": -0.27, "head": 0.18, "roll": -0.042}, "io"],
+		[0.15, {"lean": 0.88, "sq": 0.18, "rise": -0.26, "head": 0.2, "roll": 0.063, "wing": 0.1, "sweep": -0.75}, "out"],
+		[0.4, {"lean": 0.858, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": -0.063, "wing": 0.1, "sweep": -0.75}, "io"],
+		[0.65, {"lean": 0.858, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": 0.063, "wing": 0.1, "sweep": -0.75}, "io"],
+		[0.88, {"lean": 0.825, "sq": 0.15, "rise": -0.27, "head": 0.18, "roll": -0.042, "wing": 0.1, "sweep": -0.75}, "io"],
 		[1.0, {}, "io"]],
 	"au_draw": [
 		[0.2, {"rise": 0.5, "lean": -0.25, "sq": 0.12, "head": -0.25, "roll": -0.35}, "io"],

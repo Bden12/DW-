@@ -130,6 +130,7 @@ def warcaller(c):
 
 def warden(c):
     """Gilded armour with nobody in it: floating plates round a column of light, a split halo, a battered tower shield."""
+    c.bend_along("Hips", [("Hips", (0, -.12, 0)), ("Hem", (0, -.6, 0))])
     c.detail = 1.4
     b = Sculpt("main")
     b.add(blob((0, .24, .0), (.235, .25, .185))); b.add(blob((0, .3, -.06), (.2, .18, .155)), k=.03)            # cuirass
@@ -194,6 +195,7 @@ def warden(c):
 
 def mender(c):
     """A moth-like leaf priest: a mantle of veined leaves, an antlered bark mask with feathered antennae, a living staff."""
+    c.bend_along("Hips", [("Hips", (0, -.12, 0)), ("Hem", (0, -.6, 0))])
     c.detail = 1.35
     b = Sculpt("main")
     for tier, (n, y0, R0, L, w) in enumerate(((8, -.12, .13, .68, .115), (9, .12, .13, .5, .115), (8, .33, .1, .36, .1))):      # three tiers of leaves

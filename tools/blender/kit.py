@@ -701,6 +701,27 @@ class Creature:
             raise ValueError(f"no joints {missing} in rig.json: run tools/export_rig.gd after changing the recipe")
         self.bends[joint] = (list(shapes), lambda p: self._share(shapes, p, soft))
 
+    def bend_along(self, joint, stops):
+        """The same for something long that bends smoothly (a wing, a worm, a hem: step 617): `stops` = [(bone, point), ...] in joint
+        space; from one stop to the next, along the line from the first to the last, each vertex goes over from bone to bone."""
+        if missing := [b for b, _ in stops if b not in self.joint]:
+            raise ValueError(f"no joints {missing} in rig.json: run tools/export_rig.gd after changing the recipe")
+        pts = np.array([p for _, p in stops], float)
+        way = (pts[-1] - pts[0]) / np.linalg.norm(pts[-1] - pts[0])
+        at = (pts - pts[0]) @ way
+
+        def share(p):
+            x = (p - pts[0]) @ way
+            w = np.zeros((len(p), len(stops)))
+            w[:, 0] = 1.0
+            for k in range(1, len(stops)):
+                t = np.clip((x - at[k - 1]) / (at[k] - at[k - 1]), 0, 1)
+                t = t * t * (3 - 2 * t)
+                w[:, k] = w[:, k - 1] * t
+                w[:, k - 1] *= 1 - t
+            return w
+        self.bends[joint] = ([b for b, _ in stops], share)
+
     @staticmethod
     def _share(shapes, p, soft):
         d = np.stack([np.min([s(p) for s in ss], axis=0) for ss in shapes.values()], axis=1)
