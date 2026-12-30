@@ -36,7 +36,8 @@ if [ "${1:-}" != "--no-blender" ] && [ ! -x "$BPY" ]; then
 fi
 [ -x "$BPY" ] && "$BPY" -c "import bpy, skimage; print('bpy', bpy.app.version_string)"
 
-echo "== first import (builds .godot/)"
-timeout 300 "$GODOT" --headless --editor --quit-after 1500 --path . >/dev/null 2>&1 || true
-"$PYTHON" tools/sh/check_state.py imported 2>/dev/null || true
+echo "== import (builds .godot/ and bakes the shadow shapes)"
+# Through import.sh, never a bare Godot run plus a stamp: a cached container image can hold .import files
+# older than the shadow-shape baker (step 622), and only import.sh repairs those before recording them as baked.
+tools/sh/import.sh
 echo "ready: . tools/sh/env.sh"
