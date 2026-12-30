@@ -37,6 +37,7 @@ fi
 [ -x "$BPY" ] && "$BPY" -c "import bpy, skimage; print('bpy', bpy.app.version_string)"
 
 echo "== first import (builds .godot/)"
+"$PYTHON" tools/sh/check_state.py shapes   # a container image can hold .import files from before step 622 (no shadow shapes)
 timeout 300 "$GODOT" --headless --editor --quit-after 1500 --path . >/dev/null 2>&1 || true
 "$PYTHON" tools/sh/check_state.py imported 2>/dev/null || true
 echo "ready: . tools/sh/env.sh"
