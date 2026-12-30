@@ -12,3 +12,5 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 2026-12-29 · combat-director · Spire Leviathan · Spout Pups warn for less on harder modes · accepted · built in step 604
 2026-12-30 · art-director · Gristlehop · hind legs come off the body in the bite · accepted · built in step 610 as the pilot for all enemies
 2026-12-30 · art-director · Gristlehop · feet never stand still in the hop · accepted · built in step 610; the front feet are still open
+2026-12-30 · art-director · Rootstalker, Cablestalker, Voidstalker · limbs move as poles, legs come off in the drag · accepted · knees and elbows built in step 611
+2026-12-30 · art-director · Gloomtoad, Voltoad, Comet Toad · hind legs come off the body, feet never still · accepted · hind knees built in step 612; front feet still open

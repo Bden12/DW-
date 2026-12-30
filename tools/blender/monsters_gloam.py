@@ -67,13 +67,16 @@ def warts(s, n, c, R, seed, y0=.2, r=.03, glow=5):
 def toad_leg(c, i, big=1., thorn=True):
     s = side(c, f"Leg{i}"); g = Sculpt("main")
     g.add(blob((.04*s, .0, .02), (.25*big, .31, .36))); g.add(blob((.1*s, .07, .17), (.16, .2, .2)), k=.09)
+    g.bone = f"Shin{i}"      # bones for Creature.bend (step 612); a leg nobody bends ignores them
     g.add(limb((.1*s, -.08, -.04), (.17*s, -.35, -.28), .125, .075), k=.06); g.add(limb((.2*s, -.1, -.1), (.21*s, -.35, -.3), .035, .025), k=.03)
     for k in range(3): g.carve(limb((.2*s, .22 - .11*k, -.14 + .03*k), (.29*s, .14 - .12*k, .18), .012), k=.03)       # skin folds
+    g.bone = f"Foot{i}"
     g.add(blob((.17*s, -.44, -.36), (.14, .05, .2)), k=.04)
     for k in range(3):
         x = (.17 + (k - 1)*.115)*s; e = V((x, -.455, -.6 - .05*(k == 1)))
         chain(g, [(.17*s, -.44, -.42), tup(e)], [.045, .034], k=.02); g.add(ball(tup(e), .042), "dark", k=.014); g.add(tip(tup(e), tup(e + V(((k - 1)*.03*s, -.03, -.15))), .032), "claw", k=.005)
         if k < 2: g.add(ribbon([(.17*s, -.46, -.4), ((.17 + (k - .5)*.1)*s, -.47, -.52)], (.03, .05), (0, 1, 0), .012), "belly", k=.01)     # webbing
+    g.bone = None
     for j in range(9):
         a = 200*jit(j, i + 3) - 20; h = jit(j, i + 9); g.add(ball(((.05 + cs(a)*.24*big)*s, -.1 + h*.34, .02 + sn(a)*.34), .022 + .026*jit(j, 5)), "dark" if j % 2 else "main", k=.016)
     if thorn:
@@ -98,7 +101,7 @@ def toad_arm(s, w=1.):
 def gloomtoad(c):
     """A grave toad: it sat so long in the bog that headstones, moss and toadstools grew into its back."""
     c.detail = 1.2
-    for i in range(2): c.sculpt(f"Leg{i}", "leg", toad_leg(c, i), .009, 1900, spikes=("accent",))
+    for i in range(2): g = toad_leg(c, i); c.sculpt(f"Leg{i}", "leg", g, .009, 1900, spikes=("accent",)); c.bend(f"Leg{i}", g)
     b = Sculpt("main")
     b.add(blob((0, .16, .03), (.68, .45, .62))); b.add(blob((0, .38, -.24), (.52, .3, .36)), k=.12); b.add(blob((0, -.1, -.1), (.55, .3, .46)), "belly", k=.1)
     for s in (1., -1.):
@@ -205,6 +208,13 @@ def roots(s, pts, rs, n=3, R=.04, tw=70, k=.012, slots=("main", "dark")):
         chain(s, [tup(x) for x, _ in q], [r for _, r in q], slots[j % len(slots)], k)
 
 
+def stalker_bends(c, i, leg=None, arm=None):
+    """The knee, ankle and elbow of a stalker's braided limbs (step 611), where their lines bend (ModelLibrary._r_rootstalker)."""
+    s = side(c, f"Leg{i}")
+    if leg: c.bend(f"Leg{i}", leg, .03, {f"Leg{i}": ((-.02*s, .06, 0), (.07*s, -.22, -.09)), f"Shin{i}": ((.07*s, -.22, -.09), (0, -.42, .06)), f"Foot{i}": ((0, -.42, .06), (.02*s, -.6, -.05))})
+    if arm: c.bend(f"Arm{i}", arm, .03, {f"Arm{i}": ((0, .03, 0), (.11*s, -.4, -.05)), f"Fore{i}": ((.1*s, -.42, -.07), (.08*s, -.95, -.4))})
+
+
 def rootstalker(c):
     """Something buried under the tree got up and took the roots with it: a skull in a hood of bark, a ribcage of root."""
     c.detail = 1.12
@@ -213,7 +223,7 @@ def rootstalker(c):
         roots(g, [(-.02*s, .06, 0), (.07*s, -.22, -.09), (.0, -.42, .06), (.02*s, -.55, .0)], [.14, .115, .085, .1], 4)
         g.add(blob((.07*s, -.2, -.17), (.075, .1, .05), (-15, 0, 0)), "accent", k=.012)
         for k in range(4): a = -60 + 40*k; d = V((sn(a)*s, 0, -cs(a))); chain(g, [(.02*s, -.5, 0), tup(d*.14 + V((.02*s, -.54, 0))), tup(d*.27 + V((.02*s, -.6, 0)))], [.06, .045, .016], "dark", .02)
-        chain(g, [(.02*s, -.5, .02), (.04*s, -.56, .16), (.0, -.6, .25)], [.055, .04, .014], "dark", .02); g.carve(rbox((0, -.72, 0), (.6, .1, .6), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .006, 1500)
+        chain(g, [(.02*s, -.5, .02), (.04*s, -.56, .16), (.0, -.6, .25)], [.055, .04, .014], "dark", .02); g.carve(rbox((0, -.72, 0), (.6, .1, .6), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .006, 1500); stalker_bends(c, i, leg=g)
     b = Sculpt("main")
     roots(b, [(0, -.06, .04), (0, .2, .07), (0, .48, -.02)], [.17, .12, .16], 4, tw=60)         # spine of root
     for k in range(5):                                                                    # ribs curving round an empty chest
@@ -247,7 +257,7 @@ def rootstalker(c):
         for k in range(3): drip(a, (.1*s, -.12 - .16*k, .05 - .05*k), .2, .025, "accent", (0, 0, .05))
         a.add(blob((.08*s, -.76, -.27), (.08, .07, .07)), k=.02)
         for k in range(4): x = .08*s + (k - 1.5)*.05; q = V((x + (k - 1.5)*.02, -.84, -.35)); chain(a, [(x, -.76, -.28), tup(q)], [.033, .027], "dark", .01); a.add(tip(tup(q), tup(q + V(((k - 1.5)*.01, -.13, -.07))), .026), "claw", k=.006)
-        c.sculpt(f"Arm{i}", "arm", a, .006, 1600)
+        c.sculpt(f"Arm{i}", "arm", a, .006, 1600); stalker_bends(c, i, arm=a)
     c.paint_hide(TONES["rootstalker"])
 
 

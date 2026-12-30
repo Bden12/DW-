@@ -1,7 +1,7 @@
 # Plan: joints for the enemies
 
 Owner, 30 Dec 2026: "go over the enemy models and their movement as they need joints now like we gave the player characters".
-**Status: J1, the Gristlehop pilot, is built (step 610; result in section 9). Everything after it waits for the owner's go.**
+**Status: built are J1, the Gristlehop pilot (step 610, section 9), J3, the stalkers (step 611), and the three toads of J4 (step 612; both in section 10). Everything else waits for the owner's go, J2 included.**
 
 Written against `main` at step 607. Pictures: [enemy-joints-review.jpg](art/enemy-joints-review.jpg).
 
@@ -58,8 +58,8 @@ Size: M = one step, L = a long one.
 |---|---|---|---|
 | **J1 pilot, built (step 610)** | The two flags, sockets, a hind shin and foot, a hop that plants its feet, bend against cut measured, the measurements of section 7 as a unit test. Front legs left alone | Gristlehop | L |
 | **J2** | Sockets for every other enemy with legs, no new joints; full stride for bosses that walk in a held pose | the other 34 with walking legs | M |
-| **J3** | Knees and elbows | Rootstalker, Cablestalker, Voidstalker | L |
-| **J4** | The hopper on heavy bodies | Gloomtoad, Voltoad, Comet Toad, Patient Nine, Gloam Matriarch | L |
+| **J3, built (step 611)** | Knees and elbows | Rootstalker, Cablestalker, Voidstalker | L |
+| **J4, toads built (step 612)** | The hopper on heavy bodies | built: Gloomtoad, Voltoad, Comet Toad; still to do: Patient Nine, Gloam Matriarch | M left |
 | **J5** | The splayed leg, made on region 1's beetle; legs tucked into the shell for its roll | Rustcarapace, then Brinecrab Sentinel, Starshell Sentinel | L |
 | **J6** | The splayed leg reused | Tidepot, Hollowstump | M |
 | **J7** | Outer wings, and wings keyed in the tell, the dive and the landing | Stormwing, Sporewing, Aurorawing, Gullrake, Skyrake | L |
@@ -72,7 +72,7 @@ Size: M = one step, L = a long one.
 | **J14** | The splayed leg on big bodies | Klaxon, Tolmarrow, Glimmerwick | M |
 | **J15** | A trailing hem and outer wings | Hexlantern, Warden, Mender, Tidemoth, Lunarch | M |
 
-J1 → J2 → J3 in that order. After that the rows are separate, except J6 and J14 (need J5) and J13 (needs J11). They all touch `creature_model.gd` and `model_library.gd`, so run **one at a time**.
+J1 came first; J3 and the toads were built before J2, which nothing waits for. The rows are separate, except J6 and J14 (need J5) and J13 (needs J11). They all touch `creature_model.gd` and `model_library.gd`, so run **one at a time**.
 
 ## 4. What every row must check
 1. **Planted feet:** the section 7 measurement, as the unit test J1 writes (shape of `test_step553`). Walkers' feet still for at least 30% of the cycle, front and hind; nothing more than 0.05 m under the floor (times the
@@ -222,5 +222,25 @@ time on the ground or change the hop, without changing how fast it moves.
   retiming a gait.
 - **`crowd` can't judge a row by itself.** The fight is live and gave 3,528 draw calls before and 3,618 after on the same art. Compare a still scene of 16 bodies as well.
 - **What a later row reuses:** `ModelLibrary.hock` (joints), `Sculpt.bone` + `Creature.bend` (weights), `_dress` with both rigid and bent parts, `ComboFx._bones_of` (a bent limb breaks at its joints), and the socket line in
-  `CreatureModel._spring_leg`. A walker still needs `_bend` to follow the hips the same way (J2). `tests/unit/test_step610.gd` is the test to copy.
+  `CreatureModel._own_leg` (called `_spring_leg` until step 611, when walkers joined it). `tests/unit/test_step610.gd` is the test to copy.
 - **Left alone:** the front legs still never stand still, and Patient Nine keeps its straight legs until J4.
+
+## 10. What the stalkers and the toads found (J3 and part of J4, steps 611 and 612)
+![Before and with joints](art/enemy-joints-j3.jpg)
+
+| | Stalkers before | Stalkers now | Toads before | Toads now |
+|---|---|---|---|---|
+| Leg off the body, worst moment | 72-91% of a leg (the drag) | 0% | 104-114% (the swipe) | 0% |
+| Feet down in the run | 34-39%, sliding | about 33%, still | hind feet still 10-20% | hind feet about 40%, sliding 1 cm at most |
+| Claws and jaw on the contact frame | - | within 2 mm | - | unchanged |
+| Triangles | 24,529 / 24,856 / 26,042 | 24,508 / 24,796 / 25,870 | 24,698 / 25,058 / 26,192 | 24,644 / 24,970 / 26,376 |
+| 16 Rootstalkers, 16 Gloomtoads: draw calls (+ shadows) | 432 + 1,600 | 432 + 1,593 | 496 + 1,852 | the same |
+| Posing 16 of them | 0.82 ms | 1.82 ms | 0.72 ms | 1.42 ms |
+
+- **Posing is the cost to watch:** about 0.06 ms more a stalker and 0.04 ms a toad. Section 4's 0.5 ms is spent by 8 stalkers or 12 toads awake at once. Measure a crowd before giving joints to something that comes in dozens.
+- **One leg for both gaits:** `_own_leg` walks or hops by `gait`. The foot also stays in its lane when the hips sway sideways; without that it dipped 5 cm under the floor in a crouch.
+- **A braided limb is built by one call,** so its shapes can't be given bones by hand: `c.bend(joint, sculpt, line={bone: (from, to)})` gives each shape to the bone it lies nearest.
+- **Elbows** (`_claw`): drawn in while the arm is held up, straight on the contact frame, so the reach is the old one. A bent arm rides on the hips, so its skeleton needs the hips as a bone too (kit does it).
+- **A high leap needs its feet down early:** `model.land_from`. With the Gristlehop's value the toad's knee went through its whole range in one frame as it landed.
+- **Set `walk_swing` and `run_swing` to what the leg reaches with its foot flat,** or the foot is dragged at the end of the step (0.38 and 0.47 for the stalkers).
+- **Left alone:** the toads' front legs still never stand still. Cablestalker and Voltoad were over 25k triangles before and still are. The Brood Frog and the Matriarch keep the straight legs (`_toad()`).
