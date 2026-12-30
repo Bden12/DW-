@@ -28,6 +28,11 @@ static func roll() -> int:
 	return randi() if _source == null else _source.randi()
 
 
+## randf() for the fights.
+static func share() -> float:
+	return randf() if _source == null else _source.randf()
+
+
 ## randf_range() for the fights.
 static func between(from: float, to: float) -> float:
 	return randf_range(from, to) if _source == null else _source.randf_range(from, to)

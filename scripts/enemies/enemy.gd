@@ -4367,7 +4367,7 @@ func tick_gate(delta: float) -> void:
 			_gate_heal_fx = 0.45
 			var top := global_position + Vector3(0, 1.5, 0)
 			for i in 3:
-				var a := Sim.between(0.0, TAU)
+				var a := Sim.share() * TAU
 				ImpactFx.burst(get_parent(), top + Vector3(cos(a) * 1.5, 0, sin(a) * 1.5), Vector3.UP,
 					Color(0.45, 1.0, 0.5), 5)
 

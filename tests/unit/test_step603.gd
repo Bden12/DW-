@@ -85,3 +85,13 @@ func test_hands_from_a_file() -> void:
 	f.close()
 	check(HumanHand.known(path).is_empty(), "half a person is nobody")
 	DirAccess.remove_absolute(path)
+
+
+## In play (no seeded run) the fights' dice are Godot's own, roll for roll: nothing a player meets changed with Sim.
+func test_in_play_the_dice_are_godots_own() -> void:
+	Sim.release()
+	seed(603)
+	var plain := [randi(), randf() * TAU, randf_range(2.0, 5.0), (randi() << 32) | randi()]
+	seed(603)
+	eq([Sim.roll(), Sim.share() * TAU, Sim.between(2.0, 5.0), Sim.dice().seed], plain, "the same rolls in the same order")
+	randomize()

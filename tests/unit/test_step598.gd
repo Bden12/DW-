@@ -8,7 +8,7 @@ func _rolls() -> Array:
 	var a := Sim.dice()
 	var b := RandomNumberGenerator.new()
 	Sim.reseed(b)
-	return [a.randi(), b.randi(), randi(), Sim.roll(), Sim.between(0.0, 1.0)]
+	return [a.randi(), b.randi(), randi(), Sim.roll(), Sim.share(), Sim.between(0.0, 1.0)]
 
 
 func test_a_seed_repeats_every_roll() -> void:
