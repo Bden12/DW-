@@ -1357,6 +1357,31 @@ The balance bot is watched by the same log, so a person and a bot are measured a
 - **Seeded runs repeat in full since this step.** Step 598 said so after one seed; most runs split after 3 to 10 minutes, on a blast seeded with an instance id and on sparks that
   shared the fights' dice and showed or not by the wall clock. Six seeds at three levels, twice each, now match to the last second. Step 598's averages stand; its paired differences were a little noisier than they should be.
 
+### The scorecard and the tuner (step 621)
+`tools/balance_card.py` plays seeded bot runs and holds them against `tools/balance_targets.json`; `tools/balance_tune.py` looks for small number changes that bring a missed goal closer (how to: skill `balance-pass`).
+- **Two kinds of target.** The owner's goals (levels per run, few falls on Normal, Hard at about twice Normal's damage) may move a number. Everything else is a *drift line*, how the game measured on
+  30 Dec 2026 give or take 25%: it only stops a change from breaking something, it doesn't say the number is good.
+- **The tuner proposes, the owner decides.** It tries one number at a time in a private copy of the game, then plays the result on seeds it never tuned on. PROVEN means clearly closer there with nothing clearly
+  worse, not always on target: the report says when it falls short. It may only touch `tools/balance_levers.json`; the modes' multipliers, level leads, waves and layouts are left out on purpose.
+- **Self-test** (`selftest all`): 540 trials on a made-up game, a third of them sound, the rest hitting 60% too hard or 40% too soft. It never proved a wrong change. It proved the right one in 34 and 25 of 60 at the defaults, 47 and 41 with `reach=0.40`, 44 and 36 with `proof=30`: so a miss is common and "nothing proven" doesn't mean "nothing wrong".
+
+Measured with the skilled bot (30 of 33 on target, 2 off, 1 unclear):
+
+| Spire | Normal (10 runs) | Hard (10) | Very Hard (6) |
+|---|---|---|---|
+| Falls a run | 0.5 | 3.1 | **15.8** |
+| Rooms, damage as % of max HP | 308 | 1.6x Normal's | 1,608 |
+| Sluiceguard's room | 152 | 1.7x | **936** |
+| Leviathan | 207 | **0.5x** (0.4 to 0.7; wanted 1.5 to 2.5) | 238 |
+| Healing disks | 6.2 | 1.4x (unclear) | 10.2 |
+| Level after the clear | **18.4** (wanted 15 to 18) | | |
+
+Falls a run in Blightroot Hollow 0, in the Crucible 0.2 (Normal, 6 runs each).
+
+- **Hard's Leviathan is softer than Normal's** for the build a Hard player brings. The tuner's one proposal, `LEVIATHAN_MODE_DMG` on Hard 1.0 to 2.5 (the most it may use), lifts it from 0.6x to 1.3x on 16 new seeds, still short;
+  falls a run went from 3.8 to 5.1, too noisy to tell. **Not applied, waiting for the owner.** The table stands at 1.0 on every mode.
+- **Limits:** Hard and Very Hard start from estimated builds (`BuildStages`). Region 4 is missing (the bot sticks at the Dawn Sanctum's light court), so is Nightmare. The hands are the skilled preset, not yet the owner's own.
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less

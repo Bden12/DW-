@@ -130,7 +130,7 @@ def folder(name):
 
 
 def judged(values, story, rows):
-    """PROVEN = a goal it set out to fix is closer on the new seeds, and nothing is worse there."""
+    """PROVEN = a goal it set out to fix is closer on the new seeds (not always on target: the report says so), and nothing is worse there."""
     if not values:
         return "NOTHING TO PROPOSE"
     aimed = {s["goal"] for s in story if s["kept"]}
@@ -143,6 +143,11 @@ def write_proposal(name, levers, start, values, story, rows, opt):
     titles = {l["id"]: l for l in levers}
     verdict = judged(values, story, rows)
     out = [f"# Balance proposal: {name}", "", f"**{verdict}** (sets {opt['sets']}, {opt['seeds']} seeds to tune, {opt['proof']} new ones to prove, {opt['hands']} hands)", ""]
+    aimed = {x["goal"] for x in story if x["kept"]}
+    short = [r for r in rows if r["id"] in aimed and r["word"] != "worse" and r["off"] > 0]
+    out += [f"**Better isn't there yet:** {r['title']} ({r['set']}) reaches {r['mean']:.1f}, wanted {card.band(r['want'])}." for r in short] + ([""] if short else [])
+    stops = [k for k, v in values.items() if v in titles[k]["within"]]
+    out += [f"**At its limit:** {titles[k]['title']} may not go past {values[k]:g}; more needs another number or a design change." for k in stops] + ([""] if stops else [])
     if values:
         out += ["| Number | Now | Proposed | |", "|---|---|---|---|"]
         out += [f"| {titles[k]['title']} (`{titles[k]['file']}`) | {start[k]:g} | {v:g} | {100 * (v / start[k] - 1):+.0f}% |" for k, v in values.items()]
