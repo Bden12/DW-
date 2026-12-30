@@ -23,7 +23,7 @@
 		{"id": "normal_disks", "set": "normal", "measure": "disks", "title": "Healing disks", "want": [4.7, 7.8], "from": "stands", "note": "measured 30 Dec 2026, 10 runs, mean 6.2"},
 		{"id": "hard_paths", "set": "hard", "measure": "taken N:open", "title": "On the way between rooms: damage", "want": [358, 596], "from": "stands", "note": "measured 30 Dec 2026, 10 runs, mean 476.7"},
 		{"id": "hard_boss_s", "set": "hard", "measure": "time boss", "title": "Leviathan: seconds", "want": [68, 87], "from": "stands", "note": "measured 30 Dec 2026, 10 runs, mean 77.3"},
-		{"id": "hard_falls", "set": "hard", "measure": "falls", "title": "Falls a run", "want": [null, 4.7], "from": "stands", "note": "measured 30 Dec 2026, 10 runs, mean 3.1"},
+		{"id": "hard_falls", "set": "hard", "measure": "falls", "title": "Falls a run", "want": [null, 7.0], "from": "stands", "note": "measured 30 Dec 2026, 25 runs, mean 4.7, with the Leviathan at 2.5 on Hard (owner's yes)"},
 		{"id": "very_hard_rooms", "set": "very_hard", "measure": "taken N:a N:b N:c N:side N:trial", "title": "Rooms: damage, % of max HP", "want": [1206, 2010], "from": "stands", "note": "measured 30 Dec 2026, 6 runs, mean 1608.1"},
 		{"id": "very_hard_sluice", "set": "very_hard", "measure": "taken N:sluice", "title": "Sluiceguard's room: damage", "want": [702, 1170], "from": "stands", "note": "measured 30 Dec 2026, 6 runs, mean 936.4"},
 		{"id": "very_hard_boss", "set": "very_hard", "measure": "taken N:boss", "title": "Leviathan: damage", "want": [179, 298], "from": "stands", "note": "measured 30 Dec 2026, 6 runs, mean 238.0"},
