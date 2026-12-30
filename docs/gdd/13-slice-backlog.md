@@ -119,6 +119,7 @@
 | Weapon impact, the pilot | Step 618: on a hit the Longblade drags, the Warhammer stops and bounces, the Spear sticks; the enemy is knocked back and springs home; a star marks the point of contact. `tools/impact_clip.py` films a hit beside a miss. The owner likes it (30 Dec) |
 | Weapon impact, every melee family | Step 627: the pilot's bite on all 16 melee families, scaled by weight (Twinblades and Talons hardly hold, 20-25 ms; heavy weapons 80-105), and a charged blow that stops as long as its family's finisher. Milliseconds per family in [03](03-stats-combat.md) |
 | Setup bakes the shadow shapes | Step 633: `setup.sh` imports through `import.sh`, so a cached container image with `.import` files from before step 622 gets its shadow shapes too; the Windows steps say the same |
+| Bigger Sluiceguard (plan row BL1) | Step 636: the Spire's mini-boss is drawn 1.4× (`Sluiceguard.MODEL_SCALE`), with its capsule, hit radius, height, armour bubble and parry cue to match; its charge lane is 3.2 m (was 2.6), hit 1.6 m each side (was 1.5). HP, damage, timings and moves unchanged | ✅ done |
 | Cheaper sun shadows | Step 622: one plain shape casts for each painted part, and boxes share one (`ShadowShape`, `tools/import/shadow_shapes.gd`): the same picture for about a third of the shadow draw calls ([perf README](../perf/README.md)) |
 
 ## Slice: what's out (on paper only)

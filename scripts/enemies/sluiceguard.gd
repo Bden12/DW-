@@ -9,6 +9,14 @@ extends Enemy
 
 const MOVES := ["charge", "floodgate", "jets"]
 
+## Step 636 (plan row BL1): drawn this much bigger. Its capsule, hit radius and height in SliceContent are scaled
+## to match (0.9, 0.95 and 2.1 before).
+const MODEL_SCALE := 1.4
+## The charge: the lane drawn on the floor, and the travel radius that makes its hit (radius + your body - 0.5,
+## about half the lane) as wide as the bigger body.
+const CHARGE_WIDTH := 3.2
+const CHARGE_RADIUS := 1.7
+
 var _move_index: int = 0
 var _parried_t: float = 0.0        # seconds its armour stays open after a parry
 var _aegis: MeshInstance3D
@@ -23,6 +31,13 @@ const TIP_FLAG := &"tip_sluiceguard"
 ## The parry cue appears this long before the blow lands: the player's window (Tuning.PARRY_WINDOW)
 ## plus a reaction beat, so pressing block on the cue parries it.
 const CUE_LEAD := 0.12
+
+
+func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_affinity: int = 0) -> void:
+	super(p_kind, p_level, p_variant, seed_value, p_mode, p_affinity)
+	if model:
+		model.scale = Vector3.ONE * MODEL_SCALE
 
 
 ## Armoured: it takes Tuning.SLUICEGUARD_GUARD_MULT of every hit unless it was parried in the
@@ -48,8 +63,8 @@ func on_parried() -> void:
 	_parried_t = Tuning.SLUICEGUARD_OPEN
 	if was and is_inside_tree():
 		popup_text("Guard broken!", Color(1.0, 0.95, 0.6))
-		Sfx.play("strike_metal", global_position + Vector3(0, 1.0, 0), -2.0)
-		ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.1, 0), Vector3.UP, Color(0.75, 0.88, 1.0), 14)
+		Sfx.play("strike_metal", global_position + Vector3(0, 1.0 * MODEL_SCALE, 0), -2.0)
+		ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.1 * MODEL_SCALE, 0), Vector3.UP, Color(0.75, 0.88, 1.0), 14)
 		_aegis_alpha = 1.0   # it flashes, then drains away
 
 
@@ -88,7 +103,7 @@ func _parry_cue() -> void:
 	Sfx.play("guard_up", global_position + Vector3(0, 1.6, 0), -2.0, 1.8)
 	if not is_inside_tree():
 		return
-	ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.8, 0), Vector3.UP, Color(1.0, 1.0, 0.85), 10)
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.8 * MODEL_SCALE, 0), Vector3.UP, Color(1.0, 1.0, 0.85), 10)
 	if _cue_node == null:
 		var l := Label3D.new()
 		l.text = "◆ PARRY ◆"
@@ -100,7 +115,7 @@ func _parry_cue() -> void:
 		l.outline_size = 16
 		l.modulate = Color(1.0, 1.0, 0.8)
 		l.outline_modulate = Color(0.1, 0.12, 0.2)
-		l.position = Vector3(0, 2.9, 0)
+		l.position = Vector3(0, body_top + 0.8, 0)
 		add_child(l)
 		_cue_node = l
 	_cue_node.visible = true
@@ -133,8 +148,8 @@ func _update_aegis(delta: float) -> void:
 			return
 		_aegis = MeshInstance3D.new()
 		var sp := SphereMesh.new()
-		sp.radius = 1.25
-		sp.height = 2.5
+		sp.radius = 1.25 * MODEL_SCALE
+		sp.height = 2.5 * MODEL_SCALE
 		_aegis.mesh = sp
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -143,7 +158,7 @@ func _update_aegis(delta: float) -> void:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_aegis.material_override = mat
 		_aegis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_aegis.position.y = 1.1
+		_aegis.position.y = 1.1 * MODEL_SCALE
 		add_child(_aegis)
 	(_aegis.material_override as StandardMaterial3D).albedo_color.a = _aegis_alpha
 	_aegis.visible = _aegis_alpha > 0.005
@@ -170,12 +185,12 @@ func _start_special() -> void:
 			dir = dir.normalized()
 			var length := minf(global_position.distance_to(target.global_position) + 5.0, 16.0)
 			var tell := 1.0 * windup_mult
-			AttackTelegraph.line(get_parent(), global_position, dir, length, 2.6, tell)
+			AttackTelegraph.line(get_parent(), global_position, dir, length, CHARGE_WIDTH, tell)
 			animate("sg_shield", tell)
 			face(dir, 1.0, 1000.0)
 			_timer = tell
 			_queued = func():
-				_begin_travel(dir, length - 1.0, float(profile.charge_speed), "sg_charge", 1.6,
+				_begin_travel(dir, length - 1.0, float(profile.charge_speed), "sg_charge", CHARGE_RADIUS,
 					func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.8,
 						pc.stats.spirit, pc.stats.get_res(Enums.Element.GROUND)), false),
 					State.RECOVER, 0.5 * windup_mult)
