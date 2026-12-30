@@ -34,9 +34,20 @@ python tools/balance_batch.py compare a=before b=after                          
 - It walks with the stick at the player's speed, pays MP, and steps out, parries and guards with real buttons, late and with mistakes (`tools/human_hand.gd`, `SKILLS`). Damage and falls are real: no odds and no `BOSS_CARE`.
   Warning lengths, mark sizes, attack spacing and the parry window all count here; to the old bot they are invisible. Its skill numbers are assumptions until they are fitted to real play: trust **differences** more than levels.
 - `hits[area].why` in a run's line says why each hit got through ("mark: no time", "blow: parry mistimed"). "no warning" or "mark: none on it" growing = the hand can't see something new: teach it (`_see_*`), don't tune. `HANDLOG=1` prints every hit.
-- `--seed N` repeats a run blow for blow from a committed save (`tests/fixtures/balance_spire_entry.json`). Two runs of a seed whose `track` differs: something in the fights took its dice or clock from elsewhere (use `Sim.dice()`, `Sim.reseed`, `Sim.ms()`);
+- `--seed N` repeats a run blow for blow from a committed save (`tests/fixtures/balance_spire_entry.json`). Two runs of a seed whose `track` differs: something in the fights took its dice or clock from elsewhere (use `Sim.dice()`, `Sim.reseed`, `Sim.roll()`, `Sim.share()`, `Sim.between()`, `Sim.ms()`; an effect's own throttle too, never an instance id as a seed);
+  check a change to this with whole runs of several seeds, twice each: the splits step 603 found came after 3 to 10 minutes;
   `TRACK=1` prints a mark each second, so `diff` finds the moment.
 - Its numbers don't compare with the old bot's, below and in GDD 09 before step 598.
+
+### The owner's own fights (step 603)
+```
+python tools/fight_fit.py show                  # what their fights cost, place by place, and every boss (place= mode= narrow it)
+python tools/fight_fit.py fit                   # their hands -> tools/fitted_hands.json
+python tools/balance_batch.py run name=me hands=fitted     # then compare its levels with `show`
+```
+- `FightLog` writes a line a fight to `user://fight_log.jsonl`, only on a PC with the empty file `user://fight_log.on` (the owner's; "only run it on my PC"). Never make that file from the game, a menu or a build.
+- The bot is watched by the same log (`--fight-log <absolute file>`), so the two are measured alike. New measure: add it in `FightLog` and `measures()`, then `train` and `learn` again (they say how far off each number is).
+- The log only looks. A seeded run must print the same `track` with and without it.
 
 ## 2b. Runs with the old bot (compare with GDD 09's older tables only)
 It runs at 11 m/s, never defends, casts for free, and takes the skilled player's odds off afterwards. **Always pass `--fixed-fps 60`**: its speed follows the frame rate.

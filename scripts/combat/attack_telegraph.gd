@@ -119,6 +119,33 @@ static func point_in_circle(p: Vector3, center: Vector3, r: float, margin: float
 	return Vector2(p.x - center.x, p.z - center.z).length() <= r + margin
 
 
+## Is this a red mark (not a friendly or a neutral one)?
+func is_danger() -> bool:
+	return color.is_equal_approx(SignalPalette.map_signal(DANGER))
+
+
+## Its shape, kept apart from the node: a beam outlives the mark that warned of it.
+func outline() -> Dictionary:
+	return {"shape": shape, "o": global_position, "dir": direction, "len": length, "w": width, "r": radius, "ang": angle_degrees}
+
+
+## Is `at` inside an `outline`, `margin` more than its edge?
+static func inside(g: Dictionary, at: Vector3, margin: float) -> bool:
+	var o: Vector3 = g.o
+	match g.shape:
+		Shape.LINE:
+			return point_in_line(at, o, g.dir, g.len, g.w, margin)
+		Shape.CONE:
+			if point_in_cone(at, o, g.dir, g.r, g.ang, margin):
+				return true
+			var rel := Vector3(at.x - o.x, 0, at.z - o.z)
+			if rel.length() > g.r + margin or rel.length() < 0.01:
+				return false
+			var over: float = (g.dir as Vector3).angle_to(rel.normalized()) - deg_to_rad(g.ang * 0.5)
+			return over < PI * 0.5 and sin(maxf(over, 0.0)) * rel.length() < margin   # beside the wedge's edge
+	return point_in_circle(at, o, g.r, margin)
+
+
 func _ready() -> void:
 	add_to_group(GROUP)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
@@ -206,7 +233,7 @@ func _update_cue(remaining: float) -> void:
 
 
 func _tick(pc: PlayerController) -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := Sim.ms() / 1000.0
 	if _ticked or now - _last_tick < Tuning.PARRY_CUE_GAP:
 		return
 	_ticked = true
