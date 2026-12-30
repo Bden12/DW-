@@ -28,16 +28,17 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "field")
 SRC = os.path.join(OUT, "src")
 
-SLOTS = ["bark", "leaf", "grass", "cap", "pad"]
+SLOTS = ["bark", "leaf", "grass", "cap", "pad", "leaves"]
 BUDGET = {"tree_a": 700, "tree_b": 700, "tree_c": 700, "tuft_a": 25, "tuft_b": 25, "tuft_c": 25,
           "swamp_tree_a": 700, "swamp_tree_b": 700, "glowcap": 160, "lily_pad": 90, "cattail": 90,
-          "sward_a": 45, "sward_b": 45, "heather": 60, "gorse": 60}
+          "sward_a": 45, "sward_b": 45, "heather": 60, "gorse": 60,
+          "wind_tree_a": 1100, "wind_tree_b": 1100, "wind_tree_c": 1100, "fern": 60, "drygrass": 60, "reed": 60}
 
 
 def _mats():
     out = []
     for name, col in (("bark", (0.32, 0.24, 0.17, 1)), ("leaf", (0.3, 0.5, 0.2, 1)), ("grass", (0.4, 0.6, 0.25, 1)),
-                      ("cap", (0.75, 0.95, 0.35, 1)), ("pad", (0.2, 0.3, 0.15, 1))):
+                      ("cap", (0.75, 0.95, 0.35, 1)), ("pad", (0.2, 0.3, 0.15, 1)), ("leaves", (0.35, 0.55, 0.22, 1))):
         m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
         m.diffuse_color = col
         out.append(m)
@@ -49,6 +50,7 @@ class Piece:
         self.name = name
         self.bm = bmesh.new()
         self.col = self.bm.loops.layers.color.new("Col")
+        self.round = {}      # vertex -> the middle of its leaf clump: lit as a point on that ball, not as a loose leaf
 
     def shade(self, faces, fn, slot, smooth=True):
         """Colour each face corner with fn(vertex position) -> grey 0..1 and set the slot."""
@@ -172,6 +174,8 @@ class Piece:
         # Godot (x, y, z) -> Blender (x, -z, y); the glTF exporter's +Y up turns it back.
         bmesh.ops.transform(self.bm, matrix=Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))),
                             verts=self.bm.verts)
+        self.bm.verts.index_update()
+        balls = {v.index: v.co - Vector((c.x, -c.z, c.y)) for v, c in self.round.items()}
         me = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(me)
         self.bm.free()
@@ -182,6 +186,9 @@ class Piece:
             me.materials.append(mats[o])
         me.polygons.foreach_set("material_index", idx)
         me.update()
+        if balls:
+            me.normals_split_custom_set([tuple(balls[l.vertex_index].normalized()) if l.vertex_index in balls
+                                         else tuple(me.corner_normals[l.index].vector) for l in me.loops])
         ob = bpy.data.objects.new(self.name, me)
         bpy.context.scene.collection.objects.link(ob)
         return ob
@@ -246,6 +253,127 @@ def tree_b(p):
 
 def tree_c(p):
     tree(p, 37, 2.0, 0.6, 4, 2.2, 1.4, 6)
+
+
+# Saltmere's own trees (step 634, PLAN-environments EN4): bent one way by the sea wind (+x), crowns of leaves over a dark core.
+# Only bark and core (`leaf`) cast shadows; the leaves themselves (`leaves`) are drawn once.
+
+def _clump(p, c, radii, seed, leaves, size):
+    """A ball of leaves: a dark 20-face core and pointed leaves lying over it like shingles, lighter towards the top."""
+    rng = random.Random(seed)
+    c = Vector(c)
+    res = bmesh.ops.create_icosphere(p.bm, subdivisions=1, radius=1.0)
+    for v in res["verts"]:
+        n = v.co.normalized()
+        k = 0.68 + 0.14 * noise.noise(n * 1.9 + Vector((seed, 0, 0)))
+        v.co = c + Vector((n.x * radii[0] * k, n.y * radii[1] * k, n.z * radii[2] * k))
+        p.round[v] = c
+    faces = {f for v in res["verts"] for f in v.link_faces}
+    p.shade(faces, lambda q: 0.5 + 0.2 * max(0.0, min(1.0, (q.y - c.y) / radii[1] * 0.5 + 0.5)), "leaf", smooth=True)
+    for i in range(leaves):
+        # Even over the ball (golden angle), none at the very bottom, where nobody looks.
+        y = 1.0 - 1.6 * (i + 0.5) / leaves
+        a = i * 2.39996 + rng.uniform(-0.3, 0.3)
+        flat = math.sqrt(max(0.0, 1.0 - y * y))
+        n = Vector((math.cos(a) * flat, y, math.sin(a) * flat))
+        at = c + Vector((n.x * radii[0], n.y * radii[1], n.z * radii[2])) * rng.uniform(0.86, 1.02)
+        down = Vector((0.55, -0.8, rng.uniform(-0.5, 0.5)))      # leaves trail downwind
+        run = (down - n * down.dot(n))
+        run = (run if run.length > 0.05 else Vector((1, 0, 0))).normalized()
+        side = n.cross(run)
+        s = size * rng.uniform(0.75, 1.25)
+        vs = [p.bm.verts.new(at - run * s * 0.45 + side * s * 0.36), p.bm.verts.new(at - run * s * 0.45 - side * s * 0.36),
+              p.bm.verts.new(at + run * s * 0.75 + n * s * 0.28)]
+        tilt = c + Vector((rng.uniform(-1, 1), rng.uniform(-0.6, 0.6), rng.uniform(-1, 1))) * 0.45 * radii[0]     # each catches the light its own way
+        for v in vs:
+            p.round[v] = tilt
+        g = 0.48 + 0.3 * (y * 0.5 + 0.5) + rng.uniform(-0.16, 0.2)
+        p.shade([p.bm.faces.new(vs)], lambda q, g=g: min(1.0, g), "leaves", smooth=True)
+
+
+def wind_tree(p, seed, height, lean, clumps, leaves, size):
+    """`clumps`: (how far up the trunk its branch leaves it, reach x, rise, reach z, radii)."""
+    rng = random.Random(seed)
+    pts = []
+    for i in range(6):
+        t = i / 5.0
+        pts.append(Vector((lean * t ** 2.1 + (0.03 * math.sin(t * 7.0 + seed) if i else 0.0), height * t, 0.09 * math.sin(t * 5.0 + seed) if i else 0.0)))
+    pts[0].y = -0.08
+    p.tube(pts, [0.28, 0.19, 0.17, 0.14, 0.11, 0.07], 6, shade=lambda q: 0.6 + 0.4 * min(1.0, max(0.0, q.y / height)))
+    for j, (t, dx, dy, dz, radii) in enumerate(clumps):
+        i = min(4, int(t * 5))
+        start = pts[i].lerp(pts[i + 1], t * 5 - i)
+        end = start + Vector((dx, dy, dz))
+        if Vector((dx, dy, dz)).length > 0.5:
+            mid = start.lerp(end, 0.5) + Vector((0, -0.08 * dy, rng.uniform(-0.1, 0.1)))
+            p.tube([start, mid, end], [0.09, 0.065, 0.035], 4, shade=lambda q: 0.75, cap_end=False)
+        _clump(p, end, radii, seed * 7 + j, leaves, size)
+
+
+def wind_tree_a(p):      # a broad thorn: a flat, combed crown
+    wind_tree(p, 5, 2.3, 0.7, [(0.99, 0.1, 0.35, 0.0, (1.0, 0.6, 0.95)), (0.8, 0.95, 0.75, 0.55, (0.95, 0.5, 0.8)),
+                               (0.75, 0.75, 0.6, -0.85, (0.9, 0.5, 0.75)), (0.6, -0.7, 0.85, 0.35, (0.75, 0.5, 0.7)),
+                               (0.9, 1.6, 0.55, -0.1, (0.8, 0.4, 0.7))], 165, 0.31)
+
+
+def wind_tree_b(p):      # taller, in tiers
+    wind_tree(p, 8, 3.3, 0.85, [(0.99, 0.1, 0.4, 0.0, (0.75, 0.6, 0.7)), (0.78, 0.85, 0.35, 0.35, (0.85, 0.42, 0.75)),
+                                (0.6, 0.75, 0.3, -0.65, (0.8, 0.4, 0.7)), (0.65, -0.6, 0.4, 0.3, (0.65, 0.42, 0.6)),
+                                (0.45, 0.6, 0.3, 0.75, (0.7, 0.36, 0.6))], 160, 0.29)
+
+
+def wind_tree_c(p):      # low and old, leaning hard
+    wind_tree(p, 13, 1.8, 1.0, [(0.99, 0.25, 0.4, 0.0, (1.0, 0.55, 0.9)), (0.85, 1.15, 0.55, 0.5, (0.9, 0.45, 0.75)),
+                                (0.8, 0.95, 0.4, -0.75, (0.85, 0.45, 0.7)), (0.55, -0.45, 0.8, -0.15, (0.75, 0.5, 0.75))], 200, 0.31)
+
+
+# --- Tall plants (step 634) ------------------------------------------------------------------------
+
+def fern(p):
+    """Eleven arching fronds from one root, each a folded strip; about 1 m across, 0.45 m tall."""
+    rng = random.Random(17)
+    for i in range(11):
+        a = math.tau * i / 11 + rng.uniform(-0.2, 0.2)
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        side = Vector((-d.z, 0, d.x))
+        ln, h = rng.uniform(0.42, 0.7), rng.uniform(0.3, 0.46)
+        rows = []
+        for t, w in ((0.0, 0.03), (0.35, 0.085), (0.75, 0.055), (1.0, 0.0)):
+            m = d * ln * t + Vector((0, h * math.sin(t * 2.2), 0))
+            rows.append([p.bm.verts.new(m - side * w), p.bm.verts.new(m + side * w)] if w else [p.bm.verts.new(m)])
+        fs = [p.bm.faces.new((rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0])) for k in (0, 1)]
+        fs.append(p.bm.faces.new((rows[2][0], rows[2][1], rows[3][0])))
+        g = rng.uniform(-0.08, 0.08)
+        p.shade(fs, lambda q, g=g: 0.32 + g + 0.55 * min(1.0, math.hypot(q.x, q.z) / 0.55), "grass", smooth=False)
+
+
+def drygrass(p):
+    """Tall dry grass: thin blades leaning downwind (+x) with pale seed heads (cap), about 0.9 m."""
+    rng = random.Random(29)
+    for i in range(26):
+        a, d = i * 2.4, 0.3 * math.sqrt((i + 0.5) / 26)
+        root = Vector((math.cos(a) * d, 0, math.sin(a) * d))
+        h = rng.uniform(0.6, 0.95)
+        lean = Vector((1.0, 0, rng.uniform(-0.7, 0.7))).normalized()
+        out = rng.uniform(0.12, 0.34)
+        p.blade(root, h / 0.75, rng.uniform(0.04, 0.06), lean, out, segs=1, dark=0.45)
+        if i % 2 == 0:
+            p.blade(root + lean * out * 0.62 + Vector((0, h * 0.76, 0)), h * 0.32 / 0.75, 0.055, lean, 0.09, segs=1, slot="cap", dark=0.8)
+
+
+def reed(p):
+    """A reed clump: tall blades and three bulrush heads (bark), about 1.3 m."""
+    rng = random.Random(41)
+    for i in range(24):
+        a, d = i * 2.4, 0.34 * math.sqrt((i + 0.5) / 24)
+        lean = Vector((math.cos(a) + 0.6, 0, math.sin(a))).normalized()
+        p.blade(Vector((math.cos(a) * d, 0, math.sin(a) * d)), rng.uniform(0.75, 1.25) / 0.75, rng.uniform(0.05, 0.08), lean,
+                rng.uniform(0.08, 0.3), segs=1, dark=0.38)
+    for i in range(3):
+        a = i * 2.1 + 0.4
+        top = Vector((math.cos(a) * 0.15 + 0.12, rng.uniform(1.15, 1.35), math.sin(a) * 0.15))
+        p.blade(Vector((math.cos(a) * 0.12, 0, math.sin(a) * 0.12)), top.y / 0.75, 0.03, Vector((1, 0, 0)), 0.1, segs=1, dark=0.5)
+        p.tube([top - Vector((0, 0.24, 0)), top], [0.045, 0.04], 4, slot="bark", shade=lambda q: 0.9, cap_end=True)
 
 
 # --- Grass --------------------------------------------------------------------------------------
@@ -409,7 +537,8 @@ def cattail(p):
 
 
 BUILDERS = {f.__name__: f for f in (tree_a, tree_b, tree_c, tuft_a, tuft_b, tuft_c, swamp_tree_a, swamp_tree_b,
-                                    glowcap, lily_pad, cattail, sward_a, sward_b, heather, gorse)}
+                                    glowcap, lily_pad, cattail, sward_a, sward_b, heather, gorse,
+                                    wind_tree_a, wind_tree_b, wind_tree_c, fern, drygrass, reed)}
 
 
 def tri_count(ob):

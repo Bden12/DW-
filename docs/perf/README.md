@@ -518,3 +518,16 @@ few ms either way is noise. The goal is nothing over 33 ms.
 - The other fields look the same and draw less (a pack seen wide, before step 629's `lod_bias`, so now a little more): Gloamfen 1,520 → 1,759 draw calls, 1,416k → 720k triangles; the Skyreach 744 → 901, 1,366k → 662k.
 - Video memory: textures 325 MB, meshes 83 MB. Building Saltmere takes about 0.3 s longer (1.0-1.35 → 1.3-1.4 s here, once the first mask is painted).
 - **Still not measured:** GPU time and frame rate (no graphics card here).
+
+## Step 634: Saltmere's trees and tall plants (2026-12-30)
+`tools/saltmere_tour.gd`, against step 629:
+
+| View | Draw calls | Triangles |
+|---|---|---|
+| river bank, east | 1,023 → 1,117 | 979k → 944k |
+| north bank, a flock | 1,253 → 1,284 | 1,096k → 1,011k |
+| wide, south | 1,190 → 1,274 | 873k → 800k |
+| wide, river | 1,569 → 1,558 | 1,017k → 893k |
+| wide, north | 1,119 → 1,224 | 993k → 902k |
+
+More leaves, fewer triangles: a tree's leaves are drawn once and only its core casts (shadows draw every caster again). Meshes 83 → 85 MB.

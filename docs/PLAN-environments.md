@@ -1,6 +1,6 @@
 # Richer, more varied environments (plan, step 626; Saltmere Flats first)
 
-**Status: EN1 (step 628), EN2 and EN3 (step 629, section 11) are built; the owner approved the pilot's look for all of Saltmere and asked for better cliffs (30 Dec 2026). EN4, trees and tall plants, is next.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
+**Status: EN1 (step 628), EN2 and EN3 (step 629) and EN4 (step 634, section 12) are built. EN5, the south half's stretches, is next.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
 The other three regions were not rendered for this plan.
 
 Decided by the owner (30 Dec 2026): bring the scenery's detail up towards the enemies'; make places richer and more varied; pay with the draw calls step 622 gave back; Saltmere goes first.
@@ -205,3 +205,12 @@ They get relief and batches in squares almost free after EN2; each then needs it
 - **The green lines** were the flat top of each old cliff piece, which the shader grew grass on. Fixed in `cliff_a` to `cliff_c` too, so the camp, the Dell, the title and Gloamfen lose them as well.
 - **Batches in squares in all four fields.** `lod_bias` keeps the full models: the engine's coarse copies shaded the Aetherworks' rooftop units badly. Same picture: exact in Saltmere and the Aetherworks, rounding (1 of 255) in Gloamfen, 45 pixels on one tree tip in the Skyreach.
 - **Left out of EN3:** new boulder shapes; the boulders have the new surface only. The chasm's end wall is still plain terrain.
+
+## 12. Trees and tall plants (EN4, step 634)
+![Trees and tall plants](screenshots/s634-trees.jpg)
+
+- **Three trees of Saltmere's own** (`wind_tree_a` to `c`, `theme.trees`): crowns of 640-825 leaves over a dark core, all bent east by the sea wind. About 1,000 triangles (the plan said 900: smaller leaves looked right), but only bark and core cast shadows, so a view with trees costs less than with the balloons. `tree_a/b/c` stay for the camp and the Dell.
+- **Tall plants** (`FieldArea._build_tall`, `theme.tall`): ferns at the foot of rock and round groves, dry grass in patches, reed beds along the water. None within 9 m of a fight or 3.6 m of the track's middle.
+- The cliff tops' star tufts are low patches of grass now.
+- **A batching bug found:** `_add` filed pieces by name and material, so every tree was drawn in the *first* tree's shape, and the same for tufts. Fixed where `theme.relief` is set (Saltmere). **For the owner:** fixing it in the other fields gives Gloamfen and the Aetherworks back their second swamp tree, and every field its other two grass tufts; it changes how they look.
+- Counts: [perf README](perf/README.md), step 634.

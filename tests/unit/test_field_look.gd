@@ -86,7 +86,7 @@ func test_plants_keep_clear() -> void:
 	var astray := 0
 	var on_track := 0
 	var seen := 0
-	for id: StringName in FieldKit.SWARDS + FieldKit.MOOR:
+	for id: StringName in FieldKit.SWARDS + FieldKit.MOOR + FieldKit.TALL:
 		check(FieldKit.has(id), "piece built: %s" % id)
 		check(FieldKit.triangles(id) <= 60, "%s within budget (%d)" % [id, FieldKit.triangles(id)])
 		var top := FieldKit.part(id, "grass").get_aabb().end.y
@@ -114,3 +114,26 @@ func test_other_places_draw_as_before() -> void:
 	var s := SaltmereFlats.new()
 	check(FieldKit.material("rock", GloamfenField.THEME) != FieldKit.material("rock", s.theme), "each region its own rock")
 	s.free()
+
+
+## Step 634: Saltmere's own trees keep the shared collider, and pieces that share a material keep their own shapes.
+func test_wind_trees() -> void:
+	for id: StringName in FieldKit.WIND_TREES:
+		var bark := FieldKit.part(id, "bark")
+		check(bark != null and FieldKit.part(id, "leaf") != null and FieldKit.part(id, "leaves") != null, "%s has bark, core and leaves" % id)
+		check(FieldKit.triangles(id) <= 1100, "%s within budget (%d)" % [id, FieldKit.triangles(id)])
+		var widest := 0.0
+		for v in bark.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+			if v.y < 0.4:
+				widest = maxf(widest, Vector2(v.x, v.z).length())
+		check(widest > 0.2 and widest <= 0.31, "%s trunk foot %.2f m matches the 0.28 m collider" % [id, widest])
+	var f := _field(true, true)
+	var drawn := _instances(f)
+	for id: StringName in FieldKit.WIND_TREES:
+		check(drawn.get(FieldKit.part(id, "leaves"), 0) > 10, "%s stands in the field" % id)
+	for id: StringName in FieldKit.TALL:
+		check(drawn.get(FieldKit.part(id, "grass"), 0) > 20, "%s grows (%d)" % [id, drawn.get(FieldKit.part(id, "grass"), 0)])
+	for c in f.get_children():
+		if c is MultiMeshInstance3D and (c as MultiMeshInstance3D).multimesh != null and (c as MultiMeshInstance3D).multimesh.mesh == FieldKit.part(&"wind_tree_a", "leaves"):
+			check((c as MultiMeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "only the core casts")
+	f.free()
