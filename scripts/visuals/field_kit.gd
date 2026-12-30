@@ -14,6 +14,9 @@ const IDS: Array[StringName] = [&"boulder_s", &"boulder_m", &"boulder_l", &"clif
 	&"cliff_c", &"spire_gate", &"waystone"]
 const BOULDERS: Array[StringName] = [&"boulder_s", &"boulder_m", &"boulder_l"]
 const CLIFFS: Array[StringName] = [&"cliff_a", &"cliff_b", &"cliff_c"]
+## Step 629: broken crags with ledges and baked light, for a theme that names them (`cliffs`): Saltmere.
+const CRAGS: Array[StringName] = [&"crag_a", &"crag_b", &"crag_c", &"crag_d"]
+const RIMS: Array[StringName] = [&"rim_a", &"rim_b"]     # a chasm's broken edge
 ## Height and width of a cliff face piece at scale 1 (x -5..5, y 0..9; z = 0 is its back plane).
 const CLIFF_W := 10.0
 const CLIFF_H := 9.0
