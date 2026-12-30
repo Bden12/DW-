@@ -306,7 +306,11 @@ func _process(_delta: float) -> bool:
 			"armory":   # the held weapon close up at the game camera's angle (WEAPON=, GRADE=; step 138)
 				at = l.center(12, 5)   # the pass: quiet (the traveler wanders by camp's spot)
 				player.rotation.y = -PI / 2
-				arena.rig.distance = 4.2
+				# DIST=play: the game's own distance (what a shape must still read at; step 625), DIST=<m> any other
+				if OS.get_environment("DIST") != "play":
+					arena.rig.distance = float(OS.get_environment("DIST")) if OS.get_environment("DIST") != "" else 4.2
+				if OS.get_environment("FORM") != "":
+					player.become(SliceContent.form(StringName(OS.get_environment("FORM"))))
 			"aqueduct", "aqueduct_start", "aqueduct_raft", "aqueduct_top":
 				var co: JumpCourse = f.course
 				var spot: Vector3 = {"aqueduct": Vector3(20, 0, 12.5), "aqueduct_start": SaltmereCourses.RAMP_BASE,
