@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from kit import Sculpt, ball, blob, cyl, fur, limb, rbox, ribbon, tip, torus
-from monsters import BONE, CLOTH, SHELL, chain, side
+from monsters import BONE, CLOTH, SHELL, chain, side, splay_bend
 from monsters_wild import V, cs, eyes, feather, sn, tup
 
 BARK = (24, 5, 24)
@@ -308,7 +308,7 @@ def hollowstump(c):
         jn = f"Leg{i}"; s = side(c, jn); z = 1. if c.joint[jn]["xform"][2] > 0 else -1.; g = Sculpt("main")
         roots(g, [(-.1*s, .0, -.04*z), (.15*s, .1, .04*z), (.28*s, -.12, .08*z), (.34*s, -.4, .08*z)], [.1, .085, .065, .04], 3, tw=50)
         g.add(tip((.2*s, .08, .05*z), (.3*s, .2, .1*z), .035), "dark", k=.012); chain(g, [(.28*s, -.14, .08*z), (.22*s, -.32, .16*z), (.2*s, -.45, .2*z)], [.034, .022, .008], "dark", .01); g.add(tip((.34*s, -.36, .08*z), (.37*s, -.465, .08*z), .036), "claw", k=.006)
-        c.sculpt(jn, "root", g, .0055, 800)
+        c.sculpt(jn, "root", g, .0055, 800); splay_bend(c, i, g, (.23*s, .13, .07*z), (.36*s, -.46, .08*z))
     b = Sculpt("main")
     b.add(cyl((0, -.06, 0), (0, .64, 0), .33, .05)); b.add(cyl((0, -.12, 0), (0, .06, 0), .38, .07), k=.12)
     for k in range(16):                                                                   # furrowed bark: standing ridges, some peeling off
@@ -466,7 +466,7 @@ def gloam_matriarch(c):
     """The toad queen: a court of drowned crowns, root and bone on a body that has not stopped growing. The venom sac and
     its eggs stay meshes of their own ("sac*"): the fight hides them when it bursts."""
     c.detail = .8
-    for i in range(2): c.sculpt(f"Leg{i}", "leg", toad_leg(c, i, 1.2), .0075, 2900, spikes=("accent",))
+    for i in range(2): g = toad_leg(c, i, 1.2); c.sculpt(f"Leg{i}", "leg", g, .0075, 2900, spikes=("accent",)); c.bend(f"Leg{i}", g)
     b = Sculpt("main")
     b.add(blob((0, .2, .02), (.75, .48, .67))); b.add(blob((0, .4, -.28), (.6, .31, .39)), k=.12); b.add(blob((0, -.12, -.08), (.61, .31, .5)), "belly", k=.1)
     for s in (1., -1.):

@@ -137,6 +137,8 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 	for i in m.knees.size():
 		out[m.knees[i].shin] = "Shin%d" % i
 		out[m.knees[i].foot] = "Foot%d" % i
+	for i in m.splays.size():
+		out[m.splays[i].shin] = "Shin%d" % i
 	for i in m.elbows.size():
 		out[m.elbows[i].fore] = "Fore%d" % i
 	for k: String in m.extra_joints:
@@ -735,6 +737,20 @@ func hock(leg: Node3D, side: float, at: Vector3, ankle: Vector3, ball_z: float) 
 	model.knees.append(LegIk.new(leg, shin, ft, Vector3(0, -ankle.y, ball_z - ankle.z)))
 
 
+## A knee in each leg that goes out from the body and down again (step 617), as the sculpt has it: the knee and the tip of the foot
+## from the hip joint, on the right side. `fore`: how much further forward they lie on each pair of legs, front pair first (both points).
+func splay(knee: Vector3, tip: Vector3, fore := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]) -> void:
+	for i in model.legs.size():
+		@warning_ignore("integer_division")
+		var z: Vector2 = fore[i / 2]
+		var m := Vector3(1.0 - 2.0 * (i % 2), 1, 1)
+		var shin := pivot(model.legs[i], (knee + Vector3(0, 0, z.x)) * m)
+		model.splays.append(SplayLeg.new(model.legs[i], shin, (tip + Vector3(0, 0, z.y)) * m))
+	model.walk_swing = 0.45
+	model.run_swing = 0.55     # many short steps: more than half the feet are always down
+	model.run_duty = 0.52
+
+
 ## An elbow in an arm (step 556), where the form's *_hero.py has it (ARM: the right elbow, in the model), and the hand below it.
 ## grip: where the fist grips, from the shoulder joint.
 func elbow(arm: Node3D, side: float, at: Vector3, grip: Vector3) -> void:
@@ -1111,6 +1127,7 @@ func _r_rustcarapace() -> void:
 			part(p, "pill", Vector3(0.14, 0.36, 0.14), Vector3(0.22 * side, -0.3, 0), dark, Vector3(0, 0, 10 * side))
 			part(p, "tip", Vector3(0.1, 0.14, 0.1), Vector3(0.21 * side, -0.46, 0), claw, Vector3(180, 0, 0))
 			model.legs.append(p)
+	splay(Vector3(0.27, 0.1, 0), Vector3(0.4, -0.46, 0), [Vector2(-0.07, -0.16), Vector2(0.07, 0.16)])
 	var h := hips_at(0.55)
 	part(h, "ball", Vector3(1.0, 0.5, 1.2), Vector3(0, 0.1, 0), dark)
 	part(h, "ball", Vector3(1.4, 1.0, 1.6), Vector3(0, 0.45, 0.08), main)
@@ -1153,6 +1170,7 @@ func _r_glimmerwick() -> void:
 			part(p, "pill", Vector3(0.16, 0.5, 0.16), Vector3(0.2 * side, 0.02, 0), dark, Vector3(0, 0, 70 * side))
 			part(p, "pill", Vector3(0.11, 0.6, 0.11), Vector3(0.42 * side, -0.28, 0), dark, Vector3(0, 0, 10 * side))
 			model.legs.append(p)
+	splay(Vector3(0.3, 0.14, 0), Vector3(0.55, -0.615, 0), [Vector2(-0.08, -0.192), Vector2(0.01, 0.024), Vector2(0.1, 0.24)])
 	var h := hips_at(0.78)
 	part(h, "ball", Vector3(1.4, 0.8, 2.3), Vector3(0, 0.05, 0.15), dark)
 	part(h, "ball", Vector3(0.9, 0.9, 1.3), Vector3(0, 0.36, 0.4), glow)
@@ -1433,6 +1451,7 @@ func _r_brinecrab_sentinel() -> void:
 			part(p, "pill", Vector3(0.12, 0.7, 0.12), Vector3(0.46 * side, -0.2, 0), dark, Vector3(0, 0, -12 * side))
 			part(p, "tip", Vector3(0.08, 0.14, 0.08), Vector3(0.52 * side, -0.55, 0), claw, Vector3(180, 0, 0))
 			model.legs.append(p)
+	splay(Vector3(0.35, 0.2, 0), Vector3(0.58, -0.6, 0))
 	var h := hips_at(0.8)
 	part(h, "ball", Vector3(1.4, 0.7, 1.2), Vector3(0, 0.1, 0.05), main)                    # carapace
 	part(h, "ball", Vector3(1.1, 0.35, 0.95), Vector3(0, -0.15, 0.05), belly)
@@ -1500,6 +1519,7 @@ func _r_tidepot() -> void:
 			part(p, "pill", Vector3(0.08, 0.5, 0.08), Vector3(0.32 * side, -0.17, 0), dark, Vector3(0, 0, -12 * side))
 			part(p, "tip", Vector3(0.06, 0.1, 0.06), Vector3(0.36 * side, -0.42, 0), claw, Vector3(180, 0, 0))
 			model.legs.append(p)
+	splay(Vector3(0.23, 0.13, 0), Vector3(0.36, -0.46, 0), [Vector2(-0.07, -0.08), Vector2(0.07, 0.08)])
 	var h := hips_at(0.5)
 	part(h, "ball", Vector3(0.8, 0.78, 0.8), Vector3(0, 0.3, 0), main)                     # the urn's belly
 	part(h, "cyl", Vector3(0.44, 0.1, 0.44), Vector3(0, -0.06, 0), dark)                   # its foot
@@ -1544,12 +1564,17 @@ func _r_hollowstump() -> void:
 ## hind legs it leaps from. Olive and bruise-green, pale belly, a few glowing toxin warts.
 func _r_gloomtoad() -> void:
 	_toad()
+	_toad_hocks()
+
+
+## A frog's folded leg: the thigh lies forward in the haunch, the shin drops from its front (step 612).
+func _toad_hocks() -> void:
 	model.land_from = 1.1
-	for i in 2:   # a frog's folded leg: the thigh lies forward in the haunch, the shin drops from its front (step 612)
+	for i in 2:
 		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.67, 0.47, 0.05), Vector3(0.72, 0.1, -0.01), -0.27)
 
 
-## Its body, shared with the Matriarch and her brood, whose legs don't bend yet.
+## Its body, shared with the Matriarch and her brood (whose short legs stay straight).
 func _toad() -> void:
 	model.gait = "hop"
 	limbs(model, Vector3(0.55, 0.5, 0.3), "legs", func(p: Node3D, s: float):
@@ -1705,6 +1730,7 @@ func _r_tolmarrow() -> void:
 			part(p, "pill", Vector3(0.16, 0.5, 0.16), Vector3(0.22 * side, 0.08, 0), dark, Vector3(0, 0, 60 * side))
 			part(p, "pill", Vector3(0.12, 0.7, 0.12), Vector3(0.5 * side, -0.2, 0), dark, Vector3(0, 0, -12 * side))
 			model.legs.append(p)
+	splay(Vector3(0.62, 0.2, 0), Vector3(0.95, -0.55, 0))
 	var h := hips_at(0.7)
 	part(h, "cyl", Vector3(1.7, 0.9, 1.7), Vector3(0, 0.45, 0.1), main)
 	part(h, "ball", Vector3(1.5, 1.0, 1.5), Vector3(0, 0.95, 0.1), main)
@@ -1734,6 +1760,7 @@ func _r_klaxon() -> void:
 			part(p, "pill", Vector3(0.17, 0.6, 0.17), Vector3(0.27 * side, 0.1, 0), dark, Vector3(0, 0, 62 * side))
 			part(p, "pill", Vector3(0.12, 0.85, 0.12), Vector3(0.62 * side, -0.2, 0), dark, Vector3(0, 0, -14 * side))
 			model.legs.append(p)
+	splay(Vector3(0.5, 0.27, 0), Vector3(0.75, -0.6, 0), [Vector2(-0.13, -0.22), Vector2.ZERO, Vector2(0.15, 0.255)])
 	var h := hips_at(0.66)
 	part(h, "ball", Vector3(1.25, 0.6, 1.9), Vector3(0, 0.02, 0.0), main)
 	part(h, "ball", Vector3(0.95, 0.34, 1.5), Vector3(0, -0.16, 0.0), belly)
@@ -2005,6 +2032,7 @@ func _r_bulwark() -> void:
 ## plates on the shoulders.
 func _r_gloam_matriarch() -> void:
 	_toad()
+	_toad_hocks()
 	# Step 162: a rough, warty hide instead of smooth plastic (the slot materials stay
 	# StandardMaterial3D, so variant tints and hit flashes still work through albedo_color).
 	rough_skin(main, 3.0, 1.0, 0.8)
@@ -2400,6 +2428,8 @@ func _r_warcaller() -> void:
 ## same hopper rig with graft clamps on the haunches, a feed tube and glowing splice seams down the back.
 func _r_patient_nine() -> void:
 	_hopper()
+	for i in 2:   # the Gristlehop's joints: the same leg, shaved
+		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.28, 0.22, -0.07), Vector3(0.285, 0.145, 0.3), -0.21)
 	part(model.hips, "cyl", Vector3(0.12, 0.5, 0.12), Vector3(0, 0.5, 0.22), dark, Vector3(55, 0, 0))   # feed tube
 	part(model.hips, "ball", Vector3(0.14, 0.1, 0.14), Vector3(0, 0.7, 0.36), glow)                      # its socket
 	for i in 3:   # splice seams

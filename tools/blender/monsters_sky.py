@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from kit import Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, ribbon, tip, torus
-from monsters import BONE, FUR, chain, side
+from monsters import BONE, FUR, chain, side, splay_bend
 from monsters_gloam import SKIN, jit, roots, stalker_bends, toad_arm, toad_leg
 from monsters_wild import SHELL, V, cs, eyes, feather, sn, tup
 
@@ -473,7 +473,7 @@ def starshell_sentinel(c):
     c.detail = 1.1
     for i in range(6):
         jn = f"Leg{i}"; s = side(c, jn); g = Sculpt("main"); g.add(limb((0, 0, 0), (.34*s, .21, 0), .095, .082)); g.add(limb((.35*s, .2, 0), (.53*s, -.46, 0), .075, .046), k=.02); g.add(blob((.2*s, .17, 0), (.18, .065, .11), (0, 0, 32*s)), "accent", k=.008); g.add(blob((.46*s, -.02, 0), (.062, .21, .09), (0, 0, 15*s)), "accent", k=.008); g.add(torus((.35*s, .2, 0), .082, .018, (0, 0, 60*s)), "metal", k=.006); shard(g, (.36*s, .24, 0), (.5*s, 1, 0), .17, .035); g.add(tip((.53*s, -.4, 0), (.58*s, -.62, 0), .054), "metal", k=.006)
-        c.sculpt(jn, "leg", g, .007, 560)
+        c.sculpt(jn, "leg", g, .007, 560); splay_bend(c, i, g, (.35*s, .2, 0), (.58*s, -.6, 0))
     b = Sculpt("main"); b.add(blob((0, .08, .07), (.72, .24, .55))); b.add(blob((0, -.1, .05), (.57, .22, .5)), "dark", k=.05)
     for j in range(13):
         a = -120 + 20*j; d = V((sn(a)*.76, 0, cs(a)*.58)); b.add(blob(tup(d + V((0, .05, .06))), (.13, .05, .12), (0, a, 0)), "accent", k=.012); b.add(tip(tup(d + V((0, .05, .06))), tup(d*1.2 + V((0, .04 + .05*(j % 2), .06))), .045), "metal" if j % 2 else "accent", k=.015)

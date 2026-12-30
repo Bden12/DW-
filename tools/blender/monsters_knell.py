@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from kit import Sculpt, Shape, _rot, ball, blob, cyl, limb, rbox, ribbon, tip, torus
-from monsters import BONE, FUR, SHELL, chain, side
+from monsters import BONE, FUR, SHELL, chain, side, splay_bend
 from monsters_gloam import drip, jit, roots, shroom
 from monsters_wild import cs, eyes, sn, tup
 
@@ -89,7 +89,7 @@ def tolmarrow(c):
         g.add(blob((.77*s, .0, 0), (.075, .22, .105), (0, 0, 27*s)), "belly", k=.012)
         for k in range(3): g.add(tip(((.5 + .1*k)*s, .25 - .03*k, 0), ((.58 + .13*k)*s, .42 - .06*k, .02), .045), "claw", k=.012)
         g.add(tip((.92*s, -.38, 0), (.96*s, -.56, 0), .06), "claw", k=.006)
-        c.sculpt(jn, "leg", g, .008, 620)
+        c.sculpt(jn, "leg", g, .008, 620); splay_bend(c, i, g, (.62*s, .2, 0), (.95*s, -.55, 0))
     at = (0, -.1, .1); lean = (-9, 0, 0); m = _rot(lean)                                 # the bell sits on it, tipped a little back
 
     def on(h, ang, out=.0):   # a point on the bell's wall: ang 0 = front, + = its right
@@ -309,7 +309,7 @@ def klaxon(c):
         g.add(limb(tup(kn), tup(mid), .075, .062), k=.02); g.add(limb(tup(mid), tup(ft*.97 + kn*.03 + V((0, .05, 0))), .056, .044), "belly", k=.008); g.add(cyl(tup(mid*1.04 - kn*.04), tup(mid*.93 + kn*.07), .076, .014), "accent", k=.008)
         g.add(tip(tup(ft + V((0, .13, 0))), tup(ft + V((.05*s, -.03, 0))), .085), "dark", k=.014)
         g.add(limb((.2*s, .02, f*.4), tup(kn*.62 + ft*.38 + V((-.05*s, 0, 0))), .036, .03), "belly", k=.006)
-        c.sculpt(f"Leg{i}", "leg", g, .0085, 740)
+        c.sculpt(f"Leg{i}", "leg", g, .0085, 740); splay_bend(c, i, g, tup(kn), (.75*s, -.6, f*1.7))
     b = Sculpt("main")
     b.add(blob((0, .0, .05), (.56, .25, .86))); b.add(blob((0, .04, -.5), (.56, .23, .42)), k=.08)
     b.add(blob((0, -.17, .0), (.42, .14, .8)), "belly", k=.04)

@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 from kit import Sculpt, ball, blob, cyl, fur, limb, rbox, ribbon, tip, torus
-from monsters import BONE, SHELL, chain, side
+from monsters import BONE, SHELL, chain, side, splay_bend
 
 FEATHER = (30, 12, 12)
 TONES = {
@@ -297,7 +297,7 @@ def brinecrab_sentinel(c):
         g.add(tip((.34*s, .25, .0), (.44*s, .39, .02), .05), "accent", k=.015)
         for k in range(2): g.add(tip((.5*s, -.05 - .16*k, 0), (.63*s, -.0 - .16*k, 0), .032), "accent", k=.01)
         g.add(tip((.53*s, -.42, 0), (.58*s, -.62, 0), .055), "claw", k=.006)
-        c.sculpt(jn, "leg", g, .007, 560, spikes=("accent",))
+        c.sculpt(jn, "leg", g, .007, 560, spikes=("accent",)); splay_bend(c, i, g, (.35*s, .2, 0), (.58*s, -.6, 0))
     b = Sculpt("main")
     b.add(blob((0, .1, .07), (.74, .3, .56)))
     b.add(blob((0, -.1, .05), (.57, .22, .5)), "dark", k=.05)
@@ -375,7 +375,7 @@ def tidepot(c):
         g.add(tip((.23*s, .16, .07*z), (.3*s, .26, .1*z), .03), "claw", k=.008)
         for k in range(2): g.add(tip((.34*s, -.1 - .1*k, .09*z), (.42*s, -.08 - .1*k, .11*z), .02), "claw", k=.005)
         g.add(tip((.34*s, -.34, .08*z), (.36*s, -.465, .08*z), .03), "claw", k=.005)
-        c.sculpt(jn, "leg", g, .005, 620)
+        c.sculpt(jn, "leg", g, .005, 620); splay_bend(c, i, g, (.23*s, .13, .07*z), (.36*s, -.46, .08*z))
     b = Sculpt("main")
     b.add(blob((0, .28, 0), (.39, .38, .39))); b.add(blob((0, .55, 0), (.27, .13, .27)), k=.07)
     b.add(cyl((0, .55, 0), (0, .79, 0), .17, .03), k=.05); b.add(torus((0, .8, 0), .19, .042), "accent", k=.012); b.add(torus((0, .68, 0), .175, .018), "accent", k=.006)

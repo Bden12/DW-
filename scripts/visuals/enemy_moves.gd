@@ -59,11 +59,11 @@ const KEYS := {
 		[0.55, {"lean": 0.35, "head": 0.5, "lunge": 0.26}, "out"],
 		[1.0, {}, "io"]],
 	"rc_curl": [
-		[0.35, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": -0.08, "stance": -0.3, "arm": 0.6, "off": 0.6}, "io"],
-		[1.0, {"sq": -0.34, "lean": 0.55, "head": 0.65, "rise": -0.1, "stance": -0.32, "arm": 0.65, "off": 0.65}, "io"]],
+		[0.35, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": -0.08, "tuck": 1.0, "arm": -0.55, "off": -0.55}, "io"],
+		[1.0, {"sq": -0.34, "lean": 0.55, "head": 0.65, "rise": -0.1, "tuck": 1.0, "arm": -0.55, "off": -0.55}, "io"]],
 	"rc_roll": [
-		[0.08, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "stance": -0.3, "arm": 0.6, "off": 0.6, "tumble": 0.5}, "out"],
-		[0.92, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "stance": -0.3, "arm": 0.6, "off": 0.6, "tumble": 3.0 * TAU}, "linear"],
+		[0.08, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "tuck": 1.0, "arm": 0.6, "off": 0.6, "tumble": 0.5}, "out"],
+		[0.92, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "tuck": 1.0, "arm": 0.6, "off": 0.6, "tumble": 3.0 * TAU}, "linear"],
 		[1.0, {"tumble": 3.0 * TAU, "sq": -0.15}, "out"]],
 	# Its follow-up (step 37): rears up on its back legs out of the roll (the held tell, with the
 	# ring filling), then slams down, shell first.
@@ -973,10 +973,10 @@ const KEYS := {
 		[0.2, {"rise": -0.46, "sq": -0.08, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "out"],
 		[1.0, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "io"]],
 	"tm_toll": [
-		[0.12, {"rise": -0.48, "sq": 0.12, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": 0.28}, "out"],
-		[0.35, {"rise": -0.48, "sq": -0.06, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": -0.2}, "io"],
-		[0.6, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": 0.1}, "io"],
-		[1.0, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5, "roll": -0.04}, "io"]],
+		[0.12, {"rise": -0.48, "sq": 0.12, "head": 0.5, "arm": -0.1, "off": -0.1, "stance": -0.5, "roll": 0.28}, "out"],
+		[0.35, {"rise": -0.48, "sq": -0.06, "head": 0.5, "arm": -0.1, "off": -0.1, "stance": -0.5, "roll": -0.2}, "io"],
+		[0.6, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": -0.1, "off": -0.1, "stance": -0.5, "roll": 0.1}, "io"],
+		[1.0, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": -0.1, "off": -0.1, "stance": -0.5, "roll": -0.04}, "io"]],
 	"tm_flail": [
 		[0.08, {"rise": -0.1, "sq": 0.1, "head": -0.6, "arm": -1.0, "off": -0.6, "stance": 0.8}, "out"],
 		[0.25, {"rise": -0.14, "sq": -0.04, "head": -0.3, "arm": -0.4, "off": -1.2, "stance": 0.4, "roll": 0.1}, "io"],

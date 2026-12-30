@@ -191,6 +191,7 @@ var tail_sway := 1.0
 var legs: Array[Node3D] = []      # alternating right/left; with four, front pair first
 ## Legs with a knee and a foot, one per leg: the player forms' (step 553) and the enemies' that have been given them (step 610).
 var knees: Array[LegIk] = []
+var splays: Array[SplayLeg] = []       # legs that go out and down with a knee on top (step 617), in the order of `legs`
 ## The whole body runs like a player form's: bounce, turning shoulders, arms, tail, a carried weapon. An enemy with knees keeps its
 ## own way of going; only its legs change (_own_leg).
 var strides := false
@@ -1052,6 +1053,9 @@ func _animate(delta: float) -> void:
 		if flyer:
 			ang = 0.35 * moving
 			lift = 0.0
+		if i < splays.size():
+			_splay_leg(i, cyc, moving, off_ground)
+			continue
 		if i < knees.size():
 			if strides:
 				_bend(i, cyc, moving, bob, sway, plant + _ch("stance") * side)
@@ -1067,7 +1071,9 @@ func _animate(delta: float) -> void:
 		var swing := -leg_a * lerpf(0.8, 1.2, _run) if gait == "walk" else 0.0
 		if gait != "walk" and gait != "fly":
 			swing = 0.3 * moving * sin(_phase * TAU + (0.0 if side > 0 else PI))
-		swing = swing * (1.0 - acting) - 0.15 * _run * moving
+		if not splays.is_empty():      # pincers carried low in front: they would rake the ground
+			swing *= 0.2
+		swing = swing * (1.0 - acting) - (0.15 * _run * moving if splays.is_empty() else 0.0)
 		swing = lerpf(swing, -0.7 - 0.4 * maxf(_air_up, 0.0), _air * (1.0 - acting))
 		# Channel "arm" is negative to raise the arm forward; a pivot's +X rotation does that.
 		var x := rest.x + swing - (_ch("arm") if i == 0 else _ch("off"))
@@ -1191,12 +1197,32 @@ func _stick_leg(i: int, ang: float, lat: float, lift: float, off_ground: float) 
 	leg.transform = Transform3D(Basis(Vector3.RIGHT, Vector3(flat.x / high, 1.0 + off.y / high, flat.y / high), Vector3.BACK) * turned, at)
 
 
+## A splayed leg (step 617): its hip rides on the body and its foot stands still on the ground until it steps, whichever way the body
+## goes. Off the ground it reaches for it; `tuck` (1 = a roll) pulls it in under the shell.
+func _splay_leg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> void:
+	var k := splays[i]
+	var hip := hips.transform * (k.rest - _hips_rest)
+	@warning_ignore("integer_division")
+	var s := LegIk.stride(_phase + (0.0 if (i % 2 + i / 2) % 2 == 0 else 0.5), cyc.duty, _run)
+	var half: float = cyc.stride * cyc.duty / maxf(global_transform.basis.get_scale().y if is_inside_tree() else 1.0, 0.01)
+	var way := Vector3(_vel_local.x, 0.0, _vel_local.z).normalized() if _speed > 0.3 else Vector3.FORWARD
+	var foot := k.at + (way * (s.x * half) + Vector3(0.0, s.y * _leg_len, 0.0)) * moving + k.out * (sin(_ch("stance")) * 0.5 * _leg_len)
+	foot = k.reached(hip, foot)
+	foot = foot.lerp(hip + (k.at - k.rest) * Vector3(0.85, 1.05, 0.85), off_ground)
+	var in_shell := clampf(_ch("tuck"), 0.0, 1.0)
+	if in_shell > 0.0:
+		foot = foot.lerp(hip + hips.basis * (k.out * (k.far * 0.12) + Vector3(0.0, -0.22 * k.far, 0.0)), in_shell)
+	k.pose(hip, foot)
+
+
 ## An enemy's leg with a knee (step 610 the hopper, 611 the walker). Its hip rides on the body, wherever a blow throws it, and its
 ## foot stays where it stands: the leg opens and the heel comes up instead of the leg coming off.
 ## `hopped`: how far a hop carries the body while the feet are down (local m).
 func _own_leg(i: int, cyc: Dictionary, hopped: float, moving: float) -> void:
 	var k := knees[i]
 	k.leg.position = hips.transform * (k.rest - _hips_rest)
+	var folded := k.folded()         # a body fallen to the ground lies on its folded legs, it doesn't push them through
+	k.leg.position.y = maxf(k.leg.position.y, folded * (1.0 - _air) - _lift_applied)
 	var off := k.leg.position - k.rest
 	var side := 1.0 if i % 2 == 0 else -1.0
 	var way := Vector2(_vel_local.x, -_vel_local.z).normalized() if _speed > 0.3 else Vector2(0, 1)
@@ -1235,13 +1261,16 @@ func _own_leg(i: int, cyc: Dictionary, hopped: float, moving: float) -> void:
 	# The hock never folds up past the hip, where the leg would turn inside out: the foot hangs lower, or tips less by the ground.
 	var over := k.ankle_at(at, tip).y + HOCK_LOW * _leg_len
 	if over > 0.0 and maxf(moving, fly) > 0.0:
-		var ground := -k.leg.position.y - _lift_applied
+		var ground := -k.leg.position.y - _lift_applied + (0.6 * s.y * _leg_len * moving if hops else 0.0)   # clear of it in a flat, fast hop
 		var down := clampf(at.y - ground, 0.0, over)
 		at.y -= down * maxf(moving, fly)
 		tip = lerpf(tip, minf(tip, k.tip_under(at, -HOCK_LOW * _leg_len)), maxf(moving, fly))
 	# Leaning to the side the leg tilts, and its foot, which stands `out` from the hip, stays in its lane and on the ground.
 	var out := k.shin.position.x + k.foot.position.x
 	var lane := Vector2(out - off.x + s.x * half * way.x * moving, at.y)
+	var low := folded * folded * 0.9 + out * out
+	if lane.length_squared() < low:      # no room under the hip: the foot goes out to the side
+		lane.x = sqrt(maxf(low - lane.y * lane.y, 0.0)) * (signf(lane.x) if lane.x != 0.0 else side)
 	at.y = -sqrt(maxf(lane.length_squared() - out * out, 0.0001))
 	at.x += k.short_of(at, tip) * (1.0 - fly)      # past the leg's reach the foot is dragged along the ground, not lifted off it
 	k.pose(at, tip)

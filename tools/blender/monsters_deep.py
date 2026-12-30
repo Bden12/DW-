@@ -10,7 +10,7 @@ import math
 import numpy as np
 
 from kit import Sculpt, ball, blob, cyl, limb, rbox, tip, torus
-from monsters import BONE, FUR, SHELL, chain, side
+from monsters import BONE, FUR, SHELL, chain, side, splay_bend
 
 HIDE = ((.34, .3, .26), SHELL)
 TONES = {"glimmerwick": {"main": ((.3, .34, .32), (7, 7, 7)), "belly": ((.46, .38, .32), (14, 14, 14)), "dark": HIDE,
@@ -49,7 +49,7 @@ def glimmerwick(c):
             g.add(tip((.52 * s, -.55, fz * 1.2), ((.52 + .17 * math.cos(a)) * s, -.615, fz * 1.2 + .17 * math.sin(a) - .03), .04), "claw", k=.008)
         for k in range(3):
             g.add(tip((.45 * s, -.12 - .11 * k, fz * .9), (.55 * s, -.17 - .11 * k, fz * .9 + .05), .02), "claw", k=.005)
-        c.sculpt(j, "leg", g, .008, 620)
+        c.sculpt(j, "leg", g, .008, 620); splay_bend(c, i, g, (.3*s, .14, fz*.5), (.55*s, -.615, fz*1.2))
 
     # --- Body: a segmented abdomen, the hollow the lamp sits in, the thorax hood
     b = Sculpt("dark")
