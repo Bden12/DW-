@@ -97,6 +97,8 @@ var events: Array[Dictionary] = []
 var forced_events: Array = []
 ## Waysides (step 564, GDD 09): small moments code places in the quiet open ground each trip (Wayside.place).
 var waysides: Array[Wayside] = []
+## The region's signature ride (step 623), in the waysides' own contract but never counted, moved or rolled with them.
+var rides: Array[Wayside] = []
 ## Set before build (tests, tools): the kinds to place, best spot first ([""] none); empty rolls 3 to 5.
 var forced_waysides: Array = []
 ## Ground no wayside may stand on beyond what the map and the content already keep (keep_waysides_out).

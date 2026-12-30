@@ -2190,6 +2190,34 @@ const ORDEAL_STAIR_BLOW := [0.13, 0.15]
 const ORDEAL_STAIR_HEAL := 0.2
 
 
+# --- The leaf skimmer (step 623; GDD 09 "The leaf skimmer"): Gloamfen's signature ride -------------------
+## The leaf's pace (m/s): left alone, pushed on, held back. A run is about 6.
+const RIDE_PACE := 10.0
+const RIDE_PACE_FAST := 12.0
+const RIDE_PACE_SLOW := 6.5
+const RIDE_ACCEL := 14.0
+## How fast you steer across (m/s), how quickly that comes on, and how far either side of the lane's middle the leaf may go (m).
+const RIDE_STEER := 8.0
+const RIDE_STEER_ACCEL := 45.0
+const RIDE_HALF := 3.4
+## Standing on the leaf this long casts it off; step back ashore before that and it stays.
+const RIDE_CAST_OFF := 0.7
+## A root: the share of the pace it leaves you, s to win it back. Another inside that time tips you in (Tuning.FALL_HP_SHARE).
+const RIDE_BUMP := 0.35
+const RIDE_BUMP_SECS := 0.9
+const RIDE_KNOT := 1.5           # m from a root knot's middle that touches it
+const RIDE_BAR_CLEAR := 0.4      # m your feet must be over the leaf to clear a low root
+## Leaping ashore: steering at the bank from the lane's edge, up to this far (m).
+const RIDE_LEAP := 9.4
+## Lights: how near is caught (m), what each pays (once a trip) and all of them in one ride (once a trip): 38 in all.
+const RIDE_CATCH := 1.5
+const RIDE_LIGHT_PAY := 3
+const RIDE_ALL_BONUS := 8
+## The view leans this far ahead along the ride (m) and draws back this much.
+const RIDE_LOOK := 6.0
+const RIDE_LOOK_BACK := 8.0
+
+
 # --- Waysides (step 564, revision 1 F1; GDD 09 "Waysides") ---------------------------------------
 const WAYSIDE_STEP := 1.0              # m between the route's samples (the quiet audit and placement)
 ## Something within WAYSIDE_SEEN m of the main route counts as something to do there; a run of route with

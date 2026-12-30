@@ -153,6 +153,7 @@ var idols: Array[BloomIdol] = []
 var idol_walls := {}                    # idol -> [FenWall, cell]
 var withered := {}                      # cells (Vector2i) of walls that have withered
 var causeway_up := false
+var leaf_ride: MereRide                 # step 623: the leaf skimmer, always there
 var nest_clusters: Array[EggCluster] = []
 var nest_guard: Array[Enemy] = []
 var hazards: Array[FloorHazard] = []
@@ -247,6 +248,7 @@ func _populate() -> void:
 	_build_shrine()
 	_build_nest()
 	_build_courses()
+	_build_ride()
 	_build_idols()
 	_build_causeway()
 	_stilts()
@@ -355,6 +357,18 @@ func _build_courses() -> void:
 		courses[key] = c
 		var sz := GloamfenCourses.size_of(key)
 		_map_rect(c.position + Vector3(sz.x * 0.5, 0, -sz.y * 0.5), sz, "water")
+
+
+## The signature ride (step 623) down the mere beside the west shore, clear of waysides at its two landings.
+func _build_ride() -> void:
+	leaf_ride = MereRide.new()
+	add_child(leaf_ride)
+	leaf_ride.set_up(self)
+	rides.append(leaf_ride)
+	for end in 2:
+		var at: Vector3 = leaf_ride.landing_at(end) + MereRide.LANDINGS[end] * 3.0
+		_keep.append(at)
+		keep_waysides_out(Rect2(at.x - 6.0, at.z - 6.0, 12.0, 12.0))
 
 
 func _nearest(cells: Array, to: Vector2i) -> Vector2i:
@@ -571,8 +585,12 @@ func _build_mist() -> void:
 		for k in 2:   # two layers, offset, so the cover is uneven
 			var o := Vector3(dice.randf_range(-1.6, 1.6), 0.0, dice.randf_range(-1.6, 1.6))
 			var s := dice.randf_range(6.5, 9.0)
-			var xf := Transform3D(Basis(Vector3.UP, dice.randf() * TAU).scaled(Vector3(s, 1.0, s)),
-				at + o + Vector3(0, 0.35 + k * 0.3 + dice.randf_range(0, 0.15), 0))
+			var turn := dice.randf() * TAU
+			var up := dice.randf_range(0, 0.15)
+			if leaf_ride != null and leaf_ride.covers(at + o, s * 0.3):
+				continue   # the ride's lane stays easy to read
+			var xf := Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(s, 1.0, s)),
+				at + o + Vector3(0, 0.35 + k * 0.3 + up, 0))
 			_add("mist", plane, mat, xf)
 			_count("mist")
 
@@ -629,7 +647,7 @@ func _build_dressing() -> void:
 						_keep.append(at)
 			if not in_arena and not near_hazard and rng.randf() < 0.07 and FieldKit.has(&"stump"):
 				var at := p + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8))
-				if _clear(at, 1.2):
+				if _clear(at, 1.2) and not (leaf_ride != null and leaf_ride.lands_near(at, 1.4)):
 					var k := rng.randf_range(0.8, 1.2)
 					_add("stump", FieldKit.mesh(&"stump", THEME), null, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(k, k, k)), at))
 					_solid_cylinder(at, 0.42 * k, 0.6 * k, false)   # knee-high: shots pass over it
@@ -685,6 +703,8 @@ func _shore(edge: Vector3, side: Vector3, out: Vector3, foliage: Material, head_
 			_count("cattail")
 	var w := edge + out * rng.randf_range(2.4, 3.6) + side * rng.randf_range(-1.6, 1.6)
 	w.y = WATER_Y + 0.02
+	if leaf_ride != null and leaf_ride.covers(w, 1.0):
+		return   # nothing on the ride's lane that is not part of it
 	var roll := rng.randf()
 	if roll < 0.4 and FieldKit.has(&"lily_pad"):
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.9, 1.4)), w)
@@ -842,6 +862,7 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("i"), Vector2i(20, 1))) + Vector3(2.0, 0, 1.5), "action": "idol"})
 	out.append({"at": l.center_v(Vector2i(29, 2)) + Vector3(0, 0, 1.6), "action": "chests"})
 	out.append({"at": l.center_v(Vector2i(14, 2)), "action": "walk"})
+	out.append({"at": leaf_ride.boarding(0), "action": "ride"})   # step 623; the walk it runs beside is still walked after
 	out.append({"at": l.center_v(Vector2i(14, 13)), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(26, 14))) + west, "action": "bloom"})
 	# East: the Sporefields

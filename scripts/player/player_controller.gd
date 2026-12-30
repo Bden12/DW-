@@ -82,6 +82,10 @@ var disk_slot: int = 0
 var terrain_mult: float = 1.0
 var _terrain_t: float = 0.0
 var _shove := Vector3.ZERO
+## The leaf you ride (step 623), or null. Set and cleared by MereRide alone; a teleport (snap_visual) lets go of it.
+var ride: MereRide
+## Standing by a ride's leaf: the way it goes (flat, unit), for the view to lean along; MereRide keeps it.
+var ride_glimpse := Vector3.ZERO
 var _lowg := 1.0                   # a low-gravity zone's hang multiplier (MoonHazard), held for _lowg_t
 var _lowg_t := 0.0
 ## Guard: whether the shield is up, the parry window left, time since the block press, and
@@ -953,6 +957,9 @@ func _physics_process(delta: float) -> void:
 	var air := _air_mult
 	# Walking velocity speeds up, stops and turns at set rates (Tuning "Player feel"), not at once.
 	_walk_vel = MoveFeel.step_velocity(_walk_vel, dir * move_speed() * slow * air, delta)
+	if ride != null:   # step 623: the leaf sets your pace over the water; you still jump, guard and strike
+		_shove = Vector3.ZERO
+		_walk_vel = ride.drive(self, dir if _jolt_t <= 0.0 else Vector3.ZERO, delta)
 	if _throw_t > 0.0:
 		_throw_t -= delta
 		_walk_vel = _throw   # thrown along a fixed arc: no steering until you land
@@ -964,7 +971,7 @@ func _physics_process(delta: float) -> void:
 	_terrain_t -= delta
 	if _terrain_t <= 0.0:
 		terrain_mult = 1.0
-	var hooked := _update_tool(delta)
+	var hooked := ride == null and _update_tool(delta)
 	if not hooked:
 		_update_jump(delta)
 	if _aim_on and not _mouse_aim:
@@ -973,14 +980,17 @@ func _physics_process(delta: float) -> void:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			face(m, delta, 22.0)
+	elif ride != null:
+		face(ride.heading(), delta, 9.0)
 	elif dir.length() > 0.1:
 		_face_walk(dir, delta)
 	move_and_slide()
 	# Walls and slopes take their share of the walk (so you do not push into a wall at full speed).
 	_walk_vel = Vector3.ZERO if hooked else Vector3(velocity.x - _shove.x, 0.0, velocity.z - _shove.z)
 	_update_landing()
-	_tick_ember_trail()
-	_tick_run(delta)
+	if ride == null:   # carried is not running
+		_tick_ember_trail()
+		_tick_run(delta)
 
 	_swing_cd = maxf(_swing_cd - delta, 0.0)
 	_combo_idle += delta
@@ -1167,6 +1177,8 @@ func hook_target() -> Dictionary:
 ## How far the camera leans for the Starhook (flat, world): toward the marked star, or the one you fly to or hang from when no
 ## next one is marked. Nothing in a fight's pull range: a boss is framed already, and an enemy is near.
 func hook_look() -> Vector3:
+	if ride != null:
+		return Vector3.ZERO   # the ride leans the view itself (ride_look)
 	var at := Vector3.INF
 	if is_instance_valid(_hook_fx) and not _hook_fx.target.is_empty() and is_instance_valid(_hook_fx.target.node) and not _hook_fx.target.pull:
 		at = (_hook_fx.target.node as Node3D).global_position
@@ -1177,6 +1189,16 @@ func hook_look() -> Vector3:
 	var d := at - global_position
 	d.y = 0.0
 	return (d * Tuning.HOOK_LOOK_SHARE).limit_length(Tuning.HOOK_LOOK_MAX)
+
+
+## The same for the leaf you ride (step 623), well ahead along the lane; from the bank beside one, a look at where it goes.
+func ride_look() -> Vector3:
+	return (ride.heading() if ride != null else ride_glimpse) * Tuning.RIDE_LOOK
+
+
+## Whether something carries you, so your legs stand still at any speed (CreatureModel asks).
+func is_carried() -> bool:
+	return ride != null
 
 
 ## The hook has you: the line goes taut (a ring, a small bob of the view).
@@ -1393,6 +1415,8 @@ func set_down(at: Vector3) -> void:
 
 
 func snap_visual() -> void:
+	if ride != null:
+		ride.let_go(self)
 	_walk_vel = Vector3.ZERO
 	_air_mult = 1.0
 	super.snap_visual()
