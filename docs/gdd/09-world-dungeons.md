@@ -1396,7 +1396,7 @@ Falls a run in Blightroot Hollow 0, in the Crucible 0.2 (Normal, 6 runs each).
   it fells the bot 1.4 times a run (0.2 before, Normal 0.3), at least once in 22 of 25 runs, and one blow took more than a full bar (107%).
 - **Very Hard follows Hard** (owner: "scale the boss up on very hard relative to how we did hards ... without all the extra testing", then "do like 3.5"): x3.5, and a water tornado after every topple. Its 1.0 had left it softer than
   Hard's (15% of max HP a landed hit against 44%). **Not measured since**: by the old runs a landed hit should cost about 53% and the biggest about 95%, and it lands about twice as many as on Hard. The next Very Hard scorecard resets its drift lines.
-  Nightmare is still at 1.0, so its Leviathan is likely the softest of the three.
+  Nightmare: x4.5 and the same tornadoes (owner: "yes, set nightmare to 4.5 with the extra tornadoes"), never measured before or after.
 - **Limits:** Hard and Very Hard start from estimated builds (`BuildStages`). Region 4 is missing (the bot sticks at the Dawn Sanctum's light court), so is Nightmare. The hands are the skilled preset, not yet the owner's own.
 
 ## Distorted dungeons (step 161 / 166)

@@ -57,8 +57,8 @@ func test_the_modes_are_not_the_tuners() -> void:
 		for taboo in ["MODE_ENEMY", "MODE_LEVEL_LEAD", "LEVEL_BONUS"]:
 			check(not String(lever.at).contains(taboo), "%s leaves %s alone" % [lever.id, taboo])
 
-## Very Hard's Leviathan owes a tornado after every topple; the other modes only after the first.
-func test_very_hard_calls_a_tornado_every_topple() -> void:
+## From Very Hard up the Leviathan owes a tornado after every topple; Normal and Hard only after the first.
+func test_very_hard_and_up_call_a_tornado_every_topple() -> void:
 	for m in Enums.Mode.values():
 		var boss: SpireLeviathan = own(SpireLeviathan.new())
 		boss.setup("Spire Leviathan", 60, Enums.Variant.NORMAL, 1, m)
@@ -67,4 +67,4 @@ func test_very_hard_calls_a_tornado_every_topple() -> void:
 		check(boss._tornado_due, "mode %d: the first topple owes one" % m)
 		boss._tornado_due = false
 		boss._topple()
-		eq(boss._tornado_due, m == Enums.Mode.VERY_HARD, "mode %d: the second topple" % m)
+		eq(boss._tornado_due, m >= Enums.Mode.VERY_HARD, "mode %d: the second topple" % m)

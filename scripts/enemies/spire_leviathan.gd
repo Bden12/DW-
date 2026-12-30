@@ -856,7 +856,7 @@ func _beam_fx(s: Vector3, dir: Vector3, l: float) -> void:
 	WaterBeam.spawn(get_parent(), s, dir, l, PIPE_WIDTH, 0.6)
 
 
-## After the first topple (on Very Hard, every one) it calls a water tornado that hunts the nearest player for 20 s. Never two at once.
+## After the first topple (from Very Hard up, every one) it calls a water tornado that hunts the nearest player for 20 s. Never two at once.
 func _summon_tornado() -> void:
 	if is_instance_valid(tornado):
 		return
