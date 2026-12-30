@@ -280,6 +280,10 @@ on these rules; real clips should follow them too.
   `CreatureModel.knees`), where their `*_hero.py` drew the knee and the hock. `LegIk.stride` says where the ball of
   the foot goes: down flat, rolling onto the toes, kicked up behind, folded under the hip, reaching out. The knee is
   solved from that.
+- **A lunge is a stride (step 614).** The hip joints go wherever an action throws the hips, so the body never stretches. The leading
+  foot (the side `stance` puts in front) steps out with it, the other stays behind on its toes as far as the leg reaches, and the
+  hips sink up to 0.2 leg lengths. Before, the Lance's charged blow left Cindrel's legs 2.9 leg lengths behind. `test_step614`
+  checks every weapon move on every form. So `lunge` may be keyed as big as the blow needs; no key was changed.
 - **Some enemies' legs bend too (`docs/PLAN-enemy-joints.md`):** the Gristlehop's and the toads' hind legs (steps 610, 612), the stalkers' legs and elbows (611). Other enemies keep the straight leg.
   - The leg's socket rides on the hips, whatever a lunge or lean does with them, and the foot stays where it stands (`CreatureModel._spring_leg`).
   - A hop lands (cycle 0.85), stays down for 40% of it, pushes off the toes, trails, folds and reaches. The step sound and dust come at the landing.
