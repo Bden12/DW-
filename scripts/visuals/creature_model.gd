@@ -207,6 +207,9 @@ var wing_tips: Array[Node3D] = []
 var shutters := -1.0
 var glows: Array[StandardMaterial3D] = []
 var fores: Array[SplayLeg] = []    # the forelegs of a four-legged one, whose `arms` they are (step 620)
+var fore_down := 0.0               # a hopper's front feet: down from the landing for this share of the hop (step 624)
+var fore_dip := 0.0                # rad: how far it goes down onto them
+var fore_low := 0.0                # m: how far they hang off the ground when it stands
 var neck: Node3D                   # takes half of what the head turns
 var arm_swing: Array[float] = []    # how much of the walk's swing each arm takes (1 without)
 var sits := false                  # it sinks as it walks until every leg reaches its whole step (legs that are straight as modelled)
@@ -962,6 +965,9 @@ func _animate(delta: float) -> void:
 			sq = 1.0 - 0.16 * crouch * moving + 0.12 * moving * (sin(air * PI) if air > 0.0 and air < 0.5 else 0.0)
 			lean = 0.15 * moving + 0.25 * moving * (air - 0.5) * (1.0 if ph >= 0.25 and ph < 0.85 else 0.0)
 			bob -= 0.05 * _leg_len * crouch * moving
+			var onto := _on_hands() * moving * (1.0 - acting)
+			lean += fore_dip * onto
+			bob -= fore_dip * 0.3 * _leg_len * onto
 			for i in legs.size():
 				# Legs tuck back after push-off and reach forward to land.
 				var a := (-0.6 * sin(air * PI * 0.7) + 0.4 * smoothstep(0.55, 1.0, air)) * moving
@@ -1182,7 +1188,7 @@ func _animate(delta: float) -> void:
 			y += side * 0.30 * w * maxf(run_x - rest.x, 0.0)       # and in across the chest as it comes forward
 		arms[i].rotation = Vector3(x, y, z)
 		if i < fores.size():
-			_foreleg(i, cyc, moving, off_ground)
+			_foreleg(i, cyc, _speed / maxf(cadence * gs, 0.01) * HOP_DOWN.y, moving, off_ground)
 		if i < lashes.size():
 			lashes[i].rotation.x = _lash(i, x, dt)
 		if i < elbows.size():
@@ -1345,18 +1351,29 @@ func _splay_leg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> vo
 
 ## A foreleg (step 620). It walks like a leg: the paw stands still while the body goes over it, a half step from the hind one behind it.
 ## When a blow lifts it ("arm", "off") it is the arm the moves were made for, but it doesn't go through the floor.
-func _foreleg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> void:
+func _foreleg(i: int, cyc: Dictionary, hopped: float, moving: float, off_ground: float) -> void:
 	var k := fores[i]
 	var posed := Quaternion(arms[i].basis.orthonormalized())
 	var used := maxf(absf(_ch("arm" if i == 0 else "off")), absf(_ch("arm_yaw" if i == 0 else "off_yaw")))
 	var w := (1.0 - smoothstep(0.05, 0.4, used)) * (1.0 - off_ground)
-	var s := LegIk.stride(_phase + (0.5 if i % 2 == 0 else 0.0), cyc.duty, _run)
-	var half: float = cyc.stride * cyc.duty / maxf(global_transform.basis.get_scale().y if is_inside_tree() else 1.0, 0.01)
+	var s: Vector3
+	var half: float
 	var way := Vector3(_vel_local.x, 0.0, _vel_local.z).normalized() if _speed > 0.3 else Vector3.FORWARD
 	var home := _hips_rest + k.at
+	var low := 0.0
+	if gait == "hop":        # both together: down as it lands, still while the body comes over them, then tucked up for the next hop
+		s = LegIk.stride(_phase - HOP_DOWN.x, fore_down, 1.0) * Vector3(1.0, HOP_FOLD, HOP_FOLD)
+		half = hopped / HOP_DOWN.y * fore_down * 0.5
+		low = fore_low
+		home.y -= low * moving
+		if low > 0.0:
+			w *= moving      # paws that hang when it stands move with the body
+	else:
+		s = LegIk.stride(_phase + (0.5 if i % 2 == 0 else 0.0), cyc.duty, _run)
+		half = cyc.stride * cyc.duty / maxf(global_transform.basis.get_scale().y if is_inside_tree() else 1.0, 0.01)
 	var hip := hips.transform * k.rest
 	var foot := hips.transform * (k.rest + arms[i].basis * (k.at - k.rest))
-	var deep := home.y - _lift_applied - foot.y
+	var deep := _hips_rest.y + k.at.y - low - _lift_applied - foot.y
 	foot.y += maxf(deep, 0.0)
 	foot = foot.lerp(home + (way * (s.x * half) + Vector3(0.0, s.y * _leg_len, 0.0)) * moving, w)
 	if w > 0.0 or deep > 0.0:
@@ -1365,6 +1382,14 @@ func _foreleg(i: int, cyc: Dictionary, moving: float, off_ground: float) -> void
 	if k.paw:
 		w = maxf(w, smoothstep(0.0, 0.1 * _leg_len, deep))
 		k.paw.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion((hips.basis.orthonormalized() * k.leg.basis.orthonormalized() * k.shin.basis.orthonormalized()).inverse()), w))
+		if gait == "hop":        # the toes hang while it is in the air
+			k.paw.basis = k.paw.basis * Basis(Vector3.RIGHT, -s.z * smoothstep(0.0, 0.15, s.y) * w * moving)
+
+
+## How much of its weight a hopper has on its front feet: 1 from just before it lands until they leave the ground.
+func _on_hands() -> float:
+	var p := fposmod(_phase - HOP_DOWN.x + 0.5, 1.0) - 0.5
+	return smoothstep(-0.12, 0.0, p) * (1.0 - smoothstep(fore_down, fore_down + 0.12, p))
 
 
 ## An enemy's leg with a knee (step 610 the hopper, 611 the walker). Its hip rides on the body, wherever a blow throws it, and its

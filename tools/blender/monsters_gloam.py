@@ -85,6 +85,12 @@ def toad_leg(c, i, big=1., thorn=True):
     return g
 
 
+def toad_hand(c, i, a):
+    """The bends of a toad's front leg: elbow and wrist (step 624)."""
+    s = side(c, f"Arm{i}")
+    c.bend(f"Arm{i}", a, .03, {f"Arm{i}": ((0, 0, 0), (.02*s, -.29, 0)), f"Fore{i}": ((.02*s, -.33, 0), (0, -.53, -.12)), f"Paw{i}": ((0, -.62, -.2), (0, -.62, -.6))})
+
+
 def toad_arm(s, w=1.):
     a = Sculpt("main")
     a.add(blob((0, -.04, 0), (.18*w, .19, .18*w))); a.add(limb((0, 0, 0), (.02*s, -.31, .0), .15*w, .115*w), k=.05); a.add(limb((.02*s, -.31, .0), (0, -.57, -.15), .12*w, .088*w), k=.04)
@@ -135,7 +141,7 @@ def gloomtoad(c):
     h.carve(blob((.28, .255, -.17), (.085, .055, .07), (0, 0, 14)), k=.012, slot="pupil", sym=True)
     c.sculpt("Head", "head", h, .007, 3700, spikes=("accent",))
     eyes(c, "Head", [(.28, .25, -.145, .066)], (.6, .2))
-    for i in range(2): c.sculpt(f"Arm{i}", "arm", toad_arm(side(c, f"Arm{i}")), .008, 1800, spikes=("accent",))
+    for i in range(2): c.sculpt(f"Arm{i}", "arm", (a := toad_arm(side(c, f"Arm{i}"))), .008, 1800, spikes=("accent",)); toad_hand(c, i, a)
     c.paint_hide(TONES["gloomtoad"])
 
 
@@ -516,5 +522,5 @@ def gloam_matriarch(c):
         if i % 2 == 0: k.add(blob(tup(M + V((0, .02, -.08))), (.08, .03, .06), (-10, 0, 0)), "glow", k=.008); k.add(blob(tup(M + V((.02, .12, -.05))), (.055, .022, .045), (-10, 0, 0)), "glow", k=.008)
         if i < 6: n = V((sn(a + 10)*.5, .46, .2)); drip(k, tup(n), .2, .04, "dark", (0, 0, .03)); chain(k, [tup(B*.5 + M*.5), tup(n - V((0, .02, 0))), tup(V((sn(a + 20.6)*.5, .5, .2)))], [.02, .015, .018], "dark", .008)
     c.sculpt("Head", "crown", k, .007, 3900)
-    for i in range(2): c.sculpt(f"Arm{i}", "arm", toad_arm(side(c, f"Arm{i}"), 1.12), .0075, 2600, spikes=("accent",))
+    for i in range(2): c.sculpt(f"Arm{i}", "arm", (a := toad_arm(side(c, f"Arm{i}"), 1.12)), .0075, 2600, spikes=("accent",)); toad_hand(c, i, a)
     c.paint_hide(TONES["gloam_matriarch"])

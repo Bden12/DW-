@@ -10,7 +10,7 @@ import numpy as np
 
 from kit import Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, ribbon, tip, torus
 from monsters import BONE, FUR, chain, side, splay_bend
-from monsters_gloam import SKIN, jit, roots, stalker_bends, toad_arm, toad_leg
+from monsters_gloam import SKIN, jit, roots, stalker_bends, toad_arm, toad_hand, toad_leg
 from monsters_wild import SHELL, V, cs, eyes, feather, sn, tup
 
 GOLD = ((.4, .3, .18), (14, 14, 14))
@@ -377,7 +377,7 @@ def comet_toad(c):
     for s in (1., -1.): shard(h, (.3*s, .33, -.0), (.6*s, 1, .7), .24, .04, "accent"); shard(h, (.4*s, .22, .06), (1*s, .7, .8), .2, .036, "accent"); seam(h, [(.12*s, .2, -.24), (.24*s, .1, -.32), (.38*s, .06, -.22)], .012)
     star(h, (0, .2, -.27), .1, (0, .7, -.7), 4); h.carve(ball((.06, .1, -.4), .022), k=.012, slot="pupil", sym=True); h.carve(blob((.28, .25, -.17), (.085, .055, .07), (0, 0, 14)), k=.012, slot="pupil", sym=True); c.sculpt("Head", "head", h, .007, 3700); eyes(c, "Head", [(.28, .245, -.145, .064)], (.6, .2))
     for i in range(2):
-        s = side(c, f"Arm{i}"); a = toad_arm(s); a.add(rbox((.08*s, .07, .0), (.13, .075, .15), .04, (0, 10, -30*s)), "dark", k=.006); a.add(rbox((.06*s, -.34, -.02), (.11, .1, .12), .04, (10, 20*s, 8)), "dark", k=.008); seam(a, [(.16*s, .08, -.12), (.2*s, -.06, -.08), (.15*s, -.24, -.1), (.12*s, -.42, -.14)], .012); c.sculpt(f"Arm{i}", "arm", a, .008, 1800)
+        s = side(c, f"Arm{i}"); a = toad_arm(s); a.add(rbox((.08*s, .07, .0), (.13, .075, .15), .04, (0, 10, -30*s)), "dark", k=.006); a.add(rbox((.06*s, -.34, -.02), (.11, .1, .12), .04, (10, 20*s, 8)), "dark", k=.008); seam(a, [(.16*s, .08, -.12), (.2*s, -.06, -.08), (.15*s, -.24, -.1), (.12*s, -.42, -.14)], .012); c.sculpt(f"Arm{i}", "arm", a, .008, 1800); toad_hand(c, i, a)
     c.paint_hide(TONES["comet_toad"])
 
 
