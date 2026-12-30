@@ -4,7 +4,7 @@ extends TestCase
 
 const DT := 1.0 / 60.0
 
-## Every melee family's own swings (step 626; the pilot's three before that).
+## Every melee family's own swings (step 627; the pilot's three before that).
 static func moves() -> Dictionary:
 	var out := {}
 	for family: String in BlowFeel.BITE:
@@ -48,7 +48,7 @@ func _swing(family: String, act: String, hit: bool) -> Array:
 
 
 func test_a_hit_takes_as_long_as_a_miss_and_looks_different() -> void:
-	var all := moves()     # a light weapon hardly holds (step 626), so it may differ less
+	var all := moves()     # a light weapon hardly holds (step 627), so it may differ less
 	for family: String in all:
 		for act: String in all[family]:
 			var miss := _swing(family, act, false)

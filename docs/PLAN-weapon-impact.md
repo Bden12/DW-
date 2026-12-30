@@ -1,6 +1,6 @@
 # Weapon impact: hits you can feel (plan for the week from 30 Dec 2026)
 
-**Status: A1 (step 613) and the A2 pilot (step 618, section 7) are built. The owner saw the clips and likes them (30 Dec 2026: "those weapon impacts look good") and chose to go on without playing a build first. A3 (step 626, section 8) is built too; A6 is next.** The owner approved this plan on 30 Dec 2026.
+**Status: A1 (step 613) and the A2 pilot (step 618, section 7) are built. The owner saw the clips and likes them (30 Dec 2026: "those weapon impacts look good") and chose to go on without playing a build first. A3 (step 627, section 8) is built too; A6 is next.** The owner approved this plan on 30 Dec 2026.
 Facts are from the code at a4d298b (step 610), read by the `combat-director` and the `art-director` separately; nothing was rendered for the review.
 
 Owner: "It needs to have like some kind of proper impact in whenever you swing the weapon. Right now, the weapon seems to just swing through the body rather than
@@ -43,7 +43,7 @@ create any kind of real impact or effect, and that's not that cool."
 | **A1, built (step 613)** | Sparks on the near surface, open on the held frame, flying back off the body, sized by weight; each burst is two draws. One pause clock: the one that ends last wins, 160 ms at most. The thump follows finishers and charged blows | S | - |
 | **A2 Pilot, built (step 618)** | Player hold and enemy recoil on Longblade, Warhammer, Spear | M | `creature_model.gd` free |
 | **Owner gate** | A Windows build and hit-against-miss clips | - | A2 |
-| **A3, built (step 626)** | The approved feel on every melee family; charged at least as hard as the finisher | M | the gate (passed on the clips) |
+| **A3, built (step 627)** | The approved feel on every melee family; charged at least as hard as the finisher | M | the gate (passed on the clips) |
 | **A4** | Knockback and sliding corpses | M | A6 |
 | **A5** | A trail along the blade's real path | M | A3 |
 | **A6** | Spark shapes by weapon, on every material | M | A1 |
@@ -109,10 +109,10 @@ Done: a shape-by-material sheet readable in grey; a unit test that every kind ha
 - **See it:** `python3 tools/impact_clip.py <out> Longblade Warhammer Spear`: a strip and a clip of a hit beside a miss.
 - **For the owner to judge:** Warhammer on a pack (weight or stutter?), Longblade on a Rustcarapace, a parry and then the punish.
 
-## 8. What A3 built (step 626)
+## 8. What A3 built (step 627)
 - **`BlowFeel.BITE` has all 16 melee families**, by weight: light 20-35 ms, medium 70-120, heavy 80-105. Blades and axes drag, points stick, blunt heads bounce. The pilot's three keep their numbers.
 - **Charged = finisher.** One formula for both (`BlowFeel.pause`): a Warhammer's charged blow pauses 113 ms on Alpha to 160 on Omega (it was 108 at every grade). The camera shakes as much as for a finisher, too.
   The Longblade's and Spear's charged swings are too short to hold as long as their finishers, so they pause 16 and 27 ms longer. Plain hits and finishers pause as before.
 - **Milliseconds per family:** the table in [GDD 03](gdd/03-stats-combat.md) "Weapon impact".
-- **`tools/impact_clip.py`** now shows a finisher's real pause; until step 626 its clips drew it 1.4 times too short.
+- **`tools/impact_clip.py`** now shows a finisher's real pause; until step 627 its clips drew it 1.4 times too short.
 - **Not judged yet:** nobody has played this in a build. The three questions in section 7 still stand.

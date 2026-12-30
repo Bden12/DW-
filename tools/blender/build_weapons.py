@@ -18,6 +18,10 @@ Every weapon has a triangle budget (BUDGET, counted with every tier part on); th
 Tier parts (step 138, art README §7 The grade): geometry built inside `with w.tier(n):` gets slots named
 "<slot>_g<n>" and shows only from grade n up (1 Beta ... 6 Omega); `ModelLibrary._weapon_mesh_at` drops
 the rest. One small addition per grade, stacking; never past the family's reach or bounds.
+Shapes (step 625, art README §7 Three shapes a family): geometry inside `with w.shape(n):` (1 Alpha-Gamma,
+2 Delta-Epsilon, 3 Zeta-Omega) shows only at those grades: slots "<slot>_g<from>to<to>". A `tier` inside a
+`shape` is that shape's own part; what stands outside both (the grip, the pommel) is shared by all three.
+The budget holds for what one grade shows, not for the whole file.
 """
 import contextlib
 import math
@@ -39,6 +43,25 @@ SRC = os.path.join(OUT, "src")
 BASE_SLOTS = ["metal", "edge", "dark", "grip", "cloth", "glow", "bone"]
 # Base slots, then each slot tagged with the grade its tier part first shows at (dark_g3: Delta up).
 SLOTS = BASE_SLOTS + ["%s_g%d" % (s, g) for g in range(1, 7) for s in BASE_SLOTS]
+# ... and the slots that also stop at a grade (metal_g3to4: Delta and Epsilon only).
+SLOTS += ["%s_g%dto%d" % (s, a, b) for a in range(6) for b in range(a, 6) for s in BASE_SLOTS]
+OMEGA = 6
+SHAPES = {1: (0, 2), 2: (3, 4), 3: (5, OMEGA)}   # the grades each silhouette of a family covers
+
+
+def slot_tag(slot):
+    """"metal_g3to4" -> ("metal", 3, 4); "dark_g3" -> ("dark", 3, 6); "edge" -> ("edge", 0, 6)."""
+    base, _, tag = slot.partition("_g")
+    lo, _, hi = tag.partition("to")
+    return base, int(lo or 0), int(hi or OMEGA)
+
+
+def slot_name(base, lo, hi):
+    if hi == OMEGA:
+        return "%s_g%d" % (base, lo) if lo else base
+    return "%s_g%dto%d" % (base, lo, hi)
+
+
 COLORS = {
     "metal": (0.62, 0.66, 0.72, 1), "edge": (0.9, 0.93, 0.98, 1), "dark": (0.22, 0.22, 0.25, 1),
     "grip": (0.3, 0.2, 0.12, 1), "cloth": (0.6, 0.25, 0.2, 1), "glow": (0.3, 0.85, 1.0, 1),
@@ -108,6 +131,28 @@ def _inset(poly, ks):
     return out
 
 
+def arc_line(ctrl, steps=4):
+    """An arc_blade's control points smoothed: the line by Catmull-Rom, the widths straight between points
+    (so they never overshoot)."""
+    n = len(ctrl)
+    pts = []
+    for i in range(n - 1):
+        p = [ctrl[max(i - 1, 0)], ctrl[i], ctrl[i + 1], ctrl[min(i + 2, n - 1)]]
+        for k in range(steps):
+            t = k / steps
+            row = []
+            for j in range(5):
+                a, b, c, d = (q[j] for q in p)
+                if j < 2:
+                    row.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                                      + (3 * b - a - 3 * c + d) * t ** 3))
+                else:
+                    row.append(b + (c - b) * t)
+            pts.append(row)
+    pts.append(list(ctrl[-1]))
+    return pts
+
+
 class Weapon(bp.Prop):
     """One weapon: a bmesh in Godot space; every face carries a slot."""
 
@@ -127,14 +172,29 @@ class Weapon(bp.Prop):
         return f
 
     @contextlib.contextmanager
-    def tier(self, grade):
-        """Everything built in the block is a tier part: shown only from `grade` up (1 Beta .. 6 Omega)."""
+    def _only(self, lo, hi):
+        """Everything built in the block shows from grade `lo` to `hi`, within any block around or inside it."""
         before = set(self.bm.faces)
         yield
         for f in self.bm.faces:
             if f not in before:
-                base = SLOTS[f.material_index].split("_g")[0]
-                f.material_index = SLOTS.index("%s_g%d" % (base, grade))
+                base, a, b = slot_tag(SLOTS[f.material_index])
+                a, b = max(a, lo), min(b, hi)
+                if a > b:
+                    raise ValueError("%s: a part no grade shows (tier %d in a shape that ends at %d)" % (self.name, a, b))
+                f.material_index = SLOTS.index(slot_name(base, a, b))
+
+    def tier(self, grade):
+        """Everything built in the block is a tier part: shown only from `grade` up (1 Beta .. 6 Omega)."""
+        return self._only(grade, OMEGA)
+
+    @contextlib.contextmanager
+    def shape(self, n):
+        """Everything built in the block belongs to silhouette n (SHAPES): shown at its grades only."""
+        before = set(self.bm.verts)
+        with self._only(*SHAPES[n]):
+            yield
+        self.__dict__.setdefault("shape_verts", []).append([v for v in self.bm.verts if v not in before])
 
     # --- blades ------------------------------------------------------------------------------
     def blade(self, stations, kind="fuller", flat="metal", edge="edge", groove="dark", caps=True):
@@ -157,6 +217,21 @@ class Weapon(bp.Prop):
         if caps:
             self._face(rings[0], flat, False)
             self._face(rings[-1], edge, False)
+
+    def arc_blade(self, ctrl, kind="spine", steps=4, **kw):
+        """A blade that may hook or bow sideways, which `blade` (rings square to z) can't: control points
+        (x, z, left half-width, right half-width, half-thickness) smoothed into a curve lying flat (`arc_line`),
+        each ring square to it. Left is -x for a blade heading along -z."""
+        pts = arc_line(ctrl, steps)
+        start = set(self.bm.verts)
+        self.blade([S(-i, hr, t, hl=hl, fd=0.0) for i, (_, _, hl, hr, t) in enumerate(pts)], kind, **kw)
+        for v in self.bm.verts:
+            if v in start:
+                continue
+            i = int(round(-v.co.z))
+            a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+            d = Vector((b[0] - a[0], b[1] - a[1])).normalized()
+            v.co = Vector((pts[i][0] - d.y * v.co.x, v.co.y, pts[i][1] + d.x * v.co.x))
 
     # --- plates ------------------------------------------------------------------------------
     def plate(self, poly, t, plane="zy", at=(0, 0, 0), slot="metal", edge="edge", k=0.03, smooth=False):
@@ -292,7 +367,10 @@ class Weapon(bp.Prop):
 
     def build(self):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
-        bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-5)
+        shaped = self.__dict__.get("shape_verts", [])      # welded apart: shapes overlap but never show together
+        inside = {v for vs in shaped for v in vs}
+        for vs in [[v for v in self.bm.verts if v not in inside]] + shaped:
+            bmesh.ops.remove_doubles(self.bm, verts=vs, dist=1e-5)
         k = SCALE.get(self.name, 1.0)
         if k != 1.0:
             bmesh.ops.scale(self.bm, vec=(k, k, k), space=Matrix.Identity(4), verts=self.bm.verts)
@@ -423,21 +501,54 @@ def gauntlets(w):
 
 
 def twinblades(w):
-    """A pair of kukri-like skirmishers (one in each hand): a forward-curved blade with a belly,
-    a disc guard, a ring pommel with a cloth cord."""
-    st = []
-    for z, hw in [(-0.08, 0.026), (-0.2, 0.036), (-0.34, 0.054), (-0.48, 0.064), (-0.6, 0.056),
-                  (-0.69, 0.036), (-0.74, 0.014), (-0.765, 0.004)]:
-        u = (-z - 0.08) / 0.7
-        st.append(S(z, hw, 0.013, cx=0.16 * u * u, fd=0.0))
-    w.blade(st, "spine")
-    w.lathe([(0, 0.048), (0.014, 0.05)], "dark", segs=12, at=(0, 0, -0.075), d=(0, 0, -1))      # the guard disc
+    """A pair of skirmishers (one in each hand), in three shapes on one ringed, corded grip: kukris with a
+    belly and a disc guard; hooked crescents; split blades, two prongs round an open middle."""
+    with w.shape(1):
+        st = []
+        for z, hw in [(-0.08, 0.026), (-0.2, 0.036), (-0.34, 0.054), (-0.48, 0.064), (-0.6, 0.056),
+                      (-0.69, 0.036), (-0.74, 0.014), (-0.765, 0.004)]:
+            u = (-z - 0.08) / 0.7
+            st.append(S(z, hw, 0.013, cx=0.16 * u * u, fd=0.0))
+        w.blade(st, "spine")
+        w.lathe([(0, 0.048), (0.014, 0.05)], "dark", segs=12, at=(0, 0, -0.075), d=(0, 0, -1))      # the guard disc
+    with w.shape(2):
+        w.arc_blade(TWIN_HOOK, "spine")
+        w.plate([(-0.085, -0.3), (-0.09, -0.41), (0.0, -0.33)], 0.011, "xz", k=0.007)    # a thorn on the back
+        for s_ in (-1, 1):                                                                              # horns swept forward
+            w.tube([(0, 0, -0.082), (s_ * 0.05, 0, -0.085), (s_ * 0.09, 0, -0.11), (s_ * 0.105, 0, -0.16)],
+                   [0.024, 0.02, 0.015, 0.003], "dark", segs=8)
+    with w.shape(3):
+        w.arc_blade(TWIN_PRONG_L, "spine")
+        w.arc_blade([(-x, z, hr, hl, t) for x, z, hl, hr, t in TWIN_PRONG_R], "lens")
+        for x, z, dx in ((-0.185, -0.3, -0.06), (-0.195, -0.43, -0.055), (0.175, -0.28, 0.06)):          # barbs, swept back
+            w.plate([(x + 0.034 * (1 if x < 0 else -1), z - 0.055), (x + dx, z + 0.045), (x + 0.034 * (1 if x < 0 else -1), z + 0.02)],
+                    0.01, "xz", k=0.007)
+        w.ball((0, 0, -0.1), 0.04, "dark", scale=(1.15, 0.75, 1), segs=10)                              # the fork's root
+        for s_ in (-1, 1):                                                                              # wings swept back
+            w.plate([(s_ * 0.02, -0.125), (s_ * 0.1, -0.12), (s_ * 0.19, -0.03), (s_ * 0.09, -0.07), (s_ * 0.02, -0.075)],
+                    0.013, "xz", slot="dark", edge="dark", k=0.007)
     grip_wrap(w, 0.1, -0.07, 0.026)
     w.lathe([(0, 0.03), (0.02, 0.036), (0.035, 0.0)], "dark", segs=8, at=(0, 0, 0.1), d=(0, 0, 1), smooth=False)
-    ring = [(math.cos(a) * 0.036, math.sin(a) * 0.036, 0.175) for a in [k * math.pi / 8 for k in range(16)]]
-    w.tube(ring, 0.009, "dark", segs=6, closed=True)
-    w.tube([(0, -0.03, 0.2), (0.02, -0.045, 0.27), (-0.015, -0.05, 0.34), (0.0, -0.045, 0.4)],
-           [0.012, 0.012, 0.014, 0.006], "cloth", segs=6)
+    turns = [k * math.pi / 8 for k in range(16)]
+    with w.shape(1):
+        w.tube([(math.cos(a) * 0.036, math.sin(a) * 0.036, 0.175) for a in turns], 0.009, "dark", segs=6, closed=True)
+        w.tube([(0, -0.03, 0.2), (0.02, -0.045, 0.27), (-0.015, -0.05, 0.34), (0.0, -0.045, 0.4)],
+               [0.012, 0.012, 0.014, 0.006], "cloth", segs=6)
+    for n in (2, 3):                              # the ring lies flat with the blade: it meets the pommel and shows from above
+        with w.shape(n):
+            w.tube([(math.cos(a) * 0.036, 0, 0.168 + math.sin(a) * 0.036) for a in turns], 0.009, "dark", segs=6, closed=True)
+            w.tube([(0, 0, 0.2), (0.02, -0.03, 0.27), (-0.015, -0.045, 0.34), (0.0, -0.045, 0.4)],
+                   [0.012, 0.012, 0.014, 0.006], "cloth", segs=6)
+
+
+# The lines of the later Twinblades (arc_blade control points: x, z, left and right half-width, half-thickness).
+TWIN_HOOK = [(0.0, -0.08, 0.026, 0.026, 0.013), (-0.04, -0.2, 0.036, 0.03, 0.013), (-0.105, -0.36, 0.052, 0.036, 0.014),
+             (-0.115, -0.52, 0.066, 0.042, 0.014), (-0.035, -0.665, 0.066, 0.042, 0.013), (0.09, -0.715, 0.05, 0.03, 0.011),
+             (0.195, -0.67, 0.024, 0.014, 0.008), (0.245, -0.61, 0.003, 0.003, 0.003)]
+TWIN_PRONG_L = [(-0.012, -0.09, 0.022, 0.022, 0.013), (-0.1, -0.17, 0.034, 0.024, 0.013), (-0.165, -0.31, 0.038, 0.024, 0.013),
+                (-0.17, -0.48, 0.042, 0.022, 0.013), (-0.115, -0.64, 0.032, 0.018, 0.01), (-0.02, -0.765, 0.002, 0.002, 0.003)]
+TWIN_PRONG_R = [(-0.012, -0.09, 0.022, 0.022, 0.013), (-0.1, -0.17, 0.032, 0.022, 0.013), (-0.155, -0.285, 0.034, 0.022, 0.013),
+                (-0.15, -0.41, 0.028, 0.018, 0.011), (-0.095, -0.53, 0.002, 0.002, 0.003)]
 
 
 def greatblade(w):
@@ -868,24 +979,37 @@ def t_longblade(w):
             w.box((0, y, -0.45), (0.008, 0.002, 0.5), "glow", 0.0)
 
 
+def _on_line(ctrl, z0, z1, off=0.0, half=0.006, flip=1):
+    """A strip outline (x, z) riding an arc_blade's own curve from z0 to z1, `off` to the right of it."""
+    line = [(flip * (p[0] + off), p[1]) for p in arc_line(ctrl) if z1 <= p[1] <= z0]
+    return [(x - half, z) for x, z in line] + [(x + half, z) for x, z in reversed(line)]
+
+
 def t_twinblades(w):
     with w.tier(1):
         for z in (0.06, -0.02):
             band(w, (0, 0, z), 0.032)
     with w.tier(2):
         band(w, (0, 0, -0.09), 0.03, wd=0.012, slot="edge")
-    with w.tier(3):
-        studs(w, ring_pts((0, 0, -0.082), 0.04, 4, 45), 0.011)
-    with w.tier(4):
-        for y in (-0.014, 0.014):
-            w.plate([(-0.01, -0.15), (0.015, -0.15), (0.03, -0.3), (-0.002, -0.3)], 0.004, "xz", at=(0, y, 0),
-                    slot="dark", edge="dark", k=0.0)
-    with w.tier(5):
-        w.spike((-0.04, 0, -0.08), (-0.09, 0, -0.05), 0.01, "edge", 5, 0.002)
-    with w.tier(6):
-        for y in (-0.0145, 0.0145):
-            w.plate([(0.0, -0.33), (0.012, -0.33), (0.03, -0.5), (0.018, -0.5)], 0.003, "xz", at=(0, y, 0),
-                    slot="glow", edge="glow", k=0.0)
+    with w.shape(2):
+        with w.tier(3):
+            studs(w, [(s, 0, -0.1) for s in (-0.076, 0.076)], 0.027)
+        with w.tier(4):
+            for y in (-0.0135, 0.0135):
+                w.plate(_on_line(TWIN_HOOK, -0.2, -0.52, 0.006, 0.013), 0.004, "xz", at=(0, y, 0), slot="dark", edge="dark", k=0.0)
+    with w.shape(3):
+        with w.tier(3):
+            studs(w, [(s, y, -0.108) for s in (-0.07, 0.07) for y in (-0.012, 0.012)], 0.013)
+        with w.tier(4):
+            for y in (-0.0125, 0.0125):
+                w.plate(_on_line(TWIN_PRONG_L, -0.2, -0.48, 0.002, 0.011), 0.004, "xz", at=(0, y, 0), slot="dark", edge="dark", k=0.0)
+        with w.tier(5):
+            for s_ in (-1, 1):
+                w.spike((s_ * 0.085, 0, -0.1), (s_ * 0.15, 0, -0.15), 0.012, "edge", 5, 0.002)
+        with w.tier(6):
+            for y in (-0.0135, 0.0135):
+                w.plate(_on_line(TWIN_PRONG_L, -0.22, -0.6, 0.002, 0.005), 0.004, "xz", at=(0, y, 0), slot="glow", edge="glow", k=0.0)
+                w.plate(_on_line(TWIN_PRONG_R, -0.22, -0.44, 0.0, 0.005, flip=-1), 0.004, "xz", at=(0, y, 0), slot="glow", edge="glow", k=0.0)
 
 
 def t_greatblade(w):
@@ -1283,6 +1407,16 @@ BUILDERS = {f.__name__: f for f in (
     talons, breakers, staff, wand)}
 
 
+def shown_tris(ob):
+    """The triangles each grade shows, Alpha to Omega."""
+    out = [0] * (OMEGA + 1)
+    for p in ob.data.polygons:
+        _, lo, hi = slot_tag(ob.data.materials[p.material_index].name)
+        for g in range(lo, hi + 1):
+            out[g] += len(p.vertices) - 2
+    return out
+
+
 def build(wid):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bp._mats.clear()
@@ -1291,7 +1425,7 @@ def build(wid):
     if wid in TIERS:
         TIERS[wid](w)
     ob = w.build()
-    tris = bp.tri_count(ob)
+    tris = shown_tris(ob)
     os.makedirs(SRC, exist_ok=True)
     open(os.path.join(SRC, ".gdignore"), "a").close()   # Godot must not import the .blend files
     for o in bpy.context.scene.objects:
@@ -1310,8 +1444,8 @@ def main(ids):
     for wid in ids or list(BUILDERS):
         tris = build(wid)
         budget = BUDGET.get(wid, DEFAULT_BUDGET)
-        mark = "" if tris <= budget else "  OVER BUDGET %d" % budget
-        print("%s: %d triangles%s" % (wid, tris, mark))
+        mark = "" if max(tris) <= budget else "  OVER BUDGET %d" % budget
+        print("%s: %d triangles at most (Alpha to Omega: %s)%s" % (wid, max(tris), " ".join(map(str, tris)), mark))
         if mark:
             over.append(wid)
     if over:

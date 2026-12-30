@@ -6,7 +6,7 @@ extends RefCounted
 ## cooldown, a tell or where anybody stands. All times are game seconds, after the hit pause.
 
 ## family: [hold (s), speed of the pose meanwhile (1 = as a miss), kickback of the arms (rad)].
-## A blade drags through, a blunt head stops dead and bounces, a point sticks and is pulled out. Scaled by WeaponDef.weight() (step 626):
+## A blade drags through, a blunt head stops dead and bounces, a point sticks and is pulled out. Scaled by WeaponDef.weight() (step 627):
 ## a light weapon hardly holds (Twinblades swing every 0.18 s, Talons 0.16 s). Every melee family is here; guns and the wand aren't.
 const BITE := {
 	# light
@@ -48,7 +48,7 @@ static func bites(family: String) -> bool:
 
 
 ## The hit pause a blow asks for (s, before Tuning.HITSTOP_SCALE and ImpactFeel's cap). A charged blow pauses as long as the family's
-## finisher (step 626; it was 2.0 against 2.1 and up). `scale`: PlayerController.finisher_scale.
+## finisher (step 627; it was 2.0 against 2.1 and up). `scale`: PlayerController.finisher_scale.
 static func pause(hitstop: float, big: bool, scale: float, killed: bool) -> float:
 	return hitstop * (1.5 * scale if big else 1.0) * (1.6 if killed else 1.0)
 
@@ -59,7 +59,7 @@ static func held(hold: float, left: float) -> float:
 
 
 ## What a charged release is too short to hold of its bite (s): the Longblade's and the Spear's pause that much longer instead, so the
-## blow stops as long in all as their finisher (step 626).
+## blow stops as long in all as their finisher (step 627).
 static func lost(family: String, action: String, length: float) -> float:
 	if not bites(family):
 		return 0.0

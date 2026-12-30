@@ -1,5 +1,5 @@
 extends TestCase
-## Step 626 (docs/PLAN-weapon-impact.md, A3): every melee family bites, by its weight, and a charged blow lands as hard as the finisher.
+## Step 627 (docs/PLAN-weapon-impact.md, A3): every melee family bites, by its weight, and a charged blow lands as hard as the finisher.
 
 
 func test_every_melee_family_bites_and_nothing_else() -> void:

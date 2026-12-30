@@ -227,10 +227,12 @@ func test_every_family_has_a_modelled_weapon() -> void:
 		check(mesh != null, "%s has art/weapons/<family>.glb" % fam)
 		if mesh == null:
 			continue
-		var tris := 0
-		for i in mesh.get_surface_count():
-			tris += (mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-		check(tris >= 300 and tris <= 3000, "%s: %d triangles is a held weapon's size" % [fam, tris])
+		for g in Enums.GRADE_NAMES.size():   # what one grade shows: a file may hold three shapes (step 625)
+			var shown := ModelLibrary._weapon_mesh_at(fam, g)
+			var tris := 0
+			for i in shown.get_surface_count():
+				tris += (shown.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			check(tris >= 300 and tris <= 3000, "%s grade %d: %d triangles is a held weapon's size" % [fam, g, tris])
 		check(mesh.get_surface_count() >= 3, "%s wears at least three materials" % fam)
 
 
@@ -317,6 +319,82 @@ func test_grades_add_parts_without_reach() -> void:
 	var w := ModelLibrary.weapon_shape(SliceContent.weapon("Longblade", Enums.Grade.DELTA))
 	check(ModelLibrary.weapon_slot_material(w, "dark") != null, "tier slots still dress by their base slot")
 	ModelLibrary.discard(w)
+
+
+## Families with three silhouettes (build_weapons.py `w.shape(n)`, step 625). The others are one shape for every grade.
+const SHAPED := ["Twinblades"]
+const SHAPE_GRADES := [[0, 1, 2], [3, 4], [5, 6]]   # Alpha-Gamma, Delta-Epsilon, Zeta-Omega
+
+
+## The blade's outline at one grade: the corners of its steel, sorted, without the parts a grade stacks on.
+func _steel(fam: String, grade: int) -> PackedVector3Array:
+	var m := ModelLibrary._weapon_mesh_at(fam, grade)
+	var out := PackedVector3Array()
+	for i in m.get_surface_count():
+		if ModelLibrary._slot_base(ModelLibrary._surface_slot(m, i)) == "metal":
+			out.append_array(m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX])
+	out.sort()
+	return out
+
+
+func test_slots_say_which_grades_show_them() -> void:
+	eq(ModelLibrary._slot_grades("metal"), Vector2i(0, 6), "an untagged slot shows at every grade")
+	eq(ModelLibrary._slot_grades("dark_g3"), Vector2i(3, 6), "a tier part shows from its grade up")
+	eq(ModelLibrary._slot_grades("metal_g0to2"), Vector2i(0, 2), "a shape's slot stops at its last grade")
+	eq(ModelLibrary._slot_base("metal_g3to4"), "metal", "and dresses by its base slot")
+	eq(ModelLibrary._slot_base("edge"), "edge", "an untagged slot is its own base")
+
+
+func test_each_grade_gets_its_shape() -> void:
+	# Step 625: Alpha-Gamma, Delta-Epsilon and Zeta-Omega are three silhouettes; the rest keep one.
+	for fam in SliceContent.FAMILIES:
+		var full := ModelLibrary._weapon_mesh(fam)
+		var ranged := false
+		for i in full.get_surface_count():
+			ranged = ranged or ModelLibrary._slot_grades(ModelLibrary._surface_slot(full, i)).y < Enums.Grade.OMEGA
+		eq(ranged, fam in SHAPED, "%s: %s" % [fam, "three shapes" if fam in SHAPED else "one shape for every grade"])
+	for fam in SHAPED:
+		var firsts := []
+		for grades in SHAPE_GRADES:
+			var steel := _steel(fam, grades[0])
+			check(steel.size() > 0, "%s: grade %d has a blade" % [fam, grades[0]])
+			for g in grades:
+				check(_steel(fam, g) == steel, "%s: grade %d has its group's blade" % [fam, g])
+				check(not ModelLibrary._weapon_mesh_at(fam, g).has_meta(ShadowShape.KEY),
+					"%s: grade %d doesn't cast the baked shadow of all three shapes at once (step 622)" % [fam, g])
+			check(not firsts.has(steel), "%s: grade %d starts a new silhouette" % [fam, grades[0]])
+			firsts.append(steel)
+
+
+func test_shapes_keep_the_familys_reach_and_grip() -> void:
+	for fam in SHAPED:
+		var a := ModelLibrary._weapon_mesh_at(fam, 0).get_aabb()
+		for g in Enums.GRADE_NAMES.size():
+			var m := ModelLibrary._weapon_mesh_at(fam, g)
+			var b := m.get_aabb()
+			check(absf(b.position.z - a.position.z) <= 0.005, "%s grade %d: Alpha's reach (%.3f vs %.3f)" % [fam, g, b.position.z, a.position.z])
+			check(absf(b.end.z - a.end.z) <= 0.005, "%s grade %d: Alpha's length behind the hand" % [fam, g])
+			var grip := AABB()
+			for i in m.get_surface_count():
+				if ModelLibrary._surface_slot(m, i) == "grip":
+					var arr: PackedVector3Array = m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+					grip = AABB(arr[0], Vector3.ZERO)
+					for v in arr:
+						grip = grip.expand(v)
+			check(grip.has_point(Vector3.ZERO), "%s grade %d: the shared grip is at the hand" % [fam, g])
+
+
+func test_both_hands_hold_the_grades_shape() -> void:
+	for g in [Enums.Grade.ALPHA, Enums.Grade.DELTA, Enums.Grade.OMEGA]:
+		var m := ModelLibrary.build(&"pyrefang", Color.WHITE, Enums.Element.FIRE)
+		var w := SliceContent.weapon("Twinblades", g)
+		m.hold(ModelLibrary.weapon_shape(w))
+		m.hold_off(ModelLibrary.weapon_shape(w))
+		var want := ModelLibrary._weapon_mesh_at("Twinblades", g)
+		for hand in ["Weapon", "WeaponOff"]:
+			var held := m.find_child(hand, true, false).get_node("Mesh") as MeshInstance3D
+			check(held.mesh == want, "grade %d: %s has the grade's shape" % [g, hand])
+		ModelLibrary.discard(m)
 
 
 func test_omega_weapons_have_an_aura() -> void:
