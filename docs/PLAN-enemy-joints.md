@@ -1,7 +1,7 @@
 # Plan: joints for the enemies
 
 Owner, 30 Dec 2026: "go over the enemy models and their movement as they need joints now like we gave the player characters".
-**Status: built are J1, the Gristlehop pilot (step 610, section 9), J3, the stalkers (step 611), and the three toads of J4 (step 612; both in section 10). The owner's go for all the other rows came on 30 Dec 2026, bosses included; J2 is next.**
+**Status: built are J1 (step 610), J2 (615), J3 (611) and the three toads of J4 (612). The owner's go for all the rest, 30 Dec 2026: run the rows in order without asking.**
 
 Written against `main` at step 607. Pictures: [enemy-joints-review.jpg](art/enemy-joints-review.jpg).
 
@@ -57,7 +57,7 @@ Size: M = one step, L = a long one.
 | Row | What | Enemies | Size |
 |---|---|---|---|
 | **J1 pilot, built (step 610)** | The two flags, sockets, a hind shin and foot, a hop that plants its feet, bend against cut measured, the measurements of section 7 as a unit test. Front legs left alone | Gristlehop | L |
-| **J2** | Sockets for every other enemy with legs, no new joints; full stride for bosses that walk in a held pose | the other 34 with walking legs | M |
+| **J2, built (step 615)** | Sockets for every other enemy with legs, no new joints; full stride for bosses that walk in a held pose | the other 34 with walking legs | M |
 | **J3, built (step 611)** | Knees and elbows | Rootstalker, Cablestalker, Voidstalker | L |
 | **J4, toads built (step 612)** | The hopper on heavy bodies | built: Gloomtoad, Voltoad, Comet Toad; still to do: Patient Nine, Gloam Matriarch | M left |
 | **J5** | The splayed leg, made on region 1's beetle; legs tucked into the shell for its roll | Rustcarapace, then Brinecrab Sentinel, Starshell Sentinel | L |
@@ -244,3 +244,11 @@ time on the ground or change the hop, without changing how fast it moves.
 - **A high leap needs its feet down early:** `model.land_from`. With the Gristlehop's value the toad's knee went through its whole range in one frame as it landed.
 - **Set `walk_swing` and `run_swing` to what the leg reaches with its foot flat,** or the foot is dragged at the end of the step (0.38 and 0.47 for the stalkers).
 - **Left alone:** the toads' front legs still never stand still. Cablestalker and Voltoad were over 25k triangles before and still are. The Brood Frog and the Matriarch keep the straight legs (`_toad()`).
+
+## 11. What the sockets found (J2, step 615)
+- **A shear, not a turn** (`CreatureModel._stick_leg`): the top of a straight leg goes with the hips, the leg slants to a foot that stays put, and the sole stays flat. It needs no foot point, so it fits a crab's leg as
+  well as a robot's. The leg comes off the body 0% of its length where it was up to 171% (all 28 kinds measured, every move).
+- **Past 0.7 of a leg length** (`SLANT`) the foot is dragged along instead of the leg stretching further.
+- **A body that falls** (a boss's topple, the Lode Warden half out of the ground) lies on legs folded to a quarter of their height (`FOLDED`): there the top of a leg may sit above its place, inside the body.
+- **A held pose keeps its full stride**, for every kind: in the ready pose feet are still 25-45% of the time where they were still 0%.
+- Later rows give knees to these bodies: `hock` takes a leg over to `_own_leg`, and the straight-leg code stops touching it.
