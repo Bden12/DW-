@@ -360,6 +360,8 @@ func test_each_grade_gets_its_shape() -> void:
 			check(steel.size() > 0, "%s: grade %d has a blade" % [fam, grades[0]])
 			for g in grades:
 				check(_steel(fam, g) == steel, "%s: grade %d has its group's blade" % [fam, g])
+				check(not ModelLibrary._weapon_mesh_at(fam, g).has_meta(ShadowShape.KEY),
+					"%s: grade %d doesn't cast the baked shadow of all three shapes at once (step 622)" % [fam, g])
 			check(not firsts.has(steel), "%s: grade %d starts a new silhouette" % [fam, grades[0]])
 			firsts.append(steel)
 
