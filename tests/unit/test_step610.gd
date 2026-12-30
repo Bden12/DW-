@@ -30,12 +30,12 @@ func _ball(m: CreatureModel, i: int) -> Vector3:
 	return m.transform * k.leg.transform * k.shin.transform * k.foot.transform * Vector3(0, -k._sole.y, k._sole.x)
 
 
-func test_only_its_hind_legs_bend() -> void:
+func test_its_legs_bend() -> void:
 	var m := ModelLibrary.build(&"gristlehop", Color.GRAY, Enums.Element.NEUTRAL)
 	eq(m.knees.size(), 2, "two knees")
 	check(not m.strides, "it still hops: it doesn't run like a player form")
 	var sk := m.skin.skeleton
-	eq(sk.get_bone_count(), 6, "thigh, shin and foot of each hind leg")
+	eq(sk.get_bone_count(), 13, "thigh, shin and foot of each hind leg, three to a front one (step 624), and the hips those ride on")
 	var names := ModelLibrary.joint_names(m)
 	for j: Node3D in names:
 		var b := sk.find_bone(names[j])
@@ -130,8 +130,8 @@ func test_a_broken_body_takes_the_bent_leg_apart_at_its_joints() -> void:
 			for piece: Dictionary in pieces:
 				check(piece.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_BONES == 0, "a flying piece is no longer skinned")
 				var stem: String = String(mi.skin.get_bind_name(piece.bone)) if mi.skin.get_bind_bone(piece.bone) < 0 else m.skin.skeleton.get_bone_name(mi.skin.get_bind_bone(piece.bone))
-				var joint: Node3D = {"Leg": m.knees[i].leg, "Shin": m.knees[i].shin, "Foot": m.knees[i].foot}[stem.left(-1)]
+				var joint: Node3D = {"Leg": m.knees[i].leg, "Shin": m.knees[i].shin, "Foot": m.knees[i].foot, "Arm": m.arms[i], "Fore": m.fores[i].shin, "Paw": m.fores[i].paw}[stem.left(-1)]
 				var at := ComboFx._place_of(mi, piece) * (mi.skin.get_bind_pose(piece.bone).affine_inverse() * Vector3.ZERO)
 				check(at.distance_to(joint.global_position) < 0.01, "%s breaks off where it is drawn (%s, %s)" % [stem, at, joint.global_position])
-	eq(legs, 2, "both hind legs")
+	eq(legs, 4, "all four legs")
 	m.get_parent().free()

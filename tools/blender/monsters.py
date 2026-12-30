@@ -99,7 +99,7 @@ def gristlehop(c):
         a.add(tip((.03*s,-.14,.07),(.05*s,-.16,.17),.03),k=.02)
         for k in (-1,0,1): a.add(tip((.026*k,-.4,-.14),(.034*k,-.47,-.23),.015),"claw",k=.004)
         a.paint(fur(blob((0,-.36,-.08),(.1,.12,.12)),.04,.025),"dark")
-        c.sculpt(f"Arm{i}","arm",a,.005,450)
+        c.sculpt(f"Arm{i}","arm",a,.005,450); c.bend(f"Arm{i}", a, .015, {f"Arm{i}": ((0, .04, .02), (.02*s, -.13, .06)), f"Fore{i}": ((.02*s, -.16, .055), (0, -.33, -.055)), f"Paw{i}": ((0, -.4, -.1), (0, -.43, -.23))})
     t=Sculpt("main")
     for k in range(6): a=k*1.05; t.add(tip((0,0,.0),(math.sin(a)*.1,.04+math.cos(a)*.08,.2),.05),"belly" if k%2 else "main",k=.02)
     c.sculpt("Tail0","tail",t,.006,300,spikes=("main","belly"))

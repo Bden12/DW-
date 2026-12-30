@@ -11,7 +11,7 @@ import numpy as np
 
 from kit import Sculpt, ball, blob, cyl, limb, rbox, ribbon, tip, torus
 from monsters import BONE, FUR, chain, side
-from monsters_gloam import SKIN, drip, jit, roots, stalker_bends, toad_arm, toad_leg, warts
+from monsters_gloam import SKIN, drip, jit, roots, stalker_bends, toad_arm, toad_hand, toad_leg, warts
 from monsters_wild import V, cs, eyes, sn, tup
 
 PLATE = ((.42, .34, .28), (10, 5, 10))
@@ -330,7 +330,7 @@ def voltoad(c):
         s = side(c, f"Arm{i}"); a = toad_arm(s)
         if s > 0: a.add(cyl((.02*s, -.26, .0), (.0, -.46, -.1), .145, .02), "metal", k=.01); a.add(torus((.01*s, -.36, -.05), .15, .016, (26, 0, 0)), "glow", k=.004); cable(a, [(.1*s, -.02, .1), (.18*s, -.16, .1), (.14*s, -.3, .06)], .022, "accent")
         else: stitches(a, [(.13*s, -.06, -.08), (.15*s, -.28, -.06), (.1*s, -.5, -.14)], .01, .04, (s, 0, -.4))
-        c.sculpt(f"Arm{i}", "arm", a, .008, 1800)
+        c.sculpt(f"Arm{i}", "arm", a, .008, 1800); toad_hand(c, i, a)
     c.paint_hide(TONES["voltoad"])
 
 
@@ -422,7 +422,7 @@ def patient_nine(c):
         s = side(c, f"Arm{i}"); a = Sculpt("main"); z = c.joint[f"Arm{i}"]["xform"][1]
         a.add(limb((0, .06, 0), (.03*s, -.22, .05), .07, .05)); a.add(limb((.03*s, -.22, .05), (.01*s, -z + .1, -.06), .05, .038), k=.02); a.add(cyl((.028*s, -.2, .045), (.02*s, -.36, .0), .066, .012), "metal", k=.006); a.add(torus((.022*s, -.28, .02), .068, .012, (14, 0, 0)), "glow" if s > 0 else "accent", k=.004)
         for k in range(3): x = .01*s + (k - 1)*.04; a.add(limb((.01*s, -z + .09, -.07), (x*1.2, -z + .05, -.15), .03, .025), k=.012); a.add(tip((x*1.2, -z + .055, -.15), (x*1.4, -z + .01, -.27), .022), "claw", k=.004)
-        c.sculpt(f"Arm{i}", "arm", a, .0055, 850)
+        c.sculpt(f"Arm{i}", "arm", a, .0055, 850); c.bend(f"Arm{i}", a, .015, {f"Arm{i}": ((0, .04, 0), (.03*s, -.2, .05)), f"Fore{i}": ((.03*s, -.24, .045), (.01*s, -.46, -.05)), f"Paw{i}": ((.01*s, -.53, -.1), (.01*s, -.57, -.27))})
     t = Sculpt("main"); t.add(blob((0, .03, .04), (.07, .08, .09))); cable(t, [(0, .05, .08), (.03, .1, .24), (-.02, .02, .4), (.02, -.12, .5)], .022, "dark"); cable(t, [(.02, .03, .08), (-.04, .0, .24), (.03, -.12, .36)], .016, "accent"); t.add(cyl((.015, -.1, .485), (.03, -.18, .54), .032, .006), "metal", k=.005); t.add(ball((.032, -.19, .546), .02), "glow", k=.002)
     c.sculpt("Tail0", "tail", t, .005, 700); c.paint_hide(TONES["patient_nine"])
 
