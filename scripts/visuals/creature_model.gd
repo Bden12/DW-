@@ -777,6 +777,8 @@ func _read_mover(delta: float) -> void:
 		_vel_local = _vel_local.lerp(Vector3.ZERO, MoveFeel.smooth(10.0, delta))
 		return
 	var v: Vector3 = mover.velocity
+	if mover is PlayerController and (mover as PlayerController).is_carried():
+		v = Vector3(0.0, v.y, 0.0)   # riding (step 623): you stand, the leaf moves
 	# Leaving the ground needs real vertical speed (no flicker on bumps); once up, it stays up until
 	# the floor is touched (step 278: the hang at the apex, |vy| ~ 0, no longer read as a landing).
 	var in_air: bool = mover is CharacterBody3D and not (mover as CharacterBody3D).is_on_floor() \

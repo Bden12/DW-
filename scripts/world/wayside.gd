@@ -136,6 +136,8 @@ static func activity_points(f: FieldArea, with_waysides: bool = true) -> Array:
 	for t in f.triggers + f.trip_zones + f.event_triggers:
 		out.append(t.position)
 	_collect(f, out)
+	for ride in f.rides:   # always there, whatever the trip rolls
+		out.append_array(ride.points())
 	if with_waysides:
 		for w in f.waysides:
 			out.append_array(w.points())

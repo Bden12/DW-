@@ -217,6 +217,7 @@ var _jump_landed := {}   # course:link keys the bot has landed at least once
 var _field_id := 0
 var _field_route: Array = []
 var _fwp := 0
+var _ride_bot := RideBot.new()   # the "ride" waypoint: Gloamfen's leaf skimmer (step 623)
 var _hook_bot := HookBot.new()   # "hook" waypoints on star anchors (step 299)
 var _jump_bot := JumpBot.new()   # "jump" waypoints on jump courses (step 124)
 var scout_spoke := false
@@ -865,6 +866,9 @@ func _field_phase(player: PlayerController) -> void:
 		if _hook_bot.step(player, _field_route[_fwp], _last_delta, _walk_to):   # step 321: no fight or pickup mid-chain
 			_fwp += 1
 		return
+	if player.ride != null:   # aboard: the leaf goes where it goes, whatever is on the bank
+		_ride_bot.step(player, player.ride, _last_delta, _step_to)
+		return
 	var nearest := _nearest_enemy(player, 22.0)
 	if nearest:
 		_fight(player, nearest)
@@ -939,6 +943,10 @@ func _field_phase(player: PlayerController) -> void:
 			_fwp += 1
 		else:
 			_fwp = _hook_rewind(player, _field_route, _fwp)
+		return
+	if wp.get("action", "") == "ride" and (_ride_bot.phase != "approach" or _flat_dist(player.global_position, wp.at) < 3.0):
+		if _ride_bot.step(player, (f as GloamfenField).leaf_ride, _last_delta, _step_to):
+			_fwp += 1
 		return
 	var engaged: bool = _siege_engaged and wp.get("action", "") == "waystone"
 	if _flat_dist(player.global_position, wp.at) > 0.8 and not engaged:
@@ -1746,6 +1754,14 @@ func _step(player: Node3D, to: Vector3) -> void:
 	# The bot moves the body directly; tell the model how fast so it walks (and steps) as in play.
 	if _last_delta > 0.0:
 		(player as CharacterBody3D).velocity = Vector3(step.x, 0, step.z) / _last_delta
+
+
+## Straight at `p`, no nav: onto a leaf over water and off it again.
+func _step_to(player: PlayerController, p: Vector3) -> void:
+	var to := p - player.global_position
+	to.y = 0.0
+	if to.length() > 0.05:
+		_step(player, to)
 
 
 func _fight(player: PlayerController, target: Node3D) -> void:
@@ -2826,6 +2842,10 @@ func _report_region() -> void:
 		checks = {"%s: started at the siege (idols lit, causeway up) from its entry fixture" % region_key: region_spawn_ok and g.causeway_up}
 	checks.merge(siege_checks)
 	checks.merge(_own_sound_check(d))
+	if region_at == "field" and f is GloamfenField:
+		var leaf := (f as GloamfenField).leaf_ride
+		checks["%s: rode the leaf skimmer to the boardwalk (%d ridden, last: %s, %d of %d lights, %d shards, %d falls)" % [region_key,
+			leaf.rides_done, leaf.last_end, leaf.paid_light.count(true), leaf.lights.size(), leaf.paid, leaf.falls]] = leaf.rides_done > 0 and leaf.falls == 0
 	if region_at == "field":
 		for e in f.pack_enemies:
 			if is_instance_valid(e) and not e.is_dead():

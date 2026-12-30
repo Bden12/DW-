@@ -25,6 +25,7 @@ var trauma: float = 0.0
 var _dip := 0.0     # landing dip (m), eases back
 var _aim_lead := Vector3.ZERO   # eased lean toward the aim (gun aim mode)
 var _hook_lead := Vector3.ZERO  # eased lean toward the Starhook's target
+var _ride_lead := Vector3.ZERO  # eased lean along a ride (step 623)
 var _look := Vector3.ZERO   # eased look-ahead offset
 const SHAKE_OFFSET := 0.35     # metres at full trauma
 const SHAKE_ROLL := 0.035      # radians at full trauma
@@ -180,6 +181,7 @@ func _process(delta: float) -> void:
 	want_dist = pushed_distance(want_dist, push_envelope(_push_age), _framing)
 	if not _framing:
 		want_dist += _hook_lead.length() / Tuning.HOOK_LOOK_MAX * Tuning.HOOK_LOOK_BACK
+		want_dist += _ride_lead.length() / Tuning.RIDE_LOOK * Tuning.RIDE_LOOK_BACK
 	_current_distance = lerpf(_current_distance, want_dist, MoveFeel.smooth(3.0, delta))
 	_pitch = lerpf(_pitch, frame_pitch if _framing and frame_pitch > 0.0 else pitch_degrees, MoveFeel.smooth(2.2, delta))
 	_dip *= exp(-Tuning.LAND_DIP_RECOVER * delta)
@@ -204,7 +206,12 @@ func _process(delta: float) -> void:
 		if not _framing and not aiming and target.has_method("hook_look"):
 			reach = target.hook_look()
 		_hook_lead = _hook_lead.lerp(reach, MoveFeel.smooth(Tuning.HOOK_LOOK_EASE, delta))
-		focus += _look + _aim_lead + _hook_lead
+		# On the leaf the view runs well ahead of you and draws back: at that pace you must see what is coming.
+		var ahead := Vector3.ZERO
+		if not _framing and target.has_method("ride_look"):
+			ahead = target.ride_look()
+		_ride_lead = _ride_lead.lerp(ahead, MoveFeel.smooth(Tuning.HOOK_LOOK_EASE, delta))
+		focus += _look + _aim_lead + _hook_lead + _ride_lead
 		if _framing:
 			focus = focus.lerp(frame_center, 0.5)
 		global_position = global_position.lerp(focus, MoveFeel.smooth(follow_speed, delta))
