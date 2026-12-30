@@ -223,6 +223,7 @@ class Survey extends RefCounted:
 	var _near := {}                  # Vector2i (16 m square) -> the circles reaching into it
 	var _samples := {}               # Vector2i (16 m square) -> route sample indices in it
 	var _walk := {}                  # Vector2i (4 m square) -> the route's walked points in it
+	var _firm := PackedByteArray()   # a cell each, one cell of border round the map: 1 where nothing keeps a wayside's edge off
 	var _ground := {}
 	var _clear := {}
 	var _beside := {}
@@ -240,6 +241,7 @@ class Survey extends RefCounted:
 		s.content = Wayside.activity_points(f, false)
 		s.siege = Wayside.siege_points(f)
 		s._keep_outs()
+		s._firm_cells()
 		s._bucket()
 		s._walked()
 		return s
@@ -308,6 +310,16 @@ class Survey extends RefCounted:
 	func _key(x: float, z: float) -> Vector2i:
 		return Vector2i(floori(x / BUCKET), floori(z / BUCKET))
 
+	## ground() asks for the cells round a spot some 250,000 times a field: one table instead of the map's own calls (step 596).
+	func _firm_cells() -> void:
+		var l := field.layout
+		_firm.resize((l.width + 2) * (l.height + 2))
+		for row in l.height:
+			for col in l.width:
+				var ch := l.at(col, row)
+				if ch != "" and not Wayside.NEVER.contains(ch) and field.walkable(col, row):
+					_firm[(row + 1) * (l.width + 2) + col + 1] = 1
+
 	func _bucket() -> void:
 		for c in circles:
 			var lo := _key(c.x - c.z, c.y - c.z)
@@ -371,11 +383,15 @@ class Survey extends RefCounted:
 		var ok := here != "" and letters.contains(here) and field.walkable(c.x, c.y)
 		if ok:
 			var d := margin * 0.7
-			for o in [Vector2(margin, 0), Vector2(-margin, 0), Vector2(0, margin), Vector2(0, -margin),
-					Vector2(d, d), Vector2(-d, d), Vector2(d, -d), Vector2(-d, -d)]:
-				var n := l.cell_of(p + Vector3(o.x, 0, o.y))
-				var ch := l.at(n.x, n.y)
-				if ch == "" or Wayside.NEVER.contains(ch) or not field.walkable(n.x, n.y):
+			var wide := l.width + 2
+			var left := l.origin_col + 0.5
+			var up := l.height - 0.5
+			for o: Vector3 in [Vector3(margin, 0, 0), Vector3(-margin, 0, 0), Vector3(0, 0, margin), Vector3(0, 0, -margin),
+					Vector3(d, 0, d), Vector3(-d, 0, d), Vector3(d, 0, -d), Vector3(-d, 0, -d)]:
+				var q := p + o   # as TileLayout.cell_of
+				var col := clampi(floori(q.x / TileLayout.CELL + left), -1, l.width) + 1
+				var row := clampi(floori((q.z - l.bottom_z) / TileLayout.CELL + up), -1, l.height) + 1
+				if _firm[row * wide + col] == 0:
 					ok = false
 					break
 		_ground[key] = ok

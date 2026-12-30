@@ -26,7 +26,7 @@ note when a step is left half done. Design lives in GDD 09 (Field areas, Dungeon
 | 3 | Field area: map, packs, events, gate, waystone | `field-area` | `check.sh --smoke` |
 | 4 | Portal entry | `portal-entry.md` | `--smoke` |
 | 5 | Dungeon: map, rooms, hazards, dressing, secrets | `dungeon` | `--region <key> --at dungeon` |
-| 6 | Boss: GDD 18 loop, phases, break part | `enemy-kind`, `dungeon` | `--region <key> --at dungeon`, boss runs |
+| 6 | Boss: GDD 18 loop, phases, break part | `enemy-kind`, `dungeon` | `--region <key> --at <boss>` (a row in `tests/smoke_bosses.gd`), then `--at dungeon` once |
 | 7 | Balance pass | `balance-pass` | table + 3 runs |
 | 8 | Docs, trailer shot, perf | `verify-and-ship`, `benchmark` | unit; bench counts |
 

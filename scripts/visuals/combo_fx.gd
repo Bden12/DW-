@@ -16,6 +16,8 @@ var debris: FxDebris
 var _more: Array[FxDebris] = []   # further debris of other meshes
 var _events: Array = []     # {t, run: Callable}, soonest first
 var _movers: Array = []     # {born, run: Callable(age) -> bool}: run each step until it says it is done
+var by: WeakRef = null        # who set it off (step 600: Exsanguinate streams to them); set before begin()
+var strong := false          # it hit harder than usual (step 606: Brittle on a reeling enemy); set before begin()
 var _target: WeakRef = null
 var _big := false
 var _dead := false

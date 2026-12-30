@@ -5,6 +5,7 @@ extends TestCase
 
 func _field() -> SaltmereFlats:
 	var f := SaltmereFlats.new()
+	f.forced_waysides = [""]   # not what these tests are about, and a third of the time a field takes to build
 	f.mode = Enums.Mode.NORMAL
 	f.rng.seed = 7
 	f.build()

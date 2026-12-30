@@ -103,7 +103,8 @@ func _fell(f: UnderFloor) -> Knellborn:
 	for i in 2400:
 		p.global_position = f.boss_centre() + Vector3(0, 0.1, 9)
 		await _frames(1)
-		boss = get_nodes_in_group("enemies").filter(func(e): return e is Knellborn and not e.is_dead()).front() if not get_nodes_in_group("enemies").is_empty() else null
+		var up := get_nodes_in_group("enemies").filter(func(e): return e is Knellborn and not e.is_dead())
+		boss = up[0] if not up.is_empty() else null
 		if boss != null and boss._anchored and boss.uses.size() > 0:
 			break
 	return boss

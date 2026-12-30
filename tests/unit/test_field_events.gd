@@ -9,6 +9,7 @@ var _rewards: Array = []
 
 func _field(kinds: Array, seed_value: int = 11) -> SaltmereFlats:
 	var f := SaltmereFlats.new()
+	f.forced_waysides = [""]   # not what these tests are about, and a third of the time a field takes to build
 	f.rng.seed = seed_value
 	f.forced_events = kinds
 	f.forced_hunt = 0

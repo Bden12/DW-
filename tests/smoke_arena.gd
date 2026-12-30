@@ -75,6 +75,7 @@ var region_key := _flag_value("--region")
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var _fwp_base := 0   # --at wpN: the route was cut to start at this waypoint
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
+var _boss_run: SmokeBosses   # --at <one of SmokeBosses.STARTS>
 const REGION_STARTS := ["below", "field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star", "citadel", "orrery"]
 ## --at stand (step 258, R3-17): the boss start with a mortal bot that only stands and hits (no prisms, no dodging):
 ## Specimen Zero must win that one (D12: standing still to trade blows loses).
@@ -320,7 +321,8 @@ static func _region_run() -> bool:
 	var a := OS.get_cmdline_user_args()
 	var i := a.find("--region")
 	# Region 1's own starts: its siege (`--region saltmere --at siege`, step 429) and the Belfry (`--at below`); the rest is the default run.
-	return i >= 0 and i + 1 < a.size() and (String(a[i + 1]) != "saltmere" or a.has("siege") or a.has("below"))
+	return i >= 0 and i + 1 < a.size() and (String(a[i + 1]) != "saltmere" or a.has("siege") or a.has("below")
+		or Array(a).any(func(x): return SmokeBosses.has(x)))   # or one of its bosses alone
 
 
 ## The value after a `--flag` on the command line ("" if the flag is absent or last).
@@ -348,8 +350,8 @@ func _initialize() -> void:
 		print("FAIL --region: unknown region '%s'" % region_key)
 		quit(1)
 		return
-	if _region_run() and not region_at in REGION_STARTS and not region_at.begins_with("wp"):
-		print("FAIL --at: unknown start point '%s' for --region %s (known: %s)" % [region_at, region_key, REGION_STARTS])
+	if _region_run() and not region_at in REGION_STARTS and not SmokeBosses.has(region_at) and not region_at.begins_with("wp"):
+		print("FAIL --at: unknown start point '%s' for --region %s (known: %s)" % [region_at, region_key, REGION_STARTS + SmokeBosses.STARTS.keys()])
 		quit(1)
 		return
 	# SMOKE_TIME_SCALE=<n> runs the game n times faster (an experiment; the bot's timers use the
@@ -602,6 +604,11 @@ func _camp_phase(player: PlayerController) -> void:
 			_under = SmokeUnder.new()
 			_under.start(self, player)
 			next_phase("dungeon")
+			return
+		if SmokeBosses.has(region_at) and region_spawn_ok:   # step 596: one boss alone
+			_boss_run = SmokeBosses.new()
+			region_spawn_ok = _boss_run.begin(self, player)
+			next_phase("dungeon" if region_spawn_ok else "done")
 			return
 		if region_at == "moon" and region_spawn_ok:   # step 323 (R4-17): the Moonwell Sanctum from the entry fixture
 			_start_at_moonwell(player)
@@ -1171,6 +1178,9 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if _under != null:
 		_under.step(player, _last_delta)
 		return
+	if _boss_run != null and _boss_run.step(_last_delta):
+		next_phase("done")
+		return
 	var d: DrownedSpire = null
 	if is_instance_valid(_first_dungeon):
 		if _first_dungeon is BlightrootHollow:
@@ -1395,7 +1405,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 
 
 func _max_seconds() -> float:
-	return REGION_CAPS.get(region_at, MAX_GAME_SECONDS) if _region_run() else MAX_GAME_SECONDS
+	return REGION_CAPS.get(region_at, SmokeBosses.CAP if SmokeBosses.has(region_at) else MAX_GAME_SECONDS) if _region_run() else MAX_GAME_SECONDS
 
 
 var _prog_pos := Vector3.INF
@@ -2724,6 +2734,19 @@ func _report() -> void:
 
 ## A --region run (a region after the first): only that region's checks, from its direct start.
 func _report_region() -> void:
+	if _boss_run != null:
+		var own := {}
+		if _boss_run.start.checks.size() > 0:
+			var d0 := _first_dungeon
+			own = _hollow_checks() if d0 is BlightrootHollow else _crucible_checks() if d0 is Crucible else _dawn_checks() if d0 is DawnSanctum \
+				else _moonwell_checks() if d0 is MoonwellSanctum else _starfall_checks()
+		var all_ok := true
+		var got := _boss_run.report(own)
+		for k in got:
+			print(("PASS " if got[k] else "FAIL ") + k)
+			all_ok = all_ok and got[k]
+		quit(0 if all_ok else 1)
+		return
 	if region_key == "saltmere" and region_at == "siege":   # step 429: the Gate Siege alone
 		var held := siege_seen and siege_won and siege_waves >= siege_total and siege_total >= 5
 		print("%s saltmere siege: all %d waves came and the Wardheart held (%d leaks, %d lost tries)" % ["PASS" if held else "FAIL",
@@ -2772,6 +2795,9 @@ func _report_region() -> void:
 	print("siege: %d waves (of %d, mode %d), %d leaks, %d lost tries; floods by wave %s; heart moves %s, hurt the player %s, %s" % [
 		siege_waves, siege_total, arena.mode,
 		siege_leaks, siege_lost, siege_floods, heart_thrown, heart_hits, heart_info])
+	# A hop trail (WaysideHops) keeps its prize among the field's chests; no bot climbs waysides, so it isn't counted (step 596).
+	var missed: Array = f.chests.filter(func(c): return is_instance_valid(c) and not c.opened and c.loot_table != "wayside").map(
+		func(c): return "%s at %s" % [c.loot_table, c.global_position.snappedf(0.1)])
 	var checks := {
 		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,
 		"%s: the saved player arrived (Lv >= 11, Spire cleared)" % region_key:
@@ -2783,8 +2809,8 @@ func _report_region() -> void:
 			_jump_landed.size() >= links,
 		"%s: all three Bloom Idols lit" % region_key: g.lit_count() == 3,
 		"%s: the causeway rose" % region_key: g.causeway_up,
-		"%s: all %d chests opened, and the %d the events gave up" % [region_key, field_chests, event_chests]:
-			field_chests + event_chests >= f.chests.size(),
+		"%s: all %d chests opened, and the %d the events gave up%s" % [region_key, field_chests, event_chests,
+			"" if missed.is_empty() else " (still shut: %s)" % ", ".join(missed)]: missed.is_empty(),
 		"%s: all %d blooms harvested" % [region_key, f.blooms.size()]: blooms_harvested >= f.blooms.size(),
 		"%s: the gate waystone and Stilthome's stone attuned" % region_key:
 			waystone_attuned and arena.progress.quests_done.has(GloamfenField.STILTHOME_STONE_ID),
@@ -3160,6 +3186,8 @@ func _crucible_phase(player: PlayerController) -> void:
 				for k in ["lock_count", "sweeps", "vents", "open_hits", "topples"]:
 					cr_cust[{"lock_count": "locks"}.get(k, k)] = e.get(k)
 				cr_cust.t += 1.0 / 60.0
+				if holds_bosses() and cr_cust.t < 180.0 and e.lock_count < 1:   # as Patient Nine (step 596)
+					e.hp = maxf(e.hp, e.max_hp * 0.2)
 			if e.level < d.zone_min and not cr_kinds.has("low:" + str(e.get_instance_id())):
 				cr_kinds["low:" + str(e.get_instance_id())] = true
 				cr_low_level += 1
@@ -3331,6 +3359,7 @@ var zero_stats := {"seen": false, "t": 0.0, "sweeps": 0, "vents": 0, "long_vents
 	"drone_calls": 0, "drones_killed": 0, "reseals": 0, "burns": 0, "reactor": false, "belts": 0, "core": false,
 	"stand_died": false, "stand_boss_hp": 1.0, "real_hp": 0.0, "gate_t": 0.0, "gates": 0, "patterns": 0}
 var _prism_cd := 0.0
+const ZERO_HELD_AT := 0.1   # under Meltdown and the second gate
 
 
 ## The player as they come down the lift after generator 3 (Lv at the Crucible's top), at the landing by shrine 3.
@@ -3377,6 +3406,10 @@ func _zero_phase(player: PlayerController) -> void:
 		zero_stats.patterns = maxi(zero_stats.patterns, sz.patterns.size())
 		zero_stats.belts = maxi(zero_stats.belts, sz.belts.size())
 		zero_stats.stand_boss_hp = sz.hp / sz.max_hp
+		# As Patient Nine (step 370): the bot kills it in 45-55 s, before the flooded vent and a burning blow come
+		# round. Held in its last phase until each has been seen once, so the check still covers every move (step 596).
+		if holds_bosses() and not zero_stand and zero_stats.t < 240.0 and (sz.long_vents < 1 or sz.burns < 1):
+			sz.hp = maxf(sz.hp, sz.max_hp * ZERO_HELD_AT)
 		if zero_stand and sz.is_inside_tree() and immortal:
 			# Mortal from its first frame in the fight, at the player's real HP; never turns a prism or dodges.
 			immortal = false
@@ -3597,6 +3630,9 @@ func _hollow_phase(player: PlayerController) -> void:
 				hollow_warden.open_hits = e.stuck_hits
 				hollow_warden.bark_hits = e.bark_hits
 				hollow_warden.t += 1.0 / 60.0
+				# As Patient Nine: it can fall in under 30 s without one charge into a wall. Held until that was seen (step 596).
+				if holds_bosses() and hollow_warden.t < 180.0 and (e.stuck_count < 1 or e.stuck_hits < 1):
+					e.hp = maxf(e.hp, e.max_hp * 0.2)
 			if e is GloamMatriarch:
 				var gm := e as GloamMatriarch
 				hollow_matriarch.seen = true
@@ -4313,6 +4349,9 @@ func _starfall_phase(player: PlayerController) -> void:
 		sf.comet_runs = maxi(sf.comet_runs, boss.comet_runs)
 		sf.star_hits_boss = boss.star_hits
 		sf.crown = boss.crown_broken or sf.crown
+		# As Patient Nine: held at a tenth until a blow landed in one of its openings (step 596).
+		if holds_bosses() and sf.boss_t < 240.0 and boss.open_hits < 1:
+			boss.hp = maxf(boss.hp, boss.max_hp * 0.1)
 	if d.rooms.all(func(r): return r.is_cleared()) and d.triggers.all(func(t): return t.is_cleared()) \
 			and _wp >= _route.size() - 1 and d.in_boss_arena(player.global_position):
 		sf.arena = true
@@ -4477,6 +4516,29 @@ var ct := {"kinds": {}, "shrines": {}, "sun_hits": 0, "moon_hits": 0, "star_hits
 ## (Sunlens), the chasm (three hooks), shrine 2, the Moon hall and its secret room, the span, the veil chasm (the lens shows
 ## its middle anchor; three hooks), the Star wing, its vault, the board (five hooks), the crown hall, shrine 3, the door and
 ## the empty arena.
+## Whether the bot ever stood where a star fell was luck (step 596): until one has hit it, it goes and stands under one it
+## passes, 40 s in all. True while it does. Only stars a short walk away over the floor.
+var _star_wait := 0.0
+
+func _under_a_star(player: PlayerController, d: OrreryCitadel) -> bool:
+	if _star_wait > 40.0:
+		return false
+	var at := player.global_position
+	for h in d.stars:
+		if h.kind != StarHazard.Kind.STAR or not h.active or _flat_dist(h.global_position, at) > 14.0:
+			continue
+		var way: Array = Array(d.nav_path(at, h.global_position))
+		if way.is_empty() or _flat_dist(way[-1], h.global_position) > 1.5 or way.size() > 14:
+			continue
+		_star_wait += _last_delta
+		_chasing = "a falling star at %s" % h.global_position
+		_chasing_at = h.global_position
+		if _flat_dist(at, h.global_position) > 0.8:
+			_walk_to(player, h.global_position)
+		return true
+	return false
+
+
 func _citadel_phase(player: PlayerController) -> void:
 	var d := _first_dungeon as OrreryCitadel
 	if not ct.hooked:
@@ -4526,6 +4588,8 @@ func _citadel_phase(player: PlayerController) -> void:
 	if _wp >= _route.size():
 		return   # the last room's fight (if any) is still on: the check at the top ends the phase
 	var wp: Dictionary = _route[_wp]
+	if ct.star_hits < 1 and wp.get("action", "") not in ["hook", "span"] and _under_a_star(player, d):
+		return
 	_chasing = "waypoint %d %s" % [_wp, wp.get("action", "")]
 	_chasing_at = wp.get("at", player.global_position)
 	var act: String = wp.get("action", "")
