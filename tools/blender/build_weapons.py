@@ -662,8 +662,8 @@ def honed_axe(w):
 
 
 def rifle(w):
-    """A longrifle, a new barrel at every grade on one wooden stock and receiver: a scoped sharpshooter, a bell-mouthed
-    musket, a bayonet carbine, a drum-fed repeater, a crossbow, a twin-railed coil gun, and Omega's split barrel with
+    """A longrifle, a new barrel at every grade on one wooden stock and receiver: a scoped sharpshooter, a musket
+    fed from a great powder horn, a carbine with a spear-broad bayonet, a repeater between two flat drums, a crossbow, a twin-railed coil gun, and Omega's split barrel with
     the bolt of light it throws."""
     w.plate([(0.05, 0.05), (0.42, 0.075), (0.45, -0.1), (0.39, -0.145), (0.2, -0.075), (0.05, -0.03)],
             0.032, "zy", slot="grip", edge="grip", k=0.012)
@@ -692,29 +692,36 @@ def rifle(w):
         w.lathe([(0, 0.022), (0.05, 0.03), (0.095, 0.058), (0.1, 0.05)], "metal", segs=12, at=(0, y, -0.855), d=(0, 0, -1))
         _bar(w, 0, y, -0.94, -0.956, 0.04, 0.04, "dark")
         w.box((0, 0.012, -0.55), (0.056, 0.05, 0.52), "grip", 0.012)                                    # wood to the bands
-        for z in (-0.42, -0.58, -0.74):
+        for z in (-0.58, -0.74):
             w.box((0, 0.028, z), (0.066, 0.09, 0.022), "dark", 0.006)
-        w.tube([(0.045, 0.06, -0.02), (0.05, 0.12, 0.0), (0.045, 0.145, -0.05)], [0.016, 0.014, 0.008], "dark", segs=6)     # the cock
-        w.box((0.045, 0.075, -0.1), (0.03, 0.05, 0.06), "edge", 0.006)
+        w.box((0.03, y, -0.45), (0.1, 0.08, 0.13), "dark", 0.014)                                       # the horn's socket
+        w.tube([(0.06, y, -0.45), (0.15, y + 0.01, -0.475), (0.24, y + 0.02, -0.455), (0.31, y + 0.03, -0.39), (0.345, y + 0.04, -0.29), (0.34, y + 0.045, -0.2)],
+               [0.062, 0.062, 0.054, 0.042, 0.027, 0.006], "bone", segs=8)                              # a great powder horn, out to one side
+        w.lathe([(0, 0.067), (0.025, 0.067)], "dark", segs=8, at=(0.13, y + 0.008, -0.47), d=(1, 0, -0.2))
+        w.lathe([(0, 0.05), (0.02, 0.047)], "dark", segs=8, at=(0.285, y + 0.026, -0.42), d=(0.75, 0.1, 0.65))
     with w.shape(2):
-        _bar(w, 0, y + 0.01, -0.29, -0.8, 0.028, 0.026, segs=8, smooth=False, bore=0.014)
-        _bar(w, 0, y - 0.045, -0.29, -0.72, 0.02, 0.02, "dark", 8)
-        for z in (-0.4, -0.7):
-            w.box((0, y - 0.018, z), (0.05, 0.12, 0.026), "dark", 0.006)
+        _bar(w, 0, y + 0.01, -0.29, -0.66, 0.034, 0.032, segs=8, smooth=False, bore=0.017)
+        _bar(w, 0, y - 0.045, -0.29, -0.6, 0.022, 0.022, "dark", 8)
+        w.box((0, y - 0.018, -0.4), (0.06, 0.12, 0.03), "dark", 0.006)
         w.tube([(0, -0.02, 0.02), (0, -0.1, -0.04), (0, -0.12, -0.13), (0, -0.05, -0.17)], [0.011] * 4, "dark", segs=6)     # a lever
-        with w.side():
-            _slab(w, [(0.0, -0.66), (0.008, -0.955), (-0.045, -0.86), (-0.055, -0.66)], 0.01, 0.018)      # a sword bayonet
-        w.box((0, -0.01, -0.665), (0.05, 0.09, 0.024), "dark", 0.006)
-        w.box((0, 0.12, -0.76), (0.012, 0.05, 0.03), "edge", 0.003)
+        w.blade([S(z, hw, t, cy=-0.005) for z, hw, t in [(-0.56, 0.035, 0.014), (-0.61, 0.06, 0.015), (-0.69, 0.125, 0.015), (-0.75, 0.13, 0.014),
+                                                         (-0.84, 0.085, 0.012), (-0.955, 0.003, 0.003)]], "ridge")          # a bayonet broad as a spear
+        w.box((0, 0.01, -0.57), (0.09, 0.1, 0.05), "dark", 0.01)
+        w.tube([(-0.15, 0, -0.54), (-0.09, 0, -0.575), (0.09, 0, -0.575), (0.15, 0, -0.54)], [0.01, 0.018, 0.018, 0.01], "dark", segs=6)
+        w.box((0, 0.1, -0.63), (0.012, 0.045, 0.03), "edge", 0.003)
     with w.shape(3):
-        _bar(w, 0, y, -0.29, -0.84, 0.02, 0.02, "dark", 8)
-        for z in (-0.33, -0.43, -0.53, -0.63, -0.73, -0.82):                                            # a vented jacket
-            _bar(w, 0, y, z + 0.028, z - 0.028, 0.042, 0.042, segs=10)
-        w.lathe([(0, 0.03), (0.03, 0.048), (0.1, 0.048), (0.115, 0.03)], "edge", segs=8, at=(0, y, -0.84), d=(0, 0, -1), smooth=False)
-        w.lathe([(0, 0.1), (0.015, 0.115), (0.075, 0.115), (0.09, 0.1)], "metal", segs=14, at=(-0.045, -0.1, -0.13), d=(1, 0, 0))  # the drum
-        for s in (-1, 1):
-            w.lathe([(0, 0.055), (0.012, 0.045)], "dark", segs=10, at=(s * 0.044, -0.1, -0.13), d=(s, 0, 0))
-        w.box((0, -0.06, -0.42), (0.045, 0.14, 0.05), "grip", 0.012, rot=(-10, 0, 0))
+        _bar(w, 0, y, -0.29, -0.84, 0.024, 0.02, "dark", 8)
+        for z in (-0.7, -0.77, -0.84):                                                                  # a vented jacket
+            _bar(w, 0, y, z + 0.022, z - 0.022, 0.042, 0.042, segs=8)
+        w.lathe([(0, 0.03), (0.03, 0.048), (0.075, 0.048), (0.09, 0.03)], "edge", segs=8, at=(0, y, -0.865), d=(0, 0, -1), smooth=False)
+        w.box((0, y, -0.51), (0.13, 0.075, 0.17), "metal", 0.014)
+        for s in (-1, 1):                                                                               # two drums lying flat, one each side
+            c = (s * 0.165, y - 0.05, -0.51)
+            w.lathe([(0, 0.11), (0.014, 0.128), (0.086, 0.128), (0.1, 0.11)], "metal", segs=16, at=c, d=(0, 1, 0))
+            w.lathe([(0, 0.05), (0.016, 0.04)], "dark", segs=8, at=(c[0], y + 0.049, c[2]), d=(0, 1, 0))
+            for k in range(6):
+                a = math.radians(60 * k + 30)
+                w.box((c[0] + math.cos(a) * 0.08, y + 0.052, c[2] + math.sin(a) * 0.08), (0.055, 0.01, 0.016), "dark", 0.003, rot=(0, -60 * k - 30, 0))
         w.box((0, 0.125, -0.12), (0.02, 0.05, 0.2), "dark", 0.005)
     with w.shape(4):
         w.box((0, 0.03, -0.56), (0.06, 0.06, 0.56), "metal", 0.012)
@@ -891,15 +898,10 @@ def twinblades(w):
         _wing_guard(w, 1.15)
     grip_wrap(w, 0.1, -0.07, 0.026)
     w.lathe([(0, 0.03), (0.02, 0.036), (0.035, 0.0)], "dark", segs=8, at=(0, 0, 0.1), d=(0, 0, 1), smooth=False)
-    turns = [k * math.pi / 8 for k in range(16)]
-    with w.shape(0):
-        w.tube([(math.cos(a) * 0.036, math.sin(a) * 0.036, 0.175) for a in turns], 0.009, "dark", segs=6, closed=True)
-        w.tube([(0, -0.03, 0.2), (0.02, -0.045, 0.27), (-0.015, -0.05, 0.34), (0.0, -0.045, 0.4)],
-               [0.012, 0.012, 0.014, 0.006], "cloth", segs=6)
-    with w.shape(1, OMEGA):                       # the ring lies flat with the blade: it meets the pommel and shows from above
-        w.tube([(math.cos(a) * 0.036, 0, 0.168 + math.sin(a) * 0.036) for a in turns], 0.009, "dark", segs=6, closed=True)
-        w.tube([(0, 0, 0.2), (0.02, -0.03, 0.27), (-0.015, -0.045, 0.34), (0.0, -0.045, 0.4)],
-               [0.012, 0.012, 0.014, 0.006], "cloth", segs=6)
+    turns = [k * math.pi / 8 for k in range(16)]            # the ring lies flat with the blade: it meets the pommel and shows from above
+    w.tube([(math.cos(a) * 0.036, 0, 0.168 + math.sin(a) * 0.036) for a in turns], 0.009, "dark", segs=6, closed=True)
+    w.tube([(0, 0, 0.2), (0.02, -0.03, 0.27), (-0.015, -0.045, 0.34), (0.0, -0.045, 0.4)],
+           [0.012, 0.012, 0.014, 0.006], "cloth", segs=6)
 
 
 # The lines of the later Twinblades (arc_blade control points: x, z, left and right half-width, half-thickness).
@@ -1435,6 +1437,7 @@ def mace(w):
     w.tube([(0, -0.03, 0.17), (0.03, -0.1, 0.19), (-0.01, -0.2, 0.19)], [0.011, 0.012, 0.006], "cloth", segs=6)
     zc = -0.68
     with w.shape(0):
+        w.lathe([(0.0, 0.024), (0.13, 0.024)], "grip", segs=12, at=(0, 0, -0.5), d=(0, 0, -1))              # the haft, on into the head
         w.ball((0, 0, zc), 0.075, "metal", segs=10)
         w.lathe([(0.0, 0.04), (0.03, 0.06), (0.05, 0.04)], "dark", segs=10, at=(0, 0, zc + 0.1), d=(0, 0, -1))
         flange = [(0.06, 0.04), (0.14, 0.12), (0.12, 0.19), (0.0, 0.2), (-0.1, 0.17), (-0.12, 0.08), (-0.07, 0.04)]
@@ -1826,7 +1829,7 @@ def launcher(w):
 
 def lobber(w):
     """A shell lobber, a new breech and barrel at every grade on one wooden stock and frame: a six-chamber drum, a
-    stubby mortar, a pan-fed thumper, a pair one over the other, a forked sling, a spiked wheel, and Omega's orb of
+    pot-bellied mortar, a pan-fed thumper, a tray of shells fed crosswise, a forked sling, a spiked wheel, and Omega's orb of
     light held in four claws."""
     w.plate([(0.1, 0.04), (0.34, 0.06), (0.36, -0.07), (0.3, -0.12), (0.16, -0.07), (0.1, -0.03)], 0.034, "zy",
             slot="grip", edge="grip", k=0.012)
@@ -1844,12 +1847,14 @@ def lobber(w):
         w.tube([(0, 0.17, 0.08), (0, 0.27, 0.0), (0, 0.27, -0.12), (0, 0.17, -0.2)], [0.014] * 4, "dark", segs=6)
         w.box((0, 0.2, -0.38), (0.03, 0.06, 0.05), "dark", 0.006)
     y = 0.08
-    with w.shape(1):
-        w.lathe([(0, 0.08), (0.04, 0.115), (0.3, 0.115), (0.36, 0.145), (0.41, 0.145), (0.415, 0.12)], "metal", segs=14, at=(0, y, -0.14), d=(0, 0, -1))
-        _bar(w, 0, y, -0.55, -0.56, 0.1, 0.1, "dark", 14)
-        for z in (-0.2, -0.36):
-            band(w, (0, y, z), 0.12, wd=0.035, segs=14)
-        w.box((0, 0.21, -0.28), (0.03, 0.05, 0.05), "dark", 0.006)
+    with w.shape(1):                                                                                    # a great pot with a lip
+        w.lathe([(0, 0.08), (0.03, 0.13), (0.09, 0.185), (0.16, 0.2), (0.23, 0.18), (0.29, 0.13), (0.33, 0.125), (0.39, 0.185), (0.41, 0.185), (0.415, 0.16)],
+                "metal", segs=16, at=(0, y, -0.14), d=(0, 0, -1))
+        _bar(w, 0, y, -0.55, -0.56, 0.145, 0.145, "dark", 14)
+        band(w, (0, y, -0.3), 0.203, wd=0.035, segs=16)
+        band(w, (0, y, -0.45), 0.13, wd=0.035, segs=16)
+        for s in (-1, 1):                                                                               # its lifting lugs
+            w.box((s * 0.212, y, -0.3), (0.05, 0.05, 0.07), "dark", 0.01)
     with w.shape(2):
         _bar(w, 0, y, -0.14, -0.55, 0.066, 0.06, segs=10, bore=0.045)
         w.lathe([(0, 0.08), (0.06, 0.08)], "dark", segs=10, at=(0, y, -0.5), d=(0, 0, -1), smooth=False)
@@ -1859,13 +1864,14 @@ def lobber(w):
             w.box((math.cos(math.radians(a)) * 0.13, 0.252, -0.09 + math.sin(math.radians(a)) * 0.13), (0.09, 0.012, 0.022), "dark", 0.003, rot=(0, -a, 0))
         w.box((0, 0.01, -0.34), (0.08, 0.07, 0.16), "grip", 0.018)
     with w.shape(3):
-        for d in (0.075, -0.075):
-            w.lathe([(0, 0.084), (0.32, 0.076), (0.38, 0.092), (0.41, 0.092)], "metal", segs=12, at=(0, y + d, -0.145), d=(0, 0, -1))
-            _bar(w, 0, y + d, -0.55, -0.559, 0.06, 0.06, "dark", 12)
-        for z in (-0.17, -0.38):
-            w.box((0, y, z), (0.2, 0.34, 0.045), "dark", 0.02)
-        for s in (-1, 1):
-            w.box((s * 0.1, y, -0.28), (0.02, 0.05, 0.2), "edge", 0.005)
+        w.lathe([(0, 0.075), (0.3, 0.066), (0.36, 0.088), (0.41, 0.088)], "metal", segs=12, at=(0, y, -0.145), d=(0, 0, -1))
+        _bar(w, 0, y, -0.55, -0.559, 0.06, 0.06, "dark", 12)
+        band(w, (0, y, -0.36), 0.078, wd=0.03, segs=12)
+        w.box((0.2, y + 0.02, -0.14), (0.46, 0.03, 0.09), "dark", 0.01)          # a tray of shells, out on the side away from the body
+        for x in (0.125, 0.215, 0.305, 0.395):
+            w.lathe([(0, 0.034), (0.012, 0.04), (0.16, 0.04)], "metal", segs=8, at=(x, y + 0.055, -0.03), d=(0, 0, -1))
+            w.lathe([(0, 0.044), (0.022, 0.044), (0.024, 0.036), (0.06, 0.026), (0.1, 0.0)], "edge", segs=8, at=(x, y + 0.055, -0.185), d=(0, 0, -1), smooth=False)
+        w.box((0, 0.15, -0.12), (0.12, 0.06, 0.15), "dark", 0.016)
     with w.shape(4):
         w.box((0, y - 0.02, -0.24), (0.09, 0.07, 0.24), "metal", 0.016)
         for s in (-1, 1):                                                                               # a sling's fork

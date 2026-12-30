@@ -723,17 +723,20 @@ var _struck: Enemy = null   # HIT_KIND's body
 
 
 ## armory with GRADES=1: every grade of each family in WEAPON (comma separated) in one run (step 632), saved as <out>_<family>_<grade>.png.
+## ONLY=1,3 takes just those grades (0 Alpha .. 6 Omega), to look again at what changed.
 func _armory_ladder(player: PlayerController) -> bool:
 	const EVERY := 14   # frames a weapon is up: the arm settles, Omega's motes rise
 	player.hp = player.max_hp
 	if frames < 60:
 		return false
 	var families := OS.get_environment("WEAPON").split(",")
+	var only := OS.get_environment("ONLY")
+	var grades := Array(only.split(",")).map(func(g): return int(g)) if only != "" else range(Enums.GRADE_NAMES.size())
 	var i := (frames - 60) / EVERY
-	if i >= families.size() * Enums.GRADE_NAMES.size():
+	if i >= families.size() * grades.size():
 		return true
-	var fam := families[i / Enums.GRADE_NAMES.size()]
-	var grade := i % Enums.GRADE_NAMES.size()
+	var fam := families[i / grades.size()]
+	var grade: int = grades[i % grades.size()]
 	if (frames - 60) % EVERY == 0:
 		player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(fam, grade as Enums.Grade)))
 	elif (frames - 60) % EVERY == EVERY - 1:
