@@ -1,17 +1,16 @@
 extends TestCase
-## Step 628 (PLAN-environments EN1): Saltmere's look pilot. It changes what you see in one stretch and nothing you play on.
+## Step 628 (PLAN-environments EN1): Saltmere's look. It changes what you see and nothing you play on.
 
 
 func _field(look: bool, squares: bool) -> SaltmereFlats:
 	Sim.repeat(628)
-	SaltmereFlats.pilot_look = look
-	SaltmereFlats.pilot_squares = squares
+	SaltmereFlats.rich_look = look
 	var f := SaltmereFlats.new()
 	f.name = "SaltmereFlats"
 	f.rng.seed = 628
+	f.batch_square = 35.0 if squares else 0.0
 	f.build()
-	SaltmereFlats.pilot_look = true
-	SaltmereFlats.pilot_squares = true
+	SaltmereFlats.rich_look = true
 	Sim.release()
 	return f
 
@@ -40,7 +39,7 @@ func _instances(f: FieldArea) -> Dictionary:
 	return by
 
 
-func test_the_pilot_moves_nothing_you_play_on() -> void:
+func test_the_look_moves_nothing_you_play_on() -> void:
 	var old := _field(false, false)
 	var now := _field(true, true)
 	var a := _solids(old, Transform3D.IDENTITY, [])
@@ -76,11 +75,11 @@ func test_squares_hold_every_piece_once() -> void:
 	cut.free()
 
 
-## New plants stay in the pilot stretch, off the track, and low where fights are.
+## New plants stay off the track, and low where fights are.
 func test_plants_keep_clear() -> void:
 	var f := _field(true, true)
 	var fights: Array[Vector3] = []
-	for ch in ["p", "a", "z", "e", "$"]:
+	for ch in FieldArea.DRIFT_FIGHTS:
 		for cell in f.layout.find(ch):
 			fights.append(f.layout.center_v(cell))
 	var tall := 0

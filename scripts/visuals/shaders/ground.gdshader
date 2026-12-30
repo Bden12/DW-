@@ -117,12 +117,20 @@ void fragment() {
 		vec3 lit = c * mix(0.66 + 0.66 * gr.z, 0.8 + 0.38 * gt.z, soil);
 		lit *= 1.0 - rut * 0.16;
 		lit = mix(lit, mix(rgb_stone_dark, rgb_stone_light, hash12(sg + 1.0)) * (0.8 + 0.4 * gt.z), stone * 0.85);
+		// The water's edge: sand darkens and shines as it gets wet, to near the water's own tone at the cut, with a broken
+		// line of foam that breathes slowly a little way up the sand.
+		float shore = m.b + (fbm(p * 0.5 + 3.0) - 0.5) * 0.25;      // the water starts at 0.5
+		float wetness = smoothstep(0.2, 0.46, shore);
+		lit = mix(lit, lit * vec3(0.5, 0.56, 0.56), wetness * 0.85);
+		float swash = 0.33 + 0.035 * sin(TIME * 0.7 + p.x * 0.35 + p.y * 0.2);
+		float foam = smoothstep(0.045, 0.0, abs(shore - swash)) * smoothstep(0.42, 0.62, gt.z + 0.12 * vnoise(p * 3.0));
+		lit = mix(lit, vec3(0.62, 0.66, 0.62), foam * 0.55);
 		c = mix(c, lit, rk);
 		vec2 slope = mix(gr.xy * 0.6, gt.xy * 0.42, soil);
 		slope += normalize(sd + 0.0001) * stone * smoothstep(0.3, 1.0, length(sd) / sr) * 0.6;
 		vec3 up = normalize(vec3(slope.x * rk, 1.0, slope.y * rk));
 		NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
-		rough = mix(rough, 0.82 + 0.15 * gt.z, rk);
+		rough = mix(rough, mix(0.82 + 0.15 * gt.z, 0.4, wetness), rk);
 	}
 	ALBEDO = c * cloud_shade(p, TIME);
 	ROUGHNESS = rough;

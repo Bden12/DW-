@@ -43,7 +43,7 @@ COLORS = {"rock": (0.48, 0.46, 0.42, 1), "stone": (0.4, 0.41, 0.43, 1), "kelp": 
 # Triangle budgets (docs/perf): boulders and faces are drawn many times through MultiMesh, the gate
 # once.
 BUDGET = {"boulder_s": 120, "boulder_m": 340, "boulder_l": 340,
-          "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "spire_gate": 11000, "waystone": 3200,
+          "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "crag_a": 1500, "crag_b": 1500, "crag_c": 1500, "crag_d": 1500, "rim_a": 300, "rim_b": 300, "spire_gate": 11000, "waystone": 3200,
           "stilt_hut": 900, "stilt_hut_lamp": 1000, "sunk_log": 160, "stump": 140, "rope_walk": 500, "boardwalk_end": 200}
 
 # The camp's Prop class reads these module lists: point them at this kit's slots.
@@ -114,8 +114,9 @@ def cliff(p, seed, cols, ledges, block):
                 z = max(z, 0.9)
             row.append(p.bm.verts.new((x, y, z)))
         grid.append(row)
+    # The back's top edge lies low, so the closing face falls away behind: a level one showed as a green shelf (step 629).
     back = [p.bm.verts.new((-W / 2, -0.8, -1.2)), p.bm.verts.new((W / 2, -0.8, -1.2)),
-            p.bm.verts.new((W / 2, H, -1.2)), p.bm.verts.new((-W / 2, H, -1.2))]
+            p.bm.verts.new((W / 2, H - 3.5, -1.2)), p.bm.verts.new((-W / 2, H - 3.5, -1.2))]
     faces = []
     for j in range(ny):
         for i in range(nx):
@@ -155,6 +156,152 @@ def cliff_b(p):
 
 def cliff_c(p):
     cliff(p, 15.7, 0.8, 0.7, [])
+
+
+# Saltmere's cliffs (step 629, PLAN-environments EN3): broken rock, not a curtain. Same frame as `cliff` (10 x 9 m, back plane at
+# z = 0, front at most 2.2 m out), so FieldArea's fitting and colliders hold for both.
+
+def _blocks(x, y, seed, w, h):
+    """The jointed block a point lies in: (its own random numbers, how near its border 0..1)."""
+    best = []
+    row = math.floor(y / h)
+    for j in (row - 1, row, row + 1):
+        off = random.Random(seed * 1000 + j * 17).random()      # courses don't line up
+        col = math.floor(x / w - off)
+        for i in (col - 1, col, col + 1):
+            r = random.Random((seed * 7919 + i * 131 + j * 1009) & 0xFFFFFF)
+            cx = (i + off + 0.5 + r.uniform(-0.28, 0.28)) * w
+            cy = (j + 0.5 + r.uniform(-0.22, 0.22)) * h
+            dx, dy = (x - cx) / w, (y - cy) / h
+            best.append((max(abs(dx) * 1.05, abs(dy)) + 0.25 * math.hypot(dx, dy), r.random(), r.uniform(-1, 1), r.uniform(-1, 1), dx, dy))
+    best.sort(key=lambda b: b[0])
+    return best[0], min(1.0, (best[1][0] - best[0][0]) * 4.0)
+
+
+def crag(p, seed, w, h, steps):
+    """A jointed crag: big blocks that stand out by different amounts, smaller ones on them, stepping back in `steps` ledges
+    towards the top. Vertex colour carries baked light: R how open the spot is (1 = open), G 1 - how worn its edge is."""
+    nx, ny = 30, 23
+    W, H = 10.0, 9.0
+    depth = []
+    for j in range(ny + 1):
+        y = -0.8 + (H + 0.8) * j / ny
+        v = max(y, 0.0) / H
+        line = []
+        for i in range(nx + 1):
+            x = -W / 2 + W * i / nx
+            u = i / nx
+            wx = x + 0.35 * noise.noise(Vector((x * 0.5, y * 0.5, seed)))
+            wy = y + 0.3 * noise.noise(Vector((x * 0.4, y * 0.6, seed + 9.0)))
+            (_, a, tx, ty, dx, dy), rim = _blocks(wx, wy, seed, w, h)
+            (_, a2, _, _, _, _), rim2 = _blocks(wx + 3.3, wy, seed + 50, w * 0.5, h * 0.5)
+            shelf = math.floor((1.0 - v) * steps + 0.35 * noise.noise(Vector((x * 0.25, 0, seed)))) / steps
+            d = 0.25 + 0.95 * shelf + 0.8 * a + 0.35 * (tx * dx + ty * dy) + 0.14 * a2
+            d -= 0.32 * (1.0 - min(1.0, rim * 1.6)) + 0.05 * (1.0 - min(1.0, rim2 * 2.0))      # joints
+            d += 0.05 * noise.noise(Vector((x * 1.7, y * 1.7, seed)))
+            edge = min(1.0, 5.0 * min(u, 1.0 - u)) * min(1.0, 6.0 * (1.0 - v))
+            line.append(min(2.2, max(d, 0.05)) * max(edge, 0.0) ** 0.7)
+        depth.append(line)
+    depth[0] = [max(z, 0.9) for z in depth[0]]
+
+    def mean(i, j, r):
+        got = [depth[b][a] for b in range(max(0, j - r), min(ny, j + r) + 1) for a in range(max(0, i - r), min(nx, i + r) + 1)]
+        return sum(got) / len(got)
+
+    layer = p.bm.loops.layers.color.new("Col")
+    tone = {}
+    grid = []
+    for j in range(ny + 1):
+        row = []
+        for i in range(nx + 1):
+            z = depth[j][i]
+            vert = p.bm.verts.new((-W / 2 + W * i / nx, -0.8 + (H + 0.8) * j / ny, z))
+            hid = max(0.0, mean(i, j, 1) - z) * 1.3 + max(0.0, mean(i, j, 3) - z) * 0.8
+            above = max([depth[min(ny, j + k)][i] - z for k in (1, 2, 3)])      # rock overhead shades it
+            hid += max(0.0, above) * 0.45
+            worn = max(0.0, z - mean(i, j, 1)) * 2.6
+            tone[vert] = (max(0.0, 1.0 - hid), max(0.0, 1.0 - worn))
+            row.append(vert)
+        grid.append(row)
+    back = [p.bm.verts.new((-W / 2, -0.8, -1.2)), p.bm.verts.new((W / 2, -0.8, -1.2)),
+            p.bm.verts.new((W / 2, H - 3.5, -1.2)), p.bm.verts.new((-W / 2, H - 3.5, -1.2))]
+    for j in range(ny):
+        for i in range(nx):
+            a, b, c, d2 = grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]
+            # Fold each square along its flatter diagonal, so block edges stay sharp.
+            if abs(a.co.z - c.co.z) < abs(b.co.z - d2.co.z):
+                p.bm.faces.new((a, b, c)); p.bm.faces.new((a, c, d2))
+            else:
+                p.bm.faces.new((a, b, d2)); p.bm.faces.new((b, c, d2))
+    p.bm.faces.new([back[0]] + [grid[j][0] for j in range(ny + 1)] + [back[3]])
+    p.bm.faces.new([back[1]] + [grid[j][nx] for j in range(ny + 1)] + [back[2]])
+    p.bm.faces.new([back[3], back[2]] + [grid[ny][i] for i in range(nx, -1, -1)])
+    p.bm.faces.new([back[0]] + grid[0] + [back[1]])
+    for f in p.bm.faces:
+        for l in f.loops:
+            r, g = tone.get(l.vert, (0.6, 1.0))
+            l[layer] = (r, g, 1.0, 1.0)
+    p._finish([v for row in grid for v in row] + back, "rock", 0.0, smooth=False)
+
+
+def crag_a(p):
+    crag(p, 4, 3.4, 2.9, 3)
+
+
+def crag_b(p):
+    crag(p, 11, 2.3, 4.4, 2)      # tall columns
+
+
+def crag_c(p):
+    crag(p, 23, 4.6, 2.2, 4)      # long, low beds
+
+
+def crag_d(p):
+    crag(p, 37, 2.9, 3.4, 3)
+
+
+def _rim(p, seed):
+    """A broken ledge for a chasm's edge, 5.4 m along x: from the ground's edge (z = 0, y = 0) jutting out over the drop (+z) by
+    uneven slabs, then down the wall. Vertex colour as the crags'; B 0: bare rock, no turf on it."""
+    nx, ny = 18, 7
+    layer = p.bm.loops.layers.color.new("Col")
+    tone, grid = {}, []
+    for j in range(ny + 1):
+        row = []
+        for i in range(nx + 1):
+            x = -2.7 + 5.4 * i / nx
+            (_, a, tx, _, dx, _), rim = _blocks(x, 0.5, seed, 1.25, 50.0)
+            joint = 1.0 - min(1.0, rim * 1.5)
+            out = (0.2 + 0.5 * a + 0.2 * tx * dx) * (1.0 - 0.45 * joint)
+            drop = 0.02 + 0.3 * abs(tx) * a + 0.16 * joint
+            bump = 0.06 * noise.noise(Vector((x * 2.0, j * 1.3, seed)))
+            if j <= 2:
+                z, y, r = out * j / 2 - (0.35 if j == 0 else 0.0), (-0.03 if j == 0 else -drop * j / 2 + bump), 1.0 - 0.5 * joint
+            else:
+                t = (j - 2) / (ny - 2)
+                z = out * (1.0 - 0.75 * t) + 0.2 * noise.noise(Vector((x * 0.9, t * 3.0, seed + 4)))
+                y, r = -drop - 2.4 * t + bump, 0.85 - 0.45 * t - 0.3 * joint
+            vert = p.bm.verts.new((x, y, z))
+            tone[vert] = (max(0.0, r), 0.45 if j == 2 else 1.0)
+            row.append(vert)
+        grid.append(row)
+    for j in range(ny):
+        for i in range(nx):
+            a, b, c, d = grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]
+            for tri in ((a, d, c), (a, c, b)):
+                p.fixed.append(p.bm.faces.new(tri))
+    for f in p.bm.faces:
+        for l in f.loops:
+            l[layer] = (*tone[l.vert], 0.0, 1.0)
+    p._finish([v for row in grid for v in row], "rock", 0.0, smooth=False)
+
+
+def rim_a(p):
+    _rim(p, 5)
+
+
+def rim_b(p):
+    _rim(p, 19)
 
 
 # --- The Spire's gate ------------------------------------------------------------------------
@@ -595,7 +742,7 @@ def stump(p):
     p.cyl((0.05, 0.4, -0.02), (0.05, 0.45, -0.02), 0.26, "moss", segs=7)
 
 
-BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, spire_gate, waystone,
+BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, crag_a, crag_b, crag_c, crag_d, rim_a, rim_b, spire_gate, waystone,
                                     stilt_hut, stilt_hut_lamp, sunk_log, stump, rope_walk, boardwalk_end)}
 
 

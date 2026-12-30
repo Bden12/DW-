@@ -1,6 +1,6 @@
 # Richer, more varied environments (plan, step 626; Saltmere Flats first)
 
-**Status: approved 30 Dec 2026 with the four recommendations of section 8. The pilot (EN1) is built, step 628 (section 10); EN2 waits for the owner's verdict on it.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
+**Status: EN1 (step 628), EN2 and EN3 (step 629, section 11) are built; the owner approved the pilot's look for all of Saltmere and asked for better cliffs (30 Dec 2026). EN4, trees and tall plants, is next.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
 The other three regions were not rendered for this plan.
 
 Decided by the owner (30 Dec 2026): bring the scenery's detail up towards the enemies'; make places richer and more varied; pay with the draw calls step 622 gave back; Saltmere goes first.
@@ -193,3 +193,15 @@ They get relief and batches in squares almost free after EN2; each then needs it
 - **Counts:** [perf README](perf/README.md), step 628. Every view is inside section 5's ceilings.
 - **What it shows up:** the smooth balloon trees and the clean cliff facets now stand out (EN4, EN3), and from far away the meadow is calmer than before, because the old light tufts are gone: EN2 should add contrast between drifts. Without colour, thin warning outlines are slightly less crisp on the grass, still readable.
 - **Not known:** frame rate and GPU time. Relief adds 6 texture reads a pixel to the ground and 8 to rock, inside the stretch. The owner's PC has to say.
+
+## 11. All of Saltmere, and the cliffs (EN2 and EN3, step 629)
+![Cliffs](screenshots/s629-cliffs.jpg)
+![The field](screenshots/s629-field.jpg)
+
+- **The look over the whole field** (`SaltmereFlats.LOOK`): drifts are brighter at their heart, so the meadow reads from far away; the siege yard and lanes are the thinnest, and everything there stays under 0.35 m.
+- **Shoreline:** wet, darker sand and a slow foam line, in the ground shader. The track is painted on through the lake's bloom (`_track_painted`, paint only).
+- **Cliffs** (`crag_a` to `crag_d`, chosen by `theme.cliffs`): jointed blocks that step back in ledges, 1,490 triangles, with baked light in the vertex colour (R open, G worn edge, B may grow turf). Soft uneven beds, water streaks, lichen and moss instead of drawn lines.
+- **Chasm edges** (`rim_a`, `rim_b`): a broken ledge of bare rock on the drop's side of the invisible wall.
+- **The green lines** were the flat top of each old cliff piece, which the shader grew grass on. Fixed in `cliff_a` to `cliff_c` too, so the camp, the Dell, the title and Gloamfen lose them as well.
+- **Batches in squares in all four fields.** `lod_bias` keeps the full models: the engine's coarse copies shaded the Aetherworks' rooftop units badly. Same picture: exact in Saltmere and the Aetherworks, rounding (1 of 255) in Gloamfen, 45 pixels on one tree tip in the Skyreach.
+- **Left out of EN3:** new boulder shapes; the boulders have the new surface only. The chasm's end wall is still plain terrain.

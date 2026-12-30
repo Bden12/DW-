@@ -143,8 +143,9 @@ var ambient := {}
 var counts := {}
 var _mm := {}
 ## Step 628: batches cut into squares of this many metres, so only the scenery near the screen is drawn (about 200 more draw
-## calls, half the triangles); 0 keeps one batch a piece for the whole field.
-var batch_square := 0.0
+## calls, half the triangles, the same picture); 0 keeps one batch a piece for the whole field.
+var batch_square := 35.0
+static var cut_batches := true     # false: whole batches everywhere, for tools/saltmere_tour.gd LOOK=check
 ## Where the drifts' plants stand, piece id -> transforms (for tests: headless, a batch forgets its positions).
 var drifts := {}
 
@@ -246,6 +247,7 @@ func build() -> void:
 	_build_cliff_grass()
 	_build_grass()
 	_build_drifts()
+	_build_chasm_rims()
 	_build_dressing()
 	ambient = AmbientLife.field(self, hash(name) + 57)
 	_flush()
@@ -339,10 +341,14 @@ static var _masks := {}
 
 func _ground_mat() -> Material:
 	var b := layout.bounds()
-	var key := hash(layout.rows)
+	var key := _mask_key()
 	if not _masks.has(key):
 		_masks[key] = _paint_mask(b)
 	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b, 0.0, theme.get("wet", 0.0), theme.get("relief", Rect2()))
+
+
+func _mask_key() -> int:
+	return hash([layout.rows, theme.has("relief")])
 
 
 func _paint_mask(b: Rect2) -> ImageTexture:
@@ -356,13 +362,13 @@ func _paint_mask(b: Rect2) -> ImageTexture:
 			var p := layout.center(c, r)
 			if ch == "~" or ch == "k":
 				water.append(Vector2(p.x, p.z))
-			if not _on_track(c, r):
+			if not _track_painted(c, r):
 				continue
 			for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]:
 				var n: Vector2i = Vector2i(c, r) + d
-				if _on_track(n.x, n.y):
+				if _track_painted(n.x, n.y):
 					# A diagonal step only where the two cells don't already join round a corner.
-					if d.x != 0 and d.y != 0 and (_on_track(c + d.x, r) or _on_track(c, r + d.y)):
+					if d.x != 0 and d.y != 0 and (_track_painted(c + d.x, r) or _track_painted(c, r + d.y)):
 						continue
 					var q := layout.center(n.x, n.y)
 					segs.append([Vector2(p.x, p.z), Vector2(q.x, q.z)])
@@ -387,6 +393,11 @@ func _paint_mask(b: Rect2) -> ImageTexture:
 			img.set_pixel(x, y, Color(clampf(1.0 - (dt - 1.2) / 1.6, 0.0, 1.0), clampf(bank[i] * 2.4, 0.0, 1.0), shore[i],
 				minf(dt / 4.0, 1.0)))   # A: metres from the track's middle, 4 m = 1 (its ruts, step 628)
 	return ImageTexture.create_from_image(img)
+
+
+## Where the track is painted; a field may join it over a marker (paint only: `_on_track` and walking don't change).
+func _track_painted(c: int, r: int) -> bool:
+	return _on_track(c, r)
 
 
 ## The track runs through this cell: a track cell, a bridge, or a marker standing on the track
@@ -600,7 +611,8 @@ func _build_cliffs() -> void:
 			cliff_tops[Vector2i(c, r)] = {"h": height_at(p.x, p.z), "depth": d, "lip": lip}
 			if d == 1:
 				# Ground (no collision) under the edge, for where the rounded face stands back.
-				_add("ground_under", _ground_tile(), ground, Transform3D(Basis(), Vector3(p.x, 0, p.z)))
+				if not (theme.has("relief") and (layout.at(c, r + 1) == "v" or layout.at(c, r - 1) == "v")):     # it hung over the drop as a green shelf
+					_add("ground_under", _ground_tile(), ground, Transform3D(Basis(), Vector3(p.x, 0, p.z)))
 				_wall(p + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(TileLayout.CELL, WALL_H, TileLayout.CELL), true)
 				_boulders(c, r, rock)
 			_count("cliff")
@@ -884,6 +896,7 @@ func _build_cliff_faces() -> void:
 	if not FieldKit.has(FieldKit.CLIFFS[0]):
 		return
 	var rock := FieldKit.material("rock", theme)
+	var pieces: Array = theme.get("cliffs", FieldKit.CLIFFS)
 	var skip := face_keep_out()
 	var n_faces := 0
 	for k in cliff_tops:
@@ -914,7 +927,7 @@ func _build_cliff_faces() -> void:
 				top = minf(top, height_at(sp.x, sp.z))
 			if top < 3.0:
 				continue
-			var id: StringName = FieldKit.CLIFFS[rng.randi() % FieldKit.CLIFFS.size()]
+			var id: StringName = pieces[rng.randi() % pieces.size()]
 			var sy := clampf(top * 0.85 / FieldKit.CLIFF_H, 0.35, 1.0)
 			var turned := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis.from_scale(
 				Vector3(FACE_WIDTH / FieldKit.CLIFF_W * rng.randf_range(0.95, 1.1), sy, rng.randf_range(1.0, 1.3)))
@@ -1075,6 +1088,7 @@ func _build_grass() -> void:
 ## stay clear (PLAN-environments section 4).
 const DRIFT_FIGHT := 9.0
 const DRIFT_LOW := 0.35
+const DRIFT_FIGHTS := "paze$MPSw1234"     # packs, ambushes, trips, events, chests, and the siege's yard and lanes
 const SWARD_TALL := 0.27     # the sward pieces' own height
 
 ## Grass that grows in drifts (step 628): dense low patches with bare gaps between, thicker along the track's edge, and
@@ -1089,7 +1103,7 @@ func _build_drifts() -> void:
 	where.seed = 628
 	where.frequency = 0.09
 	var fights: Array[Vector3] = []
-	for ch in ["p", "a", "z", "e", "$"]:
+	for ch in DRIFT_FIGHTS:
 		for cell in layout.find(ch):
 			fights.append(layout.center_v(cell))
 	var grass := EnvMaterials.foliage(Color.WHITE, 0.1, 0.85)
@@ -1102,7 +1116,9 @@ func _build_drifts() -> void:
 			var mid := layout.center(c, r)
 			if rich_at(mid) <= 0.0:
 				continue
-			for i in 64:
+			var close := fights.filter(func(q: Vector3) -> bool: return Vector2(q.x - mid.x, q.z - mid.z).length() < DRIFT_FIGHT + 3.6)
+			var siege := "MPSw1234".contains(layout.at(c, r))
+			for i in 50:
 				var at := mid + Vector3(dice.randf_range(-2.5, 2.5), 0, dice.randf_range(-2.5, 2.5))
 				var roll := dice.randf()
 				var turn := Basis(Vector3.UP, dice.randf() * TAU)
@@ -1117,9 +1133,11 @@ func _build_drifts() -> void:
 				var thick := clampf(0.36 + n * 2.2, 0.03, 1.0) * rich_at(at)
 				if off_track < 3.0:
 					thick = maxf(thick, 0.55 * rich_at(at))
+				if siege:
+					thick *= 0.4   # the calmest ground in the field
 				if roll > thick:
 					continue
-				var low := fights.any(func(f: Vector3) -> bool: return Vector2(f.x - at.x, f.z - at.z).length() < DRIFT_FIGHT)
+				var low := close.any(func(f: Vector3) -> bool: return Vector2(f.x - at.x, f.z - at.z).length() < DRIFT_FIGHT)
 				if moor > 0.18 and off_track > 3.0 and roll < thick * 0.3:
 					var id := &"heather" if low or kind % 4 != 0 else &"gorse"
 					var k := size * (0.8 if low else 1.0)
@@ -1134,14 +1152,30 @@ func _build_drifts() -> void:
 				var sward := FieldKit.SWARDS[kind % FieldKit.SWARDS.size()]
 				var lie := Transform3D(turn * Basis.from_scale(Vector3(size, tall, size)), at)
 				drifts.get_or_add(sward, []).append(lie)
-				_add("tuft", FieldKit.part(sward, "grass"), grass, lie, tone.darkened(0.2).lightened(shade))
+				_add("tuft", FieldKit.part(sward, "grass"), grass, lie, (tone.darkened(0.2).lerp(tone.lightened(0.02), clampf(n * 2.2, 0.0, 1.0))).lightened(shade))
 				_count("sward")
+
+
+## A broken ledge along a chasm's straight edge (step 629), on the drop's side of the wall that stops you: it hides the ruler
+## line and is never ground you could stand on, so it needs no collider.
+func _build_chasm_rims() -> void:
+	if not theme.has("relief") or not FieldKit.has(FieldKit.RIMS[0]):
+		return
+	var rock := FieldKit.material("rock", theme)
+	for cell in layout.find("v"):
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if not walkable(cell.x + d.x, cell.y + d.y) or layout.at(cell.x + d.x, cell.y + d.y) == "=":
+				continue
+			var id: StringName = FieldKit.RIMS[(cell.x + cell.y * 3 + d.x) % FieldKit.RIMS.size()]
+			var edge := layout.center_v(cell) + Vector3(d.x, 0, d.y) * TileLayout.CELL * 0.5
+			_add(String(id), FieldKit.mesh(id, theme), rock, Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.y)), edge))
+			_count("rim")
 
 
 ## Metres from the middle of the track at a point (4 or more: well off it); read from the ground's own mask.
 func _from_track(p: Vector3) -> float:
 	var b := layout.bounds()
-	var key := hash(layout.rows)
+	var key := _mask_key()
 	if not _mask_images.has(key):
 		_ground_mat()
 		_mask_images[key] = (_masks[key] as ImageTexture).get_image()
@@ -1954,7 +1988,7 @@ func _flush() -> void:
 
 ## One batch as it is, or cut into squares of `batch_square` metres.
 func _squares(e: Dictionary) -> Array:
-	if batch_square <= 0.0:
+	if batch_square <= 0.0 or not cut_batches:
 		return [e]
 	var by := {}
 	for i in e.xf.size():
@@ -1979,6 +2013,8 @@ func _flush_batch(kind: String, e: Dictionary) -> void:
 		mm.set_instance_color(i, (e.col[i] as Color).srgb_to_linear())
 	var inst := MultiMeshInstance3D.new()
 	inst.multimesh = mm
+	inst.lod_bias = 32.0     # the full model at any distance, as a whole-map batch always drew: the engine's coarse copies shade badly
+	inst.set_meta(&"batch", kind)     # not the birds' and fishes' own MultiMeshes
 	inst.material_override = e.mat
 	# Small stuff (grass, flowers, the ground under cliff edges) casts no shadow: it would
 	# only speckle the ground and cost shadow-map time.

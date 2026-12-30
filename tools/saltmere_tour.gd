@@ -2,8 +2,8 @@ extends SceneTree
 ## Step 628 (PLAN-environments): the same sixteen places of Saltmere, photographed the same way every time, with what each
 ## picture draws. Take a set before a look change and one after; the dice are fixed, so only the change differs.
 ##   tools/sh/render.sh saltmere_tour <outdir, absolute> [name,name,..]      (default: all; about 10 s a picture)
-## LOOK=old draws the field as it was before step 628, LOOK=squares only its batches cut in squares.
-## LOOK=check cuts them while the world stands still and prints how many pixels changed (none may).
+## LOOK=old draws the field as it was before step 628. LOOK=check builds its batches whole, then cuts them in squares while the world stands still, and prints how many pixels changed (none may).
+## FIELD=<region id> with spots p0,p1.. (its packs, seen wide) does the same in another field.
 ## `warn` draws four red warnings on the first meadow: circle, line, cone and two that overlap.
 ## The counts are printed as SHOT lines in .logs/render_saltmere_tour.log.
 const SPOTS := {   # name: [column, row, metres back, pitch, yaw]
@@ -31,8 +31,8 @@ func _initialize() -> void:
 	out = a[0]
 	names = a[1].split(",") if a.size() > 1 else PackedStringArray(SPOTS.keys())
 	Sim.repeat(SEED)
-	SaltmereFlats.pilot_look = OS.get_environment("LOOK") == ""
-	SaltmereFlats.pilot_squares = OS.get_environment("LOOK") in ["", "squares"]
+	FieldArea.cut_batches = OS.get_environment("LOOK") != "check"
+	SaltmereFlats.rich_look = OS.get_environment("LOOK") == ""
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false
 	arena.forced_field_hunt = 0
@@ -45,7 +45,10 @@ func _process(delta: float) -> bool:
 	n += 1
 	if i < 0:
 		if n == 1:
-			arena.travel_to_region(arena.player, SaltmereFlats.ID)
+			var def := RegionDef.by_id(StringName(OS.get_environment("FIELD")) if OS.get_environment("FIELD") != "" else SaltmereFlats.ID)
+			if def.unlock_after != &"":     # open the way there (no save)
+				arena.progress.dungeon_records[def.unlock_after] = {"best_time": 600.0, "best_mode": 0}
+			arena.travel_to_region(arena.player, def.id)
 		elif is_instance_valid(arena.field):
 			_next()
 		return false
@@ -72,15 +75,19 @@ func _process(delta: float) -> bool:
 	if OS.get_environment("LOOK") == "check":
 		if _whole == null:
 			_whole = img
+			img.save_png("%s/%s_whole.png" % [out, names[i]])
 			_cut(true)
 			n = SETTLE
 			return false
 		var a := _whole.get_data()
 		var b := img.get_data()
 		var off := 0
+		var most := 0
 		for k in a.size():
-			off += 1 if a[k] != b[k] else 0
-		print("CHECK %s: %d of %d colour bytes changed" % [names[i], off, a.size()])
+			if a[k] != b[k]:
+				off += 1
+				most = maxi(most, absi(a[k] - b[k]))
+		print("CHECK %s: %d of %d colour bytes changed, by %d of 255 at most" % [names[i], off, a.size(), most])
 		_whole = null
 		_cut(false)
 	arena.process_mode = Node.PROCESS_MODE_INHERIT
@@ -101,7 +108,7 @@ func _cut(on: bool) -> void:
 		p.queue_free()
 	_parts.clear()
 	if _wholes.is_empty():
-		_wholes.assign(arena.field.get_children().filter(func(c): return c is MultiMeshInstance3D and c.multimesh != null and c.visible))
+		_wholes.assign(arena.field.get_children().filter(func(c): return c is MultiMeshInstance3D and c.has_meta(&"batch")))
 	for w: MultiMeshInstance3D in _wholes:
 		w.visible = not on
 		if not on:
@@ -111,7 +118,7 @@ func _cut(on: bool) -> void:
 		for k in mm.instance_count:
 			e.xf.append(mm.get_instance_transform(k))
 			e.col.append(mm.get_instance_color(k).linear_to_srgb() if mm.use_colors else Color.WHITE)
-		arena.field.batch_square = 35.0
+		FieldArea.cut_batches = true
 		for q: Dictionary in arena.field._squares(e):
 			var had: int = arena.field.get_child_count()
 			arena.field._flush_batch("", q)
@@ -133,7 +140,10 @@ func _next() -> void:
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0])
 		OS.kill(OS.get_process_id())   # the pictures are saved; closing the software renderer down can hang for minutes
 		return
-	var s: Array = SPOTS[names[i]]
+	var s: Array = SPOTS.get(names[i], [])
+	if s.is_empty():     # another field: `p0`, `p1`.. are its packs, seen wide
+		var c: Vector2i = arena.field.layout.find("p")[int(names[i].substr(1))]
+		s = [c.x, c.y, 48.0, 38.0, 0.0]
 	var at: Vector3 = arena.field.layout.center(s[0], s[1])
 	var rig: CameraRig = arena.rig
 	arena.player.global_position = at + Vector3(0, 0.1, 0)

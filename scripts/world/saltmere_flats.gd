@@ -108,12 +108,10 @@ const THEME := {
 	"moor": {&"heather": [Color(0.3, 0.33, 0.2), Color(0.6, 0.42, 0.47)], &"gorse": [Color(0.24, 0.34, 0.15), Color(0.8, 0.66, 0.2)]},
 }
 
-## The look pilot (step 628, PLAN-environments EN1): the canyon and the first meadow up to the chasm bridge (map columns 12-26,
-## rows 28 to the south edge) in world metres (x, z). EN2 takes it to the whole field.
-const PILOT := Rect2(-52.5, TOP_Z + 27.5 * TileLayout.CELL, 75.0, 80.0)
+## The richer look (steps 628-629, PLAN-environments): relief, drifts and crags over the whole field and the rock round it.
+const LOOK := Rect2(-200.0, TOP_Z - 90.0, 400.0, 400.0)
 ## Off for a before picture (tools/saltmere_tour.gd, LOOK=).
-static var pilot_look := true
-static var pilot_squares := true
+static var rich_look := true
 
 ## The kill zone's mire patches (harmless, but you wade at half speed under the Reedlashes' lashes).
 var mire: Array[FloorHazard] = []
@@ -139,10 +137,9 @@ func bottom_z() -> float:
 
 func _init() -> void:
 	theme = THEME.duplicate()
-	if pilot_look:
-		theme.relief = PILOT
-	if pilot_squares:
-		batch_square = 35.0
+	if rich_look:
+		theme.relief = LOOK
+		theme.cliffs = FieldKit.CRAGS
 
 
 static func make_layout() -> TileLayout:
@@ -193,6 +190,16 @@ func _populate() -> void:
 ## Water you may fall in: the course's stretch of river (its own walls stand along the banks).
 func is_blocked_char(ch: String) -> bool:
 	return ch == "k" or super(ch)
+
+
+## The track is painted on through the lake path's bloom (step 629; it stopped for one cell there).
+func _track_painted(c: int, r: int) -> bool:
+	if layout.at(c, r) == "g" and rich_look:
+		var n := 0
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			n += 1 if _on_track(c + d.x, r + d.y) else 0
+		return n >= 2
+	return _on_track(c, r)
 
 
 func _course_origin() -> Vector3:

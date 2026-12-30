@@ -502,3 +502,19 @@ few ms either way is noise. The goal is nothing over 33 ms.
 - Video memory: textures 321 → 326 MB at most, meshes the same. New models: under 40 KB.
 - **Not measured:** GPU time of the ground's new relief. On a real card: `godot --path . --script res://tools/benchmark.gd -- meadow,vista,crowd frames=600 out=<file>`, against a build from before step 628.
 - Gloamfen, the Aetherworks and the Skyreach still draw whole-map batches (EN2).
+
+## Step 629: all of Saltmere in the new look, squares in every field (2026-12-30)
+`tools/saltmere_tour.gd`, as step 628; "before" is before step 628.
+
+| View | Draw calls, before → now | Triangles, before → now |
+|---|---|---|
+| first meadow | 801 → 967 | 1,478k → 852k |
+| river bank, east | 824 → 1,023 | 1,588k → 979k |
+| north bank, a flock | 1,048 → 1,253 | 1,682k → 1,096k |
+| gate yard | 540 → 712 | 1,316k → 643k |
+| wide, river | 1,376 → 1,569 | 1,462k → 1,017k |
+| wide, north | 804 → 1,119 | 1,351k → 993k |
+
+- The other fields look the same and draw less (a pack seen wide, before step 629's `lod_bias`, so now a little more): Gloamfen 1,520 → 1,759 draw calls, 1,416k → 720k triangles; the Skyreach 744 → 901, 1,366k → 662k.
+- Video memory: textures 325 MB, meshes 83 MB. Building Saltmere takes about 0.3 s longer (1.0-1.35 → 1.3-1.4 s here, once the first mask is painted).
+- **Still not measured:** GPU time and frame rate (no graphics card here).
