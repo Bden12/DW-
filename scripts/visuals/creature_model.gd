@@ -1177,13 +1177,14 @@ func _bend(i: int, cyc: Dictionary, moving: float, bob: float, sway: float) -> v
 	var ground := (1.0 - in_air) * (1.0 - smoothstep(0.04, 0.3, _ch("air")))
 	var stance := _ch("stance")
 	var gone := -ride.z / _leg_len                                         # how far the body is thrown, in leg lengths
+	var thrown := smoothstep(0.0, 0.1, maxf(absf(gone), absf(stance)))     # 0 = only getting about: the gait's own feet, untouched
 	var leads := stance * side * (1.0 if gone >= 0.0 else -1.0) > 0.0
 	at.x += sin(stance) * side * _leg_len * (1.0 - in_air)
 	at.x += ride.z * ground * ((1.0 - smoothstep(0.3, 0.9, absf(gone))) if leads else 1.0)
 	at.y -= ride.y * ground
 	if not leads:
-		tip = maxf(tip, 0.9 * smoothstep(0.25, 1.0, (k.ball.x - at.x) / _leg_len) * ground)
-	at.x += k.short_of(at, tip) * ground      # past the leg's reach the foot is dragged along the ground, not lifted off it
+		tip = maxf(tip, 0.9 * smoothstep(0.25, 1.0, (k.ball.x - at.x) / _leg_len) * ground * thrown)
+	at.x += k.short_of(at, tip) * ground * thrown      # past the leg's reach the foot is dragged along the ground, not lifted off it
 	k.pose(at, tip)
 	k.leg.rotation.z = atan2(fwd * dir.x * moving * (1.0 - in_air), _leg_len)
 
