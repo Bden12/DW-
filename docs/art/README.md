@@ -79,7 +79,7 @@ Rules that follow from this:
 | Stormwing | ranged flyer | 1.6, hovers +0.9 | 0.4 | a storm raptor in ragged slate feathers: hooked beak, charged quills down its back, a lightning vein on each wing, big talons (23.4k tris) |
 | Hexlantern | support | 1.65 | 0.45 | a floating drowned lamplighter: iron ribs round a hex-flame, a skull in a torn cowl, bone hands (24.6k tris) |
 | Sluiceguard | mini-boss | 2.4 | 0.9 | a drowned lock-keeper: riveted diving plate and helmet, weed, barnacles, anchor mace, a gate shield with a valve wheel and running water (29.9k tris) |
-| Custodian | mini-boss (robot) | 4.6 (the Bulwark x2) | 1.85 (hit 1.95) | the Bulwark's loader frame with a glowing chest emitter ring, a back vent panel and a sensor mast |
+| Custodian | mini-boss (robot) | 4.6 (the Bulwark x2) | 1.85 (hit 1.95) | the Bulwark's loader frame with a glowing chest emitter ring, a back vent panel and a sensor mast; rusted orange paint on its shoulders and back (step 639), matte, never glowing |
 | Warcaller | commander | 2.3 (horns 2.8, staff 2.6) | 0.42 | a horned war-shaman: skull mask, one broken horn, fur mantle, rib-bone breastplate, war drum, torn banner on a staff (25k tris) |
 | Warden | underling (support flyer) | 1.7, hovers | 0.32 | empty gilded armour round a column of light: hanging plates, split halo, battered tower shield (25k tris) |
 | Mender | underling (support flyer) | 1.6, hovers | 0.5 | a moth-like leaf priest: three tiers of veined leaves, antlered bark mask, feathered antennae, a living staff (24.1k tris) |

@@ -319,9 +319,9 @@ const HIDES := {
 	&"bulwark": {
 		"main": [null, Vector3.ONE * 3.0, 0.7, 0.7, 0.1], "belly": [Color("5c7230"), Vector3.ONE * 8.0, 1.2, 1.0, 0.0], "dark": [Color("2a2c2b"), Vector3.ONE * 5.0, 0.6, 0.8, 0.1],
 		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
-	&"custodian": {
+	&"custodian": {   # "claw" has no claws here: it is the rust-orange paint on the shoulders and back (step 639)
 		"main": [null, Vector3.ONE * 3.0, 0.7, 0.7, 0.1], "belly": [Color("5c7230"), Vector3.ONE * 8.0, 1.2, 1.0, 0.0], "dark": [Color("2a2c2b"), Vector3.ONE * 5.0, 0.6, 0.8, 0.1],
-		"accent": [Color("b87838"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+		"accent": [Color("b87838"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("e27e48"), Vector3.ONE * 3.0, 0.6, 0.8, 0.0]},
 	&"overseer": {
 		"main": [null, Vector3.ONE * 3.0, 0.7, 0.7, 0.1], "belly": [Color("5c7230"), Vector3.ONE * 8.0, 1.2, 1.0, 0.0], "dark": [Color("2a2c2b"), Vector3.ONE * 5.0, 0.6, 0.8, 0.1],
 		"accent": [Color("c08a3e"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},

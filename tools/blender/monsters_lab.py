@@ -22,6 +22,7 @@ GRAFT = {"main": ((.44, .36, .42), SKIN), "belly": ((.6, .48, .46), SKIN), "dark
          "accent": ((.4, .44, .4), (12, 8, 12)), "metal": STEEL, "claw": BONE}
 TONES = {i: MACHINE for i in ("sentry", "bulwark", "overseer", "guard_drone", "repair_drone", "custodian")}
 TONES |= {i: GRAFT for i in ("voltoad", "splicerling", "cablestalker", "specimen_zero")}
+RUST = ((.55, .46, .4), (9, 6, 9))      # the Custodian's rusted paint: dark blotches in the orange
 TONES["patient_nine"] = {**GRAFT, "main": ((.4, .38, .4), FUR), "belly": ((.62, .54, .52), SKIN)}
 
 
@@ -175,6 +176,11 @@ def custodian(c):
         for k in range(4): d = .12 + .1*k; b.add(ribbon([(d*s, .02, .42 - .05*k), (d*s*1.15, .4, .6 - .05*k), (d*s*1.3, .88 - .06*k, .64 - .06*k)], (.1, .16, .05), (1, 0, 0), .026), "metal" if k % 2 else "main", k=.006)     # heat fins
     for k in range(4): b.add(limb((-.16, .12 + .13*k, .42), (.16, .12 + .13*k, .42), .034), "glow", k=.006)
     chain(b, [(.3, .62, .24), (.36, 1.1, .34), (.26, 1.42, .2), (.2, 1.52, .0)], [.055, .045, .038, .03], "metal", .012); b.add(torus((.36, 1.1, .34), .06, .02), "accent", k=.006); b.add(cyl((.2, 1.5, .06), (.2, 1.5, -.08), .06, .01), "dark", k=.008); b.add(ball((.2, 1.5, -.09), .042), "glow", k=.004); cable(b, [(.3, .7, .3), (.46, .95, .42), (.36, 1.16, .38)], .02)
+    # Step 639 (boss looks BL3): rusted orange paint on what the game camera sees from above, the shoulders and back. Paint only: the shape is unchanged.
+    for s in (1., -1.):
+        for k in range(4): b.paint(rbox(((.54 + .055*k)*s, .76 - .11*k, 0), (.232 - .012*k, .056, .322 - .03*k), .035, (0, 0, (-8 - 13*k)*s)), "claw")
+    b.paint(rbox((0, .72, .06), (.6, .22, .45), .08), "claw"); b.paint(rbox((0, .38, .44), (.6, .46, .3), .08), "claw")
+    for k in range(4): b.paint(limb((-.16, .12 + .13*k, .42), (.16, .12 + .13*k, .42), .044), "glow")        # the back's heat bars stay yellow
     gash(b, (-.5, .56, -.2), (-.3, .34, -.36), .022); gash(b, (-.52, .44, -.2), (-.4, .26, -.32), .016); moss(b, (-.58, .83, .04), .2, .05); moss(b, (.1, .7, .1), .22, .05)
     for (x, z, L) in ((-.7, -.2, .4), (-.5, -.26, .3), (.4, .34, .4), (-.3, .4, .44)): drip(b, (x, .74, z), L, .045, "belly", (0, 0, -.03 if z < 0 else .04))
     vine(b, [(.5, .66, -.24), (.4, .5, -.4), (.36, .24, -.46), (.2, .0, -.46)], .02); c.sculpt("Hips", "body", b, .009, 9000)
@@ -194,7 +200,7 @@ def custodian(c):
     f = Sculpt("dark"); f.add(limb((0, 0, 0), (0, -.36, -.06), .12, .11)); f.add(cyl((-.1, -.36, -.06), (.1, -.36, -.06), .12, .02), "metal", k=.01); f.add(rbox((0, -.56, -.08), (.19, .13, .19), .06), "main", k=.02); f.add(torus((0, -.45, -.08), .18, .034), "accent", k=.008)
     for k in range(3):                                                                    # grapple of three hooked fingers
         q = 120*k + 60; d = V((sn(q), 0, cs(q))); o = V((0, -.64, -.1)); chain(f, [tup(o + d*.1), tup(o + d*.23 + V((0, -.09, 0))), tup(o + d*.2 + V((0, -.22, 0)))], [.07, .062, .045], "metal", .012); f.add(tip(tup(o + d*.2 + V((0, -.2, 0))), tup(o + d*.07 + V((0, -.33, 0))), .045), "metal", k=.01)
-    f.add(ball((0, -.71, -.1), .075), "glow", k=.006); c.sculpt("Arm1", "fist", f, .0075, 2000); c.paint_hide(TONES["custodian"])
+    f.add(ball((0, -.71, -.1), .075), "glow", k=.006); c.sculpt("Arm1", "fist", f, .0075, 2000); c.paint_hide({**TONES["custodian"], "claw": RUST})
 
 
 def overseer(c):
