@@ -89,13 +89,8 @@ func move(run: Callable) -> void:
 	run.call(0.0)
 
 
-var _recolor := FxKit.recolor   # step 597: the hue it was made in, held for every later step
-
-
 func _process(delta: float) -> void:
-	FxKit.recolor = _recolor
 	step(delta)
-	FxKit.recolor = Color(0, 0, 0, 0)
 
 
 ## The timeline (public so a test can drive it).
@@ -290,9 +285,9 @@ func _skin_material(fill: Color, line: Color, edge: Color, at: Vector3, cell := 
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/visuals/shaders/fx_crack.gdshader")
 	mat.set_shader_parameter(&"impact", to_global(at))
-	mat.set_shader_parameter(&"fill_color", FxKit.tinted(fill))
-	mat.set_shader_parameter(&"line_color", FxKit.tinted(line))
-	mat.set_shader_parameter(&"edge_color", FxKit.tinted(edge))
+	mat.set_shader_parameter(&"fill_color", fill)
+	mat.set_shader_parameter(&"line_color", line)
+	mat.set_shader_parameter(&"edge_color", edge)
 	mat.set_shader_parameter(&"cell", cell)
 	mat.set_shader_parameter(&"front", maxf(_half.length() * 3.0, 4.0))
 	return mat
@@ -628,8 +623,6 @@ static func _place_of(mi: MeshInstance3D, piece: Dictionary) -> Transform3D:
 
 ## What shows where a body was cut: its far side, in one colour with a little light of its own.
 static func inner_of(color: Color, glow: Color) -> StandardMaterial3D:
-	color = FxKit.tinted(color)
-	glow = FxKit.tinted(glow)
 	var key := [color, glow]
 	if not _inner_mats.has(key):
 		var m := StandardMaterial3D.new()
