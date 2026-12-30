@@ -11,7 +11,7 @@ import numpy as np
 
 from kit import Sculpt, ball, blob, cyl, limb, rbox, ribbon, tip, torus
 from monsters import BONE, FUR, chain, side
-from monsters_gloam import SKIN, drip, jit, roots, toad_arm, toad_leg, warts
+from monsters_gloam import SKIN, drip, jit, roots, stalker_bends, toad_arm, toad_leg, warts
 from monsters_wild import V, cs, eyes, sn, tup
 
 PLATE = ((.42, .34, .28), (10, 5, 10))
@@ -304,7 +304,7 @@ def voltoad(c):
     """A bog toad rebuilt as a battery: coils through the skull, glass cells sunk in its back, hide stapled shut over them."""
     c.detail = 1.2
     for i in range(2):
-        s = side(c, f"Leg{i}"); g = toad_leg(c, i, 1., False); g.add(cyl((.02*s, .05, .04), (.26*s, .1, .06), .13, .02), "metal", k=.015); g.add(ball((.28*s, .1, .06), .06), "glow", k=.006); g.add(torus((.14*s, -.24, -.18), .105, .02, (50, 0, 0)), "metal", k=.006); cable(g, [(.26*s, .16, .1), (.34*s, .02, -.06), (.22*s, -.2, -.16)], .022, "accent"); c.sculpt(f"Leg{i}", "leg", g, .009, 2000)
+        s = side(c, f"Leg{i}"); g = toad_leg(c, i, 1., False); g.add(cyl((.02*s, .05, .04), (.26*s, .1, .06), .13, .02), "metal", k=.015); g.add(ball((.28*s, .1, .06), .06), "glow", k=.006); g.bone = f"Shin{i}"; g.add(torus((.14*s, -.24, -.18), .105, .02, (50, 0, 0)), "metal", k=.006); g.bone = None; cable(g, [(.26*s, .16, .1), (.34*s, .02, -.06), (.22*s, -.2, -.16)], .022, "accent"); c.sculpt(f"Leg{i}", "leg", g, .009, 2000); c.bend(f"Leg{i}", g)
     b = Sculpt("main")
     b.add(blob((0, .16, .03), (.67, .45, .61))); b.add(blob((0, .38, -.24), (.52, .3, .36)), k=.12); b.add(blob((0, -.1, -.1), (.55, .3, .46)), "belly", k=.1)
     for s in (1., -1.):
@@ -361,7 +361,7 @@ def cablestalker(c):
         s = side(c, f"Leg{i}"); g = Sculpt("main"); roots(g, [(-.02*s, .06, 0), (.07*s, -.22, -.09), (.0, -.42, .06), (.02*s, -.54, .0)], [.13, .11, .085, .09], 5, slots=W); g.add(cyl((-.05*s, -.22, -.08), (.17*s, -.22, -.08), .085, .015), "metal", k=.008); g.add(rbox((.07*s, -.2, -.17), (.07, .09, .035), .025, (-14, 0, 0)), "metal", k=.008)
         for y in (-.08, -.36): g.add(torus((.04*s*(y > -.2), y, -.02), .125, .018), "metal", k=.004)
         for k in range(3): a = -45 + 45*k; d = V((sn(a)*s, 0, -cs(a))); chain(g, [(.02*s, -.5, 0), tup(d*.15 + V((.02*s, -.54, 0))), tup(d*.28 + V((.02*s, -.59, 0)))], [.055, .045, .02], "metal", .012)
-        g.add(tip((.02*s, -.52, .04), (.02*s, -.6, .24), .05), "metal", k=.012); g.carve(rbox((0, -.72, 0), (.6, .1, .6), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .006, 1600)
+        g.add(tip((.02*s, -.52, .04), (.02*s, -.6, .24), .05), "metal", k=.012); g.carve(rbox((0, -.72, 0), (.6, .1, .6), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .006, 1600); stalker_bends(c, i, leg=g)
     b = Sculpt("main"); roots(b, [(0, -.06, .04), (0, .2, .07), (0, .48, -.02)], [.17, .12, .16], 5, tw=60, slots=W)
     for k in range(4): y = .16 + .12*k; w = (.22, .27, .28, .25)[k]; b.add(torus((0, y, -.03), w, .022, (-8, 0, 0)), "metal", k=.005)                           # hoops for ribs
     for s in (1., -1.): b.add(limb((.15*s, .1, -.22), (.16*s, .56, -.24), .02), "metal", k=.006); roots(b, [(0, .58, .08), (.2*s, .56, .0), (.4*s, .44, -.14)], [.14, .13, .1], 4, slots=W)
@@ -384,7 +384,7 @@ def cablestalker(c):
         s = side(c, f"Arm{i}"); a = Sculpt("main"); roots(a, [(0, .03, 0), (.12*s, -.2, .05), (.1*s, -.42, -.07), (.08*s, -.72, -.24)], [.115, .1, .085, .075], 5, tw=55, slots=W); a.add(rbox((.07*s, .03, .0), (.12, .035, .12), .03, (0, 0, -28*s)), "metal", k=.01); a.add(cyl((.02*s, -.41, -.06), (.19*s, -.41, -.06), .08, .012), "metal", k=.008); a.add(torus((.09*s, -.58, -.16), .08, .018, (34, 0, 0)), "metal", k=.004)
         a.add(blob((.08*s, -.76, -.27), (.08, .065, .07)), "metal", k=.015)
         for k in range(4): x = .08*s + (k - 1.5)*.05; q = V((x + (k - 1.5)*.02, -.84, -.35)); chain(a, [(x, -.76, -.28), tup(q)], [.03, .024], "dark", .008); a.add(tip(tup(q), tup(q + V(((k - 1.5)*.01, -.14, -.07))), .026), "metal", k=.005)
-        a.add(limb((.08*s, -.7, -.31), (.08*s, -.78, -.35), .03), "glow", k=.004); c.sculpt(f"Arm{i}", "arm", a, .006, 1700)
+        a.add(limb((.08*s, -.7, -.31), (.08*s, -.78, -.35), .03), "glow", k=.004); c.sculpt(f"Arm{i}", "arm", a, .006, 1700); stalker_bends(c, i, arm=a)
     c.paint_hide(TONES["cablestalker"])
 
 

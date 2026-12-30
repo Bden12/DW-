@@ -679,10 +679,19 @@ class Creature:
         me.set_sharp_from_angle(angle=math.radians(50))
         return ob
 
-    def bend(self, joint, sc, soft=0.02):
+    def bend(self, joint, sc, soft=0.02, line=None):
         """The parts of `joint` are drawn as one skin that bends at the joints under it (step 610): each vertex follows the bones
         whose shapes (Sculpt.bone, set before each add) it is nearest, blended over about `soft` metres where they meet. The
-        recipe must have those joints (ModelLibrary.hock), and rig.json must know them."""
+        recipe must have those joints (ModelLibrary.hock), and rig.json must know them. `line` = {bone: (from, to)}, joint space:
+        each shape without a bone goes to the one it lies nearest, for a limb built by one call (roots)."""
+        if line:
+            def far(m, a, b):
+                a, b = np.array(a, float), np.array(b, float)
+                return np.linalg.norm(m - a - (b - a) * np.clip(np.dot(m - a, b - a) / np.dot(b - a, b - a), 0, 1))
+            for kind, s, _, _ in sc.ops:
+                if kind == "add" and s.bone is None:
+                    m = (np.array(s.lo) + np.array(s.hi)) / 2
+                    s.bone = min(line, key=lambda k: far(m, *line[k]))
         shapes = {}
         for kind, s, _, _ in sc.ops:
             if kind == "add":
@@ -702,6 +711,9 @@ class Creature:
     def _armature(self):
         """The bones of the limbs that bend, one skeleton for all of them; everything else stays rigid under its joint."""
         names = {b for bones, _ in self.bends.values() for b in bones}
+        parent = {j["name"]: j["parent"] for j in self.rig["joints"]}
+        while more := {parent[b] for b in names} - names - {""}:   # a bone needs its parents too: a shoulder rides on the hips
+            names |= more
         arm = bpy.data.armatures.new("Limbs")
         rig = bpy.data.objects.new("Limbs", arm)
         bpy.context.scene.collection.objects.link(rig)

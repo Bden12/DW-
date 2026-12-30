@@ -1003,7 +1003,7 @@ func _r_magmaul() -> void:
 ## Brood Frog (step 289) — the Matriarch's brood: a small Gloomtoad, shrunk to a froglet.
 ## Its mesh is its own (step 325, monsters_gloam.py): a big head, thin legs, tadpole gills.
 func _r_brood_frog() -> void:
-	_r_gloomtoad()
+	_toad()
 	model.scale = Vector3.ONE * 0.42
 
 
@@ -1543,6 +1543,14 @@ func _r_hollowstump() -> void:
 ## wide mouth full of tongue, bulging eyes on top, thick forelegs it slams down with and big folded
 ## hind legs it leaps from. Olive and bruise-green, pale belly, a few glowing toxin warts.
 func _r_gloomtoad() -> void:
+	_toad()
+	model.land_from = 1.1
+	for i in 2:   # a frog's folded leg: the thigh lies forward in the haunch, the shin drops from its front (step 612)
+		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.67, 0.47, 0.05), Vector3(0.72, 0.1, -0.01), -0.27)
+
+
+## Its body, shared with the Matriarch and her brood, whose legs don't bend yet.
+func _toad() -> void:
 	model.gait = "hop"
 	limbs(model, Vector3(0.55, 0.5, 0.3), "legs", func(p: Node3D, s: float):
 		part(p, "ball", Vector3(0.5, 0.6, 0.7), Vector3(0.04 * s, 0.0, 0.0), main)              # haunch
@@ -1996,7 +2004,7 @@ func _r_bulwark() -> void:
 ## (nodes named "sac": hidden when it bursts), a frill of fungal crests round the head, rot-bark
 ## plates on the shoulders.
 func _r_gloam_matriarch() -> void:
-	_r_gloomtoad()
+	_toad()
 	# Step 162: a rough, warty hide instead of smooth plastic (the slot materials stay
 	# StandardMaterial3D, so variant tints and hit flashes still work through albedo_color).
 	rough_skin(main, 3.0, 1.0, 0.8)
@@ -2144,6 +2152,9 @@ func _r_leechling() -> void:
 ## sickly glowing eye hollows, root tendrils trailing off its back. About 1.5 m.
 func _r_rootstalker() -> void:
 	model.gait = "walk"
+	model.walk_swing = 0.38     # what the unbent leg reaches without lifting its foot (step 611)
+	model.run_swing = 0.47
+	model.run_duty = 0.34
 	limbs(model, Vector3(0.24, 0.62, 0.06), "legs", func(p: Node3D, s: float):
 		part(p, "pill", Vector3(0.24, 0.6, 0.24), Vector3(0.02 * s, -0.28, 0), main)
 		for k in 3:   # splayed root toes
@@ -2168,7 +2179,9 @@ func _r_rootstalker() -> void:
 		part(p, "pill", Vector3(0.12, 0.46, 0.12), Vector3(0.08 * s, -0.6, -0.18), main, Vector3(-30, 0, 0))
 		for k in 3:   # root claws
 			part(p, "tip", Vector3(0.04, 0.18, 0.04), Vector3(0.08 * s + (k - 1) * 0.05, -0.86, -0.3), claw, Vector3(-120, 0, 0))
-		hand(p, Vector3(0.08 * s, -0.82, -0.26), s))
+		elbow(p, s, rest_in_model(p, model).origin * Vector3(s, 1, 1) + Vector3(0.1, -0.42, -0.07), Vector3(0.08 * s, -0.82, -0.26)))
+	for i in 2:
+		hock(model.legs[i], 1.0 - 2.0 * i, Vector3(0.31, 0.4, -0.03), Vector3(0.24, 0.2, 0.12), -0.08)
 
 
 ## Voltoad (step 222, R3-07) — evolved Gloomtoad: the same frame and rig, charged. A glowing capacitor

@@ -10,7 +10,7 @@ import numpy as np
 
 from kit import Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, ribbon, tip, torus
 from monsters import BONE, FUR, chain, side
-from monsters_gloam import SKIN, jit, roots, toad_arm, toad_leg
+from monsters_gloam import SKIN, jit, roots, stalker_bends, toad_arm, toad_leg
 from monsters_wild import SHELL, V, cs, eyes, feather, sn, tup
 
 GOLD = ((.4, .3, .18), (14, 14, 14))
@@ -358,7 +358,7 @@ def comet_toad(c):
     """A toad that fell out of the sky and kept the meteor: a cracked star-iron boulder for a back, gold run into every split."""
     c.detail = 1.15
     for i in range(2):
-        s = side(c, f"Leg{i}"); g = toad_leg(c, i, 1., False); g.add(blob((.16*s, .12, .04), (.17, .18, .25), (0, 0, -20*s)), "dark", k=.01); seam(g, [(.27*s, .24, -.1), (.33*s, .14, .02), (.3*s, .02, .16)], .014); shard(g, (.26*s, .2, .16), (.7*s, .8, .7), .2, .045, "dark"); c.sculpt(f"Leg{i}", "leg", g, .009, 1900)
+        s = side(c, f"Leg{i}"); g = toad_leg(c, i, 1., False); g.add(blob((.16*s, .12, .04), (.17, .18, .25), (0, 0, -20*s)), "dark", k=.01); seam(g, [(.27*s, .24, -.1), (.33*s, .14, .02), (.3*s, .02, .16)], .014); shard(g, (.26*s, .2, .16), (.7*s, .8, .7), .2, .045, "dark"); c.sculpt(f"Leg{i}", "leg", g, .009, 1900); c.bend(f"Leg{i}", g)
     b = Sculpt("main"); b.add(blob((0, .16, .03), (.66, .44, .6))); b.add(blob((0, .36, -.26), (.5, .3, .34)), k=.12); b.add(blob((0, -.1, -.1), (.55, .3, .46)), "belly", k=.1)
     for k in range(5): b.carve(limb((-.36, -.06 - .06*k, -.5 + .05*k), (.36, -.06 - .06*k, -.5 + .05*k), .012), k=.03)
     for j in range(19):                                                                   # the meteor: slabs of star-iron, light in the gaps
@@ -385,7 +385,7 @@ def voidstalker(c):
     for i in range(2):
         s = side(c, f"Leg{i}"); g = Sculpt("main"); roots(g, [(-.02*s, .06, 0), (.07*s, -.22, -.09), (.0, -.42, .07), (.02*s, -.54, .0)], [.12, .1, .07, .075], 5, slots=W); g.add(ribbon([(.06*s, -.08, -.14), (.08*s, -.22, -.2), (.06*s, -.32, -.1)], (.05, .08, .015), (0, .1, -1), .02), "accent", k=.008); seam(g, [(.05*s, -.1, -.165), (.09*s, -.2, -.215), (.06*s, -.3, -.14)], .007)
         for k in range(4): a = -60 + 40*k; d = V((sn(a), 0, -cs(a))); chain(g, [(.02*s, -.48, 0), tup(d*.14 + V((.02*s, -.54, 0))), tup(d*.29 + V((.02*s, -.6, 0)))], [.045, .034, .009], "main" if k % 2 else "dark", .012)
-        g.add(tip((.02*s, -.5, .03), (.02*s, -.61, .22), .04), k=.012); g.carve(rbox((0, -.72, 0), (.6, .1, .6), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .006, 1500)
+        g.add(tip((.02*s, -.5, .03), (.02*s, -.61, .22), .04), k=.012); g.carve(rbox((0, -.72, 0), (.6, .1, .6), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .006, 1500); stalker_bends(c, i, leg=g)
     b = Sculpt("main"); roots(b, [(0, -.06, .04), (0, .12, .07), (0, .2, .07)], [.15, .12, .13], 5, tw=60, slots=W)
     for s in (1., -1.): roots(b, [(.04*s, .12, .05), (.2*s, .28, .02), (.2*s, .46, -.02), (.04*s, .6, -.02)], [.1, .085, .085, .12], 4, slots=W); roots(b, [(0, .6, .05), (.2*s, .56, .0), (.4*s, .44, -.14)], [.13, .115, .085], 4, slots=W); b.add(ribbon([(.16*s, .68, -.02), (.32*s, .62, -.1), (.46*s, .46, -.14)], (.1, .13, .02), (.5*s, 1, -.2), .022), "accent", k=.008)
     b.add(blob((0, .34, .01), (.15, .17, .1)), "pupil", k=.01); b.add(torus((0, .34, -.11), .155, .02, (90, 0, 0)), "metal", k=.006); b.add(torus((0, .34, -.1), .115, .011, (90, 0, 0)), "glow", k=.004); b.add(ball((0, .34, -.09), .035), "glow", k=.003)            # the eclipse in its chest
@@ -402,7 +402,7 @@ def voidstalker(c):
     for i in range(2):
         s = side(c, f"Arm{i}"); a = Sculpt("main"); roots(a, [(0, .03, 0), (.12*s, -.2, .05), (.1*s, -.42, -.07), (.08*s, -.72, -.24)], [.1, .085, .07, .06], 5, tw=55, slots=W); a.add(ribbon([(.15*s, -.26, .04), (.16*s, -.38, -.03), (.14*s, -.58, -.13)], (.04, .07, .012), (s, .2, 0), .018), "accent", k=.008); seam(a, [(.17*s, -.28, .02), (.18*s, -.4, -.05), (.15*s, -.54, -.12)], .007); a.add(torus((.085*s, -.66, -.2), .066, .012, (34, 0, 0)), "metal", k=.004); a.add(blob((.08*s, -.76, -.27), (.065, .055, .065)), k=.015)
         for k in range(4): x = .08*s + (k - 1.5)*.045; q = V((x + (k - 1.5)*.02, -.86, -.35)); chain(a, [(x, -.76, -.28), tup(q)], [.026, .02], "main", .008); a.add(tip(tup(q), tup(q + V(((k - 1.5)*.01, -.16, -.06))), .021), "metal", k=.005)
-        c.sculpt(f"Arm{i}", "arm", a, .006, 1700)
+        c.sculpt(f"Arm{i}", "arm", a, .006, 1700); stalker_bends(c, i, arm=a)
     c.paint_hide(TONES["voidstalker"])
 
 
