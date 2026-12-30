@@ -363,6 +363,15 @@ class Weapon(bp.Prop):
         new = [v for v in self.bm.verts if v not in before]
         bmesh.ops.transform(self.bm, matrix=matrix, verts=new)
 
+    @contextlib.contextmanager
+    def side(self):
+        """What is built flat in the block (blade tools, plane "xz") stands upright instead: -x is the edge side
+        and points down, +x the back and up. For axes, hammers and gun fins."""
+        before = set(self.bm.verts)
+        yield
+        bmesh.ops.transform(self.bm, matrix=Matrix.Rotation(math.radians(90), 4, "Z"),
+                            verts=[v for v in self.bm.verts if v not in before])
+
     def build(self):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         shaped = self.__dict__.get("shape_verts", [])      # welded apart: shapes overlap but never show together
@@ -421,6 +430,22 @@ def _on_line(ctrl, z0, z1, off=0.0, half=0.006, flip=1):
         elif line:
             break                                 # a blade that curls back passes these heights again
     return [(x - half, z) for x, z in line] + [(x + half, z) for x, z in reversed(line)]
+
+
+def _moon(cx, cz, r, a0, a1, hw, t=0.012, n=9):
+    """An arc_blade line along a circle, fat in the middle and thin at both horns: angles in degrees, 0 = +x, 90 = -z."""
+    out = []
+    for i in range(n):
+        u = i / (n - 1)
+        a = math.radians(a0 + (a1 - a0) * u)
+        f = math.sin(math.pi * u) ** 0.7 if 0 < i < n - 1 else 0.0
+        out.append((cx + math.cos(a) * r, cz - math.sin(a) * r, hw * f + 0.002, hw * f + 0.002, 0.003 + (t - 0.003) * f))
+    return out
+
+
+def _slab(w, pts, t=0.022, k=0.03, slot="metal", sx=1, edge="edge"):
+    """A flat bevelled plate in the plane of the blade; sx = -1 mirrors it."""
+    w.plate([(x * sx, z) for x, z in pts], t, "xz", slot=slot, edge=edge, k=k)
 
 
 def _strips(w, ctrl, z0, z1, off, half, slot="dark", y=0.0135):
@@ -510,29 +535,74 @@ LONG_BOLT = [(-0.045, -0.13), (-0.12, -0.5), (0.0, -0.465), (-0.085, -0.82), (0.
 
 
 def honed_axe(w):
-    """A bearded battle axe: one broad blade with a hooked beard hanging below the haft, a hammer
-    poll and spike behind, iron langets down the haft, a cloth tassel at the pommel."""
+    """A one-bladed battle axe, a new head at every grade on one ironbound haft: a bearded axe with a hammer poll, a
+    butcher's cleaver, a bardiche, a wide dane axe, a wave-toothed blade, a dragon's three claws, and Omega's
+    great moon with a wing behind it."""
     grip_wrap(w, 0.14, -0.2, 0.03)
     w.lathe([(0.0, 0.03), (0.6, 0.027)], "grip", segs=12, at=(0, 0, -0.2), d=(0, 0, -1))
     w.lathe([(0.0, 0.032), (0.025, 0.05), (0.06, 0.045), (0.08, 0.0)], "dark", segs=8, at=(0, 0, 0.14),
             d=(0, 0, 1), smooth=False)
     for sx in (-1, 1):                                    # langets
         w.box((sx * 0.03, 0, -0.5), (0.012, 0.03, 0.3), "dark", 0.004)
-    w.box((0, 0.0, -0.64), (0.085, 0.13, 0.17), "dark", 0.012)                       # the eye
-    blade = [(-0.70, -0.03), (-0.78, -0.07), (-0.86, -0.15), (-0.91, -0.26), (-0.93, -0.35), (-0.86, -0.405),
-             (-0.72, -0.435), (-0.58, -0.415), (-0.47, -0.365), (-0.41, -0.29), (-0.44, -0.23),
-             (-0.50, -0.17), (-0.56, -0.1), (-0.57, -0.03)]
-    ks = [0, 0.02, 0.03, 0.04, 0.05, 0.055, 0.055, 0.055, 0.05, 0.04, 0.03, 0.025, 0.02, 0]
-    w.plate(blade, 0.024, "zy", slot="metal", edge="edge", k=ks)
-    # an engraved chevron on the blade
-    w.plate([(-0.66, -0.22), (-0.72, -0.3), (-0.6, -0.3)], 0.03, "zy", slot="dark", k=0.0)
-    # hammer poll, beak and top spike
-    w.box((0, 0.1, -0.6), (0.08, 0.09, 0.12), "metal", 0.012)
-    w.box((0, 0.1, -0.6), (0.084, 0.03, 0.125), "dark", 0.004)
-    w.spike((0, 0.1, -0.54), (0, 0.1, -0.4), 0.032, "metal", 6, 0.006)
-    w.spike((0, 0.14, -0.62), (0, 0.3, -0.62), 0.03, "edge", 6, 0.005)
     w.tube([(0, 0, 0.2), (0, -0.07, 0.22), (0, -0.16, 0.22), (0, -0.25, 0.2)], [0.018, 0.02, 0.022, 0.012],
            "cloth", segs=6)
+    with w.shape(0):
+        w.box((0, 0.0, -0.64), (0.085, 0.13, 0.17), "dark", 0.012)                       # the eye
+        blade = [(-0.70, -0.03), (-0.78, -0.07), (-0.86, -0.15), (-0.91, -0.26), (-0.93, -0.35), (-0.86, -0.405),
+                 (-0.72, -0.435), (-0.58, -0.415), (-0.47, -0.365), (-0.41, -0.29), (-0.44, -0.23),
+                 (-0.50, -0.17), (-0.56, -0.1), (-0.57, -0.03)]
+        ks = [0, 0.02, 0.03, 0.04, 0.05, 0.055, 0.055, 0.055, 0.05, 0.04, 0.03, 0.025, 0.02, 0]
+        w.plate(blade, 0.024, "zy", slot="metal", edge="edge", k=ks)
+        # an engraved chevron on the blade
+        w.plate([(-0.66, -0.22), (-0.72, -0.3), (-0.6, -0.3)], 0.03, "zy", slot="dark", k=0.0)
+        # hammer poll, beak and top spike
+        w.box((0, 0.1, -0.6), (0.08, 0.09, 0.12), "metal", 0.012)
+        w.box((0, 0.1, -0.6), (0.084, 0.03, 0.125), "dark", 0.004)
+        w.spike((0, 0.1, -0.54), (0, 0.1, -0.4), 0.032, "metal", 6, 0.006)
+        w.spike((0, 0.14, -0.62), (0, 0.3, -0.62), 0.03, "edge", 6, 0.005)
+    with w.side():
+        with w.shape(1):
+            w.box((0, 0, -0.66), (0.13, 0.085, 0.2), "dark", 0.012)
+            _slab(w, [(-0.03, -0.57), (-0.12, -0.56), (-0.14, -0.4), (-0.4, -0.4), (-0.42, -0.47), (-0.42, -0.86), (-0.36, -0.93), (-0.03, -0.75)],
+                  0.024, 0.03)
+            w.box((0.1, 0, -0.66), (0.12, 0.07, 0.12), "metal", 0.012)
+        with w.shape(2):
+            w.arc_blade([(-0.03, -0.27, 0.004, 0.004, 0.004), (-0.13, -0.38, 0.04, 0.03, 0.018), (-0.19, -0.55, 0.075, 0.04, 0.022),
+                         (-0.18, -0.74, 0.075, 0.04, 0.022), (-0.1, -0.87, 0.04, 0.025, 0.014), (0.03, -0.93, 0.003, 0.003, 0.004)], "spine")
+            for z in (-0.47, -0.7):
+                w.box((-0.06, 0, z), (0.18, 0.06, 0.07), "dark", 0.01)
+            w.spike((0.02, 0, -0.7), (0.2, 0, -0.64), 0.03, "edge", 6, 0.004)
+        with w.shape(3):
+            w.box((0, 0, -0.66), (0.13, 0.085, 0.14), "dark", 0.012)
+            _slab(w, [(-0.04, -0.61), (-0.18, -0.6), (-0.3, -0.5), (-0.37, -0.36), (-0.425, -0.5), (-0.44, -0.65), (-0.425, -0.8),
+                      (-0.37, -0.93), (-0.3, -0.8), (-0.18, -0.71), (-0.04, -0.71)], 0.022, 0.028)
+            _slab(w, [(0.04, -0.6), (0.22, -0.66), (0.04, -0.72)], 0.022, 0.02)
+            studs(w, [(x, y, -0.66) for x in (-0.035, 0.035) for y in (-0.046, 0.046)], 0.016)
+        with w.shape(4):
+            w.box((0, 0, -0.62), (0.13, 0.085, 0.24), "dark", 0.012)
+            _slab(w, [(-0.03, -0.52), (-0.18, -0.46), (-0.28, -0.34), (-0.31, -0.44), (-0.4, -0.45), (-0.36, -0.54), (-0.44, -0.59), (-0.38, -0.67),
+                      (-0.44, -0.74), (-0.36, -0.79), (-0.38, -0.9), (-0.24, -0.86), (-0.12, -0.93), (-0.03, -0.72)], 0.024, 0.026)
+            _slab(w, [(-0.08, -0.57), (-0.25, -0.5), (-0.27, -0.62), (-0.25, -0.76), (-0.08, -0.69)], 0.028, 0.0, "dark", edge="dark")
+            for z in (-0.54, -0.7):
+                w.spike((0.04, 0, z), (0.2, 0, z + 0.05), 0.03, "metal", 6, 0.004)
+        with w.shape(5):
+            w.box((0, 0, -0.64), (0.14, 0.09, 0.26), "dark", 0.014)
+            for z, dz, r in ((-0.735, -0.165, 0.4), (-0.64, 0.0, 0.42), (-0.53, 0.12, 0.34)):                 # the claws
+                w.arc_blade([(-0.03, z, 0.04, 0.04, 0.022), (-0.18, z + dz * 0.55 - 0.03, 0.045, 0.04, 0.022), (-r * 0.78, z + dz * 0.95 + 0.0, 0.034, 0.03, 0.018),
+                             (-r, z + dz + 0.13, 0.003, 0.003, 0.004)], "lens")
+            w.arc_blade([(0.03, -0.66, 0.035, 0.035, 0.02), (0.14, -0.7, 0.03, 0.03, 0.018), (0.24, -0.62, 0.003, 0.003, 0.004)], "lens")
+            w.lathe([(0, 0.04), (0.05, 0.042), (0.09, 0.03), (0.13, 0.0)], "dark", segs=8, at=(0, 0, -0.8), d=(0, 0, -1))
+            for y in (-1, 1):
+                w.spike((0, y * 0.04, -0.6), (0, y * 0.09, -0.6), 0.018, "edge", 5, 0.002)
+        with w.shape(6):
+            w.box((0, 0, -0.64), (0.14, 0.09, 0.2), "dark", 0.014)
+            w.arc_blade(_moon(-0.17, -0.64, 0.25, 70, 290, 0.055, 0.024, 11), "lens", steps=2)
+            w.arc_blade(_moon(-0.17, -0.64, 0.245, 95, 265, 0.014, 0.03), "lens", steps=1, flat="glow", edge="glow")
+            w.box((-0.2, 0, -0.64), (0.34, 0.036, 0.05), "dark", 0.008)
+            w.gem((-0.17, 0, -0.64), 0.045, 0.04, "glow", segs=6)
+            for i, (z, r) in enumerate(((-0.72, 0.3), (-0.64, 0.27), (-0.56, 0.22))):                       # the wing
+                _barb(w, (0.04, z), (r, z + 0.13), 0.036, 0.014)
+            w.spike((0, 0, -0.78), (0, 0, -0.93), 0.034, "edge", 8, 0.004)
 
 
 def rifle(w):
@@ -821,40 +891,129 @@ def _axe_blade(w, half, zc, sign, ks):
 
 
 def double_head_axe(w):
-    """A runed double-bit axe: two crescent blades about a socket, an aether rune on each, a
-    spiked haft end, a wrapped grip."""
+    """A double-bit axe, a new pair of bits at every grade on one spiked haft: runed crescents, square cleavers, long
+    beards, moons on slender necks, four stacked bits, bat wings, and Omega's sun of two rayed crescents."""
     zc = -0.74
     w.lathe([(0.0, 0.03), (1.0, 0.027)], "grip", segs=12, at=(0, 0, 0.1), d=(0, 0, -1))
     grip_wrap(w, 0.16, -0.12, 0.031)
     w.lathe([(0, 0.032), (0.03, 0.052), (0.07, 0.0)], "dark", segs=8, at=(0, 0, 0.16), d=(0, 0, 1), smooth=False)
-    w.box((0, 0, zc), (0.1, 0.17, 0.21), "dark", 0.014)
-    w.lathe([(0, 0.034), (0.02, 0.05)], "dark", segs=10, at=(0, 0, zc + 0.14), d=(0, 0, -1))
-    half = [(0.0, 0.03), (0.06, 0.07), (0.12, 0.13), (0.19, 0.2), (0.22, 0.27), (0.19, 0.33), (0.11, 0.37), (0.0, 0.385)]
-    ks = [0, 0.02, 0.03, 0.04, 0.05, 0.055, 0.055, 0.055]
-    for sg in (-1, 1):
-        _axe_blade(w, half, zc, sg, ks)
-        w.plate([(zc, sg * 0.2), (zc - 0.045, sg * 0.25), (zc, sg * 0.31), (zc + 0.045, sg * 0.25)], 0.034, "zy",
-                slot="glow", edge="glow", k=0.0)
-    w.spike((0, 0, zc - 0.1), (0, 0, zc - 0.24), 0.034, "edge", 8, 0.004)
     w.tube([(0, 0, 0.2), (0, -0.08, 0.22), (0, -0.17, 0.22), (0, -0.24, 0.2)], [0.018, 0.02, 0.02, 0.01],
            "cloth", segs=6)
+    with w.shape(0):
+        w.box((0, 0, zc), (0.1, 0.17, 0.21), "dark", 0.014)
+        w.lathe([(0, 0.034), (0.02, 0.05)], "dark", segs=10, at=(0, 0, zc + 0.14), d=(0, 0, -1))
+        half = [(0.0, 0.03), (0.06, 0.07), (0.12, 0.13), (0.19, 0.2), (0.22, 0.27), (0.19, 0.33), (0.11, 0.37), (0.0, 0.385)]
+        ks = [0, 0.02, 0.03, 0.04, 0.05, 0.055, 0.055, 0.055]
+        for sg in (-1, 1):
+            _axe_blade(w, half, zc, sg, ks)
+            w.plate([(zc, sg * 0.2), (zc - 0.045, sg * 0.25), (zc, sg * 0.31), (zc + 0.045, sg * 0.25)], 0.034, "zy",
+                    slot="glow", edge="glow", k=0.0)
+        w.spike((0, 0, zc - 0.1), (0, 0, zc - 0.24), 0.034, "edge", 8, 0.004)
+    with w.shape(1, OMEGA):
+        w.spike((0, 0, zc - 0.08), (0, 0, zc - 0.24), 0.034, "edge", 8, 0.004)
+    with w.side():
+        with w.shape(1):
+            w.box((0, 0, zc), (0.17, 0.09, 0.2), "dark", 0.014)
+            for s in (-1, 1):
+                _slab(w, [(0.05, zc - 0.07), (0.17, zc - 0.08), (0.25, zc - 0.2), (0.35, zc - 0.21), (0.35, zc + 0.21),
+                          (0.25, zc + 0.2), (0.17, zc + 0.08), (0.05, zc + 0.07)], 0.026, 0.028, sx=s)
+        with w.shape(2):
+            w.box((0, 0, zc), (0.17, 0.09, 0.16), "dark", 0.014)
+            for s in (-1, 1):
+                _slab(w, [(0.05, zc - 0.07), (0.15, zc - 0.1), (0.27, zc - 0.21), (0.36, zc - 0.12), (0.385, zc + 0.02), (0.36, zc + 0.2),
+                          (0.29, zc + 0.36), (0.25, zc + 0.2), (0.17, zc + 0.08), (0.05, zc + 0.06)], 0.026, 0.028, sx=s)
+                _barb(w, (s * 0.04, zc + 0.09), (s * 0.12, zc + 0.2), 0.025, 0.014)
+        with w.shape(3):
+            w.box((0, 0, zc), (0.2, 0.09, 0.13), "dark", 0.014)
+            for s in (-1, 1):
+                line = _moon(0.135, zc, 0.222, -100, 100, 0.05, 0.022)
+                w.arc_blade(line if s > 0 else _mirror(line), "lens", steps=2)
+                w.box((s * 0.2, 0, zc), (0.26, 0.035, 0.05), "dark", 0.008)
+            studs(w, [(s * 0.06, y, zc) for s in (-1, 1) for y in (-0.045, 0.045)], 0.016)
+        with w.shape(4):
+            for z, r in ((zc - 0.08, 0.34), (zc + 0.17, 0.27)):
+                w.box((0, 0, z), (0.15, 0.09, 0.12), "dark", 0.014)
+                for s in (-1, 1):
+                    _slab(w, [(0.05, z - 0.04), (0.16, z - 0.045), (r - 0.05, z - 0.12), (r, z - 0.06), (r + 0.015, z), (r, z + 0.06),
+                              (r - 0.05, z + 0.12), (0.16, z + 0.045), (0.05, z + 0.04)], 0.024, 0.024, sx=s)
+                    _slab(w, [(0.09, z - 0.03), (r - 0.09, z - 0.06), (r - 0.09, z + 0.06), (0.09, z + 0.03)], 0.028, 0.0, "dark", s, "dark")
+        with w.shape(5):
+            w.box((0, 0, zc), (0.17, 0.09, 0.2), "dark", 0.014)
+            for s in (-1, 1):
+                _slab(w, [(0.05, zc - 0.08), (0.2, zc - 0.13), (0.41, zc - 0.21), (0.34, zc - 0.09), (0.42, zc - 0.02), (0.33, zc + 0.07),
+                          (0.38, zc + 0.17), (0.27, zc + 0.17), (0.25, zc + 0.3), (0.16, zc + 0.13), (0.05, zc + 0.08)], 0.024, 0.024, sx=s)
+                for tip in ((0.35, zc - 0.17), (0.35, zc - 0.03), (0.3, zc + 0.13)):                      # the wing's bones
+                    w.tube([(s * 0.06, 0, zc), (s * tip[0], 0, tip[1])], [0.03, 0.026], "dark", segs=6)
+                w.spike((s * 0.05, 0, zc - 0.1), (s * 0.1, 0, zc - 0.2), 0.02, "edge", 5, 0.003)
+        with w.shape(6):
+            zo = zc + 0.067            # further down the haft, so the rays stay within the reach
+            w.box((0, 0, zo), (0.15, 0.09, 0.2), "dark", 0.014)
+            for s in (-1, 1):
+                line = _moon(0.06, zo, 0.22, -112, 112, 0.05, 0.022)
+                w.arc_blade(line if s > 0 else _mirror(line), "lens", steps=2)
+                w.box((s * 0.14, 0, zo), (0.22, 0.034, 0.045), "dark", 0.008)
+                for a in (-56, -28, 0, 28, 56):
+                    c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
+                    _barb(w, (s * (0.06 + c * 0.23), zo - d * 0.23), (s * (0.06 + c * 0.37), zo - d * 0.37), 0.032, 0.012)
+                glow = _moon(0.06, zo, 0.215, -80, 80, 0.012, 0.027)
+                w.arc_blade(glow if s > 0 else _mirror(glow), "lens", steps=1, flat="glow", edge="glow")
+            w.gem((0, 0, zo), 0.05, 0.062, "glow", segs=6)
 
 
 def thin_axe(w):
-    """A halberd-like glaive-axe: a long slender haft, a small hooked crescent blade, a back beak
-    and a spearpoint on top, a cloth tassel."""
+    """A long-hafted glaive-axe, a new head at every grade: a small hooked crescent under a spearpoint, a square
+    halberd, a war scythe, three stacked beaks, a broad glaive, a saw-backed hook, and Omega's moon spade."""
     w.lathe([(0.0, 0.021), (1.35, 0.019)], "grip", segs=10, at=(0, 0, 0.1), d=(0, 0, -1))
     grip_wrap(w, 0.15, -0.1, 0.026)
     w.lathe([(0, 0.026), (0.03, 0.04), (0.07, 0.0)], "dark", segs=8, at=(0, 0, 0.15), d=(0, 0, 1), smooth=False)
     w.lathe([(0, 0.034), (0.1, 0.03), (0.11, 0.04), (0.14, 0.03)], "dark", segs=10, at=(0, 0, -1.02), d=(0, 0, -1))
-    crescent = [(-1.02, -0.03), (-1.1, -0.05), (-1.19, -0.1), (-1.27, -0.18), (-1.3, -0.25), (-1.22, -0.22),
-                (-1.14, -0.2), (-1.07, -0.19), (-1.03, -0.12)]
-    w.plate(crescent, 0.016, "zy", slot="metal", edge="edge", k=[0, 0.012, 0.02, 0.03, 0.03, 0.02, 0.014, 0.01, 0])
-    st = [S(-1.2, 0.02, 0.011, fd=0.0), S(-1.28, 0.034, 0.013, fd=0.0), S(-1.4, 0.03, 0.012, fd=0.0),
-          S(-1.5, 0.012, 0.008, fd=0.0), S(-1.54, 0.003, 0.003, fd=0.0)]
-    w.blade(st, "ridge")
-    w.spike((0, 0.02, -1.06), (0, 0.12, -0.96), 0.022, "edge", 6, 0.004)
     w.tube([(0, -0.03, -1.0), (0.02, -0.1, -0.98), (0.0, -0.17, -0.97)], [0.014, 0.016, 0.008], "cloth", segs=6)
+    with w.shape(0):
+        crescent = [(-1.02, -0.03), (-1.1, -0.05), (-1.19, -0.1), (-1.27, -0.18), (-1.3, -0.25), (-1.22, -0.22),
+                    (-1.14, -0.2), (-1.07, -0.19), (-1.03, -0.12)]
+        w.plate(crescent, 0.016, "zy", slot="metal", edge="edge", k=[0, 0.012, 0.02, 0.03, 0.03, 0.02, 0.014, 0.01, 0])
+        st = [S(-1.2, 0.02, 0.011, fd=0.0), S(-1.28, 0.034, 0.013, fd=0.0), S(-1.4, 0.03, 0.012, fd=0.0),
+              S(-1.5, 0.012, 0.008, fd=0.0), S(-1.54, 0.003, 0.003, fd=0.0)]
+        w.blade(st, "ridge")
+        w.spike((0, 0.02, -1.06), (0, 0.12, -0.96), 0.022, "edge", 6, 0.004)
+    with w.side():
+        with w.shape(1):
+            _slab(w, [(-0.015, -1.04), (-0.09, -1.05), (-0.24, -0.99), (-0.25, -1.27), (-0.09, -1.2), (-0.015, -1.21)], 0.016, 0.02)
+            _slab(w, [(0.015, -1.07), (0.15, -1.13), (0.015, -1.18)], 0.014, 0.014)
+            w.blade([S(-1.18, 0.02, 0.011), S(-1.25, 0.026, 0.012), S(-1.54, 0.002, 0.003)], "ridge")
+        with w.shape(2):
+            w.arc_blade([(0.05, -1.2, 0.02, 0.02, 0.01), (-0.01, -1.36, 0.036, 0.024, 0.013), (-0.13, -1.483, 0.05, 0.03, 0.014), (-0.29, -1.47, 0.044, 0.026, 0.012),
+                         (-0.4, -1.36, 0.028, 0.016, 0.009), (-0.45, -1.21, 0.002, 0.002, 0.003)][::-1], "spine")
+            w.lathe([(0, 0.032), (0.18, 0.026)], "dark", segs=10, at=(0, 0, -1.1), d=(0, 0, -1))
+        with w.shape(3):
+            for z, r in ((-1.06, 0.3), (-1.19, 0.25), (-1.31, 0.19)):                                     # three beaks, one above the other
+                w.arc_blade([(0.01, z, 0.034, 0.034, 0.014), (-r * 0.45, z - 0.045, 0.036, 0.036, 0.014), (-r * 0.85, z - 0.01, 0.026, 0.026, 0.011),
+                             (-r, z + 0.09, 0.002, 0.002, 0.003)], "lens")
+                w.box((0, 0, z - 0.005), (0.07, 0.055, 0.06), "dark", 0.008)
+            w.blade([S(-1.18, 0.02, 0.012), S(-1.36, 0.036, 0.013), S(-1.54, 0.002, 0.003)], "ridge")
+            studs(w, [(0.036, 0, z) for z in (-1.065, -1.195, -1.315)], 0.018)
+        with w.shape(4):
+            w.arc_blade([(0.0, -1.1, 0.03, 0.026, 0.014), (-0.035, -1.22, 0.075, 0.034, 0.015), (-0.04, -1.34, 0.095, 0.036, 0.014),
+                         (0.0, -1.45, 0.06, 0.026, 0.011), (0.08, -1.54, 0.002, 0.002, 0.003)], "spine")
+            _strips(w, [(0.0, -1.1, 0, 0, 0), (-0.035, -1.22, 0, 0, 0), (-0.04, -1.34, 0, 0, 0), (0.0, -1.45, 0, 0, 0)], -1.16, -1.42, 0.004, 0.008, y=0.0135)
+            w.arc_blade([(0.01, -1.12, 0.022, 0.022, 0.011), (0.1, -1.15, 0.022, 0.022, 0.011), (0.16, -1.06, 0.002, 0.002, 0.003)], "lens")
+        with w.shape(5):
+            w.arc_blade([(0.0, -1.08, 0.028, 0.028, 0.014), (0.02, -1.26, 0.04, 0.034, 0.015), (-0.02, -1.42, 0.044, 0.034, 0.014), (-0.14, -1.505, 0.036, 0.026, 0.012),
+                         (-0.26, -1.42, 0.002, 0.002, 0.003)], "lens")
+            for z in (-1.14, -1.22, -1.3, -1.38):                                                          # the saw on its back
+                _barb(w, (0.02, z), (0.12, z + 0.05), 0.028, 0.011)
+            _slab(w, [(-0.01, -1.08), (-0.2, -1.0), (-0.14, -1.12), (-0.22, -1.19), (-0.01, -1.19)], 0.014, 0.014)
+            w.spike((-0.02, 0, -1.4), (0.0, 0, -1.54), 0.024, "edge", 6, 0.002)
+            for y in (-1, 1):
+                w.spike((0, y * 0.02, -1.08), (0, y * 0.08, -1.12), 0.014, "edge", 5, 0.002)
+        with w.shape(6):
+            for sx in (1, -1):
+                w.arc_blade([(0.0, -1.24, 0.03, 0.03, 0.014), (sx * 0.1, -1.26, 0.034, 0.034, 0.014), (sx * 0.185, -1.36, 0.028, 0.028, 0.012),
+                             (sx * 0.17, -1.54, 0.002, 0.002, 0.003)], "lens")                              # the spade's horns
+                for z, r in ((-1.02, 0.17), (-1.1, 0.21)):
+                    _barb(w, (sx * 0.01, z - 0.02), (sx * r, z + 0.07), 0.028, 0.011)
+            w.blade([S(-1.2, 0.022, 0.014), S(-1.34, 0.03, 0.013), S(-1.47, 0.002, 0.003)], "lens", flat="glow", edge="glow")
+            w.lathe([(0, 0.036), (0.05, 0.046), (0.1, 0.034)], "dark", segs=8, at=(0, 0, -1.15), d=(0, 0, -1), smooth=False)
 
 
 def warhammer(w):
@@ -1227,21 +1386,11 @@ def t_greatblade(w):
 
 
 def t_double_head_axe(w):
-    zc = -0.74
     with w.tier(1):
         for z in (-0.25, -0.4):
             band(w, (0, 0, z), 0.033)
     with w.tier(2):
-        band(w, (0, 0, zc - 0.115), 0.046, wd=0.014, slot="edge")
-    with w.tier(3):
-        studs(w, [(x, y, zc) for x in (-0.052, 0.052) for y in (-0.05, 0.05)])
-    with w.tier(4):
-        for sg in (-1, 1):
-            w.plate([(zc - 0.06, sg * 0.07), (zc + 0.06, sg * 0.07), (zc + 0.05, sg * 0.11), (zc - 0.05, sg * 0.11)],
-                    0.036, "zy", slot="dark", k=0.004)
-    with w.tier(5):
-        for s in (-1, 1):
-            w.spike((s * 0.05, 0, zc), (s * 0.11, 0, zc), 0.02, "edge", 5, 0.003)
+        band(w, (0, 0, -0.44), 0.036, wd=0.016, slot="edge")
     with w.tier(6):
         for z in (-0.5, -0.56):
             band(w, (0, 0, z), 0.031, wd=0.008, slot="glow")
@@ -1253,16 +1402,9 @@ def t_honed_axe(w):
             band(w, (0, 0, z), 0.034)
     with w.tier(2):
         band(w, (0, 0, 0.165), 0.05, d=(0, 0, 1), wd=0.012, slot="edge")
-    with w.tier(3):
-        studs(w, [(x, 0.03, z) for x in (-0.044, 0.044) for z in (-0.6, -0.68)])
-    with w.tier(4):
-        w.plate([(-0.78, -0.2), (-0.84, -0.28), (-0.72, -0.28)], 0.03, "zy", slot="dark", k=0.0)
-    with w.tier(5):
-        for s in (-1, 1):
-            w.spike((s * 0.04, 0.1, -0.6), (s * 0.085, 0.1, -0.6), 0.015, "edge", 5, 0.002)
     with w.tier(6):
-        w.plate([(-0.52, -0.3), (-0.55, -0.33), (-0.52, -0.36), (-0.49, -0.33)], 0.03, "zy", slot="glow",
-                edge="glow", k=0.0)
+        for z in (-0.2, -0.36):
+            band(w, (0, 0, z), 0.034, wd=0.008, slot="glow")
 
 
 def t_thin_axe(w):
@@ -1271,16 +1413,9 @@ def t_thin_axe(w):
             band(w, (0, 0, z), 0.024)
     with w.tier(2):
         band(w, (0, 0, -0.95), 0.03, wd=0.015, slot="edge")
-    with w.tier(3):
-        studs(w, [(s, 0, -1.08) for s in (-0.037, 0.037)])
-    with w.tier(4):
-        w.plate([(-1.1, -0.08), (-1.18, -0.12), (-1.15, -0.15), (-1.08, -0.11)], 0.02, "zy", slot="dark", k=0.0)
-    with w.tier(5):
-        for s in (-1, 1):
-            w.spike((s * 0.03, 0, -1.15), (s * 0.08, 0, -1.19), 0.012, "edge", 5, 0.002)
     with w.tier(6):
-        for y in (-0.0135, 0.0135):
-            w.box((0, y, -1.36), (0.008, 0.003, 0.12), "glow", 0.0)
+        for z in (-0.4, -0.5, -0.8):
+            band(w, (0, 0, z), 0.024, wd=0.01, slot="glow")
 
 
 def t_spear(w):
