@@ -49,6 +49,21 @@ python tools/balance_batch.py run name=me hands=fitted     # then compare its le
 - The bot is watched by the same log (`--fight-log <absolute file>`), so the two are measured alike. New measure: add it in `FightLog` and `measures()`, then `train` and `learn` again (they say how far off each number is).
 - The log only looks. A seeded run must print the same `track` with and without it.
 
+### The scorecard and the tuner (step 621): start here for "is it balanced"
+```
+python tools/balance_card.py                         # Normal and Hard Spire against their targets; sets=normal,hard,very_hard,gloamfen,aetherworks for more
+python tools/balance_tune.py run name=<n> sets=...   # looks for small number changes, proves them on new seeds, writes .logs/lab/proposals/<n>/proposal.md
+python tools/balance_lab.py stop                     # the owner wants the PC: ends it within seconds, the same command carries on later
+```
+- Targets are `tools/balance_targets.json`. `owner` lines are goals; `stands` lines are how the game measured, guards the tuner may not cross and never a reason to change anything.
+  Only the owner makes a goal: change `want` or `from` when they say so, with their words in `note`. After a change they accepted, set the `stands` lines it moved to the new numbers.
+- **The tuner proposes, the owner decides.** Show them `proposal.md` in plain words and wait for a yes; only then `balance_tune.py apply name=<n>`, checks, GDD 09, merge. The standing
+  permission to merge does not cover a proposal. NOT PROVEN is an answer too: don't rerun with other seeds until it passes.
+- Levers are `tools/balance_levers.json` (`test_step621.gd` checks every pattern still fits). The modes' multipliers, level leads, waves and layouts are not in it on purpose. A goal no lever moves far enough
+  is a design question for the owner. `reach=` widens how far a number may go from the game's own (0.20); say so when you used it.
+- A run is remembered by a hash of the game's files, so any edit to `scripts/`, the bot or a fixture means playing again: settle the code first, then measure. A run takes 6-10 min, nine at a time.
+- After changing the search: `balance_tune.py selftest all` (a made-up game with known faults): it must never prove a wrong change.
+
 ## 2b. Runs with the old bot (compare with GDD 09's older tables only)
 It runs at 11 m/s, never defends, casts for free, and takes the skilled player's odds off afterwards. **Always pass `--fixed-fps 60`**: its speed follows the frame rate.
 ```

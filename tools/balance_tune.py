@@ -8,7 +8,7 @@ It never edits the game, commits or merges by itself: `apply` writes the numbers
   python tools/balance_tune.py apply name=first      only with the owner's yes; then check.sh, GDD 09, and verify-and-ship
   python tools/balance_tune.py selftest [all]        the search against a made-up game whose answer is known (a minute or two, no Godot)
 
-How it works: take the goal furthest off (drift lines never start a change), move the lever that acts most on it by at most 15%, play the same seeds,
+How it works: take the goal furthest off (drift lines never start a change), move the lever that acts most on it by at most 15% (a third of `reach` if that is more), play the same seeds,
 keep the change if the goal came closer and nothing else went clearly off. A lever never ends more than `reach` from where the game has it.
 Then game and proposal both play new seeds, and only what still holds there is called proven: a search that keeps the best of several
 noisy tries always looks better on the seeds it chose from than it is.
@@ -21,7 +21,7 @@ import balance_card as card
 import balance_lab as lab
 
 LEVERS = os.path.join(lab.ROOT, "tools", "balance_levers.json")
-STEP = 0.15                   # the most one try moves a lever; `reach` (0.20) is the most it ends from the game's own value
+STEP = 0.15                   # the most one try moves a lever, or a third of `reach` (the most it ends from the game's own value) when that is more
 SMALL = 0.03                  # a change under this share isn't worth playing
 PROOF_FROM = 101              # the first of the seeds kept for the proof
 
@@ -44,9 +44,10 @@ def next_value(lever, power, now, start, row, reach):
     """Where to put the lever for this goal, or None when it can't usefully move."""
     want = max(aim(row["want"], row["mean"]), 0.05)
     factor = (want / max(row["mean"], 0.05)) ** (1.0 / power)
-    factor = min(max(factor, 1.0 - STEP), 1.0 + STEP)
+    step = max(STEP, reach / 3.0)
+    factor = min(max(factor, 1.0 - min(step, 0.5)), 1.0 + step)
     v = now * factor
-    v = min(max(v, start * (1.0 - reach), lever["within"][0]), start * (1.0 + reach), lever["within"][1])
+    v = min(max(v, start * max(1.0 - reach, 0.1), lever["within"][0]), start * (1.0 + reach), lever["within"][1])
     v = round(v, 3 if abs(start) < 3 else 1)
     return v if abs(v / now - 1.0) >= SMALL else None
 

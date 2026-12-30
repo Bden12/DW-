@@ -31,11 +31,24 @@ func test_levers_targets_and_sets_know_each_other() -> void:
 		check(x.from in FROM and x.get("note", "") != "", "%s says who set it, and where" % x.id)
 		check(x.has("table") or (t.sets.has(x.set) and (not x.has("over") or t.sets.has(x.over))), "%s: its set is known" % x.id)
 		check(x.want[0] == null or x.want[1] == null or x.want[0] <= x.want[1], "%s: low, then high" % x.id)
+	var goals := t.targets.filter(func(x): return x.from != "stands" and x.has("set")).map(func(x): return [x.set, x.measure])
+	for x in t.targets.filter(func(x): return x.from == "stands" and x.has("set")):
+		check(not [x.set, x.measure] in goals, "%s would hold the game away from a goal for the same number" % x.id)
 	for lever in _data("balance_levers.json").levers:
 		for id in lever.moves:
 			check(ids.has(id), "%s moves a target there is: %s" % [lever.id, id])
 		for s in lever.sets:
 			check(t.sets.has(s), "%s: set %s" % [lever.id, s])
+
+
+## The Leviathan's own share of a mode's damage reaches its blows and stops there: its pups don't take it over.
+func test_the_leviathans_share_is_not_its_pups() -> void:
+	for m in Enums.Mode.values():
+		var boss: Enemy = SpireLeviathan.new()
+		own(boss)
+		boss.setup("Spire Leviathan", 60, Enums.Variant.NORMAL, 1, m)
+		near(boss.dmg_mult, Difficulty.mode_dmg_mult(m) * Tuning.LEVIATHAN_MODE_DMG[m], 0.001, "mode %d: its blows" % m)
+		near(boss.summon_dmg(), 1.0, 0.001, "mode %d: its pups" % m)
 
 
 ## The modes' multipliers and level leads are the owner's: never a lever.

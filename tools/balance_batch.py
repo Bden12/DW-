@@ -35,7 +35,7 @@ def broken(run, log_text):
     if "FAIL stalled" in log_text or "timed out in phase" in log_text:
         return "stalled"
     k = max(run["kills"], key=lambda k: k["t"], default=None)
-    if k and k["t"] > LONG_KILL:
+    if k and k["t"] > LONG_KILL and len(run["falls"]) < 3:   # a run that keeps falling is slow because it is hard: leaving it out would hide that
         return f"a {k['kind']} took {k['t']:.0f} s"
     f = max((f for f in run["fights"] if f["kills"] < f["dur"] / 30.0), key=lambda f: f["dur"], default=None)   # one long string of kills is no stall
     if f and f["dur"] > LONG_FIGHT:

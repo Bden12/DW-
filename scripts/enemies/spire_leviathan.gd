@@ -176,6 +176,7 @@ func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: 
 	stats.hp *= Tuning.LEVIATHAN_HP_MULT * Difficulty.early_boss_mult(p_kind, p_mode)
 	stats.defense *= Tuning.LEVIATHAN_DEF_MULT
 	set_stats(stats)
+	dmg_mult *= Tuning.LEVIATHAN_MODE_DMG[int(p_mode)]
 	hit_size = 1.6   # the head reaches past the capsule (tools/hitbox_audit.gd)
 	if model:
 		# The head model's origin is on the ground under the head.
@@ -716,6 +717,11 @@ func _next_move() -> void:
 		"bolts": _chain_lightning()
 		"chase": _geyser_chase()
 		"cross": _tide_cross()
+
+
+## A mode's extra share is the Leviathan's own, not its pups' (step 621).
+func summon_dmg() -> float:
+	return super() / Tuning.LEVIATHAN_MODE_DMG[int(mode)]
 
 
 func _check_phase() -> void:
