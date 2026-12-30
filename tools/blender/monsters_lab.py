@@ -115,7 +115,7 @@ def bulwark(c):
     """A loader mech that never clocked off: pitted armour, a vault door for a shield, moss on its shoulders, birds' nests in its vents."""
     c.detail = 0.88
     for i in range(2):
-        s = side(c, f"Leg{i}"); g = _mech_leg(s); moss(g, (.05*s, -.765, -.12), .1, .03); drip(g, (-.06, -.48, -.2), .2, .03, "belly"); c.sculpt(f"Leg{i}", "leg", g, .008, 2300)
+        s = side(c, f"Leg{i}"); g = _mech_leg(s); moss(g, (.05*s, -.765, -.12), .1, .03); drip(g, (-.06, -.48, -.2), .2, .03, "belly"); c.sculpt(f"Leg{i}", "leg", g, .008, 2300); c.bend(f"Leg{i}", g, .008, {f"Leg{i}": ((0, 0, 0), (0, -.42, -.06)), f"Shin{i}": ((0, -.46, -.04), (0, -.74, 0)), f"Foot{i}": ((0, -.87, .14), (0, -.88, -.4))})
     b = Sculpt("main")
     b.add(rbox((0, .3, 0), (.5, .33, .33), .13)); b.add(rbox((0, -.16, 0), (.36, .17, .27), .07), "dark", k=.03); b.add(cyl((-.46, -.16, 0), (.46, -.16, 0), .12, .02), "metal", k=.01)
     for s in (1., -1.):                                                                    # layered breastplates
@@ -163,7 +163,7 @@ def bulwark(c):
 def custodian(c):
     """The Custodian: the Bulwark's frame rebuilt as a furnace-keeper, a great lens in its chest, heat fins and a crane mast on its back."""
     c.detail = .86
-    for i in range(2): s = side(c, f"Leg{i}"); g = _mech_leg(s); g.add(tip((0, -.42, -.18), (0, -.34, -.36), .06), "metal", k=.015); drip(g, (.07, -.3, -.17), .26, .035, "belly"); c.sculpt(f"Leg{i}", "leg", g, .0075, 2500)
+    for i in range(2): s = side(c, f"Leg{i}"); g = _mech_leg(s); g.add(tip((0, -.42, -.18), (0, -.34, -.36), .06), "metal", k=.015); drip(g, (.07, -.3, -.17), .26, .035, "belly"); c.sculpt(f"Leg{i}", "leg", g, .0075, 2500); c.bend(f"Leg{i}", g, .008, {f"Leg{i}": ((0, 0, 0), (0, -.42, -.06)), f"Shin{i}": ((0, -.46, -.04), (0, -.74, 0)), f"Foot{i}": ((0, -.87, .14), (0, -.88, -.4))})
     b = Sculpt("main")
     b.add(blob((0, .3, .0), (.56, .42, .4))); b.add(rbox((0, .2, .04), (.44, .28, .3), .12), k=.04); b.add(rbox((0, -.16, 0), (.36, .16, .27), .07), "dark", k=.03); b.add(cyl((-.46, -.16, 0), (.46, -.16, 0), .12, .02), "metal", k=.01)
     b.add(cyl((0, .3, -.3), (0, .3, -.52), .3, .03), "metal", k=.015); b.add(torus((0, .3, -.52), .27, .04, (90, 0, 0)), "accent", k=.008); b.carve(cyl((0, .3, -.9), (0, .3, -.46), .215, .01), k=.008, slot="pupil"); bolts(b, (0, .3, -.555), (1, 0, 0), (0, 1, 0), .275, 12, .02)
@@ -433,7 +433,7 @@ def specimen_zero(c):
         s = side(c, f"Leg{i}"); g = _mech_leg(s, "metal"); g.ops = [o for o in g.ops[:-1]]
         g.add(blob((.02*s, -.12, .06), (.17, .2, .15)), "main", k=.02); stitches(g, [(.17*s, .02, .06), (.18*s, -.22, .1)], .012, .045, (s, 0, 0)); g.add(tip((0, -.43, -.18), (0, -.36, -.36), .06), "metal", k=.015); g.add(rbox((0, -.93, -.08), (.26, .05, .36), .04), "dark", k=.015)
         for k in range(3): g.add(tip(((k - 1)*.15, -.92, -.42), ((k - 1)*.17, -.97, -.6), .05), "metal", k=.01)
-        g.carve(rbox((0, -1.09, 0), (.6, .1, .9), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .0085, 2500)
+        g.carve(rbox((0, -1.09, 0), (.6, .1, .9), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .0085, 2500); c.bend(f"Leg{i}", g, .008, {f"Leg{i}": ((0, 0, 0), (0, -.42, -.06)), f"Shin{i}": ((0, -.46, -.04), (0, -.74, 0)), f"Foot{i}": ((0, -.87, .14), (0, -.88, -.4))})
     b = Sculpt("main")
     b.add(blob((0, .36, .05), (.5, .46, .42))); b.add(blob((0, .68, .18), (.46, .3, .34)), k=.1); b.add(blob((0, .28, -.2), (.34, .32, .27)), "belly", k=.07); b.add(blob((.34, .62, -.08), (.24, .24, .24)), k=.08); b.add(blob((-.36, .56, -.04), (.2, .2, .22)), k=.08)
     for (x, y, z, r) in ((.36, .84, .24, .16), (.18, .94, .2, .12), (-.3, .84, .3, .14), (.46, .4, .22, .13), (-.46, .3, .2, .12), (.02, .88, .38, .13)): b.add(ball((x, y, z), r), k=.06); b.add(ball((x*1.14, y + r*.5, z + r*.5), r*.4), "glow", k=.02)            # tumours, lit from inside

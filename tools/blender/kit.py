@@ -581,6 +581,7 @@ class Creature:
         self.joint = {j["name"]: j for j in rig["joints"]}
         self.objects = []
         self.detail = 1.0
+        self.held = {}      # a part (object name) -> the bone it hangs on whole, though its joint's limb bends: what a hand holds
         self.bends = {}     # joint -> (its bones, vertex weights): the limbs that bend
         self.sculpts = []   # (joint origin, sculpt) of every part, for paint_hide's contact shadows
         reset()
@@ -703,7 +704,8 @@ class Creature:
 
     def bend_along(self, joint, stops):
         """The same for something long that bends smoothly (a wing, a worm, a hem: step 617): `stops` = [(bone, point), ...] in joint
-        space; from one stop to the next, along the line from the first to the last, each vertex goes over from bone to bone."""
+        space; from one stop to the next, along the line from the first to the last, each vertex goes over from bone to bone (none
+        between two stops of one bone, for a limb with a joint at each end of it)."""
         if missing := [b for b, _ in stops if b not in self.joint]:
             raise ValueError(f"no joints {missing} in rig.json: run tools/export_rig.gd after changing the recipe")
         pts = np.array([p for _, p in stops], float)
@@ -719,8 +721,9 @@ class Creature:
                 t = t * t * (3 - 2 * t)
                 w[:, k] = w[:, k - 1] * t
                 w[:, k - 1] *= 1 - t
-            return w
-        self.bends[joint] = ([b for b, _ in stops], share)
+            return np.stack([w[:, [n for n, (b, _) in enumerate(stops) if b == bone]].sum(axis=1) for bone in bones], axis=1)
+        bones = list(dict.fromkeys(b for b, _ in stops))
+        self.bends[joint] = (bones, share)
 
     @staticmethod
     def _share(shapes, p, soft):
@@ -731,7 +734,7 @@ class Creature:
 
     def _armature(self):
         """The bones of the limbs that bend, one skeleton for all of them; everything else stays rigid under its joint."""
-        names = {b for bones, _ in self.bends.values() for b in bones}
+        names = {b for bones, _ in self.bends.values() for b in bones} | set(self.held.values())
         parent = {j["name"]: j["parent"] for j in self.rig["joints"]}
         while more := {parent[b] for b in names} - names - {""}:   # a bone needs its parents too: a shoulder rides on the hips
             names |= more
@@ -753,7 +756,7 @@ class Creature:
             joint = ob.name.split("__")[0]
             if joint not in self.bends:
                 continue
-            bones, share = self.bends[joint]
+            bones, share = self.bends[joint] if ob.name not in self.held else ([self.held[ob.name]], lambda p: np.ones((len(p), 1)))
             me = ob.data
             co = np.empty(len(me.vertices) * 3)
             me.vertices.foreach_get("co", co)

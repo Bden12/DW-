@@ -356,7 +356,7 @@ def bogmarshal(c):
         for y in (-.64, -.82): g.add(torus((.02*s, y, 0), .11, .014), "dark", k=.005)
         g.add(blob((.02*s, -.93, -.02), (.145, .1, .16)), "belly", k=.03); g.add(blob((.02*s, -.98, -.1), (.12, .05, .19)), "belly", k=.03)
         for k in range(6): a = 60*k; drip(g, (.02*s + sn(a)*.12, -.84, cs(a)*.12), .14 + .04*(k % 2), .03, "dark", (sn(a)*.04, 0, cs(a)*.04))
-        g.carve(rbox((0, -1.14, 0), (.4, .12, .5), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .007, 1250)
+        g.carve(rbox((0, -1.14, 0), (.4, .12, .5), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .007, 1250); c.bend_along(f"Leg{i}", [(f"Leg{i}", (0, -.38, 0)), (f"Shin{i}", (0, -.56, 0)), (f"Shin{i}", (0, -.86, 0)), (f"Foot{i}", (0, -.95, 0))])
     b = Sculpt("main")
     b.add(blob((0, .0, .02), (.22, .17, .18))); b.add(limb((0, .05, 0), (0, .38, 0), .17, .2), k=.08); b.add(blob((0, .56, .0), (.31, .29, .23), (-8, 0, 0)), k=.08); b.add(blob((0, .76, .12), (.27, .17, .2)), k=.08)
     b.add(limb((.3, .76, 0), (-.3, .76, 0), .12), k=.06); b.add(limb((0, .74, -.02), (0, .94, -.08), .12, .1), k=.05)
@@ -399,7 +399,7 @@ def bogmarshal(c):
         for k in range(3): drip(a, (.05*s*(k - 1), -.4, .07), .24 + .05*k, .035, "dark", (0, 0, .05))
         a.add(blob((0, -.78, -.15), (.075, .068, .08)), k=.02)
         for k in range(4): x = (k - 1.5)*.036; chain(a, [(x, -.755, -.215), (x, -.82, -.225), (x, -.835, -.16)], [.022, .021, .018], "claw" if k % 2 else "main", .008)
-        c.sculpt(f"Arm{i}", "arm", a, .0055, 1150)
+        c.sculpt(f"Arm{i}", "arm", a, .0055, 1150); c.bend_along(f"Arm{i}", [(f"Arm{i}", (0, -.32, 0)), (f"Fore{i}", (0, -.48, 0))])
         if s > 0:
             st = Sculpt("dark"); roots(st, [(0, -1.6, -.17), (.015, -.8, -.17), (-.01, 0, -.17), (0, .62, -.17)], [.032, .034, .034, .04], 3, tw=80)
             chain(st, [(0, .6, -.17), (.16, .78, -.17), (.34, .74, -.17), (.42, .62, -.17)], [.034, .03, .024, .008], "dark", .012); chain(st, [(0, .6, -.17), (-.12, .78, -.16), (-.1, .95, -.15)], [.03, .022, .006], "dark", .01)
@@ -407,7 +407,7 @@ def bogmarshal(c):
                 st.add(limb((x, y, -.17), (x, y - L, -.17), .008), "dark", k=.004); st.add(blob((x, y - L - r*.8, -.17), (r*.8, r, r*.8)), "glow", k=.004); st.add(tip((x, y - L - r*.2, -.17), (x, y - L + r*.6, -.17), r*.8), "accent", k=.006)
                 for j in range(4): q = 90*j; chain(st, [(x + sn(q)*r*.5, y - L, -.17 + cs(q)*r*.5), (x + sn(q)*r*.86, y - L - r*.8, -.17 + cs(q)*r*.86), (x, y - L - r*1.9, -.17)], [.01, .011, .008], "dark", .004)
             for k in range(3): drip(st, (.06 + .07*k, .7, -.17), .42 + .1*(k % 2), .035, "dark", (0, 0, .03))
-            c.sculpt("Arm0", "staff", st, .005, 1900, max_cell=.009)
+            c.sculpt("Arm0", "staff", st, .005, 1900, max_cell=.009); c.held["Arm0__staff"] = "Staff"
     c.paint_hide(TONES["bogmarshal"])
 
 
@@ -421,7 +421,7 @@ def thornwarden(c):
         for k in range(5): a = -80 + 40*k; d = V((sn(a)*s, 0, -cs(a))); chain(g, [(0, -.94, .02), tup(d*.24 + V((0, -1.0, .02))), tup(d*.43 + V((0, -1.1, .02)))], [.1, .075, .025], "dark", .03)
         chain(g, [(0, -.94, .04), (.03*s, -1.02, .24), (0, -1.1, .4)], [.1, .07, .025], "dark", .03)
         for k in range(4): a = 90*k + 30; drip(g, (sn(a)*.22, -.1, cs(a)*.22), .32 + .1*(k % 2), .06, "accent", (sn(a)*.04, 0, cs(a)*.04))
-        g.carve(rbox((0, -1.22, 0), (.8, .1, .8), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .011, 1900)
+        g.carve(rbox((0, -1.22, 0), (.8, .1, .8), 0.), k=.006); c.sculpt(f"Leg{i}", "leg", g, .011, 1900); c.bend_along(f"Leg{i}", [(f"Leg{i}", (0, -.34, 0)), (f"Shin{i}", (0, -.58, 0)), (f"Shin{i}", (0, -.84, 0)), (f"Foot{i}", (0, -.98, 0))])
     b = Sculpt("main")
     b.add(blob((0, .08, .03), (.36, .22, .28)), "dark"); b.add(blob((0, .68, .04), (.54, .56, .42)), "dark", k=.1)
     for i in range(12): a = 30*i; chain(b, [(sn(a)*.36, .0, .03 + cs(a)*.28), (sn(a + 25)*.56, .42, .04 + cs(a + 25)*.43), (sn(a + 50)*.6, .85, .04 + cs(a + 50)*.44), (sn(a + 70)*.42, 1.16, .02 + cs(a + 70)*.32)], [.085, .09, .08, .07], "main" if i % 3 else "dark", .025)    # woven trunk
@@ -459,7 +459,7 @@ def thornwarden(c):
         else:
             a.add(blob((0, -1.18, -.12), (.17, .12, .16)), "dark", k=.03)
             for k in range(4): x = (k - 1.5)*.1; q = V((x*1.3, -1.42, -.24)); chain(a, [(x*.8, -1.22, -.14), tup(q), (x*1.4, -1.52, -.3)], [.06, .047, .035], "dark", .015); a.add(tip((x*1.4, -1.5, -.29), (x*1.45, -1.68, -.42), .04), "claw", k=.008)
-        c.sculpt(jn, "arm", a, .0095, 2700)
+        c.sculpt(jn, "arm", a, .0095, 2700); c.bend_along(jn, [(jn, (0, -.4, 0)), (f"Fore{i}", (0, -.7, 0))])
     c.paint_hide(TONES["thornwarden"])
 
 

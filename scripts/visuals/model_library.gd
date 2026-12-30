@@ -143,7 +143,7 @@ static func joint_names(m: CreatureModel) -> Dictionary:
 		out[m.elbows[i].fore] = "Fore%d" % i
 	for i in m.lashes.size():
 		out[m.lashes[i]] = "Lash%d" % i
-	for n: String in ["Base", "Rump", "Hem"]:
+	for n: String in ["Base", "Rump", "Hem", "Staff"]:
 		if m.get(n.to_lower()) != null:
 			out[m.get(n.to_lower())] = n
 	for k: String in m.extra_joints:
@@ -742,6 +742,17 @@ func hock(leg: Node3D, side: float, at: Vector3, ankle: Vector3, ball_z: float) 
 	model.knees.append(LegIk.new(leg, shin, ft, Vector3(0, -ankle.y, ball_z - ankle.z)))
 
 
+## Knees and ankles in the two legs of something that walks upright (step 618): `knee` and `ankle` in the model, right side. Its legs
+## are nearly straight as modelled, so it sinks by `give` as it walks, or they would not reach.
+func walker(knee: Vector3, ankle: Vector3, ball_z: float, give: float) -> void:
+	for i in 2:
+		hock(model.legs[i], 1.0 - 2.0 * i, knee, ankle, ball_z)
+	model.knee_give = give
+	model.walk_swing = 0.34
+	model.run_swing = 0.44
+	model.run_duty = 0.40
+
+
 ## A knee in each leg that goes out from the body and down again (step 616), as the sculpt has it: the knee and the tip of the foot
 ## from the hip joint, on the right side. `fore`: how much further forward they lie on each pair of legs, front pair first (both points).
 func splay(knee: Vector3, tip: Vector3, fore := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]) -> void:
@@ -754,6 +765,7 @@ func splay(knee: Vector3, tip: Vector3, fore := [Vector2.ZERO, Vector2.ZERO, Vec
 	model.walk_swing = 0.45
 	model.run_swing = 0.55     # many short steps: more than half the feet are always down
 	model.run_duty = 0.52
+	model.arm_swing = [0.2, 0.2]    # pincers carried low in front: they would rake the ground
 
 
 ## The outer half of each wing (step 617), hinged `x` out from the shoulder.
@@ -2026,6 +2038,7 @@ func _r_bulwark() -> void:
 		part(p, "box", Vector3(0.4, 0.5, 0.42), Vector3(0, -0.05, 0), dark)                  # thigh
 		part(p, "box", Vector3(0.3, 0.5, 0.34), Vector3(0.0, -0.55, -0.02), main)            # shin
 		part(p, "box", Vector3(0.5, 0.18, 0.7), Vector3(0, -0.86, -0.12), dark))             # foot
+	walker(Vector3(0.42, 0.51, -0.05), Vector3(0.42, 0.19, 0.0), -0.28, 0.07)
 	var h := hips_at(1.15)
 	part(h, "box", Vector3(1.15, 0.7, 0.8), Vector3(0, 0.25, 0), main)                       # torso
 	part(h, "box", Vector3(0.9, 0.4, 0.7), Vector3(0, -0.2, 0), dark)                        # pelvis block
@@ -2050,6 +2063,7 @@ func _r_bulwark() -> void:
 			part(p, "box", Vector3(0.5, 0.45, 0.5), Vector3(0, -0.62, -0.1), main)
 			part(p, "box", Vector3(0.54, 0.1, 0.54), Vector3(0, -0.4, -0.1), accent)
 			hand(p, Vector3(0, -0.65, -0.1), s))
+	model.arm_swing = [0.12, 1.0]      # a shield held where it covers, whatever the legs do
 
 
 ## Gloam Matriarch (step 156) — Blightroot Hollow's boss: the Gloomtoad's frame (the game scales
@@ -2098,6 +2112,7 @@ func _r_specimen_zero() -> void:
 		part(p, "box", Vector3(0.44, 0.52, 0.46), Vector3(0, -0.06, 0), dark)                 # thigh frame
 		part(p, "box", Vector3(0.34, 0.52, 0.38), Vector3(0, -0.56, -0.02), metal)            # shin
 		part(p, "box", Vector3(0.56, 0.2, 0.78), Vector3(0, -0.9, -0.12), dark))              # foot
+	walker(Vector3(0.46, 0.56, -0.01), Vector3(0.46, 0.24, 0.04), -0.34, 0.08)
 	var h := hips_at(1.2)
 	part(h, "box", Vector3(0.95, 0.4, 0.75), Vector3(0, -0.15, 0), dark)                      # pelvis frame
 	part(h, "ball", Vector3(0.95, 0.85, 0.8), Vector3(0, 0.42, 0.05), main)                   # the creature's hunched torso
@@ -2361,6 +2376,7 @@ func _r_sluiceguard() -> void:
 		part(p, "ball", Vector3(0.3, 0.22, 0.24), Vector3(0, -0.36, -0.14), accent)                # knee plate
 		part(p, "box", Vector3(0.42, 0.16, 0.56), Vector3(0, -0.7, -0.08), dark)                    # heavy sabaton
 		part(p, "ball", Vector3(0.4, 0.14, 0.24), Vector3(0, -0.66, -0.3), dark))
+	walker(Vector3(0.33, 0.42, 0.02), Vector3(0.33, 0.14, 0.04), -0.2, 0.06)
 	var h := hips_at(0.85)
 	part(h, "box", Vector3(0.7, 0.3, 0.5), Vector3(0, 0.05, 0), dark)
 	pair(h, "box", Vector3(0.24, 0.3, 0.06), Vector3(0.2, -0.06, -0.26), accent, Vector3(-10, 0, 0))     # tassets
@@ -2416,6 +2432,7 @@ func _r_warcaller() -> void:
 		part(p, "pill", Vector3(0.16, 0.52, 0.17), Vector3(0, -0.7, 0.07), main, Vector3(10, 0, 0))    # shin
 		part(p, "ball", Vector3(0.2, 0.18, 0.19), Vector3(0, -0.45, -0.04), accent)                    # knee wrap
 		foot(p, Vector3(0.2, 0.1, 0.32), Vector3(0, -0.98, -0.06), dark, 3))
+	walker(Vector3(0.22, 0.54, -0.04), Vector3(0.22, 0.11, 0.03), -0.1, 0.07)
 	var h := hips_at(1.06)
 	part(h, "ball", Vector3(0.44, 0.3, 0.34), Vector3(0, 0, 0.02), main)
 	part(h, "pill", Vector3(0.52, 0.8, 0.38), Vector3(0, 0.44, -0.02), main, Vector3(-8, 0, 0))
@@ -2444,7 +2461,8 @@ func _r_warcaller() -> void:
 			part(p, "tip", Vector3(0.1, 0.3, 0.1), Vector3(0, 0.88, -0.16), metal)
 			part(p, "box", Vector3(0.4, 0.54, 0.036), Vector3(0.22, 0.36, -0.17), accent)
 			part(p, "box", Vector3(0.12, 0.12, 0.045), Vector3(0.22, 0.42, -0.17), glow, Vector3(0, 0, 45))
-		hand(p, Vector3(0, -0.78, -0.14), s))
+		elbow(p, s, Vector3(0.37, 1.42, -0.01), Vector3(0, -0.78, -0.14)))
+	model.staff = pivot(model.elbows[0].hand, Vector3(0, 0, -0.03))
 
 
 ## Thornwarden (step 149) — Blightroot Hollow's mini-boss: a hulking warden of living root, about
@@ -2481,6 +2499,7 @@ func _r_thornwarden() -> void:
 		part(p, "ball", Vector3(0.5, 0.18, 0.56), Vector3(0, -1.04, -0.06), dark)                      # root foot
 		for k in 3:
 			part(p, "tip", Vector3(0.08, 0.24, 0.08), Vector3((k - 1) * 0.16, -1.08, -0.32), claw, Vector3(-80, 0, 0)))
+	walker(Vector3(0.46, 0.67, -0.02), Vector3(0.42, 0.2, 0.07), -0.2, 0.09)
 	var h := hips_at(1.12)
 	part(h, "ball", Vector3(0.9, 0.5, 0.66), Vector3(0, 0.02, 0), dark)                               # pelvis of roots
 	part(h, "ball", Vector3(1.3, 1.2, 1.0), Vector3(0, 0.72, 0.02), main)                             # barrel trunk
@@ -2511,7 +2530,7 @@ func _r_thornwarden() -> void:
 			part(p, "ball", Vector3(0.34, 0.26, 0.34), Vector3(0, -1.22, -0.1), dark)
 			for k in 3:
 				part(p, "tip", Vector3(0.07, 0.42, 0.07), Vector3((k - 1) * 0.1, -1.44, -0.16), claw, Vector3(15, 0, 0))
-		hand(p, Vector3(0, -1.24, -0.12), s))
+		elbow(p, s, Vector3(0.82, 1.57, 0.0), Vector3(0, -1.24, -0.12)))
 
 
 ## Spire Leviathan's head (GDD 18): a long eel-dragon skull (Hips) and its jaw (Head, hinged

@@ -206,6 +206,9 @@ var wing_tips: Array[Node3D] = []
 ## Wing cases that work as shutters (the Glimmerwick, GDD 20): 0 shut .. 1 wide open. Below 0 the wings flap.
 var shutters := -1.0
 var glows: Array[StandardMaterial3D] = []
+var arm_swing: Array[float] = []    # how much of the walk's swing each arm takes (1 without)
+var knee_give := 0.0               # m: how far a walk sinks the body, for legs that are straight as modelled
+var staff: Node3D                  # what the right hand holds, turned by the wrist ("staff": step 618)
 var base: Node3D                   # stays on the ground while the body bends up out of it (worms, reeds: step 617)
 var rump: Node3D                   # the back half of a leech, bending behind the front
 var hem: Node3D                    # the foot of a robe, trailing
@@ -1023,7 +1026,7 @@ func _animate(delta: float) -> void:
 				_hips_rest + Vector3(sway, bob, 0.0))
 		# A big lunge sits down into its stride.
 		var sink := LUNGE_SINK * _leg_len * smoothstep(0.4, 1.4, lunge / _leg_len) * (1.0 - smoothstep(0.04, 0.3, _ch("air"))) if strides else 0.0
-		hips.position = _hips_rest + Vector3(sway, bob + _ch("rise") - sink, -lunge) + shake
+		hips.position = _hips_rest + Vector3(sway, bob + _ch("rise") - sink - knee_give * moving * (1.0 - _air), -lunge) + shake
 		hips.rotation = Vector3(-(lean + a_lean), twist + _ch("twist") * 0.6, roll + bank + _ch("roll"))
 		hips.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s))
 	if head:
@@ -1096,9 +1099,8 @@ func _animate(delta: float) -> void:
 		var swing := -leg_a * lerpf(0.8, 1.2, _run) if gait == "walk" else 0.0
 		if gait != "walk" and gait != "fly":
 			swing = 0.3 * moving * sin(_phase * TAU + (0.0 if side > 0 else PI))
-		if not splays.is_empty():      # pincers carried low in front: they would rake the ground
-			swing *= 0.2
-		swing = swing * (1.0 - acting) - (0.15 * _run * moving if splays.is_empty() else 0.0)
+		var loose: float = arm_swing[i] if i < arm_swing.size() else 1.0
+		swing = (swing - 0.15 * _run * moving / maxf(1.0 - acting, 0.01)) * loose * (1.0 - acting)
 		swing = lerpf(swing, -0.7 - 0.4 * maxf(_air_up, 0.0), _air * (1.0 - acting))
 		# Channel "arm" is negative to raise the arm forward; a pivot's +X rotation does that.
 		var x := rest.x + swing - (_ch("arm") if i == 0 else _ch("off"))
@@ -1122,6 +1124,8 @@ func _animate(delta: float) -> void:
 		if i < elbows.size():
 			_arm_x[i] = x
 			elbows[i].pose(_elbow(i, moving, dt) if strides else _claw(i, moving, dt))
+	if staff:      # as the arm holds it (`turned` undoes the elbow), "staff" tips its head: down and forward is -; carried upright
+		staff.basis = elbows[0].turned.inverse() * Basis(Vector3.RIGHT, _ch("staff") - 0.75 * (arms[0].rotation.x if _action == "" else 0.0) * (1.0 - _act_w))
 	# The held weapons tilt in the hand (a gun stays level as the arm comes up).
 	# They also roll about their own length, so the cutting edge leads the blow (MoveSets "edge").
 	for w in [_weapon_r, _weapon_l]:

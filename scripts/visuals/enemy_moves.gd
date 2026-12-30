@@ -286,17 +286,17 @@ const KEYS := {
 		[0.35, {"twist": -0.55, "arm": -0.9, "arm_yaw": -1.1, "lean": -0.12, "sq": -0.14, "stance": 0.3, "head": -0.1}, "io"],
 		[1.0, {"twist": -0.6, "arm": -0.95, "arm_yaw": -1.2, "lean": -0.14, "sq": -0.16, "stance": 0.32, "head": -0.12}, "io"]],
 	"wc_sweep": [
-		[0.3, {"twist": 0.75, "arm": -0.7, "arm_yaw": 1.1, "lean": 0.18, "lunge": 0.18, "sq": 0.12, "stance": 0.35}, "out"],
-		[0.6, {"twist": 0.9, "arm": -0.6, "arm_yaw": 1.4, "lean": 0.14, "lunge": 0.15, "stance": 0.3}, "out"],
-		[1.0, {"twist": 0.45, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.06, "stance": 0.25}, "io"]],
+		[0.3, {"twist": 0.75, "arm": -0.7, "arm_yaw": 1.1, "lean": 0.18, "lunge": 0.18, "sq": 0.12, "stance": 0.35, "staff": -2.0}, "out"],
+		[0.6, {"twist": 0.9, "arm": -0.6, "arm_yaw": 1.4, "lean": 0.14, "lunge": 0.15, "stance": 0.3, "staff": -1.9}, "out"],
+		[1.0, {"twist": 0.45, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.06, "stance": 0.25, "staff": -0.8}, "io"]],
 	"wc_sweep2": [
-		[0.3, {"twist": -0.75, "arm": -0.7, "arm_yaw": -1.1, "lean": 0.18, "lunge": 0.2, "sq": 0.12, "stance": 0.35}, "out"],
-		[0.6, {"twist": -0.9, "arm": -0.6, "arm_yaw": -1.3, "lean": 0.14, "lunge": 0.16, "stance": 0.3}, "out"],
+		[0.3, {"twist": -0.75, "arm": -0.7, "arm_yaw": -1.1, "lean": 0.18, "lunge": 0.2, "sq": 0.12, "stance": 0.35, "staff": -2.0}, "out"],
+		[0.6, {"twist": -0.9, "arm": -0.6, "arm_yaw": -1.3, "lean": 0.14, "lunge": 0.16, "stance": 0.3, "staff": -1.9}, "out"],
 		[1.0, {"twist": -0.2, "arm": -0.7, "lean": -0.08, "lunge": -0.06, "sq": -0.12, "stance": 0.3}, "io"]],
 	"wc_thrust": [
-		[0.2, {"lean": -0.18, "lunge": -0.12, "arm": -0.6, "sq": -0.15, "twist": 0.2}, "in"],
-		[0.35, {"lean": 0.28, "lunge": 0.32, "arm": -1.45, "sq": 0.18, "twist": -0.1, "stance": 0.4}, "out"],
-		[0.6, {"lean": 0.24, "lunge": 0.3, "arm": -1.4, "sq": 0.08, "stance": 0.4}, "out"],
+		[0.2, {"lean": -0.18, "lunge": -0.12, "arm": -0.6, "sq": -0.15, "twist": 0.2, "staff": -2.0}, "in"],
+		[0.35, {"lean": 0.28, "lunge": 0.32, "arm": -1.45, "sq": 0.18, "twist": -0.1, "stance": 0.4, "staff": -2.9}, "out"],
+		[0.6, {"lean": 0.24, "lunge": 0.3, "arm": -1.4, "sq": 0.08, "stance": 0.4, "staff": -2.85}, "out"],
 		[1.0, {}, "io"]],
 	# The staff runs along the arm (no wrist), so raising the arm overhead would turn it upside
 	# down: for an order the arm swings back and the banner tips forward over its head, at you,
@@ -320,17 +320,17 @@ const KEYS := {
 		[0.35, {"twist": -0.55, "arm": -0.9, "arm_yaw": -1.1, "lean": -0.144, "sq": -0.11, "stance": 0.35, "head": -0.1}, "io"],
 		[1.0, {"twist": -0.6, "arm": -0.95, "arm_yaw": -1.2, "lean": -0.168, "sq": -0.13, "stance": 0.37, "head": -0.12}, "io"]],
 	"bm_sweep": [
-		[0.3, {"twist": 0.75, "arm": -0.7, "arm_yaw": 1.1, "lean": 0.216, "lunge": 0.18, "sq": 0.15, "stance": 0.4}, "out"],
-		[0.6, {"twist": 0.9, "arm": -0.6, "arm_yaw": 1.4, "lean": 0.168, "lunge": 0.15, "stance": 0.35}, "out"],
-		[1.0, {"twist": 0.45, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.072, "stance": 0.3}, "io"]],
+		[0.3, {"twist": 0.75, "arm": -0.7, "arm_yaw": 1.1, "lean": 0.216, "lunge": 0.18, "sq": 0.15, "stance": 0.4, "staff": -2.0}, "out"],
+		[0.6, {"twist": 0.9, "arm": -0.6, "arm_yaw": 1.4, "lean": 0.168, "lunge": 0.15, "stance": 0.35, "staff": -1.9}, "out"],
+		[1.0, {"twist": 0.45, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.072, "stance": 0.3, "staff": -0.8}, "io"]],
 	"bm_sweep2": [
-		[0.3, {"twist": -0.75, "arm": -0.7, "arm_yaw": -1.1, "lean": 0.216, "lunge": 0.2, "sq": 0.15, "stance": 0.4}, "out"],
-		[0.6, {"twist": -0.9, "arm": -0.6, "arm_yaw": -1.3, "lean": 0.168, "lunge": 0.16, "stance": 0.35}, "out"],
+		[0.3, {"twist": -0.75, "arm": -0.7, "arm_yaw": -1.1, "lean": 0.216, "lunge": 0.2, "sq": 0.15, "stance": 0.4, "staff": -2.0}, "out"],
+		[0.6, {"twist": -0.9, "arm": -0.6, "arm_yaw": -1.3, "lean": 0.168, "lunge": 0.16, "stance": 0.35, "staff": -1.9}, "out"],
 		[1.0, {"twist": -0.2, "arm": -0.7, "lean": -0.096, "lunge": -0.06, "sq": -0.09, "stance": 0.35}, "io"]],
 	"bm_thrust": [
-		[0.2, {"lean": -0.216, "lunge": -0.12, "arm": -0.6, "sq": -0.12, "twist": 0.2}, "in"],
-		[0.35, {"lean": 0.336, "lunge": 0.32, "arm": -1.45, "sq": 0.21, "twist": -0.1, "stance": 0.45}, "out"],
-		[0.6, {"lean": 0.288, "lunge": 0.3, "arm": -1.4, "sq": 0.11, "stance": 0.45}, "out"],
+		[0.2, {"lean": -0.216, "lunge": -0.12, "arm": -0.6, "sq": -0.12, "twist": 0.2, "staff": -2.0}, "in"],
+		[0.35, {"lean": 0.336, "lunge": 0.32, "arm": -1.45, "sq": 0.21, "twist": -0.1, "stance": 0.45, "staff": -2.9}, "out"],
+		[0.6, {"lean": 0.288, "lunge": 0.3, "arm": -1.4, "sq": 0.11, "stance": 0.45, "staff": -2.85}, "out"],
 		[1.0, {}, "io"]],
 	"bm_order": [
 		[0.35, {"arm": 0.55, "rise": 0.1, "head": -0.32, "lean": -0.192, "sq": 0.17, "off": 0.35, "stance": 0.3, "twist": 0.12}, "io"],
@@ -1764,19 +1764,19 @@ const KEYS := {
 		[1.0, {"twist": -0.6, "arm": -0.95, "arm_yaw": -1.2, "lean": -0.126, "sq": -0.104, "stance": 0.333, "head": -0.12}, "io"]],
 
 	"zm_sweep": [
-		[0.3, {"twist": 0.75, "arm": -0.7, "arm_yaw": 1.1, "lean": 0.162, "lunge": 0.18, "sq": 0.12, "stance": 0.36}, "out"],
-		[0.6, {"twist": 0.9, "arm": -0.6, "arm_yaw": 1.4, "lean": 0.126, "lunge": 0.15, "stance": 0.315}, "out"],
-		[1.0, {"twist": 0.45, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.054, "stance": 0.27}, "io"]],
+		[0.3, {"twist": 0.75, "arm": -0.7, "arm_yaw": 1.1, "lean": 0.162, "lunge": 0.18, "sq": 0.12, "stance": 0.36, "staff": -2.0}, "out"],
+		[0.6, {"twist": 0.9, "arm": -0.6, "arm_yaw": 1.4, "lean": 0.126, "lunge": 0.15, "stance": 0.315, "staff": -1.9}, "out"],
+		[1.0, {"twist": 0.45, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.054, "stance": 0.27, "staff": -0.8}, "io"]],
 
 	"zm_sweep2": [
-		[0.3, {"twist": -0.75, "arm": -0.7, "arm_yaw": -1.1, "lean": 0.162, "lunge": 0.2, "sq": 0.12, "stance": 0.36}, "out"],
-		[0.6, {"twist": -0.9, "arm": -0.6, "arm_yaw": -1.3, "lean": 0.126, "lunge": 0.16, "stance": 0.315}, "out"],
+		[0.3, {"twist": -0.75, "arm": -0.7, "arm_yaw": -1.1, "lean": 0.162, "lunge": 0.2, "sq": 0.12, "stance": 0.36, "staff": -2.0}, "out"],
+		[0.6, {"twist": -0.9, "arm": -0.6, "arm_yaw": -1.3, "lean": 0.126, "lunge": 0.16, "stance": 0.315, "staff": -1.9}, "out"],
 		[1.0, {"twist": -0.2, "arm": -0.7, "lean": -0.072, "lunge": -0.06, "sq": -0.072, "stance": 0.315}, "io"]],
 
 	"zm_thrust": [
-		[0.2, {"lean": -0.162, "lunge": -0.12, "arm": -0.6, "sq": -0.096, "twist": 0.2}, "in"],
-		[0.35, {"lean": 0.252, "lunge": 0.32, "arm": -1.45, "sq": 0.168, "twist": -0.1, "stance": 0.405}, "out"],
-		[0.6, {"lean": 0.216, "lunge": 0.3, "arm": -1.4, "sq": 0.088, "stance": 0.405}, "out"],
+		[0.2, {"lean": -0.162, "lunge": -0.12, "arm": -0.6, "sq": -0.096, "twist": 0.2, "staff": -2.0}, "in"],
+		[0.35, {"lean": 0.252, "lunge": 0.32, "arm": -1.45, "sq": 0.168, "twist": -0.1, "stance": 0.405, "staff": -2.9}, "out"],
+		[0.6, {"lean": 0.216, "lunge": 0.3, "arm": -1.4, "sq": 0.088, "stance": 0.405, "staff": -2.85}, "out"],
 		[1.0, {}, "io"]],
 
 	"zm_order": [
