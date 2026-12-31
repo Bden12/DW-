@@ -37,7 +37,8 @@ git push -u origin claude/<topic>
 - **Starting several sessions at once** (a batch from `create_session` or by hand): the starting session hands out the
   numbers up front. Check each with `branches.sh --check` (say 303-307), write "Your step number is N; don't take
   another" in each prompt, and have each claim exactly that. Sessions that start together all see the same "next free"
-  number before anyone has pushed a claim. Dec 2026: three region 4 rows all claimed Step 299 this way.
+  number before anyone has pushed a claim. The starting session coordinates the batch: after the last step lands it
+  runs `python3 tools/sh/wide.py` once on `main`, to catch clashes. Dec 2026: three region 4 rows all claimed Step 299 this way.
 - `touches:` lists the folders and docs you expect to change. Rough is fine.
 - Planning or review sessions that change no code claim too (e.g. `Claim: plan - roadmap docs`).
 
@@ -56,7 +57,7 @@ git push -u origin claude/<topic>
 2. `git merge origin/main` (or rebase if the branch is only yours and unpushed).
    - Resolve conflicts by keeping both sides' intent. For numbers (balance values), keep `main`'s newer value unless your step is the one changing it, and say so in the commit.
    - In shared docs, keep both rows or sections.
-3. Re-run the checks the change needs (the `test-scope` skill) **after** the merge. A green run before merging `main` in doesn't count, unless `check.sh` says `skipped` (the merge changed only docs).
+3. Re-test **after** the merge as `verify-and-ship` section 4 says: only the step's own tests and bot run when `main` changed none of its files (`docs/` and `*.md` don't count) and there was no conflict, else the full run.
 4. Merge to `main` per AGENTS.md (verified steps only), push, and verify with `git fetch origin main; git rev-parse origin/main HEAD`.
 5. If the push is rejected because `main` moved, fetch and go back to step 2. Never force-push `main`.
 
