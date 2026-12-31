@@ -149,9 +149,9 @@ func test_relays_name_the_ones_left_and_then_the_way() -> void:
 
 
 func test_a_lost_swarm_trial_does_not_promise_a_chest_that_is_not_there() -> void:
-	for d in [BlightrootHollow.new(), Crucible.new()]:
-		check(d.trial_lost_line.contains("Beat the brood"), "%s: %s" % [d.dungeon_name, d.trial_lost_line])
-		d.free()
+	var d := BlightrootHollow.new()   # the Crucible's says its own (step 678, CrucibleTrial.lose)
+	check(d.trial_lost_line.contains("Beat the brood"), "%s: %s" % [d.dungeon_name, d.trial_lost_line])
+	d.free()
 
 
 func test_long_lines_stay_long_enough_to_read() -> void:

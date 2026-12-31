@@ -12,6 +12,8 @@ const STAR_GOLD := Color(1.0, 0.6, 0.12)
 
 func _ready() -> void:
 	_lid = build_look(self)
+	if opened:
+		show_open()
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -56,6 +58,12 @@ func interact(p: PlayerController) -> void:
 	t.tween_property(_lid, "rotation:x", -2.15, 0.14).set_ease(Tween.EASE_OUT)
 	t.tween_property(_lid, "rotation:x", -1.9, 0.2).set_ease(Tween.EASE_IN_OUT)
 	used.emit(p)
+
+
+## Opened on an earlier visit (a saved run laid back, step 678): the lid stands up, silently.
+func show_open() -> void:
+	if _lid != null:
+		_lid.rotation.x = -1.9
 
 
 ## The burst in the best drop's rarity colour (the scene rolls the loot after it opens, then

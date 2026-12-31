@@ -1183,6 +1183,9 @@ func _make_dungeon() -> void:
 			hud.message("The Sunlens is yours, and in your hand. Hold %s to aim its light. %s swaps between it and the Starhook." % [
 				PlayerInput.prompt("tool"), PlayerInput.prompt("tool_next")], 9.0))
 		_wire_flare_run((dungeon as DawnSanctum).flare_run)
+	if dungeon is Crucible:   # step 678
+		_wire_trial((dungeon as Crucible).grid)
+		_wire_trial((dungeon as Crucible).swarm)
 	if dungeon is OrreryCitadel:   # step 333 (R4-21): the waystone at the orrery's door (plan D11): attune it, and it puts you back here
 		var oc := dungeon as OrreryCitadel
 		var attuned := func() -> bool: return progress.quests_done.has(OrreryCitadel.ORREY_STONE)
@@ -1575,6 +1578,21 @@ func _wire_flare_run(fr: FlareRun) -> void:
 		autosave())
 
 
+## Step 678 (playtest 6 row T): the Crucible's two trials: their lines, grade banner, pay, and the Swarm's best time.
+func _wire_trial(t: CrucibleTrial) -> void:
+	var timed := t is SwarmTrial
+	t.best = float(progress.laser_run_best.get(SwarmTrial.ID, 0.0)) if timed else 0.0
+	t.said.connect(func(text): hud.message(text, 5.0))
+	t.finished.connect(func(grade, secs):
+		hud.grade_banner(t.banner_text(), grade)
+		if timed and grade >= 2 and LaserRun.record(progress, StringName(SwarmTrial.ID), grade, secs).record:
+			t.best = secs
+		var pay := t.take_pay()
+		if pay > 0:
+			_drop_currency(t.to_global(t.chest_at + Vector3(0, 0.5, -2.2)), pay, pay)
+		autosave())
+
+
 func _timer_text() -> String:
 	if in_dell():
 		return ""
@@ -1590,6 +1608,10 @@ func _timer_text() -> String:
 			return run_line
 	if is_instance_valid(dungeon) and dungeon is DawnSanctum and (dungeon as DawnSanctum).flare_run.timer_text() != "":
 		return (dungeon as DawnSanctum).flare_run.timer_text()
+	if is_instance_valid(dungeon) and dungeon is Crucible:
+		for t: CrucibleTrial in [(dungeon as Crucible).grid, (dungeon as Crucible).swarm]:
+			if t.timer_text() != "":
+				return t.timer_text()
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
 	var title := dungeon_title()

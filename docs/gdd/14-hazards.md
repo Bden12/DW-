@@ -137,6 +137,8 @@ local space: the entry arch and shutter at x = 0, the start plate `LASER_RUN_WAL
 | **Solar flare** | 3.0 s quiet; a red closing ring for 1.0 s, then a 0.4 s burst, radius 2.5 m | 10% max HP and Burn | `flare`, burst |
 - **Together in a run** (step 672): the Dawn Sanctum's flare run (`FlareRun`, GDD 09) is a glare that grows behind you, pillars for shade and flares on one beat. It steps
   its own hazards and starts them with `SunHazard.restart(offset)`, so every try plays the same beat.
+- **A floor that fires in patterns** (step 678): the Crucible's Trial of the Grid (`GridTrial`, GDD 09) lights the safe tiles and hatches the rest. Its laser bar crosses at 11 m/s: near running
+  speed a bar stays under someone running along with it for longer than a jump lasts.
 - **Sounds:** `sun_beam`, `sun_flare_warn`, `sun_flare` (the beam's warning reuses `moon_chime`; the glare reuses `glare_hum`, `glare_burn`). Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> sun`. Tests: `tests/unit/test_sun_hazards.gd`.
 
 **Execution rules for the three star sets (step 386).** What is drawn is what hits: a beam is a `LightBeam` on the traced path itself, its

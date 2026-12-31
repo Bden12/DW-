@@ -107,8 +107,8 @@ const ALARMS := {
 	&"east": {"name": "Reactor", "gen": 2, "zone": [Rect2i(32, 22, 15, 6), Rect2i(39, 6, 8, 16)],
 		"boxes": [[Vector2i(40, 22), Vector3(1.9, 0, -1.6)]], "posts": [[Vector2i(40, 20), Vector3(-1.5, 0, 0)]]},
 }
-## The Trial of the Swarm: smash every clutch before they hatch (seconds of pulse, by mode).
-const SWARM_PULSE := [14.0, 12.0, 11.0, 10.0]
+## What a saved run calls each trial once it is finished (`_keep_trial`).
+const TRIAL_KEYS := {&"grid": "grid_plates", &"swarm": "swarm_trial"}
 const URNS := {
 	"n": [Vector3(1.8, 0, -5.0), Vector3(-1.6, 0, -5.6), Vector3(1.2, 0, 5.4)],
 }
@@ -174,11 +174,8 @@ var hidden_chests: Array[Chest] = []
 var sweeps := {}                  # room id -> its security sweep
 var alarms := {}                  # wing ("west", "east") -> its CrucibleAlarm
 var deployed := 0                 # Sentries a generator has put on its wing's posts
-var eggs: Array[EggCluster] = []
-var swarm_state := ""
-var swarm_chest: Chest
-var grid_plates: BloomPlates
-var grid_chest: Chest
+var grid: GridTrial               # secret X (step 678)
+var swarm: SwarmTrial             # secret V
 var puzzle_store := {}
 var courses := {}                 # "climb": the Reactor Climb (CrucibleCourses)
 var breakers: BreakerPanel
@@ -204,7 +201,6 @@ func _init() -> void:
 	hard_extras = HARD_EXTRAS
 	urn_spots = URNS
 	key_line = "The Override Key turns. The Reactor's blast door grinds open."
-	trial_lost_line = "Too late: the tanks hatch. Beat the brood for a plain chest."
 	boss_title = "Specimen Zero"
 	room_frame = Tuning.CAMERA_ROOM_FRAME_HOLLOW
 	event_set = "aetherworks"
@@ -391,6 +387,8 @@ func reset_unfinished_rooms() -> void:
 		l.set_active(false)
 	for al in alarms.values():
 		al.reset()
+	for t in [grid, swarm]:
+		t.cancel()
 
 
 # --- Generators and the lift ------------------------------------------------------------------------------
@@ -585,7 +583,8 @@ func restore_run() -> void:
 	for k in generators.size():
 		if generators[k].is_turned:
 			_start_generator(k, true)
-	grid_plates.apply_solved()
+	for t in TRIAL_KEYS:
+		_restore_trial(t)
 	if breakers.is_solved:
 		_n_fence_off()
 	for al in alarms.values():
@@ -867,102 +866,60 @@ func _n_fence_off() -> void:
 
 # --- Secrets -------------------------------------------------------------------------------------------------
 
-func _plates(cells: Array, opens: Array) -> BloomPlates:
-	var bp := BloomPlates.new()
-	bp.mode = mode
-	var mid := Vector3.ZERO
-	for cc in cells:
-		mid += layout.center_v(cc)
-	mid /= cells.size()
-	bp.position = mid
-	var pts: Array[Vector3] = []
-	for cc in cells:
-		pts.append(layout.center_v(cc) - mid)
-	bp.plate_points = pts
-	bp.opens = opens
-	add_child(bp)
-	return bp
-
-
 func _build_secret_content() -> void:
 	# Y: the vent duct (its urns are all real).
 	_plain("n")
 	_chest(layout.room_center("n") + Vector3(0, 0, 0.5), "hidden_chest")
-	# X: the Trial of the Grid. Bloom plates in the corners under two low sweepers: all four in time and a chest rises.
-	_plain("l")
-	var r := layout.room_rect("l")
-	var cells: Array[Vector2i] = [r.position, Vector2i(r.end.x - 1, r.position.y), Vector2i(r.end.x - 1, r.end.y - 1),
-		Vector2i(r.position.x, r.end.y - 1)]
-	grid_plates = _plates(cells, [])
-	_persist(grid_plates, &"grid_plates")
-	grid_plates.solved.connect(func(bp):
-		run.add_key(StringName(bp.save_key))
-		grid_chest = _chest(layout.room_center("l") + Vector3(0, 0, 0.5), "hidden_chest")
-		trial_finished.emit(true))
-	var lc := layout.room_center("l")
-	var sz := layout.room_size("l")
-	for sgn in [-1.0, 1.0]:
-		_laser(LaserHazard.sweeper(lc + Vector3(sgn * (sz.x * 0.5 - 0.3), 0, 0), true, true,
-			PI * 0.5 if sgn < 0 else -PI * 0.5, sz.x * 0.9, mode)).tag = &"grid_sweep"
-	var board := Interactable.label(self, "Trial of the Grid", Color(1.0, 0.85, 0.3), 3.0, 56)   # under the 2.5 m roof: at 3 m it named the secret over the walls (step 546)
-	board.position = lc + Vector3(0, 1.8, -sz.y * 0.5 + 0.5)
-	# V: the Trial of the Swarm. Step in and the cracked tanks pulse: smash them all before they hatch.
-	_plain("m")
-	var mc := layout.room_center("m")
-	var half := layout.room_size("m") * 0.5 - Vector2(3.0, 3.0)
-	for off in [Vector3(-half.x, 0, -half.y), Vector3(half.x, 0, -half.y), Vector3(half.x, 0, half.y), Vector3(-half.x, 0, half.y)]:
-		var e := EggCluster.new()
-		e.mode = mode
-		e.level = Difficulty.enemy_level(zone_min, zone_max, entry_level, mode) + 1
-		e.tag = &"swarm_trial"
-		e.rng.seed = rng.randi()
-		e.look_seed = eggs.size() * 17
-		e.position = mc + off
-		e.make = _kind_maker("Splicerling")
-		add_child(e)
-		e.smashed.connect(func(_c): _swarm_check())
-		e.hatched.connect(func(_c, _en): _swarm_lost())
-		eggs.append(e)
-	var sign2 := Interactable.label(self, "Trial of the Swarm", Color(1.0, 0.85, 0.3), 3.0, 56)   # under the 2.5 m roof: at 3 m it named the secret over the walls (step 546)
-	sign2.position = mc + Vector3(0, 1.8, half.y + 2.0)
+	# X: the Trial of the Grid, V: the Trial of the Swarm (step 678, `CrucibleTrial`). Four rolls are still drawn from the
+	# dungeon's stream, as the old tanks did, so every later one (the events' spots) stays as it was tuned.
+	for i in 4:
+		rng.randi()
+	grid = GridTrial.new()
+	swarm = SwarmTrial.new()
+	for t in [["l", grid, &"grid"], ["m", swarm, &"swarm"]]:
+		_plain(t[0])
+		var tr: CrucibleTrial = t[1]
+		tr.mode = mode
+		tr.overload = overload
+		tr.position = layout.room_center(t[0])
+		add_child(tr)
+		tr.prepare()
+		chests.append(tr.chest)
+		tr.chest.used.connect(func(p): chest_opened.emit(tr.chest, p))
+		var id: StringName = t[2]
+		tr.finished.connect(func(grade, _s): _keep_trial(id, "_grade%d" % grade))
+		tr.chest_taken.connect(func(): _keep_trial(id, "_taken"))
+	grid.bar.hurt.connect(func(p, amount): laser_hit.emit(grid.bar, p, amount))
+	swarm.make = func(kind: String, at: Vector3) -> Enemy: return _kind_maker(kind).call(at)
+	swarm.make_mother = _make_mother
 
 
-func _swarm_start() -> void:
-	swarm_state = "live"
-	tell("Trial of the Swarm: smash every tank before it hatches!")
-	var pulse: float = SWARM_PULSE[clampi(int(mode), 0, SWARM_PULSE.size() - 1)]
-	for e in eggs:
-		e.arm(pulse)
+func _make_mother(at: Vector3) -> Enemy:
+	var e := Enemy.new()
+	e.overload = overload
+	e.setup(SwarmTrial.MOTHER_KIND, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode) + 1, Enums.Variant.ELITE, 0, mode)
+	add_child(e)
+	WorldPos.place(e, at)
+	enemy_spawned.emit(e)
+	return e
 
 
-func _swarm_check() -> void:
-	if swarm_state != "live":
+## What a run keeps of a trial: `TRIAL_KEYS` when it is finished (the Grid's is the old plates' key, so an old save still counts),
+## its grades, and that the chest was taken.
+func _keep_trial(id: StringName, what: String) -> void:
+	for k in [TRIAL_KEYS[id], String(id) + what]:
+		run.add_key(StringName(PuzzleSave.key(ID, StringName(k))))
+
+
+func _restore_trial(id: StringName) -> void:
+	var has := func(k: String) -> bool: return run.has_key(StringName(PuzzleSave.key(ID, StringName(k))))
+	if not has.call(TRIAL_KEYS[id]):
 		return
-	for e in eggs:
-		if e.phase != EggCluster.Phase.SMASHED:
-			return
-	swarm_state = "won"
-	swarm_chest = _chest(layout.room_center("m"), "hidden_chest")
-	trial_finished.emit(true)
-
-
-func _swarm_lost() -> void:
-	if swarm_state != "live":
-		return
-	swarm_state = "lost"
-	trial_finished.emit(false)
-
-
-func _swarm_consolation() -> void:
-	if swarm_state != "lost" or swarm_chest != null:
-		return
-	for e in eggs:
-		for hl in e.hatchlings:
-			if is_instance_valid(hl) and not hl.is_dead():
-				return
-		if e.phase not in [EggCluster.Phase.SMASHED, EggCluster.Phase.HATCHED]:
-			return
-	swarm_chest = _chest(layout.room_center("m"), "chest")
+	var grade := 0
+	for g in [1, 2, 3]:
+		if has.call("%s_grade%d" % [id, g]):
+			grade = g
+	(grid if id == &"grid" else swarm).restore(grade, has.call("%s_taken" % id))
 
 
 ## Hard and up: the Elite room off the reactor lobby, behind secret wall Z.
@@ -979,16 +936,6 @@ func _build_hidden_room() -> void:
 		hidden_chests.append(_chest(hc + off, "hidden_chest"))
 
 
-func _physics_process(_delta: float) -> void:
-	if swarm_state == "" and secret_walls.has("V") and secret_walls["V"].is_broken:
-		var lr := _area(layout.room_rect("m")).grow(-1.0)
-		for p in get_tree().get_nodes_in_group("players"):
-			if lr.has_point(Vector2(p.global_position.x, p.global_position.z)):
-				_swarm_start()
-	elif swarm_state == "lost":
-		_swarm_consolation()
-
-
 ## Points the dressing keeps props away from: anything you need to see, reach or land on.
 func _keep_clear() -> Array[Vector3]:
 	var out: Array[Vector3] = []
@@ -997,12 +944,13 @@ func _keep_clear() -> Array[Vector3]:
 	for l in lasers:
 		out.append(l.position)
 	var nodes: Array = [shrine, shrine2, shrine3, key_door, north_door, lift_down, lift_up, chute, exit_door, terminal]
-	nodes.append_array(chests + generators + eggs + pen_tanks + secret_walls.values() + urns + triggers)
+	nodes.append_array(chests + generators + pen_tanks + secret_walls.values() + urns + triggers)
 	for nd in nodes:
 		if is_instance_valid(nd):
 			out.append(nd.position)
 	for r in rooms:
 		out.append_array(r.emergence_spots())
+	out.append_array(_trial_ground())
 	for key in courses:
 		var c: JumpCourse = courses[key]
 		for i in c.platforms.size():
@@ -1017,6 +965,20 @@ func _keep_clear() -> Array[Vector3]:
 	for al in alarms.values():
 		for b in al.boxes:
 			out.append(b.position)
+	return out
+
+
+## The trials' own ground: a grid of points over each hall, so nothing but their own pieces stands in the way.
+func _trial_ground() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for t: CrucibleTrial in [grid, swarm]:
+		var x := -t.hall.x * 0.5 + 2.0
+		while x < t.hall.x * 0.5:
+			var z := -t.hall.y * 0.5 + 2.0
+			while z < t.hall.y * 0.5:
+				out.append(t.position + Vector3(x, 0, z))
+				z += 4.0
+			x += 4.0
 	return out
 
 
@@ -1074,12 +1036,14 @@ func route() -> Array:
 		{"at": layout.center_v(layout.find("g")[0]) + Vector3(0, 0, 3.0)},
 		{"at": layout.room_center("H")},
 		{"at": secret_front("V"), "action": "secret", "mark": "V"},
-		{"at": layout.room_center("m"), "action": "eggs"},
+		{"at": swarm.position + swarm.plate_at, "action": "swarm"},
+		{"at": swarm.position + swarm.chest_at + Vector3(1.6, 0, 0), "action": "chests"},
 		{"at": layout.room_center("I")},
 		{"at": layout.room_center("N")},
 		{"at": breakers.position + Vector3(0, 0, -1.6), "action": "breakers"},
 		{"at": secret_front("X"), "action": "secret", "mark": "X"},
-		{"at": grid_plates.position, "action": "plates", "plates": "grid"},
+		{"at": grid.position + grid.plate_at, "action": "grid"},
+		{"at": grid.position + grid.chest_at + Vector3(-1.6, 0, 0), "action": "chests"},
 		{"at": layout.room_center("F"), "action": "key"},
 		{"at": layout.room_center("G")},
 		{"at": generators[1].position + Vector3(1.6, 0, 0), "action": "valve", "valve": 1},

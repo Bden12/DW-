@@ -45,7 +45,7 @@ func test_layout_parses_with_rectangle_rooms_and_the_plans_size() -> void:
 		for c in String(Crucible.MAP[0]).length():
 			if l.is_floor(c, r) and l.at(c, r) != "f":
 				walk += 1
-	check(walk >= 560 and walk <= 700, "about 600 open cells (the plan said about 560; got %d)" % walk)
+	check(walk >= 560 and walk <= 760, "about 700 open cells (step 678 grew the two trial rooms; got %d)" % walk)
 	eq(l.find("e").size(), 6, "six event spots for R3-14")
 	for c in l.find("e"):
 		for dr in [-1, 0, 1]:
@@ -201,8 +201,13 @@ func test_waves_fit_the_budget_and_the_laser_rules() -> void:
 func test_secrets_and_their_content() -> void:
 	var d := _crucible(Enums.Mode.HARD)
 	eq(d.secret_walls.size(), 4, "four secret walls on Hard")
-	eq(d.eggs.size(), 4, "the Trial of the Swarm has four clutches")
-	eq(d.grid_plates.plate_points.size(), 4, "the Trial of the Grid has four plates")
+	eq(d.layout.room_size("l"), d.grid.hall, "the Grid's room is its hall")
+	eq(d.layout.room_size("m"), d.swarm.hall, "and the Swarm's")
+	check(d.grid.chest in d.chests and d.swarm.chest in d.chests and d.grid.chest.sealed, "their chests are the dungeon's, sealed")
+	for t: CrucibleTrial in [d.grid, d.swarm]:
+		for q in d.dressing.prop_points:
+			var at: Vector3 = q - t.position
+			check(absf(at.x) > t.hall.x * 0.5 - 1.6 or absf(at.z) > t.hall.y * 0.5 - 1.6, "%s: a prop stands in the way at %s" % [t.title, at])
 	check(d.hidden_room != null and d.hidden_chests.size() == 2, "Hard's Elite room and its chests")
 	check(d.is_blocked(d.layout.find("Y")[0]), "a secret wall blocks until it is struck")
 	d.free()
@@ -210,6 +215,29 @@ func test_secrets_and_their_content() -> void:
 	eq(n.secret_walls.size(), 3, "three secret walls on Normal (the Elite room is rock)")
 	check(n.hidden_room == null, "no Elite room on Normal")
 	n.free()
+
+
+func test_a_saved_run_keeps_its_trials() -> void:
+	var d := _crucible()
+	d.grid.start(PlayerController.new())
+	var pc := d.grid.runner
+	d.grid.fuses = 1
+	d.grid._short_out()
+	check(d.run.has_key(&"crucible/grid_plates") and d.run.has_key(&"crucible/grid_grade1"), "the old key and the grade: %s" % [d.run.keys.keys()])
+	pc.free()
+	var keys: Array = d.run.keys.keys()
+	d.free()
+	for c in [[keys, "chest", false], [[&"crucible/grid_plates"], "hidden_chest", false], [keys + [&"crucible/grid_taken"], "chest", true], [[], "", false]]:
+		var e := _crucible()
+		for k in c[0]:
+			e.run.add_key(k)
+		e.restore_run()
+		if c[1] == "":
+			check(e.grid.chest.sealed and e.grid.state == CrucibleTrial.State.READY, "a save with no trial finds it waiting")
+		else:
+			check(not e.grid.chest.sealed and e.grid.chest.opened == c[2] and e.grid.chest.loot_table == c[1], "%s: %s, taken %s" % [c[0], c[1], c[2]])
+		check(e.swarm.chest.sealed, "the Swarm's own")
+		e.free()
 
 
 func test_route_waypoints_stand_on_floor() -> void:

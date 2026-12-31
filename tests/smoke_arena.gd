@@ -218,6 +218,7 @@ var _field_id := 0
 var _field_route: Array = []
 var _fwp := 0
 var _ride_bot := RideBot.new()   # the "ride" waypoint: Gloamfen's leaf skimmer (step 623)
+var _trial_jump := false
 var _hook_bot := HookBot.new()   # "hook" waypoints on star anchors (step 299)
 var _jump_bot := JumpBot.new()   # "jump" waypoints on jump courses (step 124)
 var scout_spoke := false
@@ -3095,6 +3096,47 @@ func _dawn_phase(player: PlayerController) -> void:
 	_wp += 1
 
 
+## Step 678: a running trial of the Crucible, played at a player's own speed. The Grid: from lit tile to lit tile, jumping the
+## bars. The Swarm: beside the next tank the surge comes to, struck as it glows, and her clutches; true while that is the thing to do.
+func _trial_step(player: PlayerController, d: Crucible) -> bool:
+	var act := PlayerInput.action(player.player_id, "jump")
+	if d.grid.state == CrucibleTrial.State.RUNNING:
+		var at := d.grid.local_of(player)
+		var to := d.grid.guide(at) - at
+		to.y = 0.0
+		var step := to.normalized() * minf(6.0 * _last_delta, to.length())
+		if player.is_on_floor():
+			if d.grid.jump_now(at, step / maxf(_last_delta, 0.001)):
+				Input.action_press(act)
+				_trial_jump = true
+			elif _trial_jump and not Input.is_action_just_pressed(act):
+				Input.action_release(act)
+				_trial_jump = false
+		player.global_position += step
+		player.velocity = Vector3(step.x / maxf(_last_delta, 0.001), player.velocity.y, step.z / maxf(_last_delta, 0.001))
+		return true
+	if _trial_jump:
+		Input.action_release(act)
+		_trial_jump = false
+	if d.swarm.state != CrucibleTrial.State.RUNNING:
+		return false
+	for c in d.swarm._clutches:
+		if is_instance_valid(c) and c.is_live():
+			if _flat_dist(player.global_position, c.global_position) > 1.6:
+				_walk_to(player, c.global_position)
+			else:
+				c.strike()
+			return true
+	var k := d.swarm.next_tank(d.swarm.local_of(player), 6.0)
+	if k == null:
+		return false
+	if _flat_dist(player.global_position, k.global_position) > 1.6:
+		_walk_to(player, k.global_position)
+	elif k.hot:
+		k.strike()
+	return true
+
+
 ## Step 672: the flare run at a player's own speed (this bot's stride is twice that), straight along the run's own line.
 ## True while it runs; stands on the sun-plate (the waypoint) until it starts.
 func _flare_run_step(player: PlayerController, fr: FlareRun) -> bool:
@@ -3243,6 +3285,8 @@ func _crucible_phase(player: PlayerController) -> void:
 				cr_events_fired[ev.kind] = true
 	_cycle_weapons(player)
 	_stall_check(player)
+	if _trial_step(player, d):   # step 678: the trials set their own pace; the brood waits for the tanks
+		return
 	var nearest := _nearest_enemy(player, 22.0)
 	if nearest:
 		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
@@ -3264,11 +3308,6 @@ func _crucible_phase(player: PlayerController) -> void:
 					_chasing_at = e.global_position
 					_fight(player, e)
 					return
-	for eg in d.eggs:
-		for h in eg.hatchlings:
-			if is_instance_valid(h) and not h.is_dead():
-				_fight(player, h)
-				return
 	var item := _nearest_item(player, 16.0)
 	if item:
 		var id := item.get_instance_id()
@@ -3284,14 +3323,14 @@ func _crucible_phase(player: PlayerController) -> void:
 	var wp: Dictionary = _route[_wp]
 	_chasing = "waypoint %d %s" % [_wp, wp]
 	_chasing_at = wp.at
-	if wp.get("action", "") == "eggs" and d.swarm_state == "live":
-		for eg in d.eggs:
-			if eg.is_live():
-				if _flat_dist(player.global_position, eg.global_position) > 1.6:
-					_walk_to(player, eg.global_position)
-				else:
-					eg.strike()
+	if wp.get("action", "") in ["grid", "swarm"]:
+		var tr: CrucibleTrial = d.grid if wp.action == "grid" else d.swarm
+		if tr.finishes == 0 and tr.losses < 4:
+			if tr.state == CrucibleTrial.State.RUNNING:
 				return
+			if _flat_dist(player.global_position, wp.at) > 1.0:
+				_walk_to(player, wp.at)
+			return
 	if wp.get("action", "") == "jump":
 		_wp = _jump_step(player, _route, _wp)
 		return
@@ -3305,14 +3344,6 @@ func _crucible_phase(player: PlayerController) -> void:
 	if wp.get("action", "") == "lift" and d.below(player.global_position):
 		_wp += 1   # the lift carried the bot down to the landing
 		return
-	if wp.get("action", "") == "plates":
-		var bp: BloomPlates = d.grid_plates
-		if not bp.is_solved:
-			for i in bp.plate_points.size():
-				if not bp.pressed[i]:
-					_walk_to(player, bp.global_position + bp.plate_points[i])
-					return
-			return
 	if _flat_dist(player.global_position, wp.at) > _near():
 		_walk_to(player, wp.at)
 		return
@@ -3348,15 +3379,6 @@ func _crucible_phase(player: PlayerController) -> void:
 					return
 				if not v.turning:
 					v.interact(player)
-				return
-		"eggs":
-			if d.swarm_state == "":
-				return
-			if d.swarm_chest == null:
-				return
-			if not d.swarm_chest.opened:
-				player.global_position = d.swarm_chest.global_position + Vector3(1.4, 0.1, 0)
-				d.swarm_chest.interact(player)
 				return
 		"breakers":
 			if not d.breakers.is_solved:
@@ -3623,9 +3645,12 @@ func _crucible_checks() -> Dictionary:
 				return [id, d.alarms[id].alarm.raised_total, d.alarms[id].alarm.lockdowns, d.alarms[id].pods, snappedf(cr_alarm_max.get(id, 0.0), 0.1), d.alarms[id].boxes.map(func(b): return b.broken)])]:
 			d.alarms.values().any(func(al): return al.alarm.raised_total >= 1) and d.alarms[&"west"].alarm.lockdowns >= 1 and cr_squad > 0
 				and cr_alarm_max.values().all(func(t): return t <= LabAlarm.LOCKDOWN + 1.0),
-		"aetherworks dungeon: the Trial of the Swarm ended (%s) and its chest was opened" % d.swarm_state:
-			d.swarm_state in ["won", "lost"] and d.swarm_chest != null and d.swarm_chest.opened,
-		"aetherworks dungeon: the Trial of the Grid's plates solved (%s)" % d.grid_plates.is_solved: d.grid_plates.is_solved,
+		"aetherworks dungeon: the Trial of the Swarm finished (grade %d, %.1f s, %d bursts, %d wasted, %d lost, mother %d) and its chest opened" % [
+			d.swarm.last_grade, d.swarm.elapsed, d.swarm.bursts, d.swarm.wasted, d.swarm.losses, d.swarm.mothers]:
+			d.swarm.finishes >= 1 and d.swarm.chest.opened,
+		"aetherworks dungeon: the Trial of the Grid finished (grade %d, %.1f s, %d fuses left, %d lost) and its chest opened" % [
+			d.grid.last_grade, d.grid.elapsed, d.grid.fuses, d.grid.losses]:
+			d.grid.finishes >= 1 and d.grid.chest.opened,
 		"aetherworks dungeon: all %d secrets found" % d.secrets_total(): secrets_found == d.secrets_total(),
 		"aetherworks dungeon: all three shrines used": cr_shrines.size() == 3,
 		"aetherworks dungeon: the map filled in as it went (%d distinct samples)" % distinct.size(): distinct.size() >= 5,
