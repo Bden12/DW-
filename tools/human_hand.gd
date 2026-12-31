@@ -9,6 +9,7 @@ extends RefCounted
 ##   shots  - an enemy projectile on its way here that nobody booked (bosses): guard or parry it.
 ## Live floor hazards are walked off and waited for.
 ## A low laser that will reach it is jumped (step 665: the room's sweeping beams and Specimen Zero's own), his tall turn is met in the blue ring.
+## Taught in step 687: the Zenith Sovereign's low hands (jumped), Patient Nine's wall lines (stepped off) and the Custodian's curtain (met in its dry gap).
 ## Not taught: a gate's still beam across a corridor (it walks through as it always did).
 ##
 ## The numbers in SKILLS are assumptions until they are fitted to real play. Reaction: about 0.25 s for a good gamer, 0.30 average,
@@ -38,6 +39,7 @@ const STILL_HOT := 0.5        # s it keeps off a line that has landed (a beam bu
 const LOOK_AGAIN := 0.12      # s it keeps to the way out it chose
 const BEAM_LOOK := 1.2         # s ahead it can judge where a moving beam will be
 const BEAM_STEP := 0.04
+const CURTAIN_LOOK := 1.6     # s ahead of the coolant curtain it makes for the gap
 const JUMP_LEAD := 0.14        # s before a low beam arrives that a jump clears it
 const JUMP_HOLD := 0.35        # s the jump button stays down
 const JUST := 0.3             # s a mark is remembered after it lands (to say why a hit got through)
@@ -65,6 +67,8 @@ var _way_far := 0.0
 var _hazards := {}             # hazard id -> when it will be noticed as live
 var _beams := {}               # what throws a beam -> its plan for this pass
 var _jump_until := -1.0
+var _curtain := -1             # the pass it has seen coming, and when it noticed
+var _curtain_at := INF
 var _down := {}                # action -> the time it is let go
 var _next_swing := 0.0
 var _ready_since := -1.0
@@ -133,6 +137,7 @@ func finish(p: PlayerController, tree: SceneTree, delta: float) -> void:
 		stick = out
 	else:
 		_mind_the_floor(p, tree, marks, delta)
+		_mind_the_curtain(p, tree)
 	if _mind_the_beams(p, tree, out == Vector3.ZERO):
 		block = false   # nobody jumps with the guard up
 	_lean(p, stick)
@@ -183,6 +188,24 @@ func _see_marks(p: PlayerController, tree: SceneTree) -> Array:
 		if _clock >= plan.at:
 			if plan.room < 0.0:
 				plan.room = plan.lands   # what it had left when it saw it
+			out.append([plan, plan.lands])
+	for l in tree.get_nodes_in_group("hazards"):   # a wall line warns its whole length, then burns: a red mark in all but name
+		if not l is PenLaser or l.look() == &"idle":
+			continue
+		var id: int = l.get_instance_id()
+		live[id] = true
+		if not _marks.has(id):
+			tally.marks += 1
+			_marks[id] = {"at": _clock + _late(), "how": "miss" if dice.randf() < float(skill.slip) else "step", "err": 0.0, "in": false,
+				"covered": -1.0, "lands": 0.0, "room": -1.0, "parryable": false}
+		var plan: Dictionary = _marks[id]
+		var from: Vector3 = l.global_position
+		plan["g"] = {"shape": AttackTelegraph.Shape.LINE, "o": Vector3(from.x, 0, from.z), "dir": Vector3(cos(l.heading), 0, sin(l.heading)), "len": l.length,
+			"w": LaserHazard.BEAM_W + 0.1}
+		plan.lands = float(l.tell().left)
+		if _clock >= plan.at:
+			if plan.room < 0.0:
+				plan.room = plan.lands
 			out.append([plan, plan.lands])
 	for id in _marks.keys():
 		if live.has(id):
@@ -458,6 +481,10 @@ func _mind_the_beams(p: PlayerController, tree: SceneTree, free_feet: bool) -> b
 			seen[e] = _zero_reaches(e, at)
 			if not e.is_array_broken and free_feet and (not e.low_turn or e.stage == SpecimenZero.Stage.FLARE):
 				_to_the_ring(p, e)
+		for m in e.get("hands") if e.get("hands") is Array else []:   # the Zenith Sovereign's: a low bar that turns round her
+			for s in m.shots:
+				if s.shape == "turn" and s.low and s.state in [1, 2]:
+					seen[m] = _turn_reaches(m, s, at)
 	for k in _beams.keys():
 		if not seen.has(k) or seen[k] == INF:
 			_beams.erase(k)   # past, or gone: the next pass is a new one
@@ -486,6 +513,36 @@ static func _reaches(h: LaserHazard, at: Vector3) -> float:
 			return t
 		t += BEAM_STEP
 	return INF
+
+
+## The same for a PatternMove's turning bar.
+static func _turn_reaches(m: PatternMove, s: Dictionary, at: Vector3) -> float:
+	var was: float = m._clock - s.at - s.tell
+	var t := 0.0
+	while t <= BEAM_LOOK:
+		var on := was + t
+		if on >= 0.0 and on <= s.live and AttackTelegraph.point_in_line(at, s.pos, (s.dir as Vector3).rotated(Vector3.UP, s.rate * on), s.len, s.w, LaserHazard.BODY_R):
+			return t
+		t += BEAM_STEP
+	return INF
+
+
+## The Custodian's curtain is too tall to jump: into its blue lane, once it is seen coming. (By group and name: older games have no WashDown.)
+func _mind_the_curtain(p: PlayerController, tree: SceneTree) -> void:
+	for w in tree.get_nodes_in_group(&"wash_down"):
+		if w.boom == 0:
+			_curtain = -1
+			continue
+		if _curtain != w.passes:
+			_curtain = w.passes
+			_curtain_at = _clock + _late() if dice.randf() > float(skill.slip) else INF
+		var here: Vector3 = p.global_position - w.global_position
+		var ahead: float = (here.x - (w.x if w.boom == 2 else w._from)) * w.way
+		var off: float = w.gap - here.z
+		if _clock < _curtain_at or ahead < -1.0 or ahead > CURTAIN_LOOK * Tuning.CU_BOOM_SPEED or absf(off) < Tuning.CU_BOOM_GAP * 0.5 - 0.8:
+			continue
+		stick = Vector3(0, 0, signf(off))
+		swing = false
 
 
 ## The same for Specimen Zero's low turn (its tall one can't be jumped).

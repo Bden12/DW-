@@ -59,6 +59,7 @@ Solarch already had one.) Knock the boss down and the room slows down. Every haz
   you. Light from this gear holds the Hush off for 4 s, until a real lamp has recharged it. A held lampstead's chest has one 15% of the time at first; the fifth without one is certain.
 
 ## Menus
+- **A new item card** for every piece of gear: a picture of the item, marks for its rarity and grade, one big number, and how it compares with what you wear.
 - **Ascendancy trees fill the screen**, one look for each form: tails of fire, cracks of lava, paths of shots, candle smoke. The old list is still there under List view.
 
 ## Fixes
