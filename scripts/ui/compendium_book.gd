@@ -3,7 +3,8 @@ extends RefCounted
 ## Step 692 (owner: "use all your picks"): the Compendium's own layout on MenuScreen, in the full screen. A text page is the
 ## list beside a wide reading page (two columns when it holds no table); a creature you can view is the list, its model,
 ## and its page. MenuScreen calls `apply` for each page it shows, `rows` once the list is built and `detail` for the
-## focused row; every other menu gets `leave`. A page is a book page when it carries {"book": CompendiumBook}.
+## focused row; every other menu gets `leave`. A page is a book page when it carries {"book": CompendiumBook}. The tabs
+## (TabStrip, LB / RB or Tab) jump between the book's headings.
 
 const LIST_W := 360.0
 ## The list widens by this much at twice the text size, so names stay whole.
@@ -15,10 +16,16 @@ const INNER_W := 1484.0
 ## The card's margins and its scroll bar.
 const CARD_PAD := 52.0
 ## A page shorter than this stays one column.
-const TWO_FROM := 550
+const TWO_FROM := 300
 ## The space between the two columns, in figure spaces (RichTextLabel leaves padding out of a table, CompendiumBB.GAP).
 const COLUMN_GAP := "\u2007\u2007\u2007\u2007\u2007"
 
+## [tab, the SECTIONS group it lands on]; "Enemies" opens that section itself.
+const TABS := [["Start", ""], ["Character", "Your character"], ["Fighting", "Fighting"], ["Gear", "Gear"],
+	["World", "The world"], ["Enemies", "enemies"], ["More", "And more"]]
+
+var tabs: TabStrip
+var _menu: MenuScreen
 var _stage: CompendiumStage
 var _on := false
 var _old := {}   ## what the plain menu looked like, to give back
@@ -44,6 +51,7 @@ func apply(m: MenuScreen) -> void:
 		_enter(m)
 	m._scroll.custom_minimum_size.x = list_width()
 	m._subtitle.custom_minimum_size.x = 900.0 - UiStyle.grown(400.0)
+	tabs.visible = _root_at(m) >= 0
 	if _stage != null:
 		_stage.hide()
 	_card_size(m, m._stack[-1].has("view"))
@@ -51,6 +59,13 @@ func apply(m: MenuScreen) -> void:
 
 func _enter(m: MenuScreen) -> void:
 	_on = true
+	_menu = m
+	tabs = TabStrip.new()
+	var body := m._scroll.get_parent()
+	body.get_parent().add_child(tabs)
+	body.get_parent().move_child(tabs, body.get_index())
+	tabs.set_tabs(TABS.map(func(t): return t[0]))
+	tabs.picked.connect(go)
 	_old = {"panel": m._panel.get_theme_stylebox("panel"), "card": m._card.get_theme_stylebox("panel"),
 		"title": m._title.get_theme_font("font"), "card_title": m._card_title.get_theme_font("font")}
 	m._panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.02, 0.035, 0.065, 0.97), Color(0, 0, 0, 0), Color(0, 0, 0, 0), 10, 22))
@@ -66,6 +81,9 @@ func leave(m: MenuScreen) -> void:
 	if not _on:
 		return
 	_on = false
+	tabs.queue_free()
+	tabs.get_parent().remove_child(tabs)
+	tabs = null
 	if _stage != null:
 		_stage.queue_free()
 		_stage.get_parent().remove_child(_stage)
@@ -103,6 +121,63 @@ func _card_size(m: MenuScreen, narrow: bool) -> void:
 	m._card_rule.custom_minimum_size.x = minf(_width, 420.0)
 
 
+## Where the book's front page sits in the stack; -1 for a page opened straight from a gear card.
+static func _root_at(m: MenuScreen) -> int:
+	for n in m._stack.size():
+		if m._stack[n].title == "Compendium":
+			return n
+	return -1
+
+
+## The tab the open page (and on the front page, the focused row) belongs to.
+static func tab_of(m: MenuScreen, e: Dictionary) -> int:
+	var id: String = e.get("id", "") if m._stack[-1].title == "Compendium" else ""
+	if id == "":
+		for n in range(m._stack.size() - 1, -1, -1):
+			for s in CompendiumText.SECTIONS:
+				if s.title == m._stack[n].title:
+					id = s.id
+			if id != "":
+				break
+	var group := ""
+	for s in CompendiumText.SECTIONS:
+		if s.id == id:
+			group = "enemies" if id == "enemies" else String(s.get("group", ""))
+	for i in TABS.size():
+		if TABS[i][1] == group:
+			return i
+	return 0
+
+
+## Tab `i` was chosen: back to the front page on that heading's first row, or into the Enemies.
+func go(i: int) -> void:
+	var at := _root_at(_menu)
+	if at < 0:
+		return
+	Sfx.ui("ui_move", -8.0)
+	_menu._stack.resize(at + 1)
+	var want: String = TABS[i][1]
+	var rows_now: Array = _menu._stack[at].build.call()
+	for n in rows_now.size():
+		var e: Dictionary = rows_now[n]
+		if e.get("header", false):
+			continue
+		if e.get("id", "") == want or (want != "enemies" and e.get("id", "") != "search" and e.get("group", "") == want):
+			_menu.go_to_row(n)
+			if want == "enemies":
+				(e.action as Callable).call()
+			return
+
+
+## True when the input turned a tab.
+func input(event: InputEvent) -> bool:
+	var dir := TabStrip.step_of(event)
+	if dir == 0 or tabs == null or not tabs.visible:
+		return false
+	tabs.step(dir)
+	return true
+
+
 ## The list rows as plates, in the display face.
 func rows(m: MenuScreen) -> void:
 	for i in m._list.get_child_count():
@@ -129,6 +204,7 @@ func detail(m: MenuScreen, i: int) -> void:
 	if i < 0 or i >= m._entries.size() or m._compact:
 		return
 	var e: Dictionary = m._entries[i]
+	tabs.select(tab_of(m, e))
 	if m._stack[-1].has("view"):
 		_card_size(m, true)
 		_write(m, e, false)

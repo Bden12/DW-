@@ -1398,6 +1398,10 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(3, [PlayerInput.pad_text("Y"), "Skill tree"])
 		if sort_label != "":
 			l.insert(2, [PlayerInput.pad_text("Y"), sort_label])
+		if _book != null and _book.tabs.visible:   # the shoulders turn the tabs there
+			for h in l:
+				if h[1] == "Page":
+					h[1] = "Tabs"
 		UiStyle.hints(_hints, l, true)
 	else:
 		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], [PlayerInput.short_name("menu", "key"), "Close"]]
@@ -1423,6 +1427,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(3, ["T", "Skill tree"])
 		if sort_label != "":
 			l.insert(2, ["O", sort_label])
+		if _book != null and _book.tabs.visible and not types:
+			l.insert(2, ["TAB", "Tabs"])
 		UiStyle.hints(_hints, l, false)
 
 
@@ -1656,6 +1662,9 @@ func _input(event: InputEvent) -> void:
 			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y)):
 		Sfx.ui("ui_confirm", -8.0)
 		page.find.call()
+		get_viewport().set_input_as_handled()
+		return
+	if _book != null and not _compact and _book.input(event):
 		get_viewport().set_input_as_handled()
 		return
 	if _step_event(event):

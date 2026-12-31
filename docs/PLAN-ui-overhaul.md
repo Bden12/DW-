@@ -48,6 +48,9 @@ once at 1280x720; unit tests; the bot run `python3 tools/sh/scope.py` names. Moc
 - No standing rule changes. GDD 16 "each menu is a single panel in three parts" would be rewritten for A or C.
 - Large text: A's card scrolls with a "MORE" mark (checked in the mockup at 130%; the builder checks every page at all sizes, `menu-fit`).
 
+**Compendium (step 692, done; the owner: "use all your picks"):** big model for creatures, wide reading page for text,
+with the shared tab strip. See GDD 16 "The Compendium".
+
 ## The other screens (asked, waiting for the owner)
 Pictures: `docs/art/ui-overhaul/1-shops-equipment.jpg`, `2-shrines.jpg`, `3-pause-options.jpg`,
 `4-quests-compendium.jpg` (mockups; wording and numbers in them are placeholders). Builder's picks:
