@@ -68,8 +68,8 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 
 ### The boss arena standard (step 663)
 Owner, playtest 6: "The Boss rooms should always have built in hazards that require strategic good positioning and movement to attack during damage
-phases." It replaces the old rule that a quiet room is the reward for an opening. **On trial:** only Klaxon and Vesper follow it so far; the owner plays
-both before any other boss is changed ([PLAN-playtest-6](../PLAN-playtest-6.md), item S).
+phases." It replaces the old rule that a quiet room is the reward for an opening. **On trial:** Klaxon and Vesper came first, Specimen Zero follows since step 665. The owner
+accepted the first two without playing them, so how live rooms feel is still unjudged ([PLAN-playtest-6](../PLAN-playtest-6.md), item S).
 1. **Awake from phase 1.** A room hazard runs within 10 s of the start, without the boss casting it.
 2. **Openings stay live.** Every opening of 2.5 s or more sees at least one room event reach the boss's side. It moves you round the boss, not away from it.
 3. **Topples are the reward.** Half pace (`Tuning.BOSS_TOPPLE_PACE`, `Knellborn.room_pace`), never fully off.
@@ -90,7 +90,7 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 | Thornwarden | None | Only its Elites | Fail | B6 |
 | Klaxon | Charged plates: 6 from the start, 12 from phase 2 | The plates, at full pace; half in a topple | On trial | done (663) |
 | Vesper | A comet from the start, two in the dark, four in phase 3 | The inner circle's comets come and run round it; half pace in a topple | On trial | done (663) |
-| Specimen Zero | None in phase 1; vents, then lasers and belts | From phase 2 | Weak | B2 |
+| Specimen Zero | The containment line from the start; coolant, then lasers and belts | The line comes through him about every 3 s; half pace in a topple | Rebuilt, not played yet | done (665) |
 | Lode Warden | Posts, light, the Hush | No new event | Weak | B4 |
 | Tolmarrow | None in phase 1; flooded walls, pools | Water at the edges | Weak | B5 |
 | Sluiceguard | Three geysers at the edges | Far from him | Weak | B7 |
@@ -431,7 +431,8 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
 - **Sweep:** a clock-hand beam from the shoulders to the wall, two full turns (3.0 s each, a 0.5 s beat between;
   even hugging it the low beam crosses at 4 m/s, the lab lasers' jumpable speed):
   **low** first (0.5 m: jump it; it is measured from what you stand on, so a rail is no safe spot), then **tall**
-  (2.4 m) with a 2.8 m radial gap (stand in the blue ring). A red ghost line on the floor shows the beam 0.7 s ahead.
+  (2.4 m) with a 2.8 m radial gap (stand in the blue ring). Drawn as every laser is (`ArmBeam`, look A of step 648): arrows on the
+  floor show the beam 0.7 s ahead.
 - **Damage:** every blow is a share of its strength ×`Tuning.SZ_DMG_MULT` (1.8 / 1.6 / 1.3 / 1.2 by mode since step 651; 1.2 on all of them before, owner, step 260): at least 20% harder
   than the Matriarch's, besides the harsher arena.
 - **Vent (the opening its own move makes):** the harness overheats for `SZ_VENT` 3 / 3 / 2.5 s: ×1.5 damage, break
@@ -440,7 +441,27 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
   own stage, never a teleport; the charge hits whoever is still in the lane) and slams, leaving a shock puddle. It
   runs at least 7 m, so up close it charges through you: hugging it is no safe spot. A lunge that hits nobody
   **pins** its arm in the floor for 1.6 s (a short opening).
+- **In a string (step 665):** the Breach and Meltdown open with it; 2 / 2 / 3 lunges in a row by phase (`SZ_LUNGES`), each with its whole tell and its own puddle; only the last can pin.
+- **Sparks (step 665):** every slam spits 3 / 3 / 4 red circles (1 s tell, 2 m, 1.8×STR), the first where you stand, the rest at the same distance
+  round the slam; each leaves a small puddle for 6 s. So the side you hit a pinned arm from is one you walk to.
 - Gaps between moves 1.4 / 1.4 / 1.1 s (the Matriarch's 1.5 / 1.25 / 1.0 by phase since step 391); Hard shortens gaps, never tells.
+
+### The room (step 665; "The boss arena standard")
+- **Containment line** (`ContainmentLine`, `SZ_LINE_*`): one low beam from wall to wall that swings 7 m to either side of it at 4 / 4.5 / 5 m/s by phase from the first second,
+  so it comes through him about every 3 s, openings included: hit from one side, hop it, hit from the other. Lit anew it warns 1.2 s, 4.5 m to
+  the side away from you. In phase 1 it always runs north-south; later it turns a quarter each time it is lit.
+- **One beam at a time:** it rests under its own beam, and while it lunges (a lane and sparks are two red shapes already). In Meltdown the scan and the patterns have the floor between
+  its moves, the line every opening of 2.4 s or more.
+- The boss drives line, coolant and belts (`_tick_room`), so all of them run at half pace in a topple.
+- **The first prism** (north-east) and the receiver stand from phase 1, one blow apart. A dashed blue line on the floor shows where a beam would leave
+  each prism; one that leads to the receiver is drawn whole and bright, and the receiver lights. The flood comes back into him as a blue beam.
+
+| Move | Tell | Shape | Answer | Opening |
+|---|---|---|---|---|
+| Sweep, low | 0.9 s flare | a turning low beam | jump | after both turns: vent 3 / 3 / 2.5 s |
+| Sweep, tall | the blue ring, from the flare on | a turning wall with a gap | stand in the ring | the same |
+| Lunge, in a string | 0.8 s each | lane and circle | step off the lane | a missed last one pins, 1.6 s |
+| Sparks | 1.0 s | 3 or 4 circles | step out, then round the puddles | none; they fall into the pin |
 
 ### Break gauge and the emitter array
 - **Break gauge:** 10% of max HP, ×1.25 each time; full, it topples for 5 s.
@@ -458,18 +479,18 @@ not padding: they come most when the vent is open, so the player chooses between
 ### Phases (1 / 0.65 / 0.3)
 1. **Containment:** sweep, vent, lunge.
 2. **Breach** (a roar): lines of coolant vents crack open along both axes, cutting the floor into quarters
-   (`FloorHazard` COOLANT, 16 vents of 1.8 m: each warns, then erupts, staggered, so a channel is crossed between
+   (`FloorHazard` COOLANT, 16 vents of 1.8 m: each warns, then erupts, neighbours never together, so a channel is crossed between
    bursts; they never reach above 0.4 m), two rail platforms ride across the channels (north and east) as the safe
-   crossing, and **four prisms** stand in the quarters (`PrismRelay.Prism`, a blow turns one a quarter turn). When the sweep passes
+   crossing, and **three more prisms** rise in the quarters (`PrismRelay.Prism`, a blow turns one a quarter turn). When the sweep passes
    a prism, the beam bends along the prism's arrow (`PrismRelay.trace`, blue: it hurts no one); a beam that reaches
    the **coolant receiver** on the east wall floods the harness and the sweep ends in a **long vent** (5 s, the biggest
    opening). After each flood the prisms jolt to new facings. With the array broken the emitter on the south wall
-   fires through the prisms every 8 s instead (warned 0.9 s), a three-prism chain.
+   fires through the two east prisms every 8 s instead (warned 0.9 s; in phase 1 straight into the first prism).
 3. **Meltdown** (step 258, a roar): it tears free of the harness and turns **feral**: its gaps shrink (0.9 s), the
    lunge's dash is quicker (×0.8; the red lane's tell is unchanged), and **every blow sets you burning**. Every hazard
    of the Crucible at once: the Breach's coolant vents stay; the **reactor lasers** (`LaserHazard` SCAN, low, wall to
    wall) cross the floor, but rest while its own beam is up (flare and sweep), so one beam reaches you at a time;
-   **conveyor belts** in the four quarters drag toward the north-south coolant channel. The prisms still work, and
+   **conveyor belts** (6 × 6 m since step 665) in the four quarters drag toward the north-south coolant channel. The prisms still work, and
    its vent still opens after each sweep (2.5 s).
 
 ### Elite gates, tankier body (step 292, playtest 3 E5)

@@ -831,7 +831,14 @@ owner's raise to x2.8): Solarch 286 s, Lunarch 392 s, Astrarch 174 s, all checks
 fixture's thin gear takes ~970% of max HP in a Royal's fight (4-10 would-be KOs; step 343: 75-296%, 0-2), so an under-geared arrival meets a wall. The Royals' rules: GDD 18 "The Royals' pressure".
 
 ### The Skyreach Isles (step 321, plan row R4-13; the portal entry step 332, R4-14)
-Region 4's field (`SkyreachField`, map from `tools/skyreach_map.py`, bot `check.sh --region skyreach`). Isles in a cloud sea: the arrival isle (portal home, landing stone), the hub (waystone, the orrery always overhead), the **Starhook trial** to the west (altar, zip, chain, pull, a guard pack; its flag opens the sanctum doors), and three spokes, each a launch isle on foot plus a Starhook chain to a sanctum isle and its `DungeonDoor`. Dawn opens first; the Moon and Star bridges lie under veils of shadow that only the Sunlens fades. Four side isles hold secrets (two need the Sunlens). The four shut gates (trial gate, both veils, the glasshouse thornglass) stand 5 m tall with a **ward**, a curtain across the open sky 15 m to each side, so none can be jumped round over the low rails; it goes when the gate opens (step 379, `SkyreachField._ward`). No tree stands within 2 m of a hook line. One cloud-gap hazard covers the sea: a fall returns you to your last ground for 8% max HP (plan D10). The portal lists the region after the Crucible's clear, and the citadel's door (glyph `O`, on the hub's north rim under the orrery, on foot; step 358) holds all three Royal seals. Field level band 54-58 on Normal (`SKYREACH_LEVEL_BONUS`; GDD 09 "Region 4 balance pass" below).
+Region 4's field (`SkyreachField`, map from `tools/skyreach_map.py`, bot `check.sh --region skyreach`). Isles in a cloud sea: the arrival isle (portal home, landing stone), the hub (waystone, the citadel's gate and the great orrery), the **Starhook trial** to the west (altar, zip, chain, pull, a guard pack; its flag opens the sanctum doors), and three spokes, each a launch isle on foot plus a Starhook chain to a sanctum isle and its `DungeonDoor`. Dawn opens first; the Moon and Star bridges lie under veils of shadow that only the Sunlens fades. Four side isles hold secrets (two need the Sunlens). The four shut gates (trial gate, both veils, the glasshouse thornglass) stand 5 m tall with a **ward**, a curtain across the open sky 15 m to each side, so none can be jumped round over the low rails; it goes when the gate opens (step 379, `SkyreachField._ward`). No tree stands within 2 m of a hook line. One cloud-gap hazard covers the sea: a fall returns you to your last ground for 8% max HP (plan D10). The portal lists the region after the Crucible's clear, and the citadel's door (glyph `O`, on the hub's north rim under the orrery, on foot; step 358) holds all three Royal seals. Field level band 54-58 on Normal (`SKYREACH_LEVEL_BONUS`; GDD 09 "Region 4 balance pass" below).
+
+**The citadel's gate (step 673).** An upright ring of star-stone round a tall door on the hub's north rim (`CitadelGate`), with the great orrery behind it (`SkyOrrery`). Three empty sockets on its crown, each in its seal's own shape (rayed Sun left, four-point Star on top, crescent Moon right), and three rings in the ground before it: a seal you win fills its socket and lights its ring, and the shut door says how many you have. Open, the leaves stand back, a stair of light climbs from the threshold to the orrery and its rings turn as one upright dial.
+- **The opening:** back on the isles with all three seals, in any order, its film plays once a save ([21](21-polish.md)); the flag is `citadel_opened`. An old save that already holds them gets it on its next visit. Until then the gate stands shut, the citadel has no emblem on the map and the goal line says to bring the seals to the hub; after it the citadel is pinned on the map and the minimap's edge, uncovered or not, and the line says "Enter the Orrery Citadel".
+- **The camera** draws back and sinks as you come within 19 m of the gate (`CameraRig.vista`): from the usual height nothing over about 4.5 m is on the screen.
+- Look: `render.sh screenshot_field sky_citadel|sky_citadel_open out.png` (two seals; open). The whole chain in the running game: `render.sh citadel_visit [still.png]` prints PASS or FAIL lines.
+
+![The gate with two seals, and open](../screenshots/s673-citadel-gate.jpg)
 
 ### The Starfall Sanctum (step 324, plan row R4-19)
 The Star Royal's dungeon (`StarfallSanctum`, `tools/starfall_map.py`, test `test_starfall_sanctum.gd`, bot `check.sh --region skyreach --at star`). Star hazards (falling stars, constellation lines, cloud gaps, updrafts; GDD 14) taught one at a time, then combined; a crater corridor where burning stars fall; Sunlens thornglass; the **constellation board** (five hooks in the mural's order) opens the gate to the Astrarch's court. Step 532: a wrong star costs one step, not all; solving it plays the solved beat (light, a pillar at the gate, a line; the Citadel's board too); a mural on the first islet teaches the crater hook. Its fall gives the Star seal (GDD 18).
@@ -1430,6 +1437,24 @@ Same seeds before and after, Normal; damage is % of max HP. Skilled hands unless
 - Shards from a field's packs on Normal: Gloamfen +10% (30 builds), Aetherworks +1%, Skyreach -1% (8 builds each).
 - The Astrarch's "at least 1.3x Specimen Zero's blows" (step 331) now holds against Nightmare's Zero only: below it Zero was raised and the Astrarch was measured, not raised, in step 666 (GDD 18 "The Astrarch": biggest blow 0.99x Zero's on Normal, 1.11x on Hard).
 - **Not measured:** Hard and up (their lines in the targets file are from before), and region 4's dungeons.
+
+### Specimen Zero's room (step 665)
+Damage over the fight, % of max HP, Normal, skilled hands, the same 8 seeds, started at his door (`balance_batch.py`, `--region aetherworks --at boss --normal-only`).
+The hands could not see a laser before; they now jump sweeping ones (`human_hand.gd`), so **these don't compare with step 651's 131**: untaught, the old fight reads 160 from this start (6 seeds), taught 123.
+
+| | Normal before | after | Hard before | after |
+|---|---|---|---|---|
+| Him and his room, with Burn and Shock | 54 | 117 | 123 | 216 |
+| His Elites | 69 | 50 | 111 | 140 |
+| All | 123 | 167 (+2 to +89, 90% range of the change) | 234 | 355 (+41 to +187) |
+| Fight, s | 81 | 86 | 95 | 98 |
+| Falls a run | 0 | 0.1 | 0.2 | **1.3** |
+
+- Hard is 6 seeds from its estimated build (`--stage hard`). **The 195 wanted on Normal is still missed in all, at 167**, though his own part more than doubled; the rest is his
+  Elites, which this step doesn't touch.
+- His rotation started over at the sweep with each phase, so topples kept the lunge from coming (one bot run never saw it): the Breach and Meltdown now open with it.
+- No multiplier moved. A blow costs 13 to 18% of max HP on Normal and 20 to 26% on Hard (`boss_hits.gd`), not the 24 to 33% the plan expected of step 651.
+- Easy to tune: `Tuning.SZ_LINE_*`, `SZ_LUNGES`, `SZ_SPIT*`, `BOSS_TOPPLE_PACE`.
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
