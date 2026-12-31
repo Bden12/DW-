@@ -69,7 +69,7 @@ static func modifier_entries(c: Dictionary) -> Array:
 		for md in Enums.Mode.values():
 			var o := VariantRoller.odds(md)
 			odds.append(B.pct(o[v - 1]) if v > 0 else "-")
-		rows.append([Enums.VARIANT_NAMES[v], B.mult(Tuning.VARIANT_SIZE[v]), B.mult(m.hp), B.mult(m.dmg * Difficulty.elite_dmg_mult(v, cur)), B.mult(m.def), B.mult(m.reward),
+		rows.append([Enums.VARIANT_NAMES[v], B.mult(Tuning.VARIANT_SIZE[v]), B.mult(m.hp * Difficulty.rank_hp_mult(v, cur)), B.mult(m.dmg * Difficulty.elite_dmg_mult(v, cur)), B.mult(m.def), B.mult(m.reward),
 			B.mult(m.cd), str(m.traits)])
 		orows.append([Enums.VARIANT_NAMES[v]] + odds)
 	var body := B.p("Every enemy that spawns rolls a rank. Higher ranks are bigger, tougher, hit harder, act sooner and pay much more. Their name shows the rank, and so does their size.")
@@ -525,7 +525,7 @@ static func disk_entries(c: Dictionary) -> Array:
 	for id in SliceContent.DISK_IDS:
 		var d := SliceContent.disk(id)
 		dr.append([d.display_name, d.description, "%d gold" % d.price, str(p.inventory.disk_count(id))])
-	var db := B.p("Disks are one-use items on quick slots (keys 1–4, D-pad down plus a button on a pad). Choose them in the bag under Quick slots. After using one there is a %s pause before the next (the Gate Disk waits %s)." % [B.secs(Tuning.DISK_COOLDOWN_DEFAULT), B.secs(Tuning.disk_cooldown(&"gate_disk"))])
+	var db := B.p("Disks are one-use items on quick slots (keys 1–4, D-pad down plus a button on a pad). Choose them in the bag under Quick slots. After using one there is a %s pause before the next disk of any kind (%s after an HP Disk, %s after a Gate Disk)." % [B.secs(Tuning.DISK_COOLDOWN_DEFAULT), B.secs(Tuning.disk_cooldown(&"hp_disk_a")), B.secs(Tuning.disk_cooldown(&"gate_disk"))])
 	db += B.table(["Disk", "Effect", "Price", "You have"], dr)
 	db += B.note("The bag holds at most %d of each disk; more are lost. There are %d quick slots." % [Inventory.DISK_MAX, Tuning.QUICK_SLOTS])
 	out.append(_e("Disks", "disk", db, "CONSUMABLES"))

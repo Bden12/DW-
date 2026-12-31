@@ -94,6 +94,7 @@ static func enemy_numbers(kind: String, level: int, mode: Enums.Mode, variant: E
 	at.hp *= m.hp * Difficulty.mode_hp_mult(mode) * Difficulty.early_boss_mult(kind, mode)
 	if not boss and Encounter.ROLES.has(kind):
 		at.hp *= float(Tuning.KIND_HP.get(kind, Tuning.ROLE_HP.get(Encounter.role(kind), 1.0)))
+	at.hp *= Difficulty.rank_hp_mult(variant, mode)
 	at.defense *= m.def
 	at.spirit *= m.def
 	if kind == "Spire Leviathan":
@@ -108,11 +109,12 @@ static func enemy_numbers(kind: String, level: int, mode: Enums.Mode, variant: E
 	var dmg: float = m.dmg * Difficulty.mode_dmg_mult(mode) * Difficulty.elite_dmg_mult(variant, mode)
 	if not boss:
 		dmg *= Tuning.regular_dmg(level)
+	var plain := 1.0 if boss or variant == Enums.Variant.SUPER_ELITE else Tuning.blow_mult(false, level, int(mode))   # step 651
 	if affinity != Affinity.Kind.NONE:
 		Affinity.apply_res(affinity, at.resistances)
 	return {"kind": kind, "level": level, "hp": at.hp, "str": at.strength, "def": at.defense, "spi": at.spirit,
-		"wis": at.wisdom, "spd": at.speed, "res": at.resistances, "dmg": dmg, "boss": boss,
-		"element": d.element, "role": d.role, "blow": at.strength * dmg}
+		"wis": at.wisdom, "spd": at.speed, "res": at.resistances, "dmg": dmg, "boss": boss, "plain": plain,
+		"element": d.element, "role": d.role, "blow": at.strength * dmg * plain}
 
 
 ## Step 517: which of your stats your weapon's blows use, and which of the enemy's they meet: STR against DEF, WIS against SPI for a casting weapon.
@@ -475,10 +477,12 @@ static func damage_entries(c: Dictionary) -> Array:
 		["Regular enemies from Lv %d, rising to Lv %d" % [Tuning.REGULAR_DMG_CLIMB[0][0], Tuning.REGULAR_DMG_CLIMB[-1][0]], "up to %s" % B.mult(Tuning.regular_dmg(Tuning.REGULAR_DMG_CLIMB[-1][0]))],
 		["Normal / Hard / Very Hard / Nightmare", " / ".join(Tuning.MODE_ENEMY_DMG.map(func(v): return B.mult(v)))],
 		["Rare / Elite / Super Elite", " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].dmg * Difficulty.elite_dmg_mult(i, c.mode))))],
+		["%s, regular enemies and Elites, rising from Lv %d to Lv %d" % [Enums.MODE_NAMES[c.mode], Tuning.BLOW_FROM[0], Tuning.BLOW_FROM[1]], "blows up to %s, red specials up to %s" % [B.mult(Tuning.BLOW_PLAIN[c.mode]), B.mult(Tuning.BLOW_RED[c.mode])]],
+		["The same from Lv %d" % Tuning.BLOW_LATE_FROM[1], "blows %s, red specials %s" % [B.mult(Tuning.BLOW_PLAIN_LATE[c.mode]), B.mult(Tuning.BLOW_RED_LATE[c.mode])]],
 		["Guard (you hold block)", "takes %s" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
 		["Auto-block", "takes %s" % B.pct(Tuning.BLOCKED_DAMAGE_MULT)],
 		["Glass chips and perks you wear", "× (1 + their downsides added together); yours: %s" % B.mult(1.0 + (c.p as PlayerProgress).equipment.glass_taken())]])
-	eb += B.example(["%s's basic blow: STR %s × %s = %s raw, %s after your DEF %s." % [REF_KIND, B.num(e.str), B.num(e.dmg), B.num(e.blow), B.num(blow_on_you(c, e)), B.num(s.defense)],
+	eb += B.example(["%s's basic blow: STR %s × %s = %s raw, %s after your DEF %s." % [REF_KIND, B.num(e.str), B.num(e.dmg * e.plain), B.num(e.blow), B.num(blow_on_you(c, e)), B.num(s.defense)],
 		"Your passive dodge (%s) can make it miss outright first." % B.pct(c.dodge)])
 	out.append(entry("What hits you", "core", eb, "INCOMING"))
 	out.append(CompendiumPages._more(c, "guard"))

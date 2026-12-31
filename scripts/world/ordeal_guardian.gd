@@ -30,6 +30,7 @@ var _orbs: Array = []                ## {kind, mat, node}
 var _skin: StandardMaterial3D
 var _plates: Node3D
 var _clink := 0.0
+var _called := false                  ## this blow's "parry" sign has shown
 
 
 static func make(p_kind: String, p_level: int, p_mode: Enums.Mode, p_layers: Array, tweaks: Dictionary, p_seed: int) -> OrdealGuardian:
@@ -166,10 +167,26 @@ func _deal(target_c: Combatant, _expected: float, can_block: bool, guardable: bo
 	target_c.receive(result, self)
 
 
+func _begin_windup() -> void:
+	super()
+	_called = false
+
+
+## Seconds until the blow it is winding up lands (its wind-up may be held; the hold is in it), or INF.
+func blow_in() -> float:
+	return float(_blow_span(_timer)[0]) if _state == State.WINDUP else INF
+
+
 func _physics_process(delta: float) -> void:
 	_quiet = maxf(_quiet - delta, 0.0)
 	_clink -= delta
 	super(delta)
+	# Step 651 (owner: "I don't see the circle for parry timing"): the Sluiceguard's sign, as long before the blow as its own.
+	if not _called and blow_in() <= Tuning.PARRY_WINDOW + Sluiceguard.CUE_LEAD:
+		_called = true
+		show_parry_call(2.1)
+	elif _state != State.WINDUP:
+		hide_parry_call()
 
 
 func _process(delta: float) -> void:

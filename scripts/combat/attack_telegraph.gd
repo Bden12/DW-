@@ -30,10 +30,12 @@ var _rim: MeshInstance3D
 const FLASH_TIME := 0.25
 const LAYERS := 64
 static var _serial := 0
-## Step 563, "parry now": while a red circle covers a player, its last FLASH_TIME closes a white ring and four arrowheads
-## on their feet, with a tick (circles landing together tick once). A guard pressed then catches it. Never on a hazard:
+## Step 563, "parry now": while a red circle covers a player, its last CUE_TIME closes a white ring on their feet, with a tick (circles
+## landing together tick once). Step 651: 0.45 s (was 0.25, no time to answer it): press as you hear it; the four arrowheads
+## come in once a press catches the blow (Tuning.PARRY_WINDOW). Never on a hazard:
 ## a circle whose hit no parry answers has `parry_cue` false (or the meta `no_parry`), and one a scene node other than an
 ## enemy waits on (a hazard, a death blast) is left out by itself (`parryable`).
+const CUE_TIME := 0.45
 const CUE_FROM := 2.0      # the ring's radius as it appears
 const CUE_TO := 0.85       # and as the hit lands
 var parry_cue := true
@@ -204,14 +206,14 @@ func parryable() -> bool:
 
 ## Does the cue show for `pc` with `remaining` seconds to the hit?
 func cue_for(pc: PlayerController, remaining: float) -> bool:
-	if remaining <= 0.0 or remaining > FLASH_TIME or pc == null or pc.is_dead() or not parryable():
+	if remaining <= 0.0 or remaining > CUE_TIME or pc == null or pc.is_dead() or not parryable():
 		return false
 	var at := pc.global_position
 	return absf(at.y - global_position.y) < 4.0 and point_in_circle(at, global_position, radius, pc.telegraph_margin())
 
 
 func _update_cue(remaining: float) -> void:
-	if not _red_circle or remaining > FLASH_TIME or not is_inside_tree():
+	if not _red_circle or remaining > CUE_TIME or not is_inside_tree():
 		return
 	for p in get_tree().get_nodes_in_group("players"):
 		var pc := p as PlayerController
@@ -228,8 +230,9 @@ func _update_cue(remaining: float) -> void:
 			_tick(pc)
 		ring.show()
 		ring.global_position = pc.global_position + Vector3(0, 0.09, 0)
-		var k := lerpf(CUE_TO, CUE_FROM, clampf(remaining / FLASH_TIME, 0.0, 1.0))
+		var k := lerpf(CUE_TO, CUE_FROM, clampf(remaining / CUE_TIME, 0.0, 1.0))
 		ring.scale = Vector3(k, 1.0, k)
+		(ring.get_node("Now") as Node3D).visible = remaining <= Tuning.PARRY_WINDOW
 
 
 func _tick(pc: PlayerController) -> void:
@@ -259,13 +262,16 @@ func _make_cue() -> Node3D:
 		m.scale.y = 0.1
 		m.position.y = layer[2]
 		root.add_child(m)
+	var now := Node3D.new()
+	now.name = "Now"
+	root.add_child(now)
 	for i in 4:
 		var turn := Basis(Vector3.UP, TAU * (i + 0.5) / 4.0)
 		for layer in [[edge[0], 1.05, edge[1]], [white[0], 0.76, white[1]]]:
 			var tri := _cue_mesh(_arrow(layer[1]), layer[0])
 			tri.basis = turn
 			tri.position = turn * Vector3(0, 0, 1.42) + Vector3(0, layer[2] + 0.004, 0)
-			root.add_child(tri)
+			now.add_child(tri)
 	add_child(root)
 	return root
 

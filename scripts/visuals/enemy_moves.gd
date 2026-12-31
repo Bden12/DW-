@@ -1163,10 +1163,10 @@ const KEYS := {
 		[0.38, {"lean": -0.45, "rise": 0.24, "head": -0.3, "sq": 0.26, "arm": -1.3, "off": -1.3, "stance": 0.5}, "out"],
 		[0.82, {"lean": -0.4, "rise": 0.2, "head": -0.25, "sq": 0.2, "arm": -1.2, "off": -1.4, "stance": 0.5, "twist": 0.08}, "io"],
 		[1.0, {}, "io"]],
-	# --- Bellwether (step 434): a ram (its forelegs are the "arm" channels), a bell before its chest. Rear (held: up on its haunches, head cocked to
+	# --- Bellwether (step 434): a ram (its forelegs are the "arm" channels), a bell yoked on its shoulders. Rear (held: up on its haunches, head cocked to
 	# one side), the hook (contact at once: down and across), stuck (held: horns in the turf, heaving), paw (held: head low, a foreleg raking), charge
 	# (held: head down, flat out; the gait runs the legs), wall (held: horns in the stone, hauling back), call (held: braced, shaking the bell), bow
-	# (held: the bell on the floor, the Knell), the toll (the bell swung up and let fall), topple, up, the roar.
+	# (held: bowed low under the bell, the Knell), the toll (the bell swung up and let fall), topple, up, the roar.
 	"be_ready": [
 		[0.5, {"sq": 0.03, "rise": 0.02, "head": 0.08, "stance": 0.3}, "io"],
 		[1.0, {"sq": 0.0, "rise": 0.0, "head": 0.16, "stance": 0.3}, "io"]],

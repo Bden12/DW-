@@ -270,6 +270,9 @@ Poison, each named) and a dead tree behind that lights one bough a crack.
 - **Rule:** run the ring in order and come back to the breaker you began at; four breakers wake the core before the clock (0:59; Hard 1:01, whose laps take 5 s longer; the pit wall's lamps go out with it). Each breaker sinks the ring and raises the next.
 - **Laps:** 1, two low fences turn against you (jump them; raised plates stand clear); 2, the other way round, a tall fence follows you over grates that give way; 3, both, with a launch pad over the north; then two hops in to the core over a close, fast
   fence. The chasing fence gathers behind you again after a touch. Hard: a third low fence, all of them faster, grates 0.6 s in place of 0.8.
+- **It shows its way** (step 647): every plate carries an arrow to the next, the next one is framed with corner studs, a bead of
+  light runs round the ring as a lap starts, the HUD line says RIGHT or LEFT, and landing ahead of your turn says "Other way" with a
+  soft tick. What counts (in order, one skip allowed), the fences and the clock are as before.
 - **Price of a slip:** a fence costs 5 s and 25% HP (Hard 28%); a fall 6% HP and the way back from the last solid plate.
 
 **The Star Stair** (Skyreach, `OrdealStarStair`; tests all three). A white arch round a stopped star clock on the landing isle, west of the track. Inside: three isles climbing north to a dead orrery, one planet lit an isle; the camera is framed afresh at each.
@@ -1398,6 +1401,35 @@ Falls a run in Blightroot Hollow 0, in the Crucible 0.2 (Normal, 6 runs each).
   Hard's (15% of max HP a landed hit against 44%). **Not measured since**: by the old runs a landed hit should cost about 53% and the biggest about 95%, and it lands about twice as many as on Hard. The next Very Hard scorecard resets its drift lines.
   Nightmare: x4.5 and the same tornadoes (owner: "yes, set nightmare to 4.5 with the extra tornadoes"), never measured before or after.
 - **Limits:** Hard and Very Hard start from estimated builds (`BuildStages`). Region 4 is missing (the bot sticks at the Dawn Sanctum's light court), so is Nightmare. The hands are the skilled preset, not yet the owner's own.
+
+### Playtest 6: Normal hits harder (step 651)
+Owner: "it needs to be 25% harder overall straight up", "im basically never in a position to die against random groups of mobs". Enemies hurt more and have no more health; region 1's first hour is unchanged.
+**New target (owner):** about one fall a dungeon on Normal after the Spire (it was one in two). `tools/balance_targets.json` is re-centred on the numbers below.
+- **Blows of regulars and Elites** (`Enemy.raised_blow`; never a Super Elite or a boss): plain ones x`BLOW_PLAIN` 1.15 / 1.10 / 1 / 1 by mode, red specials x`BLOW_RED` 1.5 / 1.2 / 1 / 1; nothing up to enemy level 8, all of it at 22.
+  From region 3 on (level 36 to 38) Normal climbs to 1.4 and 2.0. On Normal nothing is raised past 45% of max HP (`BLOW_CAP`); a few region 4 Elites already stood above it and stay where they were.
+- **HP Disk:** 20 s to the next disk, every mode (8 before). **Led packs:** one field pack in five with a commander has an Elite for certain, regions 2 to 4 (`LED_PACK_ELITE`).
+- **Bosses:** Specimen Zero `SZ_DMG_MULT` 1.8 / 1.6 / 1.3 / 1.2 by mode (1.2 before); Patient Nine and the Custodian Strength x1.6. **Super Elites:** HP x1 / 0.7 / 0.85 / 1 by mode.
+
+Same seeds before and after, Normal; damage is % of max HP. Skilled hands unless said, 10 runs for the Spire, 6 a dungeon for the others (one stuck run left out where there are 5):
+
+| | Before | After | Wanted |
+|---|---|---|---|
+| Spire rooms | 325 (9 runs) | 365 | 345 to 385 |
+| Hollow rooms | 352 | 366 | 440, **missed** |
+| Crucible rooms | 389 (5) | 394 | 445 to 480, **missed** |
+| Patient Nine and Custodian | 88 (5) | 124 | |
+| Specimen Zero | 99 (5) | 131 | about 195, **missed** |
+| Falls: Spire, new hands | 10.2 | 9.8 | no more than 1 more |
+| Falls: Spire, skilled | 0.44 (9) | 0.7 | at most 0.5, **missed** |
+| Falls: Hollow / Crucible, average hands | not measured | 0.6 (5) / 1.3 | about 1 |
+| Standing still in a pack, s to die: Gloamfen / Aetherworks / Skyreach | 17.5 / 23 / 24 | 12.8 / 13.5 / **14.9** | 14 |
+| Median kill, s: Spire / Hollow / Crucible | 4.61 / 2.23 / 1.23 | 4.65 / 2.50 / 1.22 | within 10% (Hollow +12%, its mean -3%) |
+
+- **Why the rooms missed:** at the first values enemy blows and marks rose 22% in the Hollow and 50% in the Crucible, but statuses are about 60% of a Hollow room's damage and floor hazards half of a Crucible one's; nothing here touches those. Specimen Zero's is mostly the floor's too.
+- One Spire run before the change (49 falls in Ambush C, a loop) is left out. Seven of the eight Crucible falls of the average hands are in one run, most to Bulwarks in the second lab.
+- Shards from a field's packs on Normal: Gloamfen +10% (30 builds), Aetherworks +1%, Skyreach -1% (8 builds each).
+- The Astrarch's "at least 1.3x Specimen Zero's blows" (step 331) now holds against Nightmare's Zero only: below it Zero was raised and the Astrarch waits for its own row (B3 of the plan).
+- **Not measured:** Hard and up (their lines in the targets file are from before), and region 4's dungeons.
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon

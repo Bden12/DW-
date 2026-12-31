@@ -32,7 +32,7 @@ SLOTS = ["bark", "leaf", "grass", "cap", "pad", "leaves"]
 BUDGET = {"tree_a": 700, "tree_b": 700, "tree_c": 700, "tuft_a": 25, "tuft_b": 25, "tuft_c": 25,
           "swamp_tree_a": 700, "swamp_tree_b": 700, "glowcap": 160, "lily_pad": 90, "cattail": 90,
           "sward_a": 45, "sward_b": 45, "heather": 60, "gorse": 60,
-          "wind_tree_a": 1100, "wind_tree_b": 1100, "wind_tree_c": 1100, "fen_tree_a": 1100, "fen_tree_b": 1100, "fen_tree_c": 1100, "ivy": 60, "moss": 60, "sedge": 60, "fern": 60, "drygrass": 60, "reed": 60}
+          "wind_tree_a": 1100, "wind_tree_b": 1100, "wind_tree_c": 1100, "fen_tree_a": 1100, "fen_tree_b": 1100, "fen_tree_c": 1100, "star_leaf_a": 1100, "star_leaf_b": 1100, "starbloom": 60, "ivy": 60, "moss": 60, "sedge": 60, "fern": 60, "drygrass": 60, "reed": 60}
 
 
 def _mats():
@@ -364,6 +364,39 @@ def fen_tree_c(p):
                                 (0.6, -0.7, 0.75, -0.5, (0.8, 0.3, 0.7))], 170, 0.3, 20)
 
 
+# The Skyreach's (step 656): upright, tiered, long pointed leaves of star-glass.
+
+def star_leaf_a(p):
+    wind_tree(p, 44, 4.3, 0.15, [(0.99, 0.0, 0.35, 0.0, (0.6, 0.75, 0.6)), (0.82, 0.55, 0.25, 0.4, (0.75, 0.4, 0.7)),
+                                 (0.72, -0.65, 0.2, -0.3, (0.8, 0.4, 0.75)), (0.58, 0.35, 0.15, -0.8, (0.8, 0.36, 0.75)),
+                                 (0.5, -0.5, 0.15, 0.75, (0.8, 0.36, 0.75))], 145, 0.36)
+
+
+def star_leaf_b(p):
+    wind_tree(p, 52, 3.0, -0.35, [(0.99, 0.0, 0.4, 0.0, (1.0, 0.6, 0.95)), (0.8, 0.95, 0.5, 0.45, (0.85, 0.45, 0.8)),
+                                  (0.75, -1.0, 0.45, 0.3, (0.85, 0.45, 0.8)), (0.7, 0.1, 0.45, -1.05, (0.85, 0.45, 0.8))], 175, 0.36)
+
+
+def starbloom(p):
+    """Star flowers: a silver rosette and six five-pointed flowers (cap) on short stalks, facing up; about 0.3 m."""
+    rng = random.Random(71)
+    for i in range(14):
+        a = i * 2.39996
+        out = Vector((math.cos(a), 0, math.sin(a)))
+        p.blade(out * 0.03, rng.uniform(0.08, 0.16) / 0.75, 0.07, out, rng.uniform(0.18, 0.3), segs=1, dark=0.5)
+    for i in range(6):
+        a, d = i * 2.4 + 0.4, 0.26 * math.sqrt((i + 0.4) / 6)
+        c = Vector((math.cos(a) * d, rng.uniform(0.2, 0.3), math.sin(a) * d))
+        p.blade(Vector((c.x * 0.5, 0, c.z * 0.5)), c.y / 0.75, 0.02, Vector((math.cos(a), 0, math.sin(a))), d * 0.5, segs=1, dark=0.5)
+        r, turn = rng.uniform(0.07, 0.1), rng.uniform(0, math.tau)
+        for k in range(5):
+            b = turn + math.tau * k / 5
+            tip = c + Vector((math.cos(b) * r, 0.02, math.sin(b) * r))
+            s = Vector((-math.sin(b), 0, math.cos(b))) * r * 0.3
+            vs = [p.bm.verts.new(c - s), p.bm.verts.new(c + s), p.bm.verts.new(tip)]
+            p.shade([p.bm.faces.new(vs)], lambda q, c=c, r=r: 0.7 + 0.3 * min(1.0, (q - c).length / r), "cap", smooth=False)
+
+
 def ivy(p):
     """A creeping mat of ivy, flat on the ground: small leaves along five runners; about 1.3 m across, 0.1 m high (step 643)."""
     rng = random.Random(61)
@@ -621,7 +654,7 @@ def cattail(p):
 
 BUILDERS = {f.__name__: f for f in (tree_a, tree_b, tree_c, tuft_a, tuft_b, tuft_c, swamp_tree_a, swamp_tree_b,
                                     glowcap, lily_pad, cattail, sward_a, sward_b, heather, gorse,
-                                    wind_tree_a, wind_tree_b, wind_tree_c, fen_tree_a, fen_tree_b, fen_tree_c, ivy, moss, sedge, fern, drygrass, reed)}
+                                    wind_tree_a, wind_tree_b, wind_tree_c, fen_tree_a, fen_tree_b, fen_tree_c, star_leaf_a, star_leaf_b, starbloom, ivy, moss, sedge, fern, drygrass, reed)}
 
 
 def tri_count(ob):

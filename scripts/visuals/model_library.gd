@@ -359,8 +359,8 @@ const HIDES := {
 	&"astrarch": {   # step 642: near-black on the Star arena's pale floor; the mane stays white and the tines gold
 		"main": [Color("151a30"), FUR, 0.6, 0.85, 0.0], "belly": [Color("f2f5ff"), FUR, 0.5, 0.9, 0.0], "dark": [Color("0d1020"), FUR, 0.6, 0.7, 0.0],
 		"accent": [Color("e0a83c"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("e6a83a"), Vector3.ONE * 5.0, 0.4, 0.35, 0.4], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
-	&"bellwether": {
-		"main": [null, FUR, 0.9, 0.95, 0.0], "belly": [Color("5c4a3e"), FUR, 0.8, 0.9, 0.0], "dark": [Color("33302a"), FUR, 0.7, 0.9, 0.0],
+	&"bellwether": {   # step 653: the soot wool ("main") is its colour in SliceContent
+		"main": [null, FUR, 0.9, 0.95, 0.0], "belly": [Color("6e5440"), FUR, 0.8, 0.9, 0.0], "dark": [Color("33302a"), FUR, 0.7, 0.9, 0.0],
 		"accent": [Color("cdbb8c"), Vector3(6.0, 2.0, 6.0), 0.9, 0.7, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
 		"claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"klaxon": {
@@ -1932,7 +1932,7 @@ func _r_vesper() -> void:
 
 
 ## Bellwether (step 434) - the Rot Shepherd: a colossal ram, wool matted with root and rot over bare ribs, great curled horns, and its piece of the
-## bell hung before its chest (the part named "bellpiece" breaks off in the fight). Its forelegs are the arms. The game scales it x2.3.
+## bell yoked high on its shoulders (the part named "bellpiece" breaks off in the fight). Its forelegs are the arms. The game scales it x2.3.
 func _r_bellwether() -> void:
 	model.gait = "walk"
 	limbs(model, Vector3(0.36, 0.86, 0.62), "legs", func(p: Node3D, s: float):
@@ -1945,7 +1945,7 @@ func _r_bellwether() -> void:
 	part(h, "ball", Vector3(1.15, 1.05, 1.85), Vector3(0, 0.08, 0.0), main)
 	part(h, "ball", Vector3(0.95, 0.8, 0.8), Vector3(0, 0.36, -0.4), main)
 	part(h, "ball", Vector3(0.8, 0.5, 1.3), Vector3(0, -0.24, 0.0), belly)
-	part(h, "cyl", Vector3(0.95, 0.7, 0.95), Vector3(0, -0.42, -1.12), accent)                       # the bell
+	part(h, "cyl", Vector3(0.95, 0.75, 0.95), Vector3(0, 1.45, -0.22), accent)                        # the bell
 	var hd := pivot(h, Vector3(0, 0.42, -0.98), "Head")
 	model.head = hd
 	part(hd, "ball", Vector3(0.44, 0.42, 0.66), Vector3(0, 0, -0.14), dark)

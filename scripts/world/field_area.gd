@@ -347,7 +347,7 @@ func _ground_mat() -> Material:
 	var key := _mask_key()
 	if not _masks.has(key):
 		_masks[key] = _paint_mask(b)
-	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b, 0.0, theme.get("wet", 0.0), theme.get("relief", Rect2()), theme.get("stone_tone", 1.0))
+	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b, 0.0, theme.get("wet", 0.0), theme.get("relief", Rect2()), theme.get("stone_tone", 1.0), theme.get("flags", 0.0))
 
 
 func _mask_key() -> int:
@@ -1049,6 +1049,11 @@ func _drift_ok(at: Vector3) -> bool:
 	return _grass_ok(at)
 
 
+## Tall plants only (step 656): what must stay in sight over them (the Skyreach's hook lines).
+func _tall_ok(_at: Vector3) -> bool:
+	return true
+
+
 ## Grass tufts and flowers on the meadow, reeds on the shore.
 func _build_grass() -> void:
 	var foliage := EnvMaterials.foliage(Color.WHITE, 0.14, 0.85)
@@ -1222,7 +1227,7 @@ func _plant(id: StringName, at: Vector3, dice: RandomNumberGenerator, close: Arr
 	var shade := dice.randf_range(-0.12, 0.1)
 	if not theme.tall.has(id) or roll > chance or _from_track(at) < TALL_OFF_TRACK or not _clear(at, 1.2) or not _drift_ok(at):
 		return
-	if close.any(func(f: Vector3) -> bool: return Vector2(f.x - at.x, f.z - at.z).length() < DRIFT_FIGHT):
+	if close.any(func(f: Vector3) -> bool: return Vector2(f.x - at.x, f.z - at.z).length() < DRIFT_FIGHT) or not _tall_ok(at):
 		return
 	var xf := Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(k, k, k)), at)
 	var tones: Array = theme.tall[id]
@@ -1246,7 +1251,8 @@ func _build_chasm_rims() -> void:
 				continue
 			var id: StringName = FieldKit.RIMS[(cell.x + cell.y * 3 + d.x) % FieldKit.RIMS.size()]
 			var edge := layout.center_v(cell) + Vector3(d.x, 0, d.y) * TileLayout.CELL * 0.5
-			_add(String(id), FieldKit.mesh(id, theme), rock, Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.y)), edge))
+			_add(String(id), FieldKit.mesh(id, theme), rock, Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.y))
+				* Basis.from_scale(Vector3(1, 1, theme.get("rim_out", 1.0))), edge))
 			_count("rim")
 
 
@@ -1402,8 +1408,19 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 ## `place`: which of Tuning.EXTRA_BODIES it brings (step 570; &"" for none).
 func _pack_recipe(at: Vector3, recipe: String, place: StringName = &"field_pack") -> Array[Enemy]:
 	var p := Encounter.pack(recipe, rng, mode, affinity_weights, place)
+	if place == &"field_pack" and p.commander:
+		_bring_elite(p.variants)
 	return _pack(at, p.kinds, "always" if p.commander else "never", p.affinity, p.variants, p.underling,
 		p.commander_kind)
+
+
+## Step 651 (owner's playtest 6): in regions 2 to 4 one led pack in five has an Elite in its ranks for certain, in place of one of its own.
+func _bring_elite(variants: Array) -> void:
+	if self is SaltmereFlats or Enums.Variant.ELITE in variants or rng.randf() >= Tuning.LED_PACK_ELITE:
+		return
+	var free := range(variants.size()).filter(func(i): return variants[i] < 0)
+	if not free.is_empty():
+		variants[free[rng.randi() % free.size()]] = Enums.Variant.ELITE
 
 
 ## A drop-in ambush on the track (no walls): enemies leap down from the cliffs around you.

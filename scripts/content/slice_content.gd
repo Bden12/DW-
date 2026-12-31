@@ -1140,14 +1140,14 @@ const BOSSES := {
 		"stats": [1300, 0, 30, 85, 60, 20, 40], "growth": [110, 0, 2.8, 3.5, 2.5, 1.0, 0.8],
 		"color": Color(0.33, 0.45, 0.5), "speed": 2.8, "radius": 1.26, "hit": 1.33, "height": 2.94, "reward": 10.0},
 	# Step 246 (R3-15): the Crucible's first mini-boss, a grafted Gristlehop out of a tank: soft and fast
-	# (an experiment: Burn x1.5); PatientNine drives its pipe run, pounce chain and graft surge.
+	# (an experiment: Burn x1.5); PatientNine drives its pipe run, pounce chain and graft surge. Step 651: Strength x1.6 (was 32, +3.0).
 	"Patient Nine":    {"role": "melee", "element": Enums.Element.THUNDER, "boss": "mini_boss",
-		"stats": [1150, 0, 32, 72, 44, 18, 60], "growth": [100, 0, 3.0, 2.9, 1.8, 0.9, 1.0],
+		"stats": [1150, 0, 51, 72, 44, 18, 60], "growth": [100, 0, 4.8, 2.9, 1.8, 0.9, 1.0],
 		"color": Color(0.42, 0.5, 0.46), "speed": 4.6, "radius": 0.5, "hit": 0.55, "height": 2.4, "reward": 10.0},
 	# Step 249 (R3-15b): the Crucible's second mini-boss, a security mech twice a Bulwark's size (robot family:
-	# plates, Shock short-circuits it); Custodian drives its Lockdown, sweep and vent.
+	# plates, Shock short-circuits it); Custodian drives its Lockdown, sweep and vent. Step 651: Strength x1.6 (was 34, +2.9).
 	"Custodian":       {"role": "melee", "element": Enums.Element.THUNDER, "boss": "mini_boss",
-		"stats": [1350, 0, 34, 100, 50, 14, 24], "growth": [115, 0, 2.9, 3.8, 2.2, 0.7, 0.6],
+		"stats": [1350, 0, 54, 100, 50, 14, 24], "growth": [115, 0, 4.6, 3.8, 2.2, 0.7, 0.6],
 		"color": Color(0.4, 0.46, 0.43), "speed": 2.4, "radius": 1.85, "hit": 1.95, "height": 4.6, "reward": 10.0},
 	"Spire Leviathan": {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3400, 100, 34, 80, 70, 40, 30], "growth": [240, 5, 3.2, 3.0, 3.0, 2.0, 0.5],
@@ -1182,11 +1182,11 @@ const BOSSES := {
 	"Wickgulper":      {"role": "melee", "element": Enums.Element.DARK, "boss": "mini_boss",
 		"stats": [1350, 0, 34, 76, 50, 26, 30], "growth": [115, 0, 3.1, 3.0, 2.2, 1.2, 0.5],
 		"color": Color("c4b9ac"), "speed": 0.0, "radius": 2.0, "hit": 2.9, "height": 4.0, "reward": 12.0},
-	# Step 434 (PLAN-knellborn row K2): the Knellborn under Blightroot Hollow, a colossal rotting ram with its piece of the bell at its throat;
+	# Step 434 (PLAN-knellborn row K2): the Knellborn under Blightroot Hollow, a colossal rotting ram with its piece of the bell yoked on its shoulders;
 	# Bellwether drives it. Tolmarrow's row.
 	"Bellwether":      {"role": "boss", "element": Enums.Element.DARK, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
-		"color": Color(0.54, 0.505, 0.41), "speed": 0.0, "radius": 2.8, "hit": 3.1, "height": 5.6, "reward": 36.0},
+		"color": Color("494341"), "speed": 0.0, "radius": 2.8, "hit": 3.1, "height": 5.6, "reward": 36.0},
 	# Step 438 (PLAN-knellborn row K3): the Knellborn under the Crucible, a scorpion of iron with its piece of the bell in its back and a hammer
 	# for a tail; Klaxon drives it. Tolmarrow's row.
 	"Klaxon":          {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",

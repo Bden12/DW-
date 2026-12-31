@@ -200,7 +200,7 @@ func test_enemy_numbers_match_the_real_enemy() -> void:
 				var n := Compendium.enemy_numbers(kind, 9, mode, variant)
 				near(n.hp, e.max_hp, 0.01, "%s hp (%d, %d)" % [kind, mode, variant])
 				near(n.def, e.stats.defense, 0.01, "%s def" % kind)
-				near(n.blow, e.stats.strength * e.dmg_mult, 0.01, "%s blow" % kind)
+				near(n.blow, e.stats.strength * e.dmg_mult * e.blow_mult(false), 0.01, "%s blow" % kind)
 				e.free()
 
 

@@ -32,6 +32,8 @@ const MOOR: Array[StringName] = [&"heather", &"gorse"]
 const WIND_TREES: Array[StringName] = [&"wind_tree_a", &"wind_tree_b", &"wind_tree_c"]
 ## Step 640, Gloamfen: bent trees hung with moss (same slots; the moss hangs from `leaves`), moss cushions and sedge.
 const FEN_TREES: Array[StringName] = [&"fen_tree_a", &"fen_tree_b", &"fen_tree_c"]
+## Step 656, the Skyreach: trees of star-glass leaves (`bark`, `leaf`, `leaves`; SkyKit's colours).
+const STAR_TREES: Array[StringName] = [&"star_leaf_a", &"star_leaf_b"]
 const FEN_MOOR: Array[StringName] = [&"moss", &"sedge"]
 const TALL: Array[StringName] = [&"fern", &"drygrass", &"reed"]
 ## Gloamfen's swamp kit (step 142): dead cypress-like trees with hanging moss (a theme's `trees`
