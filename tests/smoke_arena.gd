@@ -629,6 +629,10 @@ func _camp_phase(player: PlayerController) -> void:
 			return
 		if region_at in ["dungeon", "boss", "stand", "sun"] and region_spawn_ok:
 			# Straight into Blightroot Hollow through its gate's door (the siege's win is not needed).
+			if region_at == "boss" and OS.get_cmdline_user_args().has("--hard"):   # step 677: Zero on Hard; this path never read the switch
+				arena.progress.unlock_mode(Enums.Mode.HARD)
+				arena.set_mode(Enums.Mode.HARD)
+				_hook_region()
 			arena.enter_dungeon(player)
 			region_spawn_ok = arena.zone == "dungeon" and (arena.dungeon is BlightrootHollow or arena.dungeon is Crucible
 				or arena.dungeon is DawnSanctum)
@@ -3529,6 +3533,7 @@ func _zero_fight(player: PlayerController, sz: SpecimenZero) -> void:
 func _zero_checks() -> Dictionary:
 	var d := _first_dungeon as Crucible
 	print("zero: fight %.1f s: %s" % [zero_stats.t, zero_stats])
+	print("zero: mode %s" % Enums.MODE_NAMES[arena.mode])
 	# The route bot is immortal: what it took, in the player's real max HP (D12 / R3-19 compare it with the Matriarch's).
 	print("zero: damage taken %.0f = %.1f x real max HP (%.0f)" % [room_damage.get(&"boss", 0.0),
 		room_damage.get(&"boss", 0.0) / maxf(zero_stats.real_hp, 1.0), zero_stats.real_hp])
