@@ -17,7 +17,7 @@ const DISTRICTS := ["the Specimen Gardens", "the Test Range", "the Reactor Yard"
 ## The Sentry posts each relay wakes (cells), and the lasers it starts: [cell, heading (radians, 0 = +x, PI/2 = +z), length m].
 const SECURITY := [
 	{"posts": [Vector2i(7, 29), Vector2i(12, 21)], "lasers": [[Vector2i(13, 33), 0.0, 15.0]]},
-	{"posts": [Vector2i(33, 13), Vector2i(35, 9)], "lasers": [[Vector2i(33, 16), 0.0, 10.0]]},
+	{"posts": [Vector2i(33, 13), Vector2i(36, 11)], "lasers": [[Vector2i(33, 16), 0.0, 10.0]]},
 	{"posts": [Vector2i(44, 29), Vector2i(38, 24)], "lasers": [[Vector2i(44, 19), 0.0, 10.0]]},
 ]
 ## Tripwires across the Range's road (each a cell, a line along z through it) and the alarm box by relay 2.
@@ -322,7 +322,7 @@ func _process(_delta: float) -> void:
 func _build_proving() -> void:
 	proving = ProvingRange.new()
 	proving.position = _c(PROVING_AT)
-	proving.spawner = func() -> Array: return field._pack_recipe(_c(PROVING_AT) + Vector3(0, 0, -6.0), PROVING_RECIPE, &"")   # graded on time against fixed marks: as it was
+	proving.spawner = func() -> Array: return field._pack_recipe(_c(PROVING_AT) + Vector3(0, 0, 6.0), PROVING_RECIPE, &"")   # graded on time against fixed marks: as it was
 	field.add_child(proving)
 	proving.finished.connect(func(grade, secs):
 		var pay: int = ProvingRange.SHARDS[grade]

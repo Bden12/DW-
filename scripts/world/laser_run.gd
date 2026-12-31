@@ -1,6 +1,6 @@
 class_name LaserRun
 extends Node3D
-## A laser run (plan row R3-22, step 295; PLAN-region3 "Laser runs"; GDD 14 "Laser runs"): a 30-40 m corridor
+## A laser run (plan row R3-22, step 295; step 647; PLAN-region3 "Laser runs"; GDD 14 "Laser runs"): a long corridor
 ## that ends at a district's relay. Built in local space: the corridor runs along +x from the entry shutter
 ## (x = 0) to the kill-switch console (x = `length`), `width` m across, centred on z = 0.
 ##   Start plate  use it: a klaxon, the entry shutter slams, the run's lasers wake and the PURGE WALL wakes
@@ -15,6 +15,9 @@ extends Node3D
 ##                opens, and the run grades your time (Bronze / Silver / Gold) and records it.
 ## Hazards along the corridor are the region's own (`add_gate`, `add_low_sweeper`, `add_conveyor`); anything
 ## else a run holds (a grate course, a pool) is registered with `add_obstacle` so the pace check counts it.
+## A placed run is TURNED to lie along its field (`rotation.y`, set before it enters the tree). LaserHazard and
+## FloorHazard work in world axes, so each child cancels the turn and gets world headings (`_square`; step 647: until
+## then the gates of the north and south runs lay along a side wall and their belts pushed sideways).
 ## Repeat trips: `lit` (the district's relay is on) leaves the corridor dark and safe; the plate then offers a
 ## re-run for a grade. Pay is once per trip (`paid`). Lasers never hurt enemies (D3), the wall included.
 signal started
@@ -27,6 +30,11 @@ const GRADE_NAMES := ["No grade", "Bronze", "Silver", "Gold"]
 
 const BAND_AHEAD := 2.0         # the floor band shows where the wall will be ~0.6 s from now
 const WALL_H := 3.2
+## Side walls stop you up to BLOCK_H; what you SEE is lower, so the camera looks over it (WALL_VIS), and lower still
+## where the wall stands between the camera and the floor (WALL_LOW: the near wall of an east or west run).
+const BLOCK_H := 3.0
+const WALL_VIS := 1.8
+const WALL_LOW := 0.7
 const SHUTTER_X := 0.0
 const PLATE_GAP := 1.0          # the start plate sits this far inside the wall's wake point
 const SAFE_PAD := 0.6           # a throw lands this far clear of any run laser
@@ -47,6 +55,7 @@ var overload := 0
 ## Grade times, slowest first: Bronze, Silver, Gold (seconds from the plate to the console); empty = from the
 ## pace time (`grade_times`).
 var grades: Array = []
+var district := -1              # the field's district (0 Gardens, 1 Test Range, 2 Reactor Yard): the corridor's dressing
 var walls := true               # build side walls (the gallery; a field run sits between its own walls)
 var lit := false                # the district's relay is on: dark and safe, the plate offers a re-run
 var paid := false               # graded pay is once per trip
@@ -78,6 +87,11 @@ var _band_mat: ShaderMaterial
 var _bar_mat: StandardMaterial3D
 var _lights: Array = []
 var _built := false
+var _sweep: LaserHazard          # the harder modes' extra scan bar, made anew each start
+var _arch_sign: Label3D
+var _console_sign: Label3D
+var _back_sign: Label3D
+var _arrows: Node3D              # on the wall tops, pointing back to the start; hidden while running
 
 const BAND_SHADER := """
 shader_type spatial;
@@ -118,7 +132,12 @@ class Console extends Interactable:
 	var run: LaserRun
 
 	func prompt() -> String:
-		return "hit the kill switch" if run.state == LaserRun.State.RUNNING else ""
+		match run.state:
+			LaserRun.State.RUNNING:
+				return "hit the kill switch"
+			LaserRun.State.READY:
+				return "nothing: it is dead. Start the run at the entry arch"
+		return "nothing: powered down" + (" (re-run it from the entry arch)" if run.lit else "")
 
 	func interact(p: PlayerController) -> void:
 		if run.state == LaserRun.State.RUNNING:
@@ -156,13 +175,38 @@ func add_low_sweeper(x: float, p_start: float = 0.0) -> LaserHazard:
 	return s
 
 
+## Half a gate: it closes only the left (`side` -1) or right (+1) half of the corridor, so you step to the other.
+func add_half_gate(x: float, side: int, offset: float = 0.0) -> LaserHazard:
+	var g := LaserHazard.gate(Vector3(x, 0, -width * 0.5 if side < 0 else 0.0), PI * 0.5, width * 0.5, offset, mode, overload)
+	_add_laser(g)
+	obstacles.append({"x": x, "kind": &"weave", "cost": 0.2, "laser": g, "side": side})
+	return g
+
+
+## A low bar `span` m long that slides from side to side round `x`: jump it.
+func add_slide_bar(x: float, span: float) -> LaserHazard:
+	var s := LaserHazard.security(LaserHazard.Kind.SCAN, Vector3(x, 0, 0), Vector2(span, width), mode, overload)
+	s.low = true
+	_add_laser(s)
+	obstacles.append({"x": x, "kind": &"low"})
+	return s
+
+
+## A floor hazard `span` m long at `x`, `wide` m across (the whole corridor by default), `z` m off the middle. A throw
+## never lands in it.
+func add_floor(kind: FloorHazard.Kind, x: float, span: float, z: float = 0.0, wide: float = 0.0) -> FloorHazard:
+	var f := FloorHazard.make(kind, Vector3(x, 0, z), Vector2(span, width if wide <= 0.0 else wide), 0.0, mode, overload)
+	_add_floor(f)
+	var reach := maxf(span * 0.5, FloorHazard.GEYSER_RADIUS if kind == FloorHazard.Kind.COOLANT else 0.0)
+	obstacles.append({"x": x, "kind": &"floor", "cost": 0.3, "no_land": Vector2(x - reach - 0.2, x + reach + 0.2)})
+	return f
+
+
 ## A conveyor lane from x0 to x1; `with_you` carries you toward the console, otherwise against you.
 func add_conveyor(x0: float, x1: float, with_you: bool) -> FloorHazard:
 	var c := FloorHazard.make(FloorHazard.Kind.CONVEYOR, Vector3((x0 + x1) * 0.5, 0, 0), Vector2(x1 - x0, width))
 	c.heading = 0.0 if with_you else PI
-	c.tag = tag()
-	add_child(c)
-	floors.append(c)
+	_add_floor(c)
 	obstacles.append({"x": x0, "kind": &"conveyor", "to": x1, "with": with_you})
 	return c
 
@@ -176,8 +220,42 @@ func add_obstacle(x: float, kind: StringName, cost: float, no_land: Vector2 = Ve
 func _add_laser(l: LaserHazard) -> void:
 	l.tag = tag()
 	l.active = false
+	if is_inside_tree():
+		_square(l)
 	add_child(l)
 	lasers.append(l)
+
+
+func _add_floor(f: FloorHazard) -> void:
+	f.tag = tag()
+	if is_inside_tree():
+		_square(f)
+	add_child(f)
+	floors.append(f)
+
+
+func _enter_tree() -> void:
+	# Before the children are ready, so their posts, plates and drawn beams are built in world axes.
+	for h in lasers + floors:
+		_square(h)
+
+
+## Cancels the run's turn on a hazard and hands it world headings (and, on a quarter turn, a swapped footprint).
+func _square(h: Node3D) -> void:
+	if h.has_meta("squared") or is_zero_approx(rotation.y):
+		return
+	h.set_meta("squared", true)
+	h.rotation.y = -rotation.y
+	var quarter := absf(sin(rotation.y)) > 0.7
+	if h is LaserHazard:
+		h.heading -= rotation.y
+		h.start_angle -= rotation.y
+		if quarter and h.is_sweep():
+			h.size = Vector2(h.size.y, h.size.x)
+	elif h is FloorHazard:
+		h.heading -= rotation.y
+		if quarter:
+			h.size = Vector2(h.size.y, h.size.x)
 
 
 func _ready() -> void:
@@ -192,10 +270,11 @@ func _build() -> void:
 	_built = true
 	var danger := SignalPalette.get_color("danger")
 	var alloy := Color(0.3, 0.33, 0.34)
+	var panels := EnvMaterials.tech_panel(alloy, alloy.darkened(0.55), Color(0.25, 0.5, 0.55), 2.0)
 	if walls:
 		for side in [-1.0, 1.0]:
-			LevelGeometry.box(self, Vector3(length * 0.5, 1.5, side * (width * 0.5 + 0.25)), Vector3(length, 3.0, 0.5), alloy)
-	LevelGeometry.box(self, Vector3(length + 0.25, 1.5, 0), Vector3(0.5, 3.0, width + 1.0), alloy)
+			_wall_box(Vector3(length * 0.5, 0, side * (width * 0.5 + 0.25)), Vector3(length, wall_height(side), 0.5), panels, alloy)
+	_wall_box(Vector3(length + 0.25, 0, 0), Vector3(0.5, minf(wall_height(-1.0), wall_height(1.0)) if _faces_camera() else WALL_VIS, width + 1.0), panels, alloy)
 	_shutter = LevelGeometry.box(self, Vector3(SHUTTER_X - 0.2, 1.5, 0), Vector3(0.4, 3.0, width), Color(0.42, 0.36, 0.3))
 	# Strip lights along the walls: the run's power. They go dark at the kill switch.
 	for i in int(length / 8.0) + 1:
@@ -212,15 +291,19 @@ func _build() -> void:
 	_plate.position = Vector3(plate_x(), 0, 0)
 	add_child(_plate)
 	var safe := SignalPalette.get_color("safe")
-	_plate.add_child(GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.STAIN, Vector2(1.2, 1.2), safe,
-		Color(safe, 0.22), 0.16, 0.03))
+	_plate.add_child(GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.STAIN, Vector2(1.8, 1.8), safe,
+		Color(safe, 0.45), 0.24, 0.03))
+	_build_arch(safe)
 	_console = Console.new()
 	_console.run = self
 	_console.talk_range = 2.2
 	_console.position = Vector3(console_x(), 0, 0)
 	add_child(_console)
 	LevelGeometry.box(_console, Vector3(0.5, 0.6, 0), Vector3(0.5, 1.2, 1.2), Color(0.25, 0.3, 0.3))
-	Interactable.label(_console, "KILL SWITCH", Color(0.6, 0.95, 1.0), 1.7, 40)
+	_console_sign = Interactable.label(_console, "KILL SWITCH", Color(0.6, 0.95, 1.0), 1.9, 40)
+	_back_sign = Interactable.label(self, "", Color(0.75, 0.97, 1.0), 1.1 if _faces_camera() else 2.9, 40)
+	_back_sign.position += Vector3(length + (0.8 if _faces_camera() else 0.3), 0, 0)
+	_dress()
 	# The purge wall: vertical bars (not dashes) across the corridor, and its barred floor band.
 	_wall = Node3D.new()
 	add_child(_wall)
@@ -253,6 +336,25 @@ func _build() -> void:
 	_wall.add_child(_band)
 
 
+## A wall standing on the floor at `at`: `look.y` tall to the eye, BLOCK_H to the body.
+func _wall_box(at: Vector3, look: Vector3, mat: Material, alloy: Color) -> void:
+	var body := LevelGeometry.box(self, at + Vector3(0, BLOCK_H * 0.5, 0), Vector3(look.x, BLOCK_H, look.z), alloy)
+	for c in body.get_children():
+		if c is MeshInstance3D:
+			c.visible = false
+	BellKit.box(self, look, mat, at + Vector3(0, look.y * 0.5, 0))
+
+
+## How tall side `side` (-1, +1 along local z) is drawn: low when it is the camera's side (world +z) of the floor.
+func wall_height(side: float) -> float:
+	return WALL_LOW if Vector3(0, 0, side).rotated(Vector3.UP, rotation.y).z > 0.7 else WALL_VIS
+
+
+## The back wall's outer face looks toward the camera (a run going down the screen).
+func _faces_camera() -> bool:
+	return Vector3.RIGHT.rotated(Vector3.UP, rotation.y).z > 0.7
+
+
 ## Back to the start of a trip (also after the relay is lit: the corridor sits dark and safe).
 func reset() -> void:
 	state = State.READY
@@ -267,8 +369,10 @@ func reset() -> void:
 		l.set_active(false)
 	for f in floors:
 		f.set_active(false)
+	_drop_sweep()
 	_set_power(false)
 	_set_shutter(false)
+	_set_signs()
 	if _wall:
 		_wall.visible = false
 		_wall.position.x = wall_x
@@ -293,6 +397,7 @@ func start() -> void:
 		f.set_active(true)
 	_set_power(true)
 	_set_shutter(true)
+	_set_signs()
 	if _wall:
 		_wall.visible = true
 		_wall.position.x = wall_x
@@ -303,6 +408,7 @@ func start() -> void:
 
 ## The adds for this mode: enemy kinds through `spawner`, "sweep" as a low scan bar across the corridor.
 func _spawn_adds() -> Array:
+	_drop_sweep()
 	var kinds: Array = []
 	for k in adds_for(mode):
 		if k == "sweep":
@@ -310,6 +416,7 @@ func _spawn_adds() -> Array:
 			s.low = true
 			_add_laser(s)
 			s.set_active(true)
+			_sweep = s
 		else:
 			kinds.append(k)
 	if kinds.is_empty() or not spawner.is_valid():
@@ -319,6 +426,18 @@ func _spawn_adds() -> Array:
 		var u := 0.4 + 0.35 * float(i) / maxf(1.0, kinds.size() - 1.0)
 		spots.append(to_global(Vector3(length * u, 0, 0)) if is_inside_tree() else Vector3(length * u, 0, 0))
 	return spawner.call(kinds, spots)
+
+
+func _drop_sweep() -> void:
+	if _sweep == null or not is_instance_valid(_sweep):
+		return
+	_sweep.set_active(false)
+	lasers.erase(_sweep)
+	if _sweep.is_inside_tree():
+		_sweep.queue_free()
+	else:
+		_sweep.free()
+	_sweep = null
 
 
 static func adds_for(m: int) -> Array:
@@ -412,9 +531,9 @@ func safe_at(x: float) -> bool:
 		if nl != Vector2.ZERO and x >= nl.x and x <= nl.y:
 			return false
 	for l in lasers:
-		var g: Vector3 = to_global(Vector3(x, 0, 0)) if is_inside_tree() else Vector3(x, 0, 0) + position
 		for dz in [-width * 0.3, 0.0, width * 0.3]:
-			if l.danger_near(Vector2(g.x, g.z + dz), SAFE_PAD):
+			var g: Vector3 = to_global(Vector3(x, 0, dz)) if is_inside_tree() else Vector3(x, 0, dz) + position
+			if l.danger_near(Vector2(g.x, g.z), SAFE_PAD):
 				return false
 	return true
 
@@ -440,6 +559,7 @@ func kill_switch() -> void:
 	_set_shutter(false)
 	if _wall:
 		_wall.visible = false
+	_set_signs()
 	_sound("power_down", 2.0, Vector3(console_x(), 1.5, 0))
 	finished.emit(last_grade, elapsed)
 
@@ -595,6 +715,151 @@ static func gallery(p_mode: Enums.Mode = Enums.Mode.NORMAL) -> LaserRun:
 	return r
 
 
+# --- The arch, the signs and the dressing (step 647) ---------------------------------------------
+
+## The one way in, seen from outside: two lit posts, a beam, what the run is and what it pays, and arrows on the floor
+## to the start plate.
+func _build_arch(safe: Color) -> void:
+	var post := EnvMaterials.flat(Color(0.2, 0.25, 0.27))
+	var glow := EnvMaterials.flat(safe.darkened(0.3), safe, 1.2)
+	for side in [-1.0, 1.0]:
+		var z: float = side * (width * 0.5 + 0.25)
+		var h := 3.4 if wall_height(side) > 1.0 else 2.0   # the near post of an east run stays low
+		BellKit.box(self, Vector3(0.6, h, 0.6), post, Vector3(-0.5, h * 0.5, z))
+		BellKit.box(self, Vector3(0.12, h - 0.2, 0.12), glow, Vector3(-0.84, h * 0.5, z))
+	if not _sideways():   # over the way in, where it hangs across the screen; an east run's would hide the floor
+		BellKit.box(self, Vector3(0.4, 0.25, width + 1.1), post, Vector3(-0.5, 3.4, 0))
+		BellKit.box(self, Vector3(0.46, 0.08, width + 0.2), glow, Vector3(-0.5, 3.24, 0))
+	_arch_sign = Interactable.label(self, "", Color(0.75, 0.97, 1.0), 2.6, 36)
+	_arch_sign.position += Vector3(-0.5, 0, 0)
+	_arch_sign.no_depth_test = true   # wider than the arch: the posts cut it off
+	_arch_sign.render_priority = 3
+	_arch_sign.outline_render_priority = 2
+	_arch_sign.alpha_cut = Label3D.ALPHA_CUT_DISABLED   # cut letters draw as opaque, and the outline lands on them
+	var x := 1.6
+	while x < plate_x() - 1.4:
+		_chevron(self, Vector3(x, 0.03, 0), glow, 1.3, false)
+		x += 1.7
+	var light := OmniLight3D.new()
+	light.light_color = safe
+	light.light_energy = 1.4
+	light.omni_range = 6.0
+	light.position = Vector3(-0.8, 2.8, 0)
+	add_child(light)
+
+
+## The corridor runs across the screen (east or west).
+func _sideways() -> bool:
+	return minf(wall_height(-1.0), wall_height(1.0)) < 1.0
+
+
+## A flat arrow: two strokes, `size` m across. `back`: it points at the entry (-x), else at the console.
+func _chevron(parent: Node3D, at: Vector3, mat: Material, size: float, back: bool) -> void:
+	var tip := -1.0 if back else 1.0
+	for s in [-1.0, 1.0]:
+		BellKit.box(parent, Vector3(size * 0.2, 0.03, size * 0.68), mat, at + Vector3(0, 0, s * size * 0.22), Vector3(0, -s * tip * 0.72, 0))
+
+
+## Words on the arch, the console and the back wall, for where the run stands.
+func _set_signs() -> void:
+	if _arrows:
+		_arrows.visible = state != State.RUNNING
+	if _arch_sign == null:
+		return
+	var running := state == State.RUNNING
+	var over := state == State.DONE and not lit
+	_arch_sign.text = "" if running else title.to_upper() + ("\nPowered down" if over else \
+		"\nBlue plate: outrun the red wall\nKill switch pays shards and gold")
+	match state:
+		State.RUNNING:
+			_console_sign.text = "KILL SWITCH"
+			_back_sign.text = ""
+		State.DONE:
+			_console_sign.text = "POWERED DOWN"
+			_back_sign.text = "" if not lit else "RE-RUN: start at the lit arch\nat the other end"
+		_:
+			_console_sign.text = "KILL SWITCH: DEAD\nStart the run at the entry arch"
+			_back_sign.text = "BACK WALL\nThe way in is the lit arch\nat the other end"
+
+
+## Lab fittings on and outside the walls (nothing on the floor but a thin kerb, so no landing or warning line is hidden):
+## a pipe along each wall, hazard stripes at both ends, arrows on the wall tops back to the start, and each district's own
+## wear: the Gardens' creepers, the Test Range's target boards, the Yard's ducts and stripes.
+func _dress() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(String(run_id))
+	var steel := EnvMaterials.flat(Color(0.36, 0.4, 0.42))
+	var dark := EnvMaterials.flat(Color(0.12, 0.14, 0.15))
+	var amber := EnvMaterials.flat(Color(0.85, 0.66, 0.12))
+	var safe := SignalPalette.get_color("safe")
+	var glow := EnvMaterials.flat(safe.darkened(0.3), safe, 1.6)
+	_arrows = Node3D.new()
+	add_child(_arrows)
+	var x := 4.0
+	while x < length - 2.0:
+		for side in [-1.0, 1.0]:
+			_chevron(_arrows, Vector3(x, (wall_height(side) if walls else WALL_VIS) + 0.04, side * (width * 0.5 + 0.25)), glow, 0.55, true)
+		x += 5.0
+	if not walls:
+		return
+	for side in [-1.0, 1.0]:
+		var h := wall_height(side)
+		var tall := h > 1.0
+		var edge: float = side * (width * 0.5 + 0.25)
+		var out: float = side * (width * 0.5 + 0.62)
+		BellKit.box(self, Vector3(length, 0.04, 0.14), dark, Vector3(length * 0.5, 0.02, side * (width * 0.5 - 0.07)))
+		BellKit.rod(self, Vector3(0.3, h * 0.72, out), Vector3(length, h * 0.72, out), 0.13, steel)
+		var at := 2.0
+		while at < length:
+			BellKit.box(self, Vector3(0.34, h + 0.2, 0.2), dark, Vector3(at, (h + 0.2) * 0.5, side * (width * 0.5 + 0.55)))   # a buttress
+			BellKit.box(self, Vector3(0.3, 0.1, 0.56), steel, Vector3(at, h + 0.05, edge))
+			at += 8.0
+		for i in int(length / 9.0) if tall else 0:   # broken panels: hung by a corner, or leaning at the foot
+			var px := 5.0 + i * 9.0 + dice.randf_range(-1.5, 1.5)
+			var low := dice.randf() < 0.5
+			BellKit.box(self, Vector3(dice.randf_range(1.0, 1.7), dice.randf_range(0.6, 1.0), 0.08), steel,
+				Vector3(px, 0.4 if low else 1.0, side * (width * 0.5 + (0.75 if low else 0.56))),
+				Vector3(side * (0.45 if low else 0.0), 0, dice.randf_range(-0.35, 0.35)))
+		for end in [0.25, length - 0.25]:   # hazard stripes, slanted, on the wall tops at both ends
+			for i in 4:
+				BellKit.box(self, Vector3(0.22, 0.03, 0.6), amber if i % 2 == 0 else dark,
+					Vector3(end + (i * 0.3 if end < 1.0 else -i * 0.3), h + 0.02, edge), Vector3(0, 0.6, 0))
+	for i in 8:
+		BellKit.box(self, Vector3(0.06, 0.34, width * 0.13), amber if i % 2 == 0 else dark,
+			Vector3(length - 0.02, 0.35, -width * 0.5 + (i + 0.5) * width / 8.0), Vector3(0.5, 0, 0))
+	match district:
+		0:   # the Gardens ran wild: creepers over the top and down both faces
+			var vine := EnvMaterials.bark(Color(0.16, 0.22, 0.11))
+			var leaf := EnvMaterials.flat(Color(0.2, 0.34, 0.14))
+			for i in int(length / 2.6):
+				var side := 1.0 if dice.randf() < 0.5 else -1.0
+				var h := wall_height(side)
+				var vx := dice.randf_range(1.0, length - 1.0)
+				var was := Vector3(vx, h + 0.05, side * (width * 0.5 + 0.1))
+				for p in [Vector3(vx, h + 0.1, side * (width * 0.5 + 0.55)), Vector3(vx + dice.randf_range(-0.5, 0.5), dice.randf_range(0.2, h * 0.6), side * (width * 0.5 + 0.62))]:
+					BellKit.rod(self, was, p, 0.07, vine)
+					BellKit.box(self, Vector3(0.34, 0.18, 0.26), leaf, p, Vector3(dice.randf(), dice.randf() * 3.0, 0))
+					was = p
+		1:   # the Test Range: target boards on the outer faces, scorched
+			var pale := EnvMaterials.flat(Color(0.75, 0.73, 0.66))
+			for i in int(length / 11.0):
+				for side in [-1.0, 1.0]:
+					var k := minf(wall_height(side) / WALL_VIS, 1.0)
+					var at := Vector3(7.0 + i * 11.0, 1.0 * k, side * (width * 0.5 + 0.54))
+					BellKit.box(self, Vector3(1.2 * k, 1.2 * k, 0.05), pale, at, Vector3(0, 0, dice.randf_range(-0.15, 0.15)))
+					BellKit.ring(self, 0.42 * k, 0.06, amber, at + Vector3(0, 0, side * 0.05), Vector3(PI * 0.5, 0, 0))
+					BellKit.box(self, Vector3(0.22 * k, 0.22 * k, 0.06), dark, at + Vector3(0, 0, side * 0.05), Vector3(0, 0, PI * 0.25))
+		2:   # the Reactor Yard: fat ducts and striped collars
+			for side in [-1.0, 1.0]:
+				var z: float = side * (width * 0.5 + 0.8)
+				BellKit.rod(self, Vector3(1.0, 0.3, z), Vector3(length - 1.0, 0.3, z), 0.24, steel)
+				var at := 4.0
+				while at < length - 2.0:
+					BellKit.box(self, Vector3(0.3, 0.56, 0.56), amber, Vector3(at, 0.3, z))
+					BellKit.box(self, Vector3(0.1, 0.58, 0.58), dark, Vector3(at, 0.3, z))
+					at += 7.0
+
+
 # --- Map -----------------------------------------------------------------------------------------
 
 func map_kind() -> String:
@@ -619,7 +884,7 @@ func _set_power(on: bool) -> void:
 func _set_shutter(closed: bool) -> void:
 	if _shutter == null:
 		return
-	_shutter.position.y = 1.5 if closed else 4.6
+	_shutter.position.y = 1.5 if closed else -1.45   # open, it drops into the floor: nothing hangs over the arch
 	for c in _shutter.get_children():
 		if c is CollisionShape3D:
 			c.disabled = not closed
