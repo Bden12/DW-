@@ -93,12 +93,28 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 | Specimen Zero | The containment line from the start; coolant, then lasers and belts | The line comes through him about every 3 s; half pace in a topple | Rebuilt, not played yet | done (665) |
 | Lode Warden | Ore carts and dragged iron from the start, more in phase 2, the roof in phase 3 | Iron through where you stand, and a cart if it hangs across a rail; half pace in a topple | Rebuilt, not played yet | done (667) |
 | Tolmarrow | Six bells toll by themselves: one from the start, two in sequence from phase 2, faster in phase 3 | The nearest bell tolls as it falls; half pace in a topple | Rebuilt, not played yet | done (668) |
-| Sluiceguard | Three geysers at the edges | Far from him | Weak | B7 |
-| Bellwether | None in phase 1; soured ground | Old patches | Weak | B7 |
-| Wickgulper | Glowcaps; two hazards in phase 2 | Phase 2 only | Weak | B7 |
-| Lunarch | Fading bridges | Shared circle only | Weak | B7 |
-| Zenith Sovereign | Rings; isles in phase 3 | Nothing while locked | Weak | B7 |
+| Sluiceguard | An edge geyser's water marches in to you, three bursts about every 10 s | The next march comes at once when he is parried | Rebuilt, not played yet | done (679) |
+| Bellwether | Sour ground crawls after it: one patch from the start, two from phase 2 | One wells up at its side and creeps round to you; half pace in a topple | Rebuilt, not played yet | done (679) |
+| Wickgulper | Two of the cave's hazards from the start, four in phase 2 | The cave strikes beside it, again and again; longer rests in a topple | Rebuilt, not played yet | done (679) |
+| Lunarch | The sea washes over the isle on its own clock; bridges fade from phase 2 | A low wave across it; longer rests in a topple | Rebuilt, not played yet | done (679) |
+| Zenith Sovereign | Her rings by turns sweep a low beam round her; isles in phase 3 | A beam in every lock; longer rests in a topple | Rebuilt, not played yet | done (679) |
 | Matriarch, Leviathan, Solarch | Pools and tide; storm and water; flares and mirrors | Live | Pass | - |
+
+### The last five rooms (step 679, playtest 6 row B7)
+The smallest change that meets rules 1-4 and 7 for each; as with Klaxon and Vesper, none of them can be turned on the boss (rule 6's second half).
+`RoomClock` (`scripts/enemies/room_clock.gd`) keeps the time: an opening brings the next event forward, a topple stretches only the rests, and nothing
+begins while two red marks are on you. What bursts beside a boss never throws you (`throws`): the first try did, and doubled the Sluiceguard's fight.
+- **Sluiceguard** (`SluiceSurge`, `Tuning.SLUICE_SURGE_*`): three small geysers march from an edge vent to where you stand beside him. Gentle on purpose: half a geyser's damage, the vents'
+  whole second of warning, one march at a time however many guards there are, and none begins while anything red is on you.
+- **Bellwether** (`Bellwether.CREEP*`): 2 m/s round the ram, so a walk outpaces it. It marks its spot for a second, slows, then poisons after half a second in it. None while
+  it tolls or roars.
+- **Wickgulper** (`GulperLair.strike`, `Tuning.WG_CAVE*`): the strike is the one of the cave's pair that falls or bursts by itself (geyser, crystal, rocks, basalt pipes);
+  mire and spores would only lie there. A shake of the head (0.8 s) is too short for one.
+- **Lunarch** (`Lunarch._tick_sea`, `Tuning.LU_SEA_*`): a `MoonHazard` tide from 6 m beside the moth, on its isle. A tide and not a well, because a well throws you
+  whatever isle you stand on. It waits for the moth's own rings, the mirrors and a flight.
+- **Zenith Sovereign** (`_tick_hands`, `Tuning.ZS_HAND_*`): the Sun, Moon and Star by turns lay a beam as long as their ring is wide, starting beside you and
+  turning past you the way that ring turns. Low: jump it. None begins over a Conjunction or an echo; a broken gem takes its ring out of the turn; in phase 3 it stays on the
+  dais, so whoever is at the mirror is left alone.
 
 ## Hard's extra attack (step 388)
 
@@ -838,6 +854,7 @@ a shepherd's crook still in its back, its piece of the bell hung in a wooden yok
   later: dodge to the other side. As an echo: two charges, always with the ghost. **Horn hook:** a wide cone in front; the horns stay in the turf (opening).
 - Shared with the Matriarch: **poison rain** (two falls), **root lines** (a fan, then the ground between), **the Rot Tide** from phase 2 (the half of the hall you stand in, then the other: cross the middle
   once the first has gone). Rain and tide poison.
+- **The room** (step 679): a patch of rot crawls after it from the start, two from phase 2 ("The last five rooms").
 - **Phase 2, the Rot:** the ground sours where it walks and charges (at most 9 pools, 9 s each): don't be led in circles. **Phase 3, the Lost Flock:** its dead cross the hall wall to wall with a gap two lanes wide, then
   again from the other side with the gap two lanes over; and once more while it tolls. They are lanes, not adds.
 - **Echoes are real both ways** now: Tolmarrow drives on its feet, claw first; Bellwether runs Tolmarrow's roll with its head down.

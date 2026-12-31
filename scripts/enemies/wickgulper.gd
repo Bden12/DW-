@@ -7,7 +7,8 @@ extends Enemy
 ##           and what it swallowed shines through its side: a safe circle round it while it chokes
 ##   LUNGE   a red lane through you to the wall; its jaws hang there if it caught nobody
 ##   SNAP    a red cone, close; FALSE LAMPS: little lamps flung from its lure, each in a red ring, that burst. They hold off nothing
-## Phase 2, "Dark Water": it drinks the beetle's lamp and the cave's own hazards wake. Break gauge -> toppled: it coughs the lamp up again.
+## The cave (step 679): two of its hazards are awake along the walls from the start, and while it is stuck or toppled one strikes beside it.
+## Phase 2, "Dark Water": it drinks the beetle's lamp and all four wake. Break gauge -> toppled: it coughs the lamp up again.
 ## Its lure can be broken in openings: one false lamp a fling after that, and an extra drop.
 
 signal phase_changed(phase: int)
@@ -53,8 +54,11 @@ var open_hits := 0
 var fed := 0
 var stuck := 0
 var uses := {}
+var strikes: Array = []         # the cave's, beside it: [node, s left]
+var struck := 0
 
 var _anchored := false
+var _cave := RoomClock.new()
 var _cur: BossMove
 var _stage_t := 0.0
 var _attack_timer := 1.2
@@ -383,6 +387,7 @@ func _physics_process(delta: float) -> void:
 	moves.tick(delta)
 	_pass_players()
 	pressure.tick(delta, true)
+	_tick_cave(delta)
 	if stage not in [Stage.TOPPLED, Stage.ROAR] and break_gauge >= break_max and not moves.committed():
 		_topple()
 		return
@@ -410,6 +415,33 @@ func _physics_process(delta: float) -> void:
 	if _cur is LaneRush and delta > 0.0:
 		velocity = _flat(global_position - _last_at) / delta
 	_last_at = global_position
+
+
+## The cave's own hazards, run from here: at half pace while it is toppled, though what strikes beside it always gives its whole warning.
+func _tick_cave(delta: float) -> void:
+	if lair == null:
+		return
+	lair.stir(Tuning.WG_CAVE[phase])
+	var pace := Tuning.BOSS_TOPPLE_PACE if stage == Stage.TOPPLED else 1.0
+	for s in strikes:
+		if is_instance_valid(s[0]) and s[0].is_inside_tree():
+			s[0].advance(delta)
+			s[1] -= delta
+			if s[1] <= 0.0 and not s[0].is_queued_for_deletion():
+				s[0].queue_free()
+	strikes = strikes.filter(func(s): return is_instance_valid(s[0]) and not s[0].is_queued_for_deletion())
+	var open := stage == Stage.TOPPLED or moves.running.any(func(m): return m.is_open() and (m.opening_left >= Tuning.WG_CAVE_LONG or struck > 0 and _cave._was_open))
+	lair.run(delta * pace, _flat(global_position) if open else Vector3.INF)
+	var warning := strikes.any(func(s): return GulperLair.warns(s[0])) \
+		or lair.hazards.any(func(h): return is_instance_valid(h) and h.is_inside_tree() and GulperLair.warns(h) and h.global_position.distance_to(global_position) < GulperLair.NEAR)
+	if not _cave.due(delta, open, pace, not open or warning or not RoomClock.has_room(self)):
+		return
+	_cave.left = Tuning.WG_CAVE_OPEN_REST
+	struck += 1
+	var d := _to_target()
+	var at := _flat(global_position) + d * (body_radius + 0.5 + hit_radius()) * 0.5
+	var h := lair.strike(lair.to_local(_clamp_in_arena(at, 0.5)), atan2(d.x, d.z))
+	strikes.append([h, GulperLair.strike_time(h)])
 
 
 func _tick_move(delta: float) -> void:
@@ -666,6 +698,11 @@ func _move_jaw(delta: float) -> void:
 func clear_arena() -> void:
 	moves.cancel_all()
 	pressure.clear()
+	for s in strikes:
+		if is_instance_valid(s[0]):
+			s[0].queue_free()
+	strikes.clear()
+	_cave.restart(0.0)
 	if not _gut_circle.is_empty() and lair != null and is_instance_valid(lair) and lair.light != null and is_instance_valid(lair.light):
 		lair.light.remove_lamp(_gut_circle)
 	_gut_circle = {}

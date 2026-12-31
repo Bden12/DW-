@@ -10,10 +10,11 @@ const EDGE_POINTS := 36
 const STEP := 0.05
 
 ## Not rebuilt yet: known failures, each with its row of docs/PLAN-playtest-6.md. A row that rebuilds one gives it a line in `dangers()` and takes it off here.
-const NOT_YET := {"Sluiceguard": "B7", "Bellwether": "B7", "Wickgulper": "B7", "Lunarch": "B7", "Zenith Sovereign": "B7"}
+const NOT_YET := {}   # none left (steps 679, 680)
 ## Passed by the review of the plan, by reading, not by this check: their hazards belong to their dungeon's room, which it doesn't build.
 const BY_REVIEW := ["Gloam Matriarch", "Spire Leviathan", "Solarch"]
-const REBUILT := ["Klaxon", "Vesper", "Patient Nine", "Specimen Zero", "Astrarch", "Lode Warden", "Tolmarrow", "Thornwarden", "Custodian"]
+const REBUILT := ["Klaxon", "Vesper", "Patient Nine", "Specimen Zero", "Astrarch", "Lode Warden", "Tolmarrow", "Thornwarden", "Custodian", "Bellwether",
+	"Lunarch", "Wickgulper", "Sluiceguard", "Zenith Sovereign"]
 
 
 ## [{key, at, half (a square's half-size) or r (a circle's), live}], or a line: [{key, a, b, w, live}]
@@ -45,12 +46,52 @@ static func dangers(e: Enemy) -> Array:
 		out = _zero(e)
 	elif e is Astrarch:
 		out = e.sky.lines()
+	elif e is Sluiceguard:   # the geysers marching in, live for the moment they erupt
+		for h: FloorHazard in e.surge.bursts:
+			var up: bool = h._life >= FloorHazard.GEYSER_WARN
+			if not up or h._life < FloorHazard.GEYSER_WARN + 0.15:
+				out.append({"key": h, "at": h.position, "r": FloorHazard.GEYSER_RADIUS, "live": up})
+	elif e is Lunarch:
+		if is_instance_valid(e.tide):
+			var r: float = e.tide.wave_radius()
+			out.append({"key": e.tide, "at": e.tide.global_position, "r": maxf(r, 1.0), "live": r >= 0.0})
+			if r >= 0.0:
+				out[0]["band"] = MoonHazard.TIDE_WIDTH * 0.5 + LaserHazard.BODY_R
+	elif e is Wickgulper:   # what strikes beside it, and what is awake along the walls
+		for h in e.strikes.map(func(s): return s[0]) + e.lair.hazards:
+			out.append_array(_cave(h))
+	elif e is ZenithSovereign:
+		for m in e.hands:
+			for s in m.shots:
+				if s.state in [1, 2]:
+					var d: Vector3 = s.get("now", s.dir) if s.state == 2 else s.dir
+					out.append({"key": m, "a": s.pos, "b": s.pos + d * s.len, "w": s.w, "live": s.state == 2})
+	elif e is Bellwether:   # its crawling rot; what it sours by treading is its own
+		for c in e.creeps:
+			out.append({"key": c.id, "at": c.at, "half": Vector2.ONE * Bellwether.CREEP_SIZE, "live": c.mark <= 0.0})
 	elif e is Tolmarrow:
 		for r in e._rings:
 			if r.radius() > 0.0:
 				out.append({"key": r, "at": r.global_position, "r": r.radius(), "band": Tuning.RK_TIDE_WIDTH * 0.5, "live": true})
 			else:
 				out.append({"key": r, "at": r.global_position, "r": Tuning.KB_RING_MARK, "live": false})
+	return out
+
+
+## A hazard of the Lantern Deep: its red rings, live for the moment they land.
+static func _cave(h: Node3D) -> Array:
+	var out := []
+	if h is DeepFall:
+		var c: float = h.clock()
+		for i in h.marks.size():
+			if c >= h.warn_at(i) and c < h.land_at(i) + 0.15:
+				out.append({"key": "%d/%d" % [h.get_instance_id(), i], "at": h.global_position + h.marks[i], "r": DeepFall.RADIUS[h.kind], "live": c >= h.land_at(i)})
+	elif h is FloorHazard and h.kind == FloorHazard.Kind.GEYSER:
+		var up: bool = h._clock() < 0.15 and h._t > FloorHazard.GEYSER_WARN * 0.9
+		if up or h.look() == "warn":
+			out.append({"key": h, "at": h.global_position, "r": FloorHazard.GEYSER_RADIUS, "live": up})
+	elif h is FloorHazard and h.kind == FloorHazard.Kind.SHOCK and h.look() in ["warn", "live"]:
+		out.append({"key": h, "at": h.global_position, "half": h.size * 0.5, "live": h.look() == "live"})
 	return out
 
 

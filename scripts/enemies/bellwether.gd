@@ -7,6 +7,8 @@ extends Knellborn
 ##   POISON RAIN, ROOTS, ROT TIDE   the Matriarch's, by its own bell (the tide takes half the hall, then the other half)
 ## Phase 2 "The Rot": the ground sours where it treads and where it has run, and a ghost ram runs beside each charge. Phase 3 "The Lost Flock":
 ## its dead cross the hall wall to wall with one gap; they cross while it tolls, too. The flock are lanes, not enemies: nothing to kill.
+## The room (GDD 18 "The boss arena standard", step 679): from the start a patch of sour ground crawls after the ram, two from phase 2; when it goes
+## down one wells up beside where you stand and comes round it to you. A walk outpaces it. They stay away while it tolls or roars.
 
 const PHASES := ["", "The Tolling", "The Rot", "The Lost Flock"]
 const ROTATION := [[], ["hook", "rain", "drive", "roots", "hook", "drive", "knell"],
@@ -29,10 +31,23 @@ const FLOCK_GAP := 2           # lanes left open side by side
 const FLOCK_WAVES := 2
 const FLOCK_BETWEEN := 1.7     # s from one crossing to the next; its gap is at most two lanes from the last
 const SIZE := 2.3
+# The crawling rot (their pace in a topple is Tuning.BOSS_TOPPLE_PACE).
+const CREEPS := [0, 1, 2, 2]   # at once, by phase
+const CREEP_FIRST := 3.0       # s into the fight
+const CREEP_MARK := 1.0        # s its red ring shows before the ground goes
+const CREEP_LIFE := 14.0
+const CREEP_SIZE := 1.6
+const CREEP_SPEED := 2.0       # m/s round the ram
+const CREEP_FOLLOW := 3.0      # and after it, when it has moved on
+const CREEP_BESIDE := 0.9      # rad from you, round the ram, at which one wells up
 
 var _rot: Array = []           # [hazard, seconds left]
 var _trod := Vector3.INF
 var gaps: Array = []           # the open lane of each crossing so far (tests)
+var creeps: Array[Dictionary] = []   # {at, a (its angle round the ram), way, mark (s of warning left), node}
+var _creep_t := CREEP_FIRST
+var _creep_n := 0              # wells so far (tests)
+var _was_open := false
 
 
 func rotation_of(p: int) -> Array:
@@ -342,7 +357,96 @@ func _drop_rot() -> void:
 		old[0].queue_free()
 
 
+## The room's own: patches that crawl after it and round it, through every opening.
+func _tick_creeps(delta: float) -> void:
+	var open := is_open()
+	if stage in [Stage.KNELL, Stage.ROAR]:
+		while not creeps.is_empty():
+			_end_creep(0)
+		_was_open = open
+		_creep_t = 1.0
+		return
+	if open and not _was_open:
+		if creeps.size() >= CREEPS[phase]:
+			_end_creep(0)
+		_creep_t = 0.0
+	_was_open = open
+	_creep_t -= delta * room_pace()
+	if _creep_t <= 0.0 and creeps.size() < CREEPS[phase]:
+		_well_up()
+		_creep_t = 1.5
+	for i in range(creeps.size() - 1, -1, -1):
+		var c := creeps[i]
+		if c.mark > 0.0:
+			c.mark -= delta
+			if c.mark <= 0.0:
+				_sour_creep(c)
+			continue
+		if not is_instance_valid(c.node) or c.node.is_queued_for_deletion():
+			creeps.remove_at(i)
+			continue
+		var h: FloorHazard = c.node
+		if h.is_inside_tree():
+			h.advance(delta)
+			var near: bool = _flat(c.at).distance_to(_flat(global_position)) < _creep_ring() + 1.0
+			if near:
+				c.a = wrapf(c.a + c.way * CREEP_SPEED * room_pace() * delta / _creep_ring(), -PI, PI)
+			c.at = (c.at as Vector3).move_toward(_creep_spot(c.a), (CREEP_SPEED if near else CREEP_FOLLOW) * 1.2 * room_pace() * delta)
+			h.global_position = c.at
+
+
+## They go round it where you stand to hit it.
+func _creep_ring() -> float:
+	return (body_radius + 0.5 + hit_radius()) * 0.5 + 0.5
+
+
+func _creep_spot(a: float) -> Vector3:
+	return _clamp_in_arena(global_position + Vector3(sin(a), 0, cos(a)) * _creep_ring(), CREEP_SIZE)
+
+
+## A new one: beside you, round the ram, coming your way; the second goes in on the other side.
+func _well_up() -> void:
+	var d := _dir_to_target()
+	var way: float = 1.0 if creeps.is_empty() and rng.randf() < 0.5 else (-1.0 if creeps.is_empty() else creeps[0].way)
+	var a := atan2(d.x, d.z) - way * CREEP_BESIDE
+	if not creeps.is_empty() and absf(wrapf(a - creeps[0].a, -PI, PI)) < 1.6:
+		a = creeps[0].a + PI
+	var at := _creep_spot(a)
+	_creep_n += 1
+	var c := {"id": _creep_n, "at": at, "a": wrapf(a, -PI, PI), "way": way, "mark": CREEP_MARK, "node": null}
+	if is_inside_tree():
+		c.ring = AttackTelegraph.circle(get_parent(), at, CREEP_SIZE, CREEP_MARK)
+		Sfx.play("toxic_bubble", at, -2.0, 0.7)
+	creeps.append(c)
+
+
+func _sour_creep(c: Dictionary) -> void:
+	var h := FloorHazard.toxic_pool(c.at, CREEP_SIZE, CREEP_LIFE, mode, overload)
+	h.ready.connect(h.set_physics_process.bind(false))   # driven here
+	c.node = h
+	move_add_piece(h)
+
+
+## It sinks away where it is, harmless while it does; `now`: it is simply gone.
+func _end_creep(i: int, now := false) -> void:
+	var c := creeps[i]
+	creeps.remove_at(i)
+	if is_instance_valid(c.get("ring")):
+		c.ring.queue_free()
+	if not is_instance_valid(c.node):
+		return
+	var h: FloorHazard = c.node
+	if now or not h.is_inside_tree():
+		h.queue_free()
+		return
+	h.lifetime = h._life + FloorHazard.POOL_SINK   # its last second is drawn sinking (`_process`)
+	var tw := h.create_tween()
+	tw.tween_property(h, "_life", h.lifetime, FloorHazard.POOL_SINK)
+	tw.tween_callback(h.queue_free)
+
+
 func _tick_arena(delta: float) -> void:
+	_tick_creeps(delta)
 	for r in _rot:
 		r[1] -= delta
 	while not _rot.is_empty() and _rot[0][1] <= 0.0:
@@ -360,4 +464,8 @@ func clear_arena() -> void:
 	super.clear_arena()
 	while not _rot.is_empty():
 		_drop_rot()
+	while not creeps.is_empty():
+		_end_creep(0, true)
+	_creep_t = CREEP_FIRST
+	_was_open = false
 	_trod = Vector3.INF

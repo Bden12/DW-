@@ -15,6 +15,8 @@ extends Enemy
 ## ring goes dark (stops, loses its glow). With all three dark the cycle is its own moves alone, each leaving the bare crown
 ## open for ZS_LOCK s (a lock on no ring: core x ZS_OPEN_MULT, no gem to hit); the break gauge (ZS_BREAK_SHARE of its HP,
 ## x ZS_BREAK_GROWTH each time) still topples it for ZS_TOPPLE s.
+## THE HANDS (step 679, the room): all fight and through her locks the rings by turns put a hand of light on the floor, as long as the ring is wide, that
+## sweeps round her past where you stand: jump it or keep ahead of it. The way it turns is its ring's.
 ## Phases (1 / 0.65 / 0.3) change only the roar and the gap here. R4-23 (part B) hangs the Conjunction (two rings align
 ## at once: `_aligned_rings` returns two), the shattered isles and the echoes on `_on_phase_start`.
 
@@ -115,6 +117,11 @@ var enrage_t := 0.0       # seconds of phase 3 that count toward the soft enrage
 var conj_pairs := {}      # pair key ("sun_moon"...) -> casts
 var hold := false
 var moves := BossMoveSet.new()
+
+var hands: Array[PatternMove] = []   # her rings' hands on the floor; apart from `moves`, so they never hold up a topple or a phase
+var hands_sent := 0
+var _hand_clock := RoomClock.new(Tuning.ZS_HAND_FIRST)
+var _hand_i := 0
 
 var _cur: BossMove
 var _anchored := false
@@ -548,6 +555,7 @@ func _physics_process(delta: float) -> void:
 	if shattered:
 		_catch_falls()
 	_tick_rings(delta)
+	_tick_hands(delta)
 	_tick_visuals()
 	if stage not in [Stage.TOPPLED, Stage.ROAR, Stage.RECOVER] and break_gauge >= break_max and not moves.committed():
 		_topple()
@@ -625,6 +633,50 @@ func _tick_rings(delta: float) -> void:
 		if i == joined and stage in [Stage.ALIGN, Stage.BORROW]:
 			continue   # the Conjunction's second ring, held beside it until the cast ends
 		ring_angle[i] = fposmod(ring_angle[i] + Tuning.ZS_RING_SPEED[i] * orrery_speed() * delta, TAU)
+
+
+## Between her moves and all through a lock or a topple; never over a Conjunction, an echo or Hard's extra attack.
+func _tick_hands(delta: float) -> void:
+	for m in hands:
+		m.tick(delta)
+	hands = hands.filter(func(m): return not m.is_done())
+	var free := is_open() or (stage == Stage.IDLE and not echo_live()) or (stage == Stage.ALIGN and joined < 0)
+	var held := not free or not hands.is_empty() or (hard != null and hard.running()) or not RoomClock.has_room(self)
+	if not _hand_clock.due(delta, is_open(), Tuning.BOSS_TOPPLE_PACE if stage == Stage.TOPPLED else 1.0, held):
+		return
+	_hand_clock.left = Tuning.ZS_HAND_TELL + Tuning.ZS_HAND_SWEEP / Tuning.ZS_HAND_RATE
+	_hand_clock.left += Tuning.ZS_HAND_OPEN_REST if is_open() else SpireLeviathan.mode_gap(Tuning.ZS_HAND_REST[phase], mode)
+	var rings := live_rings()
+	if rings.is_empty():   # every gem broken: the dark rings still turn their hands
+		rings = [SUN, MOON, STAR]
+	_send_hand(rings[_hand_i % rings.size()])
+	_hand_i += 1
+
+
+func _send_hand(ring: int) -> void:
+	hands_sent += 1
+	var way := -signf(Tuning.ZS_RING_SPEED[ring])   # a ring's angle runs the other way round to a turn about UP
+	var m := PatternMove.new("hand", [Enums.Element.FIRE, Enums.Element.WATER, Enums.Element.THUNDER][ring])
+	m.silent = true
+	var reach: float = float(isle_layout()[0].r) if shattered else ring_radius(ring)
+	m.shot({"tell": Tuning.ZS_HAND_TELL, "shape": "turn", "len": reach, "w": Tuning.ZS_HAND_WIDTH, "rate": Tuning.ZS_HAND_RATE * way,
+		"live": Tuning.ZS_HAND_SWEEP / Tuning.ZS_HAND_RATE, "low": true, "blow": Tuning.ZS_HAND_BLOW,
+		"beam": func(parent: Node3D, length: float): StrikeKit.hot_beam(parent, Vector3(0, 0.4, 0), Vector3(0, 0.4, -length), Tuning.ZS_HAND_WIDTH),
+		"aim": func(s):
+			var d := target.global_position - global_position if is_instance_valid(target) else forward()
+			d.y = 0.0
+			s.pos = Vector3(global_position.x, 0, global_position.z)
+			s.dir = (d.normalized() if d.length() > 0.1 else Vector3.BACK).rotated(Vector3.UP, -way * Tuning.ZS_HAND_LEAD),
+		"fx": func(s): Sfx.play("prism_beam", s.pos + Vector3(0, 1.0, 0), -1.0, CHIME_PITCH[ring])})
+	m.start(self, target, 1.0, false)
+	hands.append(m)
+	_chime(ring)
+
+
+func _drop_hands() -> void:
+	for m in hands:
+		m.cancel()
+	hands.clear()
 
 
 func _next_cycle() -> void:
@@ -850,6 +902,7 @@ func _go_home() -> void:
 func _advance_phase() -> void:
 	phase += 1
 	pressure.phase_began()
+	_drop_hands()
 	_enter(Stage.ROAR, ROAR_TIME)
 	animate("zv_roar", ROAR_TIME)
 	if is_inside_tree():
@@ -1270,6 +1323,8 @@ func _tick_visuals() -> void:
 
 func clear_arena() -> void:
 	moves.cancel_all()
+	_drop_hands()
+	_hand_clock.restart(Tuning.ZS_HAND_FIRST)
 	pressure.clear()
 	if echo_live():
 		echo.vanish(false)

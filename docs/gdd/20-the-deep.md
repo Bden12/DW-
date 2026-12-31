@@ -252,11 +252,12 @@ for the one nearest you.
 
 | Phase | The lair | New |
 |---|---|---|
-| 1 Hungry (100-50%) | four caps and the beetle's lamp in the doorway | Gulp, Snap, three false lamps, Lunge |
-| 2 Dark Water (50-0%) | it drinks the beetle's lamp; the cave's own two hazards wake along the walls | two lunges, five false lamps |
+| 1 Hungry (100-50%) | four caps and the beetle's lamp in the doorway; two of the cave's hazards along the walls (step 679) | Gulp, Snap, three false lamps, Lunge |
+| 2 Dark Water (50-0%) | it drinks the beetle's lamp; all four of the cave's hazards along the walls | two lunges, five false lamps |
 
 **Break gauge:** full, it topples for 5 s and coughs the beetle's lamp up for good. **Breakable part:** its lure, in openings: one false lamp a fling after
 that, and an extra drop. **Hard's extra attack:** rings (*Backwash*). No adds.
+- **The cave** (step 679): while it chokes, hangs or lies toppled, the cave strikes where you stand beside it (geyser, crystal, rocks or basalt pipes, by cave): step round it.
 - **Pays:** 30 more deepglass (`DEEP_DEPTH.colossus`), a second chest, and on Nightmare a **Fault Key** as strong as the depth's own Overload level (depth 20:
   tier 9, 30: 14, 40: 19), once Faults are open. A key only ever raises the one you have (`FaultRun.colossus_key`).
 - **Rewards** (step 482): the unique **Swallowed Ember** (a charged blow bursts: 25% of the blow round the enemy, and it Burns; with the Burn about 44%, no more than

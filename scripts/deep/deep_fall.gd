@@ -40,6 +40,7 @@ var phase_offset := 0.0
 var rest_mult := 1.0
 var active := true
 var hits := 0
+var throws := true                # PIPES; off for a strike beside a colossus (step 679)
 var marks: Array[Vector3] = []    # where they land, from the middle; one ROLL apart
 var _t := 0.0
 var _warned: Array[bool] = []
@@ -133,7 +134,7 @@ func _land(i: int, players: Variant) -> void:
 		var feet: Vector3 = p.global_position if p.is_inside_tree() else p.position
 		if Vector2(feet.x - at.x, feet.z - at.z).length() <= RADIUS[kind] and absf(feet.y - at.y) < HEAD:
 			_hurt(p)
-			if kind == Kind.PIPES:
+			if kind == Kind.PIPES and throws:
 				var off := Vector3(feet.x - at.x, 0, feet.z - at.z)
 				p.shove((off.normalized() if off.length() > 0.1 else Vector3.RIGHT) * THROW)
 		if p.is_inside_tree() and feet.distance_to(at) < 12.0:

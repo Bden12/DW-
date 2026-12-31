@@ -5,7 +5,7 @@ extends Enemy
 ##   Shield Charge — a long line toward you, then it barrels down it (a real run, it collides)
 ##   Floodgate     — a wide circle around itself (get out of melee range)
 ##   Sluice Jets   — four jets in a cross (or an X) from its body
-## It drops the Spire Key.
+## It drops the Spire Key. Its room sends the edge geysers' water in at you (SluiceSurge, step 679).
 
 const MOVES := ["charge", "floodgate", "jets"]
 
@@ -23,6 +23,7 @@ var _aegis: MeshInstance3D
 var _aegis_alpha: float = 0.0
 var _guard_say_t: float = 0.0
 var _jets_diagonal: bool = false
+var surge := SluiceSurge.new(self)
 var _cue_shown: bool = false       # the parry cue has fired for this wind-up
 
 ## The saved flag (progress.quests_done) for the first-meeting tip: once per save.
@@ -104,6 +105,8 @@ func _parry_cue() -> void:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	if not is_dead():
+		surge.tick(delta)
 	if _state == State.WINDUP and not _cue_shown and _timer <= Tuning.PARRY_WINDOW + CUE_LEAD:
 		_parry_cue()
 	if _state != State.WINDUP:
@@ -111,6 +114,15 @@ func _physics_process(delta: float) -> void:
 	_parried_t = maxf(_parried_t - delta, 0.0)
 	_guard_say_t = maxf(_guard_say_t - delta, 0.0)
 	_update_aegis(delta)
+
+
+func _on_died() -> void:
+	surge.clear()
+	super()
+
+
+func _exit_tree() -> void:
+	surge.clear()
 
 
 ## The armour you see: a thin steel-blue bubble while it is guarded (blue = safe for it, not a
