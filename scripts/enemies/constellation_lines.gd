@@ -12,6 +12,7 @@ var node_points := Callable()
 var pairs: Array = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 3]]
 var at_once := Tuning.AS_LINES_AT_ONCE
 var width := Tuning.RK_LINES_WIDTH
+var first_low := true    # false: the first group is tall (the Astrarch's room, step 666)
 var groups: Array = []   # [{segs: [[a, b]...], low: bool, state: 0 idle / 1 warned / 2 live / 3 gone, warn: [...], live: [...]}]
 var _count := 0
 
@@ -33,7 +34,7 @@ func _aim() -> void:
 	var n := pairs.size()
 	_count = int(ceil(n / float(maxi(at_once, 1))))
 	for g in _count:
-		groups.append({"idx": g, "low": g % 2 == 0, "state": 0, "segs": [], "warn": [], "live": []})
+		groups.append({"idx": g, "low": (g % 2 == 0) == first_low, "state": 0, "segs": [], "warn": [], "live": []})
 	active_time = _count * _step() - Tuning.RK_LINES_GAP
 	_freeze(0)
 
@@ -108,6 +109,18 @@ func _end_group(g: int) -> void:
 		if is_instance_valid(m):
 			m.queue_free()
 	grp.live.clear()
+
+
+## Line `i` of `pairs` goes dark, warned or live. Only for a run of one group (the Astrarch's room).
+func break_line(i: int) -> void:
+	pairs.remove_at(i)
+	for list in [groups[0].warn, groups[0].live]:
+		if i < list.size():
+			if is_instance_valid(list[i]):
+				list[i].queue_free()
+			list.remove_at(i)
+	if i < groups[0].segs.size():
+		groups[0].segs.remove_at(i)
 
 
 func _tick_active(_k: float) -> void:

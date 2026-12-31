@@ -42,6 +42,8 @@ func begin(p_bot, player: PlayerController) -> bool:
 		print("FAIL --at %s belongs to --region %s" % [bot.region_at, start.region])
 		return false
 	var arena = bot.arena
+	if OS.get_cmdline_user_args().has("--hard"):   # step 666: the same fight on Hard, run by hand (not a check.sh option)
+		arena.set_mode(Enums.Mode.HARD)
 	if start.has("key"):   # a Skyreach sanctum: the tools and seals a player has by then
 		player.progress.grant_tool(ToolItem.STARHOOK)
 		player.progress.grant_tool(ToolItem.SUNLENS)
