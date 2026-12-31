@@ -1551,6 +1551,8 @@ The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skille
 - Hard, sanity only (10 Spires): rooms 1.3x Normal's, the Leviathan 1.4x, disks 1.1x, against a wish of 1.5 to 2.5x. The disk line is clearly low: the 20 s wait (step 651) caps how many can be used. 5.0 falls a run, in line.
 - Left out: one Hollow run whose bot got stuck, two runs that died to Godot's sound crash (skill `test-scope`); the Spire seed was played again.
 - Tools: `balance_batch.py` for the pairs, `gulper_hands.gd` for the Wickgulper's real cave.
+- **Open, found by the unit sweep (`TEST_SWEEP=1`), from step 680:** the Thornwarden stuck or kneeling in the corner (15.8, -15.8) while an earlier briar still runs has 19% of his edge safe, where the standard wants a third (`test_step680.gd`, 4 of its cases).
+- The wide run, 48 jobs: 45 passed at once, the Aetherworks and Gloamfen fields and the Spire on a second go (a stuck bot, 3 jump links missed, a Leviathan felled before her lightning).
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
