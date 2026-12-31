@@ -13,6 +13,33 @@ var landed := false
 var ring: MoltenRing
 
 
+## Step 631: a leaping body passes players instead of coming down on them: its feet pushed them through the floor, and now and then
+## they stayed under it. From the take-off until each player is clear of the landed body; it dies with the host.
+class PassPlayers:
+	extends Node
+	var move: SunfallPounce
+	var passing: Array = []
+
+	func _physics_process(_delta: float) -> void:
+		var body := get_parent() as PhysicsBody3D
+		var down := move == null or move.landed or not move.is_running()
+		for p in passing.duplicate():
+			if not is_instance_valid(p):
+				passing.erase(p)
+			elif down and clear_of(body, p):
+				body.remove_collision_exception_with(p)
+				passing.erase(p)
+		if passing.is_empty():
+			queue_free()
+
+	static func clear_of(body: Node3D, p: Node3D) -> bool:
+		var gap := Vector2(body.global_position.x - p.global_position.x, body.global_position.z - p.global_position.z).length()
+		return gap > _wide(body) + _wide(p)
+
+	static func _wide(b: Node3D) -> float:
+		return (b as Combatant).body_radius * b.scale.x if b is Combatant else 0.5
+
+
 func _init() -> void:
 	id = "sunfall_pounce"
 	element = Enums.Element.FIRE
@@ -40,9 +67,27 @@ func _tell_sound() -> void:
 
 
 func _contact() -> void:
+	_pass_players()
 	if _in_tree():
 		Sfx.play("lion_pounce", from, 3.0, 0.7)
 		WaveRing.pulse(host.move_parent(), from, 0.5, 3.0, 0.35, Color(0.95, 0.8, 0.55), 0.3)
+
+
+func _pass_players() -> void:
+	var body := host as PhysicsBody3D
+	if body == null or not body.is_inside_tree():
+		return
+	for c in body.get_children():   # an earlier leap's: this one takes over its players
+		if c is PassPlayers:
+			c.set_physics_process(false)
+			c.queue_free()
+	var pass_by := PassPlayers.new()
+	pass_by.move = self
+	for p in body.get_tree().get_nodes_in_group("players"):
+		if p is PhysicsBody3D:
+			body.add_collision_exception_with(p)
+			pass_by.passing.append(p)
+	body.add_child(pass_by)
 
 
 func _tick_active(k: float) -> void:

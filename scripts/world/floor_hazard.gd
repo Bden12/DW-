@@ -270,7 +270,7 @@ func advance(delta: float, players = null) -> void:
 			_update_conveyor(delta)
 		Kind.MIRE:
 			for p in _players_on():
-				p.apply_terrain(MIRE_SLOW)
+				_wade_slow(p, MIRE_SLOW)
 		Kind.SAND:
 			_update_sand(delta)
 		Kind.POISON:
@@ -400,6 +400,12 @@ func _players_on() -> Array:
 		if p is PlayerController and not p.is_dead() and covers(_pos(p)):
 			out.append(p)
 	return out
+
+
+## Sludge and sand drag only at your feet (step 645): somebody in a jump is never slowed, however low over it they are.
+static func _wade_slow(p: PlayerController, mult: float) -> void:
+	if not p.in_jump():
+		p.apply_terrain(mult)
 
 
 ## Damage for one hit on `p`: a share of max HP, cut by the element's resistance.
@@ -600,7 +606,7 @@ func _update_sand(delta: float) -> void:
 	for p in on:
 		var id: int = p.get_instance_id()
 		ids[id] = true
-		p.apply_terrain(Tuning.SAND_SLOW)
+		_wade_slow(p, Tuning.SAND_SLOW)
 		var v: Vector3 = p.velocity
 		var slow := Vector2(v.x, v.z).length() < Tuning.SAND_MOVE_SPEED
 		var m: float = _sink.get(id, 0.0)
@@ -637,7 +643,7 @@ func _update_toxic(delta: float) -> void:
 		_grace = maxf(_grace - delta * 2.0, 0.0)
 		return
 	for p in on:
-		p.apply_terrain(MIRE_SLOW)
+		_wade_slow(p, MIRE_SLOW)
 	var was := _grace
 	_grace += delta
 	if was == 0.0:
