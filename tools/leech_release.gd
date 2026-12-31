@@ -3,6 +3,8 @@ extends SceneTree
 ## stands, walks, jumps, lands, is launched, teleported and crowded, by every way off (shaken, stunned, struck, seat lost, killed),
 ## and logs the highest point and the fastest climb after each release. Seeded, so a run repeats.
 ## Several at once (one core each): for s in 1 2 3 4; do $GODOT --headless --path . --fixed-fps 60 --script res://tools/leech_release.gd -- seed=$s & done
+## The one that shows the bug is a free fight (Combatant.CARRIER_LAYER is the fix): -- seed=$s n=0 fight=150 stack
+##   fight=<seconds of a free fight; counts who is flung>  stack (four stood-on-another cases placed by hand)
 ##   n=<releases> (default 120)  hold=<longest seconds latched> (default 4)  longer=<most seconds of clinging added at once, as fall speed only>  all (print every release)
 
 const WAYS := ["shake", "stun", "struck", "seat", "kill"]
