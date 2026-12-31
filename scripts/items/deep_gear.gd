@@ -44,12 +44,13 @@ static func value(id: StringName, key: String = "v") -> float:
 
 
 static func describe(id: StringName) -> String:
+	var lent := " It holds off the Hush for %s s in all, then needs a lamp." % str(Tuning.DEEP_GEAR_LIGHT.lent).trim_suffix(".0")
 	var n := func(key: String) -> String: return str(snappedf(value(id, key), 0.1)).trim_suffix(".0")
 	var pct := func(key: String) -> String: return str(snappedf(value(id, key) * 100.0, 0.1)).trim_suffix(".0") + "%"
 	match id:
 		&"deep_afterglow":
-			return "In the Deep: a kill lights a %s m circle round you for %s s. Anywhere: a kill gives +%s damage for %s s." % [
-				n.call("radius"), n.call("secs"), pct.call("v"), n.call("buff")]
+			return "In the Deep: a kill lights a %s m circle round you for %s s.%s Anywhere: a kill gives +%s damage for %s s." % [
+				n.call("radius"), n.call("secs"), lent, pct.call("v"), n.call("buff")]
 		&"deep_embrace":
 			return "In the Deep: +%s weapon and spell damage per stack of the Hush on you. Anywhere: +%s while another harmful status is on you." % [
 				pct.call("stack"), pct.call("v")]
@@ -60,14 +61,14 @@ static func describe(id: StringName) -> String:
 			return "In the Deep: %s of the HP the Hush takes comes back as a ward once you stand in light. Anywhere: %s of other damage over time, once it stops. At most %s of your HP." % [
 				pct.call("hush"), pct.call("v"), pct.call("cap")]
 		&"deep_lampwake":
-			return "In the Deep: a combo finisher leaves a %s m circle of light for %s s, one at a time. Anywhere: a finisher gives +%s damage for %s s." % [
-				n.call("radius"), n.call("secs"), pct.call("v"), n.call("buff")]
+			return "In the Deep: a combo finisher leaves a %s m circle of light for %s s, one at a time.%s Anywhere: a finisher gives +%s damage for %s s." % [
+				n.call("radius"), n.call("secs"), lent, pct.call("v"), n.call("buff")]
 		&"deep_brand":
 			return "A charged blow brands an enemy with light for %s s: +%s damage from you. In the Deep it can't hide, and it takes +%s while it stands in the dark." % [
 				n.call("secs"), pct.call("v"), pct.call("dark")]
 		&"deep_tracer":
-			return "In the Deep: the enemy you shoot carries a %s m circle of light for %s s, and shots from beyond %s m hit %s harder. Anywhere: %s harder." % [
-				n.call("radius"), n.call("secs"), n.call("beyond"), pct.call("dark"), pct.call("v")]
+			return "In the Deep: the enemy you shoot carries a %s m circle of light for %s s, and shots from beyond %s m hit %s harder.%s Anywhere: %s harder." % [
+				n.call("radius"), n.call("secs"), n.call("beyond"), pct.call("dark"), lent.replace("It holds", "The light holds"), pct.call("v")]
 	return ""
 
 

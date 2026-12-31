@@ -964,7 +964,7 @@ const DEEP_GEAR := {
 	&"deep_brand": {"v": 0.06, "dark": 0.20, "secs": 6.0},
 	&"deep_tracer": {"v": 0.06, "dark": 0.12, "beyond": 8.0, "radius": 3.0, "secs": 4.0},
 }
-const DEEP_GEAR_LIGHT := {"lent": 8.0, "repay": 2.0}
+const DEEP_GEAR_LIGHT := {"lent": 4.0, "repay": 1.0}      # owner, step 681: 4 s (was 8), still 4 s in a lamp to win it back
 ## Odds by source, +`depth` of themselves a depth (at most x `depth_max`). The lampstead's chest adds `dry` for each held trip without a piece and is
 ## certain on the `sure`-th. `fresh`: how much likelier a piece you own none of is. A Lode Warden fight rolls for one light bearer only.
 const DEEP_GEAR_DROP := {"odds": {&"stead": 0.15, &"cache": 0.06, &"elite": 0.02, &"super": 0.05, &"colossus": 0.5, &"warden": 0.5, &"bearer": 0.1},
