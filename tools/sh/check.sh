@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Unit tests and (with a flag) the bot runs, all started together: they use separate save files and
 # headless Godot needs little memory, so wall time is the longest one, not the sum. Prints failures and the totals.
-# Exits 1 if anything failed. Usage: tools/sh/check.sh [--only <text>[,<text>] | --smoke | --spire | --late | --split | --full | --region <key> [--at <point>]]
+# Exits 1 if anything failed. Usage: tools/sh/check.sh [--only <text>[,<text>] | --smoke | --spire | --late | --split | --full | --region <key> [--at <point>]] [--only <text>]
 # Which one a change needs: tools/sh/scope.py prints it from the changed files (skill test-scope).
 #   --smoke  quick bot: camp, the whole field, stops once the Spire has loaded; then the title bot.
 #            For gameplay or menu changes.
@@ -19,7 +19,9 @@
 #   --region <key> [--at <point>]  a later region on its own: the bot loads that region's entry fixture
 #            (tests/fixtures/<key>_entry.json) and starts at the point (default `field`), skipping camp and
 #            region 1; only that region's checks. For region 2 work: `--region gloamfen` (`--at siege`, `--at dungeon`).
-#   --only <text>  just the unit-test files whose name contains the text (seconds, while iterating).
+#   --only <text>  just the unit-test files whose name contains the text (seconds, while iterating). Beside a
+#            bot flag (`--smoke --only test_step9`) it narrows the unit tests and the bot runs in full: the
+#            short re-test after merging a moved main (skill verify-and-ship section 4).
 # The unit tests run as side-by-side shares, one per core the bots leave free (UNIT_SHARDS=<n> overrides).
 # It imports by itself when a class_name or asset is new, and skips a run that already passed on exactly
 # these game files (docs and skills don't count) or, for the unit tests, when they are the same as main's.
@@ -34,13 +36,17 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
+only=""; args=()   # --only may stand alone or beside a bot flag
+while [ $# -gt 0 ]; do
+  if [ "$1" = "--only" ]; then
+    only="${2:-}"
+    [ -z "$only" ] && { echo "usage: check.sh [a bot flag] --only <part of a test file's name>[,<another>]"; exit 2; }
+    shift 2
+  else args+=("$1"); shift; fi
+done
+set -- ${args[@]+"${args[@]}"}
 mode="${1:-}"
-case "$mode" in ""|--only|--smoke|--spire|--late|--split|--full|--region) ;; *) echo "unknown option $mode (see the top of $0)"; exit 2 ;; esac
-only=""
-if [ "$mode" = "--only" ]; then
-  only="${2:-}"; mode=""
-  [ -z "$only" ] && { echo "usage: check.sh --only <part of a test file's name>[,<another>]"; exit 2; }
-fi
+case "$mode" in ""|--smoke|--spire|--late|--split|--full|--region) ;; *) echo "unknown option $mode (see the top of $0)"; exit 2 ;; esac
 region=""; at=()
 if [ "$mode" = "--region" ]; then
   region="${2:-}"; shift 2
