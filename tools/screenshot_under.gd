@@ -89,6 +89,7 @@ func _process(_delta: float) -> bool:
 	if v in ["shut", "tuck"] and boss != null and t == 90:   # held, so it stays in the picture: the pose and nothing else
 		arena.rig.frame_room(arena.dungeon.boss_centre(), arena.dungeon.boss_half() * 2.0, arena.dungeon.room_frame)
 		arena.rig._current_distance = arena.rig.frame_distance
+		boss.moves.cancel_all()
 		boss.animate("vs_fold" if v == "shut" else "vs_tuck", 4.0)
 	elif v in STAGED and boss != null and t == 90:
 		boss.hold = false
@@ -140,6 +141,8 @@ func _process(_delta: float) -> bool:
 			return false
 	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, v])
 	print("saved %s at %s" % [v, player.global_position])
+	if v in ["shut", "tuck"]:
+		print("  pose %s, fold %.2f" % [boss.model._action, boss.model._ch("fold")])
 	if v in PUZZLES:
 		print("  frame %s, on %s, rig framing %s at %.1f m" % [arena.dungeon.puzzle_frame(player.global_position), arena.dungeon._framed, arena.rig._framing, arena.rig.frame_distance])
 	if at_view + 1 >= views.size():
