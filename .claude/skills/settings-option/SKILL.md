@@ -18,10 +18,11 @@ Options are kept in `user://settings.cfg`, apart from the save, so starting over
    `apply_key()`. Otherwise the reader just reads it each time.
 4. **Row:** add the entry to `OptionRows.options()` (`scripts/ui/option_rows.gd`); the title page and the pause
    menu's Options both build from it:
-   `{"text", "kind": "choice"|"volume", "desc", "get": func(), "step": func(d)}`. Use
+   `{"text", "tab": Tab.SOUND|GAMEPLAY|ACCESS, "kind": "choice"|"volume", "desc", "get": func(), "step": func(d)}` (its tab of the
+   Options screen, `OptionsView`; a tab holds 9 rows before it scrolls). Use
    `GameSettings.step_choice(key, d)` for a plain choice. Keep related rows together.
-5. **Title bot:** update the row count in `tests/smoke_title.gd` ("Options opens": `_texts().size() == N`), and the
-   count in `tests/unit/test_step376.gd`.
+5. **Title bot:** update the first tab's row count in `tests/smoke_title.gd` ("Options opens": `_view.count() == N`) if it
+   changed, and the total in `tests/unit/test_step376.gd`.
 6. **Test:** in a unit test, set the value, check the reader follows it, and check an out-of-range value is clamped.
    Save with `GameSettings.save_to(<temp path>)`, never the real `user://settings.cfg`.
 7. **Docs:** GDD 15 (the Options list) and the GDD page of the feature. Then the unit tests, plus

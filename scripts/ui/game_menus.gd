@@ -322,7 +322,7 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	out.append({"id": "compendium", "text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
 	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
-		"action": func(): menu.push("Options", func(): return options_page(menu))})
+		"action": func(): open_options(menu)})
 	var opening: bool = scene != null and scene.has_method("in_dell") and scene.in_dell()
 	if opening:   # step 455
 		out.append({"text": "Skip the opening", "icon": "quit", "desc": "Goes straight to the camp, with the same first armor you would have won on the way.",
@@ -366,37 +366,47 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	return out
 
 
-## Menu > Options (step 376): the title screen's options (OptionRows). Left / right changes a value, Select
-## steps it; either applies and saves at once.
-static func options_page(menu: MenuScreen) -> Array:
-	var out: Array = OptionRows.options().map(func(e): return _option_entry(e))
-	out.append({"text": "Controls", "desc": "Rebind the keyboard, mouse and gamepad.",
-		"action": func(): menu.push("Controls", func(): return controls_page(menu))})
+## Menu > Options (step 376, tabs from step 691): the title screen's options (OptionRows) in OptionsView.
+## Left / right changes a value, Select steps it; either applies and saves at once.
+static func open_options(menu: MenuScreen) -> void:
+	var at := {"tab": 0}
+	var go := func(i: int):
+		at.tab = i
+		menu.go_to_row(0)
+		if menu._view is OptionsView:   # picked from a binding page: this view was made with the old tab
+			menu._view.show_tab(i)
+	_push_options(menu, "Options", func(): return options_page(menu, at.tab), at, go)
+	menu._stack[-1]["go"] = go
+
+
+static func _push_options(menu: MenuScreen, title: String, build: Callable, at: Dictionary, to_tab: Callable) -> void:
+	var view := func(entries: Array, focus: int) -> Control:
+		var v := OptionsView.new(OptionsView.PAUSE, entries, focus, at.tab)
+		v.changed.connect(func(): menu.refresh())
+		v.tabbed.connect(to_tab)
+		return v
+	menu.push(title, build, "", true, view, {"full": UiStyle.AQUA, "bare": true})
+
+
+## The rows of one tab of Options (-1: every option, and Controls as a button).
+static func options_page(menu: MenuScreen, tab: int = -1) -> Array:
+	if tab == OptionsView.TAB_CONTROLS:
+		return controls_page(menu)
+	var out: Array = OptionsView.tab_options(tab).map(func(e): return OptionsView.option_row(e))
+	if tab < 0:
+		out.append({"text": "Controls", "desc": "Rebind the keyboard, mouse and gamepad.",
+			"action": func(): menu.push("Controls", func(): return controls_page(menu))})
 	return out
 
 
-static func _option_entry(e: Dictionary) -> Dictionary:
-	var volume: bool = e.kind == "volume"
-	var value: String = "%d%%" % roundi(float(GameSettings.get_value(e.key)) * 100.0) if volume else e.get.call()
-	var change := func(dir: int):
-		if volume:
-			GameSettings.step_volume(e.key, dir)
-		else:
-			e.step.call(dir)
-		GameSettings.save_to()
-	return {"text": e.text, "desc": e.desc, "tag": value, "tag_color": UiStyle.AQUA, "on_step": change,
-		"action": func(): change.call(1)}
-
-
 static func controls_page(menu: MenuScreen) -> Array:
-	var open := func(_id: String, heading: String, kind: String, extra: bool):
-		menu.push(heading.capitalize(), func(): return binds_page(menu, kind, extra))
-	return OptionRows.controls(open).map(func(e):
-		if e.get("kind", "") != "choice":
-			return e
-		var step: Callable = e.step
-		return {"text": e.text, "desc": e.desc, "tag": e.get.call(), "tag_color": UiStyle.AQUA,
-			"on_step": step, "action": func(): step.call(1)})
+	return OptionsView.control_rows(func(_id: String, heading: String, kind: String, extra: bool):
+		var from: Dictionary = menu._stack[-1]
+		_push_options(menu, heading.capitalize(), func(): return binds_page(menu, kind, extra), {"tab": OptionsView.TAB_CONTROLS},
+			func(i: int):
+				menu.back()
+				if from.has("go"):
+					from.go.call(i)))
 
 
 static func binds_page(menu: MenuScreen, kind: String, extra: bool) -> Array:
@@ -409,8 +419,7 @@ static func binds_page(menu: MenuScreen, kind: String, extra: bool) -> Array:
 		menu.capture(func(event: InputEvent) -> bool:
 			var done := OptionRows.capture_input(id, event)
 			return done == OptionRows.Capture.CANCELLED or done == OptionRows.Capture.BOUND)
-	return OptionRows.binds(kind, extra, waiting, begin).map(func(e):
-		return {"text": e.text, "desc": e.desc, "tag": e.get.call(), "action": e.action})
+	return OptionsView.bind_rows(kind, extra, waiting, begin)
 
 
 ## Menu > Equipment: what you wear and every page about your build (step 354).

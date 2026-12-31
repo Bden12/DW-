@@ -56,9 +56,26 @@ func _setup() -> void:
 		m.push(t, b, "", false, Callable(), extra)
 	pages = [
 		["root", func(): GameMenus.open_bag(m, player, scene)],
-		["options", func(): bag.call("Options", func(): return GameMenus.options_page(m))],
-		["controls", func(): bag.call("Controls", func(): return GameMenus.controls_page(m))],
-		["binds", func(): bag.call("Keyboard", func(): return GameMenus.binds_page(m, "key", false))],
+		["options", func():
+			GameMenus.open_bag(m, player, scene)
+			GameMenus.open_options(m)],
+		["options1", func():
+			GameMenus.open_bag(m, player, scene)
+			GameMenus.open_options(m)
+			m._view.strip.pick(1)],
+		["options2", func():
+			GameMenus.open_bag(m, player, scene)
+			GameMenus.open_options(m)
+			m._view.strip.pick(2)],
+		["controls", func():
+			GameMenus.open_bag(m, player, scene)
+			GameMenus.open_options(m)
+			m._view.strip.pick(OptionsView.TAB_CONTROLS)],
+		["binds", func():
+			GameMenus.open_bag(m, player, scene)
+			GameMenus.open_options(m)
+			m._view.strip.pick(OptionsView.TAB_CONTROLS)
+			m._entries[0].action.call()],
 		["equipment", func(): bag.call("Equipment", func(): return GameMenus.equipment_page(m, player, scene), GameMenus.PAPER_LIST)],
 		["weapons", func(): bag.call("Choose a weapon", func(): return GameMenus._weapon_page(player, m), GameMenus.PAPER)],
 		["armor", func(): bag.call("Armor", func(): return GameMenus._armor_page(player, ArmorDef.Slot.CORE), GameMenus.PAPER)],
@@ -159,8 +176,9 @@ func _check() -> void:
 	if m._card.visible and m._detail.get_content_width() > box + 1.0:
 		flagged += 1
 		print("FLAG %s %s: card content %d, seen %d" % [name, m._card_title.text, m._detail.get_content_width(), box])
-	if row < m._list.get_child_count():
-		for l in m._list.get_child(row).find_children("*", "Label", true, false):
+	var shown: Node = m._view._rows[row] if m._view is OptionsView and row < m._view.count() else (m._list.get_child(row) if row < m._list.get_child_count() else null)
+	if shown != null:
+		for l in shown.find_children("*", "Label", true, false):
 			if l.clip_text:
 				var need: float = l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
 				if need > l.size.x + 1.0:

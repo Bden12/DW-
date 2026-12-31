@@ -55,3 +55,6 @@ shops = keeper + list + item card; Equipment = C; Evolution Shrine = new form hu
 pause = creature + menu; options (title too) = tabs and wide rows; quest log = Shardkeeper + list;
 Compendium = big model for creatures, wide reading page for text. Options tabs and Compendium tabs are
 new layouts: check what exists before promising them. None of these are built until the owner picks.
+
+**Picked since (owner: "use all your picks").** Options in tabs and wide rows, pause and title: built, step 691
+(`scripts/ui/options_view.gd`, `tab_strip.gd`).

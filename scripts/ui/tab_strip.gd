@@ -58,6 +58,14 @@ func select(i: int) -> void:
 		(_pills[n].get_child(0) as Label).add_theme_color_override("font_color", UiStyle.INK if on else UiStyle.TEXT)
 
 
+## The tab under a canvas position, or -1 (for a host that takes the mouse itself).
+func at(pos: Vector2) -> int:
+	for i in _pills.size():
+		if _pills[i].get_global_rect().has_point(pos):
+			return i
+	return -1
+
+
 ## The player chose tab `i`.
 func pick(i: int) -> void:
 	if i == current or i < 0 or i >= _pills.size():

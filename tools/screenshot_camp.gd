@@ -229,7 +229,15 @@ func _process(_delta: float) -> bool:
 					g.is_new = view in ["bag", "bagcard", "weapons", "baglist"]
 				GameMenus.open_bag(m, player, arena)
 				if view == "options":   # step 376: the pause menu's Options
-					m.push("Options", func(): return GameMenus.options_page(m))
+					GameMenus.open_options(m)
+					if OS.get_environment("TAB") != "":   # TAB=0..3, ROW=n, BINDS=key|pad
+						m._view.strip.pick(int(OS.get_environment("TAB")))
+					if OS.get_environment("BINDS") != "":
+						var kind := OS.get_environment("BINDS")
+						m._view.strip.pick(OptionsView.TAB_CONTROLS)
+						m._entries[0 if kind == "key" else 3].action.call()
+					if OS.get_environment("ROW") != "":
+						m._view.move_to(int(OS.get_environment("ROW")))
 				if view != "root" and view != "options":
 					m.push("Equipment", func(): return GameMenus.equipment_page(m, player, arena), "", false, Callable(), GameMenus.PAPER_LIST)
 				if view == "spellpick":   # step 548: the spell picker, two dungeons cleared

@@ -74,12 +74,13 @@ var _prompt: Label
 var _heading: Label
 var _rows_box: Control
 var _rows: Array = []        # of Row
+var _view: OptionsView        ## step 691: the Options and binding pages, in place of the rows
 var _stack: Array = []       # pages: {"id", "heading", "build": Callable, "focus"}
 var _focus := 0
 var _scroll_off := 0.0
 ## "5 MORE" cue above a list that scrolls (the rows window clips what does not fit).
 var _more: Label
-## The current page's row height and text size (Options is set tighter: it has more rows).
+## The current page's row height and text size (some pages are set tighter: they have more rows).
 var _row_h := ROW_H
 var _row_font := 30
 var _card: PanelContainer
@@ -156,6 +157,7 @@ func _ready() -> void:
 	_hints.alignment = BoxContainer.ALIGNMENT_END
 	_hints.position = Vector2(800, 838)
 	_hints.size = Vector2(704, 36)
+	_hints.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # more hints, or bigger ones, grow leftward
 	_root.add_child(_hints)
 	_version = _label(_root, "VERSION %s" % ProjectSettings.get_setting("application/config/version", "?"), 14, Color(DIM, 0.55), _font_small)
 	_version.position = Vector2(MENU_X, 846)
@@ -446,7 +448,7 @@ func apply_text_size() -> void:
 func _redo_page() -> void:
 	if _stack.is_empty():
 		return
-	_stack[-1].focus = _focus
+	_stack[-1].focus = _view.focus if _view != null else _focus
 	_show_page()
 	for r in _rows:
 		r.appear = 1.0   # no second fly-in
@@ -488,6 +490,7 @@ func _back_to_attract(quiet := false) -> void:
 		Sfx.ui("ui_back")
 	_stack.clear()
 	_clear_rows()
+	_show_behind(true)
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_logo, "position", LOGO_ATTRACT, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(_logo, "scale", Vector2.ONE * LOGO_ATTRACT_SCALE, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -542,7 +545,7 @@ func _main_page() -> Array:
 						challenges.open()})
 			"options":
 				out.append({"id": id, "text": "Options", "desc": "Sound, display and screen shake.",
-					"action": func(): _open_page({"id": "options", "heading": "OPTIONS", "build": _options_page, "compact": true})})
+					"action": func(): _open_page({"id": "options", "heading": "OPTIONS", "build": _options_tab, "view": true, "tab": 0})})
 			"compendium":
 				out.append({"id": id, "text": "Compendium", "desc": "Every stat, rule, status, modifier, weapon and enemy you have met, with worked examples from your save.",
 					"action": func(): _open_compendium()})
@@ -587,35 +590,57 @@ func _confirm_page() -> Array:
 	]
 
 
-func _options_page() -> Array:
-	return OptionRows.options() + [
-		{"text": "Controls", "desc": "Rebind the keyboard, mouse and gamepad.",
-			"action": func(): _open_page({"id": "controls", "heading": "CONTROLS", "build": _controls_page, "compact": true})},
-		{"text": "Back", "desc": "Your options are saved.", "action": func(): _back()},
-	]
+## The rows of one tab of Options (-1: every option).
+func _options_page(tab: int = -1) -> Array:
+	if tab == OptionsView.TAB_CONTROLS:
+		return _controls_page()
+	return OptionsView.tab_options(tab).map(func(e): return OptionsView.option_row(e))
+
+
+## The open Options page's rows.
+func _options_tab() -> Array:
+	return _options_page(_stack[-1].tab)
 
 
 func _controls_page() -> Array:
-	var open := func(id: String, heading: String, kind: String, extra: bool):
-		_open_page({"id": id, "heading": heading, "build": func(): return _bind_page(kind, extra), "compact": true, "tight": true})
-	return OptionRows.controls(open) + [{"text": "Back", "desc": "Your bindings are saved.", "action": func(): _back()}]
+	return OptionsView.control_rows(func(id: String, heading: String, kind: String, extra: bool):
+		_open_page({"id": id, "heading": heading, "build": func(): return _bind_page(kind, extra), "view": true, "tab": OptionsView.TAB_CONTROLS}))
 
 
 ## `extra` picks the second page (camera, disk slots, movement keys). Enter or a click rebinds a row.
 func _bind_page(kind: String, extra: bool = false) -> Array:
-	var out := OptionRows.binds(kind, extra, func(): return _capture, _begin_capture)
-	out.append({"text": "Back", "desc": "Your bindings are saved.", "action": func(): _back()})
-	return out
+	return OptionsView.bind_rows(kind, extra, func(): return _capture, _begin_capture)
 
 
 func _begin_capture(act: String, kind: String) -> void:
 	_capture = act + "|" + kind
 	_capture_age = 0.0
 	Sfx.ui("ui_confirm", -6.0)
+	_refresh_view()
 
 
 func _end_capture() -> void:
+	if _capture == "":
+		return
 	_capture = ""
+	_refresh_view()
+
+
+## Builds the open view's rows again (a value changed, a binding is waiting or done).
+func _refresh_view() -> void:
+	if _view != null:
+		_view.set_entries(_stack[-1].build.call(), _view.focus)
+		_refresh_hints()
+
+
+## A tab was picked: on a binding page that goes back to Options first.
+func _to_tab(tab: int) -> void:
+	_end_capture()
+	while _stack.size() > 1 and _stack[-1].id != "options":
+		_stack.pop_back()
+	_stack[-1].tab = tab
+	_stack[-1].focus = 0
+	_show_page()
 
 
 ## While a row waits for its new input (OptionRows.capture_input). Returns true when the event was used.
@@ -632,7 +657,7 @@ func _credits_page() -> Array:
 
 func _open_page(page: Dictionary, delay: float = 0.0) -> void:
 	if not _stack.is_empty():
-		_stack[-1].focus = _focus
+		_stack[-1].focus = _view.focus if _view != null else _focus
 	page.focus = 0
 	_stack.append(page)
 	if _stack.size() > 1:
@@ -654,11 +679,16 @@ func _back() -> void:
 
 func _show_page(delay: float = 0.0) -> void:
 	var page: Dictionary = _stack[-1]
+	var viewed: bool = page.get("view", false)
 	_heading.text = page.heading
+	_show_behind(not viewed)
 	_heading.add_theme_color_override("font_color", UiStyle.danger() if page.get("danger", false) else AQUA)
 	var tw := create_tween()
 	tw.tween_property(_heading, "modulate:a", 1.0 if page.heading != "" else 0.0, 0.3).set_delay(delay)
 	_clear_rows()
+	if viewed:
+		_show_view(page)
+		return
 	var compact: bool = page.get("compact", false)
 	var tight: bool = page.get("tight", false)
 	_row_h = 32.0 if tight else (46.0 if compact else ROW_H)
@@ -685,6 +715,35 @@ func _clear_rows() -> void:
 	for r in _rows:
 		r.queue_free()
 	_rows.clear()
+	if _view != null:
+		_view.get_parent().remove_child(_view)
+		_view.queue_free()
+		_view = null
+
+
+## The logo, the card and the version make way for a page that fills the screen (step 691).
+func _show_behind(on: bool) -> void:
+	for n in [_logo, _card, _heading, _more, _version, _rows_box]:
+		n.visible = on
+
+
+func _show_view(page: Dictionary) -> void:
+	_view = OptionsView.new(OptionsView.TITLE, page.build.call(), page.focus, page.tab)
+	_root.add_child(_view)
+	_root.move_child(_view, _hints.get_index())
+	_view.set_note(page.heading if page.id.begins_with("bind") else "")
+	_view.focused.connect(func(_i): _refresh_hints())
+	_view.changed.connect(_refresh_view)
+	_view.tabbed.connect(_to_tab)
+	_view.back_pressed.connect(_back)
+	_view.chosen.connect(func(i: int):
+		var action: Callable = _view._entries[i].get("action", Callable())
+		var was := _view
+		if action.is_valid():
+			action.call()
+		if was == _view:   # the row stayed on this page
+			_refresh_view())
+	_refresh_hints()
 
 
 func _make_row(e: Dictionary, i: int) -> Row:
@@ -975,6 +1034,9 @@ static func ago(then: float, now: float) -> String:
 # --- Hints ------------------------------------------------------------------------------------
 
 func _refresh_hints() -> void:
+	if state == State.MENU and _view != null:
+		_set_hints(_view.move_hints(pad) + [[PlayerInput.pad_text("A") if pad else "ENTER", "Select"], [PlayerInput.pad_text("B") if pad else "ESC", "Back"]])
+		return
 	if state != State.MENU or _rows.is_empty():
 		_set_hints([])
 		return
@@ -1093,6 +1155,10 @@ func _input(event: InputEvent) -> void:
 			if _capture != "":
 				if _capture_input(event):
 					get_viewport().set_input_as_handled()
+				return
+			if _view != null and _view.handle_input(event):
+				get_viewport().set_input_as_handled()
+				_refresh_hints()
 				return
 			_menu_input(event)
 

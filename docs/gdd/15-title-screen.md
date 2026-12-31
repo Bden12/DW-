@@ -63,6 +63,9 @@ They are practitioners' advice, not studies.
    - **One list, two places (step 376):** these rows and the Controls rows come from `OptionRows`
      (`scripts/ui/option_rows.gd`); the in-game menu's **Options** page is built from the same list
      (GDD 16), so a new option shows in both.
+   - **Tabs and wide rows (step 691):** Options fills the screen in four tabs, **Sound & Display**, **Gameplay**,
+     **Accessibility** and **Controls**, with the focused row's help beside the rows (GDD 16). Over the title view the
+     logo makes way, the left side is shaded and a clickable **Back** sits bottom left (there is no Back row).
    - **Credits**: how it was made.
    - **Esc / B** on the main menu goes back to the attract screen. So does leaving its first page alone for 45 s (step 551).
 4. **Continue / New Game** fade picture and music to black ("Loading...") and load the game, the

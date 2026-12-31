@@ -674,6 +674,8 @@ func refresh(restore := false) -> void:
 	_set_full(page)
 	_hero_col.visible = (hero != null or speaker != &"") and not wide
 	_set_paper(int(page.get("paper", 0)) if hero != null and is_instance_valid(hero) and speaker == &"" and not _compact else 0)
+	if page.get("bare", false):   # step 691: a view with its own help panel
+		_card.visible = false
 	_slots.visible = _paper > 0 and page.get("slots", true)
 	_list_width()
 	_title.text = page.title

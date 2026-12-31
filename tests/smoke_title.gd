@@ -102,7 +102,13 @@ func _process(delta: float) -> bool:
 			_key(KEY_DOWN)
 			_key(KEY_ENTER))
 		2: _at(0.6, func():
-			checks["Options opens"] = ui._heading.text == "OPTIONS" and _texts().size() == 25
+			checks["Options opens"] = ui._heading.text == "OPTIONS" and ui._view != null and ui._view.count() == 9
+			_key(KEY_TAB)
+			checks["Tab goes to the next tab"] = ui._view.tab == 1 and ui._view.count() == 9
+			_key(KEY_TAB)
+			_key(KEY_TAB)
+			checks["the Controls tab is last"] = ui._view.tab == 3 and ui._view.texts().has("Gamepad layout")
+			_key(KEY_TAB)
 			master_before = GameSettings.get_value("master")
 			_key(KEY_RIGHT))
 		3: _at(0.3, func():

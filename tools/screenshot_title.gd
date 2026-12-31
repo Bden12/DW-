@@ -124,7 +124,10 @@ func _process(delta: float) -> bool:
 				ui._set_focus(ui.main_ids(true).find("options"))
 				ui._activate()
 			"binds":
-				ui._open_page({"id": "bind_key", "heading": "KEYBOARD AND MOUSE", "build": func(): return ui._bind_page("key"), "compact": true, "tight": true})
+				ui._set_focus(ui.main_ids(true).find("options"))
+				ui._activate()
+				ui._to_tab(OptionsView.TAB_CONTROLS)
+				ui._view._entries[0].action.call()
 			"confirm":
 				ui._set_focus(ui.main_ids(true).find("new"))
 				ui._activate()
@@ -134,7 +137,9 @@ func _process(delta: float) -> bool:
 	elif stage == 2 and t > 3.6:
 		stage = 3
 		if view == "options":
-			ui._set_focus(int(OS.get_environment("ROW")) if OS.get_environment("ROW") != "" else 2)   # ROW=6: another row
+			if OS.get_environment("TAB") != "":   # TAB=0..3: another tab
+				ui._to_tab(int(OS.get_environment("TAB")))
+			ui._view.move_to(int(OS.get_environment("ROW")) if OS.get_environment("ROW") != "" else 2)   # ROW=6: another row
 	elif stage == 3 and t > (6.0 if view == "attract" else 5.0):
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)
