@@ -172,6 +172,11 @@ func _begin_windup() -> void:
 	_called = false
 
 
+## It calls every blow by its own, louder sign.
+func is_heavy_hitter() -> bool:
+	return false
+
+
 ## Seconds until the blow it is winding up lands (its wind-up may be held; the hold is in it), or INF.
 func blow_in() -> float:
 	return float(_blow_span(_timer)[0]) if _state == State.WINDUP else INF

@@ -127,6 +127,7 @@ var squad: Squad
 var pincer_side := 0.0
 var _pincer_done := false
 var _parry_call: Label3D
+var _heavy_said := false          # this blow's small parry sign has shown (step 660)
 var _string: Array = []           # a staff string's blows still to come
 var _blow_gen := 0                # bumped by a stun, so a pending blow never lands
 var _banner_cd := 0.0
@@ -328,6 +329,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	else:
 		Sim.reseed(rng)
 	died.connect(func(_w):
+		hide_parry_call()
 		RoyalGuards.cancel(self)   # step 305: a ring or constellation ends with it
 		if job != null:
 			job.died()
@@ -1147,6 +1149,8 @@ func _mind_the_floor() -> void:
 func _physics_process(delta: float) -> void:
 	GroupTactics.run_clock(self, delta)
 	_retry_t = maxf(_retry_t - delta, 0.0)
+	if _state != State.WINDUP:
+		hide_parry_call()
 	if _state != State.TRAVEL and not _run_past.is_empty():
 		_stop_run_past()
 	_unstack()
@@ -1262,6 +1266,7 @@ func _physics_process(delta: float) -> void:
 		State.WINDUP:
 			_stop()
 			face(to, delta, _turn() * 0.25)    # it tracks you a little while it winds up
+			_say_heavy(dist)
 			if _timer <= 0.0:
 				_melee()
 		State.RECOVER, State.DAZED:
@@ -2281,20 +2286,44 @@ func show_parry_call(up := 0.8, flash_at := 1.8) -> void:
 		return
 	ImpactFx.burst(get_parent(), global_position + Vector3(0, flash_at, 0), Vector3.UP, Color(1.0, 1.0, 0.85), 10)
 	if _parry_call == null:
-		var l := Label3D.new()
-		l.text = "◆ PARRY ◆"
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.no_depth_test = true
-		l.fixed_size = false
-		l.pixel_size = 0.012
-		l.font_size = 56
-		l.outline_size = 16
-		l.modulate = Color(1.0, 1.0, 0.8)
-		l.outline_modulate = Color(0.1, 0.12, 0.2)
-		l.position = Vector3(0, body_top + up, 0)
-		add_child(l)
-		_parry_call = l
+		_parry_call = _sign_label("◆ PARRY ◆", 56)
+		_parry_call.position = Vector3(0, body_top + up, 0)
+		add_child(_parry_call)
 	_parry_call.visible = true
+
+
+## Step 660: a slow, heavy hitter (a regular brute with one long wind-up, never a boss).
+func is_heavy_hitter() -> bool:
+	return boss_rank == "" and Encounter.ROLES.has(kind) and Encounter.role(kind) == "brute" and not profile.has("string") and float(profile.get("windup", 0.55)) >= Tuning.HEAVY_SIGN_WINDUP
+
+
+## Its small sign, as long before the blow as the Sluiceguard's and true to a held one: one white diamond over its head and a soft tick, only
+## for a player its blow would reach.
+func _say_heavy(dist: float) -> void:
+	if _heavy_said or _timer > Tuning.PARRY_WINDOW + Sluiceguard.CUE_LEAD or not is_heavy_hitter() \
+			or not target is PlayerController or dist > _reach() + target.hit_radius():
+		return
+	_heavy_said = true
+	Sfx.play("guard_up", global_position + Vector3(0, 1.2, 0), -8.0, Tuning.PARRY_CUE_PITCH)
+	if _parry_call == null:
+		_parry_call = _sign_label("◆", 72)
+		_parry_call.position = Vector3(0, body_top + 0.45, 0)
+		add_child(_parry_call)
+	_parry_call.visible = true
+
+
+func _sign_label(text: String, size: int) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = false
+	l.pixel_size = 0.012
+	l.font_size = size
+	l.outline_size = 16
+	l.modulate = Color(1.0, 1.0, 0.8)
+	l.outline_modulate = Color(0.1, 0.12, 0.2)
+	return l
 
 
 func hide_parry_call() -> void:
@@ -2304,6 +2333,7 @@ func hide_parry_call() -> void:
 
 func _begin_windup() -> void:
 	_state = State.WINDUP
+	_heavy_said = false
 	_timer = float(profile.get("windup", 0.55)) * _tell_mult()
 	# A delay (GDD 17 E): now and then the blow is held a beat longer; the tell stays up all the
 	# while, so it is still fair (it punishes mashing block, not reading).

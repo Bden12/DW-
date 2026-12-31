@@ -1149,6 +1149,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Parry stun", "%s within %s m" % [B.secs(Tuning.PARRY_STUN), B.num(Tuning.PARRY_STUN_RANGE)]],
 				["Parry counter", "%s your STR, unblockable" % B.mult(Tuning.PARRY_COUNTER)],
 				["Move while guarding", B.pct(Tuning.GUARD_MOVE_MULT) + " speed"],
+				["Parry signs", "a ring closing on your feet for a red circle; a white ◆ over a slow, heavy hitter just before its blow lands: press as you see it"],
 				["Guard-break", "Hold guard past %s and brutes may break it: a clear tell, unblockable, parryable" % B.secs(Tuning.GUARD_HOLD)]], true)
 			b += B.example(["A %s blow of %s on you becomes %s when you guard it, or 0 on a parry." % [Compendium.REF_KIND, B.num(Compendium.blow_on_you(c, c.ref)), B.num(Compendium.blow_on_you(c, c.ref) * Tuning.GUARD_DAMAGE_MULT)]])
 			return b

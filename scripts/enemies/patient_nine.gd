@@ -38,6 +38,12 @@ const BURST_REACH := 3.0         # how far toward you the circle sits from the m
 const POUNCE_TELL := [0.55, 0.4, 0.6]
 const POUNCE_LEN := [4.5, 4.5, 9.0]
 const POUNCE_SPEED := 15.0
+## Step 655 (plan row BL9): drawn this much bigger. Its capsule, hit radius and height in SliceContent are scaled to match
+## (0.5, 0.55 and 2.4 before), and so are the pounce's drawn line and the travel radius that makes its hit (1.8 and 1.0 before):
+## with the old one its own chest would stop at your feet before the pounce reached you.
+const MODEL_SCALE := 1.8
+const POUNCE_WIDTH := 2.4
+const POUNCE_RADIUS := 1.3
 const PUDDLE_RADIUS := 1.3
 const PUDDLE_TIME := 5.0
 const SURGE_CD := 9.0
@@ -91,6 +97,8 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	stats.hp *= Tuning.PN_HP_MULT
 	set_stats(stats)
 	break_max = max_hp * BREAK_SHARE
+	if model:
+		model.scale = Vector3.ONE * MODEL_SCALE
 
 
 func is_open() -> bool:   # also Enemy's (an open window: plates and guards off)
@@ -457,10 +465,10 @@ func _pn_pounce(i: int) -> void:
 	_timer = tell
 	face(dir, 1.0, 1000.0)
 	animate("pn_crouch", tell)
-	AttackTelegraph.line(get_parent(), global_position, dir, length, 1.8, tell)
+	AttackTelegraph.line(get_parent(), global_position, dir, length, POUNCE_WIDTH, tell)
 	var from := global_position
 	_queued = func():
-		_begin_travel(dir, length, POUNCE_SPEED, "pn_leap", 1.0,
+		_begin_travel(dir, length, POUNCE_SPEED, "pn_leap", POUNCE_RADIUS,
 			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * (1.4 if i == 2 else 1.0),
 				pc.stats.spirit, pc.stats.get_res(Enums.Element.THUNDER)), false),
 			State.SPECIAL, 0.0, "", func(): _pn_land(from, i))

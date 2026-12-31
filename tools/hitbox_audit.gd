@@ -34,6 +34,7 @@ const KNOWN := {
 		"capsule": "step 638: the same rings and tails; the capsule is the robe"},
 	"Solarch": {"capsule": "step 329: the spread wings and the corona mane widen the model; the capsule is the body (a 20 m court)"},
 	"Wickgulper": {"capsule": "step 474: long and low, all head and tail; the capsule is as wide as its shoulders, so you can stand at its flank while it chokes"},
+	"Patient Nine": {"capsule": "step 655: the tank rim it wears is open but counts as solid, and the ears hang over it; the capsule is the body, so you can stand under the rim"},
 	"Lode Warden": {"capsule": "step 435: long and low, with a tail; the capsule is as wide as its shoulders, so you can stand at its flanks"},
 	"Spire Leviathan": {"hit": "the long snout reaches 1.6 m forward of the capsule (its body is a separate tube)"},
 }
