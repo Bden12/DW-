@@ -17,7 +17,7 @@ One session a row, **one after another** (rows share the build scripts and `rig.
 | BL2 | Zenith Sovereign | The final boss is a tenth of the screen's height; the floor rings are louder | `MODEL_SCALE` 2.4 to about 3.6; wider gold rings behind the head | M | done, step 638 ([before / after](art/boss-looks-sovereign.jpg)) |
 | BL3 | Custodian | Grey-green on a grey-green floor (brightness about 61 on 50) | Rust-orange plates on shoulders and back | S | done, step 639: stands out by colour; in greyscale the plates sit at floor brightness |
 | BL3b | Custodian | In greyscale the orange plates sit at floor brightness | Wide near-black edges and seams round the plates (owner's yes, 30 Dec 2026) | S | done, step 644 ([before / after](art/boss-looks-custodian.jpg)): outline 11–19 on a floor of 91–102; the plates themselves stay about floor brightness, and from straight in front the grey-green door hides most of the change |
-| BL4 | **Astrarch** | Its guard's body (Starstag) plus a crown, and the crown breaks off | **Overhaul:** a stag-shaped hole in the night sky | L | open |
+| BL4 | **Astrarch** | Its guard's body (Starstag) plus a crown, and the crown breaks off | **Overhaul:** a stag-shaped hole in the night sky | L | done, step 642 ([before / after](art/boss-looks-astrarch.jpg)): the owner's pick, the Wheel |
 | BL5 | **Solarch** | Its guard's body (Dawn Lion) plus wings; the sun boss is a dark shape | **Overhaul:** the sunrise | L | open |
 | BL6 | Lunarch | Its guard's body (Tidemoth); the moon disk does read | Silver crescents stretched past the wingtips: two moons frame the disk | S | open |
 | BL7 | Vesper | Starry blue wings on a starry blue floor (about 68 on 51) | Pale moon-silver wing panels | S | done, step 652 ([before / after](art/boss-looks-vesper.jpg)): panels about 164–168 on a floor of 46; wings raised high show their dark undersides |
@@ -46,4 +46,5 @@ Resculpt on the **existing skeletons**: the joints are new and good (`PLAN-enemy
 - `RES=960x540 TIMEOUT=540 tools/sh/render.sh ...`; an arena shot takes about 4 minutes, two at a time at most.
 - Sluiceguard `screenshot <out> sluice` · Sovereign `screenshot_orrery <out>` · Custodian, Patient Nine `screenshot_crucible <out> custodian|patient` (Patient Nine was in its
   pipes: catch it out) · Solarch `screenshot_solarch <out> 1 live` (its own wide camera; about 1.5x bigger in play) · Knellborn `screenshot_under <dir> gloamfen|skyreach boss`.
-- **Nothing shoots the Astrarch or Lunarch in their arenas.** BL4 adds that (one tool for both), and takes the "before" shots first.
+- Astrarch, Lunarch: `screenshot_royal <dir> astrarch|lunarch [guard]`, whole and with the part broken, about a minute. The Star arena's floor is pale, so dark reads and cream or
+  silver fades; the Lunarch's open isles have no pulled-back camera: it is fought at the usual 14 m.

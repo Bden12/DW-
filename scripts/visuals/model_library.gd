@@ -356,9 +356,9 @@ const HIDES := {
 	&"tidemoth": {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("4a4270"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
-	&"astrarch": {
-		"main": [Color("7f93b8"), FUR, 0.6, 0.9, 0.0], "belly": [Color("f4f1e8"), FUR, 0.5, 0.9, 0.0], "dark": [Color("2c3856"), FUR, 0.6, 0.9, 0.0],
-		"accent": [Color("f0d890"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"astrarch": {   # step 642: near-black on the Star arena's pale floor; the mane stays white and the tines gold
+		"main": [Color("151a30"), FUR, 0.6, 0.85, 0.0], "belly": [Color("f2f5ff"), FUR, 0.5, 0.9, 0.0], "dark": [Color("0d1020"), FUR, 0.6, 0.7, 0.0],
+		"accent": [Color("e0a83c"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("e6a83a"), Vector3.ONE * 5.0, 0.4, 0.35, 0.4], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"bellwether": {
 		"main": [null, FUR, 0.9, 0.95, 0.0], "belly": [Color("5c4a3e"), FUR, 0.8, 0.9, 0.0], "dark": [Color("33302a"), FUR, 0.7, 0.9, 0.0],
 		"accent": [Color("cdbb8c"), Vector3(6.0, 2.0, 6.0), 0.9, 0.7, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
@@ -1823,7 +1823,7 @@ func _r_tidemoth() -> void:
 
 
 ## Astrarch (step 331, R4-20) — the Star Royal: the Starstag's frame at war scale (the game scales it x2.6,
-## Astrarch.MODEL_SCALE), the same rig; its Blender mesh adds a crown of gold-and-starlight tines (named "crown": it
+## Astrarch.MODEL_SCALE), the same rig under its own sculpt (step 642: its antlers are one great ring); the crown in it (named "crown": it
 ## goes dark when the crown breaks). Without the mesh the boss draws a ring of spikes itself.
 func _r_astrarch() -> void:
 	_r_starstag()
