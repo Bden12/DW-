@@ -42,17 +42,13 @@ func begin(p_bot, player: PlayerController) -> bool:
 		print("FAIL --at %s belongs to --region %s" % [bot.region_at, start.region])
 		return false
 	var arena = bot.arena
+	if OS.get_cmdline_user_args().has("--hard"):   # step 666: the same fight on Hard, run by hand (not a check.sh option)
+		arena.set_mode(Enums.Mode.HARD)
 	if start.has("key"):   # a Skyreach sanctum: the tools and seals a player has by then
 		player.progress.grant_tool(ToolItem.STARHOOK)
 		player.progress.grant_tool(ToolItem.SUNLENS)
 		arena.progress.quests_done[SkyreachField.TRIAL_FLAG] = true
 		arena.dungeon_key = start.key
-		arena.build_dungeon()
-		bot._hook_region()
-	var mode := int(OS.get_environment("SMOKE_MODE"))   # step 664: 1 Hard .. 3 Nightmare (check.sh plays Normal)
-	if mode > 0:
-		arena.mode = mode
-		player.progress.mode = mode
 		arena.build_dungeon()
 		bot._hook_region()
 	arena.enter_dungeon(player)
@@ -65,8 +61,6 @@ func begin(p_bot, player: PlayerController) -> bool:
 	if room == null:
 		return false
 	player.progress.level = maxi(player.progress.level, d.zone_max)
-	if mode > 0:   # the level that mode's enemies stand at
-		player.progress.level = maxi(player.progress.level, Difficulty.enemy_level(d.zone_min, d.zone_max, 1, d.mode))
 	player.recompute_stats(true)
 	player.global_position = _way_in(d)
 	player.snap_visual()

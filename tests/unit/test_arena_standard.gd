@@ -45,6 +45,11 @@ func _free(list: Array) -> void:
 			n.free()
 
 
+## The rebuilt ones this file can drive. A boss with a brain of its own is measured in its step's test (the Astrarch: test_step666.gd).
+func _knellborn() -> Array:
+	return ArenaStandard.REBUILT.filter(func(k): return own(SliceContent.make_enemy(k)) is Knellborn)
+
+
 ## Leaves it open for `seconds`, as the end of one of its own moves does.
 func _open(e: Knellborn, seconds: float) -> void:
 	var m := PatternMove.new("test")
@@ -60,15 +65,14 @@ func _open(e: Knellborn, seconds: float) -> void:
 
 func test_every_boss_is_on_one_list() -> void:
 	for kind in SliceContent.BOSSES:
-		var n := int(ArenaStandard.NOT_YET.has(kind)) + int(kind in ArenaStandard.BY_REVIEW) + int(kind in ArenaStandard.REBUILT) \
-			+ int(ArenaStandard.REBUILT_OWN_TEST.has(kind))
+		var n := int(ArenaStandard.NOT_YET.has(kind)) + int(kind in ArenaStandard.BY_REVIEW) + int(kind in ArenaStandard.REBUILT)
 		check(n == 1 or not SliceContent.BOSSES[kind].get("boss", "") in ["boss", "mini"], "%s is on %d lists of the arena standard" % [kind, n])
-	for kind in ArenaStandard.NOT_YET.keys() + ArenaStandard.BY_REVIEW + ArenaStandard.REBUILT + ArenaStandard.REBUILT_OWN_TEST.keys():
+	for kind in ArenaStandard.NOT_YET.keys() + ArenaStandard.BY_REVIEW + ArenaStandard.REBUILT:
 		check(SliceContent.BOSSES.has(kind), "%s is a boss" % kind)
 
 
 func test_the_room_is_awake_from_phase_one_without_a_cast() -> void:
-	for kind in ArenaStandard.REBUILT:
+	for kind in _knellborn():
 		for mode in MODES:
 			var p := _player(Vector3(0, 0, 5))
 			var e := _boss(kind, p, mode)
@@ -80,7 +84,7 @@ func test_the_room_is_awake_from_phase_one_without_a_cast() -> void:
 
 ## An ordinary run takes one moment of the room's cycle for each spot, the wide run (TEST_SWEEP=1) all three.
 func test_an_opening_is_never_quiet_and_there_is_always_a_place_to_hit_from() -> void:
-	for kind in ArenaStandard.REBUILT:
+	for kind in _knellborn():
 		for ph in [1, 2, 3]:
 			var p := _player(Vector3.ZERO)
 			var e := _boss(kind, p, MODES[ph % 2])
