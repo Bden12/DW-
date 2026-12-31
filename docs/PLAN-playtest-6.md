@@ -23,7 +23,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 3 | B4 | Lode Warden | 667, done; not played yet | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
 | 3 | B5 | Tolmarrow | 668, done; not played yet | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
 | 4 | B6 | Custodian and Thornwarden | next free | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
-| 4 | B7 | The other weak arenas, one by one | next free | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
+| 4 | B7 | The other weak arenas, one by one | 679, done; not played yet | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
 | 4 | T | Trials of the Grid and the Swarm | next free | `crucible.gd` (secrets; **after B1**) | L |
 | 4 | J | Bigger, harder climbing towers | 671, done | `wayside_ruin.gd` | M |
 | 4 | R | Flare run: **done, step 672** ([PLAN-flare-run.md](PLAN-flare-run.md)) | 672 | `flare_run.gd`, `dawn_sanctum.gd` (room X) | M |
@@ -73,7 +73,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | done (step 664) |
 | Trial of the Grid and of the Swarm are lame | Four corner plates under two sweepers; four tanks to smash | T | open |
 | Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | done (step 665); his own damage more than doubled, the whole fight 167% of max HP (123 before, same hands), 195 wanted |
-| Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B7 open |
+| Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B5 and B7 built, B6 open |
 | Ascendancy trees are a list | The nodes already have tree positions; the page draws rows | A | done (674, look A, one per form) |
 | Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | open |
 | Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | open |
@@ -286,6 +286,7 @@ Check: the arena check, --region aetherworks --at custodian, --region gloamfen -
 ```
 
 ### B7 The other weak arenas
+**Done (step 679); not played yet.** What each room does: GDD 18 "The last five rooms".
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row B7"). Plan: docs/PLAN-playtest-6.md, item B7. Skills: enemy-kind, dungeon. Use Opus.
 Sluiceguard, Bellwether, Wickgulper, Lunarch and Zenith Sovereign are weak against the boss arena standard (GDD 18). One change each, the smallest that passes, shipped one at a time:

@@ -1,8 +1,8 @@
 class_name GulperLair
 extends Node3D
 ## Where a Wickgulper lies (step 474, GDD 20): what the fight is over, kept apart from the colossus. Four glowcaps, each a safe circle in the
-## Hush. It eats them, one at a time, and each grows back; it never takes the last. In its second phase it drinks the beetle's lamp and the
-## cave's own two hazards wake along the walls; toppled, it coughs the lamp up again.
+## Hush. It eats them, one at a time, and each grows back; it never takes the last. Two of the cave's own hazards are awake along the walls from the
+## start (step 679); in its second phase it drinks the beetle's lamp and all four are; toppled, it coughs the lamp up again.
 ## With a DeepLight (the Deep) a cap holds off the dark; without one (a test, a tool) it is only a light.
 
 const BAIT := &"gulper_bait"            # glowseeds that lie burning (DeepThrown)
@@ -24,6 +24,7 @@ var overload := 0
 var asleep := false                      # starts dark: its caps open one after another when the fight begins (`wake`)
 var caps: Array[Dictionary] = []         # {at, lit, left (s until it is back), node, omni, circle}
 var hazards: Array[Node3D] = []
+var _stirred := 0                        # how many of WAKE are awake
 var drunk := false                       # the beetle's lamp is in its belly
 var _all := {}                           # the circle that lights the whole lair once it is won
 
@@ -190,18 +191,63 @@ func cough() -> bool:
 	return true
 
 
-## The cave's own pair of hazards, by turns along the walls.
-func stir() -> void:
-	if not hazards.is_empty() or not is_inside_tree():
+## The cave's own pair of hazards, by turns along the walls: the first `n` of WAKE's four. They run on the colossus's clock (`run`).
+func stir(n := WAKE.size()) -> void:
+	if not is_inside_tree():
 		return
 	var pair: Array = DeepHazards.PAIR[biome]
-	for i in WAKE.size():
-		for n in DeepHazards.build({"what": pair[i % 2], "at": WAKE[i], "along": PI / 2.0 if i % 3 == 0 else 0.0, "offset": 0.9 * i}, mode, overload):
-			hazards.append(n)
-			if Engine.is_in_physics_frame():
-				add_child.call_deferred(n)
-			else:
-				add_child(n)
+	while _stirred < mini(n, WAKE.size()):
+		var i := _stirred
+		_stirred += 1
+		for h: Node3D in DeepHazards.build({"what": pair[i % 2], "at": WAKE[i], "along": PI / 2.0 if i % 3 == 0 else 0.0, "offset": 0.9 * i}, mode, overload):
+			_add(h)
+
+
+func _add(h: Node3D) -> void:
+	h.ready.connect(h.set_physics_process.bind(false))
+	hazards.append(h)
+	if Engine.is_in_physics_frame():
+		add_child.call_deferred(h)
+	else:
+		add_child(h)
+
+
+## `near`: one within NEAR m of here that is at rest stays at rest (what strikes beside the colossus takes its turn).
+func run(delta: float, near := Vector3.INF) -> void:
+	for h in hazards:
+		if is_instance_valid(h) and h.is_inside_tree() and (near == Vector3.INF or warns(h) or h.global_position.distance_to(near) > NEAR):
+			h.advance(delta)
+
+
+const NEAR := 7.5
+
+
+static func warns(h: Node3D) -> bool:
+	return h.look() in ["warn", "live", &"warn", &"live"]
+
+
+## The one of the pair that strikes by itself, for a strike beside the colossus; the still ones (mire, spores) would only lie there.
+const STRIKES := {DeepBiome.BASALT: DeepHazards.PIPES, DeepBiome.WORKINGS: DeepHazards.GEYSER, DeepBiome.CRYSTAL: DeepHazards.CRYSTAL,
+	DeepBiome.FOSSIL: DeepHazards.ROCKS}
+
+## One strike at `at` (the lair's own metres), its warning beginning now; `along`: which way a row of them lies. It is not in `hazards`: whoever asked runs
+## it, for `strike_time` s, and frees it.
+func strike(at: Vector3, along: float) -> Node3D:
+	var h: Node3D = DeepHazards.build({"what": STRIKES[biome], "at": at, "along": along, "offset": 0.0}, mode, overload)[0]
+	h.phase_offset = h.geyser_period() - FloorHazard.GEYSER_WARN if h is FloorHazard else h.rest()
+	h.throws = false
+	if h is FloorHazard:
+		h.lifetime = strike_time(h)
+	h.ready.connect(h.set_physics_process.bind(false))
+	if Engine.is_in_physics_frame():
+		add_child.call_deferred(h)
+	else:
+		add_child(h)
+	return h
+
+
+static func strike_time(h: Node3D) -> float:
+	return FloorHazard.GEYSER_WARN + 0.9 if h is FloorHazard else h.period() - h.rest()
 
 
 func calm() -> void:
@@ -209,6 +255,7 @@ func calm() -> void:
 		if is_instance_valid(h):
 			h.queue_free()
 	hazards.clear()
+	_stirred = 0
 
 
 ## The colossus is down: everything lights, and stays so.

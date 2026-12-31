@@ -101,6 +101,8 @@ var overload: int = 0
 ## A Distorted run's Restless floor (GDD 22): the rest windows scale by this; warnings never do.
 var rest_mult := 1.0
 var hits: int = 0
+## GEYSER: it throws whoever it hits clear. Off for one that bursts beside a boss (step 679): that moves you round it, not away.
+var throws := true
 ## Off: no effect and a dim, drained look. Valves switch sets of hazards through `tag`.
 var active := true
 ## CONVEYOR: the lane's direction (radians, 0 = +x); `reverse_conveyor` flips it (puzzles).
@@ -475,7 +477,8 @@ func _erupt() -> void:
 		away.y = 0.0
 		if away.length() < 0.1:
 			away = Vector3.BACK
-		p.shove(away.normalized() * (COOLANT_THROW if kind == Kind.COOLANT else GEYSER_THROW))
+		if throws:
+			p.shove(away.normalized() * (COOLANT_THROW if kind == Kind.COOLANT else GEYSER_THROW))
 	if is_inside_tree():
 		_sound("geyser_burst", 0.0)
 		_spout()

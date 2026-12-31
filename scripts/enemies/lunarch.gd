@@ -6,7 +6,8 @@ extends Enemy
 ## and only then does the moon-disk on its back hang within a hook's reach (a StarAnchor, live only while it is open).
 ## A broken disk ends Mirror Phase. Phase 2: the bridges fade sooner and it flies between isles (`_begin_travel` at a steady speed, never a cut);
 ## phase 3: low gravity over every isle, and two Tide Rings at once. No move pushes or drags a player off an isle: the
-## host's `move_shove` stops at each isle's warn line. It runs kit moves through `BossMoveSet`: it is the host they ask.
+## host's `move_shove` stops at each isle's warn line. The room (step 679): the sea comes over the isle by itself, a low wave (MoonHazard TIDE) from beside the
+## moth and across it, all fight and through its openings: jump it. It runs kit moves through `BossMoveSet`: it is the host they ask.
 
 signal phase_changed(phase: int)
 signal toppled_now
@@ -65,6 +66,9 @@ var moves := BossMoveSet.new()
 var disk_anchor: StarAnchor
 var shadow: MeshInstance3D
 var lowgrav: Array = []
+var tide: MoonHazard              # the room's wave now running, or null
+var tides := 0
+var _sea := RoomClock.new(Tuning.LU_SEA_FIRST)
 
 var _anchored := false
 var _stage_t := 0.0
@@ -347,6 +351,7 @@ func _physics_process(delta: float) -> void:
 	_check_phase()
 	moves.tick(delta)
 	pressure.tick(delta, stage == Stage.TOPPLED)
+	_tick_sea(delta)
 	for c in copies:
 		if is_instance_valid(c):
 			(c as MoonCopy).hover = _body_y + _hover_y + 0.18 * sin(_bob * 1.6)   # they breathe with it: only the shadow tells
@@ -648,6 +653,44 @@ func _moon_cry() -> void:
 			move_shove(p, away.normalized() * 8.0)
 
 
+# --- The room: the sea over the isle (step 679) -----------------------------------------------------
+
+## One wave at a time, never over its own rings, the mirrors, a flight between isles or Hard's extra attack.
+func _tick_sea(delta: float) -> void:
+	if is_instance_valid(tide):
+		tide.advance(delta)
+		if tide._t >= MoonHazard.TIDE_WARN + tide.tide_travel():
+			tide.queue_free()
+			tide = null
+	var held := is_instance_valid(tide) or stage in [Stage.MIRROR, Stage.FLY] or _ring2_in > 0.0 or (stage == Stage.CAST and _open_s > 0.0) or (hard != null and hard.running()) \
+		or moves.running.any(func(m): return m is TideRing) or not RoomClock.has_room(self)
+	if not _sea.due(delta, is_open(), Tuning.BOSS_TOPPLE_PACE if stage == Stage.TOPPLED else 1.0, held):
+		return
+	tides += 1
+	tide = MoonHazard.tide(_sea_from(), 0.0, mode, overload)
+	_sea.left = MoonHazard.TIDE_WARN + tide.tide_travel() + SpireLeviathan.mode_gap(Tuning.LU_SEA_REST[phase], mode)
+	tide.phase_offset = MoonHazard.TIDE_REST * tide._dead()   # its warning begins at once
+	tide.ready.connect(tide.set_physics_process.bind(false))   # driven here
+	move_add_piece(tide)
+
+
+## Where it rises: LU_SEA_FROM m from the moth and on its isle, a little past a right angle from you, so it crosses you both.
+func _sea_from() -> Vector3:
+	var me := Vector3(global_position.x, 0, global_position.z)
+	var d := target.global_position - me
+	var a := atan2(d.x, d.z)
+	var best := me
+	var least := INF
+	for i in 12:
+		var turn := wrapf(TAU * i / 12.0, -PI, PI)
+		var at := me + Vector3(sin(a + turn), 0, cos(a + turn)) * Tuning.LU_SEA_FROM
+		var cost := absf(absf(turn) - 1.4) + (0.0 if isle_at(at, 0.8) >= 0 else 10.0) + rng.randf() * 0.05
+		if cost < least:
+			least = cost
+			best = at
+	return best
+
+
 ## The sanctum that holds this fight (the nearest ancestor that knows its arena) tells it the isles and bridges.
 func _find_arena() -> void:
 	if not isles.is_empty():
@@ -666,6 +709,10 @@ func clear_arena() -> void:
 	moves.cancel_all()
 	pressure.clear()
 	_clear_copies()
+	if is_instance_valid(tide):
+		tide.queue_free()
+	tide = null
+	_sea.restart(Tuning.LU_SEA_FIRST)
 	for h in lowgrav:
 		if is_instance_valid(h):
 			h.queue_free()

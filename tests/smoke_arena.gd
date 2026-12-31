@@ -4901,4 +4901,8 @@ func _orrery_checks() -> Dictionary:
 ## The Orrery Citadel with its waystone attuned: the entry puts the bot beside the shrine at the orrery's door (the retry loop).
 func _start_at_orrery(player: PlayerController) -> void:
 	arena.progress.quests_done[OrreryCitadel.ORREY_STONE] = true
+	if OS.get_cmdline_user_args().has("--hard"):   # step 679: by hand, as SmokeBosses' (not a check.sh option)
+		arena.progress.unlock_mode(Enums.Mode.HARD)
+		arena.set_mode(Enums.Mode.HARD)
+		_hook_region()
 	_start_at_citadel(player)

@@ -51,6 +51,10 @@ const PARRY_CUE_GAP := 0.15        # circles landing together tick once
 ## SLUICEGUARD_OPEN seconds (GDD 08).
 const SLUICEGUARD_GUARD_MULT := 0.5
 const SLUICEGUARD_OPEN := 4.0
+## Its room (step 679, SluiceSurge): an edge geyser's water marches in to you, this many bursts, this often (s).
+const SLUICE_SURGE_FIRST := 5.0
+const SLUICE_SURGE_REST := 7.0
+const SLUICE_SURGE_BURSTS := 3
 ## The Thornwarden (Blightroot Hollow's mini-boss, step 149): its bark takes THORNWARDEN_BARK_MULT of a
 ## blow or shot from its front arc; after an Uproot charge it is stuck THORNWARDEN_STUCK s, bark open,
 ## taking THORNWARDEN_OPEN_MULT (the opening its own move makes, GDD 18).
@@ -333,6 +337,17 @@ const ZS_ENRAGE_CAP := [1.4, 1.6, 1.8, 2.0]   # per Enums.Mode
 ## the killing blow) and lands you on the last isle you stood on. The last shield: blows spark until reflected sunlight (a
 ## Sunlens beam that bounced off a mirror) rests on the crown for ZS_SHIELD_SUN s in all.
 const ZS_SHATTER_WARN := 3.0
+## Her room (step 679): the three rings by turns put a hand of light on the floor that sweeps round her. ZS_HAND_REST: s of rest between two, by phase;
+## it starts ZS_HAND_LEAD rad short of you and turns ZS_HAND_SWEEP rad at ZS_HAND_RATE rad/s.
+const ZS_HAND_FIRST := 3.0
+const ZS_HAND_REST := [4.0, 4.0, 3.5, 3.0]
+const ZS_HAND_OPEN_REST := 0.3
+const ZS_HAND_TELL := 1.0
+const ZS_HAND_LEAD := 0.8
+const ZS_HAND_SWEEP := 1.5
+const ZS_HAND_RATE := 0.85
+const ZS_HAND_WIDTH := 0.7
+const ZS_HAND_BLOW := 1.0
 const ZS_FALL_SHARE := 0.08
 const ZS_SHIELD_SUN := 1.2
 ## Step 330 (R4-18): the Lunarch's moves, built on the kit so the Zenith Sovereign can borrow them. Gravity Well (the
@@ -382,6 +397,10 @@ const SZ_SPITS := [3, 3, 3, 4]
 ## they are dead it stays open SZ_STUN_OPEN s, then fights on with the patterns slower (SZ_PAT_AFTER).
 const SZ_DEF_MULT := 1.25
 ## Step 330 (R4-18): the Lunarch's health, a Royal at 1.3x Specimen Zero's (SZ_HP_MULT x 1.3) on the same base row.
+## The Lunarch's room (step 679): a low wave off the isle's edge, across the moth. LU_SEA_REST: s of calm between two, by phase.
+const LU_SEA_FIRST := 4.0
+const LU_SEA_REST := [4.0, 4.0, 3.2, 2.5]
+const LU_SEA_FROM := 6.0               # m from the moth to where it rises
 const LUNARCH_HP_MULT := 4.875   # step 360: 3.25 x 1.5
 ## Step 360 (owner's playtest: a Lv 66 build killed each Royal in 15 s; GDD 18 "The Royals' pressure"; RoyalPressure). The moves a
 ## Royal finishes in a phase before its HP can pass the phase's end (in the last phase it holds at RP_LAST_HOLD of max HP) and
@@ -942,6 +961,10 @@ const WG_FAKE_RING := 2.7
 const WG_CAP_LIGHT := 6.5
 const WG_REGROW := 16.0
 const WG_GUT_LIGHT := 5.0
+## Its cave (step 679): how many of the lair's four hazards are awake, by phase; and s between two that strike beside it while it is open.
+const WG_CAVE := [0, 2, 4]
+const WG_CAVE_OPEN_REST := 0.5
+const WG_CAVE_LONG := 2.0              # an opening shorter than this is left alone
 ## Step 441, the Drowned Gate. A carried flame burns `flame` s away from any lamp; its circle draws in from `most` to `least` m; a blow costs
 ## it `blow` s, and it warns with `low` s left. `lamp`: the circle of a gate lamp once it is lit; `doors`: the one round the doors with all
 ## three of theirs burning.
