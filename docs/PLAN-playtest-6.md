@@ -16,7 +16,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 1 | M | Map markers, siege alert and offers | 649 | `minimap.gd`, `hud.gd`, `test_arena.gd` (siege block) | M |
 | 1 | H | The Hush after the lampstead | 650 | `deep_dungeon.gd`, `deep_hush.gd` | S |
 | 1 | D | Normal 25% harder, packs that can kill, the parry cue | 651 | `tuning.gd`, `enemy.gd`, `field_area.gd` (`_pack`), `attack_telegraph.gd`, `ordeal_guardian.gd` | L |
-| 2 | S | Boss arena standard, tried on Klaxon and Vesper | 663, done; **the owner plays both next** | GDD 18, `klaxon.gd`, `vesper.gd`, `royal_pressure.gd` | M |
+| 2 | S | Boss arena standard, tried on Klaxon and Vesper | 663, done; accepted by the owner, not played yet | GDD 18, `klaxon.gd`, `vesper.gd`, `royal_pressure.gd` | M |
 | 3 | B1 | Patient Nine | next free | `patient_nine.gd`, `crucible.gd` (pen) | L |
 | 3 | B2 | Specimen Zero | next free | `specimen_zero.gd` | L |
 | 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | next free | `astrarch.gd`, `starfall_sanctum.gd` | L |
@@ -33,6 +33,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 5 | V | Balance check, build, patch notes | next free | version, `PATCH-NOTES-playtest-6.md`, overview docs | M |
 
 **Batch 3 has a gate.** It starts only after the owner has played Klaxon and Vesper from row S and said yes to hazards that stay live while the boss is open.
+Owner, 31 Dec 2026, before playing them: "the fights are fine I don't need to play it yet". So playing first is no longer required; how they feel in play is still unjudged.
 
 **Boss looks run at the same time** ([PLAN-boss-looks.md](PLAN-boss-looks.md)). Never run a boss's look row and its row here together; check `tools/sh/branches.sh` first.
 The pairs: Vesper (BL7 and S), Patient Nine (BL9 and B1), Astrarch (BL4 and B3), Lunarch and Bellwether (BL6, BL8 and B7), Solarch (BL5 and F).
@@ -176,7 +177,7 @@ Report a before/after table with what missed its goal. Never tune past the value
 ## Batch 2
 
 ### S Boss arena standard, tried on Klaxon and Vesper
-**Done (step 663), waiting on the owner's verdict.** The standard and the live table are in GDD 18 "The boss arena standard". Leaving the hazards on was not enough: both rooms were empty in phase 1, and Vesper's
+**Done (step 663); accepted by the owner, not played yet.** The standard and the live table are in GDD 18 "The boss arena standard". Leaving the hazards on was not enough: both rooms were empty in phase 1, and Vesper's
 comets seldom came near it, so in an opening they now come and circle it. Left out on purpose: turning a hazard on the boss (rule 6), so the question stays one question.
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row S"). Plan: docs/PLAN-playtest-6.md, item S. Skill: enemy-kind. Use Opus.
