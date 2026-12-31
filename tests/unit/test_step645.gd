@@ -43,3 +43,18 @@ func test_other_slows_still_reach_a_jumper() -> void:
 	pc.apply_terrain(0.5)
 	eq(pc.terrain_mult, 0.5)
 	pc.free()
+
+
+## Headless the warm-up sleeps; its pieces still build, and none is left where a fighting bot or the room would take it for real.
+func test_the_leviathans_warm_up_leaves_nothing_live() -> void:
+	for w in [LeviathanWarmup.new(), GloamWarmup.new()]:   # both share BossWarmup
+		tree.root.add_child(w)
+		w._fill()
+		check(w.steps.size() >= 8, "it has its pieces")
+		for s in w.steps:
+			(s as Callable).call()
+		if w is LeviathanWarmup:
+			for g in [&"telegraphs", &"hazards", &"water_tornado", &"enemies"]:
+				for n in tree.get_nodes_in_group(g):
+					check(not w.is_ancestor_of(n), "nothing of it in %s" % g)
+		w.free()
