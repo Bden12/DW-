@@ -67,7 +67,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
 - **Titles and the front desk** (skill `front-desk`): a session renames itself `NEEDS YOU: <question>` or `CHECK: <what>` while it waits on the owner, and
   `* <step> <detail>` once finished and merged, and tells the session titled `FRONT DESK`. "status" from the owner means that skill's report.
 - **Merge each verified step to `main`** (standing permission): unit tests green and the needed bot
-  run passing, fast-forward or merge `main`, push, check the push (skill `verify-and-ship`). A step
+  run passing, fast-forward or merge `main` (a moved `main` that touched none of the step's files: re-run only the step's own tests and bot run), push, check the push (skill `verify-and-ship`). A step
   that fails or is half done stays on its branch.
 - **Check every branch before reviewing or planning**: work sits on other branches not yet in
   `main` (`tools/sh/branches.sh`, or `git fetch origin` then `git log HEAD..origin/<branch>`).

@@ -54,11 +54,20 @@ description: Verify and ship an EvoShard change: unit tests, the bot run it need
 - Merging session branches: merge the clean ones first, run the unit tests after each merge, and once at the end the runs `scope.py` names for the merged files. When keeping both sides of a conflict, check the lines the two sides share: a dictionary or table row they both carried ends up twice (a duplicated key is a parse error). Recount anything totalled in the docs (e.g. the audio README's stream count = sounds × 5).
 - **Then merge to `main`** (standing rule, AGENTS.md): once every check above has passed, `git fetch origin main`;
   if `main` hasn't moved, fast-forward it (`git push origin HEAD:main`); if it has, merge `origin/main` into the
-  branch, rerun the unit tests (and the bot run the change needs), then push the branch and `HEAD:main`.
+  branch, re-test as below, then push the branch and `HEAD:main`.
   Verify with `git fetch origin main; git rev-parse FETCH_HEAD HEAD`. Never push to `main` with a failing check.
-  `check.sh` imports by itself when the merge brought a new `class_name`. Merge `main` in before the final run,
-  not after it, so the suite runs once. Read the `N tests, 0 failures` line before pushing: never chain the push after
+  `check.sh` imports by itself when the merge brought a new `class_name`. If `main` has already moved, merge it in before the
+  full run, so the suite runs once. Read the `N tests, 0 failures` line before pushing: never chain the push after
   `check.sh | tail` with `&&`, since `tail` always succeeds (step 197 pushed past a failed run that way).
+- **Re-test after merging a moved `main`** (owner's rule, step 669). The step has had its full run (and its bot run) on
+  its own work. Before merging, `tools/sh/branches.sh --overlap`: its last list is the step's files that `main` changed too.
+  - **That list is empty and the merge had no conflict:** re-run only the step's own tests and its own bot or boss run:
+    `tools/sh/check.sh [the step's bot flag] --only <its test files>` (no test of its own: the ones covering its files;
+    no bot needed: leave the flag out).
+  - **Anything listed, or a conflict:** the full run as before.
+  - **A batch of side-by-side steps:** whoever coordinates it runs `python3 tools/sh/wide.py` once, after the last one
+    lands. A lone step leaves clashes to the wide run before any build or playtest. Accepted trade-off: until then a clash
+    between two changes can sit in `main`.
 - Push with `git push origin <branch>`, retrying up to 4 times with backoff (2, 4, 8, 16 s). Then verify: `git fetch origin <branch>; git rev-parse FETCH_HEAD HEAD` must print the same hash twice.
 
 ## 5. Report
