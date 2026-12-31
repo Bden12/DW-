@@ -17,11 +17,11 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 1 | H | The Hush after the lampstead | 650 | `deep_dungeon.gd`, `deep_hush.gd` | S |
 | 1 | D | Normal 25% harder, packs that can kill, the parry cue | 651 | `tuning.gd`, `enemy.gd`, `field_area.gd` (`_pack`), `attack_telegraph.gd`, `ordeal_guardian.gd` | L |
 | 2 | S | Boss arena standard, tried on Klaxon and Vesper | 663, done; accepted by the owner, not played yet | GDD 18, `klaxon.gd`, `vesper.gd`, `royal_pressure.gd` | M |
-| 3 | B1 | Patient Nine | next free | `patient_nine.gd`, `crucible.gd` (pen) | L |
+| 3 | B1 | Patient Nine | 664, done; not played yet | `patient_nine.gd`, `crucible.gd` (pen) | L |
 | 3 | B2 | Specimen Zero | 665, done | `specimen_zero.gd` | L |
 | 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | 666, done; not played yet | `astrarch.gd`, `starfall_sanctum.gd` | L |
 | 3 | B4 | Lode Warden | 667, done; not played yet | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
-| 3 | B5 | Tolmarrow | next free | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
+| 3 | B5 | Tolmarrow | 668, done; not played yet | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
 | 4 | B6 | Custodian and Thornwarden | next free | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
 | 4 | B7 | The other weak arenas, one by one | next free | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
 | 4 | T | Trials of the Grid and the Swarm | next free | `crucible.gd` (secrets; **after B1**) | L |
@@ -70,7 +70,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Crucible lasers hard to read: two or four? | Two beams; the other lines are floor warnings of where each will be in 0.7 s | L | open |
 | "Rework regular enemies ... never in a position to die" | Blow rate is capped, disks out-heal a pack, auto-block takes much of the rest | D | open |
 | Half stuck on a shrine for a second | Unknown. Suspects: the plinth's 0.5 m step, or the save written that moment | F | not reproduced (645) |
-| Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | open |
+| Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | done (step 664) |
 | Trial of the Grid and of the Swarm are lame | Four corner plates under two sweepers; four tanks to smash | T | open |
 | Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | done (step 665); his own damage more than doubled, the whole fight 167% of max HP (123 before, same hands), 195 wanted |
 | Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B7 open |
@@ -91,7 +91,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Deep-only boards, cores and weapons | None exist; only three relics drop there | G | done (step 676): 2 boards, 2 cores, 3 weapons; GDD 20 "Deep gear" |
 | Super Elites too tanky on Hard | One is worth about 21 regulars of hitting | D | open |
 | Drowned Spire: mud slows you in mid-air | MIRE never looks at height (`safe_above` is infinite) | F | fixed (645) |
-| Tolmarrow stuck on the ceiling; bells that ring AOEs | Unknown; likely his overturned pose, crown down and legs up | B5 | open |
+| Tolmarrow stuck on the ceiling; bells that ring AOEs | Reproduced: he was drawn 2.8 m up all fight, and "overturned" he stood upright 8 m up | B5 | done (668), not played yet |
 | (found while planning) Solarch's leap pushes you through the floor | Fixed on `claude/windows-build-631`, never merged | F | fixed (645) |
 | Liked: Cold Core, region 3 siege and its offers, Patient Nine, the towers, Lantern Deep, Lode Warden | Keep what works | - | noted |
 
@@ -265,6 +265,8 @@ Check: the arena check, light and add tests, his bot run (scope.py names it) on 
 ```
 
 ### B5 Tolmarrow
+**Done (step 668), not played yet.** The ceiling note was real, two bugs in one line: turning the model threw away the offset that puts its feet on the floor (2.8 m up, the whole fight), and the
+model's own code then undid the turn, so an overturned crab stood upright with its feet 8.6 m up. The bells are the boss's own (`HallBell`), so a Fault's hall has them. Details: GDD 18 "Tolmarrow".
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row B5"). Plan: docs/PLAN-playtest-6.md, item B5. Skills: enemy-kind, creature-animation, dungeon.
 Note: "Tolmarrow appears to get stuck on the ceiling kinda. Id like him to have bells around the arena that ring off and he hits them periodically that ring out AOEs".

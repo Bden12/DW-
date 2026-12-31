@@ -10,6 +10,8 @@ extends SceneTree
 ## gristlehop and splicerling stand in for their own shapes.
 
 const MOMENTS := ["stand", "stuck", "slam", "gulp"]
+## Step 664, only when asked for: the pen's wall lasers warning (`lines`), the last stage's three live (`cross`), the line across it while it is
+## stuck (`open`), and the first gate's Elites with its shield up (`gate`).
 const HERO := Vector3(1.5, 0.1, 5.5)      # the player, from the pen's middle: outside the slam's red circle
 
 var arena: Node
@@ -82,6 +84,7 @@ func _shoot(player: PlayerController, c: Vector3) -> void:
 	arena.hud.visible = false
 	boss.target = player
 	boss._pn_find_tanks()
+	boss._pn_find_room()
 	for what: String in moments:
 		arena.process_mode = Node.PROCESS_MODE_INHERIT
 		boss.hold = true
@@ -123,6 +126,29 @@ func _shoot(player: PlayerController, c: Vector3) -> void:
 				act = "pn_gulp"
 				length = Tuning.PN_GULP
 				at = 0.7
+			"lines", "cross":
+				boss.lasers.rest()
+				boss.lasers._volley(0 if what == "lines" else 3, player.global_position)
+				at = 0.6 if what == "lines" else Tuning.PN_LINE_WARN + 0.3
+			"open":
+				_put(boss, boss.mouth(boss.tanks[4]), 180.0)
+				_put(player, boss.mouth(boss.tanks[4]) + Vector3(2.2, 0.1, 1.2), 0.0)
+				boss.hold = false
+				boss._pn_stuck()
+				act = "pn_stuck"
+				length = Tuning.PN_STUCK
+				at = Tuning.PN_LINE_WARN + 0.3
+			"gate":
+				boss.receive({"damage": boss.max_hp * 0.3})
+				at = 1.4
+		for l in ([boss.lasers] if what in ["lines", "cross"] else []):
+			var until := time + at
+			var was := time
+			while time < until:
+				await process_frame
+				l.run(time - was, 0, player.global_position, true)
+				was = time
+			at = 0.0
 		await _wait(at)
 		arena.process_mode = Node.PROCESS_MODE_DISABLED
 		root.disable_3d = false

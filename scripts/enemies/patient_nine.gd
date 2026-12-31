@@ -21,6 +21,11 @@ extends Enemy
 ##                 gets nothing; with all six broken it stops healing.
 ## Phase 2 (half health): the pen's coolant vents (FloorHazard COOLANT, tag VENT_TAG) wake. Two phases are
 ## enough for a mini-boss (GDD 18's three are for bosses).
+## The room (step 664, playtest 6 row B1): the pen's wall lasers (PenLasers) fire on their own clock from the start, more and crossing as it goes;
+## half pace in a topple. A line crosses it whenever it is stuck or toppled: hit, step, hit. Be near the row or column of the tank it
+## drinks from and the line goes through that tank: no heal, and it shakes the break gauge.
+## Elite gates (the owner's wish): Tuning.PN_GATE1 Elites at 75%, PN_GATE2 Super Elites at 25%, dropping from the pipes. Shielded meanwhile, it goes on
+## fighting, but doesn't drink or get stuck. No blow takes it past a gate that hasn't begun (`hp_floor`).
 ## Break gauge (as the Matriarch): damage fills it, full at BREAK_SHARE of max HP, then it topples.
 
 enum Pn { NONE, PIPE, BURST, STUCK, GULP, TOPPLED }
@@ -29,6 +34,8 @@ const TANK_TAG := &"pn_tank"
 const VENT_TAG := &"pn_vents"
 const MOVES := ["pipe", "pounce", "burst", "pipe", "slam", "pounce"]
 const MOVES2 := ["slam", "pipe", "burst", "pipe", "pounce", "burst"]   # phase 2: busier, pipes live; opens on the slam (step 374), so a fast kill still meets it
+const VENT_AT := [Vector3(4.5, 0, 5.0), Vector3(-4.5, 0, -6.5)]   # from the pen's middle: between the spokes, clear of the door's line
+const GATE_KINDS := ["Gristlehop"]   # what it was: its own kind, out of the same tanks. No Shock kinds: this is a laser room (Encounter.lasers_allowed)
 const PIPE_Y := 4.6              # the pipes' height (Crucible builds them; the bulge runs along them)
 const PIPE_SPEED := 11.0
 const MOUTH := 1.6               # a tank's mouth: this far from the tank toward the pen's centre
@@ -58,7 +65,13 @@ var phase2 := false
 var hold := false                # tests and tools: it does nothing
 var break_gauge := 0.0
 var break_max := 1.0
+var gates := true                # tests: false leaves the Elite gates out
+var gates_done := 0              # 0 -> 1 -> 2 begun, once each: healing back over a line never brings one again
+var lasers: PenLasers            # the pen's, found by tag (tests may set it); it fights without
+var vents: Array = []
 # Counters for tests and the bot.
+var backfires := 0
+var gate_time := 0.0             # s spent behind the shield
 var pipe_runs := 0
 var stuck_count := 0
 var open_hits := 0
@@ -79,6 +92,7 @@ var _layer_saved := 0
 var _bulge: MeshInstance3D
 var _spark_t := 0.0
 var _looked := false
+var _room_found := false
 
 
 func _pn_find_tanks() -> void:
@@ -99,6 +113,13 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	break_max = max_hp * BREAK_SHARE
 	if model:
 		model.scale = Vector3.ONE * MODEL_SCALE
+
+
+## No single blow passes a gate that hasn't begun.
+func hp_floor() -> float:
+	if not gates or gates_done >= 2 or not is_inside_tree():
+		return super()
+	return max_hp * float(Tuning.PN_GATE_AT[gates_done]) * 0.999
 
 
 func is_open() -> bool:   # also Enemy's (an open window: plates and guards off)
@@ -155,11 +176,12 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	var taken := before - hp
 	if is_dead():
 		_pn_show()
-		return
-	if taken <= 0.0:
+		clear_arena()
 		return
 	if not was_half and hp <= max_hp * 0.5:
 		_pn_phase2()
+	if _pn_check_gates() or taken <= 0.0:
+		return
 	if pn == Pn.STUCK and not result.get("dot", false):
 		open_hits += 1
 	if pn != Pn.TOPPLED:
@@ -170,7 +192,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 
 ## A parry or a stun weapon doesn't daze a mini-boss; it only shakes the break gauge.
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
-	if is_dead() or _pn_hidden or pn == Pn.TOPPLED:
+	if is_dead() or _pn_hidden or pn == Pn.TOPPLED or gated():
 		return
 	break_gauge += break_max * 0.15
 	if break_gauge >= break_max:
@@ -183,6 +205,7 @@ func _pn_topple() -> void:
 	break_max *= BREAK_GROWTH
 	_queued = Callable()
 	_pn_enter(Pn.TOPPLED, TOPPLE_TIME)
+	_pn_call_line()
 	animate("pn_topple", TOPPLE_TIME)
 	if is_inside_tree():
 		popup_text("Toppled!", Color(0.55, 0.75, 1.0))
@@ -201,6 +224,114 @@ func _pn_phase2() -> void:
 			popup_text("Vents open!", Color(0.6, 0.85, 1.0))
 
 
+# --- The Elite gates (step 664) ------------------------------------------------------------------------
+
+## True when one began just now.
+func _pn_check_gates() -> bool:
+	if not gates or gates_done >= 2 or gated() or not is_inside_tree() or hp > max_hp * float(Tuning.PN_GATE_AT[gates_done]):
+		return false
+	var second := gates_done == 1
+	gates_done += 1
+	var n := int(Tuning.PN_GATE2[mode] if second else Tuning.PN_GATE1[mode])
+	begin_elite_gate(GATE_KINDS, n, 0.0, 0.9, BossAdds.RING, "drop", float(Tuning.PN_GATE_HP[1 if second else 0]),
+		Enums.Variant.SUPER_ELITE if second else Enums.Variant.ELITE, _pn_gate_spots(n))
+	gate_adds.emitted.connect(func(add: Enemy): add._summoned_once = true)   # a Super Elite's helpers would gate nothing
+	if not gate_open.is_connected(_pn_gate_opened):
+		gate_open.connect(_pn_gate_opened)
+	if pn in [Pn.STUCK, Pn.TOPPLED, Pn.GULP]:   # it shakes free: nothing says STRIKE NOW over a shield
+		_pn_done(0.5)
+		animate("pn_crouch", 0.5)
+	return true
+
+
+## Out of the pipes, over the tank mouths farthest from you.
+func _pn_gate_spots(n: int) -> Array:
+	var from := target.global_position if is_instance_valid(target) else global_position
+	var list := tanks.filter(func(t): return is_instance_valid(t)).map(mouth)
+	list.sort_custom(func(a, b): return a.distance_squared_to(from) > b.distance_squared_to(from))
+	return list.slice(0, n)
+
+
+## The shield falls: the pipe run is next, and with it the opening.
+func _pn_gate_opened() -> void:
+	_move_index = MOVES2.find("pipe") if phase2 else 0
+	_special_cd = minf(_special_cd, 0.6)
+
+
+# --- The room (step 664) -------------------------------------------------------------------------------
+
+## What stands in the pen besides its tanks and pipes; the Crucible builds the vents itself (their map marks).
+func _pn_find_room() -> void:
+	if lasers == null:
+		lasers = get_tree().get_first_node_in_group(PenLasers.TAG) as PenLasers
+	vents = get_tree().get_nodes_in_group("hazards").filter(func(h): return h is FloorHazard and h.tag == VENT_TAG)
+	for v in vents:
+		v.set_physics_process(false)   # _pn_room runs them, at the room's pace
+
+
+## How many lines a volley has (PenLasers.VOLLEYS): one step up at each line it crosses, one down while its Elites are out.
+func room_stage() -> int:
+	var s := 3 if gates_done >= 2 else (2 if phase2 else gates_done)
+	return maxi(s - 1, 0) if gated() else s
+
+
+func room_pace() -> float:
+	return Tuning.BOSS_TOPPLE_PACE if pn == Pn.TOPPLED else 1.0
+
+
+func _pn_room(delta: float) -> void:
+	var step := delta * room_pace()
+	for v in vents:
+		if is_instance_valid(v):
+			v.advance(step)
+	if not is_instance_valid(lasers):
+		return
+	var aim := target.global_position if is_instance_valid(target) else lasers.center
+	lasers.run(step, room_stage(), aim, hard != null and hard.running())
+	if pn == Pn.GULP and is_instance_valid(_gulp_tank) and _gulp_tank.is_live() and lasers.crosses(_gulp_tank.global_position, EggCluster.RADIUS):
+		_pn_backfire()
+
+
+## It is open: the room's next line goes through it, on the side you stand.
+func _pn_call_line() -> void:
+	if is_instance_valid(lasers) and not gated():
+		lasers.call_line(global_position, target.global_position if is_instance_valid(target) else center)
+
+
+## It starts to drink: be near the row or column of its tank and the line comes through the tank.
+func _pn_bait_line() -> void:
+	if not is_instance_valid(lasers) or not is_instance_valid(target):
+		return
+	var at := _gulp_tank.global_position
+	var off := target.global_position - at
+	if minf(absf(off.x), absf(off.z)) <= Tuning.PN_GULP_LANE:
+		lasers.call_line(at, target.global_position)
+
+
+func _pn_backfire() -> void:
+	backfires += 1
+	_gulp_tank.smash()   # the gulp then finds it gone: Denied!
+	break_gauge += break_max * Tuning.PN_BACKFIRE
+	if break_gauge >= break_max:
+		_pn_topple()
+
+
+## Dead or gone: the room sleeps and its Elites leave, so a retry starts clean.
+func clear_arena() -> void:
+	if is_instance_valid(gate_adds) and not gate_adds.is_queued_for_deletion():
+		gate_adds.dismiss()
+	gate_adds = null
+	if is_instance_valid(lasers):
+		lasers.rest()
+	for v in vents:
+		if is_instance_valid(v):
+			v.set_active(false)
+
+
+func _exit_tree() -> void:
+	clear_arena()
+
+
 # --- The loop ------------------------------------------------------------------------------------------
 
 func _pn_enter(s: Pn, t: float) -> void:
@@ -217,6 +348,12 @@ func _physics_process(delta: float) -> void:
 	if tanks.is_empty() and not _looked and is_inside_tree():
 		_looked = true   # the pen's tanks (Crucible builds them before the wave spawns it)
 		_pn_find_tanks()
+	if not _room_found and is_inside_tree():
+		_room_found = true
+		_pn_find_room()
+	_pn_room(delta)
+	if gated():
+		gate_time += delta
 	_surge_cd -= delta
 	if pn == Pn.NONE:
 		super(delta)
@@ -254,7 +391,7 @@ func _special_range() -> float:
 
 func _start_special() -> void:
 	_special_cd = rng.randf_range(float(profile.special_cd[0]), float(profile.special_cd[1])) * windup_mult
-	if hp <= max_hp * 0.5 and _surge_cd <= 0.0 and not live_tanks().is_empty():
+	if hp <= max_hp * 0.5 and _surge_cd <= 0.0 and not live_tanks().is_empty() and not gated():   # behind the shield it doesn't drink
 		_surge_cd = SURGE_CD
 		_pn_surge()
 		return
@@ -407,7 +544,10 @@ func _pn_burst_landed(at: Vector3, radius: float) -> void:
 	Sfx.play("slam_water", at, -2.0)
 	ImpactFx.burst(get_parent(), mouth(_exit_tank) + Vector3(0, 0.8, 0), Vector3.UP, Color(0.4, 0.9, 1.0), 16)
 	if caught.is_empty():
-		_pn_stuck()
+		if gated():   # shielded, nothing holds it: a short rest, no opening
+			_pn_done(0.8 * windup_mult)
+		else:
+			_pn_stuck()
 		return
 	for pc in caught:
 		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6, pc.stats.spirit,
@@ -423,6 +563,7 @@ func _pn_stuck() -> void:
 	_pn_enter(Pn.STUCK, Tuning.PN_STUCK)
 	_attack_cd = maxf(_attack_cd, Tuning.PN_STUCK)
 	animate("pn_stuck", Tuning.PN_STUCK)
+	_pn_call_line()
 	if is_inside_tree():
 		popup_text("Stuck!", Color(1.0, 0.95, 0.6))
 
@@ -437,6 +578,8 @@ func _pn_hide() -> void:
 	collision_layer = 0
 	if model:
 		model.visible = false
+	if _shield_mesh:
+		_shield_mesh.visible = false
 
 
 func _pn_show() -> void:
@@ -446,6 +589,8 @@ func _pn_show() -> void:
 	collision_layer = _layer_saved
 	if not is_in_group("enemies"):
 		add_to_group("enemies")
+	if _shield_mesh:
+		_shield_mesh.visible = true
 	if model:
 		model.visible = true
 		snap_visual()
@@ -501,6 +646,7 @@ func _pn_gulp_start() -> void:
 	face(_gulp_tank.global_position - global_position, 1.0, 1000.0)
 	_pn_enter(Pn.GULP, Tuning.PN_GULP)
 	animate("pn_gulp", Tuning.PN_GULP)
+	_pn_bait_line()
 	if is_inside_tree():
 		popup_text("Gulping!", Color(0.5, 0.95, 0.7))
 		Sfx.play("toxic_bubble", global_position, 0.0, 0.7)

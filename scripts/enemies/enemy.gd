@@ -4389,13 +4389,13 @@ var _gate_heal_fx := 0.0
 
 
 func begin_elite_gate(kinds: Array, count: int, heal_rate := 0.0, heal_cap := 0.9, ring := BossAdds.RING,
-		style := "burrow", hp_mult := 1.0) -> BossAdds:
+		style := "burrow", hp_mult := 1.0, p_variant: int = Enums.Variant.ELITE, spots: Array = []) -> BossAdds:
 	if gate_adds != null or count <= 0 or not is_inside_tree():
 		return gate_adds
 	_gate_total = count
 	gate_heal = heal_rate
 	gate_heal_cap = heal_cap
-	gate_adds = BossAdds.call_in(self, kinds, count, Enums.Variant.ELITE, style, ring, hp_mult)
+	gate_adds = BossAdds.call_in(self, kinds, count, p_variant, style, ring, hp_mult, spots)
 	gate_adds.all_dead.connect(_end_elite_gate)
 	if shield <= 0.0:
 		_build_shield_mesh()

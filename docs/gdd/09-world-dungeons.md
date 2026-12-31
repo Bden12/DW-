@@ -750,8 +750,8 @@ level +2). Six specimen tanks stand on a ring 8.5 m out, each piped up to 4.6 m 
 (`Crucible._build_patient_pen`; tag `pn_tank`, never armed, apart from the Trial of the Swarm's tanks). Its loop: the
 **pipe run** (the opening: a burst that misses leaves it stuck half out of a tank), the **pounce chain** (Shock puddles),
 and below half health the **graft surge** (it drinks an unbroken tank to heal 10%; smash the tanks to deny it), while the
-pen's two coolant vents wake (tag `pn_vents`). Two phases, as fits a mini-boss. Clearing the pen drops the **Override Key**.
-The bot's fight takes about 38 s (one pipe run whose burst caught it, so no stuck window; one heal denied, its blows broke
+pen's two coolant vents wake (tag `pn_vents`). The pen's wall lasers and its two Elite gates came with step 664 ([18](18-bosses.md) "Patient Nine's pen"). Two phases, as fits a mini-boss. Clearing the pen drops the **Override Key**.
+Before step 664 the bot's fight took about 38 s (one pipe run whose burst caught it, so no stuck window; one heal denied, its blows broke
 the tank; toppled twice); the bot checks it fought in the pen and ran the pipes. Balance is R3-19's.
 
 ### The Dawn Sanctum (step 322, plan row R4-15)

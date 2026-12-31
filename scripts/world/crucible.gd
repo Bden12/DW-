@@ -165,6 +165,7 @@ var shrine3: Shrine
 var terminal: LabTerminal
 var patient_room: AmbushRoom      # Patient Nine's pen (step 246: the mini-boss, its six tanks and pipes)
 var pen_tanks: Array[EggCluster] = []   # its tanks (tag PatientNine.TANK_TAG; never armed, not the trials' eggs)
+var pen_lasers: PenLasers         # its wall lasers (step 664)
 var custodian_room: AmbushRoom    # the gantry (R3-15b)
 var boss_room: Rect2i             # the arena M
 var zero_room: AmbushRoom         # step 247 (R3-16): Specimen Zero's arena (M)
@@ -290,6 +291,9 @@ func _build() -> void:
 		[{"kind": "Patient Nine", "count": 1, "at": Vector3(0, 0, -3.0), "variant": Enums.Variant.NORMAL}],
 	])
 	patient_room.level_bonus = 2
+	patient_room.sealed.connect(func(_r):   # every try finds its six tanks whole
+		for t in pen_tanks:
+			t.restock())
 	patient_room.cleared.connect(func(r: AmbushRoom):
 		key_dropped.emit(r.position + Vector3(0, 0.5, 0), KEY_ID, KEY_NAME), CONNECT_ONE_SHOT)
 	var g := _ambush("G", &"gen2", [
@@ -604,9 +608,9 @@ func _lab_hazard(kind: FloorHazard.Kind, at: Vector3, sz: Vector2, offset := 0.0
 
 
 ## Patient Nine's pen (step 246, R3-15; PatientNine): six specimen tanks on a ring, pipes from each tank's top up
-## to PatientNine.PIPE_Y and in to a hub over the centre (its pipe run follows them), and two coolant vents that
-## sleep until it drops to half health (tag PatientNine.VENT_TAG). The tanks hold nothing (count 0, never armed):
-## any blow smashes one, and a smashed tank is one it can't drink from.
+## to PatientNine.PIPE_Y and in to a hub over the centre (its pipe run follows them), two coolant vents that
+## sleep until it drops to half health (tag PatientNine.VENT_TAG), and the wall lasers (step 664, PenLasers; dark until it
+## comes). The tanks hold nothing (count 0, never armed): any blow smashes one, and a smashed tank is one it can't drink from.
 func _build_patient_pen() -> void:
 	var pc := layout.room_center("F")
 	var ring := 8.5
@@ -638,10 +642,12 @@ func _build_patient_pen() -> void:
 		pen_tanks.append(t)
 		_pen_pipe(at + Vector3(0, 1.95, 0), at + Vector3(0, PatientNine.PIPE_Y, 0), steel)
 		_pen_pipe(at + Vector3(0, PatientNine.PIPE_Y, 0), pc + Vector3(0, PatientNine.PIPE_Y, 0), steel)
-	for off in [Vector3(0, 0, 5.0), Vector3(0, 0, -6.5)]:   # between the spokes, clear of the door's line
-		var v := _lab_hazard(FloorHazard.Kind.COOLANT, pc + off + Vector3(4.5 if off.z > 0 else -4.5, 0, 0), Vector2(5, 5))
+	for off in PatientNine.VENT_AT:
+		var v := _lab_hazard(FloorHazard.Kind.COOLANT, pc + off, Vector2(5, 5))
 		v.tag = PatientNine.VENT_TAG
 		v.set_active(false)
+	pen_lasers = PenLasers.build(self, pc, layout.room_size("F") * 0.5, mode)
+	pen_lasers.hurt.connect(func(l, p, amount): laser_hit.emit(l, p, amount))
 
 
 func _pen_pipe(a: Vector3, b: Vector3, mat: Material) -> void:

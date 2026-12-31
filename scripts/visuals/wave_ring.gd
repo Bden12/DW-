@@ -38,6 +38,11 @@ func _init() -> void:
 	pose(0.0, 0.0)
 
 
+## Breaks the crest into `n` tongues (at most a third of SEGS, or they blur).
+func set_strokes(n: int) -> void:
+	_sm.set_shader_parameter(&"strokes", float(n))
+
+
 func pose(p_radius: float, alpha: float) -> void:
 	radius = p_radius
 	_sm.set_shader_parameter(&"radius", p_radius)
@@ -92,6 +97,7 @@ uniform float radius = 1.0;
 uniform float half_w = 0.6;
 uniform float height = 0.6;
 uniform float alpha = 1.0;
+uniform float strokes = 0.0;   // > 0: the crest stands in this many separate tongues (a struck bell's ring), so its shape tells it from the others
 uniform vec4 crest_col : source_color = vec4(0.45, 0.85, 0.95, 1.0);
 uniform vec4 edge_col : source_color = vec4(1.0, 0.1, 0.05, 1.0);
 varying float crest;
@@ -101,6 +107,8 @@ void vertex() {
 	float r = max(radius + across * half_w, 0.0);
 	crest = pow(clamp(1.0 - abs(across - 0.25) / 1.25, 0.0, 1.0), 1.6) * step(0.001, UV.y) * step(UV.y, 0.999);
 	float ripple = 0.86 + 0.14 * sin(UV.x * 6.28318 * 18.0 + TIME * 9.0);
+	float tongue = strokes > 0.5 ? smoothstep(-0.35, 0.35, cos(UV.x * 6.28318 * strokes)) : 1.0;
+	crest *= mix(0.18, 1.0, tongue);
 	VERTEX = vec3(VERTEX.x * r, crest * height * ripple, VERTEX.z * r);
 }
 void fragment() {

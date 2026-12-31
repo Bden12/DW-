@@ -71,10 +71,11 @@ static func strike(b: Node3D) -> bool:
 	if b.has_meta(_META) and now - int(b.get_meta(_META)) < COOLDOWN_MS:
 		return false
 	stamp(b)
+	var note: String = b.break_note() if b is HallBell else ""
 	var broke: bool = b.strike()
 	var p = b.get_tree().get_first_node_in_group("players") if b.is_inside_tree() else null
 	if p != null and p.has_method("break_feedback"):
-		p.break_feedback(b, broke, "")
+		p.break_feedback(b, broke, note)
 	return true
 
 

@@ -14,6 +14,7 @@ var col := WAVE_COL
 ## Where they start; the host's own spot if never set.
 var centre := Vector3.INF
 var sound := "bell_toll"
+var strokes := 0      # WaveRing.set_strokes: a struck hall bell's (step 668)
 var _waves: Array = []
 var _struck: Array[Dictionary] = []
 
@@ -51,6 +52,7 @@ func _contact() -> void:
 	Sfx.play(sound, centre + Vector3(0, 1.5, 0), 2.0)
 	for i in count:
 		var w := WaveRing.make(col, GroundFx.DANGER, Tuning.RK_TIDE_WIDTH * 0.5, Tuning.RK_TIDE_HEIGHT)
+		w.set_strokes(strokes)
 		host.move_parent().add_child(w)
 		w.global_position = Vector3(centre.x, 0.04, centre.z)
 		_waves.append(w)
