@@ -1,5 +1,5 @@
 extends SceneTree
-## Step 670: three pictures of the Ascendancy page in different directions, for the owner to pick from (playtest 6 row A).
+## Step 674: three pictures of the Ascendancy page in different directions, for the owner to pick from (playtest 6 row A).
 ##   tools/sh/render.sh ascendancy_looks <out_dir> [a b c]
 ## Pictures only: Pyrefang, four of six points spent, "Rending claws" in focus. The page itself is built after the pick.
 
