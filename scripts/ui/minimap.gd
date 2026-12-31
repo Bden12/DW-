@@ -470,7 +470,13 @@ static func is_dungeon_door(n: Node) -> bool:
 	var field := n.get_parent() as FieldArea
 	if field == null or not (n is DungeonDoor):
 		return false
-	return field.gate_door == n or (field is SkyreachField and (field as SkyreachField).sanctum_doors.values().has(n))
+	return field.gate_door == n or (field is SkyreachField and (field as SkyreachField).sanctum_doors.values().has(n) and (field as SkyreachField).is_marked(n))
+
+
+## The Orrery Citadel's own film has shown you where it is (step 673), uncovered ground or not.
+static func _shown_to_you(n: Node) -> bool:
+	var sky := n.get_parent() as SkyreachField
+	return sky != null and sky.sanctum_doors.get("citadel") == n
 
 
 ## In the place you're in: a door revealed in the field must not pull its pin from inside a dungeon far away.
@@ -483,7 +489,7 @@ func _here(p: Vector3) -> bool:
 func big_marks() -> Array:
 	var out := []
 	for n in get_tree().get_nodes_in_group("interactables"):
-		if is_dungeon_door(n) and _revealed(n.global_position) and _here(n.global_position):
+		if is_dungeon_door(n) and (_revealed(n.global_position) or _shown_to_you(n)) and _here(n.global_position):
 			out.append({"kind": "dungeon", "at": n.global_position, "name": (n as DungeonDoor).title, "radius": 0.0})
 	for s in get_tree().get_nodes_in_group("gate_siege"):
 		for q in s.map_marks():

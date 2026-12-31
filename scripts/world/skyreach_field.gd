@@ -1,7 +1,7 @@
 class_name SkyreachField
 extends FieldArea
 ## Region 4's field, the Skyreach Isles (docs/PLAN-region4.md row R4-13, step 321). Islands in a cloud sea: the
-## arrival isle (portal home, landing stone, the Celestial) -> the hub (waystone, the orrery always overhead) ->
+## arrival isle (portal home, landing stone, the Celestial) -> the hub (waystone, the citadel's gate and the orrery) ->
 ## the Starhook trial to the west (altar, zip, chain, pull, guard pack) -> three sanctum spokes. Each spoke is a
 ## launch isle on foot and a Starhook chain to the sanctum isle and its DungeonDoor. Dawn is open first; the Moon
 ## and Star bridges lie under veils of shadow only the Sunlens fades. Four side isles hold secrets (two need the
@@ -9,6 +9,7 @@ extends FieldArea
 ## Cloud gaps and updrafts are R4-12's StarHazard: one gap hazard covers the whole cloud sea, and the field tells it
 ## where you last stood on ground, so a fall returns you there for 8% max HP (plan decision D10).
 
+signal citadel_ready   # step 673: the third seal is home and the citadel has not opened before your eyes yet; repeats until it has
 signal door_used(key: String, player: PlayerController)
 signal trial_won(player: PlayerController)
 @warning_ignore("unused_signal")
@@ -31,6 +32,8 @@ const SEAL_STARFALL := &"seal_starfall"
 const TRIAL_FLAG := &"starhook_trial"
 ## Step 356 (playtest 4, R1): set the first time the Dawn Sanctum's door is used; ends the star trail and its goal.
 const DAWN_REACHED := &"dawn_reached"
+## Step 673: the citadel has opened (its film has played, where films play); it is on the map from then on.
+const CITADEL_OPENED := &"citadel_opened"
 ## The star trail (StarTrail), in cell units: across the trial isle from its gate, over the bridge, through the hub
 ## (stepping round the waystone on the road) and up Dawn's spoke to the foot of its hook chain (HOOKS.dawn.from).
 const TRAIL := [Vector2(21, 38), Vector2(24, 39.4), Vector2(27, 40), Vector2(32, 40), Vector2(36, 40),
@@ -154,7 +157,6 @@ const DROP_CELL := Vector2i(41, 20)       # Dawn's launch isle: a drop-in ambush
 const ALTAR_CELL := Vector2i(24, 41)
 const LATCH_CELL := Vector2(10.0, 29.0)  # over the gap north of the courtyard (cell units)
 const GUARD_CELL := Vector2i(10, 36)
-const ORRERY_UP := 34.0
 ## The celestial palette (step 349): pale silver-sage high turf with gold patches, a road of white star-dust
 ## stone, SkyKit's white and grey-white strata, silver tufts, gold and blue-white star flowers, star-glass trees.
 const THEME := {
@@ -203,11 +205,10 @@ var progress: PlayerProgress
 var trial_done := false
 var trail: StarTrail
 var celestial: Npc
-var orrery: Node3D
+var gate: CitadelGate
 var _shut := {}                        # Vector2i -> true: a bridge cell shut by a veil, the glass or the trial gate
 var _wards := {}                       # &"moon" / &"star" / &"trial" / &"glass" -> Node3D: the shut gate's wings (step 379)
 var _door_t := 0.0
-var _spin := 0.0
 
 
 func _init() -> void:
@@ -344,7 +345,15 @@ func _build_doors() -> void:
 		d.frame_color = THEME.ruin
 		d.position = e + Vector3(0, 0, -0.6)
 		d.depth = 1.7
+		if key == "citadel":   # step 673: its own gate, with nothing in the doorway but the stair
+			d.build_frame = false
 		add_child(d)
+		if key == "citadel":
+			gate = CitadelGate.new()
+			d.add_child(gate)
+			for s in CitadelGate.solids():
+				_solid_box(d.position + s[0], s[1], 0.0)
+			Interactable.label(d, dd.name, Color(1.0, 0.88, 0.62), 2.6, 56)
 		d.set_lock(dd.shut_text)
 		var k: String = key
 		d.used.connect(func(p): _on_door(k, p))
@@ -368,6 +377,35 @@ func _refresh_doors() -> void:
 		var dd := d.dungeon(key)
 		var open := progress != null and dd.is_open(progress)
 		sanctum_doors[key].set_lock("" if open else dd.shut_text)
+	_refresh_citadel()
+
+
+## Step 673: the citadel's gate shows the seals you hold. All three, and it asks for its opening (`citadel_ready`, until the arena answers
+## with `open_citadel`): until then it stands shut and off the map.
+func _refresh_citadel() -> void:
+	var held := CitadelGate.held_by(progress)
+	if held != gate.seals:
+		gate.set_seals(held)
+	var n := held.count(true)
+	if n < 3:
+		var dd := RegionDef.by_key(KEY).dungeon("citadel")
+		sanctum_doors["citadel"].set_lock("%s You have %s." % [dd.shut_text, ["none yet", "one of the three", "two of the three"][n]])
+	elif gate.is_open:
+		return
+	elif progress.quests_done.has(CITADEL_OPENED):
+		open_citadel()
+	else:
+		citadel_ready.emit()
+
+
+func open_citadel() -> void:
+	progress.quests_done[CITADEL_OPENED] = true
+	gate.set_open(true)
+
+
+## Whether a sanctum's door may have its emblem on the map: the citadel's only once it has opened (the film is what reveals it).
+func is_marked(door: Node) -> bool:
+	return door != sanctum_doors.get("citadel") or gate.is_open
 
 
 ## Gives the field the player's save (puzzle store, quest flags): veils and the glass remember, doors unlock.
@@ -398,12 +436,6 @@ func _process(delta: float) -> void:
 	if _door_t > 0.5:
 		_door_t = 0.0
 		_refresh_doors()
-	_spin += delta
-	if orrery:
-		for i in orrery.get_child_count():
-			var ring := orrery.get_child(i)
-			if ring.name.begins_with("Ring"):
-				ring.rotation.y = _spin * (0.35 - 0.12 * i)
 
 
 func _physics_process(_delta: float) -> void:
@@ -639,7 +671,7 @@ func _build_hooks() -> void:
 		updrafts.append(u)
 
 
-# --- Sky: the cloud sea, the orrery, isle trees -----------------------------------------------
+# --- Sky: the cloud sea, isle trees -----------------------------------------------
 
 func _build_sky() -> void:
 	# The deep sky far below (step 349): stars and nebula between the isles, out of the haze, never lit by the sun.
@@ -655,7 +687,6 @@ func _build_sky() -> void:
 	add_child(deep)
 	_build_undersides()
 	_build_deep_sky()
-	_build_orrery()
 
 
 const VOID_DEPTH := -60.0
@@ -802,33 +833,6 @@ func _star_tree(id: StringName, xf: Transform3D, pick: int) -> void:
 	_add("trunk", FieldKit.part(id, "bark"), EnvMaterials.bark(SkyKit.TRUNK), xf)
 	_add("canopy", FieldKit.part(id, "leaf"), glass, xf, tint.darkened(0.2))
 	_add("leaves", FieldKit.part(id, "leaves"), glass, xf, tint)
-
-
-## Three rings (gold Sun, silver Moon, white Star) turning round a core: in view from the hub and the arrival isle.
-func _build_orrery() -> void:
-	orrery = Node3D.new()
-	orrery.name = "Orrery"
-	var hub := layout.center_v(Vector2i(40, 36))
-	orrery.position = hub + Vector3(0, ORRERY_UP, -22.0)
-	add_child(orrery)
-	var core := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 2.2
-	s.height = 4.4
-	core.mesh = s
-	core.material_override = EnvMaterials.flat(Color(1.0, 0.9, 0.6), Color(1.0, 0.8, 0.4), 1.2, 0.3)
-	orrery.add_child(core)
-	var rings := [[5.0, Color(1.0, 0.82, 0.35)], [7.6, Color(0.8, 0.84, 0.92)], [10.2, Color(0.95, 0.97, 1.0)]]
-	for i in rings.size():
-		var ring := MeshInstance3D.new()
-		ring.name = "Ring%d" % i
-		var t := TorusMesh.new()
-		t.inner_radius = rings[i][0]
-		t.outer_radius = rings[i][0] + 0.35
-		ring.mesh = t
-		ring.material_override = EnvMaterials.flat(rings[i][1].darkened(0.3), rings[i][1], 0.5, 0.35)
-		ring.rotation = Vector3(deg_to_rad(18.0 + 9.0 * i), 0, deg_to_rad(8.0 - 6.0 * i))
-		orrery.add_child(ring)
 
 
 ## Step 379: no tree within this many metres of a hook link's line. A trunk on the trial's third anchor's isle hid that
