@@ -14,6 +14,7 @@ var fuse_left := 0.0
 var regrow_left := 0.0
 var hits_taken := 0
 var walls_rotted := 0
+var hint := "Rot bulb\nStrike it, then stand clear"   # set before it enters the tree
 var _ring: MeshInstance3D
 var _bulb: Node3D
 var _skin: MeshInstance3D
@@ -52,7 +53,7 @@ func _ready() -> void:
 	_ring.material_override = rm
 	_ring.visible = false
 	add_child(_ring)
-	_label = Interactable.label(self, "Rot bulb\nStrike it, then stand clear", Color(0.9, 0.7, 0.95), 2.2, 34)
+	_label = Interactable.label(self, hint, Color(0.9, 0.7, 0.95), 2.2, 34)
 	_paint()
 
 
@@ -135,6 +136,13 @@ func burst(players = null) -> void:
 				walls_rotted += 1
 	_paint()
 	burst_done.emit(self)
+
+
+## Whole again at once (a fight's room starts over, BriarBed).
+func restore() -> void:
+	state = State.READY
+	_ring.visible = false
+	_paint()
 
 
 static func _p_pos(p: Node3D) -> Vector3:

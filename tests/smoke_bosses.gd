@@ -11,7 +11,7 @@ extends RefCounted
 const STARTS := {
 	"sluiceguard": {"region": "saltmere", "room": &"sluice", "kind": "Sluiceguard", "checks": []},
 	"leviathan": {"region": "saltmere", "room": &"boss", "kind": "SpireLeviathan", "checks": []},
-	"thornwarden": {"region": "gloamfen", "room": &"thornwarden", "kind": "Thornwarden", "checks": ["the Thornwarden fought"]},
+	"thornwarden": {"region": "gloamfen", "room": &"thornwarden", "kind": "Thornwarden", "checks": ["the Thornwarden fought", "the Thornwarden's room fought too"]},
 	"matriarch": {"region": "gloamfen", "room": &"boss", "kind": "GloamMatriarch",
 		"checks": ["the Gloam Matriarch fought", "the Bog Flood", "the gloom:"]},
 	"nine": {"region": "aetherworks", "room": &"patient9", "kind": "PatientNine", "checks": ["Patient Nine fought", "Patient Nine's wall lasers fired"]},
