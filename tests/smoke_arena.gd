@@ -1439,6 +1439,12 @@ func _progress_watch(player: PlayerController) -> bool:
 			hp += e.hp
 			n += 1
 	var sig := "%s|%d|%d|%d|%d|%s|%s" % [phase, _wp, _fwp, roundi(hp), n, arena.menu.is_open(), arena.get_tree().paused]
+	if is_instance_valid(arena.dungeon) and arena.dungeon is Crucible:   # step 678: a trial runs for a minute away from its plate
+		var c := arena.dungeon as Crucible
+		if c.grid.state == CrucibleTrial.State.RUNNING:
+			sig += "|beat %d try %d" % [c.grid.beat, c.grid.tries]
+		elif c.swarm.state == CrucibleTrial.State.RUNNING:
+			sig += "|%s %d tanks %d try %d" % [c.swarm.phase, c.swarm.round_i, c.swarm.tanks_left(), c.swarm.tries]
 	var pos := player.global_position
 	# With a waypoint to reach, progress is getting 1 m closer to it (pacing along a wall is not);
 	# without one (forge, menus, shots), moving 2 m is.
