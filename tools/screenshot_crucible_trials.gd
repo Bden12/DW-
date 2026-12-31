@@ -1,7 +1,7 @@
 extends SceneTree
 ## The Crucible's two trials (step 678), played in the real game with the stick held, real jumps and real blows: prints how it went
 ## and, with a screen, saves pictures on the way.
-##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/screenshot_crucible_trials.gd -- <grid|swarm> [mode=0-3] [seed=n]
+##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/screenshot_crucible_trials.gd -- <grid|swarm> [mode=0-3] [seed=n] [immortal]
 ##   UNDRAWN=1 xvfb-run -a -s "-screen 0 1600x900x24" $GODOT --path . --rendering-driver vulkan --display-driver x11 --resolution 1600x900
 ##       --fixed-fps 60 --script res://tools/screenshot_crucible_trials.gd -- out.png <grid|swarm> [only=plate,run]
 ##       grid: _plate _r1 _fire _bar _run _end   swarm: _womb _plate _glow _fight _mother _end   (stepped by hand between pictures)
@@ -9,6 +9,7 @@ extends SceneTree
 const SHOTS := {"grid": ["plate", "r1", "fire", "bar", "run", "end"], "swarm": ["womb", "plate", "glow", "fight", "mother", "end"]}
 var which := "grid"
 var mode := 0
+var immortal := false
 var dice := 1
 var out_path := "user://trials.png"
 var arena: Node
@@ -29,6 +30,7 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.ends_with(".png"): out_path = a
 		elif a.begins_with("mode="): mode = int(a.trim_prefix("mode="))
+		elif a == "immortal": immortal = true
 		elif a.begins_with("seed="): dice = int(a.trim_prefix("seed="))
 		elif a.begins_with("only="): shots = Array(a.trim_prefix("only=").split(","))
 		else: which = a
@@ -67,8 +69,10 @@ func _process(delta: float) -> bool:
 	if _undrawn and frames == 1:
 		RenderingServer.render_loop_enabled = false
 	var p: PlayerController = arena.player
-	if p == null or time > 240.0:
-		return time > 240.0
+	if p == null or time > 150.0:
+		if t is SwarmTrial:
+			print("STUCK ", t.waiting_on())
+		return time > 150.0
 	if not entered:
 		if frames < 3:
 			return false
@@ -93,6 +97,8 @@ func _process(delta: float) -> bool:
 		return _pictures(p) if frames > 8 and time > 1.5 else false
 	if frames < 60:
 		return false
+	if immortal:
+		p.hp = p.max_hp
 	least_hp = minf(least_hp, p.hp / p.max_hp)
 	if t.state != CrucibleTrial.State.RUNNING:
 		if t.finishes + t.losses > 0 or p.is_dead():
@@ -104,6 +110,8 @@ func _process(delta: float) -> bool:
 			return false
 		_go(p, t.plate_at, 0.4)
 		return false
+	if t is SwarmTrial and frames % 30 == 0 and t.waiting_on().contains("OUT OF"):
+		print("STRAY %.1f s: %s" % [t.elapsed, t.waiting_on()])
 	if t is GridTrial:
 		_play_grid(p, t)
 	else:

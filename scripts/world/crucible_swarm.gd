@@ -217,6 +217,19 @@ func brood_left() -> int:
 	return n
 
 
+## What the try is waiting for, in one line (the bot's stall report, tools/screenshot_crucible_trials.gd).
+func waiting_on() -> String:
+	var out := "%s, round %d, %d tanks" % [phase, round_i + 1, tanks_left()]
+	for e in _brood:
+		if is_instance_valid(e) and not e.is_dead():
+			out += "; %s at %s, hp %.0f of %.0f%s%s%s" % [e.display_name(), local_of(e), e.hp, e.max_hp, ", buried" if e.buried else "",
+				"" if inside(local_of(e)) else ", OUT OF THE HALL", "" if e.is_physics_processing() else ", asleep"]
+	for q in get_tree().get_nodes_in_group("emerging") if is_inside_tree() else []:
+		if q.room == BROOD:
+			out += "; emerging %s, %d left" % [q.style, q._left]
+	return out
+
+
 func tanks_left() -> int:
 	var n := 0
 	for l in lines:

@@ -1519,6 +1519,8 @@ func _stall_check(player: PlayerController) -> void:
 	var pos := player.global_position
 	if _stall_from != Vector3.INF and _flat_dist(pos, _stall_from) < 2.0 and _flat_dist(pos, _chasing_at) > 4.0:
 		print("stalled at waypoint %d, bot at %s: %s; nav %s" % [_wp, pos, _chasing, _nav])
+		if is_instance_valid(arena.dungeon) and arena.dungeon is Crucible and arena.dungeon.swarm.state == CrucibleTrial.State.RUNNING:
+			print("  the Swarm waits on: ", arena.dungeon.swarm.waiting_on())
 	_stall_from = pos
 
 
