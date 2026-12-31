@@ -9,6 +9,8 @@ signal arrived
 
 enum State { WAIT, CRAWL, HALT, DONE }
 
+const GROUP := &"glimmerwick"   # the map asks it where it is (step 649)
+
 const ORGAN := "res://scripts/visuals/shaders/wick_organ.gdshader"
 const SCALE := 1.15
 const SHUT := 0.42            # shutters while it crawls
@@ -34,6 +36,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	model = ModelLibrary.build(&"glimmerwick", Color("4a5148"), Enums.Element.GROUND)
 	model.scale = Vector3.ONE * SCALE
 	model.mover = self

@@ -7,6 +7,8 @@ extends Control
 ## "hidden" (secret rooms) aren't drawn at all until the level un-hides them. It turns with the camera so "up"
 ## is always the way the camera faces. Shows you (arrow), enemies (red), bosses (big red),
 ## chests, the shrine, locked doors, levers, stalls, the return portal and a Gate Siege's maws, lanes, plinths and Wardheart.
+## Over them, big and upright (step 649): a dungeon's door once uncovered, the Glimmerwick with its light, and the
+## Wardheart's open offer. Those that are off the small map are held at its edge with an arrow.
 ## `expanded` turns it into the full map (M / D-pad left): every explored area at once,
 ## north up, framed to fit.
 
@@ -39,6 +41,11 @@ const KIND_COLORS := {"camp": Color(0.45, 0.55, 0.4), "path": Color(0.42, 0.44, 
 	"field": Color(0.36, 0.46, 0.3), "track": Color(0.55, 0.5, 0.36), "shore": Color(0.55, 0.53, 0.4),
 	"water": Color(0.16, 0.32, 0.48), "bridge": Color(0.6, 0.46, 0.3), "grove": Color(0.2, 0.32, 0.18),
 	"chasm": Color(0.08, 0.08, 0.1)}
+## How far inside the small map's edge a mark that lies off it is held: inside the compass ring's letters.
+const PIN_INSET := 30.0
+## The Glimmerwick's lamp on the map.
+const WICK_COLOR := Color(1.0, 0.80, 0.56)
+
 const HAZARD_KINDS := ["shock", "vent", "mire", "poison", "toxic", "roots", "laser", "tripwire", "coolant", "conveyor", "sand", "purge", "well", "moonbridge", "tide", "lowgrav", "sunbeam", "glare", "flare", "starfall", "constellation", "cloudgap", "updraft", "rockfall", "breath"]
 ## Hazards that carry a mark on their tile besides their colour (GDD 16: colour is never the only
 ## signal): a ring for the toxic pool's bubbles, a cross for grasping roots.
@@ -325,7 +332,7 @@ func _draw_siege(origin: Vector2) -> void:
 		for line in siege_segments(s.map_lanes()):
 			draw_line(line[0] - origin, line[1] - origin, Color(UiStyle.danger(), 0.65), 0.7 * u)
 		for m in s.map_marks():
-			if m.kind == "target" or _revealed(m.at):   # the order's pin shows before you have been there
+			if m.kind != "offer" and (m.kind == "target" or _revealed(m.at)):   # the order's pin shows before you have been there
 				_draw_siege_mark(m, Vector2(m.at.x, m.at.z) - origin, u)
 
 
@@ -421,7 +428,7 @@ func _draw() -> void:
 				draw_rect(Rect2(rr.position - origin, rr.size).grow(0.05), col)
 	for n in get_tree().get_nodes_in_group("interactables"):
 		var icon: String = n.map_icon()
-		if icon == "" or not _revealed(n.global_position):
+		if icon == "" or is_dungeon_door(n) or not _revealed(n.global_position):
 			continue
 		var at := Vector2(n.global_position.x, n.global_position.z) - origin
 		var half := 1.1 if not expanded else 2.2
@@ -447,6 +454,129 @@ func _draw() -> void:
 		var at := Vector2(e.global_position.x, e.global_position.z) - origin
 		var big: bool = e is Enemy and (e.boss_rank != "" or e.title != "")
 		draw_circle(at, 1.9 if big else 0.8, UiStyle.danger())
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 0.75, 0.85), false, 2.0)
+	_draw_compass(rig.rotation.y if is_instance_valid(rig) else 0.0)
+	_draw_big_marks(origin, yaw, zoom)
+	draw_set_transform(center, yaw, Vector2(zoom, zoom))
+	_draw_player(origin)   # over the big marks: standing by the beetle, you still see yourself
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# --- The big marks (step 649) ---------------------------------------------------------------------
+
+## A field's way into a dungeon. "Way out" doors, Ordeals and lifts are doors too and stay small squares.
+static func is_dungeon_door(n: Node) -> bool:
+	var field := n.get_parent() as FieldArea
+	if field == null or not (n is DungeonDoor):
+		return false
+	return field.gate_door == n or (field is SkyreachField and (field as SkyreachField).sanctum_doors.values().has(n))
+
+
+## In the place you're in: a door revealed in the field must not pull its pin from inside a dungeon far away.
+func _here(p: Vector3) -> bool:
+	return area.size == Vector2.ZERO or area.has_point(Vector2(p.x, p.z))
+
+
+## What gets a big mark now: {kind: "dungeon" | "wick" | "offer", at: Vector3, name: String, radius: float}.
+## A door only once uncovered; the Glimmerwick always (your lifeline); the offer while it is on the table.
+func big_marks() -> Array:
+	var out := []
+	for n in get_tree().get_nodes_in_group("interactables"):
+		if is_dungeon_door(n) and _revealed(n.global_position) and _here(n.global_position):
+			out.append({"kind": "dungeon", "at": n.global_position, "name": (n as DungeonDoor).title, "radius": 0.0})
+	for s in get_tree().get_nodes_in_group("gate_siege"):
+		for q in s.map_marks():
+			if q.kind == "offer" and _here(q.at):
+				out.append({"kind": "offer", "at": q.at, "name": "Offer: until wave %d" % q.wave, "radius": 0.0})
+	for w: Glimmerwick in get_tree().get_nodes_in_group(Glimmerwick.GROUP):
+		if _here(w.global_position):
+			var c := w.circle
+			out.append({"kind": "wick", "at": w.global_position, "name": "Glimmerwick",
+				"radius": float(c.radius) * float(c.power) if not c.is_empty() else w.radius * w.dim})
+	return out
+
+
+## A world point (x, z) on the map, in the control's own pixels (the same turn and scale the map is drawn with).
+static func to_map(world: Vector2, origin: Vector2, yaw: float, zoom: float, center: Vector2) -> Vector2:
+	return center + (world - origin).rotated(yaw) * zoom
+
+
+## Holds a point inside the map: {at, off: it lay outside, dir: from the middle towards it}.
+static func pin_to_edge(at: Vector2, map_size: Vector2, inset: float = PIN_INSET) -> Dictionary:
+	var half := map_size * 0.5 - Vector2(inset, inset)
+	var d := at - map_size * 0.5
+	if absf(d.x) <= half.x and absf(d.y) <= half.y:
+		return {"at": at, "off": false, "dir": Vector2.ZERO}
+	var k := minf(half.x / maxf(absf(d.x), 0.001), half.y / maxf(absf(d.y), 0.001))
+	return {"at": map_size * 0.5 + d * k, "off": true, "dir": d.normalized()}
+
+
+func _draw_big_marks(origin: Vector2, yaw: float, zoom: float) -> void:
+	var u := 1.0 if not expanded else 1.6
+	var font := ThemeDB.fallback_font
+	for q in big_marks():
+		var p := to_map(Vector2(q.at.x, q.at.z), origin, yaw, zoom, size * 0.5)
+		if q.radius > 0.0:
+			draw_circle(p, q.radius * zoom, Color(WICK_COLOR, 0.14))
+			draw_arc(p, q.radius * zoom, 0.0, TAU, 40, Color(WICK_COLOR, 0.85), 1.5)
+		var pin := pin_to_edge(p, size)
+		var at: Vector2 = pin.at
+		var col: Color = UiStyle.GOLD
+		match q.kind:
+			"dungeon":
+				_draw_gate(at, u)
+			"wick":
+				col = WICK_COLOR
+				_draw_lantern(at, u)
+			"offer":
+				col = UiStyle.safe()
+				_draw_offer(at, u)
+		if pin.off:
+			var side := Vector2(-pin.dir.y, pin.dir.x)
+			var tip: Vector2 = at + pin.dir * 19.0 * u
+			var tri := PackedVector2Array([tip, at + pin.dir * 12.0 * u + side * 6.0 * u, at + pin.dir * 12.0 * u - side * 6.0 * u])
+			draw_colored_polygon(tri, col)
+			draw_polyline(tri + PackedVector2Array([tri[0]]), UiStyle.INK, 1.0)
+		if expanded:
+			var fs := UiStyle.px(17)
+			var tw := font.get_string_size(q.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var t := at + Vector2(-tw * 0.5, 14.0 * u + fs)
+			draw_string_outline(font, t, q.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, UiStyle.INK)
+			draw_string(font, t, q.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+## A dungeon: a pointed gateway, gold on ink, with its dark opening.
+func _draw_gate(at: Vector2, u: float) -> void:
+	var shape := func(w: float, h: float, base: float) -> PackedVector2Array:
+		return PackedVector2Array([at + Vector2(-w, base), at + Vector2(-w, -h * 0.25), at + Vector2(-w * 0.55, -h * 0.75),
+			at + Vector2(0, -h), at + Vector2(w * 0.55, -h * 0.75), at + Vector2(w, -h * 0.25), at + Vector2(w, base)])
+	draw_colored_polygon(shape.call(11.0 * u, 13.0 * u, 10.0 * u), UiStyle.INK)
+	draw_colored_polygon(shape.call(9.0 * u, 11.0 * u, 8.0 * u), UiStyle.GOLD)
+	draw_colored_polygon(shape.call(4.0 * u, 5.0 * u, 8.0 * u), UiStyle.INK)
+
+
+## The Glimmerwick: a lantern (a ring to carry it by, a cap, the lit glass).
+func _draw_lantern(at: Vector2, u: float) -> void:
+	u *= 0.85
+	draw_circle(at, 11.0 * u, Color(UiStyle.INK, 0.9))
+	draw_arc(at + Vector2(0, -6.0) * u, 3.0 * u, PI, TAU, 10, WICK_COLOR, 1.5 * u)
+	draw_rect(Rect2(at + Vector2(-6, -6) * u, Vector2(12, 3) * u), WICK_COLOR)
+	draw_rect(Rect2(at + Vector2(-4, -3) * u, Vector2(8, 9) * u), WICK_COLOR)
+	draw_circle(at + Vector2(0, 1.5) * u, 2.5 * u, Color.WHITE)
+	draw_rect(Rect2(at + Vector2(-5, 6) * u, Vector2(10, 2) * u), WICK_COLOR)
+
+
+## The Wardheart's offer: a blue four-point star.
+func _draw_offer(at: Vector2, u: float) -> void:
+	for q in [[13.0, UiStyle.INK], [11.0, UiStyle.safe()], [4.0, Color.WHITE]]:
+		var star := PackedVector2Array()
+		for i in 8:
+			star.append(at + Vector2.from_angle(TAU * i / 8.0 - PI * 0.5) * float(q[0]) * u * (1.0 if i % 2 == 0 else 0.42))
+		draw_colored_polygon(star, q[1])
+
+
+func _draw_player(origin: Vector2) -> void:
 	# The player: an arrow pointing where the creature faces.
 	var f: Vector3 = -player.global_transform.basis.z
 	var dir := Vector2(f.x, f.z).normalized()
@@ -455,9 +585,6 @@ func _draw() -> void:
 	var tip := Vector2(player.global_position.x, player.global_position.z) - origin
 	draw_colored_polygon(PackedVector2Array([tip + dir * 2.2 * k, tip - dir * 1.2 * k + side * 1.3 * k,
 		tip - dir * 1.2 * k - side * 1.3 * k]), Color(1.0, 0.75, 0.3))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 0.75, 0.85), false, 2.0)
-	_draw_compass(rig.rotation.y if is_instance_valid(rig) else 0.0)
 
 
 ## Compass (step 99, H4). North is world -z (the Spire lies north of the camp). The map turns by the
