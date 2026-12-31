@@ -52,13 +52,15 @@ Most hazards are one of a few patterns with a theme painted on. New ones should 
 `LaserHazard` (`scripts/world/laser_hazard.gd`) is the first *line sweep*; coolant vent, conveyor and the lab shock floor are `FloorHazard` kinds/flags. `DungeonBase._laser(h)` adds one with its map footprint (`lasers`, `laser_hit`).
 | Hazard | Pattern | Effect |
 |---|---|---|
-| **Laser gate** `LaserHazard.gate` | cycle: dead 1.6 s (×0.8 Hard), red dashed line + lit posts 0.7 s, live 1.0 s; tall | 12% max HP (Fire resistance) + Burn, once per live window |
-| **Sweeper** `sweeper(low, half)` | an arm turning at a tip speed of 4.5 m/s; half circles turn back; **low** = 0.5 m (jump), tall = walk round | same; a dashed line shows the arm 0.7 s ahead |
+| **Laser gate** `LaserHazard.gate` | cycle: dead 1.6 s (×0.8 Hard), dashed countdown line + lit posts 0.7 s, live 1.0 s; tall | 12% max HP (Fire resistance) + Burn, once per live window |
+| **Sweeper** `sweeper(low, half)` | an arm turning at a tip speed of 4.5 m/s; half circles turn back; **low** = 0.5 m (jump), tall = walk round | same; floor arrows sweep to where the arm will be 0.7 s ahead |
 | **Tripwire** `tripwire` | amber line, always visible, 0.5 m high | no damage; `tripped` (the alarm hook, R3-06); a jump clears it; `broken` = silent |
 | **Security sweeps** `security(kind, room)` | scan bar, twin, cross, ring, rotor, rotor+bar, pair (two turning bars), box (four bars closing to a 3 m square; Specimen Zero's gates, with `rest_mult` / `speed_mult`, GDD 18); idle until `set_active(true)` (doors slam); rails light 1.2 s, bar 5 m/s, ≥4 s between beams (3 s Hard) | 10% max HP + Burn; low beams |
 | **Coolant vent** `FloorHazard.Kind.COOLANT` | the vent's cycle and circle | 8% max HP (Water), **Chill**, a short shove |
 | **Conveyor** `Kind.CONVEYOR` | zone, 3 m/s along `heading`, `reverse_conveyor()`; enemies are `knock`ed | none |
 | **Lab shock floor** `FloorHazard.lab = true` | the shock panel over cable, aether-blue arcs | as the shock panel |
+**The look** (step 648): the live beam is the only bright line, so lines count beams. A dim strip lies on the floor under it and threads tie it down: a low beam is knee high with small posts, a tall one a full see-through curtain. A moving beam's warning is small floor arrows sweeping to where it will be in 0.7 s; a still one's (a gate, a sweep's rails) is a dashed line that fills in. Never a second solid line. Every kind: `tools/sh/render.sh laser_sheet <out_dir>`.
+
 Rules in code: a beam hits where the beam's 0.15 m plus the body's 0.8 m overlap; a **low** beam only while the feet are below 0.5 m (`beam_hits`); a jolted (`PlayerController.is_jolted`) or Bound player is skipped (they cannot jump); one pass hits once (1.5 s); from above 15% HP a laser never kills in one hit. Sizing unit test (`tests/unit/test_r3_02_lasers.gd`): a held jump keeps the feet above 0.5 m for ≥ 0.6 s, a bar at 5 m/s overlaps the body 0.19 s, a tap-hop does not clear it. A low sweeper's route must sit beyond `min_route_radius()` so the beam crosses at ≥ 4 m/s. Switching: `tag` + `LaserHazard.set_group_active` (and `FloorHazard.set_group_active` reaches both). Map: `laser` (dashes), `tripwire` (dots), `coolant` (ring), `conveyor` (arrow). One codex entry for lasers (`Records.LASER_MET`). Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> lab`. Sound: the lab set reuses the shock crackle/zap for now; a proper hum belongs to the `sfx` pass.
 
 ![The lab set warning: laser gate, tripwire, scan bar rails, coolant vent, conveyor](../screenshots/s216-lab-warn.png)
@@ -242,7 +244,7 @@ Each set is a signature hazard plus supporting ones. Items marked **(new status)
 - **Shock panels** (shared from the Spire).
 
 ### Lab / security (Thunder, Fire) — region 3's Grounds and Crucible (built: hazards step 216, puzzle pieces step 227; [PLAN-region3.md](../PLAN-region3.md))
-- **Laser gate** *(signature)*: the first *line sweep*: a cycling beam across a corridor (a red dashed warn line that fills in solid from the emitter and pulses fast in its last 0.25 s over a rising charge hum; the live beam is a glowing slab with a white-hot core, never dashed). Burn.
+- **Laser gate** *(signature)*: the first *line sweep*: a cycling beam across a corridor (a dashed warn line that fills in solid from the emitter and pulses fast in its last 0.25 s over a rising charge hum; the live beam is one bright line over a threaded curtain). Burn.
 - **Sweeper**: a beam turning like a clock hand, tall (find the gap) or **low** (0.5 m: jump it; sized by a unit test from the jump arc).
 - **Tripwire**: no damage; raises the alarm (three pips, then a lockdown and a drop pod): the Grounds' Test Range, the Crucible's wings 1 and 3.
 - **Coolant vent**: an erupting point that Chills. **Conveyor**: a zone that carries you (and enemies). **Shock floor** shared from the Spire.
@@ -251,9 +253,9 @@ Region 3 at a glance (R3-20, no retune by R3-19; damage is a share of max HP, `L
 
 | Hazard | Warn | Hurts | Where first taught |
 |---|---|---|---|
-| Laser gate | red dashed line, hum | Burn, gate share | Crucible west lab, Grounds gates |
-| Scan bar / twin / cross / rotor sweeps | dashed line where the beam will be, 1.9 s | Burn, sweep share, one beam at a time | labs B, C, I, lobby O |
-| Low sweeper | dashed line, 0.5 m high | jump it | Research Labs, Climb, combination room |
+| Laser gate | dashed countdown line, hum | Burn, gate share | Crucible west lab, Grounds gates |
+| Scan bar / twin / cross / rotor sweeps | dashed line, then floor arrows ahead of the beam, 1.9 s | Burn, sweep share, one beam at a time | labs B, C, I, lobby O |
+| Low sweeper | floor arrows, knee-high beam (0.5 m) | jump it | Research Labs, Climb, combination room |
 | Tripwire | none; no damage | adds an alarm pip | Test Range road |
 | Coolant vent | ring, 0.8 s | Chill + share | tank hall, Reactor Yard, Breach |
 | Conveyor | arrows | carries you and enemies | Dock, specimen corridor |
