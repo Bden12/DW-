@@ -1053,13 +1053,15 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 	var hit1 := Compendium.your_hit(c, Compendium.enemy_numbers(kind, level, cur))
 	body += B.example(["Your hit: %s. A normal one has %s HP: %d hits." % [B.num(hit1), B.num(rows[0][1].to_float()), ceili(rows[0][1].to_float() / maxf(hit1, 1.0))]])
 	var extra := {"tag": "Lv %d" % level}
+	if BestiaryView.can_view(p, kind):
+		extra["stage"] = kind
 	if c.get("menu") != null and BestiaryView.can_view(p, kind):
 		extra["action"] = func(): open_model(c, kind)
 	return _e(kind, "enemy", body, "BOSS" if boss else Encounter.role(kind).to_upper(), extra)
 
 
 static func _model_line(p: PlayerProgress, kind: String) -> String:
-	return B.note("Select it to see its model." if BestiaryView.can_view(p, kind) else "Its model opens here once you have beaten it.")
+	return B.note("Select it to turn it and watch it move." if BestiaryView.can_view(p, kind) else "Its model opens here once you have beaten it.")
 
 
 ## The bestiary's viewer (PLAN-bestiary row B2): the creature on the plate, its lore on the card.

@@ -89,6 +89,7 @@ const PANEL_RECT := Rect2(110, 48, 1380, 804)
 const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 ## The yes / no question (ask) is a small centred box with no card or character column.
 var _compact := false
+var _book: CompendiumBook   ## step 692: the Compendium's own layout, on pages that carry one
 var _view: Control   ## step 255: a page's own view (the tree map) in place of the list, or null
 ## Step 674: a `full` page's view fills the screen behind a cleared panel (the ascendancy). It outlives a rebuild of its page
 ## (`set_entries`) and stays as the picture behind a question asked from it.
@@ -555,6 +556,7 @@ func close() -> void:
 		_view = null
 	_drop_full()
 	_set_full({})
+	_set_book({})
 	hide()
 	hero = null
 	speaker = &""
@@ -629,7 +631,7 @@ func _fit_panel() -> void:
 
 ## Where the panel sits (in the 1600 × 900 canvas): the full page, or the small question box.
 func _panel_rect() -> Rect2:
-	var r := Rect2(490, 330, 620, 0) if _compact else (FULL_RECT if _full else PANEL_RECT)
+	var r := Rect2(490, 330, 620, 0) if _compact else (FULL_RECT if _full or _book != null else PANEL_RECT)
 	r.position += UiStyle.canvas_offset(get_viewport().get_visible_rect().size)
 	return r
 
@@ -676,6 +678,7 @@ func refresh(restore := false) -> void:
 	_set_paper(int(page.get("paper", 0)) if hero != null and is_instance_valid(hero) and speaker == &"" and not _compact else 0)
 	_slots.visible = _paper > 0 and page.get("slots", true)
 	_list_width()
+	_set_book(page)
 	_title.text = page.title
 	_subtitle.text = page.subtitle
 	_subtitle.visible = page.subtitle != ""
@@ -704,6 +707,8 @@ func refresh(restore := false) -> void:
 			_list.get_child(i).set_meta("span", true)
 	if _paper > 0:
 		_list.wire()
+	if _book != null:
+		_book.rows(self)
 	_refresh_money()
 	_refresh_hero()
 	if _list.get_child_count() > 0:
@@ -808,6 +813,17 @@ func _set_full(page: Dictionary) -> void:
 		_panel.position = _panel_rect().position
 		_fit_panel()
 		_fit_panel.call_deferred()
+
+
+func _set_book(page: Dictionary) -> void:
+	var next: CompendiumBook = null if _compact else page.get("book")
+	if _book != null and _book != next:
+		var old := _book
+		_book = null
+		old.leave(self)
+	_book = next
+	if _book != null:
+		_book.apply(self)
 
 
 func _drop_full() -> void:
@@ -1076,6 +1092,8 @@ func _show_detail(i: int) -> void:
 	_detail_scroll.scroll_vertical = 0
 	_show_compare(cmp)
 	_show_info(e)
+	if _book != null:
+		_book.detail(self, i)
 
 
 ## Step 688: the Bag pages' short answer under your creature (what changes, why it is locked, what the row

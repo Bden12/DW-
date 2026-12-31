@@ -67,6 +67,8 @@ var _floor := 0.0
 var _clip: Array = []
 var _step := 0
 var _left := 0.0
+## Step 692: beside the Compendium's list: it only turns. The keys move the list, and there are no pose buttons.
+var embedded := false
 
 
 static func can_view(p: PlayerProgress, p_kind: String) -> bool:
@@ -89,13 +91,14 @@ static func attack_clip(p_kind: String) -> Array:
 	return [[b.get("shot", "shoot"), 0.7]]
 
 
-func _init(p_kind: String = "Gristlehop") -> void:
+func _init(p_kind: String = "Gristlehop", p_embedded := false) -> void:
 	kind = p_kind
+	embedded = p_embedded
 	poses = poses_of(kind)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	custom_minimum_size = Vector2(640, 0)
+	custom_minimum_size = Vector2(0 if embedded else 640, 0)
 	var col := VBoxContainer.new()
 	col.set_anchors_preset(Control.PRESET_FULL_RECT)
 	col.add_theme_constant_override("separation", 10)
@@ -124,6 +127,7 @@ func _init(p_kind: String = "Gristlehop") -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
+	row.visible = not embedded
 	col.add_child(row)
 	for i in poses.size():
 		var b := Button.new()
@@ -273,7 +277,7 @@ func _mark_buttons() -> void:
 
 
 func _process(delta: float) -> void:
-	if is_visible_in_tree():
+	if is_visible_in_tree() and not embedded:
 		var x := Input.get_axis("ui_left", "ui_right")
 		if absf(x) > 0.2:
 			turn(x * TURN_SPEED * delta)
