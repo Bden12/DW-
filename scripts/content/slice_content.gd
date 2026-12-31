@@ -1143,7 +1143,7 @@ const BOSSES := {
 	# (an experiment: Burn x1.5); PatientNine drives its pipe run, pounce chain and graft surge.
 	"Patient Nine":    {"role": "melee", "element": Enums.Element.THUNDER, "boss": "mini_boss",
 		"stats": [1150, 0, 32, 72, 44, 18, 60], "growth": [100, 0, 3.0, 2.9, 1.8, 0.9, 1.0],
-		"color": Color(0.42, 0.5, 0.46), "speed": 4.6, "radius": 0.5, "hit": 0.55, "height": 2.4, "reward": 10.0},
+		"color": Color("f8dccd"), "speed": 4.6, "radius": 0.9, "hit": 1.2, "height": 3.3, "reward": 10.0},
 	# Step 249 (R3-15b): the Crucible's second mini-boss, a security mech twice a Bulwark's size (robot family:
 	# plates, Shock short-circuits it); Custodian drives its Lockdown, sweep and vent.
 	"Custodian":       {"role": "melee", "element": Enums.Element.THUNDER, "boss": "mini_boss",

@@ -340,9 +340,9 @@ const HIDES := {
 	&"cablestalker": {
 		"main": [null, Vector3(6.0, 1.6, 6.0), 0.8, 0.6, 0.1], "belly": [Color("8a8f88"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("23262c"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0],
 		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
-	&"patient_nine": {
-		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("c4a69c"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("4a2a30"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0],
-		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"patient_nine": {   # step 655: bleached fur, a pink brain, near-black hoses; "claw" is its claws and the broken glass alike
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("e0a498"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("3a2026"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0],
+		"accent": [Color("b5622c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("3c4448"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("e4f4f2"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"specimen_zero": {
 		"main": [null, Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "belly": [Color("c09088"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("262428"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0],
 		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
