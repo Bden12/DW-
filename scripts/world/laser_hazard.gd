@@ -80,8 +80,9 @@ var _last := &"off"
 var drawn_beams: Array = []
 var drawn_warn: Array = []
 var drawn_arrows: PackedVector3Array = PackedVector3Array()
-var _mesh: ImmediateMesh
-var _verts: Array = []          # [position, colour] pairs of the frame, in drawing order
+var _mesh: ArrayMesh
+var _verts := PackedVector3Array()   # the frame's triangles, in drawing order
+var _cols := PackedColorArray()
 var _rails: Array = []
 var _rail_mat: StandardMaterial3D
 var _built := false
@@ -538,12 +539,14 @@ func footprint() -> Rect2:
 
 const ARROW_STEPS := 14         # samples of the path between now and AHEAD
 const ARROW_RATE := 1.2         # the arrows sweep outward this many times a second
+const RAIL_TOP := 0.33          # warnings that lie along a wall rail are drawn on top of it
+const DRAW_RANGE := 34.0        # beyond this from the camera's view of the floor, nothing is drawn (m)
 
 func _build() -> void:
 	if _built:
 		return
 	_built = true
-	_mesh = ImmediateMesh.new()
+	_mesh = ArrayMesh.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh
 	var m := StandardMaterial3D.new()
@@ -631,11 +634,12 @@ func _animate(_delta: float) -> void:
 		return
 	_mesh.clear_surfaces()
 	_verts.clear()
+	_cols.clear()
 	drawn_beams.clear()
 	drawn_warn.clear()
 	drawn_arrows.clear()
 	var l := look()
-	if active:
+	if active and _in_view():
 		if kind == Kind.TRIPWIRE:
 			# A thin amber line: an alarm, not a beam that hurts.
 			var wire := _line(pose_at(_t)["beams"][0])
@@ -648,13 +652,34 @@ func _animate(_delta: float) -> void:
 				_arrows()
 			_live()
 	if not _verts.is_empty():
-		_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		for v in _verts:
-			_mesh.surface_set_color(v[1])
-			_mesh.surface_add_vertex(v[0])
-		_mesh.surface_end()
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = _verts
+		arrays[Mesh.ARRAY_COLOR] = _cols
+		_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	# Rails glow while a pass is coming; once it runs they dim, so the beam is the brightest thing.
 	_rail_mat.emission_energy_multiplier = 0.8 if l == &"warn" else (0.25 if l == &"live" else 0.0)
+
+
+## Near enough the camera to be worth drawing (no camera, as in tests: yes).
+func _in_view() -> bool:
+	if not is_inside_tree():
+		return true
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	# The point of the floor the camera looks at.
+	var fwd := -cam.global_basis.z
+	var at := cam.global_position + fwd * (cam.global_position.y / maxf(-fwd.y, 0.2))
+	var r := footprint().grow(DRAW_RANGE)
+	return r.has_point(Vector2(at.x, at.z))
+
+
+## The height a floor mark at `p` (local) is drawn at: on top of a wall rail where it would be inside one.
+func _mark_y(p: Vector3, y: float) -> float:
+	if is_sweep() and (absf(absf(p.x) - size.x * 0.5) < 0.25 or absf(absf(p.z) - size.y * 0.5) < 0.25):
+		return RAIL_TOP
+	return y
 
 
 static func _raised(line: PackedVector3Array, y: float) -> PackedVector3Array:
@@ -718,7 +743,7 @@ func _countdown() -> void:
 			var part := PackedVector3Array()
 			for j in 4:
 				part.append(_along(line, lerpf(f0, f1, j / 3.0)))
-			_flat(part, 0.045, 0.2, col)
+			_flat(part, _mark_y(_along(part, 0.5), 0.045), 0.2, col)
 		drawn_warn.append(_raised(line, 0.045))
 
 
@@ -739,37 +764,63 @@ func _arrows() -> void:
 		samples.append(pose["beams"].map(_line))
 	if samples.size() < 2 or not was_live:
 		return
-	var lift := Vector3(0, 0.04, 0)
+	var last := samples.size() - 1
 	for i in samples[0].size():
 		var now: PackedVector3Array = samples[0][i]
-		var n := clampi(int(round(_length(now) / 1.4)), 2, 24)
+		var longest := _length(now)
+		for sample in samples:
+			longest = maxf(longest, _length(sample[i]))
+		var n := clampi(int(round(longest / 1.4)), 2, 24)
 		for c in n:
 			# Neighbouring beams' arrows sit between each other, so two passing beams don't make diamonds.
 			var s := (c + (0.3 if i % 2 == 0 else 0.8)) / n
 			var from_now := _along(now, s)
-			for a in 3:
-				var f := fposmod(_t * ARROW_RATE + a / 3.0, 1.0)
-				var j := clampi(int(ceil(f * ARROW_STEPS)), 1, samples.size() - 1)
-				var x := clampf(f * ARROW_STEPS - (j - 1), 0.0, 1.0)
+			# One arrow stays where the beam will be at the far end of the warning.
+			var far := _along(samples[last][i], s)
+			for k in range(last - 1, -1, -1):
+				var back := far - _along(samples[k][i], s)
+				if back.length() > 0.05:
+					_arrow(far, back.normalized(), 0.9)
+					break
+			# The others sweep from the beam out to it.
+			for a in 2:
+				var f := fposmod(_t * ARROW_RATE + a / 2.0, 1.0)
+				var j := clampi(int(ceil(f * last)), 1, last)
+				var x := clampf(f * last - (j - 1), 0.0, 1.0)
 				var prev := _along(samples[j - 1][i], s)
 				var next := _along(samples[j][i], s)
 				var p := prev.lerp(next, x)
 				var dir := next - prev
-				if dir.length() < 0.005 or p.distance_to(from_now) < 0.3:
+				if dir.length() < 0.005 or p.distance_to(from_now) < 0.3 or p.distance_to(far) < 0.35:
 					continue
-				dir = dir.normalized()
-				var side := Vector3(-dir.z, 0, dir.x)
-				var col := Color(1.0, 0.3, 0.18, lerpf(0.9, 0.45, f))
-				var tip := p + dir * 0.22 + lift
-				for w in [-1.0, 1.0]:
-					var wing: Vector3 = p - dir * 0.08 + side * 0.26 * w + lift
-					_quad(wing, wing - dir * 0.13, tip - dir * 0.15, tip, col, col)
-				drawn_arrows.append(tip)
+				_arrow(p, dir.normalized(), lerpf(0.8, 0.45, f))
+
+
+func _arrow(p: Vector3, dir: Vector3, alpha: float) -> void:
+	var lift := Vector3(0, _mark_y(p, 0.04), 0)
+	var side := Vector3(-dir.z, 0, dir.x)
+	var col := Color(1.0, 0.3, 0.18, alpha)
+	var tip := p + dir * 0.22 + lift
+	for w in [-1.0, 1.0]:
+		var wing: Vector3 = p - dir * 0.08 + side * 0.26 * w + lift
+		_quad(wing, wing - dir * 0.13, tip - dir * 0.15, tip, col, col)
+	drawn_arrows.append(tip)
 
 
 ## p0-p1 take c0, p2-p3 take c1. Colours are raw (linear), as the picked look was drawn.
 func _quad(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, c0: Color, c1: Color) -> void:
-	_verts.append_array([[p0, c0], [p1, c0], [p2, c1], [p0, c0], [p2, c1], [p3, c1]])
+	_verts.push_back(p0)
+	_verts.push_back(p1)
+	_verts.push_back(p2)
+	_verts.push_back(p0)
+	_verts.push_back(p2)
+	_verts.push_back(p3)
+	_cols.push_back(c0)
+	_cols.push_back(c0)
+	_cols.push_back(c1)
+	_cols.push_back(c0)
+	_cols.push_back(c1)
+	_cols.push_back(c1)
 
 
 ## A flat ribbon `width` wide along `line`, `y` above the floor.

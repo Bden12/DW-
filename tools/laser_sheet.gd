@@ -1,6 +1,6 @@
 extends SceneTree
 ## Step 648: every laser kind at the game camera under the Aetherworks' dungeon light, to check the look:
-## live, warning, and the room patterns.   tools/sh/render.sh laser_sheet <out_dir>   (12 PNGs, row_col.png)
+## live, warning, and the room patterns.   tools/sh/render.sh laser_sheet <out_dir>   (16 PNGs, named by cell)
 
 const ROOM := Vector2(10, 9)
 var out_dir := "user://laser_sheet"
@@ -64,6 +64,12 @@ func _cells() -> Array:
 		["ring", func(): _sweep(LaserHazard.Kind.RING, 0.45)],
 		["rotor_bar", func(): _sweep(LaserHazard.Kind.ROTOR_BAR, 0.2)],
 		["box", func(): _sweep(LaserHazard.Kind.BOX, 0.3)],
+		["pair", func(): _sweep(LaserHazard.Kind.PAIR, 0.2)],
+		["wire", func(): _add(LaserHazard.tripwire(Vector3(-4, 0, 0), 0.0, 8.0), 0.0)],
+		["low_sweeper", func(): _add(LaserHazard.sweeper(Vector3(-3, 0, 0), true, true, -0.5, 5.0), 0.6)],
+		["fences", func():
+			_add(LaserHazard.sweeper(Vector3.ZERO, true, false, 0.3, OrdealColdCore.REACH), 0.0)
+			_add(LaserHazard.sweeper(Vector3.ZERO, false, false, 2.6, OrdealColdCore.REACH), 0.0)],
 	]
 
 

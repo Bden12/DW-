@@ -324,3 +324,47 @@ func test_warning_is_arrows_or_a_countdown() -> void:
 	eq(g.drawn_arrows.size(), 0, "a gate doesn't move")
 	s.free()
 	g.free()
+
+
+## Step 648: every moving kind, at every moment of its warn and pass: wherever the beam will be somewhere else
+## in AHEAD seconds, an arrow stands there (as early as the old floor line).
+func test_arrows_stand_where_every_moving_beam_will_be() -> void:
+	var made: Array = [LaserHazard.sweeper(Vector3.ZERO, false), LaserHazard.sweeper(Vector3.ZERO, true, true, 0.0, 6.0)]
+	for k in [LaserHazard.Kind.SCAN, LaserHazard.Kind.TWIN, LaserHazard.Kind.CROSS, LaserHazard.Kind.RING,
+			LaserHazard.Kind.ROTOR, LaserHazard.Kind.ROTOR_BAR, LaserHazard.Kind.PAIR, LaserHazard.Kind.BOX]:
+		var h := LaserHazard.security(k, Vector3.ZERO, Vector2(12, 12))
+		h.set_active(true)
+		made.append(h)
+	for h in made:
+		var name: String = LaserHazard.Kind.keys()[h.kind]
+		h._build()
+		var missing := 0
+		var period: float = h.sweep_period() * 2.0 if h.is_sweep() else 8.0
+		while h._t < period:
+			h.advance(0.047)
+			h._animate(0.0)
+			if h.look() == &"idle":
+				continue
+			var soon: Dictionary = h.pose_at(h._t + LaserHazard.AHEAD)
+			if not soon["live"]:
+				continue
+			var now: Array = h.pose_at(h._t)["beams"]
+			for i in now.size():
+				var a: PackedVector3Array = h._line(now[i])
+				var b: PackedVector3Array = h._line(soon["beams"][i])
+				# A point 0.8 along the beam (the middle of a rotor never moves).
+				var far := LaserHazard._along(b, 0.8)
+				if far.distance_to(LaserHazard._along(a, 0.8)) < 0.4:
+					continue
+				var seen := false
+				for tip in h.drawn_arrows:
+					var on := Vector2(tip.x, tip.z)
+					var d: float = absf(on.length() - float(soon["beams"][i]["r"])) if soon["beams"][i].has("r") \
+						else LaserHazard._seg_dist(on, soon["beams"][i]["a"], soon["beams"][i]["b"])
+					if d < 0.5:
+						seen = true
+						break
+				if not seen:
+					missing += 1
+		eq(missing, 0, "%s: an arrow where the beam will be, every step" % name)
+		h.free()
