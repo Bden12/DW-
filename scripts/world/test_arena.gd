@@ -1079,8 +1079,7 @@ func build_field() -> void:
 			return
 		hud.message("The %s's heart rises at the largest maw. Break its spore sacs to open it, then strike.%s" % [
 			_rot_name(), " From phase 2 it tethers a ward: hit the knot on the red line to cut it." if field.siege.blight() else " Runners keep coming."], 9.0))
-	field.siege.heart_leaked.connect(func(n):
-		hud.message("A walker reached the Wardheart! -%d%%" % roundi(n), 3.0))
+	field.siege.heart_leaked.connect(func(_n): hud.breach(field.siege))   # step 649: the band across the screen
 	field.waystone_attuned.connect(func(_s, _p):
 		autosave()
 		hud.message("The waystone wakes with a hum. The Realm Portal in camp can set you down here now.", 6.0))
