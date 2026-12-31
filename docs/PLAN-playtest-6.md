@@ -82,7 +82,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Zenith Sovereign: unclear that the shield needs the mirror | One floating line as it rises; direct light does nothing and says nothing | P | open |
 | Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | open |
 | Glimmerwick marked on the minimap | It is not drawn at all | M | done (step 649) |
-| The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | open |
+| The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | done (step 650) |
 | Lode Warden: harder; lamps out; kills drop light; themed hazards | See B4 | B4 | open |
 | Normal 25% harder overall | See D | D | open |
 | Deep-only boards, cores and weapons | None exist; only three relics drop there | G | open |

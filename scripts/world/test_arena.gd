@@ -2826,13 +2826,13 @@ func _on_deep_held() -> void:
 	_stinger(&"cleared")
 	if d.hall != null:
 		_brief_banner("The great lamps are home")
-		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. Climb out here, or feed the Glimmerwick and go on.", 9.0, true)
+		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. Climb out here, or feed the Glimmerwick and go on. Past the lamps the Hush still hurts, at half strength.", 9.0, true)
 		return
 	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
 	if deepest:
-		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on.%s" % [d.depth, key], 9.0, true)
+		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on. Past the lamps the Hush still hurts, at half strength.%s" % [d.depth, key], 9.0, true)
 		return
-	hud.message("%s Climb out here, or feed the Glimmerwick and go on.%s" % [
+	hud.message("%s Climb out here, or feed the Glimmerwick and go on. Past the lamps the Hush still hurts, at half strength.%s" % [
 		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light.", key], 9.0, true)
 
 
