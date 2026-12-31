@@ -2812,7 +2812,7 @@ func _report_region() -> void:
 		siege_waves, siege_total, arena.mode,
 		siege_leaks, siege_lost, siege_floods, heart_thrown, heart_hits, heart_info])
 	# A hop trail (WaysideHops) keeps its prize among the field's chests; no bot climbs waysides, so it isn't counted (step 596).
-	var missed: Array = f.chests.filter(func(c): return is_instance_valid(c) and not c.opened and c.loot_table != "wayside").map(
+	var missed: Array = f.chests.filter(func(c): return is_instance_valid(c) and not c.opened and not c.loot_table.begins_with("wayside")).map(
 		func(c): return "%s at %s" % [c.loot_table, c.global_position.snappedf(0.1)])
 	var checks := {
 		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,

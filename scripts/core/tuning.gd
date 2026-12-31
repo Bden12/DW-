@@ -1373,6 +1373,8 @@ const DROP_TABLE := {
 	"urn":         {"chance": 0.15, "rolls": 1, "floor": 0, "mults": {}},
 	# The small chest at the end of a hop trail (step 568).
 	"wayside":     {"chance": 0.60, "rolls": 1, "floor": 0, "mults": {}},
+	# On the crown of the tall climbing tower (step 671): a full chest.
+	"wayside_tall": {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 2.0}},
 }
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------
@@ -2389,6 +2391,32 @@ const WAYSIDE_RUIN_ROUND := 3.7
 const WAYSIDE_RUIN_HOLD := 1.1
 const WAYSIDE_RUIN_BACK := 3.0
 const WAYSIDE_RUIN_PAY := 36
+## Step 671: the sizes. Steps bottom first: c cracks after WAYSIDE_RUIN_HOLD s, s after WAYSIDE_RUIN_HOLD_SHORT, m slides
+## WAYSIDE_RUIN_SLIDE m round the tower and back, L is the resting ledge. gaps: the gap before each step (from a sliding step's far end; the
+## small one uses WAYSIDE_RUIN_GAP). round: how far out they stand. core, crown: the tower's radius at the foot, half the crown's width.
+const WAYSIDE_RUIN_SIZES: Array[Dictionary] = [
+	{"steps": "cccc", "round": WAYSIDE_RUIN_ROUND, "core": 1.35, "crown": 1.4, "pay": WAYSIDE_RUIN_PAY},
+	{"steps": "ccscmsc", "gaps": [0.0, 1.6, 1.8, 1.7, 1.6, 1.6, 2.0], "round": 4.2, "core": 1.45, "crown": 1.5, "pay": 52},
+	{"steps": "ccsmcLscmsc", "gaps": [0.0, 1.6, 1.9, 1.6, 1.6, 1.8, 2.0, 2.2, 1.6, 1.6, 2.2], "round": 4.8, "core": 1.6, "crown": 1.8, "pay": 66,
+		"chest": "wayside_tall"},
+]
+const WAYSIDE_RUIN_HOLD_SHORT := 0.8
+const WAYSIDE_RUIN_SLIDE := 1.7
+## Share of the ruins that are [middle, tall] by Enums.Mode, and what each region past the first adds.
+const WAYSIDE_RUIN_BIG: Array[Vector2] = [Vector2(0.24, 0.05), Vector2(0.30, 0.09), Vector2(0.35, 0.13), Vector2(0.40, 0.17)]
+const WAYSIDE_RUIN_BIG_REGION := Vector2(0.05, 0.03)
+## How far round the place it was offered a big one looks for room (m).
+const WAYSIDE_RUIN_PULL := 3.0             # on a trip that rolled a big one, how much harder it pulls than the small ones standing in
+const WAYSIDE_RUIN_LOOK: Array[float] = [3.0, 6.0, 9.0]
+## A fall on the tall one is caught this far under the ledge (m), unless you are this far outside the ring of steps: then you meant to leave.
+const WAYSIDE_RUIN_CATCH := 1.6
+const WAYSIDE_RUIN_CLEAR := 3.6
+const WAYSIDE_RUIN_GRACE := 2.0            # s after a return in which walking off the ledge is caught too
+## The view of a climb: metres back, degrees down on the near side of the tower, and the least and most on the far side (as much as it takes
+## to look over the shaft still above you).
+const WAYSIDE_RUIN_VIEW := 18.0
+const WAYSIDE_RUIN_PITCH := 48.0
+const WAYSIDE_RUIN_PITCH_FAR := Vector2(62.0, 82.0)
 ## Chains: how often a finished field event wakes one more wayside, how far off it may be (straight line; the walk there at most
 ## WAYSIDE_CHAIN_WALK m), how many places a trip keeps ready, the light's pace, how far ahead of you it waits, s before it goes on
 ## alone, and what finishing a chained one adds.
