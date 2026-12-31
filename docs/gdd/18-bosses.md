@@ -619,7 +619,7 @@ stag whose body is a constellation, in the sanctum's star-map arena M (9 x 8 cel
   3% of max HP). Broken: lines go live two at a time.
 - **Phases (1 / 0.65 / 0.3):** 1 Starfall; 2 The Turning (the nodes circle the rim, 0.16 rad/s: `nodes_moved` turns the sanctum's
   discs and glyph lines); 3 Meteor Shower (a trickle of two stars every 4 s, even while it kneels).
-- **The room** (step 666, `AstrarchSky`, owner: "boring and not enough going on"): 16 stars stand along the hall's walls and fire lines at each other
+- **The room** (step 666, `AstrarchSky`, [picture](../art/astrarch-room.jpg); owner: "boring and not enough going on"): 16 stars stand along the hall's walls and fire lines at each other
   across the whole floor, on their own clock: first after 2.5 s, 1.0 s of warning on every mode, live 1 s, frozen where the stars stood when warned. A line goes
   past the stag where you'd stand to hit it, so you step round it; if you keep off, every other one goes past you. An opening pulls the next line forward (live 1 s into a
   kneel); a topple doubles the quiet between them, never the warning. Each phase draws a harder figure, left on the floor as thin pale lines: **the spear** (one line, always low:
