@@ -22,7 +22,7 @@ One session a row, **one after another** (rows share the build scripts and `rig.
 | BL6 | Lunarch | Its guard's body (Tidemoth); the moon disk does read | Silver crescents stretched past the wingtips: two moons frame the disk | S | open |
 | BL7 | Vesper | Starry blue wings on a starry blue floor (about 68 on 51) | Pale moon-silver wing panels | S | done, step 652 ([before / after](art/boss-looks-vesper.jpg)): wing area 49 to 160 on a floor of 46; folded, only the lower skirt stays pale; wings raised high show their dark undersides |
 | BL8 | Bellwether | From behind, a beige lump; its bell is hidden | Soot-dark wool, pale horns; the bell high on the shoulders | M | open |
-| BL9 | Patient Nine | Narrow and small from above; never seen in its arena shot | Look first, then propose | ? | open |
+| BL9 | Patient Nine | Narrow and small from above; never seen in its arena shot | Seen in its pen (step 655): 46–68 px tall against the player's 102, brightness 80 on a floor of 98, and the Gristlehop's silhouette. [Two takes](art/boss-looks-patient-nine-takes.jpg), both 1.8x: A, the same hare bleached with a wider rig; B, it still wears the rim of its tank | M | waits for the owner's pick |
 
 **Leave alone:** Spire Leviathan, Gloam Matriarch, Specimen Zero, Tolmarrow, Klaxon, Lode Warden, Wickgulper, and the Thornwarden (its arena was not seen: brown on a
 brown floor is a worry, so take one shot of it if a session is in the Hollow anyway).
@@ -44,7 +44,7 @@ Resculpt on the **existing skeletons**: the joints are new and good (`PLAN-enemy
 ## 4. Shots: what works in a cloud container
 - A `Parse Error` naming a class that exists: run `tools/sh/import.sh` once.
 - `RES=960x540 TIMEOUT=540 tools/sh/render.sh ...`; an arena shot takes about 4 minutes, two at a time at most.
-- Sluiceguard `screenshot <out> sluice` · Sovereign `screenshot_orrery <out>` · Custodian, Patient Nine `screenshot_crucible <out> custodian|patient` (Patient Nine was in its
+- Patient Nine out in the open, in four held moments: `screenshot_nine <dir>` (`MOMENTS=stand,stuck` and `slam,gulp` side by side, about 100 s; it also draws rough takes) · Sluiceguard `screenshot <out> sluice` · Sovereign `screenshot_orrery <out>` · Custodian, Patient Nine `screenshot_crucible <out> custodian|patient` (Patient Nine was in its
   pipes: catch it out) · Solarch `screenshot_solarch <out> 1 live` (its own wide camera; about 1.5x bigger in play) · Knellborn `screenshot_under <dir> gloamfen|skyreach boss`.
 - Astrarch, Lunarch: `screenshot_royal <dir> astrarch|lunarch [guard]`, whole and with the part broken, about a minute. The Star arena's floor is pale, so dark reads and cream or
   silver fades; the Lunarch's open isles have no pulled-back camera: it is fought at the usual 14 m.
