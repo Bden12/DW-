@@ -566,7 +566,7 @@ static func _pick(s: Survey, bare: PackedByteArray, pool: Array, named: Array, l
 					into_long = into_long or weight[i] > 1
 			if chosen.size() >= lo and not into_long:
 				continue
-			var score := rng.randf() if any else (gain + 4.0) * rng.randf_range(0.6, 1.4) * float(Tuning.WAYSIDE_PULL[c.kind])
+			var score := rng.randf() if any else (gain + 4.0) * rng.randf_range(0.6, 1.4) * float(Tuning.WAYSIDE_PULL[c.kind]) * float(c.layout.get("pull", 1.0))
 			if named.is_empty() and chosen.any(func(o): return o.kind == c.kind):
 				score *= Tuning.WAYSIDE_REPEAT   # a trip shows as many kinds as it can
 			for o in chosen:
