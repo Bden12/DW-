@@ -1529,7 +1529,7 @@ The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skille
 - **The Thornwarden did not get easier.** The 21 to 28 s came from the old bot, which ignores hazards.
 - **Fixed: a jump beside the Sovereign came down on the back of her beam** (16 of 19 hits in two logged fights). At 2.4 to 3.2 m it took up to 0.65 s to pass, and a short jump clears 0.6 s: it turns 10% faster and is 10% narrower
   (`ZS_HAND_RATE` 0.85 to 0.935, `ZS_HAND_WIDTH` 0.70 to 0.63). Of the beams sent, 11% still caught a landing, 33% before. It did not lower the total.
-- **Open, for the owner:** her beam at 60% damage (438%, 1.1 falls a fight, 8 fights) or as it is.
+- **Her beam keeps its full damage: the owner's choice** (31 Dec 2026, by way of the front desk: "leave it as B because I want it to be hard"). Offered: 60% of it (438%, 1.1 falls a fight, 8 fights). Don't tune it down in a later pass.
 - **Still playing:** the Spire before and after, and the Swarm trial on Hard and up.
 
 ## Distorted dungeons (step 161 / 166)

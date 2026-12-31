@@ -113,7 +113,7 @@ begins while two red marks are on you. What bursts beside a boss never throws yo
 - **Lunarch** (`Lunarch._tick_sea`, `Tuning.LU_SEA_*`): a `MoonHazard` tide from 6 m beside the moth, on its isle. A tide and not a well, because a well throws you
   whatever isle you stand on. It waits for the moth's own rings, the mirrors and a flight.
 - **Zenith Sovereign** (`_tick_hands`, `Tuning.ZS_HAND_*`): the Sun, Moon and Star by turns lay a beam as long as their ring is wide, starting beside you and
-  turning past you the way that ring turns. Low: jump it. None begins over a Conjunction or an echo; a broken gem takes its ring out of the turn; in phase 3 it stays on the
+  turning past you the way that ring turns. Low: jump it (step 687: quick and narrow enough that a real jump beside her clears it; its damage is the owner's choice, "I want it to be hard"). None begins over a Conjunction or an echo; a broken gem takes its ring out of the turn; in phase 3 it stays on the
   dais, so whoever is at the mirror is left alone.
 
 ## Hard's extra attack (step 388)
