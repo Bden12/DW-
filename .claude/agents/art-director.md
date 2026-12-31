@@ -1,6 +1,6 @@
 ---
 name: art-director
-description: "Reviews how EvoShard looks and reads: creature and boss models, weapons, animation, effects, environments, visual clarity in a crowd. Looks at real renders, report only, five findings at most. Use on a visual plan or concept, or a finished model, effect or region, or when the user asks if something looks good or readable. Not for building or menu layout."
+description: "Reviews how EvoShard looks and reads: creature and boss models, weapons, animation, effects, environments, visual clarity in a crowd. Looks at real renders, report only, five findings at most. Use on a visual plan or concept, or a finished model, effect or region, or when the user asks if something looks good or readable. Not for building or menu layout (ui-designer)."
 tools: Read, Grep, Glob, Bash
 skills:
   - studio-review

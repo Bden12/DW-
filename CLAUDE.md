@@ -7,7 +7,7 @@
   to the choice. Never for edits, renders, test runs, docs, small fixes or commits.
 - Hooks in `.claude/settings.json` keep the cheap defaults (see `.claude/hooks/`); don't work around them.
 - **Reviewers** (`.claude/agents/`, skill `studio-review`): `combat-director`, `art-director`, `systems-designer`,
-  `new-player-advocate`. Report only. Run one when the user asks; otherwise **offer** it in one line, for a big feature's
+  `ui-designer`, `new-player-advocate`. Report only. Run one when the user asks; otherwise **offer** it in one line, for a big feature's
   plan and once when it is finished. Show the user the findings, build none unasked, log their verdicts in `verdicts.md`.
 - Skills: edit `.claude/skills/` (the source), then `python tools/sh/sync_skills.py` copies them to
   `.agents/skills/` for Codex. Shared rules go in `AGENTS.md`, not here.
