@@ -31,8 +31,15 @@ var _base_color: Color = Color.WHITE
 var _body_parts: Array[Node] = []
 
 
+## Only a moving platform carries a creature (it sits on this layer too: JumpPlatform). Step 683: Godot hands whatever stands
+## on a moving body that body's speed, and a creature pushed clear or put somewhere else moves metres in one tick, which reads
+## as 100 m/s and more: a leech on another's back, or you on a leech's, was flung hundreds of metres up.
+const CARRIER_LAYER := 1 << 8
+
+
 func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # moved in physics ticks (the world's default is off)
+	platform_floor_layers = CARRIER_LAYER
 
 
 ## What is drawn on the body and animated every frame (effects, plates) hangs under this.
