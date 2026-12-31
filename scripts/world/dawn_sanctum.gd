@@ -151,6 +151,7 @@ var dial: SunDial
 ## Puzzle 2: the lens room.
 var lens_post: MirrorPost
 var lens_dial: SunDial
+var _lens_framed := false
 var lens_origin := Vector3.ZERO     # the middle of room L
 var chasm: JumpCourse
 var anchors: Array[StarAnchor] = []
@@ -350,6 +351,7 @@ func _build_puzzle_one() -> void:
 	posts = [m1, m2]
 	dial = SunDial.new()
 	dial.position = c + DIAL_1_AT
+	dial.min_bounces = 2   # step 646: off both mirrors, so no beam skips one
 	_persist(dial, &"dial1")
 	add_child(dial)
 	eye = _sun(SunHazard.beam(c + EYE_AT, PI, 0.0, mode))
@@ -379,6 +381,23 @@ func _physics_process(delta: float) -> void:
 			dial.sun_hit(delta * PULSE_WARMS)
 	if lens_dial != null:
 		_lens.tick(delta)
+		_frame_lens_room()
+
+
+## Step 646: while the lens puzzle stands, the camera takes in the whole room, so mirror, pane and dial are all in view.
+func _frame_lens_room() -> void:
+	if not is_inside_tree():
+		return
+	var p := get_tree().get_first_node_in_group("players") as Node3D
+	var size := Vector2(layout.room_size("L").x, layout.room_size("L").y)
+	var inside := p != null and not lens_dial.is_lit \
+		and Rect2(Vector2(lens_origin.x, lens_origin.z) - size * 0.5, size).has_point(
+			Vector2(to_local(p.global_position).x, to_local(p.global_position).z))
+	if inside:
+		get_tree().call_group("camera_rig", "frame_room", to_global(lens_origin), size, room_frame)
+	elif _lens_framed:
+		get_tree().call_group("camera_rig", "clear_frame")
+	_lens_framed = inside
 
 
 # --- The chasm (the Starhook) ------------------------------------------------------------------------------
@@ -478,7 +497,7 @@ func _build_lens_room() -> void:
 	lens_gate = PuzzleGate.new()
 	lens_gate.width = 5.2
 	lens_gate.key_name = "Lens gate"
-	lens_gate.hint = "Barred. The sun-dial behind the glass opens it. Send the Sunlens' light through the pane."
+	lens_gate.hint = "Barred. The sun-dial behind the glass opens it. Bounce the Sunlens' light off the mirror, through the pane."
 	lens_gate.position = c + Vector3(WALL_X, 0, LENS_GATE_Z)
 	lens_gate.rotation.y = PI * 0.5
 	add_child(lens_gate)
@@ -487,6 +506,7 @@ func _build_lens_room() -> void:
 	lens_dial.position = c + LENS_DIAL_AT
 	lens_dial.sun_radius = LENS_DIAL_RADIUS
 	lens_dial.plate_radius = 1.2   # the bigger dial, read through the glass
+	lens_dial.min_bounces = 1      # step 646: the mirror is the puzzle; straight light through the pane glances off
 	_persist(lens_dial, &"dial_lens")
 	add_child(lens_dial)
 	lens_dial.lit_changed.connect(func(dl: SunDial):
