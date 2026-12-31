@@ -478,6 +478,7 @@ static func damage_entries(c: Dictionary) -> Array:
 		["Normal / Hard / Very Hard / Nightmare", " / ".join(Tuning.MODE_ENEMY_DMG.map(func(v): return B.mult(v)))],
 		["Rare / Elite / Super Elite", " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].dmg * Difficulty.elite_dmg_mult(i, c.mode))))],
 		["%s, regular enemies and Elites, rising from Lv %d to Lv %d" % [Enums.MODE_NAMES[c.mode], Tuning.BLOW_FROM[0], Tuning.BLOW_FROM[1]], "blows up to %s, red specials up to %s" % [B.mult(Tuning.BLOW_PLAIN[c.mode]), B.mult(Tuning.BLOW_RED[c.mode])]],
+		["The same from Lv %d" % Tuning.BLOW_LATE_FROM[1], "blows %s, red specials %s" % [B.mult(Tuning.BLOW_PLAIN_LATE[c.mode]), B.mult(Tuning.BLOW_RED_LATE[c.mode])]],
 		["Guard (you hold block)", "takes %s" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
 		["Auto-block", "takes %s" % B.pct(Tuning.BLOCKED_DAMAGE_MULT)],
 		["Glass chips and perks you wear", "× (1 + their downsides added together); yours: %s" % B.mult(1.0 + (c.p as PlayerProgress).equipment.glass_taken())]])

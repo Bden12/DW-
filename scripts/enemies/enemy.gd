@@ -2231,11 +2231,11 @@ func blow_mult(red: bool) -> float:
 	return 1.0 if boss_rank != "" or variant == Enums.Variant.SUPER_ELITE else Tuning.blow_mult(red, level, int(mode))
 
 
-## `expected` with that on it. An Elite's blow on Normal is raised to BLOW_ELITE_CAP of `foe_hp` at most, and never lowered.
+## `expected` with that on it. A blow on Normal is raised to BLOW_CAP of `foe_hp` at most, and never lowered.
 func raised_blow(expected: float, red: bool, foe_hp: float) -> float:
 	var out := expected * blow_mult(red)
-	if variant == Enums.Variant.ELITE and mode == Enums.Mode.NORMAL:
-		out = clampf(out, expected, maxf(expected, foe_hp * Tuning.BLOW_ELITE_CAP))
+	if mode == Enums.Mode.NORMAL:
+		out = clampf(out, expected, maxf(expected, foe_hp * Tuning.BLOW_CAP))
 	return out
 
 

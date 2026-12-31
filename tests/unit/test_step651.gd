@@ -18,8 +18,11 @@ func test_a_packs_hits_by_mode_level_and_rank() -> void:
 	near(_enemy("Siltmaw", 8).blow_mult(true), 1.0, 0.0001, "the first hour is as it was")
 	near(_enemy("Siltmaw", 15).blow_mult(true), 1.25, 0.0001, "half way")
 	near(_enemy("Siltmaw", 22).blow_mult(true), 1.5, 0.0001, "red specials")
-	near(_enemy("Siltmaw", 60).blow_mult(false), 1.15, 0.0001, "plain blows")
-	near(_enemy("Siltmaw", 60, Enums.Variant.ELITE).blow_mult(true), 1.5, 0.0001, "Elites too")
+	near(_enemy("Siltmaw", 36).blow_mult(true), 1.5, 0.0001, "region 2 ends before the second climb")
+	near(_enemy("Siltmaw", 36).blow_mult(false), 1.15, 0.0001, "plain blows")
+	near(_enemy("Siltmaw", 38).blow_mult(true), 2.0, 0.0001, "region 3 on: red specials")
+	near(_enemy("Siltmaw", 60).blow_mult(false), 1.4, 0.0001, "and plain blows")
+	near(_enemy("Siltmaw", 60, Enums.Variant.ELITE).blow_mult(true), 2.0, 0.0001, "Elites too")
 	near(_enemy("Siltmaw", 60, Enums.Variant.SUPER_ELITE).blow_mult(true), 1.0, 0.0001, "a Super Elite keeps its damage")
 	near(_enemy("Siltmaw", 60, Enums.Variant.NORMAL, Enums.Mode.HARD).blow_mult(true), 1.2, 0.0001)
 	near(_enemy("Siltmaw", 100, Enums.Variant.NORMAL, Enums.Mode.NIGHTMARE).blow_mult(true), 1.0, 0.0001, "Nightmare as it was")
@@ -27,12 +30,13 @@ func test_a_packs_hits_by_mode_level_and_rank() -> void:
 	near(_enemy("Custodian", 50).blow_mult(true), 1.0, 0.0001, "nor a mini-boss")
 
 
-func test_an_elites_blow_is_raised_to_the_cap_and_never_lowered() -> void:
-	var e := _enemy("Siltmaw", 60, Enums.Variant.ELITE)
-	near(e.raised_blow(200.0, true, 1000.0), 300.0, 0.01, "under the cap: the whole raise")
+func test_a_blow_is_raised_to_the_cap_and_never_lowered() -> void:
+	var e := _enemy("Siltmaw", 60)
+	near(e.raised_blow(200.0, true, 1000.0), 400.0, 0.01, "under the cap: the whole raise")
 	near(e.raised_blow(400.0, true, 1000.0), 450.0, 0.01, "stopped at the cap")
 	near(e.raised_blow(560.0, true, 1000.0), 560.0, 0.01, "one that stood above it stays")
-	near(_enemy("Siltmaw", 60).raised_blow(400.0, true, 1000.0), 600.0, 0.01, "a regular has no cap")
+	near(_enemy("Siltmaw", 60, Enums.Variant.ELITE).raised_blow(400.0, true, 1000.0), 450.0, 0.01, "Elites as well")
+	near(_enemy("Siltmaw", 60, Enums.Variant.NORMAL, Enums.Mode.HARD).raised_blow(400.0, true, 1000.0), 480.0, 0.01, "Normal alone has a cap")
 
 
 func test_a_super_elite_is_softer_on_hard_only_in_hp() -> void:

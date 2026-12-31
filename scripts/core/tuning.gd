@@ -1429,8 +1429,12 @@ const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
 const BLOW_PLAIN := [1.15, 1.10, 1.0, 1.0]
 const BLOW_RED := [1.5, 1.2, 1.0, 1.0]
 const BLOW_FROM := [8, 22]
-## The raise never takes one Elite blow past this share of a player's max HP on Normal (the hardest already stood above it; those just aren't raised).
-const BLOW_ELITE_CAP := 0.45
+## From region 3 on (levels BLOW_LATE_FROM) Normal climbs on to these: there a pack still took 17 s to fell someone standing still (goal 14).
+const BLOW_PLAIN_LATE := [1.40, 1.10, 1.0, 1.0]
+const BLOW_RED_LATE := [2.0, 1.2, 1.0, 1.0]
+const BLOW_LATE_FROM := [36, 38]
+## The raise never takes one blow past this share of a player's max HP on Normal (the hardest already stood above it; those just aren't raised).
+const BLOW_CAP := 0.45
 ## Step 276 (owner's call): levels an enemy stands above the player, one per Enums.Mode (Difficulty.enemy_level).
 ## Normal doesn't scale: its zones keep their bands.
 const MODE_LEVEL_LEAD := [0, 8, 12, 16]
@@ -1472,6 +1476,9 @@ const REGULAR_CD := 1.35
 ## Step 651: BLOW_PLAIN or BLOW_RED at `level`.
 static func blow_mult(red: bool, level: int, mode: int) -> float:
 	var full: float = (BLOW_RED if red else BLOW_PLAIN)[mode]
+	var late: float = (BLOW_RED_LATE if red else BLOW_PLAIN_LATE)[mode]
+	if level > BLOW_LATE_FROM[0]:
+		return lerpf(full, late, clampf(inverse_lerp(float(BLOW_LATE_FROM[0]), float(BLOW_LATE_FROM[1]), float(level)), 0.0, 1.0))
 	return lerpf(1.0, full, clampf(inverse_lerp(float(BLOW_FROM[0]), float(BLOW_FROM[1]), float(level)), 0.0, 1.0))
 
 
