@@ -296,7 +296,7 @@ func _astrarch() -> void:
 	if not p:
 		print("(no skyreach entry fixture)")
 		return
-	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD, Enums.Mode.VERY_HARD, Enums.Mode.NIGHTMARE]:
 		var band := _sky_band("star", m)   # step 343: was the base band, under SKYREACH_LEVEL_BONUS
 		var lv := _stage_lv(band, m)   # step 343: `lv=` stages a measured arrival level
 		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3

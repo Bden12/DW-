@@ -2,7 +2,8 @@ extends SceneTree
 ## Shoots one of the three Royals in its own arena through the game's own camera (step 642, plan row BL4: nothing did).
 ##   RES=960x540 TIMEOUT=540 tools/sh/render.sh screenshot_royal <dir> astrarch|lunarch|solarch [guard]
 ## One run saves <dir>/<kind>_whole.png and <kind>_broken.png (its breakable part gone), with a close crop of each
-## (_near). The boss holds still, so before and after are the same shot; `guard` stands its guard's model beside it.
+## (_near). `room` (Astrarch) shoots its live room instead: <kind>_room<phase>_warn.png and _live.png, all three phases.
+## The boss holds still, so before and after are the same shot; `guard` stands its guard's model beside it.
 
 const PLACES := {"astrarch": ["star", "M", "crown", "Starstag"], "lunarch": ["moon", "L", "disk", "Tidemoth"],
 	"solarch": ["sun", "M", "mane", "Dawn Lion"]}   # sanctum, arena room, part, guard
@@ -15,6 +16,7 @@ var arena: Node
 var out_dir := "user://"
 var kind := "astrarch"
 var with_guard := false
+var room := false
 var boss: Enemy
 var frames := 0
 var time := 0.0
@@ -30,6 +32,7 @@ func _initialize() -> void:
 		if args.has(k):
 			kind = k
 	with_guard = args.has("guard")
+	room = args.has("room")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
 	var scratch := "user://royal_shot_%d.json" % OS.get_process_id()
 	SaveService.save(SaveService.load_progress(RegionDef.by_key("skyreach").entry_fixture()), scratch)
@@ -93,12 +96,39 @@ func _shoot() -> void:
 	boss.model.process_mode = Node.PROCESS_MODE_DISABLED  # one pose for every shot, before and after (step 658):
 	boss.model._t = 0.2 * TAU / 7.0                       # wings level, at the point of the beat where it crosses zero
 	boss.model._process(0.0)
+	if room:
+		await _room()
+		quit()
+		return
 	await _save("whole")
 	for n in boss.model.find_children("*%s*" % PLACES[kind][2], "", true, false):
 		(n as Node3D).visible = false
 	await _save("broken")
 	await _more()
 	quit()
+
+
+## Runs the Astrarch's room alone (it stands still) until a stroke that is a new figure is warned, then live, in each phase.
+func _room() -> void:
+	var sky: AstrarchSky = (boss as Astrarch).sky
+	boss.target = arena.player
+	boss.center = arena.dungeon.layout.room_center("M")
+	for ph in [1, 2, 3]:
+		boss.phase = ph
+		for m in sky.strokes:
+			m.cancel()
+		sky.strokes.clear()
+		sky._step = 0
+		sky._phase = ph
+		root.scaling_3d_scale = 0.25
+		for want in ["warn", "live"]:
+			for i in 400:
+				sky.tick(1.0 / 30.0)
+				await process_frame
+				if not sky.strokes.is_empty() and (sky.strokes[0]._t > 0.6 if want == "warn" else sky.strokes[0].beat == BossMove.Beat.ACTIVE):
+					break
+			root.scaling_3d_scale = 1.0
+			await _save("room%d_%s" % [ph, want])
 
 
 ## What a one-off sheet adds after the two standard shots.
