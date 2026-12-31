@@ -30,6 +30,7 @@ const CRACK_GAP := 0.25                     # one swing's several hits are one b
 const POP_GAP := 0.12                       # the burst runs down the pipe
 const BOIL := 6
 const BREAK := 1.4
+const STRAY := 1.0
 const WAVES := [
 	[["Splicerling", 3]],
 	[["Splicerling", 3], ["Gristlehop", 1]],
@@ -237,7 +238,31 @@ func tanks_left() -> int:
 	return n
 
 
+## Nobody waits for an enemy they can't reach: one out of the hall for STRAY s (or thrown over the walls: a leech coming off its
+## host can be) sinks away; the mother is put back by her tank.
+func _call_back(delta: float) -> void:
+	for e in _brood:
+		if not is_instance_valid(e) or e.is_dead():
+			continue
+		var at := local_of(e)
+		var out: float = float(e.get_meta(&"stray", 0.0)) + delta if not inside(at) or at.y > 6.0 or at.y < -3.0 else 0.0
+		e.set_meta(&"stray", out)
+		if out < STRAY:
+			continue
+		if e == mother:
+			e.set_meta(&"stray", 0.0)
+			e.velocity = Vector3.ZERO
+			e.position += world(MOTHER_AT + Vector3(-1.5, 0.1, -2.5)) - world(at)
+			e.snap_visual()
+		else:
+			e.remove_from_group("enemies")
+			e.remove_from_group(BROOD)
+			e.queue_free()
+	_brood = _brood.filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion())
+
+
 func _step(delta: float, _pool: Array) -> void:
+	_call_back(delta)
 	match phase:
 		&"rest":
 			_t -= delta
@@ -558,14 +583,14 @@ func _build() -> void:
 	for i in 6:
 		var a := TAU * i / 6.0
 		mesh_in(_womb, box(Vector3(0.16, 2.0, 0.16)), steel, Vector3(cos(a) * 1.9, 1.3, sin(a) * 1.9))
-	_womb_glass = glow_mat(Color(EggCluster.TANK_FLUID, 0.3))
+	_womb_glass = glow_mat(Color(EggCluster.TANK_FLUID, 0.13))
 	_womb_glass.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	_womb_glass.roughness = 0.1
 	mesh_in(_womb, cylinder(1.8, 1.8, 1.98), _womb_glass, Vector3(0, 1.29, 0))
 	_shape = Node3D.new()
 	_womb.add_child(_shape)
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.05, 0.16, 0.17)
+	dark.albedo_color = Color(0.03, 0.09, 0.1)
 	dark.roughness = 0.6
 	var ball := SphereMesh.new()
 	ball.radius = 0.5
@@ -620,4 +645,4 @@ func _dress(delta: float) -> void:
 	_shape.visible = not out and mothers == 0 or not running and last_grade < 2
 	_shape.position = Vector3(sin(_clock * 60.0), 0, cos(_clock * 47.0)) * (0.05 if running and phase == &"tell" else 0.0)
 	_shape.scale = Vector3.ONE * (1.0 + 0.02 * sin(_clock * 1.6))
-	_womb_glass.albedo_color.a = 0.08 if out else 0.3 + (0.25 * absf(sin(_clock * 18.0)) if phase == &"tell" and running else 0.0)
+	_womb_glass.albedo_color.a = 0.06 if out else 0.13 + (0.25 * absf(sin(_clock * 18.0)) if phase == &"tell" and running else 0.0)

@@ -19,6 +19,7 @@ var frames := 0
 var time := 0.0
 var ended := -1
 var held := false
+var idle := 0.0
 var shots: Array = []
 var shot := 0
 var settle := 0
@@ -161,7 +162,12 @@ func _play_swarm(p: PlayerController, s: SwarmTrial) -> void:
 		if _go(p, k.position, 1.5) and k.hot:
 			_hit(p, k.position - at)
 		return
-	if foe != null and _go(p, s.local_of(foe), foe.hit_radius() + 1.2):
+	# Nothing in sight for 5 s and the try still runs: what is it waiting on?
+	idle = 0.0 if foe != null and near < 22.0 and not foe.shielded() and not foe.gated() or s.phase in [&"rest", &"tell"] else idle + 1.0 / 60.0
+	if idle > 5.0:
+		idle = -20.0
+		print("IDLE %.1f s, player at %s: %s" % [s.elapsed, at, s.waiting_on()])
+	if foe != null and near < 22.0 and _go(p, s.local_of(foe), foe.hit_radius() + 1.2):
 		_hit(p, s.local_of(foe) - at)
 
 

@@ -224,3 +224,30 @@ func test_waves_pay_the_first_time_and_tanks_never() -> void:
 	check(s.state == CrucibleTrial.State.READY and s.brood_left() == 0, "walking out clears the hall")
 	pc.free()
 	s.free()
+
+
+## Step 678: a leech thrown over the wall held a round open for ever (the bot stalled on it).
+func test_a_stray_never_holds_the_round() -> void:
+	var s := _trial()
+	var pc := _player()
+	_to_round(s, pc, 0)
+	_kill_brood(s)
+	for k in s.row(0):
+		k.smash()
+	var far: Enemy = s._maker("Splicerling", true).call(Vector3(34, 200, 5))
+	var near: Enemy = s._maker("Splicerling", true).call(Vector3(3, 0, 3))
+	for i in 70:
+		s.advance(DT, [pc])
+	check(not far in s._brood and near in s._brood, "the stray sinks away, the one in the hall stays")
+	near.hp = 0.0
+	s.advance(DT, [pc])
+	eq(s.round_i, 1, "and the round ends")
+	s.phase = &"tell"
+	s._t = 0.0
+	s.advance(DT, [pc])
+	s.mother.position = Vector3(40, 90, 0)
+	for i in 70:
+		s.advance(DT, [pc])
+	check(s.mother.position.distance_to(SwarmTrial.MOTHER_AT) < 4.0 and s.state == CrucibleTrial.State.RUNNING, "the mother is put back by her tank")
+	pc.free()
+	s.free()
