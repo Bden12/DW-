@@ -1167,7 +1167,7 @@ const BOSSES := {
 	# Sunfall Pounce and Glare. Specimen Zero's row, harder through Tuning.SOL_* (HP and damage: at least 1.3x).
 	"Solarch":         {"role": "boss", "element": Enums.Element.FIRE, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
-		"color": Color(0.9, 0.62, 0.22), "speed": 0.0, "radius": 2.7, "hit": 3.1, "height": 4.2, "reward": 30.0},
+		"color": Color("ac7c30"), "speed": 0.0, "radius": 2.7, "hit": 3.1, "height": 4.2, "reward": 30.0},
 	# Step 427 (PLAN-knellborn): the Knellborn under the Drowned Spire, a colossal hermit crab in a piece of the great bell; Tolmarrow
 	# drives it. Specimen Zero's row, scaled by Tuning.KB_*.
 	"Tolmarrow":       {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",

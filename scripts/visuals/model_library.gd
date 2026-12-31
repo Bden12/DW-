@@ -351,7 +351,7 @@ const HIDES := {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f2dfb4"), FUR, 0.5, 0.9, 0.0], "dark": [Color("a04a1c"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e9c98a"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"solarch": {   # step 654: cream head, gold-bronze shoulders, dark-bronze hindquarters, gold rays with dark edges; no red (red means danger)
-		"main": [Color("ac7c30"), FUR, 0.6, 0.9, 0.0], "belly": [Color("cca87c"), FUR, 0.5, 0.9, 0.0], "dark": [Color("3a2812"), FUR, 0.6, 0.85, 0.0],
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("cca87c"), FUR, 0.5, 0.9, 0.0], "dark": [Color("3a2812"), FUR, 0.6, 0.85, 0.0],
 		"accent": [Color("c48b26"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("c8943a"), Vector3.ONE * 5.0, 0.4, 0.35, 0.4], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"tidemoth": {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("4a4270"), FUR, 0.6, 0.9, 0.0],
