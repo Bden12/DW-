@@ -65,6 +65,7 @@ JOBS = {
     "leviathan": ("bosses", at("saltmere", "leviathan"), 600),
     "sluiceguard": ("bosses", at("saltmere", "sluiceguard"), 600),
     **{"deep-" + p: ("deep", tool("deep_check", p), 900) for p in ("run", "fall", "gen", "endless", "bad", "gate", "colossus", "chart")},
+    "deep-gate-hard": ("deep", tool("deep_check", "gate", "hard"), 900),
     **{"fault-" + p: ("fault", tool("fault_check", p), 900) for p in ("run", "weekly", "late")},
     "wager": ("modes", tool("wager_check", fixed=False), 900),
     "overload": ("modes", tool("overload_check", fixed=False), 900),
