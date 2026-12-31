@@ -329,7 +329,14 @@ good: the Gate opens, and with it the endless Deep.
 - **The Hush is at full strength in here:** step 650's half strength starts with the win, when the hall is lit and the dropped lights are gone.
 - **Measured** (`tools/lode_fight.gd`, a stand-in that misses a quarter of the marks; 3 fights each, before and after). HP x1.6 became x1.3, blows unchanged:
 
-@@TABLE@@
+| Kit, mode | Length | HP lost a minute | Falls a fight |
+|---|---|---|---|
+| Region 2's, Normal | 289 → 307 s | 228 → 259% | 7.0 → 8.7 |
+| Region 3's, Normal | 216 → 213 s | 132 → 159% | 1.7 → 3.0 |
+| Region 2's, Hard | 283 → 291 s | 326 → 410% | 11.3 → 15.3 |
+| Region 3's, Hard | 262 → 259 s | 204 → 286% | 5.0 → 8.0 |
+
+  The stand-in is a poor player: read the change, not the size. The Hush took at most 10% of max HP a minute from one that goes for the light, five stacks at the most. **Not judged yet:** how it feels to a person.
 
 **As built.** `LodeWarden` is the boss, `LodeMoves` its Rush, Pull and Burrow, `LodeHall` what they fight over (posts, iron, roof, freed lamps, the
 lights going out and coming back). A trip of kind `DeepChart.SHUT` is the hall today (`DeepMap.gate`: the doorway, a 35 x 30 m hall whose
