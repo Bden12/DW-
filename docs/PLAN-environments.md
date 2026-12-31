@@ -1,6 +1,6 @@
 # Richer, more varied environments (plan, step 626; Saltmere Flats first)
 
-**Status: EN1 to EN4 (steps 628, 629, 634) are built, and Gloamfen has the same system (step 640, section 13; the owner asked for the next regions, 30 Dec 2026). Next: the Aetherworks, then the Skyreach; Saltmere's own stretches (EN5, EN6) wait.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
+**Status: EN1 to EN4 (steps 628, 629, 634), Gloamfen (step 640, section 13) and the Aetherworks (step 643, section 14) are built. Next: the Skyreach; Saltmere's own stretches (EN5, EN6) wait.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
 The other three regions were not rendered for this plan.
 
 Decided by the owner (30 Dec 2026): bring the scenery's detail up towards the enemies'; make places richer and more varied; pay with the draw calls step 622 gave back; Saltmere goes first.
@@ -225,3 +225,11 @@ They get relief and batches in squares almost free after EN2; each then needs it
 - **Step 629's own fault, fixed:** a cliff piece facing sideways had a dark slit along its top.
 
 ![Saltmere's cliffs with their baked light](screenshots/s640-saltmere-cliffs.jpg)
+
+## 14. The Aetherworks (step 643)
+![The Aetherworks](screenshots/s643-aetherworks.jpg)
+
+- **The slabs carry it** (`campus_ground.gdshader`): concrete grain, worn joints, every slab with its own tone and tilt, rust and lichen bloom, a few sunk ones holding water. Tarmac has grain; the wild parts have the grass relief.
+- **What grows back** (`AetherworksField.RICH`, `_drift_ok`): everything where the paving has gone, much along broken edges and wall feet, the odd sprig in a joint. New piece `ivy`, a flat creeping mat, also where flat green plates lay beside the road. Rubble along the broken edges, ankle-high, no collider.
+- **Bare on purpose:** laser runs, vents, traps and the road (tested). Colliders, events and packs unchanged. No red or blue in the dressing.
+- The buildings, dome and puzzle walls are as they were; the concrete banks have grain, streaks and moss.

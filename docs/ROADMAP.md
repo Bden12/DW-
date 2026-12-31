@@ -2,6 +2,9 @@
 
 **The owner's ear, 29 Dec 2026:** the replaced sounds (steps 489-496) and every region's own music and ambience (steps 557, 560) are judged good. The Deep's, the Faults' and the Long Wager's own scores (steps 592, 595) are kept too; their ambience is still the Spire's. Done.
 
+**Next, 31 Dec 2026: playtest 6** ([PLAN-playtest-6.md](PLAN-playtest-6.md)): the owner's notes on build 0.631. Normal about 25% harder,
+a boss arena standard with the weakest fights rebuilt, clearer puzzles and lasers, Ascendancy trees, Lantern Deep gear. Planned, nothing built yet.
+
 **Progress, 24 Dec 2026 (steps 505-531): armor builds, spells, and the endgame explained.**
 - **Armor builds** ([PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md)): three cores, three boards and more Scout Board perks (507, 510, 511, 519).
 - **Spells** ([PLAN-new-forms.md](PLAN-new-forms.md)): damage from weapon, speed and crit (512), a button for each slot (516), Cast as a weapon type (517).
@@ -43,7 +46,7 @@
 | Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
 | **Weapon impact** (this week's headline, approved 30 Dec 2026): a swing that bites, enemies that reel, pushes on heavy hits, a real blade trail. Built: the quick fixes (step 613) the pilot on Longblade, Warhammer and Spear (step 618; the owner has seen its clips and likes the impacts, 30 Dec) and every other melee weapon (step 627). Not played in a build yet; **next: sparks by weapon and material (A6)** | [PLAN-weapon-impact.md](PLAN-weapon-impact.md) |
 | **Cheaper sun shadows, same look: built (step 622).** The same picture for about a third of the shadow draw calls: a crowd falls from 3,726 draw calls to 1,410, the camp from 1,613 to 529. That is the room the richer environments get to spend | [perf README](perf/README.md), step 622 |
-| **Richer, more varied environments** (owner, 30 Dec 2026). **Built: all of Saltmere** (steps 628, 629, 634) **and Gloamfen** (step 640): ground with relief, broken cliffs, grass in drifts, trees with real leaves, reed beds. **Next: the Aetherworks, then the Skyreach.** Saltmere's stretches (EN5, EN6) wait. Frame rates wait for the owner's PC | [PLAN-environments.md](PLAN-environments.md) |
+| **Richer, more varied environments** (owner, 30 Dec 2026). **Built: all of Saltmere** (steps 628, 629, 634), **Gloamfen** (step 640) **and the Aetherworks** (step 643). **Next: the Skyreach.** Saltmere's stretches (EN5, EN6) wait. Frame rates wait for the owner's PC | [PLAN-environments.md](PLAN-environments.md) |
 | **Boss looks** (owner, 30 Dec 2026, after the art director's review of all 17): two overhauls (Astrarch, Solarch) and seven touch-ups, one session a row, in order. **First: the Sluiceguard (BL1)** | [PLAN-boss-looks.md](PLAN-boss-looks.md) |
 | **Joints for the enemies**: all fifteen rows are built, every boss included (steps 610-612, 615-617, 619, 620), and the hoppers land on their front feet (624) | [PLAN-enemy-joints.md](PLAN-enemy-joints.md) |
 | Two new evolutions for Cindrel. **Flarelock** (guns) can be chosen since step 530; its balance pass is done (step 540); the owner's playtest is next. **Ashveil** (spells): can be chosen since step 542, and staves and wands drop and sell; its balance pass is done (step 543); the owner's playtest is next | [PLAN-new-forms.md](PLAN-new-forms.md), patch notes: [Flarelock](../PATCH-NOTES-flarelock.md), [Ashveil](../PATCH-NOTES-ashveil.md) |

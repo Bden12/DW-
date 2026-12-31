@@ -4,6 +4,7 @@ shader_type spatial;
 // edge lines where FieldArea's `field_mask` has the track (R); rank grass where `pave_mask` says the wild
 // has won. Water is cut away exactly as in ground.gdshader (B). Low contrast, so telegraphs read on top.
 #include "res://scripts/visuals/shaders/common.gdshaderinc"
+#include "res://scripts/visuals/shaders/relief.gdshaderinc"
 
 uniform vec3 grass_color : source_color = vec3(0.2, 0.26, 0.17);
 uniform vec3 dry_color : source_color = vec3(0.27, 0.28, 0.21);
@@ -70,10 +71,40 @@ void fragment() {
 	tar *= 1.0 - 0.5 * (1.0 - smoothstep(0.002, 0.007, abs(vnoise(p * 0.22 + 9.0) + (vnoise(p * 2.3) - 0.5) * 0.12 - 0.5)));
 	float line = smoothstep(0.46, 0.49, m.r) * (1.0 - smoothstep(0.55, 0.58, m.r)) * step(0.47, fbm(p * 1.9 + 15.0));
 	tar = mix(tar, line_color, line * 0.75);
-	tar = mix(tar, grass_color * (0.8 + 0.3 * fine), smoothstep(0.7, 0.78, fbm(p * 0.75 + 21.0)) * 0.75);
+	float tar_weed = smoothstep(0.7, 0.78, fbm(p * 0.75 + 21.0));
+	tar = mix(tar, grass_color * (0.8 + 0.3 * fine), tar_weed * 0.75);
 	c = mix(c, tar, road);
 	// Basin edges: damp, dark concrete.
 	c *= 1.0 - 0.4 * smoothstep(0.35, 0.9, m.g);
+	float rough = mix(0.95, 0.82, max(keep, road));
+	float rk = relief_at(p);   // step 643: 0 draws exactly the old ground
+	if (rk > 0.0) {
+		vec3 gr = grass_relief(p, smoothstep(0.42, 0.58, vnoise(p * 0.8 + 5.0)));
+		vec3 gt = grit_relief(p, 0.4);
+		vec3 gf = grit_relief(p + 1.7, 1.3);
+		float veg = mix(max(1.0 - keep, weed * keep), tar_weed, road);      // where something grows
+		float stone = keep * (1.0 - road);
+		// Slabs: no two alike in tone, each settled at its own angle, worn round at the joints; some have sunk and hold water.
+		float sunk = step(0.82, hash12(cell + 21.0));
+		float hollow = fbm(p * 0.33 + 80.0) + sunk * 0.07;
+		float damp = smoothstep(0.56, 0.74, hollow) * stone * (1.0 - veg);
+		float pool = smoothstep(0.735, 0.765, hollow + (gf.z - 0.5) * 0.04) * stone * (1.0 - veg);
+		vec3 lit = c * mix(1.0, 0.8 + 0.36 * hash12(cell + 31.0) - sunk * 0.1, stone * (1.0 - veg));
+		lit *= mix(0.74 + 0.34 * gt.z + 0.2 * gf.z, 0.62 + 0.72 * gr.z, veg);
+		// Rust and lichen bloom on the old concrete.
+		lit = mix(lit, lit * vec3(1.18, 0.92, 0.7), smoothstep(0.58, 0.75, fbm(p * 0.6 + 47.0)) * stone * 0.5);
+		lit *= 1.0 - damp * 0.24;
+		lit = mix(lit, vec3(0.07, 0.085, 0.08), pool * 0.65);
+		c = mix(c, lit, rk);
+		vec2 side = f - 0.5;
+		vec2 lip = sign(side) * smoothstep(0.455, 0.49, abs(side)) * 0.7;
+		vec2 tilt = vec2(hash12(cell + 5.0), hash12(cell + 9.0)) - 0.5;
+		vec2 slope = mix(gt.xy * 0.34 + gf.xy * 0.2, gr.xy * 0.6, veg);
+		slope += (lip + tilt * (0.14 + sunk * 0.12)) * stone * (1.0 - veg);
+		slope *= (1.0 - pool) * rk;
+		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(slope.x, 1.0, slope.y)), 0.0)).xyz);
+		rough = mix(rough, mix(mix(0.78 + 0.18 * gt.z, 0.55, damp), 0.14, pool), rk);
+	}
 	ALBEDO = c * cloud_shade(p, TIME);
-	ROUGHNESS = mix(0.95, 0.82, max(keep, road));
+	ROUGHNESS = rough;
 }

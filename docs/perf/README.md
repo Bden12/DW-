@@ -544,3 +544,16 @@ More leaves, fewer triangles: a tree's leaves are drawn once and only its core c
 
 - The pack view was over the 1.2M field budget before and is 7% further over; its six painted enemies are most of it.
 - Video memory: textures 327 → 331 MB, meshes 105 → 106 MB. Frame rate not measured (no graphics card here).
+
+## Step 643: the Aetherworks in the richer look (2026-12-30)
+`FIELD=aetherworks tools/sh/render.sh saltmere_tour`, High, 1600x900, seen + shadows, before this step and after:
+
+| View (cell) | Draw calls | Triangles |
+|---|---|---|
+| Cargo Dock, wide (25,46) | 1,455 → 1,372 | 658k → 740k |
+| north road, wide (25,12) | 1,503 → 1,545 | 708k → 847k |
+| Gardens, wide (9,32) | 1,335 → 1,320 | 692k → 871k |
+| Gardens (9,36) | 901 → 906 | 670k → 830k |
+| Dock with a pack (17,43) | 1,168 → 1,113 | 958k → 1,028k |
+
+Inside the field budget (2,000 / 1.2M). Video memory: textures 323 → 328 MB, meshes 90 → 92 MB. Frame rate not measured; the slabs add 9 noise-tile reads a pixel.

@@ -162,6 +162,16 @@ const THEME := {
 	"ruin": Color(0.3, 0.36, 0.33), "vein": Color(0.62, 0.9, 0.84),
 	"cliff_style": 1, "flower_share": 0.04, "cliff_tree_share": 0.06, "trees": FieldKit.SWAMP_TREES,
 }
+## The richer look (step 643, PLAN-environments section 14): worn, settled slabs with damp hollows, rubble, and what grows back:
+## ivy over the joints and broken edges, ferns at the walls' feet, weeds and rank grass where the paving has gone.
+const RICH := {
+	"relief": Rect2(-230.0, TOP_Z - 90.0, 460.0, 470.0), "stone_tone": 0.7, "drift_tries": 44,
+	"tuft": Color(0.27, 0.35, 0.18), "leaves": [Color(0.24, 0.34, 0.18), Color(0.29, 0.36, 0.2), Color(0.21, 0.3, 0.17)],
+	"moor": {&"ivy": [Color(0.17, 0.29, 0.13), Color.WHITE], &"gorse": [Color(0.2, 0.28, 0.13), Color(0.62, 0.57, 0.28)]},
+	"tall": {&"fern": [Color(0.18, 0.3, 0.13)], &"drygrass": [Color(0.38, 0.4, 0.23), Color(0.5, 0.47, 0.32)],
+		&"reed": [Color(0.3, 0.38, 0.2), Color.WHITE, Color(0.24, 0.17, 0.11)]},
+	"fights": "paeqz$MPSXw1234GKluhN",
+}
 const ALLOY := Color(0.34, 0.42, 0.38)
 const PATH_CHARS := ",CE"
 ## A shutter opens when a player is this close to the cell on its far side.
@@ -184,7 +194,11 @@ signal shortcut_opened(cell: Vector2i)
 
 
 func _init() -> void:
-	theme = THEME
+	theme = THEME.duplicate()
+	if rich_look:
+		theme.merge(RICH, true)
+		theme.trees = FieldKit.WIND_TREES
+		batch_square = 55.0     # many kinds of pieces: larger squares, fewer draw calls
 
 
 func map_rows() -> Array:
@@ -462,18 +476,39 @@ func paved_at(p: Vector3) -> bool:
 
 
 func _ground_mat() -> Material:
-	var key := hash(layout.rows)
+	var key := _mask_key()
 	var b := layout.bounds()
 	if not _masks.has(key):
 		_masks[key] = _paint_mask(b)
-	return EnvMaterials.shader_material("res://scripts/visuals/shaders/campus_ground.gdshader", {
+	var params := {
 		"grass_color": theme.grass, "dry_color": theme.dry, "earth_color": theme.earth, "field_mask": _masks[key],
-		"pave_mask": _pave_map().tex, "mask_rect": Vector4(b.position.x, b.position.y, b.size.x, b.size.y)})
+		"pave_mask": _pave_map().tex, "mask_rect": Vector4(b.position.x, b.position.y, b.size.x, b.size.y)}
+	EnvMaterials._add_relief(params, theme.get("relief", Rect2()))
+	return EnvMaterials.shader_material("res://scripts/visuals/shaders/campus_ground.gdshader", params)
 
 
 ## On the slabs only the odd tuft has pushed through a joint (a hash of the spot, so no random draw moves).
 func _grass_ok(at: Vector3) -> bool:
 	return not paved_at(at) or posmod(hash(Vector2i(roundi(at.x * 10.0), roundi(at.z * 10.0))), 100) < 14
+
+
+## What grows back (step 643): all of it where the paving has gone, half along its broken edge and at a wall's foot, the odd
+## sprig in a joint. Never over a vent, a laser run or a trap.
+func _drift_ok(at: Vector3) -> bool:
+	var c := layout.cell_of(at)
+	if _run_cell_set().has(c):
+		return false
+	for h in hazards:
+		if is_instance_valid(h) and Vector2(h.position.x - at.x, h.position.z - at.z).length() < maxf(h.size.x, h.size.y) * 0.5 + 1.0:
+			return false
+	if not paved_at(at):
+		return true
+	var share := 11
+	for d in [Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 0, 1.5), Vector3(0, 0, -1.5)]:
+		var n := layout.cell_of(at + d)
+		if not paved_at(at + d) or layout.at(n.x, n.y) == "#":
+			share = 65
+	return posmod(hash(Vector2i(roundi(at.x * 10.0), roundi(at.z * 10.0))), 100) < share
 
 
 func surface_at(p: Vector3) -> String:
@@ -610,8 +645,13 @@ func _build_dressing() -> void:
 				var roll := rng.randf()
 				if roll < 0.5:        # moss on the walkway's edge
 					var at := _on_ground(p + out * 2.0 + side * rng.randf_range(-1.2, 1.2))
-					_add("moss", _unit_cylinder(), moss, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(
-						Vector3(rng.randf_range(1.6, 3.0), 0.04, rng.randf_range(1.0, 1.8))), at + Vector3(0, 0.02, 0)))
+					var lie := Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(
+						Vector3(rng.randf_range(1.6, 3.0), 0.04, rng.randf_range(1.0, 1.8))), at + Vector3(0, 0.02, 0))
+					if theme.has("relief"):     # ivy where a flat green plate lay
+						_add("moor", FieldKit.part(&"ivy", "grass"), EnvMaterials.foliage(Color.WHITE, 0.02, 0.85),
+							Transform3D(lie.basis.orthonormalized().scaled(Vector3.ONE * 1.5), at), RICH.moor[&"ivy"][0])
+					else:
+						_add("moss", _unit_cylinder(), moss, lie)
 					_count("moss")
 				elif roll < 0.68:     # a conduit lying along the track, a live vein in its top
 					var at := _on_ground(p + out * 1.6)
@@ -644,6 +684,29 @@ func _build_dressing() -> void:
 	_dress_containers()
 	_dress_dome()
 	_dress_roofs()
+	_dress_rubble()
+
+
+## Crumbs of concrete along the paving's broken edges (step 643): ankle-high, no collider, off the road and out of every fight.
+func _dress_rubble() -> void:
+	if not theme.has("relief"):
+		return
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(name) + 643
+	for r in layout.height:
+		for c in layout.width:
+			if layout.at(c, r) != ".":
+				continue
+			for i in 5:
+				var at := layout.center(c, r) + Vector3(dice.randf_range(-2.5, 2.5), 0, dice.randf_range(-2.5, 2.5))
+				var k := dice.randf_range(0.1, 0.24)
+				var turned := Basis(Vector3.UP, dice.randf() * TAU) * Basis.from_scale(Vector3(k, k * 0.8, k))
+				if paved_at(at) == paved_at(at + Vector3(0.9, 0, 0.0)) and paved_at(at) == paved_at(at + Vector3(0, 0, 0.9)):
+					continue
+				if _from_track(at) < 2.6 or not _dress_ok(at, 5.0) or not _clear(at, 1.0):
+					continue
+				_add("rubble", LabKit.mesh(&"chunk"), null, Transform3D(turned, at))
+				_count("rubble")
 
 
 ## Away from every pack, event and slot cell (`radius` m).
