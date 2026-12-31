@@ -1197,7 +1197,7 @@ func _update_slots() -> void:
 		(s[4] as Label).text = "" if id == &"" else "x%d" % inv.disk_count(id)
 		_tint(s[4], UiStyle.TEXT if has else UiStyle.loss())
 		# One cooldown is shared by every disk: a sweep and the seconds left, so it never rests on colour.
-		var left := 0.0 if player.is_thrown(id) else player.disk_cooldown_left()
+		var left := 0.0 if id == &"" or player.is_thrown(id) else player.disk_cooldown_left()
 		(s[5] as DiskSweep).set_left(left, player.disk_cooldown_total())
 
 
