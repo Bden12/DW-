@@ -10,14 +10,14 @@ const EDGE_POINTS := 36
 const STEP := 0.05
 
 ## Not rebuilt yet: known failures, each with its row of docs/PLAN-playtest-6.md. A row that rebuilds one gives it a line in `dangers()` and takes it off here.
-const NOT_YET := {"Patient Nine": "B1", "Astrarch": "B3", "Custodian": "B6", "Thornwarden": "B6", "Specimen Zero": "B2", "Lode Warden": "B4",
+const NOT_YET := {"Patient Nine": "B1", "Custodian": "B6", "Thornwarden": "B6", "Specimen Zero": "B2", "Lode Warden": "B4",
 	"Tolmarrow": "B5", "Sluiceguard": "B7", "Bellwether": "B7", "Wickgulper": "B7", "Lunarch": "B7", "Zenith Sovereign": "B7"}
 ## Passed by the review of the plan, by reading, not by this check: their hazards belong to their dungeon's room, which it doesn't build.
 const BY_REVIEW := ["Gloam Matriarch", "Spire Leviathan", "Solarch"]
-const REBUILT := ["Klaxon", "Vesper"]
+const REBUILT := ["Klaxon", "Vesper", "Astrarch"]
 
 
-## [{key, at, half (a square's half-size) or r (a circle's), live}]
+## [{key, at, half (a square's half-size) or r (a circle's), live}], or a line: [{key, a, b, w, live}]
 static func dangers(e: Enemy) -> Array:
 	var out := []
 	if e is Klaxon:
@@ -27,11 +27,15 @@ static func dangers(e: Enemy) -> Array:
 	elif e is Vesper:
 		for c in e.comets:
 			out.append({"key": c.node, "at": e.comet_at(c), "r": ThreeRings.COMET_R, "live": c.wake <= 0.0})
+	elif e is Astrarch:
+		out = e.sky.lines()
 	return out
 
 
 ## How far `p` is from a footprint's edge (0 inside it).
 static func off(d: Dictionary, p: Vector3) -> float:
+	if d.has("a"):
+		return maxf(ConstellationLines._seg_dist(p, d.a, d.b) - d.w * 0.5, 0.0)
 	var v := Vector2(p.x - d.at.x, p.z - d.at.z)
 	if d.has("r"):
 		return maxf(v.length() - d.r, 0.0)

@@ -1906,8 +1906,9 @@ func _track_enemy(e: Enemy) -> void:
 		elif e is Astrarch:   # step 331 (R4-20)
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
-				hud.message(["", "", "The star nodes circle the rim, and the lines follow where they stand. Read each line's warning!",
-					"Stars never stop falling. Hook between the craters, and pull a burning star into its crown."][ph], 5.0))
+				hud.message(["", "", "The stars circle the hall and fire two lines at a time. A tall line can't be jumped: step off it!",
+					"Stars never stop falling, and the lines cross where you stand. Pull a burning star into its crown."][ph], 5.0))
+			e.sky.woke.connect(func(): hud.message("The stars on the walls fire across the floor. Hook a lit one to break its line and drop it on the Astrarch.", 6.0))
 			e.crown_shattered.connect(func(): hud.message("The antler crown shatters! The lines come two at a time.", 5.0))
 			e.toppled_now.connect(func(): hud.message("The Astrarch topples! Strike its crown.", 4.0))
 			e.star_pulled.connect(func(): hud.message("A burning star flies to its crown!", 3.0))

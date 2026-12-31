@@ -286,7 +286,7 @@ func test_at_least_1_3x_specimen_zero() -> void:
 	var a := Astrarch.new()
 	a.setup("Astrarch", 40, Enums.Variant.NORMAL, 7)
 	check(a.max_hp >= z.max_hp * 1.3, "HP x%.2f of Specimen Zero" % (a.max_hp / z.max_hp))
-	# Step 651: Zero's share is by mode now, raised below Nightmare (GDD 09 "Playtest 6"); the Astrarch's own blows are plan row B3's.
+	# Step 651: Zero's share is by mode now, raised below Nightmare (GDD 09 "Playtest 6"); step 666 (row B3) measured the Astrarch and left it: GDD 18.
 	var zero: float = Tuning.SZ_DMG_MULT[Enums.Mode.NIGHTMARE]
 	check(Tuning.AS_DMG_MULT >= zero * 1.3, "blows x%.2f" % (Tuning.AS_DMG_MULT / zero))
 	near(a.break_max, a.max_hp / Tuning.AS_HP_MULT * Tuning.AS_BREAK_SHARE, 0.5)
