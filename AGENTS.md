@@ -61,6 +61,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
 - **Fresh session when cheaper**: before a new, self-contained task say so in one line and give a
   short prompt naming the skill; write the `handoff` note when stopping mid-task. Stay only for
   follow-ups that need this conversation's context, or if the user says to.
+- **Times told to the owner are Pacific** (America/Los_Angeles, e.g. "9:38 AM Pacific"), never UTC.
 - Look at few, small images. **Run tests only when they can tell you something** (skill
   `test-scope`): nothing changed, docs or skills → none (`check.sh` skips them itself); while iterating → `check.sh --only <test file>`; gameplay → one bot run, the one the
   change needs. Run it once and wait for it to finish (one watcher).

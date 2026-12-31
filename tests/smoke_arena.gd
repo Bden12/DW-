@@ -3698,6 +3698,8 @@ func _hollow_phase(player: PlayerController) -> void:
 				hollow_warden.stuck = e.stuck_count
 				hollow_warden.open_hits = e.stuck_hits
 				hollow_warden.bark_hits = e.bark_hits
+				if is_instance_valid(e.bed):   # step 680: his room's briars, hedge and bulbs
+					hollow_warden.room = {"briars": e.bed.ran, "cuts": e.bed.hits, "clumps": e.bed.raised, "rotted": e.rots, "tangled": e.tangles}
 				hollow_warden.t += 1.0 / 60.0
 				# As Patient Nine: it can fall in under 30 s without one charge into a wall. Held until that was seen (step 596).
 				if holds_bosses() and hollow_warden.t < 180.0 and (e.stuck_count < 1 or e.stuck_hits < 1):
@@ -4017,8 +4019,8 @@ func _hollow_checks() -> Dictionary:
 	for h in d.hazards:
 		if is_instance_valid(h) and h.active and h.is_physics_processing():
 			live_kinds[h.kind] = true
-	print("hollow: Thornwarden fight %.1f s, stuck %d, hits while stuck %d, bark hits %d" % [
-		hollow_warden.t, hollow_warden.stuck, hollow_warden.open_hits, hollow_warden.bark_hits])
+	print("hollow: Thornwarden fight %.1f s, stuck %d, hits while stuck %d, bark hits %d, room %s" % [
+		hollow_warden.t, hollow_warden.stuck, hollow_warden.open_hits, hollow_warden.bark_hits, hollow_warden.get("room", {})])
 	print("hollow: Matriarch fight %.1f s: %s" % [hollow_matriarch.t, hollow_matriarch])
 	print("hollow: triggers %s" % [d.triggers.map(func(t): return [t.room_id, t.logic.state, t.alive(), t.position])])
 	print("hollow: rooms %s, map samples %s, kinds %s, hazard hits %d, chests %d, mimics out %d" % [
@@ -4036,6 +4038,7 @@ func _hollow_checks() -> Dictionary:
 		"gloamfen dungeon: the Thornwarden fought: uprooted and stuck (%d), hit while stuck (%d)" % [
 			hollow_warden.stuck, hollow_warden.open_hits]: hollow_kinds.has("Thornwarden")
 			and hollow_warden.stuck >= 1 and hollow_warden.open_hits >= 1,
+		"gloamfen dungeon: the Thornwarden's room fought too (%s)" % hollow_warden.get("room", {}): int(hollow_warden.get("room", {}).get("briars", 0)) >= 2,
 		"gloamfen dungeon: the Thornwarden's room dropped the Rot Key and the key door opened":
 			hollow_key_seen and d.key_door.is_open and door_opened,
 		"gloamfen dungeon: the Trial of the Swarm ended (%s) and its chest was opened" % d.swarm_state:
