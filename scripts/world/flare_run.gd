@@ -47,10 +47,11 @@ const SIGN_Y := 1.9
 const SHADE_DX := Vector2(3.6, 7.4)
 const SHADE_HALF := 1.7
 const PILLAR_STANDS := 2.0
-const MIRRORS := [{"at": Vector3(30.0, 0, 6.6), "yaw": 0.0}, {"at": Vector3(50.0, 0, 6.6), "yaw": 0.0}]
+## On the far wall, past the first and third gaps: the near wall would hide them from the camera.
+const MIRRORS := [{"at": Vector3(20.0, 0, -6.4), "yaw": 180.0}, {"at": Vector3(40.0, 0, -6.4), "yaw": 180.0}]
 const MIRROR_HOLD := 2.5
 ## The corner flares: past wall i, x and z of the strike (clear of every shade and of the mirrors).
-const CORNERS := [[0, 5.0, 5.0], [0, 5.0, -5.0], [1, 5.0, -5.0], [2, 5.0, 5.0], [2, 5.0, -5.0], [3, 5.0, -5.0]]
+const CORNERS := [[0, 5.0, 5.0], [1, 5.0, 5.0], [1, 5.0, -5.0], [2, 5.0, 5.0], [3, 5.0, 5.0], [3, 5.0, -5.0]]
 const REST_MULT := 0.45          # the flares' beat: 2.75 s on Normal
 const RUN_SPEED := 6.0           # PlayerController.BASE_MOVE_SPEED: whom the beat is written for
 const BURST_LEAD := 0.45         # a gap's burst is over this long before that runner steps into its circle

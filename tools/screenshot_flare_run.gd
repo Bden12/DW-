@@ -6,7 +6,7 @@ extends SceneTree
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/screenshot_flare_run.gd -- out.png [run|slow]
 ## run: down the line without dawdling. slow: waits 6 s on the way, so the light passes over (shades, heat, a mirror).
 
-var SHOTS := {"plate": -1.0, "start": 1.9, "mid": 5.6, "mirror": 6.3, "late": 9.4, "end": 99.0}
+var SHOTS := {"plate": -1.0, "start": 1.9, "mid": 5.6, "mirror": 8.4, "late": 9.4, "end": 99.0}
 var arena: Node
 var out_path := "user://flare.png"
 var style := "run"
@@ -101,10 +101,10 @@ func _process(delta: float) -> bool:
 		_stick(p, to.normalized() if Vector2(to.x, to.z).length() > 0.3 else Vector3.ZERO)
 		return false
 	var goal := fr.guide(at)
-	if style == "slow" and at.x > 21.5 and fr.elapsed < 7.0:   # wait in the first shade
+	if style == "slow" and at.x > 21.5 and fr.elapsed < 5.8:   # wait in the first shade
 		var c := FlareRun.shade_rect(0).get_center()
 		goal = Vector3(c.x, 0, c.y)
-	if style == "slow" and at.x > 28.5 and at.x < 31.0 and not fr.mirrors[0].spent and fr.mirrors[0].in_range(p):
+	if style == "slow" and not fr.mirrors[0].spent and fr.mirrors[0].in_range(p):
 		fr.mirrors[0].interact(p)
 	var to2 := goal - at
 	to2.y = 0.0
@@ -130,7 +130,7 @@ func _pictures(p: PlayerController) -> bool:
 					p.global_position = fr.to_global(Vector3(to.x, at.y, to.z))
 				fr.advance(1.0 / 60.0, [p])
 			if key == "mirror":
-				fr.mirrors[0].interact(p)
+				fr.mirrors[1].interact(p)
 				for i in 20:
 					fr.advance(1.0 / 60.0, [p])
 			p.rotation.y = -PI * 0.5
