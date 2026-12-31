@@ -7,6 +7,7 @@ extends RefCounted
 var out := 0.0        # seconds since you left the light, up to the grace
 var stacks := 0.0
 var rate := 1.0       # how fast they build on you (Marrow's Hush ward slows it)
+var strength := 1.0   # what it drains and how hard it closes in (DEEP_HUSH_HELD once the lampstead is held)
 
 
 ## Moves `delta` seconds on. Returns the share of max HP lost in them (before Dark resistance).
@@ -20,7 +21,7 @@ func tick(delta: float, lit: bool) -> float:
 		out += delta
 		return 0.0
 	stacks = minf(stacks + delta * float(c.rate) * rate, float(c.max))
-	return count() * float(c.share) * delta
+	return count() * float(c.share) * strength * delta
 
 
 ## Whole stacks, as the HUD shows them: the first is on you as soon as the grace is over.
@@ -31,7 +32,7 @@ func count() -> int:
 ## How far the dark has closed on you, 0 to 1: half of it is the grace running out.
 func grip() -> float:
 	var c := Tuning.DEEP_HUSH
-	return 0.5 * minf(out / float(c.grace), 1.0) + 0.5 * stacks / float(c.max)
+	return (0.5 * minf(out / float(c.grace), 1.0) + 0.5 * stacks / float(c.max)) * strength
 
 
 func clear() -> void:
