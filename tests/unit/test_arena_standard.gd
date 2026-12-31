@@ -77,22 +77,20 @@ func test_the_room_is_awake_from_phase_one_without_a_cast() -> void:
 			_free([p, e])
 
 
+## An ordinary run takes one moment of the room's cycle for each spot, the wide run (TEST_SWEEP=1) all three.
 func test_an_opening_is_never_quiet_and_there_is_always_a_place_to_hit_from() -> void:
 	for kind in ArenaStandard.REBUILT:
 		for ph in [1, 2, 3]:
+			var p := _player(Vector3.ZERO)
+			var e := _boss(kind, p, MODES[ph % 2])
+			e._physics_process(0.05)
+			e.phase = ph
+			e._phase_began()
 			for i in SPOTS.size():
-				for wait in [0.0, 1.1, 2.3]:
+				for w in seeds(1, 3):
 					for down in [false, true]:
-						var p := _player(SPOTS[i] + Vector3(0, 0, -3.4 if SPOTS[i].z > 0.0 else 3.4))
-						var e := _boss(kind, p, MODES[i % 2])
-						e.global_position = SPOTS[i]
-						e.phase = ph
-						e._physics_process(0.05)
-						e._phase_began()
-						e.set_physics_process(false)
-						for k in roundi((4.0 + wait) / 0.05):
-							e._physics_process(0.05)
-							e.global_position = SPOTS[i]
+						var wait: float = [0.0, 1.1, 2.3][(i + w) % 3]
+						_stand(e, p, SPOTS[i], 4.0 + wait)
 						if down:
 							e._topple()
 						else:
@@ -102,4 +100,16 @@ func test_an_opening_is_never_quiet_and_there_is_always_a_place_to_hit_from() ->
 						check(got.was_open, "%s: open throughout" % where)
 						check(got.events >= 1, "%s: something reaches its side" % where)
 						check(got.safe >= 1.0 / 3.0, "%s: a third of its edge is safe (%.2f)" % [where, got.safe])
-						_free([p, e])
+			_free([p, e])
+
+
+## Nothing going on for `seconds`, it at `at` and you beside it.
+func _stand(e: Knellborn, p: Combatant, at: Vector3, seconds: float) -> void:
+	e.moves.cancel_all()
+	e._idle(1.0)
+	e._attack_timer = 1.0e6
+	p.global_position = at + Vector3(0, 0, -3.4 if at.z > 0.0 else 3.4)
+	for k in roundi(seconds / 0.05):
+		e.global_position = at
+		e._physics_process(0.05)
+	e.global_position = at
