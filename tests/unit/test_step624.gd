@@ -4,7 +4,7 @@ extends TestCase
 
 const DT := 1.0 / 60.0
 ## id: [the prefix of its moves, its speeds (m/s), the size the game gives it, the least share of a hop its front feet are still]
-const HOPPERS := {"gristlehop": ["gh_", [1.5, 4.0], 1.0, 0.10], "patient_nine": ["pn_", [1.5, 4.0], 2.6, 0.12], "gloomtoad": ["gt_", [1.2, 2.4], 1.0, 0.20],
+const HOPPERS := {"gristlehop": ["gh_", [1.5, 4.0], 1.0, 0.10], "patient_nine": ["pn_", [1.5, 4.0], PatientNine.MODEL_SCALE, 0.12], "gloomtoad": ["gt_", [1.2, 2.4], 1.0, 0.20],
 	"voltoad": ["vt_", [1.2, 2.4], 1.0, 0.20], "comet_toad": ["cx_", [1.2, 2.4], 1.0, 0.20], "gloam_matriarch": ["gm_", [1.5, 3.0], 3.0, 0.20]}
 
 

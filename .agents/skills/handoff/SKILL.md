@@ -46,6 +46,7 @@ now, not in the note.
   the user can paste in a code block, in this shape and nothing longer:
   `Continue EvoShard step <N> <part>. Read docs/handoff/<step>.md first, then use the <skill> skill. Branch claude/<topic> (<merged to main / not merged>). Do: <first item under Next>.`
 - A prompt that starts a *new* task (not this step's continuation) never hard-codes a step number: say "take the next free step number from `tools/sh/branches.sh`; name the plan row".
+- Unfinished work never gets a `*` title: use `NEEDS YOU: start the next session for step <N>` (skill `front-desk`).
 - Delete the note in the commit that finishes the step (it is a baton, not documentation).
 
 ## Lessons
