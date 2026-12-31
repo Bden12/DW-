@@ -428,6 +428,11 @@ func _physics_process(delta: float) -> void:
 				_idle(0.6 if _knell_next else 1.0)
 
 
+## How fast the room's own hazards run (GDD 18 "The boss arena standard"): on through an opening, at half pace in a topple, never off.
+func room_pace() -> float:
+	return Tuning.BOSS_TOPPLE_PACE if stage == Stage.TOPPLED else 1.0
+
+
 ## The subclass's own hazards and look.
 func _tick_arena(_delta: float) -> void:
 	pass

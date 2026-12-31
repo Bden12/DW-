@@ -381,6 +381,7 @@ const KB_BREAK_SHARE := 0.10
 const KB_BREAK_GROWTH := 1.25
 const KB_BELL_SHARE := 0.14
 const KB_TOPPLE := 5.0
+const BOSS_TOPPLE_PACE := 0.5           # a rebuilt boss's room while it is toppled: half pace, never off (GDD 18 "The boss arena standard")
 const KB_GAP := [1.3, 1.3, 1.05, 0.85]
 ## The Knell: three tolls, the first KB_KNELL_RAISE s after it begins, KB_KNELL_GAP s apart. The shell holds KB_KNELL_SHELL of its max
 ## HP (x KB_KNELL_THIN with the bell piece broken) and takes KB_KNELL_STATUS more a different status, KB_KNELL_STATUS_MAX of them. Not

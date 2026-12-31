@@ -211,13 +211,47 @@ func test_half_the_floor_never_goes_live() -> void:
 	for h in e.panels:
 		offs[snappedf(h.phase_offset, 0.01)] = true
 	eq(offs.size(), 2, "in two groups")
-	e._topple()
-	e._physics_process(0.05)
-	check(e.panels.all(func(h): return not h.active), "toppled, no current")
 	e._phase_began()
+	e._physics_process(0.05)
 	eq(e.panels.size(), 12, "wired once")
 	e.clear_arena()
 	eq(e.panels.size(), 0, "a retry starts clean")
+	_free([p, e])
+
+
+## Step 663: six plates from the start, all twelve from phase 2, on through an opening, at half pace in a topple.
+func test_the_floor_runs_from_the_start_and_through_an_opening() -> void:
+	var p := _player(FAR)
+	var e := _boss(p) as Klaxon
+	e._attack_timer = 1000.0
+	eq(e.panels.filter(func(h): return h.active).size(), 6, "half of them in phase 1")
+	check(e.panels.all(func(h): return not h.is_physics_processing()), "nothing else drives them")
+	var h: FloorHazard = e.panels.filter(func(q): return q.active)[0]
+	var was := h._t
+	_run(e, func(): return false, 1.0)
+	near(h._t - was, 1.0, 0.051, "a second a second")
+	e.phase = 2
+	e._phase_began()
+	var asleep := e.panels.filter(func(q): return not q.active)
+	var wakes := []
+	_run(e, func():
+		for q in asleep:
+			if q.active and not q in wakes:
+				wakes.append(q)
+				check(q._clock() < q.shock_off(), "it wakes at rest: a whole warning first")
+		return wakes.size() == asleep.size(), 6.0)
+	eq(wakes.size(), 6, "all twelve in phase 2")
+	p.global_position = Vector3(0, 0, 6)
+	e.use("snap")
+	check(_run(e, func(): return e.is_open(), 5.0), "jammed")
+	was = h._t
+	_run(e, func(): return false, 1.0)
+	near(h._t - was, 1.0, 0.051, "open: the current runs on")
+	e._topple()
+	was = h._t
+	_run(e, func(): return false, 2.0)
+	near(h._t - was, 1.0, 0.051, "toppled: half pace")
+	check(e.panels.all(func(q): return q.active), "and never off")
 	_free([p, e])
 
 

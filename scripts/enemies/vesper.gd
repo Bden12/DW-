@@ -6,8 +6,9 @@ extends Knellborn
 ##   WING CUT (close)  a wide red cone, then the same cone again; both wings spent: a short opening
 ##   RESOUND     its signature: four blasts that follow you, then the same four spots in the same order, wider: the long opening
 ##   STARFALL, GRAVITY WELL, ORBIT  the Sovereign's own, and the first two ring twice as well
-## Phase 2 "Lights Out": the hall goes dark (`dark`, read by TestArena) and two low comets run the chart's silver circle. Phase 3 "The Third Echo":
-## everything rings three times, and the outer circle has its comets too.
+## A low comet runs the chart's silver circle from the start (step 663). While she is open the circle's comets come to her and run round HER, on a ring
+## where you stand to hit her: walk on ahead of them, step out or jump. Phase 2 "Lights Out": the hall goes dark (`dark`, read by TestArena) and there
+## are two. Phase 3 "The Third Echo": everything rings three times, and the outer circle has its comets too.
 
 const PHASES := ["", "The Tolling", "Lights Out", "The Third Echo"]
 const ROTATION := [[], ["cut", "starfall", "resound", "orbit", "cut", "resound", "knell"],
@@ -22,11 +23,19 @@ const COMET_RINGS := [8.0, 12.0]        # the inlaid circles they run on (NadirD
 const COMET_SPEED := [4.4, -5.0]        # m/s
 const COMET_BLOW := 1.3
 const COMET_WAKE := 1.1                 # s a comet shows before it can hurt
+const ROUND_R := 3.6                    # the ring round her while she is open: where you stand to hit her
+const ROUND_BEHIND := PI * 0.75         # they come in this far behind you, so standing still they reach you once in her shortest long opening
+const ROUND_MIN := 2.5                  # s: a shorter opening isn't worth their coming
 const SIZE := 2.1
 
 ## How far the lights are out, 0..1 (TestArena dims the hall by it and lights your lantern).
 var dark := 0.0
-var comets: Array[Dictionary] = []      # {ring, a, node, wake}
+## {ring, a: angle on the chart, node, wake, close: its node for the ring round her (the inner circle's only), b: angle there, come: 0 chart .. 1 her}
+var comets: Array[Dictionary] = []
+## They are round her now.
+var circling := false
+var _round_at := Vector3.ZERO
+var _round_ring: Node3D
 var _comet_cd := {}
 
 
@@ -209,28 +218,79 @@ func _dir_to_target() -> Vector3:
 # --- The arena ----------------------------------------------------------------------------------------------
 
 func _phase_began() -> void:
-	if phase == 2:
-		_send_comets(0)
-	elif phase == 3:
-		_send_comets(1)
+	if phase >= 2:
+		_send_comets(0, 2)
+	if phase >= 3:
+		_send_comets(1, 2)
 
 
-func _send_comets(ring: int) -> void:
-	if comets.any(func(c): return c.ring == ring):
-		return
-	for i in 2:
-		var n := Node3D.new()
-		ThreeRings.comet(n, COMET_RINGS[ring], signf(COMET_SPEED[ring]))
-		move_add_piece(n)
-		comets.append({"ring": ring, "a": PI * i + 0.7 * ring, "node": n, "wake": COMET_WAKE})
+## Fills circle `ring` up to `count` comets, each across from the one before.
+func _send_comets(ring: int, count: int) -> void:
+	var there := comets.filter(func(c): return c.ring == ring)
+	for i in range(there.size(), count):
+		var c := {"ring": ring, "a": there[0].a + PI * i if i > 0 else 0.7 * ring, "wake": COMET_WAKE, "node": _comet_node(COMET_RINGS[ring], ring),
+			"close": _comet_node(ROUND_R, ring) if ring == 0 else null, "b": 0.0, "come": 0.0}
+		if i > 0:
+			c.b = there[0].b + PI
+		there.append(c)
+		comets.append(c)
 	_pose_comets()
+
+
+func _comet_node(r: float, ring: int) -> Node3D:
+	var n := Node3D.new()
+	ThreeRings.comet(n, r, signf(COMET_SPEED[ring]))
+	n.visible = false
+	move_add_piece(n)
+	return n
+
+
+## Where a comet is: on its circle, on the ring round her, or on its way between the two.
+func comet_at(c: Dictionary) -> Vector3:
+	var chart := center + ThreeRings.at(COMET_RINGS[c.ring], c.a)
+	if c.come <= 0.0:
+		return chart
+	var hers := _clamp_in_arena(_round_at + ThreeRings.at(ROUND_R, c.b), 0.6)
+	return chart.lerp(hers, smoothstep(0.0, 1.0, c.come))
 
 
 func _pose_comets() -> void:
 	for c in comets:
-		if is_instance_valid(c.node):
-			c.node.position = center + ThreeRings.at(COMET_RINGS[c.ring], c.a)
-			c.node.rotation.y = -c.a
+		var near: bool = c.close != null and circling
+		for n in [c.node, c.close]:
+			if not is_instance_valid(n):
+				continue
+			n.visible = (n == c.close) == near
+			n.position = comet_at(c)
+			n.rotation.y = -(c.b if near else c.a)
+
+
+## They come to her as a long opening or a topple begins, ROUND_BEHIND round from you, and go back to the chart as it ends.
+func _circle_her() -> void:
+	if circling:
+		if is_open():
+			return
+		circling = false
+	elif stage == Stage.TOPPLED or moves.running.any(func(m): return m.is_open() and m.opening_left >= ROUND_MIN):
+		circling = true
+		_round_at = _flat(global_position)
+		var d := _dir_to_target()
+		var from := atan2(d.x, -d.z) - ROUND_BEHIND * signf(COMET_SPEED[0])
+		var mine := comets.filter(func(c): return c.ring == 0)
+		for i in mine.size():
+			mine[i].b = from + TAU * i / mine.size()
+		if not is_instance_valid(_round_ring):
+			_round_ring = Node3D.new()
+			BellKit.ring(_round_ring, ROUND_R, 0.05, NadirKit.star(1.0), Vector3(0, 0.04, 0))
+			move_add_piece(_round_ring)
+		_round_ring.position = _round_at
+	else:
+		return
+	if is_instance_valid(_round_ring):
+		_round_ring.visible = circling
+	for c in comets:
+		if c.ring == 0:
+			c.wake = COMET_WAKE
 
 
 ## Phase 3's Knell: between the first toll and the second, one mark where you stand, and it sounds again.
@@ -255,24 +315,28 @@ func _tick_arena(delta: float) -> void:
 	_tick_comets(delta)
 
 
-## The comets run while it fights; while it is open they are gone, and they show for a moment before they can hurt again.
+## The comets run the whole fight, at half pace while she is toppled. Coming to her or going back they can't hurt, for COMET_WAKE s.
 func _tick_comets(delta: float) -> void:
 	for id in _comet_cd.keys():
 		_comet_cd[id] -= delta
 		if _comet_cd[id] <= 0.0:
 			_comet_cd.erase(id)
+	_send_comets(0, 1)
+	_circle_her()
 	for c in comets:
 		if not is_instance_valid(c.node):
 			continue
-		c.node.visible = not is_open()
-		if is_open():
-			c.wake = COMET_WAKE
-			continue
+		var near: bool = c.ring == 0 and circling
+		var step: float = COMET_SPEED[c.ring] * delta * room_pace()
 		c.wake = maxf(c.wake - delta, 0.0)
-		c.a = fposmod(c.a + COMET_SPEED[c.ring] / COMET_RINGS[c.ring] * delta, TAU)
+		c.come = move_toward(c.come, 1.0 if near else 0.0, delta / COMET_WAKE)
+		if not near:
+			c.a = fposmod(c.a + step / COMET_RINGS[c.ring], TAU)
+		else:   # already under way as they come in, so walking on never runs into one
+			c.b = fposmod(c.b + step / ROUND_R, TAU)
 		if c.wake > 0.0:
 			continue
-		var at := center + ThreeRings.at(COMET_RINGS[c.ring], c.a)
+		var at := comet_at(c)
 		for p in move_players():
 			if _comet_cd.has(p.get_instance_id()) or p.global_position.y - center.y >= ThreeRings.COMET_HIGH \
 					or _flat(p.global_position).distance_to(at) > ThreeRings.COMET_R:
@@ -285,7 +349,11 @@ func _tick_comets(delta: float) -> void:
 func clear_arena() -> void:
 	super.clear_arena()
 	dark = 0.0
+	circling = false
 	for c in comets:
-		if is_instance_valid(c.node):
-			c.node.queue_free()
+		for n in [c.node, c.close]:
+			if is_instance_valid(n):
+				n.queue_free()
 	comets.clear()
+	if is_instance_valid(_round_ring):
+		_round_ring.queue_free()

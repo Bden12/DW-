@@ -6,8 +6,9 @@ extends Knellborn
 ##   PINCER SNAP (close) a wide red cone; the pincers jam: a short opening
 ##   HAMMERFALL  its signature: the tail comes down where you are, again and again, a low ring off each blow; the last sticks: the long opening
 ##   LOW SWEEP, CORE VENTS, RAILS  Specimen Zero's, by its own works
-## Phase 2 "Live Floor": every second deck plate of one colour is charged by turns; the rest is always safe. Phase 3 "The Hammer Never Stops": its
-## bell beats time under everything else, and on each beat the deck arcs where you stand.
+## The deck is wired from the start (step 663): six plates go live together, on and on, also while it is open. Phase 2 "Live Floor": six more take turns
+## with them; the other colour is never live. Phase 3 "The Hammer Never Stops": its bell beats time under everything else, and on each beat the deck
+## arcs where you stand.
 
 const PHASES := ["", "The Tolling", "Live Floor", "The Hammer Never Stops"]
 const ROTATION := [[], ["snap", "rails", "hammerfall", "sweep", "snap", "hammerfall", "knell"],
@@ -238,11 +239,10 @@ func move_set_pos(p: Vector3) -> void:
 
 func _phase_began() -> void:
 	_beat_t = 0.0
-	if phase == 2:
-		_wire_floor()
 
 
-## Every second plate of the hall (a checkerboard's one colour) is charged, half of those at a time: the other colour is never live.
+## Every second plate of the hall (a checkerboard's one colour) is wired, in two sets half a cycle apart; the second set sleeps until phase 2. The other
+## colour is never live.
 func _wire_floor() -> void:
 	if not panels.is_empty() or not is_inside_tree():
 		return
@@ -256,15 +256,25 @@ func _wire_floor() -> void:
 			var h := FloorHazard.make(FloorHazard.Kind.SHOCK, at, Vector2.ONE * PANEL_LIVE, 0.0, mode)
 			h.lab = true
 			h.phase_offset = (h.shock_off() + FloorHazard.SHOCK_WARN + FloorHazard.SHOCK_LIVE) * 0.5 * (ix % 2)
+			h.active = ix % 2 == 0
+			h.ready.connect(h.set_physics_process.bind(false))   # _run_floor drives it, at the room's pace
 			move_add_piece(h)
 			panels.append(h)
 
 
-## Down, or stuck fast: no current. The floor is yours for as long as it is open.
-func _power(on: bool) -> void:
+## The current runs whatever Klaxon does, at half pace while it is toppled: hit it from a dark plate, and step to the next one. A sleeping plate keeps
+## time, and wakes at the start of its rest, so its first warning is a whole one.
+func _run_floor(delta: float) -> void:
+	_wire_floor()
 	for h in panels:
-		if is_instance_valid(h) and h.active != on:
-			h.set_active(on)
+		if not is_instance_valid(h) or not h.is_inside_tree():
+			continue
+		if h.active:
+			h.advance(delta * room_pace())
+			continue
+		h._t += delta * room_pace()
+		if phase >= 2 and h._clock() < h.shock_off() * 0.5:
+			h.set_active(true)
 
 
 ## Phase 3's Knell: with the first toll the rails light, and strike between two rings.
@@ -276,7 +286,7 @@ func _tolled(k: int) -> void:
 
 
 func _tick_arena(delta: float) -> void:
-	_power(not is_open())
+	_run_floor(delta)
 	if phase < 3 or is_open() or stage not in [Stage.IDLE, Stage.MOVE]:
 		_beat_t = 0.0
 		return
@@ -286,7 +296,7 @@ func _tick_arena(delta: float) -> void:
 		_strike_time()
 
 
-## One beat of the bell: the deck arcs where you stand, a moment after it sounds.
+## One beat of the bell: the deck arcs where you stand, a moment after it sounds. Its own hammer, not the room: a stuck or toppled Klaxon can't beat it.
 func _strike_time() -> void:
 	beats += 1
 	var m := PatternMove.new("beat", Enums.Element.NEUTRAL)

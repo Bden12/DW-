@@ -159,10 +159,11 @@ func test_the_lights_go_out_in_phase_two_and_come_back() -> void:
 	_free([p, e])
 
 
-func test_comets_keep_to_their_circles_and_vanish_while_it_is_open() -> void:
+func test_comets_keep_to_their_circles_and_come_to_her_while_she_is_open() -> void:
 	var p := _player(FAR)
 	var e := _boss(p) as Vesper
 	e._attack_timer = 1000.0
+	eq(e.comets.size(), 1, "one from the start")
 	e.phase = 2
 	e._phase_began()
 	eq(e.comets.size(), 2)
@@ -180,12 +181,53 @@ func test_comets_keep_to_their_circles_and_vanish_while_it_is_open() -> void:
 	p.global_position = c.node.position + Vector3(0, 1.0, 0)
 	e._tick_comets(0.0)
 	eq(p.hp, 1000.0, "jumped")
-	p.global_position.y = 0.0
+	e.global_position = Vector3(5, 0, 2)
+	p.global_position = Vector3(5, 0, 2 + Vesper.ROUND_R)
 	e._topple()
-	e._tick_comets(0.0)
-	check(e.comets.all(func(q): return not q.node.visible), "gone while it is down")
-	eq(p.hp, 1000.0)
+	_run(e, func(): return false, Vesper.COMET_WAKE - 0.1)
+	eq(p.hp, 1000.0, "coming in, they can't hurt")
+	_run(e, func(): return false, 0.3)
+	for q in e.comets:
+		var from := Vector3(5, 0, 2) if q.ring == 0 else Vector3.ZERO
+		near(e.comet_at(q).distance_to(from), Vesper.ROUND_R if q.ring == 0 else Vesper.COMET_RINGS[1], 0.05, "the silver circle's round her, the outer's on the chart")
+		check(q.node.visible == (q.ring == 1), "drawn once")
+	var b: float = e.comets[0].b
+	_run(e, func(): return false, 0.5)
+	near((e.comets[0].b - b) * Vesper.ROUND_R, Vesper.COMET_SPEED[0] * 0.25, 0.15, "half pace while she is down")
+	check(_run(e, func(): return p.hp < 1000.0, 3.0), "stand still and one reaches you")
+	p.max_hp = 1.0e7
+	p.hp = 1.0e7
+	check(_run(e, func(): return not e.is_open(), 6.0), "up again")
+	_run(e, func(): return false, Vesper.COMET_WAKE + 0.2)
+	for q in e.comets:
+		near(e.comet_at(q).length(), Vesper.COMET_RINGS[q.ring], 0.05, "back on the chart")
 	_free([p, e])
+
+
+## Her shortest long opening: stand still and a comet comes by once; walk on round her, or jump, and none does.
+func test_walking_round_her_keeps_you_clear_of_the_comets() -> void:
+	for walks in [false, true]:
+		var p := _player(Vector3(0, 0, Vesper.ROUND_R))
+		var e := _boss(p) as Vesper
+		e._attack_timer = 1000.0
+		e.phase = 2
+		e._phase_began()
+		_run(e, func(): return false, 2.0)
+		var m := PatternMove.new("test")
+		m.opening = Vesper.CUT_SPENT
+		e.moves.start(m, e, p, 1.0, true)
+		e._cur = m
+		e._enter(Knellborn.Stage.MOVE, 0.0)
+		check(_run(e, func(): return e.is_open(), 2.0), "open")
+		p.hp = p.max_hp
+		var a := [atan2(p.global_position.x, -p.global_position.z)]
+		_run(e, func():
+			if walks:
+				a[0] += 4.6 / Vesper.ROUND_R * 0.05
+				p.global_position = ThreeRings.at(Vesper.ROUND_R, a[0])
+			return not e.is_open(), 4.0)
+		check((p.hp < p.max_hp) != walks, "walking on" if walks else "standing still")
+		_free([p, e])
 
 
 func test_every_move_of_every_phase_runs_to_its_end() -> void:
