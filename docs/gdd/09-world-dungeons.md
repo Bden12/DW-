@@ -1435,15 +1435,17 @@ Same seeds before and after, Normal; damage is % of max HP. Skilled hands unless
 Damage over the fight, % of max HP, Normal, skilled hands, the same 8 seeds, started at his door (`balance_batch.py`, `--region aetherworks --at boss --normal-only`).
 The hands could not see a laser before; they now jump sweeping ones (`human_hand.gd`), so **these don't compare with step 651's 131**: untaught, the old fight reads 160 from this start (6 seeds), taught 123.
 
-| | Before | After |
-|---|---|---|
-| Him and his room, with Burn and Shock | 54 | 91 (+16 to +58, 90% range of the change) |
-| His Elites | 69 | 65 |
-| All | 123 | 156 (-4 to +72: the Elites' share swings too much for 8 runs) |
-| Fight, s | 81 | 73 |
-| Falls a run | 0 | 0.1 |
+| | Normal before | after | Hard before | after |
+|---|---|---|---|---|
+| Him and his room, with Burn and Shock | 54 | 117 | 123 | 216 |
+| His Elites | 69 | 50 | 111 | 140 |
+| All | 123 | 167 (+2 to +89, 90% range of the change) | 234 | 355 (+41 to +187) |
+| Fight, s | 81 | 86 | 95 | 98 |
+| Falls a run | 0 | 0.1 | 0.2 | **1.3** |
 
-- **The 195 wanted is still missed in all; his own part rose by 69%**, where 131 to 195 asked for half as much again. What is left is the Elites' share, which this step doesn't touch.
+- Hard is 6 seeds from its estimated build (`--stage hard`). **The 195 wanted on Normal is still missed in all, at 167**, though his own part more than doubled; the rest is his
+  Elites, which this step doesn't touch.
+- His rotation started over at the sweep with each phase, so topples kept the lunge from coming (one bot run never saw it): the Breach and Meltdown now open with it.
 - No multiplier moved. A blow costs 13 to 18% of max HP on Normal and 20 to 26% on Hard (`boss_hits.gd`), not the 24 to 33% the plan expected of step 651.
 - Easy to tune: `Tuning.SZ_LINE_*`, `SZ_LUNGES`, `SZ_SPIT*`, `BOSS_TOPPLE_PACE`.
 

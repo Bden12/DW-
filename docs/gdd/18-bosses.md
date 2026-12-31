@@ -441,7 +441,7 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
   own stage, never a teleport; the charge hits whoever is still in the lane) and slams, leaving a shock puddle. It
   runs at least 7 m, so up close it charges through you: hugging it is no safe spot. A lunge that hits nobody
   **pins** its arm in the floor for 1.6 s (a short opening).
-- **In a string (step 665):** 2 / 2 / 3 lunges in a row by phase (`SZ_LUNGES`), each with its whole tell and its own puddle; only the last can pin.
+- **In a string (step 665):** the Breach and Meltdown open with it; 2 / 2 / 3 lunges in a row by phase (`SZ_LUNGES`), each with its whole tell and its own puddle; only the last can pin.
 - **Sparks (step 665):** every slam spits 3 / 3 / 4 red circles (1 s tell, 2 m, 1.8×STR), the first where you stand, the rest at the same distance
   round the slam; each leaves a small puddle for 6 s. So the side you hit a pinned arm from is one you walk to.
 - Gaps between moves 1.4 / 1.4 / 1.1 s (the Matriarch's 1.5 / 1.25 / 1.0 by phase since step 391); Hard shortens gaps, never tells.
