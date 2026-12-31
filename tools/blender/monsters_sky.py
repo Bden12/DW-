@@ -22,6 +22,8 @@ PELT = {**ASC, "main": ((.48, .42, .4), FUR), "belly": ((.64, .6, .58), FUR)}
 TONES = {i: ASC for i in ("starmote", "comet_toad", "voidstalker", "prism_sentry", "cloudmaw", "starshell_sentinel", "zenith_marshal")}
 TONES |= {"dawn_lion": PELT, "solarch": PELT, "starstag": PELT, "astrarch": {**PELT, "main": ((.5, .52, .66), FUR), "belly": ((.82, .84, .9), FUR), "metal": GOLD}, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "lunarch": {**FEATH, "main": ((.5, .48, .62), FUR), "belly": ((.74, .74, .8), (9, 9, 9))}, "aurorawing": FEATH, "skyrake": FEATH, "zenith_sovereign": {**ASC, "accent": ((.88, .82, .74), (9, 9, 9)), "metal": ((.78, .6, .42), (14, 14, 14)), "main": ((.76, .68, .58), (14, 4, 14)), "dark": ((.4, .42, .6), (14, 4, 14))}}
 
+del TONES["lunarch"]["claw"]   # step 658: its silver is painted clean, not mottled
+
 
 def seam(s, pts, r=.012, core=True):
     """A crack filled with gold: a raised, crooked gold line with a bead of light at each bend."""
@@ -177,8 +179,8 @@ def crescent(s, centre, R, a0, a1, w, normal, up, slot="metal", n=7, thick=.012)
 
 
 def lunarch_regalia(c):
-    """The Moon Royal (step 337): the moon-disk on its back (mesh "disk": hidden when it breaks), silver crescents along both
-    wings' leading edges, a crescent crown behind the head and long tide-veils from the tail."""
+    """The Moon Royal (step 337): the moon-disk on its back (mesh "disk": hidden when it breaks), a great silver crescent moon
+    past each wingtip (step 658), a crescent crown behind the head and long tide-veils from the tail."""
     d = Sculpt("belly")                                                                 # the moon-disk, tilted up off the back
     d.add(cyl((0, .38, .1), (0, .45, .14), .31, .03)); d.add(torus((0, .45, .14), .31, .018, (80, 0, 0)), "metal", k=.004)
     for k, (x, z, r) in enumerate(((.12, .05, .06), (-.1, .18, .05), (.02, .24, .035), (-.16, .02, .03), (.17, .2, .03))):
@@ -186,11 +188,24 @@ def lunarch_regalia(c):
     d.add(cyl((0, .36, .09), (0, .38, .1), .26, .01), "glow", k=.004)
     for k in range(8): a = 45*k; d.add(tip((sn(a)*.31, .45 + cs(a)*.05, .14 + cs(a)*.3), (sn(a)*.44, .45 + cs(a)*.07, .14 + cs(a)*.42), .022), "metal", k=.004)
     c.sculpt("Hips", "disk", d, .005, 1700)
-    for i in range(2):
-        s = side(c, f"Wing{i}"); w = Sculpt("metal")
-        crescent(w, (.42*s, .03, -.12), .44, -70*s, 70*s, .05, (0, 1, 0), (0, 0, -1))
-        for k in range(4): w.add(ball((.2*s + .16*s*k, .045, -.42 + .03*abs(k - 1.5)), .018), "glow", k=.003)
-        c.sculpt(f"Wing{i}", "crescents", w, .0045, 1000)
+    for i in range(2):                                                                  # two great crescent moons of silver
+        s = side(c, f"Wing{i}"); w = Sculpt("claw")                                     # (step 658; "claw" is this hide's silver)
+        # a circle through the front horn, the apex past the wingtip and the back horn; all of it rides the Tip bone
+        P = [(.6, -.86), (1.15, -.1), (.66, .7)]
+        (ax, az), (bx, bz), (cx, cz) = P
+        D = 2*(ax*(bz - cz) + bx*(cz - az) + cx*(az - bz))
+        ox = ((ax*ax + az*az)*(bz - cz) + (bx*bx + bz*bz)*(cz - az) + (cx*cx + cz*cz)*(az - bz))/D
+        oz = ((ax*ax + az*az)*(cx - bx) + (bx*bx + bz*bz)*(ax - cx) + (cx*cx + cz*cz)*(bx - ax))/D
+        R = math.hypot(ax - ox, az - oz); q = [math.degrees(math.atan2(z - oz, x - ox)) for x, z in P]
+        A = [q[0] + (q[2] - q[0])*k/14 for k in range(15)]
+        pts = [((ox + R*cs(a))*s, .03, oz + R*sn(a)) for a in A]
+        W = [max(.012, .19*math.sin(math.pi*k/14)**.8) for k in range(15)]
+        w.add(ribbon(pts, W, (0, 1, 0), .022), k=.006)
+        for e in (1., -1.):                                                             # a thin dark edge both sides: the floor is pale
+            E = [(((ox + (R + e*W[k])*cs(a))*s), .03, oz + (R + e*W[k])*sn(a)) for k, a in enumerate(A)]
+            chain(w, E, [.02]*15, "dark", .006)
+        for j, x, z in ((4, .58, -.36), (10, .46, .17)): w.add(limb((x*s, .0, z), pts[j], .022, .032), k=.012)    # two spars in to the wing
+        c.sculpt(f"Wing{i}", "crescents", w, .0048, 900, max_cell=.01)
     h = Sculpt("metal"); crescent(h, (0, .2, .06), .2, -120, 120, .05, (0, 0, 1), (0, 1, 0)); h.add(ball((0, .41, .06), .03), "glow", k=.004)
     c.sculpt("Head", "halo", h, .004, 900)
     t = Sculpt("dark")

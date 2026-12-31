@@ -5,8 +5,8 @@ extends SceneTree
 ## (_near). The boss holds still, so before and after are the same shot; `guard` stands its guard's model beside it.
 
 const PLACES := {"astrarch": ["star", "M", "crown", "Starstag"], "lunarch": ["moon", "L", "disk", "Tidemoth"]}   # sanctum, arena room, part, guard
-const STAND := {"astrarch": Vector3(-4.0, 0, -2.0), "lunarch": Vector3(-1.0, 0, -2.5)}      # the boss, from the arena's middle
-const HERO := {"astrarch": Vector3(3.0, 0.1, 8.0), "lunarch": Vector3(2.0, 0.1, -0.5)}
+const STAND := {"astrarch": Vector3(-4.0, 0, -2.0), "lunarch": Vector3(-0.5, 0, 1.0)}      # the boss, from the arena's middle
+const HERO := {"astrarch": Vector3(3.0, 0.1, 8.0), "lunarch": Vector3(3.0, 0.1, -0.5)}
 const TURN := 215.0                        # degrees: it looks past the player, three quarters to the camera
 const SETTLE := 30                         # frames for the camera to pull back and the pose to rest
 
@@ -89,6 +89,9 @@ func _pose(e: Enemy, c: Vector3) -> void:
 func _shoot() -> void:
 	arena.hud.visible = false
 	root.scaling_3d_scale = 1.0
+	boss.model.process_mode = Node.PROCESS_MODE_DISABLED  # one pose for every shot, before and after (step 658):
+	boss.model._t = 0.2 * TAU / 7.0                       # wings level, at the point of the beat where it crosses zero
+	boss.model._process(0.0)
 	await _save("whole")
 	for n in boss.model.find_children("*%s*" % PLACES[kind][2], "", true, false):
 		(n as Node3D).visible = false
