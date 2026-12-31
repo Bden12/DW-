@@ -10,7 +10,8 @@ extends RefCounted
 ## - Adds: a few regular guards every RP_ADD_CD s and at each phase, never more than RP_ADD_MAX alive. They pay nothing and
 ##   go when the Royal falls.
 ## - Star-strikes: a red circle under each player where they stand, RP_STRIKE_COUNT[phase] in a row; so no spot is safe for long.
-##   They stop in a topple and a roar (the player's reward), and while the boss says a spot must be held (strikes_ok: Glare's shade).
+##   They stop in a topple and a roar (from before the boss arena standard, GDD 18, which wants
+##   half pace there: unchanged until the owner has judged it on Klaxon and Vesper, step 663), and while the boss says a spot must be held (strikes_ok: Glare's shade).
 
 var boss: Enemy
 var kinds: Array = []

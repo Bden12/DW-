@@ -14,7 +14,7 @@ extends Enemy
 ## never while a beam is lit); 3 the pillars fall one at a time (red circle, then the crash; the last never falls). A Fire blow
 ## hits SOL_FIRE_BONUS harder on a player with no Fire resistance.
 ## The court runs the sanctum's own hazards from the first phase (step 365): SOL_FLARES flares and SOL_EYES sun-eye beams by
-## phase. They rest in a roar and a topple (your reward), and the sun-eyes rest in a Glare (its shade must stay safe).
+## phase. They rest in a roar and a topple (GDD 18's boss arena standard wants half pace in a topple: on trial, not here yet), and the sun-eyes rest in a Glare (its shade must stay safe).
 
 signal phase_changed(phase: int)
 signal toppled_now

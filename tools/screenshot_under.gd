@@ -4,6 +4,7 @@ extends SceneTree
 ##   view: a room's letter on the floor's map (Q H P C ...), `X+dx+dz` off its middle, `stair` (the way down in the boss hall above),
 ##   `locks` / `lockslow` (the Belfry's tides), `boss` (the Knellborn waking), `knell` (mid-Knell).
 ##   `face` / `side` / `back` (the Knellborn held still in idle, turned).
+##   `open` (left open in phase 2, its room still running),
 ##   `shut` / `tuck` (Vesper held still with its wings folded: the Knell's fold, the dive's).
 ##   `flock` / `lamps` / `ways` (the Barrow's three puzzles, awake); `circuit` / `belts` / `hammers` (the Strike Floor's); `glass` / `folded` / `rings` / `eclipse` (the Nadir's).
 ##   T=60 takes the shot after that many frames. DISTORT=darkness,hazard_mix renders the floor Distorted. DIST=26 PITCH=50 pull the camera back. Enemies are kept out of every view but the boss's.
@@ -17,8 +18,8 @@ var t := 0
 var ready_ := false
 var boss: Knellborn
 var waited := 0
-const STAGED := ["knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall", "shut", "tuck", "face", "side", "back"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
-const BOSS_VIEWS := ["boss", "shut", "tuck", "knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall", "face", "side", "back"]
+const STAGED := ["knell", "open", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall", "shut", "tuck", "face", "side", "back"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
+const BOSS_VIEWS := ["boss", "shut", "tuck", "knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall", "open", "face", "side", "back"]
 const YAW := {"face": Vector3.BACK, "side": Vector3.RIGHT, "back": Vector3.FORWARD}   # held still, turned: towards the camera, across it, away
 const KLAXON := {"resound": "resound", "again": "resound", "cut": "cut", "starfall": "starfall", "hammerfall": "hammerfall", "sweep": "sweep", "vents": "vents", "live": "rails"}   # view -> the move; "live" in phase 2
 const AT := {"resound": 2.4, "again": 4.4, "cut": 0.6, "starfall": 2.4}   # view -> seconds into the move
@@ -111,6 +112,14 @@ func _process(_delta: float) -> bool:
 	if v in STAGED and v not in ["shut", "tuck"] and v not in YAW and boss != null and t == 90:   # straight into it, with a wound to show on the HP bar
 		if v == "knell":
 			boss._begin_knell()
+		elif v == "open":   # left open in phase 2 with its room running (step 663)
+			boss.phase = 2
+			boss._phase_began()
+			var m := PatternMove.new("snap" if boss is Klaxon else "cut")
+			m.opening = 6.0
+			boss.moves.start(m, boss, player, 1.0, true)
+			boss._cur = m
+			boss._enter(Knellborn.Stage.MOVE, 0.0)
 		else:
 			boss.phase = 2 if v == "drive" else 3
 			boss.moves.cancel_all()
@@ -133,6 +142,11 @@ func _process(_delta: float) -> bool:
 		wait = 124
 	elif v in PUZZLES:
 		wait = 150
+	elif v == "open":
+		wait = 100
+		var near_it: bool = t > 90 and boss.is_open() and boss._cur.opening_left < 6.0 - 1.4 and (boss is Vesper or boss.panels.any(func(h): return h.look() == "live"))
+		if not near_it and t < 700:
+			return false
 	elif v in STAGED:
 		wait = 94 if v in KLAXON else 100
 		var m = boss._cur if boss != null and t >= 90 else null

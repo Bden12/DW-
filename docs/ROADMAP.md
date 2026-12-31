@@ -3,7 +3,7 @@
 **The owner's ear, 29 Dec 2026:** the replaced sounds (steps 489-496) and every region's own music and ambience (steps 557, 560) are judged good. The Deep's, the Faults' and the Long Wager's own scores (steps 592, 595) are kept too; their ambience is still the Spire's. Done.
 
 **Next, 31 Dec 2026: playtest 6** ([PLAN-playtest-6.md](PLAN-playtest-6.md)): the owner's notes on build 0.631. Normal about 25% harder,
-a boss arena standard with the weakest fights rebuilt, clearer puzzles and lasers, Ascendancy trees, Lantern Deep gear. Planned, nothing built yet.
+a boss arena standard with the weakest fights rebuilt, clearer puzzles and lasers, Ascendancy trees, Lantern Deep gear. The first batch is built; the arena standard is on trial on Klaxon and Vesper (step 663) and waits for the owner to play them.
 
 **Progress, 31 Dec 2026 (steps 636-662): nine bosses look the part** ([PLAN-boss-looks.md](PLAN-boss-looks.md), built). Overhauls: the Astrarch (642) and the
 Solarch (654). Touch-ups: Sluiceguard (636), Zenith Sovereign (638), Custodian (639, 644), Vesper (652), Bellwether (653), Patient Nine (655), Lunarch (658, 662).

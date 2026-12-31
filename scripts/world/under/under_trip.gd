@@ -14,9 +14,9 @@ const PHASE_LINES := {
 		"The Drowned Peal! Its rolls leave deep water behind, and the storm comes down while it tolls."],
 	"Bellwether": ["", "", "The Rot! The ground sours where it treads and where it has run: don't be led in circles.",
 		"The Lost Flock! Its ghosts run with it now, wall to wall: find the gap between them."],
-	"Klaxon": ["", "", "Live Floor! The hammer drives current into the deck: every second plate is safe, and stays safe.",
+	"Klaxon": ["", "", "Live Floor! Twice as many plates carry current now. The others are safe, and stay safe.",
 		"The Hammer Never Stops! Its tail beats time whatever else it does: listen, and move on the beat."],
-	"Vesper": ["", "", "Lights Out! Comets run the silver circle: jump them. What it rings still sounds twice.",
+	"Vesper": ["", "", "Lights Out! Two comets run now, and they circle it while it is open: jump them. What it rings still sounds twice.",
 		"The Third Echo! Everything rings three times now, wider each time: don't go back too soon."],
 }
 

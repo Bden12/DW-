@@ -64,6 +64,41 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
   Step 386: `silent` moves never drive the host's pose (the Astrarch's trickle), `tell_left()` tells a host when to turn to the first
   line of its blow, and roars, landings and bursts share `WaveRing.pulse`. The Solarch faces where it will land and lands on bent legs;
   a new Lunarch phase is a cry with a push (never off an isle); the Sovereign always travels home after a topple, before the floor can break.
+- **The room is part of the fight:** [the boss arena standard](#the-boss-arena-standard-step-663) below.
+
+### The boss arena standard (step 663)
+Owner, playtest 6: "The Boss rooms should always have built in hazards that require strategic good positioning and movement to attack during damage
+phases." It replaces the old rule that a quiet room is the reward for an opening. **On trial:** only Klaxon and Vesper follow it so far; the owner plays
+both before any other boss is changed ([PLAN-playtest-6](../PLAN-playtest-6.md), item S).
+1. **Awake from phase 1.** A room hazard runs within 10 s of the start, without the boss casting it.
+2. **Openings stay live.** Every opening of 2.5 s or more sees at least one room event reach the boss's side. It moves you round the boss, not away from it.
+3. **Topples are the reward.** Half pace (`Tuning.BOSS_TOPPLE_PACE`, `Knellborn.room_pace`), never fully off.
+4. **Always a place to hit from.** At least a third of the boss's edge is safe at any moment, one step away.
+5. **Every phase changes the floor,** not only the speed.
+6. **Only this place.** The hazard comes from its dungeon, and you can turn at least one against the boss.
+7. **Fair.** Full warning on every mode, and at most two red shapes on you at once.
+
+Rules 1, 2 and 4 are measured by `tests/arena_standard.gd` (`test_arena_standard.gd`), which also lists the bosses not rebuilt yet (`NOT_YET`): a rebuilt one gets a line in
+its `dangers()` and leaves the list. The three that pass were judged by reading, not measured. The second half of rule 6 (turning a hazard on the boss) is **not** built for
+Klaxon or Vesper, so the trial asks one question only. The Solarch's court and the Royals' star-strikes still stop in a topple, against rule 3; they stay so until the owner has judged.
+
+| Boss | Room hazard now | During damage windows | Verdict | Row |
+|---|---|---|---|---|
+| Patient Nine | None in phase 1; two vents and three puddles later | Two vents, phase 2 only | Fail | B1 |
+| Astrarch | None of its own | A star trickle in phase 3 | Fail | B3 |
+| Custodian | None | Nothing | Fail | B6 |
+| Thornwarden | None | Only its Elites | Fail | B6 |
+| Klaxon | Charged plates: 6 from the start, 12 from phase 2 | The plates, at full pace; half in a topple | On trial | done (663) |
+| Vesper | A comet from the start, two in the dark, four in phase 3 | The inner circle's comets come and run round it; half pace in a topple | On trial | done (663) |
+| Specimen Zero | None in phase 1; vents, then lasers and belts | From phase 2 | Weak | B2 |
+| Lode Warden | Posts, light, the Hush | No new event | Weak | B4 |
+| Tolmarrow | None in phase 1; flooded walls, pools | Water at the edges | Weak | B5 |
+| Sluiceguard | Three geysers at the edges | Far from him | Weak | B7 |
+| Bellwether | None in phase 1; soured ground | Old patches | Weak | B7 |
+| Wickgulper | Glowcaps; two hazards in phase 2 | Phase 2 only | Weak | B7 |
+| Lunarch | Fading bridges | Shared circle only | Weak | B7 |
+| Zenith Sovereign | Rings; isles in phase 3 | Nothing while locked | Weak | B7 |
+| Matriarch, Leviathan, Solarch | Pools and tide; storm and water; flares and mirrors | Live | Pass | - |
 
 ## Hard's extra attack (step 388)
 
@@ -763,8 +798,9 @@ Thunder, with Specimen Zero's light and heat above it. It walks to you between m
 - **Pincer snap:** a wide cone in front; the pincers jam (a short opening). Out of their reach it vents instead.
 - From Specimen Zero, by its own works: **the low sweep** (two arms of light turn once about it; a red wedge shows which way: two jumps, and it Burns), **core vents** (circles marching out in five spokes, then the spokes between),
   **the rails** (every second lane of the hall, then the others; in phase 3 a third time, across).
-- **Phase 2, Live Floor:** the deck is a chequerboard of 6 m plates. Those of one colour (12 of 25) go live by turns, in two groups; the other 13 never do. All current is off while it is open or toppled.
-- **Phase 3, The Hammer Never Stops:** its bell beats time every `KB_METRONOME` (2.6) s under everything else, and on each beat the deck arcs where you stand, 0.95 s after its circle shows; silent while it is open. The rails light
+- **The deck** (step 663) is a chequerboard of 6 m plates, wired from the start: six go live together, on and on, also while it is stuck or jammed (so hit it from a dark plate and step on), at half pace
+  while it is toppled. **Phase 2, Live Floor:** six more take turns with them, 12 of 25; the other 13 never go live.
+- **Phase 3, The Hammer Never Stops:** its bell beats time every `KB_METRONOME` (2.6) s under everything else, and on each beat the deck arcs where you stand, 0.95 s after its circle shows; silent while it is open (that is its own hammer, not the room). The rails light
   once while it tolls.
 - **All six echoes are real:** Tolmarrow pounds with its great claw, Bellwether stamps with both forefeet; Klaxon runs the roll and the Drive flat out behind its pincers, and they stay in the wall.
 - **Numbers** (the same tools and kits): Hard / Very Hard / Nightmare: ring 23 / 24 / 29% of max HP, hammer 42 / 43 / 52%, snap 45 / 46 / 56%, rails 36 / 36 / 44%, vents 28 / 28 / 35%, each arm of the sweep 26 / 27 / 33%, a beat
@@ -780,7 +816,9 @@ A great night bat that hung its piece of the bell over itself to sleep under. Sh
   Walk on one way and it all falls behind you; stepping back is the mistake. Its voice is spent after (the long opening, 4.2 s). As an echo: two passes. It is a move of its own name: `"echo"` in a rotation means a borrowed one.
 - **Wing cut:** a wide cone, then the same cone again; both wings hang (a short opening). Out of their reach it draws you in with a well instead.
 - From the Zenith Sovereign: **starfall** and the **gravity well**, both ringing twice, and **orbit**. They carry no element here, and the stars leave no craters: their blue would lie under the next pass's red.
-- **Phase 2, Lights Out:** the hall goes dark (`Vesper.dark`, the group `darkens`, read by `TestArena`) and your lantern lights. Two low comets run the chart's silver circle: jump them. They are gone while it is open.
+- **The comets** (step 663): a low one runs the chart's silver circle from the start: jump it. When it is open for 2.5 s or more the circle's comets come and run round *Vesper*, 3.6 m out, where you stand
+  to hit it (a pale ring shows the path; 1.1 s before they can hurt). They come from behind you: walk on round it, step out, or jump. At half pace while it is toppled; then back to the chart.
+- **Phase 2, Lights Out:** the hall goes dark (`Vesper.dark`, the group `darkens`, read by `TestArena`), your lantern lights, and a second comet joins the first.
 - **Phase 3, The Third Echo:** everything it rings sounds three times, the outer circle has its comets too, and between two tolls of a Knell a mark falls where you stand and sounds again.
 - **All twelve echoes are real:** Tolmarrow beats its own bell with the claw, Bellwether tosses the bell on its shoulders, Klaxon strikes its bell with the sledge; Vesper stoops for the roll and the Drive with its wings shut and ends dazed
   on the wall, and drops feet first for Hammerfall.

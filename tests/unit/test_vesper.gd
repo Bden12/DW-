@@ -159,7 +159,7 @@ func test_the_lights_go_out_in_phase_two_and_come_back() -> void:
 	_free([p, e])
 
 
-func test_comets_keep_to_their_circles_and_come_to_her_while_she_is_open() -> void:
+func test_comets_keep_to_their_circles_and_come_to_it_while_it_is_open() -> void:
 	var p := _player(FAR)
 	var e := _boss(p) as Vesper
 	e._attack_timer = 1000.0
@@ -189,11 +189,11 @@ func test_comets_keep_to_their_circles_and_come_to_her_while_she_is_open() -> vo
 	_run(e, func(): return false, 0.3)
 	for q in e.comets:
 		var from := Vector3(5, 0, 2) if q.ring == 0 else Vector3.ZERO
-		near(e.comet_at(q).distance_to(from), Vesper.ROUND_R if q.ring == 0 else Vesper.COMET_RINGS[1], 0.05, "the silver circle's round her, the outer's on the chart")
+		near(e.comet_at(q).distance_to(from), Vesper.ROUND_R if q.ring == 0 else Vesper.COMET_RINGS[1], 0.05, "the silver circle's round it, the outer's on the chart")
 		check(q.node.visible == (q.ring == 1), "drawn once")
 	var b: float = e.comets[0].b
 	_run(e, func(): return false, 0.5)
-	near((e.comets[0].b - b) * Vesper.ROUND_R, Vesper.COMET_SPEED[0] * 0.25, 0.15, "half pace while she is down")
+	near((e.comets[0].b - b) * Vesper.ROUND_R, Vesper.COMET_SPEED[0] * 0.25, 0.15, "half pace while it is down")
 	check(_run(e, func(): return p.hp < 1000.0, 3.0), "stand still and one reaches you")
 	p.max_hp = 1.0e7
 	p.hp = 1.0e7
@@ -204,8 +204,8 @@ func test_comets_keep_to_their_circles_and_come_to_her_while_she_is_open() -> vo
 	_free([p, e])
 
 
-## Her shortest long opening: stand still and a comet comes by once; walk on round her, or jump, and none does.
-func test_walking_round_her_keeps_you_clear_of_the_comets() -> void:
+## Its shortest long opening: stand still and a comet comes by once; walk on round it, or jump, and none does.
+func test_walking_round_it_keeps_you_clear_of_the_comets() -> void:
 	for walks in [false, true]:
 		var p := _player(Vector3(0, 0, Vesper.ROUND_R))
 		var e := _boss(p) as Vesper

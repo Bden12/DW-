@@ -6,8 +6,8 @@ extends Knellborn
 ##   WING CUT (close)  a wide red cone, then the same cone again; both wings spent: a short opening
 ##   RESOUND     its signature: four blasts that follow you, then the same four spots in the same order, wider: the long opening
 ##   STARFALL, GRAVITY WELL, ORBIT  the Sovereign's own, and the first two ring twice as well
-## A low comet runs the chart's silver circle from the start (step 663). While she is open the circle's comets come to her and run round HER, on a ring
-## where you stand to hit her: walk on ahead of them, step out or jump. Phase 2 "Lights Out": the hall goes dark (`dark`, read by TestArena) and there
+## A low comet runs the chart's silver circle from the start (step 663). While it is open the circle's comets come to Vesper and run round IT, on a ring
+## where you stand to hit it: walk on ahead of them, step out or jump. Phase 2 "Lights Out": the hall goes dark (`dark`, read by TestArena) and there
 ## are two. Phase 3 "The Third Echo": everything rings three times, and the outer circle has its comets too.
 
 const PHASES := ["", "The Tolling", "Lights Out", "The Third Echo"]
@@ -23,16 +23,16 @@ const COMET_RINGS := [8.0, 12.0]        # the inlaid circles they run on (NadirD
 const COMET_SPEED := [4.4, -5.0]        # m/s
 const COMET_BLOW := 1.3
 const COMET_WAKE := 1.1                 # s a comet shows before it can hurt
-const ROUND_R := 3.6                    # the ring round her while she is open: where you stand to hit her
-const ROUND_BEHIND := PI * 0.75         # they come in this far behind you, so standing still they reach you once in her shortest long opening
+const ROUND_R := 3.6                    # the ring round it while it is open: where you stand to hit it
+const ROUND_BEHIND := PI * 0.75         # they come in this far behind you, so standing still they reach you once in its shortest long opening
 const ROUND_MIN := 2.5                  # s: a shorter opening isn't worth their coming
 const SIZE := 2.1
 
 ## How far the lights are out, 0..1 (TestArena dims the hall by it and lights your lantern).
 var dark := 0.0
-## {ring, a: angle on the chart, node, wake, close: its node for the ring round her (the inner circle's only), b: angle there, come: 0 chart .. 1 her}
+## {ring, a: angle on the chart, node, wake, close: its node for the ring round it (the inner circle's only), b: angle there, come: 0 chart .. 1 there}
 var comets: Array[Dictionary] = []
-## They are round her now.
+## They are round Vesper now.
 var circling := false
 var _round_at := Vector3.ZERO
 var _round_ring: Node3D
@@ -245,13 +245,13 @@ func _comet_node(r: float, ring: int) -> Node3D:
 	return n
 
 
-## Where a comet is: on its circle, on the ring round her, or on its way between the two.
+## Where a comet is: on its circle, on the ring round it, or on its way between the two.
 func comet_at(c: Dictionary) -> Vector3:
 	var chart := center + ThreeRings.at(COMET_RINGS[c.ring], c.a)
 	if c.come <= 0.0:
 		return chart
-	var hers := _clamp_in_arena(_round_at + ThreeRings.at(ROUND_R, c.b), 0.6)
-	return chart.lerp(hers, smoothstep(0.0, 1.0, c.come))
+	var there := _clamp_in_arena(_round_at + ThreeRings.at(ROUND_R, c.b), 0.6)
+	return chart.lerp(there, smoothstep(0.0, 1.0, c.come))
 
 
 func _pose_comets() -> void:
@@ -265,8 +265,8 @@ func _pose_comets() -> void:
 			n.rotation.y = -(c.b if near else c.a)
 
 
-## They come to her as a long opening or a topple begins, ROUND_BEHIND round from you, and go back to the chart as it ends.
-func _circle_her() -> void:
+## They come to Vesper as a long opening or a topple begins, ROUND_BEHIND round from you, and go back to the chart as it ends.
+func _circle_round() -> void:
 	if circling:
 		if is_open():
 			return
@@ -315,14 +315,14 @@ func _tick_arena(delta: float) -> void:
 	_tick_comets(delta)
 
 
-## The comets run the whole fight, at half pace while she is toppled. Coming to her or going back they can't hurt, for COMET_WAKE s.
+## The comets run the whole fight, at half pace while it is toppled. Coming to it or going back they can't hurt, for COMET_WAKE s.
 func _tick_comets(delta: float) -> void:
 	for id in _comet_cd.keys():
 		_comet_cd[id] -= delta
 		if _comet_cd[id] <= 0.0:
 			_comet_cd.erase(id)
 	_send_comets(0, 1)
-	_circle_her()
+	_circle_round()
 	for c in comets:
 		if not is_instance_valid(c.node):
 			continue

@@ -16,7 +16,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 1 | M | Map markers, siege alert and offers | 649 | `minimap.gd`, `hud.gd`, `test_arena.gd` (siege block) | M |
 | 1 | H | The Hush after the lampstead | 650 | `deep_dungeon.gd`, `deep_hush.gd` | S |
 | 1 | D | Normal 25% harder, packs that can kill, the parry cue | 651 | `tuning.gd`, `enemy.gd`, `field_area.gd` (`_pack`), `attack_telegraph.gd`, `ordeal_guardian.gd` | L |
-| 2 | S | Boss arena standard, tried on Klaxon and Vesper | next free | GDD 18, `klaxon.gd`, `vesper.gd`, `royal_pressure.gd` | M |
+| 2 | S | Boss arena standard, tried on Klaxon and Vesper | 663, done; **the owner plays both next** | GDD 18, `klaxon.gd`, `vesper.gd`, `royal_pressure.gd` | M |
 | 3 | B1 | Patient Nine | next free | `patient_nine.gd`, `crucible.gd` (pen) | L |
 | 3 | B2 | Specimen Zero | next free | `specimen_zero.gd` | L |
 | 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | next free | `astrarch.gd`, `starfall_sanctum.gd` | L |
@@ -70,7 +70,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | open |
 | Trial of the Grid and of the Swarm are lame | Four corner plates under two sweepers; four tanks to smash | T | open |
 | Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | open |
-| Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | open |
+| Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B7 open |
 | Ascendancy trees are a list | The nodes already have tree positions; the page draws rows | A | open |
 | Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | open |
 | Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | open |
@@ -176,6 +176,8 @@ Report a before/after table with what missed its goal. Never tune past the value
 ## Batch 2
 
 ### S Boss arena standard, tried on Klaxon and Vesper
+**Done (step 663), waiting on the owner's verdict.** The standard and the live table are in GDD 18 "The boss arena standard". Leaving the hazards on was not enough: both rooms were empty in phase 1, and Vesper's
+comets seldom came near it, so in an opening they now come and circle it. Left out on purpose: turning a hazard on the boss (rule 6), so the question stays one question.
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row S"). Plan: docs/PLAN-playtest-6.md, item S. Skill: enemy-kind. Use Opus.
 Note: "The Boss rooms should always have built in hazards that require strategic good positioning and movement to attack during damage phases ... We need a standard for boss arenas to be more hectic in general ... They should all be themed for their specific dungeon or area."
