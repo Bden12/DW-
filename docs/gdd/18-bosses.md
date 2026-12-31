@@ -535,7 +535,7 @@ Owner: "at 75% health he should summon 2 elites and then at 25% hp he should sum
   tank mouths farthest from you. It is shielded meanwhile and keeps fighting, pipes and all, but doesn't drink, and a missed burst doesn't hold it. The volley is one stage
   lighter. When the last falls, its next move is the pipe run. No single blow passes a gate that hasn't begun (`hp_floor`).
 - **Retry:** its death or a knock-out puts lasers and vents to sleep and removes the Elites; the six tanks are whole again when the doors shut (before, they stayed smashed).
-- Bot (Normal, expected gear, immortal): 62 s, 18 s of it behind the shield. Hard 95 s, 28 s. Nightmare on region 3's gear 286 s, 127 s: far under-geared, a check that it works, not of balance.
+- Bot (Normal, expected gear, immortal): 62-72 s over five runs, 16-25 s of it behind the shield. Hard 95-105 s, 28-33 s. Nightmare on region 3's gear 286 s, 127 s: far under-geared, a check that it works, not of balance.
 
 ### Region 3's three fights at a glance (R3-20, after R3-19: no retune)
 | | Patient Nine | Custodian | Specimen Zero |
@@ -544,7 +544,7 @@ Owner: "at 75% health he should summon 2 elites and then at 25% hp he should sum
 | HP (base +per level) | 1,150 +100 | 1,350 +115 | 3,900 +250 |
 | Opening its move creates | stuck half out of a tank after a missed pipe run | open back after its Lockdown vent | break gauge, then the emitter array |
 | Phases | 2 (graft surge below half); Elite gates at 75% and 25% (step 664) | 2 (below half: Static rain and an elite gate, 3-6 Elites by mode) | 3 (1 / 0.65 / 0.3), Meltdown last; elite gates at 75% (heals) and 25% (stunned), HP ×2.5 |
-| Bot fight | ~62 s (step 664) | ~77 s | ~61 s (R3-19, player Lv 52; the Matriarch 70-90 s) |
+| Bot fight | ~67 s (step 664) | ~77 s | ~61 s (R3-19, player Lv 52; the Matriarch 70-90 s) |
 | Drop | Override Key | its unique | Zero Core, Epic or better first clear |
 
 ### Rewards, records, goals (step 258, as the Matriarch)
