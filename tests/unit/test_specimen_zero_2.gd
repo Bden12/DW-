@@ -94,7 +94,10 @@ func test_meltdown_still_vents_and_the_reactor_rests_under_its_beam() -> void:
 	if e.stage == SpecimenZero.Stage.VENT:
 		near(e._stage_t, Tuning.SZ_VENT[3], 0.1)
 	e._physics_process(0.05)
-	check(e.reactor.active, "back on once the beam is down")
+	check(e.line.active and not e.reactor.active, "the containment line has the vent, the scan waits")
+	_run(e, func(): return e.stage == SpecimenZero.Stage.IDLE, 200)
+	e._physics_process(0.05)
+	check(e.reactor.active and not e.line.active, "the scan is back between its moves")
 	_free([pc, e])
 
 
