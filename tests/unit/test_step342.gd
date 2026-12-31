@@ -319,6 +319,12 @@ func test_blows_spark_on_the_last_shield_until_reflected_sunlight_opens_it() -> 
 	var bounced := SunLens.trace(null, spot, OrreryCitadel.LENS_AIM, [mirror], [shield], [])
 	eq(int(bounced.bounces), 1)
 	check(shield in bounced.hits, "the beam off the mirror reaches the crown within the lens' range")
+	# Step 646: what says so while it is up.
+	check(e.bar_state_text().contains("MIRROR"), "the boss bar says what to do")
+	shield._process(0.1)
+	check(shield.chevrons.any(func(c): return c.visible), "chevrons run from the mirror to the crown")
+	check(shield.stand_mark.visible and Vector2(shield.stand_mark.global_position.x - spot.x,
+		shield.stand_mark.global_position.z - spot.z).length() < 1.5, "the marked spot is where the beam is fired from")
 	var lens := SunLens.new()
 	var t := 0.0
 	while e.shield_up and t < 5.0:
