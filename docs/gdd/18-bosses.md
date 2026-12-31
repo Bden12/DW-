@@ -68,8 +68,8 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 
 ### The boss arena standard (step 663)
 Owner, playtest 6: "The Boss rooms should always have built in hazards that require strategic good positioning and movement to attack during damage
-phases." It replaces the old rule that a quiet room is the reward for an opening. **On trial:** only Klaxon and Vesper follow it so far; the owner plays
-both before any other boss is changed ([PLAN-playtest-6](../PLAN-playtest-6.md), item S).
+phases." It replaces the old rule that a quiet room is the reward for an opening. **On trial:** Klaxon and Vesper came first, Specimen Zero follows since step 665. The owner
+accepted the first two without playing them, so how live rooms feel is still unjudged ([PLAN-playtest-6](../PLAN-playtest-6.md), item S).
 1. **Awake from phase 1.** A room hazard runs within 10 s of the start, without the boss casting it.
 2. **Openings stay live.** Every opening of 2.5 s or more sees at least one room event reach the boss's side. It moves you round the boss, not away from it.
 3. **Topples are the reward.** Half pace (`Tuning.BOSS_TOPPLE_PACE`, `Knellborn.room_pace`), never fully off.

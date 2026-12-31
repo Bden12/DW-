@@ -1431,6 +1431,22 @@ Same seeds before and after, Normal; damage is % of max HP. Skilled hands unless
 - The Astrarch's "at least 1.3x Specimen Zero's blows" (step 331) now holds against Nightmare's Zero only: below it Zero was raised and the Astrarch waits for its own row (B3 of the plan).
 - **Not measured:** Hard and up (their lines in the targets file are from before), and region 4's dungeons.
 
+### Specimen Zero's room (step 665)
+Damage over the fight, % of max HP, Normal, skilled hands, the same 8 seeds, started at his door (`balance_batch.py`, `--region aetherworks --at boss --normal-only`).
+The hands could not see a laser before; they now jump sweeping ones (`human_hand.gd`), so **these don't compare with step 651's 131**: untaught, the old fight reads 160 from this start (6 seeds), taught 123.
+
+| | Before | After |
+|---|---|---|
+| Him and his room, with Burn and Shock | 54 | 91 (+16 to +58, 90% range of the change) |
+| His Elites | 69 | 65 |
+| All | 123 | 156 (-4 to +72: the Elites' share swings too much for 8 runs) |
+| Fight, s | 81 | 73 |
+| Falls a run | 0 | 0.1 |
+
+- **The 195 wanted is still missed in all; his own part rose by 69%**, where 131 to 195 asked for half as much again. What is left is the Elites' share, which this step doesn't touch.
+- No multiplier moved. A blow costs 13 to 18% of max HP on Normal and 20 to 26% on Hard (`boss_hits.gd`), not the 24 to 33% the plan expected of step 651.
+- Easy to tune: `Tuning.SZ_LINE_*`, `SZ_LUNGES`, `SZ_SPIT*`, `BOSS_TOPPLE_PACE`.
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less
