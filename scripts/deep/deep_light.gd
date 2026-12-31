@@ -17,6 +17,8 @@ var lamps: Array[Dictionary] = []
 var mat: ShaderMaterial
 var grip := 0.0            # 0..1: how far the dark has closed on the player (DeepHush.grip)
 var eyes := Vector4(0, 0, 1, 0)      # x, z, radius, strength: the little you still see round you in the dark
+var lent := 0.0            # seconds of gear light used up (step 676), and whether it has gone out
+var guttered := false
 var _quad: MeshInstance3D
 var _fires: Array[Dictionary] = []      # {lamp, left, on: what burns, or null}
 var _veils: Array[Vector4] = []         # x, z, radius, strength 0..1
@@ -52,22 +54,67 @@ func remove_lamp(l: Dictionary) -> void:
 			return
 
 
+## The Lantern Deep's light, or null anywhere else.
+static func here(from: SceneTree) -> DeepLight:
+	var l := from.get_first_node_in_group(GROUP) as DeepLight if from != null else null
+	return null if l == null or l.is_queued_for_deletion() else l
+
+
+## Whether `p` lies out of every light of the Deep (false outside it).
+static func is_dark(from: SceneTree, p: Vector3) -> bool:
+	var l := here(from)
+	return l != null and l.light_at(p) <= -DeepDungeon.SLACK
+
+
+## Step 676: a circle Deep gear makes (DeepGear), on `on` or at `at`, one per `key`. It is lent: see `lend`.
+static func gear(from: SceneTree, key: StringName, at: Vector3, radius: float, life: float, on: Node3D = null) -> void:
+	var l := here(from)
+	if l == null or l.guttered:
+		return
+	for f in l._fires:
+		if f.get("key", &"") == key:
+			f.left = 0.0      # `burn` clears it away
+			f.lamp.power = 0.0
+	fire(from, at, radius - Tuning.DEEP_FIRE_REACH, life, on)
+	l._fires[-1]["key"] = key
+	l._fires[-1].lamp["gear"] = true
+
+
+## Gear's light is a loan: every second you are lit by nothing else uses it up, and only a real lamp gives it back. Used up, it is out
+## until all of it is repaid. Returns true the moment it goes out.
+func lend(delta: float, by_lamp: bool, by_gear: bool) -> bool:
+	var c := Tuning.DEEP_GEAR_LIGHT
+	if by_lamp:
+		lent = maxf(lent - delta * float(c.repay), 0.0)
+		guttered = guttered and lent > 0.0
+	elif by_gear:
+		lent += delta
+		if lent >= float(c.lent):
+			guttered = true
+			for f in _fires:
+				if f.has("key"):
+					f.left = 0.0
+					f.lamp.power = 0.0
+			return true
+	return false
+
+
 ## Fire is light (step 451): a circle `radius` wide at `at` for `life` seconds, a little wider than the flames. `on`: what burns, if it is
 ## a node; the circle goes when it does. Outside the Lantern Deep there is no DeepLight, and this does nothing.
 static func fire(tree: SceneTree, at: Vector3, radius: float, life: float, on: Node3D = null) -> void:
-	var here := tree.get_first_node_in_group(GROUP) as DeepLight if tree != null else null
-	if here == null or here.is_queued_for_deletion():
+	var l := here(tree)
+	if l == null:
 		return
 	var wide: float = radius + Tuning.DEEP_FIRE_REACH
 	var glow: OmniLight3D = null
-	if here._fires.filter(func(f: Dictionary) -> bool: return f.glow != null).size() < FLAMES:
+	if l._fires.filter(func(f: Dictionary) -> bool: return f.glow != null).size() < FLAMES:
 		glow = OmniLight3D.new()
 		glow.light_color = FLAME
 		glow.omni_range = wide * 1.7
 		glow.light_specular = 0.2
-		here.add_child(glow)
+		l.add_child(glow)
 		glow.global_position = at + Vector3(0, 1.1, 0)
-	here._fires.append({"lamp": here.add_lamp(on, wide, 1.0, at), "left": life, "on": on, "tied": on != null, "glow": glow})
+	l._fires.append({"lamp": l.add_lamp(on, wide, 1.0, at), "left": life, "on": on, "tied": on != null, "glow": glow})
 
 
 func burn(delta: float) -> void:
@@ -95,10 +142,11 @@ static func spot(l: Dictionary) -> Vector3:
 
 
 ## Metres inside the nearest circle's edge, in plan: + is safe, - is out in the Hush.
-func light_at(p: Vector3) -> float:
+## `gear` false: only the light nobody has to lend you (step 676).
+func light_at(p: Vector3, gear := true) -> float:
 	var best := -INF
 	for l in lamps:
-		if l.power <= 0.01:
+		if l.power <= 0.01 or (l.has("gear") and not gear):
 			continue
 		var s := spot(l)
 		best = maxf(best, l.radius * l.power - Vector2(p.x - s.x, p.z - s.z).length())

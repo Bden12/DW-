@@ -332,6 +332,9 @@ static func _weapon_build(c: Dictionary, f: String, w: WeaponDef) -> String:
 		rows.append([WeaponPerks.display_name(ms[i]), "Mastery, %s tech %d" % [Enums.WEAPON_TYPE_NAMES[w.type], Tuning.MASTERY_TECH[i]], WeaponPerks.describe(ms[i])])
 	for id in WeaponPerks.pool(f):
 		rows.append([WeaponPerks.display_name(id), "Rolled on drops", WeaponPerks.describe(id)])
+	for id in DeepGear.ROWS:   # step 676
+		if DeepGear.ROWS[id].family == f:
+			rows.append([DeepGear.display_name(id), "The %s, only in the Lantern Deep" % DeepGear.piece_name(id), DeepGear.describe(id)])
 	if not rows.is_empty():
 		b += B.table(["Perk", "How", "Effect"], rows)
 	if PrimeEffects.has_options(w.type):
@@ -368,7 +371,7 @@ static func weapon_icon(w: WeaponDef) -> String:
 ## Everything you wear and what goes in it (step 554: the Forge, shops, disks and tech have sections of their own).
 static func gear_entries(c: Dictionary) -> Array:
 	return (Compendium.grouped("What makes a piece good", [_rarity_entry(c), _affix_entry(c), _prime_entry(c), _glass_entry(c)])
-		+ Compendium.grouped("Armor", [_armor_entry(c)] + armor_perk_entries(c))
+		+ Compendium.grouped("Armor", [_armor_entry(c)] + armor_perk_entries(c) + [deep_gear_entry(c)])
 		+ Compendium.grouped("Chips", chip_entries(c)) + Compendium.grouped("Relics", relic_entries(c)))
 
 
@@ -464,6 +467,26 @@ static func armor_perk_entries(c: Dictionary) -> Array:
 					return [ArmorPerks.display_name(id) + (" ◄ worn" if p.equipment.has_perk(id) else ""), ArmorPerks.describe(id)]))
 		out.append(_e("Board perks" if board else "Core perks", "board" if board else "core", b, "ARMOR EFFECTS"))
 	return out
+
+
+## Step 676: the seven pieces only the Lantern Deep gives, what each does and where it drops.
+static func deep_gear_entry(c: Dictionary) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var own := {}
+	for g: GearItem in p.all_gear():
+		own[g.perk] = true
+	var o: Dictionary = Tuning.DEEP_GEAR_DROP.odds
+	var b := B.p("Seven pieces that drop only in the Lantern Deep: no shop, chest elsewhere, Fault, cache or reroll ever gives one. Each is a family you know with a perk of its own in place of the rolled one. The perk is fixed: the Forge and the Blightwell can change the affixes, never the perk. It is strong in the Deep and modest elsewhere.")
+	b += B.table(["Piece", "Is a", "Perk", "Effect"], DeepGear.ROWS.keys().map(func(id):
+		return [DeepGear.piece_name(id) + (" ◄ yours" if own.has(id) else ""), DeepGear.ROWS[id].family, DeepGear.display_name(id), DeepGear.describe(id)]))
+	b += B.h("Where they drop") + B.table(["From", "Chance at depth 1", "At depth 12"], [["The chest at a held lampstead", &"stead"], ["Any other chest down there", &"cache"],
+		["Elites", &"elite"], ["Super Elites", &"super"], ["The Lode Warden", &"warden"], ["One of its light bearers, once a fight", &"bearer"], ["The Wickgulper", &"colossus"]].map(func(r):
+			return [r[0], B.pct(o[r[1]]) if not r[1] in [&"warden", &"bearer", &"colossus"] else "-", B.pct(DeepGear.chance(r[1], 12)) if r[1] != &"colossus" else "%s at depth 20" % B.pct(DeepGear.chance(r[1], 20))]))
+	b += B.p("The odds grow with depth, up to twice as good. Each lampstead you hold without finding a piece adds %s to the next one's chest, and the %dth is certain. Pieces you don't own turn up more often, always %s or better, and the loot filter never dismantles one." % [
+		B.pct(Tuning.DEEP_GEAR_DROP.dry), Tuning.DEEP_GEAR_DROP.sure, Enums.RARITY_NAMES[Enums.Rarity.RARE]])
+	b += B.note("Light made by this gear is lent. It holds off the Hush for %d s in all, then gutters out until you have stood in a lamp's light for %d s." % [roundi(Tuning.DEEP_GEAR_LIGHT.lent), roundi(Tuning.DEEP_GEAR_LIGHT.lent / Tuning.DEEP_GEAR_LIGHT.repay)])
+	b += B.example(["Held lampsteads since your last piece: %d. The next lampstead's chest at depth %d: %s." % [p.deep_dry, maxi(p.deep_best, 1), B.pct(DeepGear.chance(&"stead", maxi(p.deep_best, 1), p.deep_dry + 1))]])
+	return _e("Lantern Deep gear", "core", b, "ONLY IN THE DEEP")
 
 
 ## Weapon perks, a page for each weapon type (step 554): 23 families on one page ran to 39 screens.

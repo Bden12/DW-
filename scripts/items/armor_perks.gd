@@ -164,7 +164,7 @@ static func rules_for(pieces: Array) -> Array:
 		var g := p as GearItem
 		if g == null or g.is_weapon():
 			continue
-		out.append_array(rules(g.perk))
+		out.append_array(DeepGear.rules(g.perk, SOURCE) if DeepGear.has(g.perk) else rules(g.perk))
 		if BONUS_MODS.has(g.armor.bonus):
 			out.append({"mod": BONUS_MODS[g.armor.bonus], "v": g.armor.bonus_value(g.armor.bonus), "source": SOURCE})
 	return out

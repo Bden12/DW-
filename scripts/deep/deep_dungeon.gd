@@ -37,6 +37,8 @@ var chest: Chest
 var marrow: Marrow
 var falls: Array[DeepFall] = []
 var _owed := 0.0
+var _reach := 0.0                # what Deep gear adds to the beetle's circle just now (step 676)
+var bearer_rolled := false       # the one light bearer of this fight that may drop Deep gear has been rolled for
 var _pay_t := 0.0
 var _beat := 0.0
 var _pulse := 0.0
@@ -390,11 +392,17 @@ func _beside_chest() -> Vector3:
 ## His upgrades, as they stand for `p`: at the start of a trip, and again when one is bought (the lamp then swells).
 func apply_ranks(p: PlayerProgress, swell := false) -> void:
 	hush.rate = DeepShop.hush_rate(p)
-	var wide := DeepShop.lamp_radius(p)
+	var wide := DeepShop.lamp_radius(p) + _gear_reach(p)
+	_reach = _gear_reach(p)
 	if swell and not is_equal_approx(wide, seg.beetle.radius):
 		create_tween().tween_property(seg.beetle, "radius", wide, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
 		seg.beetle.radius = wide
+
+
+## Step 676, the Lampwright Plate: metres its wearer adds to the beetle's own circle, so the edge you see still counts.
+static func _gear_reach(p: PlayerProgress) -> float:
+	return DeepGear.value(&"deep_lamplighter", "reach") if p.equipment.has_perk(&"deep_lamplighter") else 0.0
 
 
 ## Throws one of `p`'s glowseeds or blast caps where they aim, or straight ahead. The bag is the scene's to pay from.
@@ -478,7 +486,12 @@ func _physics_process(delta: float) -> void:
 	_view_gate(p)
 	if p.is_dead():
 		hush.clear()
-	var lit := p.is_dead() or seg.light.light_at(p.global_position) > -SLACK
+	if p.progress != null and not is_equal_approx(_reach, _gear_reach(p.progress)):      # put on or taken off down here
+		apply_ranks(p.progress, true)
+	var by_lamp := p.is_dead() or seg.light.light_at(p.global_position, false) > -SLACK
+	if seg.light.lend(delta, by_lamp, seg.light.light_at(p.global_position) > -SLACK):
+		said.emit("The light your gear made gutters out. Stand in a lamp's light to wake it again.")
+	var lit := by_lamp or seg.light.light_at(p.global_position) > -SLACK
 	_owed += hush.tick(delta, lit)
 	p.statuses.hold(Enums.Status.HUSH, hush.count())
 	_pay_t += delta
@@ -486,7 +499,7 @@ func _physics_process(delta: float) -> void:
 		_pay_t = 0.0
 		if _owed > 0.0 and not p.is_dead():
 			p.receive({"damage": FloorHazard.damage_for(p, _owed, Enums.Element.DARK), "crit": false, "blocked": false,
-				"dot": true, "hazard": true})
+				"dot": true, "hazard": true, "hush": true})
 		_owed = 0.0
 	if _bad_from >= 0.0 and seg.beetle.along > _bad_from:
 		_bad_from = -1.0

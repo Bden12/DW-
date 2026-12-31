@@ -92,7 +92,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"overload_open": p.overload_open,   # step 400
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
 			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots),   # step 409
-			"seed": p.deep_seed, "held": p.deep_held.duplicate(), "moss": p.deep_moss, "record": p.deep_record.duplicate()},   # step 413, 446
+			"seed": p.deep_seed, "held": p.deep_held.duplicate(), "moss": p.deep_moss, "record": p.deep_record.duplicate(), "dry": p.deep_dry},   # step 413, 446, 676
 		"fault": {"key": p.fault_key, "best": p.fault_best, "time": p.fault_time, "timed": p.fault_timed, "pure": p.fault_pure, "warden": String(p.fault_warden), "tries": _tier_keys(p.chip_attempts),
 			"weeks": _tier_keys(p.fault_weeks), "picks": p.seed_picks},   # steps 401, 410, 418
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
@@ -395,6 +395,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 				p.deep_slots[StringName(id)] = int(slots[id])
 		p.deep_moss = maxi(int(deep.get("moss", Tuning.DEEP_MOSS.start if p.deep_open else 0)), 0)   # step 413: older saves get the starting handful
 		p.deep_seed = maxi(int(deep.get("seed", 0)), 0)
+		p.deep_dry = maxi(int(deep.get("dry", 0)), 0)   # step 676: older saves have none
 		var record = deep.get("record", {})      # step 446
 		if record is Dictionary and int(record.get("depth", 0)) > DeepChart.LAST:
 			p.deep_record = {"depth": int(record.depth), "day": str(record.get("day", "")), "form": str(record.get("form", "")),
@@ -612,7 +613,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
 	if d.has("perk"):
 		var id := StringName(str(d.perk))
-		return id if ArmorPerks.valid(g.armor.family, id) or GlassPerks.valid(false, id) else &""
+		return id if ArmorPerks.valid(g.armor.family, id) or GlassPerks.valid(false, id) or DeepGear.valid(false, g.armor.family, id) else &""
 	if g.bought:
 		return &""
 	var rng := RandomNumberGenerator.new()
@@ -625,7 +626,7 @@ static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
 static func _weapon_perk_from(d: Dictionary, g: GearItem) -> StringName:
 	if d.has("wperk"):
 		var id := StringName(str(d.wperk))
-		return id if WeaponPerks.valid_rolled(g.weapon.family, id) or GlassPerks.valid(true, id) else &""
+		return id if WeaponPerks.valid_rolled(g.weapon.family, id) or GlassPerks.valid(true, id) or DeepGear.valid(true, g.weapon.family, id) else &""
 	if g.bought:
 		return &""
 	var rng := RandomNumberGenerator.new()

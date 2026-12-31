@@ -12,7 +12,7 @@ var _k := {}                  # instance id -> 0..1
 
 ## Whether the dark hides `e`, `lit` metres inside the light (- is outside).
 static func hides(e: Enemy, lit: float) -> bool:
-	return lit <= -SLACK and e.boss_rank == "" and not e.is_dead() and not e.shows_itself(Tuning.DEEP_VEIL.hurt)
+	return lit <= -SLACK and e.boss_rank == "" and not e.is_dead() and not DeepGear.is_branded(e) and not e.shows_itself(Tuning.DEEP_VEIL.hurt)
 
 
 ## One frame. Returns what DeepLight draws: [x, z, radius, strength] for each enemy hidden at all.
