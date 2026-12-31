@@ -180,7 +180,9 @@ func _run() -> void:
 	d.chests[0].interact(p)
 	await _frames(5)
 	_ok(d.chests[0].opened, "the cache's chest opens")
+	await _gear(d, pr)
 	# The last stand.
+	pr.deep_dry = Tuning.DEEP_GEAR_DROP.sure - 1      # step 676: this is the trip that is sure to pay
 	d.seg.beetle.go()
 	var end: Dictionary = await _follow(func(): return d.seg.beetle.state == Glimmerwick.State.DONE, 40.0)
 	_ok(end.ok, "the beetle docks")
@@ -189,10 +191,17 @@ func _run() -> void:
 	end = await _follow(func(): return d.done, 60.0)
 	_ok(end.ok and end.seen >= 7, "the lampstead is held against %d" % end.seen)
 	_ok(d.portal != null and d.chest != null and pr.deep_best == 1, "a chest, a way up, and the depth on record")
+	_ok(pr.deep_dry == Tuning.DEEP_GEAR_DROP.sure, "the trip counts as a dry one until something drops")
+	d.chest.interact(p)
+	await _frames(5)
+	var deep_drops: Array = arena.find_children("*", "Pickup", true, false).filter(func(k): return k.loot.get("item") is GearItem and DeepGear.is_deep(k.loot.item))
+	_ok(d.chest.opened and pr.deep_dry == 0 and (deep_drops.size() == 1 or pr.inventory.gear.any(func(g): return DeepGear.is_deep(g))), "and the lampstead's chest gives a piece of Deep gear (%s)" % [
+		deep_drops.map(func(k): return k.loot.name)])
 	var total := d.glass
 	var held := pr.deepglass
 	arena._on_portal_used(p)
 	await _frames(200)
+	_ok(pr.inventory.gear.any(func(g): return DeepGear.is_deep(g)), "it comes home with you")
 	_ok(not arena.in_deep() and arena.region == &"" and arena.zone == "camp" and arena.camp.is_inside_tree(), "home")
 	_ok(pr.deepglass == held + total and total > 0, "with all %d deepglass" % total)
 	_ok(arena._sun.shadow_enabled and not arena._env.volumetric_fog_enabled, "and the camp's own light")
@@ -223,6 +232,38 @@ func _marrow(d: DeepDungeon, pr: PlayerProgress) -> void:
 	await _frames(100)
 	_ok(is_equal_approx(d.seg.beetle.radius, 10.0), "a wider lamp shows at once (%.1f m)" % d.seg.beetle.radius)
 	_ok(d.seg.light.light_at(d.marrow.global_position) > 4.0, "his own lamp is a safe place")
+
+
+## Step 676: the Lampwright Plate widens the beetle's own lamp the moment it is worn, and light a kill leaves is lent.
+func _gear(d: DeepDungeon, pr: PlayerProgress) -> void:
+	var drop := {"rarity": Enums.Rarity.RARE, "grade": 0, "prime": false, "chip_slots": 0, "stat_roll": 1.0, "affixes": 0}
+	var core := pr.equipment.core
+	var board := pr.equipment.board
+	var wide := d.seg.beetle.radius
+	pr.equipment.core = DeepGear.make(arena.rng, &"deep_lamplighter", drop)
+	pr.equipment.board = DeepGear.make(arena.rng, &"deep_afterglow", drop)
+	p._sync_chip_rules()
+	await _frames(100)
+	_ok(is_equal_approx(d.seg.beetle.radius, wide + 1.5), "the Lampwright Plate: the lamp reaches %.1f m" % d.seg.beetle.radius)
+	_stand(d.seg.spot(18.5, 8.5))
+	var foe := d.stops[0]._materialize("Rustcarapace", 5, 0, d.seg.spot(18.5, 7.5))
+	foe.set_physics_process(false)
+	_heal()
+	_ok(d.seg.light.light_at(p.global_position) < 0.0, "dark, before the kill")
+	p.build.fire(BuildEvents.KILL, {"enemy": foe, "result": {}})
+	await _frames(20)
+	_ok(d.seg.light.light_at(p.global_position) > 3.0 and d.seg.light.lent > 0.2 and d.hush.count() == 0, "a kill lights you, on loan (%.1f s used)" % d.seg.light.lent)
+	for i in 32:
+		p.build.fire(BuildEvents.KILL, {"enemy": foe, "result": {}})
+		_heal()
+		await _frames(30)
+	_ok(d.seg.light.guttered and d.hush.count() > 3 and d.seg.light.light_at(p.global_position) < 0.0, "kills without end: it gutters out, and the Hush builds all the same (%d stacks)" % d.hush.count())
+	_fell(foe)
+	pr.equipment.core = core
+	pr.equipment.board = board
+	p._sync_chip_rules()
+	await _frames(100)
+	_ok(is_equal_approx(d.seg.beetle.radius, wide), "taken off, the lamp draws in again")
 
 
 ## A seed in the dark, and a cap on the cracked seam beside an enemy, with you in the blast.
