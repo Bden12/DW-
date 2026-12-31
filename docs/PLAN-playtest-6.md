@@ -29,7 +29,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 4 | R | Flare run: **done, step 672** ([PLAN-flare-run.md](PLAN-flare-run.md)) | 672 | `flare_run.gd`, `dawn_sanctum.gd` (room X) | M |
 | 4 | C | The Orrery Citadel's opening film | 673, done; not played yet | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
 | 4 | A | Ascendancy trees | 674, done; not played yet | `ascendancy_page.gd`, a new view | L |
-| 4 | G | Lantern Deep gear | next free | `slice_content.gd`, loot files, `tuning.gd` (own block) | L |
+| 4 | G | Lantern Deep gear | 676, done; not played yet | `slice_content.gd`, loot files, `tuning.gd` (own block) | L |
 | 5 | V | Balance check, build, patch notes | next free | version, `PATCH-NOTES-playtest-6.md`, overview docs | M |
 
 **No Windows build** until the owner asks for one ("I'll tell you when I want one", 31 Dec 2026). Row V does its checks and patch notes without it; don't offer one.
@@ -88,7 +88,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | done (step 650) |
 | Lode Warden: harder; lamps out; kills drop light; themed hazards | See B4 | B4 | done (step 667); not played yet |
 | Normal 25% harder overall | See D | D | open |
-| Deep-only boards, cores and weapons | None exist; only three relics drop there | G | open |
+| Deep-only boards, cores and weapons | None exist; only three relics drop there | G | done (step 676): 2 boards, 2 cores, 3 weapons; GDD 20 "Deep gear" |
 | Super Elites too tanky on Hard | One is worth about 21 regulars of hitting | D | open |
 | Drowned Spire: mud slows you in mid-air | MIRE never looks at height (`safe_above` is infinite) | F | fixed (645) |
 | Tolmarrow stuck on the ceiling; bells that ring AOEs | Unknown; likely his overturned pose, crown down and legs up | B5 | open |

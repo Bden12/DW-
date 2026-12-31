@@ -61,6 +61,8 @@ HP lost per room are about unchanged (the bot fights with the slice's fixed Prim
 | Chest | 100% | 2 | Rare ×2 |
 | Hidden chest | 100% | 3 | Rare ×3, Epic ×3 |
 
+The Lantern Deep also gives its own gear, beside these rolls and nowhere else: GDD 20 "Deep gear" (step 676).
+
 ## Bad-luck protection
 Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legendary weight bonus (per player). It resets when a Legendary or Mythic drops. After about 200 misses, the Legendary weight has roughly doubled (1.4 → 2.8).
 

@@ -249,10 +249,11 @@ func _gear(d: DeepDungeon, pr: PlayerProgress) -> void:
 	var foe := d.stops[0]._materialize("Rustcarapace", 5, 0, d.seg.spot(18.5, 7.5))
 	foe.set_physics_process(false)
 	_heal()
+	d.hush.clear()      # what the walk here put on you
 	_ok(d.seg.light.light_at(p.global_position) < 0.0, "dark, before the kill")
 	p.build.fire(BuildEvents.KILL, {"enemy": foe, "result": {}})
 	await _frames(20)
-	_ok(d.seg.light.light_at(p.global_position) > 3.0 and d.seg.light.lent > 0.2 and d.hush.count() == 0, "a kill lights you, on loan (%.1f s used)" % d.seg.light.lent)
+	_ok(d.seg.light.light_at(p.global_position) > 3.0 and d.seg.light.lent > 0.2 and d.hush.count() == 0, "a kill lights you, on loan (%.1f s used, %.1f m, %d stacks)" % [d.seg.light.lent, d.seg.light.light_at(p.global_position), d.hush.count()])
 	for i in 32:
 		p.build.fire(BuildEvents.KILL, {"enemy": foe, "result": {}})
 		_heal()

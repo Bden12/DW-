@@ -64,6 +64,7 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
   chance** (`Tuning.MASTERY_SECOND_CHANCE`) of a second. You pick the active perk per slot (weapons page: **P** / pad
   Select, or the "Mastery perks" row on a bag weapon); a slot with no pick, or whose pick is not unlocked, uses the first
   unlocked perk not in use, so a fresh slot is never dead. The same perk can't fill two slots. Picks are saved in `mastery`.
+- **Deep perks (step 676):** seven fixed perks, found only on Lantern Deep gear, sit in the rolled perk's place and can't be rerolled (`DeepGear`; GDD 20 "Deep gear").
 - Perks express the family: Rapier's Counterpoint (a dodge leaves the attacker Exposed), Lance's Skewer Deep (charged
   blows Shock), Spear's Skewer (charged blows stack Bleed), Flail's Spin Up (every 4th swing hits harder), and so on.
   They use only existing effects (statuses, damage buff, ward, heal, Hastened/Fortified) and so react with GDD 22's reactions.
