@@ -85,7 +85,7 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 | Boss | Room hazard now | During damage windows | Verdict | Row |
 |---|---|---|---|---|
 | Patient Nine | None in phase 1; two vents and three puddles later | Two vents, phase 2 only | Fail | B1 |
-| Astrarch | None of its own | A star trickle in phase 3 | Fail | B3 |
+| Astrarch | Stars on its walls fire lines across the floor: one from the start, two from phase 2 | The lines, at its side; half pace in a topple | Built, not played yet | done (666) |
 | Custodian | None | Nothing | Fail | B6 |
 | Thornwarden | None | Only its Elites | Fail | B6 |
 | Klaxon | Charged plates: 6 from the start, 12 from phase 2 | The plates, at full pace; half in a topple | On trial | done (663) |
@@ -623,8 +623,8 @@ route bot is immortal; the Glare shade is not part of its route).
 ## The Astrarch (step 331, plan row R4-20)
 The Starfall Sanctum's Royal (`Astrarch`, `scripts/enemies/astrarch.gd`; plan [PLAN-region4](../PLAN-region4.md) "The Royals"): a
 stag whose body is a constellation, in the sanctum's star-map arena M (9 x 8 cells, 45 x 40 m; six star nodes on a
-13 m ring). Thunder. **At least 1.3x Specimen Zero**: HP x`AS_HP_MULT` 4.95 (step 360; Zero 2.5), every
-blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints both. All numbers: `Tuning.AS_*` / `RK_*`.
+13 m ring). Thunder. HP x`AS_HP_MULT` 4.95 (step 360; about twice Specimen Zero's), every blow x`AS_DMG_MULT` 1.6
+(against Zero: "How hard it hits" below); `tools/boss_hits.gd -- boss=astrarch` prints both. All numbers: `Tuning.AS_*` / `RK_*`.
 - **Moves are kit moves** (GDD 18 "Boss move kit"), so the Zenith Sovereign borrows them without the Astrarch: `StarfallMove`
   (red rings close 1.2 s, never shortened; stars land; each crater is a `StarCrater`: a Starhook anchor for 6 s and a
   burning star the pull can take for the first 3 s), `ConstellationLines` (lines between the nodes go live `at_once` at a
@@ -640,6 +640,20 @@ blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints
   3% of max HP). Broken: lines go live two at a time.
 - **Phases (1 / 0.65 / 0.3):** 1 Starfall; 2 The Turning (the nodes circle the rim, 0.16 rad/s: `nodes_moved` turns the sanctum's
   discs and glyph lines); 3 Meteor Shower (a trickle of two stars every 4 s, even while it kneels).
+- **The room** (step 666, `AstrarchSky`, [picture](../art/astrarch-room.jpg); owner: "boring and not enough going on"): 16 stars stand along the hall's walls and fire lines at each other
+  across the whole floor, on their own clock: first after 2.5 s, 1.0 s of warning on every mode, live 1 s, frozen where the stars stood when warned. A line goes
+  past the stag where you'd stand to hit it, so you step round it; if you keep off, every other one goes past you. An opening pulls the next line forward (live 1 s into a
+  kneel); a topple doubles the quiet between them, never the warning. Each phase draws a harder figure, left on the floor as thin pale lines: **the spear** (one line, always low:
+  jump it), **the fork** (two out of one star; from here every second stroke is tall, and the stars circle the hall), **the cross** (two that meet where you stand).
+  - **Yours to use:** a lit star (grown, gold, turning) can be pulled with the Starhook: its lines go dark, it falls on the stag (1% HP, a quarter of the crown, a tenth of the
+    break gauge) and stays out for 10 s. Unlit ones can't be pulled, so the hook still finds craters.
+  - **Two red shapes on you at most:** the room, the circles, the trickle and the stag's next move all look at what is already over or near you (`reds_on`; one volley's
+    rings count once). Measured over 4 minutes a case with everything on: a third touched a still player for under 0.1% of the time and one running round it for under 1%.
+  - It waits for the stag's own Lines, a roar and the Hard extra attack. It belongs to the boss, so the Fault Warden has it too.
+  - **To tune the pace:** `Tuning.AS_RIM_REST` (quiet between strokes by phase), `AS_RIM_OPEN_REST` (in an opening), `BOSS_TOPPLE_PACE`, `AS_RIM_BLOW`.
+- **How hard it hits** (step 666, measured with the Skyreach entry build, nothing changed): its biggest blow, the Comet Charge, against Zero's slam at the same level:
+  Normal 16% of max HP against 16% (0.99x), Hard 27% against 24% (1.11x), Very Hard 38% against 27% (1.37x), Nightmare 48% against 32% (1.48x). Starfall 14% / 24% / 34% / 43%, a line
+  10% / 16% / 23% / 29%, a line of the room 8% / 14% / 19% / 24%. So below Very Hard it misses the old "1.3x Zero", and on Normal it is soft. Zero was being changed by step 665 at the time.
 - **Drop:** the Star seal (`quests_done[seal_starfall]`), a Star Core (`Tuning.STAR_CORE`; a second and a chest roll for a
   broken crown), Epic or better on the first clear, its uniques Comet Tail and Star Chart. Counters `astrarch`, `astrarch_crown`.
 - **Bot:** `check.sh --region skyreach --at star` fights it after the route (the bot pulls burning stars it passes); the boss

@@ -1428,7 +1428,7 @@ Same seeds before and after, Normal; damage is % of max HP. Skilled hands unless
 - **Why the rooms missed:** at the first values enemy blows and marks rose 22% in the Hollow and 50% in the Crucible, but statuses are about 60% of a Hollow room's damage and floor hazards half of a Crucible one's; nothing here touches those. Specimen Zero's is mostly the floor's too.
 - One Spire run before the change (49 falls in Ambush C, a loop) is left out. Seven of the eight Crucible falls of the average hands are in one run, most to Bulwarks in the second lab.
 - Shards from a field's packs on Normal: Gloamfen +10% (30 builds), Aetherworks +1%, Skyreach -1% (8 builds each).
-- The Astrarch's "at least 1.3x Specimen Zero's blows" (step 331) now holds against Nightmare's Zero only: below it Zero was raised and the Astrarch waits for its own row (B3 of the plan).
+- The Astrarch's "at least 1.3x Specimen Zero's blows" (step 331) now holds against Nightmare's Zero only: below it Zero was raised and the Astrarch was measured, not raised, in step 666 (GDD 18 "The Astrarch": biggest blow 0.99x Zero's on Normal, 1.11x on Hard).
 - **Not measured:** Hard and up (their lines in the targets file are from before), and region 4's dungeons.
 
 ### Specimen Zero's room (step 665)

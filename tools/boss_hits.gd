@@ -234,7 +234,7 @@ func _lunarch() -> void:
 ## The Astrarch (step 331, R4-20; `-- boss=astrarch`): every blow is unblockable, cut by spirit and Thunder resistance
 ## (Astrarch._physical). Staged on the Skyreach entry fixture at the Starfall band's top, against the boss room's +3, and
 ## printed beside Specimen Zero's biggest blows for the same player (the Royals are at least 1.3x Zero).
-const ASTRARCH_MOVES := [["starfall (a ring)", Tuning.RK_STARFALL_BLOW], ["constellation line", Tuning.RK_LINES_BLOW],
+const ASTRARCH_MOVES := [["a line of the room", Tuning.AS_RIM_BLOW], ["starfall (a ring)", Tuning.RK_STARFALL_BLOW], ["constellation line", Tuning.RK_LINES_BLOW],
 	["comet charge (lane)", Tuning.RK_COMET_BLOW]]
 
 
@@ -296,7 +296,7 @@ func _astrarch() -> void:
 	if not p:
 		print("(no skyreach entry fixture)")
 		return
-	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD, Enums.Mode.VERY_HARD, Enums.Mode.NIGHTMARE]:
 		var band := _sky_band("star", m)   # step 343: was the base band, under SKYREACH_LEVEL_BONUS
 		var lv := _stage_lv(band, m)   # step 343: `lv=` stages a measured arrival level
 		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3

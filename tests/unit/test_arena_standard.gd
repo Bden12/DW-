@@ -4,8 +4,6 @@ extends TestCase
 const HALF := Vector2(15, 15)
 ## The middle, off it, by a wall, in a corner: as near a wall as a Knellborn stands.
 const SPOTS := [Vector3.ZERO, Vector3(-6, 0, 0), Vector3(5, 0, -4), Vector3(0, 0, 12.6), Vector3(-6, 0, -12.6), Vector3(12.6, 0, 12.6)]
-## These are no Knellborn and are started in another way: the same three questions, in their own test file.
-const OWN_FILE := ["Specimen Zero"]   # test_zero_room.gd
 const MODES := [Enums.Mode.HARD, Enums.Mode.NIGHTMARE]
 
 
@@ -47,6 +45,12 @@ func _free(list: Array) -> void:
 			n.free()
 
 
+## The rebuilt ones this file can drive. A boss with a brain of its own is measured in its step's test (the Astrarch: test_step666.gd).
+## (Specimen Zero is no Knellborn: test_zero_room.gd asks it the same.)
+func _knellborn() -> Array:
+	return ArenaStandard.REBUILT.filter(func(k): return own(SliceContent.make_enemy(k)) is Knellborn)
+
+
 ## Leaves it open for `seconds`, as the end of one of its own moves does.
 func _open(e: Knellborn, seconds: float) -> void:
 	var m := PatternMove.new("test")
@@ -69,7 +73,7 @@ func test_every_boss_is_on_one_list() -> void:
 
 
 func test_the_room_is_awake_from_phase_one_without_a_cast() -> void:
-	for kind in ArenaStandard.REBUILT.filter(func(k): return not k in OWN_FILE):
+	for kind in _knellborn():
 		for mode in MODES:
 			var p := _player(Vector3(0, 0, 5))
 			var e := _boss(kind, p, mode)
@@ -81,7 +85,7 @@ func test_the_room_is_awake_from_phase_one_without_a_cast() -> void:
 
 ## An ordinary run takes one moment of the room's cycle for each spot, the wide run (TEST_SWEEP=1) all three.
 func test_an_opening_is_never_quiet_and_there_is_always_a_place_to_hit_from() -> void:
-	for kind in ArenaStandard.REBUILT.filter(func(k): return not k in OWN_FILE):
+	for kind in _knellborn():
 		for ph in [1, 2, 3]:
 			var p := _player(Vector3.ZERO)
 			var e := _boss(kind, p, MODES[ph % 2])
