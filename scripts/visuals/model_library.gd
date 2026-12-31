@@ -370,7 +370,7 @@ const HIDES := {
 	&"vesper": {
 		"main": [null, FUR, 0.8, 0.9, 0.0], "belly": [Color("8f86a8"), FUR, 0.7, 0.9, 0.0], "dark": [Color("26243c"), FUR, 0.6, 0.8, 0.0],
 		"accent": [Color("cfd6ea"), Vector3.ONE * 2.5, 0.4, 0.55, 0.0], "metal": [Color("7f7448"), Vector3(3.0, 1.4, 3.0), 0.8, 0.45, 0.45],
-		"claw": [Color("d8d4e4"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+		"claw": [Color("d2d1cf"), Vector3.ONE * 2.5, 0.3, 0.8, 0.0]},   # moon silver, matte: the wings' panels (step 652)
 	&"tolmarrow": {
 		"main": [Color("5f8578"), Vector3(3.0, 1.4, 3.0), 0.9, 0.55, 0.35], "belly": [Color("8c7f74"), Vector3.ONE * 5.0, 0.9, 0.85, 0.0],
 		"dark": [Color("2c383c"), Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "accent": [Color("b08a4a"), Vector3.ONE * 4.0, 0.6, 0.35, 0.75],

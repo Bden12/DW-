@@ -767,7 +767,7 @@ Thunder, with Specimen Zero's light and heat above it. It walks to you between m
   23 / 24 / 29%. Length (Lv 80 Hard): 195 s at 1500 damage a second, 125 s at 3000, 110 s at 6000.
 
 ### Vesper, the Folded Bell (the Nadir, step 445)
-A great night bat that hung its piece of the bell over itself to sleep under. Its wings are banded like the bell, so that shut they are the rest of it: that is how it tolls. No element, starlit seams that read in the dark.
+A great night bat that hung its piece of the bell over itself to sleep under. Its wings are banded like the bell, so that shut they are the rest of it: that is how it tolls. No element, starlit seams that read in the dark. The tops of its wings are pale, matte moon-silver panels in a night-blue frame (step 652), so it stands off its blue floor.
 **Whatever it rings sounds again, in the same place, a beat later, a little wider,** each time with its own full warning; three times in phase 3.
 
 ![Resound with the lights out: a blast on you, the comets on the silver circle](../art/knell_vesper.png)

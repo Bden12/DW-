@@ -20,7 +20,7 @@ One session a row, **one after another** (rows share the build scripts and `rig.
 | BL4 | **Astrarch** | Its guard's body (Starstag) plus a crown, and the crown breaks off | **Overhaul:** a stag-shaped hole in the night sky | L | open |
 | BL5 | **Solarch** | Its guard's body (Dawn Lion) plus wings; the sun boss is a dark shape | **Overhaul:** the sunrise | L | open |
 | BL6 | Lunarch | Its guard's body (Tidemoth); the moon disk does read | Silver crescents stretched past the wingtips: two moons frame the disk | S | open |
-| BL7 | Vesper | Starry blue wings on a starry blue floor (about 68 on 51) | Pale moon-silver wing panels | S | open |
+| BL7 | Vesper | Starry blue wings on a starry blue floor (about 68 on 51) | Pale moon-silver wing panels | S | done, step 652 ([before / after](art/boss-looks-vesper.jpg)): panels about 164–168 on a floor of 46; wings raised high show their dark undersides |
 | BL8 | Bellwether | From behind, a beige lump; its bell is hidden | Soot-dark wool, pale horns; the bell high on the shoulders | M | open |
 | BL9 | Patient Nine | Narrow and small from above; never seen in its arena shot | Look first, then propose | ? | open |
 

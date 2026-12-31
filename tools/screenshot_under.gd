@@ -3,6 +3,7 @@ extends SceneTree
 ##   tools/sh/render.sh screenshot_under <out_dir> <region key> <view>[,<view>...]
 ##   view: a room's letter on the floor's map (Q H P C ...), `X+dx+dz` off its middle, `stair` (the way down in the boss hall above),
 ##   `locks` / `lockslow` (the Belfry's tides), `boss` (the Knellborn waking), `knell` (mid-Knell).
+##   `shut` / `tuck` (Vesper held still with its wings folded: the Knell's fold, the dive's).
 ##   `flock` / `lamps` / `ways` (the Barrow's three puzzles, awake); `circuit` / `belts` / `hammers` (the Strike Floor's); `glass` / `folded` / `rings` / `eclipse` (the Nadir's).
 ##   T=60 takes the shot after that many frames. DISTORT=darkness,hazard_mix renders the floor Distorted. DIST=26 PITCH=50 pull the camera back. Enemies are kept out of every view but the boss's.
 
@@ -15,8 +16,8 @@ var t := 0
 var ready_ := false
 var boss: Knellborn
 var waited := 0
-const STAGED := ["knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
-const BOSS_VIEWS := ["boss", "knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall"]
+const STAGED := ["knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall", "shut", "tuck"]   # Bellwether's Drive with its ghost at a run, the flock's lanes marked, the flock crossing
+const BOSS_VIEWS := ["boss", "shut", "tuck", "knell", "drive", "cross", "crossing", "hammerfall", "sweep", "vents", "live", "resound", "again", "cut", "starfall"]
 const KLAXON := {"resound": "resound", "again": "resound", "cut": "cut", "starfall": "starfall", "hammerfall": "hammerfall", "sweep": "sweep", "vents": "vents", "live": "rails"}   # view -> the move; "live" in phase 2
 const AT := {"resound": 2.4, "again": 4.4, "cut": 0.6, "starfall": 2.4}   # view -> seconds into the move
 const PUZZLES := ["flock", "lamps", "ways", "circuit", "belts", "hammers", "glass", "folded", "rings", "eclipse"]
@@ -85,12 +86,16 @@ func _process(_delta: float) -> bool:
 		boss.hold = true
 		boss.global_position = (arena.dungeon as UnderFloor).boss_centre() + Vector3(0, 0, 2)
 		_put(player, (arena.dungeon as UnderFloor).boss_centre() + Vector3(0, 0, 8.5))
-	if v in STAGED and boss != null and t == 90:
+	if v in ["shut", "tuck"] and boss != null and t == 90:   # held, so it stays in the picture: the pose and nothing else
+		arena.rig.frame_room(arena.dungeon.boss_centre(), arena.dungeon.boss_half() * 2.0, arena.dungeon.room_frame)
+		arena.rig._current_distance = arena.rig.frame_distance
+		boss.animate("vs_fold" if v == "shut" else "vs_tuck", 4.0)
+	elif v in STAGED and boss != null and t == 90:
 		boss.hold = false
 		if v != "knell":   # as a sealed boss room is framed (TestArena)
 			arena.rig.frame_room(arena.dungeon.boss_centre(), arena.dungeon.boss_half() * 2.0, arena.dungeon.room_frame)
 			arena.rig._current_distance = arena.rig.frame_distance
-	if v in STAGED and boss != null and t == 90:   # straight into it, with a wound to show on the HP bar
+	if v in STAGED and v not in ["shut", "tuck"] and boss != null and t == 90:   # straight into it, with a wound to show on the HP bar
 		if v == "knell":
 			boss._begin_knell()
 		else:
@@ -109,6 +114,8 @@ func _process(_delta: float) -> bool:
 	var wait := 28
 	if v == "boss":
 		wait = 190
+	elif v in ["shut", "tuck"]:
+		wait = 200
 	elif v == "knell":
 		wait = 124
 	elif v in PUZZLES:

@@ -23,7 +23,7 @@ TONES = {
     "klaxon": {"main": ((.36, .35, .355), SHELL), "belly": ((.42, .41, .4), SHELL), "dark": ((.17, .175, .19), SHELL), "accent": ((.46, .3, .17), SHELL),
                "metal": ((.44, .4, .24), BRONZE), "claw": ((.52, .53, .54), SHELL)},
     "vesper": {"main": ((.2, .215, .37), FUR), "belly": ((.5, .47, .6), FUR), "dark": ((.095, .095, .17), FUR), "accent": ((.7, .75, .87), SHELL),
-               "metal": ((.44, .4, .24), BRONZE), "claw": BONE},
+               "metal": ((.44, .4, .24), BRONZE), "claw": ((.9, .9, .91), SHELL)},
 }
 
 
@@ -421,9 +421,14 @@ def sail(outline, height, thick):
     return Shape(fn, (q[:, 0].min(), min(ys) - .05, q[:, 1].min()), (q[:, 0].max(), max(ys) + .05, q[:, 1].max()))
 
 
+def panel(w, s, pts, surf):
+    """A moon-silver panel painted on the top face alone of a wing lying at `surf(x, z)` (step 652)."""
+    q = sail(pts, lambda x, z: surf(x, z) + .03, .03); w.paint(q if s > 0 else q.mirror(), "claw")
+
+
 def vesper(c):
     """A great night bat that sleeps under its piece of the sky bell: broken bronze for a cowl, and wings cupped and banded so that shut they are the
-    rest of the bell. Pale fingers and starlit seams, to read in the dark."""
+    rest of the bell. Moon-silver panels on the wings' tops in a night-blue frame (step 652: blue on a blue floor, it melted into it), starlit seams on the frame."""
     c.detail = .85
     b = Sculpt("main")
     b.add(limb((0, .3, .02), (0, -.22, .04), .27, .19)); b.add(blob((0, .22, -.1), (.27, .25, .2)), k=.08)     # a deep keeled chest
@@ -472,22 +477,27 @@ def vesper(c):
         s = side(c, f"Wing{i}"); w = Sculpt("main"); f = lambda x, z: tup((x*s, float(IN(V([x]), V([z]))[0]), z))
         ln = [(-.04, -.12), (.2, -.33), (.45, -.45), (.93, -.5), (.95, .1), (.95, .66), (.84, .57), (.7, .6), (.55, .69), (.42, .53), (.28, .5), (.12, .55), (-.03, .36)]
         skin = sail(ln, IN, .013); w.add(skin if s > 0 else skin.mirror(), k=.004)
-        for x in (.13, .23): w.paint(rbox((x*s, 0, .08), (.022, .6, .8), 0.), "accent")
         chain(w, [(0, .0, -.06), f(.24, -.32), f(.5, -.44), f(.94, -.48)], [.075, .055, .045, .04], "dark", .02)                                          # the arm
-        chain(w, [f(.94, -.48), f(.95, -.1), f(.95, .3), f(.95, .66)], [.034, .026, .02, .009], "accent", .01)                                              # the hinge finger
-        chain(w, [f(.02, -.05), f(.3, .2), f(.55, .69)], [.03, .02, .008], "accent", .01)
+        panel(w, s, [(.13, -.07), (.33, -.28), (.56, -.385), (.89, -.415), (.89, .54), (.7, .57), (.55, .52), (.35, .17)], IN)
+        panel(w, s, [(.05, .08), (.27, .26), (.45, .5), (.28, .45), (.12, .51), (.01, .34)], IN)
+        chain(w, [f(.94, -.48), f(.95, -.1), f(.95, .3), f(.95, .66)], [.034, .026, .02, .009], "dark", .01)                                                # the hinge finger
+        chain(w, [f(.02, -.05), f(.3, .2), f(.55, .69)], [.03, .02, .008], "dark", .01)
         w.add(tip(f(.93, -.48), (.9*s, .02, -.72), .035), "claw", k=.006)                                                                                      # a thumb hook
-        for (a, d) in (((.32, -.3), (.42, .1)), ((.42, .1), (.68, .5)), ((.6, -.4), (.72, .05)), ((.72, .05), (.88, .3))): w.add(limb(f(*a), f(*d), .026, .02), "glow", k=.002)
-        c.sculpt(f"Wing{i}", "wing", w, .0065, 3300, max_cell=.0095)
+        g = lambda x, z: tup(V(f(x, z)) + V((0, .022, 0)))                                                                                                     # stars set in the frame
+        for (a, d) in (((.07, -.01), (.25, .15)), ((.31, .21), (.47, .52)), ((.28, -.345), (.48, -.43)), ((.95, -.2), (.95, .2))): w.add(limb(g(*a), g(*d), .024, .018), "glow", k=.002)
+        c.sculpt(f"Wing{i}", "wing", w, .0065, 1800, max_cell=.0095, refine=.11)
         w = Sculpt("main"); f = lambda x, z: tup((x*s, float(OUT(V([x]), V([z]))[0]), z))
         ln = [(-.02, -.5), (.4, -.48), (.8, -.42), (.9, -.3), (.86, -.17), (.93, .0), (.87, .14), (.93, .3), (.86, .43), (.86, .62), (.6, .64), (.44, .56), (.28, .67), (.12, .6), (-.02, .66)]
         skin = sail(ln, OUT, .012); w.add(skin if s > 0 else skin.mirror(), k=.004)
-        for x, t in ((.6, .018), (.72, .036)): w.paint(rbox((x*s, 0, .08), (t, .6, .8), 0.), "accent")
+        for q in ([(.22, -.375), (.5, -.31), (.82, -.265), (.85, -.09), (.52, -.23)], [(.29, -.25), (.56, -.155), (.86, .02), (.87, .19), (.54, -.075)],
+                  [(.28, -.15), (.54, .01), (.85, .28), (.82, .52), (.6, .25)], [(.04, -.3), (.38, .13), (.74, .57), (.45, .5), (.29, .6), (.04, .54)]):   # the fan, from the hinge
+            panel(w, s, q, OUT)
         for (x, z, r) in ((.9, -.3, .022), (.93, .0, .024), (.93, .3, .022), (.86, .62, .018)):                                                                   # fingers, hooked where they pass the lip
-            chain(w, [f(0, -.46), f(x*.5, -.46*.45 + z*.5), f(x, z)], [.034, r, .012], "accent", .01); g = V(f(x, z)); w.add(tip(tup(g), tup(g + V((.1*s, -.03, .02))), .024), "claw", k=.004)
+            chain(w, [f(0, -.46), f(x*.5, -.46*.45 + z*.5), f(x, z)], [.034, r, .012], "dark", .01); g = V(f(x, z)); w.add(tip(tup(g), tup(g + V((.1*s, -.03, .02))), .024), "claw", k=.004)
         chain(w, [f(0, -.48), f(.45, -.47), f(.9, -.3)], [.038, .028, .014], "dark", .012)
-        for (a, d) in (((.12, -.28), (.34, -.02)), ((.34, -.02), (.58, .1)), ((.34, -.02), (.4, .3)), ((.4, .3), (.56, .5)), ((.2, .2), (.3, .46))): w.add(limb(f(*a), f(*d), .024, .018), "glow", k=.002)
-        c.sculpt(f"Tip{i}", "wing", w, .0065, 3300, max_cell=.0095)
+        g = lambda x, z: tup(V(f(x, z)) + V((0, .022, 0)))
+        for (a, d) in (((.5, -.35), (.68, -.328)), ((.62, -.138), (.8, -.058)), ((.26, -.315), (.4, -.243)), ((.36, -.147), (.52, -.012)), ((.5, .187), (.66, .379))): w.add(limb(g(*a), g(*d), .022, .016), "glow", k=.002)
+        c.sculpt(f"Tip{i}", "wing", w, .0065, 1800, max_cell=.0095, refine=.11)
     for i in range(2):                                                                                                                                                     # hooked feet
         s = side(c, f"Leg{i}"); g = Sculpt("main")
         g.add(limb((0, .06, .0), (.03*s, -.17, .03), .09, .055)); g.add(limb((.03*s, -.17, .03), (.03*s, -.34, -.03), .042, .035), "dark", k=.02)
