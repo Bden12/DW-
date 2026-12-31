@@ -1,5 +1,7 @@
 # Plan: boss looks
 
+**Status: done, 31 Dec 2026 (steps 636-662).** Nothing here is open. Not yet played by the owner.
+
 Owner, 30 Dec 2026: "which bosses need a visual overhaul done for a triple-A quality design", then "all of it in that order in its own sessions".
 Written against `main` at step 628; the `art-director` judged all 17 bosses on model sheets and game-camera shots made that day.
 Pictures: [in game](art/boss-looks-review.jpg), [all 17 models](art/boss-looks-models.jpg) (not to scale).
