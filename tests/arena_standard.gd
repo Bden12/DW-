@@ -11,10 +11,10 @@ const STEP := 0.05
 
 ## Not rebuilt yet: known failures, each with its row of docs/PLAN-playtest-6.md. A row that rebuilds one gives it a line in `dangers()` and takes it off here.
 const NOT_YET := {"Custodian": "B6", "Thornwarden": "B6",
-	"Tolmarrow": "B5", "Sluiceguard": "B7", "Bellwether": "B7", "Wickgulper": "B7", "Lunarch": "B7", "Zenith Sovereign": "B7"}
+	"Sluiceguard": "B7", "Bellwether": "B7", "Wickgulper": "B7", "Lunarch": "B7", "Zenith Sovereign": "B7"}
 ## Passed by the review of the plan, by reading, not by this check: their hazards belong to their dungeon's room, which it doesn't build.
 const BY_REVIEW := ["Gloam Matriarch", "Spire Leviathan", "Solarch"]
-const REBUILT := ["Klaxon", "Vesper", "Patient Nine", "Specimen Zero", "Astrarch", "Lode Warden"]
+const REBUILT := ["Klaxon", "Vesper", "Patient Nine", "Specimen Zero", "Astrarch", "Lode Warden", "Tolmarrow"]
 
 
 ## [{key, at, half (a square's half-size) or r (a circle's), live}], or a line: [{key, a, b, w, live}]
@@ -42,6 +42,12 @@ static func dangers(e: Enemy) -> Array:
 		out = _zero(e)
 	elif e is Astrarch:
 		out = e.sky.lines()
+	elif e is Tolmarrow:
+		for r in e._rings:
+			if r.radius() > 0.0:
+				out.append({"key": r, "at": r.global_position, "r": r.radius(), "band": Tuning.RK_TIDE_WIDTH * 0.5, "live": true})
+			else:
+				out.append({"key": r, "at": r.global_position, "r": Tuning.KB_RING_MARK, "live": false})
 	return out
 
 
@@ -66,6 +72,8 @@ static func off(d: Dictionary, p: Vector3) -> float:
 	if d.has("a"):
 		return maxf(ConstellationLines._seg_dist(p, d.a, d.b) - d.w * 0.5, 0.0)
 	var v := Vector2(p.x - d.at.x, p.z - d.at.z)
+	if d.has("band"):   # a ring running out: only its band hurts, `band` either side of `r`
+		return maxf(absf(v.length() - d.r) - d.band, 0.0)
 	if d.has("r"):
 		return maxf(v.length() - d.r, 0.0)
 	return Vector2(maxf(absf(v.x) - d.half.x, 0.0), maxf(absf(v.y) - d.half.y, 0.0)).length()

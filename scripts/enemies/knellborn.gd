@@ -453,8 +453,7 @@ func _tick_move(delta: float) -> void:
 func _pass_players() -> void:
 	if not is_inside_tree():
 		return
-	var rushing: bool = (_cur is LaneRush and _cur.is_running() and (_cur as LaneRush).running) \
-		or (_cur is Hammerfall and _cur.is_running() and (_cur as Hammerfall).gliding)
+	var rushing := _rushing()
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p is PhysicsBody3D:
 			continue
@@ -474,6 +473,12 @@ func _pass_players() -> void:
 					var along := open_side.cross(Vector3.UP)
 					out = along if off.dot(along) >= 0.0 else -along
 				move_shove(p, (out.normalized() if out.length() > 0.1 else Vector3.BACK) * PASS_OUT)
+
+
+## It is running somewhere, through whoever stands in the way.
+func _rushing() -> bool:
+	return (_cur is LaneRush and _cur.is_running() and (_cur as LaneRush).running) \
+		or (_cur is Hammerfall and _cur.is_running() and (_cur as Hammerfall).gliding)
 
 
 func _walk(delta: float) -> void:

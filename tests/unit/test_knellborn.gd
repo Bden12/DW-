@@ -130,7 +130,7 @@ func test_the_bell_roll_runs_three_lanes_wall_to_wall_and_ends_overturned() -> v
 	eq(e.bar_state_text(), "OVERTURNED  ·  STRIKE NOW")
 	for i in 60:
 		e._tick_turn(0.05)
-	check(absf(e._angle) > 3.0, "lying on its crown (%.2f)" % e._angle)
+	check(e._angle <= -Tolmarrow.LIE and e._angle > -Tolmarrow.LIE - 0.6, "lying on its back, rocking (%.2f)" % e._angle)
 	_free([p, e])
 
 
@@ -285,8 +285,9 @@ func test_every_move_of_every_phase_runs_to_its_end() -> void:
 	var e := _boss(p)
 	for ph in [1, 2, 3]:
 		e.phase = ph
-		for which in ["slam", "geysers", "cross", "storm", "roll"]:
+		for which in ["slam", "geysers", "cross", "storm", "bell", "roll"]:
 			check(e.use(which), which)
+			p.hp = p.max_hp   # the hall's bells take a share of it each time, and it stops for the dead
 			check(_run(e, func(): return e.stage == Knellborn.Stage.IDLE, 20.0), "%s in phase %d ends" % [which, ph])
 	check(not e._waters.is_empty(), "phase 3 rolls leave water")
 	e.clear_arena()

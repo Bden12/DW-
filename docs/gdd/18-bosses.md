@@ -92,7 +92,7 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 | Vesper | A comet from the start, two in the dark, four in phase 3 | The inner circle's comets come and run round it; half pace in a topple | On trial | done (663) |
 | Specimen Zero | The containment line from the start; coolant, then lasers and belts | The line comes through him about every 3 s; half pace in a topple | Rebuilt, not played yet | done (665) |
 | Lode Warden | Ore carts and dragged iron from the start, more in phase 2, the roof in phase 3 | Iron through where you stand, and a cart if it hangs across a rail; half pace in a topple | Rebuilt, not played yet | done (667) |
-| Tolmarrow | None in phase 1; flooded walls, pools | Water at the edges | Weak | B5 |
+| Tolmarrow | Six bells toll by themselves: one from the start, two in sequence from phase 2, faster in phase 3 | The nearest bell tolls as it falls; half pace in a topple | Rebuilt, not played yet | done (668) |
 | Sluiceguard | Three geysers at the edges | Far from him | Weak | B7 |
 | Bellwether | None in phase 1; soured ground | Old patches | Weak | B7 |
 | Wickgulper | Glowcaps; two hazards in phase 2 | Phase 2 only | Weak | B7 |
@@ -817,6 +817,12 @@ one is a body, a signature and an arena. Level: their floor's +3. Base row Speci
 ### Tolmarrow, the Drowned Bell (the Sunken Belfry)
 A colossal hermit crab in a green bronze bell. Water. It walks to you between moves.
 - **Bell roll** (signature): three lanes, wall to wall, each marked before it goes; the last leaves it overturned (opening). **Claw slam:** a cone in front; the claw sticks (opening).
+- **Bell blow** (step 668, `BellBlow`): it scuttles to the nearest of the hall's six bells and strikes it: a ring over the whole floor, from phase 2 another from the bell across the hall. The claw is numb after (opening, 2.6 s), beside a bell you can strike.
+- **The hall's bells** (step 668, `HallBell`, built by the boss, so a Fault has them too): one tolls every 6 s (5.2, then 4.5) round the walls, its red circle 0.9 s before its ring; the ring stops 12.5 m out, so jump it or walk out of it.
+  Red and in tongues, where the Knell's rings are gold and whole. A roll that ends at a bell rings it. They hold their peace in a Knell and a roar. **Strike one with the crab beside it** (the word STRIKE hangs under it) and its break gauge fills by 22%, once in 12 s a bell.
+  A ring costs 8% of max HP (x the mode). All of it is named constants at the top of `tolmarrow.gd`; the topple's pace is `Tuning.BOSS_TOPPLE_PACE`.
+- Pictures: [the bells, phase 2, his claw numb](../art/tolmarrow-bells.jpg); [the fall, 0.2 s a frame](../art/tolmarrow-overturn.jpg). Film and heights: `tools/tolmarrow_lab.gd`.
+- **Overturned** it lies on its side on rim and shoulder, comes down hard and rocks. Until step 668 it was drawn 2.8 m up through the whole fight and, "overturned", stood upright 8 m up ("stuck on the ceiling"): a boss that turns its model turns `body_mesh`, never `model`, whose own code writes its rotation and whose offset puts its feet on the floor.
 - **Rings** out from it to jump, **brine rain** on where you stand. Shared with the Leviathan: the geyser chase, the tide cross, the storm's safe tiles. Hard's extra attack applies.
 - **Phase 2:** the water rises at the walls and rings come in pairs. **Phase 3:** its rolls leave deep water, and the storm grid comes down while it tolls.
 - **Numbers** (`tools/boss_hits.gd -- boss=knellborn`; a build at the start of its mode, expected kit): Hard / Very Hard / Nightmare: ring 27 / 27 / 33% of max HP, roll 48 / 49 / 60%, slam 51 / 52 / 64%,

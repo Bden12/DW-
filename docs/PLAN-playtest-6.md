@@ -21,7 +21,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 3 | B2 | Specimen Zero | 665, done | `specimen_zero.gd` | L |
 | 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | 666, done; not played yet | `astrarch.gd`, `starfall_sanctum.gd` | L |
 | 3 | B4 | Lode Warden | 667, done; not played yet | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
-| 3 | B5 | Tolmarrow | next free | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
+| 3 | B5 | Tolmarrow | 668, done; not played yet | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
 | 4 | B6 | Custodian and Thornwarden | next free | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
 | 4 | B7 | The other weak arenas, one by one | next free | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
 | 4 | T | Trials of the Grid and the Swarm | next free | `crucible.gd` (secrets; **after B1**) | L |
@@ -91,7 +91,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Deep-only boards, cores and weapons | None exist; only three relics drop there | G | open |
 | Super Elites too tanky on Hard | One is worth about 21 regulars of hitting | D | open |
 | Drowned Spire: mud slows you in mid-air | MIRE never looks at height (`safe_above` is infinite) | F | fixed (645) |
-| Tolmarrow stuck on the ceiling; bells that ring AOEs | Unknown; likely his overturned pose, crown down and legs up | B5 | open |
+| Tolmarrow stuck on the ceiling; bells that ring AOEs | Reproduced: he was drawn 2.8 m up all fight, and "overturned" he stood upright 8 m up | B5 | done (668), not played yet |
 | (found while planning) Solarch's leap pushes you through the floor | Fixed on `claude/windows-build-631`, never merged | F | fixed (645) |
 | Liked: Cold Core, region 3 siege and its offers, Patient Nine, the towers, Lantern Deep, Lode Warden | Keep what works | - | noted |
 
@@ -265,6 +265,8 @@ Check: the arena check, light and add tests, his bot run (scope.py names it) on 
 ```
 
 ### B5 Tolmarrow
+**Done (step 668), not played yet.** The ceiling note was real, two bugs in one line: turning the model threw away the offset that puts its feet on the floor (2.8 m up, the whole fight), and the
+model's own code then undid the turn, so an overturned crab stood upright with its feet 8.6 m up. The bells are the boss's own (`HallBell`), so a Fault's hall has them. Details: GDD 18 "Tolmarrow".
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row B5"). Plan: docs/PLAN-playtest-6.md, item B5. Skills: enemy-kind, creature-animation, dungeon.
 Note: "Tolmarrow appears to get stuck on the ceiling kinda. Id like him to have bells around the arena that ring off and he hits them periodically that ring out AOEs".
