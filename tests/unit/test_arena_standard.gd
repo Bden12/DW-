@@ -108,6 +108,7 @@ func _stand(e: Knellborn, p: Combatant, at: Vector3, seconds: float) -> void:
 	e.moves.cancel_all()
 	e._idle(1.0)
 	e._attack_timer = 1.0e6
+	p.hp = p.max_hp   # a live plate takes a share of it, and without a target the boss stands still
 	p.global_position = at + Vector3(0, 0, -3.4 if at.z > 0.0 else 3.4)
 	for k in roundi(seconds / 0.05):
 		e.global_position = at
