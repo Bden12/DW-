@@ -156,9 +156,10 @@ func _check() -> void:
 		print("FLAG %s row %d: panel %s" % [name, row, size])
 	var bar: VScrollBar = m._detail_scroll.get_v_scroll_bar()
 	var box: float = m._detail_scroll.size.x - (bar.size.x if bar.visible else 0.0)
-	if m._card.visible and m._detail.get_content_width() > box + 1.0:
+	var wide: float = m._gear_card.get_combined_minimum_size().x if m._gear_card.visible else (m._detail.get_content_width() if m._detail.visible else 0.0)
+	if m._card.visible and wide > box + 1.0:   # step 694: whichever card is showing
 		flagged += 1
-		print("FLAG %s %s: card content %d, seen %d" % [name, m._card_title.text, m._detail.get_content_width(), box])
+		print("FLAG %s %s: card content %d, seen %d" % [name, m._card_title.text, wide, box])
 	if row < m._list.get_child_count():
 		for l in m._list.get_child(row).find_children("*", "Label", true, false):
 			if l.clip_text:
