@@ -454,11 +454,21 @@ func push(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 	_stack.append({"title": title, "subtitle": subtitle, "build": build, "focus": 0, "wide": wide})
 	if view.is_valid():
 		_stack[-1]["view"] = view
+	if _stack.size() > 1 and _stack[-2].has("inherit") and not extra.has("paper"):
+		_stack[-1].merge(_stack[-2].inherit)
+		_stack[-1]["inherit"] = _stack[-2].inherit
 	_stack[-1].merge(extra)
 	refresh()
 	if _stack.size() > 1:
 		create_tween().tween_property(_list, "position:x", 0.0, 0.18).from(18.0)\
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Step 689: draws the open page as a "paper" page, and every page opened from it (the Forge).
+func dress(look: Dictionary) -> void:
+	_stack[-1].merge(look)
+	_stack[-1]["inherit"] = look
+	refresh()
 
 
 ## Rebuilds the page with the cursor on row `i`.
@@ -664,6 +674,7 @@ func refresh(restore := false) -> void:
 	_set_full(page)
 	_hero_col.visible = (hero != null or speaker != &"") and not wide
 	_set_paper(int(page.get("paper", 0)) if hero != null and is_instance_valid(hero) and speaker == &"" and not _compact else 0)
+	_slots.visible = _paper > 0 and page.get("slots", true)
 	_list_width()
 	_title.text = page.title
 	_subtitle.text = page.subtitle
@@ -689,6 +700,8 @@ func refresh(restore := false) -> void:
 		_list.add_child(_make_row(_entries[i], i))
 		if _entries[i].get("header", false):
 			_list.get_child(i).set_meta("header", true)
+		elif _paper > 0 and _entries[i].get("span", false):
+			_list.get_child(i).set_meta("span", true)
 	if _paper > 0:
 		_list.wire()
 	_refresh_money()
@@ -820,6 +833,8 @@ func _selectable(i: int, dir: int) -> int:
 
 ## A group heading (step 361): icon, spaced capitals, the count and a rule. Never focused or clicked.
 func _make_header(e: Dictionary) -> Control:
+	if e.has("meter"):
+		return _make_meter(e)
 	var h := HBoxContainer.new()
 	h.custom_minimum_size = Vector2(0, 34)
 	h.add_theme_constant_override("separation", 10)
@@ -837,6 +852,20 @@ func _make_header(e: Dictionary) -> Control:
 	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(line)
 	return h
+
+
+## A heading with a bar under it (the Forge's fodder): `meter` is [have, need]; the words say the numbers.
+func _make_meter(e: Dictionary) -> Control:
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(0, 44)
+	v.add_theme_constant_override("separation", 4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyle.label(v, e.text, 14, UiStyle.AQUA, UiStyle.heading_font())
+	var bar := _bar(v, UiStyle.GOLD, 10)
+	bar.custom_minimum_size.x = 0.0
+	bar.max_value = maxf(e.meter[1], 1.0)
+	bar.value = e.meter[0]
+	return v
 
 
 func _make_row(e: Dictionary, i: int) -> Control:
@@ -862,6 +891,10 @@ func _make_row(e: Dictionary, i: int) -> Control:
 	b.add_theme_stylebox_override("hover", hov)
 	b.add_theme_stylebox_override("focus", lit)
 	b.add_theme_stylebox_override("disabled", empty)
+	if e.get("picked", false):   # step 689: chosen as fodder: an amber edge here, a tick in the tag
+		var amber := UiStyle.panel(Color(UiStyle.GOLD, 0.16), UiStyle.GOLD, Color(0, 0, 0, 0), 5, 0)
+		amber.set_border_width_all(2)
+		b.add_theme_stylebox_override("normal", amber)
 	var h := HBoxContainer.new()
 	h.set_anchors_preset(Control.PRESET_FULL_RECT)
 	h.offset_left = 10
@@ -1053,6 +1086,7 @@ func _show_info(e: Dictionary) -> void:
 	var g: GearItem = e.get("gear")
 	var parts: Array[String] = []
 	var desc: String = e.get("desc", "")
+	var held: GearItem = _stack[-1].get("hold")
 	if g != null:
 		if e.get("equipped", false):
 			parts.append("[color=#%s]You are wearing this.[/color]" % UiStyle.hex(UiStyle.AQUA))
@@ -1061,11 +1095,13 @@ func _show_info(e: Dictionary) -> void:
 		for r in e.get("compare_lines", []):
 			parts.append("[color=#%s]%s[/color]" % [UiStyle.hex(UiStyle.gain() if r.good else UiStyle.loss()), r.text])
 	else:
-		parts.append(CompendiumBB.fit(desc) if e.get("rich", false) else desc.replace("[", "[lb]"))
+		parts.append(_detail.text)   # the price, the words, the blocks: whatever the card says
 	var key := PlayerInput.pad_text("RT") if PlayerInput.using_pad() else "V"
 	parts.push_front("[color=#%s]%s: %s[/color]" % [UiStyle.hex(UiStyle.DIM), key, "back to your creature" if _full_card else "full card"])
 	_info.text = "\n".join(parts)
 	_info_box.scroll_vertical = 0
+	if held != null:   # the Forge's upgrade page: the piece on the anvil stays in hand
+		g = held
 	var want: GearItem = g if g != null and g.is_weapon() and g != hero.weapon_item else null
 	_preview = want
 	_preview_wait = 0.15 if want != _held_preview else 0.0
@@ -1222,6 +1258,7 @@ func _refresh_hero() -> void:
 	if _paper > 0:
 		_hp_bar.visible = false
 		_mp_bar.visible = false
+		_stat_grid.visible = _slots.visible   # the Forge shows neither: the page says what changes
 		_refresh_slots()
 	if not _hero_col.visible:
 		return

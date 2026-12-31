@@ -135,6 +135,7 @@ static func chips_with_headers(chips: Array) -> Array:
 ## Step 688: the pages drawn as the Bag (MenuScreen "paper": the number of columns).
 const PAPER := {"paper": 2}
 const PAPER_LIST := {"paper": 1}
+const PAPER_FORGE := {"paper": 1, "slots": false}   ## step 689: your creature and one panel
 
 
 static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
@@ -2295,6 +2296,7 @@ static func open_forge(menu: MenuScreen, player: PlayerController) -> void:
 			["bag", "%d / %d" % [player.progress.inventory.gear.size(), player.progress.inventory.capacity]]]
 	menu.open("Forge", func(): return _forge_root(menu, player),
 		"\"Feed it steel and it remembers every edge.\"  Upgrades never fail.")
+	menu.dress(PAPER_FORGE)
 
 
 static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
@@ -2354,7 +2356,8 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 		fe.erase("compare")
 		fe["action"] = func():
 				var picked: Array = PrimeUpgrade.auto_pick(g, player.progress)
-				menu.push("Upgrade %s" % g.display_name(), func(): return _forge_item(menu, player, g, picked))
+				menu.push("Upgrade %s" % g.display_name(), func(): return _forge_item(menu, player, g, picked), "", false, Callable(),
+					{"paper": 2, "slots": false, "hold": g})
 		out.append(fe)
 	if out.is_empty():
 		out.append({"text": "(no Prime weapons in the bag)", "icon": "lock",
@@ -2739,7 +2742,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0), PrimeEffects.text(g.weapon.type, idx, 1)])
 		info.append("Extra points carry over to the next level.")
 	out.append({"text": head, "tag": why, "tag_color": UiStyle.loss(), "icon": "upgrade", "color": UiStyle.GOLD, "desc": "\n".join(info),
-		"disabled": why != "",
+		"disabled": why != "", "span": true,
 		"action": func():
 			if PrimeUpgrade.upgrade(g, picked, p):
 				picked.clear()
@@ -2760,7 +2763,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 		out.append({"text": "+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, cur)],
 			"tag": why2 if why2 != "" else tg, "tag_color": UiStyle.loss() if why2 != "" else UiStyle.GOLD, "icon": "stats",
 			"desc": "Switch to: %s\nFee %s (the first pick of a tier is free)." % [PrimeEffects.text(g.weapon.type, tier, other), tg],
-			"disabled": why2 != "",
+			"disabled": why2 != "", "span": true,
 			"action": func():
 				if PrimeEffects.choose(g, tier, other, p):
 					player.recompute_stats()
@@ -2768,15 +2771,19 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 					menu.refresh()
 				else:
 					menu.flash("Not yet: %s." % why2)})
-	out.append({"text": "Auto-select fodder (cheapest first)", "icon": "stats", "desc": "Picks your least valuable spare weapons until the next level is covered.",
+	out.append({"text": "Auto-select (cheapest first)", "icon": "stats", "desc": "Picks your least valuable spare weapons until the next level is covered.",
 		"action": func():
 			picked.clear()
 			picked.append_array(PrimeUpgrade.auto_pick(g, p))})
 	out.append({"text": "Clear selection", "icon": "back", "desc": "", "action": func(): picked.clear()})
+	if next <= Tuning.PRIME_MAX_LEVEL:
+		var need := PrimeUpgrade.fodder_needed(next)
+		out.append({"header": true, "disabled": true, "text": "FODDER %d / %d  ·  %d CHOSEN" % [roundi(total), need, picked.size()],
+			"tag": "", "desc": "", "meter": [total, need]})
 	for f in PrimeUpgrade.fodder_candidates(g, p):
 		var on := picked.has(f)
-		var fo := gear_entry(player, f, {"text": ("✓ " if on else "") + f.full_name(), "tag": "%d pts" % roundi(PrimeUpgrade.item_value(f)),
-			"danger": on, "desc": "Fodder is destroyed."})
+		var fo := gear_entry(player, f, {"text": f.full_name(), "tag": "%s%d pts" % ["✓ " if on else "", roundi(PrimeUpgrade.item_value(f))],
+			"tag_color": UiStyle.GOLD if on else UiStyle.DIM, "picked": on, "desc": "Fodder is destroyed."})
 		fo.erase("compare")
 		if Loadouts.badge(p, f) != "":
 			fo["badge"] = Loadouts.badge(p, f)

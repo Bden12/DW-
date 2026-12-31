@@ -20,7 +20,7 @@ The earlier `docs/PLAN-ui-polish.md` (done) was about missing information, not t
 2. **C bag (step 688, done).** A custom two-column Container that keeps `_list` flat (`get_child(i)` is `_entries[i]`); four-way movement past
    headers; check button clashes (D-pad right = Reactions today, Y = sort, LB/RB = page); creature preview of the focused
    weapon, debounced, restored on leaving; slots are display only. One column if two don't fit at Larger.
-3. **C forge.** The Forge pages in the same layout; chosen fodder amber + tick + a word; confirms stay.
+3. **C forge (step 689, done).** The Forge pages in the same layout; chosen fodder amber + tick + a word; confirms stay.
 4. **Ask** about the unnamed screens, with real renders.
 
 Every step: renders of the full bag, `ascend_card`, a locked piece, armor and a Common piece at Normal, `TEXT_SIZE=2` and

@@ -447,7 +447,8 @@ func _process(_delta: float) -> bool:
 				var m: MenuScreen = arena.menu
 				GameMenus.open_forge(m, player)
 				var picked: Array = PrimeUpgrade.auto_pick(prime, p)
-				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime, picked))
+				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime, picked), "", false, Callable(),
+					{"paper": 2, "slots": false, "hold": prime})
 			"imprint":
 				var old := SliceContent.prime_longblade()
 				old.prime_level = 7

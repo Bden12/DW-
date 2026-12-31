@@ -16,6 +16,11 @@ static func is_header(c: Node) -> bool:
 	return c.has_meta("header")
 
 
+## A row that takes a whole line, like a header, but is picked like any row (the Forge's upgrade).
+static func is_wide(c: Node) -> bool:
+	return c.has_meta("header") or c.has_meta("span")
+
+
 ## The rows as they sit on screen: each line is the child indices on it, left to right.
 func lines() -> Array:
 	var out: Array = []
@@ -24,7 +29,7 @@ func lines() -> Array:
 		var c := get_child(i) as Control
 		if c == null or not c.visible:
 			continue
-		if is_header(c):
+		if is_wide(c):
 			if not line.is_empty():
 				out.append(line)
 				line = []
@@ -82,7 +87,7 @@ func _get_minimum_size() -> Vector2:
 		var w := 0.0
 		for i in l:
 			w = maxf(w, (get_child(i) as Control).get_combined_minimum_size().x)
-		if not is_header(get_child(l[0])):
+		if not is_wide(get_child(l[0])):
 			w = w * columns + GAP_X * (columns - 1)
 		size_out.x = maxf(size_out.x, w)
 		size_out.y += _line_height(l)
@@ -100,7 +105,7 @@ func _notification(what: int) -> void:
 		for x in l.size():
 			var c := get_child(l[x]) as Control
 			var rect := Rect2(x * (cell + GAP_X), y, cell, h)
-			if is_header(c):
+			if is_wide(c):
 				rect = Rect2(0, y, size.x, h)
 			fit_child_in_rect(c, rect)
 		y += h + _gap()
