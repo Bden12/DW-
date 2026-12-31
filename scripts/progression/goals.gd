@@ -133,7 +133,7 @@ static func all() -> Array:
 		# Step 434 (PLAN-knellborn row K2)
 		_g("bellwether", "The Rot Shepherd", "Defeat Bellwether under Blightroot Hollow.", "count", &"bellwether", 1,
 			{"shards": 1700}, true),
-		_g("bellwether_bell", "Unbelled", "Break the bell at Bellwether's throat.", "count", &"bellwether_bell", 1,
+		_g("bellwether_bell", "Unbelled", "Break the bell on Bellwether's shoulders.", "count", &"bellwether_bell", 1,
 			{"shards": 900}, true),
 		_g("barrow_fast", "Counting Sheep", "Clear the Wether Barrow in 18 minutes.", "clear_under",
 			&"wether_barrow", 1080, {"shards": 1100}, true),
