@@ -47,3 +47,11 @@ once at 1280x720; unit tests; the bot run `python3 tools/sh/scope.py` names. Moc
 - Forge fodder is picked in amber with a tick, not red. Red stays danger and Mythic (no change to the rarity colours).
 - No standing rule changes. GDD 16 "each menu is a single panel in three parts" would be rewritten for A or C.
 - Large text: A's card scrolls with a "MORE" mark (checked in the mockup at 130%; the builder checks every page at all sizes, `menu-fit`).
+
+## The other screens (asked, waiting for the owner)
+Pictures: `docs/art/ui-overhaul/1-shops-equipment.jpg`, `2-shrines.jpg`, `3-pause-options.jpg`,
+`4-quests-compendium.jpg` (mockups; wording and numbers in them are placeholders). Builder's picks:
+shops = keeper + list + item card; Equipment = C; Evolution Shrine = new form huge; Mode Stone = C;
+pause = creature + menu; options (title too) = tabs and wide rows; quest log = Shardkeeper + list;
+Compendium = big model for creatures, wide reading page for text. Options tabs and Compendium tabs are
+new layouts: check what exists before promising them. None of these are built until the owner picks.
