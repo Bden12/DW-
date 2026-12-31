@@ -56,6 +56,9 @@ var _preview: GearItem          ## the focused weapon your creature is trying
 var _preview_wait := 0.0
 var _held_preview: GearItem     ## what the model holds in its place, if anything
 var _thumbs: GearThumbs
+var _stage_on := false      ## step 694: the Evolution Shrine's layout: the form huge, its rows along the bottom
+var _now_box: VBoxContainer   ## your form as it is, small in the corner of the stage
+var _now_view: FormView
 var _scroll: ScrollContainer
 var _card: PanelContainer
 var _card_icon: UiIcon
@@ -553,6 +556,7 @@ func close() -> void:
 	_pending_focus = -1
 	_shown_page = null
 	_preview = null
+	_set_stage(false)
 	_set_paper(0)
 	if _view == _full_view:
 		_view = null
@@ -677,6 +681,7 @@ func refresh(restore := false) -> void:
 	_set_full(page)
 	_hero_col.visible = (hero != null or speaker != &"") and not wide
 	_set_paper(int(page.get("paper", 0)) if hero != null and is_instance_valid(hero) and speaker == &"" and not _compact else 0)
+	_set_stage(page.get("stage", false) and hero != null and is_instance_valid(hero) and not _compact)
 	_slots.visible = _paper > 0 and page.get("slots", true)
 	_list_width()
 	_title.text = page.title
@@ -686,7 +691,7 @@ func refresh(restore := false) -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_preview = null
-	_list.columns = 1 if UiStyle.text_scale() > 1.2 else maxi(_paper, 1)
+	_list.columns = STAGE_TILES if _stage_on else (1 if UiStyle.text_scale() > 1.2 else maxi(_paper, 1))
 	_entries = page.build.call()
 	if _view != null:
 		_view.queue_free()
@@ -703,9 +708,9 @@ func refresh(restore := false) -> void:
 		_list.add_child(_make_row(_entries[i], i))
 		if _entries[i].get("header", false):
 			_list.get_child(i).set_meta("header", true)
-		elif _paper > 0 and _entries[i].get("span", false):
+		elif (_paper > 0 and _entries[i].get("span", false)) or (_stage_on and not _entries[i].has("model")):
 			_list.get_child(i).set_meta("span", true)
-	if _paper > 0:
+	if _paper > 0 or _stage_on:
 		_list.wire()
 	_refresh_money()
 	_refresh_hero()
@@ -874,6 +879,8 @@ func _make_meter(e: Dictionary) -> Control:
 func _make_row(e: Dictionary, i: int) -> Control:
 	if e.get("header", false):
 		return _make_header(e)
+	if _stage_on and e.has("model"):
+		return _make_tile(e, i)
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_ALL
 	var tile: GearItem = e.get("gear") if _paper > 0 else null
@@ -1079,6 +1086,7 @@ func _show_detail(i: int) -> void:
 	_detail_scroll.scroll_vertical = 0
 	_show_compare(cmp)
 	_show_info(e)
+	_show_stage(e)
 
 
 ## Step 688: the Bag pages' short answer under your creature (what changes, why it is locked, what the row
@@ -1113,7 +1121,7 @@ func _show_info(e: Dictionary) -> void:
 
 ## The model in the hero column holds `_preview`, or what you really hold.
 func _hold_preview() -> void:
-	if hero == null or _model_pivot.get_child_count() == 0 or _model_key.begins_with("who/"):
+	if hero == null or _model_pivot.get_child_count() == 0 or _model_key.begins_with("who/") or _model_key.begins_with("form/"):
 		return
 	var m := _model_pivot.get_child(_model_pivot.get_child_count() - 1) as CreatureModel
 	if m == null:
@@ -1149,6 +1157,106 @@ func _set_paper(columns: int) -> void:
 func _size_hero() -> void:
 	var w := 500.0 if _paper > 0 else 290.0
 	_portrait.custom_minimum_size = Vector2(w, (360.0 - UiStyle.grown(40.0)) if _paper > 0 else (300.0 - UiStyle.grown(133.0)))
+
+
+const STAGE_TILES := 4
+
+
+## Step 694: the list moves under the creature, which takes the width; the card keeps the right side.
+func _set_stage(on: bool) -> void:
+	if on == _stage_on:
+		return
+	_stage_on = on
+	var body := _card.get_parent()
+	if on:
+		body.remove_child(_scroll)
+		_hero_col.add_child(_scroll)
+		_hero_col.move_child(_scroll, 1)
+	else:
+		_hero_col.remove_child(_scroll)
+		body.add_child(_scroll)
+		body.move_child(_scroll, _hero_col.get_index() + 1)
+		if _now_box:
+			_now_box.visible = false
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_hero_col.custom_minimum_size.x = 760.0 if on else 290.0
+	for n in [_hero_name, _hero_line]:
+		n.visible = not on
+	if on:
+		_scroll.custom_minimum_size.x = 0.0
+		_portrait.custom_minimum_size = Vector2(760, 370.0 - UiStyle.grown(100.0))
+	else:
+		_size_hero()
+
+
+## A form as a tile: its picture, name and state.
+func _make_tile(e: Dictionary, i: int) -> Control:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = Vector2(0, 176.0 + UiStyle.grown(40.0))
+	var plate := UiStyle.panel(Color(0.07, 0.12, 0.21, 0.9), Color(0, 0, 0, 0), Color(0, 0, 0, 0), 8, 0)
+	var lit := UiStyle.panel(Color(UiStyle.AQUA, 0.14), UiStyle.AQUA, Color(0, 0, 0, 0), 8, 0)
+	lit.set_border_width_all(3)
+	for st in ["normal", "disabled"]:
+		b.add_theme_stylebox_override(st, plate)
+	for st in ["focus", "pressed", "hover"]:
+		b.add_theme_stylebox_override(st, lit)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_top = 4
+	v.offset_bottom = -6
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var pic := FormView.make(Vector2(0, 112), 1.3)
+	pic.turns = false
+	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(pic)
+	pic.show_form(SliceContent.form(e.model), Color.WHITE)
+	for line in [[e.text, 18, e.get("color", UiStyle.TEXT)], [e.get("tag", ""), 15, e.get("tag_color", UiStyle.DIM)]]:
+		var l := UiStyle.label(v, line[0], line[1], line[2], UiStyle.font(0.3, 1))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.clip_text = true
+	b.focus_entered.connect(func():
+		_pending_focus = -1
+		_show_detail(i)
+		if _ready_for_sound and _scroller.tick_ok(Time.get_ticks_msec()):
+			Sfx.ui("ui_move", -10.0))
+	b.mouse_entered.connect(func(): b.grab_focus())
+	var action: Callable = e.get("action", Callable())
+	if action.is_valid():
+		b.pressed.connect(func(): _run(action))
+	return b
+
+
+## The stage shows the form of the focused tile (the last one, on a row that has none), yours small beside it.
+func _show_stage(e: Dictionary) -> void:
+	if not _stage_on:
+		return
+	var id: StringName = e.get("model", &"")
+	if id == &"":
+		if _model_key.begins_with("form/"):
+			return
+		for r in _entries:
+			if r.has("model"):
+				id = r.model
+				break
+	if id != &"":
+		_show_who({"who": id, "who_name": "", "title": ""})
+	if _now_box == null:
+		_now_box = VBoxContainer.new()
+		_now_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_now_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_now_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_portrait.get_parent().add_child(_now_box)
+		_now_view = FormView.make(Vector2(170, 170))
+		_now_view.turns = false
+		_now_box.add_child(_now_view)
+		var l := UiStyle.label(_now_box, "", 15, UiStyle.DIM, UiStyle.font(0.3, 1))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_now_box.visible = true
+	_now_view.show_form(hero.form, Coats.color(hero.progress))
+	(_now_box.get_child(1) as Label).text = "NOW: %s" % hero.form.display_name
 
 
 ## RT / V on a Bag page: the whole card where your creature stands, and back. The list stays live.
@@ -1260,6 +1368,10 @@ func _refresh_hero() -> void:
 	var wide: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
 	_hero_col.visible = hero != null and is_instance_valid(hero) and not wide and not (_paper > 0 and _full_card)
 	var page: Dictionary = _stack[-1] if not _stack.is_empty() else {}
+	if _stage_on:
+		for n in [_hp_bar, _mp_bar, _stat_grid, _hero_name, _hero_line]:
+			n.visible = false
+		return   # _show_stage picks the model from the focused tile
 	if page.has("who"):
 		for n in [_hp_bar, _mp_bar, _stat_grid]:
 			n.visible = false
@@ -1315,17 +1427,22 @@ func _show_who(page: Dictionary) -> void:
 	_hero_line.visible = _hero_line.text != ""
 	_hero_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hero_line.custom_minimum_size.x = _portrait.custom_minimum_size.x
-	if _paper == 0:   # behind a counter: the column is theirs, so they stand taller
+	if _paper == 0 and not _stage_on:   # behind a counter: the column is theirs, so they stand taller
 		_portrait.custom_minimum_size.y = 460.0 - UiStyle.grown(180.0)
-	var key := "who/%s" % page.who
+	var form: CreatureFormDef = null if ModelLibrary.NPC_IDS.has(page.who) else SliceContent.form(page.who)
+	var key := "%s/%s" % ["form" if form else "who", page.who]
 	if key == _model_key:
 		return
 	_model_key = key
 	_held_preview = null
 	for c in _model_pivot.get_children():
 		c.queue_free()
-	_model_pivot.add_child(ModelLibrary.build(page.who, Color(0.75, 0.65, 0.45), Enums.Element.WATER))
-	_model_pivot.scale = Vector3.ONE * 0.85
+	if form:
+		_model_pivot.add_child(ModelLibrary.build(form.id, form.color, form.element, Coats.color(hero.progress)))
+		_model_pivot.scale = Vector3.ONE * clampf(1.25 / maxf(form.body_height, 0.6), 0.55, 1.3)
+	else:
+		_model_pivot.add_child(ModelLibrary.build(page.who, Color(0.75, 0.65, 0.45), Enums.Element.WATER))
+		_model_pivot.scale = Vector3.ONE * 0.85
 	_model_pivot.position.y = 0.0
 
 

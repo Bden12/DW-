@@ -1889,6 +1889,8 @@ static func open_evolution(menu: MenuScreen, player: PlayerController, all: Arra
 	menu.open("Evolution Shrine", func(): return _evolution_page(menu, player, all),
 		"You are %s (%s). Evolution is permanent%s" % [player.form.display_name, Enums.Stage.keys()[player.form.stage].capitalize(),
 			": choosing one form closes the others." if EvolutionService.options(all, player.progress).size() > 1 else "."])
+	if not EvolutionService.options(all, player.progress).is_empty():
+		menu.dress({"stage": true}, false)
 
 
 ## Step 350: every branch is a row you can open, ready or not, so you can read a form before you work toward it.
@@ -1913,6 +1915,7 @@ static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Arr
 			"subtitle": _evo_subtitle(f),
 			"desc": "\n\n".join(blocks), "rich": true,
 			"compare": _evo_compare(player, f), "compare_label": "YOUR STATS IF YOU EVOLVE NOW",
+			"model": f.id,
 			"action": func(): _push_evolution_form(menu, player, all, evo, f)}
 		if tree != null:
 			row["on_tree"] = func(): push_tree_preview(menu, tree, f)
@@ -2008,7 +2011,8 @@ static func _evo_compare(player: PlayerController, f: CreatureFormDef) -> Dictio
 
 ## One branch's own page: who it is, its tree (a read-only map), spells, traits, what it asks, and the Evolve row.
 static func _push_evolution_form(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef, f: CreatureFormDef) -> void:
-	menu.push(f.display_name, func(): return _evolution_form_page(menu, player, all, evo, f), _evo_subtitle(f))
+	menu.push(f.display_name, func(): return _evolution_form_page(menu, player, all, evo, f), _evo_subtitle(f), false, Callable(),
+		{"who": f.id, "who_name": f.display_name})
 
 
 static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef,
