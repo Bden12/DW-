@@ -133,6 +133,7 @@
 | Front desk, status and session titles | Step 659 (owner): skill `front-desk`. Sessions say in their title who is waiting (`NEEDS YOU:`, `CHECK:`, finished ones `* <step> <detail>`), report to one session titled `FRONT DESK`, and "status" gives one short report that also finds crashed sessions |
 | Normal 25% harder | Step 651 (playtest 6 row D): regulars and Elites hit harder on Normal and Hard, HP Disk wait 20 s, an Elite in one led pack of five, Specimen Zero, Patient Nine and the Custodian hit harder, Super Elites softer on Hard; the "parry now" ring lasts 0.45 s and the Ordeals' guardians call every blow. Numbers: [09](09-world-dungeons.md) "Playtest 6" |
 | Heavy hitters' parry sign | Step 660 (owner, after step 651: "slow heavy hitters only"): a small white "◆" and a soft tick 0.40 s before the plain blow of the seven slow brutes; [03](03-stats-combat.md) "Parry now" |
+| The Solarch's new look | Step 654 (owner's pick "the Sunburst", PLAN-boss-looks row BL5): its own sculpt on the Dawn Lion's skeleton, cream head to dark-bronze hindquarters, a sun of gold rays for a mane and half a sunrise in each wing, still royal with the mane broken; no red left on it; look only |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

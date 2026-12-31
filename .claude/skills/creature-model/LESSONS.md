@@ -98,3 +98,5 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   run's cadence: keep the shoulder joint near 0.77 m and the hips near 0.5.
 - **Recolouring a painted boss** (step 653, Bellwether): the `main` slot's colour is the content `color` in `SliceContent` (`test_step319` wants `HIDES` `main` null).
   Black marks on a thin spun shell were holes: the triangle budget had coarsened its grid. Judge a moved part with `screenshot_under <dir> <region> face,side,back`.
+- **Gold that turns green** (step 654, Solarch): `ModelLibrary._hide` divides a `HIDES` colour by 0.52 and cuts it off at 1, so a bright one loses its red first. Keep the red
+  at about `c4`-`cc` and raise the slot's tone in `TONES` instead. A thin gold ray reads on a pale floor when it lies on a wider dark one.

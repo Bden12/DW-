@@ -511,8 +511,9 @@ left phase 1. All three now own a `RoyalPressure` (`scripts/enemies/royal_pressu
 ## The Solarch (step 329, plan row R4-16; the Sun Royal)
 The Dawn Sanctum's boss, in the sun-court (R4-15: a 20 m disc, four shade pillars on the diagonals, four turnable
 mirrors on the axes; `Solarch`, `scripts/enemies/solarch.gd`; plan in [PLAN-region4](../PLAN-region4.md) "The Royals").
-A great winged lion with a corona mane (`solarch` model: the Dawn Lion grown ×2.4 with a pair of wings; every mane part
-is named `*mane*`). Its moves are **kit moves** (`BossMove`, R4-04) so the Zenith Sovereign can borrow them.
+A great winged lion with a corona mane (`solarch` model, step 654, "the Sunburst": its own sculpt on the Dawn Lion's skeleton, ×2.4:
+cream head, dark-bronze hindquarters, the mane a sun of gold rays and each wing half a sunrise, so it still looks royal with the mane broken; every
+mane part is named `*mane*`). Its moves are **kit moves** (`BossMove`, R4-04) so the Zenith Sovereign can borrow them.
 
 ### The loop
 - **Corona Beam** (`CoronaBeam`, Fire): the mane flares for 0.9 s (the beam's first and last lines lie red on the floor,
