@@ -970,9 +970,9 @@ const KEYS := {
 		[0.7, {"lean": 0.0, "rise": 0.06, "head": -0.22, "sq": 0.12, "stance": 0.65, "arm": 0.4, "off": -0.55, "twist": -0.02, "lunge": 0.06}, "out"],
 		[1.0, {"lean": 0.24, "rise": -0.06, "head": 0.1, "sq": -0.1, "stance": 0.6, "arm": 0.48, "off": 0.05, "twist": 0.14, "lunge": 0.18}, "io"]],
 	"tm_tuck": [
-		[0.12, {"rise": -0.5, "sq": -0.16, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "in"],
-		[0.2, {"rise": -0.46, "sq": -0.08, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "out"],
-		[1.0, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": -0.5}, "io"]],
+		[0.12, {"rise": -0.5, "sq": -0.16, "head": 0.5, "arm": -0.1, "off": -0.1, "stance": -0.5}, "in"],
+		[0.2, {"rise": -0.46, "sq": -0.08, "head": 0.5, "arm": -0.1, "off": -0.1, "stance": -0.5}, "out"],
+		[1.0, {"rise": -0.48, "sq": -0.1, "head": 0.5, "arm": -0.1, "off": -0.1, "stance": -0.5}, "io"]],
 	"tm_toll": [
 		[0.12, {"rise": -0.48, "sq": 0.12, "head": 0.5, "arm": -0.1, "off": -0.1, "stance": -0.5, "roll": 0.28}, "out"],
 		[0.35, {"rise": -0.48, "sq": -0.06, "head": 0.5, "arm": -0.1, "off": -0.1, "stance": -0.5, "roll": -0.2}, "io"],
