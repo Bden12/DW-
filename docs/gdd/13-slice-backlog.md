@@ -130,6 +130,7 @@
 | Cheaper sun shadows | Step 622: one plain shape casts for each painted part, and boxes share one (`ShadowShape`, `tools/import/shadow_shapes.gd`): the same picture for about a third of the shadow draw calls ([perf README](../perf/README.md)) |
 | Lasers you can read | Step 648 (playtest 6 row L; owner's pick, look A): each beam is the only bright line, with a floor strip and threads (low: knee high; tall: a curtain); floor arrows show where a moving beam is heading, a dashed line where a still one will fire. Timing, damage and hit areas unchanged |
 | Normal 25% harder | Step 651 (playtest 6 row D): regulars and Elites hit harder on Normal and Hard, HP Disk wait 20 s, an Elite in one led pack of five, Specimen Zero, Patient Nine and the Custodian hit harder, Super Elites softer on Hard; the "parry now" ring lasts 0.45 s and the Ordeals' guardians call every blow. Numbers: [09](09-world-dungeons.md) "Playtest 6" |
+| Heavy hitters' parry sign | Step 660 (owner, after step 651: "slow heavy hitters only"): a small white "◆" and a soft tick 0.40 s before the plain blow of the seven slow brutes; [03](03-stats-combat.md) "Parry now" |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.
