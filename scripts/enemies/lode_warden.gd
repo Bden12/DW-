@@ -5,9 +5,11 @@ extends Enemy
 ##   RUSH    a red lane; an iron post in it catches the lode: "Stuck fast!", the main opening, and that post's lamp is gone
 ##   RAKE    a red cone (two from phase 2); SLAM: a red ring at its hands, then the roof comes down
 ##   PULL    (phase 2) the walls' iron down red lanes, and you with it; it wears the iron until it THROWS it off: open after
+##   SNUFF   (phase 2) it goes for a post that burns and eats the light: open for a moment after
 ##   BURROW  (phase 3, every lamp drunk) follow the glow under the floor; it comes up through a red ring, and is stuck if it missed
 ## Its five back lamps break one at a time in openings; each rolls free and burns, a small safe circle for the rest of the fight,
-## and the Pull weakens. Break gauge -> toppled. The Royals' hold and topple rule (RoyalPressure: no guards, no circles).
+## and the Pull weakens. From phase 2 a post that dies brings LIGHT BEARERS in (step 667): kill one and its lamp burns where it fell, for a while. That holds
+## off the Hush, and is bait for the next Rush. In phase 3 its own glow no longer reaches you. The hall's hazards (LodeRoom) run by themselves. Break gauge -> toppled. The Royals' hold and topple rule (RoyalPressure: no guards, no circles).
 
 signal phase_changed(phase: int)
 signal toppled_now
@@ -19,7 +21,7 @@ enum Stage { IDLE, MOVE, ROAR, TOPPLED, RECOVER }
 const PHASE_HP := [1.0, 0.65, 0.3]
 const MAX_PHASE := 3
 const PHASES := ["", "Lamplight", "The Pull", "Lights Out"]
-const ROTATION := [[], ["rush", "rake", "slam", "rush", "rake"], ["pull", "rake", "throw", "rush", "slam", "rush"],
+const ROTATION := [[], ["rush", "rake", "slam", "rush", "rake"], ["snuff", "pull", "rake", "throw", "rush", "slam", "snuff", "rush"],
 	["burrow", "rake", "rush", "pull", "throw", "burrow", "slam"]]
 const MODEL_SCALE := 2.4
 const LAMPS := 5
@@ -63,6 +65,10 @@ var topples := 0
 var open_hits := 0
 var caught := 0
 var skids := 0
+var snuffed := 0
+var baited := 0
+var carts_hit := 0
+var bearers_called := 0
 var uses := {}
 
 var _anchored := false
@@ -82,6 +88,8 @@ var _worn: Array[Node3D] = []
 var _layer_saved := 1
 var _last_at := Vector3.ZERO
 var _back := Vector3.ZERO       # metres it still backs off a post
+var _bearers: Array[BossAdds] = []
+var _bearer_cd := 0.0
 var _passing: Array = []        # players its rush has run over and who still stand in it (_pass_players)
 
 
@@ -187,6 +195,22 @@ func is_open() -> bool:
 	return moves.is_open() or stage == Stage.TOPPLED
 
 
+## Seconds it stays open (0: it isn't).
+func open_left() -> float:
+	if stage == Stage.TOPPLED:
+		return maxf(_stage_t, 0.0)
+	var left := 0.0
+	for m in moves.running:
+		if m.is_open():
+			left = maxf(left, m.opening_left)
+	return left
+
+
+## How fast the hall's own hazards run (GDD 18 "The boss arena standard"): on through an opening, at half pace in a topple, never off.
+func room_pace() -> float:
+	return Tuning.BOSS_TOPPLE_PACE if stage == Stage.TOPPLED else 1.0
+
+
 func has_break_gauge() -> bool:
 	return true
 
@@ -222,6 +246,7 @@ func open_text() -> String:
 	match _cur.id:
 		"rush": return "STUCK FAST" if (_cur as LodeMoves.Rush).caught else "SKIDDING"
 		"slam": return "HANDS STUCK"
+		"snuff": return "MOUTH FULL"
 		"throw": return "IRON SPENT"
 		"burrow": return "HALF OUT"
 	return "OPEN"
@@ -287,6 +312,9 @@ func clip(move: String, beat: String) -> String:
 		["rush", "tell"]: return "lw_scent"
 		["rush", "strike"]: return "lw_rush"
 		["rush", "recover"]: return "lw_stuck" if (_cur as LodeMoves.Rush).caught else "lw_skid"
+		["snuff", "tell"]: return "lw_scent"
+		["snuff", "strike"]: return "lw_rush"
+		["snuff", "recover"]: return "lw_skid"
 		["rake", "tell"]: return "lw_cock"
 		["rake", "strike"]: return "lw_rake"
 		["slam", "tell"]: return "lw_raise"
@@ -425,6 +453,10 @@ func _physics_process(delta: float) -> void:
 	moves.tick(delta)
 	_pass_players()
 	pressure.tick(delta, true)
+	if hall != null:
+		hall.burn(delta)
+		hall.room.run(delta * room_pace(), self)
+	_call_for_light(delta)
 	if stage not in [Stage.TOPPLED, Stage.ROAR] and break_gauge >= break_max and not moves.committed() and not under:
 		_topple()
 		return
@@ -475,6 +507,8 @@ func _tick_move(delta: float) -> void:
 			var way := post - _flat(global_position)
 			move_set_pos(_flat(global_position).move_toward(post - way.normalized() * Tuning.LW_POST_STAND, 6.0 * delta))
 			_turn_to(post, delta, 9.0)
+	elif _cur is LodeMoves.Snuff:
+		_turn_to(global_position + (_cur as LodeMoves.Snuff).dir * 4.0, delta, 9.0)
 	elif _cur != null and _cur.beat == BossMove.Beat.TELL and _cur.id != "throw":
 		_turn_to(target.global_position, delta, 2.4)
 
@@ -595,6 +629,7 @@ func make_move(which: String) -> BossMove:
 			if is_instance_valid(target) and _flat(target.global_position - global_position).length() > RAKE_REACH + 2.5:
 				return _rush_move()
 			return _rake_move()
+		"snuff": return _snuff_move()
 		"slam": return _slam_move()
 		"pull": return null if armoured else _pull_in()
 		"throw": return _throw_move() if armoured else null
@@ -605,14 +640,115 @@ func make_move(which: String) -> BossMove:
 func _rush_move() -> LodeMoves.Rush:
 	var m := LodeMoves.Rush.new(hall, 1 if phase == 1 else 2)
 	m.on_leg = _rush_over
+	if hall != null and phase >= 2:
+		m.lure = hall.bait(_flat(global_position))
+		if not m.lure.is_empty():
+			baited += 1
+			if is_inside_tree():
+				popup_text("It smells the light!", LodeHall.FLAME)
 	return m
 
 
+## The lit post nearest you with nothing in the way to it, or null.
+func _snuff_move() -> LodeMoves.Snuff:
+	var best := -1
+	var near := INF
+	for i in hall.posts.size() if hall != null else 0:
+		var way := _flat(hall.post_at(i) - global_position)
+		if hall.posts[i].state != LodeHall.Post.LIT or way.length() < Tuning.LW_POST_STAND + 1.0 \
+				or hall.post_in_lane(_flat(global_position), way.normalized(), way.length() - 1.0, Tuning.LW_RUSH_WIDTH) >= 0:
+			continue
+		var d := _flat(hall.post_at(i) - target.global_position).length() if is_instance_valid(target) else 0.0
+		if d < near:
+			near = d
+			best = i
+	if best < 0:
+		return null
+	var m := LodeMoves.Snuff.new(hall, best)
+	m.on_leg = func(_i: int, _from: Vector3, _to: Vector3) -> void: _snuff_over(best)
+	hall.gutter(best, Tuning.LW_SNUFF_TELL)
+	if is_inside_tree():
+		popup_text("It goes for the lamp!", LodeHall.FLAME)
+	return m
+
+
+func _snuff_over(i: int) -> void:
+	if not hall.put_out(i, self):
+		return
+	snuffed += 1
+	if is_inside_tree():
+		Sfx.play("lamp_burst", hall.post_at(i) + Vector3(0, LodeHall.POST_LAMP, 0), 2.0, 0.9)
+		get_tree().call_group("camera_rig", "add_trauma", 0.25)
+	_post_died()
+
+
+## A light is gone: from phase 2 on, things that live in the dark crawl in with lamps of their own.
+func _post_died() -> void:
+	if phase >= 2:
+		call_bearers(int(Tuning.LW_BEARERS[phase]))
+
+
+func bearers_alive() -> int:
+	_bearers = _bearers.filter(func(b): return is_instance_valid(b) and not b.is_queued_for_deletion())
+	var n := 0
+	for b in _bearers:
+		n += b.alive()
+	return n
+
+
+## `n` of them (fewer if that is more than LW_BEARERS_MAX at once), round you. They pay nothing.
+func call_bearers(n: int) -> void:
+	n = mini(n, Tuning.LW_BEARERS_MAX - bearers_alive())
+	if n <= 0 or hall == null or not is_inside_tree() or not is_instance_valid(target):
+		return
+	_bearer_cd = Tuning.LW_BEARER_CD
+	bearers_called += n
+	var spots: Array = []
+	var turn := rng.randf() * TAU
+	for i in n:
+		# Never under it: the first spot round you that is clear of its body.
+		var at := Vector3.ZERO
+		for k in 8:
+			at = clear_of_posts(_clamp_in_arena(target.global_position + Vector3.FORWARD.rotated(Vector3.UP, turn + TAU * i / n + 0.8 * k) * Tuning.LW_BEARER_RING, 1.5))
+			if _flat(at - global_position).length() > body_radius + 1.5 and _flat(at - target.global_position).length() > 2.5:
+				break
+		spots.append(at)
+	var b := BossAdds.call_in(self, [Tuning.LW_BEARER_KIND], n, Enums.Variant.NORMAL, "burrow", Tuning.LW_BEARER_RING, Tuning.LW_BEARER_HP, spots, false)
+	_bearers.append(b)
+	b.emitted.connect(func(e: Enemy) -> void:
+		e.dmg_mult *= summon_dmg() * Tuning.LW_BEARER_DMG
+		hall.carry(e)
+		summoned.emit(e))
+
+
+## No post burns (lights out, or it has put out all four before that): there is always a light to win. None about and none left lying: more come.
+func _call_for_light(delta: float) -> void:
+	_bearer_cd = maxf(_bearer_cd - delta, 0.0)
+	if phase >= 2 and hall != null and hall.lit_posts() == 0 and stage != Stage.ROAR and _bearer_cd <= 0.0 and not hall.light_lies(Tuning.LW_DROP_LOW) and bearers_alive() == 0:
+		call_bearers(Tuning.LW_BEARERS_MORE)
+
+
+## An ore cart ran into it at `at`. Open, that costs it (its gauge and a lamp with it); shut, it only rings.
+func cart_struck(at: Vector3, way: Vector3) -> void:
+	if is_inside_tree():
+		Sfx.play("lode_clang", at, 5.0, 0.75)
+		ImpactFx.burst(get_parent(), at, -way + Vector3.UP, DUST, 14)
+		get_tree().call_group("camera_rig", "add_trauma", 0.35)
+	if not is_open() or is_dead():
+		return
+	carts_hit += 1
+	if is_inside_tree():
+		popup_text("The cart hits it!", BLUE)
+	receive({"damage": max_hp * Tuning.LW_CART.into / Tuning.LW_OPEN_MULT, "crit": false, "blocked": false})
+
+
 ## Lane `i` of the rush in hand has ended: on a post, or in a skid.
-func _rush_over(i: int, _from: Vector3, to: Vector3) -> void:
+func _rush_over(i: int, from: Vector3, to: Vector3) -> void:
 	var m := _cur as LodeMoves.Rush
 	if m == null:
 		return
+	if hall != null:
+		hall.trample(from, to, Tuning.LW_RUSH_WIDTH)
 	if m.post < 0:
 		skids += 1
 		if is_inside_tree():
@@ -623,7 +759,10 @@ func _rush_over(i: int, _from: Vector3, to: Vector3) -> void:
 	m.caught = true
 	m.legs = i + 1
 	caught += 1
+	var burned: bool = hall.posts[m.post].state == LodeHall.Post.LIT
 	hall.slam_post(m.post, m.dir)
+	if burned:
+		_post_died()
 	if is_inside_tree():
 		popup_text("Stuck fast!", BLUE)
 		Sfx.play("lode_clang", to + Vector3(0, 2.0, 0), 6.0, 0.8)
@@ -802,6 +941,8 @@ func _advance_phase() -> void:
 			_drop_iron()
 		hall.drink(self)
 	phase_changed.emit(phase)
+	if phase >= 3:
+		call_bearers(int(Tuning.LW_BEARERS[phase]))
 
 
 # --- How it looks -------------------------------------------------------------------------------------------
@@ -834,6 +975,13 @@ func _process(delta: float) -> void:
 func clear_arena() -> void:
 	moves.cancel_all()
 	pressure.clear()
+	for b in _bearers:
+		if is_instance_valid(b):
+			b.dismiss()
+	_bearers.clear()
+	if hall != null and is_instance_valid(hall):
+		hall.clear_lights()
+		hall.room.clear()
 	if hall != null and is_instance_valid(hall) and hall.light != null and is_instance_valid(hall.light) and not _lamp_circle.is_empty():
 		hall.light.remove_lamp(_lamp_circle)
 

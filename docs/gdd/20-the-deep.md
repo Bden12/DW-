@@ -312,17 +312,30 @@ circle for the rest of the fight. Fewer lamps also mean a weaker Pull.
 | Phase | The hall | New |
 |---|---|---|
 | 1 Lamplight (100-65%) | four posts lit, the beetle's lamp by the gate | Rush, a claw rake (cone), a two-handed slam that brings down rockfall |
-| 2 The Pull (65-30%) | iron tears off the walls | The Pull: loose rails fly to it down red lanes, and it drags you in unless you walk against it. It wears the iron (less damage taken) until it throws it off in a ring, open for 3 s after |
-| 3 Lights out (30-0%) | it drinks every lamp left, the beetle's too | **Its lode is the only light.** The Hush is everywhere but beside it (7.5 m) and by the lamps you broke free. It burrows: follow the glow under the floor |
+| 2 The Pull (65-30%) | iron tears off the walls; both rails run | **It hunts the lamps** (Snuff, step 667). The Pull: loose rails fly to it down red lanes, and it drags you in unless you walk against it. It wears the iron (less damage taken) until it throws it off in a ring, open for 3 s after |
+| 3 Lights out (30-0%) | it drinks every lamp left, the beetle's too | **Truly dark** (step 667: its own glow reaches 3 m, less than where you stand to hit it). Light is the lamps you broke free and what the bearers drop. The roof falls. It burrows: follow the glow under the floor |
 
 Hard's extra attack: rings (*Aftershock*, jump each one): nothing else here asks for a jump. Win, and the lamps it held light the hall for
 good: the Gate opens, and with it the endless Deep.
+
+**The lamps and the room (step 667, playtest 6 row B4).** Owner: harder, he takes the lamps out and puts you in the Hush, you kill enemies for light, more hazards of the mine.
+- **Snuff** (phase 2): 1.5 s of tell (the lamp gutters, a gold ring closes on its post, a red lane), then it runs to the lit post nearest you and eats the light. The post stands and still catches. It is open 1.6 s after.
+- **Light bearers.** From phase 2 a post that dies brings two Gristlehops in, 6 m from you, each with a lamp on its back (a 1.5 m circle, so the dark never hides it); three at most. Two or three blows kill one, and its
+  light burns where it fell for 16 s, 3.6 m wide: Hush stacks go in it. While no post burns, another comes whenever none is about and no light is left. They pay nothing. They carry the light, so they are no padding (GDD 18).
+- **Bait.** A fresh dropped light draws the first lane of its next Rush. Drop one behind a post. What a rush runs over goes out.
+- **The room's own hazards** (`LodeRoom`, `Tuning.LW_ROOM_*`, `LW_DRAG`, `LW_CART`), on their own clock from phase 1, also while it is open, half pace in a topple: ore carts on two rails (one in phase 1, both by turns in 2,
+  both at once in 3), loose iron dragged to the lode through where you stand (two from phase 2, one of them at you), a roof fall where you stand (phase 3). They wait during the Pull, the slam's rockfall and Hard's extra attack.
+- **A cart can be turned on it:** hung on a post across a live rail (z = -2.4 or 2.4), the lode calls one. Open, it loses 1.5% HP, over half its first break gauge, and a lamp cracks.
+- **The Hush is at full strength in here:** step 650's half strength starts with the win, when the hall is lit and the dropped lights are gone.
+- **Measured** (`tools/lode_fight.gd`, a stand-in that misses a quarter of the marks; 3 fights each, before and after). HP x1.6 became x1.3, blows unchanged:
+
+@@TABLE@@
 
 **As built.** `LodeWarden` is the boss, `LodeMoves` its Rush, Pull and Burrow, `LodeHall` what they fight over (posts, iron, roof, freed lamps, the
 lights going out and coming back). A trip of kind `DeepChart.SHUT` is the hall today (`DeepMap.gate`: the doorway, a 35 x 30 m hall whose
 gate bars rise behind you). The dungeon before it is the section above.
 - **It never stands in a post** (`clear_of_posts`), it backs off 5 m from the one that caught it, and its rush runs over you and on, never into the wall with you.
-- **Losing every post is survivable:** a felled post is gone for good, but it can still be toppled, and the slam, the throw and a missed Burrow open it too.
+- **Losing every post is survivable:** light bearers keep coming; a felled post is gone for good, but it can still be toppled, and the slam, the throw and a missed Burrow open it too.
 - **Camera** 28 m off (`CAMERA_ROOM_FRAME_LODE`), closer than other boss rooms: the hall's edges are dark anyway.
 - **Numbers** (`Tuning.LW_*`, first estimates; `boss_hits.gd -- boss=warden`, `royal_run.gd -- "boss=Lode Warden"`, both with depth 12's Overload 5): on
   Normal a big blow is about a third of max HP on the kit you leave region 1 with, a fifth on region 3's; on Hard three quarters and a third. The

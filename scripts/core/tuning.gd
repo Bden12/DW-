@@ -785,7 +785,7 @@ const DEEP_HAZARDS := {"base": 3, "deeper": 1}
 ## Step 435 (GDD 20), the Lode Warden, on Specimen Zero's base row. HP x LW_HP_MULT, blows (LW_BLOWS) x LW_DMG_MULT. An opening takes
 ## x LW_OPEN_MULT and fills the gauge x LW_OPEN_GAUGE; the gauge is LW_BREAK_SHARE of its HP, x LW_BREAK_GROWTH a topple. A back lamp
 ## takes LW_LAMP_SHARE of its HP, in openings. Wearing the iron it takes x LW_IRON_TAKEN. LW_GAP: the quiet between moves by phase.
-const LW_HP_MULT := 1.6      # depth 12 adds its own Overload (5) on top of both
+const LW_HP_MULT := 1.3      # depth 12 adds its own Overload (5) on top of both; 1.6 until step 667 gave the hall its hazards and the dark its price
 const LW_DMG_MULT := 1.0
 const LW_PHASE_MOVES := 3
 const LW_OPEN_MULT := 1.5
@@ -835,8 +835,41 @@ const LW_HALF_OUT := 3.2
 const LW_POST_LIGHT := 9.5
 const LW_FREE_LIGHT := 3.6
 const LW_FREE_ROLL := 5.0
-const LW_BACK_LIGHT := [4.0, 7.5]
+const LW_BACK_LIGHT := [4.0, 3.0]     # lamplight, lights out: then it no longer reaches you where you stand to hit it (step 667; was 7.5)
 const LW_UNDER_LIGHT := 0.7
+## Step 667 (playtest 6 row B4; GDD 18 "The boss arena standard"): the hall's own hazards (LodeRoom), on a clock of their own. Shares are of max HP, as
+## the floor hazards'. They run through openings, and at BOSS_TOPPLE_PACE in a topple. LW_ROOM_GAP: seconds between two, by phase; LW_ROOM_OPEN_GAP
+## while it is open for LW_ROOM_LONG or more, the first LW_ROOM_OPEN_AT in. One waits while LW_ROOM_RED red marks are on you already.
+const LW_ROOM_FIRST := 4.0
+const LW_ROOM_GAP := [5.5, 5.5, 5.0, 4.5]
+const LW_ROOM_OPEN_AT := 0.2
+const LW_ROOM_OPEN_GAP := 2.4
+const LW_ROOM_LONG := 2.5
+const LW_ROOM_RED := 2
+## Iron the lode drags over the floor, through where you stand: from `out` metres off its middle; `side`: the turn between two at once (degrees).
+const LW_DRAG := {"tell": 1.0, "speed": 14.0, "out": 9.0, "width": 1.9, "share": 0.09, "side": 125.0}
+## Ore carts on the hall's two rails. `into`: the share of ITS max HP one costs the Warden while it is open; that fills the gauge and hurts a lamp too.
+const LW_CART := {"tell": 1.4, "speed": 17.0, "width": 2.3, "share": 0.15, "throw": 8.0, "into": 0.015}
+## Phase 2 on, it goes for the lit posts: a red lane to the lamp, which it eats; open for LW_SNUFF_OPEN after.
+const LW_SNUFF_TELL := 1.5
+const LW_SNUFF_OPEN := 1.6
+## What crawls in for the dark with a light on its back when a post dies (by phase), LW_BEARERS_MAX alive at once, LW_BEARER_RING m from you, with
+## x LW_BEARER_HP. While no post burns more come whenever none is about and no dropped light has LW_DROP_LOW s left (LW_BEARERS_MORE), LW_BEARER_CD s after the last at the soonest.
+const LW_BEARERS := [0, 0, 2, 2]
+const LW_BEARERS_MORE := 1
+const LW_BEARERS_MAX := 3
+const LW_BEARER_KIND := "Gristlehop"
+const LW_BEARER_HP := 0.12               # two or three blows: they are a lamp to win, not a fight
+const LW_BEARER_DMG := 0.5
+const LW_BEARER_RING := 6.0
+const LW_BEARER_LIGHT := 1.5
+const LW_BEARER_CD := 5.0
+## The light one leaves where it falls: how wide, how long, and the last seconds it shrinks in.
+const LW_DROP_LIGHT := 3.6
+const LW_DROP_BURN := 16.0
+const LW_DROP_FADE := 2.5
+const LW_DROP_LOW := 3.0
+const LW_BAIT := Vector2(4.0, 20.0)     # metres off at which a Rush goes for a fresh dropped light instead of you
 ## Step 474 (GDD 20), the Wickgulper, a mini-boss of two phases every tenth depth below the Gate. HP x WG_HP_MULT, blows x WG_DMG_MULT, on top of
 ## its depth's Overload. An opening takes x WG_OPEN_MULT and fills the gauge x WG_OPEN_GAUGE; the lure has WG_LURE_SHARE of its HP.
 const WG_HP_MULT := 1.5
