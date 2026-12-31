@@ -42,7 +42,7 @@ const PARRY_CHAIN_BURST := 3
 const PARRY_BURST_RADIUS := 5.0
 const PARRY_BURST_STAGGER := 1.0
 const PARRY_CHAIN_PITCH := [1.0, 1.18, 1.4]   # the parry's clang, by its place in the chain
-## The "parry now" cue (step 563): a red circle on a player closes a ring on their feet for AttackTelegraph.FLASH_TIME.
+## The "parry now" cue (step 563): a red circle on a player closes a ring on their feet for AttackTelegraph.CUE_TIME.
 const PARRY_CUE_PITCH := 1.8       # its tick ("guard_up", as the Sluiceguard's cue)
 const PARRY_CUE_GAP := 0.15        # circles landing together tick once
 ## The Sluiceguard's armour: it takes this share of damage unless you parried it in the last
@@ -333,7 +333,8 @@ const SZ_DRONE_DRAIN := 0.5
 const SZ_FERAL_DASH := 0.8
 ## Step 260 (owner, overrides D12's "never more damage"): every Specimen Zero blow hits this much harder than the
 ## same share of strength would, so it out-hits the Matriarch by at least 20%, not only its arena.
-const SZ_DMG_MULT := 1.2
+## Step 651 (owner's playtest 6, "25% harder"): by Enums.Mode; Normal's Zero hit softest of all against the build people bring.
+const SZ_DMG_MULT := [1.8, 1.6, 1.3, 1.2]
 ## Playtest 3 E5 (GDD 18 "Specimen Zero" gates): higher defense, and two elite gates. At SZ_GATE1_AT of max HP it shields
 ## (Immune) and heals SZ_HEAL_RATE of max HP/s up to SZ_HEAL_CAP while SZ_GATE1[mode] Elites live; at SZ_GATE2_AT it
 ## shields again, STUNNED and not healing, while SZ_GATE2[mode] Elites live and the arena's laser patterns (cross, pair,
@@ -1321,6 +1322,10 @@ const VARIANT_MULTS := [
 ## Step 390: an Elite's and Super Elite's damage by mode, over VARIANT_MULTS. On Nightmare a Super Elite's telegraphed specials took 64%
 ## of an entering player's HP (96% Frenzied, more on a crit: dead from full); at 0.8 they take what Very Hard's do (`tools/special_hits.gd`).
 const ELITE_MODE_DMG := [1.0, 1.0, 1.0, 0.8]
+## Step 651 (owner's playtest 6: "a bit too tanky on hard"): a Super Elite's HP by mode, over VARIANT_MULTS.
+const SUPER_ELITE_MODE_HP := [1.0, 0.7, 0.85, 1.0]
+## Step 651: the chance that a field pack with a commander brings one Elite for certain (regions 2 to 4, FieldArea._pack_recipe).
+const LED_PACK_ELITE := 0.20
 ## Step 390: a flashfire or a Volatile corpse takes at most this share of a player's HP. Both multiply the damage of whoever left
 ## them, so an Elite's could kill from full HP on the higher modes.
 const BLAST_CAP := 0.5
@@ -1417,6 +1422,14 @@ const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5, "Aurorawing": 4.5, "Skyrake": 5.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
+## Step 651 (owner's playtest 6: "never in a position to die against random groups of mobs"): what a regular enemy's or an Elite's hit is
+## worth on top of all that, by Enums.Mode (Enemy.blow_mult; Super Elites and bosses never). Plain = a blow or a shot a guard answers;
+## red = a special you can only step out of or parry. Nothing up to level BLOW_FROM[0], the whole of it from BLOW_FROM[1] (the first hour stays as it was).
+const BLOW_PLAIN := [1.15, 1.10, 1.0, 1.0]
+const BLOW_RED := [1.5, 1.2, 1.0, 1.0]
+const BLOW_FROM := [8, 22]
+## The raise never takes one Elite blow past this share of a player's max HP on Normal (the hardest already stood above it; those just aren't raised).
+const BLOW_ELITE_CAP := 0.45
 ## Step 276 (owner's call): levels an enemy stands above the player, one per Enums.Mode (Difficulty.enemy_level).
 ## Normal doesn't scale: its zones keep their bands.
 const MODE_LEVEL_LEAD := [0, 8, 12, 16]
@@ -1453,6 +1466,13 @@ const REGULAR_DMG_CLIMB := [[36, 1.0], [38, 1.9], [54, 2.8]]   # 2.8: 2.2, then 
 ## so the crowd keeps up the pressure a skilled player has to guard, parry and dodge (GDD 09
 ## Balance model). Tells and recoveries are unchanged; bosses and mini-bosses keep their own loop.
 const REGULAR_CD := 1.35
+
+
+## Step 651: BLOW_PLAIN or BLOW_RED at `level`.
+static func blow_mult(red: bool, level: int, mode: int) -> float:
+	var full: float = (BLOW_RED if red else BLOW_PLAIN)[mode]
+	return lerpf(1.0, full, clampf(inverse_lerp(float(BLOW_FROM[0]), float(BLOW_FROM[1]), float(level)), 0.0, 1.0))
+
 
 # --- Shardkeeper (GDD 06) --------------------------------------------------------
 const STAT_BUY_BASE := 20.0
@@ -1511,7 +1531,8 @@ const BAG_SIZE := 60   ## the bag on Normal; see PlayerProgress.bag_size
 const BAG_PER_MODE := 15   ## extra slots per difficulty mode unlocked (highest one counts)
 const QUICK_SLOTS := 4
 ## One shared cooldown after any disk (seconds by the disk used); the Gate Disk is the long one.
-const DISK_COOLDOWN := {&"gate_disk": 60.0}
+## Step 651 (owner's yes): an HP Disk waits 20 s on every mode (was 8): chained, they healed more than a pack could do.
+const DISK_COOLDOWN := {&"gate_disk": 60.0, &"hp_disk_a": 20.0}
 const DISK_COOLDOWN_DEFAULT := 8.0
 
 

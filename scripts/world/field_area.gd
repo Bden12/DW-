@@ -1402,8 +1402,19 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 ## `place`: which of Tuning.EXTRA_BODIES it brings (step 570; &"" for none).
 func _pack_recipe(at: Vector3, recipe: String, place: StringName = &"field_pack") -> Array[Enemy]:
 	var p := Encounter.pack(recipe, rng, mode, affinity_weights, place)
+	if place == &"field_pack" and p.commander:
+		_bring_elite(p.variants)
 	return _pack(at, p.kinds, "always" if p.commander else "never", p.affinity, p.variants, p.underling,
 		p.commander_kind)
+
+
+## Step 651 (owner's playtest 6): in regions 2 to 4 one led pack in five has an Elite in its ranks for certain, in place of one of its own.
+func _bring_elite(variants: Array) -> void:
+	if self is SaltmereFlats or Enums.Variant.ELITE in variants or rng.randf() >= Tuning.LED_PACK_ELITE:
+		return
+	var free := range(variants.size()).filter(func(i): return variants[i] < 0)
+	if not free.is_empty():
+		variants[free[rng.randi() % free.size()]] = Enums.Variant.ELITE
 
 
 ## A drop-in ambush on the track (no walls): enemies leap down from the cliffs around you.

@@ -47,6 +47,11 @@ static func elite_dmg_mult(variant: Enums.Variant, mode: Enums.Mode) -> float:
 	return Tuning.ELITE_MODE_DMG[int(mode)] if variant >= Enums.Variant.ELITE else 1.0
 
 
+## Step 651: a Super Elite's extra share of the mode's HP (Tuning.SUPER_ELITE_MODE_HP); 1.0 for the others.
+static func rank_hp_mult(variant: Enums.Variant, mode: Enums.Mode) -> float:
+	return Tuning.SUPER_ELITE_MODE_HP[int(mode)] if variant == Enums.Variant.SUPER_ELITE else 1.0
+
+
 static func overload_hp_mult(n: int) -> float:
 	return pow(Tuning.OVERLOAD_HP_BASE, n)
 

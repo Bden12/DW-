@@ -1206,7 +1206,7 @@ func _report_miss(expected: float, telegraphed: bool, guardable: bool) -> void:
 
 
 func _physical(mult: float) -> Callable:
-	return func(pc): return DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.SZ_DMG_MULT, pc.stats.spirit,
+	return func(pc): return DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.SZ_DMG_MULT[int(mode)], pc.stats.spirit,
 		pc.stats.get_res(Enums.Element.FIRE))
 
 

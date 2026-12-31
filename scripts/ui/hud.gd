@@ -1327,16 +1327,27 @@ class FavStrip extends Control:
 class DiskSweep extends Control:
 	var frac := 0.0
 	var seconds := 0
+	var ready_t := 0.0   # step 651: a bright edge as the wait ends
+	const READY_SHOWS := 0.6
+
+	func _process(delta: float) -> void:
+		if ready_t > 0.0:
+			ready_t = maxf(ready_t - delta, 0.0)
+			queue_redraw()
 
 	func set_left(left: float, total: float) -> void:
 		var f := clampf(left / maxf(total, 0.01), 0.0, 1.0) if left > 0.0 else 0.0
 		var s := ceili(left) if left > 0.0 else 0
 		if f != frac or s != seconds:
+			if s == 0 and seconds > 0:
+				ready_t = READY_SHOWS
 			frac = f
 			seconds = s
 			queue_redraw()
 
 	func _draw() -> void:
+		if ready_t > 0.0 and frac <= 0.0:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(UiStyle.AQUA, ready_t / READY_SHOWS), false, 3.0)
 		if frac <= 0.0:
 			return
 		var c := size * 0.5
@@ -1352,7 +1363,9 @@ class DiskSweep extends Control:
 		for poly in Geometry2D.intersect_polygons(pts, clip):
 			draw_colored_polygon(poly, Color(UiStyle.INK, 0.62))
 		var font := ThemeDB.fallback_font
-		var txt := str(seconds)
-		var fs := UiStyle.px(18)
+		var txt := "%d s" % seconds
+		var fs := UiStyle.px(24)
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(font, Vector2(c.x - w * 0.5, c.y + 6.0 + UiStyle.grown(6.0)), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.TEXT)
+		var at := Vector2(c.x - w * 0.5, c.y + 8.0 + UiStyle.grown(6.0))
+		draw_string_outline(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, UiStyle.INK)
+		draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.TEXT)
