@@ -59,8 +59,8 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 ## Note → prompt index
 | Note | What is behind it | Id | Status |
 |---|---|---|---|
-| Cold Core: "you can only jump a certain direction sometimes" | Plates count in order, and each lap reverses (`LAPS.way` 1, -1, 1). Nothing says so | K | open |
-| Region 3 kill switch "blocked off", "seems to do nothing"; props missing; short | A solid wall stands right behind the console, so from that side it is walled off. The console answers only while a run is on, started at a plate at the other end (`LaserRun.Console.prompt`). The corridor is bare by design and 34 m long | K | open |
+| Cold Core: "you can only jump a certain direction sometimes" | Plates count in order, and each lap reverses (`LAPS.way` 1, -1, 1). Nothing says so | K | done (step 647) |
+| Region 3 kill switch "blocked off", "seems to do nothing"; props missing; short | A solid wall stands right behind the console, so from that side it is walled off. The console answers only while a run is on, started at a plate at the other end (`LaserRun.Console.prompt`). The corridor is bare by design and 34 m long | K | done (step 647) |
 | Region 3 siege: alert when enemies break through | Only a text line and a flash on the map mark | M | done (step 649) |
 | Siege offers: players should be directed to them | One 6 s message and a ring on the stone | M | done (step 649) |
 | Dungeon marker more prominent | A 2 m square, the same as any door | M | done (step 649) |

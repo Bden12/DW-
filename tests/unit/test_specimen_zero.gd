@@ -84,10 +84,12 @@ func test_tells_are_tighter_than_the_matriarchs_but_fair() -> void:
 	var her: Dictionary = SliceContent.BOSSES["Gloam Matriarch"]
 	for i in me.stats.size():
 		check(me.stats[i] <= her.stats[i] and me.growth[i] <= her.growth[i], "stat %d is no higher than the Matriarch's" % i)
-	check(Tuning.SZ_DMG_MULT >= 1.2, "its blows hit at least 20%% harder (x%.2f)" % Tuning.SZ_DMG_MULT)
+	eq(Tuning.SZ_DMG_MULT.size(), Enums.Mode.size(), "one for every mode")
+	var least: float = Tuning.SZ_DMG_MULT.min()
+	check(least >= 1.2, "its blows hit at least 20%% harder on every mode (x%.2f)" % least)
 	var top := 0.0
 	for k in SpecimenZero.BLOWS:
-		top = maxf(top, SpecimenZero.BLOWS[k] * Tuning.SZ_DMG_MULT)
+		top = maxf(top, SpecimenZero.BLOWS[k] * least)
 	check(top >= GloamMatriarch.BLOWS.flop * 1.2 - 0.001, "its hardest blow is at least 20% over her flop")
 	# The low beam crosses even a player hugging it fast enough to jump (the lab lasers' rule).
 	var hug := float(me.radius) + LaserHazard.BODY_R

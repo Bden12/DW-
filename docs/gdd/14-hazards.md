@@ -66,8 +66,8 @@ Rules in code: a beam hits where the beam's 0.15 m plus the body's 0.8 m overlap
 ![The lab set warning: laser gate, tripwire, scan bar rails, coolant vent, conveyor](../screenshots/s216-lab-warn.png)
 
 ### Laser runs (step 295, plan row R3-22; [PLAN-region3.md](../PLAN-region3.md) "Laser runs")
-A **laser run** (`LaserRun`, `scripts/world/laser_run.gd`) is a 30-40 m corridor that ends at a district's relay. Built in
-local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 1 m in, the kill-switch console at the far end.
+A **laser run** (`LaserRun`, `scripts/world/laser_run.gd`) is a long corridor near a district's relay. Built in
+local space: the entry arch and shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 1 m in, the kill-switch console at the far end.
 - **Start:** use the plate (a blue ring, a prompt with the grade times): a klaxon (`run_klaxon`), the shutter slams, the run's
   own lasers and conveyors wake (all tagged `laser_run_<id>`, so their phases restart with the run: phased gates are exact).
 - **Purge wall:** vertical red bars (a shape, not the beams' dashes) at `Tuning.LASER_RUN_WALL_SPEED` (4 m/s; you run 6),
@@ -89,14 +89,22 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
 - **Adds:** `Tuning.LASER_RUN_ADDS[mode]` (one list per `Enums.Mode`): none on Normal, two Splicerlings on Hard, plus a low drone
   scan bar (`"sweep"`) from Very Hard; enemies come through the host's `spawner`.
 - **Repeat trips:** `lit` (the relay is on) leaves the corridor dark and safe; the plate then offers a re-run for a grade.
-- **The Grounds' three runs** (step 300, R3-23; `GroundsRuns`, `scripts/world/grounds_runs.gd`; map glyph `r` marks each start
-  cell): 34 m long, 4 m wide, built with their own walls on open ground, ending at the district's relay. **Gardens** (north from
-  (6,33)): two phased gates, a coolant vent, a low sweeper. **Test Range** (east from (31,9)): two phased gates, a tripwire between
-  them (it calls `boost()`: the wall runs 20% faster for 3 s, no alarm pip) and a low sweeper. **Reactor Yard** (south from (40,33)):
-  a belt with you, a gate, shock grating, a belt against you. Gate phases are set so a 6 m/s runner meets each in its dead window.
-  The pace rule is a unit test on every mode (`tests/unit/test_grounds_runs.gd`). A finished run pays through `event_reward`,
-  shows the grade banner (`hud.grade_banner`), saves its best time, and on a first Gold rolls a schematic or a chest-table find
-  (`TestArena._on_run_first_gold`). Lighting the district's relay turns its corridor dark and safe (the plate then offers a re-run).
+- **The Grounds' three runs** (step 300, R3-23; reworked in step 647; `GroundsRuns`, `scripts/world/grounds_runs.gd`; map glyph `r`
+  marks each start cell): **64 m** long, 4 m wide, built with their own walls. **Gardens** (north from (6,39)): two gates, a coolant
+  vent, a low sweeper, then two half-width vents to weave between, a gate and a sweeper. **Test Range** (east from (25,9)): gates, two
+  tripwires (each calls `boost()`: the wall runs 20% faster for 3 s), a low sweeper and a low bar sliding side to side. **Reactor
+  Yard** (south from (40,27)): a belt with you, a gate, shock grating, a belt against you, two **half gates** to step round, a belt
+  and a gate. Gate phases are set so a 6 m/s runner meets each in its dead window. The pace rule is a unit test on every mode. A
+  finished run pays through `event_reward`, shows the grade banner, saves its best time and, on a first Gold, rolls a schematic or a
+  chest-table find. Lighting the district's relay turns its corridor dark and safe (the plate then offers a re-run).
+- **How it explains itself** (step 647): a lit arch at the way in with the run's name, what starts it and what it pays; arrows on the
+  floor to the blue plate; arrows on the wall tops pointing back to the arch (hidden while you run); a sign on the back wall pointing
+  to the other end; the console reads "DEAD: start the run at the entry arch" until a run is on. Walls stop you to 3 m and are drawn
+  1.8 m tall (0.7 m on the camera's side of an east or west run), so no landing or warning line hides behind them.
+- **Turned corridors** (step 647): `LaserHazard` and `FloorHazard` work in world axes, so a turned run's children cancel its turn
+  (`LaserRun._square`). Until then the north and south runs' gates lay along a side wall and their belts pushed sideways. The runs
+  also stood 1.3 m under the floor (`height_at` is the rock mesh under it) with a ruin column just inside each entrance. A test per
+  thing in `test_grounds_runs.gd`.
 - **Pace rule** (`pace_issues()`, unit tested for every run; **sized on the real wait**, owner's pick, step 297): a runner at
   6 m/s **and** one at 5.1 m/s (85%: a heavy form, a Chill) stay ahead of the wall at each obstacle and at the console. At a
   gate they cross only in its dead window with 0.35 s to spare (`PACE_CROSS`), else wait for the next one (`gate_wait`, never
@@ -104,13 +112,15 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
   into a green wave for a runner who keeps moving, and gates can sit back to back. Conveyors are crossed at run speed ± 3 m/s;
   every `add_obstacle` costs its `cost`. A badly phased pair (each closing as you arrive, ~2 s waits) fails the rule (test).
   Grades default to `LASER_RUN_GRADE_MULT` (2.0 / 1.55 / 1.25) × the 6 m/s line's time.
-- **Tuned (step 315, plan row R3-24):** the three runs have pace times 4.27 / 3.97 / 4.66 s (Gardens / Test Range / Reactor Yard) and the wall,
-  now 4 m/s, reaches the console at 7.95 s, so a clean runner keeps 13-16 m of lead and Gold (5.5 / 5.0 / 6.0 s) asks for the clean line plus
-  about a second of reaction and jumps. Silver (6.5 / 6.0 / 7.0 s) allows a missed gate window. Bronze (8.5 / 8.0 / 9.5 s) is a finish after
-  one catch. The bot walks at about 10 m/s a frame step, so its times are no guide; the times come from the pace model (`tools/laser_run_pace.gd`).
-  Hard and up keep the same times: the Splicerlings in the corridor (`LASER_RUN_ADDS`) are unmeasured, so a Hard hand run is the open check.
-- **Building one:** `add_gate(x, offset)`, `add_low_sweeper(x)`, `add_conveyor(x0, x1, with_you)`, `add_obstacle(x, kind,
-  cost, no_land)` for anything else (a grate course, a pool). Map: `map_kind()` "purge" (upright bars), `footprint()`.
+- **Grade times** (step 647): measured by `tools/laser_run_times.gd`, which plays each run with the move and jump buttons. Its careful
+  line took 8.3 / 8.3 / 11.7 s (Gardens / Test Range / Reactor Yard), a run that never waits 7.5-8 s with 1-2 hits; the wall reaches
+  the console at 15.5 s. Gold 12 / 11.5 / 14.5 s, Silver 15 / 14.5 / 18.5 s, Bronze 19 / 19 / 24 s (`GroundsRuns.GRADES`). **No
+  person has run them yet**: these are a bot's times with room added. Normal and Nightmare measured alike; adds were switched off.
+  The longer runs have new save ids (`aw_*_2`), so 34 m records stay in the save without standing against them, and the first Gold
+  pays its find once more.
+- **Building one:** set the run's `rotation.y` before it enters the tree; `add_gate(x, offset)`, `add_half_gate(x, side)`,
+  `add_low_sweeper(x)`, `add_slide_bar(x, span)`, `add_floor(kind, x, span, z, wide)`, `add_conveyor(x0, x1, with_you)`,
+  `add_obstacle(x, kind, cost, no_land)` for anything else (a grate course, a pool). Map: `map_kind()` "purge" (upright bars), `footprint()`.
   Gallery: `tools/sh/render.sh laser_run_gallery out.png <run|caught|done|wide>` (`LaserRun.gallery()`: two phased gates, a
   conveyor against you, a low sweeper). Tests: `tests/unit/test_laser_run.gd`.
 

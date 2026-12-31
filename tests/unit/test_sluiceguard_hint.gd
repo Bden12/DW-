@@ -54,9 +54,9 @@ func test_the_cue_appears_only_in_the_parry_window() -> void:
 	e._timer = Tuning.PARRY_WINDOW + Sluiceguard.CUE_LEAD - 0.01
 	e._physics_process(0.0)
 	check(e.parry_cue_active(), "cue is up in the window")
-	check(e._cue_node != null and e._cue_node.visible, "with a visible icon")
+	check(e._parry_call != null and e._parry_call.visible, "with a visible icon")
 	e._state = Enemy.State.RECOVER
 	e._physics_process(0.0)
-	check(not e._cue_node.visible, "gone after the blow")
+	check(not e._parry_call.visible, "gone after the blow")
 	e.free()
 	pc.free()

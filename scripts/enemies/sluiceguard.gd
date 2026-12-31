@@ -24,7 +24,6 @@ var _aegis_alpha: float = 0.0
 var _guard_say_t: float = 0.0
 var _jets_diagonal: bool = false
 var _cue_shown: bool = false       # the parry cue has fired for this wind-up
-var _cue_node: Node3D
 
 ## The saved flag (progress.quests_done) for the first-meeting tip: once per save.
 const TIP_FLAG := &"tip_sluiceguard"
@@ -100,33 +99,15 @@ func _begin_windup() -> void:
 ## chime, at the moment pressing block parries the blow.
 func _parry_cue() -> void:
 	_cue_shown = true
-	Sfx.play("guard_up", global_position + Vector3(0, 1.6, 0), -2.0, 1.8)
-	if not is_inside_tree():
-		return
-	ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.8 * MODEL_SCALE, 0), Vector3.UP, Color(1.0, 1.0, 0.85), 10)
-	if _cue_node == null:
-		var l := Label3D.new()
-		l.text = "◆ PARRY ◆"
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.no_depth_test = true
-		l.fixed_size = false
-		l.pixel_size = 0.012
-		l.font_size = 56
-		l.outline_size = 16
-		l.modulate = Color(1.0, 1.0, 0.8)
-		l.outline_modulate = Color(0.1, 0.12, 0.2)
-		l.position = Vector3(0, body_top + 0.8, 0)
-		add_child(l)
-		_cue_node = l
-	_cue_node.visible = true
+	show_parry_call(0.8, 1.8 * MODEL_SCALE)
 
 
 func _physics_process(delta: float) -> void:
 	super(delta)
 	if _state == State.WINDUP and not _cue_shown and _timer <= Tuning.PARRY_WINDOW + CUE_LEAD:
 		_parry_cue()
-	if _cue_node != null and _state != State.WINDUP:
-		_cue_node.visible = false
+	if _state != State.WINDUP:
+		hide_parry_call()
 	_parried_t = maxf(_parried_t - delta, 0.0)
 	_guard_say_t = maxf(_guard_say_t - delta, 0.0)
 	_update_aegis(delta)
