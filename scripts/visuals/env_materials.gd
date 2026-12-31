@@ -151,7 +151,7 @@ static func _noise_tile(type: FastNoiseLite.NoiseType, frequency: float, bump: f
 ## Field areas: meadow with the track and sand painted by `mask` (see FieldArea), or with no
 ## mask, meadow worn to dirt by `path` (0..1) everywhere (the camp floor).
 static func ground(grass: Color, dry: Color, earth: Color, sand: Color, mask: Texture2D = null,
-		mask_rect := Rect2(), path: float = 0.0, wet: float = 0.0, relief := Rect2(), stone_tone: float = 1.0) -> ShaderMaterial:
+		mask_rect := Rect2(), path: float = 0.0, wet: float = 0.0, relief := Rect2(), stone_tone: float = 1.0, flags: float = 0.0) -> ShaderMaterial:
 	var params := {"grass_color": grass, "dry_color": dry, "earth_color": earth, "sand_color": sand,
 		"use_mask": 1.0 if mask else 0.0, "path_amount": path}
 	if wet > 0.0:
@@ -161,6 +161,8 @@ static func ground(grass: Color, dry: Color, earth: Color, sand: Color, mask: Te
 		params["mask_rect"] = Vector4(mask_rect.position.x, mask_rect.position.y, mask_rect.size.x, mask_rect.size.y)
 	if stone_tone != 1.0:
 		params["stone_tone"] = stone_tone
+	if flags > 0.0:
+		params["flags"] = flags
 	_add_relief(params, relief)
 	return shader_material(GROUND, params)
 
