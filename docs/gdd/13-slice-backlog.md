@@ -135,6 +135,7 @@
 | Boss arenas that never go quiet (on trial) | Step 663 (playtest 6 row S): the boss arena standard in [18](18-bosses.md#the-boss-arena-standard-step-663) with a check that measures it; Klaxon's plates and Vesper's comets run from phase 1 and through openings, at half pace in a topple. The owner plays both before another boss changes |
 | The Astrarch's stars fight too | Step 666 (playtest 6 row B3): 16 stars on its walls fire lines across the floor from phase 1 and through its openings, a harder figure each phase ([picture](../art/astrarch-room.jpg)); a lit star can be hooked down onto it; its own blows measured, not changed; not played yet |
 | Heavy hitters' parry sign | Step 660 (owner, after step 651: "slow heavy hitters only"): a small white "◆" and a soft tick 0.40 s before the plain blow of the seven slow brutes; [03](03-stats-combat.md) "Parry now" |
+| The flare run is a run | Step 672 (playtest 6 row R): the Dawn Sanctum's secret hall: outrun the dawn past five walls, shade pillars, flares on a beat and two mirrors; a clean run makes the chest a rich one ([picture](../screenshots/s672-flare-run.png)); [09](09-world-dungeons.md), [PLAN-flare-run](../PLAN-flare-run.md) |
 | The Solarch's new look | Step 654 (owner's pick "the Sunburst", PLAN-boss-looks row BL5): its own sculpt on the Dawn Lion's skeleton, cream head to dark-bronze hindquarters, a sun of gold rays for a mane and half a sunrise in each wing, still royal with the mane broken; no red left on it; look only |
 
 ## Slice: what's out (on paper only)

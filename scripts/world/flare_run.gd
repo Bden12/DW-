@@ -55,8 +55,8 @@ const CORNERS := [[0, 5.0, 5.0], [1, 5.0, 5.0], [1, 5.0, -5.0], [2, 5.0, 5.0], [
 const REST_MULT := 0.45          # the flares' beat: 2.75 s on Normal
 const RUN_SPEED := 6.0           # PlayerController.BASE_MOVE_SPEED: whom the beat is written for
 const BURST_LEAD := 0.45         # a gap's burst is over this long before that runner steps into its circle
-const SILVER := 19.0
-const GOLD := 14.5
+const SILVER := 18.0
+const GOLD := 13.5
 const PAY := [0, 10, 20, 40]     # shards and gold by grade, once a trip (a better run pays the difference)
 
 const FLOOR_SHADER := """

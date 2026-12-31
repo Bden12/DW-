@@ -768,11 +768,11 @@ gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look
   2 s after you first shelter in it. A flare bursts in every gap on one beat (2.75 s on Normal), phased so that a runner who never stops finds
   each has just burst; six more fill the corners, none in a shade. Two mirrors hold the front 2.5 s, one turn each a run. Three burns of
   any kind and you are set down by the plate; everything stands again. The chest is sealed until a finish: plain, or the rich
-  `hidden_chest` after a clean run (no burn), and a retry before you open it can still improve it. Time: Gold 14.5 s, Silver 19 s, else Bronze;
+  `hidden_chest` after a clean run (no burn), and a retry before you open it can still improve it. Time: Gold 13.5 s, Silver 18 s, else Bronze;
   10 / 20 / 40 shards and as much gold, once a trip (a better grade pays the difference). The best time sits in `laser_run_best` as
   `dawn_flare_run`. A clean line takes 11.6 s with a real stick. Test `test_flare_run.gd`; played and pictured by `tools/screenshot_flare_run.gd`.
 
-  ![The flare run: the light behind the red bars, shade past the pillar, a flare burst in the corner](../screenshots/s672-flare-run.png)
+  ![The flare run: the light behind its red bars, held back by a mirror; outlined shade past each pillar; a flare warning in the gap](../screenshots/s672-flare-run.png)
 - **The Royal's court (empty):** a round 40 m sun-court inside the 9 x 9 cell room: four shade pillars on the diagonals
   (`court_pillars`, `court_shades`) and four turnable mirrors on the axes facing the middle (`court_posts`). R4-16 adds the fight.
 - **The way out is a lens puzzle:** the Sunlens is won from the Solarch. The lens room is split by a wall; the east half holds a
