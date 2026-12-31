@@ -3484,7 +3484,7 @@ func _zero_phase(player: PlayerController) -> void:
 		zero_stats.stand_boss_hp = sz.hp / sz.max_hp
 		# As Patient Nine (step 370): the bot kills it in 45-55 s, before the flooded vent and a burning blow come
 		# round. Held in its last phase until each has been seen once, so the check still covers every move (step 596).
-		if holds_bosses() and not zero_stand and zero_stats.t < 240.0 and (sz.long_vents < 1 or sz.burns < 1):
+		if holds_bosses() and not zero_stand and zero_stats.t < 240.0 and (sz.long_vents < 1 or sz.burns < 1 or sz.sweeps < 2):   # the second sweep: step 683
 			sz.hp = maxf(sz.hp, sz.max_hp * ZERO_HELD_AT)
 		if zero_stand and sz.is_inside_tree() and immortal:
 			# Mortal from its first frame in the fight, at the player's real HP; never turns a prism or dodges.
