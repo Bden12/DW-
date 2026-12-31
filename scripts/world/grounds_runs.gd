@@ -2,9 +2,10 @@ class_name GroundsRuns
 extends Node
 ## The Aetherworks Grounds' three laser runs (plan row R3-23, step 300; PLAN-region3 "Laser runs"; GDD 14): one corridor
 ## on the route in each district, a `LaserRun` that ends beside the district's relay.
-##   Gardens      coolant: two phased gates, a coolant vent, a low sweeper (gaps stay under the Chill reach).
-##   Test Range   tripwires: a tripwire inside the run speeds the purge wall up 20% for 3 s (no alarm pip).
-##   Reactor Yard conveyors (one with you, one against) and a shock grating.
+##   Gardens      coolant: phased gates, a coolant vent, low sweepers, then half-width vents you weave between.
+##   Test Range   tripwires (one speeds the purge wall up 20% for 3 s, no alarm pip), gates, a low sweeper, and a low
+##                bar that slides from side to side.
+##   Reactor Yard conveyors (with you and against), a shock grating, gates, then two half gates you step round.
 ## The map marks each run's start cell with `r` (the shutter sits on that cell's entry edge); HEADS gives the way the
 ## corridor runs. Open ground, so each run builds its own walls. Once the district's relay is lit the corridor sits dark
 ## and safe (`lit`) and its plate offers a re-run for a grade. Pay is once per trip; the best time and the first Gold
@@ -12,13 +13,18 @@ extends Node
 signal run_done(index: int, grade: int, seconds: float)
 signal first_gold(index: int, at: Vector3)
 
-const LENGTH := 34.0
+const LENGTH := 64.0            # step 647 (was 34)
 const WIDTH := 4.0
 ## The run ids and titles, in the order of the relays (AetherworksField districts) and the `r` cells (west to east).
-const IDS: Array[StringName] = [&"aw_gardens", &"aw_range", &"aw_yard"]
+## Step 647 gave the longer runs new ids: the 34 m records stay in the save under the old ones and never stand against these.
+const IDS: Array[StringName] = [&"aw_gardens_2", &"aw_range_2", &"aw_yard_2"]
 const TITLES := ["Gardens purge run", "Test Range purge run", "Reactor Yard purge run"]
 ## Which way each corridor runs from its start cell: a corridor's local +x as a world direction.
 const HEADS := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1)]
+## Grade times by run, slowest first: Bronze, Silver, Gold (step 647). From tools/laser_run_times.gd, which plays each
+## run for real: its careful line took 8.3 s, 8.3 s and 11.7 s (Gardens, Range, Yard) at about 6.9 m/s. Gold is about
+## 1.4 times that (a heavy form runs slower), Bronze about 2.3 times, past the wall's 15.5 s, so a caught run still grades.
+const GRADES := [[19.0, 15.0, 12.0], [19.0, 14.5, 11.5], [24.0, 18.5, 14.5]]
 ## Where the shutter sits relative to the start cell's centre (the cell's entry edge).
 const EDGE := 2.5
 const GATE_MID := 0.5            # a gate is met this far into its dead window by a runner at PACE_RUN
@@ -52,49 +58,52 @@ static func phase_gate(run: LaserRun, g: LaserHazard) -> void:
 	g.phase_offset = fposmod(mid - arrive, g.gate_period())
 
 
-## The corridor of run `i` (by id), filled by that district's kit. Local space: x along the run.
+## The corridor of run `i` (by id), turned the way it runs and filled by that district's kit. Local space: x along it.
 static func make_run(i: int, p_mode: Enums.Mode = Enums.Mode.NORMAL, p_overload: int = 0) -> LaserRun:
 	var r := LaserRun.new()
 	r.run_id = IDS[i]
 	r.title = TITLES[i]
+	r.district = i
 	r.length = LENGTH
 	r.width = WIDTH
 	r.mode = p_mode
 	r.overload = p_overload
-	var gates: Array = []
-	match i:
-		0:   # Gardens: coolant vents between the gates; the gaps stay under the Chill's jump reach
-			gates = [14.0, 19.0]
-			r.add_obstacle(24.5, &"coolant", 0.3, Vector2(22.5, 26.5))
-			r.add_low_sweeper(29.5, 0.0)
-		1:   # Test Range: a tripwire between the gates speeds the wall up
-			gates = [14.0, 23.0]
-			r.add_low_sweeper(28.5, 0.0)
-		2:   # Reactor Yard: a belt with you, a gate, shock grating, a belt against you
-			gates = [19.5]
-			r.add_obstacle(23.0, &"shock", 0.3, Vector2(22.0, 26.0))
-	for x in gates:
+	r.grades = GRADES[i]
+	r.rotation.y = yaw_for(HEADS[i])
+	var gate := func(x: float) -> void:
 		phase_gate(r, r.add_gate(x))
 	match i:
-		0:
-			var v := FloorHazard.make(FloorHazard.Kind.COOLANT, Vector3(24.5, 0, 0), Vector2(3.0, WIDTH), 0.0, p_mode, p_overload)
-			v.tag = r.tag()
-			r.add_child(v)
-			r.floors.append(v)
-		1:
+		0:   # Gardens: coolant vents between the gates; the gaps stay under the Chill's jump reach
+			gate.call(14.0)
+			gate.call(19.0)
+			r.add_floor(FloorHazard.Kind.COOLANT, 24.5, 3.0)
+			r.add_low_sweeper(29.5, 0.0)
+			r.add_floor(FloorHazard.Kind.COOLANT, 37.0, 2.6, -1.3, 1.4)   # weave: a vent in one half, then the other
+			r.add_floor(FloorHazard.Kind.COOLANT, 43.0, 2.6, 1.3, 1.4)
+			gate.call(50.0)
+			r.add_low_sweeper(56.0, PI)
+		1:   # Test Range: a tripwire between the gates speeds the wall up
+			gate.call(14.0)
 			var w := LaserHazard.tripwire(Vector3(18.0, 0, -WIDTH * 0.5), PI * 0.5, WIDTH)
-			w.tag = r.tag()
-			w.active = false
-			r.add_child(w)
-			r.lasers.append(w)
+			r._add_laser(w)
 			w.tripped.connect(func(_p): r.boost())
-		2:
+			gate.call(23.0)
+			r.add_low_sweeper(28.5, 0.0)
+			gate.call(36.0)
+			var w2 := LaserHazard.tripwire(Vector3(41.0, 0, -WIDTH * 0.5), PI * 0.5, WIDTH)
+			r._add_laser(w2)
+			w2.tripped.connect(func(_p): r.boost())
+			r.add_slide_bar(48.0, 6.0)
+			gate.call(56.0)
+		2:   # Reactor Yard: a belt with you, a gate, shock grating, a belt against you, then two half gates
 			r.add_conveyor(13.0, 18.0, true)
-			var s := FloorHazard.make(FloorHazard.Kind.SHOCK, Vector3(23.0, 0, 0), Vector2(3.0, WIDTH), 0.0, p_mode, p_overload)
-			s.tag = r.tag()
-			r.add_child(s)
-			r.floors.append(s)
+			gate.call(19.5)
+			r.add_floor(FloorHazard.Kind.SHOCK, 23.0, 3.0)
 			r.add_conveyor(27.0, 31.0, false)
+			phase_gate(r, r.add_half_gate(37.0, -1))
+			phase_gate(r, r.add_half_gate(43.0, 1))
+			r.add_conveyor(47.0, 52.0, true)
+			gate.call(56.0)
 	return r
 
 
@@ -111,8 +120,9 @@ func _build() -> void:
 			return out
 		var head: Vector2i = HEADS[i]
 		var c := field.layout.center_v(cells[i]) - Vector3(head.x, 0, head.y) * EDGE
-		r.position = Vector3(c.x, field.height_at(c.x, c.z), c.z)
-		r.rotation.y = yaw_for(head)
+		# The walkable floor is flat at 0; `height_at` is the rock mesh tucked under it (-1.3 on open ground), so until
+		# step 647 every run stood 1.3 m underground: its lasers, vents, start plate and console.
+		r.position = Vector3(c.x, maxf(field.height_at(c.x, c.z), 0.0), c.z)
 		field.add_child(r)
 		runs.append(r)
 		var idx := i

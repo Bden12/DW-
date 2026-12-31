@@ -77,6 +77,11 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - Ground surfaces must return the right `surface_at` for footstep sounds.
 - The map uncovers cell by cell. Arriving from camp shows the field's name.
 
+**Lessons (step 647).** A prop's height on a field is `maxf(height_at(x, z), 0.0)`: `height_at` alone is the rock mesh tucked
+-1.3 m under the walkable floor (the laser runs stood underground). The base `_build_ruins` puts a solid column on every `r`
+cell: override it when a field uses `r` for something else. `LaserHazard` / `FloorHazard` under a turned node need world headings
+(`LaserRun._square`).
+
 ## Verify
 - Collision: `$GODOT --headless --path . --script res://tools/field_audit.gd -- <saltmere, gloamfen, aetherworks or skyreach>` (about 15 s, exit 1 on findings): walls, floor, shots, props, spawns (GDD 09 Collision audit). Spawns go through `FieldArea.settle`; a new event that places enemies must too, and build its prop before its guards.
 - Unit tests:
