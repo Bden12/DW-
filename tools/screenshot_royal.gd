@@ -1,12 +1,13 @@
 extends SceneTree
 ## Shoots the Star or Moon Royal in its own arena through the game's own camera (step 642, plan row BL4: nothing did).
-##   RES=960x540 TIMEOUT=540 tools/sh/render.sh screenshot_royal <dir> astrarch|lunarch [guard]
+##   RES=960x540 TIMEOUT=540 tools/sh/render.sh screenshot_royal <dir> astrarch|lunarch|solarch [guard]
 ## One run saves <dir>/<kind>_whole.png and <kind>_broken.png (its breakable part gone), with a close crop of each
 ## (_near). The boss holds still, so before and after are the same shot; `guard` stands its guard's model beside it.
 
-const PLACES := {"astrarch": ["star", "M", "crown", "Starstag"], "lunarch": ["moon", "L", "disk", "Tidemoth"]}   # sanctum, arena room, part, guard
-const STAND := {"astrarch": Vector3(-4.0, 0, -2.0), "lunarch": Vector3(-1.0, 0, -2.5)}      # the boss, from the arena's middle
-const HERO := {"astrarch": Vector3(3.0, 0.1, 8.0), "lunarch": Vector3(2.0, 0.1, -0.5)}
+const PLACES := {"astrarch": ["star", "M", "crown", "Starstag"], "lunarch": ["moon", "L", "disk", "Tidemoth"],
+	"solarch": ["sun", "M", "mane", "Dawn Lion"]}   # sanctum, arena room, part, guard
+const STAND := {"astrarch": Vector3(-4.0, 0, -2.0), "lunarch": Vector3(-1.0, 0, -2.5), "solarch": Vector3(-4.0, 0, -2.0)}      # the boss, from the arena's middle
+const HERO := {"astrarch": Vector3(3.0, 0.1, 8.0), "lunarch": Vector3(2.0, 0.1, -0.5), "solarch": Vector3(3.0, 0.1, 8.0)}
 const TURN := 215.0                        # degrees: it looks past the player, three quarters to the camera
 const SETTLE := 30                         # frames for the camera to pull back and the pose to rest
 
@@ -59,7 +60,7 @@ func _process(delta: float) -> bool:
 		player.snap_visual()
 	if boss == null:
 		for e in get_nodes_in_group("enemies"):
-			if (e is Astrarch or e is Lunarch) and not e.is_dead():
+			if (e is Astrarch or e is Lunarch or e is Solarch) and not e.is_dead():
 				_pose(e, c)
 		return _late()
 	var rig: CameraRig = arena.rig
