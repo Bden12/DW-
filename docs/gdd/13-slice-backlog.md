@@ -129,6 +129,7 @@
 | Bigger Sluiceguard (plan row BL1) | Step 636: the Spire's mini-boss is drawn 1.4× (`Sluiceguard.MODEL_SCALE`), with its capsule, hit radius, height, armour bubble and parry cue to match; its charge lane is 3.2 m (was 2.6), hit 1.6 m each side (was 1.5). HP, damage, timings and moves unchanged | ✅ done |
 | Cheaper sun shadows | Step 622: one plain shape casts for each painted part, and boxes share one (`ShadowShape`, `tools/import/shadow_shapes.gd`): the same picture for about a third of the shadow draw calls ([perf README](../perf/README.md)) |
 | Lasers you can read | Step 648 (playtest 6 row L; owner's pick, look A): each beam is the only bright line, with a floor strip and threads (low: knee high; tall: a curtain); floor arrows show where a moving beam is heading, a dashed line where a still one will fire. Timing, damage and hit areas unchanged |
+| Front desk, status and session titles | Step 659 (owner): skill `front-desk`. Sessions say in their title who is waiting (`NEEDS YOU:`, `CHECK:`, finished ones `* <step> <detail>`), report to one session titled `FRONT DESK`, and "status" gives one short report that also finds crashed sessions |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

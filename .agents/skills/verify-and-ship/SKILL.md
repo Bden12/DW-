@@ -63,3 +63,4 @@ description: Verify and ship an EvoShard change: unit tests, the bot run it need
 
 ## 5. Report
 Show the user the key images (send them), say what passed with the real counts, and name anything not done or still rough.
+Then set your title to `* <step> <detail>` and tell the front desk (skill `front-desk`, sections 1-2).
