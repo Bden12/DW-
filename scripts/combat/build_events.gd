@@ -108,6 +108,8 @@ func mod(key: StringName, ctx: Dictionary = {}, status: int = -1) -> float:
 		var per: Dictionary = r.get("per", {})
 		if not per.is_empty():
 			v *= mini(near_with(int(per.get("status", -1)), float(per.get("radius", 6.0))), int(per.get("max", 99)))
+		if r.has("per_own"):   # step 676: times the stacks of that status on you
+			v *= (_owner as Combatant).statuses.stacks(int(r.per_own)) if _owner is Combatant else 0
 		total += v
 	if not timed.is_empty():
 		var now := Reactions.now()
@@ -194,6 +196,8 @@ static func foe(ctx: Dictionary) -> Combatant:
 ## Step 527: {"k": "aiming"} (you are aiming a gun right now) · {"k": "aimed"} (this shot was fired while aiming; false for everything else).
 ## Step 538: {"k": "mp_above"/"mp_below", "v": share of your max MP} (for a spell: what you had as you cast it, before paying) ·
 ## {"k": "by_spell"} (a spell, or a status or reaction that came straight from one). "enemy_has" on DOT_KILL also counts what the last tick used up.
+## Step 676 (DeepGear): {"k": "self_harmed"} (a harmful status is on you; the Hush doesn't count) · {"k": "blow"} (damage taken that is not over
+## time) · {"k": "branded"} (a Lantern Warhammer lit it) · {"k": "in_deep"} · {"k": "enemy_in_dark"} (it stands out of every light in the Deep).
 func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 	var enemy: Combatant = BuildEvents.foe(ctx)
 	for c in conds:
@@ -286,6 +290,22 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 					return false
 			"near":
 				if near_with(int(c.get("status", -1)), float(c.get("radius", 6.0))) < int(c.get("v", 1)):
+					return false
+			"self_harmed":
+				var hq := _owner as Combatant
+				if hq == null or not hq.statuses.active.keys().any(func(s): return s != Enums.Status.HUSH and not StatusEffects.is_buff(s)):
+					return false
+			"blow":
+				if ctx.get("dot", false):
+					return false
+			"branded":
+				if not DeepGear.is_branded(enemy):
+					return false
+			"in_deep":
+				if _owner == null or not _owner.is_inside_tree() or DeepLight.here(_owner.get_tree()) == null:
+					return false
+			"enemy_in_dark":
+				if enemy == null or not enemy.is_inside_tree() or not DeepLight.is_dark(enemy.get_tree(), enemy.global_position):
 					return false
 			"stacks_on_you":
 				var q := _owner as Combatant
@@ -419,6 +439,14 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			var rob: Combatant = BuildEvents.foe(ctx)
 			if p != null and rob != null:
 				BuildEvents.scrap_wreck(p, rob, int(e.get("shards_per_level", 3)) * maxi(1, rob.level))
+		"deep_light":   # step 676: a circle of light in the Lantern Deep (nothing elsewhere), one per "key"; "at": "self", "enemy" (where it stands) or "carried" (on it)
+			var lit: Combatant = p if str(e.get("at", "self")) == "self" else BuildEvents.foe(ctx)
+			if p != null and lit != null and lit.is_inside_tree():
+				DeepLight.gear(lit.get_tree(), StringName(e.key), lit.global_position, float(e.radius), float(e.secs), null if e.at == "enemy" else lit)
+		"deep_brand":   # step 676 (Lantern Warhammer)
+			var marked: Combatant = BuildEvents.foe(ctx)
+			if marked != null and not marked.is_dead():
+				DeepGear.brand(marked, float(e.get("secs", 6.0)))
 		"mp":
 			if p != null and p.caster != null:
 				var mp := p.caster.max_mp * float(e.get("v", 0.0))

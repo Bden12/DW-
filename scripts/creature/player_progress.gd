@@ -120,6 +120,7 @@ var fault_warden: StringName = &""
 ## banked, and the deepest lampstead held.
 var deep_open := false
 var deepglass := 0
+var deep_dry := 0      # step 676: held trips since the last piece of Deep gear (DeepGear.chance)
 var deep_best := 0
 ## Step 409 (DeepShop): Marrow's upgrades (id -> rank), whether you have met him, and the quick slot each thing you throw
 ## had on your last trip.

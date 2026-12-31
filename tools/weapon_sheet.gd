@@ -6,6 +6,7 @@ extends SceneTree
 ## GRADES=1 (environment): the grade ladder instead, one band per family, Alpha → Omega across (step 138).
 
 ## LAYERS=1: an Omega bare, Aetherforged, Ascended (two powers), then both (two powers) (step 419).
+## LAYERS=deep: Alpha, Gamma and Omega, bare and as Lantern Deep gear (Longblade, Warhammer, Rifle; step 676).
 ## PANEL_SCALE=2 (environment) draws bigger panels, to judge a model rather than a lineup.
 var PANEL := Vector2i(220, 240) * maxi(1, int(OS.get_environment("PANEL_SCALE"))) if true else Vector2i(220, 240)
 const BG := Color(0.86, 0.87, 0.89)
@@ -38,6 +39,10 @@ func _initialize() -> void:
 		if OS.get_environment("GRADES") != "":
 			for g in Enums.GRADE_NAMES.size():
 				entries.append([f, g])
+		elif OS.get_environment("LAYERS") == "deep":   # step 676: Alpha, Gamma and Omega, bare and as Deep gear
+			for g in [0, 2, 6]:
+				entries.append([f, g])
+				entries.append([f, g, &"", false, true])
 		elif OS.get_environment("LAYERS") != "":
 			for l in [[&"", false], [&"", true], [&"stormcaller", false], [&"quaking", false], [&"hungering", true], [&"searing", true]]:
 				entries.append([f, Enums.Grade.OMEGA] + l)
@@ -82,6 +87,8 @@ func _shape(w: WeaponDef, e: Array) -> Node3D:
 	if e.size() > 2:
 		g.implicit = e[2]
 		g.aetherforged = e[3]
+	if e.size() > 4:
+		g.perk = DeepGear.ROWS.keys().filter(func(id): return DeepGear.ROWS[id].family == w.family)[0]
 	return ModelLibrary.item_shape(g)
 
 

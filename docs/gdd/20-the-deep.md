@@ -269,6 +269,31 @@ that, and an extra drop. **Hard's extra attack:** rings (*Backwash*). No adds.
 
 Check: `tools/deep_check.gd -- colossus 20` (or `30 nightmare`) plays a trip and the fight by script. See it: `tools/sh/render.sh screenshot_gulper <dir> [shot...]`.
 
+## Deep gear (step 676, playtest 6 row G)
+*Gear you find nowhere else, made for the dark.* Seven pieces (`DeepGear`), each an existing family with a fixed perk of its own **in place of** the
+rolled one: that is the price, so a Deep piece is the better pick down here and an ordinary one elsewhere. **First estimates, not played yet.**
+
+| Piece | Is a | Perk | In the Deep | Anywhere |
+|---|---|---|---|---|
+| Wickbearer Board | Scout Board | Afterglow | a kill: a 4 m circle of light round you for 5 s | a kill: +8% damage for 3 s |
+| Duskward Board | Bulwark Board | Dark Embrace | +2.5% weapon and spell damage per Hush stack (25% at 10) | +5% while another harmful status is on you |
+| Lampwright Plate | Bark Plate | Lamplighter | the Glimmerwick's light reaches 1.5 m further | enemies within 4 m hurt you 4% less |
+| Hushglass Mail | Tide Mail | Dark Tithe | 60% of the HP the Hush takes comes back as a ward once you stand in light | 25% of other damage over time, once it stops; at most 10% of max HP, both |
+| Lantern Longblade | Longblade | Lampwake | a finisher leaves a 2.5 m circle for 6 s | a finisher: +8% damage for 3 s |
+| Lantern Warhammer | Warhammer | Brand of Light | a charged blow brands an enemy 6 s: it can't hide, +20% while it stands in the dark | +6% on it |
+| Lantern Rifle | Rifle | Tracer | the enemy hit carries a 3 m circle for 4 s; +12% from beyond 8 m | +6% from beyond 8 m |
+
+- **The relief cap** (`Tuning.DEEP_GEAR_LIGHT`): light this gear makes is lent. It holds the Hush off for 4 s in all (owner, step 681; 8 before), whichever pieces make it, then gutters
+  out until 4 s in a real lamp's light have paid it back (`DeepLight.lend`). One circle a piece. No piece has Dark resistance, and a ward never stops the
+  Hush's drain. By test, a minute in the dark with a kill every tick still costs at least three quarters of what it costs bare, at any rank of Marrow's ward.
+- **Drops** (`Tuning.DEEP_GEAR_DROP`, `TestArena._deep_find`, the only place that makes one). At depth 1: the held lampstead's chest 15%, any other chest 6%,
+  an Elite 2%, a Super Elite 5%. The Lode Warden and the Wickgulper 50%; one light bearer a Warden fight 10% (they keep coming, so not each). All grow by 5% of
+  themselves a depth, to twice as much: from depth 21 the Warden's and colossus's odds are certain. Always Rare or better; one you own none of is three times as likely.
+- **Kindness:** each held lampstead without a piece adds 10% to the next one's chest; the fifth is certain (saved as `deep.dry`).
+- **Nowhere else:** the ids are in no perk pool, so shops, rerolls, caches, Faults and other chests can't roll them. The perk is fixed: the Forge rerolls
+  affixes only, and the Blightwell changes an affix where it would have twisted the perk. The loot filter never dismantles a piece.
+- **Look:** soot-dark steel with lamplight banked along it (`lantern` in `weapon_layers.gdshader`). See it: `LAYERS=deep tools/sh/render.sh weapon_sheet out.png Longblade Warhammer Rifle`.
+
 ## Balance pass (step 484)
 Worked out by `tools/deep_table.gd` (`-- fights`, `-- economy`; a minute): the measured builds of `BuildStages` against the Deep's own fights, bosses and seams.
 Seconds are nonstop hitting. **They are from before step 509:** the tool read builds about 1.9 times too weak, so real kill times are about half of those below (Nightmare, depth 12: 4.3 / 2.1 s

@@ -3148,7 +3148,7 @@ const VEIN_COLORS := {
 const LAYER_SHADER := preload("res://scripts/visuals/shaders/weapon_layers.gdshader")
 
 
-## The weapon of a gear item, wearing its layers: Ascended veins, the Aetherforged rim and gleam (null = bare hands).
+## The weapon of a gear item, wearing its layers: Ascended veins, the Aetherforged rim and gleam, Deep gear's lamplight (null = bare hands).
 static func item_shape(g: GearItem) -> Node3D:
 	var root := weapon_shape(g.weapon if g else null)
 	if g:
@@ -3158,7 +3158,7 @@ static func item_shape(g: GearItem) -> Node3D:
 
 ## A second pass on the steel (slots metal and edge): two more draws, only on a weapon that has a layer.
 static func dress_layers(root: Node3D, g: GearItem) -> void:
-	if not g.is_ascended() and not g.aetherforged:
+	if not g.is_ascended() and not g.aetherforged and not DeepGear.is_deep(g):
 		return
 	var mi := root.get_node_or_null("Mesh") as MeshInstance3D
 	if mi == null:
@@ -3170,6 +3170,7 @@ static func dress_layers(root: Node3D, g: GearItem) -> void:
 	m.set_shader_parameter("veins", 1.0 if g.is_ascended() else 0.0)
 	m.set_shader_parameter("vein_color", VEIN_COLORS.get(g.implicit, Color.WHITE))
 	m.set_shader_parameter("forged", 1.0 if g.aetherforged else 0.0)
+	m.set_shader_parameter("lantern", 1.0 if DeepGear.is_deep(g) else 0.0)   # step 676
 	m.set_shader_parameter("axis", Vector3(0, -1, 0) if worn else Vector3(0, 0, -1))
 	m.set_shader_parameter("reach", maxf(-box.position.y if worn else -box.position.z, 0.2))
 	for slot in ["metal", "edge"]:

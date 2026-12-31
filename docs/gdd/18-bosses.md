@@ -87,7 +87,7 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 | Patient Nine | Wall lasers from the start: one line, then two, crossing, three; vents from half health | A line across it each time it is stuck or toppled; half pace in a topple | Rebuilt, not judged in play | done (664) |
 | Astrarch | Stars on its walls fire lines across the floor: one from the start, two from phase 2 | The lines, at its side; half pace in a topple | Built, not played yet | done (666) |
 | Custodian | None | Nothing | Fail | B6 |
-| Thornwarden | None | Only its Elites | Fail | B6 |
+| Thornwarden | Briars run wall to wall from the start; from half health they leave hedges | A briar through him each time he is stuck or kneels; half pace while he kneels | Rebuilt, not played yet | done (680) |
 | Klaxon | Charged plates: 6 from the start, 12 from phase 2 | The plates, at full pace; half in a topple | On trial | done (663) |
 | Vesper | A comet from the start, two in the dark, four in phase 3 | The inner circle's comets come and run round it; half pace in a topple | On trial | done (663) |
 | Specimen Zero | The containment line from the start; coolant, then lasers and belts | The line comes through him about every 3 s; half pace in a topple | Rebuilt, not played yet | done (665) |

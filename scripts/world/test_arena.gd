@@ -1729,6 +1729,8 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 		var sky := SkyLoot.chest_chip(rng, dungeon_records_id(), _run_mode())
 		if not sky.is_empty():
 			drop_item(chest.global_position + Vector3(1.2, 0, 1.0), sky)
+	if in_deep() and not in_field:
+		_deep_find(&"stead" if chest == (dungeon as DeepDungeon).chest else &"cache", chest.global_position + Vector3(-1.2, 0, 0.4))
 	if not in_field:
 		_drop_moss(chest.global_position + Vector3(0, 0.5, 1.0), Tuning.DEEP_MOSS.chest)
 	chest.burst(best, best_color)
@@ -2057,6 +2059,7 @@ func _on_enemy_died(who: Combatant) -> void:
 		_pay_warden(e, at, drops)
 	else:
 		_pay_story(e, at, drops)
+		_deep_kill(e, at)   # step 676
 		UnderTrip.after_kill(self, e, drops, at)   # step 427: a Knellborn's purse; the stair to the second floor
 	if e.boss_rank == "boss" and is_instance_valid(dungeon) and dungeon.distortion:
 		_distorted_boss_core(dungeon.distortion, at)
@@ -2854,6 +2857,7 @@ func deep_level() -> int:
 func _on_deep_held() -> void:
 	var d := dungeon as DeepDungeon
 	var fresh := DeepChart.hold(progress, d.cave)
+	progress.deep_dry += 1   # step 676: this trip counts until a piece of Deep gear drops
 	var deepest := DeepChart.record(progress, d.cave, player.form.display_name, player.weapon_item.display_name() if player.weapon_item != null else "bare claws")
 	var key := ""
 	if d.kind == DeepChart.COLOSSUS:      # step 474; before the save, and on every win: it only ever raises yours
@@ -2872,6 +2876,37 @@ func _on_deep_held() -> void:
 		return
 	hud.message("%s Climb out here, or feed the Glimmerwick and go on. Past the lamps the Hush still hurts, at half strength.%s" % [
 		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light.", key], 9.0, true)
+
+
+## Step 676 (DeepGear): gear found only down here, and this is the one place that makes it. `source`: a key of DEEP_GEAR_DROP.odds.
+func _deep_find(source: StringName, at: Vector3) -> GearItem:
+	if not in_deep():
+		return null
+	var d := dungeon as DeepDungeon
+	if rng.randf() >= DeepGear.chance(source, d.depth, progress.deep_dry):
+		return null
+	var g := DeepGear.make(rng, DeepGear.pick(rng, progress), DeepGear.roll_drop(rng, loot, deep_level(), _run_mode(), d.overload))
+	progress.deep_dry = 0
+	drop_item(at, {"type": "gear", "item": g, "name": g.full_name(), "color": LootFactory.RARITY_COLORS[g.rarity]})
+	hud.message("Something only the Lantern Deep gives: %s!" % g.base_name(), 7.0, true)
+	return g
+
+
+## What a kill down here may leave. The Lode Warden's light bearers pay nothing and keep coming, so one a fight is rolled for.
+func _deep_kill(e: Enemy, at: Vector3) -> void:
+	if not in_deep():
+		return
+	var d := dungeon as DeepDungeon
+	if e.reward_mult <= 0.0:
+		if d.hall != null and e.kind == Tuning.LW_BEARER_KIND and not d.bearer_rolled:
+			d.bearer_rolled = true
+			_deep_find(&"bearer", at)
+	elif e is LodeWarden:
+		_deep_find(&"warden", at)
+	elif e is Wickgulper:
+		_deep_find(&"colossus", at)
+	elif e.variant >= Enums.Variant.ELITE:
+		_deep_find(&"super" if e.variant >= Enums.Variant.SUPER_ELITE else &"elite", at)
 
 
 ## Banks a share of the trip's deepglass (`_leave_place` then saves). Returns the line to say in camp. Pays once a trip.

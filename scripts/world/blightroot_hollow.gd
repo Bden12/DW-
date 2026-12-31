@@ -141,6 +141,7 @@ var stair_down: DungeonDoor
 var stair_up: DungeonDoor
 var shrine3: Shrine
 var thornwarden_room: AmbushRoom
+var briar_bed: BriarBed        # its own hazards (step 680)
 var matriarch_room: AmbushRoom   # step 156: the Gloam Matriarch's arena (M)
 var hidden_room: AmbushRoom
 var hidden_chests: Array[Chest] = []
@@ -257,6 +258,7 @@ func _build() -> void:
 		[{"kind": "Thornwarden", "count": 1, "at": Vector3(0, 0, -3.0), "variant": Enums.Variant.NORMAL}],
 	])
 	thornwarden_room.level_bonus = 2
+	briar_bed = BriarBed.build(self, layout.room_center("B"), layout.room_size("B") * 0.5, mode)
 	thornwarden_room.cleared.connect(func(r: AmbushRoom):
 		key_dropped.emit(r.position + Vector3(0, 0.5, 0), KEY_ID, KEY_NAME), CONNECT_ONE_SHOT)
 	key_door = KeyDoor.new()
@@ -346,6 +348,8 @@ func _keep_clear() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for h in hazards:
 		out.append(h.position)
+	for at: Vector3 in BriarBed.BULB_AT:   # not among `bulbs`: those are the vine walls'
+		out.append(briar_bed.position + at)
 	var nodes: Array = [shrine, shrine2, shrine3, key_door, plate_gate, shaft_valve, stair_down, stair_up, exit_door]
 	nodes.append_array(chests + valves + bulbs + vine_walls.values() + eggs + secret_walls.values() + urns + mimics + triggers)
 	for n in nodes:

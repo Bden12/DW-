@@ -207,6 +207,7 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 		sign_fx.who = self
 		drawn().add_child(sign_fx)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
+	damaged.connect(func(_w, r): _tithe_owed(r))   # step 676
 	caster.pay_rest = _pay_in_blood
 	step_volume_db = -9.0
 	# Getting hurt shakes the camera, harder for a bigger share of your HP.
@@ -3634,6 +3635,33 @@ func _tick_perks(delta: float) -> void:
 		healed.emit(max_hp * ArmorPerks.value(&"lifebloom") * delta)
 	_tick_roots(delta)
 	_tick_embers(delta)
+	_tick_tithe(delta)
+
+
+## Step 676, the Hushglass Mail's Dark Tithe: a share of the damage over time you take is put by, and comes back as a ward once it has
+## stopped for a moment (the Hush: once you stand in light). A ward never stops damage over time, so it is no relief from the Hush itself.
+var _tithe := 0.0
+var _tithe_t := 0.0
+
+
+func _tithe_owed(r: Dictionary) -> void:
+	if not r.get("dot", false) or r.get("heal", false) or r.get("drain", false) or not _perk(&"deep_tithe"):
+		return
+	_tithe = minf(_tithe + float(r.damage) * DeepGear.value(&"deep_tithe", "hush" if r.get("hush", false) else "v"), max_hp * DeepGear.value(&"deep_tithe", "cap"))
+	_tithe_t = DeepGear.value(&"deep_tithe", "after")
+
+
+func _tick_tithe(delta: float) -> void:
+	if _tithe <= 0.0:
+		return
+	_tithe_t -= delta
+	if _tithe_t > 0.0:
+		return
+	var cap := max_hp * DeepGear.value(&"deep_tithe", "cap")
+	if not is_dead() and _perk(&"deep_tithe") and barrier < cap:
+		gain_barrier(_tithe, cap)
+		popup_text("Dark Tithe", Color(0.6, 0.85, 1.0))
+	_tithe = 0.0
 
 
 ## Step 223 (R3-18): Insulated halves the first laser hit every 8 s (a share of the damage, Tuning.PERK).
@@ -3810,7 +3838,8 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 	if not result.get("heal", false):
 		damage *= 1.0 + progress.equipment.glass_taken()   # step 169: glass chips and perks cost damage taken
 	if not result.get("heal", false):   # step 241: tree mods on damage taken (Ember Skin, Braced Charge, Iron Calm)
-		damage *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_DMG_TAKEN, {"enemy": _last_attacker if is_instance_valid(_last_attacker) else null}))
+		damage *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_DMG_TAKEN, {"enemy": _last_attacker if is_instance_valid(_last_attacker) else null,
+			"dot": result.get("dot", false)}))
 	if _roots > 0 and not result.get("dot", false):
 		damage *= 1.0 - ArmorPerks.value(&"deep_roots") * _roots
 	if _perk(&"endurance") and hp >= max_hp * ArmorPerks.value(&"endurance", "above") and not result.get("heal", false):
