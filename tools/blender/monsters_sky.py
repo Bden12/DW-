@@ -20,7 +20,7 @@ ASC = {"main": ((.52, .5, .54), SKIN), "belly": ((.66, .64, .68), (14, 14, 14)),
 FEATH = {**ASC, "main": ((.56, .56, .62), (26, 5, 26)), "dark": ((.4, .42, .54), (26, 5, 26)), "belly": ((.7, .68, .72), (26, 5, 26))}
 PELT = {**ASC, "main": ((.48, .42, .4), FUR), "belly": ((.64, .6, .58), FUR)}
 TONES = {i: ASC for i in ("starmote", "comet_toad", "voidstalker", "prism_sentry", "cloudmaw", "starshell_sentinel", "zenith_marshal")}
-TONES |= {"dawn_lion": PELT, "solarch": PELT, "starstag": PELT, "astrarch": {**PELT, "main": ((.46, .5, .62), FUR), "belly": ((.78, .76, .72), FUR), "metal": GOLD}, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "lunarch": {**FEATH, "main": ((.5, .48, .62), FUR), "belly": ((.74, .74, .8), (9, 9, 9))}, "aurorawing": FEATH, "skyrake": FEATH, "zenith_sovereign": {**ASC, "accent": ((.88, .82, .74), (9, 9, 9)), "metal": ((.78, .6, .42), (14, 14, 14)), "main": ((.76, .68, .58), (14, 4, 14)), "dark": ((.4, .42, .6), (14, 4, 14))}}
+TONES |= {"dawn_lion": PELT, "solarch": PELT, "starstag": PELT, "astrarch": {**PELT, "main": ((.5, .52, .66), FUR), "belly": ((.82, .84, .9), FUR), "metal": GOLD}, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "lunarch": {**FEATH, "main": ((.5, .48, .62), FUR), "belly": ((.74, .74, .8), (9, 9, 9))}, "aurorawing": FEATH, "skyrake": FEATH, "zenith_sovereign": {**ASC, "accent": ((.88, .82, .74), (9, 9, 9)), "metal": ((.78, .6, .42), (14, 14, 14)), "main": ((.76, .68, .58), (14, 4, 14)), "dark": ((.4, .42, .6), (14, 4, 14))}}
 
 
 def seam(s, pts, r=.012, core=True):
@@ -204,11 +204,76 @@ def lunarch(c):
 
 
 def astrarch(c):
-    """The Star Royal (step 331): the Starstag's frame, a crown of gold-and-starlight tines over its antlers (mesh "crown": hidden when it breaks)."""
-    starstag(c, "astrarch", True)
+    """The Star Royal (redrawn in step 642, owner's pick "the Wheel"): a stag-shaped hole in the night sky. Near-black, a few large
+    stars, heavy shoulders under a pale mane; its two antlers close into one great ring behind the head, with the crown (mesh
+    "crown": hidden when it breaks) standing inside it. The Starstag's skeleton, its own shape."""
+    c.bend_along("Hips", [("Hips", (0, .12, -.46)), ("Neck", (0, .44, -.7))]); c.detail = .9
+    def hoof(g, x, y, z, w=1.):
+        for e in (1., -1.): g.add(tip((x + .024*e*w, y + .06, z + .01), (x + .036*e*w, y - .05, z - .1), .062*w), "metal", k=.006)
+        g.add(torus((x, y + .1, z + .01), .056*w, .014), "metal", k=.004); g.add(limb((x, y + .2, z + .02), (x, y + .06, z + .02), .045, .066*w), "belly", k=.01)
+        for k in range(8): q = 45*k; g.add(ribbon([(x + sn(q)*.035, y + .23, z + .02 + cs(q)*.035), (x + sn(q)*.08, y + .12, z + .02 + cs(q)*.08), (x + sn(q)*.09, y + .02, z + .03 + cs(q)*.09)], (.024, .036, .005), (sn(q), .2, cs(q)), .014), "belly", k=.006)
+    def bigstar(g, at, r, n):                                                            # a star cut wide enough for the arena camera
+        n = V(n, float); n /= np.linalg.norm(n); u = np.cross(n, (0, 0, 1.)); u /= np.linalg.norm(u); v = np.cross(u, n); at = V(at) + n*.012
+        for k in range(8): q = 45*k; d = v*cs(q) + u*sn(q); L = r*(1 if k % 2 == 0 else .5); g.add(limb(tup(at), tup(at + d*L), r*.2, .008), "belly", k=.012)
+        g.add(ball(tup(at + n*.015), r*.24), "glow", k=.004)
+    for i in range(2):
+        s = side(c, f"Leg{i}"); g = Sculpt("main"); g.add(blob((0, .08, 0), (.155, .29, .235))); g.add(blob((.05*s, .02, .08), (.1, .2, .13)), k=.05); g.add(limb((.01*s, -.08, -.04), (.02*s, -.3, -.02), .115, .07), k=.06)
+        g.add(limb((.02*s, -.3, -.02), (.02*s, -.42, .12), .066, .046), k=.02); g.add(limb((.02*s, -.42, .12), (.02*s, -.72, .02), .046, .04), k=.02); g.add(tip((.02*s, -.4, .14), (.02*s, -.35, .23), .046), "metal", k=.01)
+        hoof(g, .02*s, -.75, .0); bigstar(g, _hit(g, V((.7*s, .14, .02)), V((-s, 0, 0))), .15, (s, .35, .1)); g.carve(rbox((0, -.88, 0), (.4, .09, .4), 0.), k=.005)
+        c.sculpt(f"Leg{i}", "leg", g, .0065, 1700); c.bend(f"Leg{i}", g, .02, {f"Leg{i}": ((0, .08, 0), (.02*s, -.4, .1)), f"Shin{i}": ((.02*s, -.44, .12), (.02*s, -.8, 0))})
+        s = side(c, f"Arm{i}"); a = Sculpt("main"); a.add(blob((.02*s, .02, .02), (.135, .26, .19))); a.add(limb((0, -.1, .02), (0, -.48, -.02), .1, .056), k=.04); a.add(ball((0, -.49, -.03), .064), k=.02); a.add(limb((0, -.5, -.02), (0, -.93, .02), .046, .041), k=.015)
+        hoof(a, 0, -.985, 0); a.add(cyl((0, -.62, 0), (0, -.72, .01), .058, .01), "metal", k=.005); a.add(ball((0, -.67, -.055), .02), "glow", k=.003)
+        c.sculpt(f"Arm{i}", "arm", a, .006, 1600); c.bend(f"Arm{i}", a, .02, {f"Arm{i}": ((0, 0, 0), (0, -.47, -.02)), f"Fore{i}": ((0, -.5, -.02), (0, -.98, 0))})
+    b = Sculpt("main")                                                                   # heavy shoulders and withers, a hollow flank, strong haunches
+    b.add(blob((0, .1, -.36), (.34, .42, .36))); b.add(blob((0, .4, -.28), (.21, .2, .3)), k=.12); b.add(blob((0, .06, .06), (.23, .25, .42)), k=.12); b.add(blob((0, .07, .4), (.265, .27, .27)), k=.1); b.add(blob((.2, .16, -.34), (.15, .26, .2), (0, 0, -12)), k=.05, sym=True)
+    chain(b, [(0, .2, -.5), (0, .42, -.68), (0, .57, -.76)], [.26, .18, .12], k=.08)
+    for k in range(4): b.carve(limb((.215, .16, -.02 + .08*k), (.225, -.06, .03 + .08*k), .012), k=.035, sym=True)
+    for r in range(4):                                                                   # the starlit mane: a deep fall under the throat,
+        for k in range(13):
+            q = 360*(k + .5*(r % 2))/13; d = V((sn(q), 0, -cs(q))); L = .22 + .15*(1 + cs(q)); o = V((0, .52 - .1*r, -.72 + .06*r)); w = .13 + .035*r
+            b.add(ribbon([o + d*w*.7, o + d*(w + .1) + V((0, -L*.35, 0)), o + d*(w + .08) + V((0, -L*(1 + .12*(k % 2)), 0))], (.05, .072, .008), tup(d + V((0, .5, 0))), .024), "belly", k=.01)
+    for r in range(2):                                                                   # and a cape over the withers, for the camera above
+        for k in range(11):
+            q = -100 + 20*k + 8*r; d = V((sn(q), 0, cs(q))); o = V((0, .56 - .02*r, -.6 + .05*r))
+            b.add(ribbon([o + d*.1, o + d*(.3 + .07*(1 - r)) + V((0, .05 - .05*r, 0)), o + d*(.47 + .11*(1 - r) + .04*(k % 2)) + V((0, -.12 - .18*abs(sn(q)), 0))], (.055, .08, .009), (0, 1, 0), .028), "belly", k=.01)
+    st = Sculpt("belly")
+    for s in (1., -1.):                                                                  # one constellation down each side, few stars and large
+        P = [_hit(b, V((.7*s, y, z)), V((-s, -.35, 0))/math.hypot(1, .35)) for y, z in ((.5, -.02), (.32, .2), (.5, .42))]
+        for p, q in zip(P, P[1:]): m = _hit(b, (p + q)/2 + V((.2*s, .16, 0)), V((-s, -.8, 0))/math.hypot(1, .8)); st.add(limb(tup(p), tup(m), .011), "metal", k=.003); st.add(limb(tup(m), tup(q), .011), "metal", k=.003)
+        for p, r in zip(P, (.17, .12, .2)): bigstar(st, p, r, (s, .8, 0))
+    c.sculpt("Hips", "body", b, .0085, 6000); c.sculpt("Hips", "stars", st, .005, 1300, max_cell=.009)
+    h = Sculpt("main"); h.add(blob((0, .03, 0), (.12, .13, .16))); h.add(limb((0, .02, -.08), (0, -.06, -.36), .1, .056), k=.04); h.add(limb((0, -.05, -.06), (0, -.1, -.3), .066, .038), k=.02); h.add(blob((0, -.075, -.385), (.058, .05, .05)), "dark", k=.02)
+    h.carve(blob((.03, -.07, -.425), (.012, .016, .02)), k=.006, slot="pupil", sym=True); h.carve(limb((.045, -.105, -.38), (.066, -.085, -.24), .006), k=.008, sym=True)
+    h.add(ribbon([(0, .15, -.04), (0, .09, -.18), (0, .01, -.33)], (.05, .05, .012), (0, 1, -.3), .016), "belly", k=.008); star(h, (0, .17, -.1), .15, (0, .9, -.4), 4, "belly")
+    for s in (1., -1.):
+        h.add(blob((.076*s, .078, -.11), (.05, .024, .058), (10, -10*s, 18*s)), k=.012); h.add(ribbon([(.09*s, .07, .05), (.22*s, .06, .09), (.33*s, .0, .14)], (.035, .055, .006), (0, .4, -1), .018), k=.012); h.paint(ribbon([(.12*s, .07, .03), (.22*s, .06, .065), (.3*s, .01, .11)], (.016, .03, .006), (0, .4, -1), .022), "belly")
+    h.carve(ball((.08, .045, -.12), .03), k=.008, slot="pupil", sym=True)
+    for k in range(5): h.add(ribbon([(.02*(k - 2), -.11, -.24 + .04*k), (.027*(k - 2), -.21, -.22 + .04*k), (.02*(k - 2), -.3, -.17 + .04*k)], (.02, .028, .004), (0, 0, -1), .013), "belly", k=.006)
+    c.sculpt("Head", "head", h, .005, 2900); eyes(c, "Head", [(.082, .045, -.124, .025)], (.6, .3))
+    an = Sculpt("dark"); C = V((0, .84, .28)); R = 1.; u = V((0, sn(40), cs(40)))        # the wheel leans back 50 degrees: clear of the back when the head goes up
+    ring = lambda s, q, m=1.: C + V((sn(q)*s*R*m, 0, 0)) - u*cs(q)*R*m
+    for s in (1., -1.):
+        A = [46 + 9.6*k for k in range(14)]; W = [.066 - .00022*(k - 3)**2*1.4 for k in range(13)] + [.012]
+        beam = [V((.06*s, .11, .02)), V((.14*s, .14, -.08)), V((.27*s, .16, -.17)), V((.42*s, .2, -.23)), V((.57*s, .28, -.255))]
+        chain(an, [tup(p) for p in beam + [ring(s, q) for q in A]], [.06, .064, .068, .068, .068] + W, k=.016)
+        for q in (66, 106, 146): an.add(limb(tup(ring(s, q - 1.1)), tup(ring(s, q + 1.1)), .079 - .00012*q), "metal", k=.004)   # gold bands
+        E = []
+        for k, q in enumerate((56, 76, 96, 116, 136, 156)):                              # gold tines, long and short, a star on each
+            L = .36 if k % 2 == 0 else .24; e = ring(s, q + 6, 1 + L); E.append(e); chain(an, [tup(ring(s, q - 1)), tup(ring(s, q, 1 + L*.5)), tup(e)], [.05, .034, .009], "metal", .012); an.add(ball(tup(e), .046), "glow", k=.004)
+            if k % 2: chain(an, [tup(ring(s, q)), tup(ring(s, q + 4, .86)), tup(ring(s, q + 5, .7))], [.042, .028, .008], "metal", .012)
+        for p, q in zip(E, E[1:]): an.add(limb(tup(p), tup(q), .0115), "metal", k=.002)  # threads between the stars
+    c.sculpt("Head", "antlers", an, .005, 6200, max_cell=.0105)
+    cr = Sculpt("metal"); o = V((0, .3, .1))
+    for k in range(7):
+        d = V((sn(360*k/7), 0, cs(360*k/7))); H = .62 if k % 2 else .44; e = o + d*(.18 + .09*(k % 2)) + V((0, H, 0)); m = o + d*.27 + V((0, H*.5, 0))
+        chain(cr, [tup(o + d*.2), tup(m), tup(e)], [.036, .028, .009], k=.012); cr.add(ball(tup(e), .042), "glow", k=.004)
+    cr.add(torus(tup(o), .2, .02, (90, 0, 0)), "metal", k=.003); cr.add(torus(tup(o + V((0, .07, 0))), .215, .009, (90, 0, 0)), "metal", k=.003); c.sculpt("Head", "crown", cr, .005, 2700, max_cell=.0095)
+    t = Sculpt("belly"); t.add(limb((0, 0, -.06), (0, .01, .06), .06, .04), "main")
+    for k in range(9): q = -48 + 12*k; t.add(ribbon([(0, 0, -.02), (sn(q)*.12, .05, .12), (sn(q)*.2, -.06, .27), (sn(q)*.19, -.24, .33 + .04*(k % 2))], (.035, .055, .05, .006), (0, 1, .4), .018), k=.01)
+    c.sculpt("Tail0", "tail", t, .005, 900); c.paint_hide(TONES["astrarch"])
 
 
-def starstag(c, tone="starstag", crown=False):
+def starstag(c):
     """The Star's guard: a tall, gaunt stag of slate and starlight, constellations set in its flank, a whole sky in its antlers."""
     c.bend_along("Hips", [("Hips", (0, .12, -.46)), ("Neck", (0, .44, -.7))])
     c.detail = 1.05
@@ -245,19 +310,12 @@ def starstag(c, tone="starstag", crown=False):
         for k in range(3): p = M[1]*(1 - k*.5) + M[3]*k*.5 if k != 1 else M[2]; an.add(torus(tup(p), .031, .009, (20, 0, 30*s)), "metal", k=.003)
         for (p, q) in (((.12*s, .38, -.2), (.22*s, .6, -.14)), ((.56*s, .84, .02), (.46*s, 1.02, -.02)), ((.22*s, .6, -.14), (.27*s, .97, -.06)), ((.46*s, 1.02, -.02), (.27*s, .97, -.06))): an.add(limb(p, q, .0055), "metal", k=.002)       # threads between the stars
     c.sculpt("Head", "antlers", an, .005, 3600, max_cell=.0085)
-    if crown:
-        cr = Sculpt("accent")
-        for k in range(7):
-            a = 360*k/7; d = V((sn(a), 0, cs(a))); base = d*.3 + V((0, .62, -.04)); top = d*(.24 + .1*(k % 2)) + V((0, 1.18 + .24*(k % 2), -.04))
-            chain(cr, [tup(base), tup((base + top)/2 + d*.05), tup(top)], [.03, .022, .008], k=.012); cr.add(ball(tup(top), .036), "glow", k=.004)
-        cr.add(torus((0, .64, -.04), .3, .012, (90, 0, 0)), "metal", k=.003)
-        c.sculpt("Head", "crown", cr, .005, 3200, max_cell=.0085)
     for i in range(2):
         s = side(c, f"Arm{i}"); a = Sculpt("main"); a.add(blob((0, -.02, .02), (.095, .2, .13))); a.add(limb((0, -.1, .02), (.0, -.48, -.02), .075, .046), k=.04); a.add(ball((0, -.49, -.03), .05), k=.02); a.add(limb((0, -.5, -.02), (0, -.93, .02), .037, .033), k=.015); hoof(a, 0, -.985, .0); a.add(cyl((0, -.6, -.0), (0, -.76, .01), .047, .01), "metal", k=.005); a.add(ball((0, -.68, -.045), .018), "glow", k=.003); seam(a, [(.08*s, .12, -.04), (.1*s, -.04, .0), (.07*s, -.22, .0)], .008)
         c.sculpt(f"Arm{i}", "arm", a, .006, 1400); c.bend(f"Arm{i}", a, .02, {f"Arm{i}": ((0, 0, 0), (0, -.47, -.02)), f"Fore{i}": ((0, -.5, -.02), (0, -.98, 0))})
     t = Sculpt("belly")
     for k in range(9): a = -48 + 12*k; t.add(ribbon([(0, .0, -.04), (sn(a)*.1, .04, .1), (sn(a)*.16, -.06, .22), (sn(a)*.14, -.2, .25 + .02*(k % 2))], (.03, .045, .04, .005), (0, 1, .4), .016), "belly" if k % 2 else "dark", k=.01)
-    c.sculpt("Tail0", "tail", t, .005, 600); c.paint_hide(TONES[tone])
+    c.sculpt("Tail0", "tail", t, .005, 600); c.paint_hide(TONES["starstag"])
 
 
 def aurorawing(c):
