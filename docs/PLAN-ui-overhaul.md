@@ -1,8 +1,30 @@
 # UI overhaul: menus and item cards (design step 685)
 
-**Status: waiting for the owner to pick a direction. Nothing in the game has changed.**
+**Status: the owner picked (step 685 -> 686). Building.** Their words, passed on by the front desk:
+"I want A for the item cards. C for the Bag. And C for the forge".
 The owner's ask: "the menus and item cards all overhauled and given a really high quality triple AAA treatment".
 The earlier `docs/PLAN-ui-polish.md` (done) was about missing information, not the look.
+
+## How A and C fit together (the builder's picks; the owner can change them)
+- **Item card = A**, everywhere a piece of gear is focused (bag, pickers, shops, Forge). Wide (two columns) and narrow forms.
+- **Bag = C**: creature and gear slots left, the list in two columns right. **Equipment and the weapon / armor pickers use it too**
+  (same creature and slots). "Full card" puts A's card over the creature while the list stays live.
+- **Forge = C**: creature left, one panel right. Presentation only: no change to costs, choices or confirms.
+- **Not named, unchanged until asked:** shops (layout), pause menu, options, quest log, shrines, Compendium, title.
+- The new typeface is used by the new card and the C pages only, never through `UiStyle.font()`.
+
+## Build prompts (one step each; claim it per `session-sync`; merge when verified)
+1. **Card (step 686).** Item pictures (`tools/item_art.gd` -> `assets/ui/items/`, drawn-icon fallback), Rajdhani
+   (`assets/ui/fonts/`), `scripts/ui/gear_card.gd` shown by `MenuScreen` for gear entries. Keep everything today's card says:
+   LOCKED reason, every comparison line, mastery text, granted spell, Deep perk, Pure-cut, NEW / FAV / LOADOUT.
+2. **C bag.** A custom two-column Container that keeps `_list` flat (`get_child(i)` is `_entries[i]`); four-way movement past
+   headers; check button clashes (D-pad right = Reactions today, Y = sort, LB/RB = page); creature preview of the focused
+   weapon, debounced, restored on leaving; slots are display only. One column if two don't fit at Larger.
+3. **C forge.** The Forge pages in the same layout; chosen fodder amber + tick + a word; confirms stay.
+4. **Ask** about the unnamed screens, with real renders.
+
+Every step: renders of the full bag, `ascend_card`, a locked piece, armor and a Common piece at Normal, `TEXT_SIZE=2` and
+once at 1280x720; unit tests; the bot run `python3 tools/sh/scope.py` names. Mockups: `art/ui-overhaul/*.jpg`, `mock.py`.
 
 ## What is wrong today (`art/ui-overhaul/0-today.jpg`)
 - Items are tiny line icons, though 21 weapon models exist and look different by grade.
@@ -25,13 +47,3 @@ The earlier `docs/PLAN-ui-polish.md` (done) was about missing information, not t
 - Forge fodder is picked in amber with a tick, not red. Red stays danger and Mythic (no change to the rarity colours).
 - No standing rule changes. GDD 16 "each menu is a single panel in three parts" would be rewritten for A or C.
 - Large text: A's card scrolls with a "MORE" mark (checked in the mockup at 130%; the builder checks every page at all sizes, `menu-fit`).
-
-## Build steps (direction A; B or C are about one step longer)
-1. Look foundation (`UiStyle`, `UiIcon`): typeface, colours, rarity pips, grade mark.
-2. Item art: a tool that renders each weapon; emblems for armor, relics, chips.
-3. The item card (`GearItem.sections` → header art, big number, two columns, scroll).
-4. Bag and equipment screens in the new layout (`menu_screen.gd`, `game_menus.gd`). The biggest step.
-5. Forge and shops.
-6. The rest: pause menu, options, quest log, shrines, Compendium, title options; fit pass at every size.
-
-Not in scope: the HUD, the passive tree and ascendancy pages.
