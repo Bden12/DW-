@@ -238,6 +238,12 @@ func _draw() -> void:
 			draw_line(c + Vector2(-k * 0.65, k), c + Vector2(-k * 0.65, -k), col, w * 1.4)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-k * 0.65, -k), c + Vector2(k * 0.9, -k * 0.75), c + Vector2(k * 0.45, -k * 0.35),
 				c + Vector2(k * 0.9, k * 0.1), c + Vector2(-k * 0.65, k * 0.05)]), col)
+		"offer":   # step 649: a four-point star, the map's mark for the Wardheart's offer
+			var star := PackedVector2Array()
+			for i in 8:
+				star.append(c + Vector2.from_angle(TAU * i / 8.0 - PI * 0.5) * k * (1.0 if i % 2 == 0 else 0.42))
+			draw_colored_polygon(star, col)
+			draw_circle(c, k * 0.2, Color.WHITE)
 		"new":
 			var tri := PackedVector2Array([c + Vector2(0, -k), c + Vector2(k, k * 0.8), c + Vector2(-k, k * 0.8), c + Vector2(0, -k)])
 			draw_polyline(tri, col, w)

@@ -355,7 +355,8 @@ func _win() -> void:
 	done = true
 	for h: Node in hazards + falls:      # held: the cave is quiet, and the walk to the last seams is yours
 		h.set("active", false) if h is DeepFall else (h as FloorHazard).set_active(false)
-	hush.clear()
+	hush.clear()      # a fresh grace; past the lamps it comes back, weaker (step 650)
+	hush.strength = Tuning.DEEP_HUSH_HELD
 	_gain(DeepChart.glass(Tuning.DEEP_TRIP_GLASS + int({DeepChart.DEN: Tuning.DEEP_DEPTH.den, DeepChart.HAZARD: Tuning.DEEP_DEPTH.bad,
 		DeepChart.COLOSSUS: Tuning.DEEP_DEPTH.colossus}.get(kind, 0)), depth))
 	chest = _put_chest(seg.place(map.end_chest), 0.5)
@@ -371,13 +372,15 @@ func _win() -> void:
 	finished.emit()
 
 
-## Clear floor for a second chest near the first, away from the way up and the lampstead.
+## Clear floor for a second chest near the first, away from the way up and the lampstead. It must stand in light: in a
+## hall or a lair the whole floor is lit once it is won, on a road cave only the lampstead's circle is.
 func _beside_chest() -> Vector3:
 	var at := seg.place(map.end_chest)
 	for i in 48:
 		@warning_ignore("integer_division")
 		var p := at + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 12.0) * (2.4 + 0.5 * (i / 12))
-		if open_at(to_global(p)) and p.distance_to(seg.place(map.portal)) > 3.2 and p.distance_to(seg.place(map.stead)) > 3.4:
+		if open_at(to_global(p)) and p.distance_to(seg.place(map.portal)) > 3.2 and p.distance_to(seg.place(map.stead)) > 3.4 \
+				and (hall != null or lair != null or p.distance_to(seg.place(map.stead)) < DeepSegment.STEAD_RADIUS - 2.0):
 			return p
 	return at + Vector3(0, 0, 2.0)
 
@@ -473,9 +476,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_try_gate()
 	_view_gate(p)
-	if p.is_dead() or done:
+	if p.is_dead():
 		hush.clear()
-	var lit := done or p.is_dead() or seg.light.light_at(p.global_position) > -SLACK
+	var lit := p.is_dead() or seg.light.light_at(p.global_position) > -SLACK
 	_owed += hush.tick(delta, lit)
 	p.statuses.hold(Enums.Status.HUSH, hush.count())
 	_pay_t += delta
@@ -489,7 +492,7 @@ func _physics_process(delta: float) -> void:
 		_bad_from = -1.0
 		said.emit("Bad ground ahead, right across the road. The Glimmerwick will not wait: cross when it goes quiet, and stay in the light.")
 	_heart(delta, p)
-	seg.light.veil(_veil.tick(delta, get_tree().get_nodes_in_group("enemies"), seg.light, done))
+	seg.light.veil(_veil.tick(delta, get_tree().get_nodes_in_group("enemies"), seg.light))
 
 
 ## The dark closing in: the screen's edge tightens and a heartbeat quickens, each beat on its own pulse.
@@ -497,7 +500,7 @@ func _heart(delta: float, p: PlayerController) -> void:
 	var g := hush.grip()
 	_pulse = maxf(_pulse - delta * 2.5, 0.0)
 	seg.light.grip = g * (0.86 + 0.14 * _pulse)
-	var dark := 0.0 if done else clampf(-seg.light.light_at(p.global_position), 0.0, 1.0)
+	var dark := clampf(-seg.light.light_at(p.global_position), 0.0, 1.0)
 	_eyes.global_position = p.global_position + Vector3(0, 3.0, 0)
 	_eyes.light_energy = move_toward(_eyes.light_energy, EYES * dark, delta * EYES * 1.5)
 	_eyes.omni_range = lerpf(10.0, 6.0, g)
