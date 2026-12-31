@@ -1,6 +1,6 @@
 ---
 name: studio-review
-description: Independent critique of EvoShard by four specialist reviewers (combat director, art director, systems designer, new player advocate), report only, five findings at most. Use for "review this boss / weapon / menu / region / build", "what would a studio say", judging a plan before building it, or a big feature once it is done.
+description: Independent critique of EvoShard by five specialist reviewers (combat, art, systems, UI, new player), report only, five findings at most. Use for "review this boss / weapon / menu / item card / region / build", "what would a studio say", judging a plan before building it, or a big feature once it is done.
 ---
 
 # Studio review
@@ -11,13 +11,14 @@ Each reviewer has a file here (its craft, our targets, where the evidence is). R
 | Reviewer (Claude Code agent) | File | Ask it about |
 |---|---|---|
 | `combat-director` | `combat.md` | enemies, bosses, packs, weapons, parry, hazards in fights |
-| `art-director` | `art.md` | models, animation, effects, environments, how readable a screen is |
+| `art-director` | `art.md` | models, animation, effects, environments, how readable the action is |
+| `ui-designer` | `ui.md` | menus, item cards, HUD, layout, type, pad and mouse use |
 | `systems-designer` | `systems.md` | builds, loot, economy, trees, difficulty, endgame, pacing of power |
 | `new-player-advocate` | `newcomer.md` | the first hours, any new system's first meeting, menus, goals, words |
 
 ## Calling one (the session that asks)
 - **When:** on a plan before it is built (cheapest), and once on a big finished feature. Not on every step, bug fix or number change.
-- **Usually one reviewer**, two if the thing truly spans both. All four only for a region, a release or when the user asks. Each starts cold and costs a session's worth of reading.
+- **Usually one reviewer**, two if the thing truly spans both. All of them only for a region, a release or when the user asks. Each starts cold and costs a session's worth of reading.
 - **Brief it with:** the thing (names, files, GDD section, plan row), plan or finished, the branch or commit, and what the user wants from it. **Don't** give your own opinion of it or say what you hope to hear.
 - **No agents in your tool?** Read this file and the reviewer's file in a fresh session and do the review yourself.
 - **After:** check each finding's evidence yourself, show the user the report in short, and let **them** choose. Build nothing from it unasked. Accepted findings become rows in the shape of `playtest-round`.
