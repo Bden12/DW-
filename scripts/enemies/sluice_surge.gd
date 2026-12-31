@@ -77,6 +77,7 @@ func _burst(share: float) -> void:
 	var h := FloorHazard.make(FloorHazard.Kind.GEYSER, _from.lerp(beside, share), Vector2.ZERO, 0.0, guard.mode, guard.overload)
 	h.phase_offset = h.geyser_period() - FloorHazard.GEYSER_WARN
 	h.throws = false
+	h.hurt_mult = Tuning.SLUICE_SURGE_HURT
 	h.lifetime = FloorHazard.GEYSER_WARN + AFTER
 	h.ready.connect(h.set_physics_process.bind(false))   # driven here
 	bursts.append(h)

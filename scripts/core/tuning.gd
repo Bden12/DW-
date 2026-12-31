@@ -53,7 +53,8 @@ const SLUICEGUARD_GUARD_MULT := 0.5
 const SLUICEGUARD_OPEN := 4.0
 ## Its room (step 679, SluiceSurge): an edge geyser's water marches in to you, this many bursts, this often (s).
 const SLUICE_SURGE_FIRST := 5.0
-const SLUICE_SURGE_REST := 7.0
+const SLUICE_SURGE_REST := 10.0
+const SLUICE_SURGE_HURT := 0.5       # x an ordinary geyser's
 const SLUICE_SURGE_BURSTS := 3
 ## The Thornwarden (Blightroot Hollow's mini-boss, step 149): its bark takes THORNWARDEN_BARK_MULT of a
 ## blow or shot from its front arc; after an Uproot charge it is stuck THORNWARDEN_STUCK s, bark open,

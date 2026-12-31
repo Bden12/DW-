@@ -93,7 +93,7 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 | Specimen Zero | The containment line from the start; coolant, then lasers and belts | The line comes through him about every 3 s; half pace in a topple | Rebuilt, not played yet | done (665) |
 | Lode Warden | Ore carts and dragged iron from the start, more in phase 2, the roof in phase 3 | Iron through where you stand, and a cart if it hangs across a rail; half pace in a topple | Rebuilt, not played yet | done (667) |
 | Tolmarrow | Six bells toll by themselves: one from the start, two in sequence from phase 2, faster in phase 3 | The nearest bell tolls as it falls; half pace in a topple | Rebuilt, not played yet | done (668) |
-| Sluiceguard | An edge geyser's water marches in to you, three bursts about every 7 s | The next march comes at once when he is parried | Rebuilt, not played yet | done (679) |
+| Sluiceguard | An edge geyser's water marches in to you, three bursts about every 10 s | The next march comes at once when he is parried | Rebuilt, not played yet | done (679) |
 | Bellwether | Sour ground crawls after it: one patch from the start, two from phase 2 | One wells up at its side and creeps round to you; half pace in a topple | Rebuilt, not played yet | done (679) |
 | Wickgulper | Two of the cave's hazards from the start, four in phase 2 | The cave strikes beside it, again and again; longer rests in a topple | Rebuilt, not played yet | done (679) |
 | Lunarch | The sea washes over the isle on its own clock; bridges fade from phase 2 | A low wave across it; longer rests in a topple | Rebuilt, not played yet | done (679) |
@@ -104,7 +104,7 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 The smallest change that meets rules 1-4 and 7 for each; as with Klaxon and Vesper, none of them can be turned on the boss (rule 6's second half).
 `RoomClock` (`scripts/enemies/room_clock.gd`) keeps the time: an opening brings the next event forward, a topple stretches only the rests, and nothing
 begins while two red marks are on you. What bursts beside a boss never throws you (`throws`): the first try did, and doubled the Sluiceguard's fight.
-- **Sluiceguard** (`SluiceSurge`, `Tuning.SLUICE_SURGE_*`): three small geysers march from an edge vent to where you stand beside him. Gentle on purpose: the vents'
+- **Sluiceguard** (`SluiceSurge`, `Tuning.SLUICE_SURGE_*`): three small geysers march from an edge vent to where you stand beside him. Gentle on purpose: half a geyser's damage, the vents'
   whole second of warning, one march at a time however many guards there are, and none begins while anything red is on you.
 - **Bellwether** (`Bellwether.CREEP*`): 2 m/s round the ram, so a walk outpaces it. It marks its spot for a second, slows, then poisons after half a second in it. None while
   it tolls or roars.

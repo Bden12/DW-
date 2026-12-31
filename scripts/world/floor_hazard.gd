@@ -103,6 +103,8 @@ var rest_mult := 1.0
 var hits: int = 0
 ## GEYSER: it throws whoever it hits clear. Off for one that bursts beside a boss (step 679): that moves you round it, not away.
 var throws := true
+## GEYSER: x what it costs you (step 679: the Sluiceguard's marching ones are gentler).
+var hurt_mult := 1.0
 ## Off: no effect and a dim, drained look. Valves switch sets of hazards through `tag`.
 var active := true
 ## CONVEYOR: the lane's direction (radians, 0 = +x); `reverse_conveyor` flips it (puzzles).
@@ -472,7 +474,7 @@ func _erupt() -> void:
 			_hit(p, COOLANT_DAMAGE, Enums.Element.WATER)
 			p.apply_status(Enums.Status.CHILL)
 		else:
-			_hit(p, GEYSER_DAMAGE, Enums.Element.WATER)
+			_hit(p, GEYSER_DAMAGE * hurt_mult, Enums.Element.WATER)
 		var away := _pos(p) - _pos(self)
 		away.y = 0.0
 		if away.length() < 0.1:
