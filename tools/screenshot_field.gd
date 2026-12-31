@@ -274,6 +274,15 @@ func _process(_delta: float) -> bool:
 				arena.rig.pitch_degrees = sv[3]
 				arena.rig.yaw = deg_to_rad(sv[4])
 				arena.apply_look(1.0)
+			"sky_citadel", "sky_citadel_open":
+				# Step 673: the citadel's gate as you walk up to it, by the game's own camera: two seals won, or all three and open.
+				for s in CitadelGate.SEALS.slice(0, 2 if view == "sky_citadel" else 3):
+					arena.progress.quests_done[s] = true
+				if view == "sky_citadel_open":
+					arena.progress.quests_done[SkyreachField.CITADEL_OPENED] = true
+				f._refresh_doors()
+				at = f.sanctum_doors["citadel"].position + Vector3(0, 0, float(OS.get_environment("BACK")) if OS.get_environment("BACK") != "" else 8.0)
+				arena.apply_look(1.0)
 			"sky_trail":
 				# Step 356 (R1): the star trail across the hub, as it shows once the Starhook trial is won.
 				f.trial_done = true
