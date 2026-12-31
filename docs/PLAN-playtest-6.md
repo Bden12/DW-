@@ -126,6 +126,7 @@ Tests to watch: test_step572, test_laser_run, the grounds runs' tests, the bot's
 ```
 
 ### L Lasers you can read
+**Done (step 648):** the owner picked look A (posts and arrows).
 ```
 Use lean-session and session-sync. Your step number is 648; don't take another. Plan: docs/PLAN-playtest-6.md, item L. Skills: dungeon, lean-session.
 Note: "I dont like how the lasers look in the crucible as it is hard to tell which one to jump over? is it two back to back lazers and the shadow of one of them or 4 total lazers?"

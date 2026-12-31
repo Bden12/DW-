@@ -269,3 +269,58 @@ func test_tell_fills_during_warn_then_fires() -> void:
 
 func test_laser_charge_is_a_baked_sound() -> void:
 	check(SfxSynth.SOUNDS.has("laser_charge"), "laser_charge is a sound")
+
+
+## Step 648: what you see is what hits. Every drawn bright line lies on a live beam at the beam's own height, one line a beam.
+func test_drawn_beams_match_hit_beams() -> void:
+	var made: Array = [LaserHazard.gate(Vector3.ZERO, 0.4, 5.0), LaserHazard.sweeper(Vector3.ZERO, false),
+		LaserHazard.sweeper(Vector3.ZERO, true, true, 0.0, 6.0)]
+	for k in [LaserHazard.Kind.SCAN, LaserHazard.Kind.TWIN, LaserHazard.Kind.CROSS, LaserHazard.Kind.RING,
+			LaserHazard.Kind.ROTOR, LaserHazard.Kind.ROTOR_BAR, LaserHazard.Kind.PAIR, LaserHazard.Kind.BOX]:
+		var h := LaserHazard.security(k, Vector3.ZERO, Vector2(12, 12))
+		h.set_active(true)
+		made.append(h)
+	for h in made:
+		var name: String = LaserHazard.Kind.keys()[h.kind]
+		h._build()
+		h.advance(h.gate_dead() + LaserHazard.GATE_WARN + 0.2 if h.kind == LaserHazard.Kind.GATE \
+			else LaserHazard.SWEEP_WARN + h.travel_time() * 0.3)
+		h._animate(0.0)
+		var live: Array = h._beams
+		eq(h.drawn_beams.size(), live.size(), "%s: one bright line a beam" % name)
+		for i in live.size():
+			var line: PackedVector3Array = h.drawn_beams[i]
+			for j in 9:
+				var at := LaserHazard._along(line, j / 8.0)
+				near(at.y, h.beam_top(), 0.001, "%s: drawn at the height that hits" % name)
+				# A ring's polyline cuts inside the circle by less than the hit band.
+				check(h.beam_hits(live[i], Vector3(at.x, 0, at.z)), "%s: a body under the drawn beam is hit" % name)
+				check(not h.beam_hits(live[i], at), "%s: feet at the drawn height are clear" % name)
+		h.free()
+
+
+## Step 648: the warning is arrows for a moving beam and a dashed line for a still one, and it shows as early as before.
+func test_warning_is_arrows_or_a_countdown() -> void:
+	var s := LaserHazard.security(LaserHazard.Kind.SCAN, Vector3.ZERO, Vector2(10, 10))
+	s.set_active(true)
+	s._build()
+	s.advance(0.1)
+	s._animate(0.0)
+	eq(s.drawn_beams.size(), 0, "no bright line before the pass")
+	eq(s.drawn_warn.size(), 1, "a dashed line where it will fire")
+	eq(s.drawn_arrows.size(), 0, "nothing moves yet")
+	s.advance(LaserHazard.SWEEP_WARN - LaserHazard.AHEAD * 0.5 - 0.1)
+	s._animate(0.0)
+	check(s.drawn_arrows.size() > 0, "arrows once the beam will move within AHEAD")
+	s.advance(LaserHazard.AHEAD)
+	s._animate(0.0)
+	eq(s.drawn_warn.size(), 0, "no second line while the beam is live")
+	check(s.drawn_arrows.size() > 0, "arrows lead a live beam")
+	var g := LaserHazard.gate(Vector3.ZERO, 0.0, 5.0)
+	g._build()
+	g.advance(g.gate_dead() + 0.2)
+	g._animate(0.0)
+	eq(g.drawn_warn.size(), 1, "a gate's countdown")
+	eq(g.drawn_arrows.size(), 0, "a gate doesn't move")
+	s.free()
+	g.free()
