@@ -1512,6 +1512,26 @@ The hands could not see a laser before; they now jump sweeping ones (`human_hand
 - No multiplier moved. A blow costs 13 to 18% of max HP on Normal and 20 to 26% on Hard (`boss_hits.gd`), not the 24 to 33% the plan expected of step 651.
 - Easy to tune: `Tuning.SZ_LINE_*`, `SZ_LUNGES`, `SZ_SPIT*`, `BOSS_TOPPLE_PACE`.
 
+### Balance check after playtest 6 (step 687)
+The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skilled hands; damage is % of max HP; "before" is `main` just before steps 679-683, on the same seeds. *Chance* = the 90% range of the difference holds 0.
+**The hands had been blind to three of the new hazards** (`human_hand.gd`: the Sovereign's floor beam, Patient Nine's wall lines, the Custodian's curtain); taught, in both versions. Numbers from before that read too high.
+
+| Normal | Pairs | Length before / after, s | Damage before / after | Falls a fight |
+|---|---|---|---|---|
+| Thornwarden | 8 | 32 / 42, longer | 127 / 143, chance | 0.1 / 0.1 |
+| Zenith Sovereign | 8 | 142 / 147, chance | 350 / **496** | 0.9 / 1.6 |
+| ... with the jump fix below | 8 | 151 | 494 | 1.6 |
+| Specimen Zero | 8 | 84 / 84 | 172 / 164, chance | 0.1 / 0.1 |
+| Custodian's room | 8 | 46 / 62, longer | 74 / **143** | 0.1 / 0.3, chance |
+| Bellwether (his floor, Hard) | 5 | 158 / 161, chance | not measured | 0 |
+| Wickgulper, in his real lair | 8 | 41 / 42, chance | 152 / 143, chance | 2 and 3 of 8 lost |
+
+- **The Thornwarden did not get easier.** The 21 to 28 s came from the old bot, which ignores hazards.
+- **Fixed: a jump beside the Sovereign came down on the back of her beam** (16 of 19 hits in two logged fights). At 2.4 to 3.2 m it took up to 0.65 s to pass, and a short jump clears 0.6 s: it turns 10% faster and is 10% narrower
+  (`ZS_HAND_RATE` 0.85 to 0.935, `ZS_HAND_WIDTH` 0.70 to 0.63). Of the beams sent, 11% still caught a landing, 33% before. It did not lower the total.
+- **Open, for the owner:** her beam at 60% damage (438%, 1.1 falls a fight, 8 fights) or as it is.
+- **Still playing:** the Spire before and after, and the Swarm trial on Hard and up.
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less
