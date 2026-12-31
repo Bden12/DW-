@@ -557,3 +557,16 @@ More leaves, fewer triangles: a tree's leaves are drawn once and only its core c
 | Dock with a pack (17,43) | 1,168 → 1,113 | 958k → 1,028k |
 
 Inside the field budget (2,000 / 1.2M). Video memory: textures 323 → 328 MB, meshes 90 → 92 MB. Frame rate not measured; the slabs add 9 noise-tile reads a pixel.
+
+## Step 656: the Skyreach in the richer look (2026-12-31)
+`FIELD=skyreach tools/sh/render.sh saltmere_tour`, High, 1600x900, seen + shadows, before this step and after:
+
+| View (cell) | Draw calls | Triangles |
+|---|---|---|
+| hub, wide (40,36) | 1,708 → 1,737 | 781k → 962k |
+| landing isle, wide (40,52) | 767 → 781 | 293k → 387k |
+| Dawn isle, wide (40,6) | 909 → 915 | 663k → 721k |
+| Dawn isle with its pack (40,6) | 1,034 → 1,031 | 1,132k → 1,185k |
+| hub with its pack (36,38) | 1,178 → 1,229 | 989k → 1,115k |
+
+Inside the field budget (2,000 / 1.2M); the Dawn isle's fight is close to it. Video memory: textures 322 → 326 MB, meshes 84 → 85 MB. Frame rate not measured.
