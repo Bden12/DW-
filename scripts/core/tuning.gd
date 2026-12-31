@@ -44,6 +44,8 @@ const PARRY_BURST_STAGGER := 1.0
 const PARRY_CHAIN_PITCH := [1.0, 1.18, 1.4]   # the parry's clang, by its place in the chain
 ## The "parry now" cue (step 563): a red circle on a player closes a ring on their feet for AttackTelegraph.CUE_TIME.
 const PARRY_CUE_PITCH := 1.8       # its tick ("guard_up", as the Sluiceguard's cue)
+## Step 660 (owner: "slow heavy hitters only"): a regular brute whose plain blow winds up this long or longer shows a small sign before it.
+const HEAVY_SIGN_WINDUP := 0.60
 const PARRY_CUE_GAP := 0.15        # circles landing together tick once
 ## The Sluiceguard's armour: it takes this share of damage unless you parried it in the last
 ## SLUICEGUARD_OPEN seconds (GDD 08).
