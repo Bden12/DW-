@@ -954,7 +954,7 @@ func _process(delta: float) -> void:
 	if not under:
 		_down_goal = HALF_OUT if stage == Stage.MOVE and _cur is LodeMoves.Burrow and _cur.is_open() else 0.0
 	_down = move_toward(_down, _down_goal, delta * DEPTH / (0.35 if _down_goal > 0.0 else 0.14))
-	model.position.y = -_down
+	model.position.y = -_body_height * 0.5 - _down      # it hangs under body_mesh, half its height up (Combatant.attach_model)
 	model.visible = _down < DEPTH - 0.05
 	if _mounds != null and _mounds.visible:
 		_mounds_t += delta
