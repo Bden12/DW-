@@ -690,6 +690,11 @@ func _gate_run() -> void:
 	var far := h.global_position + Vector3(13.0, 0, 10.5)
 	b.hold = true
 	b.moves.cancel_all()
+	# None of its bearers about: one that walks up to you brings its light, and the Hush never starts (step 667).
+	for adds in b._bearers:
+		if is_instance_valid(adds):
+			adds.dismiss()
+	h.clear_lights()
 	_stand(far)
 	print("     falls %d, HP %d" % [h.falls.size(), roundi(p.hp)])
 	await _wait(func(): return d.hush.count() > 0, 8.0)
