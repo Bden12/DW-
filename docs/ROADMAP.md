@@ -2,7 +2,7 @@
 
 **The owner's ear, 29 Dec 2026:** the replaced sounds (steps 489-496) and every region's own music and ambience (steps 557, 560) are judged good. The Deep's, the Faults' and the Long Wager's own scores (steps 592, 595) are kept too; their ambience is still the Spire's. Done.
 
-**Next, 31 Dec 2026: playtest 6** ([PLAN-playtest-6.md](PLAN-playtest-6.md), steps 645-666): the owner's notes on build 0.631. Normal about 25% harder,
+**Next, 31 Dec 2026: playtest 6** ([PLAN-playtest-6.md](PLAN-playtest-6.md)): the owner's notes on build 0.631. Normal about 25% harder,
 a boss arena standard with the weakest fights rebuilt, clearer puzzles and lasers, Ascendancy trees, Lantern Deep gear. Planned, nothing built yet.
 
 **Progress, 24 Dec 2026 (steps 505-531): armor builds, spells, and the endgame explained.**
