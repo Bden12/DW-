@@ -25,7 +25,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 4 | B6 | Custodian and Thornwarden | next free | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
 | 4 | B7 | The other weak arenas, one by one | next free | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
 | 4 | T | Trials of the Grid and the Swarm | next free | `crucible.gd` (secrets; **after B1**) | L |
-| 4 | R | Flare run | next free | `dawn_sanctum.gd` (room X) | M |
+| 4 | R | Flare run: **done, step 672** ([PLAN-flare-run.md](PLAN-flare-run.md)) | 672 | `flare_run.gd`, `dawn_sanctum.gd` (room X) | M |
 | 4 | J | Bigger, harder climbing towers | next free | `wayside_ruin.gd` | M |
 | 4 | C | The Orrery Citadel's opening film | next free | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
 | 4 | A | Ascendancy trees | next free | `ascendancy_page.gd`, a new view | L |
@@ -77,7 +77,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Ascendancy trees are a list | The nodes already have tree positions; the page draws rows | A | open |
 | Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | open |
 | Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | open |
-| Flare run is lame | Three flares and a chest in one room | R | open |
+| Flare run is lame | Three flares and a chest in one room | R | built, step 672 |
 | Sunlens room: the mirror isn't needed | The dial takes direct light through the pane | P | done (646) |
 | Later dial puzzles are easy with the Sunlens | Same cause | P | done (646) |
 | Region 4's 3rd miniboss is boring | The arena has no hazard of its own | B3 | open |
