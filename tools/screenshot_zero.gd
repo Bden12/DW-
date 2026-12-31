@@ -72,7 +72,8 @@ func _process(delta: float) -> bool:
 			return false
 		posed_at = time
 		sz.target = player
-		sz._end_sweep()
+		if shot != "tall":   # it may follow `sweep` in one go
+			sz._end_sweep()
 		if shot == "breach":
 			sz.hp = sz.max_hp * 0.6
 			sz._check_phase()
@@ -97,14 +98,16 @@ func _process(delta: float) -> bool:
 			sz.receive({"damage": sz.max_hp * 0.03, "crit": false, "blocked": false, "dot": false}, player)
 		else:
 			sz._attack_timer = 0.1
+			if sz.stage != SpecimenZero.Stage.SWEEP:
+				sz._enter(SpecimenZero.Stage.IDLE, 0.0)
 		sz._move_index = 0   # "sweep" first
 		return false
 	var ready := false
 	match shot:
 		"sweep", "breach":
-			ready = sz.stage == SpecimenZero.Stage.SWEEP and sz._turned > 2.2
+			ready = sz.stage == SpecimenZero.Stage.SWEEP and sin(sz.beam_angle) < -0.8   # up the screen
 		"tall":
-			ready = sz.stage == SpecimenZero.Stage.SWEEP and not sz.low_turn and sz._turned > 1.2
+			ready = sz.stage == SpecimenZero.Stage.SWEEP and not sz.low_turn and sin(sz.beam_angle) < -0.8
 		"line":
 			ready = sz.line != null and sz.line.look() == &"live" and absf(sz.line.at - sz.global_position.x) < 2.6
 		"melt":
