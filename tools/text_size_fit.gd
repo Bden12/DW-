@@ -93,6 +93,10 @@ func _setup() -> void:
 		["trees", func():
 			GameMenus.open_shardkeeper(m, player)
 			m.push("Passive trees", func(): return GameMenus._trees_page(m, player))],
+		["ascendancy", func():   # step 674: a full page: only its card and hints are the panel's
+			player.progress.form_id = &"ashveil"
+			GameMenus.open_shardkeeper(m, player)
+			AscendancyPage.push_map(m, player, &"ashveil")],
 		["elements", func():
 			GameMenus.open_shardkeeper(m, player)
 			m.push("Element trees", func(): return ElementTreesPage.list_page(m, player))],
@@ -146,7 +150,8 @@ func _check() -> void:
 		_dumped = true
 		_tree(m._panel, 0)
 	var size := m._panel.get_combined_minimum_size()   # what the panel needs, not a height a page left behind
-	if size.x > MenuScreen.PANEL_RECT.size.x + 1.0 or size.y > MenuScreen.PANEL_RECT.size.y + 1.0:
+	var room := m._panel_rect().size
+	if size.x > room.x + 1.0 or size.y > room.y + 1.0:
 		flagged += 1
 		print("FLAG %s row %d: panel %s" % [name, row, size])
 	var bar: VScrollBar = m._detail_scroll.get_v_scroll_bar()
@@ -175,7 +180,9 @@ func _process(_delta: float) -> bool:
 		_check()
 		row += 1
 		if row < mini(m._entries.size(), 40):
-			if row < m._list.get_child_count() and m._list.get_child(row) is Button:
+			if m._view != null:   # a page view moves its own cursor
+				m._view.move_to(row)
+			elif row < m._list.get_child_count() and m._list.get_child(row) is Button:
 				m._list.get_child(row).grab_focus()
 			return false
 	page += 1

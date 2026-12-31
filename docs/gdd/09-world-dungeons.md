@@ -85,7 +85,20 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 | Gust lane | A wind you can see bends along a line of lights and carries you 1.6 times as fast while you go with it | 4 shards a light, 8 more for all of them (20 to 36) |
 | Hop trail (step 568) | Five to seven pads climb to a ledge with a small chest under a gold beam. Two pads ahead are up; the one behind sinks as you land on the next, and none holds you more than 2.4 s. A fall puts you on the grass and the trail starts over. On the ledge the pads rise back one by one as the way down | 2 a pad, 8 at the top (18 to 22), and the chest (`DROP_TABLE.wayside`: one roll, 60%) |
 | Stampede (step 568) | Eighteen long-eared critters graze until you come within 7 m, then bolt some 30 to 40 m across the field (over the track too; they touch nobody) and dive into burrows. The golden one, under a small gold beam, dashes faster than you run and then stumbles: touch it before it is gone. One try | 22 for the golden one, 1 for each other you brush |
-| Leaning ruin (step 568) | Four broken pillars climb round a leaning tower with a gold crystal on its crown, 4.5 m up. Each cracks as you land and falls 1.1 s later; the tower shudders and sheds more stone the higher you are. A fall costs the climb (the pillars are back in 3 s). Take the crystal and the tower collapses with you riding the crown down | 36 |
+| Leaning ruin (step 568) | Four broken pillars climb round a leaning tower with a gold crystal on its crown, 4.5 m up. Each cracks as you land and falls 1.1 s later; the tower shudders and sheds more stone the higher you are. A fall costs the climb (the pillars are back in 3 s). Take the crystal and the tower collapses with you riding the crown down. Two bigger sizes: "Climbing towers" below | 36, 52 or 66 |
+
+**Climbing towers (step 671, playtest 6 row J).** The leaning ruin comes in three sizes (`Tuning.WAYSIDE_RUIN_SIZES`; `WaysideRuin`). The small one is unchanged.
+
+| Size | The climb | Pays |
+|---|---|---|
+| Small | 4 pillars, crown at 4.5 m | 36 |
+| Middle | Once round the tower: 7 steps, crown at 7.2 m. Two are stubs (worn eight-sided slabs, darker, no shaft) that hold you 0.8 s instead of 1.1; one slides 1.7 m along the ring on a blue light, and can be jumped to and from at either end of its slide | 52 |
+| Tall (rare) | Nearly twice round: 11 steps, crown at 10.8 m. Three stubs, two sliding steps, gaps up to 2.2 m, and halfway a wide resting ledge ringed in blue that never breaks | 66 and a full chest on the crown (`DROP_TABLE.wayside_tall`), which rides down with you and opens on the grass |
+
+- **Falls.** Small and middle: back to the grass, the climb is the price. Tall: once you have stood on the ledge, a missed jump puts you back on it, at no HP. Walking off the ledge without a jump (from 2 s after a return), or leaping well clear of the tower, is the way down.
+- **How often.** One roll a trip decides what size its ruins go for: middle 24/30/35/40% and tall 5/9/13/17% by mode, and 5% and 3% more for each region past the first. A big one looks up to 9 m round its spot for room; where none fits, the next size down stands. Gloamfen has no dry ground free for a big one, so it only shows the small one (`tools/ruin_room.gd` measures the room).
+- **The view.** On the two bigger ones it pulls back to 18 m while you climb: 48 degrees down on the near side, up to 82 on the far side, as steep as it takes to look over the shaft still above you. Steps more than 4 ahead stay folded in the tower and come out as you near them, so the next turn up never hides you. A test holds this for every step from eight camera headings.
+- Tests: `tests/unit/test_climbing_towers.gd`. Climb one: `SIZE=1|2 [FALL=<step>]` with `tools/wayside_shot.gd`.
 
 **Chains (step 568).** Finishing any field event has a 34% chance to wake one more wayside: a blue light leaves the event, runs the way you would walk, waits when it is 9 m ahead of you (20 s, then it goes on alone) and dives in at the wayside's start. The place is one of up to 7 the trip keeps ready (`Wayside.spares`), 22 to 80 m off, where the map has uncovered nothing; if there is none, no light. Nothing is marked or revealed on the map. A chained wayside pays 10 more when finished. `FieldArea.forced_chain` (0 never, 1 always), `WaysideChain`.
 
@@ -737,8 +750,8 @@ level +2). Six specimen tanks stand on a ring 8.5 m out, each piped up to 4.6 m 
 (`Crucible._build_patient_pen`; tag `pn_tank`, never armed, apart from the Trial of the Swarm's tanks). Its loop: the
 **pipe run** (the opening: a burst that misses leaves it stuck half out of a tank), the **pounce chain** (Shock puddles),
 and below half health the **graft surge** (it drinks an unbroken tank to heal 10%; smash the tanks to deny it), while the
-pen's two coolant vents wake (tag `pn_vents`). Two phases, as fits a mini-boss. Clearing the pen drops the **Override Key**.
-The bot's fight takes about 38 s (one pipe run whose burst caught it, so no stuck window; one heal denied, its blows broke
+pen's two coolant vents wake (tag `pn_vents`). The pen's wall lasers and its two Elite gates came with step 664 ([18](18-bosses.md) "Patient Nine's pen"). Two phases, as fits a mini-boss. Clearing the pen drops the **Override Key**.
+Before step 664 the bot's fight took about 38 s (one pipe run whose burst caught it, so no stuck window; one heal denied, its blows broke
 the tank; toppled twice); the bot checks it fought in the pen and ran the pipes. Balance is R3-19's.
 
 ### The Dawn Sanctum (step 322, plan row R4-15)

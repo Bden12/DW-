@@ -10,11 +10,11 @@ const EDGE_POINTS := 36
 const STEP := 0.05
 
 ## Not rebuilt yet: known failures, each with its row of docs/PLAN-playtest-6.md. A row that rebuilds one gives it a line in `dangers()` and takes it off here.
-const NOT_YET := {"Patient Nine": "B1", "Custodian": "B6", "Thornwarden": "B6",
+const NOT_YET := {"Custodian": "B6", "Thornwarden": "B6",
 	"Sluiceguard": "B7", "Bellwether": "B7", "Wickgulper": "B7", "Lunarch": "B7", "Zenith Sovereign": "B7"}
 ## Passed by the review of the plan, by reading, not by this check: their hazards belong to their dungeon's room, which it doesn't build.
 const BY_REVIEW := ["Gloam Matriarch", "Spire Leviathan", "Solarch"]
-const REBUILT := ["Klaxon", "Vesper", "Specimen Zero", "Astrarch", "Lode Warden", "Tolmarrow"]
+const REBUILT := ["Klaxon", "Vesper", "Patient Nine", "Specimen Zero", "Astrarch", "Lode Warden", "Tolmarrow"]
 
 
 ## [{key, at, half (a square's half-size) or r (a circle's), live}], or a line: [{key, a, b, w, live}]
@@ -27,6 +27,15 @@ static func dangers(e: Enemy) -> Array:
 	elif e is Vesper:
 		for c in e.comets:
 			out.append({"key": c.node, "at": e.comet_at(c), "r": ThreeRings.COMET_R, "live": c.wake <= 0.0})
+	elif e is PatientNine:   # its wall lasers, as wide as they reach a body, and its two vents
+		for l: PenLaser in (e.lasers.lines if e.lasers else []):
+			if l.look() != &"idle":
+				var reach := LaserHazard.BEAM_W * 0.5 + LaserHazard.BODY_R
+				var way := Vector2.from_angle(l.heading) * l.length * 0.5
+				out.append({"key": l, "at": l.global_position + Vector3(way.x, 0, way.y), "half": way.abs() + Vector2.ONE * reach, "live": l.look() == &"live"})
+		for v: FloorHazard in e.vents:
+			if v.look() == "warn":
+				out.append({"key": v, "at": v.global_position, "r": FloorHazard.GEYSER_RADIUS, "live": false})
 	elif e is LodeWarden:
 		out = e.hall.room.shapes()
 	elif e is SpecimenZero:

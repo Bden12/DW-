@@ -15,7 +15,7 @@ static func tree_rows(menu: MenuScreen, player: PlayerController) -> Array:
 			"tag": "%d / %d points" % [Ascendancy.points_left(p, f), Ascendancy.earned(p)], "tag_color": UiStyle.GOLD,
 			"desc": "An elite sub-tree for %s. Points come from Ordeals and feats, never shards, and you can earn %d of %d nodes' worth, so some always stay untaken." % [
 				SliceContent.form(f).display_name, Ascendancy.MAX_POINTS, t.nodes.size() - 1],
-			"action": func(): menu.push(t.display_name, func(): return page(menu, player, f), "Points: %d of %d left" % [Ascendancy.points_left(p, f), Ascendancy.earned(p)])})
+			"action": func(): push_map(menu, player, f)})
 	if not Ascendancy.forms(p).is_empty():
 		out.append({"text": "Ordeals and feats", "icon": "stats", "tag": "%d / %d points" % [Ascendancy.earned(p), Ascendancy.MAX_POINTS],
 			"tag_color": UiStyle.AQUA, "desc": "The Ordeals and feats that earn ascendancy points (at most %d count)." % Ascendancy.MAX_POINTS,
@@ -44,48 +44,106 @@ static func feats_page(p: PlayerProgress) -> Array:
 	return out
 
 
-static func page(menu: MenuScreen, player: PlayerController, form: StringName) -> Array:
+## Step 674: the ascendancy as a picture of the form and its three arms (AscendancyMap). The list stays one button away.
+static func push_map(menu: MenuScreen, player: PlayerController, form: StringName) -> void:
+	menu.push(Ascendancy.tree_for(form).display_name, func(): return map_entries(menu, player, form), "", true,
+		func(entries: Array, at: int) -> Control:
+			var v := AscendancyMap.new(entries, at, form)
+			v.coat = Coats.color(player.progress)
+			v.count_points(player.progress)
+			return v,
+		{"full": AscendancyLook.of(form).accent})
+
+
+## One node's row, the same for the picture and the list, so buying and the "can't because" text never drift apart.
+static func node_entry(menu: MenuScreen, player: PlayerController, form: StringName, id: StringName) -> Dictionary:
 	var p := player.progress
 	var t := Ascendancy.tree_for(form)
-	var rows: Array = []
-	for id in t.nodes:
-		var n: Dictionary = t.nodes[id]
-		if n.kind == PassiveTree.START:
-			continue
-		var owned := Ascendancy.is_owned(p, form, id)
-		var why := Ascendancy.buy_blocker(p, form, id)
-		var buyable := why == ""
-		var tag := "OWNED" if owned else ("1 point" if buyable else "LOCKED")
-		var desc := PassiveTree.effect_text(n)
-		if not owned and not buyable:
-			desc += "\n\nCan't take yet: %s." % why
-		elif owned:
-			desc += "\n\nTaken. Only a respec stone gives the point back."
-		rows.append({"order": (0 if owned else (1 if buyable else 2)) * 100 + rows.size(),
-			"text": "%s%s" % [n.name, "  (capstone)" if n.kind == PassiveTree.KEY else ""], "icon": "new", "pips": 3 if n.kind == PassiveTree.KEY else 2,
-			"tag": tag, "tag_color": UiStyle.GOLD if (owned or buyable) else UiStyle.DIM, "desc": desc,
-			"buy": {} if owned or not (buyable or why == "no ascendancy points left") else {"cost": "1 point", "have": "%d points" % Ascendancy.points_left(p, form), "ok": buyable, "what": "Take"},
-			"disabled": not owned and not buyable,
-			"action": func():
-				if owned:
-					menu.flash("Already yours.")
-				elif Ascendancy.buy(p, form, id):
-					player.recompute_stats()
-					menu.flash("%s taken." % n.name)
-				else:
-					menu.flash("Can't: %s." % Ascendancy.buy_blocker(p, form, id))})
-	rows.sort_custom(func(a, b): return a.order < b.order)
+	var n: Dictionary = t.nodes[id]
+	var start: bool = n.kind == PassiveTree.START
+	var cap: bool = n.kind == PassiveTree.KEY
+	var owned := Ascendancy.is_owned(p, form, id)
+	var why := Ascendancy.buy_blocker(p, form, id)
+	var buyable := why == ""
+	var state := TreeMap.LOCKED
+	if start:
+		state = TreeMap.START
+	elif owned:
+		state = TreeMap.OWNED
+	elif buyable:
+		state = TreeMap.BUY
+	elif why == "no ascendancy points left" and t.neighbours(id).any(func(k): return Ascendancy.is_owned(p, form, k)):
+		state = TreeMap.POOR
+	var desc := PassiveTree.effect_text(n)
+	if start:
+		desc = "%s ascends from here, down three arms to one capstone.\n\nPoints come from Ordeals and feats, never shards. You can earn %d for %d nodes, so choose." % [SliceContent.form(form).display_name, Ascendancy.MAX_POINTS, t.nodes.size() - 1]
+	elif owned:
+		desc += "\n\nTaken. Only a respec stone gives the point back."
+	elif not buyable:
+		desc += "\n\nCan't take yet: %s." % why
+	var at := t.nodes.keys().find(id) - 1   # the start is first, then three arms of three
+	var arms: Array = AscendancyLook.of(form).arms
+	return {"text": "%s%s" % [n.name, "  (capstone)" if cap else ""], "title": n.name,
+		"subtitle": "Ascendancy" if start else ("Capstone" if cap else "%s  ·  %d of 3" % [arms[clampi(at / 3, 0, 2)], at % 3 + 1]),
+		"icon": "new", "pips": 3 if cap else 2,
+		"tag": "OWNED" if owned else ("1 point" if buyable else "LOCKED"), "tag_color": UiStyle.GOLD if (owned or buyable) else UiStyle.DIM, "desc": desc,
+		"buy": {} if owned or not (buyable or why == "no ascendancy points left") else {"cost": "1 point", "have": "%d points" % Ascendancy.points_left(p, form), "ok": buyable, "what": "Take"},
+		"disabled": start or (not owned and not buyable),
+		"map_id": id, "map_name": n.name, "map_pos": n.pos, "map_kind": n.kind, "map_state": state, "map_links": n.links,
+		"action": func():
+			if owned:
+				menu.flash("Already yours.")
+			elif Ascendancy.buy(p, form, id):
+				player.recompute_stats()
+				menu.flash("%s taken." % n.name)
+			else:
+				menu.flash("Can't: %s." % Ascendancy.buy_blocker(p, form, id))}
+
+
+static func _respec_entry(menu: MenuScreen, player: PlayerController, form: StringName) -> Dictionary:
+	var p := player.progress
 	var why_not := Ascendancy.respec_blocker(p, form)
-	rows.append({"text": "Respec ascendancy", "icon": "upgrade", "tag": "%d respec stone%s" % [PassiveTree.respec_stones(p), "" if PassiveTree.respec_stones(p) == 1 else "s"], "tag_color": UiStyle.AQUA,
+	return {"text": "Respec ascendancy", "icon": "upgrade", "tag": "%d respec stone%s" % [PassiveTree.respec_stones(p), "" if PassiveTree.respec_stones(p) == 1 else "s"], "tag_color": UiStyle.AQUA,
 		"desc": "Use a respec stone to take back all %d points spent here. No shards change hands.%s" % [Ascendancy.spent(p, form),
 			"" if why_not == "" else "\n\nCan't: %s." % why_not],
 		"disabled": why_not != "",
 		"action": func():
-			menu.ask("Respec %s?" % t.display_name, "Uses one respec stone and gives back %d points." % Ascendancy.spent(p, form),
+			menu.ask("Respec %s?" % Ascendancy.tree_for(form).display_name, "Uses one respec stone and gives back %d points." % Ascendancy.spent(p, form),
 				"Yes, respec", "No, keep it", func():
 					var back := Ascendancy.respec(p, form)
 					player.recompute_stats()
-					menu.flash("%d points back." % back))})
+					menu.flash("%d points back." % back))}
+
+
+## Every node in the tree's own order (start first), then the two buttons.
+static func map_entries(menu: MenuScreen, player: PlayerController, form: StringName) -> Array:
+	var out: Array = []
+	for id in Ascendancy.tree_for(form).nodes:
+		var e := node_entry(menu, player, form, id)
+		e["icon"] = AscendancyLook.of(form).glyphs.get(id, "evolve")
+		e["color"] = AscendancyLook.of(form).hot
+		out.append(e)
+	var re := _respec_entry(menu, player, form)
+	re.merge({"title": "Respec ascendancy", "text": "Respec", "map_kind": TreeMap.BUTTON}, true)
+	out.append(re)
+	out.append({"text": "List view", "icon": "stats", "map_kind": TreeMap.BUTTON,
+		"desc": "The same ascendancy as a list: owned nodes first, then the ones you can take, then the shut ones.",
+		"action": func(): menu.push(Ascendancy.tree_for(form).display_name + ": list", func(): return page(menu, player, form),
+			"Points: %d of %d left" % [Ascendancy.points_left(player.progress, form), Ascendancy.earned(player.progress)])})
+	return out
+
+
+## The list: owned, then what you can take, then the shut ones.
+static func page(menu: MenuScreen, player: PlayerController, form: StringName) -> Array:
+	var rows: Array = []
+	for id in Ascendancy.tree_for(form).nodes:
+		if id == &"start":
+			continue
+		var e := node_entry(menu, player, form, id)
+		e["order"] = (0 if e.map_state == TreeMap.OWNED else (1 if e.map_state == TreeMap.BUY else 2)) * 100 + rows.size()
+		rows.append(e)
+	rows.sort_custom(func(a, b): return a.order < b.order)
+	rows.append(_respec_entry(menu, player, form))
 	return rows
 
 

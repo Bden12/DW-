@@ -14,7 +14,7 @@ const STARTS := {
 	"thornwarden": {"region": "gloamfen", "room": &"thornwarden", "kind": "Thornwarden", "checks": ["the Thornwarden fought"]},
 	"matriarch": {"region": "gloamfen", "room": &"boss", "kind": "GloamMatriarch",
 		"checks": ["the Gloam Matriarch fought", "the Bog Flood", "the gloom:"]},
-	"nine": {"region": "aetherworks", "room": &"patient9", "kind": "PatientNine", "checks": ["Patient Nine fought"]},
+	"nine": {"region": "aetherworks", "room": &"patient9", "kind": "PatientNine", "checks": ["Patient Nine fought", "Patient Nine's wall lasers fired"]},
 	"custodian": {"region": "aetherworks", "room": &"custodian", "kind": "Custodian", "checks": ["the Custodian fought"]},
 	"solarch": {"region": "skyreach", "key": "sun", "room": &"boss", "kind": "Solarch", "checks": ["it beamed", "the mirrors turned"]},
 	"lunarch": {"region": "skyreach", "key": "moon", "room": &"boss", "kind": "Lunarch", "checks": ["the Lunarch"]},
@@ -43,7 +43,9 @@ func begin(p_bot, player: PlayerController) -> bool:
 		return false
 	var arena = bot.arena
 	if OS.get_cmdline_user_args().has("--hard"):   # step 666: the same fight on Hard, run by hand (not a check.sh option)
+		arena.progress.unlock_mode(Enums.Mode.HARD)   # step 664: the entry saves haven't, and set_mode then quietly stays on Normal
 		arena.set_mode(Enums.Mode.HARD)
+		bot._hook_region()
 	if start.has("key"):   # a Skyreach sanctum: the tools and seals a player has by then
 		player.progress.grant_tool(ToolItem.STARHOOK)
 		player.progress.grant_tool(ToolItem.SUNLENS)
@@ -106,6 +108,8 @@ func step(delta: float) -> bool:
 
 func report(own: Dictionary) -> Dictionary:
 	print("boss %s: %.0f s, player Lv %d, room %s" % [bot.region_at, t, bot.arena.progress.level, room.logic.state if room else "-"])
+	if OS.get_cmdline_user_args().has("--hard"):
+		print("boss %s: mode %s" % [bot.region_at, Enums.MODE_NAMES[bot.arena.mode]])
 	var out := {"%s: started in its room from the entry fixture" % bot.region_at: bot.region_spawn_ok,
 		"%s: it was met and fell" % bot.region_at: met and room != null and room.is_cleared()}
 	for k in own:

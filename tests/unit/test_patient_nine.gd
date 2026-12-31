@@ -35,6 +35,7 @@ func _nine(at: Vector3, target: Combatant, tanks: Array) -> PatientNine:
 	e.target = target
 	e.tanks = tanks
 	e.center = Vector3(at.x, 0, at.z)
+	e.gates = false   # its Elite gates and its room: test_step664.gd
 	return e
 
 

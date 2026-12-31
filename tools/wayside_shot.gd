@@ -4,6 +4,8 @@ extends SceneTree
 ## what was caught. With a PNG path it saves <out>_see (from a few metres off), <out>_ride (part way) and
 ## <out>_end; with "-" it only rides (headless is fine then).
 ## Step 568: `hops`, `herd` and `ruin` are run too (keys and jumps), and `chain` finishes an event and follows its light.
+## Step 671: SIZE=0|1|2 is the leaning ruin's size; a big one also saves <out>_on<step> from every step, and FALL=<step> jumps wide of
+## that step once (the tall one's ledge takes you back).
 ##   tools/sh/render.sh wayside_shot <saltmere|gloamfen|aetherworks|skyreach> <launch|gust|hops|herd|ruin|chain> out.png
 ##   $GODOT --headless --fixed-fps 60 --path . --script res://tools/wayside_shot.gd -- saltmere gust -
 
@@ -27,6 +29,7 @@ func _initialize() -> void:
 		want = StringName(args[1])
 	if args.size() > 2:
 		out_path = args[2]
+	WaysideRuin.forced_size = int(OS.get_environment("SIZE"))
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false
 	arena.forced_field_hunt = 0
@@ -37,8 +40,22 @@ func _initialize() -> void:
 	root.add_child(arena)
 
 
-func _process(_delta: float) -> bool:
+var _over := false
+
+
+func _process(delta: float) -> bool:
+	if _drawing():
+		if not _over:
+			_over = _play(delta)
+		return false
+	_over = _over or _play(delta)
+	return _over and _draw_for == 0
+
+
+func _play(_delta: float) -> bool:
 	frames += 1
+	if frames == 4 and _undrawn:
+		RenderingServer.render_loop_enabled = false
 	if frames == 1:
 		var def := RegionDef.by_key(key)
 		if def.unlock_after != &"" and not arena.progress.dungeon_records.has(def.unlock_after):
@@ -80,6 +97,9 @@ func _process(_delta: float) -> bool:
 				_save("end")
 				if not (way is WaysideLaunch or way is WaysideGust):
 					print("RIDE %s: done %s, paid %d, %.1f s, falls %d, player at %s" % [want, way.done, way.paid, _secs, _falls, player.global_position])
+				if way is WaysideRuin:
+					var r := way as WaysideRuin
+					print("ruin size %d: ledge caught %d (missed on purpose %s), chest %s" % [r.size, r.falls, _missed, "none" if r.chest == null else "open to you %s at %s" % [r.chest.enabled, r.chest.global_position]])
 				elif way is WaysideLaunch:
 					var line := way as WaysideLaunch
 					print("RIDE launch: %d of %d shards, done %s, paid %d" % [line.got.count(true), line.got.size(), line.done, line.paid])
@@ -126,6 +146,12 @@ func _climb(player: PlayerController, pads: Array) -> Vector3:
 	for i in pads.size():
 		if pads[i].holds(at) and player.is_on_floor():
 			on = i
+	if on != _on_last:
+		_on_t = 0
+		_on_last = on
+	_on_t += 1
+	if on >= 0 and _on_t == 5 and way is WaysideRuin and (way as WaysideRuin).size > 0 and not _shot.has("on%d" % on):
+		_save("on%d" % on)
 	if on >= 0:
 		_was_up = true
 		_next = on + 1
@@ -138,7 +164,13 @@ func _climb(player: PlayerController, pads: Array) -> Vector3:
 	if _next >= pads.size():
 		return Vector3.INF
 	var p: JumpPlatform = pads[_next]
-	var to: Vector3 = p.get_parent().to_global(p._home)
+	var to: Vector3 = p.global_position if p.moves() else p.get_parent().to_global(p._home)
+	if _wide >= 0 and _next == _wide and way is WaysideRuin:   # miss it on purpose, once
+		if on < 0 and _was_up:
+			if at.y < pads[_wide].position.y - 1.2:
+				_wide = -1
+				_missed = true
+			return way.layout.mid + (to - way.layout.mid) * 1.35
 	var act := PlayerInput.action(player.player_id, "jump")
 	if _jump_held > 0:
 		_jump_held -= 1
@@ -146,7 +178,7 @@ func _climb(player: PlayerController, pads: Array) -> Vector3:
 			Input.action_release(act)
 	var r := Rect2(to.x - p.size.x * 0.5, to.z - p.size.z * 0.5, p.size.x, p.size.z)
 	var edge := Vector2(maxf(maxf(r.position.x - at.x, at.x - r.end.x), 0.0), maxf(maxf(r.position.y - at.z, at.z - r.end.y), 0.0)).length()
-	if player.is_on_floor() and _jump_held == 0 and p.solid() and edge < (1.3 if on < 0 else 2.1) and p.top_y() - at.y > -0.2 and p.top_y() > to.y - 0.1:
+	if player.is_on_floor() and _jump_held == 0 and p.solid() and (edge < (1.3 if on < 0 else 2.1) or (on >= 0 and _to_rim(pads[on], at, to) < 0.35)) and p.top_y() - at.y > -0.2 and p.top_y() > to.y - 0.1:
 		Input.action_press(act)
 		_jump_held = 24
 	if on >= 0 and not (p.solid() and p.top_y() > to.y - 0.1):
@@ -154,6 +186,19 @@ func _climb(player: PlayerController, pads: Array) -> Vector3:
 	return to
 
 
+## How far it is to the edge of the step under you, going toward `to`.
+func _to_rim(p: JumpPlatform, at: Vector3, to: Vector3) -> float:
+	var d := Vector2(to.x - at.x, to.z - at.z).normalized()
+	var off := at - p.global_position
+	var x := INF if absf(d.x) < 0.01 else (p.size.x * 0.5 - off.x * signf(d.x)) / absf(d.x)
+	var z := INF if absf(d.y) < 0.01 else (p.size.z * 0.5 - off.z * signf(d.y)) / absf(d.y)
+	return minf(x, z)
+
+
+var _on_last := -1
+var _on_t := 0
+var _missed := false
+var _wide := int(OS.get_environment("FALL")) if OS.get_environment("FALL") != "" else -1
 var _chain_shots := 0
 
 
@@ -281,7 +326,33 @@ func _steer(player: PlayerController, goal: Vector3) -> void:
 			_held.append(a)
 
 
+## The next four frames are drawn, then the picture is taken: the frames between are played without drawing (step 671: a climb took
+## over ten minutes to render, now one). Without --fixed-fps 60 the undrawn frames would take no time at all.
 func _save(tag: String) -> void:
 	_shot[tag] = true
-	if out_path != "-" and DisplayServer.get_name() != "headless":
-		root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%s.png" % tag))
+	var only := OS.get_environment("SHOTS")   # e.g. SHOTS=on3,on8,top: each picture costs up to a minute
+	if only != "" and not tag in only.split(","):
+		return
+	if out_path == "-" or DisplayServer.get_name() == "headless":
+		return
+	_draw_for = 4
+	_draw_tag = tag
+	RenderingServer.render_loop_enabled = true
+
+
+var _draw_for := 0
+var _draw_tag := ""
+
+
+## True while a picture is on its way (the run must not end before it).
+func _drawing() -> bool:
+	if _draw_for > 0:
+		_draw_for -= 1
+		if _draw_for == 0:
+			root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%s.png" % _draw_tag))
+			RenderingServer.render_loop_enabled = not _undrawn
+	return _draw_for > 0
+
+
+## UNDRAWN=1, only together with --fixed-fps 60 (the engine doesn't show its own arguments to a script).
+var _undrawn := OS.get_environment("UNDRAWN") == "1" and DisplayServer.get_name() != "headless"

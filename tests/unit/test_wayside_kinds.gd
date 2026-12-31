@@ -39,6 +39,7 @@ func _body(f: FieldArea) -> Node3D:
 
 
 func test_the_climbs_pass_the_jump_kit() -> void:
+	WaysideRuin.forced_size = 0
 	for key in KEYS:
 		var f := _field(key, ["hops", "ruin"])
 		eq(f.waysides.map(func(w): return w.kind).size(), 2, "%s: a trail and a ruin fit" % key)
@@ -50,6 +51,7 @@ func test_the_climbs_pass_the_jump_kit() -> void:
 			var top: float = (w as WaysideHops).ledge.position.y if w is WaysideHops else (w as WaysideRuin).height()
 			check(top > 2.2, "%s %s: %.1f m up" % [key, w.kind, top])
 		_drop(f)
+	WaysideRuin.forced_size = -1
 
 
 func test_hop_trail_rises_ahead_and_sinks_behind() -> void:
@@ -148,6 +150,7 @@ func test_the_golden_one_can_be_caught_and_pays_once() -> void:
 
 
 func test_ruin_cracks_under_you_and_pays_at_the_top() -> void:
+	WaysideRuin.forced_size = 0
 	var f := _field("saltmere", ["ruin"])
 	var r := f.waysides[0] as WaysideRuin
 	var b := _body(f)
@@ -178,6 +181,7 @@ func test_ruin_cracks_under_you_and_pays_at_the_top() -> void:
 	check(r.done, "the crown")
 	eq(_total(), Tuning.WAYSIDE_RUIN_PAY, "the prize, once")
 	_drop(f)
+	WaysideRuin.forced_size = -1
 
 
 func test_every_kind_turns_up_and_pays_less_than_an_event() -> void:
@@ -274,6 +278,7 @@ func test_a_chain_never_starts_where_all_is_explored_and_only_sometimes_otherwis
 
 
 func test_a_chained_one_pays_a_little_more() -> void:
+	WaysideRuin.forced_size = 0
 	var f := _field("saltmere", ["ruin"])
 	var r := f.waysides[0] as WaysideRuin
 	r.chained = true
@@ -282,3 +287,4 @@ func test_a_chained_one_pays_a_little_more() -> void:
 	r.tick(0.016, [b])
 	eq(_total(), Tuning.WAYSIDE_RUIN_PAY + Tuning.WAYSIDE_CHAIN_BONUS, "with the chain's bonus")
 	_drop(f)
+	WaysideRuin.forced_size = -1

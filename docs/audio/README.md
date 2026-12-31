@@ -536,6 +536,7 @@ Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and wh
 | `ui_move` | a menu cursor moves | baked: a fingertip on glass, more touch than note, the softest and shortest of the family (D) |
 | `ui_confirm` | a menu pick | baked: soft knock, then two glass notes rising, A to D, the second with a low octave under it |
 | `ui_back` | back out of a page | baked: the same two notes falling, duller and shorter, a breath of air |
+| `ascend_<form>`, `ascend_cap_<form>` | a point spent in an ascendancy, its capstone (step 674) | baked (`ascend` in the forge): a rise that lands at 0.55 s on the menus' open D: fire catching, rock splitting, a shot and its burst, breath and a whisper; the capstone at full size with a long tail |
 | `ui_start` | press start, Continue, New Game | baked: soft deep drum, an open D chord (no third) strummed upward, a swell of air, glass dust, a long fade |
 | `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | baked, 2.1 s: air rushing up a tube, a swell and glass rung backwards, a 55 ms gap, then at ~1 s a soft "fwoomp" and the new place breathing out |
 | `keeper_chirp` | a stall keeper greets you as you walk up | baked: a short friendly two-note whistle ending upward, the stall sign warming up behind it |

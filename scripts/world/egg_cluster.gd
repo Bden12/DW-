@@ -194,6 +194,16 @@ func smash() -> bool:
 	return true
 
 
+## Whole and dormant again (step 664: Patient Nine's tanks, for a new try).
+func restock() -> void:
+	if phase == Phase.DORMANT:
+		return
+	phase = Phase.DORMANT
+	_t = 0.0
+	add_to_group("breakables")
+	_set_eggs(true)
+
+
 ## A melee blow (the player's `_hit_breakables`).
 func strike() -> bool:
 	return smash()
