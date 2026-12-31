@@ -136,12 +136,16 @@ static func chips_with_headers(chips: Array) -> Array:
 const PAPER := {"paper": 2}
 const PAPER_LIST := {"paper": 1}
 const PAPER_FORGE := {"paper": 1, "slots": false}   ## step 689: your creature and one panel
+const PAPER_PAUSE := {"paper": 1, "slots": false, "stats": true}   ## step 690
+const PAPER_MODES := {"paper": 1, "slots": false}
+const PAPER_QUESTS := {"paper": 1, "slots": false, "who": &"keeper_shard", "who_name": "The Shardkeeper"}
 
 
 static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
 	menu.open("Menu", func(): return _bag_root(menu, player, scene))
+	menu.dress(PAPER_PAUSE, false)
 
 
 ## Step 458: someone tells you something, a page at a time, with their portrait beside it. `done` runs once the last page is
@@ -318,7 +322,7 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	var step := QuestLog.current(p)   # step 458
 	out.append({"text": "Quest log", "icon": "map", "tag": "" if not step.is_empty() else "DONE", "subtitle": step[1] if not step.is_empty() else "",
 		"desc": "The story so far, and what to do next.",
-		"action": func(): menu.push(QuestLog.page_title(p), func(): return quest_page(p))})
+		"action": func(): menu.push(QuestLog.page_title(p), func(): return quest_page(p), "", false, Callable(), PAPER_QUESTS)})
 	out.append({"id": "compendium", "text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
 	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
@@ -1412,6 +1416,11 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 
 # --- Shops ------------------------------------------------------------------------------
 
+## Step 693: who stands behind each counter; a field trader's shop gets the traveller.
+const SHOP_KEEPERS := {&"disk_shop": &"keeper_disk", &"chip_shop": &"keeper_chip", &"armory": &"keeper_armory",
+	&"arms_dealer": &"keeper_arms", &"curio": &"keeper_curio"}
+
+
 static func open_shop(menu: MenuScreen, player: PlayerController, shop: Shop) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
@@ -1422,6 +1431,7 @@ static func open_shop(menu: MenuScreen, player: PlayerController, shop: Shop) ->
 			"action": func(): menu.push(shop.display_name + ": sell", func(): return _sell_page(menu, player))},
 		{"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()},
 	], shop.greeting)
+	menu.dress({"who": SHOP_KEEPERS.get(shop.id, &"traveler"), "who_name": shop.display_name})
 
 
 static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, group: String = "") -> Array:
@@ -1888,6 +1898,8 @@ static func open_evolution(menu: MenuScreen, player: PlayerController, all: Arra
 	menu.open("Evolution Shrine", func(): return _evolution_page(menu, player, all),
 		"You are %s (%s). Evolution is permanent%s" % [player.form.display_name, Enums.Stage.keys()[player.form.stage].capitalize(),
 			": choosing one form closes the others." if EvolutionService.options(all, player.progress).size() > 1 else "."])
+	if not EvolutionService.options(all, player.progress).is_empty():
+		menu.dress({"stage": true}, false)
 
 
 ## Step 350: every branch is a row you can open, ready or not, so you can read a form before you work toward it.
@@ -1912,6 +1924,7 @@ static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Arr
 			"subtitle": _evo_subtitle(f),
 			"desc": "\n\n".join(blocks), "rich": true,
 			"compare": _evo_compare(player, f), "compare_label": "YOUR STATS IF YOU EVOLVE NOW",
+			"model": f.id,
 			"action": func(): _push_evolution_form(menu, player, all, evo, f)}
 		if tree != null:
 			row["on_tree"] = func(): push_tree_preview(menu, tree, f)
@@ -2007,7 +2020,8 @@ static func _evo_compare(player: PlayerController, f: CreatureFormDef) -> Dictio
 
 ## One branch's own page: who it is, its tree (a read-only map), spells, traits, what it asks, and the Evolve row.
 static func _push_evolution_form(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef, f: CreatureFormDef) -> void:
-	menu.push(f.display_name, func(): return _evolution_form_page(menu, player, all, evo, f), _evo_subtitle(f))
+	menu.push(f.display_name, func(): return _evolution_form_page(menu, player, all, evo, f), _evo_subtitle(f), false, Callable(),
+		{"who": f.id, "who_name": f.display_name})
 
 
 static func _evolution_form_page(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef,
@@ -2809,9 +2823,11 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 # --- Mode Stone (GDD 10) ------------------------------------------------------------------
 
 static func open_modes(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	menu.hero = player
 	menu.footer = footer_for(player)
 	menu.open("Mode Stone", func(): return _modes_page(menu, player, scene),
 		"Your level, tech, gear and records carry across modes.")
+	menu.dress(PAPER_MODES)
 
 
 static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
