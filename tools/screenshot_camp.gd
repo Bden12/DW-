@@ -318,8 +318,7 @@ func _process(_delta: float) -> bool:
 				var m: MenuScreen = arena.menu
 				GameMenus.open_shardkeeper(m, player)
 				m.push("Passive trees", func(): return GameMenus._trees_page(m, player))
-				var at := Ascendancy.tree_for(&"pyrefang")
-				m.push(at.display_name, func(): return AscendancyPage.page(m, player, &"pyrefang"), "Points: %d of %d left" % [Ascendancy.points_left(p, &"pyrefang"), Ascendancy.earned(p)])
+				AscendancyPage.push_map(m, player, &"pyrefang")
 			"minortrait":   # step 170: the Evolution Shrine's minor-trait pick for an evolved Pyrefang
 				p.level = 16
 				p.form_id = &"pyrefang"

@@ -28,7 +28,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 4 | R | Flare run: **done, step 672** ([PLAN-flare-run.md](PLAN-flare-run.md)) | 672 | `flare_run.gd`, `dawn_sanctum.gd` (room X) | M |
 | 4 | J | Bigger, harder climbing towers | next free | `wayside_ruin.gd` | M |
 | 4 | C | The Orrery Citadel's opening film | 673, done; not played yet | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
-| 4 | A | Ascendancy trees | next free | `ascendancy_page.gd`, a new view | L |
+| 4 | A | Ascendancy trees | 674, done; not played yet | `ascendancy_page.gd`, a new view | L |
 | 4 | G | Lantern Deep gear | next free | `slice_content.gd`, loot files, `tuning.gd` (own block) | L |
 | 5 | V | Balance check, build, patch notes | next free | version, `PATCH-NOTES-playtest-6.md`, overview docs | M |
 
@@ -74,7 +74,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Trial of the Grid and of the Swarm are lame | Four corner plates under two sweepers; four tanks to smash | T | open |
 | Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | done (step 665); his own damage more than doubled, the whole fight 167% of max HP (123 before, same hands), 195 wanted |
 | Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B7 open |
-| Ascendancy trees are a list | The nodes already have tree positions; the page draws rows | A | open |
+| Ascendancy trees are a list | The nodes already have tree positions; the page draws rows | A | done (674, look A, one per form) |
 | Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | open |
 | Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | open |
 | Flare run is lame | Three flares and a chest in one room | R | built, step 672 |

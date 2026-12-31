@@ -77,6 +77,16 @@ const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 ## The yes / no question (ask) is a small centred box with no card or character column.
 var _compact := false
 var _view: Control   ## step 255: a page's own view (the tree map) in place of the list, or null
+## Step 674: a `full` page's view fills the screen behind a cleared panel (the ascendancy). It outlives a rebuild of its page
+## (`set_entries`) and stays as the picture behind a question asked from it.
+var _full_view: Control
+var _opening: Tween
+var _full_page = null
+var _full := false
+var _plain_panel: StyleBox
+var _plain_card: StyleBox
+const FULL_RECT := Rect2(36, 18, 1528, 866)
+const FULL_CARD := Vector2(328, 520)
 var _sequence: EvolutionSequence
 var _rule: Control
 var _portrait: Control
@@ -164,7 +174,7 @@ func apply_text_size() -> void:
 func _size_columns() -> void:
 	_portrait.custom_minimum_size.y = 300.0 - UiStyle.grown(133.0)
 	_stat_grid.add_theme_constant_override("h_separation", 8 if UiStyle.text_scale() <= 1.0 else 4)
-	_card_rule.custom_minimum_size.x = 420.0 - UiStyle.grown(267.0)
+	_card_rule.custom_minimum_size.x = FULL_CARD.x - 40.0 if _full else 420.0 - UiStyle.grown(267.0)
 	var wraps := UiStyle.text_scale() > 1.0
 	_hero_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
 	_hero_line.custom_minimum_size.x = 290.0 if wraps else 0.0
@@ -352,6 +362,7 @@ func open(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 	_hero_col.visible = hero != null or speaker != &""
 	_panel.modulate.a = 0.0
 	var tw := create_tween().set_parallel(true)
+	_opening = tw
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.16)
 	tw.tween_property(_panel, "position:y", _panel_rect().position.y, 0.2).from(_panel_rect().position.y + 14.0)\
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -361,6 +372,7 @@ func open(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 
 
 ## `wide` pages (the Compendium) hide the character column and give the detail card the room. `extra` (step 554):
+## "full" (step 674) is the accent colour of a page whose view fills the screen, with only the title, the card and the hints over it.
 ## "typing" is handed every key press first and says whether it used it (a search box); "find" runs on F or the pad's Y.
 func push(title: String, build: Callable, subtitle: String = "", wide: bool = false, view: Callable = Callable(), extra: Dictionary = {}) -> void:
 	if not _stack.is_empty():
@@ -452,6 +464,10 @@ func close() -> void:
 	_stack.clear()
 	_pending_focus = -1
 	_shown_page = null
+	if _view == _full_view:
+		_view = null
+	_drop_full()
+	_set_full({})
 	hide()
 	hero = null
 	speaker = &""
@@ -526,7 +542,7 @@ func _fit_panel() -> void:
 
 ## Where the panel sits (in the 1600 × 900 canvas): the full page, or the small question box.
 func _panel_rect() -> Rect2:
-	var r := Rect2(490, 330, 620, 0) if _compact else PANEL_RECT
+	var r := Rect2(490, 330, 620, 0) if _compact else (FULL_RECT if _full else PANEL_RECT)
 	r.position += UiStyle.canvas_offset(get_viewport().get_visible_rect().size)
 	return r
 
@@ -564,6 +580,11 @@ func refresh(restore := false) -> void:
 	_crumb.text = "  ›  ".join(_stack.slice(0, _stack.size() - 1).map(func(p): return String(p.title).to_upper()))
 	_crumb.visible = _stack.size() > 1
 	var wide: bool = page.get("wide", false)
+	if _view != null and _view == _full_view:
+		_view = null   # not thrown away: it is the same page again, or the picture behind a question
+	if _full_view != null and not _compact and not is_same(page, _full_page):
+		_drop_full()
+	_set_full(page)
 	_hero_col.visible = (hero != null or speaker != &"") and not wide
 	_list_width()
 	_title.text = page.title
@@ -633,10 +654,21 @@ func _show_view(page: Dictionary, keep: int) -> void:
 	if is_inside_tree():
 		get_viewport().gui_release_focus()
 	var at := clampi(keep, 0, maxi(_entries.size() - 1, 0))
+	if _full and _full_view != null:
+		_view = _full_view
+		_view.set_entries(_entries, at)
+		_show_detail(_view.focus)
+		return
 	_view = page.view.call(_entries, at)
-	var body := _scroll.get_parent()
-	body.add_child(_view)
-	body.move_child(_view, _scroll.get_index() + 1)
+	if _full:
+		_full_view = _view
+		_full_page = page
+		add_child(_view)
+		move_child(_view, _panel.get_index())
+	else:
+		var body := _scroll.get_parent()
+		body.add_child(_view)
+		body.move_child(_view, _scroll.get_index() + 1)
 	_view.focused.connect(func(i: int):
 		_show_detail(i)
 		if _scroller.tick_ok(Time.get_ticks_msec()):
@@ -651,6 +683,42 @@ func _show_view(page: Dictionary, keep: int) -> void:
 			return
 		_run(act))
 	_show_detail(_view.focus)
+
+
+## Clears the panel for a full page, or gives it its look back.
+func _set_full(page: Dictionary) -> void:
+	var on: bool = page.has("full")
+	if on == _full:
+		return
+	_full = on
+	if _opening != null and _opening.is_valid():   # still sliding to the plain page's place
+		_opening.kill()
+		_panel.modulate.a = 1.0
+		_dim.color.a = 0.62
+	if _plain_panel == null:
+		_plain_panel = _panel.get_theme_stylebox("panel")
+		_plain_card = _card.get_theme_stylebox("panel")
+	_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if on else _plain_panel)
+	_card.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.025, 0.022, 0.035, 0.82), Color(page.full, 0.45), Color(0, 0, 0, 0), 4, 18) if on else _plain_card)
+	_card.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END if on else Control.SIZE_EXPAND_FILL
+	_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if on else Control.SIZE_EXPAND_FILL
+	_card.custom_minimum_size = FULL_CARD if on else Vector2.ZERO
+	_card_rule.custom_minimum_size.x = FULL_CARD.x - 40.0 if on else 420.0 - UiStyle.grown(267.0)
+	_crumb.add_theme_color_override("font_color", page.full if on else UiStyle.AQUA)
+	_rule.modulate.a = 0.0 if on else 1.0
+	_money.visible = not on
+	if not _compact:
+		_panel.position = _panel_rect().position
+		_fit_panel()
+		_fit_panel.call_deferred()
+
+
+func _drop_full() -> void:
+	if _full_view != null:
+		_full_view.queue_free()
+		remove_child(_full_view)
+	_full_view = null
+	_full_page = null
 
 
 ## The row the cursor may stand on nearest to `i` (clamped): `i` itself, or past a header in direction `dir`,
