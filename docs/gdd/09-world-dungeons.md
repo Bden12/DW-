@@ -720,7 +720,7 @@ back is harder than the way in.
 |---|---|
 | Entrance corridor, hall `A` | a shock floor alone, then shock panels in the hall's corners and its two-wave ambush (no sweep: never the region's first ambush) |
 | West: Research Labs | a **laser gate** taught alone, lab `B` (**scan bar** sweep), a **low sweeper** to jump, lab `C` (**twin bars**), generator 1 in `D` (opens the north door `g`: backtrack 1; the way back loops to the hall); shrine 2 `u`; secret `Y` (the vent duct) |
-| North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (step 246: the mini-boss, six tanks and their pipes; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
+| North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (step 246: the mini-boss, six tanks and their pipes; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid**, secret `V` the **Trial of the Swarm** (both rebuilt in step 678, below) |
 | East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal; generator 3's Sentry stands outside it, step 430), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the **Custodian** guards generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
 | Below the lift | `<` shrine 3 `z` then the arena `M` (Specimen Zero's arena, GDD 18) |
 
@@ -744,6 +744,19 @@ Check a room with `render.sh screenshot_crucible out.png room <glyph>`.
 Security sweeps (GDD 14): one per ambush room, asleep until its doors slam and again once it is cleared (or reset by a knock-out);
 no Voltoad and no Cablestalker fights in a sweep room on Normal.
 Bot: `tools/sh/check.sh --region aetherworks --at dungeon`.
+
+**The two trials (step 678)** (`CrucibleTrial` with `GridTrial` and `SwarmTrial`, `scripts/world/crucible_trial.gd`, `crucible_grid.gd`, `crucible_swarm.gd`; why they are so:
+[PLAN-crucible-trials.md](../PLAN-crucible-trials.md)). Both start when you stand on their plate, run three quickening rounds with the camera holding the whole hall, and never
+lock the door. Any finish unseals the chest (Bronze a plain one, Silver and Gold the rich one, until you open it) and pays shards and gold by grade once a trip. Lost, you stand by the plate again.
+- **Grid** (35 x 20 m, 7 x 5 tiles of 3 m): some tiles light, the rest hatch over red and fire; be on a lit one (a jump is no help). 5, 6 and 7 beats, dealt fresh each try, 2.1 s
+  down to 1.45 s to move (x0.83 on Nightmare); a low laser bar every third beat in round 2 and every second in round 3 (from Very Hard in round 1 too). Then gather west and follow the lit band east to the main
+  fuse. A mistake costs one of three fuses, never health; fuses left are the grade. No beat asks more than a walker at 5.1 m/s can do 0.4 s after seeing it. About 55 s.
+  ![The Grid's second round, a bar crossing](../screenshots/s678-grid.png)
+- **Swarm** (25 x 30 m, three lines of four tanks): a surge runs along each pipe. A tank struck while it glows takes its whole line with it; a dull one cracks, then breaks, frees a
+  Splicerling and is **wasted**, as is any tank left until it hatches. Six wasted lose the try. Waves come out of the vents. Done inside 55 s (64 on Nightmare) the **brood-mother** (an Elite
+  Voltoad x1.3) breaks out and twice drops a clutch to smash. Bronze: the rounds; Silver: her; Gold: her and nothing wasted. The best time is kept (`crucible_swarm`). Each wave and the mother pay once a trip, tanks never.
+  ![The Swarm's third round](../screenshots/s678-swarm.png)
+- A saved run keeps `grid_plates` / `swarm_trial` (finished), the grades and `_taken` (the chest). Play one by script: `tools/screenshot_crucible_trials.gd`.
 
 **The alarm (step 411)** watches wings 1 and 3 (`CrucibleAlarm`, data in `Crucible.ALARMS`; the pips and clock are the Grounds' `LabAlarm`, rules in GDD 14):
 
