@@ -75,11 +75,11 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | open |
 | Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | open |
 | Flare run is lame | Three flares and a chest in one room | R | open |
-| Sunlens room: the mirror isn't needed | The dial takes direct light through the pane | P | open |
-| Later dial puzzles are easy with the Sunlens | Same cause | P | open |
+| Sunlens room: the mirror isn't needed | The dial takes direct light through the pane | P | done (646) |
+| Later dial puzzles are easy with the Sunlens | Same cause | P | done (646) |
 | Region 4's 3rd miniboss is boring | The arena has no hazard of its own | B3 | open |
 | Orrery Citadel needs a film, a map mark, a grand entrance | A lock text changes; nothing is announced | C | open |
-| Zenith Sovereign: unclear that the shield needs the mirror | One floating line as it rises; direct light does nothing and says nothing | P | open |
+| Zenith Sovereign: unclear that the shield needs the mirror | One floating line as it rises; direct light does nothing and says nothing | P | done (646) |
 | Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | open |
 | Glimmerwick marked on the minimap | It is not drawn at all | M | done (step 649) |
 | The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | done (step 650) |
