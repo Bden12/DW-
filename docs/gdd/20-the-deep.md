@@ -283,7 +283,7 @@ rolled one: that is the price, so a Deep piece is the better pick down here and 
 | Lantern Warhammer | Warhammer | Brand of Light | a charged blow brands an enemy 6 s: it can't hide, +20% while it stands in the dark | +6% on it |
 | Lantern Rifle | Rifle | Tracer | the enemy hit carries a 3 m circle for 4 s; +12% from beyond 8 m | +6% from beyond 8 m |
 
-- **The relief cap** (`Tuning.DEEP_GEAR_LIGHT`): light this gear makes is lent. It holds the Hush off for 8 s in all, whichever pieces make it, then gutters
+- **The relief cap** (`Tuning.DEEP_GEAR_LIGHT`): light this gear makes is lent. It holds the Hush off for 4 s in all (owner, step 681; 8 before), whichever pieces make it, then gutters
   out until 4 s in a real lamp's light have paid it back (`DeepLight.lend`). One circle a piece. No piece has Dark resistance, and a ward never stops the
   Hush's drain. By test, a minute in the dark with a kill every tick still costs at least three quarters of what it costs bare, at any rank of Marrow's ward.
 - **Drops** (`Tuning.DEEP_GEAR_DROP`, `TestArena._deep_find`, the only place that makes one). At depth 1: the held lampstead's chest 15%, any other chest 6%,
