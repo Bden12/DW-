@@ -61,6 +61,8 @@ func test_the_table_is_two_boards_two_cores_three_weapons() -> void:
 		check(g.full_name().contains(DeepGear.piece_name(id)) and g.perk_text() != "" and g.perk_name() != "", "%s is named" % id)
 		check(Tuning.DEEP_GEAR.has(id) and not DeepGear.rules(id).is_empty() or id == &"deep_tithe", "%s has numbers and rules" % id)
 	eq(n, {"board": 2, "core": 2, "weapon": 3})
+	for id in [&"deep_afterglow", &"deep_lampwake", &"deep_tracer"]:   # step 681: their circles burn as long or longer than the loan
+		check(DeepGear.describe(id).contains("holds off the Hush for 4 s in all"), "%s says how long its light helps" % id)
 
 
 func test_saves() -> void:
@@ -216,7 +218,7 @@ func test_the_relief_cap() -> void:
 	for rate in [1.0, 1.0 - Tuning.DEEP_WARD * Tuning.DEEP_PRICES.size()]:      # Marrow's Hush ward at no rank and at the last
 		var bare := _in_the_dark(60.0, rate, false)
 		var geared := _in_the_dark(60.0, rate, true)
-		near(geared[0], lent, 0.15, "a kill every tick still lights you for 8 s of a minute, no more")
+		near(geared[0], lent, 0.15, "a kill every tick still lights you for 4 s of a minute, no more")
 		near(geared[1], _in_the_dark(60.0 - lent, rate, false)[1], 0.02, "and the Hush takes all it would from then on")
 		check(geared[1] > 0.75 * bare[1], "at least three quarters of the bare drain (%.2f of %.2f)" % [geared[1], bare[1]])
 		check(geared[1] > 1.0, "a minute in the dark is still deadly")
@@ -228,7 +230,7 @@ func test_the_relief_cap() -> void:
 
 func test_a_lamp_pays_it_back() -> void:
 	var l := _light()
-	check(not l.lend(7.9, false, true) and l.lend(0.2, false, true) and l.guttered, "8 s, then it goes out, and says so once")
+	check(not l.lend(3.9, false, true) and l.lend(0.2, false, true) and l.guttered, "4 s (owner, step 681), then it goes out, and says so once")
 	DeepLight.gear(tree, &"deep_lampwake", FAR, 2.5, 6.0)
 	eq(l.lamps.size(), 0, "none is made while it is out")
 	l.lend(2.0, true, false)

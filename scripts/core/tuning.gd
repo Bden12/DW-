@@ -63,6 +63,23 @@ const THORNWARDEN_STUCK := 2.5
 const THORNWARDEN_OPEN_MULT := 1.5
 ## Playtest 3 E1: elites it calls with its opening roar, one per Enums.Mode (+1 each step up).
 const THORNWARDEN_ELITES := [2, 3, 4, 5]
+## Step 680 (playtest 6 row B6): his room (BriarBed). A briar warns TW_BRIAR_WARN s on every mode, then its front runs wall to wall; TW_BRIAR_REST s
+## of quiet after it, before and after half health (x the mode's dead_mult). None starts while TW_BRIAR_RED red marks are on you.
+const TW_BRIAR_FIRST := 3.0
+const TW_BRIAR_WARN := 1.0
+const TW_BRIAR_SPEED := 14.0
+const TW_BRIAR_WIDTH := 2.0
+const TW_BRIAR_REST := [2.6, 1.8]
+const TW_BRIAR_SHARE := 0.08      # of max HP (x the mode, as every hazard)
+const TW_BRIAR_RED := 2
+## From half health a briar leaves root clumps for TW_HEDGE_LIFE s; a charge into one holds him TW_TANGLE s instead of THORNWARDEN_STUCK.
+const TW_HEDGE_LIFE := 7.0
+const TW_HEDGE_MOST := 12
+const TW_TANGLE := 3.5
+## A rot bulb that bursts within TW_ROT_REACH m of him brings him to his knees for TW_ROT_KNEEL s; the next one can't for TW_ROT_REST s after it.
+const TW_ROT_REACH := 4.0
+const TW_ROT_KNEEL := 5.0
+const TW_ROT_REST := 14.0
 ## Patient Nine (the Crucible's first mini-boss, step 246, R3-15; PatientNine): the red circle at the exit tank
 ## before its burst (never shortened), the opening a missed burst leaves (stuck half out of the tank), the
 ## damage and break-gauge multipliers while stuck, the graft surge's gulp and its heal (share of max HP).
@@ -987,7 +1004,7 @@ const DEEP_GEAR := {
 	&"deep_brand": {"v": 0.06, "dark": 0.20, "secs": 6.0},
 	&"deep_tracer": {"v": 0.06, "dark": 0.12, "beyond": 8.0, "radius": 3.0, "secs": 4.0},
 }
-const DEEP_GEAR_LIGHT := {"lent": 8.0, "repay": 2.0}
+const DEEP_GEAR_LIGHT := {"lent": 4.0, "repay": 1.0}      # owner, step 681: 4 s (was 8), still 4 s in a lamp to win it back
 ## Odds by source, +`depth` of themselves a depth (at most x `depth_max`). The lampstead's chest adds `dry` for each held trip without a piece and is
 ## certain on the `sure`-th. `fresh`: how much likelier a piece you own none of is. A Lode Warden fight rolls for one light bearer only.
 const DEEP_GEAR_DROP := {"odds": {&"stead": 0.15, &"cache": 0.06, &"elite": 0.02, &"super": 0.05, &"colossus": 0.5, &"warden": 0.5, &"bearer": 0.1},

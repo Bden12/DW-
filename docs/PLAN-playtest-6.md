@@ -278,6 +278,22 @@ Check: the arena check, his tests, --region saltmere --at below. Filmstrip of th
 ## Batch 4
 
 ### B6 Custodian and Thornwarden
+**Chosen (step 680; the owner left the pick to the session).**
+
+*Thornwarden, "the briar bed".* The Hollow teaches roots that grab, bulbs you strike, and vines that rot. His room uses all three.
+- **Creeping briars, from the first seconds.** A red strip shows from wall to wall through where you stand, then thorns race down it. Step off it, or hop the front. The next one runs the other way across.
+- **His openings.** Each time he is stuck, a briar comes through him on your side: hit, one step round him, hit.
+- **Half health, "Overgrowth" (he had no phases).** A briar now leaves a hedge of root clumps in its wake for some seconds. They stop you, your shots, and his charge: put one between you and he tangles in it, stuck for longer. There is always a gap to walk through.
+- **Three rot bulbs, yours to use.** Strike one while he is beside it, or let him charge through it: his bark rots and he falls to his knees, open from every side. The room runs at half pace then. His sap keeps the next burst off for a while.
+- **Fair.** Nothing in the room binds, a bound player isn't cut, and no briar starts while two red marks are on you or during Hard's extra attack.
+- Left out: walls that shut you in (his slow turn needs you to circle him), and more Elites.
+
+*Custodian, "the wash-down" (built after step 678).* It is the lab's caretaker, so its room cleans itself. The Crucible teaches coolant, shock gratings and Shock on robots.
+- **The wash boom, from the first seconds.** An arm on ceiling rails crosses the gantry from end to end with a curtain of coolant under it and one dry gap, marked blue. Walk through the gap as it passes.
+- **Shock plates.** Two gratings go live in turn from the start, four from half health.
+- **Its vent and its topple.** The boom comes to it, so the curtain crosses it while it is open and the gap is on your side; half pace in a topple.
+- **Against it.** The curtain soaks it. Soaked and on a live plate, it short-circuits, which already fills 40% of its break gauge.
+- Left out: belts (Specimen Zero has them) and wall lasers (Patient Nine).
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row B6"). Plan: docs/PLAN-playtest-6.md, item B6. Skills: enemy-kind, dungeon. Use Opus.
 Both fail the boss arena standard (GDD 18): the rooms have no hazard of their own and nothing happens in their openings. Write half a page for each first and show the owner; build what they pick.
