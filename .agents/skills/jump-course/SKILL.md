@@ -67,3 +67,6 @@ Template: `JumpCourse.shaped()` (a placed course's model: one idea in four beats
   wall), `pool` and `pool_y` set by hand over the river's own water, and the walls put back round it except at the way in.
   A rise near 1 m needs a gap of about 1.8 m or more: at 1.5 m the jumper meets the ledge's side before clearing it. A platform's look is
   `JumpPlatform.dress`. From the track the camera only sees about 9 m ahead: show a far goal with one short `frame_room` glimpse.
+- A climb round a tower (step 671, `WaysideRuin.tower`): place steps by angle until the gap is right, and let a sliding step (`make_log`) be in
+  reach at **both** ends, since the crumbling step before it won't wait. Pads one turn up need short undersides (`HANG`) or you hit your head.
+  Fold away the steps of the next turn (`AHEAD`) and let the pitch follow the side you are on (`view_of`); test it with sight lines, not renders. Look at it with `UNDRAWN=1` and `--fixed-fps 60` on `wayside_shot.gd`, which then draws only the frames it saves.

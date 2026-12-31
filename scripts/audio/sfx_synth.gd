@@ -38,6 +38,9 @@ const SOUNDS := {
 	"step_sand": 0.15, "step_water": 0.26, "step_metal": 0.22,
 	"ui_move": 0.14, "ui_confirm": 0.5, "ui_back": 0.3, "ui_start": 2.2,
 	"void_pass": 1.6,
+	# Step 674: a point spent in an ascendancy, and its capstone, each form's own (baked: the forge's `ascend`).
+	"ascend_pyrefang": 1.6, "ascend_magmaul": 1.6, "ascend_flarelock": 1.6, "ascend_ashveil": 1.6,
+	"ascend_cap_pyrefang": 2.6, "ascend_cap_magmaul": 2.6, "ascend_cap_flarelock": 2.6, "ascend_cap_ashveil": 2.6,
 	# Step 404, the Lantern Deep: the dark's heartbeat, a lamp catching, the beetle's call and its shutters, glass broken out.
 	"hush_heart": 0.6, "lamp_catch": 0.8, "glim_chirr": 0.9, "glim_flare": 1.3, "deep_throw": 0.35, "seed_wake": 1.1, "cap_fuse": 1.15, "cap_blast": 1.5, "marrow_hum": 0.9, "lamp_work": 1.4, "seam_break": 0.9,
 	# Step 412: slams, struck objects and spells landing (hit_blunt and hit_shot used to play for them all).
@@ -279,6 +282,8 @@ static func _recipe_of(name: String) -> String:
 		return "blast" if name in ["fire_launcher", "fire_scattergun"] else "hit_shot"
 	if name.begins_with("blast_"):
 		return "blast"
+	if name.begins_with("ascend_"):
+		return "ui_start"
 	match name:
 		"pipe_charge": return "burrow_rumble"
 		"pipe_beam": return "water_jet"

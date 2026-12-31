@@ -20,6 +20,9 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"flask_smash", "burrow_rumble", "pipe_charge", "pipe_beam", "pup_spit", "pup_splash",
 	# Step 412: the menus and places.
 	"ui_move", "ui_confirm", "ui_back", "ui_start", "void_pass", "keeper_chirp",
+	# Step 674: the ascendancy.
+	"ascend_pyrefang", "ascend_magmaul", "ascend_flarelock", "ascend_ashveil",
+	"ascend_cap_pyrefang", "ascend_cap_magmaul", "ascend_cap_flarelock", "ascend_cap_ashveil",
 	# Step 412: statuses and your own buff (an enemy's `buff_on` keeps its recipe: the user preferred it).
 	"status_on", "status_burn", "status_bleed", "status_poison", "status_chill", "status_spark",
 	"status_numb", "status_weaken", "status_exposed", "jolt", "cleanse", "buff_self", "guard_up",
