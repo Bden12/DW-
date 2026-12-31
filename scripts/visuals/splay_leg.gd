@@ -62,7 +62,13 @@ func pose(hip: Vector3, foot: Vector3, from := Quaternion.IDENTITY) -> void:
 	leg.position = hip
 	var way := to.normalized()
 	# As it stood at rest, turned the shortest way to where the foot is: the knee stays on top.
-	var hinge := Quaternion(from * (_u + _v).normalized(), way) * (from * _n)
+	# Turned nearly right round, Quaternion(a, b) is a little off length 1 (step 657), so the hinge is squared up again;
+	# exactly right round it turns about the hinge itself.
+	var was := from * (_u + _v).normalized()
+	var hinge := from * _n
+	if was.dot(way) > -0.99999:
+		hinge = Quaternion(was, way).normalized() * hinge
+	hinge = (hinge - way * hinge.dot(way)).normalized()
 	leg.basis = Basis(way, hinge, way.cross(hinge)) * Basis(now, _n, now.cross(_n)).transposed()
 	if paw:
 		paw.basis = (leg.basis * shin.basis).inverse()
