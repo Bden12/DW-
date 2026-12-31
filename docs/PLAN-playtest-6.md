@@ -1,6 +1,6 @@
 # Playtest 6 fix plan (owner's notes on build 0.631; 2026-12-31)
 
-**Status: planned, nothing built.** Written against `origin/main` at `db210c09` (step 644). Steps 645-651 are reserved for batch 1; every later row claims the next free number when it starts.
+**Status: done (steps 645-687).** Every row is on `main`; no Windows build until the owner asks. One note was never reproduced (sticking on a shrine). The new boss rooms wait for a person to play them. Written against `origin/main` at `db210c09` (step 644). Steps 645-651 are reserved for batch 1; every later row claims the next free number when it starts.
 Causes were read from the code; nothing was reproduced in play. "Likely" and "unknown" mean what they say.
 The `combat-director` reviewed difficulty and boss arenas for this plan (sections D and S); its numbers are first estimates to be measured.
 
@@ -30,7 +30,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 4 | C | The Orrery Citadel's opening film | 673, done; not played yet | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
 | 4 | A | Ascendancy trees | 674, done; not played yet | `ascendancy_page.gd`, a new view | L |
 | 4 | G | Lantern Deep gear | 676, done; not played yet | `slice_content.gd`, loot files, `tuning.gd` (own block) | L |
-| 5 | V | Balance check, build, patch notes | next free | version, `PATCH-NOTES-playtest-6.md`, overview docs | M |
+| 5 | V | Balance check, patch notes (no build) | 687, done | version, `PATCH-NOTES-playtest-6.md`, overview docs | M |
 
 **No Windows build** until the owner asks for one ("I'll tell you when I want one", 31 Dec 2026). Row V does its checks and patch notes without it; don't offer one.
 
@@ -371,6 +371,7 @@ Tests: drop sources, no leaks, old saves load, perks' numbers, the relief cap. C
 ## Batch 5
 
 ### V Balance check, build and patch notes
+**Done (step 687), without the build.** Numbers: GDD 09 "Balance check after playtest 6". The Zenith Sovereign's floor beam keeps its full damage, the owner's choice: "leave it as B because I want it to be hard".
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row V"). Plan: docs/PLAN-playtest-6.md, item V. Skills: balance-pass, playtest-round (section 3), setup (the Windows build), docs-sync.
 Everything else in the index should be done or dropped; list what isn't. Measure Normal again against item D's goals, with the rebuilt bosses in (they were changed after D was tuned), and Hard for a sanity check. Propose small corrections as numbers; the owner decides on anything over 10%.

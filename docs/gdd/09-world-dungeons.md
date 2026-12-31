@@ -1514,7 +1514,7 @@ The hands could not see a laser before; they now jump sweeping ones (`human_hand
 
 ### Balance check after playtest 6 (step 687)
 The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skilled hands; damage is % of max HP; "before" is `main` just before steps 679-683, on the same seeds. *Chance* = the 90% range of the difference holds 0.
-**The hands had been blind to three of the new hazards** (`human_hand.gd`: the Sovereign's floor beam, Patient Nine's wall lines, the Custodian's curtain); taught, in both versions. Numbers from before that read too high.
+**The hands had been blind to four of the new hazards** (`human_hand.gd`: the Sovereign's floor beam, Patient Nine's wall lines, the Custodian's curtain, the Lunarch's sea: 264% before it could jump that); taught, in both versions. Numbers from before that read too high.
 
 | Normal | Pairs | Length before / after, s | Damage before / after | Falls a fight |
 |---|---|---|---|---|
@@ -1523,6 +1523,7 @@ The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skille
 | ... with the jump fix below | 8 | 151 | 494 | 1.6 |
 | Specimen Zero | 8 | 84 / 84 | 172 / 164, chance | 0.1 / 0.1 |
 | Custodian's room | 8 | 46 / 62, longer | 74 / **143** | 0.1 / 0.3, chance |
+| Lunarch | 6 | 93 / 86, chance | 123 / 120, chance | 0 / 0 |
 | Bellwether (his floor, Hard) | 5 | 158 / 161, chance | not measured | 0 |
 | Wickgulper, in his real lair | 8 | 41 / 42, chance | 152 / 143, chance | 2 and 3 of 8 lost |
 

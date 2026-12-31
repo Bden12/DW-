@@ -33,7 +33,7 @@ Solarch already had one.) Knock the boss down and the room slows down. Every haz
 - **The Custodian:** a curtain of coolant crosses the gantry with one dry gap, marked blue. Soak it and lure it onto a live plate, and it short-circuits.
 - **The Sluiceguard:** three small geysers march in from the edge to where you stand. Kept gentle: each does half a normal geyser's damage.
 - **Bellwether:** a patch of rot crawls round it. **The Wickgulper:** its cave strikes beside it. **The Lunarch:** the sea washes over the isle. **The Zenith Sovereign:** her rings sweep a low beam round her, also
-  while she can't be hurt.
+  while she can't be hurt. Jump it. She is meant to be hard.
 - **Patient Nine and the Custodian** also have 1.6 times the strength they had.
 
 ## Dungeons and fields
@@ -60,6 +60,8 @@ Solarch already had one.) Knock the boss down and the room slows down. Every haz
 
 ## Menus
 - **A new item card** for every piece of gear: a picture of the item, marks for its rarity and grade, one big number, and how it compares with what you wear.
+- **The bag, equipment, Forge, shops, pause menu, Mode Stone and quest log have a new layout.** Your creature stands beside the list, holding the weapon you are looking at; in a shop, the keeper does. In the bag, RT (V on a keyboard)
+  opens the full card.
 - **Ascendancy trees fill the screen**, one look for each form: tails of fire, cracks of lava, paths of shots, candle smoke. The old list is still there under List view.
 
 ## Fixes
