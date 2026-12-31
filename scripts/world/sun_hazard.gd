@@ -213,6 +213,18 @@ func wake(share: float = 0.0) -> void:
 	_turned = -1
 
 
+## Start over at once, `offset` s into the cycle, with nothing remembered (step 672: a run plays the same beat every time).
+func restart(offset: float = 0.0) -> void:
+	active = true
+	_t = 0.0
+	phase_offset = offset
+	_hit.clear()
+	_heat.clear()
+	_stack.clear()
+	_turned = -1
+	_last = &"off"
+
+
 func advance(delta: float, players = null) -> void:
 	if not active:
 		return

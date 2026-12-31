@@ -1182,6 +1182,7 @@ func _make_dungeon() -> void:
 			progress.tool_selected = ToolItem.SUNLENS   # step 532: in hand at once (the Starhook stayed selected, so the button it names did nothing)
 			hud.message("The Sunlens is yours, and in your hand. Hold %s to aim its light. %s swaps between it and the Starhook." % [
 				PlayerInput.prompt("tool"), PlayerInput.prompt("tool_next")], 9.0))
+		_wire_flare_run((dungeon as DawnSanctum).flare_run)
 	if dungeon is OrreryCitadel:   # step 333 (R4-21): the waystone at the orrery's door (plan D11): attune it, and it puts you back here
 		var oc := dungeon as OrreryCitadel
 		var attuned := func() -> bool: return progress.quests_done.has(OrreryCitadel.ORREY_STONE)
@@ -1560,6 +1561,20 @@ func dungeon_records_id() -> StringName:
 	return def.records_id if def else DrownedSpire.ID
 
 
+## Step 672 (playtest 6 row R): the Dawn Sanctum's flare run: its lines, grade banner, kept best time and pay.
+func _wire_flare_run(fr: FlareRun) -> void:
+	fr.best = float(progress.laser_run_best.get(String(FlareRun.ID), 0.0))
+	fr.said.connect(func(text): hud.message(text, 5.0))
+	fr.finished.connect(func(grade, secs, _clean):
+		hud.grade_banner(fr.banner_text(), grade)
+		if LaserRun.record(progress, FlareRun.ID, grade, secs).record:
+			fr.best = secs
+		var pay := fr.take_pay()
+		if pay > 0:
+			_drop_currency(fr.to_global(Vector3(FlareRun.FINISH_X + 0.8, 0.5, 2.5)), pay, pay)
+		autosave())
+
+
 func _timer_text() -> String:
 	if in_dell():
 		return ""
@@ -1573,6 +1588,8 @@ func _timer_text() -> String:
 		var run_line: String = (field as AetherworksField).runs.timer_text()
 		if run_line != "":
 			return run_line
+	if is_instance_valid(dungeon) and dungeon is DawnSanctum and (dungeon as DawnSanctum).flare_run.timer_text() != "":
+		return (dungeon as DawnSanctum).flare_run.timer_text()
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
 	var title := dungeon_title()
@@ -1978,8 +1995,8 @@ func _track_warden(w: LodeWarden) -> void:
 			hud.message("Its back is bare: every lamp is free.", 4.0))
 	w.phase_changed.connect(func(ph):
 		_stinger(&"boss_phase")
-		hud.message("It pulls! Walk away from it, and watch for the iron off the walls." if ph == 2
-			else "It drinks every light. Stay by its glow or a lamp you broke free: the Hush has the rest.", 6.0))
+		hud.message("It pulls, and it hunts the lamps! What crawls in after one dies carries a light: kill it and stand where it falls." if ph == 2
+			else "It drinks every light. Kill what carries a lamp and stay by what it drops, or by a lamp you broke free: the Hush has the rest.", 7.0))
 
 
 ## Step 474: and what the colossus's does.

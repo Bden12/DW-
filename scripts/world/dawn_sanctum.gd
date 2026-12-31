@@ -9,7 +9,7 @@ extends DungeonBase
 ##   -> the Sun Hall B (the ambush: glare, a beam and flares together) -> west to the mirror room C (puzzle 1: the sun-eye's
 ##   own beam, two mirrors, a dial; the gate g) -> the south bank H -> the chasm f (three star anchors) -> the north bank N
 ##   (shrine 2) -> the court M. Exit: M east -> the lens room L (puzzle 2) -> the portal alcove P.
-## Secrets: Y (near the start; urns and a chest) and X (a flare run to a chest).
+## Secrets: Y (near the start; urns and a chest) and X (the flare run, `FlareRun`, step 672: outrun the dawn to a chest).
 
 const ID := SkyreachField.DAWN_ID
 const NAME := "Dawn Sanctum"
@@ -41,9 +41,9 @@ const MAP := [
 	"##############???###HHHHH####################",
 	"#####CCCCCCC##???###HHHHH####################",
 	"#####CCCCCCC##???#####g######################",
-	"#####CCCCCCC###?##BBBBBBBBB#mmm##############",
-	"#####CCCCCCC......BBBBBBBBBXmmm##############",
-	"#####CCCCCCC#...##BBBBBBBBB#mmm##############",
+	"#####CCCCCCC###?##BBBBBBBBB#mmmmmmmmmmmmmm###",
+	"#####CCCCCCC......BBBBBBBBBXmmmmmmmmmmmmmm###",
+	"#####CCCCCCC#...##BBBBBBBBB#mmmmmmmmmmmmmm###",
 	"#####CCCCCCC#.e.##BBBBBBBBB##################",
 	"#####CCCCCCC#...######.#####...#???##########",
 	"######################.......e.????##########",
@@ -127,7 +127,7 @@ const DRESSING := {
 	"corner_props": ["crystals", "column", "crystals", "rubble"],
 	"room_light": Color(1.0, 0.9, 0.65), "room_light_energy": 1.2,
 	"room_lights": {"q": Color(1.0, 0.82, 0.55), "N": Color(1.0, 0.82, 0.55), "M": Color(1.0, 0.92, 0.7)},
-	"bare_rooms": "ML",
+	"bare_rooms": "MLm",
 	"weed_share": 0.1, "sconce_share": 0.1, "rubble_share": 0.06, "ruin_share": 0.05,
 	"room_themes": {"A": "hall", "B": "hall", "C": "hall", "H": "bank", "N": "shrine", "q": "shrine", "P": "shrine"},
 	"signatures": {
@@ -167,7 +167,7 @@ var teach_glare: SunHazard
 var teach_beam: SunHazard
 var hall_glare: SunHazard
 var hall_beam: SunHazard
-var run_flares: Array[SunHazard] = []
+var flare_run: FlareRun
 var sunlens_won := false
 var _lens := SunLens.new()
 
@@ -556,15 +556,21 @@ func _build_secret_content() -> void:
 	# Y: the urn vault by the start (its urns are all real, and a chest).
 	_plain("n")
 	_chest(layout.room_center("n") + Vector3(0, 0, 0.5), "hidden_chest")
-	# X: the flare run. Three flares stagger across the room; the chest sits at the far end.
+	# X: the flare run (step 672, docs/PLAN-flare-run.md): its hall, its hazards and its chest are its own.
 	_plain("m")
-	var mc := layout.room_center("m")
-	_chest(mc + Vector3(4.0, 0, 0), "hidden_chest")
-	for i in 3:
-		var f := _sun(SunHazard.flare(mc + Vector3(-3.0 + 3.0 * i, 0, (-1.0 if i % 2 == 0 else 1.0) * 2.5), 0.9 * i, mode))
-		run_flares.append(f)
-	var board := Interactable.label(self, "Flare run", Color(1.0, 0.85, 0.3), 3.0, 56)
-	board.position = mc + Vector3(0, 3.0, -6.0)
+	var rc := layout.room_center("m")
+	flare_run = FlareRun.new()
+	flare_run.mode = mode
+	flare_run.overload = overload
+	flare_run.position = rc - Vector3(layout.room_size("m").x * 0.5, 0, 0)
+	add_child(flare_run)
+	for f in flare_run.flares:
+		f.hurt.connect(func(p, amount): sun_hit.emit(f, p, amount))
+		suns.append(f)
+		_map_rect(flare_run.position + f.position, f.footprint().size, f.map_kind())
+	flare_run.dawn.hurt.connect(func(p, amount): sun_hit.emit(flare_run.dawn, p, amount))
+	flare_run.chest.used.connect(func(p): chest_opened.emit(flare_run.chest, p))
+	chests.append(flare_run.chest)
 
 
 # --- Look: the R4-05 kit ------------------------------------------------------------------------------------------
@@ -604,7 +610,7 @@ func _sky_dress() -> void:
 func _keep_clear() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for s in suns:
-		out.append(s.position)
+		out.append(to_local(s.global_position) if s.is_inside_tree() else s.position)
 	var nodes: Array = [shrine, shrine2, gate_g, lens_gate, exit_door, dial, lens_dial, lens_post, portal]
 	nodes.append_array(chests + posts + court_posts + anchors + secret_walls.values() + urns + triggers)
 	for nd in nodes:
@@ -642,6 +648,8 @@ func is_blocked(cell: Vector2i) -> bool:
 		"f": return true   # the chasm: the Starhook crosses it
 		"g": return not gate_g.is_open
 		"?": return sealed_blocked(cell)   # TileLayout.SEALED
+	if ch == "m" and flare_run != null and flare_run.walled(layout.center_v(cell) - flare_run.position):
+		return true   # a broken wall stands across this cell
 	if secrets.has(ch):
 		var w: BreakableWall = secret_walls.get(ch)
 		return w == null or not w.is_broken
@@ -672,7 +680,8 @@ func route() -> Array:
 		{"at": layout.center_v(layout.find("b")[0]) + Vector3(0, 0, 5.5)},
 		{"at": layout.room_center("B")},
 		{"at": secret_front("X"), "action": "secret", "mark": "X"},
-		{"at": layout.room_center("m") + Vector3(0, 0, 4.0), "action": "chests"},
+		{"at": flare_run.position + FlareRun.PLATE_AT, "action": "flare_run"},
+		{"at": flare_run.position + FlareRun.CHEST_AT + Vector3(-1.6, 0, 0), "action": "chests"},
 		{"at": posts[0].position + Vector3(0, 0, 1.6), "action": "mirror", "post": 0, "presses": 2},
 		{"at": posts[1].position + Vector3(0, 0, 1.6), "action": "mirror", "post": 1, "presses": 3},
 		{"at": layout.room_center("C") + Vector3(0, 0, 9.0), "action": "dial"},
