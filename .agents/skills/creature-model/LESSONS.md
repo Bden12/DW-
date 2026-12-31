@@ -76,6 +76,8 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   slots. Rivets are six-sided `c.balls`. A thin glowing line is an `add` band at least 0.05 wide, not a `paint` of 0.02. A flared horn needs its own sculpt. Print each part's triangles before trimming.
 - **Wings that become something else** (step 445, Vesper): give each wing a second joint (`CreatureModel.wing_tips`, `Tip0`/`Tip1` in the rig) and cup the skin in its own space (a height field, `sail` in `monsters_knell.py`), with bands
   *across* the wing: shut (`"fold"`), they run round the body like a bell's. Keyed `"wing"` lifts and `"sweep"` throws the spread wings; a held wing stops beating. `peek` the filmstrip at full size: the sheet frames a 5.6 m boss by its game height.
+- **A big painted mark lost on a flat sheet** (step 652, Vesper's wing panels): `split_borders` only looks along edges, so a mark inside one decimated triangle vanishes. Give that `c.sculpt` a
+  `refine` (the longest edge a border may sit in, about .1) and lower its `tris`. Paint the top face alone with a slab just above the surface (`panel` in `monsters_knell.py`).
 - **The starter fox's face** (step 483, `cindrel_hero.py`; three owner rounds). "Derpy" was: round eyes with white all round the iris, eyes
   looking apart, a tiny muzzle, a gaping mouth. What fixed it: almond openings with the iris touching both lids, a brow ridge, a longer muzzle, a
   closed smirk laid on the skin in 3D, and black under the eye cut to a thin liner (more reads as a raccoon). Eyes "too picture-like" = glossier and
