@@ -91,6 +91,10 @@ func _process(_delta: float) -> bool:
 		arena.rig._current_distance = arena.rig.frame_distance
 		boss.moves.cancel_all()
 		boss.animate("vs_fold" if v == "shut" else "vs_tuck", 4.0)
+	if v in ["shut", "tuck"] and boss != null and t > 90:   # held at its end pose every frame: a slow frame outlasts the clip
+		boss.model._action = "vs_fold" if v == "shut" else "vs_tuck"
+		boss.model._action_len = 4.0
+		boss.model._action_t = 3.6
 	elif v in STAGED and boss != null and t == 90:
 		boss.hold = false
 		if v != "knell":   # as a sealed boss room is framed (TestArena)
