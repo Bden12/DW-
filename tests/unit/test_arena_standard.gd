@@ -46,6 +46,7 @@ func _free(list: Array) -> void:
 
 
 ## The rebuilt ones this file can drive. A boss with a brain of its own is measured in its step's test (the Astrarch: test_step666.gd).
+## (Specimen Zero is no Knellborn: test_zero_room.gd asks it the same.)
 func _knellborn() -> Array:
 	return ArenaStandard.REBUILT.filter(func(k): return own(SliceContent.make_enemy(k)) is Knellborn)
 
