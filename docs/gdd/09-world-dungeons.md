@@ -1533,6 +1533,7 @@ The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skille
 - **The Trial of the Swarm is fair on Hard and up:** 36 of 36 runs Gold, no falls (6 each on Hard, Very Hard, Nightmare; skilled and average hands, a build for the mode). Average hands lost 61 / 46 / 46% of max HP, 124% at most.
   The script times the tanks perfectly, so this judges the fights, not how hard Gold is (`tools/swarm_hands.gd`).
 - **Sluiceguard's room** (whole Normal Spires, the same 10 seeds): 122 before, **174** after (+11 to +95), no falls in it either way. His geysers never hit the hands; dodging them lets the rest of the room land more.
+  Tried and not kept: a march every 15 s in place of 10 gives 168 (10 runs; the difference is chance), so the wait is no lever. Still inside its line (109 to 182); older "before" sets read 145 and 151, so the true rise is smaller than it looks.
 
 **Against the round's goals** (Normal, skilled hands, % of max HP):
 
