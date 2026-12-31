@@ -9,7 +9,7 @@ extends RefCounted
 ##   shots  - an enemy projectile on its way here that nobody booked (bosses): guard or parry it.
 ## Live floor hazards are walked off and waited for.
 ## A low laser that will reach it is jumped (step 665: the room's sweeping beams and Specimen Zero's own), his tall turn is met in the blue ring.
-## Taught in step 687: the Zenith Sovereign's low hands (jumped), Patient Nine's wall lines (stepped off) and the Custodian's curtain (met in its dry gap).
+## Taught in step 687: the Zenith Sovereign's low hands and the Lunarch's sea (jumped), Patient Nine's wall lines (stepped off) and the Custodian's curtain (met in its dry gap).
 ## Not taught: a gate's still beam across a corridor (it walks through as it always did).
 ##
 ## The numbers in SKILLS are assumptions until they are fitted to real play. Reaction: about 0.25 s for a good gamer, 0.30 average,
@@ -476,6 +476,10 @@ func _mind_the_beams(p: PlayerController, tree: SceneTree, free_feet: bool) -> b
 	for h in tree.get_nodes_in_group("hazards"):
 		if h is LaserHazard and h.active and h.is_sweep():
 			seen[h] = _reaches(h, at)
+		elif h is MoonHazard and h.kind == MoonHazard.Kind.TIDE and h.active and h.wave_radius() >= 0.0:   # the Lunarch's sea: a low ring running out
+			var gap: float = _flat(h.global_position, at).length() - h.wave_radius()
+			var pad := MoonHazard.TIDE_WIDTH * 0.5 + LaserHazard.BODY_R
+			seen[h] = maxf(gap - pad, 0.0) / MoonHazard.TIDE_SPEED if gap > -pad and _flat(h.global_position, at).length() < MoonHazard.TIDE_REACH + pad else INF
 	for e in tree.get_nodes_in_group("enemies"):
 		if e is SpecimenZero and e.stage in [SpecimenZero.Stage.FLARE, SpecimenZero.Stage.SWEEP]:
 			seen[e] = _zero_reaches(e, at)
