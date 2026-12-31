@@ -19,7 +19,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 2 | S | Boss arena standard, tried on Klaxon and Vesper | 663, done; accepted by the owner, not played yet | GDD 18, `klaxon.gd`, `vesper.gd`, `royal_pressure.gd` | M |
 | 3 | B1 | Patient Nine | next free | `patient_nine.gd`, `crucible.gd` (pen) | L |
 | 3 | B2 | Specimen Zero | next free | `specimen_zero.gd` | L |
-| 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | next free | `astrarch.gd`, `starfall_sanctum.gd` | L |
+| 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | 666, done; not played yet | `astrarch.gd`, `starfall_sanctum.gd` | L |
 | 3 | B4 | Lode Warden | next free | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
 | 3 | B5 | Tolmarrow | next free | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
 | 4 | B6 | Custodian and Thornwarden | next free | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
@@ -242,6 +242,7 @@ Check: the arena check, his unit tests, --region aetherworks --at boss on Normal
 ```
 
 ### B3 Astrarch
+**Done (step 666); not played yet.** GDD 18 "The Astrarch", "The room". Its own blows were measured and left alone: on Normal its biggest is level with Specimen Zero's, on Hard 1.11x.
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row B3"). Plan: docs/PLAN-playtest-6.md, item B3, decision 5. Skills: enemy-kind, dungeon. Use Opus. Row BL4 of docs/PLAN-boss-looks.md (its new look, step 642) must be on main first: both edit this boss.
 Note: "The 3rd miniboss in region 4 fight is boring and not enough going on remember there needs to always be things popping off in the environment."
