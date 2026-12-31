@@ -3279,6 +3279,8 @@ func _crucible_phase(player: PlayerController) -> void:
 				cr_cust.seen = true
 				for k in ["lock_count", "sweeps", "vents", "open_hits", "topples"]:
 					cr_cust[{"lock_count": "locks"}.get(k, k)] = e.get(k)
+				if is_instance_valid(e.wash):   # step 680: its gantry's boom and plates
+					cr_cust.room = {"passes": e.wash.passes, "caught": e.wash.hits, "soaked": e.wash.soaks, "shorted": e.wash.shorts}
 				cr_cust.t += 1.0 / 60.0
 				if holds_bosses() and cr_cust.t < 180.0 and e.lock_count < 1:   # as Patient Nine (step 596)
 					e.hp = maxf(e.hp, e.max_hp * 0.2)
@@ -3639,6 +3641,7 @@ func _crucible_checks() -> Dictionary:
 			cr_nine.volleys >= 4 and cr_nine.gates == 2,
 		"aetherworks dungeon: the Custodian fought on the gantry (lockdowns %d, sweeps %d)" % [cr_cust.locks, cr_cust.sweeps]:
 			cr_cust.seen and cr_cust.locks >= 1,
+		"aetherworks dungeon: the Custodian's gantry fought too (%s)" % cr_cust.get("room", {}): int(cr_cust.get("room", {}).get("passes", 0)) >= 2,
 		"aetherworks dungeon: every reachable sealing room cleared (%d)" % open_rooms.size(): open_rooms.all(func(r): return r.is_cleared()),
 		"aetherworks dungeon: both path ambushes cleared": d.triggers.all(func(t): return t.is_cleared()),
 		"aetherworks dungeon: all three generators started, both lift stages lowered and the north door open":

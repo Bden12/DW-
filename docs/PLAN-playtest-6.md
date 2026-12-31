@@ -22,7 +22,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | 666, done; not played yet | `astrarch.gd`, `starfall_sanctum.gd` | L |
 | 3 | B4 | Lode Warden | 667, done; not played yet | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
 | 3 | B5 | Tolmarrow | 668, done; not played yet | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
-| 4 | B6 | Custodian and Thornwarden | next free | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
+| 4 | B6 | Custodian and Thornwarden | 680, done; not played yet | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
 | 4 | B7 | The other weak arenas, one by one | 679, done; not played yet | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
 | 4 | T | Trials of the Grid and the Swarm ([PLAN-crucible-trials.md](PLAN-crucible-trials.md)) | 678, done; not played yet | `crucible_trial.gd`, `crucible_grid.gd`, `crucible_swarm.gd`, `crucible.gd` (secrets) | L |
 | 4 | J | Bigger, harder climbing towers | 671, done | `wayside_ruin.gd` | M |
@@ -73,7 +73,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | done (step 664) |
 | Trial of the Grid and of the Swarm are lame | Four corner plates under two sweepers; four tanks to smash | T | done (step 678) |
 | Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | done (step 665); his own damage more than doubled, the whole fight 167% of max HP (123 before, same hands), 195 wanted |
-| Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B5 and B7 built, B6 open |
+| Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B7 built |
 | Ascendancy trees are a list | The nodes already have tree positions; the page draws rows | A | done (674, look A, one per form) |
 | Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | open |
 | Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | open |
@@ -204,8 +204,8 @@ Check: unit tests and those two bosses' runs. Mark the rows. Finish with verify-
 |---|---|---|---|---|
 | Patient Nine | None in phase 1; two vents and three puddles later | Two vents, phase 2 only | Fail | B1 |
 | Astrarch | None of its own | A star trickle in phase 3 | Fail | B3 |
-| Custodian | None | Nothing | Fail | B6 |
-| Thornwarden | None | Only its Elites | Fail | B6 |
+| Custodian | None | Nothing | Fail | B6, done (680) |
+| Thornwarden | None | Only its Elites | Fail | B6, done (680) |
 | Klaxon | Charged plates from phase 2 | Switched off | Fail | S |
 | Vesper | Dark and comets from phase 2 | Comets vanish | Fail | S |
 | Specimen Zero | None in phase 1; vents, then lasers and belts | From phase 2 | Weak | B2 |
@@ -278,7 +278,7 @@ Check: the arena check, his tests, --region saltmere --at below. Filmstrip of th
 ## Batch 4
 
 ### B6 Custodian and Thornwarden
-**Chosen (step 680; the owner left the pick to the session).**
+**Done (step 680); not played yet.** GDD 09 "The Thornwarden" and the Custodian's gantry. Chosen by the session, as the owner asked:
 
 *Thornwarden, "the briar bed".* The Hollow teaches roots that grab, bulbs you strike, and vines that rot. His room uses all three.
 - **Creeping briars, from the first seconds.** A red strip shows from wall to wall through where you stand, then thorns race down it. Step off it, or hop the front. The next one runs the other way across.

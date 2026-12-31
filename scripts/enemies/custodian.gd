@@ -13,6 +13,8 @@ extends Enemy
 ##              down, break gauge x CU_OPEN_GAUGE.
 ## Phase 2 (half health): the ring closes tighter and faster and the sweep turns faster. Break gauge (as
 ## Patient Nine): full at BREAK_SHARE of max HP, then it topples for TOPPLE_TIME s.
+## The room (step 680, playtest 6 row B6; GDD 18 "The boss arena standard"): WashDown's coolant curtain crosses the gantry from the start, and comes to it
+## whenever it is open; shock plates go live by turns, more from half health. The curtain soaks it, and soaked on a live plate it short-circuits.
 
 enum Cu { NONE, PLANT, SWEEP, VENT, TOPPLED }
 
@@ -42,6 +44,10 @@ var break_gauge := 0.0
 var break_max := 1.0
 var arena := Vector3.INF              # the middle of the ring (the gantry's centre), set by the Crucible
 var ring: LockdownRing
+var wash: WashDown                    # its gantry's, found by tag (tests may set it); it fights without
+var locking := false                  # a Lockdown is warned: the boom shuts
+var soak_t := 0.0
+var _looked := false
 # Counters for tests and the bot.
 var lock_count := 0
 var sweeps := 0
@@ -86,7 +92,63 @@ func bar_state_text() -> String:
 	match cu:
 		Cu.VENT: return "VENTING  ·  STRIKE NOW"
 		Cu.TOPPLED: return "TOPPLED  ·  STRIKE NOW"
-	return "OPEN  ·  STRIKE NOW" if is_open() else ""
+	if is_open():
+		return "OPEN  ·  STRIKE NOW"
+	return "SOAKED  ·  LURE IT ONTO A LIVE PLATE" if is_soaked() and is_instance_valid(wash) and not gated() else ""
+
+
+func is_soaked() -> bool:
+	return soak_t > 0.0
+
+
+# --- The room (step 680) ---------------------------------------------------------------------------------
+
+func room_pace() -> float:
+	return Tuning.BOSS_TOPPLE_PACE if cu == Cu.TOPPLED else 1.0
+
+
+func _cu_room(delta: float) -> void:
+	soak_t = maxf(soak_t - delta, 0.0)
+	locking = locking and cu == Cu.PLANT
+	if not _looked and is_inside_tree():
+		_looked = true
+		if wash == null:
+			wash = get_tree().get_first_node_in_group(WashDown.TAG) as WashDown
+	if is_instance_valid(wash) and is_instance_valid(target) and not is_dead():
+		wash.run(delta * room_pace(), self, target.global_position)
+
+
+## It is open: the curtain comes to it.
+func _cu_call_boom() -> void:
+	if is_instance_valid(wash):
+		wash.call_pass(global_position, target.global_position if is_instance_valid(target) else _centre(), hit_radius())
+
+
+## The curtain ran over it.
+func soak() -> void:
+	soak_t = Tuning.CU_SOAK
+	if is_inside_tree():
+		popup_text("Soaked!", Color(0.6, 0.9, 1.0))
+
+
+## Soaked, on a plate that is live.
+func short_out(at: Vector3) -> void:
+	soak_t = 0.0
+	if is_inside_tree():
+		Sfx.play("shock_zap", at, 4.0, 0.6)
+		ImpactFx.burst(get_parent(), at + Vector3(0, 1.2, 0), Vector3.UP, Color(0.6, 0.85, 1.0), 20)
+		get_tree().call_group("camera_rig", "add_trauma", 0.35)
+	on_short_circuit(0.0)
+
+
+## Dead or gone: the gantry sleeps, so a retry starts clean.
+func clear_arena() -> void:
+	if is_instance_valid(wash):
+		wash.rest()
+
+
+func _exit_tree() -> void:
+	clear_arena()
 
 
 func claw_guards(from: Vector3, shot: bool = false) -> bool:   # the shield is down while it vents or lies toppled
@@ -165,6 +227,7 @@ func _cu_topple() -> void:
 	_cu_beam_off()
 	_cu_enter(Cu.TOPPLED, TOPPLE_TIME)
 	animate("cu_topple", TOPPLE_TIME)
+	_cu_call_boom()
 	if is_inside_tree():
 		popup_text("Toppled!", Color(0.55, 0.75, 1.0))
 		get_tree().call_group("camera_rig", "add_trauma", 0.4)
@@ -192,6 +255,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if arena == Vector3.INF and is_inside_tree():
 		arena = Vector3(global_position.x, 0.0, global_position.z)   # it spawns in the middle of the gantry
+	_cu_room(delta)
 	_cu_ring_step(delta)
 	if cu == Cu.NONE:
 		if _vent_due and _state == State.MOVE and not is_dead():
@@ -261,6 +325,7 @@ func _aim() -> Vector3:
 
 func _cu_lockdown() -> void:
 	lock_count += 1
+	locking = true
 	var tell := LOCK_TELL   # never shortened: it is the warning
 	cu = Cu.PLANT
 	_state = State.SPECIAL
@@ -311,6 +376,7 @@ func _cu_ring_step(delta: float) -> void:
 
 
 func _cu_clear() -> void:
+	clear_arena()
 	_cu_beam_off()
 	if is_instance_valid(ring):
 		ring.end()
@@ -377,6 +443,7 @@ func _cu_vent() -> void:
 	_cu_enter(Cu.VENT, Tuning.CU_VENT)
 	_attack_cd = maxf(_attack_cd, Tuning.CU_VENT)
 	animate("cu_vent", Tuning.CU_VENT)
+	_cu_call_boom()
 	if is_inside_tree():
 		popup_text("Venting!", Color(1.0, 0.95, 0.6))
 		Sfx.play("bulwark_clank", global_position, 0.0, 0.7)
