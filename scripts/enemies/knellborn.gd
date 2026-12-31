@@ -347,6 +347,11 @@ func _bell_damage(amount: float) -> void:
 		_break_bell()
 
 
+## Where its bell breaks from: the sparks and the crack's sound.
+func bell_point() -> Vector3:
+	return global_position + Vector3(0, 3.0, 0)
+
+
 func _break_bell() -> void:
 	bell_broken = true
 	bell_hp = 0.0
@@ -354,7 +359,7 @@ func _break_bell() -> void:
 		for n in model.find_children("*bellpiece*", "", true, false):
 			(n as Node3D).visible = false
 	if is_inside_tree():
-		var top := global_position + Vector3(0, 3.0, 0)
+		var top := bell_point()
 		for i in 6:
 			ImpactFx.burst(get_parent(), top, Vector3(sin(i * 1.1), 0.7, cos(i * 1.1)), GOLD, 10)
 		Sfx.play("bell_crack", top, 4.0, 0.85)

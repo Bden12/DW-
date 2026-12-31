@@ -21,7 +21,7 @@ One session a row, **one after another** (rows share the build scripts and `rig.
 | BL5 | **Solarch** | Its guard's body (Dawn Lion) plus wings; the sun boss is a dark shape | **Overhaul:** the sunrise | L | open |
 | BL6 | Lunarch | Its guard's body (Tidemoth); the moon disk does read | Silver crescents stretched past the wingtips: two moons frame the disk | S | open |
 | BL7 | Vesper | Starry blue wings on a starry blue floor (about 68 on 51) | Pale moon-silver wing panels | S | done, step 652 ([before / after](art/boss-looks-vesper.jpg)): wing area 49 to 160 on a floor of 46; folded, only the lower skirt stays pale; wings raised high show their dark undersides |
-| BL8 | Bellwether | From behind, a beige lump; its bell is hidden | Soot-dark wool, pale horns; the bell high on the shoulders | M | open |
+| BL8 | Bellwether | From behind, a beige lump; its bell is hidden | Soot-dark wool, pale horns; the bell high on the shoulders | M | done, step 653 ([before / after](art/boss-looks-bellwether.jpg)): wool 97 to about 37 on a floor of 81, pale horns about 180, the bell in a yoke on its shoulders |
 | BL9 | Patient Nine | Narrow and small from above; never seen in its arena shot | Look first, then propose | ? | open |
 
 **Leave alone:** Spire Leviathan, Gloam Matriarch, Specimen Zero, Tolmarrow, Klaxon, Lode Warden, Wickgulper, and the Thornwarden (its arena was not seen: brown on a

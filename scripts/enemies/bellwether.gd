@@ -1,7 +1,7 @@
 class_name Bellwether
 extends Knellborn
 ## Bellwether, the Rot Shepherd (step 434, PLAN-knellborn row K2; GDD 18): the Knellborn under Blightroot Hollow, a colossal rotting ram that led its
-## flock down here with its piece of the great bell round its neck, and never let them leave. Dark, with the Matriarch's rot. A 30 x 30 hall.
+## flock down here with its piece of the great bell yoked on its shoulders, and never let them leave. Dark, with the Matriarch's rot. A 30 x 30 hall.
 ##   HORN HOOK   (close) a wide red cone; the horns stay in the turf: a short opening
 ##   THE DRIVE   its signature: three charges, each lane drawn where you are; the last one leaves its horns in the wall: the long opening
 ##   POISON RAIN, ROOTS, ROT TIDE   the Matriarch's, by its own bell (the tide takes half the hall, then the other half)
@@ -47,6 +47,14 @@ func model_scale() -> float:
 	return SIZE
 
 
+## The middle of its bell, high on its shoulders (step 653), in whatever pose it is in.
+func bell_point() -> Vector3:
+	if model:
+		for n in model.find_children("*bellpiece*", "VisualInstance3D", true, false):
+			return (n as VisualInstance3D).global_transform * (n as VisualInstance3D).get_aabb().get_center()
+	return super.bell_point()
+
+
 func walk_speed() -> float:
 	return 3.4
 
@@ -70,7 +78,7 @@ func clip(move: String, beat: String) -> String:
 		["hammerfall", "tell"]: return "be_rear"
 		["hammerfall", "strike"]: return "be_stomp"
 		["hammerfall", "recover"]: return "be_stuck"
-		["resound", "tell"]: return "be_call"   # Vesper's, as a ram does it: it tosses the bell at its throat (step 445)
+		["resound", "tell"]: return "be_call"   # Vesper's, as a ram does it: it tosses the bell on its shoulders (step 445)
 		["resound", "strike"]: return "be_toll"
 		["resound", "recover"]: return "be_stuck"
 		["", "ready"]: return "be_ready"
