@@ -62,6 +62,7 @@ Solarch already had one.) Knock the boss down and the room slows down. Every haz
 - **A new item card** for every piece of gear: a picture of the item, marks for its rarity and grade, one big number, and how it compares with what you wear.
 - **The bag, equipment, Forge, shops, pause menu, Mode Stone and quest log have a new layout.** Your creature stands beside the list, holding the weapon you are looking at; in a shop, the keeper does. In the bag, RT (V on a keyboard)
   opens the full card.
+- **The Evolution Shrine** shows the form you are looking at huge, with your own small beside it.
 - **Ascendancy trees fill the screen**, one look for each form: tails of fire, cracks of lava, paths of shots, candle smoke. The old list is still there under List view.
 
 ## Fixes
