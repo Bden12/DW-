@@ -1003,6 +1003,7 @@ func build_field() -> void:
 		sky.trial_won.connect(func(_p): autosave())
 		sky.altar.taken.connect(func(_p): _show_tool_film(ToolItem.STARHOOK, 0.2))   # it is only taken once
 		sky.mural_read.connect(_on_mural_read)   # step 346: the field's star murals
+		sky.citadel_ready.connect(_open_citadel)
 	LabStudy.bind(progress)   # step 227 (R3-09): the kinds a lab terminal has taught you take +10%
 	if field is AetherworksField:
 		_wire_grounds(field)
@@ -1783,6 +1784,25 @@ var tool_films := Engine.get_main_loop().get_script() == null   # films of tools
 const LENS_FILM_WAIT := 2.2    # s: the Solarch goes down first, and what it drops lands
 
 
+## Step 673: you are back on the isles with all three Royal seals: the citadel opens before you, once a save. Asked again every half second,
+## so a menu, a jump, a door's cover or another film only puts it off.
+func _open_citadel() -> void:
+	if zone != "field" or in_ordeal() or ScreenTransition.covering or menu.is_open() or get_tree().paused \
+			or not is_instance_valid(player) or player.is_dead() or not player.is_on_floor():
+		return
+	var sky := field as SkyreachField
+	sky.open_citadel()
+	autosave()
+	if _shows_tool_film():
+		CitadelFilmPlayer.play(self, player).finished.connect(_citadel_marked)
+	else:
+		_citadel_marked()
+
+
+func _citadel_marked() -> void:
+	hud.message("The Orrery Citadel is open, on the hub's north rim. It is marked on your map.", 8.0)
+
+
 ## Step 558: the film of a tool, the first time you win it (real play only, as the glimpse: a Challenge Run's clock waits for nothing).
 func _shows_tool_film() -> bool:
 	return tool_films and DisplayServer.get_name() != "headless" and progress.challenge == null
@@ -1889,8 +1909,9 @@ func _track_enemy(e: Enemy) -> void:
 		elif e is Astrarch:   # step 331 (R4-20)
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
-				hud.message(["", "", "The star nodes circle the rim, and the lines follow where they stand. Read each line's warning!",
-					"Stars never stop falling. Hook between the craters, and pull a burning star into its crown."][ph], 5.0))
+				hud.message(["", "", "The stars circle the hall and fire two lines at a time. A tall line can't be jumped: step off it!",
+					"Stars never stop falling, and the lines cross where you stand. Pull a burning star into its crown."][ph], 5.0))
+			e.sky.woke.connect(func(): hud.message("The stars on the walls fire across the floor. Hook a lit one to break its line and drop it on the Astrarch.", 6.0))
 			e.crown_shattered.connect(func(): hud.message("The antler crown shatters! The lines come two at a time.", 5.0))
 			e.toppled_now.connect(func(): hud.message("The Astrarch topples! Strike its crown.", 4.0))
 			e.star_pulled.connect(func(): hud.message("A burning star flies to its crown!", 3.0))

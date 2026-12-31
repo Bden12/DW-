@@ -68,8 +68,8 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 
 ### The boss arena standard (step 663)
 Owner, playtest 6: "The Boss rooms should always have built in hazards that require strategic good positioning and movement to attack during damage
-phases." It replaces the old rule that a quiet room is the reward for an opening. **On trial:** only Klaxon and Vesper follow it so far; the owner plays
-both before any other boss is changed ([PLAN-playtest-6](../PLAN-playtest-6.md), item S).
+phases." It replaces the old rule that a quiet room is the reward for an opening. **On trial:** Klaxon and Vesper came first, Specimen Zero follows since step 665. The owner
+accepted the first two without playing them, so how live rooms feel is still unjudged ([PLAN-playtest-6](../PLAN-playtest-6.md), item S).
 1. **Awake from phase 1.** A room hazard runs within 10 s of the start, without the boss casting it.
 2. **Openings stay live.** Every opening of 2.5 s or more sees at least one room event reach the boss's side. It moves you round the boss, not away from it.
 3. **Topples are the reward.** Half pace (`Tuning.BOSS_TOPPLE_PACE`, `Knellborn.room_pace`), never fully off.
@@ -85,12 +85,12 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 | Boss | Room hazard now | During damage windows | Verdict | Row |
 |---|---|---|---|---|
 | Patient Nine | None in phase 1; two vents and three puddles later | Two vents, phase 2 only | Fail | B1 |
-| Astrarch | None of its own | A star trickle in phase 3 | Fail | B3 |
+| Astrarch | Stars on its walls fire lines across the floor: one from the start, two from phase 2 | The lines, at its side; half pace in a topple | Built, not played yet | done (666) |
 | Custodian | None | Nothing | Fail | B6 |
 | Thornwarden | None | Only its Elites | Fail | B6 |
 | Klaxon | Charged plates: 6 from the start, 12 from phase 2 | The plates, at full pace; half in a topple | On trial | done (663) |
 | Vesper | A comet from the start, two in the dark, four in phase 3 | The inner circle's comets come and run round it; half pace in a topple | On trial | done (663) |
-| Specimen Zero | None in phase 1; vents, then lasers and belts | From phase 2 | Weak | B2 |
+| Specimen Zero | The containment line from the start; coolant, then lasers and belts | The line comes through him about every 3 s; half pace in a topple | Rebuilt, not played yet | done (665) |
 | Lode Warden | Posts, light, the Hush | No new event | Weak | B4 |
 | Tolmarrow | None in phase 1; flooded walls, pools | Water at the edges | Weak | B5 |
 | Sluiceguard | Three geysers at the edges | Far from him | Weak | B7 |
@@ -431,7 +431,8 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
 - **Sweep:** a clock-hand beam from the shoulders to the wall, two full turns (3.0 s each, a 0.5 s beat between;
   even hugging it the low beam crosses at 4 m/s, the lab lasers' jumpable speed):
   **low** first (0.5 m: jump it; it is measured from what you stand on, so a rail is no safe spot), then **tall**
-  (2.4 m) with a 2.8 m radial gap (stand in the blue ring). A red ghost line on the floor shows the beam 0.7 s ahead.
+  (2.4 m) with a 2.8 m radial gap (stand in the blue ring). Drawn as every laser is (`ArmBeam`, look A of step 648): arrows on the
+  floor show the beam 0.7 s ahead.
 - **Damage:** every blow is a share of its strength ×`Tuning.SZ_DMG_MULT` (1.8 / 1.6 / 1.3 / 1.2 by mode since step 651; 1.2 on all of them before, owner, step 260): at least 20% harder
   than the Matriarch's, besides the harsher arena.
 - **Vent (the opening its own move makes):** the harness overheats for `SZ_VENT` 3 / 3 / 2.5 s: ×1.5 damage, break
@@ -440,7 +441,27 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
   own stage, never a teleport; the charge hits whoever is still in the lane) and slams, leaving a shock puddle. It
   runs at least 7 m, so up close it charges through you: hugging it is no safe spot. A lunge that hits nobody
   **pins** its arm in the floor for 1.6 s (a short opening).
+- **In a string (step 665):** the Breach and Meltdown open with it; 2 / 2 / 3 lunges in a row by phase (`SZ_LUNGES`), each with its whole tell and its own puddle; only the last can pin.
+- **Sparks (step 665):** every slam spits 3 / 3 / 4 red circles (1 s tell, 2 m, 1.8×STR), the first where you stand, the rest at the same distance
+  round the slam; each leaves a small puddle for 6 s. So the side you hit a pinned arm from is one you walk to.
 - Gaps between moves 1.4 / 1.4 / 1.1 s (the Matriarch's 1.5 / 1.25 / 1.0 by phase since step 391); Hard shortens gaps, never tells.
+
+### The room (step 665; "The boss arena standard")
+- **Containment line** (`ContainmentLine`, `SZ_LINE_*`): one low beam from wall to wall that swings 7 m to either side of it at 4 / 4.5 / 5 m/s by phase from the first second,
+  so it comes through him about every 3 s, openings included: hit from one side, hop it, hit from the other. Lit anew it warns 1.2 s, 4.5 m to
+  the side away from you. In phase 1 it always runs north-south; later it turns a quarter each time it is lit.
+- **One beam at a time:** it rests under its own beam, and while it lunges (a lane and sparks are two red shapes already). In Meltdown the scan and the patterns have the floor between
+  its moves, the line every opening of 2.4 s or more.
+- The boss drives line, coolant and belts (`_tick_room`), so all of them run at half pace in a topple.
+- **The first prism** (north-east) and the receiver stand from phase 1, one blow apart. A dashed blue line on the floor shows where a beam would leave
+  each prism; one that leads to the receiver is drawn whole and bright, and the receiver lights. The flood comes back into him as a blue beam.
+
+| Move | Tell | Shape | Answer | Opening |
+|---|---|---|---|---|
+| Sweep, low | 0.9 s flare | a turning low beam | jump | after both turns: vent 3 / 3 / 2.5 s |
+| Sweep, tall | the blue ring, from the flare on | a turning wall with a gap | stand in the ring | the same |
+| Lunge, in a string | 0.8 s each | lane and circle | step off the lane | a missed last one pins, 1.6 s |
+| Sparks | 1.0 s | 3 or 4 circles | step out, then round the puddles | none; they fall into the pin |
 
 ### Break gauge and the emitter array
 - **Break gauge:** 10% of max HP, ×1.25 each time; full, it topples for 5 s.
@@ -458,18 +479,18 @@ not padding: they come most when the vent is open, so the player chooses between
 ### Phases (1 / 0.65 / 0.3)
 1. **Containment:** sweep, vent, lunge.
 2. **Breach** (a roar): lines of coolant vents crack open along both axes, cutting the floor into quarters
-   (`FloorHazard` COOLANT, 16 vents of 1.8 m: each warns, then erupts, staggered, so a channel is crossed between
+   (`FloorHazard` COOLANT, 16 vents of 1.8 m: each warns, then erupts, neighbours never together, so a channel is crossed between
    bursts; they never reach above 0.4 m), two rail platforms ride across the channels (north and east) as the safe
-   crossing, and **four prisms** stand in the quarters (`PrismRelay.Prism`, a blow turns one a quarter turn). When the sweep passes
+   crossing, and **three more prisms** rise in the quarters (`PrismRelay.Prism`, a blow turns one a quarter turn). When the sweep passes
    a prism, the beam bends along the prism's arrow (`PrismRelay.trace`, blue: it hurts no one); a beam that reaches
    the **coolant receiver** on the east wall floods the harness and the sweep ends in a **long vent** (5 s, the biggest
    opening). After each flood the prisms jolt to new facings. With the array broken the emitter on the south wall
-   fires through the prisms every 8 s instead (warned 0.9 s), a three-prism chain.
+   fires through the two east prisms every 8 s instead (warned 0.9 s; in phase 1 straight into the first prism).
 3. **Meltdown** (step 258, a roar): it tears free of the harness and turns **feral**: its gaps shrink (0.9 s), the
    lunge's dash is quicker (×0.8; the red lane's tell is unchanged), and **every blow sets you burning**. Every hazard
    of the Crucible at once: the Breach's coolant vents stay; the **reactor lasers** (`LaserHazard` SCAN, low, wall to
    wall) cross the floor, but rest while its own beam is up (flare and sweep), so one beam reaches you at a time;
-   **conveyor belts** in the four quarters drag toward the north-south coolant channel. The prisms still work, and
+   **conveyor belts** (6 × 6 m since step 665) in the four quarters drag toward the north-south coolant channel. The prisms still work, and
    its vent still opens after each sweep (2.5 s).
 
 ### Elite gates, tankier body (step 292, playtest 3 E5)
@@ -602,8 +623,8 @@ route bot is immortal; the Glare shade is not part of its route).
 ## The Astrarch (step 331, plan row R4-20)
 The Starfall Sanctum's Royal (`Astrarch`, `scripts/enemies/astrarch.gd`; plan [PLAN-region4](../PLAN-region4.md) "The Royals"): a
 stag whose body is a constellation, in the sanctum's star-map arena M (9 x 8 cells, 45 x 40 m; six star nodes on a
-13 m ring). Thunder. **At least 1.3x Specimen Zero**: HP x`AS_HP_MULT` 4.95 (step 360; Zero 2.5), every
-blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints both. All numbers: `Tuning.AS_*` / `RK_*`.
+13 m ring). Thunder. HP x`AS_HP_MULT` 4.95 (step 360; about twice Specimen Zero's), every blow x`AS_DMG_MULT` 1.6
+(against Zero: "How hard it hits" below); `tools/boss_hits.gd -- boss=astrarch` prints both. All numbers: `Tuning.AS_*` / `RK_*`.
 - **Moves are kit moves** (GDD 18 "Boss move kit"), so the Zenith Sovereign borrows them without the Astrarch: `StarfallMove`
   (red rings close 1.2 s, never shortened; stars land; each crater is a `StarCrater`: a Starhook anchor for 6 s and a
   burning star the pull can take for the first 3 s), `ConstellationLines` (lines between the nodes go live `at_once` at a
@@ -619,6 +640,20 @@ blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints
   3% of max HP). Broken: lines go live two at a time.
 - **Phases (1 / 0.65 / 0.3):** 1 Starfall; 2 The Turning (the nodes circle the rim, 0.16 rad/s: `nodes_moved` turns the sanctum's
   discs and glyph lines); 3 Meteor Shower (a trickle of two stars every 4 s, even while it kneels).
+- **The room** (step 666, `AstrarchSky`, [picture](../art/astrarch-room.jpg); owner: "boring and not enough going on"): 16 stars stand along the hall's walls and fire lines at each other
+  across the whole floor, on their own clock: first after 2.5 s, 1.0 s of warning on every mode, live 1 s, frozen where the stars stood when warned. A line goes
+  past the stag where you'd stand to hit it, so you step round it; if you keep off, every other one goes past you. An opening pulls the next line forward (live 1 s into a
+  kneel); a topple doubles the quiet between them, never the warning. Each phase draws a harder figure, left on the floor as thin pale lines: **the spear** (one line, always low:
+  jump it), **the fork** (two out of one star; from here every second stroke is tall, and the stars circle the hall), **the cross** (two that meet where you stand).
+  - **Yours to use:** a lit star (grown, gold, turning) can be pulled with the Starhook: its lines go dark, it falls on the stag (1% HP, a quarter of the crown, a tenth of the
+    break gauge) and stays out for 10 s. Unlit ones can't be pulled, so the hook still finds craters.
+  - **Two red shapes on you at most:** the room, the circles, the trickle and the stag's next move all look at what is already over or near you (`reds_on`; one volley's
+    rings count once). Measured over 4 minutes a case with everything on: a third touched a still player for under 0.1% of the time and one running round it for under 1%.
+  - It waits for the stag's own Lines, a roar and the Hard extra attack. It belongs to the boss, so the Fault Warden has it too.
+  - **To tune the pace:** `Tuning.AS_RIM_REST` (quiet between strokes by phase), `AS_RIM_OPEN_REST` (in an opening), `BOSS_TOPPLE_PACE`, `AS_RIM_BLOW`.
+- **How hard it hits** (step 666, measured with the Skyreach entry build, nothing changed): its biggest blow, the Comet Charge, against Zero's slam at the same level:
+  Normal 16% of max HP against 16% (0.99x), Hard 27% against 24% (1.11x), Very Hard 38% against 27% (1.37x), Nightmare 48% against 32% (1.48x). Starfall 14% / 24% / 34% / 43%, a line
+  10% / 16% / 23% / 29%, a line of the room 8% / 14% / 19% / 24%. So below Very Hard it misses the old "1.3x Zero", and on Normal it is soft. Zero was being changed by step 665 at the time.
 - **Drop:** the Star seal (`quests_done[seal_starfall]`), a Star Core (`Tuning.STAR_CORE`; a second and a chest roll for a
   broken crown), Epic or better on the first clear, its uniques Comet Tail and Star Chart. Counters `astrarch`, `astrarch_crown`.
 - **Bot:** `check.sh --region skyreach --at star` fights it after the route (the bot pulls burning stars it passes); the boss

@@ -235,6 +235,20 @@ const AS_LINES_BROKEN := 2
 const AS_GAP := [1.4, 1.4, 1.1, 0.9]
 const AS_TOPPLE := 5.0
 const AS_BREAK_GROWTH := 1.25
+## Its room (step 666, AstrarchSky; GDD 18 "The boss arena standard"): AS_RIM_STARS stars on the walls fire a line or two at a time across the floor. The
+## first AS_RIM_FIRST s in; AS_RIM_WARN s of warning on every mode; AS_RIM_REST s of quiet between strokes by phase (x the mode's gap, half pace
+## in a topple: BOSS_TOPPLE_PACE), AS_RIM_OPEN_REST in a kneel or pin. A pulled star takes AS_RIM_STAR_CROWN of the crown, fills
+## AS_RIM_STAR_GAUGE of the break gauge, and is out for AS_RIM_DARK s. To make the room calmer, raise AS_RIM_REST.
+const AS_RIM_STARS := 16
+const AS_RIM_FIRST := 2.5
+const AS_RIM_WARN := 1.0
+const AS_RIM_REST := [1.6, 1.6, 1.3, 0.9]
+const AS_RIM_OPEN_REST := 0.3
+const AS_RIM_BLOW := 1.0
+const AS_RIM_SHORTEST := 10.0
+const AS_RIM_DARK := 10.0
+const AS_RIM_STAR_CROWN := 0.25
+const AS_RIM_STAR_GAUGE := 0.1
 
 ## Step 334 (R4-22): the Zenith Sovereign, part A (the orrery rings, the borrowed rotation, the lock, the gem crown; GDD 18
 ## "The Zenith Sovereign"). A deliberate wall: HP x ZS_HP_MULT over the Royals' shared row = 3x Specimen Zero's (SZ_HP_MULT 2.5 x 3),
@@ -337,6 +351,14 @@ const SZ_FERAL_DASH := 0.8
 ## same share of strength would, so it out-hits the Matriarch by at least 20%, not only its arena.
 ## Step 651 (owner's playtest 6, "25% harder"): by Enums.Mode; Normal's Zero hit softest of all against the build people bring.
 const SZ_DMG_MULT := [1.8, 1.6, 1.3, 1.2]
+## Step 665 (playtest 6 row B2; GDD 18 "The boss arena standard"): its room and its follow-ups. By phase (index 0 unused) unless said.
+const SZ_LINE_SPEED := [4.0, 4.0, 4.5, 5.0]   # the containment line, m/s: at least LaserHazard.MIN_CROSS_SPEED, or a jump on the spot no longer clears it
+const SZ_LINE_SWING := 7.0                    # it swings this far to either side of him: with 4 m/s, over him every 3.5 s
+const SZ_LINE_FROM := 4.5                     # lit anew, it starts this far from him
+const SZ_LONG_OPEN := 2.4                     # an opening this long (s) has the line in it, also in Meltdown
+const SZ_LUNGES := [1, 2, 2, 3]               # lunges in a row, each with its whole tell; only the last one can pin
+const SZ_SPIT_TELL := 1.0                     # a slam's sparks: red circles, one where you stand
+const SZ_SPITS := [3, 3, 3, 4]
 ## Playtest 3 E5 (GDD 18 "Specimen Zero" gates): higher defense, and two elite gates. At SZ_GATE1_AT of max HP it shields
 ## (Immune) and heals SZ_HEAL_RATE of max HP/s up to SZ_HEAL_CAP while SZ_GATE1[mode] Elites live; at SZ_GATE2_AT it
 ## shields again, STUNNED and not healing, while SZ_GATE2[mode] Elites live and the arena's laser patterns (cross, pair,

@@ -1,7 +1,7 @@
 class_name Astrarch
 extends Enemy
 ## Boss of the Starfall Sanctum (step 331, plan row R4-20; GDD 18, PLAN-region4 "The Royals"): the Star Royal, a stag whose
-## body is a constellation, alone in the sanctum's empty star-map arena (6 star nodes round the rim). Thunder. Its moves are
+## body is a constellation, alone in the sanctum's star-map arena (6 star nodes round the rim). Thunder. Its moves are
 ## the Royal kit's (BossMove / BossMoveSet), so the Zenith Sovereign can borrow them:
 ##   STARFALL (kit): red rings close for 1.2 s, stars land, the craters are Starhook anchors for 6 s and burn (can be pulled)
 ##        for the first 3 s. It then KNEELS 2 s to draw the next volley: the opening (x1.5 damage, break gauge x2).
@@ -15,7 +15,8 @@ extends Enemy
 ## Broken: lines go live two at a time and the stag takes its Thunder from a plainer body.
 ## Phases (1 / 0.65 / 0.3): 2 the star nodes start moving round the rim (the lines follow where the nodes are when a group
 ## is warned); 3 Starfall never fully stops (a trickle of stars every AS_TRICKLE_CD s, even while it kneels).
-## At least 1.3x Specimen Zero: HP x AS_HP_MULT (2.5 -> 3.3), blows x AS_DMG_MULT (1.2 -> 1.6).
+## The room (step 666, AstrarchSky): stars along the walls fire lines across the floor on their own clock, from phase 1 and through every opening.
+## Its HP is about 2x Specimen Zero's. Its biggest blow is no longer 1.3x Zero's below Very Hard (measured in step 666, GDD 18).
 
 signal phase_changed(phase: int)
 signal toppled_now
@@ -38,6 +39,7 @@ const STAR_COUNT := [0, 5, 6, 6]
 const ROAR_TIME := 1.6
 const ROAR_PUSH := 8.0
 const RECOVER_TIME := 0.5
+const RIM_STAR_HP := 0.01                  # a star pulled off the wall: less, there are many more of them
 const STAR_HP := 0.03                      # a pulled star takes this share of max HP off the stag as well
 
 var center := Vector3.ZERO
@@ -58,6 +60,7 @@ var stars_pulled := 0
 var star_hits := 0
 var open_hits := 0
 var trickles := 0
+var rim_pulled := 0
 var rim_angle := 0.0
 var hold := false
 var twist: StringName = &""   # &"phase2": it starts in The Turning (an Aether Fault's Warden, step 426)
@@ -69,6 +72,7 @@ var _anchored := false
 var _stage_t := 0.0
 var _attack_timer := 2.0
 var pressure := RoyalPressure.new(self, ["Starmote", "Skyrake", "Starstag"], Enums.Element.THUNDER)   # step 360
+var sky := AstrarchSky.new(self)            # step 666: the room
 var _move_index := 0
 var _trickle_t := 0.0
 var _crown: Node3D
@@ -213,16 +217,16 @@ func hp_floor() -> float:
 	return pressure.hp_floor()
 
 
-## Step 360: RoyalPressure's circles pause while this is false.
+## RoyalPressure's circles (step 360) pause while this is false.
 func strikes_ok() -> bool:
-	return true
+	return sky.has_room(AstrarchSky.NEAR)   # step 666: never a third red shape on you
 
 
 func receive(result: Dictionary, from: Node = null) -> void:
 	if is_dead():
 		return
 	if pressure.holding() and result.get("star", false):
-		_crown_damage(crown_max * Tuning.AS_STAR_CROWN)   # a pulled star still cracks the crown of a held stag
+		_crown_damage(crown_max * float(result.get("crown", Tuning.AS_STAR_CROWN)))   # a pulled star still cracks the crown of a held stag
 		return
 	if pressure.blocks(result):
 		return
@@ -235,7 +239,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if is_open() and stage != Stage.TOPPLED and not dot:
 		open_hits += 1
 	if result.get("star", false):
-		_crown_damage(crown_max * Tuning.AS_STAR_CROWN)
+		_crown_damage(crown_max * float(result.get("crown", Tuning.AS_STAR_CROWN)))
 		return
 	if not crown_broken and not dot and crown_exposed():
 		_crown_damage(taken)
@@ -291,6 +295,17 @@ func _on_star_pulled(_p: Node3D, pos: Vector3) -> void:
 	if not is_inside_tree():
 		star_hit()
 		return
+	_throw_star(pos, &"star_hit")
+
+
+## A lit star off the wall (step 666): its line is out, and it comes down on the stag.
+func rim_star_pulled(_p: Node3D, pos: Vector3) -> void:
+	rim_pulled += 1
+	star_pulled.emit()
+	_throw_star(pos, &"rim_star_hit")
+
+
+func _throw_star(pos: Vector3, lands: StringName) -> void:
 	var bolt := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.4
@@ -307,19 +322,29 @@ func _on_star_pulled(_p: Node3D, pos: Vector3) -> void:
 	var dest := _crown_point()
 	var tw := bolt.create_tween()
 	tw.tween_property(bolt, "global_position", dest, clampf(pos.distance_to(dest) / 16.0, 0.3, 1.2))
-	tw.tween_callback(landing(bolt, self, &"star_hit"))
+	tw.tween_callback(landing(bolt, self, lands))
 	Sfx.play("whoosh", pos, 0.0, 1.2)
 
 
 ## The star lands on the crown: a share of the crown and of the stag's HP.
 func star_hit() -> void:
 	star_hits += 1
+	_star_lands(STAR_HP, Tuning.AS_STAR_CROWN)
+
+
+func rim_star_hit() -> void:
+	_star_lands(RIM_STAR_HP, Tuning.AS_RIM_STAR_CROWN)
+	if stage not in [Stage.TOPPLED, Stage.ROAR] and pressure.gauge_open():
+		break_gauge += break_max * Tuning.AS_RIM_STAR_GAUGE
+
+
+func _star_lands(hp_share: float, crown_share: float) -> void:
 	if is_dead():
 		return
 	if is_inside_tree():
 		ImpactFx.burst(get_parent(), _crown_point(), Vector3.UP, Color(1.0, 0.8, 0.45), 14)
 		Sfx.play("shock_zap", _crown_point(), 3.0, 0.9)
-	receive({"damage": maxi(1, roundi(max_hp * STAR_HP)), "crit": false, "blocked": false, "hazard": true, "star": true}, null)
+	receive({"damage": maxi(1, roundi(max_hp * hp_share)), "crit": false, "blocked": false, "hazard": true, "star": true, "crown": crown_share}, null)
 
 
 func _topple() -> void:
@@ -359,6 +384,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	moves.tick(delta)
+	sky.tick(delta)
 	pressure.tick(delta, stage in [Stage.TOPPLED, Stage.ROAR])
 	_tick_rim(delta)
 	_tick_trickle(delta)
@@ -370,7 +396,7 @@ func _physics_process(delta: float) -> void:
 		Stage.IDLE:
 			_turn_to(target.global_position, delta, 2.4)
 			_attack_timer -= delta
-			if _attack_timer <= 0.0:
+			if _attack_timer <= 0.0 and sky.has_room():
 				_next_move()
 		Stage.MOVE:
 			if _cur != null and _cur.id == "comet_charge" and _cur.beat == BossMove.Beat.TELL:
@@ -481,7 +507,7 @@ func _tick_trickle(delta: float) -> void:
 	if phase < 3 or stage == Stage.ROAR:
 		return
 	_trickle_t -= delta
-	if _trickle_t > 0.0:
+	if _trickle_t > 0.0 or not sky.has_room(AstrarchSky.NEAR):
 		return
 	_trickle_t = Tuning.AS_TRICKLE_CD
 	var t := StarfallMove.new()
@@ -545,6 +571,7 @@ func _ensure_crown() -> void:
 
 func clear_arena() -> void:
 	moves.cancel_all()
+	sky.clear()
 	pressure.clear()
 	if _crown != null and is_instance_valid(_crown):
 		_crown.queue_free()
