@@ -27,7 +27,7 @@ merging several branches, run what scope.py names for the merged files. `--full`
 | A second floor | `--region <key> --at below` | |
 | Shared enemy, combat, player or dungeon code | the region-1 run scope.py names, then once `python3 tools/sh/wide.py bosses` (its `also:` line) | ~7 min |
 | Faults, the Deep, the Wager, Overload, Distortion, Challenge Runs (no bot plays them) | the `also:` line: `python3 tools/sh/wide.py fault`, `deep`, `wager`, `overload`, `distortion`, `challenge` | 1-5 min |
-| **Before a build or a playtest** | `python3 tools/sh/wide.py`: everything, several at once | ~45 min + the unit tests |
+| **Before a build or a playtest**; after the last step of a batch lands (its coordinator) | `python3 tools/sh/wide.py`: everything, several at once | ~45 min + the unit tests |
 | Region 2 siege (`rot_*`); the shared `gate_siege`/`siege_lane` (both regions) | `--region gloamfen --at siege` (+ `--region aetherworks --at siege`) | 3 min |
 | Region 2 field (and its siege; never its dungeon) | `check.sh --region gloamfen` | 8 min |
 | Region 3 field (and its Lockdown Siege, alone: `--at siege`; never the Crucible) | `check.sh --region aetherworks` (region runs time out at 1500 s, `REGION_TIMEOUT=<s>` overrides; a progress `beat` line prints each game minute) | |
@@ -59,7 +59,7 @@ on a check in no list, which would otherwise only ever be reported by `--full`.
   tests when the game files equal main's. "skipped" is a pass: don't force it. `RERUN=1` repeats a run (flakes only).
 - **Imports first** when a `class_name` or asset is new, so no `import.sh` before it.
 - **One test file while iterating:** `check.sh --only <part of the name>[,<another>]` (seconds). The whole suite
-  runs once, at the end, after merging `main`.
+  runs once, at the end; if `main` moved after that, the short re-test (`verify-and-ship` section 4) usually does.
 - **To see output again, read the log** (`.logs/unit.log`, `.logs/smoke.log`); never rerun for it.
 
 `check.sh` starts the unit tests, the bot and the title bot together (separate save files), so a
@@ -76,7 +76,7 @@ Never start `--full` while iterating, and never as a default "to be safe": run w
   move was seen (`holds_bosses()` in `smoke_arena.gd`: Patient Nine, the Thornwarden, the Custodian, Specimen Zero, the Astrarch). A hazard that must hit it once: the bot goes and stands in it (`_under_a_star`). Never drop the check.
 - `tools/sh/wide.py` runs jobs side by side, each with its own save folder and log (`.logs/wide/<job>.log`), skips what passed
   on the same files (so a stopped run goes on), and takes groups or single jobs (`--list`). Run it all **before a build or a
-  playtest**, never for one step: the per-step runs never play the regions a shared change doesn't name, so this is where a
+  playtest**, and once by the coordinator of a batch of side-by-side steps after the last one lands; never for one step: the per-step runs never play the regions a shared change doesn't name, so this is where a
   break in regions 2-4 or an endgame mode shows.
 - **A region's own run is its field and siege, never its dungeon.** Until step 596 scope.py sent dungeon and Royal files to runs
   that never played them (`solarch.gd` to region 1). After adding a file family, check what the run it names really plays.

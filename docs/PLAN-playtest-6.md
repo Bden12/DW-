@@ -32,6 +32,8 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 4 | G | Lantern Deep gear | next free | `slice_content.gd`, loot files, `tuning.gd` (own block) | L |
 | 5 | V | Balance check, build, patch notes | next free | version, `PATCH-NOTES-playtest-6.md`, overview docs | M |
 
+**No Windows build** until the owner asks for one ("I'll tell you when I want one", 31 Dec 2026). Row V does its checks and patch notes without it; don't offer one.
+
 **Batch 3 has a gate.** It starts only after the owner has played Klaxon and Vesper from row S and said yes to hazards that stay live while the boss is open.
 Owner, 31 Dec 2026, before playing them: "the fights are fine I don't need to play it yet". So playing first is no longer required; how they feel in play is still unjudged.
 
