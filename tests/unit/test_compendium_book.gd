@@ -45,6 +45,25 @@ func test_book_layout_comes_and_goes() -> void:
 	m.free()
 
 
+## A card's Reactions key opens the book over the Forge's or a shop's look, and Back gives that look back.
+func test_book_over_a_paper_page_and_back() -> void:
+	for look in [GameMenus.PAPER_FORGE, {"who": &"keeper_arms", "who_name": "Arms"}]:
+		var m := _menu()
+		m.open("Counter", func(): return [{"text": "a"}])
+		m.dress(look)
+		var before := [m._paper, m._card.custom_minimum_size.x, m._card.size_flags_horizontal, m._subtitle.custom_minimum_size.x, m._panel.custom_minimum_size]
+		Compendium.open_status(m, _progress(), Enums.Status.BURN)
+		check(m._book != null, "the book's layout")
+		check(m._card.visible, "with its reading page")
+		check(not m._stack[-1].has("who"), "and no keeper over it")
+		eq(m._stack[-1].get("paper"), 0, "no paper columns, with or without a hero")
+		m.back()
+		check(m._book == null, "Back leaves the book")
+		eq([m._paper, m._card.custom_minimum_size.x, m._card.size_flags_horizontal, m._subtitle.custom_minimum_size.x, m._panel.custom_minimum_size], before, "as it was")
+		m.close()
+		m.free()
+
+
 func test_the_model_beside_the_list_takes_no_keys() -> void:
 	var v := BestiaryView.new("Gristlehop", true)
 	tree.root.add_child(v)

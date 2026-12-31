@@ -676,6 +676,8 @@ func refresh(restore := false) -> void:
 		_view = null   # not thrown away: it is the same page again, or the picture behind a question
 	if _full_view != null and not _compact and not is_same(page, _full_page):
 		_drop_full()
+	if _book != null and (_compact or page.get("book") != _book):
+		_set_book({})   # before the next page sizes its own columns
 	_set_full(page)
 	_hero_col.visible = (hero != null or speaker != &"") and not wide
 	_set_paper(int(page.get("paper", 0)) if hero != null and is_instance_valid(hero) and speaker == &"" and not _compact else 0)

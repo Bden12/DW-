@@ -83,6 +83,8 @@ func _process(_delta: float) -> bool:
 		for k in ["Gristlehop", "Rustcarapace", "Mirebulb", "Spire Leviathan"]:
 			Records.mark_met(p, k)
 		p.add_kill(Goals.kill_key("Gristlehop"), 20)
+		if OS.get_environment("BEATEN") != "":
+			p.add_kill(Goals.kill_key("Spire Leviathan"), 3)
 		Records.mark_hazard(p, int(FloorHazard.Kind.SHOCK))
 		Records.mark_hazard(p, int(FloorHazard.Kind.MIRE))
 		var m: MenuScreen = arena.menu

@@ -27,6 +27,7 @@ func _initialize() -> void:
 	var p := Compendium.sample_progress()
 	for k in CompendiumPages.all_kinds():
 		Records.mark_met(p, k)
+		p.add_kill(Goals.kill_key(k), 20)   # beaten: every model shows, the bosses' too
 	for k in FloorHazard.Kind.values():
 		Records.mark_hazard(p, int(k))
 	prog = p

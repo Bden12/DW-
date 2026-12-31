@@ -32,9 +32,12 @@ var _old := {}   ## what the plain menu looked like, to give back
 var _width := 0.0   ## the card's text width on this page
 
 
-## The extras a page is pushed or dressed with.
+## The extras a page is pushed or dressed with. "paper" 0 keeps the look of the page under it (the Forge's, a shop's
+## keeper) off the book, and off the pages opened from it.
 static func look() -> Dictionary:
-	return {"book": CompendiumBook.new()}
+	var out := {"book": CompendiumBook.new(), "paper": 0}
+	out["inherit"] = out.duplicate()
+	return out
 
 
 ## Bigger text than Large leaves no room for a model beside a list and a page.
@@ -96,7 +99,7 @@ func leave(m: MenuScreen) -> void:
 	UiStyle.font_size(m._card_title, 22)
 	m._card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m._card.custom_minimum_size.x = 0.0
-	m._list_width()
+	m._size_columns()
 	_refit(m)
 
 
