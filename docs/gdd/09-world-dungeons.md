@@ -1451,6 +1451,24 @@ Same seeds before and after, Normal; damage is % of max HP. Skilled hands unless
 - The Astrarch's "at least 1.3x Specimen Zero's blows" (step 331) now holds against Nightmare's Zero only: below it Zero was raised and the Astrarch was measured, not raised, in step 666 (GDD 18 "The Astrarch": biggest blow 0.99x Zero's on Normal, 1.11x on Hard).
 - **Not measured:** Hard and up (their lines in the targets file are from before), and region 4's dungeons.
 
+### Specimen Zero's room (step 665)
+Damage over the fight, % of max HP, Normal, skilled hands, the same 8 seeds, started at his door (`balance_batch.py`, `--region aetherworks --at boss --normal-only`).
+The hands could not see a laser before; they now jump sweeping ones (`human_hand.gd`), so **these don't compare with step 651's 131**: untaught, the old fight reads 160 from this start (6 seeds), taught 123.
+
+| | Normal before | after | Hard before | after |
+|---|---|---|---|---|
+| Him and his room, with Burn and Shock | 54 | 117 | 123 | 216 |
+| His Elites | 69 | 50 | 111 | 140 |
+| All | 123 | 167 (+2 to +89, 90% range of the change) | 234 | 355 (+41 to +187) |
+| Fight, s | 81 | 86 | 95 | 98 |
+| Falls a run | 0 | 0.1 | 0.2 | **1.3** |
+
+- Hard is 6 seeds from its estimated build (`--stage hard`). **The 195 wanted on Normal is still missed in all, at 167**, though his own part more than doubled; the rest is his
+  Elites, which this step doesn't touch.
+- His rotation started over at the sweep with each phase, so topples kept the lunge from coming (one bot run never saw it): the Breach and Meltdown now open with it.
+- No multiplier moved. A blow costs 13 to 18% of max HP on Normal and 20 to 26% on Hard (`boss_hits.gd`), not the 24 to 33% the plan expected of step 651.
+- Easy to tune: `Tuning.SZ_LINE_*`, `SZ_LUNGES`, `SZ_SPIT*`, `BOSS_TOPPLE_PACE`.
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less
