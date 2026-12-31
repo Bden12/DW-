@@ -234,7 +234,7 @@ func _lunarch() -> void:
 ## The Astrarch (step 331, R4-20; `-- boss=astrarch`): every blow is unblockable, cut by spirit and Thunder resistance
 ## (Astrarch._physical). Staged on the Skyreach entry fixture at the Starfall band's top, against the boss room's +3, and
 ## printed beside Specimen Zero's biggest blows for the same player (the Royals are at least 1.3x Zero).
-const ASTRARCH_MOVES := [["starfall (a ring)", Tuning.RK_STARFALL_BLOW], ["constellation line", Tuning.RK_LINES_BLOW],
+const ASTRARCH_MOVES := [["a line of the room", Tuning.AS_RIM_BLOW], ["starfall (a ring)", Tuning.RK_STARFALL_BLOW], ["constellation line", Tuning.RK_LINES_BLOW],
 	["comet charge (lane)", Tuning.RK_COMET_BLOW]]
 
 

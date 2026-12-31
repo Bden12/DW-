@@ -124,8 +124,13 @@ func _room() -> void:
 		for want in ["warn", "live"]:
 			for i in 400:
 				sky.tick(1.0 / 30.0)
-				await process_frame
-				if not sky.strokes.is_empty() and (sky.strokes[0]._t > 0.6 if want == "warn" else sky.strokes[0].beat == BossMove.Beat.ACTIVE):
+				for t in boss.get_parent().get_children():
+					if t is AttackTelegraph and not t.is_queued_for_deletion():
+						t.set_process(false)      # on the room's clock, not the render's (a frame here can last a second)
+						t._process(1.0 / 30.0)
+				if i % 10 == 0:
+					await process_frame
+				if sky.lines().any(func(l): return l.live) if want == "live" else (not sky.strokes.is_empty() and sky.strokes[0]._t > 0.7):
 					break
 			root.scaling_3d_scale = 1.0
 			await _save("room%d_%s" % [ph, want])

@@ -632,7 +632,7 @@ stag whose body is a constellation, in the sanctum's star-map arena M (9 x 8 cel
   - **To tune the pace:** `Tuning.AS_RIM_REST` (quiet between strokes by phase), `AS_RIM_OPEN_REST` (in an opening), `BOSS_TOPPLE_PACE`, `AS_RIM_BLOW`.
 - **How hard it hits** (step 666, measured with the Skyreach entry build, nothing changed): its biggest blow, the Comet Charge, against Zero's slam at the same level:
   Normal 16% of max HP against 16% (0.99x), Hard 27% against 24% (1.11x), Very Hard 38% against 27% (1.37x), Nightmare 48% against 32% (1.48x). Starfall 14% / 24% / 34% / 43%, a line
-  10% / 16% / 23% / 29%, a line of the room 8% / 13% / 19% / 24%. So below Very Hard it misses the old "1.3x Zero", and on Normal it is soft. Zero was being changed by step 665 at the time.
+  10% / 16% / 23% / 29%, a line of the room 8% / 14% / 19% / 24%. So below Very Hard it misses the old "1.3x Zero", and on Normal it is soft. Zero was being changed by step 665 at the time.
 - **Drop:** the Star seal (`quests_done[seal_starfall]`), a Star Core (`Tuning.STAR_CORE`; a second and a chest roll for a
   broken crown), Epic or better on the first clear, its uniques Comet Tail and Star Chart. Counters `astrarch`, `astrarch_crown`.
 - **Bot:** `check.sh --region skyreach --at star` fights it after the route (the bot pulls burning stars it passes); the boss
