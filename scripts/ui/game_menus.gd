@@ -136,12 +136,16 @@ static func chips_with_headers(chips: Array) -> Array:
 const PAPER := {"paper": 2}
 const PAPER_LIST := {"paper": 1}
 const PAPER_FORGE := {"paper": 1, "slots": false}   ## step 689: your creature and one panel
+const PAPER_PAUSE := {"paper": 1, "slots": false, "stats": true}   ## step 690
+const PAPER_MODES := {"paper": 1, "slots": false}
+const PAPER_QUESTS := {"paper": 1, "slots": false, "who": &"keeper_shard", "who_name": "The Shardkeeper"}
 
 
 static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
 	menu.open("Menu", func(): return _bag_root(menu, player, scene))
+	menu.dress(PAPER_PAUSE, false)
 
 
 ## Step 458: someone tells you something, a page at a time, with their portrait beside it. `done` runs once the last page is
@@ -318,7 +322,7 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	var step := QuestLog.current(p)   # step 458
 	out.append({"text": "Quest log", "icon": "map", "tag": "" if not step.is_empty() else "DONE", "subtitle": step[1] if not step.is_empty() else "",
 		"desc": "The story so far, and what to do next.",
-		"action": func(): menu.push(QuestLog.page_title(p), func(): return quest_page(p))})
+		"action": func(): menu.push(QuestLog.page_title(p), func(): return quest_page(p), "", false, Callable(), PAPER_QUESTS)})
 	out.append({"id": "compendium", "text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
 	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
@@ -2800,9 +2804,11 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 # --- Mode Stone (GDD 10) ------------------------------------------------------------------
 
 static func open_modes(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	menu.hero = player
 	menu.footer = footer_for(player)
 	menu.open("Mode Stone", func(): return _modes_page(menu, player, scene),
 		"Your level, tech, gear and records carry across modes.")
+	menu.dress(PAPER_MODES)
 
 
 static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:

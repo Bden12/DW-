@@ -48,13 +48,15 @@ once at 1280x720; unit tests; the bot run `python3 tools/sh/scope.py` names. Moc
 - No standing rule changes. GDD 16 "each menu is a single panel in three parts" would be rewritten for A or C.
 - Large text: A's card scrolls with a "MORE" mark (checked in the mockup at 130%; the builder checks every page at all sizes, `menu-fit`).
 
-**Compendium (step 692, done; the owner: "use all your picks"):** big model for creatures, wide reading page for text,
-with the shared tab strip. See GDD 16 "The Compendium".
+## The other screens (decided)
+The owner saw the sheets (`art/ui-overhaul/1-…` to `4-…`, mockups with placeholder words and numbers) and said
+"use all your picks". One remark from the front desk's note: they might have swapped the Evolution Shrine to
+before-and-after, so show the current form small beside the new one if it fits cheaply.
 
-## The other screens (asked, waiting for the owner)
-Pictures: `docs/art/ui-overhaul/1-shops-equipment.jpg`, `2-shrines.jpg`, `3-pause-options.jpg`,
-`4-quests-compendium.jpg` (mockups; wording and numbers in them are placeholders). Builder's picks:
-shops = keeper + list + item card; Equipment = C; Evolution Shrine = new form huge; Mode Stone = C;
-pause = creature + menu; options (title too) = tabs and wide rows; quest log = Shardkeeper + list;
-Compendium = big model for creatures, wide reading page for text. Options tabs and Compendium tabs are
-new layouts: check what exists before promising them. None of these are built until the owner picks.
+4. **Pause, Mode Stone, quest log (step 690, done).** Paper pages: creature (Shardkeeper on the quest log) left, one list right.
+5. **Shops.** Keeper standing left, stock list, the item card of the focused piece.
+6. **Evolution Shrine.** The focused form huge, the current one small beside it, the forms along the bottom.
+7. **Options, title too.** Tabs over wide rows with a help box. No setting added or removed; the title bot's row
+   count must be kept right (`settings-option`).
+8. **Compendium (step 692, done).** Big model for creature pages, a wide reading page for text, the shared tab strip
+   (GDD 16 "The Compendium").

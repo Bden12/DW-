@@ -377,7 +377,7 @@ func _process(_delta: float) -> bool:
 					p.record_clear(Goals.SPIRE, 700.0, Enums.Mode.NORMAL)
 					p.quests_done[QuestLog.IDOLS] = true
 				GameMenus.open_bag(arena.menu, player, arena)
-				arena.menu.push(QuestLog.page_title(p), func(): return GameMenus.quest_page(p))
+				arena.menu.push(QuestLog.page_title(p), func(): return GameMenus.quest_page(p), "", false, Callable(), GameMenus.PAPER_QUESTS)
 			"controls":   # step 387: the H overlay
 				arena.hud.toggle_controls()
 			"shop":

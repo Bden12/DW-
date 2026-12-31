@@ -465,10 +465,13 @@ func push(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-## Step 689: draws the open page as a "paper" page, and every page opened from it (the Forge).
-func dress(look: Dictionary) -> void:
+## Step 689: draws the open page as a "paper" page; with `inherit` (the Forge) every page opened from it too.
+## `look`: "paper" columns, "slots" the worn gear round your creature, "stats" its numbers, "who" a person's
+## model to stand there in its place (step 690), with "who_name" under them.
+func dress(look: Dictionary, inherit := true) -> void:
 	_stack[-1].merge(look)
-	_stack[-1]["inherit"] = look
+	if inherit:
+		_stack[-1]["inherit"] = look
 	refresh()
 
 
@@ -1115,7 +1118,8 @@ func _show_info(e: Dictionary) -> void:
 	else:
 		parts.append(_detail.text)   # the price, the words, the blocks: whatever the card says
 	var key := PlayerInput.pad_text("RT") if PlayerInput.using_pad() else "V"
-	parts.push_front("[color=#%s]%s: %s[/color]" % [UiStyle.hex(UiStyle.DIM), key, "back to your creature" if _full_card else "full card"])
+	if g != null or e.get("rich", false) or _full_card:   # elsewhere the words below are all the card would say
+		parts.push_front("[color=#%s]%s: %s[/color]" % [UiStyle.hex(UiStyle.DIM), key, "back" if _full_card else "full card"])
 	_info.text = "\n".join(parts)
 	_info_box.scroll_vertical = 0
 	if held != null:   # the Forge's upgrade page: the piece on the anvil stays in hand
@@ -1127,7 +1131,7 @@ func _show_info(e: Dictionary) -> void:
 
 ## The model in the hero column holds `_preview`, or what you really hold.
 func _hold_preview() -> void:
-	if hero == null or _model_pivot.get_child_count() == 0:
+	if hero == null or _model_pivot.get_child_count() == 0 or _model_key.begins_with("who/"):
 		return
 	var m := _model_pivot.get_child(_model_pivot.get_child_count() - 1) as CreatureModel
 	if m == null:
@@ -1276,8 +1280,12 @@ func _refresh_hero() -> void:
 	if _paper > 0:
 		_hp_bar.visible = false
 		_mp_bar.visible = false
-		_stat_grid.visible = _slots.visible   # the Forge shows neither: the page says what changes
+		var page: Dictionary = _stack[-1]
+		_stat_grid.visible = page.get("stats", _slots.visible)   # the Forge shows neither: the page says what changes
 		_refresh_slots()
+		if page.has("who"):
+			_show_who(page)
+			return
 	if not _hero_col.visible:
 		return
 	var p := hero.progress
@@ -1310,6 +1318,23 @@ func _refresh_hero() -> void:
 		_preview = null
 		_hold_preview()   # leaving a Bag page: your own weapon back in hand
 	_show_compare({})
+
+
+## Step 690: a person standing where your creature would, head to toe.
+func _show_who(page: Dictionary) -> void:
+	_hero_col.visible = not _full_card
+	_hero_name.text = page.get("who_name", page.title)
+	_hero_line.visible = false
+	var key := "who/%s" % page.who
+	if key == _model_key:
+		return
+	_model_key = key
+	_held_preview = null
+	for c in _model_pivot.get_children():
+		c.queue_free()
+	_model_pivot.add_child(ModelLibrary.build(page.who, Color(0.75, 0.65, 0.45), Enums.Element.WATER))
+	_model_pivot.scale = Vector3.ONE * 0.85
+	_model_pivot.position.y = 0.0
 
 
 ## Your stats, with the focused gear's changes beside them (green up, coral down).
@@ -1499,7 +1524,8 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	if _model_pivot:
-		_model_pivot.rotation.y = PI - 0.25 if speaker != &"" else _model_pivot.rotation.y + delta * 0.45   # someone talking faces you
+		var faces := speaker != &"" or _model_key.begins_with("who/")
+		_model_pivot.rotation.y = PI - 0.25 if faces else _model_pivot.rotation.y + delta * 0.45   # a person faces you
 	if _status_time > 0.0:
 		_status_time -= delta
 		_status.modulate.a = clampf(_status_time / 0.5, 0.0, 1.0)
